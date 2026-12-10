@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Lab Fighters</title>
-<meta name="claude:search" content="A one-thumb lab duel for phones on a white laboratory floor: draw ^ to throw a Salt Ninja Star, a spinning three-bladed star of salt crystal (NaCl), at your opponent; swipe sideways to raise a Silica Wall (SiO2) that blocks stars until it crumbles or breaks. Every cast holds one of four shared cooldown slots. A short tutorial ends in a first chest of elements (sodium, chlorine, silicon, oxygen); craft card copies from them and spend copies to upgrade card levels in the Lab. Duel a bot, or a friend live from another phone. Arcade gesture-casting game, mobile canvas prototype.">
+<meta name="claude:search" content="A one-thumb lab duel for phones on a white laboratory floor: draw ^ to throw a Salt Ninja Star, a spinning three-bladed star of salt crystal (NaCl), at your opponent; swipe sideways to raise a Silica Wall (SiO2) that blocks stars until it crumbles or breaks; flick straight up to lob HF Acid, which dissolves every Silica Wall it splashes and keeps new ones from standing there for 2 seconds. Every cast holds one of four shared cooldown slots. A short tutorial ends in a first chest of elements (sodium, chlorine, silicon, oxygen); craft card copies from them and spend copies to upgrade card levels in the Lab. Duel a bot, or a friend live from another phone. Arcade gesture-casting game, mobile canvas prototype.">
 <meta name="theme-color" content="#eef2f3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,7 +16,7 @@
    COLOUR white tile floor; you in hazard orange #f2640f, the bot in violet #7a4cf0; ice blue #3a8fd0, earth brown #b0773a
    TYPE   Barlow Condensed 700-800 for names and results, Barlow for small text
    LAYOUT one screen on every device: bot plate, arena filling the middle, your plate with four cooldown slots */
-:root{color-scheme:light;--bg:#eef2f3;--ink:#1c2a31;--dim:#5d6e76;--edge:#d0dade;--you:#f2640f;--bot:#7a4cf0;--spear:#4f7db3;--wall:#a8844f}
+:root{color-scheme:light;--bg:#eef2f3;--ink:#1c2a31;--dim:#5d6e76;--edge:#d0dade;--you:#f2640f;--bot:#7a4cf0;--spear:#4f7db3;--wall:#a8844f;--acid:#5fae1c}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);overflow:hidden;overscroll-behavior:none}
 body{font:500 15px/1.3 Barlow,system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
@@ -47,7 +47,7 @@ body{font:500 15px/1.3 Barlow,system-ui,-apple-system,sans-serif;-webkit-user-se
 .slot svg{position:relative;width:17px;height:11px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .slot b{position:relative;font:800 14px/1 'Barlow Condensed',system-ui,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
 .slot:not(.on) svg,.slot:not(.on) b{display:none}
-.slot.spear{--c:var(--spear)}.slot.wall{--c:var(--wall)}
+.slot.spear{--c:var(--spear)}.slot.wall{--c:var(--wall)}.slot.acid{--c:var(--acid)}
 .slot.spear svg{width:25px;height:16.5px}
 .slots.full .slot{animation:full .55s}
 .slots.full .slot::before{border-color:#e0364c}
@@ -71,6 +71,8 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 #banner strong{display:block;margin:6px 0 8px;font:800 clamp(28px,9.5vw,44px)/1 'Barlow Condensed',system-ui,sans-serif}
 #banner .s{color:var(--spear)}
 #banner .w{color:var(--wall)}
+#banner .a{color:var(--acid)}
+.cs-head .lv[hidden]{display:none}
 #banner em{font:600 15px/1 Barlow,system-ui,sans-serif;font-style:normal}
 @keyframes ban{0%{opacity:0;transform:scale(1.12)}12%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0}}
 #over{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;background:radial-gradient(circle,#ffffffcc,#eef2f3f4)}
@@ -178,7 +180,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .card-ic{flex:none;position:relative;width:44px;height:51px;display:grid;place-items:center;background:var(--c);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);color:var(--c)}
 .card-ic::before{content:"";position:absolute;inset:2.6px;background:color-mix(in srgb,var(--c) 13%,#fff);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
 .card-ic>*{position:relative}
-.card-ic.spear{--c:var(--spear)}.card-ic.wall{--c:var(--wall)}
+.card-ic.spear{--c:var(--spear)}.card-ic.wall{--c:var(--wall)}.card-ic.acid{--c:var(--acid)}
 .card-ic{background:none}.card-ic::before{display:none}.card-ic>*{position:absolute}.card-ic .hx-art img{animation:none;filter:none}
 .hm-bot{display:grid;justify-items:center;gap:10px}
 .big{min-width:min(260px,80vw);min-height:64px;padding:0 30px;border:0;border-radius:18px;background:linear-gradient(#ff8a45,#f25a0a);color:#fff;font:800 29px/1 'Barlow Condensed',system-ui,sans-serif;text-shadow:0 1px 0 #a33a05;box-shadow:0 6px 0 #a8410a,0 14px 30px #f25a0a44;cursor:pointer;touch-action:manipulation}
@@ -298,8 +300,8 @@ button.hex:active{transform:scale(.95)}
 
   <div id="stage">
     <div id="arena">
-      <canvas id="cv" aria-label="Duel arena. Draw on the lower half, one stroke at a time: draw ^ to throw a Salt Ninja Star; swipe sideways to raise a Silica Wall. Walls block stars until they crumble or break. Each cast holds one of your four cooldown slots. A star that reaches the far end does damage."></canvas>
-      <div id="banner"><small>Lab Fighters</small><strong><span class="s">Salt Star</span> · <span class="w">Silica Wall</span></strong><em>Draw ^ to throw · swipe to build</em></div>
+      <canvas id="cv" aria-label="Duel arena. Draw on the lower half, one stroke at a time: draw ^ to throw a Salt Ninja Star; swipe sideways to raise a Silica Wall. Walls block stars until they crumble or break. Flick straight up to lob HF Acid: walls it splashes dissolve, and none can stand there for 2 seconds. Each cast holds one of your four cooldown slots. A star that reaches the far end does damage."></canvas>
+      <div id="banner"><small>Lab Fighters</small><strong><span class="s">Salt Star</span> · <span class="w">Wall</span> · <span class="a">HF Acid</span></strong><em>Draw ^ to throw · swipe to build · flick up for acid</em></div>
       <div id="coach" role="status" aria-live="polite" hidden><span id="coachT"></span></div>
       <div id="over" role="dialog" aria-labelledby="resT" hidden>
         <div>
@@ -417,28 +419,33 @@ const C = {
   hp: 250, slots: 4,                                   // health, and the four shared cooldown slots each player has
   shotR: 7, shotSpeed: 0.21,                           // Salt Ninja Star: hit radius, arena heights per second
   starR: 13, spin: 18,                                 // Salt Ninja Star: drawn radius, spin in radians per second
-  wallW: 0.2, wallT: 12, wallRise: 0.2,                // walls are 20% of arena width; they rise out of the floor in 0.2 s
+  wallW: 0.2, wallT: 12, wallRumble: 0.3, wallPop: 0.15,   // walls are 20% of arena width; one rumbles partway out of the floor for wallRumble s, then pops up in wallPop s
   tap: 0.045,                                          // shorter strokes than this (fraction of width) are taps: ignored
   spearMin: 0.06, spearMax: 0.65,                      // ^: overall size
   peak: 0.3, peakLow: 0.3, spearTilt: 42,              // ^: peak height at least 30% of its width; how far it may dip the other way; tilt
   swipeMin: 0.09, swipeBend: 0.2, swipeTilt: 28,       // swipe: length, how far it may curve or drift, tilt
+  flickMin: 0.1, flickBend: 0.18, flickTilt: 30,       // flick (HF Acid): length, how far it may curve, how far from straight ahead
+  acidReach: 2.6, acidFly: 0.55,                       // HF Acid lands its flick's length × acidReach from where the flick began, after acidFly s in the air
   aspectMin: 0.4, aspectMax: 0.75,
-  reactMin: 0.28, reactMax: 0.5, botBlock: 0.5, botGuard: 0.25, botGapMin: 1.4, botGapMax: 2.8, botPen: 1.1, botWallErr: 10
+  reactMin: 0.28, reactMax: 0.5, botBlock: 0.5, botGuard: 0.25, botGapMin: 1.4, botGapMax: 2.8, botPen: 1.1, botWallErr: 10, botAcid: 0.7
 };
 // The two starter cards. Cooldowns, recipes and per-level stats all live here.
 // Ideas for later cards, kept out of play for now: Splitter, Igniter, Accelerator, Regrowing Tree, Magnet, Lava, Electric Construct.
 const CARDS = {
   spear: {name: 'Salt Ninja Star', short: 'Salt Star', formula: 'NaCl', need: {Na: 1, Cl: 1}, cd: 6, stat: 'Damage', lv: [50, 55, 60, 66]},
-  wall: {name: 'Silica Wall', short: 'Wall', formula: 'SiO₂', need: {Si: 1, O: 2}, cd: 7, stat: 'Health', lv: [100, 115, 130, 150], life: 10}   // life: seconds a Silica Wall stands before it has crumbled away, at any level
+  wall: {name: 'Silica Wall', short: 'Wall', formula: 'SiO₂', need: {Si: 1, O: 2}, cd: 7, stat: 'Health', lv: [100, 115, 130, 150], life: 10},   // life: seconds a Silica Wall stands before it has crumbled away, at any level
+  acid: {name: 'HF Acid', short: 'Acid', formula: 'HF', need: {}, cd: 14, radius: 68, zone: 2}   // HF dissolves silica. cd: twice the wall's; radius: arena units (the arena is 400 wide); zone: seconds no wall can stand in the splash
 };
-const KINDS = ['spear', 'wall'];
+const KINDS = ['spear', 'wall', 'acid'];   // every playable card; the order is part of the duel protocol
+const CRAFT = ['spear', 'wall'];           // the cards with a recipe and upgrades (HF Acid has none yet)
 const UPGRADE = [2, 4, 10];                             // copies it takes to go from level 1→2, 2→3, 3→4
 const MAXLV = 4;
 const MATS = {Na: 'Sodium', Cl: 'Chlorine', Si: 'Silicon', O: 'Oxygen'};
 const CHEST = {Na: 2, Cl: 2, Si: 2, O: 4};              // the first chest: two copies of each card, enough to try both upgrades
 const EL = {                                             // how each construct looks
   spear: {main: '#4f7db3', dark: '#2a4d78', rgb: '79,125,179', name: 'Salt Ninja Star'},   // the 'spear' card: a spinning ninja star of salt crystal
-  wall: {main: '#a8844f', dark: '#6b5332', rgb: '168,132,79', name: 'Silica Wall'}
+  wall: {main: '#a8844f', dark: '#6b5332', rgb: '168,132,79', name: 'Silica Wall'},
+  acid: {main: '#5fae1c', dark: '#356b0a', rgb: '95,174,28', name: 'HF Acid'}
 };
 // The Salt Ninja Star in flight: the Meshy "Crystal Crescent Shuriken" model (512k triangles), seen from its detailed side (the hexagonal hub),
 // rendered in salt-crystal white into a 192 px sprite centred on its spin axis.
@@ -483,8 +490,8 @@ function loadOb(o) {             // only known steps and sane counts, so a damag
   else if (n.chest) n.step = 'chest';                   // an earned chest is never lost...
   else if (n.got && (tut || n.step === 'chest')) n.step = 'craft';   // ...or handed out twice
   if (n.step === 'craft' || n.step === 'upgrade') {     // nothing left to craft or upgrade: the guide is finished
-    const up = KINDS.some(k => n.lvl[k] < MAXLV && n.copies[k] >= UPGRADE[n.lvl[k] - 1]);
-    const mk = KINDS.some(k => Object.keys(CARDS[k].need).every(m => n.mats[m] >= CARDS[k].need[m]));
+    const up = CRAFT.some(k => n.lvl[k] < MAXLV && n.copies[k] >= UPGRADE[n.lvl[k] - 1]);
+    const mk = CRAFT.some(k => Object.keys(CARDS[k].need).every(m => n.mats[m] >= CARDS[k].need[m]));
     if (up) n.step = 'upgrade'; else if (!mk) n.step = 'done';
   }
   return n;
@@ -530,6 +537,20 @@ function resample(pts, n) {      // n points evenly spaced along the stroke
 // One continuous stroke per cast, judged when the finger lifts: a ^ (up to a single peak, then down) throws a spear,
 // a sideways swipe raises a wall. Both are measured against the line joining the stroke's two ends, so either drawing
 // direction, a tilt, a rounded or off-centre peak and uneven legs all read the same.
+function aimAcid(raw, s) {        // a straight flick toward the enemy: HF Acid lands its length × acidReach ahead of where it began
+  if (!raw || raw.length < 2) return null;
+  const a = raw[0], b = raw[raw.length - 1], dx = b.x - a.x, dy = b.y - a.y, c = Math.hypot(dx, dy), fwd = (s === 'b' ? 1 : -1) * dy;
+  if (c < C.flickMin * C.W || fwd <= 0 || Math.abs(dx) > fwd * Math.tan(C.flickTilt * DEG)) return null;
+  const ux = dx / c, uy = dy / c;
+  let dev = 0, m = -Infinity, back = 0;
+  for (const q of raw) {
+    const t = (q.x - a.x) * ux + (q.y - a.y) * uy;
+    dev = Math.max(dev, Math.abs((q.x - a.x) * uy - (q.y - a.y) * ux)); m = Math.max(m, t); back = Math.max(back, m - t);
+  }
+  if (dev > C.flickBend * c || back > 0.12 * c) return null;
+  const R = C.acidReach * c;
+  return {x: clamp(a.x + ux * R, 0, C.W), y: clamp(a.y + uy * R, C.base, H - C.base), sx: b.x, sy: b.y};
+}
 function gesture(raw, s) {
   if (!raw || raw.length < 2) return {bad: null};
   const b0 = bbox(raw);
@@ -560,6 +581,9 @@ function gesture(raw, s) {
     const p = out({x: (a.x + b.x) / 2, y: pts.reduce((t, q) => t + q.y, 0) / pts.length});
     return {card: 'wall', x: p.x, y: p.y};
   }
+  // flick: a straight stroke toward the enemy lobs HF Acid
+  const ac = aimAcid(raw, s);
+  if (ac) return Object.assign({card: 'acid'}, ac);
   return {bad: 'Draw ^ or swipe'};
 }
 
@@ -568,7 +592,7 @@ const slots0 = () => Array(C.slots).fill(null);
 function side(s) { return {side: s, hp: C.hp, slots: slots0(), lv: {spear: 1, wall: 1}, walls: [], hurt: 0, impacts: [], full: 0}; }
 function reset(seed) {
   rs = seed == null ? (Math.random() * 2 ** 31) | 0 : seed | 0;
-  G = {t: 0, phase: 'play', winner: null, ko: 0, p: side('p'), b: side('b'), shots: [], fx: [], rings: [], texts: [], inks: [],
+  G = {t: 0, phase: 'play', winner: null, ko: 0, p: side('p'), b: side('b'), shots: [], acids: [], melts: [], fx: [], rings: [], texts: [], inks: [],
     shake: 0, stop: 0, nid: 1, bot: {next: 1.4 + rr(0, 0.5), pen: null, lastX: null, easy: false}, log: []};
   G.p.lv = {spear: ob.lvl.spear, wall: ob.lvl.wall};         // your upgrades apply in every match
   if (net.role && net.foeLv) G.b.lv = Object.assign({}, net.foeLv);
@@ -581,16 +605,17 @@ function log(type, o) { G.log.push(Object.assign({type, t: +G.t.toFixed(3)}, o))
 const half = f => f.side === 'p' ? [H / 2 + 6, H - C.base - 8] : [C.base + 8, H / 2 - 6];
 const barrierY = f => f.side === 'p' ? H - C.base : C.base;
 const freeSlot = f => f.slots.findIndex(o => !o);
+const reloading = (f, card) => card === 'acid' && f.slots.some(o => o && o.card === 'acid');   // HF Acid can't be cast again until its slot frees
 function take(f, card) {          // a cast holds one open slot for that card's cooldown
   const i = freeSlot(f);
-  if (i < 0) return false;
+  if (i < 0 || reloading(f, card)) return false;
   f.slots[i] = {card, t: CARDS[card].cd, dur: CARDS[card].cd};
   return true;
 }
-function cast(f, card, x, y) {
-  if (net.role === 'guest') return f === G.p && netCast(card, f, x, y);   // in a duel the host's phone decides
+function cast(f, card, x, y, sx, sy) {   // sx, sy: where an acid flick ended (it is lobbed from there)
+  if (net.role === 'guest') return f === G.p && netCast(card, f, x, y, sx, sy);   // in a duel the host's phone decides
   if (G.phase !== 'play' || !CARDS[card] || !take(f, card)) return false;
-  return card === 'spear' ? spear(f, x, y) : wall(f, x, y);
+  return card === 'spear' ? spear(f, x, y) : card === 'wall' ? wall(f, x, y) : acid(f, x, y, sx, sy);
 }
 function spear(f, x, y) {
   const [lo, hi] = half(f);
@@ -609,11 +634,70 @@ function wall(f, cx, y) {
   const [lo, hi] = half(f);
   y = clamp(y, lo + 6, hi - 6);
   const o = {id: G.nid++, own: f.side, el: 'wall', x1: cx - w / 2, x2: cx + w / 2, y, age: 0, hp, max: hp, flash: 0, hits: [], seed: fr(0, 9)};
+  if (acidOn(o)) {               // raised into live acid: it starts up out of the floor and dissolves at once, never blocking a thing
+    fxWall(cx, y, w);
+    log('wall', {own: f.side, id: o.id, x1: +o.x1.toFixed(1), x2: +o.x2.toFixed(1), y: +y.toFixed(1), hp, dissolved: true}); netEv('w', f.side, r1(cx), r1(y), hp);
+    dissolve(f, o, true);
+    return true;
+  }
   f.walls.push(o);
   fxWall(cx, y, w);
   log('wall', {own: f.side, id: o.id, x1: +o.x1.toFixed(1), x2: +o.x2.toFixed(1), y: +y.toFixed(1), hp}); netEv('w', f.side, r1(cx), r1(y), hp);
   if (T.mode && f.side === 'p') tutCast('wall', o);
   return true;
+}
+// ---------- HF Acid: lobbed over everything; where it lands, Silica Walls dissolve for a moment ----------
+function acid(f, x, y, sx, sy) {
+  x = clamp(x, 0, C.W); y = clamp(y, C.base, H - C.base);
+  if (sx == null || sy == null) { sx = x; sy = f.side === 'p' ? H - C.base - 30 : C.base + 30; }
+  const a = {id: G.nid++, own: f.side, x, y, sx: clamp(sx, 0, C.W), sy: clamp(sy, 0, H), t: 0, fly: C.acidFly, zone: CARDS.acid.zone, r: CARDS.acid.radius, landed: false};
+  G.acids.push(a);
+  fxAcidThrow(a.sx, a.sy);
+  log('acid', {own: f.side, id: a.id, x: +x.toFixed(1), y: +y.toFixed(1)}); netEv('t', f.side, r1(a.sx), r1(a.sy));
+  return true;
+}
+function touches(a, w) {         // does a circle (a splash) reach a wall's footprint?
+  const nx = clamp(a.x, w.x1, w.x2), ny = clamp(a.y, w.y - C.wallT / 2, w.y + C.wallT / 2);
+  return Math.hypot(a.x - nx, a.y - ny) < a.r;
+}
+const acidLive = a => a.landed && a.t < a.fly + a.zone;
+const acidOn = w => G.acids.some(a => acidLive(a) && touches(a, w));
+function splash(a) {             // it lands: every Silica Wall it touches dissolves, yours too
+  let n = 0;
+  for (const f of [G.p, G.b]) for (const w of f.walls.filter(w => touches(a, w))) { dissolve(f, w, false); n++; }
+  log('splash', {own: a.own, id: a.id, x: +a.x.toFixed(1), y: +a.y.toFixed(1), walls: n});
+  fxSplash(a);
+  if (n) say(a.x, a.y - 14, n > 1 ? n + ' walls dissolved' : 'Wall dissolved', EL.acid.dark, 18);
+}
+function dissolve(f, w, rising) {  // its collision goes at once; the quartz clouds over and crumbles where it stood
+  f.walls = f.walls.filter(o => o !== w);
+  meltOf(w, f.side, rising);
+  log('dissolve', {own: f.side, wall: w.id, rising: !!rising});
+  netEv('d', f.side, r1(w.x1), r1(w.y), rising ? 1 : 0);
+}
+function meltOf(w, own, rising) {  // the dissolving wall, drawn only: it blocks nothing
+  G.melts.push({x1: w.x1, x2: w.x2, y: w.y, own, t: 0, life: rising ? 1.05 : 0.9, rising: !!rising, seed: w.seed == null ? fr(0, 9) : w.seed, crumbled: false});
+  for (let i = 0; i < 8; i++) spawn({kind: 'bubble', x: fr(w.x1 + 4, w.x2 - 4), y: w.y + fr(-5, 5), vx: fr(-6, 6), vy: fr(-24, -8), drag: 1.2, life: fr(0.5, 0.9), size: fr(1.6, 3.2)});
+  sfx('fizz');
+}
+const meltAt = m => (m.rising ? 0.16 : 0) + 0.32;   // when the clouded quartz starts to crumble
+function fxMeltCrumble(m) {
+  shatter(m.x1, m.x2, m.y, m.seed > 4.5, 'acid');
+  for (let i = 0; i < 4; i++) burst('wall', fr(m.x1 + 6, m.x2 - 6), m.y, 4, 70);
+  for (let i = 0; i < 6; i++) spawn({kind: 'dust', x: fr(m.x1, m.x2), y: m.y + fr(-4, 4), vx: fr(-20, 20), vy: fr(-16, 16), drag: 2, life: fr(0.6, 1), size: fr(8, 13)});
+  sfx('crumble');
+}
+function fxAcidThrow(x, y) {
+  ring(x, y, EL.acid.main, 3, 22, 0.3, 3);
+  for (let i = 0; i < 5; i++) spawn({kind: 'drop', x, y, vx: fr(-40, 40), vy: fr(-40, 40), drag: 3, life: fr(0.25, 0.45), size: fr(1.2, 2.2)});
+  sfx('lob');
+}
+function fxSplash(a) {
+  ring(a.x, a.y, EL.acid.main, a.r * 0.4, a.r * 1.05, 0.45, 4);
+  spawn({kind: 'flash', x: a.x, y: a.y, size: a.r * 2.2, life: 0.25, el: 'acid'});
+  for (let i = 0; i < 16; i++) { const t = fr(0, 6.28), v = fr(60, 160); spawn({kind: 'drop', x: a.x, y: a.y, vx: Math.cos(t) * v, vy: Math.sin(t) * v, drag: 4, life: fr(0.3, 0.55), size: fr(1.4, 2.8)}); }
+  G.shake = Math.max(G.shake, 2.5);
+  sfx('splash');
 }
 function fxShot(x, y, s) {        // the star snaps out of a puff of salt crystals and whirls away
   const dir = s === 'b' ? 1 : -1;
@@ -622,12 +706,20 @@ function fxShot(x, y, s) {        // the star snaps out of a puff of salt crysta
   for (let i = -1; i <= 1; i++) spawn({kind: 'streak', x: x + i * 6, y: y - dir * 6, vx: 0, vy: dir * fr(160, 240), drag: 5, life: 0.24});
   sfx('spear');
 }
-function fxWall(cx, y, w = C.wallW * C.W) {   // the wall bursts up out of the floor
-  ring(cx, y, EL.wall.main, 6, 42, 0.3, 3);
-  for (let i = 0; i < 7; i++) burst('wall', fr(cx - w / 2, cx + w / 2), y, 3, 80);
-  for (let i = 0; i < 6; i++) spawn({kind: 'dust', x: fr(cx - w / 2, cx + w / 2), y: y + fr(-4, 4), vx: fr(-40, 40), vy: fr(-30, 30), drag: 2.5, life: fr(0.5, 0.9), size: fr(8, 15)});
-  G.shake = Math.max(G.shake, 2.5);
+function fxWall(cx, y, w = C.wallW * C.W) {   // the floor rumbles and splits as the wall starts up out of it
+  const fy = y + C.wallT / 2 + 2;
+  for (let i = 0; i < 8; i++) spawn({kind: 'dust', x: fr(cx - w / 2, cx + w / 2), y: fy + fr(-3, 3), vx: fr(-25, 25), vy: fr(-12, 12), drag: 2.5, life: fr(0.5, 0.9), size: fr(6, 12)});
+  for (let i = 0; i < 5; i++) burst('wall', fr(cx - w / 2, cx + w / 2), fy, 2, 45);
+  G.shake = Math.max(G.shake, 1.8);
   sfx('wall');
+}
+function fxPop(w) {              // …and then it pops up the rest of the way
+  const b = ridgeBox(w.x1, w.x2, w.y), cx = (w.x1 + w.x2) / 2;
+  ring(cx, b.foot - 2, '#cdb894', 10, 50, 0.3, 2.2);
+  for (let i = 0; i < 4; i++) burst('wall', fr(w.x1, w.x2), b.foot - 2, 2, 100);
+  for (let i = 0; i < 7; i++) spawn({kind: 'dust', x: fr(w.x1 - 4, w.x2 + 4), y: b.foot + fr(-3, 3), vx: fr(-60, 60), vy: fr(-20, 30), drag: 2.5, life: fr(0.5, 0.9), size: fr(9, 16)});
+  G.shake = Math.max(G.shake, 3);
+  sfx('pop');
 }
 
 // ---------- player input ----------
@@ -664,7 +756,8 @@ document.addEventListener('gesturestart', e => e.preventDefault());
 
 function release(pts) {          // the stroke is gone the moment the finger lifts: it either becomes one construct or nothing
   if (G.phase !== 'play') return;
-  const g = gesture(pts, 'p'), a = pts[0], z = pts[pts.length - 1], mx = (a.x + z.x) / 2, my = Math.min(a.y, z.y);
+  let g = gesture(pts, 'p'); if (g.card === 'acid' && T.mode) g = {bad: 'Draw ^ or swipe'};   // the lessons don't teach acid
+  const a = pts[0], z = pts[pts.length - 1], mx = (a.x + z.x) / 2, my = Math.min(a.y, z.y);
   if (T.mode) { T.quiet = T.clock + 0.4; T.idle = T.clock; }
   if (!g.card) {
     if (g.bad) { say(mx, my - 20, g.bad, '#d92f45'); sfx('bad'); log('reject', {msg: g.bad}); }
@@ -672,7 +765,8 @@ function release(pts) {          // the stroke is gone the moment the finger lif
     return;
   }
   if (freeSlot(G.p) < 0) return slotsFull(mx, my);   // all four slots busy: nothing is used up
-  if (cast(G.p, g.card, g.x, g.y)) G.inks.push({pts, el: g.card, mode: g.card === 'spear' ? 'shot' : 'wall', t: 0, life: g.card === 'spear' ? 0.2 : 0.24, mx: g.x, my: g.y, own: 'p'});
+  if (reloading(G.p, g.card)) { const o = G.p.slots.find(o => o && o.card === 'acid'); say(mx, my - 20, 'Acid reloading · ' + Math.ceil(o.t) + ' s', EL.acid.dark); sfx('bad'); log('reload', {card: 'acid'}); return; }
+  if (cast(G.p, g.card, g.x, g.y, g.sx, g.sy)) G.inks.push({pts, el: g.card, mode: g.card === 'wall' ? 'wall' : 'shot', t: 0, life: g.card === 'wall' ? 0.24 : 0.2, mx: g.card === 'acid' ? g.sx : g.x, my: g.card === 'acid' ? g.sy : g.y, own: 'p'});
 }
 function slotsFull(x, y) {
   G.p.full = 0.6; say(x, y - 20, 'All 4 slots busy', '#d92f45'); sfx('bad'); buzz(25); log('full', {});
@@ -711,6 +805,26 @@ function pickLane() {             // aims for the gaps between your walls
   for (const [a, b] of gaps) { const len = Math.max(0, b - a); if (r < len) return a + r; r -= len; }
   return rr(lo, hi);
 }
+function acidPlan() {             // where the bot would lob acid: the spot that catches the most of your walls
+  const ws = G.p.walls, R = CARDS.acid.radius;
+  if (!ws.length) return null;
+  const spots = ws.map(w => ({x: (w.x1 + w.x2) / 2, y: w.y}));
+  for (let i = 0; i < ws.length; i++) for (let j = i + 1; j < ws.length; j++) spots.push({x: (spots[i].x + spots[j].x) / 2, y: (spots[i].y + spots[j].y) / 2});
+  let best = null;
+  for (const q of spots.slice(0, 60)) { const n = ws.filter(w => touches({x: q.x, y: q.y, r: R * 0.9}, w)).length; if (!best || n > best.n) best = {x: q.x, y: q.y, n}; }
+  const cover = ws.reduce((t, w) => t + (w.x2 - w.x1), 0) / C.W;   // a rough share of the lanes your walls cover
+  return best.n >= 2 || (best.n >= 1 && cover >= 0.5) ? best : null;
+}
+function botFlick(t) {            // a flick on the bot's half that lands HF Acid on t
+  for (let i = 0; i < 6; i++) {
+    const S = {x: clamp(t.x + rr(-18, 18), 30, C.W - 30), y: rr(H * 0.12, H * 0.22)};
+    if (t.y <= S.y || Math.abs(t.x - S.x) > (t.y - S.y) * 0.45 || Math.hypot(t.x - S.x, t.y - S.y) / C.acidReach < C.flickMin * C.W * 1.1) continue;
+    const E = {x: S.x + (t.x - S.x) / C.acidReach, y: S.y + (t.y - S.y) / C.acidReach};
+    if (E.y > H / 2 - 10) continue;
+    return [{pts: jline(S, E, 10), dur: rr(0.14, 0.2)}];
+  }
+  return null;
+}
 function penStep(dt) {            // the bot's pen: one stroke at a time, read by the same recognizer as yours
   const B = G.bot, P = B.pen;
   if (!P) return false;
@@ -718,7 +832,7 @@ function penStep(dt) {            // the bot's pen: one stroke at a time, read b
   const s = P.strokes[P.i]; P.k = Math.min(1, P.k + dt / (s.dur * C.botPen));
   if (P.k >= 1) {
     const g = gesture(s.pts, 'b');
-    if (g.card) cast(G.b, g.card, g.x, g.y); else log('botmiss', {bad: g.bad});
+    if (g.card) cast(G.b, g.card, g.x, g.y, g.sx, g.sy); else log('botmiss', {bad: g.bad});
     P.i++; P.k = 0; P.pause = rr(0.05, 0.1); if (P.i >= P.strokes.length) B.pen = null;
   }
   return true;
@@ -741,6 +855,17 @@ function bot(dt) {
     return;
   }
   if (G.t < B.next || !free) return;
+  const plan = !easy && !T.mode && free >= 2 && !reloading(b, 'acid') ? acidPlan() : null;
+  if (plan && rnd() < C.botAcid) {   // your walls bunched up: dissolve them, then throw into the gap
+    const strokes = botFlick(plan);
+    if (strokes) {
+      B.pen = {strokes, i: 0, k: 0, pause: 0};
+      B.lane = {x: plan.x, until: G.t + penTime(strokes) + C.acidFly + CARDS.acid.zone};
+      B.next = G.t + penTime(strokes) + C.acidFly * 0.7;
+      log('botcast', {kind: 'acid', x: +plan.x.toFixed(1), walls: plan.n});
+      return;
+    }
+  }
   if (b.walls.length < 2 && free >= 3 && rnd() < (easy ? 0.1 : C.botGuard)) {   // sometimes builds a wall ahead of time
     const strokes = botSwipe(rr(0.26, 0.34) * C.W), cx = clamp((B.lastX == null ? C.W / 2 : B.lastX) + gauss() * 50, 45, C.W - 45);
     B.pen = {strokes: place(strokes, cx, rr(H * 0.18, H * 0.36)), i: 0, k: 0, pause: 0};
@@ -748,8 +873,9 @@ function bot(dt) {
     log('botcast', {kind: 'guard', x: +cx.toFixed(1)});
     return;
   }
-  if (free < (easy ? 1 : 2)) return;          // keeps a slot free for blocking
-  const s = rr(0.11, 0.15) * C.W, x = clamp(pickLane(), s * 0.6 + 4, C.W - s * 0.6 - 4), y = rr(H * 0.2, H / 2 - s * 0.6 - 12);
+  const lane = B.lane && G.t < B.lane.until;   // acid just opened a lane: throw into it
+  if (free < (easy || lane ? 1 : 2)) return;          // keeps a slot free for blocking
+  const s = rr(0.11, 0.15) * C.W, x = clamp(lane ? B.lane.x : pickLane(), s * 0.6 + 4, C.W - s * 0.6 - 4), y = rr(H * 0.2, H / 2 - s * 0.6 - 12);
   const strokes = botSpear(x, y, s);
   B.pen = {strokes, i: 0, k: 0, pause: 0};
   B.next = G.t + penTime(strokes) + (easy ? rr(2.8, 4.2) : rr(C.botGapMin, C.botGapMax));
@@ -774,13 +900,21 @@ function entry(y0, y1, lo, hi) {   // first moment (0..1) a vertical sweep y0→
 function update(dt, rdt) {
   G.t += dt;
   const live = G.phase === 'play';
+  for (const a of G.acids) {      // HF Acid: in the air, then a pool that dissolves walls until it fades
+    a.t += dt;
+    if (!a.landed && a.t >= a.fly) { a.landed = true; if (net.role === 'guest') fxSplash(a); else splash(a); }   // the host's phone decides which walls go
+  }
+  G.acids = G.acids.filter(a => a.t < a.fly + a.zone);   // the moment it fades, walls can stand there again
+  for (const m of G.melts) { m.t += dt; if (!m.crumbled && m.t >= meltAt(m)) { m.crumbled = true; fxMeltCrumble(m); } }
+  G.melts = G.melts.filter(m => m.t < m.life);
   for (const f of [G.p, G.b]) {
     for (let i = 0; i < f.slots.length; i++) { const o = f.slots[i]; if (o && (o.t -= dt) <= 0) f.slots[i] = null; }   // each slot frees itself
     f.hurt = Math.max(0, f.hurt - dt); f.full = Math.max(0, f.full - dt);
     for (const h of f.impacts) h.t += dt;
     f.impacts = f.impacts.filter(h => h.t < 1.2);
     for (const w of f.walls) {
-      w.age += dt; w.flash = Math.max(0, w.flash - dt);
+      const a0 = w.age; w.age += dt; w.flash = Math.max(0, w.flash - dt);
+      if (a0 < C.wallRumble && w.age >= C.wallRumble) fxPop(w);   // out of the rumble: it pops up
       if (net.role === 'guest' || (T.mode && T.step === 'wall')) continue;   // the host's phone decides how walls wear down; the wall lesson's wall holds still
       w.hp = Math.max(0, w.hp - w.max / CARDS.wall.life * dt);   // every Silica Wall slowly crumbles, so they can't pile up
       if (!reduce && Math.random() < dt * 1.6) spawn({kind: 'clod', x: fr(w.x1 + 4, w.x2 - 4), y: w.y + fr(-3, 3), vx: fr(-8, 8), vy: (f.side === 'p' ? 1 : -1) * fr(10, 25), drag: 1, life: fr(0.4, 0.7), size: fr(1.4, 2.4), rot: fr(0, 6), vr: fr(-6, 6)});
@@ -797,7 +931,8 @@ function update(dt, rdt) {
   G.shots = G.shots.filter(d => !d.dead);
   if (T.mode) { tutTick(dt); if (live) { if (T.step === 'match') { if (botOn) bot(dt); } else tutBot(dt); } }
   else if (live && botOn && !net.role) bot(dt);
-  for (const q of G.fx) { q.t += dt; const k = Math.max(0, 1 - q.drag * dt); q.vx *= k; q.vy *= k; q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.vr * dt; }
+  for (const q of G.fx) { if (q.kind === 'shard') { q.vz -= 560 * dt; q.z += q.vz * dt; if (q.z < 0) { q.z = 0; q.vz = q.vz < -40 ? -q.vz * 0.3 : 0; q.vx *= 0.55; q.vy *= 0.55; q.vr *= 0.5; } }   // a piece of wall: up, then down onto the floor
+    q.t += dt; const k = Math.max(0, 1 - q.drag * dt); q.vx *= k; q.vy *= k; q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.vr * dt; }
   G.fx = G.fx.filter(q => q.t < q.life);
   for (const a of [G.rings, G.texts, G.inks]) for (const o of a) o.t += dt;
   G.rings = G.rings.filter(o => o.t < o.life); G.texts = G.texts.filter(o => o.t < o.life); G.inks = G.inks.filter(o => o.t < o.life);
@@ -839,7 +974,7 @@ function fxBlock(s, x, y, broke, w, dmg) {   // s: whose wall it was
   burst('spear', x, y, 12, 200);
   burst('wall', x, y, broke ? 18 : 9, broke ? 170 : 100);
   for (let i = 0; i < 6; i++) spawn({kind: 'dust', x: x + fr(-8, 8), y: y + fr(-6, 6), vx: fr(-60, 60), vy: fr(-60, 60), drag: 2.5, life: fr(0.5, 0.9), size: fr(8, 16)});
-  if (broke) wallBreak(w || {x1: x - 40, x2: x + 40, y});
+  if (broke) wallBreak(w || {x1: x - 40, x2: x + 40, y}, s === 'p' ? 1 : -1);
   G.shake = Math.max(G.shake, broke ? 5 : 3.5);
   say(x, y + (s === 'p' ? 30 : -30), broke ? 'Wall broken' : 'Blocked −' + dmg, broke ? EL.wall.dark : '#334155', broke ? 19 : 17);
   sfx(broke ? 'break' : 'block');
@@ -848,12 +983,16 @@ function crumble(f, w) {          // a wall worn down to nothing falls apart whe
   log('crumble', {own: f.side, wall: w.id}); netEv('c', f.side, r1(w.x1), r1(w.y));
   fxCrumble(w);
 }
-function fxCrumble(w) {
+function fxCrumble(w) {           // worn away: the ridge slumps apart where it stands
+  shatter(w.x1, w.x2, w.y, (w.seed || 0) > 4.5, 'crumble');
   for (let i = 0; i < 8; i++) spawn({kind: 'dust', x: fr(w.x1, w.x2), y: w.y + fr(-4, 4), vx: fr(-25, 25), vy: fr(-20, 20), drag: 2, life: fr(0.6, 1), size: fr(8, 14)});
   for (let i = 0; i < 4; i++) burst('wall', fr(w.x1 + 6, w.x2 - 6), w.y, 3, 60);
   sfx('crumble');
 }
-function wallBreak(w) { for (let i = 0; i < 6; i++) burst('wall', fr(w.x1, w.x2), w.y + fr(-3, 3), 5, 150); }
+function wallBreak(w, push) {   // smashed: the ridge flies apart, away from the star that broke it
+  shatter(w.x1, w.x2, w.y, (w.seed || 0) > 4.5, 'break', push);
+  for (let i = 0; i < 6; i++) burst('wall', fr(w.x1, w.x2), w.y + fr(-3, 3), 5, 150);
+}
 function strike(d, f) {          // a spear got through to the far end
   const dmg = d.dmg;
   f.hp = Math.max(0, f.hp - dmg);
@@ -905,7 +1044,7 @@ function ring(x, y, col, r0, r1, life, w) { G.rings.push({x, y, col, r0, r1, lif
 
 // ---------- HUD ----------
 const hpEl = {p: $('hpYou'), b: $('hpBot')}, hpN = {p: $('hpYouN'), b: $('hpBotN')};
-const ICON = {spear: `<image href="${FLUR}" x="4" y="0" width="14" height="14"/>`, wall: '<path d="M2 12.3h18" stroke-width="1.8" opacity=".5"/><rect x="4.5" y="3.2" width="13" height="6.4" rx="1.6"/>'};
+const ICON = {spear: `<image href="${FLUR}" x="4" y="0" width="14" height="14"/>`, wall: '<path d="M2 12.3h18" stroke-width="1.8" opacity=".5"/><rect x="4.5" y="3.2" width="13" height="6.4" rx="1.6"/>', acid: '<path d="M11 1.4C8.1 5.2 6.5 7.6 6.5 9.4a4.5 4.5 0 0 0 9 0c0-1.8-1.6-4.2-4.5-8z"/>'};
 const slotEl = {p: [], b: []};
 for (const [s, box] of [['p', $('slotsYou')], ['b', $('slotsBot')]]) for (let i = 0; i < C.slots; i++) {
   const sp = document.createElement('span');
@@ -977,12 +1116,13 @@ function netEv(type, side, ...a) {
   net.evs.push({t: G.t, e: [++net.eseq, type, side === 'p' ? 0 : 1, ...a]});
   if (net.evs.length > 24) net.evs.shift();
 }
-function netCast(card, f, x, y) {  // the guest's cast: shown at once, sent until the host confirms it
+function netCast(card, f, x, y, sx, sy) {  // the guest's cast: shown at once, sent until the host confirms it
   if (G.phase !== 'play' || !CARDS[card] || !take(f, card)) return false;
   const [lo, hi] = half(f), w = C.wallW * C.W;
   if (card === 'spear') { x = clamp(x, C.shotR, C.W - C.shotR); y = clamp(y, lo, hi); fxShot(x, y, 'p'); }
-  else { x = clamp(x, w / 2, C.W - w / 2); y = clamp(y, lo + 6, hi - 6); fxWall(x, y); }
-  net.out.push([++net.cseq, KINDS.indexOf(card), 0, r1(x), r1(y)]);
+  else if (card === 'wall') { x = clamp(x, w / 2, C.W - w / 2); y = clamp(y, lo + 6, hi - 6); fxWall(x, y); }
+  else { x = clamp(x, 0, C.W); y = clamp(y, C.base, H - C.base); if (sx == null || sy == null) { sx = x; sy = H - C.base - 30; } fxAcidThrow(sx, sy); }
+  net.out.push([++net.cseq, KINDS.indexOf(card), 0, r1(x), r1(y)].concat(card === 'acid' ? [r1(sx), r1(sy)] : []));
   if (net.out.length > 10) net.out.shift();
   net.dirty = true;
   log(card, {own: 'p', net: net.cseq, x: r1(x), y: r1(y)});
@@ -1016,7 +1156,7 @@ const myLv = () => [ob.lvl.spear, ob.lvl.wall];
 function sendSnap() {             // host: the whole duel, as it is now
   const wl = [];
   for (const f of [G.p, G.b]) for (const w of f.walls) wl.push([w.id, f.side === 'p' ? 0 : 1, r1(w.x1), r1(w.y), Math.ceil(w.hp), w.max]);
-  pres({g: trim({vs: net.vs, r: net.r, H: r1(H), ph: G.phase, w: G.winner, hp: [G.p.hp, G.b.hp], sl: [slotsOut(G.p), slotsOut(G.b)], wl,
+  pres({g: trim({vs: net.vs, r: net.r, H: r1(H), ph: G.phase, w: G.winner, hp: [G.p.hp, G.b.hp], sl: [slotsOut(G.p), slotsOut(G.b)], wl, ac: G.acids.map(a => [a.id, a.own === 'p' ? 0 : 1, r1(a.sx), r1(a.sy), r1(a.x), r1(a.y), Math.round(a.t * 100) / 100]),
     sh: G.shots.map(d => [d.id, d.own === 'p' ? 0 : 1, r1(d.x), r1(d.y)]), ev: net.evs.filter(o => G.t - o.t < 2).map(o => o.e), ack: net.ack, ink: inkOf(), lv: myLv()})});
 }
 function sendGuest() { net.dirty = false; pres({g: trim({vs: net.vs, r: net.r, H: r1(H), c: net.out, ink: inkOf(), lv: myLv()})}); }
@@ -1043,7 +1183,9 @@ function hostIn(g) {              // host: your friend's stroke, card levels and
       let j = 0; f.slots.forEach((o, i) => { if (o.t < f.slots[j].t) j = i; });
       if (f.slots[j].t <= 0.4) f.slots[j] = null;
     }
-    cast(f, card, x, y);
+    if (card === 'acid') f.slots.forEach((o, i) => { if (o && o.card === 'acid' && o.t <= 0.4) f.slots[i] = null; });   // the same slack for acid's own reload
+    const sx = clamp(num(c[5], x), 0, C.W), sy = mapY(clamp(num(c[6], num(c[4], Hs * 0.75)), 0, Hs), Hs, H);   // where an acid flick ended
+    cast(f, card, x, y, sx, sy);
   }
 }
 function playEv(e, Hs) {          // guest: the host's hits and casts, as effects
@@ -1051,6 +1193,8 @@ function playEv(e, Hs) {          // guest: the host's hits and casts, as effect
   if (e[1] === 's' && s === 'b') fxShot(X(3), Y(4), 'b');        // your own casts showed when you drew them
   else if (e[1] === 'w' && s === 'b') fxWall(X(3), Y(4));
   else if (e[1] === 'c') { const x1 = clamp(num(e[3], 0), 0, C.W); fxCrumble({x1, x2: x1 + C.wallW * C.W, y: Y(4)}); }
+  else if (e[1] === 't' && s === 'b') fxAcidThrow(X(3), Y(4));   // your own acid showed when you flicked it
+  else if (e[1] === 'd') { const ww = C.wallW * C.W, x1 = clamp(num(e[3], 0), 0, C.W - ww); meltOf({x1, x2: x1 + ww, y: Y(4)}, s, !!e[5]); }
   else if (e[1] === 'b') fxBlock(s, X(3), Y(4), !!e[5], G[s].walls.find(o => o.id === 'h' + num(e[6], -1)), clamp(num(e[7], 50), 0, 999));
   else if (e[1] === 'h') {
     const hp = clamp(num(e[4], 0), 0, C.hp);
@@ -1088,6 +1232,17 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     next.push(d);
   }
   G.shots = next;
+  const oldA = new Map(G.acids.map(a => [a.id, a])), nextA = [];
+  for (const q of arr(g.ac).slice(0, 12)) {   // acid in the air and on the floor; the guest's phone keeps it moving between updates
+    if (!Array.isArray(q)) continue;
+    const id = num(q[0], 0), t = clamp(num(q[6], 0), 0, 30);
+    let a = oldA.get(id);
+    if (!a) a = {id, own: q[1] ? 'p' : 'b', t, fly: C.acidFly, zone: CARDS.acid.zone, r: CARDS.acid.radius, landed: t >= C.acidFly};
+    else if (Math.abs(a.t - t) > 0.15) a.t = t;
+    Object.assign(a, {sx: clamp(num(q[2], C.W / 2), 0, C.W), sy: mapY(num(q[3], Hs / 2), Hs, H), x: clamp(num(q[4], C.W / 2), 0, C.W), y: mapY(num(q[5], Hs / 2), Hs, H)});
+    if (a.t < a.fly + a.zone) nextA.push(a);
+  }
+  G.acids = nextA;
   const hp = arr(g.hp), hP = clamp(num(hp[1], C.hp), 0, C.hp), hB = clamp(num(hp[0], C.hp), 0, C.hp);
   if (hP !== G.p.hp || hB !== G.b.hp) { G.p.hp = hP; G.b.hp = hB; hud(); }
   const foe = arr(arr(g.sl)[0]);   // the host's slots; yours are kept on your own phone
@@ -1421,11 +1576,15 @@ function sfx(n) {
   if (!AC || muted || AC.state !== 'running') return;
   try {
     if (n === 'spear') { tone('triangle', 1500, 2700, 0.1, 0.09); hiss(0.16, 0.18, 3000, 7500, 'highpass', 0.7); tone('sine', 700, 1500, 0.09, 0.05, 0.03); }
-    else if (n === 'wall') { tone('sine', 95, 52, 0.32, 0.4); hiss(0.36, 0.34, 700, 170, 'lowpass', 0.8); }
+    else if (n === 'wall') { tone('sine', 62, 44, 0.34, 0.28); hiss(0.34, 0.3, 420, 120, 'lowpass', 0.9); tone('square', 38, 34, 0.3, 0.03); }   // a low rumble
     else if (n === 'block') { hiss(0.3, 0.4, 2500, 500, 'bandpass', 0.9); tone('square', 200, 70, 0.12, 0.07); }
     else if (n === 'crumble') { hiss(0.45, 0.18, 900, 180, 'lowpass', 0.7); tone('sine', 85, 50, 0.22, 0.12); }
+    else if (n === 'pop') { tone('sine', 150, 55, 0.2, 0.32); hiss(0.16, 0.26, 1600, 300, 'lowpass', 0.8); }
     else if (n === 'break') { hiss(0.5, 0.55, 2200, 160, 'lowpass', 0.7); tone('sawtooth', 160, 45, 0.28, 0.09); }
     else if (n === 'hit') { tone('sine', 170, 45, 0.28, 0.5); hiss(0.2, 0.3, 1400, 200, 'lowpass', 0.7); }
+    else if (n === 'lob') { tone('sine', 380, 760, 0.16, 0.07); hiss(0.18, 0.08, 1200, 2600, 'bandpass', 1.2); }
+    else if (n === 'splash') { hiss(0.55, 0.32, 4200, 900, 'bandpass', 0.8); tone('sine', 220, 90, 0.2, 0.12); }
+    else if (n === 'fizz') hiss(0.7, 0.14, 6000, 3000, 'highpass', 0.7);
     else if (n === 'bad') tone('square', 150, 110, 0.08, 0.04);
     else if (n === 'ko') { hiss(0.9, 0.5, 2000, 120, 'lowpass', 0.7); tone('sine', 120, 30, 0.8, 0.5); }
     else if (n === 'win') [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.22, 0.14, i * 0.11));
@@ -1441,7 +1600,7 @@ function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch 
 
 // ---------- drawing ----------
 const glow = {};
-for (const [k, rgb] of [['spear', EL.spear.rgb], ['wall', EL.wall.rgb], ['p', SIDE.p.rgb], ['b', SIDE.b.rgb]]) {
+for (const [k, rgb] of [['spear', EL.spear.rgb], ['wall', EL.wall.rgb], ['acid', EL.acid.rgb], ['p', SIDE.p.rgb], ['b', SIDE.b.rgb]]) {
   const c = document.createElement('canvas'); c.width = c.height = 64;
   const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   gr.addColorStop(0, `rgba(${rgb},.9)`); gr.addColorStop(0.4, `rgba(${rgb},.32)`); gr.addColorStop(1, `rgba(${rgb},0)`);
@@ -1514,45 +1673,106 @@ function drawBarrier(f) {        // each player's end: a barrier line that dims 
     ctx.stroke(); ctx.globalAlpha = 1;
   }
 }
-function drawWall(w) {            // a Silica Wall: a pale slab of quartz sandstone that bursts up out of the floor
-  const tw = w.own === 'p' ? -1 : 1, x1 = w.x1, x2 = w.x2, y = w.y, len = x2 - x1, k = clamp(w.hp / (w.max || 100), 0, 1), e = EL.wall;
-  const r = clamp(w.age / C.wallRise, 0, 1), u = r - 1, rise = r >= 1 ? 1 : Math.max(0.08, 1 + 2.7 * u * u * u + 1.7 * u * u);   // overshoots a little, then settles
-  const th = C.wallT / 2 * rise, sh = 5 * Math.min(1, rise);
+function drawWall(w) {            // a Silica Wall: a ridge of ivory quartz that rumbles up out of the floor, then pops up
+  const tw = w.own === 'p' ? -1 : 1, x1 = w.x1, x2 = w.x2, y = w.y, len = x2 - x1, k = clamp(w.hp / (w.max || 100), 0, 1), e = EL.wall, b = ridgeBox(x1, x2, y);
+  const up = wallUp(w.age), R = C.wallRumble, open = 1 - clamp((w.age - R) / (C.wallPop + 0.25), 0, 1);
   ctx.save();
-  ctx.fillStyle = 'rgba(28,42,49,.17)'; rrect(ctx, x1 + 2, y - th + sh, len, th * 2, 5); ctx.fill();   // its shadow grows as it rises
-  if (r < 1) {                    // the floor cracking open around it
-    ctx.globalAlpha = 1 - r; ctx.strokeStyle = e.dark; ctx.lineWidth = 1.2;
-    for (let i = 0; i < 6; i++) { const px = x1 + len * (i + 0.5) / 6, a = (i % 2 ? 1 : -1) * (0.6 + 0.3 * Math.sin(w.seed + i)); seg(px, y, px + Math.sin(a) * 9, y + Math.cos(a) * 9 * (i % 3 ? 1 : -1)); }
+  ctx.globalAlpha = Math.min(1, up * up * 1.5); ctx.fillStyle = 'rgba(28,42,49,.16)'; const shh = C.wallT * Math.min(1, up) + 2; rrect(ctx, x1 + 3, y - C.wallT / 2 + 4, len, shh, Math.min(6, shh / 2)); ctx.fill(); ctx.globalAlpha = 1;   // its shadow grows as it rises
+  if (open > 0) {                 // the floor splitting open along its foot
+    ctx.globalAlpha = open; ctx.fillStyle = 'rgba(74,56,34,.5)'; ellPath((x1 + x2) / 2, b.foot - 1, len * 0.56 * Math.min(1, 0.3 + w.age / 0.1), 3.4); ctx.fill();
+    ctx.strokeStyle = e.dark; ctx.lineWidth = 1.2;
+    for (let i = 0; i < 7; i++) { const px = x1 + len * (i + 0.5) / 7, a = (i % 2 ? 1 : -1) * (0.6 + 0.3 * Math.sin(w.seed + i)), l = 6 + 5 * Math.min(1, w.age / R); seg(px, b.foot - 1, px + Math.sin(a) * l, b.foot - 1 + Math.cos(a) * l * (i % 3 ? 0.7 : -0.7)); }
     ctx.globalAlpha = 1;
   }
   if (k < 0.2) ctx.globalAlpha = 0.4 + k * 3;   // nearly worn away
-  const g = ctx.createLinearGradient(0, y - th, 0, y + th);
-  g.addColorStop(0, '#fbf7ee'); g.addColorStop(0.45, '#e5d8bf'); g.addColorStop(1, '#b59c74');
-  ctx.fillStyle = g; rrect(ctx, x1, y - th, len, th * 2, 4); ctx.fill();
-  ctx.strokeStyle = e.dark; ctx.lineWidth = 1.6; ctx.stroke();
-  ctx.save(); rrect(ctx, x1, y - th, len, th * 2, 4); ctx.clip();
-  ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 1.3; seg(x1 + 3, y - th + 1.8, x2 - 3, y - th + 1.8);   // the top edge catching the light
-  ctx.strokeStyle = 'rgba(200,146,74,.5)'; ctx.lineWidth = 1; seg(x1 + 2, y + th * 0.3, x2 - 2, y + th * 0.3 + 0.8);
-  for (let i = 0; i < 10; i++) {  // pebbles and grains
-    const px = x1 + len * ((i + 0.5) / 10) + Math.sin(w.seed + i * 2.1) * 3, py = y + Math.cos(w.seed * 1.7 + i) * th * 0.55;
-    ctx.fillStyle = i % 3 ? 'rgba(168,136,92,.45)' : 'rgba(255,255,255,.9)'; ell(px, py, 1.5 + (i % 2), 1.1 + (i % 2) * 0.6);
-  }
-  ctx.strokeStyle = 'rgba(112,90,58,.85)'; ctx.lineWidth = 1.1;
-  for (let i = 0, n = Math.floor((1 - k) * 7); i < n; i++) {   // wear: more cracks as it crumbles
-    const cx = x1 + len * ((i * 0.37 + w.seed * 0.11) % 1 * 0.84 + 0.08), a = w.seed * 2 + i * 2.4;
-    seg(cx, y - th, cx + Math.cos(a) * 3, y); seg(cx + Math.cos(a) * 3, y, cx - Math.cos(a) * 2, y + th);
-  }
-  for (const h of w.hits) for (let i = 0; i < 4; i++) { const a = h.seed + i * 1.57, l = 5 + (i * 5 + h.seed * 3) % 7; seg(h.x, y, h.x + Math.cos(a) * l, y + Math.sin(a) * Math.min(th, l)); }   // cracks
-  ctx.restore();
-  if (r < 1) { ctx.globalAlpha = (1 - r) * 0.8; ctx.fillStyle = '#fff4de'; rrect(ctx, x1, y - th, len, th * 2, 4); ctx.fill(); }
-  if (w.flash > 0) { ctx.globalAlpha = Math.min(1, w.flash * 3); ctx.fillStyle = '#fff'; rrect(ctx, x1, y - th, len, th * 2, 4); ctx.fill(); }
+  drawRidge(x1, x2, y, {up, jx: w.age < R ? Math.sin(w.age * 95 + w.seed * 7) * 1.3 : 0, mir: w.seed > 4.5, k, hits: w.hits, flash: w.flash * 3, glow: w.age < R + C.wallPop ? 0.25 * open : 0, seed: w.seed});
   ctx.globalAlpha = 1;
-  const by = y - tw * 20 - 1.5;   // wall health
+  const by = tw > 0 ? b.foot - b.h - 6 : y + 20 - 1.5;   // wall health, on its owner's side
   ctx.fillStyle = 'rgba(28,42,49,.15)'; ctx.fillRect(x1, by, len, 3);
   ctx.fillStyle = e.main; ctx.fillRect(x1, by, len * k, 3);
   ctx.restore();
 }
 const flur = new Image(); flur.src = FLUR;
+// The Silica Wall is a ridge of ivory quartz: a sprite rendered from the Ivory Ridge model, cut into shards for when it breaks
+const RIDGE = 'data:image/webp;base64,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';
+const ridge = new Image(), RG = {ok: false};
+ridge.onload = () => {
+  const W = ridge.naturalWidth, H = ridge.naturalHeight, mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
+  const cl = mk(W, H), cg = cl.getContext('2d');   // the same rock clouded over by acid
+  cg.drawImage(ridge, 0, 0); cg.globalCompositeOperation = 'source-atop'; cg.fillStyle = 'rgba(236,248,226,.8)'; cg.fillRect(0, 0, W, H);
+  let sd = 7; const rand = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+  const N = 7, cols = [];
+  for (let i = 0; i <= N; i++) cols.push([0, 0.34, 0.67, 1].map(t => [i === 0 ? -2 : i === N ? W + 2 : W * i / N + (rand() - 0.5) * W / N * 0.7, t * H]));
+  RG.shards = [];
+  for (let i = 0; i < N; i++) {   // jagged columns, each split once across
+    const poly = cols[i].concat(cols[i + 1].slice().reverse()), cy = H * (0.42 + rand() * 0.2), j = (rand() - 0.5) * H * 0.25;
+    const xs = poly.map(q => q[0]), x0 = Math.floor(Math.min(...xs)), x1 = Math.ceil(Math.max(...xs));
+    for (const half of [0, 1]) {
+      const box = half ? [[x0 - 2, cy - j], [x1 + 2, cy + j], [x1 + 2, H + 2], [x0 - 2, H + 2]] : [[x0 - 2, -2], [x1 + 2, -2], [x1 + 2, cy + j], [x0 - 2, cy - j]];
+      const make = src => {
+        const c = mk(x1 - x0, H), g = c.getContext('2d'); g.translate(-x0, 0);
+        for (const P of [poly, box]) { g.beginPath(); P.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.clip(); }
+        g.drawImage(src, 0, 0); return c;
+      };
+      const c = make(ridge), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      let n = 0, sx = 0, sy = 0;
+      for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 40) { n++; sx += x; sy += y; }
+      if (n < 60) continue;          // no rock there
+      RG.shards.push({c, cl: make(cl), x0, w: c.width, h: c.height, cx: x0 + sx / n, cy: sy / n});
+    }
+  }
+  RG.sc = mk(W, H); RG.W = W; RG.H = H; RG.ok = true;
+};
+ridge.src = RIDGE;
+function ridgeBox(x1, x2, y) {    // where a wall's ridge stands: a touch wider than its footprint, its foot just in front of it
+  const L = (x2 - x1) * 1.08, h = L * (RG.H || 1) / (RG.W || 3);
+  return {left: (x1 + x2) / 2 - L / 2, L, h, foot: y + C.wallT / 2 + 3};
+}
+function wallUp(age) {            // how far a wall is out of the floor: rumbles a third of the way up, then pops, overshoots and settles
+  const R = C.wallRumble;
+  if (age < R) { const k = age / R; return 0.05 + 0.33 * k * k * (3 - 2 * k) + 0.025 * Math.sin(age * 70); }
+  const k = clamp((age - R) / C.wallPop, 0, 1) - 1;
+  return 0.38 + 0.62 * (1 + 3.2 * k * k * k + 2.2 * k * k);
+}
+function drawRidge(x1, x2, y, o) {  // the rock, with its cracks, wear, a hit's flash or acid's cloud, risen o.up of the way
+  const b = ridgeBox(x1, x2, y), len = x2 - x1;
+  if (!RG.ok) {                   // the sprite isn't decoded yet: a plain slab
+    const th = C.wallT / 2 * Math.min(1, o.up); ctx.fillStyle = '#e5d8bf'; rrect(ctx, x1, y - th, len, th * 2, 4); ctx.fill(); ctx.strokeStyle = EL.wall.dark; ctx.lineWidth = 1.6; ctx.stroke(); return;
+  }
+  const W = RG.W, H = RG.H, sc = RG.sc, g = sc.getContext('2d'), toS = gx => (gx - b.left) / b.L * W, sd = o.seed || 0, wear = 1 - (o.k == null ? 1 : o.k);
+  g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, W, H);
+  g.save(); if (o.mir) { g.translate(W, 0); g.scale(-1, 1); } g.drawImage(ridge, 0, 0); g.restore();
+  g.globalCompositeOperation = 'source-atop';    // everything below lands on the rock only
+  if (wear > 0) { g.fillStyle = `rgba(96,72,40,${wear * 0.28})`; g.fillRect(0, 0, W, H); }
+  g.strokeStyle = 'rgba(84,60,32,.9)'; g.lineWidth = 2.6; g.lineCap = 'round'; g.lineJoin = 'round';
+  for (let i = 0, n = Math.floor(wear * 8); i < n; i++) {   // wear: cracks spread as it crumbles
+    const cx = W * ((i * 0.37 + sd * 0.11) % 1 * 0.84 + 0.08), a = sd * 2 + i * 2.4;
+    g.beginPath(); g.moveTo(cx, H * 0.3); g.lineTo(cx + Math.cos(a) * 10, H * 0.62); g.lineTo(cx - Math.cos(a) * 6, H * 0.96); g.stroke();
+  }
+  for (const h of o.hits || []) {  // where stars struck it
+    const hx = toS(h.x), hy = H * 0.64;
+    for (let i = 0; i < 5; i++) { const a = h.seed + i * 1.26, l = 14 + (i * 9 + h.seed * 5) % 16; g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx + Math.cos(a) * l * 0.5, hy + Math.sin(a) * l * 0.4); g.lineTo(hx + Math.cos(a + 0.3) * l, hy + Math.sin(a + 0.3) * l * 0.8); g.stroke(); }
+  }
+  if (o.cloud) { g.fillStyle = `rgba(236,248,226,${o.cloud * 0.8})`; g.fillRect(0, 0, W, H); g.fillStyle = `rgba(${EL.acid.rgb},${o.cloud * 0.18})`; g.fillRect(0, 0, W, H); }
+  if (o.glow) { g.fillStyle = `rgba(255,248,232,${o.glow})`; g.fillRect(0, 0, W, H); }
+  if (o.flash) { g.fillStyle = `rgba(255,255,255,${Math.min(1, o.flash)})`; g.fillRect(0, 0, W, H); }
+  const up = o.up, jx = o.jx || 0;
+  ctx.save();
+  if (up < 1) { ctx.beginPath(); ctx.rect(b.left - 12, b.foot - b.h - 30, b.L + 24, b.h + 30 + 1.5); ctx.clip(); ctx.drawImage(sc, b.left + jx, b.foot - b.h * up, b.L, b.h); }   // still coming out of the floor
+  else ctx.drawImage(sc, b.left + jx, b.foot - b.h * up, b.L, b.h * up);   // the pop: a little stretch, then it settles
+  ctx.restore();
+}
+function shatter(x1, x2, y, mir, how, push = 0) {   // the ridge breaks into its pieces: 'break' (a star smashed it), 'crumble' (worn away), 'acid'
+  if (!RG.ok) return;
+  const b = ridgeBox(x1, x2, y), s = b.L / RG.W, top = b.foot - b.h, gy = b.foot - 3, mid = (x1 + x2) / 2;
+  RG.shards.forEach((q, i) => {
+    const gx = b.left + (mir ? RG.W - q.cx : q.cx) * s, z = Math.max(0, gy - (top + q.cy * s)), out = (gx - mid) / (b.L / 2);
+    const o = {kind: 'shard', i, mir, x: gx, y: gy, z, s, rot: 0, cloud: how === 'acid'};
+    if (how === 'break') Object.assign(o, {vx: out * fr(50, 130) + fr(-20, 20), vy: push * fr(50, 140) + fr(-30, 30), vz: fr(90, 200), vr: fr(-9, 9), drag: 1.1, life: fr(0.95, 1.35)});
+    else Object.assign(o, {vx: out * fr(6, 22), vy: fr(-8, 8), vz: fr(0, 45), vr: fr(-2.5, 2.5), drag: 2, life: fr(0.7, 1.05), sink: true});
+    spawn(o);
+  });
+}
 function starPath(R) {             // a plain three-bladed star, only if the sprite can't load
   ctx.beginPath();
   for (let k = 0; k < 3; k++) {
@@ -1578,10 +1798,72 @@ function drawShot(d) {            // a Salt Ninja Star: three blades of salt cry
   }
   ctx.restore(); ctx.globalAlpha = 1;
 }
+function drawZone(a, top) {       // HF Acid on the floor: a fizzing pool, and its edge (top) drawn over the walls so both players see it
+  if (!a.landed) {                // still in the air: a dashed ring where it will land
+    if (!top) return;
+    ctx.save(); ctx.setLineDash([5, 5]); ctx.lineDashOffset = -a.t * 40; ctx.globalAlpha = 0.5 + 0.3 * Math.sin(a.t * 20);
+    ctx.strokeStyle = EL.acid.dark; ctx.lineWidth = 1.6; ellPath(a.x, a.y, a.r, a.r); ctx.stroke(); ctx.restore(); return;
+  }
+  const z = a.t - a.fly, k = clamp(z / a.zone, 0, 1), fade = k > 0.7 ? (1 - k) / 0.3 : 1, r = a.r * (0.82 + 0.18 * Math.min(1, z / 0.12));
+  ctx.save();
+  if (!top) {
+    const g = ctx.createRadialGradient(a.x, a.y, 0, a.x, a.y, r);
+    g.addColorStop(0, `rgba(${EL.acid.rgb},.3)`); g.addColorStop(0.75, `rgba(${EL.acid.rgb},.2)`); g.addColorStop(1, `rgba(${EL.acid.rgb},.36)`);
+    ctx.globalAlpha = fade; ctx.fillStyle = g; ellPath(a.x, a.y, r, r); ctx.fill();
+    ctx.strokeStyle = 'rgba(238,255,214,.95)'; ctx.lineWidth = 1;
+    for (let i = 0; i < 12; i++) {   // bubbles rising and popping
+      const ph = (z * 1.6 + i * 0.383) % 1, ang = i * 2.39996 + a.id, d = r * 0.85 * Math.sqrt((i * 0.618 + 0.05) % 1);
+      ctx.globalAlpha = fade * (1 - ph) * 0.8; ellPath(a.x + Math.cos(ang) * d, a.y + Math.sin(ang) * d, 1 + ph * 3.2, 1 + ph * 3.2); ctx.stroke();
+    }
+  } else {
+    ctx.globalAlpha = 0.9 * fade; ctx.strokeStyle = EL.acid.dark; ctx.lineWidth = 2.2; ellPath(a.x, a.y, r, r); ctx.stroke();
+    ctx.setLineDash([7, 6]); ctx.lineDashOffset = z * 24; ctx.globalAlpha = 0.65 * fade; ctx.strokeStyle = '#d8ff9e'; ctx.lineWidth = 1.2; ellPath(a.x, a.y, r - 4, r - 4); ctx.stroke();
+  }
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+function drawGlob(a) {            // HF Acid in the air: a glob lobbed in an arc, its shadow sliding along the floor
+  if (a.landed) return;
+  const k = clamp(a.t / a.fly, 0, 1), x = lerp(a.sx, a.x, k), y = lerp(a.sy, a.y, k), h = Math.sin(k * Math.PI) * 48, s = 1 + h / 48 * 0.45;
+  ctx.fillStyle = 'rgba(28,42,49,.18)'; ell(x, y + 2, 6 * (1.2 - h / 120), 3 * (1.2 - h / 120));
+  spr('acid', x, y - h, 44 * s, 0.55);
+  for (const j of [0.08, 0.16]) {
+    const kk = Math.max(0, k - j); ctx.globalAlpha = 0.5 - j * 2; ctx.fillStyle = EL.acid.main;
+    ell(lerp(a.sx, a.x, kk), lerp(a.sy, a.y, kk) - Math.sin(kk * Math.PI) * 48, 2.6 - j * 8, 2.6 - j * 8);
+  }
+  ctx.globalAlpha = 1; ctx.fillStyle = EL.acid.main; ctx.strokeStyle = EL.acid.dark; ctx.lineWidth = 1.3;
+  ellPath(x, y - h, 6.5 * s, 6.5 * s); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,.75)'; ell(x - 2 * s, y - h - 2.2 * s, 1.8 * s, 1.3 * s);
+}
+function drawAim(a) {             // aiming HF Acid: where it would splash if you let go now, and the walls it would take
+  const R = CARDS.acid.radius;
+  ctx.save();
+  ctx.globalAlpha = 0.16; ctx.fillStyle = EL.acid.main; ellPath(a.x, a.y, R, R); ctx.fill();
+  ctx.globalAlpha = 0.95; ctx.setLineDash([6, 5]); ctx.strokeStyle = EL.acid.dark; ctx.lineWidth = 2; ellPath(a.x, a.y, R, R); ctx.stroke();
+  ctx.setLineDash([2, 6]); ctx.globalAlpha = 0.7; seg(a.sx, a.sy, a.x, a.y);
+  ctx.setLineDash([]); ctx.globalAlpha = 0.9; ctx.strokeStyle = EL.acid.main; ctx.lineWidth = 2.4;
+  for (const f of [G.p, G.b]) for (const w of f.walls) if (touches({x: a.x, y: a.y, r: R}, w)) { rrect(ctx, w.x1 - 2, w.y - C.wallT / 2 - 2, w.x2 - w.x1 + 4, C.wallT + 4, 5); ctx.stroke(); }
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+function drawMelt(m) {            // a dissolving Silica Wall: the quartz clouds over, then falls apart (it blocks nothing)
+  if (m.crumbled) return;         // its pieces are in G.fx now
+  const t0 = m.rising ? 0.16 : 0, cloud = clamp((m.t - t0 * 0.5) / (meltAt(m) - t0 * 0.5), 0, 1);
+  const up = m.rising ? Math.min(wallUp(m.t * C.wallRumble / 0.3), 0.5) : 1;   // raised into acid: it only gets partway up
+  drawRidge(m.x1, m.x2, m.y, {up, jx: Math.sin(m.t * 80 + m.seed) * (m.rising ? 1.3 : 0.7 * cloud), mir: m.seed > 4.5, k: 1, cloud, seed: m.seed});
+}
 function drawFx() {
   for (const q of G.fx) {
     const k = q.t / q.life, a = 1 - k;
-    if (q.kind === 'dust') { ctx.globalAlpha = a * 0.35; ctx.fillStyle = '#d6c8b2'; ell(q.x, q.y, q.size * (0.6 + k), q.size * (0.6 + k)); }
+    if (q.kind === 'shard') {      // a piece of a broken Silica Wall
+      if (!RG.ok) continue;
+      const p = RG.shards[q.i], sc = q.s * (q.sink ? 1 - k * 0.35 : 1), fade = k > 0.65 ? (1 - k) / 0.35 : 1;
+      ctx.globalAlpha = fade * 0.16 * clamp(1 - q.z / 60, 0.3, 1); ctx.fillStyle = '#1c2a31'; ell(q.x + 1, q.y + 1.5, p.w * sc * 0.36, p.w * sc * 0.14);
+      ctx.save(); ctx.translate(q.x, q.y - q.z); ctx.rotate(q.rot); if (q.mir) ctx.scale(-1, 1); ctx.globalAlpha = fade;
+      ctx.drawImage(q.cloud ? p.cl : p.c, -(p.cx - p.x0) * sc, -p.cy * sc, p.w * sc, p.h * sc); ctx.restore(); ctx.globalAlpha = 1;
+      continue;
+    }
+    if (q.kind === 'bubble') { ctx.globalAlpha = a * 0.85; ctx.fillStyle = 'rgba(214,255,170,.35)'; ctx.strokeStyle = EL.acid.main; ctx.lineWidth = 1; ellPath(q.x, q.y, q.size * (0.5 + k * 0.7), q.size * (0.5 + k * 0.7)); ctx.fill(); ctx.stroke(); }
+    else if (q.kind === 'drop') { ctx.globalAlpha = a; ctx.fillStyle = EL.acid.main; ell(q.x, q.y, q.size, q.size); }
+    else if (q.kind === 'dust') { ctx.globalAlpha = a * 0.35; ctx.fillStyle = '#d6c8b2'; ell(q.x, q.y, q.size * (0.6 + k), q.size * (0.6 + k)); }
     else if (q.kind === 'flash') spr(q.el, q.x, q.y, q.size * (0.7 + k * 0.6), a * 0.8);
     else if (q.kind === 'streak') { ctx.globalAlpha = a * 0.7; ctx.strokeStyle = EL.spear.main; ctx.lineWidth = 1.6; seg(q.x, q.y, q.x - q.vx * 0.07, q.y - q.vy * 0.07); }
     else if (q.kind === 'salt') {    // a little cube of salt
@@ -1622,7 +1904,7 @@ function drawInks() {
   for (const k of G.inks) {       // a finished stroke snapping into its spear or wall
     const p = k.t / k.life;
     clipHalf(k.own === 'p');
-    if (k.mode === 'shot') stroke(k.pts.map(q => ({x: lerp(q.x, k.mx, p), y: lerp(q.y, k.my, p)})), EL.spear.main, 5, 1 - p);
+    if (k.mode === 'shot') stroke(k.pts.map(q => ({x: lerp(q.x, k.mx, p), y: lerp(q.y, k.my, p)})), EL[k.el].main, 5, 1 - p);
     else stroke(k.pts.map(q => ({x: q.x, y: lerp(q.y, k.my, p)})), EL.wall.main, 6 + p * 5, 1 - p);
     ctx.restore();
   }
@@ -1657,8 +1939,14 @@ function render() {
   drawCenter();
   drawBarrier(G.b); drawBarrier(G.p);
   drawInks(); drawGuide();
-  for (const f of [G.b, G.p]) for (const w of f.walls) drawWall(w);
+  for (const a of G.acids) drawZone(a, false);   // acid pools, under the walls
+  for (const w of G.b.walls.concat(G.p.walls).sort((a, b) => a.y - b.y)) drawWall(w);   // nearer walls in front
+  for (const m of G.melts) drawMelt(m);
+  for (const a of G.acids) drawZone(a, true);    // their edges, over the walls
+  G.aim = drawing && !T.mode && G.phase === 'play' ? aimAcid(drawing.pts, 'p') : null;
+  if (G.aim) drawAim(G.aim);
   for (const d of G.shots) drawShot(d);
+  for (const a of G.acids) drawGlob(a);          // acid still in the air, above everything
   drawFx(); drawTexts();
   if (net.role === 'guest' && performance.now() - net.lastHost > 1500 && G.phase !== 'over') {   // nothing heard from the host for a moment
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = "800 20px 'Barlow Condensed', system-ui, sans-serif";
@@ -1865,7 +2153,7 @@ const HOME = {
   chest: ['Training complete', 'You earned your first chest.', ''],
   craft: ['Materials ready', 'Craft card copies from your elements in the Lab.', 'Go to the Lab'],
   upgrade: ['Copies ready', 'Spend copies to upgrade a card.', 'Upgrade a card'],
-  done: ['Ready to fight?', 'Throw salt stars, raise walls, beat the bot.', 'Battle']
+  done: ['Ready to fight?', 'Throw salt stars, raise walls, dissolve theirs with acid.', 'Battle']
 };
 const cardIcon = (card, cls = '') => `<span class="card-ic ${card} ${cls}">${hexFace(card)}</span>`;   // a tiny copy of the card's hexagon face
 function goHome() {
@@ -1880,7 +2168,7 @@ function renderHome() {
   c.className = ''; c.hidden = st !== 'chest'; $('hmTip').hidden = st !== 'chest'; $('rays').className = '';
   $('loot').hidden = st !== 'craft'; if (st === 'craft') lootUI(ob.mats, false);
   const dk = $('deck'); dk.hidden = !(st === 'upgrade' || st === 'done' || tut);
-  dk.innerHTML = KINDS.map(k => `<div class="dcard">${cardIcon(k)}<div><b>${CARDS[k].name}</b><small>Lv ${ob.lvl[k]} · ${CARDS[k].stat} ${stat(k, ob.lvl[k])} · ${k === 'spear' ? 'draw ^' : 'swipe'}</small></div></div>`).join('');
+  dk.innerHTML = KINDS.map(k => `<div class="dcard">${cardIcon(k)}<div><b>${CARDS[k].name}</b><small>${k === 'acid' ? 'Dissolves walls · flick up' : `Lv ${ob.lvl[k]} · ${CARDS[k].stat} ${stat(k, ob.lvl[k])} · ${k === 'spear' ? 'draw ^' : 'swipe'}`}</small></div></div>`).join('');
   const g = $('hmGo'); g.hidden = !go; g.textContent = go; g.classList.toggle('pulse', st !== 'done');
   $('hmRow').hidden = !(st === 'done' || tut); $('hmBuild').hidden = !ob.got; $('hmBattle').hidden = !tut; $('hmDuel').hidden = net.state === 'off';
   $('hmAgain').hidden = st !== 'done';
@@ -1933,13 +2221,20 @@ const WALLART = `<svg viewBox="0 0 120 100" aria-hidden="true"><defs><linearGrad
   <g fill="#5e3d17" opacity=".55"><circle cx="30" cy="60" r="2.6"/><circle cx="50" cy="68" r="2"/><circle cx="78" cy="58" r="2.8"/><circle cx="90" cy="71" r="2"/><circle cx="38" cy="72" r="1.8"/></g>
   <g fill="#f4dcb2"><circle cx="58" cy="62" r="2"/><circle cx="24" cy="69" r="1.6"/><circle cx="85" cy="64" r="1.6"/></g>
   <g fill="#a86f34" stroke="#5e3d17" stroke-width="1.2"><rect x="20" y="15" width="7" height="7" transform="rotate(20 23 18)"/><rect x="96" y="9" width="6" height="6" transform="rotate(-15 99 12)"/><rect x="58" y="5" width="5" height="5" transform="rotate(35 60 7)"/><rect x="40" y="22" width="4" height="4" transform="rotate(-25 42 24)"/></g></svg>`;
-const cardArt = k => k === 'spear' ? `<img src="${FLUR}" alt="">` : WALLART;
+const ACIDART = `<svg viewBox="0 0 120 100" aria-hidden="true">
+  <ellipse cx="60" cy="86" rx="40" ry="8" fill="#7bd331" stroke="#2f6b0e" stroke-width="2"/><ellipse cx="54" cy="84" rx="20" ry="3" fill="#d6ff9c" opacity=".6"/>
+  <path d="M60 6C47 26 36 42 36 57a24 24 0 0 0 48 0C84 42 73 26 60 6z" fill="#8fdc3e" stroke="#2f6b0e" stroke-width="2.6"/>
+  <path d="M60 14C50 30 42 44 42 57a18 18 0 0 0 8 15" fill="none" stroke="#d9ffab" stroke-width="3.5" stroke-linecap="round" opacity=".8"/>
+  <path d="M50 52c3-6 9-9 15-8" fill="none" stroke="#2f6b0e" stroke-width="2" stroke-linecap="round" opacity=".55"/><circle cx="68" cy="62" r="5" fill="none" stroke="#d9ffab" stroke-width="2" opacity=".8"/>
+  <g fill="none" stroke="#f0ffe0" stroke-width="1.4" opacity=".85"><circle cx="30" cy="82" r="3"/><circle cx="88" cy="84" r="2.4"/><circle cx="74" cy="79" r="1.8"/><circle cx="96" cy="44" r="2.4"/><circle cx="24" cy="36" r="1.8"/><circle cx="90" cy="26" r="1.4"/></g></svg>`;
+const cardArt = k => k === 'spear' ? `<img src="${FLUR}" alt="">` : k === 'acid' ? ACIDART : WALLART;
 const INFO = {
   spear: {desc: 'A spinning ninja star of salt crystal. It hits the first wall or player in its path.', cast: 'Draw ^'},
-  wall: {desc: 'A slab of silica raised from the floor. It blocks salt stars, and slowly crumbles away.', cast: 'Swipe sideways'}
+  wall: {desc: 'A ridge of ivory quartz that rumbles up out of the floor. It blocks salt stars until it breaks, and slowly crumbles away.', cast: 'Swipe sideways'},
+  acid: {desc: 'Hydrofluoric acid eats silica. Lobbed over everything, it splashes a pool that dissolves every Silica Wall it touches, yours too, and no wall can stand there until it fades.', cast: 'Flick up'}
 };
 // Cards are hexagons: a bevelled silver frame around a scene for each card (ice under an aurora; earth at dusk)
-const HXC = {spear: ['#08122e', '#1b305e', '#3d5c93', '#f3eeff'], wall: ['#1a1009', '#4a2b13', '#a3682d', '#ffc77a'], lock: ['#1f2933', '#2b3744', '#3c4a59', '#8796a6']};
+const HXC = {spear: ['#08122e', '#1b305e', '#3d5c93', '#f3eeff'], wall: ['#1a1009', '#4a2b13', '#a3682d', '#ffc77a'], lock: ['#1f2933', '#2b3744', '#3c4a59', '#8796a6'], acid: ['#06140a', '#123d1d', '#2f7330', '#d6ff8a']};
 const hexD = s => 'M' + [[0, -1], [0.866, -0.5], [0.866, 0.5], [0, 1], [-0.866, 0.5], [-0.866, -0.5]].map(([x, y]) => (50 + x * 57.735 * s).toFixed(2) + ' ' + (57.735 + y * 57.735 * s).toFixed(2)).join('L') + 'Z';
 const SPECK = [[18, 30, 1.3], [72, 22, 1], [84, 44, 1.5], [28, 58, 0.9], [62, 70, 1.1], [16, 76, 1.2], [80, 80, 0.9], [44, 26, 0.8], [90, 62, 1]];
 const HXDECO = {
@@ -1952,6 +2247,9 @@ const HXDECO = {
     ${SPECK.map(([x, y, r]) => `<circle cx="${x}" cy="${y + 4}" r="${r * 0.8}" fill="#ffd9a0" opacity=".45"/>`).join('')}
     <path d="M0 96l12-10h10l6-6h12l6 8 14-3 8-9h12l8 12 12 0v30H0z" fill="#1e1209" opacity=".55"/>
     <path d="M0 104c22-6 40-4 56 0s30 4 44-2v12H0z" fill="#120a04" opacity=".55"/>`,
+  acid: `<path d="M8 40c10-8 22-8 30 0M60 30c10-8 24-6 32 2" fill="none" stroke="#c8ff8a" stroke-width="1" opacity=".3"/>
+    ${SPECK.map(([x, y, r]) => `<circle cx="${x}" cy="${y + 6}" r="${r * 1.5}" fill="none" stroke="#e2ffc0" stroke-width=".5" opacity=".7"/>`).join('')}
+    <ellipse cx="50" cy="100" rx="46" ry="10" fill="#7bd331" opacity=".35"/><path d="M0 104c18-6 34-6 50-2s32 4 50-2v14H0z" fill="#0b2a10" opacity=".6"/>`,
   lock: `<path d="M41 56v-6a9 9 0 0 1 18 0v6" fill="none" stroke="#8796a6" stroke-width="3.2"/><rect x="36" y="55" width="28" height="21" rx="4" fill="#8796a6"/><circle cx="50" cy="64" r="2.6" fill="#2b3744"/><path d="M50 65.5v4.5" stroke="#2b3744" stroke-width="2.4" stroke-linecap="round"/>
     <path d="${hexD(0.8)}" fill="none" stroke="#8796a6" stroke-width=".8" stroke-dasharray="3 3" opacity=".6"/>`
 };
@@ -2004,6 +2302,7 @@ function cardsUI() {                // just the cards: art and name; tap one for
 }
 const secs = v => (Math.round(v * 10) / 10) + ' s';
 function statRows(k) {              // what the sheet lists, at your level (and the next one, in green)
+  if (k === 'acid') { const cd = CARDS.acid; return [['Splash', `${Math.round(cd.radius * 2 / C.W * 100)}% of the arena wide`, ''], ['Lasts', secs(cd.zone), ''], ['Reload time', secs(cd.cd), ''], ['Cast', INFO.acid.cast, ''], ['Affects', 'Silica Walls only', '']]; }
   const lv = ob.lvl[k], v = stat(k, lv), nx = lv < MAXLV ? stat(k, lv + 1) : null, cd = CARDS[k], need = Object.entries(cd.need).map(([m, q]) => q + ' ' + m).join(' + ');
   const up = x => x == null ? '' : `→ ${x}`;
   if (k === 'spear') return [['Damage', v, up(nx)], ['Reload time', secs(cd.cd), ''], ['Cast', INFO[k].cast, ''], ['Recipe', `${cd.formula} · ${need}`, '']];
@@ -2013,10 +2312,11 @@ function statRows(k) {              // what the sheet lists, at your level (and 
 function openSheet(k) {
   sheetK = k; const cd = CARDS[k], lv = ob.lvl[k], max = lv >= MAXLV;
   $('csArt').className = 'cs-art ' + k; $('csArt').innerHTML = hexFace(k);
-  $('csName').textContent = cd.name; $('csLv').innerHTML = `Lv <i>${lv}</i>`; $('csDesc').textContent = INFO[k].desc;
+  $('csName').textContent = cd.name; $('csLv').innerHTML = `Lv <i>${lv}</i>`; $('csLv').hidden = !CRAFT.includes(k); $('csDesc').textContent = INFO[k].desc;
   $('csStats').innerHTML = statRows(k).map(([l, v, n]) => `<div class="srow"><span class="sl">${l}</span><b>${v}</b>${n ? `<small>${n}</small>` : ''}</div>`).join('');
-  $('csProg').innerHTML = max ? 'Max level' : `Copies <b>${ob.copies[k]}</b> / ${upCost(k)} to reach level ${lv + 1}`;
-  const g = $('csGo'); g.hidden = max; g.textContent = canUp(k) ? `Upgrade to Lv ${lv + 1}` : 'Craft copies';
+  const fixed = !CRAFT.includes(k);   // no recipe or upgrades yet
+  $('csProg').innerHTML = fixed ? 'No upgrades for this card yet' : max ? 'Max level' : `Copies <b>${ob.copies[k]}</b> / ${upCost(k)} to reach level ${lv + 1}`;
+  const g = $('csGo'); g.hidden = max || fixed; g.textContent = canUp(k) ? `Upgrade to Lv ${lv + 1}` : 'Craft copies';
   $('cardSheet').hidden = false;
   try { $('csX').focus({preventScroll: true}); } catch (err) {}
 }
@@ -2034,20 +2334,20 @@ const canCraft = k => Object.keys(CARDS[k].need).every(m => ob.mats[m] >= CARDS[
 const upCost = k => ob.lvl[k] < MAXLV ? UPGRADE[ob.lvl[k] - 1] : 0;
 const canUp = k => ob.lvl[k] < MAXLV && ob.copies[k] >= upCost(k);
 function nextMove() {               // what the guide points at: an upgrade you can afford, else a copy you can craft
-  const u = KINDS.find(canUp); if (u) return ['up', u];
-  const c = KINDS.find(k => canCraft(k) && ob.lvl[k] < MAXLV); return c ? ['craft', c] : null;
+  const u = CRAFT.find(canUp); if (u) return ['up', u];
+  const c = CRAFT.find(k => canCraft(k) && ob.lvl[k] < MAXLV); return c ? ['craft', c] : null;
 }
 function buildUI() {
   cardsUI();
-  $('tabCraft').querySelector('.dot').hidden = !KINDS.some(canUp);
+  $('tabCraft').querySelector('.dot').hidden = !CRAFT.some(canUp);
   const nx = ob.step === 'craft' || ob.step === 'upgrade' || ob.step === 'done' ? nextMove() : null;
-  $('craftL').innerHTML = KINDS.map(k => {
+  $('craftL').innerHTML = CRAFT.map(k => {
     const cd = CARDS[k], ok = canCraft(k);
     const mats = Object.keys(cd.need).map(m => `<span class="mt ${ob.mats[m] >= cd.need[m] ? 'ok' : 'short'}" data-m="${m}"><span class="atom xs at-${m}">${m}</span><b>${cd.need[m]}</b><small>have ${ob.mats[m]}</small></span>`).join('');
     return `<div class="lrow" data-k="${k}">${cardIcon(k)}<div class="lmid"><b>${cd.name} copy</b><span class="fm">${cd.formula}</span><div class="mts">${mats}</div></div>` +
       `<div class="lend"><span class="own">×<i>${ob.copies[k]}</i></span><button class="btn craft${nx && nx[0] === 'craft' && nx[1] === k ? ' pulse' : ''}" type="button" data-k="${k}"${ok ? '' : ' disabled'}>Craft</button></div></div>`;
   }).join('');
-  $('upL').innerHTML = KINDS.map(k => {
+  $('upL').innerHTML = CRAFT.map(k => {
     const cd = CARDS[k], lv = ob.lvl[k], max = lv >= MAXLV, cost = upCost(k), ok = canUp(k);
     const line = max ? `${cd.stat} <b>${stat(k, lv)}</b> · max level` : `${cd.stat} <b>${stat(k, lv)}</b> → <b class="upv">${stat(k, lv + 1)}</b>`;
     return `<div class="lrow" data-k="${k}">${cardIcon(k)}<div class="lmid"><b>${cd.name} <span class="lv">Lv <i>${lv}</i></span></b><span class="st">${line}</span>` +
@@ -2069,7 +2369,7 @@ function craft(k) {                 // spends the elements and adds one copy, in
   if (!CARDS[k] || !canCraft(k)) return false;
   for (const m in CARDS[k].need) ob.mats[m] -= CARDS[k].need[m];
   ob.copies[k]++;
-  if (ob.step === 'craft' && KINDS.some(canUp)) ob.step = 'upgrade';
+  if (ob.step === 'craft' && CRAFT.some(canUp)) ob.step = 'upgrade';
   save(); return true;
 }
 function upgrade(k) {               // spends copies and raises the level, in one save
@@ -2118,7 +2418,8 @@ function boot() {
 window.LF = {
   C, CARDS, UPGRADE, EL, gesture, parts: {resample, botSpear, botSwipe, place}, get G() { return G; }, get H() { return H; }, get S() { return S; },
   cast: (s, card, x, y) => cast(G[s], card, x, y), castShot: (s, el, x, y) => cast(G[s], 'spear', x, y), castWall: (s, el, cx, y) => cast(G[s], 'wall', cx, y),
-  addMark: (s, pts) => { const g = gesture(pts, s); return g.card ? cast(G[s], g.card, g.x, g.y) : g; },
+  addMark: (s, pts) => { const g = gesture(pts, s); return g.card ? cast(G[s], g.card, g.x, g.y, g.sx, g.sy) : g; },
+  get RG() { return RG; }, wallUp, aimAcid, touches, castAcid: (s, x, y, sx, sy) => cast(G[s], 'acid', x, y, sx, sy),
   reset: seed => reset(seed), manual: on => { manual = on; }, bot: on => { botOn = on; },
   step(sec, fps = 60) { const n = Math.round(sec * fps); for (let i = 0; i < n; i++) tick(1 / fps); render(); slotUI(); },
   toScreen(x, y) { const r = cv.getBoundingClientRect(); return {x: r.left + x * r.width / C.W, y: r.top + y * r.height / H}; },
