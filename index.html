@@ -221,12 +221,49 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .cost.ok b{color:#2b7408}.cost.short b{color:#c0262d}
 .lv{display:inline-block;margin-left:4px;padding:2px 7px;border-radius:7px;background:#f2f6f7;font-size:15px;vertical-align:2px}
 .lv i{font-style:normal}
-.lrow.made .own i,.lrow.leveled .lv{animation:bump .5s cubic-bezier(.2,1.6,.4,1)}
+.lrow.made .own i,.lrow.leveled .lv,.cs-head .lv.bump{animation:bump .5s cubic-bezier(.2,1.6,.4,1)}
 @keyframes bump{40%{transform:scale(1.5)}}
 .lab-bot{display:grid;gap:8px;justify-items:center}
+#build{grid-template-rows:auto auto minmax(0,1fr) auto}
+.lab[hidden]{display:none}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:#e1e8eb;width:min(420px,100%);justify-self:center}
+.tab{position:relative;min-height:42px;border:0;border-radius:10px;background:none;color:var(--dim);font:800 19px/1 'Barlow Condensed',system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.tab[aria-selected="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 0 #1c2a3112,0 4px 12px #1c2a3116}
+.tab .dot{position:absolute;top:8px;right:10px;width:9px;height:9px;border-radius:50%;background:var(--you);box-shadow:0 0 0 2px #fff}
+.tab .dot[hidden]{display:none}
+.cgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:6px 4px}
+.ccard{--c:var(--ink);display:grid;padding:0;border:0;border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 0 0 3px var(--c),0 12px 26px #1c2a3122;cursor:pointer;touch-action:manipulation;transition:transform .15s}
+.ccard:active{transform:scale(.96)}
+.ccard.spear,.cs-art.spear{--c:var(--spear)}.ccard.wall,.cs-art.wall{--c:var(--wall)}
+.cart{aspect-ratio:1/1.08;display:grid;place-items:center;background:radial-gradient(circle at 50% 42%,#fff 10%,color-mix(in srgb,var(--c) 24%,#fff) 78%)}
+.cart img,.cs-art img{width:80%;animation:spin 7s linear infinite}
+.cart svg,.cs-art svg{width:90%}
+.ccard b{padding:10px 6px 12px;background:var(--c);color:#fff;font:800 22px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.02em;text-shadow:0 1px 0 #0003}
+@keyframes spin{to{transform:rotate(360deg)}}
+.csheet{position:absolute;inset:0;z-index:5;display:grid;align-items:end;background:#1c2a3159;animation:fadeIn .2s}
+.csheet[hidden]{display:none}
+.cs-panel{position:relative;display:grid;gap:10px;max-height:94%;overflow:auto;padding:18px 18px max(18px,env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:#fff;box-shadow:0 -12px 32px #1c2a3133;animation:sheetUp .3s cubic-bezier(.2,.9,.3,1)}
+@keyframes sheetUp{from{transform:translateY(45%);opacity:.3}}
+@keyframes fadeIn{from{opacity:0}}
+.cs-x{position:absolute;top:12px;right:12px;width:42px;height:42px;border:0;border-radius:12px;background:#f2f6f7;color:var(--dim);font:500 28px/1 Barlow,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.cs-art{justify-self:center;width:128px;height:128px;border-radius:24px;display:grid;place-items:center;background:radial-gradient(circle at 50% 42%,#fff 10%,color-mix(in srgb,var(--c) 24%,#fff) 78%);box-shadow:0 0 0 3px var(--c)}
+.cs-head{display:flex;align-items:center;justify-content:center;gap:8px}
+.cs-head .lv{font-size:17px}
+.cs-head b{font:800 32px/1 'Barlow Condensed',system-ui,sans-serif}
+.cs-desc{margin:-4px auto 0;max-width:320px;text-align:center;color:var(--dim);font-size:14.5px;text-wrap:pretty}
+.cs-stats{display:grid;border-radius:14px;background:#f2f6f7;overflow:hidden}
+.srow{display:flex;align-items:baseline;gap:10px;padding:11px 14px;border-bottom:1px solid #e1e8eb}
+.srow:last-child{border-bottom:0}
+.srow .sl{flex:1;color:var(--dim);font-size:15px}
+.srow b{font:800 21px/1 'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.srow small{min-width:4.6em;color:#2b7408;font-size:13px;font-weight:600;text-align:right}
+.cs-prog{margin:0;text-align:center;color:var(--dim);font-size:14px}
+.cs-prog b{color:var(--ink)}
+#csGo{justify-self:center;min-width:220px;min-height:50px;background:var(--you);font-size:22px}
+#csGo[hidden]{display:none}
 .lab-bot .big[hidden]{display:none}
 .scr .note{margin:0;text-align:center;color:var(--dim);font-size:14px;min-height:1.3em}
-@media (prefers-reduced-motion:reduce){#banner.go{animation-name:fade}.slots.full .slot,.btn.pulse,.lrow .lv,.lrow .own i{animation:none}.hp b,.hp i{transition:none}#crate,#crate::before,.tip,.pulse,#rays.on{animation:none}#rays.on{opacity:.5}}
+@media (prefers-reduced-motion:reduce){#banner.go{animation-name:fade}.slots.full .slot,.btn.pulse,.lrow .lv,.lrow .own i,.cart img,.cs-art img{animation:none}.hp b,.hp i{transition:none}#crate,#crate::before,.tip,.pulse,#rays.on{animation:none}#rays.on{opacity:.5}}
 @keyframes fade{0%,70%{opacity:1}100%{opacity:0}}
 </style>
 </head>
@@ -340,13 +377,29 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 
 <section id="build" class="scr" aria-labelledby="bdT" hidden>
   <div class="bd-top"><button id="bdBack" class="btn ghost" type="button">&#8249; Home</button><h1 id="bdT">The Lab</h1></div>
-  <div class="lab">
+  <div class="tabs" role="tablist" aria-label="The Lab">
+    <button class="tab" id="tabCards" role="tab" type="button" aria-controls="paneCards" aria-selected="true">Cards</button>
+    <button class="tab" id="tabCraft" role="tab" type="button" aria-controls="paneCraft" aria-selected="false">Craft &amp; Upgrade<i class="dot" hidden></i></button>
+  </div>
+  <div class="lab" id="paneCards" role="tabpanel" aria-labelledby="tabCards"><div class="cgrid" id="cardsL"></div></div>
+  <div class="lab" id="paneCraft" role="tabpanel" aria-labelledby="tabCraft" hidden>
     <p class="lab-h">Craft<small>elements into card copies</small></p>
     <div class="lgrp" id="craftL"></div>
     <p class="lab-h">Upgrade<small>card copies into levels</small></p>
     <div class="lgrp" id="upL"></div>
   </div>
   <div class="lab-bot"><p class="note" id="bdN" aria-live="polite"></p><button id="bdGo" class="big" type="button" hidden>Battle</button></div>
+  <div id="cardSheet" class="csheet" role="dialog" aria-modal="true" aria-labelledby="csName" hidden>
+    <div class="cs-panel">
+      <button id="csX" class="cs-x" type="button" aria-label="Close">&#215;</button>
+      <div class="cs-art" id="csArt"></div>
+      <div class="cs-head"><b id="csName"></b><span class="lv" id="csLv"></span></div>
+      <p class="cs-desc" id="csDesc"></p>
+      <div class="cs-stats" id="csStats"></div>
+      <p class="cs-prog" id="csProg"></p>
+      <button id="csGo" class="btn" type="button"></button>
+    </div>
+  </div>
 </section>
 <div id="invite" role="alertdialog" aria-live="polite" hidden><span id="invT"></span><button id="invY" class="btn" type="button">Duel</button><button id="invN" class="btn ghost" type="button">Not now</button></div>
 
@@ -373,7 +426,7 @@ const C = {
 // Ideas for later cards, kept out of play for now: Splitter, Igniter, Accelerator, Regrowing Tree, Magnet, Lava, Electric Construct.
 const CARDS = {
   spear: {name: 'Flurrican', short: 'Flurrican', formula: 'NaCl', need: {Na: 1, Cl: 1}, cd: 6, stat: 'Damage', lv: [50, 55, 60, 66]},
-  wall: {name: 'Earth Wall', short: 'Wall', formula: 'SiO₂', need: {Si: 1, O: 2}, cd: 7, stat: 'Health', lv: [100, 115, 130, 150]}
+  wall: {name: 'Earth Wall', short: 'Wall', formula: 'SiO₂', need: {Si: 1, O: 2}, cd: 7, stat: 'Health', lv: [100, 115, 130, 150], life: 10}   // life: seconds an Earth Wall stands before it has crumbled away, at any level
 };
 const KINDS = ['spear', 'wall'];
 const UPGRADE = [2, 4, 10];                             // copies it takes to go from level 1→2, 2→3, 3→4
@@ -669,7 +722,7 @@ function bot(dt) {
   for (const d of G.shots) {      // react only to spears it has had time to see
     if (d.own !== 'p' || d.noticed || G.t < d.seen) continue;
     d.noticed = true; B.lastX = d.x;
-    if (b.walls.some(w => w.y < d.y && d.x >= w.x1 - C.shotR && d.x <= w.x2 + C.shotR && w.hp > d.dmg)) continue;   // a wall that will hold already covers that lane
+    if (b.walls.some(w => w.y < d.y && d.x >= w.x1 - C.shotR && d.x <= w.x2 + C.shotR && w.hp - w.max / CARDS.wall.life * (d.y - w.y) / Math.abs(d.vy) > d.dmg)) continue;   // a wall that will still hold when it arrives already covers that lane
     if (!free || rnd() > (easy ? 0.3 : C.botBlock)) continue;
     const strokes = botSwipe(rr(0.26, 0.34) * C.W), pt = penTime(strokes), v = Math.abs(d.vy);
     const maxY = Math.min(H / 2 - 14, d.y - v * (pt + 0.1) - C.wallT - C.shotR - 4), minY = C.base + 16;
@@ -718,7 +771,13 @@ function update(dt, rdt) {
     f.hurt = Math.max(0, f.hurt - dt); f.full = Math.max(0, f.full - dt);
     for (const h of f.impacts) h.t += dt;
     f.impacts = f.impacts.filter(h => h.t < 1.2);
-    for (const w of f.walls) { w.age += dt; w.flash = Math.max(0, w.flash - dt); }
+    for (const w of f.walls) {
+      w.age += dt; w.flash = Math.max(0, w.flash - dt);
+      if (net.role === 'guest' || (T.mode && T.step === 'wall')) continue;   // the host's phone decides how walls wear down; the wall lesson's wall holds still
+      w.hp = Math.max(0, w.hp - w.max / CARDS.wall.life * dt);   // every Earth Wall slowly crumbles, so they can't pile up
+      if (!reduce && Math.random() < dt * 1.6) spawn({kind: 'clod', x: fr(w.x1 + 4, w.x2 - 4), y: w.y + fr(-3, 3), vx: fr(-8, 8), vy: (f.side === 'p' ? 1 : -1) * fr(10, 25), drag: 1, life: fr(0.4, 0.7), size: fr(1.4, 2.4), rot: fr(0, 6), vr: fr(-6, 6)});
+    }
+    if (net.role !== 'guest' && f.walls.some(w => w.hp <= 0)) { for (const w of f.walls) if (w.hp <= 0) crumble(f, w); f.walls = f.walls.filter(w => w.hp > 0); }
   }
   for (const d of G.shots) {
     const what = net.role === 'guest' ? (d.y += d.vy * dt, null) : fly(d, dt, live);   // on the guest's phone the host decides every hit
@@ -759,7 +818,7 @@ function block(d, f, w) {
   w.hp = Math.max(0, w.hp - dmg);
   const broke = w.hp <= 0;
   if (broke) f.walls = f.walls.filter(o => o !== w);
-  log('block', {own: f.side, id: d.id, wall: w.id, x: +x.toFixed(1), dmg, wallHp: w.hp, broke});
+  log('block', {own: f.side, id: d.id, wall: w.id, x: +x.toFixed(1), dmg, wallHp: Math.ceil(w.hp), broke});
   netEv('b', f.side, r1(x), r1(w.y), broke ? 1 : 0, w.id, dmg);
   fxBlock(f.side, x, w.y, broke, w, dmg);
   if (T.mode) tutBlock(d, f, w);
@@ -776,6 +835,15 @@ function fxBlock(s, x, y, broke, w, dmg) {   // s: whose wall it was
   G.shake = Math.max(G.shake, broke ? 5 : 3.5);
   say(x, y + (s === 'p' ? 30 : -30), broke ? 'Wall broken' : 'Blocked −' + dmg, broke ? EL.wall.dark : '#334155', broke ? 19 : 17);
   sfx(broke ? 'break' : 'block');
+}
+function crumble(f, w) {          // a wall worn down to nothing falls apart where it stands
+  log('crumble', {own: f.side, wall: w.id}); netEv('c', f.side, r1(w.x1), r1(w.y));
+  fxCrumble(w);
+}
+function fxCrumble(w) {
+  for (let i = 0; i < 8; i++) spawn({kind: 'dust', x: fr(w.x1, w.x2), y: w.y + fr(-4, 4), vx: fr(-25, 25), vy: fr(-20, 20), drag: 2, life: fr(0.6, 1), size: fr(8, 14)});
+  for (let i = 0; i < 4; i++) burst('wall', fr(w.x1 + 6, w.x2 - 6), w.y, 3, 60);
+  sfx('crumble');
 }
 function wallBreak(w) { for (let i = 0; i < 6; i++) burst('wall', fr(w.x1, w.x2), w.y + fr(-3, 3), 5, 150); }
 function strike(d, f) {          // a spear got through to the far end
@@ -939,7 +1007,7 @@ const slotsOut = f => f.slots.map(o => o ? [KINDS.indexOf(o.card), Math.round(o.
 const myLv = () => [ob.lvl.spear, ob.lvl.wall];
 function sendSnap() {             // host: the whole duel, as it is now
   const wl = [];
-  for (const f of [G.p, G.b]) for (const w of f.walls) wl.push([w.id, f.side === 'p' ? 0 : 1, r1(w.x1), r1(w.y), w.hp, w.max]);
+  for (const f of [G.p, G.b]) for (const w of f.walls) wl.push([w.id, f.side === 'p' ? 0 : 1, r1(w.x1), r1(w.y), Math.ceil(w.hp), w.max]);
   pres({g: trim({vs: net.vs, r: net.r, H: r1(H), ph: G.phase, w: G.winner, hp: [G.p.hp, G.b.hp], sl: [slotsOut(G.p), slotsOut(G.b)], wl,
     sh: G.shots.map(d => [d.id, d.own === 'p' ? 0 : 1, r1(d.x), r1(d.y)]), ev: net.evs.filter(o => G.t - o.t < 2).map(o => o.e), ack: net.ack, ink: inkOf(), lv: myLv()})});
 }
@@ -974,6 +1042,7 @@ function playEv(e, Hs) {          // guest: the host's hits and casts, as effect
   const s = e[2] ? 'p' : 'b', X = i => clamp(num(e[i], C.W / 2), 0, C.W), Y = i => mapY(num(e[i], Hs / 2), Hs, H);
   if (e[1] === 's' && s === 'b') fxShot(X(3), Y(4), 'b');        // your own casts showed when you drew them
   else if (e[1] === 'w' && s === 'b') fxWall(X(3), Y(4));
+  else if (e[1] === 'c') { const x1 = clamp(num(e[3], 0), 0, C.W); fxCrumble({x1, x2: x1 + C.wallW * C.W, y: Y(4)}); }
   else if (e[1] === 'b') fxBlock(s, X(3), Y(4), !!e[5], G[s].walls.find(o => o.id === 'h' + num(e[6], -1)), clamp(num(e[7], 50), 0, 999));
   else if (e[1] === 'h') {
     const hp = clamp(num(e[4], 0), 0, C.hp);
@@ -1346,6 +1415,7 @@ function sfx(n) {
     if (n === 'spear') { tone('triangle', 1500, 2700, 0.1, 0.09); hiss(0.16, 0.18, 3000, 7500, 'highpass', 0.7); tone('sine', 700, 1500, 0.09, 0.05, 0.03); }
     else if (n === 'wall') { tone('sine', 95, 52, 0.32, 0.4); hiss(0.36, 0.34, 700, 170, 'lowpass', 0.8); }
     else if (n === 'block') { hiss(0.3, 0.4, 2500, 500, 'bandpass', 0.9); tone('square', 200, 70, 0.12, 0.07); }
+    else if (n === 'crumble') { hiss(0.45, 0.18, 900, 180, 'lowpass', 0.7); tone('sine', 85, 50, 0.22, 0.12); }
     else if (n === 'break') { hiss(0.5, 0.55, 2200, 160, 'lowpass', 0.7); tone('sawtooth', 160, 45, 0.28, 0.09); }
     else if (n === 'hit') { tone('sine', 170, 45, 0.28, 0.5); hiss(0.2, 0.3, 1400, 200, 'lowpass', 0.7); }
     else if (n === 'bad') tone('square', 150, 110, 0.08, 0.04);
@@ -1447,6 +1517,7 @@ function drawWall(w) {            // an Earth Wall: a slab of packed earth that 
     for (let i = 0; i < 6; i++) { const px = x1 + len * (i + 0.5) / 6, a = (i % 2 ? 1 : -1) * (0.6 + 0.3 * Math.sin(w.seed + i)); seg(px, y, px + Math.sin(a) * 9, y + Math.cos(a) * 9 * (i % 3 ? 1 : -1)); }
     ctx.globalAlpha = 1;
   }
+  if (k < 0.2) ctx.globalAlpha = 0.4 + k * 3;   // nearly worn away
   const g = ctx.createLinearGradient(0, y - th, 0, y + th);
   g.addColorStop(0, '#dcae6e'); g.addColorStop(0.45, '#b47b3e'); g.addColorStop(1, '#7c5226');
   ctx.fillStyle = g; rrect(ctx, x1, y - th, len, th * 2, 4); ctx.fill();
@@ -1459,6 +1530,10 @@ function drawWall(w) {            // an Earth Wall: a slab of packed earth that 
     ctx.fillStyle = i % 3 ? 'rgba(96,62,26,.55)' : 'rgba(244,220,178,.85)'; ell(px, py, 1.5 + (i % 2), 1.1 + (i % 2) * 0.6);
   }
   ctx.strokeStyle = 'rgba(66,40,14,.85)'; ctx.lineWidth = 1.1;
+  for (let i = 0, n = Math.floor((1 - k) * 7); i < n; i++) {   // wear: more cracks as it crumbles
+    const cx = x1 + len * ((i * 0.37 + w.seed * 0.11) % 1 * 0.84 + 0.08), a = w.seed * 2 + i * 2.4;
+    seg(cx, y - th, cx + Math.cos(a) * 3, y); seg(cx + Math.cos(a) * 3, y, cx - Math.cos(a) * 2, y + th);
+  }
   for (const h of w.hits) for (let i = 0; i < 4; i++) { const a = h.seed + i * 1.57, l = 5 + (i * 5 + h.seed * 3) % 7; seg(h.x, y, h.x + Math.cos(a) * l, y + Math.sin(a) * Math.min(th, l)); }   // cracks
   ctx.restore();
   if (r < 1) { ctx.globalAlpha = (1 - r) * 0.8; ctx.fillStyle = '#fff4de'; rrect(ctx, x1, y - th, len, th * 2, 4); ctx.fill(); }
@@ -1832,14 +1907,71 @@ $('hmGo').addEventListener('click', () => {
   if (TUT.includes(st)) tutStart(); else if (st === 'craft' || st === 'upgrade') openBuild(); else if (st === 'done') arenaMode(null);
 });
 $('hmBattle').addEventListener('click', () => { unlockAudio(); arenaMode(null); });
-$('hmBuild').addEventListener('click', () => openBuild());
+$('hmBuild').addEventListener('click', () => openBuild('cards'));
 $('hmDuel').addEventListener('click', () => { unlockAudio(); arenaMode(null); $('duel').click(); });
 $('hmAgain').addEventListener('click', () => { unlockAudio(); tutStart(true); });
 $('homeB').addEventListener('click', () => goHome());
 $('overHome').addEventListener('click', () => goHome());
 
 // the Lab: craft copies from elements, spend copies on upgrades
-function openBuild() { showScr('build'); buildUI(); }
+const WALLART = `<svg viewBox="0 0 120 100" aria-hidden="true"><defs><linearGradient id="waF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9a965"/><stop offset=".5" stop-color="#b07638"/><stop offset="1" stop-color="#7a4f24"/></linearGradient></defs>
+  <ellipse cx="62" cy="81" rx="54" ry="8" fill="#1c2a3126"/>
+  <path d="M10 80l9-5M110 80l-8-6M38 86l4-7M86 86l-3-7" stroke="#734b1d" stroke-width="2.2" stroke-linecap="round" opacity=".6"/>
+  <path d="M16 46 28 33h80l-8 13z" fill="#e8c48a" stroke="#734b1d" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M100 46l8-13v33l-8 13z" fill="#8a5b2a" stroke="#734b1d" stroke-width="2.5" stroke-linejoin="round"/>
+  <rect x="16" y="46" width="84" height="33" rx="3" fill="url(#waF)" stroke="#734b1d" stroke-width="2.5"/>
+  <path d="M21 51h74" stroke="#ffeecd" stroke-width="2" opacity=".7" stroke-linecap="round"/>
+  <path d="M66 46l-4 9 5 6-3 9" fill="none" stroke="#4a2e10" stroke-width="1.7" opacity=".55"/>
+  <g fill="#5e3d17" opacity=".55"><circle cx="30" cy="60" r="2.6"/><circle cx="50" cy="68" r="2"/><circle cx="78" cy="58" r="2.8"/><circle cx="90" cy="71" r="2"/><circle cx="38" cy="72" r="1.8"/></g>
+  <g fill="#f4dcb2"><circle cx="58" cy="62" r="2"/><circle cx="24" cy="69" r="1.6"/><circle cx="85" cy="64" r="1.6"/></g>
+  <g fill="#a86f34" stroke="#5e3d17" stroke-width="1.2"><rect x="20" y="15" width="7" height="7" transform="rotate(20 23 18)"/><rect x="96" y="9" width="6" height="6" transform="rotate(-15 99 12)"/><rect x="58" y="5" width="5" height="5" transform="rotate(35 60 7)"/><rect x="40" y="22" width="4" height="4" transform="rotate(-25 42 24)"/></g></svg>`;
+const cardArt = k => k === 'spear' ? `<img src="${FLUR}" alt="">` : WALLART;
+const INFO = {
+  spear: {desc: 'A spinning ice ninja star. It hits the first wall or player in its path.', cast: 'Draw ^'},
+  wall: {desc: 'A slab of earth raised from the floor. It blocks Flurricans, and slowly crumbles away.', cast: 'Swipe sideways'}
+};
+let labTabNow = 'cards', sheetK = null;
+function openBuild(tab) {           // the guide's crafting steps open on Craft & Upgrade; otherwise your cards first
+  showScr('build'); closeSheet(); labTab(tab || (ob.step === 'craft' || ob.step === 'upgrade' ? 'craft' : 'cards'));
+}
+function labTab(t) {
+  labTabNow = t;
+  for (const [id, on] of [['Cards', t === 'cards'], ['Craft', t === 'craft']]) { $('tab' + id).setAttribute('aria-selected', on); $('pane' + id).hidden = !on; }
+  buildUI();
+}
+$('tabCards').addEventListener('click', () => labTab('cards'));
+$('tabCraft').addEventListener('click', () => labTab('craft'));
+function cardsUI() {                // just the cards: art and name; tap one for its stats
+  $('cardsL').innerHTML = KINDS.map(k => `<button class="ccard ${k}" type="button" data-k="${k}" aria-label="${CARDS[k].name}: see stats"><span class="cart">${cardArt(k)}</span><b>${CARDS[k].name}</b></button>`).join('');
+}
+const secs = v => (Math.round(v * 10) / 10) + ' s';
+function statRows(k) {              // what the sheet lists, at your level (and the next one, in green)
+  const lv = ob.lvl[k], v = stat(k, lv), nx = lv < MAXLV ? stat(k, lv + 1) : null, cd = CARDS[k], need = Object.entries(cd.need).map(([m, q]) => q + ' ' + m).join(' + ');
+  const up = x => x == null ? '' : `→ ${x}`;
+  if (k === 'spear') return [['Damage', v, up(nx)], ['Reload time', secs(cd.cd), ''], ['Cast', INFO[k].cast, ''], ['Recipe', `${cd.formula} · ${need}`, '']];
+  const per = x => `−${Math.round(x / cd.life * 10) / 10} HP/s`;
+  return [['HP', v, up(nx)], ['Lasts', secs(cd.life), ''], ['Crumbles', per(v), nx == null ? '' : '→ ' + per(nx)], ['Reload time', secs(cd.cd), ''], ['Cast', INFO[k].cast, ''], ['Recipe', `${cd.formula} · ${need}`, '']];
+}
+function openSheet(k) {
+  sheetK = k; const cd = CARDS[k], lv = ob.lvl[k], max = lv >= MAXLV;
+  $('csArt').className = 'cs-art ' + k; $('csArt').innerHTML = cardArt(k);
+  $('csName').textContent = cd.name; $('csLv').innerHTML = `Lv <i>${lv}</i>`; $('csDesc').textContent = INFO[k].desc;
+  $('csStats').innerHTML = statRows(k).map(([l, v, n]) => `<div class="srow"><span class="sl">${l}</span><b>${v}</b>${n ? `<small>${n}</small>` : ''}</div>`).join('');
+  $('csProg').innerHTML = max ? 'Max level' : `Copies <b>${ob.copies[k]}</b> / ${upCost(k)} to reach level ${lv + 1}`;
+  const g = $('csGo'); g.hidden = max; g.textContent = canUp(k) ? `Upgrade to Lv ${lv + 1}` : 'Craft copies';
+  $('cardSheet').hidden = false;
+  try { $('csX').focus({preventScroll: true}); } catch (err) {}
+}
+function closeSheet() { $('cardSheet').hidden = true; sheetK = null; }
+$('csX').addEventListener('click', closeSheet);
+$('cardSheet').addEventListener('click', e => { if (e.target === $('cardSheet')) closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheetK) closeSheet(); });
+$('csGo').addEventListener('click', () => {
+  unlockAudio();
+  const k = sheetK; if (!k) return;
+  if (canUp(k) && upgrade(k)) { sfx('up'); buzz(40); buildUI(); openSheet(k); $('csLv').classList.add('bump'); return; }
+  closeSheet(); labTab('craft');
+});
 const canCraft = k => Object.keys(CARDS[k].need).every(m => ob.mats[m] >= CARDS[k].need[m]);
 const upCost = k => ob.lvl[k] < MAXLV ? UPGRADE[ob.lvl[k] - 1] : 0;
 const canUp = k => ob.lvl[k] < MAXLV && ob.copies[k] >= upCost(k);
@@ -1848,6 +1980,8 @@ function nextMove() {               // what the guide points at: an upgrade you 
   const c = KINDS.find(k => canCraft(k) && ob.lvl[k] < MAXLV); return c ? ['craft', c] : null;
 }
 function buildUI() {
+  cardsUI();
+  $('tabCraft').querySelector('.dot').hidden = !KINDS.some(canUp);
   const nx = ob.step === 'craft' || ob.step === 'upgrade' || ob.step === 'done' ? nextMove() : null;
   $('craftL').innerHTML = KINDS.map(k => {
     const cd = CARDS[k], ok = canCraft(k);
@@ -1863,7 +1997,7 @@ function buildUI() {
       `<div class="lend"><button class="btn up${nx && nx[0] === 'up' && nx[1] === k ? ' pulse' : ''}" type="button" data-k="${k}"${ok ? '' : ' disabled'}>${max ? 'Max' : 'Upgrade'}</button></div></div>`;
   }).join('');
   const g = $('bdGo'); g.hidden = ob.step !== 'done'; g.classList.toggle('pulse', ob.step === 'done' && !nx);
-  $('bdN').textContent = labNote(nx);
+  $('bdN').textContent = labTabNow === 'cards' ? 'Tap a card to see its stats.' : labNote(nx);
 }
 function labNote(nx) {
   const n = k => CARDS[k].name;
@@ -1899,6 +2033,7 @@ $('build').addEventListener('click', e => {
   if (!b || b.disabled || labBusy) return;
   unlockAudio();
   const k = b.dataset.k, row = b.closest('.lrow');
+  if (b.classList.contains('ccard')) return openSheet(k);
   if (b.classList.contains('craft')) {
     const toks = [...row.querySelectorAll('.mt .atom')], ic = row.querySelector('.card-ic');
     if (!craft(k)) return buildUI();
@@ -1915,7 +2050,7 @@ $('build').addEventListener('click', e => {
   }
 });
 $('bdGo').addEventListener('click', () => { unlockAudio(); arenaMode(null); });
-$('bdBack').addEventListener('click', () => goHome());
+$('bdBack').addEventListener('click', () => { closeSheet(); goHome(); });
 function boot() {
   if (joinCode) return;             // an invite link goes straight to the duel
   if (TUT.includes(ob.step) && !ob.old) tutStart(); else goHome();
@@ -1929,7 +2064,7 @@ window.LF = {
   reset: seed => reset(seed), manual: on => { manual = on; }, bot: on => { botOn = on; },
   step(sec, fps = 60) { const n = Math.round(sec * fps); for (let i = 0; i < n; i++) tick(1 / fps); render(); slotUI(); },
   toScreen(x, y) { const r = cv.getBoundingClientRect(); return {x: r.left + x * r.width / C.W, y: r.top + y * r.height / H}; },
-  craft, upgrade, goHome, openBuild,
+  craft, upgrade, goHome, openBuild, labTab, openSheet, closeSheet,
   get drawing() { return drawing; }, get net() { return net; }, get ob() { return ob; }, get T() { return T; }, get scr() { return scr; }, get link() { return LK; }, onRoom: () => onRoom(), endDuel: m => endDuel(m)
 };
 
