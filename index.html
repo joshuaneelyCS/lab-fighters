@@ -16,7 +16,7 @@
    COLOUR white tile floor; you in hazard orange #f2640f, the bot in violet #7a4cf0; glass teal, metal steel, acid green
    TYPE   Barlow Condensed 700-800 for names and results, Barlow for small text
    LAYOUT one screen on every device: bot plate, arena filling the middle, your plate, shape legend */
-:root{color-scheme:light;--bg:#eef2f3;--ink:#1c2a31;--dim:#5d6e76;--edge:#d0dade;--you:#f2640f;--bot:#7a4cf0;--glass:#159bb3;--metal:#5f6f82;--acid:#3f9c12}
+:root{color-scheme:light;--bg:#eef2f3;--ink:#1c2a31;--dim:#5d6e76;--edge:#d0dade;--you:#f2640f;--bot:#7a4cf0;--glass:#159bb3;--metal:#5f6f82;--acid:#3f9c12;--water:#2b78e4}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);overflow:hidden;overscroll-behavior:none}
 body{font:500 15px/1.3 Barlow,system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
@@ -38,7 +38,6 @@ body{font:500 15px/1.3 Barlow,system-ui,-apple-system,sans-serif;-webkit-user-se
 .hp b,.hp i{position:absolute;top:0;bottom:0;left:0;width:100%}
 .hp b{background:#1c2a3140;transition:width .45s .12s ease-out}
 .hp i{background:var(--c);transition:width .12s}
-.hp::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(var(--seg,20%) - 2px),var(--bg) calc(var(--seg,20%) - 2px) var(--seg,20%))}
 .hpn{min-width:2.1em;font:700 17px/1 'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .you{--c:var(--you)}
 .bot{--c:var(--bot)}
@@ -47,7 +46,7 @@ body{font:500 15px/1.3 Barlow,system-ui,-apple-system,sans-serif;-webkit-user-se
 .cd::before{content:"";position:absolute;inset:2.5px;border-radius:50%;background:var(--bg)}
 .cd svg{position:relative;width:16px;height:11px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:.55}
 .cd.ready svg{opacity:1}
-.cd.glass{--c:var(--glass)}.cd.metal{--c:var(--metal)}.cd.acid{--c:var(--acid)}
+.cd.glass{--c:var(--glass)}.cd.metal{--c:var(--metal)}.cd.acid{--c:var(--acid)}.cd.water{--c:var(--water)}
 .cd.ready{color:var(--c)}
 .cd.up{box-shadow:0 0 0 2.5px color-mix(in srgb,var(--c) 30%,transparent)}
 .cd.deny{animation:deny .32s}
@@ -382,6 +381,7 @@ const C = {
   shotR: 7, shotSpeed: 0.196, shotCd: 5,               // arena heights per second, the same for every element; each projectile type recharges on its own
   wallW: 0.175, wallCd: 6, wallT: 9,                   // every wall is 17.5% of arena width and stays up until broken; no limit on how many
   wideW: 0.35, wideCd: 8, wideHp: 150,                 // the Wide Wall, built in the Construct Lab: twice as wide, a little tougher
+  handR: 0.15, handCd: 9, handLife: 4, handGrip: 0.45, waterDmg: 25, botHand: 0.3,   // Water Hand (a U): reach, recharge, seconds open, hold before the throw, splash damage
   markLife: 3, markFade: 1, maxMarks: 8,               // drawn lines stay for 3 s, fading over the last 1 s
   tapMax: 0.02, shotMax: 0.7,                          // smallest stroke and largest projectile shape (fractions of width)
   triCov: 0.7, quadCov: 0.78,                          // one-stroke shapes: share of the drawing the best triangle / 4-sided fit covers
@@ -400,7 +400,8 @@ const ELS = ['glass', 'metal', 'acid'];
 const EL = {
   glass: {main: '#1aa3bb', dark: '#0d7385', rgb: '26,163,187', name: 'Glass', shot: 'Shard', verb: 'Pierced'},
   metal: {main: '#64748b', dark: '#334155', rgb: '100,116,139', name: 'Metal', shot: 'Cube', verb: 'Smashed'},
-  acid: {main: '#45a915', dark: '#2b7408', rgb: '69,169,21', name: 'Acid', shot: 'Ball', verb: 'Corroded'}
+  acid: {main: '#45a915', dark: '#2b7408', rgb: '69,169,21', name: 'Acid', shot: 'Ball', verb: 'Corroded'},
+  water: {main: '#2b78e4', dark: '#1a56b0', rgb: '43,120,228', name: 'Water', shot: 'Splash', verb: 'Splashed'}   // only thrown back by a Water Hand
 };
 const SIDE = {p: {main: '#f2640f', rgb: '242,100,15', text: '#d24f08'}, b: {main: '#7a4cf0', rgb: '122,76,240', text: '#5d31d6'}};
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -562,10 +563,12 @@ function inner(pts) {            // the stroke without the few units where a fin
   while (i1 > i0 + 2 && acc < cut) { acc += dist(pts[i1], pts[i1 - 1]); i1--; }
   return pts.slice(i0, i1 + 1);
 }
-function shape(raw) {
+function shape(raw, s) {
   const bb0 = bbox(raw);
   if (raw.length < 2 || Math.max(bb0.w, bb0.h) < C.tapMax * C.W) return {bad: 'Too short'};
   const pts = resample(raw, clamp(Math.round(pathLen(raw) / 2.5), 8, 240)), bb = bbox(pts), ext = Math.max(bb.w, bb.h);   // evenly spaced, however fast the finger moved
+  const hv = handOf(pts, bb, s);
+  if (hv) return {construct: hv};
   const r = resample(pts, 64), hl = hull(r), Ah = area(hl), Ph = perim(hl), L = pathLen(r);
   const closed = Ah > 1 && Ph * Ph / Ah < 70 && dist(r[0], r[r.length - 1]) <= 0.45 * ext && L >= 0.7 * Ph;
   if (closed) {
@@ -611,6 +614,23 @@ function wideOf(pts, bb) {        // Wide Wall: one zigzag stroke, a W (or an M)
   if (Math.abs(ext[4].x - ext[0].x) < 0.6 * bb.w) return null;
   for (let i = 1; i < 5; i++) if ((ext[i].x - ext[i - 1].x) * sx < 0.06 * bb.w) return null;   // always moving the same way across
   return {kind: 'wall', el: 'glass', wide: true, x: (bb.x0 + bb.x1) / 2, y: (bb.y0 + bb.y1) / 2};
+}
+function handOf(pts, bb, s) {     // Water Hand: one rounded U, open toward the enemy
+  if (T.mode) return null;
+  if (bb.w < 0.07 * C.W || bb.h < 0.07 * C.W || Math.max(bb.w, bb.h) > C.shotMax * C.W) return null;
+  const r = resample(pts, 40), a = r[0], b = r[r.length - 1], Y = p => s === 'b' ? bb.y1 - p.y : p.y - bb.y0;   // depth from the open side
+  if (Y(a) > 0.35 * bb.h || Y(b) > 0.35 * bb.h || Math.abs(b.x - a.x) < 0.45 * bb.w) return null;   // both ends up at the open side, apart
+  if (bb.h - (Y(a) + Y(b)) / 2 < 0.65 * bb.w) return null;      // deep, not a shallow dome
+  let deep = 0; for (const p of r) deep = Math.max(deep, Y(p));
+  const low = []; r.forEach((p, i) => { if (Y(p) >= deep - 0.08 * bb.h) low.push(i); });
+  const k = low[low.length >> 1];   // the middle of the lowest stretch (a flat-bottomed U has a long one)
+  if (r[k].x < bb.x0 + 0.2 * bb.w || r[k].x > bb.x1 - 0.2 * bb.w) return null;   // the bottom in the middle
+  let m = 0; for (let i = 0; i <= k; i++) { m = Math.max(m, Y(r[i])); if (m - Y(r[i]) > 0.25 * bb.h) return null; }   // down once...
+  m = 0; for (let i = r.length - 1; i >= k; i--) { m = Math.max(m, Y(r[i])); if (m - Y(r[i]) > 0.25 * bb.h) return null; }   // ...and up once
+  const sx = Math.sign(b.x - a.x); m = -Infinity;
+  for (const p of r) { m = Math.max(m, p.x * sx); if (m - p.x * sx > 0.15 * bb.w) return null; }   // always moving the same way across
+  if (sharpest(inner(pts)) > 100) return null;                    // rounded, not a V
+  return {kind: 'hand', el: 'water', x: (bb.x0 + bb.x1) / 2, y: (bb.y0 + bb.y1) / 2};
 }
 function domeOf(r, hl, bb) {     // a closed dome: one long flat side with a rounded side over it
   if (bb.w < 0.12 * C.W) return null;
@@ -769,7 +789,7 @@ function newer(a, b) {           // prefer the shape that uses the most recent l
 
 // ---------- game state ----------
 const timers = () => ({glass: 0, metal: 0, acid: 0});
-function side(s) { return {side: s, hp: C.hp, scd: timers(), wcd: timers(), xcd: 0, walls: [], marks: [], hurt: 0, impacts: []}; }
+function side(s) { return {side: s, hp: C.hp, scd: timers(), wcd: timers(), xcd: 0, hcd: 0, walls: [], hands: [], marks: [], hurt: 0, impacts: []}; }
 function reset(seed) {
   rs = seed == null ? (Math.random() * 2 ** 31) | 0 : seed | 0;
   G = {t: 0, phase: 'play', winner: null, ko: 0, p: side('p'), b: side('b'), shots: [], fx: [], rings: [], texts: [], inks: [],
@@ -812,6 +832,51 @@ function castWall(f, el, cx, y, wide) {
   if (T.mode && f.side === 'p') tutCast('wall', el, o);
   return true;
 }
+function castHand(f, el, x, y) {  // Water Hand: opens where the U was drawn and waits a few seconds for something to catch
+  if (net.role === 'guest') return f === G.p && netCast('hand', f, 'water', x, y);
+  if (G.phase !== 'play' || f.hcd > 0) return false;
+  const [lo, hi] = half(f);
+  x = clamp(x, 16, C.W - 16); y = clamp(y, lo + 4, hi - 4);
+  const h = {id: G.nid++, own: f.side, x, y, age: 0, state: 'open', gripT: 0, held: [], t2: 0, seed: fr(0, 9)};
+  f.hands.push(h); f.hcd = C.handCd;
+  fxHand(x, y);
+  log('hand', {own: f.side, id: h.id, x: +x.toFixed(1), y: +y.toFixed(1)}); netEv('k', f.side, r1(x), r1(y));
+  return true;
+}
+function grab(d, py) {            // an open Water Hand catches any enemy projectile that comes within reach
+  const f = d.own === 'p' ? G.b : G.p, R = C.handR * C.W;
+  for (const h of f.hands) {
+    if (h.state !== 'open' && h.state !== 'grip') continue;
+    const dx = d.x - h.x; if (Math.abs(dx) > R) continue;
+    const c = Math.sqrt(R * R - dx * dx);
+    if (Math.max(py, d.y) < h.y - c || Math.min(py, d.y) > h.y + c) continue;
+    h.held.push({el: d.el, x: d.x, y: d.y, t: 0});
+    if (h.state === 'open') { h.state = 'grip'; h.gripT = 0; }
+    fxCatch(f.side, h, d.x, d.y, d.el);
+    log('catch', {own: f.side, id: d.id, el: d.el, x: +d.x.toFixed(1), y: +d.y.toFixed(1)});
+    return true;
+  }
+  return false;
+}
+function throwHand(f, h) {        // ...holds it for a moment, then throws everything back as water
+  const n = h.held.length;
+  h.held.forEach((q, i) => throwWater(f, h.x + (i - (n - 1) / 2) * 14, h.y));
+  h.state = 'throw'; h.t2 = 0; h.held = [];
+}
+function throwWater(f, x, y) {    // half the damage of a normal hit, and it never breaks through a wall
+  x = clamp(x, C.shotR, C.W - C.shotR);
+  const d = {id: G.nid++, own: f.side, el: 'water', x, y, vy: (f.side === 'p' ? -1 : 1) * C.shotSpeed * H, born: G.t, emit: 0, seen: 0, noticed: false, spin: fr(0, 6), dmg: C.waterDmg, soft: true};
+  if (f.side === 'p') d.seen = G.t + rr(C.reactMin, C.reactMax);
+  G.shots.push(d);
+  fxShot('water', x, y);
+  log('throw', {own: f.side, id: d.id, x: +x.toFixed(1), y: +y.toFixed(1)}); netEv('s', f.side, E('water'), r1(x), r1(y));
+}
+function fxHand(x, y) { ring(x, y, EL.water.main, 6, C.handR * C.W, 0.4, 3); burst('water', x, y, 12, 90); sfx('hand'); }
+function fxCatch(s, h, x, y, el) {
+  ring(x, y, EL.water.main, 4, 34, 0.35, 3); burst('water', x, y, 10, 110);
+  say(h.x, h.y + (s === 'p' ? 1 : -1) * C.handR * C.W * 0.6, 'Caught!', EL.water.dark, 18);
+  sfx('catch'); if (s === 'p') buzz(30);
+}
 function fxShot(el, x, y) { ring(x, y, EL[el].main, 4, 30, 0.3, 3); spawn({kind: 'flash', x, y, size: 60, life: 0.18, el}); burst(el, x, y, 6, 70); sfx('shot', el); }
 function fxWall(el, cx, y, w = C.wallW * C.W) {
   ring(cx, y, EL[el].main, 6, 44, 0.32, 3);
@@ -821,7 +886,7 @@ function fxWall(el, cx, y, w = C.wallW * C.W) {
 
 // ---------- lines on the board ----------
 function addMark(f, pts) {
-  const sh = shape(pts);
+  const sh = shape(pts, f.side);
   if (sh.bad) return sh;
   f.marks.push({id: G.nid++, pts, segs: sh.segs || [], arcs: sh.arcs || [], construct: sh.construct || null, t: 0, armed: null});
   if (f.marks.length > C.maxMarks) f.marks.shift();
@@ -832,21 +897,22 @@ function recognize(f) {          // turn everything on the board into walls and 
   const out = {armed: []}, used = new Set();
   for (const m of f.marks) m.armed = null;
   const pool = () => {
-    const segs = [], arcs = [], walls = [], shots = [];
+    const segs = [], arcs = [], walls = [], shots = [], hands = [];
     for (const m of f.marks) {
       if (used.has(m)) continue;
-      if (m.construct) { (m.construct.kind === 'wall' ? walls : shots).push(Object.assign({}, m.construct, {marks: new Set([m])})); continue; }
+      if (m.construct) { (m.construct.kind === 'wall' ? walls : m.construct.kind === 'hand' ? hands : shots).push(Object.assign({}, m.construct, {marks: new Set([m])})); continue; }
       for (const s of m.segs) segs.push({a: s.a, b: s.b, m});
       for (const a of m.arcs) arcs.push(Object.assign({}, a, {m}));
     }
-    return {segs, arcs, walls, shots};
+    return {segs, arcs, walls, shots, hands};
   };
   const take = (c, kind) => {
     c.kind = kind;
-    if ((kind === 'wall' ? castWall : castShot)(f, c.el, c.x, c.y, c.wide)) consume(f, c);
+    if ((kind === 'wall' ? castWall : kind === 'hand' ? castHand : castShot)(f, c.el, c.x, c.y, c.wide)) consume(f, c);
     else { for (const m of c.marks) m.armed = c.el; out.armed.push({kind, el: c.el, wide: !!c.wide}); }
     for (const m of c.marks) used.add(m);
   };
+  for (const c of pool().hands) take(c, 'hand');
   for (let i = 0; i < 4; i++) {   // walls first, newest first
     const P = pool(); let w = null;
     for (const c of P.walls.concat(findStack(P.segs), findDome(P.segs, P.arcs), findCap(P.segs))) w = newer(w, c);
@@ -904,7 +970,7 @@ function release(pts) {
   if (T.mode) tutStroke(r, T.casts > n0);
   if (r.bad) return refuse(pts, r.bad);
   const a = pts[0];
-  for (const k of r.armed) { deny('p' + k.kind + (k.wide ? 'wide' : k.el)); say(a.x, a.y - 22, (k.kind === 'shot' ? EL[k.el].shot : k.wide ? 'Wide Wall' : EL[k.el].name + ' wall') + ' recharging', EL[k.el].dark); }
+  for (const k of r.armed) { deny('p' + k.kind + (k.wide ? 'wide' : k.el)); say(a.x, a.y - 22, (k.kind === 'shot' ? EL[k.el].shot : k.kind === 'hand' ? 'Water Hand' : k.wide ? 'Wide Wall' : EL[k.el].name + ' wall') + ' recharging', EL[k.el].dark); }
 }
 function refuse(pts, msg) {
   const a = pts[0], b = pts[pts.length - 1];
@@ -961,6 +1027,13 @@ function botWall(el) {            // wall shapes around (0, 0); the wall goes up
   const base = jline({x: w / 2, y: 0}, {x: -w / 2, y: 0}, 8);
   return rnd() < 0.5 ? [{pts: arc.concat(base.slice(1)), dur: rr(0.5, 0.65)}] : [{pts: arc, dur: rr(0.3, 0.4)}, {pts: base, dur: rr(0.14, 0.2)}];
 }
+function botHand() {              // a rounded U, open toward you
+  const w = rr(0.12, 0.16) * C.W, h = w * rr(1.05, 1.35), r = w / 2, top = -h / 2, cy = h / 2 - r, pts = [], j = () => rr(-0.6, 0.6);
+  for (let i = 0; i <= 5; i++) pts.push({x: -r + j(), y: lerp(top, cy, i / 5)});
+  for (let i = 1; i <= 12; i++) { const a = Math.PI - Math.PI * i / 12; pts.push({x: r * Math.cos(a) + j(), y: cy + r * Math.sin(a) + j()}); }
+  for (let i = 1; i <= 5; i++) pts.push({x: r + j(), y: lerp(cy, top, i / 5)});
+  return [{pts: pts.map(p => ({x: p.x, y: -p.y})), dur: rr(0.36, 0.48)}];
+}
 function place(strokes, dx, dy) { for (const s of strokes) s.pts = s.pts.map(p => ({x: p.x + dx, y: p.y + dy})); return strokes; }
 const penTime = strokes => strokes.reduce((t, s) => t + s.dur * C.botPen + 0.08, 0);
 function pickLane() {             // aims for the gaps between your walls
@@ -989,6 +1062,16 @@ function bot(dt) {
     if (d.own !== 'p' || d.noticed || G.t < d.seen) continue;
     d.noticed = true; B.lastX = d.x; B.lastEl = d.el;
     if (b.walls.some(bw => bw.y < d.y && d.x >= bw.x1 - C.shotR && d.x <= bw.x2 + C.shotR && mult(d.el, bw.el) <= 1)) continue;   // a wall that holds already covers that lane
+    if (b.hcd <= 0.3 && !b.hands.length && rnd() < C.botHand) {   // sometimes a Water Hand in its path instead
+      const strokes = botHand(), pt = penTime(strokes), ys = strokes[0].pts.map(p => p.y);
+      const reach = d.y - Math.abs(d.vy) * (pt + 0.1), hy = clamp(reach - rr(10, 50), C.base + 10 - Math.min(...ys), H / 2 - 10 - Math.max(...ys));
+      if (hy <= reach + 0.5 * C.handR * C.W) {
+        const hx = clamp(d.x + gauss() * 8, 24, C.W - 24);
+        B.pen = {strokes: place(strokes, hx, hy), i: 0, k: 0, pause: 0};
+        log('react', {id: d.id, delay: +(G.t - d.born).toFixed(3)}); log('botcast', {kind: 'hand', x: +hx.toFixed(1)});
+        return;
+      }
+    }
     const okW = ELS.filter(el => b.wcd[el] <= 0.6);          // wall types that are ready by the time it is drawn
     if (!okW.length || rnd() > C.botBlock) continue;
     const want = rnd() < C.botSmart ? BEATEN[d.el] : okW[Math.floor(rnd() * okW.length)], v = Math.abs(d.vy);
@@ -1052,6 +1135,8 @@ function update(dt, rdt) {
     }
     if (f.xcd > 0 && f.xcd <= dt) ready = true;
     f.xcd = Math.max(0, (f.xcd || 0) - dt);
+    if (f.hcd > 0 && f.hcd <= dt) ready = true;
+    f.hcd = Math.max(0, (f.hcd || 0) - dt);
     f.hurt = Math.max(0, f.hurt - dt);
     for (const h of f.impacts) h.t += dt;
     f.impacts = f.impacts.filter(h => h.t < 1.2);
@@ -1064,13 +1149,25 @@ function update(dt, rdt) {
       if (w.el === 'acid' && Math.random() < dt * 6) spawn({kind: 'fume', x: fr(w.x1, w.x2), y: w.y, vx: fr(-6, 6), vy: (f.side === 'p' ? -1 : 1) * fr(6, 18), drag: 1, life: fr(0.6, 1), size: fr(5, 9)});
       if (w.el === 'glass' && Math.random() < dt * 3) spawn({kind: 'glint', x: fr(w.x1, w.x2), y: w.y + fr(-3, 3), life: fr(0.3, 0.5), size: fr(5, 8)});
     }
+    for (const h of f.hands) {     // a Water Hand stays open for a few seconds, then splashes away if it caught nothing
+      h.age += dt;
+      for (const q of h.held) q.t += dt;
+      if (h.state === 'throw') { h.t2 += dt; continue; }
+      if (Math.random() < dt * 4) spawn({kind: 'wdrop', x: h.x + fr(-10, 10), y: h.y + (f.side === 'p' ? 1 : -1) * fr(0, 10), vx: fr(-6, 6), vy: (f.side === 'p' ? 1 : -1) * fr(14, 34), drag: 1, life: fr(0.35, 0.6), size: fr(2, 3.2)});
+      if (net.role === 'guest') continue;
+      if (h.state === 'grip') { h.gripT += dt; if (h.gripT >= C.handGrip && live) throwHand(f, h); }
+      else if (h.age >= C.handLife) { h.state = 'throw'; h.t2 = 0; burst('water', h.x, h.y, 8, 60); }
+    }
+    f.hands = f.hands.filter(h => h.state !== 'throw' || h.t2 < 0.32);
   }
   for (const d of G.shots) {
-    const what = net.role === 'guest' ? (d.y += d.vy * dt, null) : fly(d, dt, live);   // on the guest's phone the host decides every hit
+    const py = d.y, what = net.role === 'guest' ? (d.y += d.vy * dt, null) : fly(d, dt, live);   // on the guest's phone the host decides every hit
+    if (!what && live && net.role !== 'guest' && grab(d, py)) { d.dead = true; continue; }
     if (what || d.y < -60 || d.y > H + 60) { d.dead = true; continue; }
     d.emit += dt;
     const back = -Math.sign(d.vy);
     if (d.el === 'acid') while (d.emit > 1 / 40) { d.emit -= 1 / 40; spawn({kind: 'drop', x: d.x + fr(-3, 3), y: d.y + back * fr(4, 10), vx: fr(-12, 12), vy: back * fr(5, 25), drag: 3, life: fr(0.3, 0.55), size: fr(2, 3.6)}); }
+    else if (d.el === 'water') while (d.emit > 1 / 30) { d.emit -= 1 / 30; spawn({kind: 'wdrop', x: d.x + fr(-3, 3), y: d.y + back * fr(6, 14), vx: fr(-14, 14), vy: back * fr(5, 25), drag: 3, life: fr(0.3, 0.5), size: fr(2, 3.4)}); }
     else if (d.el === 'glass') while (d.emit > 1 / 22) { d.emit -= 1 / 22; spawn({kind: 'glint', x: d.x + fr(-4, 4), y: d.y + back * fr(8, 26), life: fr(0.25, 0.45), size: fr(4, 7)}); }
     else d.emit = 0;
   }
@@ -1108,7 +1205,7 @@ function fly(d, dt, live) {      // move one projectile; it can hit walls and th
 }
 function goFx() { say(C.W / 2, H * 0.62, 'Go!', SIDE.p.text, 32); sfx('wall', 'glass'); }
 function block(d, f, w) {
-  const x = d.x, k = d.soft ? Math.min(1, mult(d.el, w.el)) : mult(d.el, w.el), dmg = C.dmg * k;
+  const x = d.x, k = d.soft ? Math.min(1, mult(d.el, w.el)) : mult(d.el, w.el), dmg = (d.dmg || C.dmg) * k;
   w.hp = Math.max(0, w.hp - dmg);
   const broke = w.hp <= 0;
   if (broke) f.walls = f.walls.filter(o => o !== w);
@@ -1136,11 +1233,12 @@ function wallBreak(w, hard) {
   for (let i = 0; i < 5; i++) burst(w.el, fr(w.x1, w.x2), w.y + fr(-3, 3), hard ? 5 : 2, hard ? 140 : 40);
 }
 function strike(d, f) {          // a projectile got through to the far end
-  f.hp = Math.max(0, f.hp - C.dmg);
+  const dmg = d.dmg || C.dmg;
+  f.hp = Math.max(0, f.hp - dmg);
   if (T.mode && (f === G.p || T.mode === 'try' || T.step !== 'finish')) f.hp = Math.max(f.hp, C.dmg);   // training can't be lost, or won before the last lesson
   log('hit', {own: d.own, target: f.side, el: d.el, hp: f.hp, id: d.id, x: +d.x.toFixed(1)});
-  netEv('h', f.side, r1(d.x), E(d.el), f.hp);
-  fxHit(f.side, d.x, d.el, f.hp);
+  netEv('h', f.side, r1(d.x), E(d.el), f.hp, dmg);
+  fxHit(f.side, d.x, d.el, f.hp, dmg);
   hud();
   if (T.mode) tutHit(d, f);
   if (f.hp <= 0) {
@@ -1152,13 +1250,13 @@ function strike(d, f) {          // a projectile got through to the far end
     if (G.p.hp <= 0 && G.b.hp <= 0) G.winner = 'draw';
   }
 }
-function fxHit(s, x, el, hp) {
+function fxHit(s, x, el, hp, dmg = C.dmg) {
   const f = G[s], y = barrierY(f), back = s === 'p' ? -1 : 1;
   f.hurt = 0.35; f.impacts.push({x, t: 0, el, seed: fr(0, 9)});
   ring(x, y, EL[el].main, 6, 64, 0.42, 4); ring(x, y, SIDE[s].main, 4, 40, 0.3, 3);
   spawn({kind: 'flash', x, y, size: 120, life: 0.2, el});
   burst(el, x, y, 22, 240, back);
-  say(x, y + back * 36, hp ? '−' + C.dmg : 'Knockout', SIDE[s].text, 22);
+  say(x, y + back * 36, hp ? '−' + dmg : 'Knockout', SIDE[s].text, 22);
   G.shake = Math.max(G.shake, 7); G.stop = 0.07;
   sfx('hit'); if (s === 'p') buzz(70);
 }
@@ -1178,6 +1276,7 @@ function burst(el, x, y, n, v, back = 0) {
     const a = fr(0, 6.28), s = fr(v * 0.3, v), vx = Math.cos(a) * s, vy = back ? back * Math.abs(Math.sin(a) * s) : Math.sin(a) * s;
     if (el === 'glass') spawn(i % 3 ? {kind: 'shard', x, y, vx, vy, drag: 3, life: fr(0.4, 0.7), size: fr(3.5, 7), rot: fr(0, 6), vr: fr(-12, 12)} : {kind: 'glint', x, y, vx: vx * 0.5, vy: vy * 0.5, drag: 3, life: fr(0.3, 0.5), size: fr(5, 9)});
     else if (el === 'metal') spawn(i % 2 ? {kind: 'spark', x, y, vx: vx * 1.4, vy: vy * 1.4, drag: 4, life: fr(0.2, 0.4)} : {kind: 'chip', x, y, vx, vy, drag: 3, life: fr(0.4, 0.7), size: fr(2.5, 4.5), rot: fr(0, 6), vr: fr(-10, 10)});
+    else if (el === 'water') spawn(i % 3 ? {kind: 'wdrop', x, y, vx, vy, drag: 3.5, life: fr(0.4, 0.7), size: fr(2.5, 4.5)} : {kind: 'mist', x, y, vx: vx * 0.3, vy: vy * 0.3, drag: 2, life: fr(0.5, 0.9), size: fr(8, 14)});
     else spawn(i % 3 ? {kind: 'drop', x, y, vx, vy, drag: 3.5, life: fr(0.4, 0.8), size: fr(2.5, 5)} : {kind: 'fume', x, y, vx: vx * 0.3, vy: vy * 0.3, drag: 2, life: fr(0.6, 1), size: fr(8, 16)});
   }
 }
@@ -1203,10 +1302,13 @@ for (const [s, box, who] of [['p', $('cdsYou'), 'Your'], ['b', $('cdsBot'), 'Lab
   sp.className = 'cd glass ready'; sp.id = 'cd-p-wall-wide'; sp.title = 'Your wide wall';
   sp.innerHTML = '<svg viewBox="0 0 22 14"><path d="M1 12V4.5h20V12"/><path d="M7 4.5v3M15 4.5v3"/></svg>';
   $('cdsYou').appendChild(sp); cdEl.pwallwide = sp; }
+{ const sp = document.createElement('span');   // your Water Hand: shown only while it recharges
+  sp.className = 'cd water ready'; sp.id = 'cd-p-hand'; sp.title = 'Your water hand';
+  sp.innerHTML = '<svg viewBox="0 0 22 14"><path d="M5.5 1.5V7a5.5 5.5 0 0 0 11 0V1.5"/></svg>';
+  $('cdsYou').appendChild(sp); cdEl.phandwater = sp; }
 function hud() {
   for (const s of ['p', 'b']) {
     const el = hpEl[s], hp = G[s].hp, pc = hp / C.hp * 100 + '%';
-    el.style.setProperty('--seg', C.dmg / C.hp * 100 + '%');   // one notch per hit
     el.children[0].style.width = pc; el.children[1].style.width = pc;
     el.setAttribute('aria-valuemax', C.hp); el.setAttribute('aria-valuenow', hp);
     hpN[s].textContent = hp;
@@ -1224,6 +1326,7 @@ function cdUI() {
     for (const el of ELS) { setCd(s + 'shot' + el, 1 - f.scd[el] / C.shotCd); setCd(s + 'wall' + el, 1 - f.wcd[el] / C.wallCd, f.walls.some(w => w.el === el)); }
   }
   setCd('pwallwide', 1 - (G.p.xcd || 0) / C.wideCd, G.p.walls.some(w => w.wide));
+  setCd('phandwater', 1 - (G.p.hcd || 0) / C.handCd, G.p.hands.length > 0);
 }
 function deny(k) { const el = cdEl[k]; el.classList.remove('deny'); void el.offsetWidth; el.classList.add('deny'); }
 function showOver() {
@@ -1254,7 +1357,7 @@ muteBtn.addEventListener('click', () => { muted = !muted; save(); muteUI(); if (
 // Built on the page's live room: each phone keeps its state in its presence (at most 4 KiB, about 30 updates a second).
 // The phone whose label sorts first hosts: it runs the whole duel and publishes it 20 times a second.
 // The guest recognizes its own drawings, publishes what it casts until the host confirms it, and shows the host's duel upside down.
-const E = el => ELS.indexOf(el), r1 = v => Math.round(v * 10) / 10;
+const NEL = ELS.concat('water'), E = el => NEL.indexOf(el), r1 = v => Math.round(v * 10) / 10;
 const num = (v, d = 0) => typeof v === 'number' && Number.isFinite(v) ? v : d;
 const arr = v => Array.isArray(v) ? v : [];
 const mapY = (y, Hs, Hr) => Hr / 2 - (y - Hs / 2) * (Hr / 2 - C.base) / (Hs / 2 - C.base);   // the other phone's half, flipped onto yours
@@ -1267,13 +1370,14 @@ function netEv(type, side, ...a) {
   if (net.evs.length > 24) net.evs.shift();
 }
 function netCast(kind, f, el, x, y) {   // the guest's cast: shown at once, sent until the host confirms it
-  const tm = kind === 'shot' ? f.scd : f.wcd;
-  if (G.phase !== 'play' || tm[el] > 0) return false;
+  const tm = kind === 'shot' ? f.scd : f.wcd, hand = kind === 'hand';
+  if (G.phase !== 'play' || (hand ? f.hcd : tm[el]) > 0) return false;
   const [lo, hi] = half(f), w = C.wallW * C.W;
   if (kind === 'shot') { x = clamp(x, C.shotR, C.W - C.shotR); y = clamp(y, lo, hi); fxShot(el, x, y); }
+  else if (hand) { x = clamp(x, 16, C.W - 16); y = clamp(y, lo + 4, hi - 4); fxHand(x, y); }
   else { x = clamp(x, w / 2, C.W - w / 2); y = clamp(y, lo + 4, hi - 4); fxWall(el, x, y); }
-  tm[el] = kind === 'shot' ? C.shotCd : C.wallCd;
-  net.out.push([++net.cseq, kind === 'shot' ? 0 : 1, E(el), r1(x), r1(y)]);
+  if (hand) f.hcd = C.handCd; else tm[el] = kind === 'shot' ? C.shotCd : C.wallCd;
+  net.out.push([++net.cseq, kind === 'shot' ? 0 : hand ? 2 : 1, E(el), r1(x), r1(y)]);
   if (net.out.length > 10) net.out.shift();
   net.dirty = true;
   log(kind, {own: 'p', el, net: net.cseq, x: r1(x), y: r1(y)});
@@ -1295,7 +1399,7 @@ function unpackInk(ink, Hs) {
     if (!Array.isArray(s)) continue;
     const q = arr(s[2]).slice(0, 40), pts = [];
     for (let i = 0; i + 1 < q.length; i += 2) pts.push({x: clamp(num(q[i], 0), 0, C.W), y: mapY(clamp(num(q[i + 1], Hs), 0, Hs), Hs, H)});
-    if (pts.length) out.push({pts, a: ELS[s[0]] || null, live: s[0] === -2, t: clamp(num(s[1], 0), 0, 10)});
+    if (pts.length) out.push({pts, a: NEL[s[0]] || null, live: s[0] === -2, t: clamp(num(s[1], 0), 0, 10)});
   }
   return out;
 }
@@ -1310,7 +1414,9 @@ function trim(g) {                // a presence holds 4 KiB in all
 function sendSnap() {             // host: the whole duel, as it is now
   const cds = f => ELS.map(e => Math.round(f.scd[e] * 100) / 100).concat(ELS.map(e => Math.round(f.wcd[e] * 100) / 100)), wl = [];
   for (const f of [G.p, G.b]) for (const w of f.walls) wl.push([w.id, f.side === 'p' ? 0 : 1, E(w.el), r1(w.x1), r1(w.y), w.hp]);
-  pres({g: trim({vs: net.vs, r: net.r, H: r1(H), ph: G.phase, w: G.winner, hp: [G.p.hp, G.b.hp], cd: cds(G.p).concat(cds(G.b)), wl,
+  const hd = [];
+  for (const f of [G.p, G.b]) for (const h of f.hands) if (h.state !== 'throw') hd.push([h.id, f.side === 'p' ? 0 : 1, r1(h.x), r1(h.y), h.state === 'grip' ? 1 : 0, h.held.length ? E(h.held[0].el) : -1]);
+  pres({g: trim({vs: net.vs, r: net.r, H: r1(H), ph: G.phase, w: G.winner, hp: [G.p.hp, G.b.hp], cd: cds(G.p).concat(cds(G.b)), wl, hd, hc: [Math.round(G.p.hcd * 100) / 100, Math.round(G.b.hcd * 100) / 100],
     sh: G.shots.map(d => [d.id, d.own === 'p' ? 0 : 1, E(d.el), r1(d.x), r1(d.y)]), ev: net.evs.filter(o => G.t - o.t < 2).map(o => o.e), ack: net.ack, ink: inkOf(G.p)})});
 }
 function sendGuest() { net.dirty = false; pres({g: trim({vs: net.vs, r: net.r, H: r1(H), c: net.out, ink: inkOf(G.p)})}); }
@@ -1329,20 +1435,24 @@ function hostIn(g) {              // host: your friend's lines and casts
   for (const c of cs.slice(-12)) {
     const n = num(c[0], 0); if (n <= net.ack) continue;
     net.ack = n;
-    const el = ELS[c[2]]; if (!el || G.phase !== 'play') continue;
-    const f = G.b, tm = c[1] ? f.wcd : f.scd, x = clamp(num(c[3], C.W / 2), 0, C.W), y = mapY(clamp(num(c[4], Hs * 0.75), 0, Hs), Hs, H);
+    if (G.phase !== 'play') continue;
+    const f = G.b, x = clamp(num(c[3], C.W / 2), 0, C.W), y = mapY(clamp(num(c[4], Hs * 0.75), 0, Hs), Hs, H);
+    if (c[1] === 2) { if (f.hcd > 0 && f.hcd <= 0.35) f.hcd = 0; castHand(f, 'water', x, y); continue; }
+    const el = ELS[c[2]]; if (!el) continue;
+    const tm = c[1] ? f.wcd : f.scd;
     if (tm[el] > 0 && tm[el] <= 0.35) tm[el] = 0;      // a little slack for the trip between phones
     (c[1] ? castWall : castShot)(f, el, x, y);
   }
 }
 function playEv(e, Hs) {          // guest: the host's hits and casts, as effects
-  const s = e[2] ? 'p' : 'b', el = i => ELS[e[i]], X = i => clamp(num(e[i], C.W / 2), 0, C.W), Y = i => mapY(num(e[i], Hs / 2), Hs, H);
-  if (e[1] === 's' && s === 'b' && el(3)) fxShot(el(3), X(4), Y(5));        // your own casts showed when you drew them
+  const s = e[2] ? 'p' : 'b', el = i => NEL[e[i]], X = i => clamp(num(e[i], C.W / 2), 0, C.W), Y = i => mapY(num(e[i], Hs / 2), Hs, H);
+  if (e[1] === 's' && el(3) && (s === 'b' || el(3) === 'water')) fxShot(el(3), X(4), Y(5));        // your own casts showed when you drew them
+  else if (e[1] === 'k' && s === 'b') fxHand(X(3), Y(4));
   else if (e[1] === 'w' && s === 'b' && el(3)) fxWall(el(3), X(4), Y(5));
   else if (e[1] === 'b' && el(5) && el(6)) fxBlock(s, X(3), Y(4), el(5), el(6), !!e[7], G[s].walls.find(o => o.id === 'h' + num(e[8], -1)));
   else if (e[1] === 'h' && el(4)) {
     const hp = clamp(num(e[5], 0), 0, C.hp);
-    fxHit(s, X(3), el(4), hp);
+    fxHit(s, X(3), el(4), hp, clamp(num(e[6], C.dmg), 0, C.hp));
     if (hp <= 0 && !G.koFx) { G.koFx = true; drawing = null; fxKo(s, X(3)); }
   }
 }
@@ -1367,15 +1477,29 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
   }
   const olds = new Map(G.shots.map(d => [d.id, d])), next = [];
   for (const a of arr(g.sh).slice(0, 80)) {
-    if (!Array.isArray(a) || !ELS[a[2]]) continue;
+    if (!Array.isArray(a) || !NEL[a[2]]) continue;
     const id = num(a[0], 0), own = a[1] ? 'p' : 'b', x = clamp(num(a[3], C.W / 2), 0, C.W), y = mapY(num(a[4], Hs / 2), Hs, H);
     let d = olds.get(id);
-    if (!d) d = {id, own, el: ELS[a[2]], x, y, born: G.t, emit: 0, seen: 0, noticed: true, spin: fr(0, 6)};
+    if (!d) d = {id, own, el: NEL[a[2]], x, y, born: G.t, emit: 0, seen: 0, noticed: true, spin: fr(0, 6)};
     else if (Math.abs(d.y - y) > 24) d.y = y;           // between updates it keeps flying on its own
     d.x = x; d.vy = (own === 'p' ? -1 : 1) * C.shotSpeed * Hs * kk;
     next.push(d);
   }
   G.shots = next;
+  const oldH = new Map(), keep = {p: [], b: []}, seenH = new Set();
+  for (const h of G.p.hands.concat(G.b.hands)) oldH.set(h.id, h);
+  for (const a of arr(g.hd).slice(0, 8)) {
+    if (!Array.isArray(a)) continue;
+    const id = 'h' + num(a[0], 0), s = a[1] ? 'p' : 'b', grip = !!a[4], he = NEL[a[5]];
+    const h = oldH.get(id) || {id, own: s, age: 0, state: 'open', gripT: 0, held: [], t2: 0, seed: fr(0, 9)};
+    h.x = clamp(num(a[2], C.W / 2), 0, C.W); h.y = mapY(num(a[3], Hs / 2), Hs, H);
+    if (grip && h.state !== 'grip') { h.gripT = 0; fxCatch(s, h, h.x, h.y, he || 'water'); }
+    h.state = grip ? 'grip' : 'open';
+    if (he && !h.held.length) h.held = [{el: he, x: h.x, y: h.y, t: 1}];
+    seenH.add(id); keep[s].push(h);
+  }
+  for (const h of oldH.values()) if (!seenH.has(h.id) && (h.state !== 'throw' || h.t2 < 0.32)) { if (h.state !== 'throw') { h.state = 'throw'; h.t2 = 0; } keep[h.own].push(h); }
+  G.p.hands = keep.p; G.b.hands = keep.b;
   const hp = arr(g.hp), hP = clamp(num(hp[1], C.hp), 0, C.hp), hB = clamp(num(hp[0], C.hp), 0, C.hp);
   if (hP !== G.p.hp || hB !== G.b.hp) { G.p.hp = hP; G.b.hp = hB; hud(); }
   const cd = arr(g.cd); let ready = false;
@@ -1387,6 +1511,11 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     if ((G.p.scd[e] > 0 && s <= 0) || (G.p.wcd[e] > 0 && w <= 0)) ready = true;
     G.p.scd[e] = s; G.p.wcd[e] = w;
   });
+  { const hc = arr(g.hc); G.b.hcd = clamp(num(hc[0], 0), 0, C.handCd);
+    let mh = clamp(num(hc[1], 0), 0, C.handCd);
+    if (net.out.some(c => c[1] === 2)) mh = Math.max(mh, G.p.hcd);   // still on its way: keep the recharge you started
+    if (G.p.hcd > 0 && mh <= 0) ready = true;
+    G.p.hcd = mh; }
   net.out = net.out.filter(c => c[0] > num(g.ack, 0));
   const ph = ['wait', 'play', 'ko', 'over'].includes(g.ph) ? g.ph : G.phase;
   if (ph !== G.phase && G.phase !== 'over') {
@@ -1719,6 +1848,7 @@ function sfx(n, el) {
     if (n === 'shot') {
       if (el === 'glass') { tone('triangle', 1900, 2700, 0.12, 0.1); hiss(0.1, 0.12, 5000, 8000, 'highpass', 0.7); }
       else if (el === 'metal') { tone('square', 240, 150, 0.09, 0.06); hiss(0.08, 0.2, 1800, 900); }
+      else if (el === 'water') { tone('sine', 520, 260, 0.12, 0.12); hiss(0.2, 0.2, 1600, 600, 'lowpass', 0.8); }
       else { tone('sine', 320, 640, 0.08, 0.12); tone('sine', 380, 760, 0.08, 0.1, 0.06); hiss(0.18, 0.15, 900, 500, 'lowpass', 0.8); }
     } else if (n === 'wall') {
       if (el === 'glass') [1320, 1760, 2350].forEach((f, i) => tone('sine', f, f * 1.01, 0.32, 0.07, i * 0.03));
@@ -1730,6 +1860,8 @@ function sfx(n, el) {
     else if (n === 'weak') { tone('sine', 160, 110, 0.14, 0.18); hiss(0.12, 0.15, 600, 300, 'lowpass', 0.7); }
     else if (n === 'hit') { tone('sine', 170, 45, 0.28, 0.5); hiss(0.2, 0.3, 1400, 200, 'lowpass', 0.7); }
     else if (n === 'bad') tone('square', 150, 110, 0.08, 0.04);
+    else if (n === 'hand') { hiss(0.4, 0.28, 1800, 500, 'lowpass', 0.9); tone('sine', 260, 520, 0.22, 0.08); }
+    else if (n === 'catch') { tone('sine', 880, 330, 0.14, 0.14); hiss(0.18, 0.25, 2600, 900, 'bandpass', 1); }
     else if (n === 'ko') { hiss(0.9, 0.5, 2000, 120, 'lowpass', 0.7); tone('sine', 120, 30, 0.8, 0.5); }
     else if (n === 'win') [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.22, 0.14, i * 0.11));
     else if (n === 'lose') [392, 330, 262, 196].forEach((f, i) => tone('triangle', f, f * 0.98, 0.26, 0.12, i * 0.13));
@@ -1739,7 +1871,7 @@ function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch 
 
 // ---------- drawing ----------
 const glow = {};
-for (const [k, rgb] of [['glass', EL.glass.rgb], ['metal', EL.metal.rgb], ['acid', EL.acid.rgb], ['p', SIDE.p.rgb], ['b', SIDE.b.rgb]]) {
+for (const [k, rgb] of [['glass', EL.glass.rgb], ['metal', EL.metal.rgb], ['acid', EL.acid.rgb], ['water', EL.water.rgb], ['p', SIDE.p.rgb], ['b', SIDE.b.rgb]]) {
   const c = document.createElement('canvas'); c.width = c.height = 64;
   const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   gr.addColorStop(0, `rgba(${rgb},.9)`); gr.addColorStop(0.4, `rgba(${rgb},.32)`); gr.addColorStop(1, `rgba(${rgb},0)`);
@@ -1854,11 +1986,9 @@ function drawWall(w) {
   }
   if (w.flash > 0) { ctx.globalAlpha = Math.min(1, w.flash * 3); ctx.fillStyle = '#fff'; ctx.fillRect(x1, y - 8, len, 16); }
   ctx.globalAlpha = 1;
-  const by = y - tw * 18 - 1.5;  // wall health, notched every 25
+  const by = y - tw * 18 - 1.5;  // wall health
   ctx.fillStyle = 'rgba(28,42,49,.15)'; ctx.fillRect(x1, by, len, 3);
   ctx.fillStyle = e.main; ctx.fillRect(x1, by, len * k, 3);
-  ctx.fillStyle = '#f7f9fa';
-  for (let h = 25; h < mx; h += 25) ctx.fillRect(x1 + len * h / mx - 0.6, by, 1.2, 3);
   ctx.restore();
 }
 function drawShot(d) {
@@ -1871,6 +2001,13 @@ function drawShot(d) {
     ctx.beginPath(); ctx.moveTo(x, y + dir * 13); ctx.lineTo(x + 6.5, y - dir * 7); ctx.lineTo(x - 6.5, y - dir * 7); ctx.closePath();
     ctx.fillStyle = 'rgba(216,247,252,.96)'; ctx.fill(); ctx.strokeStyle = e.dark; ctx.lineWidth = 1.5; ctx.stroke();
     ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.3; seg(x - 2.2, y - dir * 4, x - 0.3, y + dir * 8);
+  } else if (d.el === 'water') { // a drop of water thrown back by a Water Hand
+    for (let i = 1; i <= 4; i++) { ctx.fillStyle = `rgba(43,120,228,${(0.3 - i * 0.06).toFixed(2)})`; ell(x + Math.sin(G.t * 11 + i * 1.7 + d.id) * 2, y - dir * (6 + i * 6), 4.6 - i * 0.8, 4.6 - i * 0.8); }
+    const ph = dir > 0 ? -Math.PI / 2 : Math.PI / 2, oy = y + dir, a = Math.acos(7 / 15);
+    ctx.beginPath(); ctx.moveTo(x, y - dir * 14); ctx.arc(x, oy, 7, ph + a, ph + 6.2832 - a); ctx.closePath();
+    const g = ctx.createRadialGradient(x - 2.5, oy - 2, 1, x, oy, 10); g.addColorStop(0, '#e8f4ff'); g.addColorStop(0.5, '#6aa8f5'); g.addColorStop(1, '#2163c9');
+    ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = e.dark; ctx.lineWidth = 1.3; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ell(x - 2.4, oy - 2.2, 1.9, 1.3);
   } else if (d.el === 'metal') { // a spinning steel cube
     ctx.strokeStyle = 'rgba(71,85,105,.35)'; ctx.lineWidth = 1.4;
     for (const i of [-4, 0, 4]) seg(x + i, y - dir * 9, x + i, y - dir * (i ? 20 : 30));
@@ -1887,12 +2024,49 @@ function drawShot(d) {
     ctx.fillStyle = 'rgba(255,255,255,.85)'; ell(x - 2.6, y - 2.6, 2, 1.4);
   }
 }
+function drawHand(h) {            // a hand of water, fingers toward the enemy, inside the ring it can reach
+  const R = C.handR * C.W, t = G.t, up = h.own === 'p' ? 1 : -1;
+  const out = h.state === 'throw' ? clamp(h.t2 / 0.32, 0, 1) : 0, grow = Math.min(1, h.age / 0.2), al = (1 - out) * grow;
+  if (al <= 0) return;
+  const left = h.state === 'open' ? clamp(1 - h.age / C.handLife, 0, 1) : h.state === 'grip' ? 1 : 0;
+  ctx.save(); ctx.globalAlpha = al;
+  ctx.fillStyle = 'rgba(43,120,228,.07)'; ellPath(h.x, h.y, R * grow, R * grow); ctx.fill();
+  ctx.strokeStyle = 'rgba(43,120,228,.3)'; ctx.lineWidth = 1.4; ctx.setLineDash([5, 6]); ctx.lineDashOffset = -t * 14; ctx.stroke(); ctx.setLineDash([]);
+  if (left > 0) {                 // the time it has left, running down
+    ctx.strokeStyle = EL.water.main; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(h.x, h.y, R * grow, -Math.PI / 2, -Math.PI / 2 + 6.2832 * left); ctx.stroke();
+  }
+  const c = h.state === 'grip' ? clamp(h.gripT / 0.12, 0, 1) : 0, segs = [];
+  ctx.translate(h.x, h.y - up * out * 12); ctx.scale(1, up);   // local: fingers toward -y
+  [[-8.4, 12], [-2.9, 15.5], [2.8, 14.6], [8.2, 11.2]].forEach(([bx, L], i) => {
+    const wob = Math.sin(t * 7 + i * 1.3 + h.seed) * 0.9, l = L * (1 - 0.55 * c);
+    segs.push([bx, -2, bx * (1 - 0.3 * c) + wob, -2 - l]);
+  });
+  segs.push([-9, 5, -18 + 7 * c, -2 + 4 * c]);   // thumb
+  const g = ctx.createLinearGradient(0, -18, 0, 15); g.addColorStop(0, '#c4e2ff'); g.addColorStop(1, '#4f94ee');
+  for (const [lw, col, o] of [[8.6, EL.water.dark, 1.4], [5.8, g, 0]]) {
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round';
+    for (const s of segs) seg(...s);
+    ell(0, 5, 10.5 + o, 10 + o);
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.2;
+  for (const s of segs.slice(0, 4)) seg(s[0] - 1, s[1] - 1, lerp(s[0], s[2], 0.6) - 1, lerp(s[1], s[3], 0.6));
+  ctx.fillStyle = 'rgba(255,255,255,.55)'; ell(-3.5, 2, 3.2, 2); ell(4 + Math.sin(t * 3 + h.seed), 9, 1.3, 1.3);
+  ctx.restore();
+  for (const q of h.held) {        // what it caught, pulled into the palm
+    const k = clamp(q.t / 0.15, 0, 1), x = lerp(q.x, h.x, k), y = lerp(q.y, h.y + up * 3, k);
+    spr(q.el, x, y, 30, 0.7 * al); spr('water', x, y, 26, 0.6 * al);
+    ctx.globalAlpha = al; ctx.fillStyle = EL[q.el].main; ell(x, y, 4, 4); ctx.globalAlpha = 1;
+  }
+}
 function drawFx() {
   for (const q of G.fx) {
     const k = q.t / q.life, a = 1 - k;
     if (q.kind === 'dust') { ctx.globalAlpha = a * 0.35; ctx.fillStyle = '#c9d3d8'; ell(q.x, q.y, q.size * (0.6 + k), q.size * (0.6 + k)); }
     else if (q.kind === 'fume') { ctx.globalAlpha = a * 0.3; ctx.fillStyle = '#9bd66c'; ell(q.x, q.y, q.size * (0.6 + k), q.size * (0.6 + k)); }
     else if (q.kind === 'flash') spr(q.el, q.x, q.y, q.size * (0.7 + k * 0.6), a * 0.8);
+    else if (q.kind === 'wdrop') { ctx.globalAlpha = a; ctx.fillStyle = '#6aa8f5'; ellPath(q.x, q.y, q.size * 0.55, q.size * 0.55); ctx.fill(); ctx.strokeStyle = '#1a56b0'; ctx.lineWidth = 0.6; ctx.stroke(); }
+    else if (q.kind === 'mist') { ctx.globalAlpha = a * 0.3; ctx.fillStyle = '#9cc6fb'; ell(q.x, q.y, q.size * (0.6 + k), q.size * (0.6 + k)); }
     else if (q.kind === 'drop') { ctx.globalAlpha = a; ctx.fillStyle = '#5cc425'; ellPath(q.x, q.y, q.size * 0.55, q.size * 0.55); ctx.fill(); ctx.strokeStyle = '#2b7408'; ctx.lineWidth = 0.6; ctx.stroke(); }
     else if (q.kind === 'spark') { ctx.globalAlpha = a; ctx.strokeStyle = k < 0.35 ? '#ffc24a' : '#f2780f'; ctx.lineWidth = 1.6; seg(q.x, q.y, q.x - q.vx * 0.03, q.y - q.vy * 0.03); }
     else if (q.kind === 'shard' || q.kind === 'chip') {
@@ -1936,7 +2110,7 @@ function drawInks() {
   for (const k of G.inks) {       // lines turning into a projectile or wall, or refused
     const p = k.t / k.life;
     clipHalf(k.own === 'p');
-    if (k.mode === 'shot') stroke(k.pts.map(q => ({x: lerp(q.x, k.mx, p), y: lerp(q.y, k.my, p)})), EL[k.el].main, 5, 1 - p);
+    if (k.mode === 'shot' || k.mode === 'hand') stroke(k.pts.map(q => ({x: lerp(q.x, k.mx, p), y: lerp(q.y, k.my, p)})), EL[k.el].main, 5, 1 - p);
     else if (k.mode === 'wall') stroke(k.pts.map(q => ({x: q.x, y: lerp(q.y, k.my, p)})), EL[k.el].main, 6 + p * 5, 1 - p);
     else { const j = Math.sin(k.t * 90) * 3 * (1 - p); stroke(k.pts.map(q => ({x: q.x + j, y: q.y})), '#e0364c', 4, (1 - p) * 0.9); }
     ctx.restore();
@@ -1976,6 +2150,7 @@ function render() {
   drawBarrier(G.b); drawBarrier(G.p);
   drawInks(); drawGuide();
   for (const f of [G.b, G.p]) for (const w of f.walls) drawWall(w);
+  for (const f of [G.b, G.p]) for (const h of f.hands) drawHand(h);
   for (const d of G.shots) drawShot(d);
   drawFx(); drawTexts();
   if (net.role === 'guest' && performance.now() - net.lastHost > 1500 && G.phase !== 'over') {   // nothing heard from the host for a moment
@@ -2002,6 +2177,7 @@ function fit() {
     for (const d of G.shots) { d.y *= k; d.vy = Math.sign(d.vy) * C.shotSpeed * H * (d.slow || 1); }
     for (const f of [G.p, G.b]) {
       for (const w of f.walls) w.y *= k;
+      for (const h of f.hands) { h.y *= k; for (const q of h.held) q.y *= k; }
       for (const m of f.marks) {
         m.pts.forEach(sy); for (const s of m.segs) { sy(s.a); sy(s.b); }
         for (const a of m.arcs) { sy(a.a); sy(a.b); sy(a.mid); }
@@ -2330,7 +2506,7 @@ function boot() {
 
 // Test hooks (used by the automated checks; harmless in play)
 window.LF = {
-  C, EL, BEATS, mult, shape, parts: {inner, arcOf, sharpest, coarseSegs, resample, smoothPts, botShot, botWall, place}, get G() { return G; }, get H() { return H; }, get S() { return S; },
+  C, EL, BEATS, mult, shape, parts: {inner, arcOf, sharpest, coarseSegs, resample, smoothPts, botShot, botWall, botHand, handOf, place}, get G() { return G; }, get H() { return H; }, get S() { return S; },
   castShot: (s, el, x, y) => castShot(G[s], el, x, y), castWall: (s, el, cx, y) => castWall(G[s], el, cx, y), addMark: (s, pts) => addMark(G[s], pts),
   reset: seed => reset(seed), manual: on => { manual = on; }, bot: on => { botOn = on; },
   step(sec, fps = 60) { const n = Math.round(sec * fps); for (let i = 0; i < n; i++) tick(1 / fps); render(); cdUI(); },
