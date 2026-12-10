@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Lab Fighters</title>
-<meta name="claude:search" content="A one-thumb lab duel for phones on a white laboratory floor: draw ^ to throw a Salt Ninja Star, a spinning three-bladed star of salt crystal (NaCl), at your opponent; swipe sideways to raise a Silica Wall (SiO2) that blocks stars until it breaks; flick straight up to lob HF Acid, which dissolves every Silica Wall it splashes and keeps new ones from standing there for 2 seconds. Every cast holds one of four shared cooldown slots. A short tutorial ends in a first chest of elements (sodium, chlorine, silicon, oxygen); craft card copies from them and spend copies to upgrade card levels in the Lab. Duel a bot, or a friend live from another phone. Arcade gesture-casting game, mobile canvas prototype.">
+<meta name="claude:search" content="A one-thumb lab duel for phones on a white laboratory floor: draw ^ to make a Salt Ninja Star, a spinning three-bladed star of salt crystal (NaCl), then flick it at your opponent; draw an X for an Acid Crawler that eats a wall; swipe sideways to raise a Silica Wall (SiO2) that blocks stars until it breaks; flick straight up to lob HF Acid, which dissolves every Silica Wall it splashes and keeps new ones from standing there for 2 seconds. Every cast holds one of four shared cooldown slots. A short tutorial ends in a first chest of elements (sodium, chlorine, silicon, oxygen); craft card copies from them and spend copies to upgrade card levels in the Lab. Duel a bot, or a friend live from another phone. Arcade gesture-casting game, mobile canvas prototype.">
 <meta name="theme-color" content="#eef2f3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -16,7 +16,7 @@
    COLOUR white tile floor; you in hazard orange #f2640f, the bot in violet #7a4cf0; ice blue #3a8fd0, earth brown #b0773a
    TYPE   Barlow Condensed 700-800 for names and results, Barlow for small text
    LAYOUT one screen on every device: bot plate, arena filling the middle, your plate with four cooldown slots */
-:root{color-scheme:light;--bg:#eef2f3;--ink:#1c2a31;--dim:#5d6e76;--edge:#d0dade;--you:#f2640f;--bot:#7a4cf0;--spear:#4f7db3;--wall:#a8844f;--acid:#5fae1c}
+:root{color-scheme:light;--bg:#eef2f3;--ink:#1c2a31;--dim:#5d6e76;--edge:#d0dade;--you:#f2640f;--bot:#7a4cf0;--spear:#4f7db3;--wall:#a8844f;--acid:#5fae1c;--crawler:#2a9d5c}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);overflow:hidden;overscroll-behavior:none}
 body{font:500 15px/1.3 Barlow,system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
@@ -47,7 +47,7 @@ body{font:500 15px/1.3 Barlow,system-ui,-apple-system,sans-serif;-webkit-user-se
 .slot svg{position:relative;width:17px;height:11px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .slot b{position:relative;font:800 14px/1 'Barlow Condensed',system-ui,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
 .slot:not(.on) svg,.slot:not(.on) b{display:none}
-.slot.spear{--c:var(--spear)}.slot.wall{--c:var(--wall)}.slot.acid{--c:var(--acid)}
+.slot.spear{--c:var(--spear)}.slot.wall{--c:var(--wall)}.slot.acid{--c:var(--acid)}.slot.crawler{--c:var(--crawler)}
 .slot.spear svg{width:25px;height:16.5px}
 .slots.full .slot{animation:full .55s}
 .slots.full .slot::before{border-color:#e0364c}
@@ -68,10 +68,10 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 #banner{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;opacity:0;text-shadow:0 0 3px #fff,0 2px 16px #fff}
 #banner.go{animation:ban 1.8s ease-out forwards}
 #banner small{font:700 17px/1 'Barlow Condensed',system-ui,sans-serif;color:var(--dim)}
-#banner strong{display:block;margin:6px 0 8px;font:800 clamp(28px,9.5vw,44px)/1 'Barlow Condensed',system-ui,sans-serif}
+#banner strong{display:block;margin:6px 0 8px;font:800 clamp(20px,6.3vw,36px)/1 'Barlow Condensed',system-ui,sans-serif}
 #banner .s{color:var(--spear)}
 #banner .w{color:var(--wall)}
-#banner .a{color:var(--acid)}
+#banner .a{color:var(--acid)}#banner .x{color:var(--crawler)}
 .cs-head .lv[hidden]{display:none}
 #banner em{font:600 15px/1 Barlow,system-ui,sans-serif;font-style:normal}
 @keyframes ban{0%{opacity:0;transform:scale(1.12)}12%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0}}
@@ -180,7 +180,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .card-ic{flex:none;position:relative;width:44px;height:51px;display:grid;place-items:center;background:var(--c);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);color:var(--c)}
 .card-ic::before{content:"";position:absolute;inset:2.6px;background:color-mix(in srgb,var(--c) 13%,#fff);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
 .card-ic>*{position:relative}
-.card-ic.spear{--c:var(--spear)}.card-ic.wall{--c:var(--wall)}.card-ic.acid{--c:var(--acid)}
+.card-ic.spear{--c:var(--spear)}.card-ic.wall{--c:var(--wall)}.card-ic.acid{--c:var(--acid)}.card-ic.crawler{--c:var(--crawler)}
 .card-ic{background:none}.card-ic::before{display:none}.card-ic>*{position:absolute}.card-ic .hx-art img{animation:none;filter:none}
 .hm-bot{display:grid;justify-items:center;gap:10px}
 .big{min-width:min(260px,80vw);min-height:64px;padding:0 30px;border:0;border-radius:18px;background:linear-gradient(#ff8a45,#f25a0a);color:#fff;font:800 29px/1 'Barlow Condensed',system-ui,sans-serif;text-shadow:0 1px 0 #a33a05;box-shadow:0 6px 0 #a8410a,0 14px 30px #f25a0a44;cursor:pointer;touch-action:manipulation}
@@ -300,8 +300,8 @@ button.hex:active{transform:scale(.95)}
 
   <div id="stage">
     <div id="arena">
-      <canvas id="cv" aria-label="Duel arena. Draw on the lower half, one stroke at a time: draw ^ to throw a Salt Ninja Star; swipe sideways to raise a Silica Wall. Walls stand until stars break them. Flick straight up to lob HF Acid: walls it splashes dissolve, and none can stand there for 2 seconds. Each cast holds one of your four cooldown slots. A star that reaches the far end does damage."></canvas>
-      <div id="banner"><small>Lab Fighters</small><strong><span class="s">Salt Star</span> · <span class="w">Wall</span> · <span class="a">HF Acid</span></strong><em>Draw ^ to throw · swipe to build · flick up for acid</em></div>
+      <canvas id="cv" aria-label="Duel arena. Draw on the lower half: draw ^ to make a Salt Ninja Star, then start a swipe on it to throw it that way; swipe sideways to raise a Silica Wall; draw an X for an Acid Crawler, which crawls at the far side, eats the first wall it reaches and bursts into acid where no wall can stand for 7 seconds. Walls stand until stars break them. Flick straight up to lob HF Acid: walls it splashes dissolve, and none can stand there for 2 seconds. Each cast holds one of your four cooldown slots. A star that reaches the far end does damage."></canvas>
+      <div id="banner"><small>Lab Fighters</small><strong><span class="s">Salt Star</span> · <span class="w">Wall</span> · <span class="a">HF Acid</span> · <span class="x">Crawler</span></strong><em>Draw ^ then flick it · swipe to build · flick up for acid · X for a crawler</em></div>
       <div id="coach" role="status" aria-live="polite" hidden><span id="coachT"></span></div>
       <div id="over" role="dialog" aria-labelledby="resT" hidden>
         <div>
@@ -425,19 +425,23 @@ const C = {
   peak: 0.3, peakLow: 0.3, spearTilt: 42,              // ^: peak height at least 30% of its width; how far it may dip the other way; tilt
   swipeMin: 0.09, swipeBend: 0.2, swipeTilt: 28,       // swipe: length, how far it may curve or drift, tilt
   flickMin: 0.1, flickBend: 0.18, flickTilt: 30,       // flick (HF Acid): length, how far it may curve, how far from straight ahead
+  grab: 34, throwMin: 0.06, throwMax: 65,              // throwing a waiting Salt Ninja Star: how near it a touch must start, the shortest flick that throws it (fraction of width), the widest angle from straight ahead
+  xMin: 0.07, xBend: 0.2, xWait: 0.8,                  // X (Acid Crawler): each stroke's length (fraction of width), how far it may curve, how long (s) the first stroke waits for the second
   acidReach: 2.6, acidFly: 0.55,                       // HF Acid lands its flick's length × acidReach from where the flick began, after acidFly s in the air
   aspectMin: 0.4, aspectMax: 0.75,
-  reactMin: 0.28, reactMax: 0.5, botBlock: 0.5, botGuard: 0.25, botGapMin: 1.4, botGapMax: 2.8, botPen: 1.1, botWallErr: 10, botAcid: 0.7
+  reactMin: 0.28, reactMax: 0.5, botBlock: 0.5, botGuard: 0.25, botGapMin: 1.4, botGapMax: 2.8, botPen: 1.1, botWallErr: 10, botAcid: 0.7, botCrawl: 0.35, botHunt: 0.6
 };
 // The two starter cards. Cooldowns, recipes and per-level stats all live here.
 // Ideas for later cards, kept out of play for now: Splitter, Igniter, Accelerator, Regrowing Tree, Magnet, Lava, Electric Construct.
 const CARDS = {
   spear: {name: 'Salt Ninja Star', short: 'Salt Star', formula: 'NaCl', need: {Na: 1, Cl: 1}, cd: 6, stat: 'Damage', lv: [50, 55, 60, 66]},
   wall: {name: 'Silica Wall', short: 'Wall', formula: 'SiO₂', need: {Si: 1, O: 2}, cd: 7, stat: 'Health', lv: [100, 115, 130, 150]},
-  acid: {name: 'HF Acid', short: 'Acid', formula: 'HF', need: {}, cd: 14, radius: 68, zone: 2}   // HF dissolves silica. cd: twice the wall's; radius: arena units (the arena is 400 wide); zone: seconds no wall can stand in the splash
+  acid: {name: 'HF Acid', short: 'Acid', formula: 'HF', need: {}, cd: 14, radius: 68, zone: 2},   // HF dissolves silica. cd: twice the wall's; radius: arena units (the arena is 400 wide); zone: seconds no wall can stand in the splash
+  crawler: {name: 'Acid Crawler', short: 'Crawler', formula: 'HF', need: {}, cd: 10, speed: 0.085, size: 8, climb: 0.45, feed: 2.4, radius: 62, zone: 7}
+  // speed: arena heights a second; size: its body's radius; climb, feed: seconds to get on top of a wall and to eat it; radius: the acid it bursts into (a wall is 80 wide); zone: seconds no wall can stand in that acid
 };
-const KINDS = ['spear', 'wall', 'acid'];   // every playable card; the order is part of the duel protocol
-const CRAFT = ['spear', 'wall'];           // the cards with a recipe and upgrades (HF Acid has none yet)
+const KINDS = ['spear', 'wall', 'acid', 'crawler'];   // every playable card; the order is part of the duel protocol
+const CRAFT = ['spear', 'wall'];           // the cards with a recipe and upgrades (HF Acid and the Acid Crawler have none yet)
 const UPGRADE = [2, 4, 10];                             // copies it takes to go from level 1→2, 2→3, 3→4
 const MAXLV = 4;
 const MATS = {Na: 'Sodium', Cl: 'Chlorine', Si: 'Silicon', O: 'Oxygen'};
@@ -445,7 +449,8 @@ const CHEST = {Na: 2, Cl: 2, Si: 2, O: 4};              // the first chest: two 
 const EL = {                                             // how each construct looks
   spear: {main: '#4f7db3', dark: '#2a4d78', rgb: '79,125,179', name: 'Salt Ninja Star'},   // the 'spear' card: a spinning ninja star of salt crystal
   wall: {main: '#a8844f', dark: '#6b5332', rgb: '168,132,79', name: 'Silica Wall'},
-  acid: {main: '#5fae1c', dark: '#356b0a', rgb: '95,174,28', name: 'HF Acid'}
+  acid: {main: '#5fae1c', dark: '#356b0a', rgb: '95,174,28', name: 'HF Acid'},
+  crawler: {main: '#2a9d5c', dark: '#155f37', rgb: '42,157,92', name: 'Acid Crawler'}
 };
 // The Salt Ninja Star in flight: the Meshy "Crystal Crescent Shuriken" model (512k triangles), seen from its detailed side (the hexagonal hub),
 // rendered in salt-crystal white into a 192 px sprite centred on its spin axis.
@@ -586,13 +591,41 @@ function gesture(raw, s) {
   if (ac) return Object.assign({card: 'acid'}, ac);
   return {bad: 'Draw ^ or swipe'};
 }
+function lineOf(raw) {            // a nearly straight stroke: its ends, length and slant from level (degrees), or null
+  if (!raw || raw.length < 2) return null;
+  const a = raw[0], b = raw[raw.length - 1], c = dist(a, b);
+  if (c < C.xMin * C.W) return null;
+  const ux = (b.x - a.x) / c, uy = (b.y - a.y) / c;
+  let dev = 0, m = -Infinity, back = 0;
+  for (const q of raw) { const t = (q.x - a.x) * ux + (q.y - a.y) * uy; dev = Math.max(dev, Math.abs((q.x - a.x) * uy - (q.y - a.y) * ux)); m = Math.max(m, t); back = Math.max(back, m - t); }
+  if (dev > C.xBend * c || back > 0.15 * c) return null;
+  return {a, b, c, tilt: Math.atan2(Math.abs(b.y - a.y), Math.abs(b.x - a.x)) / DEG, slope: Math.sign((b.x - a.x) * (b.y - a.y))};
+}
+const xHalf = raw => { const l = lineOf(raw); return l && l.tilt >= 20 && l.tilt <= 80 ? l : null; };   // one stroke of an X: a slanted line
+function aimX(r1, r2) {           // two slanted strokes, leaning opposite ways, crossing near their middles: an X, centred where they cross
+  const p = xHalf(r1), q = xHalf(r2);
+  if (!p || !q || p.slope === q.slope || Math.max(p.c, q.c) > 2.6 * Math.min(p.c, q.c)) return null;
+  const d1x = p.b.x - p.a.x, d1y = p.b.y - p.a.y, d2x = q.b.x - q.a.x, d2y = q.b.y - q.a.y, den = d1x * d2y - d1y * d2x;
+  if (Math.abs(den) < 1e-6) return null;
+  const t = ((q.a.x - p.a.x) * d2y - (q.a.y - p.a.y) * d2x) / den, u = ((q.a.x - p.a.x) * d1y - (q.a.y - p.a.y) * d1x) / den;
+  if (t < 0.15 || t > 0.85 || u < 0.15 || u > 0.85) return null;
+  return {card: 'crawler', x: p.a.x + d1x * t, y: p.a.y + d1y * t};
+}
+function readMark(s, pts, noX) {  // a finished stroke, read together with the one before when that one was half an X
+  const xp = G.xp[s]; G.xp[s] = null;
+  if (xp && !noX && G.t - xp.t <= C.xWait) { const x = aimX(xp.pts, pts); if (x) return x; }
+  const g = gesture(pts, s);
+  if (g.card || noX || !xHalf(pts)) return g;
+  G.xp[s] = {pts, t: G.t};        // a lone slanted line: wait a moment for the stroke that crosses it
+  return {pend: true};
+}
 
 // ---------- game state ----------
 const slots0 = () => Array(C.slots).fill(null);
 function side(s) { return {side: s, hp: C.hp, slots: slots0(), lv: {spear: 1, wall: 1}, walls: [], hurt: 0, impacts: [], full: 0}; }
 function reset(seed) {
   rs = seed == null ? (Math.random() * 2 ** 31) | 0 : seed | 0;
-  G = {t: 0, phase: 'play', winner: null, ko: 0, p: side('p'), b: side('b'), shots: [], acids: [], melts: [], fx: [], rings: [], texts: [], inks: [],
+  G = {t: 0, phase: 'play', winner: null, ko: 0, p: side('p'), b: side('b'), shots: [], acids: [], melts: [], crawlers: [], xp: {p: null, b: null}, fx: [], rings: [], texts: [], inks: [],
     shake: 0, stop: 0, nid: 1, bot: {next: 1.4 + rr(0, 0.5), pen: null, lastX: null, easy: false}, log: []};
   G.p.lv = {spear: ob.lvl.spear, wall: ob.lvl.wall};         // your upgrades apply in every match
   if (net.role && net.foeLv) G.b.lv = Object.assign({}, net.foeLv);
@@ -612,19 +645,39 @@ function take(f, card) {          // a cast holds one open slot for that card's 
   f.slots[i] = {card, t: CARDS[card].cd, dur: CARDS[card].cd};
   return true;
 }
+const stagedOf = f => G.shots.find(d => d.staged && d.own === f.side);   // a star waiting to be thrown (there can be several)
+const newestStar = f => G.shots.reduce((m, d) => d.staged && d.own === f.side && (!m || d.born >= m.born) ? d : m, null);
+function nearStar(f, p, reach = C.grab) {   // the waiting star nearest p, if one is within reach
+  let best = null, bd = reach;
+  for (const d of G.shots) if (d.staged && d.own === f.side) { const k = Math.hypot(d.x - p.x, d.y - 8 - p.y); if (k <= bd) { bd = k; best = d; } }
+  return best;
+}
+const setVel = d => { const v = C.shotSpeed * H * (d.slow || 1); d.vx = d.ux * v; d.vy = d.uy * v; };
+const r3 = v => Math.round(v * 1000) / 1000;
 function cast(f, card, x, y, sx, sy) {   // sx, sy: where an acid flick ended (it is lobbed from there)
   if (net.role === 'guest') return f === G.p && netCast(card, f, x, y, sx, sy);   // in a duel the host's phone decides
   if (G.phase !== 'play' || !CARDS[card] || !take(f, card)) return false;
-  return card === 'spear' ? spear(f, x, y) : card === 'wall' ? wall(f, x, y) : acid(f, x, y, sx, sy);
+  return card === 'spear' ? spear(f, x, y) : card === 'wall' ? wall(f, x, y) : card === 'acid' ? acid(f, x, y, sx, sy) : crawler(f, x, y);
 }
-function spear(f, x, y) {
+function spear(f, x, y) {         // the ^ makes a star that waits, still, where it was drawn, for as long as you like: it hits nothing until you throw it
   const [lo, hi] = half(f);
-  x = clamp(x, C.shotR, C.W - C.shotR); y = clamp(y, lo, hi);
-  const d = {id: G.nid++, own: f.side, el: 'spear', x, y, vy: (f.side === 'p' ? -1 : 1) * C.shotSpeed * H, born: G.t, emit: 0, seen: 0, noticed: false, dmg: stat('spear', f.lv.spear)};
-  if (f.side === 'p') d.seen = G.t + rr(C.reactMin, C.reactMax);   // when the bot "sees" it
+  x = clamp(x, C.grab * 0.6, C.W - C.grab * 0.6); y = clamp(y, lo + 10, hi - 6);
+  const d = {id: G.nid++, own: f.side, el: 'spear', x, y, vx: 0, vy: 0, staged: true, born: G.t, emit: 0, seen: Infinity, noticed: false, dmg: stat('spear', f.lv.spear)};
   G.shots.push(d);
-  fxShot(x, y, f.side);
-  log('spear', {own: f.side, id: d.id, x: +x.toFixed(1), y: +y.toFixed(1), dmg: d.dmg}); netEv('s', f.side, r1(x), r1(y));
+  fxStage(x, y, f.side);
+  log('stage', {own: f.side, id: d.id, x: +x.toFixed(1), y: +y.toFixed(1), dmg: d.dmg}); netEv('s', f.side, r1(x), r1(y));
+  if (T.mode && f.side === 'p') tutStage(d);
+  return true;
+}
+function launch(f, ux, uy, d = newestStar(f)) {   // a flick throws a waiting star that way, at the usual speed
+  const c = Math.hypot(ux, uy);
+  if (!d || !d.staged || !c || G.phase !== 'play') return false;
+  ux /= c; uy /= c;
+  if (Math.acos(clamp(f.side === 'p' ? -uy : uy, -1, 1)) / DEG > C.throwMax + 0.5) return false;   // it only goes forward
+  d.staged = false; d.ux = ux; d.uy = uy; d.born = G.t; setVel(d);
+  if (f.side === 'p') d.seen = G.t + rr(C.reactMin, C.reactMax);   // when the bot "sees" it
+  fxShot(d.x, d.y, f.side, ux, uy);
+  log('spear', {own: f.side, id: d.id, x: +d.x.toFixed(1), y: +d.y.toFixed(1), ux: r3(ux), uy: r3(uy), dmg: d.dmg}); netEv('l', f.side, r1(d.x), r1(d.y), Math.round(ux * 1000), Math.round(uy * 1000));
   if (T.mode) { if (f.side === 'b') tutFoeShot(d); else tutCast('spear', d); }
   return true;
 }
@@ -656,6 +709,119 @@ function acid(f, x, y, sx, sy) {
   log('acid', {own: f.side, id: a.id, x: +x.toFixed(1), y: +y.toFixed(1)}); netEv('t', f.side, r1(a.sx), r1(a.sy));
   return true;
 }
+// ---------- Acid Crawler: crawls at the other side; on a Silica Wall it eats it, then bursts into acid where no wall can stand ----------
+const CST = ['crawl', 'climb', 'feed'];   // its states, in the order the duel sends them
+function crawler(f, x, y) {
+  const [lo, hi] = half(f);
+  x = clamp(x, 14, C.W - 14); y = clamp(y, lo + 8, hi - 4);
+  const c = {id: G.nid++, own: f.side, x, y, dir: f.side === 'p' ? -1 : 1, st: 'crawl', t: 0, age: 0, wid: null, seed: fr(0, 9)};
+  if (f.side === 'p') c.seen = G.t + rr(C.reactMin, C.reactMax) + 0.3;
+  G.crawlers.push(c);
+  fxCrawler(x, y);
+  log('crawler', {own: f.side, id: c.id, x: +x.toFixed(1), y: +y.toFixed(1)}); netEv('k', f.side, r1(x), r1(y));
+  return true;
+}
+const wallById = c => (c.own === 'p' ? G.b : G.p).walls.find(w => w.id === c.wid);
+const eatOf = c => c.st === 'feed' ? clamp(c.t / CARDS.crawler.feed, 0, 1) : 0;
+const wallEat = w => G.crawlers.reduce((m, c) => c.wid === w.id ? Math.max(m, eatOf(c)) : m, 0);
+function latchPt(c, w) {          // where it sits on a wall: on top of the ridge, which sinks as it is eaten
+  const b = ridgeBox(w.x1, w.x2, w.y);
+  return {x: clamp(c.x, w.x1 + 10, w.x2 - 10), y: b.foot - b.h * (1 - 0.45 * wallEat(w)) * 0.78};
+}
+function crawlPos(c) {            // where it is drawn: on the floor, climbing a wall, or on top of it
+  const w = c.st === 'crawl' ? null : wallById(c);
+  if (!w) return {x: c.x, y: c.y, on: false};
+  const L = latchPt(c, w), k = c.st === 'climb' ? clamp(c.t / CARDS.crawler.climb, 0, 1) : 1, e = k * k * (3 - 2 * k);
+  return {x: lerp(c.x, L.x, e), y: lerp(c.y, L.y, e), on: true};
+}
+function crawlStep(c, dt, live) {
+  if (c.st === 'gone') return;    // squashed, fizzled or burst: cleared away below
+  const K = CARDS.crawler, foe = c.own === 'p' ? G.b : G.p;
+  c.t += dt; c.age += dt;
+  if (c.st === 'feed') {          // munching: bits of quartz fly off
+    const w = wallById(c), L = w ? latchPt(c, w) : c;
+    if (Math.random() < dt * 10) spawn({kind: Math.random() < 0.6 ? 'clod' : 'drop', x: L.x + fr(-7, 7), y: L.y + fr(-3, 5), vx: fr(-55, 55), vy: fr(-30, 45), drag: 2.5, life: fr(0.35, 0.6), size: fr(1.6, 3.2), rot: fr(0, 6), vr: fr(-10, 10)});
+    if ((c.chomp = (c.chomp || 0) - dt) <= 0) { c.chomp = 0.3; sfx('chomp'); }
+  }
+  if (net.role === 'guest') { if (c.st === 'crawl') c.y += c.dir * K.speed * H * dt; return; }   // the host's phone decides what it meets
+  if (!live) return;
+  if (c.st === 'crawl') {
+    const ny = c.y + c.dir * K.speed * H * dt;
+    let tt = Infinity, hw = null;
+    for (const w of foe.walls) {  // the first of the other side's walls in its path
+      if (c.x < w.x1 - K.size * 0.6 || c.x > w.x2 + K.size * 0.6) continue;
+      const t = entry(c.y, ny, w.y - C.wallT / 2 - K.size * 0.8, w.y + C.wallT / 2 + 3 + K.size * 0.8);
+      if (t < tt) { tt = t; hw = w; }
+    }
+    if (hw) {                     // it reached a wall: up it goes
+      c.y += (ny - c.y) * tt; c.st = 'climb'; c.t = 0; c.wid = hw.id; c.wx = (hw.x1 + hw.x2) / 2; c.wy = hw.y;
+      log('latch', {own: c.own, id: c.id, wall: hw.id}); sfx('latch');
+      return;
+    }
+    c.y = ny;
+    if (c.dir < 0 ? c.y <= barrierY(foe) + 4 : c.y >= barrierY(foe) - 4) fizzle(c);   // no wall all the way across: it fizzles out
+    return;
+  }
+  const w = wallById(c);
+  if (!w) return devour(c, null);  // its wall broke or dissolved under it: it bursts right there
+  c.wx = (w.x1 + w.x2) / 2; c.wy = w.y;
+  if (c.st === 'climb' && c.t >= K.climb) { c.st = 'feed'; c.t = 0; log('feed', {own: c.own, id: c.id, wall: w.id}); }
+  else if (c.st === 'feed' && c.t >= K.feed) devour(c, w);
+}
+function devour(c, w) {          // it has eaten the wall: the wall and its collision go, it bursts, and its acid keeps walls off the spot for zone s
+  const K = CARDS.crawler, foe = c.own === 'p' ? G.b : G.p, x = w ? (w.x1 + w.x2) / 2 : c.wx, y = w ? w.y : c.wy;
+  if (w) dissolve(foe, w, false, true);
+  for (const o of G.crawlers) if (o.wid === c.wid && o.wid != null) o.st = 'gone';   // every crawler on that wall bursts with it
+  c.st = 'gone';
+  const a = {id: G.nid++, own: c.own, x, y, sx: x, sy: y, t: 0, fly: 0, zone: K.zone, r: K.radius, landed: true, crawl: true};
+  G.acids.push(a);
+  log('burst', {own: c.own, id: c.id, wall: c.wid, eaten: !!w, x: +x.toFixed(1), y: +y.toFixed(1), zone: a.id}); netEv('u', c.own, r1(x), r1(y), K.radius);
+  fxBurst(x, y, K.radius);
+  if (c.own === 'b') { G.bot.lane = {x, until: G.t + K.zone - 0.6}; G.bot.next = Math.min(G.bot.next, G.t + 0.2); }   // the bot throws into the gap
+}
+function squash(c, d) {           // an opposing star caught it on the way
+  c.st = 'gone';
+  log('intercept', {own: c.own, id: c.id, shot: d.id, x: +c.x.toFixed(1), y: +c.y.toFixed(1)}); netEv('i', c.own, r1(c.x), r1(c.y));
+  fxSquash(c.x, c.y);
+}
+function fizzle(c) {
+  c.st = 'gone';
+  log('fizzle', {own: c.own, id: c.id, x: +c.x.toFixed(1)}); netEv('f', c.own, r1(c.x), r1(c.y));
+  fxFizzle(c.x, c.y);
+}
+function fxStage(x, y, s) {       // salt crystals snap together into a star, waiting where you drew it
+  ring(x, y, SIDE[s].main, 22, 6, 0.3, 2.5); spawn({kind: 'flash', x, y, size: 56, life: 0.18, el: 'spear'});
+  for (let i = 0; i < 8; i++) { const a = fr(0, 6.28), r = fr(18, 30); spawn({kind: 'salt', x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, vx: -Math.cos(a) * r * 4, vy: -Math.sin(a) * r * 4, drag: 4, life: 0.22, size: fr(2, 3.5), rot: fr(0, 6), vr: fr(-12, 12)}); }
+  sfx('stage');
+}
+function fxCrawler(x, y) {        // it wriggles up out of a little puddle of acid
+  ring(x, y, EL.crawler.main, 4, 26, 0.35, 3);
+  for (let i = 0; i < 8; i++) { const a = fr(0, 6.28), v = fr(30, 80); spawn({kind: 'drop', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 4, life: fr(0.25, 0.45), size: fr(1.2, 2.4)}); }
+  sfx('crawl');
+}
+function fxBurst(x, y, r) {       // full of quartz, it pops: acid everywhere
+  ring(x, y, EL.acid.main, 6, r * 1.1, 0.5, 5); ring(x, y, '#e9ffd0', 4, r * 0.7, 0.35, 3);
+  spawn({kind: 'flash', x, y, size: r * 2.4, life: 0.3, el: 'acid'});
+  for (let i = 0; i < 24; i++) { const a = fr(0, 6.28), v = fr(80, 230); spawn({kind: 'drop', x, y: y - 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 4, life: fr(0.3, 0.6), size: fr(1.5, 3.2)}); }
+  for (let i = 0; i < 10; i++) spawn({kind: 'bubble', x: x + fr(-r * 0.6, r * 0.6), y: y + fr(-r * 0.5, r * 0.5), vx: fr(-8, 8), vy: fr(-26, -8), drag: 1.2, life: fr(0.5, 0.9), size: fr(2, 4)});
+  say(x, y - 22, 'Wall eaten!', EL.acid.dark, 20);
+  G.shake = Math.max(G.shake, 4.5);
+  sfx('burst');
+}
+function fxSquash(x, y) {
+  ring(x, y, EL.crawler.main, 4, 34, 0.35, 4); spawn({kind: 'flash', x, y, size: 70, life: 0.2, el: 'acid'});
+  burst('spear', x, y, 8, 140);
+  for (let i = 0; i < 12; i++) { const a = fr(0, 6.28), v = fr(50, 150); spawn({kind: 'drop', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 4, life: fr(0.3, 0.5), size: fr(1.4, 2.8)}); }
+  say(x, y - 20, 'Crawler squashed', EL.crawler.dark, 17);
+  G.shake = Math.max(G.shake, 2.5);
+  sfx('squash');
+}
+function fxFizzle(x, y) {
+  for (let i = 0; i < 9; i++) spawn({kind: 'bubble', x: x + fr(-8, 8), y: y + fr(-5, 5), vx: fr(-10, 10), vy: fr(-26, -6), drag: 1.2, life: fr(0.5, 0.9), size: fr(1.6, 3.2)});
+  ring(x, y, EL.crawler.main, 4, 20, 0.35, 2);
+  say(x, y + (y < H / 2 ? 22 : -22), 'Fizzled', EL.crawler.dark, 15);
+  sfx('fizz');
+}
 function touches(a, w) {         // does a circle (a splash) reach a wall's footprint?
   const nx = clamp(a.x, w.x1, w.x2), ny = clamp(a.y, w.y - C.wallT / 2, w.y + C.wallT / 2);
   return Math.hypot(a.x - nx, a.y - ny) < a.r;
@@ -669,14 +835,14 @@ function splash(a) {             // it lands: every Silica Wall it touches disso
   fxSplash(a);
   if (n) say(a.x, a.y - 14, n > 1 ? n + ' walls dissolved' : 'Wall dissolved', EL.acid.dark, 18);
 }
-function dissolve(f, w, rising) {  // its collision goes at once; the quartz clouds over and crumbles where it stood
+function dissolve(f, w, rising, eaten) {  // its collision goes at once; the quartz clouds over and crumbles where it stood
   f.walls = f.walls.filter(o => o !== w);
-  meltOf(w, f.side, rising);
-  log('dissolve', {own: f.side, wall: w.id, rising: !!rising});
-  netEv('d', f.side, r1(w.x1), r1(w.y), rising ? 1 : 0);
+  meltOf(w, f.side, rising, eaten);
+  log('dissolve', {own: f.side, wall: w.id, rising: !!rising, eaten: !!eaten});
+  netEv('d', f.side, r1(w.x1), r1(w.y), rising ? 1 : eaten ? 2 : 0);
 }
-function meltOf(w, own, rising) {  // the dissolving wall, drawn only: it blocks nothing
-  G.melts.push({x1: w.x1, x2: w.x2, y: w.y, own, t: 0, life: rising ? 1.05 : 0.9, rising: !!rising, seed: w.seed == null ? fr(0, 9) : w.seed, crumbled: false});
+function meltOf(w, own, rising, eaten) {  // the dissolving wall, drawn only: it blocks nothing
+  G.melts.push({x1: w.x1, x2: w.x2, y: w.y, own, t: eaten ? 0.22 : 0, life: rising ? 1.05 : 0.9, rising: !!rising, eaten: !!eaten, seed: w.seed == null ? fr(0, 9) : w.seed, crumbled: false});
   for (let i = 0; i < 8; i++) spawn({kind: 'bubble', x: fr(w.x1 + 4, w.x2 - 4), y: w.y + fr(-5, 5), vx: fr(-6, 6), vy: fr(-24, -8), drag: 1.2, life: fr(0.5, 0.9), size: fr(1.6, 3.2)});
   sfx('fizz');
 }
@@ -699,11 +865,10 @@ function fxSplash(a) {
   G.shake = Math.max(G.shake, 2.5);
   sfx('splash');
 }
-function fxShot(x, y, s) {        // the star snaps out of a puff of salt crystals and whirls away
-  const dir = s === 'b' ? 1 : -1;
+function fxShot(x, y, s, ux = 0, uy = s === 'b' ? 1 : -1) {   // the star whirls away the way it was flicked
   ring(x, y, EL.spear.main, 4, 34, 0.32, 3); spawn({kind: 'flash', x, y, size: 72, life: 0.2, el: 'spear'});
   burst('spear', x, y, 10, 90);
-  for (let i = -1; i <= 1; i++) spawn({kind: 'streak', x: x + i * 6, y: y - dir * 6, vx: 0, vy: dir * fr(160, 240), drag: 5, life: 0.24});
+  for (let i = -1; i <= 1; i++) spawn({kind: 'streak', x: x - uy * i * 6 - ux * 6, y: y + ux * i * 6 - uy * 6, vx: ux * fr(160, 240), vy: uy * fr(160, 240), drag: 5, life: 0.24});
   sfx('spear');
 }
 function fxWall(cx, y, w = C.wallW * C.W) {   // the floor rumbles and splits as the wall starts up out of it
@@ -729,7 +894,13 @@ cv.addEventListener('pointerdown', e => {
   unlockAudio();
   e.preventDefault();
   if (drawing || G.phase !== 'play') return;
-  const p = toL(e);
+  const p = toL(e), st = nearStar(G.p, p);
+  if (st) {                       // a touch that starts on one of your waiting stars: a swipe throws it
+    drawing = {id: e.pointerId, pts: [p], grab: true, star: st};
+    if (T.mode) T.idle = T.clock;
+    try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+    return;
+  }
   if (p.y < H / 2 - 0.04 * H) { say(p.x, p.y + 18, 'Draw on your half', '#d92f45'); ring(p.x, p.y, '#e0364c', 3, 18, 0.3, 2); sfx('bad'); return; }
   drawing = {id: e.pointerId, pts: [p]};
   if (T.mode) T.idle = T.clock;
@@ -746,7 +917,7 @@ function endStroke(e) {
   unlockAudio();
   if (e.type !== 'pointercancel') addPt(toL(e));
   const d = drawing; drawing = null;
-  release(d.pts);              // a cancelled touch still counts as a finished stroke
+  if (d.grab) flickStar(d.pts, d.star); else release(d.pts);   // a cancelled touch still counts as a finished stroke
 }
 cv.addEventListener('pointerup', endStroke);
 cv.addEventListener('pointercancel', endStroke);
@@ -754,11 +925,15 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('touchmove', e => e.preventDefault(), {passive: false});
 document.addEventListener('gesturestart', e => e.preventDefault());
 
-function release(pts) {          // the stroke is gone the moment the finger lifts: it either becomes one construct or nothing
+function release(pts) {          // the stroke is gone the moment the finger lifts: it becomes one construct, half of an X, or nothing
   if (G.phase !== 'play') return;
-  let g = gesture(pts, 'p'); if (g.card === 'acid' && T.mode) g = {bad: 'Draw ^ or swipe'};   // the lessons don't teach acid
+  const xp = G.xp.p;
+  let g = readMark('p', pts, !!T.mode);
+  if (T.mode && (g.card === 'acid' || g.card === 'crawler')) g = {bad: 'Draw ^ or swipe'};   // the lessons don't teach acid or crawlers
   const a = pts[0], z = pts[pts.length - 1], mx = (a.x + z.x) / 2, my = Math.min(a.y, z.y);
   if (T.mode) { T.quiet = T.clock + 0.4; T.idle = T.clock; }
+  if (xp && xp.ink) xp.ink.t = xp.ink.life;   // the first stroke of an X is used up either way
+  if (g.pend) { G.xp.p.ink = {pts, mode: 'hold', el: 'crawler', t: 0, life: C.xWait + 0.1, own: 'p'}; G.inks.push(G.xp.p.ink); return; }
   if (!g.card) {
     if (g.bad) { say(mx, my - 20, g.bad, '#d92f45'); sfx('bad'); log('reject', {msg: g.bad}); }
     if (T.mode) tutMiss();
@@ -766,7 +941,18 @@ function release(pts) {          // the stroke is gone the moment the finger lif
   }
   if (freeSlot(G.p) < 0) return slotsFull(mx, my);   // all four slots busy: nothing is used up
   if (reloading(G.p, g.card)) { const o = G.p.slots.find(o => o && o.card === 'acid'); say(mx, my - 20, 'Acid reloading · ' + Math.ceil(o.t) + ' s', EL.acid.dark); sfx('bad'); log('reload', {card: 'acid'}); return; }
-  if (cast(G.p, g.card, g.x, g.y, g.sx, g.sy)) G.inks.push({pts, el: g.card, mode: g.card === 'wall' ? 'wall' : 'shot', t: 0, life: g.card === 'wall' ? 0.24 : 0.2, mx: g.card === 'acid' ? g.sx : g.x, my: g.card === 'acid' ? g.sy : g.y, own: 'p'});
+  if (!cast(G.p, g.card, g.x, g.y, g.sx, g.sy)) return;
+  if (g.card === 'crawler') { for (const q of [xp.pts, pts]) G.inks.push({pts: q, el: 'crawler', mode: 'shot', t: 0, life: 0.22, mx: g.x, my: g.y, own: 'p'}); }
+  else G.inks.push({pts, el: g.card, mode: g.card === 'wall' ? 'wall' : 'shot', t: 0, life: g.card === 'wall' ? 0.24 : 0.2, mx: g.card === 'acid' ? g.sx : g.x, my: g.card === 'acid' ? g.sy : g.y, own: 'p'});
+}
+function flickStar(pts, held) {   // a touch that began on one of your waiting stars: a long enough swipe throws it that way; a tap leaves it be
+  if (G.phase !== 'play') return;
+  const st = held && held.staged && G.shots.includes(held) ? held : nearStar(G.p, pts[0], C.grab * 1.5); if (!st) return;
+  const a = pts[0], b = pts[pts.length - 1], dx = b.x - a.x, dy = b.y - a.y, c = Math.hypot(dx, dy);
+  if (T.mode) { T.quiet = T.clock + 0.4; T.idle = T.clock; }
+  if (c < C.throwMin * C.W) { ring(st.x, st.y, SIDE.p.main, 8, 24, 0.25, 2); log('tap', {len: +c.toFixed(1)}); if (T.mode) tutMiss(); return; }
+  if (Math.acos(clamp(-dy / c, -1, 1)) / DEG > C.throwMax) { say(st.x, st.y - 30, 'Flick it forward', '#d92f45'); sfx('bad'); log('reject', {msg: 'backward'}); if (T.mode) tutMiss(); return; }
+  if (net.role === 'guest') netThrow(dx / c, dy / c, st); else launch(G.p, dx / c, dy / c, st);
 }
 function slotsFull(x, y) {
   G.p.full = 0.6; say(x, y - 20, 'All 4 slots busy', '#d92f45'); sfx('bad'); buzz(25); log('full', {});
@@ -793,7 +979,7 @@ function botSwipe(w) {            // a sideways swipe around (0, 0), slightly bo
   return [{pts: rnd() < 0.5 ? pts : pts.reverse(), dur: rr(0.16, 0.24)}];
 }
 function place(strokes, dx, dy) { for (const s of strokes) s.pts = s.pts.map(p => ({x: p.x + dx, y: p.y + dy})); return strokes; }
-const penTime = strokes => strokes.reduce((t, s) => t + s.dur * C.botPen + 0.08, 0);
+const penTime = strokes => strokes.reduce((t, s) => t + s.dur * C.botPen + (s.wait || 0.08), 0);
 function pickLane() {             // aims for the gaps between your walls
   const lo = 24, hi = C.W - 24, cut = G.p.walls.map(w => [w.x1 - 14, w.x2 + 14]).sort((a, b) => a[0] - b[0]), gaps = [];
   let x = lo;
@@ -825,36 +1011,94 @@ function botFlick(t) {            // a flick on the bot's half that lands HF Aci
   }
   return null;
 }
+function botThrow(x, y, s, tg) {  // a ^ (a v on screen), then a flick from the star it makes toward tg ({x, y}, or a function of the star)
+  return botSpear(x, y, s).concat([{flick: tg, dur: rr(0.12, 0.18), wait: rr(0.15, 0.35)}]);
+}
+function botX(s) {                // an X around (0, 0): two slanted strokes, each drawn top to bottom
+  const w = s * rr(0.75, 1), h = s * rr(0.8, 1.05), j = () => rr(-0.06, 0.06) * s;
+  return [{pts: jline({x: -w / 2 + j(), y: -h / 2}, {x: w / 2, y: h / 2 + j()}, 10), dur: rr(0.15, 0.22)}, {pts: jline({x: w / 2 + j(), y: -h / 2}, {x: -w / 2, y: h / 2 + j()}, 10), dur: rr(0.15, 0.22)}];
+}
+function aimFrom(st, tg, s) {     // a flick from a waiting star toward tg, kept within reach of straight ahead
+  const f = s === 'b' ? 1 : -1, m = (C.throwMax - 5) * DEG, a = clamp(Math.atan2(tg.x - st.x, (tg.y - st.y) * f), -m, m);
+  return {x: Math.sin(a), y: f * Math.cos(a)};
+}
+function lead(st, c) {            // where to throw so a star meets a crawler on its way
+  if (c.st !== 'crawl') return {x: c.x, y: H};
+  const v = C.shotSpeed * H, cv = CARDS.crawler.speed * H * c.dir;
+  let t = 0; for (let i = 0; i < 4; i++) t = Math.hypot(c.x - st.x, c.y + cv * t - st.y) / v;
+  return {x: c.x, y: c.y + cv * t};
+}
+function crawlPlan() {            // which of your walls the bot would send a crawler at
+  const ws = G.p.walls.filter(w => !G.crawlers.some(c => c.wid === w.id) && !acidOn(w));
+  if (!ws.length) return null;
+  const w = ws[Math.floor(rnd() * ws.length)];
+  return {x: (w.x1 + w.x2) / 2, id: w.id};
+}
 function penStep(dt) {            // the bot's pen: one stroke at a time, read by the same recognizer as yours
   const B = G.bot, P = B.pen;
   if (!P) return false;
   if (P.pause > 0) { P.pause -= dt; return true; }
-  const s = P.strokes[P.i]; P.k = Math.min(1, P.k + dt / (s.dur * C.botPen));
+  const s = P.strokes[P.i];
+  if (s.flick && !s.pts) {        // a flick starts on the star the ^ just made
+    const st = newestStar(G.b);
+    if (!st) { P.i++; P.k = 0; if (P.i >= P.strokes.length) B.pen = null; return true; }
+    P.star = st;
+    const u = aimFrom(st, typeof s.flick === 'function' ? s.flick(st) : s.flick, 'b'), L = rr(42, 58);
+    s.pts = jline({x: st.x, y: st.y}, {x: st.x + u.x * L, y: st.y + u.y * L}, 8);
+  }
+  P.k = Math.min(1, P.k + dt / (s.dur * C.botPen));
   if (P.k >= 1) {
-    const g = gesture(s.pts, 'b');
-    if (g.card) cast(G.b, g.card, g.x, g.y, g.sx, g.sy); else log('botmiss', {bad: g.bad});
-    P.i++; P.k = 0; P.pause = rr(0.05, 0.1); if (P.i >= P.strokes.length) B.pen = null;
+    if (s.flick) { const a = s.pts[0], z = s.pts[s.pts.length - 1]; if (!launch(G.b, z.x - a.x, z.y - a.y, P.star)) log('botmiss', {bad: 'flick'}); }
+    else { const g = readMark('b', s.pts); if (g.card) cast(G.b, g.card, g.x, g.y, g.sx, g.sy); else if (!g.pend) log('botmiss', {bad: g.bad}); }
+    P.i++; P.k = 0; P.pause = (P.strokes[P.i] && P.strokes[P.i].wait) || rr(0.05, 0.1); if (P.i >= P.strokes.length) B.pen = null;
   }
   return true;
 }
+const xAt = (d, y) => d.vy ? d.x + d.vx * (y - d.y) / d.vy : d.x;   // where a flying star will be when it reaches height y
 function bot(dt) {
   const b = G.b, B = G.bot, easy = B.easy;
   if (penStep(dt)) return;
-  const free = b.slots.filter(o => !o).length;
-  for (const d of G.shots) {      // react only to spears it has had time to see
-    if (d.own !== 'p' || d.noticed || G.t < d.seen) continue;
-    d.noticed = true; B.lastX = d.x;
-    if (b.walls.some(w => w.y < d.y && d.x >= w.x1 - C.shotR && d.x <= w.x2 + C.shotR && w.hp > d.dmg)) continue;   // a wall that will hold already covers that lane
+  const free = b.slots.filter(o => !o).length, st = stagedOf(b), feeding = G.crawlers.find(c => c.own === 'b' && c.st !== 'crawl');
+  for (const d of G.shots) {      // react only to stars it has had time to see
+    if (d.own !== 'p' || d.staged || d.noticed || G.t < d.seen) continue;
+    d.noticed = true; B.lastX = xAt(d, H * 0.3);
+    const ex = xAt(d, C.base);
+    if (ex < -C.starR || ex > C.W + C.starR) continue;   // it will fly out the side
+    if (b.walls.some(w => { const x = xAt(d, w.y); return w.y < d.y && x >= w.x1 - C.shotR && x <= w.x2 + C.shotR && w.hp > d.dmg; })) continue;   // a wall that will hold already covers that lane
     if (!free || rnd() > (easy ? 0.3 : C.botBlock)) continue;
     const strokes = botSwipe(rr(0.26, 0.34) * C.W), pt = penTime(strokes), v = Math.abs(d.vy);
     const maxY = Math.min(H / 2 - 14, d.y - v * (pt + 0.1) - C.wallT - C.shotR - 4), minY = C.base + 16;
     if (maxY < minY) { log('late', {id: d.id}); continue; }
-    const cx = clamp(d.x + gauss() * C.botWallErr, C.W * C.wallW / 2, C.W * (1 - C.wallW / 2));
-    B.pen = {strokes: place(strokes, cx, rr(Math.max(minY, maxY - 80), maxY)), i: 0, k: 0, pause: 0};
+    const wy = rr(Math.max(minY, maxY - 80), maxY), cx = clamp(xAt(d, wy) + gauss() * C.botWallErr, C.W * C.wallW / 2, C.W * (1 - C.wallW / 2));
+    B.pen = {strokes: place(strokes, cx, wy), i: 0, k: 0, pause: 0};
     log('react', {id: d.id, delay: +(G.t - d.born).toFixed(3)}); log('botcast', {kind: 'wall', x: +cx.toFixed(1)});
     return;
   }
+  for (const c of G.crawlers) {   // a crawler coming at it: squash it with a star
+    if (c.own !== 'p' || c.st !== 'crawl' || c.hunted || G.t < (c.seen || 0)) continue;
+    c.hunted = true;
+    if (easy || T.mode || rnd() > C.botHunt || (!st && !free)) continue;
+    const tg = q => lead(q, c);
+    if (st) B.pen = {strokes: [{flick: tg, dur: rr(0.12, 0.18), wait: 0.05}], i: 0, k: 0, pause: 0.05};
+    else { const s = rr(0.11, 0.14) * C.W, x = clamp(c.x + rr(-40, 40), s * 0.6 + 4, C.W - s * 0.6 - 4), y = rr(H * 0.22, H / 2 - s * 0.6 - 14); B.pen = {strokes: botThrow(x, y, s, tg), i: 0, k: 0, pause: 0}; }
+    log('botcast', {kind: 'hunt', id: c.id});
+    return;
+  }
+  const lane = B.lane && G.t < B.lane.until;   // acid or a crawler just opened a lane: throw into it
+  if (st && !feeding && (lane || G.t >= B.next)) {   // a star already waiting: throw it
+    const tx = lane ? B.lane.x : pickLane();
+    B.pen = {strokes: [{flick: {x: tx, y: H - C.base}, dur: rr(0.12, 0.18), wait: 0.05}], i: 0, k: 0, pause: rr(0.1, 0.25)};
+    B.next = G.t + (easy ? rr(2.8, 4.2) : rr(C.botGapMin, C.botGapMax));
+    log('botcast', {kind: 'flick', x: +tx.toFixed(1)});
+    return;
+  }
   if (G.t < B.next || !free) return;
+  if (feeding && !st && !easy) {  // its crawler is eating one of your walls: get a star ready for the gap
+    const s = rr(0.11, 0.14) * C.W, x = clamp((feeding.wx == null ? feeding.x : feeding.wx) + rr(-20, 20), s * 0.6 + 4, C.W - s * 0.6 - 4), strokes = botSpear(x, rr(H * 0.22, H / 2 - s * 0.6 - 14), s);
+    B.pen = {strokes, i: 0, k: 0, pause: 0}; B.next = G.t + penTime(strokes) + 0.3;
+    log('botcast', {kind: 'ready', x: +x.toFixed(1)});
+    return;
+  }
   const plan = !easy && !T.mode && free >= 2 && !reloading(b, 'acid') ? acidPlan() : null;
   if (plan && rnd() < C.botAcid) {   // your walls bunched up: dissolve them, then throw into the gap
     const strokes = botFlick(plan);
@@ -866,6 +1110,13 @@ function bot(dt) {
       return;
     }
   }
+  const cw = !easy && !T.mode && free >= 2 && !G.crawlers.some(c => c.own === 'b') ? crawlPlan() : null;
+  if (cw && rnd() < C.botCrawl) { // send a crawler at one of your walls, then throw through the hole it leaves
+    const s = rr(0.12, 0.16) * C.W, x = clamp(cw.x + rr(-12, 12), s * 0.6 + 4, C.W - s * 0.6 - 4), strokes = place(botX(s), x, rr(H * 0.22, H * 0.4));
+    B.pen = {strokes, i: 0, k: 0, pause: 0}; B.next = G.t + penTime(strokes) + rr(0.8, 1.6);
+    log('botcast', {kind: 'crawler', x: +x.toFixed(1), wall: cw.id});
+    return;
+  }
   if (b.walls.length < 2 && free >= 3 && rnd() < (easy ? 0.1 : C.botGuard)) {   // sometimes builds a wall ahead of time
     const strokes = botSwipe(rr(0.26, 0.34) * C.W), cx = clamp((B.lastX == null ? C.W / 2 : B.lastX) + gauss() * 50, 45, C.W - 45);
     B.pen = {strokes: place(strokes, cx, rr(H * 0.18, H * 0.36)), i: 0, k: 0, pause: 0};
@@ -873,18 +1124,19 @@ function bot(dt) {
     log('botcast', {kind: 'guard', x: +cx.toFixed(1)});
     return;
   }
-  const lane = B.lane && G.t < B.lane.until;   // acid just opened a lane: throw into it
-  if (free < (easy || lane ? 1 : 2)) return;          // keeps a slot free for blocking
-  const s = rr(0.11, 0.15) * C.W, x = clamp(lane ? B.lane.x : pickLane(), s * 0.6 + 4, C.W - s * 0.6 - 4), y = rr(H * 0.2, H / 2 - s * 0.6 - 12);
-  const strokes = botSpear(x, y, s);
+  if (st || free < (easy || lane ? 1 : 2)) return;   // keeps a slot free for blocking
+  const tx = clamp(lane ? B.lane.x : pickLane(), 12, C.W - 12), s = rr(0.11, 0.15) * C.W;
+  const x = clamp(tx + (lane ? rr(-12, 12) : rr(-55, 55)), s * 0.6 + 4, C.W - s * 0.6 - 4), y = rr(H * 0.2, H / 2 - s * 0.6 - 12);
+  const strokes = botThrow(x, y, s, {x: tx, y: H - C.base});   // from where it draws, flicked toward its lane: sometimes on a slant
   B.pen = {strokes, i: 0, k: 0, pause: 0};
   B.next = G.t + penTime(strokes) + (easy ? rr(2.8, 4.2) : rr(C.botGapMin, C.botGapMax));
-  log('botcast', {kind: 'spear', x: +x.toFixed(1)});
+  log('botcast', {kind: 'spear', x: +tx.toFixed(1)});
 }
 function botInk() {               // the stroke the bot is drawing right now
   const P = G.bot.pen;
   if (!P || P.pause > 0) return null;
-  const s = P.strokes[P.i], n = s.pts.length - 1, u = P.k * n, i = Math.floor(u);
+  const s = P.strokes[P.i]; if (!s || !s.pts) return null;
+  const n = s.pts.length - 1, u = P.k * n, i = Math.floor(u);
   const pts = s.pts.slice(0, i + 1);
   if (i < n) pts.push({x: lerp(s.pts[i].x, s.pts[i + 1].x, u - i), y: lerp(s.pts[i].y, s.pts[i + 1].y, u - i)});
   return pts;
@@ -900,13 +1152,22 @@ function entry(y0, y1, lo, hi) {   // first moment (0..1) a vertical sweep y0→
 function update(dt, rdt) {
   G.t += dt;
   const live = G.phase === 'play';
-  for (const a of G.acids) {      // HF Acid: in the air, then a pool that dissolves walls until it fades
+  for (const s of ['p', 'b']) {   // half an X that nothing crossed in time
+    const xp = G.xp[s];
+    if (!xp || G.t - xp.t <= C.xWait) continue;
+    G.xp[s] = null;
+    if (s === 'p') { const m = xp.pts[xp.pts.length - 1]; say(m.x, m.y - 20, 'Cross it to make an X', '#d92f45'); sfx('bad'); log('reject', {msg: 'half an X'}); }
+    else log('botmiss', {bad: 'half an X'});
+  }
+  for (const a of G.acids) {      // acid: in the air, then a pool where no wall can stand until it fades
     a.t += dt;
     if (!a.landed && a.t >= a.fly) { a.landed = true; if (net.role === 'guest') fxSplash(a); else splash(a); }   // the host's phone decides which walls go
   }
   G.acids = G.acids.filter(a => a.t < a.fly + a.zone);   // the moment it fades, walls can stand there again
   for (const m of G.melts) { m.t += dt; if (!m.crumbled && m.t >= meltAt(m)) { m.crumbled = true; fxMeltCrumble(m); } }
   G.melts = G.melts.filter(m => m.t < m.life);
+  for (const c of G.crawlers) crawlStep(c, dt, live);
+  G.crawlers = G.crawlers.filter(c => c.st !== 'gone');
   for (const f of [G.p, G.b]) {
     for (let i = 0; i < f.slots.length; i++) { const o = f.slots[i]; if (o && (o.t -= dt) <= 0) f.slots[i] = null; }   // each slot frees itself
     f.hurt = Math.max(0, f.hurt - dt); f.full = Math.max(0, f.full - dt);
@@ -918,11 +1179,12 @@ function update(dt, rdt) {
     }
   }
   for (const d of G.shots) {
-    const what = net.role === 'guest' ? (d.y += d.vy * dt, null) : fly(d, dt, live);   // on the guest's phone the host decides every hit
-    if (what || d.y < -60 || d.y > H + 60) { d.dead = true; continue; }
+    if (d.staged) continue;       // waiting to be flicked
+    const what = net.role === 'guest' ? (d.x += (d.vx || 0) * dt, d.y += d.vy * dt, null) : fly(d, dt, live);   // on the guest's phone the host decides every hit
+    const out = d.x < -C.starR || d.x > C.W + C.starR;
+    if (what || out || d.y < -60 || d.y > H + 60) { if (out && !what) log('out', {id: d.id, own: d.own}); d.dead = true; continue; }
     d.emit += dt;
-    const back = -Math.sign(d.vy);
-    while (d.emit > 1 / 24) { d.emit -= 1 / 24; spawn({kind: 'glint', x: d.x + fr(-3, 3), y: d.y + back * fr(14, 30), life: fr(0.2, 0.4), size: fr(4, 6.5)}); }
+    while (d.emit > 1 / 24) { d.emit -= 1 / 24; const k = fr(14, 30) / Math.max(1, Math.hypot(d.vx || 0, d.vy)); spawn({kind: 'glint', x: d.x - (d.vx || 0) * k + fr(-3, 3), y: d.y - d.vy * k, life: fr(0.2, 0.4), size: fr(4, 6.5)}); }
   }
   G.shots = G.shots.filter(d => !d.dead);
   if (T.mode) { tutTick(dt); if (live) { if (T.step === 'match') { if (botOn) bot(dt); } else tutBot(dt); } }
@@ -935,20 +1197,28 @@ function update(dt, rdt) {
   if (G.phase === 'wait' && net.role === 'host') { G.wait -= rdt; if (G.wait <= 0) { G.phase = 'play'; goFx(); } }
   if (G.phase === 'ko' && net.role !== 'guest') { G.ko -= rdt; if (G.ko <= 0) { G.phase = 'over'; showOver(); } }
 }
-function fly(d, dt, live) {      // move one spear: the first opposing wall or player in its path takes the hit
-  const y1 = d.y + d.vy * dt, foe = d.own === 'p' ? G.b : G.p, by = barrierY(foe);
-  let tt = Infinity, what = null, hw = null;
+function fly(d, dt, live) {      // move one star: the first opposing wall, crawler or player in its path takes the hit
+  if (d.staged) return null;      // a waiting star touches nothing
+  const x1 = d.x + d.vx * dt, y1 = d.y + d.vy * dt, foe = d.own === 'p' ? G.b : G.p, by = barrierY(foe), at = t => d.x + (x1 - d.x) * t;
+  let tt = Infinity, what = null, hw = null, hc = null;
   for (const w of foe.walls) {
-    if (d.x < w.x1 - C.shotR || d.x > w.x2 + C.shotR) continue;
     const t = entry(d.y, y1, w.y - C.wallT / 2 - C.shotR, w.y + C.wallT / 2 + C.shotR);
-    if (t < tt) { tt = t; what = 'wall'; hw = w; }
+    if (t >= tt) continue;
+    const x = at(Math.min(t, 1));
+    if (x >= w.x1 - C.shotR && x <= w.x2 + C.shotR) { tt = t; what = 'wall'; hw = w; }
+  }
+  const R = C.shotR + CARDS.crawler.size, ex = x1 - d.x, ey = y1 - d.y, L2 = ex * ex + ey * ey;
+  for (const c of G.crawlers) {   // a crawler still on its way can be squashed
+    if (c.own === d.own || c.st !== 'crawl') continue;
+    const t = L2 ? clamp(((c.x - d.x) * ex + (c.y - d.y) * ey) / L2, 0, 1) : 0;
+    if (t < tt && Math.hypot(d.x + ex * t - c.x, d.y + ey * t - c.y) <= R) { tt = t; what = 'crawler'; hc = c; }
   }
   if (live) {                     // reaching the far end hits that player
     const t = d.vy < 0 ? entry(d.y, y1, -1e9, by) : entry(d.y, y1, by, 1e9);
     if (t < tt) { tt = t; what = 'end'; }
   }
-  d.y = what ? d.y + (y1 - d.y) * tt : y1;
-  if (what === 'wall') block(d, foe, hw); else if (what === 'end') strike(d, foe);
+  if (what) { d.x = at(tt); d.y += (y1 - d.y) * tt; } else { d.x = x1; d.y = y1; }
+  if (what === 'wall') block(d, foe, hw); else if (what === 'crawler') squash(hc, d); else if (what === 'end') strike(d, foe);
   return what;
 }
 function goFx() { say(C.W / 2, H * 0.62, 'Go!', SIDE.p.text, 32); sfx('wall'); }
@@ -1030,7 +1300,7 @@ function ring(x, y, col, r0, r1, life, w) { G.rings.push({x, y, col, r0, r1, lif
 
 // ---------- HUD ----------
 const hpEl = {p: $('hpYou'), b: $('hpBot')}, hpN = {p: $('hpYouN'), b: $('hpBotN')};
-const ICON = {spear: `<image href="${FLUR}" x="4" y="0" width="14" height="14"/>`, wall: '<path d="M2 12.3h18" stroke-width="1.8" opacity=".5"/><rect x="4.5" y="3.2" width="13" height="6.4" rx="1.6"/>', acid: '<path d="M11 1.4C8.1 5.2 6.5 7.6 6.5 9.4a4.5 4.5 0 0 0 9 0c0-1.8-1.6-4.2-4.5-8z"/>'};
+const ICON = {spear: `<image href="${FLUR}" x="4" y="0" width="14" height="14"/>`, wall: '<path d="M2 12.3h18" stroke-width="1.8" opacity=".5"/><rect x="4.5" y="3.2" width="13" height="6.4" rx="1.6"/>', acid: '<path d="M11 1.4C8.1 5.2 6.5 7.6 6.5 9.4a4.5 4.5 0 0 0 9 0c0-1.8-1.6-4.2-4.5-8z"/>', crawler: '<ellipse cx="11" cy="8" rx="4" ry="4.6"/><path d="M7 6L3 4M7 9H2.5M7.5 11.5L4 13.5M15 6l4-2M15 9h4.5M14.5 11.5l3.5 2" fill="none" stroke-width="1.5" stroke-linecap="round"/>'};
 const slotEl = {p: [], b: []};
 for (const [s, box] of [['p', $('slotsYou')], ['b', $('slotsBot')]]) for (let i = 0; i < C.slots; i++) {
   const sp = document.createElement('span');
@@ -1105,13 +1375,28 @@ function netEv(type, side, ...a) {
 function netCast(card, f, x, y, sx, sy) {  // the guest's cast: shown at once, sent until the host confirms it
   if (G.phase !== 'play' || !CARDS[card] || !take(f, card)) return false;
   const [lo, hi] = half(f), w = C.wallW * C.W;
-  if (card === 'spear') { x = clamp(x, C.shotR, C.W - C.shotR); y = clamp(y, lo, hi); fxShot(x, y, 'p'); }
+  if (card === 'spear') {         // the star shows here at once; the host's copy takes its place when it arrives
+    x = clamp(x, C.grab * 0.6, C.W - C.grab * 0.6); y = clamp(y, lo + 10, hi - 6); fxStage(x, y, 'p');
+    G.shots.push({id: 'g' + (net.cseq + 1), ghost: G.t, known: new Set(G.shots.filter(d => d.own === 'p').map(d => d.id)), own: 'p', el: 'spear', x, y, vx: 0, vy: 0, staged: true, born: G.t, emit: 0, seen: Infinity, noticed: true});
+  }
   else if (card === 'wall') { x = clamp(x, w / 2, C.W - w / 2); y = clamp(y, lo + 6, hi - 6); fxWall(x, y); }
+  else if (card === 'crawler') { x = clamp(x, 14, C.W - 14); y = clamp(y, lo + 8, hi - 4); fxCrawler(x, y); }
   else { x = clamp(x, 0, C.W); y = clamp(y, C.base, H - C.base); if (sx == null || sy == null) { sx = x; sy = H - C.base - 30; } fxAcidThrow(sx, sy); }
   net.out.push([++net.cseq, KINDS.indexOf(card), 0, r1(x), r1(y)].concat(card === 'acid' ? [r1(sx), r1(sy)] : []));
   if (net.out.length > 10) net.out.shift();
   net.dirty = true;
-  log(card, {own: 'p', net: net.cseq, x: r1(x), y: r1(y)});
+  log(card === 'spear' ? 'stage' : card, {own: 'p', net: net.cseq, x: r1(x), y: r1(y)});
+  return true;
+}
+function netThrow(ux, uy, d = newestStar(G.p)) {   // the guest's flick: its star flies at once on this phone; the host throws the same one for real
+
+  if (!d || G.phase !== 'play' || Math.acos(clamp(-uy, -1, 1)) / DEG > C.throwMax + 0.5) return false;
+  d.staged = false; d.ux = ux; d.uy = uy; d.born = G.t; d.lt = G.t; setVel(d);
+  fxShot(d.x, d.y, 'p', ux, uy);
+  net.out.push([++net.cseq, 0, 1, Math.round(ux * 1000), Math.round(uy * 1000), r1(d.x), r1(d.y)]);
+  if (net.out.length > 10) net.out.shift();
+  net.dirty = true;
+  log('spear', {own: 'p', net: net.cseq, ux: r3(ux), uy: r3(uy)});
   return true;
 }
 function inkOf() {                // the stroke you are drawing, thinned out for the trip
@@ -1142,8 +1427,10 @@ const myLv = () => [ob.lvl.spear, ob.lvl.wall];
 function sendSnap() {             // host: the whole duel, as it is now
   const wl = [];
   for (const f of [G.p, G.b]) for (const w of f.walls) wl.push([w.id, f.side === 'p' ? 0 : 1, r1(w.x1), r1(w.y), Math.ceil(w.hp), w.max]);
-  pres({g: trim({vs: net.vs, r: net.r, H: r1(H), ph: G.phase, w: G.winner, hp: [G.p.hp, G.b.hp], sl: [slotsOut(G.p), slotsOut(G.b)], wl, ac: G.acids.map(a => [a.id, a.own === 'p' ? 0 : 1, r1(a.sx), r1(a.sy), r1(a.x), r1(a.y), Math.round(a.t * 100) / 100]),
-    sh: G.shots.map(d => [d.id, d.own === 'p' ? 0 : 1, r1(d.x), r1(d.y)]), ev: net.evs.filter(o => G.t - o.t < 2).map(o => o.e), ack: net.ack, ink: inkOf(), lv: myLv()})});
+  pres({g: trim({vs: net.vs, r: net.r, H: r1(H), ph: G.phase, w: G.winner, hp: [G.p.hp, G.b.hp], sl: [slotsOut(G.p), slotsOut(G.b)], wl,
+    ac: G.acids.map(a => [a.id, a.own === 'p' ? 0 : 1, r1(a.sx), r1(a.sy), r1(a.x), r1(a.y), Math.round(a.t * 100) / 100, a.r, a.zone, a.fly]),
+    cw: G.crawlers.map(c => [c.id, c.own === 'p' ? 0 : 1, r1(c.x), r1(c.y), CST.indexOf(c.st), Math.round(c.t * 100) / 100, c.wid == null ? -1 : c.wid]),
+    sh: G.shots.map(d => [d.id, d.own === 'p' ? 0 : 1, r1(d.x), r1(d.y), d.staged ? 1 : 0, r1(d.vx || 0), d.uy == null ? 1 : r3(Math.abs(d.uy))]), ev: net.evs.filter(o => G.t - o.t < 2).map(o => o.e), ack: net.ack, ink: inkOf(), lv: myLv()})});
 }
 function sendGuest() { net.dirty = false; pres({g: trim({vs: net.vs, r: net.r, H: r1(H), c: net.out, ink: inkOf(), lv: myLv()})}); }
 function netTick(now) {
@@ -1164,6 +1451,10 @@ function hostIn(g) {              // host: your friend's stroke, card levels and
     const n = num(c[0], 0); if (n <= net.ack) continue;
     net.ack = n;
     const card = KINDS[c[1]]; if (!card || G.phase !== 'play') continue;
+    if (card === 'spear' && num(c[2], 0) === 1) {   // the guest threw one of its stars (their up is your down): the waiting star nearest where they touched it
+      const at = {x: clamp(num(c[5], C.W / 2), 0, C.W), y: mapY(clamp(num(c[6], Hs * 0.75), 0, Hs), Hs, H) - 8};
+      launch(G.b, num(c[3], 0) / 1000, -num(c[4], -1000) / 1000, nearStar(G.b, at, 400) || undefined); continue;
+    }
     const f = G.b, x = clamp(num(c[3], C.W / 2), 0, C.W), y = mapY(clamp(num(c[4], Hs * 0.75), 0, Hs), Hs, H);
     if (freeSlot(f) < 0) {           // a little slack for the trip between phones
       let j = 0; f.slots.forEach((o, i) => { if (o.t < f.slots[j].t) j = i; });
@@ -1176,10 +1467,15 @@ function hostIn(g) {              // host: your friend's stroke, card levels and
 }
 function playEv(e, Hs) {          // guest: the host's hits and casts, as effects
   const s = e[2] ? 'p' : 'b', X = i => clamp(num(e[i], C.W / 2), 0, C.W), Y = i => mapY(num(e[i], Hs / 2), Hs, H);
-  if (e[1] === 's' && s === 'b') fxShot(X(3), Y(4), 'b');        // your own casts showed when you drew them
+  if (e[1] === 's' && s === 'b') fxStage(X(3), Y(4), 'b');       // your own casts showed when you drew them
+  else if (e[1] === 'l' && s === 'b') fxShot(X(3), Y(4), 'b', num(e[5], 0) / 1000, -num(e[6], 1000) / 1000);
+  else if (e[1] === 'k' && s === 'b') fxCrawler(X(3), Y(4));
+  else if (e[1] === 'i') fxSquash(X(3), Y(4));
+  else if (e[1] === 'f') fxFizzle(X(3), Y(4));
+  else if (e[1] === 'u') fxBurst(X(3), Y(4), clamp(num(e[5], CARDS.crawler.radius), 10, 200));
   else if (e[1] === 'w' && s === 'b') fxWall(X(3), Y(4));
   else if (e[1] === 't' && s === 'b') fxAcidThrow(X(3), Y(4));   // your own acid showed when you flicked it
-  else if (e[1] === 'd') { const ww = C.wallW * C.W, x1 = clamp(num(e[3], 0), 0, C.W - ww); meltOf({x1, x2: x1 + ww, y: Y(4)}, s, !!e[5]); }
+  else if (e[1] === 'd') { const ww = C.wallW * C.W, x1 = clamp(num(e[3], 0), 0, C.W - ww); meltOf({x1, x2: x1 + ww, y: Y(4)}, s, e[5] === 1, e[5] === 2); }
   else if (e[1] === 'b') fxBlock(s, X(3), Y(4), !!e[5], G[s].walls.find(o => o.id === 'h' + num(e[6], -1)), clamp(num(e[7], 50), 0, 999));
   else if (e[1] === 'h') {
     const hp = clamp(num(e[4], 0), 0, C.hp);
@@ -1206,28 +1502,49 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     Object.assign(w, {x1, x2: x1 + ww, y, max, hp: clamp(num(a[4], max), 0, max)});
     G[s].walls.push(w);
   }
-  const olds = new Map(G.shots.map(d => [d.id, d])), next = [];
+  const olds = new Map(G.shots.map(d => [d.id, d])), next = [], ghosts = G.shots.filter(d => d.ghost != null).sort((a, b) => a.ghost - b.ghost);
   for (const a of arr(g.sh).slice(0, 80)) {
     if (!Array.isArray(a)) continue;
-    const id = num(a[0], 0), own = a[1] ? 'p' : 'b', x = clamp(num(a[2], C.W / 2), 0, C.W), y = mapY(num(a[3], Hs / 2), Hs, H);
+    const id = num(a[0], 0), own = a[1] ? 'p' : 'b', x = clamp(num(a[2], C.W / 2), -40, C.W + 40), y = mapY(num(a[3], Hs / 2), Hs, H), st = !!a[4];
     let d = olds.get(id);
+    const gi = d || own !== 'p' ? -1 : ghosts.findIndex(q => !q.known.has(id));
+    if (gi >= 0) { d = ghosts.splice(gi, 1)[0]; d.id = id; d.ghost = null; }   // a star this phone showed early: now it is the host's
     if (!d) d = {id, own, el: 'spear', x, y, born: G.t, emit: 0, seen: 0, noticed: true};
-    else if (Math.abs(d.y - y) > 24) d.y = y;           // between updates it keeps flying on its own
-    d.x = x; d.vy = (own === 'p' ? -1 : 1) * C.shotSpeed * Hs * kk;
+    if (st && d.lt != null && G.t - d.lt < 1) { next.push(d); continue; }   // flicked here a moment ago; the host hasn't heard yet
+    if (st) { d.staged = true; d.x = x; d.y = y; d.vx = 0; d.vy = 0; }
+    else {
+      if (d.staged) d.born = G.t;
+      d.staged = false;
+      if (Math.hypot(d.x - x, d.y - y) > 24) { d.x = x; d.y = y; }   // between updates it keeps flying on its own
+      d.vx = num(a[5], 0); d.vy = (own === 'p' ? -1 : 1) * clamp(num(a[6], 1), 0, 1) * C.shotSpeed * Hs * kk;
+    }
     next.push(d);
   }
+  for (const q of ghosts) if (G.t - q.ghost < 1.5) next.push(q);   // not confirmed yet
   G.shots = next;
   const oldA = new Map(G.acids.map(a => [a.id, a])), nextA = [];
   for (const q of arr(g.ac).slice(0, 12)) {   // acid in the air and on the floor; the guest's phone keeps it moving between updates
     if (!Array.isArray(q)) continue;
-    const id = num(q[0], 0), t = clamp(num(q[6], 0), 0, 30);
+    const id = num(q[0], 0), t = clamp(num(q[6], 0), 0, 30), fly = clamp(num(q[9], C.acidFly), 0, 5);
     let a = oldA.get(id);
-    if (!a) a = {id, own: q[1] ? 'p' : 'b', t, fly: C.acidFly, zone: CARDS.acid.zone, r: CARDS.acid.radius, landed: t >= C.acidFly};
+    if (!a) a = {id, own: q[1] ? 'p' : 'b', t, fly, zone: clamp(num(q[8], CARDS.acid.zone), 0.1, 30), r: clamp(num(q[7], CARDS.acid.radius), 5, 300), landed: t >= fly};
     else if (Math.abs(a.t - t) > 0.15) a.t = t;
     Object.assign(a, {sx: clamp(num(q[2], C.W / 2), 0, C.W), sy: mapY(num(q[3], Hs / 2), Hs, H), x: clamp(num(q[4], C.W / 2), 0, C.W), y: mapY(num(q[5], Hs / 2), Hs, H)});
     if (a.t < a.fly + a.zone) nextA.push(a);
   }
   G.acids = nextA;
+  const oldC = new Map(G.crawlers.map(c => [c.id, c])), nextC = [];
+  for (const q of arr(g.cw).slice(0, 16)) {   // crawlers: kept crawling here between updates
+    if (!Array.isArray(q)) continue;
+    const id = num(q[0], 0), own = q[1] ? 'p' : 'b', st = CST[num(q[4], 0)] || 'crawl', t = clamp(num(q[5], 0), 0, 60), x = clamp(num(q[2], C.W / 2), 0, C.W), y = mapY(num(q[3], Hs / 2), Hs, H);
+    let c = oldC.get(id);
+    if (!c) c = {id, own, dir: own === 'p' ? -1 : 1, st, t, age: 0, x, y, seed: fr(0, 9)};
+    if (c.st !== st || Math.abs(c.t - t) > 0.15) c.t = t;
+    if (st !== 'crawl' || c.st !== 'crawl' || Math.abs(c.y - y) > 12) { c.x = x; c.y = y; }
+    c.st = st; c.wid = num(q[6], -1) >= 0 ? 'h' + num(q[6], 0) : null;
+    nextC.push(c);
+  }
+  G.crawlers = nextC;
   const hp = arr(g.hp), hP = clamp(num(hp[1], C.hp), 0, C.hp), hB = clamp(num(hp[0], C.hp), 0, C.hp);
   if (hP !== G.p.hp || hB !== G.b.hp) { G.p.hp = hP; G.b.hp = hB; hud(); }
   const foe = arr(arr(g.sl)[0]);   // the host's slots; yours are kept on your own phone
@@ -1570,6 +1887,12 @@ function sfx(n) {
     else if (n === 'lob') { tone('sine', 380, 760, 0.16, 0.07); hiss(0.18, 0.08, 1200, 2600, 'bandpass', 1.2); }
     else if (n === 'splash') { hiss(0.55, 0.32, 4200, 900, 'bandpass', 0.8); tone('sine', 220, 90, 0.2, 0.12); }
     else if (n === 'fizz') hiss(0.7, 0.14, 6000, 3000, 'highpass', 0.7);
+    else if (n === 'stage') { tone('triangle', 1800, 2500, 0.07, 0.06); tone('sine', 2700, 3300, 0.06, 0.04, 0.04); }   // salt crystals clicking into a star
+    else if (n === 'crawl') { for (let i = 0; i < 3; i++) tone('square', 900 + i * 150, 1300, 0.035, 0.025, i * 0.05); hiss(0.15, 0.08, 3000, 1500, 'bandpass', 1.5); }
+    else if (n === 'latch') tone('square', 520, 280, 0.06, 0.04);
+    else if (n === 'chomp') { tone('square', 150, 90, 0.05, 0.045); hiss(0.07, 0.1, 1800, 900, 'bandpass', 2); }
+    else if (n === 'burst') { hiss(0.6, 0.42, 3200, 400, 'lowpass', 0.8); tone('sine', 170, 50, 0.3, 0.3); tone('triangle', 640, 200, 0.12, 0.08); }
+    else if (n === 'squash') { tone('sine', 260, 80, 0.14, 0.2); hiss(0.25, 0.25, 2500, 700, 'bandpass', 1); }
     else if (n === 'bad') tone('square', 150, 110, 0.08, 0.04);
     else if (n === 'ko') { hiss(0.9, 0.5, 2000, 120, 'lowpass', 0.7); tone('sine', 120, 30, 0.8, 0.5); }
     else if (n === 'win') [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.22, 0.14, i * 0.11));
@@ -1585,7 +1908,7 @@ function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch 
 
 // ---------- drawing ----------
 const glow = {};
-for (const [k, rgb] of [['spear', EL.spear.rgb], ['wall', EL.wall.rgb], ['acid', EL.acid.rgb], ['p', SIDE.p.rgb], ['b', SIDE.b.rgb]]) {
+for (const [k, rgb] of [['spear', EL.spear.rgb], ['wall', EL.wall.rgb], ['acid', EL.acid.rgb], ['crawler', EL.crawler.rgb], ['p', SIDE.p.rgb], ['b', SIDE.b.rgb]]) {
   const c = document.createElement('canvas'); c.width = c.height = 64;
   const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   gr.addColorStop(0, `rgba(${rgb},.9)`); gr.addColorStop(0.4, `rgba(${rgb},.32)`); gr.addColorStop(1, `rgba(${rgb},0)`);
@@ -1660,7 +1983,7 @@ function drawBarrier(f) {        // each player's end: a barrier line that dims 
 }
 function drawWall(w) {            // a Silica Wall: a ridge of ivory quartz that rumbles up out of the floor, then pops up
   const tw = w.own === 'p' ? -1 : 1, x1 = w.x1, x2 = w.x2, y = w.y, len = x2 - x1, k = clamp(w.hp / (w.max || 100), 0, 1), e = EL.wall, b = ridgeBox(x1, x2, y);
-  const up = wallUp(w.age), R = C.wallRumble, open = 1 - clamp((w.age - R) / (C.wallPop + 0.25), 0, 1);
+  const eat = wallEat(w), up = wallUp(w.age) * (1 - 0.45 * eat), R = C.wallRumble, open = 1 - clamp((w.age - R) / (C.wallPop + 0.25), 0, 1);
   ctx.save();
   ctx.globalAlpha = Math.min(1, up * up * 1.5); ctx.fillStyle = 'rgba(28,42,49,.16)'; const shh = C.wallT * Math.min(1, up) + 2; rrect(ctx, x1 + 3, y - C.wallT / 2 + 4, len, shh, Math.min(6, shh / 2)); ctx.fill(); ctx.globalAlpha = 1;   // its shadow grows as it rises
   if (open > 0) {                 // the floor splitting open along its foot
@@ -1670,7 +1993,8 @@ function drawWall(w) {            // a Silica Wall: a ridge of ivory quartz that
     ctx.globalAlpha = 1;
   }
   if (k < 0.2) ctx.globalAlpha = 0.4 + k * 3;   // nearly worn away
-  drawRidge(x1, x2, y, {up, jx: w.age < R ? Math.sin(w.age * 95 + w.seed * 7) * 1.3 : 0, mir: w.seed > 4.5, k, hits: w.hits, flash: w.flash * 3, glow: w.age < R + C.wallPop ? 0.25 * open : 0, seed: w.seed});
+  drawRidge(x1, x2, y, {up, jx: w.age < R ? Math.sin(w.age * 95 + w.seed * 7) * 1.3 : eat ? Math.sin(G.t * 70 + w.seed) * 0.9 * eat : 0, mir: w.seed > 4.5, k, hits: w.hits, flash: w.flash * 3, glow: w.age < R + C.wallPop ? 0.25 * open : 0, seed: w.seed,
+    eat, bites: eat ? G.crawlers.filter(c => c.wid === w.id).map(c => clamp(c.x, x1 + 10, x2 - 10)) : null});
   ctx.globalAlpha = 1;
   const by = tw > 0 ? b.foot - b.h - 6 : y + 20 - 1.5;   // wall health, on its owner's side
   ctx.fillStyle = 'rgba(28,42,49,.15)'; ctx.fillRect(x1, by, len, 3);
@@ -1724,7 +2048,7 @@ function drawRidge(x1, x2, y, o) {  // the rock, with its cracks, wear, a hit's 
   if (!RG.ok) {                   // the sprite isn't decoded yet: a plain slab
     const th = C.wallT / 2 * Math.min(1, o.up); ctx.fillStyle = '#e5d8bf'; rrect(ctx, x1, y - th, len, th * 2, 4); ctx.fill(); ctx.strokeStyle = EL.wall.dark; ctx.lineWidth = 1.6; ctx.stroke(); return;
   }
-  const W = RG.W, H = RG.H, sc = RG.sc, g = sc.getContext('2d'), toS = gx => (gx - b.left) / b.L * W, sd = o.seed || 0, wear = 1 - (o.k == null ? 1 : o.k);
+  const W = RG.W, H = RG.H, sc = RG.sc, g = sc.getContext('2d'), toS = gx => (gx - b.left) / b.L * W, sd = o.seed || 0, wear = Math.max(1 - (o.k == null ? 1 : o.k), (o.eat || 0) * 0.9);
   g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, W, H);
   g.save(); if (o.mir) { g.translate(W, 0); g.scale(-1, 1); } g.drawImage(ridge, 0, 0); g.restore();
   g.globalCompositeOperation = 'source-atop';    // everything below lands on the rock only
@@ -1737,6 +2061,12 @@ function drawRidge(x1, x2, y, o) {  // the rock, with its cracks, wear, a hit's 
   for (const h of o.hits || []) {  // where stars struck it
     const hx = toS(h.x), hy = H * 0.64;
     for (let i = 0; i < 5; i++) { const a = h.seed + i * 1.26, l = 14 + (i * 9 + h.seed * 5) % 16; g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx + Math.cos(a) * l * 0.5, hy + Math.sin(a) * l * 0.4); g.lineTo(hx + Math.cos(a + 0.3) * l, hy + Math.sin(a + 0.3) * l * 0.8); g.stroke(); }
+  }
+  if (o.eat) {                    // being eaten: an acid stain creeps down it and bites come out of its top
+    g.fillStyle = `rgba(${EL.acid.rgb},${0.14 + o.eat * 0.34})`; g.fillRect(0, 0, W, H * (0.3 + o.eat * 0.7));
+    g.globalCompositeOperation = 'destination-out';
+    for (const bx of o.bites || []) for (let i = 0, n = 1 + Math.floor(o.eat * 5); i < n; i++) { g.beginPath(); g.arc(toS(bx) + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * W * 0.05, H * 0.04, H * (0.1 + o.eat * 0.2) * (1 - i * 0.1), 0, 6.2832); g.fill(); }
+    g.globalCompositeOperation = 'source-atop';
   }
   if (o.cloud) { g.fillStyle = `rgba(236,248,226,${o.cloud * 0.8})`; g.fillRect(0, 0, W, H); g.fillStyle = `rgba(${EL.acid.rgb},${o.cloud * 0.18})`; g.fillRect(0, 0, W, H); }
   if (o.glow) { g.fillStyle = `rgba(255,248,232,${o.glow})`; g.fillRect(0, 0, W, H); }
@@ -1767,9 +2097,10 @@ function starPath(R) {             // a plain three-bladed star, only if the spr
   ctx.closePath();
 }
 function drawShot(d) {            // a Salt Ninja Star: three blades of salt crystal, spinning flat as it flies
+  if (d.staged) return drawStaged(d);
   const e = EL.spear, age = G.t - d.born, turn = d.own === 'p' ? 1 : -1;
   const pop = age < 0.18 ? 0.45 + 0.55 * (age / 0.18) + Math.sin(age / 0.18 * Math.PI) * 0.22 : 1;   // it snaps to full size as it leaves your hand
-  const R = C.starR * pop, a = turn * (age * C.spin + d.id * 2.1), img = flur.complete && flur.naturalWidth > 0;
+  const R = C.starR * pop, a = turn * (age * C.spin + (+d.id || 0) * 2.1), img = flur.complete && flur.naturalWidth > 0;
   spr('spear', d.x, d.y, R * 3.6, 0.42);
   ctx.save(); ctx.translate(d.x, d.y);
   ctx.globalAlpha = 0.22; ctx.strokeStyle = e.main; ctx.lineWidth = 1.6;   // the whirl of its blade tips
@@ -1783,13 +2114,80 @@ function drawShot(d) {            // a Salt Ninja Star: three blades of salt cry
   }
   ctx.restore(); ctx.globalAlpha = 1;
 }
-function drawZone(a, top) {       // HF Acid on the floor: a fizzing pool, and its edge (top) drawn over the walls so both players see it
+function drawStaged(d) {          // a star waiting where its ^ was drawn: hovering over a marked spot, turning slowly, until a flick throws it
+  const t = G.t - d.born, col = SIDE[d.own], f = d.own === 'p' ? -1 : 1, img = flur.complete && flur.naturalWidth > 0;
+  const pop = t < 0.22 ? 0.4 + 0.6 * (t / 0.22) + Math.sin(t / 0.22 * Math.PI) * 0.25 : 1, grab = d.own === 'p' && drawing && drawing.star === d;
+  ctx.save();
+  ctx.globalAlpha = 0.16; ctx.fillStyle = col.main; ellPath(d.x, d.y + 3, 19 * pop, 7 * pop); ctx.fill();   // the spot on the floor
+  ctx.globalAlpha = 0.8; ctx.strokeStyle = col.main; ctx.lineWidth = 1.6; ctx.setLineDash([4, 4]); ctx.lineDashOffset = -t * 14; ellPath(d.x, d.y + 3, 21 * pop, 8 * pop); ctx.stroke(); ctx.setLineDash([]);
+  ctx.globalAlpha = 0.2; ctx.fillStyle = '#1c2a31'; ellPath(d.x, d.y + 3, 10 * pop, 3.4 * pop); ctx.fill();   // the star's shadow
+  if (d.own === 'p') {            // yours: where a flick can start, and which way is forward
+    ctx.globalAlpha = grab ? 0.55 : 0.2 + 0.08 * Math.sin(t * 5); ctx.lineWidth = grab ? 2.4 : 1.4; ellPath(d.x, d.y - 8, C.grab, C.grab); ctx.stroke();   // where a touch picks it up
+    if (!grab) {
+      const y0 = d.y - 13 + f * (C.starR + 12 + Math.sin(t * 5) * 2.5);
+      ctx.globalAlpha = 0.85; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(d.x - 6, y0 - f * 5); ctx.lineTo(d.x, y0); ctx.lineTo(d.x + 6, y0 - f * 5); ctx.stroke();
+    }
+  }
+  ctx.restore();
+  const R = C.starR * 1.1 * pop, hy = d.y - 13 + Math.sin(t * 3) * 1.5;   // floating just above the spot
+  spr('spear', d.x, hy, R * 3.2, 0.3);
+  ctx.save(); ctx.translate(d.x, hy); ctx.rotate(t * 2.4 * -f);
+  if (img) ctx.drawImage(flur, -R, -R, R * 2, R * 2);
+  else { starPath(R); ctx.fillStyle = '#f3f5fb'; ctx.fill(); ctx.strokeStyle = EL.spear.dark; ctx.lineWidth = 1.2; ctx.stroke(); }
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+function drawFlick(pts, st) {     // throwing: which way the star will go if you let go now
+  if (!st || !st.staged || pts.length < 2) return;
+  const a = pts[0], b = pts[pts.length - 1], dx = b.x - a.x, dy = b.y - a.y, c = Math.hypot(dx, dy);
+  if (c < C.throwMin * C.W) return;   // not far enough yet: a tap leaves it be
+  const ux = dx / c, uy = dy / c, ok = Math.acos(clamp(-uy, -1, 1)) / DEG <= C.throwMax, hx = st.x + ux * 38, hy = st.y + uy * 38;
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = ok ? EL.spear.dark : '#d92f45';
+  ctx.globalAlpha = 0.7; ctx.lineWidth = 2; ctx.setLineDash([3, 7]); ctx.lineDashOffset = -G.t * 30; seg(st.x, st.y, st.x + ux * 260, st.y + uy * 260);
+  ctx.setLineDash([]); ctx.globalAlpha = 0.95; ctx.lineWidth = 3.2;
+  ctx.beginPath(); ctx.moveTo(hx - ux * 10 - uy * 7, hy - uy * 10 + ux * 7); ctx.lineTo(hx, hy); ctx.lineTo(hx - ux * 10 + uy * 7, hy - uy * 10 - ux * 7); ctx.stroke();
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+function drawCrawler(c) {         // a little acid beast on six legs: it swells as it eats, and flashes just before it bursts
+  const K = CARDS.crawler, p = crawlPos(c), eat = eatOf(c), R = K.size * (1 + 0.95 * eat), e = EL.crawler, age = c.age;
+  const pre = eat > 0.8 ? (eat - 0.8) / 0.2 : 0, walk = c.st === 'crawl' ? age * 15 : c.st === 'climb' ? age * 24 : 0;
+  const jx = pre ? Math.sin(age * 90) * 1.4 * pre : 0;
+  ctx.save(); ctx.translate(p.x + jx, p.y);
+  ctx.globalAlpha = 0.2; ctx.fillStyle = '#1c2a31'; ellPath(1, p.on ? 3 : 4, R * 1.15, R * 0.5); ctx.fill();   // its shadow
+  ctx.globalAlpha = 0.85; ctx.strokeStyle = SIDE[c.own].main; ctx.lineWidth = 1.5; ellPath(0, 4, R * 1.35, R * 0.6); ctx.stroke();   // whose it is
+  if (c.dir > 0) ctx.rotate(Math.PI);   // drawn facing the way it crawls
+  ctx.globalAlpha = 1; ctx.strokeStyle = e.dark; ctx.lineWidth = 1.7; ctx.lineCap = 'round';
+  for (const sd of [-1, 1]) for (let i = 0; i < 3; i++) {   // legs: a scuttle while it walks, a grip while it eats
+    const sw = walk ? Math.sin(walk + i * 2.1 + (sd > 0 ? Math.PI : 0)) * 0.4 : Math.sin(age * 9 + i) * 0.08, by = (i - 1) * R * 0.55;
+    const kx = sd * R * 1.25, ky = by + (sw - 0.15) * R, fx = sd * R * (eat ? 1.85 : 1.6), fy = by + (sw + 0.25 * (i - 1)) * R * 1.1;
+    ctx.beginPath(); ctx.moveTo(sd * R * 0.6, by); ctx.lineTo(kx, ky - R * 0.25); ctx.lineTo(fx, fy); ctx.stroke();
+  }
+  spr('crawler', 0, 0, R * 4.2, 0.35 + eat * 0.35);
+  const g = ctx.createRadialGradient(-R * 0.3, -R * 0.4, R * 0.1, 0, 0, R * 1.2);
+  g.addColorStop(0, '#e6ffb8'); g.addColorStop(0.45, '#7fd94a'); g.addColorStop(1, e.main);
+  ctx.fillStyle = g; ctx.strokeStyle = e.dark; ctx.lineWidth = 1.6; ellPath(0, R * 0.15, R, R * 1.12); ctx.fill(); ctx.stroke();
+  ctx.globalAlpha = 0.55; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(0, R * 0.5, R * 0.75, -2.6, -0.54); ctx.stroke(); ctx.beginPath(); ctx.arc(0, R * 0.95, R * 0.8, -2.5, -0.64); ctx.stroke();   // its segments
+  if (eat) { ctx.globalAlpha = 0.5 + 0.3 * Math.sin(age * 8); ctx.fillStyle = '#efffd4'; ell(R * 0.15, R * 0.35, R * 0.35 * eat, R * 0.3 * eat); }   // the quartz it has eaten, sloshing in acid
+  ctx.globalAlpha = 1; ctx.fillStyle = e.main; ctx.strokeStyle = e.dark; ctx.lineWidth = 1.4; ellPath(0, -R * 0.95, R * 0.55, R * 0.45); ctx.fill(); ctx.stroke();   // head
+  const ch = c.st === 'feed' ? 0.25 + 0.25 * Math.sin(age * 22) : 0.12;   // its jaws, chomping while it eats
+  ctx.lineWidth = 1.5; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.moveTo(sd * R * 0.25, -R * 1.25); ctx.quadraticCurveTo(sd * R * (0.45 + ch), -R * 1.6, sd * R * 0.08, -R * 1.72); ctx.stroke(); }
+  ctx.fillStyle = '#fff'; for (const sd of [-1, 1]) ell(sd * R * 0.24, -R * 1.02, R * 0.16, R * 0.16);
+  ctx.fillStyle = '#10231a'; for (const sd of [-1, 1]) ell(sd * R * 0.24, -R * 1.08, R * 0.08, R * 0.08);
+  if (pre) { ctx.globalAlpha = pre * (0.35 + 0.35 * Math.sin(age * 40)); ctx.fillStyle = '#fff'; ellPath(0, R * 0.15, R, R * 1.12); ctx.fill(); }   // about to burst
+  ctx.restore(); ctx.globalAlpha = 1;
+  if (c.st === 'feed' || c.st === 'climb') {   // how far it is through the wall: the ring fills, then it bursts
+    const rr2 = R * 1.4 + 6;
+    ctx.save(); ctx.lineCap = 'round'; ctx.globalAlpha = 0.85; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(p.x, p.y, rr2, 0, 6.2832); ctx.stroke();
+    ctx.strokeStyle = EL.acid.dark; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y, rr2, -Math.PI / 2, -Math.PI / 2 + 6.2832 * eat); ctx.stroke(); ctx.restore(); ctx.globalAlpha = 1;
+  }
+}
+function drawZone(a, top) {       // acid on the floor: a fizzing pool, and its edge (top) drawn over the walls so both players see it, with the seconds it has left
   if (!a.landed) {                // still in the air: a dashed ring where it will land
     if (!top) return;
     ctx.save(); ctx.setLineDash([5, 5]); ctx.lineDashOffset = -a.t * 40; ctx.globalAlpha = 0.5 + 0.3 * Math.sin(a.t * 20);
     ctx.strokeStyle = EL.acid.dark; ctx.lineWidth = 1.6; ellPath(a.x, a.y, a.r, a.r); ctx.stroke(); ctx.restore(); return;
   }
-  const z = a.t - a.fly, k = clamp(z / a.zone, 0, 1), fade = k > 0.7 ? (1 - k) / 0.3 : 1, r = a.r * (0.82 + 0.18 * Math.min(1, z / 0.12));
+  const z = a.t - a.fly, rem = Math.max(0, a.zone - z), fw = Math.min(0.6, a.zone * 0.3), fade = clamp(rem / fw, 0, 1), r = a.r * (0.82 + 0.18 * Math.min(1, z / 0.12));
   ctx.save();
   if (!top) {
     const g = ctx.createRadialGradient(a.x, a.y, 0, a.x, a.y, r);
@@ -1803,6 +2201,12 @@ function drawZone(a, top) {       // HF Acid on the floor: a fizzing pool, and i
   } else {
     ctx.globalAlpha = 0.9 * fade; ctx.strokeStyle = EL.acid.dark; ctx.lineWidth = 2.2; ellPath(a.x, a.y, r, r); ctx.stroke();
     ctx.setLineDash([7, 6]); ctx.lineDashOffset = z * 24; ctx.globalAlpha = 0.65 * fade; ctx.strokeStyle = '#d8ff9e'; ctx.lineWidth = 1.2; ellPath(a.x, a.y, r - 4, r - 4); ctx.stroke();
+    ctx.setLineDash([]); ctx.lineCap = 'round'; ctx.globalAlpha = 0.95 * fade; ctx.strokeStyle = EL.acid.dark; ctx.lineWidth = 4;   // the time left: a band around the edge that runs down
+    ctx.beginPath(); ctx.arc(a.x, a.y, r + 4, -Math.PI / 2, -Math.PI / 2 + 6.2832 * rem / a.zone); ctx.stroke();
+    const ly = Math.max(14, a.y - r - 4), txt = Math.ceil(rem - 1e-6) + ' s';
+    ctx.font = "800 14px 'Barlow Condensed', system-ui, sans-serif"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = 'rgba(255,255,255,.95)'; rrect(ctx, a.x - 15, ly - 9, 30, 18, 9); ctx.fill(); ctx.strokeStyle = EL.acid.dark; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = EL.acid.dark; ctx.fillText(txt, a.x, ly + 0.5);
   }
   ctx.restore(); ctx.globalAlpha = 1;
 }
@@ -1832,8 +2236,8 @@ function drawAim(a) {             // aiming HF Acid: where it would splash if yo
 function drawMelt(m) {            // a dissolving Silica Wall: the quartz clouds over, then falls apart (it blocks nothing)
   if (m.crumbled) return;         // its pieces are in G.fx now
   const t0 = m.rising ? 0.16 : 0, cloud = clamp((m.t - t0 * 0.5) / (meltAt(m) - t0 * 0.5), 0, 1);
-  const up = m.rising ? Math.min(wallUp(m.t * C.wallRumble / 0.3), 0.5) : 1;   // raised into acid: it only gets partway up
-  drawRidge(m.x1, m.x2, m.y, {up, jx: Math.sin(m.t * 80 + m.seed) * (m.rising ? 1.3 : 0.7 * cloud), mir: m.seed > 4.5, k: 1, cloud, seed: m.seed});
+  const up = m.rising ? Math.min(wallUp(m.t * C.wallRumble / 0.3), 0.5) : m.eaten ? 0.55 : 1;   // raised into acid: it only gets partway up; eaten: what the crawler left
+  drawRidge(m.x1, m.x2, m.y, {up, jx: Math.sin(m.t * 80 + m.seed) * (m.rising ? 1.3 : 0.7 * cloud), mir: m.seed > 4.5, k: 1, cloud, seed: m.seed, eat: m.eaten ? 1 : 0});
 }
 function drawFx() {
   for (const q of G.fx) {
@@ -1886,10 +2290,11 @@ function stroke(pts, col, w, a) {  // a marker line
 }
 function clipHalf(own) { const c = H / 2; ctx.save(); ctx.beginPath(); if (own) ctx.rect(0, c - 0.04 * H, C.W, H - c + 0.04 * H); else ctx.rect(0, 0, C.W, c); ctx.clip(); }
 function drawInks() {
-  for (const k of G.inks) {       // a finished stroke snapping into its spear or wall
+  for (const k of G.inks) {       // a finished stroke snapping into its construct
     const p = k.t / k.life;
     clipHalf(k.own === 'p');
     if (k.mode === 'shot') stroke(k.pts.map(q => ({x: lerp(q.x, k.mx, p), y: lerp(q.y, k.my, p)})), EL[k.el].main, 5, 1 - p);
+    else if (k.mode === 'hold') stroke(k.pts, EL.crawler.main, 5, 0.7 * (1 - p * p));   // half an X, waiting for the stroke that crosses it
     else stroke(k.pts.map(q => ({x: q.x, y: lerp(q.y, k.my, p)})), EL.wall.main, 6 + p * 5, 1 - p);
     ctx.restore();
   }
@@ -1900,7 +2305,7 @@ function drawInks() {
     for (const k of net.foeInk) stroke(k.pts, SIDE.b.main, 5, 0.9);
     ctx.restore();
   }
-  if (drawing) { clipHalf(true); stroke(drawing.pts, SIDE.p.main, 5, 1); ctx.restore(); }
+  if (drawing) { if (drawing.grab) stroke(drawing.pts, SIDE.p.main, 3, 0.35); else { clipHalf(true); stroke(drawing.pts, SIDE.p.main, 5, 1); ctx.restore(); } }
 }
 function drawTexts() {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
@@ -1925,12 +2330,15 @@ function render() {
   drawBarrier(G.b); drawBarrier(G.p);
   drawInks(); drawGuide();
   for (const a of G.acids) drawZone(a, false);   // acid pools, under the walls
-  for (const w of G.b.walls.concat(G.p.walls).sort((a, b) => a.y - b.y)) drawWall(w);   // nearer walls in front
+  const crawling = G.crawlers.filter(c => c.st === 'crawl');
+  for (const o of G.b.walls.concat(G.p.walls, crawling).sort((a, b) => a.y - b.y)) { if (o.dir) drawCrawler(o); else drawWall(o); }   // nearer things in front: a crawler goes behind a wall it walks up to from the far side
   for (const m of G.melts) drawMelt(m);
+  for (const c of G.crawlers) if (c.st === 'climb' || c.st === 'feed') drawCrawler(c);   // on top of the walls they are eating
   for (const a of G.acids) drawZone(a, true);    // their edges, over the walls
-  G.aim = drawing && !T.mode && G.phase === 'play' ? aimAcid(drawing.pts, 'p') : null;
+  G.aim = drawing && !drawing.grab && !T.mode && G.phase === 'play' ? aimAcid(drawing.pts, 'p') : null;
   if (G.aim) drawAim(G.aim);
   for (const d of G.shots) drawShot(d);
+  if (drawing && drawing.grab) drawFlick(drawing.pts, drawing.star);
   for (const a of G.acids) drawGlob(a);          // acid still in the air, above everything
   drawFx(); drawTexts();
   if (net.role === 'guest' && performance.now() - net.lastHost > 1500 && G.phase !== 'over') {   // nothing heard from the host for a moment
@@ -1954,8 +2362,12 @@ function fit() {
   S = w / C.W; H = nH;
   if (G && Math.abs(nH - old) > 0.01) {     // keep a duel in progress when the screen changes shape
     const k = nH / old, seen = new Set(), sy = p => { if (p && !seen.has(p)) { seen.add(p); p.y *= k; } };
-    for (const d of G.shots) { d.y *= k; d.vy = Math.sign(d.vy) * C.shotSpeed * H * (d.slow || 1); }
+    for (const d of G.shots) { d.y *= k; if (d.staged) continue; if (d.ux != null) setVel(d); else d.vy *= k; }
     for (const f of [G.p, G.b]) for (const w of f.walls) w.y *= k;
+    for (const c of G.crawlers) { c.y *= k; if (c.wy != null) c.wy *= k; }
+    for (const a of G.acids) { a.y *= k; a.sy *= k; }
+    for (const m of G.melts) m.y *= k;
+    for (const s of ['p', 'b']) if (G.xp[s]) G.xp[s].pts.forEach(sy);
     const P = G.bot.pen; if (P) for (const s of P.strokes) s.pts.forEach(sy);
     for (const q of G.fx) q.y *= k;
     for (const o of G.inks) { o.pts.forEach(sy); o.my *= k; }
@@ -2016,15 +2428,16 @@ function tutGo(step) {
     later(1.9, () => { coach('Win this match to finish training'); later(3.2, () => coach(null)); });
     return;
   }
-  G.p.slots = slots0(); G.b.slots = slots0(); G.p.walls = []; G.b.walls = []; G.shots = []; G.bot.pen = null;
+  G.p.slots = slots0(); G.b.slots = slots0(); G.p.walls = []; G.b.walls = []; G.shots = []; G.crawlers = []; G.xp = {p: null, b: null}; G.bot.pen = null;
   G.p.hp = C.hp; G.b.hp = C.hp; hud();
-  if (step === 'spear') { coach('Draw ^ to throw a Salt Ninja Star'); hint('spear', C.W / 2, 0.75, 0.3 * C.W); }
+  if (step === 'spear') { coach('Draw ^ to make a Salt Ninja Star'); hint('spear', C.W / 2, 0.75, 0.3 * C.W); }
   else { coach('Watch out!', 'warn'); hint(null); T.fire = 1; T.botNext = T.clock + 0.9; }
 }
 function botFire(x, dur, slow) {    // the training bot throws slowly enough to watch
   T.slow = slow;
   const s = 0.13 * C.W, strokes = botSpear(clamp(x, s, C.W - s), H * 0.26, s);
   for (const k of strokes) k.dur = dur / C.botPen;
+  strokes.push({flick: q => ({x: q.x, y: H}), dur: 0.22 / C.botPen, wait: 0.45});   // then flicks its star straight at you
   G.bot.pen = {strokes, i: 0, k: 0, pause: 0};
 }
 function tutBot(dt) {
@@ -2033,7 +2446,7 @@ function tutBot(dt) {
 }
 function tutFoeShot(d) {            // lesson spears are slow; the red lane shows where to block
   if (T.step === 'match') return;
-  d.slow = T.slow; d.vy *= T.slow;
+  d.slow = T.slow; setVel(d);
   if (T.step === 'wall') { T.lane = d; coach('Swipe sideways to raise a Silica Wall'); hint('wall', clamp(d.x, 0.22 * C.W, 0.78 * C.W), 0.7, 0.34 * C.W); }
 }
 function tutTick(dt) {
@@ -2044,7 +2457,11 @@ function tutTick(dt) {
 function tutMiss() {                // a stroke that made nothing: show the move again
   if (T.step === 'match' || !T.hint) return;
   T.hintT = 0; T.hold = T.clock + 1.4;
-  coach(T.hint.kind === 'spear' ? 'Almost! Up to one point, then down' : 'Almost! One quick sideways swipe', 'warn');
+  coach(T.hint.kind === 'spear' ? 'Almost! Up to one point, then down' : T.hint.kind === 'flick' ? 'Start on the star, then flick it up' : 'Almost! One quick sideways swipe', 'warn');
+}
+function tutStage(d) {             // the ^ made a star: now teach the flick
+  T.idle = T.clock;
+  if (T.step === 'spear' && !T.thrown) { coach('Now flick the star up at the bot'); hint('flick', d.x, d.y / H, 0.24 * H); }
 }
 function tutCast(card, o) {
   T.idle = T.clock;
@@ -2094,6 +2511,7 @@ function awardChest() {             // saved the moment you win, before anything
 function hintPath(h) {
   const s = h.s, y = h.fy * H, P = a => a.map(([u, v]) => ({x: h.x + u * s, y: y + v * s}));
   if (h.kind === 'spear') return P([[-0.42, 0.26], [-0.21, 0], [0, -0.26], [0.21, 0], [0.42, 0.26]]);
+  if (h.kind === 'flick') return P([[0, 0], [0, -1]]);
   return P([[-0.5, 0], [0.5, 0]]);
 }
 function partial(P, k) {            // the first k (0..1) of a path, by length
@@ -2119,9 +2537,9 @@ function drawGuide() {
   }
   const h = T.hint;
   if (!h || drawing || T.clock < T.quiet) return;
-  const P = hintPath(h), dur = h.kind === 'spear' ? 1.1 : 0.7, cyc = dur + 1, t = T.hintT % cyc, k = clamp(t / dur, 0, 1), e = k < 0.5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2, a = t < cyc - 0.45 ? 1 : (cyc - t) / 0.45;
+  const P = hintPath(h), dur = h.kind === 'spear' ? 1.1 : h.kind === 'flick' ? 0.45 : 0.7, cyc = dur + 1, t = T.hintT % cyc, k = clamp(t / dur, 0, 1), e = k < 0.5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2, a = t < cyc - 0.45 ? 1 : (cyc - t) / 0.45;
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.setLineDash([2, 9]); ctx.lineDashOffset = -T.clock * 12; ctx.strokeStyle = EL[h.kind].dark; ctx.globalAlpha = 0.6; ctx.lineWidth = 3.5;
+  ctx.setLineDash([2, 9]); ctx.lineDashOffset = -T.clock * 12; ctx.strokeStyle = EL[h.kind === 'flick' ? 'spear' : h.kind].dark; ctx.globalAlpha = 0.6; ctx.lineWidth = 3.5;
   ctx.beginPath(); P.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke();
   ctx.restore();
   const part = partial(P, e), tip = part[part.length - 1];
@@ -2132,13 +2550,13 @@ function drawGuide() {
 }
 
 // home: the chest, your materials, your cards
-const LEARN = ['New moves in the lab', '^ throws a Salt Ninja Star. A sideways swipe raises a Silica Wall.', 'Learn the moves'];
+const LEARN = ['New moves in the lab', '^ makes a Salt Ninja Star: flick it to throw. A sideways swipe raises a Silica Wall.', 'Learn the moves'];
 const HOME = {
   spear: LEARN, wall: LEARN, match: LEARN,
   chest: ['Training complete', 'You earned your first chest.', ''],
   craft: ['Materials ready', 'Craft card copies from your elements in the Lab.', 'Go to the Lab'],
   upgrade: ['Copies ready', 'Spend copies to upgrade a card.', 'Upgrade a card'],
-  done: ['Ready to fight?', 'Throw salt stars, raise walls, dissolve theirs with acid.', 'Battle']
+  done: ['Ready to fight?', 'Throw salt stars, raise walls, and eat theirs with acid.', 'Battle']
 };
 const cardIcon = (card, cls = '') => `<span class="card-ic ${card} ${cls}">${hexFace(card)}</span>`;   // a tiny copy of the card's hexagon face
 function goHome() {
@@ -2153,7 +2571,7 @@ function renderHome() {
   c.className = ''; c.hidden = st !== 'chest'; $('hmTip').hidden = st !== 'chest'; $('rays').className = '';
   $('loot').hidden = st !== 'craft'; if (st === 'craft') lootUI(ob.mats, false);
   const dk = $('deck'); dk.hidden = !(st === 'upgrade' || st === 'done' || tut);
-  dk.innerHTML = KINDS.map(k => `<div class="dcard">${cardIcon(k)}<div><b>${CARDS[k].name}</b><small>${k === 'acid' ? 'Dissolves walls · flick up' : `Lv ${ob.lvl[k]} · ${CARDS[k].stat} ${stat(k, ob.lvl[k])} · ${k === 'spear' ? 'draw ^' : 'swipe'}`}</small></div></div>`).join('');
+  dk.innerHTML = KINDS.map(k => `<div class="dcard">${cardIcon(k)}<div><b>${CARDS[k].name}</b><small>${k === 'acid' ? 'Dissolves walls · flick up' : k === 'crawler' ? 'Eats a wall · draw an X' : `Lv ${ob.lvl[k]} · ${CARDS[k].stat} ${stat(k, ob.lvl[k])} · ${k === 'spear' ? 'draw ^, flick' : 'swipe'}`}</small></div></div>`).join('');
   const g = $('hmGo'); g.hidden = !go; g.textContent = go; g.classList.toggle('pulse', st !== 'done');
   $('hmRow').hidden = !(st === 'done' || tut); $('hmBuild').hidden = !ob.got; $('hmBattle').hidden = !tut; $('hmDuel').hidden = net.state === 'off';
   $('hmAgain').hidden = st !== 'done';
@@ -2212,14 +2630,25 @@ const ACIDART = `<svg viewBox="0 0 120 100" aria-hidden="true">
   <path d="M60 14C50 30 42 44 42 57a18 18 0 0 0 8 15" fill="none" stroke="#d9ffab" stroke-width="3.5" stroke-linecap="round" opacity=".8"/>
   <path d="M50 52c3-6 9-9 15-8" fill="none" stroke="#2f6b0e" stroke-width="2" stroke-linecap="round" opacity=".55"/><circle cx="68" cy="62" r="5" fill="none" stroke="#d9ffab" stroke-width="2" opacity=".8"/>
   <g fill="none" stroke="#f0ffe0" stroke-width="1.4" opacity=".85"><circle cx="30" cy="82" r="3"/><circle cx="88" cy="84" r="2.4"/><circle cx="74" cy="79" r="1.8"/><circle cx="96" cy="44" r="2.4"/><circle cx="24" cy="36" r="1.8"/><circle cx="90" cy="26" r="1.4"/></g></svg>`;
-const cardArt = k => k === 'spear' ? `<img src="${FLUR}" alt="">` : k === 'acid' ? ACIDART : WALLART;
+const CRAWLART = `<svg viewBox="0 0 120 100" aria-hidden="true">
+  <ellipse cx="60" cy="88" rx="34" ry="7" fill="#0b2a10" opacity=".45"/>
+  <g fill="none" stroke="#0f4a28" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"><path d="M44 46L24 36 16 50M42 58L20 58 12 72M46 70L28 80 24 92M76 46L96 36 104 50M78 58L100 58 108 72M74 70L92 80 96 92"/></g>
+  <ellipse cx="60" cy="60" rx="24" ry="28" fill="#5fd17f" stroke="#0f4a28" stroke-width="3"/>
+  <path d="M40 58c12-6 28-6 40 0M41 72c12-5 26-5 38 0" fill="none" stroke="#0f4a28" stroke-width="2" opacity=".55"/>
+  <ellipse cx="54" cy="52" rx="9" ry="7" fill="#e6ffb8" opacity=".75"/>
+  <ellipse cx="60" cy="28" rx="14" ry="11" fill="#2a9d5c" stroke="#0f4a28" stroke-width="3"/>
+  <path d="M53 18c-4-6-2-11 3-13M67 18c4-6 2-11-3-13" fill="none" stroke="#0f4a28" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="54" cy="27" r="4" fill="#fff"/><circle cx="66" cy="27" r="4" fill="#fff"/><circle cx="54" cy="26" r="2" fill="#10231a"/><circle cx="66" cy="26" r="2" fill="#10231a"/>
+  <g fill="#8fdc3e" stroke="#2f6b0e" stroke-width="1"><circle cx="30" cy="22" r="2.6"/><circle cx="94" cy="26" r="2"/><circle cx="88" cy="88" r="2.4"/></g></svg>`;
+const cardArt = k => k === 'spear' ? `<img src="${FLUR}" alt="">` : k === 'acid' ? ACIDART : k === 'crawler' ? CRAWLART : WALLART;
 const INFO = {
-  spear: {desc: 'A spinning ninja star of salt crystal. It hits the first wall or player in its path.', cast: 'Draw ^'},
+  spear: {desc: 'A spinning ninja star of salt crystal. Draw ^ and it waits where you drew it; start a swipe on it to throw it that way. It hits the first wall, crawler or player in its path.', cast: 'Draw ^, then flick'},
   wall: {desc: 'A ridge of ivory quartz that rumbles up out of the floor. It stays standing, blocking salt stars, until they break it.', cast: 'Swipe sideways'},
-  acid: {desc: 'Hydrofluoric acid eats silica. Lobbed over everything, it splashes a pool that dissolves every Silica Wall it touches, yours too, and no wall can stand there until it fades.', cast: 'Flick up'}
+  acid: {desc: 'Hydrofluoric acid eats silica. Lobbed over everything, it splashes a pool that dissolves every Silica Wall it touches, yours too, and no wall can stand there until it fades.', cast: 'Flick up'},
+  crawler: {desc: 'A little acid beast. It crawls straight at the other side, and a Salt Ninja Star can squash it on the way. On the first wall it reaches it climbs up, eats the wall and bursts, and no wall can stand in its acid for 7 seconds.', cast: 'Draw an X'}
 };
 // Cards are hexagons: a bevelled silver frame around a scene for each card (ice under an aurora; earth at dusk)
-const HXC = {spear: ['#08122e', '#1b305e', '#3d5c93', '#f3eeff'], wall: ['#1a1009', '#4a2b13', '#a3682d', '#ffc77a'], lock: ['#1f2933', '#2b3744', '#3c4a59', '#8796a6'], acid: ['#06140a', '#123d1d', '#2f7330', '#d6ff8a']};
+const HXC = {spear: ['#08122e', '#1b305e', '#3d5c93', '#f3eeff'], wall: ['#1a1009', '#4a2b13', '#a3682d', '#ffc77a'], lock: ['#1f2933', '#2b3744', '#3c4a59', '#8796a6'], acid: ['#06140a', '#123d1d', '#2f7330', '#d6ff8a'], crawler: ['#04140d', '#0d3a25', '#1f7a4a', '#b4ffcf']};
 const hexD = s => 'M' + [[0, -1], [0.866, -0.5], [0.866, 0.5], [0, 1], [-0.866, 0.5], [-0.866, -0.5]].map(([x, y]) => (50 + x * 57.735 * s).toFixed(2) + ' ' + (57.735 + y * 57.735 * s).toFixed(2)).join('L') + 'Z';
 const SPECK = [[18, 30, 1.3], [72, 22, 1], [84, 44, 1.5], [28, 58, 0.9], [62, 70, 1.1], [16, 76, 1.2], [80, 80, 0.9], [44, 26, 0.8], [90, 62, 1]];
 const HXDECO = {
@@ -2235,6 +2664,9 @@ const HXDECO = {
   acid: `<path d="M8 40c10-8 22-8 30 0M60 30c10-8 24-6 32 2" fill="none" stroke="#c8ff8a" stroke-width="1" opacity=".3"/>
     ${SPECK.map(([x, y, r]) => `<circle cx="${x}" cy="${y + 6}" r="${r * 1.5}" fill="none" stroke="#e2ffc0" stroke-width=".5" opacity=".7"/>`).join('')}
     <ellipse cx="50" cy="100" rx="46" ry="10" fill="#7bd331" opacity=".35"/><path d="M0 104c18-6 34-6 50-2s32 4 50-2v14H0z" fill="#0b2a10" opacity=".6"/>`,
+  crawler: `<path d="M6 34c12-6 24-4 32 4M62 26c12-6 24-4 32 4" fill="none" stroke="#b4ffcf" stroke-width="1" opacity=".3"/>
+    ${SPECK.map(([x, y, r]) => `<circle cx="${x}" cy="${y + 6}" r="${r * 1.2}" fill="#9bf5bf" opacity=".35"/>`).join('')}
+    <path d="M0 98c16-8 30-4 44 2s34 6 56-4v20H0z" fill="#062816" opacity=".65"/><ellipse cx="50" cy="96" rx="40" ry="8" fill="#2a9d5c" opacity=".3"/>`,
   lock: `<path d="M41 56v-6a9 9 0 0 1 18 0v6" fill="none" stroke="#8796a6" stroke-width="3.2"/><rect x="36" y="55" width="28" height="21" rx="4" fill="#8796a6"/><circle cx="50" cy="64" r="2.6" fill="#2b3744"/><path d="M50 65.5v4.5" stroke="#2b3744" stroke-width="2.4" stroke-linecap="round"/>
     <path d="${hexD(0.8)}" fill="none" stroke="#8796a6" stroke-width=".8" stroke-dasharray="3 3" opacity=".6"/>`
 };
@@ -2287,6 +2719,7 @@ function cardsUI() {                // just the cards: art and name; tap one for
 }
 const secs = v => (Math.round(v * 10) / 10) + ' s';
 function statRows(k) {              // what the sheet lists, at your level (and the next one, in green)
+  if (k === 'crawler') { const K = CARDS.crawler; return [['Crawls', `${Math.round(K.speed * 100)}% of the arena a second`, ''], ['Eats a wall in', secs(K.climb + K.feed), ''], ['Acid', `${Math.round(K.radius * 2 / C.W * 100)}% of the arena wide`, ''], ['No walls for', secs(K.zone), ''], ['Reload time', secs(K.cd), ''], ['Cast', INFO.crawler.cast, ''], ['Weak to', 'Salt Ninja Stars', '']]; }
   if (k === 'acid') { const cd = CARDS.acid; return [['Splash', `${Math.round(cd.radius * 2 / C.W * 100)}% of the arena wide`, ''], ['Lasts', secs(cd.zone), ''], ['Reload time', secs(cd.cd), ''], ['Cast', INFO.acid.cast, ''], ['Affects', 'Silica Walls only', '']]; }
   const lv = ob.lvl[k], v = stat(k, lv), nx = lv < MAXLV ? stat(k, lv + 1) : null, cd = CARDS[k], need = Object.entries(cd.need).map(([m, q]) => q + ' ' + m).join(' + ');
   const up = x => x == null ? '' : `→ ${x}`;
@@ -2404,6 +2837,9 @@ window.LF = {
   cast: (s, card, x, y) => cast(G[s], card, x, y), castShot: (s, el, x, y) => cast(G[s], 'spear', x, y), castWall: (s, el, cx, y) => cast(G[s], 'wall', cx, y),
   addMark: (s, pts) => { const g = gesture(pts, s); return g.card ? cast(G[s], g.card, g.x, g.y, g.sx, g.sy) : g; },
   get RG() { return RG; }, wallUp, aimAcid, touches, castAcid: (s, x, y, sx, sy) => cast(G[s], 'acid', x, y, sx, sy),
+  aimX, readMark, release: pts => release(pts), flickStar: pts => flickStar(pts), launch: (s, ux, uy) => launch(G[s], ux, uy), stagedOf: s => stagedOf(G[s]), stars: s => G.shots.filter(d => d.staged && d.own === s), crawlPos, eatOf, lead,
+  shoot: (s, x, y, ux = 0, uy = s === 'p' ? -1 : 1) => cast(G[s], 'spear', x, y) && (net.role === 'guest' && s === 'p' ? netThrow(ux, uy) : launch(G[s], ux, uy)),   // draw a star and throw it at once
+  crawl: (s, x, y) => cast(G[s], 'crawler', x, y),
   reset: seed => reset(seed), manual: on => { manual = on; }, bot: on => { botOn = on; },
   step(sec, fps = 60) { const n = Math.round(sec * fps); for (let i = 0; i < n; i++) tick(1 / fps); render(); slotUI(); },
   toScreen(x, y) { const r = cv.getBoundingClientRect(); return {x: r.left + x * r.width / C.W, y: r.top + y * r.height / H}; },
