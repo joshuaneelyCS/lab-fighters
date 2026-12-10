@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Lab Fighters</title>
-<meta name="claude:search" content="A one-thumb lab duel for phones on a white laboratory floor: draw shapes to cast Glass, Metal and Acid against a bot, or duel a friend live from another phone. A guided first fight, a reward crate of atoms, and a Construct Lab that turns atoms into new walls. Triangle throws a glass shard, square a metal cube, circle an acid ball; a bracket shape raises a glass wall, three sideways lines a metal wall, a dome an acid wall. Metal smashes glass, glass blocks acid, acid corrodes metal: double damage one way, half the other. Lines stay on the board for three seconds so shapes can be built stroke by stroke. Arcade gesture-casting game, rock-paper-scissors elements, mobile canvas prototype.">
+<meta name="claude:search" content="A one-thumb lab duel for phones on a white laboratory floor: draw ^ to throw a Salt Crystal Spear (NaCl) at your opponent, swipe sideways to raise an Earth Wall (SiO2) that blocks spears until it breaks. Every cast holds one of four shared cooldown slots. A short tutorial ends in a first chest of elements (sodium, chlorine, silicon, oxygen); craft card copies from them and spend copies to upgrade card levels in the Lab. Duel a bot, or a friend live from another phone. Arcade gesture-casting game, mobile canvas prototype.">
 <meta name="theme-color" content="#eef2f3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@500;600&display=swap">
 <style>
 /* VOICE  occasion: a fast arcade duel, loud in its effects, calm and readable in its frame
-   IDEA   a clean white lab bench seen from above: you sketch symbols, they turn into glass, steel and acid
-   PICTURE the live arena: white tiles, marker lines, shards, cubes and acid balls, glass panes, steel plates, acid domes
-   COLOUR white tile floor; you in hazard orange #f2640f, the bot in violet #7a4cf0; glass teal, metal steel, acid green
+   IDEA   a clean white lab bench seen from above: one thumb stroke throws a salt crystal spear or raises an earth wall
+   PICTURE the live arena: white tiles, marker strokes, faceted salt spears, slabs of earth bursting up from the floor
+   COLOUR white tile floor; you in hazard orange #f2640f, the bot in violet #7a4cf0; salt blue-grey #4f7db3, earth brown #b0773a
    TYPE   Barlow Condensed 700-800 for names and results, Barlow for small text
-   LAYOUT one screen on every device: bot plate, arena filling the middle, your plate, shape legend */
-:root{color-scheme:light;--bg:#eef2f3;--ink:#1c2a31;--dim:#5d6e76;--edge:#d0dade;--you:#f2640f;--bot:#7a4cf0;--glass:#159bb3;--metal:#5f6f82;--acid:#3f9c12;--water:#2b78e4}
+   LAYOUT one screen on every device: bot plate, arena filling the middle, your plate with four cooldown slots */
+:root{color-scheme:light;--bg:#eef2f3;--ink:#1c2a31;--dim:#5d6e76;--edge:#d0dade;--you:#f2640f;--bot:#7a4cf0;--spear:#4f7db3;--wall:#b0773a}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);overflow:hidden;overscroll-behavior:none}
 body{font:500 15px/1.3 Barlow,system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
@@ -32,8 +32,6 @@ body{font:500 15px/1.3 Barlow,system-ui,-apple-system,sans-serif;-webkit-user-se
 .hud.you{min-height:30px;gap:10px}
 .bar.mine{flex:1}
 .bar.mine .hp{flex:1;width:auto;height:12px}
-.cds.one{display:flex;gap:4px;min-height:25px}
-.cds.one .cd.ready{display:none}
 .hp{position:relative;width:clamp(84px,30vw,128px);height:10px;border-radius:2px;transform:skewX(-20deg);background:#1c2a3114;overflow:hidden}
 .hp b,.hp i{position:absolute;top:0;bottom:0;left:0;width:100%}
 .hp b{background:#1c2a3140;transition:width .45s .12s ease-out}
@@ -41,16 +39,22 @@ body{font:500 15px/1.3 Barlow,system-ui,-apple-system,sans-serif;-webkit-user-se
 .hpn{min-width:2.1em;font:700 17px/1 'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .you{--c:var(--you)}
 .bot{--c:var(--bot)}
-.cds{flex:none;display:grid;grid-template-columns:repeat(3,25px);gap:3px 4px}
-.cd{position:relative;width:25px;height:25px;border-radius:50%;display:grid;place-items:center;color:var(--dim);background:conic-gradient(var(--c) calc(var(--p,1)*1turn),#1c2a3114 0)}
-.cd::before{content:"";position:absolute;inset:2.5px;border-radius:50%;background:var(--bg)}
-.cd svg{position:relative;width:16px;height:11px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:.55}
-.cd.ready svg{opacity:1}
-.cd.glass{--c:var(--glass)}.cd.metal{--c:var(--metal)}.cd.acid{--c:var(--acid)}.cd.water{--c:var(--water)}
-.cd.ready{color:var(--c)}
-.cd.up{box-shadow:0 0 0 2.5px color-mix(in srgb,var(--c) 30%,transparent)}
-.cd.deny{animation:deny .32s}
-@keyframes deny{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.slots{flex:none;display:flex;gap:5px}
+.slot{--c:#1c2a31;position:relative;width:38px;height:38px;border-radius:50%;display:grid;place-content:center;justify-items:center;color:var(--c)}
+.slot::before{content:"";position:absolute;inset:0;border-radius:50%;border:1.5px dashed #1c2a3133}
+.slot.on{background:conic-gradient(var(--c) calc(var(--p,1)*1turn),color-mix(in srgb,var(--c) 20%,transparent) 0)}
+.slot.on::before{inset:3px;border:0;background:var(--bg)}
+.slot svg{position:relative;width:17px;height:11px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.slot b{position:relative;font:800 14px/1 'Barlow Condensed',system-ui,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+.slot:not(.on) svg,.slot:not(.on) b{display:none}
+.slot.spear{--c:var(--spear)}.slot.wall{--c:var(--wall)}
+.slots.full .slot{animation:full .55s}
+.slots.full .slot::before{border-color:#e0364c}
+@keyframes full{0%,100%{transform:none}30%{transform:scale(1.15);box-shadow:0 0 0 3px #e0364c66}}
+.hud.bot .slots{gap:3px}
+.hud.bot .slot{width:24px;height:24px}
+.hud.bot .slot svg{width:13px;height:9px}
+.hud.bot .slot b{display:none}
 #mute{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--edge);background:#fff;color:var(--dim);display:grid;place-items:center;padding:0;cursor:pointer;touch-action:manipulation}
 #mute svg{width:22px;height:22px}
 #mute .off,#mute.muted .on{display:none}
@@ -59,24 +63,12 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 #stage{position:relative;display:grid;place-items:center;min-height:0;overflow:hidden}
 #arena{position:relative;border-radius:16px;overflow:hidden;background:#f7f9fa;box-shadow:0 0 0 1px #c7d3d8,0 0 0 5px #fff,0 12px 30px #1c2a3122}
 #cv{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
-.legend{display:grid;grid-template-columns:repeat(3,1fr);gap:0 6px;font-size:12.5px;color:var(--dim);padding-bottom:2px}
-.legend .el{display:grid;justify-items:center;gap:1px}
-.legend .el>b{font:700 15px/1.1 'Barlow Condensed',system-ui,sans-serif;color:var(--c)}
-.legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-.legend svg{width:22px;height:14px;color:var(--c);fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
-.legend .rule{grid-column:1/-1;margin:4px 0 0;text-align:center;font-size:12px;line-height:1.35}
-.legend .rule b{color:var(--ink);font-weight:600}
-.legend .rule span{display:inline;white-space:nowrap}
-.glass{--c:var(--glass)}
-.metal{--c:var(--metal)}
-.acid{--c:var(--acid)}
 #banner{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;opacity:0;text-shadow:0 0 3px #fff,0 2px 16px #fff}
 #banner.go{animation:ban 1.8s ease-out forwards}
 #banner small{font:700 17px/1 'Barlow Condensed',system-ui,sans-serif;color:var(--dim)}
 #banner strong{display:block;margin:6px 0 8px;font:800 clamp(28px,9.5vw,44px)/1 'Barlow Condensed',system-ui,sans-serif}
-#banner .g{color:var(--glass)}
-#banner .m{color:var(--metal)}
-#banner .a{color:var(--acid)}
+#banner .s{color:var(--spear)}
+#banner .w{color:var(--wall)}
 #banner em{font:600 15px/1 Barlow,system-ui,sans-serif;font-style:normal}
 @keyframes ban{0%{opacity:0;transform:scale(1.12)}12%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0}}
 #over{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;background:radial-gradient(circle,#ffffffcc,#eef2f3f4)}
@@ -121,7 +113,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .sheet .stack{display:grid;gap:8px;justify-content:center}
 .btn[hidden]{display:none}
 #invite span{flex:1;overflow:hidden;text-overflow:ellipsis}
-/* ---------- first run: coach, home, reward crate, Construct Lab ---------- */
+/* ---------- first run: coach, home, the first chest, the Lab ---------- */
 #coach{position:absolute;left:50%;top:calc(50% + 12px);transform:translateX(-50%);max-width:calc(100% - 24px);padding:8px 15px;border-radius:999px;background:#fffffff2;box-shadow:0 0 0 1.5px #f2640f73,0 6px 18px #1c2a3124;font:800 19px/1.1 'Barlow Condensed',system-ui,sans-serif;color:var(--ink);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;pointer-events:none;z-index:2}
 #coach[hidden]{display:none}
 #coach.ok{color:#2b7408;box-shadow:0 0 0 2px #45a91573,0 6px 18px #1c2a3124}
@@ -163,11 +155,11 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 @keyframes shake{0%,100%{transform:none}15%{transform:rotate(-6deg) scale(1.04)}30%{transform:rotate(5deg) scale(1.06)}45%{transform:rotate(-4deg) scale(1.08)}60%{transform:rotate(3deg) scale(1.1)}80%{transform:rotate(-1deg) scale(1.12)}}
 .tip{margin:8px 0 0;font:800 18px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--you);animation:seam 1.1s ease-in-out infinite}
 .tip[hidden]{display:none}
-.at-Si{--c:#1aa3bb}.at-O{--c:#e0464f}
+.at-Na{--c:#e39b16}.at-Cl{--c:#3f9c12}.at-Si{--c:#1aa3bb}.at-O{--c:#e0464f}
 .atom{position:relative;flex:none;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 34% 30%,#fff 0 18%,color-mix(in srgb,var(--c) 24%,#fff) 72%);box-shadow:inset 0 0 0 3px var(--c),0 5px 14px color-mix(in srgb,var(--c) 35%,transparent);color:color-mix(in srgb,var(--c) 72%,#000);font:800 22px/1 'Barlow Condensed',system-ui,sans-serif}
 .atom::after{content:"";position:absolute;inset:-5px 7px;border-radius:50%;border:1.5px solid color-mix(in srgb,var(--c) 55%,transparent);transform:rotate(-32deg)}
-.atom.sm{width:40px;height:40px;font-size:17px}
-.atom.sm::after{inset:-4px 5px}
+.atom.xs{width:28px;height:28px;font-size:13px;box-shadow:inset 0 0 0 2px var(--c)}
+.atom.xs::after{inset:-3px 4px;border-width:1px}
 .atom.fly{position:fixed;z-index:60;margin:0;pointer-events:none}
 #loot{position:relative;display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
 #loot[hidden]{display:none}
@@ -176,11 +168,14 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .loot b{font:700 19px/1 'Barlow Condensed',system-ui,sans-serif}
 .loot .q{font:800 30px/1 'Barlow Condensed',system-ui,sans-serif;color:color-mix(in srgb,var(--c) 80%,#000)}
 @keyframes lootIn{0%{opacity:0;transform:translateY(46px) scale(.3)}100%{opacity:1;transform:none}}
-.kcard{position:relative;display:flex;align-items:center;gap:14px;width:min(330px,86vw);padding:14px 16px;border-radius:18px;background:#fff;box-shadow:0 0 0 1px var(--edge),0 12px 26px #1c2a311c;text-align:left}
-.kcard[hidden]{display:none}
-.kcard svg{flex:none;width:78px;height:34px}
-.kcard b{display:block;font:800 23px/1 'Barlow Condensed',system-ui,sans-serif}
-.kcard small{font-size:13.5px;color:var(--dim)}
+.deck{display:grid;gap:8px;width:min(330px,86vw)}
+.deck[hidden]{display:none}
+.dcard{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:16px;background:#fff;box-shadow:0 0 0 1px var(--edge),0 10px 22px #1c2a3114;text-align:left}
+.dcard b{display:block;font:800 21px/1 'Barlow Condensed',system-ui,sans-serif}
+.dcard small{font-size:13.5px;color:var(--dim)}
+.card-ic{flex:none;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 13%,#fff);box-shadow:inset 0 0 0 2px var(--c);color:var(--c)}
+.card-ic svg{width:26px;height:17px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.card-ic.spear{--c:var(--spear)}.card-ic.wall{--c:var(--wall)}
 .hm-bot{display:grid;justify-items:center;gap:10px}
 .big{min-width:min(260px,80vw);min-height:64px;padding:0 30px;border:0;border-radius:18px;background:linear-gradient(#ff8a45,#f25a0a);color:#fff;font:800 29px/1 'Barlow Condensed',system-ui,sans-serif;text-shadow:0 1px 0 #a33a05;box-shadow:0 6px 0 #a8410a,0 14px 30px #f25a0a44;cursor:pointer;touch-action:manipulation}
 .big:active{transform:translateY(4px);box-shadow:0 2px 0 #a8410a}
@@ -188,7 +183,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .big[hidden]{display:none}
 .pulse{animation:pulse 1.5s ease-in-out infinite}
 @keyframes pulse{50%{box-shadow:0 6px 0 #a8410a,0 0 0 9px #f2640f26,0 14px 30px #f25a0a55}}
-.hm-row{display:flex;gap:8px;justify-content:center}
+.hm-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .hm-row[hidden]{display:none}
 .hm-row .btn{min-width:min(150px,40vw)}
 .linkish{border:0;background:none;padding:4px 8px;color:var(--dim);font:600 13px/1.2 Barlow,system-ui,sans-serif;text-decoration:underline;cursor:pointer;touch-action:manipulation}
@@ -196,37 +191,39 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .bd-top{display:flex;align-items:center;gap:12px}
 .bd-top .btn{min-height:40px;padding:0 12px;font-size:17px}
 .bd-top h1{font-size:30px}
-.recipe{align-self:center;justify-self:center;width:min(380px,100%);border-radius:22px;background:#fff;box-shadow:0 0 0 1px var(--edge),0 16px 40px #1c2a311c;overflow:hidden}
-.rc-art{position:relative;height:clamp(118px,21vh,168px);display:grid;place-items:center;background:radial-gradient(circle at 50% 62%,#ddf6fb,#f7f9fa 72%);border-bottom:1px solid var(--edge)}
-.rc-art svg{width:88%;height:84%;transition:filter .4s}
-.recipe:not(.made) .rc-art svg{filter:grayscale(1) opacity(.45)}
-.rc-art .stamp,.rc-art .lock{position:absolute;right:12px;top:10px;padding:4px 10px;border-radius:9px;font:800 19px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase}
-.rc-art .lock{color:var(--dim);background:#fff;box-shadow:0 0 0 1px var(--edge)}
-.rc-art .stamp{border:3px solid var(--you);background:#fffffff2;color:var(--you);transform:rotate(-8deg);opacity:0}
-.recipe.made .stamp{opacity:1}
-.recipe.made .lock{display:none}
-.recipe.anim .stamp{animation:stamp .45s .55s cubic-bezier(.2,1.5,.4,1) backwards}
-.recipe.anim .rc-art::after{content:"";position:absolute;inset:0;background:radial-gradient(circle,#fff,#fff0 70%);opacity:0;animation:flash .8s .35s ease-out}
-@keyframes stamp{0%{opacity:0;transform:rotate(-8deg) scale(2.3)}100%{opacity:1;transform:rotate(-8deg)}}
-@keyframes flash{0%{opacity:1}100%{opacity:0}}
-.rc-body{display:grid;gap:10px;padding:14px 16px 16px}
-.rc-name{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.rc-name b{font:800 29px/1 'Barlow Condensed',system-ui,sans-serif}
-.tag{padding:5px 8px;border-radius:7px;background:#ddf6fb;color:#0d7385;font:700 13px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase}
-.rc-desc{margin:0;color:var(--dim);font-size:14.5px;line-height:1.35}
-.rc-desc svg{width:24px;height:16px;vertical-align:-3px;color:var(--you)}
-.rc-lbl{margin:2px 0 -2px;font:700 13px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
-.need{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.need li{display:flex;align-items:center;gap:12px;padding:6px 14px 6px 6px;border-radius:14px;background:#f2f6f7;transition:opacity .3s}
-.need .nm{flex:1;font:700 19px/1 'Barlow Condensed',system-ui,sans-serif}
-.need .cnt{font:800 24px/1 'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
-.need .cnt small{font-size:16px;color:var(--dim)}
-.need li.ok .cnt{color:#2b7408}
-.need li.short .cnt{color:#c0262d}
-.need li.spent{opacity:.5}
-#bdGo{width:100%;margin-top:4px}
+.lab{display:grid;align-content:start;gap:8px;overflow:auto;padding:2px 2px 6px;width:min(420px,100%);justify-self:center}
+.lab-h{margin:6px 0 0;font:800 15px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
+.lab-h small{margin-left:6px;font:600 13px/1 Barlow,system-ui,sans-serif;letter-spacing:0;text-transform:none}
+.lgrp{display:grid;gap:8px}
+.lrow{display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:#fff;box-shadow:0 0 0 1px var(--edge),0 8px 20px #1c2a3112}
+.lmid{flex:1;display:grid;gap:5px}
+.lmid>b{font:800 20px/1.05 'Barlow Condensed',system-ui,sans-serif}
+.fm{font:700 14px/1 Barlow,system-ui,sans-serif;color:var(--dim)}
+.mts{display:flex;flex-wrap:wrap;gap:6px}
+.mt{display:inline-flex;align-items:center;gap:5px;padding:3px 9px 3px 3px;border-radius:999px;background:#f2f6f7}
+.mt b{font:800 17px/1 'Barlow Condensed',system-ui,sans-serif}
+.mt small{font-size:12px;color:var(--dim)}
+.mt.ok b{color:#2b7408}.mt.short b{color:#c0262d}
+.lend{display:grid;justify-items:end;gap:6px}
+.own{font:800 20px/1 'Barlow Condensed',system-ui,sans-serif;color:var(--dim)}
+.own i{display:inline-block;font-style:normal;color:var(--ink)}
+.lrow .btn{min-width:92px;background:var(--you)}
+.btn.pulse{animation:pulse2 1.4s ease-in-out infinite}
+@keyframes pulse2{50%{box-shadow:0 0 0 7px #f2640f38}}
+.st{font-size:14.5px;color:var(--dim)}
+.st b{color:var(--ink);font-weight:700}
+.st .upv{color:#2b7408}
+.cost{font-size:13.5px;color:var(--dim)}
+.cost b{font-weight:700}
+.cost.ok b{color:#2b7408}.cost.short b{color:#c0262d}
+.lv{display:inline-block;margin-left:4px;padding:2px 7px;border-radius:7px;background:#f2f6f7;font-size:15px;vertical-align:2px}
+.lv i{font-style:normal}
+.lrow.made .own i,.lrow.leveled .lv{animation:bump .5s cubic-bezier(.2,1.6,.4,1)}
+@keyframes bump{40%{transform:scale(1.5)}}
+.lab-bot{display:grid;gap:8px;justify-items:center}
+.lab-bot .big[hidden]{display:none}
 .scr .note{margin:0;text-align:center;color:var(--dim);font-size:14px;min-height:1.3em}
-@media (prefers-reduced-motion:reduce){#banner.go{animation-name:fade}.cd.deny{animation:none}.hp b,.hp i{transition:none}#crate,#crate::before,.tip,.pulse,#rays.on{animation:none}#rays.on{opacity:.5}}
+@media (prefers-reduced-motion:reduce){#banner.go{animation-name:fade}.slots.full .slot,.btn.pulse,.lrow .lv,.lrow .own i{animation:none}.hp b,.hp i{transition:none}#crate,#crate::before,.tip,.pulse,#rays.on{animation:none}#rays.on{opacity:.5}}
 @keyframes fade{0%,70%{opacity:1}100%{opacity:0}}
 </style>
 </head>
@@ -237,8 +234,6 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
   <symbol id="i-leave" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
   <symbol id="g-bot" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="4" y="7.5" width="16" height="12" rx="3.5"/><path d="M12 7.5V4"/></g><circle cx="12" cy="3.2" r="1.6" fill="currentColor"/><circle cx="9" cy="13.5" r="1.7" fill="currentColor"/><circle cx="15" cy="13.5" r="1.7" fill="currentColor"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" d="M3 11.5 12 4l9 7.5M5.5 9.8V20h13V9.8M10 20v-5.5h4V20"/></symbol>
-  <symbol id="s-w" viewBox="0 0 24 16"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M2 3l5 10 5-7 5 7 5-10"/></symbol>
-  <symbol id="s-wide" viewBox="0 0 80 34"><rect x="3" y="21" width="74" height="5" rx="2.5" fill="#1c2a3114"/><rect x="3" y="15" width="4" height="13" rx="1.5" fill="#0d7385"/><rect x="73" y="15" width="4" height="13" rx="1.5" fill="#0d7385"/><rect x="3" y="10" width="74" height="9" rx="2" fill="#bceef8" stroke="#0d7385" stroke-width="1.8"/><path d="M14 17l5-5M20 17l5-5M50 17l5-5" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></symbol>
 </svg>
 <main id="app">
   <header class="hud bot" id="foeH" aria-label="Lab Bot">
@@ -249,7 +244,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
         <div class="bar"><div class="hp" id="hpBot" role="meter" aria-label="Lab Bot health" aria-valuemin="0" aria-valuemax="250" aria-valuenow="250"><b></b><i></i></div><span class="hpn" id="hpBotN">250</span></div>
       </div>
     </div>
-    <div class="cds" id="cdsBot" role="group" aria-label="Lab Bot recharges: projectiles on top, walls below"></div>
+    <div class="slots" id="slotsBot" role="group" aria-label="Lab Bot cooldown slots"></div>
     <button id="homeB" class="tool" type="button" aria-label="Home"><svg><use href="#i-home"/></svg><span>Home</span></button>
     <button id="duel" class="tool" type="button" aria-label="Duel a friend" hidden><svg><use href="#i-duel"/></svg><span>Duel</span></button>
     <button id="mute" type="button" aria-label="Sound">
@@ -260,8 +255,8 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 
   <div id="stage">
     <div id="arena">
-      <canvas id="cv" aria-label="Duel arena. Draw on the lower half; lines stay for three seconds, or until a shape waiting on a recharge fires. A projectile that beats a wall's element breaks straight through it. Triangle: glass shard. Square: metal cube. Circle: acid ball. Bracket shape: glass wall. Three sideways lines: metal wall. Dome: acid wall. Anything that reaches the far end does damage."></canvas>
-      <div id="banner"><small>Lab Fighters</small><strong><span class="g">Glass</span> · <span class="m">Metal</span> · <span class="a">Acid</span></strong><em>Draw shapes to cast</em></div>
+      <canvas id="cv" aria-label="Duel arena. Draw on the lower half, one stroke at a time: draw ^ to throw a Salt Crystal Spear, swipe sideways to raise an Earth Wall. Walls block spears until they break. Each cast holds one of your four cooldown slots. A spear that reaches the far end does damage."></canvas>
+      <div id="banner"><small>Lab Fighters</small><strong><span class="s">Spear</span> · <span class="w">Wall</span></strong><em>Draw ^ to throw · swipe to build</em></div>
       <div id="coach" role="status" aria-live="polite" hidden><span id="coachT"></span></div>
       <div id="over" role="dialog" aria-labelledby="resT" hidden>
         <div>
@@ -297,7 +292,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 
   <footer class="hud you" aria-label="You">
     <div class="bar mine"><div class="hp" id="hpYou" role="meter" aria-label="Your health" aria-valuemin="0" aria-valuemax="250" aria-valuenow="250"><b></b><i></i></div><span class="hpn" id="hpYouN">250</span></div>
-    <div class="cds one" id="cdsYou" role="group" aria-label="Your recharges in progress"></div>
+    <div class="slots" id="slotsYou" role="group" aria-label="Your cooldown slots"></div>
   </footer>
 
 </main>
@@ -309,7 +304,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
     <p id="hmS"></p>
     <div id="hmStage">
       <div id="rays"></div>
-      <button id="crate" type="button" aria-label="Open the reward crate" hidden>
+      <button id="crate" type="button" aria-label="Open your chest" hidden>
         <svg viewBox="0 0 200 180" aria-hidden="true">
           <defs>
             <linearGradient id="crB" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d8ea3"/><stop offset="1" stop-color="#4a596b"/></linearGradient>
@@ -325,47 +320,30 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
           <circle cx="100" cy="135" r="3" fill="#f2640f"/>
           <g fill="#2e3a48"><circle cx="40" cy="85" r="3"/><circle cx="160" cy="85" r="3"/><circle cx="40" cy="150" r="3"/><circle cx="160" cy="150" r="3"/></g>
           <rect class="seam" x="32" y="70" width="136" height="5" rx="2.5" fill="#ffd27a"/>
-          <g id="crLid"><rect x="22" y="50" width="156" height="26" rx="8" fill="url(#crL)" stroke="#2e3a48" stroke-width="3"/><rect x="84" y="40" width="32" height="12" rx="5" fill="#2e3a48"/><path d="M34 58h132" stroke="#fff" stroke-opacity=".5" stroke-width="2.5" stroke-linecap="round"/></g>
+          <g id="crLid"><path d="M22 76V62c0-15 34-24 78-24s78 9 78 24v14z" fill="url(#crL)" stroke="#2e3a48" stroke-width="3" stroke-linejoin="round"/><rect x="86" y="30" width="28" height="11" rx="4.5" fill="#2e3a48"/><path d="M38 56c20-9 104-9 124 0" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2.5" stroke-linecap="round"/></g>
         </svg>
       </button>
       <div id="loot" aria-live="polite" hidden></div>
-      <div id="kcard" class="kcard" hidden><svg aria-hidden="true"><use href="#s-wide"/></svg><div><b>Wide Wall</b><small>Your construct · draw a W in battle</small></div></div>
+      <div id="deck" class="deck" hidden></div>
     </div>
     <p id="hmTip" class="tip" hidden>Tap to open</p>
   </div>
   <div class="hm-bot">
     <button id="hmGo" class="big" type="button">Battle</button>
-    <div class="hm-row" id="hmRow" hidden><button id="hmBuild" class="btn ghost" type="button">Construct Lab</button><button id="hmDuel" class="btn ghost" type="button">Duel a friend</button></div>
-    <button id="hmAgain" class="linkish" type="button" hidden>Replay the intro</button>
+    <div class="hm-row" id="hmRow" hidden><button id="hmBuild" class="btn ghost" type="button">The Lab</button><button id="hmBattle" class="btn ghost" type="button">Battle</button><button id="hmDuel" class="btn ghost" type="button">Duel a friend</button></div>
+    <button id="hmAgain" class="linkish" type="button" hidden>Replay the lessons</button>
   </div>
 </section>
 
 <section id="build" class="scr" aria-labelledby="bdT" hidden>
-  <div class="bd-top"><button id="bdBack" class="btn ghost" type="button">&#8249; Home</button><h1 id="bdT">Construct Lab</h1></div>
-  <div class="recipe" id="recipe">
-    <div class="rc-art" id="rcArt">
-      <svg viewBox="0 0 300 120" aria-hidden="true">
-        <text x="150" y="14" text-anchor="middle" font-family="Barlow, system-ui, sans-serif" font-size="11.5" font-weight="600" fill="#5d6e76">normal wall</text>
-        <rect x="92" y="22" width="116" height="10" rx="2" fill="none" stroke="#5d6e76" stroke-width="1.6" stroke-dasharray="5 4"/>
-        <rect x="34" y="72" width="232" height="9" rx="4.5" fill="#1c2a3114"/>
-        <rect x="34" y="56" width="7" height="24" rx="2" fill="#0d7385"/><rect x="259" y="56" width="7" height="24" rx="2" fill="#0d7385"/>
-        <rect x="34" y="46" width="232" height="18" rx="3" fill="#bceef8e6" stroke="#0d7385" stroke-width="2.5"/>
-        <path d="M40 51h220" stroke="#fff" stroke-width="2" opacity=".85"/>
-        <path d="M66 61l10-10M80 61l10-10M168 61l10-10M222 61l10-10" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/>
-        <path d="M34 96h232M34 90v12M266 90v12" stroke="#f2640f" stroke-width="2"/>
-        <text x="150" y="116" text-anchor="middle" font-family="'Barlow Condensed', system-ui, sans-serif" font-size="15" font-weight="800" letter-spacing="1" fill="#d24f08">2&#215; WIDER</text>
-      </svg>
-      <span class="lock">Locked</span><span class="stamp">Unlocked</span>
-    </div>
-    <div class="rc-body">
-      <div class="rc-name"><b>Wide Wall</b><span class="tag">Glass wall</span></div>
-      <p class="rc-desc">Twice as wide as a normal wall, and tougher. Draw a <svg aria-label="W"><use href="#s-w"/></svg> to raise it.</p>
-      <p class="rc-lbl">Recipe</p>
-      <ul class="need" id="need"></ul>
-      <button id="bdGo" class="big" type="button">Create</button>
-    </div>
+  <div class="bd-top"><button id="bdBack" class="btn ghost" type="button">&#8249; Home</button><h1 id="bdT">The Lab</h1></div>
+  <div class="lab">
+    <p class="lab-h">Craft<small>elements into card copies</small></p>
+    <div class="lgrp" id="craftL"></div>
+    <p class="lab-h">Upgrade<small>card copies into levels</small></p>
+    <div class="lgrp" id="upL"></div>
   </div>
-  <p class="note" id="bdN" aria-live="polite"></p>
+  <div class="lab-bot"><p class="note" id="bdN" aria-live="polite"></p><button id="bdGo" class="big" type="button" hidden>Battle</button></div>
 </section>
 <div id="invite" role="alertdialog" aria-live="polite" hidden><span id="invT"></span><button id="invY" class="btn" type="button">Duel</button><button id="invN" class="btn ghost" type="button">Not now</button></div>
 
@@ -374,34 +352,33 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d'), stage = $('stage'), arena = $('arena');
 
-// All distances are arena units: the arena is always 400 wide, so shapes and timing match on every phone.
+// All distances are arena units: the arena is always 400 wide, so gestures and timing match on every phone.
 const C = {
   W: 400, base: 22,                                   // each side's barrier sits 22 units in from its end
-  hp: 250, dmg: 50, wallHp: 100,                       // hits do 50; x2 against what they beat, half against what resists them
-  shotR: 7, shotSpeed: 0.196, shotCd: 5,               // arena heights per second, the same for every element; each projectile type recharges on its own
-  wallW: 0.175, wallCd: 6, wallT: 9,                   // every wall is 17.5% of arena width and stays up until broken; no limit on how many
-  wideW: 0.35, wideCd: 8, wideHp: 150,                 // the Wide Wall, built in the Construct Lab: twice as wide, a little tougher
-  handR: 0.15, handCd: 9, handLife: 4, handGrip: 0.45, waterDmg: 25, botHand: 0.3,   // Water Hand (a U): reach, recharge, seconds open, hold before the throw, splash damage
-  markLife: 3, markFade: 1, maxMarks: 8,               // drawn lines stay for 3 s, fading over the last 1 s
-  tapMax: 0.02, shotMax: 0.7,                          // smallest stroke and largest projectile shape (fractions of width)
-  triCov: 0.7, quadCov: 0.78,                          // one-stroke shapes: share of the drawing the best triangle / 4-sided fit covers
-  lineMin: 0.05, lineLong: 0.075, lineTilt: 30,        // wall lines: each at least 5% wide (longest 7.5%), tilted up to 30°
-  stackGapMin: 0.01, stackGapMax: 0.28, stackOverlap: 0.25,
-  capMin: 0.1, legMin: 0.015, legMax: 0.6, legTilt: 40,
+  hp: 250, slots: 4,                                   // health, and the four shared cooldown slots each player has
+  shotR: 7, shotSpeed: 0.21,                           // spear: arena heights per second
+  wallW: 0.2, wallT: 12, wallRise: 0.2,                // walls are 20% of arena width; they rise out of the floor in 0.2 s
+  tap: 0.045,                                          // shorter strokes than this (fraction of width) are taps: ignored
+  spearMin: 0.06, spearMax: 0.65,                      // ^: overall size
+  peak: 0.3, peakLow: 0.3, spearTilt: 42,              // ^: peak height at least 30% of its width; how far it may dip the other way; tilt
+  swipeMin: 0.09, swipeBend: 0.2, swipeTilt: 28,       // swipe: length, how far it may curve or drift, tilt
   aspectMin: 0.4, aspectMax: 0.75,
-  reactMin: 0.28, reactMax: 0.5, botBlock: 0.4, botSmart: 0.45, botWallErr: 12,
-  botCounter: 0.3, botFumble: 0.06, botGuard: 0.3, botGapMin: 1.3, botGapMax: 2.7, botPen: 1.1
+  reactMin: 0.28, reactMax: 0.5, botBlock: 0.5, botGuard: 0.25, botGapMin: 1.4, botGapMax: 2.8, botPen: 1.1, botWallErr: 10
 };
-// Glass blocks acid, acid corrodes metal, metal smashes glass.
-const BEATS = {glass: 'acid', acid: 'metal', metal: 'glass'};
-const BEATEN = {acid: 'glass', metal: 'acid', glass: 'metal'};
-const mult = (atk, def) => BEATS[atk] === def ? 2 : BEATS[def] === atk ? 0.5 : 1;
-const ELS = ['glass', 'metal', 'acid'];
-const EL = {
-  glass: {main: '#1aa3bb', dark: '#0d7385', rgb: '26,163,187', name: 'Glass', shot: 'Shard', verb: 'Pierced'},
-  metal: {main: '#64748b', dark: '#334155', rgb: '100,116,139', name: 'Metal', shot: 'Cube', verb: 'Smashed'},
-  acid: {main: '#45a915', dark: '#2b7408', rgb: '69,169,21', name: 'Acid', shot: 'Ball', verb: 'Corroded'},
-  water: {main: '#2b78e4', dark: '#1a56b0', rgb: '43,120,228', name: 'Water', shot: 'Splash', verb: 'Splashed'}   // only thrown back by a Water Hand
+// The two starter cards. Cooldowns, recipes and per-level stats all live here.
+// Ideas for later cards, kept out of play for now: Splitter, Igniter, Accelerator, Regrowing Tree, Magnet, Lava, Electric Construct.
+const CARDS = {
+  spear: {name: 'Salt Crystal Spear', short: 'Spear', formula: 'NaCl', need: {Na: 1, Cl: 1}, cd: 6, stat: 'Damage', lv: [50, 55, 60, 66]},
+  wall: {name: 'Earth Wall', short: 'Wall', formula: 'SiO₂', need: {Si: 1, O: 2}, cd: 7, stat: 'Health', lv: [100, 115, 130, 150]}
+};
+const KINDS = ['spear', 'wall'];
+const UPGRADE = [2, 4, 10];                             // copies it takes to go from level 1→2, 2→3, 3→4
+const MAXLV = 4;
+const MATS = {Na: 'Sodium', Cl: 'Chlorine', Si: 'Silicon', O: 'Oxygen'};
+const CHEST = {Na: 2, Cl: 2, Si: 2, O: 4};              // the first chest: two copies of each card, enough to try both upgrades
+const EL = {                                             // how each construct looks
+  spear: {main: '#4f7db3', dark: '#2a4d78', rgb: '79,125,179', name: 'Salt Crystal Spear'},
+  wall: {main: '#b0773a', dark: '#734b1d', rgb: '176,119,58', name: 'Earth Wall'}
 };
 const SIDE = {p: {main: '#f2640f', rgb: '242,100,15', text: '#d24f08'}, b: {main: '#7a4cf0', rgb: '122,76,240', text: '#5d31d6'}};
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -411,64 +388,53 @@ let rs = 1;                                              // gameplay RNG (seedab
 function rnd() { rs = rs + 0x6D2B79F5 | 0; let t = Math.imul(rs ^ rs >>> 15, 1 | rs); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }
 const rr = (a, b) => a + (b - a) * rnd();
 const gauss = () => Math.sqrt(-2 * Math.log(rnd() || 1e-9)) * Math.cos(6.2832 * rnd());
-const pickEl = () => ELS[Math.floor(rnd() * 3)];
 const DEG = Math.PI / 180;
+const stat = (card, lv) => CARDS[card].lv[clamp(lv | 0, 1, MAXLV) - 1];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let H = 640, S = 1, dpr = 1, floor = null, G = null, manual = false, botOn = true, paused = false, drawing = null;
 let rec = {w: 0, l: 0}, muted = false, myName = '';
-const ob0 = () => ({step: 'fight', sub: null, crate: false, atoms: {Si: 0, O: 0}, unlocked: []});   // first-run progress: training fight, crate, first construct
+// your profile: where you are in the first run, the chest, materials, card copies and levels (saved in localStorage)
+const ob0 = () => ({v: 2, step: 'spear', got: false, chest: 0, mats: {Na: 0, Cl: 0, Si: 0, O: 0}, copies: {spear: 0, wall: 0}, lvl: {spear: 1, wall: 1}, old: false});
 let ob = ob0(), scr = 'arena';
-const T = {mode: null, step: null, clock: 0, hint: null, hintT: 0, after: null, lane: null, casts: 0, missAt: 0, used: {}, botNext: 0, fire: 0, slow: 1, volley: [], blocks: 0, idle: 0, quiet: 0, hold: 0, endAct: null};
-function loadOb(o) {             // only known steps and counts, so a damaged save can't hand out extra atoms
+const T = {mode: null, step: null, clock: 0, hint: null, hintT: 0, after: null, lane: null, botNext: 0, fire: 0, slow: 1, idle: 0, quiet: 0, hold: 0, endAct: null, thrown: false, replay: false};
+const STEPS = ['spear', 'wall', 'match', 'chest', 'craft', 'upgrade', 'done'];
+const cnt = v => Math.max(0, Math.min(9999, Math.floor(+v || 0)));
+function loadOb(o) {             // only known steps and sane counts, so a damaged save can't hand out extra materials
   const n = ob0();
-  if (['fight', 'crate', 'build', 'try', 'done'].includes(o.step)) n.step = o.step;
-  if (['shoot', 'block', 'finish'].includes(o.sub)) n.sub = o.sub;
-  n.crate = !!o.crate;
-  for (const k in n.atoms) n.atoms[k] = Math.max(0, Math.floor(+(o.atoms && o.atoms[k]) || 0));
-  if (Array.isArray(o.unlocked)) n.unlocked = o.unlocked.filter(u => u === 'wide');
-  if (n.crate && n.step === 'crate') n.step = 'build';   // a claimed crate is never offered again
+  if (o.v !== 2) {               // a save from before the two-card update: keep its elements, learn the new moves
+    n.old = true;
+    if (o.atoms) { n.mats.Si = cnt(o.atoms.Si); n.mats.O = cnt(o.atoms.O); }
+    return n;
+  }
+  if (STEPS.includes(o.step)) n.step = o.step;
+  n.got = !!o.got; n.chest = n.got && o.chest ? 1 : 0; n.old = !!o.old;
+  for (const k in n.mats) n.mats[k] = cnt(o.mats && o.mats[k]);
+  for (const k in n.copies) { n.copies[k] = cnt(o.copies && o.copies[k]); n.lvl[k] = clamp(Math.floor(+(o.lvl && o.lvl[k]) || 1), 1, MAXLV); }
+  const tut = ['spear', 'wall', 'match'].includes(n.step);
+  if (!n.got && !tut) n.step = 'match';                 // no chest was ever earned: win the beginner match for it
+  else if (n.chest) n.step = 'chest';                   // an earned chest is never lost...
+  else if (n.got && (tut || n.step === 'chest')) n.step = 'craft';   // ...or handed out twice
+  if (n.step === 'craft' || n.step === 'upgrade') {     // nothing left to craft or upgrade: the guide is finished
+    const up = KINDS.some(k => n.lvl[k] < MAXLV && n.copies[k] >= UPGRADE[n.lvl[k] - 1]);
+    const mk = KINDS.some(k => Object.keys(CARDS[k].need).every(m => n.mats[m] >= CARDS[k].need[m]));
+    if (up) n.step = 'upgrade'; else if (!mk) n.step = 'done';
+  }
   return n;
 }
 // a live duel: the host's phone runs the game; the guest's phone sends what it draws and shows what the host sends back
 const net = {state: 'none', mode: null, room: null, user: null, up: false, me: null, others: [], names: {}, role: null, vs: null, foe: 'Lab Bot', asked: null, askN: 0, no: null, declined: {}, note: '',
   r: 0, ack: 0, cseq: 0, out: [], evs: [], eseq: 0, seen: 0, foeInk: [], again: -1, since: 0, lastHost: 0, lastSend: 0, goneAt: 0, score: {w: 0, l: 0}, dirty: false, sure: 0, inv: null};
-try { const s = JSON.parse(localStorage.getItem('labfighters') || '{}'); if (s.rec) rec = s.rec; muted = !!s.muted; if (typeof s.name === 'string') myName = s.name.slice(0, 16); if (s.ob && typeof s.ob === 'object') ob = loadOb(s.ob); } catch (err) {}
+try {
+  const s = JSON.parse(localStorage.getItem('labfighters') || '{}');
+  if (s.rec && typeof s.rec === 'object') rec = {w: cnt(s.rec.w), l: cnt(s.rec.l)};
+  muted = !!s.muted; if (typeof s.name === 'string') myName = s.name.slice(0, 16);
+  if (s.ob && typeof s.ob === 'object') ob = loadOb(s.ob); else if (rec.w || rec.l) ob.old = true;   // played before the first-run lessons existed
+} catch (err) {}
 const save = () => { try { localStorage.setItem('labfighters', JSON.stringify({rec, muted, name: myName, ob})); } catch (err) {} };
 
 // ---------- geometry ----------
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
-const slen = s => dist(s.a, s.b);
-function segDist(p, a, b) {
-  const dx = b.x - a.x, dy = b.y - a.y, L = dx * dx + dy * dy;
-  const t = L ? clamp(((p.x - a.x) * dx + (p.y - a.y) * dy) / L, 0, 1) : 0;
-  return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
-}
-function rdp(pts, eps) {         // keep only the corners of a stroke
-  if (pts.length < 3) return pts.slice();
-  let idx = 0, dmax = 0;
-  const a = pts[0], b = pts[pts.length - 1];
-  for (let i = 1; i < pts.length - 1; i++) { const d = segDist(pts[i], a, b); if (d > dmax) { dmax = d; idx = i; } }
-  if (dmax <= eps) return [a, b];
-  return rdp(pts.slice(0, idx + 1), eps).slice(0, -1).concat(rdp(pts.slice(idx), eps));
-}
-function bend(a, b, c) {         // how sharply the pen turns at b, 0-180 degrees
-  const u = Math.atan2(b.y - a.y, b.x - a.x), v = Math.atan2(c.y - b.y, c.x - b.x);
-  let d = Math.abs(u - v) % 6.2832; if (d > Math.PI) d = 6.2832 - d;
-  return d / DEG;
-}
-function lineGap(s, t) {         // angle between two lines, 0-90 degrees
-  const d = Math.abs(Math.atan2(s.b.y - s.a.y, s.b.x - s.a.x) - Math.atan2(t.b.y - t.a.y, t.b.x - t.a.x)) % Math.PI;
-  return Math.min(d, Math.PI - d) / DEG;
-}
-const flat = (s, deg) => Math.abs(s.b.y - s.a.y) <= Math.abs(s.b.x - s.a.x) * Math.tan(deg * DEG);
-const upright = (s, deg) => Math.abs(s.b.x - s.a.x) <= Math.abs(s.b.y - s.a.y) * Math.tan(deg * DEG);
-function cross(s, t) {
-  const dx = s.b.x - s.a.x, dy = s.b.y - s.a.y, ex = t.b.x - t.a.x, ey = t.b.y - t.a.y, den = dx * ey - dy * ex;
-  if (Math.abs(den) < 1e-9) return null;
-  const k = ((t.a.x - s.a.x) * ey - (t.a.y - s.a.y) * ex) / den;
-  return {x: s.a.x + k * dx, y: s.a.y + k * dy};
-}
 function bbox(pts) {
   let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
   for (const p of pts) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
@@ -492,444 +458,109 @@ function resample(pts, n) {      // n points evenly spaced along the stroke
   while (out.length < n) out.push({x: e.x, y: e.y});
   return out;
 }
-function hull(P) {               // convex hull (monotone chain)
-  const p = P.map(q => ({x: q.x, y: q.y})).sort((a, b) => a.x - b.x || a.y - b.y);
-  if (p.length < 3) return p;
-  const cr = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x), lo = [], up = [];
-  for (const q of p) { while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop(); lo.push(q); }
-  for (let i = p.length - 1; i >= 0; i--) { const q = p[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], q) <= 0) up.pop(); up.push(q); }
-  lo.pop(); up.pop();
-  return lo.concat(up);
-}
-function area(poly) { let s = 0; for (let i = 0; i < poly.length; i++) { const a = poly[i], b = poly[(i + 1) % poly.length]; s += a.x * b.y - b.x * a.y; } return Math.abs(s) / 2; }
-function perim(poly) { let s = 0; for (let i = 0; i < poly.length; i++) s += dist(poly[i], poly[(i + 1) % poly.length]); return s; }
-function centroid(poly) {
-  let a = 0, cx = 0, cy = 0;
-  for (let i = 0; i < poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length], k = p.x * q.y - q.x * p.y; a += k; cx += (p.x + q.x) * k; cy += (p.y + q.y) * k; }
-  if (Math.abs(a) < 1e-6) { const b = bbox(poly); return {x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2}; }
-  return {x: cx / (3 * a), y: cy / (3 * a)};
-}
-const tri2 = (a, b, c) => Math.abs((b.x - a.x) * (c.y - a.y) - (c.x - a.x) * (b.y - a.y)) / 2;
-function thin(h, max) { if (h.length <= max) return h; const out = []; for (let i = 0; i < max; i++) out.push(h[Math.floor(i * h.length / max)]); return out; }
-function maxTri(h) {             // biggest triangle with corners on the hull
-  h = thin(h, 40); let best = 0;
-  for (let i = 0; i < h.length; i++) for (let j = i + 1; j < h.length; j++) for (let k = j + 1; k < h.length; k++) best = Math.max(best, tri2(h[i], h[j], h[k]));
-  return best;
-}
-function maxQuad(h) {            // biggest four-sided shape with corners on the hull
-  h = thin(h, 30); let best = 0; const n = h.length;
-  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) for (let k = j + 1; k < n; k++) {
-    const t = tri2(h[i], h[j], h[k]);
-    for (let l = k + 1; l < n; l++) best = Math.max(best, t + tri2(h[i], h[k], h[l]));
-  }
-  return best;
-}
-function fitCircle(p) {          // least-squares circle (centred Kasa fit)
-  const n = p.length; let mx = 0, my = 0;
-  for (const q of p) { mx += q.x; my += q.y; }
-  mx /= n; my /= n;
-  let suu = 0, svv = 0, suv = 0, suuu = 0, svvv = 0, suvv = 0, svuu = 0;
-  for (const q of p) { const u = q.x - mx, v = q.y - my; suu += u * u; svv += v * v; suv += u * v; suuu += u * u * u; svvv += v * v * v; suvv += u * v * v; svuu += v * u * u; }
-  const det = suu * svv - suv * suv;
-  if (Math.abs(det) < 1e-6) return null;
-  const A = 0.5 * (suuu + suvv), B = 0.5 * (svvv + svuu), uc = (A * svv - B * suv) / det, vc = (B * suu - A * suv) / det;
-  const r = Math.sqrt(uc * uc + vc * vc + (suu + svv) / n), cx = uc + mx, cy = vc + my;
-  let e = 0; for (const q of p) { const d = Math.hypot(q.x - cx, q.y - cy) - r; e += d * d; }
-  return {x: cx, y: cy, r, err: Math.sqrt(e / n) / r};
-}
-function sweepOf(p, c) {         // how far round the centre the stroke travels, in degrees
-  let s = 0;
-  for (let i = 1; i < p.length; i++) {
-    let d = Math.atan2(p[i].y - c.y, p[i].x - c.x) - Math.atan2(p[i - 1].y - c.y, p[i - 1].x - c.x);
-    d -= Math.round(d / 6.2832) * 6.2832; s += d;
-  }
-  return s / DEG;
-}
-function sharpest(pts) {         // sharpest turn over a short stretch of the stroke: corners, even rounded ones, but not jitter
-  const r = resample(pts, 48), n = r.length, k = 3; let mx = 0;
-  for (let i = 1; i < n - 1; i++) mx = Math.max(mx, bend(r[Math.max(0, i - k)], r[i], r[Math.min(n - 1, i + k)]));
-  return mx;
-}
 
-// ---------- shape recognition ----------
-// A closed shape drawn in one stroke is judged by its outline: how much of it the biggest triangle,
-// or the biggest four-sided shape, can cover. Wobbly sides, rounded corners, overshoots and small gaps don't matter.
-// Open strokes become straight lines (or one smooth curve) that wait on the board to be combined.
-function inner(pts) {            // the stroke without the few units where a finger lands or lifts
-  const L = pathLen(pts), cut = Math.min(6, 0.06 * L), n = pts.length;
-  let i0 = 0, i1 = n - 1, acc = 0;
-  while (i0 < n - 3 && acc < cut) { acc += dist(pts[i0], pts[i0 + 1]); i0++; }
-  acc = 0;
-  while (i1 > i0 + 2 && acc < cut) { acc += dist(pts[i1], pts[i1 - 1]); i1--; }
-  return pts.slice(i0, i1 + 1);
-}
-function shape(raw, s) {
-  const bb0 = bbox(raw);
-  if (raw.length < 2 || Math.max(bb0.w, bb0.h) < C.tapMax * C.W) return {bad: 'Too short'};
-  const pts = resample(raw, clamp(Math.round(pathLen(raw) / 2.5), 8, 240)), bb = bbox(pts), ext = Math.max(bb.w, bb.h);   // evenly spaced, however fast the finger moved
-  const hv = handOf(pts, bb, s);
-  if (hv) return {construct: hv};
-  const r = resample(pts, 64), hl = hull(r), Ah = area(hl), Ph = perim(hl), L = pathLen(r);
-  const closed = Ah > 1 && Ph * Ph / Ah < 70 && dist(r[0], r[r.length - 1]) <= 0.45 * ext && L >= 0.7 * Ph;
-  if (closed) {
-    const tc = maxTri(hl) / Ah, dome = tc < 0.84 && domeOf(r, hl, bb);
-    if (dome) return {construct: dome};
-    if (Math.min(bb.w, bb.h) / ext >= 0.25) {
-      if (ext > C.shotMax * C.W) return {bad: 'Too big'};
-      const c = centroid(hl);
-      if (L > 1.6 * Ph) {          // went round more than once: fine for a circle, otherwise a scribble
-        const f = fitCircle(r);
-        if (!f || f.err > 0.22) return {bad: 'Too scribbly'};
-        return {construct: {kind: 'shot', el: 'acid', x: c.x, y: c.y}};
-      }
-      const qc = maxQuad(hl) / Ah, el = tc >= C.triCov ? 'glass' : qc >= C.quadCov ? 'metal' : 'acid';
-      return {construct: {kind: 'shot', el, x: c.x, y: c.y, tc: +tc.toFixed(3), qc: +qc.toFixed(3)}};
-    }
+// ---------- gestures ----------
+// One continuous stroke per cast, judged when the finger lifts: a ^ (up to a single peak, then down) throws a spear,
+// a sideways swipe raises a wall. Both are measured against the line joining the stroke's two ends, so either drawing
+// direction, a tilt, a rounded or off-centre peak and uneven legs all read the same.
+function gesture(raw, s) {
+  if (!raw || raw.length < 2) return {bad: null};
+  const b0 = bbox(raw);
+  if (pathLen(raw) < C.tap * C.W || Math.max(b0.w, b0.h) < C.tap * C.W) return {bad: null};   // a tap or a twitch: nothing at all
+  const up = s === 'b' ? -1 : 1, pts = resample(raw, 40).map(p => ({x: p.x, y: p.y * up}));   // in this frame the enemy is always up (-y)
+  const a = pts[0], b = pts[pts.length - 1], c = Math.max(dist(a, b), 1e-6);
+  let ux = (b.x - a.x) / c, uy = (b.y - a.y) / c;
+  if (ux < 0) { ux = -ux; uy = -uy; }                    // left to right or right to left reads the same
+  const nx = uy, ny = -ux;                                // the normal pointing toward the enemy
+  const hs = pts.map(p => (p.x - a.x) * nx + (p.y - a.y) * ny), ts = pts.map(p => (p.x - a.x) * ux + (p.y - a.y) * uy);
+  let k = 0; for (let i = 1; i < hs.length; i++) if (hs[i] > hs[k]) k = i;
+  const top = hs[k], low = Math.min(0, ...hs), tilt = Math.atan2(Math.abs(uy), ux) / DEG, L = pathLen(pts);
+  const dir = Math.sign(ts[ts.length - 1] - ts[0]) || 1, t0 = Math.min(ts[0], ts[ts.length - 1]), t1 = Math.max(ts[0], ts[ts.length - 1]);
+  let m = -Infinity, back = 0;
+  for (const t of ts) { m = Math.max(m, t * dir); back = Math.max(back, m - t * dir); }   // how far it ever doubles back
+  const out = p => ({x: p.x, y: p.y * up}), size = Math.max(c, top);
+  // ^ : one peak toward the enemy
+  if (top >= C.peak * c && size >= C.spearMin * C.W && top >= 0.5 * C.spearMin * C.W && c >= 0.25 * top && -low <= C.peakLow * top && tilt <= C.spearTilt) {
+    if (size > C.spearMax * C.W) return {bad: 'Too big'};
+    const tk = (ts[k] - t0) / Math.max(t1 - t0, 1e-6);
+    let ok = tk > 0.04 && tk < 0.96 && back <= 0.2 * size;
+    m = -Infinity; for (let i = 0; i <= k && ok; i++) { m = Math.max(m, hs[i]); if (m - hs[i] > 0.25 * top) ok = false; }   // up once...
+    m = -Infinity; for (let i = hs.length - 1; i >= k && ok; i--) { m = Math.max(m, hs[i]); if (m - hs[i] > 0.25 * top) ok = false; }   // ...and down once
+    if (ok) { const p = out(pts[k]); return {card: 'spear', x: p.x, y: p.y}; }
   }
-  const wv = wideOf(pts, bb);
-  if (wv) return {construct: wv};
-  const arc = arcOf(inner(pts));
-  if (arc && arc.sweep >= 220 && ext <= C.shotMax * C.W) {   // a circle that didn't quite close
-    const f = fitCircle(resample(pts, 32)), c = f && f.err < 0.3 ? f : {x: (bb.x0 + bb.x1) / 2, y: (bb.y0 + bb.y1) / 2};
-    return {construct: {kind: 'shot', el: 'acid', x: c.x, y: c.y}};
+  // swipe: long enough, nearly straight, nearly level
+  if (c >= C.swipeMin * C.W && Math.max(top, -low) <= C.swipeBend * c && tilt <= C.swipeTilt && back <= 0.12 * c && L <= 1.4 * c) {
+    const p = out({x: (a.x + b.x) / 2, y: pts.reduce((t, q) => t + q.y, 0) / pts.length});
+    return {card: 'wall', x: p.x, y: p.y};
   }
-  if (arc) return {segs: arc.sweep <= 95 ? [{a: arc.a, b: arc.b}] : [], arcs: [arc]};
-  const segs = coarseSegs(pts, ext);
-  if (segs.length > 7) return {bad: 'Keep lines straight'};
-  return {segs, arcs: []};
-}
-function wideOf(pts, bb) {        // Wide Wall: one zigzag stroke, a W (or an M), once it has been built
-  if (!ob.unlocked.includes('wide') || net.role) return null;
-  if (bb.w < 0.15 * C.W || bb.h < 0.16 * bb.w || bb.h > 1.3 * bb.w) return null;
-  const r = smoothPts(resample(pts, 48), 2), hy = 0.3 * bb.h, ext = [r[0]];
-  let dir = 0, piv = r[0];
-  for (const p of r) {            // the high and low points, ignoring wobbles smaller than 30% of the height
-    if (!dir) { if (Math.abs(p.y - r[0].y) > hy) { dir = Math.sign(p.y - r[0].y); piv = p; } continue; }
-    if ((p.y - piv.y) * dir >= 0) piv = p;
-    else if (Math.abs(p.y - piv.y) > hy) { ext.push(piv); dir = -dir; piv = p; }
-  }
-  ext.push(r[r.length - 1]);
-  if (ext.length !== 5 || Math.abs(ext[4].y - ext[3].y) < hy) return null;   // down, up, down, up
-  const sx = Math.sign(ext[4].x - ext[0].x);
-  if (Math.abs(ext[4].x - ext[0].x) < 0.6 * bb.w) return null;
-  for (let i = 1; i < 5; i++) if ((ext[i].x - ext[i - 1].x) * sx < 0.06 * bb.w) return null;   // always moving the same way across
-  return {kind: 'wall', el: 'glass', wide: true, x: (bb.x0 + bb.x1) / 2, y: (bb.y0 + bb.y1) / 2};
-}
-function handOf(pts, bb, s) {     // Water Hand: one rounded U, open toward the enemy
-  if (T.mode) return null;
-  if (bb.w < 0.07 * C.W || bb.h < 0.07 * C.W || Math.max(bb.w, bb.h) > C.shotMax * C.W) return null;
-  const r = resample(pts, 40), a = r[0], b = r[r.length - 1], Y = p => s === 'b' ? bb.y1 - p.y : p.y - bb.y0;   // depth from the open side
-  if (Y(a) > 0.35 * bb.h || Y(b) > 0.35 * bb.h || Math.abs(b.x - a.x) < 0.45 * bb.w) return null;   // both ends up at the open side, apart
-  if (bb.h - (Y(a) + Y(b)) / 2 < 0.65 * bb.w) return null;      // deep, not a shallow dome
-  let deep = 0; for (const p of r) deep = Math.max(deep, Y(p));
-  const low = []; r.forEach((p, i) => { if (Y(p) >= deep - 0.08 * bb.h) low.push(i); });
-  const k = low[low.length >> 1];   // the middle of the lowest stretch (a flat-bottomed U has a long one)
-  if (r[k].x < bb.x0 + 0.2 * bb.w || r[k].x > bb.x1 - 0.2 * bb.w) return null;   // the bottom in the middle
-  let m = 0; for (let i = 0; i <= k; i++) { m = Math.max(m, Y(r[i])); if (m - Y(r[i]) > 0.25 * bb.h) return null; }   // down once...
-  m = 0; for (let i = r.length - 1; i >= k; i--) { m = Math.max(m, Y(r[i])); if (m - Y(r[i]) > 0.25 * bb.h) return null; }   // ...and up once
-  const sx = Math.sign(b.x - a.x); m = -Infinity;
-  for (const p of r) { m = Math.max(m, p.x * sx); if (m - p.x * sx > 0.15 * bb.w) return null; }   // always moving the same way across
-  if (sharpest(inner(pts)) > 100) return null;                    // rounded, not a V
-  return {kind: 'hand', el: 'water', x: (bb.x0 + bb.x1) / 2, y: (bb.y0 + bb.y1) / 2};
-}
-function domeOf(r, hl, bb) {     // a closed dome: one long flat side with a rounded side over it
-  if (bb.w < 0.12 * C.W) return null;
-  const n = hl.length, eps = 0.045 * bb.w; let base = null;
-  for (let i = 0; i < n; i++) for (let m = 1; m < n; m++) {       // the longest nearly straight stretch of the outline
-    const a = hl[i], b = hl[(i + m) % n]; let ok = true;
-    for (let k = 1; k < m && ok; k++) ok = segDist(hl[(i + k) % n], a, b) <= eps;
-    if (!ok) break;
-    const l = dist(a, b);
-    if (l >= 0.6 * bb.w && flat({a, b}, 20) && (!base || l > base.l)) base = {a, b, l};
-  }
-  if (!base) return null;
-  const ux = (base.b.x - base.a.x) / base.l, uy = (base.b.y - base.a.y) / base.l, K = 10, ht = Array(K).fill(0);
-  const pr = r.map(p => { const dx = p.x - base.a.x, dy = p.y - base.a.y; return {s: dx * ux + dy * uy, h: Math.abs(dx * uy - dy * ux)}; });
-  let s0 = Infinity, s1 = -Infinity;
-  for (const q of pr) { s0 = Math.min(s0, q.s); s1 = Math.max(s1, q.s); }
-  for (const q of pr) { const k = clamp(Math.floor((q.s - s0) / (s1 - s0) * K), 0, K - 1); ht[k] = Math.max(ht[k], q.h); }
-  const top = Math.max(...ht), full = ht.reduce((a, b) => a + b) / K / top;   // a triangle is ~0.6 full, a dome 0.75+
-  if (top < 0.1 * base.l || top > 0.85 * base.l || Math.max(ht[4], ht[5]) < 0.8 * top || Math.max(ht[0], ht[K - 1]) > 0.75 * top || full < 0.7) return null;
-  return {kind: 'wall', el: 'acid', x: (base.a.x + base.b.x) / 2, y: (base.a.y + base.b.y) / 2};
-}
-function arcOf(pts) {            // one smooth curve that keeps turning the same way, not bending at one spot
-  const bb = bbox(pts), ext = Math.max(bb.w, bb.h);
-  if (pts.length < 5 || ext < 0.08 * C.W || sharpest(pts) > 75) return null;
-  const m = clamp(Math.round(pathLen(pts) / 7), 12, 40), r = resample(smoothPts(resample(pts, 64), 3), m + 1), d = [];
-  for (let i = 2; i < r.length; i++) { const a = Math.atan2(r[i].y - r[i - 1].y, r[i].x - r[i - 1].x) - Math.atan2(r[i - 1].y - r[i - 2].y, r[i - 1].x - r[i - 2].x); d.push(a - Math.round(a / 6.2832) * 6.2832); }
-  const tot = d.reduce((s, v) => s + v, 0), abs = d.reduce((s, v) => s + Math.abs(v), 0), sweep = Math.abs(tot) / DEG;
-  const top = d.map(Math.abs).sort((a, b) => b - a).slice(0, Math.ceil(0.3 * d.length)).reduce((s, v) => s + v, 0) / abs;   // a bracket or an L turns in a few spots, an arc all along
-  if (sweep < 60 || abs / DEG > 1.5 * sweep + 40 || top > 0.65) return null;
-  const e = resample(pts, 21);
-  return {a: e[0], b: e[20], mid: e[10], sweep, top};
-}
-function smoothPts(p, w) {
-  return p.map((q, i) => { let x = 0, y = 0, c = 0; for (let j = Math.max(0, i - w); j <= Math.min(p.length - 1, i + w); j++) { x += p[j].x; y += p[j].y; c++; } return {x: x / c, y: y / c}; });
-}
-function coarseSegs(pts, ext) {  // straight pieces of a stroke
-  const a = pts[0], b = pts[pts.length - 1], ch = dist(a, b);
-  let dev = 0; for (const p of pts) dev = Math.max(dev, segDist(p, a, b));
-  if (ch >= 0.6 * ext && dev <= 0.06 * ch) return [{a, b}];              // one straight-ish line, however wobbly
-  const poly = rdp(pts, Math.max(2.5, 0.05 * ext));
-  for (let i = 1; i < poly.length - 1;) { if (bend(poly[i - 1], poly[i], poly[i + 1]) < 28) poly.splice(i, 1); else i++; }
-  let longest = 0;
-  for (let i = 1; i < poly.length; i++) longest = Math.max(longest, dist(poly[i - 1], poly[i]));
-  for (let i = 1; i + 2 < poly.length;) {      // a rounded corner becomes one corner
-    if (dist(poly[i], poly[i + 1]) < 0.15 * longest) {
-      const X = cross({a: poly[i - 1], b: poly[i]}, {a: poly[i + 1], b: poly[i + 2]});
-      if (X && dist(X, poly[i]) < 0.35 * longest) { poly.splice(i, 2, X); continue; }
-    }
-    i++;
-  }
-  const segs = [];
-  for (let i = 1; i < poly.length; i++) segs.push({a: poly[i - 1], b: poly[i]});
-  for (let i = 0; i + 2 < segs.length;) {      // a jog in the middle of a line: join the two halves
-    const p = segs[i], m = segs[i + 1], q = segs[i + 2], j = {a: p.a, b: q.b}, lj = slen(j);
-    let dd = Math.abs(Math.atan2(p.b.y - p.a.y, p.b.x - p.a.x) - Math.atan2(q.b.y - q.a.y, q.b.x - q.a.x)) % 6.2832; if (dd > Math.PI) dd = 6.2832 - dd;
-    if (dd < 20 * DEG && slen(m) <= 0.35 * (slen(p) + slen(q)) && segDist(p.b, j.a, j.b) <= 0.15 * lj && segDist(q.a, j.a, j.b) <= 0.15 * lj) { segs.splice(i, 3, j); continue; }
-    i++;
-  }
-  const hook = Math.min(4.5, 0.06 * longest);
-  while (segs.length > 1 && slen(segs[0]) < hook) segs.shift();
-  while (segs.length > 1 && slen(segs[segs.length - 1]) < hook) segs.pop();
-  return segs;
-}
-function span(s, P, Q) {         // does segment s run most of the way from P to Q (on its own line)?
-  const dx = Q.x - P.x, dy = Q.y - P.y, L2 = dx * dx + dy * dy;
-  if (!L2) return false;
-  const ta = ((s.a.x - P.x) * dx + (s.a.y - P.y) * dy) / L2, tb = ((s.b.x - P.x) * dx + (s.b.y - P.y) * dy) / L2;
-  const t0 = Math.min(ta, tb), t1 = Math.max(ta, tb);
-  return t1 - t0 >= 0.45 && t0 <= 0.5 && t1 >= 0.5 && t0 >= -0.6 && t1 <= 1.6;
-}
-const marksOf = (...ss) => new Set(ss.map(s => s.m));
-function findTri(segs) {         // three lines (from any strokes) closing into a triangle
-  const n = segs.length; let best = null;
-  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) for (let k = j + 1; k < n; k++) {
-    const s1 = segs[i], s2 = segs[j], s3 = segs[k];
-    if (lineGap(s1, s2) < 20 || lineGap(s2, s3) < 20 || lineGap(s3, s1) < 20) continue;
-    const A = cross(s1, s2), B = cross(s2, s3), D = cross(s3, s1);
-    if (!A || !B || !D || !span(s1, D, A) || !span(s2, A, B) || !span(s3, B, D)) continue;
-    const sides = [dist(D, A), dist(A, B), dist(B, D)];
-    if (Math.min(...sides) < 0.04 * C.W || Math.max(...sides) > C.shotMax * C.W) continue;
-    best = newer(best, {kind: 'shot', el: 'glass', x: (A.x + B.x + D.x) / 3, y: (A.y + B.y + D.y) / 3, marks: marksOf(s1, s2, s3)});
-  }
-  return best;
-}
-function findQuad(segs) {        // two pairs of parallel lines closing into a box
-  const n = segs.length, par = []; let best = null;
-  for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) if (lineGap(segs[i], segs[j]) < 30) par.push([segs[i], segs[j]]);
-  for (let p = 0; p < par.length; p++) for (let q = p + 1; q < par.length; q++) {
-    const [a1, a2] = par[p], [b1, b2] = par[q];
-    if (a1 === b1 || a1 === b2 || a2 === b1 || a2 === b2 || lineGap(a1, b1) < 50) continue;
-    const A = cross(a1, b1), B = cross(a1, b2), D = cross(a2, b2), E = cross(a2, b1);
-    if (!A || !B || !D || !E || !span(a1, A, B) || !span(a2, E, D) || !span(b1, A, E) || !span(b2, B, D)) continue;
-    const sides = [dist(A, B), dist(E, D), dist(A, E), dist(B, D)], lo = Math.min(...sides), hi = Math.max(...sides);
-    if (lo < 0.04 * C.W || hi > C.shotMax * C.W || hi / lo > 2.5) continue;
-    best = newer(best, {kind: 'shot', el: 'metal', x: (A.x + B.x + D.x + E.x) / 4, y: (A.y + B.y + D.y + E.y) / 4, marks: marksOf(a1, a2, b1, b2)});
-  }
-  return best;
-}
-function findStack(segs) {       // metal wall: three sideways lines stacked above each other
-  const hs = segs.filter(s => slen(s) >= C.lineMin * C.W && flat(s, C.lineTilt))
-    .map(s => ({s, y: (s.a.y + s.b.y) / 2, x0: Math.min(s.a.x, s.b.x), x1: Math.max(s.a.x, s.b.x), len: slen(s)}));
-  const over = (p, q) => Math.min(p.x1, q.x1) - Math.max(p.x0, q.x0) >= C.stackOverlap * Math.min(p.len, q.len);
-  let best = null;
-  for (let i = 0; i < hs.length; i++) for (let j = i + 1; j < hs.length; j++) for (let k = j + 1; k < hs.length; k++) {
-    const g = [hs[i], hs[j], hs[k]].sort((p, q) => p.y - q.y);
-    const g1 = g[1].y - g[0].y, g2 = g[2].y - g[1].y, mn = C.stackGapMin * C.W, mx = C.stackGapMax * C.W;
-    if (g1 < mn || g2 < mn || g1 > mx || g2 > mx || Math.max(g[0].len, g[1].len, g[2].len) < C.lineLong * C.W) continue;
-    if (!over(g[0], g[1]) || !over(g[1], g[2]) || !over(g[0], g[2])) continue;
-    best = newer(best, {kind: 'wall', el: 'metal', x: (g[0].x0 + g[0].x1 + g[1].x0 + g[1].x1 + g[2].x0 + g[2].x1) / 6, y: g[1].y, marks: marksOf(g[0].s, g[1].s, g[2].s)});
-  }
-  return best;
-}
-function findCap(segs) {         // glass wall: a sideways line with a short leg at each end (either way up)
-  let best = null;
-  for (const top of segs) {
-    const Lt = slen(top);
-    if (Lt < C.capMin * C.W || !flat(top, C.lineTilt)) continue;
-    const l = top.a.x < top.b.x ? top.a : top.b, r = l === top.a ? top.b : top.a, tol = Math.max(16, 0.2 * Lt), legs = {l: [], r: []};
-    for (const s of segs) {
-      if (s === top) continue;
-      const len = slen(s);
-      if (len < C.legMin * C.W || !upright(s, C.legTilt)) continue;
-      for (const [k, P] of [['l', l], ['r', r]]) {
-        const [near, far] = dist(s.a, P) < dist(s.b, P) ? [s.a, s.b] : [s.b, s.a];
-        if (dist(near, P) <= tol) legs[k].push({s, near, len, dir: Math.sign(far.y - near.y)});
-      }
-    }
-    for (const A of legs.l) for (const B of legs.r) {
-      const wid = B.near.x - A.near.x;     // legs short next to the gap between them, or it's three sides of a box
-      if (A.s === B.s || A.dir !== B.dir || wid < C.capMin * C.W || Math.max(A.len, B.len) > C.legMax * wid) continue;
-      best = newer(best, {kind: 'wall', el: 'glass', x: (l.x + r.x) / 2, y: (top.a.y + top.b.y) / 2, marks: marksOf(top, A.s, B.s)});
-    }
-  }
-  return best;
-}
-function findDome(segs, arcs) {  // acid wall: a curved line over (or under) a sideways base line
-  let best = null;
-  for (const a of arcs) {
-    const ch = {a: a.a, b: a.b}, cl = slen(ch);
-    if (cl < 0.12 * C.W || a.sweep < 70 || !flat(ch, C.lineTilt) || segDist(a.mid, a.a, a.b) < 0.15 * cl) continue;
-    const cx0 = Math.min(a.a.x, a.b.x), cx1 = Math.max(a.a.x, a.b.x), cy = (a.a.y + a.b.y) / 2;
-    for (const s of segs) {
-      if (s.m === a.m || slen(s) < 0.45 * cl || !flat(s, C.lineTilt)) continue;
-      const sy = (s.a.y + s.b.y) / 2, ov = Math.min(cx1, Math.max(s.a.x, s.b.x)) - Math.max(cx0, Math.min(s.a.x, s.b.x));
-      if (ov < 0.5 * cl || Math.abs(sy - cy) > Math.max(22, 0.3 * cl)) continue;
-      best = newer(best, {kind: 'wall', el: 'acid', x: (cx0 + cx1) / 2, y: sy, marks: new Set([a.m, s.m])});
-    }
-  }
-  return best;
-}
-function newer(a, b) {           // prefer the shape that uses the most recent line
-  if (!b) return a;
-  b.newest = Math.max(...[...b.marks].map(m => m.id));
-  return !a || b.newest > a.newest ? b : a;
+  return {bad: 'Draw ^ or swipe'};
 }
 
 // ---------- game state ----------
-const timers = () => ({glass: 0, metal: 0, acid: 0});
-function side(s) { return {side: s, hp: C.hp, scd: timers(), wcd: timers(), xcd: 0, hcd: 0, walls: [], hands: [], marks: [], hurt: 0, impacts: []}; }
+const slots0 = () => Array(C.slots).fill(null);
+function side(s) { return {side: s, hp: C.hp, slots: slots0(), lv: {spear: 1, wall: 1}, walls: [], hurt: 0, impacts: [], full: 0}; }
 function reset(seed) {
   rs = seed == null ? (Math.random() * 2 ** 31) | 0 : seed | 0;
   G = {t: 0, phase: 'play', winner: null, ko: 0, p: side('p'), b: side('b'), shots: [], fx: [], rings: [], texts: [], inks: [],
-    shake: 0, stop: 0, nid: 1, bot: {next: 1.4 + rr(0, 0.5), pen: null, lastX: null, lastEl: null}, log: []};
+    shake: 0, stop: 0, nid: 1, bot: {next: 1.4 + rr(0, 0.5), pen: null, lastX: null, easy: false}, log: []};
+  G.p.lv = {spear: ob.lvl.spear, wall: ob.lvl.wall};         // your upgrades apply in every match
+  if (net.role && net.foeLv) G.b.lv = Object.assign({}, net.foeLv);
   drawing = null;
   $('over').hidden = true;
-  hud();
+  hud(); slotUI(true);
   const b = $('banner'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
 }
 function log(type, o) { G.log.push(Object.assign({type, t: +G.t.toFixed(3)}, o)); if (G.log.length > 600) G.log.shift(); }
 const half = f => f.side === 'p' ? [H / 2 + 6, H - C.base - 8] : [C.base + 8, H / 2 - 6];
 const barrierY = f => f.side === 'p' ? H - C.base : C.base;
-
-function castShot(f, el, x, y) {
-  if (net.role === 'guest') return f === G.p && netCast('shot', f, el, x, y);   // in a duel the host's phone decides
-  if (G.phase !== 'play' || f.scd[el] > 0) return false;   // every projectile type recharges on its own
+const freeSlot = f => f.slots.findIndex(o => !o);
+function take(f, card) {          // a cast holds one open slot for that card's cooldown
+  const i = freeSlot(f);
+  if (i < 0) return false;
+  f.slots[i] = {card, t: CARDS[card].cd, dur: CARDS[card].cd};
+  return true;
+}
+function cast(f, card, x, y) {
+  if (net.role === 'guest') return f === G.p && netCast(card, f, x, y);   // in a duel the host's phone decides
+  if (G.phase !== 'play' || !CARDS[card] || !take(f, card)) return false;
+  return card === 'spear' ? spear(f, x, y) : wall(f, x, y);
+}
+function spear(f, x, y) {
   const [lo, hi] = half(f);
   x = clamp(x, C.shotR, C.W - C.shotR); y = clamp(y, lo, hi);
-  const d = {id: G.nid++, own: f.side, el, x, y, vy: (f.side === 'p' ? -1 : 1) * C.shotSpeed * H, born: G.t, emit: 0, seen: 0, noticed: false, spin: fr(0, 6)};
+  const d = {id: G.nid++, own: f.side, el: 'spear', x, y, vy: (f.side === 'p' ? -1 : 1) * C.shotSpeed * H, born: G.t, emit: 0, seen: 0, noticed: false, dmg: stat('spear', f.lv.spear)};
   if (f.side === 'p') d.seen = G.t + rr(C.reactMin, C.reactMax);   // when the bot "sees" it
   G.shots.push(d);
-  f.scd[el] = C.shotCd;
-  fxShot(el, x, y);
-  log('shot', {own: f.side, el, id: d.id, x: +x.toFixed(1), y: +y.toFixed(1)}); netEv('s', f.side, E(el), r1(x), r1(y));
-  if (T.mode) { if (f.side === 'b') tutFoeShot(d); else tutCast('shot', el, d); }
+  fxShot(x, y, f.side);
+  log('spear', {own: f.side, id: d.id, x: +x.toFixed(1), y: +y.toFixed(1), dmg: d.dmg}); netEv('s', f.side, r1(x), r1(y));
+  if (T.mode) { if (f.side === 'b') tutFoeShot(d); else tutCast('spear', d); }
   return true;
 }
-function castWall(f, el, cx, y, wide) {
-  if (net.role === 'guest') return f === G.p && netCast('wall', f, el, cx, y);
-  if (G.phase !== 'play' || (wide ? f.xcd : f.wcd[el]) > 0) return false;   // every wall type recharges on its own
-  const w = (wide ? C.wideW : C.wallW) * C.W, hp = wide ? C.wideHp : C.wallHp;
-  cx = clamp(cx, w / 2, C.W - w / 2);                              // fixed size, centred on the drawing
+function wall(f, cx, y) {
+  const w = C.wallW * C.W, hp = stat('wall', f.lv.wall);
+  cx = clamp(cx, w / 2, C.W - w / 2);                    // fixed size, centred on the swipe
   const [lo, hi] = half(f);
-  y = clamp(y, lo + 4, hi - 4);
-  const o = {id: G.nid++, own: f.side, el, x1: cx - w / 2, x2: cx + w / 2, y, age: 0, hp, max: hp, flash: 0, hits: [], wide: !!wide};
+  y = clamp(y, lo + 6, hi - 6);
+  const o = {id: G.nid++, own: f.side, el: 'wall', x1: cx - w / 2, x2: cx + w / 2, y, age: 0, hp, max: hp, flash: 0, hits: [], seed: fr(0, 9)};
   f.walls.push(o);
-  if (wide) f.xcd = C.wideCd; else f.wcd[el] = C.wallCd;
-  fxWall(el, cx, y, w);
-  log('wall', {own: f.side, el, wide: !!wide, x1: +(cx - w / 2).toFixed(1), x2: +(cx + w / 2).toFixed(1), y: +y.toFixed(1)}); netEv('w', f.side, E(el), r1(cx), r1(y));
-  if (T.mode && f.side === 'p') tutCast('wall', el, o);
+  fxWall(cx, y, w);
+  log('wall', {own: f.side, id: o.id, x1: +o.x1.toFixed(1), x2: +o.x2.toFixed(1), y: +y.toFixed(1), hp}); netEv('w', f.side, r1(cx), r1(y), hp);
+  if (T.mode && f.side === 'p') tutCast('wall', o);
   return true;
 }
-function castHand(f, el, x, y) {  // Water Hand: opens where the U was drawn and waits a few seconds for something to catch
-  if (net.role === 'guest') return f === G.p && netCast('hand', f, 'water', x, y);
-  if (G.phase !== 'play' || f.hcd > 0) return false;
-  const [lo, hi] = half(f);
-  x = clamp(x, 16, C.W - 16); y = clamp(y, lo + 4, hi - 4);
-  const h = {id: G.nid++, own: f.side, x, y, age: 0, state: 'open', gripT: 0, held: [], t2: 0, seed: fr(0, 9)};
-  f.hands.push(h); f.hcd = C.handCd;
-  fxHand(x, y);
-  log('hand', {own: f.side, id: h.id, x: +x.toFixed(1), y: +y.toFixed(1)}); netEv('k', f.side, r1(x), r1(y));
-  return true;
+function fxShot(x, y, s) {        // the spear forms out of salt crystals and leaps away
+  const dir = s === 'b' ? 1 : -1;
+  ring(x, y, EL.spear.main, 4, 34, 0.32, 3); spawn({kind: 'flash', x, y, size: 72, life: 0.2, el: 'spear'});
+  burst('spear', x, y, 10, 90);
+  for (let i = -1; i <= 1; i++) spawn({kind: 'streak', x: x + i * 6, y: y - dir * 6, vx: 0, vy: dir * fr(160, 240), drag: 5, life: 0.24});
+  sfx('spear');
 }
-function grab(d, py) {            // an open Water Hand catches any enemy projectile that comes within reach
-  const f = d.own === 'p' ? G.b : G.p, R = C.handR * C.W;
-  for (const h of f.hands) {
-    if (h.state !== 'open' && h.state !== 'grip') continue;
-    const dx = d.x - h.x; if (Math.abs(dx) > R) continue;
-    const c = Math.sqrt(R * R - dx * dx);
-    if (Math.max(py, d.y) < h.y - c || Math.min(py, d.y) > h.y + c) continue;
-    h.held.push({el: d.el, x: d.x, y: d.y, t: 0});
-    if (h.state === 'open') { h.state = 'grip'; h.gripT = 0; }
-    fxCatch(f.side, h, d.x, d.y, d.el);
-    log('catch', {own: f.side, id: d.id, el: d.el, x: +d.x.toFixed(1), y: +d.y.toFixed(1)});
-    return true;
-  }
-  return false;
-}
-function throwHand(f, h) {        // ...holds it for a moment, then throws everything back as water
-  const n = h.held.length;
-  h.held.forEach((q, i) => throwWater(f, h.x + (i - (n - 1) / 2) * 14, h.y));
-  h.state = 'throw'; h.t2 = 0; h.held = [];
-}
-function throwWater(f, x, y) {    // half the damage of a normal hit, and it never breaks through a wall
-  x = clamp(x, C.shotR, C.W - C.shotR);
-  const d = {id: G.nid++, own: f.side, el: 'water', x, y, vy: (f.side === 'p' ? -1 : 1) * C.shotSpeed * H, born: G.t, emit: 0, seen: 0, noticed: false, spin: fr(0, 6), dmg: C.waterDmg, soft: true};
-  if (f.side === 'p') d.seen = G.t + rr(C.reactMin, C.reactMax);
-  G.shots.push(d);
-  fxShot('water', x, y);
-  log('throw', {own: f.side, id: d.id, x: +x.toFixed(1), y: +y.toFixed(1)}); netEv('s', f.side, E('water'), r1(x), r1(y));
-}
-function fxHand(x, y) { ring(x, y, EL.water.main, 6, C.handR * C.W, 0.4, 3); burst('water', x, y, 12, 90); sfx('hand'); }
-function fxCatch(s, h, x, y, el) {
-  ring(x, y, EL.water.main, 4, 34, 0.35, 3); burst('water', x, y, 10, 110);
-  say(h.x, h.y + (s === 'p' ? 1 : -1) * C.handR * C.W * 0.6, 'Caught!', EL.water.dark, 18);
-  sfx('catch'); if (s === 'p') buzz(30);
-}
-function fxShot(el, x, y) { ring(x, y, EL[el].main, 4, 30, 0.3, 3); spawn({kind: 'flash', x, y, size: 60, life: 0.18, el}); burst(el, x, y, 6, 70); sfx('shot', el); }
-function fxWall(el, cx, y, w = C.wallW * C.W) {
-  ring(cx, y, EL[el].main, 6, 44, 0.32, 3);
-  for (let i = 0; i < 4; i++) burst(el, fr(cx - w / 2, cx + w / 2), y, 3, 50);
-  sfx('wall', el);
-}
-
-// ---------- lines on the board ----------
-function addMark(f, pts) {
-  const sh = shape(pts, f.side);
-  if (sh.bad) return sh;
-  f.marks.push({id: G.nid++, pts, segs: sh.segs || [], arcs: sh.arcs || [], construct: sh.construct || null, t: 0, armed: null});
-  if (f.marks.length > C.maxMarks) f.marks.shift();
-  log('mark', {own: f.side, kind: sh.construct ? sh.construct.el + ' ' + sh.construct.kind : sh.arcs.length ? 'arc' : 'lines', segs: (sh.segs || []).length});
-  return recognize(f);
-}
-function recognize(f) {          // turn everything on the board into walls and projectiles; what is recharging waits
-  const out = {armed: []}, used = new Set();
-  for (const m of f.marks) m.armed = null;
-  const pool = () => {
-    const segs = [], arcs = [], walls = [], shots = [], hands = [];
-    for (const m of f.marks) {
-      if (used.has(m)) continue;
-      if (m.construct) { (m.construct.kind === 'wall' ? walls : m.construct.kind === 'hand' ? hands : shots).push(Object.assign({}, m.construct, {marks: new Set([m])})); continue; }
-      for (const s of m.segs) segs.push({a: s.a, b: s.b, m});
-      for (const a of m.arcs) arcs.push(Object.assign({}, a, {m}));
-    }
-    return {segs, arcs, walls, shots, hands};
-  };
-  const take = (c, kind) => {
-    c.kind = kind;
-    if ((kind === 'wall' ? castWall : kind === 'hand' ? castHand : castShot)(f, c.el, c.x, c.y, c.wide)) consume(f, c);
-    else { for (const m of c.marks) m.armed = c.el; out.armed.push({kind, el: c.el, wide: !!c.wide}); }
-    for (const m of c.marks) used.add(m);
-  };
-  for (const c of pool().hands) take(c, 'hand');
-  for (let i = 0; i < 4; i++) {   // walls first, newest first
-    const P = pool(); let w = null;
-    for (const c of P.walls.concat(findStack(P.segs), findDome(P.segs, P.arcs), findCap(P.segs))) w = newer(w, c);
-    if (!w) break;
-    take(w, 'wall');
-  }
-  for (let i = 0; i < 4; i++) {   // then projectiles from the lines that are left
-    const P = pool(); let sh = null;
-    for (const c of P.shots.concat(findQuad(P.segs), findTri(P.segs))) sh = newer(sh, c);
-    if (!sh) break;
-    take(sh, 'shot');
-  }
-  return out;
-}
-function consume(f, c) {
-  for (const m of c.marks) G.inks.push({pts: m.pts, el: c.el, mode: c.kind, t: 0, life: c.kind === 'shot' ? 0.22 : 0.26, mx: c.x, my: c.y, own: f.side});
-  f.marks = f.marks.filter(m => !c.marks.has(m));
+function fxWall(cx, y, w = C.wallW * C.W) {   // the wall bursts up out of the floor
+  ring(cx, y, EL.wall.main, 6, 42, 0.3, 3);
+  for (let i = 0; i < 7; i++) burst('wall', fr(cx - w / 2, cx + w / 2), y, 3, 80);
+  for (let i = 0; i < 6; i++) spawn({kind: 'dust', x: fr(cx - w / 2, cx + w / 2), y: y + fr(-4, 4), vx: fr(-40, 40), vy: fr(-30, 30), drag: 2.5, life: fr(0.5, 0.9), size: fr(8, 15)});
+  G.shake = Math.max(G.shake, 2.5);
+  sfx('wall');
 }
 
 // ---------- player input ----------
@@ -942,7 +573,7 @@ cv.addEventListener('pointerdown', e => {
   const p = toL(e);
   if (p.y < H / 2 - 0.04 * H) { say(p.x, p.y + 18, 'Draw on your half', '#d92f45'); ring(p.x, p.y, '#e0364c', 3, 18, 0.3, 2); sfx('bad'); return; }
   drawing = {id: e.pointerId, pts: [p]};
-  if (T.mode) { T.missAt = 0; T.idle = T.clock; }
+  if (T.mode) T.idle = T.clock;
   try { cv.setPointerCapture(e.pointerId); } catch (err) {}
 });
 cv.addEventListener('pointermove', e => {
@@ -956,7 +587,7 @@ function endStroke(e) {
   unlockAudio();
   if (e.type !== 'pointercancel') addPt(toL(e));
   const d = drawing; drawing = null;
-  release(d.pts);              // a cancelled touch still counts as a finished line
+  release(d.pts);              // a cancelled touch still counts as a finished stroke
 }
 cv.addEventListener('pointerup', endStroke);
 cv.addEventListener('pointercancel', endStroke);
@@ -964,75 +595,41 @@ cv.addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('touchmove', e => e.preventDefault(), {passive: false});
 document.addEventListener('gesturestart', e => e.preventDefault());
 
-function release(pts) {
+function release(pts) {          // the stroke is gone the moment the finger lifts: it either becomes one construct or nothing
   if (G.phase !== 'play') return;
-  const n0 = T.casts, r = addMark(G.p, pts);
-  if (T.mode) tutStroke(r, T.casts > n0);
-  if (r.bad) return refuse(pts, r.bad);
-  const a = pts[0];
-  for (const k of r.armed) { deny('p' + k.kind + (k.wide ? 'wide' : k.el)); say(a.x, a.y - 22, (k.kind === 'shot' ? EL[k.el].shot : k.kind === 'hand' ? 'Water Hand' : k.wide ? 'Wide Wall' : EL[k.el].name + ' wall') + ' recharging', EL[k.el].dark); }
+  const g = gesture(pts, 'p'), a = pts[0], z = pts[pts.length - 1], mx = (a.x + z.x) / 2, my = Math.min(a.y, z.y);
+  if (T.mode) { T.quiet = T.clock + 0.4; T.idle = T.clock; }
+  if (!g.card) {
+    if (g.bad) { say(mx, my - 20, g.bad, '#d92f45'); sfx('bad'); log('reject', {msg: g.bad}); }
+    if (T.mode) tutMiss();
+    return;
+  }
+  if (freeSlot(G.p) < 0) return slotsFull(mx, my);   // all four slots busy: nothing is used up
+  if (cast(G.p, g.card, g.x, g.y)) G.inks.push({pts, el: g.card, mode: g.card === 'spear' ? 'shot' : 'wall', t: 0, life: g.card === 'spear' ? 0.2 : 0.24, mx: g.x, my: g.y, own: 'p'});
 }
-function refuse(pts, msg) {
-  const a = pts[0], b = pts[pts.length - 1];
-  G.inks.push({pts, el: 'bad', mode: 'bad', t: 0, life: 0.45, own: 'p'});
-  say((a.x + b.x) / 2, (a.y + b.y) / 2 - 22, msg, '#d92f45');
-  sfx('bad'); log('reject', {msg});
+function slotsFull(x, y) {
+  G.p.full = 0.6; say(x, y - 20, 'All 4 slots busy', '#d92f45'); sfx('bad'); buzz(25); log('full', {});
 }
 function say(x, y, s, color, size = 16) {
   G.texts.push({x: clamp(x, 78, C.W - 78), y: clamp(y, 22, H - 22), s, color, size, t: 0, life: 0.95});
 }
 
-// ---------- bot: draws its shapes stroke by stroke, through the same recognizer ----------
+// ---------- bot: draws its gestures stroke by stroke, through the same recognizer ----------
 function jline(a, b, n = 9) {
   const pts = [];
   for (let i = 0; i <= n; i++) pts.push({x: lerp(a.x, b.x, i / n) + rr(-1, 1), y: lerp(a.y, b.y, i / n) + rr(-1, 1)});
   return pts;
 }
 function path(corners, n = 8) { let pts = []; for (let i = 1; i < corners.length; i++) pts = pts.concat(jline(corners[i - 1], corners[i], n).slice(i > 1 ? 1 : 0)); return pts; }
-function fumble(strokes) {       // sometimes it leaves a shape unfinished
-  if (rnd() >= C.botFumble) return strokes;
-  if (strokes.length > 1) strokes.pop(); else strokes[0].pts = strokes[0].pts.slice(0, Math.ceil(strokes[0].pts.length * 0.55));
-  return strokes;
+function botSpear(x, y, s) {      // a ^ aimed at you (a v on screen), drawn either way
+  const w = s * rr(0.8, 1.05), h = s * rr(0.6, 0.8), px = x + rr(-0.12, 0.12) * w;
+  const A = {x: x - w / 2, y: y - h / 2}, P = {x: px, y: y + h / 2}, B = {x: x + w / 2, y: y - h / 2 + rr(-0.1, 0.1) * h};
+  return [{pts: rnd() < 0.5 ? path([A, P, B], 7) : path([B, P, A], 7), dur: rr(0.22, 0.32)}];
 }
-function botShot(el, x, y, s) {   // projectile shapes, pointing at you
-  if (el === 'glass') {
-    const A = {x: x - s * 0.5, y: y - s * 0.3}, B = {x: x + s * 0.5, y: y - s * 0.3}, D = {x, y: y + s * 0.62};
-    return fumble(rnd() < 0.5 ? [{pts: path([A, B, D, A]), dur: rr(0.34, 0.48)}]
-      : [[A, B], [B, D], [D, A]].map(([p, q]) => ({pts: jline(p, q), dur: rr(0.11, 0.16)})));
-  }
-  if (el === 'metal') {
-    const h = s * 0.4, c = [{x: x - h, y: y - h}, {x: x + h, y: y - h}, {x: x + h, y: y + h}, {x: x - h, y: y + h}];
-    return fumble(rnd() < 0.6 ? [{pts: path([c[0], c[1], c[2], c[3], c[0]]), dur: rr(0.42, 0.56)}]
-      : [0, 1, 2, 3].map(i => ({pts: jline(c[i], c[(i + 1) % 4]), dur: rr(0.1, 0.14)})));
-  }
-  const r = s * 0.42, a0 = rr(0, 6.28), sw = 6.2832 + rr(0.15, 0.6), pts = [];
-  for (let i = 0; i <= 30; i++) { const a = a0 + sw * i / 30, k = 1 + rr(-0.03, 0.03); pts.push({x: x + Math.cos(a) * r * k, y: y + Math.sin(a) * r * k}); }
-  return fumble([{pts, dur: rr(0.38, 0.52)}]);
-}
-function botWall(el) {            // wall shapes around (0, 0); the wall goes up at y = 0
-  if (el === 'metal') {
-    const gap = rr(0.05, 0.065) * C.W;
-    return [-gap, 0, gap].map((ly, i) => {
-      const w = rr(0.3, 0.4) * C.W, c = rr(-8, 8), a = {x: c - w / 2, y: ly + rr(-2, 2)}, b = {x: c + w / 2, y: ly + rr(-2, 2)};
-      return {pts: i % 2 ? jline(b, a) : jline(a, b), dur: rr(0.18, 0.26)};
-    });
-  }
-  const w = rr(0.3, 0.38) * C.W;
-  if (el === 'glass') {          // legs toward its own end
-    const leg = rr(14, 24);
-    return [{pts: path([{x: -w / 2, y: -leg}, {x: -w / 2, y: 0}, {x: w / 2, y: 0}, {x: w / 2, y: -leg}], 6), dur: rr(0.32, 0.45)}];
-  }
-  const sg = rr(0.25, 0.4) * w, R = (w * w / 4 + sg * sg) / (2 * sg), al = Math.asin(w / 2 / R), arc = [];   // dome bulging toward you
-  for (let i = 0; i <= 16; i++) { const th = -al + 2 * al * i / 16; arc.push({x: R * Math.sin(th) + rr(-0.8, 0.8), y: R * Math.cos(th) - (R - sg) + rr(-0.8, 0.8)}); }
-  const base = jline({x: w / 2, y: 0}, {x: -w / 2, y: 0}, 8);
-  return rnd() < 0.5 ? [{pts: arc.concat(base.slice(1)), dur: rr(0.5, 0.65)}] : [{pts: arc, dur: rr(0.3, 0.4)}, {pts: base, dur: rr(0.14, 0.2)}];
-}
-function botHand() {              // a rounded U, open toward you
-  const w = rr(0.12, 0.16) * C.W, h = w * rr(1.05, 1.35), r = w / 2, top = -h / 2, cy = h / 2 - r, pts = [], j = () => rr(-0.6, 0.6);
-  for (let i = 0; i <= 5; i++) pts.push({x: -r + j(), y: lerp(top, cy, i / 5)});
-  for (let i = 1; i <= 12; i++) { const a = Math.PI - Math.PI * i / 12; pts.push({x: r * Math.cos(a) + j(), y: cy + r * Math.sin(a) + j()}); }
-  for (let i = 1; i <= 5; i++) pts.push({x: r + j(), y: lerp(cy, top, i / 5)});
-  return [{pts: pts.map(p => ({x: p.x, y: -p.y})), dur: rr(0.36, 0.48)}];
+function botSwipe(w) {            // a sideways swipe around (0, 0), slightly bowed
+  const bow = rr(-0.05, 0.05) * w, pts = [];
+  for (let i = 0; i <= 12; i++) { const t = i / 12; pts.push({x: (t - 0.5) * w + rr(-0.8, 0.8), y: Math.sin(t * Math.PI) * bow + rr(-0.8, 0.8)}); }
+  return [{pts: rnd() < 0.5 ? pts : pts.reverse(), dur: rr(0.16, 0.24)}];
 }
 function place(strokes, dx, dy) { for (const s of strokes) s.pts = s.pts.map(p => ({x: p.x + dx, y: p.y + dy})); return strokes; }
 const penTime = strokes => strokes.reduce((t, s) => t + s.dur * C.botPen + 0.08, 0);
@@ -1047,66 +644,49 @@ function pickLane() {             // aims for the gaps between your walls
   for (const [a, b] of gaps) { const len = Math.max(0, b - a); if (r < len) return a + r; r -= len; }
   return rr(lo, hi);
 }
-function penStep(dt) {            // the bot's pen: one stroke at a time, through the same recognizer as yours
+function penStep(dt) {            // the bot's pen: one stroke at a time, read by the same recognizer as yours
   const B = G.bot, P = B.pen;
   if (!P) return false;
   if (P.pause > 0) { P.pause -= dt; return true; }
   const s = P.strokes[P.i]; P.k = Math.min(1, P.k + dt / (s.dur * C.botPen));
-  if (P.k >= 1) { addMark(G.b, s.pts); P.i++; P.k = 0; P.pause = rr(0.05, 0.1); if (P.i >= P.strokes.length) B.pen = null; }
+  if (P.k >= 1) {
+    const g = gesture(s.pts, 'b');
+    if (g.card) cast(G.b, g.card, g.x, g.y); else log('botmiss', {bad: g.bad});
+    P.i++; P.k = 0; P.pause = rr(0.05, 0.1); if (P.i >= P.strokes.length) B.pen = null;
+  }
   return true;
 }
 function bot(dt) {
-  const b = G.b, B = G.bot;
+  const b = G.b, B = G.bot, easy = B.easy;
   if (penStep(dt)) return;
-  for (const d of G.shots) {      // react only to projectiles it has had time to see
+  const free = b.slots.filter(o => !o).length;
+  for (const d of G.shots) {      // react only to spears it has had time to see
     if (d.own !== 'p' || d.noticed || G.t < d.seen) continue;
-    d.noticed = true; B.lastX = d.x; B.lastEl = d.el;
-    if (b.walls.some(bw => bw.y < d.y && d.x >= bw.x1 - C.shotR && d.x <= bw.x2 + C.shotR && mult(d.el, bw.el) <= 1)) continue;   // a wall that holds already covers that lane
-    if (b.hcd <= 0.3 && !b.hands.length && rnd() < C.botHand) {   // sometimes a Water Hand in its path instead
-      const strokes = botHand(), pt = penTime(strokes), ys = strokes[0].pts.map(p => p.y);
-      const reach = d.y - Math.abs(d.vy) * (pt + 0.1), hy = clamp(reach - rr(10, 50), C.base + 10 - Math.min(...ys), H / 2 - 10 - Math.max(...ys));
-      if (hy <= reach + 0.5 * C.handR * C.W) {
-        const hx = clamp(d.x + gauss() * 8, 24, C.W - 24);
-        B.pen = {strokes: place(strokes, hx, hy), i: 0, k: 0, pause: 0};
-        log('react', {id: d.id, delay: +(G.t - d.born).toFixed(3)}); log('botcast', {kind: 'hand', x: +hx.toFixed(1)});
-        return;
-      }
-    }
-    const okW = ELS.filter(el => b.wcd[el] <= 0.6);          // wall types that are ready by the time it is drawn
-    if (!okW.length || rnd() > C.botBlock) continue;
-    const want = rnd() < C.botSmart ? BEATEN[d.el] : okW[Math.floor(rnd() * okW.length)], v = Math.abs(d.vy);
-    for (const el of [want, 'glass', 'acid', 'metal'].filter(e => okW.includes(e))) {     // if the right wall is too slow to draw, a quicker one
-      const strokes = botWall(el), T = penTime(strokes), ys = strokes.flatMap(s => s.pts.map(p => p.y));
-      const maxY = Math.min(H / 2 - 10 - Math.max(...ys), d.y - v * (T + 0.08) - C.wallT / 2 - C.shotR - 4), minY = C.base + 14 - Math.min(...ys);
-      if (maxY < minY) continue;
-      const cx = clamp(d.x + gauss() * C.botWallErr, C.W * C.wallW / 2, C.W * (1 - C.wallW / 2));
-      B.pen = {strokes: place(strokes, cx, rr(Math.max(minY, maxY - 90), maxY)), i: 0, k: 0, pause: 0};
-      log('react', {id: d.id, delay: +(G.t - d.born).toFixed(3)}); log('botcast', {kind: 'wall', el, x: +cx.toFixed(1)});
-      return;
-    }
-    log('late', {id: d.id});
-  }
-  const readyW = ELS.filter(el => b.wcd[el] <= 0);
-  if (G.t >= B.next && b.walls.length < 2 && readyW.length && rnd() < C.botGuard) {   // few walls up: sometimes builds one ahead of time
-    const el = B.lastEl && readyW.includes(BEATEN[B.lastEl]) && rnd() < 0.7 ? BEATEN[B.lastEl] : readyW[Math.floor(rnd() * readyW.length)], strokes = botWall(el), ys = strokes.flatMap(s => s.pts.map(p => p.y));
-    const cx = clamp((B.lastX == null ? C.W / 2 : B.lastX) + gauss() * 50, 40, C.W - 40);
-    const y = rr(Math.max(H * 0.2, C.base + 14 - Math.min(...ys)), H / 2 - 12 - Math.max(...ys));
-    B.pen = {strokes: place(strokes, cx, y), i: 0, k: 0, pause: 0};
-    B.next = G.t + penTime(strokes) + rr(0.2, 0.5);
-    log('botcast', {kind: 'guard', el, x: +cx.toFixed(1)});
+    d.noticed = true; B.lastX = d.x;
+    if (b.walls.some(w => w.y < d.y && d.x >= w.x1 - C.shotR && d.x <= w.x2 + C.shotR && w.hp > d.dmg)) continue;   // a wall that will hold already covers that lane
+    if (!free || rnd() > (easy ? 0.3 : C.botBlock)) continue;
+    const strokes = botSwipe(rr(0.26, 0.34) * C.W), pt = penTime(strokes), v = Math.abs(d.vy);
+    const maxY = Math.min(H / 2 - 14, d.y - v * (pt + 0.1) - C.wallT - C.shotR - 4), minY = C.base + 16;
+    if (maxY < minY) { log('late', {id: d.id}); continue; }
+    const cx = clamp(d.x + gauss() * C.botWallErr, C.W * C.wallW / 2, C.W * (1 - C.wallW / 2));
+    B.pen = {strokes: place(strokes, cx, rr(Math.max(minY, maxY - 80), maxY)), i: 0, k: 0, pause: 0};
+    log('react', {id: d.id, delay: +(G.t - d.born).toFixed(3)}); log('botcast', {kind: 'wall', x: +cx.toFixed(1)});
     return;
   }
-  const readyS = ELS.filter(el => b.scd[el] <= 0.3);
-  if (G.t >= B.next && readyS.length) {
-    const pws = G.p.walls.filter(w => readyS.includes(BEATEN[w.el])), any = () => readyS[Math.floor(rnd() * readyS.length)]; let el, x;
-    if (pws.length && rnd() < C.botCounter) { const pw = pws[Math.floor(rnd() * pws.length)]; el = rnd() < 0.85 ? BEATEN[pw.el] : any(); x = rr(pw.x1 + 10, pw.x2 - 10); }   // breaks one of your walls with what beats it
-    else { el = any(); x = pickLane(); }
-    const s = rr(0.12, 0.17) * C.W; x = clamp(x, s * 0.55 + 4, C.W - s * 0.55 - 4);
-    const y = rr(H * 0.2, H / 2 - s * 0.65 - 10), strokes = botShot(el, x, y, s);
-    B.pen = {strokes, i: 0, k: 0, pause: 0};
-    B.next = G.t + penTime(strokes) + rr(C.botGapMin, C.botGapMax);
-    log('botcast', {kind: 'shot', el, x: +x.toFixed(1), strokes: strokes.length});
+  if (G.t < B.next || !free) return;
+  if (b.walls.length < 2 && free >= 3 && rnd() < (easy ? 0.1 : C.botGuard)) {   // sometimes builds a wall ahead of time
+    const strokes = botSwipe(rr(0.26, 0.34) * C.W), cx = clamp((B.lastX == null ? C.W / 2 : B.lastX) + gauss() * 50, 45, C.W - 45);
+    B.pen = {strokes: place(strokes, cx, rr(H * 0.18, H * 0.36)), i: 0, k: 0, pause: 0};
+    B.next = G.t + penTime(strokes) + rr(0.3, 0.6);
+    log('botcast', {kind: 'guard', x: +cx.toFixed(1)});
+    return;
   }
+  if (free < (easy ? 1 : 2)) return;          // keeps a slot free for blocking
+  const s = rr(0.11, 0.15) * C.W, x = clamp(pickLane(), s * 0.6 + 4, C.W - s * 0.6 - 4), y = rr(H * 0.2, H / 2 - s * 0.6 - 12);
+  const strokes = botSpear(x, y, s);
+  B.pen = {strokes, i: 0, k: 0, pause: 0};
+  B.next = G.t + penTime(strokes) + (easy ? rr(2.8, 4.2) : rr(C.botGapMin, C.botGapMax));
+  log('botcast', {kind: 'spear', x: +x.toFixed(1)});
 }
 function botInk() {               // the stroke the bot is drawing right now
   const P = G.bot.pen;
@@ -1128,51 +708,21 @@ function update(dt, rdt) {
   G.t += dt;
   const live = G.phase === 'play';
   for (const f of [G.p, G.b]) {
-    let ready = false;
-    for (const k of ELS) {
-      if ((f.scd[k] > 0 && f.scd[k] <= dt) || (f.wcd[k] > 0 && f.wcd[k] <= dt)) ready = true;
-      f.scd[k] = Math.max(0, f.scd[k] - dt); f.wcd[k] = Math.max(0, f.wcd[k] - dt);
-    }
-    if (f.xcd > 0 && f.xcd <= dt) ready = true;
-    f.xcd = Math.max(0, (f.xcd || 0) - dt);
-    if (f.hcd > 0 && f.hcd <= dt) ready = true;
-    f.hcd = Math.max(0, (f.hcd || 0) - dt);
-    f.hurt = Math.max(0, f.hurt - dt);
+    for (let i = 0; i < f.slots.length; i++) { const o = f.slots[i]; if (o && (o.t -= dt) <= 0) f.slots[i] = null; }   // each slot frees itself
+    f.hurt = Math.max(0, f.hurt - dt); f.full = Math.max(0, f.full - dt);
     for (const h of f.impacts) h.t += dt;
     f.impacts = f.impacts.filter(h => h.t < 1.2);
-    const n = f.marks.length;
-    for (const m of f.marks) m.t += dt;
-    f.marks = f.marks.filter(m => m.t < C.markLife || m.armed);   // a finished shape waiting on a recharge stays until it fires
-    if (live && f.marks.length && (f.marks.length !== n || ready)) recognize(f);
-    for (const w of f.walls) {
-      w.age += dt; w.flash = Math.max(0, w.flash - dt);
-      if (w.el === 'acid' && Math.random() < dt * 6) spawn({kind: 'fume', x: fr(w.x1, w.x2), y: w.y, vx: fr(-6, 6), vy: (f.side === 'p' ? -1 : 1) * fr(6, 18), drag: 1, life: fr(0.6, 1), size: fr(5, 9)});
-      if (w.el === 'glass' && Math.random() < dt * 3) spawn({kind: 'glint', x: fr(w.x1, w.x2), y: w.y + fr(-3, 3), life: fr(0.3, 0.5), size: fr(5, 8)});
-    }
-    for (const h of f.hands) {     // a Water Hand stays open for a few seconds, then splashes away if it caught nothing
-      h.age += dt;
-      for (const q of h.held) q.t += dt;
-      if (h.state === 'throw') { h.t2 += dt; continue; }
-      if (Math.random() < dt * 4) spawn({kind: 'wdrop', x: h.x + fr(-10, 10), y: h.y + (f.side === 'p' ? 1 : -1) * fr(0, 10), vx: fr(-6, 6), vy: (f.side === 'p' ? 1 : -1) * fr(14, 34), drag: 1, life: fr(0.35, 0.6), size: fr(2, 3.2)});
-      if (net.role === 'guest') continue;
-      if (h.state === 'grip') { h.gripT += dt; if (h.gripT >= C.handGrip && live) throwHand(f, h); }
-      else if (h.age >= C.handLife) { h.state = 'throw'; h.t2 = 0; burst('water', h.x, h.y, 8, 60); }
-    }
-    f.hands = f.hands.filter(h => h.state !== 'throw' || h.t2 < 0.32);
+    for (const w of f.walls) { w.age += dt; w.flash = Math.max(0, w.flash - dt); }
   }
   for (const d of G.shots) {
-    const py = d.y, what = net.role === 'guest' ? (d.y += d.vy * dt, null) : fly(d, dt, live);   // on the guest's phone the host decides every hit
-    if (!what && live && net.role !== 'guest' && grab(d, py)) { d.dead = true; continue; }
+    const what = net.role === 'guest' ? (d.y += d.vy * dt, null) : fly(d, dt, live);   // on the guest's phone the host decides every hit
     if (what || d.y < -60 || d.y > H + 60) { d.dead = true; continue; }
     d.emit += dt;
     const back = -Math.sign(d.vy);
-    if (d.el === 'acid') while (d.emit > 1 / 40) { d.emit -= 1 / 40; spawn({kind: 'drop', x: d.x + fr(-3, 3), y: d.y + back * fr(4, 10), vx: fr(-12, 12), vy: back * fr(5, 25), drag: 3, life: fr(0.3, 0.55), size: fr(2, 3.6)}); }
-    else if (d.el === 'water') while (d.emit > 1 / 30) { d.emit -= 1 / 30; spawn({kind: 'wdrop', x: d.x + fr(-3, 3), y: d.y + back * fr(6, 14), vx: fr(-14, 14), vy: back * fr(5, 25), drag: 3, life: fr(0.3, 0.5), size: fr(2, 3.4)}); }
-    else if (d.el === 'glass') while (d.emit > 1 / 22) { d.emit -= 1 / 22; spawn({kind: 'glint', x: d.x + fr(-4, 4), y: d.y + back * fr(8, 26), life: fr(0.25, 0.45), size: fr(4, 7)}); }
-    else d.emit = 0;
+    while (d.emit > 1 / 24) { d.emit -= 1 / 24; spawn({kind: 'glint', x: d.x + fr(-3, 3), y: d.y + back * fr(14, 30), life: fr(0.2, 0.4), size: fr(4, 6.5)}); }
   }
   G.shots = G.shots.filter(d => !d.dead);
-  if (T.mode) { tutTick(dt); if (live) tutBot(dt); }
+  if (T.mode) { tutTick(dt); if (live) { if (T.step === 'match') { if (botOn) bot(dt); } else tutBot(dt); } }
   else if (live && botOn && !net.role) bot(dt);
   for (const q of G.fx) { q.t += dt; const k = Math.max(0, 1 - q.drag * dt); q.vx *= k; q.vy *= k; q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.vr * dt; }
   G.fx = G.fx.filter(q => q.t < q.life);
@@ -1181,64 +731,54 @@ function update(dt, rdt) {
   if (G.phase === 'wait' && net.role === 'host') { G.wait -= rdt; if (G.wait <= 0) { G.phase = 'play'; goFx(); } }
   if (G.phase === 'ko' && net.role !== 'guest') { G.ko -= rdt; if (G.ko <= 0) { G.phase = 'over'; showOver(); } }
 }
-function fly(d, dt, live) {      // move one projectile; it can hit walls and the far end
+function fly(d, dt, live) {      // move one spear: the first opposing wall or player in its path takes the hit
   const y1 = d.y + d.vy * dt, foe = d.own === 'p' ? G.b : G.p, by = barrierY(foe);
-  let y0 = d.y, what = null, hw = null;
-  for (let k = 0; k < 12; k++) {
-    let tt = Infinity; what = null; hw = null;
-    for (const w of foe.walls) {   // the first wall in its path
-      if (d.past && d.past.includes(w)) continue;
-      if (d.x < w.x1 - C.shotR || d.x > w.x2 + C.shotR) continue;
-      const t = entry(y0, y1, w.y - C.wallT / 2 - C.shotR, w.y + C.wallT / 2 + C.shotR);
-      if (t < tt) { tt = t; what = 'wall'; hw = w; }
-    }
-    if (live) {                 // reaching the far end hits that player
-      const t = d.vy < 0 ? entry(y0, y1, -1e9, by) : entry(y0, y1, by, 1e9);
-      if (t < tt) { tt = t; what = 'end'; }
-    }
-    d.y = what ? y0 + (y1 - y0) * tt : y1;
-    if (what !== 'wall' || mult(d.el, hw.el) <= 1 || d.soft) break;
-    block(d, foe, hw); (d.past || (d.past = [])).push(hw); y0 = d.y; what = null;   // a strong hit smashes its wall and keeps flying
+  let tt = Infinity, what = null, hw = null;
+  for (const w of foe.walls) {
+    if (d.x < w.x1 - C.shotR || d.x > w.x2 + C.shotR) continue;
+    const t = entry(d.y, y1, w.y - C.wallT / 2 - C.shotR, w.y + C.wallT / 2 + C.shotR);
+    if (t < tt) { tt = t; what = 'wall'; hw = w; }
   }
+  if (live) {                     // reaching the far end hits that player
+    const t = d.vy < 0 ? entry(d.y, y1, -1e9, by) : entry(d.y, y1, by, 1e9);
+    if (t < tt) { tt = t; what = 'end'; }
+  }
+  d.y = what ? d.y + (y1 - d.y) * tt : y1;
   if (what === 'wall') block(d, foe, hw); else if (what === 'end') strike(d, foe);
   return what;
 }
-function goFx() { say(C.W / 2, H * 0.62, 'Go!', SIDE.p.text, 32); sfx('wall', 'glass'); }
+function goFx() { say(C.W / 2, H * 0.62, 'Go!', SIDE.p.text, 32); sfx('wall'); }
 function block(d, f, w) {
-  const x = d.x, k = d.soft ? Math.min(1, mult(d.el, w.el)) : mult(d.el, w.el), dmg = (d.dmg || C.dmg) * k;
+  const x = d.x, dmg = d.dmg;
   w.hp = Math.max(0, w.hp - dmg);
   const broke = w.hp <= 0;
   if (broke) f.walls = f.walls.filter(o => o !== w);
-  log('block', {own: f.side, id: d.id, x: +x.toFixed(1), el: w.el, shot: d.el, dmg, wallHp: w.hp, through: k > 1});
-  netEv('b', f.side, r1(x), r1(w.y), E(d.el), E(w.el), broke ? 1 : 0, w.id);
-  fxBlock(f.side, x, w.y, d.el, w.el, broke, w, k);
+  log('block', {own: f.side, id: d.id, wall: w.id, x: +x.toFixed(1), dmg, wallHp: w.hp, broke});
+  netEv('b', f.side, r1(x), r1(w.y), broke ? 1 : 0, w.id, dmg);
+  fxBlock(f.side, x, w.y, broke, w, dmg);
   if (T.mode) tutBlock(d, f, w);
   if (f.side === 'b') G.bot.next = Math.min(G.bot.next, G.t + rr(0.3, 0.65));   // counter after a block
 }
-function fxBlock(s, x, y, sel, wel, broke, w, kk) {   // s: whose wall it was
-  const k = kk == null ? mult(sel, wel) : kk;
+function fxBlock(s, x, y, broke, w, dmg) {   // s: whose wall it was
   if (w) { w.flash = 0.2; w.hits.push({x: clamp(x, w.x1 + 6, w.x2 - 6), seed: fr(0, 9)}); }
-  ring(x, y, EL[sel].main, 4, broke ? 62 : 44, 0.42, 4);
-  spawn({kind: 'flash', x, y, size: broke ? 120 : 90, life: 0.2, el: sel});
-  burst(sel, x, y, k > 1 ? 22 : 14, 220);
-  burst(wel, x, y, broke ? 16 : 8, broke ? 160 : 100);
+  ring(x, y, EL.spear.main, 4, broke ? 62 : 44, 0.42, 4);
+  spawn({kind: 'flash', x, y, size: broke ? 120 : 90, life: 0.2, el: 'spear'});
+  burst('spear', x, y, 12, 200);
+  burst('wall', x, y, broke ? 18 : 9, broke ? 170 : 100);
   for (let i = 0; i < 6; i++) spawn({kind: 'dust', x: x + fr(-8, 8), y: y + fr(-6, 6), vx: fr(-60, 60), vy: fr(-60, 60), drag: 2.5, life: fr(0.5, 0.9), size: fr(8, 16)});
-  if (broke) wallBreak(w || {el: wel, x1: x - 35, x2: x + 35, y}, true);
-  G.shake = Math.max(G.shake, k > 1 ? 6 : broke ? 5 : 3.5);
-  const label = k > 1 ? EL[sel].verb + ' through' : k < 1 ? 'Resisted ½' : broke ? 'Wall broken' : 'Blocked';
-  say(x, y + (s === 'p' ? 28 : -28), label, k > 1 ? EL[sel].dark : k < 1 ? EL[wel].dark : '#334155', k === 1 ? 17 : 19);
-  sfx(k > 1 ? 'strong' : k < 1 ? 'weak' : 'block', sel);
+  if (broke) wallBreak(w || {x1: x - 40, x2: x + 40, y});
+  G.shake = Math.max(G.shake, broke ? 5 : 3.5);
+  say(x, y + (s === 'p' ? 30 : -30), broke ? 'Wall broken' : 'Blocked −' + dmg, broke ? EL.wall.dark : '#334155', broke ? 19 : 17);
+  sfx(broke ? 'break' : 'block');
 }
-function wallBreak(w, hard) {
-  for (let i = 0; i < 5; i++) burst(w.el, fr(w.x1, w.x2), w.y + fr(-3, 3), hard ? 5 : 2, hard ? 140 : 40);
-}
-function strike(d, f) {          // a projectile got through to the far end
-  const dmg = d.dmg || C.dmg;
+function wallBreak(w) { for (let i = 0; i < 6; i++) burst('wall', fr(w.x1, w.x2), w.y + fr(-3, 3), 5, 150); }
+function strike(d, f) {          // a spear got through to the far end
+  const dmg = d.dmg;
   f.hp = Math.max(0, f.hp - dmg);
-  if (T.mode && (f === G.p || T.mode === 'try' || T.step !== 'finish')) f.hp = Math.max(f.hp, C.dmg);   // training can't be lost, or won before the last lesson
-  log('hit', {own: d.own, target: f.side, el: d.el, hp: f.hp, id: d.id, x: +d.x.toFixed(1)});
-  netEv('h', f.side, r1(d.x), E(d.el), f.hp, dmg);
-  fxHit(f.side, d.x, d.el, f.hp, dmg);
+  if (T.mode && T.step !== 'match') f.hp = Math.max(f.hp, 50);   // the lessons can't be lost or won
+  log('hit', {own: d.own, target: f.side, hp: f.hp, dmg, id: d.id, x: +d.x.toFixed(1)});
+  netEv('h', f.side, r1(d.x), f.hp, dmg);
+  fxHit(f.side, d.x, f.hp, dmg);
   hud();
   if (T.mode) tutHit(d, f);
   if (f.hp <= 0) {
@@ -1246,66 +786,67 @@ function strike(d, f) {          // a projectile got through to the far end
       G.phase = 'ko'; G.ko = 1.1; G.winner = f.side === 'p' ? 'b' : 'p';
       G.bot.pen = null; drawing = null;
       fxKo(f.side, d.x);
+      if (T.mode === 'tut' && T.step === 'match' && G.winner === 'p' && !T.replay) awardChest();   // saved at the knockout itself
     }
     if (G.p.hp <= 0 && G.b.hp <= 0) G.winner = 'draw';
   }
 }
-function fxHit(s, x, el, hp, dmg = C.dmg) {
+function fxHit(s, x, hp, dmg) {
   const f = G[s], y = barrierY(f), back = s === 'p' ? -1 : 1;
-  f.hurt = 0.35; f.impacts.push({x, t: 0, el, seed: fr(0, 9)});
-  ring(x, y, EL[el].main, 6, 64, 0.42, 4); ring(x, y, SIDE[s].main, 4, 40, 0.3, 3);
-  spawn({kind: 'flash', x, y, size: 120, life: 0.2, el});
-  burst(el, x, y, 22, 240, back);
+  f.hurt = 0.35; f.impacts.push({x, t: 0, el: 'spear', seed: fr(0, 9)});
+  ring(x, y, EL.spear.main, 6, 64, 0.42, 4); ring(x, y, SIDE[s].main, 4, 40, 0.3, 3);
+  spawn({kind: 'flash', x, y, size: 120, life: 0.2, el: 'spear'});
+  burst('spear', x, y, 22, 240, back);
   say(x, y + back * 36, hp ? '−' + dmg : 'Knockout', SIDE[s].text, 22);
   G.shake = Math.max(G.shake, 7); G.stop = 0.07;
   sfx('hit'); if (s === 'p') buzz(70);
 }
 function fxKo(s, x) {
   const y = barrierY(G[s]), back = s === 'p' ? -1 : 1;
-  for (let i = 0; i < 8; i++) burst(ELS[i % 3], fr(30, C.W - 30), y, 6, 220, back);
+  for (let i = 0; i < 8; i++) burst(i % 2 ? 'spear' : 'wall', fr(30, C.W - 30), y, 6, 220, back);
   for (let i = 0; i < 12; i++) spawn({kind: 'dust', x: fr(40, C.W - 40), y, vx: fr(-60, 60), vy: back * fr(10, 90), drag: 2, life: fr(0.7, 1.2), size: fr(14, 26)});
   ring(x, y, SIDE[s].main, 10, 150, 0.7, 5);
   sfx('ko');
 }
 function spawn(o) {
   if (G.fx.length > 450) G.fx.splice(0, 40);
-  G.fx.push(Object.assign({x: 0, y: 0, vx: 0, vy: 0, t: 0, life: 0.5, size: 6, drag: 0, rot: 0, vr: 0, el: 'glass'}, o));
+  G.fx.push(Object.assign({x: 0, y: 0, vx: 0, vy: 0, t: 0, life: 0.5, size: 6, drag: 0, rot: 0, vr: 0, el: 'spear'}, o));
 }
-function burst(el, x, y, n, v, back = 0) {
+function burst(el, x, y, n, v, back = 0) {   // salt crystals for a spear, clods of earth for a wall
   for (let i = 0; i < n; i++) {
     const a = fr(0, 6.28), s = fr(v * 0.3, v), vx = Math.cos(a) * s, vy = back ? back * Math.abs(Math.sin(a) * s) : Math.sin(a) * s;
-    if (el === 'glass') spawn(i % 3 ? {kind: 'shard', x, y, vx, vy, drag: 3, life: fr(0.4, 0.7), size: fr(3.5, 7), rot: fr(0, 6), vr: fr(-12, 12)} : {kind: 'glint', x, y, vx: vx * 0.5, vy: vy * 0.5, drag: 3, life: fr(0.3, 0.5), size: fr(5, 9)});
-    else if (el === 'metal') spawn(i % 2 ? {kind: 'spark', x, y, vx: vx * 1.4, vy: vy * 1.4, drag: 4, life: fr(0.2, 0.4)} : {kind: 'chip', x, y, vx, vy, drag: 3, life: fr(0.4, 0.7), size: fr(2.5, 4.5), rot: fr(0, 6), vr: fr(-10, 10)});
-    else if (el === 'water') spawn(i % 3 ? {kind: 'wdrop', x, y, vx, vy, drag: 3.5, life: fr(0.4, 0.7), size: fr(2.5, 4.5)} : {kind: 'mist', x, y, vx: vx * 0.3, vy: vy * 0.3, drag: 2, life: fr(0.5, 0.9), size: fr(8, 14)});
-    else spawn(i % 3 ? {kind: 'drop', x, y, vx, vy, drag: 3.5, life: fr(0.4, 0.8), size: fr(2.5, 5)} : {kind: 'fume', x, y, vx: vx * 0.3, vy: vy * 0.3, drag: 2, life: fr(0.6, 1), size: fr(8, 16)});
+    if (el === 'spear') spawn(i % 3 ? {kind: 'salt', x, y, vx, vy, drag: 3, life: fr(0.4, 0.7), size: fr(2.5, 5), rot: fr(0, 6), vr: fr(-12, 12)} : {kind: 'glint', x, y, vx: vx * 0.5, vy: vy * 0.5, drag: 3, life: fr(0.3, 0.5), size: fr(5, 9)});
+    else spawn(i % 3 ? {kind: 'clod', x, y, vx, vy, drag: 3, life: fr(0.45, 0.8), size: fr(2.5, 5.5), rot: fr(0, 6), vr: fr(-10, 10)} : {kind: 'dust', x, y, vx: vx * 0.3, vy: vy * 0.3, drag: 2, life: fr(0.5, 0.9), size: fr(7, 13)});
   }
 }
 function ring(x, y, col, r0, r1, life, w) { G.rings.push({x, y, col, r0, r1, life, w, t: 0}); }
 
 // ---------- HUD ----------
 const hpEl = {p: $('hpYou'), b: $('hpBot')}, hpN = {p: $('hpYouN'), b: $('hpBotN')};
-const GLYPH = {
-  shot: {glass: '<path d="M11 1.6 17.4 12.4H4.6z"/>', metal: '<rect x="5.5" y="1.8" width="11" height="10.4" rx=".6"/>', acid: '<circle cx="11" cy="7" r="5.3"/>'},
-  wall: {glass: '<path d="M2.5 12V3.5h17V12"/>', metal: '<path d="M2 2.4h18M2 7h18M2 11.6h18"/>', acid: '<path d="M2 11.8Q11-3.4 20 11.8Z"/>'}
-};
-const cdEl = {}, cdLast = {};
-for (const [s, box, who] of [['p', $('cdsYou'), 'Your'], ['b', $('cdsBot'), 'Lab Bot']]) {   // projectiles on top, walls below
-  for (const kind of ['shot', 'wall']) for (const el of ELS) {
-    const sp = document.createElement('span');
-    sp.className = 'cd ' + el; sp.id = 'cd-' + s + '-' + kind + '-' + el;
-    sp.title = who + ' ' + (kind === 'shot' ? EL[el].name.toLowerCase() + ' ' + EL[el].shot.toLowerCase() : EL[el].name.toLowerCase() + ' wall');
-    sp.innerHTML = '<svg viewBox="0 0 22 14">' + GLYPH[kind][el] + '</svg>';
-    box.appendChild(sp); cdEl[s + kind + el] = sp;
+const ICON = {spear: '<path d="M3.5 12.5 11 2.5l7.5 10"/>', wall: '<path d="M2 12.3h18" stroke-width="1.8" opacity=".5"/><rect x="4.5" y="3.2" width="13" height="6.4" rx="1.6"/>'};
+const slotEl = {p: [], b: []};
+for (const [s, box] of [['p', $('slotsYou')], ['b', $('slotsBot')]]) for (let i = 0; i < C.slots; i++) {
+  const sp = document.createElement('span');
+  sp.className = 'slot'; sp.innerHTML = '<svg viewBox="0 0 22 14" aria-hidden="true"></svg><b></b>';
+  box.appendChild(sp); slotEl[s].push({sp, svg: sp.firstChild, n: sp.lastChild, key: null, card: null});
+}
+function slotUI(force) {           // each slot: the card holding it and the seconds left, or an open dashed ring
+  for (const s of ['p', 'b']) {
+    const f = G[s];
+    f.slots.forEach((o, i) => {
+      const e = slotEl[s][i], sec = o ? Math.max(1, Math.ceil(o.t)) : 0, p = o ? Math.round(clamp(1 - o.t / o.dur, 0, 1) * 40) / 40 : 1, key = o ? o.card + sec + '|' + p : '';
+      if (!force && e.key === key) return;
+      e.key = key;
+      e.sp.className = 'slot' + (o ? ' on ' + o.card : '');
+      if (o && e.card !== o.card) { e.svg.innerHTML = ICON[o.card]; e.card = o.card; }
+      e.n.textContent = o ? sec : '';
+      e.sp.style.setProperty('--p', p);
+      e.sp.title = o ? CARDS[o.card].short + ': ' + sec + ' s' : 'Open slot';
+    });
+    const box = $(s === 'p' ? 'slotsYou' : 'slotsBot'), full = f.full > 0;
+    if (box.classList.contains('full') !== full) box.classList.toggle('full', full);
   }
 }
-{ const sp = document.createElement('span');   // your Wide Wall, once built: shown only while it recharges
-  sp.className = 'cd glass ready'; sp.id = 'cd-p-wall-wide'; sp.title = 'Your wide wall';
-  sp.innerHTML = '<svg viewBox="0 0 22 14"><path d="M1 12V4.5h20V12"/><path d="M7 4.5v3M15 4.5v3"/></svg>';
-  $('cdsYou').appendChild(sp); cdEl.pwallwide = sp; }
-{ const sp = document.createElement('span');   // your Water Hand: shown only while it recharges
-  sp.className = 'cd water ready'; sp.id = 'cd-p-hand'; sp.title = 'Your water hand';
-  sp.innerHTML = '<svg viewBox="0 0 22 14"><path d="M5.5 1.5V7a5.5 5.5 0 0 0 11 0V1.5"/></svg>';
-  $('cdsYou').appendChild(sp); cdEl.phandwater = sp; }
 function hud() {
   for (const s of ['p', 'b']) {
     const el = hpEl[s], hp = G[s].hp, pc = hp / C.hp * 100 + '%';
@@ -1314,23 +855,8 @@ function hud() {
     hpN[s].textContent = hp;
   }
 }
-function setCd(k, p, up) {
-  const v = Math.round(clamp(p, 0, 1) * 50) / 50, key = v + (up ? 'u' : '');
-  if (cdLast[k] === key) return;
-  cdLast[k] = key; const el = cdEl[k];
-  el.style.setProperty('--p', v); el.classList.toggle('ready', v >= 1); el.classList.toggle('up', !!up);
-}
-function cdUI() {
-  for (const s of ['p', 'b']) {
-    const f = G[s];
-    for (const el of ELS) { setCd(s + 'shot' + el, 1 - f.scd[el] / C.shotCd); setCd(s + 'wall' + el, 1 - f.wcd[el] / C.wallCd, f.walls.some(w => w.el === el)); }
-  }
-  setCd('pwallwide', 1 - (G.p.xcd || 0) / C.wideCd, G.p.walls.some(w => w.wide));
-  setCd('phandwater', 1 - (G.p.hcd || 0) / C.handCd, G.p.hands.length > 0);
-}
-function deny(k) { const el = cdEl[k]; el.classList.remove('deny'); void el.offsetWidth; el.classList.add('deny'); }
 function showOver() {
-  if (T.mode === 'tut') return tutWin();
+  if (T.mode === 'tut') return tutOver();
   const w = G.winner, o = $('over');
   if (net.role) { if (w === 'p') net.score.w++; else if (w === 'b') net.score.l++; }
   else { if (w === 'p') rec.w++; else if (w === 'b') rec.l++; save(); }
@@ -1356,8 +882,8 @@ muteBtn.addEventListener('click', () => { muted = !muted; save(); muteUI(); if (
 // ---------- live duels ----------
 // Built on the page's live room: each phone keeps its state in its presence (at most 4 KiB, about 30 updates a second).
 // The phone whose label sorts first hosts: it runs the whole duel and publishes it 20 times a second.
-// The guest recognizes its own drawings, publishes what it casts until the host confirms it, and shows the host's duel upside down.
-const NEL = ELS.concat('water'), E = el => NEL.indexOf(el), r1 = v => Math.round(v * 10) / 10;
+// The guest reads its own gestures, publishes what it casts until the host confirms it, and shows the host's duel upside down.
+const r1 = v => Math.round(v * 10) / 10;
 const num = (v, d = 0) => typeof v === 'number' && Number.isFinite(v) ? v : d;
 const arr = v => Array.isArray(v) ? v : [];
 const mapY = (y, Hs, Hr) => Hr / 2 - (y - Hs / 2) * (Hr / 2 - C.base) / (Hs / 2 - C.base);   // the other phone's half, flipped onto yours
@@ -1369,90 +895,83 @@ function netEv(type, side, ...a) {
   net.evs.push({t: G.t, e: [++net.eseq, type, side === 'p' ? 0 : 1, ...a]});
   if (net.evs.length > 24) net.evs.shift();
 }
-function netCast(kind, f, el, x, y) {   // the guest's cast: shown at once, sent until the host confirms it
-  const tm = kind === 'shot' ? f.scd : f.wcd, hand = kind === 'hand';
-  if (G.phase !== 'play' || (hand ? f.hcd : tm[el]) > 0) return false;
+function netCast(card, f, x, y) {  // the guest's cast: shown at once, sent until the host confirms it
+  if (G.phase !== 'play' || !CARDS[card] || !take(f, card)) return false;
   const [lo, hi] = half(f), w = C.wallW * C.W;
-  if (kind === 'shot') { x = clamp(x, C.shotR, C.W - C.shotR); y = clamp(y, lo, hi); fxShot(el, x, y); }
-  else if (hand) { x = clamp(x, 16, C.W - 16); y = clamp(y, lo + 4, hi - 4); fxHand(x, y); }
-  else { x = clamp(x, w / 2, C.W - w / 2); y = clamp(y, lo + 4, hi - 4); fxWall(el, x, y); }
-  if (hand) f.hcd = C.handCd; else tm[el] = kind === 'shot' ? C.shotCd : C.wallCd;
-  net.out.push([++net.cseq, kind === 'shot' ? 0 : hand ? 2 : 1, E(el), r1(x), r1(y)]);
+  if (card === 'spear') { x = clamp(x, C.shotR, C.W - C.shotR); y = clamp(y, lo, hi); fxShot(x, y, 'p'); }
+  else { x = clamp(x, w / 2, C.W - w / 2); y = clamp(y, lo + 6, hi - 6); fxWall(x, y); }
+  net.out.push([++net.cseq, KINDS.indexOf(card), 0, r1(x), r1(y)]);
   if (net.out.length > 10) net.out.shift();
   net.dirty = true;
-  log(kind, {own: 'p', el, net: net.cseq, x: r1(x), y: r1(y)});
+  log(card, {own: 'p', net: net.cseq, x: r1(x), y: r1(y)});
   return true;
 }
-function inkOf(f) {               // your lines on the board, thinned out for the trip
-  const pack = (pts, a, t) => {
-    const n = Math.min(14, pts.length), q = [];
-    for (let i = 0; i < n; i++) { const p = pts[Math.round(i * (pts.length - 1) / Math.max(1, n - 1))]; q.push(Math.round(p.x), Math.round(p.y)); }
-    return [a, r1(t), q];
-  };
-  const out = f.marks.slice(-8).map(m => pack(m.pts, m.armed ? E(m.armed) : -1, m.t));
-  if (drawing && drawing.pts.length > 1) out.push(pack(drawing.pts, -2, 0));
-  return out;
+function inkOf() {                // the stroke you are drawing, thinned out for the trip
+  if (!drawing || drawing.pts.length < 2) return [];
+  const pts = drawing.pts, n = Math.min(14, pts.length), q = [];
+  for (let i = 0; i < n; i++) { const p = pts[Math.round(i * (pts.length - 1) / Math.max(1, n - 1))]; q.push(Math.round(p.x), Math.round(p.y)); }
+  return [[-2, 0, q]];
 }
 function unpackInk(ink, Hs) {
   const out = [];
-  for (const s of arr(ink).slice(0, 10)) {
+  for (const s of arr(ink).slice(0, 4)) {
     if (!Array.isArray(s)) continue;
     const q = arr(s[2]).slice(0, 40), pts = [];
     for (let i = 0; i + 1 < q.length; i += 2) pts.push({x: clamp(num(q[i], 0), 0, C.W), y: mapY(clamp(num(q[i + 1], Hs), 0, Hs), Hs, H)});
-    if (pts.length) out.push({pts, a: NEL[s[0]] || null, live: s[0] === -2, t: clamp(num(s[1], 0), 0, 10)});
+    if (pts.length) out.push({pts});
   }
   return out;
 }
 function trim(g) {                // a presence holds 4 KiB in all
   const size = () => JSON.stringify(g).length;
-  if (size() > 3500) g.ink = arr(g.ink).slice(-2);
   if (size() > 3500 && g.ev) g.ev = g.ev.slice(-6);
   if (size() > 3500) g.ink = [];
   while (size() > 3500 && g.sh && (g.sh.length || g.wl.length)) (g.sh.length > g.wl.length ? g.sh : g.wl).shift();
   return g;
 }
+const slotsOut = f => f.slots.map(o => o ? [KINDS.indexOf(o.card), Math.round(o.t * 10) / 10, o.dur] : 0);
+const myLv = () => [ob.lvl.spear, ob.lvl.wall];
 function sendSnap() {             // host: the whole duel, as it is now
-  const cds = f => ELS.map(e => Math.round(f.scd[e] * 100) / 100).concat(ELS.map(e => Math.round(f.wcd[e] * 100) / 100)), wl = [];
-  for (const f of [G.p, G.b]) for (const w of f.walls) wl.push([w.id, f.side === 'p' ? 0 : 1, E(w.el), r1(w.x1), r1(w.y), w.hp]);
-  const hd = [];
-  for (const f of [G.p, G.b]) for (const h of f.hands) if (h.state !== 'throw') hd.push([h.id, f.side === 'p' ? 0 : 1, r1(h.x), r1(h.y), h.state === 'grip' ? 1 : 0, h.held.length ? E(h.held[0].el) : -1]);
-  pres({g: trim({vs: net.vs, r: net.r, H: r1(H), ph: G.phase, w: G.winner, hp: [G.p.hp, G.b.hp], cd: cds(G.p).concat(cds(G.b)), wl, hd, hc: [Math.round(G.p.hcd * 100) / 100, Math.round(G.b.hcd * 100) / 100],
-    sh: G.shots.map(d => [d.id, d.own === 'p' ? 0 : 1, E(d.el), r1(d.x), r1(d.y)]), ev: net.evs.filter(o => G.t - o.t < 2).map(o => o.e), ack: net.ack, ink: inkOf(G.p)})});
+  const wl = [];
+  for (const f of [G.p, G.b]) for (const w of f.walls) wl.push([w.id, f.side === 'p' ? 0 : 1, r1(w.x1), r1(w.y), w.hp, w.max]);
+  pres({g: trim({vs: net.vs, r: net.r, H: r1(H), ph: G.phase, w: G.winner, hp: [G.p.hp, G.b.hp], sl: [slotsOut(G.p), slotsOut(G.b)], wl,
+    sh: G.shots.map(d => [d.id, d.own === 'p' ? 0 : 1, r1(d.x), r1(d.y)]), ev: net.evs.filter(o => G.t - o.t < 2).map(o => o.e), ack: net.ack, ink: inkOf(), lv: myLv()})});
 }
-function sendGuest() { net.dirty = false; pres({g: trim({vs: net.vs, r: net.r, H: r1(H), c: net.out, ink: inkOf(G.p)})}); }
+function sendGuest() { net.dirty = false; pres({g: trim({vs: net.vs, r: net.r, H: r1(H), c: net.out, ink: inkOf(), lv: myLv()})}); }
 function netTick(now) {
   if (net.goneAt && now - net.goneAt > 4000) return endDuel(net.foe + ' left the duel');
   if (net.role === 'guest' && now - net.lastHost > 20000) return endDuel('Lost the connection to ' + net.foe);
   if (now - net.lastSend < 50) return;
   if (net.role === 'host') { net.lastSend = now; sendSnap(); }
-  else if (net.dirty || drawing || G.p.marks.length || net.out.length || now - net.lastSend > 1000) { net.lastSend = now; sendGuest(); }
+  else if (net.dirty || drawing || net.out.length || now - net.lastSend > 1000) { net.lastSend = now; sendGuest(); }
 }
-function hostIn(g) {              // host: your friend's lines and casts
-  const Hs = clamp(num(g.H, H), 200, 2400);
+function hostIn(g) {              // host: your friend's stroke, card levels and casts
+  const Hs = clamp(num(g.H, H), 200, 2400), lv = arr(g.lv);
   net.foeInk = unpackInk(g.ink, Hs);
+  net.foeLv = {spear: clamp(num(lv[0], 1) | 0, 1, MAXLV), wall: clamp(num(lv[1], 1) | 0, 1, MAXLV)};
+  G.b.lv = Object.assign({}, net.foeLv);
   if (num(g.r, -1) !== net.r) return;   // casts from an earlier round
   const cs = arr(g.c).filter(Array.isArray).sort((a, b) => num(a[0]) - num(b[0]));
   for (const c of cs.slice(-12)) {
     const n = num(c[0], 0); if (n <= net.ack) continue;
     net.ack = n;
-    if (G.phase !== 'play') continue;
+    const card = KINDS[c[1]]; if (!card || G.phase !== 'play') continue;
     const f = G.b, x = clamp(num(c[3], C.W / 2), 0, C.W), y = mapY(clamp(num(c[4], Hs * 0.75), 0, Hs), Hs, H);
-    if (c[1] === 2) { if (f.hcd > 0 && f.hcd <= 0.35) f.hcd = 0; castHand(f, 'water', x, y); continue; }
-    const el = ELS[c[2]]; if (!el) continue;
-    const tm = c[1] ? f.wcd : f.scd;
-    if (tm[el] > 0 && tm[el] <= 0.35) tm[el] = 0;      // a little slack for the trip between phones
-    (c[1] ? castWall : castShot)(f, el, x, y);
+    if (freeSlot(f) < 0) {           // a little slack for the trip between phones
+      let j = 0; f.slots.forEach((o, i) => { if (o.t < f.slots[j].t) j = i; });
+      if (f.slots[j].t <= 0.4) f.slots[j] = null;
+    }
+    cast(f, card, x, y);
   }
 }
 function playEv(e, Hs) {          // guest: the host's hits and casts, as effects
-  const s = e[2] ? 'p' : 'b', el = i => NEL[e[i]], X = i => clamp(num(e[i], C.W / 2), 0, C.W), Y = i => mapY(num(e[i], Hs / 2), Hs, H);
-  if (e[1] === 's' && el(3) && (s === 'b' || el(3) === 'water')) fxShot(el(3), X(4), Y(5));        // your own casts showed when you drew them
-  else if (e[1] === 'k' && s === 'b') fxHand(X(3), Y(4));
-  else if (e[1] === 'w' && s === 'b' && el(3)) fxWall(el(3), X(4), Y(5));
-  else if (e[1] === 'b' && el(5) && el(6)) fxBlock(s, X(3), Y(4), el(5), el(6), !!e[7], G[s].walls.find(o => o.id === 'h' + num(e[8], -1)));
-  else if (e[1] === 'h' && el(4)) {
-    const hp = clamp(num(e[5], 0), 0, C.hp);
-    fxHit(s, X(3), el(4), hp, clamp(num(e[6], C.dmg), 0, C.hp));
+  const s = e[2] ? 'p' : 'b', X = i => clamp(num(e[i], C.W / 2), 0, C.W), Y = i => mapY(num(e[i], Hs / 2), Hs, H);
+  if (e[1] === 's' && s === 'b') fxShot(X(3), Y(4), 'b');        // your own casts showed when you drew them
+  else if (e[1] === 'w' && s === 'b') fxWall(X(3), Y(4));
+  else if (e[1] === 'b') fxBlock(s, X(3), Y(4), !!e[5], G[s].walls.find(o => o.id === 'h' + num(e[6], -1)), clamp(num(e[7], 50), 0, 999));
+  else if (e[1] === 'h') {
+    const hp = clamp(num(e[4], 0), 0, C.hp);
+    fxHit(s, X(3), hp, clamp(num(e[5], 50), 0, C.hp));
     if (hp <= 0 && !G.koFx) { G.koFx = true; drawing = null; fxKo(s, X(3)); }
   }
 }
@@ -1469,53 +988,27 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
   for (const w of G.p.walls.concat(G.b.walls)) old.set(w.id, w);
   G.p.walls = []; G.b.walls = [];
   for (const a of arr(g.wl).slice(0, 80)) {
-    if (!Array.isArray(a) || !ELS[a[2]]) continue;
-    const id = 'h' + num(a[0], 0), s = a[1] ? 'p' : 'b', x1 = clamp(num(a[3], 0), 0, C.W - ww), y = mapY(num(a[4], Hs / 2), Hs, H);
-    const w = old.get(id) || {id, own: s, el: ELS[a[2]], age: 0, flash: 0, hits: []};
-    Object.assign(w, {x1, x2: x1 + ww, y, hp: clamp(num(a[5], C.wallHp), 0, C.wallHp)});
+    if (!Array.isArray(a)) continue;
+    const id = 'h' + num(a[0], 0), s = a[1] ? 'p' : 'b', x1 = clamp(num(a[2], 0), 0, C.W - ww), y = mapY(num(a[3], Hs / 2), Hs, H), max = clamp(num(a[5], 100), 1, 999);
+    const w = old.get(id) || {id, own: s, el: 'wall', age: 0, flash: 0, hits: [], seed: fr(0, 9)};
+    Object.assign(w, {x1, x2: x1 + ww, y, max, hp: clamp(num(a[4], max), 0, max)});
     G[s].walls.push(w);
   }
   const olds = new Map(G.shots.map(d => [d.id, d])), next = [];
   for (const a of arr(g.sh).slice(0, 80)) {
-    if (!Array.isArray(a) || !NEL[a[2]]) continue;
-    const id = num(a[0], 0), own = a[1] ? 'p' : 'b', x = clamp(num(a[3], C.W / 2), 0, C.W), y = mapY(num(a[4], Hs / 2), Hs, H);
+    if (!Array.isArray(a)) continue;
+    const id = num(a[0], 0), own = a[1] ? 'p' : 'b', x = clamp(num(a[2], C.W / 2), 0, C.W), y = mapY(num(a[3], Hs / 2), Hs, H);
     let d = olds.get(id);
-    if (!d) d = {id, own, el: NEL[a[2]], x, y, born: G.t, emit: 0, seen: 0, noticed: true, spin: fr(0, 6)};
+    if (!d) d = {id, own, el: 'spear', x, y, born: G.t, emit: 0, seen: 0, noticed: true};
     else if (Math.abs(d.y - y) > 24) d.y = y;           // between updates it keeps flying on its own
     d.x = x; d.vy = (own === 'p' ? -1 : 1) * C.shotSpeed * Hs * kk;
     next.push(d);
   }
   G.shots = next;
-  const oldH = new Map(), keep = {p: [], b: []}, seenH = new Set();
-  for (const h of G.p.hands.concat(G.b.hands)) oldH.set(h.id, h);
-  for (const a of arr(g.hd).slice(0, 8)) {
-    if (!Array.isArray(a)) continue;
-    const id = 'h' + num(a[0], 0), s = a[1] ? 'p' : 'b', grip = !!a[4], he = NEL[a[5]];
-    const h = oldH.get(id) || {id, own: s, age: 0, state: 'open', gripT: 0, held: [], t2: 0, seed: fr(0, 9)};
-    h.x = clamp(num(a[2], C.W / 2), 0, C.W); h.y = mapY(num(a[3], Hs / 2), Hs, H);
-    if (grip && h.state !== 'grip') { h.gripT = 0; fxCatch(s, h, h.x, h.y, he || 'water'); }
-    h.state = grip ? 'grip' : 'open';
-    if (he && !h.held.length) h.held = [{el: he, x: h.x, y: h.y, t: 1}];
-    seenH.add(id); keep[s].push(h);
-  }
-  for (const h of oldH.values()) if (!seenH.has(h.id) && (h.state !== 'throw' || h.t2 < 0.32)) { if (h.state !== 'throw') { h.state = 'throw'; h.t2 = 0; } keep[h.own].push(h); }
-  G.p.hands = keep.p; G.b.hands = keep.b;
   const hp = arr(g.hp), hP = clamp(num(hp[1], C.hp), 0, C.hp), hB = clamp(num(hp[0], C.hp), 0, C.hp);
   if (hP !== G.p.hp || hB !== G.b.hp) { G.p.hp = hP; G.b.hp = hB; hud(); }
-  const cd = arr(g.cd); let ready = false;
-  ELS.forEach((e, i) => {
-    G.b.scd[e] = clamp(num(cd[i], 0), 0, C.shotCd); G.b.wcd[e] = clamp(num(cd[3 + i], 0), 0, C.wallCd);
-    let s = clamp(num(cd[6 + i], 0), 0, C.shotCd), w = clamp(num(cd[9 + i], 0), 0, C.wallCd);
-    if (net.out.some(c => c[1] === 0 && c[2] === i)) s = Math.max(s, G.p.scd[e]);   // still on its way: keep the recharge you started
-    if (net.out.some(c => c[1] === 1 && c[2] === i)) w = Math.max(w, G.p.wcd[e]);
-    if ((G.p.scd[e] > 0 && s <= 0) || (G.p.wcd[e] > 0 && w <= 0)) ready = true;
-    G.p.scd[e] = s; G.p.wcd[e] = w;
-  });
-  { const hc = arr(g.hc); G.b.hcd = clamp(num(hc[0], 0), 0, C.handCd);
-    let mh = clamp(num(hc[1], 0), 0, C.handCd);
-    if (net.out.some(c => c[1] === 2)) mh = Math.max(mh, G.p.hcd);   // still on its way: keep the recharge you started
-    if (G.p.hcd > 0 && mh <= 0) ready = true;
-    G.p.hcd = mh; }
+  const foe = arr(arr(g.sl)[0]);   // the host's slots; yours are kept on your own phone
+  G.b.slots = slots0().map((_, i) => { const o = foe[i]; return Array.isArray(o) && KINDS[o[0]] ? {card: KINDS[o[0]], t: clamp(num(o[1], 0), 0, 60), dur: clamp(num(o[2], 1), 0.1, 60)} : null; });
   net.out = net.out.filter(c => c[0] > num(g.ack, 0));
   const ph = ['wait', 'play', 'ko', 'over'].includes(g.ph) ? g.ph : G.phase;
   if (ph !== G.phase && G.phase !== 'over') {
@@ -1525,7 +1018,6 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     if (ph === 'over') { G.winner = g.w === 'p' ? 'b' : g.w === 'b' ? 'p' : 'draw'; showOver(); }
   }
   net.foeInk = unpackInk(g.ink, Hs);
-  if (ready && G.phase === 'play' && G.p.marks.length) recognize(G.p);
 }
 function nameOf(p) {
   if (!p) return 'Your friend';
@@ -1543,7 +1035,7 @@ function setFoe(name) {
   $('foeN').textContent = net.foe;
   $('foeG').setAttribute('href', name ? '#g-you' : '#g-bot');
   $('foeH').setAttribute('aria-label', net.foe); $('hpBot').setAttribute('aria-label', net.foe + ' health');
-  $('cdsBot').setAttribute('aria-label', net.foe + ' recharges: projectiles on top, walls below');
+  $('slotsBot').setAttribute('aria-label', net.foe + ' cooldown slots');
 }
 const banner0 = $('banner').innerHTML;
 function duelBanner(on) {
@@ -1560,7 +1052,7 @@ function duelBtn() {
 }
 function startDuel(p) {
   const now = performance.now();
-  Object.assign(net, {role: net.me < p.peer ? 'host' : 'guest', vs: p.peer, asked: null, no: null, r: 1, ack: 0, cseq: 0, out: [], evs: [], eseq: 0, seen: 0, foeInk: [],
+  Object.assign(net, {role: net.me < p.peer ? 'host' : 'guest', vs: p.peer, asked: null, no: null, r: 1, foeLv: null, ack: 0, cseq: 0, out: [], evs: [], eseq: 0, seen: 0, foeInk: [],
     again: -1, since: now, lastHost: now, lastSend: 0, goneAt: 0, score: {w: 0, l: 0}, dirty: true, sure: 0});
   T.mode = null; T.endAct = null; coach(null); $('app').classList.remove('tut'); showScr('arena');
   setFoe(nameOf(p));
@@ -1571,7 +1063,7 @@ function startDuel(p) {
 function startRound(r) { net.r = r; net.evs = []; net.again = -1; reset(); G.phase = 'wait'; G.wait = 2.4; duelBanner(true); lobbyPres(); }
 function endDuel(msg) {
   if (!net.role) return;
-  Object.assign(net, {role: null, vs: null, asked: null, again: -1, foeInk: [], out: [], goneAt: 0, sure: 0});
+  Object.assign(net, {role: null, vs: null, asked: null, again: -1, foeInk: [], out: [], goneAt: 0, sure: 0, foeLv: null});
   pres({g: null}); lobbyPres();
   setFoe(null); duelBanner(false); duelBtn();
   reset();
@@ -1842,36 +1334,30 @@ function hiss(dur, vol, f0, f1, type = 'bandpass', q = 1.2, at = 0) {
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   s.connect(bq); bq.connect(g); g.connect(master); s.start(t); s.stop(t + dur + 0.03);
 }
-function sfx(n, el) {
+function sfx(n) {
   if (!AC || muted || AC.state !== 'running') return;
   try {
-    if (n === 'shot') {
-      if (el === 'glass') { tone('triangle', 1900, 2700, 0.12, 0.1); hiss(0.1, 0.12, 5000, 8000, 'highpass', 0.7); }
-      else if (el === 'metal') { tone('square', 240, 150, 0.09, 0.06); hiss(0.08, 0.2, 1800, 900); }
-      else if (el === 'water') { tone('sine', 520, 260, 0.12, 0.12); hiss(0.2, 0.2, 1600, 600, 'lowpass', 0.8); }
-      else { tone('sine', 320, 640, 0.08, 0.12); tone('sine', 380, 760, 0.08, 0.1, 0.06); hiss(0.18, 0.15, 900, 500, 'lowpass', 0.8); }
-    } else if (n === 'wall') {
-      if (el === 'glass') [1320, 1760, 2350].forEach((f, i) => tone('sine', f, f * 1.01, 0.32, 0.07, i * 0.03));
-      else if (el === 'metal') { tone('square', 110, 85, 0.22, 0.08); hiss(0.2, 0.3, 900, 500, 'bandpass', 2); }
-      else { hiss(0.45, 0.3, 700, 300, 'lowpass', 0.8); tone('sine', 200, 130, 0.35, 0.1); }
-    }
+    if (n === 'spear') { tone('triangle', 1500, 2700, 0.1, 0.09); hiss(0.16, 0.18, 3000, 7500, 'highpass', 0.7); tone('sine', 700, 1500, 0.09, 0.05, 0.03); }
+    else if (n === 'wall') { tone('sine', 95, 52, 0.32, 0.4); hiss(0.36, 0.34, 700, 170, 'lowpass', 0.8); }
     else if (n === 'block') { hiss(0.3, 0.4, 2500, 500, 'bandpass', 0.9); tone('square', 200, 70, 0.12, 0.07); }
-    else if (n === 'strong') { hiss(0.45, 0.55, 4000, 400, 'bandpass', 0.8); tone('sawtooth', 300, 60, 0.2, 0.09); }
-    else if (n === 'weak') { tone('sine', 160, 110, 0.14, 0.18); hiss(0.12, 0.15, 600, 300, 'lowpass', 0.7); }
+    else if (n === 'break') { hiss(0.5, 0.55, 2200, 160, 'lowpass', 0.7); tone('sawtooth', 160, 45, 0.28, 0.09); }
     else if (n === 'hit') { tone('sine', 170, 45, 0.28, 0.5); hiss(0.2, 0.3, 1400, 200, 'lowpass', 0.7); }
     else if (n === 'bad') tone('square', 150, 110, 0.08, 0.04);
-    else if (n === 'hand') { hiss(0.4, 0.28, 1800, 500, 'lowpass', 0.9); tone('sine', 260, 520, 0.22, 0.08); }
-    else if (n === 'catch') { tone('sine', 880, 330, 0.14, 0.14); hiss(0.18, 0.25, 2600, 900, 'bandpass', 1); }
     else if (n === 'ko') { hiss(0.9, 0.5, 2000, 120, 'lowpass', 0.7); tone('sine', 120, 30, 0.8, 0.5); }
     else if (n === 'win') [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.22, 0.14, i * 0.11));
     else if (n === 'lose') [392, 330, 262, 196].forEach((f, i) => tone('triangle', f, f * 0.98, 0.26, 0.12, i * 0.13));
+    else if (n === 'shake') { tone('square', 120, 90, 0.18, 0.06); hiss(0.2, 0.25, 900, 500, 'bandpass', 2); }
+    else if (n === 'open') [1320, 1760, 2350].forEach((f, i) => tone('sine', f, f * 1.01, 0.32, 0.07, i * 0.03));
+    else if (n === 'tick') tone('sine', 880, 1100, 0.06, 0.06);
+    else if (n === 'craft') { [660, 990].forEach((f, i) => tone('triangle', f, f, 0.16, 0.1, i * 0.08)); hiss(0.2, 0.12, 4000, 8000, 'highpass', 0.7, 0.1); }
+    else if (n === 'up') [523, 659, 784, 1047, 1319].forEach((f, i) => tone('triangle', f, f, 0.2, 0.12, i * 0.07));
   } catch (err) {}
 }
 function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (err) {} }
 
 // ---------- drawing ----------
 const glow = {};
-for (const [k, rgb] of [['glass', EL.glass.rgb], ['metal', EL.metal.rgb], ['acid', EL.acid.rgb], ['water', EL.water.rgb], ['p', SIDE.p.rgb], ['b', SIDE.b.rgb]]) {
+for (const [k, rgb] of [['spear', EL.spear.rgb], ['wall', EL.wall.rgb], ['p', SIDE.p.rgb], ['b', SIDE.b.rgb]]) {
   const c = document.createElement('canvas'); c.width = c.height = 64;
   const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   gr.addColorStop(0, `rgba(${rgb},.9)`); gr.addColorStop(0.4, `rgba(${rgb},.32)`); gr.addColorStop(1, `rgba(${rgb},0)`);
@@ -1936,7 +1422,7 @@ function drawBarrier(f) {        // each player's end: a barrier line that dims 
   seg(10, y, C.W - 10, y); ctx.setLineDash([]);
   ctx.globalAlpha = 1;
   for (const x of [0, C.W - 10]) { ctx.fillStyle = '#cdd7dc'; rrect(ctx, x, y - 7, 10, 14, 3); ctx.fill(); ctx.fillStyle = out ? '#e0364c' : s.main; ctx.fillRect(x + 3.5, y - 1.5, 3, 3); }
-  for (const h of f.impacts) {   // splash and crack where a projectile got through
+  for (const h of f.impacts) {   // a burst and a crack where a spear got through
     const a = 1 - h.t / 1.2;
     spr(h.el, h.x, y, 70, a * 0.9);
     ctx.globalAlpha = a; ctx.strokeStyle = EL[h.el].dark; ctx.lineWidth = 1.3; ctx.beginPath();
@@ -1944,139 +1430,73 @@ function drawBarrier(f) {        // each player's end: a barrier line that dims 
     ctx.stroke(); ctx.globalAlpha = 1;
   }
 }
-function drawWall(w) {
-  const tw = w.own === 'p' ? -1 : 1, x1 = w.x1, x2 = w.x2, y = w.y, len = x2 - x1, cx = (x1 + x2) / 2, k = clamp(w.hp / (w.max || C.wallHp), 0, 1), e = EL[w.el], t = G.t, mx = w.max || C.wallHp;
-  ctx.save(); ctx.globalAlpha = Math.min(1, w.age / 0.08);
-  ctx.fillStyle = 'rgba(28,42,49,.12)'; rrect(ctx, x1 + 1, y - 2, len, 10, 4); ctx.fill();   // shadow
-  ctx.lineCap = 'round';
-  if (w.el === 'glass') {        // a pane on two legs, like the ⊓ you drew
-    ctx.fillStyle = e.dark;
-    for (const px of [x1, x2 - 4]) { rrect(ctx, px, tw < 0 ? y : y - 14, 4, 14, 1.5); ctx.fill(); }
-    ctx.fillStyle = 'rgba(188,238,248,.7)'; rrect(ctx, x1, y - 5, len, 10, 2); ctx.fill();
-    ctx.strokeStyle = e.dark; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 1.6;
-    for (const f of [0.12, 0.17, 0.56, 0.8]) seg(x1 + len * f, y + 3.5, x1 + len * f + 6, y - 3.5);
-    ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1; seg(x1 + 3, y - 3, x2 - 3, y - 3);
-    for (const h of w.hits) {    // cracks
-      ctx.strokeStyle = e.dark; ctx.lineWidth = 1;
-      for (let i = 0; i < 5; i++) { const a = h.seed + i * 1.26, l = 6 + (i * 7 + h.seed * 3) % 8; seg(h.x, y, h.x + Math.cos(a) * l, y + Math.sin(a) * Math.min(4.5, l)); }
-    }
-  } else if (w.el === 'metal') { // a riveted steel plate in three bands, like the ≡ you drew
-    const g = ctx.createLinearGradient(0, y - 6, 0, y + 6);
-    g.addColorStop(0, '#f6f8fa'); g.addColorStop(0.5, '#b4c0cb'); g.addColorStop(1, '#738293');
-    ctx.fillStyle = g; rrect(ctx, x1, y - 6, len, 12, 2); ctx.fill(); ctx.strokeStyle = e.dark; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.strokeStyle = 'rgba(51,65,85,.4)'; ctx.lineWidth = 1; seg(x1 + 2, y - 2, x2 - 2, y - 2); seg(x1 + 2, y + 2, x2 - 2, y + 2);
-    ctx.fillStyle = '#475569';
-    for (let px = x1 + 7; px < x2 - 4; px += 21) { ell(px, y - 4, 1.2, 1.2); ell(px, y + 4, 1.2, 1.2); }
-    for (const h of w.hits) { ctx.fillStyle = 'rgba(30,41,59,.45)'; ell(h.x, y, 5.5, 3.4); ctx.fillStyle = 'rgba(255,255,255,.7)'; ell(h.x - 1, y - 1.4, 3, 1.1); }
-  } else {                       // a bubbling acid dome, bulging toward the enemy
-    const bulge = 7 + 10 * k;      // flat base on the line you drew, dome toward the enemy; it sags as it is eaten away
-    ctx.beginPath(); ctx.moveTo(x1, y + tw * 2); ctx.quadraticCurveTo(cx, y + tw * bulge * 2, x2, y + tw * 2); ctx.lineTo(x2, y - tw * 2); ctx.lineTo(x1, y - tw * 2); ctx.closePath();
-    ctx.fillStyle = 'rgba(112,206,52,.78)'; ctx.fill(); ctx.strokeStyle = e.dark; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.save(); ctx.clip();
-    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1;
-    for (let i = 0; i < 9; i++) {
-      const ph = (t * 0.7 + i * 0.37) % 1, bx = x1 + len * ((i + 0.5) / 9) + Math.sin(t * 2 + i) * 3, by = y + tw * ph * bulge * (1 - Math.abs((i + 0.5) / 4.5 - 1) ** 2);
-      ellPath(bx, by, 1 + (i % 3) * 0.6, 1 + (i % 3) * 0.6); ctx.stroke();
-    }
-    ctx.fillStyle = 'rgba(255,255,255,.6)';
-    for (const h of w.hits) ell(h.x, y + tw * 3, 4.5, 3.2);
-    ctx.restore();
-    ctx.fillStyle = 'rgba(255,255,255,.55)'; ell(cx - len * 0.18, y + tw * bulge * 0.55, len * 0.1, 1.4);
+function drawWall(w) {            // an Earth Wall: a slab of packed earth that bursts up out of the floor
+  const tw = w.own === 'p' ? -1 : 1, x1 = w.x1, x2 = w.x2, y = w.y, len = x2 - x1, k = clamp(w.hp / (w.max || 100), 0, 1), e = EL.wall;
+  const r = clamp(w.age / C.wallRise, 0, 1), u = r - 1, rise = r >= 1 ? 1 : Math.max(0.08, 1 + 2.7 * u * u * u + 1.7 * u * u);   // overshoots a little, then settles
+  const th = C.wallT / 2 * rise, sh = 5 * Math.min(1, rise);
+  ctx.save();
+  ctx.fillStyle = 'rgba(28,42,49,.17)'; rrect(ctx, x1 + 2, y - th + sh, len, th * 2, 5); ctx.fill();   // its shadow grows as it rises
+  if (r < 1) {                    // the floor cracking open around it
+    ctx.globalAlpha = 1 - r; ctx.strokeStyle = e.dark; ctx.lineWidth = 1.2;
+    for (let i = 0; i < 6; i++) { const px = x1 + len * (i + 0.5) / 6, a = (i % 2 ? 1 : -1) * (0.6 + 0.3 * Math.sin(w.seed + i)); seg(px, y, px + Math.sin(a) * 9, y + Math.cos(a) * 9 * (i % 3 ? 1 : -1)); }
+    ctx.globalAlpha = 1;
   }
-  if (w.flash > 0) { ctx.globalAlpha = Math.min(1, w.flash * 3); ctx.fillStyle = '#fff'; ctx.fillRect(x1, y - 8, len, 16); }
+  const g = ctx.createLinearGradient(0, y - th, 0, y + th);
+  g.addColorStop(0, '#dcae6e'); g.addColorStop(0.45, '#b47b3e'); g.addColorStop(1, '#7c5226');
+  ctx.fillStyle = g; rrect(ctx, x1, y - th, len, th * 2, 4); ctx.fill();
+  ctx.strokeStyle = e.dark; ctx.lineWidth = 1.6; ctx.stroke();
+  ctx.save(); rrect(ctx, x1, y - th, len, th * 2, 4); ctx.clip();
+  ctx.strokeStyle = 'rgba(255,238,205,.8)'; ctx.lineWidth = 1.3; seg(x1 + 3, y - th + 1.8, x2 - 3, y - th + 1.8);   // the top edge catching the light
+  ctx.strokeStyle = 'rgba(92,58,22,.35)'; ctx.lineWidth = 1; seg(x1 + 2, y + th * 0.3, x2 - 2, y + th * 0.3 + 0.8);
+  for (let i = 0; i < 10; i++) {  // pebbles and grains
+    const px = x1 + len * ((i + 0.5) / 10) + Math.sin(w.seed + i * 2.1) * 3, py = y + Math.cos(w.seed * 1.7 + i) * th * 0.55;
+    ctx.fillStyle = i % 3 ? 'rgba(96,62,26,.55)' : 'rgba(244,220,178,.85)'; ell(px, py, 1.5 + (i % 2), 1.1 + (i % 2) * 0.6);
+  }
+  ctx.strokeStyle = 'rgba(66,40,14,.85)'; ctx.lineWidth = 1.1;
+  for (const h of w.hits) for (let i = 0; i < 4; i++) { const a = h.seed + i * 1.57, l = 5 + (i * 5 + h.seed * 3) % 7; seg(h.x, y, h.x + Math.cos(a) * l, y + Math.sin(a) * Math.min(th, l)); }   // cracks
+  ctx.restore();
+  if (r < 1) { ctx.globalAlpha = (1 - r) * 0.8; ctx.fillStyle = '#fff4de'; rrect(ctx, x1, y - th, len, th * 2, 4); ctx.fill(); }
+  if (w.flash > 0) { ctx.globalAlpha = Math.min(1, w.flash * 3); ctx.fillStyle = '#fff'; rrect(ctx, x1, y - th, len, th * 2, 4); ctx.fill(); }
   ctx.globalAlpha = 1;
-  const by = y - tw * 18 - 1.5;  // wall health
+  const by = y - tw * 20 - 1.5;   // wall health
   ctx.fillStyle = 'rgba(28,42,49,.15)'; ctx.fillRect(x1, by, len, 3);
   ctx.fillStyle = e.main; ctx.fillRect(x1, by, len * k, 3);
   ctx.restore();
 }
-function drawShot(d) {
-  const dir = Math.sign(d.vy), x = d.x, y = d.y, e = EL[d.el];
-  spr(d.el, x, y, 44, 0.5);
-  ctx.lineCap = 'round';
-  if (d.el === 'glass') {        // a glass shard
-    const g = ctx.createLinearGradient(x, y, x, y - dir * 44); g.addColorStop(0, 'rgba(26,163,187,.5)'); g.addColorStop(1, 'rgba(26,163,187,0)');
-    ctx.strokeStyle = g; ctx.lineWidth = 3; seg(x, y, x, y - dir * 44);
-    ctx.beginPath(); ctx.moveTo(x, y + dir * 13); ctx.lineTo(x + 6.5, y - dir * 7); ctx.lineTo(x - 6.5, y - dir * 7); ctx.closePath();
-    ctx.fillStyle = 'rgba(216,247,252,.96)'; ctx.fill(); ctx.strokeStyle = e.dark; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.3; seg(x - 2.2, y - dir * 4, x - 0.3, y + dir * 8);
-  } else if (d.el === 'water') { // a drop of water thrown back by a Water Hand
-    for (let i = 1; i <= 4; i++) { ctx.fillStyle = `rgba(43,120,228,${(0.3 - i * 0.06).toFixed(2)})`; ell(x + Math.sin(G.t * 11 + i * 1.7 + d.id) * 2, y - dir * (6 + i * 6), 4.6 - i * 0.8, 4.6 - i * 0.8); }
-    const ph = dir > 0 ? -Math.PI / 2 : Math.PI / 2, oy = y + dir, a = Math.acos(7 / 15);
-    ctx.beginPath(); ctx.moveTo(x, y - dir * 14); ctx.arc(x, oy, 7, ph + a, ph + 6.2832 - a); ctx.closePath();
-    const g = ctx.createRadialGradient(x - 2.5, oy - 2, 1, x, oy, 10); g.addColorStop(0, '#e8f4ff'); g.addColorStop(0.5, '#6aa8f5'); g.addColorStop(1, '#2163c9');
-    ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = e.dark; ctx.lineWidth = 1.3; ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,.85)'; ell(x - 2.4, oy - 2.2, 1.9, 1.3);
-  } else if (d.el === 'metal') { // a spinning steel cube
-    ctx.strokeStyle = 'rgba(71,85,105,.35)'; ctx.lineWidth = 1.4;
-    for (const i of [-4, 0, 4]) seg(x + i, y - dir * 9, x + i, y - dir * (i ? 20 : 30));
-    ctx.save(); ctx.translate(x, y); ctx.rotate(d.spin + G.t * 5);
-    const g = ctx.createLinearGradient(-7, -7, 7, 7); g.addColorStop(0, '#f1f5f9'); g.addColorStop(0.55, '#a3b0bd'); g.addColorStop(1, '#5b6979');
-    ctx.fillStyle = g; rrect(ctx, -6.5, -6.5, 13, 13, 1.8); ctx.fill(); ctx.strokeStyle = e.dark; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1; seg(-4, -4, 3.5, -4);
-    ctx.restore();
-  } else {                       // a wobbling ball of acid
-    for (let i = 1; i <= 4; i++) { ctx.fillStyle = `rgba(69,169,21,${(0.3 - i * 0.06).toFixed(2)})`; ell(x + Math.sin(G.t * 9 + i + d.id) * 1.5, y - dir * i * 6, 5 - i, 5 - i); }
-    const g = ctx.createRadialGradient(x - 2.5, y - 2.5, 1, x, y, 8.5); g.addColorStop(0, '#eaffc9'); g.addColorStop(0.45, '#7fd43a'); g.addColorStop(1, '#3a8f0e');
-    const wb = 1 + Math.sin(G.t * 14 + d.id) * 0.07;
-    ctx.fillStyle = g; ellPath(x, y, 7.6 * wb, 7.6 / wb); ctx.fill(); ctx.strokeStyle = e.dark; ctx.lineWidth = 1.3; ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,.85)'; ell(x - 2.6, y - 2.6, 2, 1.4);
+function drawShot(d) {            // a Salt Crystal Spear: a long faceted crystal with a cluster of cubes at its tail
+  const dir = Math.sign(d.vy) || -1, e = EL.spear, age = G.t - d.born;
+  const pop = age < 0.16 ? 0.35 + 0.65 * (age / 0.16) + Math.sin(age / 0.16 * Math.PI) * 0.3 : 1;   // it snaps into shape as it launches
+  spr('spear', d.x, d.y, 48, 0.45);
+  ctx.save(); ctx.translate(d.x, d.y); ctx.scale(pop, pop * -dir);   // local: the tip points to -y
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.strokeStyle = `rgba(${e.rgb},.35)`; ctx.lineWidth = 1.4;
+  for (const i of [-3.5, 0, 3.5]) seg(i, 17, i, i ? 30 : 40);    // speed lines
+  ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(4.4, -8); ctx.lineTo(3.6, 12); ctx.lineTo(0, 15.5); ctx.lineTo(-3.6, 12); ctx.lineTo(-4.4, -8); ctx.closePath();
+  const g = ctx.createLinearGradient(-4.4, 0, 4.4, 0); g.addColorStop(0, '#ffffff'); g.addColorStop(0.5, '#e4ecf6'); g.addColorStop(1, '#a6bad6');
+  ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = e.dark; ctx.lineWidth = 1.3; ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 1; seg(0, -17, 0, 14); seg(-4.4, -8, 4.4, -8);
+  ctx.strokeStyle = `rgba(${e.rgb},.5)`; seg(1.6, -6, 1.4, 11);
+  ctx.fillStyle = '#f5f8fc'; ctx.strokeStyle = e.dark; ctx.lineWidth = 0.9;
+  for (const [cx, cy, s, a] of [[-4, 13.5, 3.6, 0.4], [3.6, 15, 3.2, -0.3], [0, 18.5, 2.8, 0.8]]) {
+    ctx.save(); ctx.translate(cx, cy); ctx.rotate(a); ctx.fillRect(-s / 2, -s / 2, s, s); ctx.strokeRect(-s / 2, -s / 2, s, s); ctx.restore();
   }
-}
-function drawHand(h) {            // a hand of water, fingers toward the enemy, inside the ring it can reach
-  const R = C.handR * C.W, t = G.t, up = h.own === 'p' ? 1 : -1;
-  const out = h.state === 'throw' ? clamp(h.t2 / 0.32, 0, 1) : 0, grow = Math.min(1, h.age / 0.2), al = (1 - out) * grow;
-  if (al <= 0) return;
-  const left = h.state === 'open' ? clamp(1 - h.age / C.handLife, 0, 1) : h.state === 'grip' ? 1 : 0;
-  ctx.save(); ctx.globalAlpha = al;
-  ctx.fillStyle = 'rgba(43,120,228,.07)'; ellPath(h.x, h.y, R * grow, R * grow); ctx.fill();
-  ctx.strokeStyle = 'rgba(43,120,228,.3)'; ctx.lineWidth = 1.4; ctx.setLineDash([5, 6]); ctx.lineDashOffset = -t * 14; ctx.stroke(); ctx.setLineDash([]);
-  if (left > 0) {                 // the time it has left, running down
-    ctx.strokeStyle = EL.water.main; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.arc(h.x, h.y, R * grow, -Math.PI / 2, -Math.PI / 2 + 6.2832 * left); ctx.stroke();
-  }
-  const c = h.state === 'grip' ? clamp(h.gripT / 0.12, 0, 1) : 0, segs = [];
-  ctx.translate(h.x, h.y - up * out * 12); ctx.scale(1, up);   // local: fingers toward -y
-  [[-8.4, 12], [-2.9, 15.5], [2.8, 14.6], [8.2, 11.2]].forEach(([bx, L], i) => {
-    const wob = Math.sin(t * 7 + i * 1.3 + h.seed) * 0.9, l = L * (1 - 0.55 * c);
-    segs.push([bx, -2, bx * (1 - 0.3 * c) + wob, -2 - l]);
-  });
-  segs.push([-9, 5, -18 + 7 * c, -2 + 4 * c]);   // thumb
-  const g = ctx.createLinearGradient(0, -18, 0, 15); g.addColorStop(0, '#c4e2ff'); g.addColorStop(1, '#4f94ee');
-  for (const [lw, col, o] of [[8.6, EL.water.dark, 1.4], [5.8, g, 0]]) {
-    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = lw; ctx.lineCap = 'round';
-    for (const s of segs) seg(...s);
-    ell(0, 5, 10.5 + o, 10 + o);
-  }
-  ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 1.2;
-  for (const s of segs.slice(0, 4)) seg(s[0] - 1, s[1] - 1, lerp(s[0], s[2], 0.6) - 1, lerp(s[1], s[3], 0.6));
-  ctx.fillStyle = 'rgba(255,255,255,.55)'; ell(-3.5, 2, 3.2, 2); ell(4 + Math.sin(t * 3 + h.seed), 9, 1.3, 1.3);
   ctx.restore();
-  for (const q of h.held) {        // what it caught, pulled into the palm
-    const k = clamp(q.t / 0.15, 0, 1), x = lerp(q.x, h.x, k), y = lerp(q.y, h.y + up * 3, k);
-    spr(q.el, x, y, 30, 0.7 * al); spr('water', x, y, 26, 0.6 * al);
-    ctx.globalAlpha = al; ctx.fillStyle = EL[q.el].main; ell(x, y, 4, 4); ctx.globalAlpha = 1;
-  }
 }
 function drawFx() {
   for (const q of G.fx) {
     const k = q.t / q.life, a = 1 - k;
-    if (q.kind === 'dust') { ctx.globalAlpha = a * 0.35; ctx.fillStyle = '#c9d3d8'; ell(q.x, q.y, q.size * (0.6 + k), q.size * (0.6 + k)); }
-    else if (q.kind === 'fume') { ctx.globalAlpha = a * 0.3; ctx.fillStyle = '#9bd66c'; ell(q.x, q.y, q.size * (0.6 + k), q.size * (0.6 + k)); }
+    if (q.kind === 'dust') { ctx.globalAlpha = a * 0.35; ctx.fillStyle = '#d6c8b2'; ell(q.x, q.y, q.size * (0.6 + k), q.size * (0.6 + k)); }
     else if (q.kind === 'flash') spr(q.el, q.x, q.y, q.size * (0.7 + k * 0.6), a * 0.8);
-    else if (q.kind === 'wdrop') { ctx.globalAlpha = a; ctx.fillStyle = '#6aa8f5'; ellPath(q.x, q.y, q.size * 0.55, q.size * 0.55); ctx.fill(); ctx.strokeStyle = '#1a56b0'; ctx.lineWidth = 0.6; ctx.stroke(); }
-    else if (q.kind === 'mist') { ctx.globalAlpha = a * 0.3; ctx.fillStyle = '#9cc6fb'; ell(q.x, q.y, q.size * (0.6 + k), q.size * (0.6 + k)); }
-    else if (q.kind === 'drop') { ctx.globalAlpha = a; ctx.fillStyle = '#5cc425'; ellPath(q.x, q.y, q.size * 0.55, q.size * 0.55); ctx.fill(); ctx.strokeStyle = '#2b7408'; ctx.lineWidth = 0.6; ctx.stroke(); }
-    else if (q.kind === 'spark') { ctx.globalAlpha = a; ctx.strokeStyle = k < 0.35 ? '#ffc24a' : '#f2780f'; ctx.lineWidth = 1.6; seg(q.x, q.y, q.x - q.vx * 0.03, q.y - q.vy * 0.03); }
-    else if (q.kind === 'shard' || q.kind === 'chip') {
-      ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot); ctx.globalAlpha = a; ctx.beginPath();
-      if (q.kind === 'shard') { ctx.moveTo(0, -q.size); ctx.lineTo(q.size * 0.5, q.size * 0.6); ctx.lineTo(-q.size * 0.5, q.size * 0.6); ctx.closePath(); ctx.fillStyle = 'rgba(206,244,251,.95)'; ctx.strokeStyle = '#0d7385'; }
-      else { ctx.rect(-q.size / 2, -q.size / 2, q.size, q.size); ctx.fillStyle = '#9aa8b6'; ctx.strokeStyle = '#334155'; }
-      ctx.fill(); ctx.lineWidth = 0.8; ctx.stroke(); ctx.restore();
+    else if (q.kind === 'streak') { ctx.globalAlpha = a * 0.7; ctx.strokeStyle = EL.spear.main; ctx.lineWidth = 1.6; seg(q.x, q.y, q.x - q.vx * 0.07, q.y - q.vy * 0.07); }
+    else if (q.kind === 'salt' || q.kind === 'clod') {
+      const salt = q.kind === 'salt';
+      ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot); ctx.globalAlpha = a;
+      ctx.fillStyle = salt ? '#f6f9fd' : q.size > 4 ? '#9a6630' : '#c48d50'; ctx.strokeStyle = salt ? EL.spear.dark : '#5e3d17'; ctx.lineWidth = 0.8;
+      ctx.fillRect(-q.size / 2, -q.size / 2, q.size, q.size); ctx.strokeRect(-q.size / 2, -q.size / 2, q.size, q.size);
+      ctx.restore();
     } else if (q.kind === 'glint') {
       ctx.globalAlpha = a; const s = q.size * 0.5;
-      ctx.strokeStyle = '#1aa3bb'; ctx.lineWidth = 2.2; seg(q.x - s, q.y, q.x + s, q.y); seg(q.x, q.y - s, q.x, q.y + s);
+      ctx.strokeStyle = EL.spear.main; ctx.lineWidth = 2.2; seg(q.x - s, q.y, q.x + s, q.y); seg(q.x, q.y - s, q.x, q.y + s);
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; seg(q.x - s, q.y, q.x + s, q.y); seg(q.x, q.y - s, q.x, q.y + s);
     }
   }
@@ -2099,30 +1519,18 @@ function stroke(pts, col, w, a) {  // a marker line
 }
 function clipHalf(own) { const c = H / 2; ctx.save(); ctx.beginPath(); if (own) ctx.rect(0, c - 0.04 * H, C.W, H - c + 0.04 * H); else ctx.rect(0, 0, C.W, c); ctx.clip(); }
 function drawInks() {
-  for (const f of [G.p, G.b]) {   // lines waiting on the board, fading out over their last second
-    clipHalf(f.side === 'p');
-    for (const m of f.marks) {
-      const a = m.armed ? 1 : Math.min(1, (C.markLife - m.t) / C.markFade), pulse = m.armed ? 0.7 + 0.3 * Math.sin(G.t * 14) : 1;
-      stroke(m.pts, m.armed ? EL[m.armed].main : SIDE[f.side].main, m.armed ? 5.5 : 4.5, a * 0.9 * pulse);
-    }
-    ctx.restore();
-  }
-  for (const k of G.inks) {       // lines turning into a projectile or wall, or refused
+  for (const k of G.inks) {       // a finished stroke snapping into its spear or wall
     const p = k.t / k.life;
     clipHalf(k.own === 'p');
-    if (k.mode === 'shot' || k.mode === 'hand') stroke(k.pts.map(q => ({x: lerp(q.x, k.mx, p), y: lerp(q.y, k.my, p)})), EL[k.el].main, 5, 1 - p);
-    else if (k.mode === 'wall') stroke(k.pts.map(q => ({x: q.x, y: lerp(q.y, k.my, p)})), EL[k.el].main, 6 + p * 5, 1 - p);
-    else { const j = Math.sin(k.t * 90) * 3 * (1 - p); stroke(k.pts.map(q => ({x: q.x + j, y: q.y})), '#e0364c', 4, (1 - p) * 0.9); }
+    if (k.mode === 'shot') stroke(k.pts.map(q => ({x: lerp(q.x, k.mx, p), y: lerp(q.y, k.my, p)})), EL.spear.main, 5, 1 - p);
+    else stroke(k.pts.map(q => ({x: q.x, y: lerp(q.y, k.my, p)})), EL.wall.main, 6 + p * 5, 1 - p);
     ctx.restore();
   }
   const bp = botInk();
   if (bp) { clipHalf(false); stroke(bp, SIDE.b.main, 5, 0.95); ctx.restore(); }
   if (net.role && net.foeInk.length) {   // what your friend is drawing on their half
     clipHalf(false);
-    for (const k of net.foeInk) {
-      const a = k.live || k.a ? 1 : clamp((C.markLife - k.t) / C.markFade, 0, 1);
-      if (a > 0) stroke(k.pts, k.a ? EL[k.a].main : SIDE.b.main, k.live ? 5 : k.a ? 5.5 : 4.5, a * 0.9);
-    }
+    for (const k of net.foeInk) stroke(k.pts, SIDE.b.main, 5, 0.9);
     ctx.restore();
   }
   if (drawing) { clipHalf(true); stroke(drawing.pts, SIDE.p.main, 5, 1); ctx.restore(); }
@@ -2150,7 +1558,6 @@ function render() {
   drawBarrier(G.b); drawBarrier(G.p);
   drawInks(); drawGuide();
   for (const f of [G.b, G.p]) for (const w of f.walls) drawWall(w);
-  for (const f of [G.b, G.p]) for (const h of f.hands) drawHand(h);
   for (const d of G.shots) drawShot(d);
   drawFx(); drawTexts();
   if (net.role === 'guest' && performance.now() - net.lastHost > 1500 && G.phase !== 'over') {   // nothing heard from the host for a moment
@@ -2175,15 +1582,7 @@ function fit() {
   if (G && Math.abs(nH - old) > 0.01) {     // keep a duel in progress when the screen changes shape
     const k = nH / old, seen = new Set(), sy = p => { if (p && !seen.has(p)) { seen.add(p); p.y *= k; } };
     for (const d of G.shots) { d.y *= k; d.vy = Math.sign(d.vy) * C.shotSpeed * H * (d.slow || 1); }
-    for (const f of [G.p, G.b]) {
-      for (const w of f.walls) w.y *= k;
-      for (const h of f.hands) { h.y *= k; for (const q of h.held) q.y *= k; }
-      for (const m of f.marks) {
-        m.pts.forEach(sy); for (const s of m.segs) { sy(s.a); sy(s.b); }
-        for (const a of m.arcs) { sy(a.a); sy(a.b); sy(a.mid); }
-        if (m.construct) m.construct.y *= k;
-      }
-    }
+    for (const f of [G.p, G.b]) for (const w of f.walls) w.y *= k;
     const P = G.bot.pen; if (P) for (const s of P.strokes) s.pts.forEach(sy);
     for (const q of G.fx) q.y *= k;
     for (const o of G.inks) { o.pts.forEach(sy); o.my *= k; }
@@ -2207,16 +1606,12 @@ function frame(now) {
   const rdt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
   if (!manual && !paused && !(!net.role && (!$('lobby').hidden || !$('link').hidden || scr !== 'arena'))) tick(rdt);   // the bot waits while you look for a friend
   if (net.role) netTick(now);
-  if (scr === 'arena') { render(); cdUI(); }
+  if (scr === 'arena') { render(); slotUI(); }
 }
 
-// ---------- first run: a training fight, a reward crate, a first construct ----------
-// Progress is saved as it goes (ob in localStorage), so a restart resumes the flow and never hands out the crate twice.
-const ATOMS = {Si: 'Silicon', O: 'Oxygen'};
-const RECIPE = {id: 'wide', name: 'Wide Wall', need: {Si: 2, O: 4}};
-const CRATE = {Si: 2, O: 4};                       // the first crate holds exactly what the first recipe needs
-const SHAPE = {glass: 'triangle', metal: 'square', acid: 'circle'};
-const has = id => ob.unlocked.includes(id);
+// ---------- first run: two lessons, a beginner match, the first chest, crafting and a first upgrade ----------
+// Progress is saved as it goes (ob in localStorage), so a restart resumes the flow and never hands out the chest twice.
+const TUT = ['spear', 'wall', 'match'];
 function showScr(n) { scr = n; $('home').hidden = n !== 'home'; $('build').hidden = n !== 'build'; drawing = null; }
 function foeName(n) { $('foeN').textContent = n; $('foeH').setAttribute('aria-label', n); $('hpBot').setAttribute('aria-label', n + ' health'); }
 let coachKey = '';
@@ -2227,138 +1622,106 @@ function coach(text, tone = '') {   // one short instruction at a time, just und
   coachKey = text + '|' + tone;
   $('coachT').textContent = text; c.className = tone; c.hidden = false; void c.offsetWidth; c.classList.add('pop');
 }
-function hint(kind, x, fy, s) { T.hint = kind ? {kind, el: kind === 'metal' || kind === 'acid' ? kind : 'glass', x, fy, s} : null; T.hintT = 0; }
+function hint(kind, x, fy, s) { T.hint = kind ? {kind, x, fy, s} : null; T.hintT = 0; }
 function later(sec, fn) { T.after = {t: T.clock + sec, fn}; }
-function arenaMode(mode) {          // into the arena: null for a normal battle, 'tut' for training, 'try' to try a new construct
-  Object.assign(T, {mode, step: null, clock: 0, hint: null, hintT: 0, after: null, lane: null, missAt: 0, used: {}, botNext: 0, fire: 0, slow: 1, volley: [], blocks: 0, idle: 0, quiet: 0, hold: 0, endAct: null});
+function arenaMode(mode) {          // into the arena: null for a normal battle, 'tut' for training
+  Object.assign(T, {mode, step: null, clock: 0, hint: null, hintT: 0, after: null, lane: null, idle: 0, quiet: 0, hold: 0, endAct: null, slow: 1, fire: 0, botNext: 0, thrown: false, replay: false});
   showScr('arena'); $('lobby').hidden = true; $('link').hidden = true;
   reset(); coach(null);
-  $('app').classList.toggle('tut', mode === 'tut');
+  $('app').classList.toggle('tut', !!mode);
   foeName(mode ? 'Training Bot' : net.foe);
   if (mode) $('banner').classList.remove('go');
 }
 
-// the training fight: launch, block, finish
-function tutStart() { arenaMode('tut'); tutGo(ob.sub || 'shoot'); }
-function tutGo(sub) {
-  T.step = sub; T.lane = null; T.missAt = 0; T.fire = 0; ob.sub = sub; save();
-  if (sub === 'shoot') { coach('Draw to launch a projectile'); hint('glass', C.W / 2, 0.75, 0.26 * C.W); return; }
-  G.b.hp = Math.min(G.b.hp, C.hp - C.dmg); hud();
-  if (sub === 'block') { G.p.walls = []; G.p.marks = []; coach('Watch out!', 'warn'); hint(null); T.fire = 1; T.botNext = T.clock + 0.8; }
-  else { T.botNext = T.clock + 6; finishCoach(); }
+// the lessons: throw a spear, block one with a wall, then win a short beginner match
+function tutStart(replay) { arenaMode('tut'); T.replay = !!replay; tutGo(!replay && TUT.includes(ob.step) ? ob.step : 'spear'); }
+function tutGo(step) {
+  T.step = step; T.lane = null; T.fire = 0; T.after = null; T.thrown = false;
+  if (!T.replay && TUT.includes(ob.step) && ob.step !== step) { ob.step = step; save(); }
+  if (step === 'match') {           // a fresh board, full health, a gentle bot
+    reset(); G.bot.easy = true; hint(null); coach(null);
+    later(1.9, () => { coach('Win this match to finish training'); later(3.2, () => coach(null)); });
+    return;
+  }
+  G.p.slots = slots0(); G.b.slots = slots0(); G.p.walls = []; G.b.walls = []; G.shots = []; G.bot.pen = null;
+  G.p.hp = C.hp; G.b.hp = C.hp; hud();
+  if (step === 'spear') { coach('Draw ^ to throw a Salt Crystal Spear'); hint('spear', C.W / 2, 0.75, 0.3 * C.W); }
+  else { coach('Watch out!', 'warn'); hint(null); T.fire = 1; T.botNext = T.clock + 0.9; }
 }
-function finishCoach() {            // the next shape you haven't tried yet, or whatever is ready
-  const ready = ELS.filter(el => G.p.scd[el] <= 0), fresh = ready.filter(el => !T.used[el]), el = fresh[0] || ready[0];
-  if (!el) { coach('Shapes recharge in 5 seconds'); hint(null); return; }
-  coach(fresh.length ? (Object.keys(T.used).length ? 'Now try a ' : 'Finish it! Draw a ') + SHAPE[el] : 'Finish it off!');
-  if (!T.hint || T.hint.kind !== el) hint(el, C.W / 2, 0.75, 0.26 * C.W);
-}
-function botFire(x, dur, slow, el = 'glass') {   // the training bot draws a projectile slowly enough to watch
+function botFire(x, dur, slow) {    // the training bot throws slowly enough to watch
   T.slow = slow;
-  const f0 = C.botFumble; C.botFumble = 0;
-  const s = 0.13 * C.W, strokes = botShot(el, clamp(x, s, C.W - s), H * 0.26, s);
-  C.botFumble = f0;
-  const tot = strokes.reduce((t, k) => t + k.dur, 0);
-  for (const k of strokes) k.dur *= dur / tot / C.botPen;
+  const s = 0.13 * C.W, strokes = botSpear(clamp(x, s, C.W - s), H * 0.26, s);
+  for (const k of strokes) k.dur = dur / C.botPen;
   G.bot.pen = {strokes, i: 0, k: 0, pause: 0};
 }
 function tutBot(dt) {
   if (penStep(dt)) return;
-  if (T.mode === 'tut') {
-    if (T.step === 'block' && T.fire && T.clock >= T.botNext) { T.fire = 0; botFire(C.W / 2, 2.2, 0.35); }
-    else if (T.step === 'finish' && T.clock >= T.botNext && G.p.hp > 100 && !G.shots.some(d => d.own === 'b')) { T.botNext = T.clock + rr(6, 8); botFire(rr(90, C.W - 90), 0.9, 0.55, rnd() < 0.5 ? 'glass' : 'acid'); }
-  } else if (T.volley.length && T.clock >= T.volley[0].t) botFire(T.volley.shift().x, 0.45, 0.7);
+  if (T.step === 'wall' && T.fire && T.clock >= T.botNext) { T.fire = 0; botFire(C.W / 2 + rr(-70, 70), 1.3, 0.55); }
 }
-function tutFoeShot(d) {            // training shots are slow, and never break through a wall
-  d.slow = T.slow; d.vy *= T.slow; d.soft = true;
-  if (T.mode === 'tut' && T.step === 'block') { T.lane = d; coach('Draw a wall to block it'); hint('cap', clamp(d.x, 0.16 * C.W, 0.84 * C.W), 0.68, 0.3 * C.W); }
+function tutFoeShot(d) {            // lesson spears are slow; the red lane shows where to block
+  if (T.step === 'match') return;
+  d.slow = T.slow; d.vy *= T.slow;
+  if (T.step === 'wall') { T.lane = d; coach('Swipe sideways to raise an Earth Wall'); hint('wall', clamp(d.x, 0.22 * C.W, 0.78 * C.W), 0.7, 0.34 * C.W); }
 }
 function tutTick(dt) {
   T.clock += dt; T.hintT += dt;
   if (T.after && T.clock >= T.after.t) { const f = T.after.fn; T.after = null; f(); }
-  if (G.phase !== 'play') return;
-  for (const k of ELS) G.b.scd[k] = 0;                                       // the training bot never waits on a recharge
-  if (T.mode === 'tut' && T.step !== 'finish') for (const k of ELS) { G.p.scd[k] = 0; G.p.wcd[k] = 0; }   // nor do you while you learn
-  if (T.missAt && T.clock >= T.missAt) miss();
-  if (T.mode === 'tut' && T.step === 'finish' && !T.after && T.clock >= T.hold && G.b.hp > 0) finishCoach();
+  if (G.phase === 'play' && T.step !== 'match') G.b.slots = slots0();   // the training bot never waits on a slot
 }
-function tutStroke(r, cast) {       // after each line you draw: did it make anything?
-  T.idle = T.clock; T.quiet = T.clock + 0.4;
-  if (cast) return;
-  if (r.bad) return miss();
-  if (r.armed && r.armed.length) return;
-  T.missAt = T.clock + 1.3;         // a half-built shape gets a moment to be finished
+function tutMiss() {                // a stroke that made nothing: show the move again
+  if (T.step === 'match' || !T.hint) return;
+  T.hintT = 0; T.hold = T.clock + 1.4;
+  coach(T.hint.kind === 'spear' ? 'Almost! Up to one point, then down' : 'Almost! One quick sideways swipe', 'warn');
 }
-function miss() {                   // replay the hint and start the next try clean
-  T.missAt = 0; G.p.marks = [];
-  if (!T.hint) return;
-  T.hintT = 0; T.hold = T.clock + 1.6;
-  coach(T.mode === 'try' ? 'Almost! Follow the dotted W' : 'Almost! Trace the dotted shape', 'warn');
-}
-function tutCast(kind, el, o) {
-  T.casts++; T.idle = T.clock; T.missAt = 0;
-  if (kind === 'shot') T.used[el] = true;
-  if (T.mode === 'tut') {
-    if (T.step === 'shoot') {
-      if (kind === 'shot') { coach('Nice! Watch it fly', 'ok'); hint(null); }
-      else { coach('That made a wall. Draw the triangle', 'warn'); T.hintT = 0; }
-    } else if (T.step === 'block' && kind === 'wall' && T.lane) {
-      if (T.lane.x >= o.x1 - C.shotR && T.lane.x <= o.x2 + C.shotR) { coach('Good wall! Wait for it…', 'ok'); hint(null); }
-      else { coach('Draw it across the red lane', 'warn'); T.hintT = 0; }
-    } else if (T.step === 'finish' && kind === 'shot') { coach(EL[el].name + ' ' + EL[el].shot.toLowerCase() + '!', 'ok'); T.hold = T.clock + 0.9; }
-  } else if (T.mode === 'try' && T.step === 'wide' && kind === 'wall') {
-    if (!o.wide) { coach('That is a normal wall. Draw a W', 'warn'); T.hintT = 0; T.hold = T.clock + 1.6; return; }
-    T.step = 'show'; hint(null); coach('Wide Wall! Watch it work', 'ok');
-    const L = o.x2 - o.x1; T.volley = [{t: T.clock + 0.6, x: o.x1 + 0.2 * L}, {t: T.clock + 1.9, x: o.x2 - 0.2 * L}];
-    later(9, () => { if (T.step === 'show') tryDone(); });   // in case a shot never reaches it
+function tutCast(card, o) {
+  T.idle = T.clock;
+  if (T.step === 'spear') {
+    if (card === 'spear') { if (!T.thrown) { T.thrown = true; coach('Nice throw! Watch it fly', 'ok'); hint(null); } }
+    else if (!T.thrown) { coach('That swipe made a wall. Draw ^ instead', 'warn'); T.hintT = 0; }
+  } else if (T.step === 'wall') {
+    if (card === 'spear') { if (T.lane) { coach('That was a spear. Swipe sideways', 'warn'); T.hintT = 0; } return; }
+    if (!T.lane) return;
+    if (T.lane.x >= o.x1 - C.shotR && T.lane.x <= o.x2 + C.shotR) { coach('Good wall! Wait for it…', 'ok'); hint(null); }
+    else { coach('Swipe across the red lane', 'warn'); T.hintT = 0; }
   }
 }
 function tutHit(d, f) {
-  if (T.mode !== 'tut') return;
-  if (f === G.b) {
-    if (T.step === 'shoot') { if (!T.after) { coach('Hit! Its health dropped', 'ok'); later(1.4, () => tutGo('block')); } }
-    else if (T.step === 'finish') { coach(f.hp > 0 ? 'Hit!' : 'Knockout!', 'ok'); T.hold = T.clock + 0.9; if (f.hp <= 0) hint(null); }
-  } else if (d === T.lane) {        // missed the block: try that step again
+  if (T.step === 'match') return;
+  if (f === G.b) { if (T.step === 'spear' && !T.after) { coach('Hit! −' + d.dmg, 'ok'); later(1.4, () => tutGo('wall')); } }
+  else if (d === T.lane) {          // missed the block: try that lesson again
     T.lane = null; hint(null); coach('It got through. Try again', 'warn');
-    later(1.8, () => { G.p.hp = C.hp; hud(); tutGo('block'); });
+    later(1.8, () => tutGo('wall'));
   }
 }
 function tutBlock(d, f, w) {
-  if (f !== G.p) return;
-  if (T.mode === 'tut' && T.step === 'block' && d === T.lane) { T.lane = null; hint(null); coach('Blocked! Nice defense', 'ok'); later(1.5, () => tutGo('finish')); }
-  else if (T.mode === 'try' && T.step === 'show' && w.wide) {
-    T.blocks++;
-    if (T.blocks < 2) coach('Blocked!', 'ok');
-    else { T.step = 'done'; coach('One wall, twice the cover', 'ok'); later(1.8, tryDone); }
-  }
+  if (T.step === 'wall' && f === G.p && d === T.lane) { T.lane = null; hint(null); coach('Blocked! Nice defense', 'ok'); later(1.6, () => tutGo('match')); }
 }
-function overCard(title, sub, btn, act) {
+function overCard(title, sub, btn, act, tone) {
   $('resT').textContent = title; $('resS').textContent = sub; $('rec').textContent = '';
   $('rematch').textContent = btn; $('rematch').disabled = false; T.endAct = act;
   $('leave').hidden = true; $('overHome').hidden = true;
-  const o = $('over'); o.className = 'win'; o.hidden = false; sfx('win');
+  const o = $('over'); o.className = tone; o.hidden = false; sfx(tone);
   try { $('rematch').focus({preventScroll: true}); } catch (err) {}
 }
-function tutWin() {
-  ob.step = 'crate'; ob.sub = null; save();
-  coach(null); hint(null); T.lane = null;
-  overCard('You win', 'Training complete. A reward crate is waiting for you.', 'Claim reward', goHome);
+function tutOver() {
+  coach(null); hint(null);
+  if (G.winner === 'p') {
+    if (!T.replay) awardChest();
+    overCard('You win!', T.replay ? 'Lessons replayed.' : 'Training complete. Your first chest is waiting.', T.replay ? 'Home' : 'Open your chest', goHome, 'win');
+  } else overCard('So close', 'The training bot took this one. Have another go.', 'Retry match', () => { $('over').hidden = true; tutGo('match'); }, 'lose');
 }
-function arenaTry() { arenaMode('try'); T.step = 'wide'; coach('Draw a W for your Wide Wall'); hint('wide', C.W / 2, 0.72, 0.42 * C.W); }
-function tryDone() {
-  if (ob.step === 'try') { ob.step = 'done'; save(); }
-  G.phase = 'over'; coach(null); hint(null);
-  overCard('Wide Wall ready', 'It is yours in every battle. Draw a W any time.', 'Home', goHome);
+function awardChest() {             // saved the moment you win, before anything else can happen
+  if (ob.got) return false;
+  ob.got = true; ob.chest = 1; ob.step = 'chest'; ob.old = false; save();
+  log('chest', {});
+  return true;
 }
 
 // the dotted hint and its animated finger, drawn on your half of the floor
 function hintPath(h) {
   const s = h.s, y = h.fy * H, P = a => a.map(([u, v]) => ({x: h.x + u * s, y: y + v * s}));
-  if (h.kind === 'glass') return P([[0, -0.52], [0.5, 0.36], [-0.5, 0.36], [0, -0.52]]);
-  if (h.kind === 'metal') return P([[-0.42, -0.42], [0.42, -0.42], [0.42, 0.42], [-0.42, 0.42], [-0.42, -0.42]]);
-  if (h.kind === 'acid') { const a = []; for (let i = 0; i <= 40; i++) { const t = -Math.PI / 2 + i / 40 * 6.2832 * 1.03; a.push([Math.cos(t) * 0.45, Math.sin(t) * 0.45]); } return P(a); }
-  if (h.kind === 'cap') return P([[-0.5, 0.18], [-0.5, 0], [0.5, 0], [0.5, 0.18]]);
-  return P([[-0.5, -0.24], [-0.25, 0.24], [0, -0.06], [0.25, 0.24], [0.5, -0.24]]);   // the W
+  if (h.kind === 'spear') return P([[-0.42, 0.26], [-0.21, 0], [0, -0.26], [0.21, 0], [0.42, 0.26]]);
+  return P([[-0.5, 0], [0.5, 0]]);
 }
 function partial(P, k) {            // the first k (0..1) of a path, by length
   const L = pathLen(P) * k, out = [P[0]];
@@ -2373,8 +1736,8 @@ function partial(P, k) {            // the first k (0..1) of a path, by length
 function drawGuide() {
   if (!T.mode || G.phase !== 'play') return;
   const d = T.lane;
-  if (d && G.shots.includes(d)) {   // the incoming shot's lane, down to your end
-    const y0 = d.y + 16, y1 = H - C.base;
+  if (d && G.shots.includes(d)) {   // the incoming spear's lane, down to your end
+    const y0 = d.y + 20, y1 = H - C.base;
     if (y1 > y0) {
       ctx.globalAlpha = 0.1 + 0.05 * Math.sin(T.clock * 6); ctx.fillStyle = '#e0364c'; ctx.fillRect(d.x - 14, y0, 28, y1 - y0);
       ctx.save(); ctx.globalAlpha = 0.7; ctx.strokeStyle = '#e0364c'; ctx.lineWidth = 2; ctx.setLineDash([8, 8]); ctx.lineDashOffset = -T.clock * 40; seg(d.x, y0, d.x, y1); ctx.restore();
@@ -2382,10 +1745,10 @@ function drawGuide() {
     }
   }
   const h = T.hint;
-  if (!h || drawing || T.clock < T.quiet || (T.step === 'finish' && T.clock - T.idle < 1.6)) return;
-  const P = hintPath(h), t = T.hintT % 2.6, k = clamp(t / 1.5, 0, 1), e = k < 0.5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2, a = t < 2.1 ? 1 : 1 - (t - 2.1) / 0.5;
+  if (!h || drawing || T.clock < T.quiet) return;
+  const P = hintPath(h), dur = h.kind === 'spear' ? 1.1 : 0.7, cyc = dur + 1, t = T.hintT % cyc, k = clamp(t / dur, 0, 1), e = k < 0.5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2, a = t < cyc - 0.45 ? 1 : (cyc - t) / 0.45;
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.setLineDash([2, 9]); ctx.lineDashOffset = -T.clock * 12; ctx.strokeStyle = EL[h.el].dark; ctx.globalAlpha = 0.6; ctx.lineWidth = 3.5;
+  ctx.setLineDash([2, 9]); ctx.lineDashOffset = -T.clock * 12; ctx.strokeStyle = EL[h.kind].dark; ctx.globalAlpha = 0.6; ctx.lineWidth = 3.5;
   ctx.beginPath(); P.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke();
   ctx.restore();
   const part = partial(P, e), tip = part[part.length - 1];
@@ -2395,122 +1758,161 @@ function drawGuide() {
   ctx.globalAlpha = 1;
 }
 
-// home: the crate, your atoms, your constructs
+// home: the chest, your materials, your cards
+const LEARN = ['New moves in the lab', '^ throws a Salt Crystal Spear. A sideways swipe raises an Earth Wall.', 'Learn the moves'];
 const HOME = {
-  fight: ['Welcome to the lab', 'A one-minute training fight teaches you to cast.', 'Start training'],
-  crate: ['Training complete', 'You earned your first reward crate.', ''],
-  build: ['Atoms ready', 'You have everything your first construct needs.', 'Build a construct'],
-  try: ['Wide Wall unlocked', 'Take your new construct into the arena.', 'Try It'],
-  done: ['Ready to fight?', 'Draw shapes, raise walls, beat the bot.', 'Battle']
+  spear: LEARN, wall: LEARN, match: LEARN,
+  chest: ['Training complete', 'You earned your first chest.', ''],
+  craft: ['Materials ready', 'Craft card copies from your elements in the Lab.', 'Go to the Lab'],
+  upgrade: ['Copies ready', 'Spend copies to upgrade a card.', 'Upgrade a card'],
+  done: ['Ready to fight?', 'Throw spears, raise walls, beat the bot.', 'Battle']
 };
+const cardIcon = (card, cls = '') => `<span class="card-ic ${card} ${cls}"><svg viewBox="0 0 22 14" aria-hidden="true">${ICON[card]}</svg></span>`;
 function goHome() {
   if (net.role) return;             // never out of a live duel
-  T.mode = null; T.endAct = null; T.lane = null; coach(null); $('app').classList.remove('tut');
+  T.mode = null; T.endAct = null; T.lane = null; T.replay = false; coach(null); $('app').classList.remove('tut');
   $('over').hidden = true; $('lobby').hidden = true; $('link').hidden = true;
   showScr('home'); renderHome();
 }
 function renderHome() {
-  const st = ob.step, [t, s, go] = HOME[st], c = $('crate');
+  const st = ob.step, [t, s, go] = HOME[st], c = $('crate'), tut = TUT.includes(st);
   $('hmT').textContent = t; $('hmS').textContent = s;
-  c.className = ''; c.hidden = st !== 'crate'; $('hmTip').hidden = st !== 'crate'; $('rays').className = '';
-  $('loot').hidden = st !== 'build'; if (st === 'build') lootUI(ob.atoms, false);
-  $('kcard').hidden = st !== 'try' && st !== 'done';
+  c.className = ''; c.hidden = st !== 'chest'; $('hmTip').hidden = st !== 'chest'; $('rays').className = '';
+  $('loot').hidden = st !== 'craft'; if (st === 'craft') lootUI(ob.mats, false);
+  const dk = $('deck'); dk.hidden = !(st === 'upgrade' || st === 'done' || tut);
+  dk.innerHTML = KINDS.map(k => `<div class="dcard">${cardIcon(k)}<div><b>${CARDS[k].name}</b><small>Lv ${ob.lvl[k]} · ${CARDS[k].stat} ${stat(k, ob.lvl[k])} · ${k === 'spear' ? 'draw ^' : 'swipe'}</small></div></div>`).join('');
   const g = $('hmGo'); g.hidden = !go; g.textContent = go; g.classList.toggle('pulse', st !== 'done');
-  $('hmRow').hidden = st !== 'done'; $('hmDuel').hidden = net.state === 'off'; $('hmAgain').hidden = st !== 'done';
+  $('hmRow').hidden = !(st === 'done' || tut); $('hmBuild').hidden = !ob.got; $('hmBattle').hidden = !tut; $('hmDuel').hidden = net.state === 'off';
+  $('hmAgain').hidden = st !== 'done';
   $('hmRec').hidden = st !== 'done'; $('hmRec').textContent = rec.w + ' W · ' + rec.l + ' L';
 }
 function lootUI(a, anim) {
   const L = $('loot'); L.innerHTML = '';
-  Object.keys(ATOMS).forEach((k, i) => {
+  Object.keys(MATS).forEach((k, i) => {
     const d = document.createElement('div');
-    d.className = 'loot at-' + k + (anim ? ' in' : ''); d.style.animationDelay = (i * 0.22) + 's';
-    d.innerHTML = `<span class="atom at-${k}">${k}</span><b>${ATOMS[k]}</b><span class="q">×${a[k] || 0}</span>`;
+    d.className = 'loot at-' + k + (anim ? ' in' : ''); d.style.animationDelay = (i * 0.18) + 's';
+    d.innerHTML = `<span class="atom at-${k}">${k}</span><b>${MATS[k]}</b><span class="q">×${a[k] || 0}</span>`;
     L.appendChild(d);
   });
 }
-function claimCrate() {             // saved before any animation plays
-  if (ob.crate) return false;
-  ob.crate = true; for (const k in CRATE) ob.atoms[k] = (ob.atoms[k] || 0) + CRATE[k]; ob.step = 'build'; save();
+function openChest() {              // saved before any animation plays
+  if (!ob.chest) return false;
+  ob.chest--; for (const k in CHEST) ob.mats[k] += CHEST[k]; ob.step = 'craft'; save();
   return true;
 }
 $('crate').addEventListener('click', () => {
   unlockAudio();
   const c = $('crate');
-  if (c.classList.contains('shake') || !claimCrate()) return;
-  $('hmTip').hidden = true; c.classList.add('shake'); sfx('wall', 'metal'); buzz(20);
-  setTimeout(() => { c.classList.add('open'); $('rays').classList.add('on'); sfx('wall', 'glass'); buzz(40); }, 560);
-  setTimeout(() => { c.classList.add('gone'); lootUI(CRATE, true); $('loot').hidden = false; $('hmT').textContent = 'Crate opened!'; $('hmS').textContent = 'Atoms are what constructs are made of.'; sfx('win'); }, 980);
-  setTimeout(() => { if (scr !== 'home' || ob.step !== 'build') return; c.hidden = true; const g = $('hmGo'); g.textContent = 'Build a construct'; g.hidden = false; g.classList.add('pulse'); }, 1900);
+  if (c.classList.contains('shake') || !openChest()) return;
+  $('hmTip').hidden = true; c.classList.add('shake'); sfx('shake'); buzz(20);
+  setTimeout(() => { c.classList.add('open'); $('rays').classList.add('on'); sfx('open'); buzz(40); }, 560);
+  setTimeout(() => { c.classList.add('gone'); lootUI(CHEST, true); $('loot').hidden = false; $('hmT').textContent = 'Chest opened!'; $('hmS').textContent = 'Elements are the materials you craft cards from.'; sfx('win'); }, 980);
+  setTimeout(() => { if (scr !== 'home' || ob.step !== 'craft') return; c.hidden = true; const g = $('hmGo'); g.textContent = 'Craft cards'; g.hidden = false; g.classList.add('pulse'); }, 1900);
 });
 $('hmGo').addEventListener('click', () => {
   unlockAudio();
   const st = ob.step;
-  if (st === 'fight') tutStart(); else if (st === 'build') openBuild(); else if (st === 'try') arenaTry(); else if (st === 'done') arenaMode(null);
+  if (TUT.includes(st)) tutStart(); else if (st === 'craft' || st === 'upgrade') openBuild(); else if (st === 'done') arenaMode(null);
 });
+$('hmBattle').addEventListener('click', () => { unlockAudio(); arenaMode(null); });
 $('hmBuild').addEventListener('click', () => openBuild());
 $('hmDuel').addEventListener('click', () => { unlockAudio(); arenaMode(null); $('duel').click(); });
-$('hmAgain').addEventListener('click', () => { ob = ob0(); save(); tutStart(); });
+$('hmAgain').addEventListener('click', () => { unlockAudio(); tutStart(true); });
 $('homeB').addEventListener('click', () => goHome());
 $('overHome').addEventListener('click', () => goHome());
 
-// the Construct Lab: one recipe
+// the Lab: craft copies from elements, spend copies on upgrades
 function openBuild() { showScr('build'); buildUI(); }
+const canCraft = k => Object.keys(CARDS[k].need).every(m => ob.mats[m] >= CARDS[k].need[m]);
+const upCost = k => ob.lvl[k] < MAXLV ? UPGRADE[ob.lvl[k] - 1] : 0;
+const canUp = k => ob.lvl[k] < MAXLV && ob.copies[k] >= upCost(k);
+function nextMove() {               // what the guide points at: an upgrade you can afford, else a copy you can craft
+  const u = KINDS.find(canUp); if (u) return ['up', u];
+  const c = KINDS.find(k => canCraft(k) && ob.lvl[k] < MAXLV); return c ? ['craft', c] : null;
+}
 function buildUI() {
-  const made = has(RECIPE.id), list = $('need');
-  list.innerHTML = '';
-  for (const k in RECIPE.need) {
-    const n = RECIPE.need[k], h = ob.atoms[k] || 0, li = document.createElement('li');
-    li.className = made ? 'spent' : h >= n ? 'ok' : 'short'; li.dataset.k = k;
-    li.innerHTML = `<span class="atom sm at-${k}">${k}</span><span class="nm">${ATOMS[k]}</span><span class="cnt"><span class="h">${made ? 0 : h}</span><small> / ${n}</small></span>`;
-    list.appendChild(li);
-  }
-  const ok = made || Object.keys(RECIPE.need).every(k => (ob.atoms[k] || 0) >= RECIPE.need[k]);
-  $('recipe').classList.toggle('made', made); $('recipe').classList.remove('anim');
-  const b = $('bdGo'); b.textContent = made ? 'Try It' : 'Create'; b.disabled = !ok; b.classList.toggle('pulse', ok && ob.step !== 'done');
-  $('bdN').textContent = made ? 'Built. Draw a W in any battle.' : ok ? 'You have every atom this recipe needs.' : 'Open crates to collect atoms.';
+  const nx = ob.step === 'craft' || ob.step === 'upgrade' || ob.step === 'done' ? nextMove() : null;
+  $('craftL').innerHTML = KINDS.map(k => {
+    const cd = CARDS[k], ok = canCraft(k);
+    const mats = Object.keys(cd.need).map(m => `<span class="mt ${ob.mats[m] >= cd.need[m] ? 'ok' : 'short'}" data-m="${m}"><span class="atom xs at-${m}">${m}</span><b>${cd.need[m]}</b><small>have ${ob.mats[m]}</small></span>`).join('');
+    return `<div class="lrow" data-k="${k}">${cardIcon(k)}<div class="lmid"><b>${cd.name} copy</b><span class="fm">${cd.formula}</span><div class="mts">${mats}</div></div>` +
+      `<div class="lend"><span class="own">×<i>${ob.copies[k]}</i></span><button class="btn craft${nx && nx[0] === 'craft' && nx[1] === k ? ' pulse' : ''}" type="button" data-k="${k}"${ok ? '' : ' disabled'}>Craft</button></div></div>`;
+  }).join('');
+  $('upL').innerHTML = KINDS.map(k => {
+    const cd = CARDS[k], lv = ob.lvl[k], max = lv >= MAXLV, cost = upCost(k), ok = canUp(k);
+    const line = max ? `${cd.stat} <b>${stat(k, lv)}</b> · max level` : `${cd.stat} <b>${stat(k, lv)}</b> → <b class="upv">${stat(k, lv + 1)}</b>`;
+    return `<div class="lrow" data-k="${k}">${cardIcon(k)}<div class="lmid"><b>${cd.name} <span class="lv">Lv <i>${lv}</i></span></b><span class="st">${line}</span>` +
+      (max ? '' : `<span class="cost ${ok ? 'ok' : 'short'}">Copies <b>${ob.copies[k]}</b> / ${cost}</span>`) + `</div>` +
+      `<div class="lend"><button class="btn up${nx && nx[0] === 'up' && nx[1] === k ? ' pulse' : ''}" type="button" data-k="${k}"${ok ? '' : ' disabled'}>${max ? 'Max' : 'Upgrade'}</button></div></div>`;
+  }).join('');
+  const g = $('bdGo'); g.hidden = ob.step !== 'done'; g.classList.toggle('pulse', ob.step === 'done' && !nx);
+  $('bdN').textContent = labNote(nx);
 }
-function craft() {                  // spends the atoms and unlocks the construct in one save
-  if (has(RECIPE.id)) return false;
-  for (const k in RECIPE.need) if ((ob.atoms[k] || 0) < RECIPE.need[k]) return false;
-  for (const k in RECIPE.need) ob.atoms[k] -= RECIPE.need[k];
-  ob.unlocked.push(RECIPE.id); ob.step = 'try'; save();
-  return true;
+function labNote(nx) {
+  const n = k => CARDS[k].name;
+  if (ob.step === 'craft' && nx && nx[0] === 'craft') return `Craft a ${n(nx[1])} copy: ${Object.entries(CARDS[nx[1]].need).map(([m, q]) => q + ' ' + MATS[m]).join(' + ')}.`;
+  if (nx && nx[0] === 'up') { const k = nx[1]; return `You have ${ob.copies[k]} copies. Upgrade ${n(k)}: ${CARDS[k].stat.toLowerCase()} ${stat(k, ob.lvl[k])} → ${stat(k, ob.lvl[k] + 1)}.`; }
+  if (ob.step === 'done' && nx) return `You can still craft ${n(nx[1])} copies toward its next upgrade.`;
+  if (ob.step === 'done') return 'Upgrades apply from your next match.';
+  return 'Open chests to collect more elements.';
 }
-$('bdGo').addEventListener('click', () => {
+function craft(k) {                 // spends the elements and adds one copy, in one save
+  if (!CARDS[k] || !canCraft(k)) return false;
+  for (const m in CARDS[k].need) ob.mats[m] -= CARDS[k].need[m];
+  ob.copies[k]++;
+  if (ob.step === 'craft' && KINDS.some(canUp)) ob.step = 'upgrade';
+  save(); return true;
+}
+function upgrade(k) {               // spends copies and raises the level, in one save
+  if (!CARDS[k] || !canUp(k)) return false;
+  ob.copies[k] -= upCost(k); ob.lvl[k]++;
+  if (ob.step === 'craft' || ob.step === 'upgrade') ob.step = 'done';
+  save(); return true;
+}
+function flyTok(from, to, delay) {     // a token flying from one spot to another
+  const r = from.getBoundingClientRect(), t = to.getBoundingClientRect(), c = from.cloneNode(true);
+  c.classList.add('fly'); c.style.left = r.left + 'px'; c.style.top = r.top + 'px'; document.body.appendChild(c);
+  const an = c.animate([{transform: 'translate(0,0) scale(1)', opacity: 1}, {transform: `translate(${t.left + t.width / 2 - r.left - r.width / 2}px,${t.top + t.height / 2 - r.top - r.height / 2}px) scale(.4)`, opacity: 0.3}],
+    {duration: 420, delay, easing: 'cubic-bezier(.55,0,.8,.4)', fill: 'both'});
+  an.onfinish = () => c.remove();
+}
+let labBusy = false;
+$('build').addEventListener('click', e => {
+  const b = e.target.closest('button[data-k]');
+  if (!b || b.disabled || labBusy) return;
   unlockAudio();
-  const b = $('bdGo');
-  if (has(RECIPE.id)) { if (!b.disabled) arenaTry(); return; }
-  if (!craft()) return buildUI();
-  b.disabled = true; b.classList.remove('pulse');
-  const art = $('rcArt').getBoundingClientRect(), ax = art.left + art.width / 2, ay = art.top + art.height / 2;
-  let delay = 0;
-  for (const li of $('need').children) {   // each atom flies into the construct and its count ticks down
-    const n = RECIPE.need[li.dataset.k], tok = li.querySelector('.atom'), r = tok.getBoundingClientRect(), num = li.querySelector('.h');
-    for (let i = 0; i < n; i++, delay += 110) {
-      const c = tok.cloneNode(true), left = n - i - 1;
-      c.classList.add('fly'); c.style.left = r.left + 'px'; c.style.top = r.top + 'px'; document.body.appendChild(c);
-      const an = c.animate([{transform: 'translate(0,0) scale(1)', opacity: 1}, {transform: `translate(${ax - r.left - r.width / 2}px,${ay - r.top - r.height / 2}px) scale(.35)`, opacity: 0.25}],
-        {duration: 480, delay, easing: 'cubic-bezier(.55,0,.8,.4)', fill: 'both'});
-      an.onfinish = () => c.remove();
-      setTimeout(() => { num.textContent = left; if (!left) li.className = 'spent'; sfx('shot', li.dataset.k === 'Si' ? 'glass' : 'acid'); }, delay + 120);
-    }
+  const k = b.dataset.k, row = b.closest('.lrow');
+  if (b.classList.contains('craft')) {
+    const toks = [...row.querySelectorAll('.mt .atom')], ic = row.querySelector('.card-ic');
+    if (!craft(k)) return buildUI();
+    labBusy = true;
+    toks.forEach((t, i) => flyTok(t, ic, i * 90));
+    setTimeout(() => { sfx('craft'); buzz(20); buildUI(); const r2 = $('craftL').querySelector(`.lrow[data-k="${k}"]`); if (r2) r2.classList.add('made'); labBusy = false; }, 140 + toks.length * 90 + 300);
+  } else if (b.classList.contains('up')) {
+    if (!upgrade(k)) return buildUI();
+    labBusy = true; sfx('up'); buzz(40);
+    buildUI();
+    const r2 = $('upL').querySelector(`.lrow[data-k="${k}"]`); if (r2) r2.classList.add('leveled');
+    $('bdN').textContent = `${CARDS[k].name} is level ${ob.lvl[k]}: ${CARDS[k].stat.toLowerCase()} ${stat(k, ob.lvl[k])}. It applies from your next match.`;
+    setTimeout(() => { labBusy = false; }, 500);
   }
-  setTimeout(() => { $('recipe').classList.add('made', 'anim'); sfx('wall', 'glass'); buzz(40); $('bdN').textContent = 'Unlocked! Now take it into the arena.'; }, delay + 420);
-  setTimeout(() => { b.disabled = false; b.textContent = 'Try It'; b.classList.add('pulse'); }, delay + 1000);
 });
+$('bdGo').addEventListener('click', () => { unlockAudio(); arenaMode(null); });
 $('bdBack').addEventListener('click', () => goHome());
 function boot() {
   if (joinCode) return;             // an invite link goes straight to the duel
-  if (ob.step === 'fight') tutStart(); else goHome();
+  if (TUT.includes(ob.step) && !ob.old) tutStart(); else goHome();
 }
 
 // Test hooks (used by the automated checks; harmless in play)
 window.LF = {
-  C, EL, BEATS, mult, shape, parts: {inner, arcOf, sharpest, coarseSegs, resample, smoothPts, botShot, botWall, botHand, handOf, place}, get G() { return G; }, get H() { return H; }, get S() { return S; },
-  castShot: (s, el, x, y) => castShot(G[s], el, x, y), castWall: (s, el, cx, y) => castWall(G[s], el, cx, y), addMark: (s, pts) => addMark(G[s], pts),
+  C, CARDS, UPGRADE, EL, gesture, parts: {resample, botSpear, botSwipe, place}, get G() { return G; }, get H() { return H; }, get S() { return S; },
+  cast: (s, card, x, y) => cast(G[s], card, x, y), castShot: (s, el, x, y) => cast(G[s], 'spear', x, y), castWall: (s, el, cx, y) => cast(G[s], 'wall', cx, y),
+  addMark: (s, pts) => { const g = gesture(pts, s); return g.card ? cast(G[s], g.card, g.x, g.y) : g; },
   reset: seed => reset(seed), manual: on => { manual = on; }, bot: on => { botOn = on; },
-  step(sec, fps = 60) { const n = Math.round(sec * fps); for (let i = 0; i < n; i++) tick(1 / fps); render(); cdUI(); },
+  step(sec, fps = 60) { const n = Math.round(sec * fps); for (let i = 0; i < n; i++) tick(1 / fps); render(); slotUI(); },
   toScreen(x, y) { const r = cv.getBoundingClientRect(); return {x: r.left + x * r.width / C.W, y: r.top + y * r.height / H}; },
+  craft, upgrade, goHome, openBuild,
   get drawing() { return drawing; }, get net() { return net; }, get ob() { return ob; }, get T() { return T; }, get scr() { return scr; }, get link() { return LK; }, onRoom: () => onRoom(), endDuel: m => endDuel(m)
 };
 
