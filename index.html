@@ -4,19 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Lab Fighters</title>
-<meta name="claude:search" content="A one-thumb lab duel for phones on a white laboratory floor: draw ^ to throw a Salt Crystal Spear (NaCl) at your opponent, swipe sideways to raise an Earth Wall (SiO2) that blocks spears until it breaks. Every cast holds one of four shared cooldown slots. A short tutorial ends in a first chest of elements (sodium, chlorine, silicon, oxygen); craft card copies from them and spend copies to upgrade card levels in the Lab. Duel a bot, or a friend live from another phone. Arcade gesture-casting game, mobile canvas prototype.">
+<meta name="claude:search" content="A one-thumb lab duel for phones on a white laboratory floor: draw ^ to throw a Flurrican, a spinning three-bladed ice ninja star (crafted from NaCl), at your opponent; swipe sideways to raise an Earth Wall (SiO2) that blocks Flurricans until it breaks. Every cast holds one of four shared cooldown slots. A short tutorial ends in a first chest of elements (sodium, chlorine, silicon, oxygen); craft card copies from them and spend copies to upgrade card levels in the Lab. Duel a bot, or a friend live from another phone. Arcade gesture-casting game, mobile canvas prototype.">
 <meta name="theme-color" content="#eef2f3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@500;600&display=swap">
 <style>
 /* VOICE  occasion: a fast arcade duel, loud in its effects, calm and readable in its frame
-   IDEA   a clean white lab bench seen from above: one thumb stroke throws a salt crystal spear or raises an earth wall
-   PICTURE the live arena: white tiles, marker strokes, faceted salt spears, slabs of earth bursting up from the floor
-   COLOUR white tile floor; you in hazard orange #f2640f, the bot in violet #7a4cf0; salt blue-grey #4f7db3, earth brown #b0773a
+   IDEA   a clean white lab bench seen from above: one thumb stroke throws a spinning ice ninja star (the Flurrican) or raises an earth wall
+   PICTURE the live arena: white tiles, marker strokes, spinning three-bladed ice stars, slabs of earth bursting up from the floor
+   COLOUR white tile floor; you in hazard orange #f2640f, the bot in violet #7a4cf0; ice blue #3a8fd0, earth brown #b0773a
    TYPE   Barlow Condensed 700-800 for names and results, Barlow for small text
    LAYOUT one screen on every device: bot plate, arena filling the middle, your plate with four cooldown slots */
-:root{color-scheme:light;--bg:#eef2f3;--ink:#1c2a31;--dim:#5d6e76;--edge:#d0dade;--you:#f2640f;--bot:#7a4cf0;--spear:#4f7db3;--wall:#b0773a}
+:root{color-scheme:light;--bg:#eef2f3;--ink:#1c2a31;--dim:#5d6e76;--edge:#d0dade;--you:#f2640f;--bot:#7a4cf0;--spear:#3a8fd0;--wall:#b0773a}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);overflow:hidden;overscroll-behavior:none}
 body{font:500 15px/1.3 Barlow,system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
@@ -48,12 +48,14 @@ body{font:500 15px/1.3 Barlow,system-ui,-apple-system,sans-serif;-webkit-user-se
 .slot b{position:relative;font:800 14px/1 'Barlow Condensed',system-ui,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
 .slot:not(.on) svg,.slot:not(.on) b{display:none}
 .slot.spear{--c:var(--spear)}.slot.wall{--c:var(--wall)}
+.slot.spear svg{width:25px;height:16.5px}
 .slots.full .slot{animation:full .55s}
 .slots.full .slot::before{border-color:#e0364c}
 @keyframes full{0%,100%{transform:none}30%{transform:scale(1.15);box-shadow:0 0 0 3px #e0364c66}}
 .hud.bot .slots{gap:3px}
 .hud.bot .slot{width:24px;height:24px}
 .hud.bot .slot svg{width:13px;height:9px}
+.hud.bot .slot.spear svg{width:19px;height:12.5px}
 .hud.bot .slot b{display:none}
 #mute{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--edge);background:#fff;color:var(--dim);display:grid;place-items:center;padding:0;cursor:pointer;touch-action:manipulation}
 #mute svg{width:22px;height:22px}
@@ -176,6 +178,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .card-ic{flex:none;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 13%,#fff);box-shadow:inset 0 0 0 2px var(--c);color:var(--c)}
 .card-ic svg{width:26px;height:17px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .card-ic.spear{--c:var(--spear)}.card-ic.wall{--c:var(--wall)}
+.card-ic.spear svg{width:50px;height:32px}
 .hm-bot{display:grid;justify-items:center;gap:10px}
 .big{min-width:min(260px,80vw);min-height:64px;padding:0 30px;border:0;border-radius:18px;background:linear-gradient(#ff8a45,#f25a0a);color:#fff;font:800 29px/1 'Barlow Condensed',system-ui,sans-serif;text-shadow:0 1px 0 #a33a05;box-shadow:0 6px 0 #a8410a,0 14px 30px #f25a0a44;cursor:pointer;touch-action:manipulation}
 .big:active{transform:translateY(4px);box-shadow:0 2px 0 #a8410a}
@@ -255,8 +258,8 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 
   <div id="stage">
     <div id="arena">
-      <canvas id="cv" aria-label="Duel arena. Draw on the lower half, one stroke at a time: draw ^ to throw a Salt Crystal Spear, swipe sideways to raise an Earth Wall. Walls block spears until they break. Each cast holds one of your four cooldown slots. A spear that reaches the far end does damage."></canvas>
-      <div id="banner"><small>Lab Fighters</small><strong><span class="s">Spear</span> · <span class="w">Wall</span></strong><em>Draw ^ to throw · swipe to build</em></div>
+      <canvas id="cv" aria-label="Duel arena. Draw on the lower half, one stroke at a time: draw ^ to throw a Flurrican, a spinning ice ninja star; swipe sideways to raise an Earth Wall. Walls block Flurricans until they break. Each cast holds one of your four cooldown slots. A Flurrican that reaches the far end does damage."></canvas>
+      <div id="banner"><small>Lab Fighters</small><strong><span class="s">Flurrican</span> · <span class="w">Wall</span></strong><em>Draw ^ to throw · swipe to build</em></div>
       <div id="coach" role="status" aria-live="polite" hidden><span id="coachT"></span></div>
       <div id="over" role="dialog" aria-labelledby="resT" hidden>
         <div>
@@ -356,7 +359,8 @@ const cv = $('cv'), ctx = cv.getContext('2d'), stage = $('stage'), arena = $('ar
 const C = {
   W: 400, base: 22,                                   // each side's barrier sits 22 units in from its end
   hp: 250, slots: 4,                                   // health, and the four shared cooldown slots each player has
-  shotR: 7, shotSpeed: 0.21,                           // spear: arena heights per second
+  shotR: 7, shotSpeed: 0.21,                           // Flurrican: hit radius, arena heights per second
+  starR: 13, spin: 18,                                 // Flurrican: drawn radius, spin in radians per second
   wallW: 0.2, wallT: 12, wallRise: 0.2,                // walls are 20% of arena width; they rise out of the floor in 0.2 s
   tap: 0.045,                                          // shorter strokes than this (fraction of width) are taps: ignored
   spearMin: 0.06, spearMax: 0.65,                      // ^: overall size
@@ -368,7 +372,7 @@ const C = {
 // The two starter cards. Cooldowns, recipes and per-level stats all live here.
 // Ideas for later cards, kept out of play for now: Splitter, Igniter, Accelerator, Regrowing Tree, Magnet, Lava, Electric Construct.
 const CARDS = {
-  spear: {name: 'Salt Crystal Spear', short: 'Spear', formula: 'NaCl', need: {Na: 1, Cl: 1}, cd: 6, stat: 'Damage', lv: [50, 55, 60, 66]},
+  spear: {name: 'Flurrican', short: 'Flurrican', formula: 'NaCl', need: {Na: 1, Cl: 1}, cd: 6, stat: 'Damage', lv: [50, 55, 60, 66]},
   wall: {name: 'Earth Wall', short: 'Wall', formula: 'SiO₂', need: {Si: 1, O: 2}, cd: 7, stat: 'Health', lv: [100, 115, 130, 150]}
 };
 const KINDS = ['spear', 'wall'];
@@ -377,9 +381,11 @@ const MAXLV = 4;
 const MATS = {Na: 'Sodium', Cl: 'Chlorine', Si: 'Silicon', O: 'Oxygen'};
 const CHEST = {Na: 2, Cl: 2, Si: 2, O: 4};              // the first chest: two copies of each card, enough to try both upgrades
 const EL = {                                             // how each construct looks
-  spear: {main: '#4f7db3', dark: '#2a4d78', rgb: '79,125,179', name: 'Salt Crystal Spear'},
+  spear: {main: '#3a8fd0', dark: '#1d4f86', rgb: '58,143,208', name: 'Flurrican'},   // the 'spear' card: a spinning ice ninja star
   wall: {main: '#b0773a', dark: '#734b1d', rgb: '176,119,58', name: 'Earth Wall'}
 };
+// The Flurrican, rendered top-down from the Meshy "Frostbite Triskelion" model (557k triangles) into a 192 px sprite, centred on its spin axis.
+const FLUR = 'data:image/webp;base64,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';
 const SIDE = {p: {main: '#f2640f', rgb: '242,100,15', text: '#d24f08'}, b: {main: '#7a4cf0', rgb: '122,76,240', text: '#5d31d6'}};
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -548,7 +554,7 @@ function wall(f, cx, y) {
   if (T.mode && f.side === 'p') tutCast('wall', o);
   return true;
 }
-function fxShot(x, y, s) {        // the spear forms out of salt crystals and leaps away
+function fxShot(x, y, s) {        // the Flurrican snaps out of a burst of frost and whirls away
   const dir = s === 'b' ? 1 : -1;
   ring(x, y, EL.spear.main, 4, 34, 0.32, 3); spawn({kind: 'flash', x, y, size: 72, life: 0.2, el: 'spear'});
   burst('spear', x, y, 10, 90);
@@ -812,10 +818,10 @@ function spawn(o) {
   if (G.fx.length > 450) G.fx.splice(0, 40);
   G.fx.push(Object.assign({x: 0, y: 0, vx: 0, vy: 0, t: 0, life: 0.5, size: 6, drag: 0, rot: 0, vr: 0, el: 'spear'}, o));
 }
-function burst(el, x, y, n, v, back = 0) {   // salt crystals for a spear, clods of earth for a wall
+function burst(el, x, y, n, v, back = 0) {   // ice shards for a Flurrican, clods of earth for a wall
   for (let i = 0; i < n; i++) {
     const a = fr(0, 6.28), s = fr(v * 0.3, v), vx = Math.cos(a) * s, vy = back ? back * Math.abs(Math.sin(a) * s) : Math.sin(a) * s;
-    if (el === 'spear') spawn(i % 3 ? {kind: 'salt', x, y, vx, vy, drag: 3, life: fr(0.4, 0.7), size: fr(2.5, 5), rot: fr(0, 6), vr: fr(-12, 12)} : {kind: 'glint', x, y, vx: vx * 0.5, vy: vy * 0.5, drag: 3, life: fr(0.3, 0.5), size: fr(5, 9)});
+    if (el === 'spear') spawn(i % 3 ? {kind: 'ice', x, y, vx, vy, drag: 3, life: fr(0.4, 0.7), size: fr(2.5, 5), rot: fr(0, 6), vr: fr(-12, 12)} : {kind: 'glint', x, y, vx: vx * 0.5, vy: vy * 0.5, drag: 3, life: fr(0.3, 0.5), size: fr(5, 9)});
     else spawn(i % 3 ? {kind: 'clod', x, y, vx, vy, drag: 3, life: fr(0.45, 0.8), size: fr(2.5, 5.5), rot: fr(0, 6), vr: fr(-10, 10)} : {kind: 'dust', x, y, vx: vx * 0.3, vy: vy * 0.3, drag: 2, life: fr(0.5, 0.9), size: fr(7, 13)});
   }
 }
@@ -823,7 +829,7 @@ function ring(x, y, col, r0, r1, life, w) { G.rings.push({x, y, col, r0, r1, lif
 
 // ---------- HUD ----------
 const hpEl = {p: $('hpYou'), b: $('hpBot')}, hpN = {p: $('hpYouN'), b: $('hpBotN')};
-const ICON = {spear: '<path d="M3.5 12.5 11 2.5l7.5 10"/>', wall: '<path d="M2 12.3h18" stroke-width="1.8" opacity=".5"/><rect x="4.5" y="3.2" width="13" height="6.4" rx="1.6"/>'};
+const ICON = {spear: `<image href="${FLUR}" x="4" y="0" width="14" height="14"/>`, wall: '<path d="M2 12.3h18" stroke-width="1.8" opacity=".5"/><rect x="4.5" y="3.2" width="13" height="6.4" rx="1.6"/>'};
 const slotEl = {p: [], b: []};
 for (const [s, box] of [['p', $('slotsYou')], ['b', $('slotsBot')]]) for (let i = 0; i < C.slots; i++) {
   const sp = document.createElement('span');
@@ -1463,24 +1469,31 @@ function drawWall(w) {            // an Earth Wall: a slab of packed earth that 
   ctx.fillStyle = e.main; ctx.fillRect(x1, by, len * k, 3);
   ctx.restore();
 }
-function drawShot(d) {            // a Salt Crystal Spear: a long faceted crystal with a cluster of cubes at its tail
-  const dir = Math.sign(d.vy) || -1, e = EL.spear, age = G.t - d.born;
-  const pop = age < 0.16 ? 0.35 + 0.65 * (age / 0.16) + Math.sin(age / 0.16 * Math.PI) * 0.3 : 1;   // it snaps into shape as it launches
-  spr('spear', d.x, d.y, 48, 0.45);
-  ctx.save(); ctx.translate(d.x, d.y); ctx.scale(pop, pop * -dir);   // local: the tip points to -y
-  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.strokeStyle = `rgba(${e.rgb},.35)`; ctx.lineWidth = 1.4;
-  for (const i of [-3.5, 0, 3.5]) seg(i, 17, i, i ? 30 : 40);    // speed lines
-  ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(4.4, -8); ctx.lineTo(3.6, 12); ctx.lineTo(0, 15.5); ctx.lineTo(-3.6, 12); ctx.lineTo(-4.4, -8); ctx.closePath();
-  const g = ctx.createLinearGradient(-4.4, 0, 4.4, 0); g.addColorStop(0, '#ffffff'); g.addColorStop(0.5, '#e4ecf6'); g.addColorStop(1, '#a6bad6');
-  ctx.fillStyle = g; ctx.fill(); ctx.strokeStyle = e.dark; ctx.lineWidth = 1.3; ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.lineWidth = 1; seg(0, -17, 0, 14); seg(-4.4, -8, 4.4, -8);
-  ctx.strokeStyle = `rgba(${e.rgb},.5)`; seg(1.6, -6, 1.4, 11);
-  ctx.fillStyle = '#f5f8fc'; ctx.strokeStyle = e.dark; ctx.lineWidth = 0.9;
-  for (const [cx, cy, s, a] of [[-4, 13.5, 3.6, 0.4], [3.6, 15, 3.2, -0.3], [0, 18.5, 2.8, 0.8]]) {
-    ctx.save(); ctx.translate(cx, cy); ctx.rotate(a); ctx.fillRect(-s / 2, -s / 2, s, s); ctx.strokeRect(-s / 2, -s / 2, s, s); ctx.restore();
+const flur = new Image(); flur.src = FLUR;
+function starPath(R) {             // a plain three-bladed star, only if the sprite can't load
+  ctx.beginPath();
+  for (let k = 0; k < 3; k++) {
+    const b = k * 2.0944, P = (a, r) => [Math.cos(b + a) * R * r, Math.sin(b + a) * R * r];
+    ctx.moveTo(...P(-0.6, 0.32)); ctx.quadraticCurveTo(...P(-0.1, 1.05), ...P(0.55, 1)); ctx.quadraticCurveTo(...P(0.2, 0.55), ...P(0.75, 0.3));
   }
-  ctx.restore();
+  ctx.closePath();
+}
+function drawShot(d) {            // a Flurrican: a three-bladed ice ninja star, spinning flat as it flies
+  const e = EL.spear, age = G.t - d.born, turn = d.own === 'p' ? 1 : -1;
+  const pop = age < 0.18 ? 0.45 + 0.55 * (age / 0.18) + Math.sin(age / 0.18 * Math.PI) * 0.22 : 1;   // it snaps to full size as it leaves your hand
+  const R = C.starR * pop, a = turn * (age * C.spin + d.id * 2.1), img = flur.complete && flur.naturalWidth > 0;
+  spr('spear', d.x, d.y, R * 3.6, 0.42);
+  ctx.save(); ctx.translate(d.x, d.y);
+  ctx.globalAlpha = 0.22; ctx.strokeStyle = e.main; ctx.lineWidth = 1.6;   // the whirl of its blade tips
+  ellPath(0, 0, R * 0.95, R * 0.95); ctx.stroke();
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  for (const [lag, al] of [[0.55, 0.16], [0.28, 0.32], [0, 1]]) {   // two faint copies trailing the spin: motion blur
+    ctx.save(); ctx.rotate(a - turn * lag); ctx.globalAlpha = al;
+    if (img) ctx.drawImage(flur, -R, -R, R * 2, R * 2);
+    else { starPath(R); ctx.fillStyle = '#bfe3fb'; ctx.fill(); ctx.strokeStyle = e.dark; ctx.lineWidth = 1.2; ctx.stroke(); }
+    ctx.restore();
+  }
+  ctx.restore(); ctx.globalAlpha = 1;
 }
 function drawFx() {
   for (const q of G.fx) {
@@ -1488,10 +1501,14 @@ function drawFx() {
     if (q.kind === 'dust') { ctx.globalAlpha = a * 0.35; ctx.fillStyle = '#d6c8b2'; ell(q.x, q.y, q.size * (0.6 + k), q.size * (0.6 + k)); }
     else if (q.kind === 'flash') spr(q.el, q.x, q.y, q.size * (0.7 + k * 0.6), a * 0.8);
     else if (q.kind === 'streak') { ctx.globalAlpha = a * 0.7; ctx.strokeStyle = EL.spear.main; ctx.lineWidth = 1.6; seg(q.x, q.y, q.x - q.vx * 0.07, q.y - q.vy * 0.07); }
-    else if (q.kind === 'salt' || q.kind === 'clod') {
-      const salt = q.kind === 'salt';
+    else if (q.kind === 'ice') {     // a splinter of ice
       ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot); ctx.globalAlpha = a;
-      ctx.fillStyle = salt ? '#f6f9fd' : q.size > 4 ? '#9a6630' : '#c48d50'; ctx.strokeStyle = salt ? EL.spear.dark : '#5e3d17'; ctx.lineWidth = 0.8;
+      ctx.beginPath(); ctx.moveTo(0, -q.size * 1.1); ctx.lineTo(q.size * 0.42, q.size * 0.5); ctx.lineTo(-q.size * 0.42, q.size * 0.5); ctx.closePath();
+      ctx.fillStyle = 'rgba(222,243,255,.96)'; ctx.fill(); ctx.strokeStyle = EL.spear.dark; ctx.lineWidth = 0.8; ctx.stroke();
+      ctx.restore();
+    } else if (q.kind === 'clod') {
+      ctx.save(); ctx.translate(q.x, q.y); ctx.rotate(q.rot); ctx.globalAlpha = a;
+      ctx.fillStyle = q.size > 4 ? '#9a6630' : '#c48d50'; ctx.strokeStyle = '#5e3d17'; ctx.lineWidth = 0.8;
       ctx.fillRect(-q.size / 2, -q.size / 2, q.size, q.size); ctx.strokeRect(-q.size / 2, -q.size / 2, q.size, q.size);
       ctx.restore();
     } else if (q.kind === 'glint') {
@@ -1645,7 +1662,7 @@ function tutGo(step) {
   }
   G.p.slots = slots0(); G.b.slots = slots0(); G.p.walls = []; G.b.walls = []; G.shots = []; G.bot.pen = null;
   G.p.hp = C.hp; G.b.hp = C.hp; hud();
-  if (step === 'spear') { coach('Draw ^ to throw a Salt Crystal Spear'); hint('spear', C.W / 2, 0.75, 0.3 * C.W); }
+  if (step === 'spear') { coach('Draw ^ to throw a Flurrican'); hint('spear', C.W / 2, 0.75, 0.3 * C.W); }
   else { coach('Watch out!', 'warn'); hint(null); T.fire = 1; T.botNext = T.clock + 0.9; }
 }
 function botFire(x, dur, slow) {    // the training bot throws slowly enough to watch
@@ -1679,7 +1696,7 @@ function tutCast(card, o) {
     if (card === 'spear') { if (!T.thrown) { T.thrown = true; coach('Nice throw! Watch it fly', 'ok'); hint(null); } }
     else if (!T.thrown) { coach('That swipe made a wall. Draw ^ instead', 'warn'); T.hintT = 0; }
   } else if (T.step === 'wall') {
-    if (card === 'spear') { if (T.lane) { coach('That was a spear. Swipe sideways', 'warn'); T.hintT = 0; } return; }
+    if (card === 'spear') { if (T.lane) { coach('That was a Flurrican. Swipe sideways', 'warn'); T.hintT = 0; } return; }
     if (!T.lane) return;
     if (T.lane.x >= o.x1 - C.shotR && T.lane.x <= o.x2 + C.shotR) { coach('Good wall! Wait for it…', 'ok'); hint(null); }
     else { coach('Swipe across the red lane', 'warn'); T.hintT = 0; }
@@ -1759,13 +1776,13 @@ function drawGuide() {
 }
 
 // home: the chest, your materials, your cards
-const LEARN = ['New moves in the lab', '^ throws a Salt Crystal Spear. A sideways swipe raises an Earth Wall.', 'Learn the moves'];
+const LEARN = ['New moves in the lab', '^ throws a Flurrican, a spinning ice star. A sideways swipe raises an Earth Wall.', 'Learn the moves'];
 const HOME = {
   spear: LEARN, wall: LEARN, match: LEARN,
   chest: ['Training complete', 'You earned your first chest.', ''],
   craft: ['Materials ready', 'Craft card copies from your elements in the Lab.', 'Go to the Lab'],
   upgrade: ['Copies ready', 'Spend copies to upgrade a card.', 'Upgrade a card'],
-  done: ['Ready to fight?', 'Throw spears, raise walls, beat the bot.', 'Battle']
+  done: ['Ready to fight?', 'Throw Flurricans, raise walls, beat the bot.', 'Battle']
 };
 const cardIcon = (card, cls = '') => `<span class="card-ic ${card} ${cls}"><svg viewBox="0 0 22 14" aria-hidden="true">${ICON[card]}</svg></span>`;
 function goHome() {
