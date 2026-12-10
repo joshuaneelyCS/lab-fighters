@@ -20,14 +20,20 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);overflow:hidden;overscroll-behavior:none}
 body{font:500 15px/1.3 Barlow,system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
-#app{height:100%;max-width:560px;margin:0 auto;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:6px;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+#app{height:100%;max-width:560px;margin:0 auto;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:6px;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 .hud{display:flex;align-items:center;gap:8px;min-height:46px}
 .plate{flex:1;display:flex;align-items:center;gap:10px}
 .glyph{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;background:var(--c);box-shadow:inset 0 -3px 0 #0002,0 4px 12px color-mix(in srgb,var(--c) 30%,transparent)}
 .glyph svg{width:20px;height:20px}
-.who{display:grid;gap:5px}
-.name{font:700 19px/1 'Barlow Condensed',system-ui,sans-serif}
+.who{flex:1;display:grid;gap:5px}
+.name{font:700 19px/1 'Barlow Condensed',system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bar{display:flex;align-items:center;gap:9px}
+.hud.bot .hp{flex:1 1 auto;width:auto;min-width:44px;max-width:128px}
+.hud.you{min-height:30px;gap:10px}
+.bar.mine{flex:1}
+.bar.mine .hp{flex:1;width:auto;height:12px}
+.cds.one{display:flex;gap:4px;min-height:25px}
+.cds.one .cd.ready{display:none}
 .hp{position:relative;width:clamp(84px,30vw,128px);height:10px;border-radius:2px;transform:skewX(-20deg);background:#1c2a3114;overflow:hidden}
 .hp b,.hp i{position:absolute;top:0;bottom:0;left:0;width:100%}
 .hp b{background:#1c2a3140;transition:width .45s .12s ease-out}
@@ -84,7 +90,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 #rematch:active{transform:translateY(4px);box-shadow:0 2px 0 #a8410a}
 #over .rec{margin:18px 0 0;font-size:14px;color:var(--dim)}
 #rematch:disabled{opacity:.6}
-.tool{flex:none;width:50px;height:46px;border-radius:12px;border:1px solid var(--edge);background:#fff;color:var(--bot);display:grid;place-items:center;align-content:center;gap:1px;padding:0;cursor:pointer;touch-action:manipulation;font:700 12px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.03em;text-transform:uppercase}
+.tool{flex:none;width:46px;height:44px;border-radius:12px;border:1px solid var(--edge);background:#fff;color:var(--bot);display:grid;place-items:center;align-content:center;gap:1px;padding:0;cursor:pointer;touch-action:manipulation;font:700 12px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.03em;text-transform:uppercase}
 .tool svg{width:21px;height:21px}
 .tool[hidden]{display:none}
 .tool.on{background:var(--bot);border-color:var(--bot);color:#fff}
@@ -137,6 +143,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
       </div>
     </div>
     <div class="cds" id="cdsBot" role="group" aria-label="Lab Bot recharges: projectiles on top, walls below"></div>
+    <button id="duel" class="tool" type="button" aria-label="Duel a friend" hidden><svg><use href="#i-duel"/></svg><span>Duel</span></button>
     <button id="mute" type="button" aria-label="Sound">
       <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>
       <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="m16 9.5 5 5m0-5-5 5"/></svg>
@@ -180,23 +187,10 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
   </div>
 
   <footer class="hud you" aria-label="You">
-    <div class="plate">
-      <span class="glyph"><svg><use href="#g-you"/></svg></span>
-      <div class="who">
-        <div class="name">You</div>
-        <div class="bar"><div class="hp" id="hpYou" role="meter" aria-label="Your health" aria-valuemin="0" aria-valuemax="250" aria-valuenow="250"><b></b><i></i></div><span class="hpn" id="hpYouN">250</span></div>
-      </div>
-    </div>
-    <div class="cds" id="cdsYou" role="group" aria-label="Your recharges: projectiles on top, walls below"></div>
-    <button id="duel" class="tool" type="button" aria-label="Duel a friend" hidden><svg><use href="#i-duel"/></svg><span>Duel</span></button>
+    <div class="bar mine"><div class="hp" id="hpYou" role="meter" aria-label="Your health" aria-valuemin="0" aria-valuemax="250" aria-valuenow="250"><b></b><i></i></div><span class="hpn" id="hpYouN">250</span></div>
+    <div class="cds one" id="cdsYou" role="group" aria-label="Your recharges in progress"></div>
   </footer>
 
-  <div class="legend">
-    <div class="el glass"><b>Glass</b><span><svg viewBox="0 0 22 14"><path d="M11 1.6 17.4 12.4H4.6z"/></svg>Shard</span><span><svg viewBox="0 0 22 14"><path d="M2.5 12V3.5h17V12"/></svg>Wall</span></div>
-    <div class="el metal"><b>Metal</b><span><svg viewBox="0 0 22 14"><rect x="5.5" y="1.8" width="11" height="10.4" rx=".6"/></svg>Cube</span><span><svg viewBox="0 0 22 14"><path d="M2 2.4h18M2 7h18M2 11.6h18"/></svg>Wall</span></div>
-    <div class="el acid"><b>Acid</b><span><svg viewBox="0 0 22 14"><circle cx="11" cy="7" r="5.3"/></svg>Ball</span><span><svg viewBox="0 0 22 14"><path d="M2 11.8Q11-3.4 20 11.8Z"/></svg>Wall</span></div>
-    <p class="rule"><b>Metal</b> smashes <b>Glass</b> · <b>Glass</b> blocks <b>Acid</b> · <b>Acid</b> corrodes <b>Metal</b><br><span>Strong breaks through</span> · <span>weak ½</span> · <span>each shape recharges on its own</span></p>
-  </div>
 </main>
 
 <script>
@@ -216,7 +210,7 @@ const C = {
   lineMin: 0.05, lineLong: 0.075, lineTilt: 30,        // wall lines: each at least 5% wide (longest 7.5%), tilted up to 30°
   stackGapMin: 0.01, stackGapMax: 0.28, stackOverlap: 0.25,
   capMin: 0.1, legMin: 0.015, legMax: 0.6, legTilt: 40,
-  aspectMin: 0.56, aspectMax: 0.75,
+  aspectMin: 0.4, aspectMax: 0.75,
   reactMin: 0.28, reactMax: 0.5, botBlock: 0.4, botSmart: 0.45, botWallErr: 12,
   botCounter: 0.3, botFumble: 0.06, botGuard: 0.3, botGapMin: 1.3, botGapMax: 2.7, botPen: 1.1
 };
