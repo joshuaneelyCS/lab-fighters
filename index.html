@@ -175,7 +175,9 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .dcard{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:16px;background:#fff;box-shadow:0 0 0 1px var(--edge),0 10px 22px #1c2a3114;text-align:left}
 .dcard b{display:block;font:800 21px/1 'Barlow Condensed',system-ui,sans-serif}
 .dcard small{font-size:13.5px;color:var(--dim)}
-.card-ic{flex:none;width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--c) 13%,#fff);box-shadow:inset 0 0 0 2px var(--c);color:var(--c)}
+.card-ic{flex:none;position:relative;width:44px;height:51px;display:grid;place-items:center;background:var(--c);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);color:var(--c)}
+.card-ic::before{content:"";position:absolute;inset:2.6px;background:color-mix(in srgb,var(--c) 13%,#fff);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.card-ic>*{position:relative}
 .card-ic svg{width:26px;height:17px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .card-ic.spear{--c:var(--spear)}.card-ic.wall{--c:var(--wall)}
 .card-ic.spear svg{width:50px;height:32px}
@@ -231,14 +233,18 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .tab[aria-selected="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 0 #1c2a3112,0 4px 12px #1c2a3116}
 .tab .dot{position:absolute;top:8px;right:10px;width:9px;height:9px;border-radius:50%;background:var(--you);box-shadow:0 0 0 2px #fff}
 .tab .dot[hidden]{display:none}
-.cgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;padding:6px 4px}
-.ccard{--c:var(--ink);display:grid;padding:0;border:0;border-radius:18px;overflow:hidden;background:#fff;box-shadow:0 0 0 3px var(--c),0 12px 26px #1c2a3122;cursor:pointer;touch-action:manipulation;transition:transform .15s}
-.ccard:active{transform:scale(.96)}
-.ccard.spear,.cs-art.spear{--c:var(--spear)}.ccard.wall,.cs-art.wall{--c:var(--wall)}
-.cart{aspect-ratio:1/1.08;display:grid;place-items:center;background:radial-gradient(circle at 50% 42%,#fff 10%,color-mix(in srgb,var(--c) 24%,#fff) 78%)}
-.cart img,.cs-art img{width:80%;animation:spin 7s linear infinite}
-.cart svg,.cs-art svg{width:90%}
-.ccard b{padding:10px 6px 12px;background:var(--c);color:#fff;font:800 22px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.02em;text-shadow:0 1px 0 #0003}
+.comb{position:relative;width:100%;margin-top:6px}
+.hcell{position:absolute;filter:drop-shadow(0 9px 12px #1c2a3138)}
+.hcell.lock{opacity:.5;filter:none}
+.hex{position:absolute;inset:0;display:block;width:100%;height:100%;padding:0;border:0;background:none;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);cursor:pointer;touch-action:manipulation;transition:transform .15s}
+.hcell.lock .hex{cursor:default}
+button.hex:active{transform:scale(.95)}
+.hx-svg{position:absolute;inset:0;width:100%;height:100%}
+.hx-art{position:absolute;left:22%;top:13%;width:56%;height:52%;display:grid;place-items:center}
+.hx-art img{width:100%;filter:drop-shadow(0 0 7px #8fd3ff);animation:spin 7s linear infinite}
+.hx-art svg{width:104%}
+.hx-name{position:absolute;left:0;right:0;top:72%;color:#fff;font:800 clamp(17px,5.6vw,23px)/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.03em;text-align:center;text-shadow:0 1px 0 #000a,0 0 10px #000c}
+.hcell.lock .hx-name{top:70%;color:#c3cdd7;font-size:15px;letter-spacing:.08em;text-transform:uppercase}
 @keyframes spin{to{transform:rotate(360deg)}}
 .csheet{position:absolute;inset:0;z-index:5;display:grid;align-items:end;background:#1c2a3159;animation:fadeIn .2s}
 .csheet[hidden]{display:none}
@@ -246,7 +252,8 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 @keyframes sheetUp{from{transform:translateY(45%);opacity:.3}}
 @keyframes fadeIn{from{opacity:0}}
 .cs-x{position:absolute;top:12px;right:12px;width:42px;height:42px;border:0;border-radius:12px;background:#f2f6f7;color:var(--dim);font:500 28px/1 Barlow,system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
-.cs-art{justify-self:center;width:128px;height:128px;border-radius:24px;display:grid;place-items:center;background:radial-gradient(circle at 50% 42%,#fff 10%,color-mix(in srgb,var(--c) 24%,#fff) 78%);box-shadow:0 0 0 3px var(--c)}
+.cs-art{position:relative;justify-self:center;width:124px;height:143px;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.cs-art .hx-art{top:24%}
 .cs-head{display:flex;align-items:center;justify-content:center;gap:8px}
 .cs-head .lv{font-size:17px}
 .cs-head b{font:800 32px/1 'Barlow Condensed',system-ui,sans-serif}
@@ -263,7 +270,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 #csGo[hidden]{display:none}
 .lab-bot .big[hidden]{display:none}
 .scr .note{margin:0;text-align:center;color:var(--dim);font-size:14px;min-height:1.3em}
-@media (prefers-reduced-motion:reduce){#banner.go{animation-name:fade}.slots.full .slot,.btn.pulse,.lrow .lv,.lrow .own i,.cart img,.cs-art img{animation:none}.hp b,.hp i{transition:none}#crate,#crate::before,.tip,.pulse,#rays.on{animation:none}#rays.on{opacity:.5}}
+@media (prefers-reduced-motion:reduce){#banner.go{animation-name:fade}.slots.full .slot,.btn.pulse,.lrow .lv,.lrow .own i,.hx-art img{animation:none}.hp b,.hp i{transition:none}#crate,#crate::before,.tip,.pulse,#rays.on{animation:none}#rays.on{opacity:.5}}
 @keyframes fade{0%,70%{opacity:1}100%{opacity:0}}
 </style>
 </head>
@@ -378,10 +385,10 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 <section id="build" class="scr" aria-labelledby="bdT" hidden>
   <div class="bd-top"><button id="bdBack" class="btn ghost" type="button">&#8249; Home</button><h1 id="bdT">The Lab</h1></div>
   <div class="tabs" role="tablist" aria-label="The Lab">
-    <button class="tab" id="tabCards" role="tab" type="button" aria-controls="paneCards" aria-selected="true">Cards</button>
+    <button class="tab" id="tabCards" role="tab" type="button" aria-controls="paneCards" aria-selected="true">Constructs</button>
     <button class="tab" id="tabCraft" role="tab" type="button" aria-controls="paneCraft" aria-selected="false">Craft &amp; Upgrade<i class="dot" hidden></i></button>
   </div>
-  <div class="lab" id="paneCards" role="tabpanel" aria-labelledby="tabCards"><div class="cgrid" id="cardsL"></div></div>
+  <div class="lab" id="paneCards" role="tabpanel" aria-labelledby="tabCards"><div class="comb" id="cardsL"></div></div>
   <div class="lab" id="paneCraft" role="tabpanel" aria-labelledby="tabCraft" hidden>
     <p class="lab-h">Craft<small>elements into card copies</small></p>
     <div class="lgrp" id="craftL"></div>
@@ -1930,6 +1937,52 @@ const INFO = {
   spear: {desc: 'A spinning ice ninja star. It hits the first wall or player in its path.', cast: 'Draw ^'},
   wall: {desc: 'A slab of earth raised from the floor. It blocks Flurricans, and slowly crumbles away.', cast: 'Swipe sideways'}
 };
+// Cards are hexagons: a bevelled silver frame around a scene for each card (ice under an aurora; earth at dusk)
+const HXC = {spear: ['#06142c', '#0f3360', '#2b66a6', '#9fd8ff'], wall: ['#1a1009', '#4a2b13', '#a3682d', '#ffc77a'], lock: ['#1f2933', '#2b3744', '#3c4a59', '#8796a6']};
+const hexD = s => 'M' + [[0, -1], [0.866, -0.5], [0.866, 0.5], [0, 1], [-0.866, 0.5], [-0.866, -0.5]].map(([x, y]) => (50 + x * 57.735 * s).toFixed(2) + ' ' + (57.735 + y * 57.735 * s).toFixed(2)).join('L') + 'Z';
+const SPECK = [[18, 30, 1.3], [72, 22, 1], [84, 44, 1.5], [28, 58, 0.9], [62, 70, 1.1], [16, 76, 1.2], [80, 80, 0.9], [44, 26, 0.8], [90, 62, 1]];
+const HXDECO = {
+  spear: `<path d="M4 44C20 22 40 40 60 16" fill="none" stroke="#45e6c6" stroke-width="9" opacity=".3" filter="url(#hb@)"/>
+    <path d="M14 60c18-10 40-12 70-4M22 40c22-8 42-6 60 4" fill="none" stroke="#e6f4ff" stroke-width=".7" opacity=".22"/>
+    ${SPECK.map(([x, y, r]) => `<rect x="${x}" y="${y}" width="${r * 1.6}" height="${r * 1.6}" transform="rotate(45 ${x} ${y})" fill="#eaf6ff" opacity=".7"/>`).join('')}
+    <path d="M6 100l6-14 6 14zM14 102l5-11 5 11zM78 101l6-15 6 15zM88 103l4-9 4 9z" fill="#b9d6f2" opacity=".2"/>
+    <ellipse cx="30" cy="104" rx="34" ry="7" fill="#d8ebfa" opacity=".18"/><ellipse cx="80" cy="106" rx="30" ry="6" fill="#d8ebfa" opacity=".14"/>`,
+  wall: `<ellipse cx="50" cy="62" rx="40" ry="16" fill="#ff9d4a" opacity=".16" filter="url(#hb@)"/>
+    ${SPECK.map(([x, y, r]) => `<circle cx="${x}" cy="${y + 4}" r="${r * 0.8}" fill="#ffd9a0" opacity=".45"/>`).join('')}
+    <path d="M0 96l12-10h10l6-6h12l6 8 14-3 8-9h12l8 12 12 0v30H0z" fill="#1e1209" opacity=".55"/>
+    <path d="M0 104c22-6 40-4 56 0s30 4 44-2v12H0z" fill="#120a04" opacity=".55"/>`,
+  lock: `<path d="M41 54v-6a9 9 0 0 1 18 0v6" fill="none" stroke="#8796a6" stroke-width="3.2"/><rect x="36" y="53" width="28" height="21" rx="4" fill="#8796a6"/><circle cx="50" cy="62" r="2.6" fill="#2b3744"/><path d="M50 63.5v4.5" stroke="#2b3744" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="${hexD(0.8)}" fill="none" stroke="#8796a6" stroke-width=".8" stroke-dasharray="3 3" opacity=".6"/>`
+};
+let hxN = 0;
+function hexSVG(k) {                // one hexagonal card face; ids are unique per copy so hidden copies never break the gradients
+  const u = 'h' + (++hxN), [c0, c1, c2, glow] = HXC[k];
+  return `<svg class="hx-svg" viewBox="0 0 100 115.47" preserveAspectRatio="none" aria-hidden="true"><defs>
+    <linearGradient id="fr${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".22" stop-color="#b8c5d3"/><stop offset=".48" stop-color="#5b6c83"/><stop offset=".7" stop-color="#e2eaf3"/><stop offset="1" stop-color="#7f8fa5"/></linearGradient>
+    <linearGradient id="bg${u}" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="${c0}"/><stop offset=".55" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>
+    <radialGradient id="gl${u}" cx=".5" cy=".42" r=".42"><stop offset="0" stop-color="${glow}" stop-opacity=".6"/><stop offset="1" stop-color="${glow}" stop-opacity="0"/></radialGradient>
+    <clipPath id="cl${u}"><path d="${hexD(0.87)}"/></clipPath><filter id="hb${u}" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="3"/></filter></defs>
+    <path d="${hexD(0.975)}" fill="#0c1626" stroke="#0c1626" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="${hexD(0.94)}" fill="url(#fr${u})" stroke="url(#fr${u})" stroke-width="1.5" stroke-linejoin="round"/>
+    <path d="${hexD(0.89)}" fill="#0f1a2b"/>
+    <g clip-path="url(#cl${u})"><path d="${hexD(0.87)}" fill="url(#bg${u})"/><rect width="100" height="115.47" fill="url(#gl${u})"/>${HXDECO[k].replaceAll('@', u)}
+      <path d="M0 0H100V26L0 66Z" fill="#fff" opacity=".07"/></g>
+    <path d="${hexD(0.87)}" fill="none" stroke="#e4f3ff" stroke-opacity=".45" stroke-width=".9"/></svg>`;
+}
+const hexFace = (k, name) => `${hexSVG(k)}<span class="hx-art">${CARDS[k] ? cardArt(k) : ''}</span>${name ? `<b class="hx-name">${name}</b>` : ''}`;
+function combLayout() {             // the honeycomb: rows of two and one, each row nested into the gaps of the last
+  const el = $('cardsL'), W = el.clientWidth; if (!W) return;
+  const gap = 7, w = Math.min(186, (W - gap) / 2), h = w * 1.1547, py = h * 0.75 + gap * 0.866, cells = [...el.children];
+  let i = 0, row = 0, bottom = 0;
+  while (i < cells.length) {
+    const n = row % 2 ? 1 : 2, x0 = (W - n * w - (n - 1) * gap) / 2;
+    for (let c = 0; c < n && i < cells.length; c++, i++) Object.assign(cells[i].style, {left: x0 + c * (w + gap) + 'px', top: row * py + 'px', width: w + 'px', height: h + 'px'});
+    bottom = row * py + h; row++;
+  }
+  el.style.height = Math.ceil(bottom + 14) + 'px';
+}
+if (window.ResizeObserver) new ResizeObserver(combLayout).observe($('cardsL'));
+addEventListener('resize', combLayout);
 let labTabNow = 'cards', sheetK = null;
 function openBuild(tab) {           // the guide's crafting steps open on Craft & Upgrade; otherwise your cards first
   showScr('build'); closeSheet(); labTab(tab || (ob.step === 'craft' || ob.step === 'upgrade' ? 'craft' : 'cards'));
@@ -1942,7 +1995,10 @@ function labTab(t) {
 $('tabCards').addEventListener('click', () => labTab('cards'));
 $('tabCraft').addEventListener('click', () => labTab('craft'));
 function cardsUI() {                // just the cards: art and name; tap one for its stats
-  $('cardsL').innerHTML = KINDS.map(k => `<button class="ccard ${k}" type="button" data-k="${k}" aria-label="${CARDS[k].name}: see stats"><span class="cart">${cardArt(k)}</span><b>${CARDS[k].name}</b></button>`).join('');
+  let total = 0, row = 0; while (total < Math.max(5, KINDS.length + 1)) total += row++ % 2 ? 1 : 2;   // fill out the comb with locked cells for cards to come
+  $('cardsL').innerHTML = KINDS.map(k => `<div class="hcell ${k}"><button class="hex" type="button" data-k="${k}" aria-label="${CARDS[k].name}: see stats">${hexFace(k, CARDS[k].name)}</button></div>`).join('') +
+    `<div class="hcell lock" aria-hidden="true"><div class="hex">${hexFace('lock', 'Locked')}</div></div>`.repeat(total - KINDS.length);
+  combLayout();
 }
 const secs = v => (Math.round(v * 10) / 10) + ' s';
 function statRows(k) {              // what the sheet lists, at your level (and the next one, in green)
@@ -1954,7 +2010,7 @@ function statRows(k) {              // what the sheet lists, at your level (and 
 }
 function openSheet(k) {
   sheetK = k; const cd = CARDS[k], lv = ob.lvl[k], max = lv >= MAXLV;
-  $('csArt').className = 'cs-art ' + k; $('csArt').innerHTML = cardArt(k);
+  $('csArt').className = 'cs-art ' + k; $('csArt').innerHTML = hexFace(k);
   $('csName').textContent = cd.name; $('csLv').innerHTML = `Lv <i>${lv}</i>`; $('csDesc').textContent = INFO[k].desc;
   $('csStats').innerHTML = statRows(k).map(([l, v, n]) => `<div class="srow"><span class="sl">${l}</span><b>${v}</b>${n ? `<small>${n}</small>` : ''}</div>`).join('');
   $('csProg').innerHTML = max ? 'Max level' : `Copies <b>${ob.copies[k]}</b> / ${upCost(k)} to reach level ${lv + 1}`;
@@ -2033,7 +2089,7 @@ $('build').addEventListener('click', e => {
   if (!b || b.disabled || labBusy) return;
   unlockAudio();
   const k = b.dataset.k, row = b.closest('.lrow');
-  if (b.classList.contains('ccard')) return openSheet(k);
+  if (b.classList.contains('hex')) return openSheet(k);
   if (b.classList.contains('craft')) {
     const toks = [...row.querySelectorAll('.mt .atom')], ic = row.querySelector('.card-ic');
     if (!craft(k)) return buildUI();
