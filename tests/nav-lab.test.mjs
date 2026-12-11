@@ -42,7 +42,7 @@ async function open(ob, viewport = { width: 390, height: 844 }, query = '') {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
-  if (ob !== undefined) await page.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); if (s) localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob: s })); else localStorage.removeItem('labfighters'); } }, ob);
+  if (ob !== undefined) await page.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); if (s) localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob: s, sv: 2, pro: s.step === 'done' ? { tutorial: true, tutorialPaid: true, labMax: 1, coins: 5000, claimed: { lab1: 1 } } : undefined })); else localStorage.removeItem('labfighters'); } }, ob);
   await page.goto(pathToFileURL(FILE).href + query);
   await page.waitForFunction(() => window.LF && window.LF.G);
   await sleep(250);
@@ -69,7 +69,7 @@ async function swipe(t, x0, y0, x1, y1, ms = 220, steps = 12) {
 const state = page => E(page, () => ({ scr: LF.scr, page: LF.page, shell: !document.getElementById('shell').hidden,
   navOn: [...document.querySelectorAll('.nv')].filter(b => b.classList.contains('on')).map(b => b.dataset.go),
   cur: document.querySelector('.nv[aria-current="page"]')?.dataset.go || null,
-  vis: ['pgLab', 'pgHome', 'pgDuel'].filter(id => getComputedStyle(document.getElementById(id)).visibility === 'visible') }));
+  vis: ['pgColl', 'pgLab', 'pgHome', 'pgRw', 'pgShop', 'pgDuel'].filter(id => getComputedStyle(document.getElementById(id)).visibility === 'visible') }));
 const shot = async (t, name) => { if (SHOTS) await t.page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 
 // ---------- 1. a first run still starts in the arena, with no menu bar ----------
@@ -81,21 +81,21 @@ if (want(1)) {
   await t.context.close();
 }
 
-// ---------- 2. navigation: Home, Lab, Duel ----------
+// ---------- 2. navigation: Collection, Laboratory, Battle (Home), Rewards, Shop; Duel opens from Battle ----------
 if (want(2)) {
   const t = await open(base());
   let s = await state(t.page);
   check('a finished save opens on Home with the bar showing', s.scr === 'home' && s.shell && s.cur === 'home' && s.vis.join() === 'pgHome', s);
   const nav = await E(t.page, () => { const n = document.getElementById('nav').getBoundingClientRect(), b = [...document.querySelectorAll('.nv')].map(e => { const r = e.getBoundingClientRect(); return { w: r.width, cx: r.left + r.width / 2, label: e.textContent.trim(), icon: !!e.querySelector('svg use') }; }); return { top: n.top, bottom: n.bottom, left: n.left, right: n.right, b, vh: innerHeight, vw: innerWidth }; });
-  check('three destinations, each with an icon and a short label', nav.b.length === 3 && nav.b.every(b => b.icon && b.label.length <= 5), nav.b.map(b => b.label));
-  const ws = nav.b.map(b => b.w), gaps = [nav.b[1].cx - nav.b[0].cx, nav.b[2].cx - nav.b[1].cx];
-  check('items evenly distributed across the bar', Math.max(...ws) - Math.min(...ws) < 1 && Math.abs(gaps[0] - gaps[1]) < 1, { ws, gaps });
+  check('five destinations, each with an icon and a short label', nav.b.length === 5 && nav.b.every(b => b.icon && b.label.length <= 10), nav.b.map(b => b.label));
+  const ws = nav.b.map(b => b.w), gaps = nav.b.slice(1).map((b, i) => b.cx - nav.b[i].cx);
+  check('items evenly distributed across the bar', Math.max(...ws) - Math.min(...ws) < 1 && Math.max(...gaps) - Math.min(...gaps) < 1, { ws, gaps });
   check('bar sits at the bottom, inside the screen', nav.bottom <= nav.vh && nav.bottom > nav.vh - 30 && nav.left >= 0 && nav.right <= nav.vw, nav);
   const homeBtns = await E(t.page, () => [...document.querySelectorAll('#pages button')].filter(b => b.offsetParent && /home/i.test(b.textContent)).map(b => b.textContent.trim()));
   check('no Home buttons left at the top of the menu pages', homeBtns.length === 0, homeBtns);
   const hl0 = await E(t.page, () => getComputedStyle(document.getElementById('nvHl')).getPropertyValue('--x').trim());
   const active = await E(t.page, () => { const b = document.querySelector('.nv.on'), o = document.querySelector('.nv:not(.on)'), cs = e => getComputedStyle(e); return { onColor: cs(b).color, offColor: cs(o).color, onT: cs(b.querySelector('svg')).transform, onF: cs(b.querySelector('svg')).filter }; });
-  check('current destination: colour change, glow and slight enlargement', hl0 === '1' && active.onColor !== active.offColor && /matrix\(1\.1/.test(active.onT) && /drop-shadow/.test(active.onF), active);
+  check('current destination: colour change, glow and slight enlargement', hl0 === '2' && active.onColor !== active.offColor && /matrix\(1\.1/.test(active.onT) && /drop-shadow/.test(active.onF), active);
   await shot(t, '01-home');
 
   const navR0 = await rect(t.page, '#nav');
@@ -110,14 +110,15 @@ if (want(2)) {
   await sleep(320);
   s = await state(t.page);
   check('Lab is current, Home slid away', s.scr === 'build' && s.cur === 'build' && s.vis.join() === 'pgLab', s);
-  await tap(t, '.nv[data-go="duel"]');
+  await tap(t, '.nv[data-go="home"]'); await sleep(400);
+  await tap(t, '#hub [data-act="duel"]');
   await sleep(90);
-  const mid2 = await E(t.page, () => ({ duel: new DOMMatrix(getComputedStyle(document.getElementById('pgDuel')).transform).m41, lab: new DOMMatrix(getComputedStyle(document.getElementById('pgLab')).transform).m41 }));
-  check('Lab → Duel jumps straight there (no stop at Home), sliding left', mid2.duel > 0 && mid2.lab < 0, mid2);
+  const mid2 = await E(t.page, () => ({ duel: new DOMMatrix(getComputedStyle(document.getElementById('pgDuel')).transform).m41, home: new DOMMatrix(getComputedStyle(document.getElementById('pgHome')).transform).m41 }));
+  check('Battle → Duel a friend slides in from the right', mid2.duel > 0 && mid2.home < 0, mid2);
   await sleep(1700);   // initNet waits ~1.5 s for Claude before using invite links
   s = await state(t.page);
   const duel = await E(t.page, () => ({ link: !document.getElementById('link').hidden, lobby: !document.getElementById('lobby').hidden, go: document.getElementById('lnGo').textContent, back: document.getElementById('lnX').hidden, text: document.getElementById('duelS').innerText }));
-  check('Duel page shows the invite-link card', s.scr === 'duel' && duel.link && !duel.lobby && duel.go === 'Create invite link' && duel.back, duel);
+  check('Duel page shows the invite-link card (the bar keeps Battle lit)', s.scr === 'duel' && s.cur === 'home' && duel.link && !duel.lobby && duel.go === 'Create invite link' && duel.back, { s, duel });
   await shot(t, '05-duel');
   await tap(t, '.nv[data-go="home"]'); await sleep(400);
   s = await state(t.page);
@@ -126,12 +127,15 @@ if (want(2)) {
   // swiping
   await swipe(t, 320, 420, 70, 430);
   await sleep(400); s = await state(t.page);
-  check('swipe left on Home goes to Duel', s.scr === 'duel', s);
+  check('swipe left on Battle goes to Rewards', s.scr === 'rewards', s);
   await swipe(t, 60, 420, 330, 410); await sleep(400);
   await swipe(t, 60, 420, 330, 410); await sleep(400); s = await state(t.page);
-  check('two swipes right go Duel → Home → Lab', s.scr === 'build' && s.vis.join() === 'pgLab', s);
+  check('two swipes right go Rewards → Battle → Lab', s.scr === 'build' && s.vis.join() === 'pgLab', s);
   await swipe(t, 60, 420, 330, 410); await sleep(400); s = await state(t.page);
-  check('swiping past the first page just springs back', s.scr === 'build' && s.vis.join() === 'pgLab' && await E(t.page, () => document.getElementById('pgLab').style.transform === ''), s);
+  check('one more reaches the Collection', s.scr === 'coll' && s.vis.join() === 'pgColl', s);
+  await swipe(t, 60, 420, 330, 410); await sleep(400); s = await state(t.page);
+  check('swiping past the first page just springs back', s.scr === 'coll' && s.vis.join() === 'pgColl' && await E(t.page, () => document.getElementById('pgColl').style.transform === ''), s);
+  await tap(t, '.nv[data-go="build"]'); await sleep(400);
   await swipe(t, 250, 420, 200, 425, 500); await sleep(400); s = await state(t.page);
   check('a short slow swipe springs back', s.scr === 'build' && s.vis.join() === 'pgLab', s);
   const spearCell = await rect(t.page, '.hcell[data-k="spear"]');
@@ -143,7 +147,7 @@ if (want(2)) {
 
   // battles hide the bar
   await tap(t, '.nv[data-go="home"]'); await sleep(400);
-  await tap(t, '#hmGo'); await sleep(200);
+  await tap(t, '#hub [data-act="practice"]'); await sleep(200);
   s = await state(t.page);
   const arena = await E(t.page, () => ({ phase: LF.G.phase, navShown: !!document.getElementById('nav').offsetParent }));
   check('Battle hides the bar (the battle owns the screen)', s.scr === 'arena' && !s.shell && !arena.navShown, { s, arena });

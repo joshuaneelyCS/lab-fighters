@@ -57,7 +57,7 @@ async function open(ob, { viewport = { width: 390, height: 844 }, query = '', pe
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
-  if (ob !== undefined) await page.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); if (s) localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob: s })); else localStorage.removeItem('labfighters'); } }, ob);
+  if (ob !== undefined) await page.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); if (s) localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob: s, sv: 2, pro: s.step === 'done' ? { tutorial: true, tutorialPaid: true, labMax: 1, coins: 5000, claimed: { lab1: 1 } } : undefined })); else localStorage.removeItem('labfighters'); } }, ob);
   await page.goto(pathToFileURL(FILE).href + query);
   await page.waitForFunction(() => window.LF && window.LF.G);
   await sleep(250);
@@ -76,8 +76,8 @@ async function tap(t, sel) {
 }
 
 const shot = async (t, name) => { if (SHOTS) await t.page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
-const arena = async ob => { const t = await open(ob); await tap(t, '#hmGo'); await sleep(200); await E(t.page, () => { LF.manual(true); LF.bot(false); }); return t; };   // into a battle, so the arena is on screen
-const fresh = (t, s = 3) => E(t.page, s => { LF.reset(s); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; }, s);
+const arena = async ob => { const t = await open(ob); await tap(t, (await E(t.page, () => LFProgress.tutorialDone())) ? '#hub [data-act="practice"]' : '#hmGo'); await sleep(200); await E(t.page, () => { LF.manual(true); LF.bot(false); }); return t; };   // into a battle, so the arena is on screen
+const fresh = (t, s = 3) => E(t.page, s => { LF.reset(s); LF.G.bot.sk = null; LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; }, s);
 // throw a bomb from (x, y) along (ux, uy) and run until it is gone; o.bnc: bounces it has left as it goes (2 when new)
 const throwBomb = (t, x, y, ux, uy, o = {}) => E(t.page, ([x, y, ux, uy, o]) => {
   const G = LF.G, hp = [G.p.hp, G.b.hp], n0 = G.log.length;
@@ -151,7 +151,7 @@ if (want(2)) {
   });
   check('the bot finds a way past your wall to your end', bank && bank.r.to === 'end' && bank.r.n <= 2, bank);
   const most = await E(t.page, () => {   // every angle the bot weighs: none gets there after more than two bounces
-    LF.reset(12); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play';
+    LF.reset(12); LF.G.bot.sk = null; LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play';
     for (const x of [70, 200, 330]) LF.castWall('p', 'wall', x, LF.H * (x === 200 ? 0.66 : 0.74));
     LF.step(1.2); let n = -1, hits = 0;
     for (let a = -55; a <= 55; a += 1) { const r = LF.ballRoute(200, LF.H * 0.2, Math.sin(a * Math.PI / 180), Math.cos(a * Math.PI / 180), 'b'); if (r.to === 'end') { hits++; n = Math.max(n, r.n); } }
@@ -160,7 +160,7 @@ if (want(2)) {
   check('...and no route it counts on takes more than two bounces', most.hits > 0 && most.most <= 2, most);
   // the bot playing for real: its bombs go off, and nothing breaks
   const play = await E(t.page, () => {
-    LF.reset(11); LF.manual(true); LF.bot(true); LF.G.wait = 0; LF.G.phase = 'play';
+    LF.reset(11); LF.G.bot.sk = null; LF.manual(true); LF.bot(true); LF.G.wait = 0; LF.G.phase = 'play';
     for (const k of Object.keys(LF.G.bot.deck)) LF.G.bot.deck[k] = k === 'ball';
     for (let i = 0; i < 40 && LF.G.phase === 'play'; i++) LF.step(0.5);
     const L = LF.G.log;
@@ -174,7 +174,7 @@ if (want(2)) {
 // ---------- 3. a live duel: the blast is seen on both phones ----------
 if (want(3)) {
   const host = await open(OWNED(), { peer: true });
-  await tap(host, '.nv[data-go="duel"]');
+  await tap(host, '#hub [data-act="duel"]');   // Duel a friend opens from the Battle hub
   await host.page.waitForFunction(() => LF.net.state === 'link' && !document.getElementById('link').hidden, null, { timeout: 5000 });
   await host.page.fill('#lnName', 'Hosty'); await tap(host, '#lnGo');
   await host.page.waitForFunction(() => LF.link.state === 'waiting', null, { timeout: 5000 });

@@ -172,7 +172,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 @keyframes seam{50%{opacity:.35}}
 .tip{margin:8px 0 0;font:800 18px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--you);animation:seam 1.1s ease-in-out infinite}
 .tip[hidden]{display:none}
-.at-Na{--c:#e39b16}.at-Cl{--c:#3f9c12}.at-Si{--c:#1aa3bb}.at-O{--c:#e0464f}.at-H{--c:#5b7cfa}.at-F{--c:#a89a12}.at-C{--c:#4b5563}.at-Ag{--c:#8796a6}
+.atile.at-Na{--c:#e39b16}.atile.at-Cl{--c:#3f9c12}.atile.at-Si{--c:#1aa3bb}.atile.at-O{--c:#e0464f}.atile.at-H{--c:#5b7cfa}.atile.at-F{--c:#a89a12}.atile.at-C{--c:#4b5563}.atile.at-Ag{--c:#8796a6}
 .loot.bp{background:linear-gradient(160deg,#eef5ff,#dbe9ff);box-shadow:0 0 0 1.5px #8fb6ef,0 12px 26px #1c2a311c}.loot.bp .card-ic{width:56px;height:64px}.loot.bp .q{font-size:17px;letter-spacing:.06em;text-transform:uppercase;color:#2f5fa8}
 .dcard.off{opacity:.55}
 .atom{position:relative;flex:none;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 34% 30%,#fff 0 18%,color-mix(in srgb,var(--c) 24%,#fff) 72%);box-shadow:inset 0 0 0 3px var(--c),0 5px 14px color-mix(in srgb,var(--c) 35%,transparent);color:color-mix(in srgb,var(--c) 72%,#000);font:800 22px/1 'Barlow Condensed',system-ui,sans-serif}
@@ -446,6 +446,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .bt-bar{position:absolute;z-index:1;left:11.05%;top:92.17%;width:77.9%;height:3.05%;border-radius:999px;filter:drop-shadow(0 0 6px #4ff6f2cc)}
 #btFill{position:absolute;inset:0;border-radius:999px;background:linear-gradient(#d6fffd 0,#7af6f2 18%,#22dbe0 55%,#0fb5be 100%);clip-path:inset(0 100% 0 0 round 999px)}
 </style>
+<link rel="stylesheet" href="css/progression.css?v=1">
 </head>
 <body>
 <div id="boot" role="progressbar" aria-label="Loading Lab Fighters" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
@@ -496,6 +497,12 @@ window.LOAD = (() => {
   <symbol id="i-bp" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4" width="17" height="16" rx="2.2"/><path d="M3.5 9h17M8.5 9v11" opacity=".55"/><path d="M11.5 17.5 17 11.5v6z"/></g></symbol>
   <symbol id="i-up" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M12 19V6M6 11.5 12 5.5l6 6"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.4" fill="#f5b938"/><circle cx="12" cy="12" r="10.4" fill="none" stroke="#b9781a" stroke-width="1.5"/><circle cx="12" cy="12" r="7" fill="#ffd56a" stroke="#d99a22" stroke-width="1.1"/><path d="M10.3 7.6h3.4M11.1 7.8v2.9l-2.4 4.1a.8.8 0 0 0 .7 1.2h5.2a.8.8 0 0 0 .7-1.2l-2.4-4.1V7.8" fill="none" stroke="#9a5f0c" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.4 8.2a7.2 7.2 0 0 1 3.9-2.7" fill="none" stroke="#fff6c8" stroke-width="1.4" stroke-linecap="round"/></symbol>
+  <symbol id="i-rp" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.7"><ellipse cx="12" cy="12" rx="10" ry="3.9"/><ellipse cx="12" cy="12" rx="10" ry="3.9" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10" ry="3.9" transform="rotate(120 12 12)"/></g><circle cx="12" cy="12" r="2.3" fill="currentColor"/></symbol>
+  <symbol id="i-cards" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8.6 3.4 14 6.5v6.2l-5.4 3.1-5.4-3.1V6.5z"/><path d="M15.4 9.2l5.4 3.1v6.2l-5.4 3.1-5.4-3.1"/></g></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="9" width="17" height="11.5" rx="2"/><path d="M2.6 9h18.8M12 9v11.5M12 9c-.9-3.4-5.2-5-6.1-2.7C5.2 8.4 8.8 9 12 9zm0 0c.9-3.4 5.2-5 6.1-2.7.7 2.1-2.9 2.7-6.1 2.7z"/></g></symbol>
+  <symbol id="i-shop" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 12.1a1.6 1.6 0 0 1-1.6 1.4H7.8a1.6 1.6 0 0 1-1.6-1.4z"/><path d="M9 10.5V6.8a3 3 0 0 1 6 0v3.7"/></g></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5 10 17.5 19 7"/></symbol>
   <symbol id="i-arr" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5"/></symbol>
 </svg>
 <main id="app">
@@ -503,7 +510,7 @@ window.LOAD = (() => {
     <div class="plate">
       <span class="glyph"><svg><use id="foeG" href="#g-bot"/></svg></span>
       <div class="who">
-        <div class="name" id="foeN">Lab Bot</div>
+        <div class="name"><span id="foeN">Lab Bot</span><span class="aitag" id="foeTag" hidden>AI</span><span id="foeRp" hidden></span></div>
         <div class="bar"><div class="hp" id="hpBot" role="meter" aria-label="Lab Bot health" aria-valuemin="0" aria-valuemax="250" aria-valuenow="250"><b></b><i></i></div><span class="hpn" id="hpBotN">250</span></div>
       </div>
     </div>
@@ -543,10 +550,11 @@ window.LOAD = (() => {
 
 <div id="shell" hidden>
   <div id="pages">
+    <div class="pg pg-coll" id="pgColl"><section class="pscr" id="collS" aria-label="Collection"></section></div>
     <div class="pg pg-lab" id="pgLab">
       <section id="build" class="scr" aria-labelledby="bdT">
         <div class="lab-head">
-          <div class="lab-top"><h1 id="bdT">The Lab</h1><span id="labCount"></span></div>
+          <div class="lab-top"><h1 id="bdT">The Lab</h1><span id="labCount"></span><div id="labCoins"></div></div>
           <div class="inv" id="inv" role="group" aria-label="Your atoms"></div>
           <p class="lab-note" id="bdN" aria-live="polite" hidden></p>
         </div>
@@ -575,8 +583,12 @@ window.LOAD = (() => {
         <div class="hm-row" id="hmRow" hidden><button id="hmBattle" class="btn ghost" type="button">Battle the bot</button></div>
       </div>
       </section>
+      <div id="hub" hidden></div>
     </div>
+    <div class="pg pg-rw" id="pgRw"><section class="pscr" id="rwS" aria-label="Rewards"></section></div>
+    <div class="pg pg-shop" id="pgShop"><section class="pscr" id="shopS" aria-label="Shop"></section></div>
     <div class="pg pg-duel" id="pgDuel">
+      <button class="pbtn glass sm" id="duelBack" type="button"><svg class="ico" aria-hidden="true" style="transform:scaleX(-1)"><use href="#i-arr"/></svg>Battle</button>
       <section id="duelS" class="scr" aria-label="Duel a friend">
         <div class="duel-box">
         <div id="lobby" class="sheet" role="dialog" aria-labelledby="lobT" hidden>
@@ -610,14 +622,16 @@ window.LOAD = (() => {
   </div>
   <nav id="nav" aria-label="Main menu">
     <span class="nv-hl" id="nvHl" aria-hidden="true"></span>
-    <button class="nv" type="button" data-go="build"><svg aria-hidden="true"><use href="#i-lab"/></svg><span>Lab</span><i id="nvLab" hidden></i></button>
-    <button class="nv" type="button" data-go="home"><svg aria-hidden="true"><use href="#i-home"/></svg><span>Home</span><i id="nvHome" hidden></i></button>
-    <button class="nv" type="button" data-go="duel"><svg aria-hidden="true"><use href="#i-duel"/></svg><span>Duel</span></button>
+    <button class="nv" type="button" data-go="coll"><svg aria-hidden="true"><use href="#i-cards"/></svg><span>Collection</span></button>
+    <button class="nv" type="button" data-go="build"><svg aria-hidden="true"><use href="#i-lab"/></svg><span>Laboratory</span><i id="nvLab" hidden></i></button>
+    <button class="nv battle" type="button" data-go="home"><svg aria-hidden="true"><use href="#i-duel"/></svg><span>Battle</span><i id="nvHome" hidden></i></button>
+    <button class="nv" type="button" data-go="rewards"><svg aria-hidden="true"><use href="#i-gift"/></svg><span>Rewards</span><i id="nvRw" hidden></i><svg class="lkb" aria-hidden="true" hidden><use href="#i-lock"/></svg></button>
+    <button class="nv" type="button" data-go="shop"><svg aria-hidden="true"><use href="#i-shop"/></svg><span>Shop</span><svg class="lkb" aria-hidden="true" hidden><use href="#i-lock"/></svg></button>
   </nav>
   <div id="toast" role="status" aria-live="polite"></div>
 </div>
 <div id="invite" role="alertdialog" aria-live="polite" hidden><span id="invT"></span><button id="invY" class="btn" type="button">Duel</button><button id="invN" class="btn ghost" type="button">Not now</button></div>
-<div id="kit" role="dialog" aria-modal="true" aria-label="Opening your chest" hidden>
+<div id="kit" role="dialog" aria-modal="true" aria-label="Opening your case" hidden>
   <canvas id="kitCv" aria-hidden="true"></canvas>
   <div id="kitHead" aria-live="polite"><h2 id="kitT"></h2><p id="kitS"></p></div>
   <div id="kitLoot"></div>
@@ -668,6 +682,27 @@ glow: ['data:image/webp;base64,UklGRmQYAABXRUJQVlA4IFgYAACw7gCdASpAA0ADPm02m0mkI
 'data:image/webp;base64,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']};
 </script>
 <script>LOAD.mark(0.626);</script>
+<!-- Progression: labs, Research Points, coins, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
+<script src="js/config.js?v=1"></script>
+<script src="js/core/labs.js?v=1"></script>
+<script src="js/core/rating.js?v=1"></script>
+<script src="js/core/save.js?v=1"></script>
+<script src="js/core/inventory.js?v=1"></script>
+<script src="js/core/milestones.js?v=1"></script>
+<script src="js/core/rewards.js?v=1"></script>
+<script src="js/core/botskill.js?v=1"></script>
+<script src="js/core/matchmaking.js?v=1"></script>
+<script src="js/core/ranked.js?v=1"></script>
+<script src="js/progress.js?v=1"></script>
+<script src="js/ui/common.js?v=1"></script>
+<script src="js/ui/hub.js?v=1"></script>
+<script src="js/ui/match.js?v=1"></script>
+<script src="js/ui/results.js?v=1"></script>
+<script src="js/ui/road.js?v=1"></script>
+<script src="js/ui/shop.js?v=1"></script>
+<script src="js/ui/collection.js?v=1"></script>
+<script src="js/ui/profile.js?v=1"></script>
+<script src="js/ui/dev.js?v=1"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -829,12 +864,13 @@ function loadOb(o) {             // only known steps and sane counts, so a damag
 const net = {state: 'none', mode: null, room: null, user: null, up: false, me: null, others: [], names: {}, role: null, vs: null, foe: 'Lab Bot', asked: null, askN: 0, no: null, declined: {}, note: '',
   r: 0, ack: 0, cseq: 0, out: [], evs: [], eseq: 0, seen: 0, foeInk: [], again: -1, since: 0, lastHost: 0, lastSend: 0, goneAt: 0, score: {w: 0, l: 0}, dirty: false, sure: 0, inv: null};
 try {
-  const s = JSON.parse(localStorage.getItem('labfighters') || '{}');
+  const s = LFSave.load();          // the whole save document: the game's parts below, the progression record kept by LFSave
   if (s.rec && typeof s.rec === 'object') rec = {w: cnt(s.rec.w), l: cnt(s.rec.l)};
   muted = !!s.muted; if (typeof s.name === 'string') myName = s.name.slice(0, 16);
   if (s.ob && typeof s.ob === 'object') ob = loadOb(s.ob); else if (rec.w || rec.l) ob.old = true;   // played before the first-run lessons existed
 } catch (err) {}
-const save = () => { try { localStorage.setItem('labfighters', JSON.stringify({rec, muted, name: myName, ob})); } catch (err) {} };
+LFSave.bind(() => ({rec, muted, name: myName, ob}));
+const save = () => { LFSave.persist(); };   // everything (the game and the progression record) in one write
 
 // ---------- geometry ----------
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -992,6 +1028,7 @@ function reset(seed) {
   rs = seed == null ? (Math.random() * 2 ** 31) | 0 : seed | 0;
   G = {t: 0, phase: 'play', winner: null, ko: 0, p: side('p'), b: side('b'), shots: [], acids: [], melts: [], crawlers: [], hands: [], lasers: [], mirrors: [], beams: [], bears: [], puds: [], xp: {p: null, b: null}, fx: [], rings: [], texts: [], inks: [],
     shake: 0, stop: 0, nid: 1, bot: {next: 1.4 + rr(0, 0.5), pen: null, lastX: null, easy: false, deck: {crawler: !!ob.own.crawler, hand: !!ob.own.hand, ball: !!ob.own.ball, laser: !!ob.own.laser, mirror: !!ob.own.mirror, bear: !!ob.own.bear}}, log: []};
+  if (PR) G.bot.sk = PR;                       // practice keeps its bot through rematches
   G.p.lv = Object.assign({}, ob.lvl);         // your upgrades apply in every match
   if (net.role && net.foeLv) G.b.lv = Object.assign({}, net.foeLv);
   drawing = null;
@@ -1290,7 +1327,7 @@ function launch(f, ux, uy, d = newestStar(f), cv = null) {   // a flick throws a
   ux /= c; uy /= c;                // any way at all: a star shatters on whatever it meets, a ball comes off it
   d.staged = false; d.touch = 0; d.last = null; d.ux = ux; d.uy = uy; d.born = G.t; setVel(d);
   d.cv = d.el !== 'ball' && cv ? cv : null;   // a bent swipe: it curves the same way
-  if (f.side === 'p') d.seen = G.t + rr(C.reactMin, C.reactMax);   // when the bot "sees" it
+  if (f.side === 'p') d.seen = G.t + botReact();   // when the bot "sees" it
   fxShot(d.x, d.y, f.side, ux, uy, d.el);
   log(d.el === 'ball' ? 'ball' : 'spear', Object.assign({own: f.side, id: d.id, x: +d.x.toFixed(1), y: +d.y.toFixed(1), ux: r3(ux), uy: r3(uy), dmg: d.dmg}, d.cv ? {curve: +((d.cv.h[d.cv.h.length - 1] - d.cv.h[0]) / DEG).toFixed(1), len: Math.round(d.cv.len)} : {})); netEv('l', f.side, r1(d.x), r1(d.y), Math.round(ux * 1000), Math.round(uy * 1000), d.el === 'ball' ? 1 : 0);
   if (T.mode) { if (f.side === 'b') tutFoeShot(d); else tutCast('spear', d); }
@@ -1320,7 +1357,7 @@ function crawler(f, x, y) {
   const [lo, hi] = half(f);
   x = clamp(x, 14, C.W - 14); y = clamp(y, lo + 8, hi - 4);
   const c = {id: G.nid++, own: f.side, x, y, dir: f.side === 'p' ? -1 : 1, st: 'crawl', t: 0, age: 0, wid: null, charge: 0, walk: 0, boom: stat('crawler', f.lv.crawler), seed: fr(0, 9)};
-  if (f.side === 'p') c.seen = G.t + rr(C.reactMin, C.reactMax) + 0.3;
+  if (f.side === 'p') c.seen = G.t + botReact() + 0.3;
   G.crawlers.push(c);
   fxCrawler(x, y);
   log('crawler', {own: f.side, id: c.id, x: +x.toFixed(1), y: +y.toFixed(1)}); netEv('k', f.side, r1(x), r1(y));
@@ -1392,7 +1429,7 @@ function devour(c, w) {           // full: it explodes on top of the wall, the w
   log('burst', {own: c.own, id: c.id, wall: c.wid, eaten: true, x: +x.toFixed(1), y: +y.toFixed(1), zone: a.id}); netEv('u', c.own, r1(x), r1(y), K.radius, 0);
   fxBurst(x, y, K.radius, 'Wall eaten!');
   if (T.mode && c.own === 'p') tutBurst(x);
-  if (c.own === 'b') { G.bot.lane = {x, until: G.t + K.zone - 0.6}; G.bot.next = Math.min(G.bot.next, G.t + 0.2); }   // the bot throws into the gap
+  if (c.own === 'b' && (bk().combo >= 1 || rnd() < bk().combo)) { G.bot.lane = {x, until: G.t + K.zone - 0.6}; G.bot.next = Math.min(G.bot.next, G.t + 0.2); }   // the bot throws into the gap (if it knows that combo)
 }
 function arrive(c) {              // it reached the far end: an empty one bites; a fed one explodes, as hard as it is full
   const K = CARDS.crawler, foe = c.own === 'p' ? G.b : G.p, ch = eatOf(c), y = barrierY(foe), fed = ch >= 0.05;
@@ -1489,7 +1526,7 @@ function fling(d, h) {            // straight at the hand's other side: faster a
   const K = CARDS.hand, s = h ? h.own : d.own, mine = d.own === s;
   d.held = null; d.own = s; d.from = h ? h.id : null; d.fast = K.speed; d.slow = 1; const was = d.dmg; d.dmg = Math.round((d.base || d.dmg) * K.power); d.hp = (d.hp == null ? was : d.hp) / was * d.dmg;
   d.ux = 0; d.uy = s === 'p' ? -1 : 1; d.born = G.t; setVel(d);
-  d.noticed = false; d.seen = s === 'p' ? G.t + rr(C.reactMin, C.reactMax) : Infinity;
+  d.noticed = false; d.seen = s === 'p' ? G.t + botReact() : Infinity;
   log('fling', {hand: h ? h.id : null, own: s, id: d.id, mine, dmg: d.dmg, x: +d.x.toFixed(1)}); netEv('t', s, r1(d.x), r1(d.y), mine ? 1 : 0);
   fxFling(d.x, d.y, s, mine);
   if (T.mode && s === 'p') tutFling(mine);
@@ -1507,7 +1544,7 @@ function rebound(d, what, w, nx, ny, key) {   // a bomb meets a wall or an arena
   if (nx) { d.vx = -d.vx; d.ux = -(d.ux || 0); }
   if (ny) { d.vy = -d.vy; d.uy = -(d.uy || 0); }
   d.x += nx * 0.05; d.y += ny * 0.05; d.last = key; d.sqT = G.t; d.sqN = [nx, ny];   // that surface can't count again until it meets another
-  d.noticed = false; if (d.own === 'p') d.seen = G.t + rr(C.reactMin, C.reactMax);
+  d.noticed = false; if (d.own === 'p') d.seen = G.t + botReact();
   log('rebound', {own: d.own, id: d.id, on: what, key, wall: w ? w.id : null, left: d.bnc, x: +d.x.toFixed(1), y: +d.y.toFixed(1)}); netEv('o', d.own, r1(d.x), r1(d.y), d.bnc);
   fxRebound(d.x, d.y, d.bnc, nx, ny);
   return null;
@@ -1756,6 +1793,29 @@ function say(x, y, s, color, size = 16) {
   G.texts.push({x: clamp(x, 78, C.W - 78), y: clamp(y, 22, H - 22), s, color, size, t: 0, life: 0.95});
 }
 
+// ---------- bot skill ----------
+// How well the bot plays: reaction time, drawing speed, accuracy, what it knows to do. Never its damage, health or
+// cooldowns: it plays by your rules. G.bot.sk is set for training games (LFBotSkill.training), ranked opponents
+// (LFMatchmaking) and practice; without one it plays as the standard bot (SK0, the constants in C).
+const SK0 = {react0: C.reactMin, react1: C.reactMax, pen: C.botPen, block: C.botBlock, wallErr: C.botWallErr, aimErr: 0, lanePick: 1, guard: C.botGuard, walls: 2,
+  gap0: C.botGapMin, gap1: C.botGapMax, think: 0, fumble: 0, hunt: C.botHunt, mirror: C.botMirror, crawl: C.botCrawl, hand: C.botHand, ball: C.botBall, ballCool: 1,
+  laser: C.botLaser, curve: C.botCurve, combo: 1, keepFree: 1, odd: 0, bear: C.botBear};
+const bk = () => (G && G.bot && G.bot.sk) || SK0;
+const bearSkill = K => K.bear != null ? K.bear : K.mirror > 0 ? C.botBear * Math.min(1, K.mirror / C.botMirror) : 0;   // how readily it answers with a Water Bearer (follows its other defensive answer, the mirror)
+const botReact = () => rr(bk().react0, bk().react1);       // how long before it notices something you did
+const botGap = () => rr(bk().gap0, bk().gap1);             // seconds between its attacks
+function botAim() {                 // where to throw: into the gaps between your walls (as often as it knows to), give or take its aim
+  const K = bk();
+  let x = K.lanePick >= 1 || rnd() < K.lanePick ? pickLane() : rr(24, C.W - 24);
+  if (K.odd > 0 && rnd() < K.odd) x = rr(16, C.W - 16);   // a chaotic one throws wherever it likes
+  if (K.aimErr > 0) x += gauss() * K.aimErr;
+  return clamp(x, 12, C.W - 12);
+}
+function botPen(strokes, pause = 0) {   // starts drawing; sometimes (a less skilled bot) the gesture comes out wrong and makes nothing
+  const K = bk();
+  G.bot.pen = {strokes, i: 0, k: 0, pause, fumble: K.fumble > 0 && strokes.some(s => !s.flick) && rnd() < K.fumble};
+}
+
 // ---------- bot: draws its gestures stroke by stroke, through the same recognizer ----------
 function jline(a, b, n = 9) {
   const pts = [];
@@ -1774,7 +1834,7 @@ function botSwipe(w) {            // a sideways swipe around (0, 0), slightly bo
   return [{pts: rnd() < 0.5 ? pts : pts.reverse(), dur: rr(0.16, 0.24)}];
 }
 function place(strokes, dx, dy) { for (const s of strokes) s.pts = s.pts.map(p => ({x: p.x + dx, y: p.y + dy})); return strokes; }
-const penTime = strokes => strokes.reduce((t, s) => t + s.dur * C.botPen + (s.wait || 0.08), 0);
+const penTime = strokes => strokes.reduce((t, s) => t + s.dur * bk().pen + (s.wait || 0.08), 0);
 function pickLane() {             // aims for the gaps between your walls
   const lo = 24, hi = C.W - 24, cut = G.p.walls.map(w => [w.x1 - 14, w.x2 + 14]).sort((a, b) => a[0] - b[0]), gaps = [];
   let x = lo;
@@ -1832,7 +1892,7 @@ function botW(s) {                // a W for it (an M on screen: its dips point 
   const c = [{x: -w / 2, y: h / 2}, {x: -w / 4, y: -h / 2}, {x: 0, y: h / 2 - v * h}, {x: w / 4, y: -h / 2}, {x: w / 2, y: h / 2}];
   return [{pts: path(rnd() < 0.5 ? c : c.reverse(), 6), dur: rr(0.26, 0.34)}];
 }
-const bearReady = (f, free) => G.bot.deck.bear && !G.bot.easy && !T.mode && free > 0 && !cooling(f, 'bear') && !G.bears.some(o => o.own === f.side && o.st === 'idle');
+const bearReady = (f, free) => G.bot.deck.bear && bearSkill(bk()) > 0 && !T.mode && free > 0 && !cooling(f, 'bear') && !G.bears.some(o => o.own === f.side && o.st === 'idle');
 function botBear(x0, y0, tg, j = 30) {   // a W on its half near (x0, y0), then a swipe from the bear it makes toward tg (a function of the bear)
   const s = rr(0.13, 0.16) * C.W, x = clamp(x0 + rr(-j, j), s * 0.6 + 4, C.W - s * 0.6 - 4), y = clamp(y0, C.base + s * 0.4 + 16, H / 2 - s * 0.4 - 16);
   return place(botW(s), x, y).concat([{flick: tg, bear: true, dur: rr(0.14, 0.2), wait: rr(0.15, 0.3)}]);
@@ -1885,9 +1945,10 @@ function penStep(dt) {            // the bot's pen: one stroke at a time, read b
     if (s.arc) s.pts = s.arc(st);  // a bent flick: a curve shot
     else { const tg = typeof s.flick === 'function' ? s.flick(st) : s.flick, dx = tg.x - st.x, dy = tg.y - st.y, dl = Math.hypot(dx, dy), u = !s.bear ? aimFrom(st, tg, 'b') : dl ? {x: dx / dl, y: dy / dl} : {x: 0, y: 1}, L = rr(42, 58); s.pts = jline({x: st.x, y: st.y}, {x: st.x + u.x * L, y: st.y + u.y * L}, 8); }
   }
-  P.k = Math.min(1, P.k + dt / (s.dur * C.botPen));
+  P.k = Math.min(1, P.k + dt / (s.dur * bk().pen));
   if (P.k >= 1) {
     if (s.flick) { const a = s.pts[0], z = s.pts[s.pts.length - 1], k = s.arc && curveOf(s.pts, P.star, G.b); if (!(s.cannon ? aimCannon(G.b, z.x - a.x, z.y - a.y, P.star) : s.bear ? sendBear(G.b, z.x - a.x, z.y - a.y, P.star) : k ? launch(G.b, k.ux, k.uy, P.star, k.cv) : launch(G.b, z.x - a.x, z.y - a.y, P.star))) log('botmiss', {bad: 'flick'}); }
+    else if (P.fumble) log('botmiss', {bad: 'fumble'});   // drawn wrong: nothing comes of it
     else { const g = readMark('b', s.pts); if (g.card) cast(G.b, g.card, g.x, g.y); else if (!g.pend) log('botmiss', {bad: g.bad}); }
     P.i++; P.k = 0; P.pause = (P.strokes[P.i] && P.strokes[P.i].wait) || rr(0.05, 0.1); if (P.i >= P.strokes.length) B.pen = null;
   }
@@ -1895,8 +1956,9 @@ function penStep(dt) {            // the bot's pen: one stroke at a time, read b
 }
 const xAt = (d, y) => d.cv ? curveX(d, y) : d.vy ? d.x + d.vx * (y - d.y) / d.vy : d.x;   // where a flying star will be when it reaches height y
 function bot(dt) {
-  const b = G.b, B = G.bot, easy = B.easy;
+  const b = G.b, B = G.bot, K = bk();
   if (penStep(dt)) return;
+  if (K.think > 0) { if (G.t < (B.wake || 0)) return; B.wake = G.t + K.think * rr(0.6, 1.4); }   // a slower mind looks at the board only now and then
   const free = b.slots.filter(o => !o).length, st = stagedOf(b), feeding = G.crawlers.find(c => c.own === 'b' && c.st !== 'crawl');
   for (const d of G.shots) {      // react only to stars it has had time to see
     if (d.own !== 'p' || d.staged || d.held != null || d.noticed || G.t < d.seen || d.vy >= 0) continue;   // not yet thrown its way
@@ -1904,24 +1966,24 @@ function bot(dt) {
     const ex = xAt(d, C.base);
     if (ex < -C.starR || ex > C.W + C.starR) continue;   // it will fly out the side
     if (b.walls.some(w => { const x = xAt(d, w.y); return w.y < d.y && x >= w.x1 - C.shotR && x <= w.x2 + C.shotR && w.hp > d.dmg; })) continue;   // a wall that will hold already covers that lane
-    if (!free || cooling(b, 'wall') || rnd() > (easy ? 0.3 / (B.soft || 1) : C.botBlock)) continue;
+    if (!free || cooling(b, 'wall') || rnd() > K.block) continue;
     const strokes = botSwipe(rr(0.26, 0.34) * C.W), pt = penTime(strokes), v = Math.abs(d.vy);
     const maxY = Math.min(H / 2 - 14, d.y - v * (pt + 0.1) - C.wallT - C.shotR - 4), minY = C.base + 16;
     if (maxY < minY) { log('late', {id: d.id}); continue; }
-    const wy = rr(Math.max(minY, maxY - 80), maxY), cx = clamp(xAt(d, wy) + gauss() * C.botWallErr, C.W * C.wallW / 2, C.W * (1 - C.wallW / 2));
-    B.pen = {strokes: place(strokes, cx, wy), i: 0, k: 0, pause: 0};
+    const wy = rr(Math.max(minY, maxY - 80), maxY), cx = clamp(xAt(d, wy) + gauss() * K.wallErr, C.W * C.wallW / 2, C.W * (1 - C.wallW / 2));
+    botPen(place(strokes, cx, wy));
     log('react', {id: d.id, delay: +(G.t - d.born).toFixed(3)}); log('botcast', {kind: 'wall', x: +cx.toFixed(1)});
     return;
   }
   for (const c of G.lasers) {     // your cannon is charging at it: a mirror across the line, in time
-    if (c.own !== 'p' || c.st !== 'charge' || c.answered || c.t < C.reactMin) continue;
+    if (c.own !== 'p' || c.st !== 'charge' || c.answered || c.t < K.react0) continue;
     c.answered = true;
-    if (!B.deck.mirror || !free || cooling(b, 'mirror') || rnd() > (easy ? 0.25 : C.botMirror)) continue;
+    if (!B.deck.mirror || !free || cooling(b, 'mirror') || rnd() > K.mirror) continue;
     const y = rr(H * 0.3, H * 0.42), t = (y - c.y) / c.uy, x = c.x + c.ux * t;
     if (!(t > 0) || x < 24 || x > C.W - 24) { log('botmiss', {bad: 'mirror out of reach'}); continue; }
     const strokes = place(botM(rr(0.13, 0.16) * C.W), clamp(x, 40, C.W - 40), y);
     if (penTime(strokes) > CARDS.laser.charge - c.t - 0.2) { log('late', {id: c.id}); continue; }
-    B.pen = {strokes, i: 0, k: 0, pause: 0};
+    botPen(strokes);
     log('botcast', {kind: 'mirror', x: +x.toFixed(1), for: c.id});
     return;
   }
@@ -1929,82 +1991,84 @@ function bot(dt) {
     const hk = c.st === 'crawl' ? 'walk' : 'eat';   // once while it walks, again once it is eating
     if (c.own !== 'p' || c.hunted === hk || G.t < (c.seen || 0)) continue;
     const wb = bearReady(b, free) && c.st === 'crawl' && c.y - 70 > C.base + 40;   // room to set a bear down in its path
-    if (!wb && !st && cooling(b, 'spear') && !easy && !T.mode) continue;   // its star is cooling: look again once it's ready
+    if (!wb && !st && cooling(b, 'spear') && K.hunt > 0) continue;   // its star is cooling: look again once it's ready
     c.hunted = hk;
-    if (easy || T.mode || rnd() > C.botHunt || (!st && !free)) continue;
-    if (wb && (!st || rnd() < C.botBear)) { B.pen = {strokes: botBear(c.x, c.y - rr(60, 90), q => meetAt(q, c), 12), i: 0, k: 0, pause: 0}; log('botcast', {kind: 'bear', for: c.id}); return; }
+    if (!(K.hunt > 0) || rnd() > K.hunt || (!st && !free)) continue;
+    if (wb && (!st || rnd() < bearSkill(K))) { botPen(botBear(c.x, c.y - rr(60, 90), q => meetAt(q, c), 12)); log('botcast', {kind: 'bear', for: c.id}); return; }
     const tg = q => lead(q, c);
-    if (st) B.pen = {strokes: [{flick: tg, dur: rr(0.12, 0.18), wait: 0.05}], i: 0, k: 0, pause: 0.05};
-    else { const s = rr(0.11, 0.14) * C.W, x = clamp(c.x + rr(-40, 40), s * 0.6 + 4, C.W - s * 0.6 - 4), y = rr(H * 0.22, H / 2 - s * 0.6 - 14); B.pen = {strokes: botThrow(x, y, s, tg), i: 0, k: 0, pause: 0}; }
+    if (st) botPen([{flick: tg, dur: rr(0.12, 0.18), wait: 0.05}], 0.05);
+    else { const s = rr(0.11, 0.14) * C.W, x = clamp(c.x + rr(-40, 40), s * 0.6 + 4, C.W - s * 0.6 - 4), y = rr(H * 0.22, H / 2 - s * 0.6 - 14); botPen(botThrow(x, y, s, tg)); }
     log('botcast', {kind: 'hunt', id: c.id});
     return;
   }
   for (const a of G.acids) {      // your acid where its walls go: water on it, then sent on at you
     if (a.own !== 'p' || a.answered || !acidLive(a)) continue;
     a.answered = true;
-    if (!bearReady(b, free) || rnd() > C.botBear) continue;
-    B.pen = {strokes: botBear(a.x, a.y, () => ({x: pickLane(), y: H - C.base}), 10), i: 0, k: 0, pause: rr(0.1, 0.3)};
+    if (!bearReady(b, free) || rnd() > bearSkill(K)) continue;
+    botPen(botBear(a.x, a.y, () => ({x: pickLane(), y: H - C.base}), 10), rr(0.1, 0.3));
     log('botcast', {kind: 'bear', for: 'acid', x: +a.x.toFixed(1)});
     return;
   }
-  const lane = B.lane && G.t < B.lane.until;   // a crawler just opened a lane: throw into it
+  const lane = B.lane && G.t < B.lane.until;   // its crawler just opened a lane: throw into it
   if (st && !feeding && (lane || G.t >= B.next)) {   // a star already waiting: throw it
-    const tx = lane ? B.lane.x : pickLane();
-    const blocked = !clearPath([{x: st.x, y: st.y}, {x: tx, y: H - C.base}], G.p.walls), arc = st.el !== 'ball' && !easy && !T.mode && !lane && (blocked || rnd() < C.botCurve) ? curveAim(st) : null;   // round your walls
-    B.pen = {strokes: [{flick: st.el === 'ball' ? q => bankAim(q) : {x: tx, y: H - C.base}, arc, dur: rr(0.14, 0.2), wait: 0.05}], i: 0, k: 0, pause: rr(0.1, 0.25)};
+    const tx = lane ? B.lane.x : botAim();
+    const blocked = !clearPath([{x: st.x, y: st.y}, {x: tx, y: H - C.base}], G.p.walls);
+    const arc = st.el !== 'ball' && K.curve > 0 && !lane && (blocked ? K.curve >= C.botCurve || rnd() < K.curve / C.botCurve : rnd() < K.curve) ? curveAim(st) : null;   // round your walls
+    botPen([{flick: st.el === 'ball' ? q => bankAim(q) : {x: tx, y: H - C.base}, arc, dur: rr(0.14, 0.2), wait: 0.05}], rr(0.1, 0.25));
     if (arc) log('botcast', {kind: 'curve'});
-    B.next = G.t + (easy ? rr(2.8, 4.2) * (B.soft || 1) : rr(C.botGapMin, C.botGapMax));
+    B.next = G.t + botGap();
     log('botcast', {kind: 'flick', x: +tx.toFixed(1)});
     return;
   }
   if (G.t < B.next || !free) return;
-  if (feeding && !st && !easy && !cooling(b, 'spear')) {  // its crawler is eating one of your walls: get a star ready for the gap
+  if (feeding && feeding.ready == null) feeding.ready = K.combo >= 1 || rnd() < K.combo;   // does it know to get a star ready for the gap?
+  if (feeding && feeding.ready && !st && !cooling(b, 'spear')) {  // its crawler is eating one of your walls: get a star ready for the gap
     const s = rr(0.11, 0.14) * C.W, x = clamp((feeding.wx == null ? feeding.x : feeding.wx) + rr(-20, 20), s * 0.6 + 4, C.W - s * 0.6 - 4), strokes = botSpear(x, rr(H * 0.22, H / 2 - s * 0.6 - 14), s);
-    B.pen = {strokes, i: 0, k: 0, pause: 0}; B.next = G.t + penTime(strokes) + 0.3;
+    botPen(strokes); B.next = G.t + penTime(strokes) + 0.3;
     log('botcast', {kind: 'ready', x: +x.toFixed(1)});
     return;
   }
-  const cw = !easy && !T.mode && B.deck.crawler && free >= 2 && !cooling(b, 'crawler') && !G.crawlers.some(c => c.own === 'b') ? crawlPlan() : null;
-  if (cw && rnd() < C.botCrawl) { // send a crawler at one of your walls, then throw through the hole it leaves
+  const cw = K.crawl > 0 && B.deck.crawler && free >= 2 && !cooling(b, 'crawler') && !G.crawlers.some(c => c.own === 'b') ? crawlPlan() : null;
+  if (cw && rnd() < K.crawl) { // send a crawler at one of your walls, then throw through the hole it leaves
     const s = rr(0.12, 0.16) * C.W, x = clamp(cw.x + rr(-12, 12), s * 0.6 + 4, C.W - s * 0.6 - 4), strokes = place(botX(s), x, rr(H * 0.22, H * 0.4));
-    B.pen = {strokes, i: 0, k: 0, pause: 0}; B.next = G.t + penTime(strokes) + rr(0.8, 1.6);
+    botPen(strokes); B.next = G.t + penTime(strokes) + rr(0.8, 1.6);
     log('botcast', {kind: 'crawler', x: +x.toFixed(1), wall: cw.id});
     return;
   }
-  if (!easy && !T.mode && B.deck.hand && free >= 2 && !cooling(b, 'hand') && !G.hands.some(h => h.own === 'b') && rnd() < C.botHand) {   // a rubber hand where your stars come through
+  if (K.hand > 0 && B.deck.hand && free >= 2 && !cooling(b, 'hand') && !G.hands.some(h => h.own === 'b') && rnd() < K.hand) {   // a rubber hand where your stars come through
     const s = rr(0.12, 0.15) * C.W, x = clamp((B.lastX == null ? C.W / 2 : B.lastX) + gauss() * 30, 40, C.W - 40), strokes = place(botU(s), x, rr(H * 0.24, H * 0.36));
-    B.pen = {strokes, i: 0, k: 0, pause: 0}; B.next = G.t + penTime(strokes) + rr(0.4, 0.8);
+    botPen(strokes); B.next = G.t + penTime(strokes) + rr(0.4, 0.8);
     log('botcast', {kind: 'hand', x: +x.toFixed(1)});
     return;
   }
-  if (b.walls.length < (B.walls || 2) && free >= 3 && !cooling(b, 'wall') && rnd() < (B.guard != null ? B.guard : easy ? 0.1 : C.botGuard)) {   // sometimes builds a wall ahead of time
+  if (b.walls.length < K.walls && free >= 3 && !cooling(b, 'wall') && rnd() < K.guard) {   // sometimes builds a wall ahead of time
     const strokes = botSwipe(rr(0.26, 0.34) * C.W), cx = clamp((B.lastX == null ? C.W / 2 : B.lastX) + gauss() * 50, 45, C.W - 45);
-    B.pen = {strokes: place(strokes, cx, rr(H * 0.18, H * 0.36)), i: 0, k: 0, pause: 0};
+    botPen(place(strokes, cx, rr(H * 0.18, H * 0.36)));
     B.next = G.t + penTime(strokes) + rr(0.3, 0.6);
     log('botcast', {kind: 'guard', x: +cx.toFixed(1)});
     return;
   }
-  if (st || free < (easy || lane ? 1 : 2)) return;   // keeps a slot free for blocking
-  if ((B.lz || !T.mode && !easy) && B.deck.laser && free >= 2 && !cooling(b, 'laser') && !G.lasers.some(c => c.own === 'b') && rnd() < (B.lz || C.botLaser)) {   // a laser cannon, aimed round your mirrors
+  if (st || free < (lane || K.keepFree < 0.5 ? 1 : 2)) return;   // keeps a slot free for blocking (if it thinks of it)
+  if (K.laser > 0 && B.deck.laser && free >= 2 && !cooling(b, 'laser') && !G.lasers.some(c => c.own === 'b') && rnd() < K.laser) {   // a laser cannon, aimed round your mirrors
     const s = rr(0.12, 0.15) * C.W, x = rr(50, C.W - 50), y = rr(H * 0.16, H * 0.3);
     const strokes = place(botL(s), x, y).concat([{flick: q => laserAim(q), cannon: true, dur: rr(0.14, 0.2), wait: rr(0.2, 0.45)}]);
-    B.pen = {strokes, i: 0, k: 0, pause: 0}; B.next = G.t + penTime(strokes) + rr(1, 2);
+    botPen(strokes); B.next = G.t + penTime(strokes) + rr(1, 2);
     log('botcast', {kind: 'laser', x: +x.toFixed(1)});
     return;
   }
-  if (!T.mode && B.deck.ball && !lane && !cooling(b, 'ball') && rnd() < (cooling(b, 'spear') ? 1 : easy ? 0.12 : C.botBall)) {   // and always, while its star cools   // a rubber ball, banked round your walls when it has to be
+  if (K.ball > 0 && B.deck.ball && !lane && !cooling(b, 'ball') && rnd() < (cooling(b, 'spear') ? K.ballCool : K.ball)) {   // a bouncy bomb, banked round your walls when it has to be (and, the better it is, while its star cools)
     const s = rr(0.1, 0.13) * C.W, x = clamp(rr(70, C.W - 70), s * 0.6 + 4, C.W - s * 0.6 - 4), y = rr(H * 0.2, H / 2 - s * 0.6 - 12);
     const strokes = place(botO(s), x, y).concat([{flick: q => bankAim(q), dur: rr(0.12, 0.18), wait: rr(0.15, 0.3)}]);
-    B.pen = {strokes, i: 0, k: 0, pause: 0}; B.next = G.t + penTime(strokes) + (easy ? rr(2.8, 4.2) * (B.soft || 1) : rr(C.botGapMin, C.botGapMax));
+    botPen(strokes); B.next = G.t + penTime(strokes) + botGap();
     log('botcast', {kind: 'ball', x: +x.toFixed(1)});
     return;
   }
   if (cooling(b, 'spear')) return;   // its star is still cooling: wait
-  const tx = clamp(lane ? B.lane.x : pickLane(), 12, C.W - 12), s = rr(0.11, 0.15) * C.W;
+  const tx = clamp(lane ? B.lane.x : botAim(), 12, C.W - 12), s = rr(0.11, 0.15) * C.W;
   const x = clamp(tx + (lane ? rr(-12, 12) : rr(-55, 55)), s * 0.6 + 4, C.W - s * 0.6 - 4), y = rr(H * 0.2, H / 2 - s * 0.6 - 12);
   const strokes = botThrow(x, y, s, {x: tx, y: H - C.base});   // from where it draws, flicked toward its lane: sometimes on a slant
-  B.pen = {strokes, i: 0, k: 0, pause: 0};
-  B.next = G.t + penTime(strokes) + (easy ? rr(2.8, 4.2) * (B.soft || 1) : rr(C.botGapMin, C.botGapMax));
+  botPen(strokes);
+  B.next = G.t + penTime(strokes) + botGap();
   log('botcast', {kind: 'spear', x: +tx.toFixed(1)});
 }
 function botInk() {               // the stroke the bot is drawing right now
@@ -2254,6 +2318,12 @@ function hud() {
 }
 function showOver() {
   if (T.mode === 'tut') return tutOver();
+  if (RK) {                         // a ranked match: settled once (saved), then the results
+    const m = RK, w = G.winner; RK = null;
+    const rec = LFProgress.endMatch(m.id, w === 'p' ? 'win' : w === 'b' ? 'loss' : 'draw');
+    if (rec) LFUI.results.show(rec); else goHome();
+    return;
+  }
   const w = G.winner, o = $('over');
   if (net.role) { if (w === 'p') net.score.w++; else if (w === 'b') net.score.l++; }
   else { if (w === 'p') rec.w++; else if (w === 'b') rec.l++; save(); }
@@ -2963,6 +3033,13 @@ function sfx(n, v = 0) {
     else if (n === 'kitCount') { const f = 700 + 900 * v; tone('sine', f, f * 1.04, 0.035, 0.035); }   // an amount counting up, rising
     else if (n === 'kitDock') { tone('sine', 520, 380, 0.08, 0.05); tone('triangle', 1040, 900, 0.05, 0.02, 0.01); }   // a reward settling into its place
     else if (n === 'kitItem') { const f = 880 * Math.pow(1.122, Math.min(v, 9)); tone('triangle', f, f, 0.16, 0.1); tone('sine', f * 2, f * 2, 0.12, 0.04, 0.03); }   // each card landing, a step higher
+    else if (n === 'coin') { const f = 1568 * Math.pow(1.06, v % 6); tone('triangle', f, f, 0.07, 0.06); tone('sine', f * 1.5, f * 1.5, 0.08, 0.035, 0.035); }   // a coin landing on your balance
+    else if (n === 'scan') { tone('sine', 700, 1700, 0.42, 0.028); hiss(0.45, 0.035, 1800, 5200, 'bandpass', 3); }   // the matchmaking scanner's sweep
+    else if (n === 'found') [880, 1320, 1760].forEach((f, i) => tone('triangle', f, f, 0.14, 0.09, i * 0.08));
+    else if (n === 'versus') { tone('sawtooth', 120, 50, 0.55, 0.12); hiss(0.55, 0.38, 5000, 260, 'lowpass', 0.8); tone('square', 220, 440, 0.12, 0.04, 0.05); }
+    else if (n === 'promo') { [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone('triangle', f, f, 0.3, 0.11, i * 0.09)); hiss(0.8, 0.09, 5000, 9000, 'highpass', 0.7, 0.3); }
+    else if (n === 'claim') [784, 1175, 1568].forEach((f, i) => tone('triangle', f, f, 0.16, 0.1, i * 0.06));
+    else if (n === 'deny') { tone('square', 180, 120, 0.1, 0.045); tone('square', 140, 100, 0.12, 0.045, 0.1); }
     else if (n === 'kitNew') { [659, 880, 1109, 1319, 1760].forEach((f, i) => tone('triangle', f, f, 0.24, 0.1, i * 0.06)); hiss(0.5, 0.1, 5000, 9000, 'highpass', 0.7, 0.1); }   // a new card's blueprint
   } catch (err) {}
 }
@@ -3742,7 +3819,7 @@ function tick(rdt) {
 function frame(now) {
   requestAnimationFrame(frame);
   const rdt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
-  if (!manual && !paused && !(!net.role && scr !== 'arena')) tick(rdt);   // the bot waits while you're in the menus
+  if (!manual && !paused && !holdSim && !(!net.role && scr !== 'arena')) tick(rdt);   // the bot waits while you're in the menus
   if (net.role) netTick(now);
   if (scr === 'arena') { render(); slotUI(); }
 }
@@ -3751,7 +3828,9 @@ function frame(now) {
 // Progress is saved as it goes (ob in localStorage), so a restart resumes the flow and never hands out the chest twice.
 const TUT = ['spear', 'wall', 'match', 'crawl', 'match2', 'hand', 'match3', 'laser', 'match4', 'match5'], TUT1 = ['spear', 'wall', 'match'];   // all the lessons; the first three start by themselves
 // The main menu: the Lab, Home and Duel pages side by side under one bottom bar that never moves. Battles hide all of it.
-const NAVS = ['build', 'home', 'duel'], PG = {build: $('pgLab'), home: $('pgHome'), duel: $('pgDuel')};   // left to right, as on the bar
+const NAVS = ['coll', 'build', 'home', 'rewards', 'shop'], PAGES = NAVS.concat('duel');   // left to right, as on the bar (Duel opens from Battle)
+const PG = {coll: $('pgColl'), build: $('pgLab'), home: $('pgHome'), rewards: $('pgRw'), shop: $('pgShop'), duel: $('pgDuel')};
+const LOCKED = n => (n === 'rewards' || n === 'shop') && !LFProgress.tutorialDone();
 let pgNow = null, pgA = [];
 function showScr(n, o = {}) {       // 'arena' (a battle), or a page: it slides in from the side its button is on
   const prev = scr, sh = $('shell'); scr = n; drawing = null;
@@ -3759,8 +3838,8 @@ function showScr(n, o = {}) {       // 'arena' (a battle), or a page: it slides 
   const fresh = sh.hidden;
   if (fresh) { sh.hidden = false; sh.classList.remove('in'); void sh.offsetWidth; sh.classList.add('in'); }
   if (P.k) panelClose(true);
-  if (n === 'home') renderHome(); else if (n === 'build') buildUI(); else duelUI();
-  const a = NAVS.indexOf(prev), b = NAVS.indexOf(n);
+  if (n === 'home') renderHome(); else if (n === 'build') buildUI(); else if (n === 'duel') duelUI(); else LFUI.page(n);
+  const a = PAGES.indexOf(prev), b = PAGES.indexOf(n);
   pageTo(n, fresh || o.instant || a < 0 ? 0 : Math.sign(b - a), o.fromX || 0);
   navUI();
 }
@@ -3768,7 +3847,7 @@ function setPg(n, on) { const e = PG[n]; e.classList.toggle('on', on); e.classLi
 function pageTo(n, dir, fromX) {    // 280 ms, eased out; after a swipe it carries on from where the finger let go
   const old = pgNow; pgNow = n;
   for (const a of pgA) a.cancel(); pgA = [];
-  for (const k of NAVS) { PG[k].style.transform = ''; if (k !== n && k !== old) setPg(k, false); }
+  for (const k of PAGES) { PG[k].style.transform = ''; if (k !== n && k !== old) setPg(k, false); }
   setPg(n, true);
   if (!old || old === n) return;
   setPg(old, false);
@@ -3783,14 +3862,20 @@ function pageTo(n, dir, fromX) {    // 280 ms, eased out; after a swipe it carri
 }
 const labAlert = () => CRAFT.some(k => canUp(k) || !ob.own[k] && canCraft(k));   // an upgrade or a new construct waiting in the Lab
 function navUI() {
-  const i = NAVS.indexOf(scr), hl = $('nvHl');
-  for (const b of document.querySelectorAll('.nv')) { const on = b.dataset.go === scr; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }
+  const at = scr === 'duel' ? 'home' : scr, i = NAVS.indexOf(at), hl = $('nvHl');
+  for (const b of document.querySelectorAll('.nv')) {
+    const on = b.dataset.go === at, lk = LOCKED(b.dataset.go), lb = b.querySelector('.lkb');
+    b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    b.classList.toggle('lk', lk); if (lb) lb.hidden = !lk;
+  }
+  const pro = LFProgress.pro; $('nvRw').hidden = LOCKED('rewards') || !(LFMilestones.ready(pro).length || pro.cases.length);
   hl.classList.remove('drag'); if (i >= 0) hl.style.setProperty('--x', i);
   $('nvLab').hidden = !labAlert(); $('nvHome').hidden = !(ob.chest > 0 || TUT.includes(ob.step));
 }
 for (const b of document.querySelectorAll('.nv')) b.addEventListener('click', () => {
   unlockAudio(); buzz(8);
   const n = b.dataset.go;
+  if (LOCKED(n)) { sfx('deny'); buzz(25); return toast(`Finish training to unlock ${n === 'shop' ? 'the Shop' : 'Rewards'}.`); }
   if (n !== scr) return showScr(n);
   if (P.k) return panelClose();
   if (n === 'build') $('paneCards').scrollTo({top: 0, behavior: reduce ? 'auto' : 'smooth'});   // its own button again: back to the top
@@ -3801,9 +3886,9 @@ function duelUI() {                 // the Duel page: an invite link off Claude,
   if (link) linkSheet(); else renderLobby(true);
 }
 // swiping sideways between the pages: only a clearly sideways drag, never one that starts on a text field or while a panel is open
-const SW = {id: null, x0: 0, y0: 0, t0: 0, on: false, dead: false, to: null, dx: 0, ate: 0};
+const SW = {id: null, x0: 0, y0: 0, t0: 0, on: false, dead: false, to: null, dx: 0, ate: -1e9};   // ate: when a swipe last ended (long ago at first, so taps right after loading count)
 $('pages').addEventListener('pointerdown', e => {
-  if (scr === 'arena' || P.k || SW.id != null || !e.isPrimary || e.button > 0 || e.target.closest('select,#lnUrl') || e.target.closest('input,textarea') && e.target === document.activeElement) return;
+  if (scr === 'arena' || !NAVS.includes(scr) || P.k || SW.id != null || !e.isPrimary || e.button > 0 || e.target.closest('select,#lnUrl') || e.target.closest('input,textarea') && e.target === document.activeElement) return;
   Object.assign(SW, {id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), on: false, dead: false, to: null, dx: 0});
 });
 addEventListener('pointermove', e => {
@@ -3816,7 +3901,7 @@ addEventListener('pointermove', e => {
     for (const a of pgA) a.finish();
     try { $('pages').setPointerCapture(e.pointerId); } catch (err) {}
   }
-  const i = NAVS.indexOf(scr), W = $('pages').clientWidth || 1, to = NAVS[i + (dx < 0 ? 1 : -1)] || null;
+  const i = NAVS.indexOf(scr), W = $('pages').clientWidth || 1, nx = NAVS[i + (dx < 0 ? 1 : -1)], to = nx && !LOCKED(nx) ? nx : null;
   if (SW.to && SW.to !== to) { PG[SW.to].classList.remove('peek'); PG[SW.to].style.transform = ''; }
   SW.to = to;
   const x = to ? clamp(dx, -W, W) : dx * 0.2; SW.dx = x;   // a little give at either end
@@ -3853,7 +3938,25 @@ function coach(text, tone = '') {   // one short instruction at a time, just und
 }
 function hint(kind, x, fy, s, dir = 1) { T.hint = kind ? {kind, x, fy, s, dir} : null; T.hintT = 0; }
 function later(sec, fn) { T.after = {t: T.clock + sec, fn}; }
+let RK = null, PR = null, holdSim = false;   // the ranked match being played {id, opp}; practice's bot skill; the game held while a dialog asks
+function startRanked(opp) {         // the versus screen is done: into the arena against this opponent (the match starts now)
+  arenaMode(null);
+  const id = LFProgress.startMatch(opp);
+  RK = {id, opp};
+  G.bot.deck = Object.assign({crawler: false, hand: false, ball: false, laser: false, mirror: false, bear: false}, opp.deck);
+  G.b.lv = Object.assign({}, G.b.lv, opp.levels); G.bot.sk = opp.skill;
+  G.bot.next = Math.max(G.bot.next, 1.2 + opp.skill.gap0 * 0.4);
+  foeName(opp.name); $('foeTag').hidden = false; $('foeRp').hidden = false; $('foeRp').textContent = opp.rp + ' RP';
+  hud(); slotUI(true);
+}
+function practice() {               // a friendly battle: no Research Points, no coins
+  const sk = LFProgress.tutorialDone() ? LFBotSkill.forPlayer(LFProgress.pro.rp, 'balanced', 99) : LFBotSkill.training(Math.min(5, ob.opened + 1));
+  arenaMode(null);
+  PR = sk; G.bot.sk = sk; G.bot.next = Math.max(G.bot.next, 1.2 + sk.gap0 * 0.4);
+  foeName('Practice Bot');
+}
 function arenaMode(mode) {          // into the arena: null for a normal battle, 'tut' for training
+  RK = null; PR = null; $('foeTag').hidden = true; $('foeRp').hidden = true;
   Object.assign(T, {mode, step: null, clock: 0, hint: null, hintT: 0, after: null, lane: null, idle: 0, quiet: 0, hold: 0, endAct: null, slow: 1, fire: 0, botNext: 0, thrown: false, replay: false, gap: null, sent: false, handUp: null, flung: 0, mine: false, part: null, foeC: null, used: {}, nudge: 0, clr: 0, toldLock: false});
   showScr('arena');
   reset(); coach(null);
@@ -3863,17 +3966,15 @@ function arenaMode(mode) {          // into the arena: null for a normal battle,
 }
 
 // the lessons: throw a spear, block one with a wall, then win a short beginner match
+const TRAIN_N = {match: 1, match2: 2, match3: 3, match4: 4, match5: 5};   // the training game each match step is
 function tutStart(replay) { arenaMode('tut'); T.replay = !!replay; tutGo(!replay && TUT.includes(ob.step) ? ob.step : 'spear'); }
 function tutGo(step) {
   T.step = step; T.lane = null; T.fire = 0; T.after = null; T.thrown = false;
   if (!T.replay && TUT.includes(ob.step) && ob.step !== step) { ob.step = step; save(); }
   Object.assign(T, {gap: null, sent: false, handUp: null, flung: 0, mine: false, part: null, foeC: null, used: {}, nudge: 9, clr: 0});
   if (tMatch()) {                   // a fresh board, full health, a gentle bot
-    reset(); G.bot.easy = true; hint(null); coach(null);
-    if (step === 'match') G.bot.soft = 1.35;   // the first one: slower to throw, slower to block
-    if (step === 'match2' || step === 'match4') { G.bot.guard = 0.6; G.bot.walls = 3; }   // these love walls: crawlers eat them, lasers burn through them
-    if (step === 'match4') G.bot.lz = 0.3;   // and this one fires lasers, for your mirrors
-    if (step === 'match5') { G.bot.lz = 0.2; G.bot.soft = 0.85; }   // the final test: a little quicker, and it fires lasers too
+    reset(); hint(null); coach(null);
+    G.bot.sk = LFBotSkill.training(TRAIN_N[step] || 1); G.bot.next = G.bot.sk.firstMove;   // game 1 is very easy; each one a little more capable (js/config.js: difficulty.training)
     const msg = {match: 'Game 1: win with stars and walls', match2: 'Game 2: crawlers eat their walls', match3: 'Game 3: catch their stars with your hand', match4: 'Game 4: lasers burn through walls', match5: 'Final test: use everything you\'ve learned!'}[step];
     later(1.9, () => { coach(msg); later(3.2, () => coach(null)); });
     return;
@@ -3894,8 +3995,8 @@ function tutGo(step) {
 function botFire(x, dur, slow) {    // the training bot throws slowly enough to watch
   T.slow = slow;
   const s = 0.13 * C.W, strokes = botSpear(clamp(x, s, C.W - s), H * 0.26, s);
-  for (const k of strokes) k.dur = dur / C.botPen;
-  strokes.push({flick: q => ({x: q.x, y: H}), dur: 0.22 / C.botPen, wait: 0.45});   // then flicks its star straight at you
+  for (const k of strokes) k.dur = dur / bk().pen;
+  strokes.push({flick: q => ({x: q.x, y: H}), dur: 0.22 / bk().pen, wait: 0.45});   // then flicks its star straight at you
   G.bot.pen = {strokes, i: 0, k: 0, pause: 0};
 }
 function tutBot(dt) {
@@ -4117,6 +4218,10 @@ const HOME = {
 const cardIcon = (card, cls = '') => `<span class="card-ic ${card} ${cls}">${hexFace(card)}</span>`;   // a tiny copy of the card's hexagon face
 function goHome() {
   if (net.role) return;             // never out of a live duel
+  if (RK) {                         // leaving a ranked match some other way: settled now (a match that hadn't finished counts as a defeat)
+    const m = RK, w = G.phase !== 'play' && G.winner; RK = null;
+    LFProgress.endMatch(m.id, w === 'p' ? 'win' : w === 'b' ? 'loss' : w === 'draw' ? 'draw' : 'loss', {abandoned: !w});
+  }
   T.mode = null; T.endAct = null; T.lane = null; T.replay = false; coach(null); $('app').classList.remove('tut');
   $('over').hidden = true;
   showScr('home');
@@ -4126,15 +4231,22 @@ function chestHome(n) {            // the waiting chest: which match won it
   if (n >= CHESTS.length - 1) return ['Training complete!', 'Your last training chest. Tap it to open it.', ''];
   return [`Game ${n} won!`, 'You earned a chest. Tap it to open it.', ''];
 }
+const DECKMANY = CRAFT.length > 5;   // two to a row once they no longer fit one to a row
+function deckHTML() {               // your cards, each with its level, its stat and how to make it (on Home during training, in the Collection after)
+  const how = {spear: 'draw ^, flick', wall: 'swipe', crawler: 'draw an X', hand: 'draw a U', ball: 'draw an O, flick', laser: 'draw an L, aim', mirror: 'draw an M', bear: 'draw a W, aim'}, many = DECKMANY;
+  return CRAFT.map(k => `<div class="dcard${ob.own[k] ? '' : ' off'}">${cardIcon(k)}<div><b>${many ? CARDS[k].name.replace('Salt Ninja Star', 'Ninja Star') : CARDS[k].name}</b><small>${ob.own[k] ? `Lv ${ob.lvl[k]} · ${CARDS[k].stat} ${stat(k, ob.lvl[k])}${many ? '<br>' : ' · '}${how[k]}` : ob.bp[k] ? 'Blueprint found · create it in the Lab' : 'Its blueprint is in a chest'}</small></div></div>`).join('');
+}
 function renderHome() {
+  const done = LFProgress.tutorialDone();
+  $('home').hidden = done; $('hub').hidden = !done;
+  if (done) return LFUI.hub.render();
+  $('pgHome').classList.remove('tint');
   const st = ob.step, [t, s, go] = st === 'chest' ? chestHome(ob.opened + 1) : HOME[st], c = $('crate'), tut = TUT.includes(st);
   $('hmT').textContent = t; $('hmS').textContent = s;
   c.className = ''; c.hidden = st !== 'chest'; $('hmTip').hidden = st !== 'chest'; $('rays').className = '';
   $('loot').hidden = st !== 'craft'; if (st === 'craft') lootUI(ob.mats, false);
   const dk = $('deck'); dk.hidden = !(st === 'upgrade' || tut);   // the cards show while the lessons run, not on the finished home screen
-  const how = {spear: 'draw ^, flick', wall: 'swipe', crawler: 'draw an X', hand: 'draw a U', ball: 'draw an O, flick', laser: 'draw an L, aim', mirror: 'draw an M', bear: 'draw a W, aim'};
-  const many = CRAFT.length > 5; dk.classList.toggle('many', many);   // two to a row once they no longer fit one to a row
-  dk.innerHTML = CRAFT.map(k => `<div class="dcard${ob.own[k] ? '' : ' off'}">${cardIcon(k)}<div><b>${many ? CARDS[k].name.replace('Salt Ninja Star', 'Ninja Star') : CARDS[k].name}</b><small>${ob.own[k] ? `Lv ${ob.lvl[k]} · ${CARDS[k].stat} ${stat(k, ob.lvl[k])}${many ? '<br>' : ' · '}${how[k]}` : ob.bp[k] ? 'Blueprint found · create it in the Lab' : 'Its blueprint is in a chest'}</small></div></div>`).join('');
+  dk.classList.toggle('many', DECKMANY); dk.innerHTML = deckHTML();
   const g = $('hmGo'); g.hidden = !go; g.textContent = go; g.classList.toggle('pulse', st !== 'done');
   $('hmRow').hidden = !tut;   // a free battle while training; the Lab and duels are on the bar
   $('hmRec').hidden = st !== 'done'; $('hmRec').textContent = rec.w + ' W · ' + rec.l + ' L';
@@ -4160,7 +4272,9 @@ function openChest() {              // saved before any animation plays; the che
   const n = ++ob.opened, ch = CHESTS[n];
   for (const k in ch.mats) ob.mats[k] += ch.mats[k];
   for (const k of [].concat(ch.bp || [])) ob.bp[k] = 1;
-  ob.chest = ob.won - ob.opened; ob.step = ob.chest ? 'chest' : AFTER[n]; save();
+  ob.chest = ob.won - ob.opened; ob.step = ob.chest ? 'chest' : AFTER[n];
+  if (ob.step === 'done') LFProgress.finishTutorial();   // the last training chest: saved together with the training's reward
+  save();
   return n;
 }
 // ---------- the chest reveal ----------
@@ -4525,12 +4639,14 @@ function kitStep(sec, fps = 60) {  // tests: run the reveal forward by sec, fram
   for (let i = 0, n = Math.round(sec * fps); i < n; i++) kitTick(1 / fps);
   kitDraw();
 }
-function kitPlay(ch, sub, done) {  // the reveal of chest ch; done() once its loot is collected
+function kitPlay(ch, sub, done, o = {}) {  // the reveal of chest ch ({mats, bp, coins?}); done() once its loot is collected. o: {title, tier}
   kitInit();
   const L = $('kitLoot');
   Object.assign(KIT, {on: true, t: 0, last: performance.now(), parts: [], shakes: [], flashes: [], fly: [], news: [], anims: [], done,
-    title: ['Chest opened!', sub], shown: false, closing: false, spawn: 0, spin: 0});
+    title: [o.title || 'Chest opened!', sub], shown: false, closing: false, spawn: 0, spin: 0});
   lootUI(ch.mats, true, ch.bp, L);
+  if (ch.coins) { L.insertAdjacentHTML('afterbegin', `<div class="loot coin in"><span class="coin-ic"><svg aria-hidden="true"><use href="#i-coin"/></svg></span><b>Coins</b><span class="q">+${ch.coins}</span></div>`); L.classList.toggle('many', L.children.length > 6); }
+  $('kitCv').style.filter = o.tier ? LFUI.caseFilter(o.tier) : '';   // each tier of specimen case has its own light
   const cards = [...L.children];
   for (const c of cards) c.classList.remove('in');
   KIT.ev = [{t: 0.08, f: () => sfx('kitRise')}, {t: KT.drop, f: () => sfx('kitFall')}, {t: KT.land, f: kitLand}, {t: KT.ant, f: () => sfx('kitCharge')}];
@@ -4567,6 +4683,7 @@ $('crate').addEventListener('click', () => {
   kitPlay(ch, sub, () => {          // back on the home screen: what the chest held, and the way on
     if (scr !== 'home') return;
     if (ob.step === 'chest') { renderHome(); return; }   // another chest is waiting
+    if (ob.step === 'done' && LFProgress.tutorialDone()) { renderHome(); navUI(); return; }   // training complete: the celebration, then the Battle page
     // the cards were already revealed in the case: they show here at once, with no second pop-in
     c.hidden = true; lootUI(ch.mats, true, ch.bp); for (const d of $('loot').children) d.classList.remove('in'); $('loot').hidden = false; $('hmT').textContent = 'Chest opened!'; $('hmS').textContent = sub;
     if (ob.step !== AFTER[n]) return;
@@ -4579,8 +4696,23 @@ $('hmGo').addEventListener('click', () => {
   const st = ob.step;
   if (TUT.includes(st)) tutStart(); else if (st === 'craft' || st === 'upgrade' || MAKE[st]) openBuild(); else if (st === 'done') arenaMode(null);
 });
-$('hmBattle').addEventListener('click', () => { unlockAudio(); arenaMode(null); });
-$('homeB').addEventListener('click', () => goHome());
+$('hmBattle').addEventListener('click', () => { unlockAudio(); practice(); });
+$('homeB').addEventListener('click', async () => {
+  if (RK && G.phase === 'ko') return;   // the knockout is in: its results are a moment away
+  if (RK && G.phase === 'play') {   // leaving a ranked match is a defeat: ask first (the game waits)
+    holdSim = true;
+    const yes = await LFUI.confirm({title: 'Leave this ranked match?', text: 'Leaving counts as a defeat.', yes: 'Leave match', no: 'Keep playing', tone: 'orange'});
+    holdSim = false;
+    if (!yes || !RK || G.phase !== 'play') return;
+    const m = RK; RK = null; G.phase = 'over'; G.bot.pen = null; drawing = null;
+    const rec = LFProgress.endMatch(m.id, 'loss', {abandoned: true});
+    sfx('lose');
+    if (rec) LFUI.results.show(rec); else goHome();
+    return;
+  }
+  goHome();
+});
+$('duelBack').addEventListener('click', () => { unlockAudio(); showScr('home'); });
 $('overHome').addEventListener('click', () => goHome());
 
 // the Lab: craft copies from elements, spend copies on upgrades
@@ -4727,7 +4859,8 @@ const saving = () => { const r = {}; for (const k of CRAFT) if (ob.bp[k] && !ob.
 const hasMats = (k, keep = {}) => Object.keys(CARDS[k].need).every(m => ob.mats[m] >= CARDS[k].need[m] + (keep[m] || 0));
 const canCraft = k => !!(ob.own[k] ? hasMats(k, saving()) : ob.bp[k] && hasMats(k));   // a new card needs its blueprint; a copy can't spend what a blueprint needs
 const upCost = k => ob.lvl[k] < MAXLV ? UPGRADE[ob.lvl[k] - 1] : 0;
-const canUp = k => !!ob.own[k] && ob.lvl[k] < MAXLV && ob.copies[k] >= upCost(k);
+const upCoins = k => ob.lvl[k] < MAXLV ? LFProgress.upgradeCoins(ob.lvl[k]) : 0;   // coins for the next level (none while training)
+const canUp = k => !!ob.own[k] && ob.lvl[k] < MAXLV && ob.copies[k] >= upCost(k) && LFProgress.coins() >= upCoins(k);
 const prog = k => ob.lvl[k] >= MAXLV ? 1 : Math.min(1, ob.copies[k] / upCost(k));   // copies toward the next level, 0..1
 function maxCopies(k) {             // the most copies you can afford now, leaving what a blueprint still needs
   const need = CARDS[k].need, keep = saving();
@@ -4768,6 +4901,7 @@ function buildUI(prev) {
   cardsUI(); invUI(prev);
   const g = guide(), n = $('bdN'); n.hidden = !g; n.textContent = g ? g.note : '';
   $('labCount').innerHTML = `<b>${ORDER.filter(k => ob.own[k]).length}</b> / ${ORDER.length} built`;
+  $('labCoins').innerHTML = LFProgress.tutorialDone() ? LFUI.coinChip() : '';
   navUI();
 }
 function openBuild() { if (scr !== 'build') showScr('build'); else buildUI(); }
@@ -4798,12 +4932,12 @@ function panelBody(k) {
   if (st !== 'lock') h += `<section class="dp-sec"><div class="sec-h"><h3>Statistics</h3>${st === 'own' && !max ? `<span class="nxl">Lv ${lv + 1}</span>` : ''}</div><div class="sg">` +
     statList(k).map(([l, v, d]) => `<div><span>${l}</span><b>${v}${d ? `<small>${d}</small>` : ''}</b></div>`).join('') + '</div></section>';
   if (st === 'own') {
-    const cost = upCost(k), c = ob.copies[k], ok = canUp(k);
+    const cost = upCost(k), c = ob.copies[k], ok = canUp(k), uc = upCoins(k), poor = c >= cost && LFProgress.coins() < uc;
     h += max ? `<section class="dp-sec dp-up"><div class="sec-h"><h3>Upgrade progress</h3><span class="lvs">Level ${lv} · Max</span></div><div class="pbar max" id="dpBar"><i style="width:100%"></i></div><div class="up-meta"><span>Fully upgraded</span>${c ? `<span><b>${c}</b> spare ${c === 1 ? 'copy' : 'copies'}</span>` : ''}</div></section>`
       : `<section class="dp-sec dp-up"><div class="sec-h"><h3>Upgrade progress</h3><span class="lvs">Lv ${lv}<svg aria-hidden="true"><use href="#i-arr"/></svg><b class="nx">Lv ${lv + 1}</b></span></div>` +
         `<div class="pbar${ok ? ' ready' : ''}" id="dpBar" role="progressbar" aria-label="Copies toward level ${lv + 1}" aria-valuemin="0" aria-valuemax="${cost}" aria-valuenow="${Math.min(c, cost)}"><i style="width:${(prog(k) * 100).toFixed(1)}%"></i></div>` +
-        `<div class="up-meta"><span><b id="dpCp">${c}</b> / ${cost} copies</span><span class="${ok ? 'go' : ''}">${ok ? 'Ready to upgrade' : `${cost - c} more needed`}</span></div>` +
-        `<button id="dpUp" class="dp-cta up${ok ? ' ready' : ''}" type="button"${ok ? '' : ' disabled'}><svg aria-hidden="true"><use href="#i-up"/></svg>Upgrade to Level ${lv + 1}</button></section>`;
+        `<div class="up-meta"><span><b id="dpCp">${c}</b> / ${cost} copies</span><span class="${ok ? 'go' : ''}">${ok ? 'Ready to upgrade' : poor ? `${uc - LFProgress.coins()} more coins needed` : `${cost - c} more needed`}</span></div>` +
+        `<button id="dpUp" class="dp-cta up${ok ? ' ready' : ''}" type="button"${ok ? '' : ' disabled'}><svg aria-hidden="true"><use href="#i-up"/></svg>Upgrade to Level ${lv + 1}${uc ? `<span class="upc"><svg aria-hidden="true"><use href="#i-coin"/></svg>${uc}</span>` : ''}</button></section>`;
     if (!max) {
       const keep = saving(), held = need.filter(([m]) => keep[m]), who = CRAFT.filter(q => ob.bp[q] && !ob.own[q] && held.some(([m]) => CARDS[q].need[m])).map(q => CARDS[q].name);
       h += `<section class="dp-sec dp-craft"><div class="sec-h"><h3>Craft copies</h3><span class="fm">${cd.formula}</span></div><p class="dp-sub" id="dpPer">Materials required per copy</p>` + rqTable(k, keep) +
@@ -4995,9 +5129,10 @@ function craft(k) {                 // spends the elements and adds one copy, in
 }
 function upgrade(k) {               // spends copies and raises the level, in one save (spare copies carry over)
   if (!CARDS[k] || !canUp(k)) return false;
+  const uc = upCoins(k); if (uc && !LFProgress.spend(uc)) return false;   // coins and copies spent in the same save
   ob.copies[k] -= upCost(k); ob.lvl[k]++;
   if (ob.step === 'craft' || ob.step === 'upgrade') ob.step = ob.bp.crawler && !ob.own.crawler ? 'create' : 'done';   // next: the blueprint
-  save(); return true;
+  save(); if (uc) LFUI.chips(); return true;
 }
 function boot() {
   if (joinCode) return showScr('duel');   // an invite link goes straight to the duel page
@@ -5024,10 +5159,35 @@ window.LF = {
   get drawing() { return drawing; }, get net() { return net; }, get ob() { return ob; }, get T() { return T; }, get scr() { return scr; }, get link() { return LK; }, onRoom: () => onRoom(), endDuel: m => endDuel(m)
 };
 LF.kit = {get K() { return KIT; }, KT, play: kitPlay, step: kitStep, skip: kitSkip, close: kitClose, pose: t => kitPose(t, kitLay())};
+LF.prog = {startRanked, practice, upCoins, get HOST() { return HOST; }, get RK() { return RK; }, bk, SK0, hurt: (s, dmg) => hurt(G[s], dmg, C.W / 2, {own: s === 'p' ? 'b' : 'p'})};
 
+// What the progression screens (js/ui) and controller (js/progress.js) may use of the game.
+const HOST = {
+  get ob() { return ob; }, CARDS, CRAFT, MATS, MAXLV, save, sfx, buzz, unlock: unlockAudio, toast,
+  atile, cardIcon, hexCard: k => hexCard(k, stOf(k)), stOf, deckHTML, DECKMANY, canUp, prog, upCost, upCoins, stat,
+  caseIcon: () => KITPIC.case[0], homePic: () => HOMEPIC, kitOn: () => KIT.on,
+  reveal: (ch, o, done) => kitPlay(ch, o.sub, done, o),
+  startRanked, practice, page: n => showScr(n), goHome, renderHome, navUI,
+  openCard(k) { showScr('build'); setTimeout(() => { if (scr === 'build') openPanel(k); }, reduce ? 0 : 320); },
+  get scr() { return scr; }, get name() { return myName; }, setName(n) { myName = String(n || '').slice(0, 16); save(); },
+  devPick: () => LFUI.dev ? LFUI.dev.pick() : {},
+  wipe() { LFSave.wipe(); location.reload(); },
+  dev: {
+    skipTutorial() {               // as if every training game were won and every card made
+      for (let i = ob.opened + 1; i < CHESTS.length; i++) { const ch = CHESTS[i]; for (const k in ch.mats) ob.mats[k] += ch.mats[k]; for (const k of [].concat(ch.bp || [])) ob.bp[k] = 1; }
+      for (const k of CRAFT) { ob.bp[k] = 1; ob.own[k] = 1; }
+      Object.assign(ob, {won: CHESTS.length - 1, opened: CHESTS.length - 1, chest: 0, got: true, step: 'done', old: false});
+      LFProgress.finishTutorial(); save(); goHome();
+    },
+    replayTutorial() { ob = ob0(); LFProgress.dev.resetTutorialFlag(); save(); tutStart(); },   // from the very start (its coins aren't paid twice)
+    addElements(n) { for (const m in MATS) ob.mats[m] += n; save(); },
+    unlockCards() { for (const k of CRAFT) { ob.bp[k] = 1; ob.own[k] = 1; } save(); }
+  }
+};
 function start(data) {
   if (data && data.rec) rec = data.rec;
   if (data && typeof data.muted === 'boolean') muted = data.muted;
+  LFProgress.init(HOST); LFUI.init(HOST);
   muteUI(); fit(); reset();
   window.claude?.hot?.snapshot?.(() => ({rec, muted}));
   requestAnimationFrame(t => { last = t; frame(t); });
