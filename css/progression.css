@@ -410,7 +410,7 @@
 .upc{display:inline-flex;align-items:center;gap:3px;margin-left:8px;padding:4px 9px 4px 5px;border-radius:999px;background:#0000002b;font-size:17px}
 .upc svg{width:18px!important;height:18px!important}
 .dp-cta.up:not(.ready) .upc{background:#1c2a3112}
-.loot.coin{--c:#c98a0e;background:linear-gradient(160deg,#fffdf2,#fff1c7);box-shadow:0 0 0 1.5px #f0c95a,0 12px 26px #b9781a26}
+.loot.coin{--c:#c98a0e}
 .loot.coin .coin-ic{display:grid;place-items:center;width:56px;height:56px}
 .loot.coin .coin-ic svg{width:56px;height:56px;filter:drop-shadow(0 3px 6px #b9781a66)}
 :is(#loot,#kitLoot).many .loot.coin .coin-ic,:is(#loot,#kitLoot).many .loot.coin .coin-ic svg{width:40px;height:40px}

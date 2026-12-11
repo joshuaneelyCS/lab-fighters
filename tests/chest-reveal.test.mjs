@@ -71,8 +71,8 @@ const state = page => page.evaluate(() => { const K = LF.kit.K, p = K.pose; retu
       if (on - prev > 1) jump++;
       if (on > prev) out.push(+K.t.toFixed(2));
       prev = on;
-      const c = K.seq.cur;
-      if (c && c.i === 0) counts.push(c.q.textContent);
+      const c = K.seq.fly.find(o => o.i === 0);   // the first reward, until it is home
+      if (c) counts.push(c.q.textContent);
       left.push(K.seq.q.length);
     }
     return { out, jump, counts: [...new Set(counts)], left: [...new Set(left)], hidden: document.querySelectorAll('#kitLoot .loot:not(.on)').length };
@@ -148,6 +148,53 @@ for (const [vp, reduce, name] of [[{ width: 1280, height: 800 }, false, '12-desk
   await shot(page, name);
   check(`${name}: plays through to Collect`, await page.evaluate(() => !document.getElementById('kitGo').hidden));
   check(`${name}: no page errors`, errors.length === 0, errors.join(' | '));
+  await context.close();
+}
+
+// ---- 4. elements come out as the atoms themselves: thrown up out of the case, falling onto their place, bouncing, then how many ----
+{
+  const { page, errors, context } = await open({ width: 390, height: 844 });
+  await page.evaluate(() => { LF.kit.play({ mats: { O: 4, C: 6, Na: 2 }, bp: 'hand' }, 'test', () => {}); LF.kit.K.hold = true; });
+  await page.waitForFunction(() => LF.kit.K.ready);
+  const look = await page.evaluate(() => [...document.querySelectorAll('#kitLoot .loot')].map(c => {
+    const s = getComputedStyle(c), p = c.querySelector('.apic');
+    return { cls: c.className.replace(/\s*(on|in)\b/g, ''), card: s.backgroundColor !== 'rgba(0, 0, 0, 0)' || s.backgroundImage !== 'none',
+      pic: p ? /data:image\/webp/.test(getComputedStyle(p).backgroundImage) : false, words: [...c.children].filter(e => e.matches('.q,b')).map(e => e.tagName === 'B' ? 'name' : 'count') };
+  }));
+  check('elements are atoms, not cards: no card behind them', look.filter(o => /drop/.test(o.cls)).length === 3 && look.filter(o => /drop/.test(o.cls)).every(o => !o.card), JSON.stringify(look));
+  const models = await page.evaluate(() => Object.keys(ATOMS));
+  check('carbon and oxygen show their models; an element with no model yet keeps its round atom', look.filter(o => /drop/.test(o.cls)).every(o => o.pic === models.includes(/at-(\w+)/.exec(o.cls)[1])) && models.includes('C') && models.includes('O'), JSON.stringify(look.map(o => [o.cls, o.pic])));
+  check('the amount, then the name under it', look.filter(o => /drop/.test(o.cls)).every(o => o.words.join() === 'count,name'));
+  check('the new card shows as the card itself, no panel behind it', !look.at(-1).card && /bp/.test(look.at(-1).cls) && await page.evaluate(() => !!document.querySelector('#kitLoot .loot.bp .card-ic')));
+  const fl = await page.evaluate(() => {
+    const K = LF.kit.K, out = [];
+    for (let f = 0; f < 600 && !(K.seq.cur && K.seq.cur.m === 'C'); f++) LF.kit.step(1 / 60);   // until carbon is just out of the case
+    const it = K.seq.cur;
+    for (let f = 0; f < 90; f++) {   // a second and a half, a frame at a time (it is placed from the frame after it comes out)
+      LF.kit.step(1 / 60);
+      const r = it.ab.getBoundingClientRect(), y = r.top + r.height / 2;
+      out.push({ t: +(K.t - it.t0).toFixed(3), y: Math.round(y), f: it.ab.firstElementChild.style.getPropertyValue('--f'), q: it.q.style.opacity, nm: it.nm.style.opacity,   // hidden in the air ('0'), shown (fading in, in real time) once it lands ('')
+        txt: it.q.textContent, sh: +it.sh.style.opacity || 0, tr: it.ab.style.transform });
+    }
+    return { sym: it.m, y0: Math.round(it.y0), ey: Math.round(it.ey), out, home: it.home, f: it.ab.firstElementChild.style.getPropertyValue('--f'), tr: it.ab.style.transform };
+  });
+  const air = fl.out.filter(o => o.t < 0.66), after = fl.out.filter(o => o.t >= 0.66), top = Math.min(...air.map(o => o.y));
+  check('carbon is next out', fl.sym === 'C', fl.sym);
+  check('it starts at the case\'s mouth (one frame of its throw away)', Math.abs(air[0].y - fl.y0) < 50, `${air[0].y} vs mouth ${fl.y0}`);
+  check('thrown up, higher than its place', top < fl.ey - 40, `top ${top}, place ${fl.ey}`);
+  check('then it falls onto its place', Math.abs(after[0].y - fl.ey) < 8, `${after[0].y} vs ${fl.ey}`);
+  const hop = after.slice(6);
+  check('it bounces up off it', Math.min(...hop.map(o => o.y)) < fl.ey - 6, JSON.stringify(after.map(o => o.y)));
+  check('it rolls as it flies, through its frames', new Set(air.map(o => o.f)).size >= 6, [...new Set(air.map(o => o.f))].join());
+  check('and comes to rest upright, on frame 0, in its place', fl.home && fl.f === '0' && !fl.tr, JSON.stringify({ home: fl.home, f: fl.f, tr: fl.tr }));
+  check('its amount and name stay hidden while it is in the air', air.every(o => o.q === '0' && o.nm === '0'));
+  check('they come up when it lands, counting up to ×6', after.at(-1).q === '' && after.at(-1).nm === '' && after.at(-1).txt === '×6' && new Set(after.map(o => o.txt)).size >= 3, JSON.stringify([...new Set(after.map(o => o.txt))]) + ' ' + JSON.stringify(after.at(-1)));
+  check('its shadow darkens under its place as it comes down', air.at(-1).sh > 0.8 && air[0].sh === 0, `${air[0].sh} → ${air.at(-1).sh}`);
+  await page.evaluate(() => { LF.kit.K.last = performance.now(); LF.kit.K.hold = false; });
+  await page.waitForFunction(() => LF.kit.K.shown, null, { timeout: 8000 });
+  await page.waitForTimeout(300);
+  await shot(page, '14-atoms');
+  check('no page errors (atoms)', errors.length === 0, errors.join(' | '));
   await context.close();
 }
 
