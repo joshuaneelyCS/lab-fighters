@@ -8,7 +8,7 @@ window.LF_CONFIG = (() => {
   // standard white lab bench). cards / elements: what first appears in this lab (all of today's cards are Lab 1's).
   const labs = [
     {n: 1, name: 'Foundation Laboratory', min: 0, tint: '#0fb2d8', glow: '#56e4f6', art: 'home', arena: null,
-      cards: ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear'], elements: ['Na', 'Cl', 'Si', 'O', 'H', 'F', 'C', 'Ag'],
+      cards: ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery'], elements: ['Na', 'Cl', 'Si', 'O', 'H', 'F', 'C', 'Ag', 'Li'],
       blurb: 'Salt, silica and acid: the basics of battle chemistry.'},
     {n: 2, name: 'Molecular Laboratory', min: 300, tint: '#1fbf8f', glow: '#7af5c9', art: 'home', arena: null, cards: [], elements: [],
       blurb: 'Bonds get stronger and opponents start to read your walls.'},
@@ -62,6 +62,7 @@ window.LF_CONFIG = (() => {
     {id: 'kit-acid', name: 'Acid Kit', note: 'Acid Crawler copies', price: 45, mats: {H: 4, F: 4}},
     {id: 'kit-polymer', name: 'Polymer Kit', note: 'Rubber Hand and Bouncy Bomb copies', price: 80, mats: {C: 9, H: 14}},
     {id: 'kit-optics', name: 'Optics Kit', note: 'Laser Cannon and Mirror copies', price: 60, mats: {C: 3, O: 6, Ag: 3}},
+    {id: 'kit-lithium', name: 'Lithium Kit', note: 'Lithium Battery copies', price: 85, mats: {Li: 3, C: 18}},
     {id: 'case-small', name: 'Small Specimen Case', note: '25–50 coins and 10–20 elements', price: 120, case: 'small'},
     {id: 'case-large', name: 'Large Specimen Case', note: '75–125 coins, 30–50 elements, maybe a blueprint', price: 320, case: 'large'}
   ];

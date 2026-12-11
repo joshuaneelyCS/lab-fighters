@@ -163,9 +163,9 @@ if (want(2)) {
     const g = G.log.filter(e => e.type === 'beargone');
     return { gone: !G.bears.length, how: g.map(e => e.how), y: g[0] && g[0].y, hp0: hp, hp: G.b.hp, t: +t.toFixed(2), puds: G.puds.length };
   });
-  check('it walks all the way to their end, splashes there and does no damage', end.gone && end.how.join() === '1' && end.y < 40 && end.hp === end.hp0 && end.puds > 0, end);
-  const dry = await E(t.page, () => { LF.step(LF.CARDS.bear.lv[0] + 0.5); return LF.G.puds.length; });
-  check('the puddles dry up after their time (6 s at level 1)', dry === 0, dry);
+  check('it walks all the way to their end, melts into its trail there and does no damage', end.gone && end.how.join() === '1' && end.y < 40 && end.hp === end.hp0 && end.puds > 0, end);
+  const dry = await E(t.page, () => { const n = LF.G.puds.length; LF.step(30); return { n, after: LF.G.puds.length }; });
+  check('its puddles stay (all game)', dry.n > 0 && dry.after === dry.n, dry);
 
   // the arena's sides: it turns back
   await fresh(t);
@@ -410,7 +410,7 @@ if (want(6)) {
 if (want(7)) {
   let t = await open(V5_DONE());
   const m = await E(t.page, () => ({ v: LF.ob.v, bp: LF.ob.bp.bear, own: LF.ob.own.bear, H: LF.ob.mats.H, O: LF.ob.mats.O, lv: LF.ob.lvl.bear, copies: LF.ob.copies.bear }));
-  check('a finished v5 save gets the Water Bearer\'s blueprint and its 2 H + 1 O', m.v === 6 && m.bp === 1 && !m.own && m.H === 22 && m.O === 13 && m.lv === 1 && m.copies === 0, m);
+  check('a finished v5 save gets the Water Bearer\'s blueprint and its 2 H + 1 O', m.v === 7 && m.bp === 1 && !m.own && m.H === 22 && m.O === 13 && m.lv === 1 && m.copies === 0, m);
   await tap(t, '.nv[data-go="build"]'); await sleep(400);
   const cell = await E(t.page, () => { const c = document.querySelector('.hcell[data-k="bear"]'); return c && { cls: c.className, img: !!c.querySelector('img,canvas,.hx') }; });
   check('the Lab shows it as a blueprint', cell && /s-bp/.test(cell.cls), cell);
@@ -422,11 +422,11 @@ if (want(7)) {
   await shot(t, 'bear-panel-blueprint');
   await tap(t, '#dpMake'); await sleep(1500);
   const made = await E(t.page, () => ({ own: LF.ob.own.bear, H: LF.ob.mats.H, O: LF.ob.mats.O, saved: JSON.parse(localStorage.getItem('labfighters')).ob, cls: document.querySelector('.hcell[data-k="bear"]').className }));
-  check('Craft Construct makes it yours, spending 2 H and 1 O (and it is saved)', made.own === 1 && made.H === 20 && made.O === 12 && made.saved.own.bear === 1 && made.saved.v === 6 && /s-own/.test(made.cls), { own: made.own, H: made.H, O: made.O, v: made.saved.v });
+  check('Craft Construct makes it yours, spending 2 H and 1 O (and it is saved)', made.own === 1 && made.H === 20 && made.O === 12 && made.saved.own.bear === 1 && made.saved.v === 7 && /s-own/.test(made.cls), { own: made.own, H: made.H, O: made.O, v: made.saved.v });
   await shot(t, 'bear-panel-owned');
   await t.page.reload(); await t.page.waitForFunction(() => window.LF && window.LF.G); await sleep(250);
   const again = await E(t.page, () => ({ v: LF.ob.v, H: LF.ob.mats.H, O: LF.ob.mats.O, own: LF.ob.own.bear }));
-  check('loading the v6 save again gives no second gift', again.v === 6 && again.H === 20 && again.O === 12 && again.own === 1, again);
+  check('loading the saved game again gives no second gift', again.v === 7 && again.H === 20 && again.O === 12 && again.own === 1, again);
   await tap(t, '.nv[data-go="coll"]'); await sleep(300);   // past training, the deck (with how to make each card) is in the Collection
   const home = await E(t.page, () => [...document.querySelectorAll('#collS .dcard')].map(d => d.textContent).find(s => /Water Bearer/.test(s)) || '');
   check('the deck card says how to use it: draw a W, aim', /Lv 1/.test(home) && /draw a W, aim/.test(home), home);
@@ -439,7 +439,7 @@ if (want(7)) {
 
   t = await open(V5_MID());
   const mid = await E(t.page, () => ({ v: LF.ob.v, bp: LF.ob.bp.bear, H: LF.ob.mats.H, O: LF.ob.mats.O }));
-  check('a v5 save partway through training: no gift, blueprint still in the last chest', mid.v === 6 && !mid.bp && mid.H === 10 && mid.O === 4, mid);
+  check('a v5 save partway through training: no gift, blueprint still in the last chest', mid.v === 7 && !mid.bp && mid.H === 10 && mid.O === 4, mid);
   const ch = await E(t.page, () => { const c = LF.CHESTS[LF.CHESTS.length - 1]; return { bp: c.bp, H: c.mats.H, O: c.mats.O }; });
   check('the last training chest holds the Water Bearer\'s blueprint', ch.bp.includes('bear') && ch.bp.includes('ball'), ch);
   await t.context.close();
