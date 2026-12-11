@@ -200,7 +200,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .bd-top{display:flex;align-items:center;gap:12px}
 .bd-top .btn{min-height:40px;padding:0 12px;font-size:17px}
 .bd-top h1{font-size:30px}
-.lab{display:grid;align-content:start;gap:8px;overflow:auto;padding:2px 2px 6px;width:min(420px,100%);justify-self:center}
+.lab{display:grid;align-content:start;gap:8px;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:2px 2px 6px;width:min(420px,100%);justify-self:center}
 .lab-h{margin:6px 0 0;font:800 15px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--dim)}
 .lab-h small{margin-left:6px;font:600 13px/1 Barlow,system-ui,sans-serif;letter-spacing:0;text-transform:none}
 .lgrp{display:grid;gap:8px}
@@ -379,7 +379,6 @@ button.hex:active{transform:scale(.95)}
   <div class="hm-bot">
     <button id="hmGo" class="big" type="button">Battle</button>
     <div class="hm-row" id="hmRow" hidden><button id="hmBuild" class="btn ghost" type="button">The Lab</button><button id="hmBattle" class="btn ghost" type="button">Battle</button><button id="hmDuel" class="btn ghost" type="button">Duel a friend</button></div>
-    <button id="hmAgain" class="linkish" type="button" hidden>Replay the lessons</button>
   </div>
 </section>
 
@@ -420,6 +419,7 @@ const cv = $('cv'), ctx = cv.getContext('2d'), stage = $('stage'), arena = $('ar
 const C = {
   W: 400, base: 22,                                   // each side's barrier sits 22 units in from its end
   hp: 250, slots: 4,                                   // health, and the four shared cooldown slots each player has
+  curveMin: 0.12, curveFull: 0.3, curveScale: 10, curveTurn: 120, botCurve: 0.3,   // curve shots: how bent a swipe must be to curve the star at all, and to curve it fully (its widest gap from a straight line, against its length); the most it is scaled up; the most it may turn from the swipe's overall direction (degrees); how often the bot curls one round your walls
   shotR: 7, shotSpeed: 0.21,                           // Salt Ninja Star: hit radius, arena heights per second
   starR: 13, spin: 18,                                 // Salt Ninja Star: drawn radius, spin in radians per second
   wallW: 0.2, wallT: 12, wallRumble: 0.3, wallPop: 0.15,   // walls are 20% of arena width; one rumbles partway out of the floor for wallRumble s, then pops up in wallPop s
@@ -443,7 +443,7 @@ const CARDS = {
   ball: {name: 'Rubber Ball', short: 'Ball', formula: 'C₄H₆', need: {C: 4, H: 6}, stat: 'Damage', rarity: 'Standard', dmgK: 1 / 3, cdK: 0.5, bounces: 3, speed: 1.1, r: 9},
   // the bank shot: dmgK, cdK: its damage and reload as a share of the star's; bounces: walls and edges it comes off before the next one stops it; speed: vs a star; r: its radius
   // (polybutadiene, what super-bouncy balls are made of)
-  laser: {name: 'Laser Cannon', short: 'Laser', formula: 'CO₂', need: {C: 1, O: 2}, stat: 'Damage', lv: [90, 99, 108, 120], cd: 14, charge: 3, width: 14, range: 2, show: 0.55, aim: 85, reflect: 1},
+  laser: {name: 'Laser Cannon', short: 'Laser', formula: 'CO₂', need: {C: 1, O: 2}, stat: 'Damage', lv: [90, 99, 108, 120], cd: 14, charge: 5, width: 14, range: 2, show: 0.55, aim: 85, reflect: 1},
   // charge: seconds from aiming to firing; width: the beam's width (arena units; what it touches is judged by it); range: how far the beam reaches, out and back together, in arena heights;
   // show: seconds it stays on screen afterwards (it does nothing more); aim: widest it can be aimed from straight ahead (degrees); reflect: the most times a shot can be turned back (a CO₂ laser)
   mirror: {name: 'Mirror', short: 'Mirror', formula: 'Ag', need: {Ag: 1}, stat: 'Width', lv: [70, 76, 82, 90], cd: 6, uses: 1},
@@ -826,19 +826,88 @@ function fire(c) {                // full charge: one beam, resolved at once, ne
     const mo = m.o; mo.uses--; if (mo.uses <= 0) G.mirrors = G.mirrors.filter(q => q !== mo);   // the mirror is used up
     log('reflect', {own: mo.own, id: mo.id, x: +x1.toFixed(1), y: +y1.toFixed(1), leg, stop: leg >= K.reflect});
     if (leg >= K.reflect) { stop = true; break; }   // turned back once already: this mirror just stops it
-    x = x1; y = y1; ux = -ux; uy = -uy; left -= tStop; skip = mo;
+    x = x1; y = y1; uy = -uy; left -= tStop; skip = mo;   // a mirror stands level: the beam leaves it at the angle it came in, mirrored
   }
   beamFx(c.own, segs, stop);
   netEv('B', c.own, ...segs[0].map(r1), segs[1] ? r1(segs[1][2]) : -1, segs[1] ? r1(segs[1][3]) : -1, segs.length, stop ? 1 : 0);
 }
-function launch(f, ux, uy, d = newestStar(f)) {   // a flick throws a waiting star that way, at the usual speed
+function curveOf(pts, st, f) {     // a swipe from a waiting star, as a flight: straight along it, or (bent enough) along the same bend, scaled up to reach the far end
+  const a = pts[0], b = pts[pts.length - 1], c = dist(a, b);
+  if (c < 1e-6) return null;
+  const ux = (b.x - a.x) / c, uy = (b.y - a.y) / c, straight = {ux, uy, cv: null};
+  let dev = 0; for (const q of pts) dev = Math.max(dev, Math.abs((q.x - a.x) * uy - (q.y - a.y) * ux));
+  const w = clamp((dev / Math.min(c, 0.3 * C.W) - C.curveMin) / (C.curveFull - C.curveMin), 0, 1);   // a little bend curves it a little (a long drawn path counts its wiggles against a flick's length)
+  if (!w || pts.length < 4) return straight;
+  const N = 12, r = resample(pts, N + 1), L = pathLen(r), hc = Math.atan2(uy, ux), lim = C.curveTurn * DEG;
+  let h = []; for (let i = 0; i < N; i++) h.push(Math.atan2(r[i + 1].y - r[i].y, r[i + 1].x - r[i].x));
+  for (let i = 1; i < N; i++) { while (h[i] - h[i - 1] > Math.PI) h[i] -= 2 * Math.PI; while (h[i] - h[i - 1] < -Math.PI) h[i] += 2 * Math.PI; }
+  h = h.map((v, i) => (h[Math.max(0, i - 1)] + 2 * v + h[Math.min(N - 1, i + 1)]) / 4);   // smoothed
+  let d0 = h[0] - hc; while (d0 > Math.PI) d0 -= 2 * Math.PI; while (d0 < -Math.PI) d0 += 2 * Math.PI;
+  h = h.map(v => hc + clamp(d0 + v - h[0], -lim, lim) * w);   // its heading along the way, against the swipe's overall direction
+  const fw = f.side === 'p' ? -1 : 1, D = Math.max(20, fw < 0 ? st.y - C.base : H - C.base - st.y);
+  let F = 0; for (const q of r) F = Math.max(F, (q.y - a.y) * fw);
+  const k = clamp(D / Math.max(F, 0.35 * L), 1, C.curveScale);   // scaled up so a forward bend reaches their end
+  return {ux: Math.cos(h[0]), uy: Math.sin(h[0]), cv: {h, len: L * k, s: 0}};
+}
+function cvAngle(cv, s) {         // a curving star's heading, s along its bend
+  const N = cv.h.length, f = s / cv.len;
+  if (f >= 1) return cv.h[N - 1];
+  const t = clamp(f * N - 0.5, 0, N - 1), i = Math.min(N - 2, Math.floor(t));
+  return cv.h[i] + (cv.h[i + 1] - cv.h[i]) * (t - i);
+}
+function curveStep(d, step) {     // turn a curving star a little; past the end of its bend it flies straight on
+  const cv = d.cv; cv.s += step;
+  const a = cvAngle(cv, cv.s);
+  d.ux = Math.cos(a); d.uy = Math.sin(a);
+  if (cv.s >= cv.len) d.cv = null;
+  setVel(d);
+}
+function curvePath(x, y, cv, max = 2.2 * H) {   // where a curving star would go (ignoring what's in the way), as points, until it leaves the arena
+  const out = [{x, y}]; let s = cv.s;
+  for (let n = 0; n < 600 && s - cv.s < max; n++) {
+    const a = cvAngle(cv, s); x += Math.cos(a) * 6; y += Math.sin(a) * 6; s += 6;
+    out.push({x, y});
+    if (y < C.base || y > H - C.base || x < 0 || x > C.W) break;
+  }
+  return out;
+}
+function curveX(d, y) {           // where a curving star will be when it reaches height y
+  const P = curvePath(d.x, d.y, d.cv);
+  for (let i = 1; i < P.length; i++) if ((P[i - 1].y - y) * (P[i].y - y) <= 0 && P[i].y !== P[i - 1].y) return P[i - 1].x + (P[i].x - P[i - 1].x) * (y - P[i - 1].y) / (P[i].y - P[i - 1].y);
+  const z = P[P.length - 1], a = cvAngle(d.cv, Infinity), uy = Math.sin(a);
+  return uy ? z.x + Math.cos(a) * (y - z.y) / uy : z.x;
+}
+function arcFlick(st, tx, ty, bend, L = rr(48, 60)) {   // the bot's bent flick: toward (tx, ty), bowed sideways by bend (a fraction of its length)
+  const u = aimFrom(st, {x: tx, y: ty}, 'b'), nx = -u.y, ny = u.x, pts = [];
+  for (let i = 0; i <= 12; i++) { const t = i / 12, o = 4 * t * (1 - t) * bend * L; pts.push({x: st.x + u.x * L * t + nx * o, y: st.y + u.y * L * t + ny * o}); }
+  return pts;
+}
+function clearPath(P, walls) {    // a path that misses every one of these walls
+  const R = C.shotR, T2 = C.wallT / 2;
+  for (let i = 1; i < P.length; i++) for (const w of walls) if (sweepBox(P[i - 1].x, P[i - 1].y, P[i].x - P[i - 1].x, P[i].y - P[i - 1].y, w.x1 - R, w.y - T2 - R, w.x2 + R, w.y + T2 + R)) return false;
+  return true;
+}
+function curveAim(st) {           // the bot: a bent flick that curls round your walls into your end, if it can find one
+  const opts = [];
+  for (let tx = 30; tx <= C.W - 30; tx += 20) for (const bend of [-0.5, -0.4, -0.3, -0.25, -0.2, -0.15, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5]) {
+    const pts = arcFlick(st, tx, H - C.base, bend, 54), k = curveOf(pts, st, G.b);
+    if (!k || !k.cv) continue;
+    const P = curvePath(st.x, st.y, k.cv), e = P[P.length - 1];
+    if (e.y < H - C.base - 1 || e.x < 6 || e.x > C.W - 6 || !clearPath(P, G.p.walls)) continue;
+    opts.push({tx, bend, sc: rnd()});
+  }
+  const o = opts.sort((p, q) => q.sc - p.sc)[0];
+  return o ? q => arcFlick(q, o.tx, H - C.base, o.bend) : null;
+}
+function launch(f, ux, uy, d = newestStar(f), cv = null) {   // a flick throws a waiting star that way, at the usual speed
   const c = Math.hypot(ux, uy);
   if (!d || !d.staged || !c || G.phase !== 'play') return false;
   ux /= c; uy /= c;                // any way at all: a star shatters on whatever it meets, a ball comes off it
   d.staged = false; d.touch = 0; d.last = null; d.ux = ux; d.uy = uy; d.born = G.t; setVel(d);
+  d.cv = d.el !== 'ball' && cv ? cv : null;   // a bent swipe: it curves the same way
   if (f.side === 'p') d.seen = G.t + rr(C.reactMin, C.reactMax);   // when the bot "sees" it
   fxShot(d.x, d.y, f.side, ux, uy, d.el);
-  log(d.el === 'ball' ? 'ball' : 'spear', {own: f.side, id: d.id, x: +d.x.toFixed(1), y: +d.y.toFixed(1), ux: r3(ux), uy: r3(uy), dmg: d.dmg}); netEv('l', f.side, r1(d.x), r1(d.y), Math.round(ux * 1000), Math.round(uy * 1000), d.el === 'ball' ? 1 : 0);
+  log(d.el === 'ball' ? 'ball' : 'spear', Object.assign({own: f.side, id: d.id, x: +d.x.toFixed(1), y: +d.y.toFixed(1), ux: r3(ux), uy: r3(uy), dmg: d.dmg}, d.cv ? {curve: +((d.cv.h[d.cv.h.length - 1] - d.cv.h[0]) / DEG).toFixed(1), len: Math.round(d.cv.len)} : {})); netEv('l', f.side, r1(d.x), r1(d.y), Math.round(ux * 1000), Math.round(uy * 1000), d.el === 'ball' ? 1 : 0);
   if (T.mode) { if (f.side === 'b') tutFoeShot(d); else tutCast('spear', d); }
   return true;
 }
@@ -1021,7 +1090,7 @@ function circIn(px, py, ex, ey, cx, cy, r) {   // first moment (0..1) a sweep fr
   return t <= 1 ? t : Infinity;
 }
 function grab(d, h) {             // a star or ball comes into a rubber hand's reach: caught, whoever threw it (a ball keeps the bounces it has left)
-  d.held = h.id; d.ht = 0; d.hx = d.x; d.hy = d.y; d.vx = 0; d.vy = 0; d.last = null; h.uses--;
+  d.held = h.id; d.ht = 0; d.hx = d.x; d.hy = d.y; d.vx = 0; d.vy = 0; d.last = null; d.cv = null; h.uses--;
   log('grab', {hand: h.id, own: h.own, id: d.id, from: d.own, x: +d.x.toFixed(1), y: +d.y.toFixed(1)}); netEv('g', h.own, r1(d.x), r1(d.y));
   fxGrab(d.x, d.y);
 }
@@ -1205,7 +1274,8 @@ function endStroke(e) {
 cv.addEventListener('pointerup', endStroke);
 cv.addEventListener('pointercancel', endStroke);
 cv.addEventListener('contextmenu', e => e.preventDefault());
-document.addEventListener('touchmove', e => e.preventDefault(), {passive: false});
+const canScroll = el => { for (; el && el !== document.body; el = el.parentElement) { const o = getComputedStyle(el).overflowY; if ((o === 'auto' || o === 'scroll') && el.scrollHeight > el.clientHeight + 1) return true; } return false; };
+document.addEventListener('touchmove', e => { if (!canScroll(e.target)) e.preventDefault(); }, {passive: false});   // no page bounce, except inside a list long enough to scroll (the Lab, a card's sheet)
 document.addEventListener('gesturestart', e => e.preventDefault());
 
 const tMatch = () => /^match/.test(T.step || '');   // a training match, not a lesson
@@ -1241,7 +1311,8 @@ function flickStar(pts, held) {   // a touch that began on one of your waiting s
     if (net.role === 'guest') netAim(dx / c, dy / c, st); else aimCannon(G.p, dx / c, dy / c, st);
     return;
   }
-  if (net.role === 'guest') netThrow(dx / c, dy / c, st); else launch(G.p, dx / c, dy / c, st);
+  const k = st.el === 'ball' ? null : curveOf(pts, st, G.p), cv = k && k.cv;   // a bent swipe curves a star the same way
+  if (net.role === 'guest') netThrow(cv ? k.ux : dx / c, cv ? k.uy : dy / c, st, cv); else launch(G.p, cv ? k.ux : dx / c, cv ? k.uy : dy / c, st, cv);
 }
 function slotsFull(x, y) {
   G.p.full = 0.6; say(x, y - 20, 'All 4 slots busy', '#d92f45'); sfx('bad'); buzz(25); log('full', {});
@@ -1360,18 +1431,18 @@ function penStep(dt) {            // the bot's pen: one stroke at a time, read b
     const st = s.cannon ? newestCannon(G.b) : newestStar(G.b);
     if (!st) { P.i++; P.k = 0; if (P.i >= P.strokes.length) B.pen = null; return true; }
     P.star = st;
-    const u = aimFrom(st, typeof s.flick === 'function' ? s.flick(st) : s.flick, 'b'), L = rr(42, 58);
-    s.pts = jline({x: st.x, y: st.y}, {x: st.x + u.x * L, y: st.y + u.y * L}, 8);
+    if (s.arc) s.pts = s.arc(st);  // a bent flick: a curve shot
+    else { const u = aimFrom(st, typeof s.flick === 'function' ? s.flick(st) : s.flick, 'b'), L = rr(42, 58); s.pts = jline({x: st.x, y: st.y}, {x: st.x + u.x * L, y: st.y + u.y * L}, 8); }
   }
   P.k = Math.min(1, P.k + dt / (s.dur * C.botPen));
   if (P.k >= 1) {
-    if (s.flick) { const a = s.pts[0], z = s.pts[s.pts.length - 1]; if (!(s.cannon ? aimCannon(G.b, z.x - a.x, z.y - a.y, P.star) : launch(G.b, z.x - a.x, z.y - a.y, P.star))) log('botmiss', {bad: 'flick'}); }
+    if (s.flick) { const a = s.pts[0], z = s.pts[s.pts.length - 1], k = s.arc && curveOf(s.pts, P.star, G.b); if (!(s.cannon ? aimCannon(G.b, z.x - a.x, z.y - a.y, P.star) : k ? launch(G.b, k.ux, k.uy, P.star, k.cv) : launch(G.b, z.x - a.x, z.y - a.y, P.star))) log('botmiss', {bad: 'flick'}); }
     else { const g = readMark('b', s.pts); if (g.card) cast(G.b, g.card, g.x, g.y); else if (!g.pend) log('botmiss', {bad: g.bad}); }
     P.i++; P.k = 0; P.pause = (P.strokes[P.i] && P.strokes[P.i].wait) || rr(0.05, 0.1); if (P.i >= P.strokes.length) B.pen = null;
   }
   return true;
 }
-const xAt = (d, y) => d.vy ? d.x + d.vx * (y - d.y) / d.vy : d.x;   // where a flying star will be when it reaches height y
+const xAt = (d, y) => d.cv ? curveX(d, y) : d.vy ? d.x + d.vx * (y - d.y) / d.vy : d.x;   // where a flying star will be when it reaches height y
 function bot(dt) {
   const b = G.b, B = G.bot, easy = B.easy;
   if (penStep(dt)) return;
@@ -1417,7 +1488,9 @@ function bot(dt) {
   const lane = B.lane && G.t < B.lane.until;   // a crawler just opened a lane: throw into it
   if (st && !feeding && (lane || G.t >= B.next)) {   // a star already waiting: throw it
     const tx = lane ? B.lane.x : pickLane();
-    B.pen = {strokes: [{flick: st.el === 'ball' ? q => bankAim(q) : {x: tx, y: H - C.base}, dur: rr(0.12, 0.18), wait: 0.05}], i: 0, k: 0, pause: rr(0.1, 0.25)};
+    const blocked = !clearPath([{x: st.x, y: st.y}, {x: tx, y: H - C.base}], G.p.walls), arc = st.el !== 'ball' && !easy && !T.mode && !lane && (blocked || rnd() < C.botCurve) ? curveAim(st) : null;   // round your walls
+    B.pen = {strokes: [{flick: st.el === 'ball' ? q => bankAim(q) : {x: tx, y: H - C.base}, arc, dur: rr(0.14, 0.2), wait: 0.05}], i: 0, k: 0, pause: rr(0.1, 0.25)};
+    if (arc) log('botcast', {kind: 'curve'});
     B.next = G.t + (easy ? rr(2.8, 4.2) : rr(C.botGapMin, C.botGapMax));
     log('botcast', {kind: 'flick', x: +tx.toFixed(1)});
     return;
@@ -1520,6 +1593,7 @@ function update(dt, rdt) {
   }
   for (const d of G.shots) {
     if (d.staged) continue;       // waiting to be flicked
+    if (net.role === 'guest' && d.cv && !d.staged && d.held == null) curveStep(d, Math.hypot(d.vx, d.vy) * dt);
     const what = net.role === 'guest' ? (d.held != null ? d.ht = (d.ht || 0) + dt : (d.x += (d.vx || 0) * dt, d.y += d.vy * dt), null) : fly(d, dt, live);
     if (net.role === 'guest' && d.el === 'ball' && d.held == null) { const r = CARDS.ball.r; if (d.x < r && d.vx < 0 || d.x > C.W - r && d.vx > 0) { d.vx = -d.vx; d.x = clamp(d.x, r, C.W - r); } }   // until the host's next word   // on the guest's phone the host decides every hit
     const out = d.x < -C.starR || d.x > C.W + C.starR;
@@ -1568,6 +1642,7 @@ function firstSurface(x, y, ex, ey, own, R, last, live) {   // the first wall, e
 function fly(d, dt, live) {      // move one star or ball: the first thing in its path takes it. A star shatters on whatever it meets; a ball comes off walls and edges while it has bounces left
   if (d.staged) return null;      // a waiting one touches nothing
   if (d.held != null) return holdStep(d, dt);   // in a rubber hand's grip
+  if (d.cv) curveStep(d, Math.hypot(d.vx, d.vy) * dt);
   const ball = d.el === 'ball', R = ball ? CARDS.ball.r : C.shotR, ex = d.vx * dt, ey = d.vy * dt, L2 = ex * ex + ey * ey, foe = d.own === 'p' ? G.b : G.p;
   const s = firstSurface(d.x, d.y, ex, ey, d.own, R, d.last, live), RC = R + CARDS.crawler.size;
   let tt = s.t, what = s.k, hc = null, hh = null;
@@ -1759,12 +1834,12 @@ function netCast(card, f, x, y) {  // the guest's cast: shown at once, sent unti
   log(card === 'spear' || card === 'ball' ? 'stage' : card, {own: 'p', net: net.cseq, x: r1(x), y: r1(y)});
   return true;
 }
-function netThrow(ux, uy, d = newestStar(G.p)) {   // the guest's flick: its star flies at once on this phone; the host throws the same one for real
+function netThrow(ux, uy, d = newestStar(G.p), cv = null) {   // the guest's flick: its star flies at once on this phone; the host throws the same one for real
 
   if (!d || G.phase !== 'play') return false;
-  d.staged = false; d.ux = ux; d.uy = uy; d.born = G.t; d.lt = G.t; setVel(d);
+  d.staged = false; d.ux = ux; d.uy = uy; d.born = G.t; d.lt = G.t; setVel(d); d.cv = d.el !== 'ball' && cv ? cv : null;
   fxShot(d.x, d.y, 'p', ux, uy, d.el);
-  net.out.push([++net.cseq, 0, 1, Math.round(ux * 1000), Math.round(uy * 1000), r1(d.x), r1(d.y)]);
+  net.out.push([++net.cseq, 0, 1, Math.round(ux * 1000), Math.round(uy * 1000), r1(d.x), r1(d.y)].concat(d.cv ? [d.cv.h.map(v => Math.round((v - d.cv.h[0]) * 1000)), Math.round(d.cv.len / H * 1000)] : []));
   if (net.out.length > 10) net.out.shift();
   net.dirty = true;
   log('spear', {own: 'p', net: net.cseq, ux: r3(ux), uy: r3(uy)});
@@ -1841,7 +1916,10 @@ function hostIn(g) {              // host: your friend's stroke, card levels and
     }
     if (num(c[2], 0) === 1) {         // the guest threw one of its stars or balls (their up is your down): the waiting star nearest where they touched it
       const at = {x: clamp(num(c[5], C.W / 2), 0, C.W), y: mapY(clamp(num(c[6], Hs * 0.75), 0, Hs), Hs, H) - 8};
-      launch(G.b, num(c[3], 0) / 1000, -num(c[4], -1000) / 1000, nearStar(G.b, at, 400) || undefined); continue;
+      const gx = num(c[3], 0) / 1000, gy = num(c[4], -1000) / 1000, hd = arr(c[7]).slice(0, 16);
+      let cv = null;              // their bend, mirrored onto this phone (their up is your down)
+      if (hd.length >= 2) { const a0 = Math.atan2(-gy, gx); cv = {h: hd.map(v => a0 - clamp(num(v, 0), -7000, 7000) / 1000), len: clamp(num(c[8], 500), 20, 20000) / 1000 * H, s: 0}; }
+      launch(G.b, cv ? Math.cos(cv.h[0]) : gx, cv ? Math.sin(cv.h[0]) : -gy, nearStar(G.b, at, 400) || undefined, cv); continue;
     }
     const f = G.b, x = clamp(num(c[3], C.W / 2), 0, C.W), y = mapY(clamp(num(c[4], Hs * 0.75), 0, Hs), Hs, H);
     if (freeSlot(f) < 0) {           // a little slack for the trip between phones
@@ -1922,6 +2000,7 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
       if (held !== d.held) d.ht = 0;
       if ((fl & 2) && !d.fast) d.born = G.t;   // just thrown by a hand
       d.held = held; d.touch = fl & 1; d.fast = fl & 2 ? CARDS.hand.speed : 0;
+      if (held != null || d.fast || own !== 'p') d.cv = null;
       const vx = num(a[5], 0), vy = -clamp(num(a[6], 0), -4000, 4000) * kk, turned = d.vx * vx < 0 || d.vy * vy < 0;   // a ball that bounced on the host's phone: put it where it bounced
       if (held != null || turned || Math.hypot(d.x - x, d.y - y) > 24) { d.x = x; d.y = y; }   // between updates it keeps flying on its own
       d.vx = vx; d.vy = vy;
@@ -2689,6 +2768,18 @@ function drawFlick(pts, st) {     // throwing: which way the star will go if you
   if (!st || !st.staged || pts.length < 2) return;
   const a = pts[0], b = pts[pts.length - 1], dx = b.x - a.x, dy = b.y - a.y, c = Math.hypot(dx, dy);
   if (c < C.throwMin * C.W) return;   // not far enough yet: a tap leaves it be
+  const k = st.kind !== 'laser' && st.el !== 'ball' ? curveOf(pts, st, G.p) : null;
+  if (k && k.cv) {                // a bent swipe: the whole curve it will fly
+    const P = curvePath(st.x, st.y, k.cv), n = Math.min(P.length - 1, 7), hx = P[n].x, hy = P[n].y, ux = Math.cos(k.cv.h[0]), uy = Math.sin(k.cv.h[0]);
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = EL.spear.dark;
+    ctx.globalAlpha = 0.75; ctx.lineWidth = 2.2; ctx.setLineDash([3, 7]); ctx.lineDashOffset = -G.t * 30;
+    ctx.beginPath(); P.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 0.95; ctx.lineWidth = 3.2;
+    ctx.beginPath(); ctx.moveTo(hx - ux * 10 - uy * 7, hy - uy * 10 + ux * 7); ctx.lineTo(hx, hy); ctx.lineTo(hx - ux * 10 + uy * 7, hy - uy * 10 - ux * 7); ctx.stroke();
+    const z = P[P.length - 1]; ctx.globalAlpha = 0.6; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(z.x, clamp(z.y, C.base, H - C.base), 6, 0, 6.2832); ctx.stroke();
+    ctx.restore();
+    return;
+  }
   const ux = dx / c, uy = dy / c, hx = st.x + ux * 38, hy = st.y + uy * 38;
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = EL.spear.dark;
   ctx.globalAlpha = 0.7; ctx.lineWidth = 2; ctx.setLineDash([3, 7]); ctx.lineDashOffset = -G.t * 30; seg(st.x, st.y, st.x + ux * 260, st.y + uy * 260);
@@ -3182,13 +3273,12 @@ function renderHome() {
   $('hmT').textContent = t; $('hmS').textContent = s;
   c.className = ''; c.hidden = st !== 'chest'; $('hmTip').hidden = st !== 'chest'; $('rays').className = '';
   $('loot').hidden = st !== 'craft'; if (st === 'craft') lootUI(ob.mats, false);
-  const dk = $('deck'); dk.hidden = !(st === 'upgrade' || st === 'done' || tut);
+  const dk = $('deck'); dk.hidden = !(st === 'upgrade' || tut);   // the cards show while the lessons run, not on the finished home screen
   const how = {spear: 'draw ^, flick', wall: 'swipe', crawler: 'draw an X', hand: 'draw a U', ball: 'draw an O, flick', laser: 'draw an L, aim', mirror: 'draw an M'};
   const many = CRAFT.length > 5; dk.classList.toggle('many', many);   // two to a row once they no longer fit one to a row
   dk.innerHTML = CRAFT.map(k => `<div class="dcard${ob.own[k] ? '' : ' off'}">${cardIcon(k)}<div><b>${many ? CARDS[k].name.replace('Salt Ninja Star', 'Ninja Star') : CARDS[k].name}</b><small>${ob.own[k] ? `Lv ${ob.lvl[k]} · ${CARDS[k].stat} ${stat(k, ob.lvl[k])}${many ? '<br>' : ' · '}${how[k]}` : ob.bp[k] ? 'Blueprint found · create it in the Lab' : 'Its blueprint is in a chest'}</small></div></div>`).join('');
   const g = $('hmGo'); g.hidden = !go; g.textContent = go; g.classList.toggle('pulse', st !== 'done');
   $('hmRow').hidden = !(st === 'done' || tut); $('hmBuild').hidden = !ob.got; $('hmBattle').hidden = !tut; $('hmDuel').hidden = net.state === 'off';
-  $('hmAgain').hidden = st !== 'done';
   $('hmRec').hidden = st !== 'done'; $('hmRec').textContent = rec.w + ' W · ' + rec.l + ' L';
 }
 function lootUI(a, anim, bp) {
@@ -3233,7 +3323,6 @@ $('hmGo').addEventListener('click', () => {
 $('hmBattle').addEventListener('click', () => { unlockAudio(); arenaMode(null); });
 $('hmBuild').addEventListener('click', () => openBuild('cards'));
 $('hmDuel').addEventListener('click', () => { unlockAudio(); arenaMode(null); $('duel').click(); });
-$('hmAgain').addEventListener('click', () => { unlockAudio(); tutStart(true); });
 $('homeB').addEventListener('click', () => goHome());
 $('overHome').addEventListener('click', () => goHome());
 
@@ -3289,8 +3378,8 @@ const INFO = {
   ball: {desc: 'A bright rubber ball: a third of a star\u2019s damage, half its reload. It comes off walls and the arena\u2019s edges like a mirror, up to three times, so you can bank it round cover; walls aren\u2019t hurt by it. The next surface after that stops it. A rubber hand can catch it any time and it keeps the bounces it has left.', cast: 'Draw an O, then flick'},
   wall: {desc: 'A ridge of ivory quartz that rumbles up out of the floor. It stays standing, blocking salt stars, until they break it.', cast: 'Swipe sideways'},
   crawler: {desc: 'An acid beast that walks straight at the other side and eats the first wall it meets, its abdomen swelling with every bite. A whole wall\u2019s worth and it explodes, wall and all, leaving acid no wall can stand in for 7 seconds. If the wall runs out first, it climbs down and walks on with what it ate. At the far end it bites, or explodes as hard as it is full. A Salt Ninja Star kills it; a fed one explodes where it is.', cast: 'Draw an X'},
-  laser: {desc: 'A cannon that charges for 3 seconds, then fires one beam straight across the arena. Draw an L to set it down, then swipe from it to aim: the aim locks, it starts charging, and both players see the line it will fire along. The beam burns away every wall, star, ball, crawler and hand it touches and hits whoever is at the end. A Mirror in its path sends it straight back.', cast: 'Draw an L, then swipe to aim'},
-  mirror: {desc: 'A silvered mirror. Stand one across a charging laser\u2019s line and the beam stops there and goes straight back the way it came, at whoever fired it, with all its damage. Anything behind the mirror is safe. It turns back one beam, then it\u2019s gone.', cast: 'Draw an M'},
+  laser: {desc: `A cannon that charges for ${CARDS.laser.charge} seconds, then fires one beam straight across the arena. Draw an L to set it down, then swipe from it to aim: the aim locks, it starts charging, and both players see the line it will fire along. The beam burns away every wall, star, ball, crawler and hand it touches and hits whoever is at the end. A Mirror in its path bounces it back.`, cast: 'Draw an L, then swipe to aim'},
+  mirror: {desc: 'A silvered mirror. Stand one across a charging laser\u2019s line and the beam bounces off it at the angle it came in, back toward whoever fired it, with all its damage. Anything behind the mirror is safe. It turns back one beam, then it\u2019s gone.', cast: 'Draw an M'},
   hand: {desc: 'A giant rubber hand on a stretchy arm. Any star or ball that comes within its reach, yours or theirs, it catches and throws straight at the other side, 50% faster and 20% harder. A catch is never a hit or a bounce. It snaps after three throws.', cast: 'Draw a U'}
 };
 // Cards are hexagons: a bevelled silver frame around a scene for each card (ice under an aurora; earth at dusk)
@@ -3377,9 +3466,9 @@ function statRows(k) {              // what the sheet lists, at your level (and 
   const pct = r => Math.round(r * 2 / C.W * 100) + '%';
   if (k === 'crawler') return [['Blast when full', v, up(nx)], ['Bite when empty', cd.bite, ''], ['Walks', `${Math.round(cd.speed * 100)}% of the arena a second`, ''], ['Eats a whole wall in', secs(cd.feed), ''], ['No walls in its acid for', secs(cd.zone), '']].concat(tail, [['Weak to', 'Salt Ninja Stars', '']]);
   if (k === 'hand') return [['Reach', `${pct(v)} of the arena wide`, nx ? `→ ${pct(nx)}` : ''], ['Stars it throws', `${Math.round((cd.speed - 1) * 100)}% faster, ${Math.round((cd.power - 1) * 100)}% harder`, ''], ['Snaps after', `${cd.uses} throws`, '']].concat(tail);
-  if (k === 'spear') return [['Damage', v, up(nx)], ['Shatters on', 'the first thing it hits', '']].concat(tail);
+  if (k === 'spear') return [['Damage', v, up(nx)], ['Shatters on', 'the first thing it hits', ''], ['Curve shots', 'bend your swipe and it bends too', '']].concat(tail);
   if (k === 'laser') return [['Damage', v, up(nx)], ['Charges for', secs(cd.charge), ''], ['Beam width', `${cd.width}`, ''], ['Burns away', 'walls, stars, balls, crawlers, hands', '']].concat(tail);
-  if (k === 'mirror') return [['Width', v, up(nx)], ['Turns back', cd.uses > 1 ? `${cd.uses} beams` : '1 beam, then it\u2019s gone', '']].concat(tail);
+  if (k === 'mirror') return [['Width', v, up(nx)], ['Bounces back', cd.uses > 1 ? `${cd.uses} beams` : '1 beam, then it\u2019s gone', ''], ['Angle out', 'the same as the angle in', '']].concat(tail);
   if (k === 'ball') return [['Damage', v, up(nx)], ['Bounces', `${cd.bounces}, off walls and edges`, ''], ['Hurts walls', 'No', '']].concat(tail);
   return [['HP', v, up(nx)]].concat(tail);
 }
@@ -3510,7 +3599,7 @@ window.LF = {
   aimX, readMark, botU, release: pts => release(pts), flickStar: pts => flickStar(pts), launch: (s, ux, uy) => launch(G[s], ux, uy), stagedOf: s => stagedOf(G[s]), stars: s => G.shots.filter(d => d.staged && d.own === s), crawlPos, eatOf, lead,
   shoot: (s, x, y, ux = 0, uy = s === 'p' ? -1 : 1) => cast(G[s], 'spear', x, y) && (net.role === 'guest' && s === 'p' ? netThrow(ux, uy) : launch(G[s], ux, uy)),   // draw a star and throw it at once
   crawl: (s, x, y) => cast(G[s], 'crawler', x, y), hand: (s, x, y) => cast(G[s], 'hand', x, y),
-  ball: (s, x, y, ux = 0, uy = s === 'p' ? -1 : 1) => cast(G[s], 'ball', x, y) && (net.role === 'guest' && s === 'p' ? netThrow(ux, uy) : launch(G[s], ux, uy)), botO, ballRoute, bankAim, botL, botM, beamHits, laserAim,
+  ball: (s, x, y, ux = 0, uy = s === 'p' ? -1 : 1) => cast(G[s], 'ball', x, y) && (net.role === 'guest' && s === 'p' ? netThrow(ux, uy) : launch(G[s], ux, uy)), botO, ballRoute, bankAim, curveOf: (pts, st, s) => curveOf(pts, st, G[s]), curvePath, curveX, curveAim, arcFlick, botL, botM, beamHits, laserAim,
   laser: (s, x, y) => cast(G[s], 'laser', x, y), aim: (s, ux, uy) => net.role === 'guest' && s === 'p' ? netAim(ux, uy, newestCannon(G.p)) : aimCannon(G[s], ux, uy), mirror: (s, x, y) => cast(G[s], 'mirror', x, y),
   reset: seed => reset(seed), manual: on => { manual = on; }, bot: on => { botOn = on; },
   step(sec, fps = 60) { const n = Math.round(sec * fps); for (let i = 0; i < n; i++) tick(1 / fps); render(); slotUI(); },
