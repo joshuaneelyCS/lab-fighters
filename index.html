@@ -380,7 +380,7 @@ window.LOAD = (() => {
 
   <div id="stage">
     <div id="arena">
-      <canvas id="cv" aria-label="Duel arena. Draw on the lower half: draw ^ to make a Salt Ninja Star, then start a swipe on it to throw it that way; swipe sideways to raise a Silica Wall; draw an X for an Acid Crawler, which crawls at the far side, eats the first wall it reaches and bursts into acid where no wall can stand for 7 seconds. Walls stand until stars break them. Each cast holds one of your four cooldown slots. A star that reaches the far end does damage."></canvas>
+      <canvas id="cv" aria-label="Duel arena. Draw on the lower half: draw ^ to make a Salt Ninja Star, then start a swipe on it to throw it that way; swipe sideways to raise a Silica Wall; draw an X for an Acid Crawler, which crawls at the far side, eats the first wall it reaches and bursts into acid that melts the walls it touches and keeps walls off for 7 seconds. Walls stand until stars break them; a star that breaks one with health to spare flies on. Each cast holds one of your four cooldown slots. A star that reaches the far end does damage."></canvas>
       <div id="banner"><small>Lab Fighters</small><strong><span class="s">Star</span> · <span class="b">Ball</span> · <span class="w">Wall</span> · <span class="x">Crawler</span><br><span class="h">Hand</span> · <span class="l">Laser</span> · <span class="m">Mirror</span></strong><em>^ or O, flick · swipe · X · U · L, aim · M</em></div>
       <div id="coach" role="status" aria-live="polite" hidden><span id="coachT"></span></div>
       <div id="over" role="dialog" aria-labelledby="resT" hidden>
@@ -862,7 +862,7 @@ function cast(f, card, x, y) {
 function spear(f, x, y, el = 'spear') {   // the ^ makes a star (the O a ball) that waits, still, where it was drawn, for as long as you like: it hits nothing until you throw it
   const [lo, hi] = half(f);
   x = clamp(x, C.grab * 0.6, C.W - C.grab * 0.6); y = clamp(y, lo + 10, hi - 6);
-  const dmg = stat(el, f.lv[el] || 1), d = {id: G.nid++, own: f.side, el, x, y, vx: 0, vy: 0, staged: true, born: G.t, emit: 0, seen: Infinity, noticed: false, dmg, base: dmg};
+  const dmg = stat(el, f.lv[el] || 1), d = {id: G.nid++, own: f.side, el, x, y, vx: 0, vy: 0, staged: true, born: G.t, emit: 0, seen: Infinity, noticed: false, dmg, base: dmg, hp: dmg};   // a star's health: as much as its damage
   if (el === 'ball') d.bnc = CARDS.ball.bounces;
   G.shots.push(d);
   fxStage(x, y, f.side, el);
@@ -1129,12 +1129,12 @@ function drop(c) {                // back down onto the floor, and on toward the
   if (c.wy != null) c.y = c.wy + c.dir * (C.wallT / 2 + 2);
   log('drop', {own: c.own, id: c.id, charge: r3(c.charge)});
 }
-function devour(c, w) {           // full: it explodes on top of the wall, the wall goes with it, and its acid keeps walls off the spot for zone s
+function devour(c, w) {           // full: it explodes on top of the wall, the wall goes with it, its acid melts any other wall it touches and keeps walls off the spot for zone s
   const K = CARDS.crawler, foe = c.own === 'p' ? G.b : G.p, x = (w.x1 + w.x2) / 2, y = w.y;
   dissolve(foe, w, false, true);
   c.st = 'gone';
   const a = {id: G.nid++, own: c.own, x, y, sx: x, sy: y, t: 0, fly: 0, zone: K.zone, r: K.radius, landed: true, crawl: true};
-  G.acids.push(a);
+  G.acids.push(a); acidMelt(a);
   log('burst', {own: c.own, id: c.id, wall: c.wid, eaten: true, x: +x.toFixed(1), y: +y.toFixed(1), zone: a.id}); netEv('u', c.own, r1(x), r1(y), K.radius, 0);
   fxBurst(x, y, K.radius, 'Wall eaten!');
   if (T.mode && c.own === 'p') tutBurst(x);
@@ -1155,7 +1155,7 @@ function squash(c, d) {           // a star caught it: an empty one just dies; a
   c.st = 'gone';
   if (ch >= 0.05) {
     const r = K.radius * (0.45 + 0.55 * ch), a = {id: G.nid++, own: c.own, x: p.x, y: p.y, sx: p.x, sy: p.y, t: 0, fly: 0, zone: K.zone * ch, r, landed: true, crawl: true};
-    G.acids.push(a);
+    G.acids.push(a); acidMelt(a);
     log('pop', {own: c.own, id: c.id, shot: d.id, charge: r3(ch), x: +p.x.toFixed(1), y: +p.y.toFixed(1), zone: a.id}); netEv('u', c.own, r1(p.x), r1(p.y), Math.round(r), 1);
     fxBurst(p.x, p.y, r, 'Popped!');
     return;
@@ -1233,7 +1233,7 @@ function holdStep(d, dt) {        // reeled into the palm, then thrown
 }
 function fling(d, h) {            // straight at the hand's other side: faster and harder, and now it is the hand owner's star
   const K = CARDS.hand, s = h ? h.own : d.own, mine = d.own === s;
-  d.held = null; d.own = s; d.from = h ? h.id : null; d.fast = K.speed; d.slow = 1; d.dmg = Math.round((d.base || d.dmg) * K.power);
+  d.held = null; d.own = s; d.from = h ? h.id : null; d.fast = K.speed; d.slow = 1; const was = d.dmg; d.dmg = Math.round((d.base || d.dmg) * K.power); d.hp = (d.hp == null ? was : d.hp) / was * d.dmg;
   d.ux = 0; d.uy = s === 'p' ? -1 : 1; d.born = G.t; setVel(d);
   d.noticed = false; d.seen = s === 'p' ? G.t + rr(C.reactMin, C.reactMax) : Infinity;
   log('fling', {hand: h ? h.id : null, own: s, id: d.id, mine, dmg: d.dmg, x: +d.x.toFixed(1)}); netEv('t', s, r1(d.x), r1(d.y), mine ? 1 : 0);
@@ -1329,6 +1329,9 @@ function touches(a, w) {         // does a circle (a splash) reach a wall's foot
 }
 const acidLive = a => a.landed && a.t < a.fly + a.zone;
 const acidOn = w => G.acids.some(a => acidLive(a) && touches(a, w));
+function acidMelt(a) {            // a crawler's blast: every wall its acid touches, either side's, melts where it stands
+  for (const f of [G.p, G.b]) for (const w of f.walls.filter(o => touches(a, o))) dissolve(f, w, false, false);
+}
 function dissolve(f, w, rising, eaten) {  // its collision goes at once; the quartz clouds over and crumbles where it stood
   f.walls = f.walls.filter(o => o !== w);
   meltOf(w, f.side, rising, eaten);
@@ -1802,22 +1805,26 @@ function fly(d, dt, live) {      // move one star or ball: the first thing in it
   if (what === 'crawler') { squash(hc, d); return what; }
   if (what === 'end') { strike(d, foe); return what; }
   if (ball) return rebound(d, what, s.w, s.nx, s.ny, s.key);   // a wall (it isn't hurt), an edge, or its own end
-  if (what === 'wall') block(d, foe, s.w); else crack(d, what === 'own' ? 'wall' : 'edge');
+  if (what === 'wall') { if (block(d, foe, s.w)) return null; }   // it broke the wall with health to spare: on it flies
+  else crack(d, what === 'own' ? 'wall' : 'edge');
   return what;
 }
 function goFx() { say(C.W / 2, H * 0.62, 'Go!', SIDE.p.text, 32); sfx('wall'); }
-function block(d, f, w) {
-  const x = d.x, dmg = d.dmg;
+function block(d, f, w) {         // a star meets one of f's walls: the wall takes its full damage. If that breaks it, the star loses the health the wall had left, and if it has any still it flies on (true)
+  const x = d.x, dmg = d.dmg, had = w.hp;
+  if (d.hp == null) d.hp = dmg;
   w.hp = Math.max(0, w.hp - dmg);
-  const broke = w.hp <= 0;
+  const broke = w.hp <= 0, through = broke && d.hp - had >= 1;   // walls show their health rounded up: a star gets through one only if it has more health than the wall shows
+  d.hp = through ? d.hp - had : 0;
   if (broke) f.walls = f.walls.filter(o => o !== w);
-  log('block', {own: f.side, id: d.id, wall: w.id, x: +x.toFixed(1), dmg, wallHp: Math.ceil(w.hp), broke});
-  netEv('b', f.side, r1(x), r1(w.y), broke ? 1 : 0, w.id, dmg);
-  fxBlock(f.side, x, w.y, broke, w, dmg);
-  if (T.mode) tutBlock(d, f, w);
+  log('block', {own: f.side, id: d.id, wall: w.id, x: +x.toFixed(1), dmg, wallHp: Math.ceil(w.hp), broke, through, starHp: Math.round(d.hp)});
+  netEv('b', f.side, r1(x), r1(w.y), broke ? (through ? 2 : 1) : 0, w.id, dmg);
+  fxBlock(f.side, x, w.y, broke, w, dmg, through);
+  if (T.mode && !through) tutBlock(d, f, w);
   if (f.side === 'b') G.bot.next = Math.min(G.bot.next, G.t + rr(0.3, 0.65));   // counter after a block
+  return through;
 }
-function fxBlock(s, x, y, broke, w, dmg) {   // s: whose wall it was
+function fxBlock(s, x, y, broke, w, dmg, through) {   // s: whose wall it was; through: the star broke it and flew on
   if (w) { w.flash = 0.2; w.hits.push({x: clamp(x, w.x1 + 6, w.x2 - 6), seed: fr(0, 9)}); }
   ring(x, y, EL.spear.main, 4, broke ? 62 : 44, 0.42, 4);
   spawn({kind: 'flash', x, y, size: broke ? 120 : 90, life: 0.2, el: 'spear'});
@@ -1826,7 +1833,7 @@ function fxBlock(s, x, y, broke, w, dmg) {   // s: whose wall it was
   for (let i = 0; i < 6; i++) spawn({kind: 'dust', x: x + fr(-8, 8), y: y + fr(-6, 6), vx: fr(-60, 60), vy: fr(-60, 60), drag: 2.5, life: fr(0.5, 0.9), size: fr(8, 16)});
   if (broke) wallBreak(w || {x1: x - 40, x2: x + 40, y}, s === 'p' ? 1 : -1);
   G.shake = Math.max(G.shake, broke ? 5 : 3.5);
-  say(x, y + (s === 'p' ? 30 : -30), broke ? 'Wall broken' : 'Blocked −' + dmg, broke ? EL.wall.dark : '#334155', broke ? 19 : 17);
+  say(x, y + (s === 'p' ? 30 : -30), broke ? (through ? 'Broke through' : 'Wall broken') : 'Blocked −' + dmg, broke ? EL.wall.dark : '#334155', broke ? 19 : 17);
   sfx(broke ? 'break' : 'block');
 }
 function wallBreak(w, push) {   // smashed: the ridge flies apart, away from the star that broke it
@@ -2028,7 +2035,7 @@ function sendSnap() {             // host: the whole duel, as it is now
     hd: G.hands.map(h => [h.id, h.own === 'p' ? 0 : 1, r1(h.x), r1(h.y), h.uses, Math.min(9, Math.round((G.t - h.fling) * 100) / 100), h.r]),
     lz: G.lasers.map(c => [c.id, c.own === 'p' ? 0 : 1, r1(c.x), r1(c.y), c.st === 'charge' ? 1 : 0, Math.round(c.ux * 1000), Math.round(c.uy * 1000), Math.round(c.t * 100) / 100]),
     mr: G.mirrors.map(m => [m.id, m.own === 'p' ? 0 : 1, r1(m.x), r1(m.y), m.w, m.uses]),
-    sh: G.shots.map(d => [d.id, d.own === 'p' ? 0 : 1, r1(d.x), r1(d.y), d.staged ? 1 : 0, r1(d.vx || 0), r1(d.vy || 0), (d.touch ? 1 : 0) | (d.fast ? 2 : 0) | (d.el === 'ball' ? 4 : 0), d.held == null ? -1 : d.held, d.bnc || 0]), ev: net.evs.filter(o => G.t - o.t < 2).map(o => o.e), ack: net.ack, ink: inkOf(), lv: myLv()})});
+    sh: G.shots.map(d => [d.id, d.own === 'p' ? 0 : 1, r1(d.x), r1(d.y), d.staged ? 1 : 0, r1(d.vx || 0), r1(d.vy || 0), (d.touch ? 1 : 0) | (d.fast ? 2 : 0) | (d.el === 'ball' ? 4 : 0), d.held == null ? -1 : d.held, d.bnc || 0, hpOf(d)]), ev: net.evs.filter(o => G.t - o.t < 2).map(o => o.e), ack: net.ack, ink: inkOf(), lv: myLv()})});
 }
 function sendGuest() { net.dirty = false; pres({g: trim({vs: net.vs, r: net.r, H: r1(H), c: net.out, ink: inkOf(), lv: myLv()})}); }
 function netTick(now) {
@@ -2096,7 +2103,7 @@ function playEv(e, Hs) {          // guest: the host's hits and casts, as effect
   else if (e[1] === 'c') (e[5] ? fxSpent : fxCrack)(X(3), Y(4));
   else if (e[1] === 'w' && s === 'b') fxWall(X(3), Y(4));
   else if (e[1] === 'd') { const ww = C.wallW * C.W, x1 = clamp(num(e[3], 0), 0, C.W - ww); meltOf({x1, x2: x1 + ww, y: Y(4)}, s, e[5] === 1, e[5] === 2); }
-  else if (e[1] === 'b') fxBlock(s, X(3), Y(4), !!e[5], G[s].walls.find(o => o.id === 'h' + num(e[6], -1)), clamp(num(e[7], 50), 0, 999));
+  else if (e[1] === 'b') fxBlock(s, X(3), Y(4), !!e[5], G[s].walls.find(o => o.id === 'h' + num(e[6], -1)), clamp(num(e[7], 50), 0, 999), e[5] === 2);
   else if (e[1] === 'h') {
     const hp = clamp(num(e[4], 0), 0, C.hp);
     fxHit(s, X(3), hp, clamp(num(e[5], 50), 0, C.hp));
@@ -2131,6 +2138,7 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     if (gi >= 0) { d = ghosts.splice(gi, 1)[0]; d.id = id; d.ghost = null; }   // a star this phone showed early: now it is the host's
     if (!d) d = {id, own, el: num(a[7], 0) & 4 ? 'ball' : 'spear', x, y, born: G.t, emit: 0, seen: 0, noticed: true};
     if (d.el === 'ball') d.bnc = clamp(num(a[9], 0) | 0, 0, 9);
+    d.hpf = clamp(num(a[10], 1), 0, 1);   // the share of its health a star has left
     d.own = own;                  // a rubber hand that throws a star makes it its owner's
     if (st && d.lt != null && G.t - d.lt < 1) { next.push(d); continue; }   // flicked here a moment ago; the host hasn't heard yet
     if (st) { d.staged = true; d.x = x; d.y = y; d.vx = 0; d.vy = 0; }
@@ -2909,6 +2917,7 @@ function drawBall(d) {            // in flight, rolling, and squashed for a mome
   if (d.fast) spr('hand', d.x, d.y, CARDS.ball.r * 5, 0.55);   // thrown by a rubber hand
   ballBody(d.x, d.y, CARDS.ball.r * pop, Math.atan2(d.vy || 0, d.vx || 0), age * v / CARDS.ball.r, k, n[0], n[1], d.own, d.bnc);
 }
+const hpOf = d => d.hpf != null ? d.hpf : d.hp != null && d.dmg ? Math.round(clamp(d.hp / d.dmg, 0, 1) * 100) / 100 : 1;   // the share of its health a star has left
 function drawShot(d) {            // a Salt Ninja Star: three blades of salt crystal, spinning flat as it flies
   if (d.staged) return drawStaged(d);
   if (d.el === 'ball') return drawBall(d);
@@ -2926,6 +2935,13 @@ function drawShot(d) {            // a Salt Ninja Star: three blades of salt cry
     if (img) ctx.drawImage(flur, -R, -R, R * 2, R * 2);
     else { starPath(R); ctx.fillStyle = '#f3f5fb'; ctx.fill(); ctx.strokeStyle = e.dark; ctx.lineWidth = 1.2; ctx.stroke(); }
     ctx.restore();
+  }
+  const hf = hpOf(d);
+  if (hf < 0.995) {               // worn by a wall it broke through: a ring of its health left, running down
+    const ro = R * 1.32;
+    ctx.lineCap = 'round'; ctx.lineWidth = 3.2;
+    ctx.globalAlpha = 0.5; ctx.strokeStyle = 'rgba(51,65,85,.55)'; ellPath(0, 0, ro, ro); ctx.stroke();
+    ctx.globalAlpha = 0.95; ctx.strokeStyle = SIDE[d.own].main; ctx.beginPath(); ctx.arc(0, 0, ro, -Math.PI / 2, -Math.PI / 2 + 6.2832 * Math.max(0.04, hf)); ctx.stroke();
   }
   ctx.restore(); ctx.globalAlpha = 1;
 }
@@ -3979,10 +3995,10 @@ const MIRRORART = `<svg viewBox="0 0 120 100" aria-hidden="true">
   <circle cx="60" cy="47" r="7" fill="#fff" opacity=".85"/></svg>`;
 const cardArt = k => k === 'spear' ? `<img src="${FLUR}" alt="">` : k === 'hand' ? HANDART : k === 'ball' ? BALLART : k === 'laser' ? LASERART : k === 'mirror' ? MIRRORART : WALLART;
 const INFO = {
-  spear: {desc: 'A spinning ninja star of salt crystal: your hardest shot. Draw ^ and it waits where you drew it; start a swipe on it to throw it any way you like. It shatters on the first thing it hits: a player, a wall (which takes the damage) or the arena\u2019s edge. A rubber hand can still catch it and throw it on.', cast: 'Draw ^, then flick'},
+  spear: {desc: 'A spinning ninja star of salt crystal: your hardest shot. Draw ^ and it waits where you drew it; start a swipe on it to throw it any way you like. It has as much health as it does damage. A wall takes its full damage; if that breaks the wall, the star loses the health the wall had left and flies on while it has some, still hitting for its full damage. Anything else shatters it: a player, a wall it can\u2019t break, a crawler or the arena\u2019s edge. A rubber hand can still catch it and throw it on.', cast: 'Draw ^, then flick'},
   ball: {desc: 'A bright rubber ball: a third of a star\u2019s damage, half its reload. It comes off walls and the arena\u2019s edges like a mirror, up to three times, so you can bank it round cover; walls aren\u2019t hurt by it. The next surface after that stops it. A rubber hand can catch it any time and it keeps the bounces it has left.', cast: 'Draw an O, then flick'},
-  wall: {desc: 'A ridge of ivory quartz that rumbles up out of the floor. It stays standing, blocking salt stars, until they break it.', cast: 'Swipe sideways'},
-  crawler: {desc: 'An acid beast that walks straight at the other side and eats the first wall it meets, its abdomen swelling with every bite. A whole wall\u2019s worth and it explodes, wall and all, leaving acid no wall can stand in for 7 seconds. If the wall runs out first, it climbs down and walks on with what it ate. At the far end it bites, or explodes as hard as it is full. A Salt Ninja Star kills it; a fed one explodes where it is.', cast: 'Draw an X'},
+  wall: {desc: 'A ridge of ivory quartz that rumbles up out of the floor. It stays standing, blocking salt stars, until they break it. A star that breaks it loses the health the wall had left, and gets through if it has some to spare.', cast: 'Swipe sideways'},
+  crawler: {desc: 'An acid beast that walks straight at the other side and eats the first wall it meets, its abdomen swelling with every bite. A whole wall\u2019s worth and it explodes, wall and all: its acid melts every other wall it touches and no wall can stand in it for 7 seconds. If the wall runs out first, it climbs down and walks on with what it ate. At the far end it bites, or explodes as hard as it is full. A Salt Ninja Star kills it; a fed one explodes where it is, and its acid melts walls too.', cast: 'Draw an X'},
   laser: {desc: `A cannon that charges for ${CARDS.laser.charge} seconds, then fires one beam straight across the arena. Draw an L to set it down, then swipe from it to aim: the aim locks, it starts charging, and both players see the line it will fire along. The beam burns away every wall, star, ball, crawler and hand it touches and hits whoever is at the end. A Mirror in its path bounces it back.`, cast: 'Draw an L, then swipe to aim'},
   mirror: {desc: 'A silvered mirror. Stand one across a charging laser\u2019s line and the beam bounces off it at the angle it came in, back toward whoever fired it, with all its damage. Anything behind the mirror is safe. It turns back one beam, then it\u2019s gone.', cast: 'Draw an M'},
   hand: {desc: 'A giant rubber hand on a stretchy arm. Any star or ball that comes within its reach, yours or theirs, it catches and throws straight at the other side, 50% faster and 20% harder. A catch is never a hit or a bounce. It snaps after three throws.', cast: 'Draw a U'}
@@ -4069,9 +4085,9 @@ function statRows(k) {              // what the sheet lists, at your level (and 
   const lv = ob.lvl[k], v = stat(k, lv), nx = lv < MAXLV ? stat(k, lv + 1) : null, cd = CARDS[k], need = Object.entries(cd.need).map(([m, q]) => q + ' ' + m).join(' + ');
   const up = x => x == null ? '' : `→ ${x}`, tail = [['Reload time', secs(cd.cd), ''], ['Cast', INFO[k].cast, ''], ['Recipe', `${cd.formula} · ${need}`, '']].concat(cd.rarity ? [['Rarity', cd.rarity, '']] : []);
   const pct = r => Math.round(r * 2 / C.W * 100) + '%';
-  if (k === 'crawler') return [['Blast when full', v, up(nx)], ['Bite when empty', cd.bite, ''], ['Walks', `${Math.round(cd.speed * 100)}% of the arena a second`, ''], ['Eats a whole wall in', secs(cd.feed), ''], ['No walls in its acid for', secs(cd.zone), '']].concat(tail, [['Weak to', 'Salt Ninja Stars', '']]);
+  if (k === 'crawler') return [['Blast when full', v, up(nx)], ['Bite when empty', cd.bite, ''], ['Walks', `${Math.round(cd.speed * 100)}% of the arena a second`, ''], ['Eats a whole wall in', secs(cd.feed), ''], ['Its blast melts', 'every wall it touches', ''], ['No walls in its acid for', secs(cd.zone), '']].concat(tail, [['Weak to', 'Salt Ninja Stars', '']]);
   if (k === 'hand') return [['Reach', `${pct(v)} of the arena wide`, nx ? `→ ${pct(nx)}` : ''], ['Stars it throws', `${Math.round((cd.speed - 1) * 100)}% faster, ${Math.round((cd.power - 1) * 100)}% harder`, ''], ['Snaps after', `${cd.uses} throws`, '']].concat(tail);
-  if (k === 'spear') return [['Damage', v, up(nx)], ['Shatters on', 'the first thing it hits', ''], ['Curve shots', 'bend your swipe and it bends too', '']].concat(tail);
+  if (k === 'spear') return [['Damage', v, up(nx)], ['Health', v, up(nx)], ['Breaks through', 'walls with less health left than it has', ''], ['Curve shots', 'bend your swipe and it bends too', '']].concat(tail);
   if (k === 'laser') return [['Damage', v, up(nx)], ['Charges for', secs(cd.charge), ''], ['Beam width', `${cd.width}`, ''], ['Burns away', 'walls, stars, balls, crawlers, hands', '']].concat(tail);
   if (k === 'mirror') return [['Width', v, up(nx)], ['Bounces back', cd.uses > 1 ? `${cd.uses} beams` : '1 beam, then it\u2019s gone', ''], ['Angle out', 'the same as the angle in', '']].concat(tail);
   if (k === 'ball') return [['Damage', v, up(nx)], ['Bounces', `${cd.bounces}, off walls and edges`, ''], ['Hurts walls', 'No', '']].concat(tail);
