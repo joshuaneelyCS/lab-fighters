@@ -176,14 +176,14 @@ if (want(3)) {
       inv: [...document.querySelectorAll('#inv .inv-i')].map(e => e.textContent), badges: Object.fromEntries([...document.querySelectorAll('#cardsL .hcell[data-k]')].map(c => [c.dataset.k, (c.querySelector('.hb') || {}).className + ':' + (c.querySelector('.hb') || {}).textContent])) };
   });
   check('no Craft & Upgrade tab or duplicate crafting list', lab.tabs === 0 && !lab.craftList);
-  check('every construct appears (8 fill the comb, no empty frame)', lab.cells.length === 8 && lab.cells.filter(c => c.k !== 'soon').length === 8, lab.cells.map(c => c.k));
-  check('rows of three, two, three', JSON.stringify(lab.rows.map(r => r.length)) === '[3,2,3]', lab.rows);
+  check('every construct appears (9, and a "soon" frame closing the last row)', lab.cells.length === 10 && lab.cells.filter(c => c.k !== 'soon').length === 9 && lab.cells[9].k === 'soon', lab.cells.map(c => c.k));
+  check('rows of three, two, three, two', JSON.stringify(lab.rows.map(r => r.length)) === '[3,2,3,2]', lab.rows);
   const [r0, r1] = [lab.rows[0].map(k => lab.cells.find(c => c.k === k)), lab.rows[1].map(k => lab.cells.find(c => c.k === k))];
   const nest = r1.map((c, i) => Math.abs(c.x + c.w / 2 - ((r0[i].x + r0[i].w / 2) + (r0[i + 1].x + r0[i + 1].w / 2)) / 2));
   const gapX = r0[1].x - (r0[0].x + r0[0].w), gapY = r1[0].y - r0[0].y - r0[0].h * 0.75;
   check('two-card rows centred between, hexes nested with even spacing', Math.max(...nest) < 0.6 && gapX > 4 && Math.abs(gapY - gapX * 0.866) < 0.6, { nest, gapX, gapY });
   check('comb fits the screen width', lab.cells.every(c => c.x >= lab.comb.l - 0.5 && c.x + c.w <= lab.comb.r + 0.5), lab.comb);
-  check('atoms bar: all eight elements with counts', lab.inv.length === 8 && lab.inv[0] === tile(await MODELS(t.page), 11, 'Na') + '24', lab.inv);
+  check('atoms bar: all nine elements with counts (Lithium last)', lab.inv.length === 9 && lab.inv[0] === tile(await MODELS(t.page), 11, 'Na') + '24' && lab.inv[8] === tile(await MODELS(t.page), 3, 'Li') + '2', lab.inv);
   check('owned: level badge with progress; upgrade-ready hand glows', /^hb[^:]*:Lv 3$/.test(lab.badges.spear) && /ready/.test(lab.badges.hand) && !/ready/.test(lab.badges.wall), lab.badges);
   check('blueprint state on the Rubber Ball', /hb bp/.test(lab.badges.ball) && await E(t.page, () => !!document.querySelector('.hcell[data-k="ball"] .hx.st-bp .hx-grid svg') && getComputedStyle(document.querySelector('.hcell[data-k="ball"] .hx-bp')).mixBlendMode === 'color'), lab.badges.ball);
   const p = await E(t.page, () => getComputedStyle(document.querySelector('.hcell[data-k="spear"] .hb i')).getPropertyValue('--p').trim());
@@ -268,11 +268,11 @@ if (want(3)) {
   // blueprint → manufactured
   await tap(t, '.hcell[data-k="ball"] .hex'); await sleep(450);
   const bp = await E(t.page, () => ({ chips: document.getElementById('dpChips').innerText, art: !!document.querySelector('#dpArt .hx.st-bp'), rows: [...document.querySelectorAll('.rq tbody tr')].map(r => r.innerText.replace(/\s+/g, ' ')), btn: document.getElementById('dpMake')?.textContent, dis: document.getElementById('dpMake')?.disabled, up: !!document.getElementById('dpUp'), stats: document.querySelectorAll('.sg div').length }));
-  check('blueprint panel: recipe with owned atoms and a Craft Construct button', /Blueprint/i.test(bp.chips) && bp.art && bp.rows.join('|') === `${tile(await MODELS(t.page), 6, 'C', ' ')} Carbon C 4 10|${tile(await MODELS(t.page), 1, 'H', ' ')} Hydrogen H 6 22` && bp.btn === 'Craft Construct' && !bp.dis && !bp.up && bp.stats > 0, bp);
+  check('blueprint panel: recipe with owned atoms and a Craft Construct button', /Blueprint/i.test(bp.chips) && bp.art && bp.rows.join('|') === `${tile(await MODELS(t.page), 6, 'C', ' ')} Carbon C 4 22|${tile(await MODELS(t.page), 1, 'H', ' ')} Hydrogen H 6 22` && bp.btn === 'Craft Construct' && !bp.dis && !bp.up && bp.stats > 0, bp);
   await shot(t, '04-panel-blueprint');
   await tap(t, '#dpMake'); await sleep(600);
   const mk = await E(t.page, () => ({ dissolve: !!document.querySelector('#dpArt .hx.dissolve'), own: LF.ob.own.ball, mats: [LF.ob.mats.C, LF.ob.mats.H], cell: document.querySelector('.hcell[data-k="ball"]').className }));
-  check('Craft Construct: blueprint overlay dissolves, construct is yours at once', mk.dissolve && mk.own === 1 && mk.mats.join() === '6,16' && /s-own/.test(mk.cell), mk);
+  check('Craft Construct: blueprint overlay dissolves, construct is yours at once', mk.dissolve && mk.own === 1 && mk.mats.join() === '18,16' && /s-own/.test(mk.cell), mk);
   await sleep(900);
   const mk2 = await E(t.page, () => ({ chips: document.getElementById('dpChips').innerText, art: !!document.querySelector('#dpArt .hx.st-own'), meta: document.querySelector('.up-meta')?.innerText.replace(/\s+/g, ' '), toast: document.getElementById('toast').textContent, craft: !!document.getElementById('dpCraft') }));
   check('…then the panel turns into the owned view (Level 1, copies 0 / 2, crafting)', /Level 1/i.test(mk2.chips) && mk2.art && /0 \/ 2 copies/.test(mk2.meta) && mk2.craft, mk2);
