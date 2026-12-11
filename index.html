@@ -170,6 +170,14 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .atom.fly{position:fixed;z-index:60;margin:0;pointer-events:none}
 #loot{position:relative;display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
 #loot[hidden]{display:none}
+#loot.many{gap:8px;max-width:384px}
+#loot.many .loot{width:min(84px,21vw);padding:10px 4px 9px;gap:4px;border-radius:14px}
+#loot.many .atom{width:40px;height:40px;font-size:17px}
+#loot.many .loot b{font-size:14px}
+#loot.many .loot .q{font-size:21px}
+#loot.many .loot.bp{width:min(130px,32vw)}
+#loot.many .loot.bp .card-ic{width:40px;height:46px}
+#loot.many .loot.bp .q{font-size:13px}
 .loot{display:grid;justify-items:center;gap:6px;width:min(128px,38vw);padding:16px 8px 12px;border-radius:18px;background:#fff;box-shadow:0 0 0 1px var(--edge),0 12px 26px #1c2a311c}
 .loot.in{animation:lootIn .55s cubic-bezier(.2,1.5,.4,1) backwards}
 .loot b{font:700 19px/1 'Barlow Condensed',system-ui,sans-serif}
@@ -465,8 +473,10 @@ const MATS = {Na: 'Sodium', Cl: 'Chlorine', Si: 'Silicon', O: 'Oxygen', H: 'Hydr
 const CHESTS = [null,             // one for each training match: elements, and a blueprint for the next card
   {mats: {Na: 2, Cl: 2, Si: 2, O: 4, H: 1, F: 1}, bp: 'crawler'},   // two star and two wall copies (both upgrades), and just enough to create the Acid Crawler
   {mats: {Na: 4, Cl: 4, Si: 4, O: 8, H: 10, F: 2, C: 5}, bp: 'hand'},   // the Rubber Hand (5 C + 8 H), and two crawler copies for its first upgrade
-  {mats: {Na: 6, Cl: 6, Si: 6, O: 12, H: 20, F: 4, C: 10, Ag: 4}, bp: null}];
-const AFTER = [null, 'craft', 'make', 'done'];   // where the guide goes once each chest is open
+  {mats: {Na: 4, Cl: 4, Si: 4, O: 8, H: 14, F: 2, C: 9}, bp: 'ball'},   // the Rubber Ball (4 C + 6 H), and a hand copy (5 C + 8 H)
+  {mats: {Na: 4, Cl: 4, Si: 4, O: 10, H: 6, F: 2, C: 5, Ag: 1}, bp: ['laser', 'mirror']},   // the Laser Cannon (1 C + 2 O) and the Mirror (1 Ag), and a ball copy (4 C + 6 H)
+  {mats: {Na: 6, Cl: 6, Si: 6, O: 12, H: 20, F: 4, C: 10, Ag: 4}, bp: null}];   // training done: plenty to level up with
+const AFTER = [null, 'craft', 'make', 'makeB', 'makeL', 'done'];   // where the guide goes once each chest is open
 const EL = {                                             // how each construct looks
   spear: {main: '#4f7db3', dark: '#2a4d78', rgb: '79,125,179', name: 'Salt Ninja Star'},   // the 'spear' card: a spinning ninja star of salt crystal
   wall: {main: '#a8844f', dark: '#6b5332', rgb: '168,132,79', name: 'Silica Wall'},
@@ -505,15 +515,19 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let H = 640, S = 1, dpr = 1, floor = null, G = null, manual = false, botOn = true, paused = false, drawing = null;
 let rec = {w: 0, l: 0}, muted = false, myName = '';
 // your profile: where you are in the first run, the chest, materials, card copies and levels (saved in localStorage)
-const ob0 = () => ({v: 3, step: 'spear', got: false, won: 0, opened: 0, chest: 0, mats: {Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0}, copies: {spear: 0, wall: 0, crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0}, lvl: {spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1}, own: {spear: 1, wall: 1, crawler: 0, hand: 0, ball: 1, laser: 1, mirror: 1}, bp: {crawler: 0, hand: 0}, old: false});
+const ob0 = () => ({v: 4, step: 'spear', got: false, won: 0, opened: 0, chest: 0, mats: {Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0}, copies: {spear: 0, wall: 0, crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0}, lvl: {spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1}, own: {spear: 1, wall: 1, crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0}, bp: {crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0}, old: false});
 let ob = ob0(), scr = 'arena';
 const T = {mode: null, step: null, clock: 0, hint: null, hintT: 0, after: null, lane: null, botNext: 0, fire: 0, slow: 1, idle: 0, quiet: 0, hold: 0, endAct: null, thrown: false, replay: false};
-const STEPS = ['spear', 'wall', 'match', 'chest', 'craft', 'upgrade', 'create', 'crawl', 'match2', 'make', 'hand', 'match3', 'done'];
-const PART = {spear: 0, wall: 0, match: 0, craft: 1, upgrade: 1, create: 1, crawl: 1, match2: 1, make: 2, hand: 2, match3: 2, done: 3};   // how many chests are open by that step
+const STEPS = ['spear', 'wall', 'match', 'chest', 'craft', 'upgrade', 'create', 'crawl', 'match2', 'make', 'hand', 'match3', 'makeB', 'ball', 'match4', 'makeL', 'laser', 'match5', 'done'];
+const PART = {spear: 0, wall: 0, match: 0, craft: 1, upgrade: 1, create: 1, crawl: 1, match2: 1, make: 2, hand: 2, match3: 2, makeB: 3, ball: 3, match4: 3, makeL: 4, laser: 4, match5: 4, done: 5};   // how many chests are open by that step
+// each new card in turn: [the step that sends you to the Lab to create it, the cards it makes, their lesson, that lesson's training match]
+const MAKES = [['create', ['crawler'], 'crawl', 'match2'], ['make', ['hand'], 'hand', 'match3'], ['makeB', ['ball'], 'ball', 'match4'], ['makeL', ['laser', 'mirror'], 'laser', 'match5']];
+const MAKE = Object.fromEntries(MAKES.map(m => [m[0], m]));
+const LESSON_N = {crawler: 2, hand: 3, ball: 4, laser: 5, mirror: 5};   // the lesson that teaches each new card
 const cnt = v => Math.max(0, Math.min(9999, Math.floor(+v || 0)));
 function loadOb(o) {             // only known steps and sane counts, so a damaged save can't hand out extra materials
   const n = ob0();
-  if (o.v !== 2 && o.v !== 3) {  // a save from before the two-card update: keep its elements, learn the new moves
+  if (o.v !== 2 && o.v !== 3 && o.v !== 4) {  // a save from before the two-card update: keep its elements, learn the new moves
     n.old = true;
     if (o.atoms) { n.mats.Si = cnt(o.atoms.Si); n.mats.O = cnt(o.atoms.O); }
     return n;
@@ -526,24 +540,26 @@ function loadOb(o) {             // only known steps and sane counts, so a damag
     n.won = o.got ? 1 : 0; n.opened = o.got && !o.chest ? 1 : 0;
     if (n.opened) { n.mats.H += 1; n.mats.F += 1; }
   } else {
-    n.won = clamp(cnt(o.won), 0, 3); n.opened = clamp(cnt(o.opened), 0, n.won);
-    for (const k of ['crawler', 'hand']) n.own[k] = o.own && o.own[k] ? 1 : 0;
+    n.won = clamp(cnt(o.won), 0, o.v === 4 ? CHESTS.length - 1 : 3); n.opened = clamp(cnt(o.opened), 0, n.won);
+    for (const k of ['crawler', 'hand', 'ball', 'laser', 'mirror']) n.own[k] = o.own && o.own[k] ? 1 : 0;
+    if (o.v === 3 && n.opened >= 3) { n.won = n.opened = CHESTS.length - 1; n.step = 'done'; for (const k of ['ball', 'laser', 'mirror']) n.own[k] = 1; }   // finished the old three-lesson training, when these were starter cards: still finished, still yours
   }
-  n.bp.crawler = n.opened >= 1 ? 1 : 0; n.bp.hand = n.opened >= 2 ? 1 : 0;   // a blueprint comes with its chest, and a card needs its blueprint
+  for (const k in n.bp) n.bp[k] = CHESTS.some((c, i) => c && i <= n.opened && [].concat(c.bp || []).includes(k)) ? 1 : 0;   // a blueprint comes with its chest, and a card needs its blueprint
   for (const k in n.bp) if (!n.bp[k]) { n.own[k] = 0; n.copies[k] = 0; n.lvl[k] = 1; }
   n.got = n.won > 0; n.chest = n.won - n.opened;
   if (n.chest) n.step = 'chest';  // an earned chest is never lost...
-  else if (PART[n.step] !== n.opened) n.step = ['match', 'craft', 'make', 'done'][n.opened];   // ...or handed out twice
+  else if (PART[n.step] !== n.opened) n.step = AFTER[n.opened] || 'match';   // ...or handed out twice
   if (o.v === 2 && n.opened && !n.chest) n.step = 'create';
   if (n.step === 'craft' || n.step === 'upgrade') {     // nothing left to craft or upgrade: on to the blueprint
     const up = ['spear', 'wall'].some(k => n.lvl[k] < MAXLV && n.copies[k] >= UPGRADE[n.lvl[k] - 1]);
     const mk = ['spear', 'wall'].some(k => Object.keys(CARDS[k].need).every(m => n.mats[m] >= CARDS[k].need[m]));
     if (up) n.step = 'upgrade'; else if (!mk) n.step = 'create';
   }
-  if (n.own.crawler && n.step === 'create') n.step = 'crawl';
-  if (!n.own.crawler && (n.step === 'crawl' || n.step === 'match2')) n.step = 'create';
-  if (n.own.hand && n.step === 'make') n.step = 'hand';
-  if (!n.own.hand && (n.step === 'hand' || n.step === 'match3')) n.step = 'make';
+  for (const [mk, ks, les, mt] of MAKES) {   // a card's lesson once the card is made, and not before
+    const all = ks.every(k => n.own[k]);
+    if (all && n.step === mk) n.step = les;
+    if (!all && (n.step === les || n.step === mt)) n.step = mk;
+  }
   return n;
 }
 // a live duel: the host's phone runs the game; the guest's phone sends what it draws and shows what the host sends back
@@ -706,6 +722,7 @@ function reset(seed) {
   drawing = null;
   $('over').hidden = true;
   hud(); slotUI(true);
+  if (!net.role) bannerCards();
   const b = $('banner'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
 }
 function log(type, o) { G.log.push(Object.assign({type, t: +G.t.toFixed(3)}, o)); if (G.log.length > 600) G.log.shift(); }
@@ -756,6 +773,7 @@ function cannon(f, x, y) {        // the L sets a cannon down at its corner: it 
   G.lasers.push(c);
   fxCannon(x, y, f.side);
   log('cannon', {own: f.side, id: c.id, x: +x.toFixed(1), y: +y.toFixed(1)}); netEv('q', f.side, r1(x), r1(y));
+  if (T.mode && f.side === 'p') tutCast('laser', c);
   return true;
 }
 function aimCannon(f, ux, uy, c = newestCannon(f)) {   // a swipe from it: the aim locks and it starts to charge, its line showing on both phones
@@ -764,6 +782,7 @@ function aimCannon(f, ux, uy, c = newestCannon(f)) {   // a swipe from it: the a
   c.ux = ux / L; c.uy = uy / L; c.st = 'charge'; c.staged = false; c.t = 0;
   log('aim', {own: f.side, id: c.id, ux: r3(c.ux), uy: r3(c.uy)}); netEv('j', f.side, r1(c.x), r1(c.y), Math.round(c.ux * 1000), Math.round(c.uy * 1000));
   sfx('charge');
+  if (T.mode && f.side === 'p') tutCast('aim', c);
   return true;
 }
 function mirror(f, x, y) {        // the M stands a mirror up where it was drawn
@@ -773,6 +792,7 @@ function mirror(f, x, y) {        // the M stands a mirror up where it was drawn
   G.mirrors.push(m);
   fxMirrorUp(x, y);
   log('mirror', {own: f.side, id: m.id, x: +x.toFixed(1), y: +y.toFixed(1), w}); netEv('y', f.side, r1(x), r1(y));
+  if (T.mode && f.side === 'p') tutCast('mirror', m);
   return true;
 }
 function laserStep(c, dt, live) { // charging: when the charge is full the host fires it
@@ -829,6 +849,7 @@ function fire(c) {                // full charge: one beam, resolved at once, ne
     x = x1; y = y1; uy = -uy; left -= tStop; skip = mo;   // a mirror stands level: the beam leaves it at the angle it came in, mirrored
   }
   beamFx(c.own, segs, stop);
+  if (T.mode) tutBeam(c, hit, segs.length > 1);
   netEv('B', c.own, ...segs[0].map(r1), segs[1] ? r1(segs[1][2]) : -1, segs[1] ? r1(segs[1][3]) : -1, segs.length, stop ? 1 : 0);
 }
 function curveOf(pts, st, f) {     // a swipe from a waiting star, as a flight: straight along it, or (bent enough) along the same bend, scaled up to reach the far end
@@ -1279,7 +1300,8 @@ document.addEventListener('touchmove', e => { if (!canScroll(e.target)) e.preven
 document.addEventListener('gesturestart', e => e.preventDefault());
 
 const tMatch = () => /^match/.test(T.step || '');   // a training match, not a lesson
-const canUse = k => k === 'spear' || k === 'wall' || (T.mode ? ({crawler: ['crawl', 'match2', 'hand', 'match3'], hand: ['hand', 'match3']}[k] || []).includes(T.step) && !T.replay : !!ob.own[k]);
+const LEARNT = {crawler: 'crawl', hand: 'hand', ball: 'ball', laser: 'laser', mirror: 'laser'};   // the lesson that brings each card in
+const canUse = k => k === 'spear' || k === 'wall' || (T.mode ? !T.replay && !!LEARNT[k] && TUT.indexOf(T.step) >= TUT.indexOf(LEARNT[k]) : !!ob.own[k]);
 function release(pts) {          // the stroke is gone the moment the finger lifts: it becomes one construct, half of an X, or nothing
   if (G.phase !== 'play') return;
   const xp = G.xp.p;
@@ -1453,7 +1475,7 @@ function bot(dt) {
     const ex = xAt(d, C.base);
     if (ex < -C.starR || ex > C.W + C.starR) continue;   // it will fly out the side
     if (b.walls.some(w => { const x = xAt(d, w.y); return w.y < d.y && x >= w.x1 - C.shotR && x <= w.x2 + C.shotR && w.hp > d.dmg; })) continue;   // a wall that will hold already covers that lane
-    if (!free || rnd() > (easy ? 0.3 : C.botBlock)) continue;
+    if (!free || rnd() > (easy ? 0.3 / (B.soft || 1) : C.botBlock)) continue;
     const strokes = botSwipe(rr(0.26, 0.34) * C.W), pt = penTime(strokes), v = Math.abs(d.vy);
     const maxY = Math.min(H / 2 - 14, d.y - v * (pt + 0.1) - C.wallT - C.shotR - 4), minY = C.base + 16;
     if (maxY < minY) { log('late', {id: d.id}); continue; }
@@ -1491,7 +1513,7 @@ function bot(dt) {
     const blocked = !clearPath([{x: st.x, y: st.y}, {x: tx, y: H - C.base}], G.p.walls), arc = st.el !== 'ball' && !easy && !T.mode && !lane && (blocked || rnd() < C.botCurve) ? curveAim(st) : null;   // round your walls
     B.pen = {strokes: [{flick: st.el === 'ball' ? q => bankAim(q) : {x: tx, y: H - C.base}, arc, dur: rr(0.14, 0.2), wait: 0.05}], i: 0, k: 0, pause: rr(0.1, 0.25)};
     if (arc) log('botcast', {kind: 'curve'});
-    B.next = G.t + (easy ? rr(2.8, 4.2) : rr(C.botGapMin, C.botGapMax));
+    B.next = G.t + (easy ? rr(2.8, 4.2) * (B.soft || 1) : rr(C.botGapMin, C.botGapMax));
     log('botcast', {kind: 'flick', x: +tx.toFixed(1)});
     return;
   }
@@ -1533,7 +1555,7 @@ function bot(dt) {
   if (!T.mode && B.deck.ball && !lane && rnd() < (easy ? 0.12 : C.botBall)) {   // a rubber ball, banked round your walls when it has to be
     const s = rr(0.1, 0.13) * C.W, x = clamp(rr(70, C.W - 70), s * 0.6 + 4, C.W - s * 0.6 - 4), y = rr(H * 0.2, H / 2 - s * 0.6 - 12);
     const strokes = place(botO(s), x, y).concat([{flick: q => bankAim(q), dur: rr(0.12, 0.18), wait: rr(0.15, 0.3)}]);
-    B.pen = {strokes, i: 0, k: 0, pause: 0}; B.next = G.t + penTime(strokes) + (easy ? rr(2.8, 4.2) : rr(C.botGapMin, C.botGapMax));
+    B.pen = {strokes, i: 0, k: 0, pause: 0}; B.next = G.t + penTime(strokes) + (easy ? rr(2.8, 4.2) * (B.soft || 1) : rr(C.botGapMin, C.botGapMax));
     log('botcast', {kind: 'ball', x: +x.toFixed(1)});
     return;
   }
@@ -1541,7 +1563,7 @@ function bot(dt) {
   const x = clamp(tx + (lane ? rr(-12, 12) : rr(-55, 55)), s * 0.6 + 4, C.W - s * 0.6 - 4), y = rr(H * 0.2, H / 2 - s * 0.6 - 12);
   const strokes = botThrow(x, y, s, {x: tx, y: H - C.base});   // from where it draws, flicked toward its lane: sometimes on a slant
   B.pen = {strokes, i: 0, k: 0, pause: 0};
-  B.next = G.t + penTime(strokes) + (easy ? rr(2.8, 4.2) : rr(C.botGapMin, C.botGapMax));
+  B.next = G.t + penTime(strokes) + (easy ? rr(2.8, 4.2) * (B.soft || 1) : rr(C.botGapMin, C.botGapMax));
   log('botcast', {kind: 'spear', x: +tx.toFixed(1)});
 }
 function botInk() {               // the stroke the bot is drawing right now
@@ -1882,7 +1904,7 @@ const myLv = () => KINDS.map(k => ob.lvl[k]);
 function sendSnap() {             // host: the whole duel, as it is now
   const wl = [];
   for (const f of [G.p, G.b]) for (const w of f.walls) wl.push([w.id, f.side === 'p' ? 0 : 1, r1(w.x1), r1(w.y), Math.ceil(w.hp), w.max]);
-  pres({g: trim({vs: net.vs, r: net.r, H: r1(H), ph: G.phase, w: G.winner, hp: [G.p.hp, G.b.hp], sl: [slotsOut(G.p), slotsOut(G.b)], wl,
+  pres({g: trim({vs: net.vs, r: net.r, H: r1(H), ph: G.phase, w: G.winner, hp: [G.p.hp, G.b.hp], sl: [slotsOut(G.p), slotsOut(G.b)], wl, lv: myLv(),
     ac: G.acids.map(a => [a.id, a.own === 'p' ? 0 : 1, r1(a.sx), r1(a.sy), r1(a.x), r1(a.y), Math.round(a.t * 100) / 100, a.r, a.zone, a.fly]),
     cw: G.crawlers.map(c => [c.id, c.own === 'p' ? 0 : 1, r1(c.x), r1(c.y), CST.indexOf(c.st), Math.round(c.t * 100) / 100, c.wid == null ? -1 : c.wid, Math.round(eatOf(c) * 100) / 100]),
     hd: G.hands.map(h => [h.id, h.own === 'p' ? 0 : 1, r1(h.x), r1(h.y), h.uses, Math.min(9, Math.round((G.t - h.fling) * 100) / 100), h.r]),
@@ -2062,6 +2084,7 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     nextM.push(m);
   }
   G.mirrors = nextM;
+  if (Array.isArray(g.lv)) G.b.lv = Object.fromEntries(KINDS.map((k, i) => [k, clamp(num(g.lv[i], 1) | 0, 1, MAXLV)]));   // the host's card levels, for their chips
   const hp = arr(g.hp), hP = clamp(num(hp[1], C.hp), 0, C.hp), hB = clamp(num(hp[0], C.hp), 0, C.hp);
   if (hP !== G.p.hp || hB !== G.b.hp) { G.p.hp = hP; G.b.hp = hB; hud(); }
   const foe = arr(arr(g.sl)[0]);   // the host's slots; yours are kept on your own phone
@@ -2095,6 +2118,13 @@ function setFoe(name) {
   $('slotsBot').setAttribute('aria-label', net.foe + ' cooldown slots');
 }
 const banner0 = $('banner').innerHTML;
+function bannerCards() {            // the banner names the cards you can use right now, and how to draw them
+  const b = $('banner'), CC = [['spear', 's', 'Star'], ['ball', 'b', 'Ball'], ['wall', 'w', 'Wall'], ['crawler', 'x', 'Crawler'], ['hand', 'h', 'Hand'], ['laser', 'l', 'Laser'], ['mirror', 'm', 'Mirror']].filter(q => canUse(q[0]));
+  const u = k => CC.some(q => q[0] === k), nm = CC.map(q => `<span class="${q[1]}">${q[2]}</span>`);
+  b.querySelector('small').textContent = 'Lab Fighters';
+  b.querySelector('strong').innerHTML = nm.length > 4 ? nm.slice(0, 4).join(' · ') + '<br>' + nm.slice(4).join(' · ') : nm.join(' · ');
+  b.querySelector('em').textContent = [u('spear') && u('ball') ? '^ or O, flick' : u('spear') ? '^, flick' : u('ball') ? 'O, flick' : '', u('wall') && 'swipe', u('crawler') && 'X', u('hand') && 'U', u('laser') && 'L, aim', u('mirror') && 'M'].filter(Boolean).join(' · ');
+}
 function duelBanner(on) {
   const b = $('banner');
   if (!on) { b.innerHTML = banner0; return; }
@@ -2524,9 +2554,7 @@ function drawWall(w) {            // a Silica Wall: a ridge of ivory quartz that
   drawRidge(x1, x2, y, {up, jx: w.age < R ? Math.sin(w.age * 95 + w.seed * 7) * 1.3 : eat ? Math.sin(G.t * 70 + w.seed) * 0.9 * eat : 0, mir: w.seed > 4.5, k, hits: w.hits, flash: w.flash * 3, glow: w.age < R + C.wallPop ? 0.25 * open : 0, seed: w.seed,
     eat, bites: eat ? G.crawlers.filter(c => c.wid === w.id).map(c => clamp(c.x, x1 + 10, x2 - 10)) : null});
   ctx.globalAlpha = 1;
-  const by = tw > 0 ? b.foot - b.h - 6 : y + 20 - 1.5;   // wall health, on its owner's side
-  ctx.fillStyle = 'rgba(28,42,49,.15)'; ctx.fillRect(x1, by, len, 3);
-  ctx.fillStyle = e.main; ctx.fillRect(x1, by, len * k, 3);
+  tag(w, (x1 + x2) / 2, b.foot - b.h * Math.max(0, up) - 11, 'wall', k, clamp(up * 1.6, 0, 1));   // its level and health, floating over it
   ctx.restore();
 }
 const flur = new Image(); flur.src = FLUR;
@@ -2661,6 +2689,37 @@ function drawAimLine(c) {         // a charging cannon's line, on both phones: t
   ctx.beginPath(); ctx.arc(e.x, e.y, 7 + 5 * (1 - k), 0, 6.2832); ctx.stroke(); seg(e.x - 11, e.y, e.x + 11, e.y); seg(e.x, e.y - 11, e.x, e.y + 11);
   ctx.restore();
 }
+const TAGS = [];
+const lvOf = (own, kind) => clamp(((G[own] && G[own].lv) || {})[kind] || 1, 1, MAXLV);
+function tag(o, x, y, kind, k = null, a = 1) { if (a > 0.02) TAGS.push({o, x, y, kind, k, a}); }   // k: its health, 0..1 (null: it has none, so just its level)
+function drawTags() {             // a level chip in its owner's colour, and beside it a short, thick health bar
+  const CH = 15, BW = 34, BH = 6, GAP = 2;
+  ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = "800 12px 'Barlow Condensed', system-ui, sans-serif";
+  for (const t of TAGS) {
+    const col = SIDE[t.o.own] || SIDE.b, wd = t.k == null ? CH : CH + GAP + BW, x0 = clamp(t.x - wd / 2, 3, C.W - 3 - wd), y = clamp(t.y, CH / 2 + 2, H - CH / 2 - 2);
+    ctx.globalAlpha = t.a;
+    if (t.k != null) {            // the bar: a dark track, the health left in the team's colour, and a pale strip for what was just lost
+      const bx = x0 + CH + GAP - 1, by = y - BH / 2, k = clamp(t.k, 0, 1), o = t.o;
+      const dt = Math.min(0.1, Math.max(0, G.t - (o._lt == null ? G.t : o._lt))); o._lt = G.t;
+      o._lag = o._lag == null || k > o._lag ? k : Math.max(k, o._lag - dt * (o._lag - k > 0.02 && G.t - (o._hitT || 0) > 0.35 ? 1.2 : 0));
+      if (o._k != null && k < o._k - 1e-4) o._hitT = G.t; o._k = k;
+      rrect(ctx, bx, by, BW, BH, 3); ctx.fillStyle = 'rgba(22,30,38,.72)'; ctx.fill();
+      ctx.save(); rrect(ctx, bx, by, BW, BH, 3); ctx.clip();
+      if (o._lag > k) { ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(bx, by, BW * o._lag, BH); }
+      ctx.fillStyle = col.main; ctx.fillRect(bx, by, BW * k, BH);
+      ctx.fillStyle = 'rgba(255,255,255,.32)'; ctx.fillRect(bx, by, BW * k, BH * 0.4);
+      ctx.restore();
+      rrect(ctx, bx, by, BW, BH, 3); ctx.strokeStyle = 'rgba(16,22,28,.85)'; ctx.lineWidth = 1.2; ctx.stroke();
+    }
+    const cy = y - CH / 2;        // the chip, its level in white
+    rrect(ctx, x0, cy, CH, CH, 4); ctx.fillStyle = col.main; ctx.fill();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.6; ctx.stroke();
+    rrect(ctx, x0 - 0.9, cy - 0.9, CH + 1.8, CH + 1.8, 4.6); ctx.strokeStyle = 'rgba(16,22,28,.55)'; ctx.lineWidth = 0.9; ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.fillText(String(lvOf(t.o.own, t.kind)), x0 + CH / 2, y + 0.5);
+  }
+  ctx.restore(); ctx.globalAlpha = 1;
+  TAGS.length = 0;
+}
 function drawCannon(c) {          // a squat turret: its barrel straight ahead until aimed, then glowing brighter as it charges
   const K = CARDS.laser, t = G.t - c.born, k = c.st === 'charge' ? clamp(c.t / K.charge, 0, 1) : 0, f = c.own === 'p' ? -1 : 1;
   const pop = t < 0.2 ? 0.5 + 0.5 * t / 0.2 : 1, a = Math.atan2(c.st === 'charge' ? c.uy : f, c.st === 'charge' ? c.ux : 0), grab = c.own === 'p' && drawing && drawing.star === c;
@@ -2684,6 +2743,7 @@ function drawCannon(c) {          // a squat turret: its barrel straight ahead u
   ctx.globalAlpha = 0.5 + 0.5 * k; ctx.fillStyle = EL.laser.main; ctx.beginPath(); ctx.arc(21, 0, 3.6 + 2 * k, 0, 6.2832); ctx.fill();
   ctx.globalAlpha = k; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(21, 0, 1.8 + 1.4 * k, 0, 6.2832); ctx.fill();
   ctx.restore(); ctx.globalAlpha = 1;
+  tag(c, c.x, c.y - (c.own === 'p' ? 40 : 28), 'laser', null, clamp(pop * 2 - 1, 0, 1));
 }
 function drawMirror(m) {          // a silvered pane on two little feet; its owner's colour along the bottom
   const t = G.t - m.born, pop = t < 0.18 ? t / 0.18 : 1, w = m.w * pop, x0 = m.x - w / 2;
@@ -2698,6 +2758,7 @@ function drawMirror(m) {          // a silvered pane on two little feet; its own
   ctx.restore();
   ctx.fillStyle = SIDE[m.own].main; ctx.fillRect(x0 + 3, m.y + 3.2, w - 6, 1.8);
   ctx.restore();
+  tag(m, m.x, m.y - 17, 'mirror', null, pop);
 }
 function drawBeam(b) {            // the beam going out, and (beside it) the beam coming back, each with arrows the way it went
   const K = CARDS.laser, fade = clamp(1 - (b.t - 0.12) / (b.life - 0.12), 0, 1), grow = 0.06;
@@ -2756,6 +2817,7 @@ function drawStaged(d) {          // a star waiting where its ^ was drawn: hover
     }
   }
   ctx.restore();
+  tag(d, d.x, d.y - 13 - (d.own === 'p' && !grab ? C.starR + 28 : C.starR + 13), d.el === 'ball' ? 'ball' : 'spear', null, clamp(pop, 0, 1));
   if (d.el === 'ball') { ballBody(d.x, d.y - 13 + Math.sin(t * 3) * 1.5, CARDS.ball.r * 1.15 * pop, -Math.PI / 2, t * 2, 0, 0, 0, d.own, d.bnc); return; }   // a ball, bobbing over the spot
   const R = C.starR * 1.1 * pop, hy = d.y - 13 + Math.sin(t * 3) * 1.5;   // floating just above the spot
   spr('spear', d.x, hy, R * 3.2, 0.3);
@@ -2794,6 +2856,7 @@ function drawCrawler(c) {         // the acid crawler, rendered from a 3D model:
   ctx.save();
   ctx.globalAlpha = 0.22; ctx.fillStyle = '#1c2a31'; ellPath(p.x, p.y + 1, 12, 4.6); ctx.fill();   // its shadow
   ctx.globalAlpha = 0.8; ctx.strokeStyle = SIDE[c.own].main; ctx.lineWidth = 1.5; ellPath(p.x, p.y + 1, 16, 6.2); ctx.stroke();   // whose it is
+  tag(c, p.x, p.y - 30, 'crawler');
   ctx.restore(); ctx.globalAlpha = 1;
   if (bugImg.complete && bugImg.naturalWidth) {
     const n = c.st === 'feed' ? 8 : Math.floor((c.st === 'crawl' ? (c.walk || 0) / K.stride : age * 3) * 8) % 8;   // a cycle of its legs every stride units; still while it eats
@@ -2830,6 +2893,7 @@ function handPose(h) {            // its palm: resting over its socket, reaching
 }
 function drawHand(h) {            // a giant rubber hand on a stretchy arm out of a metal socket; the dashed ring is its reach
   const K = CARDS.hand, P = handPose(h), f = P.f, g = P.g * 1.35, side = h.seed > 4.5 ? 1 : -1;
+  tag(h, h.x, h.y - (f < 0 ? 62 : 16), 'hand');
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.globalAlpha = 0.07; ctx.fillStyle = EL.hand.main; ctx.beginPath(); ctx.arc(h.x, h.y, h.r || K.radius, 0, 6.2832); ctx.fill();
   ctx.globalAlpha = 0.6; ctx.strokeStyle = EL.hand.main; ctx.lineWidth = 1.4; ctx.setLineDash([5, 5]); ctx.lineDashOffset = G.t * 8; ctx.stroke(); ctx.setLineDash([]);
@@ -2985,6 +3049,7 @@ function render() {
   for (const c of G.lasers) drawCannon(c);
   for (const d of G.shots) drawShot(d);
   for (const b of G.beams) drawBeam(b);
+  drawTags();
   if (drawing && drawing.grab) drawFlick(drawing.pts, drawing.star);
   drawFx(); drawTexts();
   if (net.role === 'guest' && performance.now() - net.lastHost > 1500 && G.phase !== 'over') {   // nothing heard from the host for a moment
@@ -3045,7 +3110,7 @@ function frame(now) {
 
 // ---------- first run: two lessons, a beginner match, the first chest, crafting and a first upgrade ----------
 // Progress is saved as it goes (ob in localStorage), so a restart resumes the flow and never hands out the chest twice.
-const TUT = ['spear', 'wall', 'match', 'crawl', 'match2', 'hand', 'match3'], TUT1 = ['spear', 'wall', 'match'];   // all the lessons; the first three start by themselves
+const TUT = ['spear', 'wall', 'match', 'crawl', 'match2', 'hand', 'match3', 'ball', 'match4', 'laser', 'match5'], TUT1 = ['spear', 'wall', 'match'];   // all the lessons; the first three start by themselves
 function showScr(n) { scr = n; $('home').hidden = n !== 'home'; $('build').hidden = n !== 'build'; drawing = null; }
 function foeName(n) { $('foeN').textContent = n; $('foeH').setAttribute('aria-label', n); $('hpBot').setAttribute('aria-label', n + ' health'); }
 let coachKey = '';
@@ -3056,10 +3121,10 @@ function coach(text, tone = '') {   // one short instruction at a time, just und
   coachKey = text + '|' + tone;
   $('coachT').textContent = text; c.className = tone; c.hidden = false; void c.offsetWidth; c.classList.add('pop');
 }
-function hint(kind, x, fy, s) { T.hint = kind ? {kind, x, fy, s} : null; T.hintT = 0; }
+function hint(kind, x, fy, s, dir = 1) { T.hint = kind ? {kind, x, fy, s, dir} : null; T.hintT = 0; }
 function later(sec, fn) { T.after = {t: T.clock + sec, fn}; }
 function arenaMode(mode) {          // into the arena: null for a normal battle, 'tut' for training
-  Object.assign(T, {mode, step: null, clock: 0, hint: null, hintT: 0, after: null, lane: null, idle: 0, quiet: 0, hold: 0, endAct: null, slow: 1, fire: 0, botNext: 0, thrown: false, replay: false, gap: null, sent: false, handUp: null, flung: 0, mine: false});
+  Object.assign(T, {mode, step: null, clock: 0, hint: null, hintT: 0, after: null, lane: null, idle: 0, quiet: 0, hold: 0, endAct: null, slow: 1, fire: 0, botNext: 0, thrown: false, replay: false, gap: null, sent: false, handUp: null, flung: 0, mine: false, part: null, foeC: null});
   showScr('arena'); $('lobby').hidden = true; $('link').hidden = true;
   reset(); coach(null);
   $('app').classList.toggle('tut', !!mode);
@@ -3072,15 +3137,16 @@ function tutStart(replay) { arenaMode('tut'); T.replay = !!replay; tutGo(!replay
 function tutGo(step) {
   T.step = step; T.lane = null; T.fire = 0; T.after = null; T.thrown = false;
   if (!T.replay && TUT.includes(ob.step) && ob.step !== step) { ob.step = step; save(); }
-  Object.assign(T, {gap: null, sent: false, handUp: null, flung: 0, mine: false});
+  Object.assign(T, {gap: null, sent: false, handUp: null, flung: 0, mine: false, part: null, foeC: null});
   if (tMatch()) {                   // a fresh board, full health, a gentle bot
     reset(); G.bot.easy = true; hint(null); coach(null);
-    if (step === 'match2') { G.bot.guard = 0.6; G.bot.walls = 3; }   // this one loves walls: send crawlers at them
-    const msg = step === 'match' ? 'Win this match to finish training' : step === 'match2' ? 'Win this match: crawlers eat their walls' : 'Win this match: catch their stars with your hand';
+    if (step === 'match') G.bot.soft = 1.35;   // the first one: slower to throw, slower to block
+    if (step === 'match2' || step === 'match4') { G.bot.guard = 0.6; G.bot.walls = 3; }   // these love walls: send crawlers at them, bank balls round them
+    const msg = {match: 'Win this match: stars and walls', match2: 'Win this match: crawlers eat their walls', match3: 'Win this match: catch their stars with your hand', match4: 'Win this match: bank balls round their walls', match5: 'Last training match: lasers blast through anything'}[step];
     later(1.9, () => { coach(msg); later(3.2, () => coach(null)); });
     return;
   }
-  G.p.slots = slots0(); G.b.slots = slots0(); G.p.walls = []; G.b.walls = []; G.shots = []; G.crawlers = []; G.hands = []; G.acids = []; G.melts = []; G.xp = {p: null, b: null}; G.bot.pen = null;
+  G.p.slots = slots0(); G.b.slots = slots0(); G.p.walls = []; G.b.walls = []; G.shots = []; G.crawlers = []; G.hands = []; G.acids = []; G.melts = []; G.lasers = []; G.mirrors = []; G.beams = []; G.xp = {p: null, b: null}; G.bot.pen = null;
   G.p.hp = C.hp; G.b.hp = C.hp; hud();
   if (step === 'spear') { coach('Draw ^ to make a Salt Ninja Star'); hint('spear', C.W / 2, 0.75, 0.3 * C.W); }
   else if (step === 'crawl') {      // lesson 2: walls in the way
@@ -3089,6 +3155,12 @@ function tutGo(step) {
     later(2, () => { if (T.sent || T.gap != null) return; coach('Draw an X to send an Acid Crawler'); hint('x', 0.3 * C.W, 0.72, 0.15 * C.W); });
   } else if (step === 'hand') {     // lesson 3: catch their star and throw it back
     coach('Draw a U to make a Rubber Hand'); hint('u', C.W / 2, 0.72, 0.16 * C.W);
+  } else if (step === 'ball') {     // lesson 4: a wall in the way, and a ball that bounces round it
+    for (const x of [0.4, 0.6]) wall(G.b, x * C.W, H * 0.3);
+    coach('A wall in the way? Bounce round it'); hint(null);
+    later(1.8, () => { if (T.thrown || G.shots.some(d => d.own === 'p' && d.el === 'ball')) return; coach('Draw an O to make a Rubber Ball'); hint('o', C.W / 2, 0.76, 0.15 * C.W); });
+  } else if (step === 'laser') {    // lesson 5: fire a laser, then bounce theirs back with a mirror
+    T.part = 'fire'; coach('Draw an L to set down a Laser Cannon'); hint('l', C.W / 2, 0.76, 0.17 * C.W);
   }
   else { coach('Watch out!', 'warn'); hint(null); T.fire = 1; T.botNext = T.clock + 0.9; }
 }
@@ -3104,6 +3176,24 @@ function tutBot(dt) {
   if (T.step === 'wall' && T.fire && T.clock >= T.botNext) { T.fire = 0; botFire(C.W / 2 + rr(-70, 70), 1.3, 0.55); }
   if (T.step === 'hand' && T.handUp && T.handUp.gone && !T.mine) { T.handUp = null; T.fire = 0; coach('It snapped. Draw a U again'); hint('u', C.W / 2, 0.72, 0.16 * C.W); }
   if (T.step === 'hand' && T.fire && T.clock >= T.botNext && T.handUp) { T.fire = 0; botFire(T.handUp.x + rr(-8, 8), 1.1, 0.6); }   // straight into your hand
+  if (T.step === 'laser' && T.part === 'block' && T.fire && T.clock >= T.botNext) { T.fire = 0; tutFoeLaser(); }
+}
+function tutFoeLaser() {            // lesson 5: their cannon, aimed straight at you, charging a little longer than usual so there's time to answer it
+  G.lasers = G.lasers.filter(c => c.own !== 'b');
+  const x = C.W / 2 + rr(-60, 60); cannon(G.b, x, H * 0.2);
+  const c = newestCannon(G.b); aimCannon(G.b, 0, 1, c); c.t = -3; T.foeC = c;
+  coach('Their laser is charging at you!', 'warn'); hint(null);
+  later(1.2, () => { if (T.part !== 'block') return; coach('Draw an M across its line to bounce it back'); hint('m', clamp(x, 0.2 * C.W, 0.8 * C.W), 0.68, 0.18 * C.W); });
+}
+function tutBeam(c, hit, back) {    // lesson 5: a beam went off
+  if (T.step !== 'laser' || T.after) return;
+  if (c.own === 'p' && T.part === 'fire') {
+    if (hit.has('b')) { coach('Zapped! −' + c.dmg + '. It burns through walls too', 'ok'); hint(null); later(2.2, () => { T.part = 'block'; G.p.slots = slots0(); slotUI(); T.fire = 1; T.botNext = T.clock + 0.2; }); }
+    else { coach('Missed them. Draw another L and aim up at the bot', 'warn'); G.p.slots = slots0(); slotUI(); hint('l', C.W / 2, 0.76, 0.17 * C.W); }
+  } else if (c.own === 'b' && T.part === 'block') {
+    if (back && hit.has('b')) { T.part = 'done'; coach('Bounced right back at them! −' + c.dmg, 'ok'); hint(null); later(2, () => tutGo('match5')); }
+    else { coach(hit.has('p') ? 'Ouch! The M has to stand right across its line' : 'Try again: an M across its line', 'warn'); G.p.slots = slots0(); slotUI(); G.mirrors = G.mirrors.filter(m => m.own !== 'p'); later(1.8, () => { T.fire = 1; T.botNext = T.clock + 0.2; }); }
+  }
 }
 function tutFoeShot(d) {            // lesson spears are slow; the red lane shows where to block
   if (tMatch()) return;
@@ -3114,17 +3204,26 @@ function tutTick(dt) {
   T.clock += dt; T.hintT += dt;
   if (T.after && T.clock >= T.after.t) { const f = T.after.fn; T.after = null; f(); }
   if (G.phase === 'play' && !tMatch()) G.b.slots = slots0();   // the training bot never waits on a slot
+  if (T.step === 'ball' && T.thrown && !T.after && G.phase === 'play') {
+    const d = G.shots.find(q => q.own === 'p' && q.el === 'ball' && !q.staged);
+    if (!d || d.vy > 0 && d.y > H / 2) {   // spent, or bounced straight back off their wall into your half: show the bank instead of waiting it out
+      if (d) { G.shots = G.shots.filter(q => q !== d); burst('ball', d.x, d.y, 8, 120); }
+      T.thrown = false; G.p.slots = slots0(); slotUI();
+      coach(d ? 'Straight back off their wall! Aim at the side edge instead' : 'Out of bounces. Draw another O and aim at the side edge', 'warn'); hint('o', C.W / 2, 0.76, 0.15 * C.W);
+    }
+  }
 }
 function tutMiss() {                // a stroke that made nothing: show the move again
   if (tMatch() || !T.hint) return;
   T.hintT = 0; T.hold = T.clock + 1.4;
-  coach({spear: 'Almost! Up to one point, then down', flick: 'Start on the star, then flick it up', x: 'Two crossing lines, each on a slant', u: 'Almost! Down, round, and up again'}[T.hint.kind] || 'Almost! One quick sideways swipe', 'warn');
+  coach({spear: 'Almost! Up to one point, then down', flick: 'Start on the star, then flick it up', x: 'Two crossing lines, each on a slant', u: 'Almost! Down, round, and up again', o: 'Almost! One round loop', l: 'Almost! Straight down, then across', m: 'Almost! Up, down, up, down', bank: 'Start on the ball, then flick it at the edge'}[T.hint.kind] || 'Almost! One quick sideways swipe', 'warn');
 }
 function tutStage(d) {             // the ^ made a star: now teach the flick
   T.idle = T.clock;
   if (T.step === 'spear' && !T.thrown) { coach('Now flick the star up at the bot'); hint('flick', d.x, d.y / H, 0.24 * H); }
   else if (T.step === 'crawl' && T.gap != null) { coach('Flick it up through the gap'); hint('flick', d.x, d.y / H, 0.24 * H); }
   else if (T.step === 'hand' && T.mine) { coach('Flick it up through your hand'); hint('flick', d.x, d.y / H, 0.24 * H); }
+  else if (T.step === 'ball' && d.el === 'ball' && !T.thrown) { const dir = d.x < C.W / 2 ? -1 : 1; coach(`Flick it at the ${dir < 0 ? 'left' : 'right'} edge: it bounces off`); hint('bank', d.x, d.y / H, 0.24 * H, dir); }
 }
 function tutCast(card, o) {
   T.idle = T.clock;
@@ -3133,6 +3232,15 @@ function tutCast(card, o) {
     else if (!T.thrown) { coach('That swipe made a wall. Draw ^ instead', 'warn'); T.hintT = 0; }
   } else if (T.step === 'crawl') {
     if (card === 'crawler' && !T.sent && T.gap == null) { T.sent = true; coach('There it goes. Watch it eat…', 'ok'); hint(null); }
+  } else if (T.step === 'ball') {
+    if (card === 'spear' && o.el === 'ball' && !o.staged) { T.thrown = true; coach('Watch it bounce…', 'ok'); hint(null); }
+  } else if (T.step === 'laser') {
+    if (card === 'laser' && T.part === 'fire') { coach('Now swipe from it up at the bot to aim'); hint('flick', o.x, o.y / H, 0.24 * H); }
+    else if (card === 'aim' && T.part === 'fire') { coach(`Locked on! It fires in ${CARDS.laser.charge} seconds`, 'ok'); hint(null); }
+    else if (card === 'mirror' && T.part === 'block' && T.foeC) {
+      const on = Math.abs(o.x - T.foeC.x) <= o.w / 2 + CARDS.laser.width / 2;
+      coach(on ? 'Right across it. Wait for it…' : 'Not on its line. Draw another M across it', on ? 'ok' : 'warn'); if (on) hint(null); else T.hintT = 0;
+    }
   } else if (T.step === 'hand') {
     if (card === 'hand' && !T.handUp) { T.handUp = o; coach('Now watch it catch their star', 'ok'); hint(null); T.fire = 1; T.botNext = T.clock + 1; }
   } else if (T.step === 'wall') {
@@ -3154,9 +3262,10 @@ function tutHit(d, f) {
     } else if (T.step === 'hand' && T.mine) {
       if (!d.fast) { coach('Through your hand, for the boost', 'warn'); return; }
       coach('Boosted! −' + d.dmg, 'ok'); later(1.8, () => tutGo('match3'));
-    }
+    } else if (T.step === 'ball' && d.el === 'ball') { coach((d.bnc < CARDS.ball.bounces ? 'Bank shot! −' : 'Hit! −') + d.dmg, 'ok'); hint(null); later(1.8, () => tutGo('match4')); }
     return;
   }
+  if (T.step === 'ball' && d.el === 'ball') { T.thrown = false; coach('It bounced back at you! Aim at the side edge', 'warn'); hint('o', C.W / 2, 0.76, 0.15 * C.W); return; }
   if (T.step === 'hand' && !T.mine) { coach('It got past. Put your hand in its path', 'warn'); T.fire = 1; T.botNext = T.clock + 1.6; return; }
   else if (d === T.lane) {          // missed the block: try that lesson again
     T.lane = null; hint(null); coach('It got through. Try again', 'warn');
@@ -3192,11 +3301,11 @@ function tutOver() {
   const n = +T.step.slice(5) || 1, again = T.step;
   if (G.winner === 'p') {
     if (!T.replay) awardChest(n);
-    overCard('You win!', T.replay ? 'Lessons replayed.' : n === 1 ? 'Training complete. Your first chest is waiting.' : `Lesson ${n} complete. A chest is waiting.`, T.replay ? 'Home' : 'Open your chest', goHome, 'win');
+    overCard('You win!', T.replay ? 'Lessons replayed.' : n === 1 ? 'Your first chest is waiting, with your next card inside.' : n === CHESTS.length - 1 ? 'Training complete! Your last training chest is waiting.' : `Lesson ${n} complete. A chest is waiting, with your next card inside.`, T.replay ? 'Home' : 'Open your chest', goHome, 'win');
   } else overCard('So close', 'The training bot took this one. Have another go.', 'Retry match', () => { $('over').hidden = true; tutGo(again); }, 'lose');
 }
 function awardChest(n = 1) {        // saved the moment you win, before anything else can happen
-  if (ob.won >= n || n > 3) return false;
+  if (ob.won >= n || n > CHESTS.length - 1) return false;
   ob.won = n; ob.got = true; ob.chest = ob.won - ob.opened; ob.step = 'chest'; ob.old = false; save();
   log('chest', {n});
   return true;
@@ -3209,6 +3318,10 @@ function hintPaths(h) {             // the strokes the guide draws (an X has two
   if (h.kind === 'flick') return [P([[0, 0], [0, -1]])];
   if (h.kind === 'x') return [P([[-0.5, -0.5], [0.5, 0.5]]), P([[0.5, -0.5], [-0.5, 0.5]])];
   if (h.kind === 'u') return [P(Array.from({length: 13}, (_, i) => [-Math.cos(Math.PI * i / 12) * 0.5, -0.45 + Math.sin(Math.PI * i / 12) * 0.9]))];
+  if (h.kind === 'bank') return [P([[0, 0], [0.55 * (h.dir || 1), -1]])];
+  if (h.kind === 'o') return [P(Array.from({length: 19}, (_, i) => [Math.sin(6.2832 * i / 17) * 0.5, -Math.cos(6.2832 * i / 17) * 0.5]))];
+  if (h.kind === 'l') return [P([[-0.4, -0.55], [-0.4, 0.45], [0.55, 0.45]])];
+  if (h.kind === 'm') return [P([[-0.5, 0.4], [-0.42, -0.4], [0, 0.2], [0.42, -0.4], [0.5, 0.4]])];
   return [P([[-0.5, 0], [0.5, 0]])];
 }
 function partial(P, k) {            // the first k (0..1) of a path, by length
@@ -3234,9 +3347,9 @@ function drawGuide() {
   }
   const h = T.hint;
   if (!h || drawing || T.clock < T.quiet) return;
-  const PS = hintPaths(h), dur = {spear: 1.1, flick: 0.45, x: 1.3, u: 1}[h.kind] || 0.7, cyc = dur + 1, t = T.hintT % cyc, k = clamp(t / dur, 0, 1), e = k < 0.5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2, a = t < cyc - 0.45 ? 1 : (cyc - t) / 0.45;
+  const PS = hintPaths(h), dur = {spear: 1.1, flick: 0.45, x: 1.3, u: 1, o: 1.1, l: 0.9, m: 1.2, bank: 0.45}[h.kind] || 0.7, cyc = dur + 1, t = T.hintT % cyc, k = clamp(t / dur, 0, 1), e = k < 0.5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2, a = t < cyc - 0.45 ? 1 : (cyc - t) / 0.45;
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.setLineDash([2, 9]); ctx.lineDashOffset = -T.clock * 12; ctx.strokeStyle = EL[{flick: 'spear', x: 'crawler', u: 'hand'}[h.kind] || h.kind].dark; ctx.globalAlpha = 0.6; ctx.lineWidth = 3.5;
+  ctx.setLineDash([2, 9]); ctx.lineDashOffset = -T.clock * 12; ctx.strokeStyle = EL[{flick: 'spear', x: 'crawler', u: 'hand', o: 'ball', bank: 'ball', l: 'laser', m: 'mirror'}[h.kind] || h.kind].dark; ctx.globalAlpha = 0.6; ctx.lineWidth = 3.5;
   for (const P of PS) { ctx.beginPath(); P.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke(); }
   ctx.restore();
   const Ls = PS.map(pathLen); let left = e * Ls.reduce((q, v) => q + v, 0), tip = PS[0][0];
@@ -3250,7 +3363,7 @@ function drawGuide() {
 const LEARN = ['New moves in the lab', '^ makes a Salt Ninja Star: flick it to throw. A sideways swipe raises a Silica Wall.', 'Learn the moves'];
 const HOME = {
   spear: LEARN, wall: LEARN, match: LEARN,
-  chest: ['Training complete', 'You earned your first chest.', ''],
+  chest: ['Chest earned!', 'Tap the chest to open it.', ''],
   craft: ['Materials ready', 'Craft card copies from your elements in the Lab.', 'Go to the Lab'],
   upgrade: ['Copies ready', 'Spend copies to upgrade a card.', 'Upgrade a card'],
   create: ['A blueprint!', 'Your chest held the Acid Crawler blueprint. Create the card in the Lab from 1 Hydrogen and 1 Fluorine.', 'Create the card'],
@@ -3259,6 +3372,12 @@ const HOME = {
   make: ['Rubber Hand blueprint', 'Create the Rubber Hand in the Lab: 5 Carbon and 8 Hydrogen.', 'Create the card'],
   hand: ['Lesson 3: the Rubber Hand', 'Draw a U: it catches stars and throws them back, faster.', 'Start lesson 3'],
   match3: ['Lesson 3: the Rubber Hand', 'Win the training match to earn your next chest.', 'Continue lesson 3'],
+  makeB: ['Rubber Ball blueprint', 'Create the Rubber Ball in the Lab: 4 Carbon and 6 Hydrogen.', 'Create the card'],
+  ball: ['Lesson 4: bank shots', 'Draw an O for a Rubber Ball, then flick it at the side edge: it bounces round walls.', 'Start lesson 4'],
+  match4: ['Lesson 4: bank shots', 'Win the training match to earn your next chest.', 'Continue lesson 4'],
+  makeL: ['Laser and Mirror blueprints', 'Create the Laser Cannon (1 Carbon + 2 Oxygen) and the Mirror (1 Silver) in the Lab.', 'Create the cards'],
+  laser: ['Lesson 5: the Laser Cannon', 'Draw an L, aim it, and blast through anything. Then bounce their laser back with an M.', 'Start lesson 5'],
+  match5: ['Lesson 5: the Laser Cannon', 'Win the last training match to finish training.', 'Continue lesson 5'],
   done: ['Ready to fight?', 'Throw salt stars, bank rubber balls, send crawlers at their walls, catch shots with a rubber hand, and fire lasers (watch for mirrors).', 'Battle']
 };
 const cardIcon = (card, cls = '') => `<span class="card-ic ${card} ${cls}">${hexFace(card)}</span>`;   // a tiny copy of the card's hexagon face
@@ -3268,8 +3387,13 @@ function goHome() {
   $('over').hidden = true; $('lobby').hidden = true; $('link').hidden = true;
   showScr('home'); renderHome();
 }
+function chestHome(n) {            // the waiting chest: which match won it
+  if (n <= 1) return ['Match won!', 'You earned your first chest. Tap it to open it.', ''];
+  if (n >= CHESTS.length - 1) return ['Training complete!', 'Your last training chest. Tap it to open it.', ''];
+  return [`Lesson ${n} complete`, 'You earned a chest. Tap it to open it.', ''];
+}
 function renderHome() {
-  const st = ob.step, [t, s, go] = HOME[st], c = $('crate'), tut = TUT.includes(st);
+  const st = ob.step, [t, s, go] = st === 'chest' ? chestHome(ob.opened + 1) : HOME[st], c = $('crate'), tut = TUT.includes(st);
   $('hmT').textContent = t; $('hmS').textContent = s;
   c.className = ''; c.hidden = st !== 'chest'; $('hmTip').hidden = st !== 'chest'; $('rays').className = '';
   $('loot').hidden = st !== 'craft'; if (st === 'craft') lootUI(ob.mats, false);
@@ -3283,16 +3407,17 @@ function renderHome() {
 }
 function lootUI(a, anim, bp) {
   const L = $('loot'); L.innerHTML = '';
+  L.classList.toggle('many', Object.keys(MATS).filter(k => a[k] || !anim && ['Na', 'Cl', 'Si', 'O'].includes(k)).length + [].concat(bp || []).length > 6);
   Object.keys(MATS).filter(k => a[k] || !anim && ['Na', 'Cl', 'Si', 'O'].includes(k)).forEach((k, i) => {
     const d = document.createElement('div');
     d.className = 'loot at-' + k + (anim ? ' in' : ''); d.style.animationDelay = (i * 0.18) + 's';
     d.innerHTML = `<span class="atom at-${k}">${k}</span><b>${MATS[k]}</b><span class="q">×${a[k] || 0}</span>`;
     L.appendChild(d);
   });
-  if (bp) {                         // a blueprint for a new card
+  for (const k of [].concat(bp || [])) {   // a blueprint for a new card (or two)
     const d = document.createElement('div');
     d.className = 'loot bp' + (anim ? ' in' : ''); d.style.animationDelay = (L.children.length * 0.18) + 's';
-    d.innerHTML = `${cardIcon(bp)}<b>${CARDS[bp].name}</b><span class="q">Blueprint</span>`;
+    d.innerHTML = `${cardIcon(k)}<b>${CARDS[k].name}</b><span class="q">Blueprint</span>`;
     L.appendChild(d);
   }
 }
@@ -3300,7 +3425,7 @@ function openChest() {              // saved before any animation plays; the che
   if (ob.opened >= ob.won) return 0;
   const n = ++ob.opened, ch = CHESTS[n];
   for (const k in ch.mats) ob.mats[k] += ch.mats[k];
-  if (ch.bp) ob.bp[ch.bp] = 1;
+  for (const k of [].concat(ch.bp || [])) ob.bp[k] = 1;
   ob.chest = ob.won - ob.opened; ob.step = ob.chest ? 'chest' : AFTER[n]; save();
   return n;
 }
@@ -3309,7 +3434,7 @@ $('crate').addEventListener('click', () => {
   const c = $('crate');
   if (c.classList.contains('shake')) return;
   const n = openChest(); if (!n) return;
-  const ch = CHESTS[n], sub = ['', 'Elements to craft cards from, and a blueprint for a new card!', 'More elements, and the Rubber Hand blueprint!', 'Plenty of elements to level up your cards.'][n];
+  const ch = CHESTS[n], sub = ['', 'Elements to craft cards from, and a blueprint for a new card!', 'Carbon and Hydrogen, and the Rubber Hand blueprint!', 'More Carbon and Hydrogen, and the Rubber Ball blueprint!', 'Carbon, Oxygen and Silver, and two blueprints: the Laser Cannon and the Mirror!', 'Plenty of elements to level up your cards. Training complete!'][n];
   $('hmTip').hidden = true; c.classList.add('shake'); sfx('shake'); buzz(20);
   setTimeout(() => { c.classList.add('open'); $('rays').classList.add('on'); sfx('open'); buzz(40); }, 560);
   setTimeout(() => { c.classList.add('gone'); lootUI(ch.mats, true, ch.bp); $('loot').hidden = false; $('hmT').textContent = 'Chest opened!'; $('hmS').textContent = sub; sfx('win'); }, 980);
@@ -3318,7 +3443,7 @@ $('crate').addEventListener('click', () => {
 $('hmGo').addEventListener('click', () => {
   unlockAudio();
   const st = ob.step;
-  if (TUT.includes(st)) tutStart(); else if (st === 'craft' || st === 'upgrade' || st === 'create' || st === 'make') openBuild(); else if (st === 'done') arenaMode(null);
+  if (TUT.includes(st)) tutStart(); else if (st === 'craft' || st === 'upgrade' || MAKE[st]) openBuild(); else if (st === 'done') arenaMode(null);
 });
 $('hmBattle').addEventListener('click', () => { unlockAudio(); arenaMode(null); });
 $('hmBuild').addEventListener('click', () => openBuild('cards'));
@@ -3444,7 +3569,7 @@ if (window.ResizeObserver) new ResizeObserver(combLayout).observe($('cardsL'));
 addEventListener('resize', combLayout);
 let labTabNow = 'cards', sheetK = null;
 function openBuild(tab) {           // the guide's crafting steps open on Craft & Upgrade; otherwise your cards first
-  showScr('build'); closeSheet(); labTab(tab || (['craft', 'upgrade', 'create', 'make'].includes(ob.step) ? 'craft' : 'cards'));
+  showScr('build'); closeSheet(); labTab(tab || (['craft', 'upgrade'].includes(ob.step) || MAKE[ob.step] ? 'craft' : 'cards'));
 }
 function labTab(t) {
   labTabNow = t;
@@ -3499,14 +3624,14 @@ const canCraft = k => !!(ob.own[k] ? hasMats(k, saving()) : ob.bp[k] && hasMats(
 const upCost = k => ob.lvl[k] < MAXLV ? UPGRADE[ob.lvl[k] - 1] : 0;
 const canUp = k => !!ob.own[k] && ob.lvl[k] < MAXLV && ob.copies[k] >= upCost(k);
 function nextMove() {               // what the guide points at: a card to create, an upgrade you can afford, else a copy you can craft
-  const n = CRAFT.find(k => !ob.own[k] && canCraft(k)); if (n && (ob.step === 'create' || ob.step === 'make')) return ['craft', n];
+  const n = CRAFT.find(k => !ob.own[k] && canCraft(k)); if (n && MAKE[ob.step]) return ['craft', n];
   const u = CRAFT.find(canUp); if (u) return ['up', u];
   const c = CRAFT.find(k => canCraft(k) && ob.lvl[k] < MAXLV); return c ? ['craft', c] : null;
 }
 function buildUI() {
   cardsUI();
   $('tabCraft').querySelector('.dot').hidden = !CRAFT.some(k => canUp(k) || !ob.own[k] && canCraft(k));
-  const nx = ['craft', 'upgrade', 'create', 'make', 'done'].includes(ob.step) ? nextMove() : null;
+  const nx = ['craft', 'upgrade', 'done'].includes(ob.step) || MAKE[ob.step] ? nextMove() : null;
   $('craftL').innerHTML = CRAFT.map(k => {
     const cd = CARDS[k], ok = canCraft(k), mine = !!ob.own[k], bp = !!ob.bp[k];
     const mats = Object.keys(cd.need).map(m => `<span class="mt ${ob.mats[m] >= cd.need[m] ? 'ok' : 'short'}" data-m="${m}"><span class="atom xs at-${m}">${m}</span><b>${cd.need[m]}</b><small>have ${ob.mats[m]}</small></span>`).join('');
@@ -3528,7 +3653,7 @@ function buildUI() {
 function labNote(nx) {
   const n = k => CARDS[k].name;
   if (nx && nx[0] === 'craft' && !ob.own[nx[1]]) return `Create the ${n(nx[1])} card from its blueprint: ${Object.entries(CARDS[nx[1]].need).map(([m, q]) => q + ' ' + MATS[m]).join(' + ')}.`;
-  if (ob.step === 'create' || ob.step === 'make') return 'Head home: a lesson for your new card is waiting.';
+  if (MAKE[ob.step]) return 'Head home: a lesson for your new card is waiting.';
   if (ob.step === 'craft' && nx && nx[0] === 'craft') return `Craft a ${n(nx[1])} copy: ${Object.entries(CARDS[nx[1]].need).map(([m, q]) => q + ' ' + MATS[m]).join(' + ')}.`;
   if (nx && nx[0] === 'up') { const k = nx[1]; return `You have ${ob.copies[k]} copies. Upgrade ${n(k)}: ${CARDS[k].stat.toLowerCase()} ${stat(k, ob.lvl[k])} → ${stat(k, ob.lvl[k] + 1)}.`; }
   if (ob.step === 'done' && nx) return `You can still craft ${n(nx[1])} copies toward its next upgrade.`;
@@ -3540,8 +3665,7 @@ function craft(k) {                 // spends the elements and adds one copy, in
   for (const m in CARDS[k].need) ob.mats[m] -= CARDS[k].need[m];
   if (!ob.own[k]) {                 // its blueprint made real: the card is yours, at level 1, and its lesson is next
     ob.own[k] = 1;
-    if (k === 'crawler' && ob.step === 'create') ob.step = 'crawl';
-    if (k === 'hand' && ob.step === 'make') ob.step = 'hand';
+    const mk = MAKE[ob.step]; if (mk && mk[1].every(q => ob.own[q])) ob.step = mk[2];   // all of this step's new cards made: on to their lesson
   } else ob.copies[k]++;
   if (ob.step === 'craft' && CRAFT.some(canUp)) ob.step = 'upgrade';
   save(); return true;
@@ -3572,14 +3696,15 @@ $('build').addEventListener('click', e => {
     labBusy = true;
     toks.forEach((t, i) => flyTok(t, ic, i * 90));
     setTimeout(() => { sfx('craft'); buzz(20); buildUI(); const r2 = $('craftL').querySelector(`.lrow[data-k="${k}"]`); if (r2) r2.classList.add('made'); labBusy = false;
-      if (made) $('bdN').textContent = `You made the ${CARDS[k].name} card! ${k === 'crawler' ? 'Lesson 2' : 'Lesson 3'} teaches it: head home.`; }, 140 + toks.length * 90 + 300);
+      const mk = MAKE[ob.step], nb = mk && mk[1].find(q => !ob.own[q]);
+      if (made) $('bdN').textContent = nb ? `You made the ${CARDS[k].name} card! Now create the ${CARDS[nb].name}.` : `You made the ${CARDS[k].name} card! Lesson ${LESSON_N[k] || ''} teaches it: head home.`; }, 140 + toks.length * 90 + 300);
   } else if (b.classList.contains('up')) {
     if (!upgrade(k)) return buildUI();
     labBusy = true; sfx('up'); buzz(40);
     buildUI();
     const r2 = $('upL').querySelector(`.lrow[data-k="${k}"]`); if (r2) r2.classList.add('leveled');
     const nb = CRAFT.find(q => !ob.own[q] && canCraft(q));
-    $('bdN').textContent = `${CARDS[k].name} is level ${ob.lvl[k]}: ${CARDS[k].stat.toLowerCase()} ${stat(k, ob.lvl[k])}. It applies from your next match.` + (nb && (ob.step === 'create' || ob.step === 'make') ? ` Next: create the ${CARDS[nb].name} from its blueprint.` : '');
+    $('bdN').textContent = `${CARDS[k].name} is level ${ob.lvl[k]}: ${CARDS[k].stat.toLowerCase()} ${stat(k, ob.lvl[k])}. It applies from your next match.` + (nb && MAKE[ob.step] ? ` Next: create the ${CARDS[nb].name} from its blueprint.` : '');
     setTimeout(() => { labBusy = false; }, 500);
   }
 });
@@ -3599,7 +3724,7 @@ window.LF = {
   aimX, readMark, botU, release: pts => release(pts), flickStar: pts => flickStar(pts), launch: (s, ux, uy) => launch(G[s], ux, uy), stagedOf: s => stagedOf(G[s]), stars: s => G.shots.filter(d => d.staged && d.own === s), crawlPos, eatOf, lead,
   shoot: (s, x, y, ux = 0, uy = s === 'p' ? -1 : 1) => cast(G[s], 'spear', x, y) && (net.role === 'guest' && s === 'p' ? netThrow(ux, uy) : launch(G[s], ux, uy)),   // draw a star and throw it at once
   crawl: (s, x, y) => cast(G[s], 'crawler', x, y), hand: (s, x, y) => cast(G[s], 'hand', x, y),
-  ball: (s, x, y, ux = 0, uy = s === 'p' ? -1 : 1) => cast(G[s], 'ball', x, y) && (net.role === 'guest' && s === 'p' ? netThrow(ux, uy) : launch(G[s], ux, uy)), botO, ballRoute, bankAim, curveOf: (pts, st, s) => curveOf(pts, st, G[s]), curvePath, curveX, curveAim, arcFlick, botL, botM, beamHits, laserAim,
+  ball: (s, x, y, ux = 0, uy = s === 'p' ? -1 : 1) => cast(G[s], 'ball', x, y) && (net.role === 'guest' && s === 'p' ? netThrow(ux, uy) : launch(G[s], ux, uy)), botO, ballRoute, bankAim, curveOf: (pts, st, s) => curveOf(pts, st, G[s]), save: () => ob, tutGo: st => tutGo(st), tags: () => { const a = []; const o = TAGS.push; TAGS.push = t => { a.push({own: t.o.own, kind: t.kind, lv: lvOf(t.o.own, t.kind), k: t.k == null ? null : +t.k.toFixed(3), x: Math.round(t.x), y: Math.round(t.y), oy: Math.round(t.o.y != null ? t.o.y : t.o.y1 || 0)}); return o.call(TAGS, t); }; render(); TAGS.push = o; return a; }, curvePath, curveX, curveAim, arcFlick, botL, botM, beamHits, laserAim,
   laser: (s, x, y) => cast(G[s], 'laser', x, y), aim: (s, ux, uy) => net.role === 'guest' && s === 'p' ? netAim(ux, uy, newestCannon(G.p)) : aimCannon(G[s], ux, uy), mirror: (s, x, y) => cast(G[s], 'mirror', x, y),
   reset: seed => reset(seed), manual: on => { manual = on; }, bot: on => { botOn = on; },
   step(sec, fps = 60) { const n = Math.round(sec * fps); for (let i = 0; i < n; i++) tick(1 / fps); render(); slotUI(); },
