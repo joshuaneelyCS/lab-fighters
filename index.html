@@ -71,7 +71,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 #banner strong{display:block;margin:6px 0 8px;font:800 clamp(20px,6.3vw,36px)/1.12 'Barlow Condensed',system-ui,sans-serif}
 #banner .s{color:var(--spear)}
 #banner .w{color:var(--wall)}
-#banner .x{color:var(--crawler)}#banner .h{color:var(--hand)}#banner .b{color:var(--ball)}#banner .l{color:var(--laser)}#banner .m{color:var(--mirror)}#banner .q{color:var(--bear)}
+#banner .x{color:var(--crawler)}#banner .h{color:var(--hand)}#banner .b{color:var(--ball)}#banner .l{color:var(--laser)}#banner .m{color:var(--mirror)}#banner .q{color:var(--bear)}#banner .z{color:#c99400}
 #banner em{font:600 15px/1 Barlow,system-ui,sans-serif;font-style:normal}
 @keyframes ban{0%{opacity:0;transform:scale(1.12)}12%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0}}
 #over{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;background:radial-gradient(circle,#ffffffcc,#eef2f3f4)}
@@ -172,7 +172,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 @keyframes seam{50%{opacity:.35}}
 .tip{margin:8px 0 0;font:800 18px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--you);animation:seam 1.1s ease-in-out infinite}
 .tip[hidden]{display:none}
-.atile.at-Na{--c:#e39b16}.atile.at-Cl{--c:#3f9c12}.atile.at-Si{--c:#1aa3bb}.atile.at-O{--c:#e0464f}.atile.at-H{--c:#5b7cfa}.atile.at-F{--c:#a89a12}.atile.at-C{--c:#4b5563}.atile.at-Ag{--c:#8796a6}
+.atile.at-Na{--c:#e39b16}.atile.at-Cl{--c:#3f9c12}.atile.at-Si{--c:#1aa3bb}.atile.at-O{--c:#e0464f}.atile.at-H{--c:#5b7cfa}.atile.at-F{--c:#a89a12}.atile.at-C{--c:#4b5563}.atile.at-Li{--c:#c81e4a}.atile.at-Ag{--c:#8796a6}
 .loot.bp{background:linear-gradient(160deg,#eef5ff,#dbe9ff);box-shadow:0 0 0 1.5px #8fb6ef,0 12px 26px #1c2a311c}.loot.bp .card-ic{width:56px;height:64px}.loot.bp .q{font-size:17px;letter-spacing:.06em;text-transform:uppercase;color:#2f5fa8}
 .dcard.off{opacity:.55}
 .atom{position:relative;flex:none;width:56px;height:56px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 34% 30%,#fff 0 18%,color-mix(in srgb,var(--c) 24%,#fff) 72%);box-shadow:inset 0 0 0 3px var(--c),0 5px 14px color-mix(in srgb,var(--c) 35%,transparent);color:color-mix(in srgb,var(--c) 72%,#000);font:800 22px/1 'Barlow Condensed',system-ui,sans-serif}
@@ -726,6 +726,8 @@ const C = {
   mDip: 0.35,                                          // M (Mirror): how deep the dip between its two peaks must be, against their height
   ringTurn: 290, ringGap: 0.45, ringAspect: 0.45,      // O (Bouncy Bomb): how far round it must turn (degrees), how near its ends must meet and how round it must be (fractions of its size)
   xMin: 0.07, xBend: 0.2, xWait: 0.8,                  // X (Acid Crawler): each stroke's length (fraction of width), how far it may curve, how long (s) the first stroke waits for the second
+  zLegs: 0.3, zTilt: 32, zStraight: 0.16,              // Z (Lithium Battery): its top and bottom strokes against its slant (across), how far they may lean from level (degrees), how straight each stroke must be
+  dissolve: 0.8, pudMax: 1500,                         // seconds a Salt Ninja Star must fly in water to dissolve and ionize it; the most puddles kept (water stays all game)
   aspectMin: 0.4, aspectMax: 0.75,
   reactMin: 0.28, reactMax: 0.5, botBlock: 0.5, botGuard: 0.25, botGapMin: 1.4, botGapMax: 2.8, botPen: 1.1, botWallErr: 10, botCrawl: 0.35, botHunt: 0.6, botHand: 0.22, botBall: 0.3, botLaser: 0.14, botMirror: 0.7, botBear: 0.6
 };
@@ -742,11 +744,16 @@ const CARDS = {
   // show: seconds it stays on screen afterwards (it does nothing more); aim: widest it can be aimed from straight ahead (degrees); reflect: the most times a shot can be turned back (a CO₂ laser)
   mirror: {name: 'Mirror', short: 'Mirror', formula: 'Ag', need: {Ag: 1}, stat: 'Width', lv: [70, 76, 82, 90], cd: 6, uses: 1},
   // uses: beams it turns back before it is gone (a silvered mirror)
-  bear: {name: 'Water Bearer', short: 'Bearer', formula: 'H₂O', need: {H: 2, O: 1}, stat: 'Trail', lv: [6, 7, 8, 9], rarity: 'Standard', cd: 9, speed: 0.075, size: 13, life: 14, climb: 0.55, drip: 8, wet: 10, look: 0.34},
+  bear: {name: 'Water Bearer', short: 'Bearer', formula: 'H₂O', need: {H: 2, O: 1}, stat: 'Trail', lv: [10, 11, 12, 13], rarity: 'Standard', cd: 9, speed: 0.075, size: 13, life: 14, climb: 0.55, drip: 8, wet: 10, look: 0.34},
   // a cub of living water: the W sets it down and a swipe from it sends it walking, any way at all. It climbs over any wall, turns back off the arena's sides and leaves a trail
   // of puddles. It and its puddles neutralize the other side's acid on touch: an Acid Crawler (however full) or a pool of its acid. A Salt Ninja Star or a bomb and a bear take each other out.
-  // lv: seconds each puddle lasts; speed: arena heights a second; size: its hit radius; life: seconds it walks before it soaks into the floor; climb: its speed on top of a wall, as a share;
-  // drip: arena units it walks between puddles; wet: a puddle's radius; look: how big it is drawn (arena units per sheet pixel)
+  // lv: a puddle's radius (puddles stay all game); speed: arena heights a second; size: its hit radius; life: seconds it walks before it soaks into the floor; climb: its speed on top of a wall, as a share;
+  // drip: arena units it walks between puddles; wet: a level 1 puddle's radius (for its path preview); look: how big it is drawn (arena units per sheet pixel)
+  battery: {name: 'Lithium Battery', short: 'Battery', formula: 'LiC₆', need: {Li: 1, C: 6}, stat: 'Shock', lv: [150, 165, 180, 200], rarity: 'Standard', cd: 12, radius: 70, reach: 24, chain: 52},
+  // lithium tucked into graphite: the Z sets it down and it stays there all game, its charge radius drawn round it. When ionized water (a Salt Ninja Star dissolved in a Water
+  // Bearer's water) is inside that radius it discharges: everything within reach of that water, on both sides, is destroyed, and the shock jumps on from each thing it destroys
+  // to anything within chain of it. Silica Walls (and batteries) are never shocked and never carry it. A player whose end it reaches takes lv damage, whoever placed the battery.
+  // radius: its charge radius; reach: how far the shock reaches out of the water; chain: how far it jumps from one thing it destroyed to the next
   crawler: {name: 'Acid Crawler', short: 'Crawler', formula: 'HF', need: {H: 1, F: 1}, stat: 'Blast', lv: [60, 66, 72, 80], cd: 10, speed: 0.085, size: 11, climb: 0.45, feed: 2.4, radius: 62, zone: 7, bite: 10, boom: 60, stride: 22, look: 1.15},
   // speed: arena heights a second; size: its hit radius; climb: seconds to get on top of a wall; feed: seconds to eat a whole wall (a wall's worth fills it up);
   // radius: the acid a full one bursts into (a wall is 80 wide); zone: seconds no wall can stand in that acid; bite: damage when it reaches the far end empty; boom: when it gets there full
@@ -756,17 +763,17 @@ const CARDS = {
 };
 CARDS.ball.cd = CARDS.spear.cd * CARDS.ball.cdK;                       // half the star's reload...
 CARDS.ball.lv = CARDS.spear.lv.map(v => Math.round(v * CARDS.ball.dmgK));   // ...and a third of its damage, at every level
-const KINDS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear'];   // every playable card; the order is part of the duel protocol
-const CRAFT = ['spear', 'wall', 'ball', 'crawler', 'hand', 'laser', 'mirror', 'bear'];   // the cards with a recipe and upgrades (the crawler and the hand need their blueprint first)
+const KINDS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery'];   // every playable card; the order is part of the duel protocol
+const CRAFT = ['spear', 'wall', 'ball', 'crawler', 'hand', 'laser', 'mirror', 'bear', 'battery'];   // the cards with a recipe and upgrades (the crawler and the hand need their blueprint first)
 const UPGRADE = [2, 4, 10];                             // copies it takes to go from level 1→2, 2→3, 3→4
 const MAXLV = 4;
-const MATS = {Na: 'Sodium', Cl: 'Chlorine', Si: 'Silicon', O: 'Oxygen', H: 'Hydrogen', F: 'Fluorine', C: 'Carbon', Ag: 'Silver'};
+const MATS = {Na: 'Sodium', Cl: 'Chlorine', Si: 'Silicon', O: 'Oxygen', H: 'Hydrogen', F: 'Fluorine', C: 'Carbon', Ag: 'Silver', Li: 'Lithium'};
 const CHESTS = [null,             // one for each training game: elements, and a blueprint for the next card
   {mats: {Na: 2, Cl: 2, Si: 2, O: 4, H: 1, F: 1}, bp: 'crawler'},   // game 1: two star and two wall copies (both upgrades), and just enough to create the Acid Crawler
   {mats: {Na: 4, Cl: 4, Si: 4, O: 8, H: 10, F: 2, C: 5}, bp: 'hand'},   // game 2: the Rubber Hand (5 C + 8 H), and two crawler copies for its first upgrade
   {mats: {Na: 4, Cl: 4, Si: 4, O: 10, H: 8, F: 2, C: 6, Ag: 1}, bp: ['laser', 'mirror']},   // game 3: the Laser Cannon (1 C + 2 O) and the Mirror (1 Ag), and a hand copy (5 C + 8 H)
   {mats: {Na: 6, Cl: 6, Si: 6, O: 12, H: 10, F: 4, C: 6, Ag: 3}, bp: null},   // game 4: copies of everything, to upgrade before the final test
-  {mats: {Na: 6, Cl: 6, Si: 6, O: 13, H: 22, F: 4, C: 10, Ag: 4}, bp: ['ball', 'bear']}];   // game 5, the final test: plenty to level up with, and two bonus cards (4 C + 6 H, and 2 H + 1 O)
+  {mats: {Na: 6, Cl: 6, Si: 6, O: 13, H: 22, F: 4, C: 22, Ag: 4, Li: 2}, bp: ['ball', 'bear', 'battery']}];   // game 5, the final test: plenty to level up with, and three bonus cards (4 C + 6 H, 2 H + 1 O, and two of 1 Li + 6 C)
 const AFTER = [null, 'craft', 'make', 'makeL', 'match5', 'done'];   // where the guide goes once each chest is open
 const EL = {                                             // how each construct looks
   spear: {main: '#4f7db3', dark: '#2a4d78', rgb: '79,125,179', name: 'Salt Ninja Star'},   // the 'spear' card: a spinning ninja star of salt crystal
@@ -777,7 +784,9 @@ const EL = {                                             // how each construct l
   ball: {main: '#f0285f', dark: '#8f0f35', rgb: '240,40,95', name: 'Bouncy Bomb'},
   laser: {main: '#12c8f0', dark: '#0a6f8c', rgb: '18,200,240', name: 'Laser Cannon'},
   mirror: {main: '#b9c8d8', dark: '#4f6275', rgb: '185,200,216', name: 'Mirror'},
-  bear: {main: '#1f8ef0', dark: '#0b4f9a', rgb: '31,142,240', name: 'Water Bearer'}   // a cub of living water, and its puddles
+  bear: {main: '#1f8ef0', dark: '#0b4f9a', rgb: '31,142,240', name: 'Water Bearer'},   // a cub of living water, and its puddles
+  battery: {main: '#f2b705', dark: '#8a6200', rgb: '242,183,5', name: 'Lithium Battery'},   // its charge, and the lightning
+  ion: {main: '#22d3ee', dark: '#0e7490', rgb: '34,211,238', name: 'Ionized water'}         // water with salt dissolved in it: it conducts
 };
 // The Acid Crawler in play: the Meshy "Emerald Venom Spider" model, rigged and rendered walking (8 frames), standing still, and its abdomen alone (dull and glowing),
 // seen from behind (row 0: your crawlers walk away from you) and from the front (row 1: theirs walk at you). anchors: where its feet stand, where the abdomen joins, the abdomen's middle.
@@ -803,7 +812,7 @@ const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let H = 640, S = 1, dpr = 1, floor = null, G = null, manual = false, botOn = true, paused = false, drawing = null;
 let rec = {w: 0, l: 0}, muted = false, myName = '';
 // your profile: where you are in the first run, the chest, materials, card copies and levels (saved in localStorage)
-const ob0 = () => ({v: 6, step: 'spear', got: false, won: 0, opened: 0, chest: 0, mats: {Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0}, copies: {spear: 0, wall: 0, crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0}, lvl: {spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1}, own: {spear: 1, wall: 1, crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0}, bp: {crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0}, old: false});
+const ob0 = () => ({v: 7, step: 'spear', got: false, won: 0, opened: 0, chest: 0, mats: {Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0, Li: 0}, copies: {spear: 0, wall: 0, crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0, battery: 0}, lvl: {spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1}, own: {spear: 1, wall: 1, crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0, battery: 0}, bp: {crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0, battery: 0}, old: false});
 let ob = ob0(), scr = 'arena';
 const T = {mode: null, step: null, clock: 0, hint: null, hintT: 0, after: null, lane: null, botNext: 0, fire: 0, slow: 1, idle: 0, quiet: 0, hold: 0, endAct: null, thrown: false, replay: false};
 const STEPS = ['spear', 'wall', 'match', 'chest', 'craft', 'upgrade', 'create', 'crawl', 'match2', 'make', 'hand', 'match3', 'makeL', 'laser', 'match4', 'match5', 'done'];
@@ -816,7 +825,7 @@ const cnt = v => Math.max(0, Math.min(9999, Math.floor(+v || 0)));
 function loadOb(o) {             // only known steps and sane counts, so a damaged save can't hand out extra materials
   const n = ob0();
   let ball = false;
-  if (![2, 3, 4, 5, 6].includes(o.v)) {  // a save from before the two-card update: keep its elements, learn the new moves
+  if (![2, 3, 4, 5, 6, 7].includes(o.v)) {  // a save from before the two-card update: keep its elements, learn the new moves
     n.old = true;
     if (o.atoms) { n.mats.Si = cnt(o.atoms.Si); n.mats.O = cnt(o.atoms.O); }
     return n;
@@ -830,7 +839,7 @@ function loadOb(o) {             // only known steps and sane counts, so a damag
     if (n.opened) { n.mats.H += 1; n.mats.F += 1; }
   } else {
     n.won = clamp(cnt(o.won), 0, o.v === 3 ? 3 : CHESTS.length - 1); n.opened = clamp(cnt(o.opened), 0, n.won);
-    for (const k of ['crawler', 'hand', 'ball', 'laser', 'mirror', 'bear']) n.own[k] = o.own && o.own[k] ? 1 : 0;
+    for (const k of ['crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery']) n.own[k] = o.own && o.own[k] ? 1 : 0;
     if (o.v === 3 && n.opened >= 3) { n.won = n.opened = CHESTS.length - 1; n.step = 'done'; for (const k of ['ball', 'laser', 'mirror']) n.own[k] = 1; }   // finished the old three-lesson training, when these were starter cards: still finished, still yours
     if (o.v === 4) {             // v34's training had a Rubber Ball game before the laser's. The chests match up to the hand's; the laser is game 4 now, then the final test
       const op = n.opened; ball = op >= 3;
@@ -841,6 +850,7 @@ function loadOb(o) {             // only known steps and sane counts, so a damag
     }
   }
   if (o.v < 6 && n.opened >= CHESTS.length - 1) { n.mats.H += 2; n.mats.O += 1; }   // the final chest now also holds the Water Bearer's atoms: a save that opened it before gets them, once
+  if (o.v < 7 && n.opened >= CHESTS.length - 1) { n.mats.Li += 2; n.mats.C += 12; }   // ...and the Lithium Battery's (its blueprint comes with the chest, below)
   for (const k in n.bp) n.bp[k] = CHESTS.some((c, i) => c && i <= n.opened && [].concat(c.bp || []).includes(k)) ? 1 : 0;   // a blueprint comes with its chest, and a card needs its blueprint
   if (ball) n.bp.ball = 1;   // a ball made in v34's training stays yours
   for (const k in n.bp) if (!n.bp[k]) { n.own[k] = 0; n.copies[k] = 0; n.lvl[k] = 1; }
@@ -955,6 +965,22 @@ function gesture(raw, s) {
       const p = out(P1); return {card: 'laser', x: p.x, y: p.y};
     }
   }
+  {                               // Z : across, back the other way on a slant, across again (a Lithium Battery), set at its middle. Either way round: it's a lightning bolt
+    const zp = resample(raw, 40), A = zp[0], B = zp[zp.length - 1], AB = Math.max(dist(A, B), 1e-6), vx = (B.x - A.x) / AB, vy = (B.y - A.y) / AB;
+    let i1 = 0, i2 = 0, s1 = 0, s2 = 0;
+    zp.forEach((p, i) => { const sd = (p.x - A.x) * vy - (p.y - A.y) * vx; if (sd > s1) { s1 = sd; i1 = i; } if (sd < s2) { s2 = sd; i2 = i; } });   // its two corners, one each side of the line from end to end
+    const j1 = Math.min(i1, i2), j2 = Math.max(i1, i2);
+    if (j1 > 2 && j2 < zp.length - 3 && j2 - j1 > 3 && Math.min(s1, -s2) >= 0.18 * AB) {
+      const P1 = zp[j1], P2 = zp[j2], tl = (U, V) => Math.atan2(Math.abs(V.y - U.y), Math.abs(V.x - U.x)) / DEG;
+      const straight = (U, V, a0, a1) => { const L = Math.max(dist(U, V), 1e-6); let m2 = 0; for (let i = a0; i <= a1; i++) m2 = Math.max(m2, Math.abs((zp[i].x - U.x) * (V.y - U.y) - (zp[i].y - U.y) * (V.x - U.x)) / L); return m2 <= C.zStraight * L; };
+      const dx0 = P1.x - A.x, dx1 = P2.x - P1.x, dx2 = B.x - P2.x;
+      if (straight(A, P1, 0, j1) && straight(P1, P2, j1, j2) && straight(P2, B, j2, zp.length - 1) && tl(A, P1) <= C.zTilt && tl(P2, B) <= C.zTilt && tl(P1, P2) >= 22 && tl(P1, P2) <= 78 &&
+          Math.sign(dx0) === Math.sign(dx2) && Math.sign(dx1) === -Math.sign(dx0) && Math.min(Math.abs(dx0), Math.abs(dx2)) >= C.zLegs * Math.abs(dx1)) {
+        const bb = bbox(zp), sz = Math.max(bb.w, bb.h);
+        if (sz >= C.spearMin * C.W) { if (sz > C.spearMax * C.W) return {bad: 'Too big'}; return {card: 'battery', x: bb.x0 + bb.w / 2, y: bb.y0 + bb.h / 2}; }
+      }
+    }
+  }
   if (top >= C.peak * c && tilt <= C.spearTilt && -low <= C.peakLow * top) {   // M : up, down, up, down, both peaks toward the enemy (a Mirror)
     const th = 0.25 * top, ex = []; let rise = true, ref = hs[0], ri = 0;
     for (let i = 1; i < hs.length; i++) {
@@ -1023,11 +1049,11 @@ function readMark(s, pts, noX) {  // a finished stroke, read together with the o
 
 // ---------- game state ----------
 const slots0 = () => Array(C.slots).fill(null);
-function side(s) { return {side: s, hp: C.hp, slots: slots0(), lv: {spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1}, walls: [], hurt: 0, impacts: [], full: 0}; }
+function side(s) { return {side: s, hp: C.hp, slots: slots0(), lv: {spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1}, walls: [], hurt: 0, impacts: [], full: 0}; }
 function reset(seed) {
   rs = seed == null ? (Math.random() * 2 ** 31) | 0 : seed | 0;
-  G = {t: 0, phase: 'play', winner: null, ko: 0, p: side('p'), b: side('b'), shots: [], acids: [], melts: [], crawlers: [], hands: [], lasers: [], mirrors: [], beams: [], bears: [], puds: [], xp: {p: null, b: null}, fx: [], rings: [], texts: [], inks: [],
-    shake: 0, stop: 0, nid: 1, bot: {next: 1.4 + rr(0, 0.5), pen: null, lastX: null, easy: false, deck: {crawler: !!ob.own.crawler, hand: !!ob.own.hand, ball: !!ob.own.ball, laser: !!ob.own.laser, mirror: !!ob.own.mirror, bear: !!ob.own.bear}}, log: []};
+  G = {t: 0, phase: 'play', winner: null, ko: 0, p: side('p'), b: side('b'), shots: [], acids: [], melts: [], crawlers: [], hands: [], lasers: [], mirrors: [], beams: [], bears: [], puds: [], cells: [], bolts: [], xp: {p: null, b: null}, fx: [], rings: [], texts: [], inks: [],
+    shake: 0, stop: 0, nid: 1, bot: {next: 1.4 + rr(0, 0.5), pen: null, lastX: null, easy: false, deck: {crawler: !!ob.own.crawler, hand: !!ob.own.hand, ball: !!ob.own.ball, laser: !!ob.own.laser, mirror: !!ob.own.mirror, bear: !!ob.own.bear, battery: false}}, log: []};   // the bot never uses the battery
   if (PR) G.bot.sk = PR;                       // practice keeps its bot through rematches
   G.p.lv = Object.assign({}, ob.lvl);         // your upgrades apply in every match
   if (net.role && net.foeLv) G.b.lv = Object.assign({}, net.foeLv);
@@ -1061,7 +1087,7 @@ const r3 = v => Math.round(v * 1000) / 1000;
 function cast(f, card, x, y) {
   if (net.role === 'guest') return f === G.p && netCast(card, f, x, y);   // in a duel the host's phone decides
   if (G.phase !== 'play' || !CARDS[card] || !take(f, card)) return false;
-  return card === 'spear' || card === 'ball' ? spear(f, x, y, card) : card === 'laser' ? cannon(f, x, y) : card === 'mirror' ? mirror(f, x, y) : card === 'wall' ? wall(f, x, y) : card === 'hand' ? hand(f, x, y) : card === 'bear' ? waterBear(f, x, y) : crawler(f, x, y);
+  return card === 'spear' || card === 'ball' ? spear(f, x, y, card) : card === 'laser' ? cannon(f, x, y) : card === 'mirror' ? mirror(f, x, y) : card === 'wall' ? wall(f, x, y) : card === 'hand' ? hand(f, x, y) : card === 'bear' ? waterBear(f, x, y) : card === 'battery' ? battery(f, x, y) : crawler(f, x, y);
 }
 function spear(f, x, y, el = 'spear') {   // the ^ makes a star (the O a ball) that waits, still, where it was drawn, for as long as you like: it hits nothing until you throw it
   const [lo, hi] = half(f);
@@ -1137,7 +1163,7 @@ function ridgeLift(w) {           // how far up a bear on top of this wall is dr
   const r = ridgeBox(w.x1, w.x2, w.y);
   return Math.max(0, r.h * 0.74 * Math.min(1, wallUp(w.age)) * (1 - 0.45 * wallEat(w)) - (r.foot - w.y));
 }
-const splashPud = (x, y, own, life, r) => { G.puds.push({x, y, own, t: 0, life, r, seed: fr(0, 9)}); if (G.puds.length > 400) G.puds.shift(); };
+const splashPud = (x, y, own, r, b) => { G.puds.push({x, y, own, t: 0, r, seed: fr(0, 9), bid: b ? b.id : null, ion: !!(b && b.ion)}); if (G.puds.length > C.pudMax) G.puds.shift(); };   // it stays all game; an ionized bear leaves ionized water
 function bearStep(b, dt, live) {  // it walks on (up and over walls, off the sides) and drips; what it touches, the host decides
   if (b.st === 'gone') return;
   const K = CARDS.bear, w = wallUnder(b.x, b.y, K.size * 0.6);
@@ -1146,7 +1172,7 @@ function bearStep(b, dt, live) {  // it walks on (up and over walls, off the sid
     const v = K.speed * H * dt * (w ? K.climb : 1);
     b.x += b.ux * v; b.y += b.uy * v; b.walk += v;
     if (b.x < K.size && b.ux < 0 || b.x > C.W - K.size && b.ux > 0) { b.ux = -b.ux; b.x = clamp(b.x, K.size, C.W - K.size); }   // the arena's side: it turns back
-    if (!w && (b.drip += v) >= K.drip) { b.drip = 0; splashPud(b.x + fr(-1.5, 1.5), b.y + fr(-1, 1), b.own, b.wet, K.wet * fr(0.85, 1.15)); }   // a puddle on the floor behind it
+    if (!w && (b.drip += v) >= K.drip) { b.drip = 0; splashPud(b.x + fr(-1.5, 1.5), b.y + fr(-1, 1), b.own, b.wet * fr(0.85, 1.15), b); }   // a puddle on the floor behind it
   }
   b.lift += ((w ? ridgeLift(w) : 0) - b.lift) * Math.min(1, dt * 12);   // up onto a wall and down the other side (drawn only)
   if (net.role === 'guest' || !live) return;
@@ -1157,12 +1183,11 @@ function bearStep(b, dt, live) {  // it walks on (up and over walls, off the sid
   }
   for (const a of G.acids) if (a.own !== b.own && !a.gone && acidLive(a) && Math.hypot(a.x - b.x, a.y - b.y) <= a.r + K.size * 0.5) neutralize(a, 'acid', b);   // a pool of their acid
   if (b.st !== 'walk') return;
-  if (b.y < C.base + 6 || b.y > H - C.base - 6) return bearGone(b, 1);   // it walked into an end: it splashes against the barrier
+  if (b.y < C.base + 6 || b.y > H - C.base - 6) return bearGone(b, 1);   // it walked into an end: it melts into the trail it made
   if (b.t >= K.life) bearGone(b, 2);   // it has walked as far as it can: it soaks into the floor
 }
-function wetStep(dt, live) {      // the puddles dry up; on the host, the other side's crawlers that walk into one and acid pools one reaches are neutralized
+function wetStep(dt, live) {      // the puddles stay all game; on the host, the other side's crawlers that walk into one and acid pools one reaches are neutralized
   for (const q of G.puds) q.t += dt;
-  G.puds = G.puds.filter(q => q.t < q.life);
   if (net.role === 'guest' || !live) return;
   for (const q of G.puds) {
     for (const c of G.crawlers) if (c.st === 'crawl' && c.own !== q.own && Math.hypot(c.x - q.x, c.y - q.y) <= q.r + CARDS.crawler.size * 0.5) neutralize(c, 'crawler', q);
@@ -1180,9 +1205,9 @@ function neutralize(o, kind, by) {   // water meets the other side's acid: it fi
 }
 function bearGone(b, how, d) {    // how: 0 a star (or bomb) took it out, and went with it; 1 it walked into an end; 2 it walked as far as it can. Its water splashes down where it was
   b.st = 'gone';
-  splashPud(b.x, b.y, b.own, b.wet, CARDS.bear.wet * 1.5);
+  splashPud(b.x, b.y, b.own, b.wet * 1.5, b);
   log('beargone', {own: b.own, id: b.id, how, shot: d ? d.id : undefined, x: +b.x.toFixed(1), y: +b.y.toFixed(1)}); netEv('x', b.own, r1(b.x), r1(b.y), how, b.wet);
-  fxBearGone(b.x, b.y - b.lift, how);
+  fxBearGone(b.x, b.y - b.lift, how, b);
 }
 function bearRoute(x, y, ux, uy) {   // where a bear sent this way would walk (off the sides; walls only slow it), until an end or as far as it can go
   const K = CARDS.bear, out = [{x, y}], step = 6;
@@ -1193,6 +1218,113 @@ function bearRoute(x, y, ux, uy) {   // where a bear sent this way would walk (o
     if (y < C.base + 6 || y > H - C.base - 6) break;
   }
   return out;
+}
+// ---------- Lithium Battery: a Salt Ninja Star that flies far enough through water dissolves in it and ionizes it; ionized water inside a battery's charge radius
+// discharges the battery. The shock runs through all the ionized water joined up with what is in reach and destroys everything near that water, jumping on from each
+// thing it destroys. Silica Walls (and batteries) never take it and never carry it. A player whose end it reaches is hurt, whoever placed the battery ----------
+function battery(f, x, y) {      // the Z sets a battery down where it was drawn: it stays there all game
+  const [lo, hi] = half(f);
+  x = clamp(x, 16, C.W - 16); y = clamp(y, lo + 14, hi - 6);
+  const c = {id: G.nid++, own: f.side, kind: 'battery', x, y, r: CARDS.battery.radius, dmg: stat('battery', f.lv.battery || 1), born: G.t, seed: fr(0, 9)};
+  G.cells.push(c);
+  fxCell(x, y, f.side);
+  log('battery', {own: f.side, id: c.id, x: +x.toFixed(1), y: +y.toFixed(1), dmg: c.dmg}); netEv('Y', f.side, r1(x), r1(y));
+  return true;
+}
+function pudHit(x, y, m = 0) {     // a puddle (either side's) within m of covering (x, y)
+  for (const q of G.puds) if (Math.abs(q.x - x) <= q.r + m && Math.hypot(q.x - x, q.y - y) <= q.r + m) return q;
+  return null;
+}
+function saltStep(d, dt) {        // a Salt Ninja Star in water dissolves a little at a time; all dissolved, it ionizes the water it is in and is gone (true)
+  if (!pudHit(d.x, d.y, C.shotR * 0.5)) return false;
+  if (fr(0, 1) < dt * 40) spawn({kind: 'drop', col: fr(0, 1) < 0.5 ? '#ffffff' : '#bff4ff', x: d.x + fr(-6, 6), y: d.y + fr(-6, 6), vx: fr(-20, 20), vy: fr(-30, 0), drag: 3, life: fr(0.25, 0.45), size: fr(1, 2)});   // its salt fizzing away
+  if (net.role === 'guest') return false;   // the host decides how much of it is left
+  const was = d.sol || 0; d.sol = Math.min(1, was + dt / C.dissolve);
+  if (!was) log('dissolve', {own: d.own, id: d.id, x: +d.x.toFixed(1), y: +d.y.toFixed(1)});
+  if (d.sol < 1) return false;
+  const W = ionize(d.x, d.y, C.shotR + 4);
+  log('ionize', {own: d.own, id: d.id, x: +d.x.toFixed(1), y: +d.y.toFixed(1), puddles: W ? W.size : 0, bears: G.bears.filter(b => b.ion && b.st !== 'gone').map(b => b.id)});
+  netEv('I', d.own, r1(d.x), r1(d.y));
+  return true;
+}
+function waterOf(seeds, ion) {      // the puddles joined (touching) to these: all of them, or (ion) only ionized ones, in order outward, each with the one it was reached from
+  const par = new Map(seeds.map(q => [q, null])), dep = new Map(seeds.map(q => [q, 0])), list = [...seeds];
+  for (let i = 0; i < list.length; i++) {
+    const q = list[i];
+    for (const o of G.puds) if (!par.has(o) && (!ion || o.ion) && Math.abs(o.x - q.x) <= o.r + q.r && Math.hypot(o.x - q.x, o.y - q.y) <= (o.r + q.r) * 0.95) { par.set(o, q); dep.set(o, dep.get(q) + 1); list.push(o); }
+  }
+  return {list, par, dep, seeds};
+}
+function ionize(x, y, m) {          // the salt is all dissolved: every puddle joined to the one at (x, y) turns ionized, and so does the water bear that made them, if it's still there
+  const q0 = pudHit(x, y, m); if (!q0) return null;
+  const body = new Set(waterOf([q0], false).list), ids = new Set();
+  for (const q of body) { q.ion = true; if (q.bid != null) ids.add(q.bid); }
+  for (const b of G.bears) if (b.st !== 'gone' && (ids.has(b.id) || [...body].some(q => Math.hypot(q.x - b.x, q.y - b.y) <= q.r + CARDS.bear.size))) b.ion = true;
+  fxIonize(body, x, y);
+  return body;
+}
+function ionWater(c) {              // the ionized water a battery reaches: what is inside its charge radius (and round an ionized bear inside it), and all the ionized water joined to that
+  const K = CARDS.bear, seeds = G.puds.filter(q => q.ion && Math.hypot(q.x - c.x, q.y - c.y) <= c.r + q.r * 0.5);
+  for (const b of G.bears) if (b.ion && b.st !== 'gone' && Math.hypot(b.x - c.x, b.y - c.y) <= c.r + K.size) seeds.push({x: b.x, y: b.y, r: K.size, ion: true});   // the bear itself is ionized water
+  return waterOf(seeds, true);
+}
+const ionReach = c => G.puds.some(q => q.ion && Math.hypot(q.x - c.x, q.y - c.y) <= c.r + q.r * 0.5) || G.bears.some(b => b.ion && b.st !== 'gone' && Math.hypot(b.x - c.x, b.y - c.y) <= c.r + CARDS.bear.size);
+function shockables() {             // everything a shock can destroy, where it is and how big: never a wall, never a battery
+  const o = [];
+  for (const c of G.crawlers) if (c.st !== 'gone') { const p = crawlPos(c); o.push({kind: 'crawler', o: c, x: p.x, y: p.y, r: CARDS.crawler.size}); }
+  for (const b of G.bears) if (b.st !== 'gone') o.push({kind: 'bear', o: b, x: b.x, y: b.y - 6 - b.lift, r: CARDS.bear.size});
+  for (const d of G.shots) if (!d.dead) o.push({kind: 'shot', o: d, x: d.x, y: d.staged ? d.y - 13 : d.y, r: d.el === 'ball' ? CARDS.ball.r : C.shotR});
+  for (const h of G.hands) if (!h.gone) o.push({kind: 'hand', o: h, x: h.x, y: h.y, r: 16});
+  for (const c of G.lasers) if (c.st !== 'gone') o.push({kind: 'laser', o: c, x: c.x, y: c.y, r: 13});
+  for (const m of G.mirrors) o.push({kind: 'mirror', o: m, x: m.x, y: m.y, r: m.w / 2});
+  for (const a of G.acids) if (!a.gone && acidLive(a)) o.push({kind: 'acid', o: a, x: a.x, y: a.y, r: a.r});
+  return o;
+}
+function shockOne(n, c) {           // a shock destroys it where it is
+  const o = n.o;
+  if (n.kind === 'crawler' || n.kind === 'bear') o.st = 'gone';
+  else if (n.kind === 'shot') { o.dead = true; G.shots = G.shots.filter(d => d !== o); }
+  else if (n.kind === 'hand') { if (!o.gone) snap(o); }
+  else if (n.kind === 'laser') { o.st = 'gone'; G.lasers = G.lasers.filter(q => q !== o); }
+  else if (n.kind === 'mirror') G.mirrors = G.mirrors.filter(q => q !== o);
+  else if (n.kind === 'acid') { o.gone = true; G.acids = G.acids.filter(a => a !== o); }
+  log('shock', {what: n.kind, el: o.el, id: o.id, own: o.own, x: +n.x.toFixed(1), y: +n.y.toFixed(1), by: c.id});
+}
+function discharge(c) {             // ionized water in reach: one shock, resolved at once, and the water it ran through is plain water again
+  const K = CARDS.battery, W = ionWater(c), nodes = shockables(), hits = [], got = new Set(), ends = [];
+  if (!W.list.length) return false;
+  for (const n of nodes) {          // what the water reaches
+    let best = null, bd = K.reach;
+    for (const q of W.list) { const g = Math.hypot(n.x - q.x, n.y - q.y) - n.r - q.r; if (g <= bd) { bd = g; best = q; } }
+    if (best) { hits.push({n, from: best, hop: 0, dep: W.dep.get(best) || 0}); got.add(n); }
+  }
+  for (let i = 0; i < hits.length; i++) {   // and on from each thing it destroys to whatever is close to that (walls are never in the list, so it can't jump through one)
+    const m = hits[i].n;
+    for (const n of nodes) if (!got.has(n) && Math.hypot(n.x - m.x, n.y - m.y) - n.r - m.r <= K.chain) { hits.push({n, from: m, hop: hits[i].hop + 1, dep: hits[i].dep}); got.add(n); }
+  }
+  for (const f of [G.p, G.b]) {     // a player whose end the water, or something it destroyed, comes near enough to
+    const ly = barrierY(f); let best = null, bd = Infinity;
+    for (const q of W.list) { const g = Math.abs(q.y - ly) - q.r - K.reach; if (g <= 0 && g < bd) { bd = g; best = {x: q.x, y: q.y, dep: W.dep.get(q) || 0, hop: 0}; } }
+    for (const h of hits) { const g = Math.abs(h.n.y - ly) - h.n.r - K.chain; if (g <= 0 && g < bd) { bd = g; best = {x: h.n.x, y: h.n.y, dep: h.dep, hop: h.hop + 1}; } }
+    if (best) ends.push({f, x: best.x, from: best});
+  }
+  log('discharge', {own: c.own, id: c.id, x: +c.x.toFixed(1), y: +c.y.toFixed(1), water: W.list.length, hits: hits.map(h => h.n.kind), ends: ends.map(e => e.f.side)});
+  for (const q of W.list) { q.ion = false; q.zt = G.t; }   // spent: plain water again
+  for (const h of hits) shockOne(h.n, c);
+  G.crawlers = G.crawlers.filter(o => o.st !== 'gone'); G.bears = G.bears.filter(o => o.st !== 'gone'); G.hands = G.hands.filter(h => !h.gone);
+  c.zt = G.t;
+  const pts = hits.map(h => ({x: h.n.x, y: h.n.y, kind: h.n.kind, from: h.from, dep: h.dep, hop: h.hop}));
+  fxDischarge(c, W, pts, ends);
+  netEv('Z', c.own, r1(c.x), r1(c.y), pts.map(p => [p.x, p.y]).concat(ends.map(e => [e.x, barrierY(e.f)])).slice(0, 16).flat().map(r1));
+  for (const e of ends) hurt(e.f, c.dmg, e.x, {own: c.own, id: c.id, by: 'battery'});
+  return true;
+}
+function cellStep(dt, live) {       // lightning fades; ionized water crackles; on the host, a battery that ionized water reaches discharges
+  for (const o of G.bolts) o.t += dt;
+  G.bolts = G.bolts.filter(o => o.t < o.life);
+  ionFx(dt);
+  if (net.role === 'guest' || !live) return;
+  for (const c of G.cells) if (ionReach(c)) discharge(c);
 }
 function laserStep(c, dt, live) { // charging: when the charge is full the host fires it
   if (c.st !== 'charge') return;
@@ -1597,12 +1729,55 @@ function fxNeutral(x, y, r, what) {   // water meets acid: a hiss of steam, and 
   say(x, y - (what === 'acid' ? Math.min(r, 40) : 24), 'Neutralized!', EL.bear.dark, what === 'acid' ? 19 : 17);
   sfx('hiss');
 }
-function fxBearGone(x, y, how) {  // 0: a star took it out (and went with it); 1: it splashed against an end; 2: it soaked into the floor
-  ring(x, y, EL.bear.main, 4, how === 2 ? 22 : 34, 0.35, 3);
-  for (let i = 0; i < (how === 2 ? 6 : 16); i++) { const a = fr(0, 6.28), v = fr(50, how === 2 ? 70 : 170); spawn({kind: 'drop', col: i % 3 ? EL.bear.main : '#bfe6ff', x, y: y - 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 3.5, life: fr(0.3, 0.55), size: fr(1.4, 3)}); }
+function fxBearGone(x, y, how, b) {  // 0: a star took it out (and went with it); 1: it reached an end and melts into its trail; 2: it soaked into the floor
+  if (how === 1 && b) { const M = BEARM, a = Math.atan2(b.uy, b.ux); spawn({kind: 'bearmelt', x, y, life: 0.8, i: ((Math.round((a / DEG - 90) / (360 / M.dirs)) % M.dirs) + M.dirs) % M.dirs, ion: !!b.ion}); }   // it slumps and runs into the water
+  ring(x, y, EL.bear.main, 4, how === 2 ? 22 : how === 1 ? 28 : 34, 0.35, 3);
+  for (let i = 0; i < (how === 2 ? 6 : how === 1 ? 10 : 16); i++) { const a = fr(0, 6.28), v = fr(50, how === 2 ? 70 : 170); spawn({kind: 'drop', col: i % 3 ? EL.bear.main : '#bfe6ff', x, y: y - 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 3.5, life: fr(0.3, 0.55), size: fr(1.4, 3)}); }
   if (!how) { burst('spear', x, y - 8, 8, 120); say(x, y - 26, 'Splashed!', EL.bear.dark, 16); }
-  else if (how === 1) say(x, y + (y < H / 2 ? 24 : -24), 'Splash!', EL.bear.dark, 15);
+  else if (how === 1) say(x, y + (y < H / 2 ? 24 : -24), 'Melted into its trail', EL.bear.dark, 14);
   sfx('splash');
+}
+function fxCell(x, y, s) {        // a battery set down: a click, a spark and a hum
+  ring(x, y, SIDE[s].main, 4, 26, 0.3, 2.5); ring(x, y, EL.battery.main, 8, CARDS.battery.radius, 0.45, 2);
+  for (let i = 0; i < 6; i++) spawn({kind: 'spark', x: x + fr(-10, 10), y: y - fr(4, 22), life: fr(0.12, 0.25), size: fr(4, 7), rot: fr(0, 6.28), col: EL.battery.main});
+  sfx('cell');
+}
+function fxIonize(body, x, y) {     // the last of the salt goes into the water: a flash, and the water lights up with sparks
+  ring(x, y, EL.ion.main, 4, 42, 0.45, 3); spawn({kind: 'flash', x, y, size: 76, life: 0.3, el: 'ion'});
+  burst('spear', x, y, 6, 70);
+  let i = 0; for (const q of body) if (i++ % 3 === 0) spawn({kind: 'spark', x: q.x + fr(-4, 4), y: q.y + fr(-3, 3), life: fr(0.15, 0.4), size: fr(3, 7), rot: fr(0, 6.28), col: i % 2 ? EL.ion.main : EL.battery.main});
+  say(x, y - 24, 'Ionized!', EL.ion.dark, 18); sfx('ion');
+}
+function ionFx(dt) {                // ionized water crackles: little sparks over it here and there, and round an ionized bear
+  if (reduce) return;
+  const ions = G.puds.filter(q => q.ion);
+  for (let k = Math.min(30, ions.length * 0.6) * dt; ions.length && fr(0, 1) < k; k--) {
+    const q = ions[(Math.random() * ions.length) | 0];
+    spawn({kind: 'spark', x: q.x + fr(-0.7, 0.7) * q.r, y: q.y + fr(-0.5, 0.5) * q.r, life: fr(0.1, 0.2), size: fr(3, 6), rot: fr(0, 6.28), col: fr(0, 1) < 0.5 ? EL.battery.main : EL.ion.main});
+  }
+  for (const b of G.bears) if (b.ion && b.st !== 'gone' && fr(0, 1) < dt * 9) spawn({kind: 'spark', x: b.x + fr(-10, 10), y: b.y - b.lift - fr(4, 26), life: fr(0.1, 0.2), size: fr(4, 7), rot: fr(0, 6.28), col: EL.battery.main});
+}
+function bolt(x0, y0, x1, y1, wait, w) { G.bolts.push({x0, y0, x1, y1, t: -wait, life: 0.45, w}); if (G.bolts.length > 260) G.bolts.shift(); }
+function fxShock(x, y, kind) {      // electrified: a white-hot flash, sparks and a puff of smoke
+  spawn({kind: 'flash', x, y, size: 56, life: 0.2, el: 'battery'});
+  for (let i = 0; i < 5; i++) spawn({kind: 'spark', x: x + fr(-8, 8), y: y + fr(-8, 8), life: fr(0.12, 0.25), size: fr(4, 8), rot: fr(0, 6.28), col: i % 2 ? EL.battery.main : EL.ion.main});
+  for (let i = 0; i < 4; i++) spawn({kind: 'steam', x: x + fr(-6, 6), y: y + fr(-6, 6), vx: fr(-15, 15), vy: fr(-40, -12), drag: 1.4, life: fr(0.45, 0.8), size: fr(4, 8)});
+  if (kind === 'crawler' || kind === 'bear' || kind === 'hand') say(x, y - 22, 'Shocked!', EL.battery.dark, 15);
+}
+function fxDischarge(c, W, pts, ends) {   // the shock: a bolt from the battery into the water, along all of it (outward, in a blink), and out to everything it destroyed
+  const maxD = W.list.reduce((m, q) => Math.max(m, W.dep.get(q) || 0), 1), at = d => 0.16 * d / maxD;
+  let s0 = null; for (const q of W.seeds) if (!s0 || Math.hypot(q.x - c.x, q.y - c.y) < Math.hypot(s0.x - c.x, s0.y - c.y)) s0 = q;
+  if (s0) bolt(c.x, c.y - 12, s0.x, s0.y, 0, 3);
+  for (const q of W.list) {
+    const d = W.dep.get(q) || 0;
+    if (d && d % 3 === 0) { let p = q; for (let i = 0; i < 3 && W.par.get(p); i++) p = W.par.get(p); bolt(p.x, p.y, q.x, q.y, at(d), 2); }
+    if (fr(0, 1) < 0.3) spawn({kind: 'spark', x: q.x + fr(-4, 4), y: q.y + fr(-3, 3), life: fr(0.15, 0.35), size: fr(4, 8), rot: fr(0, 6.28), col: EL.battery.main});
+  }
+  for (const p of pts) { bolt(p.from.x, p.from.y, p.x, p.y, at(p.dep || 0) + 0.05 * ((p.hop || 0) + 1), 2.4); fxShock(p.x, p.y, p.kind); }
+  for (const e of ends) bolt(e.from.x, e.from.y, e.x, barrierY(e.f), at(e.from.dep || 0) + 0.05 * ((e.from.hop || 0) + 1), 3.4);
+  spawn({kind: 'flash', x: c.x, y: c.y - 10, size: 120, life: 0.28, el: 'battery'}); ring(c.x, c.y, EL.battery.main, 6, c.r || CARDS.battery.radius, 0.35, 4);
+  c.zt = G.t; G.shake = Math.max(G.shake, 7);
+  say(c.x, c.y - 34, 'Discharge!', EL.battery.dark, 20); sfx('zap'); buzz(60);
 }
 function fxMirrorUp(x, y) { ring(x, y, '#ffffff', 4, 34, 0.3, 3); ring(x, y, EL.mirror.dark, 3, 22, 0.25, 1.5); sfx('mirror'); }
 function fxVapor(x, y, kind, o) { // burnt away by the beam
@@ -2112,10 +2287,12 @@ function update(dt, rdt) {
     if (net.role === 'guest' && d.el === 'ball' && d.held == null) { const r = CARDS.ball.r; if (d.x < r && d.vx < 0 || d.x > C.W - r && d.vx > 0) { d.vx = -d.vx; d.x = clamp(d.x, r, C.W - r); } }   // until the host's next word   // on the guest's phone the host decides every hit
     const out = d.x < -C.starR || d.x > C.W + C.starR;
     if (what || out || d.y < -60 || d.y > H + 60) { if (out && !what) log('out', {id: d.id, own: d.own}); d.dead = true; continue; }
+    if (d.el !== 'ball' && d.held == null && saltStep(d, dt)) { d.dead = true; continue; }   // dissolved in water: its salt ionized it
     d.emit += dt;
     while (d.emit > 1 / 24) { d.emit -= 1 / 24; if (d.el === 'ball') { if (d.held == null) spawn({kind: 'drop', col: '#8e8781', x: d.x, y: d.y, life: 0.26, size: 2.6}); continue; } const k = fr(14, 30) / Math.max(1, Math.hypot(d.vx || 0, d.vy)); spawn({kind: 'glint', x: d.x - (d.vx || 0) * k + fr(-3, 3), y: d.y - d.vy * k, life: fr(0.2, 0.4), size: fr(4, 6.5)}); }
   }
   G.shots = G.shots.filter(d => !d.dead);
+  cellStep(dt, live);              // after the stars move: a battery that ionized water reaches discharges
   G.hands = G.hands.filter(h => !h.gone);
   if (T.mode) { tutTick(dt); if (live) { if (tMatch()) { if (botOn) bot(dt); } else tutBot(dt); } }
   else if (live && botOn && !net.role) bot(dt);
@@ -2359,6 +2536,7 @@ function netCast(card, f, x, y) {  // the guest's cast: shown at once, sent unti
   else if (card === 'laser') { x = clamp(x, 22, C.W - 22); y = clamp(y, lo + 14, hi - 12); fxCannon(x, y, 'p'); }
   else if (card === 'mirror') { const mw = stat('mirror', ob.lvl.mirror || 1); x = clamp(x, mw / 2, C.W - mw / 2); y = clamp(y, lo + 8, hi - 8); fxMirrorUp(x, y); }
   else if (card === 'bear') { x = clamp(x, 18, C.W - 18); y = clamp(y, lo + 12, hi - 8); fxBear(x, y, 'p'); }
+  else if (card === 'battery') { x = clamp(x, 16, C.W - 16); y = clamp(y, lo + 14, hi - 6); fxCell(x, y, 'p'); }
   net.out.push([++net.cseq, KINDS.indexOf(card), 0, r1(x), r1(y)]);
   if (net.out.length > 10) net.out.shift();
   net.dirty = true;
@@ -2428,8 +2606,9 @@ function sendSnap() {             // host: the whole duel, as it is now
     hd: G.hands.map(h => [h.id, h.own === 'p' ? 0 : 1, r1(h.x), r1(h.y), h.uses, Math.min(9, Math.round((G.t - h.fling) * 100) / 100), h.r]),
     lz: G.lasers.map(c => [c.id, c.own === 'p' ? 0 : 1, r1(c.x), r1(c.y), c.st === 'charge' ? 1 : 0, Math.round(c.ux * 1000), Math.round(c.uy * 1000), Math.round(c.t * 100) / 100]),
     mr: G.mirrors.map(m => [m.id, m.own === 'p' ? 0 : 1, r1(m.x), r1(m.y), m.w, m.uses]),
-    br: G.bears.filter(b => b.st !== 'gone').map(b => [b.id, b.own === 'p' ? 0 : 1, r1(b.x), r1(b.y), b.st === 'walk' ? 1 : 0, Math.round(b.ux * 1000), Math.round(b.uy * 1000), Math.round(b.t * 100) / 100, b.wet]),
-    sh: G.shots.map(d => [d.id, d.own === 'p' ? 0 : 1, r1(d.x), r1(d.y), d.staged ? 1 : 0, r1(d.vx || 0), r1(d.vy || 0), (d.touch ? 1 : 0) | (d.fast ? 2 : 0) | (d.el === 'ball' ? 4 : 0), d.held == null ? -1 : d.held, d.bnc || 0, hpOf(d)]), ev: net.evs.filter(o => G.t - o.t < 2).map(o => o.e), ack: net.ack, ink: inkOf(), lv: myLv()})});
+    br: G.bears.filter(b => b.st !== 'gone').map(b => [b.id, b.own === 'p' ? 0 : 1, r1(b.x), r1(b.y), b.st === 'walk' ? 1 : 0, Math.round(b.ux * 1000), Math.round(b.uy * 1000), Math.round(b.t * 100) / 100, b.wet, b.ion ? 1 : 0]),
+    bt: G.cells.map(c => [c.id, c.own === 'p' ? 0 : 1, r1(c.x), r1(c.y), c.r]),
+    sh: G.shots.map(d => [d.id, d.own === 'p' ? 0 : 1, r1(d.x), r1(d.y), d.staged ? 1 : 0, r1(d.vx || 0), r1(d.vy || 0), (d.touch ? 1 : 0) | (d.fast ? 2 : 0) | (d.el === 'ball' ? 4 : 0), d.held == null ? -1 : d.held, d.bnc || 0, hpOf(d), Math.round((d.sol || 0) * 100) / 100]), ev: net.evs.filter(o => G.t - o.t < 2).map(o => o.e), ack: net.ack, ink: inkOf(), lv: myLv()})});
 }
 function sendGuest() { net.dirty = false; pres({g: trim({vs: net.vs, r: net.r, H: r1(H), c: net.out, ink: inkOf(), lv: myLv()})}); }
 function netTick(now) {
@@ -2495,7 +2674,24 @@ function playEv(e, Hs) {          // guest: the host's hits and casts, as effect
   else if (e[1] === 'e' && s === 'b') fxBear(X(3), Y(4), 'b');
   else if (e[1] === 'E' && s === 'b') sfx('splash');
   else if (e[1] === 'r') fxNeutral(X(3), Y(4), clamp(num(e[6], 20), 5, 300), e[5] ? 'acid' : 'crawler');
-  else if (e[1] === 'x') { const how = clamp(num(e[5], 1) | 0, 0, 2); splashPud(X(3), Y(4), s, clamp(num(e[6], CARDS.bear.lv[0]), 1, 30), CARDS.bear.wet * 1.5); fxBearGone(X(3), Y(4), how); }
+  else if (e[1] === 'x') {          // a bear gone: its water splashes down here too (this phone's own bear, nearest, goes with it)
+    const how = clamp(num(e[5], 1) | 0, 0, 2), x = X(3), y = Y(4), lb = G.bears.filter(o => o.own === s && o.st !== 'gone' && Math.hypot(o.x - x, o.y - y) < 40).sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y))[0];
+    splashPud(x, y, s, clamp(num(e[6], CARDS.bear.lv[0]), 4, 30) * 1.5, lb); fxBearGone(x, y - (lb ? lb.lift : 0), how, lb); if (lb) lb.st = 'gone';
+  }
+  else if (e[1] === 'Y' && s === 'b') fxCell(X(3), Y(4), 'b');
+  else if (e[1] === 'I') ionize(X(3), Y(4), 24);   // a star dissolved: this phone's own copy of that water turns ionized
+  else if (e[1] === 'Z') {          // a battery discharged: the shock through this phone's ionized water, out to what the host says it destroyed
+    const c = {x: X(3), y: Y(4), own: s, r: CARDS.battery.radius}, lc = G.cells.find(o => Math.hypot(o.x - c.x, o.y - c.y) < 24); if (lc) { c.r = lc.r; lc.zt = G.t; }
+    const W = ionWater(c), P = arr(e[5]).slice(0, 32), pts = [];
+    for (let i = 0; i + 1 < P.length; i += 2) {
+      const p = {x: clamp(num(P[i], 0), 0, C.W), y: mapY(num(P[i + 1], Hs / 2), Hs, H), kind: ''}; let bd = Infinity;
+      for (const q of W.list.concat(pts)) { const g = Math.hypot(q.x - p.x, q.y - p.y); if (g < bd) { bd = g; p.from = q; } }
+      if (!p.from) p.from = c;
+      pts.push(p);
+    }
+    for (const q of W.list) { q.ion = false; q.zt = G.t; }
+    fxDischarge(c, W, pts, []);
+  }
   else if (e[1] === 'v') fxVapor(X(3), Y(4), ZK[num(e[5], 1)] || 'shot');
   else if (e[1] === 'B') {          // the host's beam: drawn here the same way
     const segs = [[X(3), Y(4), X(5), Y(6)]];
@@ -2542,6 +2738,7 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     if (!d) d = {id, own, el: num(a[7], 0) & 4 ? 'ball' : 'spear', x, y, born: G.t, emit: 0, seen: 0, noticed: true};
     if (d.el === 'ball') d.bnc = clamp(num(a[9], 0) | 0, 0, 9);
     d.hpf = clamp(num(a[10], 1), 0, 1);   // the share of its health a star has left
+    d.sol = clamp(num(a[11], 0), 0, 1);   // how much of it has dissolved in water
     d.own = own;                  // a rubber hand that throws a star makes it its owner's
     if (st && d.lt != null && G.t - d.lt < 1) { next.push(d); continue; }   // flicked here a moment ago; the host hasn't heard yet
     if (st) { d.staged = true; d.x = x; d.y = y; d.vx = 0; d.vy = 0; }
@@ -2614,12 +2811,21 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     nextM.push(m);
   }
   G.mirrors = nextM;
+  const oldY = new Map(G.cells.map(c => [c.id, c])), nextY = [];
+  for (const q of arr(g.bt).slice(0, 24)) {   // batteries
+    if (!Array.isArray(q)) continue;
+    const id = num(q[0], 0); let c = oldY.get(id);
+    if (!c) c = {id, own: q[1] ? 'p' : 'b', kind: 'battery', born: G.t, seed: fr(0, 9)};
+    Object.assign(c, {x: clamp(num(q[2], C.W / 2), 0, C.W), y: mapY(num(q[3], Hs / 2), Hs, H), r: clamp(num(q[4], CARDS.battery.radius), 10, 300)});
+    nextY.push(c);
+  }
+  G.cells = nextY;
   const oldB = new Map(G.bears.map(b => [b.id, b])), nextB = [];
   for (const q of arr(g.br).slice(0, 12)) {   // water bears: kept walking here between updates (their puddles are this phone's own)
     if (!Array.isArray(q)) continue;
     const id = num(q[0], 0), x = clamp(num(q[2], C.W / 2), 0, C.W), y = mapY(num(q[3], Hs / 2), Hs, H); let b = oldB.get(id);
     if (!b) b = {id, own: q[1] ? 'p' : 'b', kind: 'bear', st: 'idle', staged: true, t: 0, ux: 0, uy: q[1] ? -1 : 1, born: G.t, walk: 0, drip: 0, lift: 0, x, y, seed: fr(0, 9)};
-    b.wet = clamp(num(q[8], CARDS.bear.lv[0]), 1, 30);
+    b.wet = clamp(num(q[8], CARDS.bear.lv[0]), 1, 30); b.ion = !!q[9];
     if (q[4]) {
       const ux = clamp(num(q[5], 0) / 1000, -1, 1), uy = -clamp(num(q[6], 0) / 1000, -1, 1), turned = b.st !== 'walk' || b.ux * ux < 0 || b.uy * uy < 0;
       if (turned || Math.hypot(b.x - x, b.y - y) > 14) { b.x = x; b.y = y; }   // between updates it keeps walking on its own
@@ -2663,11 +2869,12 @@ function setFoe(name) {
 }
 const banner0 = $('banner').innerHTML;
 function bannerCards() {            // the banner names the cards you can use right now, and how to draw them
-  const b = $('banner'), CC = [['spear', 's', 'Star'], ['ball', 'b', 'Bomb'], ['wall', 'w', 'Wall'], ['crawler', 'x', 'Crawler'], ['hand', 'h', 'Hand'], ['laser', 'l', 'Laser'], ['mirror', 'm', 'Mirror'], ['bear', 'q', 'Bearer']].filter(q => canUse(q[0]));
+  const b = $('banner'), CC = [['spear', 's', 'Star'], ['ball', 'b', 'Bomb'], ['wall', 'w', 'Wall'], ['crawler', 'x', 'Crawler'], ['hand', 'h', 'Hand'], ['laser', 'l', 'Laser'], ['mirror', 'm', 'Mirror'], ['bear', 'q', 'Bearer'], ['battery', 'z', 'Battery']].filter(q => canUse(q[0]));
   const u = k => CC.some(q => q[0] === k), nm = CC.map(q => `<span class="${q[1]}">${q[2]}</span>`);
   b.querySelector('small').textContent = 'Lab Fighters';
-  b.querySelector('strong').innerHTML = nm.length > 4 ? nm.slice(0, 4).join(' · ') + '<br>' + nm.slice(4).join(' · ') : nm.join(' · ');
-  b.querySelector('em').textContent = [u('spear') && u('ball') ? '^ or O, flick' : u('spear') ? '^, flick' : u('ball') ? 'O, flick' : '', u('wall') && 'swipe', u('crawler') && 'X', u('hand') && 'U', u('laser') && 'L, aim', u('mirror') && 'M', u('bear') && 'W, aim'].filter(Boolean).join(' · ');
+  const row = nm.length > 8 ? 3 : 4, rows = []; for (let i = 0; i < nm.length; i += row) rows.push(nm.slice(i, i + row).join(' · '));   // rows of four (of three past eight, so it fits)
+  b.querySelector('strong').innerHTML = rows.join('<br>');
+  b.querySelector('em').textContent = [u('spear') && u('ball') ? '^ or O, flick' : u('spear') ? '^, flick' : u('ball') ? 'O, flick' : '', u('wall') && 'swipe', u('crawler') && 'X', u('hand') && 'U', u('laser') && 'L, aim', u('mirror') && 'M', u('bear') && 'W, aim', u('battery') && 'Z'].filter(Boolean).join(' · ');
 }
 function duelBanner(on) {
   const b = $('banner');
@@ -2996,6 +3203,9 @@ function sfx(n, v = 0) {
     else if (n === 'bounce') { tone('triangle', 900, 1500, 0.07, 0.08); tone('sine', 1800, 2400, 0.05, 0.04, 0.02); }
     else if (n === 'splash') { hiss(0.22, 0.3, 1800, 500, 'lowpass', 0.8); tone('sine', 520, 180, 0.12, 0.12); tone('sine', 900, 1400, 0.06, 0.05, 0.03); }   // a plop of water
     else if (n === 'hiss') { hiss(0.8, 0.22, 5000, 2500, 'highpass', 0.6); tone('sine', 300, 620, 0.1, 0.04); }   // acid neutralized: steam
+    else if (n === 'cell') { tone('square', 140, 140, 0.05, 0.05); tone('sine', 60, 60, 0.35, 0.08, 0.04); tone('sine', 880, 1320, 0.08, 0.04, 0.02); }   // a battery clicks in and hums
+    else if (n === 'ion') { hiss(0.6, 0.14, 7000, 4500, 'highpass', 0.8); tone('sine', 1800, 2600, 0.15, 0.04); tone('sine', 2400, 3300, 0.12, 0.03, 0.1); }   // water turns ionized: a fizz and a shimmer
+    else if (n === 'zap') { hiss(0.5, 0.55, 6000, 900, 'bandpass', 0.6); tone('sawtooth', 120, 40, 0.45, 0.14); tone('square', 900, 200, 0.25, 0.05); hiss(0.12, 0.45, 9000, 4000, 'highpass', 0.7, 0.05); }   // a discharge: a crack of lightning
     else if (n === 'bad') tone('square', 150, 110, 0.08, 0.04);
     else if (n === 'ko') { hiss(0.9, 0.5, 2000, 120, 'lowpass', 0.7); tone('sine', 120, 30, 0.8, 0.5); }
     else if (n === 'win') [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.22, 0.14, i * 0.11));
@@ -3029,7 +3239,7 @@ function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch 
 
 // ---------- drawing ----------
 const glow = {};
-for (const [k, rgb] of [['spear', EL.spear.rgb], ['wall', EL.wall.rgb], ['acid', EL.acid.rgb], ['crawler', EL.crawler.rgb], ['hand', EL.hand.rgb], ['ball', EL.ball.rgb], ['fuse', '255,166,64'], ['laser', EL.laser.rgb], ['bear', EL.bear.rgb], ['p', SIDE.p.rgb], ['b', SIDE.b.rgb]]) {
+for (const [k, rgb] of [['battery', EL.battery.rgb], ['ion', EL.ion.rgb], ['spear', EL.spear.rgb], ['wall', EL.wall.rgb], ['acid', EL.acid.rgb], ['crawler', EL.crawler.rgb], ['hand', EL.hand.rgb], ['ball', EL.ball.rgb], ['fuse', '255,166,64'], ['laser', EL.laser.rgb], ['bear', EL.bear.rgb], ['p', SIDE.p.rgb], ['b', SIDE.b.rgb]]) {
   const c = document.createElement('canvas'); c.width = c.height = 64;
   const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   gr.addColorStop(0, `rgba(${rgb},.9)`); gr.addColorStop(0.4, `rgba(${rgb},.32)`); gr.addColorStop(1, `rgba(${rgb},0)`);
@@ -3398,18 +3608,59 @@ function drawPuddles() {           // the water bears left on the floor, as one 
   if (!G.puds.length) return;
   if (!pudCv) { pudCv = document.createElement('canvas'); pudG = pudCv.getContext('2d'); }
   if (pudCv.width !== cv.width || pudCv.height !== cv.height) { pudCv.width = cv.width; pudCv.height = cv.height; }
-  const g = pudG, m = ctx.getTransform(), rs = G.puds.map(q => q.r * (0.55 + 0.45 * clamp(q.t / 0.25, 0, 1)) * (0.15 + 0.85 * clamp((q.life - q.t) / 1.5, 0, 1)));   // each spreads as it lands and shrinks as it dries
+  const g = pudG, m = ctx.getTransform(), rs = G.puds.map(q => q.r * (0.55 + 0.45 * clamp(q.t / 0.25, 0, 1)));   // each spreads as it lands (and stays all game)
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   G.puds.forEach((q, i) => { const r = rs[i] + 3; x0 = Math.min(x0, q.x - r); x1 = Math.max(x1, q.x + r); y0 = Math.min(y0, q.y - r); y1 = Math.max(y1, q.y + r); });
   const bx = clamp(Math.floor(m.a * x0 + m.e), 0, cv.width), by = clamp(Math.floor(m.d * y0 + m.f), 0, cv.height), bw = clamp(Math.ceil(m.a * x1 + m.e), 0, cv.width) - bx, bh = clamp(Math.ceil(m.d * y1 + m.f), 0, cv.height) - by;
   if (bw <= 0 || bh <= 0) return;
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(bx, by, bw, bh); g.setTransform(m);
-  const blobs = (col, grow, k = 1, dx = 0, dy = 0, every = 1) => { g.fillStyle = col; g.beginPath(); G.puds.forEach((q, i) => { if (i % every) return; const r = rs[i] * k + grow, x = q.x + dx * rs[i], y = q.y + dy * rs[i]; g.moveTo(x + r, y); g.ellipse(x, y, r, r * 0.72, 0, 0, 6.2832); }); g.fill(); };
+  const blobs = (col, grow, k = 1, dx = 0, dy = 0, every = 1, only = null) => { g.fillStyle = col; g.beginPath(); G.puds.forEach((q, i) => { if (i % every || only && !only(q)) return; const r = rs[i] * k + grow, x = q.x + dx * rs[i], y = q.y + dy * rs[i]; g.moveTo(x + r, y); g.ellipse(x, y, r, r * 0.72, 0, 0, 6.2832); }); g.fill(); };
   blobs('#1a6fd6', 1.6);                         // the edge, round the whole of it
   blobs('#7cc4ff', 0);                           // the water
   blobs('#c4e8ff', 0, 0.55, -0.12, -0.1);        // paler where it's shallow
   blobs('#ffffff', 0, 0.2, -0.38, -0.3, 3);      // a glint here and there
+  const ion = q => q.ion, zap = q => q.zt != null && G.t - q.zt < 0.4;
+  if (G.puds.some(q => q.ion || zap(q))) {        // ionized water: brighter and bluer, under a yellow rim that flickers; water a shock just ran through flashes white
+    blobs(Math.sin(G.t * 23) > -0.3 ? '#f2b705' : '#ffe27a', 2, 1, 0, 0, 1, ion);
+    blobs('#38e1ff', 0, 1, 0, 0, 1, ion);
+    blobs('#dcfcff', 0, 0.5, -0.12, -0.1, 1, ion);
+    blobs('#ffffff', 1, 1, 0, 0, 1, zap);
+  }
   ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 0.5; ctx.drawImage(pudCv, bx, by, bw, bh, bx, by, bw, bh); ctx.restore();
+  G.puds.forEach((q, i) => { if (q.ion && i % 5 === 0) spr('ion', q.x, q.y, q.r * 3.2, 0.16 + 0.08 * Math.sin(G.t * 9 + i)); });   // a glow over it
+}
+function drawCell(c) {              // a Lithium Battery standing on the floor, its charge radius drawn round it
+  const t = G.t - c.born, pop = t < 0.25 ? 0.5 + 0.5 * t / 0.25 + Math.sin(t / 0.25 * Math.PI) * 0.2 : 1, hot = clamp(1 - (G.t - (c.zt == null ? -9 : c.zt)) / 0.6, 0, 1), col = SIDE[c.own] || SIDE.b;
+  ctx.save();
+  ctx.globalAlpha = 0.06 + 0.12 * hot; ctx.fillStyle = EL.battery.main; ctx.beginPath(); ctx.arc(c.x, c.y, c.r * Math.min(1, pop), 0, 6.2832); ctx.fill();   // its charge radius
+  ctx.globalAlpha = 0.5; ctx.strokeStyle = col.main; ctx.lineWidth = 1.4; ctx.setLineDash([5, 6]); ctx.lineDashOffset = -t * 10; ctx.beginPath(); ctx.arc(c.x, c.y, c.r * Math.min(1, pop), 0, 6.2832); ctx.stroke(); ctx.setLineDash([]);
+  ctx.globalAlpha = 0.22; ctx.fillStyle = '#1c2a31'; ellPath(c.x, c.y + 3, 11 * pop, 3.6 * pop); ctx.fill();   // its shadow
+  ctx.restore();
+  spr('battery', c.x, c.y - 10, (44 + 60 * hot) * pop, 0.28 + 0.1 * Math.sin(t * 3) + 0.6 * hot);   // its hum
+  const w = 15 * pop, h = 24 * pop, x0 = c.x - w / 2, y1 = c.y + 2, y0 = y1 - h;
+  ctx.save();
+  const gr = ctx.createLinearGradient(x0, 0, x0 + w, 0); gr.addColorStop(0, '#26303b'); gr.addColorStop(0.35, '#7d8da0'); gr.addColorStop(0.6, '#3a4552'); gr.addColorStop(1, '#161c23');
+  ctx.fillStyle = '#c9d3dc'; ctx.fillRect(c.x - w * 0.22, y0 - 3 * pop, w * 0.44, 3.5 * pop);   // its + terminal
+  ctx.fillStyle = gr; rrect(ctx, x0, y0, w, h, 3 * pop); ctx.fill();
+  ctx.fillStyle = col.main; ctx.fillRect(x0, y0 + h * 0.08, w, h * 0.14);   // whose it is
+  ctx.fillStyle = EL.battery.main; ctx.beginPath();   // a lightning bolt on its side
+  ctx.moveTo(c.x + 0.12 * w, y0 + h * 0.3); ctx.lineTo(c.x - 0.3 * w, y0 + h * 0.64); ctx.lineTo(c.x - 0.02 * w, y0 + h * 0.62); ctx.lineTo(c.x - 0.14 * w, y0 + h * 0.92); ctx.lineTo(c.x + 0.3 * w, y0 + h * 0.54); ctx.lineTo(c.x + 0.03 * w, y0 + h * 0.56); ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(20,26,32,.8)'; ctx.lineWidth = 1; rrect(ctx, x0, y0, w, h, 3 * pop); ctx.stroke();
+  ctx.restore(); ctx.globalAlpha = 1;
+  tag(c, c.x, y0 - 14, 'battery', null, clamp(pop * 2 - 1, 0, 1));
+}
+function drawBolts() {              // lightning: a jagged line, a little different every frame, a yellow glow round a white core
+  if (!G.bolts.length) return;
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const o of G.bolts) {
+    if (o.t < 0) continue;
+    const k = o.t / o.life, a = k < 0.15 ? 1 : 1 - (k - 0.15) / 0.85, dx = o.x1 - o.x0, dy = o.y1 - o.y0, L = Math.hypot(dx, dy) || 1, n = Math.max(2, Math.min(9, Math.round(L / 12))), nx = -dy / L, ny = dx / L, J = Math.min(9, L * 0.22);
+    const pts = [[o.x0, o.y0]]; for (let i = 1; i < n; i++) { const f = i / n, j = (Math.random() * 2 - 1) * J; pts.push([o.x0 + dx * f + nx * j, o.y0 + dy * f + ny * j]); } pts.push([o.x1, o.y1]);
+    for (const [w, col, al] of [[o.w * 3.2, EL.battery.main, 0.3], [o.w * 1.4, EL.ion.main, 0.75], [Math.max(1, o.w * 0.55), '#ffffff', 1]]) {
+      ctx.globalAlpha = a * al; ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke();
+    }
+  }
+  ctx.restore(); ctx.globalAlpha = 1;
 }
 function drawBearPath(b, ux, uy) {   // sending it: the way it will walk, off the sides, to an end or as far as it can go
   const P = bearRoute(b.x, b.y, ux, uy), e = EL.bear, n = Math.min(P.length - 1, 7);
@@ -3434,6 +3685,7 @@ function drawBear(b) {             // a cub of living water, turned the way it w
   if (!walking && b.own === 'p') { ctx.globalAlpha = grab ? 0.55 : 0.2 + 0.08 * Math.sin(t * 5); ctx.lineWidth = grab ? 2.4 : 1.4; ellPath(b.x, b.y - 10, C.grab, C.grab); ctx.stroke(); }   // yours and waiting: where a swipe picks it up
   ctx.restore();
   spr('bear', b.x, y - 12, 50 * s, (0.32 + 0.08 * Math.sin(t * 4)) * end);   // its glow
+  if (b.ion) spr('ion', b.x, y - 14, 62 * s, (0.45 + 0.2 * Math.sin(t * 17)) * end);   // ionized: it crackles
   if (bearOk()) {
     const a = walking ? Math.atan2(b.uy, b.ux) : Math.PI / 2, i = ((Math.round((a / DEG - 90) / (360 / M.dirs)) % M.dirs) + M.dirs) % M.dirs;   // waiting, it faces you
     const ph = walking ? b.walk / 6.5 : t * 2.6, wob = Math.sin(ph) * (walking ? 1 : 0.35), hop = walking ? Math.abs(Math.cos(ph)) * 2.4 : (1 + Math.sin(t * 3)) * 0.8, sc = K.look * s;
@@ -3472,8 +3724,9 @@ function drawShot(d) {            // a Salt Ninja Star: three blades of salt cry
   if (d.el === 'ball') return drawBall(d);
   const e = EL.spear, age = G.t - d.born, turn = d.own === 'p' ? 1 : -1;
   const pop = age < 0.18 ? 0.45 + 0.55 * (age / 0.18) + Math.sin(age / 0.18 * Math.PI) * 0.22 : 1;   // it snaps to full size as it leaves your hand
-  const R = C.starR * pop, a = turn * (age * C.spin + (+d.id || 0) * 2.1), img = flur.complete && flur.naturalWidth > 0;
+  const R = C.starR * pop * (1 - 0.45 * (d.sol || 0)), a = turn * (age * C.spin + (+d.id || 0) * 2.1), img = flur.complete && flur.naturalWidth > 0;   // dissolving in water, it shrinks
   spr('spear', d.x, d.y, R * 3.6, 0.42);
+  if (d.sol) spr('ion', d.x, d.y, R * 4, 0.5 * d.sol);
   if (d.fast) spr('hand', d.x, d.y, R * 4.6, 0.6);   // thrown by a rubber hand: faster and harder
   ctx.save(); ctx.translate(d.x, d.y);
   ctx.globalAlpha = 0.22; ctx.strokeStyle = e.main; ctx.lineWidth = 1.6;   // the whirl of its blade tips
@@ -3654,6 +3907,22 @@ function drawFx() {
       ctx.drawImage(q.cloud ? p.cl : p.c, -(p.cx - p.x0) * sc, -p.cy * sc, p.w * sc, p.h * sc); ctx.restore(); ctx.globalAlpha = 1;
       continue;
     }
+    if (q.kind === 'bearmelt') {   // a water bear that reached the far end slumps, spreads and runs into its trail
+      if (bearOk()) {
+        const M = BEARM, sc = CARDS.bear.look, e = k * k;
+        ctx.save(); ctx.translate(q.x, q.y); ctx.scale(1 + 0.7 * e, Math.max(0.05, 1 - 0.9 * e)); ctx.globalAlpha = 0.94 * (1 - k);
+        ctx.drawImage(bearImg, q.i * M.fr, 0, M.fr, M.fr, -M.foot[0] * sc, -M.foot[1] * sc, M.fr * sc, M.fr * sc); ctx.restore();
+        if (q.ion) spr('ion', q.x, q.y - 10, 46, 0.5 * a);
+      }
+      continue;
+    }
+    if (q.kind === 'spark') {      // a crackle of electricity: a little zigzag, gone in a blink
+      const L = q.size, c0 = Math.cos(q.rot), s0 = Math.sin(q.rot), p = [[-L, 0], [-L * 0.3, L * 0.35], [L * 0.2, -L * 0.3], [L, L * 0.1]].map(([u, v]) => [q.x + u * c0 - v * s0, q.y + u * s0 + v * c0]);
+      ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      for (const [w, col] of [[3.2, q.col || EL.battery.main], [1.1, '#ffffff']]) { ctx.globalAlpha = a; ctx.lineWidth = w; ctx.strokeStyle = col; ctx.beginPath(); p.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); }
+      ctx.restore();
+      continue;
+    }
     if (q.kind === 'bubble') { ctx.globalAlpha = a * 0.85; ctx.fillStyle = 'rgba(214,255,170,.35)'; ctx.strokeStyle = EL.acid.main; ctx.lineWidth = 1; ellPath(q.x, q.y, q.size * (0.5 + k * 0.7), q.size * (0.5 + k * 0.7)); ctx.fill(); ctx.stroke(); }
     else if (q.kind === 'drop') { ctx.globalAlpha = a; ctx.fillStyle = q.col || EL.acid.main; ell(q.x, q.y, q.size, q.size); }
     else if (q.kind === 'steam') { ctx.globalAlpha = a * 0.55; ctx.fillStyle = '#ffffff'; ell(q.x, q.y, q.size * (0.6 + k * 0.9), q.size * (0.6 + k * 0.9)); ctx.globalAlpha = a * 0.3; ctx.strokeStyle = '#9ccff5'; ctx.lineWidth = 1; ctx.stroke(); }
@@ -3736,6 +4005,7 @@ function render() {
   drawInks(); drawGuide();
   for (const a of G.acids) drawZone(a, false);   // acid pools, under the walls
   drawPuddles();                                 // water a bear left on the floor
+  for (const c of G.cells) drawCell(c);          // batteries, on the floor
   const crawling = G.crawlers.filter(c => c.st === 'crawl'), floorBears = G.bears.filter(b => b.st !== 'gone' && b.lift < 3);
   for (const o of G.b.walls.concat(G.p.walls, crawling, floorBears).sort((a, b) => a.y - b.y)) { if (o.dir) drawCrawler(o); else if (o.kind === 'bear') drawBear(o); else drawWall(o); }   // nearer things in front: a crawler goes behind a wall it walks up to from the far side
   for (const m of G.melts) drawMelt(m);
@@ -3747,6 +4017,7 @@ function render() {
   for (const c of G.lasers) drawCannon(c);
   for (const d of G.shots) drawShot(d);
   for (const b of G.beams) drawBeam(b);
+  drawBolts();
   drawTags();
   if (drawing && drawing.grab) drawFlick(drawing.pts, drawing.star);
   drawFx(); drawTexts();
@@ -3773,7 +4044,8 @@ function fit() {
     const k = nH / old, seen = new Set(), sy = p => { if (p && !seen.has(p)) { seen.add(p); p.y *= k; } };
     for (const d of G.shots) { d.y *= k; if (d.hy != null) d.hy *= k; if (d.staged || d.held != null) continue; if (d.ux != null) setVel(d); else d.vy *= k; }
     for (const h of G.hands) h.y *= k;
-    for (const o of G.lasers.concat(G.mirrors, G.bears, G.puds)) o.y *= k;
+    for (const o of G.lasers.concat(G.mirrors, G.bears, G.puds, G.cells)) o.y *= k;
+    for (const o of G.bolts) { o.y0 *= k; o.y1 *= k; }
     for (const b of G.beams) for (const q of b.segs) { q[1] *= k; q[3] *= k; }
     for (const f of [G.p, G.b]) for (const w of f.walls) w.y *= k;
     for (const c of G.crawlers) { c.y *= k; if (c.wy != null) c.wy *= k; }
@@ -3925,7 +4197,7 @@ function startRanked(opp) {         // the versus screen is done: into the arena
   arenaMode(null);
   const id = LFProgress.startMatch(opp);
   RK = {id, opp};
-  G.bot.deck = Object.assign({crawler: false, hand: false, ball: false, laser: false, mirror: false, bear: false}, opp.deck);
+  G.bot.deck = Object.assign({crawler: false, hand: false, ball: false, laser: false, mirror: false, bear: false, battery: false}, opp.deck);
   G.b.lv = Object.assign({}, G.b.lv, opp.levels); G.bot.sk = opp.skill;
   G.bot.next = Math.max(G.bot.next, 1.2 + opp.skill.gap0 * 0.4);
   foeName(opp.name); $('foeTag').hidden = false; $('foeRp').hidden = false; $('foeRp').textContent = opp.rp + ' RP';
@@ -3961,7 +4233,7 @@ function tutGo(step) {
     later(1.9, () => { coach(msg); later(3.2, () => coach(null)); });
     return;
   }
-  G.p.slots = slots0(); G.b.slots = slots0(); G.p.walls = []; G.b.walls = []; G.shots = []; G.crawlers = []; G.hands = []; G.acids = []; G.melts = []; G.lasers = []; G.mirrors = []; G.beams = []; G.bears = []; G.puds = []; G.xp = {p: null, b: null}; G.bot.pen = null;
+  G.p.slots = slots0(); G.b.slots = slots0(); G.p.walls = []; G.b.walls = []; G.shots = []; G.crawlers = []; G.hands = []; G.acids = []; G.melts = []; G.lasers = []; G.mirrors = []; G.beams = []; G.bears = []; G.puds = []; G.cells = []; G.bolts = []; G.xp = {p: null, b: null}; G.bot.pen = null;
   G.p.hp = C.hp; G.b.hp = C.hp; hud();
   if (step === 'spear') { coach('Draw ^ to make a Salt Ninja Star'); hint('spear', C.W / 2, 0.75, 0.3 * C.W); }
   else if (step === 'crawl') {      // game 2's lesson: walls in the way
@@ -4141,6 +4413,7 @@ function hintPaths(h) {             // the strokes the guide draws (an X has two
   if (h.kind === 'o') return [P(Array.from({length: 19}, (_, i) => [Math.sin(6.2832 * i / 17) * 0.5, -Math.cos(6.2832 * i / 17) * 0.5]))];
   if (h.kind === 'l') return [P([[-0.4, -0.55], [-0.4, 0.45], [0.55, 0.45]])];
   if (h.kind === 'm') return [P([[-0.5, 0.4], [-0.42, -0.4], [0, 0.2], [0.42, -0.4], [0.5, 0.4]])];
+  if (h.kind === 'z') return [P([[-0.45, -0.38], [0.45, -0.38], [-0.45, 0.38], [0.45, 0.38]])];
   return [P([[-0.5, 0], [0.5, 0]])];
 }
 function partial(P, k) {            // the first k (0..1) of a path, by length
@@ -4215,7 +4488,7 @@ function chestHome(n) {            // the waiting chest: which match won it
 }
 const DECKMANY = CRAFT.length > 5;   // two to a row once they no longer fit one to a row
 function deckHTML() {               // your cards, each with its level, its stat and how to make it (on Home during training, in the Collection after)
-  const how = {spear: 'draw ^, flick', wall: 'swipe', crawler: 'draw an X', hand: 'draw a U', ball: 'draw an O, flick', laser: 'draw an L, aim', mirror: 'draw an M', bear: 'draw a W, aim'}, many = DECKMANY;
+  const how = {spear: 'draw ^, flick', wall: 'swipe', crawler: 'draw an X', hand: 'draw a U', ball: 'draw an O, flick', laser: 'draw an L, aim', mirror: 'draw an M', bear: 'draw a W, aim', battery: 'draw a Z'}, many = DECKMANY;
   return CRAFT.map(k => `<div class="dcard${ob.own[k] ? '' : ' off'}">${cardIcon(k)}<div><b>${many ? CARDS[k].name.replace('Salt Ninja Star', 'Ninja Star') : CARDS[k].name}</b><small>${ob.own[k] ? `Lv ${ob.lvl[k]} · ${CARDS[k].stat} ${stat(k, ob.lvl[k])}${many ? '<br>' : ' · '}${how[k]}` : ob.bp[k] ? 'Blueprint found · create it in the Lab' : 'Its blueprint is in a chest'}</small></div></div>`).join('');
 }
 function renderHome() {
@@ -4743,19 +5016,29 @@ const MIRRORART = `<svg viewBox="0 0 120 100" aria-hidden="true">
   <rect x="20" y="30" width="80" height="18" rx="6" fill="#dfe8f2" stroke="#4f6275" stroke-width="2.2"/>
   <path d="M30 46l14-14M40 46l8-8M70 46l14-14" stroke="#fff" stroke-width="3" opacity=".9"/>
   <circle cx="60" cy="47" r="7" fill="#fff" opacity=".85"/></svg>`;
-const cardArt = k => k === 'spear' ? `<img src="${FLUR}" alt="">` : k === 'hand' ? HANDART : k === 'ball' ? BALLART : k === 'laser' ? LASERART : k === 'mirror' ? MIRRORART : WALLART;
+const BATTERYART = `<svg viewBox="0 0 120 100" aria-hidden="true">
+  <ellipse cx="60" cy="90" rx="26" ry="6" fill="#000" opacity=".35"/>
+  <rect x="51" y="12" width="18" height="8" rx="2" fill="#d9e2ea" stroke="#4f6275" stroke-width="1.5"/>
+  <rect x="38" y="18" width="44" height="70" rx="8" fill="#3a4552" stroke="#161c23" stroke-width="2.5"/>
+  <rect x="38" y="18" width="44" height="70" rx="8" fill="url(#btG)" opacity=".9"/>
+  <defs><linearGradient id="btG" x1="0" x2="1"><stop offset="0" stop-color="#26303b"/><stop offset=".35" stop-color="#8fa0b3"/><stop offset=".62" stop-color="#3a4552"/><stop offset="1" stop-color="#161c23"/></linearGradient></defs>
+  <rect x="38" y="26" width="44" height="9" fill="#f2b705"/>
+  <path d="M64 40L48 62h11l-5 20 18-26H61z" fill="#ffd84a" stroke="#8a6200" stroke-width="1.6" stroke-linejoin="round"/>
+  <path d="M18 34l8 5-5 4 9 6M100 30l-8 6 6 3-9 7M14 70l9-2-3 6 9-1M106 66l-9 1 4 5-9 1" fill="none" stroke="#ffe27a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const cardArt = k => k === 'battery' ? BATTERYART : k === 'spear' ? `<img src="${FLUR}" alt="">` : k === 'hand' ? HANDART : k === 'ball' ? BALLART : k === 'laser' ? LASERART : k === 'mirror' ? MIRRORART : WALLART;
 const INFO = {
   spear: {desc: 'A spinning ninja star of salt crystal: your hardest shot. Draw ^ and it waits where you drew it; start a swipe on it to throw it any way you like. It has as much health as it does damage. A wall takes its full damage; if that breaks the wall, the star loses the health the wall had left and flies on while it has some, still hitting for its full damage. A player, a wall it can\u2019t break or the arena\u2019s edge shatters it. An Acid Crawler it cuts straight through, and flies on. It and a Water Bearer take each other out. A rubber hand can still catch it and throw it on.', cast: 'Draw ^, then flick'},
   ball: {desc: 'A grinning bomb of super-bouncy rubber, its fuse lit for show: a third of a star\u2019s damage, half its reload. It comes off walls and the arena\u2019s edges like a mirror, up to three times, so you can bank it round cover; walls aren\u2019t hurt by it. The next surface after that stops it. A rubber hand can catch it any time and it keeps the bounces it has left.', cast: 'Draw an O, then flick'},
   wall: {desc: 'A ridge of ivory quartz that rumbles up out of the floor. It stays standing, blocking salt stars, until they break it. A star that breaks it loses the health the wall had left, and gets through if it has some to spare.', cast: 'Swipe sideways'},
   crawler: {desc: 'An acid beast that walks straight at the other side and eats the first wall it meets, its abdomen swelling with every bite. A whole wall\u2019s worth and it explodes, wall and all: its acid melts every other wall it touches and no wall can stand in it for 7 seconds. If the wall runs out first, it climbs down and walks on with what it ate. At the far end it bites, or explodes as hard as it is full. A Salt Ninja Star cuts straight through it; a fed one explodes where it is, and its acid melts walls too. Water from a Water Bearer neutralizes it, however full it is.', cast: 'Draw an X'},
-  bear: {desc: `A cub of living water. Draw a W and it waits where you drew it; start a swipe on it to send it walking that way, any way you like. It climbs over any wall in its path, turns back off the arena\u2019s sides and leaves a trail of puddles that last ${CARDS.bear.lv[0]} seconds (longer at higher levels). It and its puddles neutralize the other side\u2019s acid on touch: an Acid Crawler fizzles away however full it is, and a pool of acid is gone, so walls can stand there again. A Salt Ninja Star or a bomb and a bear take each other out. It walks for ${CARDS.bear.life} seconds, or until it reaches an end.`, cast: 'Draw a W, then swipe to send it'},
+  bear: {desc: `A cub of living water. Draw a W and it waits where you drew it; start a swipe on it to send it walking that way, any way you like. It climbs over any wall in its path, turns back off the arena\u2019s sides and leaves a trail of puddles that stay all game (wider at higher levels). It and its puddles neutralize the other side\u2019s acid on touch: an Acid Crawler fizzles away however full it is, and a pool of acid is gone, so walls can stand there again. A Salt Ninja Star or a bomb and a bear take each other out. It walks for ${CARDS.bear.life} seconds, or until it reaches an end.`, cast: 'Draw a W, then swipe to send it'},
   laser: {desc: `A cannon that charges for ${CARDS.laser.charge} seconds, then fires one beam straight across the arena. Draw an L to set it down, then swipe from it to aim: the aim locks, it starts charging, and both players see the line it will fire along. The beam burns away every wall, star, bomb, crawler and hand it touches and hits whoever is at the end. A Mirror in its path bounces it back.`, cast: 'Draw an L, then swipe to aim'},
   mirror: {desc: 'A silvered mirror. Stand one across a charging laser\u2019s line and the beam bounces off it at the angle it came in, back toward whoever fired it, with all its damage. Anything behind the mirror is safe. It turns back one beam, then it\u2019s gone.', cast: 'Draw an M'},
+  battery: {desc: `A cell of lithium tucked into graphite. Draw a Z and it stays where you drew it for the rest of the game, its charge radius drawn round it. On its own it does nothing: it needs ionized water. Send a Water Bearer walking, then throw a Salt Ninja Star along its trail: a star that flies ${C.dissolve} seconds through water dissolves, and all the water joined to it, and the bear that made it, turns ionized (it sparkles). The moment ionized water is inside a battery’s radius, the battery discharges: everything within reach of that water, on both sides, is destroyed, and the shock jumps on from each thing it destroys to anything close to it. Silica Walls never take it and never carry it. If it reaches a player’s end they take ${CARDS.battery.lv[0]} damage (more at higher levels), and that player can be you.`, cast: 'Draw a Z'},
   hand: {desc: 'A giant rubber hand on a stretchy arm. Any star or bomb that comes within its reach, yours or theirs, it catches and throws straight at the other side, 50% faster and 20% harder. A catch is never a hit or a bounce. It snaps after three throws.', cast: 'Draw a U'}
 };
 // Cards are hexagons: a bevelled silver frame around a scene for each card (ice under an aurora; earth at dusk)
-const HXC = {spear: ['#08122e', '#1b305e', '#3d5c93', '#f3eeff'], wall: ['#1a1009', '#4a2b13', '#a3682d', '#ffc77a'], lock: ['#1f2933', '#2b3744', '#3c4a59', '#8796a6'], crawler: ['#04140d', '#0d3a25', '#1f7a4a', '#b4ffcf'], hand: ['#120a1c', '#2b1838', '#5a2f4a', '#ffb066'], ball: ['#16060d', '#3a0d22', '#7a1a3c', '#ffd23f'], laser: ['#03121a', '#08303f', '#0f5d74', '#7fe8ff'], mirror: ['#0e141b', '#273443', '#56697d', '#eef4fb']};
+const HXC = {spear: ['#08122e', '#1b305e', '#3d5c93', '#f3eeff'], wall: ['#1a1009', '#4a2b13', '#a3682d', '#ffc77a'], lock: ['#1f2933', '#2b3744', '#3c4a59', '#8796a6'], crawler: ['#04140d', '#0d3a25', '#1f7a4a', '#b4ffcf'], hand: ['#120a1c', '#2b1838', '#5a2f4a', '#ffb066'], ball: ['#16060d', '#3a0d22', '#7a1a3c', '#ffd23f'], laser: ['#03121a', '#08303f', '#0f5d74', '#7fe8ff'], battery: ['#120f04', '#33280a', '#6e5410', '#ffd84a'], mirror: ['#0e141b', '#273443', '#56697d', '#eef4fb']};
 const hexD = s => 'M' + [[0, -1], [0.866, -0.5], [0.866, 0.5], [0, 1], [-0.866, 0.5], [-0.866, -0.5]].map(([x, y]) => (50 + x * 57.735 * s).toFixed(2) + ' ' + (57.735 + y * 57.735 * s).toFixed(2)).join('L') + 'Z';
 const SPECK = [[18, 30, 1.3], [72, 22, 1], [84, 44, 1.5], [28, 58, 0.9], [62, 70, 1.1], [16, 76, 1.2], [80, 80, 0.9], [44, 26, 0.8], [90, 62, 1]];
 const HXDECO = {
@@ -4779,6 +5062,9 @@ const HXDECO = {
   laser: `<ellipse cx="50" cy="40" rx="18" ry="44" fill="#12c8f0" opacity=".14" filter="url(#hb@)"/>
     ${SPECK.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r * 0.7}" fill="#7fe8ff" opacity=".35"/>`).join('')}
     <path d="M0 100h100" stroke="#7fe8ff" stroke-width=".6" opacity=".3"/>`,
+  battery: `<ellipse cx="50" cy="50" rx="30" ry="36" fill="#f2b705" opacity=".16" filter="url(#hb@)"/>
+    ${SPECK.map(([x, y, r]) => `<path d="M${x} ${y}l${r * 2} ${r * 1.4}l${-r * 1.2} ${r}l${r * 2.2} ${r * 1.6}" fill="none" stroke="#ffe27a" stroke-width=".7" opacity=".5"/>`).join('')}
+    <path d="M0 100h100" stroke="#ffd84a" stroke-width=".6" opacity=".3"/>`,
   mirror: `<ellipse cx="50" cy="52" rx="38" ry="20" fill="#ffffff" opacity=".1" filter="url(#hb@)"/>
     <path d="M8 20l20-14M62 96l26-18M70 22l12-8" stroke="#eef4fb" stroke-width="1" opacity=".3"/>`,
   lock: `<path d="M41 56v-6a9 9 0 0 1 18 0v6" fill="none" stroke="#8796a6" stroke-width="3.2"/><rect x="36" y="55" width="28" height="21" rx="4" fill="#8796a6"/><circle cx="50" cy="64" r="2.6" fill="#2b3744"/><path d="M50 65.5v4.5" stroke="#2b3744" stroke-width="2.4" stroke-linecap="round"/>
@@ -4803,8 +5089,8 @@ const ART = {spear: STARPIC, wall: WALLPIC, crawler: CRAWLPIC, hand: HANDPIC, ba
 const hexFace = k => ART[k] ? `<img class="hx-pic" src="${ART[k]}" alt="">` : `${hexSVG(k)}<span class="hx-art">${CARDS[k] ? cardArt(k) : ''}</span>`;   // art only: no names on the cards
 // The Lab: every construct in one honeycomb, locked, blueprint or built. Tapping one opens its panel: everything to discover,
 // manufacture, inspect, copy and upgrade it is there, so there is no separate crafting list.
-const ORDER = ['spear', 'wall', 'crawler', 'hand', 'laser', 'mirror', 'ball', 'bear'];   // the order you come by them
-const ANUM = {H: 1, C: 6, O: 8, F: 9, Na: 11, Si: 14, Cl: 17, Ag: 47};          // atomic numbers, for the square atom tiles
+const ORDER = ['spear', 'wall', 'crawler', 'hand', 'laser', 'mirror', 'ball', 'bear', 'battery'];   // the order you come by them
+const ANUM = {H: 1, Li: 3, C: 6, O: 8, F: 9, Na: 11, Si: 14, Cl: 17, Ag: 47};          // atomic numbers, for the square atom tiles
 const BLURB = {                                          // one line each, for the panel (INFO has the long versions)
   spear: 'A spinning star of salt crystal. Draw it, then flick it any way you like; it cuts through crawlers and can break through walls.',
   wall: 'A ridge of quartz that rumbles up out of the floor and blocks stars until they break it.',
@@ -4813,7 +5099,8 @@ const BLURB = {                                          // one line each, for t
   ball: 'Banks off walls and edges up to three times: a third of a star’s damage at half its reload.',
   laser: 'Charges, then fires one beam that burns through every wall, star, bomb and crawler in its path.',
   mirror: 'Stand it across a laser’s line and the beam bounces straight back at whoever fired it.',
-  bear: 'Walks wherever you swipe it, over walls, leaving puddles. Water neutralizes the other side’s acid and crawlers.'
+  bear: 'Walks wherever you swipe it, over walls, leaving puddles that stay all game. Water neutralizes the other side’s acid and crawlers.',
+  battery: 'Stays where you put it, all game. When ionized water touches its radius it shocks everything near that water, chaining on. Walls never conduct.'
 };
 const GAME = ['', 'stars and walls', 'the Acid Crawler', 'the Rubber Hand', 'Laser and Mirror', 'the final test'];   // training game n wins chest n
 const atile = m => `<span class="atile at-${m}" aria-hidden="true"><s>${ANUM[m]}</s>${m}</span>`;
@@ -4901,7 +5188,8 @@ function statList(k) {              // [label, value now, what the next level ad
   if (k === 'hand') return [['Reach', v, d], ['Throws', cd.uses, ''], cool, ['Throw boost', `+${Math.round((cd.speed - 1) * 100)}%`, '']];
   if (k === 'laser') return [['Damage', v, d], ['Charge time', secs(cd.charge), ''], cool, ['Beam width', cd.width, '']];
   if (k === 'mirror') return [['Width', v, d], ['Reflects', cd.uses === 1 ? '1 beam' : cd.uses + ' beams', ''], cool];
-  if (k === 'bear') return [['Puddles last', secs(v), d && d + ' s'], cool, ['Walks for', secs(cd.life), ''], ['Crosses the arena', cross(cd.speed), '']];
+  if (k === 'bear') return [['Puddle size', v, d], ['Puddles last', 'All game', ''], cool, ['Walks for', secs(cd.life), ''], ['Crosses the arena', cross(cd.speed), '']];
+  if (k === 'battery') return [['Shock damage', v, d], ['Charge radius', cd.radius, ''], cool, ['Shock reach', cd.reach, ''], ['Chain jump', cd.chain, ''], ['Lasts', 'All game', '']];
   return [[cd.stat, v, d], cool];
 }
 function rqTable(k, keep = {}) {    // Atom · Required · Owned
@@ -5132,6 +5420,7 @@ window.LF = {
   crawl: (s, x, y) => cast(G[s], 'crawler', x, y), hand: (s, x, y) => cast(G[s], 'hand', x, y),
   ball: (s, x, y, ux = 0, uy = s === 'p' ? -1 : 1) => cast(G[s], 'ball', x, y) && (net.role === 'guest' && s === 'p' ? netThrow(ux, uy) : launch(G[s], ux, uy)), botO, ballRoute, bankAim, curveOf: (pts, st, s) => curveOf(pts, st, G[s]), save: () => ob, tutGo: st => tutGo(st), tags: () => { const a = []; const o = TAGS.push; TAGS.push = t => { a.push({own: t.o.own, kind: t.kind, lv: lvOf(t.o.own, t.kind), k: t.k == null ? null : +t.k.toFixed(3), x: Math.round(t.x), y: Math.round(t.y), oy: Math.round(t.o.y != null ? t.o.y : t.o.y1 || 0)}); return o.call(TAGS, t); }; render(); TAGS.push = o; return a; }, curvePath, curveX, curveAim, arcFlick, botL, botM, beamHits, laserAim,
   laser: (s, x, y) => cast(G[s], 'laser', x, y), aim: (s, ux, uy) => net.role === 'guest' && s === 'p' ? netAim(ux, uy, newestCannon(G.p)) : aimCannon(G[s], ux, uy), mirror: (s, x, y) => cast(G[s], 'mirror', x, y),
+  battery: (s, x, y) => cast(G[s], 'battery', x, y), ionize: (x, y) => ionize(x, y, C.shotR + 4), ionWater, discharge: c => discharge(c), pudHit,
   bear: (s, x, y) => cast(G[s], 'bear', x, y), send: (s, ux, uy) => net.role === 'guest' && s === 'p' ? netSend(ux, uy, newestBear(G.p)) : sendBear(G[s], ux, uy), botW, bearRoute,
   reset: seed => reset(seed), manual: on => { manual = on; }, bot: on => { botOn = on; },
   step(sec, fps = 60) { const n = Math.round(sec * fps); for (let i = 0; i < n; i++) tick(1 / fps); render(); slotUI(); },
