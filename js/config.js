@@ -8,7 +8,7 @@ window.LF_CONFIG = (() => {
   // standard white lab bench). cards / elements: what first appears in this lab (all of today's cards are Lab 1's).
   const labs = [
     {n: 1, name: 'Foundation Laboratory', min: 0, tint: '#0fb2d8', glow: '#56e4f6', art: 'home', arena: null,
-      cards: ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror'], elements: ['Na', 'Cl', 'Si', 'O', 'H', 'F', 'C', 'Ag'],
+      cards: ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear'], elements: ['Na', 'Cl', 'Si', 'O', 'H', 'F', 'C', 'Ag'],
       blurb: 'Salt, silica and acid: the basics of battle chemistry.'},
     {n: 2, name: 'Molecular Laboratory', min: 300, tint: '#1fbf8f', glow: '#7af5c9', art: 'home', arena: null, cards: [], elements: [],
       blurb: 'Bonds get stronger and opponents start to read your walls.'},
@@ -112,7 +112,7 @@ window.LF_CONFIG = (() => {
     aggressive: {label: 'Aggressive', blurb: 'Attacks constantly', mul: {gap0: 0.7, gap1: 0.7, block: 0.75, guard: 0.5, crawl: 1.35, laser: 1.35, ball: 1.2, curve: 1.2}, add: {keepFree: -0.5},
       deck: {crawler: 1.3, laser: 1.3, ball: 1.3, hand: 0.6, mirror: 0.6}},
     defensive: {label: 'Defensive', blurb: 'Blocks and waits for openings', mul: {block: 1.35, guard: 2, gap0: 1.25, gap1: 1.3, mirror: 1.25, hunt: 1.25, crawl: 0.7}, add: {keepFree: 0.5, walls: 1},
-      deck: {mirror: 1.5, hand: 1.4, crawler: 0.7, laser: 0.7}},
+      deck: {mirror: 1.5, hand: 1.4, bear: 1.5, crawler: 0.7, laser: 0.7}},
     balanced: {label: 'Balanced', blurb: 'A bit of everything', mul: {}, add: {}, deck: {}},
     combo: {label: 'Combo', blurb: 'Sets up card combinations', mul: {crawl: 1.5, hand: 1.5, laser: 1.2, gap0: 1.05}, add: {combo: 0.3},
       deck: {crawler: 1.6, hand: 1.5, laser: 1.3, mirror: 1.2}},

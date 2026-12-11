@@ -92,7 +92,7 @@ async function resultsHome(page) {
   check('a locked section says why and stays shut', (await page.evaluate(() => LF.scr)) === 'home' && /Finish training/.test(await toastText(page)));
   check('the training home shows (not the hub) while training', await page.evaluate(() => !document.getElementById('home').hidden && document.getElementById('hub').hidden));
   // the last training chest, opened the real way
-  await page.evaluate(() => { const o = LF.ob; for (let i = o.won + 1; i <= 5; i++) LF.awardChest(i); for (let i = 0; i < 4; i++) LF.openChest(); for (const k of ['wall', 'crawler', 'hand', 'laser', 'mirror', 'ball']) { o.own[k] = 1; o.bp[k] = 1; } LF.goHome(); });
+  await page.evaluate(() => { const o = LF.ob; for (let i = o.won + 1; i <= 5; i++) LF.awardChest(i); for (let i = 0; i < 4; i++) LF.openChest(); for (const k of LF.prog.HOST.CRAFT) { o.own[k] = 1; o.bp[k] = 1; } LF.goHome(); });
   await page.waitForTimeout(200);
   await page.tap('#crate', { force: true }).catch(() => page.click('#crate', { force: true }));
   await page.waitForFunction(() => LF.kit.K.on && LF.kit.K.ready, null, { timeout: 5000 });
@@ -302,7 +302,8 @@ async function resultsHome(page) {
   await page.waitForFunction(() => LF.kit.K.on, null, { timeout: 4000 });
   q = await pro(page);
   const m1 = await page.evaluate(() => Object.values(LF.ob.mats).reduce((a, b) => a + b, 0));
-  check('opening it: 75–125 coins and 30–50 elements, saved before the reveal plays', q.cases.length === 0 && q.coins - c0 >= 75 && q.coins - c0 <= 125 && m1 - m0 >= 30 && m1 - m0 <= 50, `+${q.coins - c0} coins, +${m1 - m0} elements`);
+  const swap = await page.evaluate(() => LF_CONFIG.cases.large.bpSwap);   // a blueprint it can't give (you have them all) comes as extra elements
+  check('opening it: 75–125 coins and 30–50 elements (more if a blueprint was swapped), saved before the reveal plays', q.cases.length === 0 && q.coins - c0 >= 75 && q.coins - c0 <= 125 && m1 - m0 >= 30 && m1 - m0 <= 50 + swap, `+${q.coins - c0} coins, +${m1 - m0} elements`);
   await page.evaluate(() => { LF.kit.K.hold = true; LF.kit.step(3.4); });
   await shot(page, 'p11-case-open');
   await reload(page);
@@ -339,7 +340,7 @@ async function resultsHome(page) {
   await page.evaluate(() => LF.showScr('coll'));
   await page.waitForTimeout(300);
   await shot(page, 'p14-collection');
-  check('the collection lists every card', await page.evaluate(() => document.querySelectorAll('#collS .cc').length === 7));
+  check('the collection lists every card', await page.evaluate(() => document.querySelectorAll('#collS .cc').length === LF.prog.HOST.CRAFT.length));
   // the profile: a name that stays
   await page.evaluate(() => LF.showScr('home'));
   await page.waitForTimeout(300);

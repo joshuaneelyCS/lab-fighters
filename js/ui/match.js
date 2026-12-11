@@ -47,7 +47,7 @@ LFUI.add('match', (() => {
   }
   function versus(opp) {
     const H = U.H, p = LFProgress.pro, P = LF_CONFIG.difficulty.personalities[opp.personality] || {label: 'Balanced', blurb: ''};
-    const deck = ['spear', 'wall'].concat(['crawler', 'hand', 'ball', 'laser', 'mirror'].filter(k => opp.deck[k]));
+    const deck = ['spear', 'wall'].concat(['crawler', 'hand', 'ball', 'laser', 'mirror', 'bear'].filter(k => opp.deck[k]));
     const old = ov; ov = null; close(old);
     const vs = U.el(`<div class="ov in" id="vs" role="dialog" aria-modal="true" aria-label="${U.esc(opp.name)} versus you">
       <div class="half top"><div class="grid"></div><div class="who">${U.picon(opp.icon, 'lg')}<b>${U.esc(opp.name)}</b><small>${U.fmt(opp.rp)} RP <span class="aitag dk" title="A computer opponent">AI</span></small><small class="style">${U.esc(P.label)} · ${U.esc(P.blurb)}</small><span class="vdeck">${deck.map(k => H.cardIcon(k)).join('')}</span></div></div>

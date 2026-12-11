@@ -173,7 +173,7 @@ if (want(3)) {
       inv: [...document.querySelectorAll('#inv .inv-i')].map(e => e.textContent), badges: Object.fromEntries([...document.querySelectorAll('#cardsL .hcell[data-k]')].map(c => [c.dataset.k, (c.querySelector('.hb') || {}).className + ':' + (c.querySelector('.hb') || {}).textContent])) };
   });
   check('no Craft & Upgrade tab or duplicate crafting list', lab.tabs === 0 && !lab.craftList);
-  check('every construct appears (7 + one empty frame to finish the comb)', lab.cells.length === 8 && lab.cells.filter(c => c.k !== 'soon').length === 7, lab.cells.map(c => c.k));
+  check('every construct appears (8 fill the comb, no empty frame)', lab.cells.length === 8 && lab.cells.filter(c => c.k !== 'soon').length === 8, lab.cells.map(c => c.k));
   check('rows of three, two, three', JSON.stringify(lab.rows.map(r => r.length)) === '[3,2,3]', lab.rows);
   const [r0, r1] = [lab.rows[0].map(k => lab.cells.find(c => c.k === k)), lab.rows[1].map(k => lab.cells.find(c => c.k === k))];
   const nest = r1.map((c, i) => Math.abs(c.x + c.w / 2 - ((r0[i].x + r0[i].w / 2) + (r0[i + 1].x + r0[i + 1].w / 2)) / 2));
@@ -203,6 +203,19 @@ if (want(3)) {
       order: [...sc.children].map(c => c.className || c.tagName), atile: getComputedStyle(sc.querySelector('.rq .atile')).borderRadius };
   });
   check('panel sits above the bar and on screen; card landed', pan.above && pan.inView && pan.clones === 0 && !pan.artHidden, pan);
+  const hero = await E(t.page, () => {
+    const r = e => e.getBoundingClientRect(), art = r(document.getElementById('dpArt')), cell = r(document.querySelector('.hcell[data-k="spear"]')), dp = r(document.getElementById('dp')), nm = r(document.getElementById('dpName'));
+    return { art: Math.round(art.width), cell: Math.round(cell.width), off: Math.round(Math.abs(art.left + art.width / 2 - (dp.left + dp.width / 2))), nameBelow: nm.top >= art.bottom - 1 };
+  });
+  check('the card enlarges into focus: a large hexagon centred at the top, the name under it', hero.art >= hero.cell * 1.45 && hero.off <= 2 && hero.nameBelow, hero);
+  const fold = await E(t.page, async () => {
+    const sc = document.getElementById('dpSc'), w = () => Math.round(document.getElementById('dpArt').getBoundingClientRect().width), w0 = w();
+    sc.scrollTop = sc.scrollHeight; await new Promise(r => setTimeout(r, 80));
+    const b = document.getElementById('dpCraft').getBoundingClientRect(), s = sc.getBoundingClientRect(), w1 = w();
+    sc.scrollTop = 0; await new Promise(r => setTimeout(r, 80));
+    return { w0, w1, back: w(), craftSeen: b.top >= s.top && b.bottom <= s.bottom + 1 };
+  });
+  check('scrolling down to crafting shrinks the card out of the way, and back up grows it again', fold.w1 <= 80 && fold.w1 < fold.w0 && fold.back === fold.w0 && fold.craftSeen, fold);
   check('panel: name, rarity, level, short description', pan.name === 'Salt Ninja Star' && /Standard/i.test(pan.chips) && /Level 3/i.test(pan.chips) && pan.desc.length > 20 && pan.desc.length < 140, pan);
   check('statistics with next level gains in green', /^Damage 60 ?\+6$/.test(pan.stats[0]) && pan.stats.some(s => /Cooldown 6 s/.test(s)), pan.stats);
   check('upgrade progress: Lv 3 → 4, bar, 6 / 10 copies, upgrade locked', /Lv 3 Lv 4/.test(pan.lvs) && /^60(\.0)?%$/.test(pan.bar) && /6 \/ 10 copies/.test(pan.meta) && /4 more/.test(pan.meta) && pan.up, pan);
@@ -252,11 +265,11 @@ if (want(3)) {
   // blueprint → manufactured
   await tap(t, '.hcell[data-k="ball"] .hex'); await sleep(450);
   const bp = await E(t.page, () => ({ chips: document.getElementById('dpChips').innerText, art: !!document.querySelector('#dpArt .hx.st-bp'), rows: [...document.querySelectorAll('.rq tbody tr')].map(r => r.innerText.replace(/\s+/g, ' ')), btn: document.getElementById('dpMake')?.textContent, dis: document.getElementById('dpMake')?.disabled, up: !!document.getElementById('dpUp'), stats: document.querySelectorAll('.sg div').length }));
-  check('blueprint panel: recipe with owned atoms and a Craft Construct button', /Blueprint/i.test(bp.chips) && bp.art && bp.rows.join('|') === '6 C Carbon C 4 10|1 H Hydrogen H 6 20' && bp.btn === 'Craft Construct' && !bp.dis && !bp.up && bp.stats > 0, bp);
+  check('blueprint panel: recipe with owned atoms and a Craft Construct button', /Blueprint/i.test(bp.chips) && bp.art && bp.rows.join('|') === '6 C Carbon C 4 10|1 H Hydrogen H 6 22' && bp.btn === 'Craft Construct' && !bp.dis && !bp.up && bp.stats > 0, bp);
   await shot(t, '04-panel-blueprint');
   await tap(t, '#dpMake'); await sleep(600);
   const mk = await E(t.page, () => ({ dissolve: !!document.querySelector('#dpArt .hx.dissolve'), own: LF.ob.own.ball, mats: [LF.ob.mats.C, LF.ob.mats.H], cell: document.querySelector('.hcell[data-k="ball"]').className }));
-  check('Craft Construct: blueprint overlay dissolves, construct is yours at once', mk.dissolve && mk.own === 1 && mk.mats.join() === '6,14' && /s-own/.test(mk.cell), mk);
+  check('Craft Construct: blueprint overlay dissolves, construct is yours at once', mk.dissolve && mk.own === 1 && mk.mats.join() === '6,16' && /s-own/.test(mk.cell), mk);
   await sleep(900);
   const mk2 = await E(t.page, () => ({ chips: document.getElementById('dpChips').innerText, art: !!document.querySelector('#dpArt .hx.st-own'), meta: document.querySelector('.up-meta')?.innerText.replace(/\s+/g, ' '), toast: document.getElementById('toast').textContent, craft: !!document.getElementById('dpCraft') }));
   check('…then the panel turns into the owned view (Level 1, copies 0 / 2, crafting)', /Level 1/i.test(mk2.chips) && mk2.art && /0 \/ 2 copies/.test(mk2.meta) && mk2.craft, mk2);
@@ -275,7 +288,7 @@ if (want(4)) {
     lock: !!document.querySelector('.hcell[data-k="laser"] .hx-lk svg'), lbl: document.querySelector('.hcell[data-k="laser"] .hb').textContent, dark: getComputedStyle(document.querySelector('.hcell[data-k="laser"] .hx-face')).filter,
     note: document.getElementById('bdN').hidden ? '' : document.getElementById('bdN').textContent }));
   check('three ownership states side by side', lk.st.spear.includes('s-own') && lk.st.hand.includes('s-bp') && lk.st.laser.includes('s-lock') && lk.st.ball.includes('s-lock'), lk.st);
-  check('locked: darkened art, centred padlock, Locked label', lk.lock && lk.lbl === 'Locked' && /brightness\(0\.2/.test(lk.dark), lk);
+  check('locked: darkened art with its silhouette still showing, centred padlock, Locked label', lk.lock && lk.lbl === 'Locked' && (v => v > 0.25 && v < 0.5)(+(/brightness\(([\d.]+)/.exec(lk.dark) || [])[1]), lk);
   check('the guide points at the blueprint to manufacture', /Rubber Hand/.test(lk.note) && lk.st.hand.includes('guide'), lk.note);
   await shot(t, '06-lab-states');
   await tap(t, '.hcell[data-k="laser"] .hex'); await sleep(450);
@@ -299,7 +312,13 @@ if (want(4)) {
 if (want(5)) {
   const t = await open(CHEST1());
   check('a waiting chest opens on Home with its dot', await E(t.page, () => LF.scr === 'home' && !document.getElementById('crate').hidden));
-  await tap(t, '#crate'); await t.page.waitForFunction(() => !document.getElementById('kitGo').hidden, null, { timeout: 8000 }); await tap(t, '#kitGo'); await sleep(600);   // the reveal, then Collect
+  await tap(t, '#crate');
+  await t.page.waitForFunction(() => LF.kit.K.ready, null, { timeout: 5000 });
+  for (let i = 0; i < 14 && !(await E(t.page, () => LF.kit.K.shown)); i++) { await t.page.touchscreen.tap(195, 300); await sleep(350); }   // like a player: a tap per reward
+  await t.page.waitForFunction(() => LF.kit.K.shown, null, { timeout: 15000 });
+  check('the chest reveal hands out every reward, then Collect', await E(t.page, () => !document.getElementById('kitGo').hidden && LF.kit.K.seq.done.length === document.querySelectorAll('#kitLoot .loot').length));
+  await tap(t, '#kitGo');
+  await t.page.waitForFunction(() => document.getElementById('kit').hidden, null, { timeout: 3000 }); await sleep(300);
   const c = await E(t.page, () => ({ step: LF.ob.step, go: document.getElementById('hmGo').textContent, dot: !document.getElementById('nvLab').hidden }));
   check('chest opened: Craft cards, and the Lab button has a dot', c.step === 'craft' && c.go === 'Craft cards' && c.dot, c);
   await tap(t, '#hmGo'); await sleep(400);

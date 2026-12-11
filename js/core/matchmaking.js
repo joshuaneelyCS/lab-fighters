@@ -27,10 +27,10 @@ window.LFMatchmaking = (() => {
     const P = LF_CONFIG.difficulty.personalities[personality] || {deck: {}};
     const have = new Set(LFLabs.list().filter(l => l.n <= labN).flatMap(l => l.cards));   // cards that exist up to your lab
     const deck = {};
-    for (const k of ['crawler', 'hand', 'ball', 'laser', 'mirror']) deck[k] = have.has(k) && Math.random() < Math.min(0.97, M().extras[labN] * (P.deck[k] || 1));
+    for (const k of ['crawler', 'hand', 'ball', 'laser', 'mirror', 'bear']) deck[k] = have.has(k) && Math.random() < Math.min(0.97, M().extras[labN] * (P.deck[k] || 1));
     if (deck.laser && !deck.mirror && Math.random() < 0.5) deck.mirror = true;   // the two arrive together
     const deltas = M().levelDelta[labN] || [0], levels = {};
-    for (const k of ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror']) levels[k] = Math.max(1, Math.min(req.maxLv || 4, ((req.levels && req.levels[k]) || 1) + pick(deltas)));
+    for (const k of ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear']) levels[k] = Math.max(1, Math.min(req.maxLv || 4, ((req.levels && req.levels[k]) || 1) + pick(deltas)));
     return {
       id: 'o' + rid(), name: freshName(req.recent), icon: pick(LF_CONFIG.icons).id, rp, lab: LFLabs.of(rp).n,
       personality, tier: LFBotSkill.tierOf(skillRp), skill: LFBotSkill.forPlayer(skillRp, personality, req.matches),

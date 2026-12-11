@@ -375,6 +375,8 @@
 .cc .cbar{width:80%;height:5px;border-radius:9px;background:#dde8ec;overflow:hidden}
 .cc .cbar i{display:block;height:100%;width:calc(var(--p,0) * 100%);background:linear-gradient(90deg,#16b4dc,#6fe9f9)}
 .cc.ready .cbar i{background:linear-gradient(90deg,#22b45a,#7ff0a5)}
+#collS .deck{width:100%;margin-bottom:10px}
+#collS .deck .dcard{box-shadow:0 0 0 1px var(--edge),0 4px 10px #1c2a310d}
 .deckrow{display:flex;flex-wrap:wrap;gap:6px}
 .deckrow span{display:inline-flex;align-items:center;gap:5px;padding:4px 9px 4px 4px;border-radius:999px;background:#eef4f6;font:800 14px/1 'Barlow Condensed',system-ui,sans-serif}
 .deckrow .card-ic{width:22px;height:25px}

@@ -17,9 +17,9 @@ LFUI.add('collection', (() => {
         (up ? `<span class="upd">${U.ic('up')}</span>` : '') + (st === 'own' ? `<span class="lvp">Lv ${lv}</span>` : '') +
         `<span class="hx">${H.hexCard(k)}</span><b>${U.esc(H.CARDS[k].short)}</b><small>${sub}</small>${st === 'own' ? `<span class="cbar" style="--p:${H.prog(k).toFixed(3)}"><i></i></span>` : ''}</button>`;
     };
-    el.innerHTML = `<div class="phead"><div><h1>Collection</h1><span class="sub">${own.length} of ${ks.length} cards · ${p.opened.length ? p.opened.length + ' cases opened' : 'tap a card to craft or upgrade it'}</span></div>${p.tutorial ? U.coinChip() : ''}</div>
+    el.innerHTML = `<div class="phead"><div><h1>Collection</h1><span class="sub">${own.length} of ${ks.length} cards · ${p.opened.length ? p.opened.length + (p.opened.length === 1 ? ' case opened' : ' cases opened') : 'tap a card to craft or upgrade it'}</span></div>${p.tutorial ? U.coinChip() : ''}</div>
       <div class="pbody">
-        <section class="panel"><h2>Battle deck</h2><div class="deckrow">${own.map(k => `<span>${H.cardIcon(k)}${U.esc(H.CARDS[k].short)}</span>`).join('')}</div><p class="shop-note" style="margin:0">Every card you own goes into battle with you. Upgrades raise its stats; they need copies${p.tutorial ? ' and coins' : ''}.</p></section>
+        <section class="panel"><h2>Battle deck</h2><div class="deck${H.DECKMANY ? ' many' : ''}">${H.deckHTML()}</div><p class="shop-note" style="margin:0">Every card you own goes into battle with you. Upgrades raise its stats; they need copies${p.tutorial ? ' and coins' : ''}.</p></section>
         <section class="panel"><h2>Cards</h2><div class="cgrid">${ks.map(cell).join('')}</div></section>
         <section class="panel"><h2>Elements</h2><div class="inv">${Object.keys(H.MATS).map(m => `<div class="inv-i${ob.mats[m] ? '' : ' zero'}" role="img" aria-label="${H.MATS[m]}: ${ob.mats[m]}">${H.atile(m)}<b>${ob.mats[m]}</b></div>`).join('')}</div></section>
       </div>`;

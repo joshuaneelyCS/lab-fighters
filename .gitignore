@@ -1,0 +1,5 @@
+# the Meshy source mesh (47 MB): kept here for re-rendering, never published
+source_assets/
+
+# per-session git worktrees
+.claude/worktrees/
