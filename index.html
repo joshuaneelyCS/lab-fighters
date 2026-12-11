@@ -4289,7 +4289,7 @@ function kitNext() {               // the next reward out of the case, or, with 
   Object.assign(it, {t0: KIT.t, hEnd: KIT.t + KQ.rise + (bp ? KQ.holdBp : S.many ? KQ.holdMany : KQ.hold), sx: r.left + r.width / 2, sy: r.top + r.height / 2, w: r.width, h: r.height,
     n: m ? +m[1] : 0, shown: m ? 0 : -1, punched: false, tw: fr(-12, 12), q});
   if (it.n > 1) q.textContent = '×0';
-  c.classList.add('on'); c.style.zIndex = 3;
+  c.style.opacity = 0; c.classList.add('on'); c.style.zIndex = 3;   // unseen until the next frame puts it at the case
   S.cur = it; S.fly.push(it); S.outT = KIT.t;
   const mo = kitPt(KM.mouth[0], KM.mouth[1]);
   sfx('kitOut'); buzz(6);
