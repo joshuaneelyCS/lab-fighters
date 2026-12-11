@@ -417,7 +417,7 @@ if (want(7)) {
   await tap(t, '.hcell[data-k="bear"] .hex'); await sleep(450);
   const bp = await E(t.page, () => ({ title: document.querySelector('#dpWrap h2,#dpWrap .dp-name,#dpName')?.textContent, rows: [...document.querySelectorAll('.rq tbody tr')].map(r => r.innerText.replace(/\s+/g, ' ')), btn: document.getElementById('dpMake')?.textContent, dis: document.getElementById('dpMake')?.disabled,
     stats: [...document.querySelectorAll('.sg div')].map(d => d.innerText.replace(/\s+/g, ' ')), text: document.getElementById('dpWrap').innerText }));
-  check('its panel: recipe H₂O (2 Hydrogen + 1 Oxygen), ready to craft', bp.rows.join('|') === '1 H Hydrogen H 2 22|8 O Oxygen O 1 13' && bp.btn === 'Craft Construct' && !bp.dis, bp);
+  check('its panel: recipe H₂O (2 Hydrogen + 1 Oxygen), ready to craft', bp.rows.join('|') === await E(t.page, () => [['H', 1, 'Hydrogen', 2, 22], ['O', 8, 'Oxygen', 1, 13]].map(([m, n, name, q, have]) => `${ATOMS[m] ? m : n + ' ' + m} ${name} ${m} ${q} ${have}`).join('|'))   /* an atom with a 3D model shows its symbol alone, no atomic number */ && bp.btn === 'Craft Construct' && !bp.dis, bp);
   check('its stats and blurb say what it does', /Puddles last/.test(bp.stats.join('|')) && /W/.test(bp.text) && /acid/i.test(bp.text), { stats: bp.stats, text: bp.text.slice(0, 400) });
   await shot(t, 'bear-panel-blueprint');
   await tap(t, '#dpMake'); await sleep(1500);

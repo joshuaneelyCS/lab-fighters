@@ -50,6 +50,9 @@ async function open(ob, viewport = { width: 390, height: 844 }, query = '') {
   return { context, page, cdp, errors };
 }
 const E = (page, fn, arg) => page.evaluate(fn, arg);
+// an element with a 3D model (ATOMS) is drawn as its picture with its symbol on a chip; one without, as a tile with its atomic number
+const MODELS = page => page.evaluate(() => Object.keys(ATOMS));
+const tile = (models, num, sym, sep = '') => models.includes(sym) ? sym : num + sep + sym;
 const rect = (page, sel) => E(page, s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, cx: r.left + r.width / 2, cy: r.top + r.height / 2 }; }, sel);
 async function tap(t, sel) {   // like a player: scroll it into view first if something covers it or it's off screen
   const r = await E(t.page, s => { const e = document.querySelector(s); if (!e) return null;
@@ -180,7 +183,7 @@ if (want(3)) {
   const gapX = r0[1].x - (r0[0].x + r0[0].w), gapY = r1[0].y - r0[0].y - r0[0].h * 0.75;
   check('two-card rows centred between, hexes nested with even spacing', Math.max(...nest) < 0.6 && gapX > 4 && Math.abs(gapY - gapX * 0.866) < 0.6, { nest, gapX, gapY });
   check('comb fits the screen width', lab.cells.every(c => c.x >= lab.comb.l - 0.5 && c.x + c.w <= lab.comb.r + 0.5), lab.comb);
-  check('atoms bar: all eight elements with counts', lab.inv.length === 8 && lab.inv[0] === '11Na24', lab.inv);
+  check('atoms bar: all eight elements with counts', lab.inv.length === 8 && lab.inv[0] === tile(await MODELS(t.page), 11, 'Na') + '24', lab.inv);
   check('owned: level badge with progress; upgrade-ready hand glows', /^hb[^:]*:Lv 3$/.test(lab.badges.spear) && /ready/.test(lab.badges.hand) && !/ready/.test(lab.badges.wall), lab.badges);
   check('blueprint state on the Rubber Ball', /hb bp/.test(lab.badges.ball) && await E(t.page, () => !!document.querySelector('.hcell[data-k="ball"] .hx.st-bp .hx-grid svg') && getComputedStyle(document.querySelector('.hcell[data-k="ball"] .hx-bp')).mixBlendMode === 'color'), lab.badges.ball);
   const p = await E(t.page, () => getComputedStyle(document.querySelector('.hcell[data-k="spear"] .hb i')).getPropertyValue('--p').trim());
@@ -219,7 +222,7 @@ if (want(3)) {
   check('panel: name, rarity, level, short description', pan.name === 'Salt Ninja Star' && /Standard/i.test(pan.chips) && /Level 3/i.test(pan.chips) && pan.desc.length > 20 && pan.desc.length < 140, pan);
   check('statistics with next level gains in green', /^Damage 60 ?\+6$/.test(pan.stats[0]) && pan.stats.some(s => /Cooldown 6 s/.test(s)), pan.stats);
   check('upgrade progress: Lv 3 → 4, bar, 6 / 10 copies, upgrade locked', /Lv 3 Lv 4/.test(pan.lvs) && /^60(\.0)?%$/.test(pan.bar) && /6 \/ 10 copies/.test(pan.meta) && /4 more/.test(pan.meta) && pan.up, pan);
-  check('craft table: square atoms, Na 1 of 24, Cl 1 of 16', pan.rows[0] === '11 Na Sodium Na 1 24' && pan.rows[1] === '17 Cl Chlorine Cl 1 16' && pan.atile !== '50%', pan.rows);
+  check('craft table: square atoms, Na 1 of 24, Cl 1 of 16', pan.rows[0] === tile(await MODELS(t.page), 11, 'Na', ' ') + ' Sodium Na 1 24' && pan.rows[1] === tile(await MODELS(t.page), 17, 'Cl', ' ') + ' Chlorine Cl 1 16' && pan.atile !== '50%', pan.rows);
   check('sections in order: description, stats, upgrade, craft', JSON.stringify(pan.order.slice(2)) === JSON.stringify(['dp-sec', 'dp-sec dp-up', 'dp-sec dp-craft']), pan.order);
   check('quantity 1 and "Craft 1 Copy"', pan.q === '1' && pan.btn === 'Craft 1 Copy');
   await shot(t, '03-panel-owned');
@@ -241,7 +244,7 @@ if (want(3)) {
     meta: document.querySelector('.up-meta').innerText.replace(/\s+/g, ' '), ready: document.getElementById('dpBar').classList.contains('ready'), up: { dis: document.getElementById('dpUp').disabled, ready: document.getElementById('dpUp').classList.contains('ready') },
     inv: document.querySelector('#inv .inv-i').textContent, cell: document.querySelector('.hcell[data-k="spear"] .hb').className, owned: [...document.querySelectorAll('.rq tbody .o')].map(e => e.textContent) }));
   check('crafting 4: atoms fly into the construct', after.flying >= 4, after.flying);
-  check('inventory and progress update at once (and are saved)', after.ob.c === 10 && after.ob.na === 20 && after.ob.cl === 12 && after.saved === 10 && after.inv === '11Na20' && after.owned.join() === '20,12' && /10 \/ 10/.test(after.meta), after);
+  check('inventory and progress update at once (and are saved)', after.ob.c === 10 && after.ob.na === 20 && after.ob.cl === 12 && after.saved === 10 && after.inv === tile(await MODELS(t.page), 11, 'Na') + '20' && after.owned.join() === '20,12' && /10 \/ 10/.test(after.meta), after);
   check('enough copies: bar turns green, Upgrade becomes prominent, card glows', after.ready && !after.up.dis && after.up.ready && /ready/.test(after.cell), after);
   await sleep(700);
   await shot(t, '03c-panel-ready');
@@ -265,7 +268,7 @@ if (want(3)) {
   // blueprint → manufactured
   await tap(t, '.hcell[data-k="ball"] .hex'); await sleep(450);
   const bp = await E(t.page, () => ({ chips: document.getElementById('dpChips').innerText, art: !!document.querySelector('#dpArt .hx.st-bp'), rows: [...document.querySelectorAll('.rq tbody tr')].map(r => r.innerText.replace(/\s+/g, ' ')), btn: document.getElementById('dpMake')?.textContent, dis: document.getElementById('dpMake')?.disabled, up: !!document.getElementById('dpUp'), stats: document.querySelectorAll('.sg div').length }));
-  check('blueprint panel: recipe with owned atoms and a Craft Construct button', /Blueprint/i.test(bp.chips) && bp.art && bp.rows.join('|') === '6 C Carbon C 4 10|1 H Hydrogen H 6 22' && bp.btn === 'Craft Construct' && !bp.dis && !bp.up && bp.stats > 0, bp);
+  check('blueprint panel: recipe with owned atoms and a Craft Construct button', /Blueprint/i.test(bp.chips) && bp.art && bp.rows.join('|') === `${tile(await MODELS(t.page), 6, 'C', ' ')} Carbon C 4 10|${tile(await MODELS(t.page), 1, 'H', ' ')} Hydrogen H 6 22` && bp.btn === 'Craft Construct' && !bp.dis && !bp.up && bp.stats > 0, bp);
   await shot(t, '04-panel-blueprint');
   await tap(t, '#dpMake'); await sleep(600);
   const mk = await E(t.page, () => ({ dissolve: !!document.querySelector('#dpArt .hx.dissolve'), own: LF.ob.own.ball, mats: [LF.ob.mats.C, LF.ob.mats.H], cell: document.querySelector('.hcell[data-k="ball"]').className }));
