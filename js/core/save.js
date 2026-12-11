@@ -1,0 +1,80 @@
+// Save data: one document in localStorage that holds everything, written in one go so nothing is ever half-saved.
+//   sv   the document's version (1: the game before progression; 2: with the progression record) — see migrate()
+//   rec, muted, name, ob   the game's own parts (session record, sound, your name, the training run and your cards and elements)
+//   pro  the progression record (below), kept here and only changed through the progression modules
+// Nothing in here touches the screen, so account-based cloud saves can later replace localStorage behind the same calls.
+window.LFSave = (() => {
+  const C = () => LF_CONFIG.save;
+  const int = (v, lo = 0, hi = 1e9) => Math.max(lo, Math.min(hi, Math.floor(+v || 0)));
+  const str = (v, n = 40) => typeof v === 'string' ? v.slice(0, n) : '';
+  const rid = n => Array.from({length: n}, () => '0123456789abcdefghijklmnopqrstuvwxyz'[Math.random() * 36 | 0]).join('');
+  let pro = null, gameParts = null, raw = {}, migrated = false, okStore = true;
+
+  function fresh() {
+    return {
+      v: 1, id: 'p' + rid(11), icon: 'Na', created: Date.now(),
+      tutorial: false, tutorialPaid: false,     // training finished; its 100 coins paid out
+      rp: 0, best: 0, labMax: 1, coins: 0,       // labMax: the highest lab reached (its minimum is your floor)
+      claimed: {},                               // milestone id -> {t, ...what it gave}
+      promoted: {},                              // lab n -> when its promotion reward was paid
+      promo: [],                                 // labs reached whose celebration hasn't been shown yet
+      cases: [], nextCase: 1, opened: [],        // unopened specimen cases; the last few opened (what they held)
+      stats: {matches: 0, wins: 0, losses: 0, draws: 0, streak: 0, bestStreak: 0},
+      history: [],                               // recent ranked matches, newest first
+      settled: [], last: null,                   // match ids already paid out (never twice), and the last settlement for the results screen
+      live: null,                                // the ranked match being played (a page closed mid-match settles it later)
+      recent: [],                                // opponents' names met lately
+      deck: [], bought: 0, notice: null,
+      welcome: false                             // the training-complete celebration is still to be shown
+    };
+  }
+  function clean(o) {                  // only known fields and sane values, so a damaged save can't hand out extras
+    const n = fresh();
+    if (!o || typeof o !== 'object') return n;
+    if (/^p[a-z0-9]{6,20}$/.test(o.id)) n.id = o.id;
+    if (LF_CONFIG.icons.some(i => i.id === o.icon)) n.icon = o.icon;
+    n.created = int(o.created) || n.created;
+    n.tutorial = !!o.tutorial; n.tutorialPaid = !!o.tutorialPaid;
+    n.rp = int(o.rp, 0, 99999); n.best = Math.max(n.rp, int(o.best, 0, 99999));
+    n.labMax = int(o.labMax, 1, LF_CONFIG.labs.length) || 1;
+    n.labMax = Math.max(n.labMax, LFLabs.of(n.rp).n);
+    n.coins = int(o.coins, 0, 9999999);
+    if (o.claimed && typeof o.claimed === 'object') for (const k in o.claimed) if (/^[a-z0-9:]{2,24}$/.test(k)) n.claimed[k] = o.claimed[k] && typeof o.claimed[k] === 'object' ? o.claimed[k] : {t: 0};
+    if (o.promoted && typeof o.promoted === 'object') for (const k in o.promoted) if (/^\d$/.test(k)) n.promoted[k] = int(o.promoted[k]) || 1;
+    n.promo = Array.isArray(o.promo) ? o.promo.map(x => int(x, 2, 9)).filter((x, i, a) => a.indexOf(x) === i && x <= n.labMax).slice(0, 5) : [];
+    n.cases = Array.isArray(o.cases) ? o.cases.filter(c => c && LF_CONFIG.cases[c.tier] && /^c\d{1,7}$/.test(c.id)).map(c => ({id: c.id, tier: c.tier, src: str(c.src, 24), t: int(c.t)})).slice(0, 99) : [];
+    n.nextCase = Math.max(int(o.nextCase, 1), 1 + Math.max(0, ...n.cases.map(c => +c.id.slice(1))));
+    n.opened = Array.isArray(o.opened) ? o.opened.filter(x => x && typeof x === 'object').slice(0, 20) : [];
+    const s = o.stats || {};
+    for (const k in n.stats) n.stats[k] = int(s[k], 0, 1e7);
+    n.stats.matches = Math.max(n.stats.matches, n.stats.wins + n.stats.losses + n.stats.draws);
+    n.stats.bestStreak = Math.max(n.stats.bestStreak, n.stats.streak);
+    n.history = Array.isArray(o.history) ? o.history.filter(h => h && typeof h === 'object' && ['win', 'loss', 'draw'].includes(h.res)).slice(0, C().history) : [];
+    n.settled = Array.isArray(o.settled) ? o.settled.filter(x => typeof x === 'string').slice(-C().settled) : [];
+    n.last = o.last && typeof o.last === 'object' && n.settled.includes(o.last.id) ? o.last : null;
+    n.live = o.live && typeof o.live === 'object' && typeof o.live.id === 'string' && !n.settled.includes(o.live.id) ? o.live : null;
+    n.recent = Array.isArray(o.recent) ? o.recent.filter(x => typeof x === 'string').slice(-LF_CONFIG.matchmaking.recent) : [];
+    n.deck = Array.isArray(o.deck) ? o.deck.filter(x => typeof x === 'string').slice(0, 12) : [];
+    n.welcome = !!o.welcome; n.bought = int(o.bought); n.notice = typeof o.notice === 'string' ? o.notice.slice(0, 200) : null;
+    return n;
+  }
+  // reads the document; the game takes its own parts from what this returns
+  function load() {
+    try { raw = JSON.parse(localStorage.getItem(C().key) || '{}') || {}; } catch (err) { raw = {}; okStore = false; }
+    if (typeof raw !== 'object' || Array.isArray(raw)) raw = {};
+    migrated = !raw.pro;               // a save from before progression (or none at all): the record starts fresh
+    pro = clean(raw.pro);
+    return raw;
+  }
+  const bind = fn => { gameParts = fn; };   // the game hands over a function that returns its parts
+  function persist() {                 // everything, in one write
+    if (!pro) return false;
+    try {
+      const doc = Object.assign({}, gameParts ? gameParts() : {}, {sv: C().version, pro});
+      localStorage.setItem(C().key, JSON.stringify(doc));
+      return true;
+    } catch (err) { okStore = false; return false; }
+  }
+  function wipe() { try { localStorage.removeItem(C().key); } catch (err) {} pro = fresh(); raw = {}; }
+  return {load, bind, persist, wipe, fresh, clean, get pro() { return pro; }, set pro(v) { pro = clean(v); }, get migrated() { return migrated; }, get ok() { return okStore; }, get raw() { return raw; }};
+})();

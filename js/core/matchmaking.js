@@ -1,0 +1,54 @@
+// Matchmaking. The game asks a matchmaking service for an opponent and gets back {promise, cancel}; today's service makes
+// an AI opponent near your rating. A real one (players online) can take its place with LFMatchmaking.use(service): the
+// screens and the ranked settlement don't care which it is.
+window.LFMatchmaking = (() => {
+  const M = () => LF_CONFIG.matchmaking;
+  const pick = a => a[Math.floor(Math.random() * a.length)];
+  const rid = () => Math.random().toString(36).slice(2, 9);
+  function makeName() {
+    const N = LF_CONFIG.names, r = Math.random();
+    if (r < 0.3) return (pick(N.solo) + (Math.random() < 0.35 ? Math.floor(Math.random() * 99) : '')).slice(0, 16);
+    const a = pick(N.a), b = pick(N.b), style = Math.random();
+    if (style < 0.35) return (a + b + Math.floor(Math.random() * 999)).slice(0, 16);
+    if (style < 0.5) return (a + b).toLowerCase().slice(0, 16);
+    if (style < 0.62) return (a + '_' + b).slice(0, 16);
+    return (a + b).slice(0, 16);
+  }
+  function freshName(recent = []) {    // never one of the names met lately
+    for (let i = 0; i < 60; i++) { const n = makeName(); if (!recent.includes(n)) return n; }
+    return 'Researcher' + (100 + Math.floor(Math.random() * 900));
+  }
+  // req: {rp, recent, levels: your card levels, maxLv, matches: ranked matches played, personality?, skillRp?}
+  function makeOpponent(req) {
+    const rp = Math.max(0, Math.round(req.rp + (Math.random() * 2 - 1) * M().spread));
+    const labN = LFLabs.of(req.rp).n;
+    const personality = req.personality || LFBotSkill.pickPersonality();
+    const skillRp = req.skillRp != null ? req.skillRp : req.rp;   // how well it plays follows your rating
+    const P = LF_CONFIG.difficulty.personalities[personality] || {deck: {}};
+    const have = new Set(LFLabs.list().filter(l => l.n <= labN).flatMap(l => l.cards));   // cards that exist up to your lab
+    const deck = {};
+    for (const k of ['crawler', 'hand', 'ball', 'laser', 'mirror']) deck[k] = have.has(k) && Math.random() < Math.min(0.97, M().extras[labN] * (P.deck[k] || 1));
+    if (deck.laser && !deck.mirror && Math.random() < 0.5) deck.mirror = true;   // the two arrive together
+    const deltas = M().levelDelta[labN] || [0], levels = {};
+    for (const k of ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror']) levels[k] = Math.max(1, Math.min(req.maxLv || 4, ((req.levels && req.levels[k]) || 1) + pick(deltas)));
+    return {
+      id: 'o' + rid(), name: freshName(req.recent), icon: pick(LF_CONFIG.icons).id, rp, lab: LFLabs.of(rp).n,
+      personality, tier: LFBotSkill.tierOf(skillRp), skill: LFBotSkill.forPlayer(skillRp, personality, req.matches),
+      deck, levels, ai: true
+    };
+  }
+  const BotService = {
+    kind: 'bot',
+    find(req) {                        // a short search, then an AI opponent. cancel() before then and nothing happens
+      let timer = 0, settled = false, fail = null;
+      const promise = new Promise((res, rej) => {
+        fail = rej;
+        const [a, b] = M().wait, ms = 1000 * (a + Math.random() * (b - a));
+        timer = setTimeout(() => { settled = true; res(makeOpponent(req)); }, ms);
+      });
+      return {promise, cancel() { if (settled) return false; settled = true; clearTimeout(timer); fail(Object.assign(new Error('cancelled'), {cancelled: true})); return true; }};
+    }
+  };
+  let service = BotService;
+  return {find: req => service.find(req), use(s) { service = s || BotService; }, get service() { return service; }, makeOpponent, freshName, BotService};
+})();
