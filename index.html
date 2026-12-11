@@ -2585,6 +2585,8 @@ function sfx(n, v = 0) {
     else if (n === 'kitCharge') { tone('sawtooth', 160, 760, 0.75, 0.035); tone('sine', 320, 1520, 0.75, 0.04); hiss(0.75, 0.08, 1500, 7000, 'bandpass', 1); }
     else if (n === 'kitPop') { hiss(0.8, 0.55, 5000, 400, 'lowpass', 0.7); tone('sine', 190, 55, 0.4, 0.45); [784, 988, 1175, 1568].forEach((f, i) => tone('triangle', f, f, 0.55, 0.09, 0.03 + i * 0.025)); for (let i = 0; i < 5; i++) tone('sine', 2600 + i * 450, 2700 + i * 450, 0.12, 0.03, 0.15 + i * 0.07); }
     else if (n === 'kitOut') hiss(0.22, 0.12, 1200, 4200, 'bandpass', 1.2);   // a card flying out
+    else if (n === 'kitCount') { const f = 700 + 900 * v; tone('sine', f, f * 1.04, 0.035, 0.035); }   // an amount counting up, rising
+    else if (n === 'kitDock') { tone('sine', 520, 380, 0.08, 0.05); tone('triangle', 1040, 900, 0.05, 0.02, 0.01); }   // a reward settling into its place
     else if (n === 'kitItem') { const f = 880 * Math.pow(1.122, Math.min(v, 9)); tone('triangle', f, f, 0.16, 0.1); tone('sine', f * 2, f * 2, 0.12, 0.04, 0.03); }   // each card landing, a step higher
     else if (n === 'kitNew') { [659, 880, 1109, 1319, 1760].forEach((f, i) => tone('triangle', f, f, 0.24, 0.1, i * 0.06)); hiss(0.5, 0.1, 5000, 9000, 'highpass', 0.7, 0.1); }   // a new card's blueprint
   } catch (err) {}
@@ -3569,7 +3571,7 @@ function openChest() {              // saved before any animation plays; the che
 const KT = {rays: 0.12, drop: 0.62, land: 1.0, ant: 1.95, pop: 2.7, out: 3.05};
 const KM = KITMETA, KW = KM.right[0] - KM.left[0], KH = KM.floor[1] - KM.top[1];   // the case's width and height in the renders
 const KE = {out3: u => 1 - (1 - u) ** 3, inOut: u => u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2, back: u => 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2};
-const KIT = {on: false, ready: false, hold: false, t: 0, last: 0, raf: 0, dpr: 1, ev: [], parts: [], shakes: [], flashes: [], fly: [], news: [], anims: [],
+const KIT = {on: false, ready: false, hold: false, t: 0, last: 0, raf: 0, dpr: 1, ev: [], parts: [], shakes: [], flashes: [], fly: [], news: [], anims: [], seq: {q: [], fly: [], done: [], started: false},
   img: [], glow: [], bloom: [], spr: null, wait: null, L: null, pose: null, done: null, title: ['', ''], shown: false, closing: false, spawn: 0, spin: 0};
 { // the waiting chest on the home screen: the closed case, cropped to itself
   const [x0, y0, x1, y1] = KM.closed, w = x1 - x0, h = y1 - y0, im = $('crImg');
@@ -3706,27 +3708,77 @@ function kitPop() {                // the burst of light out of the opening case
   kitBurst(90, m.x, m.y, {spread: 1.2, v0: 300, v1: 1000, g: 620, dr: 1.2, l0: 0.7, l1: 1.6, s0: 12, s1: 32, rx: w * 0.25, ry: 30});
   kitBurst(36, m.x, m.y, {spread: Math.PI, v0: 200, v1: 600, g: 200, l0: 0.4, l1: 0.9, s0: 10, s1: 22, img: KIT.spr.cyan});
 }
-function kitCard(c, i, bp, fast) { // one card of loot flies out of the case to its place
-  if (c.classList.contains('on')) return;
-  const r = c.getBoundingClientRect(), m = kitPt(KM.mouth[0], KM.mouth[1]), dx = m.x - r.left - r.width / 2, dy = m.y - r.top - r.height / 2, tw = fr(-14, 14);
-  c.classList.add('on'); KIT.fly.push(c);
-  if (!fast) { sfx('kitOut'); kitBurst(8, m.x, m.y, {spread: 0.8, v0: 200, v1: 500, g: 500, l0: 0.3, l1: 0.6, s0: 8, s1: 18}); }
-  const an = c.animate(reduce ? [{opacity: 0}, {opacity: 1}] : [
-    {transform: `translate(${dx}px,${dy}px) scale(.12) rotate(${tw * 2}deg)`, opacity: 0},
-    {transform: `translate(${dx * 0.4}px,${dy * 0.4 - 70}px) scale(1.18) rotate(${tw}deg)`, opacity: 1, offset: 0.55},
-    {transform: 'translate(0,6px) scale(.95)', offset: 0.8},
-    {transform: 'none', opacity: 1}], {duration: fast ? 260 : bp ? 780 : 600, easing: 'cubic-bezier(.3,.75,.4,1)'});
-  KIT.anims.push(an);
-  an.onfinish = () => kitLanded(c, i, bp, fast);
+// the loot comes out one reward at a time: each rises out of the case into the light, big, its amount counting up,
+// holds for a beat (a blueprint for longer, with rays of its own), then flies down to its place in the list as the next comes out
+const KQ = {rise: 0.38, hold: 0.55, holdMany: 0.42, holdBp: 1.25, fly: 0.42, gap: 0.14};
+function kitSeqStart() {           // the first reward: called at the burst's end (or sooner, on a tap)
+  const S = KIT.seq;
+  if (S.started) return;
+  S.started = true; $('kitSkip').textContent = 'Tap for the next';
+  kitNext();
 }
-function kitLanded(c, i, bp, fast) {
-  KIT.fly = KIT.fly.filter(x => x !== c);
-  if (!KIT.on) return;
-  const r = c.getBoundingClientRect();
-  kitBurst(bp ? 40 : 16, r.left + r.width / 2, r.top + r.height / 2, {spread: Math.PI, v0: 90, v1: bp ? 420 : 260, g: 160, l0: 0.35, l1: 0.8, s0: 8, s1: bp ? 26 : 18, front: true, rx: r.width * 0.3, ry: r.height * 0.3});
-  if (bp) KIT.news.push(c);       // a new card's blueprint gets rays of its own
-  if (fast) return;
-  if (bp) { sfx('kitNew'); buzz(30); } else { sfx('kitItem', i); buzz(8); }
+function kitNext() {               // the next reward out of the case, or, with none left, the end once the last is home
+  const S = KIT.seq, it = S.q.shift();
+  if (!it) return;
+  const {c, bp} = it, r = c.getBoundingClientRect(), q = c.querySelector('.q'), m = /×(\d+)/.exec(q ? q.textContent : '');
+  Object.assign(it, {t0: KIT.t, hEnd: KIT.t + KQ.rise + (bp ? KQ.holdBp : S.many ? KQ.holdMany : KQ.hold), sx: r.left + r.width / 2, sy: r.top + r.height / 2, w: r.width, h: r.height,
+    n: m ? +m[1] : 0, shown: m ? 0 : -1, punched: false, tw: fr(-12, 12), q});
+  if (it.n > 1) q.textContent = '×0';
+  c.classList.add('on'); c.style.zIndex = 3;
+  S.cur = it; S.fly.push(it); S.outT = KIT.t;
+  const mo = kitPt(KM.mouth[0], KM.mouth[1]);
+  sfx('kitOut'); buzz(6);
+  kitBurst(reduce ? 4 : 14, mo.x, mo.y, {spread: 0.7, v0: 220, v1: 560, g: 500, l0: 0.3, l1: 0.7, s0: 8, s1: 20});
+}
+function kitPunch(it) {            // the moment a reward is all there: its amount pops, a chime a step higher than the last, sparkles
+  if (it.punched) return;
+  it.punched = true;
+  if (it.n > 1) it.q.textContent = '×' + it.n;
+  if (it.q && !reduce) it.q.animate([{transform: 'scale(1.55)'}, {transform: 'scale(.92)', offset: 0.6}, {transform: 'none'}], {duration: 360, easing: 'ease-out'});
+  const r = it.c.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+  kitBurst(it.bp ? 46 : 22, x, y, {spread: Math.PI, v0: 140, v1: it.bp ? 520 : 360, g: 120, l0: 0.4, l1: 0.9, s0: 9, s1: it.bp ? 28 : 20, front: true, rx: r.width * 0.25, ry: r.height * 0.25});
+  if (it.bp) { KIT.news.push(it.c); sfx('kitNew'); buzz([20, 40, 30]); KIT.flashes.push({t: KIT.t, a: 0.25, k: 8}); }
+  else { sfx('kitItem', it.i); buzz(12); }
+}
+function kitSeqStep() {            // each frame: where every reward on its way is, the counting, and what comes next
+  const S = KIT.seq, t = KIT.t, L = KIT.L, mo = kitPt(KM.mouth[0], KM.mouth[1]), lb = $('kitLoot').getBoundingClientRect().bottom;
+  if (!S.started) return;
+  for (const it of S.fly) {
+    const {c} = it, k = t - it.t0, big = Math.min(it.bp ? 1.8 : 1.6, L.W * 0.58 / it.w);
+    const spot = {x: L.W / 2, y: clamp(lb + it.h * big * 0.5 - 18, L.H * 0.3, mo.y - it.h * big * 0.32)};   // held up just out of the case, under the list
+    if (it.n > 1 && !it.punched) {   // counting up while it rises and settles
+      const v = Math.max(1, Math.round(it.n * KE.out3(clamp((k - KQ.rise * 0.35) / Math.min(0.5, 0.12 + it.n * 0.02), 0, 1))));
+      if (v !== it.shown) { it.shown = v; it.q.textContent = '×' + v; if (v < it.n && t - (S.tick || 0) > 0.05) { S.tick = t; sfx('kitCount', v / it.n); } }
+      if (v >= it.n) kitPunch(it);
+    } else if (!it.punched && k >= KQ.rise * 0.8) kitPunch(it);
+    let x, y, sc, rot = 0, op = 1;
+    if (reduce) { op = clamp(k / 0.25, 0, 1); c.style.opacity = op; c.style.transform = ''; }
+    else {
+      if (k < KQ.rise) {             // out of the case and up into the light, a little past full size
+        const u = k / KQ.rise, e = KE.back(u);
+        x = lerp(mo.x, spot.x, KE.out3(u)); y = lerp(mo.y, spot.y, KE.out3(u)) - 26 * Math.sin(Math.PI * u); sc = lerp(0.15, big, e); rot = it.tw * (1 - u); op = clamp(u * 3, 0, 1);
+      } else if (t < it.hEnd) {      // held up in the light, gently floating
+        const h = t - it.t0 - KQ.rise; x = spot.x; y = spot.y + Math.sin(h * 5) * 3; sc = big * (1 + 0.025 * Math.sin(h * 7));
+      } else {                        // down to its place in the list, along an arc
+        const u = clamp((t - it.hEnd) / KQ.fly, 0, 1), e = KE.inOut(u);
+        x = lerp(spot.x, it.sx, e); y = lerp(spot.y, it.sy, e) - 40 * Math.sin(Math.PI * u); sc = lerp(big, 1, e); rot = -it.tw * 0.6 * Math.sin(Math.PI * u);
+      }
+      c.style.opacity = op;
+      c.style.transform = `translate(${(x - it.sx).toFixed(1)}px,${(y - it.sy).toFixed(1)}px) scale(${sc.toFixed(3)}) rotate(${rot.toFixed(1)}deg)`;
+    }
+    if (t >= it.hEnd + (reduce ? 0 : KQ.fly)) it.home = true;
+  }
+  for (const it of S.fly.filter(o => o.home)) {   // home: in its place, with a little burst
+    kitPunch(it); it.tHome = t; S.done.push(it); it.c.style.transform = ''; it.c.style.opacity = ''; it.c.style.zIndex = '';
+    const r = it.c.getBoundingClientRect();
+    kitBurst(reduce ? 3 : 10, r.left + r.width / 2, r.top + r.height / 2, {spread: Math.PI, v0: 60, v1: 200, g: 120, l0: 0.25, l1: 0.6, s0: 7, s1: 15, front: true, rx: r.width * 0.3, ry: r.height * 0.3});
+    sfx('kitDock');
+  }
+  S.fly = S.fly.filter(o => !o.home);
+  KIT.fly = S.fly.filter(o => t - o.t0 < KQ.rise || t >= o.hEnd).map(o => o.c);   // sparkle trails while they move
+  if (S.cur && t >= S.cur.hEnd) { S.cur = null; S.nextAt = t + (reduce ? 0 : KQ.gap); }   // its beat is over: the next one comes out once this one is on its way
+  if (!S.cur && S.nextAt != null && t >= S.nextAt) { S.nextAt = null; kitNext(); }
+  if (!S.cur && !S.q.length && !S.fly.length && !KIT.shown) kitEnd();
 }
 function kitEnd() {                // all out: the title, and the button to take it
   KIT.shown = true;
@@ -3735,17 +3787,17 @@ function kitEnd() {                // all out: the title, and the button to take
   const g = $('kitGo'); g.hidden = false; g.focus({preventScroll: true});
   sfx('win');
 }
-function kitSkip() {               // a tap: straight to the burst, or, once the loot is coming, all of it at once
+function kitSkip() {               // a tap: straight to the burst; once the loot is coming, the next reward out at once
   if (!KIT.on || !KIT.ready || KIT.shown || KIT.closing) return;
-  const to = KT.pop - 0.08;
+  const to = KT.pop - 0.08, S = KIT.seq;
   if (KIT.t < to) { for (const e of KIT.ev) if (e.t < to) e.done = true; KIT.t = to; return; }
   if (KIT.t < KT.pop + 0.2) return;
-  let any = false;
-  for (const e of KIT.ev) if (!e.done && e.card) { e.done = true; any = true; kitCard(...e.card, true); }
-  for (const a of KIT.anims) try { a.finish(); } catch (err) {}
-  const end = KIT.ev.find(e => e.end);
-  if (end && !end.done) end.t = Math.min(end.t, KIT.t + 0.3);
-  if (any) sfx('kitItem', 6);
+  if (!S.started) return kitSeqStart();
+  const it = S.cur;
+  if (!it) { if (S.nextAt != null) { S.nextAt = null; kitNext(); } return; }
+  if (KIT.t - it.t0 < KQ.rise) it.t0 = KIT.t - KQ.rise;   // still rising: it is up in the light now
+  kitPunch(it); it.hEnd = Math.min(it.hEnd, KIT.t);       // and on its way home, as the next one comes out
+  S.cur = null; kitNext();
 }
 function kitSize() {
   const d = Math.min(2, devicePixelRatio || 1), w = Math.round(innerWidth * d), h = Math.round(innerHeight * d);
@@ -3773,7 +3825,8 @@ function kitUpdate(dt) {
 function kitTick(dt) {
   KIT.t += dt;
   KIT.L = kitLay(); KIT.pose = kitPose(KIT.t, KIT.L);
-  for (const e of KIT.ev) if (!e.done && KIT.t >= e.t) { e.done = true; e.card ? kitCard(...e.card) : e.f(); }
+  for (const e of KIT.ev) if (!e.done && KIT.t >= e.t) { e.done = true; e.f(); }
+  kitSeqStep();
   kitUpdate(dt);
 }
 function kitDraw() {
@@ -3841,6 +3894,13 @@ function kitDraw() {
     B.beginPath(); B.ellipse(L.x, L.y, r, r * 0.2, 0, 0, 2 * Math.PI); B.stroke();
   }
   for (const q of KIT.parts) if (!q.dust) kitPart(q.front ? F : B, q);
+  const left = KIT.seq.q.length;    // how many rewards are still in the case: a badge on it that ticks down as each comes out
+  if (t > KT.pop + 0.3 && left > 0 && !KIT.shown) {
+    const m = kitPt(KM.mouth[0], KM.mouth[1]), bx = m.x + KW * s * 0.34, by = m.y - 4, z = 17 * (1 + 0.4 * Math.exp(-(t - (KIT.seq.outT || 0)) * 9)) * Math.min(1, KE.back(clamp((t - KT.pop - 0.3) / 0.3, 0, 1)));
+    F.globalCompositeOperation = 'source-over'; F.globalAlpha = 1;
+    F.fillStyle = '#f2640f'; F.strokeStyle = '#fff'; F.lineWidth = 3; F.beginPath(); F.arc(bx, by, z, 0, 2 * Math.PI); F.fill(); F.stroke();
+    F.fillStyle = '#fff'; F.font = `800 ${Math.round(z * 1.15)}px 'Barlow Condensed',system-ui,sans-serif`; F.textAlign = 'center'; F.textBaseline = 'middle'; F.fillText(String(left), bx, by + 1);
+  }
   let fl = 0;
   for (const f of KIT.flashes) { const q = t - f.t; if (q >= 0) fl += f.a * Math.exp(-f.k * q); }
   if (fl > 0.01) { F.setTransform(d, 0, 0, d, 0, 0); F.globalCompositeOperation = 'lighter'; F.globalAlpha = Math.min(1, reduce ? fl * 0.3 : fl); F.fillStyle = '#fff4dc'; F.fillRect(0, 0, L.W, L.H); }
@@ -3875,15 +3935,9 @@ function kitPlay(ch, sub, done) {  // the reveal of chest ch; done() once its lo
   KIT.ev = [{t: 0.08, f: () => sfx('kitRise')}, {t: KT.drop, f: () => sfx('kitFall')}, {t: KT.land, f: kitLand}, {t: KT.ant, f: () => sfx('kitCharge')}];
   [0, 0.16, 0.3, 0.42, 0.52, 0.6, 0.66].forEach((q, i) => KIT.ev.push({t: KT.ant + q, f: () => sfx('kitClick', i)}));   // the latches rattling, faster and faster
   KIT.ev.push({t: KT.pop, f: kitPop});
-  let at = KT.out;
-  cards.forEach((c, i) => {        // the elements, then the blueprints last, each with a beat of its own
-    const bp = c.classList.contains('bp');
-    if (bp) at += 0.25;
-    KIT.ev.push({t: at, card: [c, i, bp]});
-    at += bp ? 0.5 : Math.max(0.09, 0.17 - cards.length * 0.008);
-  });
-  KIT.ev.push({t: at + 0.55, f: kitEnd, end: true});
-  $('kitT').textContent = $('kitS').textContent = ''; $('kitHead').classList.remove('in'); $('kitGo').hidden = true; $('kitSkip').hidden = false;
+  KIT.seq = {q: cards.map((c, i) => ({c, i, bp: c.classList.contains('bp')})), many: cards.length > 6, cur: null, fly: [], done: [], started: false, tick: 0, nextAt: null};   // the elements, then the blueprints last
+  KIT.ev.push({t: KT.out, f: kitSeqStart});
+  $('kitT').textContent = $('kitS').textContent = ''; $('kitHead').classList.remove('in'); $('kitGo').hidden = true; $('kitSkip').hidden = false; $('kitSkip').textContent = 'Tap to skip';
   const k = $('kit'); k.classList.remove('out'); k.hidden = false;
   KIT.L = kitLay(); KIT.pose = kitPose(0, KIT.L); kitSize();
   cancelAnimationFrame(KIT.raf); KIT.raf = requestAnimationFrame(kitFrame);
@@ -3894,7 +3948,7 @@ function kitClose() {
   setTimeout(() => {
     cancelAnimationFrame(KIT.raf); KIT.on = false; KIT.closing = false;
     for (const a of KIT.anims) try { a.cancel(); } catch (err) {}
-    Object.assign(KIT, {parts: [], fly: [], news: [], anims: []});
+    Object.assign(KIT, {parts: [], fly: [], news: [], anims: [], seq: {q: [], fly: [], done: [], started: false}});
     $('kit').hidden = true; $('kit').classList.remove('out'); $('kitLoot').innerHTML = '';
     const d = KIT.done; KIT.done = null; if (d) d();
   }, 360);

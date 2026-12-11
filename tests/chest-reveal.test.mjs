@@ -61,14 +61,39 @@ const state = page => page.evaluate(() => { const K = LF.kit.K, p = K.pose; retu
   check('it stays shut until the burst', seen['05-straining'].frame === 0);
   check('the lid falls open at the burst', seen['07-open'].frame >= 5, 'frame ' + seen['07-open'].frame);
   check('sparkles fly', seen['06-burst'].parts > 60, 'particles ' + seen['06-burst'].parts);
-  // the loot: let it run in real time now
+  // the loot, one reward at a time: step through the first two beats, a frame at a time, watching what is out
+  const beat = await page.evaluate(() => {
+    const K = LF.kit.K, out = [], counts = [], left = [];
+    let prev = 0, jump = 0;
+    for (let f = 0; f < 120; f++) {   // two seconds
+      LF.kit.step(1 / 60);
+      const on = document.querySelectorAll('#kitLoot .loot.on').length;
+      if (on - prev > 1) jump++;
+      if (on > prev) out.push(+K.t.toFixed(2));
+      prev = on;
+      const c = K.seq.cur;
+      if (c && c.i === 0) counts.push(c.q.textContent);
+      left.push(K.seq.q.length);
+    }
+    return { out, jump, counts: [...new Set(counts)], left: [...new Set(left)], hidden: document.querySelectorAll('#kitLoot .loot:not(.on)').length };
+  });
+  check('the rewards come out one at a time', beat.jump === 0 && beat.out.length >= 2 && beat.out.every((x, k) => k === 0 || x - beat.out[k - 1] >= 0.8), JSON.stringify(beat.out));
+  check('the rest wait in the case meanwhile', beat.hidden > 0, beat.hidden + ' still inside');
+  check('the first reward\'s amount counts up', beat.counts.length >= 2 && beat.counts.at(-1) === '×2', JSON.stringify(beat.counts));
+  check('the badge on the case counts down', beat.left.length >= 2 && beat.left[0] > beat.left.at(-1), JSON.stringify(beat.left));
+  await shot(page, '08-one-reward');
+  // the rest in real time
   await page.evaluate(() => { LF.kit.K.last = performance.now(); LF.kit.K.hold = false; });
-  await page.waitForTimeout(700);
-  await shot(page, '08-loot-flying');
-  await page.waitForFunction(() => LF.kit.K.shown, null, { timeout: 8000 });
+  await page.waitForTimeout(500);
+  await shot(page, '08b-next-reward');
+  await page.waitForFunction(() => LF.kit.K.shown, null, { timeout: 20000 });
   await page.waitForTimeout(500);
   const end = await state(page);
   check('every card came out of the case', end.cards > 0 && end.landed === end.cards, `${end.landed}/${end.cards}`);
+  const seq = await page.evaluate(() => LF.kit.K.seq.done.map(o => ({ bp: o.bp, i: o.i, hold: +(o.hEnd - o.t0).toFixed(2), t0: +o.t0.toFixed(2), home: !o.c.style.transform })));
+  check('each in turn, in order', seq.length === end.cards && seq.every((o, k) => o.i === k && (k === 0 || o.t0 > seq[k - 1].t0 + 0.5)), JSON.stringify(seq.map(o => o.t0)));
+  check('the blueprint comes last and holds longest', seq.at(-1).bp && seq.at(-1).hold > Math.max(...seq.slice(0, -1).map(o => o.hold)), JSON.stringify(seq.map(o => o.hold)));
+  check('every card ends in its place', seq.every(o => o.home));
   check('the chest\'s blueprint is among them', await page.evaluate(() => !!document.querySelector('#kitLoot .loot.bp')));
   check('the title and the Collect button show', await page.evaluate(() => document.getElementById('kitT').textContent === 'Chest opened!' && !document.getElementById('kitGo').hidden));
   await shot(page, '09-collect');
@@ -82,7 +107,7 @@ const state = page => page.evaluate(() => { const K = LF.kit.K, p = K.pose; retu
   await context.close();
 }
 
-// ---- 2. tapping skips: to the burst, then all the loot at once ----
+// ---- 2. tapping skips: to the burst, then each tap the next reward ----
 {
   const { page, errors, context } = await open({ width: 375, height: 667 }, { chests: 3 });
   await page.tap('#crate', { force: true });
@@ -91,9 +116,17 @@ const state = page => page.evaluate(() => { const K = LF.kit.K, p = K.pose; retu
   const t1 = await page.evaluate(() => LF.kit.K.t);
   check('a tap skips to the burst', t1 >= LF_KT_POP() - 0.1 && t1 < 2.9, 't ' + t1.toFixed(2));
   await page.waitForFunction(() => document.querySelectorAll('#kitLoot .loot.on').length > 0, null, { timeout: 4000 });
-  await page.tap('#kit', { position: { x: 180, y: 300 } });
-  await page.waitForFunction(() => LF.kit.K.shown, null, { timeout: 2000 });
-  check('a second tap lands all the loot', await page.evaluate(() => [...document.querySelectorAll('#kitLoot .loot')].every(c => c.classList.contains('on'))));
+  await page.evaluate(() => { LF.kit.K.hold = true; });   // time stands still: only taps move it on
+  const all = await page.evaluate(() => document.querySelectorAll('#kitLoot .loot').length);
+  const ons = [await page.evaluate(() => document.querySelectorAll('#kitLoot .loot.on').length)];
+  for (let k = 0; k < all; k++) {
+    await page.tap('#kit', { position: { x: 180, y: 300 } });
+    ons.push(await page.evaluate(() => document.querySelectorAll('#kitLoot .loot.on').length));
+  }
+  check('each tap brings out the next reward, one at a time', ons.slice(0, all).every((n, k) => n === k + 1) && ons[all] === all, JSON.stringify(ons));
+  await page.evaluate(() => { LF.kit.K.last = performance.now(); LF.kit.K.hold = false; });
+  await page.waitForFunction(() => LF.kit.K.shown, null, { timeout: 3000 });
+  check('after the last tap they are all out', await page.evaluate(() => [...document.querySelectorAll('#kitLoot .loot')].every(c => c.classList.contains('on') && !c.style.transform)));
   await page.waitForTimeout(500);
   await shot(page, '11-small-phone-many');
   await page.tap('#kitGo', { force: true });
@@ -110,7 +143,7 @@ function LF_KT_POP() { return 2.7; }
 for (const [vp, reduce, name] of [[{ width: 1280, height: 800 }, false, '12-desktop'], [{ width: 390, height: 844 }, true, '13-reduced-motion']]) {
   const { page, errors, context } = await open(vp, { reduce });
   await page.click('#crate', { force: true });
-  await page.waitForFunction(() => LF.kit.K.shown, null, { timeout: 12000 });
+  await page.waitForFunction(() => LF.kit.K.shown, null, { timeout: 20000 });
   await page.waitForTimeout(600);
   await shot(page, name);
   check(`${name}: plays through to Collect`, await page.evaluate(() => !document.getElementById('kitGo').hidden));
