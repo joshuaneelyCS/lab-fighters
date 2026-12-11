@@ -15,6 +15,8 @@
 # 360 * i / ROLL degrees clockwise on screen. Frame 0 is its picture at rest. Writes:
 #   H.webp      ROLL frames in one row on a transparent background, FR x FR each
 #   meta.json   frame size, and in frame pixels the ball's centre and radius (what the game rolls it about and lands it on)
+# Its see-through middle makes Blender's sheet (lossless alpha) about 190 KB; the game's copy is that sheet re-encoded with a
+# lossy alpha, about 75 KB:  python -c "from PIL import Image; Image.open('H.webp').save('H.webp', quality=86, alpha_quality=60, method=6)"
 import bpy, sys, math, json, os
 import numpy as np
 from mathutils import Vector, Matrix
@@ -27,11 +29,11 @@ os.makedirs(OUT, exist_ok=True)
 SYM = 'H'
 ROLL, FR = int(os.environ.get('ATOM_ROLL', 12)), int(os.environ.get('ATOM_FR', 192))   # roll steps, frame size in pixels
 rgb = lambda k, d: tuple(float(v) for v in os.environ.get(k, d).split(",")) + (1.0,)
-CLEAR = rgb('H_CLEAR', '0.62,0.58,0.4')          # the glass looking straight through it: nearly clear, a hint of yellow
-EDGE = rgb('H_EDGE', '0.24,0.17,0.05')            # toward its rim, through more of it: a warm amber
+CLEAR = rgb('H_CLEAR', '0.85,0.68,0.26')          # the glass looking straight through it: nearly clear, a hint of yellow
+EDGE = rgb('H_EDGE', '0.55,0.32,0.05')            # toward its rim, through more of it: a warm amber
 CORE = rgb('H_CORE', '1.0,0.86,0.5')              # the light inside: warm white
 SEAM = rgb('H_SEAM', '1.0,0.96,0.78')             # the glowing seams between facets: white with a little yellow
-OPACITY = float(os.environ.get('H_OPACITY', 0.78))   # its middle lets this little of what's behind it through (1: none)
+OPACITY = float(os.environ.get('H_OPACITY', 0.72))   # its middle lets this little of what's behind it through (1: none)
 VIEW = (0.6, -0.7, 0.4)                           # the camera's three-quarter direction, as atom.py
 
 bpy.ops.wm.read_factory_settings(use_empty=True)

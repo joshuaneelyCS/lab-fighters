@@ -9,8 +9,8 @@
 #   O   the Meshy "Azure Tempest Sphere": a band of sculpted wind swirls across its front. The grooves deep azure, the
 #       plain surface a bright sky blue, the raised swirls pale, nearly white, like wind and cloud; the smooth back gets
 #       thin painted wind streaks. Azure by the user's choice, though its tile is red.
-#   Li  the Meshy "Crimson Circuit Sphere": a smooth ball cut into panels by thin grooves. Metallic rose with red
-#       undertones (the user's choice: not glowing, not molten): rose metal panels, the grooves a deep red, a red rim.
+#   Li  the Meshy "Crimson Circuit Sphere": a smooth ball cut into panels by thin grooves. As the user's Meshy picture
+#       shows it: brushed rose-mauve metal panels, the grooves filled with a vivid glossy red (no glow, nothing molten).
 # A glossy coat and a rim glow make each read as a round, shiny ball at small sizes. ATOM_BASE / ATOM_DEEP / ATOM_PALE /
 # ATOM_GLOW (r,g,b in 0..1, linear) override the look's colours.
 # The ball is rolled about the line of sight in ROLL steps, the lights held still: frame i is the model turned
@@ -31,12 +31,19 @@ ROLL, FR = int(os.environ.get('ATOM_ROLL', 12)), int(os.environ.get('ATOM_FR', 1
 # colours are linear RGB. deep: the bottom of a groove, base: the plain surface, pale: the top of a raised bit;
 # glow: how the grooves shine (and glow_k how brightly); streaks: painted wind where the surface is smooth;
 # rim: the glow toward the silhouette; view: where the camera looks from ('band': at its sculpted side, lifted by lift);
-# metal (optional, default 0): how metallic it is; self (optional, default 0.22): how much its own colour glows
+# metal (optional, default 0): how metallic it is; self (optional, default 0.22): how much its own colour glows;
+# edge_tint (optional): the colour a metal reflects at a glancing angle (default white); grain (optional): a fine
+# grain in the sheen, as +- roughness; fill (optional): the grooves filled with a glossy colour of
+# their own (fill_rough, fill_self: its roughness and how much it glows; fill_from, fill_to: how far below its
+# surroundings the surface must dip to start and to be fully filled; ATOM_FILL_FROM / ATOM_FILL_TO override them;
+# fill_grow: how many steps it spreads up the groove walls)
 LOOKS = {
     'O': dict(deep=(0.005, 0.07, 0.42), base=(0.02, 0.32, 0.95), pale=(0.72, 0.9, 1.0), glow=(0, 0, 0), glow_k=0.0, glow_from=0.3,
               streaks=True, rim=(0.1, 0.4, 1.0), rough=0.32, coat=0.8, view='band', lift=0.3),
-    'Li': dict(deep=(0.14, 0.004, 0.012), base=(0.55, 0.09, 0.11), pale=(0.85, 0.45, 0.44), glow=(0, 0, 0), glow_k=0.0, glow_from=0.3,
-               streaks=False, rim=(0.6, 0.04, 0.06), rough=0.3, coat=0.3, view=(0.55, -0.7, 0.45), lift=0.0, metal=0.85, self=0.1),
+    'Li': dict(deep=(0.14, 0.04, 0.06), base=(0.42, 0.17, 0.2), pale=(0.55, 0.28, 0.32), glow=(0, 0, 0), glow_k=0.0, glow_from=0.1,
+               streaks=False, rim=(0.08, 0.02, 0.03), rough=0.3, coat=0.0, view=(0.55, -0.7, 0.45), lift=0.0, metal=1.0, self=0.03,
+               edge_tint=(0.6, 0.3, 0.36), grain=0.1, fill=(0.87, 0.012, 0.03), fill_rough=0.22, fill_self=1.0, fill_from=0.015,
+               fill_to=0.05, fill_grow=3, halo=0),
     # Cl: the Meshy "Emerald Storm Orb": a smooth emerald ball with raised lightning veins across one side, pale electric green
     'Cl': dict(deep=(0.0, 0.07, 0.025), base=(0.015, 0.34, 0.09), pale=(0.78, 1.0, 0.5), glow=(0, 0, 0), glow_k=0.0, glow_from=0.3,
                streaks=False, rim=(0.15, 0.95, 0.3), rough=0.3, coat=0.8, view='band', lift=0.3),
@@ -88,14 +95,28 @@ BAND = (u * busy[:, None]).sum(0); BAND /= max(np.linalg.norm(BAND), 1e-9)   # w
 print("BUSY share", round(float((busy > 0.5).mean()), 3), "BAND", BAND.round(3))
 # the grooves' glow: the deep part of each groove, spread a little onto its edges over the mesh (a soft halo)
 glow = np.clip((d / LO - LOOK['glow_from']) / 0.4, 0, 1) * (d < 0)   # glow_from: how deep into a groove (of LO) it starts
-if LOOK['glow_k'] > 0:
+if LOOK['glow_k'] > 0 or 'fill' in LOOK:
     ev = np.empty(len(me.edges) * 2, np.int64); me.edges.foreach_get("vertices", ev); ev = ev.reshape(-1, 2)
     deg = np.bincount(ev.ravel(), minlength=len(co)).astype(np.float64)
     g = glow.copy()
-    for _ in range(int(os.environ.get('ATOM_HALO', 6))):
+    for _ in range(int(os.environ.get('ATOM_HALO', LOOK.get('halo', 6)))):
         s = np.bincount(ev[:, 0], g[ev[:, 1]], len(co)) + np.bincount(ev[:, 1], g[ev[:, 0]], len(co))
         g = 0.5 * g + 0.5 * s / np.maximum(deg, 1)
     glow = np.maximum(glow, np.clip(g * 1.6, 0, 1))
+if 'fill' in LOOK:
+    # a filled groove is found by how far the surface dips below its own surroundings (the height smoothed over the mesh),
+    # not below the sphere: a ball of domed panels has shallow valleys between them, deep only where they meet
+    hs = d.copy()
+    for _ in range(80):
+        s_ = np.bincount(ev[:, 0], hs[ev[:, 1]], len(co)) + np.bincount(ev[:, 1], hs[ev[:, 0]], len(co))
+        hs = 0.5 * hs + 0.5 * s_ / np.maximum(deg, 1)
+    f0, f1 = float(os.environ.get('ATOM_FILL_FROM', LOOK.get('fill_from', 0.03))), float(os.environ.get('ATOM_FILL_TO', LOOK.get('fill_to', 0.08)))
+    glow = np.maximum(np.clip((hs - d - f0) / (f1 - f0), 0, 1), np.clip((d / LO - 0.5) / 0.3, 0, 1))   # and the deep junctions
+    gw = glow.copy()                              # fill_grow: spread the fill this many steps over the mesh, up the groove walls
+    for _ in range(LOOK.get('fill_grow', 0)):
+        s_ = np.bincount(ev[:, 0], gw[ev[:, 1]], len(co)) + np.bincount(ev[:, 1], gw[ev[:, 0]], len(co))
+        gw = 0.5 * gw + 0.5 * s_ / np.maximum(deg, 1)
+    glow = np.maximum(glow, np.clip(gw * 2.0, 0, 1))
 print("GLOW share", round(float((glow > 0.5).mean()), 4))
 col = np.stack([rel, busy, glow, np.ones_like(rel)], 1).astype(np.float32)
 ca = me.color_attributes.new(name="relief", type='FLOAT_COLOR', domain='POINT')
@@ -147,6 +168,14 @@ if LOOK['streaks']:
 nt.links.new(paint, bs.inputs["Base Color"])
 bs.inputs["Roughness"].default_value = LOOK['rough']
 bs.inputs["Metallic"].default_value = LOOK.get('metal', 0.0)
+if 'edge_tint' in LOOK: bs.inputs["Specular Tint"].default_value = rgba(LOOK['edge_tint'])   # a metal's glancing reflections in its own colour, not white
+if LOOK.get('grain'):                             # a fine grain in the sheen, like brushed metal
+    gt = nt.nodes.new("ShaderNodeTexCoord")
+    gn = nt.nodes.new("ShaderNodeTexNoise"); gn.inputs["Scale"].default_value = 3.0; gn.inputs["Detail"].default_value = 8.0
+    nt.links.new(gt.outputs["Object"], gn.inputs["Vector"])
+    gr = nt.nodes.new("ShaderNodeMapRange"); gr.inputs["From Min"].default_value = 0.3; gr.inputs["From Max"].default_value = 0.7
+    gr.inputs["To Min"].default_value = LOOK['rough'] - LOOK['grain']; gr.inputs["To Max"].default_value = LOOK['rough'] + LOOK['grain']
+    nt.links.new(gn.outputs["Fac"], gr.inputs["Value"]); nt.links.new(gr.outputs["Result"], bs.inputs["Roughness"])
 bs.inputs["Coat Weight"].default_value = LOOK['coat']
 bs.inputs["Coat Roughness"].default_value = 0.08
 lw = nt.nodes.new("ShaderNodeLayerWeight"); lw.inputs["Blend"].default_value = 0.35
@@ -165,7 +194,20 @@ if LOOK['glow_k'] > 0:                            # and the grooves shine
     emission = gm.outputs[2]
 nt.links.new(emission, bs.inputs["Emission Color"])
 bs.inputs["Emission Strength"].default_value = SELF
-nt.links.new(bs.outputs["BSDF"], out.inputs["Surface"])
+if 'fill' in LOOK:                                # the grooves filled with a glossy colour of their own
+    fb = nt.nodes.new("ShaderNodeBsdfPrincipled")
+    fb.inputs["Base Color"].default_value = rgba(LOOK['fill'])
+    fb.inputs["Roughness"].default_value = LOOK.get('fill_rough', 0.25)
+    fb.inputs["Coat Weight"].default_value = 0.5
+    fb.inputs["Emission Color"].default_value = rgba(LOOK['fill'])
+    fb.inputs["Emission Strength"].default_value = LOOK.get('fill_self', 0.0)
+    fm = nt.nodes.new("ShaderNodeMapRange"); fm.inputs["From Min"].default_value = 0.25; fm.inputs["From Max"].default_value = 0.55
+    nt.links.new(sep.outputs[2], fm.inputs["Value"])
+    mx = nt.nodes.new("ShaderNodeMixShader")
+    nt.links.new(fm.outputs["Result"], mx.inputs[0]); nt.links.new(bs.outputs["BSDF"], mx.inputs[1]); nt.links.new(fb.outputs["BSDF"], mx.inputs[2])
+    nt.links.new(mx.outputs[0], out.inputs["Surface"])
+else:
+    nt.links.new(bs.outputs["BSDF"], out.inputs["Surface"])
 me.materials.append(mat)
 
 sc = bpy.context.scene
