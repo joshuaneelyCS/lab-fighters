@@ -308,7 +308,13 @@ if (want(4)) {
 if (want(5)) {
   const t = await open(CHEST1());
   check('a waiting chest opens on Home with its dot', await E(t.page, () => LF.scr === 'home' && !document.getElementById('crate').hidden));
-  await tap(t, '#crate'); await sleep(2400);
+  await tap(t, '#crate');
+  await t.page.waitForFunction(() => LF.kit.K.ready, null, { timeout: 5000 });
+  for (let i = 0; i < 14 && !(await E(t.page, () => LF.kit.K.shown)); i++) { await t.page.touchscreen.tap(195, 300); await sleep(350); }   // like a player: a tap per reward
+  await t.page.waitForFunction(() => LF.kit.K.shown, null, { timeout: 15000 });
+  check('the chest reveal hands out every reward, then Collect', await E(t.page, () => !document.getElementById('kitGo').hidden && LF.kit.K.seq.done.length === document.querySelectorAll('#kitLoot .loot').length));
+  await tap(t, '#kitGo');
+  await t.page.waitForFunction(() => document.getElementById('kit').hidden, null, { timeout: 3000 }); await sleep(300);
   const c = await E(t.page, () => ({ step: LF.ob.step, go: document.getElementById('hmGo').textContent, dot: !document.getElementById('nvLab').hidden }));
   check('chest opened: Craft cards, and the Lab button has a dot', c.step === 'craft' && c.go === 'Craft cards' && c.dot, c);
   await tap(t, '#hmGo'); await sleep(400);
