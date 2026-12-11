@@ -1,0 +1,222 @@
+// Headless checks for the Bouncy Bomb: two bounces off walls and the arena's sides, then its third hit sets it off, and so does
+// either end (theirs takes its damage, yours is harmless); a wall it goes off on takes its damage. The bot's bank shots, and a live duel.
+// Chrome headless shell, no windows.
+// Usage: node tests/bouncy-bomb.test.mjs [path/to/index.html] [screenshotDir]   (ONLY=1,3 runs just those sections; PLAYWRIGHT_CORE=… points at playwright-core)
+import { createRequire } from 'module';
+import { pathToFileURL } from 'url';
+import path from 'path';
+import os from 'os';
+import fs from 'fs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE || '/Users/joshuaneely/Desktop/umigo-2.0/node_modules/playwright-core');
+const EXE = path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell');
+const FILE = path.resolve(process.argv[2] || new URL('../index.html', import.meta.url).pathname);
+const SHOTS = process.argv[3] || null;
+if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+let pass = 0, fail = 0;
+const ONLY = (process.env.ONLY || '').split(',').filter(Boolean).map(Number), want = n => !ONLY.length || ONLY.includes(n);
+const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail !== '' ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
+const browser = await chromium.launch({ executablePath: EXE, headless: true });
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+const KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear'];
+const all = v => Object.fromEntries(KS.map(k => [k, v]));
+const OWNED = () => ({ v: 6, step: 'done', got: true, won: 5, opened: 6, chest: 0, old: false,
+  mats: { Na: 20, Cl: 20, Si: 6, O: 12, H: 20, F: 4, C: 10, Ag: 4 }, copies: all(0), lvl: all(1), own: all(1), bp: all(1) });
+// a stand-in for PeerJS: two headless phones joined through this script, so an invite-link duel runs for real
+const FAKE_PEER = () => {
+  const ev = o => { o.h = {}; o.on = (e, f) => { (o.h[e] ||= []).push(f); return o; }; o.emit = (e, ...a) => { for (const f of o.h[e] || []) { try { f(...a); } catch (err) { console.error(String(err && err.stack || err)); } } }; };
+  class Conn { constructor(peer) { ev(this); this.peer = peer; this.open = false; } send(d) { window.__bridge('send', JSON.stringify(d)); } close() { if (this.shut) return; this.shut = true; this.emit('close'); } }
+  window.Peer = class { constructor(id) { ev(this); this.id = id || 'zz-guest-' + Math.random().toString(36).slice(2, 8); window.__peer = this; window.__bridge('reg', this.id).then(() => this.emit('open', this.id)); }
+    connect(to) { const c = new Conn(to); window.__conn = c; window.__bridge('connect', this.id, to); return c; } destroy() {} reconnect() {} };
+  window.__in = from => { const c = new Conn(from); window.__conn = c; window.__peer.emit('connection', c); };
+  window.__open = () => { const c = window.__conn; c.open = true; c.emit('open'); };
+  window.__data = s => { if (window.__conn) window.__conn.emit('data', JSON.parse(s)); };
+};
+const PEERS = {}, LINKED = new Map();
+
+async function open(ob, { viewport = { width: 390, height: 844 }, query = '', peer = false } = {}) {
+  const context = await browser.newContext({ viewport, deviceScaleFactor: 2, isMobile: viewport.width < 700, hasTouch: true });
+  await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());   // offline: no web fonts, no PeerJS
+  if (peer) {
+    await context.exposeBinding('__bridge', async ({ page }, type, a, b) => {
+      if (type === 'reg') { PEERS[a] = page; return; }
+      if (type === 'connect') {
+        const other = PEERS[b]; if (!other) return;
+        LINKED.set(page, other); LINKED.set(other, page);
+        await other.evaluate(f => window.__in(f), a);
+        await Promise.all([page.evaluate(() => window.__open()), other.evaluate(() => window.__open())]);
+        return;
+      }
+      if (type === 'send') { const other = LINKED.get(page); if (other) other.evaluate(s => window.__data(s), a).catch(() => {}); }
+    });
+    await context.addInitScript(FAKE_PEER);
+  }
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
+  if (ob !== undefined) await page.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); if (s) localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob: s })); else localStorage.removeItem('labfighters'); } }, ob);
+  await page.goto(pathToFileURL(FILE).href + query);
+  await page.waitForFunction(() => window.LF && window.LF.G);
+  await sleep(250);
+  const cdp = await context.newCDPSession(page);
+  return { context, page, cdp, errors };
+}
+const E = (page, fn, arg) => page.evaluate(fn, arg);
+async function tap(t, sel) {
+  const r = await E(t.page, s => { const e = document.querySelector(s); if (!e) return null;
+    const hit = () => { const r = e.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return h && (h === e || e.contains(h)); };
+    let moved = false; if (!hit()) { e.scrollIntoView({ block: 'center', behavior: 'instant' }); moved = true; }
+    const r = e.getBoundingClientRect(); return { cx: r.left + r.width / 2, cy: r.top + r.height / 2, moved }; }, sel);
+  if (!r) throw new Error('no ' + sel);
+  if (r.moved) await sleep(30);
+  await t.page.touchscreen.tap(r.cx, r.cy);
+}
+
+const shot = async (t, name) => { if (SHOTS) await t.page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
+const arena = async ob => { const t = await open(ob); await tap(t, '#hmGo'); await sleep(200); await E(t.page, () => { LF.manual(true); LF.bot(false); }); return t; };   // into a battle, so the arena is on screen
+const fresh = (t, s = 3) => E(t.page, s => { LF.reset(s); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; }, s);
+// throw a bomb from (x, y) along (ux, uy) and run until it is gone; o.bnc: bounces it has left as it goes (2 when new)
+const throwBomb = (t, x, y, ux, uy, o = {}) => E(t.page, ([x, y, ux, uy, o]) => {
+  const G = LF.G, hp = [G.p.hp, G.b.hp], n0 = G.log.length;
+  LF.ball('p', x, y * LF.H, ux, uy);   // y: a share of the arena's height
+  const d = G.shots[G.shots.length - 1]; if (o.bnc != null) d.bnc = o.bnc;
+  let s = 0; const seen = new Set(); while (G.shots.includes(d) && s < 8) { LF.step(1 / 30, 30); s += 1 / 30; for (const q of G.texts) seen.add(q.s); }   // the words that float up fade: gather them as they show
+  const ev = G.log.slice(n0).filter(e => ['rebound', 'boom', 'hit'].includes(e.type)).map(e => e.type === 'rebound' ? 'bounce:' + e.on : e.type === 'boom' ? 'boom:' + e.on : 'hit:' + e.target);
+  const boom = G.log.slice(n0).find(e => e.type === 'boom');
+  return { ev, boom, gone: !G.shots.includes(d), dmg: d.dmg, me: hp[0] - G.p.hp, them: hp[1] - G.b.hp, texts: [...seen] };
+}, [x, y, ux, uy, o]);
+
+// ---------- 1. the rules, on one phone ----------
+if (want(1)) {
+  const t = await open(OWNED());
+  await fresh(t);
+  let r = await throwBomb(t, 200, 0.8, 0, -1);
+  check('straight at their end: it explodes there and hurts them, no bounce', r.ev.join() === 'hit:b,boom:end' && r.them === r.dmg && r.me === 0 && r.gone, r);
+  await fresh(t);
+  r = await throwBomb(t, 200, 0.7, 0, 1);
+  check('back at your own end: it explodes there, harming no one', r.ev.join() === 'boom:home' && r.me === 0 && r.them === 0 && r.gone, r);
+  await fresh(t);
+  r = await throwBomb(t, 200, 0.75, 0.99, -0.14);
+  check('off the sides: two bounces, and the third hit sets it off', r.ev.join() === 'bounce:edge,bounce:edge,boom:edge' && r.them === 0, r);
+  check('...with "1 left", "Next hit: boom!" and "Boom!" over the hits', ['1 left', 'Next hit: boom!', 'Boom!'].every(s => r.texts.includes(s)), r.texts);
+  // a wall of theirs in the way
+  await fresh(t);
+  const w1 = await E(t.page, () => { LF.castWall('b', 'wall', 200, LF.H * 0.3); LF.step(1.2); return LF.G.b.walls[0].hp; });
+  r = await throwBomb(t, 200, 0.8, 0, -1);
+  const w1b = await E(t.page, () => LF.G.b.walls[0] && LF.G.b.walls[0].hp);
+  check('a bounce off their wall doesn\'t hurt it; home again, it explodes at your end', r.ev.join() === 'bounce:wall,boom:home' && w1b === w1 && r.me === 0, { r, w1, w1b });
+  await fresh(t);
+  await E(t.page, () => { LF.castWall('b', 'wall', 200, LF.H * 0.3); LF.step(1.2); });
+  r = await throwBomb(t, 200, 0.8, 0, -1, { bnc: 0 });
+  const w2 = await E(t.page, () => LF.G.b.walls[0] && Math.ceil(LF.G.b.walls[0].hp));
+  check('its third hit on a wall: it explodes and the wall takes its damage', r.ev.join() === 'boom:wall' && r.boom.wallHp === w1 - r.dmg && w2 === w1 - r.dmg && r.texts.includes('Boom! −' + r.dmg), { r, w1, w2 });
+  await fresh(t);
+  await E(t.page, () => { LF.castWall('b', 'wall', 200, LF.H * 0.3); LF.step(1.2); LF.G.b.walls[0].hp = 5; });
+  r = await throwBomb(t, 200, 0.8, 0, -1, { bnc: 0 });
+  const w3 = await E(t.page, () => LF.G.b.walls.length);
+  check('...and a wall with less health than that is blown up', r.boom.broke === true && w3 === 0 && r.texts.includes('Wall blown up'), { r, w3 });
+  // your own wall, on its way back
+  await fresh(t);
+  await E(t.page, () => { LF.castWall('p', 'wall', 200, LF.H * 0.82); LF.step(1.2); });
+  const own0 = await E(t.page, () => LF.G.p.walls[0].hp);
+  r = await throwBomb(t, 200, 0.7, 0, 1, { bnc: 0 });
+  const own1 = await E(t.page, () => LF.G.p.walls[0] && Math.ceil(LF.G.p.walls[0].hp));
+  check('a third hit on your own wall blasts it too', r.ev.join() === 'boom:own' && own1 === own0 - r.dmg, { r, own0, own1 });
+  // a crawler of theirs
+  await fresh(t);
+  const cr = await E(t.page, () => { LF.crawl('b', 200, LF.H * 0.3); LF.step(0.3); return LF.G.crawlers.length; });
+  r = await throwBomb(t, 200, 0.8, 0, -1);
+  check('it explodes on a crawler, which goes with it', cr === 1 && r.ev.join() === 'boom:crawler' && await E(t.page, () => LF.G.crawlers.every(c => c.st === 'gone')), r);
+  check('no page errors (rules)', t.errors.length === 0, t.errors.join(' | '));
+  await t.context.close();
+}
+
+// ---------- 2. the bot's bank shots ----------
+if (want(2)) {
+  const t = await open(OWNED());
+  await fresh(t);
+  const rt = await E(t.page, () => { const H = LF.H; return {
+    up: LF.ballRoute(200, H * 0.8, 0, -1, 'p'), down: LF.ballRoute(200, H * 0.7, 0, 1, 'p'),
+    bot: LF.ballRoute(200, H * 0.2, 0, 1, 'b') }; });
+  check('a straight path to their end is a hit; one to your own end is not', rt.up.to === 'end' && rt.up.n === 0 && rt.down.to === 'spent' && rt.bot.to === 'end', rt);
+  const bank = await E(t.page, () => {   // the bot's bomb, with your wall straight in its way: it banks round it, two bounces at most
+    LF.castWall('p', 'wall', 200, LF.H * 0.7); LF.step(1.2);
+    const st = { own: 'b', x: 200, y: LF.H * 0.2 }, a = LF.bankAim(st);
+    if (!a) return null;
+    const ux = a.x - st.x, uy = a.y - st.y, l = Math.hypot(ux, uy);
+    return { a, r: LF.ballRoute(st.x, st.y, ux / l, uy / l, 'b') };
+  });
+  check('the bot finds a way past your wall to your end', bank && bank.r.to === 'end' && bank.r.n <= 2, bank);
+  const most = await E(t.page, () => {   // every angle the bot weighs: none gets there after more than two bounces
+    LF.reset(12); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play';
+    for (const x of [70, 200, 330]) LF.castWall('p', 'wall', x, LF.H * (x === 200 ? 0.66 : 0.74));
+    LF.step(1.2); let n = -1, hits = 0;
+    for (let a = -55; a <= 55; a += 1) { const r = LF.ballRoute(200, LF.H * 0.2, Math.sin(a * Math.PI / 180), Math.cos(a * Math.PI / 180), 'b'); if (r.to === 'end') { hits++; n = Math.max(n, r.n); } }
+    return { walls: LF.G.p.walls.length, hits, most: n };
+  });
+  check('...and no route it counts on takes more than two bounces', most.hits > 0 && most.most <= 2, most);
+  // the bot playing for real: its bombs go off, and nothing breaks
+  const play = await E(t.page, () => {
+    LF.reset(11); LF.manual(true); LF.bot(true); LF.G.wait = 0; LF.G.phase = 'play';
+    for (const k of Object.keys(LF.G.bot.deck)) LF.G.bot.deck[k] = k === 'ball';
+    for (let i = 0; i < 40 && LF.G.phase === 'play'; i++) LF.step(0.5);
+    const L = LF.G.log;
+    return { balls: L.filter(e => e.type === 'ball' && e.own === 'b').length, booms: L.filter(e => e.type === 'boom' && e.own === 'b').map(e => e.on), bounces: L.filter(e => e.type === 'rebound' && e.own === 'b').length };
+  });
+  check('the bot throws bombs and they go off', play.balls > 0 && play.booms.length > 0, play);
+  check('no page errors (bot)', t.errors.length === 0, t.errors.join(' | '));
+  await t.context.close();
+}
+
+// ---------- 3. a live duel: the blast is seen on both phones ----------
+if (want(3)) {
+  const host = await open(OWNED(), { peer: true });
+  await tap(host, '.nv[data-go="duel"]');
+  await host.page.waitForFunction(() => LF.net.state === 'link' && !document.getElementById('link').hidden, null, { timeout: 5000 });
+  await host.page.fill('#lnName', 'Hosty'); await tap(host, '#lnGo');
+  await host.page.waitForFunction(() => LF.link.state === 'waiting', null, { timeout: 5000 });
+  const code = await E(host.page, () => LF.link.code);
+  const guest = await open(OWNED(), { peer: true, query: '?duel=' + code });
+  await guest.page.waitForFunction(() => LF.net.state === 'link' && !document.getElementById('link').hidden, null, { timeout: 5000 });
+  await guest.page.fill('#lnName', 'Guesty'); await tap(guest, '#lnGo');
+  let ok = true;
+  try {
+    await host.page.waitForFunction(() => LF.net.role === 'host' && LF.G.phase === 'play', null, { timeout: 12000 });
+    await guest.page.waitForFunction(() => LF.net.role === 'guest' && LF.G.phase === 'play', null, { timeout: 6000 });
+  } catch (err) { ok = false; }
+  check('two headless phones join a duel', ok);
+  if (ok) {
+    await E(host.page, () => { LF.bot(false); });
+    // the guest raises a wall; the host's bomb, on its last hit, goes off on it
+    await E(guest.page, () => LF.castWall('p', 'wall', 200, LF.H * 0.72));
+    await sleep(1500);
+    const hw = await E(host.page, () => LF.G.b.walls.map(w => ({ id: w.id, hp: w.hp, x: (w.x1 + w.x2) / 2 })));
+    await E(guest.page, () => { window.__seen = new Set(); setInterval(() => { for (const q of LF.G.texts) window.__seen.add(q.s); }, 50); });
+    await E(host.page, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.ball('p', 200, LF.H * 0.8, 0, -1); LF.G.shots[LF.G.shots.length - 1].bnc = 0; });
+    await sleep(3500);
+    const h = await E(host.page, () => ({ boom: LF.G.log.filter(e => e.type === 'boom').map(e => [e.on, e.wallHp]), walls: LF.G.b.walls.map(w => Math.ceil(w.hp)) }));
+    const g = await E(guest.page, () => ({ texts: [...window.__seen], walls: LF.G.p.walls.map(w => Math.ceil(w.hp)) }));
+    check('the host\'s bomb goes off on the guest\'s wall, on the host', hw.length === 1 && h.boom.length === 1 && h.boom[0][0] === 'wall' && h.walls[0] === h.boom[0][1], { hw, h });
+    check('...and the guest sees the blast and its wall worn down', g.texts.some(s => /^Boom! −\d+$/.test(s)) && g.walls[0] === h.walls[0], g);
+    await shot(guest, 'duel-guest-boom');
+  }
+  check('no errors on the host', host.errors.length === 0, host.errors.join(' | '));
+  check('no errors on the guest', guest.errors.length === 0, guest.errors.join(' | '));
+  await host.context.close(); await guest.context.close();
+}
+
+// ---------- 4. pictures: the blast, frame by frame ----------
+if (want(4) && SHOTS) {
+  const t = await arena(OWNED());
+  await fresh(t);
+  await E(t.page, () => { LF.castWall('b', 'wall', 200, LF.H * 0.32); LF.step(1.2); LF.ball('p', 200, LF.H * 0.8, 0, -1); LF.G.shots[LF.G.shots.length - 1].bnc = 0; });
+  await E(t.page, () => { const G = LF.G; for (let i = 0; i < 400 && !G.log.some(e => e.type === 'boom'); i++) LF.step(1 / 60); });
+  for (const [k, dt] of [[0, 0], [1, 0.06], [2, 0.12], [3, 0.25]]) { await E(t.page, dt => LF.step(dt), dt); await shot(t, 'boom-' + k); }
+  await t.context.close();
+}
+await browser.close();
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
