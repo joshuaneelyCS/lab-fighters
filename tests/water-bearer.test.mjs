@@ -70,7 +70,7 @@ async function open(ob, { viewport = { width: 390, height: 844 }, query = '', pe
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
-  if (ob !== undefined) await page.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); if (s) localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob: s })); else localStorage.removeItem('labfighters'); } }, ob);
+  if (ob !== undefined) await page.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); if (s) localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob: s, sv: 2, pro: s.step === 'done' ? { tutorial: true, tutorialPaid: true, labMax: 1, coins: 5000, claimed: { lab1: 1 } } : undefined })); else localStorage.removeItem('labfighters'); } }, ob);
   await page.goto(pathToFileURL(FILE).href + query);
   await page.waitForFunction(() => window.LF && window.LF.G);
   await sleep(250);
@@ -135,11 +135,11 @@ if (want(1)) {
 // ---------- 2. in the arena: walking, puddles, walls, edges, ends ----------
 const arena = async ob => {
   const t = await open(ob);
-  await tap(t, '#hmGo'); await sleep(200);
+  await tap(t, (await E(t.page, () => LFProgress.tutorialDone())) ? '#hub [data-act="practice"]' : '#hmGo'); await sleep(200);   // past training, battles start from the Battle hub
   await E(t.page, () => { LF.manual(true); LF.bot(false); });
   return t;
 };
-const fresh = (t, s = 3) => E(t.page, s => { LF.reset(s); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; }, s);
+const fresh = (t, s = 3) => E(t.page, s => { LF.reset(s); LF.G.bot.sk = null; LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; }, s);   // sk null: the standard bot, not Practice's rating-matched one
 if (want(2)) {
   const t = await arena(OWNED());
   const H = await E(t.page, () => LF.H);
@@ -374,7 +374,7 @@ if (want(6)) {
   const runs = [];
   for (let s = 1; s <= 12; s++) {
     runs.push(await E(t.page, s => {
-      LF.reset(s); LF.manual(true); LF.bot(true); LF.G.wait = 0; LF.G.phase = 'play'; LF.G.bot.next = 99;
+      LF.reset(s); LF.G.bot.sk = null; LF.manual(true); LF.bot(true); LF.G.wait = 0; LF.G.phase = 'play'; LF.G.bot.next = 99;
       LF.crawl('p', 200, LF.H * 0.86);
       let t = 0; const c = LF.G.crawlers[0];
       while (t < 7 && c.st !== 'gone') { LF.step(1 / 30); t += 1 / 30; }
@@ -390,7 +390,7 @@ if (want(6)) {
   const acid = [];
   for (let s = 1; s <= 10; s++) {
     acid.push(await E(t.page, s => {
-      LF.reset(s); LF.manual(true); LF.bot(true); LF.G.wait = 0; LF.G.phase = 'play'; LF.G.bot.next = 99;
+      LF.reset(s); LF.G.bot.sk = null; LF.manual(true); LF.bot(true); LF.G.wait = 0; LF.G.phase = 'play'; LF.G.bot.next = 99;
       const y = LF.H * 0.32; LF.G.acids.push({ id: 950, own: 'p', x: 150, y, sx: 150, sy: y, t: 0, fly: 0, zone: 7, r: 50, landed: true, crawl: true });
       LF.step(4);
       const L = LF.G.log;
@@ -398,9 +398,9 @@ if (want(6)) {
     }, s));
   }
   check('the bot puts water on your acid where its walls go (and it fizzes away)', acid.filter(r => r.bear).length >= 3 && acid.filter(r => r.bear).every(r => r.nz === 1), acid.map(r => r.bear + ':' + r.nz).join(' '));
-  const easy = await E(t.page, () => { LF.reset(2); LF.manual(true); LF.bot(true); LF.G.bot.easy = true; LF.G.wait = 0; LF.G.phase = 'play'; LF.crawl('p', 200, LF.H * 0.86); LF.step(6); return LF.G.log.filter(e => e.type === 'bear').length; });
-  check('the easy bot never uses it', easy === 0, easy);
-  const none = await E(t.page, () => { LF.reset(2); LF.manual(true); LF.bot(true); LF.G.bot.deck.bear = false; LF.G.wait = 0; LF.G.phase = 'play'; LF.crawl('p', 200, LF.H * 0.86); LF.step(6); return LF.G.log.filter(e => e.type === 'bear').length; });
+  const easy = await E(t.page, () => { LF.reset(2); LF.manual(true); LF.bot(true); LF.G.bot.sk = LFBotSkill.training(1); LF.G.wait = 0; LF.G.phase = 'play'; LF.crawl('p', 200, LF.H * 0.86); LF.step(6); return LF.G.log.filter(e => e.type === 'bear').length; });
+  check('the gentlest bot (training game 1) never uses it', easy === 0, easy);
+  const none = await E(t.page, () => { LF.reset(2); LF.G.bot.sk = null; LF.manual(true); LF.bot(true); LF.G.bot.deck.bear = false; LF.G.wait = 0; LF.G.phase = 'play'; LF.crawl('p', 200, LF.H * 0.86); LF.step(6); return LF.G.log.filter(e => e.type === 'bear').length; });
   check('nor does a bot without it in its deck', none === 0, none);
   check('no errors (bot)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
@@ -427,10 +427,11 @@ if (want(7)) {
   await t.page.reload(); await t.page.waitForFunction(() => window.LF && window.LF.G); await sleep(250);
   const again = await E(t.page, () => ({ v: LF.ob.v, H: LF.ob.mats.H, O: LF.ob.mats.O, own: LF.ob.own.bear }));
   check('loading the v6 save again gives no second gift', again.v === 6 && again.H === 20 && again.O === 12 && again.own === 1, again);
-  await tap(t, '.nv[data-go="home"]'); await sleep(300);
-  const home = await E(t.page, () => [...document.querySelectorAll('#deck .dcard')].map(d => d.textContent).find(s => /Water Bearer/.test(s)) || '');
+  await tap(t, '.nv[data-go="coll"]'); await sleep(300);   // past training, the deck (with how to make each card) is in the Collection
+  const home = await E(t.page, () => [...document.querySelectorAll('#collS .dcard')].map(d => d.textContent).find(s => /Water Bearer/.test(s)) || '');
   check('the deck card says how to use it: draw a W, aim', /Lv 1/.test(home) && /draw a W, aim/.test(home), home);
-  await tap(t, '#hmGo'); await sleep(300);
+  await tap(t, '.nv[data-go="home"]'); await sleep(300);
+  await tap(t, '#hub [data-act="practice"]'); await sleep(300);
   const ban = await E(t.page, () => document.getElementById('banner').innerText.replace(/\s+/g, ' '));
   check('the battle banner lists the Bearer', /Bearer/.test(ban) && /W, aim/.test(ban), ban);
   check('no errors (saves)', t.errors.length === 0, t.errors.join(' | '));
@@ -447,7 +448,7 @@ if (want(7)) {
 // ---------- 8. a live duel between two phones: the bear is the same on both ----------
 if (want(8)) {
   const host = await open(OWNED(), { peer: true });
-  await tap(host, '.nv[data-go="duel"]');
+  await tap(host, '#hub [data-act="duel"]');   // Duel a friend opens from the Battle hub
   await host.page.waitForFunction(() => LF.net.state === 'link' && !document.getElementById('link').hidden, null, { timeout: 5000 });
   await host.page.fill('#lnName', 'Hosty'); await tap(host, '#lnGo');
   await host.page.waitForFunction(() => LF.link.state === 'waiting', null, { timeout: 5000 });

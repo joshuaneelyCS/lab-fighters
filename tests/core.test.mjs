@@ -1,0 +1,125 @@
+// Unit checks of the progression core (no browser): ratings, floors, promotion, milestones, cases, matchmaking, bot skill.
+// node tests/core.test.mjs
+import {createRequire} from 'module';
+import {fileURLToPath} from 'url';
+import path from 'path';
+const require = createRequire(import.meta.url), root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const mem = {}; globalThis.window = globalThis;
+globalThis.localStorage = {getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; }};
+for (const f of ['config', 'core/labs', 'core/rating', 'core/save', 'core/inventory', 'core/milestones', 'core/rewards', 'core/botskill', 'core/matchmaking', 'core/ranked']) require(path.join(root, 'js', f + '.js'));
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
+const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m}: got ${JSON.stringify(a)}, want ${JSON.stringify(b)}`);
+
+// labs
+eq([0, 299, 300, 699, 700, 1199, 1200, 1799, 1800, 5000].map(r => LFLabs.of(r).n), [1, 1, 2, 2, 3, 3, 4, 4, 5, 5], 'lab of RP');
+eq(LFLabs.progress(150).k, 0.5, 'progress in lab 1');
+// rating
+const ch = (res, rp, labMax, matches) => LFRating.change(res, {rp, labMax, matches});
+eq(ch('win', 0, 1, 0).after, 30, 'win +30');
+eq(ch('loss', 100, 1, 0).delta, -5, 'beginner loss -5');
+eq(ch('loss', 100, 1, 5).delta, -15, 'loss -15 after 5 matches');
+eq(ch('loss', 10, 1, 9).after, 0, 'never below 0');
+eq(ch('draw', 120, 1, 9).delta, 0, 'draw 0');
+eq(ch('loss', 305, 2, 9).after, 300, 'lab 2 floor');
+ok(ch('loss', 305, 2, 9).floored, 'floored flag');
+eq(['win', 'loss', 'draw'].map(LFRating.coins), [30, 10, 15], 'coins per result');
+
+// save round trip
+LFSave.load(); const P = LFSave.pro;
+ok(P.rp === 0 && P.coins === 0 && P.labMax === 1 && !P.tutorial, 'fresh record');
+const inv = {mats: {Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0}, bp: {crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, spear: 1, wall: 1}, own: {spear: 1, wall: 1}, cards: {
+  spear: {need: {Na: 1, Cl: 1}}, wall: {need: {Si: 1, O: 2}}, ball: {need: {C: 4, H: 6}}, crawler: {need: {H: 1, F: 1}}, hand: {need: {C: 5, H: 8}}, laser: {need: {C: 1, O: 2}}, mirror: {need: {Ag: 1}}}, craft: ['spear', 'wall', 'ball', 'crawler', 'hand', 'laser', 'mirror']};
+
+// ranked: ten wins from 0 to 300 promotes to lab 2 once, pays 150 once, and unlocks lab 1's milestones
+P.tutorial = true;
+let last;
+for (let i = 0; i < 10; i++) { const id = LFRanked.begin(P, LFMatchmaking.makeOpponent({rp: P.rp, recent: P.recent, levels: {}, maxLv: 4, matches: P.stats.matches})); last = LFRanked.settle(P, id, 'win'); }
+eq([P.rp, P.best, P.labMax, P.stats.wins, P.stats.streak], [300, 300, 2, 10, 10], 'ten wins');
+eq(P.coins, 10 * 30 + 150, 'coins: ten wins and a promotion');
+eq(last.promoted, [2], 'promoted to lab 2');
+eq(P.promo, [2], 'promotion queued for its celebration');
+const again = LFRanked.settle(P, last.id, 'win');
+eq([P.rp, P.coins, P.stats.matches], [300, 450, 10], 'settling twice pays nothing');
+ok(again === P.last, 'settling twice returns the first settlement');
+eq(LFRanked.settle(P, last.id, 'loss') === P.last && P.rp, 300, 'a different result for a settled match changes nothing');
+// a loss at the floor stays at 300; the streak resets
+let id = LFRanked.begin(P, {name: 'X', rp: 300});
+LFRanked.settle(P, id, 'loss');
+eq([P.rp, P.stats.streak, P.stats.losses], [300, 0, 1], 'loss at the lab 2 floor');
+// abandoned: live match settled as a loss
+id = LFRanked.begin(P, {name: 'Y', rp: 320}); P.rp = 330; P.best = 330;
+const ab = LFRanked.settle(P, P.live.id, 'loss', {abandoned: true});
+eq([ab.abandoned, P.live, P.rp], [true, null, 315], 'abandoned counts as a loss');
+// no promotion repeat after dropping and climbing back (floor prevents the drop anyway)
+P.rp = 310; id = LFRanked.begin(P, {name: 'Z', rp: 300}); const coins0 = P.coins; LFRanked.settle(P, id, 'win');
+eq(P.coins - coins0, 30, 'no second promotion reward');
+
+// milestones
+const st = id => LFMilestones.stateOf(LFMilestones.byId(id), P);
+eq(['l1:50', 'l1:100', 'l1:150', 'l1:200', 'l1:250', 'lab2', 'l2:350'].map(st), ['ready', 'ready', 'ready', 'ready', 'ready', 'claimed', 'locked'], 'milestone states');
+const c50 = P.coins, r1 = LFRewards.claim(P, inv, 'l1:50', 2);
+eq([r1.got.coins, P.coins - c50, st('l1:50')], [50, 50, 'claimed'], 'claim 50 coins');
+eq(LFRewards.claim(P, inv, 'l1:50', 2), null, 'claim twice gives nothing');
+eq(LFRewards.claim(P, inv, 'l2:350', 2), null, 'cannot claim a locked milestone');
+const r2 = LFRewards.claim(P, inv, 'l1:150', 2);
+eq(LFRewards.count(r2.got), 20, 'element bundle holds 20');
+const r3 = LFRewards.claim(P, inv, 'l1:100', 2);
+ok(r3.case && r3.case.tier === 'small' && P.cases.length === 1, 'small case onto the shelf');
+// a reached milestone stays claimable after RP drops
+const P2 = LFSave.fresh(); P2.best = 260; P2.rp = 120;
+eq(LFMilestones.stateOf(LFMilestones.byId('l1:250'), P2), 'ready', 'reached milestone stays claimable after a drop');
+
+// cases: ranges, no duplicates, blueprint rules
+const coinsB = P.coins, opened = LFRewards.openCase(P, inv, r3.case.id, 2);
+ok(opened.coins >= 25 && opened.coins <= 50, 'small case coins in range');
+ok(LFRewards.count(opened) >= 10 && LFRewards.count(opened) <= 20, 'small case elements in range');
+eq([P.coins - coinsB, P.cases.length], [opened.coins, 0], 'case paid out and removed');
+eq(LFRewards.openCase(P, inv, r3.case.id, 2), null, 'a case opens only once');
+for (let i = 0; i < 200; i++) {
+  const g = LFRewards.rollCase('large', inv, 1, 'seed' + i), n = LFRewards.count(g);
+  if (!(g.coins >= 75 && g.coins <= 125 && n >= 30 && n <= 50 + 12)) { ok(false, 'large case out of range ' + JSON.stringify(g)); break; }
+}
+ok(LFRewards.rollCase('advanced', inv, 1, 's').bp.length === 1, 'advanced case: a guaranteed blueprint when one is left');
+const invAll = Object.assign({}, inv, {bp: Object.fromEntries(inv.craft.map(k => [k, 1]))});
+const adv = LFRewards.rollCase('advanced', invAll, 1, 's');
+ok(adv.bp.length === 0 && LFRewards.count(adv) >= 60 + 25, 'advanced case: elements instead when no blueprint is left');
+eq(JSON.stringify(LFRewards.rollCase('large', inv, 1, 'same')), JSON.stringify(LFRewards.rollCase('large', inv, 1, 'same')), 'same case, same contents');
+
+// persistence: one write, read back the same
+LFSave.bind(() => ({ob: {v: 5}, rec: {w: 1, l: 0}}));
+LFSave.persist(); const saved = JSON.parse(mem.labfighters);
+ok(saved.sv === 2 && saved.pro.rp === P.rp && saved.ob.v === 5, 'one document holds the record and the game');
+LFSave.load(); eq([LFSave.pro.rp, LFSave.pro.coins, LFSave.pro.settled.length], [P.rp, P.coins, P.settled.length], 'record survives a reload');
+// a damaged save can't hand out extras
+mem.labfighters = JSON.stringify({pro: {rp: -50, coins: 'lots', labMax: 9, cases: [{id: 'x', tier: 'mega'}], claimed: {'<script>': 1}}});
+LFSave.load(); eq([LFSave.pro.rp, LFSave.pro.coins, LFSave.pro.labMax, LFSave.pro.cases.length, Object.keys(LFSave.pro.claimed).length], [0, 0, 5, 0, 0], 'damaged save cleaned');
+
+// matchmaking: RP spread, no repeated names, decks
+const recent = [];
+for (let i = 0; i < 300; i++) {
+  const o = LFMatchmaking.makeOpponent({rp: 500, recent, levels: {spear: 2}, maxLv: 4, matches: 20});
+  if (Math.abs(o.rp - 500) > 75) { ok(false, 'opponent RP out of range ' + o.rp); break; }
+  if (recent.slice(-12).includes(o.name)) { ok(false, 'repeated name ' + o.name); break; }
+  recent.push(o.name);
+  if (!o.ai || !o.skill || !o.personality || !o.tier) { ok(false, 'opponent missing fields'); break; }
+}
+ok(true, 'matchmaking loop');
+// cancelling finds nothing
+const job = LFMatchmaking.find({rp: 0, recent: [], levels: {}, maxLv: 4, matches: 0});
+ok(job.cancel(), 'cancel works'); job.promise.catch(e => ok(e.cancelled, 'cancel rejects with cancelled'));
+
+// bot skill: rises with RP, personalities, training gets harder, no damage or health knobs
+const lo = LFBotSkill.forPlayer(0, 'balanced', 99), hi = LFBotSkill.forPlayer(1900, 'balanced', 99);
+ok(lo.react0 > hi.react0 && lo.block < hi.block && lo.gap0 > hi.gap0 && lo.fumble > hi.fumble, 'difficulty rises with RP');
+eq([0, 99, 100, 250, 300, 600, 700, 1500, 1800].map(LFBotSkill.tierOf), ['Very Easy', 'Very Easy', 'Easy', 'Easy to Moderate', 'Moderate', 'Moderate to Advanced', 'Advanced', 'Expert', 'Master'], 'tiers');
+const mid = (a, b) => LFBotSkill.forPlayer(a, 'balanced', 99)[b];
+ok(mid(50, 'block') > mid(0, 'block') && mid(50, 'block') < mid(100, 'block'), 'smooth between tiers');
+ok(LFBotSkill.forPlayer(0, 'balanced', 0).block < lo.block, 'first ranked matches are gentler');
+ok(LFBotSkill.forPlayer(400, 'aggressive', 99).gap0 < LFBotSkill.forPlayer(400, 'defensive', 99).gap0, 'aggressive attacks more often');
+ok(LFBotSkill.forPlayer(400, 'chaotic', 99).odd > 0, 'chaotic plays odd moves');
+const tr = [1, 2, 3, 4, 5].map(LFBotSkill.training);
+ok(tr.every((t, i) => !i || t.react0 < tr[i - 1].react0 && t.gap0 < tr[i - 1].gap0), 'training gets a little harder each game');
+ok(!Object.keys(hi).some(k => /dmg|damage|hp|health|cool(?!$)|cd/i.test(k) && k !== 'ballCool'), 'no damage, health or cooldown knobs');
+
+setTimeout(() => { console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0); }, 30);

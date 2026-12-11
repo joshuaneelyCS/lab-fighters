@@ -1,0 +1,154 @@
+// Lab Fighters: every balancing number for progression in one place.
+// Labs, Research Points, coins, specimen cases, milestones, the shop, matchmaking and bot difficulty all read from here,
+// so balancing never means hunting through the game code. Loaded before the game itself (a plain script: no build step).
+window.LF_CONFIG = (() => {
+  // ---------- laboratories: the RP ladder ----------
+  // min: the RP it starts at (and, once reached, the floor you can't drop below). art: the home picture ('home' is the
+  // current lab painting; later labs reuse it, tinted, until they have their own). arena: the battle floor (null: the
+  // standard white lab bench). cards / elements: what first appears in this lab (all of today's cards are Lab 1's).
+  const labs = [
+    {n: 1, name: 'Foundation Laboratory', min: 0, tint: '#0fb2d8', glow: '#56e4f6', art: 'home', arena: null,
+      cards: ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear'], elements: ['Na', 'Cl', 'Si', 'O', 'H', 'F', 'C', 'Ag'],
+      blurb: 'Salt, silica and acid: the basics of battle chemistry.'},
+    {n: 2, name: 'Molecular Laboratory', min: 300, tint: '#1fbf8f', glow: '#7af5c9', art: 'home', arena: null, cards: [], elements: [],
+      blurb: 'Bonds get stronger and opponents start to read your walls.'},
+    {n: 3, name: 'Cryogenic Laboratory', min: 700, tint: '#5aa9ff', glow: '#a9d6ff', art: 'home', arena: null, cards: [], elements: [],
+      blurb: 'Cold, precise and fast. Every mistake is punished.'},
+    {n: 4, name: 'Electromagnetic Laboratory', min: 1200, tint: '#f0b429', glow: '#ffe08a', art: 'home', arena: null, cards: [], elements: [],
+      blurb: 'Charged fields and expert opponents who counter on sight.'},
+    {n: 5, name: 'Quantum Laboratory', min: 1800, tint: '#a66bff', glow: '#d6b8ff', art: 'home', arena: null, cards: [], elements: [],
+      blurb: 'The frontier. Only master researchers get clearance.'}
+  ];
+
+  // ---------- Research Points ----------
+  const rating = {
+    win: 30, loss: -15, draw: 0,
+    beginnerMatches: 5, beginnerWin: 30, beginnerLoss: -5,   // the first five ranked matches cost less to lose
+    floorAtLab: true,                                         // once you reach a lab you can't drop below its minimum
+    abandonIsLoss: true                                       // a ranked match left unfinished (leaving, closing the page) counts as a defeat
+  };
+
+  // ---------- coins ----------
+  const coins = {tutorial: 100, win: 30, loss: 10, draw: 15, promotion: 150};
+  // coins to upgrade a card from level n to n+1 (index 0: 1→2). Cards top out at level 4 today; the last two are ready for later.
+  const upgradeCoins = [50, 100, 200, 350, 550];
+  const upgradeCoinsInTraining = false;                      // training's upgrades are free: you have no coins yet
+
+  // ---------- specimen cases ----------
+  // coins and elements are ranges [min, max]; bp: the chance of a blueprint you don't have yet (1: guaranteed when one exists);
+  // bpSwap: elements added instead when it would have held a blueprint and none is left to give.
+  const cases = {
+    small: {name: 'Small Specimen Case', short: 'Small Case', coins: [25, 50], elements: [10, 20], bp: 0, bpSwap: 0, scale: 0.86, tint: '#9fe8ff'},
+    large: {name: 'Large Specimen Case', short: 'Large Case', coins: [75, 125], elements: [30, 50], bp: 0.35, bpSwap: 12, scale: 1, tint: '#ffd88a'},
+    advanced: {name: 'Advanced Specimen Case', short: 'Advanced Case', coins: [150, 250], elements: [60, 100], bp: 1, bpSwap: 25, scale: 1.08, tint: '#d6b8ff'}
+  };
+  const bundles = {elements: 20, big: 32};                    // element bundles on the road: how many elements each holds
+
+  // ---------- the research road: milestones in each lab ----------
+  // [rp, reward]. Rewards: {coins: n}, {case: tier}, {bundle: 'elements' | 'big'}. Each lab's last step (reaching the next lab)
+  // is added for you: the promotion itself, with coins.promotion. A milestone, once reached, stays claimable even if you drop below it.
+  const milestones = {
+    1: [[50, {coins: 50}], [100, {case: 'small'}], [150, {bundle: 'elements'}], [200, {coins: 100}], [250, {case: 'large'}]],
+    2: [[350, {coins: 60}], [400, {case: 'small'}], [450, {bundle: 'elements'}], [500, {coins: 100}], [550, {case: 'large'}], [600, {bundle: 'big'}], [650, {case: 'large'}]],
+    3: [[775, {coins: 80}], [850, {case: 'small'}], [925, {bundle: 'big'}], [1000, {coins: 120}], [1075, {case: 'large'}], [1150, {case: 'advanced'}]],
+    4: [[1275, {coins: 100}], [1350, {case: 'large'}], [1450, {bundle: 'big'}], [1550, {coins: 150}], [1650, {case: 'large'}], [1750, {case: 'advanced'}]],
+    5: [[1900, {coins: 150}], [2000, {case: 'large'}], [2100, {bundle: 'big'}], [2200, {case: 'advanced'}], [2300, {coins: 250}], [2400, {case: 'advanced'}]]
+  };
+
+  // ---------- the shop: coins only, no real money ----------
+  const shop = [
+    {id: 'kit-salt', name: 'Salt Kit', note: 'Salt Ninja Star copies', price: 40, mats: {Na: 4, Cl: 4}},
+    {id: 'kit-silica', name: 'Silica Kit', note: 'Silica Wall copies', price: 45, mats: {Si: 3, O: 6}},
+    {id: 'kit-acid', name: 'Acid Kit', note: 'Acid Crawler copies', price: 45, mats: {H: 4, F: 4}},
+    {id: 'kit-polymer', name: 'Polymer Kit', note: 'Rubber Hand and Bouncy Bomb copies', price: 80, mats: {C: 9, H: 14}},
+    {id: 'kit-optics', name: 'Optics Kit', note: 'Laser Cannon and Mirror copies', price: 60, mats: {C: 3, O: 6, Ag: 3}},
+    {id: 'case-small', name: 'Small Specimen Case', note: '25–50 coins and 10–20 elements', price: 120, case: 'small'},
+    {id: 'case-large', name: 'Large Specimen Case', note: '75–125 coins, 30–50 elements, maybe a blueprint', price: 320, case: 'large'}
+  ];
+
+  // ---------- matchmaking ----------
+  const matchmaking = {
+    wait: [1, 3],             // seconds of "Finding Opponent..." before one turns up
+    spread: 75,               // opponents within this many RP of you
+    recent: 12,               // names not to meet again for this many matches
+    versus: 2.3,              // seconds on the versus screen
+    // the levels of an opponent's cards, against yours (picked at random from the lab's list). Never above yours: bots
+    // win by playing better, never by bigger numbers
+    levelDelta: {1: [-1, -1, 0, 0], 2: [-1, 0, 0, 0], 3: [-1, 0, 0], 4: [0], 5: [0]},
+    // the chance an opponent brings each card beyond the Salt Ninja Star and the Silica Wall, by lab
+    extras: {1: 0.45, 2: 0.6, 3: 0.75, 4: 0.85, 5: 0.95}
+  };
+
+  // ---------- bot difficulty ----------
+  // Bots obey the same rules as you: same cards, cooldowns, damage and health. Only how well they play changes:
+  // react: seconds before they notice something you did; pen: how slowly they draw (1 = the standard bot); block: chance to wall
+  // a star they see coming; wallErr / aimErr: how far off their walls and throws land (arena units, the arena is 400 wide);
+  // lanePick: how often they aim for the gaps between your walls; guard: chance to put up a wall ahead of time (walls: at most);
+  // gap: seconds between attacks; think: seconds between decisions; fumble: chance a gesture comes out wrong and makes nothing;
+  // hunt: chance to squash your crawler; mirror: chance to answer your laser with a mirror; crawl, hand, ball, laser: how often
+  // they play those cards (ballCool: a bomb while their star cools); curve: curve shots; combo: follow-ups (a throw through the
+  // hole their crawler made, a star ready while it eats, a hand where your stars come through); keepFree: keep a slot for blocking;
+  // odd: chance of an unusual move (chaotic bots).
+  const skillKeys = ['react0', 'react1', 'pen', 'block', 'wallErr', 'aimErr', 'lanePick', 'guard', 'walls', 'gap0', 'gap1', 'think', 'fumble', 'hunt', 'mirror', 'crawl', 'hand', 'ball', 'ballCool', 'laser', 'curve', 'combo', 'keepFree', 'odd'];
+  const sk = (a) => Object.fromEntries(skillKeys.map((k, i) => [k, a[i]]));
+  //                       react0 react1 pen  block wallE aimE lane guard walls gap0 gap1 think fumb hunt mirr crawl hand ball bCool laser curve combo keep odd
+  const anchors = [
+    {rp: 0, tier: 'Very Easy', s: sk([1.1, 1.6, 1.9, 0.12, 34, 46, 0.2, 0.04, 1, 4.2, 6.0, 0.6, 0.2, 0.05, 0.05, 0.05, 0.03, 0.1, 0.4, 0.02, 0, 0, 0, 0])},
+    {rp: 100, tier: 'Easy', s: sk([0.9, 1.3, 1.7, 0.2, 28, 38, 0.35, 0.07, 1, 3.6, 5.2, 0.5, 0.15, 0.12, 0.12, 0.1, 0.06, 0.14, 0.5, 0.04, 0.02, 0.05, 0, 0])},
+    {rp: 200, tier: 'Easy to Moderate', s: sk([0.75, 1.1, 1.55, 0.28, 22, 30, 0.5, 0.1, 2, 3.0, 4.5, 0.42, 0.11, 0.22, 0.22, 0.15, 0.1, 0.18, 0.6, 0.06, 0.06, 0.15, 0.2, 0])},
+    {rp: 300, tier: 'Moderate', s: sk([0.6, 0.9, 1.4, 0.35, 18, 24, 0.62, 0.14, 2, 2.5, 3.8, 0.35, 0.08, 0.32, 0.35, 0.2, 0.13, 0.22, 0.7, 0.08, 0.12, 0.3, 0.4, 0])},
+    {rp: 500, tier: 'Moderate to Advanced', s: sk([0.48, 0.75, 1.28, 0.42, 14, 18, 0.75, 0.18, 2, 2.0, 3.3, 0.28, 0.05, 0.45, 0.5, 0.27, 0.17, 0.26, 0.8, 0.1, 0.2, 0.5, 0.6, 0])},
+    {rp: 700, tier: 'Advanced', s: sk([0.38, 0.62, 1.18, 0.5, 11, 13, 0.85, 0.22, 2, 1.6, 3.0, 0.22, 0.03, 0.58, 0.65, 0.33, 0.21, 0.3, 0.9, 0.13, 0.28, 0.7, 0.8, 0])},
+    {rp: 1200, tier: 'Expert', s: sk([0.3, 0.52, 1.1, 0.58, 9, 9, 0.93, 0.26, 3, 1.4, 2.7, 0.16, 0.015, 0.68, 0.78, 0.37, 0.24, 0.32, 1, 0.15, 0.34, 0.85, 1, 0])},
+    {rp: 1800, tier: 'Master', s: sk([0.24, 0.42, 1.0, 0.66, 7, 6, 0.97, 0.3, 3, 1.2, 2.4, 0.12, 0.005, 0.78, 0.88, 0.4, 0.26, 0.34, 1, 0.17, 0.4, 1, 1, 0])}
+  ];
+  // the tier names by RP, as shown (the numbers above blend smoothly between their anchors, so difficulty never jumps)
+  const tiers = [[0, 'Very Easy'], [100, 'Easy'], [200, 'Easy to Moderate'], [300, 'Moderate'], [500, 'Moderate to Advanced'], [700, 'Advanced'], [1200, 'Expert'], [1800, 'Master']];
+  // the first few ranked matches are gentler still: multipliers on the blended numbers
+  const newcomer = {matches: 3, block: 0.6, gap: 1.2, react: 1.25, aimErr: 1.25};
+
+  // personalities: multipliers (×) and additions (+) on the numbers above
+  const personalities = {
+    aggressive: {label: 'Aggressive', blurb: 'Attacks constantly', mul: {gap0: 0.7, gap1: 0.7, block: 0.75, guard: 0.5, crawl: 1.35, laser: 1.35, ball: 1.2, curve: 1.2}, add: {keepFree: -0.5},
+      deck: {crawler: 1.3, laser: 1.3, ball: 1.3, hand: 0.6, mirror: 0.6}},
+    defensive: {label: 'Defensive', blurb: 'Blocks and waits for openings', mul: {block: 1.35, guard: 2, gap0: 1.25, gap1: 1.3, mirror: 1.25, hunt: 1.25, crawl: 0.7}, add: {keepFree: 0.5, walls: 1},
+      deck: {mirror: 1.5, hand: 1.4, bear: 1.5, crawler: 0.7, laser: 0.7}},
+    balanced: {label: 'Balanced', blurb: 'A bit of everything', mul: {}, add: {}, deck: {}},
+    combo: {label: 'Combo', blurb: 'Sets up card combinations', mul: {crawl: 1.5, hand: 1.5, laser: 1.2, gap0: 1.05}, add: {combo: 0.3},
+      deck: {crawler: 1.6, hand: 1.5, laser: 1.3, mirror: 1.2}},
+    chaotic: {label: 'Chaotic', blurb: 'Unpredictable', mul: {aimErr: 1.5, curve: 1.6, ball: 1.6, gap0: 0.8, gap1: 1.35, lanePick: 0.7}, add: {odd: 0.22},
+      deck: {ball: 1.6, crawler: 1.2, laser: 1.2, hand: 1.2, mirror: 1.2}}
+  };
+  const personalityOdds = {aggressive: 1, defensive: 1, balanced: 1.3, combo: 0.8, chaotic: 0.7};
+
+  // the five training games: each a little more capable than the last. firstMove: seconds before it starts.
+  //                       react0 react1 pen  block wallE aimE lane guard walls gap0 gap1 think fumb hunt mirr crawl hand ball bCool laser curve combo keep odd
+  const training = {
+    1: Object.assign(sk([1.7, 2.4, 2.3, 0.05, 44, 70, 0, 0, 0, 5.8, 7.6, 0.8, 0.28, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), {firstMove: 3.2}),
+    2: Object.assign(sk([1.5, 2.1, 2.1, 0.08, 40, 60, 0.1, 0.35, 3, 5.2, 7.0, 0.7, 0.24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), {firstMove: 2.8}),   // loves walls: your crawlers eat them
+    3: Object.assign(sk([1.3, 1.9, 1.95, 0.1, 36, 52, 0.2, 0.1, 1, 4.6, 6.4, 0.65, 0.2, 0.05, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), {firstMove: 2.6}),
+    4: Object.assign(sk([1.2, 1.7, 1.85, 0.12, 32, 46, 0.25, 0.3, 3, 4.4, 6.0, 0.6, 0.18, 0.05, 0.05, 0, 0, 0, 0, 0.3, 0, 0, 0, 0]), {firstMove: 2.4}),   // fires lasers, for your mirrors; walls for your lasers
+    5: Object.assign(sk([0.95, 1.4, 1.7, 0.2, 26, 36, 0.4, 0.12, 2, 3.6, 5.2, 0.5, 0.13, 0.15, 0.15, 0.1, 0.05, 0.12, 0.45, 0.15, 0, 0.1, 0, 0]), {firstMove: 2.2})   // the final test: a fair first opponent
+  };
+
+  // ---------- opponents' names and everyone's profile icons ----------
+  const names = {
+    a: ['Quark', 'Ion', 'Proton', 'Beaker', 'Flask', 'Atom', 'Neutron', 'Pipette', 'Helix', 'Isotope', 'Vapor', 'Catalyst', 'Photon', 'Plasma', 'Fizz', 'Bunsen', 'Gamma', 'Nova', 'Titan', 'Volt', 'Meson', 'Lepton', 'Boson', 'Titr8', 'Crystal', 'Ozone', 'Neon', 'Argon', 'Cobalt', 'Kelvin'],
+    b: ['Kid', 'Hunter', 'Bandit', 'Wiz', 'Ace', 'Ninja', 'Rider', 'Fox', 'Storm', 'Byte', 'Pro', 'Lord', 'Chef', 'Pilot', 'Spark', 'Mage', 'Hawk', 'Bear', 'Boss', 'Duke', 'Tank', 'Jet', 'Moth', 'Owl'],
+    solo: ['DrFizz', 'LabRat', 'SaltyStar', 'MadChemist', 'Bunsen_Burner', 'mol3cule', 'acidrain', 'PeriodicPete', 'covalent', 'NobleGas', 'Hydra', 'redox', 'Titration', 'beakerbreaker', 'ProfessorPop', 'MissMolar', 'xXNeutronXx', 'stoich', 'catalyzed', 'ionic_bond']
+  };
+  const icons = [
+    {id: 'Na', c: '#f29a1d'}, {id: 'Cl', c: '#3fae2a'}, {id: 'Si', c: '#1ca3b8'}, {id: 'O', c: '#e2434b'},
+    {id: 'H', c: '#4a6cf0'}, {id: 'F', c: '#a3a316'}, {id: 'C', c: '#4d5b66'}, {id: 'Ag', c: '#8e9eb0'},
+    {id: 'He', c: '#ef5da8'}, {id: 'Ne', c: '#ff6a2b'}, {id: 'Au', c: '#d4a017'}, {id: 'U', c: '#58b81e'}
+  ];
+
+  return {
+    save: {key: 'labfighters', version: 2, history: 20, settled: 60},
+    labs, rating, coins, upgradeCoins, upgradeCoinsInTraining, cases, bundles, milestones, shop, matchmaking,
+    difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityOdds, training},
+    names, icons,
+    // developer tools: off unless the URL says ?dev=1 (remembered until ?dev=0), or the page is served from this computer
+    dev: {param: 'dev', hosts: ['localhost', '127.0.0.1'], key: 'labfighters.dev'}
+  };
+})();

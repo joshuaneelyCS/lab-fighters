@@ -1,0 +1,71 @@
+// Developer tools: off in production. On with ?dev=1 in the address (remembered until ?dev=0), or when the page is
+// served from this computer. A small DEV button opens a sheet of shortcuts for testing the whole loop.
+LFUI.add('dev', (() => {
+  const U = LFUI, D = () => LF_CONFIG.dev;
+  let on = false, pick = {personality: null, skillRp: null};
+  function enabled() {
+    try {
+      const q = new URLSearchParams(location.search).get(D().param);
+      if (q === '1') localStorage.setItem(D().key, '1'); else if (q === '0') localStorage.removeItem(D().key);
+      if (localStorage.getItem(D().key) === '1') return true;
+    } catch (err) {}
+    return D().hosts.includes(location.hostname);
+  }
+  function init() {
+    on = enabled();
+    try { const s = JSON.parse(localStorage.getItem(D().key + '.pick') || 'null'); if (s) pick = Object.assign(pick, s); } catch (err) {}
+    if (!on) return;
+    const b = U.el('<button id="devBtn" type="button" aria-label="Developer tools">DEV</button>');
+    document.body.appendChild(b);
+    b.addEventListener('click', open);
+  }
+  const keep = () => { try { localStorage.setItem(D().key + '.pick', JSON.stringify(pick)); } catch (err) {} };
+  function open() {
+    const H = U.H, p = LFProgress.pro;
+    const tiers = LF_CONFIG.difficulty.tiers, pers = LFBotSkill.personalities();
+    const s = U.sheet(`<h2>Developer tools</h2>
+      <div class="st" id="devSt"></div>
+      <h3>Progression</h3>
+      <div class="r"><button class="pbtn glass" data-a="reset">Reset progression</button><button class="pbtn glass" data-a="replay">Replay tutorial</button><button class="pbtn glass" data-a="skip">Skip tutorial</button></div>
+      <h3>Research Points</h3>
+      <div class="r"><input id="devRp" type="number" value="100" aria-label="RP amount"><button class="pbtn cyan" data-a="rp+">Add</button><button class="pbtn glass" data-a="rp-">Remove</button><button class="pbtn glass" data-a="rp30">+30</button><button class="pbtn glass" data-a="rp300">+300</button></div>
+      <div class="r"><select id="devLab" aria-label="Lab">${LFLabs.list().map(l => `<option value="${l.n}">Lab ${l.n} · ${l.name}</option>`).join('')}</select><button class="pbtn cyan" data-a="lab">Change lab</button><button class="pbtn glass" data-a="promo">Test promotion</button></div>
+      <h3>Inventory</h3>
+      <div class="r"><button class="pbtn glass" data-a="c100">+100 coins</button><button class="pbtn glass" data-a="c1000">+1000 coins</button><button class="pbtn glass" data-a="els">+20 each element</button><button class="pbtn glass" data-a="cards">Unlock all cards</button></div>
+      <div class="r">${Object.keys(LF_CONFIG.cases).map(t => `<button class="pbtn glass" data-a="case:${t}">+ ${LF_CONFIG.cases[t].short}</button>`).join('')}</div>
+      <h3>Opponents</h3>
+      <div class="r"><select id="devTier" aria-label="Bot difficulty"><option value="">Difficulty: by your RP</option>${tiers.map(([rp, n]) => `<option value="${rp}"${pick.skillRp === rp ? ' selected' : ''}>${n} (${rp} RP)</option>`).join('')}</select>
+        <select id="devPers" aria-label="Bot personality"><option value="">Personality: random</option>${pers.map(k => `<option value="${k}"${pick.personality === k ? ' selected' : ''}>${LF_CONFIG.difficulty.personalities[k].label}</option>`).join('')}</select></div>
+      <h3>Simulate a ranked result</h3>
+      <div class="r"><button class="pbtn green" data-a="sim:win">Win</button><button class="pbtn orange" data-a="sim:loss">Loss</button><button class="pbtn glass" data-a="sim:draw">Draw</button></div>`, {cls: 'dev'});
+    const st = () => { const q = LFProgress.pro; s.el.querySelector('#devSt').textContent = `RP ${q.rp} · best ${q.best} · lab ${LFLabs.of(q.rp).n} (max ${q.labMax}) · coins ${q.coins}\nmatches ${q.stats.matches} (${q.stats.wins}W ${q.stats.losses}L ${q.stats.draws}D) · cases ${q.cases.length} · tutorial ${q.tutorial ? 'done' : H.ob.step}\nbot: ${pick.skillRp == null ? LFBotSkill.tierOf(q.rp) : LFBotSkill.tierOf(pick.skillRp)}, ${pick.personality || 'random'}`; };
+    st();
+    s.el.querySelector('#devLab').value = String(LFLabs.of(p.rp).n);
+    s.el.querySelector('#devTier').addEventListener('change', e => { pick.skillRp = e.target.value === '' ? null : +e.target.value; keep(); st(); });
+    s.el.querySelector('#devPers').addEventListener('change', e => { pick.personality = e.target.value || null; keep(); st(); });
+    s.el.addEventListener('click', async e => {
+      const b = e.target.closest('[data-a]'); if (!b) return;
+      const a = b.dataset.a, n = Math.abs(+s.el.querySelector('#devRp').value || 0);
+      H.sfx('tick');
+      if (a === 'reset') { if (await U.confirm({title: 'Reset all progression?', text: 'Wipes this browser\'s save: training, cards, elements, coins, RP and history. The page reloads.', yes: 'Reset', tone: 'orange'})) { s.close(); H.wipe(); } return; }
+      if (a === 'replay') { s.close(); H.dev.replayTutorial(); return; }
+      if (a === 'skip') { s.close(); H.dev.skipTutorial(); return; }
+      if (a === 'rp+' || a === 'rp-' || a === 'rp30' || a === 'rp300') LFProgress.dev.addRp(a === 'rp+' ? n : a === 'rp-' ? -n : a === 'rp30' ? 30 : 300);
+      else if (a === 'lab') LFProgress.dev.setLab(+s.el.querySelector('#devLab').value);
+      else if (a === 'promo') { s.close(); LFUI.results.promo(Math.min(LFLabs.top().n, LFLabs.of(LFProgress.pro.rp).n + 1), null, {preview: true}); return; }
+      else if (a === 'c100' || a === 'c1000') LFProgress.dev.addCoins(a === 'c100' ? 100 : 1000);
+      else if (a === 'els') H.dev.addElements(20);
+      else if (a === 'cards') H.dev.unlockCards();
+      else if (a.startsWith('case:')) LFProgress.grantCase(a.slice(5), 'dev');
+      else if (a.startsWith('sim:')) {
+        s.close();
+        const opp = LFMatchmaking.makeOpponent(LFProgress.findRequest()), id = LFProgress.startMatch(opp);
+        LFUI.results.show(LFProgress.endMatch(id, a.slice(4)));
+        U.refresh(); return;
+      }
+      st(); U.refresh(); H.navUI();
+      if (H.scr === 'home') H.renderHome();
+    });
+  }
+  return {init, open, get on() { return on; }, pick: () => Object.assign({}, pick)};
+})());
