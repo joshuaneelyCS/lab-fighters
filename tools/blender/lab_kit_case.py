@@ -3,7 +3,8 @@
 #   Blender -b --factory-startup --python tools/blender/lab_kit_case.py -- <lab_kit.stl> <out dir> [preview]
 #
 # Runs in the background (no window). It cuts the case in two along the seam groove (the front shell becomes the lid,
-# hinged on its bottom front edge so it falls open toward you), gives the cut faces a glowing recessed interior, paints
+# hinged where the two halves meet at the bottom of the seam, so it falls open toward you and the halves stay joined
+# there: open, the lid lies on its back on the floor and the body stands on the hinge at its back rim), gives the cut faces a glowing recessed interior, paints
 # the parts by where they are (white shell, slate bumpers/latches/handle, an orange hexagon with a glass-and-flask
 # emblem, a seam groove), then renders, for each lid angle in ANGLES:
 #   case_<i>.webp  the lit case on a transparent background
@@ -193,12 +194,37 @@ for ob in (body, lid):
     bpy.ops.object.shade_smooth_by_angle(angle=math.radians(34))
     ob.select_set(False)
 
-# the hinge: the lid's bottom front edge, so it falls open toward you and lands on the floor
+# the hinge: the bottom edge of the cut rims, where the halves meet at the bottom of the seam, so they fold together there
+# flush however far it opens (the seam groove notches the bottom: the case's lowest point there is below the rims, and a
+# hinge that low would open a wedge between them). The whole case (root) is lifted by however far the opening lid would
+# dip below the floor: it always rests on its lowest point, and open, the lid lies on its back with the body standing
+# on the hinge at its back rim, as a real case does.
 lv_ = [lid.matrix_world @ v.co for v in lid.data.vertices]
-hinge = Vector((0, min(v.y for v in lv_ if v.z < 0.03), min(v.z for v in lv_)))
+hinge = Vector((0, SEAM_Y * SCALE, min(v.z for v in lv_ if abs(v.y - SEAM_Y * SCALE) < 1e-5 and abs(v.x) < 0.12)))
+# two hinges on that line, a little in from each end: three slate knuckles on a pin, round about the line the lid turns on,
+# so they look right at every angle. They are part of the body (they don't turn), tucked under the seam while it's closed.
+KNUCKLE_R, KNUCKLE_L, KNUCKLE_GAP, PIN_R, HINGE_X = 1.75, 3.0, 0.45, 0.8, 15.0
+hb = bmesh.new()
+hb.from_mesh(body.data)
+trim = ORDER.index("Trim")
+for side in (-1, 1):
+    for k in (-1, 0, 1):
+        for r, ln in ((KNUCKLE_R, KNUCKLE_L),) + (((PIN_R, KNUCKLE_L + 2 * KNUCKLE_GAP),) if k else ()):
+            m = Matrix.Translation((side * HINGE_X * SCALE + k * (KNUCKLE_L + KNUCKLE_GAP) * SCALE, hinge.y, hinge.z)) @ Matrix.Rotation(math.pi / 2, 4, 'Y')
+            g = bmesh.ops.create_cone(hb, cap_ends=True, segments=32, radius1=r * SCALE, radius2=r * SCALE, depth=ln * SCALE, matrix=m)
+            for f in {f for v in g["verts"] for f in v.link_faces}:
+                f.material_index = trim
+                f.smooth = len(f.verts) == 4      # round sides, flat ends
+hb.to_mesh(body.data)
+hb.free()
+
+root = bpy.data.objects.new("CaseRoot", None)
+bpy.context.scene.collection.objects.link(root)
 pivot = bpy.data.objects.new("LidHinge", None)
 bpy.context.scene.collection.objects.link(pivot)
+pivot.parent = root
 pivot.location = hinge
+body.parent = root
 lid.parent = pivot
 lid.matrix_parent_inverse = Matrix.Translation(-hinge)
 print("HINGE", tuple(round(v, 4) for v in hinge))
@@ -256,15 +282,25 @@ def world_verts(ob, step=7):
     return a @ M[:3, :3].T + M[:3, 3]
 
 
-# frame the case closed and fully open together, 92% of the frame, centred
-import numpy as np
-pts = [world_verts(body)]
-for ang in (0, 90):
+def pose(ang):                    # the lid open by ang degrees, the case resting on its lowest point; how far that lifts it
+    root.location = (0, 0, 0)
     pivot.rotation_euler = (math.radians(ang), 0, 0)
     bpy.context.view_layer.update()
-    pts.append(world_verts(lid))
-pivot.rotation_euler = (0, 0, 0)
-bpy.context.view_layer.update()
+    low = min(world_verts(ob, 1)[:, 2].min() for ob in (body, lid))
+    root.location = (0, 0, max(0.0, -float(low)))
+    bpy.context.view_layer.update()
+    return root.location.z
+
+
+# frame the case closed and fully open together, 92% of the frame, centred
+import numpy as np
+pts = []
+for ang in (0, 90):
+    pose(ang)
+    pts += [world_verts(body), world_verts(lid)]
+LIFT = pose(90)                   # open, it stands this much higher: the mouth the loot comes out of is there
+pose(0)
+print("LIFT open", round(LIFT, 4))
 uv = project(np.concatenate(pts))
 lo, hi = uv.min(0), uv.max(0)
 k = 0.92 / max(hi - lo)
@@ -301,13 +337,13 @@ meta = {
     "floor": px((0, 0.0035, 0)),                   # where the case stands (the middle of its base)
     "left": px((-0.2775, -0.11, 0.0)), "right": px((0.2775, 0.115, 0.0)),
     "top": px((0, 0.0, 0.5)),
-    "mouth": px((0, 0.05, 0.195)),                # the middle of the open case
+    "mouth": px((0, 0.05, 0.195 + LIFT)),         # the middle of the open case, as it stands open
     "emblem": px((-0.0025, -0.11, 0.21)),
 }
 
 glow_mats = {n: glow_mat(n) for n in ORDER}
 for i, ang in enumerate(ANGLES):
-    pivot.rotation_euler = (math.radians(ang), 0, 0)
+    pose(ang)
     for pas in ("case", "glow"):
         for ob in (body, lid):
             for k, n in enumerate(ORDER):
