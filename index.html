@@ -49,7 +49,7 @@ body{font:500 15px/1.3 Barlow,system-ui,-apple-system,sans-serif;-webkit-user-se
 .slot:not(.on) svg,.slot:not(.on) b{display:none}
 .slot.spear{--c:var(--spear)}.slot.wall{--c:var(--wall)}.slot.crawler{--c:var(--crawler)}.slot.hand{--c:var(--hand)}.slot.ball{--c:var(--ball)}.slot.laser{--c:var(--laser)}.slot.mirror{--c:var(--mirror)}
 .slot.spear svg{width:25px;height:16.5px}
-.slots.full .slot{animation:full .55s}
+.slots.full .slot,.slot.no{animation:full .55s}
 .slots.full .slot::before{border-color:#e0364c}
 @keyframes full{0%,100%{transform:none}30%{transform:scale(1.15);box-shadow:0 0 0 3px #e0364c66}}
 .hud.bot .slots{gap:3px}
@@ -809,9 +809,11 @@ function log(type, o) { G.log.push(Object.assign({type, t: +G.t.toFixed(3)}, o))
 const half = f => f.side === 'p' ? [H / 2 + 6, H - C.base - 8] : [C.base + 8, H / 2 - 6];
 const barrierY = f => f.side === 'p' ? H - C.base : C.base;
 const freeSlot = f => f.slots.findIndex(o => !o);
+const cooling = (f, card) => f.slots.find(o => o && o.card === card);   // one of each card at a time: a card waits out its own cooldown before it can be used again
+const locks = () => !(T.mode && !tMatch());   // ...except in the lessons, which let you try a move again at once
 function take(f, card) {          // a cast holds one open slot for that card's cooldown
   const i = freeSlot(f);
-  if (i < 0) return false;
+  if (i < 0 || locks() && cooling(f, card)) return false;
   f.slots[i] = {card, t: CARDS[card].cd, dur: CARDS[card].cd};
   return true;
 }
@@ -1396,6 +1398,8 @@ function release(pts) {          // the stroke is gone the moment the finger lif
     if (T.mode) tutMiss();
     return;
   }
+  const cl = locks() && cooling(G.p, g.card);
+  if (cl) return cardCooling(mx, my, g.card, cl);   // that card is still cooling: nothing is used up
   if (freeSlot(G.p) < 0) return slotsFull(mx, my);   // all four slots busy: nothing is used up
   if (!cast(G.p, g.card, g.x, g.y)) return;
   if (g.card === 'crawler') { for (const q of [xp.pts, pts]) G.inks.push({pts: q, el: 'crawler', mode: 'shot', t: 0, life: 0.22, mx: g.x, my: g.y, own: 'p'}); }
@@ -1418,6 +1422,10 @@ function flickStar(pts, held) {   // a touch that began on one of your waiting s
 }
 function slotsFull(x, y) {
   G.p.full = 0.6; say(x, y - 20, 'All 4 slots busy', '#d92f45'); sfx('bad'); buzz(25); log('full', {});
+}
+function cardCooling(x, y, card, o) {   // which slot it's waiting in, and how long
+  o.no = G.t + 0.6; say(x, y - 20, `${CARDS[card].short} ready in ${Math.max(1, Math.ceil(o.t))} s`, '#d92f45'); sfx('bad'); buzz(25); log('cooling', {card});
+  if (T.mode && tMatch() && !T.toldLock) { T.toldLock = true; coach('Each card has a cooldown: try another one'); T.clr = T.clock + 3.5; }
 }
 function say(x, y, s, color, size = 16) {
   G.texts.push({x: clamp(x, 78, C.W - 78), y: clamp(y, 22, H - 22), s, color, size, t: 0, life: 0.95});
@@ -1555,7 +1563,7 @@ function bot(dt) {
     const ex = xAt(d, C.base);
     if (ex < -C.starR || ex > C.W + C.starR) continue;   // it will fly out the side
     if (b.walls.some(w => { const x = xAt(d, w.y); return w.y < d.y && x >= w.x1 - C.shotR && x <= w.x2 + C.shotR && w.hp > d.dmg; })) continue;   // a wall that will hold already covers that lane
-    if (!free || rnd() > (easy ? 0.3 / (B.soft || 1) : C.botBlock)) continue;
+    if (!free || cooling(b, 'wall') || rnd() > (easy ? 0.3 / (B.soft || 1) : C.botBlock)) continue;
     const strokes = botSwipe(rr(0.26, 0.34) * C.W), pt = penTime(strokes), v = Math.abs(d.vy);
     const maxY = Math.min(H / 2 - 14, d.y - v * (pt + 0.1) - C.wallT - C.shotR - 4), minY = C.base + 16;
     if (maxY < minY) { log('late', {id: d.id}); continue; }
@@ -1567,7 +1575,7 @@ function bot(dt) {
   for (const c of G.lasers) {     // your cannon is charging at it: a mirror across the line, in time
     if (c.own !== 'p' || c.st !== 'charge' || c.answered || c.t < C.reactMin) continue;
     c.answered = true;
-    if (!B.deck.mirror || !free || rnd() > (easy ? 0.25 : C.botMirror)) continue;
+    if (!B.deck.mirror || !free || cooling(b, 'mirror') || rnd() > (easy ? 0.25 : C.botMirror)) continue;
     const y = rr(H * 0.3, H * 0.42), t = (y - c.y) / c.uy, x = c.x + c.ux * t;
     if (!(t > 0) || x < 24 || x > C.W - 24) { log('botmiss', {bad: 'mirror out of reach'}); continue; }
     const strokes = place(botM(rr(0.13, 0.16) * C.W), clamp(x, 40, C.W - 40), y);
@@ -1579,6 +1587,7 @@ function bot(dt) {
   for (const c of G.crawlers) {   // a crawler coming at it: squash it with a star
     const hk = c.st === 'crawl' ? 'walk' : 'eat';   // once while it walks, again once it is eating
     if (c.own !== 'p' || c.hunted === hk || G.t < (c.seen || 0)) continue;
+    if (!st && cooling(b, 'spear') && !easy && !T.mode) continue;   // its star is cooling: look again once it's ready
     c.hunted = hk;
     if (easy || T.mode || rnd() > C.botHunt || (!st && !free)) continue;
     const tg = q => lead(q, c);
@@ -1598,26 +1607,26 @@ function bot(dt) {
     return;
   }
   if (G.t < B.next || !free) return;
-  if (feeding && !st && !easy) {  // its crawler is eating one of your walls: get a star ready for the gap
+  if (feeding && !st && !easy && !cooling(b, 'spear')) {  // its crawler is eating one of your walls: get a star ready for the gap
     const s = rr(0.11, 0.14) * C.W, x = clamp((feeding.wx == null ? feeding.x : feeding.wx) + rr(-20, 20), s * 0.6 + 4, C.W - s * 0.6 - 4), strokes = botSpear(x, rr(H * 0.22, H / 2 - s * 0.6 - 14), s);
     B.pen = {strokes, i: 0, k: 0, pause: 0}; B.next = G.t + penTime(strokes) + 0.3;
     log('botcast', {kind: 'ready', x: +x.toFixed(1)});
     return;
   }
-  const cw = !easy && !T.mode && B.deck.crawler && free >= 2 && !G.crawlers.some(c => c.own === 'b') ? crawlPlan() : null;
+  const cw = !easy && !T.mode && B.deck.crawler && free >= 2 && !cooling(b, 'crawler') && !G.crawlers.some(c => c.own === 'b') ? crawlPlan() : null;
   if (cw && rnd() < C.botCrawl) { // send a crawler at one of your walls, then throw through the hole it leaves
     const s = rr(0.12, 0.16) * C.W, x = clamp(cw.x + rr(-12, 12), s * 0.6 + 4, C.W - s * 0.6 - 4), strokes = place(botX(s), x, rr(H * 0.22, H * 0.4));
     B.pen = {strokes, i: 0, k: 0, pause: 0}; B.next = G.t + penTime(strokes) + rr(0.8, 1.6);
     log('botcast', {kind: 'crawler', x: +x.toFixed(1), wall: cw.id});
     return;
   }
-  if (!easy && !T.mode && B.deck.hand && free >= 2 && !G.hands.some(h => h.own === 'b') && rnd() < C.botHand) {   // a rubber hand where your stars come through
+  if (!easy && !T.mode && B.deck.hand && free >= 2 && !cooling(b, 'hand') && !G.hands.some(h => h.own === 'b') && rnd() < C.botHand) {   // a rubber hand where your stars come through
     const s = rr(0.12, 0.15) * C.W, x = clamp((B.lastX == null ? C.W / 2 : B.lastX) + gauss() * 30, 40, C.W - 40), strokes = place(botU(s), x, rr(H * 0.24, H * 0.36));
     B.pen = {strokes, i: 0, k: 0, pause: 0}; B.next = G.t + penTime(strokes) + rr(0.4, 0.8);
     log('botcast', {kind: 'hand', x: +x.toFixed(1)});
     return;
   }
-  if (b.walls.length < (B.walls || 2) && free >= 3 && rnd() < (B.guard != null ? B.guard : easy ? 0.1 : C.botGuard)) {   // sometimes builds a wall ahead of time
+  if (b.walls.length < (B.walls || 2) && free >= 3 && !cooling(b, 'wall') && rnd() < (B.guard != null ? B.guard : easy ? 0.1 : C.botGuard)) {   // sometimes builds a wall ahead of time
     const strokes = botSwipe(rr(0.26, 0.34) * C.W), cx = clamp((B.lastX == null ? C.W / 2 : B.lastX) + gauss() * 50, 45, C.W - 45);
     B.pen = {strokes: place(strokes, cx, rr(H * 0.18, H * 0.36)), i: 0, k: 0, pause: 0};
     B.next = G.t + penTime(strokes) + rr(0.3, 0.6);
@@ -1625,20 +1634,21 @@ function bot(dt) {
     return;
   }
   if (st || free < (easy || lane ? 1 : 2)) return;   // keeps a slot free for blocking
-  if ((B.lz || !T.mode && !easy) && B.deck.laser && free >= 2 && !G.lasers.some(c => c.own === 'b') && rnd() < (B.lz || C.botLaser)) {   // a laser cannon, aimed round your mirrors
+  if ((B.lz || !T.mode && !easy) && B.deck.laser && free >= 2 && !cooling(b, 'laser') && !G.lasers.some(c => c.own === 'b') && rnd() < (B.lz || C.botLaser)) {   // a laser cannon, aimed round your mirrors
     const s = rr(0.12, 0.15) * C.W, x = rr(50, C.W - 50), y = rr(H * 0.16, H * 0.3);
     const strokes = place(botL(s), x, y).concat([{flick: q => laserAim(q), cannon: true, dur: rr(0.14, 0.2), wait: rr(0.2, 0.45)}]);
     B.pen = {strokes, i: 0, k: 0, pause: 0}; B.next = G.t + penTime(strokes) + rr(1, 2);
     log('botcast', {kind: 'laser', x: +x.toFixed(1)});
     return;
   }
-  if (!T.mode && B.deck.ball && !lane && rnd() < (easy ? 0.12 : C.botBall)) {   // a rubber ball, banked round your walls when it has to be
+  if (!T.mode && B.deck.ball && !lane && !cooling(b, 'ball') && rnd() < (cooling(b, 'spear') ? 1 : easy ? 0.12 : C.botBall)) {   // and always, while its star cools   // a rubber ball, banked round your walls when it has to be
     const s = rr(0.1, 0.13) * C.W, x = clamp(rr(70, C.W - 70), s * 0.6 + 4, C.W - s * 0.6 - 4), y = rr(H * 0.2, H / 2 - s * 0.6 - 12);
     const strokes = place(botO(s), x, y).concat([{flick: q => bankAim(q), dur: rr(0.12, 0.18), wait: rr(0.15, 0.3)}]);
     B.pen = {strokes, i: 0, k: 0, pause: 0}; B.next = G.t + penTime(strokes) + (easy ? rr(2.8, 4.2) * (B.soft || 1) : rr(C.botGapMin, C.botGapMax));
     log('botcast', {kind: 'ball', x: +x.toFixed(1)});
     return;
   }
+  if (cooling(b, 'spear')) return;   // its star is still cooling: wait
   const tx = clamp(lane ? B.lane.x : pickLane(), 12, C.W - 12), s = rr(0.11, 0.15) * C.W;
   const x = clamp(tx + (lane ? rr(-12, 12) : rr(-55, 55)), s * 0.6 + 4, C.W - s * 0.6 - 4), y = rr(H * 0.2, H / 2 - s * 0.6 - 12);
   const strokes = botThrow(x, y, s, {x: tx, y: H - C.base});   // from where it draws, flicked toward its lane: sometimes on a slant
@@ -1857,10 +1867,10 @@ function slotUI(force) {           // each slot: the card holding it and the sec
   for (const s of ['p', 'b']) {
     const f = G[s];
     f.slots.forEach((o, i) => {
-      const e = slotEl[s][i], sec = o ? Math.max(1, Math.ceil(o.t)) : 0, p = o ? Math.round(clamp(1 - o.t / o.dur, 0, 1) * 40) / 40 : 1, key = o ? o.card + sec + '|' + p : '';
+      const e = slotEl[s][i], sec = o ? Math.max(1, Math.ceil(o.t)) : 0, p = o ? Math.round(clamp(1 - o.t / o.dur, 0, 1) * 40) / 40 : 1, no = !!o && o.no > G.t, key = o ? o.card + sec + '|' + p + (no ? '!' : '') : '';
       if (!force && e.key === key) return;
       e.key = key;
-      e.sp.className = 'slot' + (o ? ' on ' + o.card : '');
+      e.sp.className = 'slot' + (o ? ' on ' + o.card : '') + (no ? ' no' : '');
       if (o && e.card !== o.card) { e.svg.innerHTML = ICON[o.card]; e.card = o.card; }
       e.n.textContent = o ? sec : '';
       e.sp.style.setProperty('--p', p);
@@ -2024,7 +2034,8 @@ function hostIn(g) {              // host: your friend's stroke, card levels and
       launch(G.b, cv ? Math.cos(cv.h[0]) : gx, cv ? Math.sin(cv.h[0]) : -gy, nearStar(G.b, at, 400) || undefined, cv); continue;
     }
     const f = G.b, x = clamp(num(c[3], C.W / 2), 0, C.W), y = mapY(clamp(num(c[4], Hs * 0.75), 0, Hs), Hs, H);
-    if (freeSlot(f) < 0) {           // a little slack for the trip between phones
+    const cl = cooling(f, card); if (cl && cl.t <= 0.4) f.slots[f.slots.indexOf(cl)] = null;   // a little slack for the trip between phones, for a card's own cooldown...
+    if (freeSlot(f) < 0) {           // ...and for a slot
       let j = 0; f.slots.forEach((o, i) => { if (o.t < f.slots[j].t) j = i; });
       if (f.slots[j].t <= 0.4) f.slots[j] = null;
     }
@@ -3204,7 +3215,7 @@ function coach(text, tone = '') {   // one short instruction at a time, just und
 function hint(kind, x, fy, s, dir = 1) { T.hint = kind ? {kind, x, fy, s, dir} : null; T.hintT = 0; }
 function later(sec, fn) { T.after = {t: T.clock + sec, fn}; }
 function arenaMode(mode) {          // into the arena: null for a normal battle, 'tut' for training
-  Object.assign(T, {mode, step: null, clock: 0, hint: null, hintT: 0, after: null, lane: null, idle: 0, quiet: 0, hold: 0, endAct: null, slow: 1, fire: 0, botNext: 0, thrown: false, replay: false, gap: null, sent: false, handUp: null, flung: 0, mine: false, part: null, foeC: null, used: {}, nudge: 0, clr: 0});
+  Object.assign(T, {mode, step: null, clock: 0, hint: null, hintT: 0, after: null, lane: null, idle: 0, quiet: 0, hold: 0, endAct: null, slow: 1, fire: 0, botNext: 0, thrown: false, replay: false, gap: null, sent: false, handUp: null, flung: 0, mine: false, part: null, foeC: null, used: {}, nudge: 0, clr: 0, toldLock: false});
   showScr('arena'); $('lobby').hidden = true; $('link').hidden = true;
   reset(); coach(null);
   $('app').classList.toggle('tut', !!mode);
