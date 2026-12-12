@@ -108,11 +108,18 @@ const settle = async (page, aim, secs = 2.5) => { await page.evaluate(([a, s]) =
   await context.close();
 }
 
-// ---- 1b. in training, the waiting chest stands at its feet: its head and visor show above it ----
+// ---- 1b. in training, the home shows just the robot: a waiting chest stands at its feet (its head and visor show above it), the button on the floor below ----
 for (const vp of [{ width: 390, height: 844 }, { width: 375, height: 667 }]) {
   const { context, page, errors } = await open(vp, { training: true });
-  const r = await page.evaluate(() => { const y = paintY(592, 720); return { head: y[0], visor: y[1], crate: document.getElementById('crate').getBoundingClientRect().top, title: document.getElementById('hmS').getBoundingClientRect().bottom }; });
-  check(`${vp.width}x${vp.height}: the chest sits below its visor, the words above its head`, r.crate >= r.visor && r.title <= r.head + 4, r);
+  const r = await page.evaluate(() => { const R = e => e.getBoundingClientRect(), vis = e => !e.hidden && R(e).width > 2 && getComputedStyle(e).visibility !== 'hidden';
+    return { crate: vis(document.getElementById('crate')), reveal: LF.kit.K.on && !document.getElementById('kit').hidden, words: ['hmT', 'hmS', 'deck', 'loot', 'hmTip'].filter(id => vis(document.getElementById(id))) }; });
+  check(`${vp.width}x${vp.height}: a won chest never waits on Home (its reveal opens), and no words or cards cover the robot`, !r.crate && r.reveal && r.words.length === 0, r);
+  await page.evaluate(() => LF.kit.close()); await sleep(600);
+  // after the chest: the button stands on the floor, halfway between its feet and the menu
+  await page.evaluate(() => { LF.ob.step = 'make'; LF.goHome(); }); await sleep(300);
+  const b = await page.evaluate(() => { const y = paintY(1030.5), g = document.getElementById('hmGo').getBoundingClientRect(), row = document.getElementById('hmRow'), n = document.getElementById('nav').getBoundingClientRect();
+    const bot = row.hidden ? g.bottom : row.getBoundingClientRect().bottom; return { feet: y[0], top: g.top, bot, nav: n.top, mid: (g.top + bot) / 2, floor: (y[0] + n.top) / 2, cx: (g.left + g.right) / 2, vw: innerWidth }; });
+  check(`${vp.width}x${vp.height}: the button is centred on the floor between its feet and the menu`, b.top > b.feet + 10 && b.bot < b.nav - 20 && Math.abs(b.mid - b.floor) < 24 && Math.abs(b.cx - b.vw / 2) < 2, b);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `home-bot-chest-${vp.width}.png`) });
   check('no errors', errors.length === 0, errors.join(' | '));
   await context.close();

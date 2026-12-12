@@ -21,7 +21,7 @@ function phone(cid = id()) {
       const have = got.find(f); if (have) { got.splice(got.indexOf(have), 1); return Promise.resolve(have); }
       return new Promise((res, rej) => { const w = {f, res: m => { got.splice(got.indexOf(m), 1); res(m); }}; waits.push(w); setTimeout(() => { if (waits.includes(w)) { waits.splice(waits.indexOf(w), 1); rej(new Error('timed out waiting for ' + (typeof t === 'string' ? t : 'a message'))); } }, ms); });
     },
-    hi: (extra = {}) => P.send(Object.assign({t: 'hi', cid, proto: 1}, extra)),
+    hi: (extra = {}) => P.send(Object.assign({t: 'hi', cid, proto: 2}, extra)),   // proto: PROTO in server/src/index.js
     close: () => ws.close()
   };
   return P;

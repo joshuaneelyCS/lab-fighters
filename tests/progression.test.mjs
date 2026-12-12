@@ -94,7 +94,7 @@ async function resultsHome(page) {
   // the last training chest, opened the real way
   await page.evaluate(() => { const o = LF.ob; for (let i = o.won + 1; i <= 5; i++) LF.awardChest(i); for (let i = 0; i < 4; i++) LF.openChest(); for (const k of LF.prog.HOST.CRAFT) { o.own[k] = 1; o.bp[k] = 1; } LF.goHome(); });
   await page.waitForTimeout(200);
-  await page.tap('#crate', { force: true }).catch(() => page.click('#crate', { force: true }));
+  // a won chest is never left waiting on Home: its reveal opens by itself
   await page.waitForFunction(() => LF.kit.K.on && LF.kit.K.ready, null, { timeout: 5000 });
   const mid = await pro(page);
   check('opening the last chest finishes training (saved before the reveal plays)', mid.tutorial && mid.coins === 100 + 500 && mid.rp === 0 && mid.labMax === 1, JSON.stringify({ t: mid.tutorial, c: mid.coins, rp: mid.rp, lab: mid.labMax }));

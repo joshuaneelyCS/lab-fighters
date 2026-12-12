@@ -15,7 +15,7 @@
 //                   {t:'p', p} {t:'away'} {t:'back'} {t:'gone', why: 'left' | 'lost' | 'ended'}
 import {DurableObject} from 'cloudflare:workers';
 
-const PROTO = 1;             // only phones speaking the same version of the game's duel are paired
+const PROTO = 2;             // only phones speaking the same version of the game's duel are paired
 const MAX_MSG = 8192;        // bytes; the game keeps a presence under 4 KiB
 const RATE = 90;             // messages a second a phone may send (the game sends 20 to 30)
 const GRACE = 15000;         // ms a dropped phone has to reconnect to its match before the other one wins
