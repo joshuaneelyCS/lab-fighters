@@ -82,7 +82,7 @@ check('a drag is silent', await taps() === n0, { before: n0, after: await taps()
 
 // ---------- 4. in a battle ----------
 await page.evaluate(() => { LF.reset(3); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; });
-await page.evaluate(() => { if (LF.scr !== 'arena') { const b = document.querySelector('[data-act="practice"]'); b && b.click(); } });
+await page.evaluate(() => { if (LF.scr !== 'arena') LF.prog.practice(); });   // a practice battle (its button is on the Social tab)
 await sleep(500);
 const scr = await page.evaluate(() => LF.scr);
 const cvb = await page.locator('#cv').boundingBox();
