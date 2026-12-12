@@ -87,14 +87,14 @@ const browser = await chromium.launch({ executablePath: EXE, headless: true });
   check('into a battle it fades out over about a second', m.scr === 'arena' && !m.on && f0 > 0.3 && f1 < f0 && f1 > 0.05 && f2 < 0.005, [f0, f1, f2].map(v => v.toFixed(3)).join(' → '));
   await t.page.touchscreen.tap(195, 600); await sleep(300);
   check('no music during the battle, even after taps', !(await M(t.page)).on);
-  await t.page.evaluate(() => document.querySelector('#homeB').click());
+  await t.page.evaluate(() => LFUI.H.goHome());   // (a battle has no Home button: its end, or the Sandbox's Leave, brings you back)
   check('back home it comes back, fading in', await until(t.page, () => LF.scr === 'home' && LF.music.bus && LF.music.bus.gain.value < 0.2, 3000));
 
   // ---- 4. sound off / on ----
-  await t.page.evaluate(() => document.getElementById('mute').click());
+  await t.page.evaluate(() => LFUI.H.setMuted(true));   // the profile's Sound switch
   m = await M(t.page);
   check('turning the sound off fades it out', !m.on);
-  await t.page.evaluate(() => document.getElementById('mute').click());
+  await t.page.evaluate(() => LFUI.H.setMuted(false));
   check('turning it back on brings it back, from a new place', await until(t.page, () => LF.music.bus, 3000));
 
   // ---- 5. the app put away and brought back ----
@@ -105,8 +105,8 @@ const browser = await chromium.launch({ executablePath: EXE, headless: true });
   check('brought back: it fades in again from a new place', await until(t.page, () => LF.music.bus, 3000) && (await M(t.page)).off !== before);
 
   // ---- 6. the loop: a real seam, then the seam's level worked out from the track itself ----
-  await t.page.evaluate(() => { document.getElementById('mute').click(); });
-  await t.page.evaluate(() => { const r = Math.random; Math.random = () => 0.9999; document.getElementById('mute').click(); Math.random = r; });   // start 8 s before the seam
+  await t.page.evaluate(() => { LFUI.H.setMuted(true); });
+  await t.page.evaluate(() => { const r = Math.random; Math.random = () => 0.9999; LFUI.H.setMuted(false); Math.random = r; });   // start 8 s before the seam
   m = await M(t.page);
   const wait = (m.next - m.t) * 1000;
   await sleep(wait + 600);

@@ -44,10 +44,20 @@ window.LFCamera = (() => {
     const rowY = y => cy + F * raw(W / 2, y, 0).v;              // the screen row a board row lands on
     const rowAt = sy => unproject(cx, sy).y;                    // the board row under a screen row
     const scaleAt = y => F / raw(W / 2, y, 0).d;                // pixels per board unit across that row
-    return {mode: 'tilt', W, H, cw, ch, deg: th / (Math.PI / 180), F, cx, cy, eye: P, project, unproject, rowY, rowAt, scaleAt,
+    return {mode: 'tilt', W, H, cw, ch, deg: th / (Math.PI / 180), F, fw: Fw, fh: Fh, cx, cy, eye: P, project, unproject, rowY, rowAt, scaleAt,
       facing: (nx, ny, nz, x, y, z) => nx * (P.x - x) + ny * (P.y - y) + nz * (P.z - z) > 0};   // does a face with that normal show
   }
 
-  return {DEG, top, tilt, make: (mode, W, H, cw, ch, o) => mode === 'tilt' ? tilt(W, H, cw, ch, o) : top(W, H, cw, ch)};
+  // A battle's board length: the H whose tilted view fills the width (o.fill) and the height between o.top and o.pad at once, so
+  // the board is as long as the screen has room for; kept within [lo, hi] (a wide screen gets lo, the board short of the top)
+  function fitLen(W, cw, ch, o, lo, hi) {
+    const room = H => { const t = tilt(W, H, cw, ch, o); return t.fh - t.fw; };   // > 0: the board fills the width with height to spare
+    if (room(hi) >= 0) return hi;
+    if (room(lo) <= 0) return lo;
+    for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (room(m) > 0) lo = m; else hi = m; }
+    return lo;
+  }
+
+  return {DEG, top, tilt, fitLen, make: (mode, W, H, cw, ch, o) => mode === 'tilt' ? tilt(W, H, cw, ch, o) : top(W, H, cw, ch)};
 })();
 if (typeof module !== 'undefined') module.exports = window.LFCamera;

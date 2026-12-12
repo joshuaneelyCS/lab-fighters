@@ -22,45 +22,50 @@ html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);overflow:hi
 body{font:500 15px/1.3 Barlow,system-ui,-apple-system,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none}
 #app{height:100%;max-width:560px;margin:0 auto;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:6px;padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
 .hud{display:flex;align-items:center;gap:8px;min-height:46px}
-.plate{flex:1;display:flex;align-items:center;gap:10px}
-.glyph{flex:none;width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#fff;background:var(--c);box-shadow:inset 0 -3px 0 #0002,0 4px 12px color-mix(in srgb,var(--c) 30%,transparent)}
-.glyph svg{width:20px;height:20px}
+/* a battle: the arena fills the whole screen and its bars sit over it (the camera playtest, body.pt, keeps its bars round it) */
+#app{--ol:#04141b;--txo:0 2px 0 var(--ol),1px 0 0 var(--ol),-1px 0 0 var(--ol),0 1px 0 var(--ol),0 -1px 0 var(--ol),1px 1px 0 var(--ol),-1px 1px 0 var(--ol),1px -1px 0 var(--ol),-1px -1px 0 var(--ol)}
+body:not(.pt) #app{display:block;position:relative;max-width:none;padding:0}
+body:not(.pt) #stage{position:absolute;inset:0}
+body:not(.pt) #arena{border-radius:0;box-shadow:none;background:#e1e8eb}
+body:not(.pt) #foeH{position:absolute;z-index:4;top:0;left:0;right:0;min-height:0;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none}
+body:not(.pt) #foeH button{pointer-events:auto}
+body:not(.pt) .hud.you{position:absolute;z-index:4;left:0;right:0;bottom:0;min-height:0;justify-content:center;padding:0 10px max(12px,env(safe-area-inset-bottom));pointer-events:none}
+body.pt .hpw{display:none}
+.fplate{flex:1;display:flex;align-items:center;gap:8px}
+.glyph{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:#fff;background:var(--c);box-shadow:0 0 0 2px var(--ol),inset 0 -3px 0 #0003,inset 0 1.5px 0 #fff6}
+.glyph svg{width:18px;height:18px}
 .who{flex:1;display:grid;gap:5px}
-.name{font:700 19px/1 'Barlow Condensed',system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bar{display:flex;align-items:center;gap:9px}
-.hud.bot .hp{flex:1 1 auto;width:auto;min-width:44px;max-width:128px}
-.hud.you{min-height:30px;gap:10px}
-.bar.mine{flex:1}
-.bar.mine .hp{flex:1;width:auto;height:12px}
-.hp{position:relative;width:clamp(84px,30vw,128px);height:10px;border-radius:2px;transform:skewX(-20deg);background:#1c2a3114;overflow:hidden}
+.name{padding:1px 2px 3px;font:800 21px/1 'Barlow Condensed',system-ui,sans-serif;color:#fff;text-shadow:var(--txo);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#foeH .aitag{height:18px;background:var(--ol);color:#fff;box-shadow:0 0 0 1.5px #ffffff73;text-shadow:none}
+#foeH #foeRp{font:800 15px/1 'Barlow Condensed',system-ui,sans-serif;color:#fff;text-shadow:var(--txo)}
+/* each side's health: a big outlined bar over the arena, just beyond its line (placed by setCam) */
+.hpw{--c:var(--you);position:absolute;z-index:2;left:50%;top:0;display:flex;align-items:center;width:min(60%,250px);transform:translateX(-50%);pointer-events:none}
+.hpw.bot{--c:var(--bot)}
+.hp{position:relative;flex:1;height:17px;margin-left:-9px;border-radius:0 8px 8px 0;background:#15232c;box-shadow:0 0 0 2.5px var(--ol),0 3.5px 0 2.5px #04141b59;overflow:hidden}
 .hp b,.hp i{position:absolute;top:0;bottom:0;left:0;width:100%}
-.hp b{background:#1c2a3140;transition:width .45s .12s ease-out}
-.hp i{background:var(--c);transition:width .12s}
-.hpn{min-width:2.1em;font:700 17px/1 'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.hp b{background:#ffffffc0;transition:width .45s .12s ease-out}
+.hp i{background:linear-gradient(color-mix(in srgb,var(--c) 50%,#fff) 0 28%,var(--c) 28% 72%,color-mix(in srgb,var(--c) 72%,#000) 72%);transition:width .12s}
+.hpn{position:relative;z-index:1;flex:none;min-width:48px;padding:3px 7px 4px;border-radius:9px;background:linear-gradient(#2d404c,#13212a);box-shadow:0 0 0 2.5px var(--ol),inset 0 0 0 1.5px color-mix(in srgb,var(--c) 80%,transparent),inset 0 2.5px 0 #ffffff2e,0 3.5px 0 2.5px #04141b59;font:800 20px/1 'Barlow Condensed',system-ui,sans-serif;color:#fff;text-align:center;font-variant-numeric:tabular-nums}
 .you{--c:var(--you)}
 .bot{--c:var(--bot)}
-.slots{flex:none;display:flex;gap:5px}
-.slot{--c:#1c2a31;position:relative;width:38px;height:38px;border-radius:50%;display:grid;place-content:center;justify-items:center;color:var(--c)}
-.slot::before{content:"";position:absolute;inset:0;border-radius:50%;border:1.5px dashed #1c2a3133}
-.slot.on{background:conic-gradient(var(--c) calc(var(--p,1)*1turn),color-mix(in srgb,var(--c) 20%,transparent) 0)}
-.slot.on::before{inset:3px;border:0;background:var(--bg)}
-.slot svg{position:relative;width:17px;height:11px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
-.slot b{position:relative;font:800 14px/1 'Barlow Condensed',system-ui,sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
-.slot:not(.on) svg,.slot:not(.on) b{display:none}
-.slot.spear{--c:var(--spear)}.slot.wall{--c:var(--wall)}.slot.crawler{--c:var(--crawler)}.slot.hand{--c:var(--hand)}.slot.ball{--c:var(--ball)}.slot.laser{--c:var(--laser)}.slot.mirror{--c:var(--mirror)}.slot.bear{--c:var(--bear)}
-.slot.spear svg{width:25px;height:16.5px}
+/* cooldown slots: each holds the card cooling in it, its hexagon dark, a clockwise sweep bringing the colour back; open: an empty socket */
+.slots{flex:none;display:flex;gap:11px}
+.slot{--w:54px;position:relative;flex:none;width:var(--w);height:calc(var(--w) * 1.1547);display:grid;place-items:center}
+.slot::before,.slot::after{content:"";position:absolute;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
+.slot::before{inset:0;background:#ffffffe0}
+.slot::after{inset:2.5px;background:linear-gradient(#1a3a4c4d,#0d22305e)}
+.slot.on{filter:drop-shadow(0 3px 0 #04141b59)}
+.slot.on::before,.slot.on::after,.slot:not(.on) .sl-art,.slot:not(.on) .sl-dim,.slot:not(.on) b{display:none}
+.sl-art,.sl-dim{position:absolute;inset:0}
+.sl-dim{filter:brightness(.3) saturate(.45);-webkit-mask-image:conic-gradient(transparent calc(var(--p,0) * 1turn),#000 0);mask-image:conic-gradient(transparent calc(var(--p,0) * 1turn),#000 0)}
+.slot b{position:relative;z-index:1;font:800 21px/1 'Barlow Condensed',system-ui,sans-serif;color:#fff;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
 .slots.full .slot,.slot.no{animation:full .55s}
-.slots.full .slot::before{border-color:#e0364c}
-@keyframes full{0%,100%{transform:none}30%{transform:scale(1.15);box-shadow:0 0 0 3px #e0364c66}}
-.hud.bot .slots{gap:3px}
-.hud.bot .slot{width:24px;height:24px}
-.hud.bot .slot svg{width:13px;height:9px}
-.hud.bot .slot.spear svg{width:19px;height:12.5px}
+.slots.full .slot::before{background:#e0364c}
+@keyframes full{0%,100%{transform:none}30%{transform:scale(1.15)}}
+.hud.bot .slots{gap:4px}
+.hud.bot .slot{--w:25px}
+.hud.bot .slot::after{inset:1.6px}
 .hud.bot .slot b{display:none}
-#mute{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--edge);background:#fff;color:var(--dim);display:grid;place-items:center;padding:0;cursor:pointer;touch-action:manipulation}
-#mute svg{width:22px;height:22px}
-#mute .off,#mute.muted .on{display:none}
-#mute.muted .off{display:block}
 button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 #stage{position:relative;display:grid;place-items:center;min-height:0;overflow:hidden}
 #arena{position:relative;border-radius:16px;overflow:hidden;background:#f7f9fa;box-shadow:0 0 0 1px #c7d3d8,0 0 0 5px #fff,0 12px 30px #1c2a3122}
@@ -76,7 +81,7 @@ body.tilt #arena{background:#e1e8eb;box-shadow:0 0 0 1px #c7d3d8,0 12px 30px #1c
 #banner .x{color:var(--crawler)}#banner .h{color:var(--hand)}#banner .b{color:var(--ball)}#banner .l{color:var(--laser)}#banner .m{color:var(--mirror)}#banner .q{color:var(--bear)}#banner .z{color:#c99400}
 #banner em{font:600 15px/1 Barlow,system-ui,sans-serif;font-style:normal}
 @keyframes ban{0%{opacity:0;transform:scale(1.12)}12%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0}}
-#over{position:absolute;inset:0;display:grid;place-items:center;padding:20px;text-align:center;background:radial-gradient(circle,#ffffffcc,#eef2f3f4)}
+#over{position:absolute;z-index:3;inset:0;display:grid;place-items:center;padding:20px;text-align:center;background:radial-gradient(circle,#ffffffcc,#eef2f3f4)}
 #over[hidden]{display:none}
 #over .res{margin:0;font:800 clamp(42px,14vw,62px)/.95 'Barlow Condensed',system-ui,sans-serif;letter-spacing:-.01em;text-wrap:balance}
 #over.win .res{color:var(--you)}
@@ -126,7 +131,7 @@ body.tilt #arena{background:#e1e8eb;box-shadow:0 0 0 1px #c7d3d8,0 12px 30px #1c
 #coach.pop{animation:pop .34s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{0%{opacity:0;transform:translateX(-50%) scale(.7)}100%{opacity:1;transform:translateX(-50%) scale(1)}}
 #homeB{color:var(--ink)}
-#app.tut #homeB,#app.live #homeB,#app:not(.live) #duel,#app:not(.sb) #sbClear{display:none}
+#app:not(.sb) #homeB,#app:not(.live) #duel,#app:not(.sb) #sbClear{display:none}   /* a battle has no Home or Sound buttons: only the Sandbox, which never ends, has Leave (sound is on your profile) */
 #overHome{margin-top:14px}
 .scr{position:relative;height:100%;max-width:560px;margin:0 auto;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) var(--navsp) max(16px,env(safe-area-inset-left))}
 .scr[hidden]{display:none}
@@ -643,26 +648,23 @@ window.LOAD = (() => {
 </svg>
 <main id="app">
   <header class="hud bot" id="foeH" aria-label="Lab Bot">
-    <div class="plate">
+    <div class="fplate">
       <span class="glyph"><svg><use id="foeG" href="#g-bot"/></svg></span>
       <div class="who">
         <div class="name"><span id="foeN">Lab Bot</span><span class="aitag" id="foeTag" hidden>AI</span><span id="foeRp" hidden></span></div>
-        <div class="bar"><div class="hp" id="hpBot" role="meter" aria-label="Lab Bot health" aria-valuemin="0" aria-valuemax="250" aria-valuenow="250"><b></b><i></i></div><span class="hpn" id="hpBotN">250</span></div>
       </div>
     </div>
     <div class="slots" id="slotsBot" role="group" aria-label="Lab Bot cooldown slots"></div>
     <button id="homeB" class="tool" type="button" aria-label="Home"><svg><use href="#i-home"/></svg><span>Home</span></button>
     <button id="sbClear" class="tool" type="button" aria-label="Clear the board"><svg><use href="#i-clear"/></svg><span>Clear</span></button>
     <button id="duel" class="tool" type="button" aria-label="Duel a friend" hidden><svg><use href="#i-duel"/></svg><span>Duel</span></button>
-    <button id="mute" type="button" aria-label="Sound">
-      <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="M15.5 9a4.5 4.5 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/></svg>
-      <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" fill="currentColor"/><path d="m16 9.5 5 5m0-5-5 5"/></svg>
-    </button>
   </header>
 
   <div id="stage">
     <div id="arena">
       <canvas id="cv" aria-label="Duel arena. Draw on the lower half: draw ^ to make a Salt Ninja Star, then start a swipe on it to throw it that way; swipe sideways to raise a Silica Wall; draw an X for an Acid Crawler, then start a swipe on it to send it at the far side; it eats the first wall it reaches and bursts into acid that melts the walls it touches and keeps walls off for 7 seconds. Walls stand until stars break them; a star that breaks one with health to spare flies on. Each cast holds one of your four cooldown slots. A star that reaches the far end does damage. Draw a W for a Water Bearer, then swipe from it to send it walking: it climbs over walls and leaves puddles, and it and its puddles neutralize the other side's acid and crawlers."></canvas>
+      <div class="hpw bot" id="hpwBot"><span class="hpn" id="hpBotN">250</span><div class="hp" id="hpBot" role="meter" aria-label="Lab Bot health" aria-valuemin="0" aria-valuemax="250" aria-valuenow="250"><b></b><i></i></div></div>
+      <div class="hpw you" id="hpwYou"><span class="hpn" id="hpYouN">250</span><div class="hp" id="hpYou" role="meter" aria-label="Your health" aria-valuemin="0" aria-valuemax="250" aria-valuenow="250"><b></b><i></i></div></div>
       <div id="banner"><small>Lab Fighters</small><strong><span class="s">Star</span> · <span class="b">Bomb</span> · <span class="w">Wall</span> · <span class="x">Crawler</span><br><span class="h">Hand</span> · <span class="l">Laser</span> · <span class="m">Mirror</span> · <span class="q">Bearer</span></strong><em>^ or O, flick · swipe · X · U · L, aim · M · W, aim</em></div>
       <div id="coach" role="status" aria-live="polite" hidden><span id="coachT"></span></div>
       <div id="over" role="dialog" aria-labelledby="resT" hidden>
@@ -679,7 +681,6 @@ window.LOAD = (() => {
   </div>
 
   <footer class="hud you" aria-label="You">
-    <div class="bar mine"><div class="hp" id="hpYou" role="meter" aria-label="Your health" aria-valuemin="0" aria-valuemax="250" aria-valuenow="250"><b></b><i></i></div><span class="hpn" id="hpYouN">250</span></div>
     <div class="slots" id="slotsYou" role="group" aria-label="Your cooldown slots"></div>
   </footer>
 
@@ -3421,22 +3422,21 @@ function ring(x, y, col, r0, r1, life, w) { G.rings.push({x, y, col, r0, r1, lif
 
 // ---------- HUD ----------
 const hpEl = {p: $('hpYou'), b: $('hpBot')}, hpN = {p: $('hpYouN'), b: $('hpBotN')};
-const ICON = {bear: '<circle cx="11" cy="8.6" r="4"/><circle cx="6.8" cy="3.6" r="1.2"/><circle cx="15.2" cy="3.6" r="1.2"/>', laser: '<rect x="3" y="5" width="9" height="6" rx="2"/><path d="M12 8h8" stroke-width="1.8"/>', mirror: '<path d="M3 9h16" stroke-width="3"/><path d="M8 4l-3 3M14 4l-3 3" stroke-width="1.4"/>', ball: '<circle cx="11" cy="7" r="5"/><path d="M6.6 8.7c2.6 1.5 6 1.4 8.8-.7" stroke-width="1.6"/>', hand: '<path d="M6 13.5c-1.6-2-1.6-4.6 0-6.4V4a1.1 1.1 0 0 1 2.2 0v2.3V2.6a1.1 1.1 0 0 1 2.2 0v3.7V3a1.1 1.1 0 0 1 2.2 0v3.6V4.2a1.1 1.1 0 0 1 2.2 0v5.2c0 2-1 3.4-2.4 4.1z"/>', spear: `<image href="${FLUR}" x="4" y="0" width="14" height="14"/>`, wall: '<path d="M2 12.3h18" stroke-width="1.8" opacity=".5"/><rect x="4.5" y="3.2" width="13" height="6.4" rx="1.6"/>', crawler: '<ellipse cx="11" cy="8" rx="4" ry="4.6"/><path d="M7 6L3 4M7 9H2.5M7.5 11.5L4 13.5M15 6l4-2M15 9h4.5M14.5 11.5l3.5 2" fill="none" stroke-width="1.5" stroke-linecap="round"/>'};
 const slotEl = {p: [], b: []};
 for (const [s, box] of [['p', $('slotsYou')], ['b', $('slotsBot')]]) for (let i = 0; i < C.slots; i++) {
   const sp = document.createElement('span');
-  sp.className = 'slot'; sp.innerHTML = '<svg viewBox="0 0 22 14" aria-hidden="true"></svg><b></b>';
-  box.appendChild(sp); slotEl[s].push({sp, svg: sp.firstChild, n: sp.lastChild, key: null, card: null});
+  sp.className = 'slot'; sp.innerHTML = '<span class="sl-art"></span><span class="sl-dim"></span><b></b>';
+  box.appendChild(sp); slotEl[s].push({sp, art: sp.children[0], dim: sp.children[1], n: sp.children[2], key: null, card: null});
 }
-function slotUI(force) {           // each slot: the card holding it and the seconds left, or an open dashed ring
+function slotUI(force) {           // each slot: the card cooling in it, dark, its colour sweeping back clockwise, and the seconds left; or an open socket
   for (const s of ['p', 'b']) {
     const f = G[s];
     f.slots.forEach((o, i) => {
-      const e = slotEl[s][i], sec = o ? Math.max(1, Math.ceil(o.t)) : 0, p = o ? Math.round(clamp(1 - o.t / o.dur, 0, 1) * 40) / 40 : 1, no = !!o && o.no > G.t, key = o ? o.card + sec + '|' + p + (no ? '!' : '') : '';
+      const e = slotEl[s][i], sec = o ? Math.max(1, Math.ceil(o.t)) : 0, p = o ? Math.round(clamp(1 - o.t / o.dur, 0, 1) * 120) / 120 : 1, no = !!o && o.no > G.t, key = o ? o.card + sec + '|' + p + (no ? '!' : '') : '';
       if (!force && e.key === key) return;
       e.key = key;
       e.sp.className = 'slot' + (o ? ' on ' + o.card : '') + (no ? ' no' : '');
-      if (o && e.card !== o.card) { e.svg.innerHTML = ICON[o.card]; e.card = o.card; }
+      if (o && e.card !== o.card) { e.art.innerHTML = hexFace(o.card); e.dim.innerHTML = hexFace(o.card); e.card = o.card; }   // the bright card, and a dark copy the sweep uncovers
       e.n.textContent = o ? sec : '';
       e.sp.style.setProperty('--p', p);
       e.sp.title = o ? CARDS[o.card].short + ': ' + sec + ' s' : 'Open slot';
@@ -3480,9 +3480,10 @@ $('rematch').addEventListener('click', () => {
   net.again = net.r; lobbyPres(); overUI(); onRoom();   // a new round starts when both have asked
 });
 $('leave').addEventListener('click', () => endDuel('You left the duel'));
-const muteBtn = $('mute');
-function muteUI() { muteBtn.classList.toggle('muted', muted); muteBtn.setAttribute('aria-label', muted ? 'Sound off' : 'Sound on'); }
-muteBtn.addEventListener('click', () => { muted = !muted; save(); muteUI(); if (!muted) unlockAudio(); else musicSync(); });
+function setMuted(v) {             // sound on or off: the switch on your profile
+  muted = !!v; save();
+  if (!muted) unlockAudio(); else musicSync();
+}
 
 // ---------- live duels ----------
 // Built on the page's live room: each phone keeps its state in its presence (at most 4 KiB, about 30 updates a second).
@@ -5472,9 +5473,16 @@ function setCam() {
   if (!cv.width) return;
   const cw = cv.width / dpr, ch = cv.height / dpr;
   cam = A3.on && PT.on && camMode === 'top' ? LFCamera.tilt(C.W, H, cw, ch, {deg: 0, fill: 1, pad: 0, top: 0})   // the 3D arena's overhead camera: straight down, the floor where 'top' has it
-    : LFCamera.make(camMode, C.W, H, cw, ch, {far: LFChamber.FAR});
+    : LFCamera.make(camMode, C.W, H, cw, ch, Object.assign({far: LFChamber.FAR}, FIT));
   document.body.classList.toggle('tilt', camMode === 'tilt');
   chamberKey = '';
+  placeHp();
+}
+function placeHp() {               // each side's health bar, just beyond its line on screen: the bot's above the far one, yours above your own
+  if (!FIT || !cam) return;
+  for (const [id, y] of [['hpwBot', C.base], ['hpwYou', H - C.base]]) {
+    const el = $(id); el.style.top = Math.round(cam.project(C.W / 2, y).y - el.offsetHeight - 8) + 'px';
+  }
 }
 function buildPtFloor() {         // the chamber's floor: the same board, with panel seams and the shade of its recess
   ptFloor = ptFloor || document.createElement('canvas');
@@ -5562,13 +5570,13 @@ function ptOn() {                 // into the playtest's arena: no bot, the cham
   arenaMode(null); botOn = false; foeName('Camera playtest');
   $('banner').classList.remove('go');
   document.body.classList.add('pt');
-  buildPtFloor(); setCam(); render();
+  fit(); buildPtFloor(); setCam(); render();
   arena3d();                      // the real 3D arena: fetched the first time, it takes over once it's ready
 }
 function ptOff() {                // out again: the game's own camera, the bot back on
   PT.on = false; PT.slow = 1; camMode = 'tilt'; botOn = true;
   document.body.classList.remove('pt', 'pt-tilt');
-  setCam();
+  fit(); setCam();
   if (PT.off) PT.off();
 }
 function ptCam(mode) {            // switch cameras at once, mid-shot or not: the match itself is untouched
@@ -5916,24 +5924,38 @@ function over3d() {               // over the scene: what has no model yet, stoo
   drawTags();
   drawFx(at); drawTexts(at);
   if (net.role === 'guest' && performance.now() - net.lastHost > 1500 && G.phase !== 'over') {   // nothing heard from the host for a moment
-    ctx.setTransform(dpr * S, 0, 0, dpr * S, 0, 0); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = "800 20px 'Barlow Condensed', system-ui, sans-serif";
+    const mid = tilted() ? cam.project(C.W / 2, H / 2) : {x: S * C.W / 2, y: S * H / 2};
+    ctx.setTransform(dpr * S, 0, 0, dpr * S, dpr * (mid.x - S * C.W / 2), dpr * (mid.y - S * H / 2)); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = "800 20px 'Barlow Condensed', system-ui, sans-serif";
     ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.strokeText('Waiting for ' + net.foe + '…', C.W / 2, H / 2);
     ctx.fillStyle = '#334155'; ctx.fillText('Waiting for ' + net.foe + '…', C.W / 2, H / 2);
   }
 }
 
 // ---------- layout ----------
+// A battle: the canvas fills the screen, the bars sit over it, and the board fits between them as long as there's room for (FIT,
+// the camera's fit). The camera playtest (body.pt) keeps its bars round the arena, which is the board alone.
+let FIT = null;
 function fit() {
   const r = stage.getBoundingClientRect();
-  let w = r.width, h = r.height;
+  let w = r.width, h = r.height, nH;
   if (w < 40 || h < 40) return;
-  if (w / h > C.aspectMax) w = h * C.aspectMax; else if (w / h < C.aspectMin) h = w / C.aspectMin;
-  w = Math.floor(w); h = Math.floor(h);
-  const nH = C.W * h / w, old = H;
+  if (!document.body.classList.contains('pt')) {
+    w = Math.floor(w); h = Math.floor(h);
+    // the far glass's rail tucks just under the top bar (it sits over the equipment beyond), the near end's tape just under your slots
+    const top = Math.max(0, $('foeH').getBoundingClientRect().bottom - r.top) - 8, pad = Math.max(0, r.bottom - document.querySelector('.hud.you').getBoundingClientRect().top) - 6;
+    FIT = {fill: 0.98, top, pad};
+    nH = LFCamera.fitLen(C.W, w, h, Object.assign({far: LFChamber.FAR}, FIT), C.W / C.aspectMax, C.W / C.aspectMin);
+  } else {
+    FIT = null;
+    if (w / h > C.aspectMax) w = h * C.aspectMax; else if (w / h < C.aspectMin) h = w / C.aspectMin;
+    w = Math.floor(w); h = Math.floor(h);
+    nH = C.W * h / w;
+  }
+  const old = H;
   arena.style.width = w + 'px'; arena.style.height = h + 'px';
   dpr = Math.min(window.devicePixelRatio || 1, 2.5);
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
-  S = w / C.W; H = nH;
+  S = (FIT ? FIT.fill : 1) * w / C.W; H = nH;
   if (G && Math.abs(nH - old) > 0.01) {     // keep a duel in progress when the screen changes shape
     const k = nH / old, seen = new Set(), sy = p => { if (p && !seen.has(p)) { seen.add(p); p.y *= k; } };
     for (const d of G.shots) { d.y *= k; if (d.hy != null) d.hy *= k; if (d.sw) d.sw.hy *= k; if (d.staged || d.held != null) continue; if (d.ux != null) setVel(d); else d.vy *= k; }
@@ -5954,7 +5976,7 @@ function fit() {
   buildFloor(); if (PT.on || camMode === 'tilt') buildPtFloor(); setCam();
   if (G) render();
 }
-const ro = new ResizeObserver(fit); ro.observe(stage);
+const ro = new ResizeObserver(fit); ro.observe(stage); ro.observe($('foeH'), {box: 'border-box'}); ro.observe(document.querySelector('.hud.you'), {box: 'border-box'});   // the bars over a battle: the board fits between them
 document.addEventListener('visibilitychange', () => { paused = document.hidden; });
 
 // ---------- loop ----------
@@ -7755,7 +7777,7 @@ const HOST = {
   startRanked, practice, sandbox, page: n => showScr(n), goHome, renderHome, navUI,
   friendly: (room, foe) => startFriendly(room, foe), busy: socBusy, site: () => (window.LF_APP && LF_APP.site) || location.origin + location.pathname,
   openCard(k) { showScr('build'); setTimeout(() => { if (scr === 'build') openPanel(k); }, reduce ? 0 : 320); },
-  get scr() { return scr; }, get name() { return myName; }, setName(n) { myName = String(n || '').slice(0, 16); save(); },
+  get scr() { return scr; }, get name() { return myName; }, setName(n) { myName = String(n || '').slice(0, 16); save(); }, get muted() { return muted; }, setMuted,
   devPick: () => LFUI.dev ? LFUI.dev.pick() : {},
   pt: {                            // the camera playtest (js/ui/playtest.js): its arena, its camera and its drills
     hooks: PT, on: ptOn, off: () => goHome(), cam: ptCam, get camMode() { return camMode; }, get view() { return cam; },
@@ -7779,7 +7801,7 @@ function start(data) {
   if (data && data.rec) rec = data.rec;
   if (data && typeof data.muted === 'boolean') muted = data.muted;
   LFProgress.init(HOST); LFUI.init(HOST);
-  muteUI(); fit(); reset();
+  fit(); reset();
   window.claude?.hot?.snapshot?.(() => ({rec, muted}));
   requestAnimationFrame(t => { last = t; frame(t); });
   initNet(); boot();

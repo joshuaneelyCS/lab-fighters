@@ -113,17 +113,29 @@ await touch([{ x: cvb.x + 150, y: cvb.y + cvb.height * 0.8 }, { x: cvb.x + 180, 
 await touch([{ x: cvb.x + 60, y: cvb.y + cvb.height * 0.5 }, { x: cvb.x + 140, y: cvb.y + cvb.height * 0.45 }, { x: cvb.x + 240, y: cvb.y + cvb.height * 0.5 }]);   // a quick flick
 await sleep(120);
 check('in a battle, taps, strokes and quick flicks on the drawing area are silent (its casts have their own sounds)', scr === 'arena' && await taps() === n0, { scr, before: n0, after: await taps() });
-n0 = await taps();
-await touch([await box('#mute')]);
-const m1 = await page.evaluate(() => JSON.parse(localStorage.getItem('labfighters')).muted);   // the saved setting
-check('the battle\'s buttons still play it (turning sound off: the tap, then quiet)', await taps() === n0 + 1 && m1 === true, { before: n0, after: await taps(), muted: m1 });
+const gone = await page.evaluate(() => ['homeB', 'mute'].filter(id => { const b = document.getElementById(id); return b && b.offsetParent; }));
+check('a battle has no Home or Sound button (the arena has the screen)', gone.length === 0, gone);
 
-// ---------- 5. sound off ----------
+// ---------- 5. sound off: the switch on your profile ----------
+await page.evaluate(() => { LFUI.H.goHome(); });
+await sleep(500);
+await page.evaluate(() => { LFUI.profile.open(); });
+await sleep(600);
+await page.evaluate(() => document.querySelector('.pf-snd').scrollIntoView({ block: 'center' }));
+await sleep(300);
 n0 = await taps();
-await touch([{ x: 195, y: 60 }]);
-await page.evaluate(() => { LF.go && LF.go('home'); });
-await touch([{ x: 195, y: 420 }]);
-check('with sound turned off, taps are silent', await taps() === n0, { before: n0, after: await taps() });
+await touch([await box('.pf-snd')]);
+await sleep(100);
+const off = await page.evaluate(() => ({ saved: JSON.parse(localStorage.getItem('labfighters')).muted, pressed: document.querySelector('.pf-snd').getAttribute('aria-pressed') }));
+check('the profile\'s Sound switch turns sound off (its own tap still heard)', await taps() === n0 + 1 && off.saved === true && off.pressed === 'false', { before: n0, after: await taps(), off });
+n0 = await taps();
+await touch([{ x: 60, y: 300 }]);
+await touch([{ x: 300, y: 420 }, { x: 240, y: 420 }, { x: 160, y: 422 }]);
+check('with sound turned off, taps and swipes are silent', await taps() === n0, { before: n0, after: await taps() });
+await touch([await box('.pf-snd')]);
+await sleep(100);
+const on = await page.evaluate(() => ({ saved: JSON.parse(localStorage.getItem('labfighters')).muted, pressed: document.querySelector('.pf-snd').getAttribute('aria-pressed') }));
+check('...and back on', on.saved === false && on.pressed === 'true', on);
 
 check('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 await browser.close();

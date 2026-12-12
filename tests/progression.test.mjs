@@ -183,21 +183,13 @@ async function resultsHome(page) {
   check('BATTLE AGAIN goes straight to matchmaking', await page.waitForSelector('#mm', { timeout: 3000 }).then(() => true).catch(() => false));
   await page.click('#mm [data-act="cancel"]');
   await page.waitForTimeout(300);
-  // leaving a ranked match: asked first, then a defeat
+  // a ranked match has no Home button: it plays to the end (only the Sandbox, which never ends, can be left)
   await intoRanked(page);
-  await page.click('#homeB');
-  await page.waitForSelector('.sh [data-v="0"]');
-  const held = await page.evaluate(async () => { const t = LF.G.t; await new Promise(r => setTimeout(r, 300)); return LF.G.t === t; });
-  check('leaving asks first, and the game waits', held);
-  await page.click('.sh [data-v="0"]');
-  await page.waitForTimeout(400);
-  check('"Keep playing" keeps the match going', await page.evaluate(() => LF.scr === 'arena' && !!LF.prog.RK && LF.G.phase === 'play'));
-  await page.click('#homeB');
-  await page.waitForSelector('.sh [data-v="1"]');
-  await page.click('.sh [data-v="1"]');
-  await page.waitForSelector('#res', { timeout: 5000 });
+  const lv = await page.evaluate(() => ({ home: !!document.getElementById('homeB').offsetParent, mute: !!document.getElementById('mute'), rk: !!LF.prog.RK }));
+  check('a ranked match has no Home or Sound button', lv.rk && !lv.home && !lv.mute, JSON.stringify(lv));
+  await finish(page, 'loss');
   p = await pro(page);
-  check('leaving counts as a defeat', p.stats.losses === 4 && p.last.abandoned, JSON.stringify(p.last && { r: p.last.result, a: p.last.abandoned }));
+  check('...and plays to its end: a loss', p.stats.losses === 4 && !p.last.abandoned, JSON.stringify(p.last && { r: p.last.result, a: p.last.abandoned }));
   await resultsHome(page);
   // closing the page mid-match: a defeat, settled on the next visit, with a note
   await intoRanked(page);

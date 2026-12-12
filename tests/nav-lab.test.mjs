@@ -171,9 +171,11 @@ if (want(2)) {
   const hp0 = await E(t.page, () => { LF.manual(true); LF.bot(false); LF.step(3); LF.shoot('p', 200, LF.H * 0.8); LF.step(6); return LF.G.b.hp; });
   check('battle still plays (a thrown star hurts the bot)', hp0 < 250, hp0);
   await E(t.page, () => { LF.manual(false); LF.bot(true); });
-  await tap(t, '#homeB'); await sleep(400);
+  const btns = await E(t.page, () => ['homeB', 'mute'].filter(id => { const b = document.getElementById(id); return b && b.offsetParent; }));
+  check('a battle has no Home or Sound button: the arena has the whole screen', btns.length === 0, btns);
+  await E(t.page, () => LFUI.H.goHome()); await sleep(400);
   s = await state(t.page);
-  check('the battle\'s Home button brings the bar back on Home', s.scr === 'home' && s.shell && s.cur === 'home', s);
+  check('back from a battle, the bar is back on Home', s.scr === 'home' && s.shell && s.cur === 'home', s);
   check('no errors while navigating', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
