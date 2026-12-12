@@ -1,5 +1,5 @@
-// The Battle page once training is done, laid out like a game's home: two resource tubes along the top (your level
-// and XP, your credits with a + into the Shop), your nameplate under them (icon, name, lab, and your trophies in gold),
+// The Battle page once training is done, laid out like a game's home: three resource tubes along the top (your level
+// and XP, your credits, your Universal Bucks with a + into the Shop; credits open it too), your nameplate under them (icon, name, lab, and your trophies in gold),
 // your robot in the middle, then the road to the next lab and a BATTLE button above the bar. Your rewards open from
 // your robot (#botTap, which shows a gift over its head when some are waiting) and from the lab road. Practice and
 // Duel a friend are on the Social tab (js/ui/social.js). Few words: pictures and numbers say it.
@@ -30,6 +30,7 @@ LFUI.add('hub', (() => {
   function render() {
     if (!el) return;
     const p = LFProgress.pro, H = U.H, pr = LFLabs.progress(p.rp), lab = pr.lab, L = LFProgress.level(), name = H.name || 'Researcher';
+    const xp = L.max ? 'MAX' : `${U.fmt(L.into)}/${U.fmt(L.span)}`;   // inside the level tube; past 7 characters the bar alone says it
     const n = LFProgress.takeNotice(); if (n) notice = n;
     const pg = U.$('pgHome'); pg.style.setProperty('--lt', lab.tint); pg.style.setProperty('--lg', lab.glow); pg.classList.toggle('tint', lab.n > 1);
     el.innerHTML = `
@@ -37,9 +38,10 @@ LFUI.add('hub', (() => {
         <div class="hub-res">
           <button class="tube lv pfbtn" type="button" data-act="profile" aria-label="Your profile, level ${L.level}">
             <span class="lvhx" data-lv aria-hidden="true">${L.level}</span>
-            <span class="tube-in">${LFUI.level.bar('tb', L)}<b>${L.max ? 'MAX' : `${U.fmt(L.into)}/${U.fmt(L.span)}`}</b></span>
+            <span class="tube-in">${LFUI.level.bar('tb', L)}${xp.length <= 7 ? `<b>${xp}</b>` : ''}</span>
           </button>
-          <button class="tube cr" type="button" data-act="shop" data-coin aria-label="Credits: ${U.fmt(LFProgress.coins())}. Open the Shop">${U.ic('coin')}<b>${U.fmt(LFProgress.coins())}</b><span class="tube-plus" aria-hidden="true">${U.ic('plus')}</span></button>
+          <button class="tube cr" type="button" data-act="shop" data-coin aria-label="Credits: ${U.fmt(LFProgress.coins())}. Open the Shop">${U.ic('coin')}<b data-short="6">${U.short(LFProgress.coins(), 6)}</b></button>
+          <button class="tube bk" type="button" data-act="shop" data-bucks aria-label="Universal Bucks: ${U.fmt(LFProgress.bucks())}. Open the Shop">${U.ic('bucks')}<b data-short="5">${U.short(LFProgress.bucks(), 5)}</b><span class="tube-plus" aria-hidden="true">${U.ic('plus')}</span></button>
         </div>
         <button class="plate" type="button" data-act="profile" style="${U.labVars(lab)}" aria-label="Your profile: ${U.esc(name)}, ${U.esc(lab.name)}, ${U.fmt(p.rp)} trophies">
           ${U.picon(p.icon)}

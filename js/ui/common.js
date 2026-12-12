@@ -8,6 +8,14 @@ window.LFUI = (() => {
   U.el = html => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; };
   U.ic = (n, cls = '') => `<svg class="ico ${cls}" aria-hidden="true"><use href="#${/^[gi]-/.test(n) ? n : 'i-' + n}"/></svg>`;
   U.fmt = n => Math.round(n).toLocaleString('en-US');
+  U.short = (n, max = 6) => {          // a balance in at most max characters: 35,595 as it is, then 128.4K, 1.28M (rounded down, never up)
+    n = Math.max(0, Math.round(n)); const f = U.fmt(n); if (f.length <= max) return f;
+    for (const [d, s] of [[1e3, 'K'], [1e6, 'M'], [1e9, 'B']]) {
+      if (n >= d * 1000 && s !== 'B') continue;
+      for (let k = 2; k >= 0; k--) { const t = +(Math.floor(n / d * 10 ** k) / 10 ** k).toFixed(k) + s; if (t.length <= max) return t; }
+    }
+    return f;
+  };
   U.reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   U.icon = id => LF_CONFIG.icons.find(i => i.id === id) || LF_CONFIG.icons[0];
   U.picon = (id, cls = '') => { const i = U.icon(id); return `<span class="picon ${cls}" style="--c:${i.c}" aria-hidden="true">${U.esc(i.id)}</span>`; };
@@ -19,8 +27,10 @@ window.LFUI = (() => {
   U.hold = n => { held = n; };
   U.chips = () => {                     // every coin and RP chip on screen shows the current balance
     const p = LFProgress.pro;
-    for (const b of document.querySelectorAll('[data-coin] b')) b.textContent = U.fmt(p.coins - held);
+    const put = (b, v) => { b.textContent = b.dataset.short ? U.short(v, +b.dataset.short) : U.fmt(v); };   // data-short: a tube with little room
+    for (const b of document.querySelectorAll('[data-coin] b')) put(b, p.coins - held);
     for (const b of document.querySelectorAll('[data-rp] b')) b.textContent = U.fmt(p.rp);
+    for (const b of document.querySelectorAll('[data-bucks] b')) put(b, p.bucks);
   };
   U.bump = el => { if (!el) return; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); };
   U.timeAgo = t => {

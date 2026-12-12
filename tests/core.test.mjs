@@ -94,6 +94,10 @@ LFSave.load(); eq([LFSave.pro.rp, LFSave.pro.coins, LFSave.pro.settled.length], 
 // a damaged save can't hand out extras
 mem.labfighters = JSON.stringify({pro: {rp: -50, coins: 'lots', labMax: 9, cases: [{id: 'x', tier: 'mega'}], claimed: {'<script>': 1}}});
 LFSave.load(); eq([LFSave.pro.rp, LFSave.pro.coins, LFSave.pro.labMax, LFSave.pro.cases.length, Object.keys(LFSave.pro.claimed).length], [0, 0, 5, 0, 0], 'damaged save cleaned');
+// Universal Bucks, the premium currency: none in a new save or an old one, kept across a reload, never anything but a whole number from 0
+eq(LFSave.fresh().bucks, 0, 'a new save has no bucks');
+const bucksOf = v => { mem.labfighters = JSON.stringify({pro: v === undefined ? {rp: 10} : {bucks: v}}); LFSave.load(); return LFSave.pro.bucks; };
+eq([undefined, 260, -5, 'lots', null, 1.9, 1e12].map(bucksOf), [0, 260, 0, 0, 0, 1, 9999999], 'bucks: an old save, a reload, damaged values');
 
 // matchmaking: RP spread, no repeated names, decks
 const recent = [];

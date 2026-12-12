@@ -48,6 +48,7 @@ window.LFProgress = (() => {
     return CF().upgradeCoins[lv - 1] || 0;
   }
   const coins = () => pro().coins;
+  const bucks = () => pro().bucks;      // Universal Bucks, the premium currency
   function spend(n) { if (n < 0 || pro().coins < n) return false; pro().coins -= n; return true; }   // the caller saves
   // ---------- your level (js/core/level.js): card upgrades earn XP, and each level adds health ----------
   const level = () => LFLevel.of(pro().xp);
@@ -103,6 +104,7 @@ window.LFProgress = (() => {
     },
     setLab(n) { const p = pro(), L = LFLabs.byN(n); p.rp = L.min; p.best = Math.max(p.best, p.rp); p.labMax = Math.min(p.labMax, n); const r = LFRanked.promote(p); p.labMax = n; save(); return r; },
     addCoins(n) { pro().coins = Math.max(0, pro().coins + n); save(); },
+    addBucks(n) { pro().bucks = Math.max(0, pro().bucks + n); save(); },
     addXp(n) { const r = gainXp(Math.max(0, n)); if (n < 0) pro().xp = Math.max(0, pro().xp + n); save(); return r; },
     resetTutorialFlag() { pro().tutorial = false; save(); }
   };
@@ -111,7 +113,7 @@ window.LFProgress = (() => {
   return {
     init, save, on: f => { subs.add(f); return () => subs.delete(f); }, emit,
     get pro() { return pro(); }, get host() { return H; },
-    tutorialDone, finishTutorial, findRequest, startMatch, endMatch, upgradeCoins, coins, spend, level, maxHp, upgradeXp, gainXp,
+    tutorialDone, finishTutorial, findRequest, startMatch, endMatch, upgradeCoins, coins, bucks, spend, level, maxHp, upgradeXp, gainXp,
     labN, labMaxN, claim, openCase, grantCase, buy, grantPack, popPromo, takeNotice, takeWelcome, setIcon, inv, dev
   };
 })();

@@ -109,6 +109,9 @@ async function resultsHome(page) {
   await page.click('#tdone [data-act="go"]');
   await page.waitForTimeout(300);
   check('then the Battle hub', await page.evaluate(() => LF.scr === 'home' && !document.getElementById('hub').hidden && !!document.querySelector('#hub [data-act="battle"]')));
+  const bk = await page.evaluate(() => { const t = () => document.querySelector('#hub .tube.bk b').textContent, a = t(); LFProgress.dev.addBucks(12500); LFUI.refresh(); const b = t(), save = LFProgress.pro.bucks; LFProgress.dev.addBucks(-12500); LFUI.refresh();
+    return { a, b, save, after: t(), icon: !!document.querySelector('#hub .tube.bk use[href="#i-bucks"]'), shop: document.querySelector('#hub .tube.bk').dataset.act }; });
+  check('your Universal Bucks have their own tube on the Battle page (short when big), with a way into the Shop', bk.a === '0' && bk.b === '12.5K' && bk.save === 12500 && bk.after === '0' && bk.icon && bk.shop === 'shop', bk);
   check('Sandbox and Shop unlocked, and the robot opens Rewards', await page.evaluate(() => ![...document.querySelectorAll('.nv')].some(b => b.classList.contains('lk')) && !document.getElementById('botTap').hidden));
   await reload(page);
   const again = await pro(page);

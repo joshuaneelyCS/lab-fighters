@@ -81,12 +81,15 @@
 #hub button{margin:0;border:0;color:#fff;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .hub-top{display:grid;gap:13px}
 /* the tubes: a recessed dark bar, its picture hanging off the left end, bigger than the bar */
-.hub-res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:26px;padding:4px 2px 0 18px}
+.hub-res{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.04fr) minmax(0,1.14fr);gap:25px;padding:4px 0 0 18px}
 .tube{position:relative;display:flex;align-items:center;gap:6px;height:32px;padding:0 4px 0 28px;border-radius:11px;background:linear-gradient(#020b10,#0b2834);box-shadow:inset 0 3px 5px #000d,inset 0 -1px 0 #ffffff26,0 0 0 2px var(--ol),0 2px 0 2px #ffffff12;transition:transform .12s}
 .tube:active{transform:scale(.96)}
 .tube>.ico{position:absolute;left:-19px;top:50%;width:44px;height:44px;margin-top:-22px;filter:drop-shadow(0 2px 0 #04141bcc) drop-shadow(0 0 7px #6cc6ff73)}
-.tube.cr b{flex:1;padding-right:3px;text-align:right;font:800 22px/1 'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
-.tube-plus{flex:none;display:grid;place-items:center;width:25px;height:25px;border-radius:8px;background:linear-gradient(#80f290,#25b24c 55%,#178a37);box-shadow:0 0 0 1.5px var(--ol),inset 0 1.5px 0 #ffffffb8,inset 0 -2px 0 #0f6a2a}
+.tube:is(.cr,.bk) b{flex:1;padding-right:2px;text-align:right;font:800 20px/1 'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
+.tube.cr{padding-right:9px}
+/* the Universal Bucks: the banknotes are wider than the credit, so they hang further off the end */
+.tube.bk>.ico{left:-25px;width:52px;height:42px;margin-top:-22px;filter:drop-shadow(0 2px 0 #04141bcc) drop-shadow(0 0 7px #c4a2ff6b)}
+.tube-plus{flex:none;display:grid;place-items:center;width:23px;height:23px;border-radius:8px;background:linear-gradient(#80f290,#25b24c 55%,#178a37);box-shadow:0 0 0 1.5px var(--ol),inset 0 1.5px 0 #ffffffb8,inset 0 -2px 0 #0f6a2a}
 .tube-plus .ico{width:15px;height:15px;color:#fff;filter:drop-shadow(0 1px 0 #0b4d1f)}
 .tube.lv{padding:0 5px 0 27px}
 .lvhx{position:absolute;left:-18px;top:50%;width:40px;height:45px;margin-top:-22.5px;display:grid;place-items:center;isolation:isolate;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--ol);font:800 21px/1 'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
@@ -95,7 +98,7 @@
 .tube-in{position:relative;flex:1;align-self:stretch;display:grid;place-items:center}
 #hub .tube .lvbar{position:absolute;inset:5px 0;width:auto;height:auto;margin:0;border-radius:6px;background:#ffffff0f;box-shadow:inset 0 1px 2px #000b}
 #hub .tube .lvbar i{min-width:6px;border-radius:6px;background:linear-gradient(#bff9ff,#3ec9ef 50%,#0f92c3);box-shadow:inset 0 1.5px 0 #ffffffb8,inset 0 -2px 0 #0b6f99}
-.tube-in b{position:relative;font:800 15px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.03em;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
+.tube-in b{position:relative;font:800 14px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.03em;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
 /* your nameplate: icon, name, lab, and your trophies in gold */
 .plate{display:flex;align-items:center;gap:12px;width:100%;min-height:68px;padding:8px 9px;border-radius:18px;background:linear-gradient(#25607a,#15425a 48%,#0f3247);box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #ffffff47,inset 0 0 0 1px #ffffff12,inset 0 -3px 0 #00000052,0 5px 0 1px #04141bb8,0 14px 26px #0007;text-align:left;transition:transform .12s}
 .plate:active{transform:scale(.98)}
