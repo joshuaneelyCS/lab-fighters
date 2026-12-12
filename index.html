@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Lab Fighters</title>
-<meta name="claude:search" content="A one-thumb lab duel for phones on a white laboratory floor: draw ^ to make a Salt Ninja Star, a spinning three-bladed star of salt crystal (NaCl), then flick it at your opponent; draw an X for an Acid Crawler that eats a wall; swipe sideways to raise a Silica Wall (SiO2) that blocks stars until it breaks; draw a W for a Water Bearer (H2O), a cub of living water you swipe to send walking over walls, leaving puddles that neutralize acid; Every cast holds one of four shared cooldown slots. A short tutorial ends in a first chest of elements (sodium, chlorine, silicon, oxygen); craft card copies from them and spend copies to upgrade card levels in the Lab. Duel a bot, or a friend live from another phone. Arcade gesture-casting game, mobile canvas prototype.">
+<meta name="claude:search" content="A one-thumb lab duel for phones on a white laboratory floor: draw ^ to make a Salt Ninja Star, a spinning three-bladed star of salt crystal (NaCl), then flick it at your opponent; draw an X for an Acid Crawler that eats a wall; swipe sideways to raise a Silica Wall (SiO2) that blocks stars until it breaks; draw a W for a Water Bearer (H2O), a cub of living water you swipe to send walking over walls, leaving puddles that neutralize acid; Every cast holds one of three shared cooldown slots. A short tutorial ends in a first chest of elements (sodium, chlorine, silicon, oxygen); craft card copies from them and spend copies to upgrade card levels in the Lab. Duel a bot, or a friend live from another phone. Arcade gesture-casting game, mobile canvas prototype.">
 <meta name="theme-color" content="#eef2f3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,7 +15,7 @@
    PICTURE the live arena: white tiles, marker strokes, spinning three-bladed ice stars, slabs of earth bursting up from the floor
    COLOUR white tile floor; you in hazard orange #f2640f, the bot in violet #7a4cf0; ice blue #3a8fd0, earth brown #b0773a
    TYPE   Barlow Condensed 700-800 for names and results, Barlow for small text
-   LAYOUT one screen on every device: bot plate, arena filling the middle, your plate with four cooldown slots */
+   LAYOUT one screen on every device: bot plate, arena filling the middle, your plate with three cooldown slots */
 :root{color-scheme:light;--bg:#eef2f3;--ink:#1c2a31;--dim:#5d6e76;--edge:#d0dade;--you:#f2640f;--bot:#7a4cf0;--spear:#4f7db3;--wall:#a8844f;--crawler:#2a9d5c;--hand:#e8870c;--ball:#e2245a;--laser:#0aa6cf;--mirror:#6d8297;--bear:#1f8ef0}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);overflow:hidden;overscroll-behavior:none}
@@ -662,7 +662,7 @@ window.LOAD = (() => {
 
   <div id="stage">
     <div id="arena">
-      <canvas id="cv" aria-label="Duel arena. Draw on the lower half: draw ^ to make a Salt Ninja Star, then start a swipe on it to throw it that way; swipe sideways to raise a Silica Wall; draw an X for an Acid Crawler, then start a swipe on it to send it at the far side; it eats the first wall it reaches and bursts into acid that melts the walls it touches and keeps walls off for 7 seconds. Walls stand until stars break them; a star that breaks one with health to spare flies on. Each cast holds one of your four cooldown slots. A star that reaches the far end does damage. Draw a W for a Water Bearer, then swipe from it to send it walking: it climbs over walls and leaves puddles, and it and its puddles neutralize the other side's acid and crawlers."></canvas>
+      <canvas id="cv" aria-label="Duel arena. Draw on the lower half: draw ^ to make a Salt Ninja Star, then start a swipe on it to throw it that way; swipe sideways to raise a Silica Wall; draw an X for an Acid Crawler, then start a swipe on it to send it at the far side; it eats the first wall it reaches and bursts into acid that melts the walls it touches and keeps walls off for 7 seconds. Walls stand until stars break them; a star that breaks one with health to spare flies on. Each cast holds one of your three cooldown slots. A star that reaches the far end does damage. Draw a W for a Water Bearer, then swipe from it to send it walking: it climbs over walls and leaves puddles, and it and its puddles neutralize the other side's acid and crawlers."></canvas>
       <div id="banner"><small>Lab Fighters</small><strong><span class="s">Star</span> · <span class="b">Bomb</span> · <span class="w">Wall</span> · <span class="x">Crawler</span><br><span class="h">Hand</span> · <span class="l">Laser</span> · <span class="m">Mirror</span> · <span class="q">Bearer</span></strong><em>^ or O, flick · swipe · X · U · L, aim · M · W, aim</em></div>
       <div id="coach" role="status" aria-live="polite" hidden><span id="coachT"></span></div>
       <div id="over" role="dialog" aria-labelledby="resT" hidden>
@@ -1145,7 +1145,7 @@ let ctx = cv.getContext('2d');   // the canvas's own context; the tilted camera 
 // All distances are arena units: the arena is always 400 wide, so gestures and timing match on every phone.
 const C = {
   W: 400, base: 22,                                   // each side's barrier sits 22 units in from its end
-  hp: 250, slots: 4,                                   // health, and the four shared cooldown slots each player has
+  hp: 250, slots: 3,                                   // health, and the three shared cooldown slots each player has
   curveMin: 0.12, curveFull: 0.3, curveScale: 10, curveTurn: 120, botCurve: 0.3,   // curve shots: how bent a swipe must be to curve the star at all, and to curve it fully (its widest gap from a straight line, against its length); the most it is scaled up; the most it may turn from the swipe's overall direction (degrees); how often the bot curls one round your walls
   shotR: 7, shotSpeed: 0.21,                           // Salt Ninja Star: hit radius, arena heights per second
   starR: 13, spin: 18,                                 // Salt Ninja Star: drawn radius, spin in radians per second
@@ -2863,7 +2863,7 @@ function release(pts) {          // the stroke is gone the moment the finger lif
   }
   const cl = locks() && cooling(G.p, g.card);
   if (cl) return cardCooling(mx, my, g.card, cl);   // that card is still cooling: nothing is used up
-  if (freeSlot(G.p) < 0) return slotsFull(mx, my);   // all four slots busy: nothing is used up
+  if (freeSlot(G.p) < 0) return slotsFull(mx, my);   // every slot busy: nothing is used up
   if (!cast(G.p, g.card, g.x, g.y)) return;
   if (g.card === 'crawler') { for (const q of [xp.pts, pts]) G.inks.push({pts: q, el: 'crawler', mode: 'shot', t: 0, life: 0.22, mx: g.x, my: g.y, own: 'p'}); }
   else G.inks.push({pts, el: g.card, mode: g.card === 'wall' ? 'wall' : 'shot', t: 0, life: g.card === 'wall' ? 0.24 : 0.2, mx: g.x, my: g.y, own: 'p'});
@@ -2893,7 +2893,7 @@ function flickStar(pts, held) {   // a touch that began on one of your waiting s
   if (net.role === 'guest') netThrow(cv ? k.ux : dx / c, cv ? k.uy : dy / c, st, cv); else launch(G.p, cv ? k.ux : dx / c, cv ? k.uy : dy / c, st, cv);
 }
 function slotsFull(x, y) {
-  G.p.full = 0.6; say(x, y - 20, 'All 4 slots busy', '#d92f45'); sfx('bad'); buzz(25); log('full', {});
+  G.p.full = 0.6; say(x, y - 20, `All ${C.slots} slots busy`, '#d92f45'); sfx('bad'); buzz(25); log('full', {});
 }
 function cardCooling(x, y, card, o) {   // which slot it's waiting in, and how long
   o.no = G.t + 0.6; say(x, y - 20, `${CARDS[card].short} ready in ${Math.max(1, Math.ceil(o.t))} s`, '#d92f45'); sfx('bad'); buzz(25); log('cooling', {card});
