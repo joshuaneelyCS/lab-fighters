@@ -63,6 +63,8 @@ try {
   const A = await phone('Alice'), B = await phone('Bob');
   await A.page.waitForFunction(() => LFOnline.up && LFOnline.stat.online >= 2, null, { timeout: 5000 });
   check('both phones are online, each sees the other', await A.page.evaluate(() => LFOnline.stat.online) >= 2);
+  await A.page.evaluate(() => { LFProgress.pro.xp = 60; LFProgress.save(); });   // Alice level 3 (270 health), Bob level 2 (260)
+  await B.page.evaluate(() => { LFProgress.pro.xp = 20; LFProgress.save(); });
   await battle(A);
   await A.page.waitForFunction(() => /researcher/.test(document.querySelector('#mm .mm-on').textContent), null, { timeout: 3000 }).catch(() => {});
   check('the search says someone else is online', /1 other researcher online/.test(await A.page.evaluate(() => document.querySelector('#mm .mm-on').textContent)));
@@ -78,6 +80,15 @@ try {
   check('a ranked match against a live opponent', sa.rk.live && !sa.rk.ai && sb.rk.live && sa.mode === 'online', JSON.stringify(sa.rk));
   check('the arena names them, tagged LIVE', sa.foeN === 'Bob' && sb.foeN === 'Alice' && sa.tag === 'LIVE' && sa.tagShown, JSON.stringify([sa.foeN, sb.foeN, sa.tag]));
   await shot(A.page, 'o02-arena-host'); await shot(B.page, 'o03-arena-guest');
+  // each phone brings its own level's health, and both phones agree on both
+  await A.page.waitForFunction(() => LF.G.b.max === 260, null, { timeout: 4000 }).catch(() => {});
+  await B.page.waitForFunction(() => LF.G.b.max === 270 && LF.G.p.max === 260, null, { timeout: 4000 }).catch(() => {});
+  const hpOf = P => P.page.evaluate(() => [LF.G.p.max, LF.G.b.max, LF.G.p.hp, LF.G.b.hp, document.getElementById('hpYouN').textContent, document.getElementById('hpBotN').textContent].join());
+  const [ha, hb] = [await hpOf(A), await hpOf(B)];
+  check('each player brings their own level\'s health (Alice 270, Bob 260), on both phones', ha === '270,260,270,260,270,260' && hb === '260,270,260,270,260,270', JSON.stringify([ha, hb]));
+  await A.page.evaluate(() => LF.prog.hurt('b', 30));
+  await B.page.waitForFunction(() => LF.G.p.hp === 230 && document.querySelector('#hpYou i').style.width.startsWith('88.4'), null, { timeout: 4000 })
+    .then(() => check('a hit on the guest shows on its phone against its own health (230 of 260)', true), async () => check('a hit on the guest shows on its phone against its own health (230 of 260)', false, await hpOf(B)));
 
   // the guest casts a wall: it shows on the host's board
   const before = await A.page.evaluate(() => LF.G.b.walls.length);

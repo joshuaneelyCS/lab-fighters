@@ -9,6 +9,7 @@ LFUI.add('profile', (() => {
         <div class="pf-name"><label for="pfName">Researcher name</label><input id="pfName" maxlength="16" autocomplete="nickname" spellcheck="false" enterkeyhint="done" value="${U.esc(H.name)}" placeholder="Researcher"></div></div>
       <div class="icons" hidden>${LF_CONFIG.icons.map(i => `<button type="button" data-icon="${i.id}" aria-label="Icon ${i.id}" aria-pressed="${i.id === p.icon}">${U.picon(i.id)}</button>`).join('')}</div>
       <div class="pf-lab" style="${U.labVars(lab)}"><span><small>Lab ${lab.n}</small><b>${U.esc(lab.name)}</b></span><span class="rp"><b>${U.fmt(p.rp)} RP</b><small>Best ${U.fmt(p.best)} RP</small></span></div>
+      ${LFUI.level.card()}
       <div class="stats">
         <div><b>${S.matches}</b><span>Battles</span></div><div><b>${S.wins}</b><span>Wins</span></div><div><b>${S.losses}</b><span>Losses</span></div><div><b>${pct}%</b><span>Win rate</span></div>
         <div><b>${S.draws}</b><span>Draws</span></div><div><b>${S.streak}</b><span>Win streak</span></div><div><b>${S.bestStreak}</b><span>Best streak</span></div><div><b>${own}/${H.CRAFT.length}</b><span>Cards</span></div>

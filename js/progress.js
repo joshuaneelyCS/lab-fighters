@@ -21,6 +21,7 @@ window.LFProgress = (() => {
       LFRanked.settle(p, p.live.id, 'loss', {abandoned: true});
       p.notice = `Your last ranked match against ${p.last && p.last.opp ? p.last.opp.name : 'your opponent'} was left unfinished, so it counted as a defeat.`;
     } else if (p.live) p.live = null;
+    p.xp = Math.max(p.xp, LFLevel.fromCards(H.ob.lvl));   // upgrades made before levels existed still count
     save();
   }
   // ---------- training ----------
@@ -36,7 +37,7 @@ window.LFProgress = (() => {
   // ---------- ranked ----------
   function findRequest(o = {}) {
     const p = pro(), d = H.devPick ? H.devPick() : {};
-    return {rp: p.rp, recent: p.recent, levels: Object.assign({}, H.ob.lvl), maxLv: H.MAXLV, matches: p.stats.matches,
+    return {rp: p.rp, recent: p.recent, levels: Object.assign({}, H.ob.lvl), maxLv: H.MAXLV, matches: p.stats.matches, level: level().level,
       personality: o.personality || d.personality || null, skillRp: o.skillRp != null ? o.skillRp : d.skillRp != null ? d.skillRp : null};
   }
   function startMatch(opp) { const id = LFRanked.begin(pro(), opp); save(); return id; }
@@ -48,19 +49,45 @@ window.LFProgress = (() => {
   }
   const coins = () => pro().coins;
   function spend(n) { if (n < 0 || pro().coins < n) return false; pro().coins -= n; return true; }   // the caller saves
+  // ---------- your level (js/core/level.js): card upgrades earn XP, and each level adds health ----------
+  const level = () => LFLevel.of(pro().xp);
+  const maxHp = () => LFLevel.hp(level().level);
+  function upgradeXp(lv) { return LFLevel.forUpgrade(lv); }   // XP for taking a card to level lv
+  function gainXp(n) {                  // the caller saves. {xp: gained, from, to: levels before and after, hp: health now}
+    const p = pro(), was = level().level;
+    n = Math.max(0, Math.floor(+n || 0));
+    p.xp = Math.min(9999999, p.xp + n);
+    const now = level().level;
+    return {xp: n, from: was, to: now, up: now > was, hp: LFLevel.hp(now), hpWas: LFLevel.hp(was)};
+  }
   // ---------- rewards ----------
   const labN = () => LFLabs.of(pro().rp).n;
   const labMaxN = () => pro().labMax;
   function claim(id) { const out = LFRewards.claim(pro(), inv(), id, labMaxN()); if (out) save(); return out; }
   function openCase(caseId) { const got = LFRewards.openCase(pro(), inv(), caseId, labMaxN()); if (got) save(); return got; }
   function grantCase(tier, src) { const c = LFRewards.addCase(pro(), tier, src); save(); return c; }
-  function buy(itemId) {                // coins only
+  function buy(itemId) {                // the shop's coin items (bundles for real money: grantPack)
     const it = CF().shop.find(s => s.id === itemId);
     if (!it || !pro().tutorial || pro().coins < it.price) return null;
     pro().coins -= it.price; pro().bought++;
     let out = {item: it};
     if (it.mats) { LFRewards.grant(pro(), inv(), {coins: 0, mats: it.mats, bp: []}); out.mats = it.mats; }
     if (it.case) out.case = LFRewards.addCase(pro(), it.case, 'shop');
+    save();
+    return out;
+  }
+  // a bundle bought with real money (js/core/store.js): handed out and saved once per App Store transaction, before
+  // the App Store is told it's done. A transaction already handed out gives nothing again ({dup: true}).
+  function grantPack(packId, tx) {
+    const it = (CF().packs || []).find(s => s.id === packId), p = pro();
+    tx = String(tx || '');
+    if (!it || !/^[\w.:-]{1,40}$/.test(tx)) return null;
+    if (p.iap.includes(tx)) return {item: it, dup: true, cases: []};
+    p.iap.push(tx); if (p.iap.length > 200) p.iap.splice(0, p.iap.length - 200);
+    const out = {item: it, cases: []};
+    for (const [tier, n] of Object.entries(it.cases || {})) if (CF().cases[tier]) for (let i = 0; i < n; i++) out.cases.push(LFRewards.addCase(p, tier, 'store'));
+    if (it.mats) { LFRewards.grant(p, inv(), {coins: 0, mats: it.mats, bp: []}); out.mats = it.mats; }
+    if (it.coins > 0) { p.coins += it.coins; out.coins = it.coins; }
     save();
     return out;
   }
@@ -76,6 +103,7 @@ window.LFProgress = (() => {
     },
     setLab(n) { const p = pro(), L = LFLabs.byN(n); p.rp = L.min; p.best = Math.max(p.best, p.rp); p.labMax = Math.min(p.labMax, n); const r = LFRanked.promote(p); p.labMax = n; save(); return r; },
     addCoins(n) { pro().coins = Math.max(0, pro().coins + n); save(); },
+    addXp(n) { const r = gainXp(Math.max(0, n)); if (n < 0) pro().xp = Math.max(0, pro().xp + n); save(); return r; },
     resetTutorialFlag() { pro().tutorial = false; save(); }
   };
   // ---------- profile ----------
@@ -83,7 +111,7 @@ window.LFProgress = (() => {
   return {
     init, save, on: f => { subs.add(f); return () => subs.delete(f); }, emit,
     get pro() { return pro(); }, get host() { return H; },
-    tutorialDone, finishTutorial, findRequest, startMatch, endMatch, upgradeCoins, coins, spend,
-    labN, labMaxN, claim, openCase, grantCase, buy, popPromo, takeNotice, takeWelcome, setIcon, inv, dev
+    tutorialDone, finishTutorial, findRequest, startMatch, endMatch, upgradeCoins, coins, spend, level, maxHp, upgradeXp, gainXp,
+    labN, labMaxN, claim, openCase, grantCase, buy, grantPack, popPromo, takeNotice, takeWelcome, setIcon, inv, dev
   };
 })();

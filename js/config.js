@@ -34,6 +34,19 @@ window.LF_CONFIG = (() => {
   const upgradeCoins = [50, 100, 200, 350, 550];
   const upgradeCoinsInTraining = true;                       // training's upgrades cost coins too: each training chest holds coins to pay for them
 
+  // ---------- your level: XP from upgrading cards, and the health it gives you ----------
+  // Every card upgrade earns XP (more for the higher levels); enough XP raises your level, and each level adds health in
+  // every battle. Everyone starts at level 1. Ranked bots bring a level at or just below yours (never above); a real
+  // player online brings their own. js/core/level.js turns these numbers into levels and health.
+  const player = {
+    upgradeXp: [10, 20, 40, 70, 110],                        // XP for a card upgrade, by the level it reaches (index 0: reaching level 2)
+    levelXp: [20, 40, 60, 80, 100, 130, 160, 200, 250, 300], // XP from level n to n+1 (index 0: 1→2); past the end, each level needs
+    levelXpStep: 50,                                         // this much more than the one before
+    maxLevel: 30,
+    hp: 250, hpPerLevel: 10,                                 // health at level 1, and how much each level adds
+    levelDelta: [0, 0, -1]                                   // a ranked bot's level against yours, picked at random
+  };
+
   // ---------- specimen cases ----------
   // coins and elements are ranges [min, max]; bp: the chance of a blueprint you don't have yet (1: guaranteed when one exists);
   // bpSwap: elements added instead when it would have held a blueprint and none is left to give.
@@ -55,16 +68,26 @@ window.LF_CONFIG = (() => {
     5: [[1900, {coins: 150}], [2000, {case: 'large'}], [2100, {bundle: 'big'}], [2200, {case: 'advanced'}], [2300, {coins: 250}], [2400, {case: 'advanced'}]]
   };
 
-  // ---------- the shop: coins only, no real money ----------
+  // ---------- the shop: element kits and specimen cases for coins ----------
+  // tint: the colour of the kit's card (its main element's colour)
   const shop = [
-    {id: 'kit-salt', name: 'Salt Kit', note: 'Salt Ninja Star copies', price: 40, mats: {Na: 4, Cl: 4}},
-    {id: 'kit-silica', name: 'Silica Kit', note: 'Silica Wall copies', price: 45, mats: {Si: 3, O: 6}},
-    {id: 'kit-acid', name: 'Acid Kit', note: 'Acid Crawler copies', price: 45, mats: {H: 4, F: 4}},
-    {id: 'kit-polymer', name: 'Polymer Kit', note: 'Rubber Hand and Bouncy Bomb copies', price: 80, mats: {C: 9, H: 14}},
-    {id: 'kit-optics', name: 'Optics Kit', note: 'Laser Cannon and Mirror copies', price: 60, mats: {C: 3, O: 6, Ag: 3}},
-    {id: 'kit-lithium', name: 'Lithium Kit', note: 'Lithium Battery copies', price: 85, mats: {Li: 3, C: 18}},
+    {id: 'kit-salt', name: 'Salt Kit', note: 'Salt Ninja Star copies', price: 40, mats: {Na: 4, Cl: 4}, tint: '#e39b16'},
+    {id: 'kit-silica', name: 'Silica Kit', note: 'Silica Wall copies', price: 45, mats: {Si: 3, O: 6}, tint: '#1aa3bb'},
+    {id: 'kit-acid', name: 'Acid Kit', note: 'Acid Crawler copies', price: 45, mats: {H: 4, F: 4}, tint: '#a89a12'},
+    {id: 'kit-polymer', name: 'Polymer Kit', note: 'Rubber Hand and Bouncy Bomb copies', price: 80, mats: {C: 9, H: 14}, tint: '#5b7cfa'},
+    {id: 'kit-optics', name: 'Optics Kit', note: 'Laser Cannon and Mirror copies', price: 60, mats: {C: 3, O: 6, Ag: 3}, tint: '#8796a6'},
+    {id: 'kit-lithium', name: 'Lithium Kit', note: 'Lithium Battery copies', price: 85, mats: {Li: 3, C: 18}, tint: '#c81e4a'},
     {id: 'case-small', name: 'Small Specimen Case', note: '25–50 coins and 10–20 elements', price: 120, case: 'small'},
     {id: 'case-large', name: 'Large Specimen Case', note: '75–125 coins, 30–50 elements, maybe a blueprint', price: 320, case: 'large'}
+  ];
+  // ---------- bundles for real money: in the iPhone app, through the App Store ----------
+  // product: the App Store product id (a consumable with this exact id in App Store Connect; ids can never be reused).
+  // price: shown only until the App Store answers with the real price in the player's own currency, and in dev tools.
+  // What one purchase gives: cases {tier: how many} (onto the shelf), and optionally mats {element: n} and coins.
+  // tag: a ribbon on the card. js/core/store.js sells them; LFProgress.grantPack hands them out, once per purchase.
+  const packs = [
+    {id: 'pack-small3', product: 'com.joshuaneely.labfighters.cases.small3', name: 'Small Case Bundle', cases: {small: 3}, price: '$3.99'},
+    {id: 'pack-large2', product: 'com.joshuaneely.labfighters.cases.large2', name: 'Large Case Bundle', cases: {large: 2}, price: '$4.99', tag: 'Best value'}
   ];
 
   // ---------- matchmaking ----------
@@ -152,7 +175,7 @@ window.LF_CONFIG = (() => {
 
   return {
     save: {key: 'labfighters', version: 2, history: 20, settled: 60},
-    labs, rating, coins, upgradeCoins, upgradeCoinsInTraining, cases, bundles, milestones, shop, matchmaking, online,
+    labs, rating, coins, upgradeCoins, upgradeCoinsInTraining, player, cases, bundles, milestones, shop, packs, matchmaking, online,
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityOdds, training},
     names, icons,
     // developer tools: off unless the URL says ?dev=1 (remembered until ?dev=0), or the page is served from this computer
