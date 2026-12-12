@@ -4918,9 +4918,7 @@ function drawMirror(m) {          // the steel-framed mirror standing on its two
   ctx.drawImage(mirrorImg, i * M.fw, 0, M.fw, M.fh, -M.foot[0], -M.foot[1], M.fw, M.fh);
   if (m.max && m.hp < m.max) { ctx.translate(-M.foot[0], -M.foot[1]); mirrorCracks(m, M.glass[i], 1 - m.hp / m.max); }   // hurt: its glass cracks
   ctx.restore();
-  if (m.own === 'p' && pop >= 1 && CARDS.mirror.turn) for (const k of [-1, 1]) {   // yours, where mirrors turn: a knob at each end, to drag it round by
-    ctx.beginPath(); ctx.arc(k * ux * (m.w / 2 + 3), k * uy * (m.w / 2 + 3), turning ? 5 : 3.4, 0, 6.2832); ctx.fillStyle = SIDE.p.main; ctx.fill(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
-  }
+  if (m.own === 'p' && pop >= 1 && CARDS.mirror.turn) turnGrips(0, 0, m.w, a, turning, t);   // yours, where mirrors turn: a handle at each end to drag it round by
   ctx.restore();
   tag(m, m.x, m.y - (M.foot[1] - M.top[i]) * sc * rise - 9, 'mirror', m.max ? m.hp / m.max : null, pop);
 }
@@ -4953,9 +4951,7 @@ function drawPane(m) {            // until its picture has loaded: a silvered pa
   const gx = x0 + ((t * 40 + m.seed * 20) % (w + 30)) - 15; ctx.globalAlpha = 0.85; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; seg(gx, m.y + 6, gx + 8, m.y - 6); ctx.lineWidth = 1.2; seg(gx + 7, m.y + 6, gx + 15, m.y - 6);
   ctx.restore();
   ctx.fillStyle = SIDE[m.own].main; ctx.fillRect(x0 + 3, m.y + 3.2, w - 6, 1.8);
-  if (m.own === 'p' && pop >= 1) for (const k of [-1, 1]) {   // yours: a knob at each end, to drag it round by
-    ctx.beginPath(); ctx.arc(m.x + k * (w / 2 + 3), m.y, turning ? 5 : 3.4, 0, 6.2832); ctx.fillStyle = SIDE.p.main; ctx.fill(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
-  }
+  if (m.own === 'p' && pop >= 1 && CARDS.mirror.turn) turnGrips(m.x, m.y, w, 0, turning, t);   // yours: a handle at each end to drag it round by
   ctx.restore();
   tag(m, m.x, m.y - 17, 'mirror', m.max ? m.hp / m.max : null, pop);
 }
@@ -5058,6 +5054,30 @@ function guideLine(P, rgb, t, a = 1) {   // which way it will go: a smooth line,
 function guideEnd(x, y, r, rgb) {   // where it ends up: a small soft target
   ctx.save(); ctx.globalAlpha = 1; ctx.fillStyle = rgbaOf(rgb, 0.18); ell(x, y, r, r);
   ctx.strokeStyle = `rgb(${rgb})`; ctx.globalAlpha = 0.7; ctx.lineWidth = 2; ellPath(x, y, r, r); ctx.stroke(); ctx.restore(); ctx.globalAlpha = 1;
+}
+function turnGrips(cx, cy, w, a, turning, t) {   // yours, where mirrors turn: a round handle at each end to drag it by, and curved arrows either side of it saying it turns
+  const ux = Math.cos(a), uy = Math.sin(a), R = w / 2 + 5, col = SIDE.p;
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const k of [-1, 1]) {
+    const e = a + (k < 0 ? Math.PI : 0), x = cx + k * ux * R, y = cy + k * uy * R;
+    if (!turning) {                  // the arrows round the circle it turns on, breathing gently
+      const s0 = 0.17, s1 = 0.4;
+      ctx.strokeStyle = col.main; ctx.lineWidth = 2.4; ctx.globalAlpha = 0.6 + 0.3 * Math.sin(t * 3);
+      for (const d of [-1, 1]) {
+        const ea = e + d * s1, tx = -Math.sin(ea) * d, ty = Math.cos(ea) * d, hx = cx + Math.cos(ea) * R, hy = cy + Math.sin(ea) * R, nx = Math.cos(ea), ny = Math.sin(ea);
+        ctx.beginPath(); ctx.arc(cx, cy, R, d < 0 ? ea : e + s0, d < 0 ? e - s0 : ea); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(hx - tx * 5 + nx * 4, hy - ty * 5 + ny * 4); ctx.lineTo(hx + tx * 1.5, hy + ty * 1.5); ctx.lineTo(hx - tx * 5 - nx * 4, hy - ty * 5 - ny * 4); ctx.stroke();
+      }
+    }
+    const r = turning ? 8.5 : 6.5;   // the handle: a glossy orange button with a dark outline, a soft glow round it
+    ctx.globalAlpha = 0.25; ctx.fillStyle = col.main; ell(x, y, r + 4.5, r + 4.5);
+    ctx.globalAlpha = 1; ctx.fillStyle = '#04141b'; ell(x, y, r + 1.6, r + 1.6);
+    const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+    g.addColorStop(0, '#ffc08a'); g.addColorStop(0.55, col.main); g.addColorStop(1, '#b94404');
+    ctx.fillStyle = g; ell(x, y, r, r);
+    ctx.globalAlpha = 0.75; ctx.fillStyle = '#ffffff'; ell(x - r * 0.3, y - r * 0.35, r * 0.32, r * 0.22);
+  }
+  ctx.restore(); ctx.globalAlpha = 1;
 }
 function chargeZone(x, y, r, hot, col, t, a = 1) {   // a battery's charge radius on the floor: a pool of yellow light, edged in its owner's colour, a glint running round it
   reach(x, y, r, EL.battery.rgb, col, t, a, hot);
@@ -5995,17 +6015,14 @@ function floor3d() {              // what of the models lies on the floor: whose
     if (L.k > 0) { ctx.globalAlpha = 1; ctx.strokeStyle = EL.laser.main; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(c.x, c.y, 28 * L.pop, -Math.PI / 2, -Math.PI / 2 + 6.2832 * L.k); ctx.stroke(); ctx.lineCap = 'butt'; }
     if (c.st === 'idle' && c.own === 'p') { const grab = drawing && drawing.star === c; grabRing(c.x, c.y, grab, L.t, 24 * L.pop); if (!grab) chevron(c.x, L.my - 12 - Math.sin(L.t * 5) * 2.5); }
   }
-  for (const m of G.mirrors) {    // whose it is, round its feet; turning it, the circle it turns on; yours, where mirrors turn: a knob at each end to drag it round by
+  for (const m of G.mirrors) {    // whose it is, round its feet; turning it, the circle it turns on (its handles are drawn over the scene, in over3d)
     const L = mirrorLook(m), a = m.a || 0, ux = Math.cos(a), uy = Math.sin(a), turning = drawing && drawing.turn === m, r = Math.max(9, 0.21 * m.w);
     ctx.save(); ctx.translate(m.x, m.y);
-    if (turning) { ctx.globalAlpha = 0.35; ctx.strokeStyle = SIDE.p.main; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, m.w / 2 + 4, 0, 6.2832); ctx.stroke(); }
+    if (turning) { ctx.globalAlpha = 0.35; ctx.strokeStyle = SIDE.p.main; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, m.w / 2 + 5, 0, 6.2832); ctx.stroke(); }
     ctx.rotate(a); rrect(ctx, -m.w / 2 - 3, -r, m.w + 6, 2 * r, r);
     ctx.globalAlpha = L.rise; ctx.fillStyle = rgbaOf(SIDE[m.own].rgb, 0.14); ctx.fill(); ctx.strokeStyle = SIDE[m.own].main;
     ctx.globalAlpha = 0.2 * L.rise; ctx.lineWidth = 5.5; ctx.stroke(); ctx.globalAlpha = 0.95 * L.rise; ctx.lineWidth = 2.2; ctx.stroke();
     ctx.restore();
-    if (m.own === 'p' && L.pop >= 1 && CARDS.mirror.turn) for (const k of [-1, 1]) {
-      ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(m.x + k * ux * (m.w / 2 + 3), m.y + k * uy * (m.w / 2 + 3), turning ? 5 : 3.4, 0, 6.2832); ctx.fillStyle = SIDE.p.main; ctx.fill(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
-    }
   }
   for (const b of G.bears) {      // whose it is and its blue glow on the floor under it; yours and waiting: where a swipe picks it up
     if (b.st === 'gone') continue;
@@ -6041,6 +6058,7 @@ function over3d() {               // over the scene: what has no model yet, stoo
       const q = F.mirror.glass.map(g => { const p = cam.project(m.x + g[0] * m.w * ca + TSH.x, m.y + g[0] * m.w * sa + TSH.y, g[1] * m.w * L.rise); return [p.x, p.y]; });
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.save(); mirrorCracks(m, q, 1 - m.hp / m.max, 0.36 * cam.project(m.x, m.y, 0).k); ctx.restore();
     }
+    if (m.own === 'p' && L.pop >= 1 && CARDS.mirror.turn) { at(m.x, m.y, 1); turnGrips(m.x, m.y, m.w, a, drawing && drawing.turn === m, L.t); }   // yours, where mirrors turn: its handles, over the model so it never hides them
     at(m.x, m.y, F.mirror.top * m.w * L.rise + 6); tag(m, m.x, m.y, 'mirror', m.max ? m.hp / m.max : null, L.pop);
   }
   for (const b of G.bears) {      // ionized: it crackles; its tag over it
