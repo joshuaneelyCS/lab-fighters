@@ -1,9 +1,12 @@
 # Puts a recorded sound into index.html as one line, const <NAME> = {vol, src}, beside the others before the sound code
-# (`// ---------- sound ----------`). The game has three:
+# (`// ---------- sound ----------`). The game has these:
 #
 #   python3 tools/sound_embed.py source_assets/sounds/tap.mp3   --name TAPSND   --keep 1.0  --vol 0.3   # every tap and swipe
 #   python3 tools/sound_embed.py source_assets/sounds/fight.mp3 --name FIGHTSND --keep 1.25 --vol 0.4   # the Fight tab
 #   python3 tools/sound_embed.py source_assets/sounds/fight-button.wav --name GOSND --keep 1.8 --fade 0.12 --vol 0.4   # FIGHT on Home
+#   python3 tools/sound_embed.py source_assets/sounds/salt-summon.wav --name SALTSUMMON --keep 1.7 --fade 0.15 --vol 0.3  # the Salt Ninja Star:
+#   python3 tools/sound_embed.py source_assets/sounds/salt-throw.wav  --name SALTTHROW  --keep 1.8 --fade 0.3  --vol 0.5  #   forming, thrown,
+#   python3 tools/sound_embed.py source_assets/sounds/salt-impact.wav --name SALTHIT    --keep 1.15 --fade 0.2 --vol 0.55 #   and hitting
 #
 # ffmpeg cuts the silence before the sound (so it plays the moment you tap), keeps its first --keep seconds, fades the last
 # --fade of them to nothing, raises its peak to just under full scale and encodes it as MP3 (44.1 kHz stereo, 128 kbit/s): the
@@ -14,7 +17,8 @@ import argparse, base64, os, re, subprocess, tempfile
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 PAGE = os.path.join(ROOT, 'index.html')
 MARK = '// ---------- sound ----------'
-WHAT = {'TAPSND': 'every tap and swipe that has no sound of its own', 'FIGHTSND': "the Fight tab's sound", 'GOSND': "the FIGHT button's sound, on Home"}
+WHAT = {'TAPSND': 'every tap and swipe that has no sound of its own', 'FIGHTSND': "the Fight tab's sound", 'GOSND': "the FIGHT button's sound, on Home",
+        'SALTSUMMON': 'a Salt Ninja Star forming out of the air', 'SALTTHROW': 'a Salt Ninja Star thrown', 'SALTHIT': 'a Salt Ninja Star hitting something'}
 
 def main():
     ap = argparse.ArgumentParser()
