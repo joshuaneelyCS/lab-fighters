@@ -124,13 +124,13 @@ async function open(query = '', viewport = { width: 440, height: 876 }) {
     put('p', 'battery', 90, 0.78); put('b', 'laser', 290, 0.27); put('p', 'mirror', 280, 0.66); put('b', 'hand', 80, 0.2); put('p', 'bear', 200, 0.86); LF.send('p', 0.2, -1);
     put('b', 'crawler', 200, 0.3); put('p', 'wall', 200, 0.6); put('p', 'ball', 250, 0.85); LF.launch('p', 0.1, -1); put('p', 'spear', 150, 0.85); LF.launch('p', 0, -1);
     LF.step(2.5);
-    const f0 = document.getElementById('cv0'), f3 = document.getElementById('cv3'), g = f0.getContext('2d'), P = LF.toScreen(200, H * 0.5), d = window.devicePixelRatio || 1;
+    const f0 = document.getElementById('cv0'), f3 = document.getElementById('cv3'), g = f0.getContext('2d'), P = LF.toScreen(60, H * 0.45), d = window.devicePixelRatio || 1;   // a plain tile, off the middle line and clear of the cards
     const px = Array.from(g.getImageData(Math.round(P.x * d), Math.round(P.y * d), 1, 1).data), i = LFArena3D.info();
     return { more: i.programs - p0, floorPic: i.floorPic, under: !!(f0 && f3 && f0.compareDocumentPosition(f3) & Node.DOCUMENT_POSITION_FOLLOWING), size: [f0.width, f0.height, f3.width, f3.height], px, live: i.live };
   });
   check('a match with every card in it builds no new shaders, bar the odd shadow one (none of them is built mid-match)', r.more <= 1, r);
   check('the floor is drawn on its own 2D canvas under the 3D one, the same size, and the 3D floor has no picture to upload', r.under && !r.floorPic && r.size[0] === r.size[2] && r.size[1] === r.size[3], r);
-  check('...and it shows the board, light tiles in the middle of the arena', r.px[3] === 255 && r.px[0] > 200 && r.px[1] > 200 && r.px[2] > 200, r.px);
+  check('...and it shows the board: a light tile, as the floor is drawn', r.px[3] === 255 && r.px[0] > 200 && r.px[1] > 200 && r.px[2] > 200, r.px);
   const pf = await E(async () => { await new Promise(ok => { let n = 0; const f = () => ++n < 30 ? requestAnimationFrame(f) : ok(); requestAnimationFrame(f); }); return LF.perf.sum(); });
   check('the frame timer counts frames and times each stage of the 3D frame (floor, things, 3D, overlay)', pf.frames >= 20 && pf.fps > 0 && ['floor', 'things', 'gl', 'over'].every(k => pf.stages[k] && pf.stages[k].avg >= 0), { frames: pf.frames, fps: pf.fps, stages: pf.stages });
   await E(() => LF.perf.set(false));
