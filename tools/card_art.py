@@ -6,6 +6,7 @@
 # (its own alpha is the cut: a faint haze outside goes, and the inside is made fully opaque).
 # The Bouncy Bomb's card (the 'ball' card) came from source_assets/bouncy_bomb/bouncy_bomb_card_src.webp; the result is BALLPIC in index.html.
 # The Laser Cannon's (the 'laser' card) came from source_assets/laser/laser_card_art.webp (transparent); the result is LASERPIC.
+# The Lithium Battery's (the 'battery' card) came from source_assets/lithium/battery_card_src.webp (on black); the result is BATTERYPIC.
 import sys
 from collections import deque
 import numpy as np
