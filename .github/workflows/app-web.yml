@@ -7,7 +7,7 @@ name: App web bundle
 on:
   push:
     branches: [main]
-    paths: ['index.html', 'js/**', 'css/**', 'tools/app/**', '.github/workflows/app-web.yml']
+    paths: ['index.html', 'js/**', 'css/**', 'media/**', 'tools/app/**', '.github/workflows/app-web.yml']
   workflow_dispatch:
 
 permissions:

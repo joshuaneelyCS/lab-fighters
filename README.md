@@ -16,6 +16,10 @@ The app is the same game, full screen, in a native shell (Capacitor 9: `ios/`, `
 - In the app the developer tools are off: five quick taps in the top-left corner turn them on (and off).
 - `npm run ios:sync` copies the game into the native project, for running it from Xcode or the simulator. `node tools/app/make-icon.mjs` redraws the icon and launch image from the Salt Ninja Star card.
 
+## The Lab's card clips
+
+A card's **In action** page in the Lab plays two or three short clips of the card in a real game. They're recorded from the game itself, headless, by `npm run plays` (`tools/plays/record.mjs`, which needs ffmpeg). Each play is scripted in `tools/plays/plays.mjs`: what's on the board, what the player draws and flicks (as real touches), where the camera looks, and what the game log must show for the play to count. The recorder writes the videos to `media/plays/` and the list to `js/plays.js`. Re-record when a card's look or behaviour changes: `npm run plays` (all of them) or `npm run plays -- spear wall-block` (a card, or one play). It stops with an error if a play no longer does what it says. `node tests/card-plays.test.mjs` checks the clips and the panel that plays them.
+
 ## Playing people online
 
 **Battle** looks for another player who is searching right now; if nobody turns up within a few seconds, a bot plays instead, as before. A match against a real player is a ranked match like any other, played live: the phone that searched first runs it, as in an invite-link duel, and both phones settle it. If they leave or drop for good, you win; if you leave, it's a defeat.

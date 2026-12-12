@@ -455,6 +455,14 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 @keyframes flash{0%{color:var(--ok);transform:scale(1.15)}}
 .dp-st .dp-desc{margin:0;font-size:13px;line-height:1.28;color:#41535b;text-wrap:pretty}
 .dp-act .dp-cast{position:absolute;z-index:1;left:9px;top:9px}
+.dp-act .clip{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#eef3f6;pointer-events:none}
+.dp-act .clipbar{position:absolute;z-index:1;left:9px;right:9px;top:6px;display:flex;gap:4px;pointer-events:none}
+.dp-act .clipbar i{flex:1;height:3px;border-radius:2px;background:#17202f26;overflow:hidden}
+.dp-act .clipbar b{display:block;width:0;height:100%;border-radius:2px;background:#f2640f}
+.dp-act .clipbar i.done b{width:100%}
+.dp-act.clips .dp-cast{top:15px}
+.dp-act .clipcap{position:absolute;z-index:1;left:9px;bottom:22px;max-width:calc(100% - 18px);margin:0;padding:6px 11px;border-radius:11px;background:#17202fd1;color:#fff;font:700 14px/1.2 Barlow,system-ui,sans-serif;letter-spacing:.01em;pointer-events:none;box-shadow:0 3px 10px #0f172a33}
+.dp-act .clipgo{position:absolute;z-index:1;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border:0;border-radius:50%;background:#17202fc4;color:#fff;font-size:22px;line-height:56px;text-indent:4px;cursor:pointer}
 .dp-act svg.stroke polyline{fill:none;stroke:#f2640f;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px #ff9a52)}
 .dp-act .beam.back{filter:hue-rotate(-150deg) saturate(1.4)}
 .dp-rc .rq{margin:-4px 0}
@@ -1070,6 +1078,7 @@ glow: ['data:image/webp;base64,UklGRuoXAABXRUJQVlA4IN4XAADQ7QCdASpAA0ADPm02m0mkI
 <script src="js/core/botskill.js?v=1"></script>
 <script src="js/core/matchmaking.js?v=1"></script>
 <script src="js/net/online.js?v=1"></script>
+<script src="js/plays.js?v=1"></script>
 <script src="js/core/ranked.js?v=1"></script>
 <script src="js/progress.js?v=1"></script>
 <script src="js/ui/common.js?v=1"></script>
@@ -6163,8 +6172,46 @@ const GEST = {                      // each card's gesture in a unit box round w
   hand: [Array.from({length: 13}, (_, i) => [-Math.cos(Math.PI * i / 12) * 0.42, -0.4 + Math.sin(Math.PI * i / 12) * 0.75])]
 };
 const SPRH = {spear: 0.3, wall: 0.2, ball: 0.3, hand: 0.42, crawler: 0.4, bear: 0.44, laser: 0.5, mirror: 0.42, battery: 0.44};   // its height on the floor patch
-function actPlay() {                // page 1: its gesture is drawn on a patch of lab floor, then it appears and does what it does, on a loop
+// Page 1 plays real plays of the card, recorded from the game itself (tools/plays/record.mjs: media/plays, listed in js/plays.js),
+// one after another with a caption each; a tap skips to the next. A card with none (or a video that won't load) gets the sketch.
+const CL = {v: null, i: 0, list: null, box: null, k: null};
+function actPlay() {
   const k = P.k, box = $('dpSc').querySelector('.dp-act .act'); if (!k || !box) return;
+  const list = (window.LF_PLAYS || {})[k];
+  if (list && list.length && CL.bad !== k) clipPlay(box, list, k); else actSketch(box, k);
+}
+function clipPlay(box, list, k) {
+  clipStop();
+  box.parentElement.classList.add('clips');
+  box.innerHTML = `<video class="clip" muted playsinline webkit-playsinline preload="auto" disablepictureinpicture disableremoteplayback aria-hidden="true"></video>` +
+    `<div class="clipbar">${list.map(() => '<i><b></b></i>').join('')}</div><p class="clipcap" aria-live="polite"></p>` +
+    (reduce ? '<button class="clipgo" type="button" aria-label="Play">&#9654;</button>' : '');
+  const v = box.querySelector('video');
+  Object.assign(CL, {v, i: 0, list, box, k});
+  v.muted = v.defaultMuted = true;   // (iOS plays a video by itself only if it is muted, as a property too)
+  v.addEventListener('ended', () => clipGo(CL.i + 1, !reduce));
+  v.addEventListener('timeupdate', clipBar);
+  v.addEventListener('error', () => { if (CL.v !== v) return; CL.bad = k; clipStop(); box.parentElement.classList.remove('clips'); actSketch(box, k); });
+  box.addEventListener('click', () => { buzz(6); clipGo(reduce && v.paused && !v.ended ? CL.i : CL.i + 1, true); });
+  clipGo(0, !reduce);
+}
+function clipGo(i, play) {          // shows clip i (wrapping round), playing it if asked
+  const {v, list, box} = CL; if (!v) return;
+  CL.i = (i % list.length + list.length) % list.length;
+  const c = list[CL.i];
+  if (!v.src.endsWith(c.src)) v.src = c.src; else v.currentTime = 0;
+  box.querySelector('.clipcap').textContent = c.title;
+  box.querySelectorAll('.clipbar i').forEach((e, j) => { e.classList.toggle('done', j < CL.i); e.firstChild.style.width = j < CL.i ? '' : '0'; });
+  const go = box.querySelector('.clipgo'); if (go) go.hidden = !!play;
+  if (play && P.pg === 0) v.play().catch(() => {});
+}
+function clipBar() { const {v, box} = CL; const b = v && box.querySelectorAll('.clipbar b')[CL.i]; if (b && v.duration) b.style.width = (v.currentTime / v.duration * 100).toFixed(1) + '%'; }
+function clipShow(on) {             // the pager left page 1 (pause) or came back to it (carry on)
+  const v = CL.v; if (!v || !v.isConnected) return;
+  if (!on) v.pause(); else if (!reduce && v.paused) v.play().catch(() => {});
+}
+function clipStop() { const v = CL.v; if (v) { v.pause(); v.removeAttribute('src'); v.load(); } CL.v = null; }
+function actSketch(box, k) {        // its gesture is drawn on a patch of lab floor, then it appears and does what it does, on a loop
   const W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
   const T = 3600, it = {duration: T, iterations: Infinity}, cx = W / 2, cy = H * 0.62, s = Math.min(W * 0.5, H * 0.34);
   const away = k === 'crawler' || k === 'bear', h = H * SPRH[k], w = h * ({wall: 3, crawler: BUG.fw / BUG.fh, laser: 1.2, mirror: 1.2, battery: 1.2}[k] || 1);
@@ -6248,7 +6295,7 @@ function renderPanel(o = {}) {
 function dpPage(i, instant) {       // shows page i of the pager
   const sc = $('dpSc'); P.pg = clamp(i | 0, 0, DPG.length - 1);
   sc.scrollTo({left: P.pg * sc.clientWidth, behavior: instant || reduce ? 'instant' : 'smooth'});
-  dotsUI();
+  dotsUI(); clipShow(P.pg === 0);
 }
 function dotsUI() { for (const d of $('dpDots').children) d.setAttribute('aria-current', +d.dataset.pg === P.pg ? 'true' : 'false'); }
 function needUI() {                  // the atoms table's totals (the next level's copies, or the first one), what's short (red), and the guide's pulse
@@ -6294,7 +6341,7 @@ function openPanel(k, o = {}) {     // the card lifts out of the honeycomb and g
 }
 function panelClose(instant) {      // back into its place in the honeycomb, which hasn't scrolled
   const k = P.k; if (!k) return;
-  clearTimeout(P.timer); clearTimeout(dpT);
+  clearTimeout(P.timer); clearTimeout(dpT); clipStop();
   Object.assign(P, {k: null, busy: false});
   const wrap = $('dpWrap'), art = $('dpArt'), cell = cellOf(k);
   dpDone = () => { dpDone = null; clearTimeout(dpT); wrap.hidden = true; wrap.className = ''; art.classList.remove('hide'); const c = cellOf(k); if (c) c.classList.remove('lifted'); };
@@ -6374,7 +6421,7 @@ let toastT = 0;
 function toast(t, ms = 2600) { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), ms); }
 $('dpSc').addEventListener('scroll', () => {   // swiping the pager: the dots follow the page you're on
   const sc = $('dpSc'), i = Math.round(sc.scrollLeft / (sc.clientWidth || 1));
-  if (i !== P.pg) { P.pg = clamp(i, 0, DPG.length - 1); dotsUI(); }
+  if (i !== P.pg) { P.pg = clamp(i, 0, DPG.length - 1); dotsUI(); clipShow(P.pg === 0); }
 }, {passive: true});
 $('cardsL').addEventListener('click', e => { const b = e.target.closest('button.hex'); if (!b) return; unlockAudio(); openPanel(b.dataset.k); });
 $('dp').addEventListener('click', e => {
