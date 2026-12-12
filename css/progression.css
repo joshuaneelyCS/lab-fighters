@@ -55,8 +55,10 @@
 
 /* ---------- the bottom bar: five sections. A chunky dark bar with full-colour icons that pops on light and dark pages
    alike; only the current section says its name (the others keep theirs for screen readers) ---------- */
-#nav{--nn:5;--ol:#04141b;grid-template-columns:repeat(var(--nn),minmax(0,1fr));padding:5px;border-radius:24px;background:linear-gradient(#21566a,#123848 55%,#0c2a38);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #ffffff3d,inset 0 0 0 1px #ffffff10,inset 0 -3px 0 #0000004d,0 5px 0 1px #04141bb3,0 14px 30px #0009}
-#nav .nv-hl{top:5px;bottom:5px;left:5px;width:calc((100% - 10px) / var(--nn));border-radius:19px;background:linear-gradient(#66daf4,#25a9d6 52%,#1786b5);box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #ffffffb0,inset 0 -3px 0 #0d5f86,0 0 16px #4fe3f55c}
+/* the menu sits flush on the bottom edge, full width, like a game's tab bar; its buttons keep to the middle 560 px on wide screens,
+   and clear of the home indicator and the notch's side insets (--nvx: its side padding) */
+#nav{--nn:5;--ol:#04141b;--nvx:max(5px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px),calc((100% - 560px) / 2));grid-template-columns:repeat(var(--nn),minmax(0,1fr));left:0;right:0;bottom:0;width:100%;height:calc(var(--navh) + env(safe-area-inset-bottom,0px));margin:0;padding:6px var(--nvx) calc(6px + env(safe-area-inset-bottom,0px));border-radius:0;background:linear-gradient(#21566a,#123848 40%,#0c2a38);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 -2px 0 var(--ol),inset 0 1.5px 0 #ffffff3d,inset 0 -1px 0 #ffffff10,0 -10px 26px #0a1d2766}
+#nav .nv-hl{top:6px;bottom:calc(6px + env(safe-area-inset-bottom,0px));left:var(--nvx);width:calc((100% - 2 * var(--nvx)) / var(--nn));border-radius:19px;background:linear-gradient(#66daf4,#25a9d6 52%,#1786b5);box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #ffffffb0,inset 0 -3px 0 #0d5f86,0 0 16px #4fe3f55c}
 #nav .nv{gap:1px;color:#a8d3e0;font:800 12.5px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.06em;text-shadow:0 1.5px 0 var(--ol),1px 0 0 var(--ol),-1px 0 0 var(--ol),0 -1px 0 var(--ol)}
 #nav .nv svg{width:34px;height:34px;filter:drop-shadow(0 2px 0 #04141b8c)}
 #nav .nv:not(.on) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -66,7 +68,7 @@
 #nav .nv.lk{color:#7f98a2}
 #nav .nv.lk svg{filter:grayscale(1) brightness(.75);opacity:.6}
 #nav .nv i{top:7px;left:calc(50% + 9px);width:12px;height:12px;background:radial-gradient(circle at 35% 30%,#ff9a8a,#f2321e 60%);box-shadow:0 0 0 2px var(--ol),0 0 8px #ff4a2e99}
-#nav .nv.battle svg{width:36px;height:36px}
+#nav .nv.battle svg{width:48px;height:40px}   /* the two hexes, wider than they're tall */
 #nav .nv.battle.on svg{filter:drop-shadow(0 2px 0 #04141b8c) drop-shadow(0 0 6px #ffc48a)}
 .pg-rw,.pg-shop,.pg-sb{background:radial-gradient(120% 50% at 50% -6%,#d3f3fa 0,#d3f3fa00 64%),linear-gradient(#e1eaed 1px,transparent 1px) center/48px 48px,linear-gradient(90deg,#e1eaed 1px,transparent 1px) center/48px 48px,#f5f9fa}
 .pscr{position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;max-width:560px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
@@ -439,7 +441,7 @@
 @media (max-width:440px){#foeRp{display:none}}
 
 /* ---------- dev tools ---------- */
-#devBtn{position:fixed;z-index:95;left:max(8px,env(safe-area-inset-left));bottom:calc(var(--navh,66px) + max(10px,env(safe-area-inset-bottom)) + 18px);padding:7px 10px;border:0;border-radius:10px;background:#1c2a31d9;color:#7dfca6;font:800 12px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.14em;box-shadow:0 0 0 1px #7dfca655;cursor:pointer}
+#devBtn{position:fixed;z-index:95;left:max(8px,env(safe-area-inset-left));bottom:calc(var(--navh,66px) + env(safe-area-inset-bottom,0px) + 18px);padding:7px 10px;border:0;border-radius:10px;background:#1c2a31d9;color:#7dfca6;font:800 12px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.14em;box-shadow:0 0 0 1px #7dfca655;cursor:pointer}
 #devBtn[hidden]{display:none}
 .dev .card{gap:10px}
 .dev h3{margin:6px 0 0;font:800 13px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}

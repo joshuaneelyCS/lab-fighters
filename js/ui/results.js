@@ -50,7 +50,7 @@ LFUI.add('results', (() => {
           <div class="unl"></div>
         </div>
         <div class="foot">
-          <button class="pbtn orange" type="button" data-act="again">BATTLE AGAIN</button>
+          <button class="pbtn orange" type="button" data-act="again">FIGHT AGAIN</button>
           <button class="pbtn glass" type="button" data-act="home">${U.ic('home')}Return home</button>
           <span class="skip">Tap to skip</span>
         </div>

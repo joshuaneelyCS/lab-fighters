@@ -15,7 +15,7 @@ LFUI.add('profile', (() => {
         <div><b>${S.draws}</b><span>Draws</span></div><div><b>${S.streak}</b><span>Win streak</span></div><div><b>${S.bestStreak}</b><span>Best streak</span></div><div><b>${own}/${H.CRAFT.length}</b><span>Cards</span></div>
       </div>
       <h3 style="margin:4px 0 0;font:800 13px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)">Recent ranked battles</h3>
-      <div class="hist">${hist || '<div class="none">No ranked battles yet. Tap BATTLE to find an opponent.</div>'}</div>`, {onClose: commit});
+      <div class="hist">${hist || '<div class="none">No ranked battles yet. Tap FIGHT to find an opponent.</div>'}</div>`, {onClose: commit});
     const inp = s.el.querySelector('#pfName');
     function commit() {
       const v = inp.value.replace(/\s+/g, ' ').trim().slice(0, 16);

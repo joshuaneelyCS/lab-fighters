@@ -1,0 +1,77 @@
+// The Fight tab's icon: puts the user's two-hex art (a blue hex and an orange hex, one for each side of a fight) into the
+// game as the n-fight symbol, used by the middle button of the menu. The hexes are cut out of the white round them, given
+// a thin dark edge so they pop on the dark menu, and written into index.html as <symbol id="n-fight"> (replacing the one
+// there, or after n-lab the first time; it replaced the old crossed swords). Runs in Chrome's headless shell, no windows.
+// Usage: node tools/fight_embed.mjs [source.webp]   (default source_assets/fight/fight-hexes.webp)
+//   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
+import { createRequire } from 'module';
+import { fileURLToPath } from 'url';
+import path from 'path';
+import os from 'os';
+import fs from 'fs';
+
+const require = createRequire(import.meta.url);
+const PW = process.env.PLAYWRIGHT_CORE || path.join(os.homedir(), 'Desktop/umigo-2.0/node_modules/playwright-core');
+const { chromium } = require(PW);
+const EXE = process.env.CHROME_SHELL || path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell');
+const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..');
+const SRC = process.argv[2] || path.join(root, 'source_assets/fight/fight-hexes.webp');
+const HTML = path.join(root, 'index.html');
+const SIZE = 240;   // the icon's width in pixels: the tab draws it about 40 px wide, so this is sharp at 3x and a little zoom
+
+const browser = await chromium.launch({ executablePath: EXE, headless: true });
+const page = await (await browser.newContext()).newPage();
+await page.setContent('<body></body>');
+const out = await page.evaluate(async ([src, SIZE]) => {
+  const img = new Image(); img.src = src; await img.decode();
+  const W = img.naturalWidth, H = img.naturalHeight;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+  const id = x.getImageData(0, 0, W, H), d = id.data;
+  // the white round the hexes: flood from the edges through see-through or near-white pixels, which become see-through
+  const white = i => d[i + 3] < 16 || (d[i] > 240 && d[i + 1] > 240 && d[i + 2] > 240);
+  const seen = new Uint8Array(W * H), st = [];
+  for (let px = 0; px < W; px++) st.push(px, (H - 1) * W + px);
+  for (let py = 0; py < H; py++) st.push(py * W, py * W + W - 1);
+  while (st.length) {
+    const p = st.pop(); if (seen[p]) continue;
+    if (!white(p * 4)) continue;
+    seen[p] = 1;
+    const px = p % W, py = (p / W) | 0;
+    if (px > 0) st.push(p - 1); if (px < W - 1) st.push(p + 1); if (py > 0) st.push(p - W); if (py < H - 1) st.push(p + W);
+  }
+  let x0 = W, y0 = H, x1 = 0, y1 = 0;
+  for (let p = 0; p < W * H; p++) {
+    if (seen[p]) { d[p * 4 + 3] = 0; continue; }
+    const px = p % W, py = (p / W) | 0;   // soften the edge: a kept pixel next to the cleared white fades by how white it is
+    if (d[p * 4 + 3] > 240 && ((px > 0 && seen[p - 1]) || (px < W - 1 && seen[p + 1]) || (py > 0 && seen[p - W]) || (py < H - 1 && seen[p + W]))) {
+      const m = Math.min(d[p * 4], d[p * 4 + 1], d[p * 4 + 2]); d[p * 4 + 3] = Math.round(255 * Math.min(1, Math.max(0.35, (255 - m) / 40)));
+    }
+    if (d[p * 4 + 3] < 128) continue;
+    if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py;
+  }
+  x.putImageData(id, 0, 0);
+  const nw = x1 - x0 + 1, nh = y1 - y0 + 1, E = 6, AW = SIZE - 2 * E, AH = Math.round(AW * nh / nw);
+  const art = document.createElement('canvas'); art.width = AW; art.height = AH;
+  const ax = art.getContext('2d'); ax.imageSmoothingQuality = 'high'; ax.drawImage(c, x0, y0, nw, nh, 0, 0, AW, AH);
+  // the dark edge: the hexes' shape, filled dark, a little bigger; then the art on top
+  const fin = document.createElement('canvas'); fin.width = SIZE; fin.height = AH + 2 * E;
+  const fx = fin.getContext('2d');
+  for (let a = 0; a < 16; a++) fx.drawImage(art, E + Math.cos(a * Math.PI / 8) * E, E + Math.sin(a * Math.PI / 8) * E);
+  fx.globalCompositeOperation = 'source-in'; fx.fillStyle = '#04141b'; fx.fillRect(0, 0, fin.width, fin.height);
+  fx.globalCompositeOperation = 'source-over'; fx.drawImage(art, E, E);
+  return { url: fin.toDataURL('image/webp', 0.92), w: fin.width, h: fin.height, box: [x0, y0, nw, nh] };
+}, ['data:image/webp;base64,' + fs.readFileSync(SRC).toString('base64'), SIZE]);
+await browser.close();
+
+const sym = `<symbol id="n-fight" viewBox="0 0 ${out.w} ${out.h}"><image href="${out.url}" width="${out.w}" height="${out.h}"/></symbol>`;
+let html = fs.readFileSync(HTML, 'utf8');
+const old = html.match(/<symbol id="n-fight"[^]*?<\/symbol>/);
+if (old) html = html.replace(old[0], sym);
+else {                                   // first time: after the Laboratory's flask
+  const at = html.indexOf('<symbol id="n-lab"'), end = html.indexOf('</symbol>', at) + '</symbol>'.length;
+  if (at < 0) throw new Error('no n-lab symbol to put it after');
+  html = html.slice(0, end) + '\n  ' + sym + html.slice(end);
+}
+fs.writeFileSync(HTML, html);
+console.log(`n-fight: ${out.w}x${out.h}, ${Math.round(out.url.length / 1024)} KB as text (hexes found at ${out.box.join(',')})`);
