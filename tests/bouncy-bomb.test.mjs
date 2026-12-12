@@ -76,7 +76,7 @@ async function tap(t, sel) {
 }
 
 const shot = async (t, name) => { if (SHOTS) await t.page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
-const arena = async ob => { const t = await open(ob); await tap(t, (await E(t.page, () => LFProgress.tutorialDone())) ? '#hub [data-act="practice"]' : '#hmGo'); await sleep(200); await E(t.page, () => { LF.manual(true); LF.bot(false); }); return t; };   // into a battle, so the arena is on screen
+const arena = async ob => { const t = await open(ob); if (await E(t.page, () => LFProgress.tutorialDone())) { await tap(t, '.nv[data-go="social"]'); await sleep(400); await tap(t, '#socS [data-act="practice"]'); } else await tap(t, '#hmGo'); await sleep(200); await E(t.page, () => { LF.manual(true); LF.bot(false); }); return t; };   // into a battle, so the arena is on screen
 const fresh = (t, s = 3) => E(t.page, s => { LF.reset(s); LF.G.bot.sk = null; LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; }, s);
 // throw a bomb from (x, y) along (ux, uy) and run until it is gone; o.bnc: bounces it has left as it goes (2 when new)
 const throwBomb = (t, x, y, ux, uy, o = {}) => E(t.page, ([x, y, ux, uy, o]) => {
@@ -174,7 +174,7 @@ if (want(2)) {
 // ---------- 3. a live duel: the blast is seen on both phones ----------
 if (want(3)) {
   const host = await open(OWNED(), { peer: true });
-  await tap(host, '#hub [data-act="duel"]');   // Duel a friend opens from the Battle hub
+  await tap(host, '.nv[data-go="social"]'); await sleep(400); await tap(host, '#socS [data-act="duel"]');   // Duel a friend opens from the Social tab
   await host.page.waitForFunction(() => LF.net.state === 'link' && !document.getElementById('link').hidden, null, { timeout: 5000 });
   await host.page.fill('#lnName', 'Hosty'); await tap(host, '#lnGo');
   await host.page.waitForFunction(() => LF.link.state === 'waiting', null, { timeout: 5000 });

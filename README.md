@@ -4,7 +4,7 @@ A one-thumb drawing duel for phones. Draw shapes to cast Glass, Metal and Acid: 
 
 **Play:** https://joshuaneelycs.github.io/lab-fighters/
 
-Play the bot, or tap **Duel** to make an invite link: whoever opens it plays you live, phone to phone (WebRTC via PeerJS).
+Play the bot, or open the **Social** tab: duel the players near you or your friends, or tap **Duel a friend** to make an invite link: whoever opens it plays you live, phone to phone (WebRTC via PeerJS).
 
 ## The iPhone app (TestFlight)
 
@@ -27,3 +27,13 @@ A card's **In action** page in the Lab plays two or three short clips of the car
 - The matchmaking server is a Cloudflare Worker with one Durable Object (`server/`). It pairs searchers and relays the match between the two phones over a WebSocket. Deploy with `npm run server:deploy` (after `npx wrangler login`); run it locally with `npm run server:dev`.
 - The game finds it through `LF_CONFIG.online.url` in `js/config.js` (`null`: bots only). For testing against another server, set `localStorage['lf.online.url']`.
 - Tests: `node tests/server.test.mjs` (the server's protocol) and `node tests/online.test.mjs` (two headless phones matched, playing, leaving; and bots when alone or offline), both against `npm run server:dev`.
+
+### The Social tab
+
+The fifth tab on the bar (`js/ui/social.js`), open once training is done. It holds **Duel a friend** (the invite link) and **Practice**, which used to sit under Battle, and two lists from the matchmaking server:
+
+- **Quick duel**: the players near you who have the game open. Near means the same network (the server compares a hash of the address: the phones on one Wi-Fi share it) or within 25 km by Cloudflare's rough IP location. Nobody's address or location is sent to other phones; they only see a name, an icon and a lab.
+- **Friends**: added by friend code (shown at the top, with Share), by an add-me link (`?friend=CODE`), or with **+** next to someone nearby. Whoever you add gets you back automatically the next time you're both online; someone you remove isn't added back. Friends are online, and can challenge each other, only while both have each other. They're kept in the save (`pro.friends`, `js/core/friends.js`).
+- **Duel** next to a player sends a challenge; it shows as a banner on their phone wherever they are, unless they're in a battle. Accepted, it's a friendly live duel through the server (rounds and rematches as in a link duel, nothing ranked; the one who asked hosts).
+- A friend code is made from the phone's own random id (`lf.online.id`) by hashing, on the server and on the phone alike, so nobody can claim someone else's.
+- Tests: `node tests/social-server.test.mjs` (the protocol) and `node tests/social.test.mjs` (headless phones: the tab, Quick duel, friends, challenges, the duel), against `npm run server:dev`, which runs the server with `LF_TEST=1` so test phones can pretend to be on different networks (`?net=`) and places (`?geo=lat,lon`). The deployed server ignores those.

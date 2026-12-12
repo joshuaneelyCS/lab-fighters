@@ -2,6 +2,9 @@
 // game's WebSocket. Phones that tap Battle at about the same time are paired; from then on the lobby only relays what
 // each phone publishes (its "presence": the host's whole duel, or the guest's casts) to the other. The game itself runs
 // on the host's phone, as in a link duel (index.html, "live duels"). Nobody else searching: the game plays a bot.
+// The Social tab rides on the same socket: each phone has a friend code (made here from its id, so nobody can take
+// someone else's), sees the players near it (the same network, or the same area by Cloudflare's coarse IP location)
+// and its friends who are online, and can challenge them to a friendly duel, played like a matched one.
 //
 // Protocol (JSON text frames; "ping" gets "pong" without waking the lobby):
 //   phone -> lobby  {t:'hi', cid, proto, mid?, side?}   who it is (a random id kept on the phone); mid/side: back into a match after a drop
@@ -9,17 +12,55 @@
 //                   {t:'cancel'}                        stop looking (answered 'cancelled', or 'match' if one was already made)
 //                   {t:'p', p}                          during a match: its presence, passed to the other phone as it is
 //                   {t:'bye'}                           the match is over for this phone (or it left)
+//                   {t:'me', card, friends, busy}       the Social tab: card {name, icon, lab}; friends: their codes; busy: in a battle
+//                   {t:'ask', to} {t:'unask'}           challenge a player near you or a friend (by code; friends only while both have each other); take it back
+//                   {t:'reply', to, yes}                answer a challenge: yes starts a friendly duel
 //   lobby -> phone  {t:'stat', online, searching, playing}
 //                   {t:'queued'} {t:'cancelled'} {t:'err', e}
-//                   {t:'match', mid, me, peer, foe, resumed?}   me/peer: 'a' or 'b' ('a', who waited longer, hosts)
+//                   {t:'match', mid, me, peer, foe, resumed?, duel?}   me/peer: 'a' or 'b' ('a', who waited longer or asked, hosts); duel: a friendly one
 //                   {t:'p', p} {t:'away'} {t:'back'} {t:'gone', why: 'left' | 'lost' | 'ended'}
+//                   {t:'you', code}                     your friend code, after 'hi'
+//                   {t:'soc', near, friends, fans}      people: {code, name, icon, lab, busy}; near you, friends online (who have you too), and those who have you but you don't
+//                   {t:'asked', from} {t:'unasked', from}   a challenge for you (from: their card), or taken back (from: their code)
+//                   {t:'reply', from, yes:false}        your challenge was turned down (or they started a battle)
 import {DurableObject} from 'cloudflare:workers';
 
 const PROTO = 1;             // only phones speaking the same version of the game's duel are paired
 const MAX_MSG = 8192;        // bytes; the game keeps a presence under 4 KiB
 const RATE = 90;             // messages a second a phone may send (the game sends 20 to 30)
 const GRACE = 15000;         // ms a dropped phone has to reconnect to its match before the other one wins
+const NEAR_KM = 25;          // two phones this close by Cloudflare's IP location count as near each other (the same network always does)
+const NEAR_MAX = 12;         // players near you shown at once, nearest first
+const FRIENDS_MAX = 100;     // codes a phone may list as friends
+const ASKS = 12;             // challenges a phone may send a minute
+const SOC_MS = 600;          // the Social lists go out at most this often
 const CORS = {'Access-Control-Allow-Origin': '*'};
+
+// where a phone connects from, as the lobby sees it: a hash of its network (an IPv4 address, or the /64 of an IPv6 one:
+// the phones on one Wi-Fi share it) and Cloudflare's rough location. The raw address never leaves this function.
+async function whereFrom(req, env, url) {
+  const test = env.LF_TEST === '1';    // npm run server:dev: the tests pretend to be on different networks and places
+  let ip = (test && url.searchParams.get('net')) || req.headers.get('CF-Connecting-IP') || '';
+  if (ip.includes(':')) {             // IPv6: its first four groups
+    const [hd] = ip.split('::'), g = hd.split(':').filter(Boolean);
+    ip = g.concat(Array(4).fill('0')).slice(0, 4).join(':');
+  }
+  const net = ip ? await hash('lf-net:' + ip, 12) : '';
+  let lat = NaN, lon = NaN;
+  const tg = test && url.searchParams.get('geo');
+  if (tg) [lat, lon] = tg.split(',').map(Number);
+  else if (!test && req.cf) { lat = Number(req.cf.latitude); lon = Number(req.cf.longitude); }
+  const geo = Number.isFinite(lat) && Number.isFinite(lon) && (lat || lon) ? [Math.round(lat * 100) / 100, Math.round(lon * 100) / 100] : null;
+  return {net, geo};
+}
+const ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   // no 0/O or 1/I to mix up
+async function hash(s, n) { const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))); return Array.from(d.slice(0, n), b => ABC[b % 32]).join(''); }
+export const friendCode = cid => hash('lf-friend:' + cid, 8);   // the game makes the same code from the same id (js/net/online.js)
+function km(a, b) {
+  const r = Math.PI / 180, dl = (b[0] - a[0]) * r, dn = (b[1] - a[1]) * r;
+  const h = Math.sin(dl / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dn / 2) ** 2;
+  return 12742 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
 
 export default {
   async fetch(req, env) {
@@ -27,7 +68,9 @@ export default {
     const lobby = () => env.LOBBY.get(env.LOBBY.idFromName('lobby'));
     if (url.pathname === '/ws') {
       if ((req.headers.get('Upgrade') || '').toLowerCase() !== 'websocket') return new Response('Expected a WebSocket', {status: 426, headers: CORS});
-      return lobby().fetch(req);
+      const w = await whereFrom(req, env, url), h = new Headers(req.headers);
+      h.set('x-lf-net', w.net); h.set('x-lf-geo', w.geo ? w.geo.join(',') : '');
+      return lobby().fetch(new Request(req, {headers: h}));
     }
     if (url.pathname === '/stat') return lobby().fetch(new Request(url.origin + '/stat'));
     return new Response('Lab Fighters matchmaking. Games connect a WebSocket to /ws.\n', {headers: {'content-type': 'text/plain; charset=utf-8', ...CORS}});
@@ -44,6 +87,8 @@ function profile(p) {               // what a phone may say about its player, an
   if (p.deck && typeof p.deck === 'object') for (const [k, v] of Object.entries(p.deck).slice(0, 16)) if (/^[a-z]{1,12}$/.test(k)) deck[k] = !!v;
   return {name: clean(p.name) || 'Researcher', icon: /^[a-z0-9_-]{1,24}$/i.test(String(p.icon || '')) ? String(p.icon) : '', rp: int(p.rp, 0, 99999, 0), lab: int(p.lab, 1, 99, 1), levels, deck};
 }
+const isCode = c => typeof c === 'string' && /^[2-9A-HJ-NP-Z]{8}$/.test(c);
+const idle = a => { a.st = 'idle'; delete a.mid; delete a.side; delete a.prof; return a; };   // out of a match, keeping who it is
 
 export class Lobby extends DurableObject {
   constructor(ctx, env) {
@@ -51,7 +96,8 @@ export class Lobby extends DurableObject {
     this.rate = new WeakMap();      // ws -> {t, n}: messages in the current second
     this.peer = new WeakMap();      // ws -> the other phone's ws in its match (rebuilt from the attachments when missing)
     this.drops = new Map();         // mid + side -> timer: a dropped phone's time to come back
-    this.statT = 0;
+    this.sent = new WeakMap();      // ws -> the Social lists it was last sent (only changes go out)
+    this.statT = 0; this.socT = 0;
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
 
@@ -65,7 +111,8 @@ export class Lobby extends DurableObject {
     if (new URL(req.url).pathname === '/stat') return Response.json(this.counts(), {headers: CORS});
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
-    this.put(server, {st: 'new', t: Date.now()});
+    const net = String(req.headers.get('x-lf-net') || '').slice(0, 24), g = String(req.headers.get('x-lf-geo') || '').split(',').map(Number);
+    this.put(server, {st: 'new', t: Date.now(), net, geo: g.length === 2 && g.every(Number.isFinite) ? g : null});
     return new Response(null, {status: 101, webSocket: client});
   }
 
@@ -79,6 +126,7 @@ export class Lobby extends DurableObject {
     return {online, searching, playing};
   }
   bump() {                          // tell the phones on a menu how many are online (at most about once a second)
+    this.social();
     if (this.statT) return;
     this.statT = setTimeout(() => {
       this.statT = 0;
@@ -121,21 +169,29 @@ export class Lobby extends DurableObject {
       return;
     }
     if (m.t === 'bye') return this.leave(ws, a, 'left');
+    if (m.t === 'me') return this.me(ws, a, m);
+    if (m.t === 'ask') return this.ask(ws, a, m);
+    if (m.t === 'unask') return this.unask(ws, a);
+    if (m.t === 'reply') return this.reply(ws, a, m);
   }
 
   hello(ws, a, m) {
     const cid = String(m.cid || ''), proto = int(m.proto, 0, 999, 0);
     if (!/^[a-z0-9]{8,40}$/i.test(cid)) return this.send(ws, {t: 'err', e: 'bad id'});
     Object.assign(a, {cid, proto, st: a.st === 'new' ? 'idle' : a.st});
+    friendCode(cid).then(code => {   // its friend code, for the Social tab (an older game simply never asks for it)
+      const b = this.att(ws); if (b.cid !== cid || ws.readyState !== 1) return;
+      b.code = code; this.put(ws, b); this.send(ws, {t: 'you', code});
+    });
     // back into a match after a dropped connection
     if (typeof m.mid === 'string' && (m.side === 'a' || m.side === 'b')) {
       const key = m.mid + m.side, old = this.ctx.getWebSockets().find(o => o !== ws && (o => o.mid === m.mid && o.side === m.side && o.cid === cid)(this.att(o)));
       const other = this.open().find(o => o !== ws && (o => o.st === 'match' && o.mid === m.mid && o.side !== m.side)(this.att(o)));
       if (other && (old || this.drops.has(key))) {
-        const prof = old ? this.att(old).prof : profile(m.prof);
+        const oa = old ? this.att(old) : null, prof = oa ? oa.prof : profile(m.prof);
         if (old) { this.put(old, {st: 'replaced'}); try { old.close(1000, 'replaced'); } catch (err) {} }
         clearTimeout(this.drops.get(key)); this.drops.delete(key);
-        this.put(ws, Object.assign(a, {st: 'match', mid: m.mid, side: m.side, prof}));
+        this.put(ws, Object.assign(a, {st: 'match', mid: m.mid, side: m.side, prof}, oa && oa.card ? {card: oa.card, friends: oa.friends} : {}));
         this.peer.set(ws, other); this.peer.set(other, ws);
         const o = this.att(other);
         this.send(ws, {t: 'match', mid: m.mid, me: m.side, peer: o.side, foe: o.prof, resumed: true});
@@ -152,6 +208,7 @@ export class Lobby extends DurableObject {
   find(ws, a, m) {
     if (a.proto !== PROTO) return this.send(ws, {t: 'err', e: 'proto', proto: PROTO});
     if (a.st === 'match') return;
+    this.dropAsks(ws, a);
     Object.assign(a, {st: 'search', since: Date.now(), prof: profile(m.prof)});
     // the phone that has waited longest (never yourself on another screen)
     let best = null, ba = null;
@@ -161,26 +218,30 @@ export class Lobby extends DurableObject {
       if (oa.st === 'search' && oa.proto === PROTO && oa.cid !== a.cid && (!ba || oa.since < ba.since)) { best = o; ba = oa; }
     }
     if (!best) { this.put(ws, a); this.send(ws, {t: 'queued'}); return this.bump(); }
-    const mid = rid();
-    this.put(best, Object.assign(ba, {st: 'match', mid, side: 'a'}));
-    this.put(ws, Object.assign(a, {st: 'match', mid, side: 'b'}));
-    this.peer.set(ws, best); this.peer.set(best, ws);
-    this.send(best, {t: 'match', mid, me: 'a', peer: 'b', foe: a.prof});
-    this.send(ws, {t: 'match', mid, me: 'b', peer: 'a', foe: ba.prof});
+    this.pair(best, ba, ws, a, false);
+  }
+  pair(x, xa, y, ya, duel) {        // a match: x hosts ('a'), y is the guest ('b')
+    const mid = rid(), d = duel ? {duel: true} : {};
+    this.put(x, Object.assign(xa, {st: 'match', mid, side: 'a'}));
+    this.put(y, Object.assign(ya, {st: 'match', mid, side: 'b'}));
+    this.peer.set(x, y); this.peer.set(y, x);
+    this.send(x, Object.assign({t: 'match', mid, me: 'a', peer: 'b', foe: ya.prof}, d));
+    this.send(y, Object.assign({t: 'match', mid, me: 'b', peer: 'a', foe: xa.prof}, d));
     this.bump();
   }
 
   leave(ws, a, why) {               // this phone's match is over: the other one is told (and wins, if it's still going)
     if (a.st !== 'match') return;
-    const p = this.partner(ws, a);
-    this.put(ws, {cid: a.cid, proto: a.proto, st: 'idle'});
-    if (p) { const pa = this.att(p); if (pa.mid === a.mid) { this.put(p, {cid: pa.cid, proto: pa.proto, st: 'idle'}); this.send(p, {t: 'gone', why, mid: a.mid}); } }
+    const p = this.partner(ws, a), mid = a.mid;
+    this.put(ws, idle(a));
+    if (p) { const pa = this.att(p); if (pa.mid === mid) { this.put(p, idle(pa)); this.send(p, {t: 'gone', why, mid}); } }
     this.bump();
   }
 
   webSocketClose(ws, code) {
     const a = this.att(ws);
     try { ws.close(code === 1005 || code === 1006 ? 1000 : code, 'closed'); } catch (err) {}
+    this.dropAsks(ws, a, true);
     if (a.st === 'match') {         // a dropped phone: the other waits a moment for it to come back
       const p = this.partner(ws, a), key = a.mid + a.side;
       if (p) {
@@ -189,11 +250,106 @@ export class Lobby extends DurableObject {
         this.drops.set(key, setTimeout(() => {
           this.drops.delete(key);
           const back = this.open().some(o => (o => o.st === 'match' && o.mid === a.mid && o.side === a.side)(this.att(o)));
-          if (!back && p.readyState === 1) { const pa = this.att(p); if (pa.mid === a.mid) { this.put(p, {cid: pa.cid, proto: pa.proto, st: 'idle'}); this.send(p, {t: 'gone', why: 'lost', mid: a.mid}); this.bump(); } }
+          if (!back && p.readyState === 1) { const pa = this.att(p); if (pa.mid === a.mid) { this.put(p, idle(pa)); this.send(p, {t: 'gone', why: 'lost', mid: a.mid}); this.bump(); } }
         }, GRACE));
       }
     }
     this.bump();
   }
   webSocketError(ws) { this.webSocketClose(ws, 1011); }
+
+  // ---------- the Social tab ----------
+  // the phones that have said who they are ('me'): one per player (its newest screen), with its attachment
+  people() {
+    const by = new Map();
+    for (const ws of this.open()) { const a = this.att(ws); if (a.code && a.card && a.cid && (!by.has(a.cid) || by.get(a.cid).a.t <= a.t)) by.set(a.cid, {ws, a}); }
+    return [...by.values()];
+  }
+  find1(code) { return code ? this.people().find(p => p.a.code === code) || null : null; }
+  near(a, b) {                      // the same network, or close by
+    if (a.net && a.net === b.net) return 0;
+    if (a.geo && b.geo) { const d = km(a.geo, b.geo); if (d <= NEAR_KM) return 1 + d; }
+    return -1;
+  }
+  busy(a) { return a.st === 'match' || a.st === 'search' || !!a.busy; }
+  card(a) { return {code: a.code, name: a.card.name, icon: a.card.icon, lab: a.card.lab, busy: this.busy(a)}; }
+  mutual(a, b) { return (a.friends || []).includes(b.code) && (b.friends || []).includes(a.code); }   // friends both ways (someone you removed isn't)
+  social() {                        // each phone's lists, sent when they change (at most every SOC_MS)
+    if (this.socT) return;
+    this.socT = setTimeout(() => {
+      this.socT = 0;
+      const all = this.people();
+      for (const {ws, a} of all) {
+        if (a.st === 'match') continue;   // nothing during a battle: the lists go out once it's over
+        const mine = new Set(a.friends || []), near = [], friends = [], fans = [];
+        for (const {a: b} of all) {
+          if (b.cid === a.cid) continue;
+          const theirs = (b.friends || []).includes(a.code);
+          if (mine.has(b.code) && theirs) friends.push(this.card(b));
+          else if (theirs && !mine.has(b.code)) fans.push(this.card(b));
+          const d = this.near(a, b); if (d >= 0) near.push([d, b.code, this.card(b)]);
+        }
+        near.sort((x, y) => x[0] - y[0] || (x[1] < y[1] ? -1 : 1));
+        const m = JSON.stringify({t: 'soc', near: near.slice(0, NEAR_MAX).map(x => x[2]), friends, fans});
+        if (this.sent.get(ws) !== m) { this.sent.set(ws, m); this.send(ws, m); }
+      }
+    }, SOC_MS);
+  }
+  me(ws, a, m) {
+    if (!a.code) return;
+    const c = profile(m.card);
+    a.card = {name: c.name, icon: c.icon, lab: c.lab};
+    a.friends = Array.isArray(m.friends) ? [...new Set(m.friends.filter(isCode))].filter(c => c !== a.code).slice(0, FRIENDS_MAX) : [];
+    a.busy = !!m.busy;
+    this.put(ws, a);
+    if (this.busy(a)) this.dropAsks(ws, a);
+    this.bump();
+  }
+  ask(ws, a, m) {                   // a challenge, to a player near you or a friend
+    if (!a.card || a.st === 'match') return;
+    const now = Date.now(); a.asks = (a.asks || []).filter(t => now - t < 60000);
+    if (a.asks.length >= ASKS) return this.send(ws, {t: 'err', e: 'slow', to: m.to});
+    a.asks.push(now); this.put(ws, a);
+    const t = this.find1(m.to);
+    if (!t || t.a.cid === a.cid) return this.send(ws, {t: 'err', e: 'gone', to: m.to});
+    if (!(this.near(a, t.a) >= 0 || this.mutual(a, t.a))) return this.send(ws, {t: 'err', e: 'gone', to: m.to});
+    if (this.busy(t.a) || this.busy(a)) return this.send(ws, {t: 'err', e: 'busy', to: m.to});
+    if (a.ask && a.ask !== t.a.code) this.unask(ws, a);
+    if (t.a.ask === a.code) return this.duel(t.ws, t.a, ws, a);   // they had asked you too: straight into the duel
+    a.ask = t.a.code; this.put(ws, a);
+    this.send(t.ws, {t: 'asked', from: this.card(a)});
+  }
+  unask(ws, a) {
+    if (!a.ask) return;
+    const t = this.find1(a.ask);
+    if (t) this.send(t.ws, {t: 'unasked', from: a.code});
+    delete a.ask; this.put(ws, a);
+  }
+  reply(ws, a, m) {
+    const s = this.find1(m.to);
+    if (!s || s.a.ask !== a.code) return this.send(ws, {t: 'err', e: 'gone', to: m.to});
+    if (!m.yes) { delete s.a.ask; this.put(s.ws, s.a); return this.send(s.ws, {t: 'reply', from: a.code, yes: false}); }
+    if (this.busy(s.a) || a.st === 'match' || a.st === 'search') return this.send(ws, {t: 'err', e: 'busy', to: m.to});
+    this.duel(s.ws, s.a, ws, a);
+  }
+  duel(x, xa, y, ya) {              // a friendly duel: the one who asked hosts
+    for (const wa of [xa, ya]) {    // any other challenge either of them made, or had waiting, is off
+      const other = wa === xa ? ya.code : xa.code;
+      if (wa.ask && wa.ask !== other) { const t = this.find1(wa.ask); if (t) this.send(t.ws, {t: 'unasked', from: wa.code}); }
+      delete wa.ask;
+      for (const {ws: o, a: oa} of this.people()) if (o !== x && o !== y && oa.ask === wa.code) { delete oa.ask; this.put(o, oa); this.send(o, {t: 'reply', from: wa.code, yes: false}); }
+    }
+    xa.prof = profile(xa.card); ya.prof = profile(ya.card); xa.busy = ya.busy = false;
+    this.pair(x, xa, y, ya, true);
+  }
+  dropAsks(ws, a, gone) {           // this phone can't duel now (a battle, a search, or it's gone): its challenges, both ways, are off
+    if (a.ask) {
+      const t = this.find1(a.ask);
+      if (t) this.send(t.ws, {t: 'unasked', from: a.code});
+      delete a.ask;
+      if (!gone) this.put(ws, a);
+    }
+    if (!a.code) return;
+    for (const {ws: o, a: oa} of this.people()) if (o !== ws && oa.ask === a.code) { delete oa.ask; this.put(o, oa); this.send(o, {t: 'reply', from: a.code, yes: false}); }
+  }
 }

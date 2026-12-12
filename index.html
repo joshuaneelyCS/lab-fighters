@@ -582,6 +582,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 </style>
 <link rel="stylesheet" href="css/progression.css?v=1">
 <link rel="stylesheet" href="css/playtest.css?v=1">
+<link rel="stylesheet" href="css/social.css?v=1">
 </head>
 <body>
 <div id="boot" role="progressbar" aria-label="Loading Lab Fighters" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
@@ -640,6 +641,10 @@ window.LOAD = (() => {
   <symbol id="i-gift" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="9" width="17" height="11.5" rx="2"/><path d="M2.6 9h18.8M12 9v11.5M12 9c-.9-3.4-5.2-5-6.1-2.7C5.2 8.4 8.8 9 12 9zm0 0c.9-3.4 5.2-5 6.1-2.7.7 2.1-2.9 2.7-6.1 2.7z"/></g></symbol>
   <symbol id="i-shop" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 12.1a1.6 1.6 0 0 1-1.6 1.4H7.8a1.6 1.6 0 0 1-1.6-1.4z"/><path d="M9 10.5V6.8a3 3 0 0 1 6 0v3.7"/></g></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5 10 17.5 19 7"/></symbol>
+  <symbol id="i-social" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.2" r="3.4"/><path d="M2.8 20c.4-3.6 2.9-6 6.2-6s5.8 2.4 6.2 6"/><path d="M15.4 4.9a3.4 3.4 0 0 1 0 6.5M17.6 14.4c2 .8 3.3 2.8 3.6 5.6"/></g></symbol>
+  <symbol id="i-near" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8.6 8.6a4.8 4.8 0 0 0 0 6.8M15.4 8.6a4.8 4.8 0 0 1 0 6.8M5.5 5.5a9.2 9.2 0 0 0 0 13M18.5 5.5a9.2 9.2 0 0 1 0 13"/></g><circle cx="12" cy="12" r="2.1" fill="currentColor"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11M7.8 7.7 12 3.5l4.2 4.2"/><path d="M8.5 10.5H7A1.5 1.5 0 0 0 5.5 12v6.5A1.5 1.5 0 0 0 7 20h10a1.5 1.5 0 0 0 1.5-1.5V12a1.5 1.5 0 0 0-1.5-1.5h-1.5"/></g></symbol>
   <symbol id="i-arr" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5"/></symbol>
 </svg>
 <main id="app">
@@ -725,8 +730,9 @@ window.LOAD = (() => {
     </div>
     <div class="pg pg-rw" id="pgRw"><section class="pscr" id="rwS" aria-label="Rewards"></section></div>
     <div class="pg pg-shop" id="pgShop"><section class="pscr" id="shopS" aria-label="Shop"></section></div>
+    <div class="pg pg-soc" id="pgSoc"><section class="pscr" id="socS" aria-label="Social"></section></div>
     <div class="pg pg-duel" id="pgDuel">
-      <button class="pbtn glass sm" id="duelBack" type="button"><svg class="ico" aria-hidden="true" style="transform:scaleX(-1)"><use href="#i-arr"/></svg>Battle</button>
+      <button class="pbtn glass sm" id="duelBack" type="button"><svg class="ico" aria-hidden="true" style="transform:scaleX(-1)"><use href="#i-arr"/></svg>Social</button>
       <section id="duelS" class="scr" aria-label="Duel a friend">
         <div class="duel-box">
         <div id="lobby" class="sheet" role="dialog" aria-labelledby="lobT" hidden>
@@ -772,6 +778,7 @@ window.LOAD = (() => {
     <button class="nv" type="button" data-go="build"><svg aria-hidden="true"><use href="#i-lab"/></svg><span>Laboratory</span><i id="nvLab" hidden></i></button>
     <button class="nv battle" type="button" data-go="home"><svg aria-hidden="true"><use href="#i-duel"/></svg><span>Battle</span><i id="nvHome" hidden></i></button>
     <button class="nv" type="button" data-go="shop"><svg aria-hidden="true"><use href="#i-shop"/></svg><span>Shop</span><svg class="lkb" aria-hidden="true" hidden><use href="#i-lock"/></svg></button>
+    <button class="nv" type="button" data-go="social"><svg aria-hidden="true"><use href="#i-social"/></svg><span>Social</span><svg class="lkb" aria-hidden="true" hidden><use href="#i-lock"/></svg></button>
   </nav>
   <div id="toast" role="status" aria-live="polite"></div>
 </div>
@@ -1103,6 +1110,7 @@ glow: ['data:image/webp;base64,UklGRuoXAABXRUJQVlA4IN4XAADQ7QCdASpAA0ADPm02m0mkI
 <script src="js/core/botskill.js?v=1"></script>
 <script src="js/core/matchmaking.js?v=1"></script>
 <script src="js/net/online.js?v=1"></script>
+<script src="js/core/friends.js?v=1"></script>
 <script src="js/plays.js?v=1"></script>
 <script src="js/core/ranked.js?v=1"></script>
 <script src="js/progress.js?v=1"></script>
@@ -1113,6 +1121,7 @@ glow: ['data:image/webp;base64,UklGRuoXAABXRUJQVlA4IN4XAADQ7QCdASpAA0ADPm02m0mkI
 <script src="js/ui/road.js?v=1"></script>
 <script src="js/ui/shop.js?v=1"></script>
 <script src="js/ui/sandbox.js?v=1"></script>
+<script src="js/ui/social.js?v=1"></script>
 <script src="js/ui/profile.js?v=1"></script>
 <script src="js/ui/dev.js?v=1"></script>
 <script src="js/music.js?v=1" async onload="window.dispatchEvent(new Event('lf-music'))"></script>
@@ -3514,7 +3523,7 @@ function nameOf(p) {
   if (!p) return 'Your friend';
   if (p.isMe) return 'Your other screen';
   const l = lfOf(p), typed = l ? cleanName(l.name) : '';
-  return (p.by && net.names[p.by]) || typed || (net.mode === 'online' ? net.oppName || 'Your opponent' : net.mode === 'link' ? 'Your friend' : 'Player ' + String(p.peer || '').slice(-3).toUpperCase());
+  return (p.by && net.names[p.by]) || typed || (net.mode === 'online' || net.mode === 'friend' ? net.oppName || 'Your opponent' : net.mode === 'link' ? 'Your friend' : 'Player ' + String(p.peer || '').slice(-3).toUpperCase());
 }
 async function names(ids) {
   try { const ps = await net.user.profiles(ids); for (const id of ids) net.names[id] = (ps && ps[id] && ps[id].name) || ''; } catch (err) {}
@@ -3561,7 +3570,7 @@ function startDuel(p) {
 }
 function startRound(r) { net.r = r; net.evs = []; net.again = -1; reset(); G.phase = 'wait'; G.wait = 2.4; duelBanner(true); lobbyPres(); }
 function endDuel(msg) {
-  if (!net.role) return onlineDrop();
+  if (!net.role) { if (net.mode === 'friend') return friendEnd(msg); return onlineDrop(); }   // (a friendly duel that never started)
   if (net.mode === 'online' && RK && RK.opp.live && G.phase !== 'over') return onlineSettle(msg === 'You left the duel' ? 'loss' : 'draw', msg);   // a ranked match cut short
   Object.assign(net, {role: null, vs: null, asked: null, again: -1, foeInk: [], out: [], goneAt: 0, sure: 0, foeLv: null});
   pres({g: null}); lobbyPres();
@@ -3570,6 +3579,7 @@ function endDuel(msg) {
   if (msg) G.texts.push({x: C.W / 2, y: H * 0.68, s: msg, color: '#334155', size: 20, t: 0, life: 2.8});
   if (net.mode === 'link') linkDrop(msg === 'You left the duel');
   else if (net.mode === 'online') { onlineDrop(); G.phase = 'over'; }   // (its results are showing: no bot takes over the board)
+  else if (net.mode === 'friend') friendEnd(msg);
 }
 function overUI() {               // after a duel round: who wants a rematch
   if (!net.role || $('over').hidden) return;
@@ -3599,7 +3609,7 @@ function onRoom() {               // someone arrived, left or changed their pres
       overUI();
     }
   } else {
-    if ((net.mode === 'link' || net.mode === 'online') && !net.asked && net.others[0]) { net.asked = net.others[0].peer; net.askN++; lobbyPres(); }   // whoever opened your link (or was matched with you online) came to duel
+    if ((net.mode === 'link' || net.mode === 'online' || net.mode === 'friend') && !net.asked && net.others[0]) { net.asked = net.others[0].peer; net.askN++; lobbyPres(); }   // whoever opened your link (or was matched with you online, or took your challenge) came to duel
     if (net.asked) {
     const t = by.get(net.asked), l = lfOf(t);
     if (!t) { net.asked = null; lobbyPres(); }
@@ -5035,11 +5045,11 @@ function frame(now) {
 // ---------- first run: two lessons, a beginner match, the first chest, crafting and a first upgrade ----------
 // Progress is saved as it goes (ob in localStorage), so a restart resumes the flow and never hands out the chest twice.
 const TUT = ['spear', 'curve', 'wall', 'match', 'crawl', 'match2', 'hand', 'match3', 'laser', 'match4', 'match5'], TUT1 = ['spear', 'curve', 'wall', 'match'];   // all the lessons; the first three start by themselves
-// The main menu: the Lab, Home and Duel pages side by side under one bottom bar that never moves. Battles hide all of it.
-const NAVS = ['sandbox', 'build', 'home', 'shop'], PAGES = NAVS.concat('duel', 'rewards');   // left to right, as on the bar (Duel opens from Battle, Rewards from tapping your robot there)
-const PG = {sandbox: $('pgSb'), build: $('pgLab'), home: $('pgHome'), shop: $('pgShop'), duel: $('pgDuel'), rewards: $('pgRw')};
-const LOCKED = n => (n === 'rewards' || n === 'shop' || n === 'sandbox') && !LFProgress.tutorialDone();
-const LOCKNAME = {shop: 'the Shop', sandbox: 'the Sandbox', rewards: 'Rewards'};
+// The main menu: the Sandbox, Lab, Battle, Shop and Social pages side by side under one bottom bar that never moves. Battles hide all of it.
+const NAVS = ['sandbox', 'build', 'home', 'shop', 'social'], PAGES = NAVS.concat('duel', 'rewards');   // left to right, as on the bar (Duel opens from Social, Rewards from tapping your robot on Battle)
+const PG = {sandbox: $('pgSb'), build: $('pgLab'), home: $('pgHome'), shop: $('pgShop'), social: $('pgSoc'), duel: $('pgDuel'), rewards: $('pgRw')};
+const LOCKED = n => (n === 'rewards' || n === 'shop' || n === 'sandbox' || n === 'social') && !LFProgress.tutorialDone();
+const LOCKNAME = {shop: 'the Shop', sandbox: 'the Sandbox', rewards: 'Rewards', social: 'Social'};
 let pgNow = null, pgA = [];
 function showScr(n, o = {}) {       // 'arena' (a battle), or a page: it slides in from the side its button is on
   const prev = scr, sh = $('shell'); scr = n; drawing = null;
@@ -5085,7 +5095,7 @@ $('botTap').addEventListener('click', () => {
   showScr('rewards');
 });
 function navUI() {
-  const at = scr === 'duel' || scr === 'rewards' ? 'home' : scr, i = NAVS.indexOf(at), hl = $('nvHl');
+  const at = scr === 'duel' ? 'social' : scr === 'rewards' ? 'home' : scr, i = NAVS.indexOf(at), hl = $('nvHl');
   for (const b of document.querySelectorAll('.nv')) {
     const on = b.dataset.go === at, lk = LOCKED(b.dataset.go), lb = b.querySelector('.lkb');
     b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
@@ -5219,12 +5229,34 @@ function onlineLeave(ms) {          // after a finished online match: out of its
   const room = net.room;
   setTimeout(() => { if (net.mode === 'online' && net.room === room) endDuel(null); }, ms);
 }
-function onlineDrop() {
-  if (net.mode !== 'online') return;
+function onlineDrop() {             // out of the matchmaking server's room (a ranked match, or a friendly duel)
+  if (net.mode !== 'online' && net.mode !== 'friend') return;
   const room = net.room;
   Object.assign(net, {room: null, mode: null, others: [], me: null, asked: null, up: false, state: net.state0 || 'link'});
   if (room) room.close();
 }
+// A friendly duel from the Social tab (js/ui/social.js): a challenge to a player near you or a friend, accepted. The
+// matchmaking server's room, as in a ranked online match, the one who asked hosting; played in rounds with rematches
+// like an invite-link duel, and nothing ranked. Leaving, or the other leaving, goes back to the Social tab.
+function startFriendly(room, foe) {
+  if (net.role || RK || T.mode === 'tut' || net.mode === 'online' || net.mode === 'friend') return false;   // (busy: the Social tab told the server so)
+  PR = null;
+  Object.assign(net, {room, mode: 'friend', state0: net.state, state: 'on', up: true, others: [], me: null, asked: null, oppName: foe.name});
+  room.onConnection(c => { if (net.room === room) net.up = c; });
+  room.onPeers(onRoom);
+  room.onGone(why => { if (net.room === room) endDuel(net.oppName + (why === 'lost' ? ' lost their connection' : ' left the duel')); });
+  lobbyPres();
+  setTimeout(() => { if (net.room === room && !net.role) endDuel(net.oppName + ' didn\u2019t come'); }, 15000);   // they never turned up
+  return true;
+}
+function friendEnd(msg) {           // a friendly duel is over: out of its room and back to the Social tab
+  onlineDrop();
+  if (scr !== 'arena') { if (msg) toast(msg); return; }
+  G.phase = 'over'; $('over').hidden = true; drawing = null;
+  showScr('social');
+  if (msg && msg !== 'You left the duel') toast(msg);
+}
+const socBusy = () => !LFProgress.tutorialDone() || T.mode === 'tut' || !!RK || !!net.role || net.mode === 'online' || net.mode === 'friend' || !!(LFUI.match && LFUI.match.busy) || KIT.on || !!document.querySelector('.ov');   // can't take a challenge now (.ov: a search, a versus screen, results)
 function practice() {               // a friendly battle: no Research Points, no coins
   const sk = LFProgress.tutorialDone() ? LFBotSkill.forPlayer(LFProgress.pro.rp, 'balanced', 99) : LFBotSkill.training(Math.min(5, ob.opened + 1));
   arenaMode(null);
@@ -6116,7 +6148,7 @@ $('homeB').addEventListener('click', async () => {
   }
   goHome();
 });
-$('duelBack').addEventListener('click', () => { unlockAudio(); showScr('home'); });
+$('duelBack').addEventListener('click', () => { unlockAudio(); showScr(LFProgress.tutorialDone() ? 'social' : 'home'); });
 $('sbClear').addEventListener('click', () => { if (!SB || scr !== 'arena') return; unlockAudio(); buzz(8); reset(); });   // the Sandbox: a clean board, full health
 $('overHome').addEventListener('click', () => goHome());
 
@@ -6711,6 +6743,7 @@ const HOST = {
   caseIcon: () => KITPIC.case[0], homePic: () => HOMEPIC, kitOn: () => KIT.on,
   reveal: (ch, o, done) => kitPlay(ch, o.sub, done, o),
   startRanked, practice, sandbox, page: n => showScr(n), goHome, renderHome, navUI,
+  friendly: (room, foe) => startFriendly(room, foe), busy: socBusy, site: () => (window.LF_APP && LF_APP.site) || location.origin + location.pathname,
   openCard(k) { showScr('build'); setTimeout(() => { if (scr === 'build') openPanel(k); }, reduce ? 0 : 320); },
   get scr() { return scr; }, get name() { return myName; }, setName(n) { myName = String(n || '').slice(0, 16); save(); },
   devPick: () => LFUI.dev ? LFUI.dev.pick() : {},

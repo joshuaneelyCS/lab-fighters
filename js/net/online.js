@@ -3,6 +3,8 @@
 // before. The game keeps one WebSocket open to the server while it's on screen: it tells the menus how many players are
 // online, carries the search, and then carries the match (each phone's presence, relayed by the server to the other).
 // The match itself is the link duel's (index.html, "live duels"): the phone that searched first hosts and runs it.
+// The same socket carries the Social tab (js/ui/social.js): your friend code, the players near you, your friends who
+// are online, and challenges between them, which the server turns into a friendly duel played the same way.
 // LF_CONFIG.online: {url, wait, alone, connect}. No url: Battle only ever finds bots (the game as it was).
 window.LFOnline = (() => {
   const PROTO = 1;                   // bump when an older copy of the game can no longer duel a newer one
@@ -15,6 +17,7 @@ window.LFOnline = (() => {
   const log = (...a) => { if (CF().debug) console.log('[online]', ...a); };
   let ws = null, up = false, tries = 0, retryT = 0, pingT = 0, wantUp = false, cid = '';
   let stat = {online: 0, searching: 0, playing: 0}, statL = [], search = null, room = null, ups = [];
+  let code = '', lists = null, me = null, meSent = '', socL = [], askL = [], duelF = null;   // the Social tab's part
 
   function clientId() {               // a random id for this phone, kept: it lets a dropped connection back into its match
     if (cid) return cid;
@@ -36,7 +39,7 @@ window.LFOnline = (() => {
     ws = s;
     s.onopen = () => {
       if (ws !== s) return;
-      up = true; tries = 0;
+      up = true; tries = 0; meSent = '';
       const hi = {t: 'hi', cid: clientId(), proto: PROTO};
       if (room && !room.over) Object.assign(hi, {mid: room.mid, side: room.me, prof: room.prof});   // back into the match
       send(hi);
@@ -49,6 +52,7 @@ window.LFOnline = (() => {
       if (ws !== s) return;
       ws = null; up = false; clearInterval(pingT);
       for (const f of ups.splice(0)) f(false);
+      if (lists) { lists = null; tellSoc(); }
       if (search) search.lost();
       if (room && !room.over) room.drop();
       log('closed');
@@ -69,11 +73,18 @@ window.LFOnline = (() => {
   document.addEventListener('visibilitychange', () => { if (!document.hidden && wantUp) connect(); });
 
   function on(m) {
+    if (m.t === 'you' || m.t === 'soc' || m.t === 'asked' || m.t === 'unasked' || m.t === 'reply' || (m.t === 'err' && m.to)) return social(m);
     if (m.t === 'stat') { stat = {online: m.online | 0, searching: m.searching | 0, playing: m.playing | 0}; for (const f of statL) { try { f(stat); } catch (err) {} } return; }
     if (m.t === 'p' || m.t === 'away' || m.t === 'back') { if (room) room.hear(m); return; }
     if (m.t === 'gone') { if (room && (!m.mid || m.mid === room.mid)) room.gone(m.why); return; }
     if (m.t === 'match') {
       if (m.resumed) { if (room && room.mid === m.mid) room.resumed(); return; }
+      if (m.duel) {                   // a challenge from the Social tab was accepted: a friendly duel (never mistaken for a ranked match)
+        if (search || room || !duelF) { send({t: 'bye'}); return; }
+        room = matchRoom(m, profileOf({rp: window.LFProgress ? LFProgress.pro.rp : 0}));
+        if (duelF(room, {name: (m.foe && m.foe.name) || 'Researcher', icon: m.foe && m.foe.icon}) === false) room.close();
+        return;
+      }
       if (search) return search.match(m);
       send({t: 'bye'});               // found just after you stopped looking: the other phone is told at once
       return;
@@ -188,13 +199,55 @@ window.LFOnline = (() => {
     }
   };
 
+  // ---------- the Social tab: your code, the players near you and your friends online, and challenges ----------
+  const ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+  function makeCode() {               // the server makes the same code from the same id (server/src/index.js, friendCode)
+    try { const c = localStorage.getItem('lf.friend.code'); if (c && c.slice(8) === clientId().slice(0, 6)) code = c.slice(0, 8); } catch (err) {}
+    if (code || !(window.crypto && crypto.subtle)) return;
+    crypto.subtle.digest('SHA-256', new TextEncoder().encode('lf-friend:' + clientId())).then(d => {
+      if (code) return;
+      code = Array.from(new Uint8Array(d).slice(0, 8), b => ABC[b % 32]).join('');
+      keepCode(); tellSoc();
+    }, () => {});
+  }
+  const keepCode = () => { try { localStorage.setItem('lf.friend.code', code + clientId().slice(0, 6)); } catch (err) {} };
+  const tellSoc = () => { for (const f of socL) { try { f(lists); } catch (err) { console.error(err); } } };
+  const tellAsk = m => { for (const f of askL) { try { f(m); } catch (err) { console.error(err); } } };
+  function social(m) {
+    if (m.t === 'you') {              // this server knows the Social tab: say who we are
+      if (/^[2-9A-HJ-NP-Z]{8}$/.test(m.code) && m.code !== code) { code = m.code; keepCode(); }
+      if (!lists) lists = {near: [], friends: [], fans: []};
+      sendMe(); tellSoc(); return;
+    }
+    if (m.t === 'soc') { lists = {near: arr(m.near), friends: arr(m.friends), fans: arr(m.fans)}; tellSoc(); return; }
+    tellAsk(m);                       // asked, unasked, reply, err
+  }
+  const arr = v => Array.isArray(v) ? v.filter(c => c && typeof c === 'object' && /^[2-9A-HJ-NP-Z]{8}$/.test(c.code)) : [];
+  function sendMe() {                 // only what changed, and only once the server has told us our code
+    if (!me || !up || !lists) return;
+    const j = JSON.stringify(me);
+    if (j !== meSent && send(Object.assign({t: 'me'}, me))) meSent = j;
+  }
+  const Social = {
+    get code() { return code; },
+    get lists() { return lists; },    // null: not connected (or the server is older than the Social tab)
+    setMe(o) { me = o; sendMe(); },
+    ask: to => send({t: 'ask', to}),
+    unask: () => send({t: 'unask'}),
+    reply: (to, yes) => send({t: 'reply', to, yes: !!yes}),
+    onLists(f) { socL.push(f); },
+    onAsk(f) { askL.push(f); },
+    onDuel(f) { duelF = f; }          // f(room, foe): start the duel (false: can't now)
+  };
+
   function start() {                  // called once the page is ready: online play if the config names a server
+    makeCode();
     if (!CF().url) return;
     LFMatchmaking.use(OnlineService);
     connect();
   }
   return {
-    start, connect, PROTO, OnlineService, profileOf,
+    start, connect, PROTO, OnlineService, profileOf, social: Social,
     get stat() { return stat; }, get up() { return up; }, get room() { return room; }, get id() { return clientId(); },
     onStat(f) { statL.push(f); return () => { const i = statL.indexOf(f); if (i >= 0) statL.splice(i, 1); }; }
   };

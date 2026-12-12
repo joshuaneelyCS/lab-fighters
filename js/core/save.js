@@ -25,7 +25,8 @@ window.LFSave = (() => {
       live: null,                                // the ranked match being played (a page closed mid-match settles it later)
       recent: [],                                // opponents' names met lately
       deck: [], bought: 0, notice: null,
-      welcome: false                             // the training-complete celebration is still to be shown
+      welcome: false,                            // the training-complete celebration is still to be shown
+      friends: [], unfriended: []                // the Social tab (js/core/friends.js): your friends; codes you removed
     };
   }
   function clean(o) {                  // only known fields and sane values, so a damaged save can't hand out extras
@@ -55,6 +56,10 @@ window.LFSave = (() => {
     n.live = o.live && typeof o.live === 'object' && typeof o.live.id === 'string' && !n.settled.includes(o.live.id) ? o.live : null;
     n.recent = Array.isArray(o.recent) ? o.recent.filter(x => typeof x === 'string').slice(-LF_CONFIG.matchmaking.recent) : [];
     n.deck = Array.isArray(o.deck) ? o.deck.filter(x => typeof x === 'string').slice(0, 12) : [];
+    const code = c => typeof c === 'string' && /^[2-9A-HJ-NP-Z]{8}$/.test(c);
+    n.friends = Array.isArray(o.friends) ? o.friends.filter(f => f && code(f.code)).filter((f, i, a) => a.findIndex(g => g.code === f.code) === i)
+      .map(f => ({code: f.code, name: str(f.name, 16), icon: LF_CONFIG.icons.some(i => i.id === f.icon) ? f.icon : '', lab: int(f.lab, 0, 99), t: int(f.t)})).slice(0, 100) : [];
+    n.unfriended = Array.isArray(o.unfriended) ? o.unfriended.filter(code).slice(-100) : [];
     n.welcome = !!o.welcome; n.bought = int(o.bought); n.notice = typeof o.notice === 'string' ? o.notice.slice(0, 200) : null;
     return n;
   }
