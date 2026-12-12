@@ -164,16 +164,40 @@ if (want(2)) {
   await t.context.close();
 }
 
-// ---------- 3. the Lab: honeycomb, states, the panel, crafting and upgrading ----------
+// ---------- 3. the Lab: honeycomb, each card's atoms and copies bar, the one-screen panel, upgrading with atoms ----------
+// atoms are copies: a card's copies are the whole recipes your atoms make, and an upgrade spends 2, 4 or 10 of them and coins
+const LAB = () => ({ v: 8, step: 'done', got: true, won: 5, opened: 5, chest: 0, old: false,
+  mats: { Na: 20, Cl: 3, Si: 6, O: 13, H: 24, F: 6, C: 14, Ag: 4, Li: 2 },
+  lvl: { spear: 3, wall: 2, crawler: 2, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1 },
+  own: { spear: 1, wall: 1, crawler: 1, hand: 1, ball: 0, laser: 1, mirror: 1, bear: 1, battery: 1 },
+  bp: { crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1 } });
+const panelInfo = page => E(page, () => {
+  const R = e => { if (!e) return null; const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; };
+  const $ = id => document.getElementById(id), sc = $('dpSc'), pg = [...sc.querySelectorAll('.dp-page')], box = document.querySelector('.dp-box'), tx = e => e ? e.innerText.replace(/\s+/g, ' ').trim() : null;
+  return { dp: R($('dp')), box: R(box), nav: R($('nav')), hero: R($('dpHero').firstElementChild), art: R($('dpArt')), artHidden: $('dpArt').classList.contains('hide'), clones: document.querySelectorAll('.flyhex').length,
+    gold: getComputedStyle($('dpArt'), '::before').backgroundImage, drop: R($('dpDrop')), dropT: $('dpDrop').textContent, dropBg: getComputedStyle($('dpDrop')).backgroundImage,
+    bar: $('dpBar').hidden ? null : { r: R($('dpBar')), t: $('dpBar').textContent, ready: $('dpBar').classList.contains('ready'), arrow: !!$('dpBar').querySelector('svg'), w: $('dpBar').querySelector('i').style.width },
+    name: $('dpName').textContent, nameR: R($('dpName')), lv: $('dpLv').textContent, lvR: R($('dpLv')), chips: [...$('dpChips').children].map(tx), chipR: [...$('dpChips').children].map(R),
+    x: R($('dpX')), xBg: getComputedStyle($('dpX')).backgroundImage, frame: R(document.querySelector('.dp-pg')), foot: tx($('dpFoot')), footR: R($('dpFoot')),
+    dots: [...$('dpDots').children].map(d => d.getAttribute('aria-current')), pages: pg.map(p => p.getAttribute('aria-label')), over: pg.map(p => p.scrollHeight - p.clientHeight), boxOver: box.scrollHeight - box.clientHeight,
+    shown: Math.round(sc.scrollLeft / sc.clientWidth), cast: tx(sc.querySelector('.dp-act .dp-cast')), anims: sc.querySelector('.dp-act .act').getAnimations({ subtree: true }).length,
+    desc: sc.querySelector('.dp-desc')?.textContent || '', descShown: !!sc.querySelector('.dp-desc') && getComputedStyle(sc.querySelector('.dp-desc')).display !== 'none', stats: [...sc.querySelectorAll('.sg div')].map(tx),
+    rows: [...sc.querySelectorAll('.rq tbody tr')].map(tx), short: [...sc.querySelectorAll('.rq tbody tr.short')].map(r => r.dataset.m), rcHead: sc.querySelector('.dp-rc h3')?.textContent ?? null, rcNote: tx(sc.querySelector('.dp-rc>p')),
+    up: $('dpUp') ? { off: $('dpUp').classList.contains('off'), ready: $('dpUp').classList.contains('ready'), t: tx($('dpUp')), bg: getComputedStyle($('dpUp')).backgroundImage } : null,
+    qty: !!document.querySelector('#dp .qty,#dpCraft,#dpQ'), make: $('dpMake') ? $('dpMake').textContent : null };
+});
+const cardOf = (page, k) => E(page, k => { const c = document.querySelector(`.hcell[data-k="${k}"]`), hb = c.querySelector('.hb'), bar = hb.querySelector('.hbar'), cs = bar && getComputedStyle(bar);
+  return { cls: hb.className, lv: hb.querySelector('b').textContent, atoms: [...hb.querySelectorAll('.ha>span')].map(s => [s.querySelector('.ab').className.match(/at-(\w+)/)[1], s.textContent]), lo: [...hb.querySelectorAll('.ha>span.lo')].map(s => s.querySelector('.ab').className.match(/at-(\w+)/)[1]),
+    t: bar ? bar.textContent : null, ok: !!bar && bar.classList.contains('ok'), arrow: !!bar && !!bar.querySelector('svg'), p: cs && cs.getPropertyValue('--p').trim(), green: cs ? getComputedStyle(bar, '::before').backgroundImage : '', label: c.querySelector('.hex').getAttribute('aria-label') }; }, k);
 if (want(3)) {
-  const t = await open(base());
+  const t = await open(LAB());
   await tap(t, '.nv[data-go="build"]'); await sleep(400);
   const lab = await E(t.page, () => {
     const cells = [...document.querySelectorAll('#cardsL .hcell')].map(c => { const r = c.getBoundingClientRect(); return { k: c.dataset.k || 'soon', st: c.className, x: r.left, y: r.top, w: r.width, h: r.height }; });
     const rows = {}; for (const c of cells) (rows[Math.round(c.y)] ||= []).push(c);
-    const comb = document.getElementById('cardsL').getBoundingClientRect();
-    return { tabs: document.querySelectorAll('.tab,[role=tab]').length, craftList: /Craft &|Upgrade<small/.test(document.body.innerHTML), cells, rows: Object.values(rows).map(r => r.map(c => c.k)), comb: { l: comb.left, r: comb.right },
-      inv: [...document.querySelectorAll('#inv .inv-i')].map(e => e.textContent), badges: Object.fromEntries([...document.querySelectorAll('#cardsL .hcell[data-k]')].map(c => [c.dataset.k, (c.querySelector('.hb') || {}).className + ':' + (c.querySelector('.hb') || {}).textContent])) };
+    const comb = document.getElementById('cardsL').getBoundingClientRect(), head = document.querySelector('.lab-head');
+    return { tabs: document.querySelectorAll('.tab,[role=tab]').length, craftList: /Craft &|Upgrade<small/.test(document.getElementById('build').innerHTML), cells, rows: Object.values(rows).map(r => r.map(c => c.k)), comb: { l: comb.left, r: comb.right },
+      inv: !!document.getElementById('inv'), headAtoms: head.querySelectorAll('.atile,.ab,.inv,.inv-i').length, headH: Math.round(head.getBoundingClientRect().height) };
   });
   check('no Craft & Upgrade tab or duplicate crafting list', lab.tabs === 0 && !lab.craftList);
   check('every construct appears (9, and a "soon" frame closing the last row)', lab.cells.length === 10 && lab.cells.filter(c => c.k !== 'soon').length === 9 && lab.cells[9].k === 'soon', lab.cells.map(c => c.k));
@@ -183,12 +207,22 @@ if (want(3)) {
   const gapX = r0[1].x - (r0[0].x + r0[0].w), gapY = r1[0].y - r0[0].y - r0[0].h * 0.75;
   check('two-card rows centred between, hexes nested with even spacing', Math.max(...nest) < 0.6 && gapX > 4 && Math.abs(gapY - gapX * 0.866) < 0.6, { nest, gapX, gapY });
   check('comb fits the screen width', lab.cells.every(c => c.x >= lab.comb.l - 0.5 && c.x + c.w <= lab.comb.r + 0.5), lab.comb);
-  check('atoms bar: all nine elements with counts (Lithium last)', lab.inv.length === 9 && lab.inv[0] === tile(await MODELS(t.page), 11, 'Na') + '24' && lab.inv[8] === tile(await MODELS(t.page), 3, 'Li') + '2', lab.inv);
-  check('owned: level badge with progress; upgrade-ready hand glows', /^hb[^:]*:Lv 3$/.test(lab.badges.spear) && /ready/.test(lab.badges.hand) && !/ready/.test(lab.badges.wall), lab.badges);
-  check('blueprint state on the Rubber Ball', /hb bp/.test(lab.badges.ball) && await E(t.page, () => !!document.querySelector('.hcell[data-k="ball"] .hx.st-bp .hx-grid svg') && getComputedStyle(document.querySelector('.hcell[data-k="ball"] .hx-bp')).mixBlendMode === 'color'), lab.badges.ball);
-  const p = await E(t.page, () => getComputedStyle(document.querySelector('.hcell[data-k="spear"] .hb i')).getPropertyValue('--p').trim());
-  check('spear progress indicator reads 6 of 10', p === '0.600', p);
+  check('no atoms bar above the honeycomb: just the title, the coins and the guide line', !lab.inv && lab.headAtoms === 0 && lab.headH < 60, lab);
+  let sp = await cardOf(t.page, 'spear');
+  const wall = await cardOf(t.page, 'wall'), crawler = await cardOf(t.page, 'crawler'), ball = await cardOf(t.page, 'ball');
+  check('each card holds its own atoms and how many you have (star: 20 Na, 3 Cl; wall: 6 Si, 13 O)', JSON.stringify(sp.atoms) === '[["Na","20"],["Cl","3"]]' && JSON.stringify(wall.atoms) === '[["Si","6"],["O","13"]]', { sp: sp.atoms, wall: wall.atoms });
+  check('the star: Lv 3, its atoms make 3 of the 10 copies Level 4 takes: a blue bar a third full, Chlorine marked short', sp.lv === 'Lv 3' && sp.t === '3/10' && !sp.ok && !sp.arrow && sp.p === '0.300' && sp.lo.join() === 'Cl' && !/ready/.test(sp.cls) && /level 3, 3 of 10 copies from your atoms/.test(sp.label), sp);
+  check('the wall: 6 Si and 13 O make 6 copies of the 4 it needs: "6/4", green with an arrow, and it glows', wall.t === '6/4' && wall.ok && wall.arrow && /ready/.test(wall.cls) && /134, 247, 166/.test(wall.green) && /upgrade available/.test(wall.label), wall);
+  check('the crawler: "6/4" too', crawler.t === '6/4' && crawler.ok, crawler);
+  check('blueprint state on the Bouncy Bomb, with its atoms', /hb bp/.test(ball.cls) && ball.atoms.map(a => a[0]).join() === 'C,H' && await E(t.page, () => !!document.querySelector('.hcell[data-k="ball"] .hx.st-bp .hx-grid svg') && getComputedStyle(document.querySelector('.hcell[data-k="ball"] .hx-bp')).mixBlendMode === 'color'), ball);
   check('Lab nav item shows a dot (an upgrade is waiting)', await E(t.page, () => !document.getElementById('nvLab').hidden));
+  // the bar is the atoms you hold now: 20 Na and 20 Cl make 20 copies; with no Chlorine there are none
+  await E(t.page, () => { LF.ob.mats.Cl = 20; LF.openBuild(); });
+  const sp20 = await cardOf(t.page, 'spear');
+  await E(t.page, () => { LF.ob.mats.Cl = 0; LF.openBuild(); });
+  const sp0 = await cardOf(t.page, 'spear');
+  await E(t.page, () => { LF.ob.mats.Cl = 3; LF.openBuild(); });
+  check('20 Na + 20 Cl: "20/10", green with an arrow; no Chlorine: "0/10", empty', sp20.t === '20/10' && sp20.ok && sp20.arrow && sp20.p === '1.000' && sp0.t === '0/10' && !sp0.ok && sp0.p === '0.000', { sp20, sp0 });
   await shot(t, '02-lab');
 
   // open the Salt Ninja Star
@@ -197,85 +231,82 @@ if (want(3)) {
   const fly = await E(t.page, () => ({ clone: document.querySelectorAll('.flyhex').length, lifted: document.querySelector('.hcell[data-k="spear"]').classList.contains('lifted'), wrap: !document.getElementById('dpWrap').hidden, blur: getComputedStyle(document.getElementById('dpDim')).backdropFilter }));
   check('tapping a card lifts it and grows it into the panel over a dimmed, blurred Lab', fly.clone === 1 && fly.lifted && fly.wrap && /blur/.test(fly.blur), fly);
   await sleep(450);
-  const pan = await E(t.page, () => {
-    const dp = document.getElementById('dp').getBoundingClientRect(), nav = document.getElementById('nav').getBoundingClientRect(), sc = document.getElementById('dpSc');
-    return { above: dp.bottom <= nav.top + 0.5, inView: dp.top >= 0, clones: document.querySelectorAll('.flyhex').length, artHidden: document.getElementById('dpArt').classList.contains('hide'),
-      name: document.getElementById('dpName').textContent, chips: document.getElementById('dpChips').innerText.replace(/\s+/g, ' '), desc: sc.querySelector('.dp-desc').textContent,
-      stats: [...sc.querySelectorAll('.sg div')].map(d => d.innerText.replace(/\s+/g, ' ')), lvs: sc.querySelector('.lvs').innerText.replace(/\s+/g, ' '), meta: sc.querySelector('.up-meta').innerText.replace(/\s+/g, ' '),
-      bar: sc.querySelector('#dpBar i').style.width, up: document.getElementById('dpUp').disabled, rows: [...sc.querySelectorAll('.rq tbody tr')].map(r => r.innerText.replace(/\s+/g, ' ')), q: document.getElementById('dpQ').textContent, btn: document.getElementById('dpCraft').textContent,
-      order: [...sc.children].map(c => c.className || c.tagName), atile: getComputedStyle(sc.querySelector('.rq .atile')).borderRadius };
-  });
-  check('panel sits above the bar and on screen; card landed', pan.above && pan.inView && pan.clones === 0 && !pan.artHidden, pan);
-  const hero = await E(t.page, () => {
-    const r = e => e.getBoundingClientRect(), art = r(document.getElementById('dpArt')), cell = r(document.querySelector('.hcell[data-k="spear"]')), dp = r(document.getElementById('dp')), nm = r(document.getElementById('dpName'));
-    return { art: Math.round(art.width), cell: Math.round(cell.width), off: Math.round(Math.abs(art.left + art.width / 2 - (dp.left + dp.width / 2))), nameBelow: nm.top >= art.bottom - 1 };
-  });
-  check('the card enlarges into focus: a large hexagon centred at the top, the name under it', hero.art >= hero.cell * 1.45 && hero.off <= 2 && hero.nameBelow, hero);
-  const fold = await E(t.page, async () => {
-    const sc = document.getElementById('dpSc'), w = () => Math.round(document.getElementById('dpArt').getBoundingClientRect().width), w0 = w();
-    sc.scrollTop = sc.scrollHeight; await new Promise(r => setTimeout(r, 80));
-    const b = document.getElementById('dpCraft').getBoundingClientRect(), s = sc.getBoundingClientRect(), w1 = w();
-    sc.scrollTop = 0; await new Promise(r => setTimeout(r, 80));
-    return { w0, w1, back: w(), craftSeen: b.top >= s.top && b.bottom <= s.bottom + 1 };
-  });
-  check('scrolling down to crafting shrinks the card out of the way, and back up grows it again', fold.w1 <= 80 && fold.w1 < fold.w0 && fold.back === fold.w0 && fold.craftSeen, fold);
-  check('panel: name, rarity, level, short description', pan.name === 'Salt Ninja Star' && /Standard/i.test(pan.chips) && /Level 3/i.test(pan.chips) && pan.desc.length > 20 && pan.desc.length < 140, pan);
-  check('statistics with next level gains in green', /^Damage 60 ?\+6$/.test(pan.stats[0]) && pan.stats.some(s => /Cooldown 6 s/.test(s)), pan.stats);
-  check('upgrade progress: Lv 3 → 4, bar, 6 / 10 copies, upgrade locked', /Lv 3 Lv 4/.test(pan.lvs) && /^60(\.0)?%$/.test(pan.bar) && /6 \/ 10 copies/.test(pan.meta) && /4 more/.test(pan.meta) && pan.up, pan);
-  check('craft table: square atoms, Na 1 of 24, Cl 1 of 16', pan.rows[0] === tile(await MODELS(t.page), 11, 'Na', ' ') + ' Sodium Na 1 24' && pan.rows[1] === tile(await MODELS(t.page), 17, 'Cl', ' ') + ' Chlorine Cl 1 16' && pan.atile !== '50%', pan.rows);
-  check('sections in order: description, stats, upgrade, craft', JSON.stringify(pan.order.slice(2)) === JSON.stringify(['dp-sec', 'dp-sec dp-up', 'dp-sec dp-craft']), pan.order);
-  check('quantity 1 and "Craft 1 Copy"', pan.q === '1' && pan.btn === 'Craft 1 Copy');
-  await shot(t, '03-panel-owned');
-
-  const qs = async () => E(t.page, () => ({ q: document.getElementById('dpQ').textContent, n: [...document.querySelectorAll('.rq tbody .n')].map(e => e.textContent), short: [...document.querySelectorAll('.rq tbody tr.short')].map(r => r.dataset.m), btn: document.getElementById('dpCraft').textContent, dis: document.getElementById('dpCraft').disabled, per: document.getElementById('dpPer').textContent, red: getComputedStyle(document.querySelector('.rq tbody tr.short .n') || document.querySelector('.rq tbody .n')).color }));
-  await tap(t, '[data-q="1"]'); await tap(t, '[data-q="1"]');
-  let q = await qs();
-  check('+ twice: 3 copies, cost ×3, "Craft 3 Copies"', q.q === '3' && q.n.join() === '3,3' && q.btn === 'Craft 3 Copies' && !q.dis && /3 copies/.test(q.per), q);
-  await tap(t, '[data-q="max"]'); q = await qs();
-  check('MAX: the most you can afford (16, limited by Chlorine)', q.q === '16' && q.n.join() === '16,16' && !q.dis, q);
-  await tap(t, '[data-q="1"]'); await sleep(260); q = await qs();   // the red fades in over .2 s
-  check('one past MAX: Chlorine turns red and crafting is disabled', q.q === '17' && q.short.join() === 'Cl' && q.dis && q.red === 'rgb(210, 43, 58)', q);
-  await shot(t, '03b-panel-short');
-  for (let i = 0; i < 13; i++) await tap(t, '[data-q="-1"]');
-  q = await qs();
-  check('− back down to 4', q.q === '4' && q.short.length === 0 && !q.dis, q);
-  await tap(t, '#dpCraft'); await sleep(80);
-  const after = await E(t.page, () => ({ flying: document.querySelectorAll('.atile.fly').length, ob: { c: LF.ob.copies.spear, na: LF.ob.mats.Na, cl: LF.ob.mats.Cl }, saved: JSON.parse(localStorage.labfighters).ob.copies.spear,
-    meta: document.querySelector('.up-meta').innerText.replace(/\s+/g, ' '), ready: document.getElementById('dpBar').classList.contains('ready'), up: { dis: document.getElementById('dpUp').disabled, ready: document.getElementById('dpUp').classList.contains('ready') },
-    inv: document.querySelector('#inv .inv-i').textContent, cell: document.querySelector('.hcell[data-k="spear"] .hb').className, owned: [...document.querySelectorAll('.rq tbody .o')].map(e => e.textContent) }));
-  check('crafting 4: atoms fly into the construct', after.flying >= 4, after.flying);
-  check('inventory and progress update at once (and are saved)', after.ob.c === 10 && after.ob.na === 20 && after.ob.cl === 12 && after.saved === 10 && after.inv === tile(await MODELS(t.page), 11, 'Na') + '20' && after.owned.join() === '20,12' && /10 \/ 10/.test(after.meta), after);
-  check('enough copies: bar turns green, Upgrade becomes prominent, card glows', after.ready && !after.up.dis && after.up.ready && /ready/.test(after.cell), after);
-  await sleep(700);
-  await shot(t, '03c-panel-ready');
-  // two spare copies, then upgrade: the spare ones carry over
-  await tap(t, '[data-q="-1"]'); await tap(t, '[data-q="-1"]'); await tap(t, '#dpCraft'); await sleep(100);
+  let pan = await panelInfo(t.page);
+  check('the panel fits on one screen above the bar: nothing in it scrolls', pan.dp.t >= 0 && pan.box.b <= pan.nav.t + 0.5 && pan.boxOver <= 0 && pan.over.every(o => o <= 0) && pan.clones === 0 && !pan.artHidden, pan);
+  check('the construct stands over the panel\'s top edge, centred', pan.hero.t < pan.box.t && pan.hero.b > pan.box.t && Math.abs(pan.hero.l + pan.hero.w / 2 - (pan.box.l + pan.box.w / 2)) < 2, { hero: pan.hero, box: pan.box });
+  check('top left: the card in a gold hexagon, its cooldown (6) on a purple drop at its corner', pan.art.l - pan.box.l < 30 && pan.art.t - pan.box.t < 40 && pan.drop.l < pan.art.l + pan.art.w * 0.25 && pan.drop.t < pan.art.t + pan.art.h * 0.2 && pan.dropT === '6' && /247, 201, 72/.test(pan.gold) && /192, 68, 239/.test(pan.dropBg), pan);
+  check('under the card: its copies toward the next level, 3/10 and still blue', pan.bar && pan.bar.t === '3/10' && !pan.bar.ready && !pan.bar.arrow && /^30(\.0)?%$/.test(pan.bar.w) && pan.bar.r.t >= pan.art.b - 1 && Math.abs(pan.bar.r.l + pan.bar.r.w / 2 - (pan.art.l + pan.art.w / 2)) < 3, pan.bar);
+  check('top right: the big name, "Level 3" under it, then Rarity and Type side by side', pan.name === 'Salt Ninja Star' && pan.nameR.l > pan.art.r && pan.lv === 'Level 3' && pan.lvR.t >= pan.nameR.b - 2 && JSON.stringify(pan.chips) === '["RARITY Standard","TYPE Projectile"]' && Math.abs(pan.chipR[0].t - pan.chipR[1].t) < 1 && pan.chipR[0].r <= pan.chipR[1].l && pan.chipR[0].t >= pan.lvR.b - 1, pan);
+  check('a red ✕ at the panel\'s top right', pan.x.r > pan.box.r - 20 && pan.x.t < pan.box.t + 10 && /224, 40, 58/.test(pan.xBg), pan.x);
+  check('the middle: a framed pager of three pages, on the construct in action', JSON.stringify(pan.pages) === '["In action","Statistics","Atoms"]' && pan.dots.join() === 'true,false,false' && pan.shown === 0 && pan.cast === 'Draw ^, then flick' && pan.anims >= 2 && pan.frame.t > pan.art.b && pan.frame.b < pan.footR.t + 1, pan);
+  check('the bottom: Upgrade with its coin cost, greyed, and the atoms it\'s short of', pan.up && pan.up.t === 'Upgrade 200' && pan.up.off && /Needs 7 more Cl/.test(pan.foot) && pan.footR.b <= pan.box.b && !pan.qty, pan);
+  const starH = pan.hero.h;
   await tap(t, '#dpUp'); await sleep(120);
-  const up = await E(t.page, () => ({ lv: LF.ob.lvl.spear, c: LF.ob.copies.spear, chips: document.getElementById('dpChips').innerText, pop: document.querySelector('#dpArt .pop')?.textContent, glow: document.getElementById('dpArt').classList.contains('lvup'),
-    craft: !!document.getElementById('dpCraft'), meta: document.querySelector('.up-meta').innerText.replace(/\s+/g, ' '), stat: document.querySelector('.sg div').innerText.replace(/\s+/g, ' ') }));
-  check('upgrade: level 4 (max), glow and level pop', up.lv === 4 && /Level 4/i.test(up.chips) && up.pop === 'Level 4!' && up.glow, up);
-  check('excess copies preserved after upgrading', up.c === 2 && /2 spare copies/.test(up.meta), up);
-  check('at max level: no crafting, stats without gains', !up.craft && up.stat === 'Damage 66', up);
+  check('tapping Upgrade while short says what\'s missing and changes nothing', await E(t.page, () => LF.ob.lvl.spear === 3 && LFProgress.coins() === 5000 && LF.ob.mats.Na === 20 && /Needs 7 more Cl/.test(document.getElementById('toast').textContent)));
+  await shot(t, '03-panel-owned');
+  // swipe the pager to the statistics, tap the dot for the atoms
+  const pr = await rect(t.page, '#dpSc');
+  await swipe(t, pr.x + pr.w * 0.8, pr.cy, pr.x + pr.w * 0.15, pr.cy, 200); await sleep(700);
+  pan = await panelInfo(t.page);
+  check('swiping the pager shows the statistics, and the dots follow', pan.shown === 1 && pan.dots.join() === 'false,true,false', { shown: pan.shown, dots: pan.dots });
+  check('statistics: a short description, the next level\'s gains in green', pan.descShown && pan.desc.length > 20 && pan.desc.length < 160 && /^Damage 60 ?\+6$/.test(pan.stats[0]) && pan.stats.some(s => /Cooldown 6 s/.test(s)), { desc: pan.desc, shown: pan.descShown, stats: pan.stats });
+  await tap(t, '#dpDots [data-pg="2"]'); await sleep(700);
+  pan = await panelInfo(t.page);
+  const M = await MODELS(t.page);
+  check('the third page: what Level 4 takes (10 copies: 10 Na, 10 Cl) against what you hold, Chlorine short in red', pan.shown === 2 && pan.dots[2] === 'true' && pan.rcHead === 'Level 4 takes 10 copies' && pan.rows[0] === tile(M, 11, 'Na', ' ') + ' Sodium Na 10 20' && pan.rows[1] === tile(M, 17, 'Cl', ' ') + ' Chlorine Cl 10 3' && pan.short.join() === 'Cl' && /A copy is 1 Na \+ 1 Cl\. Your atoms make 3 copies\./.test(pan.rcNote) && !pan.qty, pan);
+  await shot(t, '03a-panel-atoms');
+  await tap(t, '#dpX'); await sleep(450);
+
+  // more Chlorine (a case, say): the star's copies are ready
+  await E(t.page, () => { LF.ob.mats.Cl = 22; LF.openBuild(); });
+  await tap(t, '.hcell[data-k="spear"] .hex'); await sleep(450);
+  await tap(t, '#dpDots [data-pg="2"]'); await sleep(700);
+  pan = await panelInfo(t.page);
+  const spR = await cardOf(t.page, 'spear');
+  check('enough atoms: 20/10 turns green with an arrow, Upgrade lights up, the card glows, nothing short', pan.bar.t === '20/10' && pan.bar.ready && pan.bar.arrow && !pan.up.off && pan.up.ready && /Level 4 is ready/.test(pan.foot) && pan.short.length === 0 && /ready/.test(spR.cls), { bar: pan.bar, up: pan.up, foot: pan.foot, cell: spR.cls });
+  await sleep(500);
+  await shot(t, '03c-panel-ready');
+  await tap(t, '#dpUp'); await sleep(80);
+  const flying = await E(t.page, () => document.querySelectorAll('.atile.fly').length);
+  await sleep(100);
+  const up = await E(t.page, () => ({ lv: LF.ob.lvl.spear, na: LF.ob.mats.Na, cl: LF.ob.mats.Cl, coins: LFProgress.coins(), saved: JSON.parse(localStorage.labfighters), text: document.getElementById('dpLv').textContent, pop: document.querySelector('#dpArt .pop')?.textContent, glow: document.getElementById('dpArt').classList.contains('lvup') }));
+  check('upgrade: its 10 copies\' atoms stream into the card', flying >= 2, flying);
+  check('it spends 10 Na, 10 Cl and 200 coins: level 4 (max), glow and level pop, all saved', up.lv === 4 && up.na === 10 && up.cl === 12 && up.coins === 4800 && up.saved.ob.lvl.spear === 4 && up.saved.ob.mats.Na === 10 && up.saved.pro.coins === 4800 && !('copies' in up.saved.ob) && up.text === 'Level 4' && up.pop === 'Level 4!' && up.glow, { ...up, saved: undefined });
+  pan = await panelInfo(t.page);
+  check('at max level: "Card is at Max Level", no Upgrade, no progress bar, stats without gains', pan.foot === 'Card is at Max Level' && !pan.up && !pan.bar && pan.stats[0] === 'Damage 66' && pan.rcHead === 'Atoms' && pan.short.length === 0 && pan.over.every(o => o <= 0), pan);
   await sleep(900);
+  await shot(t, '03d-panel-max');
 
   // close: back into its place
   await tap(t, '#dpX'); await sleep(60);
   const cl = await E(t.page, () => ({ closing: document.getElementById('dpWrap').className, clone: document.querySelectorAll('.flyhex').length }));
   await sleep(400);
-  const cl2 = await E(t.page, () => ({ hidden: document.getElementById('dpWrap').hidden, lifted: document.querySelectorAll('.hcell.lifted').length, badge: document.querySelector('.hcell[data-k="spear"] .hb').textContent }));
-  check('closing flies the card back into the honeycomb', cl.closing === 'closing' && cl.clone === 1 && cl2.hidden && cl2.lifted === 0 && cl2.badge === 'Lv 4', { cl, cl2 });
+  sp = await cardOf(t.page, 'spear');
+  const cl2 = await E(t.page, () => ({ hidden: document.getElementById('dpWrap').hidden, lifted: document.querySelectorAll('.hcell.lifted').length }));
+  check('closing flies the card back into the honeycomb, now Lv 4 with a gold Max bar', cl.closing === 'closing' && cl.clone === 1 && cl2.hidden && cl2.lifted === 0 && sp.lv === 'Lv 4' && /max/.test(sp.cls) && sp.t === 'Max' && sp.atoms.length === 0, { cl, cl2, sp });
+
+  // atoms are shared: upgrading the Rubber Hand spends Hydrogen, and the crawler's copies shrink with it
+  await tap(t, '.hcell[data-k="hand"] .hex'); await sleep(450);
+  pan = await panelInfo(t.page);
+  check('the Ninja Star stands smaller over the panel than the others', starH < pan.hero.h * 0.75, { starH, handH: pan.hero.h });
+  check('the hand: 2/2 (14 C and 24 H, less the bomb blueprint\'s 4 C and 6 H, make 2), Upgrade 50', pan.bar.t === '2/2' && pan.bar.ready && pan.up.t === 'Upgrade 50' && pan.up.ready, pan);
+  await tap(t, '#dpUp'); await sleep(300);
+  await tap(t, '#dpX'); await sleep(450);
+  const cr = await cardOf(t.page, 'crawler'), hd = await E(t.page, () => ({ lv: LF.ob.lvl.hand, C: LF.ob.mats.C, H: LF.ob.mats.H }));
+  check('after the hand\'s upgrade (10 C, 16 H) the crawler\'s bar drops from 6/4 to 2/4 and turns blue', hd.lv === 2 && hd.C === 4 && hd.H === 8 && cr.t === '2/4' && !cr.ok, { hd, cr });
 
   // blueprint → manufactured
   await tap(t, '.hcell[data-k="ball"] .hex'); await sleep(450);
-  const bp = await E(t.page, () => ({ chips: document.getElementById('dpChips').innerText, art: !!document.querySelector('#dpArt .hx.st-bp'), rows: [...document.querySelectorAll('.rq tbody tr')].map(r => r.innerText.replace(/\s+/g, ' ')), btn: document.getElementById('dpMake')?.textContent, dis: document.getElementById('dpMake')?.disabled, up: !!document.getElementById('dpUp'), stats: document.querySelectorAll('.sg div').length }));
-  check('blueprint panel: recipe with owned atoms and a Craft Construct button', /Blueprint/i.test(bp.chips) && bp.art && bp.rows.join('|') === `${tile(await MODELS(t.page), 6, 'C', ' ')} Carbon C 4 22|${tile(await MODELS(t.page), 1, 'H', ' ')} Hydrogen H 6 22` && bp.btn === 'Craft Construct' && !bp.dis && !bp.up && bp.stats > 0, bp);
+  const bp = await panelInfo(t.page);
+  const bpArt = await E(t.page, () => !!document.querySelector('#dpArt .hx.st-bp'));
+  check('blueprint panel: recipe with owned atoms and a Craft Construct button', bp.lv === 'Blueprint' && bpArt && bp.rows.join('|') === `${tile(M, 6, 'C', ' ')} Carbon C 4 4|${tile(M, 1, 'H', ' ')} Hydrogen H 6 8` && bp.make === 'Craft Construct' && !bp.up && !bp.bar && bp.stats.length > 0, bp);
   await shot(t, '04-panel-blueprint');
   await tap(t, '#dpMake'); await sleep(600);
   const mk = await E(t.page, () => ({ dissolve: !!document.querySelector('#dpArt .hx.dissolve'), own: LF.ob.own.ball, mats: [LF.ob.mats.C, LF.ob.mats.H], cell: document.querySelector('.hcell[data-k="ball"]').className }));
-  check('Craft Construct: blueprint overlay dissolves, construct is yours at once', mk.dissolve && mk.own === 1 && mk.mats.join() === '18,16' && /s-own/.test(mk.cell), mk);
+  check('Craft Construct: blueprint overlay dissolves, construct is yours at once', mk.dissolve && mk.own === 1 && mk.mats.join() === '0,2' && /s-own/.test(mk.cell), mk);
   await sleep(900);
-  const mk2 = await E(t.page, () => ({ chips: document.getElementById('dpChips').innerText, art: !!document.querySelector('#dpArt .hx.st-own'), meta: document.querySelector('.up-meta')?.innerText.replace(/\s+/g, ' '), toast: document.getElementById('toast').textContent, craft: !!document.getElementById('dpCraft') }));
-  check('…then the panel turns into the owned view (Level 1, copies 0 / 2, crafting)', /Level 1/i.test(mk2.chips) && mk2.art && /0 \/ 2 copies/.test(mk2.meta) && mk2.craft, mk2);
+  const mk2 = await panelInfo(t.page);
+  check('…then the panel turns into the owned view (Level 1, copies 0/2, Upgrade 50 and the atoms short)', mk2.lv === 'Level 1' && mk2.bar && mk2.bar.t === '0/2' && mk2.up && mk2.up.t === 'Upgrade 50' && mk2.up.off && /Needs 8 more C and 10 more H/.test(mk2.foot) && !mk2.qty, mk2);
   await shot(t, '04b-panel-made');
   await tap(t, '.nv[data-go="build"]'); await sleep(400);
   check('tapping the Lab button again closes the panel', await E(t.page, () => document.getElementById('dpWrap').hidden && !LF.panel.k));
@@ -295,8 +326,8 @@ if (want(4)) {
   check('the guide points at the blueprint to manufacture', /Rubber Hand/.test(lk.note) && lk.st.hand.includes('guide'), lk.note);
   await shot(t, '06-lab-states');
   await tap(t, '.hcell[data-k="laser"] .hex'); await sleep(450);
-  const lp = await E(t.page, () => ({ chips: document.getElementById('dpChips').innerText, steps: [...document.querySelectorAll('.steps li')].map(l => [l.className, l.innerText.replace(/\s+/g, ' ')]), btns: [...document.querySelectorAll('#dpSc button')].length, stats: document.querySelectorAll('.sg').length }));
-  check('locked panel explains exactly how to unlock it', /Locked/i.test(lp.chips) && lp.steps.length === 3 && lp.steps[0][0] === 'now' && /training game 3 of 5: the Rubber Hand/.test(lp.steps[0][1]) && /chest at Home/.test(lp.steps[1][1]) && /1 Carbon \+ 2 Oxygen/.test(lp.steps[2][1]), lp.steps);
+  const lp = await E(t.page, () => ({ lv: document.getElementById('dpLv').textContent, foot: document.getElementById('dpFoot').innerText, steps: [...document.querySelectorAll('.steps li')].map(l => [l.className, l.innerText.replace(/\s+/g, ' ')]), btns: [...document.querySelectorAll('#dpSc button, #dpFoot button')].length, stats: document.querySelectorAll('.sg').length }));
+  check('locked panel explains exactly how to unlock it', lp.lv === 'Locked' && /Win training game 3 for its blueprint/.test(lp.foot) && lp.steps.length === 3 && lp.steps[0][0] === 'now' && /training game 3 of 5: the Rubber Hand/.test(lp.steps[0][1]) && /chest at Home/.test(lp.steps[1][1]) && /1 Carbon \+ 2 Oxygen/.test(lp.steps[2][1]), lp.steps);
   check('locked panel has nothing to craft', lp.btns === 0, lp);
   await shot(t, '07-panel-locked');
   await tap(t, '#dpX'); await sleep(450);
@@ -311,7 +342,7 @@ if (want(4)) {
   await t.context.close();
 }
 
-// ---------- 5. the first chest → craft → upgrade → create, all in the panel ----------
+// ---------- 5. the first chest → upgrade with its atoms → create, all in the panel ----------
 if (want(5)) {
   const t = await open(CHEST1());
   check('a waiting chest opens on Home with its dot', await E(t.page, () => LF.scr === 'home' && !document.getElementById('crate').hidden));
@@ -322,22 +353,17 @@ if (want(5)) {
   check('the chest reveal hands out every reward, then Collect', await E(t.page, () => !document.getElementById('kitGo').hidden && LF.kit.K.seq.done.length === document.querySelectorAll('#kitLoot .loot').length));
   await tap(t, '#kitGo');
   await t.page.waitForFunction(() => document.getElementById('kit').hidden, null, { timeout: 3000 }); await sleep(300);
-  const c = await E(t.page, () => ({ step: LF.ob.step, go: document.getElementById('hmGo').textContent, dot: !document.getElementById('nvLab').hidden }));
-  check('chest opened: Craft cards, and the Lab button has a dot', c.step === 'craft' && c.go === 'Craft cards' && c.dot, c);
+  const c = await E(t.page, () => ({ step: LF.ob.step, go: document.getElementById('hmGo').textContent, dot: !document.getElementById('nvLab').hidden, loot: !document.getElementById('loot').hidden }));
+  check('chest opened: its atoms listed, Upgrade cards, and the Lab button has a dot', c.step === 'upgrade' && c.go === 'Upgrade cards' && c.dot && c.loot, c);
   await tap(t, '#hmGo'); await sleep(400);
-  const g = await E(t.page, () => ({ scr: LF.scr, note: document.getElementById('bdN').textContent, guide: document.querySelector('.hcell.guide')?.dataset.k }));
-  check('Craft cards opens the Lab, pointing at the Salt Ninja Star', g.scr === 'build' && g.guide === 'spear' && /Salt Ninja Star/.test(g.note), g);
+  const g = await E(t.page, () => ({ scr: LF.scr, note: document.getElementById('bdN').textContent, guide: document.querySelector('.hcell.guide')?.dataset.k, bar: document.querySelector('.hcell[data-k="spear"] .hbar')?.textContent }));
+  check('Upgrade cards opens the Lab, pointing at the Salt Ninja Star: its 2 Na and 2 Cl are the 2 copies it needs', g.scr === 'build' && g.guide === 'spear' && /Salt Ninja Star/.test(g.note) && g.bar === '2/2', g);
   await tap(t, '.hcell[data-k="spear"] .hex'); await sleep(450);
-  check('its Craft button pulses', await E(t.page, () => document.getElementById('dpCraft').classList.contains('pulse')));
-  await tap(t, '[data-q="max"]');
-  const mx = await E(t.page, () => document.getElementById('dpQ').textContent);
-  check('MAX keeps the Acid Crawler\'s atoms: 2 star copies', mx === '2', mx);
-  await tap(t, '#dpCraft'); await sleep(200);
-  const s1 = await E(t.page, () => ({ step: LF.ob.step, copies: LF.ob.copies.spear, up: document.getElementById('dpUp').classList.contains('ready') }));
-  check('two copies: the guide moves to the upgrade', s1.step === 'upgrade' && s1.copies === 2 && s1.up, s1);
+  const s1 = await E(t.page, () => ({ pulse: document.getElementById('dpUp').classList.contains('pulse'), ready: document.getElementById('dpUp').classList.contains('ready'), cost: document.querySelector('#dpUp small').textContent, crafting: !!document.querySelector('#dpCraft,#dpQ') }));
+  check('its Upgrade button pulses, free while training, with nothing to craft first', s1.pulse && s1.ready && s1.cost === 'Free' && !s1.crafting, s1);
   await tap(t, '#dpUp'); await sleep(300);
-  const s2 = await E(t.page, () => ({ step: LF.ob.step, lv: LF.ob.lvl.spear, toast: document.getElementById('toast').textContent }));
-  check('upgrade done: on to creating the Acid Crawler', s2.step === 'create' && s2.lv === 2 && /Acid Crawler/.test(s2.toast), s2);
+  const s2 = await E(t.page, () => ({ step: LF.ob.step, lv: LF.ob.lvl.spear, na: LF.ob.mats.Na, cl: LF.ob.mats.Cl, toast: document.getElementById('toast').textContent }));
+  check('upgrade done (its 2 Na and 2 Cl spent): on to creating the Acid Crawler', s2.step === 'create' && s2.lv === 2 && s2.na === 0 && s2.cl === 0 && /Acid Crawler/.test(s2.toast), s2);
   await tap(t, '#dpX'); await sleep(450);
   const gk = await E(t.page, () => document.querySelector('.hcell.guide')?.dataset.k);
   check('the guide moves to the crawler', gk === 'crawler', gk);
@@ -363,7 +389,6 @@ if (want(6)) {
   check('Lab scroll position kept across Home and back', Math.abs(back - max) < 1, { max, back });
   const cell = await E(t.page, () => { const c = [...document.querySelectorAll('.hcell[data-k]')].filter(e => { const r = e.getBoundingClientRect(); return r.top > 100 && r.bottom < innerHeight - 90; }).pop(); return c && c.dataset.k; });
   await tap(t, `.hcell[data-k="${cell}"] .hex`); await sleep(450);
-  if (await E(t.page, () => !!document.getElementById('dpCraft') && !document.getElementById('dpCraft').disabled)) { await tap(t, '#dpCraft'); await sleep(200); }
   await tap(t, '#dpX'); await sleep(450);
   const after = await E(t.page, () => document.getElementById('paneCards').scrollTop);
   check('closing a panel returns to the same collection scroll position', Math.abs(after - max) < 1, { cell, max, after });
@@ -384,8 +409,8 @@ if (want(8)) {
   const v4 = { v: 4, step: 'done', got: true, won: 5, opened: 5, mats: { Na: 3, Cl: 3, Si: 1, O: 2, H: 4, F: 1, C: 2, Ag: 0 }, copies: { spear: 1, wall: 3, crawler: 0, hand: 0, ball: 1, laser: 0, mirror: 0 }, lvl: { spear: 2, wall: 2, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1 }, own: { crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1 } };
   const t = await open(v4);
   await tap(t, '.nv[data-go="build"]'); await sleep(400);
-  const s = await E(t.page, () => ({ n: document.querySelectorAll('.hcell.s-own').length, wall: document.querySelector('.hcell[data-k="wall"] .hb').textContent, copies: LF.ob.copies.wall, mats: LF.ob.mats.Na }));
-  check('a v4 save loads into the new Lab unchanged', s.n === 7 && s.wall === 'Lv 2' && s.copies === 3 && s.mats === 3, s);
+  const s = await E(t.page, () => ({ v: LF.ob.v, n: document.querySelectorAll('.hcell.s-own').length, wall: document.querySelector('.hcell[data-k="wall"] .hb b').textContent, bar: document.querySelector('.hcell[data-k="wall"] .hbar').textContent, copies: LF.ob.copies, Na: LF.ob.mats.Na, Si: LF.ob.mats.Si }));
+  check('a v4 save loads into the new Lab, its crafted copies turned back into their atoms (1 star: +1 Na; 3 walls: +3 Si)', s.v === 8 && s.n === 7 && s.wall === 'Lv 2' && s.copies === undefined && s.Na === 4 && s.Si === 4 && s.bar === '4/4', s);
   check('no errors with an old save', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
@@ -399,10 +424,11 @@ if (want(9)) for (const vp of [{ width: 320, height: 568 }, { width: 375, height
   const lab = await E(t.page, () => { const n = document.getElementById('nav').getBoundingClientRect(), comb = document.getElementById('cardsL').getBoundingClientRect(), cells = [...document.querySelectorAll('.hcell')].map(c => c.getBoundingClientRect()), ws = [...document.querySelectorAll('.nv')].map(b => Math.round(b.getBoundingClientRect().width));
     return { ox: document.documentElement.scrollWidth - innerWidth, nav: n.bottom <= innerHeight && n.left >= 0 && n.right <= innerWidth, fit: cells.every(r => r.left >= comb.left - 0.5 && r.right <= comb.right + 0.5), w: Math.round(cells[0].width), ws }; });
   await tap(t, '.hcell[data-k="crawler"] .hex'); await sleep(450);
-  const pan = await E(t.page, () => { const d = document.getElementById('dp').getBoundingClientRect(), n = document.getElementById('nav').getBoundingClientRect(), sc = document.getElementById('dpSc'); return { top: d.top, above: d.bottom <= n.top + 0.5, left: d.left, right: d.right, scrolls: sc.scrollHeight > sc.clientHeight, vw: innerWidth }; });
+  const pan = await E(t.page, () => { const d = document.querySelector('.dp-box').getBoundingClientRect(), h = document.getElementById('dpHero').getBoundingClientRect(), n = document.getElementById('nav').getBoundingClientRect(), b = document.querySelector('.dp-box');
+    return { top: h.top, above: d.bottom <= n.top + 0.5, left: d.left, right: d.right, vw: innerWidth, over: [b.scrollHeight - b.clientHeight, ...[...document.querySelectorAll('#dpSc .dp-page')].map(p => p.scrollHeight - p.clientHeight)], up: !!document.getElementById('dpUp') }; });
   check(`${tag}: Home button clear of the bar, no sideways overflow`, !home.over && home.ox === 0, home);
   check(`${tag}: Lab fits, bar inside the screen, items equal`, lab.ox === 0 && lab.nav && lab.fit && new Set(lab.ws).size === 1, lab);
-  check(`${tag}: panel on screen, above the bar`, pan.top >= 0 && pan.above && pan.left >= 0 && pan.right <= pan.vw, pan);
+  check(`${tag}: panel on one screen, above the bar, nothing in it scrolls`, pan.top >= 0 && pan.above && pan.left >= 0 && pan.right <= pan.vw && pan.over.every(o => o <= 0) && pan.up, pan);
   if (vp.width === 320) await shot(t, '08-panel-320');
   check(`${tag}: no errors`, t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
