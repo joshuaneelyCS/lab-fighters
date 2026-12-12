@@ -148,9 +148,9 @@ if (want(2)) {
   const cell = await E(t.page, () => { const c = document.querySelector('.hcell[data-k="battery"]'); return c && { cls: c.className }; });
   check('the Lab shows the battery as a blueprint', cell && /s-bp/.test(cell.cls), cell);
   await tap(t, '.hcell[data-k="battery"] .hex'); await sleep(450);
-  const bp = await E(t.page, () => ({ rows: [...document.querySelectorAll('.rq tbody tr')].map(r => r.innerText.replace(/\s+/g, ' ')), btn: document.getElementById('dpMake')?.textContent, dis: document.getElementById('dpMake')?.disabled,
+  const bp = await E(t.page, () => ({ rows: [...document.querySelectorAll('#dpFoot .dp-need li')].map(l => [l.dataset.m, l.querySelector('b').textContent, l.querySelector('small').textContent]), btn: document.getElementById('dpMake')?.textContent, dis: document.getElementById('dpMake')?.disabled,
     stats: [...document.querySelectorAll('.sg div')].map(d => d.innerText.replace(/\s+/g, ' ')), text: document.getElementById('dpWrap').innerText }));
-  check('its panel: recipe LiC₆ (1 Lithium + 6 Carbon), ready to craft', bp.rows.length === 2 && /Lithium/.test(bp.rows[0]) && /\b1\b/.test(bp.rows[0]) && /Carbon/.test(bp.rows[1]) && /\b6\b/.test(bp.rows[1]) && bp.btn === 'Craft Construct' && !bp.dis, bp.rows);
+  check('its panel: recipe LiC₆ (1 Lithium + 6 Carbon) beside Craft Construct, ready to craft', bp.rows.length === 2 && bp.rows[0][0] === 'Li' && /\/1$/.test(bp.rows[0][1]) && bp.rows[0][2] === 'Lithium' && bp.rows[1][0] === 'C' && /\/6$/.test(bp.rows[1][1]) && bp.rows[1][2] === 'Carbon' && bp.btn === 'Craft Construct' && !bp.dis, bp.rows);
   check('its stats and blurb say what it does', /Shock damage/.test(bp.stats.join('|')) && /Charge radius/.test(bp.stats.join('|')) && /\bZ\b/.test(bp.text) && /ionized/i.test(bp.text) && /walls never conduct/i.test(bp.text), { stats: bp.stats, text: bp.text.slice(0, 300) });
   await shot(t, 'battery-panel');
   await tap(t, '#dpMake'); await sleep(1600);
@@ -221,7 +221,7 @@ if (want(3)) {
     free('b'); LF.cast('b', 'spear', 155, H * 0.3);             // a waiting bot star just off the water: within reach
     free('b'); LF.mirror('b', 205, H * 0.22);                     // a bot mirror within jumping distance of that star, out of the water's reach
     free('b'); LF.hand('b', 330, H * 0.3);                        // far from all of it: safe
-    free('b'); LF.cast('b', 'wall', 140, H * 0.42);               // a wall across the water: never shocked
+    free('b'); LF.cast('b', 'wall', 178, H * 0.42);               // a wall right beside the water, touching it: never shocked (one across it cuts the water: tests/mirror.test.mjs)
     free('b'); LF.mirror('b', 250, H * 0.45);                     // beside that wall only: the wall mustn't carry it
     free('p'); LF.cast('p', 'spear', 132, H * 0.6);               // your own waiting star, by the water: shocked too
     const before = { shots: G.shots.length, mirrors: G.mirrors.length, hands: G.hands.length, walls: G.b.walls.length, hp: [G.p.hp, G.b.hp] };

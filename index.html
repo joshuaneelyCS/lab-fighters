@@ -136,10 +136,12 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .chip[hidden]{display:none}
 .hm-mid{display:grid;align-content:center;justify-items:center;gap:4px;text-align:center;min-height:0}
 #hmS{margin:2px 0 8px;max-width:320px;color:var(--dim);font-size:15px;text-wrap:pretty}
+#home #hmT,#home #hmS{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}   /* the training home shows just the robot: its words are for screen readers */
+#home .hm-bot{position:absolute;left:0;right:0;top:min(calc(var(--feet, 62%) + 16px), calc(100% - var(--navsp) - 170px));bottom:var(--navsp);align-content:center;padding-bottom:4px}   /* on the floor, halfway between the robot's feet and the menu */
 #hmStage{position:relative;display:grid;place-items:center;width:100%;min-height:min(250px,36vh)}
 #hmStage>*{grid-area:1/1}
 /* upright screens: the waiting chest sits lower, at the robot's feet, so the robot (HOMEBOT) stands behind it, looking out */
-@media (orientation:portrait){#hmStage:has(>#crate:not([hidden])),#hmStage:has(>#crate:not([hidden]))~#hmTip{top:clamp(0px,9vh,84px)}#hmTip{position:relative}}
+@media (orientation:portrait){#home #hmStage:has(>#crate:not([hidden])){position:absolute;left:0;right:0;top:calc(var(--visor, 40%) + 6px);min-height:0}#home #hmStage:has(>#crate:not([hidden]))~#hmTip{position:absolute;left:0;right:0;top:calc(var(--visor, 40%) + 18px + min(230px,60vw) * .9)}}
 #rays{--rw:min(430px,112vw);position:absolute;left:calc(50% - var(--rw) / 2);top:calc(50% - var(--rw) / 2);width:var(--rw);height:var(--rw);border-radius:50%;background:repeating-conic-gradient(#ffcf8a 0 9deg,#ffcf8a00 9deg 24deg);-webkit-mask:radial-gradient(closest-side,#000 22%,#0000);mask:radial-gradient(closest-side,#000 22%,#0000);opacity:0;pointer-events:none}
 #rays.on{animation:rays 3s cubic-bezier(.2,.8,.3,1) forwards}
 @keyframes rays{0%{opacity:0;transform:scale(.3) rotate(0)}18%{opacity:1;transform:scale(1) rotate(12deg)}100%{opacity:.5;transform:scale(1.05) rotate(60deg)}}
@@ -316,20 +318,17 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .hb{position:absolute;left:50%;bottom:8.5%;transform:translateX(-50%);width:max-content;display:grid;justify-items:center;gap:3px;min-width:42%;max-width:60%;padding:4px 8px 5px;border-radius:calc(var(--cw) * .09);background:#0b1c26c7;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:inset 0 0 0 1px #ffffff2e,0 3px 10px #0006;color:#fff;font:800 max(11px,calc(var(--cw) * .118))/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;pointer-events:none}
 .hb b{display:flex;align-items:center;gap:3px;font:inherit}
 .hb svg{width:1.1em;height:1.1em}
-.hb .hr{display:flex;align-items:center;gap:4px;width:100%;white-space:nowrap}
+.hb .hr{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;white-space:nowrap}
 .hb .hbar{position:relative;flex:1 0 auto;display:flex;align-items:center;justify-content:center;gap:1px;min-width:3.2em;height:1.32em;padding:0 4px;border-radius:.42em;background:#ffffff26;box-shadow:inset 0 1px 2px #0006;overflow:hidden;font-style:normal}
 .hb .hbar::before{content:"";position:absolute;inset:0 auto 0 0;width:calc(var(--p,0) * 100%);border-radius:inherit;background:linear-gradient(#73e4f7,#1fa6d4)}   /* blue: copies toward the next level */
 .hb .hbar.ok::before{background:linear-gradient(#86f7a6,#25b95a);box-shadow:0 0 8px #3ee27a}   /* green: enough to upgrade */
 .hb .hbar.max::before{width:100%;background:linear-gradient(#ffe28a,#f0a93a);box-shadow:0 0 6px #ffd36a}
 .hb .hbar em,.hb .hbar svg{position:relative;font-style:normal;font-size:.9em;color:#fff;text-shadow:0 1px 0 #0009,0 0 3px #0008}
 .hb .hbar.ok svg{width:.95em;height:.95em;color:#fff;filter:drop-shadow(0 1px 0 #0a5a2a)}
-.hb .ha{display:flex;align-items:center;justify-content:center;gap:6px;letter-spacing:0;font-size:.86em;color:#d8e6ee}
-.hb .ha>span{display:inline-flex;align-items:center;gap:1px}
-.hb .ha .ab{width:1.35em;height:1.35em}
-.hb .ha .lo{color:#ffb4a8}
 .hb.ready{box-shadow:inset 0 0 0 1.5px #6ef59a,0 0 14px #3ee27a99;animation:ready 1.6s ease-in-out infinite}
 .hb.ready svg{color:#7dfca6}
-.hb.own{min-width:66%;max-width:96%;padding-inline:6px}
+.hb.own{max-width:96%;padding-inline:8px}
+.hb .hbar.go{--p:1;flex:none;min-width:1.7em;padding:0 3px}   /* green: it can be upgraded now */
 .hb.bp{max-width:94%;padding-inline:7px;letter-spacing:.02em;font-size:max(10px,calc(var(--cw) * .102));background:#0e5a96d9;box-shadow:inset 0 0 0 1px #9fe6ff66,0 3px 10px #0005}
 .hb.bp.ready{box-shadow:inset 0 0 0 1.5px #9ff0ff,0 0 14px #56e4f6aa;animation:ready 1.6s ease-in-out infinite}
 .hb.lk{max-width:80%;background:#0b1218d1;color:#c9d6de}
@@ -381,9 +380,6 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .dp-art::before{content:"";position:absolute;inset:-5%;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(160deg,#fff6c4,#f7c948 30%,#b97a12 55%,#ffe58a 75%,#a8680c)}   /* the gold frame */
 .dp-art.hide .hx{visibility:hidden}
 .dp-art .hx{z-index:1}
-.dp-drop{position:absolute;z-index:2;left:-8%;top:-6%;width:34%;aspect-ratio:1;display:grid;place-items:center;padding-top:8%;border-radius:50% 0 50% 50%;transform:rotate(-45deg);background:radial-gradient(circle at 35% 30%,#f3b4ff,#c044ef 45%,#7a16b8);box-shadow:inset 0 0 0 2px #f6d2ff,0 0 0 2px #3c0b5c,0 3px 6px #0008}
-.dp-drop b{transform:rotate(45deg);font:800 clamp(15px,4.4vw,19px)/1 'Barlow Condensed',system-ui,sans-serif;text-shadow:0 1.5px 0 #3c0b5c,1px 0 0 #3c0b5c,-1px 0 0 #3c0b5c,0 -1px 0 #3c0b5c}
-.dp-drop small{display:none}
 /* under the card: its level, and its copies (the recipes your atoms make) toward the next level, green with an arrow once it is enough */
 .dp-prog{position:relative;width:100%;height:20px;border-radius:6px;background:#1a2333;box-shadow:inset 0 0 0 1.5px #0c121c,0 1px 0 #ffffff26;overflow:hidden;font:800 14px/20px 'Barlow Condensed',system-ui,sans-serif;text-align:center}
 .dp-prog i{position:absolute;inset:2px auto 2px 2px;max-width:calc(100% - 4px);border-radius:4px;background:linear-gradient(#7fd6ff,#2f8fe0);transition:width .55s cubic-bezier(.2,.8,.2,1)}
@@ -422,11 +418,17 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .dp-act .zap{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 3px #ffd84a,0 0 18px #ffd84a}
 /* page 2: statistics */
 .dp-st{display:grid;align-content:start;gap:7px;padding:10px 10px 20px}
-/* page 3: the recipe and the atoms you hold */
-.dp-rc{display:grid;align-content:start;gap:8px;padding:12px 12px 22px}
-.dp-rc h3{margin:0;font:800 13px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
-.dp-rc p{margin:0;font-size:13.5px;color:var(--dim)}
-/* the bottom: Upgrade with its coin cost, or Max Level */
+/* the bottom: a blueprint's recipe (each atom: what you have / what it takes) beside Craft Construct, Upgrade with its coin cost, or Max Level */
+.dp-need{display:grid;gap:6px;min-width:0;margin:0;padding:0;list-style:none}
+.dp-need li{display:flex;align-items:center;gap:8px}
+.dp-need .atile{flex:none;width:36px}
+.dp-need span{display:grid;gap:2px;min-width:0}
+.dp-need b{font:800 23px/1 'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#8fa1ba;text-shadow:0 2px 0 #0b1220}
+.dp-need b i{font-style:normal;color:#a5f37a}
+.dp-need li.short b i{color:#ff7a86}
+.dp-need small{overflow:hidden;font:700 11.5px/1 Barlow,system-ui,sans-serif;color:#9fb0c8;white-space:nowrap;text-overflow:ellipsis}
+.dp-need li.nudge{animation:nudge .45s ease-in-out}
+@keyframes nudge{20%,60%{transform:translateX(-4px)}40%,80%{transform:translateX(4px)}}
 .dp-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:58px;padding-top:12px}
 .dp-max{margin:0;font:800 clamp(20px,5.8vw,24px)/1.1 'Barlow Condensed',system-ui,sans-serif;text-shadow:0 2px 0 #0b1220,1.2px 0 0 #0b1220,-1.2px 0 0 #0b1220,0 -1.2px 0 #0b1220}
 .dp-why{margin:0;font:700 14px/1.25 Barlow,system-ui,sans-serif;color:#c9d6e6;text-wrap:balance}
@@ -465,15 +467,8 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .dp-act .clipgo{position:absolute;z-index:1;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;border:0;border-radius:50%;background:#17202fc4;color:#fff;font-size:22px;line-height:56px;text-indent:4px;cursor:pointer}
 .dp-act svg.stroke polyline{fill:none;stroke:#f2640f;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px #ff9a52)}
 .dp-act .beam.back{filter:hue-rotate(50deg) saturate(1.4)}
-.dp-rc .rq{margin:-4px 0}
-.dp-rc .rq td{padding:4px 8px;font-size:19px}
-.dp-rc .rq .atile{width:34px}
-.dp-rc .rq .at>span:last-child{font-size:14px}
-.dp-rc .steps{gap:5px}
-.dp-rc .steps li{padding:6px 10px;font-size:13px;line-height:1.25}
-.dp-rc .steps li::before{width:24px;height:24px}
 .dp-why.go{color:#a5f37a;font-weight:800}
-.dp-st,.dp-rc{container-type:size}
+.dp-st{container-type:size}
 @media (max-height:620px){   /* a short screen: a smaller construct, card and gaps, so the pager keeps its room */
   #dp{--hero:clamp(52px,11vh,72px)}
   .dp-box{gap:8px;padding:10px 12px 10px}
@@ -481,47 +476,17 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
   .dp-id h2{font-size:clamp(21px,6.4vw,26px)}
   .dp-chips{margin-top:4px}
   .dp-foot{min-height:50px;padding-top:8px}
+  .dp-need{gap:4px}
+  .dp-need .atile{width:30px}
+  .dp-need b{font-size:20px}
   .dp-go{min-height:50px;padding-block:4px 6px;font-size:19px}
 }
 @container (max-height:170px){.dp-st .dp-desc{display:none}}   /* a short pager (a small phone): the description makes room for the stats */
-@container (max-height:236px){   /* ...and the atoms table's header for its rows */
-  .dp-rc .rq thead{display:none}
-  .dp-rc{gap:6px}
-  .dp-rc .rq{margin:0}
-  .dp-rc .rq td{padding:2px 8px;font-size:17px}
-  .dp-rc .rq .atile{width:28px}
-  .dp-rc .steps li{padding:4px 8px;font-size:12px}
-}
 @container (max-height:170px){
-  .dp-rc h3,.dp-rc>p,.dp-rc .rq .at>span:last-child{display:none}
-  .dp-rc{padding-top:6px;gap:4px}
-  .dp-rc .rq{border-spacing:0 3px}
-  .dp-rc .rq td{padding:1px 8px}
-  .dp-rc .rq td small{display:none}
   .dp-st .sg div{padding:4px 6px}
   .dp-st .sg b{font-size:15px}
 }
-.rq{width:100%;border-collapse:separate;border-spacing:0 6px;margin:-6px 0}
-.rq th{padding:0 8px;font:700 11.5px/1 Barlow,system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#7b8d95;text-align:right}
-.rq th:first-child{padding-left:2px;text-align:left}
-.rq td{padding:6px 8px;background:#f1f6f8;font:800 21px/1 'Barlow Condensed',system-ui,sans-serif;text-align:right;font-variant-numeric:tabular-nums;transition:background .2s,color .2s}
-.rq td:first-child{width:100%;padding-left:6px;border-radius:12px 0 0 12px;text-align:left}
-.rq td:last-child{padding-right:12px;border-radius:0 12px 12px 0}
-.rq td small{display:block;margin-top:2px;font:600 11px/1 Barlow,system-ui,sans-serif;color:var(--dim)}
-.rq .at{display:flex;align-items:center;gap:10px}
-.rq .atile{width:40px}
-.rq .at>span:last-child{display:grid;gap:2px;font:700 15px/1.1 Barlow,system-ui,sans-serif}
-.rq .at small{margin:0;font-size:12px}
-.rq tr.short td{background:#fdecee}
-.rq tr.short td.n,.rq tr.short td.o{color:#d22b3a}
 .keep{margin:0;font-size:13px;color:var(--dim)}
-.steps{margin:0;padding:0;list-style:none;display:grid;gap:8px;counter-reset:s}
-.steps li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:#f1f6f8;font-size:14.5px;line-height:1.3;counter-increment:s}
-.steps li::before{content:counter(s);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1.5px #b9c9cf;color:var(--dim);font:800 15px/1 'Barlow Condensed',system-ui,sans-serif}
-.steps li.done{color:var(--dim)}
-.steps li.done::before{content:"\2713";background:var(--ok);box-shadow:none;color:#fff}
-.steps li.now{background:#fff4ec;box-shadow:inset 0 0 0 1.5px #f2640f59}
-.steps li.now::before{background:#f2640f;box-shadow:none;color:#fff}
 .need-row{display:flex;flex-wrap:wrap;gap:12px}
 .need-row>span{display:inline-flex;align-items:center;gap:6px;font:800 19px/1 'Barlow Condensed',system-ui,sans-serif;color:var(--dim)}
 .need-row .atile{width:34px}
@@ -758,7 +723,7 @@ window.LOAD = (() => {
       <div class="dp-box">
         <button id="dpX" class="dp-x" type="button" aria-label="Close"><svg aria-hidden="true"><use href="#i-x"/></svg></button>
         <div class="dp-head">
-          <div class="dp-por"><div class="dp-art" id="dpArt"></div><span class="dp-drop" id="dpDrop"></span><div class="dp-prog" id="dpBar" hidden></div></div>
+          <div class="dp-por"><div class="dp-art" id="dpArt"></div><div class="dp-prog" id="dpBar" hidden></div></div>
           <div class="dp-id"><h2 id="dpName"></h2><p class="dp-lv" id="dpLv"></p><div class="dp-chips" id="dpChips"></div></div>
         </div>
         <div class="dp-pg"><div class="dp-pages" id="dpSc"></div><div class="dp-dots" id="dpDots" role="tablist" aria-label="Pages"></div></div>
@@ -954,7 +919,7 @@ void main() {
   const rnd = (a, b) => a + Math.random() * (b - a);
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // ---- where it stands: the painting's robot, in the painting's pixels ----
-  const PIC = [941, 1672], BOX = [300, 560, 650, 1060], FEET = [469, 1030.5], K = 8.8, TURN = 0.4875, CAM = {D: 230, h: 13};
+  const PIC = [941, 1672], BOX = [300, 560, 650, 1060], FEET = [469, 1030.5], VISOR = 720, K = 8.8, TURN = 0.4875, CAM = {D: 230, h: 13};
   const BODY = [335, 575, 605, 1040];   // the robot itself, head to feet: tapping it opens your rewards (#botTap)
   // ---- how it idles ----
   const A = {
@@ -992,12 +957,14 @@ void main() {
     P.body = Q.body; P.sway = 0.012 * Math.sin(2 * Math.PI * t / 9.3);
     P.armL = 0.018 * Math.sin(0.8 * t + 1); P.armR = 0.018 * Math.sin(0.7 * t + 3);
   }
-  function spot() {                 // where the painted robot is on screen (the painting is there with or without WebGL): #botTap goes over it
+  function spot() {                 // where the painted robot is on screen (the painting is there with or without WebGL): #botTap goes over it, and the home lays out round its visor and feet
     const W = wrap.clientWidth, H = wrap.clientHeight; if (!W || !H) return;
     const s = Math.max(W / PIC[0], H / PIC[1]), ox = (W - PIC[0] * s) * 0.5, oy = (H - PIC[1] * s) * 0.45;   // as .hm-bg img
     const st = wrap.parentNode.style, px = v => v.toFixed(1) + 'px';
     st.setProperty('--botx', px(ox + BODY[0] * s)); st.setProperty('--boty', px(oy + BODY[1] * s));
     st.setProperty('--botw', px((BODY[2] - BODY[0]) * s)); st.setProperty('--both', px((BODY[3] - BODY[1]) * s));
+    st.setProperty('--visor', (oy + VISOR * s).toFixed(1) + 'px');   // a waiting chest stands just below it
+    st.setProperty('--feet', (oy + FEET[1] * s).toFixed(1) + 'px');   // the home's button goes on the floor below them
   }
   function place() {                // the canvas over the painting's BOX, wherever object-fit: cover puts the painting
     const W = wrap.clientWidth, H = wrap.clientHeight;
@@ -1160,7 +1127,7 @@ const CARDS = {
   laser: {name: 'Laser Cannon', short: 'Laser', formula: 'CO₂', need: {C: 1, O: 2}, stat: 'Damage', lv: [90, 99, 108, 120], cd: 14, charge: 5, width: 14, range: 2, show: 0.55, aim: 85, reflect: 1},
   // charge: seconds from aiming to firing; width: the beam's width (arena units; what it touches is judged by it); range: how far the beam reaches, out and back together, in arena heights;
   // show: seconds it stays on screen afterwards (it does nothing more); aim: widest it can be aimed from straight ahead (degrees); reflect: the most times a shot can be turned back (a CO₂ laser)
-  mirror: {name: 'Mirror', short: 'Mirror', formula: 'Ag', need: {Ag: 1}, stat: 'Width', lv: [70, 76, 82, 90], cd: 6, uses: 1},
+  mirror: {name: 'Mirror', short: 'Mirror', formula: 'Ag', need: {Ag: 1}, stat: 'Width', lv: [70, 76, 82, 90], cd: 6, uses: 1, turn: 70},   // turn: how far (degrees) a drag can turn it either way from level
   // uses: beams it turns back before it is gone (a silvered mirror)
   bear: {name: 'Water Bearer', short: 'Bearer', formula: 'H₂O', need: {H: 2, O: 1}, stat: 'Trail', lv: [10, 11, 12, 13], rarity: 'Standard', cd: 9, speed: 0.075, size: 13, life: 14, climb: 0.55, drip: 8, wet: 10, look: 0.34},
   // a cub of living water: the W sets it down and a swipe from it sends it walking, any way at all. It climbs over any wall, turns back off the arena's sides and leaves a trail
@@ -1179,7 +1146,7 @@ const CARDS = {
   // sip: seconds to eat a Lithium Battery (either side's) in its path. It walks on charged: a walking battery with the eaten battery's charge radius and shock, which
   // discharges like one when ionized water comes inside that radius, is never shocked itself, and shorts out into the far end (a full crawler's blast) if it gets there
   hand: {name: 'Rubber Hand', short: 'Hand', formula: 'C₅H₈', need: {C: 5, H: 8}, stat: 'Reach', lv: [46, 50, 54, 58], cd: 12, radius: 46, uses: 3, speed: 1.5, power: 1.2, hold: 0.5, loop: 24, low: 20}
-  // radius: its reach; uses: throws before it snaps; speed, power: how much faster and harder a star it throws goes; hold: seconds from catching a star to throwing it
+  // radius: its reach; uses: throws before it snaps; speed, power: how much faster and harder a star it throws goes (the power stacks: each hand a star or bomb passes through multiplies it again); hold: seconds from catching a star to throwing it
 };
 CARDS.ball.cd = CARDS.spear.cd * CARDS.ball.cdK;                       // half the star's reload...
 CARDS.ball.lv = CARDS.spear.lv.map(v => Math.round(v * CARDS.ball.dmgK));   // ...and a third of its damage, at every level
@@ -1555,12 +1522,59 @@ function aimCannon(f, ux, uy, c = newestCannon(f)) {   // a swipe from it: the a
 function mirror(f, x, y) {        // the M stands a mirror up where it was drawn
   const [lo, hi] = half(f), w = stat('mirror', f.lv.mirror || 1);
   x = clamp(x, w / 2, C.W - w / 2); y = clamp(y, lo + 8, hi - 8);
-  const m = {id: G.nid++, own: f.side, x, y, w, uses: CARDS.mirror.uses, born: G.t, seed: fr(0, 9)};
+  const m = {id: G.nid++, own: f.side, x, y, w, a: 0, uses: CARDS.mirror.uses, born: G.t, seed: fr(0, 9)};   // a: turned this far from level (radians); a drag on it turns it
   G.mirrors.push(m);
   fxMirrorUp(x, y);
   log('mirror', {own: f.side, id: m.id, x: +x.toFixed(1), y: +y.toFixed(1), w}); netEv('y', f.side, r1(x), r1(y));
   if (T.mode && f.side === 'p') tutCast('mirror', m);
   return true;
+}
+const mirrorDir = m => ({x: Math.cos(m.a || 0), y: Math.sin(m.a || 0)});   // along its face
+function mirrorT(m, x0, y0, ux, uy, hw) {   // how far along a beam from (x0, y0) going (ux, uy) it meets a mirror's face (judged by the beam's width), or null
+  const d = mirrorDir(m), nx = -d.y, ny = d.x, den = ux * nx + uy * ny;
+  if (Math.abs(den) < 1e-6) return null;   // edge on: it slips past
+  const t = ((m.x - x0) * nx + (m.y - y0) * ny) / den;
+  if (t < 0) return null;
+  const along = (x0 + ux * t - m.x) * d.x + (y0 + uy * t - m.y) * d.y;
+  return Math.abs(along) <= m.w / 2 + hw ? t : null;
+}
+function bounce(m, ux, uy) {      // a beam off a mirror: it leaves at the angle it came in, mirrored about the mirror's face (level, it goes straight back the way it came)
+  const d = mirrorDir(m), nx = -d.y, ny = d.x, k = ux * nx + uy * ny;
+  return [ux - 2 * k * nx, uy - 2 * k * ny];
+}
+function turnMirror(m, a) {       // turned to a (radians from level), as far as it goes either way
+  const lim = CARDS.mirror.turn * DEG;
+  while (a > Math.PI / 2) a -= Math.PI; while (a < -Math.PI / 2) a += Math.PI;   // a mirror's face looks the same turned half a circle
+  m.a = clamp(a, -lim, lim);
+}
+function nearMirror(f, p) {       // f's own mirror under p, if a touch there grabs it to turn it
+  let best = null, bd = Math.max(16, C.grab * 0.7);
+  for (const m of G.mirrors) {
+    if (m.own !== f.side) continue;
+    const d = mirrorDir(m), ax = p.x - m.x, ay = p.y - m.y, al = clamp(ax * d.x + ay * d.y, -m.w / 2, m.w / 2), k = Math.hypot(ax - d.x * al, ay - d.y * al);
+    if (k <= bd) { bd = k; best = m; }
+  }
+  return best;
+}
+function mirrorHit(m, x, y, ex, ey, R) {   // the first moment (0..1) a star sweeping from (x, y) by (ex, ey) touches a mirror's pane
+  const d = mirrorDir(m), n = 6, gap = m.w / n; let t = Infinity;
+  for (let i = 0; i <= n; i++) { const k = -m.w / 2 + i * gap; t = Math.min(t, circIn(x, y, ex, ey, m.x + d.x * k, m.y + d.y * k, R + 3 + gap / 2)); }
+  return t;
+}
+function breakMirror(m, d) {      // a salt star through the other side's mirror: the glass shatters, and the star flies on
+  G.mirrors = G.mirrors.filter(q => q !== m);
+  log('shatter', {own: m.own, id: m.id, by: d.id, x: +m.x.toFixed(1), y: +m.y.toFixed(1)}); netEv('G', m.own, r1(m.x), r1(m.y), Math.round((m.a || 0) * 1000), m.w);
+  fxShatter(m.x, m.y, m.a || 0, m.w);
+}
+function beamPath(x, y, ux, uy, skip = null) {   // where a beam fired from (x, y) along (ux, uy) would go, as legs: fire()'s turns, touching nothing (for its aim line and the lesson); skip: the mirror it starts on
+  const K = CARDS.laser, hw = K.width / 2, legs = []; let left = K.range * H;
+  for (let leg = 0; leg <= K.reflect; leg++) {
+    const tr = beamHits(x, y, ux, uy, left, hw, skip), m = tr.hits.find(e => e.kind === 'mirror'), tS = m ? m.t : tr.tEnd, x1 = x + ux * tS, y1 = y + uy * tS;
+    legs.push({x0: x, y0: y, x1, y1, ux, uy, m: m ? m.o : null, end: m ? null : tr.end, stop: !!m && leg >= K.reflect});
+    if (!m || leg >= K.reflect) break;
+    x = x1; y = y1; [ux, uy] = bounce(m.o, ux, uy); left -= tS; skip = m.o;
+  }
+  return legs;
 }
 // ---------- Water Bearer: a cub of living water that walks where it is sent, over walls, leaving puddles; it and its puddles neutralize the other side's acid ----------
 function waterBear(f, x, y) {     // the W sets it down where it was drawn: it waits there until a swipe from it sends it walking
@@ -1661,8 +1675,16 @@ function pudHit(x, y, m = 0) {     // a puddle (either side's) within m of cover
   for (const q of G.puds) if (Math.abs(q.x - x) <= q.r + m && Math.hypot(q.x - x, q.y - y) <= q.r + m) return q;
   return null;
 }
-function saltStep(d, dt) {        // a Salt Ninja Star in water dissolves a little at a time; all dissolved, it ionizes the water it is in and is gone (true)
-  if (!pudHit(d.x, d.y, C.shotR * 0.5)) return false;
+function saltStep(d, dt) {        // a Salt Ninja Star in the other side's water ionizes it at once and flies on; in its own side's water it dissolves a little at a time, and all dissolved, ionizes it and is gone (true)
+  const q = pudHit(d.x, d.y, C.shotR * 0.5); if (!q) return false;
+  if (q.own !== d.own) {           // theirs: the salt goes in at once, and all the water joined to it turns ionized
+    if (net.role !== 'guest' && !q.ion) {
+      const W = ionize(d.x, d.y, C.shotR + 4);
+      log('ionize', {own: d.own, id: d.id, how: 'touch', x: +d.x.toFixed(1), y: +d.y.toFixed(1), puddles: W ? W.size : 0, bears: G.bears.filter(b => b.ion && b.st !== 'gone').map(b => b.id)});
+      netEv('I', d.own, r1(d.x), r1(d.y));
+    }
+    return false;
+  }
   if (fr(0, 1) < dt * 40) spawn({kind: 'drop', col: fr(0, 1) < 0.5 ? '#ffffff' : '#bff4ff', x: d.x + fr(-6, 6), y: d.y + fr(-6, 6), vx: fr(-20, 20), vy: fr(-30, 0), drag: 3, life: fr(0.25, 0.45), size: fr(1, 2)});   // its salt fizzing away
   if (net.role === 'guest') return false;   // the host decides how much of it is left
   const was = d.sol || 0; d.sol = Math.min(1, was + dt / C.dissolve);
@@ -1673,21 +1695,37 @@ function saltStep(d, dt) {        // a Salt Ninja Star in water dissolves a litt
   netEv('I', d.own, r1(d.x), r1(d.y));
   return true;
 }
-function waterOf(seeds, ion) {      // the puddles joined (touching) to these: all of them, or (ion) only ionized ones, in order outward, each with the one it was reached from
-  const par = new Map(seeds.map(q => [q, null])), dep = new Map(seeds.map(q => [q, 0])), list = [...seeds];
+function wallCut(ax, ay, bx, by) {   // a Silica Wall (either side's) standing between two points: water doesn't carry salt, or a shock, through one. The wall, or null
+  for (const f of [G.p, G.b]) for (const w of f.walls) if (sweepBox(ax, ay, bx - ax, by - ay, w.x1, w.y - C.wallT / 2, w.x2, w.y + C.wallT / 2)) return w;
+  return null;
+}
+function waterOf(seeds, ion) {      // the puddles joined (touching) to these, never through a wall: all of them, or (ion) only ionized ones, in order outward, each with the one it was reached from; cut: where a wall stopped it
+  const par = new Map(seeds.map(q => [q, null])), dep = new Map(seeds.map(q => [q, 0])), list = [...seeds], cut = [];
   for (let i = 0; i < list.length; i++) {
     const q = list[i];
-    for (const o of G.puds) if (!par.has(o) && (!ion || o.ion) && Math.abs(o.x - q.x) <= o.r + q.r && Math.hypot(o.x - q.x, o.y - q.y) <= (o.r + q.r) * 0.95) { par.set(o, q); dep.set(o, dep.get(q) + 1); list.push(o); }
+    for (const o of G.puds) if (!par.has(o) && (!ion || o.ion) && Math.abs(o.x - q.x) <= o.r + q.r && Math.hypot(o.x - q.x, o.y - q.y) <= (o.r + q.r) * 0.95) {
+      const w = wallCut(q.x, q.y, o.x, o.y);
+      if (w) { cut.push({w, x: clamp((q.x + o.x) / 2, w.x1, w.x2), y: w.y}); continue; }
+      par.set(o, q); dep.set(o, dep.get(q) + 1); list.push(o);
+    }
   }
-  return {list, par, dep, seeds};
+  return {list, par, dep, seeds, cut};
 }
-function ionize(x, y, m) {          // the salt is all dissolved: every puddle joined to the one at (x, y) turns ionized, and so does the water bear that made them, if it's still there
-  const q0 = pudHit(x, y, m); if (!q0) return null;
-  const body = new Set(waterOf([q0], false).list), ids = new Set();
-  for (const q of body) { q.ion = true; if (q.bid != null) ids.add(q.bid); }
-  for (const b of G.bears) if (b.st !== 'gone' && (ids.has(b.id) || [...body].some(q => Math.hypot(q.x - b.x, q.y - b.y) <= q.r + CARDS.bear.size))) b.ion = true;
+function ionize(x, y, m, bid = null) {   // salt in the water: every puddle joined to the one at (x, y) (and, given a bear's id, to every puddle that bear left) turns ionized, and so does a water bear in it. A Silica Wall across the water stops it there
+  const seeds = bid == null ? [] : G.puds.filter(q => q.bid === bid && !wallCut(x, y, q.x, q.y)), q0 = pudHit(x, y, m);   // a bear's own water, this side of any wall
+  if (q0 && !seeds.includes(q0)) seeds.push(q0);
+  if (!seeds.length) return null;
+  const W = waterOf(seeds, false), body = new Set(W.list);
+  for (const q of body) q.ion = true;
+  for (const b of G.bears) if (b.st !== 'gone' && [...body].some(q => Math.hypot(q.x - b.x, q.y - b.y) <= q.r + CARDS.bear.size && !wallCut(q.x, q.y, b.x, b.y))) b.ion = true;   // a bear standing in it (not one over the wall: what it drips there stays plain)
   fxIonize(body, x, y);
+  const seen = new Set(); for (const c of W.cut) if (!seen.has(c.w) && !c.w.gone) { seen.add(c.w); fxBlocked(c.x, c.y); }   // where a wall stopped it
   return body;
+}
+function ionBear(b, d) {          // a salt star took a water bear out: its salt goes into all of that bear's water at once
+  const W = ionize(b.x, b.y, CARDS.bear.size, b.id); if (!W) return;
+  log('ionize', {own: d.own, id: d.id, how: 'bear', bear: b.id, x: +b.x.toFixed(1), y: +b.y.toFixed(1), puddles: W.size});
+  netEv('I', d.own, r1(b.x), r1(b.y), b.id);
 }
 function ionWater(c) {              // the ionized water a battery reaches: what is inside its charge radius (and round an ionized bear inside it), and all the ionized water joined to that
   const K = CARDS.bear, seeds = G.puds.filter(q => q.ion && Math.hypot(q.x - c.x, q.y - c.y) <= c.r + q.r * 0.5);
@@ -1763,7 +1801,7 @@ function beamHits(x0, y0, ux, uy, len, hw, skip) {   // everything a beam from (
   const ex = ux * len, ey = uy * len, out = [];
   const box = (o, kind, bx0, by0, bx1, by1) => { if (o === skip) return; const q = sweepBox(x0, y0, ex, ey, bx0 - hw, by0 - hw, bx1 + hw, by1 + hw); if (q) out.push({t: q.t * len, kind, o}); };
   const disc = (o, kind, cx, cy, r) => { const R = r + hw, px = cx - x0, py = cy - y0, along = px * ux + py * uy, off = Math.abs(px * uy - py * ux); if (off > R || along < -R || along > len + R) return; out.push({t: Math.max(0, along - Math.sqrt(R * R - off * off)), kind, o}); };
-  for (const m of G.mirrors) box(m, 'mirror', m.x - m.w / 2, m.y - 3, m.x + m.w / 2, m.y + 3);
+  for (const m of G.mirrors) if (m !== skip) { const t = mirrorT(m, x0, y0, ux, uy, hw); if (t != null && t <= len) out.push({t, kind: 'mirror', o: m}); }   // its face, however it is turned
   for (const f of [G.p, G.b]) for (const w of f.walls) box(w, 'wall', w.x1, w.y - C.wallT / 2, w.x2, w.y + C.wallT / 2);
   for (const d of G.shots) if (!d.dead) disc(d, 'shot', d.x, d.staged ? d.y - 13 : d.y, d.el === 'ball' ? CARDS.ball.r : C.starR * 0.8);
   for (const c of G.crawlers) if (c.st !== 'gone') { const p = crawlPos(c); disc(c, 'crawler', p.x, p.y, CARDS.crawler.size); }
@@ -1789,7 +1827,7 @@ function zap(e, c) {              // the beam touches it: gone. A crawler is vap
   netEv('v', o.own || 'p', r1(x), r1(y), ZK.indexOf(e.kind));
   fxVapor(x, y, e.kind, o);
 }
-function fire(c) {                // full charge: one beam, resolved at once, nearest thing first. A mirror stops it and sends it straight back; what's beyond the mirror is safe
+function fire(c) {                // full charge: one beam, resolved at once, nearest thing first. A mirror stops it and sends it off at its angle (level: straight back); what's beyond the mirror is safe
   const K = CARDS.laser, hw = K.width / 2, hit = new Set(), segs = [];
   c.st = 'gone'; G.lasers = G.lasers.filter(o => o !== c);
   let x = c.x, y = c.y, ux = c.ux, uy = c.uy, left = K.range * H, stop = false, skip = null;
@@ -1806,10 +1844,10 @@ function fire(c) {                // full charge: one beam, resolved at once, ne
     const mo = m.o; mo.uses--; if (mo.uses <= 0) G.mirrors = G.mirrors.filter(q => q !== mo);   // the mirror is used up
     log('reflect', {own: mo.own, id: mo.id, x: +x1.toFixed(1), y: +y1.toFixed(1), leg, stop: leg >= K.reflect});
     if (leg >= K.reflect) { stop = true; break; }   // turned back once already: this mirror just stops it
-    x = x1; y = y1; uy = -uy; left -= tStop; skip = mo;   // a mirror stands level: the beam leaves it at the angle it came in, mirrored
+    x = x1; y = y1; [ux, uy] = bounce(mo, ux, uy); left -= tStop; skip = mo;   // it leaves at the angle it came in, mirrored about the mirror's face
   }
   beamFx(c.own, segs, stop);
-  if (T.mode) tutBeam(c, hit, segs.length > 1);
+  if (T.mode) tutBeam(c, hit, segs.length > 1, stop);
   netEv('B', c.own, ...segs[0].map(r1), segs[1] ? r1(segs[1][2]) : -1, segs[1] ? r1(segs[1][3]) : -1, segs.length, stop ? 1 : 0);
 }
 function curveOf(pts, st, f) {     // a swipe from a waiting star, as a flight: straight along it, or (bent enough) along the same bend, scaled up to reach the far end
@@ -2220,13 +2258,14 @@ function holdStep(d, dt) {        // swung round its loop, then let go
   if (!p || !h || p.k >= 1) fling(d, h);   // round it went (or its hand is gone): thrown
   return null;
 }
-function fling(d, h) {            // off the loop the way it was going (one of theirs back the way it came), bend and all: faster and harder, and now it is the hand owner's
+function fling(d, h) {            // off the loop the way it was going (one of theirs back the way it came), bend and all: faster and harder, and now it is the hand owner's. Every hand it passes through makes it harder again
   const K = CARDS.hand, sw = d.sw, s = sw ? sw.own : h ? h.own : d.own, mine = d.own === s;
-  d.held = null; d.sw = null; d.own = s; d.from = sw ? sw.hid : h ? h.id : null; d.fast = K.speed; d.slow = 1; const was = d.dmg; d.dmg = Math.round((d.base || d.dmg) * K.power); d.hp = (d.hp == null ? was : d.hp) / was * d.dmg;
+  d.passes = (d.passes || 0) + 1;   // hand to hand, the boost stacks: ×1.2, ×1.44, ×1.73…
+  d.held = null; d.sw = null; d.own = s; d.from = sw ? sw.hid : h ? h.id : null; d.fast = K.speed; d.slow = 1; const was = d.dmg; d.dmg = Math.round((d.base || d.dmg) * K.power ** d.passes); d.hp = (d.hp == null ? was : d.hp) / was * d.dmg;
   d.ux = sw ? sw.ux : 0; d.uy = sw ? sw.uy : s === 'p' ? -1 : 1; d.cv = sw && sw.cv && d.el !== 'ball' ? sw.cv : null; d.born = G.t; setVel(d);
   d.noticed = false; d.seen = s === 'p' ? G.t + botReact() : Infinity;
-  log('fling', {hand: d.from, own: s, id: d.id, mine, dmg: d.dmg, x: +d.x.toFixed(1), y: +d.y.toFixed(1), ux: r3(d.ux), uy: r3(d.uy), curve: !!d.cv}); netEv('t', s, r1(d.x), r1(d.y), mine ? 1 : 0);
-  fxFling(d.x, d.y, s, mine);
+  log('fling', {hand: d.from, own: s, id: d.id, mine, dmg: d.dmg, passes: d.passes, x: +d.x.toFixed(1), y: +d.y.toFixed(1), ux: r3(d.ux), uy: r3(d.uy), curve: !!d.cv}); netEv('t', s, r1(d.x), r1(d.y), mine ? 1 : 0, d.passes);
+  fxFling(d.x, d.y, s, mine, d.passes);
   if (T.mode && s === 'p') tutFling(mine);
   if (h) { h.fling = G.t; h.kx = d.x - h.x; h.ky = d.y - (h.y + (h.own === 'p' ? -22 : 22)); if (h.uses <= 0 && !G.shots.some(q => q.held === h.id)) snap(h); }   // its palm springs back from where it let go
 }
@@ -2266,10 +2305,11 @@ function fxHand(x, y, s) {        // it springs up out of its socket
   sfx('hand');
 }
 function fxGrab(x, y) { ring(x, y, EL.hand.main, 16, 5, 0.22, 3); sfx('grab'); }
-function fxFling(x, y, s, mine) { // s: whose hand threw it; mine: it was their own star
-  ring(x, y, EL.hand.main, 6, 40, 0.35, 4); spawn({kind: 'flash', x, y, size: 80, life: 0.18, el: 'hand'});
-  say(x, y + (s === 'p' ? 28 : -28), mine ? 'Boost!' : 'Thrown back!', EL.hand.dark, 17);
-  G.shake = Math.max(G.shake, 2); sfx('fling');
+function fxFling(x, y, s, mine, n = 1) {   // s: whose hand threw it; mine: it was their own star; n: how many hands it has passed through (the boost stacks)
+  const k = Math.min(n, 6);
+  ring(x, y, EL.hand.main, 6, 40 + 8 * (k - 1), 0.35, 4); spawn({kind: 'flash', x, y, size: 80 + 18 * (k - 1), life: 0.18, el: 'hand'});
+  say(x, y + (s === 'p' ? 28 : -28), n > 1 ? 'Boost ×' + (CARDS.hand.power ** n).toFixed(1) + '!' : mine ? 'Boost!' : 'Thrown back!', EL.hand.dark, 17 + 2 * (k - 1));
+  G.shake = Math.max(G.shake, 2 + k - 1); sfx('fling');
 }
 function fxSnap(x, y) {
   ring(x, y, EL.hand.main, 6, 34, 0.35, 3);
@@ -2402,6 +2442,19 @@ function fxBoom(x, y, s, w, broke, dmg, on) {   // the bomb goes off: a flash, a
   if (msg) say(x, y + (y > H / 2 ? -28 : 28), msg, EL.ball.dark, 19);
   sfx('boom');
 }
+function fxBlocked(x, y) {         // ionized water stops at a wall: a crackle along its face, and a word
+  for (let i = 0; i < 10; i++) { const g = fr(0, 6.283), v = fr(40, 120); spawn({kind: 'spark', col: i % 2 ? '#fff6b0' : '#8fe3ff', x: x + fr(-14, 14), y: y + fr(-3, 3), vx: Math.cos(g) * v, vy: Math.sin(g) * v, drag: 4, life: fr(0.2, 0.42), size: fr(4, 7), rot: fr(0, 6.28)}); }
+  ring(x, y, '#8fe3ff', 3, 22, 0.3, 2); say(x, y - 16, 'Blocked', EL.wall.dark, 14); sfx('fizz');
+}
+function fxShatter(x, y, a, w) {   // a mirror's glass bursts into shards along its pane
+  const dx = Math.cos(a), dy = Math.sin(a);
+  for (let i = 0; i < 22; i++) {
+    const k = fr(-0.5, 0.5) * w, v = fr(60, 210), g = fr(0, 6.283);
+    spawn({kind: 'drop', col: ['#ffffff', '#dbe6f2', '#a9bacb', '#eef4fb'][i % 4], x: x + dx * k, y: y + dy * k, vx: Math.cos(g) * v, vy: Math.sin(g) * v - 40, drag: 2.6, life: fr(0.35, 0.7), size: fr(1.6, 3.4)});
+  }
+  ring(x, y, '#ffffff', 4, w * 0.6, 0.28, 3); ring(x, y, EL.mirror.dark, 3, w * 0.45, 0.22, 1.5);
+  say(x, y - 22, 'Shattered!', EL.mirror.dark, 16); sfx('glass'); sfx('block'); buzz(18);
+}
 function fxCrack(x, y) { ring(x, y, EL.spear.main, 4, 30, 0.3, 3); burst('spear', x, y, 10, 150); say(x, y - 20, 'Shattered', '#334155', 15); sfx('block'); }
 function touches(a, w) {         // does a circle (a splash) reach a wall's footprint?
   const nx = clamp(a.x, w.x1, w.x2), ny = clamp(a.y, w.y - C.wallT / 2, w.y + C.wallT / 2);
@@ -2471,6 +2524,13 @@ cv.addEventListener('pointerdown', e => {
     try { cv.setPointerCapture(e.pointerId); } catch (err) {}
     return;
   }
+  const mm = nearMirror(G.p, p);
+  if (mm) {                       // a touch on one of your mirrors: dragging turns it
+    drawing = {id: e.pointerId, pts: [p], turn: mm, a0: mm.a || 0, g0: Math.atan2(p.y - mm.y, p.x - mm.x), far: Math.hypot(p.x - mm.x, p.y - mm.y) > 10};
+    if (T.mode) T.idle = T.clock;
+    try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+    return;
+  }
   if (p.y < H / 2 - 0.04 * H) { say(p.x, p.y + 18, 'Draw on your half', '#d92f45'); ring(p.x, p.y, '#e0364c', 3, 18, 0.3, 2); sfx('bad'); return; }
   drawing = {id: e.pointerId, pts: [p]};
   if (T.mode) T.idle = T.clock;
@@ -2481,13 +2541,28 @@ cv.addEventListener('pointermove', e => {
   e.preventDefault();
   const list = e.getCoalescedEvents ? e.getCoalescedEvents() : [];
   for (const ev of list.length ? list : [e]) addPt(toL(ev));
+  if (drawing.turn) turnDrag(drawing);
 });
+function turnDrag(d) {             // the mirror follows the finger round: from where it was grabbed (or, grabbed at its middle, pointing at the finger)
+  const m = d.turn, p = d.pts[d.pts.length - 1], dx = p.x - m.x, dy = p.y - m.y;
+  if (!G.mirrors.includes(m) || Math.hypot(dx, dy) < 8) return;
+  const g = Math.atan2(dy, dx);
+  turnMirror(m, d.far ? d.a0 + (g - d.g0) : g);
+  if (Math.abs(m.a - (d.tick ?? d.a0)) > 9 * DEG) { d.tick = m.a; sfx('tick'); }   // a click every few degrees
+}
+function turnEnd(d) {              // let go: where it points now is where beams bounce
+  const m = d.turn;
+  if (!G.mirrors.includes(m) || Math.abs((m.a || 0) - d.a0) < 1e-3) return;
+  log('turn', {own: 'p', id: m.id, a: +(m.a / DEG).toFixed(1)});
+  if (net.role === 'guest') netTurn(m);
+  if (T.mode) tutCast('turn', m);
+}
 function endStroke(e) {
   if (!drawing || e.pointerId !== drawing.id) return;
   unlockAudio();
   if (e.type !== 'pointercancel') addPt(toL(e));
   const d = drawing; drawing = null;
-  if (d.grab) flickStar(d.pts, d.star); else release(d.pts);   // a cancelled touch still counts as a finished stroke
+  if (d.turn) turnEnd(d); else if (d.grab) flickStar(d.pts, d.star); else release(d.pts);   // a cancelled touch still counts as a finished stroke
 }
 cv.addEventListener('pointerup', endStroke);
 cv.addEventListener('pointercancel', endStroke);
@@ -2745,7 +2820,10 @@ function bot(dt) {
     if (c.own !== 'p' || c.st !== 'charge' || c.answered || c.t < K.react0) continue;
     c.answered = true;
     if (!B.deck.mirror || !free || cooling(b, 'mirror') || rnd() > K.mirror) continue;
-    const y = rr(H * 0.3, H * 0.42), t = (y - c.y) / c.uy, x = c.x + c.ux * t;
+    const leg = beamPath(c.x, c.y, c.ux, c.uy, c).find(L => L.uy < -0.05 && L.y1 < H * 0.42 && L.y0 > H * 0.3);   // the stretch of the beam that comes up into its half: straight from the cannon, or off one of your mirrors
+    const lo = leg ? Math.max(H * 0.3, leg.y1 + 8) : 1, hi = leg ? Math.min(H * 0.42, leg.y0 - 8) : 0;
+    if (hi < lo) { log('botmiss', {bad: 'mirror out of reach'}); continue; }
+    const y = rr(lo, hi), t = (y - leg.y0) / leg.uy, x = leg.x0 + leg.ux * t;
     if (!(t > 0) || x < 24 || x > C.W - 24) { log('botmiss', {bad: 'mirror out of reach'}); continue; }
     const strokes = place(botM(rr(0.13, 0.16) * C.W), clamp(x, 40, C.W - 40), y);
     if (penTime(strokes) > CARDS.laser.charge - c.t - 0.2) { log('late', {id: c.id}); continue; }
@@ -2949,7 +3027,7 @@ function fly(d, dt, live, on) {  // move one star or ball: the first thing in it
   if (d.cv && !on) curveStep(d, Math.hypot(d.vx, d.vy) * dt);
   const ball = d.el === 'ball', R = ball ? CARDS.ball.r : C.shotR, ex = d.vx * dt, ey = d.vy * dt, L2 = ex * ex + ey * ey, foe = d.own === 'p' ? G.b : G.p;
   const s = firstSurface(d.x, d.y, ex, ey, d.own, R, d.last, live), RC = R + CARDS.crawler.size;
-  let tt = s.t, what = s.k, hc = null, hh = null, hb = null;
+  let tt = s.t, what = s.k, hc = null, hh = null, hb = null, hm = null;
   for (const c of G.crawlers) {   // a crawler, walking or eating
     if (c.own === d.own || c.st === 'gone') continue;
     const p = crawlPos(c), t = L2 ? clamp(((p.x - d.x) * ex + (p.y - d.y) * ey) / L2, 0, 1) : 0;
@@ -2960,6 +3038,11 @@ function fly(d, dt, live, on) {  // move one star or ball: the first thing in it
     const bx = b.x, by = b.y - 6 - b.lift, t = L2 ? clamp(((bx - d.x) * ex + (by - d.y) * ey) / L2, 0, 1) : 0;
     if (t < tt && Math.hypot(d.x + ex * t - bx, d.y + ey * t - by) <= R + CARDS.bear.size) { tt = t; what = 'bear'; hb = b; }
   }
+  if (!ball) for (const m of G.mirrors) {   // the other side's mirror: salt crystal shatters the glass
+    if (m.own === d.own) continue;
+    const t = mirrorHit(m, d.x, d.y, ex, ey, R);
+    if (t < tt) { tt = t; what = 'mirror'; hm = m; }
+  }
   for (const h of G.hands) {      // a rubber hand's reach, either side's: it catches anything but what it just threw, and a catch is never a hit or a bounce
     if (h.gone || h.id === d.from || h.uses <= 0 || handEat(h) > 0) continue;   // one being eaten catches nothing
     const t = circIn(d.x, d.y, ex, ey, h.x, h.y, h.r || CARDS.hand.radius);
@@ -2969,7 +3052,8 @@ function fly(d, dt, live, on) {  // move one star or ball: the first thing in it
   d.x += ex * tt; d.y += ey * tt;
   if (what === 'hand') { grab(d, hh); return null; }
   if (what === 'crawler') { squash(hc, d); if (ball) boom(d, what); return ball ? what : tt < 1 ? fly(d, dt * (1 - tt), live, true) : null; }   // a star cuts straight through it and flies on; a bomb goes off on it
-  if (what === 'bear') { bearGone(hb, 0, d); if (ball) boom(d, what); return what; }
+  if (what === 'mirror') { breakMirror(hm, d); return tt < 1 ? fly(d, dt * (1 - tt), live, true) : null; }   // and flies on
+  if (what === 'bear') { bearGone(hb, 0, d); if (ball) boom(d, what); else ionBear(hb, d); return what; }
   if (what === 'end') { strike(d, foe); if (ball) boom(d, what); return what; }
   if (ball) { if (what === 'home') { boom(d, what); return what; } return rebound(d, what, s.w, s.nx, s.ny, s.key); }   // its own end sets it off, harmlessly; a wall (not hurt by a bounce) or a side it comes off
   if (what === 'wall') { if (block(d, foe, s.w)) return null; }   // it broke the wall with health to spare: on it flies
@@ -2988,7 +3072,7 @@ function stagedTouch(d) {          // a waiting star or ball meets the other sid
   for (const b of G.bears) {
     if (b.own === d.own || b.st === 'gone') continue;
     if (Math.hypot(b.x - d.x, b.y - 6 - b.lift - y) > R + CARDS.bear.size) continue;
-    log('touch', {id: d.id, bear: b.id}); bearGone(b, 0, d); if (ball) boom(d, 'bear');
+    log('touch', {id: d.id, bear: b.id}); bearGone(b, 0, d); if (ball) boom(d, 'bear'); else ionBear(b, d);   // a star's salt goes into all of that bear's water, as when a thrown one takes it out
     d.dead = true; return;        // the two of them take each other out
   }
 }
@@ -3185,6 +3269,12 @@ function netThrow(ux, uy, d = newestStar(G.p), cv = null) {   // the guest's fli
   log('spear', {own: 'p', net: net.cseq, ux: r3(ux), uy: r3(uy)});
   return true;
 }
+function netTurn(m) {              // the guest turned one of its mirrors: it stays turned here; the host turns the same one (their up is your down, so the other way)
+  m.lt = G.t;
+  net.out.push([++net.cseq, KINDS.indexOf('mirror'), 2, Math.round((m.a || 0) * 1000), r1(m.x), r1(m.y)]);
+  if (net.out.length > 10) net.out.shift();
+  net.dirty = true;
+}
 function netAim(ux, uy, c) {      // the guest's aim: its cannon starts charging here at once; the host aims the same one for real
   if (!c || c.st !== 'idle' || G.phase !== 'play') return false;
   c.st = 'charge'; c.staged = false; c.ux = ux; c.uy = uy; c.t = 0; c.lt = G.t; sfx('charge');
@@ -3246,7 +3336,7 @@ function sendSnap() {             // host: the whole duel, as it is now
     cw: G.crawlers.map(c => [c.id, c.own === 'p' ? 0 : 1, r1(c.x), r1(c.y), CST.indexOf(c.st), Math.round(c.t * 100) / 100, c.wid == null ? -1 : c.wid, Math.round(eatOf(c) * 100) / 100, c.hid == null ? -1 : c.hid, c.volt ? Math.round(c.volt.r) : 0, c.cid == null ? -1 : c.cid, Math.round((c.ux || 0) * 1000), Math.round((c.uy == null ? c.dir : c.uy) * 1000)]),
     hd: G.hands.map(h => [h.id, h.own === 'p' ? 0 : 1, r1(h.x), r1(h.y), h.uses, Math.min(9, Math.round((G.t - h.fling) * 100) / 100), h.r]),
     lz: G.lasers.map(c => [c.id, c.own === 'p' ? 0 : 1, r1(c.x), r1(c.y), c.st === 'charge' ? 1 : 0, Math.round(c.ux * 1000), Math.round(c.uy * 1000), Math.round(c.t * 100) / 100]),
-    mr: G.mirrors.map(m => [m.id, m.own === 'p' ? 0 : 1, r1(m.x), r1(m.y), m.w, m.uses]),
+    mr: G.mirrors.map(m => [m.id, m.own === 'p' ? 0 : 1, r1(m.x), r1(m.y), m.w, m.uses, Math.round((m.a || 0) * 1000)]),
     br: G.bears.filter(b => b.st !== 'gone').map(b => [b.id, b.own === 'p' ? 0 : 1, r1(b.x), r1(b.y), b.st === 'walk' ? 1 : 0, Math.round(b.ux * 1000), Math.round(b.uy * 1000), Math.round(b.t * 100) / 100, b.wet, b.ion ? 1 : 0]),
     bt: G.cells.map(c => [c.id, c.own === 'p' ? 0 : 1, r1(c.x), r1(c.y), c.r]),
     sh: G.shots.map(d => [d.id, d.own === 'p' ? 0 : 1, r1(d.x), r1(d.y), d.staged ? 1 : 0, r1(d.vx || 0), r1(d.vy || 0), (d.touch ? 1 : 0) | (d.fast ? 2 : 0) | (d.el === 'ball' ? 4 : 0), d.held == null ? -1 : d.held, d.bnc || 0, hpOf(d), Math.round((d.sol || 0) * 100) / 100, d.sw && d.held != null ? [Math.round(d.ht * 100) / 100, Math.round(d.sw.a0 * 1000), Math.round(d.sw.da * 1000), Math.round(d.sw.T * 1000), r1(d.sw.r0)] : 0]), ev: net.evs.filter(o => G.t - o.t < 2).map(o => o.e), ack: net.ack, ink: inkOf(), lv: myLv()})});
@@ -3270,6 +3360,12 @@ function hostIn(g) {              // host: your friend's stroke, card levels and
     const n = num(c[0], 0); if (n <= net.ack) continue;
     net.ack = n;
     const card = KINDS[c[1]]; if (!card || G.phase !== 'play') continue;
+    if (num(c[2], 0) === 2 && card === 'mirror') {   // the guest turned one of its mirrors: the one nearest where it stands on their screen
+      const at = {x: clamp(num(c[4], C.W / 2), 0, C.W), y: mapY(clamp(num(c[5], Hs * 0.75), 0, Hs), Hs, H)};
+      const mm = G.mirrors.filter(o => o.own === 'b').sort((p, q) => Math.hypot(p.x - at.x, p.y - at.y) - Math.hypot(q.x - at.x, q.y - at.y))[0];
+      if (mm) { turnMirror(mm, -num(c[3], 0) / 1000); log('turn', {own: 'b', id: mm.id, a: +(mm.a / DEG).toFixed(1)}); }
+      continue;
+    }
     if (num(c[2], 0) === 1 && card === 'laser') {   // the guest aimed one of its cannons: the idle one nearest where they touched it
       const at = {x: clamp(num(c[5], C.W / 2), 0, C.W), y: mapY(clamp(num(c[6], Hs * 0.75), 0, Hs), Hs, H)};
       const cn = G.lasers.filter(o => o.own === 'b' && o.st === 'idle').sort((p, q) => Math.hypot(p.x - at.x, p.y - at.y) - Math.hypot(q.x - at.x, q.y - at.y))[0];
@@ -3312,7 +3408,7 @@ function playEv(e, Hs) {          // guest: the host's hits and casts, as effect
   else if (e[1] === 'a') fxBite(X(3), Y(4));
   else if (e[1] === 'n' && s === 'b') fxHand(X(3), Y(4), 'b');
   else if (e[1] === 'g') fxGrab(X(3), Y(4));
-  else if (e[1] === 't') fxFling(X(3), Y(4), s, !!e[5]);
+  else if (e[1] === 't') fxFling(X(3), Y(4), s, !!e[5], clamp(num(e[6], 1) | 0, 1, 99));
   else if (e[1] === 'z') { if (e[5]) fxGulp(X(3), Y(4), s, e[5] === 2); else fxSnap(X(3), Y(4)); }   // snapped, or eaten by a crawler
   else if (e[1] === 'q' && s === 'b') fxCannon(X(3), Y(4), 'b');
   else if (e[1] === 'j' && s === 'b') sfx('charge');
@@ -3327,7 +3423,8 @@ function playEv(e, Hs) {          // guest: the host's hits and casts, as effect
   else if (e[1] === 'Y' && s === 'b') fxCell(X(3), Y(4), 'b');
   else if (e[1] === 'C') fxCharged(X(3), Y(4), s);   // a crawler ate a battery
   else if (e[1] === 'K') fxShort(X(3), Y(4), e[5] ? '' : 'Short circuit!');   // a charged crawler shorted out: into an end, or caught by a star
-  else if (e[1] === 'I') ionize(X(3), Y(4), 24);   // a star dissolved: this phone's own copy of that water turns ionized
+  else if (e[1] === 'I') ionize(X(3), Y(4), 24, e[5] == null ? null : num(e[5], -1));   // a star dissolved (or took a bear out): this phone's own copy of that water turns ionized
+  else if (e[1] === 'G') fxShatter(X(3), Y(4), -num(e[5], 0) / 1000, clamp(num(e[6], CARDS.mirror.lv[0]), 20, 200));   // a star through a mirror
   else if (e[1] === 'Z') {          // a battery discharged: the shock through this phone's ionized water, out to what the host says it destroyed
     const c = {x: X(3), y: Y(4), own: s, r: CARDS.battery.radius}, lc = G.cells.find(o => Math.hypot(o.x - c.x, o.y - c.y) < 24); if (lc) { c.r = lc.r; lc.zt = G.t; }
     const lw = lc ? null : G.crawlers.find(o => o.volt && Math.hypot(crawlPos(o).x - c.x, crawlPos(o).y - c.y) < 30); if (lw) { c.r = lw.volt.r; lw.zt = G.t; }   // or a charged crawler, wherever it has walked
@@ -3469,6 +3566,7 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     const id = num(q[0], 0); let m = oldM.get(id);
     if (!m) m = {id, own: q[1] ? 'p' : 'b', born: G.t, seed: fr(0, 9)};
     Object.assign(m, {x: clamp(num(q[2], C.W / 2), 0, C.W), y: mapY(num(q[3], Hs / 2), Hs, H), w: clamp(num(q[4], CARDS.mirror.lv[0]), 20, 200), uses: clamp(num(q[5], 1) | 0, 0, 9)});
+    if (m.a == null || !(drawing && drawing.turn === m) && !(m.lt != null && G.t - m.lt < 1)) turnMirror(m, -num(q[6], 0) / 1000);   // turned here a moment ago: the host hasn't heard yet
     nextM.push(m);
   }
   G.mirrors = nextM;
@@ -4252,15 +4350,19 @@ function beamEnd(x0, y0, ux, uy) {   // where a beam from (x0, y0) would leave t
   t = Math.min(t, CARDS.laser.range * H);
   return {x: x0 + ux * t, y: y0 + uy * t};
 }
-function drawAimLine(c) {         // a charging cannon's line, on both phones: thin and faint at first, brighter and wider as the charge builds, flickering at the end
-  const K = CARDS.laser, k = clamp(c.t / K.charge, 0, 1), e = beamEnd(c.x, c.y, c.ux, c.uy), hw = K.width / 2, nx = -c.uy * hw, ny = c.ux * hw;
-  const fl = k > 0.8 ? 0.55 + 0.45 * Math.sin(G.t * 60) : 1;
+function drawAimLine(c) {         // a charging cannon's line, on both phones: thin and faint at first, brighter and wider as the charge builds, flickering at the end; off a mirror, where it bounces to
+  const K = CARDS.laser, k = clamp(c.t / K.charge, 0, 1), hw = K.width / 2, fl = k > 0.8 ? 0.55 + 0.45 * Math.sin(G.t * 60) : 1;
+  const legs = beamPath(c.x, c.y, c.ux, c.uy), last = legs[legs.length - 1], e = {x: last.x1, y: last.y1};
   ctx.save(); ctx.lineCap = 'round';
-  ctx.globalAlpha = (0.06 + 0.18 * k) * fl; ctx.fillStyle = EL.laser.main;   // the width it will burn
-  ctx.beginPath(); ctx.moveTo(c.x + nx, c.y + ny); ctx.lineTo(e.x + nx, e.y + ny); ctx.lineTo(e.x - nx, e.y - ny); ctx.lineTo(c.x - nx, c.y - ny); ctx.closePath(); ctx.fill();
-  ctx.globalAlpha = (0.35 + 0.55 * k) * fl; ctx.strokeStyle = EL.laser.dark; ctx.lineWidth = 1 + 1.6 * k;
-  ctx.setLineDash([8, 6]); ctx.lineDashOffset = -G.t * (40 + 120 * k); seg(c.x, c.y, e.x, e.y); ctx.setLineDash([]);
-  if (k > 0.5) { ctx.globalAlpha = (k - 0.5) * 1.6 * fl; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; seg(c.x, c.y, e.x, e.y); }
+  legs.forEach((L, i) => {
+    const nx = -L.uy * hw, ny = L.ux * hw, a = i ? 0.75 : 1;   // the bounce a little fainter
+    ctx.globalAlpha = (0.06 + 0.18 * k) * fl * a; ctx.fillStyle = EL.laser.main;   // the width it will burn
+    ctx.beginPath(); ctx.moveTo(L.x0 + nx, L.y0 + ny); ctx.lineTo(L.x1 + nx, L.y1 + ny); ctx.lineTo(L.x1 - nx, L.y1 - ny); ctx.lineTo(L.x0 - nx, L.y0 - ny); ctx.closePath(); ctx.fill();
+    ctx.globalAlpha = (0.35 + 0.55 * k) * fl * a; ctx.strokeStyle = EL.laser.dark; ctx.lineWidth = 1 + 1.6 * k;
+    ctx.setLineDash([8, 6]); ctx.lineDashOffset = -G.t * (40 + 120 * k); seg(L.x0, L.y0, L.x1, L.y1); ctx.setLineDash([]);
+    if (k > 0.5) { ctx.globalAlpha = (k - 0.5) * 1.6 * fl * a; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; seg(L.x0, L.y0, L.x1, L.y1); }
+  });
+  if (last.stop) { ctx.restore(); return; }   // a second mirror ends it there: nowhere it lands
   ctx.globalAlpha = 0.5 + 0.5 * k; ctx.strokeStyle = EL.laser.dark; ctx.lineWidth = 2;   // where it lands
   ctx.beginPath(); ctx.arc(e.x, e.y, 7 + 5 * (1 - k), 0, 6.2832); ctx.stroke(); seg(e.x - 11, e.y, e.x + 11, e.y); seg(e.x, e.y - 11, e.x, e.y + 11);
   ctx.restore();
@@ -4388,8 +4490,10 @@ function mirrorCracks(m, q, d) {   // cracks across its glass (in its frame's pi
   const c = at(u0, v0); ctx.beginPath(); ctx.arc(c[0], c[1], 4 + 5 * d, 0, 6.2832); ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.fill();   // where it was hit
 }
 function drawPane(m) {            // until its picture has loaded: a silvered pane on two little feet; its owner's colour along the bottom
-  const t = G.t - m.born, pop = t < 0.18 ? t / 0.18 : 1, w = m.w * pop, x0 = m.x - w / 2;
+  const t = G.t - m.born, pop = t < 0.18 ? t / 0.18 : 1, w = m.w * pop, x0 = m.x - w / 2, turning = drawing && drawing.turn === m;
   ctx.save();
+  if (turning) { ctx.globalAlpha = 0.4; ctx.setLineDash([4, 5]); ctx.strokeStyle = SIDE.p.main; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(m.x, m.y, w / 2 + 4, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }   // the circle it turns on
+  ctx.translate(m.x, m.y); ctx.rotate(m.a || 0); ctx.translate(-m.x, -m.y);   // turned
   ctx.globalAlpha = 0.18; ctx.fillStyle = '#1c2a31'; ellPath(m.x, m.y + 6, w / 2 + 4, 4); ctx.fill(); ctx.globalAlpha = 1;
   ctx.fillStyle = '#3d4a57'; ctx.fillRect(m.x - w * 0.3 - 2, m.y + 2, 4, 5); ctx.fillRect(m.x + w * 0.3 - 2, m.y + 2, 4, 5);
   const g = ctx.createLinearGradient(x0, m.y - 5, x0 + w, m.y + 5);
@@ -4399,6 +4503,9 @@ function drawPane(m) {            // until its picture has loaded: a silvered pa
   const gx = x0 + ((t * 40 + m.seed * 20) % (w + 30)) - 15; ctx.globalAlpha = 0.85; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; seg(gx, m.y + 6, gx + 8, m.y - 6); ctx.lineWidth = 1.2; seg(gx + 7, m.y + 6, gx + 15, m.y - 6);
   ctx.restore();
   ctx.fillStyle = SIDE[m.own].main; ctx.fillRect(x0 + 3, m.y + 3.2, w - 6, 1.8);
+  if (m.own === 'p' && pop >= 1) for (const k of [-1, 1]) {   // yours: a knob at each end, to drag it round by
+    ctx.beginPath(); ctx.arc(m.x + k * (w / 2 + 3), m.y, turning ? 5 : 3.4, 0, 6.2832); ctx.fillStyle = SIDE.p.main; ctx.fill(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
+  }
   ctx.restore();
   tag(m, m.x, m.y - 17, 'mirror', m.max ? m.hp / m.max : null, pop);
 }
@@ -5262,7 +5369,7 @@ function tutStart(replay) { arenaMode('tut'); T.replay = !!replay; tutGo(!replay
 function tutGo(step, fresh) {      // fresh: a retried match starts over at full health. Otherwise health carries on: training never refills it
   T.step = step; T.lane = null; T.fire = 0; T.after = null; T.thrown = false;
   if (!T.replay && TUT.includes(ob.step) && ob.step !== step) { ob.step = step; save(); }
-  Object.assign(T, {gap: null, sent: false, handUp: null, flung: 0, mine: false, part: null, foeC: null, used: {}, nudge: 9, clr: 0, freeze: false, tried: false});
+  Object.assign(T, {gap: null, sent: false, handUp: null, flung: 0, mine: false, part: null, foeC: null, foeM: null, back: null, used: {}, nudge: 9, clr: 0, freeze: false, tried: false});
   if (tMatch()) {                   // a fresh board and a gentle bot; the lesson's damage stays
     const hp = fresh ? null : [G.p.hp, G.b.hp];
     reset(); hint(null); coach(null);
@@ -5310,13 +5417,30 @@ function tutFoeLaser() {            // lesson 5: their cannon, aimed straight at
   coach('Their laser is charging at you!', 'warn'); hint(null);
   later(1.2, () => { if (T.part !== 'block') return; coach('Draw an M to make a Mirror across its line'); hint('m', clamp(x, 0.2 * C.W, 0.8 * C.W), 0.68, 0.18 * C.W); });
 }
-function tutBeam(c, hit, back) {    // lesson 5: a beam went off
+function tutCounter(again) {        // lesson 5, last: they stand a mirror up too. Fire at it anyway, and stop the bounce with a mirror of your own on its way back
+  T.part = 'counter'; G.mirrors = G.mirrors.filter(m => m.own !== 'p'); G.lasers = G.lasers.filter(c => c.own !== 'p'); G.p.slots = slots0(); slotUI();
+  if (!T.foeM || !G.mirrors.includes(T.foeM)) { mirror(G.b, C.W / 2 + rr(-40, 40), H * 0.3); T.foeM = G.mirrors[G.mirrors.length - 1]; }
+  coach(again || 'They have a Mirror too! Draw an L and fire at it anyway', again ? 'warn' : null); hint('l', T.foeM.x, 0.74, 0.17 * C.W);
+}
+function tutBack(c) {               // lesson 5: where your beam would come back off their mirror, below your cannon: where your M goes
+  const P = beamPath(c.x, c.y, c.ux, c.uy), L = P[1]; if (!L || L.uy <= 0) return null;
+  const y = Math.min(c.y + 46, H - C.base - 24), t = (y - L.y0) / L.uy, x = L.x0 + L.ux * t;
+  return x > 30 && x < C.W - 30 ? {x, y, L, m0: P[0].m} : null;
+}
+function tutBeam(c, hit, back, stop) {   // lesson 5: a beam went off
   if (T.step !== 'laser' || T.after) return;
+  if (c.own === 'p' && T.part === 'counter') {
+    if (stop && back && !hit.has('p')) {
+      T.part = 'done'; coach('Stopped! A beam only bounces once, so your Mirror ended it', 'ok'); hint(null);
+      later(2.6, () => { coach('Drag a Mirror’s end to turn it: beams bounce off at its angle'); later(2.8, () => tutGo('match4')); });
+    } else later(1.6, () => tutCounter(hit.has('p') ? 'Ouch! It came back at you. Draw an L, then an M on its way back' : back ? 'Put your M where the line comes back, below your cannon' : 'Aim right at their Mirror. Draw an L again'));
+    return;
+  }
   if (c.own === 'p' && T.part === 'fire') {
     if (hit.has('b')) { coach('Zapped! −' + c.dmg + '. It burns through walls too', 'ok'); hint(null); later(2.2, () => { T.part = 'block'; G.p.slots = slots0(); slotUI(); T.fire = 1; T.botNext = T.clock + 0.2; }); }
     else { coach('Missed them. Draw another L and aim up at the bot', 'warn'); G.p.slots = slots0(); slotUI(); hint('l', C.W / 2, 0.76, 0.17 * C.W); }
   } else if (c.own === 'b' && T.part === 'block') {
-    if (back && hit.has('b')) { T.part = 'done'; coach('Bounced right back at them! −' + c.dmg, 'ok'); hint(null); later(2, () => tutGo('match4')); }
+    if (back && hit.has('b')) { T.part = 'counter'; coach('Bounced right back at them! −' + c.dmg, 'ok'); hint(null); later(2.2, () => tutCounter()); }
     else { coach(hit.has('p') ? 'Ouch! The M has to stand right across its line' : 'Try again: an M across its line', 'warn'); G.p.slots = slots0(); slotUI(); G.mirrors = G.mirrors.filter(m => m.own !== 'p'); later(1.8, () => { T.fire = 1; T.botNext = T.clock + 0.2; }); }
   }
 }
@@ -5353,7 +5477,7 @@ function tutAllow() {               // a lesson: the one move it is teaching rig
   if (s === 'wall') return ['wall'];
   if (s === 'crawl') return T.gap == null ? ['crawler'] : ['spear'];
   if (s === 'hand') return T.mine ? ['spear'] : ['hand'];
-  if (s === 'laser') return T.part === 'fire' ? ['laser'] : T.part === 'block' ? ['mirror'] : [];
+  if (s === 'laser') return T.part === 'fire' ? ['laser'] : T.part === 'block' ? ['mirror'] : T.part === 'counter' ? (G.lasers.some(c => c.own === 'p' && c.st === 'charge') ? ['mirror'] : ['laser']) : [];   // the counter: an L at their mirror, then (charging) an M on its way back
   return [];
 }
 const TUT_DO = {spear: 'Draw ^ for a star', wall: 'Swipe sideways for a wall', crawler: 'Draw an X for a crawler', hand: 'Draw a U for a hand', laser: 'Draw an L for a laser', mirror: 'Draw an M for a mirror'};
@@ -5405,6 +5529,17 @@ function tutCast(card, o) {
   } else if (T.step === 'laser') {
     if (card === 'laser' && T.part === 'fire') { coach('Now swipe from it up at the bot to aim'); hint('flick', o.x, o.y / H, 0.24 * H); }
     else if (card === 'aim' && T.part === 'fire') { coach(`Locked on! It fires in ${CARDS.laser.charge} seconds`, 'ok'); hint(null); }
+    else if (card === 'laser' && T.part === 'counter') { coach('Swipe from it up at their Mirror'); hint('flick', o.x, o.y / H, 0.24 * H); }
+    else if (card === 'aim' && T.part === 'counter') {
+      o.t = -4;                     // a longer charge in the lesson: time to answer it
+      const b = tutBack(o);
+      if (b) { T.back = b; coach('It’ll bounce back at you! Draw an M below your cannon, on the line', 'warn'); hint('m', b.x, b.y / H, 0.17 * C.W); }
+      else { T.back = null; coach('That misses their Mirror. Let it go, then aim at it', 'warn'); hint(null); }
+    }
+    else if (card === 'mirror' && T.part === 'counter' && T.back) {
+      const on = beamPath(T.back.L.x0, T.back.L.y0, T.back.L.ux, T.back.L.uy, T.back.m0)[0].m === o;
+      coach(on ? 'Right on its way back. Wait for it…' : 'Not on the line it comes back along. Try another M', on ? 'ok' : 'warn'); if (on) hint(null); else T.hintT = 0;
+    }
     else if (card === 'mirror' && T.part === 'block' && T.foeC) {
       const on = Math.abs(o.x - T.foeC.x) <= o.w / 2 + CARDS.laser.width / 2;
       coach(on ? 'Right across it. Wait for it…' : 'Not on its line. Draw another M across it', on ? 'ok' : 'warn'); if (on) hint(null); else T.hintT = 0;
@@ -5582,13 +5717,12 @@ function renderHome() {
   $('pgHome').classList.remove('tint');
   const st = ob.step, [t, s, go] = st === 'chest' ? chestHome(ob.opened + 1) : HOME[st], c = $('crate'), tut = TUT.includes(st);
   $('hmT').textContent = t; $('hmS').textContent = s;
-  c.className = ''; c.hidden = st !== 'chest'; $('hmTip').hidden = st !== 'chest'; $('rays').className = '';
-  $('loot').hidden = true;   // what a chest held shows in its reveal, not on the home screen afterwards
-  const dk = $('deck'); dk.hidden = !tut;   // the cards show while the lessons run, not on the finished home screen
-  dk.classList.toggle('many', DECKMANY); dk.innerHTML = deckHTML();
+  c.className = ''; c.hidden = true; $('hmTip').hidden = true; $('rays').className = '';   // a won chest never waits here: it opens at once (openCase)
+  $('loot').hidden = true; $('deck').hidden = true;   // nothing over the robot: what a chest held shows in its reveal, your atoms and cards are in the Lab and the Collection
   const g = $('hmGo'); g.hidden = !go; g.textContent = go; g.classList.toggle('pulse', st !== 'done');
   $('hmRow').hidden = !tut;   // a free battle while training; the Lab and duels are on the bar
   $('hmRec').hidden = st !== 'done'; $('hmRec').textContent = rec.w + ' W · ' + rec.l + ' L';
+  if (st === 'chest' && scr === 'home') openCase();
 }
 function lootUI(a, anim, bp, L = $('loot')) {
   L.innerHTML = '';
@@ -5659,14 +5793,44 @@ function kitInit() {               // the sprites (sparkles, rays, the light bea
     x.fillStyle = g; x.fillRect(0, 0, 64, 64);
     return c;
   };
-  const rays = (n, w, inner, outer) => {
-    const c = cv(512), x = c.getContext('2d'), g = x.createRadialGradient(256, 256, 0, 256, 256, 256);
-    g.addColorStop(0, `rgba(${inner},.95)`); g.addColorStop(0.3, `rgba(${outer},.5)`); g.addColorStop(1, `rgba(${outer},0)`);
-    x.fillStyle = g;
-    for (let i = 0; i < n; i++) {
-      const a = i * 2 * Math.PI / n, ww = w * (i % 3 ? 1 : 1.7);
-      x.beginPath(); x.moveTo(256, 256); x.arc(256, 256, 256, a - ww / 2, a + ww / 2); x.closePath(); x.fill();
+  const half = (src, to) => {      // halve and halve again, then a box blur: a soft bloom without canvas filters (Safari has none)
+    let c = src, s = src.width || KM.w;
+    while (s > to) { s >>= 1; const d = cv(s), x = d.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, s, s); c = d; }
+    for (let k = 0; k < 2; k++) {
+      const d = cv(s), x = d.getContext('2d');
+      x.globalCompositeOperation = 'lighter'; x.globalAlpha = 1 / 9;
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) x.drawImage(c, i * 2, j * 2);
+      c = d;
     }
+    return c;
+  };
+  const shafts = (n, seed, rgb) => { // shafts of light through haze: each its own width and reach, feathered at the sides, then blurred
+    const c = cv(512), x = c.getContext('2d'); let r = seed;
+    const rnd = () => (r = r * 16807 % 2147483647) / 2147483647;
+    x.globalCompositeOperation = 'lighter';
+    for (let i = 0; i < n; i++) {
+      const a = (i + rnd() * 0.7) * 2 * Math.PI / n, w = 0.03 + 0.11 * rnd() ** 2, len = 256 * (0.5 + 0.5 * rnd()), k = 0.3 + 0.7 * rnd();
+      const g = x.createRadialGradient(256, 256, 0, 256, 256, len);
+      g.addColorStop(0, `rgba(${rgb},${0.95 * k})`); g.addColorStop(0.3, `rgba(${rgb},${0.55 * k})`); g.addColorStop(0.65, `rgba(${rgb},${0.18 * k})`); g.addColorStop(1, `rgba(${rgb},0)`);
+      x.fillStyle = g; x.globalAlpha = 0.34;
+      for (let j = 1; j <= 4; j++) { const ww = w * j / 4; x.beginPath(); x.moveTo(256, 256); x.arc(256, 256, len, a - ww / 2, a + ww / 2); x.closePath(); x.fill(); }
+    }
+    return half(c, 256);
+  };
+  const glow = stops => {          // a round light: [where, 'r,g,b', alpha] from the middle out
+    const c = cv(256), x = c.getContext('2d'), g = x.createRadialGradient(128, 128, 0, 128, 128, 128);
+    for (const [at, rgb, a] of stops) g.addColorStop(at, `rgba(${rgb},${a})`);
+    x.fillStyle = g; x.fillRect(0, 0, 256, 256);
+    return c;
+  };
+  const bokeh = rgb => glow([[0, rgb, 0.3], [0.7, rgb, 0.36], [0.87, rgb, 0.44], [0.96, rgb, 0.12], [1, rgb, 0]]);   // an out-of-focus light: a disc, brighter at its rim
+  const spark = rgb => glow([[0, '255,255,255', 1], [0.14, rgb, 0.95], [0.4, rgb, 0.28], [1, rgb, 0]]);
+  const flare = () => {            // the lens streak of the burst: a thin line of light, widest in the middle
+    const c = cv(512, 64), x = c.getContext('2d'), h = x.createLinearGradient(0, 0, 512, 0), v = x.createLinearGradient(0, 0, 0, 64);
+    h.addColorStop(0, 'rgba(120,240,240,0)'); h.addColorStop(0.3, 'rgba(160,246,240,.35)'); h.addColorStop(0.5, 'rgba(255,252,240,1)'); h.addColorStop(0.7, 'rgba(160,246,240,.35)'); h.addColorStop(1, 'rgba(120,240,240,0)');
+    x.fillStyle = h; x.fillRect(0, 0, 512, 64);
+    v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(0.5, '#000'); v.addColorStop(1, 'rgba(0,0,0,0)');
+    x.globalCompositeOperation = 'destination-in'; x.fillStyle = v; x.fillRect(0, 0, 512, 64);
     return c;
   };
   const beam = () => {             // a column of light, brightest at the bottom
@@ -5678,22 +5842,16 @@ function kitInit() {               // the sprites (sparkles, rays, the light bea
     return c;
   };
   KIT.spr = {gold: star('255,194,88'), white: star('255,246,222'), cyan: star('79,246,242'), dust: dot('170,206,214', 0.5), shadow: dot('0,0,0', 0.9), warm: dot('255,186,96', 1),
-    raysA: rays(14, 0.17, '255,236,190', '255,180,76'), raysB: rays(26, 0.045, '255,255,255', '150,248,244'), beam: beam()};
+    beam: beam(), flare: flare(),
+    shaftsA: shafts(15, 7919, '255,226,168'), shaftsB: shafts(22, 104729, '170,246,236'),   // warm shafts, and finer teal ones turning the other way
+    halo: glow([[0, '255,248,226', 0.9], [0.1, '255,224,160', 0.62], [0.3, '255,180,96', 0.26], [0.6, '70,206,214', 0.09], [1, '40,160,180', 0]]),
+    core: glow([[0, '255,255,250', 1], [0.25, '255,240,200', 0.7], [0.6, '255,200,120', 0.18], [1, '255,190,110', 0]]),
+    ring: glow([[0, '255,236,190', 0], [0.7, '255,236,190', 0], [0.86, '255,244,214', 0.75], [0.93, '150,246,240', 0.25], [1, '150,246,240', 0]]),
+    bokeh: [bokeh('255,206,128'), bokeh('255,244,222'), bokeh('112,236,232')], sparks: [spark('255,198,104'), spark('255,240,210'), spark('96,240,236')]};
   const load = src => new Promise(ok => { const i = new Image(); i.onload = i.onerror = () => ok(i); i.src = src; });
   KIT.wait = Promise.all([...KITPIC.case, ...KITPIC.glow].map(load)).then(a => {
     const n = KITPIC.case.length;
     KIT.img = a.slice(0, n); KIT.glow = a.slice(n);
-    const half = (src, to) => {    // halve and halve again, then a box blur: a soft bloom without canvas filters (Safari has none)
-      let c = src, s = src.width || KM.w;
-      while (s > to) { s >>= 1; const d = cv(s), x = d.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(c, 0, 0, s, s); c = d; }
-      for (let k = 0; k < 2; k++) {
-        const d = cv(s), x = d.getContext('2d');
-        x.globalCompositeOperation = 'lighter'; x.globalAlpha = 1 / 9;
-        for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) x.drawImage(c, i * 2, j * 2);
-        c = d;
-      }
-      return c;
-    };
     KIT.bloom = KIT.glow.map(g => [half(g, 104), half(g, 52)]);
     KIT.ready = true;
   });
@@ -5745,15 +5903,18 @@ function kitBurst(n, x, y, o = {}) {
   for (let i = 0; i < n; i++) {
     const a = (o.a ?? -Math.PI / 2) + fr(-1, 1) * (o.spread ?? Math.PI), v = fr(o.v0 ?? 120, o.v1 ?? 420);
     KIT.parts.push({x: x + fr(-1, 1) * (o.rx || 0), y: y + fr(-1, 1) * (o.ry || 0), vx: Math.cos(a) * v, vy: Math.sin(a) * v, g: o.g ?? 380, dr: o.dr ?? 1.4,
-      age: 0, life: fr(o.l0 ?? 0.5, o.l1 ?? 1.1), sz: fr(o.s0 ?? 10, o.s1 ?? 26), rot: o.dust ? null : fr(0, 6.3), spin: fr(-5, 5),
-      img: o.img || kitPick(), front: !!o.front, dust: !!o.dust, grow: o.grow || 0});
+      age: 0, life: fr(o.l0 ?? 0.5, o.l1 ?? 1.1), sz: fr(o.s0 ?? 10, o.s1 ?? 26), rot: o.dust || o.streak ? null : fr(0, 6.3), spin: fr(-5, 5),
+      img: o.img || kitPick(), front: !!o.front, dust: !!o.dust, grow: o.grow || 0, streak: !!o.streak, a: o.alpha ?? 1});
   }
 }
-function kitAmbient() {            // sparkles drifting up around the light; drawn in toward the case while it strains
-  const L = KIT.L, p = KIT.pose, s = L.s * p.k, cx = p.x, cy = p.y - KH * s * 0.55, R = Math.max(KW * L.s, Math.min(L.W, L.H) * 0.6);
-  const a = fr(0, 6.283), r = R * fr(0.25, 0.85), x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.8, suck = KIT.t > KT.ant && KIT.t < KT.pop;
-  KIT.parts.push({x, y, vx: suck ? (cx - x) * 1.7 : fr(-14, 14), vy: suck ? (cy - y) * 1.7 : fr(-50, -12), g: suck ? 0 : -8, dr: 0.3,
-    age: 0, life: fr(0.7, 1.5), sz: fr(7, 20), rot: fr(0, 6.3), spin: fr(-2, 2), img: kitPick()});
+function kitAmbient() {            // the air round the light: out-of-focus motes drifting up, sparks rising, a glint now and then; drawn in toward the case while it strains
+  const L = KIT.L, p = KIT.pose, s = L.s * p.k, cx = p.x, cy = p.y - KH * s * 0.55, R = Math.max(KW * L.s, Math.min(L.W, L.H) * 0.6), S = KIT.spr;
+  const a = fr(0, 6.283), r = R * fr(0.2, 0.95), x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.8, suck = KIT.t > KT.ant && KIT.t < KT.pop, k = Math.random(), c = Math.random() < 0.5 ? 0 : Math.random() < 0.6 ? 1 : 2;
+  const q = {x, y, vx: fr(-14, 14), vy: fr(-46, -10), g: -6, dr: 0.3, age: 0, life: fr(0.8, 1.6), sz: fr(6, 16), rot: null, spin: 0, img: S.sparks[c], a: 1};
+  if (k < 0.45 && !suck) Object.assign(q, {vx: fr(-10, 10), vy: fr(-26, -6), g: -2, life: fr(2, 3.6), sz: fr(8, 30) * (Math.random() < 0.12 ? 2 : 1), img: S.bokeh[c], a: fr(0.2, 0.6), front: Math.random() < 0.18});
+  else if (k > 0.86) Object.assign(q, {sz: fr(7, 16), rot: fr(0, 6.3), spin: fr(-2, 2), img: kitPick()});
+  if (suck) { q.vx = (cx - x) * 1.7; q.vy = (cy - y) * 1.7; q.g = 0; q.streak = q.rot == null; }
+  KIT.parts.push(q);
 }
 function kitLand() {               // the slam: dust along the floor, sparks, a ring of light, the screen shakes
   const L = KIT.L, w = KW * L.s;
@@ -5766,8 +5927,10 @@ function kitPop() {                // the burst of light out of the opening case
   const m = kitPt(KM.mouth[0], KM.mouth[1]), w = KW * KIT.L.s;
   sfx('kitPop'); buzz([25, 40, 90]);
   KIT.shakes.push({t: KIT.t, a: 11, k: 7}); KIT.flashes.push({t: KIT.t, a: 0.85, k: 7.5});
-  kitBurst(90, m.x, m.y, {spread: 1.2, v0: 300, v1: 1000, g: 620, dr: 1.2, l0: 0.7, l1: 1.6, s0: 12, s1: 32, rx: w * 0.25, ry: 30});
-  kitBurst(36, m.x, m.y, {spread: Math.PI, v0: 200, v1: 600, g: 200, l0: 0.4, l1: 0.9, s0: 10, s1: 22, img: KIT.spr.cyan});
+  kitBurst(30, m.x, m.y, {spread: 1.2, v0: 300, v1: 1000, g: 620, dr: 1.2, l0: 0.7, l1: 1.6, s0: 12, s1: 28, rx: w * 0.25, ry: 30});   // a few glints among the sparks
+  for (const img of KIT.spr.sparks) kitBurst(22, m.x, m.y, {spread: 1.25, v0: 280, v1: 950, g: 560, dr: 1.2, l0: 0.7, l1: 1.6, s0: 8, s1: 20, img, rx: w * 0.25, ry: 30});
+  for (const img of KIT.spr.sparks) kitBurst(16, m.x, m.y, {spread: Math.PI, v0: 520, v1: 1400, g: 160, dr: 2.8, l0: 0.3, l1: 0.75, s0: 7, s1: 13, img, streak: true, rx: w * 0.15, ry: 12});   // sparks streaking out
+  for (const img of KIT.spr.bokeh) kitBurst(6, m.x, m.y, {spread: Math.PI, v0: 60, v1: 260, g: -30, dr: 1.6, l0: 1.2, l1: 2.2, s0: 24, s1: 70, img, alpha: 0.55});   // and a puff of soft light
 }
 // the loot comes out one reward at a time: each rises out of the case into the light, big, its amount counting up,
 // holds for a beat (a blueprint for longer, with rays of its own), then flies down to its place in the list as the next comes out
@@ -5961,12 +6124,12 @@ function kitDraw() {
   // the lab goes dark around a teal glow
   const bg = B.createRadialGradient(L.W / 2, L.H * 0.45, 0, L.W / 2, L.H * 0.45, Math.hypot(L.W, L.H) * 0.6);
   bg.addColorStop(0, '#1f6470'); bg.addColorStop(0.45, '#0d3440'); bg.addColorStop(1, '#03121a');
-  B.globalAlpha = clamp(t / 0.35, 0, 1); B.fillStyle = bg; B.fillRect(0, 0, L.W, L.H);
+  B.globalAlpha = KE.inOut(clamp(t / 0.5, 0, 1)); B.fillStyle = bg; B.fillRect(0, 0, L.W, L.H);
   let ox = 0, oy = 0;
   if (!reduce) for (const k of KIT.shakes) { const q = t - k.t; if (q >= 0 && q < 1.2) { const e = k.a * Math.exp(-k.k * q); ox += e * Math.sin(q * 83 + k.t); oy += e * Math.cos(q * 61 + k.t); } }
   B.translate(ox, oy); F.translate(ox, oy);
   const s = L.s * p.k, cx = p.x, cy = p.y - KH * s * 0.55;
-  // the light behind it all: two sets of rays turning opposite ways and a warm halo, drifting up behind the loot once it is out
+  // the light behind it all: a soft bloom with a hot core, and shafts of light through the haze, turning slowly opposite ways; it drifts up behind the loot once it is out
   const after = t > KT.pop ? KE.inOut(clamp((t - KT.pop - 0.35) / 0.7, 0, 1)) : 0;
   const lr = after ? $('kitLoot').getBoundingClientRect() : null, ly = lr ? lerp(cy, lr.top + lr.height / 2, after) : cy;
   const grow = KE.back(clamp((t - KT.rays) / 0.6, 0, 1)), boost = t > KT.pop ? Math.exp(-(t - KT.pop) * 2.2) : 0;
@@ -5974,15 +6137,18 @@ function kitDraw() {
   const R = Math.max(KW * L.s * 1.15, Math.min(L.W, L.H) * 0.78) * (0.9 + 0.12 * build + 0.35 * boost) * grow, vis = clamp(grow, 0, 1);
   B.globalCompositeOperation = 'lighter';
   if (R > 1) {
-    B.save(); B.translate(cx, ly); B.rotate(KIT.spin);
-    B.globalAlpha = clamp(0.5 + 0.25 * build + 0.5 * boost, 0, 1) * vis; B.drawImage(S.raysA, -R, -R, 2 * R, 2 * R);
-    B.rotate(-KIT.spin * 1.7); B.globalAlpha *= 0.8; B.drawImage(S.raysB, -R * 0.9, -R * 0.9, 1.8 * R, 1.8 * R);
+    const lit = (0.6 + 0.3 * build + 0.7 * boost) * vis, br = 1 + 0.035 * Math.sin(t * 1.7);   // it breathes
+    const h = R * 1.08 * br; B.globalAlpha = Math.min(1, lit * 0.85); B.drawImage(S.halo, cx - h, ly - h, 2 * h, 2 * h);
+    B.save(); B.translate(cx, ly); B.rotate(KIT.spin * 0.4);
+    B.globalAlpha = Math.min(1, lit * 0.8); B.drawImage(S.shaftsA, -R * br, -R * br, 2 * R * br, 2 * R * br);
+    B.rotate(-KIT.spin * 0.7); B.globalAlpha = Math.min(1, lit * 0.55); B.drawImage(S.shaftsB, -R * 1.12, -R * 1.12, 2.24 * R, 2.24 * R);
     B.restore();
-    const h = R * 0.62; B.globalAlpha = clamp(0.5 + 0.3 * build + 0.6 * boost, 0, 1) * vis; B.drawImage(S.warm, cx - h, ly - h, 2 * h, 2 * h);
+    const c0 = R * (0.3 + 0.12 * build + 0.25 * boost); B.globalAlpha = Math.min(1, lit * 0.9); B.drawImage(S.core, cx - c0, ly - c0, 2 * c0, 2 * c0);
   }
-  for (const c of KIT.news) {      // rays behind each new card
-    const r = c.getBoundingClientRect(), q = Math.max(r.width, r.height) * 1.1;
-    B.save(); B.translate(r.left + r.width / 2 - ox, r.top + r.height / 2 - oy); B.rotate(t * 0.8); B.globalAlpha = 0.8; B.drawImage(S.raysA, -q, -q, 2 * q, 2 * q); B.restore();
+  for (const c of KIT.news) {      // light behind each new card
+    const r = c.getBoundingClientRect(), q = Math.max(r.width, r.height) * 1.15, x0 = r.left + r.width / 2 - ox, y0 = r.top + r.height / 2 - oy;
+    B.globalAlpha = 0.75; B.drawImage(S.halo, x0 - q, y0 - q, 2 * q, 2 * q);
+    B.save(); B.translate(x0, y0); B.rotate(t * 0.35); B.globalAlpha = 0.85; B.drawImage(S.shaftsA, -q, -q, 2 * q, 2 * q); B.restore();
   }
   // its shadow, on the floor even while it falls
   B.globalCompositeOperation = 'source-over';
@@ -5990,7 +6156,8 @@ function kitDraw() {
     const fy = t < KT.land ? L.y : p.y, sw = KW * s * 0.62 * (1 - 0.55 * p.lift);
     B.globalAlpha = 0.7 * (1 - 0.8 * p.lift); B.drawImage(S.shadow, p.x - sw, fy - sw * 0.2, 2 * sw, sw * 0.4);
   }
-  for (const q of KIT.parts) if (q.dust) kitPart(B, q);
+  for (const q of KIT.parts) if (q.dust || q.img && KIT.spr.bokeh.includes(q.img) && !q.front) kitPart(B, q);   // the dust, and the motes of light behind the case
+  B.globalCompositeOperation = 'source-over';
   // the case, and its glow added on top (the glow pass, then two blurs of it for bloom)
   if (p.a > 0) {
     const im = KIT.img[p.frame], pv = p.rot > 0 ? KM.right : KM.left, Px = (pv[0] - KM.floor[0]) * s, Py = (pv[1] - KM.floor[1]) * s;
@@ -6010,6 +6177,9 @@ function kitDraw() {
     const e = t - KT.pop, m = kitPt(KM.mouth[0], KM.mouth[1]), w = KW * s * 0.62 * (1 + 0.4 * Math.exp(-e * 4));
     B.globalAlpha = clamp(Math.exp(-e * 2.4) * 0.75 + 0.13, 0, 1) * clamp(e / 0.06, 0, 1); B.drawImage(S.beam, m.x - w / 2, -40, w, m.y + 40);
     const pw = KW * s * 0.75; B.globalAlpha = 0.22 + 0.4 * Math.exp(-e * 3); B.drawImage(S.warm, p.x - pw, p.y - pw * 0.16, 2 * pw, pw * 0.32);
+    const fa = Math.exp(-e * 3.2) * clamp(e / 0.04, 0, 1);   // the lens streak of the burst
+    if (fa > 0.02) { const fw = L.W * (0.8 + 0.7 * KE.out3(Math.min(1, e * 2.5))); B.globalAlpha = fa; B.drawImage(S.flare, m.x - fw / 2, m.y - fw * 0.04, fw, fw * 0.08); }
+    if (e < 0.75 && !reduce) { const u = e / 0.75, rr = KW * s * (0.25 + 1.7 * KE.out3(u)); B.globalAlpha = (1 - u) ** 1.6 * 0.85; B.drawImage(S.ring, m.x - rr, m.y - rr, 2 * rr, 2 * rr); }   // a ring of light going out
   }
   const rq = t - KT.land;          // the ring of the landing, spreading over the floor
   if (rq > 0 && rq < 0.6 && !reduce) {
@@ -6017,7 +6187,7 @@ function kitDraw() {
     B.globalAlpha = (1 - u) * 0.8; B.strokeStyle = '#ffe2a8'; B.lineWidth = 9 * (1 - u) + 1;
     B.beginPath(); B.ellipse(L.x, L.y, r, r * 0.2, 0, 0, 2 * Math.PI); B.stroke();
   }
-  for (const q of KIT.parts) if (!q.dust) kitPart(q.front ? F : B, q);
+  for (const q of KIT.parts) if (!q.dust && !(KIT.spr.bokeh.includes(q.img) && !q.front)) kitPart(q.front ? F : B, q);
   const left = KIT.seq.q.length;    // how many rewards are still in the case: a badge on it that ticks down as each comes out
   if (t > KT.pop + 0.3 && left > 0 && !KIT.shown) {
     const m = kitPt(KM.mouth[0], KM.mouth[1]), bx = m.x + KW * s * 0.34, by = m.y - 4, z = 17 * (1 + 0.4 * Math.exp(-(t - (KIT.seq.outT || 0)) * 9)) * Math.min(1, KE.back(clamp((t - KT.pop - 0.3) / 0.3, 0, 1)));
@@ -6032,7 +6202,11 @@ function kitDraw() {
 function kitPart(x, q) {
   const u = q.age / q.life, z = q.sz * (q.grow ? 1 + q.grow * u : 0.55 + 0.45 * Math.sin(Math.PI * u));
   x.globalCompositeOperation = q.dust ? 'source-over' : 'lighter';
-  x.globalAlpha = q.dust ? Math.sin(Math.PI * u) * 0.8 : Math.sin(Math.PI * u) ** 0.6;
+  x.globalAlpha = (q.dust ? Math.sin(Math.PI * u) * 0.8 : Math.sin(Math.PI * u) ** 0.6) * (q.a ?? 1);
+  if (q.streak) {                  // a spark drawn out along its path by its speed
+    const v = Math.hypot(q.vx, q.vy), len = clamp(v * 0.045, z, z * 9);
+    x.save(); x.translate(q.x, q.y); x.rotate(Math.atan2(q.vy, q.vx)); x.drawImage(q.img, -len * 0.7, -z * 0.32, len, z * 0.64); x.restore(); return;
+  }
   if (q.rot == null) { x.drawImage(q.img, q.x - z / 2, q.y - z / 2, z, z); return; }
   x.save(); x.translate(q.x, q.y); x.rotate(q.rot); x.drawImage(q.img, -z / 2, -z / 2, z, z); x.restore();
 }
@@ -6081,19 +6255,17 @@ function kitClose() {
 }
 $('kit').addEventListener('pointerdown', e => { if (!e.target.closest('button')) kitSkip(); });
 $('kitGo').addEventListener('click', () => { unlockAudio(); kitClose(); });
-$('crate').addEventListener('click', () => {
-  unlockAudio();
-  const c = $('crate');
-  if (KIT.on || c.classList.contains('go')) return;
+function openCase() {               // a won chest goes straight to its reveal, the lab fading dark round it: it never waits on the home screen
+  if (KIT.on || ob.step !== 'chest') return;
   const n = openChest(); if (!n) return;
   navUI();
   const ch = CHESTS[n], sub = ['', 'Elements to craft cards from, and a blueprint for a new card!', 'Carbon and Hydrogen, and the Rubber Hand blueprint!', 'Carbon, Oxygen and Silver, and two blueprints: the Laser Cannon and the Mirror!', 'Elements to upgrade your cards before the final test!', 'Plenty of elements to level up with, and a bonus: the Rubber Ball blueprint!'][n];
-  $('hmTip').hidden = true; c.classList.add('go'); sfx('shake'); buzz(20);
-  kitPlay(ch, sub, () => {          // back on the home screen: just the way on (what the chest held was shown in the case, and isn't listed again)
+  kitPlay(ch, sub, () => {          // back on the home screen: just the way on (what the chest held was shown in the case, and isn't listed again; another chest won opens next)
     if (scr !== 'home') return;
     renderHome(); navUI();
   });
-});
+}
+$('crate').addEventListener('click', () => { unlockAudio(); openCase(); });
 $('hmGo').addEventListener('click', () => {
   unlockAudio();
   const st = ob.step;
@@ -6177,15 +6349,15 @@ const BATTERYART = `<svg viewBox="0 0 120 100" aria-hidden="true">
   <path d="M18 34l8 5-5 4 9 6M100 30l-8 6 6 3-9 7M14 70l9-2-3 6 9-1M106 66l-9 1 4 5-9 1" fill="none" stroke="#ffe27a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const cardArt = k => k === 'battery' ? BATTERYART : k === 'spear' ? `<img src="${FLUR}" alt="">` : k === 'hand' ? HANDART : k === 'ball' ? BALLART : k === 'laser' ? LASERART : k === 'mirror' ? MIRRORART : WALLART;
 const INFO = {
-  spear: {desc: 'A spinning ninja star of salt crystal: your hardest shot. Draw ^ and it waits where you drew it; start a swipe on it to throw it any way you like. It has as much health as it does damage. A wall takes its full damage; if that breaks the wall, the star loses the health the wall had left and flies on while it has some, still hitting for its full damage. A player, a wall it can\u2019t break or the arena\u2019s edge shatters it. An Acid Crawler it cuts straight through, and flies on. It and a Water Bearer take each other out. A rubber hand can still catch it and throw it on.', cast: 'Draw ^, then flick'},
+  spear: {desc: 'A spinning ninja star of salt crystal: your hardest shot. Draw ^ and it waits where you drew it; start a swipe on it to throw it any way you like. It has as much health as it does damage. A wall takes its full damage; if that breaks the wall, the star loses the health the wall had left and flies on while it has some, still hitting for its full damage. A player, a wall it can\u2019t break or the arena\u2019s edge shatters it. An Acid Crawler it cuts straight through, and flies on. It shatters the other side\u2019s Mirror and flies on. It and a Water Bearer take each other out, and its salt turns all of that bear\u2019s water ionized; through the other side\u2019s water it ionizes all of it at once. A rubber hand can still catch it and throw it on.', cast: 'Draw ^, then flick'},
   ball: {desc: 'A grinning bomb of super-bouncy rubber, its fuse lit: a third of a star\u2019s damage, half its reload. It comes off walls and the arena\u2019s sides like a mirror twice, so you can bank it round cover; a bounce doesn\u2019t hurt a wall. Its third hit sets it off, whatever it hits, and so does either end: at the far end it hurts the other player, at your own it goes off harmlessly. A wall it goes off on takes its damage. A rubber hand can catch it any time and it keeps the bounces it has left.', cast: 'Draw an O, then flick'},
-  wall: {desc: 'A ridge of ivory quartz that rumbles up out of the floor. It stays standing, blocking salt stars, until they break it. A star that breaks it loses the health the wall had left, and gets through if it has some to spare.', cast: 'Swipe sideways'},
+  wall: {desc: 'A ridge of ivory quartz that rumbles up out of the floor. It stays standing, blocking salt stars, until they break it. A star that breaks it loses the health the wall had left, and gets through if it has some to spare. Quartz doesn\u2019t conduct: swiped across a Water Bearer\u2019s trail, it cuts the water in two, so salt on the far side ionizes only up to the wall, and a battery\u2019s shock can\u2019t run through it.', cast: 'Swipe sideways'},
   crawler: {desc: 'An acid beast that walks straight at the other side and eats the first wall it meets, its abdomen swelling with every bite. A whole wall\u2019s worth and it explodes, wall and all: its acid melts every other wall it touches and no wall can stand in it for 7 seconds. If the wall runs out first, it climbs down and walks on with what it ate. At the far end it bites, or explodes as hard as it is full. A Salt Ninja Star cuts straight through it; a fed one explodes where it is, and its acid melts walls too. Water from a Water Bearer neutralizes it, however full it is. It eats a Rubber Hand in its path too: half a wall\u2019s worth. And it eats a Lithium Battery in its path, either side\u2019s, and walks on charged: a battery on legs. Its charge radius walks with it, ionized water inside that radius discharges it just like a battery, and if it reaches the far end it shorts out into it, as hard as a full one explodes.', cast: 'Draw an X, then flick'},
-  bear: {desc: `A cub of living water. Draw a W and it waits where you drew it; start a swipe on it to send it walking that way, any way you like. It climbs over any wall in its path, turns back off the arena\u2019s sides and leaves a trail of puddles that stay all game (wider at higher levels). It and its puddles neutralize the other side\u2019s acid on touch: an Acid Crawler fizzles away however full it is, and a pool of acid is gone, so walls can stand there again. A Salt Ninja Star or a bomb and a bear take each other out. It walks for ${CARDS.bear.life} seconds, or until it reaches an end.`, cast: 'Draw a W, then swipe to send it'},
+  bear: {desc: `A cub of living water. Draw a W and it waits where you drew it; start a swipe on it to send it walking that way, any way you like. It climbs over any wall in its path, turns back off the arena\u2019s sides and leaves a trail of puddles that stay all game (wider at higher levels). It and its puddles neutralize the other side\u2019s acid on touch: an Acid Crawler fizzles away however full it is, and a pool of acid is gone, so walls can stand there again. A Salt Ninja Star or a bomb and a bear take each other out (a star\u2019s salt turns all its water ionized). It walks for ${CARDS.bear.life} seconds, or until it reaches an end.`, cast: 'Draw a W, then swipe to send it'},
   laser: {desc: `A cannon that charges for ${CARDS.laser.charge} seconds, then fires one beam straight across the arena. Draw an L to set it down, then swipe from it to aim: the aim locks, it starts charging, and both players see the line it will fire along. The beam burns away every wall, star, bomb, crawler and hand it touches and hits whoever is at the end. A Mirror in its path bounces it back.`, cast: 'Draw an L, then swipe to aim'},
-  mirror: {desc: 'A silvered mirror. Stand one across a charging laser\u2019s line and the beam bounces off it at the angle it came in, back toward whoever fired it, with all its damage. Anything behind the mirror is safe. It turns back one beam, then it\u2019s gone.', cast: 'Draw an M'},
-  battery: {desc: `A cell of lithium tucked into graphite. Draw a Z and it stays where you drew it for the rest of the game, its charge radius drawn round it. On its own it does nothing: it needs ionized water. Send a Water Bearer walking, then throw a Salt Ninja Star along its trail: a star that flies ${C.dissolve} seconds through water dissolves, and all the water joined to it, and the bear that made it, turns ionized (it sparkles). The moment ionized water is inside a battery’s radius, the battery discharges: everything within reach of that water, on both sides, is destroyed, and the shock jumps on from each thing it destroys to anything close to it. Silica Walls never take it and never carry it. If it reaches a player’s end they take ${CARDS.battery.lv[0]} damage (more at higher levels), and that player can be you. An Acid Crawler that walks into a battery, yours or theirs, eats it and carries its charge on: a walking battery.`, cast: 'Draw a Z'},
-  hand: {desc: 'A giant rubber hand on a bouncy, stretchy arm. Any star or bomb that comes within its reach, yours or theirs, it catches, swings round a loop and throws on along its own path, 50% faster and 20% harder: straight on if it came straight, at the same angle and with the same curve if it didn\u2019t. One of theirs goes back the way it came. A catch is never a hit or a bounce. It snaps after three throws, and an Acid Crawler can eat it.', cast: 'Draw a U'}
+  mirror: {desc: 'A silvered mirror. Stand one across a charging laser\u2019s line and the beam bounces off it with all its damage: straight back at whoever fired it, or, if you drag an end to turn the mirror, off at its angle. Anything behind the mirror is safe. A beam only bounces once: a second mirror on its way back stops it dead. It turns back one beam, then it\u2019s gone, and a Salt Ninja Star shatters it.', cast: 'Draw an M, drag to turn'},
+  battery: {desc: `A cell of lithium tucked into graphite. Draw a Z and it stays where you drew it for the rest of the game, its charge radius drawn round it. On its own it does nothing: it needs ionized water. Send a Water Bearer walking, then throw a Salt Ninja Star along its trail: a star that flies ${C.dissolve} seconds through its own side\u2019s water dissolves, and all the water joined to it, and the bear that made it, turns ionized (it sparkles). The other side\u2019s water ionizes the moment a star touches it, and so does all of a bear\u2019s water when a star takes the bear out. The moment ionized water is inside a battery’s radius, the battery discharges: everything within reach of that water, on both sides, is destroyed, and the shock jumps on from each thing it destroys to anything close to it. Silica Walls never take it and never carry it, and a wall across the water cuts it: salt ionizes only up to the wall, and the shock stops there. If it reaches a player’s end they take ${CARDS.battery.lv[0]} damage (more at higher levels), and that player can be you. An Acid Crawler that walks into a battery, yours or theirs, eats it and carries its charge on: a walking battery.`, cast: 'Draw a Z'},
+  hand: {desc: 'A giant rubber hand on a bouncy, stretchy arm. Any star or bomb that comes within its reach, yours or theirs, it catches, swings round a loop and throws on along its own path, 50% faster and 20% harder (and every hand it has already passed through stacks: thrown hand to hand, a star or bomb gets 20% harder again each time): straight on if it came straight, at the same angle and with the same curve if it didn\u2019t. One of theirs goes back the way it came. A catch is never a hit or a bounce. It snaps after three throws, and an Acid Crawler can eat it.', cast: 'Draw a U'}
 };
 // Cards are hexagons: a bevelled silver frame around a scene for each card (ice under an aurora; earth at dusk)
 const HXC = {spear: ['#08122e', '#1b305e', '#3d5c93', '#f3eeff'], wall: ['#1a1009', '#4a2b13', '#a3682d', '#ffc77a'], lock: ['#1f2933', '#2b3744', '#3c4a59', '#8796a6'], crawler: ['#04140d', '#0d3a25', '#1f7a4a', '#b4ffcf'], hand: ['#120a1c', '#2b1838', '#5a2f4a', '#ffb066'], ball: ['#16060d', '#3a0d22', '#7a1a3c', '#ffd23f'], laser: ['#03121a', '#08303f', '#0f5d74', '#7fe8ff'], battery: ['#120f04', '#33280a', '#6e5410', '#ffd84a'], mirror: ['#0e141b', '#273443', '#56697d', '#eef4fb']};
@@ -6245,14 +6417,13 @@ const BLURB = {                                          // one line each, for t
   spear: 'A spinning star of salt crystal. Draw it, then flick it any way you like; it cuts through crawlers and can break through walls.',
   wall: 'A ridge of quartz that rumbles up out of the floor and blocks stars until they break it.',
   crawler: 'Walks at the other side, eats the first wall (or Rubber Hand) it meets, then bursts into acid that melts the walls it touches. A battery it eats makes it a walking battery.',
-  hand: 'Catches any star or bomb in its reach, swings it round a loop and throws it on along its own path, faster and harder.',
+  hand: 'Catches any star or bomb in its reach, swings it round a loop and throws it on along its own path, faster and harder. Hand to hand, it gets harder every time.',
   ball: 'Banks off walls and sides twice, then blows up on its third hit or at either end: a third of a star’s damage, half the reload.',
   laser: 'Charges, then fires one beam that burns through every wall, star, bomb and crawler in its path.',
   mirror: 'Stand it across a laser’s line and the beam bounces straight back at whoever fired it.',
   bear: 'Walks wherever you swipe it, over walls, leaving puddles that stay all game. Water neutralizes the other side’s acid and crawlers.',
   battery: 'Stays where you put it, all game. When ionized water touches its radius it shocks everything near that water, chaining on. Walls never conduct. A crawler can eat it and carry the charge.'
 };
-const GAME = ['', 'stars and walls', 'the Acid Crawler', 'the Rubber Hand', 'Laser and Mirror', 'the final test'];   // training game n wins chest n
 // An element with a model (ATOMS) is drawn as the model wherever it shows: its picture in place of the tile (with its symbol on a
 // little chip), and out of a chest as a ball that falls and rolls. The picture is sized so the ball fills its box (bumps and flakes
 // may reach past it) and shows frame --f of the atom's roll.
@@ -6312,15 +6483,12 @@ function guide() {                  // during the first run: the construct the g
   const nx = nextMove(); if (!nx) return null;
   return nx[0] === 'up' ? {k: nx[1], act: 'up', note: `Your atoms make enough ${CARDS[nx[1]].name} copies to upgrade it. Tap it.`} : {k: nx[1], act: 'make', note: `Tap the ${CARDS[nx[1]].name} to manufacture it from its blueprint.`};
 }
-function cellHTML(k) {              // one hexagon: the art, its state, and a badge along the bottom
-  const st = stOf(k), cd = CARDS[k], lv = ob.lvl[k], max = lv >= MAXLV, up = canUp(k), mk = st === 'bp' && canCraft(k);
-  const n = st === 'own' ? upCost(k) || 1 : 1, keep = st === 'own' ? saving() : {};   // the atoms the next level (or the first one) takes
-  const atoms = `<span class="ha">${Object.keys(cd.need).map(m => `<span${ob.mats[m] - (keep[m] || 0) < cd.need[m] * n ? ' class="lo"' : ''}>${atomBall(m)}${ob.mats[m]}</span>`).join('')}</span>`;   // its atoms, and how many of each you hold (pink: short)
-  const have = upHave(k), cost = upCost(k), ok = !max && have >= cost;   // its copies (the recipes your atoms make) toward the next level: green with an arrow once it's enough
-  const bar = max ? '<i class="hbar max"><em>Max</em></i>' : `<i class="hbar${ok ? ' ok' : ''}" style="--p:${Math.min(1, have / cost).toFixed(3)}">${ok ? '<svg aria-hidden="true"><use href="#i-up"/></svg>' : ''}<em>${have}/${cost}</em></i>`;
-  const badge = st === 'own' ? `<span class="hb own${up ? ' ready' : ''}${max ? ' max' : ''}"><span class="hr"><b>Lv ${lv}</b>${bar}</span>${max ? '' : atoms}</span>`
-    : st === 'bp' ? `<span class="hb bp${mk ? ' ready' : ''}"><b><svg><use href="#i-bp"/></svg>Blueprint</b>${atoms}</span>` : '<span class="hb lk"><b>Locked</b></span>';
-  const say = st === 'own' ? `level ${lv}${max ? ', max level' : `, ${have} of ${cost} copies from your atoms`}${up ? ', upgrade available' : ''}` : st === 'bp' ? `blueprint${mk ? ', ready to manufacture' : ''}` : 'locked';
+function cellHTML(k) {              // one hexagon: the art, its state, and a badge along the bottom: its level (a green arrow once
+  const st = stOf(k), cd = CARDS[k], lv = ob.lvl[k], max = lv >= MAXLV, up = canUp(k), mk = st === 'bp' && canCraft(k);   // it can be upgraded), or Blueprint
+  const tag = max ? '<i class="hbar max"><em>Max</em></i>' : up ? '<i class="hbar ok go"><svg aria-hidden="true"><use href="#i-up"/></svg></i>' : '';
+  const badge = st === 'own' ? `<span class="hb own${up ? ' ready' : ''}${max ? ' max' : ''}"><span class="hr"><b>Lv ${lv}</b>${tag}</span></span>`
+    : st === 'bp' ? `<span class="hb bp${mk ? ' ready' : ''}"><b><svg><use href="#i-bp"/></svg>Blueprint</b></span>` : '<span class="hb lk"><b>Locked</b></span>';
+  const say = st === 'own' ? `level ${lv}${max ? ', max level' : ''}${up ? ', upgrade available' : ''}` : st === 'bp' ? `blueprint${mk ? ', ready to manufacture' : ''}` : 'locked';
   return `<div class="hcell s-${st}" data-k="${k}"><button class="hex" type="button" data-k="${k}" aria-label="${cd.name}: ${say}">${hexCard(k, st)}</button>${badge}</div>`;
 }
 function cardsUI() {
@@ -6347,7 +6515,7 @@ function openBuild() { if (scr !== 'build') showScr('build'); else buildUI(); }
 const P = {k: null, busy: false, timer: 0, pg: 0};
 let dpT = 0, dpDone = null;
 const KIND = {spear: 'Projectile', ball: 'Projectile', crawler: 'Creature', bear: 'Creature', wall: 'Structure', hand: 'Structure', laser: 'Structure', mirror: 'Structure', battery: 'Structure'};
-const DPG = ['In action', 'Statistics', 'Atoms'];
+const DPG = ['In action', 'Statistics'];
 function statList(k) {              // [label, value now, what the next level adds (green)]
   const cd = CARDS[k], lv = ob.lvl[k], v = stat(k, lv), nx = ob.own[k] && lv < MAXLV ? stat(k, lv + 1) : null, d = nx == null ? '' : '+' + (nx - v);
   const cool = ['Cooldown', secs(cd.cd), ''], cross = sp => secs(1 / sp);
@@ -6362,12 +6530,11 @@ function statList(k) {              // [label, value now, what the next level ad
   if (k === 'battery') return [['Shock damage', v, d], ['Charge radius', cd.radius, ''], cool, ['Shock reach', cd.reach, ''], ['Chain jump', cd.chain, ''], ['Lasts', 'All game', '']];
   return [[cd.stat, v, d], cool];
 }
-function rqTable(k, keep = {}, head = 'Required') {   // Atom · what it takes · Owned (needUI fills in the totals)
-  return `<table class="rq"><thead><tr><th scope="col">Atom</th><th scope="col">${head}</th><th scope="col">Owned</th></tr></thead><tbody>` +
-    Object.keys(CARDS[k].need).map(m => `<tr data-m="${m}"><td><span class="at">${atile(m)}<span>${MATS[m]}<small>${m}</small></span></span></td><td class="n">${CARDS[k].need[m]}</td><td class="o">${ob.mats[m]}${keep[m] ? `<small>${keep[m]} kept</small>` : ''}</td></tr>`).join('') + '</tbody></table>';
+function needHTML(k) {             // beside Craft Construct: each atom the card takes, as what you have / what it takes (red while short)
+  return '<ul class="dp-need" aria-label="It takes">' + Object.entries(CARDS[k].need).map(([m, q]) =>
+    `<li data-m="${m}" class="${ob.mats[m] < q ? 'short' : 'ok'}" aria-label="${MATS[m]}: you have ${ob.mats[m]}, it takes ${q}">${atile(m)}<span><b><i>${ob.mats[m]}</i>/${q}</b><small>${MATS[m]}</small></span></li>`).join('') + '</ul>';
 }
-// what an upgrade takes: copies of the card, which are whole recipes of its atoms, and coins
-const recipe = k => Object.entries(CARDS[k].need).map(([m, q]) => `${q} ${m}`).join(' + ');
+const shortOf = k => Object.entries(CARDS[k].need).filter(([m, q]) => ob.mats[m] < q).map(([m, q]) => `${q - ob.mats[m]} more ${MATS[m]}`).join(' and ');
 function upWhy(k) {                 // why it can't be upgraded yet: the atoms short (counting what a blueprint is waiting on), else the coins
   const cost = upCost(k), keep = saving(), need = CARDS[k].need;
   const short = Object.keys(need).map(m => [m, need[m] * cost - (ob.mats[m] - (keep[m] || 0))]).filter(([, n]) => n > 0);
@@ -6468,28 +6635,17 @@ function actSketch(box, k) {        // its gesture is drawn on a patch of lab fl
     st.animate([sa(cx + W * 0.22, -z, 0, 0), sa(cx + W * 0.22, -z, 0.44, 0), sa(cx + W * 0.22, -z * 0.5, 0.46), sa(cx, base - h * 0.6, 0.56), sa(cx - w * 0.3, base - h * 0.3, 0.6), sa(cx + w * 0.2, base - h * 0.75, 0.64), sa(cx - W * 0.3, -z * 0.5, 0.72), sa(cx - W * 0.3, -z, 0.74, 0), sa(cx - W * 0.3, -z, 1, 0)], it);
   }
 }
-function pagesHTML(k) {             // the pager's three pages
-  const cd = CARDS[k], st = stOf(k), lv = ob.lvl[k], max = lv >= MAXLV, need = Object.entries(cd.need), own = st === 'own';
+function pagesHTML(k) {             // the pager's two pages (what a card takes is at the bottom, beside Craft Construct)
+  const own = stOf(k) === 'own';
   const act = `<section class="dp-page dp-act" aria-label="${DPG[0]}"><span class="dp-cast"><svg aria-hidden="true"><use href="#g-you"/></svg>${INFO[k].cast}</span><div class="act"></div></section>`;
   const stats = `<section class="dp-page dp-st" aria-label="${DPG[1]}"><p class="dp-desc">${BLURB[k]}</p><div class="sg">` +
     statList(k).map(([l, v, d]) => `<div><span>${l}</span><b>${v}${own && d ? `<small>${d}</small>` : ''}</b></div>`).join('') + '</div></section>';
-  let rc;
-  if (own && max) rc = `<h3>Atoms</h3>${rqTable(k, {}, 'Per copy')}<p>Fully upgraded.</p>`;
-  else if (own) { const n = upHave(k); rc = `<h3>Level ${lv + 1} takes ${upCost(k)} copies</h3>${rqTable(k, saving(), `Level ${lv + 1}`)}<p>A copy is ${recipe(k)}. Your atoms make ${n} ${n === 1 ? 'copy' : 'copies'}.</p>`; }
-  else if (st === 'bp') rc = `<h3>Manufacture</h3>${rqTable(k)}<p>${hasMats(k) ? `You have the blueprint and the atoms: build your first ${cd.name}.` : 'Win training games and open their chests for the atoms you’re missing.'}</p>`;
-  else {
-    const n = CHESTS.findIndex(c => c && [].concat(c.bp || []).includes(k)), won = n > 0 && ob.won >= n, last = CHESTS.length - 1;
-    rc = '<h3>How to unlock</h3>' + (n > 0 ? '<ol class="steps">' +
-      `<li class="${won ? 'done' : 'now'}"><span>Win training game ${n} of ${last}: <b>${GAME[n]}</b>${won ? '' : ob.won < n - 1 ? `. You’re on game ${ob.won + 1}.` : '.'}</span></li>` +
-      `<li class="${won ? 'now' : ''}"><span>Open its chest at Home. The <b>${cd.name} blueprint</b> is inside.</span></li>` +
-      `<li><span>Manufacture it here from ${need.map(([m, q]) => `${q} ${MATS[m]}`).join(' + ')}.</span></li></ol>` : '<p>Its blueprint isn’t out yet.</p>');
-  }
-  return act + stats + `<section class="dp-page dp-rc" aria-label="${DPG[2]}">${rc}</section>`;
+  return act + stats;
 }
 function footHTML(k) {              // the bottom of the panel: what you can do with it now
   const st = stOf(k), lv = ob.lvl[k];
   if (st === 'lock') { const n = CHESTS.findIndex(c => c && [].concat(c.bp || []).includes(k)); return `<p class="dp-why">${n > 0 ? `Win training game ${n} for its blueprint.` : 'Its blueprint isn’t out yet.'}</p>`; }
-  if (st === 'bp') return `<p class="dp-why">${hasMats(k) ? 'Blueprint and atoms ready.' : 'Missing atoms: see the third page.'}</p><button id="dpMake" class="dp-go make" type="button">Craft Construct</button>`;
+  if (st === 'bp') return `${needHTML(k)}<button id="dpMake" class="dp-go make" type="button">Craft Construct</button>`;
   if (lv >= MAXLV) return '<p class="dp-max">Card is at Max Level</p>';
   const uc = upCoins(k), ok = canUp(k), why = upWhy(k);
   return `<p class="dp-why${ok ? ' go' : ''}">${ok ? `Level ${lv + 1} is ready!` : why}</p><button id="dpUp" class="dp-go up${ok ? ' ready' : ' off'}" type="button" aria-disabled="${!ok}">Upgrade<small>${uc ? `<svg aria-hidden="true"><use href="#i-coin"/></svg>${uc}` : 'Free'}</small></button>`;
@@ -6503,7 +6659,6 @@ function renderPanel(o = {}) {
   const cd = CARDS[k], st = stOf(k), lv = ob.lvl[k], max = lv >= MAXLV, own = st === 'own';
   if (!o.keepArt) $('dpArt').innerHTML = hexCard(k, st);
   $('dpHero').className = 'dp-hero st-' + st; $('dpHero').innerHTML = sprite(k);
-  $('dpDrop').innerHTML = `<b>${cd.cd}</b>`; $('dpDrop').setAttribute('aria-label', `Cooldown ${secs(cd.cd)}`); $('dpDrop').setAttribute('role', 'img');
   $('dpName').textContent = cd.name;
   const L = $('dpLv'); L.className = 'dp-lv' + (own ? max ? ' max' : '' : st === 'bp' ? ' bp' : ' lk');
   L.textContent = own ? `Level ${lv}` : st === 'bp' ? 'Blueprint' : 'Locked';
@@ -6523,13 +6678,13 @@ function dpPage(i, instant) {       // shows page i of the pager
   dotsUI(); clipShow(P.pg === 0);
 }
 function dotsUI() { for (const d of $('dpDots').children) d.setAttribute('aria-current', +d.dataset.pg === P.pg ? 'true' : 'false'); }
-function needUI() {                  // the atoms table's totals (the next level's copies, or the first one), what's short (red), and the guide's pulse
+function needUI() {                  // the recipe beside Craft Construct (what you have, red while short), and the guide's pulse
   const k = P.k; if (!k) return;
-  const sc = $('dpSc'), cd = CARDS[k], own = !!ob.own[k], q = own ? upCost(k) || 1 : 1, keep = own ? saving() : {}, g = guide();
+  const need = CARDS[k].need, g = guide();
   let short = false;
-  for (const tr of sc.querySelectorAll('.rq tr[data-m]')) {
-    const m = tr.dataset.m, need = cd.need[m] * q, bad = own && ob.lvl[k] >= MAXLV ? false : need > ob.mats[m] - (keep[m] || 0);
-    tr.querySelector('.n').textContent = need; tr.classList.toggle('short', bad); short = short || bad;
+  for (const li of $('dpFoot').querySelectorAll('.dp-need li[data-m]')) {   // held still while its atoms fly into the card
+    const m = li.dataset.m, bad = ob.mats[m] < need[m]; short = short || bad;
+    if (!P.busy) { li.querySelector('b i').textContent = ob.mats[m]; li.classList.toggle('short', bad); li.classList.toggle('ok', !bad); }
   }
   if ($('dpMake')) { $('dpMake').classList.toggle('off', short || P.busy); $('dpMake').classList.toggle('pulse', !!g && g.k === k); }
   if ($('dpUp')) $('dpUp').classList.toggle('pulse', !!g && g.k === k && g.act === 'up');
@@ -6600,9 +6755,8 @@ function flyAtoms(toks, n) {        // atoms streaming from the recipe into the 
   }
   setTimeout(() => { if (P.k) fxArt('absorb', ''); }, Math.min(700, 330 + i * 55));
 }
-function tokens() {                 // the recipe's atoms where you can see them: on the atoms page, or else rising out of the card's bar
-  const k = P.k, pg = $('dpSc').getBoundingClientRect();
-  const vis = [...$('dpSc').querySelectorAll('.rq .atile')].map(t => [t, t.getBoundingClientRect()]).filter(([, r]) => r.left >= pg.left - 1 && r.right <= pg.right + 1);
+function tokens() {                 // the recipe's atoms: beside Craft Construct, or else rising out of the card's bar
+  const k = P.k, vis = [...$('dpFoot').querySelectorAll('.dp-need .atile')].map(t => [t, t.getBoundingClientRect()]);
   if (vis.length || !k) return vis;
   const b = ($('dpBar').hidden ? $('dpArt') : $('dpBar')).getBoundingClientRect(), ms = Object.keys(CARDS[k].need), z = 30;
   return ms.map((m, i) => { const t = document.createElement('div'); t.innerHTML = atile(m); return [t.firstElementChild, {left: b.left + b.width * (i + 1) / (ms.length + 1) - z / 2, top: b.bottom - z, width: z, height: z}]; });
@@ -6626,7 +6780,11 @@ function doUpgrade() {
 }
 function doMake() {                 // the first one: atoms in, the blueprint dissolves, and it's yours
   const k = P.k; if (!k || ob.own[k] || P.busy) return needUI();
-  if (!canCraft(k)) { toast('Not enough atoms yet: the Atoms page shows what’s missing.'); dpPage(2); return; }
+  if (!canCraft(k)) {               // says what's missing, and the short atoms beside the button shake
+    toast(`Needs ${shortOf(k)}`); buzz(8);
+    for (const li of $('dpFoot').querySelectorAll('.dp-need li.short')) { li.classList.remove('nudge'); void li.offsetWidth; li.classList.add('nudge'); }
+    return;
+  }
   const toks = tokens(), st0 = ob.step, mats = Object.assign({}, ob.mats);
   if (!craft(k)) return needUI();
   P.busy = true; needUI(); buildUI(mats);   // saved and shown in the honeycomb at once (behind the panel); the panel catches up as it animates
@@ -6689,7 +6847,7 @@ window.LF = {
   crawl: (s, x, y, aim = [0, s === 'p' ? -1 : 1]) => cast(G[s], 'crawler', x, y) && (!aim || (net.role === 'guest' && s === 'p' ? true : sendCrawler(G[s], aim[0], aim[1]))),   // the X, then a flick straight at them (aim: another way; null: left waiting)
   sendCrawl: (s, ux, uy) => net.role === 'guest' && s === 'p' ? netCrawl(ux, uy, newestCrawler(G.p)) : sendCrawler(G[s], ux, uy), crawlRoute, crawlAim: (s, ux, uy) => crawlAim(G[s], ux, uy), hand: (s, x, y) => cast(G[s], 'hand', x, y),
   ball: (s, x, y, ux = 0, uy = s === 'p' ? -1 : 1) => cast(G[s], 'ball', x, y) && (net.role === 'guest' && s === 'p' ? netThrow(ux, uy) : launch(G[s], ux, uy)), botO, ballRoute, bankAim, curveOf: (pts, st, s) => curveOf(pts, st, G[s]), save: () => ob, tutGo: st => tutGo(st), tags: () => { const a = []; const o = TAGS.push; TAGS.push = t => { a.push({own: t.o.own, kind: t.kind, lv: lvOf(t.o.own, t.kind), k: t.k == null ? null : +t.k.toFixed(3), x: Math.round(t.x), y: Math.round(t.y), oy: Math.round(t.o.y != null ? t.o.y : t.o.y1 || 0)}); return o.call(TAGS, t); }; render(); TAGS.push = o; return a; }, curvePath, curveX, curveAim, arcFlick, botL, botM, beamHits, laserAim,
-  laser: (s, x, y) => cast(G[s], 'laser', x, y), aim: (s, ux, uy) => net.role === 'guest' && s === 'p' ? netAim(ux, uy, newestCannon(G.p)) : aimCannon(G[s], ux, uy), mirror: (s, x, y) => cast(G[s], 'mirror', x, y),
+  laser: (s, x, y) => cast(G[s], 'laser', x, y), aim: (s, ux, uy) => net.role === 'guest' && s === 'p' ? netAim(ux, uy, newestCannon(G.p)) : aimCannon(G[s], ux, uy), mirror: (s, x, y) => cast(G[s], 'mirror', x, y), beamPath, turnMirror, bounce,
   battery: (s, x, y) => cast(G[s], 'battery', x, y), ionize: (x, y) => ionize(x, y, C.shotR + 4), ionWater, discharge: c => discharge(c), pudHit,
   bear: (s, x, y) => cast(G[s], 'bear', x, y), send: (s, ux, uy) => net.role === 'guest' && s === 'p' ? netSend(ux, uy, newestBear(G.p)) : sendBear(G[s], ux, uy), botW, bearRoute,
   reset: seed => reset(seed), manual: on => { manual = on; }, bot: on => { botOn = on; },

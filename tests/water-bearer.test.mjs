@@ -417,9 +417,9 @@ if (want(7)) {
   const cell = await E(t.page, () => { const c = document.querySelector('.hcell[data-k="bear"]'); return c && { cls: c.className, img: !!c.querySelector('img,canvas,.hx') }; });
   check('the Lab shows it as a blueprint', cell && /s-bp/.test(cell.cls), cell);
   await tap(t, '.hcell[data-k="bear"] .hex'); await sleep(450);
-  const bp = await E(t.page, () => ({ title: document.querySelector('#dpWrap h2,#dpWrap .dp-name,#dpName')?.textContent, rows: [...document.querySelectorAll('.rq tbody tr')].map(r => r.innerText.replace(/\s+/g, ' ')), btn: document.getElementById('dpMake')?.textContent, dis: document.getElementById('dpMake')?.disabled,
+  const bp = await E(t.page, () => ({ title: document.querySelector('#dpWrap h2,#dpWrap .dp-name,#dpName')?.textContent, rows: [...document.querySelectorAll('#dpFoot .dp-need li')].map(l => [l.dataset.m, l.querySelector('b').textContent, l.querySelector('small').textContent]), btn: document.getElementById('dpMake')?.textContent, dis: document.getElementById('dpMake')?.disabled,
     stats: [...document.querySelectorAll('.sg div')].map(d => d.innerText.replace(/\s+/g, ' ')), text: document.getElementById('dpWrap').innerText }));
-  check('its panel: recipe H₂O (2 Hydrogen + 1 Oxygen), ready to craft', bp.rows.join('|') === await E(t.page, ([H0, O0]) => [['H', 1, 'Hydrogen', 2, H0], ['O', 8, 'Oxygen', 1, O0]].map(([m, n, name, q, have]) => `${ATOMS[m] ? m : n + ' ' + m} ${name} ${m} ${q} ${have}`).join('|'), [H0, O0])   /* an atom with a 3D model shows its symbol alone, no atomic number */ && bp.btn === 'Craft Construct' && !bp.dis, bp);
+  check('its panel: recipe H₂O (2 Hydrogen + 1 Oxygen) as have/need beside Craft Construct, ready to craft', JSON.stringify(bp.rows) === JSON.stringify([['H', `${H0}/2`, 'Hydrogen'], ['O', `${O0}/1`, 'Oxygen']]) && bp.btn === 'Craft Construct' && !bp.dis, bp);
   check('its stats and blurb say what it does', /Puddles last/.test(bp.stats.join('|')) && /W/.test(bp.text) && /acid/i.test(bp.text), { stats: bp.stats, text: bp.text.slice(0, 400) });
   await shot(t, 'bear-panel-blueprint');
   await tap(t, '#dpMake'); await sleep(1500);

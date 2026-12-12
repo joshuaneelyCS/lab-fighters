@@ -195,6 +195,27 @@ if (want(2)) {
   await t.context.close();
 }
 
+// ---------- 2b. hand to hand: the boost stacks every pass ----------
+if (want(2)) {
+  const t = await arena(OWNED());
+  for (const [label, el] of [['a star', 'spear'], ['a bomb', 'ball']]) {
+    await fresh(t, el === 'ball' ? 9 : 8);
+    const r = await E(t.page, el => {
+      const G = LF.G, H = LF.H, free = s => { G[s].slots = G[s].slots.map(() => null); };
+      free('p'); LF.hand('p', 200, H * 0.64); free('b'); LF.hand('b', 200, H * 0.36); LF.step(1.2);   // your hand and theirs, face to face
+      free('p'); if (el === 'ball') LF.ball('p', 200, H * 0.86, 0, -1); else LF.shoot('p', 200, H * 0.86, 0, -1);
+      const d = G.shots[G.shots.length - 1], base = d.base, seen = new Set();
+      for (let i = 0; i < 60 * 20 && G.shots.includes(d) && !d.dead; i++) { LF.step(1 / 60); for (const x of G.texts) seen.add(x.s); }
+      return { base, flings: G.log.filter(e => e.type === 'fling' && e.id === d.id).map(e => [e.hand, e.passes, e.dmg]), snaps: G.log.filter(e => e.type === 'snap').length, texts: [...seen].filter(x => /Boost/.test(x)) };
+    }, el);
+    const want6 = [1, 2, 3, 4, 5, 6].map(n => Math.round(r.base * 1.2 ** n));
+    check(`${label} thrown between two hands gets 20% harder every pass (×1.2, ×1.44, ×1.73…)`, r.flings.length >= 4 && r.flings.every((f, i) => f[1] === i + 1 && f[2] === want6[i]) && new Set(r.flings.map(f => f[0])).size === 2, { r, want6 });
+    check(`...and each pass says how big the boost is now`, r.texts.includes('Boost ×1.4!') && r.texts.includes('Boost ×1.7!'), r.texts);
+  }
+  check('no errors (hand to hand)', t.errors.length === 0, t.errors.join(' | '));
+  await t.context.close();
+}
+
 // ---------- 3. the Acid Crawler eats a Rubber Hand ----------
 if (want(3)) {
   const t = await arena(OWNED());

@@ -5,7 +5,7 @@
 // The match itself is the link duel's (index.html, "live duels"): the phone that searched first hosts and runs it.
 // LF_CONFIG.online: {url, wait, alone, connect}. No url: Battle only ever finds bots (the game as it was).
 window.LFOnline = (() => {
-  const PROTO = 1;                   // bump when an older copy of the game can no longer duel a newer one
+  const PROTO = 2;                   // bump when an older copy of the game can no longer duel a newer one
   const CF = () => {                 // the config, and for testing a server of your own: localStorage 'lf.online.url'
     const c = Object.assign({}, window.LF_CONFIG && LF_CONFIG.online);
     if (location.protocol === 'file:') c.url = null;   // the headless tests open the page as a file: never the real server unless they ask

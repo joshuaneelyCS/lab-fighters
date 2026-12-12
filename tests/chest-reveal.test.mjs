@@ -30,7 +30,7 @@ async function open(viewport, opts = {}) {
   await page.goto(URL_);
   await page.waitForFunction(() => window.LF && window.LF.G && window.LF.kit);
   // a fresh profile that has just won its first training game (or n of them)
-  await page.evaluate(n => { const o = LF.ob; o.step = 'match'; o.won = 0; o.opened = 0; o.chest = 0; o.old = false; for (let i = 1; i <= n; i++) LF.awardChest(i); LF.goHome(); }, opts.chests || 1);
+  await page.evaluate(([n, hold]) => { const o = LF.ob; o.step = 'match'; o.won = 0; o.opened = 0; o.chest = 0; o.old = false; LF.kit.K.hold = hold; for (let i = 1; i <= n; i++) LF.awardChest(i); LF.goHome(); }, [opts.chests ?? 1, !!opts.hold]);   // a won chest opens by itself (hold: its clock waits for the test)
   await page.waitForTimeout(150);
   return { context, page, errors };
 }
@@ -39,15 +39,13 @@ const state = page => page.evaluate(() => { const K = LF.kit.K, p = K.pose; retu
 
 // ---- 1. the whole reveal, stepped frame by frame on a phone ----
 {
-  const { page, errors, context } = await open({ width: 390, height: 844 });
-  check('home shows the waiting chest', await page.evaluate(() => !document.getElementById('crate').hidden && document.getElementById('crImg').naturalWidth > 0));
-  await shot(page, '00-home-chest');
-  await page.tap('#crate', { force: true });
-  await page.evaluate(() => { LF.kit.K.hold = true; });
+  const { page, errors, context } = await open({ width: 390, height: 844 }, { hold: true });
   await page.waitForFunction(() => LF.kit.K.ready);
-  check('the reveal opens over everything', await page.evaluate(() => !document.getElementById('kit').hidden && LF.ob.opened === 1));
+  check('a won chest never waits on the home screen: its reveal opens over everything at once', await page.evaluate(() => document.getElementById('crate').hidden && !document.getElementById('kit').hidden && LF.ob.opened === 1 && LF.kit.K.t === 0));
+  await page.evaluate(() => LF.kit.step(0.25)); await shot(page, '00-fading-in');
+  check('the lab fades dark into it (half way at a quarter second)', await page.evaluate(() => { const c = document.getElementById('kitCv'), x = c.getContext('2d'), d = x.getImageData(c.width / 2 | 0, 4, 1, 1).data; return d[3] > 60 && d[3] < 200; }));
   const beats = [[0.45, '01-light'], [0.84, '02-falling'], [1.03, '03-impact'], [1.3, '04-wobble'], [2.45, '05-straining'], [2.76, '06-burst'], [2.98, '07-open']];
-  let now = 0;
+  let now = 0.25;   // already a quarter second in
   const seen = {};
   for (const [t, name] of beats) {
     await page.evaluate(d => LF.kit.step(d), t - now); now = t;
@@ -101,7 +99,7 @@ const state = page => page.evaluate(() => { const K = LF.kit.K, p = K.pose; retu
   await page.waitForFunction(() => document.getElementById('kit').hidden, null, { timeout: 3000 });
   await page.waitForTimeout(400);
   const home = await page.evaluate(() => ({ t: document.getElementById('hmT').textContent, loot: !document.getElementById('loot').hidden, crate: document.getElementById('crate').hidden, go: document.getElementById('hmGo').textContent, step: LF.ob.step }));
-  check('back home: nothing from the chest is listed, and the guide moves on', home.t === 'Atoms ready' && !home.loot && home.crate && home.go === 'Upgrade cards' && home.step === 'upgrade', JSON.stringify(home));
+  check('back home: just the robot (nothing from the chest listed over it), and the guide moves on', home.t === 'Atoms ready' && !home.loot && home.crate && home.go === 'Upgrade cards' && home.step === 'upgrade', JSON.stringify(home));
   await shot(page, '10-home-after');
   check('no page errors (phone run)', errors.length === 0, errors.join(' | '));
   await context.close();
@@ -110,7 +108,6 @@ const state = page => page.evaluate(() => { const K = LF.kit.K, p = K.pose; retu
 // ---- 2. tapping skips: to the burst, then each tap the next reward ----
 {
   const { page, errors, context } = await open({ width: 375, height: 667 }, { chests: 3 });
-  await page.tap('#crate', { force: true });
   await page.waitForTimeout(400);
   await page.tap('#kit', { position: { x: 180, y: 300 } });
   const t1 = await page.evaluate(() => LF.kit.K.t);
@@ -130,10 +127,10 @@ const state = page => page.evaluate(() => { const K = LF.kit.K, p = K.pose; retu
   await page.waitForTimeout(500);
   await shot(page, '11-small-phone-many');
   await page.tap('#kitGo', { force: true });
-  await page.waitForFunction(() => document.getElementById('kit').hidden, null, { timeout: 3000 });
+  await page.waitForFunction(() => LF.ob.opened === 2, null, { timeout: 3000 });
   await page.waitForTimeout(300);
-  const next = await page.evaluate(() => ({ crate: !document.getElementById('crate').hidden, step: LF.ob.step, opened: LF.ob.opened, won: LF.ob.won }));
-  check('with more chests won, the next one waits on the home screen', next.crate && next.step === 'chest' && next.opened === 1 && next.won === 3, JSON.stringify(next));
+  const next = await page.evaluate(() => ({ crate: !document.getElementById('crate').hidden, reveal: LF.kit.K.on && !document.getElementById('kit').hidden, step: LF.ob.step, opened: LF.ob.opened, won: LF.ob.won }));
+  check('with more chests won, the next one opens straight after', !next.crate && next.reveal && next.step === 'chest' && next.opened === 2 && next.won === 3, JSON.stringify(next));
   check('no page errors (skip run)', errors.length === 0, errors.join(' | '));
   await context.close();
 }
@@ -142,7 +139,6 @@ function LF_KT_POP() { return 2.7; }
 // ---- 3. a desktop window, and reduced motion ----
 for (const [vp, reduce, name] of [[{ width: 1280, height: 800 }, false, '12-desktop'], [{ width: 390, height: 844 }, true, '13-reduced-motion']]) {
   const { page, errors, context } = await open(vp, { reduce });
-  await page.click('#crate', { force: true });
   await page.waitForFunction(() => LF.kit.K.shown, null, { timeout: 20000 });
   await page.waitForTimeout(600);
   await shot(page, name);
@@ -153,7 +149,7 @@ for (const [vp, reduce, name] of [[{ width: 1280, height: 800 }, false, '12-desk
 
 // ---- 4. elements come out as the atoms themselves: thrown up out of the case, falling onto their place, bouncing, then how many ----
 {
-  const { page, errors, context } = await open({ width: 390, height: 844 });
+  const { page, errors, context } = await open({ width: 390, height: 844 }, { chests: 0 });
   await page.evaluate(() => { LF.kit.play({ mats: { O: 4, C: 6, Na: 2 }, bp: 'hand' }, 'test', () => {}); LF.kit.K.hold = true; });
   await page.waitForFunction(() => LF.kit.K.ready);
   const look = await page.evaluate(() => [...document.querySelectorAll('#kitLoot .loot')].map(c => {
