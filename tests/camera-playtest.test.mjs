@@ -108,16 +108,16 @@ const snap = t => E(t.page, () => { const G = LF.G, r = v => Math.round(v * 1e6)
   return JSON.stringify({ t: G.t, shots: G.shots.map(d => [d.id, d.el, r(d.x), r(d.y), r(d.vx || 0), r(d.vy || 0), d.bnc, d.staged, d.last]), walls: [G.p, G.b].map(f => f.walls.map(w => [w.id, r(w.x1), r(w.x2), r(w.y), w.hp, r(w.age)])),
     crawlers: G.crawlers.map(c => [c.id, r(c.x), r(c.y), c.st, r(c.t), r(c.walk || 0)]), slots: [G.p.slots, G.b.slots], log: G.log.length, rs: LF.G.nid }); });
 
-// ---------- 2. regular matches stay overhead; the playtest is for developers ----------
+// ---------- 2. regular matches are at the 15° tilt; the playtest (with its overhead camera) is for developers ----------
 if (want(2)) {
   let t = await open();
   await tap(t, '.nv[data-go="social"]'); await sleep(400); await tap(t, '#socS [data-act="practice"]'); await sleep(300);
   let s = await E(t.page, () => ({ scr: LF.scr, cam: LF.camMode, pt: document.body.classList.contains('pt'), bar: getComputedStyle(document.getElementById('ptTop')).display, foe: getComputedStyle(document.getElementById('foeN')).display, dev: !!(LFUI.dev && LFUI.dev.on) }));
-  check('a practice match: overhead camera, the usual top plate, no playtest bars', s.scr === 'arena' && s.cam === 'top' && !s.pt && s.bar === 'none' && s.foe !== 'none' && !s.dev, s);
+  check('a practice match: the 15° camera, the usual top plate, no playtest bars', s.scr === 'arena' && s.cam === 'tilt' && !s.pt && s.bar === 'none' && s.foe !== 'none' && !s.dev, s);
   await t.context.close();
   t = await open({ query: '?playtest' });
   s = await E(t.page, () => ({ on: LFUI.playtest.on, scr: LF.scr, cam: LF.camMode }));
-  check('?playtest without developer tools: nothing opens', !s.on && s.scr !== 'arena' && s.cam === 'top', s);
+  check('?playtest without developer tools: nothing opens', !s.on && s.scr !== 'arena' && s.cam === 'tilt', s);
   await t.context.close();
   t = await playtest();
   s = await E(t.page, () => ({ on: LFUI.playtest.on, scr: LF.scr, cam: LF.camMode, pt: document.body.classList.contains('pt'), bot: LF.G.bot && document.getElementById('foeN').textContent }));
@@ -129,11 +129,11 @@ if (want(2)) {
   check('no bot plays in the playtest', await E(t.page, n0 => !LF.G.log.slice(n0).some(e => e.own === 'b' || /^bot/.test(e.type)), n0));
   await tap(t, '#ptTop [data-a="exit"]'); await sleep(400);
   s = await E(t.page, () => ({ scr: LF.scr, cam: LF.camMode, pt: document.body.classList.contains('pt'), on: LFUI.playtest.on }));
-  check('Leave goes home, back to the overhead camera', s.scr === 'home' && s.cam === 'top' && !s.pt && !s.on, s);
+  check('Leave goes home, back to the game\'s own camera (the 15° tilt)', s.scr === 'home' && s.cam === 'tilt' && !s.pt && !s.on, s);
   await tap(t, '.nv[data-go="social"]'); await sleep(400); await tap(t, '#socS [data-act="practice"]'); await sleep(300);
-  s = await E(t.page, () => ({ scr: LF.scr, cam: LF.camMode }));
+  s = await E(t.page, () => ({ scr: LF.scr, cam: LF.camMode, deg: Math.round(LF.cam.deg) }));
   const botPlayed = await E(t.page, () => { LF.manual(true); const n0 = LF.G.log.length; for (let i = 0; i < 20 * 30; i++) LF.step(1 / 30, 30); return LF.G.log.slice(n0).some(e => e.own === 'b' || e.type === 'botcast'); });   // the bot's first try can take a while; it always tries
-  check('...and the next match is overhead again, with its bot', s.scr === 'arena' && s.cam === 'top' && botPlayed, s);
+  check('...and the next match is at the 15° tilt, with its bot', s.scr === 'arena' && s.cam === 'tilt' && s.deg === 15 && botPlayed, s);
   check('no page errors (in and out)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
@@ -330,11 +330,11 @@ if (want(7)) {
 
 // ---------- 8. the 3D arena: a real scene through the game's own camera; the models where the board says, casting real shadows ----------
 if (want(8)) {
-  {                               // a regular game never fetches it
+  {                               // a regular game is seen through the 15° camera; a headless run like this one keeps the 2D stand-in unless it asks (?a3)
     const t = await open();
     await E(t.page, () => LF.step(0.5));
-    const r = await E(t.page, () => ({ a3: LF.arena3d(), script: !!document.querySelector('script[src^="js/arena3d.js"]'), cv3: !!document.getElementById('cv3'), cam: LF.cam.mode }));
-    check('outside the playtest the 3D arena is never fetched: regular matches are drawn as before', !r.a3.want && !r.script && !r.cv3 && r.cam === 'top', r);
+    const r = await E(t.page, () => ({ a3: LF.arena3d(), script: !!document.querySelector('script[src^="js/arena3d.js"]'), cv3: !!document.getElementById('cv3'), cam: LF.cam.mode, deg: LF.cam.deg }));
+    check('regular matches are seen at the 15° tilt; a headless run doesn\'t fetch the 3D arena unless it asks (tests/arena-3d.test.mjs does)', !r.a3.want && !r.script && !r.cv3 && r.cam === 'tilt' && Math.round(r.deg) === 15, r);
     await t.context.close();
   }
   const t = await playtest();
@@ -366,9 +366,9 @@ if (want(8)) {
   check('the bomb casts a real shadow on the floor, down the board and to its right (darker there than with shadows off)', sh.on.lit < sh.off.lit - 15, sh);
   check('...and none up and to its left', Math.abs(sh.on.away - sh.off.away) < 3, sh);
   await shot(t, 'arena3d');
-  // out of the playtest: the game's own 2D overhead again
-  const out = await E(t.page, () => { document.querySelector('#ptTop [data-a="exit"]').click(); return new Promise(r => setTimeout(() => r({ drawn: LF.arena3d().drawn, a3: document.body.classList.contains('a3'), cam: LF.cam.mode, cv3: getComputedStyle(document.getElementById('cv3')).display }), 100)); });
-  check('leaving the playtest goes back to the game\'s own 2D overhead (the 3D canvas hidden)', !out.drawn && !out.a3 && out.cam === 'top' && out.cv3 === 'none', out);
+  // out of the playtest: the game's own camera, the 15° tilt, still through the 3D arena
+  const out = await E(t.page, () => { document.querySelector('#ptTop [data-a="exit"]').click(); return new Promise(r => setTimeout(() => r({ drawn: LF.arena3d().drawn, a3: document.body.classList.contains('a3'), cam: LF.cam.mode, deg: Math.round(LF.cam.deg) }), 100)); });
+  check('leaving the playtest goes back to the game\'s own camera, the 15° tilt, still drawn by the 3D arena', out.drawn && out.a3 && out.cam === 'tilt' && out.deg === 15, out);
   check('no page errors (3D arena)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
   {                               // without the 3D arena (its scripts refused): the 2D arena stands in, in either view
