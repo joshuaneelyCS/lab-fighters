@@ -311,7 +311,7 @@ if (want(4)) {
   check('a Bouncy Bomb and a bear take each other out too', bombBear.bears === 0 && bombBear.balls === 0 && bombBear.hp === 250, bombBear);
   await fresh(t);
   const laser = await E(t.page, () => {
-    const G = LF.G; LF.bear('b', 200, LF.H * 0.3); LF.laser('p', 200, LF.H * 0.75); LF.aim('p', 0, -1); LF.step(LF.CARDS.laser.charge + 0.5);
+    const G = LF.G; LF.bear('b', 200, LF.H * 0.3); LF.battery('p', 245, LF.H * 0.78); G.p.slots = G.p.slots.map(() => null); LF.laser('p', 200, LF.H * 0.75); LF.aim('p', 0, -1); LF.step(LF.CARDS.laser.charge + 0.5);
     return { bears: G.bears.length, zap: G.log.filter(e => e.type === 'zap').map(e => e.what), hp: G.b.hp };
   });
   check('the Laser Cannon boils a bear away (and carries on to them)', laser.bears === 0 && laser.zap.includes('bear') && laser.hp < 250, laser);
@@ -412,7 +412,7 @@ if (want(7)) {
   const m = await E(t.page, () => ({ v: LF.ob.v, bp: LF.ob.bp.bear, own: LF.ob.own.bear, H: LF.ob.mats.H, O: LF.ob.mats.O, lv: LF.ob.lvl.bear, copies: LF.ob.copies }));
   // its 20 H and 12 O, the bear's 2 H + 1 O, and (v8: a card's copies are its atoms) the atoms of its crafted copies: 2 crawlers (1 H each), 2 hands (8 H each), 1 wall (2 O)
   const H0 = 20 + 2 + 2 * 1 + 2 * 8, O0 = 12 + 1 + 1 * 2;
-  check('a finished v5 save gets the Water Bearer\'s blueprint and its 2 H + 1 O', m.v === 8 && m.bp === 1 && !m.own && m.H === H0 && m.O === O0 && m.lv === 1 && m.copies === undefined, m);
+  check('a finished v5 save gets the Water Bearer\'s blueprint and its 2 H + 1 O', m.v === 9 && m.bp === 1 && !m.own && m.H === H0 && m.O === O0 && m.lv === 1 && m.copies === undefined, m);
   await tap(t, '.nv[data-go="build"]'); await sleep(400);
   const cell = await E(t.page, () => { const c = document.querySelector('.hcell[data-k="bear"]'); return c && { cls: c.className, img: !!c.querySelector('img,canvas,.hx') }; });
   check('the Lab shows it as a blueprint', cell && /s-bp/.test(cell.cls), cell);
@@ -424,11 +424,11 @@ if (want(7)) {
   await shot(t, 'bear-panel-blueprint');
   await tap(t, '#dpMake'); await sleep(1500);
   const made = await E(t.page, () => ({ own: LF.ob.own.bear, H: LF.ob.mats.H, O: LF.ob.mats.O, saved: JSON.parse(localStorage.getItem('labfighters')).ob, cls: document.querySelector('.hcell[data-k="bear"]').className }));
-  check('Craft Construct makes it yours, spending 2 H and 1 O (and it is saved)', made.own === 1 && made.H === H0 - 2 && made.O === O0 - 1 && made.saved.own.bear === 1 && made.saved.v === 8 && /s-own/.test(made.cls), { own: made.own, H: made.H, O: made.O, v: made.saved.v });
+  check('Craft Construct makes it yours, spending 2 H and 1 O (and it is saved)', made.own === 1 && made.H === H0 - 2 && made.O === O0 - 1 && made.saved.own.bear === 1 && made.saved.v === 9 && /s-own/.test(made.cls), { own: made.own, H: made.H, O: made.O, v: made.saved.v });
   await shot(t, 'bear-panel-owned');
   await t.page.reload(); await t.page.waitForFunction(() => window.LF && window.LF.G); await sleep(250);
   const again = await E(t.page, () => ({ v: LF.ob.v, H: LF.ob.mats.H, O: LF.ob.mats.O, own: LF.ob.own.bear }));
-  check('loading the saved game again gives no second gift', again.v === 8 && again.H === H0 - 2 && again.O === O0 - 1 && again.own === 1, again);
+  check('loading the saved game again gives no second gift', again.v === 9 && again.H === H0 - 2 && again.O === O0 - 1 && again.own === 1, again);
   await tap(t, '.nv[data-go="sandbox"]'); await sleep(300);   // past training, the Sandbox shows every card with how to draw it
   const sb = await E(t.page, () => { const b = document.querySelector('#sbS [data-you="bear"]'); return b ? { name: b.querySelector('b').textContent, draw: b.querySelector('.gl').textContent, label: b.getAttribute('aria-label') } : null; });
   check('the Sandbox card says how to draw it: a W', !!sb && sb.name === 'Bearer' && sb.draw === 'W' && /Water Bearer, draw W/.test(sb.label), sb);
@@ -441,7 +441,7 @@ if (want(7)) {
 
   t = await open(V5_MID());
   const mid = await E(t.page, () => ({ v: LF.ob.v, bp: LF.ob.bp.bear, H: LF.ob.mats.H, O: LF.ob.mats.O }));
-  check('a v5 save partway through training: no gift, blueprint still in the last chest', mid.v === 8 && !mid.bp && mid.H === 10 && mid.O === 4, mid);
+  check('a v5 save partway through training: no gift, blueprint still in the last chest', mid.v === 9 && !mid.bp && mid.H === 10 && mid.O === 4, mid);
   const ch = await E(t.page, () => { const c = LF.CHESTS[LF.CHESTS.length - 1]; return { bp: c.bp, H: c.mats.H, O: c.mats.O }; });
   check('the last training chest holds the Water Bearer\'s blueprint', ch.bp.includes('bear') && ch.bp.includes('ball'), ch);
   await t.context.close();

@@ -416,7 +416,7 @@ if (want(8)) {
   const t = await open(v4);
   await tap(t, '.nv[data-go="build"]'); await sleep(400);
   const s = await E(t.page, () => ({ v: LF.ob.v, n: document.querySelectorAll('.hcell.s-own').length, wall: document.querySelector('.hcell[data-k="wall"] .hb b').textContent, bar: !!document.querySelector('.hcell[data-k="wall"] .hbar.ok svg'), copies: LF.ob.copies, Na: LF.ob.mats.Na, Si: LF.ob.mats.Si }));
-  check('a v4 save loads into the new Lab, its crafted copies turned back into their atoms (1 star: +1 Na; 3 walls: +3 Si)', s.v === 8 && s.n === 7 && s.wall === 'Lv 2' && s.copies === undefined && s.Na === 4 && s.Si === 4 && s.bar, s);
+  check('a v4 save loads into the new Lab, its crafted copies turned back into their atoms (1 star: +1 Na; 3 walls: +3 Si)', s.v === 9 && s.n === 7 && s.wall === 'Lv 2' && s.copies === undefined && s.Na === 4 && s.Si === 4 && s.bar, s);
   check('no errors with an old save', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }

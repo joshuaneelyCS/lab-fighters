@@ -157,7 +157,7 @@ const FULL = 250;
   await context.close();
 }
 
-// ---------- 3. games 3 and 4: the hand lesson takes only a U, the laser lesson only an L ----------
+// ---------- 3. games 3 and 4: the hand lesson takes only a U; the laser lesson a Z, then an L inside its ring ----------
 {
   const { page, context, errors } = await open();
   const r = await E(page, () => {
@@ -166,14 +166,21 @@ const FULL = 250;
     const sane = LF.gesture(U, 'p').card === 'hand' && LF.gesture(L, 'p').card === 'laser';
     LF.tutGo('hand'); LF.release(TT.hat(200, y)); const h0 = { stars: LF.stars('p').length, coach: TT.coach() };
     LF.release(U); const h1 = LF.G.hands.length;
+    const seg = pts => pts.flatMap((p, i, a) => i ? Array.from({ length: 8 }, (_, k) => ({ x: a[i - 1].x + (p.x - a[i - 1].x) * (k + 1) / 8, y: a[i - 1].y + (p.y - a[i - 1].y) * (k + 1) / 8 })) : [p]);
+    const Z = seg([{ x: 170, y: y + 38 }, { x: 230, y: y + 38 }, { x: 170, y: y + 83 }, { x: 230, y: y + 83 }]), Lfar = seg([{ x: 300, y: y - 140 }, { x: 300, y: y - 85 }, { x: 350, y: y - 85 }]);
+    const zOk = LF.gesture(Z, 'p').card === 'battery';
     LF.tutGo('laser'); LF.release(TT.swipe(200, y)); const l0 = { walls: LF.G.p.walls.length, coach: TT.coach() };
     LF.release(U); const l1 = LF.G.hands.length;
+    LF.release(L); const lz = { lasers: LF.G.lasers.length, coach: TT.coach() };
+    LF.release(Z); const lb = { cells: LF.G.cells.filter(c => c.own === 'p').length, coach: TT.coach() };
+    LF.release(Lfar); const lf = { lasers: LF.G.lasers.length, coach: TT.coach(), slots: LF.G.p.slots.filter(Boolean).length };
     LF.release(L); const l2 = LF.G.lasers.filter(c => c.own === 'p').length;
-    return { sane, h0, h1, l0, l1, l2 };
+    return { sane, zOk, h0, h1, l0, l1, lz, lb, lf, l2 };
   });
   check('a U reads as a hand and an L as a laser (sanity)', r.sane, r);
   check('the hand lesson: a ^ makes no star, a U makes the hand', r.h0.stars === 0 && /Draw a U for a hand/.test(r.h0.coach) && r.h1 === 1, r);
-  check('the laser lesson: no wall, no hand; an L makes the cannon', r.l0.walls === 0 && /Draw an L for a laser/.test(r.l0.coach) && r.l1 === 0 && r.l2 === 1, r);
+  check('the laser lesson starts with the battery: no wall, no hand, no cannon yet; a Z makes the battery', r.zOk && r.l0.walls === 0 && /Draw a Z for a battery/.test(r.l0.coach) && r.l1 === 0 && r.lz.lasers === 0 && r.lb.cells === 1 && /an L inside its ring/.test(r.lb.coach), r);
+  check('an L far from the battery makes no cannon (and spends no slot); one inside its ring does', r.lf.lasers === 0 && r.lf.slots === 0 && /inside your battery's ring/.test(r.lf.coach) && r.l2 === 1, r);
   check('games 3 and 4: no page errors', errors.length === 0, errors.join(' | '));
   await context.close();
 }
