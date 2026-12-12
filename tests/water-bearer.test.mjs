@@ -323,15 +323,15 @@ if (want(4)) {
 if (want(5)) {
   const t = await arena(OWNED());
   await fresh(t);
-  const S = await E(t.page, () => { const a = LF.toScreen(0, 0), b = LF.toScreen(LF.C.W, LF.H); return { x0: a.x, y0: a.y, sx: (b.x - a.x) / LF.C.W, sy: (b.y - a.y) / LF.H, H: LF.H }; });
-  const scr = (x, y) => ({ x: S.x0 + x * S.sx, y: S.y0 + y * S.sy });
-  const W = wPts(200, S.H * 0.74, 100, 55).map(p => scr(p.x, p.y));
+  const S = await E(t.page, () => ({ H: LF.H }));
+  const scr = (x, y) => E(t.page, ([x, y]) => LF.toScreen(x, y), [x, y]);   // a board point on the screen, through the game's own camera (the 15° tilt)
+  const W = await Promise.all(wPts(200, S.H * 0.74, 100, 55).map(p => scr(p.x, p.y)));
   await stroke(t, W, 320);
   await sleep(50);
   const drawn = await E(t.page, () => ({ bears: LF.G.bears.map(b => ({ own: b.own, st: b.st, x: +b.x.toFixed(0), y: +(b.y / LF.H).toFixed(3) })), slots: LF.G.p.slots.filter(Boolean).map(o => o.card), rej: LF.G.log.filter(e => e.type === 'reject').map(e => e.msg) }));
   check('drawing a W with a finger sets a Water Bearer down where it was drawn', drawn.bears.length === 1 && drawn.bears[0].own === 'p' && drawn.bears[0].st === 'idle' && Math.abs(drawn.bears[0].x - 200) < 6 && Math.abs(drawn.bears[0].y - 0.74) < 0.03 && drawn.slots.join() === 'bear', drawn);
   const b0 = await E(t.page, () => { const b = LF.G.bears[0]; return { x: b.x, y: b.y }; });
-  const from = scr(b0.x, b0.y - 10), to = scr(b0.x + 45, b0.y - 90);
+  const from = await scr(b0.x, b0.y - 10), to = await scr(b0.x + 45, b0.y - 90);
   await stroke(t, Array.from({ length: 9 }, (_, i) => ({ x: from.x + (to.x - from.x) * i / 8, y: from.y + (to.y - from.y) * i / 8 })), 160, false);
   await sleep(40);
   await E(t.page, () => LF.step(0));
@@ -346,13 +346,13 @@ if (want(5)) {
   await shot(t, 'bear-walking');
   const back = await E(t.page, async () => { LF.reset(8); LF.manual(true); LF.bot(false); LF.bear('p', 200, LF.H * 0.7); return true; });
   const b1 = await E(t.page, () => { const b = LF.G.bears[0]; return { x: b.x, y: b.y }; });
-  const f1 = scr(b1.x, b1.y - 10), t1 = scr(b1.x - 10, b1.y + 70);
+  const f1 = await scr(b1.x, b1.y - 10), t1 = await scr(b1.x - 10, b1.y + 70);
   await stroke(t, Array.from({ length: 8 }, (_, i) => ({ x: f1.x + (t1.x - f1.x) * i / 7, y: f1.y + (t1.y - f1.y) * i / 7 })), 140);
   await sleep(40);
   const bk = await E(t.page, () => { const b = LF.G.bears[0]; return { st: b.st, uy: +b.uy.toFixed(2), rej: LF.G.log.filter(e => e.type === 'reject').length }; });
   check('it can be sent backward too (toward your own end)', back && bk.st === 'walk' && bk.uy > 0.9 && bk.rej === 0, bk);
   const cool = await E(t.page, () => { LF.step(1); return LF.G.p.slots.filter(Boolean).map(o => o.card); });
-  const W2 = wPts(120, S.H * 0.8, 90, 50).map(p => scr(p.x, p.y));
+  const W2 = await Promise.all(wPts(120, S.H * 0.8, 90, 50).map(p => scr(p.x, p.y)));
   await stroke(t, W2, 300); await sleep(40);
   const c2 = await E(t.page, () => ({ bears: LF.G.bears.length, txt: LF.G.texts.map(x => x.s).join('|') }));
   check('a second W while it cools does nothing (one of each card at a time)', cool.join() === 'bear' && c2.bears === 1, { cool, c2 });
