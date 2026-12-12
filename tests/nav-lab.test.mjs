@@ -103,7 +103,7 @@ if (want(2)) {
   await tap(t, '.nv[data-go="build"]');
   await sleep(90);
   const mid = await E(t.page, () => ({ lab: new DOMMatrix(getComputedStyle(document.getElementById('pgLab')).transform).m41, home: new DOMMatrix(getComputedStyle(document.getElementById('pgHome')).transform).m41,
-    anim: document.getAnimations().filter(a => a.effect && a.effect.target && /^pg/.test(a.effect.target.id)).map(a => ({ id: a.effect.target.id, d: a.effect.getTiming().duration, e: a.effect.getTiming().easing })) }));
+    anim: document.getAnimations().filter(a => a.effect && a.effect.target && !a.effect.pseudoElement && /^pg/.test(a.effect.target.id)).map(a => ({ id: a.effect.target.id, d: a.effect.getTiming().duration, e: a.effect.getTiming().easing })) }));
   const navR1 = await rect(t.page, '#nav');
   check('Home → Lab slides right (the Lab is to the left on the bar)', mid.lab < 0 && mid.home > 0, mid);
   check('transition is ~280 ms with easing', mid.anim.length === 2 && mid.anim.every(a => a.d >= 250 && a.d <= 300 && /cubic-bezier/.test(a.e)), mid.anim);
