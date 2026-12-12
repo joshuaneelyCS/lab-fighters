@@ -467,6 +467,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 #btFill{position:absolute;inset:0;border-radius:999px;background:linear-gradient(#d6fffd 0,#7af6f2 18%,#22dbe0 55%,#0fb5be 100%);clip-path:inset(0 100% 0 0 round 999px)}
 </style>
 <link rel="stylesheet" href="css/progression.css?v=1">
+<link rel="stylesheet" href="css/playtest.css?v=1">
 </head>
 <body>
 <div id="boot" role="progressbar" aria-label="Loading Lab Fighters" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
@@ -739,11 +740,15 @@ glow: ['data:image/webp;base64,UklGRuoXAABXRUJQVlA4IN4XAADQ7QCdASpAA0ADPm02m0mkI
 <script src="js/ui/collection.js?v=1"></script>
 <script src="js/ui/profile.js?v=1"></script>
 <script src="js/ui/dev.js?v=1"></script>
+<script src="js/camera.js?v=1"></script>
+<script src="js/ui/chamber.js?v=1"></script>
+<script src="js/ui/playtest.js?v=1"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
 $('hmBg').src = HOMEPIC;   // the lab behind the home screen
-const cv = $('cv'), ctx = cv.getContext('2d'), stage = $('stage'), arena = $('arena');
+const cv = $('cv'), stage = $('stage'), arena = $('arena');
+let ctx = cv.getContext('2d');   // the canvas's own context; the tilted camera points it at its board layer while the scene is drawn
 
 // All distances are arena units: the arena is always 400 wide, so gestures and timing match on every phone.
 const C = {
@@ -1978,7 +1983,11 @@ function fxPop(w) {              // …and then it pops up the rest of the way
 }
 
 // ---------- player input ----------
-function toL(e) { const r = cv.getBoundingClientRect(); return {x: (e.clientX - r.left) * C.W / r.width, y: (e.clientY - r.top) * H / r.height}; }
+function toL(e) {                  // a touch, in board units, through the camera that drew what's under it
+  const r = cv.getBoundingClientRect();
+  if (tilted()) return cam.unproject((e.clientX - r.left) * cam.cw / r.width, (e.clientY - r.top) * cam.ch / r.height);
+  return {x: (e.clientX - r.left) * C.W / r.width, y: (e.clientY - r.top) * H / r.height};
+}
 function addPt(p) { const a = drawing.pts, q = a[a.length - 1]; if (Math.hypot(p.x - q.x, p.y - q.y) >= 1) a.push(p); }
 cv.addEventListener('pointerdown', e => {
   unlockAudio();
@@ -2025,6 +2034,7 @@ function release(pts) {          // the stroke is gone the moment the finger lif
   let g = readMark('p', pts, !!T.mode && !canUse('crawler'));   // the lessons read an X once they teach it
   if (g.card && !canUse(g.card)) g = !T.mode && ob.bp[g.card] ? {bad: `Create the ${CARDS[g.card].short} in the Lab first`} : {bad: 'Draw ^ or swipe'};   // only cards you have made (and, in the lessons, the ones taught so far)
   const a = pts[0], z = pts[pts.length - 1], mx = (a.x + z.x) / 2, my = Math.min(a.y, z.y);
+  if (PT.on && PT.mark) PT.mark(g, pts);   // the camera playtest measures where it landed
   if (T.mode) { T.quiet = T.clock + 0.4; T.idle = T.clock; }
   if (xp && xp.ink) xp.ink.t = xp.ink.life;   // the first stroke of an X is used up either way
   if (g.pend) { G.xp.p.ink = {pts, mode: 'hold', el: 'crawler', t: 0, life: C.xWait + 0.1, own: 'p'}; G.inks.push(G.xp.p.ink); return; }
@@ -4176,15 +4186,21 @@ function drawTexts() {
   ctx.globalAlpha = 1;
 }
 function render() {
+  if (tilted()) return renderTilt();
   ctx.setTransform(dpr * S, 0, 0, dpr * S, 0, 0);
+  scene(false);
+}
+function scene(board) {           // the whole arena in board units, onto ctx as it stands (board: only the board itself is filled)
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-  ctx.fillStyle = '#f7f9fa'; ctx.fillRect(-20, -20, C.W + 40, H + 40);
+  ctx.fillStyle = '#f7f9fa'; if (board) ctx.fillRect(0, 0, C.W, H); else ctx.fillRect(-20, -20, C.W + 40, H + 40);
   const sh = reduce ? 0 : G.shake;
   if (sh) ctx.translate((Math.random() * 2 - 1) * sh, (Math.random() * 2 - 1) * sh);
-  if (floor) ctx.drawImage(floor, 0, 0, C.W, H);
+  const fl = PT.on && ptFloor ? ptFloor : floor;
+  if (fl) ctx.drawImage(fl, 0, 0, C.W, H);
   drawCenter();
   drawBarrier(G.b); drawBarrier(G.p);
   drawInks(); drawGuide();
+  if (PT.floor) PT.floor(ctx);                   // the playtest's marks on the floor
   for (const a of G.acids) drawZone(a, false);   // acid pools, under the walls
   drawPuddles();                                 // water a bear left on the floor
   for (const c of G.cells) drawCell(c);          // batteries, on the floor
@@ -4204,11 +4220,82 @@ function render() {
   drawTags();
   if (drawing && drawing.grab) drawFlick(drawing.pts, drawing.star);
   drawFx(); drawTexts();
+  if (PT.over) PT.over(ctx);
   if (net.role === 'guest' && performance.now() - net.lastHost > 1500 && G.phase !== 'over') {   // nothing heard from the host for a moment
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = "800 20px 'Barlow Condensed', system-ui, sans-serif";
     ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.strokeText('Waiting for ' + net.foe + '…', C.W / 2, H / 2);
     ctx.fillStyle = '#334155'; ctx.fillText('Waiting for ' + net.foe + '…', C.W / 2, H / 2);
   }
+}
+
+// ---------- the camera (developer playtest, js/ui/playtest.js) ----------
+// 'top' is the game's own view, straight down, and the only one regular matches use. 'tilt' is js/camera.js's perspective camera,
+// 15° from straight down toward your end. The scene is always drawn in board units exactly as for 'top'; the tilted camera draws it
+// onto a board layer, then lays that layer over the chamber's floor (js/ui/chamber.js) row by row, each row at its own depth.
+// Touches come back through the same camera (toL), so nothing about the game itself knows which camera is on.
+const PT = {on: false, slow: 1, floor: null, over: null, tick: null, mark: null, off: null};   // the playtest's hooks
+let camMode = 'top', cam = null, BL = null, chamberCv = null, chamberKey = '', ptFloor = null;
+const tilted = () => camMode === 'tilt' && !!cam && cam.mode === 'tilt';
+const BM = {l: 30, r: 30, t: 72, b: 16};   // board units the board layer keeps round the board, for things standing at its edges
+function setCam() {
+  if (!cv.width) return;
+  cam = LFCamera.make(camMode, C.W, H, cv.width / dpr, cv.height / dpr, {far: LFChamber.FAR});
+  chamberKey = '';
+}
+function buildPtFloor() {         // the chamber's floor: the same board, with panel seams and the shade of its recess
+  ptFloor = ptFloor || document.createElement('canvas');
+  const k = Math.max(dpr * S, 1.5);
+  ptFloor.width = Math.round(C.W * k); ptFloor.height = Math.round(H * k);
+  const f = ptFloor.getContext('2d'); f.setTransform(k, 0, 0, k, 0, 0);
+  LFChamber.floor(f, C.W, H);
+}
+function renderTilt() {
+  const c = cam, r = dpr * c.scaleAt(H + BM.b);   // the board layer is as sharp as the nearest row needs
+  const bw = Math.ceil((C.W + BM.l + BM.r) * r), bh = Math.ceil((H + BM.t + BM.b) * r);
+  if (!BL) { BL = document.createElement('canvas'); BL.g = BL.getContext('2d'); }
+  if (BL.width !== bw || BL.height !== bh) { BL.width = bw; BL.height = bh; }
+  const g = BL.g, main = ctx;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, bw, bh);
+  g.setTransform(r, 0, 0, r, BM.l * r, BM.t * r);
+  ctx = g;
+  try { scene(true); } finally { ctx = main; }
+  const key = [cv.width, cv.height, H, c.F].join();
+  if (chamberKey !== key || !chamberCv) {          // the chamber stands still: drawn once for each camera
+    chamberCv = chamberCv || document.createElement('canvas');
+    chamberCv.width = cv.width; chamberCv.height = cv.height;
+    const q = chamberCv.getContext('2d'); q.setTransform(dpr, 0, 0, dpr, 0, 0);
+    LFChamber.scene(q, c, C.W, H); chamberKey = key;
+  }
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  ctx.drawImage(chamberCv, 0, 0);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  LFChamber.lights(ctx, c, C.W, performance.now() / 1000);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  const y0 = Math.max(0, Math.floor(c.rowY(-BM.t) * dpr)), y1 = Math.min(cv.height, Math.ceil(c.rowY(H + BM.b) * dpr)), step = 3;
+  for (let y = y0; y < y1; y += step) {          // a strip of screen rows at a time: the board rows under them, at their depth
+    const ye = Math.min(y1, y + step), b0 = c.rowAt(y / dpr), b1 = c.rowAt(ye / dpr), k = c.scaleAt((b0 + b1) / 2) * dpr;
+    const sy = (b0 + BM.t) * r, sh = (b1 - b0) * r;
+    if (!(sh > 0)) continue;
+    ctx.drawImage(BL, 0, sy, bw, sh, c.cx * dpr - (C.W / 2 + BM.l) * k, y, (C.W + BM.l + BM.r) * k, ye - y);
+  }
+}
+function ptOn() {                 // into the playtest's arena: no bot, the chamber's floor
+  PT.on = true; PT.slow = 1;
+  arenaMode(null); botOn = false; foeName('Camera playtest');
+  $('banner').classList.remove('go');
+  document.body.classList.add('pt');
+  buildPtFloor(); setCam(); render();
+}
+function ptOff() {                // out again: the game's own camera, the bot back on
+  PT.on = false; PT.slow = 1; camMode = 'top'; botOn = true;
+  document.body.classList.remove('pt', 'pt-tilt');
+  setCam();
+  if (PT.off) PT.off();
+}
+function ptCam(mode) {            // switch cameras at once, mid-shot or not: the match itself is untouched
+  camMode = mode === 'tilt' ? 'tilt' : 'top';
+  document.body.classList.toggle('pt-tilt', camMode === 'tilt');
+  setCam(); if (G) render();
 }
 
 // ---------- layout ----------
@@ -4240,7 +4327,7 @@ function fit() {
     for (const o of G.inks) { o.pts.forEach(sy); o.my *= k; }
     G.texts.length = 0; G.rings.length = 0; drawing = null;
   }
-  buildFloor();
+  buildFloor(); if (PT.on) buildPtFloor(); setCam();
   if (G) render();
 }
 const ro = new ResizeObserver(fit); ro.observe(stage);
@@ -4249,6 +4336,7 @@ document.addEventListener('visibilitychange', () => { paused = document.hidden; 
 // ---------- loop ----------
 let last = performance.now();
 function tick(rdt) {
+  if (PT.on && PT.tick) PT.tick(rdt);   // the camera playtest's drills
   if (G.stop > 0) { G.stop -= rdt; for (const b of G.beams) b.t += rdt; return; }
   update(rdt * (G.phase === 'ko' ? 0.35 : 1), rdt);
   G.shake = G.shake * Math.exp(-rdt * 10); if (G.shake < 0.2) G.shake = 0;
@@ -4256,7 +4344,7 @@ function tick(rdt) {
 function frame(now) {
   requestAnimationFrame(frame);
   const rdt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
-  if (!manual && !paused && !holdSim && !(!net.role && scr !== 'arena')) tick(rdt);   // the bot waits while you're in the menus
+  if (!manual && !paused && !holdSim && !(!net.role && scr !== 'arena')) tick(PT.on ? rdt * PT.slow : rdt);   // the bot waits while you're in the menus
   if (net.role) netTick(now);
   if (scr === 'arena') { render(); slotUI(); }
 }
@@ -4271,6 +4359,7 @@ const LOCKED = n => (n === 'rewards' || n === 'shop') && !LFProgress.tutorialDon
 let pgNow = null, pgA = [];
 function showScr(n, o = {}) {       // 'arena' (a battle), or a page: it slides in from the side its button is on
   const prev = scr, sh = $('shell'); scr = n; drawing = null;
+  if (n !== 'arena' && PT.on) ptOff();
   if (n === 'arena') { panelClose(true); sh.hidden = true; $('toast').classList.remove('on'); return; }
   const fresh = sh.hidden;
   if (fresh) { sh.hidden = false; sh.classList.remove('in'); void sh.offsetWidth; sh.classList.add('in'); }
@@ -5685,7 +5774,8 @@ window.LF = {
   bear: (s, x, y) => cast(G[s], 'bear', x, y), send: (s, ux, uy) => net.role === 'guest' && s === 'p' ? netSend(ux, uy, newestBear(G.p)) : sendBear(G[s], ux, uy), botW, bearRoute,
   reset: seed => reset(seed), manual: on => { manual = on; }, bot: on => { botOn = on; },
   step(sec, fps = 60) { const n = Math.round(sec * fps); for (let i = 0; i < n; i++) tick(1 / fps); render(); slotUI(); },
-  toScreen(x, y) { const r = cv.getBoundingClientRect(); return {x: r.left + x * r.width / C.W, y: r.top + y * r.height / H}; },
+  toScreen(x, y) { const r = cv.getBoundingClientRect(); if (tilted()) { const p = cam.project(x, y); return {x: r.left + p.x * r.width / cam.cw, y: r.top + p.y * r.height / cam.ch}; } return {x: r.left + x * r.width / C.W, y: r.top + y * r.height / H}; },
+  get cam() { return cam; }, get camMode() { return camMode; }, get pt() { return PT; },
   craft, craftN, upgrade, maxCopies, goHome, openBuild, showScr, openSheet: openPanel, closeSheet: panelClose, openChest, awardChest, tutGo, tutStart, CHESTS, hintPaths, guide,
   get panel() { return {k: P.k, q: P.q, busy: P.busy}; }, get page() { return pgNow; },
   get drawing() { return drawing; }, get net() { return net; }, get ob() { return ob; }, get T() { return T; }, get scr() { return scr; }, get link() { return LK; }, onRoom: () => onRoom(), endDuel: m => endDuel(m)
@@ -5703,6 +5793,11 @@ const HOST = {
   openCard(k) { showScr('build'); setTimeout(() => { if (scr === 'build') openPanel(k); }, reduce ? 0 : 320); },
   get scr() { return scr; }, get name() { return myName; }, setName(n) { myName = String(n || '').slice(0, 16); save(); },
   devPick: () => LFUI.dev ? LFUI.dev.pick() : {},
+  pt: {                            // the camera playtest (js/ui/playtest.js): its arena, its camera and its drills
+    hooks: PT, on: ptOn, off: () => goHome(), cam: ptCam, get camMode() { return camMode; }, get view() { return cam; },
+    get G() { return G; }, get H() { return H; }, C, CARDS, reset: seed => { reset(seed); $('banner').classList.remove('go'); },
+    cast: (s, card, x, y) => cast(G[s], card, x, y), launch: (s, ux, uy) => launch(G[s], ux, uy), say, ring, sfx
+  },
   wipe() { LFSave.wipe(); location.reload(); },
   dev: {
     skipTutorial() {               // as if every training game were won and every card made
