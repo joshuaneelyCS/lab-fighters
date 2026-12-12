@@ -210,8 +210,8 @@ if (want(3)) {
   check('no atoms bar above the honeycomb: just the title, the coins and the guide line', !lab.inv && lab.headAtoms === 0 && lab.headH < 60, lab);
   let sp = await cardOf(t.page, 'spear');
   const wall = await cardOf(t.page, 'wall'), crawler = await cardOf(t.page, 'crawler'), ball = await cardOf(t.page, 'ball');
-  check('each card holds its own atoms and how many you have (star: 20 Na, 3 Cl; wall: 6 Si, 13 O)', JSON.stringify(sp.atoms) === '[["Na","20"],["Cl","3"]]' && JSON.stringify(wall.atoms) === '[["Si","6"],["O","13"]]', { sp: sp.atoms, wall: wall.atoms });
-  check('the star: Lv 3, its atoms make 3 of the 10 copies Level 4 takes: a blue bar a third full, Chlorine marked short', sp.lv === 'Lv 3' && sp.t === '3/10' && !sp.ok && !sp.arrow && sp.p === '0.300' && sp.lo.join() === 'Cl' && !/ready/.test(sp.cls) && /level 3, 3 of 10 copies from your atoms/.test(sp.label), sp);
+  check('a card you own shows just its level and copies bar: no atoms over its art', !sp.atoms.length && !wall.atoms.length && !crawler.atoms.length, { sp: sp.atoms, wall: wall.atoms, crawler: crawler.atoms });
+  check('the star: Lv 3, its atoms make 3 of the 10 copies Level 4 takes: a blue bar a third full', sp.lv === 'Lv 3' && sp.t === '3/10' && !sp.ok && !sp.arrow && sp.p === '0.300' && !/ready/.test(sp.cls) && /level 3, 3 of 10 copies from your atoms/.test(sp.label), sp);
   check('the wall: 6 Si and 13 O make 6 copies of the 4 it needs: "6/4", green with an arrow, and it glows', wall.t === '6/4' && wall.ok && wall.arrow && /ready/.test(wall.cls) && /134, 247, 166/.test(wall.green) && /upgrade available/.test(wall.label), wall);
   check('the crawler: "6/4" too', crawler.t === '6/4' && crawler.ok, crawler);
   check('blueprint state on the Bouncy Bomb, with its atoms', /hb bp/.test(ball.cls) && ball.atoms.map(a => a[0]).join() === 'C,H' && await E(t.page, () => !!document.querySelector('.hcell[data-k="ball"] .hx.st-bp .hx-grid svg') && getComputedStyle(document.querySelector('.hcell[data-k="ball"] .hx-bp')).mixBlendMode === 'color'), ball);
@@ -410,7 +410,7 @@ if (want(8)) {
   const t = await open(v4);
   await tap(t, '.nv[data-go="build"]'); await sleep(400);
   const s = await E(t.page, () => ({ v: LF.ob.v, n: document.querySelectorAll('.hcell.s-own').length, wall: document.querySelector('.hcell[data-k="wall"] .hb b').textContent, bar: document.querySelector('.hcell[data-k="wall"] .hbar').textContent, copies: LF.ob.copies, Na: LF.ob.mats.Na, Si: LF.ob.mats.Si }));
-  check('a v4 save loads into the new Lab, its crafted copies turned back into their atoms (1 star: +1 Na; 3 walls: +3 Si)', s.v === 8 && s.n === 7 && s.wall === 'Lv 2' && s.copies === undefined && s.Na === 4 && s.Si === 4 && s.bar === '4/4', s);
+  check('a v4 save loads into the new Lab, its crafted copies turned back into their atoms (1 star: +1 Na; 3 walls: +3 Si)', s.v === 9 && s.n === 7 && s.wall === 'Lv 2' && s.copies === undefined && s.Na === 4 && s.Si === 4 && s.bar === '4/4', s);
   check('no errors with an old save', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
