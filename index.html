@@ -65,6 +65,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 #stage{position:relative;display:grid;place-items:center;min-height:0;overflow:hidden}
 #arena{position:relative;border-radius:16px;overflow:hidden;background:#f7f9fa;box-shadow:0 0 0 1px #c7d3d8,0 0 0 5px #fff,0 12px 30px #1c2a3122}
 #cv{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+#cv3{display:none;position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}body.a3 #cv3{display:block}body.a3 #cv{position:relative;z-index:1}
 #banner{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;opacity:0;text-shadow:0 0 3px #fff,0 2px 16px #fff}
 #banner.go{animation:ban 1.8s ease-out forwards}
 #banner small{font:700 17px/1 'Barlow Condensed',system-ui,sans-serif;color:var(--dim)}
@@ -4413,6 +4414,11 @@ function drawWall(w) {            // a Silica Wall: a ridge of ivory quartz that
   ctx.restore();
 }
 const flur = new Image(); flur.src = FLUR;
+let flurEdgeCv = null;
+function starEdge(R, a, sq) {      // tilted: the star's thickness, showing under its near edge as a darker copy just below it (inside its foreshortening)
+  if (!flurEdgeCv) { flurEdgeCv = document.createElement('canvas'); flurEdgeCv.width = flur.naturalWidth; flurEdgeCv.height = flur.naturalHeight; const g = flurEdgeCv.getContext('2d'); g.drawImage(flur, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#5d6585'; g.fillRect(0, 0, flurEdgeCv.width, flurEdgeCv.height); }
+  ctx.save(); ctx.translate(0, R * 0.22 * Math.sqrt(Math.max(0, 1 - sq * sq)) / sq); ctx.rotate(a); ctx.globalAlpha = 0.9; ctx.drawImage(flurEdgeCv, -R, -R, R * 2, R * 2); ctx.restore();
+}
 // The Bouncy Bomb (the 'ball' card): a sheet of it rolling, rendered from its model by tools/blender/bouncy_bomb.py. Frame 0 smiles up at you with its fuse cap at the top;
 // each next frame has rolled it 15° further toward the top, so it is turned the way it goes and stepped through by distance / radius. r: its radius in frame pixels;
 // fuse: where the cap's tip is in each frame ([x, y] from the middle, and how much it faces you, -1 to 1)
@@ -4482,37 +4488,41 @@ function bearWater(b, i, t, sc) {   // its water, moving: light rippling through
 }
 // The Silica Wall is a ridge of ivory quartz: a sprite rendered from the Ivory Ridge model, cut into shards for when it breaks
 const RIDGE = 'data:image/webp;base64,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';
-const ridge = new Image(), RG = {ok: false};
-ridge.onload = () => {
-  const W = ridge.naturalWidth, H = ridge.naturalHeight, mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
-  const cl = mk(W, H), cg = cl.getContext('2d');   // the same rock clouded over by acid
-  cg.drawImage(ridge, 0, 0); cg.globalCompositeOperation = 'source-atop'; cg.fillStyle = 'rgba(236,248,226,.8)'; cg.fillRect(0, 0, W, H);
-  let sd = 7; const rand = () => (sd = sd * 16807 % 2147483647) / 2147483647;
-  const N = 7, cols = [];
-  for (let i = 0; i <= N; i++) cols.push([0, 0.34, 0.67, 1].map(t => [i === 0 ? -2 : i === N ? W + 2 : W * i / N + (rand() - 0.5) * W / N * 0.7, t * H]));
-  RG.shards = [];
-  for (let i = 0; i < N; i++) {   // jagged columns, each split once across
-    const poly = cols[i].concat(cols[i + 1].slice().reverse()), cy = H * (0.42 + rand() * 0.2), j = (rand() - 0.5) * H * 0.25;
-    const xs = poly.map(q => q[0]), x0 = Math.floor(Math.min(...xs)), x1 = Math.ceil(Math.max(...xs));
-    for (const half of [0, 1]) {
-      const box = half ? [[x0 - 2, cy - j], [x1 + 2, cy + j], [x1 + 2, H + 2], [x0 - 2, H + 2]] : [[x0 - 2, -2], [x1 + 2, -2], [x1 + 2, cy + j], [x0 - 2, cy - j]];
-      const make = src => {
-        const c = mk(x1 - x0, H), g = c.getContext('2d'); g.translate(-x0, 0);
-        for (const P of [poly, box]) { g.beginPath(); P.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.clip(); }
-        g.drawImage(src, 0, 0); return c;
-      };
-      const c = make(ridge), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
-      let n = 0, sx = 0, sy = 0;
-      for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 40) { n++; sx += x; sy += y; }
-      if (n < 60) continue;          // no rock there
-      RG.shards.push({c, cl: make(cl), x0, w: c.width, h: c.height, cx: x0 + sx / n, cy: sy / n});
+function ridgeSet(img) {          // a picture of the rock made ready to draw: itself, a copy clouded over by acid, and the shards it breaks into
+  const RG = {ok: false, img};
+  img.onload = () => {
+    const W = img.naturalWidth, H = img.naturalHeight, mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
+    const cl = mk(W, H), cg = cl.getContext('2d');   // the same rock clouded over by acid
+    cg.drawImage(img, 0, 0); cg.globalCompositeOperation = 'source-atop'; cg.fillStyle = 'rgba(236,248,226,.8)'; cg.fillRect(0, 0, W, H);
+    let sd = 7; const rand = () => (sd = sd * 16807 % 2147483647) / 2147483647;
+    const N = 7, cols = [];
+    for (let i = 0; i <= N; i++) cols.push([0, 0.34, 0.67, 1].map(t => [i === 0 ? -2 : i === N ? W + 2 : W * i / N + (rand() - 0.5) * W / N * 0.7, t * H]));
+    RG.shards = [];
+    for (let i = 0; i < N; i++) {   // jagged columns, each split once across
+      const poly = cols[i].concat(cols[i + 1].slice().reverse()), cy = H * (0.42 + rand() * 0.2), j = (rand() - 0.5) * H * 0.25;
+      const xs = poly.map(q => q[0]), x0 = Math.floor(Math.min(...xs)), x1 = Math.ceil(Math.max(...xs));
+      for (const half of [0, 1]) {
+        const box = half ? [[x0 - 2, cy - j], [x1 + 2, cy + j], [x1 + 2, H + 2], [x0 - 2, H + 2]] : [[x0 - 2, -2], [x1 + 2, -2], [x1 + 2, cy + j], [x0 - 2, cy - j]];
+        const make = src => {
+          const c = mk(x1 - x0, H), g = c.getContext('2d'); g.translate(-x0, 0);
+          for (const P of [poly, box]) { g.beginPath(); P.forEach(([x, y], k) => k ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.clip(); }
+          g.drawImage(src, 0, 0); return c;
+        };
+        const c = make(img), d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+        let n = 0, sx = 0, sy = 0;
+        for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) if (d[(y * c.width + x) * 4 + 3] > 40) { n++; sx += x; sy += y; }
+        if (n < 60) continue;          // no rock there
+        RG.shards.push({c, cl: make(cl), x0, w: c.width, h: c.height, cx: x0 + sx / n, cy: sy / n});
+      }
     }
-  }
-  RG.sc = mk(W, H); RG.W = W; RG.H = H; RG.ok = true;
-};
+    RG.sc = mk(W, H); RG.W = W; RG.H = H; RG.ok = true;
+  };
+  return RG;
+}
+const ridge = new Image(), RG = ridgeSet(ridge);
 ridge.src = RIDGE;
-function ridgeBox(x1, x2, y) {    // where a wall's ridge stands: a touch wider than its footprint, its foot just in front of it
-  const L = (x2 - x1) * 1.08, h = L * (RG.H || 1) / (RG.W || 3);
+function ridgeBox(x1, x2, y, R = RG) {   // where a wall's ridge stands: a touch wider than its footprint, its foot just in front of it (R: the picture drawn, whose shape sets its height)
+  const L = (x2 - x1) * 1.08, h = L * (R.H || 1) / (R.W || 3);
   return {left: (x1 + x2) / 2 - L / 2, L, h, foot: y + C.wallT / 2 + 3};
 }
 function wallUp(age) {            // how far a wall is out of the floor: rumbles a third of the way up, then pops, overshoots and settles
@@ -4522,13 +4532,13 @@ function wallUp(age) {            // how far a wall is out of the floor: rumbles
   return 0.38 + 0.62 * (1 + 3.2 * k * k * k + 2.2 * k * k);
 }
 function drawRidge(x1, x2, y, o) {  // the rock, with its cracks, wear, a hit's flash or acid's cloud, risen o.up of the way
-  const b = ridgeBox(x1, x2, y), len = x2 - x1;
-  if (!RG.ok) {                   // the sprite isn't decoded yet: a plain slab
+  const R = RG, b = ridgeBox(x1, x2, y, R), len = x2 - x1;
+  if (!R.ok) {                   // the sprite isn't decoded yet: a plain slab
     const th = C.wallT / 2 * Math.min(1, o.up); ctx.fillStyle = '#e5d8bf'; rrect(ctx, x1, y - th, len, th * 2, 4); ctx.fill(); ctx.strokeStyle = EL.wall.dark; ctx.lineWidth = 1.6; ctx.stroke(); return;
   }
-  const W = RG.W, H = RG.H, sc = RG.sc, g = sc.getContext('2d'), toS = gx => (gx - b.left) / b.L * W, sd = o.seed || 0, wear = Math.max(1 - (o.k == null ? 1 : o.k), (o.eat || 0) * 0.9);
+  const W = R.W, H = R.H, sc = R.sc, g = sc.getContext('2d'), toS = gx => (gx - b.left) / b.L * W, sd = o.seed || 0, wear = Math.max(1 - (o.k == null ? 1 : o.k), (o.eat || 0) * 0.9);
   g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, W, H);
-  g.save(); if (o.mir) { g.translate(W, 0); g.scale(-1, 1); } g.drawImage(ridge, 0, 0); g.restore();
+  g.save(); if (o.mir) { g.translate(W, 0); g.scale(-1, 1); } g.drawImage(R.img, 0, 0); g.restore();
   g.globalCompositeOperation = 'source-atop';    // everything below lands on the rock only
   if (wear > 0) { g.fillStyle = `rgba(96,72,40,${wear * 0.28})`; g.fillRect(0, 0, W, H); }
   g.strokeStyle = 'rgba(84,60,32,.9)'; g.lineWidth = 2.6; g.lineCap = 'round'; g.lineJoin = 'round';
@@ -4556,11 +4566,11 @@ function drawRidge(x1, x2, y, o) {  // the rock, with its cracks, wear, a hit's 
   ctx.restore();
 }
 function shatter(x1, x2, y, mir, how, push = 0) {   // the ridge breaks into its pieces: 'break' (a star smashed it) or 'acid' (they slump where they stood)
-  if (!RG.ok) return;
-  const b = ridgeBox(x1, x2, y), s = b.L / RG.W, top = b.foot - b.h, gy = b.foot - 3, mid = (x1 + x2) / 2;
-  RG.shards.forEach((q, i) => {
-    const gx = b.left + (mir ? RG.W - q.cx : q.cx) * s, z = Math.max(0, gy - (top + q.cy * s)), out = (gx - mid) / (b.L / 2);
-    const o = {kind: 'shard', i, mir, x: gx, y: gy, z, s, rot: 0, cloud: how === 'acid'};
+  const R = RG; if (!R.ok) return;
+  const b = ridgeBox(x1, x2, y, R), s = b.L / R.W, top = b.foot - b.h, gy = b.foot - 3, mid = (x1 + x2) / 2;
+  R.shards.forEach((q, i) => {
+    const gx = b.left + (mir ? R.W - q.cx : q.cx) * s, z = Math.max(0, gy - (top + q.cy * s)), out = (gx - mid) / (b.L / 2);
+    const o = {kind: 'shard', set: R, i, mir, x: gx, y: gy, z, s, rot: 0, cloud: how === 'acid'};
     if (how === 'break') Object.assign(o, {vx: out * fr(50, 130) + fr(-20, 20), vy: push * fr(50, 140) + fr(-30, 30), vz: fr(90, 200), vr: fr(-9, 9), drag: 1.1, life: fr(0.95, 1.35)});
     else Object.assign(o, {vx: out * fr(6, 22), vy: fr(-8, 8), vz: fr(0, 45), vr: fr(-2.5, 2.5), drag: 2, life: fr(0.7, 1.05), sink: true});
     spawn(o);
@@ -4633,11 +4643,12 @@ function drawAimLine(c) {         // a charging cannon's line, on both phones: t
 }
 const TAGS = [];
 const lvOf = (own, kind) => clamp(((G[own] && G[own].lv) || {})[kind] || 1, 1, MAXLV);
-function tag(o, x, y, kind, k = null, a = 1) { if (a > 0.02) TAGS.push({o, x, y, kind, k, a}); }   // k: its health, 0..1 (null: it has none, so just its level)
+function tag(o, x, y, kind, k = null, a = 1) { if (a > 0.02) TAGS.push({o, x, y, kind, k, a, m: standing() ? ctx.getTransform() : null}); }   // m: through the camera, where its thing stands (drawn later, on top)   // k: its health, 0..1 (null: it has none, so just its level)
 function drawTags() {             // a level chip in its owner's colour, and beside it a short, thick health bar
   const CH = 15, BW = 34, BH = 6, GAP = 2;
   ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = "800 12px 'Barlow Condensed', system-ui, sans-serif";
   for (const t of TAGS) {
+    if (t.m) ctx.setTransform(t.m);
     const col = SIDE[t.o.own] || SIDE.b, wd = t.k == null ? CH : CH + GAP + BW, x0 = clamp(t.x - wd / 2, 3, C.W - 3 - wd), y = clamp(t.y, CH / 2 + 2, H - CH / 2 - 2);
     ctx.globalAlpha = t.a;
     if (t.k != null) {            // the bar: a dark track, the health left in the team's colour, and a pale strip for what was just lost
@@ -4917,6 +4928,7 @@ function drawBeam(b) {            // the beam going out, and (beside it) the bea
 function drawBall(d) {            // in flight, rolling, and squashed for a moment where it bounced
   const age = G.t - d.born, pop = age < 0.14 ? 0.6 + 0.4 * age / 0.14 : 1, v = Math.hypot(d.vx || 0, d.vy || 0);
   const k = d.sqT != null ? clamp(1 - (G.t - d.sqT) / 0.12, 0, 1) : 0, n = d.sqN || [0, 1];
+  if (tilted()) { const r = CARDS.ball.r * pop; liftShadow(d.x, d.y, r, r * 0.9, lean(d.y)); stand(d.x, d.y, r); }   // tilted: it rolls on the floor, its middle a radius up
   if (d.fast) spr('hand', d.x, d.y, CARDS.ball.r * 5, 0.55);   // thrown by a rubber hand
   ballBody(d.x, d.y, CARDS.ball.r * pop, Math.atan2(d.vy || 0, d.vx || 0), age * v / CARDS.ball.r, k, n[0], n[1], d.own, d.bnc);
 }
@@ -4927,13 +4939,16 @@ function drawShot(d) {            // a Salt Ninja Star: three blades of salt cry
   const e = EL.spear, age = G.t - d.born, turn = d.own === 'p' ? 1 : -1;
   const pop = age < 0.18 ? 0.45 + 0.55 * (age / 0.18) + Math.sin(age / 0.18 * Math.PI) * 0.22 : 1;   // it snaps to full size as it leaves your hand
   const R = C.starR * pop * (1 - 0.45 * (d.sol || 0)), a = turn * (age * C.spin + (+d.id || 0) * 2.1), img = flur.complete && flur.naturalWidth > 0;   // dissolving in water, it shrinks
+  const tl = tilted(), sq = lean(d.y);   // tilted: it spins flat, so it shows foreshortened as the floor under it does, flying a little above its shadow
+  if (tl) { liftShadow(d.x, d.y, STARZ, R * 0.8, sq); stand(d.x, d.y, STARZ); }
   spr('spear', d.x, d.y, R * 3.6, 0.42);
   if (d.sol) spr('ion', d.x, d.y, R * 4, 0.5 * d.sol);
   if (d.fast) spr('hand', d.x, d.y, R * 4.6, 0.6);   // thrown by a rubber hand: faster and harder
-  ctx.save(); ctx.translate(d.x, d.y);
+  ctx.save(); ctx.translate(d.x, d.y); if (tl) ctx.scale(1, sq);
   ctx.globalAlpha = 0.22; ctx.strokeStyle = e.main; ctx.lineWidth = 1.6;   // the whirl of its blade tips
   ellPath(0, 0, R * 0.95, R * 0.95); ctx.stroke();
   ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  if (tl && img) starEdge(R, a, sq);
   for (const [lag, al] of [[0.55, 0.16], [0.28, 0.32], [0, 1]]) {   // two faint copies trailing the spin: motion blur
     ctx.save(); ctx.rotate(a - turn * lag); ctx.globalAlpha = al;
     if (img) ctx.drawImage(flur, -R, -R, R * 2, R * 2);
@@ -4969,7 +4984,9 @@ function drawStaged(d) {          // a star waiting where its ^ was drawn: hover
   if (d.el === 'ball') { ballBody(d.x, d.y - 13 + Math.sin(t * 3) * 1.5, CARDS.ball.r * 1.15 * pop, -Math.PI / 2, 0.3 * Math.sin(t * 2.4), 0, 0, 0, d.own, d.bnc); return; }   // a ball, bobbing over the spot and rocking
   const R = C.starR * 1.1 * pop, hy = d.y - 13 + Math.sin(t * 3) * 1.5;   // floating just above the spot
   spr('spear', d.x, hy, R * 3.2, 0.3);
-  ctx.save(); ctx.translate(d.x, hy); ctx.rotate(t * 2.4 * -f);
+  ctx.save(); ctx.translate(d.x, hy);
+  if (tilted()) { const sq = lean(d.y); ctx.scale(1, sq); if (img) starEdge(R, t * 2.4 * -f, sq); }   // tilted: foreshortened as the floor is, its edge showing
+  ctx.rotate(t * 2.4 * -f);
   if (img) ctx.drawImage(flur, -R, -R, R * 2, R * 2);
   else { starPath(R); ctx.fillStyle = '#f3f5fb'; ctx.fill(); ctx.strokeStyle = EL.spear.dark; ctx.lineWidth = 1.2; ctx.stroke(); }
   ctx.restore(); ctx.globalAlpha = 1;
@@ -5156,12 +5173,13 @@ function drawMelt(m) {            // a dissolving Silica Wall: the quartz clouds
   const up = m.rising ? Math.min(wallUp(m.t * C.wallRumble / 0.3), 0.5) : m.eaten ? 0.55 : 1;   // raised into acid: it only gets partway up; eaten: what the crawler left
   drawRidge(m.x1, m.x2, m.y, {up, jx: Math.sin(m.t * 80 + m.seed) * (m.rising ? 1.3 : 0.7 * cloud), mir: m.seed > 4.5, k: 1, cloud, seed: m.seed, eat: m.eaten ? 1 : 0});
 }
-function drawFx() {
+function drawFx(at) {             // at: tilted, stands each one up where it is
   for (const q of G.fx) {
+    if (at) at(q.x, q.y);
     const k = q.t / q.life, a = 1 - k;
     if (q.kind === 'shard') {      // a piece of a broken Silica Wall
-      if (!RG.ok) continue;
-      const p = RG.shards[q.i], sc = q.s * (q.sink ? 1 - k * 0.35 : 1), fade = k > 0.65 ? (1 - k) / 0.35 : 1;
+      const S = q.set || RG; if (!S.ok) continue;
+      const p = S.shards[q.i], sc = q.s * (q.sink ? 1 - k * 0.35 : 1), fade = k > 0.65 ? (1 - k) / 0.35 : 1;
       ctx.globalAlpha = fade * 0.16 * clamp(1 - q.z / 60, 0.3, 1); ctx.fillStyle = '#1c2a31'; ell(q.x + 1, q.y + 1.5, p.w * sc * 0.36, p.w * sc * 0.14);
       ctx.save(); ctx.translate(q.x, q.y - q.z); ctx.rotate(q.rot); if (q.mir) ctx.scale(-1, 1); ctx.globalAlpha = fade;
       ctx.drawImage(q.cloud ? p.cl : p.c, -(p.cx - p.x0) * sc, -p.cy * sc, p.w * sc, p.h * sc); ctx.restore(); ctx.globalAlpha = 1;
@@ -5206,6 +5224,7 @@ function drawFx() {
     }
   }
   for (const o of G.rings) {
+    if (at) at(o.x, o.y);
     const k = o.t / o.life; ctx.globalAlpha = 1 - k; ctx.strokeStyle = o.col; ctx.lineWidth = o.w * (1 - k) + 0.5;
     ctx.beginPath(); ctx.arc(o.x, o.y, lerp(o.r0, o.r1, 1 - (1 - k) ** 2), 0, 6.2832); ctx.stroke();
   }
@@ -5241,9 +5260,10 @@ function drawInks() {
   }
   if (drawing) { if (drawing.grab) stroke(drawing.pts, SIDE.p.main, 3, 0.35); else { clipHalf(true); stroke(drawing.pts, SIDE.p.main, 5, 1); ctx.restore(); } }
 }
-function drawTexts() {
+function drawTexts(at) {
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   for (const o of G.texts) {
+    if (at) at(o.x, o.y);
     const k = o.t / o.life;
     ctx.globalAlpha = k < 0.7 ? 1 : (1 - k) / 0.3;
     ctx.font = `800 ${o.size}px 'Barlow Condensed', system-ui, sans-serif`;
@@ -5254,6 +5274,8 @@ function drawTexts() {
   ctx.globalAlpha = 1;
 }
 function render() {
+  if (ar3()) return render3d();
+  document.body.classList.remove('a3');
   if (tilted()) return renderTilt();
   ctx.setTransform(dpr * S, 0, 0, dpr * S, 0, 0);
   scene(false);
@@ -5299,17 +5321,34 @@ function scene(board) {           // the whole arena in board units, onto ctx as
 }
 
 // ---------- the camera (developer playtest, js/ui/playtest.js) ----------
-// 'top' is the game's own view, straight down, and the only one regular matches use. 'tilt' is js/camera.js's perspective camera,
-// 15° from straight down toward your end. The scene is always drawn in board units exactly as for 'top'; the tilted camera draws it
-// onto a board layer, then lays that layer over the chamber's floor (js/ui/chamber.js) row by row, each row at its own depth.
-// Touches come back through the same camera (toL), so nothing about the game itself knows which camera is on.
+// 'top' is the game's own view, straight down, and the only one regular matches use. In the playtest the arena is a real 3D scene
+// (the 3D arena, below: js/arena3d.js) seen through js/camera.js's cameras, straight down or 15° off it. Until it has loaded, or
+// without WebGL, the 2D arena stands in: tilted, the floor and what lies flat on it are drawn in board units onto a board layer laid
+// over the chamber's floor (js/ui/chamber.js) row by row, each row at its own depth, and what stands is drawn after it, upright at
+// its own spot and the scale of its depth (stand). Touches come back through the same camera (toL), so nothing about the game
+// knows which camera is on.
 const PT = {on: false, slow: 1, floor: null, over: null, tick: null, mark: null, off: null};   // the playtest's hooks
 let camMode = 'top', cam = null, BL = null, chamberCv = null, chamberKey = '', ptFloor = null;
 const tilted = () => camMode === 'tilt' && !!cam && cam.mode === 'tilt';
 const BM = {l: 30, r: 30, t: 72, b: 16};   // board units the board layer keeps round the board, for things standing at its edges
+const STARZ = 12;                 // tilted: how high a star flies over the floor, in board units (its shadow is where it is)
+const TSH = {x: 0, y: 0};          // tilted: this frame's shake, the same for the floor and what stands on it
+function stand(x, y, z = 0) {     // tilted: board units round (x, y) drawn upright at that spot, z up off the floor, at the scale of its depth
+  const p = cam.project(x + TSH.x, y + TSH.y, z), k = p.k * dpr;
+  ctx.setTransform(k, 0, 0, k, p.x * dpr - k * x, p.y * dpr - k * y);
+}
+function liftShadow(x, y, z, r, sq) {   // tilted: the shadow on the floor of something z up, cast down and to the right as the walls' are
+  ctx.globalAlpha = 0.2 * clamp(1.4 - z / 40, 0.4, 1); ctx.fillStyle = '#1c2a31'; ellPath(x + z * 0.3, y + z * 0.4, r, r * sq); ctx.fill(); ctx.globalAlpha = 1;
+}
+function lean(y) {                // how foreshortened the floor is at board row y: 1 overhead, less the further off it is when tilted
+  if (!tilted()) return 1;
+  return clamp((cam.rowY(y + 0.5) - cam.rowY(y - 0.5)) / cam.scaleAt(y), 0.2, 1);
+}
 function setCam() {
   if (!cv.width) return;
-  cam = LFCamera.make(camMode, C.W, H, cv.width / dpr, cv.height / dpr, {far: LFChamber.FAR});
+  const cw = cv.width / dpr, ch = cv.height / dpr;
+  cam = A3.on && PT.on && camMode === 'top' ? LFCamera.tilt(C.W, H, cw, ch, {deg: 0, fill: 1, pad: 0, top: 0})   // the 3D arena's overhead camera: straight down, the floor where 'top' has it
+    : LFCamera.make(camMode, C.W, H, cw, ch, {far: LFChamber.FAR});
   chamberKey = '';
 }
 function buildPtFloor() {         // the chamber's floor: the same board, with panel seams and the shade of its recess
@@ -5327,8 +5366,9 @@ function renderTilt() {
   const g = BL.g, main = ctx;
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, bw, bh);
   g.setTransform(r, 0, 0, r, BM.l * r, BM.t * r);
+  const sh = reduce ? 0 : G.shake; TSH.x = sh ? (Math.random() * 2 - 1) * sh : 0; TSH.y = sh ? (Math.random() * 2 - 1) * sh : 0;
   ctx = g;
-  try { scene(true); } finally { ctx = main; }
+  try { tiltFloor(); } finally { ctx = main; }
   const key = [cv.width, cv.height, H, c.F].join();
   if (chamberKey !== key || !chamberCv) {          // the chamber stands still: drawn once for each camera
     chamberCv = chamberCv || document.createElement('canvas');
@@ -5348,6 +5388,47 @@ function renderTilt() {
     if (!(sh > 0)) continue;
     ctx.drawImage(BL, 0, sy, bw, sh, c.cx * dpr - (C.W / 2 + BM.l) * k, y, (C.W + BM.l + BM.r) * k, ye - y);
   }
+  ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  tiltThings();
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+}
+function tiltFloor() {            // tilted: the floor and what lies flat on it, in board units (the board layer)
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  ctx.fillStyle = '#f7f9fa'; ctx.fillRect(0, 0, C.W, H);
+  if (TSH.x || TSH.y) ctx.translate(TSH.x, TSH.y);
+  const fl = ptFloor || floor;
+  if (fl) ctx.drawImage(fl, 0, 0, C.W, H);
+  drawCenter();
+  drawBarrier(G.b); drawBarrier(G.p);
+  drawInks(); drawGuide();
+  if (PT.floor) PT.floor(ctx);
+  for (const a of G.acids) drawZone(a, false);
+  drawPuddles();
+  for (const c of G.crawlers) { const v = voltOf(c); if (v) chargeZone(v.x, v.y, v.r, clamp(1 - (G.t - (c.zt == null ? -9 : c.zt)) / 0.6, 0, 1), SIDE[c.own] || SIDE.b, c.age, clamp((G.t - (c.vt == null ? -9 : c.vt)) / 0.3, 0, 1)); }
+  for (const a of G.acids) drawZone(a, true);    // its edge too: flat on the floor (overhead it is drawn over the walls)
+  for (const b of G.beams) drawBeam(b);
+  drawBolts();
+  if (drawing && drawing.grab) drawFlick(drawing.pts, drawing.star);
+}
+function tiltThings() {           // tilted: what stands on the floor or flies over it, each upright where it is, nearer things in front (as scene draws them)
+  const at = (x, y) => stand(x, y);
+  for (const c of G.cells) { at(c.x, c.y); drawCell(c); }
+  const crawling = G.crawlers.filter(c => c.st === 'crawl' || c.st === 'cell' || c.st === 'idle'), floorBears = G.bears.filter(b => b.st !== 'gone' && b.lift < 3);
+  const crawler = c => { const p = crawlPos(c); at(p.x, p.y); drawCrawler(c); };
+  const gate = gateUp() > 0 ? [{gate: 1, y: H / 2 + C.gateT / 2}] : [];
+  for (const o of G.b.walls.concat(G.p.walls, crawling, floorBears, gate, G.mirrors).sort((a, b) => a.y - b.y)) {
+    if (o.gate) { at(C.W / 2, o.y); drawGate(); } else if (G.mirrors.includes(o)) { at(o.x, o.y); drawMirror(o); } else if (o.dir) crawler(o); else if (o.kind === 'bear') { at(o.x, o.y); drawBear(o); } else { at((o.x1 + o.x2) / 2, o.y); drawWall(o); }
+  }
+  for (const m of G.melts) { at((m.x1 + m.x2) / 2, m.y); drawMelt(m); }
+  for (const c of G.crawlers) if (c.st === 'climb' || c.st === 'feed') crawler(c);
+  for (const b of G.bears) if (b.st !== 'gone' && b.lift >= 3) { at(b.x, b.y); drawBear(b); }
+  for (const h of G.hands) { at(h.x, h.y); drawHand(h); }
+  for (const c of G.crawlers) if (c.st === 'chew') crawler(c);
+  for (const c of G.lasers) { at(c.x, c.y); drawCannon(c); }
+  for (const c of G.crawlers) if (c.st === 'gnaw') crawler(c);   // on the cannons they are eating
+  for (const d of G.shots) { at(d.x, d.y); drawShot(d); }
+  drawTags();
+  drawFx(at); drawTexts(at);
 }
 function ptOn() {                 // into the playtest's arena: no bot, the chamber's floor
   PT.on = true; PT.slow = 1;
@@ -5355,6 +5436,7 @@ function ptOn() {                 // into the playtest's arena: no bot, the cham
   $('banner').classList.remove('go');
   document.body.classList.add('pt');
   buildPtFloor(); setCam(); render();
+  arena3d();                      // the real 3D arena: fetched the first time, it takes over once it's ready
 }
 function ptOff() {                // out again: the game's own camera, the bot back on
   PT.on = false; PT.slow = 1; camMode = 'top'; botOn = true;
@@ -5366,6 +5448,194 @@ function ptCam(mode) {            // switch cameras at once, mid-shot or not: th
   camMode = mode === 'tilt' ? 'tilt' : 'top';
   document.body.classList.toggle('pt-tilt', camMode === 'tilt');
   setCam(); if (G) render();
+}
+
+// ---------- the 3D arena (developer playtest): a real scene and a real camera (js/arena3d.js) ----------
+// In the playtest the arena is drawn as a real 3D scene: the board lies on its floor, every wall, crawler, star and bomb is its own
+// 3D model standing (or flying) where the board says, lit by one sun that casts real shadows, and the camera is js/camera.js's own:
+// straight down overhead, 15° off it tilted. Only the camera changes between them; nothing about the game knows which is on.
+// The floor's picture is the board's flat drawings (floor3d: ink, marks, pools, whose things are), drawn in board units as overhead;
+// over the scene, on the 2D canvas, go what isn't a model yet (stood up where it is) and the game's tags, rings and effects (over3d).
+// It loads the first time the playtest opens (the engine and the models, ~2 MB); until then, or without WebGL, the 2D arena stands in.
+const A3 = {want: false, on: false, cv: null, err: null};
+const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'climb', 'feed']);   // the crawler states it is a model in (on a rubber hand or a laser cannon, which have none yet, it is drawn as they are, over them)
+function arena3d() {              // fetch the 3D arena, once: the engine, then the models; it takes over as soon as they're ready
+  if (A3.want) return; A3.want = true;
+  const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = true; s.onload = ok; s.onerror = () => no(new Error('could not load ' + src)); document.head.appendChild(s); });
+  Promise.all([load('js/arena3d.js?v=1'), load('js/arena-models.js?v=1')])
+    .then(() => { A3.cv = document.createElement('canvas'); A3.cv.id = 'cv3'; arena.insertBefore(A3.cv, cv); return LFArena3D.start(A3.cv, window.LFArenaModels); })
+    .then(() => { A3.on = true; setCam(); if (G) render(); })
+    .catch(e => { A3.err = String(e && e.message || e); if (A3.cv) A3.cv.remove(); A3.cv = null; A3.on = false; document.body.classList.remove('a3'); setCam(); if (G) render(); });
+}
+const ar3 = () => A3.on && PT.on && !!cam && cam.mode === 'tilt';
+const standing = () => tilted() || ar3();   // things are drawn upright where they stand (stand), through the camera
+function ridgeH(len) { return clamp(len * 1.08 * 0.3, 16, 36); }   // a Silica Wall's rock: how tall it stands, for its length
+function render3d() {
+  const c = cam, r = Math.min(dpr * c.scaleAt(H + BM.b), 2);   // the floor's picture: as sharp as its nearest row needs, at most 2 pixels a board unit (it goes up to the GPU every frame)
+  const bw = Math.ceil((C.W + BM.l + BM.r) * r), bh = Math.ceil((H + BM.t + BM.b) * r);
+  if (!BL) { BL = document.createElement('canvas'); BL.g = BL.getContext('2d'); }
+  if (BL.width !== bw || BL.height !== bh) { BL.width = bw; BL.height = bh; }
+  const g = BL.g, main = ctx;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, bw, bh);
+  g.setTransform(r, 0, 0, r, BM.l * r, BM.t * r);
+  const sh = reduce ? 0 : G.shake; TSH.x = sh ? (Math.random() * 2 - 1) * sh : 0; TSH.y = sh ? (Math.random() * 2 - 1) * sh : 0;
+  ctx = g;
+  try { tiltFloor(); floor3d(); } finally { ctx = main; }
+  let bg = null;
+  if (camMode === 'tilt') {       // the chamber, behind it all: drawn once for each camera
+    const key = [cv.width, cv.height, H, c.F].join();
+    if (chamberKey !== key || !chamberCv) {
+      chamberCv = chamberCv || document.createElement('canvas');
+      chamberCv.width = cv.width; chamberCv.height = cv.height;
+      const q = chamberCv.getContext('2d'); q.setTransform(dpr, 0, 0, dpr, 0, 0);
+      LFChamber.scene(q, c, C.W, H); chamberKey = key;
+    }
+    bg = {cv: chamberCv, key: chamberKey};
+  }
+  const T = things3d();
+  for (const t of T) { t.x += TSH.x; t.y += TSH.y; }
+  document.body.classList.add('a3');
+  LFArena3D.draw({cam: c, px: [cv.width, cv.height], floor: {cv: BL, x: -BM.l, y: -BM.t, w: C.W + BM.l + BM.r, h: H + BM.t + BM.b}, bg, things: T});
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, cv.width, cv.height);
+  if (camMode === 'tilt') { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); LFChamber.lights(ctx, c, C.W, performance.now() / 1000); }
+  over3d();
+  ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
+}
+function wallLook(w) {            // how a wall's rock stands now: risen, worn, flashing
+  const len = w.x2 - w.x1, k = clamp(w.hp / (w.max || 100), 0, 1), eat = wallEat(w), up = wallUp(w.age) * (1 - 0.45 * eat), R = C.wallRumble;
+  const open = 1 - clamp((w.age - R) / (C.wallPop + 0.25), 0, 1), hh = ridgeH(len);
+  return {len, k, eat, up, open, hh, top: hh * up, jx: w.age < R ? Math.sin(w.age * 95 + w.seed * 7) * 1.3 : eat ? Math.sin(G.t * 70 + w.seed) * 0.9 * eat : 0};
+}
+function crawlLook(c) {           // where a crawler is in the scene and how it moves: walking, eating, swelling as it fills
+  const K = CARDS.crawler, p = crawlPos(c), ch = eatOf(c), age = c.age, pre = ch > 0.7 ? (ch - 0.7) / 0.3 : 0;
+  const eating = c.st === 'feed' || c.st === 'chew' || c.st === 'cell', goes = c.st === 'crawl';
+  let z = 0;
+  if (p.on) { const w = wallById(c); if (w) z = wallLook(w).top * 0.92 * (c.st === 'climb' ? clamp(c.t / K.climb, 0, 1) : 1); }
+  const ux = goes ? (c.ux || 0) : 0, uy = goes ? (c.uy == null ? c.dir : c.uy) : c.dir, look = Math.sin(age * 1.3 + c.seed);
+  return {p, z, ch, pre, yaw: Math.atan2(ux, -uy), jx: pre ? Math.sin(age * 71) * 1.5 * pre : 0, jy: pre ? Math.cos(age * 83) * 0.7 * pre : 0,
+    pose: {walk: goes ? ((c.walk || 0) / K.stride) % 1 : null, chew: eating ? (Math.sin(age * 31.4) + 1) / 2 : 0, nod: eating ? 0.35 : 0.08 * Math.cos(age * 1.7 + c.seed),
+      yaw: eating ? 0 : 0.3 * look, roll: eating ? 0 : 0.09 * look, swell: 1 + 0.85 * ch + (pre ? Math.sin(age * 34) * 0.05 * pre : 0)}};
+}
+function shotLook(d) {            // a star or a bomb: where it is, how high, how big, how it turns
+  const t = G.t - d.born;
+  if (d.staged) {                 // waiting over the spot where it was drawn, bobbing
+    const f = d.own === 'p' ? -1 : 1, pop = t < 0.22 ? 0.4 + 0.6 * (t / 0.22) + Math.sin(t / 0.22 * Math.PI) * 0.25 : 1, bob = Math.sin(t * 3) * 1.5;
+    if (d.el === 'ball') { const r = CARDS.ball.r * 1.15 * pop; return {m: 'bomb', z: 13 + r + bob, s: r, pop, pose: {dir: -Math.PI / 2, roll: 0.3 * Math.sin(t * 2.4)}}; }
+    return {m: 'star', z: 13 + bob, s: C.starR * 1.1 * pop, yaw: t * 2.4 * -f, pop};
+  }
+  if (d.el === 'ball') {          // rolling on the floor (its middle a radius up), squashed for a moment where it bounced
+    const pop = t < 0.14 ? 0.6 + 0.4 * t / 0.14 : 1, r = CARDS.ball.r * pop, k = d.sqT != null ? clamp(1 - (G.t - d.sqT) / 0.12, 0, 1) : 0;
+    return {m: 'bomb', z: r, s: r, pop, pose: {dir: Math.atan2(d.vy || 0, d.vx || 0), track: true, sq: k, n: d.sqN || [0, 1]}};
+  }
+  const turn = d.own === 'p' ? 1 : -1, pop = t < 0.18 ? 0.45 + 0.55 * (t / 0.18) + Math.sin(t / 0.18 * Math.PI) * 0.22 : 1;   // spinning flat as it flies, a little over the floor
+  return {m: 'star', z: STARZ, s: C.starR * pop * (1 - 0.45 * (d.sol || 0)), yaw: turn * (t * C.spin + (+d.id || 0) * 2.1), pop};
+}
+function things3d() {             // the models in the scene this frame
+  const T = [], rs = LFArena3D.size('ridge');
+  for (const w of G.b.walls.concat(G.p.walls)) {
+    const L = wallLook(w), wear = Math.max(1 - L.k, L.eat * 0.9), fl = Math.min(1, w.flash * 3), gl = w.age < C.wallRumble + C.wallPop ? 0.25 * L.open : 0;
+    T.push({key: w, m: 'ridge', x: (w.x1 + w.x2) / 2 + L.jx, y: w.y, z: -Math.max(0, 1 - L.up) * L.hh,
+      sc: [(w.seed > 4.5 ? -1 : 1) * L.len * 1.08 / rs[0], L.hh * Math.max(1, L.up) / rs[1], C.wallT * 2 / rs[2]],
+      tint: L.eat ? [0.42, 0.75, 0.33, 0.45 * L.eat] : wear > 0 ? [0.38, 0.28, 0.16, wear * 0.35] : null,
+      glow: fl || gl ? [fl + gl, fl + gl * 0.97, fl + gl * 0.91] : null, alpha: L.k < 0.2 ? 0.4 + L.k * 3 : 1});
+  }
+  for (const c of G.crawlers) {
+    if (!A3DRAWN.has(c.st)) continue;
+    const L = crawlLook(c);
+    T.push({key: c, m: 'crawler', x: L.p.x + L.jx, y: L.p.y + L.jy, z: L.z, yaw: L.yaw, s: CARDS.crawler.look * 0.24, pose: L.pose,
+      seam: 0.55 + 0.9 * L.ch + (L.pre ? 0.4 * Math.sin(c.age * 40) * L.pre : 0)});
+  }
+  for (const d of G.shots) { const L = shotLook(d); T.push({key: d, m: L.m, x: d.x, y: d.y, z: L.z, s: L.s, yaw: L.yaw || 0, pose: L.pose}); }
+  return T;
+}
+function floor3d() {              // what of the models lies on the floor: whose things are, where a wall splits it open, where a star waits
+  for (const c of G.crawlers) {
+    if (!A3DRAWN.has(c.st)) continue;
+    const p = crawlPos(c); if (p.on) continue;
+    ctx.globalAlpha = 0.85; ctx.strokeStyle = SIDE[c.own].main; ctx.lineWidth = 1.8; ellPath(p.x, p.y, 14, 14); ctx.stroke();   // whose it is
+    if (c.st === 'idle') { ctx.globalAlpha = 0.5 + 0.3 * Math.sin(c.age * 4); ctx.setLineDash([3, 5]); ctx.lineDashOffset = -c.age * 12; ellPath(p.x, p.y, 20, 20); ctx.stroke(); ctx.setLineDash([]); }   // waiting to be sent
+  }
+  for (const w of G.b.walls.concat(G.p.walls)) {
+    const L = wallLook(w); if (L.open <= 0) continue;
+    const e = EL.wall, cx = (w.x1 + w.x2) / 2;   // the floor splitting open along its foot as it comes up
+    ctx.globalAlpha = L.open; ctx.fillStyle = 'rgba(74,56,34,.5)'; ellPath(cx, w.y, L.len * 0.56 * Math.min(1, 0.3 + w.age / 0.1), C.wallT * 0.9); ctx.fill();
+    ctx.strokeStyle = e.dark; ctx.lineWidth = 1.2;
+    for (let i = 0; i < 7; i++) { const px = w.x1 + L.len * (i + 0.5) / 7, a = (i % 2 ? 1 : -1) * (0.6 + 0.3 * Math.sin(w.seed + i)), l = 8 + 7 * Math.min(1, w.age / C.wallRumble); seg(px, w.y, px + Math.sin(a) * l, w.y + Math.cos(a) * l * (i % 3 ? 1 : -1)); }
+  }
+  for (const d of G.shots) {
+    if (d.staged) {               // the spot it waits over, and (yours) where a touch picks it up and which way is forward
+      const t = G.t - d.born, col = SIDE[d.own], f = d.own === 'p' ? -1 : 1, pop = shotLook(d).pop, grab = d.own === 'p' && drawing && drawing.star === d;
+      ctx.globalAlpha = 0.16; ctx.fillStyle = col.main; ellPath(d.x, d.y, 18 * pop, 18 * pop); ctx.fill();
+      ctx.globalAlpha = 0.8; ctx.strokeStyle = col.main; ctx.lineWidth = 1.6; ctx.setLineDash([4, 4]); ctx.lineDashOffset = -t * 14; ellPath(d.x, d.y, 21 * pop, 21 * pop); ctx.stroke(); ctx.setLineDash([]);
+      if (d.own === 'p') {
+        ctx.globalAlpha = grab ? 0.55 : 0.2 + 0.08 * Math.sin(t * 5); ctx.lineWidth = grab ? 2.4 : 1.4; ellPath(d.x, d.y - 8, C.grab, C.grab); ctx.stroke();
+        if (!grab) {
+          const y0 = d.y - 8 + f * (C.starR + 16 + Math.sin(t * 5) * 2.5);
+          ctx.globalAlpha = 0.85; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          ctx.beginPath(); ctx.moveTo(d.x - 6, y0 - f * 5); ctx.lineTo(d.x, y0); ctx.lineTo(d.x + 6, y0 - f * 5); ctx.stroke();
+        }
+      }
+    } else if (d.el === 'ball') { ctx.globalAlpha = 0.75; ctx.strokeStyle = SIDE[d.own].main; ctx.lineWidth = 2; ellPath(d.x, d.y, CARDS.ball.r + 3, CARDS.ball.r + 3); ctx.stroke(); }   // whose it is
+  }
+  ctx.globalAlpha = 1;
+}
+function over3d() {               // over the scene: what has no model yet, stood up where it is, then the models' tags, rings and glows, and the effects
+  const at = (x, y, z) => stand(x, y, z || 0);
+  for (const c of G.cells) { at(c.x, c.y); drawCell(c); }
+  for (const b of G.bears) if (b.st !== 'gone') { at(b.x, b.y); drawBear(b); }
+  for (const m of G.mirrors) { at(m.x, m.y); drawMirror(m); }
+  if (gateUp() > 0) { at(C.W / 2, H / 2 + C.gateT / 2); drawGate(); }
+  for (const m of G.melts) { at((m.x1 + m.x2) / 2, m.y); drawMelt(m); }
+  const onTop = st => { for (const c of G.crawlers) if (c.st === st) { const p = crawlPos(c); at(p.x, p.y); drawCrawler(c); } };
+  for (const h of G.hands) { at(h.x, h.y); drawHand(h); }
+  onTop('chew');                  // on the rubber hands they are eating
+  for (const c of G.lasers) { at(c.x, c.y); drawCannon(c); }
+  onTop('gnaw');                  // on the laser cannons they are eating
+  for (const w of G.b.walls.concat(G.p.walls)) {
+    const L = wallLook(w), x = (w.x1 + w.x2) / 2;
+    at(x, w.y, Math.max(0, L.top)); tag(w, x, w.y - 12, 'wall', L.k, clamp(L.up * 1.6, 0, 1));   // its level and health, over it
+  }
+  for (const c of G.crawlers) {
+    if (!A3DRAWN.has(c.st)) continue;
+    const L = crawlLook(c), p = L.p, age = c.age;
+    at(p.x, p.y, L.z + 8);
+    if (c.volt) { const hot = clamp(1 - (G.t - (c.zt == null ? -9 : c.zt)) / 0.6, 0, 1); spr('battery', p.x, p.y, 50 + 50 * hot, 0.34 + 0.12 * Math.sin(age * 9) + 0.5 * hot); cellShape(p.x, p.y + 2, 0.62, SIDE[c.own] || SIDE.b); }   // the battery it ate, riding on its back, humming
+    if (L.ch > 0.04) spr('acid', p.x, p.y, 34 * L.pose.swell, 0.15 + 0.35 * L.ch);
+    if (L.pre) spr('acid', p.x, p.y, 48 * L.pose.swell, L.pre * (0.35 + 0.35 * Math.sin(age * 40)));   // about to blow
+    tag(c, p.x, p.y - 27, 'crawler');
+    if (L.ch > 0) {               // how full it is: the ring fills, and at a whole wall's worth it explodes
+      ctx.save(); ctx.lineCap = 'round'; ctx.globalAlpha = 0.8; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.arc(p.x, p.y, 21, 0, 6.2832); ctx.stroke();
+      ctx.globalAlpha = 0.95; ctx.strokeStyle = EL.acid.dark; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(p.x, p.y, 21, -Math.PI / 2, -Math.PI / 2 + 6.2832 * L.ch); ctx.stroke(); ctx.restore();
+    }
+  }
+  for (const d of G.shots) {
+    const L = shotLook(d);
+    at(d.x, d.y, L.z);
+    if (d.staged) { const grab = d.own === 'p' && drawing && drawing.star === d; tag(d, d.x, d.y - (d.own === 'p' && !grab ? C.starR + 24 : C.starR + 9), d.el === 'ball' ? 'ball' : 'spear', null, clamp(L.pop, 0, 1)); continue; }
+    if (d.fast) spr('hand', d.x, d.y, L.s * (d.el === 'ball' ? 5 : 4.6), 0.55);   // thrown by a rubber hand: faster and harder
+    if (d.el === 'ball') {        // its lit fuse, where the cap is (unless round the back), and a dot for each bounce left
+      const q = LFArena3D.tip(d), fl = 0.8 + 0.2 * Math.sin(G.t * 37 + d.x) * Math.sin(G.t * 23 + d.y);
+      if (q) { at(q.x, q.y, q.z); spr('fuse', q.x, q.y, L.s * 1.6 * fl, 0.9); ctx.beginPath(); ctx.arc(q.x, q.y, L.s * 0.14 * fl, 0, 6.2832); ctx.fillStyle = '#fff4c8'; ctx.fill(); at(d.x, d.y, 0); }
+      for (let i = 0, n = d.bnc || 0; i < n; i++) { ctx.beginPath(); ctx.arc(d.x + (i - (n - 1) / 2) * 5, d.y + L.s + 7, 1.8, 0, 6.2832); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = EL.ball.dark; ctx.lineWidth = 1; ctx.stroke(); }
+      continue;
+    }
+    spr('spear', d.x, d.y, L.s * 3, 0.3);
+    if (d.sol) spr('ion', d.x, d.y, L.s * 4, 0.5 * d.sol);
+    const hf = hpOf(d);
+    if (hf < 0.995) {             // worn by a wall it broke through: a ring of its health left, running down
+      const ro = L.s * 1.32;
+      ctx.lineCap = 'round'; ctx.lineWidth = 3.2;
+      ctx.globalAlpha = 0.5; ctx.strokeStyle = 'rgba(51,65,85,.55)'; ellPath(d.x, d.y, ro, ro); ctx.stroke();
+      ctx.globalAlpha = 0.95; ctx.strokeStyle = SIDE[d.own].main; ctx.beginPath(); ctx.arc(d.x, d.y, ro, -Math.PI / 2, -Math.PI / 2 + 6.2832 * Math.max(0.04, hf)); ctx.stroke(); ctx.globalAlpha = 1;
+    }
+  }
+  drawTags();
+  drawFx(at); drawTexts(at);
+  if (net.role === 'guest' && performance.now() - net.lastHost > 1500 && G.phase !== 'over') {   // nothing heard from the host for a moment
+    ctx.setTransform(dpr * S, 0, 0, dpr * S, 0, 0); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = "800 20px 'Barlow Condensed', system-ui, sans-serif";
+    ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.strokeText('Waiting for ' + net.foe + '…', C.W / 2, H / 2);
+    ctx.fillStyle = '#334155'; ctx.fillText('Waiting for ' + net.foe + '…', C.W / 2, H / 2);
+  }
 }
 
 // ---------- layout ----------
@@ -7177,6 +7447,9 @@ window.LF = {
   step(sec, fps = 60) { const n = Math.round(sec * fps); for (let i = 0; i < n; i++) tick(1 / fps); render(); slotUI(); },
   toScreen(x, y) { const r = cv.getBoundingClientRect(); if (tilted()) { const p = cam.project(x, y); return {x: r.left + p.x * r.width / cam.cw, y: r.top + p.y * r.height / cam.ch}; } return {x: r.left + x * r.width / C.W, y: r.top + y * r.height / H}; },
   get cam() { return cam; }, get camMode() { return camMode; }, get pt() { return PT; },
+  arena3d: () => ({want: A3.want, on: A3.on, drawn: ar3(), err: A3.err, info: window.LFArena3D ? LFArena3D.info() : null}),   // the 3D arena, for the tests
+  pixels(x, y, w, h) { render(); const k = document.createElement('canvas'); k.width = w; k.height = h; const g = k.getContext('2d');   // what's on screen there (device pixels), the 3D scene under the 2D canvas
+    if (ar3() && A3.cv) g.drawImage(A3.cv, -x, -y); g.drawImage(cv, -x, -y); return Array.from(g.getImageData(0, 0, w, h).data); },
   craft, upgrade, maxCopies, upHave, goHome, openBuild, showScr, openSheet: openPanel, closeSheet: panelClose, openChest, awardChest, tutGo, tutStart, CHESTS, hintPaths, guide,
   get panel() { return {k: P.k, busy: P.busy}; }, get page() { return pgNow; },
   get drawing() { return drawing; }, get net() { return net; }, get ob() { return ob; }, get T() { return T; }, get scr() { return scr; }, get link() { return LK; }, onRoom: () => onRoom(), endDuel: m => endDuel(m),

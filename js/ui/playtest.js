@@ -84,6 +84,7 @@ LFUI.add('playtest', (() => {
   function setup() {                // the drill from the start, exactly as before (the same seed, the same places)
     if (!on) return;
     A.reset(SEED);
+    A.G.gate = 0;                   // no striped wall across the middle (every match starts behind one): a drill starts at once
     D = {kind: drill, msg: ''};
     ({ric: ricSetup, wall: wallSetup, crawl: crawlSetup})[drill]();
     sync();
