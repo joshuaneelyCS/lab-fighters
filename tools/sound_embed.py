@@ -1,0 +1,42 @@
+# Puts a recorded sound into index.html as one line, const <NAME> = {vol, src}, beside the others before the sound code
+# (`// ---------- sound ----------`). The game has two:
+#
+#   python3 tools/sound_embed.py source_assets/sounds/tap.mp3   --name TAPSND   --keep 1.0  --vol 0.3   # every tap and swipe
+#   python3 tools/sound_embed.py source_assets/sounds/fight.mp3 --name FIGHTSND --keep 1.25 --vol 0.4   # the Fight tab
+#
+# ffmpeg cuts the silence before the sound (so it plays the moment you tap), keeps its first --keep seconds, fades the last
+# --fade of them to nothing, raises its peak to just under full scale and encodes it as MP3 (44.1 kHz stereo, 128 kbit/s): the
+# format the menu music already uses, which the iPhone, browsers and the headless tests all decode. vol is how loud the game
+# plays it against its other sounds. The line already there is replaced; nothing else in the page is touched.
+import argparse, base64, os, re, subprocess, tempfile
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
+PAGE = os.path.join(ROOT, 'index.html')
+MARK = '// ---------- sound ----------'
+WHAT = {'TAPSND': 'every tap and swipe that has no sound of its own', 'FIGHTSND': "the Fight tab's sound"}
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('src'); ap.add_argument('--name', required=True, choices=sorted(WHAT))
+    ap.add_argument('--keep', type=float, default=1.0); ap.add_argument('--fade', type=float, default=0.15); ap.add_argument('--vol', type=float, default=0.3)
+    a = ap.parse_args()
+    trim = f"silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.004,atrim=0:{a.keep},afade=t=out:st={a.keep - a.fade}:d={a.fade}"
+    info = subprocess.run(['ffmpeg', '-hide_banner', '-i', a.src, '-af', trim + ',volumedetect', '-f', 'null', '-'], capture_output=True, text=True).stderr
+    gain = -0.5 - float(re.search(r'max_volume: (-?[\d.]+) dB', info).group(1))
+    with tempfile.TemporaryDirectory() as d:
+        out = os.path.join(d, 's.mp3')
+        subprocess.run(['ffmpeg', '-v', 'error', '-i', a.src, '-af', f'{trim},volume={gain:.2f}dB', '-ar', '44100', '-ac', '2',
+                        '-c:a', 'libmp3lame', '-b:a', '128k', '-map_metadata', '-1', out], check=True)
+        data = open(out, 'rb').read()
+    line = (f"const {a.name} = {{vol: {a.vol:g}, src: 'data:audio/mpeg;base64,{base64.b64encode(data).decode()}'}};"
+            f"   // {WHAT[a.name]}: made by tools/sound_embed.py, not by hand")
+    html = open(PAGE, encoding='utf-8').read()
+    pat = rf'^const {a.name} = .*$'
+    if re.search(pat, html, flags=re.M): html = re.sub(pat, lambda m: line, html, count=1, flags=re.M)
+    else:
+        at = html.index(MARK)
+        html = html[:at] + line + '\n' + html[at:]
+    open(PAGE, 'w', encoding='utf-8').write(html)
+    print(f'{a.name}: {len(data)} bytes of MP3 ({len(data) * 4 // 3 // 1024} KB as text), peak raised {gain:+.1f} dB, vol {a.vol:g}')
+
+main()

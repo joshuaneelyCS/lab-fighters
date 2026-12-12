@@ -1,7 +1,7 @@
-// Headless checks for the tap sound (TAPSND, made by tools/tap_embed.py): a tap on the menus and buttons plays it, as the finger
-// lifts; a drag, a swipe, a long press, the battle's drawing area and sound turned off don't. Chrome's headless shell, no windows.
-// Usage: node tests/tap-sound.test.mjs
-//   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
+// Headless checks for the tap sounds (TAPSND and FIGHTSND, made by tools/sound_embed.py): a tap on the menus plays the tap sound
+// as the finger lifts, at a different pitch each time, and so does a swipe; the Fight tab plays its own sound instead, and a
+// button with a sound of its own plays only that. A slow drag, a long press, the battle's drawing area and sound turned off
+// stay silent. Chrome's headless shell, no windows.
 import { createRequire } from 'module';
 import { fileURLToPath, pathToFileURL } from 'url';
 import path from 'path';
@@ -42,43 +42,64 @@ const touch = async (pts, holdMs = 0) => {   // a real finger: down at the first
   await cdp.detach(); await sleep(120);
 };
 
-// ---------- 1. the sound itself ----------
-const snd = await page.evaluate(() => {
-  const b = LF.tapBuf(); if (!b) return null;
-  const d = [0, 1].map(c => b.getChannelData(c)), peak = Math.max(...d.map(x => x.reduce((m, v) => Math.max(m, Math.abs(v)), 0)));
-  const first = d[0].findIndex(v => Math.abs(v) > peak * 0.05), tail = Math.max(...d.map(x => x.slice(-Math.round(b.sampleRate * 0.005)).reduce((m, v) => Math.max(m, Math.abs(v)), 0)));
-  return { ch: b.numberOfChannels, sr: b.sampleRate, dur: +b.duration.toFixed(3), peak: +peak.toFixed(3), startMs: +(first / b.sampleRate * 1000).toFixed(1), tail: +tail.toFixed(4) };
+// ---------- 1. the sounds themselves ----------
+const snd = await page.evaluate(async () => {
+  for (let i = 0; i < 60; i++) { const s = LF.sounds(); if (s.tap && s.fight) break; await new Promise(r => setTimeout(r, 50)); }
+  const one = b => {
+    if (!b) return null;
+    const d = [0, 1].map(c => b.getChannelData(c)), peak = Math.max(...d.map(x => x.reduce((m, v) => Math.max(m, Math.abs(v)), 0)));
+    const first = d[0].findIndex(v => Math.abs(v) > peak * 0.05), tail = Math.max(...d.map(x => x.slice(-Math.round(b.sampleRate * 0.005)).reduce((m, v) => Math.max(m, Math.abs(v)), 0)));
+    return { ch: b.numberOfChannels, dur: +b.duration.toFixed(3), peak: +peak.toFixed(3), startMs: +(first / b.sampleRate * 1000).toFixed(1), tail: +tail.toFixed(4) };
+  };
+  const s = LF.sounds(); return { tap: one(s.tap), fight: one(s.fight) };
 });
-check('the tap sound builds from the page: stereo, 0.3 s', snd && snd.ch === 2 && Math.abs(snd.dur - 0.3) < 0.01, snd);
-check('it starts at once (no silence before it) and is raised to full level', snd && snd.startMs < 10 && snd.peak > 0.9, snd);
-check('it fades to nothing at its end (no click when it stops)', snd && snd.tail < 0.01, snd);
+check('the tap sound decodes from the page: stereo, about a second', snd.tap && snd.tap.ch === 2 && snd.tap.dur > 0.95 && snd.tap.dur < 1.1, snd.tap);
+check('the Fight tab\'s sound decodes too: stereo, about 1.25 s', snd.fight && snd.fight.ch === 2 && snd.fight.dur > 1.2 && snd.fight.dur < 1.35, snd.fight);
+for (const k of ['tap', 'fight']) check(`${k}: starts at once, raised to full level, fades to nothing (no click when it stops)`, snd[k] && snd[k].startMs < 30 && snd[k].peak > 0.85 && snd[k].tail < 0.01, snd[k]);
 
 // ---------- 2. taps that play it ----------
+const fights = () => page.evaluate(() => LF.fights);
 let n0 = await taps();
 await touch([await box('#nav [data-go="build"]')]);   // the Lab
 check('a finger tapping a menu tab plays it once', await taps() === n0 + 1, { before: n0, after: await taps(), scr: await page.evaluate(() => LF.scr) });
+n0 = await taps(); let f0 = await fights();
+await touch([await box('#nav [data-go="home"]')]);
+check('the Fight tab plays its own sound instead', await fights() === f0 + 1 && await taps() === n0 && await page.evaluate(() => LF.scr) === 'home', { taps: [n0, await taps()], fights: [f0, await fights()] });
+f0 = await fights();
+await touch([await box('#nav [data-go="home"]')]); await touch([await box('#nav [data-go="home"]')]);
+check('every tap on it plays it (a quick second tap fades the first out)', await fights() === f0 + 2, { before: f0, after: await fights() });
 n0 = await taps();
-const home = await box('#nav [data-go="home"]');
-await page.mouse.click(home.x, home.y);
-await sleep(120);
+const shop = await box('#nav [data-go="shop"]');
+await page.mouse.click(shop.x, shop.y);
+await sleep(160);
 check('a mouse click on a button plays it once', await taps() === n0 + 1, { before: n0, after: await taps() });
 n0 = await taps();
-await touch([{ x: 195, y: 420 }]);
+await touch([{ x: 60, y: 78 }]);   // the Shop's subtitle
 check('a tap on the screen away from any button plays it too', await taps() === n0 + 1, { before: n0, after: await taps() });
-
-// ---------- 3. touches that don't ----------
+await page.evaluate(() => LF.showScr('shop')); await sleep(400);
+const notes = []; n0 = await taps();
+for (let i = 0; i < 8; i++) { await touch([{ x: 60 + i * 8, y: 45 }]); notes.push(await page.evaluate(() => LF.tapNote)); }   // the Shop's title: nothing to press
+check('each tap is a different pitch from the one before', await taps() === n0 + 8 && notes.every((v, i) => i === 0 || v !== notes[i - 1]) && new Set(notes).size >= 3, { notes, taps: (await taps()) - n0 });
+await page.evaluate(() => LF.showScr('home')); await sleep(400);
 n0 = await taps();
 await touch([{ x: 300, y: 420 }, { x: 270, y: 420 }, { x: 230, y: 420 }, { x: 180, y: 422 }, { x: 120, y: 424 }]);
 await sleep(400);
-check('a swipe across the pages is silent', await taps() === n0, { before: n0, after: await taps(), scr: await page.evaluate(() => LF.scr) });
+check('a swipe across the pages plays it once', await taps() === n0 + 1, { before: n0, after: await taps(), scr: await page.evaluate(() => LF.scr) });
+await page.evaluate(() => { LF.showScr('shop'); LFProgress.pro.coins = 0; LFUI.shop.render(); document.querySelector('#shopS [data-item="kit-salt"]').scrollIntoView({ block: 'center' }); });
+await sleep(400);
+n0 = await taps();
+await touch([await box('#shopS [data-item="kit-salt"]')]);
+check('a button with a sound of its own plays only that (a kit you can\'t afford: its "no")', await taps() === n0 && /more credits/.test(await page.evaluate(() => document.getElementById('toast').textContent)), { before: n0, after: await taps() });
+
+// ---------- 3. touches that don't ----------
 await page.evaluate(() => { if (LF.scr !== 'home') document.querySelector('#nav [data-go="home"]').click(); });
-await sleep(300);
+await sleep(400);
 n0 = await taps();
 await touch([{ x: 195, y: 420 }], 1000);
 check('a long press (held a second) is silent', await taps() === n0, { before: n0, after: await taps() });
 n0 = await taps();
-await touch([{ x: 195, y: 420 }, { x: 195, y: 445 }, { x: 196, y: 470 }]);
-check('a drag is silent', await taps() === n0, { before: n0, after: await taps() });
+await touch([{ x: 195, y: 420 }, { x: 195, y: 445 }, { x: 196, y: 470 }], 700);
+check('a slow drag is silent', await taps() === n0, { before: n0, after: await taps() });
 
 // ---------- 4. in a battle ----------
 await page.evaluate(() => { LF.reset(3); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; });
@@ -89,7 +110,9 @@ const cvb = await page.locator('#cv').boundingBox();
 n0 = await taps();
 await touch([{ x: cvb.x + cvb.width / 2, y: cvb.y + cvb.height * 0.75 }]);
 await touch([{ x: cvb.x + 150, y: cvb.y + cvb.height * 0.8 }, { x: cvb.x + 180, y: cvb.y + cvb.height * 0.72 }, { x: cvb.x + 210, y: cvb.y + cvb.height * 0.8 }]);
-check('in a battle, taps and strokes on the drawing area are silent (its casts have their own sounds)', scr === 'arena' && await taps() === n0, { scr, before: n0, after: await taps() });
+await touch([{ x: cvb.x + 60, y: cvb.y + cvb.height * 0.5 }, { x: cvb.x + 140, y: cvb.y + cvb.height * 0.45 }, { x: cvb.x + 240, y: cvb.y + cvb.height * 0.5 }]);   // a quick flick
+await sleep(120);
+check('in a battle, taps, strokes and quick flicks on the drawing area are silent (its casts have their own sounds)', scr === 'arena' && await taps() === n0, { scr, before: n0, after: await taps() });
 n0 = await taps();
 await touch([await box('#mute')]);
 const m1 = await page.evaluate(() => JSON.parse(localStorage.getItem('labfighters')).muted);   // the saved setting
