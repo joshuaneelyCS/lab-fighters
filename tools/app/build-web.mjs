@@ -1,4 +1,4 @@
-// The app's web bundle: the game exactly as the site serves it (index.html, js/, css/), plus the two app-only scripts
+// The app's web bundle: the game exactly as the site serves it (index.html, js/, css/, media/), plus the two app-only scripts
 // (Capacitor's runtime and js/app/native.js) and a stamp saying which commit it is. The iPhone app ships one of these
 // inside it, and downloads newer ones that the GitHub Action publishes from main (see .github/workflows/app-web.yml).
 // Usage: node tools/app/build-web.mjs [--out dist/app] [--zip dist/web.zip --manifest dist/manifest.json --url <zip url>]
@@ -18,13 +18,13 @@ const git = (...a) => { try { return execFileSync('git', a, {cwd: root, encoding
 // (LF_APP_TIME / LF_APP_MANIFEST / LF_APP_TAG: for testing the update path against a local manifest)
 const sha = process.env.GITHUB_SHA || git('rev-parse', 'HEAD') || 'local';
 const time = Number(process.env.LF_APP_TIME) || Number(git('log', '-1', '--format=%ct')) || Math.floor(Date.now() / 1000);
-const dirty = !process.env.GITHUB_SHA && git('status', '--porcelain', '--', 'index.html', 'js', 'css') !== '';
+const dirty = !process.env.GITHUB_SHA && git('status', '--porcelain', '--', 'index.html', 'js', 'css', 'media') !== '';
 const stamp = {web: sha.slice(0, 12) + (dirty ? '-dev' : '') + (process.env.LF_APP_TAG ? '-' + process.env.LF_APP_TAG : ''), time, built: new Date().toISOString(),
   minNative: cfg.minNative, site: cfg.site, manifest: process.env.LF_APP_MANIFEST || cfg.manifest};
 
 fs.rmSync(out, {recursive: true, force: true});
 fs.mkdirSync(out, {recursive: true});
-for (const dir of ['js', 'css']) fs.cpSync(path.join(root, dir), path.join(out, dir), {recursive: true});
+for (const dir of ['js', 'css', 'media']) if (fs.existsSync(path.join(root, dir))) fs.cpSync(path.join(root, dir), path.join(out, dir), {recursive: true});
 
 let html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const inject = `<script>window.LF_APP=${JSON.stringify(stamp)};</script>\n<script src="js/app/capacitor.js"></script>\n<script src="js/app/native.js"></script>\n`;

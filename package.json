@@ -10,7 +10,8 @@
     "ios:ship": "node tools/app/ship-ios.mjs",
     "server:dev": "wrangler dev --config server/wrangler.jsonc",
     "server:deploy": "wrangler deploy --config server/wrangler.jsonc",
-    "test:online": "node tests/online.test.mjs"
+    "test:online": "node tests/online.test.mjs",
+    "plays": "node tools/plays/record.mjs"
   },
   "dependencies": {
     "@capacitor/app": "^9.0.2",

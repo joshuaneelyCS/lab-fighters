@@ -180,7 +180,7 @@ const panelInfo = page => E(page, () => {
     name: $('dpName').textContent, nameR: R($('dpName')), lv: $('dpLv').textContent, lvR: R($('dpLv')), chips: [...$('dpChips').children].map(tx), chipR: [...$('dpChips').children].map(R),
     x: R($('dpX')), xBg: getComputedStyle($('dpX')).backgroundImage, frame: R(document.querySelector('.dp-pg')), foot: tx($('dpFoot')), footR: R($('dpFoot')),
     dots: [...$('dpDots').children].map(d => d.getAttribute('aria-current')), pages: pg.map(p => p.getAttribute('aria-label')), over: pg.map(p => p.scrollHeight - p.clientHeight), boxOver: box.scrollHeight - box.clientHeight,
-    shown: Math.round(sc.scrollLeft / sc.clientWidth), cast: tx(sc.querySelector('.dp-act .dp-cast')), anims: sc.querySelector('.dp-act .act').getAnimations({ subtree: true }).length,
+    shown: Math.round(sc.scrollLeft / sc.clientWidth), cast: tx(sc.querySelector('.dp-act .dp-cast')), anims: sc.querySelector('.dp-act .act').getAnimations({ subtree: true }).length, clip: !!sc.querySelector('.dp-act video.clip'),
     desc: sc.querySelector('.dp-desc')?.textContent || '', descShown: !!sc.querySelector('.dp-desc') && getComputedStyle(sc.querySelector('.dp-desc')).display !== 'none', stats: [...sc.querySelectorAll('.sg div')].map(tx),
     rows: [...sc.querySelectorAll('.rq tbody tr')].map(tx), short: [...sc.querySelectorAll('.rq tbody tr.short')].map(r => r.dataset.m), rcHead: sc.querySelector('.dp-rc h3')?.textContent ?? null, rcNote: tx(sc.querySelector('.dp-rc>p')),
     up: $('dpUp') ? { off: $('dpUp').classList.contains('off'), ready: $('dpUp').classList.contains('ready'), t: tx($('dpUp')), bg: getComputedStyle($('dpUp')).backgroundImage } : null,
@@ -238,7 +238,7 @@ if (want(3)) {
   check('under the card: its copies toward the next level, 3/10 and still blue', pan.bar && pan.bar.t === '3/10' && !pan.bar.ready && !pan.bar.arrow && /^30(\.0)?%$/.test(pan.bar.w) && pan.bar.r.t >= pan.art.b - 1 && Math.abs(pan.bar.r.l + pan.bar.r.w / 2 - (pan.art.l + pan.art.w / 2)) < 3, pan.bar);
   check('top right: the big name, "Level 3" under it, then Rarity and Type side by side', pan.name === 'Salt Ninja Star' && pan.nameR.l > pan.art.r && pan.lv === 'Level 3' && pan.lvR.t >= pan.nameR.b - 2 && JSON.stringify(pan.chips) === '["RARITY Standard","TYPE Projectile"]' && Math.abs(pan.chipR[0].t - pan.chipR[1].t) < 1 && pan.chipR[0].r <= pan.chipR[1].l && pan.chipR[0].t >= pan.lvR.b - 1, pan);
   check('a red ✕ at the panel\'s top right', pan.x.r > pan.box.r - 20 && pan.x.t < pan.box.t + 10 && /224, 40, 58/.test(pan.xBg), pan.x);
-  check('the middle: a framed pager of three pages, on the construct in action', JSON.stringify(pan.pages) === '["In action","Statistics","Atoms"]' && pan.dots.join() === 'true,false,false' && pan.shown === 0 && pan.cast === 'Draw ^, then flick' && pan.anims >= 2 && pan.frame.t > pan.art.b && pan.frame.b < pan.footR.t + 1, pan);
+  check('the middle: a framed pager of three pages, on the construct in action (its recorded plays, or its sketch)', JSON.stringify(pan.pages) === '["In action","Statistics","Atoms"]' && pan.dots.join() === 'true,false,false' && pan.shown === 0 && pan.cast === 'Draw ^, then flick' && (pan.clip || pan.anims >= 2) && pan.frame.t > pan.art.b && pan.frame.b < pan.footR.t + 1, pan);
   check('the bottom: Upgrade with its coin cost, greyed, and the atoms it\'s short of', pan.up && pan.up.t === 'Upgrade 200' && pan.up.off && /Needs 7 more Cl/.test(pan.foot) && pan.footR.b <= pan.box.b && !pan.qty, pan);
   const starH = pan.hero.h;
   await tap(t, '#dpUp'); await sleep(120);
