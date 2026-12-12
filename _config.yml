@@ -1,0 +1,9 @@
+# GitHub Pages builds the site with Jekyll. The game is only index.html, css/ and js/: the iPhone app (ios/), the
+# matchmaking server (server/), the tools and the tests stay out of the site. ios/ must: it holds a link Capacitor makes
+# to node_modules, which is never committed, and Jekyll stops the whole build on a link that leads nowhere.
+exclude:
+  - ios
+  - server
+  - tools
+  - tests
+  - node_modules
