@@ -58,7 +58,7 @@ LFUI.add('hub', (() => {
           <span class="lbar" style="--k:${pr.k.toFixed(4)}" role="progressbar" aria-label="Progress to the next lab" aria-valuemin="${pr.from}" aria-valuemax="${pr.to || p.rp}" aria-valuenow="${p.rp}">${ticks(pr)}<i></i><b>${pr.next ? `${U.fmt(p.rp)} / ${U.fmt(pr.to)}` : U.fmt(p.rp)}</b></span>
           ${pr.next ? hex(pr.next, 'nx') : ''}
         </button>
-        <button class="hbattle" type="button" data-act="battle" aria-label="Battle: find a ranked opponent"><span>BATTLE</span></button>
+        <button class="hbattle" type="button" data-act="battle" aria-label="Fight: find a ranked opponent"><span>FIGHT</span></button>
       </div>`;
     if (LFProgress.takeWelcome()) setTimeout(() => LFUI.results.welcome(), 60);
     else U.afterMatch(() => {});

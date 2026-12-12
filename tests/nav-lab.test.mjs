@@ -91,7 +91,7 @@ if (want(2)) {
   check('five destinations, each with an icon and a short label', nav.b.length === 5 && nav.b.every(b => b.icon && b.label.length <= 10), nav.b.map(b => b.label));
   const ws = nav.b.map(b => b.w), gaps = nav.b.slice(1).map((b, i) => b.cx - nav.b[i].cx);
   check('items evenly distributed across the bar', Math.max(...ws) - Math.min(...ws) < 1 && Math.max(...gaps) - Math.min(...gaps) < 1, { ws, gaps });
-  check('bar sits at the bottom, inside the screen', nav.bottom <= nav.vh && nav.bottom > nav.vh - 30 && nav.left >= 0 && nav.right <= nav.vw, nav);
+  check('bar sits flush on the bottom edge, the full width of the screen', Math.abs(nav.bottom - nav.vh) < 1 && nav.left === 0 && Math.abs(nav.right - nav.vw) < 1, nav);
   const homeBtns = await E(t.page, () => [...document.querySelectorAll('#pages button')].filter(b => b.offsetParent && /home/i.test(b.textContent)).map(b => b.textContent.trim()));
   check('no Home buttons left at the top of the menu pages', homeBtns.length === 0, homeBtns);
   const hl0 = await E(t.page, () => getComputedStyle(document.getElementById('nvHl')).getPropertyValue('--x').trim());
