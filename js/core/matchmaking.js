@@ -18,7 +18,7 @@ window.LFMatchmaking = (() => {
     for (let i = 0; i < 60; i++) { const n = makeName(); if (!recent.includes(n)) return n; }
     return 'Researcher' + (100 + Math.floor(Math.random() * 900));
   }
-  // req: {rp, recent, levels: your card levels, maxLv, matches: ranked matches played, personality?, skillRp?}
+  // req: {rp, recent, levels: your card levels, maxLv, matches: ranked matches played, level: your level, personality?, skillRp?}
   function makeOpponent(req) {
     const rp = Math.max(0, Math.round(req.rp + (Math.random() * 2 - 1) * M().spread));
     const labN = LFLabs.of(req.rp).n;
@@ -34,7 +34,7 @@ window.LFMatchmaking = (() => {
     return {
       id: 'o' + rid(), name: freshName(req.recent), icon: pick(LF_CONFIG.icons).id, rp, lab: LFLabs.of(rp).n,
       personality, tier: LFBotSkill.tierOf(skillRp), skill: LFBotSkill.forPlayer(skillRp, personality, req.matches),
-      deck, levels, ai: true
+      deck, levels, level: LFLevel.botLevel(req.level), ai: true   // level: its health, at or just below yours
     };
   }
   const BotService = {

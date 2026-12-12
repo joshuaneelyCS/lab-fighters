@@ -15,6 +15,7 @@ window.LFSave = (() => {
       v: 1, id: 'p' + rid(11), icon: 'Na', created: Date.now(),
       tutorial: false, tutorialPaid: false,     // training finished; its 100 coins paid out
       rp: 0, best: 0, labMax: 1, coins: 0,       // labMax: the highest lab reached (its minimum is your floor)
+      xp: 0,                                     // experience from upgrading cards: your level and health (js/core/level.js)
       claimed: {},                               // milestone id -> {t, ...what it gave}
       promoted: {},                              // lab n -> when its promotion reward was paid
       promo: [],                                 // labs reached whose celebration hasn't been shown yet
@@ -25,6 +26,7 @@ window.LFSave = (() => {
       live: null,                                // the ranked match being played (a page closed mid-match settles it later)
       recent: [],                                // opponents' names met lately
       deck: [], bought: 0, notice: null,
+      iap: [],                                   // App Store purchases already handed out (their transaction ids), so none is paid twice
       welcome: false,                            // the training-complete celebration is still to be shown
       friends: [], unfriended: []                // the Social tab (js/core/friends.js): your friends; codes you removed
     };
@@ -40,10 +42,11 @@ window.LFSave = (() => {
     n.labMax = int(o.labMax, 1, LF_CONFIG.labs.length) || 1;
     n.labMax = Math.max(n.labMax, LFLabs.of(n.rp).n);
     n.coins = int(o.coins, 0, 9999999);
+    n.xp = int(o.xp, 0, 9999999);
     if (o.claimed && typeof o.claimed === 'object') for (const k in o.claimed) if (/^[a-z0-9:]{2,24}$/.test(k)) n.claimed[k] = o.claimed[k] && typeof o.claimed[k] === 'object' ? o.claimed[k] : {t: 0};
     if (o.promoted && typeof o.promoted === 'object') for (const k in o.promoted) if (/^\d$/.test(k)) n.promoted[k] = int(o.promoted[k]) || 1;
     n.promo = Array.isArray(o.promo) ? o.promo.map(x => int(x, 2, 9)).filter((x, i, a) => a.indexOf(x) === i && x <= n.labMax).slice(0, 5) : [];
-    n.cases = Array.isArray(o.cases) ? o.cases.filter(c => c && LF_CONFIG.cases[c.tier] && /^c\d{1,7}$/.test(c.id)).map(c => ({id: c.id, tier: c.tier, src: str(c.src, 24), t: int(c.t)})).slice(0, 99) : [];
+    n.cases = Array.isArray(o.cases) ? o.cases.filter(c => c && LF_CONFIG.cases[c.tier] && /^c\d{1,7}$/.test(c.id)).map(c => ({id: c.id, tier: c.tier, src: str(c.src, 24), t: int(c.t)})).slice(0, 300) : [];
     n.nextCase = Math.max(int(o.nextCase, 1), 1 + Math.max(0, ...n.cases.map(c => +c.id.slice(1))));
     n.opened = Array.isArray(o.opened) ? o.opened.filter(x => x && typeof x === 'object').slice(0, 20) : [];
     const s = o.stats || {};
@@ -56,6 +59,7 @@ window.LFSave = (() => {
     n.live = o.live && typeof o.live === 'object' && typeof o.live.id === 'string' && !n.settled.includes(o.live.id) ? o.live : null;
     n.recent = Array.isArray(o.recent) ? o.recent.filter(x => typeof x === 'string').slice(-LF_CONFIG.matchmaking.recent) : [];
     n.deck = Array.isArray(o.deck) ? o.deck.filter(x => typeof x === 'string').slice(0, 12) : [];
+    n.iap = Array.isArray(o.iap) ? o.iap.filter(x => typeof x === 'string' && /^[\w.:-]{1,40}$/.test(x)).slice(-200) : [];
     const code = c => typeof c === 'string' && /^[2-9A-HJ-NP-Z]{8}$/.test(c);
     n.friends = Array.isArray(o.friends) ? o.friends.filter(f => f && code(f.code)).filter((f, i, a) => a.findIndex(g => g.code === f.code) === i)
       .map(f => ({code: f.code, name: str(f.name, 16), icon: LF_CONFIG.icons.some(i => i.id === f.icon) ? f.icon : '', lab: int(f.lab, 0, 99), t: int(f.t)})).slice(0, 100) : [];

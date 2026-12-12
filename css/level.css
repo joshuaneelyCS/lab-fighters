@@ -1,0 +1,45 @@
+/* Your level (js/ui/level.js): the badge and XP bar on the profile button, the block in your profile, the XP an upgrade
+   earns in the Lab, and the banner after an upgrade (bigger and gold when you reach a level). */
+.lvwrap{position:relative;flex:none;display:grid}
+.lvb{display:grid;place-items:center;min-width:21px;height:19px;padding:0 5px;border-radius:7px;background:linear-gradient(#ffe48f,#f0a91e);color:#4a2a00;font:800 14px/1 'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums;box-shadow:inset 0 -2px 0 #c27a0a66}
+.lvwrap .lvb{position:absolute;right:-7px;bottom:-6px;box-shadow:inset 0 -2px 0 #c27a0a66,0 0 0 2px #0b2630,0 2px 5px #0007}
+.lvb.big{flex:none;min-width:46px;height:44px;border-radius:14px;font-size:27px;box-shadow:inset 0 -3px 0 #c27a0a77,0 0 0 2px #ffffff22}
+.lvbar{position:relative;display:block;height:5px;border-radius:3px;background:#ffffff26;overflow:hidden}
+.lvbar i{position:absolute;top:0;bottom:0;left:0;width:calc(var(--k,0) * 100%);border-radius:inherit;background:linear-gradient(90deg,#ffd56a,#ffaa22);transition:width .7s .15s cubic-bezier(.2,.8,.3,1)}
+.lvbar.lg{height:9px;border-radius:5px;background:#1c2a3114}
+.pfbtn .lvbar{width:100%;margin-top:2px}
+
+/* the profile's block */
+.pf-lv{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;background:linear-gradient(135deg,#fff3d2,#fff);box-shadow:inset 0 0 0 1px #f5b93870}
+.lvhex{display:grid;place-items:center;align-content:center;gap:1px;width:56px;height:50px;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);background:linear-gradient(#ffe48f,#f0a91e);color:#4a2a00}
+.lvhex b{font:800 27px/.9 'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.lvhex small{font:800 8.5px/1 Barlow,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.pf-lv-mid{display:grid;gap:6px;min-width:0}
+.pf-lv-mid b{font:800 22px/1 'Barlow Condensed',system-ui,sans-serif}
+.pf-lv-mid small{font:700 13px/1 Barlow,system-ui,sans-serif;color:var(--dim,#5b6b75)}
+.pf-lv-hp{display:grid;justify-items:center;gap:2px;text-align:center}
+.pf-lv-hp b{font:800 24px/1 'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.pf-lv-hp small{font:700 11px/1.15 Barlow,system-ui,sans-serif;color:var(--dim,#5b6b75)}
+.pf-lv-how{margin:-4px 2px 0;font:600 13px/1.3 Barlow,system-ui,sans-serif;color:var(--dim,#5b6b75)}
+.lvheart{width:18px;height:18px;fill:#e2434b}
+
+/* the Lab: what an upgrade earns */
+.dp-xp{display:inline-block;margin-left:3px;padding:2px 7px;border-radius:999px;background:#ffd56a26;color:#ffd56a;font:800 12.5px/1.2 Barlow,system-ui,sans-serif;white-space:nowrap;vertical-align:1px}
+
+/* the versus screen */
+#vs .who small.vlv{gap:5px;font-size:14px;color:#ffe48f}
+#vs .who small.vlv .lvheart{width:14px;height:14px;fill:#ff6b74}
+
+/* the banner after an upgrade: it lets taps through and goes by itself */
+.lvrib{position:fixed;z-index:88;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 52px);display:flex;align-items:center;gap:12px;width:max-content;min-width:min(270px,calc(100% - 28px));max-width:calc(100% - 28px);padding:10px 16px 10px 10px;border-radius:18px;background:#0f2630f2;box-shadow:0 0 0 1px #ffd56a55,0 12px 30px #0007;color:#fff;pointer-events:none;opacity:0;transform:translate(-50%,-14px) scale(.96);transition:opacity .25s,transform .35s cubic-bezier(.2,.9,.25,1.2)}
+.lvrib.in{opacity:1;transform:translate(-50%,0) scale(1)}
+.lvrib.out{opacity:0;transform:translate(-50%,-10px) scale(.98);transition-duration:.3s}
+.lvrib .tx{display:grid;gap:5px;min-width:0;flex:1}
+.lvrib b{font:800 22px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.02em}
+.lvrib small{display:flex;align-items:center;gap:5px;font:700 13px/1 Barlow,system-ui,sans-serif;color:#cfe3ea;white-space:nowrap}
+.lvrib .lvheart{width:14px;height:14px;fill:#ff6b74}
+.lvrib.up{background:linear-gradient(135deg,#3d2c06f4,#0f2630f4);box-shadow:0 0 0 2px #ffd56a,0 0 30px #ffaa2266,0 12px 30px #0007}
+.lvrib.up b{font-size:28px;color:#ffe48f}
+.lvrib.up .lvb{animation:lvPop .6s .15s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes lvPop{from{transform:scale(.4) rotate(-20deg)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.lvrib,.lvbar i{transition:none}.lvrib.up .lvb{animation:none}}

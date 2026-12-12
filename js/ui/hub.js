@@ -31,7 +31,7 @@ LFUI.add('hub', (() => {
     const d = nx && LFMilestones.describe(nx.reward);
     el.innerHTML = `
       <div class="hub-top">
-        <button class="pfbtn" type="button" data-act="profile" aria-label="Your profile">${U.picon(p.icon)}<span class="tx"><b>${U.esc(H.name || 'Researcher')}</b><small>Lab ${lab.n} · <span data-rp><b>${U.fmt(p.rp)}</b></span> RP</small></span></button>
+        <button class="pfbtn" type="button" data-act="profile" aria-label="Your profile, level ${LFProgress.level().level}"><span class="lvwrap">${U.picon(p.icon)}${LFUI.level.badge()}</span><span class="tx"><b>${U.esc(H.name || 'Researcher')}</b><small>Lab ${lab.n} · <span data-rp><b>${U.fmt(p.rp)}</b></span> RP</small>${LFUI.level.bar()}</span></button>
         <div class="hub-cur">${U.coinChip('dark')}</div>
       </div>
       <div class="hub-mid">
