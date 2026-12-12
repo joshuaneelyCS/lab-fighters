@@ -6,6 +6,7 @@
 //   5. real touches land where they're drawn: strokes under the finger, walls on the marked tiles (the edge one too), stars blocked
 //   6. what's drawn is where the board says: the ball and the crawlers are on screen at their projected places; the chamber shows only when tilted
 //   7. the crawlers walk their lanes on a loop
+//   8. the 3D arena: only the playtest fetches it; its camera is the game's own; each drill's models are in it, casting real shadows; without it the 2D arena stands in
 // Chrome headless shell, no windows.
 // Usage: node tests/camera-playtest.test.mjs [path/to/index.html] [screenshotDir]   (ONLY=1,3 runs just those sections; PLAYWRIGHT_CORE=… points at playwright-core)
 import { createRequire } from 'module';
@@ -55,9 +56,10 @@ const KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear
 const all = v => Object.fromEntries(KS.map(k => [k, v]));
 const OWNED = () => ({ v: 7, step: 'done', got: true, won: 5, opened: 5, chest: 0, old: false,
   mats: { Na: 20, Cl: 20, Si: 6, O: 12, H: 20, F: 4, C: 10, Ag: 4, Li: 2 }, copies: all(0), lvl: all(1), own: all(1), bp: all(1) });
-async function open({ viewport = { width: 390, height: 844 }, query = '' } = {}) {
+async function open({ viewport = { width: 390, height: 844 }, query = '', route = null } = {}) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());   // offline: no web fonts, no PeerJS
+  if (route) await context.route(route, r => r.abort());
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -71,7 +73,13 @@ async function open({ viewport = { width: 390, height: 844 }, query = '' } = {})
   return { context, page, cdp, errors };
 }
 const E = (page, fn, arg) => page.evaluate(fn, arg);
-const playtest = async (o = {}) => { const t = await open(Object.assign({ query: '?dev=1&playtest' }, o)); await t.page.waitForFunction(() => LFUI.playtest.on); await sleep(150); return t; };
+// into the playtest, once its 3D arena is up (o.no3d: its scripts refused, so the 2D arena stands in)
+const playtest = async (o = {}) => {
+  const t = await open(Object.assign({ query: '?dev=1&playtest' }, o, { route: o.no3d ? /js\/arena(3d|-models)\.js/ : null }));
+  await t.page.waitForFunction(() => LFUI.playtest.on);
+  await t.page.waitForFunction(() => { const a = LF.arena3d(); return a.on || a.err; }, null, { timeout: 30000 }).catch(() => {});
+  await sleep(150); return t;
+};
 async function tap(t, sel) {
   const r = await E(t.page, s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { cx: r.left + r.width / 2, cy: r.top + r.height / 2 }; }, sel);
   if (!r) throw new Error('no ' + sel);
@@ -89,9 +97,9 @@ async function stroke(t, pts, { ms = 260, end = true } = {}) {
 }
 const line = (x0, y0, x1, y1, n = 14) => Array.from({ length: n + 1 }, (_, i) => ({ x: x0 + (x1 - x0) * i / n, y: y0 + (y1 - y0) * i / n }));
 // the canvas's pixels round a screen point (CSS px): mean colour and the darkest / greenest pixel there
-const probe = (t, x, y, r = 3) => E(t.page, ([x, y, r]) => {
+const probe = (t, x, y, r = 3) => E(t.page, ([x, y, r]) => {   // what's on screen there: the 3D scene with the 2D canvas over it (LF.pixels)
   const c = document.getElementById('cv'), b = c.getBoundingClientRect(), k = c.width / b.width;
-  const d = c.getContext('2d').getImageData(Math.round((x - b.left - r) * k), Math.round((y - b.top - r) * k), Math.round(2 * r * k), Math.round(2 * r * k)).data;
+  const d = LF.pixels(Math.round((x - b.left - r) * k), Math.round((y - b.top - r) * k), Math.max(1, Math.round(2 * r * k)), Math.max(1, Math.round(2 * r * k)));
   let n = 0, R = 0, G = 0, B = 0, dark = 255, green = -255;
   for (let i = 0; i < d.length; i += 4) { n++; R += d[i]; G += d[i + 1]; B += d[i + 2]; dark = Math.min(dark, (d[i] + d[i + 1] + d[i + 2]) / 3); green = Math.max(green, d[i + 1] - Math.max(d[i], d[i + 2])); }
   return { r: Math.round(R / n), g: Math.round(G / n), b: Math.round(B / n), dark: Math.round(dark), green };
@@ -276,10 +284,10 @@ if (want(6)) {
       check('tilted: above the far end, the chamber\'s far wall shows its face (and the lab beyond it above that)', face.dark > 150 && face.b > face.r && !(face.r > 240 && face.g > 240), { face, top: far });
     }
   }
-  // the tilt draws the floor narrowing toward the far end: each end's hazard tape starts where the camera puts the board's left edge
+  // the tilt draws the floor narrowing toward the far end: each end's hazard tape (dark and orange stripes) starts where the camera puts the board's left edge
   const edge = await E(t.page, () => {
-    const c = document.getElementById('cv'), g = c.getContext('2d'), k = c.width / c.getBoundingClientRect().width, H = LF.H, cam = LF.cam;
-    const row = y => { const sy = Math.round(cam.rowY(y) * k), d = g.getImageData(0, sy, c.width, 1).data; for (let x = 0; x < c.width / 2; x++) { const i = x * 4; if ((d[i] + d[i + 1] + d[i + 2]) / 3 < 80) return x / k; } return null; };
+    const c = document.getElementById('cv'), k = c.width / c.getBoundingClientRect().width, H = LF.H, cam = LF.cam;
+    const row = y => { const sy = Math.round(cam.rowY(y) * k), d = LF.pixels(0, sy, c.width, 1); for (let x = 0; x < c.width / 2; x++) { const i = x * 4; if ((d[i] + d[i + 1] + d[i + 2]) / 3 < 80 || d[i] - d[i + 2] > 90) return x / k; } return null; };
     return { far: row(4.5), near: row(H - 4.5), farWant: cam.project(0, 4.5).x, nearWant: cam.project(0, H - 4.5).x };
   });
   check('tilted: the floor is drawn narrower at the far end, exactly where the camera puts its edges', edge.far > edge.near + 8 && Math.abs(edge.far - edge.farWant) < 4 && Math.abs(edge.near - edge.nearWant) < 4, edge);
@@ -313,8 +321,64 @@ if (want(7)) {
   check('yours and theirs each walk the length of the board and start again (at least twice in 40 s)', r.p >= 2 && r.b >= 2, r);
   check('...each in its own lane, straight down it', r.xp.length === 1 && r.xb.length === 1 && r.xp[0] === 110 && r.xb[0] === 290, r);
   check('...and nobody loses: health stays full, the match stays on', r.hp[0] === 250 && r.hp[1] === 250 && r.phase === 'play', r);
+  const g = await E(t.page, () => { LFUI.playtest.pick('ric'); LFUI.playtest.act(); const g0 = LF.G.gate, b = LF.G.shots[LF.G.shots.length - 1]; let top = b.y;
+    for (let i = 0; i < 150; i++) { LF.step(1 / 30, 30); if (LF.G.shots.includes(b)) top = Math.min(top, b.y); } return { g0, top: Math.round(top), mid: Math.round(LF.H / 2), wall: LF.G.b.walls.map(w => Math.round(w.y)) }; });
+  check('no striped wall in the drills: a bomb fired at once flies on past the middle (to their wall) within 5 s', g.g0 === 0 && g.top < g.mid - 30, g);
   check('no page errors (crawlers)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
+}
+
+// ---------- 8. the 3D arena: a real scene through the game's own camera; the models where the board says, casting real shadows ----------
+if (want(8)) {
+  {                               // a regular game never fetches it
+    const t = await open();
+    await E(t.page, () => LF.step(0.5));
+    const r = await E(t.page, () => ({ a3: LF.arena3d(), script: !!document.querySelector('script[src^="js/arena3d.js"]'), cv3: !!document.getElementById('cv3'), cam: LF.cam.mode }));
+    check('outside the playtest the 3D arena is never fetched: regular matches are drawn as before', !r.a3.want && !r.script && !r.cv3 && r.cam === 'top', r);
+    await t.context.close();
+  }
+  const t = await playtest();
+  const a = await E(t.page, () => LF.arena3d());
+  check('the playtest opens on the 3D arena: the engine and all four models (bomb, star, rock, crawler)', a.on && a.drawn && ['bomb', 'star', 'ridge', 'crawler'].every(m => a.info.models.includes(m)), a);
+  for (const c of ['top', 'tilt']) {   // only the camera changes: straight down, or 15° off it
+    await tap(t, `#ptCam [data-cam="${c}"]`); await sleep(60);
+    const m = await E(t.page, () => {
+      LF.step(0); const cam = LF.cam, k = document.getElementById('cv').width / cam.cw; let e = 0;
+      for (const [x, y, z] of [[0, 0, 0], [400, 0, 0], [200, 375, 0], [37, 700, 40], [350, 90, 25], [200, LF.H, 0], [10, 10, 60]]) { const a = LFArena3D.project(x, y, z), b = cam.project(x, y, z); e = Math.max(e, Math.abs(a.x - b.x * k), Math.abs(a.y - b.y * k)); }
+      return { e, mode: cam.mode, deg: cam.deg, drawn: LF.arena3d().drawn };
+    });
+    check(`${c}: the scene is seen through the game's own camera (${c === 'top' ? 'straight down' : '15° off it'}): board points, on the floor or up off it, land within half a pixel of where it puts them`,
+      m.drawn && m.e < 0.5 && Math.abs(m.deg - (c === 'top' ? 0 : 15)) < 1e-9, m);
+  }
+  const things = (d, act, secs) => E(t.page, ([d, act, secs]) => { LF.manual(true); LFUI.playtest.pick(d); if (act) LFUI.playtest.act(); LF.step(secs, 60); LF.step(0); return LF.arena3d().info.things.slice().sort(); }, [d, act, secs]);
+  const ric = await things('ric', true, 0.5), wall = await things('wall', true, 0.4), crawl = await things('crawl', false, 1);
+  check('each drill\'s things are its models: the ricochet\'s rock and bomb, the wall drill\'s stars, the crawlers', ric.join() === 'bomb,ridge' && wall.filter(m => m === 'star').length === 2 && crawl.join() === 'crawler,crawler', { ric, wall, crawl });
+  // real shadows: the sun casts them down the board and to the right; with shadows off that floor is as bright as anywhere
+  const sh = await E(t.page, () => {
+    document.querySelector('#ptCam [data-cam="top"]').click();
+    LFUI.playtest.pick('ric'); LFUI.playtest.act(); LF.step(0.45, 60);
+    const d = LF.G.shots.find(q => q.el === 'ball'), c = document.getElementById('cv'), k = c.width / c.getBoundingClientRect().width;
+    const lum = (x, y) => { const p = LF.cam.project(x, y), q = LF.pixels(Math.round(p.x * k) - 1, Math.round(p.y * k) - 1, 3, 3); let s = 0; for (let i = 0; i < q.length; i += 4) s += q[i] + q[i + 1] + q[i + 2]; return s / (q.length / 4) / 3; };
+    const at = () => ({ lit: lum(d.x + 6, d.y + 8), away: lum(d.x - 10, d.y - 12) });
+    const on = at(); LFArena3D.shadows = false; const off = at(); LFArena3D.shadows = true;
+    return { on, off };
+  });
+  check('the bomb casts a real shadow on the floor, down the board and to its right (darker there than with shadows off)', sh.on.lit < sh.off.lit - 15, sh);
+  check('...and none up and to its left', Math.abs(sh.on.away - sh.off.away) < 3, sh);
+  await shot(t, 'arena3d');
+  // out of the playtest: the game's own 2D overhead again
+  const out = await E(t.page, () => { document.querySelector('#ptTop [data-a="exit"]').click(); return new Promise(r => setTimeout(() => r({ drawn: LF.arena3d().drawn, a3: document.body.classList.contains('a3'), cam: LF.cam.mode, cv3: getComputedStyle(document.getElementById('cv3')).display }), 100)); });
+  check('leaving the playtest goes back to the game\'s own 2D overhead (the 3D canvas hidden)', !out.drawn && !out.a3 && out.cam === 'top' && out.cv3 === 'none', out);
+  check('no page errors (3D arena)', t.errors.length === 0, t.errors.join(' | '));
+  await t.context.close();
+  {                               // without the 3D arena (its scripts refused): the 2D arena stands in, in either view
+    const t = await playtest({ no3d: true });
+    const r = await E(t.page, () => { document.querySelector('#ptCam [data-cam="tilt"]').click(); LFUI.playtest.pick('crawl'); LF.step(0.6); return { a3: LF.arena3d(), cam: LF.cam.mode }; });
+    const fw = await E(t.page, () => { const r = document.getElementById('cv').getBoundingClientRect(), p = LF.cam.project(120, 0, 16); return { x: r.left + p.x, y: r.top + p.y }; });
+    const face = await probe(t, fw.x, fw.y, 1);
+    check('without the 3D arena the 2D one stands in: the tilt still draws the chamber, nothing breaks', !r.a3.on && !!r.a3.err && !r.a3.drawn && r.cam === 'tilt' && face.dark > 150 && face.b > face.r && t.errors.length === 0, { r, face, errors: t.errors });
+    await t.context.close();
+  }
 }
 
 await browser.close();

@@ -3,7 +3,9 @@
 // 'top' is the game's own straight-down view: the board fills the canvas. 'tilt' is a perspective camera pitched DEG
 // degrees from straight down, toward your end, with no turn to either side: the far end recedes and the chamber's walls
 // show. Drawing and touch both go through the same camera, so a stroke lands exactly under the finger in either view.
-// (Developer playtest only, for now: regular matches always use 'top'.)
+// The 3D arena (js/arena3d.js) is seen through these same cameras: its overhead view is tilt() at 0° (a real camera straight down,
+// whose floor lands exactly where 'top' puts it), its tilted one tilt() itself. (Developer playtest only, for now: regular matches
+// always use 'top'.)
 window.LFCamera = (() => {
   const DEG = 15;                  // the tilt: degrees away from straight down, toward your end
   const DIST = 2;                  // how far the tilted camera sits from the board's middle, in board lengths: further is flatter
@@ -30,9 +32,10 @@ window.LFCamera = (() => {
       return {u: dx / d, v: (dy * cs - dz * sn) / d, d};   // v grows down the screen
     };
     const near = raw(W, H, 0), far = o.far ? raw(W / 2, o.far[0], o.far[1]) : raw(W / 2, 0, 0);
-    const Fw = FILL * cw / (2 * near.u), Fh = (ch - PAD - 2) / (near.v - far.v);
+    const fill = o.fill || FILL, pad = o.pad == null ? PAD : o.pad, top = o.top == null ? 2 : o.top;   // {deg: 0, fill: 1, pad: 0, top: 0}: straight down, the floor filling the canvas as 'top' does
+    const Fw = fill * cw / (2 * near.u), Fh = (ch - pad - top) / (near.v - far.v);
     const F = Math.min(Fw, Fh), cx = cw / 2;
-    const cy = Fw <= Fh ? ch - PAD - F * near.v : 2 - F * far.v;   // near end at the bottom; if it's too tall, the top in view
+    const cy = Fw <= Fh ? ch - pad - F * near.v : top - F * far.v;   // near end at the bottom; if it's too tall, the top in view
     const project = (x, y, z = 0) => { const r = raw(x, y, z); return {x: cx + F * r.u, y: cy + F * r.v, k: F / r.d, d: r.d}; };
     function unproject(sx, sy) {   // the floor point under a screen point
       const u = (sx - cx) / F, v = (sy - cy) / F, q = Math.max(1e-6, sn * v + cs), t = P.z / q;   // along the ray until z = 0
