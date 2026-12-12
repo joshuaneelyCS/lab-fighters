@@ -15,6 +15,7 @@ window.LFSave = (() => {
       v: 1, id: 'p' + rid(11), icon: 'Na', created: Date.now(),
       tutorial: false, tutorialPaid: false,     // training finished; its 100 coins paid out
       rp: 0, best: 0, labMax: 1, coins: 0,       // labMax: the highest lab reached (its minimum is your floor)
+      xp: 0,                                     // experience from upgrading cards: your level and health (js/core/level.js)
       claimed: {},                               // milestone id -> {t, ...what it gave}
       promoted: {},                              // lab n -> when its promotion reward was paid
       promo: [],                                 // labs reached whose celebration hasn't been shown yet
@@ -40,6 +41,7 @@ window.LFSave = (() => {
     n.labMax = int(o.labMax, 1, LF_CONFIG.labs.length) || 1;
     n.labMax = Math.max(n.labMax, LFLabs.of(n.rp).n);
     n.coins = int(o.coins, 0, 9999999);
+    n.xp = int(o.xp, 0, 9999999);
     if (o.claimed && typeof o.claimed === 'object') for (const k in o.claimed) if (/^[a-z0-9:]{2,24}$/.test(k)) n.claimed[k] = o.claimed[k] && typeof o.claimed[k] === 'object' ? o.claimed[k] : {t: 0};
     if (o.promoted && typeof o.promoted === 'object') for (const k in o.promoted) if (/^\d$/.test(k)) n.promoted[k] = int(o.promoted[k]) || 1;
     n.promo = Array.isArray(o.promo) ? o.promo.map(x => int(x, 2, 9)).filter((x, i, a) => a.indexOf(x) === i && x <= n.labMax).slice(0, 5) : [];

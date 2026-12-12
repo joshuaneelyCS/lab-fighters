@@ -34,6 +34,19 @@ window.LF_CONFIG = (() => {
   const upgradeCoins = [50, 100, 200, 350, 550];
   const upgradeCoinsInTraining = true;                       // training's upgrades cost coins too: each training chest holds coins to pay for them
 
+  // ---------- your level: XP from upgrading cards, and the health it gives you ----------
+  // Every card upgrade earns XP (more for the higher levels); enough XP raises your level, and each level adds health in
+  // every battle. Everyone starts at level 1. Ranked bots bring a level at or just below yours (never above); a real
+  // player online brings their own. js/core/level.js turns these numbers into levels and health.
+  const player = {
+    upgradeXp: [10, 20, 40, 70, 110],                        // XP for a card upgrade, by the level it reaches (index 0: reaching level 2)
+    levelXp: [20, 40, 60, 80, 100, 130, 160, 200, 250, 300], // XP from level n to n+1 (index 0: 1→2); past the end, each level needs
+    levelXpStep: 50,                                         // this much more than the one before
+    maxLevel: 30,
+    hp: 250, hpPerLevel: 10,                                 // health at level 1, and how much each level adds
+    levelDelta: [0, 0, -1]                                   // a ranked bot's level against yours, picked at random
+  };
+
   // ---------- specimen cases ----------
   // coins and elements are ranges [min, max]; bp: the chance of a blueprint you don't have yet (1: guaranteed when one exists);
   // bpSwap: elements added instead when it would have held a blueprint and none is left to give.
@@ -162,7 +175,7 @@ window.LF_CONFIG = (() => {
 
   return {
     save: {key: 'labfighters', version: 2, history: 20, settled: 60},
-    labs, rating, coins, upgradeCoins, upgradeCoinsInTraining, cases, bundles, milestones, shop, packs, matchmaking, online,
+    labs, rating, coins, upgradeCoins, upgradeCoinsInTraining, player, cases, bundles, milestones, shop, packs, matchmaking, online,
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityOdds, training},
     names, icons,
     // developer tools: off unless the URL says ?dev=1 (remembered until ?dev=0), or the page is served from this computer

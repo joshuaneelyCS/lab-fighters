@@ -51,13 +51,15 @@ LFUI.add('match', (() => {
     ov.querySelector('[data-act="cancel"]').disabled = true;
     setTimeout(() => versus(opp), 520);
   }
+  // a fighter's level and the health it gives them
+  const vlv = n => `<small class="vlv">Level ${n} · <svg class="lvheart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.2 3.6 13A5.3 5.3 0 0 1 12 6.1a5.3 5.3 0 0 1 8.4 6.9z"/></svg>${LFLevel.hp(n)}</small>`;
   function versus(opp) {
     const H = U.H, p = LFProgress.pro, P = LF_CONFIG.difficulty.personalities[opp.personality] || {label: 'Balanced', blurb: ''};
     const deck = ['spear', 'wall'].concat(['crawler', 'hand', 'ball', 'laser', 'mirror', 'bear'].filter(k => opp.deck[k]));
     const old = ov; ov = null; close(old);
     const vs = U.el(`<div class="ov in" id="vs" role="dialog" aria-modal="true" aria-label="${U.esc(opp.name)} versus you">
-      <div class="half top"><div class="grid"></div><div class="who">${U.picon(opp.icon, 'lg')}<b>${U.esc(opp.name)}</b><small>${U.fmt(opp.rp)} RP ${opp.ai ? '<span class="aitag dk" title="A computer opponent">AI</span>' : '<span class="aitag dk live" title="A real player, online now">LIVE</span>'}</small><small class="style">${opp.ai ? U.esc(P.label) + ' · ' + U.esc(P.blurb) : 'Online now · a real player'}</small><span class="vdeck">${deck.map(k => H.cardIcon(k)).join('')}</span></div></div>
-      <div class="half bot"><div class="grid"></div><div class="who">${U.picon(p.icon, 'lg')}<b>${U.esc(H.name || 'Researcher')}</b><small>${U.fmt(p.rp)} RP</small></div></div>
+      <div class="half top"><div class="grid"></div><div class="who">${U.picon(opp.icon, 'lg')}<b>${U.esc(opp.name)}</b><small>${U.fmt(opp.rp)} RP ${opp.ai ? '<span class="aitag dk" title="A computer opponent">AI</span>' : '<span class="aitag dk live" title="A real player, online now">LIVE</span>'}</small><small class="style">${opp.ai ? U.esc(P.label) + ' · ' + U.esc(P.blurb) : 'Online now · a real player'}</small>${opp.level ? vlv(opp.level) : ''}<span class="vdeck">${deck.map(k => H.cardIcon(k)).join('')}</span></div></div>
+      <div class="half bot"><div class="grid"></div><div class="who">${U.picon(p.icon, 'lg')}<b>${U.esc(H.name || 'Researcher')}</b><small>${U.fmt(p.rp)} RP</small>${vlv(LFProgress.level().level)}</div></div>
       <div class="badge" aria-hidden="true">VS</div><div class="flash"></div></div>`);
     document.body.appendChild(vs);
     void vs.offsetWidth; vs.classList.add('go');

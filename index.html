@@ -582,6 +582,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 </style>
 <link rel="stylesheet" href="css/progression.css?v=1">
 <link rel="stylesheet" href="css/shop.css?v=1">
+<link rel="stylesheet" href="css/level.css?v=1">
 <link rel="stylesheet" href="css/playtest.css?v=1">
 </head>
 <body>
@@ -1098,6 +1099,7 @@ glow: ['data:image/webp;base64,UklGRuoXAABXRUJQVlA4IN4XAADQ7QCdASpAA0ADPm02m0mkI
 <!-- Progression: labs, Research Points, coins, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
 <script src="js/config.js?v=1"></script>
 <script src="js/core/labs.js?v=1"></script>
+<script src="js/core/level.js?v=1"></script>
 <script src="js/core/rating.js?v=1"></script>
 <script src="js/core/save.js?v=1"></script>
 <script src="js/core/inventory.js?v=1"></script>
@@ -1111,6 +1113,7 @@ glow: ['data:image/webp;base64,UklGRuoXAABXRUJQVlA4IN4XAADQ7QCdASpAA0ADPm02m0mkI
 <script src="js/core/ranked.js?v=1"></script>
 <script src="js/progress.js?v=1"></script>
 <script src="js/ui/common.js?v=1"></script>
+<script src="js/ui/level.js?v=1"></script>
 <script src="js/ui/hub.js?v=1"></script>
 <script src="js/ui/match.js?v=1"></script>
 <script src="js/ui/results.js?v=1"></script>
@@ -1477,7 +1480,19 @@ function readMark(s, pts, noX) {  // a finished stroke, read together with the o
 
 // ---------- game state ----------
 const slots0 = () => Array(C.slots).fill(null);
-function side(s) { return {side: s, hp: C.hp, slots: slots0(), lv: {spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1}, walls: [], hurt: 0, impacts: [], full: 0}; }
+function side(s) { return {side: s, hp: C.hp, max: C.hp, slots: slots0(), lv: {spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1}, walls: [], hurt: 0, impacts: [], full: 0}; }
+// health comes from levels (js/core/level.js): yours from your XP; the other side's from theirs
+const myHp = () => LFSave.pro ? LFProgress.maxHp() : C.hp;
+function foeHp() {                // a real player's own (their phone says); a ranked bot's level; training's bots level 1; any other bot yours
+  if (net.role) return net.foeHp || C.hp;
+  if (T.mode) return C.hp;
+  if (RK && RK.opp && RK.opp.level) return LFLevel.hp(RK.opp.level);
+  return myHp();
+}
+function fitHp(f, mx) {           // a side's maximum learned mid-match: the damage it has taken stays
+  if (f.max === mx) return;
+  const lost = f.max - f.hp; f.max = mx; f.hp = f.hp <= 0 ? 0 : clamp(mx - lost, 1, mx); hud();
+}
 function reset(seed) {
   rs = seed == null ? (Math.random() * 2 ** 31) | 0 : seed | 0;
   G = {t: 0, phase: 'play', winner: null, ko: 0, p: side('p'), b: side('b'), shots: [], acids: [], melts: [], crawlers: [], hands: [], lasers: [], mirrors: [], beams: [], bears: [], puds: [], cells: [], bolts: [], xp: {p: null, b: null}, fx: [], rings: [], texts: [], inks: [],
@@ -1485,6 +1500,7 @@ function reset(seed) {
   if (PR) G.bot.sk = PR;                       // practice keeps its bot through rematches
   G.gate = SB || T.mode && !tMatch() ? 0 : C.gate; G.gup = 0; G.gdown = null;   // every match starts behind the striped wall (the lessons don't): seconds left, since it rose, since it dropped
   G.p.lv = Object.assign({}, ob.lvl);         // your upgrades apply in every match
+  G.p.max = G.p.hp = myHp(); G.b.max = G.b.hp = foeHp();   // and so does your level's health
   if (SB) { G.bot.sk = SB.sk; G.bot.deck = Object.assign({}, SB.foe); G.b.lv = Object.assign({}, ob.lvl); }   // the Sandbox's bot: only the cards you gave it, at your levels
   if (net.role && net.foeLv) G.b.lv = Object.assign({}, net.foeLv);
   drawing = null;
@@ -3065,7 +3081,7 @@ function hurt(f, dmg, x, o, d) {  // f takes dmg at x (from a star d, or a crawl
   hud();
   if (T.mode && d) tutHit(d, f);
   if (f.hp <= 0) {
-    if (SB) { fxKo(f.side, x); f.hp = C.hp; hud(); return; }   // the Sandbox has no knockouts: health refills and play goes on
+    if (SB) { fxKo(f.side, x); f.hp = f.max; hud(); return; }   // the Sandbox has no knockouts: health refills and play goes on
     if (G.phase === 'play') {
       G.phase = 'ko'; G.ko = 1.1; G.winner = f.side === 'p' ? 'b' : 'p';
       G.bot.pen = null; drawing = null;
@@ -3133,9 +3149,9 @@ function slotUI(force) {           // each slot: the card holding it and the sec
 }
 function hud() {
   for (const s of ['p', 'b']) {
-    const el = hpEl[s], hp = G[s].hp, pc = hp / C.hp * 100 + '%';
+    const el = hpEl[s], hp = G[s].hp, mx = G[s].max || C.hp, pc = hp / mx * 100 + '%';
     el.children[0].style.width = pc; el.children[1].style.width = pc;
-    el.setAttribute('aria-valuemax', C.hp); el.setAttribute('aria-valuenow', hp);
+    el.setAttribute('aria-valuemax', mx); el.setAttribute('aria-valuenow', hp);
     hpN[s].textContent = hp;
   }
 }
@@ -3152,7 +3168,7 @@ function showOver() {
   if (net.role) { if (w === 'p') net.score.w++; else if (w === 'b') net.score.l++; }
   else { if (w === 'p') rec.w++; else if (w === 'b') rec.l++; save(); }
   $('resT').textContent = w === 'p' ? 'You win' : w === 'b' ? net.foe + ' wins' : 'Double knockout';
-  $('resS').textContent = `Damage dealt: you ${C.hp - G.b.hp}, ${net.foe} ${C.hp - G.p.hp}`;
+  $('resS').textContent = `Damage dealt: you ${G.b.max - G.b.hp}, ${net.foe} ${G.p.max - G.p.hp}`;
   $('rec').textContent = `This session: ${rec.w} ${rec.w === 1 ? 'win' : 'wins'}, ${rec.l} ${rec.l === 1 ? 'loss' : 'losses'}`;
   $('rematch').disabled = false; $('rematch').textContent = 'Rematch'; $('leave').hidden = !net.role; $('overHome').hidden = !!net.role;
   o.className = w === 'p' ? 'win' : 'lose'; o.hidden = false; overUI();
@@ -3273,7 +3289,7 @@ const myLv = () => KINDS.map(k => ob.lvl[k]);
 function sendSnap() {             // host: the whole duel, as it is now
   const wl = [];
   for (const f of [G.p, G.b]) for (const w of f.walls) wl.push([w.id, f.side === 'p' ? 0 : 1, r1(w.x1), r1(w.y), Math.ceil(w.hp), w.max]);
-  pres({g: trim({vs: net.vs, r: net.r, H: r1(H), ph: G.phase, w: G.winner, hp: [G.p.hp, G.b.hp], sl: [slotsOut(G.p), slotsOut(G.b)], wl, lv: myLv(),
+  pres({g: trim({vs: net.vs, r: net.r, H: r1(H), ph: G.phase, w: G.winner, hp: [G.p.hp, G.b.hp], mx: [G.p.max, G.b.max], sl: [slotsOut(G.p), slotsOut(G.b)], wl, lv: myLv(),
     ac: G.acids.map(a => [a.id, a.own === 'p' ? 0 : 1, r1(a.sx), r1(a.sy), r1(a.x), r1(a.y), Math.round(a.t * 100) / 100, a.r, a.zone, a.fly]),
     cw: G.crawlers.map(c => [c.id, c.own === 'p' ? 0 : 1, r1(c.x), r1(c.y), CST.indexOf(c.st), Math.round(c.t * 100) / 100, c.wid == null ? -1 : c.wid, Math.round(eatOf(c) * 100) / 100, c.hid == null ? -1 : c.hid, c.volt ? Math.round(c.volt.r) : 0, c.cid == null ? -1 : c.cid, Math.round((c.ux || 0) * 1000), Math.round((c.uy == null ? c.dir : c.uy) * 1000)]),
     hd: G.hands.map(h => [h.id, h.own === 'p' ? 0 : 1, r1(h.x), r1(h.y), h.uses, Math.min(9, Math.round((G.t - h.fling) * 100) / 100), h.r]),
@@ -3283,7 +3299,7 @@ function sendSnap() {             // host: the whole duel, as it is now
     bt: G.cells.map(c => [c.id, c.own === 'p' ? 0 : 1, r1(c.x), r1(c.y), c.r]),
     sh: G.shots.map(d => [d.id, d.own === 'p' ? 0 : 1, r1(d.x), r1(d.y), d.staged ? 1 : 0, r1(d.vx || 0), r1(d.vy || 0), (d.touch ? 1 : 0) | (d.fast ? 2 : 0) | (d.el === 'ball' ? 4 : 0), d.held == null ? -1 : d.held, d.bnc || 0, hpOf(d), Math.round((d.sol || 0) * 100) / 100, d.sw && d.held != null ? [Math.round(d.ht * 100) / 100, Math.round(d.sw.a0 * 1000), Math.round(d.sw.da * 1000), Math.round(d.sw.T * 1000), r1(d.sw.r0)] : 0]), ev: net.evs.filter(o => G.t - o.t < 2).map(o => o.e), ack: net.ack, ink: inkOf(), lv: myLv()})});
 }
-function sendGuest() { net.dirty = false; pres({g: trim({vs: net.vs, r: net.r, H: r1(H), c: net.out, ink: inkOf(), lv: myLv()})}); }
+function sendGuest() { net.dirty = false; pres({g: trim({vs: net.vs, r: net.r, H: r1(H), c: net.out, ink: inkOf(), lv: myLv(), mh: myHp()})}); }
 function netTick(now) {
   if (net.goneAt && now - net.goneAt > 4000) return endDuel(net.foe + ' left the duel');
   if (net.role === 'guest' && now - net.lastHost > 20000) return endDuel('Lost the connection to ' + net.foe);
@@ -3296,6 +3312,8 @@ function hostIn(g) {              // host: your friend's stroke, card levels and
   net.foeInk = unpackInk(g.ink, Hs);
   net.foeLv = Object.fromEntries(KINDS.map((k, i) => [k, clamp(num(lv[i], 1) | 0, 1, MAXLV)]));
   G.b.lv = Object.assign({}, net.foeLv);
+  const mh = clamp(num(g.mh, C.hp) | 0, C.hp, LFLevel.maxHp());   // their health, from their level (an older app doesn't say: the standard)
+  if (mh !== net.foeHp) { net.foeHp = mh; fitHp(G.b, mh); }
   if (num(g.r, -1) !== net.r) return;   // casts from an earlier round
   const cs = arr(g.c).filter(Array.isArray).sort((a, b) => num(a[0]) - num(b[0]));
   for (const c of cs.slice(-12)) {
@@ -3386,7 +3404,7 @@ function playEv(e, Hs) {          // guest: the host's hits and casts, as effect
   else if (e[1] === 'd') { const ww = C.wallW * C.W, x1 = clamp(num(e[3], 0), 0, C.W - ww); meltOf({x1, x2: x1 + ww, y: Y(4)}, s, e[5] === 1, e[5] === 2); }
   else if (e[1] === 'b') fxBlock(s, X(3), Y(4), !!e[5], G[s].walls.find(o => o.id === 'h' + num(e[6], -1)), clamp(num(e[7], 50), 0, 999), e[5] === 2);
   else if (e[1] === 'h') {
-    const hp = clamp(num(e[4], 0), 0, C.hp);
+    const hp = clamp(num(e[4], 0), 0, G[s].max || C.hp);
     fxHit(s, X(3), hp, clamp(num(e[5], 50), 0, C.hp));
     if (hp <= 0 && !G.koFx) { G.koFx = true; drawing = null; fxKo(s, X(3)); }
   }
@@ -3528,8 +3546,9 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
   }
   G.bears = nextB;
   if (Array.isArray(g.lv)) G.b.lv = Object.fromEntries(KINDS.map((k, i) => [k, clamp(num(g.lv[i], 1) | 0, 1, MAXLV)]));   // the host's card levels, for their chips
-  const hp = arr(g.hp), hP = clamp(num(hp[1], C.hp), 0, C.hp), hB = clamp(num(hp[0], C.hp), 0, C.hp);
-  if (hP !== G.p.hp || hB !== G.b.hp) { G.p.hp = hP; G.b.hp = hB; hud(); }
+  const mx = arr(g.mx), mP = clamp(num(mx[1], C.hp) | 0, C.hp, LFLevel.maxHp()), mB = clamp(num(mx[0], C.hp) | 0, C.hp, LFLevel.maxHp());   // each side's health as the host plays it (an older host: the standard)
+  const hp = arr(g.hp), hP = clamp(num(hp[1], mP), 0, mP), hB = clamp(num(hp[0], mB), 0, mB);
+  if (hP !== G.p.hp || hB !== G.b.hp || mP !== G.p.max || mB !== G.b.max) { G.p.max = mP; G.b.max = net.foeHp = mB; G.p.hp = hP; G.b.hp = hB; hud(); }
   const foe = arr(arr(g.sl)[0]);   // the host's slots; yours are kept on your own phone
   G.b.slots = slots0().map((_, i) => { const o = foe[i]; return Array.isArray(o) && KINDS[o[0]] ? {card: KINDS[o[0]], t: clamp(num(o[1], 0), 0, 60), dur: clamp(num(o[2], 1), 0.1, 60)} : null; });
   net.out = net.out.filter(c => c[0] > num(g.ack, 0));
@@ -3583,7 +3602,7 @@ function duelBtn() {
 }
 function startDuel(p) {
   const now = performance.now();
-  Object.assign(net, {role: net.me < p.peer ? 'host' : 'guest', vs: p.peer, asked: null, no: null, r: 1, foeLv: null, ack: 0, cseq: 0, out: [], evs: [], eseq: 0, seen: 0, foeInk: [],
+  Object.assign(net, {role: net.me < p.peer ? 'host' : 'guest', vs: p.peer, asked: null, no: null, r: 1, foeLv: null, foeHp: 0, ack: 0, cseq: 0, out: [], evs: [], eseq: 0, seen: 0, foeInk: [],
     again: -1, since: now, lastHost: now, lastSend: 0, goneAt: 0, score: {w: 0, l: 0}, dirty: true, sure: 0});
   T.mode = null; T.endAct = null; coach(null); $('app').classList.remove('tut'); SB = null; $('app').classList.remove('sb'); showScr('arena');
   setFoe(nameOf(p));
@@ -3595,7 +3614,7 @@ function startRound(r) { net.r = r; net.evs = []; net.again = -1; reset(); G.pha
 function endDuel(msg) {
   if (!net.role) return onlineDrop();
   if (net.mode === 'online' && RK && RK.opp.live && G.phase !== 'over') return onlineSettle(msg === 'You left the duel' ? 'loss' : 'draw', msg);   // a ranked match cut short
-  Object.assign(net, {role: null, vs: null, asked: null, again: -1, foeInk: [], out: [], goneAt: 0, sure: 0, foeLv: null});
+  Object.assign(net, {role: null, vs: null, asked: null, again: -1, foeInk: [], out: [], goneAt: 0, sure: 0, foeLv: null, foeHp: 0});
   pres({g: null}); lobbyPres();
   setFoe(null); duelBanner(false); duelBtn();
   reset();
@@ -4092,7 +4111,7 @@ function drawGate() {             // the striped wall across the middle: yellow 
   ctx.restore();
 }
 function drawBarrier(f) {        // each player's end: a barrier line that dims as health drops
-  const s = SIDE[f.side], y = barrierY(f), k = f.hp / C.hp, out = f.hp <= 0;
+  const s = SIDE[f.side], y = barrierY(f), k = f.hp / (f.max || C.hp), out = f.hp <= 0;
   const flick = out ? 0.3 : k < 0.45 ? 0.72 + 0.28 * Math.sin(G.t * 31) : 1, boost = 1 + f.hurt * 3;
   const g = ctx.createLinearGradient(0, y - 14, 0, y + 14);
   g.addColorStop(0, `rgba(${s.rgb},0)`); g.addColorStop(0.5, `rgba(${s.rgb},${(0.16 * (0.5 + 0.5 * k) * flick * boost).toFixed(3)})`); g.addColorStop(1, `rgba(${s.rgb},0)`);
@@ -5258,6 +5277,7 @@ function startRanked(opp) {         // the versus screen is done: into the arena
   if (opp.live) return startOnline(opp);
   G.bot.deck = Object.assign({crawler: false, hand: false, ball: false, laser: false, mirror: false, bear: false, battery: false}, opp.deck);
   G.b.lv = Object.assign({}, G.b.lv, opp.levels); G.bot.sk = opp.skill;
+  G.b.max = G.b.hp = foeHp();   // its level's health
   G.bot.next = Math.max(G.bot.next, 1.2 + opp.skill.gap0 * 0.4);
   foeName(opp.name); $('foeTag').hidden = false; $('foeRp').hidden = false; $('foeRp').textContent = opp.rp + ' RP';
   hud(); slotUI(true);
@@ -6571,7 +6591,7 @@ function footHTML(k) {              // the bottom of the panel: what you can do 
   if (st === 'bp') return `<p class="dp-why">${hasMats(k) ? 'Blueprint and atoms ready.' : 'Missing atoms: see the third page.'}</p><button id="dpMake" class="dp-go make" type="button">Craft Construct</button>`;
   if (lv >= MAXLV) return '<p class="dp-max">Card is at Max Level</p>';
   const uc = upCoins(k), ok = canUp(k), why = upWhy(k);
-  return `<p class="dp-why${ok ? ' go' : ''}">${ok ? `Level ${lv + 1} is ready!` : why}</p><button id="dpUp" class="dp-go up${ok ? ' ready' : ' off'}" type="button" aria-disabled="${!ok}">Upgrade<small>${uc ? `<svg aria-hidden="true"><use href="#i-coin"/></svg>${uc}` : 'Free'}</small></button>`;
+  return `<p class="dp-why${ok ? ' go' : ''}">${ok ? `Level ${lv + 1} is ready!` : why} <span class="dp-xp">+${LFProgress.upgradeXp(lv + 1)} XP</span></p><button id="dpUp" class="dp-go up${ok ? ' ready' : ' off'}" type="button" aria-disabled="${!ok}">Upgrade<small>${uc ? `<svg aria-hidden="true"><use href="#i-coin"/></svg>${uc}` : 'Free'}</small></button>`;
 }
 function barHTML(k) {               // under the card: progress to the next level, green with an arrow once it is enough
   const have = upHave(k), cost = upCost(k), ok = have >= cost;
@@ -6693,10 +6713,11 @@ function barFrom(was) {             // the progress bar grows (or drains) from w
 function doUpgrade() {
   const k = P.k; if (!k || P.busy || ob.lvl[k] >= MAXLV) return;
   if (!canUp(k)) { toast(upWhy(k)); buzz(8); return; }   // the button stays where it is: tapping it says what's missing
-  const st0 = ob.step, toks = tokens(), n = upCost(k), mats = Object.assign({}, ob.mats); if (!upgrade(k)) return;
+  const st0 = ob.step, toks = tokens(), n = upCost(k), mats = Object.assign({}, ob.mats), lv0 = LFProgress.level().level; if (!upgrade(k)) return;
   flyAtoms(toks, n); sfx('up'); buzz([20, 40, 30]);   // the copies' atoms stream into the card
   renderPanel({keepArt: true}); barFrom(1);
   fxArt('lvup', 'gold', `Level ${ob.lvl[k]}!`);
+  LFUI.level.gained(LFProgress.upgradeXp(ob.lvl[k]), lv0);   // the XP it earned toward your level (and a new level's health)
   const lv = $('dpLv'); if (lv) lv.classList.add('bump');
   const st = $('dpSc').querySelector('.sg div'); if (st) st.classList.add('flash');   // the stat the level raised
   buildUI(mats);
@@ -6749,6 +6770,7 @@ function upgrade(k) {               // spends the next level's copies (that many
   const uc = upCoins(k); if (uc && !LFProgress.spend(uc)) return false;
   const n = upCost(k); for (const m in CARDS[k].need) ob.mats[m] -= CARDS[k].need[m] * n;
   ob.lvl[k]++;
+  LFProgress.gainXp(LFProgress.upgradeXp(ob.lvl[k]));   // XP toward your level (js/core/level.js), saved with the rest
   if (ob.step === 'upgrade') ob.step = ob.bp.crawler && !ob.own.crawler ? 'create' : 'done';   // next: the blueprint
   save(); if (uc) LFUI.chips(); return true;
 }
