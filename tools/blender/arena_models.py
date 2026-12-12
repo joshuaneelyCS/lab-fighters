@@ -1,6 +1,6 @@
 # The 3D arena's models: each card's own Meshy model, made small enough to draw live (js/arena-models.js, by tools/arena3d/embed.mjs).
 #
-#   Blender -b --factory-startup --python tools/blender/arena_models.py -- <source_assets dir> <out dir> [bomb star ridge crawler]
+#   Blender -b --factory-startup --python tools/blender/arena_models.py -- <source_assets dir> <out dir> [bomb star ridge crawler cannon battery mirror hand bear]
 #
 # Runs in the background (no window). Writes <out dir>/<name>.glb for each model asked for (all of them when none is named).
 # Every model follows the same rules, so the arena can stand any of them on its floor the same way (glTF axes, as three.js reads them):
@@ -11,15 +11,26 @@
 #     ridge    its foot on the floor centred on the origin, 1 long along X; its height and depth as the model has them
 #     crawler  the Acid Crawler in its rig's own units (game: 0.276 board units each), its feet on the floor under the origin, skinned
 #              to bones the game poses: body (bobs), head (turns), abd (sways, swells), L0-L5 (legs swing and lift, jaws close)
-# Colour: the bomb keeps its paint, baked onto the smaller mesh (512 px); the others are painted per vertex as their sprites were,
-# with ambient occlusion baked in. The crawler's glowing seam is a vertex attribute (_em) the arena lights up as it fills.
+#   and these in board units, each as big as its card's picture drew it (the picture's pixels per model unit times the game's
+#   board units per picture pixel), with a <name>.json of the points the game needs:
+#     cannon   the Laser Cannon, the floor point under its plinth at the origin, its barrel toward -Z (json: muzzle)
+#     battery  the Lithium Battery, the floor point under its can at the origin, its bolt toward +Z (to you) (json: top)
+#     mirror   the Mirror, 1 wide (the game scales it to its width): the floor point under its face at the origin, the glass
+#              toward +Z (json: the glass's corners, top left first, clockwise)
+#     hand     the Rubber Hand lying palm up, its palm's middle at the origin, fingers toward -Z; morph targets fist, spread,
+#              wig_s and wig_c (the idle wriggle: sin and cos of its phase) (json: wrist, where the game's stretchy arm joins it)
+#     bear     the Water Bearer, the floor point under it at the origin, facing -Z; its colour per vertex (body, muzzle, eyes) and
+#              _em, how much each vertex glows (the jelly; not its eyes)
+# Colour: the bomb keeps its paint, baked onto the smaller mesh (512 px); the cannon, battery and mirror keep theirs, shrunk, their
+# lights glowing (an emissive map); the others are painted per vertex as their sprites were, with ambient occlusion baked in.
+# The crawler's glowing seam is a vertex attribute (_em) the arena lights up as it fills.
 import bpy, bmesh, sys, os, json, math, struct
 import numpy as np
 from mathutils import Vector, Matrix
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 SRC, OUT = argv[0], argv[1]
-WANT = argv[2:] or ['bomb', 'star', 'ridge', 'crawler']
+WANT = argv[2:] or ['bomb', 'star', 'ridge', 'crawler', 'cannon', 'battery', 'mirror', 'hand', 'bear']
 os.makedirs(OUT, exist_ok=True)
 
 
@@ -117,9 +128,10 @@ def vertex_material(ob, rough, metal=0.0, name="Mat"):
     ob.data.materials.append(m)
 
 
-def export(path, *obs, skins=False):
+def export(path, *obs, skins=False, morph=False):
     only(*obs)
-    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_apply=not skins, export_yup=True,
+    bpy.ops.export_scene.gltf(filepath=path, export_format='GLB', use_selection=True, export_apply=not (skins or morph), export_yup=True,
+                              export_morph=morph, export_morph_normal=morph,
                               export_normals=True, export_tangents=False, export_vertex_color='ACTIVE', export_attributes=True,
                               export_skins=skins, export_animations=False, export_def_bones=False, export_image_format='WEBP',
                               export_image_quality=82, export_materials='EXPORT', export_rest_position_armature=True)
@@ -318,6 +330,253 @@ def crawler():
     json.dump(meta, open(os.path.join(OUT, 'crawler.json'), 'w'))
     print("CRAWLER tris", sum(len(p.vertices) - 2 for p in ob.data.polygons), "verts", len(ob.data.vertices))
     export(os.path.join(OUT, 'crawler.glb'), ob, ao_, skins=True)
+
+
+# ---------------------------------------------------------------- the Meshy models in their own paint: cannon, battery, mirror
+def lin_px(img):
+    px = np.empty(img.size[0] * img.size[1] * 4, np.float32); img.pixels.foreach_get(px)
+    return px.reshape(img.size[1], img.size[0], 4)
+
+
+def image(name, px, data=False):
+    h, w = px.shape[:2]
+    im = bpy.data.images.new(name, w, h, alpha=False)
+    if data: im.colorspace_settings.name = 'Non-Color'
+    im.pixels.foreach_set(np.ascontiguousarray(px, np.float32).ravel())
+    im.pack()
+    return im
+
+
+def meshy(path, place, tris, tex, emit=None, glow=1.0, glass=None):
+    """A Meshy .blend made light: place(co) gives the matrix that puts it on the floor in board units (and the points the game
+    needs), it is cut to tris triangles, its colour map shrunk to tex pixels and its roughness/metal map to half that; its normal
+    map is left off (too fine to see at the size it is drawn). emit(rgb) 0..1: where it glows, in its own colour. glass(rough,
+    metal) 0..1: where it is made a little metallic, to catch the arena's light (the mirror's glass)."""
+    bpy.ops.wm.open_mainfile(filepath=path, load_ui=False)
+    ob = [o for o in bpy.data.objects if o.type == 'MESH'][0]
+    for o in list(bpy.data.objects):
+        if o is not ob: bpy.data.objects.remove(o)
+    me = ob.data
+    me.transform(ob.matrix_world); ob.matrix_world = Matrix.Identity(4)
+    M, info = place(coords(ob))
+    me.transform(M); me.update()
+    decimate(ob, tris)
+    smooth(ob)
+    nt = ob.material_slots[0].material.node_tree
+    bs = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+    for l in list(nt.links):
+        if l.to_node == bs and l.to_socket.name == 'Normal': nt.links.remove(l)
+    col = nt.nodes['Image Texture']; mr = nt.nodes['Image Texture.001']
+    col.image.scale(tex, tex); c = lin_px(col.image)
+    mr.image.scale(tex // 2, tex // 2); m = lin_px(mr.image)
+    col.image = image('colour', c)
+    if glass is not None:
+        g = glass(m[..., 1], m[..., 2])
+        m[..., 2] = np.maximum(m[..., 2], g)
+        m[..., 1] = m[..., 1] * (1 - 0.4 * g)
+    mr.image = image('metal_rough', m, data=True)
+    if emit is not None:
+        k = emit(srgb_to_lin(c[..., :3]))[..., None]
+        e = np.concatenate([c[..., :3] * k, np.ones_like(k)], -1)
+        et = nt.nodes.new('ShaderNodeTexImage'); et.image = image('glow', e)
+        nt.links.new(et.outputs['Color'], bs.inputs['Emission Color'])
+        bs.inputs['Emission Strength'].default_value = glow
+    print(ob.name, "tris", sum(len(p.vertices) - 2 for p in me.polygons), "info", info)
+    return ob, info
+
+
+def ramp(v, a, b):
+    return np.clip((v - a) / (b - a), 0, 1)
+
+
+def cannon():
+    UNIT = 64 * 0.42                                     # tools/blender/laser_cannon.py's 64 px a unit, the game's 0.42 board units a px
+    def place(co):
+        lo_, hi_ = co.min(0), co.max(0)
+        base = co[co[:, 2] < lo_[2] + 0.1 * (hi_[2] - lo_[2])]   # the plinth it stands on
+        foot = Vector(((base[:, 0].min() + base[:, 0].max()) / 2, (base[:, 1].min() + base[:, 1].max()) / 2, lo_[2]))
+        tip = co[co[:, 0] < lo_[0] + 0.03]               # the muzzle: the barrel's far end (least x), the middle of its last slice
+        muz = Vector((lo_[0], (tip[:, 1].min() + tip[:, 1].max()) / 2, (tip[:, 2].min() + tip[:, 2].max()) / 2))
+        M = Matrix.Scale(UNIT, 4) @ Matrix.Rotation(-math.pi / 2, 4, 'Z') @ Matrix.Translation(-foot)   # its barrel from -X to +Y (glTF -Z)
+        return M, {"muzzle": [round(v, 3) for v in (M @ muz)]}
+    def emit(rgb):                                       # its red lights, as laser_cannon.py lights them
+        return ramp(rgb[..., 0] - np.maximum(rgb[..., 1], rgb[..., 2]), 0.18, 0.45)
+    ob, info = meshy(os.path.join(SRC, 'laser', 'Meshy_AI_Crimson_Photon_Cannon_20261212_texture.blend'), place, 4000, 512, emit, 2.0)
+    info["muzzle"] = [info["muzzle"][0], info["muzzle"][2], -info["muzzle"][1]]   # in glTF's axes
+    json.dump(info, open(os.path.join(OUT, 'cannon.json'), 'w'))
+    export(os.path.join(OUT, 'cannon.glb'), ob)
+
+
+def battery():
+    UNIT = 144 * 0.1319                                  # tools/blender/thunder_battery.py at 144 px a unit, the game's 0.1319 a px
+    def place(co):
+        lo_, hi_ = co.min(0), co.max(0)
+        base = co[co[:, 2] < lo_[2] + 0.05 * (hi_[2] - lo_[2])]   # the foot of the can
+        foot = Vector(((base[:, 0].min() + base[:, 0].max()) / 2, (base[:, 1].min() + base[:, 1].max()) / 2, lo_[2]))
+        M = Matrix.Scale(UNIT, 4) @ Matrix.Rotation(math.radians(18), 4, 'Z') @ Matrix.Translation(-foot)   # its bolt toward -Y (glTF +Z, you)
+        return M, {"top": round((hi_[2] - lo_[2]) * UNIT, 3)}
+    def emit(rgb):                                       # its yellow bolt, as thunder_battery.py lights it
+        return ramp(np.minimum(rgb[..., 0], rgb[..., 1]) - rgb[..., 2], 0.25, 0.5)
+    ob, info = meshy(os.path.join(SRC, 'lithium', 'Meshy_AI_Thunder_Battery_20261212_texture.blend'), place, 3000, 512, emit, 1.2)
+    json.dump(info, open(os.path.join(OUT, 'battery.json'), 'w'))
+    export(os.path.join(OUT, 'battery.glb'), ob)
+
+
+def mirror():
+    def place(co):
+        lo_, hi_ = co.min(0), co.max(0)
+        me = bpy.data.objects[0].data
+        nP = len(me.polygons)
+        cen = np.empty(nP * 3, np.float32); me.polygons.foreach_get("center", cen); cen = cen.reshape(-1, 3)
+        nor = np.empty(nP * 3, np.float32); me.polygons.foreach_get("normal", nor); nor = nor.reshape(-1, 3)
+        mid = (lo_ + hi_) / 2                            # as tools/blender/industrial_mirror.py finds them: the glass facing -Y,
+        face = (nor[:, 1] < -0.9) & (np.abs(cen[:, 0] - mid[0]) < 0.35 * (hi_[0] - lo_[0])) & (np.abs(cen[:, 2] - mid[2]) < 0.3 * (hi_[2] - lo_[2]))
+        fy = float(np.median(cen[face, 1]))
+        gl = cen[(nor[:, 1] < -0.9) & (np.abs(cen[:, 1] - fy) < 0.005)]
+        gx0, gx1 = np.percentile(gl[:, 0], [1, 99]); gz0, gz1 = np.percentile(gl[:, 2], [1, 99])
+        band = co[np.abs(co[:, 2] - mid[2]) < 0.3 * (hi_[2] - lo_[2])]   # the frame at the glass's height: its width is the mirror's
+        W = float(band[:, 0].max() - band[:, 0].min())
+        foot = Vector(((band[:, 0].min() + band[:, 0].max()) / 2, fy, lo_[2]))
+        M = Matrix.Scale(1 / W, 4) @ Matrix.Translation(-foot)
+        g = [M @ Vector((x, fy, z)) for x, z in ((gx0, gz1), (gx1, gz1), (gx1, gz0), (gx0, gz0))]
+        return M, {"glass": [[round(v.x, 4), round(v.z, 4), round(-v.y, 4)] for v in g], "top": round((hi_[2] - lo_[2]) / W, 4)}
+    def glass(rough, metal):                             # the glass: where the paint says very smooth and not metal
+        return 0.45 * ramp(-rough, -0.16, -0.11) * (metal < 0.5)
+    ob, info = meshy(os.path.join(SRC, 'mirror', 'model', 'industrial_mirror.blend'), place, 4000, 512, glass=glass)
+    json.dump(info, open(os.path.join(OUT, 'mirror.json'), 'w'))
+    export(os.path.join(OUT, 'mirror.glb'), ob)
+
+
+# ---------------------------------------------------------------- the Rubber Hand: orange rubber, its fingers bending as rubber_hand.py bends them
+def hand():
+    sc = reset()
+    ZCUT = 23.6                                          # the rod below this is the game's own stretchy arm
+    PALM, WRIST = np.array((0.3, -2.6, 35.2)), np.array((0.28, 0.12, 23.6))
+    UNIT = 1.55                                          # the game's HS: board units a model unit
+    FIST, THUMB = 4.0, 2.6
+    bpy.ops.wm.stl_import(filepath=os.path.join(SRC, 'rubber_hand', 'rubber_hand_meshy.stl'))
+    ob = bpy.context.selected_objects[0]; ob.name = 'hand'
+    bake_transform(ob)
+    me = ob.data
+    bm = bmesh.new(); bm.from_mesh(me)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.z < ZCUT], context='VERTS')
+    bmesh.ops.holes_fill(bm, edges=[e for e in bm.edges if e.is_boundary], sides=0)
+    bm.to_mesh(me); bm.free()
+    full = coords(ob).astype(np.float64)
+    x, y, z = full.T
+    def axis(sel, lo, hi, key):                          # a digit's axis: from the middle of a slice across its base to its tip cap
+        P = full[sel]; k = P @ np.array(key)
+        base = P[(k > lo) & (k < hi)].mean(0); cap = P[k > k.max() - 1.2].mean(0)
+        u = (cap - base) / np.linalg.norm(cap - base)
+        return base, u, cap + u * 1.1
+    digits = []
+    for name, x0, x1, zs, kz in [("index", -7.6, -2.45, 43.0, 40.6), ("middle", -2.1, 3.0, 43.6, 40.9),
+                                  ("ring", 3.4, 8.05, 43.4, 40.7), ("pinky", 8.3, 12.6, 41.6, 39.3)]:
+        key = (0.45, 0, 0.9) if name == "pinky" else (0, 0, 1)
+        sel = (x > x0) & (x < x1) & (z > zs - 0.5)
+        lo = (full[sel] @ np.array(key)).min()
+        c, u, tip = axis(sel, lo, lo + 1.4, key)
+        B = c + u * (kz - c[2]) / u[2]
+        digits.append(dict(name=name, B=B, u=u, L=float((tip - B) @ u), rad=2.9))
+    sel = (x < -7.7) & (z > 31.5) & (z < 41.5)
+    c, u, tip = axis(sel, 7.7, 8.6, (-1, 0, 0))
+    B = c + u * (-6.2 - c[0]) / u[0]
+    digits.append(dict(name="thumb", B=B, u=u, L=float((tip - B) @ u), rad=3.1))
+    Lmid = digits[1]["L"]
+    def perp(v, u):
+        v = np.array(v, float); v = v - (v @ u) * u; return v / np.linalg.norm(v)
+    for d in digits:
+        d["n"] = perp((0.55, -1, 0) if d["name"] == "thumb" else (0, -1, 0), d["u"])
+        d["lat"] = perp((1, 0, 0), d["u"])
+    decimate(ob, 4000)
+    smooth(ob)
+    co0 = coords(ob).astype(np.float64); n = len(co0)
+    best = np.full(n, -1); bestd = np.full(n, 1e9); sv = np.zeros(n)
+    for j, d in enumerate(digits):
+        r = co0 - d["B"]; s_ = r @ d["u"]; pp = np.linalg.norm(r - np.outer(s_, d["u"]), axis=1)
+        ok = (s_ > -0.3) & (pp < d["rad"] + 1.2) & (pp < bestd)
+        best[ok] = j; bestd[ok] = pp[ok]; sv[ok] = s_[ok]
+    wt = np.zeros(n)
+    for j, d in enumerate(digits):
+        m = best == j
+        wt[m] = np.clip((d["rad"] + 1.2 - bestd[m]) / 1.7, 0, 1) * np.clip((sv[m] + 0.3) / 0.8, 0, 1)
+    def bend(P, d, ang, nv):
+        if abs(ang) < 1e-6: return P
+        k = ang / d["L"]; R = 1 / k
+        r = P - d["B"]; s_ = np.maximum(r @ d["u"], 0); w = r @ nv
+        side = r - np.outer(r @ d["u"], d["u"]) - np.outer(w, nv)
+        phi = s_ * k; C = d["B"] + R * nv
+        out = C + (R - w)[:, None] * (-np.cos(phi)[:, None] * nv + np.sin(phi)[:, None] * d["u"]) + side
+        out[(r @ d["u"]) < 0] = P[(r @ d["u"]) < 0]
+        return out
+    def posed(curls, waves=None):
+        co = co0.copy()
+        for j, d in enumerate(digits):
+            m = best == j
+            if not m.any(): continue
+            b = co0[m]
+            if waves and waves[j]: b = bend(b, d, waves[j], d["lat"])
+            b = bend(b, d, curls[j] * (THUMB if d["name"] == "thumb" else FIST * d["L"] / Lmid), d["n"])
+            co[m] = co0[m] + (b - co0[m]) * wt[m][:, None]
+        return co
+    # lying palm up: fingers (+Z) to +Y (glTF -Z), the palm (-Y) up; the palm's middle at the origin; in board units
+    M = np.array(Matrix.Rotation(-math.pi / 2, 4, 'X'))[:3, :3] * UNIT
+    put = lambda co: (co - PALM) @ M.T
+    set_coords(ob, put(co0))
+    ao = bake_ao(ob, 6.0)
+    paint(ob, np.outer(0.35 + 0.65 * ao, (0.97, 0.58, 0.12)))
+    vertex_material(ob, 0.34, name='rubber')
+    only(ob)
+    ob.shape_key_add(name='Basis')
+    shapes = {'fist': posed([1.0] * 5), 'spread': posed([-0.16] * 5),
+              'wig_s': posed([0.0] * 5, [0.26 * math.cos(0.9 * j) for j in range(4)] + [0.14 * math.cos(1.4)]),
+              'wig_c': posed([0.0] * 5, [-0.26 * math.sin(0.9 * j) for j in range(4)] + [0.14 * math.sin(1.4)])}
+    for k, co in shapes.items():
+        sk = ob.shape_key_add(name=k)
+        sk.data.foreach_set("co", np.ascontiguousarray(put(co), np.float32).ravel())
+    w = put(WRIST[None])[0]
+    json.dump({"wrist": [round(float(w[0]), 3), round(float(w[2]), 3), round(float(-w[1]), 3)]}, open(os.path.join(OUT, 'hand.json'), 'w'))
+    print("HAND verts", n, "wrist", w.round(2))
+    export(os.path.join(OUT, 'hand.glb'), ob, morph=True)
+
+
+# ---------------------------------------------------------------- the Water Bearer: light blue water jelly, its face painted in
+def bear():
+    sc = reset()
+    bpy.ops.wm.stl_import(filepath=os.path.join(SRC, 'water_bearer', 'water_bearer_meshy.stl'))
+    ob = bpy.context.selected_objects[0]; ob.name = 'bear'
+    bake_transform(ob)
+    co = coords(ob)
+    lo_, hi_ = co.min(0), co.max(0)
+    foot = np.array(((lo_[0] + hi_[0]) / 2, (lo_[1] + hi_[1]) / 2, lo_[2]))
+    R = float(np.sqrt(((co[:, :2] - foot[:2]) ** 2).sum(1)).max()); HT = float(hi_[2] - lo_[2])
+    el = math.radians(46)                                # tools/blender/water_bearer.py's frame: 128 px across SPAN units, 0.34 board units a px
+    SPAN = 2 * max(R * 1.06, (R * math.sin(el) + HT * math.cos(el)) * 0.62)
+    UNIT = 128 * 0.34 / SPAN
+    decimate(ob, 6000)
+    smooth(ob)
+    loc = coords(ob)
+    EYES = [(-10.0, 27.5, 2.5, 3.2), (5.3, 26.5, 2.5, 3.1)]   # its face, as water_bearer.py paints it
+    MUZZLE, NOSE, FRONT = (-2.8, 22.3, 6.0, 4.8), (-3.0, 24.1, 2.5, 1.7), -24.0
+    def ell(e, grow=1.0, soft=0.14):
+        k = np.sqrt(((loc[:, 0] - e[0]) / (e[2] * grow)) ** 2 + ((loc[:, 2] - e[1]) / (e[3] * grow)) ** 2)
+        return np.clip((1 + soft - k) / (2 * soft), 0, 1) * (loc[:, 1] < FRONT)
+    eye = np.maximum.reduce([ell(e, 1.2) for e in EYES])
+    glint = np.maximum.reduce([ell((e[0] - 1.0, e[1] + 1.5, 0.85, 0.95), soft=0.3) for e in EYES])
+    nose = ell(NOSE); muz = ell(MUZZLE) * (1 - nose); dark = np.maximum(eye, nose)
+    body, pale, ink = np.array((0.22, 0.63, 1.0)), np.array((0.94, 0.99, 1.0)), np.array((0.05, 0.1, 0.23))
+    rgb = body + (pale - body) * muz[:, None]
+    rgb = rgb + (ink - rgb) * dark[:, None]
+    rgb = rgb + (1 - rgb) * glint[:, None]
+    M = np.array(Matrix.Rotation(math.pi, 4, 'Z'))[:3, :3] * UNIT   # facing -Y in the file: turned to face +Y (glTF -Z)
+    set_coords(ob, (loc - foot) @ M.T)
+    paint(ob, rgb)
+    em = (1 - dark) * (1 - 0.4 * muz) * (1 - glint)      # how much it glows: the jelly, not its eyes or nose
+    a = ob.data.attributes.new("_em", 'FLOAT', 'POINT'); a.data.foreach_set("value", em.astype(np.float32))
+    vertex_material(ob, 0.16, name='jelly')
+    json.dump({"height": round(HT * UNIT, 3), "unit": round(UNIT, 4)}, open(os.path.join(OUT, 'bear.json'), 'w'))
+    print("BEAR verts", len(loc), "unit", round(UNIT, 4), "height", round(HT * UNIT, 2))
+    export(os.path.join(OUT, 'bear.glb'), ob)
 
 
 for n in WANT:

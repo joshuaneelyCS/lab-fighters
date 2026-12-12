@@ -330,11 +330,11 @@ if (want(7)) {
 
 // ---------- 8. the 3D arena: a real scene through the game's own camera; the models where the board says, casting real shadows ----------
 if (want(8)) {
-  {                               // a regular game never fetches it
+  {                               // a regular game is seen through the 15° camera; a headless run like this one keeps the 2D stand-in unless it asks (?a3)
     const t = await open();
     await E(t.page, () => LF.step(0.5));
-    const r = await E(t.page, () => ({ a3: LF.arena3d(), script: !!document.querySelector('script[src^="js/arena3d.js"]'), cv3: !!document.getElementById('cv3'), cam: LF.cam.mode }));
-    check('outside the playtest the 3D arena is never fetched: regular matches are drawn as before', !r.a3.want && !r.script && !r.cv3 && r.cam === 'top', r);
+    const r = await E(t.page, () => ({ a3: LF.arena3d(), script: !!document.querySelector('script[src^="js/arena3d.js"]'), cv3: !!document.getElementById('cv3'), cam: LF.cam.mode, deg: LF.cam.deg }));
+    check('regular matches are seen at the 15° tilt; a headless run doesn\'t fetch the 3D arena unless it asks (tests/arena-3d.test.mjs does)', !r.a3.want && !r.script && !r.cv3 && r.cam === 'tilt' && Math.round(r.deg) === 15, r);
     await t.context.close();
   }
   const t = await playtest();

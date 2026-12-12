@@ -15,12 +15,19 @@
 //                                       floor: {cv, x, y, w, h} the floor's picture and the board rect it covers,
 //                                       bg: {cv, key} or null, a picture behind it all (the chamber), things: [thing, ...]}
 //   thing: {key (anything, the same object each frame), m: model name, x, y, z, yaw (radians, clockwise seen from above, 0 = facing
-//           up the board), s: scale (board units per model unit) or sc: [sx, sy, sz], pose: the rig's own, tint: [r, g, b, a] (its
-//           colour drawn toward rgb by a), glow: [r, g, b] added light, alpha: 0-1}
+//           up the board), pitch (its front tipped up), roll (leaning to its right), s: scale (board units per model unit) or
+//           sc: [sx, sy, sz] (across, up, front to back), pose: the rig's own, tint: [r, g, b, a] (its colour drawn toward rgb by a),
+//           glow: [r, g, b] added light, light: how bright its own lights are (1 as made), seam: how bright its glowing parts are,
+//           alpha: 0-1}
+//   Some things are made here rather than loaded: an arm (a rubber hand's stretchy arm: pts, its curve's four control points in
+//   board units [x, y, z], and r, its thickness), a socket (the metal ring it comes out of) and the gate (the striped wall across
+//   the middle as a match starts: x, y the middle of its foot's front edge, w, h, d its size, face and top: canvases its front and
+//   top show (the game paints them; faceKey changes when the face does), lamp: [r, g, b] its warning lamps, alpha).
 import {
   WebGLRenderer, Scene, Camera, Object3D, Box3, Mesh, PlaneGeometry, MeshBasicMaterial, ShadowMaterial, CanvasTexture,
   DirectionalLight, HemisphereLight, PMREMGenerator, Matrix4, Vector3, Quaternion, Color, SRGBColorSpace, LinearFilter,
-  ClampToEdgeWrapping, NeutralToneMapping, PCFShadowMap, DoubleSide
+  ClampToEdgeWrapping, NeutralToneMapping, PCFShadowMap, DoubleSide, FrontSide, BufferGeometry, BufferAttribute,
+  MeshStandardMaterial, CylinderGeometry, TorusGeometry, Group, BoxGeometry, SphereGeometry
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -98,7 +105,17 @@ function prepare(name, root) {        // a model as loaded: cast and catch shado
     o.castShadow = true; o.receiveShadow = true;
     o.frustumCulled = false;          // skinned: its bones move it beyond its resting bounds
     const m = o.material;
-    if (o.geometry.attributes._em) {
+    if (name === 'bear') {            // water jelly: see-through in the middle, glowing pale toward its edges, its eyes solid and dark
+      m.transparent = true; m.opacity = 0.9; m.side = FrontSide; m.roughness = 0.14; m.depthWrite = true;
+      m.onBeforeCompile = sh => {
+        sh.uniforms.uSeam = m.userData.seam = m.userData.seam || { value: new Color(0, 0, 0) };
+        sh.vertexShader = 'attribute float _em;\nvarying float vEm;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvEm = _em;');
+        sh.fragmentShader = 'uniform vec3 uSeam;\nvarying float vEm;\n' + sh.fragmentShader
+          .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat rim = pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.0);\ntotalEmissiveRadiance += uSeam * vEm * (0.25 + 0.75 * rim);')
+          .replace('#include <alphatest_fragment>', '#include <alphatest_fragment>\nfloat rimA = pow(1.0 - abs(dot(normalize(vNormal), normalize(vViewPosition))), 2.0), a0 = diffuseColor.a;\ndiffuseColor.a = mix(min(1.0, a0 / 0.9), a0 * (0.86 + 0.14 * rimA), vEm);');
+      };
+      m.customProgramCacheKey = () => 'jelly';
+    } else if (o.geometry.attributes._em) {
       m.side = DoubleSide;
       m.onBeforeCompile = sh => {
         sh.uniforms.uSeam = m.userData.seam = m.userData.seam || { value: new Color(0, 0, 0) };
@@ -112,16 +129,18 @@ function prepare(name, root) {        // a model as loaded: cast and catch shado
 }
 
 function instance(name) {            // a copy of a model of its own (its own materials, so it can be tinted or fade alone)
+  if (MADE[name]) { const root = MADE[name].make(), hold = new Object3D(); hold.add(root); scene.add(hold); return { name, hold, root, mats: [], seen: 0, made: MADE[name] }; }
   const t = tpl[name]; if (!t) return null;
   const root = cloneSkinned(t.root), mats = [];
   root.traverse(o => {
     if (!o.isMesh) return;
     const m0 = o.material, m = m0.clone();
     if (m0.userData.seam !== undefined || o.geometry.attributes._em) { m.onBeforeCompile = m0.onBeforeCompile; m.customProgramCacheKey = m0.customProgramCacheKey; m.userData = { seam: { value: new Color(0, 0, 0) } }; }
-    o.material = m; mats.push({ m, color: m.color.clone(), emissive: m.emissive ? m.emissive.clone() : null });
+    o.material = m; mats.push({ m, color: m.color.clone(), emissive: m.emissive ? m.emissive.clone() : null, ei: m.emissiveIntensity == null ? 1 : m.emissiveIntensity, tr: m.transparent, op: m.opacity });
   });
   const hold = new Object3D(); hold.add(root);
-  const inst = { name, hold, root, mats, bones: null, seen: 0 };
+  const inst = { name, hold, root, mats, bones: null, seen: 0, morph: null };
+  root.traverse(o => { if (o.morphTargetDictionary && !inst.morph) inst.morph = o; });
   if (name === 'crawler') inst.bones = rigBones(root);
   scene.add(hold);
   return inst;
@@ -198,7 +217,89 @@ function bombPose(inst, p, t) {
   } else if (inst.squash) inst.squash.matrix.identity();
 }
 
-const POSE = { crawler: crawlerPose, bomb: bombPose };
+// The Rubber Hand: pose {fist: 0-1 its fingers closed, spread: 0-1 splayed wide, ws, wc: the idle wriggle (sin and cos of its phase)}
+function handPose(inst, p) {
+  const m = inst.morph; if (!m) return;
+  const d = m.morphTargetDictionary, w = m.morphTargetInfluences;
+  w[d.fist] = p.fist || 0; w[d.spread] = p.spread || 0; w[d.wig_s] = p.ws || 0; w[d.wig_c] = p.wc || 0;
+}
+
+const POSE = { crawler: crawlerPose, bomb: bombPose, hand: handPose };
+
+// ---------------------------------------------------------------- things made here: the rubber hand's arm and socket
+const ARM_N = 20, ARM_M = 10;           // lengthwise and round
+const MADE = {
+  arm: {
+    make() {
+      const n = (ARM_N + 1) * (ARM_M + 1), g = new BufferGeometry(), idx = [];
+      g.setAttribute('position', new BufferAttribute(new Float32Array(n * 3), 3));
+      g.setAttribute('normal', new BufferAttribute(new Float32Array(n * 3), 3));
+      for (let i = 0; i < ARM_N; i++) for (let j = 0; j < ARM_M; j++) {
+        const a = i * (ARM_M + 1) + j, b = a + ARM_M + 1;
+        idx.push(a, b, a + 1, b, b + 1, a + 1);
+      }
+      g.setIndex(idx);
+      const mesh = new Mesh(g, new MeshStandardMaterial({ color: new Color().setRGB(0.94, 0.54, 0.19, SRGBColorSpace), roughness: 0.36 }));
+      mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
+      return mesh;
+    },
+    pose(I, t) {                    // a tube along the curve through t.pts (board units), t.r thick, thinning a little toward the hand
+      const q = t.pts.map(p => new Vector3(p[0], p[2], p[1])), g = I.root.geometry, P = g.attributes.position.array, N = g.attributes.normal.array;
+      const at = (u, o) => { const v = 1 - u; return o.set(0, 0, 0).addScaledVector(q[0], v * v * v).addScaledVector(q[1], 3 * v * v * u).addScaledVector(q[2], 3 * v * u * u).addScaledVector(q[3], u * u * u); };
+      const c = new Vector3(), c2 = new Vector3(), tan = new Vector3(), side = new Vector3(), up = new Vector3(), ref = new Vector3();
+      for (let i = 0; i <= ARM_N; i++) {
+        const u = i / ARM_N;
+        at(u, c); at(Math.min(1, u + 0.01), c2); tan.subVectors(c2, c); if (u >= 1) { at(0.99, c2); tan.subVectors(c, c2); }
+        tan.normalize();
+        ref.set(0, 1, 0); if (Math.abs(tan.y) > 0.9) ref.set(1, 0, 0);
+        side.crossVectors(tan, ref).normalize(); up.crossVectors(side, tan).normalize();
+        const r = t.r * (1.12 - 0.22 * u);
+        for (let j = 0; j <= ARM_M; j++) {
+          const a = j / ARM_M * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), k = (i * (ARM_M + 1) + j) * 3;
+          const nx = side.x * ca + up.x * sa, ny = side.y * ca + up.y * sa, nz = side.z * ca + up.z * sa;
+          N[k] = nx; N[k + 1] = ny; N[k + 2] = nz;
+          P[k] = c.x + nx * r; P[k + 1] = c.y + ny * r; P[k + 2] = c.z + nz * r;
+        }
+      }
+      g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true;
+    },
+  },
+  socket: {
+    make() {                        // a dark metal collar on the floor with a bright rim
+      const grp = new Group(), metal = new MeshStandardMaterial({ color: new Color().setRGB(0.23, 0.25, 0.29, SRGBColorSpace), metalness: 0.55, roughness: 0.42 });
+      const body = new Mesh(new CylinderGeometry(8.5, 10, 3.2, 28), metal); body.position.y = 1.6;
+      const rim = new Mesh(new TorusGeometry(8.2, 1.15, 10, 28), new MeshStandardMaterial({ color: new Color().setRGB(0.55, 0.58, 0.61, SRGBColorSpace), metalness: 0.7, roughness: 0.3 }));
+      rim.rotation.x = Math.PI / 2; rim.position.y = 3.2;
+      for (const o of [body, rim]) { o.castShadow = o.receiveShadow = true; grp.add(o); }
+      return grp;
+    },
+  },
+};
+MADE.gate = {
+  make() {
+    const grp = new Group(), dark = new MeshStandardMaterial({ color: new Color().setRGB(0.12, 0.12, 0.14, SRGBColorSpace), roughness: 0.6 });
+    const face = new MeshStandardMaterial({ roughness: 0.55, transparent: true }), top = new MeshStandardMaterial({ roughness: 0.5, transparent: true });
+    const body = new Mesh(new BoxGeometry(1, 1, 1), [dark, dark, top, dark, face, dark]); body.name = 'body';
+    const steel = new MeshStandardMaterial({ color: new Color().setRGB(0.36, 0.4, 0.44, SRGBColorSpace), metalness: 0.5, roughness: 0.4, transparent: true });
+    const posts = [0, 1].map(() => new Mesh(new BoxGeometry(1, 1, 1), steel));
+    const lamps = [0, 1].map(() => new Mesh(new SphereGeometry(3.6, 16, 10), new MeshBasicMaterial({ transparent: true, toneMapped: false })));
+    for (const o of [body, ...posts]) { o.castShadow = o.receiveShadow = true; grp.add(o); }
+    lamps.forEach(o => grp.add(o));
+    grp.userData = { body, posts, lamps, face, top, dark, steel };
+    return grp;
+  },
+  pose(I, t) {
+    const U = I.root.userData, a = t.alpha == null ? 1 : t.alpha, h = Math.max(0.01, t.h);
+    I.hold.position.set(t.x, 0, t.y); I.hold.rotation.set(0, 0, 0); I.hold.scale.setScalar(1);
+    U.body.scale.set(t.w, h, t.d); U.body.position.set(0, h / 2, -t.d / 2);
+    if (I.faceKey !== t.faceKey) { U.face.map = texFor(t.face, U.face.map); U.face.needsUpdate = !I.faceKey; I.faceKey = t.faceKey; }
+    if (!U.top.map) { U.top.map = texFor(t.top, null); U.top.needsUpdate = true; }
+    U.posts.forEach((p, k) => { p.scale.set(12, h + 5, t.d + 2); p.position.set((k ? 1 : -1) * (t.w / 2 - 6), (h + 5) / 2, -t.d / 2); });
+    U.lamps.forEach((l, k) => { l.position.set((k ? 1 : -1) * (t.w / 2 - 6), h + 8, -t.d / 2); l.material.color.setRGB(t.lamp[0], t.lamp[1], t.lamp[2], SRGBColorSpace); l.material.opacity = a; });
+    for (const m of [U.face, U.top, U.dark, U.steel]) { m.transparent = a < 1; m.opacity = a; }
+  },
+};
+const SEAM = { crawler: [0.55, 0.95, 0.12], bear: [0.5, 0.88, 1.0] };   // the colour each model's glowing parts glow
 
 // ---------------------------------------------------------------- the camera: js/camera.js's own
 function aim(c) {
@@ -230,17 +331,24 @@ function draw(f) {
     if (I && I.name !== t.m) { scene.remove(I.hold); I = null; }
     if (!I) { I = instance(t.m); if (!I) continue; live.set(t.key, I); }
     I.seen = stamp; I.hold.visible = true;
+    if (I.made) {                     // made here: placed by its own points
+      if (I.made.pose) I.made.pose(I, t);
+      else { I.hold.position.set(t.x, t.z || 0, t.y); I.hold.rotation.set(0, -(t.yaw || 0), 0); I.hold.scale.setScalar(t.s || 1); }
+      continue;
+    }
     I.hold.position.set(t.x, t.z || 0, t.y);
-    I.hold.rotation.set(0, -(t.yaw || 0), 0);
+    I.hold.rotation.set(t.pitch || 0, -(t.yaw || 0), -(t.roll || 0), 'YXZ');
     if (t.sc) I.hold.scale.set(t.sc[0], t.sc[1], t.sc[2]); else I.hold.scale.setScalar(t.s || 1);
     if (POSE[t.m]) POSE[t.m](I, t.pose || {}, t);
+    const sc = SEAM[t.m] || SEAM.crawler;
     for (const q of I.mats) {
       q.m.color.copy(q.color); if (t.tint && t.tint[3] > 0) q.m.color.lerp(_c.setRGB(t.tint[0], t.tint[1], t.tint[2], SRGBColorSpace), t.tint[3]);
       if (q.emissive) { q.m.emissive.copy(q.emissive); if (t.glow) q.m.emissive.add(_c.setRGB(t.glow[0], t.glow[1], t.glow[2], SRGBColorSpace)); }
-      if (q.m.userData.seam) q.m.userData.seam.value.setRGB(0.55, 0.95, 0.12, SRGBColorSpace).multiplyScalar(t.seam == null ? 0.55 : t.seam);
-      const a = t.alpha == null ? 1 : t.alpha;
-      if ((a < 1) !== q.m.transparent) { q.m.transparent = a < 1; q.m.needsUpdate = true; }
-      q.m.opacity = a;
+      q.m.emissiveIntensity = q.ei * (t.light == null ? 1 : t.light);
+      if (q.m.userData.seam) q.m.userData.seam.value.setRGB(sc[0], sc[1], sc[2], SRGBColorSpace).multiplyScalar(t.seam == null ? 0.55 : t.seam);
+      const a = t.alpha == null ? 1 : t.alpha, tr = q.tr || a < 1;
+      if (tr !== q.m.transparent) { q.m.transparent = tr; q.m.needsUpdate = true; }
+      q.m.opacity = q.op * a;
     }
   }
   for (const [k, I] of live) if (I.seen !== stamp) { scene.remove(I.hold); live.delete(k); }
@@ -254,6 +362,7 @@ function project(x, y, z = 0) {       // where a board point lands on the canvas
   return { x: (v.x + 1) / 2 * c.width, y: (1 - v.y) / 2 * c.height };
 }
 function size(name) { const t = tpl[name]; return t ? t.size : [1, 1, 1]; }   // a model's extent along x, up and z, in its own units
+function has(name) { return !!(tpl[name] || MADE[name]); }   // whether it has such a model
 function tip(key) {                  // the bomb's fuse cap where it is now (board units: x, y, z up), or null when it's round the back
   const I = live.get(key), t = I && tpl[I.name]; if (!t || !t.top) return null;
   I.hold.updateMatrixWorld(true);
@@ -266,5 +375,5 @@ function info() {
     things: [...live.values()].map(I => I.name) };
 }
 
-window.LFArena3D = { start, draw, project, info, size, tip, get ready() { return ready; }, get error() { return err; },
+window.LFArena3D = { start, draw, project, info, size, tip, has, get ready() { return ready; }, get error() { return err; },
   set shadows(on) { if (sun) sun.castShadow = !!on; }, get shadows() { return !!(sun && sun.castShadow); } };   // shadows: off only to test them
