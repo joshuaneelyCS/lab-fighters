@@ -1120,6 +1120,7 @@ const C = {
   xMin: 0.07, xBend: 0.2, xWait: 0.8,                  // X (Acid Crawler): each stroke's length (fraction of width), how far it may curve, how long (s) the first stroke waits for the second
   zLegs: 0.3, zTilt: 32, zStraight: 0.16,              // Z (Lithium Battery): its top and bottom strokes against its slant (across), how far they may lean from level (degrees), how straight each stroke must be
   dissolve: 0.8, pudMax: 1500,                         // seconds a Salt Ninja Star must fly in water to dissolve and ionize it; the most puddles kept (water stays all game)
+  gate: 5, gateT: 14, gateH: 15,                       // the striped wall across the middle as a match starts: seconds it stands while both sides set up (the last three beep), its thickness and height
   aspectMin: 0.4, aspectMax: 0.75,
   reactMin: 0.28, reactMax: 0.5, botBlock: 0.5, botGuard: 0.25, botGapMin: 1.4, botGapMax: 2.8, botPen: 1.1, botWallErr: 10, botCrawl: 0.35, botHunt: 0.6, botHand: 0.22, botBall: 0.3, botLaser: 0.14, botMirror: 0.7, botBear: 0.6
 };
@@ -1466,6 +1467,7 @@ function reset(seed) {
   G = {t: 0, phase: 'play', winner: null, ko: 0, p: side('p'), b: side('b'), shots: [], acids: [], melts: [], crawlers: [], hands: [], lasers: [], mirrors: [], beams: [], bears: [], puds: [], cells: [], bolts: [], xp: {p: null, b: null}, fx: [], rings: [], texts: [], inks: [],
     shake: 0, stop: 0, nid: 1, bot: {next: 1.4 + rr(0, 0.5), pen: null, lastX: null, easy: false, deck: {crawler: !!ob.own.crawler, hand: !!ob.own.hand, ball: !!ob.own.ball, laser: !!ob.own.laser, mirror: !!ob.own.mirror, bear: !!ob.own.bear, battery: !!ob.own.battery}}, log: []};   // the bot uses the battery only to power its cannons
   if (PR) G.bot.sk = PR;                       // practice keeps its bot through rematches
+  G.gate = SB || T.mode && !tMatch() ? 0 : C.gate; G.gup = 0; G.gdown = null;   // every match starts behind the striped wall (the lessons don't): seconds left, since it rose, since it dropped
   G.p.lv = Object.assign({}, ob.lvl);         // your upgrades apply in every match
   G.p.max = G.p.hp = myHp(); G.b.max = G.b.hp = foeHp();   // and so does your level's health
   if (SB) { G.bot.sk = SB.sk; G.bot.deck = Object.assign({}, SB.foe); G.b.lv = Object.assign({}, ob.lvl); }   // the Sandbox's bot: only the cards you gave it, at your levels
@@ -1477,7 +1479,14 @@ function reset(seed) {
   const b = $('banner'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
 }
 function log(type, o) { G.log.push(Object.assign({type, t: +G.t.toFixed(3)}, o)); if (G.log.length > 600) G.log.shift(); }
-const half = f => f.side === 'p' ? [H / 2 + 6, H - C.base - 8] : [C.base + 8, H / 2 - 6];
+const half = f => { const m = G && G.gate > 0 ? C.gateT / 2 + 6 : 6; return f.side === 'p' ? [H / 2 + m, H - C.base - 8] : [C.base + 8, H / 2 - m]; };   // where f may set things down (clear of the striped wall while it stands)
+function gateCut(own, y, ey, r) {   // while the striped wall stands: how much (0..1) of a move by ey keeps a thing of own's (radius r) on its own side of it
+  if (!(G.gate > 0) || !ey) return 1;
+  const s = own === 'p' ? 1 : -1;
+  if (s * ey > 0) return 1;         // heading away from the middle
+  const room = s * (y - H / 2) - C.gateT / 2 - r;
+  return room <= 0 ? 0 : Math.min(1, room / Math.abs(ey));
+}
 const barrierY = f => f.side === 'p' ? H - C.base : C.base;
 const freeSlot = f => f.slots.findIndex(o => !o);
 const cooling = (f, card) => f.slots.find(o => o && o.card === card);   // one of each card at a time: a card waits out its own cooldown before it can be used again
@@ -1673,7 +1682,10 @@ function bearStep(b, dt, live) {  // it walks on (up and over walls, off the sid
   const K = CARDS.bear, w = wallUnder(b.x, b.y, K.size * 0.6);
   b.t += dt;
   if (b.st === 'walk') {
-    const v = K.speed * H * dt * (w ? K.climb : 1), q = goRound(b.x, b.y, b.ux, b.uy, K.size * 0.8, v, b);   // round any mirror in its way
+    let v = K.speed * H * dt * (w ? K.climb : 1);
+    const g = gateCut(b.own, b.y, b.uy * v, K.size * 0.6);
+    if (g < 1) { v *= g; b.t -= dt * (1 - g); }   // at the striped wall it waits (its walk not counted) until the wall drops
+    const q = goRound(b.x, b.y, b.ux, b.uy, K.size * 0.8, v, b);   // round any mirror in its way
     b.x = q.x; b.y = q.y; b.walk += v;
     if (b.x < K.size && b.ux < 0 || b.x > C.W - K.size && b.ux > 0) { b.ux = -b.ux; b.x = clamp(b.x, K.size, C.W - K.size); }   // the arena's side: it turns back
     if (!w && (b.drip += v) >= K.drip) { b.drip = 0; splashPud(b.x + fr(-1.5, 1.5), b.y + fr(-1, 1), b.own, b.wet * fr(0.85, 1.15), b); }   // a puddle on the floor behind it
@@ -1859,8 +1871,9 @@ function cellStep(dt, live) {       // lightning fades; ionized water crackles; 
 function laserStep(c, dt, live) { // charging: when the charge is full the host fires it (not while a crawler is eating it)
   if (c.st !== 'charge' || gnawOf(c)) return;
   c.t += dt;
+  if (G.gate > 0) c.t = Math.min(c.t, CARDS.laser.charge);   // full while the striped wall stands: it fires the moment the wall drops
   if (rnd() < dt * 26 * clamp(c.t / CARDS.laser.charge, 0.2, 1)) { const a = fr(0, 6.28), r = fr(20, 34); spawn({kind: 'drop', col: EL.laser.main, x: c.x + Math.cos(a) * r, y: c.y + Math.sin(a) * r, vx: -Math.cos(a) * r * 3, vy: -Math.sin(a) * r * 3, drag: 1, life: 0.3, size: fr(1.2, 2.2)}); }
-  if (net.role !== 'guest' && live && c.t >= CARDS.laser.charge) fire(c);
+  if (net.role !== 'guest' && live && !(G.gate > 0) && c.t >= CARDS.laser.charge) fire(c);
 }
 function beamHits(x0, y0, ux, uy, len, hw, skip) {   // everything a beam from (x0, y0) along (ux, uy) would touch within len, nearest first (judged by its width), and where it leaves the arena
   const ex = ux * len, ey = uy * len, out = [];
@@ -2102,12 +2115,16 @@ function crawlStep(c, dt, live) {
   if (c.volt && c.st !== 'cell' && Math.random() < dt * 6) { const p = crawlPos(c); spawn({kind: 'spark', x: p.x + fr(-10, 10), y: p.y - fr(6, 22), life: fr(0.08, 0.18), size: fr(3, 5.5), rot: fr(0, 6.28), col: Math.random() < 0.6 ? EL.battery.main : '#ffffff'}); }   // charged: it crackles
   if (c.st === 'idle') return;    // waiting to be sent: it walks nowhere, but whatever reaches it still meets it
   if (net.role === 'guest') {     // the host's phone decides what it meets
-    if (c.st === 'crawl') { const v = K.speed * H * dt, q = goRound(c.x, c.y, c.ux || 0, c.uy == null ? c.dir : c.uy, K.size * 0.8, v, c); if (q.round) { c.x = q.x; c.y = q.y; c.walk = (c.walk || 0) + v; } else crawlMove(c, v); }
+    if (c.st === 'crawl') {
+      const ux = c.ux || 0, uy = c.uy == null ? c.dir : c.uy, v = K.speed * H * dt * gateCut(c.own, c.y, uy * K.speed * H * dt, K.size), q = goRound(c.x, c.y, ux, uy, K.size * 0.8, v, c);
+      if (q.round) { c.x = q.x; c.y = q.y; c.walk = (c.walk || 0) + v; } else crawlMove(c, v);
+    }
     return;
   }
   if (!live) return;
   if (c.st === 'crawl') {
-    const v = K.speed * H * dt, ux = c.ux || 0, uy = c.uy == null ? c.dir : c.uy, ex = ux * v, ey = uy * v;
+    const ux = c.ux || 0, uy = c.uy == null ? c.dir : c.uy, v = K.speed * H * dt * gateCut(c.own, c.y, uy * K.speed * H * dt, K.size), ex = ux * v, ey = uy * v;
+    if (!v) return;               // the striped wall: it waits against it until it drops
     const rd = goRound(c.x, c.y, ux, uy, K.size * 0.8, v, c);
     if (rd.round) { c.x = rd.x; c.y = rd.y; c.walk = (c.walk || 0) + v; return; }   // a mirror across its way: it isn't food, so it steps round it
     let tt = Infinity, hw = null;
@@ -3067,8 +3084,21 @@ function entry(y0, y1, lo, hi) {   // first moment (0..1) a vertical sweep y0→
   if (y1 < y0) return y0 > hi && y1 <= hi ? (y0 - hi) / (y0 - y1) : Infinity;
   return Infinity;
 }
+function gateStep(dt) {           // the striped wall: it stands while both sides set up, beeps the last three seconds, then drops into the floor
+  if (!(G.gate > 0)) { G.gdown += dt; return; }
+  G.gup += dt;
+  if (G.phase !== 'play') return;   // a duel's board still waiting for the other phone: so does the wall
+  const g0 = G.gate; G.gate = Math.max(0, g0 - dt);
+  for (const n of [3, 2, 1]) if (g0 > n && G.gate <= n) { sfx('beep'); buzz(12); log('beep', {n}); }
+  if (G.gate) return;
+  G.gdown = 0; G.shake = Math.max(G.shake, 4);   // down it goes: everything waiting against it crosses now
+  for (let i = 0; i < 18; i++) spawn({kind: 'dust', x: fr(0, C.W), y: H / 2 + fr(-4, 9), vx: fr(-25, 25), vy: fr(-30, 30), drag: 2, life: fr(0.5, 0.9), size: fr(8, 14)});
+  say(C.W / 2, H * 0.62, 'Go!', SIDE.p.text, 32); sfx('gate'); buzz(35);
+  log('gate', {});
+}
 function update(dt, rdt) {
   G.t += dt;
+  if (G.gate > 0 || G.gdown != null) gateStep(dt);
   if (T.mode && T.freeze) { tutTick(dt); fxStep(dt); return; }   // a lesson stopped time: only the effects, your drawing and the guide go on
   const live = G.phase === 'play';
   for (const s of ['p', 'b']) {   // half an X that nothing crossed in time
@@ -3103,8 +3133,9 @@ function update(dt, rdt) {
   }
   for (const d of G.shots) {
     if (d.staged) { if (live && net.role !== 'guest') stagedTouch(d); continue; }   // waiting to be flicked: it moves nowhere, but whatever reaches it still meets it
-    if (net.role === 'guest' && d.cv && !d.staged && d.held == null) curveStep(d, Math.hypot(d.vx, d.vy) * dt);
-    const what = net.role === 'guest' ? (d.held != null ? d.ht = (d.ht || 0) + dt : (d.x += (d.vx || 0) * dt, d.y += d.vy * dt), null) : fly(d, dt, live);
+    const gd = net.role === 'guest' && d.held == null ? dt * gateCut(d.own, d.y, (d.vy || 0) * dt, d.el === 'ball' ? CARDS.ball.r : C.shotR) : dt;   // on the guest's phone too the striped wall holds it
+    if (net.role === 'guest' && d.cv && !d.staged && d.held == null) curveStep(d, Math.hypot(d.vx, d.vy) * gd);
+    const what = net.role === 'guest' ? (d.held != null ? d.ht = (d.ht || 0) + dt : (d.x += (d.vx || 0) * gd, d.y += d.vy * gd), null) : fly(d, dt, live);
     if (net.role === 'guest' && d.held != null && d.sw) { const p = swingAt(d.sw, d.ht); d.x = p.x; d.y = p.y; }   // round the hand's loop
     if (net.role === 'guest' && d.el === 'ball' && d.held == null) { const r = CARDS.ball.r; if (d.x < r && d.vx < 0 || d.x > C.W - r && d.vx > 0) { d.vx = -d.vx; d.x = clamp(d.x, r, C.W - r); } }   // until the host's next word   // on the guest's phone the host decides every hit
     const out = d.x < -C.starR || d.x > C.W + C.starR;
@@ -3162,6 +3193,7 @@ function firstSurface(x, y, ex, ey, own, R, last, live) {   // the first wall, e
 function fly(d, dt, live, on) {  // move one star or ball: the first thing in its path takes it. A star shatters on whatever it meets but a crawler, which it cuts through (on: flying on after one); a ball comes off walls and edges while it has bounces left
   if (d.staged) return null;      // a waiting one touches nothing
   if (d.held != null) return holdStep(d, dt);   // in a rubber hand's grip
+  if (G.gate > 0 && !(dt *= gateCut(d.own, d.y, d.vy * dt, d.el === 'ball' ? CARDS.ball.r : C.shotR))) return null;   // the striped wall: it waits against it, and flies on when it drops
   if (d.cv && !on) curveStep(d, Math.hypot(d.vx, d.vy) * dt);
   const ball = d.el === 'ball', R = ball ? CARDS.ball.r : C.shotR, ex = d.vx * dt, ey = d.vy * dt, L2 = ex * ex + ey * ey, foe = d.own === 'p' ? G.b : G.p;
   const s = firstSurface(d.x, d.y, ex, ey, d.own, R, d.last, live), RC = R + CARDS.crawler.size;
@@ -3209,7 +3241,7 @@ function stagedTouch(d) {          // a waiting star or ball meets the other sid
     d.dead = true; return;        // the two of them take each other out
   }
 }
-function goFx() { say(C.W / 2, H * 0.62, 'Go!', SIDE.p.text, 32); sfx('wall'); }
+function goFx() { if (G.gate > 0) { say(C.W / 2, H * 0.62, 'Set up!', SIDE.p.text, 28); sfx('tick'); return; } say(C.W / 2, H * 0.62, 'Go!', SIDE.p.text, 32); sfx('wall'); }   // a duel starts: behind the striped wall (its drop says Go!)
 function block(d, f, w) {         // a star meets one of f's walls: the wall takes its full damage. If that breaks it, the star loses the health the wall had left, and if it has any still it flies on (true)
   const x = d.x, dmg = d.dmg, had = w.hp;
   if (d.hp == null) d.hp = dmg;
@@ -4205,6 +4237,8 @@ function sfx(n, v = 0) {
     else if (n === 'shake') { tone('square', 120, 90, 0.18, 0.06); hiss(0.2, 0.25, 900, 500, 'bandpass', 2); }
     else if (n === 'open') [1320, 1760, 2350].forEach((f, i) => tone('sine', f, f * 1.01, 0.32, 0.07, i * 0.03));
     else if (n === 'tick') tone('sine', 880, 1100, 0.06, 0.06);
+    else if (n === 'beep') { tone('square', 880, 880, 0.14, 0.05); tone('sine', 880, 880, 0.16, 0.09); }   // the striped wall's countdown: 3, 2, 1
+    else if (n === 'gate') { tone('square', 1760, 1760, 0.42, 0.05); tone('sine', 1760, 1760, 0.48, 0.09); tone('sine', 70, 40, 0.45, 0.3); hiss(0.45, 0.32, 520, 120, 'lowpass', 0.9); }   // ...and the long high one as it drops into the floor
     else if (n === 'craft') { [660, 990].forEach((f, i) => tone('triangle', f, f, 0.16, 0.1, i * 0.08)); hiss(0.2, 0.12, 4000, 8000, 'highpass', 0.7, 0.1); }
     else if (n === 'up') [523, 659, 784, 1047, 1319].forEach((f, i) => tone('triangle', f, f, 0.2, 0.12, i * 0.07));
     else if (n === 'kitRise') { tone('sine', 420, 1260, 0.9, 0.05); tone('triangle', 840, 2520, 0.9, 0.025, 0.05); hiss(0.9, 0.1, 3000, 9000, 'highpass', 0.6); for (let i = 0; i < 6; i++) tone('sine', 2200 + i * 380, 2300 + i * 380, 0.09, 0.03, 0.12 + i * 0.12); }   // the light coming up
@@ -4284,6 +4318,50 @@ function drawCenter() {
     ctx.fillStyle = '#cfd9de'; rrect(ctx, x, c - 13, 9, 26, 3); ctx.fill();
     ctx.fillStyle = Math.sin(G.t * 5) > 0 ? SIDE.p.main : SIDE.b.main; ctx.fillRect(x + 3, c - 2, 3, 4);
   }
+}
+function gateUp() {               // how far the striped wall stands out of the floor: it pops up as the match starts and sinks when it drops (0: gone)
+  if (!G) return 0;
+  if (G.gate > 0) { const k = clamp(G.gup / 0.35, 0, 1) - 1; return 1 + 2.70158 * k * k * k + 1.70158 * k * k; }
+  if (G.gdown == null || G.gdown >= 0.4) return 0;
+  const k = G.gdown / 0.4; return 1 - k * k;
+}
+function drawGate() {             // the striped wall across the middle: yellow and black, a sign in the middle counting down, a warning lamp on each end
+  const up = gateUp(), W = C.W, c = H / 2, T2 = C.gateT / 2, h = C.gateH * up, foot = c + T2, top = c - T2 - h, near = c + T2 - h, P = 22;   // its top face runs from top to near, its front face from near to its foot
+  const n = Math.ceil(G.gate), since = n - G.gate, beep = G.gate > 0 && n <= 3 ? clamp(1 - since / 0.25, 0, 1) : 0, go = !(G.gate > 0);
+  ctx.save();
+  if (go) ctx.globalAlpha = clamp(up * 2.2, 0, 1);   // sinking: it fades into the floor as it goes
+  ctx.fillStyle = `rgba(28,42,49,${(0.2 * clamp(up, 0, 1)).toFixed(3)})`; ctx.fillRect(0, foot, W, 3 + 5 * clamp(up, 0, 1));   // its shadow on the floor
+  const face = (y0, y1, shade) => {   // hazard stripes, set by where they are so they run on round its edge
+    if (y1 - y0 < 0.3) return;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, y0, W, y1 - y0); ctx.clip();
+    ctx.fillStyle = '#f6c21a'; ctx.fillRect(0, y0, W, y1 - y0);
+    ctx.fillStyle = '#1f1f24'; ctx.beginPath();
+    for (let u = Math.floor(y0 / P) * P - P; u < W + y1 + P; u += P) { ctx.moveTo(u - y1, y1); ctx.lineTo(u + P / 2 - y1, y1); ctx.lineTo(u + P / 2 - y0, y0); ctx.lineTo(u - y0, y0); ctx.closePath(); }
+    ctx.fill();
+    if (shade) { ctx.fillStyle = `rgba(30,22,6,${shade})`; ctx.fillRect(0, y0, W, y1 - y0); }
+    ctx.restore();
+  };
+  face(near, foot, 0.32);          // the front, in its own shadow
+  face(top, near, 0);              // the top, in the light
+  ctx.fillStyle = 'rgba(255,255,255,.45)'; ctx.fillRect(0, top, W, 1.2);   // its far edge catches the light
+  ctx.fillStyle = 'rgba(255,240,190,.55)'; ctx.fillRect(0, near - 0.6, W, 1.2);   // and the edge between top and front
+  ctx.strokeStyle = 'rgba(31,31,36,.55)'; ctx.lineWidth = 1; ctx.strokeRect(-1, top, W + 2, foot - top);
+  for (const x of [0, W - 12]) {   // a steel post at each end, a warning lamp on top: red for the countdown, flashing with each beep; green as it drops
+    ctx.fillStyle = '#5b6770'; rrect(ctx, x, top - 5, 12, foot - top + 5, 2.5); ctx.fill();
+    ctx.fillStyle = '#8b98a2'; rrect(ctx, x, top - 5, 12, 6, 2.5); ctx.fill();
+    const lx = x + 6, ly = top - 6, col = go ? '#2fc25b' : G.gate > 3 ? (Math.sin(G.gup * 6) > 0 ? '#ffb020' : '#8a5a10') : beep > 0 ? '#ff3b30' : '#9c2a22';
+    if (go || beep > 0) { const a0 = ctx.globalAlpha; ctx.globalAlpha = a0 * (go ? 0.5 : beep * 0.55); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(lx, ly, 9, 0, 6.29); ctx.fill(); ctx.globalAlpha = a0; }
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(lx, ly, 3.6, 0, 6.29); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(lx - 1.1, ly - 1.1, 1.1, 0, 6.29); ctx.fill();
+  }
+  const s = 1 + 0.45 * beep * beep, pw = 60, ph = Math.max(6, foot - top + 6);   // the sign in the middle: SET UP, then 3, 2, 1, each popping with its beep
+  ctx.translate(W / 2, (top + foot) / 2); ctx.scale(s, s);
+  ctx.fillStyle = '#1f1f24'; rrect(ctx, -pw / 2, -ph / 2, pw, ph, 5); ctx.fill();
+  ctx.strokeStyle = go ? '#2fc25b' : '#f6c21a'; ctx.lineWidth = 1.6; rrect(ctx, -pw / 2 + 1.5, -ph / 2 + 1.5, pw - 3, ph - 3, 4); ctx.stroke();
+  const txt = go ? 'GO' : G.phase === 'wait' ? 'READY' : G.gate > 3 ? 'SET UP' : String(n), big = !go && G.phase !== 'wait' && G.gate <= 3;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `800 ${big ? 22 : 15}px 'Barlow Condensed', system-ui, sans-serif`;
+  ctx.fillStyle = go ? '#2fc25b' : big ? '#ffffff' : '#ffd23a'; ctx.fillText(txt, 0, 1);
+  ctx.restore();
 }
 function drawBarrier(f) {        // each player's end: a barrier line that dims as health drops
   const s = SIDE[f.side], y = barrierY(f), k = f.hp / (f.max || C.hp), out = f.hp <= 0;
@@ -5184,7 +5262,8 @@ function scene(board) {           // the whole arena in board units, onto ctx as
   for (const c of G.cells) drawCell(c);          // batteries, on the floor
   for (const c of G.crawlers) { const v = voltOf(c); if (v) chargeZone(v.x, v.y, v.r, clamp(1 - (G.t - (c.zt == null ? -9 : c.zt)) / 0.6, 0, 1), SIDE[c.own] || SIDE.b, c.age, clamp((G.t - (c.vt == null ? -9 : c.vt)) / 0.3, 0, 1)); }   // a charged crawler's charge radius, walking with it
   const crawling = G.crawlers.filter(c => c.st === 'crawl' || c.st === 'cell' || c.st === 'idle'), floorBears = G.bears.filter(b => b.st !== 'gone' && b.lift < 3);
-  for (const o of G.b.walls.concat(G.p.walls, crawling, floorBears, G.mirrors).sort((a, b) => a.y - b.y)) { if (G.mirrors.includes(o)) drawMirror(o); else if (o.dir) drawCrawler(o); else if (o.kind === 'bear') drawBear(o); else drawWall(o); }   // nearer things in front: a crawler goes behind a wall it walks up to from the far side
+  const gate = gateUp() > 0 ? [{gate: 1, y: H / 2 + C.gateT / 2}] : [];   // the striped wall, in among them by where its foot is
+  for (const o of G.b.walls.concat(G.p.walls, crawling, floorBears, gate, G.mirrors).sort((a, b) => a.y - b.y)) { if (o.gate) drawGate(); else if (G.mirrors.includes(o)) drawMirror(o); else if (o.dir) drawCrawler(o); else if (o.kind === 'bear') drawBear(o); else drawWall(o); }   // nearer things in front: a crawler goes behind a wall it walks up to from the far side
   for (const m of G.melts) drawMelt(m);
   for (const c of G.crawlers) if (c.st === 'climb' || c.st === 'feed') drawCrawler(c);   // on top of the walls they are eating
   for (const b of G.bears) if (b.st !== 'gone' && b.lift >= 3) drawBear(b);   // climbing over a wall
@@ -5569,7 +5648,7 @@ function tutGo(step, fresh) {      // fresh: a retried match starts over at full
     later(1.9, () => { coach(msg); later(3.2, () => coach(null)); });
     return;
   }
-  G.p.slots = slots0(); G.b.slots = slots0(); G.p.walls = []; G.b.walls = []; G.shots = []; G.crawlers = []; G.hands = []; G.acids = []; G.melts = []; G.lasers = []; G.mirrors = []; G.beams = []; G.bears = []; G.puds = []; G.cells = []; G.bolts = []; G.xp = {p: null, b: null}; G.bot.pen = null;
+  G.p.slots = slots0(); G.b.slots = slots0(); G.p.walls = []; G.b.walls = []; G.shots = []; G.crawlers = []; G.hands = []; G.acids = []; G.melts = []; G.lasers = []; G.mirrors = []; G.beams = []; G.bears = []; G.puds = []; G.cells = []; G.bolts = []; G.xp = {p: null, b: null}; G.bot.pen = null; G.gate = 0; G.gdown = null;
   hud();                            // health as the last lesson left it
   if (step === 'spear') { coach('Draw ^ to make a Salt Ninja Star'); hint('spear', C.W / 2, 0.75, 0.3 * C.W); }
   else if (step === 'curve') {      // game 1's second lesson: a wall in the way, and a star bent round it
@@ -7059,7 +7138,8 @@ window.LF = {
   laser: (s, x, y) => cast(G[s], 'laser', x, y), aim: (s, ux, uy) => net.role === 'guest' && s === 'p' ? netAim(ux, uy, newestCannon(G.p)) : aimCannon(G[s], ux, uy), mirror: (s, x, y) => cast(G[s], 'mirror', x, y), beamPath, turnMirror, bounce,
   battery: (s, x, y) => cast(G[s], 'battery', x, y), ionize: (x, y) => ionize(x, y, C.shotR + 4), ionWater, discharge: c => discharge(c), pudHit,
   bear: (s, x, y) => cast(G[s], 'bear', x, y), send: (s, ux, uy) => net.role === 'guest' && s === 'p' ? netSend(ux, uy, newestBear(G.p)) : sendBear(G[s], ux, uy), botW, bearRoute,
-  reset: seed => reset(seed), manual: on => { manual = on; }, bot: on => { botOn = on; },
+  reset: (seed, gate) => { reset(seed); if (!gate) G.gate = 0; }, manual: on => { manual = on; }, bot: on => { botOn = on; },   // the checks start without the striped wall unless they ask for it
+  gateCut,
   step(sec, fps = 60) { const n = Math.round(sec * fps); for (let i = 0; i < n; i++) tick(1 / fps); render(); slotUI(); },
   toScreen(x, y) { const r = cv.getBoundingClientRect(); if (tilted()) { const p = cam.project(x, y); return {x: r.left + p.x * r.width / cam.cw, y: r.top + p.y * r.height / cam.ch}; } return {x: r.left + x * r.width / C.W, y: r.top + y * r.height / H}; },
   get cam() { return cam; }, get camMode() { return camMode; }, get pt() { return PT; },
