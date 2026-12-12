@@ -1,0 +1,130 @@
+// The real iPhone app's signed game updates, end to end, in an iOS simulator that runs in the background (its own
+// simulator, booted headless: no Simulator window). A Debug build of the app is pointed at a local https server and a
+// test key (Release builds can't be: only WebUpdateCore's address and key exist there), and has to:
+//   1. take a signed update of the real game, switch to it, and have the new copy confirm it started;
+//   2. take a signed update that doesn't start, and go back to the copy that did within the trial;
+//   3. refuse an update signed with another key, downloading nothing.
+// Usage: node tests/web-update-sim.test.mjs [path/to/App.app]   (builds the Debug app for the simulator if no path)
+import { execFileSync } from 'child_process';
+import https from 'https';
+import path from 'path';
+import os from 'os';
+import fs from 'fs';
+import { newKey } from '../tools/app/pack.mjs';
+
+const ROOT = path.resolve(new URL('..', import.meta.url).pathname);
+const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'lf-upd-sim-'));
+const BUNDLE = 'com.joshuaneely.labfighters';
+let pass = 0, fail = 0;
+const check = (name, ok, info = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${info !== '' ? '  — ' + (typeof info === 'string' ? info : JSON.stringify(info)) : ''}`); };
+const sh = (cmd, args, o = {}) => execFileSync(cmd, args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], ...o }).trim();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// ---------- the app ----------
+let APP = process.argv[2];
+if (!APP) {
+  const dd = path.join(TMP, 'dd');
+  console.log('building the Debug app for the simulator…');
+  sh('xcodebuild', ['-project', path.join(ROOT, 'ios/App/App.xcodeproj'), '-scheme', 'App', '-configuration', 'Debug', '-destination', 'generic/platform=iOS Simulator',
+    '-derivedDataPath', dd, 'CODE_SIGNING_ALLOWED=NO', 'build', '-quiet'], { maxBuffer: 64 << 20 });
+  APP = path.join(dd, 'Build/Products/Debug-iphonesimulator/App.app');
+}
+
+// ---------- updates to serve, signed with a test key ----------
+const key = newKey(), other = newKey();
+const keyFile = path.join(TMP, 'key.pem'), otherFile = path.join(TMP, 'other.pem');
+fs.writeFileSync(keyFile, key.privatePem); fs.writeFileSync(otherFile, other.privatePem);
+const now = Math.floor(Date.now() / 1000);
+function makeUpdate(dir, tag, time, keyPath, breakIt) {
+  const env = Object.assign({}, process.env, { GITHUB_SHA: 'cafe0000f00d1234', LF_APP_TAG: tag, LF_APP_TIME: String(time), LF_UPDATE_TEST: '1', LF_UPDATE_KEY: '' });
+  const out = path.join(TMP, 'app-' + tag);
+  if (breakIt) {   // a copy that never starts: the page loads but the game isn't there to say so
+    sh(process.execPath, [path.join(ROOT, 'tools/app/build-web.mjs'), '--out', out], { cwd: ROOT, env });
+    fs.writeFileSync(path.join(out, 'index.html'), '<!doctype html><title>broken</title><p>no game here');
+    const { pack, manifest, sign } = awaitPack;
+    const buf = pack(out), m = manifest({ version: 'cafe0000f00d-' + tag, time, runtime: 1, buf });
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, m.file), buf);
+    fs.writeFileSync(path.join(dir, 'update.json'), sign(m, fs.readFileSync(keyPath, 'utf8')));
+    return m.version;
+  }
+  sh(process.execPath, [path.join(ROOT, 'tools/app/build-web.mjs'), '--out', out, '--pack', dir, '--key', keyPath], { cwd: ROOT, env });
+  return 'cafe0000f00d-' + tag;
+}
+const awaitPack = await import('../tools/app/pack.mjs');
+const serveDir = path.join(TMP, 'serve');
+let current = null;   // the folder being served
+const log = [];
+
+// ---------- a local https server the simulator trusts ----------
+sh('openssl', ['req', '-x509', '-newkey', 'rsa:2048', '-nodes', '-days', '2', '-subj', '/CN=127.0.0.1', '-addext', 'subjectAltName=IP:127.0.0.1,DNS:localhost',
+  '-addext', 'basicConstraints=critical,CA:TRUE', '-addext', 'extendedKeyUsage=serverAuth', '-keyout', path.join(TMP, 'tls.key'), '-out', path.join(TMP, 'tls.crt')]);
+const server = https.createServer({ key: fs.readFileSync(path.join(TMP, 'tls.key')), cert: fs.readFileSync(path.join(TMP, 'tls.crt')) }, (req, res) => {
+  const name = decodeURIComponent(req.url.split('?')[0]).replace(/^\/+/, '');
+  const file = current && path.join(current, name);
+  log.push(name);
+  if (!file || name.includes('..') || !fs.existsSync(file)) { res.writeHead(404); return res.end(); }
+  res.writeHead(200, { 'Content-Type': 'application/octet-stream' });
+  fs.createReadStream(file).pipe(res);
+});
+await new Promise(r => server.listen(0, '127.0.0.1', r));
+const BASE = `https://127.0.0.1:${server.address().port}/`;
+
+// ---------- our own simulator, headless ----------
+const udid = sh('xcrun', ['simctl', 'create', 'LF update test', 'com.apple.CoreSimulator.SimDeviceType.iPhone-16']);
+const cleanup = () => { try { sh('xcrun', ['simctl', 'shutdown', udid]); } catch (e) {} try { sh('xcrun', ['simctl', 'delete', udid]); } catch (e) {} server.close(); fs.rmSync(TMP, { recursive: true, force: true }); };
+process.on('exit', () => { try { sh('xcrun', ['simctl', 'delete', udid]); } catch (e) {} });
+try {
+  sh('xcrun', ['simctl', 'boot', udid]);
+  sh('xcrun', ['simctl', 'bootstatus', udid, '-b'], { timeout: 240000 });
+  sh('xcrun', ['simctl', 'keychain', udid, 'add-root-cert', path.join(TMP, 'tls.crt')]);
+  sh('xcrun', ['simctl', 'install', udid, APP]);
+  const env = { SIMCTL_CHILD_LF_UPDATE_BASE: BASE, SIMCTL_CHILD_LF_UPDATE_KEY: key.publicB64 };
+  const launch = () => { try { sh('xcrun', ['simctl', 'terminate', udid, BUNDLE]); } catch (e) {} sh('xcrun', ['simctl', 'launch', udid, BUNDLE], { env: Object.assign({}, process.env, env) }); };
+  const data = sh('xcrun', ['simctl', 'get_app_container', udid, BUNDLE, 'data']);
+  // the app's own settings (UserDefaults), in its container; arrays come back joined
+  // (the whole file: plutil -extract would read the dots in "lf.web.good" as levels)
+  const pref = k => { try { const v = JSON.parse(sh('plutil', ['-convert', 'json', '-o', '-', path.join(data, 'Library/Preferences', BUNDLE + '.plist')]))[k]; return v == null ? null : Array.isArray(v) ? v.join(',') : v; } catch (e) { return null; } };
+  const snap = v => path.join(data, 'Library/NoCloud/ionic_built_snapshots', v);
+  const until = async (f, ms) => { const t = Date.now(); while (Date.now() - t < ms) { if (f()) return true; await sleep(1000); } return f(); };
+
+  // 1. a good update
+  const v1 = makeUpdate(path.join(serveDir, '1'), 'good1', now + 100, keyFile);
+  current = path.join(serveDir, '1');
+  launch();
+  const took = await until(() => pref('lf.web.good') === v1, 90000);
+  if (!took || process.env.LF_SIM_DEBUG) {   // where the app keeps things, to see what went wrong
+    console.log(sh('find', [path.join(data, 'Library'), '-maxdepth', '3', '-not', '-path', '*/ionic_built_snapshots/*/*']));
+    for (const f of sh('find', [path.join(data, 'Library'), '-name', '*.plist', '-maxdepth', '3']).split('\n').filter(Boolean)) console.log(f, sh('plutil', ['-p', f]).slice(0, 800));
+  }
+  check('the app takes a signed update and the new copy confirms it started', took, { good: pref('lf.web.good'), trial: pref('lf.web.trial'), asked: log.slice(-3) });
+  check('it asked the update address, then downloaded the pack', log.includes('update.json') && log.includes(`web-${v1}.lfpack`), log);
+  check('the new copy is on the phone, whole', fs.existsSync(path.join(snap(v1), 'index.html')) && fs.existsSync(path.join(snap(v1), 'js/app/native.js')));
+
+  // 2. an update that doesn't start: back to v1 within the trial, and never tried again
+  const v2 = makeUpdate(path.join(serveDir, '2'), 'broken2', now + 200, keyFile, true);
+  current = path.join(serveDir, '2');
+  launch();
+  const backed = await until(() => (pref('lf.web.bad') || '').includes(v2), 60000);
+  await sleep(4000);
+  check('a copy that never starts is rolled back and remembered as bad', backed && pref('lf.web.good') === v1 && pref('lf.web.trial') === null, { bad: pref('lf.web.bad'), good: pref('lf.web.good') });
+  const n2 = log.filter(x => x === `web-${v2}.lfpack`).length;
+  launch();
+  await sleep(12000);
+  check('after a restart it runs the good copy and doesn\'t download the bad one again', pref('lf.web.good') === v1 && log.filter(x => x === `web-${v2}.lfpack`).length === n2, { good: pref('lf.web.good'), downloads: n2 });
+
+  // 3. an update signed with another key: refused, nothing downloaded
+  const v3 = makeUpdate(path.join(serveDir, '3'), 'forged3', now + 300, otherFile);
+  current = path.join(serveDir, '3');
+  const before = log.length;
+  launch();
+  await until(() => log.slice(before).includes('update.json'), 30000);
+  await sleep(6000);
+  check('an update signed with another key is refused: its pack is never even downloaded', log.slice(before).includes('update.json') && !log.slice(before).includes(`web-${v3}.lfpack`) && !fs.existsSync(snap(v3)) && pref('lf.web.good') === v1, log.slice(before));
+} catch (e) {
+  check('the simulator run finished', false, String(e.stderr || e.message).slice(0, 600));
+} finally {
+  cleanup();
+}
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

@@ -4,6 +4,7 @@
   "teamId": "CAM8XG27L4",
   "marketingVersion": "1.0",
   "site": "https://joshuaneelycs.github.io/lab-fighters/",
-  "manifest": "https://github.com/joshuaneelyCS/lab-fighters/releases/download/app-web/manifest.json",
-  "minNative": 1
+  "updates": "https://github.com/joshuaneelyCS/lab-fighters/releases/download/app-web/",
+  "updateKey": "nX+vsVqreWZGMTC8Vzh8KdaFeNiHdwqBJxscm5nmGzw=",
+  "runtime": 1
 }

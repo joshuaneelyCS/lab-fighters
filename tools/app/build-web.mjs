@@ -1,12 +1,15 @@
 // The app's web bundle: the game exactly as the site serves it (index.html, js/, css/, media/), plus the two app-only scripts
 // (Capacitor's runtime and js/app/native.js) and a stamp saying which commit it is. The iPhone app ships one of these
-// inside it, and downloads newer ones that the GitHub Action publishes from main (see .github/workflows/app-web.yml).
-// Usage: node tools/app/build-web.mjs [--out dist/app] [--zip dist/web.zip --manifest dist/manifest.json --url <zip url>]
+// inside it, and downloads newer ones that the GitHub Action publishes from main (see .github/workflows/app-web.yml):
+// with --pack, it also writes that update, signed (tools/app/pack.mjs): <dir>/web-<version>.lfpack and <dir>/update.json.
+// The signing key is the PEM in LF_UPDATE_KEY (a GitHub secret) or the file --key names (~/.lab-fighters/update-key.pem).
+// Usage: node tools/app/build-web.mjs [--out dist/app] [--pack dist/release [--key file]]
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
-import crypto from 'crypto';
 import {execFileSync} from 'child_process';
 import {fileURLToPath} from 'url';
+import {pack, manifest, sign, publicKeyOf} from './pack.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
@@ -15,12 +18,12 @@ const cfg = JSON.parse(fs.readFileSync(path.join(root, 'tools/app/app.json'), 'u
 const git = (...a) => { try { return execFileSync('git', a, {cwd: root, encoding: 'utf8'}).trim(); } catch (err) { return ''; } };
 
 // which web build this is: the commit, and its time (the app only ever moves to a newer one)
-// (LF_APP_TIME / LF_APP_MANIFEST / LF_APP_TAG: for testing the update path against a local manifest)
+// (LF_APP_TIME / LF_APP_TAG: for testing updates: a later time, and a name that tells the copies apart)
 const sha = process.env.GITHUB_SHA || git('rev-parse', 'HEAD') || 'local';
 const time = Number(process.env.LF_APP_TIME) || Number(git('log', '-1', '--format=%ct')) || Math.floor(Date.now() / 1000);
 const dirty = !process.env.GITHUB_SHA && git('status', '--porcelain', '--', 'index.html', 'js', 'css', 'media') !== '';
 const stamp = {web: sha.slice(0, 12) + (dirty ? '-dev' : '') + (process.env.LF_APP_TAG ? '-' + process.env.LF_APP_TAG : ''), time, built: new Date().toISOString(),
-  minNative: cfg.minNative, site: cfg.site, manifest: process.env.LF_APP_MANIFEST || cfg.manifest};
+  runtime: cfg.runtime, site: cfg.site};
 
 fs.rmSync(out, {recursive: true, force: true});
 fs.mkdirSync(out, {recursive: true});
@@ -39,16 +42,17 @@ const walk = d => { for (const f of fs.readdirSync(d, {withFileTypes: true})) { 
 walk(out);
 console.log(`web bundle ${stamp.web} (${new Date(time * 1000).toISOString()}): ${(size / 1048576).toFixed(2)} MB in ${path.relative(root, out)}`);
 
-// for the GitHub Action: the zip the app downloads, and the manifest that points at it
-const zip = arg('zip'), man = arg('manifest');
-if (zip) {
-  const z = path.resolve(root, zip);
-  fs.rmSync(z, {force: true});
-  execFileSync('zip', ['-qrX', z, '.'], {cwd: out});
-  const sum = crypto.createHash('sha256').update(fs.readFileSync(z)).digest('hex');
-  if (man) {
-    const url = arg('url'); if (!url) throw new Error('--manifest needs --url (where the zip will be)');
-    fs.writeFileSync(path.resolve(root, man), JSON.stringify({version: stamp.web, time, url, checksum: sum, minNative: cfg.minNative, built: stamp.built}, null, 2) + '\n');
-  }
-  console.log(`zip ${path.relative(root, z)}: ${(fs.statSync(z).size / 1048576).toFixed(2)} MB, sha256 ${sum.slice(0, 16)}…`);
+// for the GitHub Action: the update the app downloads (the pack) and update.json, signed, which points at it
+const packDir = arg('pack');
+if (packDir) {
+  if (stamp.web.endsWith('-dev')) throw new Error('--pack: the game has uncommitted changes; an update is only made from a commit');
+  const keyFile = arg('key') || path.join(os.homedir(), '.lab-fighters/update-key.pem');
+  const pem = process.env.LF_UPDATE_KEY || (fs.existsSync(keyFile) ? fs.readFileSync(keyFile, 'utf8') : '');
+  if (!pem) throw new Error('--pack: no signing key (LF_UPDATE_KEY, or ' + keyFile + ')');
+  if (!process.env.LF_UPDATE_TEST && publicKeyOf(pem) !== cfg.updateKey) throw new Error('--pack: that key is not the one in tools/app/app.json "updateKey": the app would refuse its updates');
+  const dir = path.resolve(root, packDir), buf = pack(out), m = manifest({version: stamp.web, time, runtime: cfg.runtime, buf, built: stamp.built});
+  fs.mkdirSync(dir, {recursive: true});
+  fs.writeFileSync(path.join(dir, m.file), buf);
+  fs.writeFileSync(path.join(dir, 'update.json'), sign(m, pem));
+  console.log(`update ${m.file}: ${(buf.length / 1048576).toFixed(2)} MB, runtime ${m.runtime}, sha256 ${m.sha256.slice(0, 16)}…, signed`);
 }

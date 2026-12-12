@@ -1,7 +1,9 @@
-# Every push to main becomes the iPhone app's game: this builds the app's web bundle (tools/app/build-web.mjs) and
-# publishes it, with a manifest pointing at it, on the "app-web" release. The app checks that manifest when it opens
-# and when you come back to it, and switches to the newer game (see js/app/native.js). The site itself still deploys
-# from main as before; this only adds the app's copy. Native changes (ios/, plugins) still need `npm run ios:ship`.
+# Every push to main becomes the iPhone app's game: this builds the app's copy of the game (tools/app/build-web.mjs),
+# packs it and signs it with the owner's key (tools/app/pack.mjs, the LF_UPDATE_KEY secret), and publishes the pack and
+# update.json on the "app-web" release. The app checks update.json when it opens and when you come back to it, and
+# takes the newer game only if the signature, the runtime and every byte check out (ios/App/App/WebUpdatePlugin.swift).
+# The site itself still deploys from main as before. Native changes (ios/, plugins) still need `npm run ios:ship`.
+# (manifest.json and web-*.zip here are for the first test builds, which updated a different way; nothing makes them now.)
 name: App web bundle
 
 on:
@@ -32,19 +34,20 @@ jobs:
         with:
           node-version: 24
 
-      - name: Build the bundle and its manifest
+      - name: Build the update and sign it
+        env:
+          LF_UPDATE_KEY: ${{ secrets.LF_UPDATE_KEY }}
         run: |
-          short="${GITHUB_SHA::12}"
-          url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/web-${short}.zip"
-          node tools/app/build-web.mjs --out dist/app --zip "dist/web-${short}.zip" --manifest dist/manifest.json --url "$url"
-          cat dist/manifest.json
+          node tools/app/build-web.mjs --out dist/app --pack dist/release
+          ls -l dist/release
 
       - name: Publish on the app-web release
         run: |
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --prerelease --target "$GITHUB_SHA" \
-            --title "App web bundle" --notes "The iPhone app's copy of the game, rebuilt from every push to main. The app reads manifest.json here; nothing to download by hand."
-          gh release upload "$TAG" dist/web-*.zip --clobber
-          gh release upload "$TAG" dist/manifest.json --clobber
+            --title "App web bundle" --notes "The iPhone app's copy of the game, rebuilt and signed from every push to main. The app reads update.json here; nothing to download by hand."
+          # the pack first, so update.json never points at a pack that isn't there yet
+          gh release upload "$TAG" dist/release/web-*.lfpack --clobber
+          gh release upload "$TAG" dist/release/update.json --clobber
           # keep the last 6 bundles (an app that's mid-download keeps working), delete older ones
           gh release view "$TAG" --json assets --jq '.assets | map(select(.name | startswith("web-"))) | sort_by(.createdAt) | reverse | .[6:] | .[].name' \
             | while read -r old; do gh release delete-asset "$TAG" "$old" --yes; done

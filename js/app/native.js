@@ -1,17 +1,18 @@
 // The iPhone app's side of the game (loaded only in the app: tools/app/build-web.mjs puts it in the app's bundle).
 // - haptics: the game's buzz() calls navigator.vibrate, which iOS doesn't have; here it taps the Taptic Engine
-// - updates: the app carries a copy of the game, and on launch and on coming back to it, looks for a newer one
-//   published from main (manifest.json on the repo's "app-web" release). A newer one downloads in the background and
-//   switches in straight away at launch, or when you come back to the app on a menu; never mid-battle (then it waits
-//   for the next time you open the app). A copy that fails to start is rolled back
-//   automatically by the updater (it must hear notifyAppReady within 15 s).
+// - updates: the app carries a copy of the game, and on launch and on coming back to it asks the app's own updater
+//   (ios/App/App/WebUpdatePlugin.swift) for a newer one published from main. The updater fetches it only from the one
+//   address built into the app, only if it is signed with the owner's key and made for this build's native code, and
+//   checks every byte before switching. It switches straight away at launch, or when you come back to the app on a
+//   menu; never mid-battle (then it waits for the next time you open the app). A copy that doesn't say it started
+//   (ready()) within 20 s is rolled back, and never tried again.
 (() => {
   const C = window.Capacitor, A = window.LF_APP || {};
   if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
   document.documentElement.classList.add('native-app');
   const native0 = n => (C.PluginHeaders || []).some(h => h && h.name === n);   // the plugins the app was built with
   const plug = n => { try { return (C.Plugins && C.Plugins[n]) || (native0(n) && C.registerPlugin ? C.registerPlugin(n) : null); } catch (err) { return null; } };
-  const Haptics = plug('Haptics'), Updater = plug('CapacitorUpdater'), Http = plug('CapacitorHttp'), App = plug('App');
+  const Haptics = plug('Haptics'), Update = plug('WebUpdate'), App = plug('App');
   const log = (...a) => { try { console.log('[app]', ...a); } catch (err) {} };
   window.addEventListener('error', e => {   // shows up in Xcode's console (and the simulator's), so problems in the app can be found
     const t = e.target, src = t && t !== window && (t.src || t.href);
@@ -48,58 +49,38 @@
 
   // ---------- updates ----------
   const T0 = Date.now(), CHECK_EVERY = 60 * 1000;
-  let native = 0, checking = false, lastCheck = 0, ready = null;
-  const manifestUrl = () => { try { return localStorage.getItem('lf.app.manifest') || A.manifest; } catch (err) { return A.manifest; } };
+  let checking = false, lastCheck = 0, ready = null;
   const healthy = () => !!(window.LF && window.LFUI && document.getElementById('shell'));
   const onMenu = () => { const sh = document.getElementById('shell'); return !!sh && !sh.hidden && !document.querySelector('body > .ov'); };
   function toast(t) { try { window.LFUI.H.toast(t); } catch (err) {} }
-  async function getJSON(url) {
-    if (Http) {
-      const r = await Http.get({url: url + (url.includes('?') ? '&' : '?') + 't=' + Date.now(), headers: {'Cache-Control': 'no-cache'}, responseType: 'json', connectTimeout: 8000, readTimeout: 8000});
-      if (r.status < 200 || r.status >= 300) throw new Error('manifest ' + r.status);
-      return typeof r.data === 'string' ? JSON.parse(r.data) : r.data;
-    }
-    const r = await fetch(url, {cache: 'no-store'}); if (!r.ok) throw new Error('manifest ' + r.status); return r.json();
-  }
-  async function apply(bundle, why) {
-    log('switching to', bundle.version, why);
-    try { sessionStorage.setItem('lf.app.updated', bundle.version); } catch (err) {}
-    await Updater.set({id: bundle.id});          // reloads the page into the new copy
+  async function apply(version, why) {
+    log('switching to', version, why);
+    try { sessionStorage.setItem('lf.app.updated', version); } catch (err) {}
+    await Update.apply({version});              // reloads the page into the new copy
   }
   async function check(why) {
-    if (!Updater || checking || !A.manifest) return;
+    if (!Update || checking) return;
     if (ready) { if (onMenu()) apply(ready, why).catch(e => log('switch failed', e)); return; }
     checking = true; lastCheck = Date.now();
     try {
-      const m = await getJSON(manifestUrl());
-      if (!m || typeof m.url !== 'string' || typeof m.version !== 'string') return;
-      if (!(Number(m.time) > Number(A.time || 0))) return log('up to date', A.web);
-      if (native && Number(m.minNative || 0) > native) return log('needs a newer app build', m.minNative, native);
-      const list = await Updater.list().catch(() => ({bundles: []}));
-      let b = (list.bundles || []).find(x => x.version === m.version && x.status === 'success');
-      if (!b) {
-        log('downloading', m.version);
-        const o = {url: m.url, version: m.version};
-        if (m.checksum) o.checksum = m.checksum;
-        b = await Updater.download(o);
-      }
-      ready = b;
-      if (Date.now() - T0 < 12000 || onMenu()) await apply(b, why);
-      else { await Updater.next({id: b.id}).catch(() => {}); log('ready for the next menu', m.version); }
+      const r = await Update.check({current: Number(A.time) || 0});
+      if (r.status !== 'ready') return log('update:', r.status, r.version || '', r.error || '');
+      ready = r.version;
+      if (Date.now() - T0 < 12000 || onMenu()) await apply(ready, why);
+      else log('ready for the next menu', ready);
     } catch (err) { log('update check failed', err && err.message || err); }
     finally { checking = false; }
   }
-  window.LFNative = {check, get web() { return A.web; }, get native() { return native; }, get ready() { return ready && ready.version; }};
+  window.LFNative = {check, get web() { return A.web; }, get ready() { return ready; }};
 
-  window.addEventListener('load', async () => {
+  window.addEventListener('load', () => {
     log('game', A.web, 'from', new Date((A.time || 0) * 1000).toISOString());
-    try { if (App) native = Number((await App.getInfo()).build) || 0; } catch (err) {}
-    if (Updater) {
-      if (healthy()) Updater.notifyAppReady().catch(() => {}); else log('the game did not start: not confirming this copy');
+    if (Update) {
+      if (healthy()) Update.ready().catch(() => {}); else log('the game did not start: not confirming this copy');
       let done = null; try { done = sessionStorage.getItem('lf.app.updated'); sessionStorage.removeItem('lf.app.updated'); } catch (err) {}
       if (done) setTimeout(() => toast('Updated to the latest version'), 900);
     }
     setTimeout(() => check('launch'), 600);
-    if (App) App.addListener('appStateChange', s => { if (s.isActive && Date.now() - lastCheck > CHECK_EVERY) check('resume'); else if (s.isActive && ready) check('resume'); });
+    if (App) App.addListener('appStateChange', s => { if (s.isActive && (ready || Date.now() - lastCheck > CHECK_EVERY)) check('resume'); });
   });
 })();

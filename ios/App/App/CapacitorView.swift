@@ -16,9 +16,11 @@ class GameViewController: CAPBridgeViewController {
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .portrait }
 
-    /// the app's own plugins (not from npm): in-app purchases (StorePlugin.swift)
+    /// the app's own plugins (not from npm): in-app purchases (StorePlugin.swift) and the game's signed updates
+    /// (WebUpdatePlugin.swift, which has to load before Capacitor picks which copy of the game to start)
     override func capacitorDidLoad() {
         bridge?.registerPluginInstance(StorePlugin())
+        bridge?.registerPluginInstance(WebUpdatePlugin())
     }
 
     override func viewDidLoad() {

@@ -12,14 +12,6 @@
     "limitsNavigationsToAppBoundDomains": false
   },
   "plugins": {
-    "CapacitorUpdater": {
-      "autoUpdate": false,
-      "statsUrl": "",
-      "appReadyTimeout": 15000,
-      "resetWhenUpdate": true,
-      "autoDeletePrevious": true,
-      "autoDeleteFailed": true
-    },
     "SystemBars": {
       "hidden": true,
       "style": "LIGHT"
