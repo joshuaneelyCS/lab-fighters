@@ -5650,13 +5650,14 @@ function perfSum(k = 240) {       // over the last k frames: frames a second, th
   return {frames: n, fps: r(avg(iv) ? 1000 / avg(iv) : 0), avg: r(avg(iv)), worst: r(Math.max(0, ...iv)), hitches: iv.filter(v => v > 25).length,
     stages: Object.fromEntries(['floor', 'things', 'gl', 'over'].map((s, j) => [s, {avg: r(avg(sg[j])), worst: r(Math.max(0, ...sg[j]))}]))};
 }
-function perfDraw() {             // the readout, top left of the arena
+function perfDraw() {             // the readout, at the arena's left edge just over its middle line (the battle screen's bars cover its top and bottom)
   if (!PERF.on || PERF.n < 10) return;
   const q = perfSum(120), st = q.stages, txt = [`${Math.round(q.fps)} fps · worst ${Math.round(q.worst)} ms · ${q.hitches} hitches`, `floor ${st.floor.avg} · things ${st.things.avg} · 3D ${st.gl.avg} · over ${st.over.avg} ms`];
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalAlpha = 1; ctx.font = '600 10px ui-monospace, Menlo, monospace'; ctx.textBaseline = 'top';
   const w = Math.max(...txt.map(t => ctx.measureText(t).width)) + 10;
-  ctx.fillStyle = 'rgba(16,24,32,.72)'; ctx.fillRect(4, 4, w, 30); ctx.fillStyle = q.hitches ? '#ffd166' : '#9ef0b4';
-  txt.forEach((t, i) => ctx.fillText(t, 9, 8 + i * 13));
+  const y = cv.height / dpr / 2 - 40;
+  ctx.fillStyle = 'rgba(16,24,32,.72)'; ctx.fillRect(4, y, w, 30); ctx.fillStyle = q.hitches ? '#ffd166' : '#9ef0b4';
+  txt.forEach((t, i) => ctx.fillText(t, 9, y + 4 + i * 13));
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 function render3d() {
