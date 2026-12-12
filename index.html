@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Lab Fighters</title>
-<meta name="claude:search" content="A one-thumb lab duel for phones on a white laboratory floor: draw ^ to make a Salt Ninja Star, a spinning three-bladed star of salt crystal (NaCl), then flick it at your opponent; draw an X for an Acid Crawler that eats a wall; swipe sideways to raise a Silica Wall (SiO2) that blocks stars until it breaks; draw a W for a Water Bearer (H2O), a cub of living water you swipe to send walking over walls, leaving puddles that neutralize acid; Every cast holds one of four shared cooldown slots. A short tutorial ends in a first chest of elements (sodium, chlorine, silicon, oxygen); craft card copies from them and spend copies to upgrade card levels in the Lab. Duel a bot, or a friend live from another phone. Arcade gesture-casting game, mobile canvas prototype.">
+<meta name="claude:search" content="A one-thumb lab duel for phones on a white laboratory floor: draw ^ to make a Salt Ninja Star, a spinning three-bladed star of salt crystal (NaCl), then flick it at your opponent; draw an X for an Acid Crawler that eats a wall; swipe sideways to raise a Silica Wall (SiO2) that blocks stars until it breaks; draw a W for a Water Bearer (H2O), a cub of living water you swipe to send walking over walls, leaving puddles that neutralize acid; Every cast holds one of three shared cooldown slots. A short tutorial ends in a first chest of elements (sodium, chlorine, silicon, oxygen); craft card copies from them and spend copies to upgrade card levels in the Lab. Duel a bot, or a friend live from another phone. Arcade gesture-casting game, mobile canvas prototype.">
 <meta name="theme-color" content="#eef2f3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -15,7 +15,7 @@
    PICTURE the live arena: white tiles, marker strokes, spinning three-bladed ice stars, slabs of earth bursting up from the floor
    COLOUR white tile floor; you in hazard orange #f2640f, the bot in violet #7a4cf0; ice blue #3a8fd0, earth brown #b0773a
    TYPE   Barlow Condensed 700-800 for names and results, Barlow for small text
-   LAYOUT one screen on every device: bot plate, arena filling the middle, your plate with four cooldown slots */
+   LAYOUT one screen on every device: bot plate, arena filling the middle, your plate with three cooldown slots */
 :root{color-scheme:light;--bg:#eef2f3;--ink:#1c2a31;--dim:#5d6e76;--edge:#d0dade;--you:#f2640f;--bot:#7a4cf0;--spear:#4f7db3;--wall:#a8844f;--crawler:#2a9d5c;--hand:#e8870c;--ball:#e2245a;--laser:#0aa6cf;--mirror:#6d8297;--bear:#1f8ef0}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);overflow:hidden;overscroll-behavior:none}
@@ -662,7 +662,7 @@ window.LOAD = (() => {
 
   <div id="stage">
     <div id="arena">
-      <canvas id="cv" aria-label="Duel arena. Draw on the lower half: draw ^ to make a Salt Ninja Star, then start a swipe on it to throw it that way; swipe sideways to raise a Silica Wall; draw an X for an Acid Crawler, then start a swipe on it to send it at the far side; it eats the first wall it reaches and bursts into acid that melts the walls it touches and keeps walls off for 7 seconds. Walls stand until stars break them; a star that breaks one with health to spare flies on. Each cast holds one of your four cooldown slots. A star that reaches the far end does damage. Draw a W for a Water Bearer, then swipe from it to send it walking: it climbs over walls and leaves puddles, and it and its puddles neutralize the other side's acid and crawlers."></canvas>
+      <canvas id="cv" aria-label="Duel arena. Draw on the lower half: draw ^ to make a Salt Ninja Star, then start a swipe on it to throw it that way; swipe sideways to raise a Silica Wall; draw an X for an Acid Crawler, then start a swipe on it to send it at the far side; it eats the first wall it reaches and bursts into acid that melts the walls it touches and keeps walls off for 7 seconds. Walls stand until stars break them; a star that breaks one with health to spare flies on. Each cast holds one of your three cooldown slots. A star that reaches the far end does damage. Draw a W for a Water Bearer, then swipe from it to send it walking: it climbs over walls and leaves puddles, and it and its puddles neutralize the other side's acid and crawlers."></canvas>
       <div class="hpw bot" id="hpwBot"><span class="hpn" id="hpBotN">250</span><div class="hp" id="hpBot" role="meter" aria-label="Lab Bot health" aria-valuemin="0" aria-valuemax="250" aria-valuenow="250"><b></b><i></i></div></div>
       <div class="hpw you" id="hpwYou"><span class="hpn" id="hpYouN">250</span><div class="hp" id="hpYou" role="meter" aria-label="Your health" aria-valuemin="0" aria-valuemax="250" aria-valuenow="250"><b></b><i></i></div></div>
       <div id="banner"><small>Lab Fighters</small><strong><span class="s">Star</span> · <span class="b">Bomb</span> · <span class="w">Wall</span> · <span class="x">Crawler</span><br><span class="h">Hand</span> · <span class="l">Laser</span> · <span class="m">Mirror</span> · <span class="q">Bearer</span></strong><em>^ or O, flick · swipe · X · U · L, aim · M · W, aim</em></div>
@@ -1146,7 +1146,7 @@ let ctx = cv.getContext('2d');   // the canvas's own context; the tilted camera 
 // All distances are arena units: the arena is always 400 wide, so gestures and timing match on every phone.
 const C = {
   W: 400, base: 22,                                   // each side's barrier sits 22 units in from its end
-  hp: 250, slots: 4,                                   // health, and the four shared cooldown slots each player has
+  hp: 250, slots: 3,                                   // health, and the three shared cooldown slots each player has
   curveMin: 0.12, curveFull: 0.3, curveScale: 10, curveTurn: 120, botCurve: 0.3,   // curve shots: how bent a swipe must be to curve the star at all, and to curve it fully (its widest gap from a straight line, against its length); the most it is scaled up; the most it may turn from the swipe's overall direction (degrees); how often the bot curls one round your walls
   shotR: 7, shotSpeed: 0.21,                           // Salt Ninja Star: hit radius, arena heights per second
   starR: 13, spin: 18,                                 // Salt Ninja Star: drawn radius, spin in radians per second
@@ -1732,9 +1732,9 @@ function mloc(m, x, y) {            // (x, y) in a mirror's own frame: u along i
   return {u: dx * c + dy * s, v: -dx * s + dy * c, c, s};
 }
 const mirrorAt = (x, y, r) => G.mirrors.find(m => { const q = mloc(m, x, y); return Math.abs(q.u) < m.w / 2 + r && Math.abs(q.v) < MIRT + r; });   // a mirror (either side's) that something of radius r standing at (x, y) would be in
-function goRound(x, y, ux, uy, r, v, o) {   // one step of v along (ux, uy) for something that walks round mirrors, never through them: blocked, it steps along the mirror to its nearer end
+function goRound(x, y, ux, uy, r, v, o, ps) {   // one step of v along (ux, uy) for something that walks round mirrors, never through them: blocked, it steps along the mirror to its nearer end
   const nx = x + ux * v, ny = y + uy * v, m = mirrorAt(nx, ny, r);   // (o.rs: the way it is going round, kept so it doesn't dither) and walks on once it is past
-  if (!m) { o.rs = 0; return {x: nx, y: ny, round: false}; }
+  if (!m) { o.rs = 0; return (ps && ps.length && aroundPosts(x, y, ux, uy, r, v, o, ps)) || {x: nx, y: ny, round: false}; }   // ps: what else it walks round (posts)
   const q = mloc(m, x, y);
   if (Math.abs(q.u) >= m.w / 2 + r) { const k = Math.sign(-ux * q.s + uy * q.c) || (q.v < 0 ? -1 : 1); return {x: x - q.s * k * v, y: y + q.c * k * v, round: true}; }   // at its end already, walking into it from the side: across, past it
   let sd = o.rs || (q.u < 0 ? -1 : 1);
@@ -1742,6 +1742,38 @@ function goRound(x, y, ux, uy, r, v, o) {   // one step of v along (ux, uy) for 
   if (!o.rs && (ex < r || ex > C.W - r)) sd = -sd;   // no room round that end: the other way
   o.rs = sd;
   return {x: clamp(x + q.c * sd * v, r, C.W - r), y: y + q.s * sd * v, round: true};
+}
+function posts(o, crawler) {      // what something walking steps round as it would a mirror: batteries, laser cannons and rubber hands, as they stand (their footprints).
+  const out = [], add = (x, y, q) => out.push([x + q[0], y + q[1], x + q[2], y + q[3], q[4]]);   // A crawler (o) walks into what it eats instead: the other side's cannons and hands, and any battery while it isn't charged
+  for (const b of G.cells) if (!(crawler && !o.volt && !G.crawlers.some(c => c.st === 'cell' && c.cid === b.id))) add(b.x, b.y, PRINT.cell());
+  for (const L of G.lasers) if (L.st !== 'gone' && !(crawler && L.own !== o.own && !gnawOf(L))) add(L.x, L.y, PRINT.laser(...laserFace(L)));
+  for (const h of G.hands) if (!h.gone && !(crawler && h.own !== o.own)) add(h.x, h.y, PRINT.hand(h.own === 'p' ? -1 : 1));
+  return out;
+}
+function capNear(x, y, p) {       // the nearest point to (x, y) on a footprint's middle line, how far, and the way out from it
+  const dx = p[2] - p[0], dy = p[3] - p[1], L = dx * dx + dy * dy, t = L ? clamp(((x - p[0]) * dx + (y - p[1]) * dy) / L, 0, 1) : 0, px = p[0] + dx * t, py = p[1] + dy * t, ex = x - px, ey = y - py, d = Math.hypot(ex, ey);
+  return {d, px, py, nx: d ? ex / d : 0, ny: d ? ey / d : -1};
+}
+function aroundPosts(x, y, ux, uy, r, v, o, ps) {   // one step for something walking into a post: round its edge instead, the way it leans (o.ps, kept so it doesn't dither), and on once past
+  const nx = x + ux * v, ny = y + uy * v;
+  let hit = null, worst = 0;
+  for (const p of ps) {           // the post it would walk furthest into (not one it is already leaving)
+    const need = p[4] + r, dn = capNear(nx, ny, p).d;
+    if (dn < need && dn < capNear(x, y, p).d - 1e-6 && need - dn > worst) { worst = need - dn; hit = p; }
+  }
+  if (!hit) { o.ps = 0; return null; }
+  const c = capNear(x, y, hit), tx = -c.ny, ty = c.nx, need = hit[4] + r + 0.5;
+  const step = sd => {            // along its edge, held at its edge
+    let qx = x + tx * sd * v, qy = y + ty * sd * v;
+    const q = capNear(qx, qy, hit); if (q.d < need) { qx = q.px + q.nx * need; qy = q.py + q.ny * need; }
+    return {x: qx, y: qy};
+  };
+  const room = sd => { const k = Math.sign(-tx * sd * uy + ty * sd * ux) || 1, px = c.px - uy * k * need; return px >= r && px <= C.W - r; };   // where it would pass, that way, is inside the arena
+  let sd = o.ps || Math.sign(tx * ux + ty * uy) || Math.sign(tx * (C.W / 2 - c.px)) || 1;   // the way it leans; head on: round the side toward the middle
+  if (!o.ps && !room(sd) && room(-sd)) sd = -sd;   // no room that way (the arena's side): the other
+  o.ps = sd;
+  const q = step(sd);
+  return {x: clamp(q.x, r, C.W - r), y: q.y, round: true};
 }
 // ---------- Water Bearer: a cub of living water that walks where it is sent, over walls, leaving puddles; it and its puddles neutralize the other side's acid ----------
 function waterBear(f, x, y) {     // the W sets it down where it was drawn: it waits there until a swipe from it sends it walking
@@ -1780,7 +1812,8 @@ function bearStep(b, dt, live) {  // it walks on (up and over walls, off the sid
     let v = K.speed * H * dt * (w ? K.climb : 1);
     const g = gateCut(b.own, b.y, b.uy * v, K.size * 0.6);
     if (g < 1) { v *= g; b.t -= dt * (1 - g); }   // at the striped wall it waits (its walk not counted) until the wall drops
-    const q = goRound(b.x, b.y, b.ux, b.uy, K.size * 0.8, v, b);   // round any mirror in its way
+    const q = goRound(b.x, b.y, b.ux, b.uy, K.size * 0.8, v, b, posts(b));   // round any mirror, battery, cannon or hand in its way
+    b.go = q.round && v > 0 ? [(q.x - b.x) / v, (q.y - b.y) / v] : null;   // the way it is actually stepping (drawn facing it)
     b.x = q.x; b.y = q.y; b.walk += v;
     if (b.x < K.size && b.ux < 0 || b.x > C.W - K.size && b.ux > 0) { b.ux = -b.ux; b.x = clamp(b.x, K.size, C.W - K.size); }   // the arena's side: it turns back
     if (!w && (b.drip += v) >= K.drip) { b.drip = 0; splashPud(b.x + fr(-1.5, 1.5), b.y + fr(-1, 1), b.own, b.wet * fr(0.85, 1.15), b); }   // a puddle on the floor behind it
@@ -1823,7 +1856,7 @@ function bearGone(b, how, d) {    // how: 0 a star (or bomb) took it out, and we
 function bearRoute(x, y, ux, uy) {   // where a bear sent this way would walk (off the sides; walls only slow it), until an end or as far as it can go
   const K = CARDS.bear, out = [{x, y}], step = 6, o = {};
   for (let left = K.speed * H * K.life; left > 0 && out.length < 500; left -= step) {
-    const q = goRound(x, y, ux, uy, K.size * 0.8, step, o); x = q.x; y = q.y;   // round mirrors, as it will walk
+    const q = goRound(x, y, ux, uy, K.size * 0.8, step, o, posts(o)); x = q.x; y = q.y;   // round mirrors, batteries, cannons and hands, as it will walk
     if (x < K.size && ux < 0 || x > C.W - K.size && ux > 0) { ux = -ux; x = clamp(x, K.size, C.W - K.size); }
     out.push({x, y});
     if (y < C.base + 6 || y > H - C.base - 6) break;
@@ -2213,7 +2246,8 @@ function crawlStep(c, dt, live) {
   if (c.st === 'idle') return;    // waiting to be sent: it walks nowhere, but whatever reaches it still meets it
   if (net.role === 'guest') {     // the host's phone decides what it meets
     if (c.st === 'crawl') {
-      const ux = c.ux || 0, uy = c.uy == null ? c.dir : c.uy, v = K.speed * H * dt * gateCut(c.own, c.y, uy * K.speed * H * dt, K.size), q = goRound(c.x, c.y, ux, uy, K.size * 0.8, v, c);
+      const ux = c.ux || 0, uy = c.uy == null ? c.dir : c.uy, v = K.speed * H * dt * gateCut(c.own, c.y, uy * K.speed * H * dt, K.size), q = goRound(c.x, c.y, ux, uy, K.size * 0.8, v, c, posts(c, true));
+      c.go = q.round && v > 0 ? [(q.x - c.x) / v, (q.y - c.y) / v] : null;
       if (q.round) { c.x = q.x; c.y = q.y; c.walk = (c.walk || 0) + v; } else crawlMove(c, v);
     }
     return;
@@ -2222,8 +2256,9 @@ function crawlStep(c, dt, live) {
   if (c.st === 'crawl') {
     const ux = c.ux || 0, uy = c.uy == null ? c.dir : c.uy, v = K.speed * H * dt * gateCut(c.own, c.y, uy * K.speed * H * dt, K.size), ex = ux * v, ey = uy * v;
     if (!v) return;               // the striped wall: it waits against it until it drops
-    const rd = goRound(c.x, c.y, ux, uy, K.size * 0.8, v, c);
-    if (rd.round) { c.x = rd.x; c.y = rd.y; c.walk = (c.walk || 0) + v; return; }   // a mirror across its way: it isn't food, so it steps round it
+    const rd = goRound(c.x, c.y, ux, uy, K.size * 0.8, v, c, posts(c, true));
+    c.go = rd.round ? [(rd.x - c.x) / v, (rd.y - c.y) / v] : null;   // the way it is actually stepping (drawn facing it)
+    if (rd.round) { c.x = rd.x; c.y = rd.y; c.walk = (c.walk || 0) + v; return; }   // a mirror (or its own side's battery, cannon or hand) across its way: it isn't food, so it steps round it
     let tt = Infinity, hw = null;
     const into = (x0, y0, x1, y1) => { const q = sweepBox(c.x, c.y, ex, ey, x0, y0, x1, y1); return q ? q.t : Infinity; };   // the moment its path enters that box
     for (const w of foe.walls) {  // the first of the other side's walls in its path
@@ -2829,7 +2864,7 @@ function release(pts) {          // the stroke is gone the moment the finger lif
   }
   const cl = locks() && cooling(G.p, g.card);
   if (cl) return cardCooling(mx, my, g.card, cl);   // that card is still cooling: nothing is used up
-  if (freeSlot(G.p) < 0) return slotsFull(mx, my);   // all four slots busy: nothing is used up
+  if (freeSlot(G.p) < 0) return slotsFull(mx, my);   // every slot busy: nothing is used up
   if (!cast(G.p, g.card, g.x, g.y)) return;
   if (g.card === 'crawler') { for (const q of [xp.pts, pts]) G.inks.push({pts: q, el: 'crawler', mode: 'shot', t: 0, life: 0.22, mx: g.x, my: g.y, own: 'p'}); }
   else G.inks.push({pts, el: g.card, mode: g.card === 'wall' ? 'wall' : 'shot', t: 0, life: g.card === 'wall' ? 0.24 : 0.2, mx: g.x, my: g.y, own: 'p'});
@@ -2859,7 +2894,7 @@ function flickStar(pts, held) {   // a touch that began on one of your waiting s
   if (net.role === 'guest') netThrow(cv ? k.ux : dx / c, cv ? k.uy : dy / c, st, cv); else launch(G.p, cv ? k.ux : dx / c, cv ? k.uy : dy / c, st, cv);
 }
 function slotsFull(x, y) {
-  G.p.full = 0.6; say(x, y - 20, 'All 4 slots busy', '#d92f45'); sfx('bad'); buzz(25); log('full', {});
+  G.p.full = 0.6; say(x, y - 20, `All ${C.slots} slots busy`, '#d92f45'); sfx('bad'); buzz(25); log('full', {});
 }
 function cardCooling(x, y, card, o) {   // which slot it's waiting in, and how long
   o.no = G.t + 0.6; say(x, y - 20, `${CARDS[card].short} ready in ${Math.max(1, Math.ceil(o.t))} s`, '#d92f45'); sfx('bad'); buzz(25); log('cooling', {card});
@@ -5648,7 +5683,7 @@ function crawlLook(c) {           // where a crawler is in the scene and how it 
   if (p.on) { const w = wallById(c); if (w) z = wallLook(w).top * 0.92 * (c.st === 'climb' ? clamp(c.t / K.climb, 0, 1) : 1); }
   else if (c.st === 'chew') z = HANDZ * 0.7 * clamp(c.t / 0.25, 0, 1);   // up on the rubber hand's arm it is eating
   else if (c.st === 'gnaw') z = 20 * clamp(c.t / 0.2, 0, 1);              // up on the laser cannon
-  const ux = goes ? (c.ux || 0) : 0, uy = goes ? (c.uy == null ? c.dir : c.uy) : c.dir, look = Math.sin(age * 1.3 + c.seed);
+  const ux = goes ? (c.go ? c.go[0] : c.ux || 0) : 0, uy = goes ? (c.go ? c.go[1] : c.uy == null ? c.dir : c.uy) : c.dir, look = Math.sin(age * 1.3 + c.seed);
   return {p, z, ch, pre, yaw: Math.atan2(ux, -uy), jx: pre ? Math.sin(age * 71) * 1.5 * pre : 0, jy: pre ? Math.cos(age * 83) * 0.7 * pre : 0,
     pose: {walk: goes ? ((c.walk || 0) / K.stride) % 1 : null, chew: eating ? (Math.sin(age * 31.4) + 1) / 2 : 0, nod: eating ? 0.35 : 0.08 * Math.cos(age * 1.7 + c.seed),
       yaw: eating ? 0 : 0.3 * look, roll: eating ? 0 : 0.09 * look, swell: 1 + 0.85 * ch + (pre ? Math.sin(age * 34) * 0.05 * pre : 0)}};
@@ -5683,7 +5718,7 @@ function laserLook(c) {           // a laser cannon: how big (springing up), how
 }
 function mirrorLook(m) { const t = G.t - m.born, pop = t < 0.18 ? t / 0.18 : 1; return {t, pop, rise: 1 - (1 - pop) ** 3}; }   // a mirror rising out of the floor
 function bearLook(b) {            // a water bear: springing up, waddling as it walks (or bobbing as it waits, facing you), sinking into its last puddle
-  const K = CARDS.bear, t = G.t - b.born, walking = b.st === 'walk', [ux, uy] = bearFace(b);
+  const K = CARDS.bear, t = G.t - b.born, walking = b.st === 'walk', [ux, uy] = walking && b.go ? b.go : bearFace(b);
   const pop = t < 0.25 ? 0.45 + 0.55 * t / 0.25 + Math.sin(t / 0.25 * Math.PI) * 0.2 : 1, end = walking ? clamp((K.life - b.t) / 0.6, 0, 1) : 1, s = pop * (0.6 + 0.4 * end);
   const ph = walking ? b.walk / 6.5 : t * 2.6, wob = Math.sin(ph) * (walking ? 1 : 0.35), hop = walking ? Math.abs(Math.cos(ph)) * 2.4 : (1 + Math.sin(t * 3)) * 0.8;
   return {t, pop, end, s, wob, z: b.lift + hop, yaw: Math.atan2(ux, -uy)};
@@ -7754,6 +7789,7 @@ window.LF = {
   bear: (s, x, y) => cast(G[s], 'bear', x, y), send: (s, ux, uy) => net.role === 'guest' && s === 'p' ? netSend(ux, uy, newestBear(G.p)) : sendBear(G[s], ux, uy), botW, bearRoute,
   reset: (seed, gate) => { reset(seed); if (!gate) G.gate = 0; }, manual: on => { manual = on; }, bot: on => { botOn = on; },   // the checks start without the striped wall unless they ask for it
   gateCut,
+  gapTo(o, x, y) { const q = G.cells.includes(o) ? PRINT.cell() : G.lasers.includes(o) ? PRINT.laser(...laserFace(o)) : PRINT.hand(o.own === 'p' ? -1 : 1); return capNear(x, y, [o.x + q[0], o.y + q[1], o.x + q[2], o.y + q[3], q[4]]).d - q[4]; },   // how far (x, y) is from a battery's, cannon's or hand's footprint, edge to it
   step(sec, fps = 60) { const n = Math.round(sec * fps); for (let i = 0; i < n; i++) tick(1 / fps); render(); slotUI(); },
   toScreen(x, y) { const r = cv.getBoundingClientRect(); if (tilted()) { const p = cam.project(x, y); return {x: r.left + p.x * r.width / cam.cw, y: r.top + p.y * r.height / cam.ch}; } return {x: r.left + x * r.width / C.W, y: r.top + y * r.height / H}; },
   get cam() { return cam; }, get camMode() { return camMode; }, get pt() { return PT; },
