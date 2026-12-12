@@ -1,5 +1,6 @@
-// Headless checks for the tap sounds (TAPSND and FIGHTSND, made by tools/sound_embed.py): a tap on the menus plays the tap sound
-// as the finger lifts, at a different pitch each time, and so does a swipe; the Fight tab plays its own sound instead, and a
+// Headless checks for the tap sounds (TAPSND, FIGHTSND and GOSND, made by tools/sound_embed.py): a tap on the menus plays the tap
+// sound as the finger lifts, at a different pitch each time, and so does a swipe; the Fight tab plays its own sound instead, the
+// FIGHT button on Home its own too (with a short buzz, and the scanner's first beep waiting a beat), and a
 // button with a sound of its own plays only that. A slow drag, a long press, the battle's drawing area and sound turned off
 // stay silent. Chrome's headless shell, no windows.
 import { createRequire } from 'module';
@@ -44,18 +45,19 @@ const touch = async (pts, holdMs = 0) => {   // a real finger: down at the first
 
 // ---------- 1. the sounds themselves ----------
 const snd = await page.evaluate(async () => {
-  for (let i = 0; i < 60; i++) { const s = LF.sounds(); if (s.tap && s.fight) break; await new Promise(r => setTimeout(r, 50)); }
+  for (let i = 0; i < 60; i++) { const s = LF.sounds(); if (s.tap && s.fight && s.go) break; await new Promise(r => setTimeout(r, 50)); }
   const one = b => {
     if (!b) return null;
     const d = [0, 1].map(c => b.getChannelData(c)), peak = Math.max(...d.map(x => x.reduce((m, v) => Math.max(m, Math.abs(v)), 0)));
     const first = d[0].findIndex(v => Math.abs(v) > peak * 0.05), tail = Math.max(...d.map(x => x.slice(-Math.round(b.sampleRate * 0.005)).reduce((m, v) => Math.max(m, Math.abs(v)), 0)));
     return { ch: b.numberOfChannels, dur: +b.duration.toFixed(3), peak: +peak.toFixed(3), startMs: +(first / b.sampleRate * 1000).toFixed(1), tail: +tail.toFixed(4) };
   };
-  const s = LF.sounds(); return { tap: one(s.tap), fight: one(s.fight) };
+  const s = LF.sounds(); return { tap: one(s.tap), fight: one(s.fight), go: one(s.go) };
 });
 check('the tap sound decodes from the page: stereo, about a second', snd.tap && snd.tap.ch === 2 && snd.tap.dur > 0.95 && snd.tap.dur < 1.1, snd.tap);
 check('the Fight tab\'s sound decodes too: stereo, about 1.25 s', snd.fight && snd.fight.ch === 2 && snd.fight.dur > 1.2 && snd.fight.dur < 1.35, snd.fight);
-for (const k of ['tap', 'fight']) check(`${k}: starts at once, raised to full level, fades to nothing (no click when it stops)`, snd[k] && snd[k].startMs < 30 && snd[k].peak > 0.85 && snd[k].tail < 0.01, snd[k]);
+check('the FIGHT button\'s sound decodes too: stereo, about 1.8 s', snd.go && snd.go.ch === 2 && snd.go.dur > 1.75 && snd.go.dur < 1.9, snd.go);
+for (const k of ['tap', 'fight', 'go']) check(`${k}: starts at once, raised to full level, fades to nothing (no click when it stops)`, snd[k] && snd[k].startMs < 30 && snd[k].peak > 0.85 && snd[k].tail < 0.01, snd[k]);
 
 // ---------- 2. taps that play it ----------
 const fights = () => page.evaluate(() => LF.fights);
@@ -68,6 +70,15 @@ check('the Fight tab plays its own sound instead', await fights() === f0 + 1 && 
 f0 = await fights();
 await touch([await box('#nav [data-go="home"]')]); await touch([await box('#nav [data-go="home"]')]);
 check('every tap on it plays it (a quick second tap fades the first out)', await fights() === f0 + 2, { before: f0, after: await fights() });
+await page.evaluate(() => { window.RUMBLES = []; window.LF_RUMBLE = ms => RUMBLES.push(ms); window.SFXS = []; const H = LF.H, s0 = H.sfx; H.sfx = (n, v) => { SFXS.push(n); return s0(n, v); }; });
+n0 = await taps(); let g0 = await page.evaluate(() => LF.gos);
+await touch([await box('#hub .hbattle')]);
+const press = await page.evaluate(() => ({ gos: LF.gos, rumbles: RUMBLES, sfx: SFXS.slice(), search: !!document.querySelector('#mm') }));
+check('the FIGHT button on Home plays its own sound instead, and starts the search', press.gos === g0 + 1 && await taps() === n0 && press.search, { ...press, before: g0, taps: [n0, await taps()] });
+check('...with a little buzz (a 120 ms hum of the Taptic Engine in the app)', press.rumbles.length === 1 && press.rumbles[0] === 120, press.rumbles);
+check('...and the scanner\'s first beep waits a beat, so the two don\'t sound together', !press.sfx.includes('scan'), press.sfx);
+await page.evaluate(() => document.querySelector('#mm [data-act="cancel"]').click());
+await page.waitForFunction(() => !document.querySelector('#mm'), null, { timeout: 3000 }); await sleep(200);
 n0 = await taps();
 const shop = await box('#nav [data-go="shop"]');
 await page.mouse.click(shop.x, shop.y);

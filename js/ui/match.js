@@ -5,7 +5,7 @@ LFUI.add('match', (() => {
   let busy = false, job = null, ov = null, tick = 0, scanT = 0, offStat = null;
   function close(el) { if (!el) return; el.classList.add('out'); setTimeout(() => el.remove(), 300); }
   function stop() { clearInterval(tick); clearInterval(scanT); tick = scanT = 0; if (offStat) { offStat(); offStat = null; } }
-  function start() {
+  function start(o = {}) {             // quiet: the button that started it played a sound of its own, so the scanner's first beep waits a beat
     if (busy || U.busy()) return false;
     busy = true;
     const p = LFProgress.pro, H = U.H, lab = LFLabs.of(p.rp), t0 = performance.now();
@@ -30,7 +30,8 @@ LFUI.add('match', (() => {
     };
     online(); offStat = window.LFOnline ? LFOnline.onStat(online) : null;
     tick = setInterval(() => { const s = Math.floor((performance.now() - t0) / 1000); tEl.textContent = `0:${String(s).padStart(2, '0')}`; }, 250);
-    H.sfx('scan'); scanT = setInterval(() => H.sfx('scan'), 1300);
+    if (!o.quiet) H.sfx('scan');
+    scanT = setInterval(() => H.sfx('scan'), 1300);
     ov.querySelector('[data-act="cancel"]').addEventListener('click', cancel);
     job = LFMatchmaking.find(LFProgress.findRequest());
     const mine = job;

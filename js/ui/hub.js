@@ -11,12 +11,12 @@ LFUI.add('hub', (() => {
     el = U.$('hub');
     const act = e => {
       const b = e.target.closest('[data-act]'); if (!b) return;
-      U.H.unlock(); U.H.buzz(8);
       const a = b.dataset.act;
+      U.H.unlock(); if (a === 'battle') U.H.rumble(120); else U.H.buzz(8);   // FIGHT: a little buzz (and its own sound, GOSND)
       if (a === 'profile') LFUI.profile.open();
       else if (a === 'road' || a === 'rewards') U.H.page('rewards');
       else if (a === 'shop') { U.H.page('shop'); requestAnimationFrame(() => U.shop.focus(b.dataset.to)); }   // a currency's tube: straight to where it's sold
-      else if (a === 'battle') LFUI.match.start();
+      else if (a === 'battle') LFUI.match.start({quiet: true});
       else if (a === 'notice') { notice = null; render(); }
     };
     el.addEventListener('click', act); U.$('resbar').addEventListener('click', act);

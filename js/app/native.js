@@ -1,5 +1,6 @@
 // The iPhone app's side of the game (loaded only in the app: tools/app/build-web.mjs puts it in the app's bundle).
-// - haptics: the game's buzz() calls navigator.vibrate, which iOS doesn't have; here it taps the Taptic Engine
+// - haptics: the game's buzz() calls navigator.vibrate, which iOS doesn't have; here it taps the Taptic Engine. Its rumble()
+//   (the FIGHT button) calls LF_RUMBLE instead: a short continuous hum of the Taptic Engine, lasting as long as it asks
 // - updates: the app carries a copy of the game, and on launch and on coming back to it asks the app's own updater
 //   (ios/App/App/WebUpdatePlugin.swift) for a newer one published from main. The updater fetches it only from the one
 //   address built into the app, only if it is signed with the owner's key and made for this build's native code, and
@@ -30,6 +31,7 @@
       Haptics.impact({style: ms >= 60 ? 'HEAVY' : ms >= 25 ? 'MEDIUM' : 'LIGHT'}).catch(() => {});
       return true;
     };
+    window.LF_RUMBLE = ms => { last = performance.now(); Haptics.vibrate({duration: ms}).catch(() => {}); };
   }
 
   // ---------- developer tools (js/ui/dev.js): off in the app; five quick taps in the top-left corner turn them on or off ----------
