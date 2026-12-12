@@ -42,7 +42,7 @@ const scene = new Scene(), eye = new Camera();
 eye.matrixAutoUpdate = false; eye.matrixWorldAutoUpdate = false;
 const tpl = {};                       // name: {root, rig}
 const live = new Map();               // thing.key: an instance in the scene
-let floor = null, shade = null, sun = null, bgTex = null, bgKey = null, rigs = {};
+let floor = null, shade = null, sun = null, rigs = {};
 
 function texFor(cv, old) {            // a canvas as a texture, made again only when it changes size
   if (old && old.image === cv && old.w === cv.width && old.h === cv.height) { old.needsUpdate = true; return old; }
@@ -55,8 +55,9 @@ function texFor(cv, old) {            // a canvas as a texture, made again only 
 }
 
 function build() {
-  // the floor: the board's picture, unlit, so its colours are exactly the game's; over it, the shadows things cast on it
-  floor = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ transparent: true, toneMapped: false, depthWrite: true }));
+  // the floor: only its depth (the game draws its picture in 2D on the canvas under this one, so it never goes up to the GPU), hiding what is under it; over it,
+  // the shadows things cast on it. The canvas is clear everywhere else, so the floor shows through
+  floor = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ colorWrite: false, depthWrite: true }));
   floor.rotation.x = -Math.PI / 2; floor.renderOrder = -2;
   shade = new Mesh(new PlaneGeometry(1, 1), new ShadowMaterial({ color: 0x1c2a31, opacity: 0.3, depthWrite: false }));
   shade.rotation.x = -Math.PI / 2; shade.position.y = 0.05; shade.receiveShadow = true; shade.renderOrder = -1;
@@ -87,6 +88,7 @@ async function start(canvas, models) {
     await Promise.all(Object.entries(models).filter(([k, v]) => typeof v === 'string').map(([name, data]) =>
       loader.parseAsync(b64(data), '').then(g => { tpl[name] = prepare(name, g.scene); })));
     ready = true;
+    if (!navigator.webdriver || /[?&]a3\b/.test(location.search)) setTimeout(warm, 200);   // (headless test runs build shaders in software, slowly: only those that ask for the 3D arena warm it up)
   } catch (e) { err = e; ready = false; throw e; }
 }
 
@@ -128,8 +130,8 @@ function prepare(name, root) {        // a model as loaded: cast and catch shado
   return { root, size: [size.x, size.y, size.z], top };
 }
 
-function instance(name) {            // a copy of a model of its own (its own materials, so it can be tinted or fade alone)
-  if (MADE[name]) { const root = MADE[name].make(), hold = new Object3D(); hold.add(root); scene.add(hold); return { name, hold, root, mats: [], seen: 0, made: MADE[name] }; }
+function instance(name, add = true) {   // a copy of a model of its own (its own materials, so it can be tinted or fade alone)
+  if (MADE[name]) { const root = MADE[name].make(), hold = new Object3D(); hold.add(root); if (add) scene.add(hold); return { name, hold, root, mats: [], seen: 0, made: MADE[name] }; }
   const t = tpl[name]; if (!t) return null;
   const root = cloneSkinned(t.root), mats = [];
   root.traverse(o => {
@@ -142,8 +144,54 @@ function instance(name) {            // a copy of a model of its own (its own ma
   const inst = { name, hold, root, mats, bones: null, seen: 0, morph: null };
   root.traverse(o => { if (o.morphTargetDictionary && !inst.morph) inst.morph = o; });
   if (name === 'crawler') inst.bones = rigBones(root);
-  scene.add(hold);
+  if (add) scene.add(hold);
   return inst;
+}
+
+// ---------------------------------------------------------------- warming up: every shader built and every picture on the GPU before the first match
+// Built when a model first shows up, or first fades (see-through is another shader), each one stalls its frame: on a phone, a visible hitch mid-match.
+// So as soon as the models are in, each one is built here, a model at a time (solid and see-through), while the game is still in its menus.
+let warmed = false, lastDraw = -1e9;
+const pend = [];                      // one-pixel passes waiting for the next frame of a match
+function onePixel(Is) {               // a draw into one pixel with these copies in the scene: builds the shadow pass's shaders too (only drawing builds those)
+  for (const I of Is) { scene.add(I.hold); I.hold.traverse(o => { o.frustumCulled = false; }); }
+  R.setScissorTest(true); R.setScissor(0, 0, 1, 1); R.setViewport(0, 0, 1, 1);
+  R.render(scene, eye);
+  R.setScissorTest(false); R.setViewport(0, 0, R.domElement.width, R.domElement.height);
+  for (const I of Is) scene.remove(I.hold);
+}
+// in a match, just before its next frame, which then draws the whole canvas again (so nothing flickers); with no match being drawn, at once (or after
+// 300 ms at the most, should the last frame have been the match's last)
+function pixelPass(Is) {
+  if (performance.now() - lastDraw > 300) { onePixel(Is); return Promise.resolve(); }
+  return new Promise(ok => { let done = false; const go = () => { if (done) return; done = true; onePixel(Is); ok(); }; pend.push(go); setTimeout(go, 300); });
+}
+const wait = ms => new Promise(ok => setTimeout(ok, ms));
+async function warm() {
+  const tiny = document.createElement('canvas'); tiny.width = tiny.height = 4;
+  const keep = [];                    // the copies built here stay (unseen), so their shaders are never let go
+  for (const name of [...Object.keys(tpl), ...Object.keys(MADE)]) {
+    try {
+      const I = instance(name, false); if (!I) continue;
+      keep.push(I);
+      const U = I.root.userData || {};
+      if (U.face) U.face.map = U.top.map = texFor(tiny, null);   // the striped gate: its pictures, as in a match
+      const mats = new Set();
+      I.hold.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) mats.add(m); });
+      for (const m of mats) for (const k of ['map', 'emissiveMap', 'metalnessMap', 'roughnessMap', 'normalMap', 'aoMap', 'alphaMap']) if (m[k] && m[k].isTexture) R.initTexture(m[k]);
+      const was = [...mats].map(m => m.transparent);
+      for (const tr of [false, true]) {
+        for (const m of mats) { m.transparent = tr; m.needsUpdate = true; }
+        await R.compileAsync(I.hold, eye, scene);
+        await pixelPass([I]);
+        await wait(30);
+      }
+      [...mats].forEach((m, i) => { m.transparent = was[i]; m.needsUpdate = true; });
+
+    } catch (e) {}
+  }
+  try { await pixelPass(keep); } catch (e) {}   // and all of them at once, as in a busy match (the shadow pass shares its materials between things)
+  warmed = true;
 }
 
 // ---------------------------------------------------------------- the rigs: how each model's moving parts move
@@ -302,14 +350,15 @@ MADE.gate = {
 const SEAM = { crawler: [0.55, 0.95, 0.12], bear: [0.5, 0.88, 1.0] };   // the colour each model's glowing parts glow
 
 // ---------------------------------------------------------------- the camera: js/camera.js's own
+const _ax = new Vector3(), _ay = new Vector3(), _az = new Vector3(), _mid = new Vector3(), _aim = new Matrix4();   // reused every frame (no garbage to collect mid-match)
 function aim(c) {
   const th = c.deg * Math.PI / 180, sn = Math.sin(th), cs = Math.cos(th), P = c.eye;
-  const m = new Matrix4().makeBasis(new Vector3(1, 0, 0), new Vector3(0, sn, -cs), new Vector3(0, cs, sn)).setPosition(P.x, P.z, P.y);
+  const m = _aim.makeBasis(_ax.set(1, 0, 0), _ay.set(0, sn, -cs), _az.set(0, cs, sn)).setPosition(P.x, P.z, P.y);
   eye.matrixWorld.copy(m); eye.matrixWorldInverse.copy(m).invert();
   const dist = Math.hypot(P.x - c.W / 2, P.y - c.H / 2, P.z), n = dist * 0.2, f = dist * 3, F = c.F;
   eye.projectionMatrix.makePerspective(-n * c.cx / F, n * (c.cw - c.cx) / F, n * c.cy / F, n * (c.cy - c.ch) / F, n, f);
   eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
-  const mid = new Vector3(c.W / 2, 0, c.H / 2);                     // the sun's shadow box, round the board
+  const mid = _mid.set(c.W / 2, 0, c.H / 2);                         // the sun's shadow box, round the board
   sun.target.position.copy(mid); sun.position.copy(mid).addScaledVector(SUN, 1500); sun.target.updateMatrixWorld(); sun.updateMatrixWorld();
 }
 
@@ -319,12 +368,11 @@ function draw(f) {
   const cvs = R.domElement;
   if (cvs.width !== w || cvs.height !== h) R.setSize(w, h, false);
   aim(f.cam);
+  lastDraw = performance.now();
+  while (pend.length) pend.shift()();   // warm-up passes waiting: this frame draws over them
   const fl = f.floor;
-  floor.material.map = texFor(fl.cv, floor.material.map); floor.material.needsUpdate = floor.material.map !== floor.material._map; floor.material._map = floor.material.map;
   floor.scale.set(fl.w, fl.h, 1); floor.position.set(fl.x + fl.w / 2, 0, fl.y + fl.h / 2);
   shade.scale.set(fl.w, fl.h, 1); shade.position.set(fl.x + fl.w / 2, 0.05, fl.y + fl.h / 2);
-  if (f.bg) { if (bgKey !== f.bg.key || !bgTex) { bgTex = texFor(f.bg.cv, bgTex); bgKey = f.bg.key; } scene.background = bgTex; }
-  else scene.background = null;
   const stamp = (live.stamp = (live.stamp || 0) + 1);
   for (const t of f.things) {
     let I = live.get(t.key);
@@ -363,15 +411,16 @@ function project(x, y, z = 0) {       // where a board point lands on the canvas
 }
 function size(name) { const t = tpl[name]; return t ? t.size : [1, 1, 1]; }   // a model's extent along x, up and z, in its own units
 function has(name) { return !!(tpl[name] || MADE[name]); }   // whether it has such a model
+const _tw = new Vector3(), _tc = new Vector3(), _te = new Vector3();
 function tip(key) {                  // the bomb's fuse cap where it is now (board units: x, y, z up), or null when it's round the back
   const I = live.get(key), t = I && tpl[I.name]; if (!t || !t.top) return null;
   I.hold.updateMatrixWorld(true);
-  const w = t.top.clone().applyMatrix4(I.root.matrixWorld), c = new Vector3().setFromMatrixPosition(I.hold.matrixWorld);
-  const toEye = new Vector3().setFromMatrixPosition(eye.matrixWorld).sub(c).normalize();
-  return w.clone().sub(c).normalize().dot(toEye) > -0.15 ? { x: w.x, y: w.z, z: w.y } : null;
+  const w = _tw.copy(t.top).applyMatrix4(I.root.matrixWorld), c = _tc.setFromMatrixPosition(I.hold.matrixWorld);
+  const toEye = _te.setFromMatrixPosition(eye.matrixWorld).sub(c).normalize(), x = w.x, y = w.z, z = w.y;
+  return w.sub(c).normalize().dot(toEye) > -0.15 ? { x, y, z } : null;
 }
 function info() {
-  return { ready, error: err && String(err), models: Object.keys(tpl), live: live.size, calls: R ? R.info.render.calls : 0, tris: R ? R.info.render.triangles : 0,
+  return { ready, warmed, floorPic: !!(floor && floor.material.map), error: err && String(err), models: Object.keys(tpl), live: live.size, calls: R ? R.info.render.calls : 0, programs: R && R.info.programs ? R.info.programs.length : 0, tris: R ? R.info.render.triangles : 0,
     things: [...live.values()].map(I => I.name) };
 }
 
