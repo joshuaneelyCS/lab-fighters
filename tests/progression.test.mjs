@@ -264,7 +264,7 @@ async function resultsHome(page) {
   const states = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.rnode')].map(b => [b.dataset.m, b.className.replace('rnode ', '')])));
   check('the road: reached rewards claimable, higher labs locked', states['l1:50'] === 'ready' && states['l1:250'] === 'ready' && states['l2:350'] === 'locked', JSON.stringify(states).slice(0, 200));
   const { words, claims } = await page.evaluate(() => ({ words: document.getElementById('road').innerText, claims: document.querySelectorAll('#rwS .rnode.ready [data-claim]').length }));
-  check('each reward is just its item: no descriptions', !/coins for|elements,|Specimen|chance|blueprint|to go|Claimed|clearance/i.test(words) && claims === gift.ready, words.replace(/\s+/g, ' ').slice(0, 160));
+  check('each reward is just its item: no descriptions', !/credits for|elements,|Specimen|chance|blueprint|to go|Claimed|clearance/i.test(words) && claims === gift.ready, words.replace(/\s+/g, ' ').slice(0, 160));
   const you = await page.evaluate(() => { const m = document.getElementById('youMk'), b = document.getElementById('rwB').getBoundingClientRect(), r = m.getBoundingClientRect(); return { text: m.textContent, inView: r.top >= b.top && r.bottom <= b.bottom }; });
   check('it opens showing where you are', /You · 260/.test(you.text) && you.inView, JSON.stringify(you));
   // claim 50 coins: one tap, no sheet

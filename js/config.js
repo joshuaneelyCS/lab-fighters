@@ -77,8 +77,8 @@ window.LF_CONFIG = (() => {
     {id: 'kit-polymer', name: 'Polymer Kit', note: 'Rubber Hand and Bouncy Bomb copies', price: 80, mats: {C: 9, H: 14}, tint: '#5b7cfa'},
     {id: 'kit-optics', name: 'Optics Kit', note: 'Laser Cannon and Mirror copies', price: 60, mats: {C: 3, O: 6, Ag: 3}, tint: '#8796a6'},
     {id: 'kit-lithium', name: 'Lithium Kit', note: 'Lithium Battery copies', price: 85, mats: {Li: 3, C: 18}, tint: '#c81e4a'},
-    {id: 'case-small', name: 'Small Specimen Case', note: '25–50 coins and 10–20 elements', price: 120, case: 'small'},
-    {id: 'case-large', name: 'Large Specimen Case', note: '75–125 coins, 30–50 elements, maybe a blueprint', price: 320, case: 'large'}
+    {id: 'case-small', name: 'Small Specimen Case', note: '25–50 credits and 10–20 elements', price: 120, case: 'small'},
+    {id: 'case-large', name: 'Large Specimen Case', note: '75–125 credits, 30–50 elements, maybe a blueprint', price: 320, case: 'large'}
   ];
   // ---------- bundles for real money: in the iPhone app, through the App Store ----------
   // product: the App Store product id (a consumable with this exact id in App Store Connect; ids can never be reused).

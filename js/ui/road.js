@@ -49,14 +49,14 @@ LFUI.add('road', (() => {
       if (top == null) body.scrollTop = Math.max(0, mk.offsetTop - body.clientHeight * 0.55);
     });
   }
-  function claim(id, btn) {             // paid at once: coins fly to your balance, elements and cases open in the reveal
+  function claim(id, btn) {             // paid at once: credits fly to your balance, elements and cases open in the reveal
     const H = U.H, out = LFProgress.claim(id);
     if (!out) { H.sfx('deny'); return render(true); }
     H.sfx('claim'); H.buzz([15, 30, 15]);
     const node = btn && btn.closest('.rnode'), ic = node && node.querySelector('.rwic'), r = ic ? ic.getBoundingClientRect() : {left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0};
     const pt = {x: r.left + r.width / 2, y: r.top + r.height / 2}, rw = out.reward;
     if (rw.coins) {
-      U.burst(pt.x, pt.y, {n: 30});
+      U.burst(pt.x, pt.y, {n: 30, colors: U.CREDIT});
       U.hold(rw.coins); render(true);    // the chip shows the old balance until the coins land
       U.flyCoins(pt, el.querySelector('[data-coin]'), rw.coins, {n: 10, done: () => { U.hold(0); U.chips(); }});
       H.navUI(); if (U.reduce()) { U.hold(0); U.chips(); }

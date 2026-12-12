@@ -117,7 +117,7 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   await t.page.click('[data-item="case-small"]');
   await t.page.waitForSelector('.sh [data-v="1"]');
   const odds = await E(t.page, () => [...document.querySelectorAll('.sh .ps-odds li')].map(l => l.textContent));
-  check('a case\'s sheet lists what every case holds before you buy', odds.join('|') === '25–50 coins|10–20 elements', odds);
+  check('a case\'s sheet lists what every case holds before you buy', odds.join('|') === '25–50 credits|10–20 elements', odds);
   await t.page.click('.sh [data-v="1"]');
   await sleep(400);
   const q = await pro(t.page);
@@ -127,7 +127,7 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   await E(t.page, () => { LFProgress.pro.coins = 10; LFProgress.save(); LFUI.refresh(); });
   await t.page.click('[data-item="kit-polymer"]');
   await sleep(250);
-  check('without enough coins the shop says so and sells nothing', (await pro(t.page)).coins === 10 && /more coins/.test(await toastText(t.page)) && !(await E(t.page, () => !!document.querySelector('.sh'))));
+  check('without enough coins the shop says so and sells nothing', (await pro(t.page)).coins === 10 && /more credits/.test(await toastText(t.page)) && !(await E(t.page, () => !!document.querySelector('.sh'))));
   check('website: no errors', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }

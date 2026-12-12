@@ -1,5 +1,5 @@
 /* Lab Fighters: the Shop (js/ui/shop.js). At the top, a dark glowing counter of case bundles for real money; then
-   specimen cases and element kits for coins, each card lit in its own colour (--t). The product sheets reuse the art. */
+   specimen cases and element kits for credits, each card lit in its own colour (--t). The product sheets reuse the art. */
 .shopb>*+*,.shopb .panel+.panel{margin-top:12px}
 
 /* ---------- case bundles: the glowing counter ---------- */
@@ -43,7 +43,7 @@
 .fan.n2 .fc{width:74%;max-width:150px;transform:translateX(calc(var(--o) * 34%)) rotate(calc(var(--o) * 14deg)) scale(var(--s))}
 .fan.n3 .fc{width:58%;max-width:124px;transform:translateX(calc(var(--o) * 42%)) translateY(calc(var(--s) * -4px + 4px)) rotate(calc(var(--o) * 13deg)) scale(var(--s))}
 
-/* ---------- specimen cases and element kits for coins ---------- */
+/* ---------- specimen cases and element kits for credits ---------- */
 .sp{gap:12px}
 .sp-h{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .sp-h span{display:inline-flex;align-items:center;gap:4px;font:700 12.5px/1 Barlow,system-ui,sans-serif;color:var(--dim)}
@@ -61,9 +61,9 @@
 .kt-art{position:relative;display:flex;align-items:center;justify-content:center;gap:5px;height:76px;margin:-2px -2px 4px;border-radius:14px;background:radial-gradient(60% 72% at 50% 55%,color-mix(in srgb,var(--t) 40%,transparent),transparent 76%)}
 .kt-a{display:block;animation:sh-float 3.4s ease-in-out infinite}
 .kt-a .atile{width:42px;font-size:14px}
-.sp .price{display:flex;align-items:center;justify-content:center;gap:5px;min-height:38px;margin-top:6px;border-radius:12px;background:linear-gradient(#ffe48f,#f5b938);box-shadow:inset 0 1px 0 #ffffffa0,0 3px 0 #b9781a,0 6px 14px #f5b93844;font:800 20px/1 'Barlow Condensed',system-ui,sans-serif;color:#5a3a05}
-.sp .price svg{width:20px;height:20px}
-.sp .poor .price{background:#e7eef1;box-shadow:0 3px 0 #c7d3d8;color:#8a9ba3}
+.sp .price{display:flex;align-items:center;justify-content:center;gap:5px;min-height:38px;margin-top:6px;border-radius:12px;background:linear-gradient(#6f9bff,#3a4fd8);box-shadow:inset 0 1px 0 #ffffff8a,inset 0 0 14px #9fd8ff55,0 3px 0 #22309a,0 6px 14px #3a4fd855;font:800 20px/1 'Barlow Condensed',system-ui,sans-serif;color:#fff;text-shadow:0 1px 0 #1c2a86}
+.sp .price svg{width:22px;height:22px;filter:drop-shadow(0 1px 1px #0d1a6e88)}
+.sp .poor .price{background:#e7eef1;box-shadow:0 3px 0 #c7d3d8;color:#8a9ba3;text-shadow:none}
 .shop-note{margin:2px 4px 0;font:600 13px/1.35 Barlow,system-ui,sans-serif;color:var(--dim);text-align:center}
 
 /* ---------- product sheets ---------- */

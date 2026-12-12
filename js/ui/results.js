@@ -30,7 +30,7 @@ LFUI.add('results', (() => {
     const H = U.H, res = rec.result, win = res === 'win', loss = res === 'loss';
     const head = win ? 'VICTORY' : loss ? 'DEFEAT' : 'DRAW', d = rec.rp.delta, coins = rec.coins.earned + rec.coins.promo;
     const unl = [];
-    for (const n of rec.promoted) unl.push(`<div class="u">${U.ic('lab')}<span><b>Lab ${n} clearance</b>${U.esc(LFLabs.byN(n).name)} · +${LF_CONFIG.coins.promotion} coins</span></div>`);
+    for (const n of rec.promoted) unl.push(`<div class="u">${U.ic('lab')}<span><b>Lab ${n} clearance</b>${U.esc(LFLabs.byN(n).name)} · +${LF_CONFIG.coins.promotion} credits</span></div>`);
     for (const id of rec.reached) { const m = LFMilestones.byId(id), dd = LFMilestones.describe(m.reward); unl.push(`<div class="u">${U.rwIcon(m.reward)}<span><b>${U.esc(dd.title)}</b>Tap your robot to claim it.</span></div>`); }
     const note = rec.abandoned ? 'You left the match, so it counted as a defeat.' : rec.rp.floored && loss ? `Lab ${LFLabs.of(rec.rp.after).n} protects you: you can't drop below ${U.fmt(rec.rp.floor)} RP.` : rec.rp.beginner && loss ? 'Beginner protection: your first ranked losses cost less.' : rec.rp.beginner && win ? `First ranked matches: ${Math.max(0, LF_CONFIG.rating.beginnerMatches - LFProgress.pro.stats.matches)} protected losses left.` : '';
     const el = U.el(`<div class="ov in ${res}" id="res" role="dialog" aria-modal="true" aria-labelledby="resH">
@@ -43,7 +43,7 @@ LFUI.add('results', (() => {
         <div class="body">
           <div class="rows">
             <div class="row rp${d < 0 ? ' down' : ''}"><span class="l">Research Points</span><span class="v">${U.ic('rp')}<span data-n="rp">0</span></span><span class="n">${U.fmt(rec.rp.before)} → ${U.fmt(rec.rp.after)}</span></div>
-            <div class="row co"><span class="l">Coins</span><span class="v">${U.ic('coin')}<span data-n="co">0</span></span><span class="n">${rec.coins.promo ? `Includes ${rec.coins.promo} for your promotion` : win ? 'For the win' : loss ? 'For taking part' : 'For the draw'}</span></div>
+            <div class="row co"><span class="l">Credits</span><span class="v">${U.ic('coin')}<span data-n="co">0</span></span><span class="n">${rec.coins.promo ? `Includes ${rec.coins.promo} for your promotion` : win ? 'For the win' : loss ? 'For taking part' : 'For the draw'}</span></div>
           </div>
           <div class="prog"><div class="pt"><span data-n="lab"></span><b data-n="rpv"></b></div><span class="lbar"><i></i></span></div>
           ${note ? `<p class="mm-sub" style="margin:0;color:#cfe6ee;font:600 14px/1.35 Barlow,system-ui,sans-serif">${U.esc(note)}</p>` : ''}
@@ -93,7 +93,7 @@ LFUI.add('results', (() => {
     U.hold(0); U.chips();
     const unlEl = el.querySelector('.unl');
     if (!unlEl.children.length) {
-      for (const n of rec.promoted) unlEl.insertAdjacentHTML('beforeend', `<div class="u">${U.ic('lab')}<span><b>Lab ${n} clearance</b>${U.esc(LFLabs.byN(n).name)} · +${LF_CONFIG.coins.promotion} coins</span></div>`);
+      for (const n of rec.promoted) unlEl.insertAdjacentHTML('beforeend', `<div class="u">${U.ic('lab')}<span><b>Lab ${n} clearance</b>${U.esc(LFLabs.byN(n).name)} · +${LF_CONFIG.coins.promotion} credits</span></div>`);
       for (const id of rec.reached) { const m = LFMilestones.byId(id), dd = LFMilestones.describe(m.reward); unlEl.insertAdjacentHTML('beforeend', `<div class="u">${U.rwIcon(m.reward)}<span><b>${U.esc(dd.title)}</b>Tap your robot to claim it.</span></div>`); }
     }
     C.done = true; el.querySelector('.skip').style.visibility = 'hidden';
@@ -124,7 +124,7 @@ LFUI.add('results', (() => {
           <span class="nm">${U.esc(L.name)}</span>
           <span class="art"><img src="${H.homePic()}" alt=""></span>
           <p class="bl">${U.esc(L.blurb)}</p>
-          <span class="gets"><span>${U.ic('coin')}+${LF_CONFIG.coins.promotion} coins</span><span>${U.ic('rp')}You can't drop below ${U.fmt(L.min)} RP now</span>${o.preview ? '<span>Preview only: nothing was changed</span>' : ''}</span>
+          <span class="gets"><span>${U.ic('coin')}+${LF_CONFIG.coins.promotion} credits</span><span>${U.ic('rp')}You can't drop below ${U.fmt(L.min)} RP now</span>${o.preview ? '<span>Preview only: nothing was changed</span>' : ''}</span>
         </div>
         <div class="foot"><button class="pbtn orange" type="button" data-act="go" style="width:100%;min-height:58px;font-size:25px">ENTER LAB ${n}</button></div>
       </div></div>`);
@@ -155,7 +155,7 @@ LFUI.add('results', (() => {
           <span class="tk">TRAINING COMPLETE</span>
           <h1 id="tdH">You're a researcher!</h1>
           <div class="gl">
-            <div>${U.ic('coin')}<span><b>+${LF_CONFIG.coins.tutorial} coins</b>Spend them on upgrades and in the shop</span></div>
+            <div>${U.ic('coin')}<span><b>+${LF_CONFIG.coins.tutorial} credits</b>Spend them on upgrades and in the shop</span></div>
             <div><span style="color:${L.tint}">${U.ic('lab')}</span><span><b>Lab 1 unlocked</b>${U.esc(L.name)}</span></div>
             <div><span style="color:#8ff3ff">${U.ic('rp')}</span><span><b>Research Points: 0</b>Win ranked battles to climb to Lab 2 at ${LFLabs.byN(2).min} RP</span></div>
             <div><span style="color:#ffd56a">${U.ic('gift')}</span><span><b>Rewards, Sandbox and Shop unlocked</b>Tap your robot for rewards</span></div>

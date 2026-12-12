@@ -33,7 +33,7 @@ LFUI.add('shop', (() => {
   function contents(it) {                // "3 Small Specimen Cases", plus any elements or coins
     const parts = Object.entries(it.cases || {}).map(([t, n]) => plural(n, LF_CONFIG.cases[t].name));
     if (it.mats) parts.push(U.matsLine(it.mats));
-    if (it.coins) parts.push(`${U.fmt(it.coins)} coins`);
+    if (it.coins) parts.push(`${U.fmt(it.coins)} credits`);
     return parts.join(' and ');
   }
   const got = out => out.cases.length ? plural(out.cases.length, 'case') : 'it';
@@ -64,9 +64,9 @@ LFUI.add('shop', (() => {
       </section>`;
     el.innerHTML = `<div class="phead"><div><h1>Shop</h1><span class="sub">Fresh supplies for your next battle</span></div>${U.coinChip()}</div>
       <div class="pbody shopb">${vault}
-        <section class="panel sp"><div class="sp-h"><h2>Specimen cases</h2><span>${U.ic('coin')}Coins</span></div><div class="sc-grid">${cases.map(caseCard).join('')}</div></section>
+        <section class="panel sp"><div class="sp-h"><h2>Specimen cases</h2><span>${U.ic('coin')}Credits</span></div><div class="sc-grid">${cases.map(caseCard).join('')}</div></section>
         <section class="panel sp"><div class="sp-h"><h2>Element kits</h2><span>Copies of your cards</span></div><div class="kt-grid">${kits.map(kitCard).join('')}</div></section>
-        <p class="shop-note">Cases go on your shelf in Rewards. Earn coins in ranked battles and on the Research Road.</p>
+        <p class="shop-note">Cases go on your shelf in Rewards. Earn credits in ranked battles and on the Research Road.</p>
       </div>`;
 
     function packCard(it) {
@@ -80,13 +80,13 @@ LFUI.add('shop', (() => {
     }
     function caseCard(it) {
       const poor = p.coins < it.price, K = LF_CONFIG.cases[it.case];
-      return `<button class="sc t-${it.case}${poor ? ' poor' : ''}" style="--t:${K.tint}" type="button" data-item="${it.id}" aria-label="${U.esc(it.name)}: ${it.price} coins${poor ? ', not enough coins' : ''}">
+      return `<button class="sc t-${it.case}${poor ? ' poor' : ''}" style="--t:${K.tint}" type="button" data-item="${it.id}" aria-label="${U.esc(it.name)}: ${it.price} credits${poor ? ', not enough credits' : ''}">
         <span class="sc-art"><span class="floor"></span>${caseImg(it.case, 'sc-img')}</span>
         <b>${U.esc(K.short)}</b><small>${U.esc(it.note)}</small><span class="price">${U.ic('coin')}${U.fmt(it.price)}</span></button>`;
     }
     function kitCard(it) {
       const poor = p.coins < it.price;
-      return `<button class="kt${poor ? ' poor' : ''}" style="--t:${it.tint || '#0fb2d8'}" type="button" data-item="${it.id}" aria-label="${U.esc(it.name)}: ${it.price} coins${poor ? ', not enough coins' : ''}">
+      return `<button class="kt${poor ? ' poor' : ''}" style="--t:${it.tint || '#0fb2d8'}" type="button" data-item="${it.id}" aria-label="${U.esc(it.name)}: ${it.price} credits${poor ? ', not enough credits' : ''}">
         <span class="kt-art">${Object.keys(it.mats).map((k, i) => `<span class="kt-a" style="animation-delay:${(i * 0.45).toFixed(2)}s">${U.H.atile(k)}</span>`).join('')}</span>
         <b>${U.esc(it.name)}</b><small>${U.esc(U.matsLine(it.mats))}</small><span class="price">${U.ic('coin')}${U.fmt(it.price)}</span></button>`;
     }
@@ -109,12 +109,12 @@ LFUI.add('shop', (() => {
   async function ask(id) {
     const H = U.H, it = LF_CONFIG.shop.find(s => s.id === id), p = LFProgress.pro;
     if (!it) return;
-    if (p.coins < it.price) { H.sfx('deny'); H.buzz(30); H.toast(`You need ${U.fmt(it.price - p.coins)} more coins for the ${it.name}.`); return; }
+    if (p.coins < it.price) { H.sfx('deny'); H.buzz(30); H.toast(`You need ${U.fmt(it.price - p.coins)} more credits for the ${it.name}.`); return; }
     const yes = await sheet(it.case
-      ? {kind: 'case', tint: LF_CONFIG.cases[it.case].tint, art: caseImg(it.case, 'ps-img'), title: it.name, text: `You have ${U.fmt(p.coins)} coins.`,
+      ? {kind: 'case', tint: LF_CONFIG.cases[it.case].tint, art: caseImg(it.case, 'ps-img'), title: it.name, text: `You have ${U.fmt(p.coins)} credits.`,
         linesTitle: 'Every case holds', lines: caseLines(it.case), yes: `Buy · ${U.ic('coin')}${U.fmt(it.price)}`, tone: 'orange'}
       : {kind: 'kit', tint: it.tint || '#0fb2d8', art: `<span class="ps-atoms">${Object.keys(it.mats).map(k => U.H.atile(k)).join('')}</span>`, title: it.name,
-        text: `${U.matsLine(it.mats)}: ${it.note}. You have ${U.fmt(p.coins)} coins.`, yes: `Buy · ${U.ic('coin')}${U.fmt(it.price)}`, tone: 'orange'});
+        text: `${U.matsLine(it.mats)}: ${it.note}. You have ${U.fmt(p.coins)} credits.`, yes: `Buy · ${U.ic('coin')}${U.fmt(it.price)}`, tone: 'orange'});
     if (!yes) return;
     const at = cardPoint(`[data-item="${id}"]`);
     const out = LFProgress.buy(id);

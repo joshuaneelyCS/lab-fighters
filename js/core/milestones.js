@@ -25,12 +25,12 @@ window.LFMilestones = (() => {
     const C = CF();
     if (reward.lab) {
       const L = LFLabs.byN(reward.lab);
-      return {title: `Lab ${reward.lab}: ${L.name}`, kind: 'lab', lines: reward.coins ? [`Clearance for Lab ${reward.lab}`, `${reward.coins} coins`, `You can't drop below ${L.min} RP once you're in`] : [`Clearance for Lab ${reward.lab}`]};
+      return {title: `Lab ${reward.lab}: ${L.name}`, kind: 'lab', lines: reward.coins ? [`Clearance for Lab ${reward.lab}`, `${reward.coins} credits`, `You can't drop below ${L.min} RP once you're in`] : [`Clearance for Lab ${reward.lab}`]};
     }
-    if (reward.coins) return {title: `${reward.coins} coins`, kind: 'coins', lines: [`${reward.coins} coins for upgrades and the shop`]};
+    if (reward.coins) return {title: `${reward.coins} credits`, kind: 'coins', lines: [`${reward.coins} credits for upgrades and the shop`]};
     if (reward.bundle) { const n = C.bundles[reward.bundle] || C.bundles.elements; return {title: reward.bundle === 'big' ? 'Large element bundle' : 'Element bundle', kind: 'bundle', lines: [`${n} elements, mostly for the cards you have`]}; }
     if (reward.case) {
-      const K = C.cases[reward.case], lines = [`${K.coins[0]}–${K.coins[1]} coins`, `${K.elements[0]}–${K.elements[1]} elements`];
+      const K = C.cases[reward.case], lines = [`${K.coins[0]}–${K.coins[1]} credits`, `${K.elements[0]}–${K.elements[1]} elements`];
       if (K.bp >= 1) lines.push('A new blueprint, if one is left to find'); else if (K.bp > 0) lines.push(`A ${Math.round(K.bp * 100)}% chance of a new blueprint`);
       return {title: K.name, kind: 'case', tier: reward.case, lines};
     }

@@ -1,4 +1,4 @@
-// Shared pieces for the progression screens: coin and RP chips, counting numbers, coins that fly to your balance,
+// Shared pieces for the progression screens: credit and RP chips, counting numbers, credits that spin and fly to your balance,
 // sparkle bursts, bottom sheets and a confirm dialog. Each screen module adds itself to LFUI.
 window.LFUI = (() => {
   const U = {H: null};
@@ -11,9 +11,10 @@ window.LFUI = (() => {
   U.reduce = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
   U.icon = id => LF_CONFIG.icons.find(i => i.id === id) || LF_CONFIG.icons[0];
   U.picon = (id, cls = '') => { const i = U.icon(id); return `<span class="picon ${cls}" style="--c:${i.c}" aria-hidden="true">${U.esc(i.id)}</span>`; };
-  U.coinChip = (cls = '') => `<span class="cchip coin ${cls}" data-coin aria-label="Coins">${U.ic('coin')}<b>${U.fmt(LFProgress.coins())}</b></span>`;
+  U.coinChip = (cls = '') => `<span class="cchip coin ${cls}" data-coin aria-label="Credits">${U.ic('coin')}<b>${U.fmt(LFProgress.coins())}</b></span>`;
   U.rpChip = (cls = '') => `<span class="cchip rp ${cls}" data-rp aria-label="Research Points">${U.ic('rp')}<b>${U.fmt(LFProgress.pro.rp)}</b></span>`;
   U.labVars = lab => `--lt:${lab.tint};--lg:${lab.glow}`;
+  U.CREDIT = ['#ffffff', '#c8eeff', '#6cc6ff', '#b9a8ff'];   // the Cosmic Credit's sparkles: its silver, its opal's blues and violet
   let held = 0;                          // while coins are flying, chips keep showing the old balance until they land
   U.hold = n => { held = n; };
   U.chips = () => {                     // every coin and RP chip on screen shows the current balance
@@ -42,17 +43,18 @@ window.LFUI = (() => {
     return {finish: end};
   };
 
-  // coins flying from a point to a chip; each landing ticks the chip up by its share
+  // credits spinning from a point to a chip; each landing ticks the chip up by its share, with a little flash of sparkles
   U.flyCoins = (from, chip, total, o = {}) => {
     const n = Math.max(1, Math.min(o.n || 10, total)), share = total / n, b = chip && chip.querySelector('b');
     if (!chip || U.reduce()) { if (o.done) o.done(); return {finish() {}}; }
     const to = chip.getBoundingClientRect(), tx = to.left + 18, ty = to.top + to.height / 2, anims = [];
     let landed = 0, shown = 0, done = false;
+    const live = new Map(), t0 = performance.now();   // the credits in the air, each with when it sets off, for their sparkle trails
     const base = o.base != null ? o.base : +(b.textContent.replace(/[^0-9]/g, '')) || 0;
     const finish = () => { if (done) return; done = true; for (const a of anims) try { a.finish(); } catch (err) {} if (o.done) o.done(); };
     for (let i = 0; i < n; i++) {
-      const c = U.el(`<svg class="coinfly" aria-hidden="true"><use href="#i-coin"/></svg>`);
-      document.body.appendChild(c);
+      const c = U.el(`<span class="coinfly crspin" style="--crd:${(-Math.random() * 0.6).toFixed(2)}s" aria-hidden="true"></span>`);
+      document.body.appendChild(c); live.set(c, t0 + i * 40);
       const sx = from.x + (Math.random() - 0.5) * 60, sy = from.y + (Math.random() - 0.5) * 30, mx = (sx + tx) / 2 + (Math.random() - 0.5) * 120, my = Math.min(sy, ty) - 60 - Math.random() * 80;
       const a = c.animate([
         {transform: `translate(${sx}px,${sy}px) scale(.4)`, opacity: 0},
@@ -62,14 +64,20 @@ window.LFUI = (() => {
       ], {duration: 650 + i * 55, delay: i * 40, easing: 'cubic-bezier(.4,0,.6,1)', fill: 'backwards'});
       anims.push(a);
       a.onfinish = () => {
-        c.remove(); landed++;
+        c.remove(); live.delete(c); landed++;
         shown = Math.min(total, Math.round(share * landed));
         if (b) b.textContent = U.fmt(base + shown);
         U.bump(chip);
+        U.burst(tx, ty, {n: 6, v0: 50, v1: 190, g: 160, life: 0.2, s0: 4, s1: 10, colors: U.CREDIT});
         if (U.H) U.H.sfx('coin', landed);
         if (landed === n) { done = true; if (o.done) o.done(); }
       };
     }
+    const trail = now => {
+      for (const [c, at] of live) if (now > at + 60 && Math.random() < 0.45) { const r = c.getBoundingClientRect(); U.burst(r.left + r.width / 2, r.top + r.height / 2, {n: 1, v0: 5, v1: 45, g: 70, life: 0.15, s0: 3, s1: 8, colors: U.CREDIT}); }
+      if (live.size) requestAnimationFrame(trail);
+    };
+    requestAnimationFrame(trail);
     return {finish};
   };
 
@@ -137,7 +145,7 @@ window.LFUI = (() => {
 
   // each tier of specimen case has its own light: small cyan (the case as rendered), large gold, advanced violet
   U.caseFilter = tier => ({large: 'hue-rotate(-150deg) saturate(1.25)', advanced: 'hue-rotate(80deg) saturate(1.15)'}[tier] || 'none');
-  // what a reward looks like: coins, a specimen case, an element bundle or a lab
+  // what a reward looks like: credits, a specimen case, an element bundle or a lab
   U.caseImg = tier => {
     return `<img src="${U.H ? U.H.caseIcon() : ''}" alt="" style="filter:${U.caseFilter(tier)} drop-shadow(0 3px 6px #0007)">`;
   };
@@ -157,7 +165,7 @@ window.LFUI = (() => {
     const got = LFProgress.openCase(caseId);
     if (!got) { if (done) done(); return null; }
     const K = LF_CONFIG.cases[got.case.tier], n = LFRewards.count(got);
-    U.H.reveal({mats: got.mats, bp: got.bp, coins: got.coins}, {title: K.name, sub: `${got.coins} coins and ${n} elements${got.bp.length ? ', and a new blueprint!' : '.'}`, tier: got.case.tier}, () => { U.refresh(); if (done) done(got); });
+    U.H.reveal({mats: got.mats, bp: got.bp, coins: got.coins}, {title: K.name, sub: `${got.coins} credits and ${n} elements${got.bp.length ? ', and a new blueprint!' : '.'}`, tier: got.case.tier}, () => { U.refresh(); if (done) done(got); });
     return got;
   };
   // anything full-screen already up (an overlay, a case opening): celebrations wait their turn
