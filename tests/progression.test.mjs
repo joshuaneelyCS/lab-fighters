@@ -1,5 +1,5 @@
 // Headless checks for the progression loop: training reward, the Battle hub, matchmaking, ranked results, Research Points,
-// coins, promotion, the Research Road, specimen cases, the shop, coin upgrades, the profile and the dev menu.
+// coins, promotion, Rewards (the research road, opened from your robot), specimen cases, coin upgrades, the Sandbox, the profile and the dev menu.
 // Chrome's headless shell, no windows. Usage: node tests/progression.test.mjs [screenshotDir]
 //   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
 import { createRequire } from 'module';
@@ -83,11 +83,12 @@ async function resultsHome(page) {
   const sk = await page.evaluate(() => ({ g1: LF.prog.bk(), g5: LFBotSkill.training(5), std: LF.prog.SK0 }));
   check('training game 1 plays with the gentlest bot', sk.g1.react0 >= sk.g5.react0 && sk.g1.block < sk.g5.block && sk.g1.pen > sk.g5.pen, `react ${sk.g1.react0} vs ${sk.g5.react0}, block ${sk.g1.block} vs ${sk.g5.block}`);
   check('the final training game is still easier than the standard bot', sk.g5.react0 >= sk.std.react0 && sk.g5.block <= sk.std.block);
-  // the shell: Rewards and Shop are locked during training
+  // the shell: the Sandbox and the Shop are locked during training (and Rewards, which open from the robot)
   await page.evaluate(() => LF.goHome());
   await page.waitForTimeout(200);
   const navs = await page.evaluate(() => [...document.querySelectorAll('.nv')].map(b => b.dataset.go + (b.classList.contains('lk') ? ':locked' : '')));
-  check('five sections on the bar, Rewards and Shop locked', navs.join() === 'coll,build,home,rewards:locked,shop:locked', navs.join());
+  check('four sections on the bar, Sandbox and Shop locked', navs.join() === 'sandbox:locked,build,home,shop:locked', navs.join());
+  check('the robot opens nothing during training', await page.evaluate(() => document.getElementById('botTap').hidden));
   await page.evaluate(() => document.querySelector('.nv[data-go="shop"]').click());
   check('a locked section says why and stays shut', (await page.evaluate(() => LF.scr)) === 'home' && /Finish training/.test(await toastText(page)));
   check('the training home shows (not the hub) while training', await page.evaluate(() => !document.getElementById('home').hidden && document.getElementById('hub').hidden));
@@ -108,7 +109,7 @@ async function resultsHome(page) {
   await page.click('#tdone [data-act="go"]');
   await page.waitForTimeout(300);
   check('then the Battle hub', await page.evaluate(() => LF.scr === 'home' && !document.getElementById('hub').hidden && !!document.querySelector('#hub [data-act="battle"]')));
-  check('Rewards and Shop unlocked', await page.evaluate(() => ![...document.querySelectorAll('.nv')].some(b => b.classList.contains('lk'))));
+  check('Sandbox and Shop unlocked, and the robot opens Rewards', await page.evaluate(() => ![...document.querySelectorAll('.nv')].some(b => b.classList.contains('lk')) && !document.getElementById('botTap').hidden));
   await reload(page);
   const again = await pro(page);
   check('after a reload: no second training reward, no second celebration', again.coins === 600 && !(await page.evaluate(() => !!document.getElementById('tdone'))) && (await page.evaluate(() => LF.scr)) === 'home');
@@ -248,82 +249,68 @@ async function resultsHome(page) {
   await context.close();
 }
 
-// ---- 4. the Research Road, specimen cases, the shop, coin upgrades, the profile ----
+// ---- 4. Rewards (from the robot), specimen cases, coin upgrades, the Sandbox, the profile ----
 {
   const { page, context, errors } = await open();
   await graduate(page);
   await page.evaluate(() => { const p = LFProgress.pro; p.rp = 260; p.best = 260; LFProgress.save(); LF.goHome(); });
   await page.waitForTimeout(200);
-  check('the Rewards tab shows a dot for rewards to claim', await page.evaluate(() => !document.getElementById('nvRw').hidden));
-  await page.click('#hub [data-act="road"]');
+  const gift = await page.evaluate(() => ({ shown: !document.getElementById('botGift').hidden, n: document.getElementById('botGiftN').textContent, ready: LFMilestones.ready(LFProgress.pro).length }));
+  check('a gift over the robot counts the rewards waiting', gift.shown && +gift.n === gift.ready && gift.ready >= 3, JSON.stringify(gift));
+  await page.click('#botTap');
   await page.waitForFunction(() => LF.scr === 'rewards');
   await page.waitForTimeout(400);
   await shot(page, 'p10-road');
   const states = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.rnode')].map(b => [b.dataset.m, b.className.replace('rnode ', '')])));
   check('the road: reached rewards claimable, higher labs locked', states['l1:50'] === 'ready' && states['l1:250'] === 'ready' && states['l2:350'] === 'locked', JSON.stringify(states).slice(0, 200));
-  // claim 50 coins
+  const { words, claims } = await page.evaluate(() => ({ words: document.getElementById('road').innerText, claims: document.querySelectorAll('#rwS .rnode.ready [data-claim]').length }));
+  check('each reward is just its item: no descriptions', !/coins for|elements,|Specimen|chance|blueprint|to go|Claimed|clearance/i.test(words) && claims === gift.ready, words.replace(/\s+/g, ' ').slice(0, 160));
+  const you = await page.evaluate(() => { const m = document.getElementById('youMk'), b = document.getElementById('rwB').getBoundingClientRect(), r = m.getBoundingClientRect(); return { text: m.textContent, inView: r.top >= b.top && r.bottom <= b.bottom }; });
+  check('it opens showing where you are', /You · 260/.test(you.text) && you.inView, JSON.stringify(you));
+  // claim 50 coins: one tap, no sheet
   let p = await pro(page);
-  await page.click('.rnode[data-m="l1:50"]');
-  await page.waitForSelector('.sh [data-act="claim"]');
-  await page.click('.sh [data-act="claim"]');
+  await page.click('[data-claim="l1:50"]');
   await page.waitForTimeout(1500);
   let q = await pro(page);
-  check('claiming 50 coins pays 50 coins', q.coins === p.coins + 50 && q.claimed['l1:50'], `${p.coins} → ${q.coins}`);
+  check('claiming 50 coins pays 50 coins, at once', q.coins === p.coins + 50 && q.claimed['l1:50'] && !(await page.evaluate(() => !!document.querySelector('.sh'))), `${p.coins} → ${q.coins}`);
   check('and it shows as claimed', await page.evaluate(() => document.querySelector('.rnode[data-m="l1:50"]').classList.contains('claimed')));
   const twice = await page.evaluate(() => LFProgress.claim('l1:50'));
   check('a reward is claimed only once', !twice && (await pro(page)).coins === q.coins);
   // the bundle: elements, shown in the reveal
   const mats0 = await page.evaluate(() => Object.values(LF.ob.mats).reduce((a, b) => a + b, 0));
-  await page.click('.rnode[data-m="l1:150"]');
-  await page.waitForSelector('.sh [data-act="claim"]');
-  await page.click('.sh [data-act="claim"]');
+  await page.click('[data-claim="l1:150"]');
   await page.waitForFunction(() => LF.kit.K.on, null, { timeout: 4000 });
   const mats1 = await page.evaluate(() => Object.values(LF.ob.mats).reduce((a, b) => a + b, 0));
   check('an element bundle adds 20 elements', mats1 - mats0 === 20, `${mats0} → ${mats1}`);
   await page.evaluate(() => LF.kit.skip());
   await page.waitForFunction(() => !document.getElementById('kitGo').hidden, null, { timeout: 6000 }).catch(() => {});
   await page.click('#kitGo'); await page.waitForTimeout(500);
-  // a case: on the shelf, opened later
-  await page.click('.rnode[data-m="l1:250"]');
-  await page.waitForSelector('.sh [data-act="claim"]');
-  await page.click('.sh [data-act="claim"]');
-  await page.waitForSelector('.sh [data-v="0"]');
-  await page.click('.sh [data-v="0"]');
-  await page.waitForTimeout(400);
-  q = await pro(page);
-  check('a Large Specimen Case goes on the shelf', q.cases.length === 1 && q.cases[0].tier === 'large');
-  await reload(page);
-  q = await pro(page);
-  check('the case is still there after a reload (and still once)', q.cases.length === 1 && q.claimed['l1:250']);
-  const c0 = q.coins, m0 = await page.evaluate(() => Object.values(LF.ob.mats).reduce((a, b) => a + b, 0));
-  await page.evaluate(() => LF.showScr('rewards'));
-  await page.waitForTimeout(400);
-  await page.click('.cs[data-case]');
+  // a case: claiming it opens it straight away
+  const c0 = (await pro(page)).coins, m0 = await page.evaluate(() => Object.values(LF.ob.mats).reduce((a, b) => a + b, 0));
+  await page.click('[data-claim="l1:250"]');
   await page.waitForFunction(() => LF.kit.K.on, null, { timeout: 4000 });
   q = await pro(page);
   const m1 = await page.evaluate(() => Object.values(LF.ob.mats).reduce((a, b) => a + b, 0));
   const swap = await page.evaluate(() => LF_CONFIG.cases.large.bpSwap);   // a blueprint it can't give (you have them all) comes as extra elements
-  check('opening it: 75–125 coins and 30–50 elements (more if a blueprint was swapped), saved before the reveal plays', q.cases.length === 0 && q.coins - c0 >= 75 && q.coins - c0 <= 125 && m1 - m0 >= 30 && m1 - m0 <= 50 + swap, `+${q.coins - c0} coins, +${m1 - m0} elements`);
+  check('claiming a Large Specimen Case opens it: 75–125 coins and 30–50 elements (more if a blueprint was swapped), saved before the reveal plays', q.claimed['l1:250'] && q.cases.length === 0 && q.coins - c0 >= 75 && q.coins - c0 <= 125 && m1 - m0 >= 30 && m1 - m0 <= 50 + swap, `+${q.coins - c0} coins, +${m1 - m0} elements`);
   await page.evaluate(() => { LF.kit.K.hold = true; LF.kit.step(3.4); });
   await shot(page, 'p11-case-open');
   await reload(page);
   const r = await pro(page);
-  check('a reload mid-reveal opens nothing twice', r.coins === q.coins && r.cases.length === 0 && (await page.evaluate(() => Object.values(LF.ob.mats).reduce((a, b) => a + b, 0))) === m1);
-  // the shop
-  await page.evaluate(() => LF.showScr('shop'));
+  check('a reload mid-reveal opens nothing twice', r.coins === q.coins && r.cases.length === 0 && r.claimed['l1:250'] && (await page.evaluate(() => Object.values(LF.ob.mats).reduce((a, b) => a + b, 0))) === m1);
+  // a case bought in the Shop waits at the top of Rewards
+  await page.evaluate(() => { LFProgress.grantCase('small', 'shop'); LF.goHome(); });
   await page.waitForTimeout(300);
-  await shot(page, 'p12-shop');
-  const s0 = await pro(page), na0 = await page.evaluate(() => LF.ob.mats.Na);
-  await page.click('[data-item="kit-salt"]');
-  await page.waitForSelector('.sh [data-v="1"]');
-  await page.click('.sh [data-v="1"]');
-  await page.waitForTimeout(300);
-  const s1 = await pro(page);
-  check('the shop: a Salt Kit costs 40 coins and adds Sodium', s1.coins === s0.coins - 40 && (await page.evaluate(() => LF.ob.mats.Na)) === na0 + 4, `${s0.coins} → ${s1.coins}`);
-  await page.evaluate(() => { LFProgress.pro.coins = 10; LFProgress.save(); LFUI.refresh(); });
-  await page.click('[data-item="kit-polymer"]');
-  await page.waitForTimeout(200);
-  check('without enough coins the shop says so and sells nothing', (await pro(page)).coins === 10 && /more coins/.test(await toastText(page)) && !(await page.evaluate(() => !!document.querySelector('.sh'))));
+  check('a case waiting counts on the robot too', await page.evaluate(() => !document.getElementById('botGift').hidden && +document.getElementById('botGiftN').textContent === LFMilestones.ready(LFProgress.pro).length + 1));
+  await page.click('#botTap'); await page.waitForTimeout(400);
+  await page.click('.cs[data-case]');
+  await page.waitForFunction(() => LF.kit.K.on, null, { timeout: 4000 });
+  check('tapping it opens it', (await pro(page)).cases.length === 0);
+  await page.evaluate(() => LF.kit.skip());
+  await page.waitForFunction(() => !document.getElementById('kitGo').hidden, null, { timeout: 6000 }).catch(() => {});
+  await page.click('#kitGo'); await page.waitForTimeout(500);
+  await page.click('#rwS [data-back]'); await page.waitForTimeout(400);
+  check('the back button returns to Battle', await page.evaluate(() => LF.scr === 'home'));
   // coin upgrades
   await page.evaluate(() => { LF.ob.mats.Na = 5; LF.ob.mats.Cl = 5; LF.ob.lvl.spear = 1; LFProgress.pro.coins = 40; LFProgress.save(); });   // 5 Na + 5 Cl: 5 copies of the star
   const up = await page.evaluate(() => ({ cost: LF.prog.upCoins('spear'), can: LF.prog.HOST.canUp('spear') }));
@@ -336,11 +323,18 @@ async function resultsHome(page) {
   const u = await page.evaluate(() => ({ lv: LF.ob.lvl.spear, na: LF.ob.mats.Na, cl: LF.ob.mats.Cl, copies: LF.upHave('spear'), coins: LFProgress.pro.coins }));
   check('upgrading spends the coins and two copies\' atoms (2 Na + 2 Cl)', did && u.lv === 2 && u.na === 3 && u.cl === 3 && u.copies === 3 && u.coins === 10, JSON.stringify(u));
   await page.evaluate(() => LF.closeSheet && LF.closeSheet());
-  // the collection opens a card in the Lab
-  await page.evaluate(() => LF.showScr('coll'));
+  // the Sandbox: every card for you, the cards the bot can play for it, and no knockouts
+  await page.evaluate(() => LF.showScr('sandbox'));
   await page.waitForTimeout(300);
-  await shot(page, 'p14-collection');
-  check('the collection lists every card', await page.evaluate(() => document.querySelectorAll('#collS .cc').length === LF.prog.HOST.CRAFT.length));
+  await shot(page, 'p14-sandbox');
+  check('the Sandbox lists every card for you and eight for the bot', await page.evaluate(() => document.querySelectorAll('#sbS [data-you]').length === LF.prog.HOST.CRAFT.length && document.querySelectorAll('#sbS [data-foe]').length === 8));
+  const rp0 = (await pro(page)).rp;
+  await page.click('#sbS [data-go]'); await page.waitForTimeout(300);
+  await page.evaluate(() => LF.prog.hurt('p', 9999)); await page.waitForTimeout(1600);
+  const sbx = await page.evaluate(() => ({ scr: LF.scr, sb: !!LF.prog.SB, hp: LF.G.p.hp, phase: LF.G.phase, results: !!document.getElementById('res') }));
+  check('a Sandbox battle: health refills at zero and nothing ends', sbx.scr === 'arena' && sbx.sb && sbx.hp > 0 && sbx.phase === 'play' && !sbx.results, JSON.stringify(sbx));
+  await page.click('#homeB'); await page.waitForTimeout(400);
+  check('leaving it goes back to the Sandbox, with no RP won or lost', await page.evaluate(() => LF.scr === 'sandbox' && !LF.prog.SB) && (await pro(page)).rp === rp0);
   // the profile: a name that stays
   await page.evaluate(() => LF.showScr('home'));
   await page.waitForTimeout(300);

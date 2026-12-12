@@ -72,7 +72,7 @@ async function swipe(t, x0, y0, x1, y1, ms = 220, steps = 12) {
 const state = page => E(page, () => ({ scr: LF.scr, page: LF.page, shell: !document.getElementById('shell').hidden,
   navOn: [...document.querySelectorAll('.nv')].filter(b => b.classList.contains('on')).map(b => b.dataset.go),
   cur: document.querySelector('.nv[aria-current="page"]')?.dataset.go || null,
-  vis: ['pgColl', 'pgLab', 'pgHome', 'pgRw', 'pgShop', 'pgDuel'].filter(id => getComputedStyle(document.getElementById(id)).visibility === 'visible') }));
+  vis: ['pgSb', 'pgLab', 'pgHome', 'pgShop', 'pgDuel', 'pgRw'].filter(id => getComputedStyle(document.getElementById(id)).visibility === 'visible') }));
 const shot = async (t, name) => { if (SHOTS) await t.page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 
 // ---------- 1. a first run still starts in the arena, with no menu bar ----------
@@ -84,13 +84,13 @@ if (want(1)) {
   await t.context.close();
 }
 
-// ---------- 2. navigation: Collection, Laboratory, Battle (Home), Rewards, Shop; Duel opens from Battle ----------
+// ---------- 2. navigation: Sandbox, Laboratory, Battle (Home), Shop; Duel opens from Battle, Rewards from tapping the robot ----------
 if (want(2)) {
   const t = await open(base());
   let s = await state(t.page);
   check('a finished save opens on Home with the bar showing', s.scr === 'home' && s.shell && s.cur === 'home' && s.vis.join() === 'pgHome', s);
   const nav = await E(t.page, () => { const n = document.getElementById('nav').getBoundingClientRect(), b = [...document.querySelectorAll('.nv')].map(e => { const r = e.getBoundingClientRect(); return { w: r.width, cx: r.left + r.width / 2, label: e.textContent.trim(), icon: !!e.querySelector('svg use') }; }); return { top: n.top, bottom: n.bottom, left: n.left, right: n.right, b, vh: innerHeight, vw: innerWidth }; });
-  check('five destinations, each with an icon and a short label', nav.b.length === 5 && nav.b.every(b => b.icon && b.label.length <= 10), nav.b.map(b => b.label));
+  check('four destinations, each with an icon and a short label', nav.b.length === 4 && nav.b.every(b => b.icon && b.label.length <= 10), nav.b.map(b => b.label));
   const ws = nav.b.map(b => b.w), gaps = nav.b.slice(1).map((b, i) => b.cx - nav.b[i].cx);
   check('items evenly distributed across the bar', Math.max(...ws) - Math.min(...ws) < 1 && Math.max(...gaps) - Math.min(...gaps) < 1, { ws, gaps });
   check('bar sits at the bottom, inside the screen', nav.bottom <= nav.vh && nav.bottom > nav.vh - 30 && nav.left >= 0 && nav.right <= nav.vw, nav);
@@ -130,16 +130,20 @@ if (want(2)) {
   // swiping
   await swipe(t, 320, 420, 70, 430);
   await sleep(400); s = await state(t.page);
-  check('swipe left on Battle goes to Rewards', s.scr === 'rewards', s);
+  check('swipe left on Battle goes to the Shop', s.scr === 'shop', s);
+  await swipe(t, 320, 420, 70, 430); await sleep(400); s = await state(t.page);
+  check('swiping past the last page just springs back', s.scr === 'shop' && s.vis.join() === 'pgShop', s);
   await swipe(t, 60, 420, 330, 410); await sleep(400);
   await swipe(t, 60, 420, 330, 410); await sleep(400); s = await state(t.page);
-  check('two swipes right go Rewards → Battle → Lab', s.scr === 'build' && s.vis.join() === 'pgLab', s);
+  check('two swipes right go Shop → Battle → Lab', s.scr === 'build' && s.vis.join() === 'pgLab', s);
   await swipe(t, 60, 420, 330, 410); await sleep(400); s = await state(t.page);
-  check('one more reaches the Collection', s.scr === 'coll' && s.vis.join() === 'pgColl', s);
+  check('one more reaches the Sandbox', s.scr === 'sandbox' && s.vis.join() === 'pgSb', s);
   await swipe(t, 60, 420, 330, 410); await sleep(400); s = await state(t.page);
-  check('swiping past the first page just springs back', s.scr === 'coll' && s.vis.join() === 'pgColl' && await E(t.page, () => document.getElementById('pgColl').style.transform === ''), s);
+  check('swiping past the first page just springs back', s.scr === 'sandbox' && s.vis.join() === 'pgSb' && await E(t.page, () => document.getElementById('pgSb').style.transform === ''), s);
   await tap(t, '.nv[data-go="build"]'); await sleep(400);
-  await swipe(t, 250, 420, 200, 425, 500); await sleep(400); s = await state(t.page);
+  await swipe(t, 250, 420, 200, 425, 500); await sleep(400);
+  await t.page.waitForFunction(() => !document.getAnimations().some(a => a.playState === 'running' && /^pg/.test(a.effect?.target?.id || '')), null, { timeout: 2000 }).catch(() => {});   // headless draws the robot in software: the spring back can take a little longer
+  s = await state(t.page);
   check('a short slow swipe springs back', s.scr === 'build' && s.vis.join() === 'pgLab', s);
   const spearCell = await rect(t.page, '.hcell[data-k="spear"]');
   await swipe(t, spearCell.cx + 70, spearCell.cy, spearCell.cx, spearCell.cy, 500); await sleep(400);   // a drag that springs back, released over a card
@@ -147,6 +151,15 @@ if (want(2)) {
   check('a drag released over a card does not open it', s.scr === 'build' && !(await E(t.page, () => LF.panel.k || !document.getElementById('dpWrap').hidden)), s);
   await swipe(t, 200, 600, 205, 380, 250); await sleep(400); s = await state(t.page);
   check('a vertical drag on the Lab is a scroll, not a page change', s.scr === 'build', s);
+  // Rewards: no tab of their own; tapping the robot on Battle opens them, and Battle stays lit
+  await tap(t, '.nv[data-go="home"]'); await sleep(400);
+  check('no Rewards or Collection on the bar', await E(t.page, () => !document.querySelector('.nv[data-go="rewards"],.nv[data-go="coll"]')));
+  await tap(t, '#botTap'); await sleep(400); s = await state(t.page);
+  check('tapping the robot opens Rewards (Battle stays lit)', s.scr === 'rewards' && s.cur === 'home' && s.vis.join() === 'pgRw', s);
+  await swipe(t, 60, 420, 330, 410); await sleep(400); s = await state(t.page);
+  check('Rewards does not swipe to other pages', s.scr === 'rewards', s);
+  await tap(t, '#rwS [data-back]'); await sleep(400); s = await state(t.page);
+  check('its back button returns to Battle', s.scr === 'home' && s.vis.join() === 'pgHome', s);
 
   // battles hide the bar
   await tap(t, '.nv[data-go="home"]'); await sleep(400);

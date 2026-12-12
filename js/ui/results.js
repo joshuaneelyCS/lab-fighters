@@ -31,7 +31,7 @@ LFUI.add('results', (() => {
     const head = win ? 'VICTORY' : loss ? 'DEFEAT' : 'DRAW', d = rec.rp.delta, coins = rec.coins.earned + rec.coins.promo;
     const unl = [];
     for (const n of rec.promoted) unl.push(`<div class="u">${U.ic('lab')}<span><b>Lab ${n} clearance</b>${U.esc(LFLabs.byN(n).name)} · +${LF_CONFIG.coins.promotion} coins</span></div>`);
-    for (const id of rec.reached) { const m = LFMilestones.byId(id), dd = LFMilestones.describe(m.reward); unl.push(`<div class="u">${U.rwIcon(m.reward)}<span><b>${U.esc(dd.title)}</b>Unlocked at ${U.fmt(m.rp)} RP. Claim it on the Research Road.</span></div>`); }
+    for (const id of rec.reached) { const m = LFMilestones.byId(id), dd = LFMilestones.describe(m.reward); unl.push(`<div class="u">${U.rwIcon(m.reward)}<span><b>${U.esc(dd.title)}</b>Tap your robot to claim it.</span></div>`); }
     const note = rec.abandoned ? 'You left the match, so it counted as a defeat.' : rec.rp.floored && loss ? `Lab ${LFLabs.of(rec.rp.after).n} protects you: you can't drop below ${U.fmt(rec.rp.floor)} RP.` : rec.rp.beginner && loss ? 'Beginner protection: your first ranked losses cost less.' : rec.rp.beginner && win ? `First ranked matches: ${Math.max(0, LF_CONFIG.rating.beginnerMatches - LFProgress.pro.stats.matches)} protected losses left.` : '';
     const el = U.el(`<div class="ov in ${res}" id="res" role="dialog" aria-modal="true" aria-labelledby="resH">
       <div class="grid"></div>
@@ -94,7 +94,7 @@ LFUI.add('results', (() => {
     const unlEl = el.querySelector('.unl');
     if (!unlEl.children.length) {
       for (const n of rec.promoted) unlEl.insertAdjacentHTML('beforeend', `<div class="u">${U.ic('lab')}<span><b>Lab ${n} clearance</b>${U.esc(LFLabs.byN(n).name)} · +${LF_CONFIG.coins.promotion} coins</span></div>`);
-      for (const id of rec.reached) { const m = LFMilestones.byId(id), dd = LFMilestones.describe(m.reward); unlEl.insertAdjacentHTML('beforeend', `<div class="u">${U.rwIcon(m.reward)}<span><b>${U.esc(dd.title)}</b>Unlocked at ${U.fmt(m.rp)} RP. Claim it on the Research Road.</span></div>`); }
+      for (const id of rec.reached) { const m = LFMilestones.byId(id), dd = LFMilestones.describe(m.reward); unlEl.insertAdjacentHTML('beforeend', `<div class="u">${U.rwIcon(m.reward)}<span><b>${U.esc(dd.title)}</b>Tap your robot to claim it.</span></div>`); }
     }
     C.done = true; el.querySelector('.skip').style.visibility = 'hidden';
   }
@@ -158,7 +158,7 @@ LFUI.add('results', (() => {
             <div>${U.ic('coin')}<span><b>+${LF_CONFIG.coins.tutorial} coins</b>Spend them on upgrades and in the shop</span></div>
             <div><span style="color:${L.tint}">${U.ic('lab')}</span><span><b>Lab 1 unlocked</b>${U.esc(L.name)}</span></div>
             <div><span style="color:#8ff3ff">${U.ic('rp')}</span><span><b>Research Points: 0</b>Win ranked battles to climb to Lab 2 at ${LFLabs.byN(2).min} RP</span></div>
-            <div><span style="color:#ffd56a">${U.ic('gift')}</span><span><b>Rewards and Shop unlocked</b>Claim milestones on the Research Road</span></div>
+            <div><span style="color:#ffd56a">${U.ic('gift')}</span><span><b>Rewards, Sandbox and Shop unlocked</b>Tap your robot for rewards</span></div>
           </div>
         </div>
         <div class="foot"><button class="pbtn orange" type="button" data-act="go">ENTER THE LAB</button></div>
