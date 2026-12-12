@@ -87,7 +87,7 @@ async function resultsHome(page) {
   await page.evaluate(() => LF.goHome());
   await page.waitForTimeout(200);
   const navs = await page.evaluate(() => [...document.querySelectorAll('.nv')].map(b => b.dataset.go + (b.classList.contains('lk') ? ':locked' : '')));
-  check('four sections on the bar, Sandbox and Shop locked', navs.join() === 'sandbox:locked,build,home,shop:locked', navs.join());
+  check('five sections on the bar, Sandbox, Shop and Social locked', navs.join() === 'sandbox:locked,build,home,shop:locked,social:locked', navs.join());
   check('the robot opens nothing during training', await page.evaluate(() => document.getElementById('botTap').hidden));
   await page.evaluate(() => document.querySelector('.nv[data-go="shop"]').click());
   check('a locked section says why and stays shut', (await page.evaluate(() => LF.scr)) === 'home' && /Finish training/.test(await toastText(page)));
@@ -205,7 +205,7 @@ async function resultsHome(page) {
   check('and the hub says so', await page.evaluate(() => !!document.getElementById('hubNotice')));
   // practice: no rating change
   const pre = await pro(page);
-  await page.click('#hub [data-act="practice"]');
+  await page.click('.nv[data-go="social"]'); await page.waitForTimeout(400); await page.click('#socS [data-act="practice"]');
   await page.waitForFunction(() => LF.scr === 'arena' && !LF.prog.RK);
   await page.evaluate(() => LF.prog.hurt('b', 999));
   await page.waitForTimeout(2500);

@@ -135,7 +135,7 @@ if (want(1)) {
 // ---------- 2. in the arena: walking, puddles, walls, edges, ends ----------
 const arena = async ob => {
   const t = await open(ob);
-  await tap(t, (await E(t.page, () => LFProgress.tutorialDone())) ? '#hub [data-act="practice"]' : '#hmGo'); await sleep(200);   // past training, battles start from the Battle hub
+  if (await E(t.page, () => LFProgress.tutorialDone())) { await tap(t, '.nv[data-go="social"]'); await sleep(400); await tap(t, '#socS [data-act="practice"]'); } else await tap(t, '#hmGo'); await sleep(200);   // past training, practice battles start from the Social tab
   await E(t.page, () => { LF.manual(true); LF.bot(false); });
   return t;
 };
@@ -433,7 +433,7 @@ if (want(7)) {
   const sb = await E(t.page, () => { const b = document.querySelector('#sbS [data-you="bear"]'); return b ? { name: b.querySelector('b').textContent, draw: b.querySelector('.gl').textContent, label: b.getAttribute('aria-label') } : null; });
   check('the Sandbox card says how to draw it: a W', !!sb && sb.name === 'Bearer' && sb.draw === 'W' && /Water Bearer, draw W/.test(sb.label), sb);
   await tap(t, '.nv[data-go="home"]'); await sleep(300);
-  await tap(t, '#hub [data-act="practice"]'); await sleep(300);
+  await tap(t, '.nv[data-go="social"]'); await sleep(400); await tap(t, '#socS [data-act="practice"]'); await sleep(300);
   const ban = await E(t.page, () => document.getElementById('banner').innerText.replace(/\s+/g, ' '));
   check('the battle banner lists the Bearer', /Bearer/.test(ban) && /W, aim/.test(ban), ban);
   check('no errors (saves)', t.errors.length === 0, t.errors.join(' | '));
@@ -450,7 +450,7 @@ if (want(7)) {
 // ---------- 8. a live duel between two phones: the bear is the same on both ----------
 if (want(8)) {
   const host = await open(OWNED(), { peer: true });
-  await tap(host, '#hub [data-act="duel"]');   // Duel a friend opens from the Battle hub
+  await tap(host, '.nv[data-go="social"]'); await sleep(400); await tap(host, '#socS [data-act="duel"]');   // Duel a friend opens from the Social tab
   await host.page.waitForFunction(() => LF.net.state === 'link' && !document.getElementById('link').hidden, null, { timeout: 5000 });
   await host.page.fill('#lnName', 'Hosty'); await tap(host, '#lnGo');
   await host.page.waitForFunction(() => LF.link.state === 'waiting', null, { timeout: 5000 });

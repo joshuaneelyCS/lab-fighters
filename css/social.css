@@ -1,0 +1,63 @@
+/* ---------- the Social tab (js/ui/social.js): Duel a friend, Practice, Quick duel (players near you) and Friends ---------- */
+.pg-soc{background:radial-gradient(120% 50% at 50% -6%,#d3f3fa 0,#d3f3fa00 64%),linear-gradient(#e1eaed 1px,transparent 1px) center/48px 48px,linear-gradient(90deg,#e1eaed 1px,transparent 1px) center/48px 48px,#f5f9fa}
+.fcode{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto;align-items:center;column-gap:8px;row-gap:2px;padding:6px 10px 6px 12px;border:0;border-radius:14px;background:#0b2630d9;color:#fff;box-shadow:inset 0 1px 0 #ffffff2e,0 0 0 1px #56e4f63d,0 6px 16px #0a283733;cursor:pointer;touch-action:manipulation;text-align:left}
+.fcode:active{transform:scale(.96)}
+.fcode small{font:800 10.5px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#a9dfe9}
+.fcode b{grid-row:2;font:800 19px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.08em;font-variant-numeric:tabular-nums}
+.fcode svg{grid-row:1/3;grid-column:2;width:20px;height:20px;color:#8ff3ff}
+.soc-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.soc-acts .pbtn{min-width:0;min-height:52px;padding:0 10px;font-size:19px;white-space:nowrap}
+.soc-acts .pbtn svg{flex:none;width:22px;height:22px}
+#socS .panel h2{display:flex;align-items:center;gap:7px}
+#socS .panel h2 svg{width:18px;height:18px;color:var(--cyd)}
+#socS .ph2{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:38px}
+#socS .ph2 .pbtn svg{width:16px;height:16px}
+.plist{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.prow{display:flex;align-items:center;gap:8px;min-height:52px;padding:6px 6px 6px 8px;border-radius:16px;background:#fff;box-shadow:inset 0 0 0 1px #1c2a3112}
+.prow .who{flex:1;display:flex;align-items:center;gap:10px;min-width:0;padding:0;border:0;background:none;color:inherit;text-align:left;font:inherit}
+button.who{cursor:pointer;touch-action:manipulation}
+.prow .nm{display:grid;gap:3px;min-width:0}
+.prow .nm b{font:800 19px/1.05 'Barlow Condensed',system-ui,sans-serif;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow .nm small{display:flex;align-items:center;gap:5px;font:700 12.5px/1 Barlow,system-ui,sans-serif;color:var(--dim);white-space:nowrap}
+.prow .dot{width:8px;height:8px;border-radius:50%;background:#1fc35c;box-shadow:0 0 0 2px #1fc35c33}
+.prow .dot.busy{background:#f0a21a;box-shadow:0 0 0 2px #f0a21a33}
+.prow.off .picon,.prow.off .nm{opacity:.5}
+.prow.wait{box-shadow:inset 0 0 0 2px #f25a0a66}
+.prow>.pbtn{flex:none;min-width:76px}
+.prow>.pbtn.sq{min-width:38px;width:38px;padding:0}
+.prow>.pbtn.sq svg{width:18px;height:18px}
+.radar{position:relative;display:grid;place-items:center;width:96px;height:96px;margin:4px auto 0;color:var(--cyd)}
+.radar>svg{position:relative;width:34px;height:34px}
+.radar i{position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 2px #0fb2d855;animation:ping 2.4s cubic-bezier(.2,.6,.4,1) infinite}
+.radar i+i{animation-delay:1.2s}
+@keyframes ping{0%{transform:scale(.3);opacity:1}100%{transform:scale(1);opacity:0}}
+.radar.off{color:#9aabb2}
+.radar.off i{animation:none;opacity:0}
+#socS .empty{margin:0;font:800 15px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;text-align:center;color:var(--dim)}
+/* a challenge for you, over whatever is showing */
+#askIn{position:fixed;z-index:60;left:12px;right:12px;top:max(10px,env(safe-area-inset-top));max-width:536px;margin:0 auto;display:flex;align-items:center;gap:8px;padding:7px;border-radius:18px;background:#0b2630f0;color:#fff;box-shadow:0 0 0 1px #56e4f64d,0 12px 30px #0a283766;animation:askIn .35s cubic-bezier(.2,1.4,.4,1)}
+#askIn[hidden]{display:none}
+#askIn .who{flex:1;display:flex;align-items:center;gap:10px;min-width:0}
+#askIn .who span{display:grid;gap:3px;min-width:0}
+#askIn .who b{font:800 20px/1 'Barlow Condensed',system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#askIn .who small{font:700 12.5px/1 Barlow,system-ui,sans-serif;color:#a9dfe9}
+#askIn .pbtn{flex:none}
+#askIn .pbtn.glass{width:40px;padding:0}
+#askIn .pbtn.glass svg{width:18px;height:18px}
+@keyframes askIn{0%{transform:translateY(-120%)}100%{transform:none}}
+/* the add-a-friend and friend sheets */
+.soc-sh .fc-in{width:100%;min-height:60px;padding:0 12px;border:0;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--edge);font:800 32px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.14em;text-align:center;text-transform:uppercase;color:var(--ink);-webkit-user-select:text;user-select:text}
+.soc-sh .fc-in:focus{outline:none;box-shadow:inset 0 0 0 2px var(--cy)}
+.soc-sh .fc-in::placeholder{color:#c3cfd4}
+.soc-sh .fc-in.bad{box-shadow:inset 0 0 0 2px #e2434b;animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+.soc-sh .mycode{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 10px 10px 14px;border-radius:16px;background:#eef6f8}
+.soc-sh .mycode span{display:grid;gap:3px}
+.soc-sh .mycode small{font:800 11px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.soc-sh .mycode b{font:800 24px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.08em}
+.soc-sh .fc-show{margin-top:4px;font:800 18px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.08em}
+@media (prefers-reduced-motion:reduce){
+  .radar i,#askIn{animation:none}
+  .radar i{opacity:.5;transform:scale(.7)}
+  .radar i+i{transform:scale(1);opacity:.25}
+}

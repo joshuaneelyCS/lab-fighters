@@ -70,7 +70,7 @@ async function swipe(t, x0, y0, x1, y1, ms = 220, steps = 12) {
 const state = page => E(page, () => ({ scr: LF.scr, page: LF.page, shell: !document.getElementById('shell').hidden,
   navOn: [...document.querySelectorAll('.nv')].filter(b => b.classList.contains('on')).map(b => b.dataset.go),
   cur: document.querySelector('.nv[aria-current="page"]')?.dataset.go || null,
-  vis: ['pgSb', 'pgLab', 'pgHome', 'pgShop', 'pgDuel', 'pgRw'].filter(id => getComputedStyle(document.getElementById(id)).visibility === 'visible') }));
+  vis: ['pgSb', 'pgLab', 'pgHome', 'pgShop', 'pgSoc', 'pgDuel', 'pgRw'].filter(id => getComputedStyle(document.getElementById(id)).visibility === 'visible') }));
 const shot = async (t, name) => { if (SHOTS) await t.page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 
 // ---------- 1. a first run still starts in the arena, with no menu bar ----------
@@ -82,13 +82,13 @@ if (want(1)) {
   await t.context.close();
 }
 
-// ---------- 2. navigation: Sandbox, Laboratory, Battle (Home), Shop; Duel opens from Battle, Rewards from tapping the robot ----------
+// ---------- 2. navigation: Sandbox, Laboratory, Battle (Home), Shop, Social; Duel opens from Social, Rewards from tapping the robot ----------
 if (want(2)) {
   const t = await open(base());
   let s = await state(t.page);
   check('a finished save opens on Home with the bar showing', s.scr === 'home' && s.shell && s.cur === 'home' && s.vis.join() === 'pgHome', s);
   const nav = await E(t.page, () => { const n = document.getElementById('nav').getBoundingClientRect(), b = [...document.querySelectorAll('.nv')].map(e => { const r = e.getBoundingClientRect(); return { w: r.width, cx: r.left + r.width / 2, label: e.textContent.trim(), icon: !!e.querySelector('svg use') }; }); return { top: n.top, bottom: n.bottom, left: n.left, right: n.right, b, vh: innerHeight, vw: innerWidth }; });
-  check('four destinations, each with an icon and a short label', nav.b.length === 4 && nav.b.every(b => b.icon && b.label.length <= 10), nav.b.map(b => b.label));
+  check('five destinations, each with an icon and a short label', nav.b.length === 5 && nav.b.every(b => b.icon && b.label.length <= 10), nav.b.map(b => b.label));
   const ws = nav.b.map(b => b.w), gaps = nav.b.slice(1).map((b, i) => b.cx - nav.b[i].cx);
   check('items evenly distributed across the bar', Math.max(...ws) - Math.min(...ws) < 1 && Math.max(...gaps) - Math.min(...gaps) < 1, { ws, gaps });
   check('bar sits at the bottom, inside the screen', nav.bottom <= nav.vh && nav.bottom > nav.vh - 30 && nav.left >= 0 && nav.right <= nav.vw, nav);
@@ -111,15 +111,15 @@ if (want(2)) {
   await sleep(320);
   s = await state(t.page);
   check('Lab is current, Home slid away', s.scr === 'build' && s.cur === 'build' && s.vis.join() === 'pgLab', s);
-  await tap(t, '.nv[data-go="home"]'); await sleep(400);
-  await tap(t, '#hub [data-act="duel"]');
+  await tap(t, '.nv[data-go="social"]'); await sleep(400);
+  await tap(t, '#socS [data-act="duel"]');
   await sleep(90);
-  const mid2 = await E(t.page, () => ({ duel: new DOMMatrix(getComputedStyle(document.getElementById('pgDuel')).transform).m41, home: new DOMMatrix(getComputedStyle(document.getElementById('pgHome')).transform).m41 }));
-  check('Battle → Duel a friend slides in from the right', mid2.duel > 0 && mid2.home < 0, mid2);
+  const mid2 = await E(t.page, () => ({ duel: new DOMMatrix(getComputedStyle(document.getElementById('pgDuel')).transform).m41, soc: new DOMMatrix(getComputedStyle(document.getElementById('pgSoc')).transform).m41 }));
+  check('Social → Duel a friend slides in from the right', mid2.duel > 0 && mid2.soc < 0, mid2);
   await sleep(1700);   // initNet waits ~1.5 s for Claude before using invite links
   s = await state(t.page);
   const duel = await E(t.page, () => ({ link: !document.getElementById('link').hidden, lobby: !document.getElementById('lobby').hidden, go: document.getElementById('lnGo').textContent, back: document.getElementById('lnX').hidden, text: document.getElementById('duelS').innerText }));
-  check('Duel page shows the invite-link card (the bar keeps Battle lit)', s.scr === 'duel' && s.cur === 'home' && duel.link && !duel.lobby && duel.go === 'Create invite link' && duel.back, { s, duel });
+  check('Duel page shows the invite-link card (the bar keeps Social lit)', s.scr === 'duel' && s.cur === 'social' && duel.link && !duel.lobby && duel.go === 'Create invite link' && duel.back, { s, duel });
   await shot(t, '05-duel');
   await tap(t, '.nv[data-go="home"]'); await sleep(400);
   s = await state(t.page);
@@ -130,10 +130,13 @@ if (want(2)) {
   await sleep(400); s = await state(t.page);
   check('swipe left on Battle goes to the Shop', s.scr === 'shop', s);
   await swipe(t, 320, 420, 70, 430); await sleep(400); s = await state(t.page);
-  check('swiping past the last page just springs back', s.scr === 'shop' && s.vis.join() === 'pgShop', s);
+  check('and on to Social', s.scr === 'social' && s.vis.join() === 'pgSoc', s);
+  await swipe(t, 320, 420, 70, 430); await sleep(400); s = await state(t.page);
+  check('swiping past the last page just springs back', s.scr === 'social' && s.vis.join() === 'pgSoc', s);
+  await swipe(t, 60, 420, 330, 410); await sleep(400);
   await swipe(t, 60, 420, 330, 410); await sleep(400);
   await swipe(t, 60, 420, 330, 410); await sleep(400); s = await state(t.page);
-  check('two swipes right go Shop → Battle → Lab', s.scr === 'build' && s.vis.join() === 'pgLab', s);
+  check('three swipes right go Social → Shop → Battle → Lab', s.scr === 'build' && s.vis.join() === 'pgLab', s);
   await swipe(t, 60, 420, 330, 410); await sleep(400); s = await state(t.page);
   check('one more reaches the Sandbox', s.scr === 'sandbox' && s.vis.join() === 'pgSb', s);
   await swipe(t, 60, 420, 330, 410); await sleep(400); s = await state(t.page);
@@ -160,8 +163,8 @@ if (want(2)) {
   check('its back button returns to Battle', s.scr === 'home' && s.vis.join() === 'pgHome', s);
 
   // battles hide the bar
-  await tap(t, '.nv[data-go="home"]'); await sleep(400);
-  await tap(t, '#hub [data-act="practice"]'); await sleep(200);
+  await tap(t, '.nv[data-go="social"]'); await sleep(400);
+  await tap(t, '#socS [data-act="practice"]'); await sleep(200);
   s = await state(t.page);
   const arena = await E(t.page, () => ({ phase: LF.G.phase, navShown: !!document.getElementById('nav').offsetParent }));
   check('Battle hides the bar (the battle owns the screen)', s.scr === 'arena' && !s.shell && !arena.navShown, { s, arena });

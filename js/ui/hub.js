@@ -1,6 +1,7 @@
 // The Battle page once training is done: your profile, coins and rating along the top; your lab, its progress bar and
 // the next reward in the middle; the big BATTLE button at the bottom. Your rewards open from your robot (#botTap, which
-// shows a gift over its head when some are waiting); the lab card opens them too.
+// shows a gift over its head when some are waiting); the lab card opens them too. Practice and Duel a friend are on the
+// Social tab (js/ui/social.js).
 LFUI.add('hub', (() => {
   const U = LFUI;
   let el = null, notice = null;
@@ -13,8 +14,6 @@ LFUI.add('hub', (() => {
       if (a === 'profile') LFUI.profile.open();
       else if (a === 'road' || a === 'rewards') U.H.page('rewards');
       else if (a === 'battle') LFUI.match.start();
-      else if (a === 'duel') U.H.page('duel');
-      else if (a === 'practice') U.H.practice();
       else if (a === 'notice') { notice = null; render(); }
     });
   }
@@ -48,10 +47,6 @@ LFUI.add('hub', (() => {
       </div>
       <div class="hub-bot">
         <button class="hbattle" type="button" data-act="battle" aria-label="Battle: find a ranked opponent"><span>BATTLE</span><small>Ranked · Lab ${lab.n}</small></button>
-        <div class="hub-row">
-          <button class="pbtn glass sm" type="button" data-act="practice">${U.ic('g-bot')}Practice</button>
-          <button class="pbtn glass sm" type="button" data-act="duel">${U.ic('duel')}Duel a friend</button>
-        </div>
       </div>`;
     if (LFProgress.takeWelcome()) setTimeout(() => LFUI.results.welcome(), 60);
     else U.afterMatch(() => {});

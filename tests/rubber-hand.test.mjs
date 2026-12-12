@@ -86,7 +86,7 @@ const shot = async (t, name) => { if (SHOTS) await t.page.screenshot({ path: pat
 const poly = (c, n = 8) => { const out = []; for (let i = 0; i < c.length - 1; i++) for (let k = 0; k < n; k++) { const s = k / n; out.push({ x: c[i].x + (c[i + 1].x - c[i].x) * s, y: c[i].y + (c[i + 1].y - c[i].y) * s }); } out.push(c[c.length - 1]); return out; };
 const arena = async ob => {
   const t = await open(ob);
-  await tap(t, '#hub [data-act="practice"]'); await sleep(250);   // past training, battles start from the Battle hub
+  await tap(t, '.nv[data-go="social"]'); await sleep(400); await tap(t, '#socS [data-act="practice"]'); await sleep(250);   // past training, practice battles start from the Social tab
   await E(t.page, () => { LF.manual(true); LF.bot(false); });
   return t;
 };
@@ -293,7 +293,7 @@ if (want(4)) {
 // ---------- 5. a live duel between two phones ----------
 if (want(5)) {
   const host = await open(OWNED(), { peer: true });
-  await tap(host, '#hub [data-act="duel"]');
+  await tap(host, '.nv[data-go="social"]'); await sleep(400); await tap(host, '#socS [data-act="duel"]');
   await host.page.waitForFunction(() => LF.net.state === 'link' && !document.getElementById('link').hidden, null, { timeout: 5000 });
   await host.page.fill('#lnName', 'Hosty'); await tap(host, '#lnGo');
   await host.page.waitForFunction(() => LF.link.state === 'waiting', null, { timeout: 5000 });

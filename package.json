@@ -8,9 +8,9 @@
     "web": "node tools/app/build-web.mjs",
     "ios:sync": "node tools/app/build-web.mjs && cap sync ios",
     "ios:ship": "node tools/app/ship-ios.mjs",
-    "server:dev": "wrangler dev --config server/wrangler.jsonc",
+    "server:dev": "wrangler dev --config server/wrangler.jsonc --var LF_TEST:1",
     "server:deploy": "wrangler deploy --config server/wrangler.jsonc",
-    "test:online": "node tests/online.test.mjs",
+    "test:online": "node tests/online.test.mjs && node tests/social-server.test.mjs && node tests/social.test.mjs",
     "plays": "node tools/plays/record.mjs"
   },
   "dependencies": {

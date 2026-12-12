@@ -393,7 +393,7 @@ if (want(5)) {
 // ---------- 6. a live duel: turned mirrors, shattered glass and ionized trails are the same on both phones ----------
 if (want(6)) {
   const host = await open(OWNED(), { peer: true });
-  await tap(host, '#hub [data-act="duel"]');
+  await tap(host, '.nv[data-go="social"]'); await sleep(400); await tap(host, '#socS [data-act="duel"]');   // a friend duel starts from the Social tab
   await host.page.waitForFunction(() => LF.net.state === 'link' && !document.getElementById('link').hidden, null, { timeout: 5000 });
   await host.page.fill('#lnName', 'Hosty'); await tap(host, '#lnGo');
   await host.page.waitForFunction(() => LF.link.state === 'waiting', null, { timeout: 5000 });
