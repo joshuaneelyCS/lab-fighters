@@ -72,7 +72,7 @@ async function swipe(t, x0, y0, x1, y1, ms = 220, steps = 12) {
 const state = page => E(page, () => ({ scr: LF.scr, page: LF.page, shell: !document.getElementById('shell').hidden,
   navOn: [...document.querySelectorAll('.nv')].filter(b => b.classList.contains('on')).map(b => b.dataset.go),
   cur: document.querySelector('.nv[aria-current="page"]')?.dataset.go || null,
-  vis: ['pgSb', 'pgLab', 'pgHome', 'pgShop', 'pgDuel', 'pgRw'].filter(id => getComputedStyle(document.getElementById(id)).visibility === 'visible') }));
+  vis: ['pgSb', 'pgLab', 'pgHome', 'pgShop', 'pgSoc', 'pgDuel', 'pgRw'].filter(id => getComputedStyle(document.getElementById(id)).visibility === 'visible') }));
 const shot = async (t, name) => { if (SHOTS) await t.page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 
 // ---------- 1. a first run still starts in the arena, with no menu bar ----------
