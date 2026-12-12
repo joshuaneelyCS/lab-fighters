@@ -1,7 +1,9 @@
 // Headless checks for the 3D arena in a regular match: every match is a real 3D scene seen through the 15° camera, every card that
 // stands on the floor is its own 3D model there (so nearer things are in front of farther ones, as the depth buffer has them), a
 // thing set down is nudged to the nearest spot with room so it never overlaps another, and on a computer the game is shown at the
-// size of an iPhone 17 Pro Max (phone.html).
+// size of an iPhone 17 Pro Max (phone.html). It also keeps a match smooth on the phone: the floor is drawn in 2D under the models (never
+// uploaded to the GPU each frame, which in Safari stalls every frame), every model's shaders are built while the game loads (not mid-match,
+// where each one is a hitch), and a frame timer can be read and shown (DEV → Frame times).
 // Chrome headless shell, no windows. Usage: node tests/arena-3d.test.mjs [path/to/index.html]   (PLAYWRIGHT_CORE=… points at playwright-core)
 // Headless Chrome draws WebGL in software, so this run asks for the 3D arena itself (?a3); the other suites keep the 2D stand-in.
 import { createRequire } from 'module';
@@ -105,6 +107,33 @@ async function open(query = '', viewport = { width: 440, height: 876 }) {
   await page.goto(pathToFileURL(FILE).href + '?frame=0');
   await page.waitForTimeout(600);
   check('?frame=0 opts out: the game fills the window', /index\.html\?frame=0$/.test(page.url()), page.url().split('/').pop());
+  check('no page errors', errors.length === 0, errors.join(' | '));
+  await context.close();
+}
+
+// ---------- 4. smooth on the phone: the floor in 2D under the models, every shader built before the match, a frame timer ----------
+{
+  const { context, page, errors, E } = await open('?a3');
+  await page.waitForFunction(() => window.LFArena3D && LFArena3D.ready && LFArena3D.info().warmed, null, { timeout: 60000 });
+  const w0 = await E(() => LFArena3D.info());
+  check('as soon as the models are in, every one\'s shaders are built, while the game is still in its menus', w0.warmed && w0.programs >= 20, { warmed: w0.warmed, programs: w0.programs });
+  await E(() => { LF.showScr('arena'); LF.reset(3, true); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; LF.G.gate = 0; LF.perf.set(true); });
+  const r = await E(() => {
+    const G = LF.G, H = LF.H, free = () => { G.p.slots = G.p.slots.map(() => null); G.b.slots = G.b.slots.map(() => null); }, p0 = LFArena3D.info().programs;
+    const put = (s, k, x, y) => { free(); LF.cast(s, k, x, H * y); LF.step(0.3); };
+    put('p', 'battery', 90, 0.78); put('b', 'laser', 290, 0.27); put('p', 'mirror', 280, 0.66); put('b', 'hand', 80, 0.2); put('p', 'bear', 200, 0.86); LF.send('p', 0.2, -1);
+    put('b', 'crawler', 200, 0.3); put('p', 'wall', 200, 0.6); put('p', 'ball', 250, 0.85); LF.launch('p', 0.1, -1); put('p', 'spear', 150, 0.85); LF.launch('p', 0, -1);
+    LF.step(2.5);
+    const f0 = document.getElementById('cv0'), f3 = document.getElementById('cv3'), g = f0.getContext('2d'), P = LF.toScreen(200, H * 0.5), d = window.devicePixelRatio || 1;
+    const px = Array.from(g.getImageData(Math.round(P.x * d), Math.round(P.y * d), 1, 1).data), i = LFArena3D.info();
+    return { more: i.programs - p0, floorPic: i.floorPic, under: !!(f0 && f3 && f0.compareDocumentPosition(f3) & Node.DOCUMENT_POSITION_FOLLOWING), size: [f0.width, f0.height, f3.width, f3.height], px, live: i.live };
+  });
+  check('a match with every card in it builds no new shaders, bar the odd shadow one (none of them is built mid-match)', r.more <= 1, r);
+  check('the floor is drawn on its own 2D canvas under the 3D one, the same size, and the 3D floor has no picture to upload', r.under && !r.floorPic && r.size[0] === r.size[2] && r.size[1] === r.size[3], r);
+  check('...and it shows the board, light tiles in the middle of the arena', r.px[3] === 255 && r.px[0] > 200 && r.px[1] > 200 && r.px[2] > 200, r.px);
+  const pf = await E(async () => { await new Promise(ok => { let n = 0; const f = () => ++n < 30 ? requestAnimationFrame(f) : ok(); requestAnimationFrame(f); }); return LF.perf.sum(); });
+  check('the frame timer counts frames and times each stage of the 3D frame (floor, things, 3D, overlay)', pf.frames >= 20 && pf.fps > 0 && ['floor', 'things', 'gl', 'over'].every(k => pf.stages[k] && pf.stages[k].avg >= 0), { frames: pf.frames, fps: pf.fps, stages: pf.stages });
+  await E(() => LF.perf.set(false));
   check('no page errors', errors.length === 0, errors.join(' | '));
   await context.close();
 }

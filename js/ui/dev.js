@@ -27,7 +27,7 @@ LFUI.add('dev', (() => {
     const s = U.sheet(`<h2>Developer tools</h2>
       <div class="st" id="devSt"></div>
       <h3>Playtests</h3>
-      <div class="r"><button class="pbtn cyan" data-a="camtest">Camera: overhead vs 15° tilt</button></div>
+      <div class="r"><button class="pbtn cyan" data-a="camtest">Camera: overhead vs 15° tilt</button><button class="pbtn glass" data-a="perf">Frame times: ${H.perf.on ? 'on' : 'off'}</button></div>
       <h3>Progression</h3>
       <div class="r"><button class="pbtn glass" data-a="reset">Reset progression</button><button class="pbtn glass" data-a="replay">Replay tutorial</button><button class="pbtn glass" data-a="skip">Skip tutorial</button></div>
       <h3>Research Points</h3>
@@ -53,6 +53,7 @@ LFUI.add('dev', (() => {
       if (a === 'reset') { if (await U.confirm({title: 'Reset all progression?', text: 'Wipes this browser\'s save: training, cards, elements, credits, RP and history. The page reloads.', yes: 'Reset', tone: 'orange'})) { s.close(); H.wipe(); } return; }
       if (a === 'replay') { s.close(); H.dev.replayTutorial(); return; }
       if (a === 'camtest') { s.close(); LFUI.playtest.open(); return; }
+      if (a === 'perf') { H.perf.set(!H.perf.on); b.textContent = `Frame times: ${H.perf.on ? 'on' : 'off'}`; return; }   // a readout in the corner of every match
       if (a === 'skip') { s.close(); H.dev.skipTutorial(); return; }
       if (a === 'rp+' || a === 'rp-' || a === 'rp30' || a === 'rp300') LFProgress.dev.addRp(a === 'rp+' ? n : a === 'rp-' ? -n : a === 'rp30' ? 30 : 300);
       else if (a === 'lab') LFProgress.dev.setLab(+s.el.querySelector('#devLab').value);
