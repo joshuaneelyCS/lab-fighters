@@ -9,3 +9,18 @@ The TestFlight iPhone app is where Lab Fighters is played and tested, by the own
 - **Tests run headless** (Chrome's headless shell, `node tests/<name>.test.mjs`). Never open visible windows.
 
 The full setup is described in README.md, under "The iPhone app (TestFlight)".
+
+## Finished work goes to `main` without being asked
+
+The owner runs many chats at once and doesn't want any of their work left behind. So every chat lands its own finished work on GitHub's `main` itself. It doesn't stop at "nothing is committed yet" or leave work on a feature branch.
+
+- **When a piece of work is finished and its tests pass, commit it and push it to `main` in the same turn.** Then check the publishing run, as above, and say what you pushed.
+- **Commit only the files you changed** (`git add <paths>`). Many chats share the main folder (`~/lab-fighters`), and their half-finished edits sit there too. Never run `git add -A`, `git add .` or `git commit -a` there, and never commit another chat's files.
+- **Never push half-finished work.** Everything on `main` goes straight to the iPhone app. If you stop partway, say what isn't on `main`.
+- **Land it from a clean scratch copy, not in the shared folder.** The shared folder is often behind GitHub, and merging there would disturb other chats' edits.
+  1. Run `git fetch origin && git worktree add --detach <your scratchpad>/land origin/main`.
+  2. Merge your branch or cherry-pick your commit there.
+  3. Run the tests there, then `git push origin HEAD:main`.
+  4. Remove the scratch copy.
+  5. If the push is rejected because `main` moved, fetch, merge again, re-test and push.
+- **Still ask the owner first** before a new TestFlight build (`npm run ios:ship`), a server deploy (`npm run server:deploy`) or a duel `PROTO` bump. Push the game change either way, unless it depends on one of them.
