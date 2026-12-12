@@ -101,9 +101,9 @@ const settle = async (page, aim, secs = 2.5) => { await page.evaluate(([a, s]) =
   const looks = await page.evaluate(() => { HOMEBOT.look([0, 0, 0], 0.01); const seen = new Set(); for (let t = 0; t < 40; t += 1 / 30) { HOMEBOT.step(1 / 30); const y = HOMEBOT.state().pose.yaw; seen.add(y < -0.25 ? 'left' : y > 0.25 ? 'right' : 'ahead'); } return [...seen]; });
   check('left to itself it looks round now and then', looks.length >= 2, looks);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'home-bot-phone.png') });
-  // room for it: the lab card sits above its head and BATTLE below its feet, so it stands in the open
-  const room = await page.evaluate(([y0, y1]) => { const y = paintY(y0, y1); return { head: y[0], feet: y[1], card: document.querySelector('.labcard').getBoundingClientRect().bottom, battle: document.querySelector('.hbattle').getBoundingClientRect().top }; }, [592, 1033]);
-  check('the lab card ends above its head, BATTLE starts below its feet', room.card <= room.head && room.battle >= room.feet, room);
+  // room for it: the nameplate sits above its head, the lab road and BATTLE below its feet, so it stands in the open
+  const room = await page.evaluate(([y0, y1]) => { const y = paintY(y0, y1); return { head: y[0], feet: y[1], plate: document.querySelector('#hub .plate').getBoundingClientRect().bottom, road: document.querySelector('#hub .labbar').getBoundingClientRect().top, battle: document.querySelector('.hbattle').getBoundingClientRect().top }; }, [592, 1033]);
+  check('the nameplate ends above its head, the lab road and BATTLE start below its feet', room.plate <= room.head && room.road >= room.feet && room.battle >= room.feet, room);
   check('no errors', errors.length === 0, errors.join(' | '));
   await context.close();
 }

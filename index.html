@@ -231,12 +231,14 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .card-ic.spear{--c:var(--spear)}.card-ic.wall{--c:var(--wall)}.card-ic.crawler{--c:var(--crawler)}.card-ic.hand{--c:var(--hand)}.card-ic.ball{--c:var(--ball)}.card-ic.laser{--c:var(--laser)}.card-ic.mirror{--c:var(--mirror)}.card-ic.bear{--c:var(--bear)}
 .card-ic{background:none}.card-ic::before{display:none}.card-ic>*{position:absolute}.card-ic .hx-art img{animation:none;filter:none}
 .hm-bot{display:grid;justify-items:center;gap:10px}
-.big{min-width:min(260px,80vw);min-height:64px;padding:0 30px;border:0;border-radius:18px;background:linear-gradient(#ff8a45,#f25a0a);color:#fff;font:800 29px/1 'Barlow Condensed',system-ui,sans-serif;text-shadow:0 1px 0 #a33a05;box-shadow:0 6px 0 #a8410a,0 14px 30px #f25a0a44;cursor:pointer;touch-action:manipulation}
-.big:active{transform:translateY(4px);box-shadow:0 2px 0 #a8410a}
+.big{position:relative;min-width:min(260px,80vw);min-height:64px;padding:0 30px;border:0;border-radius:20px;background:linear-gradient(#ffbd78,#ff8226 46%,#f2600c 54%,#dd4b03);color:#fff;font:800 29px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.02em;text-shadow:0 3px 0 #6b2300,1.5px 0 0 #6b2300,-1.5px 0 0 #6b2300,0 1.5px 0 #6b2300,0 -1.5px 0 #6b2300,1.5px 1.5px 0 #6b2300,-1.5px 1.5px 0 #6b2300,1.5px -1.5px 0 #6b2300,-1.5px -1.5px 0 #6b2300;box-shadow:0 0 0 3px #04141b,inset 0 2px 0 #ffe4c6,inset 0 -5px 0 #b33b02,0 6px 0 3px #04141bd6,0 14px 30px #f25a0a44;cursor:pointer;touch-action:manipulation}   /* chunky: a dark outline, a light top edge, a hard shadow (as BATTLE on the hub) */
+.big:active{transform:translateY(4px);box-shadow:0 0 0 3px #04141b,inset 0 2px 0 #ffe4c6,inset 0 -3px 0 #b33b02,0 2px 0 3px #04141bd6}
 .big:disabled{filter:grayscale(.7);opacity:.5;cursor:default}
 .big[hidden]{display:none}
 .pulse{animation:pulse 1.5s ease-in-out infinite}
 @keyframes pulse{50%{box-shadow:0 6px 0 #a8410a,0 0 0 9px #f2640f26,0 14px 30px #f25a0a55}}
+.big.pulse{animation-name:bigPulse}
+@keyframes bigPulse{50%{box-shadow:0 0 0 3px #04141b,inset 0 2px 0 #ffe4c6,inset 0 -5px 0 #b33b02,0 6px 0 3px #04141bd6,0 0 0 11px #f2640f30,0 14px 30px #f25a0a55}}
 .hm-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 .hm-row[hidden]{display:none}
 .hm-row .btn{min-width:min(150px,40vw)}
@@ -525,10 +527,11 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 #botTap:active{background:radial-gradient(closest-side,#8ff3ff2e,#8ff3ff00)}
 #pgHome:has(#hub:not([hidden])) #hub{pointer-events:none}
 #hub button,#hub [data-act]{pointer-events:auto}
-.bt-gift{position:absolute;top:7%;left:74%;display:inline-flex;align-items:center;gap:4px;height:36px;padding:0 11px 0 9px;border-radius:999px;background:linear-gradient(#ff9a52,#f25a0a);color:#fff;font:800 20px/1 'Barlow Condensed',system-ui,sans-serif;box-shadow:0 3px 0 #a8410a,0 0 0 3px #fff,0 10px 22px #f25a0a88;transform-origin:20% 100%;animation:giftBob 1.8s ease-in-out infinite;pointer-events:none}
+.bt-gift{position:absolute;top:7%;left:74%;display:inline-flex;align-items:center;gap:4px;height:36px;padding:0 11px 0 9px;border-radius:13px;background:linear-gradient(#ffb06e,#f66a12 55%,#e5560a);color:#fff;font:800 21px/1 'Barlow Condensed',system-ui,sans-serif;text-shadow:0 2px 0 #6b2300,1px 0 0 #6b2300,-1px 0 0 #6b2300,0 -1px 0 #6b2300;box-shadow:0 0 0 2.5px #04141b,inset 0 1.5px 0 #ffe0c4,inset 0 -3px 0 #b33b02,0 4px 0 1.5px #04141bb3,0 10px 22px #f25a0a66;transform-origin:20% 100%;animation:giftBob 1.8s ease-in-out infinite;pointer-events:none}
 .bt-gift[hidden]{display:none}
-.bt-gift svg{width:20px;height:20px}
-.bt-gift::after{content:"";position:absolute;left:12px;bottom:-9px;border:6px solid transparent;border-top:8px solid #f25a0a;border-bottom:0}
+.bt-gift svg{width:20px;height:20px;filter:drop-shadow(0 1.5px 0 #6b2300)}
+.bt-gift::before{content:"";position:absolute;left:9px;bottom:-12px;border:8.5px solid transparent;border-top:10.5px solid #04141b;border-bottom:0}
+.bt-gift::after{content:"";position:absolute;left:12px;bottom:-8px;border:5.5px solid transparent;border-top:7.5px solid #e5560a;border-bottom:0}
 @keyframes giftBob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-6px) rotate(3deg)}}
 @media (prefers-reduced-motion:reduce){.bt-gift{animation:none}}
 .hm-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(#06222be0 0,#06222b8c 20%,#06222b00 42%,#06222b00 66%,#06222b99 100%)}
@@ -616,6 +619,25 @@ window.LOAD = (() => {
   <symbol id="i-plus" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11M7.8 7.7 12 3.5l4.2 4.2"/><path d="M8.5 10.5H7A1.5 1.5 0 0 0 5.5 12v6.5A1.5 1.5 0 0 0 7 20h10a1.5 1.5 0 0 0 1.5-1.5V12a1.5 1.5 0 0 0-1.5-1.5h-1.5"/></g></symbol>
   <symbol id="i-arr" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M5 12h13M13 6.5l5.5 5.5-5.5 5.5"/></symbol>
+  <!-- the home screen's chunky icons (trophy, and the bar's five): filled, shaded, with dark outlines so they pop on any background -->
+  <defs>
+    <linearGradient id="gd-gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4b0"/><stop offset=".45" stop-color="#ffd23f"/><stop offset="1" stop-color="#ee9a0b"/></linearGradient>
+    <linearGradient id="gd-goldd" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3b52a"/><stop offset="1" stop-color="#b8700a"/></linearGradient>
+    <linearGradient id="gd-silver" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#dbe6ec"/><stop offset=".51" stop-color="#a9bcc7"/><stop offset="1" stop-color="#8aa0ad"/></linearGradient>
+    <linearGradient id="gd-orange" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc07a"/><stop offset="1" stop-color="#e5600a"/></linearGradient>
+    <linearGradient id="gd-green" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b6ff7a"/><stop offset=".5" stop-color="#3fd44a"/><stop offset="1" stop-color="#16943a"/></linearGradient>
+    <linearGradient id="gd-glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4fdff"/><stop offset="1" stop-color="#b9e6f2"/></linearGradient>
+    <linearGradient id="gd-violet" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d4a8ff"/><stop offset=".55" stop-color="#9a5cff"/><stop offset="1" stop-color="#6a32e0"/></linearGradient>
+    <linearGradient id="gd-red" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8b97"/><stop offset="1" stop-color="#e0283f"/></linearGradient>
+    <linearGradient id="gd-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8cc8ff"/><stop offset="1" stop-color="#2468e8"/></linearGradient>
+    <linearGradient id="gd-teal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9af3ff"/><stop offset="1" stop-color="#18a3cf"/></linearGradient>
+  </defs>
+  <symbol id="i-trophy" viewBox="0 0 24 24"><g stroke="#4a2800" stroke-width="1.1" stroke-linejoin="round"><path d="M6 5H3.2v1.9c0 2.6 1.9 4.6 4.4 4.8M18 5h2.8v1.9c0 2.6-1.9 4.6-4.4 4.8" fill="none" stroke="#4a2800" stroke-width="3.2" stroke-linecap="round"/><path d="M6 5H3.2v1.9c0 2.6 1.9 4.6 4.4 4.8M18 5h2.8v1.9c0 2.6-1.9 4.6-4.4 4.8" fill="none" stroke="#f6bd2c" stroke-width="1.4" stroke-linecap="round"/><path d="M10.4 13.4h3.2l.6 3.8H9.8z" fill="url(#gd-goldd)"/><path d="M7.4 17.1h9.2a1.2 1.2 0 0 1 1.2 1.2v2.9H6.2v-2.9a1.2 1.2 0 0 1 1.2-1.2z" fill="url(#gd-goldd)"/><path d="M5.4 2.6h13.2v4.2c0 4.1-2.8 7.3-6.6 7.3S5.4 10.9 5.4 6.8z" fill="url(#gd-gold)"/></g><path d="M12 4.6l1 2 2.2.3-1.6 1.5.4 2.2-2-1.05-2 1.05.4-2.2-1.6-1.5 2.2-.3z" fill="#fff7d6" stroke="#c98a0e" stroke-width=".5" stroke-linejoin="round"/><path d="M7.5 4.2v2.4c0 1.9.7 3.4 1.8 4.4" fill="none" stroke="#fffbe6" stroke-width="1.2" stroke-linecap="round" opacity=".85"/><path d="M8.2 18.6h7.6" stroke="#ffe08a" stroke-width=".9" stroke-linecap="round"/></symbol>
+  <symbol id="n-sandbox" viewBox="0 0 24 24"><g stroke="#0b2230" stroke-width="1.2" stroke-linejoin="round"><circle cx="11" cy="13" r="9.4" fill="url(#gd-red)"/><circle cx="11" cy="13" r="6.6" fill="#fff"/><circle cx="11" cy="13" r="4" fill="url(#gd-red)"/><circle cx="11" cy="13" r="1.5" fill="#fff"/></g><path d="M4.6 9.4a7.8 7.8 0 0 1 4-3.7" fill="none" stroke="#ffd0d6" stroke-width="1.3" stroke-linecap="round"/><path d="M11.3 12.7 19 5" stroke="#0b2230" stroke-width="2.6" stroke-linecap="round"/><path d="M11.3 12.7 19 5" stroke="#f2f6f8" stroke-width="1.1" stroke-linecap="round"/><path d="M17.4 3.5 20.3 1.6l1.1 1.1-.5 2.2 2.2-.5 1.1 1.1-1.9 2.9-2.6-.5-1.8-1.8z" fill="url(#gd-teal)" stroke="#0b2230" stroke-width="1.1" stroke-linejoin="round"/></symbol>
+  <symbol id="n-lab" viewBox="0 0 24 24"><g stroke="#0b2230" stroke-width="1.2" stroke-linejoin="round"><path d="M9.3 3.6h5.4v5.1l5.7 9.7a2 2 0 0 1-1.7 3H5.3a2 2 0 0 1-1.7-3l5.7-9.7z" fill="url(#gd-glass)"/><path d="M6.9 13.4h10.2l3.3 5a2 2 0 0 1-1.7 3H5.3a2 2 0 0 1-1.7-3z" fill="url(#gd-green)"/><rect x="8" y="1.6" width="8" height="2.8" rx="1.2" fill="#e8f6fa"/></g><path d="M7.3 14h9.4" stroke="#d8ffb8" stroke-width="1" stroke-linecap="round"/><circle cx="9.6" cy="17.6" r="1.25" fill="#fff" opacity=".85"/><circle cx="13.6" cy="16.3" r=".85" fill="#fff" opacity=".8"/><circle cx="14.6" cy="19.2" r=".65" fill="#fff" opacity=".75"/><path d="M8.6 9.9 6.4 13.6" stroke="#fff" stroke-width="1.2" stroke-linecap="round" opacity=".95"/></symbol>
+  <symbol id="n-battle" viewBox="0 0 24 24"><g transform="translate(12 12) rotate(-45) translate(-12 -12.4)" stroke="#0b2230" stroke-width="1.1" stroke-linejoin="round"><path d="M12 .6l2.1 2.6v12h-4.2v-12z" fill="url(#gd-silver)"/><rect x="7" y="15" width="10" height="2.5" rx="1.25" fill="url(#gd-orange)"/><rect x="10.9" y="17.5" width="2.2" height="3.6" fill="#8a4513"/><circle cx="12" cy="22.2" r="1.45" fill="url(#gd-orange)"/></g><g transform="translate(12 12) rotate(45) translate(-12 -12.4)" stroke="#0b2230" stroke-width="1.1" stroke-linejoin="round"><path d="M12 .6l2.1 2.6v12h-4.2v-12z" fill="url(#gd-silver)"/><rect x="7" y="15" width="10" height="2.5" rx="1.25" fill="url(#gd-orange)"/><rect x="10.9" y="17.5" width="2.2" height="3.6" fill="#8a4513"/><circle cx="12" cy="22.2" r="1.45" fill="url(#gd-orange)"/></g></symbol>
+  <symbol id="n-shop" viewBox="0 0 24 24"><path d="M8.6 9.6V6.6a3.4 3.4 0 0 1 6.8 0v3" fill="none" stroke="#0b2230" stroke-width="3.4" stroke-linecap="round"/><path d="M8.6 9.6V6.6a3.4 3.4 0 0 1 6.8 0v3" fill="none" stroke="#e7d4ff" stroke-width="1.4" stroke-linecap="round"/><g stroke="#0b2230" stroke-width="1.2" stroke-linejoin="round"><path d="M4.2 8.4h15.6l-1.3 12a1.9 1.9 0 0 1-1.9 1.7H7.4a1.9 1.9 0 0 1-1.9-1.7z" fill="url(#gd-violet)"/><path d="M4.2 8.4h15.6l-.27 2.5H4.47z" fill="#5a26c4"/></g><path d="M7 12.6l.7 6.8" stroke="#f0e2ff" stroke-width="1.3" stroke-linecap="round" opacity=".8"/><path d="M14.6 13.3l.75 1.75 1.75.75-1.75.75-.75 1.75-.75-1.75-1.75-.75 1.75-.75z" fill="#fff6c2" stroke="#b8860b" stroke-width=".4" stroke-linejoin="round"/></symbol>
+  <symbol id="n-social" viewBox="0 0 24 24"><g stroke="#0b2230" stroke-width="1.2" stroke-linejoin="round"><path d="M11.2 20.6c.3-4.3 2.4-7 5.4-7s5.1 2.7 5.4 7z" fill="url(#gd-teal)"/><circle cx="16.6" cy="8" r="3.2" fill="url(#gd-teal)"/><path d="M2 21.6c.4-4.9 3-7.8 6.7-7.8s6.3 2.9 6.7 7.8z" fill="url(#gd-blue)"/><circle cx="8.7" cy="8.7" r="3.8" fill="url(#gd-blue)"/></g><path d="M6.6 7.2a2.4 2.4 0 0 1 1.7-1.4M4.6 18.6c.4-1.4 1.1-2.4 2-3" fill="none" stroke="#dff0ff" stroke-width="1.1" stroke-linecap="round"/></symbol>
 </svg>
 <main id="app">
   <header class="hud bot" id="foeH" aria-label="Lab Bot">
@@ -744,11 +766,11 @@ window.LOAD = (() => {
   </div>
   <nav id="nav" aria-label="Main menu">
     <span class="nv-hl" id="nvHl" aria-hidden="true"></span>
-    <button class="nv" type="button" data-go="sandbox"><svg aria-hidden="true"><use href="#i-sandbox"/></svg><span>Sandbox</span><svg class="lkb" aria-hidden="true" hidden><use href="#i-lock"/></svg></button>
-    <button class="nv" type="button" data-go="build"><svg aria-hidden="true"><use href="#i-lab"/></svg><span>Laboratory</span><i id="nvLab" hidden></i></button>
-    <button class="nv battle" type="button" data-go="home"><svg aria-hidden="true"><use href="#i-duel"/></svg><span>Battle</span><i id="nvHome" hidden></i></button>
-    <button class="nv" type="button" data-go="shop"><svg aria-hidden="true"><use href="#i-shop"/></svg><span>Shop</span><svg class="lkb" aria-hidden="true" hidden><use href="#i-lock"/></svg></button>
-    <button class="nv" type="button" data-go="social"><svg aria-hidden="true"><use href="#i-social"/></svg><span>Social</span><svg class="lkb" aria-hidden="true" hidden><use href="#i-lock"/></svg></button>
+    <button class="nv" type="button" data-go="sandbox"><svg aria-hidden="true"><use href="#n-sandbox"/></svg><span>Sandbox</span><svg class="lkb" aria-hidden="true" hidden><use href="#i-lock"/></svg></button>
+    <button class="nv" type="button" data-go="build"><svg aria-hidden="true"><use href="#n-lab"/></svg><span>Laboratory</span><i id="nvLab" hidden></i></button>
+    <button class="nv battle" type="button" data-go="home"><svg aria-hidden="true"><use href="#n-battle"/></svg><span>Battle</span><i id="nvHome" hidden></i></button>
+    <button class="nv" type="button" data-go="shop"><svg aria-hidden="true"><use href="#n-shop"/></svg><span>Shop</span><svg class="lkb" aria-hidden="true" hidden><use href="#i-lock"/></svg></button>
+    <button class="nv" type="button" data-go="social"><svg aria-hidden="true"><use href="#n-social"/></svg><span>Social</span><svg class="lkb" aria-hidden="true" hidden><use href="#i-lock"/></svg></button>
   </nav>
   <div id="toast" role="status" aria-live="polite"></div>
 </div>
