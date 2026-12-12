@@ -429,9 +429,9 @@ if (want(7)) {
   await t.page.reload(); await t.page.waitForFunction(() => window.LF && window.LF.G); await sleep(250);
   const again = await E(t.page, () => ({ v: LF.ob.v, H: LF.ob.mats.H, O: LF.ob.mats.O, own: LF.ob.own.bear }));
   check('loading the saved game again gives no second gift', again.v === 8 && again.H === H0 - 2 && again.O === O0 - 1 && again.own === 1, again);
-  await tap(t, '.nv[data-go="coll"]'); await sleep(300);   // past training, the deck (with how to make each card) is in the Collection
-  const home = await E(t.page, () => [...document.querySelectorAll('#collS .dcard')].map(d => d.textContent).find(s => /Water Bearer/.test(s)) || '');
-  check('the deck card says how to use it: draw a W, aim', /Lv 1/.test(home) && /draw a W, aim/.test(home), home);
+  await tap(t, '.nv[data-go="sandbox"]'); await sleep(300);   // past training, the Sandbox shows every card with how to draw it
+  const sb = await E(t.page, () => { const b = document.querySelector('#sbS [data-you="bear"]'); return b ? { name: b.querySelector('b').textContent, draw: b.querySelector('.gl').textContent, label: b.getAttribute('aria-label') } : null; });
+  check('the Sandbox card says how to draw it: a W', !!sb && sb.name === 'Bearer' && sb.draw === 'W' && /Water Bearer, draw W/.test(sb.label), sb);
   await tap(t, '.nv[data-go="home"]'); await sleep(300);
   await tap(t, '#hub [data-act="practice"]'); await sleep(300);
   const ban = await E(t.page, () => document.getElementById('banner').innerText.replace(/\s+/g, ' '));

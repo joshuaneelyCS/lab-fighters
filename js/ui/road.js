@@ -1,82 +1,72 @@
-// The Rewards page: your unopened specimen cases, and the research road, every milestone from Lab 1 up through the
-// labs, with where you are on it. Tap a milestone to see what it holds; claim the ones you've reached.
+// Rewards: the research road, every milestone from Lab 1 up through the labs, and where you are on it. Each milestone
+// is just its item, and a Claim button once you've reached it: no descriptions. Claiming pays out at once (a case opens
+// straight away). You get here by tapping your robot on the Battle page; cases bought in the Shop wait at the top.
 LFUI.add('road', (() => {
   const U = LFUI;
-  let el = null, body = null;
+  let el = null, body = null, keepTop = null;
   function init() {
     el = U.$('rwS'); body = null;
     el.addEventListener('click', e => {
-      const b = e.target.closest('[data-m],[data-case]'); if (!b) return;
+      const b = e.target.closest('[data-claim],[data-case],[data-back]'); if (!b) return;
       U.H.unlock(); U.H.buzz(6);
+      if (b.dataset.back != null) return U.H.page('home');
       if (b.dataset.case) return openCase(b.dataset.case);
-      preview(b.dataset.m);
+      claim(b.dataset.claim, b);
     });
   }
   const stateCls = (m, p) => { const s = LFMilestones.stateOf(m, p); return s === 'locked' ? (m.lab <= p.labMax ? 'upcoming' : 'locked') : s; };
+  const qty = rw => rw.coins ? U.fmt(rw.coins) : rw.bundle ? '×' + (LF_CONFIG.bundles[rw.bundle] || LF_CONFIG.bundles.elements) : '';   // how much: the item's only number
   function nodeHTML(m, p) {
-    const s = stateCls(m, p), d = LFMilestones.describe(m.reward);
-    const tag = s === 'claimed' ? `${U.ic('check')}Claimed` : s === 'ready' ? '<span class="pbtn sm orange" style="pointer-events:none">Claim</span>' : s === 'locked' ? `${U.ic('lock')}Lab ${m.lab}` : `${U.fmt(m.rp - p.rp)} RP to go`;
-    return `<button class="rnode ${s}" type="button" data-m="${m.id}" aria-label="${U.esc(d.title)} at ${m.rp} RP: ${s}"><span class="rp">${U.fmt(m.rp)}</span><span class="dot"></span><span class="box">${U.rwIcon(m.reward)}<span class="t"><b>${U.esc(d.title)}</b><small>${U.esc(d.lines.slice(0, 2).join(' · '))}</small></span><span class="tag">${tag}</span></span></button>`;
+    const s = stateCls(m, p), q = qty(m.reward), say = s === 'ready' ? 'ready to claim' : s === 'claimed' ? 'claimed' : 'not reached yet';
+    const end = s === 'ready' ? `<button class="pbtn sm orange" type="button" data-claim="${m.id}">Claim</button>`
+      : `<span class="st">${U.ic(s === 'claimed' ? 'check' : 'lock')}</span>`;
+    return `<div class="rnode ${s}" data-m="${m.id}" role="listitem" aria-label="${U.esc(LFMilestones.describe(m.reward).title)} at ${m.rp} RP, ${say}"><span class="rp">${U.fmt(m.rp)}</span><span class="dot"></span>` +
+      `<span class="box"><span class="itm">${U.rwIcon(m.reward)}${q ? `<b>${q}</b>` : ''}</span>${end}</span></div>`;
   }
-  function labHTML(L, p) {
-    const open = p.labMax >= L.n, cur = LFLabs.of(p.rp).n === L.n;
-    return `<div class="rlab${open ? '' : ' locked'}" style="${U.labVars(L)}" data-lab="${L.n}"><span class="ln">LAB<b>${L.n}</b></span><span class="lt"><b>${U.esc(L.name)}</b><small>${open ? (cur ? 'You are here' : 'Clearance granted') : `Reach ${U.fmt(L.min)} RP for clearance`}${L.n > 1 ? ` · +${LF_CONFIG.coins.promotion} coins` : ''}</small></span><span class="lr">${open ? U.ic('check') : U.ic('lock', 'lk')}<br>${U.fmt(L.min)} RP</span></div>`;
+  function labHTML(L, p) {             // a lab's door on the road: its number and its promotion coins
+    const open = p.labMax >= L.n;
+    return `<div class="rlab${open ? '' : ' locked'}" style="${U.labVars(L)}" data-lab="${L.n}" role="listitem" aria-label="Lab ${L.n}, ${U.esc(L.name)}, at ${L.min} RP">` +
+      `<span class="ln">LAB <b>${L.n}</b></span>${L.n > 1 ? `<span class="lc">${U.ic('coin')}<b>${LF_CONFIG.coins.promotion}</b></span>` : ''}<span class="lr">${U.ic(open ? 'check' : 'lock')}${U.fmt(L.min)}</span></div>`;
   }
-  function render() {
+  function render(keep) {              // keep: stay where you were scrolled (after a claim); otherwise open at where you are
     if (!el) return;
-    const p = LFProgress.pro, ms = LFMilestones.all().slice().reverse(), ready = LFMilestones.ready(p).length;
-    const parts = [];
+    const p = LFProgress.pro, ms = LFMilestones.all().slice().reverse(), parts = [];
     let you = false;
     for (const m of ms) {               // highest first: you scroll up the road as you climb
-      if (!you && m.rp <= p.rp) { you = true; parts.push(`<div class="you-mk" id="youMk"><span class="pill">${U.picon(p.icon)}You · ${U.fmt(p.rp)} RP</span></div>`); }
+      if (!you && m.rp <= p.rp) { you = true; parts.push(`<div class="you-mk" id="youMk"><span class="pill">${U.picon(p.icon)}You · ${U.fmt(p.rp)}</span></div>`); }
       parts.push(m.kind === 'lab' ? labHTML(LFLabs.byN(m.lab), p) : nodeHTML(m, p));
     }
-    const shelf = p.cases.length ? `<section class="panel"><h2>Specimen cases · ${p.cases.length}</h2><div class="shelf">${p.cases.map(c => `<button class="cs" type="button" data-case="${c.id}" aria-label="Open your ${U.esc(LF_CONFIG.cases[c.tier].name)}"><span class="rwic">${U.caseImg(c.tier)}</span>${U.esc(LF_CONFIG.cases[c.tier].short)}<span class="pbtn sm cyan">Open</span></button>`).join('')}</div></section>` : '';
-    const top = body ? body.scrollTop : null;
-    el.innerHTML = `<div class="phead"><div><h1>Research Road</h1><span class="sub">Lab ${LFLabs.of(p.rp).n} · ${U.fmt(p.rp)} RP · best ${U.fmt(p.best)}${ready ? ` · <b style="color:#e0560c">${ready} to claim</b>` : ''}</span></div>${U.coinChip()}</div>
-      <div class="pbody" id="rwB">${shelf}<div class="road" id="road"><span class="fill"></span>${parts.join('')}</div><p class="road-end">Rewards you reach stay claimable even if your RP drops. Each one can be claimed once.</p></div>`;
-    body = U.$('rwB');
+    const shelf = p.cases.length ? `<div class="shelf" aria-label="Cases to open">${p.cases.map(c => `<button class="cs" type="button" data-case="${c.id}" aria-label="Open your ${U.esc(LF_CONFIG.cases[c.tier].name)}"><span class="rwic">${U.caseImg(c.tier)}</span><span class="pbtn sm cyan">Open</span></button>`).join('')}</div>` : '';
+    const top = !keep ? null : body && body.clientHeight ? body.scrollTop : keepTop;   // (while a case opens over it the page may be hidden: then the last place you scrolled to)
+    el.innerHTML = `<div class="phead rw-head"><button class="rw-back" type="button" data-back aria-label="Back to Battle">${U.ic('arr')}</button><h1>Rewards</h1>${U.coinChip()}</div>
+      <div class="pbody" id="rwB">${shelf}<div class="road" id="road" role="list"><span class="fill"></span>${parts.join('')}</div></div>`;
+    body = U.$('rwB'); U.chips();
+    body.addEventListener('scroll', () => { if (body.clientHeight) keepTop = body.scrollTop; }, {passive: true});
+    if (top != null) body.scrollTop = top;   // at once, so a second render straight after reads it back
     requestAnimationFrame(() => {      // the line fills up to where you are
       const road = U.$('road'), mk = U.$('youMk'); if (!road || !mk) return;
       road.querySelector('.fill').style.height = Math.max(0, road.clientHeight - mk.offsetTop) + 'px';
-      if (top != null) body.scrollTop = top; else body.scrollTop = Math.max(0, mk.offsetTop - body.clientHeight * 0.55);
+      if (top == null) body.scrollTop = Math.max(0, mk.offsetTop - body.clientHeight * 0.55);
     });
   }
-  function preview(id) {
-    const p = LFProgress.pro, m = LFMilestones.byId(id); if (!m) return;
-    const s = stateCls(m, p), d = LFMilestones.describe(m.reward), rec = p.claimed[id];
-    const caseLeft = rec && rec.case && p.cases.find(c => c.id === rec.case);
-    const pill = s === 'claimed' ? '<span class="pv-st claimed">Claimed</span>' : s === 'ready' ? '<span class="pv-st ready">Ready to claim</span>' : s === 'locked' ? `<span class="pv-st">${U.ic('lock')}Needs Lab ${m.lab} clearance</span>` : `<span class="pv-st">${U.fmt(m.rp - p.rp)} RP to go</span>`;
-    const btn = s === 'ready' ? `<button class="pbtn orange" type="button" data-act="claim">Claim</button>` : caseLeft ? `<button class="pbtn cyan" type="button" data-act="open">Open case</button>` : `<button class="pbtn glass" type="button" data-act="ok">OK</button>`;
-    const sh = U.sheet(`${pill}<h2>${U.esc(d.title)}</h2><div class="pv">${U.rwIcon(m.reward)}<ul>${d.lines.map(l => `<li>${U.esc(l)}</li>`).join('')}</ul></div><p>Reached at ${U.fmt(m.rp)} Research Points.</p><div class="acts">${btn}</div>`);
-    const b = sh.el.querySelector('[data-act]');
-    b.addEventListener('click', () => {
-      if (b.dataset.act === 'ok') return sh.close();
-      if (b.dataset.act === 'open') { sh.close(); return openCase(caseLeft.id); }
-      claim(id, sh);
-    });
-  }
-  function claim(id, sh) {
+  function claim(id, btn) {             // paid at once: coins fly to your balance, elements and cases open in the reveal
     const H = U.H, out = LFProgress.claim(id);
-    if (!out) { H.sfx('deny'); return sh.close(); }
+    if (!out) { H.sfx('deny'); return render(true); }
     H.sfx('claim'); H.buzz([15, 30, 15]);
-    const from = sh.el.querySelector('.rwic').getBoundingClientRect(), pt = {x: from.left + from.width / 2, y: from.top + from.height / 2};
-    sh.close();
-    const rw = out.reward;
+    const node = btn && btn.closest('.rnode'), ic = node && node.querySelector('.rwic'), r = ic ? ic.getBoundingClientRect() : {left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0};
+    const pt = {x: r.left + r.width / 2, y: r.top + r.height / 2}, rw = out.reward;
     if (rw.coins) {
       U.burst(pt.x, pt.y, {n: 30});
-      U.hold(rw.coins); U.chips();
+      U.hold(rw.coins); render(true);    // the chip shows the old balance until the coins land
       U.flyCoins(pt, el.querySelector('[data-coin]'), rw.coins, {n: 10, done: () => { U.hold(0); U.chips(); }});
-      setTimeout(() => { U.hold(0); render(); H.navUI(); }, U.reduce() ? 0 : 1300);
+      H.navUI(); if (U.reduce()) { U.hold(0); U.chips(); }
     } else if (rw.bundle) {
-      H.reveal({mats: out.got.mats, bp: [], coins: 0}, {title: LFMilestones.describe(rw).title, sub: `${LFRewards.count(out.got)} elements added: ${U.matsLine(out.got.mats)}.`}, () => { U.refresh(); H.navUI(); });
+      render(true); H.navUI();
+      H.reveal({mats: out.got.mats, bp: [], coins: 0}, {title: LFMilestones.describe(rw).title, sub: `${LFRewards.count(out.got)} elements`}, () => { U.refresh(); H.navUI(); });
     } else if (rw.case) {
-      render(); H.navUI();
-      const K = LF_CONFIG.cases[rw.case];
-      const s2 = U.sheet(`<h2>${U.esc(K.name)}</h2><div class="pv"><span class="rwic">${U.caseImg(rw.case)}</span><ul>${LFMilestones.describe(rw).lines.map(l => `<li>${U.esc(l)}</li>`).join('')}</ul></div><p>It's on your shelf. Open it now, or keep it for later.</p><div class="acts two"><button class="pbtn glass" type="button" data-v="0">Later</button><button class="pbtn cyan" type="button" data-v="1">Open now</button></div>`, {mid: true});
-      for (const b of s2.el.querySelectorAll('[data-v]')) b.addEventListener('click', () => { s2.close(); if (b.dataset.v === '1') openCase(out.case.id); });
+      render(true); openCase(out.case.id);
     }
   }
-  function openCase(id) { U.openCase(id, () => { render(); U.H.navUI(); }); }
-  return {init, render, refresh() { if (el && U.H.scr === 'rewards') render(); }, claim: id => { const sh = {el: document.createElement('div'), close() {}}; sh.el.innerHTML = '<span class="rwic"></span>'; claim(id, sh); }, openCase};
+  function openCase(id) { U.openCase(id, () => { render(true); U.H.navUI(); }); }
+  return {init, render, refresh() { if (el && U.H.scr === 'rewards') render(true); }, claim: id => claim(id, null), openCase};
 })());

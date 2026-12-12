@@ -170,7 +170,7 @@ window.LFUI = (() => {
   };
   const mods = [];
   U.add = (name, m) => { U[name] = m; mods.push(m); };
-  U.page = n => { const m = {coll: U.collection, rewards: U.road, shop: U.shop}[n]; if (m) m.render(); };
+  U.page = n => { const m = {sandbox: U.sandbox, rewards: U.road, shop: U.shop}[n]; if (m) m.render(); };
   U.init = H => { U.H = H; for (const m of mods) if (m.init) m.init(H); LFProgress.on(() => U.chips()); };
   U.refresh = () => { U.chips(); for (const m of mods) if (m.refresh) try { m.refresh(); } catch (err) { console.error(err); } };
   return U;

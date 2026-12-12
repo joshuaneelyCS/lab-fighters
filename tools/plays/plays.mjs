@@ -63,15 +63,15 @@ export const PLAYS = [
   },
   // ---------- Acid Crawler ----------
   {
-    card: 'crawler', id: 'bite', title: 'Draw an X: it walks over and bites',
-    script: [['draw', 'crawler', 200, 440], ['wait', 1], ['until', G => saw(G, 'arrive'), 10, 2], ['wait', 1.1]],
+    card: 'crawler', id: 'bite', title: 'Draw an X, flick it: it walks over and bites',
+    script: [['draw', 'crawler', 200, 520], ['wait', 0.35], ['throw', [[0, 0], [0, -80]]], ['wait', 1], ['until', G => saw(G, 'arrive'), 10, 2], ['wait', 1.1]],
     focus: G => { const y = crawlY(G); return y == null ? null : y - 30; },
     expect: G => saw(G, 'arrive', e => e.own === 'p') && saw(G, 'hit', e => e.target === 'b')
   },
   {
     card: 'crawler', id: 'eat', title: 'It eats their wall, then bursts into acid',
     setup: (G, LF) => { LF.castWall('b', 'wall', 200, 290); LF.step(1.2); },
-    script: [['draw', 'crawler', 200, 440], ['wait', 1], ['until', G => saw(G, 'burst'), 12, 2], ['wait', 1.5]],
+    script: [['draw', 'crawler', 200, 520], ['wait', 0.35], ['throw', [[0, 0], [0, -80]]], ['wait', 1], ['until', G => saw(G, 'burst'), 12, 2], ['wait', 1.5]],
     focus: G => { const y = crawlY(G); return y == null ? 290 : y - 40; },
     expect: G => saw(G, 'burst', e => e.own === 'p')
   },
@@ -166,7 +166,7 @@ export const PLAYS = [
   },
   {
     card: 'battery', id: 'crawler', title: 'A crawler eats it and shorts out on them',
-    script: [['draw', 'battery', 200, 440], ['wait', 0.35], ['draw', 'crawler', 200, 560], ['wait', 1], ['until', G => saw(G, 'arrive'), 14, 2], ['wait', 1.2]],
+    script: [['draw', 'battery', 200, 440], ['wait', 0.35], ['draw', 'crawler', 200, 600], ['wait', 0.35], ['throw', [[0, 0], [0, -80]]], ['wait', 1], ['until', G => saw(G, 'arrive'), 14, 2], ['wait', 1.2]],
     focus: G => { const y = crawlY(G); return y == null ? null : y - 30; },
     expect: G => saw(G, 'arrive', e => e.volt) && saw(G, 'hit', e => e.target === 'b')
   }

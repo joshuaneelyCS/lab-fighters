@@ -1,5 +1,6 @@
 // The Battle page once training is done: your profile, coins and rating along the top; your lab, its progress bar and
-// the next reward in the middle (tap it for the research road); the big BATTLE button at the bottom.
+// the next reward in the middle; the big BATTLE button at the bottom. Your rewards open from your robot (#botTap, which
+// shows a gift over its head when some are waiting); the lab card opens them too.
 LFUI.add('hub', (() => {
   const U = LFUI;
   let el = null, notice = null;
@@ -25,10 +26,9 @@ LFUI.add('hub', (() => {
   }
   function render() {
     if (!el) return;
-    const p = LFProgress.pro, H = U.H, pr = LFLabs.progress(p.rp), lab = pr.lab, nx = LFMilestones.next(p), ready = LFMilestones.ready(p).length, cases = p.cases.length;
+    const p = LFProgress.pro, H = U.H, pr = LFLabs.progress(p.rp), lab = pr.lab, nx = LFMilestones.next(p);
     const n = LFProgress.takeNotice(); if (n) notice = n;
     const pg = U.$('pgHome'); pg.style.setProperty('--lt', lab.tint); pg.style.setProperty('--lg', lab.glow); pg.classList.toggle('tint', lab.n > 1);
-    const alert = ready ? `${U.ic('gift')}${ready} ${ready === 1 ? 'reward' : 'rewards'} to claim` : cases ? `${U.ic('gift')}${cases} specimen ${cases === 1 ? 'case' : 'cases'} to open` : '';
     const d = nx && LFMilestones.describe(nx.reward);
     el.innerHTML = `
       <div class="hub-top">
@@ -36,15 +36,14 @@ LFUI.add('hub', (() => {
         <div class="hub-cur">${U.coinChip('dark')}</div>
       </div>
       <div class="hub-mid">
-        <button class="labcard" type="button" data-act="road" style="${U.labVars(lab)}" aria-label="Lab ${lab.n}, ${U.esc(lab.name)}: ${p.rp} Research Points. Open the research road">
-          <span class="lc-top"><span class="lc-no">LAB ${lab.n}</span><span class="lc-road">Research road${U.ic('arr')}</span></span>
+        <button class="labcard" type="button" data-act="road" style="${U.labVars(lab)}" aria-label="Lab ${lab.n}, ${U.esc(lab.name)}: ${p.rp} Research Points. Open your rewards">
+          <span class="lc-top"><span class="lc-no">LAB ${lab.n}</span></span>
           <span class="lc-nm">${U.esc(lab.name)}</span>
           <span class="lc-rp"><b>${U.fmt(p.rp)}</b>RP</span>
           <span class="lbar" style="--k:${pr.k.toFixed(4)}" role="progressbar" aria-label="Progress to the next lab" aria-valuemin="${pr.from}" aria-valuemax="${pr.to || p.rp}" aria-valuenow="${p.rp}">${ticks(pr)}<i></i></span>
           <span class="lc-ends"><span>${U.fmt(pr.from)}</span><span>${pr.next ? `<b>Lab ${pr.next.n}</b> at ${U.fmt(pr.to)} RP` : 'Top lab reached'}</span></span>
           ${nx ? `<span class="lc-next">${U.rwIcon(nx.reward)}<span>Next reward at <b>${U.fmt(nx.rp)} RP</b><br>${U.esc(d.title)}</span></span>` : ''}
         </button>
-        <button class="hub-alert" type="button" data-act="rewards"${alert ? '' : ' hidden'}>${alert}</button>
         ${notice ? `<p id="hubNotice" data-act="notice" role="status">${U.esc(notice)}</p>` : ''}
       </div>
       <div class="hub-bot">

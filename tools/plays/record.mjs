@@ -146,10 +146,11 @@ async function run(play, { shoot = null } = {}) {
   let finger = null, fade = 0, n = 0;
   for (const step of play.script) {
     let s = step;
-    if (s[0] === 'throw') {                      // a flick from your waiting star, bomb, cannon or bear, wherever it is now
+    if (s[0] === 'throw') {                      // a flick from your waiting star, bomb, crawler, cannon or bear, wherever it is now
       const at = await page.evaluate(() => {     // (the point a touch is measured from, as the game's nearAim does)
         const G = LF.G, c = [...G.shots.filter(d => d.staged && d.own === 'p').map(d => ({ x: d.x, y: d.y - 8, t: d.born ?? 0 })),
           ...G.lasers.filter(o => o.own === 'p' && o.st === 'idle').map(o => ({ x: o.x, y: o.y, t: o.born })),
+          ...G.crawlers.filter(o => o.own === 'p' && o.st === 'idle').map(o => ({ x: o.x, y: o.y - 8, t: o.born })),
           ...G.bears.filter(o => o.own === 'p' && o.st === 'idle').map(o => ({ x: o.x, y: o.y - 10, t: o.born }))];
         return c.sort((a, b) => b.t - a.t)[0] || null;
       });

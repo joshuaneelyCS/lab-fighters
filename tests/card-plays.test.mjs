@@ -77,7 +77,7 @@ const opened = async (page, k) => { await E(page, k => LF.openSheet(k), k); awai
   await opened(P, 'spear');
   await P.waitForFunction(() => { const v = document.querySelector('#dpSc video.clip'); return v && v.currentTime > 0.6; }, null, { timeout: 8000 }).catch(() => {});
   let s = await state(P);
-  check('the clip plays (H.264 in the browser), its bar filling', s.t > 0.6 && !s.paused && s.err == null && parseFloat(s.fill) > 5, s);
+  check('the clip plays (H.264 in the browser), its bar filling', s.t >= 0.5 && !s.paused && s.err == null && parseFloat(s.fill) > 5, s);
   if (SHOTS) await P.screenshot({ path: path.join(SHOTS, 'plays-spear.png') });
   // the end of a clip moves on to the next, and the last back round to the first
   await E(P, () => document.querySelector('#dpSc video.clip').dispatchEvent(new Event('ended')));

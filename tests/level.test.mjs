@@ -139,8 +139,14 @@ async function labUpgrade(page, k) {
   await page.evaluate(() => LF.prog.hurt('p', 65));
   const bar = await page.evaluate(() => ({ hp: LF.G.p.hp, w: document.querySelector('#hpYou i').style.width }));
   check('a hit takes from it, and the bar is measured against 260', bar.hp === 195 && Math.abs(parseFloat(bar.w) - 75) < 0.01, bar);
+  // the Sandbox refills to your full health
+  await page.evaluate(() => LF.prog.sandbox({ you: { spear: true, wall: true }, foe: {}, bot: 'off', fast: false }));
+  await sleep(200);
+  await page.evaluate(() => LF.prog.hurt('p', 999));
+  const sb = await page.evaluate(() => [LF.G.p.hp, LF.G.p.max]);
+  check('the Sandbox refills you to your full health', sb.join() === '260,260', sb);
   // ranked: the bot brings a level at or just below yours
-  await page.evaluate(() => LF.goHome());
+  await page.evaluate(() => LF.showScr('home'));   // (leaving a Sandbox battle goes back to the Sandbox page)
   await page.waitForFunction(() => LF.scr === 'home' && !document.querySelector('.ov,.sh') && !LF.kit.K.on && !LFUI.match.busy);
   await page.click('#hub [data-act="battle"]');
   await page.waitForSelector('#vs', { timeout: 8000 });
