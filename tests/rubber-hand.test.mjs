@@ -284,6 +284,7 @@ if (want(5)) {
   try {
     await host.page.waitForFunction(() => LF.net.role === 'host' && LF.G.phase === 'play', null, { timeout: 12000 });
     await guest.page.waitForFunction(() => LF.net.role === 'guest' && LF.G.phase === 'play', null, { timeout: 6000 });
+    await Promise.all([host.page, guest.page].map(p => p.waitForFunction(() => !(LF.G.gate > 0), null, { timeout: 9000 })));   // the striped wall drops on both phones first
   } catch (err) { ok = false; }
   check('two headless phones join a duel through an invite link', ok);
   if (ok) {
