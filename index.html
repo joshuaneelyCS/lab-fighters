@@ -4843,7 +4843,7 @@ function drawCannon(c) {          // the cannon on its plinth, turned the way it
   const mx = ok ? c.x + fx * (M.muz[i][0] - M.foot[0]) * sc : c.x + Math.cos(a) * 21 * pop, my = ok ? c.y + (M.muz[i][1] - M.foot[1]) * sc : c.y + Math.sin(a) * 21 * pop;   // its muzzle
   ctx.save();
   if (c.st === 'idle' && c.own === 'p') {   // yours and waiting: where a swipe picks it up, and which way is forward
-    ctx.strokeStyle = SIDE.p.main; ctx.globalAlpha = grab ? 0.55 : 0.2 + 0.08 * Math.sin(t * 5); ctx.lineWidth = grab ? 2.4 : 1.4; ellPath(c.x, c.y, C.grab, C.grab); ctx.stroke();
+    grabCue(c.x, c.y, grab, t, 22 * pop); ctx.strokeStyle = SIDE.p.main;
     const y0 = (ok ? my - 9 : c.y - 24) - Math.sin(t * 5) * 2.5; ctx.globalAlpha = 0.85; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(c.x - 6, y0 + 5); ctx.lineTo(c.x, y0); ctx.lineTo(c.x + 6, y0 + 5); ctx.stroke();
   }
@@ -4895,7 +4895,7 @@ function drawMirror(m) {          // the steel-framed mirror standing on its two
   const i = clamp(Math.round(Math.abs(a) / DEG / M.step), 0, M.n - 1), fx = a < 0 ? -1 : 1, rest = a - fx * i * M.step * DEG;   // the nearest frame (turned the other way: flipped), and the little turn it is short of
   const sc = m.w / 2 / Math.hypot(M.end[i][0] - M.foot[0], M.end[i][1] - M.foot[1]), ux = Math.cos(a), uy = Math.sin(a);   // drawn exactly as long as the mirror is, end to end along its face
   ctx.save(); ctx.translate(m.x, m.y);
-  if (turning) { ctx.globalAlpha = 0.4; ctx.setLineDash([4, 5]); ctx.strokeStyle = SIDE.p.main; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, m.w / 2 + 4, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); }   // the circle it turns on
+  if (turning) { ctx.globalAlpha = 0.35; ctx.strokeStyle = SIDE.p.main; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, m.w / 2 + 4, 0, 6.2832); ctx.stroke(); }   // the circle it turns on
   ctx.save(); ctx.rotate(a);
   ctx.globalAlpha = 0.2 * rise; ctx.fillStyle = '#1c2a31'; ellPath(0, 3, m.w / 2 + 4, 9); ctx.fill();   // its shadow
   ctx.globalAlpha = 0.8 * rise; ctx.strokeStyle = SIDE[m.own].main; ctx.lineWidth = 2; rrect(ctx, -m.w / 2 - 3, -9, m.w + 6, 18, 9); ctx.stroke();   // whose it is
@@ -4928,7 +4928,7 @@ function mirrorCracks(m, q, d, u = 1) {   // cracks across its glass (in its fra
 function drawPane(m) {            // until its picture has loaded: a silvered pane on two little feet; its owner's colour along the bottom
   const t = G.t - m.born, pop = t < 0.18 ? t / 0.18 : 1, w = m.w * pop, x0 = m.x - w / 2, turning = drawing && drawing.turn === m;
   ctx.save();
-  if (turning) { ctx.globalAlpha = 0.4; ctx.setLineDash([4, 5]); ctx.strokeStyle = SIDE.p.main; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(m.x, m.y, w / 2 + 4, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1; }   // the circle it turns on
+  if (turning) { ctx.globalAlpha = 0.35; ctx.strokeStyle = SIDE.p.main; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(m.x, m.y, w / 2 + 4, 0, 6.2832); ctx.stroke(); ctx.globalAlpha = 1; }   // the circle it turns on
   ctx.translate(m.x, m.y); ctx.rotate(m.a || 0); ctx.translate(-m.x, -m.y);   // turned
   ctx.globalAlpha = 0.18; ctx.fillStyle = '#1c2a31'; ellPath(m.x, m.y + 6, w / 2 + 4, 4); ctx.fill(); ctx.globalAlpha = 1;
   ctx.fillStyle = '#3d4a57'; ctx.fillRect(m.x - w * 0.3 - 2, m.y + 2, 4, 5); ctx.fillRect(m.x + w * 0.3 - 2, m.y + 2, 4, 5);
@@ -4988,11 +4988,65 @@ function drawCell(c) {              // a Lithium Battery standing on the floor, 
   const y0 = cellShape(c.x, c.y + 2, pop, col, eat ? Math.sin(G.t * 60) * 1.2 * eat : 0);
   tag(c, c.x, y0 - 14, 'battery', null, clamp(pop * 2 - 1, 0, 1) * (1 - eat));
 }
-function chargeZone(x, y, r, hot, col, t, a = 1) {   // a battery's charge radius on the floor: a faint yellow disc, ringed in its owner's colour, the ring creeping round
-  ctx.save();
-  ctx.globalAlpha = (0.06 + 0.12 * hot) * a; ctx.fillStyle = EL.battery.main; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.fill();
-  ctx.globalAlpha = 0.5 * a; ctx.strokeStyle = col.main; ctx.lineWidth = 1.4; ctx.setLineDash([5, 6]); ctx.lineDashOffset = -t * 10; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]);
+// Floor marks, one clean look for all of them (no dotted lines): whose a thing is, what waits for your swipe, how far something reaches, which way it will go
+const rgbaOf = (rgb, a) => `rgba(${rgb},${clamp(a, 0, 1).toFixed(3)})`;
+function ownMark(x, y, rx, ry, col, a = 1, w = 1) {   // whose a thing is: a soft pool of its owner's colour, brightening to a crisp rim with a glow round it
+  if (a <= 0.01 || rx < 1) return;
+  ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx);
+  const g = ctx.createRadialGradient(0, 0, 0, 0, 0, rx);
+  g.addColorStop(0, rgbaOf(col.rgb, 0.05 * a)); g.addColorStop(0.62, rgbaOf(col.rgb, 0.12 * a)); g.addColorStop(1, rgbaOf(col.rgb, 0.36 * a));
+  ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, rx, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = col.main;
+  ctx.globalAlpha = 0.2 * a; ctx.lineWidth = 5.5 * w; ctx.stroke();   // its glow
+  ctx.globalAlpha = 0.95 * a; ctx.lineWidth = 2.2 * w; ctx.stroke();   // its rim
   ctx.restore(); ctx.globalAlpha = 1;
+}
+function ripple(x, y, r0, r1, col, t, a = 1, ry = 1) {   // waiting for a swipe: rings swelling out from it and fading, one after another (ry: how flat, on the 2D floor)
+  ctx.save(); ctx.strokeStyle = col.main;
+  for (let i = 0; i < 2; i++) {
+    const k = ((t * 0.8 + i / 2) % 1 + 1) % 1, e = 1 - (1 - k) * (1 - k), r = r0 + (r1 - r0) * e;
+    ctx.globalAlpha = 0.75 * (1 - k) * a; ctx.lineWidth = 0.8 + 2 * (1 - k); ellPath(x, y, r, r * ry); ctx.stroke();
+  }
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+function grabCue(x, y, on, t, r0) {   // yours and waiting: where a swipe picks it up (rings swelling out to its edge); held, a firm ring there
+  if (!on) return ripple(x, y, r0, C.grab, SIDE.p, t);
+  ctx.save(); ctx.strokeStyle = SIDE.p.main; ctx.globalAlpha = 0.6; ctx.lineWidth = 2.4; ellPath(x, y, C.grab, C.grab); ctx.stroke(); ctx.restore(); ctx.globalAlpha = 1;
+}
+function reach(x, y, r, tint, col, t, a = 1, hot = 0) {   // how far something reaches: a pool of light brightening to a fine solid edge, a glint running round it
+  if (a <= 0.01 || r < 1) return;
+  ctx.save(); ctx.translate(x, y);
+  const g = ctx.createRadialGradient(0, 0, r * 0.5, 0, 0, r);
+  g.addColorStop(0, rgbaOf(tint, (0.035 + 0.08 * hot) * a)); g.addColorStop(0.86, rgbaOf(tint, (0.09 + 0.12 * hot) * a)); g.addColorStop(1, rgbaOf(tint, (0.24 + 0.16 * hot) * a));
+  ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.2832); ctx.fill();
+  ctx.strokeStyle = col.main; ctx.globalAlpha = 0.42 * a; ctx.lineWidth = 1.3; ctx.stroke();   // its edge, fine and solid
+  const s = t * 1.4; ctx.lineWidth = 2.6;   // the glint, its tail fading behind it
+  for (let i = 0; i < 6; i++) { ctx.globalAlpha = 0.9 * (1 - i / 6) * a; ctx.beginPath(); ctx.arc(0, 0, r, s - (i + 1) * 0.11, s - i * 0.11 + 0.004); ctx.stroke(); }
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+function guideLine(P, rgb, t, a = 1) {   // which way it will go: a smooth line, strongest where it starts and fading as it goes, with lights running out along it
+  const D = [0]; for (let i = 1; i < P.length; i++) D.push(D[i - 1] + Math.hypot(P[i].x - P[i - 1].x, P[i].y - P[i - 1].y));
+  const len = D[D.length - 1]; if (len < 2) return;
+  const z = P[P.length - 1], g = ctx.createLinearGradient(P[0].x, P[0].y, z.x, z.y);
+  g.addColorStop(0, rgbaOf(rgb, 0.9 * a)); g.addColorStop(1, rgbaOf(rgb, 0.1 * a));
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = g;
+  ctx.beginPath(); P.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y));
+  ctx.globalAlpha = 0.22; ctx.lineWidth = 8; ctx.stroke();   // a soft glow under it
+  ctx.globalAlpha = 1; ctx.lineWidth = 2.6; ctx.stroke();
+  const at = d => { let i = 1; while (i < D.length - 1 && D[i] < d) i++; const k = (d - D[i - 1]) / ((D[i] - D[i - 1]) || 1); return {x: P[i - 1].x + (P[i].x - P[i - 1].x) * k, y: P[i - 1].y + (P[i].y - P[i - 1].y) * k}; };
+  for (let i = 0; i < 3; i++) {   // lights running out along it
+    const k = ((t * 0.9 + i / 3) % 1 + 1) % 1, q = at(k * len), f = (1 - k) * a;
+    ctx.globalAlpha = 0.9 * f; ctx.fillStyle = `rgb(${rgb})`; ell(q.x, q.y, 3.4, 3.4);
+    ctx.globalAlpha = f; ctx.fillStyle = '#ffffff'; ell(q.x, q.y, 1.5, 1.5);
+  }
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+function guideEnd(x, y, r, rgb) {   // where it ends up: a small soft target
+  ctx.save(); ctx.globalAlpha = 1; ctx.fillStyle = rgbaOf(rgb, 0.18); ell(x, y, r, r);
+  ctx.strokeStyle = `rgb(${rgb})`; ctx.globalAlpha = 0.7; ctx.lineWidth = 2; ellPath(x, y, r, r); ctx.stroke(); ctx.restore(); ctx.globalAlpha = 1;
+}
+function chargeZone(x, y, r, hot, col, t, a = 1) {   // a battery's charge radius on the floor: a pool of yellow light, edged in its owner's colour, a glint running round it
+  reach(x, y, r, EL.battery.rgb, col, t, a, hot);
 }
 function cellShape(x, y1, k, col, jx = 0) {   // the battery itself, standing with its foot at y1, k its size: its picture (until that loads, graphite-grey with its owner's band and a lightning bolt); returns its top
   if (cellOk()) {
@@ -5031,10 +5085,10 @@ function drawBearPath(b, ux, uy) {   // sending it: the way it will walk, off th
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.beginPath(); P.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y));
   ctx.globalAlpha = 0.16; ctx.strokeStyle = e.main; ctx.lineWidth = CARDS.bear.wet * 1.8; ctx.stroke();   // the trail it will leave
-  ctx.globalAlpha = 0.8; ctx.strokeStyle = e.dark; ctx.lineWidth = 2.2; ctx.setLineDash([3, 7]); ctx.lineDashOffset = -G.t * 30; ctx.stroke(); ctx.setLineDash([]);
+  guideLine(P, e.rgb || '11,58,106', G.t); ctx.strokeStyle = e.dark;
   const hx = P[n].x, hy = P[n].y, L = Math.hypot(hx - P[n - 1].x, hy - P[n - 1].y) || 1, ax = (hx - P[n - 1].x) / L, ay = (hy - P[n - 1].y) / L;
   ctx.globalAlpha = 0.95; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.moveTo(hx - ax * 10 - ay * 7, hy - ay * 10 + ax * 7); ctx.lineTo(hx, hy); ctx.lineTo(hx - ax * 10 + ay * 7, hy - ay * 10 - ax * 7); ctx.stroke();
-  const z = P[P.length - 1]; ctx.globalAlpha = 0.6; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(z.x, z.y, 6, 0, 6.2832); ctx.stroke();
+  const z = P[P.length - 1]; guideEnd(z.x, z.y, 6, e.rgb || '11,58,106');
   ctx.restore(); ctx.globalAlpha = 1;
 }
 function drawCrawlPath(c, ux, uy) {   // sending it: the way it will walk, off the sides, to the first wall of theirs it will eat (or their end)
@@ -5042,10 +5096,9 @@ function drawCrawlPath(c, ux, uy) {   // sending it: the way it will walk, off t
   if (P.length < 2) return;
   const a = P[P.length - 2], L = Math.hypot(z.x - a.x, z.y - a.y) || 1, ax = (z.x - a.x) / L, ay = (z.y - a.y) / L, hx = c.x + ux * 38, hy = c.y + uy * 38;
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.beginPath(); P.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y));
-  ctx.globalAlpha = 0.8; ctx.strokeStyle = e.dark; ctx.lineWidth = 2.2; ctx.setLineDash([3, 7]); ctx.lineDashOffset = -G.t * 30; ctx.stroke(); ctx.setLineDash([]);
+  guideLine(P, e.rgb, G.t); ctx.strokeStyle = e.dark;
   ctx.globalAlpha = 0.95; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.moveTo(hx - ux * 10 - uy * 7, hy - uy * 10 + ux * 7); ctx.lineTo(hx, hy); ctx.lineTo(hx - ux * 10 + uy * 7, hy - uy * 10 - ux * 7); ctx.stroke();
-  ctx.globalAlpha = 0.6; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(z.x, z.y, z.wall ? 9 : 6, 0, 6.2832); ctx.stroke();   // where it ends up: a wall it will eat, or their end
+  guideEnd(z.x, z.y, z.wall ? 9 : 6, e.rgb);   // where it ends up: a wall it will eat, or their end
   ctx.restore(); ctx.globalAlpha = 1;
 }
 function drawBear(b) {             // a cub of living water, turned the way it walks and waddling, up and over walls; waiting, it bobs and looks at you
@@ -5055,8 +5108,8 @@ function drawBear(b) {             // a cub of living water, turned the way it w
   const y = b.y - b.lift, s = pop * (0.6 + 0.4 * end);
   ctx.save();
   ctx.globalAlpha = 0.2 * end; ctx.fillStyle = '#0b3a6a'; ellPath(b.x, y + 1, 13 * s, 4.8 * s); ctx.fill();   // its shadow
-  ctx.globalAlpha = 0.8 * end; ctx.strokeStyle = SIDE[b.own].main; ctx.lineWidth = 1.5; ellPath(b.x, y + 1, 17 * s, 6.4 * s); ctx.stroke();   // whose it is
-  if (!walking && b.own === 'p') { ctx.globalAlpha = grab ? 0.55 : 0.2 + 0.08 * Math.sin(t * 5); ctx.lineWidth = grab ? 2.4 : 1.4; ellPath(b.x, b.y - 10, C.grab, C.grab); ctx.stroke(); }   // yours and waiting: where a swipe picks it up
+  ownMark(b.x, y + 1, 17 * s, 6.4 * s, SIDE[b.own], 0.9 * end, 0.8);   // whose it is
+  if (!walking && b.own === 'p') grabCue(b.x, b.y - 10, grab, t, 18 * s);   // yours and waiting: where a swipe picks it up
   ctx.restore();
   spr('bear', b.x, y - 12, 50 * s, (0.32 + 0.08 * Math.sin(t * 4)) * end);   // its glow
   if (b.ion) spr('ion', b.x, y - 14, 62 * s, (0.45 + 0.2 * Math.sin(t * 17)) * end);   // ionized: it crackles
@@ -5129,11 +5182,12 @@ function drawStaged(d) {          // a star waiting where its ^ was drawn: hover
   const t = G.t - d.born, col = SIDE[d.own], f = d.own === 'p' ? -1 : 1, img = flur.complete && flur.naturalWidth > 0;
   const pop = t < 0.22 ? 0.4 + 0.6 * (t / 0.22) + Math.sin(t / 0.22 * Math.PI) * 0.25 : 1, grab = d.own === 'p' && drawing && drawing.star === d;
   ctx.save();
-  ctx.globalAlpha = 0.16; ctx.fillStyle = col.main; ellPath(d.x, d.y + 3, 19 * pop, 7 * pop); ctx.fill();   // the spot on the floor
-  ctx.globalAlpha = 0.8; ctx.strokeStyle = col.main; ctx.lineWidth = 1.6; ctx.setLineDash([4, 4]); ctx.lineDashOffset = -t * 14; ellPath(d.x, d.y + 3, 21 * pop, 8 * pop); ctx.stroke(); ctx.setLineDash([]);
+  ownMark(d.x, d.y + 3, 21 * pop, 8 * pop, col, 0.95, 0.8);   // the spot on the floor
+  if (d.own !== 'p') ripple(d.x, d.y + 3, 21 * pop, 32, col, t, 0.6, 8 / 21);   // theirs, waiting to be thrown
+  ctx.strokeStyle = col.main;
   ctx.globalAlpha = 0.2; ctx.fillStyle = '#1c2a31'; ellPath(d.x, d.y + 3, 10 * pop, 3.4 * pop); ctx.fill();   // the star's shadow
   if (d.own === 'p') {            // yours: where a flick can start, and which way is forward
-    ctx.globalAlpha = grab ? 0.55 : 0.2 + 0.08 * Math.sin(t * 5); ctx.lineWidth = grab ? 2.4 : 1.4; ellPath(d.x, d.y - 8, C.grab, C.grab); ctx.stroke();   // where a touch picks it up
+    grabCue(d.x, d.y - 8, grab, t, 20 * pop); ctx.strokeStyle = col.main;   // where a touch picks it up
     if (!grab) {
       const y0 = d.y - 13 + f * (C.starR + 12 + Math.sin(t * 5) * 2.5);
       ctx.globalAlpha = 0.85; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -5161,19 +5215,18 @@ function drawFlick(pts, st) {     // throwing: which way the star will go if you
   const k = st.kind !== 'laser' && st.el !== 'ball' ? curveOf(pts, st, G.p) : null;
   if (k && k.cv) {                // a bent swipe: the whole curve it will fly
     const P = curvePath(st.x, st.y, k.cv), n = Math.min(P.length - 1, 7), hx = P[n].x, hy = P[n].y, ux = Math.cos(k.cv.h[0]), uy = Math.sin(k.cv.h[0]);
-    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = EL.spear.dark;
-    ctx.globalAlpha = 0.75; ctx.lineWidth = 2.2; ctx.setLineDash([3, 7]); ctx.lineDashOffset = -G.t * 30;
-    ctx.beginPath(); P.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y)); ctx.stroke();
-    ctx.setLineDash([]); ctx.globalAlpha = 0.95; ctx.lineWidth = 3.2;
+    ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    guideLine(P, EL.spear.rgb, G.t); ctx.strokeStyle = EL.spear.dark; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.globalAlpha = 0.95; ctx.lineWidth = 3.2;
     ctx.beginPath(); ctx.moveTo(hx - ux * 10 - uy * 7, hy - uy * 10 + ux * 7); ctx.lineTo(hx, hy); ctx.lineTo(hx - ux * 10 + uy * 7, hy - uy * 10 - ux * 7); ctx.stroke();
-    const z = P[P.length - 1]; ctx.globalAlpha = 0.6; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(z.x, clamp(z.y, C.base, H - C.base), 6, 0, 6.2832); ctx.stroke();
+    const z = P[P.length - 1]; guideEnd(z.x, clamp(z.y, C.base, H - C.base), 6, EL.spear.rgb);
     ctx.restore();
     return;
   }
   const ux = dx / c, uy = dy / c, hx = st.x + ux * 38, hy = st.y + uy * 38;
-  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = EL.spear.dark;
-  ctx.globalAlpha = 0.7; ctx.lineWidth = 2; ctx.setLineDash([3, 7]); ctx.lineDashOffset = -G.t * 30; seg(st.x, st.y, st.x + ux * 260, st.y + uy * 260);
-  ctx.setLineDash([]); ctx.globalAlpha = 0.95; ctx.lineWidth = 3.2;
+  ctx.save();
+  guideLine([{x: st.x, y: st.y}, {x: st.x + ux * 260, y: st.y + uy * 260}], st.kind === 'laser' ? EL.laser.rgb : st.el === 'ball' ? EL.ball.rgb : EL.spear.rgb, G.t);
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.strokeStyle = EL.spear.dark; ctx.globalAlpha = 0.95; ctx.lineWidth = 3.2;
   ctx.beginPath(); ctx.moveTo(hx - ux * 10 - uy * 7, hy - uy * 10 + ux * 7); ctx.lineTo(hx, hy); ctx.lineTo(hx - ux * 10 + uy * 7, hy - uy * 10 - ux * 7); ctx.stroke();
   ctx.restore(); ctx.globalAlpha = 1;
 }
@@ -5185,8 +5238,8 @@ function drawCrawler(c) {         // the acid crawler, rendered from a 3D model:
   if (c.volt) spr('battery', p.x, p.y - 9, 50 + 50 * hot, 0.34 + 0.12 * Math.sin(age * 9) + 0.5 * hot);   // it hums
   ctx.save();
   ctx.globalAlpha = 0.22; ctx.fillStyle = '#1c2a31'; ellPath(p.x, p.y + 1, 12, 4.6); ctx.fill();   // its shadow
-  ctx.globalAlpha = 0.8; ctx.strokeStyle = SIDE[c.own].main; ctx.lineWidth = 1.5; ellPath(p.x, p.y + 1, 16, 6.2); ctx.stroke();   // whose it is
-  if (c.st === 'idle') { ctx.globalAlpha = 0.5 + 0.3 * Math.sin(age * 4); ctx.setLineDash([3, 5]); ctx.lineDashOffset = -age * 12; ellPath(p.x, p.y + 1, 22, 8.6); ctx.stroke(); ctx.setLineDash([]); }   // waiting to be sent
+  ownMark(p.x, p.y + 1, 16, 6.2, SIDE[c.own], 0.85, 0.8);   // whose it is
+  if (c.st === 'idle') ripple(p.x, p.y + 1, 16, 27, SIDE[c.own], age, 1, 6.2 / 16);   // waiting to be sent
   tag(c, p.x, p.y - 30, 'crawler');
   ctx.restore(); ctx.globalAlpha = 1;
   if (bugImg.complete && bugImg.naturalWidth) {
@@ -5240,9 +5293,8 @@ function drawHand(h) {            // a giant rubber hand on a stretchy arm out o
   const K = CARDS.hand, P = handPose(h), f = P.f, eat = handEat(h), side = h.seed > 4.5 ? 1 : -1;
   tag(h, h.x, h.y - (f < 0 ? 62 : 16), 'hand');
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.globalAlpha = 0.07; ctx.fillStyle = EL.hand.main; ctx.beginPath(); ctx.arc(h.x, h.y, h.r || K.radius, 0, 6.2832); ctx.fill();
-  ctx.globalAlpha = 0.6; ctx.strokeStyle = EL.hand.main; ctx.lineWidth = 1.4; ctx.setLineDash([5, 5]); ctx.lineDashOffset = G.t * 8; ctx.stroke(); ctx.setLineDash([]);
-  ctx.globalAlpha = 0.9; ctx.strokeStyle = SIDE[h.own].main; ctx.lineWidth = 1.5; ellPath(h.x, h.y, 13, 6); ctx.stroke();   // whose it is
+  reach(h.x, h.y, h.r || K.radius, EL.hand.rgb, EL.hand, G.t - (h.born || 0));
+  ownMark(h.x, h.y, 13, 6, SIDE[h.own], 0.95, 0.8);   // whose it is
   ctx.globalAlpha = 1; ctx.fillStyle = '#3b4149'; ellPath(h.x, h.y, 10, 4.8); ctx.fill(); ctx.strokeStyle = '#8b939c'; ctx.lineWidth = 1.2; ctx.stroke();   // its socket
   for (let i = 0; i < K.uses; i++) { ctx.fillStyle = i < h.uses ? RUB.main : '#59616b'; ell(h.x - 5 + i * 5, h.y + 0.6, 1.5, 1.1); }   // throws left
   if (!handOk()) { drawHandFlat(h, P, side, eat); ctx.restore(); ctx.globalAlpha = 1; return; }
@@ -5842,8 +5894,8 @@ function floor3d() {              // what of the models lies on the floor: whose
   for (const c of G.crawlers) {
     if (!A3DRAWN.has(c.st) || c.st === 'chew' || c.st === 'gnaw') continue;   // up on what it is eating: no ring on the floor
     const p = crawlPos(c); if (p.on) continue;
-    ctx.globalAlpha = 0.85; ctx.strokeStyle = SIDE[c.own].main; ctx.lineWidth = 1.8; ellPath(p.x, p.y, 14, 14); ctx.stroke();   // whose it is
-    if (c.st === 'idle') { ctx.globalAlpha = 0.5 + 0.3 * Math.sin(c.age * 4); ctx.setLineDash([3, 5]); ctx.lineDashOffset = -c.age * 12; ellPath(p.x, p.y, 20, 20); ctx.stroke(); ctx.setLineDash([]); }   // waiting to be sent
+    ownMark(p.x, p.y, 14, 14, SIDE[c.own], 0.9);   // whose it is
+    if (c.st === 'idle') ripple(p.x, p.y, 14, 25, SIDE[c.own], c.age);   // waiting to be sent
   }
   for (const w of G.b.walls.concat(G.p.walls)) {
     const L = wallLook(w); if (L.open <= 0) continue;
@@ -5855,40 +5907,42 @@ function floor3d() {              // what of the models lies on the floor: whose
   for (const d of G.shots) {
     if (d.staged) {               // the spot it waits over, and (yours) where a touch picks it up and which way is forward
       const t = G.t - d.born, col = SIDE[d.own], f = d.own === 'p' ? -1 : 1, pop = shotLook(d).pop, grab = d.own === 'p' && drawing && drawing.star === d;
-      ctx.globalAlpha = 0.16; ctx.fillStyle = col.main; ellPath(d.x, d.y, 18 * pop, 18 * pop); ctx.fill();
-      ctx.globalAlpha = 0.8; ctx.strokeStyle = col.main; ctx.lineWidth = 1.6; ctx.setLineDash([4, 4]); ctx.lineDashOffset = -t * 14; ellPath(d.x, d.y, 21 * pop, 21 * pop); ctx.stroke(); ctx.setLineDash([]);
+      ownMark(d.x, d.y, 19 * pop, 19 * pop, col, 0.95);
+      if (d.own !== 'p') ripple(d.x, d.y, 19 * pop, 30, col, t, 0.6);   // theirs, waiting to be thrown
       if (d.own === 'p') {
-        ctx.globalAlpha = grab ? 0.55 : 0.2 + 0.08 * Math.sin(t * 5); ctx.lineWidth = grab ? 2.4 : 1.4; ellPath(d.x, d.y - 8, C.grab, C.grab); ctx.stroke();
+        grabCue(d.x, d.y - 8, grab, t, 20 * pop); ctx.strokeStyle = col.main;
         if (!grab) {
           const y0 = d.y - 8 + f * (C.starR + 16 + Math.sin(t * 5) * 2.5);
           ctx.globalAlpha = 0.85; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
           ctx.beginPath(); ctx.moveTo(d.x - 6, y0 - f * 5); ctx.lineTo(d.x, y0); ctx.lineTo(d.x + 6, y0 - f * 5); ctx.stroke();
         }
       }
-    } else if (d.el === 'ball') { ctx.globalAlpha = 0.75; ctx.strokeStyle = SIDE[d.own].main; ctx.lineWidth = 2; ellPath(d.x, d.y, CARDS.ball.r + 3, CARDS.ball.r + 3); ctx.stroke(); }   // whose it is
+    } else if (d.el === 'ball') ownMark(d.x, d.y, CARDS.ball.r + 4, CARDS.ball.r + 4, SIDE[d.own], 0.8, 0.8);   // whose it is
   }
-  const ring = (x, y, r, col, a = 0.85, lw = 2) => { ctx.globalAlpha = a; ctx.strokeStyle = col; ctx.lineWidth = lw; ellPath(x, y, r, r); ctx.stroke(); };
+  const ring = (x, y, r, side, a = 0.9, w = 1) => ownMark(x, y, r, r, side, a, w);
   const chevron = (x, y0) => { ctx.globalAlpha = 0.85; ctx.strokeStyle = SIDE.p.main; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(x - 6, y0 + 5); ctx.lineTo(x, y0); ctx.lineTo(x + 6, y0 + 5); ctx.stroke(); };
-  const grabRing = (x, y, on, t) => { ctx.strokeStyle = SIDE.p.main; ctx.globalAlpha = on ? 0.55 : 0.2 + 0.08 * Math.sin(t * 5); ctx.lineWidth = on ? 2.4 : 1.4; ellPath(x, y, C.grab, C.grab); ctx.stroke(); };   // yours and waiting: where a swipe picks it up
+  const grabRing = (x, y, on, t, r0) => grabCue(x, y, on, t, r0);   // yours and waiting: where a swipe picks it up
   for (const c of G.cells) {      // a battery's charge radius, whose it is, and its hum lighting the floor
     const L = cellLook(c), col = SIDE[c.own] || SIDE.b;
     chargeZone(c.x, c.y, c.r * Math.min(1, L.pop) * (1 - 0.3 * L.eat), L.hot, col, L.t, 1 - L.eat);
     spr('battery', c.x, c.y, (52 + 60 * Math.max(L.hot, L.eat)) * L.pop, 0.3 + 0.1 * Math.sin(L.t * 3) + 0.6 * Math.max(L.hot, L.eat * 0.8));
-    ring(c.x, c.y, 14 * L.pop, col.main, 0.85 * (1 - L.eat));
+    ring(c.x, c.y, 14 * L.pop, col, 0.9 * (1 - L.eat));
   }
   for (const c of G.lasers) {     // a cannon's aim, whose it is, its charge filling round it; yours and waiting: where a swipe picks it up and which way is forward
     const L = laserLook(c);
     if (c.st === 'charge') drawAimLine(c);
     spr('laser', c.x, c.y, 52, 0.15 + 0.4 * L.k);
-    ring(c.x, c.y, 24 * L.pop, SIDE[c.own].main);
-    if (L.k > 0) { ctx.globalAlpha = 1; ctx.strokeStyle = EL.laser.main; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(c.x, c.y, 28 * L.pop, -Math.PI / 2, -Math.PI / 2 + 6.2832 * L.k); ctx.stroke(); }
-    if (c.st === 'idle' && c.own === 'p') { const grab = drawing && drawing.star === c; grabRing(c.x, c.y, grab, L.t); if (!grab) chevron(c.x, L.my - 12 - Math.sin(L.t * 5) * 2.5); }
+    ring(c.x, c.y, 24 * L.pop, SIDE[c.own]);
+    if (L.k > 0) { ctx.globalAlpha = 1; ctx.strokeStyle = EL.laser.main; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(c.x, c.y, 28 * L.pop, -Math.PI / 2, -Math.PI / 2 + 6.2832 * L.k); ctx.stroke(); ctx.lineCap = 'butt'; }
+    if (c.st === 'idle' && c.own === 'p') { const grab = drawing && drawing.star === c; grabRing(c.x, c.y, grab, L.t, 24 * L.pop); if (!grab) chevron(c.x, L.my - 12 - Math.sin(L.t * 5) * 2.5); }
   }
   for (const m of G.mirrors) {    // whose it is, round its feet; turning it, the circle it turns on; yours, where mirrors turn: a knob at each end to drag it round by
     const L = mirrorLook(m), a = m.a || 0, ux = Math.cos(a), uy = Math.sin(a), turning = drawing && drawing.turn === m, r = Math.max(9, 0.21 * m.w);
     ctx.save(); ctx.translate(m.x, m.y);
-    if (turning) { ctx.globalAlpha = 0.4; ctx.setLineDash([4, 5]); ctx.strokeStyle = SIDE.p.main; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, m.w / 2 + 4, 0, 6.2832); ctx.stroke(); ctx.setLineDash([]); }
-    ctx.rotate(a); ctx.globalAlpha = 0.8 * L.rise; ctx.strokeStyle = SIDE[m.own].main; ctx.lineWidth = 2; rrect(ctx, -m.w / 2 - 3, -r, m.w + 6, 2 * r, r); ctx.stroke();
+    if (turning) { ctx.globalAlpha = 0.35; ctx.strokeStyle = SIDE.p.main; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(0, 0, m.w / 2 + 4, 0, 6.2832); ctx.stroke(); }
+    ctx.rotate(a); rrect(ctx, -m.w / 2 - 3, -r, m.w + 6, 2 * r, r);
+    ctx.globalAlpha = L.rise; ctx.fillStyle = rgbaOf(SIDE[m.own].rgb, 0.14); ctx.fill(); ctx.strokeStyle = SIDE[m.own].main;
+    ctx.globalAlpha = 0.2 * L.rise; ctx.lineWidth = 5.5; ctx.stroke(); ctx.globalAlpha = 0.95 * L.rise; ctx.lineWidth = 2.2; ctx.stroke();
     ctx.restore();
     if (m.own === 'p' && L.pop >= 1 && CARDS.mirror.turn) for (const k of [-1, 1]) {
       ctx.globalAlpha = 1; ctx.beginPath(); ctx.arc(m.x + k * ux * (m.w / 2 + 3), m.y + k * uy * (m.w / 2 + 3), turning ? 5 : 3.4, 0, 6.2832); ctx.fillStyle = SIDE.p.main; ctx.fill(); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke();
@@ -5898,14 +5952,13 @@ function floor3d() {              // what of the models lies on the floor: whose
     if (b.st === 'gone') continue;
     const L = bearLook(b);
     spr('bear', b.x, b.y, 60 * L.s, (0.32 + 0.08 * Math.sin(L.t * 4)) * L.end);
-    ring(b.x, b.y, 17 * L.s, SIDE[b.own].main, 0.8 * L.end, 1.5);
-    if (b.st !== 'walk' && b.own === 'p') grabRing(b.x, b.y - 10, drawing && drawing.star === b, L.t);
+    ring(b.x, b.y, 17 * L.s, SIDE[b.own], 0.9 * L.end, 0.85);
+    if (b.st !== 'walk' && b.own === 'p') grabRing(b.x, b.y - 10, drawing && drawing.star === b, L.t, 18 * L.s);
   }
   for (const h of G.hands) {      // its reach, whose it is, and its throws left
     const K = CARDS.hand, f = h.own === 'p' ? -1 : 1;
-    ctx.globalAlpha = 0.07; ctx.fillStyle = EL.hand.main; ctx.beginPath(); ctx.arc(h.x, h.y, h.r || K.radius, 0, 6.2832); ctx.fill();
-    ctx.globalAlpha = 0.6; ctx.strokeStyle = EL.hand.main; ctx.lineWidth = 1.4; ctx.setLineDash([5, 5]); ctx.lineDashOffset = G.t * 8; ctx.stroke(); ctx.setLineDash([]);
-    ring(h.x, h.y, 14, SIDE[h.own].main, 0.9, 1.5);
+    reach(h.x, h.y, h.r || K.radius, EL.hand.rgb, EL.hand, G.t - (h.born || 0));
+    ring(h.x, h.y, 14, SIDE[h.own], 0.95, 0.85);
     ctx.globalAlpha = 1; for (let i = 0; i < K.uses; i++) { ctx.fillStyle = i < h.uses ? RUB.main : '#59616b'; ell(h.x - 5 + i * 5, h.y - f * 17, 1.6, 1.6); }
   }
   ctx.globalAlpha = 1;
