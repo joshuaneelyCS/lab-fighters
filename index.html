@@ -640,7 +640,7 @@ window.LOAD = (() => {
 
   <div id="stage">
     <div id="arena">
-      <canvas id="cv" aria-label="Duel arena. Draw on the lower half: draw ^ to make a Salt Ninja Star, then start a swipe on it to throw it that way; swipe sideways to raise a Silica Wall; draw an X for an Acid Crawler, which crawls at the far side, eats the first wall it reaches and bursts into acid that melts the walls it touches and keeps walls off for 7 seconds. Walls stand until stars break them; a star that breaks one with health to spare flies on. Each cast holds one of your four cooldown slots. A star that reaches the far end does damage. Draw a W for a Water Bearer, then swipe from it to send it walking: it climbs over walls and leaves puddles, and it and its puddles neutralize the other side's acid and crawlers."></canvas>
+      <canvas id="cv" aria-label="Duel arena. Draw on the lower half: draw ^ to make a Salt Ninja Star, then start a swipe on it to throw it that way; swipe sideways to raise a Silica Wall; draw an X for an Acid Crawler, then start a swipe on it to send it at the far side; it eats the first wall it reaches and bursts into acid that melts the walls it touches and keeps walls off for 7 seconds. Walls stand until stars break them; a star that breaks one with health to spare flies on. Each cast holds one of your four cooldown slots. A star that reaches the far end does damage. Draw a W for a Water Bearer, then swipe from it to send it walking: it climbs over walls and leaves puddles, and it and its puddles neutralize the other side's acid and crawlers."></canvas>
       <div id="banner"><small>Lab Fighters</small><strong><span class="s">Star</span> · <span class="b">Bomb</span> · <span class="w">Wall</span> · <span class="x">Crawler</span><br><span class="h">Hand</span> · <span class="l">Laser</span> · <span class="m">Mirror</span> · <span class="q">Bearer</span></strong><em>^ or O, flick · swipe · X · U · L, aim · M · W, aim</em></div>
       <div id="coach" role="status" aria-live="polite" hidden><span id="coachT"></span></div>
       <div id="over" role="dialog" aria-labelledby="resT" hidden>
@@ -1138,7 +1138,7 @@ const CARDS = {
   // Bearer's water) is inside that radius it discharges: everything within reach of that water, on both sides, is destroyed, and the shock jumps on from each thing it destroys
   // to anything within chain of it. Silica Walls (and batteries) are never shocked and never carry it. A player whose end it reaches takes lv damage, whoever placed the battery.
   // radius: its charge radius; reach: how far the shock reaches out of the water; chain: how far it jumps from one thing it destroyed to the next
-  crawler: {name: 'Acid Crawler', short: 'Crawler', formula: 'HF', need: {H: 1, F: 1}, stat: 'Blast', lv: [60, 66, 72, 80], cd: 10, speed: 0.085, size: 11, climb: 0.45, feed: 2.4, radius: 62, zone: 7, bite: 10, boom: 60, stride: 22, look: 1.15, chew: 1.2, meal: 0.5, sip: 1},
+  crawler: {name: 'Acid Crawler', short: 'Crawler', formula: 'HF', need: {H: 1, F: 1}, stat: 'Blast', lv: [60, 66, 72, 80], cd: 10, speed: 0.085, aim: 60, size: 11, climb: 0.45, feed: 2.4, radius: 62, zone: 7, bite: 10, boom: 60, stride: 22, look: 1.15, chew: 1.2, meal: 0.5, sip: 1},
   // speed: arena heights a second; size: its hit radius; climb: seconds to get on top of a wall; feed: seconds to eat a whole wall (a wall's worth fills it up);
   // radius: the acid a full one bursts into (a wall is 80 wide); zone: seconds no wall can stand in that acid; bite: damage when it reaches the far end empty; boom: when it gets there full
   // stride: arena units it walks per cycle of its legs; look: how big it is drawn
@@ -1488,8 +1488,9 @@ function spear(f, x, y, el = 'spear') {   // the ^ makes a star (the O a ball) t
   if (T.mode && f.side === 'p') tutStage(d);
   return true;
 }
-function nearAim(f, p, reach = C.grab) {   // the waiting star, ball, idle cannon or waiting water bear nearest p, if one is within reach
+function nearAim(f, p, reach = C.grab) {   // the waiting star, ball, idle cannon, waiting water bear or waiting crawler nearest p, if one is within reach
   let best = nearStar(f, p, reach), bd = best ? Math.hypot(best.x - p.x, best.y - 8 - p.y) : reach;
+  for (const c of G.crawlers) if (c.own === f.side && c.st === 'idle') { const k = Math.hypot(c.x - p.x, c.y - 8 - p.y); if (k <= bd) { bd = k; best = c; } }
   for (const c of G.lasers) if (c.own === f.side && c.st === 'idle') { const k = Math.hypot(c.x - p.x, c.y - p.y); if (k <= bd) { bd = k; best = c; } }
   for (const b of G.bears) if (b.own === f.side && b.st === 'idle') { const k = Math.hypot(b.x - p.x, b.y - 10 - p.y); if (k <= bd) { bd = k; best = b; } }
   return best;
@@ -1578,7 +1579,7 @@ function wetStep(dt, live) {      // the puddles stay all game; on the host, the
   for (const q of G.puds) q.t += dt;
   if (net.role === 'guest' || !live) return;
   for (const q of G.puds) {
-    for (const c of G.crawlers) if (c.st === 'crawl' && c.own !== q.own && Math.hypot(c.x - q.x, c.y - q.y) <= q.r + CARDS.crawler.size * 0.5) neutralize(c, 'crawler', q);
+    for (const c of G.crawlers) if ((c.st === 'crawl' || c.st === 'idle') && c.own !== q.own && Math.hypot(c.x - q.x, c.y - q.y) <= q.r + CARDS.crawler.size * 0.5) neutralize(c, 'crawler', q);
     for (const a of G.acids) if (a.own !== q.own && !a.gone && acidLive(a) && Math.hypot(a.x - q.x, a.y - q.y) <= a.r + q.r * 0.4) neutralize(a, 'acid', q);
   }
 }
@@ -1873,17 +1874,33 @@ function wall(f, cx, y) {
   if (T.mode && f.side === 'p') tutCast('wall', o);
   return true;
 }
-// ---------- Acid Crawler: crawls at the other side; on a Silica Wall it eats it, then bursts into acid where no wall can stand ----------
-const CST = ['crawl', 'climb', 'feed', 'chew', 'cell'];   // its states, in the order the duel sends them (cell: eating a battery)
-function crawler(f, x, y) {
-  const [lo, hi] = half(f);
+// ---------- Acid Crawler: waits where its X was drawn until a flick sends it at the other side; on a Silica Wall it eats it, then bursts into acid where no wall can stand ----------
+const CST = ['crawl', 'climb', 'feed', 'chew', 'cell', 'idle'];   // its states, in the order the duel sends them (cell: eating a battery; idle: waiting to be sent)
+function crawler(f, x, y) {       // the X sets it down where it was drawn: it waits there until a flick from it sends it walking
+  const [lo, hi] = half(f), dir = f.side === 'p' ? -1 : 1;
   x = clamp(x, 14, C.W - 14); y = clamp(y, lo + 8, hi - 4);
-  const c = {id: G.nid++, own: f.side, x, y, dir: f.side === 'p' ? -1 : 1, st: 'crawl', t: 0, age: 0, wid: null, charge: 0, walk: 0, boom: stat('crawler', f.lv.crawler), seed: fr(0, 9)};
-  if (f.side === 'p') c.seen = G.t + botReact() + 0.3;
+  const c = {id: G.nid++, own: f.side, kind: 'crawler', x, y, dir, ux: 0, uy: dir, st: 'idle', staged: true, born: G.t, t: 0, age: 0, wid: null, charge: 0, walk: 0, boom: stat('crawler', f.lv.crawler), seed: fr(0, 9)};
   G.crawlers.push(c);
   fxCrawler(x, y);
   log('crawler', {own: f.side, id: c.id, x: +x.toFixed(1), y: +y.toFixed(1)}); netEv('k', f.side, r1(x), r1(y));
   if (T.mode && f.side === 'p') tutCast('crawler', c);
+  return true;
+}
+const newestCrawler = f => G.crawlers.reduce((m, c) => c.own === f.side && c.st === 'idle' && (!m || c.born >= m.born) ? c : m, null);
+function crawlAim(f, ux, uy) {    // the way a swipe sends one of f's crawlers: at the other side, at most aim° off straight (null: the swipe points back)
+  const fw = f.side === 'p' ? -1 : 1, L = Math.hypot(ux, uy);
+  if (!L || uy * fw / L < 0.1) return null;
+  const m = CARDS.crawler.aim * DEG, a = clamp(Math.atan2(ux, uy * fw), -m, m);
+  return {x: Math.sin(a), y: fw * Math.cos(a)};
+}
+function sendCrawler(f, ux, uy, c = newestCrawler(f)) {   // a swipe from it: off it walks that way, coming off the arena's sides
+  const u = crawlAim(f, ux, uy);
+  if (!c || c.st !== 'idle' || !u || G.phase !== 'play') return false;
+  c.ux = u.x; c.uy = u.y; c.st = 'crawl'; c.staged = false; c.t = 0;
+  if (f.side === 'p') c.seen = G.t + botReact() + 0.3;   // when the bot "sees" it coming
+  log('go', {own: f.side, id: c.id, ux: r3(c.ux), uy: r3(c.uy)});
+  sfx('crawl');
+  if (T.mode && f.side === 'p') tutCast('go', c);
   return true;
 }
 const wallById = c => (c.own === 'p' ? G.b : G.p).walls.find(w => w.id === c.wid);
@@ -1905,7 +1922,7 @@ function crawlPos(c) {            // where it is drawn: on the floor, climbing a
     const b = G.cells.find(o => o.id === c.cid), k = clamp(c.t / 0.2, 0, 1), e = k * k * (3 - 2 * k);
     return b ? {x: lerp(c.x, b.x, e), y: lerp(c.y, b.y - c.dir * 9, e), on: false} : {x: c.x, y: c.y, on: false};
   }
-  const w = c.st === 'crawl' ? null : wallById(c);
+  const w = c.st === 'crawl' || c.st === 'idle' ? null : wallById(c);
   if (!w) return {x: c.x, y: c.y, on: false};
   const L = latchPt(c, w), k = c.st === 'climb' ? clamp(c.t / CARDS.crawler.climb, 0, 1) : 1, e = k * k * (3 - 2 * k);
   return {x: lerp(c.x, L.x, e), y: lerp(c.y, L.y, e), on: true};
@@ -1932,45 +1949,46 @@ function crawlStep(c, dt, live) {
     if ((c.chomp = (c.chomp || 0) - dt) <= 0) { c.chomp = 0.24; sfx('chomp'); }
   }
   if (c.volt && c.st !== 'cell' && Math.random() < dt * 6) { const p = crawlPos(c); spawn({kind: 'spark', x: p.x + fr(-10, 10), y: p.y - fr(6, 22), life: fr(0.08, 0.18), size: fr(3, 5.5), rot: fr(0, 6.28), col: Math.random() < 0.6 ? EL.battery.main : '#ffffff'}); }   // charged: it crackles
-  if (net.role === 'guest') { if (c.st === 'crawl') { const v = K.speed * H * dt; c.y += c.dir * v; c.walk = (c.walk || 0) + v; } return; }   // the host's phone decides what it meets
+  if (c.st === 'idle') return;    // waiting to be sent: it walks nowhere, but whatever reaches it still meets it
+  if (net.role === 'guest') { if (c.st === 'crawl') crawlMove(c, K.speed * H * dt); return; }   // the host's phone decides what it meets
   if (!live) return;
   if (c.st === 'crawl') {
-    const v = K.speed * H * dt, ny = c.y + c.dir * v;
-    c.walk += v;
+    const v = K.speed * H * dt, ux = c.ux || 0, uy = c.uy == null ? c.dir : c.uy, ex = ux * v, ey = uy * v;
     let tt = Infinity, hw = null;
+    const into = (x0, y0, x1, y1) => { const q = sweepBox(c.x, c.y, ex, ey, x0, y0, x1, y1); return q ? q.t : Infinity; };   // the moment its path enters that box
     for (const w of foe.walls) {  // the first of the other side's walls in its path
-      if (c.x < w.x1 - K.size * 0.6 || c.x > w.x2 + K.size * 0.6) continue;
-      const t = entry(c.y, ny, w.y - C.wallT / 2 - K.size * 0.8, w.y + C.wallT / 2 + 3 + K.size * 0.8);
+      const t = into(w.x1 - K.size * 0.6, w.y - C.wallT / 2 - K.size * 0.8, w.x2 + K.size * 0.6, w.y + C.wallT / 2 + 3 + K.size * 0.8);
       if (t < tt) { tt = t; hw = w; }
     }
     let hh = null;
     for (const h of G.hands) {    // the other side's rubber hands: rubber is food too
-      if (h.own === c.own || h.gone || Math.abs(c.x - h.x) > K.size * 0.6 + 14) continue;
-      const f = h.own === 'p' ? -1 : 1, t = entry(c.y, ny, Math.min(h.y, h.y + f * 26) - K.size * 0.8, Math.max(h.y, h.y + f * 26) + K.size * 0.8);
+      if (h.own === c.own || h.gone) continue;
+      const f = h.own === 'p' ? -1 : 1, t = into(h.x - K.size * 0.6 - 14, Math.min(h.y, h.y + f * 26) - K.size * 0.8, h.x + K.size * 0.6 + 14, Math.max(h.y, h.y + f * 26) + K.size * 0.8);
       if (t < tt) { tt = t; hw = null; hh = h; }
     }
     let hc = null;
     if (!c.volt) for (const b of G.cells) {   // a Lithium Battery, either side's: it eats that too, and walks on charged
-      if (Math.abs(c.x - b.x) > K.size * 0.6 + 10 || G.crawlers.some(o => o.st === 'cell' && o.cid === b.id)) continue;
-      const t = entry(c.y, ny, b.y - 6 - K.size * 0.8, b.y + 6 + K.size * 0.8);
+      if (G.crawlers.some(o => o.st === 'cell' && o.cid === b.id)) continue;
+      const t = into(b.x - K.size * 0.6 - 10, b.y - 6 - K.size * 0.8, b.x + K.size * 0.6 + 10, b.y + 6 + K.size * 0.8);
       if (t < tt) { tt = t; hw = null; hh = null; hc = b; }
     }
+    if (hw || hh || hc) { c.x += ex * tt; c.y += ey * tt; c.walk += v * tt; }
     if (hc) {                     // it reached a battery: it starts eating it
-      c.y += (ny - c.y) * tt; c.st = 'cell'; c.t = 0; c.cid = hc.id;
+      c.st = 'cell'; c.t = 0; c.cid = hc.id;
       log('sip', {own: c.own, id: c.id, cell: hc.id, of: hc.own}); sfx('latch');
       return;
     }
     if (hh) {                     // it reached a rubber hand: it starts eating it
-      c.y += (ny - c.y) * tt; c.st = 'chew'; c.t = 0; c.hid = hh.id;
+      c.st = 'chew'; c.t = 0; c.hid = hh.id;
       log('chew', {own: c.own, id: c.id, hand: hh.id, charge: r3(c.charge)}); sfx('latch');
       return;
     }
     if (hw) {                     // it reached a wall: up it goes
-      c.y += (ny - c.y) * tt; c.st = 'climb'; c.t = 0; c.wid = hw.id; c.wx = (hw.x1 + hw.x2) / 2; c.wy = hw.y;
+      c.st = 'climb'; c.t = 0; c.wid = hw.id; c.wx = (hw.x1 + hw.x2) / 2; c.wy = hw.y;
       log('latch', {own: c.own, id: c.id, wall: hw.id, charge: r3(c.charge)}); sfx('latch');
       return;
     }
-    c.y = ny;
+    crawlMove(c, v);
     if (c.dir < 0 ? c.y <= barrierY(foe) + 4 : c.y >= barrierY(foe) - 4) arrive(c);   // all the way across
     return;
   }
@@ -1996,6 +2014,21 @@ function crawlStep(c, dt, live) {
   w.hp -= bite; c.charge = Math.min(1, c.charge + bite / w.max);
   if (c.charge >= 0.999) return devour(c, w);   // a wall's worth: it explodes right there, and the wall goes with it
   if (w.hp <= 0.01) { log('ate', {own: c.own, id: c.id, wall: w.id, charge: r3(c.charge)}); dissolve(foe, w, false, true); drop(c); }   // the wall ran out first
+}
+function crawlMove(c, v) {        // a step the way it was sent: the arena's side turns it back
+  const K = CARDS.crawler;
+  c.x += (c.ux || 0) * v; c.y += (c.uy == null ? c.dir : c.uy) * v; c.walk = (c.walk || 0) + v;
+  if (c.x < K.size && c.ux < 0 || c.x > C.W - K.size && c.ux > 0) { c.ux = -c.ux; c.x = clamp(c.x, K.size, C.W - K.size); }
+}
+function crawlRoute(c, ux, uy) {   // where a crawler sent this way would walk (off the sides) until the first wall of theirs, or their end
+  const K = CARDS.crawler, foe = c.own === 'p' ? G.b : G.p, P = [{x: c.x, y: c.y}], o = {x: c.x, y: c.y, ux, uy, dir: c.dir}, st = 6;
+  for (let i = 0; i < 400; i++) {
+    const px = o.x, py = o.y, pu = o.ux; crawlMove(o, st);
+    if (o.ux !== pu) P.push({x: o.x, y: o.y});   // it came off a side
+    const w = foe.walls.find(w => sweepBox(px, py, o.x - px, o.y - py, w.x1 - K.size * 0.6, w.y - C.wallT / 2 - K.size * 0.8, w.x2 + K.size * 0.6, w.y + C.wallT / 2 + 3 + K.size * 0.8));
+    if (w || (c.dir < 0 ? o.y <= barrierY(foe) + 4 : o.y >= barrierY(foe) - 4)) { P.push({x: o.x, y: o.y, wall: !!w}); break; }
+  }
+  return P;
 }
 function gulp(c, h, full) {       // a crawler finishes a rubber hand: the hand is gone. Full now, it explodes on the spot; otherwise it walks on, fuller
   const K = CARDS.crawler, p = crawlPos(c);
@@ -2455,12 +2488,17 @@ function release(pts) {          // the stroke is gone the moment the finger lif
 }
 function flickStar(pts, held) {   // a touch that began on one of your waiting stars: a long enough swipe throws it that way; a tap leaves it be
   if (G.phase !== 'play') return;
-  const st = held && (held.kind === 'laser' ? held.st === 'idle' && G.lasers.includes(held) : held.kind === 'bear' ? held.st === 'idle' && G.bears.includes(held) : held.staged && G.shots.includes(held)) ? held : nearAim(G.p, pts[0], C.grab * 1.5); if (!st) return;
+  const st = held && (held.kind === 'laser' ? held.st === 'idle' && G.lasers.includes(held) : held.kind === 'bear' ? held.st === 'idle' && G.bears.includes(held) : held.kind === 'crawler' ? held.st === 'idle' && G.crawlers.includes(held) : held.staged && G.shots.includes(held)) ? held : nearAim(G.p, pts[0], C.grab * 1.5); if (!st) return;
   const a = pts[0], b = pts[pts.length - 1], dx = b.x - a.x, dy = b.y - a.y, c = Math.hypot(dx, dy);
   if (T.mode) { T.quiet = T.clock + 0.4; T.idle = T.clock; }
   if (c < C.throwMin * C.W) { ring(st.x, st.y, SIDE.p.main, 8, 24, 0.25, 2); log('tap', {len: +c.toFixed(1)}); if (T.mode) tutMiss(); return; }
   if (st.kind === 'bear') {        // a water bear: the swipe sends it walking that way, any way at all
     if (net.role === 'guest') netSend(dx / c, dy / c, st); else sendBear(G.p, dx / c, dy / c, st);
+    return;
+  }
+  if (st.kind === 'crawler') {     // a crawler: the swipe sends it walking that way, at them
+    if (!crawlAim(G.p, dx / c, dy / c)) { say(st.x, st.y - 30, 'Send it at them', '#d92f45'); sfx('bad'); log('reject', {msg: 'crawl back'}); if (T.mode) tutMiss(); return; }
+    if (net.role === 'guest') netCrawl(dx / c, dy / c, st); else sendCrawler(G.p, dx / c, dy / c, st);
     return;
   }
   if (T.mode && !tMatch() && Math.acos(clamp(-dy / c, -1, 1)) / DEG > C.throwMax) { say(st.x, st.y - 30, 'Flick it forward', '#d92f45'); sfx('bad'); log('reject', {msg: 'backward'}); if (T.mode) tutMiss(); return; }
@@ -2587,11 +2625,12 @@ function botBear(x0, y0, tg, j = 30) {   // a W on its half near (x0, y0), then 
   const s = rr(0.13, 0.16) * C.W, x = clamp(x0 + rr(-j, j), s * 0.6 + 4, C.W - s * 0.6 - 4), y = clamp(y0, C.base + s * 0.4 + 16, H / 2 - s * 0.4 - 16);
   return place(botW(s), x, y).concat([{flick: tg, bear: true, dur: rr(0.14, 0.2), wait: rr(0.15, 0.3)}]);
 }
+const crawlAt = (c, t) => { const v = CARDS.crawler.speed * H * t; return {x: clamp(c.x + (c.ux || 0) * v, 0, C.W), y: c.y + (c.uy == null ? c.dir : c.uy) * v}; };   // where a walking crawler will be in t s
 function meetAt(q, c) {           // where a bear sent from q meets a crawler on its way (or on the wall it is eating)
   if (c.st !== 'crawl') { const p = crawlPos(c); return {x: p.x, y: p.y}; }
-  const v = CARDS.bear.speed * H, cv = CARDS.crawler.speed * H * c.dir;
-  let t = 0; for (let i = 0; i < 5; i++) t = Math.hypot(c.x - q.x, c.y + cv * t - q.y) / v;
-  return {x: c.x, y: c.y + cv * t};
+  const v = CARDS.bear.speed * H;
+  let t = 0; for (let i = 0; i < 5; i++) { const m = crawlAt(c, t); t = Math.hypot(m.x - q.x, m.y - q.y) / v; }
+  return crawlAt(c, t);
 }
 function laserAim(c) {            // where to aim its cannon: at your end, round your mirrors, through as many of your walls as it can
   const opts = [], hw = CARDS.laser.width / 2;
@@ -2613,15 +2652,15 @@ function aimFrom(st, tg, s) {     // a flick from a waiting star toward tg, kept
 }
 function lead(st, c) {            // where to throw so a star meets a crawler on its way (or on the wall it is eating)
   if (c.st !== 'crawl') { const p = crawlPos(c); return {x: p.x, y: p.y}; }
-  const v = C.shotSpeed * H, cv = CARDS.crawler.speed * H * c.dir;
-  let t = 0; for (let i = 0; i < 4; i++) t = Math.hypot(c.x - st.x, c.y + cv * t - st.y) / v;
-  return {x: c.x, y: c.y + cv * t};
+  const v = C.shotSpeed * H;
+  let t = 0; for (let i = 0; i < 4; i++) { const m = crawlAt(c, t); t = Math.hypot(m.x - st.x, m.y - st.y) / v; }
+  return crawlAt(c, t);
 }
 function crawlPlan() {            // which of your walls the bot would send a crawler at
   const ws = G.p.walls.filter(w => !G.crawlers.some(c => c.wid === w.id) && !acidOn(w));
   if (!ws.length) return null;
   const w = ws[Math.floor(rnd() * ws.length)];
-  return {x: (w.x1 + w.x2) / 2, id: w.id};
+  return {x: (w.x1 + w.x2) / 2, y: w.y, id: w.id};
 }
 function penStep(dt) {            // the bot's pen: one stroke at a time, read by the same recognizer as yours
   const B = G.bot, P = B.pen;
@@ -2629,7 +2668,7 @@ function penStep(dt) {            // the bot's pen: one stroke at a time, read b
   if (P.pause > 0) { P.pause -= dt; return true; }
   const s = P.strokes[P.i];
   if (s.flick && !s.pts) {        // a flick starts on the star the ^ just made (or the cannon the L set down)
-    const st = s.cannon ? newestCannon(G.b) : s.bear ? newestBear(G.b) : newestStar(G.b);
+    const st = s.cannon ? newestCannon(G.b) : s.bear ? newestBear(G.b) : s.crawler ? newestCrawler(G.b) : newestStar(G.b);
     if (!st) { P.i++; P.k = 0; if (P.i >= P.strokes.length) B.pen = null; return true; }
     P.star = st;
     if (s.arc) s.pts = s.arc(st);  // a bent flick: a curve shot
@@ -2637,7 +2676,7 @@ function penStep(dt) {            // the bot's pen: one stroke at a time, read b
   }
   P.k = Math.min(1, P.k + dt / (s.dur * bk().pen));
   if (P.k >= 1) {
-    if (s.flick) { const a = s.pts[0], z = s.pts[s.pts.length - 1], k = s.arc && curveOf(s.pts, P.star, G.b); if (!(s.cannon ? aimCannon(G.b, z.x - a.x, z.y - a.y, P.star) : s.bear ? sendBear(G.b, z.x - a.x, z.y - a.y, P.star) : k ? launch(G.b, k.ux, k.uy, P.star, k.cv) : launch(G.b, z.x - a.x, z.y - a.y, P.star))) log('botmiss', {bad: 'flick'}); }
+    if (s.flick) { const a = s.pts[0], z = s.pts[s.pts.length - 1], k = s.arc && curveOf(s.pts, P.star, G.b); if (!(s.cannon ? aimCannon(G.b, z.x - a.x, z.y - a.y, P.star) : s.bear ? sendBear(G.b, z.x - a.x, z.y - a.y, P.star) : s.crawler ? sendCrawler(G.b, z.x - a.x, z.y - a.y, P.star) : k ? launch(G.b, k.ux, k.uy, P.star, k.cv) : launch(G.b, z.x - a.x, z.y - a.y, P.star))) log('botmiss', {bad: 'flick'}); }
     else if (P.fumble) log('botmiss', {bad: 'fumble'});   // drawn wrong: nothing comes of it
     else { const g = readMark('b', s.pts); if (g.card) cast(G.b, g.card, g.x, g.y); else if (!g.pend) log('botmiss', {bad: g.bad}); }
     P.i++; P.k = 0; P.pause = (P.strokes[P.i] && P.strokes[P.i].wait) || rr(0.05, 0.1); if (P.i >= P.strokes.length) B.pen = null;
@@ -2649,7 +2688,7 @@ function bot(dt) {
   const b = G.b, B = G.bot, K = bk();
   if (penStep(dt)) return;
   if (K.think > 0) { if (G.t < (B.wake || 0)) return; B.wake = G.t + K.think * rr(0.6, 1.4); }   // a slower mind looks at the board only now and then
-  const free = b.slots.filter(o => !o).length, st = stagedOf(b), feeding = G.crawlers.find(c => c.own === 'b' && c.st !== 'crawl' && c.st !== 'chew' && c.st !== 'cell');
+  const free = b.slots.filter(o => !o).length, st = stagedOf(b), feeding = G.crawlers.find(c => c.own === 'b' && c.st !== 'crawl' && c.st !== 'chew' && c.st !== 'cell' && c.st !== 'idle');
   for (const d of G.shots) {      // react only to stars it has had time to see
     if (d.own !== 'p' || d.staged || d.held != null || d.noticed || G.t < d.seen || d.vy >= 0) continue;   // not yet thrown its way
     d.noticed = true; B.lastX = xAt(d, H * 0.3);
@@ -2679,7 +2718,7 @@ function bot(dt) {
   }
   for (const c of G.crawlers) {   // a crawler coming at it: cut it down with a star, or send water at it
     const hk = c.st === 'crawl' ? 'walk' : 'eat';   // once while it walks, again once it is eating
-    if (c.own !== 'p' || c.hunted === hk || G.t < (c.seen || 0)) continue;
+    if (c.own !== 'p' || c.st === 'idle' || c.hunted === hk || G.t < (c.seen || 0)) continue;   // it hunts one once it is sent
     const wb = bearReady(b, free) && c.st === 'crawl' && c.y - 70 > C.base + 40;   // room to set a bear down in its path
     if (!wb && !st && cooling(b, 'spear') && K.hunt > 0) continue;   // its star is cooling: look again once it's ready
     c.hunted = hk;
@@ -2720,7 +2759,7 @@ function bot(dt) {
   }
   const cw = K.crawl > 0 && B.deck.crawler && free >= 2 && !cooling(b, 'crawler') && !G.crawlers.some(c => c.own === 'b') ? crawlPlan() : null;
   if (cw && rnd() < K.crawl) { // send a crawler at one of your walls, then throw through the hole it leaves
-    const s = rr(0.12, 0.16) * C.W, x = clamp(cw.x + rr(-12, 12), s * 0.6 + 4, C.W - s * 0.6 - 4), strokes = place(botX(s), x, rr(H * 0.22, H * 0.4));
+    const s = rr(0.12, 0.16) * C.W, x = clamp(cw.x + rr(-12, 12), s * 0.6 + 4, C.W - s * 0.6 - 4), strokes = place(botX(s), x, rr(H * 0.22, H * 0.4)).concat([{flick: {x: cw.x, y: cw.y}, crawler: true, dur: rr(0.14, 0.2), wait: rr(0.1, 0.25)}]);   // then a flick from it at the wall
     botPen(strokes); B.next = G.t + penTime(strokes) + rr(0.8, 1.6);
     log('botcast', {kind: 'crawler', x: +x.toFixed(1), wall: cw.id});
     return;
@@ -2813,7 +2852,7 @@ function update(dt, rdt) {
     }
   }
   for (const d of G.shots) {
-    if (d.staged) continue;       // waiting to be flicked
+    if (d.staged) { if (live && net.role !== 'guest') stagedTouch(d); continue; }   // waiting to be flicked: it moves nowhere, but whatever reaches it still meets it
     if (net.role === 'guest' && d.cv && !d.staged && d.held == null) curveStep(d, Math.hypot(d.vx, d.vy) * dt);
     const what = net.role === 'guest' ? (d.held != null ? d.ht = (d.ht || 0) + dt : (d.x += (d.vx || 0) * dt, d.y += d.vy * dt), null) : fly(d, dt, live);
     if (net.role === 'guest' && d.held != null && d.sw) { const p = swingAt(d.sw, d.ht); d.x = p.x; d.y = p.y; }   // round the hand's loop
@@ -2898,6 +2937,22 @@ function fly(d, dt, live, on) {  // move one star or ball: the first thing in it
   if (what === 'wall') { if (block(d, foe, s.w)) return null; }   // it broke the wall with health to spare: on it flies
   else crack(d, what === 'own' ? 'wall' : 'edge');
   return what;
+}
+function stagedTouch(d) {          // a waiting star or ball meets the other side's crawlers and water bears just as a thrown one does: whatever walks into it, or what it was set down on
+  const ball = d.el === 'ball', R = ball ? CARDS.ball.r : C.shotR, y = d.y - 13;   // where it hovers
+  for (const c of G.crawlers) {
+    if (c.own === d.own || c.st === 'gone') continue;
+    const p = crawlPos(c);
+    if (Math.hypot(p.x - d.x, p.y - 8 - y) > R + CARDS.crawler.size) continue;
+    squash(c, d); log('touch', {id: d.id, crawler: c.id});
+    if (ball) { boom(d, 'crawler'); d.dead = true; return; }   // a bomb goes off on it; a star cuts through it and waits on
+  }
+  for (const b of G.bears) {
+    if (b.own === d.own || b.st === 'gone') continue;
+    if (Math.hypot(b.x - d.x, b.y - 6 - b.lift - y) > R + CARDS.bear.size) continue;
+    log('touch', {id: d.id, bear: b.id}); bearGone(b, 0, d); if (ball) boom(d, 'bear');
+    d.dead = true; return;        // the two of them take each other out
+  }
 }
 function goFx() { say(C.W / 2, H * 0.62, 'Go!', SIDE.p.text, 32); sfx('wall'); }
 function block(d, f, w) {         // a star meets one of f's walls: the wall takes its full damage. If that breaks it, the star loses the health the wall had left, and if it has any still it flies on (true)
@@ -3109,6 +3164,16 @@ function netSend(ux, uy, b) {     // the guest's swipe from its water bear: it s
   log('send', {own: 'p', net: net.cseq, ux: r3(ux), uy: r3(uy)});
   return true;
 }
+function netCrawl(ux, uy, c) {    // the guest's swipe from its crawler: it sets off here at once; the host sends the same one for real
+  const u = crawlAim(G.p, ux, uy);
+  if (!c || c.st !== 'idle' || !u || G.phase !== 'play') return false;
+  c.st = 'crawl'; c.staged = false; c.ux = u.x; c.uy = u.y; c.t = 0; c.lt = G.t; sfx('crawl');
+  net.out.push([++net.cseq, KINDS.indexOf('crawler'), 1, Math.round(u.x * 1000), Math.round(u.y * 1000), r1(c.x), r1(c.y)]);
+  if (net.out.length > 10) net.out.shift();
+  net.dirty = true;
+  log('go', {own: 'p', net: net.cseq, ux: r3(u.x), uy: r3(u.y)});
+  return true;
+}
 function inkOf() {                // the stroke you are drawing, thinned out for the trip
   if (!drawing || drawing.pts.length < 2) return [];
   const pts = drawing.pts, n = Math.min(14, pts.length), q = [];
@@ -3139,7 +3204,7 @@ function sendSnap() {             // host: the whole duel, as it is now
   for (const f of [G.p, G.b]) for (const w of f.walls) wl.push([w.id, f.side === 'p' ? 0 : 1, r1(w.x1), r1(w.y), Math.ceil(w.hp), w.max]);
   pres({g: trim({vs: net.vs, r: net.r, H: r1(H), ph: G.phase, w: G.winner, hp: [G.p.hp, G.b.hp], sl: [slotsOut(G.p), slotsOut(G.b)], wl, lv: myLv(),
     ac: G.acids.map(a => [a.id, a.own === 'p' ? 0 : 1, r1(a.sx), r1(a.sy), r1(a.x), r1(a.y), Math.round(a.t * 100) / 100, a.r, a.zone, a.fly]),
-    cw: G.crawlers.map(c => [c.id, c.own === 'p' ? 0 : 1, r1(c.x), r1(c.y), CST.indexOf(c.st), Math.round(c.t * 100) / 100, c.wid == null ? -1 : c.wid, Math.round(eatOf(c) * 100) / 100, c.hid == null ? -1 : c.hid, c.volt ? Math.round(c.volt.r) : 0, c.cid == null ? -1 : c.cid]),
+    cw: G.crawlers.map(c => [c.id, c.own === 'p' ? 0 : 1, r1(c.x), r1(c.y), CST.indexOf(c.st), Math.round(c.t * 100) / 100, c.wid == null ? -1 : c.wid, Math.round(eatOf(c) * 100) / 100, c.hid == null ? -1 : c.hid, c.volt ? Math.round(c.volt.r) : 0, c.cid == null ? -1 : c.cid, Math.round((c.ux || 0) * 1000), Math.round((c.uy == null ? c.dir : c.uy) * 1000)]),
     hd: G.hands.map(h => [h.id, h.own === 'p' ? 0 : 1, r1(h.x), r1(h.y), h.uses, Math.min(9, Math.round((G.t - h.fling) * 100) / 100), h.r]),
     lz: G.lasers.map(c => [c.id, c.own === 'p' ? 0 : 1, r1(c.x), r1(c.y), c.st === 'charge' ? 1 : 0, Math.round(c.ux * 1000), Math.round(c.uy * 1000), Math.round(c.t * 100) / 100]),
     mr: G.mirrors.map(m => [m.id, m.own === 'p' ? 0 : 1, r1(m.x), r1(m.y), m.w, m.uses]),
@@ -3170,6 +3235,11 @@ function hostIn(g) {              // host: your friend's stroke, card levels and
       const at = {x: clamp(num(c[5], C.W / 2), 0, C.W), y: mapY(clamp(num(c[6], Hs * 0.75), 0, Hs), Hs, H)};
       const cn = G.lasers.filter(o => o.own === 'b' && o.st === 'idle').sort((p, q) => Math.hypot(p.x - at.x, p.y - at.y) - Math.hypot(q.x - at.x, q.y - at.y))[0];
       aimCannon(G.b, num(c[3], 0) / 1000, -num(c[4], -1000) / 1000, cn); continue;
+    }
+    if (num(c[2], 0) === 1 && card === 'crawler') {   // the guest sent one of its crawlers walking: the waiting one nearest where they touched it
+      const at = {x: clamp(num(c[5], C.W / 2), 0, C.W), y: mapY(clamp(num(c[6], Hs * 0.75), 0, Hs), Hs, H)};
+      const cr = G.crawlers.filter(o => o.own === 'b' && o.st === 'idle').sort((p, q) => Math.hypot(p.x - at.x, p.y - at.y) - Math.hypot(q.x - at.x, q.y - at.y))[0];
+      sendCrawler(G.b, num(c[3], 0) / 1000, -num(c[4], -1000) / 1000, cr); continue;
     }
     if (num(c[2], 0) === 1 && card === 'bear') {   // the guest sent one of its water bears walking: the waiting one nearest where they touched it
       const at = {x: clamp(num(c[5], C.W / 2), 0, C.W), y: mapY(clamp(num(c[6], Hs * 0.75), 0, Hs), Hs, H)};
@@ -3323,10 +3393,12 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     if (!Array.isArray(q)) continue;
     const id = num(q[0], 0), own = q[1] ? 'p' : 'b', st = CST[num(q[4], 0)] || 'crawl', t = clamp(num(q[5], 0), 0, 60), x = clamp(num(q[2], C.W / 2), 0, C.W), y = mapY(num(q[3], Hs / 2), Hs, H);
     let c = oldC.get(id);
-    if (!c) c = {id, own, dir: own === 'p' ? -1 : 1, st, t, age: 0, x, y, seed: fr(0, 9)};
+    if (!c) c = {id, own, kind: 'crawler', dir: own === 'p' ? -1 : 1, ux: 0, uy: own === 'p' ? -1 : 1, st, born: G.t, t, age: 0, x, y, seed: fr(0, 9)};
+    if (st === 'idle' && c.st === 'crawl' && c.lt != null && G.t - c.lt < 1) { nextC.push(c); continue; }   // sent here a moment ago: the host hasn't heard yet
     if (c.st !== st || Math.abs(c.t - t) > 0.15) c.t = t;
-    if (st !== 'crawl' || c.st !== 'crawl' || Math.abs(c.y - y) > 12) { c.x = x; c.y = y; }
-    c.st = st; c.wid = num(q[6], -1) >= 0 ? 'h' + num(q[6], 0) : null; c.charge = clamp(num(q[7], 0), 0, 1); c.hid = st === 'chew' && num(q[8], -1) >= 0 ? num(q[8], 0) : null;
+    if (q.length > 12) { c.ux = clamp(num(q[11], 0) / 1000, -1, 1); c.uy = -clamp(num(q[12], 0) / 1000, -1, 1); }   // the way it walks (their up is your down)
+    if (st !== 'crawl' || c.st !== 'crawl' || Math.hypot(c.x - x, c.y - y) > 12) { c.x = x; c.y = y; }
+    c.st = st; c.staged = st === 'idle'; c.wid = num(q[6], -1) >= 0 ? 'h' + num(q[6], 0) : null; c.charge = clamp(num(q[7], 0), 0, 1); c.hid = st === 'chew' && num(q[8], -1) >= 0 ? num(q[8], 0) : null;
     c.volt = num(q[9], 0) > 0 ? {r: clamp(num(q[9], 0), 10, 300), dmg: 0} : null; c.cid = st === 'cell' && num(q[10], -1) >= 0 ? num(q[10], 0) : null;   // charged (its radius), or eating a battery
     nextC.push(c);
   }
@@ -3424,7 +3496,7 @@ function bannerCards() {            // the banner names the cards you can use ri
   b.querySelector('small').textContent = 'Lab Fighters';
   const row = nm.length > 8 ? 3 : 4, rows = []; for (let i = 0; i < nm.length; i += row) rows.push(nm.slice(i, i + row).join(' · '));   // rows of four (of three past eight, so it fits)
   b.querySelector('strong').innerHTML = rows.join('<br>');
-  b.querySelector('em').textContent = [u('spear') && u('ball') ? '^ or O, flick' : u('spear') ? '^, flick' : u('ball') ? 'O, flick' : '', u('wall') && 'swipe', u('crawler') && 'X', u('hand') && 'U', u('laser') && 'L, aim', u('mirror') && 'M', u('bear') && 'W, aim', u('battery') && 'Z'].filter(Boolean).join(' · ');
+  b.querySelector('em').textContent = [u('spear') && u('ball') ? '^ or O, flick' : u('spear') ? '^, flick' : u('ball') ? 'O, flick' : '', u('wall') && 'swipe', u('crawler') && 'X, flick', u('hand') && 'U', u('laser') && 'L, aim', u('mirror') && 'M', u('bear') && 'W, aim', u('battery') && 'Z'].filter(Boolean).join(' · ');
 }
 function duelBanner(on) {
   const b = $('banner');
@@ -4296,6 +4368,17 @@ function drawBearPath(b, ux, uy) {   // sending it: the way it will walk, off th
   const z = P[P.length - 1]; ctx.globalAlpha = 0.6; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(z.x, z.y, 6, 0, 6.2832); ctx.stroke();
   ctx.restore(); ctx.globalAlpha = 1;
 }
+function drawCrawlPath(c, ux, uy) {   // sending it: the way it will walk, off the sides, to the first wall of theirs it will eat (or their end)
+  const P = crawlRoute(c, ux, uy), e = EL.crawler, z = P[P.length - 1];
+  if (P.length < 2) return;
+  const a = P[P.length - 2], L = Math.hypot(z.x - a.x, z.y - a.y) || 1, ax = (z.x - a.x) / L, ay = (z.y - a.y) / L, hx = c.x + ux * 38, hy = c.y + uy * 38;
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); P.forEach((q, i) => i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y));
+  ctx.globalAlpha = 0.8; ctx.strokeStyle = e.dark; ctx.lineWidth = 2.2; ctx.setLineDash([3, 7]); ctx.lineDashOffset = -G.t * 30; ctx.stroke(); ctx.setLineDash([]);
+  ctx.globalAlpha = 0.95; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.moveTo(hx - ux * 10 - uy * 7, hy - uy * 10 + ux * 7); ctx.lineTo(hx, hy); ctx.lineTo(hx - ux * 10 + uy * 7, hy - uy * 10 - ux * 7); ctx.stroke();
+  ctx.globalAlpha = 0.6; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(z.x, z.y, z.wall ? 9 : 6, 0, 6.2832); ctx.stroke();   // where it ends up: a wall it will eat, or their end
+  ctx.restore(); ctx.globalAlpha = 1;
+}
 function drawBear(b) {             // a cub of living water, turned the way it walks and waddling, up and over walls; waiting, it bobs and looks at you
   if (b.st === 'gone') return;
   const K = CARDS.bear, M = BEARM, t = G.t - b.born, walking = b.st === 'walk', grab = b.own === 'p' && drawing && drawing.star === b;
@@ -4399,6 +4482,7 @@ function drawFlick(pts, st) {     // throwing: which way the star will go if you
   const a = pts[0], b = pts[pts.length - 1], dx = b.x - a.x, dy = b.y - a.y, c = Math.hypot(dx, dy);
   if (c < C.throwMin * C.W) return;   // not far enough yet: a tap leaves it be
   if (st.kind === 'bear') return drawBearPath(st, dx / c, dy / c);
+  if (st.kind === 'crawler') { const u = crawlAim(G.p, dx / c, dy / c); return u && drawCrawlPath(st, u.x, u.y); }
   const k = st.kind !== 'laser' && st.el !== 'ball' ? curveOf(pts, st, G.p) : null;
   if (k && k.cv) {                // a bent swipe: the whole curve it will fly
     const P = curvePath(st.x, st.y, k.cv), n = Math.min(P.length - 1, 7), hx = P[n].x, hy = P[n].y, ux = Math.cos(k.cv.h[0]), uy = Math.sin(k.cv.h[0]);
@@ -4427,6 +4511,7 @@ function drawCrawler(c) {         // the acid crawler, rendered from a 3D model:
   ctx.save();
   ctx.globalAlpha = 0.22; ctx.fillStyle = '#1c2a31'; ellPath(p.x, p.y + 1, 12, 4.6); ctx.fill();   // its shadow
   ctx.globalAlpha = 0.8; ctx.strokeStyle = SIDE[c.own].main; ctx.lineWidth = 1.5; ellPath(p.x, p.y + 1, 16, 6.2); ctx.stroke();   // whose it is
+  if (c.st === 'idle') { ctx.globalAlpha = 0.5 + 0.3 * Math.sin(age * 4); ctx.setLineDash([3, 5]); ctx.lineDashOffset = -age * 12; ellPath(p.x, p.y + 1, 22, 8.6); ctx.stroke(); ctx.setLineDash([]); }   // waiting to be sent
   tag(c, p.x, p.y - 30, 'crawler');
   ctx.restore(); ctx.globalAlpha = 1;
   if (bugImg.complete && bugImg.naturalWidth) {
@@ -4443,7 +4528,10 @@ function drawCrawler(c) {         // the acid crawler, rendered from a 3D model:
       if (ch > 0) { ctx.globalAlpha = Math.min(1, ch * 1.3); ctx.drawImage(bugImg, BUG.cols.indexOf('abdlit') * fw, row * fh, fw, fh, ox, oy, w, h); }   // glowing through its cracks
       ctx.restore(); ctx.globalAlpha = 1;
     };
+    const turn = c.st === 'crawl' ? (row === 0 ? Math.atan2(c.ux || 0, -(c.uy == null ? c.dir : c.uy)) : Math.atan2(-(c.ux || 0), c.uy == null ? c.dir : c.uy)) : 0;   // turned the way it walks
+    if (turn) { ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(turn); ctx.translate(-p.x, -p.y); }
     if (row === 0) { body(); belly(); } else { belly(); body(); }   // from behind its abdomen is nearest; from the front it is furthest
+    if (turn) ctx.restore();
     if (pre) spr('acid', bx, by, 48 * s, pre * (0.35 + 0.35 * Math.sin(age * 40)));   // about to blow
     if (c.volt) {                 // the battery it ate, riding on its back where its body meets its abdomen, jiggling as it walks
       const k = 0.62 * (0.6 + 0.4 * on), bob = Math.sin((c.walk || 0) / K.stride * 12.566) * 0.8, top = cellShape(px, py + 3 * (1 - on) + bob, k, SIDE[c.own] || SIDE.b);
@@ -4688,7 +4776,7 @@ function scene(board) {           // the whole arena in board units, onto ctx as
   drawPuddles();                                 // water a bear left on the floor
   for (const c of G.cells) drawCell(c);          // batteries, on the floor
   for (const c of G.crawlers) { const v = voltOf(c); if (v) chargeZone(v.x, v.y, v.r, clamp(1 - (G.t - (c.zt == null ? -9 : c.zt)) / 0.6, 0, 1), SIDE[c.own] || SIDE.b, c.age, clamp((G.t - (c.vt == null ? -9 : c.vt)) / 0.3, 0, 1)); }   // a charged crawler's charge radius, walking with it
-  const crawling = G.crawlers.filter(c => c.st === 'crawl' || c.st === 'cell'), floorBears = G.bears.filter(b => b.st !== 'gone' && b.lift < 3);
+  const crawling = G.crawlers.filter(c => c.st === 'crawl' || c.st === 'cell' || c.st === 'idle'), floorBears = G.bears.filter(b => b.st !== 'gone' && b.lift < 3);
   for (const o of G.b.walls.concat(G.p.walls, crawling, floorBears).sort((a, b) => a.y - b.y)) { if (o.dir) drawCrawler(o); else if (o.kind === 'bear') drawBear(o); else drawWall(o); }   // nearer things in front: a crawler goes behind a wall it walks up to from the far side
   for (const m of G.melts) drawMelt(m);
   for (const c of G.crawlers) if (c.st === 'climb' || c.st === 'feed') drawCrawler(c);   // on top of the walls they are eating
@@ -5168,7 +5256,8 @@ function tutCast(card, o) {
   } else if (T.step === 'curve') {
     if (card === 'spear') { o.bent = !!o.cv; hint(null); coach(o.cv ? 'It curves! Watch it go round' : 'Straight at the wall…', o.cv ? 'ok' : ''); }
   } else if (T.step === 'crawl') {
-    if (card === 'crawler' && !T.sent && T.gap == null) { T.sent = true; coach('There it goes. Watch it eat…', 'ok'); hint(null); }
+    if (card === 'crawler' && !T.sent && T.gap == null) { coach('Now flick it up at a wall'); hint('flick', o.x, o.y / H, 0.24 * H); }
+    else if (card === 'go' && !T.sent && T.gap == null) { T.sent = true; coach('There it goes. Watch it eat…', 'ok'); hint(null); }
     else if (card === 'spear' && T.gap != null) {
       if (T.freeze) { T.freeze = false; hint(null); coach('Time runs again…', 'ok'); }
       if (!T.tried) { T.tried = true; T.fire = 1; T.botNext = T.clock + 0.2; }   // their bot tries to wall off the gap, in the acid
@@ -5220,7 +5309,7 @@ function tutBurst(x) {             // lesson 2: the crawler ate a wall, leaving 
 }
 function tutArrive() {              // lesson 2: it walked past the walls
   if (T.step !== 'crawl' || T.gap != null) return;
-  T.sent = false; coach('It missed the walls. Draw the X right below one', 'warn'); hint('x', 0.3 * C.W, 0.72, 0.15 * C.W);
+  T.sent = false; coach('Missed! Flick it at a wall', 'warn'); hint('x', 0.3 * C.W, 0.72, 0.15 * C.W);
 }
 function tutFling(mine) {           // lesson 3: the hand threw a star
   if (T.step !== 'hand') return;
@@ -5311,7 +5400,7 @@ const HOME = {
   chest: ['Chest earned!', 'Tap the chest to open it.', ''],
   upgrade: ['Atoms ready', 'Your atoms are your cards\' copies: spend them, and your chest\'s coins, in the Lab to upgrade a card.', 'Upgrade cards'],
   create: ['A blueprint!', 'Your chest held the Acid Crawler blueprint. Create the card in the Lab from 1 Hydrogen and 1 Fluorine.', 'Create the card'],
-  crawl: ['Game 2 of 5: the Acid Crawler', 'Walls in your way? Draw an X and an Acid Crawler eats them.', 'Start game 2'],
+  crawl: ['Game 2 of 5: the Acid Crawler', 'Walls in your way? Draw an X for an Acid Crawler, then flick it at one to eat it.', 'Start game 2'],
   match2: ['Game 2 of 5: the Acid Crawler', 'Win the match to earn your next chest.', 'Continue game 2'],
   make: ['Rubber Hand blueprint', 'Create the Rubber Hand in the Lab: 5 Carbon and 8 Hydrogen.', 'Create the card'],
   hand: ['Game 3 of 5: the Rubber Hand', 'Draw a U: it catches stars and throws them back, faster.', 'Start game 3'],
@@ -6414,7 +6503,8 @@ window.LF = {
   get RG() { return RG; }, wallUp, touches,
   aimX, readMark, botU, release: pts => release(pts), flickStar: pts => flickStar(pts), launch: (s, ux, uy, cv) => launch(G[s], ux, uy, undefined, cv), stagedOf: s => stagedOf(G[s]), stars: s => G.shots.filter(d => d.staged && d.own === s), crawlPos, eatOf, lead, handPose, handEat, swingAt,
   shoot: (s, x, y, ux = 0, uy = s === 'p' ? -1 : 1) => cast(G[s], 'spear', x, y) && (net.role === 'guest' && s === 'p' ? netThrow(ux, uy) : launch(G[s], ux, uy)),   // draw a star and throw it at once
-  crawl: (s, x, y) => cast(G[s], 'crawler', x, y), hand: (s, x, y) => cast(G[s], 'hand', x, y),
+  crawl: (s, x, y, aim = [0, s === 'p' ? -1 : 1]) => cast(G[s], 'crawler', x, y) && (!aim || (net.role === 'guest' && s === 'p' ? true : sendCrawler(G[s], aim[0], aim[1]))),   // the X, then a flick straight at them (aim: another way; null: left waiting)
+  sendCrawl: (s, ux, uy) => net.role === 'guest' && s === 'p' ? netCrawl(ux, uy, newestCrawler(G.p)) : sendCrawler(G[s], ux, uy), crawlRoute, crawlAim: (s, ux, uy) => crawlAim(G[s], ux, uy), hand: (s, x, y) => cast(G[s], 'hand', x, y),
   ball: (s, x, y, ux = 0, uy = s === 'p' ? -1 : 1) => cast(G[s], 'ball', x, y) && (net.role === 'guest' && s === 'p' ? netThrow(ux, uy) : launch(G[s], ux, uy)), botO, ballRoute, bankAim, curveOf: (pts, st, s) => curveOf(pts, st, G[s]), save: () => ob, tutGo: st => tutGo(st), tags: () => { const a = []; const o = TAGS.push; TAGS.push = t => { a.push({own: t.o.own, kind: t.kind, lv: lvOf(t.o.own, t.kind), k: t.k == null ? null : +t.k.toFixed(3), x: Math.round(t.x), y: Math.round(t.y), oy: Math.round(t.o.y != null ? t.o.y : t.o.y1 || 0)}); return o.call(TAGS, t); }; render(); TAGS.push = o; return a; }, curvePath, curveX, curveAim, arcFlick, botL, botM, beamHits, laserAim,
   laser: (s, x, y) => cast(G[s], 'laser', x, y), aim: (s, ux, uy) => net.role === 'guest' && s === 'p' ? netAim(ux, uy, newestCannon(G.p)) : aimCannon(G[s], ux, uy), mirror: (s, x, y) => cast(G[s], 'mirror', x, y),
   battery: (s, x, y) => cast(G[s], 'battery', x, y), ionize: (x, y) => ionize(x, y, C.shotR + 4), ionWater, discharge: c => discharge(c), pudHit,
@@ -6444,7 +6534,7 @@ const HOST = {
   pt: {                            // the camera playtest (js/ui/playtest.js): its arena, its camera and its drills
     hooks: PT, on: ptOn, off: () => goHome(), cam: ptCam, get camMode() { return camMode; }, get view() { return cam; },
     get G() { return G; }, get H() { return H; }, C, CARDS, reset: seed => { reset(seed); $('banner').classList.remove('go'); },
-    cast: (s, card, x, y) => cast(G[s], card, x, y), launch: (s, ux, uy) => launch(G[s], ux, uy), say, ring, sfx
+    cast: (s, card, x, y) => cast(G[s], card, x, y), launch: (s, ux, uy) => launch(G[s], ux, uy), send: (s, ux, uy) => sendCrawler(G[s], ux, uy), say, ring, sfx
   },
   wipe() { LFSave.wipe(); location.reload(); },
   dev: {

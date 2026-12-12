@@ -117,11 +117,15 @@ const FULL = 250;
   check('game 2\'s lesson: two walls of theirs; a ^ makes no star yet', a.step === 'crawl' && a.walls === 2 && a.stars === 0 && /Draw an X for a crawler/.test(a.coach), a);
   const b = await E(page, () => {
     LF.release(TT.x1(120, LF.H * 0.72)); LF.release(TT.x2(120, LF.H * 0.72));
-    const sent = LF.G.crawlers.length === 1;
+    const c = LF.G.crawlers[0], made = !!c && c.st === 'idle', ask = { coach: TT.coach(), hint: LF.T.hint && LF.T.hint.kind };
+    LF.step(1, 30); const waits = !!c && c.st === 'idle';
+    LF.flickStar(TT.flick(c, 0, -90));
+    const sent = !!c && c.st === 'crawl', went = TT.coach();
     const ate = TT.until(() => LF.T.gap != null, 20);
-    return { sent, ate, freeze: LF.T.freeze, acids: LF.G.acids.length, coach: TT.coach() };
+    return { made, ask, waits, sent, went, ate, freeze: LF.T.freeze, acids: LF.G.acids.length, coach: TT.coach() };
   });
-  check('an X sends a crawler, which eats the wall', b.sent && b.ate && b.acids === 1, b);
+  check('an X makes a crawler that waits, and the guide says to flick it at a wall', b.made && b.waits && /flick it up at a wall/.test(b.ask.coach) && b.ask.hint === 'flick', b);
+  check('a flick sends it, and it eats the wall', b.sent && /There it goes/.test(b.went) && b.ate && b.acids === 1, b);
   check('the moment it does, time stops and the guide asks for a star through the gap', b.freeze && /Time stopped/.test(b.coach), b);
   const c = await E(page, () => {
     const A = LF.G.acids[0], t0 = A.t, w0 = LF.G.b.walls.map(w => w.hp).join();

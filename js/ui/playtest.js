@@ -200,7 +200,7 @@ LFUI.add('playtest', (() => {
     for (const l of D.lanes) spawn(l);
     say('Crawler. Yours walks away, theirs comes at you.\nBoth loop. Watch the legs and the outline.');
   }
-  function spawn(l) { if (A.cast(l.s, 'crawler', l.x, l.y)) { l.c = A.G.crawlers[A.G.crawlers.length - 1]; l.wait = null; } }
+  function spawn(l) { if (A.cast(l.s, 'crawler', l.x, l.y)) { l.c = A.G.crawlers[A.G.crawlers.length - 1]; A.send(l.s, 0, l.s === 'p' ? -1 : 1); l.wait = null; } }   // the X, then a flick straight on
   function crawlTick() {
     const G = A.G;
     for (const l of D.lanes) {
