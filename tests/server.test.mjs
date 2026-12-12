@@ -90,7 +90,7 @@ try {
 
   // 8. a different protocol version is refused
   const F = phone(); await F.ready; F.send({t: 'hi', cid: F.cid, proto: 99}); await F.wait('stat');
-  F.send({t: 'find', prof: prof('Old', 0)}); const er = await F.wait('err'); ok(er.e === 'proto' && er.proto === 1, 'protocol mismatch refused');
+  F.send({t: 'find', prof: prof('Old', 0)}); const er = await F.wait('err'); ok(er.e === 'proto' && er.proto === 2, 'protocol mismatch refused');   // the server's PROTO
 
   // 9. a phone that drops and never comes back: the other one is told after the grace period
   const G1 = phone(), G2 = phone(); await Promise.all([G1.ready, G2.ready]);
