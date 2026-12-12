@@ -62,7 +62,7 @@ const held = await E(t.page, () => {
   free('p'); LF.bear('p', 340, H * 0.62); LF.send('p', 0, -1);   // a water bear sent at it
   free('b'); LF.shoot('b', 200, H * 0.3);                  // the other side throws one back
   free('b'); LF.crawl('b', 160, H * 0.36);
-  free('p'); LF.laser('p', 230, H * 0.8); LF.aim('p', 0, -1);   // a laser aimed through the middle
+  free('p'); LF.battery('p', 200, H * 0.82); free('p'); LF.laser('p', 230, H * 0.8); LF.aim('p', 0, -1);   // a laser (inside its battery's ring) aimed through the middle
   const laser = G.lasers.find(c => c.own === 'p'); laser.t = LF.CARDS.laser.charge - 0.5;   // as if aimed long ago: it would fire half a second from now
   LF.step(3.2);                                             // well past any of them reaching the middle
   const pStar = G.shots.find(d => d.own === 'p' && d.el === 'spear'), pBall = G.shots.find(d => d.el === 'ball'), bStar = G.shots.find(d => d.own === 'b'),
