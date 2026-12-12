@@ -409,24 +409,26 @@ if (want(6)) {
 // ---------- 7. saves, the chest and the Lab ----------
 if (want(7)) {
   let t = await open(V5_DONE());
-  const m = await E(t.page, () => ({ v: LF.ob.v, bp: LF.ob.bp.bear, own: LF.ob.own.bear, H: LF.ob.mats.H, O: LF.ob.mats.O, lv: LF.ob.lvl.bear, copies: LF.ob.copies.bear }));
-  check('a finished v5 save gets the Water Bearer\'s blueprint and its 2 H + 1 O', m.v === 7 && m.bp === 1 && !m.own && m.H === 22 && m.O === 13 && m.lv === 1 && m.copies === 0, m);
+  const m = await E(t.page, () => ({ v: LF.ob.v, bp: LF.ob.bp.bear, own: LF.ob.own.bear, H: LF.ob.mats.H, O: LF.ob.mats.O, lv: LF.ob.lvl.bear, copies: LF.ob.copies }));
+  // its 20 H and 12 O, the bear's 2 H + 1 O, and (v8: a card's copies are its atoms) the atoms of its crafted copies: 2 crawlers (1 H each), 2 hands (8 H each), 1 wall (2 O)
+  const H0 = 20 + 2 + 2 * 1 + 2 * 8, O0 = 12 + 1 + 1 * 2;
+  check('a finished v5 save gets the Water Bearer\'s blueprint and its 2 H + 1 O', m.v === 8 && m.bp === 1 && !m.own && m.H === H0 && m.O === O0 && m.lv === 1 && m.copies === undefined, m);
   await tap(t, '.nv[data-go="build"]'); await sleep(400);
   const cell = await E(t.page, () => { const c = document.querySelector('.hcell[data-k="bear"]'); return c && { cls: c.className, img: !!c.querySelector('img,canvas,.hx') }; });
   check('the Lab shows it as a blueprint', cell && /s-bp/.test(cell.cls), cell);
   await tap(t, '.hcell[data-k="bear"] .hex'); await sleep(450);
   const bp = await E(t.page, () => ({ title: document.querySelector('#dpWrap h2,#dpWrap .dp-name,#dpName')?.textContent, rows: [...document.querySelectorAll('.rq tbody tr')].map(r => r.innerText.replace(/\s+/g, ' ')), btn: document.getElementById('dpMake')?.textContent, dis: document.getElementById('dpMake')?.disabled,
     stats: [...document.querySelectorAll('.sg div')].map(d => d.innerText.replace(/\s+/g, ' ')), text: document.getElementById('dpWrap').innerText }));
-  check('its panel: recipe H₂O (2 Hydrogen + 1 Oxygen), ready to craft', bp.rows.join('|') === await E(t.page, () => [['H', 1, 'Hydrogen', 2, 22], ['O', 8, 'Oxygen', 1, 13]].map(([m, n, name, q, have]) => `${ATOMS[m] ? m : n + ' ' + m} ${name} ${m} ${q} ${have}`).join('|'))   /* an atom with a 3D model shows its symbol alone, no atomic number */ && bp.btn === 'Craft Construct' && !bp.dis, bp);
+  check('its panel: recipe H₂O (2 Hydrogen + 1 Oxygen), ready to craft', bp.rows.join('|') === await E(t.page, ([H0, O0]) => [['H', 1, 'Hydrogen', 2, H0], ['O', 8, 'Oxygen', 1, O0]].map(([m, n, name, q, have]) => `${ATOMS[m] ? m : n + ' ' + m} ${name} ${m} ${q} ${have}`).join('|'), [H0, O0])   /* an atom with a 3D model shows its symbol alone, no atomic number */ && bp.btn === 'Craft Construct' && !bp.dis, bp);
   check('its stats and blurb say what it does', /Puddles last/.test(bp.stats.join('|')) && /W/.test(bp.text) && /acid/i.test(bp.text), { stats: bp.stats, text: bp.text.slice(0, 400) });
   await shot(t, 'bear-panel-blueprint');
   await tap(t, '#dpMake'); await sleep(1500);
   const made = await E(t.page, () => ({ own: LF.ob.own.bear, H: LF.ob.mats.H, O: LF.ob.mats.O, saved: JSON.parse(localStorage.getItem('labfighters')).ob, cls: document.querySelector('.hcell[data-k="bear"]').className }));
-  check('Craft Construct makes it yours, spending 2 H and 1 O (and it is saved)', made.own === 1 && made.H === 20 && made.O === 12 && made.saved.own.bear === 1 && made.saved.v === 7 && /s-own/.test(made.cls), { own: made.own, H: made.H, O: made.O, v: made.saved.v });
+  check('Craft Construct makes it yours, spending 2 H and 1 O (and it is saved)', made.own === 1 && made.H === H0 - 2 && made.O === O0 - 1 && made.saved.own.bear === 1 && made.saved.v === 8 && /s-own/.test(made.cls), { own: made.own, H: made.H, O: made.O, v: made.saved.v });
   await shot(t, 'bear-panel-owned');
   await t.page.reload(); await t.page.waitForFunction(() => window.LF && window.LF.G); await sleep(250);
   const again = await E(t.page, () => ({ v: LF.ob.v, H: LF.ob.mats.H, O: LF.ob.mats.O, own: LF.ob.own.bear }));
-  check('loading the saved game again gives no second gift', again.v === 7 && again.H === 20 && again.O === 12 && again.own === 1, again);
+  check('loading the saved game again gives no second gift', again.v === 8 && again.H === H0 - 2 && again.O === O0 - 1 && again.own === 1, again);
   await tap(t, '.nv[data-go="coll"]'); await sleep(300);   // past training, the deck (with how to make each card) is in the Collection
   const home = await E(t.page, () => [...document.querySelectorAll('#collS .dcard')].map(d => d.textContent).find(s => /Water Bearer/.test(s)) || '');
   check('the deck card says how to use it: draw a W, aim', /Lv 1/.test(home) && /draw a W, aim/.test(home), home);
@@ -439,7 +441,7 @@ if (want(7)) {
 
   t = await open(V5_MID());
   const mid = await E(t.page, () => ({ v: LF.ob.v, bp: LF.ob.bp.bear, H: LF.ob.mats.H, O: LF.ob.mats.O }));
-  check('a v5 save partway through training: no gift, blueprint still in the last chest', mid.v === 7 && !mid.bp && mid.H === 10 && mid.O === 4, mid);
+  check('a v5 save partway through training: no gift, blueprint still in the last chest', mid.v === 8 && !mid.bp && mid.H === 10 && mid.O === 4, mid);
   const ch = await E(t.page, () => { const c = LF.CHESTS[LF.CHESTS.length - 1]; return { bp: c.bp, H: c.mats.H, O: c.mats.O }; });
   check('the last training chest holds the Water Bearer\'s blueprint', ch.bp.includes('bear') && ch.bp.includes('ball'), ch);
   await t.context.close();

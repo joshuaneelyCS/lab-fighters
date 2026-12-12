@@ -101,7 +101,7 @@ const state = page => page.evaluate(() => { const K = LF.kit.K, p = K.pose; retu
   await page.waitForFunction(() => document.getElementById('kit').hidden, null, { timeout: 3000 });
   await page.waitForTimeout(400);
   const home = await page.evaluate(() => ({ t: document.getElementById('hmT').textContent, loot: !document.getElementById('loot').hidden, crate: document.getElementById('crate').hidden, go: document.getElementById('hmGo').textContent, step: LF.ob.step }));
-  check('back home: the loot stays listed and the guide moves on', home.t === 'Chest opened!' && home.loot && home.crate && home.go === 'Craft cards' && home.step === 'craft', JSON.stringify(home));
+  check('back home: the loot stays listed and the guide moves on', home.t === 'Chest opened!' && home.loot && home.crate && home.go === 'Upgrade cards' && home.step === 'upgrade', JSON.stringify(home));
   await shot(page, '10-home-after');
   check('no page errors (phone run)', errors.length === 0, errors.join(' | '));
   await context.close();

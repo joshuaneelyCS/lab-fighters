@@ -325,16 +325,16 @@ async function resultsHome(page) {
   await page.waitForTimeout(200);
   check('without enough coins the shop says so and sells nothing', (await pro(page)).coins === 10 && /more coins/.test(await toastText(page)) && !(await page.evaluate(() => !!document.querySelector('.sh'))));
   // coin upgrades
-  await page.evaluate(() => { LF.ob.copies.spear = 5; LF.ob.lvl.spear = 1; LFProgress.pro.coins = 40; LFProgress.save(); });
+  await page.evaluate(() => { LF.ob.mats.Na = 5; LF.ob.mats.Cl = 5; LF.ob.lvl.spear = 1; LFProgress.pro.coins = 40; LFProgress.save(); });   // 5 Na + 5 Cl: 5 copies of the star
   const up = await page.evaluate(() => ({ cost: LF.prog.upCoins('spear'), can: LF.prog.HOST.canUp('spear') }));
   check('upgrading Lv 1 → 2 costs 50 coins; with 40 you can\'t', up.cost === 50 && !up.can, JSON.stringify(up));
   await page.evaluate(() => { LFProgress.pro.coins = 60; LFProgress.save(); LF.showScr('build'); LF.openSheet('spear'); });
   await page.waitForTimeout(500);
   await shot(page, 'p13-upgrade');
-  check('the upgrade button shows its coin cost', await page.evaluate(() => /50/.test((document.querySelector('#dpUp .upc') || {}).textContent || '')));
+  check('the upgrade button shows its coin cost', await page.evaluate(() => /50/.test((document.querySelector('#dpUp small') || {}).textContent || '')));
   const did = await page.evaluate(() => LF.upgrade('spear'));
-  const u = await page.evaluate(() => ({ lv: LF.ob.lvl.spear, copies: LF.ob.copies.spear, coins: LFProgress.pro.coins }));
-  check('upgrading spends the coins and the copies', did && u.lv === 2 && u.copies === 3 && u.coins === 10, JSON.stringify(u));
+  const u = await page.evaluate(() => ({ lv: LF.ob.lvl.spear, na: LF.ob.mats.Na, cl: LF.ob.mats.Cl, copies: LF.upHave('spear'), coins: LFProgress.pro.coins }));
+  check('upgrading spends the coins and two copies\' atoms (2 Na + 2 Cl)', did && u.lv === 2 && u.na === 3 && u.cl === 3 && u.copies === 3 && u.coins === 10, JSON.stringify(u));
   await page.evaluate(() => LF.closeSheet && LF.closeSheet());
   // the collection opens a card in the Lab
   await page.evaluate(() => LF.showScr('coll'));
