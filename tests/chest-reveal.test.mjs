@@ -63,15 +63,15 @@ const state = page => page.evaluate(() => { const K = LF.kit.K, p = K.pose; retu
   check('sparkles fly', seen['06-burst'].parts > 60, 'particles ' + seen['06-burst'].parts);
   // the loot, one reward at a time: step through the first two beats, a frame at a time, watching what is out
   const beat = await page.evaluate(() => {
-    const K = LF.kit.K, out = [], counts = [], left = [];
+    const K = LF.kit.K, out = [], counts = [], left = [], first = [...document.querySelectorAll('#kitLoot .loot')].findIndex(c => c.classList.contains('drop'));   // the first atom (a training chest's coins come out before it)
     let prev = 0, jump = 0;
-    for (let f = 0; f < 120; f++) {   // two seconds
+    for (let f = 0; f < 180; f++) {   // three seconds
       LF.kit.step(1 / 60);
       const on = document.querySelectorAll('#kitLoot .loot.on').length;
       if (on - prev > 1) jump++;
       if (on > prev) out.push(+K.t.toFixed(2));
       prev = on;
-      const c = K.seq.fly.find(o => o.i === 0);   // the first reward, until it is home
+      const c = K.seq.fly.find(o => o.i === first);   // the first atom, until it is home
       if (c) counts.push(c.q.textContent);
       left.push(K.seq.q.length);
     }
@@ -79,7 +79,7 @@ const state = page => page.evaluate(() => { const K = LF.kit.K, p = K.pose; retu
   });
   check('the rewards come out one at a time', beat.jump === 0 && beat.out.length >= 2 && beat.out.every((x, k) => k === 0 || x - beat.out[k - 1] >= 0.8), JSON.stringify(beat.out));
   check('the rest wait in the case meanwhile', beat.hidden > 0, beat.hidden + ' still inside');
-  check('the first reward\'s amount counts up', beat.counts.length >= 2 && beat.counts.at(-1) === '×2', JSON.stringify(beat.counts));
+  check('the first atom\'s amount counts up', beat.counts.length >= 2 && beat.counts.at(-1) === '×2', JSON.stringify(beat.counts));
   check('the badge on the case counts down', beat.left.length >= 2 && beat.left[0] > beat.left.at(-1), JSON.stringify(beat.left));
   await shot(page, '08-one-reward');
   // the rest in real time
@@ -101,7 +101,7 @@ const state = page => page.evaluate(() => { const K = LF.kit.K, p = K.pose; retu
   await page.waitForFunction(() => document.getElementById('kit').hidden, null, { timeout: 3000 });
   await page.waitForTimeout(400);
   const home = await page.evaluate(() => ({ t: document.getElementById('hmT').textContent, loot: !document.getElementById('loot').hidden, crate: document.getElementById('crate').hidden, go: document.getElementById('hmGo').textContent, step: LF.ob.step }));
-  check('back home: the loot stays listed and the guide moves on', home.t === 'Chest opened!' && home.loot && home.crate && home.go === 'Upgrade cards' && home.step === 'upgrade', JSON.stringify(home));
+  check('back home: nothing from the chest is listed, and the guide moves on', home.t === 'Atoms ready' && !home.loot && home.crate && home.go === 'Upgrade cards' && home.step === 'upgrade', JSON.stringify(home));
   await shot(page, '10-home-after');
   check('no page errors (phone run)', errors.length === 0, errors.join(' | '));
   await context.close();

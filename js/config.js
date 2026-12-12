@@ -32,7 +32,7 @@ window.LF_CONFIG = (() => {
   const coins = {tutorial: 100, win: 30, loss: 10, draw: 15, promotion: 150};
   // coins to upgrade a card from level n to n+1 (index 0: 1→2). Cards top out at level 4 today; the last two are ready for later.
   const upgradeCoins = [50, 100, 200, 350, 550];
-  const upgradeCoinsInTraining = false;                      // training's upgrades are free: you have no coins yet
+  const upgradeCoinsInTraining = true;                       // training's upgrades cost coins too: each training chest holds coins to pay for them
 
   // ---------- specimen cases ----------
   // coins and elements are ranges [min, max]; bp: the chance of a blueprint you don't have yet (1: guaranteed when one exists);

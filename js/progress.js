@@ -42,7 +42,7 @@ window.LFProgress = (() => {
   function startMatch(opp) { const id = LFRanked.begin(pro(), opp); save(); return id; }
   function endMatch(id, result, o = {}) { const rec = LFRanked.settle(pro(), id, result, o); save(); return rec; }
   // ---------- coins ----------
-  function upgradeCoins(lv) {           // coins to take a card from level lv to lv + 1 (free while training)
+  function upgradeCoins(lv) {           // coins to take a card from level lv to lv + 1 (free while training only if upgradeCoinsInTraining is off)
     if (!pro().tutorial && !CF().upgradeCoinsInTraining) return 0;
     return CF().upgradeCoins[lv - 1] || 0;
   }

@@ -97,7 +97,7 @@ async function resultsHome(page) {
   await page.tap('#crate', { force: true }).catch(() => page.click('#crate', { force: true }));
   await page.waitForFunction(() => LF.kit.K.on && LF.kit.K.ready, null, { timeout: 5000 });
   const mid = await pro(page);
-  check('opening the last chest finishes training (saved before the reveal plays)', mid.tutorial && mid.coins === 100 && mid.rp === 0 && mid.labMax === 1, JSON.stringify({ t: mid.tutorial, c: mid.coins, rp: mid.rp, lab: mid.labMax }));
+  check('opening the last chest finishes training (saved before the reveal plays)', mid.tutorial && mid.coins === 100 + 500 && mid.rp === 0 && mid.labMax === 1, JSON.stringify({ t: mid.tutorial, c: mid.coins, rp: mid.rp, lab: mid.labMax }));
   await page.evaluate(() => { LF.kit.skip(); });
   await page.waitForTimeout(400);
   await page.waitForFunction(() => !document.getElementById('kitGo').hidden, null, { timeout: 6000 }).catch(() => {});
@@ -111,7 +111,7 @@ async function resultsHome(page) {
   check('Rewards and Shop unlocked', await page.evaluate(() => ![...document.querySelectorAll('.nv')].some(b => b.classList.contains('lk'))));
   await reload(page);
   const again = await pro(page);
-  check('after a reload: no second training reward, no second celebration', again.coins === 100 && !(await page.evaluate(() => !!document.getElementById('tdone'))) && (await page.evaluate(() => LF.scr)) === 'home');
+  check('after a reload: no second training reward, no second celebration', again.coins === 600 && !(await page.evaluate(() => !!document.getElementById('tdone'))) && (await page.evaluate(() => LF.scr)) === 'home');
   check('training never repeats', await page.evaluate(() => LF.T.mode !== 'tut' && LF.scr === 'home'));
   check('no page errors (training)', errors.length === 0, errors.join(' | '));
   await context.close();

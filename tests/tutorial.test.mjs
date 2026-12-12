@@ -1,0 +1,192 @@
+// Headless checks for the lessons: health carries on from lesson to lesson and into the match after them (only a retried
+// match starts fresh); each lesson makes only the move it is teaching; game 1's curve lesson (a star bent round their
+// wall); game 2's lesson stopping time once the crawler eats the wall, until you throw, then their wall melting in the
+// acid; and training chests paying the coins their upgrades now cost. Chrome's headless shell, no windows.
+// Usage: node tests/tutorial.test.mjs [path/to/index.html]   (PLAYWRIGHT_CORE: path to playwright-core; CHROME_SHELL: path to chrome-headless-shell)
+import { createRequire } from 'module';
+import { pathToFileURL } from 'url';
+import path from 'path';
+import os from 'os';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE || '/Users/joshuaneely/Desktop/umigo-2.0/node_modules/playwright-core');
+const EXE = process.env.CHROME_SHELL || path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell');
+const FILE = path.resolve(process.argv[2] || new URL('../index.html', import.meta.url).pathname);
+let pass = 0, fail = 0;
+const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail !== '' ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
+const browser = await chromium.launch({ executablePath: EXE, headless: true });
+
+async function open(ob) {           // a phone; ob: a save to start from (none: a first visit)
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());   // offline
+  const page = await context.newPage();
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
+  if (ob) await page.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 0, l: 0 }, muted: true, name: '', ob: s, sv: 2 })); } }, ob);
+  await page.goto(pathToFileURL(FILE).href);
+  await page.waitForFunction(() => window.LF && window.LF.G);
+  await page.waitForTimeout(250);
+  await page.evaluate(() => {         // strokes in arena units, and stepping time by hand
+    const seg = (cs, n = 8) => { const o = [cs[0]]; for (let i = 1; i < cs.length; i++) for (let k = 1; k <= n; k++) o.push({ x: cs[i - 1].x + (cs[i].x - cs[i - 1].x) * k / n, y: cs[i - 1].y + (cs[i].y - cs[i - 1].y) * k / n }); return o; };
+    window.TT = {
+      hat: (x, y, s = 70) => seg([{ x: x - s / 2, y: y + s * 0.3 }, { x, y: y - s * 0.3 }, { x: x + s / 2, y: y + s * 0.3 }]),   // ^
+      swipe: (x, y, w = 110) => seg([{ x: x - w / 2, y }, { x: x + w / 2, y }], 12),
+      x1: (x, y, s = 50) => seg([{ x: x - s / 2, y: y - s / 2 }, { x: x + s / 2, y: y + s / 2 }], 10), x2: (x, y, s = 50) => seg([{ x: x + s / 2, y: y - s / 2 }, { x: x - s / 2, y: y + s / 2 }], 10),
+      flick: (d, dx, dy) => seg([{ x: d.x, y: d.y }, { x: d.x + dx, y: d.y + dy }]),
+      bow: (d, L, side) => Array.from({ length: 13 }, (_, i) => ({ x: d.x - Math.sin(Math.PI * i / 12) * 0.32 * L * side, y: d.y - L * i / 12 })),   // the guide's curved flick
+      until: (f, sec) => { for (let t = 0; t < sec && !f(); t += 1 / 30) LF.step(1 / 30, 30); return !!f(); },
+      hits: s => LF.G.log.filter(e => e.type === 'hit' && e.target === s).length,
+      coach: () => document.getElementById('coach').hidden ? '' : document.getElementById('coachT').textContent
+    };
+    LF.manual(true);
+  });
+  return { context, page, errors };
+}
+const E = (page, fn, arg) => page.evaluate(fn, arg);
+const FULL = 250;
+
+// ---------- 1. game 1's lessons: a star, a curved star, a wall; health carries on into the match ----------
+{
+  const { page, context, errors } = await open();
+  const a = await E(page, () => ({ step: LF.T.step, mode: LF.T.mode, hp: [LF.G.p.hp, LF.G.b.hp] }));
+  check('a first visit starts the star lesson', a.mode === 'tut' && a.step === 'spear' && a.hp[0] === 250 && a.hp[1] === 250, a);
+  check('a swipe reads as a wall and a ^ as a star (sanity)', await E(page, () => LF.gesture(TT.swipe(200, LF.H * 0.75), 'p').card === 'wall' && LF.gesture(TT.hat(200, LF.H * 0.75), 'p').card === 'spear'));
+
+  const w = await E(page, () => { LF.release(TT.swipe(200, LF.H * 0.75)); return { walls: LF.G.p.walls.length, coach: TT.coach() }; });
+  check('the star lesson makes only stars: a swipe raises no wall, and the guide says what to draw', w.walls === 0 && /Draw \^ for a star/.test(w.coach), w);
+
+  const s1 = await E(page, () => {
+    LF.release(TT.hat(200, LF.H * 0.75)); const d = LF.stars('p')[0]; if (!d) return { star: false };
+    LF.flickStar(TT.flick(d, 0, -90));
+    const hit = TT.until(() => TT.hits('b') > 0, 8);
+    const hp = LF.G.b.hp; TT.until(() => LF.T.step !== 'spear', 4);
+    return { star: true, hit, hp, step: LF.T.step, after: LF.G.b.hp, walls: LF.G.b.walls.length, coach: TT.coach() };
+  });
+  check('a thrown star hits: 250 → 200', s1.star && s1.hit && s1.hp === 200, s1);
+  check('next: the curve lesson, their wall in the way, and the damage stays (200, not refilled)', s1.step === 'curve' && s1.after === 200 && s1.walls === 1 && /wall/i.test(s1.coach), s1);
+
+  const c1 = await E(page, () => {
+    LF.release(TT.hat(200, LF.H * 0.75)); const d = LF.stars('p')[0], hint = LF.T.hint && LF.T.hint.kind, coach = TT.coach();
+    LF.flickStar(TT.flick(d, 0, -90));
+    const blocked = TT.until(() => LF.G.log.some(e => e.type === 'block' && e.own === 'b'), 8), w = LF.G.b.walls[0];
+    return { hint, coach, blocked, hp: LF.G.b.hp, wall: w && w.hp === w.max, after: TT.coach(), again: LF.T.hint && LF.T.hint.kind };
+  });
+  check('with a star waiting, the guide shows a bowed flick', c1.hint === 'curve' && /curve/i.test(c1.coach), c1);
+  check('a straight throw is blocked by their wall: no damage, the wall stays whole, and the guide says to bow it', c1.blocked && c1.hp === 200 && c1.wall && /Curve/.test(c1.after) && c1.again === 'spear', c1);
+
+  const c2 = await E(page, () => {
+    LF.release(TT.hat(200, LF.H * 0.75)); const d = LF.stars('p')[0];
+    LF.flickStar(TT.bow(d, 0.24 * LF.H, 1));
+    const cv = !!d.cv, n = TT.hits('b'), blocks = LF.G.log.filter(e => e.type === 'block').length;
+    const hit = TT.until(() => TT.hits('b') > n, 10), hp = LF.G.b.hp, coach = TT.coach();
+    const passed = LF.G.log.filter(e => e.type === 'block').length === blocks;
+    TT.until(() => LF.T.step !== 'curve', 4);
+    return { cv, hit, passed, hp, coach, step: LF.T.step, after: LF.G.b.hp };
+  });
+  check('the bowed flick (as the guide draws it) curves round the wall and hits: 200 → 150', c2.cv && c2.hit && c2.passed && c2.hp === 150 && /Round the wall/.test(c2.coach), c2);
+  check('next: the wall lesson, still at 150', c2.step === 'wall' && c2.after === 150, c2);
+
+  const w1 = await E(page, () => { LF.release(TT.hat(200, LF.H * 0.75)); return { stars: LF.stars('p').length, coach: TT.coach() }; });
+  check('the wall lesson makes only walls: a ^ makes no star', w1.stars === 0 && /Swipe sideways for a wall/.test(w1.coach), w1);
+  const w2 = await E(page, () => {
+    const came = TT.until(() => LF.T.lane, 8); if (!came) return { came };
+    TT.until(() => LF.T.lane.y > LF.H * 0.45, 8);
+    LF.release(TT.swipe(LF.T.lane.x, LF.H * 0.7));
+    const blocked = TT.until(() => LF.G.log.some(e => e.type === 'block' && e.own === 'p'), 8);
+    TT.until(() => LF.T.step !== 'wall', 4);
+    return { came, blocked, step: LF.T.step, hp: [LF.G.p.hp, LF.G.b.hp] };
+  });
+  check('their star blocked: on to the match', w2.came && w2.blocked && w2.step === 'match', w2);
+  check('the match starts with the lessons\' damage: the bot on 150, you on 250', w2.hp && w2.hp[0] === 250 && w2.hp[1] === 150, w2);
+
+  const r = await E(page, () => {
+    LF.prog.hurt('p', 999); TT.until(() => !document.getElementById('over').hidden, 4);
+    const btn = document.getElementById('rematch').textContent; document.getElementById('rematch').click();
+    return { btn, step: LF.T.step, hp: [LF.G.p.hp, LF.G.b.hp] };
+  });
+  check('a lost match, retried, starts over at full health', r.btn === 'Retry match' && r.step === 'match' && r.hp[0] === FULL && r.hp[1] === FULL, r);
+  check('lessons: no page errors', errors.length === 0, errors.join(' | '));
+  await context.close();
+}
+
+// ---------- 2. game 2's lesson: the crawler eats the wall, time stops until you throw, their wall melts in the acid ----------
+{
+  const { page, context, errors } = await open();
+  const a = await E(page, () => { LF.tutGo('crawl'); LF.G.b.hp = 230; LF.G.p.hp = 240; LF.release(TT.hat(120, LF.H * 0.72)); return { step: LF.T.step, stars: LF.stars('p').length, walls: LF.G.b.walls.length, coach: TT.coach() }; });
+  check('game 2\'s lesson: two walls of theirs; a ^ makes no star yet', a.step === 'crawl' && a.walls === 2 && a.stars === 0 && /Draw an X for a crawler/.test(a.coach), a);
+  const b = await E(page, () => {
+    LF.release(TT.x1(120, LF.H * 0.72)); LF.release(TT.x2(120, LF.H * 0.72));
+    const sent = LF.G.crawlers.length === 1;
+    const ate = TT.until(() => LF.T.gap != null, 20);
+    return { sent, ate, freeze: LF.T.freeze, acids: LF.G.acids.length, coach: TT.coach() };
+  });
+  check('an X sends a crawler, which eats the wall', b.sent && b.ate && b.acids === 1, b);
+  check('the moment it does, time stops and the guide asks for a star through the gap', b.freeze && /Time stopped/.test(b.coach), b);
+  const c = await E(page, () => {
+    const A = LF.G.acids[0], t0 = A.t, w0 = LF.G.b.walls.map(w => w.hp).join();
+    LF.step(2, 30);
+    const still = A.t === t0 && LF.G.b.walls.map(w => w.hp).join() === w0 && LF.T.freeze;
+    LF.release(TT.swipe(200, LF.H * 0.75));
+    const noWall = LF.G.p.walls.length === 0;
+    LF.release(TT.hat(LF.T.gap, LF.H * 0.76)); const d = LF.stars('p')[0];
+    const staged = !!d && LF.T.freeze, hint = LF.T.hint && LF.T.hint.kind;
+    return { still, noWall, staged, hint, acidLeft: +(A.zone - A.t).toFixed(2) };
+  });
+  check('while time is stopped the acid doesn\'t fade and nothing moves', c.still, c);
+  check('...a swipe still makes no wall, and you can draw the star (the guide shows the flick)', c.noWall && c.staged && c.hint === 'flick', c);
+  const d = await E(page, () => {
+    const hp = LF.G.b.hp, d = LF.stars('p')[0], theirs = () => LF.G.log.filter(e => e.type === 'wall' && e.own === 'b'), n0 = theirs().length;   // (the lesson's own two walls are logged already)
+    LF.flickStar(TT.flick(d, 0, -90));
+    const runs = !LF.T.freeze;
+    const tried = TT.until(() => theirs().length > n0, 3), wl = theirs()[n0];
+    const melt = TT.coach(), standing = LF.G.b.walls.length;
+    const hit = TT.until(() => LF.G.b.hp < hp, 8), after = LF.G.b.hp, coach = TT.coach();
+    TT.until(() => LF.T.step !== 'crawl', 4);
+    return { runs, tried, dissolved: !!(wl && wl.dissolved), melt, standing, hit, hp, after, coach, step: LF.T.step, end: [LF.G.p.hp, LF.G.b.hp] };
+  });
+  check('the throw starts time again', d.runs, d);
+  check('their bot tries to wall off the gap, in the acid, and the wall melts at once', d.tried && d.dissolved && d.standing === 1 && /melted/i.test(d.melt), d);
+  check('the star goes through the gap and hits (−50)', d.hit && d.after === d.hp - 50 && /acid/i.test(d.coach), d);
+  check('on to game 2\'s match, health as the lesson left it (you 240, the bot 180)', d.step === 'match2' && d.end[0] === 240 && d.end[1] === 180, d);
+  check('game 2: no page errors', errors.length === 0, errors.join(' | '));
+  await context.close();
+}
+
+// ---------- 3. games 3 and 4: the hand lesson takes only a U, the laser lesson only an L ----------
+{
+  const { page, context, errors } = await open();
+  const r = await E(page, () => {
+    const y = LF.H * 0.72, U = Array.from({ length: 15 }, (_, i) => { const a = Math.PI * i / 14; return { x: 200 - Math.cos(a) * 30, y: y - 30 + Math.sin(a) * 55 }; });
+    const L = [{ x: 180, y: y - 30 }, { x: 180, y: y + 25 }, { x: 230, y: y + 25 }].flatMap((p, i, a) => i ? Array.from({ length: 8 }, (_, k) => ({ x: a[i - 1].x + (p.x - a[i - 1].x) * (k + 1) / 8, y: a[i - 1].y + (p.y - a[i - 1].y) * (k + 1) / 8 })) : [p]);
+    const sane = LF.gesture(U, 'p').card === 'hand' && LF.gesture(L, 'p').card === 'laser';
+    LF.tutGo('hand'); LF.release(TT.hat(200, y)); const h0 = { stars: LF.stars('p').length, coach: TT.coach() };
+    LF.release(U); const h1 = LF.G.hands.length;
+    LF.tutGo('laser'); LF.release(TT.swipe(200, y)); const l0 = { walls: LF.G.p.walls.length, coach: TT.coach() };
+    LF.release(U); const l1 = LF.G.hands.length;
+    LF.release(L); const l2 = LF.G.lasers.filter(c => c.own === 'p').length;
+    return { sane, h0, h1, l0, l1, l2 };
+  });
+  check('a U reads as a hand and an L as a laser (sanity)', r.sane, r);
+  check('the hand lesson: a ^ makes no star, a U makes the hand', r.h0.stars === 0 && /Draw a U for a hand/.test(r.h0.coach) && r.h1 === 1, r);
+  check('the laser lesson: no wall, no hand; an L makes the cannon', r.l0.walls === 0 && /Draw an L for a laser/.test(r.l0.coach) && r.l1 === 0 && r.l2 === 1, r);
+  check('games 3 and 4: no page errors', errors.length === 0, errors.join(' | '));
+  await context.close();
+}
+
+// ---------- 4. coins: a save from before training chests held coins gets the ones it opened, once ----------
+{
+  const UP = { v: 8, step: 'upgrade', got: true, won: 1, opened: 1, chest: 0, old: false,
+    mats: { Na: 2, Cl: 2, Si: 2, O: 4, H: 1, F: 1, C: 0, Ag: 0, Li: 0 }, lvl: { spear: 1, wall: 1 }, own: { spear: 1, wall: 1 }, bp: { crawler: 1 } };
+  const { page, context, errors } = await open(UP);
+  const a = await E(page, () => ({ coins: LFProgress.coins(), cp: LF.ob.cp, step: LF.ob.step, cost: LF.prog.upCoins('spear') }));
+  check('an old save on its first upgrade is paid its chest\'s 100 coins, and the upgrade costs 50', a.coins === 100 && a.cp === 1 && a.step === 'upgrade' && a.cost === 50, a);
+  await page.reload(); await page.waitForFunction(() => window.LF && window.LF.G); await page.waitForTimeout(200);
+  check('...only once: a reload pays nothing more', await E(page, () => LFProgress.coins() === 100 && LF.ob.cp === 1));
+  check('coins: no page errors', errors.length === 0, errors.join(' | '));
+  await context.close();
+}
+
+await browser.close();
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
