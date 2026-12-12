@@ -1,0 +1,50 @@
+# Every push to main becomes the iPhone app's game: this builds the app's web bundle (tools/app/build-web.mjs) and
+# publishes it, with a manifest pointing at it, on the "app-web" release. The app checks that manifest when it opens
+# and when you come back to it, and switches to the newer game (see js/app/native.js). The site itself still deploys
+# from main as before; this only adds the app's copy. Native changes (ios/, plugins) still need `npm run ios:ship`.
+name: App web bundle
+
+on:
+  push:
+    branches: [main]
+    paths: ['index.html', 'js/**', 'css/**', 'tools/app/**', '.github/workflows/app-web.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: app-web
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: app-web
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Build the bundle and its manifest
+        run: |
+          short="${GITHUB_SHA::12}"
+          url="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/web-${short}.zip"
+          node tools/app/build-web.mjs --out dist/app --zip "dist/web-${short}.zip" --manifest dist/manifest.json --url "$url"
+          cat dist/manifest.json
+
+      - name: Publish on the app-web release
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --prerelease --target "$GITHUB_SHA" \
+            --title "App web bundle" --notes "The iPhone app's copy of the game, rebuilt from every push to main. The app reads manifest.json here; nothing to download by hand."
+          gh release upload "$TAG" dist/web-*.zip --clobber
+          gh release upload "$TAG" dist/manifest.json --clobber
+          # keep the last 6 bundles (an app that's mid-download keeps working), delete older ones
+          gh release view "$TAG" --json assets --jq '.assets | map(select(.name | startswith("web-"))) | sort_by(.createdAt) | reverse | .[6:] | .[].name' \
+            | while read -r old; do gh release delete-asset "$TAG" "$old" --yes; done

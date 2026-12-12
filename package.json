@@ -1,0 +1,27 @@
+{
+  "name": "lab-fighters",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Lab Fighters: the web game, its iPhone app (Capacitor) and its matchmaking server (Cloudflare Worker)",
+  "type": "module",
+  "scripts": {
+    "web": "node tools/app/build-web.mjs",
+    "ios:sync": "node tools/app/build-web.mjs && cap sync ios",
+    "ios:ship": "node tools/app/ship-ios.mjs",
+    "server:dev": "wrangler dev --config server/wrangler.jsonc",
+    "server:deploy": "wrangler deploy --config server/wrangler.jsonc",
+    "test:online": "node tests/online.test.mjs"
+  },
+  "dependencies": {
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.2.0",
+    "@capgo/capacitor-updater": "^9.1.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.2.0",
+    "wrangler": "^4.173.1",
+    "ws": "^8.23.2"
+  }
+}

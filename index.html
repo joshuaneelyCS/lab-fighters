@@ -728,6 +728,7 @@ glow: ['data:image/webp;base64,UklGRuoXAABXRUJQVlA4IN4XAADQ7QCdASpAA0ADPm02m0mkI
 <script src="js/core/rewards.js?v=1"></script>
 <script src="js/core/botskill.js?v=1"></script>
 <script src="js/core/matchmaking.js?v=1"></script>
+<script src="js/net/online.js?v=1"></script>
 <script src="js/core/ranked.js?v=1"></script>
 <script src="js/progress.js?v=1"></script>
 <script src="js/ui/common.js?v=1"></script>
@@ -2601,6 +2602,7 @@ function showOver() {
   if (RK) {                         // a ranked match: settled once (saved), then the results
     const m = RK, w = G.winner; RK = null;
     const rec = LFProgress.endMatch(m.id, w === 'p' ? 'win' : w === 'b' ? 'loss' : 'draw');
+    if (m.opp.live) onlineLeave(1500);   // online: a moment more, so the other phone sees the knockout too
     if (rec) LFUI.results.show(rec); else goHome();
     return;
   }
@@ -2981,7 +2983,7 @@ function nameOf(p) {
   if (!p) return 'Your friend';
   if (p.isMe) return 'Your other screen';
   const l = lfOf(p), typed = l ? cleanName(l.name) : '';
-  return (p.by && net.names[p.by]) || typed || (net.mode === 'link' ? 'Your friend' : 'Player ' + String(p.peer || '').slice(-3).toUpperCase());
+  return (p.by && net.names[p.by]) || typed || (net.mode === 'online' ? net.oppName || 'Your opponent' : net.mode === 'link' ? 'Your friend' : 'Player ' + String(p.peer || '').slice(-3).toUpperCase());
 }
 async function names(ids) {
   try { const ps = await net.user.profiles(ids); for (const id of ids) net.names[id] = (ps && ps[id] && ps[id].name) || ''; } catch (err) {}
@@ -3007,7 +3009,7 @@ function bannerCards() {            // the banner names the cards you can use ri
 function duelBanner(on) {
   const b = $('banner');
   if (!on) { b.innerHTML = banner0; return; }
-  b.querySelector('small').textContent = 'Live duel'; b.querySelector('strong').textContent = 'You vs ' + net.foe; b.querySelector('em').textContent = 'Get ready…';
+  b.querySelector('small').textContent = net.mode === 'online' ? 'Ranked · online' : 'Live duel'; b.querySelector('strong').textContent = 'You vs ' + net.foe; b.querySelector('em').textContent = 'Get ready…';
 }
 function duelBtn() {
   const b = $('duel'), sure = net.role && performance.now() - net.sure < 3000;
@@ -3028,13 +3030,15 @@ function startDuel(p) {
 }
 function startRound(r) { net.r = r; net.evs = []; net.again = -1; reset(); G.phase = 'wait'; G.wait = 2.4; duelBanner(true); lobbyPres(); }
 function endDuel(msg) {
-  if (!net.role) return;
+  if (!net.role) return onlineDrop();
+  if (net.mode === 'online' && RK && RK.opp.live && G.phase !== 'over') return onlineSettle(msg === 'You left the duel' ? 'loss' : 'draw', msg);   // a ranked match cut short
   Object.assign(net, {role: null, vs: null, asked: null, again: -1, foeInk: [], out: [], goneAt: 0, sure: 0, foeLv: null});
   pres({g: null}); lobbyPres();
   setFoe(null); duelBanner(false); duelBtn();
   reset();
   if (msg) G.texts.push({x: C.W / 2, y: H * 0.68, s: msg, color: '#334155', size: 20, t: 0, life: 2.8});
   if (net.mode === 'link') linkDrop(msg === 'You left the duel');
+  else if (net.mode === 'online') { onlineDrop(); G.phase = 'over'; }   // (its results are showing: no bot takes over the board)
 }
 function overUI() {               // after a duel round: who wants a rematch
   if (!net.role || $('over').hidden) return;
@@ -3064,7 +3068,7 @@ function onRoom() {               // someone arrived, left or changed their pres
       overUI();
     }
   } else {
-    if (net.mode === 'link' && !net.asked && net.others[0]) { net.asked = net.others[0].peer; net.askN++; lobbyPres(); }   // whoever opened your link came to duel
+    if ((net.mode === 'link' || net.mode === 'online') && !net.asked && net.others[0]) { net.asked = net.others[0].peer; net.askN++; lobbyPres(); }   // whoever opened your link (or was matched with you online) came to duel
     if (net.asked) {
     const t = by.get(net.asked), l = lfOf(t);
     if (!t) { net.asked = null; lobbyPres(); }
@@ -3176,7 +3180,7 @@ function linkRoom(conn, me) {      // the duel link, with the same calls as Clau
   };
 }
 function lnNote(t) { $('lnN').textContent = t || ''; }
-const linkUrl = () => location.origin + location.pathname + '?duel=' + LK.code;
+const linkUrl = () => ((window.LF_APP && LF_APP.site) || location.origin + location.pathname) + '?duel=' + LK.code;   // in the iPhone app: the website, which your friend can open
 function linkSheet() {             // invite (or join) screen
   const joining = !!joinCode && !LK.host, waiting = LK.host && LK.state === 'waiting';
   $('lnT').textContent = joining ? 'You’re invited to a duel' : 'Duel a friend';
@@ -4380,11 +4384,55 @@ function startRanked(opp) {         // the versus screen is done: into the arena
   arenaMode(null);
   const id = LFProgress.startMatch(opp);
   RK = {id, opp};
+  $('foeTag').textContent = opp.live ? 'LIVE' : 'AI';
+  if (opp.live) return startOnline(opp);
   G.bot.deck = Object.assign({crawler: false, hand: false, ball: false, laser: false, mirror: false, bear: false, battery: false}, opp.deck);
   G.b.lv = Object.assign({}, G.b.lv, opp.levels); G.bot.sk = opp.skill;
   G.bot.next = Math.max(G.bot.next, 1.2 + opp.skill.gap0 * 0.4);
   foeName(opp.name); $('foeTag').hidden = false; $('foeRp').hidden = false; $('foeRp').textContent = opp.rp + ' RP';
   hud(); slotUI(true);
+}
+// A ranked match against a real player (js/net/online.js found one searching): a live duel in the server's room, the
+// phone that searched first hosting, as in a link duel; settled like any ranked match. Cut short it still counts: a win
+// when they leave or drop for good, a defeat when you leave, a draw when your own connection gives out or they're gone
+// before it starts.
+function startOnline(opp) {
+  const room = opp.live.room;
+  if (net.mode === 'online' && net.room !== room) onlineDrop();
+  Object.assign(net, {room, mode: 'online', state0: net.state, state: 'on', up: true, others: [], me: null, asked: null, oppName: opp.name});
+  room.onConnection(c => { if (net.room === room) net.up = c; });
+  room.onPeers(onRoom);
+  room.onGone(why => { if (net.room === room) onlineGone(why); });
+  setFoe(opp.name); $('foeTag').hidden = false; $('foeRp').hidden = false; $('foeRp').textContent = opp.rp + ' RP';
+  G.phase = 'wait'; duelBanner(true);   // the board waits for the other phone (no bot meanwhile)
+  lobbyPres();
+  setTimeout(() => { if (net.room === room && !net.role) onlineGone('lost'); }, 15000);   // they never turned up
+}
+function onlineSettle(result, note) {
+  const m = RK; RK = null; drawing = null;
+  const rec = LFProgress.endMatch(m.id, result, {abandoned: result === 'loss'});
+  endDuel(null);                    // out of the room: the server tells the other phone
+  G.winner = result === 'win' ? 'p' : result === 'loss' ? 'b' : 'draw';
+  if (note) toast(note);
+  sfx(result === 'win' ? 'win' : 'lose');
+  if (rec) LFUI.results.show(rec); else goHome();
+}
+function onlineGone(why) {          // the server says the other phone left, or dropped and didn't come back
+  if (RK && RK.opp.live && G.phase !== 'over') {
+    const started = !!net.role && G.phase !== 'wait';
+    return onlineSettle(started ? 'win' : 'draw', net.oppName + (why === 'lost' ? ' lost their connection' : ' left the match') + (started ? ': you win' : ''));
+  }
+  endDuel(null);
+}
+function onlineLeave(ms) {          // after a finished online match: out of its room
+  const room = net.room;
+  setTimeout(() => { if (net.mode === 'online' && net.room === room) endDuel(null); }, ms);
+}
+function onlineDrop() {
+  if (net.mode !== 'online') return;
+  const room = net.room;
+  Object.assign(net, {room: null, mode: null, others: [], me: null, asked: null, up: false, state: net.state0 || 'link'});
+  if (room) room.close();
 }
 function practice() {               // a friendly battle: no Research Points, no coins
   const sk = LFProgress.tutorialDone() ? LFBotSkill.forPlayer(LFProgress.pro.rp, 'balanced', 99) : LFBotSkill.training(Math.min(5, ob.opened + 1));
@@ -4655,11 +4703,12 @@ const HOME = {
 };
 const cardIcon = (card, cls = '') => `<span class="card-ic ${card} ${cls}">${hexFace(card)}</span>`;   // a tiny copy of the card's hexagon face
 function goHome() {
-  if (net.role) return;             // never out of a live duel
+  if (net.role && net.mode !== 'online') return;   // never out of a live duel (an online ranked one is settled, then left)
   if (RK) {                         // leaving a ranked match some other way: settled now (a match that hadn't finished counts as a defeat)
     const m = RK, w = G.phase !== 'play' && G.winner; RK = null;
     LFProgress.endMatch(m.id, w === 'p' ? 'win' : w === 'b' ? 'loss' : w === 'draw' ? 'draw' : 'loss', {abandoned: !w});
   }
+  if (net.mode === 'online') endDuel(null);
   T.mode = null; T.endAct = null; T.lane = null; T.replay = false; coach(null); $('app').classList.remove('tut');
   $('over').hidden = true;
   showScr('home');
@@ -5201,10 +5250,11 @@ $('hmBattle').addEventListener('click', () => { unlockAudio(); practice(); });
 $('homeB').addEventListener('click', async () => {
   if (RK && G.phase === 'ko') return;   // the knockout is in: its results are a moment away
   if (RK && G.phase === 'play') {   // leaving a ranked match is a defeat: ask first (the game waits)
-    holdSim = true;
+    holdSim = !RK.opp.live;         // (a live match can't wait: the other player is still playing)
     const yes = await LFUI.confirm({title: 'Leave this ranked match?', text: 'Leaving counts as a defeat.', yes: 'Leave match', no: 'Keep playing', tone: 'orange'});
     holdSim = false;
     if (!yes || !RK || G.phase !== 'play') return;
+    if (RK.opp.live) return onlineSettle('loss');
     const m = RK; RK = null; G.phase = 'over'; G.bot.pen = null; drawing = null;
     const rec = LFProgress.endMatch(m.id, 'loss', {abandoned: true});
     sfx('lose');
@@ -5724,6 +5774,7 @@ function start(data) {
   window.claude?.hot?.snapshot?.(() => ({rec, muted}));
   requestAnimationFrame(t => { last = t; frame(t); });
   initNet(); boot();
+  if (window.LFOnline) LFOnline.start();   // Battle looks for real players online (when js/config.js names a server)
   LOAD.ready([STARPIC, WALLPIC, CRAWLPIC, HANDPIC, BALLPIC, BEARPIC, BOMB, HANDS, BEARS, HOMEPIC, BUGPIC]);   // the loading bar's last stretch
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});

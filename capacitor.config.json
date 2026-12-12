@@ -1,0 +1,28 @@
+{
+  "appId": "com.joshuaneely.labfighters",
+  "appName": "Lab Fighters",
+  "webDir": "dist/app",
+  "backgroundColor": "#eef2f3",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "backgroundColor": "#eef2f3",
+    "allowsLinkPreview": false,
+    "preferredContentMode": "mobile",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "CapacitorUpdater": {
+      "autoUpdate": false,
+      "statsUrl": "",
+      "appReadyTimeout": 15000,
+      "resetWhenUpdate": true,
+      "autoDeletePrevious": true,
+      "autoDeleteFailed": true
+    },
+    "SystemBars": {
+      "hidden": true,
+      "style": "LIGHT"
+    }
+  }
+}

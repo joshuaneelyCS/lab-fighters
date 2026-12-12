@@ -133,7 +133,7 @@ async function resultsHome(page) {
   // the opponent
   await page.click('#hub [data-act="battle"]');
   await page.waitForSelector('#vs', { timeout: 6000 });
-  const opp = await page.evaluate(() => { const v = document.getElementById('vs'); return { ai: !!v.querySelector('.aitag'), rp: +(v.textContent.match(/(\d+) RP/) || [])[1] }; });
+  const opp = await page.evaluate(() => { const v = document.getElementById('vs'); return { ai: !!v.querySelector('.aitag'), rp: +(v.querySelector('.half.top small').textContent.match(/(\d+) RP/) || [])[1] }; });   // (the RP line alone: a name can end in digits)
   check('the versus screen names an AI opponent near your rating', opp.ai && Math.abs(opp.rp - 0) <= 75, JSON.stringify(opp));
   await shot(page, 'p04-versus');
   await page.waitForTimeout(600); await page.click('#vs');

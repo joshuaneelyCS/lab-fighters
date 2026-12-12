@@ -3,3 +3,9 @@ source_assets/
 
 # per-session git worktrees
 .claude/worktrees/
+
+# the app: npm packages and built web bundles
+node_modules/
+dist/
+# the matchmaking server's local state (wrangler dev)
+.wrangler/

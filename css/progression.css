@@ -439,3 +439,8 @@
 @media (prefers-reduced-motion:reduce){
   .hbattle::before,.lbar i::after,#mm .sweep,#mm .blip,#mm .core svg,.hub-alert,.rnode.ready .dot{animation:none}
 }
+
+/* playing people online: the LIVE tag on a real opponent, and who's online while searching */
+.aitag.live{background:#22c55e2e;color:#15803d}
+.aitag.dk.live{background:#22c55e40;color:#bbf7d0}
+#mm .mm-on{margin:6px 0 0;min-height:1.2em;font:600 13px/1.2 Barlow,system-ui,sans-serif;color:#9fc3cf;letter-spacing:.01em}

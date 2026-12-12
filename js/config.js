@@ -80,6 +80,12 @@ window.LF_CONFIG = (() => {
     extras: {1: 0.45, 2: 0.6, 3: 0.75, 4: 0.85, 5: 0.95}
   };
 
+  // ---------- playing people online ----------
+  // Battle looks for a real player first (js/net/online.js), then plays a bot. url: the matchmaking server (server/, a
+  // Cloudflare Worker); null: bots only. wait: seconds to look when someone else has the game open; alone: when nobody
+  // else does (someone may still open it and tap Battle meanwhile). connect: seconds allowed to reach the server.
+  const online = {url: 'wss://lab-fighters.lab-fighters.workers.dev/ws', wait: 8, alone: 2, connect: 2.5, debug: false};
+
   // ---------- bot difficulty ----------
   // Bots obey the same rules as you: same cards, cooldowns, damage and health. Only how well they play changes:
   // react: seconds before they notice something you did; pen: how slowly they draw (1 = the standard bot); block: chance to wall
@@ -146,7 +152,7 @@ window.LF_CONFIG = (() => {
 
   return {
     save: {key: 'labfighters', version: 2, history: 20, settled: 60},
-    labs, rating, coins, upgradeCoins, upgradeCoinsInTraining, cases, bundles, milestones, shop, matchmaking,
+    labs, rating, coins, upgradeCoins, upgradeCoinsInTraining, cases, bundles, milestones, shop, matchmaking, online,
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityOdds, training},
     names, icons,
     // developer tools: off unless the URL says ?dev=1 (remembered until ?dev=0), or the page is served from this computer

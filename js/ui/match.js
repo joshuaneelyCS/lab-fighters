@@ -2,9 +2,9 @@
 // lost), then the versus screen, then the arena. The service can be a real one later; this screen doesn't change.
 LFUI.add('match', (() => {
   const U = LFUI;
-  let busy = false, job = null, ov = null, tick = 0, scanT = 0;
+  let busy = false, job = null, ov = null, tick = 0, scanT = 0, offStat = null;
   function close(el) { if (!el) return; el.classList.add('out'); setTimeout(() => el.remove(), 300); }
-  function stop() { clearInterval(tick); clearInterval(scanT); tick = scanT = 0; }
+  function stop() { clearInterval(tick); clearInterval(scanT); tick = scanT = 0; if (offStat) { offStat(); offStat = null; } }
   function start() {
     if (busy || U.busy()) return false;
     busy = true;
@@ -13,7 +13,7 @@ LFUI.add('match', (() => {
     ov = U.el(`<div class="ov in" id="mm" role="dialog" aria-modal="true" aria-labelledby="mmT">
       <div class="grid"></div>
       <div class="wrap">
-        <div><h2 id="mmT"><span class="mm-h">Finding Opponent</span><span class="dots"></span></h2><p class="mm-sub">Scanning Lab ${lab.n} for researchers near ${U.fmt(p.rp)} RP</p></div>
+        <div><h2 id="mmT"><span class="mm-h">Finding Opponent</span><span class="dots"></span></h2><p class="mm-sub">Scanning Lab ${lab.n} for researchers near ${U.fmt(p.rp)} RP</p><p class="mm-on" aria-live="polite"></p></div>
         <div class="scan" aria-hidden="true"><span class="rg"></span><span class="rg"></span><span class="rg"></span><span class="cross"></span><span class="sweep"></span>${blips}<span class="core">${U.ic('rp')}</span></div>
         <div class="bot">
           <div class="me">${U.picon(p.icon, 'sm')}<div>${U.esc(H.name || 'Researcher')}<small>${U.fmt(p.rp)} RP · Lab ${lab.n}</small></div></div>
@@ -22,7 +22,13 @@ LFUI.add('match', (() => {
         </div>
       </div></div>`);
     document.body.appendChild(ov);
-    const tEl = ov.querySelector('.mm-t');
+    const tEl = ov.querySelector('.mm-t'), onEl = ov.querySelector('.mm-on');
+    const online = () => {             // who else is online (js/net/online.js): a real player if one searches, else a bot
+      const O = window.LFOnline; if (!O || !O.up || !onEl) return;
+      const n = Math.max(0, O.stat.online - 1);
+      onEl.textContent = n ? `${n} other ${n === 1 ? 'researcher' : 'researchers'} online` : 'Nobody else online: a bot will step in';
+    };
+    online(); offStat = window.LFOnline ? LFOnline.onStat(online) : null;
     tick = setInterval(() => { const s = Math.floor((performance.now() - t0) / 1000); tEl.textContent = `0:${String(s).padStart(2, '0')}`; }, 250);
     H.sfx('scan'); scanT = setInterval(() => H.sfx('scan'), 1300);
     ov.querySelector('[data-act="cancel"]').addEventListener('click', cancel);
@@ -50,7 +56,7 @@ LFUI.add('match', (() => {
     const deck = ['spear', 'wall'].concat(['crawler', 'hand', 'ball', 'laser', 'mirror', 'bear'].filter(k => opp.deck[k]));
     const old = ov; ov = null; close(old);
     const vs = U.el(`<div class="ov in" id="vs" role="dialog" aria-modal="true" aria-label="${U.esc(opp.name)} versus you">
-      <div class="half top"><div class="grid"></div><div class="who">${U.picon(opp.icon, 'lg')}<b>${U.esc(opp.name)}</b><small>${U.fmt(opp.rp)} RP <span class="aitag dk" title="A computer opponent">AI</span></small><small class="style">${U.esc(P.label)} · ${U.esc(P.blurb)}</small><span class="vdeck">${deck.map(k => H.cardIcon(k)).join('')}</span></div></div>
+      <div class="half top"><div class="grid"></div><div class="who">${U.picon(opp.icon, 'lg')}<b>${U.esc(opp.name)}</b><small>${U.fmt(opp.rp)} RP ${opp.ai ? '<span class="aitag dk" title="A computer opponent">AI</span>' : '<span class="aitag dk live" title="A real player, online now">LIVE</span>'}</small><small class="style">${opp.ai ? U.esc(P.label) + ' · ' + U.esc(P.blurb) : 'Online now · a real player'}</small><span class="vdeck">${deck.map(k => H.cardIcon(k)).join('')}</span></div></div>
       <div class="half bot"><div class="grid"></div><div class="who">${U.picon(p.icon, 'lg')}<b>${U.esc(H.name || 'Researcher')}</b><small>${U.fmt(p.rp)} RP</small></div></div>
       <div class="badge" aria-hidden="true">VS</div><div class="flash"></div></div>`);
     document.body.appendChild(vs);

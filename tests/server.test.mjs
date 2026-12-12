@@ -1,0 +1,108 @@
+// The matchmaking server against its protocol (server/src/index.js): pairing, relaying, cancelling, leaving, a dropped
+// phone coming back, and a phone that never does. Runs against a local server: npm run server:dev, then
+// node tests/server.test.mjs [ws://127.0.0.1:8799/ws]   (or point it at the deployed one)
+import WebSocket from 'ws';
+
+const URL = process.argv[2] || 'ws://127.0.0.1:8799/ws';
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const id = () => Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 8);
+
+function phone(cid = id()) {
+  const ws = new WebSocket(URL), got = [], waits = [];
+  ws.on('message', d => { const s = String(d), m = s === 'pong' ? {t: 'pong'} : JSON.parse(s); got.push(m); for (const w of waits.slice()) if (w.f(m)) { waits.splice(waits.indexOf(w), 1); w.res(m); } });
+  const P = {
+    ws, cid, got,
+    ready: new Promise((res, rej) => { ws.on('open', res); ws.on('error', rej); }),
+    send: m => ws.send(typeof m === 'string' ? m : JSON.stringify(m)),
+    wait(t, ms = 3000) {
+      const f = typeof t === 'function' ? t : m => m.t === t;
+      const have = got.find(f); if (have) { got.splice(got.indexOf(have), 1); return Promise.resolve(have); }
+      return new Promise((res, rej) => { const w = {f, res: m => { got.splice(got.indexOf(m), 1); res(m); }}; waits.push(w); setTimeout(() => { if (waits.includes(w)) { waits.splice(waits.indexOf(w), 1); rej(new Error('timed out waiting for ' + (typeof t === 'string' ? t : 'a message'))); } }, ms); });
+    },
+    hi: (extra = {}) => P.send(Object.assign({t: 'hi', cid, proto: 1}, extra)),
+    close: () => ws.close()
+  };
+  return P;
+}
+const prof = (name, rp) => ({name, icon: 'flask', rp, lab: 1, levels: {spear: 2, wall: 1}, deck: {crawler: true}});
+
+try {
+  // 1. two phones searching are paired; the one that waited longer hosts ('a')
+  const A = phone(), B = phone();
+  await Promise.all([A.ready, B.ready]);
+  A.hi(); B.hi();
+  const sa = await A.wait('stat'); ok(sa.online >= 1, 'stat on hello');
+  A.send({t: 'find', prof: prof('Alice', 120)});
+  await A.wait('queued');
+  await sleep(50);
+  B.send({t: 'find', prof: prof('Bob', 140)});
+  const [ma, mb] = await Promise.all([A.wait('match'), B.wait('match')]);
+  ok(ma.me === 'a' && mb.me === 'b' && ma.peer === 'b' && mb.peer === 'a', 'sides: the first searcher is a');
+  ok(ma.mid === mb.mid, 'same match id');
+  ok(ma.foe.name === 'Bob' && mb.foe.name === 'Alice' && mb.foe.rp === 120 && mb.foe.deck.crawler === true, 'each gets the other\'s profile');
+
+  // 2. presence is relayed as is, both ways
+  A.send({t: 'p', p: {lf: {v: 1, ask: 'b'}, g: {ph: 'play', hp: [250, 240]}}});
+  const pb = await B.wait('p'); ok(pb.p.g.hp[1] === 240 && pb.p.lf.ask === 'b', 'host presence reaches the guest');
+  B.send({t: 'p', p: {lf: {v: 1, ask: 'a'}, g: {c: [[1, 0, 0, 10, 20]]}}});
+  const pa = await A.wait('p'); ok(pa.p.g.c[0][3] === 10, 'guest presence reaches the host');
+
+  // 3. ping is answered without the lobby
+  A.send('ping'); await A.wait('pong'); ok(true, 'pong');
+
+  // 4. a dropped phone comes back into its match
+  B.close();
+  await A.wait('away');
+  const B2 = phone(B.cid); await B2.ready;
+  B2.hi({mid: mb.mid, side: 'b', prof: prof('Bob', 140)});
+  const mr = await B2.wait('match'); ok(mr.resumed && mr.me === 'b' && mr.foe.name === 'Alice', 'resumed into the match');
+  await A.wait('back'); ok(true, 'host hears the guest is back');
+  A.send({t: 'p', p: {g: {n: 7}}});
+  ok((await B2.wait('p')).p.g.n === 7, 'relay works after resuming');
+
+  // 5. leaving: the other phone is told
+  B2.send({t: 'bye'});
+  const gone = await A.wait('gone'); ok(gone.why === 'left', 'gone: left');
+  A.send({t: 'p', p: {g: 1}}); await sleep(150); ok(!B2.got.some(m => m.t === 'p'), 'no relay after the match is over');
+
+  // 6. cancelling a search
+  const C = phone(); await C.ready; C.hi(); await C.wait('stat');
+  C.send({t: 'find', prof: prof('Cara', 0)}); await C.wait('queued');
+  C.send({t: 'cancel'}); await C.wait('cancelled'); ok(true, 'cancelled');
+  // ... and a phone that searched then cancelled is not matched
+  const D = phone(); await D.ready; D.hi(); await D.wait('stat');
+  D.send({t: 'find', prof: prof('Dan', 0)}); await D.wait('queued'); ok(true, 'cancelled phone is not paired');
+
+  // 7. the same player on two screens is never paired with itself
+  const E1 = phone('sameplayer01'), E2 = phone('sameplayer01'); await Promise.all([E1.ready, E2.ready]);
+  E1.hi(); E2.hi(); await E1.wait('stat'); await E2.wait('stat');
+  // D is still searching: E1 is paired with D, then E2 (same player as E1) waits
+  E1.send({t: 'find', prof: prof('Eve', 0)});
+  const me1 = await E1.wait('match'); ok(me1.foe.name === 'Dan', 'E1 meets Dan');
+  await D.wait('match');
+  E2.send({t: 'find', prof: prof('Eve', 0)}); await E2.wait('queued');
+  E1.send({t: 'bye'}); await D.wait('gone');
+  E1.send({t: 'find', prof: prof('Eve', 0)}); await E1.wait('queued');
+  await sleep(150); ok(!E2.got.some(m => m.t === 'match') && !E1.got.some(m => m.t === 'match'), 'never paired with yourself');
+  E2.send({t: 'cancel'}); E1.send({t: 'cancel'});
+
+  // 8. a different protocol version is refused
+  const F = phone(); await F.ready; F.send({t: 'hi', cid: F.cid, proto: 99}); await F.wait('stat');
+  F.send({t: 'find', prof: prof('Old', 0)}); const er = await F.wait('err'); ok(er.e === 'proto' && er.proto === 1, 'protocol mismatch refused');
+
+  // 9. a phone that drops and never comes back: the other one is told after the grace period
+  const G1 = phone(), G2 = phone(); await Promise.all([G1.ready, G2.ready]);
+  G1.hi(); G2.hi(); await G1.wait('stat'); await G2.wait('stat');
+  for (const P of [C, D]) P.close();
+  G1.send({t: 'find', prof: prof('Gus', 0)}); await G1.wait('queued');
+  G2.send({t: 'find', prof: prof('Gia', 0)}); await G1.wait('match'); await G2.wait('match');
+  G2.close();
+  await G1.wait('away');
+  const lost = await G1.wait('gone', 20000); ok(lost.why === 'lost', 'gone: lost after the grace period');
+
+  for (const P of [A, B2, E1, E2, F, G1]) P.close();
+} catch (err) { fail++; console.log('FAIL', err.message); }
+console.log(`${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

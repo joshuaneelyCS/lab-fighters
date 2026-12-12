@@ -1,0 +1,16 @@
+// Lab Fighters matchmaking server: a Cloudflare Worker and one Durable Object (the lobby).
+// Deploy: npm run server:deploy   (after `npx wrangler login` once). Local: npm run server:dev
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "lab-fighters",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "observability": {"enabled": true},
+  "durable_objects": {
+    "bindings": [{"name": "LOBBY", "class_name": "Lobby"}]
+  },
+  "migrations": [
+    {"tag": "v1", "new_sqlite_classes": ["Lobby"]}
+  ]
+}

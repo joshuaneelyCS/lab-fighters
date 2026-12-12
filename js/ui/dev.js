@@ -9,6 +9,7 @@ LFUI.add('dev', (() => {
       if (q === '1') localStorage.setItem(D().key, '1'); else if (q === '0') localStorage.removeItem(D().key);
       if (localStorage.getItem(D().key) === '1') return true;
     } catch (err) {}
+    if (window.LF_APP) return false;   // the iPhone app is served from "localhost" too, but it's for players (js/app/native.js has its own switch)
     return D().hosts.includes(location.hostname);
   }
   function init() {
