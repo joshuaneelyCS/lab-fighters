@@ -1,7 +1,8 @@
-// The Battle page once training is done: your profile, coins and rating along the top; your lab, its progress bar and
-// the next reward in the middle; the big BATTLE button at the bottom. Your rewards open from your robot (#botTap, which
-// shows a gift over its head when some are waiting); the lab card opens them too. Practice and Duel a friend are on the
-// Social tab (js/ui/social.js).
+// The Battle page once training is done, laid out like a game's home: two resource tubes along the top (your level
+// and XP, your credits with a + into the Shop), your nameplate under them (icon, name, lab, and your trophies in gold),
+// your robot in the middle, then the road to the next lab and a BATTLE button above the bar. Your rewards open from
+// your robot (#botTap, which shows a gift over its head when some are waiting) and from the lab road. Practice and
+// Duel a friend are on the Social tab (js/ui/social.js). Few words: pictures and numbers say it.
 LFUI.add('hub', (() => {
   const U = LFUI;
   let el = null, notice = null;
@@ -13,6 +14,7 @@ LFUI.add('hub', (() => {
       const a = b.dataset.act;
       if (a === 'profile') LFUI.profile.open();
       else if (a === 'road' || a === 'rewards') U.H.page('rewards');
+      else if (a === 'shop') U.H.page('shop');
       else if (a === 'battle') LFUI.match.start();
       else if (a === 'notice') { notice = null; render(); }
     });
@@ -21,32 +23,40 @@ LFUI.add('hub', (() => {
     if (!pr.next) return '';
     const p = LFProgress.pro;
     return LFMilestones.all().filter(m => m.kind === 'step' && m.rp > pr.from && m.rp < pr.to)
-      .map(m => `<span class="tk${p.best >= m.rp ? ' got' : ''}" style="left:calc(2px + (100% - 4px) * ${((m.rp - pr.from) / (pr.to - pr.from)).toFixed(4)})"></span>`).join('');
+      .map(m => `<span class="tk${p.best >= m.rp ? ' got' : ''}" style="left:calc(10px + (100% - 20px) * ${((m.rp - pr.from) / (pr.to - pr.from)).toFixed(4)})"></span>`).join('');
   }
+  const short = name => name.replace(/ Laboratory$/, ' Lab');
+  const hex = (L, cls = '') => `<span class="lbadge ${cls}" style="${U.labVars(L)}"><small>Lab</small> <b>${L.n}</b></span>`;
   function render() {
     if (!el) return;
-    const p = LFProgress.pro, H = U.H, pr = LFLabs.progress(p.rp), lab = pr.lab, nx = LFMilestones.next(p);
+    const p = LFProgress.pro, H = U.H, pr = LFLabs.progress(p.rp), lab = pr.lab, L = LFProgress.level(), name = H.name || 'Researcher';
     const n = LFProgress.takeNotice(); if (n) notice = n;
     const pg = U.$('pgHome'); pg.style.setProperty('--lt', lab.tint); pg.style.setProperty('--lg', lab.glow); pg.classList.toggle('tint', lab.n > 1);
-    const d = nx && LFMilestones.describe(nx.reward);
     el.innerHTML = `
       <div class="hub-top">
-        <button class="pfbtn" type="button" data-act="profile" aria-label="Your profile, level ${LFProgress.level().level}"><span class="lvwrap">${U.picon(p.icon)}${LFUI.level.badge()}</span><span class="tx"><b>${U.esc(H.name || 'Researcher')}</b><small>Lab ${lab.n} · <span data-rp><b>${U.fmt(p.rp)}</b></span> RP</small>${LFUI.level.bar()}</span></button>
-        <div class="hub-cur">${U.coinChip('dark')}</div>
+        <div class="hub-res">
+          <button class="tube lv pfbtn" type="button" data-act="profile" aria-label="Your profile, level ${L.level}">
+            <span class="lvhx" data-lv aria-hidden="true">${L.level}</span>
+            <span class="tube-in">${LFUI.level.bar('tb', L)}<b>${L.max ? 'MAX' : `${U.fmt(L.into)}/${U.fmt(L.span)}`}</b></span>
+          </button>
+          <button class="tube cr" type="button" data-act="shop" data-coin aria-label="Credits: ${U.fmt(LFProgress.coins())}. Open the Shop">${U.ic('coin')}<b>${U.fmt(LFProgress.coins())}</b><span class="tube-plus" aria-hidden="true">${U.ic('plus')}</span></button>
+        </div>
+        <button class="plate" type="button" data-act="profile" style="${U.labVars(lab)}" aria-label="Your profile: ${U.esc(name)}, ${U.esc(lab.name)}, ${U.fmt(p.rp)} trophies">
+          ${U.picon(p.icon)}
+          <span class="tx"><b>${U.esc(name)}</b><small>${U.esc(short(lab.name))}</small></span>
+          <span class="troph" data-rp aria-hidden="true">${U.ic('trophy')}<b>${U.fmt(p.rp)}</b></span>
+        </button>
       </div>
       <div class="hub-mid">
-        <button class="labcard" type="button" data-act="road" style="${U.labVars(lab)}" aria-label="Lab ${lab.n}, ${U.esc(lab.name)}: ${p.rp} Research Points. Open your rewards">
-          <span class="lc-top"><span class="lc-no">LAB ${lab.n}</span></span>
-          <span class="lc-nm">${U.esc(lab.name)}</span>
-          <span class="lc-rp"><b>${U.fmt(p.rp)}</b>RP</span>
-          <span class="lbar" style="--k:${pr.k.toFixed(4)}" role="progressbar" aria-label="Progress to the next lab" aria-valuemin="${pr.from}" aria-valuemax="${pr.to || p.rp}" aria-valuenow="${p.rp}">${ticks(pr)}<i></i></span>
-          <span class="lc-ends"><span>${U.fmt(pr.from)}</span><span>${pr.next ? `<b>Lab ${pr.next.n}</b> at ${U.fmt(pr.to)} RP` : 'Top lab reached'}</span></span>
-          ${nx ? `<span class="lc-next">${U.rwIcon(nx.reward)}<span>Next reward at <b>${U.fmt(nx.rp)} RP</b><br>${U.esc(d.title)}</span></span>` : ''}
-        </button>
         ${notice ? `<p id="hubNotice" data-act="notice" role="status">${U.esc(notice)}</p>` : ''}
       </div>
       <div class="hub-bot">
-        <button class="hbattle" type="button" data-act="battle" aria-label="Battle: find a ranked opponent"><span>BATTLE</span><small>Ranked · Lab ${lab.n}</small></button>
+        <button class="labbar" type="button" data-act="road" aria-label="Lab ${lab.n}, ${U.esc(lab.name)}: ${U.fmt(p.rp)} trophies${pr.next ? `, Lab ${pr.next.n} at ${U.fmt(pr.to)}` : ''}. Open your rewards">
+          ${hex(lab)}
+          <span class="lbar" style="--k:${pr.k.toFixed(4)}" role="progressbar" aria-label="Progress to the next lab" aria-valuemin="${pr.from}" aria-valuemax="${pr.to || p.rp}" aria-valuenow="${p.rp}">${ticks(pr)}<i></i><b>${pr.next ? `${U.fmt(p.rp)} / ${U.fmt(pr.to)}` : U.fmt(p.rp)}</b></span>
+          ${pr.next ? hex(pr.next, 'nx') : ''}
+        </button>
+        <button class="hbattle" type="button" data-act="battle" aria-label="Battle: find a ranked opponent"><span>BATTLE</span></button>
       </div>`;
     if (LFProgress.takeWelcome()) setTimeout(() => LFUI.results.welcome(), 60);
     else U.afterMatch(() => {});
