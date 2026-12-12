@@ -59,25 +59,9 @@ html,body{background:#081f2a}
 /* ---------- the bottom bar: a bright edge along its top ---------- */
 #nav{box-shadow:inset 0 2px 0 #7fe9ff40,inset 0 3px 0 #04141b,0 -6px 18px #0007}
 
-/* ---------- the battle: the white lab bench lit up on a dark stage ---------- */
+/* ---------- the battle (its bars, cooldown hexes and foe line have their own outlined look): a dark stage behind it,
+   outlined Sandbox buttons and coach, and practice results as dark as ranked ones ---------- */
 #app{background:radial-gradient(90% 55% at 50% 48%,#1b5468 0,#0d3343 55%,#071b24 100%)}
-#arena{box-shadow:0 0 0 2px var(--ol),0 0 0 6px #2a6176,0 0 0 8px var(--ol),0 0 34px #3ad9f24d,0 20px 40px #000c}
-body.tilt #arena{box-shadow:0 0 0 2px var(--ol),0 0 0 6px #2a6176,0 0 0 8px var(--ol),0 0 34px #3ad9f24d,0 20px 40px #000c}
-.hud .plate{min-height:0;width:auto;padding:5px 12px 6px 5px;border-radius:16px;box-shadow:0 0 0 2.5px var(--ol),inset 0 1.5px 0 #ffffff6b,inset 0 -3px 0 #0005,0 4px 0 2px #04141bb3,0 10px 20px #0007}
-.hud.bot .plate{background:linear-gradient(#9b74ff,#7449e8 48%,#5b33cc 52%,#4a27b0)}
-.hud .plate:active{transform:none}
-.hud .name{color:#fff;text-shadow:var(--txo)}
-.hud .aitag{background:#ffffff2e;color:#fff}
-.hpn{color:#fff;text-shadow:var(--txo)}
-.hp{background:linear-gradient(#020b10,#0b2834);box-shadow:inset 0 2px 3px #000d,0 0 0 2px var(--ol)}
-.hp b{background:#ffffff70}
-.hp i{background:linear-gradient(color-mix(in srgb,var(--c) 45%,#fff),var(--c) 48%,color-mix(in srgb,var(--c) 72%,#000));box-shadow:inset 0 1px 0 #ffffffa0}
-.hud.bot .hp i{background:linear-gradient(#ffc6f4,#ff5fbf 48%,#d93496)}
-.slot::before{border:2px dashed #9fd6e566}
-.slot.on{box-shadow:0 0 0 2px var(--ol),0 3px 0 2px #04141b99}
-.slot.on::before{background:radial-gradient(circle at 50% 35%,#16485a,#0a2632)}
-.slot b{color:#fff;text-shadow:var(--txo)}
-.slots.full .slot::before{border-color:#ff5c6e}
 #mute,.tool{border:0;background:linear-gradient(#ffffff,#e6f0f3 50%,#c9dbe2);color:#24414c;box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #fff,inset 0 -3px 0 #9db4bd,0 3px 0 2px #04141bb3}
 #mute:active,.tool:active{transform:translateY(2px);box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #fff,inset 0 -2px 0 #9db4bd,0 1px 0 2px #04141bb3}
 .tool.on{background:linear-gradient(#b48cff,#7445e0);color:#fff}
