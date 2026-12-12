@@ -1079,6 +1079,7 @@ glow: ['data:image/webp;base64,UklGRuoXAABXRUJQVlA4IN4XAADQ7QCdASpAA0ADPm02m0mkI
 <script src="js/ui/collection.js?v=1"></script>
 <script src="js/ui/profile.js?v=1"></script>
 <script src="js/ui/dev.js?v=1"></script>
+<script src="js/music.js?v=1" async onload="window.dispatchEvent(new Event('lf-music'))"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
@@ -3020,7 +3021,7 @@ $('rematch').addEventListener('click', () => {
 $('leave').addEventListener('click', () => endDuel('You left the duel'));
 const muteBtn = $('mute');
 function muteUI() { muteBtn.classList.toggle('muted', muted); muteBtn.setAttribute('aria-label', muted ? 'Sound off' : 'Sound on'); }
-muteBtn.addEventListener('click', () => { muted = !muted; save(); muteUI(); if (!muted) unlockAudio(); });
+muteBtn.addEventListener('click', () => { muted = !muted; save(); muteUI(); if (!muted) unlockAudio(); else musicSync(); });
 
 // ---------- live duels ----------
 // Built on the page's live room: each phone keeps its state in its presence (at most 4 KiB, about 30 updates a second).
@@ -3682,10 +3683,66 @@ function unlockAudio() {
       AC = new A(); master = AC.createGain(); master.gain.value = 0.5; master.connect(AC.destination);
       nbuf = AC.createBuffer(1, AC.sampleRate * 0.6 | 0, AC.sampleRate);
       const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      AC.onstatechange = () => musicSync();
     }
     if (AC.state !== 'running') AC.resume().catch(() => {});
+    musicSync();
   } catch (err) {}
 }
+
+// ---------- music ----------
+// The menu music (js/music.js, loaded in the background) plays quietly under the menus and never in a battle. Each time it
+// starts (the app opened or brought back, home after a battle, sound turned back on) it picks a new place in the track and
+// fades in; it fades out on the way into a battle, when the sound is turned off, and when the app is put away. It loops on
+// the track's own beat grid: each new pass starts its opening (`intro` bars) under the old pass's last bars, so the beat comes
+// back in just as the old pass ends, with no gap and no jump back to a quiet start.
+const MUSIC = {vol: 0.45, fadeIn: 3.5, fadeOut: 1.2, buf: null, loading: false, bad: false, bus: null, srcs: [], timer: 0, at: 0, off: 0, next: 0};
+function musicLoad() {
+  const M = window.LF_MUSIC; if (!M || MUSIC.buf || MUSIC.loading || MUSIC.bad) return;
+  MUSIC.loading = true;
+  const fail = () => { MUSIC.loading = false; MUSIC.bad = true; };
+  try {
+    const b = atob(M.src.slice(M.src.indexOf(',') + 1)), u = new Uint8Array(b.length);
+    for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+    AC.decodeAudioData(u.buffer, buf => { MUSIC.buf = buf; MUSIC.loading = false; musicSync(); }, fail);
+  } catch (err) { fail(); }
+}
+function musicPass(at, off) {      // one pass of the track, from `off` s into it, starting at `at` (AudioContext time)
+  const M = window.LF_MUSIC, s = AC.createBufferSource();
+  s.buffer = MUSIC.buf; s.connect(MUSIC.bus); s.start(at, off);
+  MUSIC.srcs.push(s); s.onended = () => { const i = MUSIC.srcs.indexOf(s); if (i >= 0) MUSIC.srcs.splice(i, 1); };
+  const next = at + (M.bars - M.intro) * 240 / M.bpm - off;      // the next pass starts `intro` bars before this one ends
+  MUSIC.next = next;
+  MUSIC.timer = setTimeout(() => { if (MUSIC.bus) musicPass(next, 0); }, Math.max(0, (next - AC.currentTime - 3) * 1000));
+}
+function musicStart() {
+  const M = window.LF_MUSIC, t = AC.currentTime + 0.05, g = MUSIC.bus = AC.createGain();
+  g.gain.value = 0; g.connect(master); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(MUSIC.vol, t + MUSIC.fadeIn);
+  MUSIC.at = t; MUSIC.off = Math.random() * ((M.bars - M.intro) * 240 / M.bpm - 8);   // anywhere but the last few seconds
+  musicPass(t, MUSIC.off);
+}
+function musicStop(fade) {
+  const g = MUSIC.bus, srcs = MUSIC.srcs; if (!g) return;
+  clearTimeout(MUSIC.timer); MUSIC.bus = null; MUSIC.srcs = [];
+  const t = AC.currentTime, v = g.gain.value;
+  g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(v, t); g.gain.linearRampToValueAtTime(0, t + fade);
+  for (const s of srcs) { s.onended = null; try { s.stop(t + fade + 0.05); } catch (err) {} }
+  setTimeout(() => g.disconnect(), (fade + 0.3) * 1000);
+}
+function musicSync() {             // play it exactly when it should be playing
+  if (!AC) return;
+  const want = !muted && AC.state === 'running' && !document.hidden && scr !== 'arena';
+  if (!want) { if (MUSIC.bus) musicStop(document.hidden ? 0.25 : MUSIC.fadeOut); return; }
+  if (!MUSIC.buf) { musicLoad(); return; }
+  if (!MUSIC.bus) musicStart();
+}
+addEventListener('lf-music', () => musicSync());          // the track arrived (after a first tap, if it was slow)
+for (const ev of ['pointerdown', 'pointerup', 'keydown'])   // a browser lets sound start only from a tap or a key: any of them will do
+  addEventListener(ev, () => { if (!AC || AC.state !== 'running') unlockAudio(); }, {capture: true, passive: true});
+document.addEventListener('visibilitychange', () => {   // put away: fade out; back: resume where it can, from a new place
+  if (!document.hidden && AC && AC.state !== 'running' && !muted) AC.resume().catch(() => {});
+  musicSync();
+});
 function tone(type, f0, f1, dur, vol, at = 0) {
   const t = AC.currentTime + at, o = AC.createOscillator(), g = AC.createGain();
   o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
@@ -4685,6 +4742,7 @@ const LOCKED = n => (n === 'rewards' || n === 'shop') && !LFProgress.tutorialDon
 let pgNow = null, pgA = [];
 function showScr(n, o = {}) {       // 'arena' (a battle), or a page: it slides in from the side its button is on
   const prev = scr, sh = $('shell'); scr = n; drawing = null;
+  musicSync();
   if (n === 'arena') { panelClose(true); sh.hidden = true; $('toast').classList.remove('on'); return; }
   const fresh = sh.hidden;
   if (fresh) { sh.hidden = false; sh.classList.remove('in'); void sh.offsetWidth; sh.classList.add('in'); }
@@ -4731,6 +4789,14 @@ for (const b of document.querySelectorAll('.nv')) b.addEventListener('click', ()
   if (P.k) return panelClose();
   if (n === 'build') $('paneCards').scrollTo({top: 0, behavior: reduce ? 'auto' : 'smooth'});   // its own button again: back to the top
 });
+function navFit() {               // the menu's labels shrink together until the widest fits its button, whatever font is showing: the fallback before Barlow Condensed arrives is much wider, and on a 320 px phone even Barlow is tight
+  const ls = [...document.querySelectorAll('.nv span')]; let k = 1;
+  for (const s of ls) s.style.fontSize = '';
+  for (const s of ls) { const room = s.parentNode.clientWidth - 8, w = s.scrollWidth * 1.07; if (room > 0 && w > room) k = Math.min(k, room / w); }   // 1.07: the lit label is drawn a little larger
+  if (k < 1) for (const s of ls) s.style.fontSize = (parseFloat(getComputedStyle(s).fontSize) * k).toFixed(2) + 'px';
+}
+new ResizeObserver(navFit).observe($('nav'));   // also when the menu first shows
+if (document.fonts) { document.fonts.ready.then(navFit); document.fonts.addEventListener('loadingdone', navFit); }
 function duelUI() {                 // the Duel page: an invite link off Claude, the live lobby on it
   const link = net.state === 'link' || net.mode === 'link';
   $('lobby').hidden = link; $('link').hidden = !link;
@@ -6165,7 +6231,8 @@ window.LF = {
   toScreen(x, y) { const r = cv.getBoundingClientRect(); return {x: r.left + x * r.width / C.W, y: r.top + y * r.height / H}; },
   craft, upgrade, maxCopies, upHave, goHome, openBuild, showScr, openSheet: openPanel, closeSheet: panelClose, openChest, awardChest, tutGo, tutStart, CHESTS, hintPaths, guide,
   get panel() { return {k: P.k, busy: P.busy}; }, get page() { return pgNow; },
-  get drawing() { return drawing; }, get net() { return net; }, get ob() { return ob; }, get T() { return T; }, get scr() { return scr; }, get link() { return LK; }, onRoom: () => onRoom(), endDuel: m => endDuel(m)
+  get drawing() { return drawing; }, get net() { return net; }, get ob() { return ob; }, get T() { return T; }, get scr() { return scr; }, get link() { return LK; }, onRoom: () => onRoom(), endDuel: m => endDuel(m),
+  music: MUSIC, get ac() { return AC; }
 };
 LF.kit = {get K() { return KIT; }, KT, play: kitPlay, step: kitStep, skip: kitSkip, close: kitClose, pose: t => kitPose(t, kitLay())};
 LF.prog = {startRanked, practice, upCoins, get HOST() { return HOST; }, get RK() { return RK; }, bk, SK0, hurt: (s, dmg) => hurt(G[s], dmg, C.W / 2, {own: s === 'p' ? 'b' : 'p'})};
@@ -6201,6 +6268,7 @@ function start(data) {
   window.claude?.hot?.snapshot?.(() => ({rec, muted}));
   requestAnimationFrame(t => { last = t; frame(t); });
   initNet(); boot();
+  if (window.LF_APP) unlockAudio();   // the iPhone app may play sound before any tap: the menu music starts as it opens
   LOAD.ready([STARPIC, WALLPIC, CRAWLPIC, HANDPIC, BALLPIC, BEARPIC, BOMB, HANDS, BEARS, HOMEPIC, BUGPIC]);   // the loading bar's last stretch
 }
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
