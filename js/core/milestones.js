@@ -32,6 +32,7 @@ window.LFMilestones = (() => {
     if (reward.case) {
       const K = C.cases[reward.case], lines = [`${K.coins[0]}–${K.coins[1]} credits`, `${K.elements[0]}–${K.elements[1]} elements`];
       if (K.bp >= 1) lines.push('A new blueprint, if one is left to find'); else if (K.bp > 0) lines.push(`A ${Math.round(K.bp * 100)}% chance of a new blueprint`);
+      if (K.bucks) lines.push(`A ${Math.round(K.bucks.p * 100)}% chance of ${K.bucks.n[0]}–${K.bucks.n[1]} Universal Bucks`);
       return {title: K.name, kind: 'case', tier: reward.case, lines};
     }
     return {title: 'Reward', kind: 'coins', lines: []};

@@ -85,6 +85,22 @@ const invAll = Object.assign({}, inv, {bp: Object.fromEntries(inv.craft.map(k =>
 const adv = LFRewards.rollCase('advanced', invAll, 1, 's');
 ok(adv.bp.length === 0 && LFRewards.count(adv) >= 60 + 25, 'advanced case: elements instead when no blueprint is left');
 eq(JSON.stringify(LFRewards.rollCase('large', inv, 1, 'same')), JSON.stringify(LFRewards.rollCase('large', inv, 1, 'same')), 'same case, same contents');
+// Universal Bucks in cases: rare, in range, and rolled last, so the rest of every case is what it would have been without them
+for (const [tier, lo, hi] of [['small', 0.025, 0.055], ['large', 0.08, 0.12], ['advanced', 0.22, 0.28]]) {
+  const K = LF_CONFIG.cases[tier], gs = Array.from({length: 4000}, (_, i) => LFRewards.rollCase(tier, inv, 1, tier + i)), hit = gs.filter(g => g.bucks);
+  ok(hit.length / gs.length >= lo && hit.length / gs.length <= hi, `${tier} case: bucks in ${(hit.length / 40).toFixed(1)}% of cases, about ${K.bucks.p * 100}%`);
+  ok(hit.every(g => g.bucks >= K.bucks.n[0] && g.bucks <= K.bucks.n[1]), `${tier} case: ${K.bucks.n[0]}–${K.bucks.n[1]} bucks when there are some`);
+}
+{
+  const K = LF_CONFIG.cases.large, keep = K.bucks, strip = g => JSON.stringify(Object.assign({}, g, {bucks: undefined}));
+  const withB = Array.from({length: 300}, (_, i) => LFRewards.rollCase('large', inv, 1, 'b' + i)); K.bucks = null;
+  const without = Array.from({length: 300}, (_, i) => LFRewards.rollCase('large', inv, 1, 'b' + i)); K.bucks = keep;
+  ok(withB.every((g, i) => strip(g) === strip(without[i])) && withB.some(g => g.bucks), 'bucks are rolled last: the credits, elements and blueprints of a case are unchanged');
+  const Pb = LFSave.fresh(); K.bucks = {p: 1, n: [9, 9]};
+  const cb = LFRewards.addCase(Pb, 'large', 't'), gb = LFRewards.openCase(Pb, inv, cb.id, 1); K.bucks = keep;
+  eq([gb.bucks, Pb.bucks, Pb.opened[0].bucks], [9, 9, 9], 'bucks out of a case go into your balance and its history');
+  ok(LFMilestones.describe({case: 'small'}).lines.includes('A 4% chance of 3–8 Universal Bucks'), 'a case says its chance of bucks (the odds shown before buying)');
+}
 
 // persistence: one write, read back the same
 LFSave.bind(() => ({ob: {v: 5}, rec: {w: 1, l: 0}}));

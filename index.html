@@ -6841,13 +6841,14 @@ function kitPlay(ch, sub, done, o = {}) {  // the reveal of chest ch ({mats, bp,
     title: [o.title || 'Chest opened!', sub], shown: false, closing: false, spawn: 0, spin: 0});
   lootUI(ch.mats, true, ch.bp, L);
   if (ch.coins) { L.insertAdjacentHTML('afterbegin', `<div class="loot coin in"><span class="coin-ic"><span class="crspin rest"></span><i class="tw"></i><i class="tw"></i><i class="tw"></i></span><span class="q">+${ch.coins}</span><b>Credits</b></div>`); L.classList.toggle('many', L.children.length > 6); }
+  if (ch.bucks) { L.insertAdjacentHTML('beforeend', `<div class="loot bucks rare in"><span class="bk-ic">${LFUI.ic('bucks')}<i class="tw"></i><i class="tw"></i><i class="tw"></i></span><span class="q">+${ch.bucks}</span><b>Bucks</b></div>`); L.classList.toggle('many', L.children.length > 6); }   // rare: out last, lit like a new blueprint
   $('kitCv').style.filter = o.tier ? LFUI.caseFilter(o.tier) : '';   // each tier of specimen case has its own light
   const cards = [...L.children];
   for (const c of cards) c.classList.remove('in');
   KIT.ev = [{t: 0.08, f: () => sfx('kitRise')}, {t: KT.drop, f: () => sfx('kitFall')}, {t: KT.land, f: kitLand}, {t: KT.ant, f: () => sfx('kitCharge')}];
   [0, 0.16, 0.3, 0.42, 0.52, 0.6, 0.66].forEach((q, i) => KIT.ev.push({t: KT.ant + q, f: () => sfx('kitClick', i)}));   // the latches rattling, faster and faster
   KIT.ev.push({t: KT.pop, f: kitPop});
-  KIT.seq = {q: cards.map((c, i) => ({c, i, bp: c.classList.contains('bp'), drop: c.classList.contains('drop')})), many: cards.length > 6, cur: null, fly: [], done: [], started: false, tick: 0, nextAt: null};   // the elements, then the blueprints last
+  KIT.seq = {q: cards.map((c, i) => ({c, i, bp: c.classList.contains('bp') || c.classList.contains('rare'), drop: c.classList.contains('drop')})), many: cards.length > 6, cur: null, fly: [], done: [], started: false, tick: 0, nextAt: null};   // the elements, then the blueprints last
   KIT.ev.push({t: KT.out, f: kitSeqStart});
   $('kitT').textContent = $('kitS').textContent = ''; $('kitHead').classList.remove('in'); $('kitGo').hidden = true; $('kitSkip').hidden = false; $('kitSkip').textContent = 'Tap to skip';
   const k = $('kit'); k.classList.remove('out'); k.hidden = false;

@@ -11,6 +11,7 @@ window.LFRewards = (() => {
       if (left.length) got.bp.push(left[Math.floor(r() * left.length)]); else n += K.bpSwap;   // none left to find: more elements
     }
     got.mats = I.rollElements(n, inv, labN, r);
+    if (K.bucks && r() < K.bucks.p) got.bucks = I.between(r, K.bucks.n);   // rarely, Universal Bucks (rolled last: the rest of a case is as it was)
     return got;
   }
   function addCase(pro, tier, src) {
@@ -35,7 +36,7 @@ window.LFRewards = (() => {
     const c = pro.cases[i], got = rollCase(c.tier, inv, labN, pro.id + ':' + c.id);
     pro.cases.splice(i, 1);
     I.grant(pro, inv, got);
-    pro.opened.unshift({id: c.id, tier: c.tier, t: Date.now(), coins: got.coins, mats: got.mats, bp: got.bp});
+    pro.opened.unshift(Object.assign({id: c.id, tier: c.tier, t: Date.now(), coins: got.coins, mats: got.mats, bp: got.bp}, got.bucks ? {bucks: got.bucks} : {}));
     pro.opened = pro.opened.slice(0, 20);
     return Object.assign({case: c}, got);
   }

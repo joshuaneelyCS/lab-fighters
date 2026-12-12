@@ -20,17 +20,19 @@ window.LFUI = (() => {
   U.icon = id => LF_CONFIG.icons.find(i => i.id === id) || LF_CONFIG.icons[0];
   U.picon = (id, cls = '') => { const i = U.icon(id); return `<span class="picon ${cls}" style="--c:${i.c}" aria-hidden="true">${U.esc(i.id)}</span>`; };
   U.coinChip = (cls = '') => `<span class="cchip coin ${cls}" data-coin aria-label="Credits">${U.ic('coin')}<b>${U.fmt(LFProgress.coins())}</b></span>`;
+  U.bucksChip = (cls = '') => `<span class="cchip bucks ${cls}" data-bucks aria-label="Universal Bucks">${U.ic('bucks')}<b>${U.fmt(LFProgress.bucks())}</b></span>`;
   U.rpChip = (cls = '') => `<span class="cchip rp ${cls}" data-rp aria-label="Research Points">${U.ic('rp')}<b>${U.fmt(LFProgress.pro.rp)}</b></span>`;
   U.labVars = lab => `--lt:${lab.tint};--lg:${lab.glow}`;
+  U.BUCKS = ['#ffffff', '#ece2ff', '#b99aff', '#8fe6ff'];    // the banknote's lavender and its holographic strip
   U.CREDIT = ['#ffffff', '#c8eeff', '#6cc6ff', '#b9a8ff'];   // the Cosmic Credit's sparkles: its silver, its opal's blues and violet
-  let held = 0;                          // while coins are flying, chips keep showing the old balance until they land
-  U.hold = n => { held = n; };
+  let held = 0, heldB = 0;               // while coins (or bucks) are flying, chips keep showing the old balance until they land
+  U.hold = (n, b = 0) => { held = n; heldB = b; };
   U.chips = () => {                     // every coin and RP chip on screen shows the current balance
     const p = LFProgress.pro;
     const put = (b, v) => { b.textContent = b.dataset.short ? U.short(v, +b.dataset.short) : U.fmt(v); };   // data-short: a tube with little room
     for (const b of document.querySelectorAll('[data-coin] b')) put(b, p.coins - held);
     for (const b of document.querySelectorAll('[data-rp] b')) b.textContent = U.fmt(p.rp);
-    for (const b of document.querySelectorAll('[data-bucks] b')) put(b, p.bucks);
+    for (const b of document.querySelectorAll('[data-bucks] b')) put(b, p.bucks - heldB);
   };
   U.bump = el => { if (!el) return; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); };
   U.timeAgo = t => {
@@ -53,7 +55,8 @@ window.LFUI = (() => {
     return {finish: end};
   };
 
-  // credits spinning from a point to a chip; each landing ticks the chip up by its share, with a little flash of sparkles
+  // credits spinning from a point to a chip; each landing ticks the chip up by its share, with a little flash of sparkles.
+  // o.bucks: Universal Bucks instead, banknotes fluttering to a bucks chip
   U.flyCoins = (from, chip, total, o = {}) => {
     const n = Math.max(1, Math.min(o.n || 10, total)), share = total / n, b = chip && chip.querySelector('b');
     if (!chip || U.reduce()) { if (o.done) o.done(); return {finish() {}}; }
@@ -61,9 +64,11 @@ window.LFUI = (() => {
     let landed = 0, shown = 0, done = false;
     const live = new Map(), t0 = performance.now();   // the credits in the air, each with when it sets off, for their sparkle trails
     const base = o.base != null ? o.base : +(b.textContent.replace(/[^0-9]/g, '')) || 0;
+    const colors = o.bucks ? U.BUCKS : U.CREDIT;
     const finish = () => { if (done) return; done = true; for (const a of anims) try { a.finish(); } catch (err) {} if (o.done) o.done(); };
     for (let i = 0; i < n; i++) {
-      const c = U.el(`<span class="coinfly crspin" style="--crd:${(-Math.random() * 0.6).toFixed(2)}s" aria-hidden="true"></span>`);
+      const c = U.el(o.bucks ? `<span class="coinfly bkfly" style="--r:${Math.round(Math.random() * 40 - 20)}deg" aria-hidden="true">${U.ic('bucks')}</span>`
+        : `<span class="coinfly crspin" style="--crd:${(-Math.random() * 0.6).toFixed(2)}s" aria-hidden="true"></span>`);
       document.body.appendChild(c); live.set(c, t0 + i * 40);
       const sx = from.x + (Math.random() - 0.5) * 60, sy = from.y + (Math.random() - 0.5) * 30, mx = (sx + tx) / 2 + (Math.random() - 0.5) * 120, my = Math.min(sy, ty) - 60 - Math.random() * 80;
       const a = c.animate([
@@ -78,13 +83,13 @@ window.LFUI = (() => {
         shown = Math.min(total, Math.round(share * landed));
         if (b) b.textContent = U.fmt(base + shown);
         U.bump(chip);
-        U.burst(tx, ty, {n: 6, v0: 50, v1: 190, g: 160, life: 0.2, s0: 4, s1: 10, colors: U.CREDIT});
+        U.burst(tx, ty, {n: 6, v0: 50, v1: 190, g: 160, life: 0.2, s0: 4, s1: 10, colors});
         if (U.H) U.H.sfx('coin', landed);
         if (landed === n) { done = true; if (o.done) o.done(); }
       };
     }
     const trail = now => {
-      for (const [c, at] of live) if (now > at + 60 && Math.random() < 0.45) { const r = c.getBoundingClientRect(); U.burst(r.left + r.width / 2, r.top + r.height / 2, {n: 1, v0: 5, v1: 45, g: 70, life: 0.15, s0: 3, s1: 8, colors: U.CREDIT}); }
+      for (const [c, at] of live) if (now > at + 60 && Math.random() < 0.45) { const r = c.getBoundingClientRect(); U.burst(r.left + r.width / 2, r.top + r.height / 2, {n: 1, v0: 5, v1: 45, g: 70, life: 0.15, s0: 3, s1: 8, colors}); }
       if (live.size) requestAnimationFrame(trail);
     };
     requestAnimationFrame(trail);
@@ -174,8 +179,8 @@ window.LFUI = (() => {
   U.openCase = (caseId, done) => {
     const got = LFProgress.openCase(caseId);
     if (!got) { if (done) done(); return null; }
-    const K = LF_CONFIG.cases[got.case.tier], n = LFRewards.count(got);
-    U.H.reveal({mats: got.mats, bp: got.bp, coins: got.coins}, {title: K.name, sub: `${got.coins} credits and ${n} elements${got.bp.length ? ', and a new blueprint!' : '.'}`, tier: got.case.tier}, () => { U.refresh(); if (done) done(got); });
+    const K = LF_CONFIG.cases[got.case.tier], n = LFRewards.count(got), extra = [got.bp.length ? 'a new blueprint' : '', got.bucks ? `${got.bucks} Universal Bucks` : ''].filter(Boolean);
+    U.H.reveal({mats: got.mats, bp: got.bp, coins: got.coins, bucks: got.bucks}, {title: K.name, sub: `${got.coins} credits and ${n} elements${extra.length ? `, and ${extra.join(' and ')}!` : '.'}`, tier: got.case.tier}, () => { U.refresh(); if (done) done(got); });
     return got;
   };
   // anything full-screen already up (an overlay, a case opening): celebrations wait their turn

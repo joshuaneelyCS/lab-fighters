@@ -50,10 +50,11 @@ window.LF_CONFIG = (() => {
   // ---------- specimen cases ----------
   // coins and elements are ranges [min, max]; bp: the chance of a blueprint you don't have yet (1: guaranteed when one exists);
   // bpSwap: elements added instead when it would have held a blueprint and none is left to give.
+  // bucks: the rare chance (p) of some Universal Bucks inside, and how many [min, max].
   const cases = {
-    small: {name: 'Small Specimen Case', short: 'Small Case', coins: [25, 50], elements: [10, 20], bp: 0, bpSwap: 0, scale: 0.86, tint: '#9fe8ff'},
-    large: {name: 'Large Specimen Case', short: 'Large Case', coins: [75, 125], elements: [30, 50], bp: 0.35, bpSwap: 12, scale: 1, tint: '#ffd88a'},
-    advanced: {name: 'Advanced Specimen Case', short: 'Advanced Case', coins: [150, 250], elements: [60, 100], bp: 1, bpSwap: 25, scale: 1.08, tint: '#d6b8ff'}
+    small: {name: 'Small Specimen Case', short: 'Small Case', coins: [25, 50], elements: [10, 20], bp: 0, bpSwap: 0, bucks: {p: 0.04, n: [3, 8]}, scale: 0.86, tint: '#9fe8ff'},
+    large: {name: 'Large Specimen Case', short: 'Large Case', coins: [75, 125], elements: [30, 50], bp: 0.35, bpSwap: 12, bucks: {p: 0.1, n: [8, 20]}, scale: 1, tint: '#ffd88a'},
+    advanced: {name: 'Advanced Specimen Case', short: 'Advanced Case', coins: [150, 250], elements: [60, 100], bp: 1, bpSwap: 25, bucks: {p: 0.25, n: [15, 40]}, scale: 1.08, tint: '#d6b8ff'}
   };
   const bundles = {elements: 20, big: 32};                    // element bundles on the road: how many elements each holds
 
@@ -83,11 +84,22 @@ window.LF_CONFIG = (() => {
   // ---------- bundles for real money: in the iPhone app, through the App Store ----------
   // product: the App Store product id (a consumable with this exact id in App Store Connect; ids can never be reused).
   // price: shown only until the App Store answers with the real price in the player's own currency, and in dev tools.
-  // What one purchase gives: cases {tier: how many} (onto the shelf), and optionally mats {element: n} and coins.
+  // What one purchase gives: cases {tier: how many} (onto the shelf), and optionally mats {element: n}, coins and bucks.
   // tag: a ribbon on the card. js/core/store.js sells them; LFProgress.grantPack hands them out, once per purchase.
   const packs = [
     {id: 'pack-small3', product: 'com.joshuaneely.labfighters.cases.small3', name: 'Small Case Bundle', cases: {small: 3}, price: '$3.99'},
-    {id: 'pack-large2', product: 'com.joshuaneely.labfighters.cases.large2', name: 'Large Case Bundle', cases: {large: 2}, price: '$4.99', tag: 'Best value'}
+    {id: 'pack-large2', product: 'com.joshuaneely.labfighters.cases.large2', name: 'Large Case Bundle', cases: {large: 2}, price: '$4.99', tag: 'Best value'},
+    // Universal Bucks. The ids name a size, not an amount, so the amounts can change without a new product.
+    {id: 'pack-bucks-s', product: 'com.joshuaneely.labfighters.bucks.small', name: 'Wad of Bucks', bucks: 60, price: '$0.99'},
+    {id: 'pack-bucks-m', product: 'com.joshuaneely.labfighters.bucks.medium', name: 'Stack of Bucks', bucks: 325, price: '$4.99', tag: 'Popular'},
+    {id: 'pack-bucks-l', product: 'com.joshuaneely.labfighters.bucks.large', name: 'Vault of Bucks', bucks: 700, price: '$9.99', tag: 'Best value'}
+  ];
+  // ---------- Universal Bucks buy credits (never the other way round) ----------
+  // coins: the credits you get; bucks: what they cost. Bucks come from the packs above and, rarely, from specimen cases.
+  const exchange = [
+    {id: 'cr-100', coins: 100, bucks: 50},
+    {id: 'cr-550', coins: 550, bucks: 250},
+    {id: 'cr-1200', coins: 1200, bucks: 500, tag: 'Best value'}
   ];
 
   // ---------- matchmaking ----------
@@ -175,7 +187,7 @@ window.LF_CONFIG = (() => {
 
   return {
     save: {key: 'labfighters', version: 2, history: 20, settled: 60},
-    labs, rating, coins, upgradeCoins, upgradeCoinsInTraining, player, cases, bundles, milestones, shop, packs, matchmaking, online,
+    labs, rating, coins, upgradeCoins, upgradeCoinsInTraining, player, cases, bundles, milestones, shop, packs, exchange, matchmaking, online,
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityOdds, training},
     names, icons,
     // developer tools: off unless the URL says ?dev=1 (remembered until ?dev=0), or the page is served from this computer

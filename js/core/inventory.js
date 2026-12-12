@@ -26,8 +26,9 @@ window.LFInventory = (() => {
     return out;
   }
   const bpLeft = (inv, labN) => inv.craft.filter(k => !inv.bp[k] && !inv.own[k] && labCards(labN).has(k));   // blueprints still to find
-  function grant(pro, inv, got) {      // coins, elements and blueprints into what you own
+  function grant(pro, inv, got) {      // coins, Universal Bucks, elements and blueprints into what you own
     pro.coins += got.coins || 0;
+    if (got.bucks > 0) pro.bucks = Math.min(9999999, (pro.bucks || 0) + got.bucks);
     for (const m in got.mats || {}) inv.mats[m] = (inv.mats[m] || 0) + got.mats[m];
     for (const k of got.bp || []) inv.bp[k] = 1;
   }

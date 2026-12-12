@@ -89,8 +89,17 @@ window.LFProgress = (() => {
     for (const [tier, n] of Object.entries(it.cases || {})) if (CF().cases[tier]) for (let i = 0; i < n; i++) out.cases.push(LFRewards.addCase(p, tier, 'store'));
     if (it.mats) { LFRewards.grant(p, inv(), {coins: 0, mats: it.mats, bp: []}); out.mats = it.mats; }
     if (it.coins > 0) { p.coins += it.coins; out.coins = it.coins; }
+    if (it.bucks > 0) { p.bucks = Math.min(9999999, p.bucks + it.bucks); out.bucks = it.bucks; }
     save();
     return out;
+  }
+  // credits bought with Universal Bucks (LF_CONFIG.exchange). There's no way back: credits never buy bucks.
+  function exchange(id) {
+    const it = (CF().exchange || []).find(s => s.id === id), p = pro();
+    if (!it || !p.tutorial || p.bucks < it.bucks) return null;
+    p.bucks -= it.bucks; p.coins += it.coins;
+    save();
+    return {item: it, coins: it.coins, bucks: it.bucks};
   }
   function popPromo() { const n = pro().promo.shift(); if (n) save(); return n || null; }
   function takeNotice() { const n = pro().notice; if (n) { pro().notice = null; save(); } return n; }
@@ -114,6 +123,6 @@ window.LFProgress = (() => {
     init, save, on: f => { subs.add(f); return () => subs.delete(f); }, emit,
     get pro() { return pro(); }, get host() { return H; },
     tutorialDone, finishTutorial, findRequest, startMatch, endMatch, upgradeCoins, coins, bucks, spend, level, maxHp, upgradeXp, gainXp,
-    labN, labMaxN, claim, openCase, grantCase, buy, grantPack, popPromo, takeNotice, takeWelcome, setIcon, inv, dev
+    labN, labMaxN, claim, openCase, grantCase, buy, grantPack, exchange, popPromo, takeNotice, takeWelcome, setIcon, inv, dev
   };
 })();

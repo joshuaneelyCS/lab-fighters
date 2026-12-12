@@ -66,6 +66,54 @@
 .sp .poor .price{background:#e7eef1;box-shadow:0 3px 0 #c7d3d8;color:#8a9ba3;text-shadow:none}
 .shop-note{margin:2px 4px 0;font:600 13px/1.35 Barlow,system-ui,sans-serif;color:var(--dim);text-align:center}
 
+/* the Shop's balances, top right: credits and Universal Bucks */
+.phchips{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
+.phchips .cchip{height:30px;font-size:17px}
+
+/* a pile of credits or banknotes (--x, --y: its place; --r: its tilt; --s: its size) */
+.pl{position:absolute;left:50%;top:50%;display:block;width:var(--w,46%);aspect-ratio:var(--ar,1);transform:translate(calc(-50% + var(--x) * var(--sp,1.6)),calc(-50% + var(--y) * var(--sp,1.6))) rotate(var(--r)) scale(var(--s))}
+.pl .ico{display:block;width:100%;height:100%;filter:drop-shadow(0 3px 3px #0a1d2766)}
+.tag{position:absolute;top:7px;left:50%;z-index:7;transform:translateX(-50%);padding:3px 8px;border-radius:999px;background:linear-gradient(#ffe48f,#f5b938);box-shadow:0 2px 0 #b07d12,0 3px 8px #0005;color:#5a3a05;font:800 11px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap}
+
+/* ---------- credits for Universal Bucks ---------- */
+.cx-grid,.bk-grid{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cx{--t:#6cc6ff;position:relative;overflow:hidden;display:grid;grid-template-rows:auto auto auto;justify-items:stretch;gap:2px;padding:8px 7px 10px;border:0;border-radius:18px;color:var(--ink);cursor:pointer;touch-action:manipulation;text-align:center;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--t) 18%,#fff) 0,#fff 66%);
+  box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--t) 30%,transparent),inset 0 1px 0 #fff,0 8px 18px #0a283714;transition:transform .12s}
+.cx:active{transform:scale(.96)}
+.cx-art{position:relative;display:block;height:74px;margin:6px 0 2px}
+.cx-art .pl{--w:min(50%,64px)}
+.cx b{font:800 24px/1 'Barlow Condensed',system-ui,sans-serif;color:#1f6fd1}
+.sp .price.bk{gap:3px;margin-top:5px;min-height:34px;background:linear-gradient(#b48cff,#7445e0);box-shadow:inset 0 1px 0 #ffffff8a,inset 0 0 14px #e2d2ff55,0 3px 0 #4b2a9e,0 6px 14px #7445e044;font-size:19px}
+.sp .price.bk svg{width:28px;height:22px}
+.sp .cx.poor .price.bk{background:#e7eef1;box-shadow:0 3px 0 #c7d3d8;color:#8a9ba3;text-shadow:none}
+.cx.poor .price.bk svg{filter:grayscale(1) opacity(.6)}
+
+/* ---------- Universal Bucks for real money: the violet counter ---------- */
+.sv.bk{background:radial-gradient(90% 60% at 50% 0,#7c4fd8aa 0,#7c4fd800 70%),linear-gradient(#c4a2ff0d 1px,transparent 1px) 0 0/22px 22px,linear-gradient(90deg,#c4a2ff0d 1px,transparent 1px) 0 0/22px 22px,linear-gradient(170deg,#2c1d55,#130d2a 72%);
+  box-shadow:inset 0 1px 0 #ffffff2e,inset 0 0 0 1px #c4a2ff47,0 16px 34px #1a0f3a52}
+.sv.bk .sv-h h2{text-shadow:0 0 14px #b18cffaa}
+.sv.bk .sv-h h2 svg{width:30px;height:24px;color:inherit;filter:drop-shadow(0 0 6px #b18cff)}
+.sv.bk .tw{background:#e9dcff}
+.bkp{--t:#b18cff;position:relative;overflow:hidden;display:grid;grid-template-rows:auto auto auto;gap:2px;padding:8px 7px 10px;border:0;border-radius:18px;color:#fff;cursor:pointer;touch-action:manipulation;text-align:center;
+  background:radial-gradient(110% 70% at 50% 25%,#b18cff55,transparent 70%),linear-gradient(165deg,#3a2870,#1c1338);
+  box-shadow:inset 0 0 0 1.5px #c4a2ff7a,inset 0 1px 0 #ffffff33,0 10px 22px #0008;transition:transform .12s}
+.bkp:active{transform:scale(.96)}
+.bkp::after{content:"";position:absolute;inset:0;z-index:8;background:linear-gradient(105deg,transparent 35%,#ffffff1f 47%,#ffffff40 50%,transparent 62%);transform:translateX(-130%);animation:sh-shine 5.5s ease-in-out infinite;pointer-events:none}
+.bkp:nth-child(2)::after{animation-delay:1.6s}
+.bkp:nth-child(3)::after{animation-delay:3.2s}
+.bkp-art{position:relative;display:block;height:84px;margin:8px -7px 0;overflow:hidden}
+.bkp-art{--sp:.95}
+.bkp-art .pl{--w:min(58%,96px);--ar:375/294}
+.bkp b{position:relative;font:800 26px/1 'Barlow Condensed',system-ui,sans-serif;text-shadow:0 0 12px #b18cff,0 2px 0 #0006}
+.bkp .pk-buy{min-height:36px;margin-top:5px;font-size:19px}
+.bkp .pk-buy.off{font-size:14px}
+.bkp.wait{pointer-events:none}
+.bkp.wait .pk-buy{color:transparent;text-shadow:none}
+.bkp.wait .pk-buy::after{content:"";position:absolute;width:18px;height:18px;border-radius:50%;border:3px solid #fff;border-right-color:transparent;animation:sh-spin .8s linear infinite}
+.sv.bk .rays{opacity:.7}
+.sv.bk .floor{background:radial-gradient(closest-side,#d9c4ff,transparent)}
+
 /* ---------- product sheets ---------- */
 .shopsh .card{gap:10px}
 .shopsh .x{z-index:3;background:#ffffffd9;box-shadow:0 2px 8px #0a283726}
@@ -74,6 +122,10 @@
 .ps-art .ps-img{position:absolute;left:0;top:4px;width:100%;height:calc(100% - 2px);object-fit:contain;pointer-events:none;animation:sh-float 3.2s ease-in-out infinite}
 .ps-art .fan{left:18%;right:18%}
 .ps-atoms{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:12px}
+.ps-pile{position:absolute;inset:14px 20%;display:block;animation:sh-float 3.2s ease-in-out infinite}
+.ps-art.bk .ps-pile{--sp:1.1}
+.ps-art.bk .ps-pile .pl{--w:54%;--ar:375/294}
+.ps-art.cx .ps-pile .pl{--w:46%}
 .ps-atoms .atile{width:64px;font-size:19px;animation:sh-float 3.4s ease-in-out infinite}
 .ps-atoms .atile:nth-child(2){animation-delay:.5s}
 .ps-atoms .atile:nth-child(3){animation-delay:1s}
@@ -91,5 +143,5 @@
 @keyframes sh-spin{to{rotate:1turn}}
 @media (min-width:520px){.kt-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){
-  .sv .tw,.pk::after,.sv .rays,.ps-art .rays,.fan .fc,.sc-img,.kt-a,.ps-img,.ps-atoms .atile{animation:none}
+  .sv .tw,.pk::after,.bkp::after,.ps-pile,.sv .rays,.ps-art .rays,.fan .fc,.sc-img,.kt-a,.ps-img,.ps-atoms .atile{animation:none}
 }

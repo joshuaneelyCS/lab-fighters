@@ -14,7 +14,7 @@ LFUI.add('hub', (() => {
       const a = b.dataset.act;
       if (a === 'profile') LFUI.profile.open();
       else if (a === 'road' || a === 'rewards') U.H.page('rewards');
-      else if (a === 'shop') U.H.page('shop');
+      else if (a === 'shop') { U.H.page('shop'); requestAnimationFrame(() => U.shop.focus(b.dataset.to)); }   // a currency's tube: straight to where it's sold
       else if (a === 'battle') LFUI.match.start();
       else if (a === 'notice') { notice = null; render(); }
     });
@@ -40,8 +40,8 @@ LFUI.add('hub', (() => {
             <span class="lvhx" data-lv aria-hidden="true">${L.level}</span>
             <span class="tube-in">${LFUI.level.bar('tb', L)}${xp.length <= 7 ? `<b>${xp}</b>` : ''}</span>
           </button>
-          <button class="tube cr" type="button" data-act="shop" data-coin aria-label="Credits: ${U.fmt(LFProgress.coins())}. Open the Shop">${U.ic('coin')}<b data-short="6">${U.short(LFProgress.coins(), 6)}</b></button>
-          <button class="tube bk" type="button" data-act="shop" data-bucks aria-label="Universal Bucks: ${U.fmt(LFProgress.bucks())}. Open the Shop">${U.ic('bucks')}<b data-short="5">${U.short(LFProgress.bucks(), 5)}</b><span class="tube-plus" aria-hidden="true">${U.ic('plus')}</span></button>
+          <button class="tube cr" type="button" data-act="shop" data-to="credits" data-coin aria-label="Credits: ${U.fmt(LFProgress.coins())}. Open the Shop">${U.ic('coin')}<b data-short="6">${U.short(LFProgress.coins(), 6)}</b></button>
+          <button class="tube bk" type="button" data-act="shop" data-to="bucks" data-bucks aria-label="Universal Bucks: ${U.fmt(LFProgress.bucks())}. Open the Shop">${U.ic('bucks')}<b data-short="5">${U.short(LFProgress.bucks(), 5)}</b><span class="tube-plus" aria-hidden="true">${U.ic('plus')}</span></button>
         </div>
         <button class="plate" type="button" data-act="profile" style="${U.labVars(lab)}" aria-label="Your profile: ${U.esc(name)}, ${U.esc(lab.name)}, ${U.fmt(p.rp)} trophies">
           ${U.picon(p.icon)}

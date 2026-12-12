@@ -47,7 +47,7 @@ async function open({ viewport = { width: 390, height: 844 }, query = '', store,
       buy: async ({ id }) => { S.calls.push(['buy', id]); await new Promise(r => setTimeout(r, 120)); const r = S.cfg.next || { status: 'ok', tx: String(++S.n), product: id }; return r; },
       finish: async ({ tx }) => {
         const doc = JSON.parse(localStorage.getItem('labfighters'));
-        S.finished.push({ tx, saved: doc.pro.iap.includes(tx), cases: doc.pro.cases.length });
+        S.finished.push({ tx, saved: doc.pro.iap.includes(tx), cases: doc.pro.cases.length, bucks: doc.pro.bucks });
         S.cfg.pending = (S.cfg.pending || []).filter(t => t.tx !== tx); S.keep();
         return {};
       },
@@ -80,6 +80,13 @@ async function layout(page) {
       if (sm.bottom > pr.top + 1) out.push(`${id}: line runs into the price`);
       if (pr.bottom > c.bottom + 1 || b.right > c.right + 1 || sm.right > c.right + 1) out.push(`${id}: text spills out of the card`);
     }
+    for (const card of document.querySelectorAll('#shopS .cx, #shopS .bkp')) {   // credits for bucks, bucks for money: picture, amount, price, in that order
+      card.scrollIntoView({ block: 'center' });
+      const c = R(card), b = R(card.querySelector('b')), pr = R(card.querySelector('.price, .pk-buy')), id = card.dataset.cx || card.dataset.pack;
+      for (const pl of card.querySelectorAll('.pl')) { const r = R(pl); if (r.bottom > b.top + 2) out.push(`${id}: picture runs into the amount`); if (r.left < c.left - 2 || r.right > c.right + 2) out.push(`${id}: picture cut off at the side`); }
+      if (b.bottom > pr.top + 1) out.push(`${id}: amount runs into the price`);
+      if (pr.bottom > c.bottom + 1 || pr.right > c.right + 1) out.push(`${id}: price spills out of the card`);
+    }
     const sv = document.querySelector('#shopS .sv');
     if (sv && R(sv).height < 300) out.push(`the bundles counter is only ${Math.round(R(sv).height)}px tall`);
     body.scrollTop = 0;
@@ -103,7 +110,7 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   const t = await open();
   await toShop(t.page);
   const lab = await E(t.page, () => [...document.querySelectorAll('#shopS .pk-buy')].map(b => b.textContent.trim()));
-  check('website: every bundle says "In the app"', lab.length === 2 && lab.every(s => s === 'In the app'), lab);
+  check('website: every bundle and bucks pack says "In the app"', lab.length === 5 && lab.every(s => s === 'In the app'), lab);
   const p0 = await pro(t.page);
   await t.page.click('[data-pack="pack-large2"]');
   await sleep(250);
@@ -117,7 +124,7 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   await t.page.click('[data-item="case-small"]');
   await t.page.waitForSelector('.sh [data-v="1"]');
   const odds = await E(t.page, () => [...document.querySelectorAll('.sh .ps-odds li')].map(l => l.textContent));
-  check('a case\'s sheet lists what every case holds before you buy', odds.join('|') === '25–50 credits|10–20 elements', odds);
+  check('a case\'s sheet lists what every case holds before you buy', odds.join('|') === '25–50 credits|10–20 elements|A 4% chance of 3–8 Universal Bucks', odds);
   await t.page.click('.sh [data-v="1"]');
   await sleep(400);
   const q = await pro(t.page);
@@ -137,11 +144,11 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   const t = await open({ query: '?dev=1' });
   await toShop(t.page);
   const lab = await E(t.page, () => [...document.querySelectorAll('#shopS .pk-buy')].map(b => b.textContent.trim()));
-  check('dev tools: bundles show the config prices', lab.join() === '$3.99,$4.99', lab);
+  check('dev tools: bundles and bucks packs show the config prices', lab.join() === '$3.99,$4.99,$0.99,$4.99,$9.99', lab);
   await t.page.click('[data-pack="pack-large2"]');
   await t.page.waitForSelector('.sh [data-v="1"]');
   const sh = await E(t.page, () => ({ h: document.querySelector('.sh h2').textContent, odds: [...document.querySelectorAll('.sh .ps-odds li')].map(l => l.textContent), buy: document.querySelector('.sh [data-v="1"]').textContent }));
-  check('the bundle\'s sheet: its name, the odds of every case, and its price', sh.h === 'Large Case Bundle' && sh.odds.length === 3 && /35% chance of a new blueprint/.test(sh.odds[2]) && /\$4\.99/.test(sh.buy), sh);
+  check('the bundle\'s sheet: its name, the odds of every case, and its price', sh.h === 'Large Case Bundle' && sh.odds.length === 4 && /35% chance of a new blueprint/.test(sh.odds[2]) && /10% chance of 8–20 Universal Bucks/.test(sh.odds[3]) && /\$4\.99/.test(sh.buy), sh);
   await shot(t.page, 'sheet-bundle');
   await t.page.click('.sh [data-v="1"]');
   await t.page.waitForFunction(() => /on your shelf/.test((document.querySelector('.sh h2') || {}).textContent || ''), null, { timeout: 4000 });
@@ -160,7 +167,7 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   const t = await open({ store: { products: PRODUCTS } });
   await toShop(t.page);
   const lab = await E(t.page, () => [...document.querySelectorAll('#shopS .pk-buy')].map(b => b.textContent.trim()));
-  check('app: prices come from the App Store, in the player\'s currency', lab.join() === '4,49 €,5,49 €', lab);
+  check('app: prices come from the App Store, in the player\'s currency; packs it doesn\'t sell yet say Soon', lab.join() === '4,49 €,5,49 €,Soon,Soon,Soon', lab);
   const calls = await E(t.page, () => __store.calls.map(c => c[0]));
   check('app: at start it asks for prices and for unfinished purchases', calls.includes('products') && calls.includes('pending'), calls);
   await t.page.click('[data-pack="pack-small3"]');
@@ -239,6 +246,8 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
 // ---------- 7. the save keeps purchases honest ----------
 {
   const t = await open();
+  const rb = await E(t.page, () => { const a = LFProgress.grantPack('pack-bucks-s', 'b-1'), b = LFProgress.grantPack('pack-bucks-s', 'b-1'); return { a: a && a.bucks, cases: a && a.cases.length, dup: b && b.dup, bucks: LFProgress.pro.bucks }; });
+  check('grantPack: a bucks pack gives its bucks once per transaction, and no cases', rb.a === 60 && rb.cases === 0 && rb.dup === true && rb.bucks === 60, rb);
   const r = await E(t.page, () => {
     const a = LFProgress.grantPack('pack-small3', 'abc123'), b = LFProgress.grantPack('pack-small3', 'abc123'), c = LFProgress.grantPack('pack-nope', 'x1'), d = LFProgress.grantPack('pack-small3', '<bad id>');
     const clean = LFSave.clean({ iap: ['ok-1', 42, '<script>', 'x'.repeat(80)], cases: Array.from({ length: 150 }, (_, i) => ({ id: 'c' + (i + 1), tier: 'small' })) });
@@ -246,6 +255,43 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   });
   check('grantPack: once per transaction, nothing for an unknown bundle or a bad id', r.a === 3 && r.bDup === true && r.c === null && r.d === null, r);
   check('the save keeps only sane transaction ids, and keeps a shelf of 150 cases whole', r.iap.join() === 'ok-1' && r.kept === 150, r);
+  await t.context.close();
+}
+
+// ---------- 8. Universal Bucks: bought in the app, they buy credits; credits never buy them ----------
+{
+  const BUCKS = [...PRODUCTS, { id: 'com.joshuaneely.labfighters.bucks.small', price: '1,09 €' }, { id: 'com.joshuaneely.labfighters.bucks.medium', price: '5,49 €' }, { id: 'com.joshuaneely.labfighters.bucks.large', price: '10,99 €' }];
+  const t = await open({ store: { products: BUCKS } });
+  await E(t.page, () => LF.showScr('home')); await sleep(400);
+  await t.page.click('#hub .tube.bk'); await sleep(900);
+  const at = await E(t.page, () => { const r = document.getElementById('shopBucks').getBoundingClientRect(); return { scr: LFUI.H.scr, top: r.top, bottom: r.bottom, h: innerHeight }; });
+  check('the + on the Battle page\'s bucks tube opens the Shop at the bucks', at.scr === 'shop' && at.top >= 0 && at.top < at.h * 0.75, at);
+  const lab = await E(t.page, () => [...document.querySelectorAll('#shopS .bkp .pk-buy')].map(b => b.textContent.trim()));
+  check('app: bucks packs show the App Store\'s prices', lab.join() === '1,09 €,5,49 €,10,99 €', lab);
+  await t.page.click('[data-cx="cr-100"]'); await sleep(300);
+  check('without bucks, a credits offer says how many more you need and sells nothing', /50 more Universal Bucks/.test(await toastText(t.page)) && (await pro(t.page)).coins === 260 && !(await E(t.page, () => !!document.querySelector('.sh'))));
+  await t.page.click('[data-pack="pack-bucks-m"]');
+  await t.page.waitForSelector('.sh [data-v="1"]');
+  const sh = await E(t.page, () => ({ h: document.querySelector('.sh h2').textContent, buy: document.querySelector('.sh [data-v="1"]').textContent }));
+  check('a bucks pack\'s sheet: how many, and the price', sh.h === '325 Universal Bucks' && /5,49 €/.test(sh.buy), sh);
+  await t.page.click('.sh [data-v="1"]');
+  await t.page.waitForFunction(() => __store.finished.length === 1, null, { timeout: 4000 }); await sleep(2200);
+  const f = await E(t.page, () => __store.finished[0]), q = await pro(t.page), chips = () => E(t.page, () => [...document.querySelectorAll('#shopS .phead .cchip b')].map(b => b.textContent));
+  check('app: buying the Stack of Bucks gives 325 bucks, saved before the App Store is told it\'s done', q.bucks === 325 && q.coins === 260 && f.saved && f.bucks === 325, { bucks: q.bucks, f });
+  check('the Shop\'s balances count the bucks in', (await chips()).join() === '260,325', await chips());
+  await t.page.click('[data-cx="cr-550"]');
+  await t.page.waitForSelector('.sh [data-v="1"]');
+  await t.page.click('.sh [data-v="1"]'); await sleep(2400);
+  const q2 = await pro(t.page);
+  check('250 bucks buy 550 credits', q2.bucks === 75 && q2.coins === 810, { bucks: q2.bucks, coins: q2.coins });
+  check('the Shop\'s balances follow', (await chips()).join() === '810,75', await chips());
+  await t.page.click('[data-cx="cr-550"]'); await sleep(300);
+  check('not enough bucks left: nothing sold', /175 more Universal Bucks/.test(await toastText(t.page)) && (await pro(t.page)).bucks === 75);
+  const back = await E(t.page, () => { LFProgress.pro.coins = 99999; const r = LF_CONFIG.exchange.map(o => LFProgress.exchange(o.id)); return { r, bucks: LFProgress.pro.bucks, offers: LF_CONFIG.exchange.every(o => o.coins > 0 && o.bucks > 0), packs: LF_CONFIG.shop.every(i => !i.bucks) }; });
+  check('credits never buy bucks: every offer costs bucks, and nothing sold for credits holds bucks', back.offers && back.packs && back.r.slice(1).every(x => x === null) && back.bucks === 25, back);
+  await E(t.page, () => __store.listeners.purchase({ tx: '8001', product: 'com.joshuaneely.labfighters.bucks.small' })); await sleep(400);
+  check('app: bucks bought outside the Shop (a parent approved) arrive with a message', (await pro(t.page)).bucks === 85 && /60 Universal Bucks/.test(await toastText(t.page)));
+  check('bucks: no errors', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
 
