@@ -76,9 +76,6 @@ body.tilt #arena{background:#e1e8eb;box-shadow:0 0 0 1px #c7d3d8,0 12px 30px #1c
 #banner.go{animation:ban 1.8s ease-out forwards}
 #banner small{font:700 17px/1 'Barlow Condensed',system-ui,sans-serif;color:var(--dim)}
 #banner strong{display:block;margin:6px 0 8px;font:800 clamp(20px,6.3vw,36px)/1.12 'Barlow Condensed',system-ui,sans-serif}
-#banner .s{color:var(--spear)}
-#banner .w{color:var(--wall)}
-#banner .x{color:var(--crawler)}#banner .h{color:var(--hand)}#banner .b{color:var(--ball)}#banner .l{color:var(--laser)}#banner .m{color:var(--mirror)}#banner .q{color:var(--bear)}#banner .z{color:#c99400}
 #banner em{font:600 15px/1 Barlow,system-ui,sans-serif;font-style:normal}
 @keyframes ban{0%{opacity:0;transform:scale(1.12)}12%{opacity:1;transform:none}70%{opacity:1}100%{opacity:0}}
 #over{position:absolute;z-index:3;inset:0;display:grid;place-items:center;padding:20px;text-align:center;background:radial-gradient(circle,#ffffffcc,#eef2f3f4)}
@@ -666,7 +663,7 @@ window.LOAD = (() => {
       <canvas id="cv" aria-label="Duel arena. Draw on the lower half: draw ^ to make a Salt Ninja Star, then start a swipe on it to throw it that way; swipe sideways to raise a Silica Wall; draw an X for an Acid Crawler, then start a swipe on it to send it at the far side; it eats the first wall it reaches and bursts into acid that melts the walls it touches and keeps walls off for 7 seconds. Walls stand until stars break them; a star that breaks one with health to spare flies on. Each cast holds one of your three cooldown slots. A star that reaches the far end does damage. Draw a W for a Water Bearer, then swipe from it to send it walking: it climbs over walls and leaves puddles, and it and its puddles neutralize the other side's acid and crawlers."></canvas>
       <div class="hpw bot" id="hpwBot"><span class="hpn" id="hpBotN">250</span><div class="hp" id="hpBot" role="meter" aria-label="Lab Bot health" aria-valuemin="0" aria-valuemax="250" aria-valuenow="250"><b></b><i></i></div></div>
       <div class="hpw you" id="hpwYou"><span class="hpn" id="hpYouN">250</span><div class="hp" id="hpYou" role="meter" aria-label="Your health" aria-valuemin="0" aria-valuemax="250" aria-valuenow="250"><b></b><i></i></div></div>
-      <div id="banner"><small>Lab Fighters</small><strong><span class="s">Star</span> · <span class="b">Bomb</span> · <span class="w">Wall</span> · <span class="x">Crawler</span><br><span class="h">Hand</span> · <span class="l">Laser</span> · <span class="m">Mirror</span> · <span class="q">Bearer</span></strong><em>^ or O, flick · swipe · X · U · L, aim · M · W, aim</em></div>
+      <div id="banner"><small></small><strong></strong><em></em></div>
       <div id="coach" role="status" aria-live="polite" hidden><span id="coachT"></span></div>
       <div id="over" role="dialog" aria-labelledby="resT" hidden>
         <div>
@@ -693,7 +690,7 @@ window.LOAD = (() => {
     <div class="pg pg-lab" id="pgLab">
       <section id="build" class="scr" aria-labelledby="bdT">
         <div class="lab-head">
-          <div class="lab-top"><h1 id="bdT">The Lab</h1><span id="labCount"></span><div id="labCoins"></div></div>
+          <div class="lab-top"><h1 id="bdT">The Lab</h1><span id="labCount"></span></div>
           <p class="lab-note" id="bdN" aria-live="polite" hidden></p>
         </div>
         <div class="lab" id="paneCards"><div class="comb" id="cardsL"></div></div>
@@ -753,6 +750,7 @@ window.LOAD = (() => {
       </section>
     </div>
   </div>
+  <div id="resbar" role="group" aria-label="Your resources" inert></div>
   <div id="dpWrap" hidden>
     <div id="dpDim"></div>
     <div id="dp" role="dialog" aria-modal="true" aria-labelledby="dpName">
@@ -1518,8 +1516,7 @@ function reset(seed) {
   drawing = null;
   $('over').hidden = true;
   hud(); slotUI(true);
-  if (!net.role) bannerCards();
-  const b = $('banner'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go');
+  if (net.role) { const b = $('banner'); b.classList.remove('go'); void b.offsetWidth; b.classList.add('go'); }   // a live duel's "You vs …"; other battles start with no words over the arena
 }
 function log(type, o) { G.log.push(Object.assign({type, t: +G.t.toFixed(3)}, o)); if (G.log.length > 600) G.log.shift(); }
 const half = f => { const m = G && G.gate > 0 ? C.gateT / 2 + 6 : 6; return f.side === 'p' ? [H / 2 + m, H - C.base - 8] : [C.base + 8, H / 2 - m]; };   // where f may set things down (clear of the striped wall while it stands)
@@ -3930,14 +3927,6 @@ function setFoe(name) {
   $('slotsBot').setAttribute('aria-label', net.foe + ' cooldown slots');
 }
 const banner0 = $('banner').innerHTML;
-function bannerCards() {            // the banner names the cards you can use right now, and how to draw them
-  const b = $('banner'), CC = [['spear', 's', 'Star'], ['ball', 'b', 'Bomb'], ['wall', 'w', 'Wall'], ['crawler', 'x', 'Crawler'], ['hand', 'h', 'Hand'], ['laser', 'l', 'Laser'], ['mirror', 'm', 'Mirror'], ['bear', 'q', 'Bearer'], ['battery', 'z', 'Battery']].filter(q => canUse(q[0]));
-  const u = k => CC.some(q => q[0] === k), nm = CC.map(q => `<span class="${q[1]}">${q[2]}</span>`);
-  b.querySelector('small').textContent = 'Lab Fighters';
-  const row = nm.length > 8 ? 3 : 4, rows = []; for (let i = 0; i < nm.length; i += row) rows.push(nm.slice(i, i + row).join(' · '));   // rows of four (of three past eight, so it fits)
-  b.querySelector('strong').innerHTML = rows.join('<br>');
-  b.querySelector('em').textContent = [u('spear') && u('ball') ? '^ or O, flick' : u('spear') ? '^, flick' : u('ball') ? 'O, flick' : '', u('wall') && 'swipe', u('crawler') && 'X, flick', u('hand') && 'U', u('laser') && 'L, aim', u('mirror') && 'M', u('bear') && 'W, aim', u('battery') && 'Z'].filter(Boolean).join(' · ');
-}
 function duelBanner(on) {
   const b = $('banner');
   if (!on) { b.innerHTML = banner0; return; }
@@ -6184,6 +6173,9 @@ function navUI() {
   hl.classList.remove('drag'); if (i >= 0) hl.style.setProperty('--x', i);
   $('nvLab').hidden = !labAlert(); $('nvHome').hidden = !(ob.chest > 0 || TUT.includes(ob.step) || gifts && at !== 'home');
   botTapUI(gifts);
+  const rb = $('resbar'), bar = scr === 'build' || scr === 'shop' || scr === 'home' && !$('hub').hidden;   // your level, credits and U-Bucks stay pinned over Home, the Lab and the Shop
+  if (bar && LFUI.hub) LFUI.hub.bar();
+  rb.classList.toggle('on', bar); rb.inert = !bar;
 }
 for (const b of document.querySelectorAll('.nv')) b.addEventListener('click', () => {
   unlockAudio(); buzz(8);
@@ -7525,7 +7517,6 @@ function buildUI() {
   cardsUI();
   const g = guide(), n = $('bdN'); n.hidden = !g; n.textContent = g ? g.note : '';
   $('labCount').innerHTML = `<b>${ORDER.filter(k => ob.own[k]).length}</b> / ${ORDER.length} built`;
-  $('labCoins').innerHTML = LFUI.coinChip();   // upgrades cost coins, in training too
   navUI();
 }
 function openBuild() { if (scr !== 'build') showScr('build'); else buildUI(); }

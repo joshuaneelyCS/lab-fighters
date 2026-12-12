@@ -1,5 +1,5 @@
 // The Shop: case bundles for real money (the App Store, in the iPhone app: js/core/store.js), then specimen cases and
-// element kits for coins, credits for Universal Bucks, and Universal Bucks for real money. Tapping anything opens its
+// element kits for coins, credits for U-Bucks, and U-Bucks for real money. Tapping anything opens its
 // product sheet (what it holds, the odds of a case, the price). focus('bucks' | 'credits') scrolls to those two.
 LFUI.add('shop', (() => {
   const U = LFUI;
@@ -22,7 +22,7 @@ LFUI.add('shop', (() => {
     LFStore.on((what, out) => {
       if (what === 'prices') return refresh();
       if (what === 'arrived' && out) {            // a purchase finished outside the shop (on launch, or a parent approved it)
-        U.H.sfx('claim'); U.H.toast(out.bucks && !out.cases.length ? `Your ${out.item.name} arrived: ${U.fmt(out.bucks)} Universal Bucks.` : `Your ${out.item.name} arrived: ${got(out)} added to your shelf in Rewards.`);
+        U.H.sfx('claim'); U.H.toast(out.bucks && !out.cases.length ? `Your ${out.item.name} arrived: ${U.fmt(out.bucks)} U-Bucks.` : `Your ${out.item.name} arrived: ${got(out)} added to your shelf in Rewards.`);
         refresh(); U.H.navUI();
       }
     });
@@ -66,13 +66,13 @@ LFUI.add('shop', (() => {
         <div class="sv-packs">${packs.map(packCard).join('')}</div>
         ${m === 'web' ? '<p class="sv-note">Bundles are sold in the Lab Fighters iPhone app.</p>' : m === 'old' ? '<p class="sv-note">Update Lab Fighters in TestFlight to buy bundles.</p>' : m === 'dev' ? '<p class="sv-note">Developer tools: test purchases, no money.</p>' : ''}
       </section>`;
-    const credits = !offers.length ? '' : `<section class="panel sp" id="shopCredits" aria-label="Credits for Universal Bucks"><div class="sp-h"><h2>Credits</h2><span>${U.ic('bucks')}Bucks</span></div>
+    const credits = !offers.length ? '' : `<section class="panel sp" id="shopCredits" aria-label="Credits for U-Bucks"><div class="sp-h"><h2>Credits</h2><span>${U.ic('bucks')}Bucks</span></div>
         <div class="cx-grid">${offers.map(offerCard).join('')}</div></section>`;
-    const bucks = !bpacks.length ? '' : `<section class="sv bk" id="shopBucks" aria-label="Universal Bucks">${tw}
-        <div class="sv-h"><h2>${U.ic('bucks')}Universal Bucks</h2></div>
+    const bucks = !bpacks.length ? '' : `<section class="sv bk" id="shopBucks" aria-label="U-Bucks">${tw}
+        <div class="sv-h"><h2>${U.ic('bucks')}U-Bucks</h2></div>
         <div class="bk-grid">${bpacks.map(bucksCard).join('')}</div></section>`;
     const was = el.querySelector('.pbody'), top = was ? was.scrollTop : 0;   // drawn again after a purchase: stay where you were
-    el.innerHTML = `<div class="phead"><div><h1>Shop</h1><span class="sub">Fresh supplies for your next battle</span></div><span class="phchips">${U.coinChip()}${U.bucksChip()}</span></div>
+    el.innerHTML = `<div class="phead"><div><h1>Shop</h1><span class="sub">Fresh supplies for your next battle</span></div></div>
       <div class="pbody shopb">${vault}
         <section class="panel sp"><div class="sp-h"><h2>Specimen cases</h2><span>${U.ic('coin')}Credits</span></div><div class="sc-grid">${cases.map(caseCard).join('')}</div></section>
         <section class="panel sp"><div class="sp-h"><h2>Element kits</h2><span>Copies of your cards</span></div><div class="kt-grid">${kits.map(kitCard).join('')}</div></section>
@@ -92,13 +92,13 @@ LFUI.add('shop', (() => {
     }
     function offerCard(it, i) {          // credits for bucks
       const poor = p.bucks < it.bucks;
-      return `<button class="cx${poor ? ' poor' : ''}" type="button" data-cx="${it.id}" aria-label="${U.fmt(it.coins)} credits: ${U.fmt(it.bucks)} Universal Bucks${poor ? ', not enough bucks' : ''}">
+      return `<button class="cx${poor ? ' poor' : ''}" type="button" data-cx="${it.id}" aria-label="${U.fmt(it.coins)} credits: ${U.fmt(it.bucks)} U-Bucks${poor ? ', not enough bucks' : ''}">
         ${it.tag ? `<span class="tag">${U.esc(it.tag)}</span>` : ''}<span class="cx-art"><span class="floor"></span>${pile(i + 1, 'coin')}</span>
         <b>${U.fmt(it.coins)}</b><span class="price bk">${U.ic('bucks')}${U.fmt(it.bucks)}</span></button>`;
     }
     function bucksCard(it, i) {          // bucks for real money
       const st = LFStore.state(it.id), pr = LFStore.price(it.id);
-      return `<button class="bkp" type="button" data-pack="${it.id}" aria-label="${U.esc(it.name)}: ${U.fmt(it.bucks)} Universal Bucks, ${U.esc(priceLabel(st, pr))}">
+      return `<button class="bkp" type="button" data-pack="${it.id}" aria-label="${U.esc(it.name)}: ${U.fmt(it.bucks)} U-Bucks, ${U.esc(priceLabel(st, pr))}">
         ${it.tag ? `<span class="tag">${U.esc(it.tag)}</span>` : ''}<span class="bkp-art"><span class="rays"></span><span class="floor"></span>${pile(i + 1, 'bucks')}</span>
         <b>${U.fmt(it.bucks)}</b><span class="pk-buy${st === 'ok' ? '' : ' off'}">${U.esc(priceLabel(st, pr))}</span></button>`;
     }
@@ -116,7 +116,7 @@ LFUI.add('shop', (() => {
     }
   }
   function refresh() { if (el && U.H && U.H.scr === 'shop') render(); }
-  // scroll to the Universal Bucks ('bucks') or the credits for bucks ('credits'), as the + on the Battle page's tubes do
+  // scroll to the U-Bucks ('bucks') or the credits for bucks ('credits'), as the + on the Battle page's tubes do
   function focus(what) {
     const s = el && el.querySelector(what === 'credits' ? '#shopCredits' : '#shopBucks'), body = el && el.querySelector('.pbody');
     if (!s || !body) return;
@@ -156,20 +156,20 @@ LFUI.add('shop', (() => {
     if (out.case) bought([out.case], it.name);
   }
 
-  // credits for Universal Bucks: never the other way round
+  // credits for U-Bucks: never the other way round
   async function askOffer(id) {
     const H = U.H, it = (LF_CONFIG.exchange || []).find(s => s.id === id), p = LFProgress.pro;
     if (!it) return;
-    if (p.bucks < it.bucks) { H.sfx('deny'); H.buzz(30); H.toast(`You need ${U.fmt(it.bucks - p.bucks)} more Universal Bucks.`); focus('bucks'); return; }
+    if (p.bucks < it.bucks) { H.sfx('deny'); H.buzz(30); H.toast(`You need ${U.fmt(it.bucks - p.bucks)} more U-Bucks.`); focus('bucks'); return; }
     const i = LF_CONFIG.exchange.indexOf(it);
     const yes = await sheet({kind: 'cx', tint: '#6cc6ff', art: `<span class="ps-pile">${pile(i + 1, 'coin')}</span>`, title: `${U.fmt(it.coins)} Credits`,
-      text: `You have ${U.fmt(p.bucks)} Universal Bucks.`, yes: `Buy · ${U.ic('bucks')}${U.fmt(it.bucks)}`, tone: 'violet'});
+      text: `You have ${U.fmt(p.bucks)} U-Bucks.`, yes: `Buy · ${U.ic('bucks')}${U.fmt(it.bucks)}`, tone: 'violet'});
     if (!yes) return;
     const at = cardPoint(`[data-cx="${id}"]`), out = LFProgress.exchange(id);
     if (!out) { H.sfx('deny'); return; }
     H.sfx('claim'); H.buzz(15);
     U.hold(out.coins); render(); H.navUI();      // the credits chip shows the old balance until they land
-    const chip = el.querySelector('.phead [data-coin]'), land = () => { U.hold(0); U.chips(); };
+    const chip = document.querySelector('#resbar [data-coin]'), land = () => { U.hold(0); U.chips(); };
     if (at && chip) U.flyCoins(at, chip, out.coins, {n: Math.min(12, Math.max(5, Math.round(out.coins / 100))), done: land}); else land();
     if (U.reduce()) land();
   }
@@ -177,7 +177,7 @@ LFUI.add('shop', (() => {
   async function askPack(id) {
     const H = U.H, it = LFStore.pack(id);
     if (!it) return;
-    const isB = !!it.bucks && !it.cases;          // Universal Bucks, not cases
+    const isB = !!it.bucks && !it.cases;          // U-Bucks, not cases
     const st = LFStore.state(id);
     if (st === 'web') { H.sfx('deny'); return H.toast('Bundles are sold in the Lab Fighters iPhone app.'); }
     if (st === 'old') { H.sfx('deny'); return H.toast('Update Lab Fighters in TestFlight to buy bundles.'); }
@@ -186,7 +186,7 @@ LFUI.add('shop', (() => {
     if (LFStore.busy) return H.toast('Finishing your last purchase…');
     const tier = tierOf(it), n = caseCount(it), K = LF_CONFIG.cases[tier], pr = LFStore.price(id);
     const yes = await sheet(isB
-      ? {kind: 'dark bk', tint: '#b18cff', art: `<span class="rays"></span><span class="ps-pile">${pile(LF_CONFIG.packs.filter(i => i.bucks && !i.cases).indexOf(it) + 1, 'bucks')}</span>`, title: `${U.fmt(it.bucks)} Universal Bucks`,
+      ? {kind: 'dark bk', tint: '#b18cff', art: `<span class="rays"></span><span class="ps-pile">${pile(LF_CONFIG.packs.filter(i => i.bucks && !i.cases).indexOf(it) + 1, 'bucks')}</span>`, title: `${U.fmt(it.bucks)} U-Bucks`,
         yes: `Buy · ${U.esc(pr)}`, tone: 'green'}
       : {kind: 'dark', tint: K.tint, art: fan(tier, n, tier !== 'small'), title: it.name,
         text: `${contents(it)}, straight onto your shelf in Rewards.`, linesTitle: n > 1 ? 'Every case holds' : 'The case holds', lines: caseLines(tier),
@@ -202,7 +202,7 @@ LFUI.add('shop', (() => {
       if (isB) {                                 // the banknotes flutter into the bucks chip
         const at = cardPoint(`[data-pack="${id}"]`), got = r.out.bucks || 0;
         U.hold(0, got); render(); H.navUI(); U.confetti();
-        const chip = el.querySelector('.phead [data-bucks]'), land = () => { U.hold(0); U.chips(); };
+        const chip = document.querySelector('#resbar [data-bucks]'), land = () => { U.hold(0); U.chips(); };
         if (at && chip && got) U.flyCoins(at, chip, got, {n: 10, bucks: true, done: land}); else land();
         if (U.reduce()) land();
         return;

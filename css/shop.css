@@ -66,9 +66,6 @@
 .sp .poor .price{background:#e7eef1;box-shadow:0 3px 0 #c7d3d8;color:#8a9ba3;text-shadow:none}
 .shop-note{margin:2px 4px 0;font:600 13px/1.35 Barlow,system-ui,sans-serif;color:var(--dim);text-align:center}
 
-/* the Shop's balances, top right: credits and Universal Bucks */
-.phchips{display:flex;flex-direction:column;align-items:flex-end;gap:5px}
-.phchips .cchip{height:30px;font-size:17px}
 
 /* a pile of credits or banknotes (--x, --y: its place; --r: its tilt; --s: its size) */
 .pl{position:absolute;left:50%;top:50%;display:block;width:var(--w,46%);aspect-ratio:var(--ar,1);transform:translate(calc(-50% + var(--x) * var(--sp,1.6)),calc(-50% + var(--y) * var(--sp,1.6))) rotate(var(--r)) scale(var(--s))}

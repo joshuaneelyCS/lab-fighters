@@ -434,8 +434,8 @@ if (want(7)) {
   check('the Sandbox card says how to draw it: a W', !!sb && sb.name === 'Bearer' && sb.draw === 'W' && /Water Bearer, draw W/.test(sb.label), sb);
   await tap(t, '.nv[data-go="home"]'); await sleep(300);
   await tap(t, '.nv[data-go="social"]'); await sleep(400); await tap(t, '#socS [data-act="practice"]'); await sleep(300);
-  const ban = await E(t.page, () => document.getElementById('banner').innerText.replace(/\s+/g, ' '));
-  check('the battle banner lists the Bearer', /Bearer/.test(ban) && /W, aim/.test(ban), ban);
+  const ban = await E(t.page, () => ({ text: document.getElementById('banner').innerText.replace(/\s+/g, ' ').trim(), go: document.getElementById('banner').classList.contains('go') }));
+  check('a battle starts with no title, card names or drawing hints over the arena', !ban.go && !/Lab Fighters|Bearer|W, aim|flick/.test(ban.text), ban);
   check('no errors (saves)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 
