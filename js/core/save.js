@@ -26,6 +26,7 @@ window.LFSave = (() => {
       live: null,                                // the ranked match being played (a page closed mid-match settles it later)
       recent: [],                                // opponents' names met lately
       deck: [], bought: 0, notice: null,
+      iap: [],                                   // App Store purchases already handed out (their transaction ids), so none is paid twice
       welcome: false                             // the training-complete celebration is still to be shown
     };
   }
@@ -44,7 +45,7 @@ window.LFSave = (() => {
     if (o.claimed && typeof o.claimed === 'object') for (const k in o.claimed) if (/^[a-z0-9:]{2,24}$/.test(k)) n.claimed[k] = o.claimed[k] && typeof o.claimed[k] === 'object' ? o.claimed[k] : {t: 0};
     if (o.promoted && typeof o.promoted === 'object') for (const k in o.promoted) if (/^\d$/.test(k)) n.promoted[k] = int(o.promoted[k]) || 1;
     n.promo = Array.isArray(o.promo) ? o.promo.map(x => int(x, 2, 9)).filter((x, i, a) => a.indexOf(x) === i && x <= n.labMax).slice(0, 5) : [];
-    n.cases = Array.isArray(o.cases) ? o.cases.filter(c => c && LF_CONFIG.cases[c.tier] && /^c\d{1,7}$/.test(c.id)).map(c => ({id: c.id, tier: c.tier, src: str(c.src, 24), t: int(c.t)})).slice(0, 99) : [];
+    n.cases = Array.isArray(o.cases) ? o.cases.filter(c => c && LF_CONFIG.cases[c.tier] && /^c\d{1,7}$/.test(c.id)).map(c => ({id: c.id, tier: c.tier, src: str(c.src, 24), t: int(c.t)})).slice(0, 300) : [];
     n.nextCase = Math.max(int(o.nextCase, 1), 1 + Math.max(0, ...n.cases.map(c => +c.id.slice(1))));
     n.opened = Array.isArray(o.opened) ? o.opened.filter(x => x && typeof x === 'object').slice(0, 20) : [];
     const s = o.stats || {};
@@ -57,6 +58,7 @@ window.LFSave = (() => {
     n.live = o.live && typeof o.live === 'object' && typeof o.live.id === 'string' && !n.settled.includes(o.live.id) ? o.live : null;
     n.recent = Array.isArray(o.recent) ? o.recent.filter(x => typeof x === 'string').slice(-LF_CONFIG.matchmaking.recent) : [];
     n.deck = Array.isArray(o.deck) ? o.deck.filter(x => typeof x === 'string').slice(0, 12) : [];
+    n.iap = Array.isArray(o.iap) ? o.iap.filter(x => typeof x === 'string' && /^[\w.:-]{1,40}$/.test(x)).slice(-200) : [];
     n.welcome = !!o.welcome; n.bought = int(o.bought); n.notice = typeof o.notice === 'string' ? o.notice.slice(0, 200) : null;
     return n;
   }

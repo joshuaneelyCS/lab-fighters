@@ -357,19 +357,7 @@
 .you-mk .pill{position:absolute;left:8px;top:21px;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px 0 4px;margin-top:-16px;border-radius:999px;background:linear-gradient(#ff9a52,#f25a0a);color:#fff;font:800 16px/1 'Barlow Condensed',system-ui,sans-serif;box-shadow:0 3px 0 #a8410a,0 0 0 3px #fff,0 8px 18px #f25a0a66;white-space:nowrap}
 .you-mk .pill .picon{width:24px;height:24px;border-radius:8px;font-size:12px}
 
-/* ---------- shop ---------- */
-.shop-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.item{display:grid;grid-template-rows:auto auto 1fr auto;gap:6px;padding:12px;border:0;border-radius:20px;background:#fff;box-shadow:inset 0 0 0 1px #1c2a3112,0 8px 18px #0a283712;text-align:left;color:var(--ink);cursor:pointer;touch-action:manipulation}
-.item:active{transform:scale(.98)}
-.item .rwic{width:100%;height:66px}
-.item .rwic.atoms{gap:4px}
-.item .rwic.atoms .atile{width:30px;font-size:12px}
-.item b{font:800 19px/1.05 'Barlow Condensed',system-ui,sans-serif}
-.item small{font:600 12.5px/1.25 Barlow,system-ui,sans-serif;color:var(--dim)}
-.item .price{display:flex;align-items:center;justify-content:center;gap:5px;min-height:36px;border-radius:12px;background:linear-gradient(#ffe08a,#f5b938);box-shadow:0 3px 0 #b9781a;font:800 19px/1 'Barlow Condensed',system-ui,sans-serif;color:#5a3a05}
-.item .price svg{width:20px;height:20px}
-.item.poor .price{background:#e7eef1;box-shadow:0 3px 0 #c7d3d8;color:#8a9ba3}
-.shop-note{margin:2px 0 0;font:600 13px/1.35 Barlow,system-ui,sans-serif;color:var(--dim)}
+/* ---------- shop: its own file, css/shop.css ---------- */
 
 /* ---------- the Sandbox: your cards, the bot's cards and how sharp it is, then Start ---------- */
 .sb-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
@@ -442,9 +430,6 @@
 .nv .lkb{position:absolute;top:5px;left:calc(50% + 5px);width:15px!important;height:15px!important;color:#62737b;filter:none!important;transform:none!important}
 .nv .lkb[hidden]{display:none}
 
-@media (min-width:700px){
-  .shop-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
-}
 @media (max-height:640px){
   .labcard{gap:6px;padding:12px 14px}
   .labcard .lc-rp b{font-size:30px}

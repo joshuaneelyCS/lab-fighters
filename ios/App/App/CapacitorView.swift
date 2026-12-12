@@ -16,6 +16,11 @@ class GameViewController: CAPBridgeViewController {
     override var preferredScreenEdgesDeferringSystemGestures: UIRectEdge { .all }
     override var supportedInterfaceOrientations: UIInterfaceOrientationMask { .portrait }
 
+    /// the app's own plugins (not from npm): in-app purchases (StorePlugin.swift)
+    override func capacitorDidLoad() {
+        bridge?.registerPluginInstance(StorePlugin())
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         let lab = UIColor(red: 0xee / 255, green: 0xf2 / 255, blue: 0xf3 / 255, alpha: 1)
