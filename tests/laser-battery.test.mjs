@@ -39,7 +39,7 @@ const E = (page, fn, arg) => page.evaluate(fn, arg);
 // ---------- 1. the rule ----------
 {
   const t = await open(OWNED());
-  await E(t.page, () => document.querySelector('#hub [data-act="practice"]').click()); await sleep(300);
+  await E(t.page, () => (document.querySelector('.nv[data-go="social"]').click(), document.querySelector('#socS [data-act="practice"]').click())); await sleep(300);
   const fresh = () => E(t.page, () => { window.free = s => { LF.G[s].slots = LF.G[s].slots.map(() => null); }; LF.reset(3); LF.G.bot.sk = null; LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; });
   await fresh();
   const none = await E(t.page, () => { const G = LF.G, H = LF.H, ok = LF.laser('p', 200, H * 0.72); return { ok, lasers: G.lasers.length, slots: G.p.slots.filter(Boolean).length, text: G.texts.map(x => x.s), rej: G.log.filter(e => e.type === 'reject').map(e => e.msg), rings: G.rings.length }; });

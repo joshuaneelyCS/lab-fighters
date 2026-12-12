@@ -41,7 +41,7 @@ const E = (page, fn, arg) => page.evaluate(fn, arg);
 const shot = async (t, name) => { if (SHOTS) await t.page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 
 const t = await open(OWNED());
-await E(t.page, () => document.querySelector('#hub [data-act="practice"]').click()); await sleep(300);
+await E(t.page, () => (document.querySelector('.nv[data-go="social"]').click(), document.querySelector('#socS [data-act="practice"]').click())); await sleep(300);
 const fresh = () => E(t.page, () => { window.free = s => { LF.G[s].slots = LF.G[s].slots.map(() => null); }; LF.reset(3); LF.G.bot.sk = null; LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; });
 
 // ---------- 0. the numbers: a mirror's health, and the bomb's blast ----------

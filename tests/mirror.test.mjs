@@ -88,7 +88,9 @@ const OWNED = () => ({ v: 7, step: 'done', got: true, won: 5, opened: 5, chest: 
   mats: { Na: 20, Cl: 20, Si: 6, O: 12, H: 20, F: 4, C: 10, Ag: 4, Li: 3 }, copies: all(0), lvl: all(1), own: all(1), bp: all(1) });
 const arena = async ob => {
   const t = await open(ob);
-  await tap(t, (await E(t.page, () => LFProgress.tutorialDone())) ? '#hub [data-act="practice"]' : '#hmGo'); await sleep(200);   // past training, battles start from the Battle hub
+  if (await E(t.page, () => LFProgress.tutorialDone())) { await tap(t, '.nv[data-go="social"]'); await sleep(400); await tap(t, '#socS [data-act="practice"]'); }   // past training, practice starts from the Social tab
+  else await tap(t, '#hmGo');
+  await sleep(200);
   await E(t.page, () => { LF.manual(true); LF.bot(false); });
   return t;
 };
