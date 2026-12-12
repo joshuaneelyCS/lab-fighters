@@ -690,7 +690,7 @@ window.LOAD = (() => {
     <div class="pg pg-lab" id="pgLab">
       <section id="build" class="scr" aria-labelledby="bdT">
         <div class="lab-head">
-          <div class="lab-top"><h1 id="bdT">The Lab</h1><span id="labCount"></span><div id="labCoins"></div></div>
+          <div class="lab-top"><h1 id="bdT">The Lab</h1><span id="labCount"></span></div>
           <p class="lab-note" id="bdN" aria-live="polite" hidden></p>
         </div>
         <div class="lab" id="paneCards"><div class="comb" id="cardsL"></div></div>
@@ -750,6 +750,7 @@ window.LOAD = (() => {
       </section>
     </div>
   </div>
+  <div id="resbar" role="group" aria-label="Your resources" inert></div>
   <div id="dpWrap" hidden>
     <div id="dpDim"></div>
     <div id="dp" role="dialog" aria-modal="true" aria-labelledby="dpName">
@@ -6172,6 +6173,9 @@ function navUI() {
   hl.classList.remove('drag'); if (i >= 0) hl.style.setProperty('--x', i);
   $('nvLab').hidden = !labAlert(); $('nvHome').hidden = !(ob.chest > 0 || TUT.includes(ob.step) || gifts && at !== 'home');
   botTapUI(gifts);
+  const rb = $('resbar'), bar = scr === 'build' || scr === 'shop' || scr === 'home' && !$('hub').hidden;   // your level, credits and U-Bucks stay pinned over Home, the Lab and the Shop
+  if (bar && LFUI.hub) LFUI.hub.bar();
+  rb.classList.toggle('on', bar); rb.inert = !bar;
 }
 for (const b of document.querySelectorAll('.nv')) b.addEventListener('click', () => {
   unlockAudio(); buzz(8);
@@ -7513,7 +7517,6 @@ function buildUI() {
   cardsUI();
   const g = guide(), n = $('bdN'); n.hidden = !g; n.textContent = g ? g.note : '';
   $('labCount').innerHTML = `<b>${ORDER.filter(k => ob.own[k]).length}</b> / ${ORDER.length} built`;
-  $('labCoins').innerHTML = LFUI.coinChip();   // upgrades cost coins, in training too
   navUI();
 }
 function openBuild() { if (scr !== 'build') showScr('build'); else buildUI(); }

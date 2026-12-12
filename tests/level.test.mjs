@@ -95,7 +95,7 @@ async function labUpgrade(page, k) {
 {
   const { page, context, errors } = await open();
   await graduate(page);
-  const hub0 = await page.evaluate(() => ({ badge: (document.querySelector('#hub .pfbtn [data-lv]') || {}).textContent, bar: !!document.querySelector('#hub .pfbtn [data-lvbar]'), label: document.querySelector('#hub .pfbtn').getAttribute('aria-label') }));
+  const hub0 = await page.evaluate(() => ({ badge: (document.querySelector('#resbar .pfbtn [data-lv]') || {}).textContent, bar: !!document.querySelector('#resbar .pfbtn [data-lvbar]'), label: document.querySelector('#resbar .pfbtn').getAttribute('aria-label') }));
   check('the Battle page shows your level on your profile button, with an XP bar', hub0.badge === '1' && hub0.bar && /level 1/.test(hub0.label), hub0);
   await shot(page, 'l01-hub');
   const a = await labUpgrade(page, 'spear');

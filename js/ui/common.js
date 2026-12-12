@@ -20,7 +20,7 @@ window.LFUI = (() => {
   U.icon = id => LF_CONFIG.icons.find(i => i.id === id) || LF_CONFIG.icons[0];
   U.picon = (id, cls = '') => { const i = U.icon(id); return `<span class="picon ${cls}" style="--c:${i.c}" aria-hidden="true">${U.esc(i.id)}</span>`; };
   U.coinChip = (cls = '') => `<span class="cchip coin ${cls}" data-coin aria-label="Credits">${U.ic('coin')}<b>${U.fmt(LFProgress.coins())}</b></span>`;
-  U.bucksChip = (cls = '') => `<span class="cchip bucks ${cls}" data-bucks aria-label="Universal Bucks">${U.ic('bucks')}<b>${U.fmt(LFProgress.bucks())}</b></span>`;
+  U.bucksChip = (cls = '') => `<span class="cchip bucks ${cls}" data-bucks aria-label="U-Bucks">${U.ic('bucks')}<b>${U.fmt(LFProgress.bucks())}</b></span>`;
   U.rpChip = (cls = '') => `<span class="cchip rp ${cls}" data-rp aria-label="Research Points">${U.ic('rp')}<b>${U.fmt(LFProgress.pro.rp)}</b></span>`;
   U.labVars = lab => `--lt:${lab.tint};--lg:${lab.glow}`;
   U.BUCKS = ['#ffffff', '#ece2ff', '#b99aff', '#8fe6ff'];    // the banknote's lavender and its holographic strip
@@ -56,7 +56,7 @@ window.LFUI = (() => {
   };
 
   // credits spinning from a point to a chip; each landing ticks the chip up by its share, with a little flash of sparkles.
-  // o.bucks: Universal Bucks instead, banknotes fluttering to a bucks chip
+  // o.bucks: U-Bucks instead, banknotes fluttering to a bucks chip
   U.flyCoins = (from, chip, total, o = {}) => {
     const n = Math.max(1, Math.min(o.n || 10, total)), share = total / n, b = chip && chip.querySelector('b');
     if (!chip || U.reduce()) { if (o.done) o.done(); return {finish() {}}; }
@@ -179,7 +179,7 @@ window.LFUI = (() => {
   U.openCase = (caseId, done) => {
     const got = LFProgress.openCase(caseId);
     if (!got) { if (done) done(); return null; }
-    const K = LF_CONFIG.cases[got.case.tier], n = LFRewards.count(got), extra = [got.bp.length ? 'a new blueprint' : '', got.bucks ? `${got.bucks} Universal Bucks` : ''].filter(Boolean);
+    const K = LF_CONFIG.cases[got.case.tier], n = LFRewards.count(got), extra = [got.bp.length ? 'a new blueprint' : '', got.bucks ? `${got.bucks} U-Bucks` : ''].filter(Boolean);
     U.H.reveal({mats: got.mats, bp: got.bp, coins: got.coins, bucks: got.bucks}, {title: K.name, sub: `${got.coins} credits and ${n} elements${extra.length ? `, and ${extra.join(' and ')}!` : '.'}`, tier: got.case.tier}, () => { U.refresh(); if (done) done(got); });
     return got;
   };
