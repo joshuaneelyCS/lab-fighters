@@ -7,6 +7,7 @@ import { createRequire } from 'module';
 import { fileURLToPath, pathToFileURL } from 'url';
 import path from 'path';
 import os from 'os';
+import fs from 'fs';
 
 const require = createRequire(import.meta.url);
 const PW = process.env.PLAYWRIGHT_CORE || path.join(os.homedir(), 'Desktop/umigo-2.0/node_modules/playwright-core');
@@ -44,19 +45,24 @@ const touch = async (pts, holdMs = 0) => {   // a real finger: down at the first
 };
 
 // ---------- 1. the sounds themselves ----------
-const snd = await page.evaluate(async () => {
-  for (let i = 0; i < 60; i++) { const s = LF.sounds(); if (s.tap && s.fight && s.go) break; await new Promise(r => setTimeout(r, 50)); }
+// The page decodes them at the rate the computer's speakers run at, and that changes: a Bluetooth headset in a call runs at
+// 16 kHz, which drops the Fight sound's highs and with them its peak (0.80 instead of 0.9). So the page's own buffers are
+// checked for decoding at all, and the sounds as made (start, level, fade) are checked in the same MP3s decoded at 48 kHz.
+const MP3 = Object.fromEntries([['tap', 'TAPSND'], ['fight', 'FIGHTSND'], ['go', 'GOSND']].map(([k, v]) => [k, fs.readFileSync(fileURLToPath(URL_), 'utf8').match(new RegExp(`const ${v} = \\{vol: [\\d.]+, src: '(data:audio/mpeg;base64,[^']+)'`))[1]]));
+const snd = await page.evaluate(async mp3 => {
+  for (let i = 0; i < 200; i++) { const s = LF.sounds(); if (s.tap && s.fight && s.go) break; await new Promise(r => setTimeout(r, 50)); }
   const one = b => {
     if (!b) return null;
     const d = [0, 1].map(c => b.getChannelData(c)), peak = Math.max(...d.map(x => x.reduce((m, v) => Math.max(m, Math.abs(v)), 0)));
     const first = d[0].findIndex(v => Math.abs(v) > peak * 0.05), tail = Math.max(...d.map(x => x.slice(-Math.round(b.sampleRate * 0.005)).reduce((m, v) => Math.max(m, Math.abs(v)), 0)));
     return { ch: b.numberOfChannels, dur: +b.duration.toFixed(3), peak: +peak.toFixed(3), startMs: +(first / b.sampleRate * 1000).toFixed(1), tail: +tail.toFixed(4) };
   };
-  const s = LF.sounds(); return { tap: one(s.tap), fight: one(s.fight), go: one(s.go) };
-});
-check('the tap sound decodes from the page: stereo, about a second', snd.tap && snd.tap.ch === 2 && snd.tap.dur > 0.95 && snd.tap.dur < 1.1, snd.tap);
-check('the Fight tab\'s sound decodes too: stereo, about 1.25 s', snd.fight && snd.fight.ch === 2 && snd.fight.dur > 1.2 && snd.fight.dur < 1.35, snd.fight);
-check('the FIGHT button\'s sound decodes too: stereo, about 1.8 s', snd.go && snd.go.ch === 2 && snd.go.dur > 1.75 && snd.go.dur < 1.9, snd.go);
+  const at48 = async src => { const b = atob(src.slice(src.indexOf(',') + 1)), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return one(await new OfflineAudioContext(2, 1, 48000).decodeAudioData(u.buffer)); };
+  const s = LF.sounds(); return { live: { tap: one(s.tap), fight: one(s.fight), go: one(s.go) }, tap: await at48(mp3.tap), fight: await at48(mp3.fight), go: await at48(mp3.go) };
+}, MP3);
+check('the tap sound decodes from the page: stereo, about a second', snd.live.tap && snd.live.tap.ch === 2 && snd.live.tap.dur > 0.95 && snd.live.tap.dur < 1.1, snd.live.tap);
+check('the Fight tab\'s sound decodes too: stereo, about 1.25 s', snd.live.fight && snd.live.fight.ch === 2 && snd.live.fight.dur > 1.2 && snd.live.fight.dur < 1.35, snd.live.fight);
+check('the FIGHT button\'s sound decodes too: stereo, about 1.8 s', snd.live.go && snd.live.go.ch === 2 && snd.live.go.dur > 1.75 && snd.live.go.dur < 1.9, snd.live.go);
 for (const k of ['tap', 'fight', 'go']) check(`${k}: starts at once, raised to full level, fades to nothing (no click when it stops)`, snd[k] && snd[k].startMs < 30 && snd[k].peak > 0.85 && snd[k].tail < 0.01, snd[k]);
 
 // ---------- 2. taps that play it ----------
