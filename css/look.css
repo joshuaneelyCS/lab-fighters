@@ -1,0 +1,157 @@
+/* Lab Fighters: the look. Loaded last, over every other sheet, so the whole app speaks the hub's language: each piece
+   chunky, with a dark outline, a light top edge and a hard shadow under it; numbers and titles white with a dark outline;
+   bars recessed and dark with a glossy fill. Every page stands in the same lab at night (deep teal, a faint honeycomb,
+   cyan light from above and a warm glow from below), so the white arena, the cards and the buttons pop off it.
+   Only colours, outlines, shadows and backgrounds live here: no sizes or positions change. */
+:root{--ol:#04141b;--txo:0 2px 0 var(--ol),1px 0 0 var(--ol),-1px 0 0 var(--ol),0 1px 0 var(--ol),0 -1px 0 var(--ol),1px 1px 0 var(--ol),-1px 1px 0 var(--ol),1px -1px 0 var(--ol),-1px -1px 0 var(--ol);
+  --txo2:0 3px 0 var(--ol),2px 0 0 var(--ol),-2px 0 0 var(--ol),0 2px 0 var(--ol),0 -2px 0 var(--ol),2px 2px 0 var(--ol),-2px 2px 0 var(--ol),2px -2px 0 var(--ol),-2px -2px 0 var(--ol),0 6px 12px #000a;
+  --lt-dim:#a3d4e1;--lt-hi:#62f0ff;
+  --labbg:radial-gradient(115% 40% at 50% -5%,#3ad9f257 0,#3ad9f200 70%),radial-gradient(85% 28% at 50% 103%,#ff7a2a33 0,#ff7a2a00 72%),radial-gradient(135% 95% at 50% 40%,#0000 50%,#00080cc2 100%),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='90'%3E%3Cpath d='M0.0 30.0L-26.0 15.0L-26.0 -15.0L-0.0 -30.0L26.0 -15.0L26.0 15.0ZM52.0 30.0L26.0 15.0L26.0 -15.0L52.0 -30.0L78.0 -15.0L78.0 15.0ZM26.0 75.0L-0.0 60.0L-0.0 30.0L26.0 15.0L52.0 30.0L52.0 60.0ZM0.0 120.0L-26.0 105.0L-26.0 75.0L-0.0 60.0L26.0 75.0L26.0 105.0ZM52.0 120.0L26.0 105.0L26.0 75.0L52.0 60.0L78.0 75.0L78.0 105.0Z' fill='none' stroke='%2378e6ff' stroke-opacity='.075' stroke-width='1.4'/%3E%3C/svg%3E") center top/52px 90px,linear-gradient(#124a5f 0,#0c3242 36%,#081f2a 72%,#06171f 100%);
+  --plate:linear-gradient(#ffffff 0,#f1f7f9 45%,#dde9ee 100%);
+  --plate-sh:0 0 0 2.5px var(--ol),inset 0 2px 0 #fff,inset 0 -4px 0 #b4c9d1,0 5px 0 2px #04141bb3,0 14px 26px #0009}
+
+/* ---------- the lab at night, behind every page (home keeps its painting) ---------- */
+html,body{background:#081f2a}
+.pg-lab,.pg-duel,.pg-rw,.pg-shop,.pg-sb,.pg-soc{background:var(--labbg)}
+
+/* ---------- page titles: white, outlined, standing off the dark ---------- */
+.phead h1,.lab-top h1{color:#fff;letter-spacing:.01em;text-shadow:var(--txo2)}
+.phead .sub{color:var(--lt-dim);text-shadow:0 1px 0 var(--ol)}
+.lab-top span{color:var(--lt-dim);text-shadow:0 1.5px 0 var(--ol)}
+.lab-top span b{color:var(--lt-hi);text-shadow:var(--txo)}
+
+/* ---------- panels: light plates with a dark outline, a bright top edge and a hard shadow ---------- */
+.panel{background:var(--plate);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--plate-sh)}
+.panel h2{color:#2b5361}
+.panel+.panel{margin-top:16px}
+.lab-note{box-shadow:0 0 0 2.5px var(--ol),inset 0 0 0 2px #f2640f,inset 0 -3px 0 #f2640f40,0 4px 0 2px #04141b99,0 10px 20px #0008}
+
+/* ---------- credits and the like: a recessed dark tube with a white outlined number, as on the hub ---------- */
+.cchip:not(.dark){background:linear-gradient(#020b10,#0b2834);color:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 3px 5px #000d,inset 0 -1px 0 #ffffff26,0 0 0 2px var(--ol),0 2px 0 2px #ffffff14;text-shadow:var(--txo)}
+.cchip.dark{background:linear-gradient(#020b10,#0b2834);box-shadow:inset 0 3px 5px #000d,inset 0 -1px 0 #ffffff26,0 0 0 2px var(--ol),0 2px 0 2px #ffffff14;text-shadow:var(--txo)}
+.cchip svg{filter:drop-shadow(0 1.5px 0 #04141bcc) drop-shadow(0 0 5px #6cc6ff59)}
+
+/* ---------- buttons: outlined, glossy on top, a hard lip under them that they press down onto ---------- */
+.pbtn{position:relative;isolation:isolate}
+.pbtn::after{content:"";position:absolute;left:5px;right:5px;top:3px;height:44%;z-index:-1;border-radius:12px 12px 45% 45%/12px 12px 8px 8px;background:linear-gradient(#ffffff80,#ffffff12);pointer-events:none}
+.pbtn.glass::after,.pbtn.ghostdk::after{display:none}
+.pbtn.orange{background:linear-gradient(#ffb36e,#ff7f2a 46%,#f2600c 54%,#de4c04);box-shadow:0 0 0 2.5px var(--ol),inset 0 -4px 0 #b33b02,0 5px 0 2px #04141bcc,0 12px 24px #ff6a1a40;text-shadow:0 2px 0 #6b2300,1px 0 0 #6b2300,-1px 0 0 #6b2300,0 -1px 0 #6b2300,1px 1px 0 #6b2300,-1px 1px 0 #6b2300}
+.pbtn.orange:active:not(:disabled){box-shadow:0 0 0 2.5px var(--ol),inset 0 -2px 0 #b33b02,0 2px 0 2px #04141bcc}
+.pbtn.cyan{background:linear-gradient(#7ae8ff,#26c2ec 46%,#0f9fd0 54%,#0a82b1);box-shadow:0 0 0 2.5px var(--ol),inset 0 -4px 0 #075f86,0 5px 0 2px #04141bcc,0 12px 24px #1fb8e640;text-shadow:0 2px 0 #04405c,1px 0 0 #04405c,-1px 0 0 #04405c,0 -1px 0 #04405c}
+.pbtn.cyan:active:not(:disabled){box-shadow:0 0 0 2.5px var(--ol),inset 0 -2px 0 #075f86,0 2px 0 2px #04141bcc}
+.pbtn.green{background:linear-gradient(#8ef0a4,#3ccb6c 46%,#1fa64e 54%,#168b3e);box-shadow:0 0 0 2.5px var(--ol),inset 0 -4px 0 #0e5f28,0 5px 0 2px #04141bcc,0 12px 24px #26b25840;text-shadow:0 2px 0 #0b4a1f,1px 0 0 #0b4a1f,-1px 0 0 #0b4a1f,0 -1px 0 #0b4a1f}
+.pbtn.green:active:not(:disabled){box-shadow:0 0 0 2.5px var(--ol),inset 0 -2px 0 #0e5f28,0 2px 0 2px #04141bcc}
+.pbtn.violet{background:linear-gradient(#c9a8ff,#9466f5 46%,#7a4cf0 54%,#6236d6);box-shadow:0 0 0 2.5px var(--ol),inset 0 -4px 0 #40228f,0 5px 0 2px #04141bcc,0 12px 24px #7a4cf040;text-shadow:0 2px 0 #2e1670,1px 0 0 #2e1670,-1px 0 0 #2e1670,0 -1px 0 #2e1670}
+.pbtn.violet:active:not(:disabled){box-shadow:0 0 0 2.5px var(--ol),inset 0 -2px 0 #40228f,0 2px 0 2px #04141bcc}
+.pbtn.glass{background:linear-gradient(#ffffff,#e9f2f5 50%,#cfdee4);color:#16303a;box-shadow:0 0 0 2.5px var(--ol),inset 0 2px 0 #fff,inset 0 -4px 0 #9db4bd,0 5px 0 2px #04141bcc,0 10px 20px #0006}
+.pbtn.glass:active:not(:disabled){box-shadow:0 0 0 2.5px var(--ol),inset 0 2px 0 #fff,inset 0 -2px 0 #9db4bd,0 2px 0 2px #04141bcc}
+.pbtn.ghostdk{background:linear-gradient(#ffffff26,#ffffff0d);box-shadow:inset 0 0 0 2px #ffffff59,inset 0 1px 0 #ffffff4d,0 3px 0 #04141b99}
+.pbtn.sm.orange{box-shadow:0 0 0 2px var(--ol),inset 0 -3px 0 #b33b02,0 3px 0 2px #04141bcc}
+.pbtn.sm.cyan{box-shadow:0 0 0 2px var(--ol),inset 0 -3px 0 #075f86,0 3px 0 2px #04141bcc}
+.pbtn.sm.green{box-shadow:0 0 0 2px var(--ol),inset 0 -3px 0 #0e5f28,0 3px 0 2px #04141bcc}
+.pbtn.sm::after{border-radius:9px 9px 45% 45%/9px 9px 6px 6px;left:4px;right:4px}
+.btn{background:linear-gradient(#b48cff,#8a5cf2 46%,#7445e0 54%,#5f34cc);box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #ffffff80,inset 0 -3px 0 #40228f,0 3px 0 2px #04141bb3;text-shadow:0 1.5px 0 #2e1670,1px 0 0 #2e1670,-1px 0 0 #2e1670}
+.btn.ghost{background:linear-gradient(#ffffff,#e3edf1);color:#16303a;text-shadow:none;box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #fff,inset 0 -3px 0 #a9bec6,0 3px 0 2px #04141bb3}
+.btn:active:not(:disabled){transform:translateY(2px)}
+#rematch{background:linear-gradient(#ffb36e,#ff7f2a 46%,#f2600c 54%,#de4c04);box-shadow:0 0 0 3px var(--ol),inset 0 2px 0 #ffe4c6,inset 0 -5px 0 #b33b02,0 6px 0 3px #04141bd6,0 14px 28px #ff6a1a4d;text-shadow:0 3px 0 #6b2300,1.5px 0 0 #6b2300,-1.5px 0 0 #6b2300,0 -1.5px 0 #6b2300}
+#rematch:active{box-shadow:0 0 0 3px var(--ol),inset 0 2px 0 #ffe4c6,inset 0 -3px 0 #b33b02,0 2px 0 3px #04141bd6}
+
+/* ---------- the bottom bar: a bright edge along its top ---------- */
+#nav{box-shadow:inset 0 2px 0 #7fe9ff40,inset 0 3px 0 #04141b,0 -6px 18px #0007}
+
+/* ---------- the battle: the white lab bench lit up on a dark stage ---------- */
+#app{background:radial-gradient(90% 55% at 50% 48%,#1b5468 0,#0d3343 55%,#071b24 100%)}
+#arena{box-shadow:0 0 0 2px var(--ol),0 0 0 6px #2a6176,0 0 0 8px var(--ol),0 0 34px #3ad9f24d,0 20px 40px #000c}
+body.tilt #arena{box-shadow:0 0 0 2px var(--ol),0 0 0 6px #2a6176,0 0 0 8px var(--ol),0 0 34px #3ad9f24d,0 20px 40px #000c}
+.hud .plate{min-height:0;width:auto;padding:5px 12px 6px 5px;border-radius:16px;box-shadow:0 0 0 2.5px var(--ol),inset 0 1.5px 0 #ffffff6b,inset 0 -3px 0 #0005,0 4px 0 2px #04141bb3,0 10px 20px #0007}
+.hud.bot .plate{background:linear-gradient(#9b74ff,#7449e8 48%,#5b33cc 52%,#4a27b0)}
+.hud .plate:active{transform:none}
+.hud .name{color:#fff;text-shadow:var(--txo)}
+.hud .aitag{background:#ffffff2e;color:#fff}
+.hpn{color:#fff;text-shadow:var(--txo)}
+.hp{background:linear-gradient(#020b10,#0b2834);box-shadow:inset 0 2px 3px #000d,0 0 0 2px var(--ol)}
+.hp b{background:#ffffff70}
+.hp i{background:linear-gradient(color-mix(in srgb,var(--c) 45%,#fff),var(--c) 48%,color-mix(in srgb,var(--c) 72%,#000));box-shadow:inset 0 1px 0 #ffffffa0}
+.hud.bot .hp i{background:linear-gradient(#ffc6f4,#ff5fbf 48%,#d93496)}
+.slot::before{border:2px dashed #9fd6e566}
+.slot.on{box-shadow:0 0 0 2px var(--ol),0 3px 0 2px #04141b99}
+.slot.on::before{background:radial-gradient(circle at 50% 35%,#16485a,#0a2632)}
+.slot b{color:#fff;text-shadow:var(--txo)}
+.slots.full .slot::before{border-color:#ff5c6e}
+#mute,.tool{border:0;background:linear-gradient(#ffffff,#e6f0f3 50%,#c9dbe2);color:#24414c;box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #fff,inset 0 -3px 0 #9db4bd,0 3px 0 2px #04141bb3}
+#mute:active,.tool:active{transform:translateY(2px);box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #fff,inset 0 -2px 0 #9db4bd,0 1px 0 2px #04141bb3}
+.tool.on{background:linear-gradient(#b48cff,#7445e0);color:#fff}
+#coach{background:linear-gradient(#ffffff,#eef5f7);box-shadow:0 0 0 2.5px var(--ol),inset 0 0 0 2px #f2640f73,inset 0 -3px 0 #c5d6dc,0 4px 0 2px #04141b80,0 10px 18px #0006}
+#coach.ok{box-shadow:0 0 0 2.5px var(--ol),inset 0 0 0 2px #45a915,inset 0 -3px 0 #c5d6dc,0 4px 0 2px #04141b80,0 10px 18px #0006}
+#coach.warn{box-shadow:0 0 0 2.5px var(--ol),inset 0 0 0 2px #e0364c,inset 0 -3px 0 #c5d6dc,0 4px 0 2px #04141b80,0 10px 18px #0006}
+#over{background:radial-gradient(90% 60% at 50% 42%,#1f6470f2 0,#0d3440f5 46%,#03121afa 100%);color:#fff}
+#over .res{text-shadow:var(--txo2)}
+#over.win .res{color:#ffb15a}
+#over.lose .res{color:#c4a8ff}
+#over .rec,#over .sub{color:var(--lt-dim)}
+
+/* ---------- the Lab ---------- */
+.lab-top .cchip,.lab-top .cchip b{color:#fff}
+.hx-soon path{fill:#04141b59;stroke:#7fdcef8c;stroke-width:1.6}
+.hx-soon text{fill:#8fc6d4}
+.hcell{filter:drop-shadow(0 5px 0 #04141bb3) drop-shadow(0 12px 14px #000a)}
+.hcell.soon{filter:none}
+
+/* ---------- the research road ---------- */
+.rw-back{background:linear-gradient(#ffffff,#e6f0f3 50%,#c9dbe2);color:#24414c;box-shadow:0 0 0 2.5px var(--ol),inset 0 1.5px 0 #fff,inset 0 -3px 0 #9db4bd,0 4px 0 2px #04141bb3}
+.rw-back:active{box-shadow:0 0 0 2.5px var(--ol),inset 0 1.5px 0 #fff,inset 0 -2px 0 #9db4bd,0 1px 0 2px #04141bb3}
+.road::before{background:linear-gradient(90deg,#020b10,#0d2c38);box-shadow:inset 0 1px 3px #000d,0 0 0 2px var(--ol),0 0 0 3px #ffffff14}
+.road .fill{background:linear-gradient(0deg,#16b4dc,#8ff5ff);box-shadow:0 0 0 2px var(--ol),0 0 14px #56e4f6cc}
+.rnode .rp{color:#d6eef4;text-shadow:var(--txo)}
+.rnode .dot{box-shadow:0 0 0 2.5px var(--ol),inset 0 0 0 3px #9fb8c1}
+.rnode .box{background:var(--plate);box-shadow:var(--plate-sh)}
+.rnode.claimed .box{background:var(--plate);opacity:.62}
+.rnode.claimed .rp{color:#5fe3fb}
+.rnode.claimed .dot{box-shadow:0 0 0 2.5px var(--ol),inset 0 0 0 3px #0b87a8}
+.rnode.ready .box{background:linear-gradient(#fffaf5,#ffeedd 50%,#ffd9b8);box-shadow:0 0 0 2.5px var(--ol),inset 0 0 0 2.5px #ff8a3a,inset 0 2px 0 #fff,inset 0 -4px 0 #f0a46a,0 5px 0 2px #04141bb3,0 0 22px #ff7a2a66}
+.rnode.ready .rp{color:#ffb06a}
+.rnode.ready .dot{box-shadow:0 0 0 2.5px var(--ol),inset 0 0 0 3px #f25a0a,0 0 16px #f25a0acc}
+.rnode.upcoming .box,.rnode.locked .box{background:linear-gradient(#335866,#22414e 55%,#1a3540);box-shadow:0 0 0 2.5px var(--ol),inset 0 1.5px 0 #ffffff33,inset 0 -3px 0 #0006,0 5px 0 2px #04141bb3,0 12px 22px #0007}
+.rnode.upcoming .itm b,.rnode.locked .itm b{color:#e3f3f7;text-shadow:var(--txo)}
+.rnode.locked .itm{filter:grayscale(.55) brightness(.85)}
+.rnode.upcoming .st,.rnode.locked .st{background:linear-gradient(#0a222c,#12323e);color:#9cc4cf;box-shadow:inset 0 2px 3px #000b,0 0 0 2px var(--ol)}
+.rlab{box-shadow:0 0 0 2.5px var(--ol),inset 0 2px 0 #ffffff5c,inset 0 -4px 0 #0004,0 5px 0 2px #04141bb3,0 14px 26px #0008}
+.rlab .ln,.rlab .lc,.rlab .lr{text-shadow:var(--txo)}
+.you-mk .pill{box-shadow:0 0 0 2.5px var(--ol),inset 0 1.5px 0 #ffd9b8,inset 0 -3px 0 #b33b02,0 4px 0 2px #04141bb3,0 0 16px #ff7a2a66;text-shadow:0 1.5px 0 #6b2300,1px 0 0 #6b2300,-1px 0 0 #6b2300}
+.shelf .cs{background:var(--plate);box-shadow:0 0 0 2.5px var(--ol),inset 0 0 0 2px #2fd0f0,inset 0 -4px 0 #b4c9d1,0 5px 0 2px #04141bb3,0 0 16px #2fd0f04d}
+
+/* ---------- effects ---------- */
+/* a glint that sweeps across the buttons that move you on (orange and green), now and then */
+.pbtn.orange::before,.pbtn.green::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(105deg,#fff0 30%,#ffffff5e 46%,#fff0 60%) -120% 0/60% 100% no-repeat;animation:sweep 3.8s ease-in-out infinite;pointer-events:none}
+.pbtn.green::before{animation-delay:1.3s}
+.pbtn:disabled::before{animation:none;background:none}
+/* motes of light drifting up through the lab, behind everything on a page */
+.pg-lab::before,.pg-rw::before,.pg-shop::before,.pg-sb::before,.pg-soc::before,.pg-duel::before{content:"";position:absolute;left:0;right:0;top:0;height:200%;pointer-events:none;opacity:.55;
+  background:radial-gradient(circle,#9ff6ff 0 1.2px,#9ff6ff00 2.4px) 0 0/157px 211px,radial-gradient(circle,#ffd2a8 0 1px,#ffd2a800 2.2px) 61px 97px/223px 263px,radial-gradient(circle,#c8fbff 0 .8px,#c8fbff00 1.8px) 23px 41px/89px 127px;
+  -webkit-mask:linear-gradient(#0000,#000 12%,#000 88%,#0000);mask:linear-gradient(#0000,#000 12%,#000 88%,#0000);animation:motes 70s linear infinite;will-change:transform}
+@keyframes motes{to{transform:translateY(-50%)}}
+@media (prefers-reduced-motion:reduce){.pbtn.orange::before,.pbtn.green::before,.pg-lab::before,.pg-rw::before,.pg-shop::before,.pg-sb::before,.pg-soc::before,.pg-duel::before{animation:none}}
+
+/* ---------- results: chunky dark tubes, light rays behind a win ---------- */
+#res .row,#res .prog{background:linear-gradient(#123f4f,#0b2a36 60%,#09222c);box-shadow:0 0 0 2.5px var(--ol),inset 0 1.5px 0 #ffffff33,inset 0 -3px 0 #0007,0 5px 0 2px #04141bb3,0 14px 24px #0007}
+#res .row .v{text-shadow:var(--txo)}
+#res .row .l{text-shadow:0 1.5px 0 var(--ol)}
+#res .head{position:relative;isolation:isolate}
+#res.win .head::before{content:"";position:absolute;left:50%;top:44%;z-index:-1;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;background:repeating-conic-gradient(#ffd25a26 0 8deg,#ffd25a00 8deg 20deg);-webkit-mask:radial-gradient(closest-side,#000 18%,#0000 72%);mask:radial-gradient(closest-side,#000 18%,#0000 72%);animation:rays 30s linear infinite;pointer-events:none}
+@keyframes rays{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){#res.win .head::before{animation:none}}
+#promo .gets span,#tdone .gl div{background:linear-gradient(#123f4f,#0b2a36);box-shadow:0 0 0 2.5px var(--ol),inset 0 1.5px 0 #ffffff33,inset 0 -3px 0 #0007,0 4px 0 2px #04141bb3}
+
+/* ---------- sheets and other light boxes: plates too ---------- */
+.sh{background:#03121acc}
+.sh .card{background:linear-gradient(#ffffff 0,#f2f8fa 40%,#e2edf1 100%);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 0 0 3px var(--ol),inset 0 2px 0 #fff,inset 0 0 0 1px #ffffffb3,inset 0 -5px 0 #b4c9d1,0 6px 0 2px #04141bb3,0 24px 50px #000c}
+.sh .x{background:linear-gradient(#ff7070,#e0283a 55%,#c41a2c);color:#fff;box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #ffd2d2,inset 0 -3px 0 #8d0f1d,0 3px 0 2px #04141bb3}
+.sh .x svg{stroke-width:3;filter:drop-shadow(0 1.5px 0 #5c0d16)}
+.sh .x:active{transform:translateY(2px)}
+#duelS .sheet{background:var(--plate);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--plate-sh)}
+.dcard{background:var(--plate);box-shadow:var(--plate-sh)}
+.big{box-shadow:0 0 0 3px var(--ol),inset 0 2px 0 #ffe4c6,inset 0 -5px 0 #b33b02,0 6px 0 3px #04141bd6,0 0 26px #ff7a2e59,0 14px 28px #0009}
+.sp .price{box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #ffffff8a,inset 0 -3px 0 #23339e,0 3px 0 2px #04141bb3}
+.sp .price.bk{box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #ffffff8a,inset 0 -3px 0 #40228f,0 3px 0 2px #04141bb3}
+.sp .poor .price,.sp .cx.poor .price.bk{background:linear-gradient(#eef3f5,#cfdbe0);box-shadow:0 0 0 2px #04141b66,inset 0 1.5px 0 #fff,inset 0 -3px 0 #aebfc6}
+.pk-buy{box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #ffffff66,inset 0 -3px 0 #0e5f28,0 3px 0 2px #04141bb3}
