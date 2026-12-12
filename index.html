@@ -1173,10 +1173,10 @@ const CARDS = {
   ball: {name: 'Bouncy Bomb', short: 'Bomb', formula: 'C₄H₆', need: {C: 4, H: 6}, stat: 'Damage', rarity: 'Standard', dmgK: 0.4, cdK: 0.5, bounces: 2, speed: 1.1, r: 9},
   // the bank shot: dmgK, cdK: its damage and reload as a share of the star's; bounces: walls and arena sides it comes off, the hit after that sets it off (as either end does); speed: vs a star; r: its radius
   // (polybutadiene, what super-bouncy balls are made of)
-  laser: {name: 'Laser Cannon', short: 'Laser', formula: 'CO₂', need: {C: 1, O: 2}, stat: 'Damage', lv: [90, 99, 108, 120], cd: 14, charge: 5, width: 14, range: 2, show: 0.55, aim: 85, reflect: 1},
+  laser: {name: 'Laser Cannon', short: 'Laser', formula: 'CO₂', need: {C: 1, O: 2}, stat: 'Damage', lv: [90, 99, 108, 120], cd: 14, charge: 5, width: 14, range: 2, show: 0.55, aim: 180, reflect: 1},
   // charge: seconds from aiming to firing; width: the beam's width (arena units; what it touches is judged by it); range: how far the beam reaches, out and back together, in arena heights;
-  // show: seconds it stays on screen afterwards (it does nothing more); aim: widest it can be aimed from straight ahead (degrees); reflect: the most times a shot can be turned back (a CO₂ laser)
-  mirror: {name: 'Mirror', short: 'Mirror', formula: 'Ag', need: {Ag: 1}, stat: 'Width', lv: [70, 76, 82, 90], cd: 6, uses: 1, turn: 70},   // turn: how far (degrees) a drag can turn it either way from level
+  // show: seconds it stays on screen afterwards (it does nothing more); aim: widest it can be aimed from straight ahead (degrees; 180: any way at all, even back into your own mirrors to bank it); reflect: the most times a shot can be turned back (a CO₂ laser)
+  mirror: {name: 'Mirror', short: 'Mirror', formula: 'Ag', need: {Ag: 1}, stat: 'Width', lv: [70, 76, 82, 90], cd: 6, uses: 1, turn: 90},   // turn: how far (degrees) a drag can turn it either way from level (90: all the way round, standing straight up too)
   // uses: beams it turns back before it is gone (a silvered mirror)
   bear: {name: 'Water Bearer', short: 'Bearer', formula: 'H₂O', need: {H: 2, O: 1}, stat: 'Trail', lv: [10, 11, 12, 13], rarity: 'Standard', cd: 9, speed: 0.075, size: 13, life: 14, climb: 0.55, drip: 8, wet: 10, look: 0.34},
   // a cub of living water: the W sets it down and a swipe from it sends it walking, any way at all. It climbs over any wall, turns back off the arena's sides and leaves a trail
@@ -1644,7 +1644,7 @@ function cannon(f, x, y) {        // the L sets a cannon down at its corner: it 
   if (T.mode && f.side === 'p') tutCast('laser', c);
   return true;
 }
-function aimCannon(f, ux, uy, c = newestCannon(f)) {   // a swipe from it: the aim locks and it starts to charge, its line showing on both phones
+function aimCannon(f, ux, uy, c = newestCannon(f)) {   // a swipe from it: the aim locks and it starts to charge, its line showing on its owner's phone only
   const L = Math.hypot(ux, uy);
   if (!c || c.st !== 'idle' || !L || G.phase !== 'play') return false;
   c.ux = ux / L; c.uy = uy / L; c.st = 'charge'; c.staged = false; c.t = 0;
@@ -2047,7 +2047,8 @@ function fire(c) {                // full charge: one beam, resolved at once, ne
     const x1 = x + ux * tStop, y1 = y + uy * tStop;
     segs.push([x, y, x1, y1]);
     if (!m) {                     // nothing turned it: it reaches the end of its path, or a player's end
-      if ((tr.end === 'p' || tr.end === 'b') && !hit.has(tr.end)) { hit.add(tr.end); hurt(G[tr.end], c.dmg, x1, {own: c.own, id: c.id, by: 'laser', back: leg > 0}); }
+      if ((tr.end === 'p' || tr.end === 'b') && !hit.has(tr.end) && !(leg === 0 && tr.end === c.own)) { hit.add(tr.end);   // aimed back and missing every mirror: it burns out at its owner's end and hurts nobody
+        hurt(G[tr.end], c.dmg, x1, {own: c.own, id: c.id, by: 'laser', back: leg > 0}); }
       break;
     }
     const mo = m.o; mo.uses--; if (mo.uses <= 0) G.mirrors = G.mirrors.filter(q => q !== mo);   // the mirror is used up
@@ -2890,7 +2891,7 @@ function flickStar(pts, held) {   // a touch that began on one of your waiting s
     return;
   }
   if (T.mode && !tMatch() && Math.acos(clamp(-dy / c, -1, 1)) / DEG > C.throwMax) { say(st.x, st.y - 30, 'Flick it forward', '#d92f45'); sfx('bad'); log('reject', {msg: 'backward'}); if (T.mode) tutMiss(); return; }
-  if (st.kind === 'laser') {       // a cannon: the swipe aims it, forward only
+  if (st.kind === 'laser') {       // a cannon: the swipe aims it, any way (behind it too: into a mirror of yours, to bank the beam at them)
     if (Math.acos(clamp(-dy / c, -1, 1)) / DEG > CARDS.laser.aim) { say(st.x, st.y - 30, 'Aim it at them', '#d92f45'); sfx('bad'); log('reject', {msg: 'aim back'}); return; }
     if (net.role === 'guest') netAim(dx / c, dy / c, st); else aimCannon(G.p, dx / c, dy / c, st);
     return;
@@ -3100,7 +3101,7 @@ function bot(dt) {
     if (c.own !== 'p' || c.st !== 'charge' || c.answered || c.t < K.react0) continue;
     c.answered = true;
     if (!B.deck.mirror || !free || cooling(b, 'mirror') || rnd() > K.mirror) continue;
-    const leg = beamPath(c.x, c.y, c.ux, c.uy, c).find(L => L.uy < -0.05 && L.y1 < H * 0.42 && L.y0 > H * 0.3);   // the stretch of the beam that comes up into its half: straight from the cannon, or off one of your mirrors
+    const L0 = beamPath(c.x, c.y, c.ux, c.uy, c)[0], leg = L0.uy < -0.05 && L0.y1 < H * 0.42 && L0.y0 > H * 0.3 ? L0 : null;   // the line your cannon points along, coming up into its half: it reads that as you would read its cannon. A beam banked off one of your mirrors catches it out (it sees no aim line, as you don't see its)
     const lo = leg ? Math.max(H * 0.3, leg.y1 + 8) : 1, hi = leg ? Math.min(H * 0.42, leg.y0 - 8) : 0;
     if (hi < lo) { log('botmiss', {bad: 'mirror out of reach'}); continue; }
     const y = rr(lo, hi), t = (y - leg.y0) / leg.uy, x = leg.x0 + leg.ux * t;
@@ -4799,7 +4800,8 @@ function beamEnd(x0, y0, ux, uy) {   // where a beam from (x0, y0) would leave t
   t = Math.min(t, CARDS.laser.range * H);
   return {x: x0 + ux * t, y: y0 + uy * t};
 }
-function drawAimLine(c) {         // a charging cannon's line, on both phones: thin and faint at first, brighter and wider as the charge builds, flickering at the end; off a mirror, where it bounces to
+const aimSeen = c => c.own === 'p' || !!T.mode;   // a charging cannon's line: yours only (theirs shows only which way it faces), except in training, whose lesson is a mirror across their line
+function drawAimLine(c) {         // a charging cannon's line, on its owner's phone: thin and faint at first, brighter and wider as the charge builds, flickering at the end; off a mirror, where it bounces to
   const K = CARDS.laser, k = clamp(c.t / K.charge, 0, 1), hw = K.width / 2, fl = k > 0.8 ? 0.55 + 0.45 * Math.sin(G.t * 60) : 1;
   const legs = beamPath(c.x, c.y, c.ux, c.uy), last = legs[legs.length - 1], e = {x: last.x1, y: last.y1};
   ctx.save(); ctx.lineCap = 'round';
@@ -4811,7 +4813,7 @@ function drawAimLine(c) {         // a charging cannon's line, on both phones: t
     ctx.setLineDash([8, 6]); ctx.lineDashOffset = -G.t * (40 + 120 * k); seg(L.x0, L.y0, L.x1, L.y1); ctx.setLineDash([]);
     if (k > 0.5) { ctx.globalAlpha = (k - 0.5) * 1.6 * fl * a; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.2; seg(L.x0, L.y0, L.x1, L.y1); }
   });
-  if (last.stop) { ctx.restore(); return; }   // a second mirror ends it there: nowhere it lands
+  if (last.stop || legs.length === 1 && last.end === c.own) { ctx.restore(); return; }   // a second mirror ends it there, or aimed back it misses every mirror and burns out at your end: nowhere it lands
   ctx.globalAlpha = 0.5 + 0.5 * k; ctx.strokeStyle = EL.laser.dark; ctx.lineWidth = 2;   // where it lands
   ctx.beginPath(); ctx.arc(e.x, e.y, 7 + 5 * (1 - k), 0, 6.2832); ctx.stroke(); seg(e.x - 11, e.y, e.x + 11, e.y); seg(e.x, e.y - 11, e.x, e.y + 11);
   ctx.restore();
@@ -4851,7 +4853,7 @@ function drawTags() {             // a level chip in its owner's colour, and bes
 function drawCannon(c) {          // the cannon on its plinth, turned the way it aims (straight ahead until aimed), its muzzle glowing brighter as it charges
   const K = CARDS.laser, M = CANNONM, t = G.t - c.born, k = c.st === 'charge' ? clamp(c.t / K.charge, 0, 1) : 0, f = c.own === 'p' ? -1 : 1;
   const pop = t < 0.2 ? 0.5 + 0.5 * t / 0.2 : 1, a = Math.atan2(c.st === 'charge' ? c.uy : f, c.st === 'charge' ? c.ux : 0), grab = c.own === 'p' && drawing && drawing.star === c;
-  if (c.st === 'charge') drawAimLine(c);
+  if (c.st === 'charge' && aimSeen(c)) drawAimLine(c);
   const ok = cannonOk(), sc = M.look * pop;
   const d = ((a / DEG + 90) % 360 + 360) % 360 - 90, flip = d < 90, i = clamp(Math.round((flip ? 90 - d : d - 90) / M.step), 0, M.n - 1), fx = flip ? -1 : 1;   // its frame (aiming right: flipped)
   const mx = ok ? c.x + fx * (M.muz[i][0] - M.foot[0]) * sc : c.x + Math.cos(a) * 21 * pop, my = ok ? c.y + (M.muz[i][1] - M.foot[1]) * sc : c.y + Math.sin(a) * 21 * pop;   // its muzzle
@@ -6009,7 +6011,7 @@ function floor3d() {              // what of the models lies on the floor: whose
   }
   for (const c of G.lasers) {     // a cannon's aim, whose it is, its charge filling round it; yours and waiting: where a swipe picks it up and which way is forward
     const L = laserLook(c);
-    if (c.st === 'charge') drawAimLine(c);
+    if (c.st === 'charge' && aimSeen(c)) drawAimLine(c);
     spr('laser', c.x, c.y, 52, 0.15 + 0.4 * L.k);
     ring(c.x, c.y, 24 * L.pop, SIDE[c.own]);
     if (L.k > 0) { ctx.globalAlpha = 1; ctx.strokeStyle = EL.laser.main; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(c.x, c.y, 28 * L.pop, -Math.PI / 2, -Math.PI / 2 + 6.2832 * L.k); ctx.stroke(); ctx.lineCap = 'butt'; }
@@ -7457,7 +7459,7 @@ const INFO = {
   wall: {desc: 'A ridge of ivory quartz that rumbles up out of the floor. It stays standing, blocking salt stars, until they break it. A star that breaks it loses the health the wall had left, and gets through if it has some to spare. Quartz doesn\u2019t conduct: swiped across a Water Bearer\u2019s trail, it cuts the water in two, so salt on the far side ionizes only up to the wall, and a battery\u2019s shock can\u2019t run through it.', cast: 'Swipe sideways'},
   crawler: {desc: 'An acid beast that walks straight at the other side and eats the first wall it meets, its abdomen swelling with every bite. A whole wall\u2019s worth and it explodes, wall and all: its acid melts every other wall it touches and no wall can stand in it for 7 seconds. If the wall runs out first, it climbs down and walks on with what it ate. At the far end it bites, or explodes as hard as it is full. A Salt Ninja Star cuts straight through it; a fed one explodes where it is, and its acid melts walls too. Water from a Water Bearer neutralizes it, however full it is. It eats a Rubber Hand in its path too: half a wall\u2019s worth. And it eats a Lithium Battery in its path, either side\u2019s, and walks on charged: a battery on legs. Its charge radius walks with it, ionized water inside that radius discharges it just like a battery, and if it reaches the far end it shorts out into it, as hard as a full one explodes.', cast: 'Draw an X, then flick'},
   bear: {desc: `A cub of living water. Draw a W and it waits where you drew it; start a swipe on it to send it walking that way, any way you like. It climbs over any wall in its path, turns back off the arena\u2019s sides and leaves a trail of puddles that stay all game (wider at higher levels). It and its puddles neutralize the other side\u2019s acid on touch: an Acid Crawler fizzles away however full it is, and a pool of acid is gone, so walls can stand there again. A Salt Ninja Star or a bomb and a bear take each other out (a star\u2019s salt turns all its water ionized). It walks for ${CARDS.bear.life} seconds, or until it reaches an end.`, cast: 'Draw a W, then swipe to send it'},
-  laser: {desc: `A cannon that charges for ${CARDS.laser.charge} seconds, then fires one beam straight across the arena. Draw an L to set it down, then swipe from it to aim: the aim locks, it starts charging, and both players see the line it will fire along. The beam burns away every wall, star, bomb, crawler and hand it touches and hits whoever is at the end. A Mirror in its path bounces it back.`, cast: 'Draw an L, then swipe to aim'},
+  laser: {desc: `A cannon that charges for ${CARDS.laser.charge} seconds, then fires one beam straight across the arena. Draw an L to set it down, then swipe from it to aim, any way you like: the aim locks, it starts charging, and only you see the line it will fire along. The beam burns away every wall, star, bomb, crawler and hand it touches and hits whoever is at the end. A Mirror in its path bounces it back, so aim it behind you into a turned mirror of yours to bank it at them from where they don\u2019t expect.`, cast: 'Draw an L, then swipe to aim'},
   mirror: {desc: 'A silvered mirror. Stand one across a charging laser\u2019s line and the beam bounces off it with all its damage: straight back at whoever fired it, or, if you drag an end to turn the mirror, off at its angle. Anything behind the mirror is safe. A beam only bounces once: a second mirror on its way back stops it dead. It turns back one beam, then it\u2019s gone, and a Salt Ninja Star shatters it.', cast: 'Draw an M, drag to turn'},
   battery: {desc: `A cell of lithium tucked into graphite. Draw a Z and it stays where you drew it for the rest of the game, its charge radius drawn round it. On its own it does nothing: it needs ionized water. Send a Water Bearer walking, then throw a Salt Ninja Star along its trail: a star that flies ${C.dissolve} seconds through its own side\u2019s water dissolves, and all the water joined to it, and the bear that made it, turns ionized (it sparkles). The other side\u2019s water ionizes the moment a star touches it, and so does all of a bear\u2019s water when a star takes the bear out. The moment ionized water is inside a battery’s radius, the battery discharges: everything within reach of that water, on both sides, is destroyed, and the shock jumps on from each thing it destroys to anything close to it. Silica Walls never take it and never carry it, and a wall across the water cuts it: salt ionizes only up to the wall, and the shock stops there. If it reaches a player’s end they take ${CARDS.battery.lv[0]} damage (more at higher levels), and that player can be you. An Acid Crawler that walks into a battery, yours or theirs, eats it and carries its charge on: a walking battery.`, cast: 'Draw a Z'},
   hand: {desc: 'A giant rubber hand on a bouncy, stretchy arm. Any star or bomb that comes within its reach, yours or theirs, it catches, swings round a loop and throws on along its own path, 50% faster and 20% harder (and every hand it has already passed through stacks: thrown hand to hand, a star or bomb gets 20% harder again each time): straight on if it came straight, at the same angle and with the same curve if it didn\u2019t. One of theirs goes back the way it came. A catch is never a hit or a bounce. It snaps after three throws, and an Acid Crawler can eat it.', cast: 'Draw a U'}
@@ -7955,7 +7957,7 @@ window.LF = {
   crawl: (s, x, y, aim = [0, s === 'p' ? -1 : 1]) => cast(G[s], 'crawler', x, y) && (!aim || (net.role === 'guest' && s === 'p' ? true : sendCrawler(G[s], aim[0], aim[1]))),   // the X, then a flick straight at them (aim: another way; null: left waiting)
   sendCrawl: (s, ux, uy) => net.role === 'guest' && s === 'p' ? netCrawl(ux, uy, newestCrawler(G.p)) : sendCrawler(G[s], ux, uy), crawlRoute, crawlAim: (s, ux, uy) => crawlAim(G[s], ux, uy), hand: (s, x, y) => cast(G[s], 'hand', x, y),
   ball: (s, x, y, ux = 0, uy = s === 'p' ? -1 : 1) => cast(G[s], 'ball', x, y) && (net.role === 'guest' && s === 'p' ? netThrow(ux, uy) : launch(G[s], ux, uy)), botO, ballRoute, bankAim, curveOf: (pts, st, s) => curveOf(pts, st, G[s]), save: () => ob, tutGo: st => tutGo(st), tags: () => { const a = []; const o = TAGS.push; TAGS.push = t => { a.push({own: t.o.own, kind: t.kind, lv: lvOf(t.o.own, t.kind), k: t.k == null ? null : +t.k.toFixed(3), x: Math.round(t.x), y: Math.round(t.y), oy: Math.round(t.o.y != null ? t.o.y : t.o.y1 || 0)}); return o.call(TAGS, t); }; render(); TAGS.push = o; return a; }, curvePath, curveX, curveAim, arcFlick, botL, botM, beamHits, laserAim,
-  laser: (s, x, y) => cast(G[s], 'laser', x, y), aim: (s, ux, uy) => net.role === 'guest' && s === 'p' ? netAim(ux, uy, newestCannon(G.p)) : aimCannon(G[s], ux, uy), mirror: (s, x, y) => cast(G[s], 'mirror', x, y), beamPath, turnMirror, bounce,
+  laser: (s, x, y) => cast(G[s], 'laser', x, y), aim: (s, ux, uy) => net.role === 'guest' && s === 'p' ? netAim(ux, uy, newestCannon(G.p)) : aimCannon(G[s], ux, uy), mirror: (s, x, y) => cast(G[s], 'mirror', x, y), beamPath, turnMirror, bounce, aimSeen,
   battery: (s, x, y) => cast(G[s], 'battery', x, y), ionize: (x, y) => ionize(x, y, C.shotR + 4), ionWater, discharge: c => discharge(c), pudHit,
   bear: (s, x, y) => cast(G[s], 'bear', x, y), send: (s, ux, uy) => net.role === 'guest' && s === 'p' ? netSend(ux, uy, newestBear(G.p)) : sendBear(G[s], ux, uy), botW, bearRoute,
   reset: (seed, gate) => { reset(seed); if (!gate) G.gate = 0; }, manual: on => { manual = on; }, bot: on => { botOn = on; },   // the checks start without the striped wall unless they ask for it

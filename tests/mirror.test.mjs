@@ -117,11 +117,11 @@ if (want(1)) {
   await turnBy(t, -25);
   const m2 = await E(t.page, () => +(LF.G.mirrors[0].a * 180 / Math.PI).toFixed(1));
   check('it turns back the other way too (-25°)', Math.abs(m2 + 25) < 3, m2);
-  await turnBy(t, 85);
-  const m3 = await E(t.page, () => +(LF.G.mirrors[0].a * 180 / Math.PI).toFixed(1));
-  check(`it stops at ${70}° either way: never stood on its end`, Math.abs(m3 - 70) < 0.5, m3);
-  const fold = await E(t.page, () => { const m = LF.G.mirrors[0], o = []; for (const d of [0, 45, -45, 135, -150, 200, 95]) { LF.turnMirror(m, d * Math.PI / 180); o.push(+(m.a * 180 / Math.PI).toFixed(1)); } return o; });
-  check('turned half a circle it looks the same: angles fold, then clamp', JSON.stringify(fold) === JSON.stringify([0, 45, -45, -45, 30, 20, -70]), fold);
+  await turnBy(t, 90);
+  const m3 = await E(t.page, () => ({ a: +(LF.G.mirrors[0].a * 180 / Math.PI).toFixed(1), turn: LF.CARDS.mirror.turn }));
+  check('it turns all the way round to standing straight up (90°): nothing skipped', m3.turn === 90 && Math.abs(Math.abs(m3.a) - 90) < 3, m3);
+  const fold = await E(t.page, () => { const m = LF.G.mirrors[0], o = []; for (const d of [0, 45, -45, 135, -150, 200, 95, 89, -91]) { LF.turnMirror(m, d * Math.PI / 180); o.push(+(m.a * 180 / Math.PI).toFixed(1)); } return o; });
+  check('turned half a circle it looks the same: angles fold, and nothing clamps them', JSON.stringify(fold) === JSON.stringify([0, 45, -45, -45, 30, 20, -85, 89, 89]), fold);
   // the bot's mirror can't be grabbed; a stroke away from yours still draws
   const other = await E(t.page, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.G.b.slots = LF.G.b.slots.map(() => null); LF.mirror('b', 200, LF.H * 0.3); LF.turnMirror(LF.G.mirrors[0], 0); return LF.G.mirrors.length; });
   const sw = await E(t.page, () => [LF.toScreen(80, LF.H * 0.82), LF.toScreen(320, LF.H * 0.82)]);
@@ -190,7 +190,7 @@ if (want(2)) {
     return { at: [+x.toFixed(1), +(y / H).toFixed(2)], reflects: r.map(e => [e.own, e.stop]), hurt: [hp[0] - G.p.hp, hp[1] - G.b.hp], beams: G.beams.length };
   });
   check('your beam off their turned mirror, then into your own: it stops there, nobody hurt', stop.reflects.length === 2 && stop.reflects[0].join() === 'b,false' && stop.reflects[1].join() === 'p,true' && stop.hurt.every(v => v === 0), stop);
-  // bank your beam off your own turned mirror: the bot answers on the line it really comes up, not the cannon's straight one
+  // bank your beam off your own turned mirror: the bot reads only where your cannon points (it sees no aim line), so the bank catches it out
   const bank = await E(t.page, () => {
     LF.reset(19); const G = LF.G, H = LF.H; LF.manual(true); G.wait = 0; G.phase = 'play';
     G.bot.sk = Object.assign({}, LF.prog.SK0, { mirror: 1, think: 0, fumble: 0, react0: 0.3 }); G.bot.deck.mirror = true; G.bot.next = 99;
@@ -204,8 +204,8 @@ if (want(2)) {
     LF.bot(false); LF.step(LF.CARDS.laser.charge);
     return { mx: Math.round(mx), legs, bot: bm && { x: Math.round(bm.x), y: +(bm.y / H).toFixed(2) }, reflects: G.log.filter(e => e.type === 'reflect').map(e => [e.own, e.stop]), hurt: [hp[0] - G.p.hp, hp[1] - G.b.hp], miss: G.log.filter(e => e.type === 'botmiss').length };
   });
-  check('your beam banked straight up off your own mirror: the bot stands its mirror on that line', bank.legs.length === 2 && Math.abs(bank.legs[1][0]) < 0.02 && bank.bot && Math.abs(bank.bot.x - bank.mx) < 12 && bank.miss === 0, bank);
-  check('...a second mirror, so the beam stops there', bank.reflects.map(r => r.join()).join(' ') === 'p,false b,true' && bank.hurt[1] === 0, bank);
+  check('your beam banked straight up off your own mirror: the bot doesn\'t see it coming and stands no mirror on it', bank.legs.length === 2 && Math.abs(bank.legs[1][0]) < 0.02 && !bank.bot, bank);
+  check('...so it reaches them: one bounce, and they are hurt (you aren\'t)', bank.reflects.map(r => r.join()).join(' ') === 'p,false' && bank.hurt[1] > 0 && bank.hurt[0] === 0, bank);
   await E(t.page, () => {   // a picture: their laser charging at your turned mirror
     LF.reset(18); LF.manual(true); LF.bot(false); const G = LF.G; G.wait = 0; G.phase = 'play'; const H = LF.H;
     G.p.slots = G.p.slots.map(() => null); G.b.slots = G.b.slots.map(() => null);
