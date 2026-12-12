@@ -23,7 +23,6 @@ html,body{background:#081f2a}
 /* ---------- panels: light plates with a dark outline, a bright top edge and a hard shadow ---------- */
 .panel{background:var(--plate);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--plate-sh)}
 .panel h2{color:#2b5361}
-.panel+.panel{margin-top:16px}
 .lab-note{box-shadow:0 0 0 2.5px var(--ol),inset 0 0 0 2px #f2640f,inset 0 -3px 0 #f2640f40,0 4px 0 2px #04141b99,0 10px 20px #0008}
 
 /* ---------- credits and the like: a recessed dark tube with a white outlined number, as on the hub ---------- */
@@ -32,7 +31,8 @@ html,body{background:#081f2a}
 .cchip svg{filter:drop-shadow(0 1.5px 0 #04141bcc) drop-shadow(0 0 5px #6cc6ff59)}
 
 /* ---------- buttons: outlined, glossy on top, a hard lip under them that they press down onto ---------- */
-.pbtn{position:relative;isolation:isolate}
+:where(.pbtn){position:relative}   /* no weight: a button another sheet places (absolute, sticky) stays where it is */
+.pbtn{isolation:isolate}
 .pbtn::after{content:"";position:absolute;left:5px;right:5px;top:3px;height:44%;z-index:-1;border-radius:12px 12px 45% 45%/12px 12px 8px 8px;background:linear-gradient(#ffffff80,#ffffff12);pointer-events:none}
 .pbtn.glass::after,.pbtn.ghostdk::after{display:none}
 .pbtn.orange{background:linear-gradient(#ffb36e,#ff7f2a 46%,#f2600c 54%,#de4c04);box-shadow:0 0 0 2.5px var(--ol),inset 0 -4px 0 #b33b02,0 5px 0 2px #04141bcc,0 12px 24px #ff6a1a40;text-shadow:0 2px 0 #6b2300,1px 0 0 #6b2300,-1px 0 0 #6b2300,0 -1px 0 #6b2300,1px 1px 0 #6b2300,-1px 1px 0 #6b2300}
