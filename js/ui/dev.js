@@ -34,14 +34,14 @@ LFUI.add('dev', (() => {
       <div class="r"><input id="devRp" type="number" value="100" aria-label="RP amount"><button class="pbtn cyan" data-a="rp+">Add</button><button class="pbtn glass" data-a="rp-">Remove</button><button class="pbtn glass" data-a="rp30">+30</button><button class="pbtn glass" data-a="rp300">+300</button></div>
       <div class="r"><select id="devLab" aria-label="Lab">${LFLabs.list().map(l => `<option value="${l.n}">Lab ${l.n} · ${l.name}</option>`).join('')}</select><button class="pbtn cyan" data-a="lab">Change lab</button><button class="pbtn glass" data-a="promo">Test promotion</button></div>
       <h3>Inventory</h3>
-      <div class="r"><button class="pbtn glass" data-a="c100">+100 coins</button><button class="pbtn glass" data-a="c1000">+1000 coins</button><button class="pbtn glass" data-a="els">+20 each element</button><button class="pbtn glass" data-a="cards">Unlock all cards</button></div>
+      <div class="r"><button class="pbtn glass" data-a="c100">+100 coins</button><button class="pbtn glass" data-a="c1000">+1000 coins</button><button class="pbtn glass" data-a="els">+20 each element</button><button class="pbtn glass" data-a="cards">Unlock all cards</button><button class="pbtn glass" data-a="xp">+50 XP</button></div>
       <div class="r">${Object.keys(LF_CONFIG.cases).map(t => `<button class="pbtn glass" data-a="case:${t}">+ ${LF_CONFIG.cases[t].short}</button>`).join('')}</div>
       <h3>Opponents</h3>
       <div class="r"><select id="devTier" aria-label="Bot difficulty"><option value="">Difficulty: by your RP</option>${tiers.map(([rp, n]) => `<option value="${rp}"${pick.skillRp === rp ? ' selected' : ''}>${n} (${rp} RP)</option>`).join('')}</select>
         <select id="devPers" aria-label="Bot personality"><option value="">Personality: random</option>${pers.map(k => `<option value="${k}"${pick.personality === k ? ' selected' : ''}>${LF_CONFIG.difficulty.personalities[k].label}</option>`).join('')}</select></div>
       <h3>Simulate a ranked result</h3>
       <div class="r"><button class="pbtn green" data-a="sim:win">Win</button><button class="pbtn orange" data-a="sim:loss">Loss</button><button class="pbtn glass" data-a="sim:draw">Draw</button></div>`, {cls: 'dev'});
-    const st = () => { const q = LFProgress.pro; s.el.querySelector('#devSt').textContent = `RP ${q.rp} · best ${q.best} · lab ${LFLabs.of(q.rp).n} (max ${q.labMax}) · coins ${q.coins}\nmatches ${q.stats.matches} (${q.stats.wins}W ${q.stats.losses}L ${q.stats.draws}D) · cases ${q.cases.length} · tutorial ${q.tutorial ? 'done' : H.ob.step}\nbot: ${pick.skillRp == null ? LFBotSkill.tierOf(q.rp) : LFBotSkill.tierOf(pick.skillRp)}, ${pick.personality || 'random'}`; };
+    const st = () => { const q = LFProgress.pro; s.el.querySelector('#devSt').textContent = `RP ${q.rp} · best ${q.best} · lab ${LFLabs.of(q.rp).n} (max ${q.labMax}) · coins ${q.coins} · level ${LFProgress.level().level} (${q.xp} XP, ${LFProgress.maxHp()} health)\nmatches ${q.stats.matches} (${q.stats.wins}W ${q.stats.losses}L ${q.stats.draws}D) · cases ${q.cases.length} · tutorial ${q.tutorial ? 'done' : H.ob.step}\nbot: ${pick.skillRp == null ? LFBotSkill.tierOf(q.rp) : LFBotSkill.tierOf(pick.skillRp)}, ${pick.personality || 'random'}`; };
     st();
     s.el.querySelector('#devLab').value = String(LFLabs.of(p.rp).n);
     s.el.querySelector('#devTier').addEventListener('change', e => { pick.skillRp = e.target.value === '' ? null : +e.target.value; keep(); st(); });
@@ -60,6 +60,7 @@ LFUI.add('dev', (() => {
       else if (a === 'c100' || a === 'c1000') LFProgress.dev.addCoins(a === 'c100' ? 100 : 1000);
       else if (a === 'els') H.dev.addElements(20);
       else if (a === 'cards') H.dev.unlockCards();
+      else if (a === 'xp') { const lv0 = LFProgress.level().level; LFProgress.dev.addXp(50); LFUI.level.gained(50, lv0); }
       else if (a.startsWith('case:')) LFProgress.grantCase(a.slice(5), 'dev');
       else if (a.startsWith('sim:')) {
         s.close();
