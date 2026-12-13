@@ -2,7 +2,8 @@
 // straight at them, coming off the arena's sides; a flick back is refused), and anything still waiting meets what reaches it just as it would once
 // thrown or sent: their crawler walking into your waiting star dies, a star set down on their crawler kills it, a waiting bomb goes off, their water
 // bear takes your waiting star out, a thrown star cuts down a waiting crawler, a puddle neutralizes one. A thrown star or bomb that meets the other
-// side's waiting one hits it with all its damage and takes half of the waiting one's back. The bot sends its crawlers with a flick,
+// side's waiting one hits it with all its damage and takes half of the waiting one's back; two thrown ones that meet in the air each take the
+// other's full damage. The bot sends its crawlers with a flick,
 // and a live duel carries all of it to the other phone. Chrome headless shell, no windows.
 // Usage: node tests/staged.test.mjs [path/to/index.html] [screenshotDir]   (ONLY=2,3 runs just those sections; PLAYWRIGHT_CORE=… points at playwright-core)
 import { createRequire } from 'module';
@@ -327,6 +328,48 @@ if (want(5)) {
   await shot(t, 'staged-clash');
   check('a worn waiting star keeps its health (it shows a ring)', r.worn.hpf > 0.2 && r.worn.hpf < 0.3, r.worn);
   check('no errors (clash)', t.errors.length === 0, t.errors.join(' | '));
+  await t.context.close();
+}
+
+// ---------- 6. two thrown, the two sides', meet in the air: each hits the other with its full damage ----------
+if (want(6)) {
+  const t = await arena(OWNED()); await setup(t);
+  const r = await E(t.page, () => {
+    const H = LF.H, o = {}, go = (s, gate) => { LF.reset(s, gate); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; return LF.G; };
+    const meets = G => G.log.filter(e => e.type === 'meet'), fly = (G, s) => G.shots.find(d => !d.staged && d.own === s);
+    const done = G => TT.until(() => !G.shots.some(d => !d.staged), 8);
+    let G = go(41);                // the same level, head on: both shatter, and nobody is hurt
+    LF.shoot('p', 200, H * 0.8); LF.shoot('b', 200, H * 0.2); done(G); let m = meets(G);
+    o.same = { meet: m.length, gone: m[0] && m[0].gone, through: m[0] && m[0].through, y: m[0] && Math.round(m[0].y / H * 100), pHp: G.p.hp, bHp: G.b.hp };
+    G = go(42);                    // your level 4 against their level 1: theirs shatters, yours flies on worn and hits them for its full damage
+    G.p.lv.spear = 4; LF.shoot('p', 200, H * 0.8); const d2 = fly(G, 'p'); LF.shoot('b', 200, H * 0.2);
+    let hp2 = null; TT.until(() => meets(G).length, 6); hp2 = d2.hp; done(G); m = meets(G);
+    o.strong = { meet: m.length, hp: hp2, dmg: d2.dmg, pHp: G.p.hp, bHp: G.b.hp };
+    G = go(43);                    // your star against their thrown bomb: the bomb goes off, your star loses the bomb's damage and flies on
+    LF.shoot('p', 200, H * 0.8); const d3 = fly(G, 'p'); LF.cast('b', 'ball', 200, H * 0.2); const q3 = G.shots.find(x => x.own === 'b'); LF.launch('b', 0, 1);
+    let hp3 = null; TT.until(() => meets(G).length, 6); hp3 = d3.hp; done(G); m = meets(G);
+    o.bomb = { meet: m.length, boom: G.log.some(e => e.type === 'boom' && e.id === q3.id && e.on === 'shot'), hp: hp3, dmg: d3.dmg, bomb: q3.dmg, bHp: G.b.hp, pHp: G.p.hp };
+    G = go(44);                    // two bombs: both go off
+    LF.cast('p', 'ball', 200, H * 0.8); LF.launch('p', 0, -1); LF.cast('b', 'ball', 200, H * 0.2); LF.launch('b', 0, 1); done(G);
+    o.bombs = { meet: meets(G).length, booms: G.log.filter(e => e.type === 'boom' && e.on === 'shot').length, pHp: G.p.hp, bHp: G.b.hp };
+    G = go(45);                    // in different lanes they fly by each other, and both hit
+    LF.shoot('p', 100, H * 0.8); LF.shoot('b', 300, H * 0.2); done(G);
+    o.lanes = { meet: meets(G).length, pHp: G.p.hp, bHp: G.b.hp };
+    G = go(46, true);              // behind the striped wall: both wait at it, each on its side, and meet once it drops
+    const gate0 = G.gate; LF.shoot('p', 200, H * 0.8); LF.shoot('b', 200, H * 0.2); LF.step(2, 30);
+    const held = { gate: gate0 > 0 && G.gate > 0, meet: meets(G).length, flying: G.shots.filter(d => !d.staged).length };
+    G.gate = 0; done(G);
+    o.gate = { held, meet: meets(G).length, pHp: G.p.hp, bHp: G.b.hp };
+    return o;
+  });
+  check('the same level, head on: both shatter in the middle, and nobody is hurt', r.same.meet === 1 && r.same.gone && !r.same.through && Math.abs(r.same.y - 50) <= 4 && r.same.pHp === 250 && r.same.bHp === 250, r.same);
+  check('a stronger star (level 4) breaks theirs, flies on worn (66 − 50), and hits them for its full damage', r.strong.meet === 1 && r.strong.hp === r.strong.dmg - 50 && r.strong.bHp === 250 - r.strong.dmg && r.strong.pHp === 250, r.strong);
+  check('your star against their thrown bomb: the bomb goes off, your star loses the bomb\'s full damage and flies on to hit them', r.bomb.meet === 1 && r.bomb.boom && r.bomb.hp === r.bomb.dmg - r.bomb.bomb && r.bomb.bHp === 250 - r.bomb.dmg && r.bomb.pHp === 250, r.bomb);
+  check('two thrown bombs: both go off, nobody is hurt', r.bombs.meet === 1 && r.bombs.booms === 2 && r.bombs.pHp === 250 && r.bombs.bHp === 250, r.bombs);
+  check('in different lanes they fly by each other, and both hit', r.lanes.meet === 0 && r.lanes.pHp === 200 && r.lanes.bHp === 200, r.lanes);
+  check('behind the striped wall both wait at it without meeting...', r.gate.held.gate && r.gate.held.meet === 0 && r.gate.held.flying === 2, r.gate.held);
+  check('...and meet once it drops', r.gate.meet === 1 && r.gate.pHp === 250 && r.gate.bHp === 250, r.gate);
+  check('no errors (in the air)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
 
