@@ -2915,7 +2915,11 @@ cv.addEventListener('pointerdown', e => {
     return;
   }
   const mm = nearMirror(G.p, p);
-  if (mm) {                       // a touch on one of your mirrors: dragging turns it
+  if (mm && mm.set) {             // one you've turned already: a mirror turns once, so it stays as it is (and the touch draws nothing): a red flash and a buzz say so
+    ring(mm.x, mm.y, '#e0364c', 3, mm.w * 0.5, 0.3, 2); sfx('bad');
+    return;
+  }
+  if (mm) {                       // a touch on one of your mirrors: dragging turns it, once
     drawing = {id: e.pointerId, pts: [p], turn: mm, a0: mm.a || 0, g0: Math.atan2(p.y - mm.y, p.x - mm.x), far: Math.hypot(p.x - mm.x, p.y - mm.y) > 10};
     if (T.mode) T.idle = T.clock;
     try { cv.setPointerCapture(e.pointerId); } catch (err) {}
@@ -2940,9 +2944,11 @@ function turnDrag(d) {             // the mirror follows the finger round: from 
   turnMirror(m, d.far ? d.a0 + (g - d.g0) : g);
   if (Math.abs(m.a - (d.tick ?? d.a0)) > 9 * DEG) { d.tick = m.a; sfx('tick'); }   // a click every few degrees
 }
-function turnEnd(d) {              // let go: where it points now is where beams bounce
+function turnEnd(d) {              // let go: where it points now is where beams bounce, for good (a mirror turns once)
   const m = d.turn;
   if (!G.mirrors.includes(m) || Math.abs((m.a || 0) - d.a0) < 1e-3) return;
+  m.set = true;
+  ring(m.x, m.y, '#ffffff', 6, m.w * 0.55, 0.3, 2); sfx('tick');
   log('turn', {own: 'p', id: m.id, a: +(m.a / DEG).toFixed(1)});
   if (net.role === 'guest') netTurn(m);
   if (T.mode) tutCast('turn', m);
@@ -3808,7 +3814,7 @@ function hostIn(g) {              // host: your friend's stroke, card levels and
     if (num(c[2], 0) === 2 && card === 'mirror') {   // the guest turned one of its mirrors: the one nearest where it stands on their screen
       const at = {x: clamp(num(c[4], C.W / 2), 0, C.W), y: mapY(clamp(num(c[5], Hs * 0.75), 0, Hs), Hs, H)};
       const mm = G.mirrors.filter(o => o.own === 'b').sort((p, q) => Math.hypot(p.x - at.x, p.y - at.y) - Math.hypot(q.x - at.x, q.y - at.y))[0];
-      if (mm) { turnMirror(mm, -num(c[3], 0) / 1000); log('turn', {own: 'b', id: mm.id, a: +(mm.a / DEG).toFixed(1)}); }
+      if (mm && !mm.set) { turnMirror(mm, -num(c[3], 0) / 1000); mm.set = true; log('turn', {own: 'b', id: mm.id, a: +(mm.a / DEG).toFixed(1)}); }   // once: a mirror turns once
       continue;
     }
     if (num(c[2], 0) === 1 && card === 'laser') {   // the guest aimed one of its cannons: the idle one nearest where they touched it
@@ -4107,7 +4113,7 @@ function endDuel(msg) {
   pres({g: null}); lobbyPres();
   setFoe(null); duelBanner(false); duelBtn();
   reset();
-  if (msg) G.texts.push({x: C.W / 2, y: H * 0.68, s: msg, color: '#334155', size: 20, t: 0, life: 2.8});
+  if (msg) G.texts.push({x: C.W / 2, y: H * 0.68, s: msg, color: '#334155', size: 20, t: 0, life: 2.8, keep: 1});
   if (net.mode === 'link') linkDrop(msg === 'You left the duel');
   else if (net.mode === 'online') { onlineDrop(); G.phase = 'over'; }   // (its results are showing: no bot takes over the board)
   else if (net.mode === 'friend') friendEnd(msg);
@@ -4672,7 +4678,7 @@ function gateUp() {               // how far the striped wall stands out of the 
   if (G.gdown == null || G.gdown >= 0.4) return 0;
   const k = G.gdown / 0.4; return 1 - k * k;
 }
-function drawGate() {             // the striped wall across the middle: yellow and black, a sign in the middle counting down, a warning lamp on each end
+function drawGate() {             // the striped wall across the middle: yellow and black, a sign in the middle counting down 3, 2, 1, a warning lamp on each end
   const up = gateUp(), W = C.W, c = H / 2, T2 = C.gateT / 2, h = C.gateH * up, foot = c + T2, top = c - T2 - h, near = c + T2 - h, P = 22;   // its top face runs from top to near, its front face from near to its foot
   const n = Math.ceil(G.gate), since = n - G.gate, beep = G.gate > 0 && n <= 3 ? clamp(1 - since / 0.25, 0, 1) : 0, go = !(G.gate > 0);
   ctx.save();
@@ -4701,13 +4707,13 @@ function drawGate() {             // the striped wall across the middle: yellow 
     ctx.fillStyle = col; ctx.beginPath(); ctx.arc(lx, ly, 3.6, 0, 6.29); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(lx - 1.1, ly - 1.1, 1.1, 0, 6.29); ctx.fill();
   }
-  const s = 1 + 0.45 * beep * beep, pw = 60, ph = Math.max(6, foot - top + 6);   // the sign in the middle: SET UP, then 3, 2, 1, each popping with its beep
+  if (go || G.phase === 'wait' || G.gate > 3) { ctx.restore(); return; }   // no words on it (SET UP, READY, GO): the lamps say those
+  const s = 1 + 0.45 * beep * beep, pw = 60, ph = Math.max(6, foot - top + 6);   // the sign in the middle: 3, 2, 1, each popping with its beep
   ctx.translate(W / 2, (top + foot) / 2); ctx.scale(s, s);
   ctx.fillStyle = '#1f1f24'; rrect(ctx, -pw / 2, -ph / 2, pw, ph, 5); ctx.fill();
-  ctx.strokeStyle = go ? '#2fc25b' : '#f6c21a'; ctx.lineWidth = 1.6; rrect(ctx, -pw / 2 + 1.5, -ph / 2 + 1.5, pw - 3, ph - 3, 4); ctx.stroke();
-  const txt = go ? 'GO' : G.phase === 'wait' ? 'READY' : G.gate > 3 ? 'SET UP' : String(n), big = !go && G.phase !== 'wait' && G.gate <= 3;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `800 ${big ? 22 : 15}px 'Barlow Condensed', system-ui, sans-serif`;
-  ctx.fillStyle = go ? '#2fc25b' : big ? '#ffffff' : '#ffd23a'; ctx.fillText(txt, 0, 1);
+  ctx.strokeStyle = '#f6c21a'; ctx.lineWidth = 1.6; rrect(ctx, -pw / 2 + 1.5, -ph / 2 + 1.5, pw - 3, ph - 3, 4); ctx.stroke();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = "800 22px 'Barlow Condensed', system-ui, sans-serif";
+  ctx.fillStyle = '#ffffff'; ctx.fillText(String(n), 0, 1);
   ctx.restore();
 }
 function drawBarrier(f) {        // each player's end: a barrier line that dims as health drops
@@ -5078,7 +5084,7 @@ function drawMirror(m) {          // the steel-framed mirror standing on its two
   ctx.drawImage(mirrorImg, i * M.fw, 0, M.fw, M.fh, -M.foot[0], -M.foot[1], M.fw, M.fh);
   if (m.max && m.hp < m.max) { ctx.translate(-M.foot[0], -M.foot[1]); mirrorCracks(m, M.glass[i], 1 - m.hp / m.max); }   // hurt: its glass cracks
   ctx.restore();
-  if (m.own === 'p' && pop >= 1 && CARDS.mirror.turn) turnGrips(0, 0, m.w, a, turning, t);   // yours, where mirrors turn: a handle at each end to drag it round by
+  if (m.own === 'p' && pop >= 1 && CARDS.mirror.turn && !m.set) turnGrips(0, 0, m.w, a, turning, t);   // yours, where mirrors turn: a handle at each end to drag it round by
   ctx.restore();
   tag(m, m.x, m.y - (M.foot[1] - M.top[i]) * sc * rise - 9, 'mirror', m.max ? m.hp / m.max : null, pop);
 }
@@ -5111,7 +5117,7 @@ function drawPane(m) {            // until its picture has loaded: a silvered pa
   const gx = x0 + ((t * 40 + m.seed * 20) % (w + 30)) - 15; ctx.globalAlpha = 0.85; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; seg(gx, m.y + 6, gx + 8, m.y - 6); ctx.lineWidth = 1.2; seg(gx + 7, m.y + 6, gx + 15, m.y - 6);
   ctx.restore();
   ctx.fillStyle = SIDE[m.own].main; ctx.fillRect(x0 + 3, m.y + 3.2, w - 6, 1.8);
-  if (m.own === 'p' && pop >= 1 && CARDS.mirror.turn) turnGrips(m.x, m.y, w, 0, turning, t);   // yours: a handle at each end to drag it round by
+  if (m.own === 'p' && pop >= 1 && CARDS.mirror.turn && !m.set) turnGrips(m.x, m.y, w, 0, turning, t);   // yours: a handle at each end to drag it round by
   ctx.restore();
   tag(m, m.x, m.y - 17, 'mirror', m.max ? m.hp / m.max : null, pop);
 }
@@ -5785,9 +5791,10 @@ function drawInks() {
   }
   if (drawing) { if (drawing.grab) stroke(drawing.pts, SIDE.p.main, 3, 0.35); else { clipHalf(true); stroke(drawing.pts, SIDE.p.main, 5, 1); ctx.restore(); } }
 }
-function drawTexts(at) {
+function drawTexts(at) {         // the words that pop up over the arena (Charged!, Thrown back!, −12…) are still kept in G.texts, which the tests read, but not drawn: the owner found them distracting. Only a duel's ending note (keep) shows
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   for (const o of G.texts) {
+    if (!o.keep) continue;
     if (at) at(o.x, o.y);
     const k = o.t / o.life;
     ctx.globalAlpha = k < 0.7 ? 1 : (1 - k) / 0.3;
@@ -5894,7 +5901,7 @@ const ARENA = {img: null, light: null, lit: false};
 const LAMP = {lamp: [0, 0, 0], board: [0, 0]};   // what the 3D arena is told of the light each frame (reused)
 {
   const im = new Image();
-  im.onload = () => { ARENA.img = im; if (!cv.width) return; buildPtFloor(); chamberKey = ''; if (G) render(); };
+  im.onload = () => { ARENA.img = brighter(im, 0.3); if (!cv.width) return; buildPtFloor(); chamberKey = ''; if (G) render(); };
   im.src = ARENAPIC.src;
   const lm = new Image();
   lm.onload = () => { ARENA.light = lm; arenaLight(); };
@@ -5903,6 +5910,12 @@ const LAMP = {lamp: [0, 0, 0], board: [0, 0]};   // what the 3D arena is told of
 function arenaLight() {            // the sunny patches' map into the 3D arena, once both are ready
   if (ARENA.lit || !ARENA.light || !A3.on) return;
   ARENA.lit = true; LFArena3D.lightMask(ARENA.light);
+}
+function brighter(im, k) {         // the picture a touch brighter, once as it loads: screened over itself (k of the way), so its middle tones lift and its whites and blacks stay put
+  const c = document.createElement('canvas'); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height;
+  const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  g.globalCompositeOperation = 'screen'; g.globalAlpha = k; g.drawImage(im, 0, 0);
+  return c;
 }
 function buildPtFloor() {         // the chamber's floor: the painted arena's floor, or the drawn one with its panel seams and the shade of its recess
   ptFloor = ptFloor || document.createElement('canvas');
@@ -6036,7 +6049,7 @@ const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'climb', 'feed', 'chew', 'gnaw
 function arena3d() {              // fetch the 3D arena, once: the engine, then the models; it takes over as soon as they're ready
   if (A3.want) return; A3.want = true;
   const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = true; s.onload = ok; s.onerror = () => no(new Error('could not load ' + src)); document.head.appendChild(s); });
-  Promise.all([load('js/arena3d.js?v=5'), load('js/arena-models.js?v=3')])
+  Promise.all([load('js/arena3d.js?v=7'), load('js/arena-models.js?v=3')])
     .then(() => {
       A3.fl = document.createElement('canvas'); A3.fl.id = 'cv0'; A3.fl.g = A3.fl.getContext('2d'); arena.insertBefore(A3.fl, cv);   // under the models: the chamber and the floor, drawn in 2D
       A3.cv = document.createElement('canvas'); A3.cv.id = 'cv3'; arena.insertBefore(A3.cv, cv); return LFArena3D.start(A3.cv, window.LFArenaModels);
@@ -6373,7 +6386,7 @@ function over3d() {               // over the scene: what has no model yet, stoo
       const q = F.mirror.glass.map(g => { const p = cam.project(m.x + g[0] * m.w * ca + TSH.x, m.y + g[0] * m.w * sa + TSH.y, g[1] * m.w * L.rise); return [p.x, p.y]; });
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.save(); mirrorCracks(m, q, 1 - m.hp / m.max, 0.36 * cam.project(m.x, m.y, 0).k); ctx.restore();
     }
-    if (m.own === 'p' && L.pop >= 1 && CARDS.mirror.turn) { at(m.x, m.y, 1); turnGrips(m.x, m.y, m.w, a, drawing && drawing.turn === m, L.t); }   // yours, where mirrors turn: its handles, over the model so it never hides them
+    if (m.own === 'p' && L.pop >= 1 && CARDS.mirror.turn && !m.set) { at(m.x, m.y, 1); turnGrips(m.x, m.y, m.w, a, drawing && drawing.turn === m, L.t); }   // yours, where mirrors turn: its handles, over the model so it never hides them
     at(m.x, m.y, F.mirror.top * m.w * L.rise + 6); tag(m, m.x, m.y, 'mirror', m.max ? m.hp / m.max : null, L.pop);
   }
   for (const b of G.bears) {      // ionized: it crackles; its tag over it
@@ -6387,17 +6400,19 @@ function over3d() {               // over the scene: what has no model yet, stoo
     if (L.eat) { at(L.P.x, L.P.y, L.z); spr('acid', L.P.x, L.P.y, 46, 0.55 * L.eat); }
     at(h.x, h.y); tag(h, h.x, h.y - (L.f < 0 ? 62 : 16), 'hand');
   }
-  if (gateUp() > 0) {             // the striped wall's lamps flashing, and its sign: SET UP, then 3, 2, 1, each popping with its beep
+  if (gateUp() > 0) {             // the striped wall's lamps flashing, and its sign: 3, 2, 1, each popping with its beep
     const L = gateLook(), h = C.gateH * L.up;
     ctx.save();
     for (const x of [6, C.W - 6]) if (L.go || L.beep > 0) { at(x, H / 2, h + 8); ctx.globalAlpha = L.a * (L.go ? 0.5 : L.beep * 0.55); ctx.fillStyle = L.lamp; ctx.beginPath(); ctx.arc(x, H / 2, 9, 0, 6.29); ctx.fill(); }
-    at(C.W / 2, H / 2, h); ctx.globalAlpha = L.a;
-    const s = 1 + 0.45 * L.beep * L.beep, pw = 60, ph = 26, big = !L.go && G.phase !== 'wait' && G.gate <= 3, txt = L.go ? 'GO' : G.phase === 'wait' ? 'READY' : G.gate > 3 ? 'SET UP' : String(L.n);
-    ctx.translate(C.W / 2, H / 2); ctx.scale(s, s);
-    ctx.fillStyle = '#1f1f24'; rrect(ctx, -pw / 2, -ph / 2, pw, ph, 5); ctx.fill();
-    ctx.strokeStyle = L.go ? '#2fc25b' : '#f6c21a'; ctx.lineWidth = 1.6; rrect(ctx, -pw / 2 + 1.5, -ph / 2 + 1.5, pw - 3, ph - 3, 4); ctx.stroke();
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `800 ${big ? 22 : 15}px 'Barlow Condensed', system-ui, sans-serif`;
-    ctx.fillStyle = L.go ? '#2fc25b' : big ? '#ffffff' : '#ffd23a'; ctx.fillText(txt, 0, 1);
+    if (!L.go && G.phase !== 'wait' && G.gate <= 3) {   // its sign shows only the 3, 2, 1 countdown: no words (SET UP, READY, GO), the lamps say those
+      at(C.W / 2, H / 2, h); ctx.globalAlpha = L.a;
+      const s = 1 + 0.45 * L.beep * L.beep, pw = 60, ph = 26;
+      ctx.translate(C.W / 2, H / 2); ctx.scale(s, s);
+      ctx.fillStyle = '#1f1f24'; rrect(ctx, -pw / 2, -ph / 2, pw, ph, 5); ctx.fill();
+      ctx.strokeStyle = '#f6c21a'; ctx.lineWidth = 1.6; rrect(ctx, -pw / 2 + 1.5, -ph / 2 + 1.5, pw - 3, ph - 3, 4); ctx.stroke();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = "800 22px 'Barlow Condensed', system-ui, sans-serif";
+      ctx.fillStyle = '#ffffff'; ctx.fillText(String(L.n), 0, 1);
+    }
     ctx.restore(); ctx.globalAlpha = 1;
   }
   for (const w of G.b.walls.concat(G.p.walls)) {
@@ -6844,7 +6859,7 @@ function tutBeam(c, hit, back, stop) {   // lesson 5: a beam went off
   if (c.own === 'p' && T.part === 'counter') {
     if (stop && back && !hit.has('p')) {
       T.part = 'done'; coach('Stopped! A beam only bounces once, so your Mirror ended it', 'ok'); hint(null);
-      later(2.6, () => { coach('Drag a Mirror’s end to turn it: beams bounce off at its angle'); later(2.8, () => tutGo('match4')); });
+      later(2.6, () => { coach('Drag a Mirror’s end to turn it, once: beams bounce off at its angle'); later(2.8, () => tutGo('match4')); });
     } else later(1.6, () => tutCounter(hit.has('p') ? 'Ouch! It came back at you. Draw an L, then an M on its way back' : back ? 'Put your M where the line comes back, below your cannon' : 'Aim right at their Mirror. Draw an L again'));
     return;
   }
