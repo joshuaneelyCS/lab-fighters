@@ -1,4 +1,4 @@
-// Headless checks for the Lithium Battery and ionized water: the Z, water that stays all game, a bear melting into its trail,
+// Headless checks for the Lithium Battery and ionized water: the Z, water that lasts 12 s a puddle, a bear melting into its trail,
 // a Salt Ninja Star dissolving along a trail and ionizing it, the battery's discharge (what it destroys, how it chains, walls,
 // the players' ends), Lithium and the blueprint in the save, the Lab and the shop, and a live duel between two headless phones.
 // Chrome headless shell, real touch events, no windows.
@@ -180,17 +180,15 @@ if (want(3)) {
   const stays = await E(t.page, () => { LF.step(60); return LF.G.cells.length; });
   check('it stays there (a minute later, still there)', stays === 1, stays);
 
-  // a bear walking all the way to their end melts into its trail; the water stays
+  // a bear walking all the way to their end melts into its trail (kept wet for the checks after it: a puddle lasts 12 s, tested at the end)
   await fresh(t, 5);
   const melt = await E(t.page, () => {
-    const G = LF.G, H = LF.H; LF.bear('p', 120, H * 0.8); LF.send('p', 0, -1);
+    const G = LF.G, H = LF.H; window.__pud = LF.CARDS.bear.pud; LF.CARDS.bear.pud = 1e6; LF.bear('p', 120, H * 0.8); LF.send('p', 0, -1);
     let t = 0; while (G.bears.length && t < 14) { LF.step(0.1); t += 0.1; }
     const fx = G.fx.filter(q => q.kind === 'bearmelt').length, n = G.puds.length;
-    LF.step(25);
-    return { how: G.log.filter(e => e.type === 'beargone').map(e => e.how), fx, n, later: G.puds.length, top: +(Math.min(...G.puds.map(q => q.y)) / H).toFixed(3), text: G.texts.map(x => x.s) };
+    return { how: G.log.filter(e => e.type === 'beargone').map(e => e.how), fx, n, top: +(Math.min(...G.puds.map(q => q.y)) / H).toFixed(3), text: G.texts.map(x => x.s) };
   });
-  check('a bear that reaches their end melts into the trail it made', melt.how.join() === '1' && melt.fx === 1 && melt.top < 0.06, melt);
-  check('its water stays all game (25 s later, every puddle is still there)', melt.n > 40 && melt.later === melt.n, { n: melt.n, later: melt.later });
+  check('a bear that reaches their end melts into the trail it made', melt.how.join() === '1' && melt.fx === 1 && melt.top < 0.06 && melt.n > 40, melt);
 
   // a star that only crosses the trail doesn't dissolve away; one thrown along it does, and ionizes all of it
   const cross = await E(t.page, () => {
@@ -248,6 +246,8 @@ if (want(3)) {
     return { n: G.log.filter(e => e.type === 'discharge').length, hp: [hp, G.b.hp] };
   });
   check('it works again: a new star ionizes the water and a battery discharges again', again.n === 2 && again.hp[1] === Math.max(0, again.hp[0] - 150), again);
+  const dries = await E(t.page, () => { const G = LF.G, n = G.puds.length; LF.CARDS.bear.pud = window.__pud; LF.step(12.5); return { n, pud: LF.CARDS.bear.pud, soon: G.puds.length, ages: G.puds.map(q => +q.t.toFixed(2)) }; });
+  check('back to 12 s a puddle, 12 s on the whole trail has dried up', dries.pud === 12 && dries.n > 40 && dries.soon === 0, dries);
 
   // a trail by your own end hurts you
   await fresh(t, 6);

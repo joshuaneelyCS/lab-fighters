@@ -64,7 +64,7 @@ check('...and sideways', side.st === 'charge' && side.ux < -0.95 && side.rej ===
 await fresh(7);
 const miss = await E(t.page, () => {
   const G = LF.G, H = LF.H, hp = [G.p.hp, G.b.hp]; free('p'); LF.laserB('p', 200, H * 0.62); LF.aim('p', 0, 1);
-  LF.step(LF.CARDS.laser.charge + 0.2);
+  LF.step(LF.CARDS.laser.charge + LF.CARDS.laser.beam + 0.2);
   return { fired: G.log.filter(e => e.type === 'fire').length, hurt: [hp[0] - G.p.hp, hp[1] - G.b.hp], lasers: G.lasers.length };
 });
 check('aimed back and missing every mirror, it fires and burns out at your end: nobody hurt', miss.fired === 1 && miss.lasers === 0 && miss.hurt[0] === 0 && miss.hurt[1] === 0, miss);
@@ -75,17 +75,17 @@ const bank = await E(t.page, () => {
   const G = LF.G, H = LF.H, hp = [G.p.hp, G.b.hp]; free('p'); LF.mirror('p', 200, H * 0.8); const m = G.mirrors[0];
   free('p'); LF.laserB('p', 200, H * 0.62); const c = G.lasers.find(o => o.own === 'p'); LF.aim('p', 0, 1);
   const legs = LF.beamPath(c.x, c.y, c.ux, c.uy, c).map(L => [+L.ux.toFixed(2), +L.uy.toFixed(2), L.m ? L.m.own : null, L.end]);
-  LF.step(LF.CARDS.laser.charge + 0.2);
-  return { legs, reflects: G.log.filter(e => e.type === 'reflect').map(e => [e.own, e.stop]), hurt: [hp[0] - G.p.hp, hp[1] - G.b.hp], mirror: G.mirrors.includes(m) };
+  LF.step(LF.CARDS.laser.charge + LF.CARDS.laser.beam + 0.2);
+  return { legs, reflects: G.log.filter(e => e.type === 'reflect').map(e => e.own), hurt: [hp[0] - G.p.hp, hp[1] - G.b.hp], mirror: G.mirrors.includes(m), dmg: c.dmg };
 });
 check('aimed back into your own level mirror, its line bounces straight up at them', bank.legs.length === 2 && bank.legs[0][1] === 1 && bank.legs[0][2] === 'p' && bank.legs[1][1] === -1 && bank.legs[1][3] === 'b', bank.legs);
-check('...it fires off your mirror (used up) and hurts them, not you', bank.reflects.map(r => r.join()).join(' ') === 'p,false' && !bank.mirror && bank.hurt[1] > 0 && bank.hurt[0] === 0, bank);
+check('...its beam turns off your mirror (still standing after) and hurts them its full damage, not you', bank.reflects.join() === 'p' && bank.mirror && bank.hurt[1] === bank.dmg && bank.hurt[0] === 0, bank);
 await fresh(9);
 const angled = await E(t.page, () => {
   const G = LF.G, H = LF.H, hp = [G.p.hp, G.b.hp]; free('p'); LF.mirror('p', 330, H * 0.8); LF.turnMirror(G.mirrors[0], -55 * Math.PI / 180);
   free('p'); LF.laserB('p', 80, H * 0.8); const c = G.lasers.find(o => o.own === 'p'); LF.aim('p', 1, 0);
   const legs = LF.beamPath(c.x, c.y, c.ux, c.uy, c).map(L => [+L.ux.toFixed(2), +L.uy.toFixed(2), L.end]);
-  LF.step(LF.CARDS.laser.charge + 0.2);
+  LF.step(LF.CARDS.laser.charge + LF.CARDS.laser.beam + 0.2);
   return { legs, hurt: [hp[0] - G.p.hp, hp[1] - G.b.hp] };
 });
 check('aimed sideways into your turned mirror, it banks off at an angle and still reaches them', angled.legs.length === 2 && angled.legs[1][1] < -0.5 && Math.abs(angled.legs[1][0]) > 0.2 && angled.legs[1][2] === 'b' && angled.hurt[1] > 0 && angled.hurt[0] === 0, angled);
