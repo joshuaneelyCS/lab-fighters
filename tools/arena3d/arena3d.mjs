@@ -3,7 +3,8 @@
 // The game itself stays on its flat board (x across, y down the board toward your end, z up off the floor). Here that board lies on
 // the floor of a three.js scene: board x is the scene's x, board z (up) its y, board y its z. The board's flat drawings (ink, marks,
 // pools, what's whose) are the floor's own picture, so they lie on it in true perspective; everything that stands on the floor or
-// flies over it is its own 3D model, placed where the board says, lit by one sun that casts real shadows, and in front of or behind
+// flies over it is its own 3D model, placed where the board says, lit by one light that casts real shadows (the sun through a window
+// off the left wall, see LIT), and in front of or behind
 // the others as it really is. The camera is js/camera.js's own (the same eye, angle and lens), so what's drawn, where a touch lands
 // and where the game's tags float all agree; changing the view is only ever changing that camera.
 //
@@ -13,7 +14,9 @@
 //   LFArena3D.start(canvas, models)   models: {name: base64 GLB, ..., crawlerRig: {...}} (js/arena-models.js); resolves when ready
 //   LFArena3D.draw(frame)             frame: {cam (js/camera.js, a perspective one), px: [w, h] canvas pixels,
 //                                       floor: {cv, x, y, w, h} the floor's picture and the board rect it covers,
-//                                       bg: {cv, key} or null, a picture behind it all (the chamber), things: [thing, ...]}
+//                                       bg: {cv, key} or null, a picture behind it all (the chamber), things: [thing, ...],
+//                                       light: {lamp: [x, y, z up] where the window's light comes from (board units), board: [W, H]}}
+//   LFArena3D.lightMask(img)          the map of the sunny patches on the board's floor (white in full sun), once
 //   thing: {key (anything, the same object each frame), m: model name, x, y, z, yaw (radians, clockwise seen from above, 0 = facing
 //           up the board), pitch (its front tipped up), roll (leaning to its right), s: scale (board units per model unit) or
 //           sc: [sx, sy, sz] (across, up, front to back), pose: the rig's own, tint: [r, g, b, a] (its colour drawn toward rgb by a),
@@ -27,7 +30,7 @@
 //   top show (the game paints them; faceKey changes when the face does), lamp: [r, g, b] its warning lamps, alpha).
 import {
   WebGLRenderer, Scene, Camera, Object3D, Box3, Mesh, PlaneGeometry, MeshBasicMaterial, ShadowMaterial, CanvasTexture,
-  DirectionalLight, HemisphereLight, PMREMGenerator, Matrix4, Vector3, Quaternion, Color, SRGBColorSpace, LinearFilter,
+  SpotLight, HemisphereLight, PMREMGenerator, DataTexture, Texture, Vector2, NoColorSpace, Matrix4, Vector3, Quaternion, Color, SRGBColorSpace, LinearFilter,
   ClampToEdgeWrapping, NeutralToneMapping, PCFShadowMap, DoubleSide, FrontSide, BufferGeometry, BufferAttribute,
   MeshStandardMaterial, CylinderGeometry, TorusGeometry, Group, BoxGeometry, SphereGeometry
 } from 'three';
@@ -35,7 +38,54 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
-const SUN = new Vector3(-0.3, 1, -0.4).normalize();   // toward the sun: shadows fall down the board and to the right, as the game's always have
+// The light: the sun through a window off the left wall (the painted arena's sunny patches, js: ARENAPIC.lamp and .light). It
+// shines from one spot, LIT.lamp (x across, up, z down the board), so every shadow falls straight away from it, as the window's
+// bars do in the painting. And what passes through the sunny patches on the floor is lit warmer and brighter: each point of a
+// model is followed along the light's way down to the floor, and the map of the patches (LIT.mask, over the board, LIT.board
+// long) says how much sun falls there. Shadows are a little darker in the patches, where they block more light.
+const LIT = { mask: { value: null }, lamp: { value: new Vector3(-200, 650, 300) }, board: { value: new Vector2(400, 800) }, k: { value: 0.7 } };
+const SUNLIT = /* glsl */`
+uniform sampler2D uLfMask; uniform vec3 uLfLamp; uniform vec2 uLfBoard; uniform float uLfK;
+varying vec3 vLfW;
+float lfSun(vec2 f) {                 // how much sun falls on the floor at f (board units)
+  vec2 uv = f / uLfBoard;
+  if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return 0.0;
+  return texture2D(uLfMask, uv).r;
+}
+float lfPatch(vec3 p) {               // the sun on p: where the light through p lands on the floor
+  vec3 d = p - uLfLamp;
+  if (d.y > -0.01) return 0.0;
+  return lfSun((uLfLamp + d * (uLfLamp.y / -d.y)).xz);
+}
+`;
+const WORLD_VERT = /* glsl */`
+{ vec4 lw = vec4(transformed, 1.0);
+#ifdef USE_BATCHING
+  lw = batchingMatrix * lw;
+#endif
+#ifdef USE_INSTANCING
+  lw = instanceMatrix * lw;
+#endif
+  vLfW = (modelMatrix * lw).xyz; }`;
+const LITSET = new WeakSet();
+function lit(m) {                     // a model's material, lit by the window's sunny patches too (wrapping whatever it already does to its shaders)
+  if (!m || !m.isMeshStandardMaterial || LITSET.has(m)) return m;
+  LITSET.add(m);
+  const prev = m.onBeforeCompile, key = m.customProgramCacheKey();
+  m.onBeforeCompile = (sh, r) => {
+    prev.call(m, sh, r);
+    Object.assign(sh.uniforms, { uLfMask: LIT.mask, uLfLamp: LIT.lamp, uLfBoard: LIT.board, uLfK: LIT.k });
+    sh.vertexShader = 'varying vec3 vLfW;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>' + WORLD_VERT);
+    sh.fragmentShader = SUNLIT + sh.fragmentShader.replace('#include <opaque_fragment>', `{
+  vec3 lv = normalize((viewMatrix * vec4(uLfLamp - vLfW, 0.0)).xyz);   // the faces turned toward the window catch most of it
+  outgoingLight *= 1.0 + uLfK * lfPatch(vLfW) * (0.3 + 0.7 * max(dot(normal, lv), 0.0)) * vec3(1.0, 0.9, 0.76);
+}
+#include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => key + '|sunlit';
+  return m;
+}
+const litAll = root => root.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(lit); });
 const RIG_UNIT = new Matrix4().set(1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1);   // a rig's own axes (x right, y forward, z up) to the scene's
 const RIG_UNIT_INV = RIG_UNIT.clone().invert();
 
@@ -64,14 +114,21 @@ function build() {
   shade = new Mesh(new PlaneGeometry(1, 1), new ShadowMaterial({ color: 0x1c2a31, opacity: 0.3, depthWrite: false }));
   shade.rotation.x = -Math.PI / 2; shade.position.y = 0.05; shade.receiveShadow = true; shade.renderOrder = -1;
   shade.material.polygonOffset = true; shade.material.polygonOffsetFactor = -1; shade.material.polygonOffsetUnits = -1;
+  shade.material.onBeforeCompile = sh => {   // a shadow in the sun's patches blocks more light: darker there
+    Object.assign(sh.uniforms, { uLfMask: LIT.mask, uLfLamp: LIT.lamp, uLfBoard: LIT.board, uLfK: LIT.k });
+    sh.vertexShader = 'varying vec3 vLfW;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>' + WORLD_VERT);
+    sh.fragmentShader = SUNLIT + sh.fragmentShader.replace('opacity * ( 1.0 - getShadowMask() )', 'opacity * (0.8 + 1.1 * uLfK * lfSun(vLfW.xz)) * ( 1.0 - getShadowMask() )');
+  };
+  shade.material.customProgramCacheKey = () => 'shade|sunlit';
   scene.add(floor, shade);
   scene.add(new HemisphereLight(0xffffff, 0x7d878e, 0.85));
-  sun = new DirectionalLight(0xfff8ee, 1.75);
+  sun = new SpotLight(0xfff6ea, 1.75, 0, 1, 0, 0);   // the window's light (decay 0: as bright all over the board as a sun)
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  const sc = sun.shadow.camera; sc.left = -700; sc.right = 700; sc.top = 700; sc.bottom = -700; sc.near = 10; sc.far = 3000;
+  sun.shadow.camera.near = 100; sun.shadow.camera.far = 3000;
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6; sun.shadow.radius = 2.5;
   scene.add(sun, sun.target);
+  LIT.mask.value = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); LIT.mask.value.needsUpdate = true;   // no sunny patches until the map comes
   env = new PMREMGenerator(R).fromScene(new RoomEnvironment(), 0.04).texture;   // soft reflections of a bright room, for the painted models
   scene.environment = env; scene.environmentIntensity = 0.4;
 }
@@ -133,13 +190,14 @@ function prepare(name, root) {        // a model as loaded: cast and catch shado
 }
 
 function instance(name, add = true) {   // a copy of a model of its own (its own materials, so it can be tinted or fade alone)
-  if (MADE[name]) { const root = MADE[name].make(), hold = new Object3D(); hold.add(root); if (add) scene.add(hold); return { name, hold, root, mats: [], seen: 0, made: MADE[name] }; }
+  if (MADE[name]) { const root = MADE[name].make(), hold = new Object3D(); litAll(root); hold.add(root); if (add) scene.add(hold); return { name, hold, root, mats: [], seen: 0, made: MADE[name] }; }
   const t = tpl[name]; if (!t) return null;
   const root = cloneSkinned(t.root), mats = [];
   root.traverse(o => {
     if (!o.isMesh) return;
     const m0 = o.material, m = m0.clone();
     if (m0.userData.seam !== undefined || o.geometry.attributes._em) { m.onBeforeCompile = m0.onBeforeCompile; m.customProgramCacheKey = m0.customProgramCacheKey; m.userData = { seam: { value: new Color(0, 0, 0) } }; }
+    lit(m);
     o.material = m; mats.push({ m, color: m.color.clone(), emissive: m.emissive ? m.emissive.clone() : null, ei: m.emissiveIntensity == null ? 1 : m.emissiveIntensity, tr: m.transparent, op: m.opacity });
   });
   const hold = new Object3D(); hold.add(root);
@@ -375,8 +433,21 @@ function aim(c) {
   const dist = Math.hypot(P.x - c.W / 2, P.y - c.H / 2, P.z), n = dist * 0.2, f = dist * 3, F = c.F;
   eye.projectionMatrix.makePerspective(-n * c.cx / F, n * (c.cw - c.cx) / F, n * c.cy / F, n * (c.cy - c.ch) / F, n, f);
   eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
-  const mid = _mid.set(c.W / 2, 0, c.H / 2);                         // the sun's shadow box, round the board
-  sun.target.position.copy(mid); sun.position.copy(mid).addScaledVector(SUN, 1500); sun.target.updateMatrixWorld(); sun.updateMatrixWorld();
+}
+const _lt = new Vector3(), _lc = new Vector3();
+function lamp(fl) {                   // the window's light where LIT.lamp has it, aimed at the middle of the floor fl, its cone just round all of it
+  const L = LIT.lamp.value, mid = _mid.set(fl.x + fl.w / 2, 0, fl.y + fl.h / 2), dir = _lt.copy(mid).sub(L).normalize();
+  let a = 0;
+  for (const x of [fl.x, fl.x + fl.w]) for (const z of [fl.y, fl.y + fl.h]) for (const y of [0, 60]) a = Math.max(a, dir.angleTo(_lc.set(x, y, z).sub(L)));
+  sun.position.copy(L); sun.target.position.copy(mid); sun.angle = Math.min(1.45, a + 0.04);
+  sun.target.updateMatrixWorld(); sun.updateMatrixWorld();
+}
+function lightMask(img) {            // the map of the sunny patches on the floor (an image or canvas, white in full sun), once
+  const t = new Texture(img); t.flipY = false; t.colorSpace = NoColorSpace;   // (its first row is the far end: uv 0, 0 its top left)
+  t.minFilter = t.magFilter = LinearFilter; t.generateMipmaps = false;
+  t.wrapS = t.wrapT = ClampToEdgeWrapping; t.needsUpdate = true;
+  if (R) R.initTexture(t);
+  LIT.mask.value = t;
 }
 
 function draw(f) {
@@ -385,6 +456,8 @@ function draw(f) {
   const cvs = R.domElement;
   if (cvs.width !== w || cvs.height !== h) R.setSize(w, h, false);
   aim(f.cam);
+  if (f.light) { const l = f.light; LIT.lamp.value.set(l.lamp[0], l.lamp[2], l.lamp[1]); LIT.board.value.set(l.board[0], l.board[1]); }
+  lamp(f.floor);
   lastDraw = performance.now();
   while (pend.length) pend.shift()();   // warm-up passes waiting: this frame draws over them
   const fl = f.floor;
@@ -441,5 +514,6 @@ function info() {
     things: [...live.values()].map(I => I.name) };
 }
 
-window.LFArena3D = { start, draw, project, info, size, tip, has, get ready() { return ready; }, get error() { return err; },
+window.LFArena3D = { start, draw, project, info, size, tip, has, lightMask, get ready() { return ready; }, get error() { return err; },
+  get sunK() { return LIT.k.value; }, set sunK(k) { LIT.k.value = k; },   // how much the sunny patches brighten what's in them (0: not at all; the tests turn it off)
   set shadows(on) { if (sun) sun.castShadow = !!on; }, get shadows() { return !!(sun && sun.castShadow); } };   // shadows: off only to test them

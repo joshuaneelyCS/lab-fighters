@@ -8,12 +8,13 @@
 # the rows are spaced so the painted centre line lands half way. What is round the floor (walls, equipment) is straightened
 # the same way, and its outer edges are stretched outward so the camera never looks past them.
 #
-# ARENAPIC = {src, w, h, fl: [x, y, w, h]}: the straightened picture and, in its pixels, the floor the board covers (the
-# outer edges of the two hazard stripes, the walls' inner faces). Replaced where it is (on its own line before KITPIC's the first time).
+# ARENAPIC = {src, w, h, fl: [x, y, w, h], light, lamp}: the straightened picture and, in its pixels, the floor the board covers
+# (the outer edges of the two hazard stripes, the walls' inner faces); the map of the sunny patches on that floor, and where
+# their light comes from (see below). Replaced where it is (on its own line before KITPIC's the first time).
 #
-#   ~/nova-brain/.venv-voicelab/bin/python -I tools/arena_floor_embed.py [source.webp] [index.html]
+#   ~/nova-brain/.venv-voicelab/bin/python -I tools/arena_floor_embed.py [source.webp] [index.html] [straightened.png] [light.png]
 import base64, io, json, os, re, sys
-from PIL import Image
+from PIL import Image, ImageFilter
 
 here = os.path.dirname(os.path.abspath(__file__))
 SRC = sys.argv[1] if len(sys.argv) > 1 else os.path.join(here, '..', 'source_assets', 'arena_floor', 'lab-arena.webp')
@@ -83,8 +84,37 @@ out = src.transform((OW, OH), Image.MESH, mesh, Image.BICUBIC)
 buf = io.BytesIO()
 out.save(buf, 'WEBP', quality=84, method=6)
 b64 = base64.b64encode(buf.getvalue()).decode()
-meta = {'w': OW, 'h': OH, 'fl': [SIDE, T, FW, FH]}
-line = f"const ARENAPIC = Object.assign({json.dumps(meta, separators=(',', ':'))}, {{src: 'data:image/webp;base64,{b64}'}});   // the owner's painted arena, straightened (tools/arena_floor_embed.py)"
+# ---------- the sunlight: where it falls on the floor, and where it comes from ----------
+# The painting's floor has two sunny patches by the left wall, crossed by the shadows of a window's bars. LIGHT is a map
+# of them over the floor (white in full sun): the warm, bright, peach-tinted pixels, leaving out the green and purple
+# paint (filled in from the light round the green splash), the yellow stripes, the glowing centre line and the right half
+# (only the walls' lamps glow there). The bars' shadows run up and to the right on the far patch and down and to the
+# right on the near one: they meet LAMP_FLOOR (board units across, and a share of the board's length down), off the left
+# wall, where the window's light comes from; LAMP_UP is how high it is (its shadows: about 2/3 as long as things are tall
+# mid-board).
+LAMP_FLOOR, LAMP_UP = (-200, 0.38), 650
+fl_rect = out.crop((SIDE, T, SIDE + FW, T + FH))
+fp = fl_rect.load()
+mask = Image.new('L', fl_rect.size); mp = mask.load()
+green = Image.new('L', fl_rect.size); gp = green.load()
+for y in range(FH):
+    v = y / FH
+    if v < 0.022 or v > 0.978 or abs(v - 0.5) < 0.012: continue
+    for x in range(FW // 2 + 60):
+        r, g, b_ = fp[x, y]
+        if r < g - 3: gp[x, y] = 255; continue          # green paint
+        if b_ > r + 12: continue                          # purple paint
+        w = (r - b_) + 0.35 * ((r + g + b_) / 3 - 200)
+        mp[x, y] = max(0, min(255, int((w - 4) / 30 * 255)))
+round_green = mask.filter(ImageFilter.MaxFilter(31)).point(lambda q: int(q * 0.85))
+mask = Image.composite(round_green, mask, green.filter(ImageFilter.MaxFilter(5)))
+mask = mask.filter(ImageFilter.GaussianBlur(3)).resize((FW // 4, FH // 4), Image.LANCZOS)
+mbuf = io.BytesIO(); mask.save(mbuf, 'PNG', optimize=True)
+light = 'data:image/png;base64,' + base64.b64encode(mbuf.getvalue()).decode()
+if len(sys.argv) > 4: mask.save(sys.argv[4])
+
+meta = {'w': OW, 'h': OH, 'fl': [SIDE, T, FW, FH], 'lamp': [LAMP_FLOOR[0], LAMP_FLOOR[1], LAMP_UP]}
+line = f"const ARENAPIC = Object.assign({json.dumps(meta, separators=(',', ':'))}, {{light: '{light}', src: 'data:image/webp;base64,{b64}'}});   // the owner's painted arena, straightened (tools/arena_floor_embed.py)"
 
 page = open(PAGE, encoding='utf-8').read()
 if re.search(r'^const ARENAPIC = ', page, re.M):
@@ -94,4 +124,4 @@ else:
     page = page[:i] + line + '\n' + page[i:]
 open(PAGE, 'w', encoding='utf-8').write(page)
 if len(sys.argv) > 3: out.save(sys.argv[3])
-print(f'arena picture: {OW}x{OH}, floor {meta["fl"]} ({FW * UNITS:.0f} x {FH * UNITS:.0f} units at its own tile size), {len(buf.getvalue()) // 1024} KB')
+print(f'arena picture: {OW}x{OH}, light map {mask.size[0]}x{mask.size[1]} ({len(mbuf.getvalue()) // 1024} KB), floor {meta["fl"]} ({FW * UNITS:.0f} x {FH * UNITS:.0f} units at its own tile size), {len(buf.getvalue()) // 1024} KB')
