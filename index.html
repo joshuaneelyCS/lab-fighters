@@ -2915,7 +2915,11 @@ cv.addEventListener('pointerdown', e => {
     return;
   }
   const mm = nearMirror(G.p, p);
-  if (mm) {                       // a touch on one of your mirrors: dragging turns it
+  if (mm && mm.set) {             // one you've turned already: a mirror turns once, so it stays as it is (and the touch draws nothing)
+    say(mm.x, mm.y - 18, 'Locked', '#d92f45'); ring(mm.x, mm.y, '#e0364c', 3, mm.w * 0.5, 0.3, 2); sfx('bad');
+    return;
+  }
+  if (mm) {                       // a touch on one of your mirrors: dragging turns it, once
     drawing = {id: e.pointerId, pts: [p], turn: mm, a0: mm.a || 0, g0: Math.atan2(p.y - mm.y, p.x - mm.x), far: Math.hypot(p.x - mm.x, p.y - mm.y) > 10};
     if (T.mode) T.idle = T.clock;
     try { cv.setPointerCapture(e.pointerId); } catch (err) {}
@@ -2940,9 +2944,11 @@ function turnDrag(d) {             // the mirror follows the finger round: from 
   turnMirror(m, d.far ? d.a0 + (g - d.g0) : g);
   if (Math.abs(m.a - (d.tick ?? d.a0)) > 9 * DEG) { d.tick = m.a; sfx('tick'); }   // a click every few degrees
 }
-function turnEnd(d) {              // let go: where it points now is where beams bounce
+function turnEnd(d) {              // let go: where it points now is where beams bounce, for good (a mirror turns once)
   const m = d.turn;
   if (!G.mirrors.includes(m) || Math.abs((m.a || 0) - d.a0) < 1e-3) return;
+  m.set = true;
+  ring(m.x, m.y, '#ffffff', 6, m.w * 0.55, 0.3, 2); sfx('tick');
   log('turn', {own: 'p', id: m.id, a: +(m.a / DEG).toFixed(1)});
   if (net.role === 'guest') netTurn(m);
   if (T.mode) tutCast('turn', m);
@@ -3788,7 +3794,7 @@ function hostIn(g) {              // host: your friend's stroke, card levels and
     if (num(c[2], 0) === 2 && card === 'mirror') {   // the guest turned one of its mirrors: the one nearest where it stands on their screen
       const at = {x: clamp(num(c[4], C.W / 2), 0, C.W), y: mapY(clamp(num(c[5], Hs * 0.75), 0, Hs), Hs, H)};
       const mm = G.mirrors.filter(o => o.own === 'b').sort((p, q) => Math.hypot(p.x - at.x, p.y - at.y) - Math.hypot(q.x - at.x, q.y - at.y))[0];
-      if (mm) { turnMirror(mm, -num(c[3], 0) / 1000); log('turn', {own: 'b', id: mm.id, a: +(mm.a / DEG).toFixed(1)}); }
+      if (mm && !mm.set) { turnMirror(mm, -num(c[3], 0) / 1000); mm.set = true; log('turn', {own: 'b', id: mm.id, a: +(mm.a / DEG).toFixed(1)}); }   // once: a mirror turns once
       continue;
     }
     if (num(c[2], 0) === 1 && card === 'laser') {   // the guest aimed one of its cannons: the idle one nearest where they touched it
@@ -5058,7 +5064,7 @@ function drawMirror(m) {          // the steel-framed mirror standing on its two
   ctx.drawImage(mirrorImg, i * M.fw, 0, M.fw, M.fh, -M.foot[0], -M.foot[1], M.fw, M.fh);
   if (m.max && m.hp < m.max) { ctx.translate(-M.foot[0], -M.foot[1]); mirrorCracks(m, M.glass[i], 1 - m.hp / m.max); }   // hurt: its glass cracks
   ctx.restore();
-  if (m.own === 'p' && pop >= 1 && CARDS.mirror.turn) turnGrips(0, 0, m.w, a, turning, t);   // yours, where mirrors turn: a handle at each end to drag it round by
+  if (m.own === 'p' && pop >= 1 && CARDS.mirror.turn && !m.set) turnGrips(0, 0, m.w, a, turning, t);   // yours, where mirrors turn: a handle at each end to drag it round by
   ctx.restore();
   tag(m, m.x, m.y - (M.foot[1] - M.top[i]) * sc * rise - 9, 'mirror', m.max ? m.hp / m.max : null, pop);
 }
@@ -5091,7 +5097,7 @@ function drawPane(m) {            // until its picture has loaded: a silvered pa
   const gx = x0 + ((t * 40 + m.seed * 20) % (w + 30)) - 15; ctx.globalAlpha = 0.85; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3; seg(gx, m.y + 6, gx + 8, m.y - 6); ctx.lineWidth = 1.2; seg(gx + 7, m.y + 6, gx + 15, m.y - 6);
   ctx.restore();
   ctx.fillStyle = SIDE[m.own].main; ctx.fillRect(x0 + 3, m.y + 3.2, w - 6, 1.8);
-  if (m.own === 'p' && pop >= 1 && CARDS.mirror.turn) turnGrips(m.x, m.y, w, 0, turning, t);   // yours: a handle at each end to drag it round by
+  if (m.own === 'p' && pop >= 1 && CARDS.mirror.turn && !m.set) turnGrips(m.x, m.y, w, 0, turning, t);   // yours: a handle at each end to drag it round by
   ctx.restore();
   tag(m, m.x, m.y - 17, 'mirror', m.max ? m.hp / m.max : null, pop);
 }
@@ -6339,7 +6345,7 @@ function over3d() {               // over the scene: what has no model yet, stoo
       const q = F.mirror.glass.map(g => { const p = cam.project(m.x + g[0] * m.w * ca + TSH.x, m.y + g[0] * m.w * sa + TSH.y, g[1] * m.w * L.rise); return [p.x, p.y]; });
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.save(); mirrorCracks(m, q, 1 - m.hp / m.max, 0.36 * cam.project(m.x, m.y, 0).k); ctx.restore();
     }
-    if (m.own === 'p' && L.pop >= 1 && CARDS.mirror.turn) { at(m.x, m.y, 1); turnGrips(m.x, m.y, m.w, a, drawing && drawing.turn === m, L.t); }   // yours, where mirrors turn: its handles, over the model so it never hides them
+    if (m.own === 'p' && L.pop >= 1 && CARDS.mirror.turn && !m.set) { at(m.x, m.y, 1); turnGrips(m.x, m.y, m.w, a, drawing && drawing.turn === m, L.t); }   // yours, where mirrors turn: its handles, over the model so it never hides them
     at(m.x, m.y, F.mirror.top * m.w * L.rise + 6); tag(m, m.x, m.y, 'mirror', m.max ? m.hp / m.max : null, L.pop);
   }
   for (const b of G.bears) {      // ionized: it crackles; its tag over it
@@ -6810,7 +6816,7 @@ function tutBeam(c, hit, back, stop) {   // lesson 5: a beam went off
   if (c.own === 'p' && T.part === 'counter') {
     if (stop && back && !hit.has('p')) {
       T.part = 'done'; coach('Stopped! A beam only bounces once, so your Mirror ended it', 'ok'); hint(null);
-      later(2.6, () => { coach('Drag a Mirror’s end to turn it: beams bounce off at its angle'); later(2.8, () => tutGo('match4')); });
+      later(2.6, () => { coach('Drag a Mirror’s end to turn it, once: beams bounce off at its angle'); later(2.8, () => tutGo('match4')); });
     } else later(1.6, () => tutCounter(hit.has('p') ? 'Ouch! It came back at you. Draw an L, then an M on its way back' : back ? 'Put your M where the line comes back, below your cannon' : 'Aim right at their Mirror. Draw an L again'));
     return;
   }

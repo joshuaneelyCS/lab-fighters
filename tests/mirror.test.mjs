@@ -110,20 +110,24 @@ if (want(1)) {
   const m0 = await E(t.page, () => { LF.mirror('p', 200, LF.H * 0.68); LF.step(0.3); const m = LF.G.mirrors[0]; return { a: m.a, n: LF.G.mirrors.length, slots: LF.G.p.slots.filter(Boolean).length }; });
   check('a new mirror stands level', m0.n === 1 && m0.a === 0, m0);
   await turnBy(t, 30);
-  const m1 = await E(t.page, () => { LF.step(0.05); const G = LF.G; return { a: +(G.mirrors[0].a * 180 / Math.PI).toFixed(1), turns: G.log.filter(e => e.type === 'turn'), drawing: !!LF.drawing, mirrors: G.mirrors.length, shots: G.shots.length, walls: G.p.walls.length, lasers: G.lasers.length, slots: G.p.slots.filter(Boolean).length }; });
+  const m1 = await E(t.page, () => { LF.step(0.05); const G = LF.G; return { a: +(G.mirrors[0].a * 180 / Math.PI).toFixed(1), set: !!G.mirrors[0].set, turns: G.log.filter(e => e.type === 'turn'), drawing: !!LF.drawing, mirrors: G.mirrors.length, shots: G.shots.length, walls: G.p.walls.length, lasers: G.lasers.length, slots: G.p.slots.filter(Boolean).length }; });
   check('dragging its end round turns it, to where the finger went (30°)', Math.abs(m1.a - 30) < 3 && !m1.drawing, m1);
   check('...and makes nothing: no card, no wall, no slot used', m1.mirrors === 1 && m1.shots === 0 && m1.walls === 0 && m1.lasers === 0 && m1.slots === m0.slots, m1);
   check('the turn is logged', m1.turns.length === 1 && Math.abs(m1.turns[0].a - 30) < 3, m1.turns);
+  check('...and that was its one turn: letting go locks it', m1.set === true, m1);
   await turnBy(t, -25);
-  const m2 = await E(t.page, () => +(LF.G.mirrors[0].a * 180 / Math.PI).toFixed(1));
-  check('it turns back the other way too (-25°)', Math.abs(m2 + 25) < 3, m2);
-  await turnBy(t, 90);
-  const m3 = await E(t.page, () => ({ a: +(LF.G.mirrors[0].a * 180 / Math.PI).toFixed(1), turn: LF.CARDS.mirror.turn }));
-  check('it turns all the way round to standing straight up (90°): nothing skipped', m3.turn === 90 && Math.abs(Math.abs(m3.a) - 90) < 3, m3);
+  const m2 = await E(t.page, () => { LF.step(0.05); const G = LF.G; return { a: +(G.mirrors[0].a * 180 / Math.PI).toFixed(1), turns: G.log.filter(e => e.type === 'turn').length, drawing: !!LF.drawing,
+    made: G.shots.length + G.p.walls.length + G.lasers.length + G.mirrors.length - 1 }; });
+  check('a mirror turns once: dragging it again leaves it where it was (30°)', Math.abs(m2.a - 30) < 3 && m2.turns === 1 && !m2.drawing, m2);
+  check('...and that drag draws nothing either', m2.made === 0, m2);
+  const m3 = await E(t.page, () => { const G = LF.G; G.p.slots = G.p.slots.map(() => null); G.p.cool = {}; LF.mirror('p', 120, LF.H * 0.78); LF.step(0.3); return G.mirrors.filter(m => m.own === 'p').length; });
+  await turnBy(t, 90, 1);
+  const m4 = await E(t.page, () => { const m = LF.G.mirrors.filter(m => m.own === 'p')[1]; return { a: +(m.a * 180 / Math.PI).toFixed(1), set: !!m.set, turn: LF.CARDS.mirror.turn, first: +(LF.G.mirrors[0].a * 180 / Math.PI).toFixed(1) }; });
+  check('a new mirror gets its own one turn: all the way round to standing straight up (90°), nothing skipped', m3 === 2 && m4.turn === 90 && Math.abs(Math.abs(m4.a) - 90) < 3 && m4.set && Math.abs(m4.first - 30) < 3, m4);
   const fold = await E(t.page, () => { const m = LF.G.mirrors[0], o = []; for (const d of [0, 45, -45, 135, -150, 200, 95, 89, -91]) { LF.turnMirror(m, d * Math.PI / 180); o.push(+(m.a * 180 / Math.PI).toFixed(1)); } return o; });
   check('turned half a circle it looks the same: angles fold, and nothing clamps them', JSON.stringify(fold) === JSON.stringify([0, 45, -45, -45, 30, 20, -85, 89, 89]), fold);
   // the bot's mirror can't be grabbed; a stroke away from yours still draws
-  const other = await E(t.page, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.G.b.slots = LF.G.b.slots.map(() => null); LF.mirror('b', 200, LF.H * 0.3); LF.turnMirror(LF.G.mirrors[0], 0); return LF.G.mirrors.length; });
+  const other = await E(t.page, () => { LF.G.mirrors.splice(1, 1); LF.G.p.slots = LF.G.p.slots.map(() => null); LF.G.b.slots = LF.G.b.slots.map(() => null); LF.mirror('b', 200, LF.H * 0.3); LF.turnMirror(LF.G.mirrors[0], 0); return LF.G.mirrors.length; });
   const sw = await E(t.page, () => [LF.toScreen(80, LF.H * 0.82), LF.toScreen(320, LF.H * 0.82)]);
   await stroke(t, [sw[0], { x: (sw[0].x + sw[1].x) / 2, y: sw[0].y }, sw[1]], 250);
   const after = await E(t.page, () => ({ walls: LF.G.p.walls.length, a: LF.G.mirrors.map(m => +(m.a * 180 / Math.PI).toFixed(1)) }));
@@ -425,6 +429,15 @@ if (want(6)) {
     await sleep(1500);
     const g3 = await mirrors(guest.page);
     check('the host\'s updates keep it where the guest left it', g3.length === 1 && Math.abs(g3[0].a - g2[0].a) < 0.2, g3);
+    await turnBy(guest, 60);   // a second drag: a mirror turns once
+    await sleep(900);
+    const g3b = await mirrors(guest.page), h3b = await mirrors(host.page);
+    check('the guest can\'t turn it a second time: it stays put on both phones', Math.abs(g3b[0].a - g2[0].a) < 0.2 && Math.abs(h3b[0].a - h2[0].a) < 0.2, { g3b, h3b });
+    await E(guest.page, () => { const m = LF.G.mirrors[0]; m.set = false; });   // a phone without the rule turns it again anyway…
+    await turnBy(guest, 60);
+    await sleep(2200);
+    const g3c = await mirrors(guest.page), h3c = await mirrors(host.page);
+    check('...the host keeps it at its first turn, and puts it back there on the guest\'s phone too', Math.abs(h3c[0].a - h2[0].a) < 0.2 && Math.abs(g3c[0].a - g2[0].a) < 0.5, { g3c, h3c });
     await E(host.page, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.mirror('p', 100, LF.H * 0.64); LF.turnMirror(LF.G.mirrors.find(m => m.own === 'p'), -40 * Math.PI / 180); });
     await sleep(800);
     const g4 = await mirrors(guest.page);
