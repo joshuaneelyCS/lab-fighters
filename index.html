@@ -4087,7 +4087,7 @@ function endDuel(msg) {
   pres({g: null}); lobbyPres();
   setFoe(null); duelBanner(false); duelBtn();
   reset();
-  if (msg) G.texts.push({x: C.W / 2, y: H * 0.68, s: msg, color: '#334155', size: 20, t: 0, life: 2.8});
+  if (msg) G.texts.push({x: C.W / 2, y: H * 0.68, s: msg, color: '#334155', size: 20, t: 0, life: 2.8, keep: 1});
   if (net.mode === 'link') linkDrop(msg === 'You left the duel');
   else if (net.mode === 'online') { onlineDrop(); G.phase = 'over'; }   // (its results are showing: no bot takes over the board)
   else if (net.mode === 'friend') friendEnd(msg);
@@ -4652,7 +4652,7 @@ function gateUp() {               // how far the striped wall stands out of the 
   if (G.gdown == null || G.gdown >= 0.4) return 0;
   const k = G.gdown / 0.4; return 1 - k * k;
 }
-function drawGate() {             // the striped wall across the middle: yellow and black, a sign in the middle counting down, a warning lamp on each end
+function drawGate() {             // the striped wall across the middle: yellow and black, a sign in the middle counting down 3, 2, 1, a warning lamp on each end
   const up = gateUp(), W = C.W, c = H / 2, T2 = C.gateT / 2, h = C.gateH * up, foot = c + T2, top = c - T2 - h, near = c + T2 - h, P = 22;   // its top face runs from top to near, its front face from near to its foot
   const n = Math.ceil(G.gate), since = n - G.gate, beep = G.gate > 0 && n <= 3 ? clamp(1 - since / 0.25, 0, 1) : 0, go = !(G.gate > 0);
   ctx.save();
@@ -4681,13 +4681,13 @@ function drawGate() {             // the striped wall across the middle: yellow 
     ctx.fillStyle = col; ctx.beginPath(); ctx.arc(lx, ly, 3.6, 0, 6.29); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(lx - 1.1, ly - 1.1, 1.1, 0, 6.29); ctx.fill();
   }
-  const s = 1 + 0.45 * beep * beep, pw = 60, ph = Math.max(6, foot - top + 6);   // the sign in the middle: SET UP, then 3, 2, 1, each popping with its beep
+  if (go || G.phase === 'wait' || G.gate > 3) { ctx.restore(); return; }   // no words on it (SET UP, READY, GO): the lamps say those
+  const s = 1 + 0.45 * beep * beep, pw = 60, ph = Math.max(6, foot - top + 6);   // the sign in the middle: 3, 2, 1, each popping with its beep
   ctx.translate(W / 2, (top + foot) / 2); ctx.scale(s, s);
   ctx.fillStyle = '#1f1f24'; rrect(ctx, -pw / 2, -ph / 2, pw, ph, 5); ctx.fill();
-  ctx.strokeStyle = go ? '#2fc25b' : '#f6c21a'; ctx.lineWidth = 1.6; rrect(ctx, -pw / 2 + 1.5, -ph / 2 + 1.5, pw - 3, ph - 3, 4); ctx.stroke();
-  const txt = go ? 'GO' : G.phase === 'wait' ? 'READY' : G.gate > 3 ? 'SET UP' : String(n), big = !go && G.phase !== 'wait' && G.gate <= 3;
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `800 ${big ? 22 : 15}px 'Barlow Condensed', system-ui, sans-serif`;
-  ctx.fillStyle = go ? '#2fc25b' : big ? '#ffffff' : '#ffd23a'; ctx.fillText(txt, 0, 1);
+  ctx.strokeStyle = '#f6c21a'; ctx.lineWidth = 1.6; rrect(ctx, -pw / 2 + 1.5, -ph / 2 + 1.5, pw - 3, ph - 3, 4); ctx.stroke();
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = "800 22px 'Barlow Condensed', system-ui, sans-serif";
+  ctx.fillStyle = '#ffffff'; ctx.fillText(String(n), 0, 1);
   ctx.restore();
 }
 function drawBarrier(f) {        // each player's end: a barrier line that dims as health drops
@@ -5757,9 +5757,10 @@ function drawInks() {
   }
   if (drawing) { if (drawing.grab) stroke(drawing.pts, SIDE.p.main, 3, 0.35); else { clipHalf(true); stroke(drawing.pts, SIDE.p.main, 5, 1); ctx.restore(); } }
 }
-function drawTexts(at) {
+function drawTexts(at) {         // the words that pop up over the arena (Charged!, Thrown back!, −12…) are still kept in G.texts, which the tests read, but not drawn: the owner found them distracting. Only a duel's ending note (keep) shows
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   for (const o of G.texts) {
+    if (!o.keep) continue;
     if (at) at(o.x, o.y);
     const k = o.t / o.life;
     ctx.globalAlpha = k < 0.7 ? 1 : (1 - k) / 0.3;
@@ -6365,17 +6366,19 @@ function over3d() {               // over the scene: what has no model yet, stoo
     if (L.eat) { at(L.P.x, L.P.y, L.z); spr('acid', L.P.x, L.P.y, 46, 0.55 * L.eat); }
     at(h.x, h.y); tag(h, h.x, h.y - (L.f < 0 ? 62 : 16), 'hand');
   }
-  if (gateUp() > 0) {             // the striped wall's lamps flashing, and its sign: SET UP, then 3, 2, 1, each popping with its beep
+  if (gateUp() > 0) {             // the striped wall's lamps flashing, and its sign: 3, 2, 1, each popping with its beep
     const L = gateLook(), h = C.gateH * L.up;
     ctx.save();
     for (const x of [6, C.W - 6]) if (L.go || L.beep > 0) { at(x, H / 2, h + 8); ctx.globalAlpha = L.a * (L.go ? 0.5 : L.beep * 0.55); ctx.fillStyle = L.lamp; ctx.beginPath(); ctx.arc(x, H / 2, 9, 0, 6.29); ctx.fill(); }
-    at(C.W / 2, H / 2, h); ctx.globalAlpha = L.a;
-    const s = 1 + 0.45 * L.beep * L.beep, pw = 60, ph = 26, big = !L.go && G.phase !== 'wait' && G.gate <= 3, txt = L.go ? 'GO' : G.phase === 'wait' ? 'READY' : G.gate > 3 ? 'SET UP' : String(L.n);
-    ctx.translate(C.W / 2, H / 2); ctx.scale(s, s);
-    ctx.fillStyle = '#1f1f24'; rrect(ctx, -pw / 2, -ph / 2, pw, ph, 5); ctx.fill();
-    ctx.strokeStyle = L.go ? '#2fc25b' : '#f6c21a'; ctx.lineWidth = 1.6; rrect(ctx, -pw / 2 + 1.5, -ph / 2 + 1.5, pw - 3, ph - 3, 4); ctx.stroke();
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `800 ${big ? 22 : 15}px 'Barlow Condensed', system-ui, sans-serif`;
-    ctx.fillStyle = L.go ? '#2fc25b' : big ? '#ffffff' : '#ffd23a'; ctx.fillText(txt, 0, 1);
+    if (!L.go && G.phase !== 'wait' && G.gate <= 3) {   // its sign shows only the 3, 2, 1 countdown: no words (SET UP, READY, GO), the lamps say those
+      at(C.W / 2, H / 2, h); ctx.globalAlpha = L.a;
+      const s = 1 + 0.45 * L.beep * L.beep, pw = 60, ph = 26;
+      ctx.translate(C.W / 2, H / 2); ctx.scale(s, s);
+      ctx.fillStyle = '#1f1f24'; rrect(ctx, -pw / 2, -ph / 2, pw, ph, 5); ctx.fill();
+      ctx.strokeStyle = '#f6c21a'; ctx.lineWidth = 1.6; rrect(ctx, -pw / 2 + 1.5, -ph / 2 + 1.5, pw - 3, ph - 3, 4); ctx.stroke();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = "800 22px 'Barlow Condensed', system-ui, sans-serif";
+      ctx.fillStyle = '#ffffff'; ctx.fillText(String(L.n), 0, 1);
+    }
     ctx.restore(); ctx.globalAlpha = 1;
   }
   for (const w of G.b.walls.concat(G.p.walls)) {
