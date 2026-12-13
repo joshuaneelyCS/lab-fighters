@@ -126,8 +126,8 @@ await sleep(150);
 check('the Sandbox tab plays its own sound instead, and goes into its arena', await sands() === d0 + 1 && await taps() === n0 && await page.evaluate(() => LF.scr) === 'arena', { taps: [n0, await taps()], sands: [d0, await sands()], scr: await page.evaluate(() => LF.scr) });
 await sleep(850);
 check('...and the arena starting doesn\'t cut it short: still playing a second in', await page.evaluate(() => LF.sandOn), { playing: await page.evaluate(() => LF.sandOn) });
-await touch([await box('#homeB')]); await sleep(400);   // Leave: back to the Lab
-check('...and Leave goes back to where it came from', await page.evaluate(() => LF.scr) === 'build', { scr: await page.evaluate(() => LF.scr) });
+await touch([await box('#nav [data-go="build"]')]); await sleep(400);   // the bottom bar stays over the Sandbox: its Lab tab goes back
+check('...and the Lab tab on the bottom bar, still there, goes back to the Lab', await page.evaluate(() => LF.scr) === 'build', { scr: await page.evaluate(() => LF.scr) });
 await touch([await box('#nav [data-go="home"]')]); f0 = await fights();
 await page.evaluate(() => { window.RUMBLES = []; window.LF_RUMBLE = ms => RUMBLES.push(ms); window.SFXS = []; const H = LF.H, s0 = H.sfx; H.sfx = (n, v) => { SFXS.push(n); return s0(n, v); }; });
 n0 = await taps(); let g0 = await page.evaluate(() => LF.gos);
