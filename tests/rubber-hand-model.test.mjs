@@ -38,11 +38,14 @@ await E(() => { LF.showScr('arena'); LF.reset(3); LF.manual(true); LF.bot(false)
 await page.waitForTimeout(300);
 const frames = async (sec, n = 1) => { const out = []; for (let i = 0; i < n; i++) out.push(await E(s => { window.__hand = []; LF.step(s); return window.__hand; }, sec)); return out; };   // what one step draws (read in the same go, before the game's own next frame)
 
-// cast one each side
+// cast one each side: they squeeze up through holes in the floor (no sheet yet), then pop out at HANDPOP
 await E(() => { const W = LF.C.W, H = LF.H; LF.hand('p', W * 0.5, H * 0.68); LF.hand('b', W * 0.5, H * 0.3); });
+const under = await frames(0.15, 8);
+check('coming up through the floor: no sheet yet, for the first ' + (0.15 * 8).toFixed(1) + ' s', under.every(f => f.length === 0), under.map(f => f.length));
+await E(() => LF.step(LF.HANDPOP - 1.2 + 0.01));
 const born = await frames(1 / 60, 8);
 check('the sheet is drawn for both hands', born.every(f => f.length === 2), born.map(f => f.length));
-check('springing out of its socket: fingers spread (frame 0)', born.every(f => f.every(d => d.f === 0)), born.map(f => f.map(d => d.f)));
+check('springing out of its hole: fingers spread (frame 0)', born.every(f => f.every(d => d.f === 0)), born.map(f => f.map(d => d.f)));
 check('the other side\'s hand is mirrored, yours is not', born[0].filter(d => d.flip).length === 1, born[0]);
 
 await E(() => LF.step(0.8));   // done springing out (it boings for 0.6 s)

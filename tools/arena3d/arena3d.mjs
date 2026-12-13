@@ -20,7 +20,9 @@
 //           glow: [r, g, b] added light, light: how bright its own lights are (1 as made), seam: how bright its glowing parts are,
 //           alpha: 0-1}
 //   Some things are made here rather than loaded: an arm (a rubber hand's stretchy arm: pts, its curve's four control points in
-//   board units [x, y, z], and r, its thickness), a socket (the metal ring it comes out of) and the gate (the striped wall across
+//   board units [x, y, z], and r, its thickness), a socket (the metal ring it comes out of), a cap (the round of floor a rubber
+//   hand pops off as it comes up: x, y, z its middle, yaw, pitch its tumble, s, top: a canvas of the floor's picture its top shows,
+//   topKey changing when it does) and the gate (the striped wall across
 //   the middle as a match starts: x, y the middle of its foot's front edge, w, h, d its size, face and top: canvases its front and
 //   top show (the game paints them; faceKey changes when the face does), lamp: [r, g, b] its warning lamps, alpha).
 import {
@@ -176,6 +178,7 @@ async function warm() {
       keep.push(I);
       const U = I.root.userData || {};
       if (U.face) U.face.map = U.top.map = texFor(tiny, null);   // the striped gate: its pictures, as in a match
+      else if (U.top) U.top.map = texFor(tiny, null);            // a hand's floor cap: its picture
       const mats = new Set();
       I.hold.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) mats.add(m); });
       for (const m of mats) for (const k of ['map', 'emissiveMap', 'metalnessMap', 'roughnessMap', 'normalMap', 'aoMap', 'alphaMap']) if (m[k] && m[k].isTexture) R.initTexture(m[k]);
@@ -274,7 +277,7 @@ function handPose(inst, p) {
 
 const POSE = { crawler: crawlerPose, bomb: bombPose, hand: handPose };
 
-// ---------------------------------------------------------------- things made here: the rubber hand's arm and socket
+// ---------------------------------------------------------------- things made here: the rubber hand's arm, socket and floor cap
 const ARM_N = 20, ARM_M = 10;           // lengthwise and round
 const MADE = {
   arm: {
@@ -320,6 +323,20 @@ const MADE = {
       rim.rotation.x = Math.PI / 2; rim.position.y = 3.2;
       for (const o of [body, rim]) { o.castShadow = o.receiveShadow = true; grp.add(o); }
       return grp;
+    },
+  },
+  cap: {
+    make() {                        // a round of the floor, 10 across and 2.4 thick: its top the floor's own picture (given), its cut edge and underside bare
+      const edge = new MeshStandardMaterial({ color: new Color().setRGB(0.74, 0.77, 0.8, SRGBColorSpace), roughness: 0.85 });
+      const top = new MeshStandardMaterial({ roughness: 0.5 }), under = new MeshStandardMaterial({ color: new Color().setRGB(0.42, 0.45, 0.49, SRGBColorSpace), roughness: 0.9 });
+      const m = new Mesh(new CylinderGeometry(10, 10, 2.4, 32), [edge, top, under]);   // (a cylinder's top lays its picture's across along its own z, and up along its x)
+      m.castShadow = m.receiveShadow = true; m.userData = { top };
+      return m;
+    },
+    pose(I, t) {
+      I.hold.position.set(t.x, t.z || 0, t.y); I.hold.rotation.set(t.pitch || 0, -(t.yaw || 0), 0, 'YXZ'); I.hold.scale.setScalar(Math.max(0.001, t.s == null ? 1 : t.s));
+      const U = I.root.userData;
+      if (t.top && I.topKey !== t.topKey) { U.top.map = texFor(t.top, U.top.map); U.top.needsUpdate = true; I.topKey = t.topKey; }   // its picture goes up to the GPU once
     },
   },
 };

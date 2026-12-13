@@ -176,6 +176,7 @@ if (want(2)) {
     for (let s = 0; s < 9; s += 0.75) {
       LF.reset(3); LF.G.bot.sk = null; LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play';
       LF.hand('p', 195, H * 0.62); const h = LF.G.hands[0]; h.seed = s;
+      while (LF.G.t - h.born < LF.HANDPOP) { LF.step(1 / 60); if (LF.G.t - h.born < LF.HANDPOP - 1e-6 && LF.handPose(h).st !== 'under') out.early = true; }   // up through its hole first
       const ov = []; for (let i = 0; i < 36; i++) { LF.step(1 / 60); const P = LF.handPose(h), b0 = h.born; h.born = -99; const R = LF.handPose(h); h.born = b0; ov.push(Math.hypot(P.x - h.x, P.y - h.y) - Math.hypot(R.x - h.x, R.y - h.y)); }
       sp.push({ seed: s, over: Math.max(...ov), end: ov[ov.length - 1] });
     }
@@ -183,7 +184,7 @@ if (want(2)) {
     out.spring = { phases: sp.length, over: +lo.over.toFixed(2), seed: lo.seed, end: +off.toFixed(3) };
     LF.reset(3); LF.G.bot.sk = null; LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play';
     const G = LF.G; LF.hand('p', 195, H * 0.62); const h = G.hands[0];
-    for (let i = 0; i < 36; i++) LF.step(1 / 60);
+    for (let i = 0; i < 36 + Math.ceil(LF.HANDPOP * 60); i++) LF.step(1 / 60);
     LF.step(1); const xs = [], ys = []; for (let i = 0; i < 180; i++) { LF.step(1 / 60); const P = LF.handPose(h); xs.push(P.x); ys.push(P.y); }
     out.idle = { dx: Math.max(...xs) - Math.min(...xs), dy: Math.max(...ys) - Math.min(...ys) };
     G.p.slots = G.p.slots.map(() => null); LF.shoot('p', 195, H * 0.86, 0, -1);
@@ -194,7 +195,8 @@ if (want(2)) {
     out.recoil = { k: Math.hypot(kx, ky), first: pr[0], flips, end: pr[pr.length - 1] };
     return out;
   });
-  check('it boings up out of its socket, overshooting before it settles', b.spring.phases === 12 && b.spring.over > 2 && b.spring.end < 0.5, b.spring);
+  check('it squeezes up through its hole until it pops out (HANDPOP s)', !b.early, { early: !!b.early });
+  check('then it boings up out of its hole, overshooting before it settles', b.spring.phases === 12 && b.spring.over > 2 && b.spring.end < 0.5, b.spring);
   check('at rest it sways and bobs on its springy arm', b.idle.dx >= 6 && b.idle.dy >= 3, b.idle);
   check('its palm swings round with the star it caught', b.swing >= 20, b.swing);
   check('after a throw it springs back from where it let go, overshooting back and forth', b.recoil.k > 10 && b.recoil.first > 5 && b.recoil.flips >= 3 && Math.abs(b.recoil.end) < 1.5, b.recoil);
