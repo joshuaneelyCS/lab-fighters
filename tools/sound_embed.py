@@ -5,6 +5,7 @@
 #   python3 tools/sound_embed.py source_assets/sounds/fight.mp3 --name FIGHTSND --keep 1.25 --vol 0.4   # the Fight tab
 #   python3 tools/sound_embed.py source_assets/sounds/lab-tab.wav --name LABSND --keep 1.7 --fade 0.3 --vol 0.4   # the Laboratory tab
 #   python3 tools/sound_embed.py source_assets/sounds/shop-tab.wav --name SHOPSND --keep 1.5 --fade 0.3 --vol 0.4   # the Shop tab
+#   python3 tools/sound_embed.py source_assets/sounds/sandbox-tab.wav --name SANDSND --keep 1.45 --fade 0.25 --vol 0.4   # the Sandbox tab
 #   python3 tools/sound_embed.py source_assets/sounds/fight-button.wav --name GOSND --keep 1.8 --fade 0.12 --vol 0.4   # FIGHT on Home
 #   python3 tools/sound_embed.py source_assets/sounds/salt-summon.wav --name SALTSUMMON --keep 1.7 --fade 0.15 --vol 0.3  # the Salt Ninja Star:
 #   python3 tools/sound_embed.py source_assets/sounds/salt-throw.wav  --name SALTTHROW  --keep 1.8 --fade 0.3  --vol 0.5  #   forming, thrown,
@@ -24,7 +25,7 @@ import argparse, base64, os, re, subprocess, tempfile
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 PAGE = os.path.join(ROOT, 'index.html')
 MARK = '// ---------- sound ----------'
-WHAT = {'TAPSND': 'every tap and swipe that has no sound of its own', 'FIGHTSND': "the Fight tab's sound", 'LABSND': "the Laboratory tab's sound", 'SHOPSND': "the Shop tab's sound", 'GOSND': "the FIGHT button's sound, on Home",
+WHAT = {'TAPSND': 'every tap and swipe that has no sound of its own', 'FIGHTSND': "the Fight tab's sound", 'LABSND': "the Laboratory tab's sound", 'SHOPSND': "the Shop tab's sound", 'SANDSND': "the Sandbox tab's sound", 'GOSND': "the FIGHT button's sound, on Home",
         'SALTSUMMON': 'a Salt Ninja Star forming out of the air', 'SALTTHROW': 'a Salt Ninja Star thrown', 'SALTHIT': 'a Salt Ninja Star hitting something',
         'HANDUP': "a Rubber Hand coming up: its floor cap pops off, it squeezes through the hole and pops out (HANDPOP s in)", 'HANDCATCH': 'a Rubber Hand catching a star or a bomb',
         'HANDSWING': 'a Rubber Hand swinging what it caught round and throwing it (its throw HANDTHROW s in)',
