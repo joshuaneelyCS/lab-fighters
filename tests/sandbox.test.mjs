@@ -2,7 +2,8 @@
 // pick. A finger drawing on the far half makes things for the other side (a star, a wall, a battery and its cannon), which
 // a swipe from them sends your way; your own half works as always, and your cooldown slots pay for both. The top bar
 // switches the bot off, to easy or to hard, and the cooldowns from normal to fast (a second at most) to none, at once and
-// kept for next time. Clear empties the board; Leave goes back to the page you came from. Real touches through the
+// kept for next time. Clear empties the board. The bottom bar stays over it: its other tabs leave, the Sandbox's tab comes
+// back to the board as you left it (it waits meanwhile), and only another battle clears it. Real touches through the
 // camera, in the tilted 2D arena and the 3D one. Chrome's headless shell, no windows.
 import { createRequire } from 'module'; import path from 'path'; import os from 'os'; import { pathToFileURL, fileURLToPath } from 'url';
 const require = createRequire(import.meta.url);
@@ -53,8 +54,10 @@ const ell = (x, y, s = 60) => seg([{ x, y: y - s }, { x, y }, { x: x + s * 0.7, 
 const S = t => t.E(() => {   // what the Sandbox shows and holds
   const G = LF.G, vis = s => { const e = document.querySelector(s); return !!e && getComputedStyle(e).display !== 'none' && e.getClientRects().length > 0; };
   return {
-    scr: LF.scr, sb: LF.prog.SB && { bot: LF.prog.SB.bot, cd: LF.prog.SB.cd, from: LF.prog.SB.from },
+    scr: LF.scr, sb: LF.prog.SB && { bot: LF.prog.SB.bot, cd: LF.prog.SB.cd },
     bar: vis('#sbBar'), plate: vis('#foeH .fplate'), foeSlots: vis('#slotsBot'), leave: vis('#homeB'), clear: vis('#sbClear'), nav: vis('#nav'),
+    lit: document.querySelector('.nv.on')?.dataset.go, mark: !!G.mark, t: +G.t.toFixed(2),
+    slotsOverBar: document.getElementById('slotsYou').getBoundingClientRect().bottom <= document.getElementById('nav').getBoundingClientRect().top,
     pressed: [...document.querySelectorAll('#sbBar [data-sbbot]')].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.sbbot),
     cdLabel: document.querySelector('#sbCd span').textContent,
     p: G.p.slots.filter(Boolean).map(o => [o.card, +o.dur.toFixed(2)]), b: G.b.slots.filter(Boolean).map(o => o.card),
@@ -73,8 +76,9 @@ for (const query of ['', '?a3']) {
   await tap(t, '.nv[data-go="build"]'); await sleep(400);
   await tap(t, '.nv[data-go="sandbox"]'); await sleep(500);
   let s = await S(t);
-  check(`${mode}: the Sandbox tab goes straight into its arena, no cards to pick`, s.scr === 'arena' && !!s.sb && !s.nav, s);
-  check(`${mode}: its top bar: the bot and the cooldowns, with Leave and Clear (no foe name or foe cooldowns)`, s.bar && !s.plate && !s.foeSlots && s.leave && s.clear, s);
+  check(`${mode}: the Sandbox tab goes straight into its arena, no cards to pick`, s.scr === 'arena' && !!s.sb, s);
+  check(`${mode}: the bottom bar stays, the Sandbox lit, your cooldown slots just over it`, s.nav && s.lit === 'sandbox' && s.slotsOverBar, s);
+  check(`${mode}: its top bar: the bot and the cooldowns, and Clear (no Leave, no foe name or foe cooldowns)`, s.bar && !s.plate && !s.foeSlots && !s.leave && s.clear, s);
   check(`${mode}: at first the bot is easy and the cooldowns fast`, s.sb.bot === 'easy' && s.sb.cd === 'fast' && s.pressed.join() === 'easy' && s.cdLabel === 'Fast', s);
   if (query) check('3D: the 3D arena is drawing', await t.E(() => LF.arena3d().drawn), await t.E(() => LF.arena3d()));
 
@@ -151,17 +155,36 @@ for (const query of ['', '?a3']) {
   s = await S(t);
   check(`${mode}: Easy: a gentler bot`, s.sb.bot === 'easy' && s.pressed.join() === 'easy' && await t.E(() => LF.G.bot.sk === LF.prog.SB.sk && LF.prog.SB.sk.gap0 >= LF.prog.bk().gap0), s);
 
-  // ---------- 6. Leave: back where you came from; the choices are kept ----------
+  // ---------- 6. the bottom bar: off to another tab and back, the board as you left it; the choices kept ----------
   await tap(t, '#sbBar [data-sbbot="hard"]'); await tap(t, '#sbCd');   // hard, and no cooldowns, for next time
-  await tap(t, '#homeB'); await sleep(400);
+  await stroke(t, caret(200, H * 0.75)); await sleep(150);
+  await t.E(() => { LF.G.mark = 1; });
+  const before = await S(t);
+  await tap(t, '.nv[data-go="build"]'); await sleep(450);
   s = await S(t);
-  check(`${mode}: Leave goes back to the page you came from (the Lab)`, s.scr === 'build' && !s.sb && s.nav, s);
+  check(`${mode}: the Lab tab leaves it for the Lab`, s.scr === 'build' && s.lit === 'build' && s.nav && await t.E(() => !document.getElementById('shell').className.match(/\bsb[mo]\b/)), { s, shell: await t.E(() => document.getElementById('shell').className) });
+  const away = (await S(t)).t; await sleep(700);
+  check(`${mode}: ...and the Sandbox waits meanwhile (the bot too)`, (await S(t)).t === away, { away, now: (await S(t)).t });
+  await tap(t, '.nv[data-go="sandbox"]'); await sleep(450);
+  s = await S(t);
+  check(`${mode}: its tab brings you back to the same board, just as you left it`, s.scr === 'arena' && s.lit === 'sandbox' && s.mark && s.t >= before.t && s.t < before.t + 0.8 && s.shots.length >= before.shots.length && s.sb.bot === 'hard', { before: { t: before.t, shots: before.shots.length }, s });
+  await tap(t, '.nv[data-go="sandbox"]'); await sleep(200);
+  check(`${mode}: its tab again, in it: nothing changes`, (await S(t)).scr === 'arena' && (await S(t)).mark);
   await t.page.reload(); await t.page.waitForFunction(() => window.LF && LF.G && LF.scr === 'home', null, { timeout: 15000 });
   await tap(t, '.nv[data-go="sandbox"]'); await sleep(400);
   s = await S(t);
   check(`${mode}: the bot and cooldowns chosen last time are kept`, s.scr === 'arena' && s.sb.bot === 'hard' && s.sb.cd === 'none' && s.pressed.join() === 'hard' && s.cdLabel === 'None', s);
-  await tap(t, '#homeB'); await sleep(400);
-  check(`${mode}: from Fight, Leave goes back to Fight`, (await S(t)).scr === 'home');
+  await t.E(() => { LF.G.mark = 1; });
+  await tap(t, '.nv[data-go="social"]'); await sleep(450);
+  await tap(t, '#socS [data-act="practice"]'); await sleep(500);
+  s = await S(t);
+  check(`${mode}: another battle (Practice) takes the arena: no bottom bar there, no Sandbox`, s.scr === 'arena' && !s.sb && !s.nav && !s.bar && !s.clear && await t.E(() => document.getElementById('shell').hidden), s);
+  await t.E(() => LF.goHome()); await sleep(400);
+  await tap(t, '.nv[data-go="sandbox"]'); await sleep(450);
+  s = await S(t);
+  check(`${mode}: so the Sandbox after it is a new board`, s.scr === 'arena' && !!s.sb && !s.mark && s.nav && s.lit === 'sandbox' && s.bar, s);
+  await tap(t, '.nv[data-go="home"]'); await sleep(450);
+  check(`${mode}: the Fight tab leaves it for Fight`, (await S(t)).scr === 'home');
 
   // ---------- 7. a swipe to the Sandbox goes straight in too ----------
   await tap(t, '.nv[data-go="build"]'); await sleep(450);
@@ -170,7 +193,7 @@ for (const query of ['', '?a3']) {
   await t.cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await sleep(500);
   s = await S(t);
-  check(`${mode}: swiping from the Lab to the Sandbox goes straight into its arena`, s.scr === 'arena' && !!s.sb && s.sb.from === 'build', s);
+  check(`${mode}: swiping from the Lab to the Sandbox goes straight into its arena`, s.scr === 'arena' && !!s.sb && s.nav && s.lit === 'sandbox', s);
 
   check(`${mode}: no page errors`, !t.errors.length, t.errors);
   await t.context.close();

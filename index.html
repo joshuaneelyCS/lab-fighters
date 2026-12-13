@@ -128,7 +128,7 @@ body.tilt #arena{background:#e1e8eb;box-shadow:0 0 0 1px #c7d3d8,0 12px 30px #1c
 #coach.pop{animation:pop .34s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{0%{opacity:0;transform:translateX(-50%) scale(.7)}100%{opacity:1;transform:translateX(-50%) scale(1)}}
 #homeB{color:var(--ink)}
-#app:not(.sb) #homeB,#app:not(.live) #duel,#app:not(.sb) #sbClear{display:none}   /* a battle has no Home or Sound buttons: only the Sandbox, which never ends, has Leave (sound is on your profile) */
+#homeB,#app:not(.live) #duel,#app:not(.sb) #sbClear{display:none}   /* a battle has no Home or Sound buttons (sound is on your profile); the Sandbox keeps the bottom bar instead of a Leave */
 #overHome{margin-top:14px}
 /* the Sandbox's top bar, where the foe's name and cooldowns would be: the bot (off, easy, hard) and the cooldowns (normal, fast, none) */
 #sbBar{display:none;flex:1;align-items:center;gap:6px;pointer-events:auto}
@@ -271,6 +271,11 @@ body.tilt #arena{background:#e1e8eb;box-shadow:0 0 0 1px #c7d3d8,0 12px 30px #1c
 #shell{position:fixed;inset:0;z-index:20;overflow:hidden;background:#eaf1f3}
 #shell[hidden]{display:none}
 #shell.in{animation:fadeIn .22s ease-out}
+#shell.sbm{pointer-events:none}     /* the Sandbox: its arena under the bar takes every touch but the bar's */
+#shell.sbm #nav{pointer-events:auto}
+#shell.sbo,#shell.sbo .pg-sb{background:none}
+#shell.sbo .pg-sb::before,#shell.sbo .pg-sb>*{display:none}
+#app.sb .hud.you{padding-bottom:calc(var(--navsp) - 4px)}   /* your slots sit just over the bar, and the board fits above them */
 #pages{position:absolute;inset:0;overflow:hidden;touch-action:pan-y}
 .pg{position:absolute;inset:0;overflow:hidden;visibility:hidden}
 .pg.on,.pg.peek{visibility:visible}
@@ -883,12 +888,13 @@ window.LOAD = (() => {
     </div>
   </div>
   <nav id="nav" aria-label="Main menu">
+    <b class="nv-pool" aria-hidden="true"><svg viewBox="0 0 900 240"><defs><radialGradient id="nvGr" gradientUnits="userSpaceOnUse" cx="450" cy="120" r="430" gradientTransform="matrix(1 0 0 .32 0 81.6)"><stop offset=".08" stop-color="#e58bff" stop-opacity=".9"/><stop offset=".35" stop-color="#5fd8ff" stop-opacity=".55"/><stop offset="1" stop-color="#5fd8ff" stop-opacity="0"/></radialGradient></defs><path class="nvgrid" d="M450 120L970 120M450 120L952 160M450 120L900 198M450 120L818 230M450 120L710 255M450 120L585 271M450 120L450 276M450 120L315 271M450 120L190 255M450 120L82 230M450 120L-0 198M450 120L-52 160M450 120L-70 120M450 120L-52 80M450 120L-0 42M450 120L82 10M450 120L190 -15M450 120L315 -31M450 120L450 -36M450 120L585 -31M450 120L710 -15M450 120L818 10M450 120L900 42M450 120L952 80"/><g class="nvrings"><ellipse cx="450" cy="120" rx="70" ry="18.9"/><ellipse cx="450" cy="120" rx="112" ry="30.2"/><ellipse cx="450" cy="120" rx="165" ry="44.6"/><ellipse cx="450" cy="120" rx="232" ry="62.6"/><ellipse cx="450" cy="120" rx="320" ry="86.4"/></g><ellipse class="nvticks" cx="450" cy="120" rx="140" ry="37.8"/><polygon class="nvhex" points="467.3,123.2 450.0,126.4 432.7,123.2 432.7,116.8 450.0,113.6 467.3,116.8"/></svg><b class="nvrip"></b><b class="nvrip"></b><b class="nvcore"></b></b>
     <span class="nv-hl" id="nvHl" aria-hidden="true"></span>
-    <button class="nv" type="button" data-go="sandbox"><svg aria-hidden="true"><use href="#n-sandbox"/></svg><span>Sandbox</span><svg class="lkb" aria-hidden="true" hidden><use href="#i-lock"/></svg></button>
-    <button class="nv" type="button" data-go="build"><svg aria-hidden="true"><use href="#n-lab"/></svg><span>Laboratory</span><i id="nvLab" hidden></i></button>
-    <button class="nv battle" type="button" data-go="home"><svg aria-hidden="true"><use href="#n-fight"/></svg><span>Fight</span><i id="nvHome" hidden></i></button>
-    <button class="nv" type="button" data-go="shop"><svg aria-hidden="true"><use href="#n-shop"/></svg><span>Shop</span><svg class="lkb" aria-hidden="true" hidden><use href="#i-lock"/></svg></button>
-    <button class="nv" type="button" data-go="social"><svg aria-hidden="true"><use href="#n-social"/></svg><span>Social</span><svg class="lkb" aria-hidden="true" hidden><use href="#i-lock"/></svg></button>
+    <button class="nv" type="button" data-go="sandbox"><b class="nvbeam" aria-hidden="true"></b><b class="nvcard"><b class="nvglass" aria-hidden="true"></b><svg aria-hidden="true"><use href="#n-sandbox"/></svg><span>Sandbox</span><svg class="lkb" aria-hidden="true" hidden><use href="#i-lock"/></svg></b></button>
+    <button class="nv" type="button" data-go="build"><b class="nvbeam" aria-hidden="true"></b><b class="nvcard"><b class="nvglass" aria-hidden="true"></b><svg aria-hidden="true"><use href="#n-lab"/></svg><span>Laboratory</span><i id="nvLab" hidden></i></b></button>
+    <button class="nv battle" type="button" data-go="home"><b class="nvbeam" aria-hidden="true"></b><b class="nvcard"><b class="nvglass" aria-hidden="true"></b><svg aria-hidden="true"><use href="#n-fight"/></svg><span>Fight</span><i id="nvHome" hidden></i></b></button>
+    <button class="nv" type="button" data-go="shop"><b class="nvbeam" aria-hidden="true"></b><b class="nvcard"><b class="nvglass" aria-hidden="true"></b><svg aria-hidden="true"><use href="#n-shop"/></svg><span>Shop</span><svg class="lkb" aria-hidden="true" hidden><use href="#i-lock"/></svg></b></button>
+    <button class="nv" type="button" data-go="social"><b class="nvbeam" aria-hidden="true"></b><b class="nvcard"><b class="nvglass" aria-hidden="true"></b><svg aria-hidden="true"><use href="#n-social"/></svg><span>Social</span><svg class="lkb" aria-hidden="true" hidden><use href="#i-lock"/></svg></b></button>
   </nav>
   <div id="toast" role="status" aria-live="polite"></div>
 </div>
@@ -1383,7 +1389,7 @@ const stat = (card, lv) => CARDS[card].lv[clamp(lv | 0, 1, MAXLV) - 1];
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let H = 640, S = 1, dpr = 1, floor = null, G = null, manual = false, botOn = true, paused = false, drawing = null;
-let SB = null;                                          // the Sandbox's settings while you are in it ({bot, cd, sk, from}: sandbox()), or null
+let SB = null;                                          // the Sandbox's settings ({bot, cd, sk}: sandbox()) while its board is kept, in it or away on another tab; null once another battle takes the arena
 let rec = {w: 0, l: 0}, muted = false, myName = '';
 // your profile: where you are in the first run, the chest, materials (a card's copies are its atoms), levels and cards (saved in localStorage)
 const ob0 = () => ({v: 9, step: 'spear', got: false, won: 0, opened: 0, chest: 0, mats: {Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0, Li: 0}, lvl: {spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1}, own: {spear: 1, wall: 1, crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0, battery: 0}, bp: {crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0, battery: 0}, old: false, cp: 0});   // cp: the training chests whose coins are paid
@@ -6908,16 +6914,23 @@ const LOCKED = n => (n === 'rewards' || n === 'shop' || n === 'sandbox' || n ===
 const LOCKNAME = {shop: 'the Shop', sandbox: 'the Sandbox', rewards: 'Rewards', social: 'Social'};
 let pgNow = null, pgA = [];
 function showScr(n, o = {}) {       // 'arena' (a battle), or a page: it slides in from the side its button is on
-  if (n === 'sandbox') return sandbox();   // the Sandbox is a ready arena: its tab (or a swipe to it) goes straight in
-  const prev = scr, sh = $('shell'); scr = n; drawing = null;
+  if (n === 'sandbox') return sandbox(o);   // the Sandbox is a ready arena: its tab (or a swipe to it) goes straight in
+  const prev = scr, sh = $('shell'), fromSb = prev === 'arena' && sh.classList.contains('sbm'); scr = n; drawing = null;
   musicSync();
   if (n !== 'arena' && PT.on) ptOff();
-  if (n === 'arena') { panelClose(true); sh.hidden = true; $('toast').classList.remove('on'); return; }
+  sh.classList.toggle('sbm', n === 'arena' && !!SB);   // the Sandbox: the bottom bar stays over its arena, which takes every other touch
+  if (n === 'arena') {
+    panelClose(true); $('toast').classList.remove('on');
+    if (!SB) { sh.hidden = true; return; }   // a battle hides the menu, bar and all
+    const fresh = sh.hidden, a = PAGES.indexOf(prev); sh.hidden = false;
+    pageTo('sandbox', fresh || o.instant || a <= 0 ? 0 : -1, o.fromX || 0);   // the page you were on slides away to the right, off the arena
+    navUI(); return;
+  }
   const fresh = sh.hidden;
   if (fresh) { sh.hidden = false; sh.classList.remove('in'); void sh.offsetWidth; sh.classList.add('in'); }
   if (P.k) panelClose(true);
   if (n === 'home') renderHome(); else if (n === 'build') buildUI(); else if (n === 'duel') duelUI(); else LFUI.page(n);
-  const a = PAGES.indexOf(prev), b = PAGES.indexOf(n);
+  const a = PAGES.indexOf(fromSb ? 'sandbox' : prev), b = PAGES.indexOf(n);
   pageTo(n, fresh || o.instant || a < 0 ? 0 : Math.sign(b - a), o.fromX || 0);
   navUI();
 }
@@ -6927,6 +6940,8 @@ function pageTo(n, dir, fromX) {    // 280 ms, eased out; after a swipe it carri
   for (const a of pgA) a.cancel(); pgA = [];
   for (const k of PAGES) { PG[k].style.transform = ''; if (k !== n && k !== old) setPg(k, false); }
   setPg(n, true);
+  const sh = $('shell'), see = n === 'sandbox' && scr === 'arena' || old === 'sandbox' && sh.classList.contains('sbo') && !!dir && !reduce;
+  sh.classList.toggle('sbo', see);  // the Sandbox's page is see-through, its arena under it (still so while it slides away)
   if (!old || old === n) return;
   setPg(old, false);
   if (!dir || reduce) return;
@@ -6936,7 +6951,7 @@ function pageTo(n, dir, fromX) {    // 280 ms, eased out; after a swipe it carri
   const a = PG[old].animate([{transform: `translateX(${fromX}px)`}, {transform: `translateX(${-dir * W}px)`}], opt);
   const b = PG[n].animate([{transform: `translateX(${fromX + dir * W}px)`}, {transform: 'translateX(0)'}], opt);
   pgA = [a, b];
-  b.onfinish = () => { pgA = []; if (pgNow !== old) PG[old].classList.remove('peek'); };
+  b.onfinish = () => { pgA = []; if (pgNow !== old) PG[old].classList.remove('peek'); if (pgNow !== 'sandbox') sh.classList.remove('sbo'); };
 }
 const labAlert = () => CRAFT.some(k => canUp(k) || !ob.own[k] && canCraft(k));   // an upgrade or a new construct waiting in the Lab
 const rewardsWaiting = () => LOCKED('rewards') ? 0 : LFMilestones.ready(LFProgress.pro).length + LFProgress.pro.cases.length;   // rewards to claim and cases to open
@@ -6952,11 +6967,11 @@ $('botTap').addEventListener('click', () => {
   showScr('rewards');
 });
 function navUI() {
-  const at = scr === 'duel' ? 'social' : scr === 'rewards' ? 'home' : scr, i = NAVS.indexOf(at), hl = $('nvHl');
+  const at = scr === 'duel' ? 'social' : scr === 'rewards' ? 'home' : scr === 'arena' && SB ? 'sandbox' : scr, i = NAVS.indexOf(at), hl = $('nvHl');
   for (const b of document.querySelectorAll('.nv')) {
     const on = b.dataset.go === at, lk = LOCKED(b.dataset.go), lb = b.querySelector('.lkb');
     b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
-    b.classList.toggle('lk', lk); if (lb) lb.hidden = !lk;
+    b.classList.toggle('lk', lk); if (lb) lb.toggleAttribute('hidden', !lk);   // an svg has no .hidden property: set the attribute
   }
   const gifts = rewardsWaiting();
   hl.classList.remove('drag'); if (i >= 0) hl.style.setProperty('--x', i);
@@ -7134,10 +7149,11 @@ function sandboxSkill(level) {      // slow or sharp, but it always tries every 
   s.bear = k;
   return s;
 }
-function sandbox(o = {}) {
+function sandbox(o = {}) {          // into the Sandbox: the board you left in it, just as it was (it waits while you're away), or a new one
+  if (SB && scr === 'arena') return;
+  if (SB && !o.bot && !o.cd) { showScr('arena', o); sbUI(); return; }
   const c = LFUI.sandbox.cfg, bot = o.bot || c.bot, cd = o.cd || c.cd;
-  const from = NAVS.includes(scr) && scr !== 'sandbox' ? scr : SB ? SB.from : 'home';
-  arenaMode(null, {bot, cd, sk: sandboxSkill(bot), from});
+  arenaMode(null, {bot, cd, sk: sandboxSkill(bot)}, o);
   G.bot.next = Math.max(G.bot.next, 1.2 + SB.sk.gap0 * 0.4);
   foeName('Bot'); sbUI();
 }
@@ -7158,11 +7174,11 @@ function sbCd(v) {                  // normal, fast or no cooldowns, at once: yo
   slotUI(true);
   LFUI.sandbox.set('cd', v);
 }
-function arenaMode(mode, sb = null) {   // into the arena: null for a normal battle, 'tut' for training; sb: a Sandbox battle's settings
+function arenaMode(mode, sb = null, go = {}) {   // into the arena: null for a normal battle, 'tut' for training; sb: a Sandbox battle's settings (go: how its page comes in)
   RK = null; PR = null; SB = sb; $('foeTag').hidden = true; $('foeRp').hidden = true;
-  $('app').classList.toggle('sb', !!sb); $('homeB').querySelector('span').textContent = sb ? 'Leave' : 'Home'; $('homeB').setAttribute('aria-label', sb ? 'Leave the Sandbox' : 'Home');
+  $('app').classList.toggle('sb', !!sb);
   Object.assign(T, {mode, step: null, clock: 0, hint: null, hintT: 0, after: null, lane: null, idle: 0, quiet: 0, hold: 0, endAct: null, slow: 1, fire: 0, botNext: 0, thrown: false, replay: false, gap: null, sent: false, handUp: null, flung: 0, mine: false, part: null, foeC: null, used: {}, nudge: 0, clr: 0, toldLock: false, freeze: false, tried: false});
-  showScr('arena');
+  showScr('arena', go);
   reset(); coach(null);
   $('app').classList.toggle('tut', !!mode);
   foeName(mode ? 'Training Bot' : net.foe);
@@ -7518,9 +7534,8 @@ function goHome() {
   if (net.mode === 'online') endDuel(null);
   T.mode = null; T.endAct = null; T.lane = null; T.replay = false; coach(null); $('app').classList.remove('tut');
   $('over').hidden = true;
-  const back = SB ? SB.from || 'home' : 'home';   // out of the Sandbox: back to the page you came from
   SB = null; $('app').classList.remove('sb');
-  showScr(back);
+  showScr('home');
 }
 function chestHome(n) {            // the waiting chest: which match won it
   if (n <= 1) return ['Match won!', 'You earned your first chest. Tap it to open it.', ''];
