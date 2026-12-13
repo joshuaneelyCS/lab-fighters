@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
-# The loading screen's poster (index.html, #boot): puts a painting (a WebP, ideally 9:16 like a phone) in as #btPic and
-# sets the poster frame (.bt-art) to its shape. The title (tools/logo.py) and the loading bar are drawn over it by the page.
+# The loading screen's poster (index.html, #boot): puts a painting (a WebP) in as #btPic and gives the page its size and
+# how many of its rows are the core (the 9:16 painting itself: the rest is extension above and below it, which a shorter
+# screen may lose; tools/poster_extend.py makes such a poster). The title (tools/logo.py) and the loading bar are drawn over
+# it by the page, placed on the screen.
 #
-#   python3 tools/poster_embed.py [source_assets/loading/loading-screen.webp] [index.html]
+#   python3 tools/poster_embed.py [source_assets/loading/loading-screen.webp] [index.html] [core rows (default: all)]
 import base64, os, re, struct, sys
 
 here = os.path.dirname(os.path.abspath(__file__))
@@ -19,11 +21,12 @@ def webp_size(b):                       # a WebP's width and height, from its fi
     raise SystemExit(f'{src}: unknown WebP chunk {kind!r}')
 
 w, h = webp_size(data)
+core = int(sys.argv[3]) if len(sys.argv) > 3 else h
 html = open(html_p, encoding='utf-8').read()
 pic = re.compile(r'(<img id="btPic" class="bt-pic" alt="" src=")data:image/[a-z]+;base64,[A-Za-z0-9+/=]+(")')
-art = re.compile(r'(\.bt-art\{[^}]*?aspect-ratio:)\d+/\d+')
+art = re.compile(r'(\.bt-art\{[^}]*?--pw:)\d+;--ph:\d+;--po:\d+')
 if len(pic.findall(html)) != 1 or len(art.findall(html)) != 1: raise SystemExit('index.html: expected one #btPic and one .bt-art')
 html = pic.sub(lambda m: m.group(1) + 'data:image/webp;base64,' + base64.b64encode(data).decode() + m.group(2), html)
-html = art.sub(lambda m: f'{m.group(1)}{w}/{h}', html)
+html = art.sub(lambda m: f'{m.group(1)}{w};--ph:{h};--po:{core}', html)
 open(html_p, 'w', encoding='utf-8').write(html)
-print(f'poster: {w}x{h}, {len(data) // 1024} KB')
+print(f'poster: {w}x{h} (core {core} rows), {len(data) // 1024} KB')

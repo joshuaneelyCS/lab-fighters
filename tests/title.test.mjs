@@ -22,8 +22,8 @@ let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
 const browser = await chromium.launch({ executablePath: EXE, headless: true });
 
-async function open(q, motion = true) {
-  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: motion ? 'no-preference' : 'reduce' });
+async function open(q, motion = true, viewport = { width: 390, height: 844 }) {
+  const context = await browser.newContext({ viewport, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: motion ? 'no-preference' : 'reduce' });
   const page = await context.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g/.test(m.text())) errors.push(m.text()); });
@@ -95,6 +95,26 @@ const painted = page => page.evaluate(() => {
   await page.waitForTimeout(800);
   check('tests: no loading screen', await page.evaluate(() => !document.getElementById('boot')));
   check('tests: no errors', errors.length === 0, errors);
+  await close();
+}
+
+// 5. the poster at each phone's shape: never zoomed past the painting's sides; a shorter screen only loses the extension
+//    above and below it; the title and the loading bar always on screen
+for (const [name, width, height] of [['iPhone 14', 390, 844], ['iPhone SE', 375, 667], ['Pro Max', 430, 932], ['iPad', 768, 1024]]) {
+  const { page, errors, close } = await open('?boot', false, { width, height });
+  await page.waitForSelector('#boot .bt-logo.go', { timeout: 10000 });
+  const g = await page.evaluate(() => {
+    const r = s => document.querySelector(s).getBoundingClientRect(), pic = r('#btPic'), cs = getComputedStyle(document.querySelector('#boot .bt-art'));
+    const [pw, ph, po] = ['--pw', '--ph', '--po'].map(k => +cs.getPropertyValue(k)), k = pic.height / ph;
+    const core = { top: pic.top + (ph - po) / 2 * k, bottom: pic.top + (ph + po) / 2 * k };
+    return { W: innerWidth, H: innerHeight, pic: { l: pic.left, r: pic.right, t: pic.top, b: pic.bottom }, core, logo: r('#boot .bt-logo').toJSON(), bar: r('#boot .bt-bar').toJSON(), shape: [pw, ph, po] };
+  });
+  const tall = g.W / g.H <= 9 / 16 + 0.001;
+  check(`${name}: the poster covers the screen`, g.pic.t <= 0.5 && g.pic.b >= g.H - 0.5 && (tall ? g.pic.l <= 0.5 && g.pic.r >= g.W - 0.5 : true), g.pic);
+  check(`${name}: at most a few pixels of the painting's sides are cut`, !tall || (g.pic.r - g.pic.l) - g.W <= 0.03 * g.W, { cut: Math.round(g.pic.r - g.pic.l - g.W) });
+  check(`${name}: all of the painting itself shows, top to bottom`, g.core.top >= -1 && g.core.bottom <= g.H + 1, g.core);
+  check(`${name}: the title and the loading bar are on screen`, g.logo.top >= 0 && g.logo.bottom < g.bar.top && g.bar.bottom <= g.H && g.bar.left >= 0 && g.bar.right <= g.W, { logo: [g.logo.top, g.logo.bottom], bar: [g.bar.top, g.bar.bottom] });
+  if (!errors.length) pass++; else check(`${name}: no errors`, false, errors);
   await close();
 }
 
