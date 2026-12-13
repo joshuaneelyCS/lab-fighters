@@ -7884,8 +7884,9 @@ function doUpgrade() {
   const lv = $('dpLv'); if (lv) lv.classList.add('bump');
   const st = $('dpSc').querySelector('.sg div'); if (st) st.classList.add('flash');   // the stat the level raised
   buildUI(mats);
-  const mk = MAKE[ob.step], nb = st0 !== ob.step && mk && mk[1].find(q => !ob.own[q]);
+  const mk = MAKE[ob.step], nb = st0 !== ob.step && mk && mk[1].find(q => !ob.own[q]), les = st0 !== ob.step && MAKES.find(m => m[2] === ob.step);
   if (nb) toast(`Next: manufacture the ${CARDS[nb].name} from its blueprint.`);
+  else if (les) toast(`Training game ${LESSON_N[les[1][0]]} teaches the ${CARDS[les[1][0]].name}. Head Home to play it.`, 3200);   // (the card was made before this upgrade)
 }
 function doMake() {                 // the first one: atoms in, the blueprint dissolves, and it's yours
   const k = P.k; if (!k || ob.own[k] || P.busy) return needUI();
@@ -7905,7 +7906,7 @@ function doMake() {                 // the first one: atoms in, the blueprint di
       P.busy = false; if (P.k !== k) return;
       renderPanel(); fxArt('made', '', 'Manufactured!', 'cy');
       const mk = MAKE[st0], nb = mk && mk[1].find(q => !ob.own[q]);
-      toast(nb ? `Now manufacture the ${CARDS[nb].name}.` : TUT.includes(ob.step) && LESSON_N[k] ? `Training game ${LESSON_N[k]} teaches the ${CARDS[k].name}. Head Home to play it.` : `The ${CARDS[k].name} is ready for battle.`, 3200);
+      toast(nb ? `Now manufacture the ${CARDS[nb].name}.` : ob.step === 'upgrade' ? 'Next: upgrade a card.' : TUT.includes(ob.step) && LESSON_N[k] ? `Training game ${LESSON_N[k]} teaches the ${CARDS[k].name}. Head Home to play it.` : `The ${CARDS[k].name} is ready for battle.`, 3200);
     }, reduce ? 0 : 880);
   }, reduce ? 0 : 420);
 }
@@ -7938,7 +7939,7 @@ function upgrade(k) {               // spends the next level's copies (that many
   const n = upCost(k); for (const m in CARDS[k].need) ob.mats[m] -= CARDS[k].need[m] * n;
   ob.lvl[k]++;
   LFProgress.gainXp(LFProgress.upgradeXp(ob.lvl[k]));   // XP toward your level (js/core/level.js), saved with the rest
-  if (ob.step === 'upgrade') ob.step = ob.bp.crawler && !ob.own.crawler ? 'create' : 'done';   // next: the blueprint
+  if (ob.step === 'upgrade') ob.step = !ob.bp.crawler ? 'done' : ob.own.crawler ? MAKE.create[2] : 'create';   // next: the blueprint, or its lesson if the card is already made
   save(); if (uc) LFUI.chips(); return true;
 }
 function boot() {

@@ -1,7 +1,8 @@
 // Headless checks for the lessons: health carries on from lesson to lesson and into the match after them (only a retried
 // match starts fresh); each lesson makes only the move it is teaching; game 1's curve lesson (a star bent round their
 // wall); game 2's lesson stopping time once the crawler eats the wall, until you throw, then their wall melting in the
-// acid; and training chests paying the coins their upgrades now cost. Chrome's headless shell, no windows.
+// acid; training chests paying the coins their upgrades now cost; and the Lab's upgrades and new cards, in any order,
+// always leading on to the next lesson (never past the rest of training). Chrome's headless shell, no windows.
 // Usage: node tests/tutorial.test.mjs [path/to/index.html]   (PLAYWRIGHT_CORE: path to playwright-core; CHROME_SHELL: path to chrome-headless-shell)
 import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
@@ -195,6 +196,49 @@ const FULL = 250;
   await page.reload(); await page.waitForFunction(() => window.LF && window.LF.G); await page.waitForTimeout(200);
   check('...only once: a reload pays nothing more', await E(page, () => LFProgress.coins() === 100 && LF.ob.cp === 1));
   check('coins: no page errors', errors.length === 0, errors.join(' | '));
+  await context.close();
+}
+
+// ---------- 5. the Lab in any order: upgrading and creating cards always leads on to the new card's lesson ----------
+// (creating the Acid Crawler before your first upgrade used to send that upgrade past the rest of training: "Fight", a plain game)
+{
+  const { page, context, errors } = await open();
+  const stage = (n, acts) => E(page, ({ n, acts }) => {   // chest n just won (the cards of the chests before it made), then the Lab's moves in this order
+    const o = LF.ob;
+    for (let i = 1; i < n; i++) for (const k of [].concat(LF.CHESTS[i].bp || [])) { o.bp[k] = 1; o.own[k] = 1; }
+    Object.assign(o, { step: 'chest', won: n, opened: n - 1, chest: 1, got: true, cp: n - 1 });
+    LF.openChest(); const seen = [o.step], ok = [];
+    for (const a of acts) { const [v, k] = a.split(':'); ok.push(v === 'c' ? LF.craft(k) : LF.upgrade(k)); seen.push(o.step); }
+    LF.goHome();
+    return { seen, ok, go: document.getElementById('hmGo').textContent };
+  }, { n, acts });
+  const fresh = async () => { await page.evaluate(() => { localStorage.clear(); }); await page.reload(); await page.waitForFunction(() => window.LF && window.LF.G); };
+  const ORDERS = [
+    [1, ['u:spear', 'c:crawler'], 'crawl', 'Start game 2'], [1, ['c:crawler', 'u:spear'], 'crawl', 'Start game 2'], [1, ['c:crawler', 'u:spear', 'u:wall'], 'crawl', 'Start game 2'],
+    [2, ['u:crawler', 'c:hand'], 'hand', 'Start game 3'], [2, ['c:hand', 'u:crawler'], 'hand', 'Start game 3'],
+    [3, ['c:laser', 'u:spear', 'c:battery', 'c:mirror'], 'laser', 'Start game 4'], [3, ['c:mirror', 'c:battery', 'c:laser', 'u:spear'], 'laser', 'Start game 4']
+  ];
+  for (const [n, acts, les, go] of ORDERS) {
+    await fresh();
+    const r = await stage(n, acts);
+    check(`after chest ${n}: ${acts.join(', ')} → ${les} (${go})`, r.ok.every(Boolean) && !r.seen.includes('done') && r.seen.at(-1) === les && r.go === go, r);
+  }
+  check('the Lab in any order: no page errors', errors.length === 0, errors.join(' | '));
+  await context.close();
+}
+
+// ---------- 6. a save the old order sent to "done" after game 1 loads back into training ----------
+for (const [what, mats, want] of [['a card still to upgrade', { Si: 2, O: 4 }, 'upgrade'], ['nothing left to upgrade', {}, 'crawl']]) {
+  const STUCK = { v: 9, step: 'done', got: true, won: 1, opened: 1, chest: 0, cp: 0, old: false,
+    mats: Object.assign({ Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0, Li: 0 }, mats), lvl: { spear: 2, wall: 1 }, own: { spear: 1, wall: 1, crawler: 1 }, bp: { crawler: 1 } };
+  const { page, context, errors } = await open(STUCK);
+  const a = await E(page, () => ({ step: LF.ob.step, done: LFProgress.tutorialDone() }));
+  check(`stuck at "done" after game 1, ${what}: back in training at ${want}`, a.step === want && !a.done, a);
+  if (want === 'upgrade') {
+    const b = await E(page, () => ({ ok: LF.upgrade('wall'), step: LF.ob.step }));
+    check('...and the upgrade leads on to game 2\'s lesson', b.ok && b.step === 'crawl', b);
+  }
+  check(`stuck save (${what}): no page errors`, errors.length === 0, errors.join(' | '));
   await context.close();
 }
 
