@@ -30,7 +30,7 @@ const out = await p.evaluate(async ([src, artSrc]) => {
     g.shadowColor = 'transparent';
     g.fillStyle = '#1c2a31'; g.textAlign = 'center'; g.textBaseline = 'top';
     g.font = '800 76px "Barlow Condensed", "Helvetica Neue", Arial, sans-serif';
-    g.fillText('LAB FIGHTERS', S / 2, S / 2 + h / 2 - 10);
+    g.fillText('BAD CHEMISTRY', S / 2, S / 2 + h / 2 - 10);
     return c.toDataURL('image/jpeg', 0.92);
   }
   return {icon: icon(), splash: splash()};
