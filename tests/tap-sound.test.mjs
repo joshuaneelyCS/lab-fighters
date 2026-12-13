@@ -1,5 +1,5 @@
 // Headless checks for the tap sounds (TAPSND, FIGHTSND and GOSND, made by tools/sound_embed.py): a tap on the menus plays the tap
-// sound as the finger lifts, at a different pitch each time, and so does a swipe; the Fight tab plays its own sound instead, the
+// sound as the finger lifts, at a different pitch each time, and so does a swipe; the Fight tab and the Laboratory tab play their own sounds instead, the
 // FIGHT button on Home its own too (with a short buzz, and the scanner's first beep waiting a beat), and a
 // button with a sound of its own plays only that. A slow drag, a long press, the battle's drawing area and sound turned off
 // stay silent. Chrome's headless shell, no windows.
@@ -59,9 +59,9 @@ const tapsBy = async n => { await page.waitForFunction(n => LF.taps >= n, n, { t
 // The page decodes them at the rate the computer's speakers run at, and that changes: a Bluetooth headset in a call runs at
 // 16 kHz, which drops the Fight sound's highs and with them its peak (0.80 instead of 0.9). So the page's own buffers are
 // checked for decoding at all, and the sounds as made (start, level, fade) are checked in the same MP3s decoded at 48 kHz.
-const MP3 = Object.fromEntries([['tap', 'TAPSND'], ['fight', 'FIGHTSND'], ['go', 'GOSND']].map(([k, v]) => [k, fs.readFileSync(fileURLToPath(URL_), 'utf8').match(new RegExp(`const ${v} = \\{vol: [\\d.]+, src: '(data:audio/mpeg;base64,[^']+)'`))[1]]));
+const MP3 = Object.fromEntries([['tap', 'TAPSND'], ['fight', 'FIGHTSND'], ['lab', 'LABSND'], ['go', 'GOSND']].map(([k, v]) => [k, fs.readFileSync(fileURLToPath(URL_), 'utf8').match(new RegExp(`const ${v} = \\{vol: [\\d.]+, src: '(data:audio/mpeg;base64,[^']+)'`))[1]]));
 const snd = await page.evaluate(async mp3 => {
-  for (let i = 0; i < 200; i++) { const s = LF.sounds(); if (s.tap && s.fight && s.go) break; await new Promise(r => setTimeout(r, 50)); }
+  for (let i = 0; i < 200; i++) { const s = LF.sounds(); if (s.tap && s.fight && s.lab && s.go) break; await new Promise(r => setTimeout(r, 50)); }
   const one = b => {
     if (!b) return null;
     const d = [0, 1].map(c => b.getChannelData(c)), peak = Math.max(...d.map(x => x.reduce((m, v) => Math.max(m, Math.abs(v)), 0)));
@@ -69,17 +69,19 @@ const snd = await page.evaluate(async mp3 => {
     return { ch: b.numberOfChannels, dur: +b.duration.toFixed(3), peak: +peak.toFixed(3), startMs: +(first / b.sampleRate * 1000).toFixed(1), tail: +tail.toFixed(4) };
   };
   const at48 = async src => { const b = atob(src.slice(src.indexOf(',') + 1)), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return one(await new OfflineAudioContext(2, 1, 48000).decodeAudioData(u.buffer)); };
-  const s = LF.sounds(); return { live: { tap: one(s.tap), fight: one(s.fight), go: one(s.go) }, tap: await at48(mp3.tap), fight: await at48(mp3.fight), go: await at48(mp3.go) };
+  const s = LF.sounds(); return { live: { tap: one(s.tap), fight: one(s.fight), lab: one(s.lab), go: one(s.go) }, tap: await at48(mp3.tap), fight: await at48(mp3.fight), lab: await at48(mp3.lab), go: await at48(mp3.go) };
 }, MP3);
 check('the tap sound decodes from the page: stereo, about a second', snd.live.tap && snd.live.tap.ch === 2 && snd.live.tap.dur > 0.95 && snd.live.tap.dur < 1.1, snd.live.tap);
 check('the Fight tab\'s sound decodes too: stereo, about 1.25 s', snd.live.fight && snd.live.fight.ch === 2 && snd.live.fight.dur > 1.2 && snd.live.fight.dur < 1.35, snd.live.fight);
+check('the Laboratory tab\'s sound decodes too: stereo, about 1.7 s', snd.live.lab && snd.live.lab.ch === 2 && snd.live.lab.dur > 1.6 && snd.live.lab.dur < 1.8, snd.live.lab);
 check('the FIGHT button\'s sound decodes too: stereo, about 1.8 s', snd.live.go && snd.live.go.ch === 2 && snd.live.go.dur > 1.75 && snd.live.go.dur < 1.9, snd.live.go);
-for (const k of ['tap', 'fight', 'go']) check(`${k}: starts at once, raised to full level, fades to nothing (no click when it stops)`, snd[k] && snd[k].startMs < 30 && snd[k].peak > 0.85 && snd[k].tail < 0.01, snd[k]);
+const PEAK = { tap: 0.85, fight: 0.85, lab: 0.8, go: 0.85 };   // the Laboratory tab's click peaks in its highs, which the MP3 trims: 0.84 of full scale as made
+for (const k of ['tap', 'fight', 'lab', 'go']) check(`${k}: starts at once, raised to full level, fades to nothing (no click when it stops)`, snd[k] && snd[k].startMs < 30 && snd[k].peak > PEAK[k] && snd[k].tail < 0.01, snd[k]);
 
 // ---------- 2. taps that play it ----------
 const fights = () => page.evaluate(() => LF.fights);
 let n0 = await taps();
-await touch([await box('#nav [data-go="build"]')]);   // the Lab
+await touch([await box('#nav [data-go="shop"]')]);   // the Shop
 let n1 = await tapsBy(n0 + 1);
 check('a finger tapping a menu tab plays it once', n1 === n0 + 1, { before: n0, after: n1, scr: await page.evaluate(() => LF.scr) });
 n0 = await taps(); let f0 = await fights();
@@ -88,6 +90,15 @@ check('the Fight tab plays its own sound instead', await fights() === f0 + 1 && 
 f0 = await fights();
 await touch([await box('#nav [data-go="home"]')]); await touch([await box('#nav [data-go="home"]')]);
 check('every tap on it plays it (a quick second tap fades the first out)', await fights() === f0 + 2, { before: f0, after: await fights() });
+const labs = () => page.evaluate(() => LF.labs);
+n0 = await taps(); let l0 = await labs();
+await touch([await box('#nav [data-go="build"]')]);
+await sleep(150);
+check('the Laboratory tab plays its own sound instead, and opens the Lab', await labs() === l0 + 1 && await taps() === n0 && await fights() === f0 + 2 && await page.evaluate(() => LF.scr) === 'build', { taps: [n0, await taps()], labs: [l0, await labs()], scr: await page.evaluate(() => LF.scr) });
+l0 = await labs();
+await touch([await box('#nav [data-go="build"]')]);
+check('...every time, already in the Lab too', await labs() === l0 + 1 && await taps() === n0, { labs: [l0, await labs()], taps: [n0, await taps()] });
+await touch([await box('#nav [data-go="home"]')]); f0 = await fights();
 await page.evaluate(() => { window.RUMBLES = []; window.LF_RUMBLE = ms => RUMBLES.push(ms); window.SFXS = []; const H = LF.H, s0 = H.sfx; H.sfx = (n, v) => { SFXS.push(n); return s0(n, v); }; });
 n0 = await taps(); let g0 = await page.evaluate(() => LF.gos);
 await touch([await box('#hub .hbattle')]);
