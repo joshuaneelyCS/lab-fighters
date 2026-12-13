@@ -1,7 +1,7 @@
 // Headless checks for mirrors you can turn, salt stars against glass and water, walls cutting water, and lesson 5's counter-bounce:
-// dragging a mirror's end turns it and a beam leaves at its angle; a second mirror stops a bounce; salt stars crack the other side's mirror, then shatter it
+// dragging a mirror's end turns it and a beam leaves at its angle; a beam goes on mirror to mirror, as often as it meets one; salt stars crack the other side's mirror, then shatter it
 // and flies on; it ionizes the other side's water the moment it touches it, and all of a water bear's water when it takes the bear out;
-// the lesson teaches stopping a bounced beam with your own mirror; and a live duel between two headless phones agrees on all of it.
+// the lesson teaches turning a bounced beam away with your own mirror; and a live duel between two headless phones agrees on all of it.
 // Chrome headless shell, real touch events, no windows.
 // Usage: node tests/mirror.test.mjs [path/to/index.html] [screenshotDir]   (ONLY=2,3 runs just those sections; PLAYWRIGHT_CORE=… points at playwright-core)
 import { createRequire } from 'module';
@@ -143,12 +143,12 @@ if (want(2)) {
     free('b'); LF.laserB('b', 200, H * 0.2); LF.aim('b', 0, 1);
     const c = G.lasers[0], legs = LF.beamPath(c.x, c.y, c.ux, c.uy, c).map(L => ({ ux: +L.ux.toFixed(3), uy: +L.uy.toFixed(3), x1: +L.x1.toFixed(1), y1: +L.y1.toFixed(1), end: L.end, stop: L.stop }));
     const hp = [G.p.hp, G.b.hp];
-    LF.step(LF.CARDS.laser.charge + 0.4);
+    LF.step(LF.CARDS.laser.charge + LF.CARDS.laser.beam + 0.4);
     return { legs, hurt: [hp[0] - G.p.hp, hp[1] - G.b.hp], reflects: G.log.filter(e => e.type === 'reflect').length, mirrors: G.mirrors.length, hit: G.log.filter(e => e.type === 'hit').map(e => ({ t: e.target, x: e.x, back: e.back })), base: LF.C.base, H, W: LF.C.W };
   }, [seed, a]);
   const lv = await run(11, 0);
   check('level, it bounces the beam straight back at whoever fired it', lv.legs.length === 2 && lv.legs[1].uy === -1 && lv.hurt[0] === 0 && lv.hurt[1] > 0 && lv.hit[0].back === true, lv);
-  check('...and is used up', lv.mirrors === 0 && lv.reflects === 1, lv);
+  check('...and is still standing: a mirror turns every beam that meets it', lv.mirrors === 1 && lv.reflects === 1, lv);
   const r45 = await run(12, 45);
   check('turned 45°, it sends a beam that came straight at you off to the side: nobody is hit', r45.legs.length === 2 && Math.abs(r45.legs[1].ux - 1) < 0.01 && Math.abs(r45.legs[1].uy) < 0.01 && r45.legs[1].end === 'edge' && r45.hurt[0] === 0 && r45.hurt[1] === 0, r45);
   const m45 = await run(13, -45);
@@ -178,18 +178,28 @@ if (want(2)) {
     return { before: [+before.ux.toFixed(2), +before.uy.toFixed(2)], after: [+after.ux.toFixed(2), +after.uy.toFixed(2)] };
   });
   check('turning it while their laser charges swings the line it will bounce along', live.before.join() === '0,-1' && Math.abs(live.after[0] - 0.87) < 0.02 && Math.abs(live.after[1] + 0.5) < 0.02, live);
-  // a second mirror on the bounce's way stops it dead, however both are turned
+  // a second mirror on the bounce's way turns it again: a beam goes on mirror to mirror
   const stop = await E(t.page, () => {
     LF.reset(17); LF.manual(true); LF.bot(false); const G = LF.G; G.wait = 0; G.phase = 'play'; const H = LF.H, free = s => { G[s].slots = G[s].slots.map(() => null); };
     free('b'); LF.mirror('b', 200, H * 0.3); LF.turnMirror(G.mirrors[0], -8 * Math.PI / 180);   // theirs, turned: your beam comes back down at an angle
     free('p'); LF.laserB('p', 200, H * 0.78); LF.aim('p', 0, -1);
     const c = G.lasers[0], legs = LF.beamPath(c.x, c.y, c.ux, c.uy, c), L = legs[1], y = H * 0.7, x = L.x0 + L.ux * (y - L.y0) / L.uy;
     free('p'); LF.mirror('p', x, y); LF.turnMirror(G.mirrors.find(m => m.own === 'p'), 25 * Math.PI / 180);
-    const hp = [G.p.hp, G.b.hp]; LF.step(LF.CARDS.laser.charge + 0.4);
+    const path = LF.beamPath(c.x, c.y, c.ux, c.uy, c).map(L => [+L.ux.toFixed(2), +L.uy.toFixed(2), L.m ? L.m.own : null, L.end]);
+    const hp = [G.p.hp, G.b.hp]; LF.step(LF.CARDS.laser.charge + LF.CARDS.laser.beam + 0.4);
     const r = G.log.filter(e => e.type === 'reflect');
-    return { at: [+x.toFixed(1), +(y / H).toFixed(2)], reflects: r.map(e => [e.own, e.stop]), hurt: [hp[0] - G.p.hp, hp[1] - G.b.hp], beams: G.beams.length };
+    return { at: [+x.toFixed(1), +(y / H).toFixed(2)], path, reflects: r.map(e => e.own), hurt: [hp[0] - G.p.hp, hp[1] - G.b.hp], mirrors: G.mirrors.length };
   });
-  check('your beam off their turned mirror, then into your own: it stops there, nobody hurt', stop.reflects.length === 2 && stop.reflects[0].join() === 'b,false' && stop.reflects[1].join() === 'p,true' && stop.hurt.every(v => v === 0), stop);
+  check('your beam off their turned mirror, then into your own: it turns again and goes on (no limit to how often a beam bounces)', stop.reflects.join() === 'b,p' && stop.path.length >= 3 && stop.path[0][2] === 'b' && stop.path[1][2] === 'p' && stop.mirrors === 2 && stop.hurt[0] === 0, stop);
+  // two level mirrors, one above the other on the beam's line: it goes back and forth between them until it fades, hurting nobody
+  const pong = await E(t.page, () => {
+    LF.reset(20); LF.manual(true); LF.bot(false); const G = LF.G; G.wait = 0; G.phase = 'play'; const H = LF.H, free = s => { G[s].slots = G[s].slots.map(() => null); };
+    free('b'); LF.mirror('b', 200, H * 0.3); free('p'); LF.mirror('p', 200, H * 0.86); free('p'); LF.laserB('p', 200, H * 0.72); LF.aim('p', 0, -1);
+    const c = G.lasers[0], legs = LF.beamPath(c.x, c.y, c.ux, c.uy, c).length, hp = [G.p.hp, G.b.hp];
+    LF.step(LF.CARDS.laser.charge + LF.CARDS.laser.beam + 0.4);
+    return { legs, cap: LF.CARDS.laser.legs, hurt: [hp[0] - G.p.hp, hp[1] - G.b.hp], mirrors: G.mirrors.length };
+  });
+  check('between two level mirrors the beam goes back and forth until it fades: nobody hurt', pong.legs === pong.cap && pong.hurt.every(v => v === 0) && pong.mirrors === 2, pong);
   // bank your beam off your own turned mirror: the bot reads only where your cannon points (it sees no aim line), so the bank catches it out
   const bank = await E(t.page, () => {
     LF.reset(19); const G = LF.G, H = LF.H; LF.manual(true); G.wait = 0; G.phase = 'play';
@@ -201,11 +211,11 @@ if (want(2)) {
     const c = G.lasers[0], legs = LF.beamPath(c.x, c.y, c.ux, c.uy, c).map(L => [+L.ux.toFixed(2), +L.uy.toFixed(2), Math.round(L.x1)]);
     LF.bot(true); for (let t = 0; t < 4 && !G.mirrors.some(m => m.own === 'b'); t += 1 / 60) LF.step(1 / 60);
     const bm = G.mirrors.find(m => m.own === 'b'), hp = [G.p.hp, G.b.hp];
-    LF.bot(false); LF.step(LF.CARDS.laser.charge);
-    return { mx: Math.round(mx), legs, bot: bm && { x: Math.round(bm.x), y: +(bm.y / H).toFixed(2) }, reflects: G.log.filter(e => e.type === 'reflect').map(e => [e.own, e.stop]), hurt: [hp[0] - G.p.hp, hp[1] - G.b.hp], miss: G.log.filter(e => e.type === 'botmiss').length };
+    LF.bot(false); LF.step(LF.CARDS.laser.charge + LF.CARDS.laser.beam);
+    return { mx: Math.round(mx), legs, bot: bm && { x: Math.round(bm.x), y: +(bm.y / H).toFixed(2) }, reflects: G.log.filter(e => e.type === 'reflect').map(e => e.own), hurt: [hp[0] - G.p.hp, hp[1] - G.b.hp], miss: G.log.filter(e => e.type === 'botmiss').length };
   });
   check('your beam banked straight up off your own mirror: the bot doesn\'t see it coming and stands no mirror on it', bank.legs.length === 2 && Math.abs(bank.legs[1][0]) < 0.02 && !bank.bot, bank);
-  check('...so it reaches them: one bounce, and they are hurt (you aren\'t)', bank.reflects.map(r => r.join()).join(' ') === 'p,false' && bank.hurt[1] > 0 && bank.hurt[0] === 0, bank);
+  check('...so it reaches them: one bounce, and they are hurt (you aren\'t)', bank.reflects.join() === 'p' && bank.hurt[1] > 0 && bank.hurt[0] === 0, bank);
   await E(t.page, () => {   // a picture: their laser charging at your turned mirror
     LF.reset(18); LF.manual(true); LF.bot(false); const G = LF.G; G.wait = 0; G.phase = 'play'; const H = LF.H;
     G.p.slots = G.p.slots.map(() => null); G.b.slots = G.b.slots.map(() => null);
@@ -348,17 +358,17 @@ if (want(7)) {
   await t.context.close();
 }
 
-// ---------- 5. the lesson: their mirror bounces your laser back; yours on its way back stops it ----------
+// ---------- 5. the lesson: their mirror bounces your laser back; yours on its way back turns it away ----------
 if (want(5)) {
   const t = await open();   // a first visit: training
   await E(t.page, () => { LF.manual(true); LF.tutGo('laser'); LF.step(0.2); });
   const st = s => E(t.page, s => { if (s) LF.step(s); const T = LF.T; return { part: T.part, coach: document.getElementById('coach') ? document.getElementById('coach').textContent : '', foeM: !!T.foeM, mirrors: LF.G.mirrors.map(m => m.own), lasers: LF.G.lasers.map(c => c.own + ':' + c.st), step: T.step }; }, s);
   // fire, then bounce theirs back
-  await E(t.page, () => { const H = LF.H; LF.laserB('p', 200, H * 0.76); LF.aim('p', 0, -1); LF.step(LF.CARDS.laser.charge + 0.5); });
+  await E(t.page, () => { const H = LF.H; LF.laserB('p', 200, H * 0.76); LF.aim('p', 0, -1); LF.step(LF.CARDS.laser.charge + LF.CARDS.laser.beam + 0.5); });
   let s1 = await st(2.6);
   check('lesson 5 starts as before: zap them, then their laser comes', s1.part === 'block' && s1.lasers.some(l => l.startsWith('b:')), s1);
   await E(t.page, () => { const c = LF.T.foeC; LF.mirror('p', c.x, LF.H * 0.68); });
-  let s2 = await st(12);
+  let s2 = await st(14);   // its beam burns for a while before the lesson goes on
   check('your mirror bounces theirs back, then they stand a mirror up too', s2.part === 'counter' && s2.foeM && s2.mirrors.join() === 'b' && /Mirror too/.test(s2.coach), s2);
   // a drawn M (board points: up, down, up, down), set at its middle
   const M = (cx, cy, w = 72, h = 40, v = 0.3) => { const c = [[-w / 2, h / 2], [-w / 4, -h / 2], [0, h / 2 - v * h], [w / 4, -h / 2], [w / 2, h / 2]], o = []; for (let i = 0; i < 4; i++) for (let k = 0; k < 8; k++) { const q = k / 8; o.push({ x: cx + c[i][0] + (c[i + 1][0] - c[i][0]) * q, y: cy + c[i][1] + (c[i + 1][1] - c[i][1]) * q }); } o.push({ x: cx + w / 2, y: cy + h / 2 }); return o; };
@@ -370,10 +380,10 @@ if (want(5)) {
   await E(t.page, ([pts, b]) => LF.release(pts.map(p => ({ x: b.x + p.x, y: b.y * LF.H + p.y }))), [M(0, 0), back.b]);   // a drawn M, on the line
   const s3 = await st(0.1);
   check('an M drawn on the line it comes back along makes your mirror: "Right on its way back"', s3.mirrors.filter(o => o === 'p').length === 1 && /Right on its way back/.test(s3.coach), s3);
-  const fired = await E(t.page, () => { const hp = [LF.G.p.hp, LF.G.b.hp]; LF.step(10); return { hurt: [hp[0] - LF.G.p.hp, hp[1] - LF.G.b.hp], reflects: LF.G.log.filter(e => e.type === 'reflect').slice(-2).map(e => [e.own, e.stop]) }; });
+  const fired = await E(t.page, () => { const hp = [LF.G.p.hp, LF.G.b.hp]; LF.step(12); /* its long lesson charge, then the beam's burn */ return { hurt: [hp[0] - LF.G.p.hp, hp[1] - LF.G.b.hp], reflects: LF.G.log.filter(e => e.type === 'reflect').slice(-2).map(e => e.own) }; });
   const s4 = await st(0);
-  check('the beam bounces off theirs, then stops dead on yours: nobody hurt', fired.reflects.map(r => r.join()).join(' ') === 'b,false p,true' && fired.hurt[0] === 0 && fired.hurt[1] === 0, fired);
-  check('...and the lesson says why (a beam only bounces once)', s4.part === 'done' && /bounces once/.test(s4.coach), s4);
+  check('the beam bounces off theirs, then off yours and away: nobody hurt', fired.reflects.join() === 'b,p' && fired.hurt[0] === 0 && fired.hurt[1] === 0, fired);
+  check('...and the lesson says so', s4.part === 'done' && /Saved|every time/.test(s4.coach), s4);
   const s5 = await st(3);
   check('then it shows you can turn a mirror', /turn it/.test(s5.coach), s5);
   const s6 = await st(3.5);
@@ -384,7 +394,7 @@ if (want(5)) {
     LF.G.mirrors = []; LF.G.lasers = [];
     const T = LF.T, H = LF.H; T.foeM = null; T.after = null;
     LF.mirror('b', 200, H * 0.3); T.foeM = LF.G.mirrors[0]; LF.G.p.slots = LF.G.p.slots.map(() => null);
-    LF.laserB('p', 200, H * 0.76); LF.aim('p', 0, -1); const hp = LF.G.p.hp; LF.step(10); return { hurt: hp - LF.G.p.hp, part: T.part, coach: document.getElementById('coach').textContent };
+    LF.laserB('p', 200, H * 0.76); LF.aim('p', 0, -1); const hp = LF.G.p.hp; LF.step(12); return { hurt: hp - LF.G.p.hp, part: T.part, coach: document.getElementById('coach').textContent };
   });
   const again = await st(2);
   check('no mirror of yours on its way back: it hits you, and you try again', miss.hurt > 0 && again.part === 'counter' && /Ouch/.test(again.coach) && again.mirrors.join() === 'b', { miss, again });
@@ -438,20 +448,20 @@ if (want(6)) {
     await sleep((5 + 0.6) * 1000);
     const h5 = await E(host.page, () => LF.G.log.filter(e => e.type === 'reflect').map(e => e.own));
     const g5 = await mirrors(guest.page);
-    check('it fires and bounces: the guest\'s mirror is used up on both phones', h5.join() === 'b' && !g5.some(m => m.own === 'p'), { h5, g5 });
-    // the host's first star cracks the guest's next mirror, and the second shatters it
+    check('it fires and bounces: the guest\'s mirror turns it, and still stands on both phones', h5.join() === 'b' && g5.some(m => m.own === 'p' && m.x === 200), { h5, g5 });
+    // the host's first star cracks the guest's second mirror, and the next shatters it
     await E(guest.page, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.mirror('p', 300, LF.H * 0.7); });
     await sleep(800);
     await E(host.page, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.shoot('p', 300, LF.H * 0.8); });
     await host.page.waitForFunction(() => LF.G.log.some(e => e.type === 'mirrorhit'), null, { timeout: 6000 }).catch(() => {});
     await sleep(600);
-    const g5b = await E(guest.page, () => { const m = LF.G.mirrors.find(m => m.own === 'p'); return m ? { hp: m.hp, max: m.max } : null; });
+    const g5b = await E(guest.page, () => { const m = LF.G.mirrors.find(m => m.own === 'p' && Math.abs(m.x - 300) < 20); return m ? { hp: m.hp, max: m.max } : null; });
     check('the host\'s first star cracks the guest\'s mirror: its health drops on the guest\'s phone too', !!g5b && g5b.max > 0 && g5b.hp > 0 && g5b.hp < g5b.max, g5b);
     await E(host.page, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.shoot('p', 300, LF.H * 0.8); });
     await host.page.waitForFunction(() => LF.G.log.some(e => e.type === 'shatter'), null, { timeout: 6000 }).catch(() => {});
     await sleep(400);
-    const h6 = await E(host.page, () => ({ shatter: LF.G.log.filter(e => e.type === 'shatter').map(e => e.own), b: LF.G.mirrors.filter(m => m.own === 'b').length }));
-    const g6 = await E(guest.page, () => ({ p: LF.G.mirrors.filter(m => m.own === 'p').length, texts: LF.G.texts.map(x => x.s) }));
+    const h6 = await E(host.page, () => ({ shatter: LF.G.log.filter(e => e.type === 'shatter').map(e => e.own), b: LF.G.mirrors.filter(m => m.own === 'b' && Math.abs(m.x - 300) < 20).length }));
+    const g6 = await E(guest.page, () => ({ p: LF.G.mirrors.filter(m => m.own === 'p' && Math.abs(m.x - 300) < 20).length, texts: LF.G.texts.map(x => x.s) }));
     check('the host\'s star shatters the guest\'s mirror on the host…', h6.shatter.join() === 'b' && h6.b === 0, h6);
     check('…and on the guest\'s phone, glass and all', g6.p === 0 && g6.texts.includes('Shattered!'), g6);
     // the host's star takes out the guest's bear: all of its trail turns ionized on the guest's phone too

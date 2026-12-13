@@ -56,7 +56,7 @@ let hold = [], fling = [], thrown = null;
 for (let i = 0; i < 400 && !thrown; i++) {
   const r = await E(() => { window.__hand = []; LF.step(1 / 60); const h = LF.G.hands.find(o => o.own === 'p'), d = LF.G.shots.find(q => q.held === h.id), fl = LF.G.t - h.fling;
     const mine = window.__hand.find(x => !x.flip);
-    return { held: !!d, fl, f: mine ? mine.f : null, uses: h.uses, shot: LF.G.shots.map(q => ({ own: q.own, fast: q.fast || 0, vy: q.vy })) }; });
+    return { held: !!d, fl, f: mine ? mine.f : null, uses: Math.round(h.hp / h.max * 3), shot: LF.G.shots.map(q => ({ own: q.own, fast: q.fast || 0, vy: q.vy })) }; });
   if (r.held) hold.push(r.f);
   else if (r.fl >= 0 && r.fl < 0.32) fling.push(r.f);
   else if (fling.length) thrown = r;

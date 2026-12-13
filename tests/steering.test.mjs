@@ -1,5 +1,5 @@
 // Headless checks that walking things step round what stands in their way instead of walking through it: a Water Bearer walks
-// round batteries, laser cannons and rubber hands (either side's) as it walks round mirrors, then on its way; an Acid Crawler walks
+// round batteries and laser cannons as it walks round mirrors, then on its way (a rubber hand catches and throws it); an Acid Crawler walks
 // round its own side's cannons and hands (and batteries once it is charged) but still walks into what it eats; and the bot's
 // guess at a bear's walk (bearRoute) goes round them the same way.
 // Chrome headless shell, no windows. Usage: node tests/steering.test.mjs [path/to/index.html]   (PLAYWRIGHT_CORE=… points at playwright-core)
@@ -52,14 +52,14 @@ await E(() => {
 });
 const W = (setup, unit) => E(([s, u]) => window.__walk(eval(s), eval(u)), [setup.toString(), unit.toString()]);
 
-// ---------- 1. a Water Bearer walks round batteries, laser cannons and rubber hands, then on its way ----------
+// ---------- 1. a Water Bearer walks round batteries and laser cannons, then on its way (a rubber hand catches it) ----------
 const bat = await W((G, H) => { LF.battery('p', 200, H * 0.62); return G.cells[0]; }, H => [{ kind: 'bear', side: 'p' }, 200, H * 0.8, 0, -1]);
 check('a bear sent straight at a battery walks round it, never into it', bat.near >= -0.5, bat);
 check('...and on its way past it, up the board', bat.end[1] < bat.H * 0.5, bat);
 const cann = await W((G, H) => { LF.battery('p', 150, H * 0.66); LF.laser('p', 200, H * 0.62); return G.lasers[0]; }, H => [{ kind: 'bear', side: 'p' }, 205, H * 0.8, 0, -1]);
 check('a bear walks round a laser cannon (its plinth and barrel)', cann.near >= -0.5 && cann.end[1] < cann.H * 0.5, cann);
 const hand = await W((G, H) => { LF.hand('b', 200, H * 0.3); return G.hands[0]; }, H => [{ kind: 'bear', side: 'p' }, 196, H * 0.6, 0, -1]);
-check('a bear walks round the other side\'s rubber hand too, socket, arm and palm', hand.near >= -0.5 && hand.end[1] < hand.H * 0.2, hand);
+check('a bear that walks into the other side\'s rubber hand is caught and thrown back over instead (theirs now, walking back down)', hand.st.includes('held') && hand.st.includes('fly') && hand.end[1] > hand.H * 0.5, hand);
 check('the bot\'s guess at a bear\'s walk goes round them the same way', [bat, cann, hand].every(r => r.routeNear >= -1), [bat.routeNear, cann.routeNear, hand.routeNear]);
 const side = await W((G, H) => { LF.battery('p', 30, H * 0.62); return G.cells[0]; }, H => [{ kind: 'bear', side: 'p' }, 28, H * 0.8, 0, -1]);
 check('against the arena\'s side it goes round the open side instead', side.near >= -0.5 && side.end[1] < side.H * 0.5, side);

@@ -1,6 +1,6 @@
 // Headless checks for the Rubber Hand's swing and the Acid Crawler eating it: a caught star swung round a loop and let go along
 // its own path (straight on, at its angle, with its curve; one of theirs back the way it came), the hand's bounce, a crawler eating
-// a hand (and filling up on one), the Lab's words, and a live duel between two headless phones.
+// a hand that lets it in (and filling up on one), a hand throwing crawlers and bears back, the Lab's words, and a live duel between two headless phones.
 // Chrome headless shell, real touch events, no windows.
 // Usage: node tests/rubber-hand.test.mjs [path/to/index.html] [screenshotDir]   (ONLY=2,3 runs just those sections; PLAYWRIGHT_CORE=… points at playwright-core)
 import { createRequire } from 'module';
@@ -228,13 +228,36 @@ if (want(2)) {
   await t.context.close();
 }
 
-// ---------- 3. the Acid Crawler eats a Rubber Hand ----------
+// ---------- 3. the Rubber Hand throws crawlers and bears back; a crawler eats a hand that lets it in ----------
 if (want(3)) {
   const t = await arena(OWNED());
+  for (const what of ['crawler', 'bear']) {
+    await fresh(t);
+    const r = await E(t.page, what => {
+      const G = LF.G, H = LF.H; LF.hand('b', 200, H * 0.3);
+      if (what === 'crawler') LF.crawl('p', 195, H * 0.8); else { LF.bear('p', 195, H * 0.8); LF.send('p', 0, -1); }   // a bear waits until it is sent
+      const o = what === 'crawler' ? G.crawlers[0] : G.bears[0], h = G.hands[0], hp0 = h.hp, sts = [];
+      let t = 0; while (t < 12 && !G.log.some(e => e.type === 'land')) { LF.step(1 / 30); t += 1 / 30; if (sts[sts.length - 1] !== o.st) sts.push(o.st); }
+      const top = Math.max(0, ...[0].concat(sts.length ? [o.z || 0] : []));
+      const fl = G.log.find(e => e.type === 'fling'), gr = G.log.find(e => e.type === 'grab');
+      return { sts, own: o.own, y: +(o.y / H).toFixed(2), hp: [hp0, h.hp], hands: G.hands.length, grab: gr && gr.what, fling: fl && fl.to, chew: G.log.some(e => e.type === 'chew'), errs: top };
+    }, what);
+    check(`their Rubber Hand catches your ${what === 'crawler' ? 'Acid Crawler' : 'Water Bear'}, swings it and throws it back over: now it is theirs, on your half`, r.grab === what && ['held', 'fly'].every(s => r.sts.includes(s)) && r.own === 'b' && r.y > 0.5 && r.y < 0.95 && !r.chew, r);
+    check('...and the throw takes a third of the hand\'s health', r.hands === 1 && Math.abs(r.hp[1] - r.hp[0] * 2 / 3) < 0.01, r.hp);
+  }
+  await fresh(t);
+  const e0 = await E(t.page, () => {
+    const G = LF.G, H = LF.H; LF.hand('b', 200, H * 0.3); const h = G.hands[0], seen = [];
+    for (let i = 0; i < 3; i++) { G.p.slots = G.p.slots.map(() => null); LF.crawl('p', 195, H * 0.8); let t = 0; while (G.crawlers.some(c => c.own === 'p') && t < 12) { LF.step(1 / 30); t += 1 / 30; } seen.push([G.hands.length, Math.round(h.hp)]); G.crawlers.length = 0; }
+    return { seen, snap: G.log.filter(e => e.type === 'snap').length };
+  });
+  check('three throws and the hand is spent: it snaps', e0.seen.map(s => s.join(':')).join() === '1:40,1:20,0:0' && e0.snap === 1, e0);
+
   await fresh(t);
   const e1 = await E(t.page, () => {
     const G = LF.G, H = LF.H, free = () => { G.p.slots = G.p.slots.map(() => null); };
     LF.hand('b', 200, H * 0.3); LF.crawl('p', 195, H * 0.8); const c = G.crawlers[0], h = G.hands[0];
+    h.hp = 0.005;   // a hand that can't catch it just now (busy with something else) lets a crawler walk in: here, as if it had nothing left to throw with
     let t = 0; while (c.st === 'crawl' && t < 10) { LF.step(1 / 30); t += 1 / 30; }
     const at = { st: c.st, t, y: +(c.y / H).toFixed(3), hy: +(h.y / H).toFixed(3) };
     LF.step(0.2); free(); LF.shoot('p', 200, H * 0.53, 0, -1);   // your star through their hand while it is being eaten
@@ -245,7 +268,7 @@ if (want(3)) {
     const arr = G.log.find(e => e.type === 'arrive'), star = G.log.find(e => e.type === 'spear'), passed = G.log.find(e => e.type === 'hit' && e.id === star.id);
     return { at, mid, gone, through: { caught: G.log.filter(e => e.type === 'grab').length, hit: !!passed, beforeGulp: passed && G.log.find(e => e.type === 'gulp').t > star.t + 0.3 }, arrive: arr && { ch: arr.charge, dmg: arr.dmg } };
   });
-  check('your crawler walks into their Rubber Hand and starts eating it', e1.at.st === 'chew' && e1.at.y > e1.at.hy, e1.at);
+  check('your crawler walks into their Rubber Hand (busy, so it doesn\'t catch it) and starts eating it', e1.at.st === 'chew' && e1.at.y > e1.at.hy, e1.at);
   check('while it is being eaten the hand catches nothing: your star goes straight through to their end', e1.through.caught === 0 && e1.through.hit && e1.through.beforeGulp, e1.through);
   check('the crawler fills up as the hand goes', e1.mid && e1.mid.ch > 0.2 && e1.mid.ch < 0.5, e1.mid);
   check('after 1.2 s the hand is gone: Hand eaten!', e1.gone.hands === 0 && near(e1.gone.chewT, 1.2, 0.05) && e1.gone.text.includes('Hand eaten!') && e1.gone.log.join() === 'chew,gulp', e1.gone);
@@ -253,7 +276,7 @@ if (want(3)) {
 
   await fresh(t);
   const e2 = await E(t.page, () => {
-    const G = LF.G, H = LF.H; LF.hand('b', 200, H * 0.3); LF.crawl('p', 195, H * 0.8); const c = G.crawlers[0]; c.charge = 0.7;
+    const G = LF.G, H = LF.H; LF.hand('b', 200, H * 0.3); LF.crawl('p', 195, H * 0.8); const c = G.crawlers[0]; c.charge = 0.7; G.hands[0].hp = 0.005;
     let t = 0; while (G.crawlers.length && t < 12) { LF.step(1 / 30); t += 1 / 30; }
     const b = G.log.find(e => e.type === 'burst');
     return { hands: G.hands.length, burst: b && { hand: b.hand, y: +(b.y / H).toFixed(2) }, acids: G.acids.length, text: G.texts.map(x => x.s), gulp: G.log.filter(e => e.type === 'gulp').map(e => e.full) };
@@ -271,12 +294,12 @@ if (want(3)) {
 
   await fresh(t);
   const e4 = await E(t.page, () => {
-    const G = LF.G, H = LF.H; LF.hand('b', 200, H * 0.3); LF.crawl('p', 195, H * 0.8); const c = G.crawlers[0];
+    const G = LF.G, H = LF.H; LF.hand('b', 200, H * 0.3); LF.crawl('p', 195, H * 0.8); const c = G.crawlers[0], h = G.hands[0], hp1 = h.hp; h.hp = 0.005;
     let t = 0; while (c.st === 'crawl' && t < 10) { LF.step(1 / 30); t += 1 / 30; }
     LF.step(0.3); LF.shoot('b', 200, H * 0.15, 0, 1);   // their own star down onto the crawler on their hand
     let k = 0; while (G.crawlers.length && k < 60) { LF.step(1 / 60); k++; }
     const saved = { hands: G.hands.length, eat: G.hands[0] ? LF.handEat(G.hands[0]) : null, killed: G.log.some(e => e.type === 'intercept' || e.type === 'pop') };
-    G.p.slots = G.p.slots.map(() => null); LF.step(0.5); LF.shoot('p', 200, H * 0.86, 0, -1);
+    h.hp = hp1; G.p.slots = G.p.slots.map(() => null); LF.step(0.5); LF.shoot('p', 200, H * 0.86, 0, -1);   // free to catch again
     let j = 0; while (!G.log.some(e => e.type === 'grab') && j < 300) { LF.step(1 / 60); j++; }
     return { saved, caught: G.log.some(e => e.type === 'grab') };
   });
@@ -284,7 +307,7 @@ if (want(3)) {
   check('...and the hand, saved, gets its strength back and catches again', e4.saved.eat === 0 && e4.caught, e4);
   if (SHOTS) {
     await fresh(t);
-    await E(t.page, () => { const H = LF.H; LF.hand('b', 200, LF.H * 0.3); LF.crawl('p', 195, H * 0.8); const c = LF.G.crawlers[0]; let t = 0; while (c.st === 'crawl' && t < 10) { LF.step(1 / 30); t += 1 / 30; } LF.step(0.6); });
+    await E(t.page, () => { const H = LF.H; LF.hand('b', 200, LF.H * 0.3); LF.crawl('p', 195, H * 0.8); const c = LF.G.crawlers[0]; LF.G.hands[0].hp = 0.005; let t = 0; while (c.st === 'crawl' && t < 10) { LF.step(1 / 30); t += 1 / 30; } LF.step(0.6); });
     await shot(t, 'hand-eaten');
   }
   check('no errors (the crawler)', t.errors.length === 0, t.errors.join(' | '));
@@ -341,16 +364,16 @@ if (want(5)) {
     check('on the host: the guest\'s hand throws the host\'s star straight back at its angle', hf && hf.own === 'b' && near(hf.ux, u[0]) && near(hf.uy, -u[1]), hf);
     check('on the guest\'s phone the star swings round the guest\'s hand, a loop and more', gs.loops >= 0.8 && gs.n >= 15, gs);
     check('...and flies off up the guest\'s screen, at the host', gs.after && gs.after.vy < 0, gs.after);
-    // the host's crawler eats the guest's hand: both phones see it go (once the thrown star has landed, so it can't cut the crawler down)
+    // the host's crawler walks into the guest's hand: caught and thrown back over, on both phones, and it is the guest's from then on
     await host.page.waitForFunction(() => !LF.G.shots.length, null, { timeout: 6000 }).catch(() => {});
-    await E(guest.page, () => { window.__chew = false; const tick = () => { if (LF.G.crawlers.some(c => c.st === 'chew')) window.__chew = true; if (!window.__chew) requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+    await E(guest.page, () => { window.__held = false; const tick = () => { if (LF.G.crawlers.some(c => c.st === 'held' || c.st === 'fly')) window.__held = true; if (!window.__held) requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
     await E(host.page, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.crawl('p', 200, LF.H * 0.8); });
-    await host.page.waitForFunction(() => LF.G.log.some(e => e.type === 'gulp'), null, { timeout: 14000 }).catch(() => {});
+    await host.page.waitForFunction(() => LF.G.log.some(e => e.type === 'land'), null, { timeout: 14000 }).catch(() => {});
     await sleep(500);
-    const he = await E(host.page, () => ({ gulp: LF.G.log.filter(e => e.type === 'gulp').length, hands: LF.G.hands.length }));
-    const ge = await E(guest.page, () => ({ chew: window.__chew, hands: LF.G.hands.length, text: LF.G.texts.map(x => x.s) }));
-    check('the host\'s crawler eats the guest\'s hand', he.gulp === 1 && he.hands === 0, he);
-    check('the guest sees it eating the hand, then Hand eaten! and no hand', ge.chew && ge.hands === 0 && ge.text.includes('Hand eaten!'), ge);
+    const he = await E(host.page, () => ({ grab: LF.G.log.filter(e => e.type === 'grab' && e.what === 'crawler').length, own: LF.G.crawlers.map(c => c.own), hands: LF.G.hands.length }));
+    const ge = await E(guest.page, () => ({ held: window.__held, own: LF.G.crawlers.map(c => c.own), hands: LF.G.hands.length }));
+    check('the host\'s crawler walks into the guest\'s hand and is thrown back: the guest\'s now', he.grab === 1 && he.own.join() === 'b' && he.hands === 1, he);
+    check('the guest sees it caught and thrown, and it is the guest\'s own from then on', ge.held && ge.own.join() === 'p' && ge.hands === 1, ge);
   }
   check('no errors on the host', host.errors.length === 0, host.errors.join(' | '));
   check('no errors on the guest', guest.errors.length === 0, guest.errors.join(' | '));

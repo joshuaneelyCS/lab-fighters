@@ -78,15 +78,16 @@ async function tap(t, sel) {
 const shot = async (t, name) => { if (SHOTS) await t.page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 const arena = async ob => { const t = await open(ob); if (await E(t.page, () => LFProgress.tutorialDone())) { await tap(t, '.nv[data-go="social"]'); await sleep(400); await tap(t, '#socS [data-act="practice"]'); } else await tap(t, '#hmGo'); await sleep(200); await E(t.page, () => { LF.manual(true); LF.bot(false); }); return t; };   // into a battle, so the arena is on screen
 const fresh = (t, s = 3) => E(t.page, s => { LF.reset(s); LF.G.bot.sk = null; LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; }, s);
-// throw a bomb from (x, y) along (ux, uy) and run until it is gone; o.bnc: bounces it has left as it goes (2 when new)
+// throw a bomb from (x, y) along (ux, uy) and run until it is gone; o.bnc: bounces it has left as it goes (2 when new: its health, in thirds, less the hit that sets it off)
 const throwBomb = (t, x, y, ux, uy, o = {}) => E(t.page, ([x, y, ux, uy, o]) => {
   const G = LF.G, hp = [G.p.hp, G.b.hp], n0 = G.log.length;
   LF.ball('p', x, y * LF.H, ux, uy);   // y: a share of the arena's height
-  const d = G.shots[G.shots.length - 1]; if (o.bnc != null) d.bnc = o.bnc;
-  let s = 0; const seen = new Set(); while (G.shots.includes(d) && s < 8) { LF.step(1 / 30, 30); s += 1 / 30; for (const q of G.texts) seen.add(q.s); }   // the words that float up fade: gather them as they show
+  const d = G.shots[G.shots.length - 1]; if (o.bnc != null) { d.bnc = o.bnc; d.hp = d.max * (o.bnc + 1) / (LF.CARDS.ball.bounces + 1); }
+  const thirds = [Math.round(d.hp / d.max * 3)];   // its health bar, in thirds, as it goes
+  let s = 0; const seen = new Set(); while (G.shots.includes(d) && s < 8) { LF.step(1 / 30, 30); s += 1 / 30; for (const q of G.texts) seen.add(q.s); const k = Math.round(d.hp / d.max * 3); if (k !== thirds[thirds.length - 1]) thirds.push(k); }   // the words that float up fade: gather them as they show
   const ev = G.log.slice(n0).filter(e => ['rebound', 'boom', 'hit'].includes(e.type)).map(e => e.type === 'rebound' ? 'bounce:' + e.on : e.type === 'boom' ? 'boom:' + e.on : 'hit:' + e.target);
   const boom = G.log.slice(n0).find(e => e.type === 'boom');
-  return { ev, boom, gone: !G.shots.includes(d), dmg: d.dmg, me: hp[0] - G.p.hp, them: hp[1] - G.b.hp, texts: [...seen] };
+  return { ev, boom, gone: !G.shots.includes(d), dmg: d.dmg, me: hp[0] - G.p.hp, them: hp[1] - G.b.hp, texts: [...seen], thirds };
 }, [x, y, ux, uy, o]);
 
 // ---------- 1. the rules, on one phone ----------
@@ -101,7 +102,7 @@ if (want(1)) {
   await fresh(t);
   r = await throwBomb(t, 200, 0.75, 0.99, -0.14);
   check('off the sides: two bounces, and the third hit sets it off', r.ev.join() === 'bounce:edge,bounce:edge,boom:edge' && r.them === 0, r);
-  check('...with "1 left", "Next hit: boom!" and "Boom!" over the hits', ['1 left', 'Next hit: boom!', 'Boom!'].every(s => r.texts.includes(s)), r.texts);
+  check('...each hit taking a third of its health bar (no countdown), and "Boom!" on the last', r.thirds.join() === '3,2,1,0' && r.texts.includes('Boom!') && !r.texts.some(s => / left$|Next hit/.test(s)), r);
   // a wall of theirs in the way
   await fresh(t);
   const w1 = await E(t.page, () => { LF.castWall('b', 'wall', 200, LF.H * 0.3); LF.step(1.2); return LF.G.b.walls[0].hp; });
@@ -196,7 +197,7 @@ if (want(3)) {
     await sleep(1500);
     const hw = await E(host.page, () => LF.G.b.walls.map(w => ({ id: w.id, hp: w.hp, x: (w.x1 + w.x2) / 2 })));
     await E(guest.page, () => { window.__seen = new Set(); setInterval(() => { for (const q of LF.G.texts) window.__seen.add(q.s); }, 50); });
-    await E(host.page, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.ball('p', 200, LF.H * 0.8, 0, -1); LF.G.shots[LF.G.shots.length - 1].bnc = 0; });
+    await E(host.page, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.ball('p', 200, LF.H * 0.8, 0, -1); const d = LF.G.shots[LF.G.shots.length - 1]; d.bnc = 0; d.hp = d.max / 3; });
     await sleep(3500);
     const h = await E(host.page, () => ({ boom: LF.G.log.filter(e => e.type === 'boom').map(e => [e.on, e.wallHp]), walls: LF.G.b.walls.map(w => Math.ceil(w.hp)) }));
     const g = await E(guest.page, () => ({ texts: [...window.__seen], walls: LF.G.p.walls.map(w => Math.ceil(w.hp)) }));
@@ -213,7 +214,7 @@ if (want(3)) {
 if (want(4) && SHOTS) {
   const t = await arena(OWNED());
   await fresh(t);
-  await E(t.page, () => { LF.castWall('b', 'wall', 200, LF.H * 0.32); LF.step(1.2); LF.ball('p', 200, LF.H * 0.8, 0, -1); LF.G.shots[LF.G.shots.length - 1].bnc = 0; });
+  await E(t.page, () => { LF.castWall('b', 'wall', 200, LF.H * 0.32); LF.step(1.2); LF.ball('p', 200, LF.H * 0.8, 0, -1); const d = LF.G.shots[LF.G.shots.length - 1]; d.bnc = 0; d.hp = d.max / 3; });
   await E(t.page, () => { const G = LF.G; for (let i = 0; i < 400 && !G.log.some(e => e.type === 'boom'); i++) LF.step(1 / 60); });
   for (const [k, dt] of [[0, 0], [1, 0.06], [2, 0.12], [3, 0.25]]) { await E(t.page, dt => LF.step(dt), dt); await shot(t, 'boom-' + k); }
   await t.context.close();
