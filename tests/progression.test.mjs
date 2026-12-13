@@ -265,6 +265,8 @@ async function resultsHome(page) {
   check('each reward is just its item: no descriptions', !/credits for|elements,|Specimen|chance|blueprint|to go|Claimed|clearance/i.test(words) && claims === gift.ready, words.replace(/\s+/g, ' ').slice(0, 160));
   const you = await page.evaluate(() => { const m = document.getElementById('youMk'), b = document.getElementById('rwB').getBoundingClientRect(), r = m.getBoundingClientRect(); return { text: m.textContent, inView: r.top >= b.top && r.bottom <= b.bottom }; });
   check('it opens showing where you are', /You · 260/.test(you.text) && you.inView, JSON.stringify(you));
+  const bags = await page.evaluate(() => { const art = el => { const s = getComputedStyle(el); return el.getBoundingClientRect().height > 20 && /^url\(/.test(s.backgroundImage); }; const n = [...document.querySelectorAll('#road .rnode')], cr = n.filter(b => LFMilestones.byId(b.dataset.m).reward.coins); return { cr: cr.length, bag: cr.filter(b => b.querySelector('.rwic .crbag') && art(b.querySelector('.crbag'))).length, other: n.length - cr.length, otherBag: n.filter(b => !LFMilestones.byId(b.dataset.m).reward.coins && b.querySelector('.crbag')).length }; });
+  check('every credits reward on the road is the backpack of credits, drawn; nothing else is', bags.cr >= 5 && bags.bag === bags.cr && bags.otherBag === 0, JSON.stringify(bags));
   // claim 50 coins: one tap, no sheet
   let p = await pro(page);
   await page.click('[data-claim="l1:50"]');
@@ -293,6 +295,8 @@ async function resultsHome(page) {
   check('claiming a Large Specimen Case opens it: 75–125 coins and 30–50 elements (more if a blueprint was swapped), saved before the reveal plays', q.claimed['l1:250'] && q.cases.length === 0 && q.coins - c0 >= 75 && q.coins - c0 <= 125 && m1 - m0 >= 30 && m1 - m0 <= 50 + swap, `+${q.coins - c0} coins, +${m1 - m0} elements`);
   await page.evaluate(() => { LF.kit.K.hold = true; LF.kit.step(3.4); });
   await shot(page, 'p11-case-open');
+  const cl = await page.evaluate(() => { const c = document.querySelector('#kitLoot .loot.coin'); return c && { bag: !!c.querySelector('.coin-ic.bag .crbag'), spin: !!c.querySelector('.crspin'), q: c.querySelector('.q').textContent }; });
+  check('the case\'s credits come out as the backpack of credits, with how many', cl && cl.bag && !cl.spin && cl.q === '+' + (q.coins - c0), JSON.stringify(cl));
   await reload(page);
   const r = await pro(page);
   check('a reload mid-reveal opens nothing twice', r.coins === q.coins && r.cases.length === 0 && r.claimed['l1:250'] && (await page.evaluate(() => Object.values(LF.ob.mats).reduce((a, b) => a + b, 0))) === m1);

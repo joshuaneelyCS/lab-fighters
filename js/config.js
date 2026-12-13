@@ -101,6 +101,9 @@ window.LF_CONFIG = (() => {
     {id: 'cr-550', coins: 550, bucks: 250},
     {id: 'cr-1200', coins: 1200, bucks: 500, tag: 'Best value'}
   ];
+  // the picture for an amount of credits: below `bag`, the owner's backpack of credits (the smallest amount: every case and
+  // road reward, and the shop's cheapest offer); from `bag` up, a pile of credits until the bigger amounts get art of their own
+  const creditArt = {bag: 500};
 
   // ---------- matchmaking ----------
   const matchmaking = {
@@ -187,7 +190,7 @@ window.LF_CONFIG = (() => {
 
   return {
     save: {key: 'labfighters', version: 2, history: 20, settled: 60},
-    labs, rating, coins, upgradeCoins, upgradeCoinsInTraining, player, cases, bundles, milestones, shop, packs, exchange, matchmaking, online,
+    labs, rating, coins, upgradeCoins, upgradeCoinsInTraining, player, cases, bundles, milestones, shop, packs, exchange, creditArt, matchmaking, online,
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityOdds, training},
     names, icons,
     // what your robot does when you win (js/avatar.js has the moves); pro.cele is yours, a bot picks one at random

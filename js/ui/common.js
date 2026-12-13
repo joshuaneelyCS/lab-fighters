@@ -20,6 +20,9 @@ window.LFUI = (() => {
   U.icon = id => LF_CONFIG.icons.find(i => i.id === id) || LF_CONFIG.icons[0];
   U.picon = (id, cls = '') => { const i = U.icon(id); return `<span class="picon ${cls}" style="--c:${i.c}" aria-hidden="true">${U.esc(i.id)}</span>`; };
   U.coinChip = (cls = '') => `<span class="cchip coin ${cls}" data-coin aria-label="Credits">${U.ic('coin')}<b>${U.fmt(LFProgress.coins())}</b></span>`;
+  // the owner's backpack of credits (tools/credit_bag_embed.py): the picture for a small amount (below LF_CONFIG.creditArt.bag)
+  U.crBag = (cls = '') => `<span class="crbag ${cls}" aria-hidden="true"></span>`;
+  U.isBag = n => n > 0 && n < ((LF_CONFIG.creditArt || {}).bag || Infinity);
   U.bucksChip = (cls = '') => `<span class="cchip bucks ${cls}" data-bucks aria-label="U-Bucks">${U.ic('bucks')}<b>${U.fmt(LFProgress.bucks())}</b></span>`;
   U.rpChip = (cls = '') => `<span class="cchip rp ${cls}" data-rp aria-label="Research Points">${U.ic('rp')}<b>${U.fmt(LFProgress.pro.rp)}</b></span>`;
   U.labVars = lab => `--lt:${lab.tint};--lg:${lab.glow}`;
@@ -160,13 +163,13 @@ window.LFUI = (() => {
 
   // each tier of specimen case has its own light: small cyan (the case as rendered), large gold, advanced violet
   U.caseFilter = tier => ({large: 'hue-rotate(-150deg) saturate(1.25)', advanced: 'hue-rotate(80deg) saturate(1.15)'}[tier] || 'none');
-  // what a reward looks like: credits, a specimen case, an element bundle or a lab
+  // what a reward looks like: credits (a backpack of them), a specimen case, an element bundle or a lab
   U.caseImg = tier => {
     return `<img src="${U.H ? U.H.caseIcon() : ''}" alt="" style="filter:${U.caseFilter(tier)} drop-shadow(0 3px 6px #0007)">`;
   };
   U.rwIcon = (reward, got) => {
     if (reward.case) return `<span class="rwic">${U.caseImg(reward.case)}</span>`;
-    if (reward.coins && !reward.lab) return `<span class="rwic">${U.ic('coin')}</span>`;
+    if (reward.coins && !reward.lab) return `<span class="rwic">${U.isBag(reward.coins) ? U.crBag() : U.ic('coin')}</span>`;
     if (reward.bundle) {
       const ms = got && got.mats ? Object.keys(got.mats).slice(0, 4) : ['Na', 'Cl', 'Si', 'O'];
       return `<span class="rwic atoms">${ms.map(m => U.H.atile(m)).join('')}</span>`;

@@ -50,6 +50,7 @@ LFUI.add('shop', (() => {
   // a pile of credits or of banknotes, bigger for the bigger offers (k: 1 to 3)
   const PILE = [[[0, 0, 0, 1]], [[-26, 8, -14, .82], [26, 8, 14, .82], [0, -4, 0, 1]], [[-34, 12, -18, .74], [34, 12, 18, .74], [-17, 2, -8, .86], [17, 2, 8, .86], [0, -8, 0, 1]]];
   const pile = (k, icon) => PILE[Math.min(3, Math.max(1, k)) - 1].map(([x, y, r, s], i) => `<span class="pl" style="--x:${x}%;--y:${y}%;--r:${r}deg;--s:${s};z-index:${i}">${U.ic(icon)}</span>`).join('');
+  const crArt = (n, k) => U.isBag(n) ? U.crBag('cx-bag') : pile(k, 'coin');   // credits: the backpack for a small amount, else a pile
   function priceLabel(st, pr) {
     return {ok: pr, loading: '···', web: 'In the app', old: 'Update app', unavailable: 'Soon'}[st] || 'Soon';
   }
@@ -93,7 +94,7 @@ LFUI.add('shop', (() => {
     function offerCard(it, i) {          // credits for bucks
       const poor = p.bucks < it.bucks;
       return `<button class="cx${poor ? ' poor' : ''}" type="button" data-cx="${it.id}" aria-label="${U.fmt(it.coins)} credits: ${U.fmt(it.bucks)} U-Bucks${poor ? ', not enough bucks' : ''}">
-        ${it.tag ? `<span class="tag">${U.esc(it.tag)}</span>` : ''}<span class="cx-art"><span class="floor"></span>${pile(i + 1, 'coin')}</span>
+        ${it.tag ? `<span class="tag">${U.esc(it.tag)}</span>` : ''}<span class="cx-art"><span class="floor"></span>${crArt(it.coins, i + 1)}</span>
         <b>${U.fmt(it.coins)}</b><span class="price bk">${U.ic('bucks')}${U.fmt(it.bucks)}</span></button>`;
     }
     function bucksCard(it, i) {          // bucks for real money
@@ -162,7 +163,7 @@ LFUI.add('shop', (() => {
     if (!it) return;
     if (p.bucks < it.bucks) { H.sfx('deny'); H.buzz(30); H.toast(`You need ${U.fmt(it.bucks - p.bucks)} more U-Bucks.`); focus('bucks'); return; }
     const i = LF_CONFIG.exchange.indexOf(it);
-    const yes = await sheet({kind: 'cx', tint: '#6cc6ff', art: `<span class="ps-pile">${pile(i + 1, 'coin')}</span>`, title: `${U.fmt(it.coins)} Credits`,
+    const yes = await sheet({kind: 'cx', tint: '#6cc6ff', art: `<span class="ps-pile">${crArt(it.coins, i + 1)}</span>`, title: `${U.fmt(it.coins)} Credits`,
       text: `You have ${U.fmt(p.bucks)} U-Bucks.`, yes: `Buy · ${U.ic('bucks')}${U.fmt(it.bucks)}`, tone: 'violet'});
     if (!yes) return;
     const at = cardPoint(`[data-cx="${id}"]`), out = LFProgress.exchange(id);

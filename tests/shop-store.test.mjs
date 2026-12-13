@@ -268,6 +268,8 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   check('the + on the Battle page\'s bucks tube opens the Shop at the bucks', at.scr === 'shop' && at.top >= 0 && at.top < at.h * 0.75, at);
   const lab = await E(t.page, () => [...document.querySelectorAll('#shopS .bkp .pk-buy')].map(b => b.textContent.trim()));
   check('app: bucks packs show the App Store\'s prices', lab.join() === '1,09 €,5,49 €,10,99 €', lab);
+  const art = await E(t.page, () => LF_CONFIG.exchange.map(o => { const c = document.querySelector(`[data-cx="${o.id}"] .cx-art`); return c.querySelector('.crbag') ? 'bag' : c.querySelectorAll('.pl').length + ' coins'; }));
+  check('credits offers: the cheapest is the backpack of credits, the bigger ones piles of credits', art.join() === 'bag,3 coins,5 coins', art);
   await t.page.click('[data-cx="cr-100"]'); await sleep(300);
   check('without bucks, a credits offer says how many more you need and sells nothing', /50 more U-Bucks/.test(await toastText(t.page)) && (await pro(t.page)).coins === 260 && !(await E(t.page, () => !!document.querySelector('.sh'))));
   await t.page.click('[data-pack="pack-bucks-m"]');
