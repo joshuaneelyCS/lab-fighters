@@ -5,7 +5,7 @@
 // struck while still under the floor breaks through at once, its sound jumping on to the crack. Smashed, it plays its break
 // sound and its pieces come down on the sound's thuds, the heavy ones first. In a duel, the guest's wall (the host's copy of it)
 // comes up from the moment the guest drew it, in step with the sound that started then. The rock is the Meshy "Sunlit Stone
-// Rampart". Chrome's headless shell, no windows.
+// Rampart", repainted as the owner's picture of it: pale pink pebbled sandstone. Chrome's headless shell, no windows.
 import { createRequire } from 'module';
 import { fileURLToPath, pathToFileURL } from 'url';
 import path from 'path';
@@ -195,6 +195,25 @@ async function phone(query = '') {
   check('3D: all the way up by 2.6 s', Math.abs(r.c.z) < 0.01, r.c);
   check('3D: the rampart is scaled evenly (its flagstones stay square), as tall as the game thinks it is', r.a.even && r.b.even && r.c.even, { a: r.a.even, b: r.b.even, c: r.c.even });
   check('3D: no shader was built for any of it mid-match', r.more <= 1, { more: r.more });
+  // its colour as the arena draws it (the 2D layers hidden, a green screen behind): the owner's picture's pale pink sandstone, pebbled
+  const pt = await E(() => { const c3 = document.querySelector('#cv3'), b = c3.getBoundingClientRect(), k = b.width / c3.width, q = LFArena3D.project(200, LF.H * 0.7, 14); return [b.left + q.x * k, b.top + q.y * k]; });
+  await page.addStyleTag({ content: '#cv,#cv0{visibility:hidden!important} #cv3{background:#00ff00!important}' }); await sleep(300);
+  const png = (await page.screenshot({ clip: { x: pt[0] - 60, y: pt[1] - 40, width: 120, height: 75 } })).toString('base64');
+  const col = await E(async png => {
+    const lin = c => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4, f = t => t > 216 / 24389 ? Math.cbrt(t) : (24389 / 27 * t + 16) / 116;
+    const im = new Image(); im.src = 'data:image/png;base64,' + png; await im.decode();
+    const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0);
+    const d = x.getImageData(0, 0, c.width, c.height).data, L = [], C = [], h = [];
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], g = d[i + 1], b = d[i + 2]; if (g > r + 25 && g > b + 25) continue;   // the green screen, and the rock's shadow on it
+      const R = lin(r / 255), G = lin(g / 255), B = lin(b / 255), X = f((0.4124 * R + 0.3576 * G + 0.1805 * B) / 0.95047), Y = f(0.2126 * R + 0.7152 * G + 0.0722 * B), Z = f((0.0193 * R + 0.1192 * G + 0.9505 * B) / 1.08883);
+      const l = 116 * Y - 16, a = 500 * (X - Y), bb = 200 * (Y - Z); L.push(l); C.push(Math.hypot(a, bb)); h.push(Math.atan2(bb, a) * 180 / Math.PI);
+    }
+    const med = v => v.slice().sort((p, q) => p - q)[v.length >> 1], m = L.reduce((s, v) => s + v, 0) / L.length;
+    return { n: L.length, L: +med(L).toFixed(1), C: +med(C).toFixed(1), hue: +med(h).toFixed(1), sd: +Math.sqrt(L.reduce((s, v) => s + (v - m) ** 2, 0) / L.length).toFixed(1) };
+  }, png);
+  check('3D: the rock is the picture\'s pale pink sandstone, not orange clay: light (L 78 to 90), soft colour (chroma 14 to 25), pink-orange (hue 38 to 54)', col.n > 3000 && col.L >= 78 && col.L <= 90 && col.C >= 14 && col.C <= 25 && col.hue >= 38 && col.hue <= 54, col);
+  check('3D: ...its pebbles and the grooves between its flagstones show (it isn\'t flat)', col.sd >= 7, col);
   check('no page errors (3D)', errors.length === 0, errors.join(' | '));
   await context.close();
 }

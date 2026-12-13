@@ -21,8 +21,9 @@
 #              wig_s and wig_c (the idle wriggle: sin and cos of its phase) (json: wrist, where the game's stretchy arm joins it)
 #     bear     the Water Bearer, the floor point under it at the origin, facing -Z; its colour per vertex (body, muzzle, eyes) and
 #              _em, how much each vertex glows (the jelly; not its eyes)
-# Colour: the bomb keeps its paint, baked onto the smaller mesh (512 px); the ridge, cannon, battery and mirror keep theirs, shrunk, their
-# lights glowing (an emissive map); the others are painted per vertex as their sprites were, with ambient occlusion baked in.
+# Colour: the bomb keeps its paint, baked onto the smaller mesh (512 px); the cannon, battery and mirror keep theirs, shrunk, their
+# lights glowing (an emissive map); the ridge is repainted to look like the owner's picture of it (pebbled pale pink sandstone, the full
+# model's grooves baked in: stone_paint); the others are painted per vertex as their sprites were, with ambient occlusion baked in.
 # The crawler's glowing seam is a vertex attribute (_em) the arena lights up as it fills.
 import bpy, bmesh, sys, os, json, math, struct
 import numpy as np
@@ -229,17 +230,158 @@ def star():
 
 # ---------------------------------------------------------------- the Silica Wall: the Sunlit Stone Rampart, 1 long
 def ridge():
-    """The Meshy "Sunlit Stone Rampart" in its own paint (sandstone blocks, flagstones on top, rubble round its foot): its long way
-    along X, its foot on the floor centred on the origin, 1 long; its height and depth as the model has them (the game scales it
-    evenly, so its flagstones stay square). Its face with the slanting slabs looks toward -Y in the file: glTF +Z, toward you."""
-    def place(co):
-        lo_, hi_ = co.min(0), co.max(0)
-        mid = Vector(((lo_[0] + hi_[0]) / 2, (lo_[1] + hi_[1]) / 2, lo_[2]))
-        return Matrix.Scale(1 / (hi_[0] - lo_[0]), 4) @ Matrix.Translation(-mid), {}
-    ob, _ = meshy(os.path.join(SRC, 'silica_wall', 'rampart.blend'), place, 8000, 512)
+    """The Meshy "Sunlit Stone Rampart" (sandstone blocks, flagstones on top, rubble round its foot): its long way along X, its foot
+    on the floor centred on the origin, 1 long; its height and depth as the model has them (the game scales it evenly, so its
+    flagstones stay square). Its face with the slanting slabs looks toward -Y in the file: glTF +Z, toward you. Repainted to look
+    like the owner's picture of it (source_assets/silica_wall/reference.webp): pale pink sandstone covered in small domed pebbles,
+    bright on top and orange-tan in the gaps between them, orange veins, the grooves between its blocks deep (see stone_paint)."""
+    bpy.ops.wm.open_mainfile(filepath=os.path.join(SRC, 'silica_wall', 'rampart.blend'), load_ui=False)
+    hi = [o for o in bpy.data.objects if o.type == 'MESH'][0]
+    for o in list(bpy.data.objects):
+        if o is not hi: bpy.data.objects.remove(o)
+    me = hi.data
+    me.transform(hi.matrix_world); hi.matrix_world = Matrix.Identity(4)
+    co = coords(hi); lo_, hi_ = co.min(0), co.max(0)
+    mid = Vector(((lo_[0] + hi_[0]) / 2, (lo_[1] + hi_[1]) / 2, lo_[2]))
+    me.transform(Matrix.Scale(1 / (hi_[0] - lo_[0]), 4) @ Matrix.Translation(-mid)); me.update()
+    sc = bpy.context.scene
+    ob = hi.copy(); ob.data = me.copy(); ob.name = 'ridge'; sc.collection.objects.link(ob)
+    decimate(ob, 8000)
+    smooth(ob)
+    N = RIDGE_TEX
+    ao, peb = stone_maps(hi, ob, N)
+    mat = ob.material_slots[0].material
+    nt = mat.node_tree
+    bs = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED')
+    for l in list(nt.links):
+        if l.to_node == bs and l.to_socket.name == 'Normal': nt.links.remove(l)
+    col = nt.nodes['Image Texture']; mr = nt.nodes['Image Texture.001']
+    col.image.scale(N, N); c = lin_px(col.image)
+    mr.image.scale(N // 4, N // 4); m = lin_px(mr.image)
+    c[..., :3] = stone_paint(c[..., :3], ao, peb)
+    col.image = image('colour', c)
+    mr.image = image('metal_rough', m, data=True)
+    bpy.data.objects.remove(hi)
     co = coords(ob)
-    print("RIDGE size (x, y, z):", (co.max(0) - co.min(0)).round(3).tolist())
+    print("ridge tris", sum(len(p.vertices) - 2 for p in ob.data.polygons), "RIDGE size (x, y, z):", (co.max(0) - co.min(0)).round(3).tolist())
     export(os.path.join(OUT, 'ridge.glb'), ob)
+
+
+RIDGE_TEX = 1024                      # the rampart's colour map, pixels square (each pebble about 25 across)
+PEBBLES = 40                          # pebbles along its length (about as big, next to its flagstones, as in the owner's picture)
+
+
+def gpu(sc):
+    """Cycles on the Mac's GPU (Metal) when there is one."""
+    sc.render.engine = 'CYCLES'
+    try:
+        prefs = bpy.context.preferences.addons['cycles'].preferences
+        prefs.compute_device_type = 'METAL'; prefs.get_devices()
+        for d in prefs.devices: d.use = True
+        sc.cycles.device = 'GPU'
+    except Exception as e:
+        print("no GPU:", e); sc.cycles.device = 'CPU'
+
+
+def stone_maps(hi, lo, n):
+    """Two maps on lo's own UVs, n pixels square: the full-detail model's ambient occlusion (the grooves between its blocks and
+    flagstones, which the light copy is too coarse to shade), and a field of pebbles in 3D (so they run on across the map's seams):
+    R the distance to the middle of the nearest pebble, G to its edge (both in pebble widths), B that pebble's own random shade."""
+    sc = bpy.context.scene
+    gpu(sc)
+    sc.world = sc.world or bpy.data.worlds.new("W")
+    sc.world.light_settings.distance = 0.035
+    bk = sc.render.bake
+    bk.margin = 8; bk.margin_type = 'EXTEND'; bk.target = 'IMAGE_TEXTURES'
+    keep = list(lo.data.materials)
+    def target(name):
+        im = bpy.data.images.new(name, n, n, alpha=False, float_buffer=True); im.colorspace_settings.name = 'Non-Color'
+        m = bpy.data.materials.new(name); m.use_nodes = True
+        t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = im; m.node_tree.nodes.active = t
+        lo.data.materials.clear(); lo.data.materials.append(m)
+        return im, m
+    ao, m = target('ao')                  # the occlusion: from the full-detail model onto the light one
+    bk.use_selected_to_active = True; bk.cage_extrusion = 0.012; bk.max_ray_distance = 0.04
+    sc.cycles.samples = 48
+    bpy.ops.object.select_all(action='DESELECT'); hi.select_set(True); lo.select_set(True); bpy.context.view_layer.objects.active = lo
+    bpy.ops.object.bake(type='AO')
+    peb, m = target('pebbles')            # the pebbles: a Voronoi field in the model's own space, baked as light
+    t = m.node_tree; nd = t.nodes
+    tc = nd.new('ShaderNodeTexCoord')
+    v1 = nd.new('ShaderNodeTexVoronoi'); v1.voronoi_dimensions = '3D'; v1.feature = 'F1'
+    v2 = nd.new('ShaderNodeTexVoronoi'); v2.voronoi_dimensions = '3D'; v2.feature = 'DISTANCE_TO_EDGE'
+    for v in (v1, v2):
+        v.inputs['Scale'].default_value = PEBBLES; v.inputs['Randomness'].default_value = 1.0
+        t.links.new(tc.outputs['Object'], v.inputs['Vector'])
+    sep = nd.new('ShaderNodeSeparateColor'); t.links.new(v1.outputs['Color'], sep.inputs['Color'])
+    cc = nd.new('ShaderNodeCombineColor')
+    t.links.new(v1.outputs['Distance'], cc.inputs['Red']); t.links.new(v2.outputs['Distance'], cc.inputs['Green']); t.links.new(sep.outputs['Red'], cc.inputs['Blue'])
+    em = nd.new('ShaderNodeEmission'); t.links.new(cc.outputs['Color'], em.inputs['Color'])
+    out = nd.get('Material Output') or nd.new('ShaderNodeOutputMaterial')
+    t.links.new(em.outputs['Emission'], out.inputs['Surface'])
+    bk.use_selected_to_active = False
+    sc.cycles.samples = 4
+    only(lo)
+    bpy.ops.object.bake(type='EMIT')
+    lo.data.materials.clear()
+    for k in keep: lo.data.materials.append(k)
+    return lin_px(ao)[..., 0], lin_px(peb)[..., :3]
+
+
+def blur(a, r):
+    """A soft blur (three box blurs, r pixels each way), edges held."""
+    for ax in (0, 1):
+        for _ in range(3):
+            p = np.concatenate([np.repeat(a.take([0], ax), r + 1, ax), a, np.repeat(a.take([-1], ax), r, ax)], ax)
+            c = np.cumsum(p, ax)
+            a = (c.take(range(2 * r + 1, c.shape[ax]), ax) - c.take(range(0, c.shape[ax] - 2 * r - 1), ax)) / (2 * r + 1)
+    return a
+
+
+_M = np.array([[0.4124, 0.3576, 0.1805], [0.2126, 0.7152, 0.0722], [0.0193, 0.1192, 0.9505]])
+_WP = np.array([0.95047, 1.0, 1.08883])
+
+
+def to_lab(srgb):
+    xyz = srgb_to_lin(np.clip(srgb, 0, 1)) @ _M.T / _WP
+    f = np.where(xyz > 216 / 24389, np.cbrt(xyz), (24389 / 27 * xyz + 16) / 116)
+    return np.stack([116 * f[..., 1] - 16, 500 * (f[..., 0] - f[..., 1]), 200 * (f[..., 1] - f[..., 2])], -1)
+
+
+def from_lab(lab):
+    fy = (lab[..., 0] + 16) / 116; fx = fy + lab[..., 1] / 500; fz = fy - lab[..., 2] / 200
+    f = np.stack([fx, fy, fz], -1)
+    xyz = np.where(f ** 3 > 216 / 24389, f ** 3, (116 * f - 16) / (24389 / 27)) * _WP
+    lin = np.clip(xyz @ np.linalg.inv(_M).T, 0, 1)
+    return np.where(lin <= 0.0031308, 12.92 * lin, 1.055 * lin ** (1 / 2.4) - 0.055)
+
+
+def smoothstep(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def stone_paint(srgb, ao, peb):
+    """The rampart's paint (display values) made the owner's picture's sandstone: its own veins and cracks kept and sharpened, the
+    full model's grooves shaded in, a pebble on every bit of it (a bright middle, a dark orange-tan rim), and its colour moved from
+    tan to the picture's pale pink. Tuned by measuring the wall in the arena against the top of the wall in the picture (Lab):
+    lightness about 84 in the middle, chroma about 17 to 20, hue about 46 (the paint as Meshy made it came out hue 60, chroma 34
+    and flat there, looking like orange clay)."""
+    lab = to_lab(srgb)
+    L, A, B = lab[..., 0], lab[..., 1], lab[..., 2]
+    base = blur(L, 6)
+    L = base + (L - base) * 1.6 + 6                                  # its own veins and cracks sharper, and all of it paler
+    f1, edge, rnd = peb[..., 0], peb[..., 1], peb[..., 2]
+    rim = 1 - smoothstep(0.0, 0.14, edge)                            # the gap round each pebble
+    dome = 1 - smoothstep(0.0, 0.75, f1)                             # each pebble's rounded top, brightest in its middle
+    L = L + 11 * dome - 24 * rim + 8 * (rnd - 0.5)
+    L = L * (1 - 0.7 * (1 - np.clip(ao, 0, 1)) ** 1.2)               # the grooves between its blocks and flagstones
+    ch = np.hypot(A, B); hue = np.arctan2(B, A)
+    vein = smoothstep(22, 32, blur(ch, 1))                           # its orange veins: the paint's most coloured streaks
+    L = L - 6 * vein
+    hue = hue + math.radians(-14) * (1 - vein)                       # the stone toward pink (the arena's warm light adds some yellow back); the veins stay orange
+    ch = ch * 0.6 * (1 + 0.9 * rim - 0.25 * dome) + 12 * vein        # calmer (the arena raises every colour by POP), the rims orange-tan, the tops paler
+    return from_lab(np.stack([np.clip(L, 0, 100), ch * np.cos(hue), ch * np.sin(hue)], -1))
 
 
 # ---------------------------------------------------------------- the Acid Crawler: its rigged mesh, light, on bones
