@@ -2915,8 +2915,8 @@ cv.addEventListener('pointerdown', e => {
     return;
   }
   const mm = nearMirror(G.p, p);
-  if (mm && mm.set) {             // one you've turned already: a mirror turns once, so it stays as it is (and the touch draws nothing)
-    say(mm.x, mm.y - 18, 'Locked', '#d92f45'); ring(mm.x, mm.y, '#e0364c', 3, mm.w * 0.5, 0.3, 2); sfx('bad');
+  if (mm && mm.set) {             // one you've turned already: a mirror turns once, so it stays as it is (and the touch draws nothing): a red flash and a buzz say so
+    ring(mm.x, mm.y, '#e0364c', 3, mm.w * 0.5, 0.3, 2); sfx('bad');
     return;
   }
   if (mm) {                       // a touch on one of your mirrors: dragging turns it, once
