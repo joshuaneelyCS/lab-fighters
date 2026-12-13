@@ -276,7 +276,7 @@ if (want(6)) {
     const far = await probe(t, top.x, top.y, 2);
     const wall = await E(t.page, () => { const w = LF.G.b.walls[0]; return { at: LF.toScreen((w.x1 + w.x2) / 2, w.y), k: LF.camMode === 'tilt' ? LF.cam.scaleAt(w.y) : LF.S }; });
     const rock = await probe(t, wall.at.x, wall.at.y - 6 * wall.k, 2);
-    check(`${cam}: their Silica Wall is drawn standing on its board position`, rock.r > rock.b + 12 && rock.dark < 215, rock);
+    check(`${cam}: their Silica Wall is drawn standing on its board position`, rock.r > rock.b + 12 && rock.dark < 235, rock);   // warm stone, not the cool grey floor (it is pale pink sandstone: not much darker than the floor)
     if (cam === 'top') check('overhead: the top of the screen is the far end of the board (its hazard tape)', far.dark < 90, far);
     else {
       const fw = await E(t.page, () => { const r = document.getElementById('cv').getBoundingClientRect(), p = LF.cam.project(120, 0, 16); return { x: r.left + p.x, y: r.top + p.y }; });
