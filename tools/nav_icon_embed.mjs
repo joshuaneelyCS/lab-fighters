@@ -3,7 +3,7 @@
 // The Laboratory tab's flask is n-lab; the Fight tab's hexes (n-fight) were made the same way by tools/fight_embed.mjs.
 // Runs in Chrome's headless shell, no windows.
 // Usage: node tools/nav_icon_embed.mjs <symbol id> <source.webp> [width px, default 240]
-//   e.g. node tools/nav_icon_embed.mjs n-lab source_assets/lab/flask.webp
+//   e.g. node tools/nav_icon_embed.mjs n-lab source_assets/lab/flask.webp   (the Shop tab's case: n-shop source_assets/shop/store-case.webp)
 //   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
