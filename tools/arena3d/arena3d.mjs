@@ -524,7 +524,7 @@ const LOOK = {
   star: crystal,
   bear: m => Object.assign(m, { roughness: 0.06, envMapIntensity: 1.5 }),
   crawler: m => { m.color.multiply(new Color(0.9, 1.05, 0.75)); return Object.assign(m, { roughness: Math.min(m.roughness, 0.38), envMapIntensity: 1.2 }); },
-  ridge: m => { m.color.multiply(new Color(1.04, 0.98, 0.86)); return m; },
+  ridge: m => { m.color.multiply(new Color(0.8, 0.74, 0.68)); return m; },   // the Sunlit Stone Rampart's sandstone, deepened so it stays warm and veined under the arena's bright light
 };   // the colour each model's glowing parts glow
 
 // ---------------------------------------------------------------- the camera: js/camera.js's own

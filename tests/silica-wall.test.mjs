@@ -4,7 +4,8 @@
 // lurch at a time, one on each crunch in the sound, and is all the way up by the last. It blocks from the moment it is made: one
 // struck while still under the floor breaks through at once, its sound jumping on to the crack. Smashed, it plays its break
 // sound and its pieces come down on the sound's thuds, the heavy ones first. In a duel, the guest's wall (the host's copy of it)
-// comes up from the moment the guest drew it, in step with the sound that started then. Chrome's headless shell, no windows.
+// comes up from the moment the guest drew it, in step with the sound that started then. The rock is the Meshy "Sunlit Stone
+// Rampart". Chrome's headless shell, no windows.
 import { createRequire } from 'module';
 import { fileURLToPath, pathToFileURL } from 'url';
 import path from 'path';
@@ -183,7 +184,7 @@ async function phone(query = '') {
   await page.waitForFunction(() => window.LFArena3D && LFArena3D.info().warmed, null, { timeout: 60000 });
   const r = await E(() => {
     CLEAR(); const H = LF.H, G = LF.G, p0 = LFArena3D.info().programs; LF.castWall('p', 'wall', 200, H * 0.7); const w = G.p.walls[0];
-    const rock = () => { const t = LF.things3d().find(q => q.m === 'ridge' && q.key === w), L = LF.wallLook(w); return { z: +t.z.toFixed(2), hh: L.hh }; };
+    const rock = () => { const t = LF.things3d().find(q => q.m === 'ridge' && q.key === w), L = LF.wallLook(w); return { z: +t.z.toFixed(2), hh: L.hh, even: Math.abs(Math.abs(t.sc[0]) - t.sc[2]) < 1e-6 && Math.abs(t.sc[1] * LFArena3D.size('ridge')[1] - L.hh * Math.max(1, L.up)) < 1e-6 }; };
     LF.step(0.3); const a = rock();
     LF.step(0.7); const b = rock();
     LF.step(1.6); const c = rock();
@@ -192,6 +193,7 @@ async function phone(query = '') {
   check('3D: rumbling, the rock is all the way down under the floor', Math.abs(r.a.z + r.a.hh) < 0.01, r.a);
   check('3D: 1 s in it has broken through, a little over half its height out', -r.b.z / r.b.hh > 0.34 && -r.b.z / r.b.hh < 0.5, r.b);
   check('3D: all the way up by 2.6 s', Math.abs(r.c.z) < 0.01, r.c);
+  check('3D: the rampart is scaled evenly (its flagstones stay square), as tall as the game thinks it is', r.a.even && r.b.even && r.c.even, { a: r.a.even, b: r.b.even, c: r.c.even });
   check('3D: no shader was built for any of it mid-match', r.more <= 1, { more: r.more });
   check('no page errors (3D)', errors.length === 0, errors.join(' | '));
   await context.close();
