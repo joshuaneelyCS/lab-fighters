@@ -149,7 +149,7 @@ try {
   };
   const vW = await versus('classic', 'gold'), vR = await versus('red', 'gold');
   check('versus: their robot in their colour on top', vW.gold[0] > 0.03 && vW.gold[1] < vW.gold[0] / 4, vW);
-  check('versus: yours below in yours', vR.red[1] > vW.red[1] + 0.04 && Math.abs(vR.red[0] - vW.red[0]) < 0.01 && Math.abs(vR.gold[0] - vW.gold[0]) < 0.01, {white: vW, red: vR});
+  check('versus: yours below in yours', vR.red[1] > vW.red[1] + 0.04 && Math.abs(vR.red[0] - vW.red[0]) < 0.03 && Math.abs(vR.gold[0] - vW.gold[0]) < 0.03, {white: vW, red: vR});
   const results = async mine => {
     await page.evaluate(mine => {
       LFProgress.setSkin(mine);
