@@ -1,5 +1,6 @@
 // Finding an opponent: the lab's scanner sweeps while the matchmaking service searches (cancel any time: nothing is
-// lost), then the versus screen, then the arena. The service can be a real one later; this screen doesn't change.
+// lost), then the versus screen, then the arena. On the versus screen the camera whips in close on each player's robot
+// (js/avatar.js: the opponent's visor in their colour, pointing at you; yours with its fists up), then VS slams in.
 LFUI.add('match', (() => {
   const U = LFUI;
   let busy = false, job = null, ov = null, tick = 0, scanT = 0, offStat = null;
@@ -52,29 +53,66 @@ LFUI.add('match', (() => {
     ov.querySelector('[data-act="cancel"]').disabled = true;
     setTimeout(() => versus(opp), 520);
   }
+  // The versus close-ups: one canvas over both halves, each half its own camera behind a mask the shape of that half.
+  // The opponent's robot stands on the right of the top half, yours on the left of the bottom; each camera starts far
+  // off and whips in to the head and shoulders (theirs first), with a twist that settles, then creeps closer. The halves
+  // slide in as they always did; the masks slide with them. Without the robots (no WebGL) the screen is as it was.
+  function closeups(vs, opp) {
+    const A = window.LFAvatar;
+    if (!A || !A.ok) return null;
+    const st = A.stage(vs.querySelector('.vs3d'));
+    if (!st) return null;
+    vs.classList.add('three');
+    const tint = A.rgb(U.icon(opp.icon).c), ease = A.EASE, clamp = v => v < 0 ? 0 : v > 1 ? 1 : v, lerp = (a, b, k) => a + (b - a) * k;
+    const slide = t => 1 - ease.out(clamp(t / 0.5));   // as the halves' slide (vsTop / vsBot, 0.5 s)
+    const shot = (t, t0, side) => {     // one half's camera: far off, whipping in at t0, then creeping closer
+      const k = ease.snap(clamp((t - t0) / 0.34)), creep = clamp((t - t0 - 0.34) / 2.4);
+      const h = lerp(160, 53, k) * (1 - 0.07 * creep);
+      return A.orbit([0, 0, lerp(24, 33.5, k)], h, side * lerp(0.75, 0.3, k), lerp(0.02, 0.07, k), 26, side * lerp(0.3, 0.05, k));
+    };
+    const scene = t => {
+      const a = slide(t) * 0.5;          // how far each half still has to come (fraction of the screen)
+      return {views: [
+        {mask: [[0, -a], [1, -a], [1, 0.44 - a], [0, 0.5 - a]], rect: [0.42, -a, 0.58, 0.5], cam: shot(t, 0.08, -1),
+          figs: [{pose: A.place(A.pose('point', t - 0.1), 0, 0, -0.4), tint, rim: [0.62, 0.42, 1], flash: Math.max(0, 1 - Math.abs(t - 0.2) / 0.12) * 0.6, shadow: false}]},
+        {mask: [[0, 0.56 + a], [1, 0.5 + a], [1, 1 + a], [0, 1 + a]], rect: [0.04, 0.5 + a, 0.58, 0.5], cam: shot(t, 0.32, 1),
+          figs: [{pose: A.place(A.pose('fists', t - 0.3), 0, 0, 0.4), tint: null, rim: [1, 0.55, 0.2], flash: Math.max(0, 1 - Math.abs(t - 0.44) / 0.12) * 0.6, shadow: false}]}
+      ]};
+    };
+    return A.play(st, scene, {still: 1.4});
+  }
   // a fighter's level and the health it gives them
   const vlv = n => `<small class="vlv">Level ${n} · <svg class="lvheart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.2 3.6 13A5.3 5.3 0 0 1 12 6.1a5.3 5.3 0 0 1 8.4 6.9z"/></svg>${LFLevel.hp(n)}</small>`;
-  function versus(opp) {
+  function versus(opp, o = {}) {      // o.preview: just the screen (developer tools), no match after it
     const H = U.H, p = LFProgress.pro, P = LF_CONFIG.difficulty.personalities[opp.personality] || {label: 'Balanced', blurb: ''};
     const deck = ['spear', 'wall'].concat(['crawler', 'hand', 'ball', 'laser', 'mirror', 'bear'].filter(k => opp.deck[k]));
     const old = ov; ov = null; close(old);
     const vs = U.el(`<div class="ov in" id="vs" role="dialog" aria-modal="true" aria-label="${U.esc(opp.name)} versus you">
-      <div class="half top"><div class="grid"></div><div class="who">${U.picon(opp.icon, 'lg')}<b>${U.esc(opp.name)}</b><small>${U.fmt(opp.rp)} RP ${opp.ai ? '<span class="aitag dk" title="A computer opponent">AI</span>' : '<span class="aitag dk live" title="A real player, online now">LIVE</span>'}</small><small class="style">${opp.ai ? U.esc(P.label) + ' · ' + U.esc(P.blurb) : 'Online now · a real player'}</small>${opp.level ? vlv(opp.level) : ''}<span class="vdeck">${deck.map(k => H.cardIcon(k)).join('')}</span></div></div>
-      <div class="half bot"><div class="grid"></div><div class="who">${U.picon(p.icon, 'lg')}<b>${U.esc(H.name || 'Researcher')}</b><small>${U.fmt(p.rp)} RP</small>${vlv(LFProgress.level().level)}</div></div>
+      <div class="half top"><div class="grid"></div><i class="zoom"></i></div><div class="half bot"><div class="grid"></div><i class="zoom"></i></div>
+      <canvas class="vs3d" aria-hidden="true"></canvas>
+      <div class="who top">${U.picon(opp.icon, 'lg')}<b>${U.picon(opp.icon, 'sm')}<span>${U.esc(opp.name)}</span></b><small>${U.fmt(opp.rp)} RP ${opp.ai ? '<span class="aitag dk" title="A computer opponent">AI</span>' : '<span class="aitag dk live" title="A real player, online now">LIVE</span>'}</small><small class="style">${opp.ai ? U.esc(P.label) + ' · ' + U.esc(P.blurb) : 'Online now · a real player'}</small>${opp.level ? vlv(opp.level) : ''}<span class="vdeck">${deck.map(k => H.cardIcon(k)).join('')}</span></div>
+      <div class="who bot">${U.picon(p.icon, 'lg')}<b>${U.picon(p.icon, 'sm')}<span>${U.esc(H.name || 'Researcher')}</span></b><small>${U.fmt(p.rp)} RP</small>${vlv(LFProgress.level().level)}</div>
       <div class="badge" aria-hidden="true">VS</div><div class="flash"></div></div>`);
     document.body.appendChild(vs);
+    const cine = closeups(vs, opp);
     void vs.offsetWidth; vs.classList.add('go');
     H.sfx('versus'); H.buzz([20, 60, 40]);
+    if (cine) setTimeout(() => { if (!gone) { H.sfx('found'); H.buzz(30); } }, U.reduce() ? 0 : 640);   // VS lands
     let gone = false;
     const go = () => {
       if (gone) return; gone = true;
       clearTimeout(t); busy = false;
-      H.startRanked(opp);
+      if (!o.preview) H.startRanked(opp);
       close(vs);
     };
     const t = setTimeout(go, LF_CONFIG.matchmaking.versus * 1000);
     vs.addEventListener('pointerdown', () => { if (performance.now() - shown > 500) go(); });
     const shown = performance.now();
   }
-  return {start, cancel, get busy() { return busy; }};
+  function preview() {                 // the versus screen against a made-up opponent, nothing started (developer tools)
+    if (busy || U.busy()) return false;
+    busy = true; versus(LFMatchmaking.makeOpponent(LFProgress.findRequest()), {preview: true});
+    return true;
+  }
+  return {start, cancel, preview, get busy() { return busy; }};
 })());

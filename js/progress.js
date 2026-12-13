@@ -119,10 +119,11 @@ window.LFProgress = (() => {
   };
   // ---------- profile ----------
   function setIcon(id) { if (CF().icons.some(i => i.id === id)) { pro().icon = id; save(); } }
+  function setCele(id) { if ((CF().celebrations || []).some(c => c.id === id)) { pro().cele = id; save(); } }
   return {
     init, save, on: f => { subs.add(f); return () => subs.delete(f); }, emit,
     get pro() { return pro(); }, get host() { return H; },
     tutorialDone, finishTutorial, findRequest, startMatch, endMatch, upgradeCoins, coins, bucks, spend, level, maxHp, upgradeXp, gainXp,
-    labN, labMaxN, claim, openCase, grantCase, buy, grantPack, exchange, popPromo, takeNotice, takeWelcome, setIcon, inv, dev
+    labN, labMaxN, claim, openCase, grantCase, buy, grantPack, exchange, popPromo, takeNotice, takeWelcome, setIcon, setCele, inv, dev
   };
 })();

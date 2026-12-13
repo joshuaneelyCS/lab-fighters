@@ -39,6 +39,8 @@ LFUI.add('dev', (() => {
       <h3>Opponents</h3>
       <div class="r"><select id="devTier" aria-label="Bot difficulty"><option value="">Difficulty: by your RP</option>${tiers.map(([rp, n]) => `<option value="${rp}"${pick.skillRp === rp ? ' selected' : ''}>${n} (${rp} RP)</option>`).join('')}</select>
         <select id="devPers" aria-label="Bot personality"><option value="">Personality: random</option>${pers.map(k => `<option value="${k}"${pick.personality === k ? ' selected' : ''}>${LF_CONFIG.difficulty.personalities[k].label}</option>`).join('')}</select></div>
+      <h3>Versus and celebrations (nothing saved)</h3>
+      <div class="r"><button class="pbtn cyan" data-a="vs">Versus intro</button><button class="pbtn green" data-a="cel:win">Victory</button><button class="pbtn orange" data-a="cel:loss">Defeat</button><button class="pbtn glass" data-a="cel:draw">Draw</button></div>
       <h3>Simulate a ranked result</h3>
       <div class="r"><button class="pbtn green" data-a="sim:win">Win</button><button class="pbtn orange" data-a="sim:loss">Loss</button><button class="pbtn glass" data-a="sim:draw">Draw</button></div>`, {cls: 'dev'});
     const st = () => { const q = LFProgress.pro; s.el.querySelector('#devSt').textContent = `RP ${q.rp} · best ${q.best} · lab ${LFLabs.of(q.rp).n} (max ${q.labMax}) · credits ${q.coins} · bucks ${q.bucks} · level ${LFProgress.level().level} (${q.xp} XP, ${LFProgress.maxHp()} health)\nmatches ${q.stats.matches} (${q.stats.wins}W ${q.stats.losses}L ${q.stats.draws}D) · cases ${q.cases.length} · tutorial ${q.tutorial ? 'done' : H.ob.step}\nbot: ${pick.skillRp == null ? LFBotSkill.tierOf(q.rp) : LFBotSkill.tierOf(pick.skillRp)}, ${pick.personality || 'random'}`; };
@@ -64,6 +66,14 @@ LFUI.add('dev', (() => {
       else if (a === 'cards') H.dev.unlockCards();
       else if (a === 'xp') { const lv0 = LFProgress.level().level; LFProgress.dev.addXp(50); LFUI.level.gained(50, lv0); }
       else if (a.startsWith('case:')) LFProgress.grantCase(a.slice(5), 'dev');
+      else if (a === 'vs') { s.close(); setTimeout(() => LFUI.match.preview(), 220); return; }
+      else if (a.startsWith('cel:')) {   // the results screen as after a match, with nothing changed
+        s.close();
+        const q = LFProgress.pro, n = LFLabs.of(q.rp).n;
+        LFUI.results.show({id: 'preview', t: Date.now(), result: a.slice(4), abandoned: false, opp: LFMatchmaking.makeOpponent(LFProgress.findRequest()),
+          rp: {before: q.rp, after: q.rp, delta: 0}, coins: {earned: 0, promo: 0, after: q.coins}, promoted: [], reached: [], lab: {before: n, after: n}});
+        return;
+      }
       else if (a.startsWith('sim:')) {
         s.close();
         const opp = LFMatchmaking.makeOpponent(LFProgress.findRequest()), id = LFProgress.startMatch(opp);

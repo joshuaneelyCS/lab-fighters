@@ -137,7 +137,7 @@ async function resultsHome(page) {
   // the opponent
   await page.click('#hub [data-act="battle"]');
   await page.waitForSelector('#vs', { timeout: 6000 });
-  const opp = await page.evaluate(() => { const v = document.getElementById('vs'), s = v.querySelector('.half.top .who small'); return { ai: !!v.querySelector('.aitag'), rp: +((s ? s.textContent : '').match(/([\d,]+) RP/) || [])[1]?.replace(/,/g, '') }; });   // its own line: read with the name, a name ending in digits ran into the number
+  const opp = await page.evaluate(() => { const v = document.getElementById('vs'), s = v.querySelector('.who.top small'); return { ai: !!v.querySelector('.aitag'), rp: +((s ? s.textContent : '').match(/([\d,]+) RP/) || [])[1]?.replace(/,/g, '') }; });   // its own line: read with the name, a name ending in digits ran into the number
   check('the versus screen names an AI opponent near your rating', opp.ai && Math.abs(opp.rp - 0) <= 75, JSON.stringify(opp));
   await shot(page, 'p04-versus');
   await page.waitForTimeout(600); await page.click('#vs');
@@ -177,12 +177,12 @@ async function resultsHome(page) {
   await intoRanked(page); await finish(page, 'loss');
   p = await pro(page);
   check('RP never goes below 0', p.rp === 0, 'rp ' + p.rp);
-  // BATTLE AGAIN goes straight back to matchmaking
+  // the results end with one button, Done, which goes home (the next match starts from there)
+  const rb = await page.evaluate(() => ({ btns: [...document.querySelectorAll('#res button')].map(b => b.textContent.trim()), split: !!document.querySelector('#res .half.top.foe') && !!document.querySelector('#res .half.bot.you'), win: !!document.querySelector('#res .who.top .wtag'), mine: !!document.querySelector('#res .who.bot .gain') }));
+  check('the results: the winner\'s half on top, yours below with what you got, and only a Done button', rb.btns.join() === 'DONE' && rb.split && rb.win && rb.mine, JSON.stringify(rb));
   await page.evaluate(() => LFUI.results.skip());
-  await page.click('#res [data-act="again"]');
-  check('BATTLE AGAIN goes straight to matchmaking', await page.waitForSelector('#mm', { timeout: 3000 }).then(() => true).catch(() => false));
-  await page.click('#mm [data-act="cancel"]');
-  await page.waitForTimeout(300);
+  await page.click('#res [data-act="home"]');
+  check('Done goes home', await page.waitForFunction(() => !document.getElementById('res') && LF.scr === 'home', null, { timeout: 3000 }).then(() => true).catch(() => false));
   // a ranked match has no Home button: it plays to the end (only the Sandbox, which never ends, can be left)
   await intoRanked(page);
   const lv = await page.evaluate(() => ({ home: !!document.getElementById('homeB').offsetParent, mute: !!document.getElementById('mute'), rk: !!LF.prog.RK }));

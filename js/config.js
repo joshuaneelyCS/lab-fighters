@@ -107,7 +107,7 @@ window.LF_CONFIG = (() => {
     wait: [1, 3],             // seconds of "Finding Opponent..." before one turns up
     spread: 75,               // opponents within this many RP of you
     recent: 12,               // names not to meet again for this many matches
-    versus: 2.3,              // seconds on the versus screen
+    versus: 2.7,              // seconds on the versus screen (the two robots' close-ups, then VS)
     // the levels of an opponent's cards, against yours (picked at random from the lab's list). Never above yours: bots
     // win by playing better, never by bigger numbers
     levelDelta: {1: [-1, -1, 0, 0], 2: [-1, 0, 0, 0], 3: [-1, 0, 0], 4: [0], 5: [0]},
@@ -190,6 +190,8 @@ window.LF_CONFIG = (() => {
     labs, rating, coins, upgradeCoins, upgradeCoinsInTraining, player, cases, bundles, milestones, shop, packs, exchange, matchmaking, online,
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityOdds, training},
     names, icons,
+    // what your robot does when you win (js/avatar.js has the moves); pro.cele is yours, a bot picks one at random
+    celebrations: [{id: 'flex', name: 'Flex'}, {id: 'wiggle', name: 'Wiggle'}, {id: 'dance', name: 'Dance'}],
     // developer tools: off unless the URL says ?dev=1 (remembered until ?dev=0), or the page is served from this computer
     dev: {param: 'dev', hosts: ['localhost', '127.0.0.1'], key: 'labfighters.dev'}
   };

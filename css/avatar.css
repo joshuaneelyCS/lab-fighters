@@ -1,0 +1,46 @@
+/* The avatar (js/avatar.js): the versus close-ups, the winner's celebration on the results, and choosing it on the profile */
+
+/* ---- versus: each player's robot, close up (#vs.three; without WebGL the screen keeps its old look) ---- */
+#vs .vs3d{position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none}
+#vs.three .vs3d{display:block}
+#vs .zoom{position:absolute;inset:-25%;opacity:0;pointer-events:none;background:repeating-conic-gradient(from 0deg at 64% 52%,#fff0 0 2.4deg,#ffffff38 2.4deg 3.2deg,#fff0 3.2deg 6.5deg)}
+#vs .half.bot .zoom{background:repeating-conic-gradient(from 3deg at 36% 46%,#fff0 0 2.4deg,#ffffff38 2.4deg 3.2deg,#fff0 3.2deg 6.5deg)}
+#vs.three.go .half.top .zoom{animation:vsZoom 1s .06s ease-out both}
+#vs.three.go .half.bot .zoom{animation:vsZoom 1s .3s ease-out both}
+@keyframes vsZoom{0%{opacity:0;transform:scale(1.6)}22%{opacity:1}100%{opacity:.16;transform:none}}
+#vs.three .who{width:47%;height:auto;padding:0;gap:6px;align-content:start}
+#vs.three .who .picon.lg{display:none}
+#vs.three .who b{display:flex;align-items:center;gap:8px;max-width:100%;font-size:clamp(22px,6.8vw,32px)}
+#vs.three .who b span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+#vs.three .who b .picon{display:grid;box-shadow:0 0 0 3px #ffffff40,0 6px 14px #0008}
+#vs.three .who small{flex-wrap:wrap}
+#vs.three .who .style{line-height:1.25}
+#vs.three .who.top{top:auto;bottom:calc(50% + 9vh);left:18px;right:auto;justify-items:start;text-align:left}
+#vs.three .who.top small,#vs.three .vdeck{justify-content:flex-start}
+#vs.three .who.bot{bottom:auto;top:calc(50% + 11vh);right:18px;left:auto;justify-items:end;text-align:right}
+#vs.three .who.bot small{justify-content:flex-end}
+#vs.three .who b,#vs.three .who small{text-shadow:0 2px 0 #0007,0 0 12px #0006}
+#vs.three.go .who.top{animation:vsFromL .45s .34s cubic-bezier(.2,1.25,.3,1) both}
+#vs.three.go .who.bot{animation:vsFromR .45s .56s cubic-bezier(.2,1.25,.3,1) both}
+/* VS slams in once both close-ups have landed, and the picture shakes */
+#vs.three.go .badge{animation-delay:.62s}
+#vs.three.go .flash{animation-delay:.64s;animation-duration:.42s}
+#vs.three.go .half.top{animation:vsTop .5s cubic-bezier(.2,.9,.25,1) both,vsShake .34s .64s linear both}
+#vs.three.go .half.bot{animation:vsBot .5s cubic-bezier(.2,.9,.25,1) both,vsShake .34s .64s linear both}
+#vs.three.go .vs3d{animation:vsShake .34s .64s linear both}
+@keyframes vsShake{0%,100%{transform:none}20%{transform:translate(-7px,4px)}40%{transform:translate(6px,-5px)}60%{transform:translate(-4px,3px)}80%{transform:translate(3px,-2px)}}
+
+/* ---- results: each player's robot in their half (#res.three; without WebGL the halves show their icons) ---- */
+#res .res3d{position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none}
+#res.three .res3d{display:block}
+#res.three .fig{display:none}
+#res.go .res3d{animation:vsShake .34s .5s linear both}
+
+/* ---- the profile: choosing your victory move, with your robot doing it ---- */
+.pf-cele{display:grid;gap:10px;padding:12px;border-radius:18px;background:linear-gradient(160deg,#173f4b,#0b2129);box-shadow:0 0 0 1.5px #04141b,inset 0 1px 0 #ffffff22}
+.pf-cele h3{margin:0;font:800 13px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#a9dfe9;text-align:left}
+.pf-cele .pf-av{display:block;width:100%;height:190px;border-radius:12px;background:radial-gradient(70% 60% at 50% 70%,#2f7a86 0,#123843 60%,#0a1e25 100%)}
+.pf-cele .pf-cl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pf-cele .pf-cl button{display:grid;justify-items:center;gap:4px;min-height:58px;padding:8px 4px;border:0;border-radius:14px;background:#ffffff14;box-shadow:inset 0 0 0 1.5px #ffffff26;color:#e6f6fa;font:800 18px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.04em;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.pf-cele .pf-cl button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.pf-cele .pf-cl button[aria-checked="true"]{background:linear-gradient(#ffb03a,#f2640f);box-shadow:0 0 0 2px #04141b,inset 0 2px 0 #ffffff66,0 3px 0 #04141b;color:#fff;text-shadow:0 2px 0 #9a3b05}

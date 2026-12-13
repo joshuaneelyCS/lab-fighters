@@ -29,11 +29,13 @@ from mathutils import Vector, Matrix
 argv = sys.argv[sys.argv.index("--") + 1:]
 STL, OUT = argv[0], argv[1]
 PREVIEW = len(argv) > 2 and argv[2] == "preview"
+RIGONLY = len(argv) > 3 and argv[3] == "rigonly"          # (for tuning the skeleton: stop after the weights)
 os.makedirs(OUT, exist_ok=True)
 
 TRI = 16000                        # triangles kept
 VISOR_AZ = -61.38                  # the visor's azimuth in the STL (degrees, from +X toward +Y); turned to -90
 MC = 256                           # matcap size
+HIPZ = 10.8                        # the hip joints' height (the avatar's skeleton)
 KEY, FILL, TUBE, LAMP, SKY, FLOOR = 1150, 150, 110, 60, 220, 30   # the lab's lights (watts) for the matcaps
 
 # ---------- the mesh: faced to -Y, feet on the floor, decimated ----------
@@ -130,33 +132,46 @@ footc = {s: P[(P[:, 2] < 3) & ((P[:, 0] - cx) * s > 0)].mean(0) for s in (1, -1)
 sh = {s: np.array([cx + s * 6.6, neck[1], 23.8]) for s in (1, -1)}
 print("neck", neck.round(2), "pelvis", pel.round(2), "head", hc.round(2), round(R, 2), "hands", {s: v.round(1) for s, v in hands.items()})
 
-# ---------- rig: bone heat, folded into five groups ----------
-arm = bpy.data.armatures.new("rig"); rig = bpy.data.objects.new("rig", arm); bpy.context.scene.collection.objects.link(rig)
-bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT')
-def bone(name, h, t, parent=None):
-    b = arm.edit_bones.new(name); b.head = Vector(h); b.tail = Vector(t)
-    if parent: b.parent = arm.edit_bones[parent]
-    return b
-bone("pelvis", (cx, cy, 8.5), (cx, cy, 14))
-bone("chest", (cx, cy, 14), neck, "pelvis")
-bone("head", neck, (hc[0], hc[1], hc[2] + R), "chest")
-GROUP = {"pelvis": 0, "chest": 1, "head": 2}
+# ---------- rig: bone heat, twice ----------
+# 1. the home screen's five groups, as they always were: bone heat from this rig, folded (pelvis and legs still, chest,
+#    head, each whole arm), each vertex keeping its two biggest
+# 2. the whole skeleton, for the avatar's celebrations (LFAvatar, js/avatar.js): every bone its own index and each vertex
+#    its three heaviest. Here the pelvis reaches up to the waist (it carries the hips and the seat, which wiggle), and the
+#    legs have hip, knee, ankle (at the boot's cuff) and toe, found from slices of each leg
+def heat(spec):
+    """bone heat from an armature of (name, head, tail, parent): the weights, one column per bone"""
+    for o in [o for o in bpy.data.objects if o.type == 'ARMATURE']: bpy.data.objects.remove(o)
+    ob.modifiers.clear(); ob.vertex_groups.clear(); ob.parent = None
+    arm = bpy.data.armatures.new("rig"); rig = bpy.data.objects.new("rig", arm); bpy.context.scene.collection.objects.link(rig)
+    bpy.ops.object.select_all(action='DESELECT')
+    bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT')
+    for name, h, t, par in spec:
+        e = arm.edit_bones.new(name); e.head = Vector(h); e.tail = Vector(t)
+        if par: e.parent = arm.edit_bones[par]
+    bpy.ops.object.mode_set(mode='OBJECT')
+    bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); rig.select_set(True); bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+    names = [b[0] for b in spec]; Wt = np.zeros((n, len(names)))
+    for vg in ob.vertex_groups:
+        if vg.name not in names: continue
+        i = names.index(vg.name)
+        for v in me.vertices:
+            for e in v.groups:
+                if e.group == vg.index: Wt[v.index, i] += e.weight
+    return Wt, rig
+
+SPEC1 = [("pelvis", (cx, cy, 8.5), (cx, cy, 14), None), ("chest", (cx, cy, 14), neck, "pelvis"),
+         ("head", neck, (hc[0], hc[1], hc[2] + R), "chest")]
+FOLD = [0, 1, 2]
 for s, side in ((1, "L"), (-1, "R")):          # +X is the robot's left (it faces -Y)
     el = (sh[s] + hands[s]) / 2
-    bone("upper." + side, sh[s], el, "chest"); bone("fore." + side, el, hands[s] + (hands[s] - el) * 0.25, "upper." + side)
     hip = np.array([cx + s * 3.2, cy, 10.5]); knee = (hip + footc[s]) / 2 + np.array([0, 0, 1.0])
-    bone("thigh." + side, hip, knee, "pelvis"); bone("shin." + side, knee, (footc[s][0], footc[s][1], 1.2), "thigh." + side)
-    GROUP.update({"upper." + side: 3 if s > 0 else 4, "fore." + side: 3 if s > 0 else 4, "thigh." + side: 0, "shin." + side: 0})
-bpy.ops.object.mode_set(mode='OBJECT')
-bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); rig.select_set(True); bpy.context.view_layer.objects.active = rig
-bpy.ops.object.parent_set(type='ARMATURE_AUTO')
+    SPEC1 += [("upper." + side, sh[s], el, "chest"), ("fore." + side, el, hands[s] + (hands[s] - el) * 0.25, "upper." + side),
+              ("thigh." + side, hip, knee, "pelvis"), ("shin." + side, knee, (footc[s][0], footc[s][1], 1.2), "thigh." + side)]
+    FOLD += [3 if s > 0 else 4] * 2 + [0, 0]
+W1, _ = heat(SPEC1)
 W = np.zeros((n, 5))
-for vg in ob.vertex_groups:
-    g = GROUP.get(vg.name)
-    if g is None: continue
-    for v in me.vertices:
-        for e in v.groups:
-            if e.group == vg.index: W[v.index, g] += e.weight
+for i, g in enumerate(FOLD): W[:, g] += W1[:, i]
 empty = W.sum(1) < 1e-6
 print("unweighted verts", int(empty.sum()))
 W[empty, 0] = 1                              # anything bone heat missed stays still
@@ -165,6 +180,44 @@ b0, b1 = order[:, 0], order[:, 1]
 w0 = W[np.arange(n), b0]; w1 = W[np.arange(n), b1]
 w0n = w0 / np.maximum(w0 + w1, 1e-9)
 print("group sizes", [int((b0 == g).sum()) for g in range(5)])
+
+def legmid(s, z0, z1):
+    m = (P[:, 2] > z0) & (P[:, 2] < z1) & ((P[:, 0] - cx) * s > 1.5) & (np.abs(P[:, 0] - cx) < 11.5)
+    Q = P[m]; return np.array([(Q[:, 0].min() + Q[:, 0].max()) / 2, (Q[:, 1].min() + Q[:, 1].max()) / 2, (z0 + z1) / 2])
+WAIST = 17.0
+SPEC2 = [("pelvis", (cx, cy, 12.5), (cx, cy, WAIST), None), ("chest", (cx, cy, WAIST), neck, "pelvis"),
+         ("head", neck, (hc[0], hc[1], hc[2] + R), "chest")]
+J2, LEGS = {}, []
+for s, side in ((1, "L"), (-1, "R")):
+    el = (sh[s] + hands[s]) / 2
+    SPEC2 += [("upper." + side, sh[s], el, "chest"), ("fore." + side, el, hands[s] + (hands[s] - el) * 0.25, "upper." + side)]
+    hipm, knee, ank = legmid(s, 10, 11), legmid(s, 7.5, 8.5), legmid(s, 5.2, 6.2)
+    hip = np.array([hipm[0], hipm[1], HIPZ])
+    fm = (P[:, 2] < 3) & ((P[:, 0] - cx) * s > 1.5)
+    toe = np.array([ank[0], P[fm, 1].min() + 1.6, 1.5])
+    LEGS += [("thigh." + side, hip, knee, "pelvis"), ("shin." + side, knee, ank, "thigh." + side), ("foot." + side, ank, toe, "shin." + side)]
+    J2.update({"elbow" + side: el, "hip" + side: hip, "knee" + side: knee, "ankle" + side: ank, "toe" + side: toe})
+SPEC2 += LEGS
+BONES = [b[0] for b in SPEC2]
+print("legs", {k: v.round(2) for k, v in J2.items()})
+WF, rig = heat(SPEC2)
+print("bone heat totals", {b: round(float(WF[:, i].sum()), 1) for i, b in enumerate(BONES)})
+# the pelvis sits behind the legs' tops (they reach up inside the hips), so bone heat hardly sees it: give it the body
+# by height instead, all the chest's weight below the waist and the thighs' weight above the crotch, blending in between
+z = P[:, 2]
+ss = lambda a, b, x: np.clip((x - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((x - a) / (b - a), 0, 1))
+for name, lo, hi in (("chest", WAIST + 1.5, WAIST - 2.0), ("thigh.L", 10.4, 12.8), ("thigh.R", 10.4, 12.8)):
+    i = BONES.index(name); mv = WF[:, i] * ss(lo, hi, z); WF[:, 0] += mv; WF[:, i] -= mv
+WF[WF.sum(1) < 1e-6, 0] = 1                  # anything bone heat missed goes with the pelvis
+fo = np.argsort(-WF, axis=1)[:, :3]          # every vertex: its three heaviest bones, their weights summing to one
+fw = WF[np.arange(n)[:, None], fo]; fw /= fw.sum(1, keepdims=True)
+print("bone sizes", {b: int((fo[:, 0] == i).sum()) for i, b in enumerate(BONES)})
+if RIGONLY:
+    for b in rig.data.bones: print("BONE", b.name, [round(x, 2) for x in b.head_local], [round(x, 2) for x in b.tail_local])
+    m = (P[:, 2] > 12) & (P[:, 2] < 17) & (np.abs(P[:, 0] - cx) < 7)
+    print("hip verts", int(m.sum()), "their top bones", {BONES[i]: int(((fo[:, 0] == i) & m).sum()) for i in range(len(BONES))})
+    print("their weights mean", {b: round(float(WF[m, i].mean()), 3) for i, b in enumerate(BONES) if WF[m, i].mean() > 0.01})
+    sys.exit(0)
 
 # ---------- paint: the visor's glass and its chrome rim, from the full mesh's edges ----------
 glass, rim, _, vuv = visor(P, hc, R, vc, inner, outer)
@@ -192,13 +245,16 @@ q = np.round((P - qc) / qh * 32767).astype('<i2')
 nrm = np.round(Nn * 127).astype(np.int8)
 u8 = lambda a: np.clip(np.round(np.asarray(a) * 255), 0, 255).astype(np.uint8)
 blob = (q.tobytes() + tris.astype('<u2').tobytes() + nrm.tobytes() + np.c_[u8(glass), u8(rim)].tobytes() + u8(ao).tobytes()
-        + np.c_[b0, b1].astype(np.uint8).tobytes() + u8(w0n).tobytes() + np.round(vuv * 100).astype(np.int8).tobytes())
+        + np.c_[b0, b1].astype(np.uint8).tobytes() + u8(w0n).tobytes() + np.round(vuv * 100).astype(np.int8).tobytes()
+        + fo.astype(np.uint8).tobytes() + u8(fw[:, :2]).tobytes())   # the whole skeleton's three bones and the first two weights
 open(os.path.join(OUT, "lumen_bot.bin"), "wb").write(zlib.compress(blob, 9))
 f3 = lambda v: [round(float(x), 3) for x in v]
 meta = {"verts": n, "tris": int(len(tris)), "q": {"c": f3(qc), "h": f3(qh)}, "height": round(float(P[:, 2].max()), 3),
         "joints": {"pelvis": f3(pel), "neck": f3(neck), "head": f3(hc), "headR": round(R, 3),
                    "shoulderL": f3(sh[1]), "shoulderR": f3(sh[-1]), "handL": f3(hands[1]), "handR": f3(hands[-1]),
-                   "footL": f3(footc[1]), "footR": f3(footc[-1])},
+                   "footL": f3(footc[1]), "footR": f3(footc[-1]), **{k: f3(v) for k, v in J2.items()}},
+        "bones": [{"name": b, "head": f3(rig.data.bones[b].head_local), "tail": f3(rig.data.bones[b].tail_local),
+                   "parent": BONES.index(rig.data.bones[b].parent.name) if rig.data.bones[b].parent else -1} for b in BONES],
         "groups": ["still", "chest", "head", "armL", "armR"], "matcaps": ["plastic", "glass", "chrome"]}
 json.dump(meta, open(os.path.join(OUT, "meta.json"), "w"), indent=1)
 print("bin", len(blob), "->", os.path.getsize(os.path.join(OUT, "lumen_bot.bin")))
@@ -212,8 +268,11 @@ if PREVIEW:
     cam.data.type = 'ORTHO'; cam.data.ortho_scale = 56; cam.location = (0, -100, 25); cam.rotation_euler = (math.radians(90), 0, 0)
     pc = me.color_attributes.new("pv", 'FLOAT_COLOR', 'POINT'); me.color_attributes.active_color = pc
     pal = np.array([[.55, .55, .55], [.2, .6, 1], [1, .85, .2], [1, .3, .3], [.3, .9, .4]])
+    PAL13 = np.array([[.55, .55, .55], [.2, .6, 1], [1, .85, .2], [1, .3, .3], [.6, .1, .1], [.3, .9, .4], [.1, .45, .15],
+                      [.9, .4, 1], [.5, .2, .7], [.2, .1, .4], [1, .6, .2], [.7, .4, .1], [.4, .2, 0]])
     for name, cols in (("paint", np.array([.9, .9, .9]) * (1 - glass - rim)[:, None] + np.outer(glass, [.05, .2, .8]) + np.outer(rim, [1, .6, .1])),
                        ("bones", pal[b0] * w0n[:, None] + pal[b1] * (1 - w0n)[:, None]),
+                       ("skel", sum(PAL13[fo[:, j]] * fw[:, j:j + 1] for j in range(3))),
                        ("ao", np.repeat(ao[:, None], 3, 1))):
         for i in range(n): pc.data[i].color = (*cols[i], 1)
         for yaw in (0, 35):

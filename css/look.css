@@ -116,14 +116,6 @@ html,body{background:#081f2a}
 @keyframes motes{to{transform:translateY(-50%)}}
 @media (prefers-reduced-motion:reduce){.pbtn.orange::before,.pbtn.green::before,.pg-lab::before,.pg-rw::before,.pg-shop::before,.pg-sb::before,.pg-soc::before,.pg-duel::before{animation:none}}
 
-/* ---------- results: chunky dark tubes, light rays behind a win ---------- */
-#res .row,#res .prog{background:linear-gradient(#123f4f,#0b2a36 60%,#09222c);box-shadow:0 0 0 2.5px var(--ol),inset 0 1.5px 0 #ffffff33,inset 0 -3px 0 #0007,0 5px 0 2px #04141bb3,0 14px 24px #0007}
-#res .row .v{text-shadow:var(--txo)}
-#res .row .l{text-shadow:0 1.5px 0 var(--ol)}
-#res .head{position:relative;isolation:isolate}
-#res.win .head::before{content:"";position:absolute;left:50%;top:44%;z-index:-1;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;background:repeating-conic-gradient(#ffd25a26 0 8deg,#ffd25a00 8deg 20deg);-webkit-mask:radial-gradient(closest-side,#000 18%,#0000 72%);mask:radial-gradient(closest-side,#000 18%,#0000 72%);animation:rays 30s linear infinite;pointer-events:none}
-@keyframes rays{to{transform:rotate(1turn)}}
-@media (prefers-reduced-motion:reduce){#res.win .head::before{animation:none}}
 #promo .gets span,#tdone .gl div{background:linear-gradient(#123f4f,#0b2a36);box-shadow:0 0 0 2.5px var(--ol),inset 0 1.5px 0 #ffffff33,inset 0 -3px 0 #0007,0 4px 0 2px #04141bb3}
 
 /* ---------- sheets and other light boxes: plates too ---------- */

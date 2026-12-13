@@ -1,4 +1,4 @@
-# Puts the home screen's live robot into index.html: one line, const LUMENBOT = {...}, right after the painting (HOMEPIC).
+# Puts the home screen's live robot (also the player's avatar, js/avatar.js) into index.html: one line, const LUMENBOT = {...}, right after the painting (HOMEPIC).
 #
 #   python3 tools/lumen_embed.py source_assets/lumen_bot/out
 #
@@ -13,7 +13,8 @@ def main(d):
     meta = json.load(open(os.path.join(d, 'meta.json')))
     b64 = lambda f: base64.b64encode(open(os.path.join(d, f), 'rb').read()).decode()
     keep = {k: meta[k] for k in ('verts', 'tris', 'q', 'height')}
-    keep['joints'] = {k: meta['joints'][k] for k in ('pelvis', 'neck', 'shoulderL', 'shoulderR')}
+    keep['joints'] = meta['joints']
+    keep['bones'] = meta['bones']      # the whole skeleton, for the avatar (js/avatar.js); its weights follow the home's in the mesh
     line = (f"const LUMENBOT = {{meta: {json.dumps(keep, separators=(',', ':'))}, "
             f"mesh: '{b64('lumen_bot.bin')}', mc: 'data:image/webp;base64,{b64('matcaps.webp')}', "
             f"patch: 'data:image/webp;base64,{b64('home_patch.webp')}'}};")

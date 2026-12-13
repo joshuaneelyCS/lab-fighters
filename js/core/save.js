@@ -29,7 +29,8 @@ window.LFSave = (() => {
       deck: [], bought: 0, notice: null,
       iap: [],                                   // App Store purchases already handed out (their transaction ids), so none is paid twice
       welcome: false,                            // the training-complete celebration is still to be shown
-      friends: [], unfriended: []                // the Social tab (js/core/friends.js): your friends; codes you removed
+      friends: [], unfriended: [],               // the Social tab (js/core/friends.js): your friends; codes you removed
+      cele: 'flex'                               // what your robot does when you win (LF_CONFIG.celebrations)
     };
   }
   function clean(o) {                  // only known fields and sane values, so a damaged save can't hand out extras
@@ -66,6 +67,7 @@ window.LFSave = (() => {
     n.friends = Array.isArray(o.friends) ? o.friends.filter(f => f && code(f.code)).filter((f, i, a) => a.findIndex(g => g.code === f.code) === i)
       .map(f => ({code: f.code, name: str(f.name, 16), icon: LF_CONFIG.icons.some(i => i.id === f.icon) ? f.icon : '', lab: int(f.lab, 0, 99), t: int(f.t)})).slice(0, 100) : [];
     n.unfriended = Array.isArray(o.unfriended) ? o.unfriended.filter(code).slice(-100) : [];
+    if ((LF_CONFIG.celebrations || []).some(c => c.id === o.cele)) n.cele = o.cele;
     n.welcome = !!o.welcome; n.bought = int(o.bought); n.notice = typeof o.notice === 'string' ? o.notice.slice(0, 200) : null;
     return n;
   }

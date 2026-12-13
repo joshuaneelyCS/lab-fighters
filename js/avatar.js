@@ -1,0 +1,419 @@
+// The player's avatar: the hazmat-suited robot of the home screen (LUMENBOT: the user's Meshy "Lumen Bot", made by
+// tools/blender/lumen_bot.py), here with its whole skeleton (pelvis, chest, head, upper and lower arms, thighs, shins,
+// feet) so it can act: the close-ups on the versus screen when a ranked match is found, and after the match the winner's
+// celebration while the other one applauds. Hands and feet are placed by two-bone IK (where the hand or foot goes, and
+// which way the elbow or knee points), so feet stay planted and hands meet when they clap. Lit like the home robot (its
+// matcaps), with each player's visor colour and a rim light.
+//   LFAvatar.ok                  the mesh is here and this browser can unpack it (without it the screens look as before)
+//   LFAvatar.load()              unpacks the mesh once (a promise); stage() waits for it by itself
+//   LFAvatar.stage(canvas)       a renderer on that canvas: {draw(scene), ready, destroy()}; null without WebGL
+//   LFAvatar.pose(move, t)       a move's pose t seconds in (a celebration, the intro moves, the applause)
+//   LFAvatar.CELEBRATIONS        what a winner can do, [{id, name}]; yours is LFProgress.pro.cele
+// A scene: {views: [{rect, mask, cam: {eye, at, fov, roll}, floor, figs: [{pose, tint, rim, flash, shadow}]}]}, rect and
+// mask in fractions of the canvas (x right, y down): the camera frames rect (its centre and height), mask (a polygon)
+// clips the view. Model units: the robot is 50 tall, Z up, facing -Y; +X is its own left (your right, facing it).
+window.LFAvatar = (() => {
+  const LB = typeof LUMENBOT !== 'undefined' ? LUMENBOT : null, M = LB && LB.meta, B = M && M.bones;
+  // (headless test browsers draw WebGL in software, slowly: there it waits for ?av, as the 3D arena waits for ?a3)
+  const ok = !!(B && typeof DecompressionStream !== 'undefined') && !(navigator.webdriver && !/[?&]av\b/.test(location.search));
+  const NB = B ? B.length : 0, BI = {};
+  if (B) B.forEach((b, i) => { BI[b.name] = i; });
+
+  // ---------- vectors and 4x4 matrices (column-major) ----------
+  const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+  const sc = (a, k) => [a[0] * k, a[1] * k, a[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const len = a => Math.hypot(a[0], a[1], a[2]), nrm = a => { const l = len(a) || 1; return [a[0] / l, a[1] / l, a[2] / l]; };
+  const lerp3 = (a, b, k) => [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k];
+  const mul = (a, b) => { const o = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; };
+  const all = (...ms) => ms.reduce(mul);
+  const I = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  const T = (x, y, z) => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, x, y, z, 1];
+  const Tv = v => T(v[0], v[1], v[2]), Tn = v => T(-v[0], -v[1], -v[2]);
+  const Rx = a => { const c = Math.cos(a), s = Math.sin(a); return [1, 0, 0, 0, 0, c, s, 0, 0, -s, c, 0, 0, 0, 0, 1]; };
+  const Ry = a => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1]; };
+  const Rz = a => { const c = Math.cos(a), s = Math.sin(a); return [c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]; };
+  const E = (a, b, c) => all(Rz(c), Ry(b), Rx(a));   // bend forward a, lean to its own left b, turn to its own left c
+  const at = (m, p) => [0, 1, 2].map(r => m[r] * p[0] + m[4 + r] * p[1] + m[8 + r] * p[2] + m[12 + r]);
+  const dir = (m, v) => [0, 1, 2].map(r => m[r] * v[0] + m[4 + r] * v[1] + m[8 + r] * v[2]);
+  const about = (p, m) => all(Tv(p), m, Tn(p));
+  function axisAng(ax, an) {
+    const [x, y, z] = nrm(ax), c = Math.cos(an), s = Math.sin(an), t = 1 - c;
+    return [t * x * x + c, t * x * y + s * z, t * x * z - s * y, 0, t * x * y - s * z, t * y * y + c, t * y * z + s * x, 0, t * x * z + s * y, t * y * z - s * x, t * z * z + c, 0, 0, 0, 0, 1];
+  }
+  function fromTo(a, b) {              // the smallest turn taking direction a to direction b
+    const an = nrm(a), bn = nrm(b), ax = cross(an, bn), s = len(ax), c = dot(an, bn);
+    if (s < 1e-7) { if (c > 0) return I; const p = Math.abs(an[0]) < 0.9 ? [1, 0, 0] : [0, 1, 0]; return axisAng(cross(an, p), Math.PI); }
+    return axisAng(ax, Math.atan2(s, c));
+  }
+
+  // ---------- the skeleton ----------
+  const J = M ? M.joints : {};
+  const CX = J.pelvis ? J.pelvis[0] : 0, CY = J.pelvis ? J.pelvis[1] : 0;
+  const head = n => B[BI[n]].head;
+  const HIP = [CX, CY, 11.5];          // the pelvis turns about the middle of the hips
+  // a limb as seen by the IK: from its root joint to its end, straight at rest (the elbow or knee is where the rest limb
+  // crosses that line's normal plane through the joint: so the rest pose comes back exactly when the end is at rest)
+  function limb(a, k, c) {
+    const u = sub(k, a), e = nrm(sub(c, a)), D = len(sub(c, a)), L1 = Math.max(0.2, Math.min(D - 0.2, dot(u, e)));
+    return {a, k, c, e, D, L1, L2: D - L1};
+  }
+  const LIMB = B ? {
+    L: limb(head('upper.L'), head('fore.L'), J.handL), R: limb(head('upper.R'), head('fore.R'), J.handR),
+    lL: limb(J.hipL, J.kneeL, J.ankleL), lR: limb(J.hipR, J.kneeR, J.ankleR)
+  } : {};
+  // where things are, in "body" terms that mirror from side to side: out from the middle line, forward, up
+  const body = (s, o, f, u) => [CX + s * o, CY - f, u];
+  const bdir = (s, o, f, u) => [s * o, -f, u];
+  // two-bone IK: A the root joint (world), L the limb, C0 the end's target, pole which way the bend points, par the parent
+  // bone's matrix (the limb turns from where the parent carries it, so it keeps its twist when the body turns round)
+  function ik(A, L, C0, pole, par) {
+    const d = sub(C0, A), Dt = len(d) || 1e-6, dn = sc(d, 1 / Dt);
+    const D = Math.max(Math.abs(L.L1 - L.L2) + 0.05, Math.min(Dt, L.D));
+    const a = (L.L1 * L.L1 - L.L2 * L.L2 + D * D) / (2 * D), h = Math.sqrt(Math.max(0, L.L1 * L.L1 - a * a));
+    let p = sub(pole, sc(dn, dot(pole, dn)));
+    if (len(p) < 1e-5) p = cross(dn, Math.abs(dn[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0]);
+    const pn = nrm(p), K = add(A, add(sc(dn, a), sc(pn, h))), C = add(A, sc(dn, D));
+    const Pr = par.slice(0, 12).concat([0, 0, 0, 1]), Ru = mul(fromTo(dir(Pr, L.e), sub(K, A)), Pr);
+    const Rf = mul(fromTo(dir(Ru, L.e), sub(C, K)), Ru);
+    return {Ru, Rf, K, C};
+  }
+
+  // ---------- poses: flat numbers (any not given is the rest pose's) ----------
+  //   x y z yaw        where it stands (the middle of its feet) and its turn (0: facing -Y, the camera); z: off the floor
+  //   drop sx sy       the hips lowered, and shifted to its own left / forward
+  //   hb hs ht         the hips' bend forward, lean to its left, turn to its left (radians); cb cs ct the chest's; nb ns nt the head's
+  //   lo lf lu         the left hand: out from the middle line, forward, height (rest units, in the chest's frame);
+  //   lpo lpf lpu      which way its elbow points; ltw: its forearm's twist; lsp 0..1: from the chest's frame to the floor's
+  //   ro rf ru ...     the same for the right hand
+  //   Fo Ff Fu Fy      the left foot moved out, forward, up from where it stands, and turned toes-out; Go Gf Gu Gy the right
+  //   glow             the visor's glow
+  const DEF = {x: 0, y: 0, z: 0, yaw: 0, drop: 0, sx: 0, sy: 0, hb: 0, hs: 0, ht: 0, cb: 0, cs: 0, ct: 0, nb: 0, ns: 0, nt: 0,
+    lo: 11.68, lf: -0.58, lu: 14.5, lpo: 0.5, lpf: -1, lpu: 0, ltw: 0, lsp: 0,
+    ro: 11.68, rf: -0.58, ru: 14.5, rpo: 0.5, rpf: -1, rpu: 0, rtw: 0, rsp: 0,
+    Fo: 0, Ff: 0, Fu: 0, Fy: 0, Go: 0, Gf: 0, Gu: 0, Gy: 0, glow: 0.1};
+  const full = p => Object.assign({}, DEF, p);
+  // the bones' matrices for a pose (each moves its vertices from the rest pose to the pose), packed for the shader
+  function bones(p0) {
+    const p = full(p0), out = new Float32Array(NB * 16), put = (n, m) => out.set(m, BI[n] * 16);
+    const root = all(T(p.x - CX, p.y - CY, p.z), about([CX, CY, 0], Rz(p.yaw)));
+    const pel = all(root, T(p.sx, -p.sy, -p.drop), about(HIP, E(p.hb, p.hs, p.ht)));
+    const chest = mul(pel, about(head('chest'), E(p.cb, p.cs, p.ct)));
+    put('pelvis', pel); put('chest', chest); put('head', mul(chest, about(head('head'), E(p.nb, p.ns, p.nt))));
+    for (const [s, k, up, fore] of [[1, 'l', 'upper.L', 'fore.L'], [-1, 'r', 'upper.R', 'fore.R']]) {
+      const L = LIMB[s > 0 ? 'L' : 'R'], tw = p[k + 'tw'], w = p[k + 'sp'];
+      const tgt = body(s, p[k + 'o'], p[k + 'f'], p[k + 'u']), pole = bdir(s, p[k + 'po'], p[k + 'pf'], p[k + 'pu']);
+      const C0 = lerp3(at(chest, tgt), at(root, tgt), w), P = lerp3(dir(chest, pole), dir(root, pole), w);
+      const A = at(chest, L.a), S = ik(A, L, C0, P, chest);
+      let Rf = S.Rf;
+      if (tw) Rf = mul(axisAng(sub(S.C, S.K), s * tw), Rf);
+      put(up, all(Tv(A), S.Ru, Tn(L.a)));
+      put(fore, all(Tv(S.C), Rf, Tn(L.c)));
+    }
+    const fwd = dir(root, [0, -1, 0]);
+    for (const [s, k, th, sh, ft] of [[1, 'F', 'thigh.L', 'shin.L', 'foot.L'], [-1, 'G', 'thigh.R', 'shin.R', 'foot.R']]) {
+      const L = LIMB[s > 0 ? 'lL' : 'lR'];
+      const C0 = at(root, add(L.c, bdir(s, p[k + 'o'], p[k + 'f'], p[k + 'u'])));
+      const A = at(pel, L.a), S = ik(A, L, C0, add(fwd, dir(root, [s * 0.3, 0, 0])), pel);
+      const foot = all(Tv(S.C), Rz(p.yaw + s * p[k + 'y']), Rx(-Math.min(0.6, p[k + 'u'] * 0.06)), Tn(L.c));   // a raised foot tips its toe down a little
+      put(th, all(Tv(A), S.Ru, Tn(L.a))); put(sh, all(Tv(S.C), S.Rf, Tn(L.c))); put(ft, foot);
+    }
+    return out;
+  }
+
+  // ---------- moves ----------
+  const EASE = {lin: k => k, out: k => 1 - (1 - k) ** 3, in: k => k ** 3, io: k => k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2,
+    back: k => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2, snap: k => 1 - Math.pow(2, -10 * k)};
+  function mix(a, b, k) {             // two partial poses, k of the way from a to b (a key either leaves out is at rest)
+    const o = {};
+    for (const n in a) o[n] = a[n];
+    for (const n in b) { const va = n in a ? a[n] : DEF[n]; o[n] = va + (b[n] - va) * k; }
+    for (const n in a) if (!(n in b)) o[n] = a[n] + (DEF[n] - a[n]) * k;
+    return o;
+  }
+  function seq(t, keys) {             // keys: [[seconds, pose, ease into it]], held before the first and after the last
+    if (t <= keys[0][0]) return keys[0][1];
+    for (let i = 1; i < keys.length; i++) {
+      const [t1, p1, e] = keys[i];
+      if (t <= t1) { const [t0, p0] = keys[i - 1]; return mix(p0, p1, EASE[e || 'io']((t - t0) / (t1 - t0))); }
+    }
+    return keys[keys.length - 1][1];
+  }
+  const plus = (p, q) => { const o = Object.assign({}, p); for (const n in q) o[n] = (n in o ? o[n] : DEF[n]) + q[n]; return o; };
+  const both = (h, side = 'b') => {   // a hand pose given once for the left, mirrored to the right (or just one side)
+    const o = {};
+    for (const n in h) { if (side !== 'r') o['l' + n] = h[n]; if (side !== 'l') o['r' + n] = h[n]; }
+    return o;
+  };
+  const S = Math.sin, PI = Math.PI;
+  // a little hop over the first T seconds, so feet moving into a new stance do it in the air rather than sliding
+  const hop = (p, t, T, h = 2) => t < T ? plus(p, {z: h * Math.sqrt(S(PI * t / T))}) : p;
+  const loopT = (t, a, per) => t < a ? 0 : (t - a) % per;
+  const guard = both({o: 4.4, f: 8.5, u: 24.5, po: 1, pf: 0, pu: -1.2});
+  const hips = both({o: 9.4, f: 0.6, u: 15.8, po: 1, pf: 0.15, pu: 0.1});   // hands on hips, elbows out
+  const MOVES = {
+    // standing, breathing, looking about a little
+    idle: t => ({drop: 0.12 * S(t * 1.6), cb: 0.02 * S(t * 1.6), nt: 0.12 * S(t * 0.5), ns: 0.04 * S(t * 0.37), lu: 14.5 + 0.2 * S(t * 1.6), ru: 14.5 + 0.2 * S(t * 1.6 + 0.4)}),
+    // the versus close-up, yours: drops into a guard, fists up, bouncing on its toes
+    fists: t => {
+      const b = Math.abs(S(t * PI * 2.4));
+      const p = seq(t, [[0, {drop: 1.6, cb: 0.25, nb: 0.25}], [0.22, Object.assign({drop: 0.9, cb: 0.12, nb: 0.12, ct: 0.18, nt: -0.12, Fo: 1.2, Ff: 1.2, Go: 1, Gf: -1.2, Fy: 0.2, Gy: 0.3}, guard), 'back']]);
+      return hop(plus(p, {drop: -0.35 * b, lf: 0.6 * S(t * 5), rf: -0.6 * S(t * 5), glow: 0.25}), t, 0.3);
+    },
+    // the versus close-up, theirs: a point straight at you, the other hand on the hip
+    point: t => {
+      const p = seq(t, [[0, {cb: -0.1, ct: -0.3}], [0.25, Object.assign({cb: 0.05, ct: 0.28, cs: -0.06, nb: -0.05, ns: 0.12, nt: -0.18, ro: 8, rf: 10, ru: 31, rpo: 1, rpf: -0.2, rpu: -1, Fo: 1, Go: 0.8, Fy: 0.25, Gy: 0.25, drop: 0.3},
+        both({o: 9.4, f: 0.6, u: 15.8, po: 1, pf: 0.15, pu: 0.1}, 'l')), 'back']]);
+      return hop(plus(p, {ru: 0.5 * S(t * 3), rf: 0.4 * S(t * 2.2), drop: 0.12 * S(t * 2), glow: 0.25}), t, 0.32);
+    },
+    // a winner's: double biceps, then a crab squeeze, again and again, the visor flaring with each flex
+    flex: t => {
+      const dbl = Object.assign({drop: 0.7, cb: -0.12, nb: -0.12, Fo: 2, Go: 2, Fy: 0.35, Gy: 0.35, glow: 0.7}, both({o: 13.6, f: 1.5, u: 30.5, po: 0.4, pf: 0, pu: -1, tw: 1.2}));
+      const crab = Object.assign({drop: 1.4, cb: 0.22, nb: 0.18, Fo: 2, Go: 2, Fy: 0.35, Gy: 0.35, glow: 0.9}, both({o: 2.2, f: 7.5, u: 18.5, po: 1, pf: 0.2, pu: 0.1, tw: 0.4}));
+      const intro = seq(t, [[0, {drop: 1.8, cb: 0.3, nb: 0.3, lo: 6, lf: 3, lu: 12, ro: 6, rf: 3, ru: 12}], [0.35, dbl, 'back']]);
+      if (t < 0.35) return hop(intro, t, 0.4);
+      const u = (t - 0.35) % 2.4, shake = 0.06 * S(t * 40) * (u < 1.0 || (u > 1.4 && u < 2.0) ? 1 : 0);
+      const p = seq(u, [[0, dbl], [1.0, dbl], [1.25, crab, 'back'], [2.0, crab], [2.4, dbl, 'back']]);
+      return plus(p, {lu: shake * 4, ru: -shake * 4, cs: shake * 0.4, drop: 0.1 * S(u * PI * 2)});
+    },
+    // a winner's: turns its back, bends over and shakes its seat, looking back at you over its shoulder
+    wiggle: t => {
+      const st = {Fo: 1.4, Go: 1.4, Ff: -1.2, Gf: -1.2, Fy: 0.3, Gy: 0.3};   // feet a little back, under the hips
+      const set = Object.assign({yaw: 2.2, drop: 2.5, sy: -1.6, hb: 0.55, cb: 0.55, ct: -0.35, nb: -0.75, nt: -1.45, ns: -0.3,
+        lo: 6.8, lf: 1.8, lu: 10.2, lsp: 1, lpo: 0.8, lpf: -0.3, lpu: 0.3, ro: 6.8, rf: 1.8, ru: 10.2, rsp: 1, rpo: 0.8, rpf: -0.3, rpu: 0.3, glow: 0.45}, st);
+      if (t < 0.6) return seq(t, [[0, {}], [0.18, Object.assign({z: 4, yaw: 1.3, drop: -0.4, lu: 18, ru: 18}, st), 'out'], [0.36, Object.assign({z: 0, yaw: 2.2, drop: 1.2, cb: 0.3}, st), 'in'], [0.6, set, 'back']]);
+      const u = t - 0.6, w = S(u * PI * 2 * 2.2), w2 = S(u * PI * 2 * 4.4);
+      const slap = (u % 2.6) > 1.7 && (u % 2.6) < 2.3;   // now and then a hand comes up and gives it a pat
+      const k = slap ? S(((u % 2.6) - 1.7) / 0.6 * PI) : 0;
+      return plus(set, {ht: 0.15 * w, sx: 1.4 * w, hs: -0.12 * w, drop: 0.3 * Math.abs(w2), ct: -0.14 * w, nt: 0.1 * w,
+        ro: -3.5 * k, rf: -12 * k, ru: 4 * k, rsp: -1 * k, rpo: 0.6 * k, rpf: -0.6 * k});
+    },
+    // a winner's: bouncing on the beat, swaying from foot to foot (the free one tapping), pointing up and down like disco,
+    // and a jump-spin every few bars
+    dance: t => {
+      const beat = 0.48, n = t / beat, b = n % 1, bar = Math.floor(n / 2) % 2 ? -1 : 1;
+      const bounce = Math.pow(Math.abs(S(n * PI)), 1.5);
+      const step = Math.sin(n * PI / 2);   // weight from foot to foot every two beats
+      const up = bar > 0;
+      const sk = (n % 16) > 14 ? ((n % 16) - 14) / 2 : 0, spin = EASE.io(sk) * PI * 2, air = S(PI * sk);
+      const pt = up ? {ro: 12.5, rf: 2.5, ru: 36, rpo: 1, rpf: -0.3, rpu: -0.6} : {ro: -1.5, rf: 7.5, ru: 13.5, rpo: 1, rpf: 0, rpu: -0.2};
+      const p = Object.assign({drop: 1.2 + 0.9 * bounce, sx: 1.1 * step, hs: 0.1 * step, ht: -0.2 * step, cs: -0.12 * step, ct: 0.25 * step * bar,
+        nb: 0.14 * Math.cos(n * PI * 2), ns: -0.1 * step, Fo: 1.8, Go: 1.8, z: 3.5 * air,
+        Fu: 2.2 * Math.max(0, -step) * bounce + 1.5 * air, Gu: 2.2 * Math.max(0, step) * bounce + 1.5 * air, Fy: 0.3, Gy: 0.3, yaw: spin, glow: 0.35 + 0.4 * bounce,
+        lo: 9.4, lf: 0.6, lu: 15.8, lpo: 1, lpf: 0.15, lpu: 0.1}, pt);
+      return t < 0.3 ? hop(mix({}, p, EASE.out(t / 0.3)), t, 0.3) : p;
+    },
+    // the other one, after a defeat: a moment's sigh, then a steady, respectful applause
+    clap: t => {
+      const c = Math.max(0, S(t * PI * 2 * 1.9)) ** 0.6, sigh = t < 0.9 ? S(t / 0.9 * PI) : 0;
+      if (t < 0.9) return {nb: 0.35 * sigh, cb: 0.1 * sigh, drop: 0.3 * sigh, lu: 14.5 - sigh, ru: 14.5 - sigh};
+      const k = Math.min(1, (t - 0.9) / 0.3);
+      return mix({}, Object.assign({nb: 0.08 + 0.05 * c, cb: 0.04, drop: 0.2 + 0.1 * c, glow: 0.12}, both({o: 1.7 + 2.4 * (1 - c), f: 8.2, u: 21.5, po: 1, pf: -0.35, pu: -1, tw: 0.9})), EASE.out(k));
+    }
+  };
+  const CELEBRATIONS = ((window.LF_CONFIG && LF_CONFIG.celebrations) || [{id: 'flex', name: 'Flex'}, {id: 'wiggle', name: 'Wiggle'}, {id: 'dance', name: 'Dance'}]).filter(c => MOVES[c.id]);
+  const pose = (move, t) => (MOVES[move] || MOVES.idle)(Math.max(0, t));
+
+  // ---------- the mesh ----------
+  let unpacked = null;
+  function load() {
+    if (!ok) return Promise.reject(new Error('avatar: no mesh'));
+    if (!unpacked) unpacked = (async () => {
+      const raw = Uint8Array.from(atob(LB.mesh), c => c.charCodeAt(0));
+      const buf = await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
+      const n = M.verts, t = M.tris; let o = 0;
+      const take = l => (o += l) - l;
+      const off = {pos: take(n * 6), idx: take(t * 6), nrm: take(n * 3), mat: take(n * 2), ao: take(n), bone5: take(n * 2), w5: take(n), uv: take(n * 2), bone: take(n * 3), w: take(n * 2)};
+      if (o !== buf.byteLength) throw new Error('avatar: mesh is ' + buf.byteLength + ' bytes, not ' + o);
+      const mc = new Image(); mc.src = LB.mc; await mc.decode();
+      return {buf, off, mc};
+    })();
+    return unpacked;
+  }
+
+  // ---------- drawing ----------
+  const VS = `
+attribute vec3 aP; attribute vec3 aN; attribute vec2 aM; attribute float aO; attribute vec3 aB; attribute vec2 aW; attribute vec2 aU;
+uniform mat4 uB[${NB || 1}]; uniform mat4 uV; uniform mat4 uPr; uniform vec3 uQc; uniform vec3 uQh;
+varying vec3 vN; varying vec2 vM; varying float vO; varying vec2 vU;
+void main() {
+  vec4 p = vec4(uQc + aP * uQh, 1.0);
+  float w2 = max(1.0 - aW.x - aW.y, 0.0);
+  mat4 S = uB[int(aB.x + 0.5)] * aW.x + uB[int(aB.y + 0.5)] * aW.y + uB[int(aB.z + 0.5)] * w2;
+  vM = aM; vO = aO; vU = aU * 1.27;
+  vN = (uV * (S * vec4(aN, 0.0))).xyz;
+  gl_Position = uPr * uV * (S * p);
+}`;
+  // the home robot's look (white plastic, chrome rim, the glass dome glowing from below), its glass recoloured for a
+  // player (uTint, uTa: how much), a rim of coloured light round its edge (uRim) and a white flash (uFlash)
+  const FS = `
+precision mediump float;
+uniform sampler2D uMc; uniform float uGlow; uniform vec3 uTint; uniform float uTa; uniform vec3 uRim; uniform float uFlash;
+varying vec3 vN; varying vec2 vM; varying float vO; varying vec2 vU;
+vec3 mc(float i, vec2 uv) { return texture2D(uMc, vec2((i + uv.x) / 3.0, uv.y)).rgb; }
+void main() {
+  vec3 n = normalize(vN);
+  vec2 uv = vec2(n.x * 0.48 + 0.5, 0.5 - n.y * 0.48);
+  float g = clamp(vM.x, 0.0, 1.0), r = clamp(vM.y, 0.0, 1.0), pl = max(1.0 - g - r, 0.0);
+  float k = length(vU), lift = smoothstep(0.15, -0.75, vU.y);
+  vec3 deep = mix(vec3(0.015, 0.07, 0.2), uTint * 0.16, uTa), lo = mix(vec3(0.05, 0.33, 0.55), uTint * 0.5, uTa), hi = mix(vec3(0.13, 0.52, 0.86), uTint * 1.05, uTa);
+  vec3 gc = mix(lo, hi * (1.0 + uGlow), lift);
+  gc = mix(gc, deep, smoothstep(0.5, 1.0, k) * 0.9 + smoothstep(0.25, 0.95, vU.y) * 0.45);
+  vec2 wq = (vU - vec2(-0.12, 0.56)) / vec2(0.36, 0.13);
+  gc += vec3(0.5, 0.8, 0.98) * 0.95 * (1.0 - smoothstep(0.55, 1.0, max(abs(wq.x), abs(wq.y))));
+  gc += vec3(0.75, 0.9, 1.0) * max(dot(mc(1.0, uv), vec3(0.5, 0.35, 0.15)) - 0.42, 0.0) * 2.2;
+  vec3 c = mc(0.0, uv) * pl + gc * g + mc(2.0, uv) * r;
+  c *= mix(1.0, vO, 0.7 * (1.0 - 0.6 * (g + r)));
+  c += uRim * pow(1.0 - clamp(n.z, 0.0, 1.0), 2.6) * (1.0 - g);
+  gl_FragColor = vec4(mix(c, vec3(1.0), uFlash), 1.0);
+}`;
+  // the floor: a pool of light (or a soft shadow) on z = 0, centre uC, radii uR
+  const FVS = 'attribute vec2 aQ; uniform mat4 uV; uniform mat4 uPr; uniform vec3 uC; uniform vec2 uR; varying vec2 vT; void main() { vT = aQ; gl_Position = uPr * uV * vec4(uC.xy + aQ * uR, uC.z, 1.0); }';
+  const FFS = 'precision mediump float; uniform vec4 uCol; uniform float uRing; varying vec2 vT; void main() { float d = length(vT); float a = uCol.a * pow(max(1.0 - d, 0.0), 1.6) + uRing * exp(-pow((d - 0.78) / 0.035, 2.0)); a = clamp(a, 0.0, 1.0); gl_FragColor = vec4(uCol.rgb * a, a); }';
+  // a mask, in the canvas's fractions (into the stencil only)
+  const MVS = 'attribute vec2 aQ; void main() { gl_Position = vec4(aQ.x * 2.0 - 1.0, 1.0 - aQ.y * 2.0, 0.0, 1.0); }';
+  const MFS = 'precision mediump float; void main() { gl_FragColor = vec4(0.0); }';
+
+  function look(eye, tg, roll = 0) {
+    const f = nrm(sub(tg, eye)); let r = nrm(cross(f, [0, 0, 1])), u = cross(r, f);
+    if (roll) { const c = Math.cos(roll), s = Math.sin(roll), r2 = add(sc(r, c), sc(u, s)); u = add(sc(u, c), sc(r, -s)); r = r2; }
+    return [r[0], u[0], -f[0], 0, r[1], u[1], -f[1], 0, r[2], u[2], -f[2], 0, -dot(r, eye), -dot(u, eye), dot(f, eye), 1];
+  }
+  // a perspective that puts the camera's axis at the middle of rect (canvas px) and fits fov (degrees) to rect's height
+  function persp(W, H, rect, fov, n, f) {
+    const [rx, ry, rw, rh] = rect, p = 2 * n * Math.tan(fov * PI / 360) / rh, mx = rx + rw / 2, my = ry + rh / 2;
+    const l = -mx * p, r = (W - mx) * p, t = my * p, b = -(H - my) * p;
+    return [2 * n / (r - l), 0, 0, 0, 0, 2 * n / (t - b), 0, 0, (r + l) / (r - l), (t + b) / (t - b), -(f + n) / (f - n), -1, 0, 0, -2 * f * n / (f - n), 0];
+  }
+
+  function stage(cv) {
+    if (!ok) return null;
+    const gl = cv.getContext('webgl', {alpha: true, premultipliedAlpha: true, antialias: true, depth: true, stencil: true});
+    if (!gl) return null;
+    let R = null, dead = false, err = null;
+    const prog = (vs, fs) => {
+      const p = gl.createProgram();
+      for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+        const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error('avatar: ' + gl.getShaderInfoLog(s));
+        gl.attachShader(p, s);
+      }
+      gl.linkProgram(p);
+      if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error('avatar: ' + gl.getProgramInfoLog(p));
+      return p;
+    };
+    const ready = load().then(mesh => {
+      if (dead) return false;
+      const bot = prog(VS, FS), flo = prog(FVS, FFS), msk = prog(MVS, MFS);
+      const U = {}; for (const k of ['uB', 'uV', 'uPr', 'uQc', 'uQh', 'uMc', 'uGlow', 'uTint', 'uTa', 'uRim', 'uFlash']) U[k] = gl.getUniformLocation(bot, k);
+      const FU = {}; for (const k of ['uV', 'uPr', 'uC', 'uR', 'uCol', 'uRing']) FU[k] = gl.getUniformLocation(flo, k);
+      const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, mesh.buf, gl.STATIC_DRAW);
+      const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(mesh.buf, mesh.off.idx, M.tris * 3), gl.STATIC_DRAW);
+      const qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+      const mb = gl.createBuffer();
+      const ATT = [['aP', 3, gl.SHORT, true, 'pos'], ['aN', 3, gl.BYTE, true, 'nrm'], ['aM', 2, gl.UNSIGNED_BYTE, true, 'mat'], ['aO', 1, gl.UNSIGNED_BYTE, true, 'ao'],
+        ['aB', 3, gl.UNSIGNED_BYTE, false, 'bone'], ['aW', 2, gl.UNSIGNED_BYTE, true, 'w'], ['aU', 2, gl.BYTE, true, 'uv']].map(([name, ...a]) => [gl.getAttribLocation(bot, name), ...a]);
+      const fQ = gl.getAttribLocation(flo, 'aQ'), mQ = gl.getAttribLocation(msk, 'aQ');
+      const mcT = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, mcT);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mesh.mc);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      R = {bot, flo, msk, U, FU, vb, ib, qb, mb, ATT, fQ, mQ, mcT, off: mesh.off};
+      return true;
+    }).catch(e => { err = e; console.warn(e.message || e); return false; });
+    const off = () => { for (const [l] of R.ATT) if (l >= 0) gl.disableVertexAttribArray(l); gl.disableVertexAttribArray(R.fQ); gl.disableVertexAttribArray(R.mQ); };
+    function size() {                  // the canvas's pixels follow its size on screen (up to 2x)
+      const r = cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
+      const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
+      if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+      return [w, h];
+    }
+    function draw(scene) {
+      if (!R || dead || gl.isContextLost()) return false;
+      const [W, H] = size();
+      gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clearStencil(0);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+      gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      (scene.views || []).forEach((v, vi) => {
+        const id = vi + 1;
+        if (v.mask) {                  // this view only inside its polygon
+          off(); gl.useProgram(R.msk); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+          gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.ALWAYS, id, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE); gl.colorMask(false, false, false, false);
+          const pts = []; for (let i = 1; i + 1 < v.mask.length; i++) pts.push(...v.mask[0], ...v.mask[i], ...v.mask[i + 1]);
+          gl.bindBuffer(gl.ARRAY_BUFFER, R.mb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(pts), gl.STREAM_DRAW);
+          gl.enableVertexAttribArray(R.mQ); gl.vertexAttribPointer(R.mQ, 2, gl.FLOAT, false, 0, 0);
+          gl.drawArrays(gl.TRIANGLES, 0, pts.length / 2);
+          gl.colorMask(true, true, true, true); gl.stencilFunc(gl.EQUAL, id, 0xff); gl.stencilOp(gl.KEEP, gl.KEEP, gl.KEEP);
+        } else gl.disable(gl.STENCIL_TEST);
+        const c = v.cam, rect = v.rect || [0, 0, 1, 1];
+        const pr = persp(W, H, [rect[0] * W, rect[1] * H, rect[2] * W, rect[3] * H], c.fov || 30, c.near || 8, c.far || 900);
+        const vw = look(c.eye, c.at, c.roll || 0);
+        // the floor first (no depth): pools of light, then each figure's shadow
+        off(); gl.useProgram(R.flo); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+        gl.uniformMatrix4fv(R.FU.uPr, false, pr); gl.uniformMatrix4fv(R.FU.uV, false, vw);
+        gl.bindBuffer(gl.ARRAY_BUFFER, R.qb); gl.enableVertexAttribArray(R.fQ); gl.vertexAttribPointer(R.fQ, 2, gl.FLOAT, false, 0, 0);
+        const quad = (cx, cy, rx, ry, col, ring = 0) => {
+          gl.uniform3f(R.FU.uC, cx, cy, 0.02); gl.uniform2f(R.FU.uR, rx, ry); gl.uniform4fv(R.FU.uCol, col); gl.uniform1f(R.FU.uRing, ring);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        };
+        for (const f of v.floor || []) quad(f.at[0], f.at[1], f.r, f.r, f.col, f.ring || 0);
+        for (const fg of v.figs) if (fg.shadow !== false) { const p = full(fg.pose); quad(p.x, p.y, 15 / (1 + p.z * 0.04), 10 / (1 + p.z * 0.04), [0, 0, 0, 0.42 / (1 + p.z * 0.06)]); }
+        // the figures
+        off(); gl.useProgram(R.bot); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
+        gl.clear(gl.DEPTH_BUFFER_BIT);
+        gl.bindBuffer(gl.ARRAY_BUFFER, R.vb);
+        for (const [l, sz, type, norm, key] of R.ATT) if (l >= 0) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, sz, type, norm, 0, R.off[key]); }
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, R.ib);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, R.mcT); gl.uniform1i(R.U.uMc, 0);
+        gl.uniformMatrix4fv(R.U.uPr, false, pr); gl.uniformMatrix4fv(R.U.uV, false, vw);
+        gl.uniform3fv(R.U.uQc, M.q.c); gl.uniform3fv(R.U.uQh, M.q.h);
+        for (const fg of v.figs) {
+          const p = full(fg.pose);
+          gl.uniformMatrix4fv(R.U.uB, false, bones(p));
+          gl.uniform1f(R.U.uGlow, p.glow);
+          gl.uniform3fv(R.U.uTint, fg.tint || [0, 0, 0]); gl.uniform1f(R.U.uTa, fg.tint ? 1 : 0);
+          gl.uniform3fv(R.U.uRim, fg.rim || [0, 0, 0]); gl.uniform1f(R.U.uFlash, fg.flash || 0);
+          gl.drawElements(gl.TRIANGLES, M.tris * 3, gl.UNSIGNED_SHORT, 0);
+        }
+      });
+      gl.disable(gl.STENCIL_TEST);
+      return true;
+    }
+    function destroy() {
+      if (dead) return; dead = true; R = null;
+      try { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) {}
+    }
+    return {ready, draw, destroy, size, get error() { return err; }, get live() { return !!R && !dead; }, gl};
+  }
+
+  // a camera seeing h units of height round point tg, from azimuth az (0: straight in front, + from its left) and elevation el
+  function orbit(tg, h, az = 0, el = 0.1, fov = 28, roll = 0) {
+    const D = h / (2 * Math.tan(fov * PI / 360));
+    return {eye: [tg[0] + D * Math.sin(az) * Math.cos(el), tg[1] - D * Math.cos(az) * Math.cos(el), tg[2] + D * Math.sin(el)], at: tg, fov, roll};
+  }
+  // draws scene(t) on a stage every frame, t in seconds from now, until stop() or the canvas leaves the page (then the
+  // stage is let go); with reduced motion, one frame at o.still seconds. o.done: called once it stops
+  function play(st, scene, o = {}) {
+    let raf = 0, on = true, t0 = 0, t = 0;
+    const cv = st.gl.canvas, still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const stop = () => { if (!on) return; on = false; cancelAnimationFrame(raf); st.destroy(); if (o.done) o.done(); };
+    const frame = now => {
+      raf = 0;
+      if (!on) return;
+      if (!cv.isConnected) return stop();
+      if (!t0) t0 = now;
+      t = still ? (o.still || 0) : (now - t0) / 1000;
+      try { st.draw(scene(t)); } catch (e) { console.warn(e); return stop(); }
+      if (!still) raf = requestAnimationFrame(frame);
+    };
+    st.ready.then(r => { if (r && on) raf = requestAnimationFrame(frame); else if (!r) stop(); });
+    return {stop, still, get on() { return on; }, get t() { return t; }, redraw() { if (still && on && st.live) frame(performance.now()); }};
+  }
+  // a figure's pose placed: moved by x, y and turned by yaw on top of what the move does
+  const place = (p, x = 0, y = 0, yaw = 0) => Object.assign({}, p, {x: (p.x || 0) + x, y: (p.y || 0) + y, yaw: (p.yaw || 0) + yaw});
+  // a colour as "#rrggbb" to [r, g, b] 0..1
+  const rgb = hex => { const h = String(hex || '').replace('#', ''); const v = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16); return isNaN(v) ? null : [(v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255]; };
+  return {ok, load, stage, pose, bones, rgb, orbit, play, place, CELEBRATIONS, MOVES: Object.keys(MOVES), DEF, EASE,
+    has: id => CELEBRATIONS.some(c => c.id === id), pick: () => CELEBRATIONS[Math.floor(Math.random() * CELEBRATIONS.length)].id};
+})();
