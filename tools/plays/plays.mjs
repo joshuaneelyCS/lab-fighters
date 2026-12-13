@@ -113,8 +113,8 @@ export const PLAYS = [
   // ---------- Laser Cannon ----------
   {
     card: 'laser', id: 'beam', title: 'Draw an L, swipe to aim: it burns through walls',
-    setup: (G, LF) => { LF.battery('p', 110, 725); LF.castWall('b', 'wall', 200, 300); LF.step(2.5); G.p.slots = G.p.slots.map(() => null); },   // a cannon goes down only by a battery of yours
-    script: [['draw', 'laser', 200, 650], ['wait', 0.35], ['throw', [[0, 0], [0, -80]]], ['wait', 0.8], ['until', G => saw(G, 'fire'), 6, 2], ['wait', 1.4]],
+    setup: (G, LF) => { LF.battery('p', 110, 725); LF.castWall('b', 'wall', 200, 300); LF.step(2.5); LF.shoot('p', 200, 520); LF.step(1.5); G.p.slots = G.p.slots.map(() => null); },   // a cannon goes down only by a battery of yours; their wall has taken a star (a fresh one soaks a whole beam of the same level)
+    script: [['draw', 'laser', 200, 650], ['wait', 0.35], ['throw', [[0, 0], [0, -80]]], ['wait', 0.8], ['until', G => saw(G, 'fire'), 6, 2], ['until', G => saw(G, 'hit'), 2.5], ['wait', 1.2]],   // the beam burns the wall away, then reaches them
     focus: G => { const a = since(G, 'aim'); return a == null ? null : saw(G, 'fire') ? 175 : a > 3.6 ? 330 : 600; },   // the cannon charging, the wall, then their end
     expect: G => saw(G, 'fire') && saw(G, 'hit', e => e.target === 'b') && !G.b.walls.length
   },
@@ -158,8 +158,8 @@ export const PLAYS = [
   // ---------- Lithium Battery ----------
   {
     card: 'battery', id: 'shock', title: 'Salt ionizes the bear’s water: the battery shocks them',
-    setup: (G, LF) => { LF.bear('p', 200, 700); LF.send('p', 0, -1); LF.step(12); G.p.slots = G.p.slots.map(() => null); },
-    script: [['draw', 'battery', 262, 630], ['wait', 0.4], ['draw', 'spear', 200, 745, 100], ['wait', 0.35], ['throw', [[0, 0], [0, -90]]],
+    setup: (G, LF) => { LF.bear('p', 200, 450); LF.send('p', 0, -1); LF.step(7.2); G.p.slots = G.p.slots.map(() => null); },   // its trail to their end, laid quickly enough to be wet still (puddles dry up after 12 s)
+    script: [['draw', 'battery', 262, 480], ['wait', 0.4], ['draw', 'spear', 200, 600, 100], ['wait', 0.35], ['throw', [[0, 0], [0, -90]]],
       ['until', G => saw(G, 'discharge'), 4], ['wait', 1.6]],
     focus: G => saw(G, 'discharge') ? 160 : null,
     expect: G => saw(G, 'discharge', e => e.ends.includes('b')) && saw(G, 'hit', e => e.target === 'b')
