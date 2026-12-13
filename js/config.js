@@ -192,6 +192,22 @@ window.LF_CONFIG = (() => {
     names, icons,
     // what your robot does when you win (js/avatar.js has the moves); pro.cele is yours, a bot picks one at random
     celebrations: [{id: 'flex', name: 'Flex'}, {id: 'wiggle', name: 'Wiggle'}, {id: 'dance', name: 'Dance'}],
+    // your robot's colour (js/avatar.js paints its suit; pro.skin is yours). Without lab: everyone has it. lab: n unlocks it
+    // when you first reach that lab; any skin can also be handed out another way later (a case, the shop) into pro.skins.
+    // finish: plastic (the default), metal (the chrome's reflections, coloured), glow (lit from inside at its edges),
+    // shimmer (its colour turns as it moves). The first is the robot as it was made: white.
+    skins: [
+      {id: 'classic', name: 'Classic', col: '#f2f6f7'},
+      {id: 'red', name: 'Red', col: '#ef3b33'},
+      {id: 'blue', name: 'Blue', col: '#2f86ff'},
+      {id: 'green', name: 'Green', col: '#2fcf5f'},
+      {id: 'yellow', name: 'Yellow', col: '#ffc21f'},
+      {id: 'black', name: 'Black', col: '#2a2f38'},
+      {id: 'toxic', name: 'Toxic', col: '#7dff2e', finish: 'glow', lab: 2},
+      {id: 'frost', name: 'Frost', col: '#6cbcff', finish: 'metal', lab: 3},
+      {id: 'gold', name: 'Gold', col: '#ffbf3a', finish: 'metal', lab: 4},
+      {id: 'quantum', name: 'Quantum', col: '#9b5cff', finish: 'shimmer', lab: 5}
+    ],
     // developer tools: off unless the URL says ?dev=1 (remembered until ?dev=0), or the page is served from this computer
     dev: {param: 'dev', hosts: ['localhost', '127.0.0.1'], key: 'labfighters.dev'}
   };

@@ -8,12 +8,13 @@
 //
 // Protocol (JSON text frames; "ping" gets "pong" without waking the lobby):
 //   phone -> lobby  {t:'hi', cid, proto, mid?, side?}   who it is (a random id kept on the phone); mid/side: back into a match after a drop
-//                   {t:'find', prof}                    look for an opponent: prof {name, icon, rp, lab, levels, deck, cele}
+//                   {t:'find', prof}                    look for an opponent: prof {name, icon, rp, lab, levels, deck, cele, skin}
 //                   {t:'cancel'}                        stop looking (answered 'cancelled', or 'match' if one was already made)
 //                   {t:'p', p}                          during a match: its presence, passed to the other phone as it is
 //                   {t:'bye'}                           the match is over for this phone (or it left)
-//                   {t:'me', card, friends, busy}       the Social tab: card {name, icon, lab, cele}; friends: their codes; busy: in a battle
-//                                                       (cele: what their robot does if they win; phones without it get one the game picks)
+//                   {t:'me', card, friends, busy}       the Social tab: card {name, icon, lab, cele, skin}; friends: their codes; busy: in a battle
+//                                                       (cele: what their robot does if they win; phones without it get one the game picks;
+//                                                        skin: its colour; phones without it show the robot's own white)
 //                   {t:'ask', to} {t:'unask'}           challenge a player near you or a friend (by code; friends only while both have each other); take it back
 //                   {t:'reply', to, yes}                answer a challenge: yes starts a friendly duel
 //   lobby -> phone  {t:'stat', online, searching, playing}
@@ -87,7 +88,8 @@ function profile(p) {               // what a phone may say about its player, an
   if (p.levels && typeof p.levels === 'object') for (const [k, v] of Object.entries(p.levels).slice(0, 16)) if (/^[a-z]{1,12}$/.test(k)) levels[k] = int(v, 1, 20, 1);
   if (p.deck && typeof p.deck === 'object') for (const [k, v] of Object.entries(p.deck).slice(0, 16)) if (/^[a-z]{1,12}$/.test(k)) deck[k] = !!v;
   return {name: clean(p.name) || 'Researcher', icon: /^[a-z0-9_-]{1,24}$/i.test(String(p.icon || '')) ? String(p.icon) : '', rp: int(p.rp, 0, 99999, 0), lab: int(p.lab, 1, 99, 1), levels, deck,
-    cele: /^[a-z]{1,16}$/.test(String(p.cele || '')) ? String(p.cele) : ''};
+    cele: /^[a-z]{1,16}$/.test(String(p.cele || '')) ? String(p.cele) : '',
+    skin: /^[a-z]{1,16}$/.test(String(p.skin || '')) ? String(p.skin) : ''};
 }
 const isCode = c => typeof c === 'string' && /^[2-9A-HJ-NP-Z]{8}$/.test(c);
 const idle = a => { a.st = 'idle'; delete a.mid; delete a.side; delete a.prof; return a; };   // out of a match, keeping who it is
@@ -300,7 +302,7 @@ export class Lobby extends DurableObject {
   me(ws, a, m) {
     if (!a.code) return;
     const c = profile(m.card);
-    a.card = {name: c.name, icon: c.icon, lab: c.lab, cele: c.cele};
+    a.card = {name: c.name, icon: c.icon, lab: c.lab, cele: c.cele, skin: c.skin};
     a.friends = Array.isArray(m.friends) ? [...new Set(m.friends.filter(isCode))].filter(c => c !== a.code).slice(0, FRIENDS_MAX) : [];
     a.busy = !!m.busy;
     this.put(ws, a);

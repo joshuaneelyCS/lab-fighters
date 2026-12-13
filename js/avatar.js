@@ -9,7 +9,8 @@
 //   LFAvatar.stage(canvas)       a renderer on that canvas: {draw(scene), ready, destroy()}; null without WebGL
 //   LFAvatar.pose(move, t)       a move's pose t seconds in (a celebration, the intro moves, the applause)
 //   LFAvatar.CELEBRATIONS        what a winner can do, [{id, name}]; yours is LFProgress.pro.cele
-// A scene: {views: [{rect, mask, cam: {eye, at, fov, roll}, floor, figs: [{pose, tint, rim, flash, shadow}]}]}, rect and
+//   LFAvatar.suit(skinId)        a figure's suit for one of LF_CONFIG.skins (null: the robot's own white); LFAvatar.SUIT its shader
+// A scene: {views: [{rect, mask, cam: {eye, at, fov, roll}, floor, figs: [{pose, tint, suit, rim, flash, shadow}]}]}, rect and
 // mask in fractions of the canvas (x right, y down): the camera frames rect (its centre and height), mask (a polygon)
 // clips the view. Model units: the robot is 50 tall, Z up, facing -Y; +X is its own left (your right, facing it).
 window.LFAvatar = (() => {
@@ -244,13 +245,34 @@ void main() {
   vN = (uV * (S * vec4(aN, 0.0))).xyz;
   gl_Position = uPr * uV * (S * p);
 }`;
-  // the home robot's look (white plastic, chrome rim, the glass dome glowing from below), its glass recoloured for a
-  // player (uTint, uTa: how much), a rim of coloured light round its edge (uRim) and a white flash (uFlash)
+  // the suit's colour (LF_CONFIG.skins; the home robot uses it too): its white plastic, m0 from the plastic's matcap,
+  // recoloured uSuit (uSa: 0 leaves it white) with a finish uFin: 0 plastic (the colour lit as the white was, its shine and
+  // the lab's coloured lights kept), 1 metal (the chrome's reflections m2, coloured), 2 glow (lit from inside at its edges,
+  // breathing with the visor's uGlow), 3 shimmer (metal whose colour turns with the surface). n: the view-space normal
+  const SUIT = `
+uniform vec3 uSuit; uniform float uSa; uniform float uFin;
+vec3 suit(vec3 m0, vec3 m2, vec3 n, float glow) {
+  if (uSa < 0.5) return m0;
+  float L = dot(m0, vec3(0.299, 0.587, 0.114)), C = dot(m2, vec3(0.299, 0.587, 0.114));
+  vec3 lights = m0 - vec3(L);
+  float edge = pow(1.0 - clamp(n.z, 0.0, 1.0), 2.0);
+  if (uFin > 2.5) {
+    vec3 hue = 0.5 + 0.5 * cos(6.2832 * (n.x * 0.32 - n.y * 0.22 + edge * 0.5 + vec3(0.0, 0.33, 0.67)));
+    return mix(uSuit, hue, 0.5) * (0.22 + C * 1.05) + vec3(pow(C, 6.0) * 0.7);
+  }
+  float lit = 0.12 + 0.95 * smoothstep(0.2, 1.0, L), shine = pow(max(L - 0.82, 0.0) / 0.18, 2.0) * 0.42;
+  if (uFin > 1.5) return uSuit * lit * 0.9 + lights * 0.5 + vec3(shine) + uSuit * edge * (1.0 + glow * 2.0);
+  if (uFin > 0.5) return uSuit * (0.2 + C * 1.1) + vec3(pow(C, 6.0) * 0.75);
+  return uSuit * lit + lights * 0.7 + vec3(shine);
+}`;
+  // the home robot's look (white plastic, chrome rim, the glass dome glowing from below), its suit coloured (SUIT), its
+  // glass recoloured for a player (uTint, uTa: how much), a rim of coloured light round its edge (uRim) and a white flash
   const FS = `
 precision mediump float;
 uniform sampler2D uMc; uniform float uGlow; uniform vec3 uTint; uniform float uTa; uniform vec3 uRim; uniform float uFlash;
 varying vec3 vN; varying vec2 vM; varying float vO; varying vec2 vU;
 vec3 mc(float i, vec2 uv) { return texture2D(uMc, vec2((i + uv.x) / 3.0, uv.y)).rgb; }
+${SUIT}
 void main() {
   vec3 n = normalize(vN);
   vec2 uv = vec2(n.x * 0.48 + 0.5, 0.5 - n.y * 0.48);
@@ -262,7 +284,7 @@ void main() {
   vec2 wq = (vU - vec2(-0.12, 0.56)) / vec2(0.36, 0.13);
   gc += vec3(0.5, 0.8, 0.98) * 0.95 * (1.0 - smoothstep(0.55, 1.0, max(abs(wq.x), abs(wq.y))));
   gc += vec3(0.75, 0.9, 1.0) * max(dot(mc(1.0, uv), vec3(0.5, 0.35, 0.15)) - 0.42, 0.0) * 2.2;
-  vec3 c = mc(0.0, uv) * pl + gc * g + mc(2.0, uv) * r;
+  vec3 c = suit(mc(0.0, uv), mc(2.0, uv), n, uGlow) * pl + gc * g + mc(2.0, uv) * r;
   c *= mix(1.0, vO, 0.7 * (1.0 - 0.6 * (g + r)));
   c += uRim * pow(1.0 - clamp(n.z, 0.0, 1.0), 2.6) * (1.0 - g);
   gl_FragColor = vec4(mix(c, vec3(1.0), uFlash), 1.0);
@@ -305,7 +327,7 @@ void main() {
     const ready = load().then(mesh => {
       if (dead) return false;
       const bot = prog(VS, FS), flo = prog(FVS, FFS), msk = prog(MVS, MFS);
-      const U = {}; for (const k of ['uB', 'uV', 'uPr', 'uQc', 'uQh', 'uMc', 'uGlow', 'uTint', 'uTa', 'uRim', 'uFlash']) U[k] = gl.getUniformLocation(bot, k);
+      const U = {}; for (const k of ['uB', 'uV', 'uPr', 'uQc', 'uQh', 'uMc', 'uGlow', 'uTint', 'uTa', 'uRim', 'uFlash', 'uSuit', 'uSa', 'uFin']) U[k] = gl.getUniformLocation(bot, k);
       const FU = {}; for (const k of ['uV', 'uPr', 'uC', 'uR', 'uCol', 'uRing']) FU[k] = gl.getUniformLocation(flo, k);
       const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, mesh.buf, gl.STATIC_DRAW);
       const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
@@ -374,6 +396,7 @@ void main() {
           gl.uniform1f(R.U.uGlow, p.glow);
           gl.uniform3fv(R.U.uTint, fg.tint || [0, 0, 0]); gl.uniform1f(R.U.uTa, fg.tint ? 1 : 0);
           gl.uniform3fv(R.U.uRim, fg.rim || [0, 0, 0]); gl.uniform1f(R.U.uFlash, fg.flash || 0);
+          gl.uniform3fv(R.U.uSuit, fg.suit ? fg.suit.col : [1, 1, 1]); gl.uniform1f(R.U.uSa, fg.suit ? 1 : 0); gl.uniform1f(R.U.uFin, fg.suit ? fg.suit.fin : 0);
           gl.drawElements(gl.TRIANGLES, M.tris * 3, gl.UNSIGNED_SHORT, 0);
         }
       });
@@ -414,6 +437,12 @@ void main() {
   const place = (p, x = 0, y = 0, yaw = 0) => Object.assign({}, p, {x: (p.x || 0) + x, y: (p.y || 0) + y, yaw: (p.yaw || 0) + yaw});
   // a colour as "#rrggbb" to [r, g, b] 0..1
   const rgb = hex => { const h = String(hex || '').replace('#', ''); const v = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16); return isNaN(v) ? null : [(v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255]; };
-  return {ok, load, stage, pose, bones, rgb, orbit, play, place, CELEBRATIONS, MOVES: Object.keys(MOVES), DEF, EASE,
+  // a skin's suit for a figure: {col, fin}, or null for the first skin (the robot as it was made) and any it doesn't know
+  const FIN = {plastic: 0, metal: 1, glow: 2, shimmer: 3};
+  function suit(id) {
+    const S = (window.LF_CONFIG && LF_CONFIG.skins) || [], i = S.findIndex(s => s.id === id);
+    return i > 0 ? {col: rgb(S[i].col) || [1, 1, 1], fin: FIN[S[i].finish] || 0} : null;
+  }
+  return {ok, load, stage, pose, bones, rgb, orbit, play, place, suit, SUIT, CELEBRATIONS, MOVES: Object.keys(MOVES), DEF, EASE,
     has: id => CELEBRATIONS.some(c => c.id === id), pick: () => CELEBRATIONS[Math.floor(Math.random() * CELEBRATIONS.length)].id};
 })();

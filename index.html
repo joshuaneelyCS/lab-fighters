@@ -931,6 +931,7 @@ precision mediump float;
 uniform sampler2D uMc; uniform float uGlow;
 varying vec3 vN; varying vec2 vM; varying float vO; varying vec2 vU;
 vec3 mc(float i, vec2 uv) { return texture2D(uMc, vec2((i + uv.x) / 3.0, uv.y)).rgb; }
+/*SUIT*/
 void main() {
   vec3 n = normalize(vN);
   vec2 uv = vec2(n.x * 0.48 + 0.5, 0.5 - n.y * 0.48);
@@ -943,7 +944,7 @@ void main() {
   vec2 wq = (vU - vec2(-0.12, 0.56)) / vec2(0.36, 0.13);
   gc += vec3(0.5, 0.8, 0.98) * 0.95 * (1.0 - smoothstep(0.55, 1.0, max(abs(wq.x), abs(wq.y))));
   gc += vec3(0.75, 0.9, 1.0) * max(dot(mc(1.0, uv), vec3(0.5, 0.35, 0.15)) - 0.42, 0.0) * 2.2;
-  vec3 c = mc(0.0, uv) * pl + gc * g + mc(2.0, uv) * r;
+  vec3 c = suit(mc(0.0, uv), mc(2.0, uv), n, uGlow) * pl + gc * g + mc(2.0, uv) * r;
   c *= mix(1.0, vO, 0.7 * (1.0 - 0.6 * (g + r)));
   gl_FragColor = vec4(c, 1.0);
 }`;
@@ -1009,8 +1010,10 @@ void main() {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       return t;
     };
-    const bot = prog(VS, FS), pat = prog(PVS, PFS);
-    const U = {}; for (const k of ['uB', 'uV', 'uPr', 'uQc', 'uQh', 'uMc', 'uGlow']) U[k] = gl.getUniformLocation(bot, k);
+    // its suit in your colour, painted as the avatar paints it (js/avatar.js; without it, the robot's own white)
+    const suitGL = window.LFAvatar ? LFAvatar.SUIT : 'vec3 suit(vec3 m0, vec3 m2, vec3 n, float glow) { return m0; }';
+    const bot = prog(VS, FS.replace('/*SUIT*/', suitGL)), pat = prog(PVS, PFS);
+    const U = {}; for (const k of ['uB', 'uV', 'uPr', 'uQc', 'uQh', 'uMc', 'uGlow', 'uSuit', 'uSa', 'uFin']) U[k] = gl.getUniformLocation(bot, k);
     const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, mesh.buf, gl.STATIC_DRAW);
     const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(mesh.buf, mesh.off.idx, M.tris * 3), gl.STATIC_DRAW);
@@ -1042,6 +1045,8 @@ void main() {
       gl.uniformMatrix4fv(U.uPr, false, [2 * n / (r - l), 0, 0, 0, 0, 2 * n / (t - b), 0, 0, (r + l) / (r - l), (t + b) / (t - b), -(f + n) / (f - n), -1, 0, 0, -2 * f * n / (f - n), 0]);
       gl.uniformMatrix4fv(U.uV, false, mul([1, 0, 0, 0, 0, 0, -1, 0, 0, 1, 0, 0, 0, -cam.h, -D, 1], Rz(cam.turn)));
       gl.uniform3fv(U.uQc, M.q.c); gl.uniform3fv(U.uQh, M.q.h); gl.uniform1f(U.uGlow, pose.glow);
+      const su = window.LFAvatar && window.LFProgress && LFProgress.pro ? LFAvatar.suit(LFProgress.pro.skin) : null;   // your colour
+      gl.uniform3fv(U.uSuit, su ? su.col : [1, 1, 1]); gl.uniform1f(U.uSa, su ? 1 : 0); gl.uniform1f(U.uFin, su ? su.fin : 0);
       gl.uniformMatrix4fv(U.uB, false, [].concat(...bones(pose)));
       gl.drawElements(gl.TRIANGLES, M.tris * 3, gl.UNSIGNED_SHORT, 0);
     }

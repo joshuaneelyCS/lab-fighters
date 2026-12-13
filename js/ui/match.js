@@ -63,7 +63,7 @@ LFUI.add('match', (() => {
     const st = A.stage(vs.querySelector('.vs3d'));
     if (!st) return null;
     vs.classList.add('three');
-    const tint = A.rgb(U.icon(opp.icon).c), ease = A.EASE, clamp = v => v < 0 ? 0 : v > 1 ? 1 : v, lerp = (a, b, k) => a + (b - a) * k;
+    const tint = A.rgb(U.icon(opp.icon).c), mine = A.suit(LFProgress.pro.skin), theirs = A.suit(opp.skin), ease = A.EASE, clamp = v => v < 0 ? 0 : v > 1 ? 1 : v, lerp = (a, b, k) => a + (b - a) * k;
     const slide = t => 1 - ease.out(clamp(t / 0.5));   // as the halves' slide (vsTop / vsBot, 0.5 s)
     const shot = (t, t0, side) => {     // one half's camera: far off, whipping in at t0, then creeping closer
       const k = ease.snap(clamp((t - t0) / 0.34)), creep = clamp((t - t0 - 0.34) / 2.4);
@@ -74,9 +74,9 @@ LFUI.add('match', (() => {
       const a = slide(t) * 0.5;          // how far each half still has to come (fraction of the screen)
       return {views: [
         {mask: [[0, -a], [1, -a], [1, 0.44 - a], [0, 0.5 - a]], rect: [0.42, -a, 0.58, 0.5], cam: shot(t, 0.08, -1),
-          figs: [{pose: A.place(A.pose('point', t - 0.1), 0, 0, -0.4), tint, rim: [0.62, 0.42, 1], flash: Math.max(0, 1 - Math.abs(t - 0.2) / 0.12) * 0.6, shadow: false}]},
+          figs: [{pose: A.place(A.pose('point', t - 0.1), 0, 0, -0.4), tint, suit: theirs, rim: [0.62, 0.42, 1], flash: Math.max(0, 1 - Math.abs(t - 0.2) / 0.12) * 0.6, shadow: false}]},
         {mask: [[0, 0.56 + a], [1, 0.5 + a], [1, 1 + a], [0, 1 + a]], rect: [0.04, 0.5 + a, 0.58, 0.5], cam: shot(t, 0.32, 1),
-          figs: [{pose: A.place(A.pose('fists', t - 0.3), 0, 0, 0.4), tint: null, rim: [1, 0.55, 0.2], flash: Math.max(0, 1 - Math.abs(t - 0.44) / 0.12) * 0.6, shadow: false}]}
+          figs: [{pose: A.place(A.pose('fists', t - 0.3), 0, 0, 0.4), tint: null, suit: mine, rim: [1, 0.55, 0.2], flash: Math.max(0, 1 - Math.abs(t - 0.44) / 0.12) * 0.6, shadow: false}]}
       ]};
     };
     return A.play(st, scene, {still: 1.4});

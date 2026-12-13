@@ -16,14 +16,14 @@ LFUI.add('results', (() => {
     if (!st) return null;
     el.classList.add('three');
     const opp = rec.opp || {}, res = rec.result, draw = res === 'draw';
-    const me = {tint: null, cele: A.has(LFProgress.pro.cele) ? LFProgress.pro.cele : 'flex', rim: [1, 0.55, 0.2]};
-    const them = {tint: A.rgb(U.icon(opp.icon).c), cele: A.has(opp.cele) ? opp.cele : A.pick(), rim: [0.62, 0.42, 1]};
+    const me = {tint: null, suit: A.suit(LFProgress.pro.skin), cele: A.has(LFProgress.pro.cele) ? LFProgress.pro.cele : 'flex', rim: [1, 0.55, 0.2]};
+    const them = {tint: A.rgb(U.icon(opp.icon).c), suit: A.suit(opp.skin), cele: A.has(opp.cele) ? opp.cele : A.pick(), rim: [0.62, 0.42, 1]};
     const top = res === 'win' ? me : them, bot = res === 'win' ? them : me;
     const ease = A.EASE, clamp = v => v < 0 ? 0 : v > 1 ? 1 : v, lerp = (a, b, k) => a + (b - a) * k;
     const slide = t => 1 - ease.out(clamp(t / 0.5));   // as the halves' slide (resTop / resBot, 0.5 s)
     // each robot turned a little towards the middle of the screen; the wiggle keeps most of its own turn (its back to you)
     const fig = (who, move, t, t0, side) => ({pose: A.place(A.pose(move, t - t0), 0, 0, move === 'wiggle' ? -0.3 : side * 0.35),
-      tint: who.tint, rim: who.rim, flash: Math.max(0, 1 - Math.abs(t - t0 - 0.1) / 0.12) * 0.6, shadow: false});
+      tint: who.tint, suit: who.suit, rim: who.rim, flash: Math.max(0, 1 - Math.abs(t - t0 - 0.1) / 0.12) * 0.6, shadow: false});
     const shot = (t, t0, side) => {     // one half's camera: far off, whipping in at t0, then settling on the whole robot
       const k = ease.snap(clamp((t - t0) / 0.34)), creep = clamp((t - t0 - 0.34) / 3);
       return A.orbit([0, 0, lerp(24, 16.8, k)], lerp(150, 64, k) * (1 - 0.04 * creep), side * lerp(0.7, 0.28, k), lerp(0.02, 0.1, k), 26, side * lerp(0.25, 0, k));
@@ -55,6 +55,7 @@ LFUI.add('results', (() => {
     const head = win ? 'VICTORY' : loss ? 'DEFEAT' : 'DRAW', d = rec.rp.delta, coins = rec.coins.earned + rec.coins.promo;
     const unl = [];
     for (const n of rec.promoted) unl.push(`<div class="u">${U.ic('lab')}<span><b>Lab ${n} clearance</b>${U.esc(LFLabs.byN(n).name)} · +${LF_CONFIG.coins.promotion} credits</span></div>`);
+    for (const n of rec.promoted) for (const sk of LFProgress.skinsAt(n)) unl.push(`<div class="u"><span class="rwic skw" style="--sk:${sk.col}"></span><span><b>New colour: ${U.esc(sk.name)}</b>Pick it on your profile.</span></div>`);
     for (const id of rec.reached) { const m = LFMilestones.byId(id), dd = LFMilestones.describe(m.reward); unl.push(`<div class="u">${U.rwIcon(m.reward)}<span><b>${U.esc(dd.title)}</b>Tap your robot to claim it.</span></div>`); }
     const opp = rec.opp || {name: 'Opponent', icon: ''}, p = LFProgress.pro;
     const mine = {name: H.name || 'Researcher', icon: p.icon, win}, theirs = {name: opp.name || 'Opponent', icon: opp.icon, ai: opp.ai, win: loss};

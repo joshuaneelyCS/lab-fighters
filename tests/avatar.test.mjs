@@ -42,6 +42,8 @@ async function open(opts = {}) {
 }
 async function graduate(page) {
   await page.evaluate(() => { LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); LF.goHome(); document.querySelectorAll('.ov').forEach(e => e.remove()); });
+  // every robot in the white it was made in (bots wear colours, tests/skins.test.mjs): the checks here count white suits
+  await page.evaluate(() => { const mk = LFMatchmaking.makeOpponent; LFMatchmaking.makeOpponent = r => Object.assign(mk(r), { skin: 'classic' }); });
   await sleep(200);
 }
 // the share of near-white pixels (the robots' suits) in boxes given in fractions of the screen, from a screenshot
