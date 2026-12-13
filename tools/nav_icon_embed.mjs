@@ -4,7 +4,7 @@
 // Runs in Chrome's headless shell, no windows.
 // Usage: node tools/nav_icon_embed.mjs <symbol id> <source.webp> [width px, default 240]
 //   e.g. node tools/nav_icon_embed.mjs n-lab source_assets/lab/flask.webp   (the Shop tab’s case: n-shop source_assets/shop/store-case.webp;
-//   the Sandbox tab’s hex: n-sandbox, from source_assets/sandbox/play-hex.webp first cut out of its halo by tools/sandbox_icon_cut.mjs)
+//   the Sandbox tab’s spray can: n-sandbox source_assets/sandbox/spray-can.webp)
 //   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
