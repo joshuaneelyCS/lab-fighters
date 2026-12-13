@@ -26,8 +26,8 @@
 import {
   WebGLRenderer, Scene, Camera, Object3D, Box3, Mesh, PlaneGeometry, MeshBasicMaterial, ShadowMaterial, CanvasTexture,
   DirectionalLight, HemisphereLight, PMREMGenerator, Matrix4, Vector3, Quaternion, Color, SRGBColorSpace, LinearFilter,
-  ClampToEdgeWrapping, NeutralToneMapping, PCFShadowMap, DoubleSide, FrontSide, BufferGeometry, BufferAttribute,
-  MeshStandardMaterial, CylinderGeometry, TorusGeometry, Group, BoxGeometry, SphereGeometry
+  ClampToEdgeWrapping, NeutralToneMapping, PCFShadowMap, DoubleSide, FrontSide, BackSide, BufferGeometry, BufferAttribute,
+  MeshStandardMaterial, MeshPhysicalMaterial, CylinderGeometry, TorusGeometry, Group, BoxGeometry, SphereGeometry, ShaderChunk
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -36,6 +36,11 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 const SUN = new Vector3(-0.3, 1, -0.4).normalize();   // toward the sun: shadows fall down the board and to the right, as the game's always have
 const RIG_UNIT = new Matrix4().set(1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1);   // a rig's own axes (x right, y forward, z up) to the scene's
 const RIG_UNIT_INV = RIG_UNIT.clone().invert();
+// colour that pops: every model's colour made richer after it is lit and toned (its saturation raised; greys stay grey)
+const POP = 1.3;
+ShaderChunk.tonemapping_fragment += `
+{ float lf_l = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722)); gl_FragColor.rgb = max(vec3(0.0), mix(vec3(lf_l), gl_FragColor.rgb, ${POP.toFixed(2)})); }`;
+const TIME = { value: 0 };             // seconds, for what twinkles (the salt star's glints)
 
 let R = null, env = null, err = null, ready = false;
 const scene = new Scene(), eye = new Camera();
@@ -63,15 +68,15 @@ function build() {
   shade.rotation.x = -Math.PI / 2; shade.position.y = 0.05; shade.receiveShadow = true; shade.renderOrder = -1;
   shade.material.polygonOffset = true; shade.material.polygonOffsetFactor = -1; shade.material.polygonOffsetUnits = -1;
   scene.add(floor, shade);
-  scene.add(new HemisphereLight(0xffffff, 0x7d878e, 0.85));
-  sun = new DirectionalLight(0xfff8ee, 1.75);
+  scene.add(new HemisphereLight(0xf2f7ff, 0x8a8078, 0.6));   // less flat fill and a stronger sun than before: each model's shape reads, its colour stays deep
+  sun = new DirectionalLight(0xfff6e8, 2.3);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   const sc = sun.shadow.camera; sc.left = -700; sc.right = 700; sc.top = 700; sc.bottom = -700; sc.near = 10; sc.far = 3000;
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6; sun.shadow.radius = 2.5;
   scene.add(sun, sun.target);
   env = new PMREMGenerator(R).fromScene(new RoomEnvironment(), 0.04).texture;   // soft reflections of a bright room, for the painted models
-  scene.environment = env; scene.environmentIntensity = 0.4;
+  scene.environment = env; scene.environmentIntensity = 0.75;   // and brighter reflections: glossy things shine
 }
 
 function b64(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
@@ -92,8 +97,9 @@ async function start(canvas, models) {
   } catch (e) { err = e; ready = false; throw e; }
 }
 
-function prepare(name, root) {        // a model as loaded: cast and catch shadows; the crawler's glow seam made to light up
+function prepare(name, root) {        // a model as loaded: cast and catch shadows; the crawler's glow seam made to light up; its surface's look
   let top = null;
+  const edged = [];
   root.updateMatrixWorld(true);
   const box = new Box3().setFromObject(root), size = box.getSize(new Vector3());
   root.traverse(o => {
@@ -126,7 +132,10 @@ function prepare(name, root) {        // a model as loaded: cast and catch shado
       };
       m.customProgramCacheKey = () => 'seam';
     }
+    if (LOOK[name]) o.material = LOOK[name](o.material);
+    if (EDGE[name]) edged.push(o);
   });
+  for (const o of edged) o.add(outline(o.geometry, EDGE[name]));
   return { root, size: [size.x, size.y, size.z], top };
 }
 
@@ -137,7 +146,8 @@ function instance(name, add = true) {   // a copy of a model of its own (its own
   root.traverse(o => {
     if (!o.isMesh) return;
     const m0 = o.material, m = m0.clone();
-    if (m0.userData.seam !== undefined || o.geometry.attributes._em) { m.onBeforeCompile = m0.onBeforeCompile; m.customProgramCacheKey = m0.customProgramCacheKey; m.userData = { seam: { value: new Color(0, 0, 0) } }; }
+    m.onBeforeCompile = m0.onBeforeCompile; m.customProgramCacheKey = m0.customProgramCacheKey;   // (a clone loses its shader's changes: the crawler's seam, the jelly, the crystal)
+    if (m0.userData.seam !== undefined || o.geometry.attributes._em) m.userData = { seam: { value: new Color(0, 0, 0) } };
     o.material = m; mats.push({ m, color: m.color.clone(), emissive: m.emissive ? m.emissive.clone() : null, ei: m.emissiveIntensity == null ? 1 : m.emissiveIntensity, tr: m.transparent, op: m.opacity });
   });
   const hold = new Object3D(); hold.add(root);
@@ -287,7 +297,7 @@ const MADE = {
         idx.push(a, b, a + 1, b, b + 1, a + 1);
       }
       g.setIndex(idx);
-      const mesh = new Mesh(g, new MeshStandardMaterial({ color: new Color().setRGB(0.94, 0.54, 0.19, SRGBColorSpace), roughness: 0.36 }));
+      const mesh = new Mesh(g, rubber(new MeshStandardMaterial({ color: new Color().setRGB(0.97, 0.58, 0.12, SRGBColorSpace) })));
       mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
       return mesh;
     },
@@ -347,7 +357,86 @@ MADE.gate = {
     for (const m of [U.face, U.top, U.dark, U.steel]) { m.transparent = a < 1; m.opacity = a; }
   },
 };
-const SEAM = { crawler: [0.55, 0.95, 0.12], bear: [0.5, 0.88, 1.0] };   // the colour each model's glowing parts glow
+const SEAM = { crawler: [0.55, 0.95, 0.12], bear: [0.5, 0.88, 1.0] };
+
+// ---------------------------------------------------------------- how each model's surface looks (over what its GLB says)
+// glossy, deep colours that pop: a lacquered rubber hand that glows a little through, a salt star of shining crystal facets
+// that glint, a jelly bear that shines. A colour multiplier ([r, g, b], linear) deepens a painted colour.
+function physical(m, o) {             // the same model drawn with three's physical surface (a clear coat, a thin film's rainbow)
+  const p = new MeshPhysicalMaterial({ vertexColors: m.vertexColors, map: m.map, color: m.color.clone(), roughness: m.roughness, metalness: m.metalness,
+    emissive: m.emissive ? m.emissive.clone() : new Color(0, 0, 0), emissiveMap: m.emissiveMap, normalMap: m.normalMap, side: m.side, name: m.name });
+  return Object.assign(p, o);
+}
+function rubber(m) {                  // the Rubber Hand (and its arm): bright orange rubber, lacquer-glossy, light glowing through its edges
+  const p = physical(m, { roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 1.1, sheen: 0.6, sheenRoughness: 0.35 });
+  p.color.multiply(new Color(1, 0.72, 0.4));
+  p.sheenColor.setRGB(1, 0.62, 0.25, SRGBColorSpace);
+  p.emissive.setRGB(0.95, 0.28, 0.02, SRGBColorSpace); p.emissiveIntensity = 0.16;   // light through the rubber: its shaded side stays orange, never brown
+  p.onBeforeCompile = sh => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+totalEmissiveRadiance += vec3(1.0, 0.42, 0.04) * pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.5) * 0.45;`);
+  };
+  p.customProgramCacheKey = () => 'rubber';
+  return p;
+}
+function crystal(m) {                 // the Salt Ninja Star: white salt crystal, deep blue in its creases and round its edges, made of little cubic facets that
+                                      // each catch the light their own way (salt crystals are cubes), a few of them glinting now and then
+  const p = physical(m, { roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 0.9, flatShading: true,
+    iridescence: 0.5, iridescenceIOR: 1.35, iridescenceThicknessRange: [180, 420] });
+  p.emissive.setRGB(0.2, 0.5, 1.0, SRGBColorSpace); p.emissiveIntensity = 0.12;
+  p.onBeforeCompile = sh => {
+    sh.uniforms.uTime = TIME;
+    sh.vertexShader = 'varying vec3 vSalt;\nvarying vec3 vSX;\nvarying vec3 vSY;\nvarying vec3 vSZ;\n' + sh.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nvSalt = position; vSX = normalize(normalMatrix * vec3(1.0, 0.0, 0.0)); vSY = normalize(normalMatrix * vec3(0.0, 1.0, 0.0)); vSZ = normalize(normalMatrix * vec3(0.0, 0.0, 1.0));');
+    sh.fragmentShader = `uniform float uTime;
+varying vec3 vSalt; varying vec3 vSX; varying vec3 vSY; varying vec3 vSZ;
+vec3 lfHash3(vec3 p) { return fract(sin(vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6)))) * 43758.5453); }
+` + sh.fragmentShader
+      .replace('#include <color_fragment>', `#include <color_fragment>
+float lfOpen = smoothstep(0.3, 0.8, dot(diffuseColor.rgb, vec3(0.333)));
+diffuseColor.rgb = mix(vec3(0.02, 0.16, 0.62), vec3(0.42, 0.74, 1.0), lfOpen);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+vec3 lfCell = floor(vSalt * 7.0 + 0.5), lfJ = lfHash3(lfCell) - 0.5;
+vec3 lfTilt = vSX * lfJ.x + vSY * lfJ.y + vSZ * lfJ.z;
+normal = normalize(normal + lfTilt * 1.5);
+float lfEdge = pow(1.0 - abs(dot(normalize(nonPerturbedNormal), normalize(vViewPosition))), 1.6);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.04, 0.2, 0.75), lfEdge * 0.85);`)
+      .replace('#include <clearcoat_normal_fragment_maps>', `#include <clearcoat_normal_fragment_maps>
+clearcoatNormal = normalize(clearcoatNormal + lfTilt * 1.5);`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+float lfH = fract(lfJ.x * 17.0 + lfJ.y * 31.0 + 0.5);
+float lfTw = pow(max(0.0, sin(uTime * (2.0 + 3.0 * lfH) + lfH * 40.0)), 20.0);
+totalEmissiveRadiance += vec3(0.9, 0.97, 1.0) * step(0.8, lfH) * lfTw * 2.5;`);
+  };
+  p.customProgramCacheKey = () => 'salt';
+  return p;
+}
+// a dark outline round a model, the same width on screen whatever its size (its surface drawn again from inside, pushed out
+// sideways on screen), so the pale ones stand out on the white floor as in a cartoon: EDGE[name] = [r, g, b] (skinned and
+// shape-changing models, the crawler and the hand, have none: they are bright enough)
+const EDGE = { star: [0.04, 0.18, 0.52], ridge: [0.36, 0.22, 0.08], bear: [0.04, 0.24, 0.55], battery: [0.07, 0.07, 0.09],
+  cannon: [0.1, 0.08, 0.12], mirror: [0.08, 0.1, 0.14], bomb: [0.12, 0.04, 0.1] };
+const EDGE_PX = { value: 3 }, EDGE_RES = { value: new Vector3(1, 1, 0) };   // its width (canvas pixels) and the canvas's size, set as each frame is drawn
+function outline(geo, [r, g, b]) {
+  const m = new MeshBasicMaterial({ color: new Color().setRGB(r, g, b, SRGBColorSpace), side: BackSide });
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uEdge = EDGE_PX; sh.uniforms.uRes = EDGE_RES;
+    sh.vertexShader = 'uniform float uEdge;\nuniform vec3 uRes;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+vec4 lfN = projectionMatrix * vec4(normalize(normalMatrix * normal), 0.0);
+vec2 lfD = lfN.xy; float lfL = length(lfD);
+if (lfL > 1e-5) gl_Position.xy += lfD / lfL * uEdge * 2.0 / uRes.xy * gl_Position.w;`);
+  };
+  m.customProgramCacheKey = () => 'edge';
+  const o = new Mesh(geo, m); o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false; o.name = 'edge';
+  return o;
+}
+const LOOK = {
+  hand: rubber,
+  star: crystal,
+  bear: m => Object.assign(m, { roughness: 0.06, envMapIntensity: 1.5 }),
+  crawler: m => { m.color.multiply(new Color(0.9, 1.05, 0.75)); return Object.assign(m, { roughness: Math.min(m.roughness, 0.38), envMapIntensity: 1.2 }); },
+  ridge: m => { m.color.multiply(new Color(1.04, 0.98, 0.86)); return m; },
+};   // the colour each model's glowing parts glow
 
 // ---------------------------------------------------------------- the camera: js/camera.js's own
 const _ax = new Vector3(), _ay = new Vector3(), _az = new Vector3(), _mid = new Vector3(), _aim = new Matrix4();   // reused every frame (no garbage to collect mid-match)
@@ -369,6 +458,8 @@ function draw(f) {
   if (cvs.width !== w || cvs.height !== h) R.setSize(w, h, false);
   aim(f.cam);
   lastDraw = performance.now();
+  TIME.value = lastDraw / 1000;
+  EDGE_RES.value.set(w, h, 0); EDGE_PX.value = 1.4 * (cvs.clientWidth ? w / cvs.clientWidth : 1);   // about 1.4 points wide
   while (pend.length) pend.shift()();   // warm-up passes waiting: this frame draws over them
   const fl = f.floor;
   floor.scale.set(fl.w, fl.h, 1); floor.position.set(fl.x + fl.w / 2, 0, fl.y + fl.h / 2);
