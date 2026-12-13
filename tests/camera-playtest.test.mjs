@@ -353,18 +353,19 @@ if (want(8)) {
   const things = (d, act, secs) => E(t.page, ([d, act, secs]) => { LF.manual(true); LFUI.playtest.pick(d); if (act) LFUI.playtest.act(); LF.step(secs, 60); LF.step(0); return LF.arena3d().info.things.slice().sort(); }, [d, act, secs]);
   const ric = await things('ric', true, 0.5), wall = await things('wall', true, 0.4), crawl = await things('crawl', false, 1);
   check('each drill\'s things are its models: the ricochet\'s rock and bomb, the wall drill\'s stars, the crawlers', ric.join() === 'bomb,ridge' && wall.filter(m => m === 'star').length === 2 && crawl.join() === 'crawler,crawler', { ric, wall, crawl });
-  // real shadows: the sun casts them down the board and to the right; with shadows off that floor is as bright as anywhere
+  // real shadows: the window's light casts them straight away from where it comes from (ARENAPIC.lamp, off the left wall); with shadows off that floor is as bright as anywhere
   const sh = await E(t.page, () => {
     document.querySelector('#ptCam [data-cam="top"]').click();
     LFUI.playtest.pick('ric'); LFUI.playtest.act(); LF.step(0.45, 60);
     const d = LF.G.shots.find(q => q.el === 'ball'), c = document.getElementById('cv'), k = c.width / c.getBoundingClientRect().width;
     const lum = (x, y) => { const p = LF.cam.project(x, y), q = LF.pixels(Math.round(p.x * k) - 1, Math.round(p.y * k) - 1, 3, 3); let s = 0; for (let i = 0; i < q.length; i += 4) s += q[i] + q[i + 1] + q[i + 2]; return s / (q.length / 4) / 3; };
-    const at = () => ({ lit: lum(d.x + 6, d.y + 8), away: lum(d.x - 10, d.y - 12) });
+    const lx = ARENAPIC.lamp[0], ly = ARENAPIC.lamp[1] * LF.H, n = Math.hypot(d.x - lx, d.y - ly), ux = (d.x - lx) / n, uy = (d.y - ly) / n;   // away from the light
+    const at = () => ({ lit: lum(d.x + ux * 10, d.y + uy * 10), away: lum(d.x - ux * 15.6, d.y - uy * 15.6) });
     const on = at(); LFArena3D.shadows = false; const off = at(); LFArena3D.shadows = true;
-    return { on, off };
+    return { on, off, away: [+ux.toFixed(2), +uy.toFixed(2)] };
   });
-  check('the bomb casts a real shadow on the floor, down the board and to its right (darker there than with shadows off)', sh.on.lit < sh.off.lit - 15, sh);
-  check('...and none up and to its left', Math.abs(sh.on.away - sh.off.away) < 3, sh);
+  check('the bomb casts a real shadow on the floor, straight away from the window\'s light (darker there than with shadows off)', sh.on.lit < sh.off.lit - 15, sh);
+  check('...and none toward the light', Math.abs(sh.on.away - sh.off.away) < 3, sh);
   await shot(t, 'arena3d');
   // out of the playtest: the game's own camera, the 15° tilt, still through the 3D arena
   const out = await E(t.page, () => { document.querySelector('#ptTop [data-a="exit"]').click(); return new Promise(r => setTimeout(() => r({ drawn: LF.arena3d().drawn, a3: document.body.classList.contains('a3'), cam: LF.cam.mode, deg: Math.round(LF.cam.deg) }), 100)); });
