@@ -191,7 +191,7 @@ window.LF_CONFIG = (() => {
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityOdds, training},
     names, icons,
     // what your robot does when you win (js/avatar.js has the moves); pro.cele is yours, a bot picks one at random
-    celebrations: [{id: 'flex', name: 'Flex'}, {id: 'wiggle', name: 'Wiggle'}, {id: 'dance', name: 'Dance'}],
+    celebrations: [{id: 'flex', name: 'Flex'}, {id: 'wiggle', name: 'Wiggle'}, {id: 'dance', name: 'Dance'}, {id: 'gangnam', name: 'Gangnam'}],
     // developer tools: off unless the URL says ?dev=1 (remembered until ?dev=0), or the page is served from this computer
     dev: {param: 'dev', hosts: ['localhost', '127.0.0.1'], key: 'labfighters.dev'}
   };

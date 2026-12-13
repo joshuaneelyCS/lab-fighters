@@ -106,17 +106,22 @@ const RES_BOX = { top: [0.45, 0.12, 0.85, 0.42], bot: [0.1, 0.66, 0.48, 0.85] };
     const moves = {}, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
     const CX = J.pelvis[0], CY = J.pelvis[1];   // the robot stands with the middle of its feet at the origin
     for (const mv of A.MOVES) {
-      let finite = true, low = 99, skate = 0, prev = null, hands = [99, 0], top = -99, sway = [99, -99], yaw = [99, -99], back = -99, air = 0;
+      let finite = true, low = 99, skate = 0, prev = null, hands = [99, 0], top = -99, sway = [99, -99], yaw = [99, -99], back = -99, air = 0, lift = 0, jump = 0, last = null;
       for (let t = 0; t <= 8; t += 0.02) {
         const p = A.pose(mv, t), bs = A.bones(p);
         if (!bs.every(Number.isFinite)) finite = false;
         const toes = [at(bs, 'foot.L', J.toeL), at(bs, 'foot.R', J.toeR)], ank = [at(bs, 'foot.L', J.ankleL), at(bs, 'foot.R', J.ankleR)];
         low = Math.min(low, toes[0][2], toes[1][2]);
         air = Math.max(air, Math.min(toes[0][2], toes[1][2]) - J.toeL[2]);   // both feet off the floor
+        lift = Math.max(lift, Math.max(toes[0][2], toes[1][2]) - J.toeL[2]);  // either foot
         // a foot sliding: moving sideways while it is down on the floor
         if (prev) for (let i = 0; i < 2; i++) if (toes[i][2] < J.toeL[2] + 0.12 && prev[i][2] < J.toeL[2] + 0.12) skate += Math.hypot(toes[i][0] - prev[i][0], toes[i][1] - prev[i][1]);
         prev = toes;
         const hl = at(bs, 'fore.L', J.handL), hr = at(bs, 'fore.R', J.handR), d = dist(hl, hr);
+        // the most any hand or foot moves in one step (a pop, as where a loop starts again)
+        const pts = [hl, hr, ...toes];
+        if (last) jump = Math.max(jump, ...pts.map((q, i) => dist(q, last[i])));
+        last = pts;
         hands = [Math.min(hands[0], d), Math.max(hands[1], d)];
         top = Math.max(top, hl[2], hr[2]);
         const pl = at(bs, 'pelvis', [CX, CY, 9]);
@@ -126,16 +131,28 @@ const RES_BOX = { top: [0.45, 0.12, 0.85, 0.42], bot: [0.1, 0.66, 0.48, 0.85] };
         back = Math.max(back, ly(pl) - (ly(ank[0]) + ly(ank[1])) / 2);
       }
       const r = v => Math.round(v * 100) / 100;
-      moves[mv] = { finite, low: r(low), skate: r(skate), hands: hands.map(r), top: r(top), sway: r(sway[1] - sway[0]), yaw: r(yaw[1] - yaw[0]), back: r(back), air: r(air) };
+      moves[mv] = { finite, low: r(low), skate: r(skate), hands: hands.map(r), top: r(top), sway: r(sway[1] - sway[0]), yaw: r(yaw[1] - yaw[0]), back: r(back), air: r(air), lift: r(lift), jump: r(jump) };
     }
     const rh = at(A.bones(A.DEF), 'fore.L', J.handL);
-    return { ok: A.ok, loaded, bones: B.map(b => b.name), cele: A.CELEBRATIONS.map(c => c.id), moves, restHand: dist(rh, [J.handL[0] - CX, J.handL[1] - CY, J.handL[2]]), toe: J.toeL[2] };
+    // the Gangnam Style dance (motion capture, js/dances.js): played right through, and round its loop
+    const G = LF_DANCES.gangnam, len = G.n / G.fps;
+    let gj = 0, gl = null, gskate = 0, gprev = null, steps = [];
+    for (let t = 0; t <= len * 2 + 1; t += 1 / 60) {
+      const bs = A.bones(A.pose('gangnam', t)), toes = [at(bs, 'foot.L', J.toeL), at(bs, 'foot.R', J.toeR)], pts = [at(bs, 'fore.L', J.handL), at(bs, 'fore.R', J.handR), ...toes];
+      if (gl) steps.push(pts.map((q, i) => dist(q, gl[i])));
+      if (gprev) for (let i = 0; i < 2; i++) if (toes[i][2] < J.toeL[2] + 0.12 && gprev[i][2] < J.toeL[2] + 0.12) gskate += Math.hypot(toes[i][0] - gprev[i][0], toes[i][1] - gprev[i][1]);
+      gl = pts; gprev = toes;
+    }
+    // a pop: one step far longer than the steps either side of it (a quick move has long steps all along)
+    for (let i = 1; i + 1 < steps.length; i++) for (let k = 0; k < 4; k++) gj = Math.max(gj, steps[i][k] - Math.max(steps[i - 1][k], steps[i + 1][k]));
+    const gangnam = { frames: G.n, fps: G.fps, len: Math.round(len * 10) / 10, jump: Math.round(gj * 100) / 100, skate: Math.round(gskate * 100) / 100 };
+    return { ok: A.ok, loaded, bones: B.map(b => b.name), cele: A.CELEBRATIONS.map(c => c.id), moves, gangnam, restHand: dist(rh, [J.handL[0] - CX, J.handL[1] - CY, J.handL[2]]), toe: J.toeL[2] };
   });
   const per = k => Object.fromEntries(Object.entries(m.moves).map(([n, v]) => [n, v[k]]));
   check('with ?av the avatar is on and its mesh unpacks', m.ok && m.loaded);
   check('a 13-bone skeleton: pelvis, chest, head, both arms, legs and feet', m.bones.join() === 'pelvis,chest,head,upper.L,fore.L,upper.R,fore.R,thigh.L,shin.L,foot.L,thigh.R,shin.R,foot.R', m.bones.join());
-  check('three celebrations to choose from: Flex, Wiggle, Dance', m.cele.join() === 'flex,wiggle,dance', m.cele.join());
-  check('the moves: the celebrations, the versus intro moves and the applause', ['flex', 'wiggle', 'dance', 'clap', 'fists', 'point', 'idle'].every(k => m.moves[k]), Object.keys(m.moves).join());
+  check('four celebrations to choose from: Flex, Wiggle, Dance, Gangnam', m.cele.join() === 'flex,wiggle,dance,gangnam', m.cele.join());
+  check('the moves: the celebrations, the versus intro moves and the applause', ['flex', 'wiggle', 'dance', 'gangnam', 'clap', 'fists', 'point', 'idle'].every(k => m.moves[k]), Object.keys(m.moves).join());
   check('every move is finite all the way through', Object.values(m.moves).every(v => v.finite));
   check('at rest the IK puts the hand exactly where the model has it', m.restHand < 0.05, m.restHand.toFixed(3));
   check('no foot ever goes through the floor', Object.values(m.moves).every(v => v.low > m.toe - 0.1), per('low'));
@@ -144,8 +161,14 @@ const RES_BOX = { top: [0.45, 0.12, 0.85, 0.42], bot: [0.1, 0.66, 0.48, 0.85] };
   check('the flex raises both fists to about head height', m.moves.flex.top > 30, m.moves.flex.top);
   check('the wiggle sticks its seat out behind its feet', m.moves.wiggle.back > 1.2, per('back'));
   check('the dance sways from side to side, and jumps to spin round', m.moves.dance.sway > 1.5 && m.moves.dance.yaw > 6 && m.moves.dance.air > 2, { sway: m.moves.dance.sway, yaw: m.moves.dance.yaw, air: m.moves.dance.air });
+  const gm = m.moves.gangnam, gn = m.gangnam;
+  check('Gangnam is the motion capture: about 12 seconds at 30 frames a second, then round again', gn.frames > 300 && gn.fps === 30 && gn.len > 11 && gn.len < 13, gn);
+  check('...the horse ride: hands together in front, knees up high', gm.hands[0] < 6 && gm.lift > 1.5, { hands: gm.hands, lift: gm.lift });
+  check('...the lasso: a hand up by its head', gm.top > 28, gm.top);
+  check('...it steps sideways, and stays near its spot', m.moves.gangnam.sway > 3 && m.moves.gangnam.sway < 12, gm.sway);
+  check('...no pops anywhere, the loop included (no hand or foot jumps in one 1/60 s step), and its feet stay planted', gn.jump < 0.3 && gn.skate < 3 * gn.len * 2 / 8, gn);
   const opps = await page.evaluate(() => Array.from({ length: 30 }, () => LFMatchmaking.makeOpponent(LFProgress.findRequest()).cele));
-  check('AI opponents come with a celebration of their own', opps.every(c => ['flex', 'wiggle', 'dance'].includes(c)) && new Set(opps).size > 1, [...new Set(opps)].join());
+  check('AI opponents come with a celebration of their own', opps.every(c => ['flex', 'wiggle', 'dance', 'gangnam'].includes(c)) && new Set(opps).size > 1, [...new Set(opps)].join());
   check('no page errors (the robot)', errors.length === 0, errors.join(' | '));
   await context.close();
 }
@@ -210,6 +233,12 @@ const RES_BOX = { top: [0.45, 0.12, 0.85, 0.42], bot: [0.1, 0.66, 0.48, 0.85] };
   const still = await page.evaluate(() => document.getElementById('res') && !!document.querySelector('#res [data-act="home"]'));
   check('the results stay until you tap Done', still);
   check('Done goes home (in motion)', await done(page));
+  await results(page, { result: 'win', cele: 'gangnam' });
+  await page.waitForSelector('#res'); await sleep(2500);
+  const gmv = await change(page, RES_BOX.top, 450), gw = await white(page, [RES_BOX.top]);
+  check('a Gangnam winner dances on top, never still', gmv > 1.5 && gw[0] > 0.04, { moving: gmv, white: gw });
+  await shot(page, 'av7-results-gangnam');
+  check('Done goes home (Gangnam)', await done(page));
   check('no page errors (in motion)', errors.length === 0, errors.join(' | '));
   await context.close();
 }
@@ -221,14 +250,14 @@ const RES_BOX = { top: [0.45, 0.12, 0.85, 0.42], bot: [0.1, 0.66, 0.48, 0.85] };
   await page.evaluate(() => LFUI.profile.open());
   await page.waitForSelector('.pf-cele'); await page.evaluate(() => document.querySelector('.pf-cele').scrollIntoView({ block: 'center' })); await sleep(900);
   const pk = await page.evaluate(() => ({ btns: [...document.querySelectorAll('.pf-cele [data-cele]')].map(b => b.textContent.trim() + ':' + b.getAttribute('aria-checked')), role: document.querySelector('.pf-cele .pf-cl').getAttribute('role'), box: (r => [r.left / innerWidth, r.top / innerHeight, r.right / innerWidth, r.bottom / innerHeight])(document.querySelector('.pf-cele .pf-av').getBoundingClientRect()) }));
-  check('the profile lists Flex, Wiggle and Dance, Flex chosen', pk.btns.join() === 'Flex:true,Wiggle:false,Dance:false' && pk.role === 'radiogroup', pk.btns.join());
+  check('the profile lists Flex, Wiggle, Dance and Gangnam, Flex chosen', pk.btns.join() === 'Flex:true,Wiggle:false,Dance:false,Gangnam:false' && pk.role === 'radiogroup', pk.btns.join());
   const b = pk.box, mid = [b[0] + (b[2] - b[0]) * 0.3, b[1] + (b[3] - b[1]) * 0.15, b[0] + (b[2] - b[0]) * 0.7, b[1] + (b[3] - b[1]) * 0.9];
   const pw = await white(page, [mid]);
   check('...with your robot doing it', pw[0] > 0.05, pw);
   await shot(page, 'av5-profile');
   await page.click('.pf-cele [data-cele="wiggle"]');
   const after = await page.evaluate(() => ({ cele: LFProgress.pro.cele, checked: [...document.querySelectorAll('.pf-cele [data-cele]')].map(b => b.getAttribute('aria-checked')).join() }));
-  check('tapping Wiggle chooses it', after.cele === 'wiggle' && after.checked === 'false,true,false', after);
+  check('tapping Wiggle chooses it', after.cele === 'wiggle' && after.checked === 'false,true,false,false', after);
   await page.reload(); await page.waitForFunction(() => window.LF && window.LFProgress);
   check('...and it is saved', await page.evaluate(() => LFProgress.pro.cele) === 'wiggle');
   await page.evaluate(() => { LFProgress.pro.cele = 'moonwalk'; LFProgress.save(); });
