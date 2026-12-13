@@ -58,62 +58,89 @@
 .fxcv{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:89}
 
 /* ---------- the bottom bar: five glass holograms rising out of a pool of light (the owner's picture, 2026-12-13). Each card is
-   clear glass with a cyan rim and its full-colour icon and name; the open one grows, lifts and lights up purple while the others
-   shrink a little and lean in towards the pool. Beams run from every card down into the pool, the floor's grid and rings fan out
-   of it, and a purple glow under the open card follows a swipe. The bar floats --navb above the home indicator, inset from the
-   screen's sides and the notch's side insets (--nvm), at most 560 px wide; the pool's heart sits --py above the screen's bottom
-   edge, in the gap below the cards. Only transforms and opacity move, so it costs next to nothing beside the home robot ---------- */
+   glass with its full-colour icon and name; the open one grows, lifts and turns purple while the others shrink a little and
+   lean in towards the pool. Beams run from every card down into the pool, rings turn round it, dust drifts up through its light,
+   and the open card's glow follows a swipe. The light and the glass are pictures rendered once by shaders (tools/holo_nav.mjs,
+   embedded as --hn-* in index.html), not drawn here: the page only stacks them, adds the light ones (plus-lighter, screen where
+   that's missing) and moves them with transforms and opacity, so nothing repaints while it plays. The bar floats --navb above
+   the home indicator, inset from the screen's sides and the notch's side insets (--nvm), at most 560 px wide; the pool's heart
+   sits --py above the screen's bottom edge, in the gap below the cards ---------- */
 #nav{--nn:5;--ol:#04141b;--nvm:max(8px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px),calc((100% - 560px) / 2));--nvp:6px;--nvs:6px;--pb:calc(var(--navb) + env(safe-area-inset-bottom,0px));--py:calc(var(--pb) * .5 + 2px);grid-template-columns:repeat(var(--nn),minmax(0,1fr));left:var(--nvm);right:var(--nvm);bottom:var(--pb);width:auto;height:var(--navh);margin:0;padding:var(--nvp) var(--nvs);border-radius:0;background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
-#nav::before{content:"";position:absolute;z-index:-3;left:calc(50% - 50vw);right:calc(50% - 50vw);top:-30px;bottom:calc(-1 * var(--pb));background:linear-gradient(#08061c00,#08061cb8 20%,#08061ced 42%,#0a0624fa);pointer-events:none}   /* night under the holograms, so they glow on light pages too */
-#nav .nv-pool{position:absolute;z-index:-2;left:calc(50% - 50vw);right:calc(50% - 50vw);top:18%;bottom:calc(-1 * var(--pb));overflow:hidden;pointer-events:none;-webkit-mask-image:radial-gradient(min(64vw,340px) 120% at 50% 100%,#000 45%,#0000);mask-image:radial-gradient(min(64vw,340px) 120% at 50% 100%,#000 45%,#0000)}
-#nav .nv-pool svg{position:absolute;left:50%;bottom:var(--py);width:900px;height:240px;margin:0 0 -120px -450px;overflow:visible}   /* drawn round its middle, (450, 120): the pool's heart */
-#nav .nvgrid{fill:none;stroke:url(#nvGr);stroke-width:1}
-#nav .nvrings ellipse{fill:none;stroke:#62dcff;stroke-opacity:.42;stroke-width:1.2}
-#nav .nvrings ellipse:nth-child(1){stroke:#f28cff;stroke-opacity:.95;stroke-width:1.8}
-#nav .nvrings ellipse:nth-child(2){stroke:#c070ff;stroke-opacity:.7}
-#nav .nvrings ellipse:nth-child(4){stroke-opacity:.28}
-#nav .nvrings ellipse:nth-child(5){stroke-opacity:.16}
-#nav .nvticks{fill:none;stroke:#8ff0ff;stroke-opacity:.5;stroke-width:1.6;stroke-dasharray:5 6}
-#nav .nvhex{fill:#ffffff38;stroke:#fff;stroke-width:1.4;stroke-opacity:.95}
-#nav .nvcore,#nav .nvrip{position:absolute;left:50%;bottom:var(--py);border-radius:50%}
-#nav .nvcore{width:200px;height:50px;margin:0 0 -25px -100px;background:radial-gradient(closest-side,#fff 0,#ffd6ff 9%,#ea62ff 26%,#a23effb8 48%,#5a6dff52 72%,#5a6dff00);animation:nvPool 2.6s ease-in-out infinite alternate}
-#nav .nvrip{box-sizing:border-box;width:130px;height:34px;margin:0 0 -17px -65px;border:1.5px solid #f3aaff;opacity:0;animation:nvRip 3.4s linear infinite}
-#nav .nvrip+.nvrip{animation-delay:-1.7s}
+#nav::before{content:"";position:absolute;z-index:-3;left:calc(50% - 50vw);right:calc(50% - 50vw);top:-30px;bottom:calc(-1 * var(--pb));background:linear-gradient(#09051f00,#09051f5c 12px,#09051fb8 24px,#09051ff0 34px,#09051f 40px,#070418);pointer-events:none}   /* the floor: night under the holograms, solid from just below the cards' tops (the light drawn on black needs something solid under it) */
+/* the pool, all light on black added up over the solid floor: the floor's grid and the emitter (still), two rings turning and the
+   ripples leaving it (circles, flattened to the floor's tilt) and its pulsing heart; then the haze and the dust rising out of it */
+#nav .nv-pool{position:absolute;z-index:-2;left:calc(50% - 50vw);right:calc(50% - 50vw);top:12px;bottom:calc(-1 * var(--pb));overflow:hidden;pointer-events:none;mix-blend-mode:screen;mix-blend-mode:plus-lighter;-webkit-mask-image:radial-gradient(min(66vw,360px) 125% at 50% 100%,#000 50%,#0000);mask-image:radial-gradient(min(66vw,360px) 125% at 50% 100%,#000 50%,#0000)}
+#nav .nv-pool b{position:absolute;display:block;mix-blend-mode:screen;mix-blend-mode:plus-lighter}   /* all of it light on black, added up: black adds nothing */
+#nav .nvfloor{inset:0;background:var(--hn-floor) 50% calc(100% + 120px - var(--py))/900px 240px no-repeat}
+#nav .nvfloor::after{content:"";position:absolute;left:50%;bottom:var(--py);width:420px;height:120px;margin:0 0 -60px -210px;background:var(--hn-disc) 0 0/100% 100%;mix-blend-mode:screen;mix-blend-mode:plus-lighter}
+#nav .nvring,#nav .nvcore{left:50%}
+#nav .nvhaze,#nav .nvdust{position:absolute;z-index:-2;left:50%;pointer-events:none;mix-blend-mode:screen;mix-blend-mode:plus-lighter}   /* these rise above the floor, so they keep their alpha and sit outside the pool's clip */
+#nav .nvhaze{bottom:calc(var(--py) - var(--pb) - 8px);width:360px;height:220px;margin-left:-180px;background:var(--hn-haze) 0 0/100% 100%;opacity:.7;animation:nvHaze 7s ease-in-out infinite alternate}
+#nav .nvring{bottom:var(--py);width:400px;height:400px;margin:0 0 -200px -200px;transform:scaleY(.27)}
+#nav .nvring b{inset:0;background:var(--hn-ringb) 0 0/100% 100%;opacity:.8;animation:nvSpin 90s linear infinite reverse}
+#nav .nvring .nvra{inset:30px;background-image:var(--hn-ringa);opacity:1;animation-duration:56s;animation-direction:normal}
+#nav .nvring .nvrip{inset:100px;background-image:var(--hn-ripple);opacity:0;animation:nvRip 3.4s linear infinite}
+#nav .nvring .nvrip+.nvrip{animation-delay:-1.7s}
+#nav .nvcore{bottom:var(--py);width:240px;height:80px;margin:0 0 -40px -120px;background:var(--hn-flare) 0 0/100% 100%;animation:nvPool 2.6s ease-in-out infinite alternate}
+#nav .nvdust{bottom:calc(var(--py) - var(--pb) - 10px);width:300px;height:170px;margin-left:-150px;overflow:hidden;-webkit-mask-image:radial-gradient(58% 90% at 50% 100%,#000 30%,#0000);mask-image:radial-gradient(58% 90% at 50% 100%,#000 30%,#0000)}
+#nav .nvdust b{position:absolute;display:block;left:0;right:0;top:0;mix-blend-mode:screen;mix-blend-mode:plus-lighter;height:360px;background:var(--hn-dust) 0 0/180px 180px;animation:nvRise 15s linear infinite}
+#nav .nvdust b+b{height:480px;background-size:240px 240px;background-position:90px 40px;opacity:.55;animation:nvRise2 24s linear infinite}
 @keyframes nvPool{from{opacity:.8;transform:scale(.94)}to{opacity:1;transform:scale(1.06)}}
-@keyframes nvRip{0%{opacity:0;transform:scale(.4)}18%{opacity:.85}100%{opacity:0;transform:scale(2.4)}}
-#nav .nv-hl{z-index:-1;top:35%;bottom:calc(-.6 * var(--pb));left:var(--nvs);width:calc((100% - 2 * var(--nvs)) / var(--nn));border-radius:0;background:radial-gradient(closest-side,#c94dff8f,#c94dff00);box-shadow:none}   /* the open card's purple glow: it slides with a swipe */
-#nav .nv{isolation:isolate;color:#e6f6ff;font:800 11px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.05em;text-shadow:0 1px 0 var(--ol),1px 0 0 var(--ol),-1px 0 0 var(--ol),0 0 6px #5fd8ffa6}
-#nav .nv:nth-of-type(1){--o:2;--ry:-18deg;--dy:5px}   /* --o: columns to the pool; the outer cards lean in more and stand a little lower, an arc round it */
-#nav .nv:nth-of-type(2){--o:1;--ry:-8deg;--dy:1px}
-#nav .nv:nth-of-type(3){--o:0}
-#nav .nv:nth-of-type(4){--o:-1;--ry:8deg;--dy:1px}
-#nav .nv:nth-of-type(5){--o:-2;--ry:18deg;--dy:5px}
+@keyframes nvRip{0%{opacity:0;transform:scale(.6)}18%{opacity:.9}100%{opacity:0;transform:scale(2.6)}}
+@keyframes nvSpin{to{transform:rotate(1turn)}}
+@keyframes nvHaze{from{opacity:.55}to{opacity:.85}}
+@keyframes nvRise{to{transform:translateY(-180px)}}
+@keyframes nvRise2{to{transform:translateY(-240px)}}
+@keyframes nvBeam{from{opacity:.72}to{opacity:1}}
+@keyframes nvSheen{0%{opacity:0;transform:translateX(-130%)}5%,27%{opacity:.75}32%,100%{opacity:0;transform:translateX(300%)}}
+/* the open card's light, behind its glass and pooled on the floor under it: it slides with a swipe */
+#nav .nv-hl{z-index:-1;top:-54px;bottom:calc(var(--py) - var(--pb) - 16px);left:var(--nvs);width:calc((100% - 2 * var(--nvs)) / var(--nn));border-radius:0;background:none;box-shadow:none;mix-blend-mode:screen;mix-blend-mode:plus-lighter}
+#nav .nv-hl::before{content:"";position:absolute;inset:0 -38%;background:var(--hn-bloom) 0 0/100% 100%}
+#nav .nv{color:#e6f6ff;font:800 11px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.05em;text-shadow:0 1px 0 var(--ol),1px 0 0 var(--ol),-1px 0 0 var(--ol),0 2px 4px #000b}
+#nav .nv:nth-of-type(1){--o:2;--ry:-18deg;--dy:5px;--lit:.5}   /* --o: columns to the pool; the outer cards lean in more, stand a little lower and catch less of its light */
+#nav .nv:nth-of-type(2){--o:1;--ry:-8deg;--dy:1px;--lit:.75}
+#nav .nv:nth-of-type(3){--o:0;--lit:1}
+#nav .nv:nth-of-type(4){--o:-1;--ry:8deg;--dy:1px;--lit:.75}
+#nav .nv:nth-of-type(5){--o:-2;--ry:18deg;--dy:5px;--lit:.5}
 #nav .nvcard{position:absolute;inset:0 max(3px,calc(50% - 39px));display:grid;place-items:center;align-content:center;gap:3px;padding-top:1px;transform-origin:50% 100%;transform:perspective(260px) translateY(var(--dy,0px)) rotateY(var(--ry,0deg)) scale(var(--s,.9));transition:transform .34s cubic-bezier(.2,1.45,.4,1)}
 #nav .nv.on .nvcard{--s:1.1;--dy:-6px;--ry:0deg}   /* the open one grows, lifts and faces you; the rest are a little smaller */
 #nav .nv:active .nvcard{--s:.84}
 #nav .nv.on:active .nvcard{--s:1.03}
-#nav .nvglass{--c:11px;--d:7px;position:absolute;inset:0;z-index:-1;filter:drop-shadow(0 0 4px #49d6ffa6);transition:opacity .3s}
-#nav .nvglass::before,#nav .nvglass::after{content:"";position:absolute;inset:0}
-#nav .nvglass::before{-webkit-clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--d)),calc(100% - var(--d)) 100%,var(--d) 100%,0 calc(100% - var(--d)),0 var(--c));clip-path:polygon(var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--d)),calc(100% - var(--d)) 100%,var(--d) 100%,0 calc(100% - var(--d)),0 var(--c));background:linear-gradient(115deg,#fff0 32%,#ffffff2e 39%,#fff0 47%),repeating-linear-gradient(#ffffff0d 0 1px,#fff0 1px 3px),linear-gradient(#8ee8ff4d,#2f6fd833 45%,#6b3fd84d),#0a1430c4}   /* clear glass: a sheen, faint scan lines, cyan at the top and violet at the foot */
-#nav .nvglass::after{-webkit-clip-path:polygon(evenodd,var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--d)),calc(100% - var(--d)) 100%,var(--d) 100%,0 calc(100% - var(--d)),0 var(--c),var(--c) 0,calc(var(--c) + .62px) 1.5px,calc(1.5px) calc(var(--c) + .62px),1.5px calc(100% - var(--d) - .62px),calc(var(--d) + .62px) calc(100% - 1.5px),calc(100% - var(--d) - .62px) calc(100% - 1.5px),calc(100% - 1.5px) calc(100% - var(--d) - .62px),calc(100% - 1.5px) calc(var(--c) + .62px),calc(100% - var(--c) - .62px) 1.5px,calc(var(--c) + .62px) 1.5px);clip-path:polygon(evenodd,var(--c) 0,calc(100% - var(--c)) 0,100% var(--c),100% calc(100% - var(--d)),calc(100% - var(--d)) 100%,var(--d) 100%,0 calc(100% - var(--d)),0 var(--c),var(--c) 0,calc(var(--c) + .62px) 1.5px,calc(1.5px) calc(var(--c) + .62px),1.5px calc(100% - var(--d) - .62px),calc(var(--d) + .62px) calc(100% - 1.5px),calc(100% - var(--d) - .62px) calc(100% - 1.5px),calc(100% - 1.5px) calc(100% - var(--d) - .62px),calc(100% - 1.5px) calc(var(--c) + .62px),calc(100% - var(--c) - .62px) 1.5px,calc(var(--c) + .62px) 1.5px);background:linear-gradient(#f0ffff,#7fe6ff 30%,#4c9dff 68%,#a07dff)}   /* its rim: the outline less the inside, 1.5 px */
-#nav .nv.on .nvglass{filter:drop-shadow(0 0 5px #e070ff) drop-shadow(0 0 12px #a63cffb3)}
-#nav .nv.on .nvglass::before{background:linear-gradient(115deg,#fff0 32%,#ffffff40 39%,#fff0 47%),repeating-linear-gradient(#ffffff12 0 1px,#fff0 1px 3px),radial-gradient(90% 70% at 50% 22%,#ffd0ff6b,#fff0 70%),linear-gradient(#d77cffd9,#9b45f0cc 55%,#6f2ee0e6)}
-#nav .nv.on .nvglass::after{background:linear-gradient(#fff4ff,#ff9cf8 32%,#d653ff 66%,#9b3bff)}
-#nav .nvbeam{position:absolute;z-index:-1;top:calc(100% - 14px);left:-200%;width:500%;height:calc(14px + var(--nvp) + var(--pb) - var(--py));pointer-events:none;-webkit-clip-path:polygon(43.5% 0,56.5% 0,calc(50% + var(--o,0) * 14.5% + 1.8%) 100%,calc(50% + var(--o,0) * 14.5% - 1.8%) 100%);clip-path:polygon(43.5% 0,56.5% 0,calc(50% + var(--o,0) * 14.5% + 1.8%) 100%,calc(50% + var(--o,0) * 14.5% - 1.8%) 100%);background:linear-gradient(#6fe2ff00,#6fe2ff4d 35%,#a58cff47 75%,#e07bff8c);transition:opacity .3s}   /* a beam from the card's foot into the pool */
-#nav .nv.on .nvbeam{background:linear-gradient(#e27bff00,#e27bffa6 35%,#c35cffb3 75%,#ffb8ffd9)}
-#nav .nv svg{width:32px;height:32px;filter:drop-shadow(0 2px 0 #04141b8c)}
+/* the glass: the clear card, with the purple one fading in over it when it opens (each with its halo, drawn 16 px round it) */
+#nav .nvglass{position:absolute;z-index:-1;inset:-22.86% -22.22%;background:var(--hn-card) 0 0/100% 100%;transition:opacity .3s}
+#nav .nvglass::after{content:"";position:absolute;inset:0;background:var(--hn-cardon) 0 0/100% 100%;opacity:0;transition:opacity .28s}
+#nav .nv.on .nvglass::after{opacity:1}
+#nav .nvsheen{position:absolute;inset:15.69% 15.38%;overflow:hidden;-webkit-clip-path:polygon(15.28% 0,84.72% 0,100% 15.71%,100% 90%,90.28% 100%,9.72% 100%,0 90%,0 15.71%);clip-path:polygon(15.28% 0,84.72% 0,100% 15.71%,100% 90%,90.28% 100%,9.72% 100%,0 90%,0 15.71%)}
+#nav .nvsheen::before{content:"";position:absolute;top:-10%;bottom:-10%;left:0;width:42%;background:var(--hn-glint) 0 0/100% 100%;opacity:0}
+#nav .nv.on .nvsheen::before{animation:nvSheen 6.5s ease-in-out 1.2s infinite}   /* now and then a highlight slides across the open card */
+#nav .nvcard::after{content:"";position:absolute;z-index:-1;left:-6%;right:-6%;bottom:-12px;height:25px;background:var(--hn-lit) 0 0/100% 100%;opacity:var(--lit,.75);transition:opacity .3s}   /* the pool's light on the card's foot */
+#nav .nv.on .nvcard::after{opacity:1}
+/* a beam from each card's foot into the pool, leaning to meet it (navFit sets --sk), cyan, or purple from the open card */
+#nav .nvbeam{position:absolute;z-index:-1;left:50%;width:64%;margin-left:-32%;top:calc(100% - 14px);height:calc(14px + var(--nvp) + var(--pb) - var(--py));transform-origin:50% 0;transform:skewX(var(--sk,0deg));pointer-events:none;mix-blend-mode:screen;mix-blend-mode:plus-lighter;animation:nvBeam 3.2s ease-in-out infinite alternate}
+#nav .nvbeam::before,#nav .nvbeam::after{content:"";position:absolute;inset:0;background:var(--hn-beam) 0 0/100% 100%;transition:opacity .3s}
+#nav .nvbeam::after{background-image:var(--hn-beamon);opacity:0}
+#nav .nv.on .nvbeam::before{opacity:0}
+#nav .nv.on .nvbeam::after{opacity:1}
+#nav .nv:nth-of-type(2) .nvbeam{animation-delay:-1.1s}
+#nav .nv:nth-of-type(3) .nvbeam{animation-delay:-2.3s}
+#nav .nv:nth-of-type(4) .nvbeam{animation-delay:-.6s}
+#nav .nv:nth-of-type(5) .nvbeam{animation-delay:-1.8s}
+#nav .nv svg{width:32px;height:32px;filter:drop-shadow(0 2px 1px #04141bb3)}
 #nav .nv.battle svg{width:44px;height:36px}   /* the two hexes, wider than they're tall */
-#nav .nv.on svg,#nav .nv.battle.on svg{transform:none;filter:drop-shadow(0 2px 0 #2a0a4c99) drop-shadow(0 0 6px #ffd6ff)}
+#nav .nv.on svg,#nav .nv.battle.on svg{transform:none;filter:drop-shadow(0 2px 1px #2a0a4cb3) drop-shadow(0 0 5px #f2b8ff73)}
 #nav .nv:active svg{transform:none}
 #nav .nv span{transform:none;white-space:nowrap}
 #nav .nv.on{color:#fff}
-#nav .nv.on span{color:#fff;text-shadow:0 1px 0 #3b0b66,1px 0 0 #3b0b66,-1px 0 0 #3b0b66,0 0 8px #ff9cff}
+#nav .nv.on span{color:#fff;text-shadow:0 1px 0 #3b0b66,1px 0 0 #3b0b66,-1px 0 0 #3b0b66,0 0 6px #e58cff8c}
 #nav .nv.lk{color:#9fb3bd}
 #nav .nv.lk svg{filter:grayscale(1) brightness(.75);opacity:.6}
 #nav .nv.lk .nvglass{opacity:.55}
-#nav .nv.lk .nvbeam{opacity:.3}
+#nav .nv.lk .nvbeam{opacity:.3;animation:none}
+#nav .nv.lk .nvcard::after{opacity:calc(var(--lit) * .4)}
 #nav .nv i{top:5px;left:calc(50% + 10px);width:12px;height:12px;background:radial-gradient(circle at 35% 30%,#ff9a8a,#f2321e 60%);box-shadow:0 0 0 2px var(--ol),0 0 8px #ff4a2e99}
-@media (prefers-reduced-motion:reduce){#nav .nvcore,#nav .nvrip{animation:none}}
+/* in the Sandbox the arena under the bar owns the GPU: the pool's light holds still there; and for anyone who'd rather nothing moved */
+#shell.sbm #nav :is(.nvhaze,.nvring b,.nvcore,.nvdust b,.nvbeam),#shell.sbm #nav .nvsheen::before{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){#nav :is(.nvhaze,.nvring b,.nvcore,.nvdust b,.nvbeam),#nav .nvsheen::before{animation:none}#nav .nvring .nvrip{opacity:0}}
 .pg-rw,.pg-shop,.pg-sb{background:radial-gradient(120% 50% at 50% -6%,#d3f3fa 0,#d3f3fa00 64%),linear-gradient(#e1eaed 1px,transparent 1px) center/48px 48px,linear-gradient(90deg,#e1eaed 1px,transparent 1px) center/48px 48px,#f5f9fa}
 .pscr{position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;max-width:560px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
 .phead{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px}

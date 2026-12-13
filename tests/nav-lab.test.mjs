@@ -96,15 +96,22 @@ if (want(2)) {
   check('no Home buttons left at the top of the menu pages', homeBtns.length === 0, homeBtns);
   const hl0 = await E(t.page, () => getComputedStyle(document.getElementById('nvHl')).getPropertyValue('--x').trim());
   await sleep(400);   // the cards' grow-and-shrink settles
-  const active = await E(t.page, () => { const b = document.querySelector('.nv.on'), o = [...document.querySelectorAll('.nv:not(.on)')], cs = e => getComputedStyle(e), w = e => e.querySelector('.nvcard').getBoundingClientRect().width / e.querySelector('.nvcard').offsetWidth;
-    return { onColor: cs(b).color, offColor: cs(o[0]).color, onScale: +w(b).toFixed(3), offScale: o.map(e => +w(e).toFixed(3)), onGlow: cs(b.querySelector('.nvglass')).filter, offGlow: cs(o[0].querySelector('.nvglass')).filter,
-      onFill: getComputedStyle(b.querySelector('.nvglass'), '::before').backgroundImage, labels: [...document.querySelectorAll('.nv span')].map(s => s.getBoundingClientRect().width > 10) }; });
-  // the hologram bar (the owner's picture): every card says its name; the open one grows and glows purple, the others shrink a little
-  check('current destination: colour change, purple glass and glow, it grows and the others shrink', hl0 === '2' && active.onColor !== active.offColor && active.onScale > 1.05 && active.offScale.every(v => v < 0.97)
-    && /rgb\(224, 112, 255\)/.test(active.onGlow) && !/224, 112, 255/.test(active.offGlow) && /rgba\(215, 124, 255/.test(active.onFill) && active.labels.every(Boolean), active);
-  const holo = await E(t.page, () => { const n = document.getElementById('nav').getBoundingClientRect(), pool = document.querySelector('#nav .nvcore').getBoundingClientRect(), beams = [...document.querySelectorAll('#nav .nvbeam')].map(e => getComputedStyle(e).clipPath);
-    return { poolX: Math.round(pool.left + pool.width / 2 - (n.left + n.width / 2)), poolBelow: pool.top + pool.height / 2 > n.bottom, beams: beams.length, clipped: beams.every(c => /^polygon/.test(c)) }; });
-  check('a pool of light under the middle of the bar, a beam from every card into it', Math.abs(holo.poolX) <= 1 && holo.poolBelow && holo.beams === 5 && holo.clipped, holo);
+  const active = await E(t.page, () => { const b = document.querySelector('.nv.on'), o = [...document.querySelectorAll('.nv:not(.on)')], cs = e => getComputedStyle(e), w = e => e.querySelector('.nvcard').getBoundingClientRect().width / e.querySelector('.nvcard').offsetWidth,
+      lit = e => getComputedStyle(e.querySelector('.nvglass'), '::after');
+    return { onColor: cs(b).color, offColor: cs(o[0]).color, onScale: +w(b).toFixed(3), offScale: o.map(e => +w(e).toFixed(3)), onLit: +lit(b).opacity, offLit: o.map(e => +lit(e).opacity),
+      glass: /^url\("data:image\/webp/.test(cs(b.querySelector('.nvglass')).backgroundImage), litGlass: /^url\("data:image\/webp/.test(lit(b).backgroundImage), labels: [...document.querySelectorAll('.nv span')].map(s => s.getBoundingClientRect().width > 10) }; });
+  // the hologram bar (the owner's picture): every card says its name; the open one grows and its glass lights purple, the others shrink a little
+  check('current destination: colour change, purple glass lit, it grows and the others shrink', hl0 === '2' && active.onColor !== active.offColor && active.onScale > 1.05 && active.offScale.every(v => v < 0.97)
+    && active.glass && active.litGlass && active.onLit === 1 && active.offLit.every(v => v === 0) && active.labels.every(Boolean), active);
+  const holo = await E(t.page, () => { const n = document.getElementById('nav').getBoundingClientRect(), pool = document.querySelector('#nav .nvcore').getBoundingClientRect(), cs = e => getComputedStyle(e),
+      beams = [...document.querySelectorAll('#nav .nvbeam')], root = cs(document.documentElement),
+      tex = ['floor', 'disc', 'ringa', 'ringb', 'ripple', 'flare', 'haze', 'dust', 'bloom', 'lit', 'glint', 'card', 'cardon', 'beam', 'beamon'].filter(k => /^url\(data:image\/webp/.test(root.getPropertyValue('--hn-' + k).trim().replace(/["']/g, '')));
+    return { poolX: Math.round(pool.left + pool.width / 2 - (n.left + n.width / 2)), poolBelow: pool.top + pool.height / 2 > n.bottom, beams: beams.length,
+      lean: beams.map(e => Math.sign(Math.round(parseFloat(e.style.getPropertyValue('--sk')) || 0))), skewed: beams.every(e => cs(e).transform !== 'none' || e === beams[2]),
+      added: [beams[0], document.querySelector('#nav .nv-pool'), document.querySelector('#nav .nvhaze'), document.getElementById('nvHl')].map(e => cs(e).mixBlendMode), tex: tex.length }; });
+  // rendered light (tools/holo_nav.mjs): every texture embedded, the light added (plus-lighter) rather than painted over, and each beam leaning in to the pool
+  check('a pool of light under the middle of the bar, a beam from every card leaning into it, all of it rendered light added up', Math.abs(holo.poolX) <= 1 && holo.poolBelow && holo.beams === 5
+    && holo.lean.join() === '1,1,0,-1,-1' && holo.skewed && holo.added.every(m => m === 'plus-lighter') && holo.tex === 15, holo);
   await shot(t, '01-home');
 
   const navR0 = await rect(t.page, '#nav');
