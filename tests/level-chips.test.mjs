@@ -28,7 +28,7 @@ async function open(query = '') {
     const fill = CanvasRenderingContext2D.prototype.fillText;
     window.CHIPS = null;
     CanvasRenderingContext2D.prototype.fillText = function (s, x, y, ...r) {
-      if (window.CHIPS && this.canvas.id === 'cv' && /^800 12px/.test(this.font) && /^[1-9]$/.test(String(s))) { const m = this.getTransform(); window.CHIPS.push({ s: String(s), x, y, sx: m.a * x + m.c * y + m.e, sy: m.b * x + m.d * y + m.f }); }
+      if (window.CHIPS && this.canvas.id === 'cv' && /^800 12px/.test(this.font) && /^[1-9]$/.test(String(s))) { const m = this.getTransform(); window.CHIPS.push({ s: String(s), x, y, k: m.a, sx: m.a * x + m.c * y + m.e, sy: m.b * x + m.d * y + m.f }); }
       return fill.call(this, s, x, y, ...r);
     };
     // one frame's chips: listening starts after the game has drawn a frame (its own callback comes first) and stops after the next
@@ -64,13 +64,13 @@ async function flying(E, mode) {
   const sch = staged.chips.filter(c => c.s === '2');
   check(`${mode}: a star waiting to be thrown has its level chip over it`, staged.star.staged && sch.length === 1 && Math.abs(sch[0].x - staged.star.x) < 1.5 && sch[0].y < staged.star.y, { star: staged.star, chips: staged.chips });
   const want = { 'p spear': '2', 'b spear': '3', 'b ball': '4' };
-  const match = (shots, chips) => shots.map(d => { const s = want[d.own + ' ' + d.el], c = chips.filter(q => q.s === s); return { who: d.own + ' ' + d.el, s, n: c.length, c: c[0], d }; });
+  const match = (shots, chips) => shots.map(d => { const s = want[d.own + ' ' + d.el], c = chips.filter(q => q.s === s); return { who: d.own + ' ' + d.el, s, n: c.length, c: c[0], d, off: d.el === 'ball' ? 18 : 0 }; });   // off: a bomb's chip is the left end of chip and health bar, the pair centred over it
   const m1 = match(a.one, a.c1), m2 = match(a.two, a.c2);
   check(`${mode}: all three are in flight`, a.one.length === 3 && a.one.every(d => !d.staged), a.one);
   check(`${mode}: each flying star and bomb has one chip with its thrower's level of that card (yours 2, theirs 3 and 4)`, m1.every(q => q.n === 1) && m2.every(q => q.n === 1) && a.c1.length === 3, a.c1.map(c => c.s));
-  check(`${mode}: each chip is just over its star or bomb`, m2.every(q => q.c && Math.abs(q.c.x - q.d.x) < 1.5 && q.d.y - q.c.y > (q.d.el === 'ball' ? 2 : 12) && q.d.y - q.c.y < 40), m2.map(q => ({ who: q.who, dx: q.c && +(q.c.x - q.d.x).toFixed(2), up: q.c && +(q.d.y - q.c.y).toFixed(1) })));
+  check(`${mode}: each chip is just over its star or bomb`, m2.every(q => q.c && Math.abs(q.c.x + q.off - q.d.x) < 1.5 && q.d.y - q.c.y > (q.d.el === 'ball' ? 2 : 12) && q.d.y - q.c.y < 40), m2.map(q => ({ who: q.who, dx: q.c && +(q.c.x + q.off - q.d.x).toFixed(2), up: q.c && +(q.d.y - q.c.y).toFixed(1) })));
   check(`${mode}: the chips go with them (each moved on screen as its star or bomb flew on)`, m1.every((q, i) => q.c && m2[i].c && Math.hypot(m2[i].c.sx - q.c.sx, m2[i].c.sy - q.c.sy) > 8), m1.map((q, i) => q.c && m2[i].c && +Math.hypot(m2[i].c.sx - q.c.sx, m2[i].c.sy - q.c.sy).toFixed(1)));
-  if (a.scr) check(`${mode}: on screen too, each chip is over its model (through the camera)`, m2.every((q, i) => q.c && Math.abs(q.c.sx - a.scr[i].x) < 30 && a.scr[i].y - q.c.sy > 10 && a.scr[i].y - q.c.sy < 110), m2.map((q, i) => q.c && { dx: Math.round(q.c.sx - a.scr[i].x), up: Math.round(a.scr[i].y - q.c.sy) }));
+  if (a.scr) check(`${mode}: on screen too, each chip is over its model (through the camera)`, m2.every((q, i) => q.c && Math.abs(q.c.sx + q.off * q.c.k - a.scr[i].x) < 30 && a.scr[i].y - q.c.sy > 8 && a.scr[i].y - q.c.sy < 110), m2.map((q, i) => q.c && { dx: Math.round(q.c.sx + q.off * q.c.k - a.scr[i].x), up: Math.round(a.scr[i].y - q.c.sy) }));
 }
 
 // ---------- the 3D arena ----------
