@@ -8121,9 +8121,9 @@ function statList(k) {              // [label, value now, what the next level ad
   if (k === 'spear') return [['Damage', v, d], ['Health', v, d], cool, ['Crosses the arena', cross(C.shotSpeed), '']];
   if (k === 'wall') return [['Durability', v, d], cool, ['Width', Math.round(C.wallW * C.W), '']];
   if (k === 'ball') return [['Damage', v, d], hpRow(), cool, ['Each hit takes', '⅓ health', ''], ['Crosses the arena', cross(C.shotSpeed * cd.speed), '']];
-  if (k === 'crawler') return [['Blast when full', v, d], hpRow(), ['Bite when empty', cd.bite, ''], cool, ['Crosses the arena', cross(cd.speed), ''], ['Acid radius', cd.radius, ''], ['Acid lasts', secs(cd.zone), '']];
+  if (k === 'crawler') return [['Blast when full', v, d], hpRow(), ['Bite when empty', cd.bite, ''], cool, ['Crosses the arena', cross(cd.speed), ''], ['Acid lasts', secs(cd.zone), '']];   // (six rows fit the smallest phone)
   if (k === 'hand') return [['Reach', v, d], hpRow(), ['Each throw takes', '⅓ health', ''], cool, ['Throw boost', `+${Math.round((cd.speed - 1) * 100)}%`, '']];
-  if (k === 'laser') return [['Damage', v, d], hpRow(), ['Charge time', secs(cd.charge), ''], ['Beam lasts', secs(cd.beam), ''], cool, ['Beam width', cd.width, ''], ['Placed', 'By a battery', '']];
+  if (k === 'laser') return [['Damage', v, d], hpRow(), ['Charge time', secs(cd.charge), ''], ['Beam lasts', secs(cd.beam), ''], cool, ['Placed', 'By a battery', '']];
   if (k === 'mirror') { const h = cd.hp[lv - 1], hn = nx == null ? '' : '+' + (cd.hp[lv] - h); return [['Width', v, d], ['Health', h, hn], cool]; }
   if (k === 'bear') return [['Puddle size', v, d], hpRow(), ['Puddles last', secs(cd.pud), ''], cool, ['Walks for', secs(cd.life), ''], ['Crosses the arena', cross(cd.speed), '']];
   if (k === 'battery') return [['Shock damage', v, d], ['Charge radius', cd.radius, ''], cool, ['Shock reach', cd.reach, ''], ['Chain jump', cd.chain, ''], ['Lasts', 'All game', '']];
