@@ -3384,6 +3384,7 @@ function update(dt, rdt) {
     }
   }
   for (const d of G.shots) {
+    if (d.dead) continue;         // broken by a star that flew into it, earlier in this step
     if (d.staged) { if (live && net.role !== 'guest') stagedTouch(d); continue; }   // waiting to be flicked: it moves nowhere, but whatever reaches it still meets it
     const gd = net.role === 'guest' && d.held == null ? dt * gateCut(d.own, d.y, (d.vy || 0) * dt, d.el === 'ball' ? CARDS.ball.r : C.shotR) : dt;   // on the guest's phone too the striped wall holds it
     if (net.role === 'guest' && d.cv && !d.staged && d.held == null) curveStep(d, Math.hypot(d.vx, d.vy) * gd);
@@ -3446,7 +3447,7 @@ function firstSurface(x, y, ex, ey, own, R, last, live) {   // the first wall, e
   if (back) put(ey > 0 ? entry(y, y + ey, hy, 1e9) : entry(y, y + ey, -1e9, hy), 'home', 0, ey > 0 ? -1 : 1, 'home');   // its own end
   return o;
 }
-function fly(d, dt, live, on) {  // move one star or ball: the first thing in its path takes it. A star shatters on whatever it meets but a crawler, which it cuts through (on: flying on after one); a ball comes off walls and edges while it has bounces left
+function fly(d, dt, live, on) {  // move one star or ball: the first thing in its path takes it. A star shatters on whatever it meets but a crawler, which it cuts through, or a waiting star or bomb it breaks (on: flying on after one); a ball comes off walls and edges while it has bounces left
   if (d.staged) return null;      // a waiting one touches nothing
   if (d.held != null) return holdStep(d, dt);   // in a rubber hand's grip
   if (G.gate > 0 && !(dt *= gateCut(d.own, d.y, d.vy * dt, d.el === 'ball' ? CARDS.ball.r : C.shotR))) return null;   // the striped wall: it waits against it, and flies on when it drops
@@ -3469,9 +3470,16 @@ function fly(d, dt, live, on) {  // move one star or ball: the first thing in it
     const t = circIn(d.x, d.y, ex, ey, h.x, h.y, h.r || CARDS.hand.radius);
     if (t < tt) { tt = t; what = 'hand'; hh = h; }
   }
+  let hq = null;
+  for (const q of G.shots) {      // the other side's star or bomb, waiting where it was drawn (it hovers over its spot): flying into it is a hit
+    if (q === d || !q.staged || q.dead || q.own === d.own) continue;
+    const qy = q.y - 13, t = L2 ? clamp(((q.x - d.x) * ex + (qy - d.y) * ey) / L2, 0, 1) : 0;
+    if (t < tt && Math.hypot(d.x + ex * t - q.x, d.y + ey * t - qy) <= R + (q.el === 'ball' ? CARDS.ball.r : C.shotR)) { tt = t; what = 'staged'; hq = q; }
+  }
   if (!what) { d.x += ex; d.y += ey; return null; }
   d.x += ex * tt; d.y += ey * tt;
   if (what === 'hand') { if (ball && d.bnc <= 0) { handBlast(d, hh); return what; } grab(d, hh); return null; }   // a bomb with no bounces left goes off in the hand that catches it
+  if (what === 'staged') return clash(d, hq) ? (tt < 1 ? fly(d, dt * (1 - tt), live, true) : null) : what;   // it broke the waiting one with health to spare: on it flies
   if (what === 'crawler') { squash(hc, d); if (ball) boom(d, what); return ball ? what : tt < 1 ? fly(d, dt * (1 - tt), live, true) : null; }   // a star cuts straight through it and flies on; a bomb goes off on it
   if (what === 'bear') { bearGone(hb, 0, d); if (ball) boom(d, what); else ionBear(hb, d); return what; }
   if (what === 'end') { strike(d, foe); if (ball) boom(d, what); return what; }
@@ -3496,6 +3504,18 @@ function stagedTouch(d) {          // a waiting star or ball meets the other sid
     log('touch', {id: d.id, bear: b.id}); bearGone(b, 0, d); if (ball) boom(d, 'bear'); else ionBear(b, d);   // a star's salt goes into all of that bear's water, as when a thrown one takes it out
     d.dead = true; return;        // the two of them take each other out
   }
+}
+function clash(d, q) {            // a thrown star or bomb d flies into q, the other side's star or bomb waiting where it was drawn: d hits it with its full damage, and q, standing still, hits back with half of its own. A bomb that is hit goes off, and so does a bomb that hits. d flies on (true) only if q is gone and d has health left, as a star through a wall
+  const x = q.x, y = q.y - 13, back = q.dmg / 2;   // where it hovers; what it does back
+  if (d.hp == null) d.hp = d.dmg;
+  if (q.hp == null) q.hp = q.dmg;
+  q.hp = q.el === 'ball' ? 0 : Math.max(0, q.hp - d.dmg);
+  const gone = q.hp <= 0, through = gone && d.el !== 'ball' && d.hp - back >= 1;
+  d.hp = through ? d.hp - back : 0;
+  log('clash', {own: d.own, id: d.id, el: d.el, hit: q.id, hitEl: q.el, dmg: d.dmg, back, hitHp: Math.round(q.hp), gone, through, hp: Math.round(d.hp), x: +x.toFixed(1), y: +y.toFixed(1)});
+  if (gone) { q.dead = true; const at = Object.assign({}, q, {y}); if (q.el === 'ball') boom(at, 'shot'); else crack(at, 'shot'); }   // the waiting one: a bomb goes off, a star shatters
+  if (!through) { if (d.el === 'ball') boom(d, 'shot'); else crack(d, 'shot'); }
+  return through;
 }
 function goFx() { if (G.gate > 0) { say(C.W / 2, H * 0.62, 'Set up!', SIDE.p.text, 28); sfx('tick'); return; } say(C.W / 2, H * 0.62, 'Go!', SIDE.p.text, 32); sfx('wall'); }   // a duel starts: behind the striped wall (its drop says Go!)
 function block(d, f, w) {         // a star meets one of f's walls: the wall takes its full damage. If that breaks it, the star loses the health the wall had left, and if it has any still it flies on (true)
@@ -5423,6 +5443,14 @@ function drawStaged(d) {          // a star waiting where its ^ was drawn: hover
   if (img) ctx.drawImage(flur, -R, -R, R * 2, R * 2);
   else { starPath(R); ctx.fillStyle = '#f3f5fb'; ctx.fill(); ctx.strokeStyle = EL.spear.dark; ctx.lineWidth = 1.2; ctx.stroke(); }
   ctx.restore(); ctx.globalAlpha = 1;
+  const hf = hpOf(d);
+  if (hf < 0.995) hpRing(d.x, hy, R * 1.32, hf, d.own);   // hit while it waited
+}
+function hpRing(x, y, ro, hf, s) {   // a ring of the health a waiting star has left, running down
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineWidth = 3.2;
+  ctx.globalAlpha = 0.5; ctx.strokeStyle = 'rgba(51,65,85,.55)'; ellPath(x, y, ro, ro); ctx.stroke();
+  ctx.globalAlpha = 0.95; ctx.strokeStyle = SIDE[s].main; ctx.beginPath(); ctx.arc(x, y, ro, -Math.PI / 2, -Math.PI / 2 + 6.2832 * Math.max(0.04, hf)); ctx.stroke();
+  ctx.restore();
 }
 function drawFlick(pts, st) {     // throwing: which way the star will go if you let go now
   if (!st || !st.staged || pts.length < 2) return;
@@ -6393,7 +6421,7 @@ function over3d() {               // over the scene: what has no model yet, stoo
     if (d.staged && forming(d)) { drawForm(d, at); continue; }
     const L = shotLook(d);
     at(d.x, d.y, L.z);
-    if (d.staged) { const grab = d.own === 'p' && drawing && drawing.star === d; tag(d, d.x, d.y - (d.own === 'p' && !grab ? C.starR + 24 : C.starR + 9), d.el === 'ball' ? 'ball' : 'spear', null, clamp(L.pop, 0, 1)); continue; }
+    if (d.staged) { const grab = d.own === 'p' && drawing && drawing.star === d; tag(d, d.x, d.y - (d.own === 'p' && !grab ? C.starR + 24 : C.starR + 9), d.el === 'ball' ? 'ball' : 'spear', null, clamp(L.pop, 0, 1)); const hf = hpOf(d); if (d.el !== 'ball' && hf < 0.995) hpRing(d.x, d.y, L.s * 1.32, hf, d.own); continue; }   // hit while it waited: its health ring
     if (d.fast) spr('hand', d.x, d.y, L.s * (d.el === 'ball' ? 5 : 4.6), 0.55);   // thrown by a rubber hand: faster and harder
     if (d.el === 'ball') {        // its lit fuse, where the cap is (unless round the back), and a dot for each bounce left
       const q = LFArena3D.tip(d), fl = 0.8 + 0.2 * Math.sin(G.t * 37 + d.x) * Math.sin(G.t * 23 + d.y);

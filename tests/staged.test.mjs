@@ -1,7 +1,8 @@
 // Headless checks for moves that wait where they were drawn: the Acid Crawler waits after its X until a flick sends it (any way within 60° of
 // straight at them, coming off the arena's sides; a flick back is refused), and anything still waiting meets what reaches it just as it would once
 // thrown or sent: their crawler walking into your waiting star dies, a star set down on their crawler kills it, a waiting bomb goes off, their water
-// bear takes your waiting star out, a thrown star cuts down a waiting crawler, a puddle neutralizes one. The bot sends its crawlers with a flick,
+// bear takes your waiting star out, a thrown star cuts down a waiting crawler, a puddle neutralizes one. A thrown star or bomb that meets the other
+// side's waiting one hits it with all its damage and takes half of the waiting one's back. The bot sends its crawlers with a flick,
 // and a live duel carries all of it to the other phone. Chrome headless shell, no windows.
 // Usage: node tests/staged.test.mjs [path/to/index.html] [screenshotDir]   (ONLY=2,3 runs just those sections; PLAYWRIGHT_CORE=… points at playwright-core)
 import { createRequire } from 'module';
@@ -256,6 +257,77 @@ if (want(4)) {
   check('no errors on the host', host.errors.length === 0, host.errors.join(' | '));
   check('no errors on the guest', guest.errors.length === 0, guest.errors.join(' | '));
   await host.context.close(); await guest.context.close();
+}
+
+// ---------- 5. a thrown star or bomb meets the other side's waiting one: it hits with all its damage, the waiting one back with half ----------
+if (want(5)) {
+  const t = await arena(OWNED()); await setup(t);
+  const r = await E(t.page, () => {
+    const H = LF.H, o = {}, go = s => { LF.reset(s); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; return LF.G; };
+    const free = () => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.G.b.slots = LF.G.b.slots.map(() => null); };
+    const clashes = G => G.log.filter(e => e.type === 'clash'), mine = G => G.shots.find(d => !d.staged && d.own === 'p');
+    let G = go(31);                // the same level: yours breaks theirs, and flies on with half its health
+    LF.cast('b', 'spear', 200, H * 0.3); const q = LF.stars('b')[0]; free();
+    LF.shoot('p', 200, H * 0.8); const d = mine(G);
+    let c = []; TT.until(() => (c = clashes(G)).length, 4); const hf = LF.G.shots.includes(d) ? +(d.hp / d.dmg).toFixed(2) : null;
+    TT.until(() => !G.shots.includes(d), 6);
+    o.same = { clash: c.length, gone: !G.shots.includes(q), through: c[0] && c[0].through, dmg: c[0] && c[0].dmg, back: c[0] && c[0].back, hf, bHp: G.b.hp };
+    G = go(32);                    // two of theirs in a row: it breaks the first and the second, and shatters on the second
+    LF.cast('b', 'spear', 200, H * 0.32); free(); LF.cast('b', 'spear', 200, H * 0.18); free();
+    LF.shoot('p', 200, H * 0.8); const d2 = mine(G);
+    TT.until(() => !G.shots.includes(d2), 6); c = clashes(G);
+    o.two = { clash: c.length, left: LF.stars('b').length, through: c.map(e => e.through), bHp: G.b.hp };
+    G = go(33);                    // a stronger waiting star (level 4) stands, worn; yours shatters on it
+    G.b.lv.spear = 4; LF.cast('b', 'spear', 200, H * 0.3); const q3 = LF.stars('b')[0]; free();
+    LF.shoot('p', 200, H * 0.8); const d3 = mine(G);
+    TT.until(() => !G.shots.includes(d3), 6); c = clashes(G);
+    o.strong = { clash: c.length, stands: G.shots.includes(q3), hp: q3.hp, max: q3.dmg, bHp: G.b.hp, cracked: G.log.some(e => e.type === 'crack' && e.id === d3.id) };
+    G = go(34);                    // your star into their waiting bomb: it goes off, and your star flies on
+    LF.cast('b', 'ball', 200, H * 0.3); const q4 = G.shots.find(x => x.own === 'b'); free();
+    LF.shoot('p', 200, H * 0.8); const d4 = mine(G);
+    let hp4 = null; TT.until(() => clashes(G).length, 4); hp4 = d4.hp;
+    TT.until(() => !G.shots.includes(d4), 6); c = clashes(G);
+    o.bomb = { clash: c.length, gone: !G.shots.includes(q4), boom: G.log.some(e => e.type === 'boom' && e.id === q4.id && e.on === 'shot'), hp: hp4, dmg: d4.dmg, bHp: G.b.hp };
+    G = go(35);                    // your bomb into their waiting star: the bomb goes off, the star stands, worn
+    LF.cast('b', 'spear', 200, H * 0.3); const q5 = LF.stars('b')[0]; free();
+    LF.cast('p', 'ball', 200, H * 0.8); const d5 = G.shots.find(x => x.own === 'p'); LF.launch('p', 0, -1);
+    TT.until(() => !G.shots.includes(d5), 6); c = clashes(G);
+    o.ballIn = { clash: c.length, stands: G.shots.includes(q5), hp: q5.hp, max: q5.dmg, bombDmg: d5.dmg, boom: G.log.some(e => e.type === 'boom' && e.id === d5.id), bHp: G.b.hp };
+    G = go(36);                    // your bomb into their waiting bomb: both go off
+    LF.cast('b', 'ball', 200, H * 0.3); free();
+    LF.cast('p', 'ball', 200, H * 0.8); LF.launch('p', 0, -1);
+    TT.until(() => !G.shots.length, 6);
+    o.bombs = { clash: clashes(G).length, booms: G.log.filter(e => e.type === 'boom' && e.on === 'shot').length, left: G.shots.length };
+    G = go(37);                    // your own waiting star: your thrown one passes it by
+    LF.cast('p', 'spear', 200, H * 0.62); free();
+    LF.shoot('p', 200, H * 0.85); const d7 = mine(G);
+    TT.until(() => !G.shots.includes(d7), 6);
+    o.own = { clash: clashes(G).length, waiting: LF.stars('p').length, bHp: G.b.hp };
+    G = go(38);                    // the other way round: their thrown star breaks your waiting one, and reaches you
+    LF.cast('p', 'spear', 200, H * 0.7); free();
+    LF.shoot('b', 200, H * 0.3); const d8 = G.shots.find(x => !x.staged && x.own === 'b');
+    TT.until(() => !G.shots.includes(d8), 6); c = clashes(G);
+    o.theirs = { clash: c.length, through: c[0] && c[0].through, waiting: LF.stars('p').length, pHp: G.p.hp };
+    G = go(39);                    // left worn on the board to be drawn: their stronger star, hit once
+    G.b.lv.spear = 4; LF.cast('b', 'spear', 200, H * 0.3); free(); LF.shoot('p', 200, H * 0.8);
+    TT.until(() => clashes(G).length, 4); LF.step(0.3, 30);
+    o.worn = { hpf: +(LF.stars('b')[0].hp / LF.stars('b')[0].dmg).toFixed(2) };
+    return o;
+  });
+  check('the same level: your thrown star breaks their waiting one (full damage) and flies on with half its health', r.same.clash === 1 && r.same.gone && r.same.through && r.same.dmg === 50 && r.same.back === 25 && r.same.hf === 0.5, r.same);
+  check('...and still hits them for its full damage', r.same.bHp === 200, r.same);
+  check('two of theirs in a row: it breaks both, but the second stops it', r.two.clash === 2 && r.two.left === 0 && r.two.through[0] === true && r.two.through[1] === false && r.two.bHp === 250, r.two);
+  check('a stronger waiting star (level 4) takes the hit and stands, worn; yours shatters on it', r.strong.clash === 1 && r.strong.stands && r.strong.hp === r.strong.max - 50 && r.strong.cracked && r.strong.bHp === 250, r.strong);
+  check('your star into their waiting bomb: the bomb goes off, your star loses half the bomb\'s damage and flies on to hit them', r.bomb.clash === 1 && r.bomb.gone && r.bomb.boom && r.bomb.hp === r.bomb.dmg - 10 && r.bomb.bHp === 200, r.bomb);
+  check('your bomb into their waiting star: the bomb goes off, the star takes its damage and stands', r.ballIn.clash === 1 && r.ballIn.boom && r.ballIn.stands && r.ballIn.hp === r.ballIn.max - r.ballIn.bombDmg && r.ballIn.bHp === 250, r.ballIn);
+  check('your bomb into their waiting bomb: both go off', r.bombs.clash === 1 && r.bombs.booms === 2 && r.bombs.left === 0, r.bombs);
+  check('your thrown star passes your own waiting star by', r.own.clash === 0 && r.own.waiting === 1 && r.own.bHp === 200, r.own);
+  check('their thrown star breaks your waiting one the same way, and reaches you', r.theirs.clash === 1 && r.theirs.through && r.theirs.waiting === 0 && r.theirs.pHp === 200, r.theirs);
+  await sleep(300);                // a few frames with the worn star on the board
+  await shot(t, 'staged-clash');
+  check('a worn waiting star keeps its health (it shows a ring)', r.worn.hpf > 0.2 && r.worn.hpf < 0.3, r.worn);
+  check('no errors (clash)', t.errors.length === 0, t.errors.join(' | '));
+  await t.context.close();
 }
 
 console.log(`\n${pass} passed, ${fail} failed`);
