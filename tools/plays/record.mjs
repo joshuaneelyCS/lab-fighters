@@ -62,7 +62,8 @@ await page.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { session
 await page.goto(pathToFileURL(path.join(root, 'index.html')).href);
 await page.waitForFunction(() => window.LF && window.LF.G);
 await sleep(300);
-await page.evaluate(() => document.querySelector('#hub [data-act="practice"]').click());
+await page.evaluate(() => document.querySelector('.nv[data-go="social"]').click()); await sleep(400);   // Practice is on the Social tab
+await page.evaluate(() => document.querySelector('#socS [data-act="practice"]').click());
 await page.waitForFunction(() => LF.scr === 'arena');
 await sleep(300);
 await page.evaluate(() => {

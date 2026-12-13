@@ -32,7 +32,7 @@ export const PLAYS = [
   },
   {
     card: 'spear', id: 'curve', title: 'Bend the flick to curve it round a wall',
-    setup: (G, LF) => { LF.castWall('b', 'wall', 200, 300); LF.step(1.2); },
+    setup: (G, LF) => { LF.castWall('b', 'wall', 200, 300); LF.step(2.5); },
     script: [['draw', 'spear', 200, 600], ['wait', 0.35],
       ['throw', Array.from({ length: 13 }, (_, i) => [-Math.sin(Math.PI * i / 12) * 26, -i * 8.5])],
       ['until', G => G.log.some(e => e.type === 'hit' || e.type === 'block' || e.type === 'crack'), 7], ['wait', 1]],
@@ -41,7 +41,7 @@ export const PLAYS = [
   },
   {
     card: 'spear', id: 'wall', title: 'A wall takes the hit and stops it',
-    setup: (G, LF) => { LF.castWall('b', 'wall', 200, 330); LF.step(1.2); },
+    setup: (G, LF) => { LF.castWall('b', 'wall', 200, 330); LF.step(2.5); },
     script: [['draw', 'spear', 200, 580], ['wait', 0.35], ['throw', [[0, 0], [0, -90]]], ['until', G => G.log.some(e => e.type === 'block'), 6], ['wait', 1.1]],
     focus: G => { const d = mine(G); return d ? d.y - 40 : 330; },
     expect: G => G.log.some(e => e.type === 'block' && e.own === 'b' && !e.broke) && !G.log.some(e => e.type === 'hit')
@@ -70,7 +70,7 @@ export const PLAYS = [
   },
   {
     card: 'crawler', id: 'eat', title: 'It eats their wall, then bursts into acid',
-    setup: (G, LF) => { LF.castWall('b', 'wall', 200, 290); LF.step(1.2); },
+    setup: (G, LF) => { LF.castWall('b', 'wall', 200, 290); LF.step(2.5); },
     script: [['draw', 'crawler', 200, 520], ['wait', 0.35], ['throw', [[0, 0], [0, -80]]], ['wait', 1], ['until', G => saw(G, 'burst'), 12, 2], ['wait', 1.5]],
     focus: G => { const y = crawlY(G); return y == null ? 290 : y - 40; },
     expect: G => saw(G, 'burst', e => e.own === 'p')
@@ -105,7 +105,7 @@ export const PLAYS = [
   },
   {
     card: 'ball', id: 'round', title: 'Bank it off the side, round their wall',
-    setup: (G, LF) => { LF.castWall('b', 'wall', 200, 300); LF.step(1.2); },
+    setup: (G, LF) => { LF.castWall('b', 'wall', 200, 300); LF.step(2.5); },
     script: [['draw', 'ball', 200, 640], ['wait', 0.35], ['throw', [[0, 0], [50, -90]]], ['until', G => saw(G, 'boom') || saw(G, 'hit'), 8], ['wait', 1.1]],
     focus: G => { const d = mine(G); return d ? d.y - 40 : null; },
     expect: G => saw(G, 'rebound') && saw(G, 'hit', e => e.target === 'b') && G.b.walls.length === 1
@@ -113,7 +113,7 @@ export const PLAYS = [
   // ---------- Laser Cannon ----------
   {
     card: 'laser', id: 'beam', title: 'Draw an L, swipe to aim: it burns through walls',
-    setup: (G, LF) => { LF.castWall('b', 'wall', 200, 300); LF.step(1.2); },
+    setup: (G, LF) => { LF.castWall('b', 'wall', 200, 300); LF.step(2.5); },
     script: [['draw', 'laser', 200, 650], ['wait', 0.35], ['throw', [[0, 0], [0, -80]]], ['wait', 0.8], ['until', G => saw(G, 'fire'), 6, 2], ['wait', 1.4]],
     focus: G => { const a = since(G, 'aim'); return a == null ? null : saw(G, 'fire') ? 175 : a > 3.6 ? 330 : 560; },   // the cannon charging, the wall, then their end
     expect: G => saw(G, 'fire') && saw(G, 'hit', e => e.target === 'b') && !G.b.walls.length
@@ -143,7 +143,7 @@ export const PLAYS = [
   // ---------- Water Bearer ----------
   {
     card: 'bear', id: 'walk', title: 'Draw a W, swipe it: it climbs walls, leaving water',
-    setup: (G, LF) => { LF.castWall('b', 'wall', 200, 300); LF.step(1.2); },
+    setup: (G, LF) => { LF.castWall('b', 'wall', 200, 300); LF.step(2.5); },
     script: [['draw', 'bear', 200, 600], ['wait', 0.35], ['throw', [[0, 0], [0, -80]]], ['wait', 1], ['until', G => { const b = bearOf(G); return !b || b.y < 240; }, 10, 2], ['wait', 0.8]],
     focus: G => { const b = bearOf(G); return b ? b.y - 30 : null; },
     expect: G => saw(G, 'send', e => e.own === 'p') && (bearOf(G) || { y: 0 }).y < 260 && G.puds.length > 10
