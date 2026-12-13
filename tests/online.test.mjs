@@ -63,8 +63,8 @@ try {
   const A = await phone('Alice'), B = await phone('Bob');
   await A.page.waitForFunction(() => LFOnline.up && LFOnline.stat.online >= 2, null, { timeout: 5000 });
   check('both phones are online, each sees the other', await A.page.evaluate(() => LFOnline.stat.online) >= 2);
-  await A.page.evaluate(() => { LFProgress.pro.xp = 60; LFProgress.save(); });   // Alice level 3 (270 health), Bob level 2 (260)
-  await B.page.evaluate(() => { LFProgress.pro.xp = 20; LFProgress.save(); });
+  await A.page.evaluate(() => { LFProgress.pro.xp = 60; LFProgress.setCele('wiggle'); LFProgress.save(); });   // Alice level 3 (270 health), Bob level 2 (260)
+  await B.page.evaluate(() => { LFProgress.pro.xp = 20; LFProgress.setCele('dance'); LFProgress.save(); });
   await battle(A);
   await A.page.waitForFunction(() => /researcher/.test(document.querySelector('#mm .mm-on').textContent), null, { timeout: 3000 }).catch(() => {});
   check('the search says someone else is online', /1 other researcher online/.test(await A.page.evaluate(() => document.querySelector('#mm .mm-on').textContent)));
@@ -78,6 +78,8 @@ try {
   const sa = await state(A), sb = await state(B);
   check('Alice (searched first) hosts, Bob is the guest', sa.role === 'host' && sb.role === 'guest', JSON.stringify([sa.role, sb.role]));
   check('a ranked match against a live opponent', sa.rk.live && !sa.rk.ai && sb.rk.live && sa.mode === 'online', JSON.stringify(sa.rk));
+  const celes = [await A.page.evaluate(() => LF.prog.RK.opp.cele), await B.page.evaluate(() => LF.prog.RK.opp.cele)];
+  check('each knows the celebration the other chose (for the results screen)', celes.join() === 'dance,wiggle', celes.join());
   check('the arena names them, tagged LIVE', sa.foeN === 'Bob' && sb.foeN === 'Alice' && sa.tag === 'LIVE' && sa.tagShown, JSON.stringify([sa.foeN, sb.foeN, sa.tag]));
   await shot(A.page, 'o02-arena-host'); await shot(B.page, 'o03-arena-guest');
   // each phone brings its own level's health, and both phones agree on both

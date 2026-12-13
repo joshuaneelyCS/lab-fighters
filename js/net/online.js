@@ -143,11 +143,14 @@ window.LFOnline = (() => {
   function profileOf(req) {
     const H = window.LFUI && LFUI.H, p = window.LFProgress && LFProgress.pro, ob = H && H.ob;
     const deck = {}; for (const k of DECK) deck[k] = !!(ob && ob.own && ob.own[k]);
-    return {name: (H && H.name) || 'Researcher', icon: p ? p.icon : '', rp: req.rp | 0, lab: window.LFLabs ? LFLabs.of(req.rp).n : 1, levels: Object.assign({}, req.levels || {}), deck};
+    return {name: (H && H.name) || 'Researcher', icon: p ? p.icon : '', rp: req.rp | 0, lab: window.LFLabs ? LFLabs.of(req.rp).n : 1, levels: Object.assign({}, req.levels || {}), deck,
+      cele: p ? p.cele : ''};       // what your robot does if you win
   }
-  function celeOf(name) {             // their celebration if they win: the duel doesn't carry it, so one that always goes with their name
-    const C = LF_CONFIG.celebrations || [{id: 'flex'}]; let h = 7;
-    for (const ch of String(name || '')) h = (h * 31 + ch.charCodeAt(0)) | 0;
+  function celeOf(f) {                // their celebration if they win: the one they chose, or (an older app, or one this app doesn't have) one that always goes with their name
+    const C = LF_CONFIG.celebrations || [{id: 'flex'}];
+    if (C.some(c => c.id === f.cele)) return f.cele;
+    let h = 7;
+    for (const ch of String(f.name || '')) h = (h * 31 + ch.charCodeAt(0)) | 0;
     return C[Math.abs(h) % C.length].id;
   }
   function opponentOf(m, prof) {
@@ -155,7 +158,7 @@ window.LFOnline = (() => {
     for (const k of ['spear', 'wall'].concat(DECK)) lv[k] = Math.max(1, (f.levels && f.levels[k]) | 0 || 1);
     room = matchRoom(m, prof);
     return {id: 'h' + m.mid, name: f.name || 'Researcher', icon: f.icon || 'Na', rp: f.rp | 0, lab: f.lab || 1, personality: null, tier: null, skill: null,
-      deck: Object.assign({}, f.deck), levels: lv, ai: false, live: {room, mid: m.mid, me: m.me, peer: m.peer}, cele: celeOf(f.name)};
+      deck: Object.assign({}, f.deck), levels: lv, ai: false, live: {room, mid: m.mid, me: m.me, peer: m.peer}, cele: celeOf(f)};
   }
   const linkBusy = () => { try { const n = window.LF && LF.net; return !!(n && n.room); } catch (err) { return false; } };
   const OnlineService = {
