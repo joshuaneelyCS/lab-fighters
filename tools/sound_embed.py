@@ -15,6 +15,7 @@
 #   python3 tools/sound_embed.py source_assets/sounds/hand-swing.wav  --name HANDSWING --keep 1.2 --fade 0.25 --vol 0.4 #   swinging round and throwing
 #   python3 tools/sound_embed.py source_assets/sounds/wall-deploy.wav --name WALLUP    --keep 2.8 --fade 0.35 --vol 0.28 # the Silica Wall coming up
 #   python3 tools/sound_embed.py source_assets/sounds/wall-break.wav  --name WALLBREAK --keep 2.2 --fade 0.4 --vol 0.34  #   and broken
+#   python3 tools/sound_embed.py source_assets/sounds/laser-charge.wav --name LASERCHARGE --keep 6.9 --fade 0.03 --vol 0.26  # the Laser Cannon charging and firing
 #
 # ffmpeg cuts the silence before the sound (so it plays the moment you tap), keeps its first --keep seconds, fades the last
 # --fade of them to nothing, raises its peak to just under full scale and encodes it as MP3 (44.1 kHz stereo, 128 kbit/s): the
@@ -30,7 +31,8 @@ WHAT = {'TAPSND': 'every tap and swipe that has no sound of its own', 'FIGHTSND'
         'HANDUP': "a Rubber Hand coming up: its floor cap pops off, it squeezes through the hole and pops out (HANDPOP s in)", 'HANDCATCH': 'a Rubber Hand catching a star or a bomb',
         'HANDSWING': 'a Rubber Hand swinging what it caught round and throwing it (its throw HANDTHROW s in)',
         'WALLUP': 'a Silica Wall coming up: the floor rumbles, the crust cracks open WALLCRACK s in, and the rock grinds up through it',
-        'WALLBREAK': 'a Silica Wall smashed: it shatters, its big pieces thud down WALLLAND s in and the rest clatter after'}
+        'WALLBREAK': 'a Silica Wall smashed: it shatters, its big pieces thud down WALLLAND s in and the rest clatter after',
+        'LASERCHARGE': "a Laser Cannon aimed: it charges for CARDS.laser.charge s, fires, and swells on as its beam burns (laserSnd)"}
 
 def main():
     ap = argparse.ArgumentParser()
