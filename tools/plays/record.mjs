@@ -2,7 +2,7 @@
 // Each play is the real game: a practice arena, real touch events drawing the card's gesture and flicking it, the other side's moves
 // cast through the game's own hooks, and the game's clock stepped a frame at a time (LF.manual + LF.step), so every clip is smooth
 // and the same every time. A first pass plays it without the camera: it checks the play happened as its caption says (from the
-// game's log) and plans a camera that follows the action, using the full width of the arena and gliding up and down it. A second
+// game's log) and plans a camera that follows the action, using the full width of the screen and gliding up and down it. A second
 // pass plays it again and captures each frame through that camera. ffmpeg makes the frames an H.264 video.
 // Writes media/plays/<card>-<play>.mp4 and js/plays.js (the list the panel reads: file, caption, length).
 // Usage: node tools/plays/record.mjs [card|card-play ...] [--dry] [--frames DIR]
@@ -29,7 +29,6 @@ const OUT = path.join(root, 'media/plays'), LIST = path.join(root, 'js/plays.js'
 const FPS = 30;                          // frames a second, captured and played
 const BOX = [332, 260];                  // the panel's "In action" box (points): the clip's shape
 const VW = BOX[0] * 2, VH = BOX[1] * 2;  // the video, at twice that for sharp phone screens
-const WH = 400 * BOX[1] / BOX[0];        // the camera's window: the arena's full 400 width, this many units tall (the arena is 800)
 const SPEED = 520;                       // a drawing finger, arena units a second
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -83,8 +82,12 @@ await page.evaluate(() => { document.body.style.visibility = ''; document.getEle
 await page.evaluate(pageHelpers);
 const cdp = await context.newCDPSession(page);
 const cv = await page.evaluate(() => { const r = document.querySelector('canvas').getBoundingClientRect(); return { x: r.x, y: r.y, w: r.width, h: r.height }; });
-const AH = await page.evaluate(() => LF.H);    // the arena's height in units (800)
-const K = cv.h / AH;                           // CSS pixels per arena unit
+// The camera works in screen pixels, since the game's own camera is tilted (the far end smaller): its window is the canvas's full width
+// and the panel box's shape, gliding between their health bar (above their end line; the name over it stays out) and your end, above your
+// card slots. HOLD: where it waits before anything has moved.
+const WP = cv.w * BOX[1] / BOX[0];
+const VIEW = await page.evaluate(() => ({ lo: document.getElementById('hpwBot').getBoundingClientRect().top - 6,
+  hi: Math.min(document.getElementById('slotsYou').getBoundingClientRect().top, LF.toScreen(200, LF.H).y), hold: LF.toScreen(200, LF.H * 0.62).y }));
 
 // ---------- playing one ----------
 const along = (pts, step) => {                 // points spaced step apart along a polyline
@@ -125,9 +128,11 @@ function framesOf(script) {
   return F;
 }
 
-const toScreen = ([x, y]) => ({ x: cv.x + x * K, y: cv.y + y * K });
+// arena units to the page's CSS pixels through the game's own camera (LF.toScreen: tilted, the far end smaller), so a touch lands on the
+// arena point the play means, as the game's toL reads it back (a flick from a waiting star starts on it, not beside it)
+const toScreen = ([x, y]) => page.evaluate(([x, y]) => LF.toScreen(x, y), [x, y]);
 async function touch(type, p) {
-  const s = toScreen(p);
+  const s = await toScreen(p);
   await cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: s.x, y: s.y, id: 1, radiusX: 6, radiusY: 6, force: 1 }] });
   return s;
 }
@@ -178,14 +183,15 @@ async function run(play, { shoot = null } = {}) {
       LF.step(sp / 30, 60);
       const el = document.getElementById('rec-finger');
       if (fing) { el.style.transform = `translate(${fing.x}px,${fing.y}px)`; el.style.opacity = 1; } else el.style.opacity = op;
-      return c ? (0, eval)('(' + c + ')')(LF.G, LF) : null;
+      const y = c ? (0, eval)('(' + c + ')')(LF.G, LF) : null;
+      return y == null ? null : LF.toScreen(200, y).y;   // the play's focus is an arena row: where it is on screen
     }, [play.focus ? play.focus.toString() : null, finger && finger.s, finger ? 1 : Math.max(0, fade / 5), speed]);
     speeds.push(speed);
     if (!finger && fade > 0) fade--;
-    focus.push(finger ? finger.p[1] : fy);
+    focus.push(finger ? finger.s.y : fy);
     if (cam) {
       const top = cam[Math.min(n, cam.length - 1)];
-      await page.screenshot({ path: path.join(shoot.dir, String(n).padStart(4, '0') + '.jpg'), type: 'jpeg', quality: 92, clip: { x: cv.x, y: cv.y + top * K, width: cv.w, height: WH * K } });
+      await page.screenshot({ path: path.join(shoot.dir, String(n).padStart(4, '0') + '.jpg'), type: 'jpeg', quality: 92, clip: { x: cv.x, y: top, width: cv.w, height: WP } });
     }
     n++;
   }
@@ -194,15 +200,15 @@ async function run(play, { shoot = null } = {}) {
   return { focus, speeds, log, ok, n };
 }
 
-// the camera: follows the focus with no lag (smoothed forward and back), its window kept inside the arena
-function camera(focus, ease = 0.09, hold = AH * 0.62) {   // ease: how much of the way the camera moves each frame
+// the camera: follows the focus (screen rows) with no lag (smoothed forward and back), its window kept inside VIEW; returns each frame's top
+function camera(focus, ease = 0.09, hold = VIEW.hold) {   // ease: how much of the way the camera moves each frame
   const f = focus.slice();
   let last = f.find(v => v != null) ?? hold;
   for (let i = 0; i < f.length; i++) { if (f[i] == null) f[i] = last; else last = f[i]; }
   const a = ease, s = f.slice();
   for (let i = 1; i < s.length; i++) s[i] = s[i - 1] + (s[i] - s[i - 1]) * a;
   for (let i = s.length - 2; i >= 0; i--) s[i] = s[i + 1] + (s[i] - s[i + 1]) * a;
-  return s.map(c => Math.min(AH - WH, Math.max(0, c - WH / 2)));
+  return s.map(c => Math.min(VIEW.hi - WP, Math.max(VIEW.lo, c - WP / 2)));
 }
 
 // ---------- every play ----------
