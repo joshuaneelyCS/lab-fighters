@@ -88,6 +88,8 @@ async function resultsHome(page) {
   await page.waitForTimeout(200);
   const navs = await page.evaluate(() => [...document.querySelectorAll('.nv')].map(b => b.dataset.go + (b.classList.contains('lk') ? ':locked' : '')));
   check('five sections on the bar, Sandbox, Shop and Social locked', navs.join() === 'sandbox:locked,build,home,shop:locked,social:locked', navs.join());
+  const pads = await page.evaluate(() => [...document.querySelectorAll('.nv')].filter(b => { const l = b.querySelector('.lkb'); return l && l.getBoundingClientRect().width > 0; }).map(b => b.dataset.go));
+  check('each locked section shows its padlock', pads.join() === 'sandbox,shop,social', pads.join());
   check('the robot opens nothing during training', await page.evaluate(() => document.getElementById('botTap').hidden));
   await page.evaluate(() => document.querySelector('.nv[data-go="shop"]').click());
   check('a locked section says why and stays shut', (await page.evaluate(() => LF.scr)) === 'home' && /Finish training/.test(await toastText(page)));
@@ -112,7 +114,7 @@ async function resultsHome(page) {
   const bk = await page.evaluate(() => { const t = () => document.querySelector('#resbar .tube.bk b').textContent, a = t(); LFProgress.dev.addBucks(12500); LFUI.refresh(); const b = t(), save = LFProgress.pro.bucks; LFProgress.dev.addBucks(-12500); LFUI.refresh();
     return { a, b, save, after: t(), icon: !!document.querySelector('#resbar .tube.bk use[href="#i-bucks"]'), shop: document.querySelector('#resbar .tube.bk').dataset.act }; });
   check('your Universal Bucks have their own tube on the Battle page (short when big), with a way into the Shop', bk.a === '0' && bk.b === '12.5K' && bk.save === 12500 && bk.after === '0' && bk.icon && bk.shop === 'shop', bk);
-  check('Sandbox and Shop unlocked, and the robot opens Rewards', await page.evaluate(() => ![...document.querySelectorAll('.nv')].some(b => b.classList.contains('lk')) && !document.getElementById('botTap').hidden));
+  check('Sandbox and Shop unlocked (no padlocks left), and the robot opens Rewards', await page.evaluate(() => ![...document.querySelectorAll('.nv')].some(b => b.classList.contains('lk') || b.querySelector('.lkb')?.getBoundingClientRect().width) && !document.getElementById('botTap').hidden));
   await reload(page);
   const again = await pro(page);
   check('after a reload: no second training reward, no second celebration', again.coins === 600 && !(await page.evaluate(() => !!document.getElementById('tdone'))) && (await page.evaluate(() => LF.scr)) === 'home');

@@ -56,7 +56,7 @@ html,body{background:#081f2a}
 #rematch{background:linear-gradient(#ffb36e,#ff7f2a 46%,#f2600c 54%,#de4c04);box-shadow:0 0 0 3px var(--ol),inset 0 2px 0 #ffe4c6,inset 0 -5px 0 #b33b02,0 6px 0 3px #04141bd6,0 14px 28px #ff6a1a4d;text-shadow:0 3px 0 #6b2300,1.5px 0 0 #6b2300,-1.5px 0 0 #6b2300,0 -1.5px 0 #6b2300}
 #rematch:active{box-shadow:0 0 0 3px var(--ol),inset 0 2px 0 #ffe4c6,inset 0 -3px 0 #b33b02,0 2px 0 3px #04141bd6}
 
-/* ---------- the bottom bar: the owner's glossy capsule, floating above the home indicator (css/progression.css) ---------- */
+/* ---------- the bottom bar: glass holograms over a pool of light (css/progression.css) ---------- */
 #nav{box-shadow:none}
 
 /* ---------- the battle (its bars, cooldown hexes and foe line have their own outlined look): a dark stage behind it,
