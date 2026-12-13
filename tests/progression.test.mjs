@@ -325,18 +325,18 @@ async function resultsHome(page) {
   const u = await page.evaluate(() => ({ lv: LF.ob.lvl.spear, na: LF.ob.mats.Na, cl: LF.ob.mats.Cl, copies: LF.upHave('spear'), coins: LFProgress.pro.coins }));
   check('upgrading spends the coins and two copies\' atoms (2 Na + 2 Cl)', did && u.lv === 2 && u.na === 3 && u.cl === 3 && u.copies === 3 && u.coins === 10, JSON.stringify(u));
   await page.evaluate(() => LF.closeSheet && LF.closeSheet());
-  // the Sandbox: every card for you, the cards the bot can play for it, and no knockouts
+  // the Sandbox: a ready arena with every card, and no knockouts
+  const sbFrom = await page.evaluate(() => ['build', 'home', 'shop', 'social'].includes(LF.scr) ? LF.scr : 'home');
   await page.evaluate(() => LF.showScr('sandbox'));
   await page.waitForTimeout(300);
   await shot(page, 'p14-sandbox');
-  check('the Sandbox lists every card for you and eight for the bot', await page.evaluate(() => document.querySelectorAll('#sbS [data-you]').length === LF.prog.HOST.CRAFT.length && document.querySelectorAll('#sbS [data-foe]').length === 8));
+  check('the Sandbox goes straight into its arena, its bar showing the bot and the cooldowns', await page.evaluate(() => LF.scr === 'arena' && !!LF.prog.SB && getComputedStyle(document.getElementById('sbBar')).display !== 'none'));
   const rp0 = (await pro(page)).rp;
-  await page.click('#sbS [data-go]'); await page.waitForTimeout(300);
   await page.evaluate(() => LF.prog.hurt('p', 9999)); await page.waitForTimeout(1600);
   const sbx = await page.evaluate(() => ({ scr: LF.scr, sb: !!LF.prog.SB, hp: LF.G.p.hp, phase: LF.G.phase, results: !!document.getElementById('res') }));
   check('a Sandbox battle: health refills at zero and nothing ends', sbx.scr === 'arena' && sbx.sb && sbx.hp > 0 && sbx.phase === 'play' && !sbx.results, JSON.stringify(sbx));
   await page.click('#homeB'); await page.waitForTimeout(400);
-  check('leaving it goes back to the Sandbox, with no RP won or lost', await page.evaluate(() => LF.scr === 'sandbox' && !LF.prog.SB) && (await pro(page)).rp === rp0);
+  check('leaving it goes back where you came from, with no RP won or lost', await page.evaluate(f => LF.scr === f && !LF.prog.SB, sbFrom) && (await pro(page)).rp === rp0);
   // the profile: a name that stays
   await page.evaluate(() => LF.showScr('home'));
   await page.waitForTimeout(300);

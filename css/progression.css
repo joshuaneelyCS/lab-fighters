@@ -438,34 +438,9 @@
 
 /* ---------- shop: its own file, css/shop.css ---------- */
 
-/* ---------- the Sandbox: your cards, the bot's cards and how sharp it is, then Start ---------- */
-.sb-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.sbc{position:relative;display:grid;justify-items:center;gap:4px;padding:10px 4px 9px;border:0;border-radius:16px;background:#f2f6f8;box-shadow:inset 0 0 0 1px #1c2a3110;color:#62737b;font:800 16px/1 'Barlow Condensed',system-ui,sans-serif;cursor:pointer;touch-action:manipulation;transition:transform .12s,box-shadow .15s,background .15s}
-.sbc:active:not(:disabled){transform:scale(.96)}
-.sbc .card-ic{width:48px;height:55px;filter:grayscale(.9) opacity(.45);transition:filter .15s}
-.sbc .gl{position:absolute;top:7px;left:7px;min-width:24px;height:24px;padding:0 5px;border-radius:8px;background:#fff;box-shadow:inset 0 0 0 1px #1c2a3114;font:800 16px/24px 'Barlow Condensed',system-ui,sans-serif;color:#41525a}
-.sbc .ok{position:absolute;top:7px;right:7px;display:none;place-items:center;width:22px;height:22px;border-radius:50%;background:#0fb2d8;color:#fff;box-shadow:0 0 0 2px #fff}
-.sbc .ok svg{width:14px;height:14px}
-.sbc[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:inset 0 0 0 2.5px #2fd0f0,0 0 0 3px #0fb2d81a,0 6px 14px #0a283714}
-.sbc[aria-pressed="true"] .card-ic{filter:none}
-.sbc[aria-pressed="true"] .ok{display:grid}
-.sb-grid.bot{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
-.sb-grid.bot .sbc{font-size:15px}
-.sb-grid.bot .card-ic{width:42px;height:48px}
-.sb-grid.bot .sbc .gl{top:5px;left:5px;min-width:20px;height:20px;font-size:14px;line-height:20px}
-.sb-grid.bot .sbc .ok{top:5px;right:5px;width:18px;height:18px}
-.sb-grid.dim{opacity:.4;pointer-events:none}
-.sb-sw{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:48px;padding:0 6px 0 14px;border:0;border-radius:14px;background:#f2f6f8;color:var(--ink);font:800 18px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.02em;cursor:pointer;touch-action:manipulation}
-.sb-sw i{position:relative;flex:none;width:52px;height:32px;border-radius:999px;background:#cfdbe0;transition:background .2s}
-.sb-sw i::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 5px #0a283733;transition:transform .2s cubic-bezier(.2,1.3,.4,1)}
-.sb-sw[aria-checked="true"] i{background:#1fbfe3}
-.sb-sw[aria-checked="true"] i::after{transform:translateX(20px)}
-.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;border-radius:15px;background:#e7eef1}
-.seg button{min-height:42px;border:0;border-radius:11px;background:none;color:#62737b;font:800 19px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.03em;cursor:pointer;touch-action:manipulation}
-.seg button[aria-pressed="true"]{background:#fff;color:var(--ink);box-shadow:0 2px 0 #c7d3d8,0 4px 10px #0a28371f}
-.sb-go{position:sticky;bottom:-16px;z-index:2;width:100%;min-height:62px;margin-top:14px;font-size:30px;letter-spacing:.08em}
-/* the Sandbox's Clear button in the arena */
-#sbClear{color:var(--ink)}
+/* ---------- the Sandbox: its page only shows as a swipe carries you into its arena; the arena's top bar is in index.html ---------- */
+.sb-peek{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;color:#ffffffd0;font:800 34px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;text-shadow:0 2px 0 #04141b}
+.sb-peek svg{width:84px;height:84px;filter:drop-shadow(0 3px 0 #04141b)}
 .deckrow{display:flex;flex-wrap:wrap;gap:6px}
 .deckrow span{display:inline-flex;align-items:center;gap:5px;padding:4px 9px 4px 4px;border-radius:999px;background:#eef4f6;font:800 14px/1 'Barlow Condensed',system-ui,sans-serif}
 .deckrow .card-ic{width:22px;height:25px}

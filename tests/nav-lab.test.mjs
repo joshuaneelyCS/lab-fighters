@@ -138,9 +138,9 @@ if (want(2)) {
   await swipe(t, 60, 420, 330, 410); await sleep(400); s = await state(t.page);
   check('three swipes right go Social → Shop → Battle → Lab', s.scr === 'build' && s.vis.join() === 'pgLab', s);
   await swipe(t, 60, 420, 330, 410); await sleep(400); s = await state(t.page);
-  check('one more reaches the Sandbox', s.scr === 'sandbox' && s.vis.join() === 'pgSb', s);
-  await swipe(t, 60, 420, 330, 410); await sleep(400); s = await state(t.page);
-  check('swiping past the first page just springs back', s.scr === 'sandbox' && s.vis.join() === 'pgSb' && await E(t.page, () => document.getElementById('pgSb').style.transform === ''), s);
+  check('one more goes straight into the Sandbox, a ready arena', s.scr === 'arena' && await E(t.page, () => !!LF.prog.SB), s);
+  await tap(t, '#homeB'); await sleep(400); s = await state(t.page);
+  check('and its Leave brings you back to the Lab, every page back in place', s.scr === 'build' && s.vis.join() === 'pgLab' && await E(t.page, () => !LF.prog.SB && [...document.querySelectorAll('#pages > .pg')].every(p => p.style.transform === '' && !p.classList.contains('peek'))), s);
   await tap(t, '.nv[data-go="build"]'); await sleep(400);
   await swipe(t, 250, 420, 200, 425, 500); await sleep(400);
   await t.page.waitForFunction(() => !document.getAnimations().some(a => a.playState === 'running' && /^pg/.test(a.effect?.target?.id || '')), null, { timeout: 2000 }).catch(() => {});   // headless draws the robot in software: the spring back can take a little longer
