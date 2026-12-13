@@ -435,7 +435,7 @@ if (want(7)) {
   await tap(t, '.nv[data-go="home"]'); await sleep(300);
   await tap(t, '.nv[data-go="social"]'); await sleep(400); await tap(t, '#socS [data-act="practice"]'); await sleep(300);
   const ban = await E(t.page, () => ({ text: document.getElementById('banner').innerText.replace(/\s+/g, ' ').trim(), go: document.getElementById('banner').classList.contains('go') }));
-  check('a battle starts with no title, card names or drawing hints over the arena', !ban.go && !/Lab Fighters|Bearer|W, aim|flick/.test(ban.text), ban);
+  check('a battle starts with no title, card names or drawing hints over the arena', !ban.go && !/Lab Fighters|Bad Chemistry|Bearer|W, aim|flick/.test(ban.text), ban);
   check('no errors (saves)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 

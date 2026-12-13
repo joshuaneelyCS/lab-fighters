@@ -150,8 +150,8 @@ LFUI.add('social', (() => {
   }
   function shareCode() {
     const code = S() && S().code; if (!code) return;
-    const url = U.H.site() + '?friend=' + code, text = `Add me in Lab Fighters: ${F().show(code)}`;
-    if (navigator.share) { navigator.share({title: 'Lab Fighters', text, url}).catch(() => {}); return; }
+    const url = U.H.site() + '?friend=' + code, text = `Add me in Bad Chemistry: ${F().show(code)}`;
+    if (navigator.share) { navigator.share({title: 'Bad Chemistry', text, url}).catch(() => {}); return; }
     try { navigator.clipboard.writeText(text + ' ' + url).then(() => U.H.toast('Copied'), () => U.H.toast(F().show(code))); } catch (err) { U.H.toast(F().show(code)); }
   }
   function refresh() { if (el && U.H.scr === 'social') render(); }

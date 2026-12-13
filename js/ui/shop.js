@@ -64,7 +64,7 @@ LFUI.add('shop', (() => {
     const vault = !packs.length ? '' : `<section class="sv" aria-label="Case bundles">${tw}
         <div class="sv-h"><h2>${U.ic('gift')}Case bundles</h2><span>More cases, more blueprints</span></div>
         <div class="sv-packs">${packs.map(packCard).join('')}</div>
-        ${m === 'web' ? '<p class="sv-note">Bundles are sold in the Lab Fighters iPhone app.</p>' : m === 'old' ? '<p class="sv-note">Update Lab Fighters in TestFlight to buy bundles.</p>' : m === 'dev' ? '<p class="sv-note">Developer tools: test purchases, no money.</p>' : ''}
+        ${m === 'web' ? '<p class="sv-note">Bundles are sold in the Bad Chemistry iPhone app.</p>' : m === 'old' ? '<p class="sv-note">Update the app in TestFlight to buy bundles.</p>' : m === 'dev' ? '<p class="sv-note">Developer tools: test purchases, no money.</p>' : ''}
       </section>`;
     const credits = !offers.length ? '' : `<section class="panel sp" id="shopCredits" aria-label="Credits for U-Bucks"><div class="sp-h"><h2>Credits</h2><span>${U.ic('bucks')}Bucks</span></div>
         <div class="cx-grid">${offers.map(offerCard).join('')}</div></section>`;
@@ -179,8 +179,8 @@ LFUI.add('shop', (() => {
     if (!it) return;
     const isB = !!it.bucks && !it.cases;          // U-Bucks, not cases
     const st = LFStore.state(id);
-    if (st === 'web') { H.sfx('deny'); return H.toast('Bundles are sold in the Lab Fighters iPhone app.'); }
-    if (st === 'old') { H.sfx('deny'); return H.toast('Update Lab Fighters in TestFlight to buy bundles.'); }
+    if (st === 'web') { H.sfx('deny'); return H.toast('Bundles are sold in the Bad Chemistry iPhone app.'); }
+    if (st === 'old') { H.sfx('deny'); return H.toast('Update the app in TestFlight to buy bundles.'); }
     if (st === 'loading') { LFStore.load(); return H.toast('Getting prices from the App Store…'); }
     if (st !== 'ok') { LFStore.load(true); H.sfx('deny'); return H.toast('The App Store isn\'t selling this right now. Try again in a little while.'); }
     if (LFStore.busy) return H.toast('Finishing your last purchase…');

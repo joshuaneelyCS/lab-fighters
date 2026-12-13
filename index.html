@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Lab Fighters</title>
+<title>Bad Chemistry</title>
 <meta name="claude:search" content="A one-thumb lab duel for phones on a white laboratory floor: draw ^ to make a Salt Ninja Star, a spinning three-bladed star of salt crystal (NaCl), then flick it at your opponent; draw an X for an Acid Crawler that eats a wall; swipe sideways to raise a Silica Wall (SiO2) that blocks stars until it breaks; draw a W for a Water Bearer (H2O), a cub of living water you swipe to send walking over walls, leaving puddles that neutralize acid; Every cast holds one of three shared cooldown slots. A short tutorial ends in a first chest of elements (sodium, chlorine, silicon, oxygen); craft card copies from them and spend copies to upgrade card levels in the Lab. Duel a bot, or a friend live from another phone. Arcade gesture-casting game, mobile canvas prototype.">
 <meta name="theme-color" content="#eef2f3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -576,7 +576,7 @@ body.tilt #arena{background:#e1e8eb;box-shadow:0 0 0 1px #c7d3d8,0 12px 30px #1c
 <link rel="stylesheet" href="css/avatar.css?v=1">
 </head>
 <body>
-<div id="boot" role="progressbar" aria-label="Loading Lab Fighters" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+<div id="boot" role="progressbar" aria-label="Loading Bad Chemistry" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
 <img id="btBlur" class="bt-blur" alt="">
 <div class="bt-art"><div class="bt-bar"><i id="btFill"></i></div>
 <script>
@@ -791,8 +791,8 @@ window.LOAD = (() => {
     <div class="pg pg-home" id="pgHome">
       <div class="hm-bg" aria-hidden="true"><img id="hmBg" alt=""><canvas id="hmBot" hidden></canvas></div>
       <button id="botTap" type="button" aria-label="Your rewards" hidden><span class="bt-gift" id="botGift" hidden><svg aria-hidden="true"><use href="#i-gift"/></svg><b id="botGiftN"></b></span></button>
-      <section id="home" class="scr" aria-label="Lab Fighters home">
-      <div class="hm-top"><div class="brand">Lab <i>Fighters</i></div><span class="chip" id="hmRec" hidden></span></div>
+      <section id="home" class="scr" aria-label="Bad Chemistry home">
+      <div class="hm-top"><div class="brand">Bad <i>Chemistry</i></div><span class="chip" id="hmRec" hidden></span></div>
       <div class="hm-mid">
         <h1 id="hmT">Training complete</h1>
         <p id="hmS"></p>
@@ -4279,7 +4279,7 @@ $('lnGo').addEventListener('click', () => {
   linkStart(!(joinCode && !LK.host));
 });
 $('lnName').addEventListener('keydown', e => { if (e.key === 'Enter') $('lnGo').click(); });
-$('lnShare').addEventListener('click', () => { navigator.share({title: 'Lab Fighters', text: myName + ' challenged you to a Lab Fighters duel', url: linkUrl()}).catch(() => {}); });
+$('lnShare').addEventListener('click', () => { navigator.share({title: 'Bad Chemistry', text: myName + ' challenged you to a Bad Chemistry duel', url: linkUrl()}).catch(() => {}); });
 $('lnCopy').addEventListener('click', () => {
   const ok = () => lnNote('Link copied. Send it to your friend; keep the game open.');
   try { navigator.clipboard.writeText(linkUrl()).then(ok, () => lnNote('Copy didn’t work: press and hold the link above to copy it.')); } catch (err) { lnNote('Press and hold the link above to copy it.'); }
