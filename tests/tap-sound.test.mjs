@@ -43,6 +43,17 @@ const touch = async (pts, holdMs = 0) => {   // a real finger: down at the first
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
   await cdp.detach(); await sleep(120);
 };
+// A quick flick: every point sent at once. touch() waits for the page to take each point before sending the next, so on a busy
+// computer its five-point swipe reached the page over a second and a half, and the game rightly heard a slow drag (silent).
+const flick = async pts => {
+  const cdp = await context.newCDPSession(page), at = p => ({ touchPoints: [{ x: p.x, y: p.y, id: 1 }] });
+  await Promise.all([{ type: 'touchStart', ...at(pts[0]) }, ...pts.slice(1).map(p => ({ type: 'touchMove', ...at(p) })), { type: 'touchEnd', touchPoints: [] }]
+    .map(e => cdp.send('Input.dispatchTouchEvent', e)));
+  await cdp.detach(); await sleep(120);
+};
+// The tap count once it reaches n: the sound starts on a 40 ms timer, which a busy computer can hold up past a fixed wait.
+// Read a moment later, so a second (wrong) one shows too.
+const tapsBy = async n => { await page.waitForFunction(n => LF.taps >= n, n, { timeout: 2000 }).catch(() => {}); await sleep(150); return taps(); };
 
 // ---------- 1. the sounds themselves ----------
 // The page decodes them at the rate the computer's speakers run at, and that changes: a Bluetooth headset in a call runs at
@@ -69,7 +80,8 @@ for (const k of ['tap', 'fight', 'go']) check(`${k}: starts at once, raised to f
 const fights = () => page.evaluate(() => LF.fights);
 let n0 = await taps();
 await touch([await box('#nav [data-go="build"]')]);   // the Lab
-check('a finger tapping a menu tab plays it once', await taps() === n0 + 1, { before: n0, after: await taps(), scr: await page.evaluate(() => LF.scr) });
+let n1 = await tapsBy(n0 + 1);
+check('a finger tapping a menu tab plays it once', n1 === n0 + 1, { before: n0, after: n1, scr: await page.evaluate(() => LF.scr) });
 n0 = await taps(); let f0 = await fights();
 await touch([await box('#nav [data-go="home"]')]);
 check('the Fight tab plays its own sound instead', await fights() === f0 + 1 && await taps() === n0 && await page.evaluate(() => LF.scr) === 'home', { taps: [n0, await taps()], fights: [f0, await fights()] });
@@ -88,20 +100,21 @@ await page.waitForFunction(() => !document.querySelector('#mm'), null, { timeout
 n0 = await taps();
 const shop = await box('#nav [data-go="shop"]');
 await page.mouse.click(shop.x, shop.y);
-await sleep(160);
-check('a mouse click on a button plays it once', await taps() === n0 + 1, { before: n0, after: await taps() });
+n1 = await tapsBy(n0 + 1);
+check('a mouse click on a button plays it once', n1 === n0 + 1, { before: n0, after: n1 });
 n0 = await taps();
 await touch([{ x: 60, y: 78 }]);   // the Shop's subtitle
-check('a tap on the screen away from any button plays it too', await taps() === n0 + 1, { before: n0, after: await taps() });
+n1 = await tapsBy(n0 + 1);
+check('a tap on the screen away from any button plays it too', n1 === n0 + 1, { before: n0, after: n1 });
 await page.evaluate(() => LF.showScr('shop')); await sleep(400);
 const notes = []; n0 = await taps();
-for (let i = 0; i < 8; i++) { await touch([{ x: 60 + i * 8, y: 45 }]); notes.push(await page.evaluate(() => LF.tapNote)); }   // the Shop's title: nothing to press
+for (let i = 0; i < 8; i++) { await touch([{ x: 60 + i * 8, y: 45 }]); await tapsBy(n0 + i + 1); notes.push(await page.evaluate(() => LF.tapNote)); }   // the Shop's title: nothing to press
 check('each tap is a different pitch from the one before', await taps() === n0 + 8 && notes.every((v, i) => i === 0 || v !== notes[i - 1]) && new Set(notes).size >= 3, { notes, taps: (await taps()) - n0 });
 await page.evaluate(() => LF.showScr('home')); await sleep(400);
 n0 = await taps();
-await touch([{ x: 300, y: 420 }, { x: 270, y: 420 }, { x: 230, y: 420 }, { x: 180, y: 422 }, { x: 120, y: 424 }]);
-await sleep(400);
-check('a swipe across the pages plays it once', await taps() === n0 + 1, { before: n0, after: await taps(), scr: await page.evaluate(() => LF.scr) });
+await flick([{ x: 300, y: 420 }, { x: 270, y: 420 }, { x: 230, y: 420 }, { x: 180, y: 422 }, { x: 120, y: 424 }]);
+n1 = await tapsBy(n0 + 1);
+check('a swipe across the pages plays it once', n1 === n0 + 1, { before: n0, after: n1, scr: await page.evaluate(() => LF.scr) });
 await page.evaluate(() => { LF.showScr('shop'); LFProgress.pro.coins = 0; LFUI.shop.render(); document.querySelector('#shopS [data-item="kit-salt"]').scrollIntoView({ block: 'center' }); });
 await sleep(400);
 n0 = await taps();
@@ -142,12 +155,13 @@ await page.evaluate(() => document.querySelector('.pf-snd').scrollIntoView({ blo
 await sleep(300);
 n0 = await taps();
 await touch([await box('.pf-snd')]);
-await sleep(100);
+n1 = await tapsBy(n0 + 1);
 const off = await page.evaluate(() => ({ saved: JSON.parse(localStorage.getItem('labfighters')).muted, pressed: document.querySelector('.pf-snd').getAttribute('aria-pressed') }));
-check('the profile\'s Sound switch turns sound off (its own tap still heard)', await taps() === n0 + 1 && off.saved === true && off.pressed === 'false', { before: n0, after: await taps(), off });
+check('the profile\'s Sound switch turns sound off (its own tap still heard)', n1 === n0 + 1 && off.saved === true && off.pressed === 'false', { before: n0, after: n1, off });
 n0 = await taps();
 await touch([{ x: 60, y: 300 }]);
-await touch([{ x: 300, y: 420 }, { x: 240, y: 420 }, { x: 160, y: 422 }]);
+await flick([{ x: 300, y: 420 }, { x: 240, y: 420 }, { x: 160, y: 422 }]);   // quick, so it's silent for being off, not for being slow
+await sleep(300);
 check('with sound turned off, taps and swipes are silent', await taps() === n0, { before: n0, after: await taps() });
 await touch([await box('.pf-snd')]);
 await sleep(100);
