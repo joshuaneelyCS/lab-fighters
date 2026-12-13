@@ -126,14 +126,29 @@ async function open(query = '', viewport = { width: 440, height: 876 }) {
     LF.step(2.5);
     const f0 = document.getElementById('cv0'), f3 = document.getElementById('cv3'), g = f0.getContext('2d'), P = LF.toScreen(60, H * 0.45), d = window.devicePixelRatio || 1;   // a plain tile, off the middle line and clear of the cards
     const px = Array.from(g.getImageData(Math.round(P.x * d), Math.round(P.y * d), 1, 1).data), i = LFArena3D.info();
-    return { more: i.programs - p0, floorPic: i.floorPic, under: !!(f0 && f3 && f0.compareDocumentPosition(f3) & Node.DOCUMENT_POSITION_FOLLOWING), size: [f0.width, f0.height, f3.width, f3.height], px, live: i.live };
+    const S = LF.toScreen(12, H * 0.06), splash = Array.from(g.getImageData(Math.round(S.x * d), Math.round(S.y * d), 1, 1).data);   // the painted arena's green splash, in the far left corner
+    return { more: i.programs - p0, floorPic: i.floorPic, under: !!(f0 && f3 && f0.compareDocumentPosition(f3) & Node.DOCUMENT_POSITION_FOLLOWING), size: [f0.width, f0.height, f3.width, f3.height], px, splash, pic: LF.arenaPic, live: i.live };
   });
   check('a match with every card in it builds no new shaders, bar the odd shadow one (none of them is built mid-match)', r.more <= 1, r);
   check('the floor is drawn on its own 2D canvas under the 3D one, the same size, and the 3D floor has no picture to upload', r.under && !r.floorPic && r.size[0] === r.size[2] && r.size[1] === r.size[3], r);
-  check('...and it shows the board: a light tile, as the floor is drawn', r.px[3] === 255 && r.px[0] > 200 && r.px[1] > 200 && r.px[2] > 200, r.px);
+  check('...and it shows the board: a light tile, as the floor is drawn', r.px[3] === 255 && r.px[0] > 170 && r.px[1] > 170 && r.px[2] > 170, r.px);
+  check('the floor is the owner\'s painted arena: its green splash is in the far left corner', r.pic && r.splash[1] > r.splash[0] + 25 && r.splash[1] > r.splash[2] + 25, { pic: r.pic, splash: r.splash });
   const pf = await E(async () => { await new Promise(ok => { let n = 0; const f = () => ++n < 30 ? requestAnimationFrame(f) : ok(); requestAnimationFrame(f); }); return LF.perf.sum(); });
   check('the frame timer counts frames and times each stage of the 3D frame (floor, things, 3D, overlay)', pf.frames >= 20 && pf.fps > 0 && ['floor', 'things', 'gl', 'over'].every(k => pf.stages[k] && pf.stages[k].avg >= 0), { frames: pf.frames, fps: pf.fps, stages: pf.stages });
   await E(() => LF.perf.set(false));
+  // the window's light: what stands in its sunny patches on the floor is lit brighter by them, what stands in the shade is not
+  const sun = await E(() => {
+    LF.reset(4, true); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; LF.G.gate = 0;
+    const G = LF.G, H = LF.H, free = () => { G.p.slots = G.p.slots.map(() => null); G.b.slots = G.b.slots.map(() => null); };
+    const put = (s, k, x, y) => { free(); LF.cast(s, k, x, H * y); LF.step(0.2); };
+    put('b', 'hand', 75, 0.2); put('b', 'hand', 300, 0.3); LF.step(0.6);
+    const d = window.devicePixelRatio || 1, hands = G.hands.filter(h => h.own === 'b').map(h => [Math.round(h.x), Math.round(h.y)]), w = Math.round(40 * d);
+    const grab = () => hands.map(([x, y]) => { const p = LF.toScreen(x, y + 14); return LF.pixels(Math.round(p.x * d - w / 2), Math.round(p.y * d - w / 2), w, w); });
+    const on = grab(), k = LFArena3D.sunK; LFArena3D.sunK = 0; const off = grab(); LFArena3D.sunK = k;
+    const brighter = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (a[i] + a[i + 1] + a[i + 2] - b[i] - b[i + 1] - b[i + 2] > 24) n++; return n; };
+    return { hands, sunny: brighter(on[0], off[0]), shade: brighter(on[1], off[1]), k };
+  });
+  check('a rubber hand in the window\'s sunny patch is lit brighter by it, one in the shade is not', sun.k > 0 && sun.sunny > 40 && sun.shade === 0, sun);
   check('no page errors', errors.length === 0, errors.join(' | '));
   await context.close();
 }

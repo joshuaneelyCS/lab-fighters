@@ -3,7 +3,8 @@
 // The game itself stays on its flat board (x across, y down the board toward your end, z up off the floor). Here that board lies on
 // the floor of a three.js scene: board x is the scene's x, board z (up) its y, board y its z. The board's flat drawings (ink, marks,
 // pools, what's whose) are the floor's own picture, so they lie on it in true perspective; everything that stands on the floor or
-// flies over it is its own 3D model, placed where the board says, lit by one sun that casts real shadows, and in front of or behind
+// flies over it is its own 3D model, placed where the board says, lit by one light that casts real shadows (the sun through a window
+// off the left wall, see LIT), and in front of or behind
 // the others as it really is. The camera is js/camera.js's own (the same eye, angle and lens), so what's drawn, where a touch lands
 // and where the game's tags float all agree; changing the view is only ever changing that camera.
 //
@@ -13,29 +14,85 @@
 //   LFArena3D.start(canvas, models)   models: {name: base64 GLB, ..., crawlerRig: {...}} (js/arena-models.js); resolves when ready
 //   LFArena3D.draw(frame)             frame: {cam (js/camera.js, a perspective one), px: [w, h] canvas pixels,
 //                                       floor: {cv, x, y, w, h} the floor's picture and the board rect it covers,
-//                                       bg: {cv, key} or null, a picture behind it all (the chamber), things: [thing, ...]}
+//                                       bg: {cv, key} or null, a picture behind it all (the chamber), things: [thing, ...],
+//                                       light: {lamp: [x, y, z up] where the window's light comes from (board units), board: [W, H]}}
+//   LFArena3D.lightMask(img)          the map of the sunny patches on the board's floor (white in full sun), once
 //   thing: {key (anything, the same object each frame), m: model name, x, y, z, yaw (radians, clockwise seen from above, 0 = facing
 //           up the board), pitch (its front tipped up), roll (leaning to its right), s: scale (board units per model unit) or
 //           sc: [sx, sy, sz] (across, up, front to back), pose: the rig's own, tint: [r, g, b, a] (its colour drawn toward rgb by a),
 //           glow: [r, g, b] added light, light: how bright its own lights are (1 as made), seam: how bright its glowing parts are,
 //           alpha: 0-1}
 //   Some things are made here rather than loaded: an arm (a rubber hand's stretchy arm: pts, its curve's four control points in
-//   board units [x, y, z], and r, its thickness), a socket (the metal ring it comes out of) and the gate (the striped wall across
+//   board units [x, y, z], and r, its thickness), a socket (the metal ring it comes out of), a cap (the round of floor a rubber
+//   hand pops off as it comes up: x, y, z its middle, yaw, pitch its tumble, s, top: a canvas of the floor's picture its top shows,
+//   topKey changing when it does) and the gate (the striped wall across
 //   the middle as a match starts: x, y the middle of its foot's front edge, w, h, d its size, face and top: canvases its front and
 //   top show (the game paints them; faceKey changes when the face does), lamp: [r, g, b] its warning lamps, alpha).
 import {
   WebGLRenderer, Scene, Camera, Object3D, Box3, Mesh, PlaneGeometry, MeshBasicMaterial, ShadowMaterial, CanvasTexture,
-  DirectionalLight, HemisphereLight, PMREMGenerator, Matrix4, Vector3, Quaternion, Color, SRGBColorSpace, LinearFilter,
-  ClampToEdgeWrapping, NeutralToneMapping, PCFShadowMap, DoubleSide, FrontSide, BufferGeometry, BufferAttribute,
-  MeshStandardMaterial, CylinderGeometry, TorusGeometry, Group, BoxGeometry, SphereGeometry
+  SpotLight, HemisphereLight, PMREMGenerator, DataTexture, Texture, Vector2, NoColorSpace, Matrix4, Vector3, Quaternion, Color, SRGBColorSpace, LinearFilter,
+  ClampToEdgeWrapping, NeutralToneMapping, PCFShadowMap, DoubleSide, FrontSide, BackSide, BufferGeometry, BufferAttribute,
+  MeshStandardMaterial, MeshPhysicalMaterial, CylinderGeometry, TorusGeometry, Group, BoxGeometry, SphereGeometry, ShaderChunk
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 
-const SUN = new Vector3(-0.3, 1, -0.4).normalize();   // toward the sun: shadows fall down the board and to the right, as the game's always have
+// The light: the sun through a window off the left wall (the painted arena's sunny patches, js: ARENAPIC.lamp and .light). It
+// shines from one spot, LIT.lamp (x across, up, z down the board), so every shadow falls straight away from it, as the window's
+// bars do in the painting. And what passes through the sunny patches on the floor is lit warmer and brighter: each point of a
+// model is followed along the light's way down to the floor, and the map of the patches (LIT.mask, over the board, LIT.board
+// long) says how much sun falls there. Shadows are a little darker in the patches, where they block more light.
+const LIT = { mask: { value: null }, lamp: { value: new Vector3(-200, 650, 300) }, board: { value: new Vector2(400, 800) }, k: { value: 0.7 } };
+const SUNLIT = /* glsl */`
+uniform sampler2D uLfMask; uniform vec3 uLfLamp; uniform vec2 uLfBoard; uniform float uLfK;
+varying vec3 vLfW;
+float lfSun(vec2 f) {                 // how much sun falls on the floor at f (board units)
+  vec2 uv = f / uLfBoard;
+  if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return 0.0;
+  return texture2D(uLfMask, uv).r;
+}
+float lfPatch(vec3 p) {               // the sun on p: where the light through p lands on the floor
+  vec3 d = p - uLfLamp;
+  if (d.y > -0.01) return 0.0;
+  return lfSun((uLfLamp + d * (uLfLamp.y / -d.y)).xz);
+}
+`;
+const WORLD_VERT = /* glsl */`
+{ vec4 lw = vec4(transformed, 1.0);
+#ifdef USE_BATCHING
+  lw = batchingMatrix * lw;
+#endif
+#ifdef USE_INSTANCING
+  lw = instanceMatrix * lw;
+#endif
+  vLfW = (modelMatrix * lw).xyz; }`;
+const LITSET = new WeakSet();
+function lit(m) {                     // a model's material, lit by the window's sunny patches too (wrapping whatever it already does to its shaders)
+  if (!m || !m.isMeshStandardMaterial || LITSET.has(m)) return m;
+  LITSET.add(m);
+  const prev = m.onBeforeCompile, key = m.customProgramCacheKey();
+  m.onBeforeCompile = (sh, r) => {
+    prev.call(m, sh, r);
+    Object.assign(sh.uniforms, { uLfMask: LIT.mask, uLfLamp: LIT.lamp, uLfBoard: LIT.board, uLfK: LIT.k });
+    sh.vertexShader = 'varying vec3 vLfW;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>' + WORLD_VERT);
+    sh.fragmentShader = SUNLIT + sh.fragmentShader.replace('#include <opaque_fragment>', `{
+  vec3 lv = normalize((viewMatrix * vec4(uLfLamp - vLfW, 0.0)).xyz);   // the faces turned toward the window catch most of it
+  outgoingLight *= 1.0 + uLfK * lfPatch(vLfW) * (0.3 + 0.7 * max(dot(normal, lv), 0.0)) * vec3(1.0, 0.9, 0.76);
+}
+#include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = () => key + '|sunlit';
+  return m;
+}
+const litAll = root => root.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(lit); });
 const RIG_UNIT = new Matrix4().set(1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1);   // a rig's own axes (x right, y forward, z up) to the scene's
 const RIG_UNIT_INV = RIG_UNIT.clone().invert();
+// colour that pops: every model's colour made richer after it is lit and toned (its saturation raised; greys stay grey)
+const POP = 1.3;
+ShaderChunk.tonemapping_fragment += `
+{ float lf_l = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722)); gl_FragColor.rgb = max(vec3(0.0), mix(vec3(lf_l), gl_FragColor.rgb, ${POP.toFixed(2)})); }`;
+const TIME = { value: 0 };             // seconds, for what twinkles (the salt star's glints)
 
 let R = null, env = null, err = null, ready = false;
 const scene = new Scene(), eye = new Camera();
@@ -62,16 +119,23 @@ function build() {
   shade = new Mesh(new PlaneGeometry(1, 1), new ShadowMaterial({ color: 0x1c2a31, opacity: 0.3, depthWrite: false }));
   shade.rotation.x = -Math.PI / 2; shade.position.y = 0.05; shade.receiveShadow = true; shade.renderOrder = -1;
   shade.material.polygonOffset = true; shade.material.polygonOffsetFactor = -1; shade.material.polygonOffsetUnits = -1;
+  shade.material.onBeforeCompile = sh => {   // a shadow in the sun's patches blocks more light: darker there
+    Object.assign(sh.uniforms, { uLfMask: LIT.mask, uLfLamp: LIT.lamp, uLfBoard: LIT.board, uLfK: LIT.k });
+    sh.vertexShader = 'varying vec3 vLfW;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>' + WORLD_VERT);
+    sh.fragmentShader = SUNLIT + sh.fragmentShader.replace('opacity * ( 1.0 - getShadowMask() )', 'opacity * (0.8 + 1.1 * uLfK * lfSun(vLfW.xz)) * ( 1.0 - getShadowMask() )');
+  };
+  shade.material.customProgramCacheKey = () => 'shade|sunlit';
   scene.add(floor, shade);
-  scene.add(new HemisphereLight(0xffffff, 0x7d878e, 0.85));
-  sun = new DirectionalLight(0xfff8ee, 1.75);
+  scene.add(new HemisphereLight(0xf2f7ff, 0x8a8078, 0.72));   // less flat fill and a stronger sun than the first look: each model's shape reads, its colour stays deep
+  sun = new SpotLight(0xfff6ea, 2.3, 0, 1, 0, 0);   // the window's light (decay 0: as bright all over the board as a sun)
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
-  const sc = sun.shadow.camera; sc.left = -700; sc.right = 700; sc.top = 700; sc.bottom = -700; sc.near = 10; sc.far = 3000;
+  sun.shadow.camera.near = 100; sun.shadow.camera.far = 3000;
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6; sun.shadow.radius = 2.5;
   scene.add(sun, sun.target);
+  LIT.mask.value = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); LIT.mask.value.needsUpdate = true;   // no sunny patches until the map comes
   env = new PMREMGenerator(R).fromScene(new RoomEnvironment(), 0.04).texture;   // soft reflections of a bright room, for the painted models
-  scene.environment = env; scene.environmentIntensity = 0.4;
+  scene.environment = env; scene.environmentIntensity = 0.85;   // and brighter reflections: glossy things shine
 }
 
 function b64(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
@@ -79,7 +143,7 @@ function b64(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 
 async function start(canvas, models) {
   try {
     R = new WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
-    R.setPixelRatio(1); R.outputColorSpace = SRGBColorSpace; R.toneMapping = NeutralToneMapping;   // the models' highlights roll off instead of burning white (the floor is left exactly as drawn)
+    R.setPixelRatio(1); R.outputColorSpace = SRGBColorSpace; R.toneMapping = NeutralToneMapping; R.toneMappingExposure = 1.1;   // a touch brighter; the models' highlights roll off instead of burning white (the floor is left exactly as drawn)
     R.shadowMap.enabled = true; R.shadowMap.type = PCFShadowMap;
     R.setClearColor(0x000000, 0);
     build();
@@ -92,8 +156,9 @@ async function start(canvas, models) {
   } catch (e) { err = e; ready = false; throw e; }
 }
 
-function prepare(name, root) {        // a model as loaded: cast and catch shadows; the crawler's glow seam made to light up
+function prepare(name, root) {        // a model as loaded: cast and catch shadows; the crawler's glow seam made to light up; its surface's look
   let top = null;
+  const edged = [];
   root.updateMatrixWorld(true);
   const box = new Box3().setFromObject(root), size = box.getSize(new Vector3());
   root.traverse(o => {
@@ -126,18 +191,23 @@ function prepare(name, root) {        // a model as loaded: cast and catch shado
       };
       m.customProgramCacheKey = () => 'seam';
     }
+    if (LOOK[name]) o.material = LOOK[name](o.material);
+    if (EDGE[name]) edged.push(o);
   });
+  for (const o of edged) o.add(outline(o.geometry, EDGE[name]));
   return { root, size: [size.x, size.y, size.z], top };
 }
 
 function instance(name, add = true) {   // a copy of a model of its own (its own materials, so it can be tinted or fade alone)
-  if (MADE[name]) { const root = MADE[name].make(), hold = new Object3D(); hold.add(root); if (add) scene.add(hold); return { name, hold, root, mats: [], seen: 0, made: MADE[name] }; }
+  if (MADE[name]) { const root = MADE[name].make(), hold = new Object3D(); litAll(root); hold.add(root); if (add) scene.add(hold); return { name, hold, root, mats: [], seen: 0, made: MADE[name] }; }
   const t = tpl[name]; if (!t) return null;
   const root = cloneSkinned(t.root), mats = [];
   root.traverse(o => {
     if (!o.isMesh) return;
     const m0 = o.material, m = m0.clone();
-    if (m0.userData.seam !== undefined || o.geometry.attributes._em) { m.onBeforeCompile = m0.onBeforeCompile; m.customProgramCacheKey = m0.customProgramCacheKey; m.userData = { seam: { value: new Color(0, 0, 0) } }; }
+    m.onBeforeCompile = m0.onBeforeCompile; m.customProgramCacheKey = m0.customProgramCacheKey;   // (a clone loses its shader's changes: the crawler's seam, the jelly, the crystal)
+    if (m0.userData.seam !== undefined || o.geometry.attributes._em) m.userData = { seam: { value: new Color(0, 0, 0) } };
+    lit(m);
     o.material = m; mats.push({ m, color: m.color.clone(), emissive: m.emissive ? m.emissive.clone() : null, ei: m.emissiveIntensity == null ? 1 : m.emissiveIntensity, tr: m.transparent, op: m.opacity });
   });
   const hold = new Object3D(); hold.add(root);
@@ -176,6 +246,7 @@ async function warm() {
       keep.push(I);
       const U = I.root.userData || {};
       if (U.face) U.face.map = U.top.map = texFor(tiny, null);   // the striped gate: its pictures, as in a match
+      else if (U.top) U.top.map = texFor(tiny, null);            // a hand's floor cap: its picture
       const mats = new Set();
       I.hold.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) mats.add(m); });
       for (const m of mats) for (const k of ['map', 'emissiveMap', 'metalnessMap', 'roughnessMap', 'normalMap', 'aoMap', 'alphaMap']) if (m[k] && m[k].isTexture) R.initTexture(m[k]);
@@ -274,7 +345,7 @@ function handPose(inst, p) {
 
 const POSE = { crawler: crawlerPose, bomb: bombPose, hand: handPose };
 
-// ---------------------------------------------------------------- things made here: the rubber hand's arm and socket
+// ---------------------------------------------------------------- things made here: the rubber hand's arm, socket and floor cap
 const ARM_N = 20, ARM_M = 10;           // lengthwise and round
 const MADE = {
   arm: {
@@ -287,7 +358,7 @@ const MADE = {
         idx.push(a, b, a + 1, b, b + 1, a + 1);
       }
       g.setIndex(idx);
-      const mesh = new Mesh(g, new MeshStandardMaterial({ color: new Color().setRGB(0.94, 0.54, 0.19, SRGBColorSpace), roughness: 0.36 }));
+      const mesh = new Mesh(g, rubber(new MeshStandardMaterial({ color: new Color().setRGB(0.97, 0.58, 0.12, SRGBColorSpace) })));
       mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
       return mesh;
     },
@@ -322,6 +393,20 @@ const MADE = {
       return grp;
     },
   },
+  cap: {
+    make() {                        // a round of the floor, 10 across and 2.4 thick: its top the floor's own picture (given), its cut edge and underside bare
+      const edge = new MeshStandardMaterial({ color: new Color().setRGB(0.74, 0.77, 0.8, SRGBColorSpace), roughness: 0.85 });
+      const top = new MeshStandardMaterial({ roughness: 0.5 }), under = new MeshStandardMaterial({ color: new Color().setRGB(0.42, 0.45, 0.49, SRGBColorSpace), roughness: 0.9 });
+      const m = new Mesh(new CylinderGeometry(10, 10, 2.4, 32), [edge, top, under]);   // (a cylinder's top lays its picture's across along its own z, and up along its x)
+      m.castShadow = m.receiveShadow = true; m.userData = { top };
+      return m;
+    },
+    pose(I, t) {
+      I.hold.position.set(t.x, t.z || 0, t.y); I.hold.rotation.set(t.pitch || 0, -(t.yaw || 0), 0, 'YXZ'); I.hold.scale.setScalar(Math.max(0.001, t.s == null ? 1 : t.s));
+      const U = I.root.userData;
+      if (t.top && I.topKey !== t.topKey) { U.top.map = texFor(t.top, U.top.map); U.top.needsUpdate = true; I.topKey = t.topKey; }   // its picture goes up to the GPU once
+    },
+  },
 };
 MADE.gate = {
   make() {
@@ -347,7 +432,100 @@ MADE.gate = {
     for (const m of [U.face, U.top, U.dark, U.steel]) { m.transparent = a < 1; m.opacity = a; }
   },
 };
-const SEAM = { crawler: [0.55, 0.95, 0.12], bear: [0.5, 0.88, 1.0] };   // the colour each model's glowing parts glow
+const SEAM = { crawler: [0.55, 0.95, 0.12], bear: [0.5, 0.88, 1.0] };
+
+// ---------------------------------------------------------------- how each model's surface looks (over what its GLB says)
+// glossy, deep colours that pop: a lacquered rubber hand that glows a little through, a salt star of shining crystal facets
+// that glint, a jelly bear that shines. A colour multiplier ([r, g, b], linear) deepens a painted colour.
+function physical(m, o) {             // the same model drawn with three's physical surface (a clear coat, a thin film's rainbow)
+  const p = new MeshPhysicalMaterial({ vertexColors: m.vertexColors, map: m.map, color: m.color.clone(), roughness: m.roughness, metalness: m.metalness,
+    emissive: m.emissive ? m.emissive.clone() : new Color(0, 0, 0), emissiveMap: m.emissiveMap, normalMap: m.normalMap, side: m.side, name: m.name });
+  return Object.assign(p, o);
+}
+function rubber(m) {                  // the Rubber Hand (and its arm): bright orange rubber, lacquer-glossy, light glowing through its edges
+  const p = physical(m, { roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.12, envMapIntensity: 1.1, sheen: 0.6, sheenRoughness: 0.35 });
+  p.color.multiply(new Color(1, 0.72, 0.4));
+  p.sheenColor.setRGB(1, 0.62, 0.25, SRGBColorSpace);
+  p.emissive.setRGB(0.95, 0.28, 0.02, SRGBColorSpace); p.emissiveIntensity = 0.16;   // light through the rubber: its shaded side stays orange, never brown
+  p.onBeforeCompile = sh => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+totalEmissiveRadiance += vec3(1.0, 0.42, 0.04) * pow(1.0 - abs(dot(normalize(normal), normalize(vViewPosition))), 2.5) * 0.45;`);
+  };
+  p.customProgramCacheKey = () => 'rubber';
+  return p;
+}
+const CHUNK = 4;                      // the salt star's crystal chunks: this many across one unit of its model
+function crystal(m) {                 // the Salt Ninja Star: clear white salt crystal. Its many small flat facets each sit at their own slant and
+                                      // shade a little lighter or darker, so as it spins they catch the sun and flash white; a bright rim where it
+                                      // turns away, a faint rainbow sheen on its faces, and a cool pale grey only deep in its creases
+  const p = physical(m, { roughness: 0.07, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 0.6, flatShading: true,
+    iridescence: 0.3, iridescenceIOR: 1.3, iridescenceThicknessRange: [200, 400] });
+  p.emissive.setRGB(0.9, 0.95, 1.0, SRGBColorSpace); p.emissiveIntensity = 0.05;   // glows a little from within: white, never grey
+  p.onBeforeCompile = sh => {
+    sh.uniforms.uTime = TIME;
+    sh.vertexShader = 'varying vec3 vSalt;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSalt = position;');
+    sh.fragmentShader = `uniform float uTime;
+varying vec3 vSalt;
+vec3 lfHash3(vec3 p) { return fract(sin(vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6)))) * 43758.5453); }
+vec3 lfChunk(vec3 p, out float seam) {   // which crystal chunk this point is in (cells of irregular shape round scattered points), and how near its edge
+  vec3 ip = floor(p), fp = fract(p), id = ip; float f1 = 8.0, f2 = 8.0;
+  for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec3 g = vec3(float(x), float(y), float(z)), r = g + lfHash3(ip + g) - fp; float d = dot(r, r);
+    if (d < f1) { f2 = f1; f1 = d; id = ip + g; } else if (d < f2) f2 = d;
+  }
+  float e = sqrt(f2) - sqrt(f1); seam = 1.0 - smoothstep(0.0, max(fwidth(e) * 1.5, 0.02), e);
+  return id;
+}
+` + sh.fragmentShader
+      .replace('#include <color_fragment>', `#include <color_fragment>
+float lfSeam; vec3 lfJ = lfHash3(lfChunk(vSalt * ${CHUNK.toFixed(2)}, lfSeam) * 1.37 + 3.1);   // fixed to the star: the chunks turn with it
+float lfOpen = smoothstep(0.2, 0.75, dot(diffuseColor.rgb, vec3(0.333)));
+diffuseColor.rgb = mix(vec3(0.3, 0.32, 0.36), vec3(0.56, 0.58, 0.61), lfOpen) * (0.8 + 0.35 * lfJ.z) * (1.0 - 0.3 * lfSeam);`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+normal = normalize(normal + (lfJ - 0.5) * 1.1);`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+vec3 lfV = normalize(vViewPosition);
+vec3 lfR = inverseTransformDirection(reflect(-lfV, normal), viewMatrix);   // what it mirrors, as glass does: bright sky above, a dim room round the horizon, a window of light
+float lfSky = smoothstep(-0.15, 0.85, lfR.y);
+vec3 lfEnv = mix(vec3(0.16, 0.18, 0.22), vec3(0.95, 0.97, 1.0), lfSky) + vec3(1.4) * smoothstep(0.92, 0.985, dot(lfR, normalize(vec3(-0.45, 0.8, 0.4))));
+totalEmissiveRadiance += (lfEnv * (0.4 + 0.6 * pow(1.0 - max(dot(normal, lfV), 0.0), 2.0)) * 0.75 * lfOpen + lfEnv * 0.2 * (1.0 - lfOpen)) * (1.0 - 0.5 * lfSeam);
+totalEmissiveRadiance += vec3(0.95, 0.98, 1.0) * pow(1.0 - abs(dot(normalize(nonPerturbedNormal), lfV)), 3.0) * 0.45;   // the bright rim
+#if NUM_SPOT_LIGHTS > 0
+float lfSp = pow(max(0.0, dot(reflect(-lfV, normal), normalize(spotLights[0].position + vViewPosition))), 70.0);   // a facet turned to mirror the window's light into the eye flashes
+totalEmissiveRadiance += vec3(1.0) * lfSp * 2.4;
+#endif
+float lfH = fract(lfJ.x * 17.0 + lfJ.y * 31.0);
+float lfTw = pow(max(0.0, sin(uTime * (2.0 + 3.0 * lfH) + lfH * 40.0)), 16.0);   // and now and then one twinkles of its own
+totalEmissiveRadiance += vec3(1.0) * step(0.65, lfH) * lfTw * 2.4;`);
+  };
+  p.customProgramCacheKey = () => 'salt';
+  return p;
+}
+// a dark outline round a model, the same width on screen whatever its size (its surface drawn again from inside, pushed out
+// sideways on screen), so a pale one stands out on a pale floor as in a cartoon: EDGE[name] = [r, g, b] (not for the skinned and
+// shape-changing crawler and hand)
+const EDGE = {};                      // none for now: the owner asked for the outlines off (2026-12-13); e.g. { star: [0.04, 0.18, 0.52] }
+const EDGE_PX = { value: 3 }, EDGE_RES = { value: new Vector3(1, 1, 0) };   // its width (canvas pixels) and the canvas's size, set as each frame is drawn
+function outline(geo, [r, g, b]) {
+  const m = new MeshBasicMaterial({ color: new Color().setRGB(r, g, b, SRGBColorSpace), side: BackSide });
+  m.onBeforeCompile = sh => {
+    sh.uniforms.uEdge = EDGE_PX; sh.uniforms.uRes = EDGE_RES;
+    sh.vertexShader = 'uniform float uEdge;\nuniform vec3 uRes;\n' + sh.vertexShader.replace('#include <project_vertex>', `#include <project_vertex>
+vec4 lfN = projectionMatrix * vec4(normalize(normalMatrix * normal), 0.0);
+vec2 lfD = lfN.xy; float lfL = length(lfD);
+if (lfL > 1e-5) gl_Position.xy += lfD / lfL * uEdge * 2.0 / uRes.xy * gl_Position.w;`);
+  };
+  m.customProgramCacheKey = () => 'edge';
+  const o = new Mesh(geo, m); o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false; o.name = 'edge';
+  return o;
+}
+const LOOK = {
+  hand: rubber,
+  star: crystal,
+  bear: m => Object.assign(m, { roughness: 0.06, envMapIntensity: 1.5 }),
+  crawler: m => { m.color.multiply(new Color(0.9, 1.05, 0.75)); return Object.assign(m, { roughness: Math.min(m.roughness, 0.38), envMapIntensity: 1.2 }); },
+  ridge: m => { m.color.multiply(new Color(1.04, 0.98, 0.86)); return m; },
+};   // the colour each model's glowing parts glow
 
 // ---------------------------------------------------------------- the camera: js/camera.js's own
 const _ax = new Vector3(), _ay = new Vector3(), _az = new Vector3(), _mid = new Vector3(), _aim = new Matrix4();   // reused every frame (no garbage to collect mid-match)
@@ -358,8 +536,21 @@ function aim(c) {
   const dist = Math.hypot(P.x - c.W / 2, P.y - c.H / 2, P.z), n = dist * 0.2, f = dist * 3, F = c.F;
   eye.projectionMatrix.makePerspective(-n * c.cx / F, n * (c.cw - c.cx) / F, n * c.cy / F, n * (c.cy - c.ch) / F, n, f);
   eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
-  const mid = _mid.set(c.W / 2, 0, c.H / 2);                         // the sun's shadow box, round the board
-  sun.target.position.copy(mid); sun.position.copy(mid).addScaledVector(SUN, 1500); sun.target.updateMatrixWorld(); sun.updateMatrixWorld();
+}
+const _lt = new Vector3(), _lc = new Vector3();
+function lamp(fl) {                   // the window's light where LIT.lamp has it, aimed at the middle of the floor fl, its cone just round all of it
+  const L = LIT.lamp.value, mid = _mid.set(fl.x + fl.w / 2, 0, fl.y + fl.h / 2), dir = _lt.copy(mid).sub(L).normalize();
+  let a = 0;
+  for (const x of [fl.x, fl.x + fl.w]) for (const z of [fl.y, fl.y + fl.h]) for (const y of [0, 60]) a = Math.max(a, dir.angleTo(_lc.set(x, y, z).sub(L)));
+  sun.position.copy(L); sun.target.position.copy(mid); sun.angle = Math.min(1.45, a + 0.04);
+  sun.target.updateMatrixWorld(); sun.updateMatrixWorld();
+}
+function lightMask(img) {            // the map of the sunny patches on the floor (an image or canvas, white in full sun), once
+  const t = new Texture(img); t.flipY = false; t.colorSpace = NoColorSpace;   // (its first row is the far end: uv 0, 0 its top left)
+  t.minFilter = t.magFilter = LinearFilter; t.generateMipmaps = false;
+  t.wrapS = t.wrapT = ClampToEdgeWrapping; t.needsUpdate = true;
+  if (R) R.initTexture(t);
+  LIT.mask.value = t;
 }
 
 function draw(f) {
@@ -368,7 +559,11 @@ function draw(f) {
   const cvs = R.domElement;
   if (cvs.width !== w || cvs.height !== h) R.setSize(w, h, false);
   aim(f.cam);
+  if (f.light) { const l = f.light; LIT.lamp.value.set(l.lamp[0], l.lamp[2], l.lamp[1]); LIT.board.value.set(l.board[0], l.board[1]); }
+  lamp(f.floor);
   lastDraw = performance.now();
+  TIME.value = lastDraw / 1000;
+  EDGE_RES.value.set(w, h, 0); EDGE_PX.value = 1.4 * (cvs.clientWidth ? w / cvs.clientWidth : 1);   // about 1.4 points wide
   while (pend.length) pend.shift()();   // warm-up passes waiting: this frame draws over them
   const fl = f.floor;
   floor.scale.set(fl.w, fl.h, 1); floor.position.set(fl.x + fl.w / 2, 0, fl.y + fl.h / 2);
@@ -424,5 +619,6 @@ function info() {
     things: [...live.values()].map(I => I.name) };
 }
 
-window.LFArena3D = { start, draw, project, info, size, tip, has, get ready() { return ready; }, get error() { return err; },
+window.LFArena3D = { start, draw, project, info, size, tip, has, lightMask, get ready() { return ready; }, get error() { return err; },
+  get sunK() { return LIT.k.value; }, set sunK(k) { LIT.k.value = k; },   // how much the sunny patches brighten what's in them (0: not at all; the tests turn it off)
   set shadows(on) { if (sun) sun.castShadow = !!on; }, get shadows() { return !!(sun && sun.castShadow); } };   // shadows: off only to test them

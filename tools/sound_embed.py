@@ -7,6 +7,9 @@
 #   python3 tools/sound_embed.py source_assets/sounds/salt-summon.wav --name SALTSUMMON --keep 1.7 --fade 0.15 --vol 0.3  # the Salt Ninja Star:
 #   python3 tools/sound_embed.py source_assets/sounds/salt-throw.wav  --name SALTTHROW  --keep 1.8 --fade 0.3  --vol 0.5  #   forming, thrown,
 #   python3 tools/sound_embed.py source_assets/sounds/salt-impact.wav --name SALTHIT    --keep 1.15 --fade 0.2 --vol 0.55 #   and hitting
+#   python3 tools/sound_embed.py source_assets/sounds/hand-deploy.wav --name HANDUP    --keep 3.1 --fade 0.5 --vol 0.5   # the Rubber Hand: up
+#   python3 tools/sound_embed.py source_assets/sounds/hand-catch.mp3  --name HANDCATCH --keep 0.75 --fade 0.2 --vol 0.6 #   and catching
+#   python3 tools/sound_embed.py source_assets/sounds/hand-swing.wav  --name HANDSWING --keep 1.2 --fade 0.25 --vol 0.4 #   swinging round and throwing
 #
 # ffmpeg cuts the silence before the sound (so it plays the moment you tap), keeps its first --keep seconds, fades the last
 # --fade of them to nothing, raises its peak to just under full scale and encodes it as MP3 (44.1 kHz stereo, 128 kbit/s): the
@@ -18,7 +21,9 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 PAGE = os.path.join(ROOT, 'index.html')
 MARK = '// ---------- sound ----------'
 WHAT = {'TAPSND': 'every tap and swipe that has no sound of its own', 'FIGHTSND': "the Fight tab's sound", 'GOSND': "the FIGHT button's sound, on Home",
-        'SALTSUMMON': 'a Salt Ninja Star forming out of the air', 'SALTTHROW': 'a Salt Ninja Star thrown', 'SALTHIT': 'a Salt Ninja Star hitting something'}
+        'SALTSUMMON': 'a Salt Ninja Star forming out of the air', 'SALTTHROW': 'a Salt Ninja Star thrown', 'SALTHIT': 'a Salt Ninja Star hitting something',
+        'HANDUP': "a Rubber Hand coming up: its floor cap pops off, it squeezes through the hole and pops out (HANDPOP s in)", 'HANDCATCH': 'a Rubber Hand catching a star or a bomb',
+        'HANDSWING': 'a Rubber Hand swinging what it caught round and throwing it (its throw HANDTHROW s in)'}
 
 def main():
     ap = argparse.ArgumentParser()
