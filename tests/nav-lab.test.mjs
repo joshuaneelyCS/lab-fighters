@@ -139,8 +139,9 @@ if (want(2)) {
   check('three swipes right go Social → Shop → Battle → Lab', s.scr === 'build' && s.vis.join() === 'pgLab', s);
   await swipe(t, 60, 420, 330, 410); await sleep(400); s = await state(t.page);
   check('one more goes straight into the Sandbox, a ready arena', s.scr === 'arena' && await E(t.page, () => !!LF.prog.SB), s);
-  await tap(t, '#homeB'); await sleep(400); s = await state(t.page);
-  check('and its Leave brings you back to the Lab, every page back in place', s.scr === 'build' && s.vis.join() === 'pgLab' && await E(t.page, () => !LF.prog.SB && [...document.querySelectorAll('#pages > .pg')].every(p => p.style.transform === '' && !p.classList.contains('peek'))), s);
+  check('...with the bottom bar still there, the Sandbox lit', await E(t.page, () => !!document.getElementById('nav').getClientRects().length && document.querySelector('.nv.on')?.dataset.go === 'sandbox'));
+  await tap(t, '.nv[data-go="build"]'); await sleep(450); s = await state(t.page);
+  check('and its Lab tab brings you back to the Lab, every page back in place (the Sandbox\'s board kept for later)', s.scr === 'build' && s.vis.join() === 'pgLab' && await E(t.page, () => !!LF.prog.SB && !/\bsb[mo]\b/.test(document.getElementById('shell').className) && [...document.querySelectorAll('#pages > .pg')].every(p => p.style.transform === '' && !p.classList.contains('peek'))), s);
   await tap(t, '.nv[data-go="build"]'); await sleep(400);
   await swipe(t, 250, 420, 200, 425, 500); await sleep(400);
   await t.page.waitForFunction(() => !document.getAnimations().some(a => a.playState === 'running' && /^pg/.test(a.effect?.target?.id || '')), null, { timeout: 2000 }).catch(() => {});   // headless draws the robot in software: the spring back can take a little longer

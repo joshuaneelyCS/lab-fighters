@@ -326,7 +326,6 @@ async function resultsHome(page) {
   check('upgrading spends the coins and two copies\' atoms (2 Na + 2 Cl)', did && u.lv === 2 && u.na === 3 && u.cl === 3 && u.copies === 3 && u.coins === 10, JSON.stringify(u));
   await page.evaluate(() => LF.closeSheet && LF.closeSheet());
   // the Sandbox: a ready arena with every card, and no knockouts
-  const sbFrom = await page.evaluate(() => ['build', 'home', 'shop', 'social'].includes(LF.scr) ? LF.scr : 'home');
   await page.evaluate(() => LF.showScr('sandbox'));
   await page.waitForTimeout(300);
   await shot(page, 'p14-sandbox');
@@ -335,8 +334,8 @@ async function resultsHome(page) {
   await page.evaluate(() => LF.prog.hurt('p', 9999)); await page.waitForTimeout(1600);
   const sbx = await page.evaluate(() => ({ scr: LF.scr, sb: !!LF.prog.SB, hp: LF.G.p.hp, phase: LF.G.phase, results: !!document.getElementById('res') }));
   check('a Sandbox battle: health refills at zero and nothing ends', sbx.scr === 'arena' && sbx.sb && sbx.hp > 0 && sbx.phase === 'play' && !sbx.results, JSON.stringify(sbx));
-  await page.click('#homeB'); await page.waitForTimeout(400);
-  check('leaving it goes back where you came from, with no RP won or lost', await page.evaluate(f => LF.scr === f && !LF.prog.SB, sbFrom) && (await pro(page)).rp === rp0);
+  await page.click('#nav [data-go="home"]'); await page.waitForTimeout(400);
+  check('the bottom bar stays over it, and its Fight tab leaves it, with no RP won or lost', await page.evaluate(() => LF.scr === 'home') && (await pro(page)).rp === rp0);
   // the profile: a name that stays
   await page.evaluate(() => LF.showScr('home'));
   await page.waitForTimeout(300);
