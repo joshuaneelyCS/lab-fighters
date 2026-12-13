@@ -30,7 +30,9 @@ window.LFSave = (() => {
       iap: [],                                   // App Store purchases already handed out (their transaction ids), so none is paid twice
       welcome: false,                            // the training-complete celebration is still to be shown
       friends: [], unfriended: [],               // the Social tab (js/core/friends.js): your friends; codes you removed
-      cele: 'flex'                               // what your robot does when you win (LF_CONFIG.celebrations)
+      cele: 'flex',                              // what your robot does when you win (LF_CONFIG.celebrations)
+      skin: 'classic',                           // your robot's colour (LF_CONFIG.skins)
+      skins: []                                  // colours unlocked some other way than by reaching their lab
     };
   }
   function clean(o) {                  // only known fields and sane values, so a damaged save can't hand out extras
@@ -68,6 +70,10 @@ window.LFSave = (() => {
       .map(f => ({code: f.code, name: str(f.name, 16), icon: LF_CONFIG.icons.some(i => i.id === f.icon) ? f.icon : '', lab: int(f.lab, 0, 99), t: int(f.t)})).slice(0, 100) : [];
     n.unfriended = Array.isArray(o.unfriended) ? o.unfriended.filter(code).slice(-100) : [];
     if ((LF_CONFIG.celebrations || []).some(c => c.id === o.cele)) n.cele = o.cele;
+    const SK = LF_CONFIG.skins || [];
+    n.skins = Array.isArray(o.skins) ? o.skins.filter((x, i, a) => SK.some(s => s.id === x) && a.indexOf(x) === i) : [];
+    const sk = SK.find(s => s.id === o.skin);   // worn only if it's yours
+    if (sk && (!sk.lab || n.labMax >= sk.lab || n.skins.includes(sk.id))) n.skin = sk.id;
     n.welcome = !!o.welcome; n.bought = int(o.bought); n.notice = typeof o.notice === 'string' ? o.notice.slice(0, 200) : null;
     return n;
   }

@@ -32,7 +32,7 @@ LFUI.add('social', (() => {
   function sync() {                    // the server hears who you are, who your friends are and whether you're in a battle
     const s = S(); if (!s) return;
     const p = LFProgress.pro;
-    s.setMe({card: {name: U.H.name || 'Researcher', icon: p.icon, lab: LFLabs.of(p.rp).n, cele: p.cele}, friends: F().codes(), busy: busy()});
+    s.setMe({card: {name: U.H.name || 'Researcher', icon: p.icon, lab: LFLabs.of(p.rp).n, cele: p.cele, skin: p.skin}, friends: F().codes(), busy: busy()});
     if (inv && busy()) hideInv();
   }
   function takeLink(n) {               // an add-me link: ?friend=CODE (once your own code is known, so it's never yourself)

@@ -35,7 +35,8 @@ window.LFMatchmaking = (() => {
       id: 'o' + rid(), name: freshName(req.recent), icon: pick(LF_CONFIG.icons).id, rp, lab: LFLabs.of(rp).n,
       personality, tier: LFBotSkill.tierOf(skillRp), skill: LFBotSkill.forPlayer(skillRp, personality, req.matches),
       deck, levels, level: LFLevel.botLevel(req.level), ai: true,   // level: its health, at or just below yours
-      cele: pick(LF_CONFIG.celebrations || [{id: 'flex'}]).id      // what it does if it wins
+      cele: pick(LF_CONFIG.celebrations || [{id: 'flex'}]).id,     // what it does if it wins
+      skin: pick((LF_CONFIG.skins || [{id: 'classic'}]).filter(s => !s.lab || s.lab <= LFLabs.of(rp).n)).id   // its robot's colour: any it could have
     };
   }
   const BotService = {
