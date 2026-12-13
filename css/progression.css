@@ -55,10 +55,11 @@
 
 /* ---------- the bottom bar: five sections. A chunky dark bar with full-colour icons that pops on light and dark pages
    alike; only the current section says its name (the others keep theirs for screen readers) ---------- */
-/* the menu sits flush on the bottom edge, full width, like a game's tab bar; its buttons keep to the middle 560 px on wide screens,
-   and clear of the home indicator and the notch's side insets (--nvx: its side padding) */
-#nav{--nn:5;--ol:#04141b;--nvx:max(5px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px),calc((100% - 560px) / 2));grid-template-columns:repeat(var(--nn),minmax(0,1fr));left:0;right:0;bottom:0;width:100%;height:calc(var(--navh) + env(safe-area-inset-bottom,0px));margin:0;padding:6px var(--nvx) calc(6px + env(safe-area-inset-bottom,0px));border-radius:0;background:linear-gradient(#21566a,#123848 40%,#0c2a38);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:0 -2px 0 var(--ol),inset 0 1.5px 0 #ffffff3d,inset 0 -1px 0 #ffffff10,0 -10px 26px #0a1d2766}
-#nav .nv-hl{top:6px;bottom:calc(6px + env(safe-area-inset-bottom,0px));left:var(--nvx);width:calc((100% - 2 * var(--nvx)) / var(--nn));border-radius:19px;background:linear-gradient(#66daf4,#25a9d6 52%,#1786b5);box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #ffffffb0,inset 0 -3px 0 #0d5f86,0 0 16px #4fe3f55c}
+/* the menu is the owner's glossy capsule, floating --navb above the home indicator, inset from the screen's sides and the
+   notch's side insets (--nvm), at most 560 px wide on wide screens; its buttons sit inside the metal rim (--nvp, --nvs) */
+#nav{--nn:5;--ol:#04141b;--nvm:max(8px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px),calc((100% - 560px) / 2));--nvp:7px;--nvs:13px;grid-template-columns:repeat(var(--nn),minmax(0,1fr));left:var(--nvm);right:var(--nvm);bottom:calc(var(--navb) + env(safe-area-inset-bottom,0px));width:auto;height:var(--navh);margin:0;padding:var(--nvp) var(--nvs);border-radius:calc(var(--navh) / 2);background:none;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none}
+#nav::before{content:"";position:absolute;inset:0;z-index:-1;box-sizing:border-box;border-style:solid;border-width:calc(var(--navh) / 2) calc(var(--navh) * .533);border-image:var(--nav-bar) 120 128 fill / calc(var(--navh) / 2) calc(var(--navh) * .533);filter:drop-shadow(0 5px 9px #000b);pointer-events:none}   /* the owner's glossy capsule (tools/navbar_embed.py): only its straight middle stretches */
+#nav .nv-hl{top:var(--nvp);bottom:var(--nvp);left:var(--nvs);width:calc((100% - 2 * var(--nvs)) / var(--nn));border-radius:calc((var(--navh) - 2 * var(--nvp)) / 2.4);background:linear-gradient(#66daf4,#25a9d6 52%,#1786b5);box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #ffffffb0,inset 0 -3px 0 #0d5f86,0 0 16px #4fe3f55c}
 #nav .nv{gap:1px;color:#a8d3e0;font:800 12.5px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.06em;text-shadow:0 1.5px 0 var(--ol),1px 0 0 var(--ol),-1px 0 0 var(--ol),0 -1px 0 var(--ol)}
 #nav .nv svg{width:34px;height:34px;filter:drop-shadow(0 2px 0 #04141b8c)}
 #nav .nv:not(.on) span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -476,7 +477,7 @@
 @media (max-width:440px){#foeRp{display:none}}
 
 /* ---------- dev tools ---------- */
-#devBtn{position:fixed;z-index:95;left:max(8px,env(safe-area-inset-left));bottom:calc(var(--navh,66px) + env(safe-area-inset-bottom,0px) + 18px);padding:7px 10px;border:0;border-radius:10px;background:#1c2a31d9;color:#7dfca6;font:800 12px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.14em;box-shadow:0 0 0 1px #7dfca655;cursor:pointer}
+#devBtn{position:fixed;z-index:95;left:max(8px,env(safe-area-inset-left));bottom:calc(var(--navh,66px) + var(--navb,0px) + env(safe-area-inset-bottom,0px) + 18px);padding:7px 10px;border:0;border-radius:10px;background:#1c2a31d9;color:#7dfca6;font:800 12px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.14em;box-shadow:0 0 0 1px #7dfca655;cursor:pointer}
 #devBtn[hidden]{display:none}
 .dev .card{gap:10px}
 .dev h3{margin:6px 0 0;font:800 13px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
