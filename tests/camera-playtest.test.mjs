@@ -281,16 +281,16 @@ if (want(6)) {
     else {
       const fw = await E(t.page, () => { const r = document.getElementById('cv').getBoundingClientRect(), p = LF.cam.project(120, 0, 16); return { x: r.left + p.x, y: r.top + p.y }; });
       const face = await probe(t, fw.x, fw.y, 1);
-      check('tilted: above the far end, the chamber\'s far wall shows its face (and the lab beyond it above that)', face.dark > 150 && face.b > face.r && !(face.r > 240 && face.g > 240), { face, top: far });
+      check('tilted: above the far end, the painted arena\'s far wall shows (its steel and glass, not the floor\'s light tiles)', face.dark < 160 && face.b > face.r && !(face.r > 240 && face.g > 240), { face, top: far });
     }
   }
-  // the tilt draws the floor narrowing toward the far end: each end's hazard tape (dark and orange stripes) starts where the camera puts the board's left edge
-  const edge = await E(t.page, () => {
+  // the tilt lays the painted floor where the camera puts the board: its two drains (at 18% across, 27% down and 83%, 75%) are drawn at those spots
+  const drains = await E(t.page, () => {
     const c = document.getElementById('cv'), k = c.width / c.getBoundingClientRect().width, H = LF.H, cam = LF.cam;
-    const row = y => { const sy = Math.round(cam.rowY(y) * k), d = LF.pixels(0, sy, c.width, 1); for (let x = 0; x < c.width / 2; x++) { const i = x * 4; if ((d[i] + d[i + 1] + d[i + 2]) / 3 < 80 || d[i] - d[i + 2] > 90) return x / k; } return null; };
-    return { far: row(4.5), near: row(H - 4.5), farWant: cam.project(0, 4.5).x, nearWant: cam.project(0, H - 4.5).x };
+    const min = (x, y) => { const p = cam.project(x, y), d = LF.pixels(Math.round(p.x * k) - 3, Math.round(p.y * k) - 3, 7, 7); let m = 255; for (let i = 0; i < d.length; i += 4) m = Math.min(m, (d[i] + d[i + 1] + d[i + 2]) / 3); return Math.round(m); };
+    return { far: min(71, H * 0.266), farOff: min(71 + 26, H * 0.266), near: min(331, H * 0.747), nearOff: min(331 - 26, H * 0.747) };
   });
-  check('tilted: the floor is drawn narrower at the far end, exactly where the camera puts its edges', edge.far > edge.near + 8 && Math.abs(edge.far - edge.farWant) < 4 && Math.abs(edge.near - edge.nearWant) < 4, edge);
+  check('tilted: the painted floor lies where the camera puts the board: each drain is drawn at its spot, and plain floor beside it', drains.far < 110 && drains.near < 110 && drains.farOff > 125 && drains.nearOff > 125, drains);
   await E(t.page, () => { LFUI.playtest.pick('crawl'); LF.step(1.5, 60); });
   for (const cam of ['tilt', 'top']) {
     await E(t.page, c => { document.querySelector(`#ptCam [data-cam="${c}"]`).click(); LF.step(0, 60); }, cam);
@@ -376,7 +376,7 @@ if (want(8)) {
     const r = await E(t.page, () => { document.querySelector('#ptCam [data-cam="tilt"]').click(); LFUI.playtest.pick('crawl'); LF.step(0.6); return { a3: LF.arena3d(), cam: LF.cam.mode }; });
     const fw = await E(t.page, () => { const r = document.getElementById('cv').getBoundingClientRect(), p = LF.cam.project(120, 0, 16); return { x: r.left + p.x, y: r.top + p.y }; });
     const face = await probe(t, fw.x, fw.y, 1);
-    check('without the 3D arena the 2D one stands in: the tilt still draws the chamber, nothing breaks', !r.a3.on && !!r.a3.err && !r.a3.drawn && r.cam === 'tilt' && face.dark > 150 && face.b > face.r && t.errors.length === 0, { r, face, errors: t.errors });
+    check('without the 3D arena the 2D one stands in: the tilt still draws the painted arena round the board, nothing breaks', !r.a3.on && !!r.a3.err && !r.a3.drawn && r.cam === 'tilt' && face.dark < 160 && face.b > face.r && t.errors.length === 0, { r, face, errors: t.errors });
     await t.context.close();
   }
 }
