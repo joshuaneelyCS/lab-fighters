@@ -8,7 +8,7 @@
 #   it is yours); +X is to its right. Each is in its own unit, which the game scales to board units (see SIZE in tools/arena3d/arena3d.mjs):
 #     bomb     the ball's middle at the origin, its radius 1; the fuse cap up, its smile toward +Z
 #     star     flat in the floor's plane, centred on the origin, blade tips 1 from the middle
-#     ridge    its foot on the floor centred on the origin, 1 long along X; its height and depth as the model has them
+#     ridge    the Sunlit Stone Rampart, its foot on the floor centred on the origin, 1 long along X; its height and depth as the model has them
 #     crawler  the Acid Crawler in its rig's own units (game: 0.276 board units each), its feet on the floor under the origin, skinned
 #              to bones the game poses: body (bobs), head (turns), abd (sways, swells), L0-L5 (legs swing and lift, jaws close)
 #   and these in board units, each as big as its card's picture drew it (the picture's pixels per model unit times the game's
@@ -21,7 +21,7 @@
 #              wig_s and wig_c (the idle wriggle: sin and cos of its phase) (json: wrist, where the game's stretchy arm joins it)
 #     bear     the Water Bearer, the floor point under it at the origin, facing -Z; its colour per vertex (body, muzzle, eyes) and
 #              _em, how much each vertex glows (the jelly; not its eyes)
-# Colour: the bomb keeps its paint, baked onto the smaller mesh (512 px); the cannon, battery and mirror keep theirs, shrunk, their
+# Colour: the bomb keeps its paint, baked onto the smaller mesh (512 px); the ridge, cannon, battery and mirror keep theirs, shrunk, their
 # lights glowing (an emissive map); the others are painted per vertex as their sprites were, with ambient occlusion baked in.
 # The crawler's glowing seam is a vertex attribute (_em) the arena lights up as it fills.
 import bpy, bmesh, sys, os, json, math, struct
@@ -227,28 +227,17 @@ def star():
     export(os.path.join(OUT, 'star.glb'), ob)
 
 
-# ---------------------------------------------------------------- the Silica Wall: the Ivory Ridge, 1 long
+# ---------------------------------------------------------------- the Silica Wall: the Sunlit Stone Rampart, 1 long
 def ridge():
-    sc = reset()
-    bpy.ops.wm.stl_import(filepath=os.path.join(SRC, 'silica_wall', 'ridge.stl'))
-    ob = bpy.context.selected_objects[0]; ob.name = 'ridge'
-    bake_transform(ob)
-    decimate(ob, 7000)
+    """The Meshy "Sunlit Stone Rampart" in its own paint (sandstone blocks, flagstones on top, rubble round its foot): its long way
+    along X, its foot on the floor centred on the origin, 1 long; its height and depth as the model has them (the game scales it
+    evenly, so its flagstones stay square). Its face with the slanting slabs looks toward -Y in the file: glTF +Z, toward you."""
+    def place(co):
+        lo_, hi_ = co.min(0), co.max(0)
+        mid = Vector(((lo_[0] + hi_[0]) / 2, (lo_[1] + hi_[1]) / 2, lo_[2]))
+        return Matrix.Scale(1 / (hi_[0] - lo_[0]), 4) @ Matrix.Translation(-mid), {}
+    ob, _ = meshy(os.path.join(SRC, 'silica_wall', 'rampart.blend'), place, 8000, 512)
     co = coords(ob)
-    V = pca_axes(np.c_[co[:, :2], np.zeros(len(co))])[:2, :2]   # its long way across the floor becomes X (up stays up)
-    xy = (co[:, :2] - co[:, :2].mean(0)) @ V
-    if np.linalg.det(V) < 0: xy[:, 1] *= -1
-    co = np.c_[xy, co[:, 2]]
-    co -= np.r_[(co[:, :2].max(0) + co[:, :2].min(0)) / 2, co[:, 2].min()]
-    co /= co[:, 0].max() - co[:, 0].min()
-    set_coords(ob, co)
-    smooth(ob)
-    ao = bake_ao(ob, 0.08)
-    h = co[:, 2] / max(co[:, 2].max(), 1e-6)
-    base, dark = np.array([0.88, 0.82, 0.70]), np.array([0.50, 0.41, 0.30])   # ivory quartz, its hollows a shadowed tan (the sprite's, tools/sprites/ridge-render.mjs, as paint the light falls on)
-    col = dark + (base - dark) * np.clip(0.2 + 0.8 * ao, 0, 1)[:, None]
-    paint(ob, col * (0.9 + 0.1 * h)[:, None])
-    vertex_material(ob, rough=0.85, name='quartz')
     print("RIDGE size (x, y, z):", (co.max(0) - co.min(0)).round(3).tolist())
     export(os.path.join(OUT, 'ridge.glb'), ob)
 
