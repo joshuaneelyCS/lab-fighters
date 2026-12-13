@@ -145,9 +145,9 @@
 .lbadge b{font:800 22px/.85 'Barlow Condensed',system-ui,sans-serif}
 .lbadge.nx::before{filter:saturate(.3) brightness(.62)}
 .lbadge.nx{color:#d5e3e8}
-/* BATTLE: smaller than it was, chunkier: an outlined orange slab with a glossy top that presses down */
-.hbattle{position:relative;display:grid;place-items:center;width:min(236px,64vw);height:70px;padding:0;border-radius:22px;background:linear-gradient(#ffbd78,#ff8226 46%,#f2600c 54%,#dd4b03);box-shadow:0 0 0 3px var(--ol),inset 0 2px 0 #ffe4c6,inset 0 -5px 0 #b33b02,0 6px 0 3px #04141bd6,0 0 30px #ff7a2e5c,0 18px 30px #0009;overflow:hidden;transition:transform .1s,box-shadow .1s}
-.hbattle::before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,#fff0 30%,#ffffff66 46%,#fff0 60%) -120% 0/60% 100% no-repeat;animation:sweep 3.2s ease-in-out infinite}
+/* FIGHT: the user's purple graffiti button (--fight-art, in index.html from tools/fight_button_embed.mjs), a purple glow behind it, the shine sweeping over just the button; it presses down */
+.hbattle{position:relative;isolation:isolate;display:block;width:min(240px,64vw);height:auto;aspect-ratio:var(--fight-ar,720/286);padding:0;border:0;border-radius:0;background:none;box-shadow:none;transition:transform .1s,filter .1s;-webkit-tap-highlight-color:transparent}
+.hbattle::before{content:"";position:absolute;inset:0;z-index:1;background:linear-gradient(105deg,#fff0 30%,#ffffff5c 46%,#fff0 60%) -120% 0/60% 100% no-repeat;-webkit-mask:var(--fight-art) center/100% 100% no-repeat;mask:var(--fight-art) center/100% 100% no-repeat;animation:sweep 3.2s ease-in-out infinite;pointer-events:none}
 @keyframes sweep{0%,55%{background-position:-120% 0}100%{background-position:220% 0}}
 @keyframes shine{0%,40%{background-position:-60% 0}100%{background-position:160% 0}}
 /* a progress bar (the hub's lab road, the results screen) */
@@ -156,9 +156,9 @@
 .lbar i::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(90deg,#fff0 0,#ffffff80 50%,#fff0 100%) -60% 0/40% 100% no-repeat;animation:shine 2.6s ease-in-out infinite}
 .lbar .tk{position:absolute;top:3px;bottom:3px;width:2px;margin-left:-1px;border-radius:2px;background:#ffffff40}
 .lbar .tk.got{background:#ffffffb3}
-.hbattle::after{content:"";position:absolute;left:6px;right:6px;top:3px;height:44%;border-radius:18px 18px 50% 50%/18px 18px 9px 9px;background:linear-gradient(#ffffff85,#ffffff14);pointer-events:none}
-.hbattle span{position:relative;z-index:1;padding-left:.07em;font:800 38px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.07em;text-shadow:0 3px 0 #6b2300,1.5px 0 0 #6b2300,-1.5px 0 0 #6b2300,0 1.5px 0 #6b2300,0 -1.5px 0 #6b2300,1.5px 1.5px 0 #6b2300,-1.5px 1.5px 0 #6b2300,1.5px -1.5px 0 #6b2300,-1.5px -1.5px 0 #6b2300}
-.hbattle:active{transform:translateY(4px);box-shadow:0 0 0 3px var(--ol),inset 0 2px 0 #ffe4c6,inset 0 -3px 0 #b33b02,0 2px 0 3px #04141bd6,0 0 22px #ff7a2e4d,0 8px 16px #0008}
+.hbattle::after{content:"";position:absolute;inset:-16% -8%;z-index:-1;background:radial-gradient(closest-side,#b34dff6b,#b34dff00);pointer-events:none}
+.hbattle span{position:absolute;inset:0;background:var(--fight-art) center/100% 100% no-repeat;font-size:0;color:transparent}   /* the art; its word is the button's label */
+.hbattle:active{transform:translateY(4px) scale(.98);filter:brightness(.9)}
 @media (prefers-reduced-motion:reduce){.hbattle::before,.labbar .lbar i::after{animation:none}}
 .rwic{position:relative;flex:none;display:grid;place-items:center;width:44px;height:44px}
 .rwic img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 6px #0007)}
@@ -520,8 +520,7 @@
 .nv .lkb[hidden]{display:none}
 
 @media (max-height:640px){
-  .hbattle{height:62px}
-  .hbattle span{font-size:34px}
+  .hbattle{width:min(212px,60vw)}
   #res h1{font-size:50px}
 }
 @media (prefers-reduced-motion:reduce){
