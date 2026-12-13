@@ -100,7 +100,7 @@ const painted = page => page.evaluate(() => {
 
 // 5. the poster at each phone's shape: never zoomed past the painting's sides; a shorter screen only loses the extension
 //    above and below it; the title and the loading bar always on screen
-for (const [name, width, height] of [['iPhone 14', 390, 844], ['iPhone SE', 375, 667], ['Pro Max', 430, 932], ['iPad', 768, 1024]]) {
+for (const [name, width, height] of [['iPhone 14', 390, 844], ['iPhone SE', 375, 667], ['Pro Max', 430, 932], ['Safari on an iPhone 16', 393, 668], ['iPad', 768, 1024]]) {
   const { page, errors, close } = await open('?boot', false, { width, height });
   await page.waitForSelector('#boot .bt-logo.go', { timeout: 10000 });
   const g = await page.evaluate(() => {
@@ -109,10 +109,11 @@ for (const [name, width, height] of [['iPhone 14', 390, 844], ['iPhone SE', 375,
     const core = { top: pic.top + (ph - po) / 2 * k, bottom: pic.top + (ph + po) / 2 * k };
     return { W: innerWidth, H: innerHeight, pic: { l: pic.left, r: pic.right, t: pic.top, b: pic.bottom }, core, logo: r('#boot .bt-logo').toJSON(), bar: r('#boot .bt-bar').toJSON(), shape: [pw, ph, po] };
   });
-  const tall = g.W / g.H <= 9 / 16 + 0.001;
+  const tall = g.W / g.H <= 0.66;   // a phone, even with Safari's bars: edge to edge
   check(`${name}: the poster covers the screen`, g.pic.t <= 0.5 && g.pic.b >= g.H - 0.5 && (tall ? g.pic.l <= 0.5 && g.pic.r >= g.W - 0.5 : true), g.pic);
   check(`${name}: at most a few pixels of the painting's sides are cut`, !tall || (g.pic.r - g.pic.l) - g.W <= 0.03 * g.W, { cut: Math.round(g.pic.r - g.pic.l - g.W) });
-  check(`${name}: all of the painting itself shows, top to bottom`, g.core.top >= -1 && g.core.bottom <= g.H + 1, g.core);
+  const cut = Math.max(0, -g.core.top, g.core.bottom - g.H) / (g.core.bottom - g.core.top);
+  check(`${name}: the painting itself shows, top to bottom (at most 4% trimmed off each end)`, cut <= 0.04 + 1e-3 && (g.W / g.H > 9 / 16 + 0.001 || cut === 0), { cut: +cut.toFixed(3) });
   check(`${name}: the title and the loading bar are on screen`, g.logo.top >= 0 && g.logo.bottom < g.bar.top && g.bar.bottom <= g.H && g.bar.left >= 0 && g.bar.right <= g.W, { logo: [g.logo.top, g.logo.bottom], bar: [g.bar.top, g.bar.bottom] });
   if (!errors.length) pass++; else check(`${name}: no errors`, false, errors);
   await close();

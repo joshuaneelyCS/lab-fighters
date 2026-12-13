@@ -548,10 +548,11 @@ body.tilt #arena{background:#e1e8eb;box-shadow:0 0 0 1px #c7d3d8,0 12px 30px #1c
 .bt-blur{position:absolute;inset:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;filter:blur(28px) brightness(.55)}
 .bt-blur:not([src]){display:none}
 /* the poster fills the screen: the painting (its core, --po rows tall) with the owner's extension above and below it, so a
-   tall phone shows all of it edge to edge and a shorter one only loses some of the extension; wider screens (an iPad) show the
-   core full height, blurred poster at the sides (tools/poster_embed.py sets the numbers) */
+   tall phone shows all of it edge to edge and a shorter one (Safari with its bars) loses the extension and at most a sliver
+   (4%) of the painting's top and bottom; wider screens (an iPad) show the blurred poster at the sides (tools/poster_embed.py
+   sets the numbers) */
 .bt-art{position:absolute;inset:0;--pw:1125;--ph:2394;--po:2000}
-.bt-pic{position:absolute;left:50%;top:50%;display:block;max-width:none;width:auto;height:max(100%,min(calc(100vw * var(--ph) / var(--pw)),calc(100% * var(--ph) / var(--po))));aspect-ratio:var(--pw)/var(--ph);transform:translate(-50%,-50%)}
+.bt-pic{position:absolute;left:50%;top:50%;display:block;max-width:none;width:auto;height:max(100%,min(calc(100vw * var(--ph) / var(--pw)),calc(108% * var(--ph) / var(--po))));aspect-ratio:var(--pw)/var(--ph);transform:translate(-50%,-50%)}
 /* the loading bar along the floor: a dark glass slot drawn under the poster's fighters (::before), the glowing fill inside it */
 .bt-art{--bw:min(76%,360px);--bh:max(14px,2.3%);--bb:max(8.5%,calc(env(safe-area-inset-bottom) + 42px))}   /* on the floor, well above the home bar */
 .bt-art::before{content:"";position:absolute;z-index:1;left:50%;bottom:var(--bb);width:var(--bw);height:var(--bh);translate:-50% 0;border-radius:999px;background:linear-gradient(#010a0ee6,#06222be0);box-shadow:0 0 0 2px #04141b,0 0 0 3.5px #8ff3ffa6,inset 0 2px 5px #000d,0 0 18px #4ff6f259,0 6px 14px #000a}
