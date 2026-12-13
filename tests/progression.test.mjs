@@ -252,7 +252,10 @@ async function resultsHome(page) {
   await page.waitForTimeout(200);
   const gift = await page.evaluate(() => ({ shown: !document.getElementById('botGift').hidden, n: document.getElementById('botGiftN').textContent, ready: LFMilestones.ready(LFProgress.pro).length }));
   check('a gift over the robot counts the rewards waiting', gift.shown && +gift.n === gift.ready && gift.ready >= 3, JSON.stringify(gift));
-  await page.click('#botTap');
+  // the bubble sits up and to the right of the robot, outside its tap area: tapping the bubble itself opens Rewards too
+  const hit = await page.evaluate(() => { const r = document.getElementById('botGift').getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e ? (e.closest('#botGift') ? 'gift' : e.id || e.tagName) : null; });
+  check('the gift bubble takes the tap itself', hit === 'gift', hit);
+  await page.click('#botGift');
   await page.waitForFunction(() => LF.scr === 'rewards');
   await page.waitForTimeout(400);
   await shot(page, 'p10-road');
