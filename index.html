@@ -5763,8 +5763,14 @@ function placeHp() {               // each side's health bar, just beyond its li
 const ARENA = {img: null};
 {
   const im = new Image();
-  im.onload = () => { ARENA.img = im; if (!cv.width) return; buildPtFloor(); chamberKey = ''; if (G) render(); };
+  im.onload = () => { ARENA.img = brighter(im, 0.3); if (!cv.width) return; buildPtFloor(); chamberKey = ''; if (G) render(); };
   im.src = ARENAPIC.src;
+}
+function brighter(im, k) {         // the picture a touch brighter, once as it loads: screened over itself (k of the way), so its middle tones lift and its whites and blacks stay put
+  const c = document.createElement('canvas'); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height;
+  const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  g.globalCompositeOperation = 'screen'; g.globalAlpha = k; g.drawImage(im, 0, 0);
+  return c;
 }
 function buildPtFloor() {         // the chamber's floor: the painted arena's floor, or the drawn one with its panel seams and the shade of its recess
   ptFloor = ptFloor || document.createElement('canvas');
@@ -5898,7 +5904,7 @@ const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'climb', 'feed', 'chew', 'gnaw
 function arena3d() {              // fetch the 3D arena, once: the engine, then the models; it takes over as soon as they're ready
   if (A3.want) return; A3.want = true;
   const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = true; s.onload = ok; s.onerror = () => no(new Error('could not load ' + src)); document.head.appendChild(s); });
-  Promise.all([load('js/arena3d.js?v=4'), load('js/arena-models.js?v=3')])
+  Promise.all([load('js/arena3d.js?v=5'), load('js/arena-models.js?v=3')])
     .then(() => {
       A3.fl = document.createElement('canvas'); A3.fl.id = 'cv0'; A3.fl.g = A3.fl.getContext('2d'); arena.insertBefore(A3.fl, cv);   // under the models: the chamber and the floor, drawn in 2D
       A3.cv = document.createElement('canvas'); A3.cv.id = 'cv3'; arena.insertBefore(A3.cv, cv); return LFArena3D.start(A3.cv, window.LFArenaModels);

@@ -68,7 +68,7 @@ function build() {
   shade.rotation.x = -Math.PI / 2; shade.position.y = 0.05; shade.receiveShadow = true; shade.renderOrder = -1;
   shade.material.polygonOffset = true; shade.material.polygonOffsetFactor = -1; shade.material.polygonOffsetUnits = -1;
   scene.add(floor, shade);
-  scene.add(new HemisphereLight(0xf2f7ff, 0x8a8078, 0.6));   // less flat fill and a stronger sun than before: each model's shape reads, its colour stays deep
+  scene.add(new HemisphereLight(0xf2f7ff, 0x8a8078, 0.72));   // less flat fill and a stronger sun than before: each model's shape reads, its colour stays deep
   sun = new DirectionalLight(0xfff6e8, 2.3);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -76,7 +76,7 @@ function build() {
   sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6; sun.shadow.radius = 2.5;
   scene.add(sun, sun.target);
   env = new PMREMGenerator(R).fromScene(new RoomEnvironment(), 0.04).texture;   // soft reflections of a bright room, for the painted models
-  scene.environment = env; scene.environmentIntensity = 0.75;   // and brighter reflections: glossy things shine
+  scene.environment = env; scene.environmentIntensity = 0.85;   // and brighter reflections: glossy things shine
 }
 
 function b64(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
@@ -84,7 +84,7 @@ function b64(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 
 async function start(canvas, models) {
   try {
     R = new WebGLRenderer({ canvas, alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
-    R.setPixelRatio(1); R.outputColorSpace = SRGBColorSpace; R.toneMapping = NeutralToneMapping;   // the models' highlights roll off instead of burning white (the floor is left exactly as drawn)
+    R.setPixelRatio(1); R.outputColorSpace = SRGBColorSpace; R.toneMapping = NeutralToneMapping; R.toneMappingExposure = 1.1;   // a touch brighter; the models' highlights roll off instead of burning white (the floor is left exactly as drawn)
     R.shadowMap.enabled = true; R.shadowMap.type = PCFShadowMap;
     R.setClearColor(0x000000, 0);
     build();
@@ -379,43 +379,57 @@ totalEmissiveRadiance += vec3(1.0, 0.42, 0.04) * pow(1.0 - abs(dot(normalize(nor
   p.customProgramCacheKey = () => 'rubber';
   return p;
 }
-function crystal(m) {                 // the Salt Ninja Star: white salt crystal, deep blue in its creases and round its edges, made of little cubic facets that
-                                      // each catch the light their own way (salt crystals are cubes), a few of them glinting now and then
-  const p = physical(m, { roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 0.9, flatShading: true,
-    iridescence: 0.5, iridescenceIOR: 1.35, iridescenceThicknessRange: [180, 420] });
-  p.emissive.setRGB(0.2, 0.5, 1.0, SRGBColorSpace); p.emissiveIntensity = 0.12;
+const CHUNK = 4;                      // the salt star's crystal chunks: this many across one unit of its model
+function crystal(m) {                 // the Salt Ninja Star: clear white salt crystal. Its many small flat facets each sit at their own slant and
+                                      // shade a little lighter or darker, so as it spins they catch the sun and flash white; a bright rim where it
+                                      // turns away, a faint rainbow sheen on its faces, and a cool pale grey only deep in its creases
+  const p = physical(m, { roughness: 0.07, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 0.6, flatShading: true,
+    iridescence: 0.3, iridescenceIOR: 1.3, iridescenceThicknessRange: [200, 400] });
+  p.emissive.setRGB(0.9, 0.95, 1.0, SRGBColorSpace); p.emissiveIntensity = 0.05;   // glows a little from within: white, never grey
   p.onBeforeCompile = sh => {
     sh.uniforms.uTime = TIME;
-    sh.vertexShader = 'varying vec3 vSalt;\nvarying vec3 vSX;\nvarying vec3 vSY;\nvarying vec3 vSZ;\n' + sh.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\nvSalt = position; vSX = normalize(normalMatrix * vec3(1.0, 0.0, 0.0)); vSY = normalize(normalMatrix * vec3(0.0, 1.0, 0.0)); vSZ = normalize(normalMatrix * vec3(0.0, 0.0, 1.0));');
+    sh.vertexShader = 'varying vec3 vSalt;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvSalt = position;');
     sh.fragmentShader = `uniform float uTime;
-varying vec3 vSalt; varying vec3 vSX; varying vec3 vSY; varying vec3 vSZ;
+varying vec3 vSalt;
 vec3 lfHash3(vec3 p) { return fract(sin(vec3(dot(p, vec3(127.1, 311.7, 74.7)), dot(p, vec3(269.5, 183.3, 246.1)), dot(p, vec3(113.5, 271.9, 124.6)))) * 43758.5453); }
+vec3 lfChunk(vec3 p, out float seam) {   // which crystal chunk this point is in (cells of irregular shape round scattered points), and how near its edge
+  vec3 ip = floor(p), fp = fract(p), id = ip; float f1 = 8.0, f2 = 8.0;
+  for (int z = -1; z <= 1; z++) for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+    vec3 g = vec3(float(x), float(y), float(z)), r = g + lfHash3(ip + g) - fp; float d = dot(r, r);
+    if (d < f1) { f2 = f1; f1 = d; id = ip + g; } else if (d < f2) f2 = d;
+  }
+  float e = sqrt(f2) - sqrt(f1); seam = 1.0 - smoothstep(0.0, max(fwidth(e) * 1.5, 0.02), e);
+  return id;
+}
 ` + sh.fragmentShader
       .replace('#include <color_fragment>', `#include <color_fragment>
-float lfOpen = smoothstep(0.3, 0.8, dot(diffuseColor.rgb, vec3(0.333)));
-diffuseColor.rgb = mix(vec3(0.02, 0.16, 0.62), vec3(0.42, 0.74, 1.0), lfOpen);`)
+float lfSeam; vec3 lfJ = lfHash3(lfChunk(vSalt * ${CHUNK.toFixed(2)}, lfSeam) * 1.37 + 3.1);   // fixed to the star: the chunks turn with it
+float lfOpen = smoothstep(0.2, 0.75, dot(diffuseColor.rgb, vec3(0.333)));
+diffuseColor.rgb = mix(vec3(0.3, 0.32, 0.36), vec3(0.56, 0.58, 0.61), lfOpen) * (0.8 + 0.35 * lfJ.z) * (1.0 - 0.3 * lfSeam);`)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-vec3 lfCell = floor(vSalt * 7.0 + 0.5), lfJ = lfHash3(lfCell) - 0.5;
-vec3 lfTilt = vSX * lfJ.x + vSY * lfJ.y + vSZ * lfJ.z;
-normal = normalize(normal + lfTilt * 1.5);
-float lfEdge = pow(1.0 - abs(dot(normalize(nonPerturbedNormal), normalize(vViewPosition))), 1.6);
-diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.04, 0.2, 0.75), lfEdge * 0.85);`)
-      .replace('#include <clearcoat_normal_fragment_maps>', `#include <clearcoat_normal_fragment_maps>
-clearcoatNormal = normalize(clearcoatNormal + lfTilt * 1.5);`)
+normal = normalize(normal + (lfJ - 0.5) * 1.1);`)
       .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
-float lfH = fract(lfJ.x * 17.0 + lfJ.y * 31.0 + 0.5);
-float lfTw = pow(max(0.0, sin(uTime * (2.0 + 3.0 * lfH) + lfH * 40.0)), 20.0);
-totalEmissiveRadiance += vec3(0.9, 0.97, 1.0) * step(0.8, lfH) * lfTw * 2.5;`);
+vec3 lfV = normalize(vViewPosition);
+vec3 lfR = inverseTransformDirection(reflect(-lfV, normal), viewMatrix);   // what it mirrors, as glass does: bright sky above, a dim room round the horizon, a window of light
+float lfSky = smoothstep(-0.15, 0.85, lfR.y);
+vec3 lfEnv = mix(vec3(0.16, 0.18, 0.22), vec3(0.95, 0.97, 1.0), lfSky) + vec3(1.4) * smoothstep(0.92, 0.985, dot(lfR, normalize(vec3(-0.45, 0.8, 0.4))));
+totalEmissiveRadiance += (lfEnv * (0.4 + 0.6 * pow(1.0 - max(dot(normal, lfV), 0.0), 2.0)) * 0.75 * lfOpen + lfEnv * 0.2 * (1.0 - lfOpen)) * (1.0 - 0.5 * lfSeam);
+totalEmissiveRadiance += vec3(0.95, 0.98, 1.0) * pow(1.0 - abs(dot(normalize(nonPerturbedNormal), lfV)), 3.0) * 0.45;   // the bright rim
+#if NUM_DIR_LIGHTS > 0
+float lfSp = pow(max(0.0, dot(reflect(-lfV, normal), directionalLights[0].direction)), 70.0);   // a facet turned to mirror the sun into the eye flashes
+totalEmissiveRadiance += vec3(1.0) * lfSp * 2.4;
+#endif
+float lfH = fract(lfJ.x * 17.0 + lfJ.y * 31.0);
+float lfTw = pow(max(0.0, sin(uTime * (2.0 + 3.0 * lfH) + lfH * 40.0)), 16.0);   // and now and then one twinkles of its own
+totalEmissiveRadiance += vec3(1.0) * step(0.65, lfH) * lfTw * 2.4;`);
   };
   p.customProgramCacheKey = () => 'salt';
   return p;
 }
 // a dark outline round a model, the same width on screen whatever its size (its surface drawn again from inside, pushed out
-// sideways on screen), so the pale ones stand out on the white floor as in a cartoon: EDGE[name] = [r, g, b] (skinned and
-// shape-changing models, the crawler and the hand, have none: they are bright enough)
-const EDGE = { star: [0.04, 0.18, 0.52], ridge: [0.36, 0.22, 0.08], bear: [0.04, 0.24, 0.55], battery: [0.07, 0.07, 0.09],
-  cannon: [0.1, 0.08, 0.12], mirror: [0.08, 0.1, 0.14], bomb: [0.12, 0.04, 0.1] };
+// sideways on screen), so a pale one stands out on a pale floor as in a cartoon: EDGE[name] = [r, g, b] (not for the skinned and
+// shape-changing crawler and hand)
+const EDGE = {};                      // none for now: the owner asked for the outlines off (2026-12-13); e.g. { star: [0.04, 0.18, 0.52] }
 const EDGE_PX = { value: 3 }, EDGE_RES = { value: new Vector3(1, 1, 0) };   // its width (canvas pixels) and the canvas's size, set as each frame is drawn
 function outline(geo, [r, g, b]) {
   const m = new MeshBasicMaterial({ color: new Color().setRGB(r, g, b, SRGBColorSpace), side: BackSide });
