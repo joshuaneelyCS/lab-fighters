@@ -86,7 +86,7 @@ await shot(t, 'g02-countdown');
 // ---- 3. three beeps, then it drops and everything crosses ----
 const drop = await E(t.page, () => {
   const G = LF.G, H = LF.H, hp0 = [G.p.hp, G.b.hp];
-  const fired = () => !G.lasers.some(c => c.own === 'p');
+  const fired = () => G.log.some(e => e.type === 'fire' && e.own === 'p');   // its beam comes on
   const t0 = G.t; let downAt = null, firedAt = null;
   for (let i = 0; i < 150 && (downAt == null || firedAt == null); i++) { LF.step(1 / 60, 60); if (downAt == null && !(G.gate > 0)) downAt = G.t; if (firedAt == null && fired()) firedAt = G.t; }
   LF.step(3);

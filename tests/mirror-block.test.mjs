@@ -1,5 +1,5 @@
-// Headless checks for the Mirror as a barrier: the other side's Salt Ninja Stars shatter on it and its Bouncy Bombs come off it (each uses the mirror up, as a beam
-// does), your own shots fly past your own mirror, Acid Crawlers and Water Bearers walk round it (the crawler never eats it), the bear's aim line shows that way round,
+// Headless checks for the Mirror as a barrier: the other side's Salt Ninja Stars shatter on it and its Bouncy Bombs come off it (knocking it flat
+// for a moment), your own shots fly past your own mirror, Acid Crawlers and Water Bearers walk round it (the crawler never eats it), the bear's aim line shows that way round,
 // and the Lab's level badges carry only the level and its bar. Chrome headless shell, no windows.
 // Usage: node tests/mirror-block.test.mjs [path/to/index.html] [screenshotDir]   (PLAYWRIGHT_CORE=… points at playwright-core)
 import { createRequire } from 'module';
@@ -83,13 +83,15 @@ const bo = await E(t.page, () => {
   let t = 0, vy = null; while (t < 6 && !G.log.some(e => e.type === 'rebound')) { LF.step(1 / 60); t += 1 / 60; }
   const d = G.shots[0]; vy = d ? d.vy : null;
   const bounce = { reb: G.log.filter(e => e.type === 'rebound').map(e => ({ on: e.on, left: e.left })), vy, mhp: m.hp, mirrors: G.mirrors.length, hurt: hp - G.p.hp };
-  LF.step(0.3); free('b'); LF.ball('b', 200, H * 0.3); const d2 = G.shots[G.shots.length - 1]; d2.bnc = 0;   // a bomb on its last bounce
+  LF.step(0.6); const knocked = { kt: m.kt != null, dy: +(m.y - H * 0.62).toFixed(1) };
+  LF.step(1.6); free('b'); LF.ball('b', m.x, H * 0.3); const d2 = G.shots[G.shots.length - 1]; d2.hp = d2.max / 3;   // once it stands again: a bomb with a third of its health left, its last hit
   t = 0; while (t < 6 && G.shots.includes(d2)) { LF.step(1 / 60); t += 1 / 60; }
   const bm = G.log.filter(e => e.type === 'boom').pop();
-  return { bounce, boom: { on: bm && bm.on, dmg: bm && bm.dmg, mhp: m.hp, mirrors: G.mirrors.length, hurt: hp - G.p.hp } };
+  return { bounce, knocked, boom: { on: bm && bm.on, dmg: bm && bm.dmg, mhp: m.hp, mirrors: G.mirrors.length, hurt: hp - G.p.hp } };
 });
 check('their bomb comes off your mirror, back the way it came, and the bounce doesn\'t hurt it', bo.bounce.reb.length === 1 && bo.bounce.reb[0].on === 'mirror' && bo.bounce.vy < 0 && bo.bounce.mhp === 65 && bo.bounce.mirrors === 1 && bo.bounce.hurt === 0, bo.bounce);
-check('a bomb that goes off on it (its last bounce) takes 20 off it', bo.boom.on === 'mirror' && bo.boom.dmg === 20 && bo.boom.mhp === 45 && bo.boom.mirrors === 1 && bo.boom.hurt === 0, bo.boom);
+check('...it knocks it back, flat for a moment, and it stands up again', bo.knocked.kt && bo.knocked.dy > 10, bo.knocked);
+check('a bomb that goes off on it (its last hit) takes 20 off it', bo.boom.on === 'mirror' && bo.boom.dmg === 20 && bo.boom.mhp === 45 && bo.boom.mirrors === 1 && bo.boom.hurt === 0, bo.boom);
 
 // ---------- 4. a crawler walks round a mirror, and never eats it ----------
 await fresh();
@@ -203,25 +205,25 @@ check('a crawler that fills up on a cannon explodes there, and the cannon goes',
 await fresh();
 const hb = await E(t.page, () => {
   const G = LF.G, H = LF.H; LF.hand('p', 200, H * 0.74); const h = G.hands[0], hp = G.p.hp;
-  free('b'); LF.ball('b', 200, H * 0.3); const d = G.shots[G.shots.length - 1]; d.bnc = 0;
+  free('b'); LF.ball('b', 200, H * 0.3); const d = G.shots[G.shots.length - 1]; d.hp = d.max / 3;   // a third of its health left: its next hit sets it off
   let t = 0; while (t < 5 && G.shots.includes(d)) { LF.step(1 / 60); t += 1 / 60; }
-  const one = { uses: h.uses, gone: !!h.gone, hurt: hp - G.p.hp, boom: (G.log.filter(e => e.type === 'boom').pop() || {}).on, blast: G.log.filter(e => e.type === 'handblast').map(e => e.left), grab: G.log.filter(e => e.type === 'grab').length };
-  LF.step(0.3); free('b'); LF.ball('b', 200, H * 0.3); const d2 = G.shots[G.shots.length - 1]; d2.bnc = 0;
+  const one = { share: Math.round(h.hp / h.max * 3), gone: !!h.gone, hurt: hp - G.p.hp, boom: (G.log.filter(e => e.type === 'boom').pop() || {}).on, blast: G.log.filter(e => e.type === 'handblast').length, grab: G.log.filter(e => e.type === 'grab').length };
+  LF.step(0.3); free('b'); LF.ball('b', 200, H * 0.3); const d2 = G.shots[G.shots.length - 1]; d2.hp = d2.max / 3;
   t = 0; while (t < 5 && G.shots.includes(d2)) { LF.step(1 / 60); t += 1 / 60; }
-  return { one, two: { uses: h.uses, gone: !!h.gone, snap: G.log.some(e => e.type === 'snap'), hurt: hp - G.p.hp } };
+  return { one, two: { hp: h.hp, gone: !!h.gone, snap: G.log.some(e => e.type === 'snap'), hurt: hp - G.p.hp } };
 });
-check('a bomb with no bounces left that your hand catches goes off in its palm (no catch, no throw)', hb.one.boom === 'hand' && hb.one.grab === 0 && hb.one.hurt === 0, hb.one);
-check('...and that costs the hand 2 of its 3 throws', hb.one.blast.join() === '1' && hb.one.uses === 1 && !hb.one.gone, hb.one);
-check('a second one snaps it', hb.two.uses === 0 && hb.two.gone && hb.two.snap && hb.two.hurt === 0, hb.two);
+check('a bomb on its last third that your hand catches goes off in its palm (no catch, no throw)', hb.one.boom === 'hand' && hb.one.grab === 0 && hb.one.hurt === 0, hb.one);
+check('...and that costs the hand two thirds of its health', hb.one.blast === 1 && hb.one.share === 1 && !hb.one.gone, hb.one);
+check('a second one snaps it', hb.two.hp === 0 && hb.two.gone && hb.two.snap && hb.two.hurt === 0, hb.two);
 
 await fresh();
 const hc = await E(t.page, () => {
   const G = LF.G, H = LF.H; LF.hand('p', 200, H * 0.74); const h = G.hands[0];
   free('b'); LF.ball('b', 200, H * 0.3); const d = G.shots[G.shots.length - 1];
   let t = 0; while (t < 3 && !G.log.some(e => e.type === 'grab')) { LF.step(1 / 60); t += 1 / 60; }
-  return { grab: G.log.filter(e => e.type === 'grab').length, blast: G.log.filter(e => e.type === 'handblast').length, uses: h.uses, bnc: d.bnc };
+  return { grab: G.log.filter(e => e.type === 'grab').length, blast: G.log.filter(e => e.type === 'handblast').length, share: Math.round(h.hp / h.max * 3), bomb: Math.round(d.hp / d.max * 3) };
 });
-check('a bomb that still has bounces is caught and thrown as before', hc.grab === 1 && hc.blast === 0 && hc.uses === 2 && hc.bnc > 0, hc);
+check('a bomb with more health than that is caught and thrown as before (a third of the hand\'s health; the bomb keeps its own)', hc.grab === 1 && hc.blast === 0 && hc.share === 2 && hc.bomb === 3, hc);
 
 await shot(t, 'mirror-arena');
 check('no errors (arena)', t.errors.length === 0, t.errors.join(' | '));

@@ -1,6 +1,6 @@
 // Headless checks that a thrown Salt Ninja Star or Bouncy Bomb keeps its level chip as it flies: the chip it had while it waited
 // goes with it, just over it, showing its thrower's level of that card (yours and the opponent's), in the 3D arena and in the 2D
-// one that stands in without WebGL. The chips are drawn over the effects (a star's trail of salt), so they stay readable. The
+// one that stands in without WebGL (a bomb's chip has its health bar beside it). The chips are drawn over the effects (a star's trail of salt), so they stay readable. The
 // checks read what the arena draws: each chip's number, where it is drawn and through which camera transform. Chrome's headless
 // shell, no windows.
 import { createRequire } from 'module'; import path from 'path'; import os from 'os'; import { pathToFileURL, fileURLToPath } from 'url';
@@ -68,7 +68,7 @@ async function flying(E, mode) {
   const m1 = match(a.one, a.c1), m2 = match(a.two, a.c2);
   check(`${mode}: all three are in flight`, a.one.length === 3 && a.one.every(d => !d.staged), a.one);
   check(`${mode}: each flying star and bomb has one chip with its thrower's level of that card (yours 2, theirs 3 and 4)`, m1.every(q => q.n === 1) && m2.every(q => q.n === 1) && a.c1.length === 3, a.c1.map(c => c.s));
-  check(`${mode}: each chip is just over its star or bomb`, m2.every(q => q.c && Math.abs(q.c.x - q.d.x) < 1.5 && q.d.y - q.c.y > 12 && q.d.y - q.c.y < 40), m2.map(q => ({ who: q.who, dx: q.c && +(q.c.x - q.d.x).toFixed(2), up: q.c && +(q.d.y - q.c.y).toFixed(1) })));
+  check(`${mode}: each chip is just over its star or bomb`, m2.every(q => q.c && Math.abs(q.c.x - q.d.x) < 1.5 && q.d.y - q.c.y > (q.d.el === 'ball' ? 2 : 12) && q.d.y - q.c.y < 40), m2.map(q => ({ who: q.who, dx: q.c && +(q.c.x - q.d.x).toFixed(2), up: q.c && +(q.d.y - q.c.y).toFixed(1) })));
   check(`${mode}: the chips go with them (each moved on screen as its star or bomb flew on)`, m1.every((q, i) => q.c && m2[i].c && Math.hypot(m2[i].c.sx - q.c.sx, m2[i].c.sy - q.c.sy) > 8), m1.map((q, i) => q.c && m2[i].c && +Math.hypot(m2[i].c.sx - q.c.sx, m2[i].c.sy - q.c.sy).toFixed(1)));
   if (a.scr) check(`${mode}: on screen too, each chip is over its model (through the camera)`, m2.every((q, i) => q.c && Math.abs(q.c.sx - a.scr[i].x) < 30 && a.scr[i].y - q.c.sy > 10 && a.scr[i].y - q.c.sy < 110), m2.map((q, i) => q.c && { dx: Math.round(q.c.sx - a.scr[i].x), up: Math.round(a.scr[i].y - q.c.sy) }));
 }

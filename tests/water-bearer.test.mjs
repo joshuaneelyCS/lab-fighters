@@ -164,8 +164,12 @@ if (want(2)) {
     return { gone: !G.bears.length, how: g.map(e => e.how), y: g[0] && g[0].y, hp0: hp, hp: G.b.hp, t: +t.toFixed(2), puds: G.puds.length };
   });
   check('it walks all the way to their end, melts into its trail there and does no damage', end.gone && end.how.join() === '1' && end.y < 40 && end.hp === end.hp0 && end.puds > 0, end);
-  const dry = await E(t.page, () => { const n = LF.G.puds.length; LF.step(30); return { n, after: LF.G.puds.length }; });
-  check('its puddles stay (all game)', dry.n > 0 && dry.after === dry.n, dry);
+  const dry = await E(t.page, () => {
+    const G = LF.G, n = G.puds.length, q = G.puds[G.puds.length - 1], left = LF.CARDS.bear.pud - q.t;   // its newest puddle, and how long it has left
+    LF.step(Math.max(0, left - 0.5)); const still = G.puds.includes(q); LF.step(1); const gone = !G.puds.includes(q);
+    LF.step(30); return { n, pud: LF.CARDS.bear.pud, left: +left.toFixed(2), still, gone, after: G.puds.length };
+  });
+  check('its puddles last 12 s each, then dry up', dry.pud === 12 && dry.n > 0 && dry.still && dry.gone && dry.after === 0, dry);
 
   // the arena's sides: it turns back
   await fresh(t);
@@ -311,10 +315,10 @@ if (want(4)) {
   check('a Bouncy Bomb and a bear take each other out too', bombBear.bears === 0 && bombBear.balls === 0 && bombBear.hp === 250, bombBear);
   await fresh(t);
   const laser = await E(t.page, () => {
-    const G = LF.G; LF.bear('b', 200, LF.H * 0.3); LF.battery('p', 245, LF.H * 0.78); G.p.slots = G.p.slots.map(() => null); LF.laser('p', 200, LF.H * 0.75); LF.aim('p', 0, -1); LF.step(LF.CARDS.laser.charge + 0.5);
-    return { bears: G.bears.length, zap: G.log.filter(e => e.type === 'zap').map(e => e.what), hp: G.b.hp };
+    const G = LF.G; LF.bear('b', 200, LF.H * 0.3); LF.battery('p', 245, LF.H * 0.78); G.p.slots = G.p.slots.map(() => null); LF.laser('p', 200, LF.H * 0.75); LF.aim('p', 0, -1); LF.step(LF.CARDS.laser.charge + LF.CARDS.laser.beam + 0.5);
+    return { bears: G.bears.length, zap: G.log.filter(e => e.type === 'zap').map(e => e.what), hp: G.b.hp, want: 250 - (LF.CARDS.laser.lv[0] - LF.CARDS.bear.hp[0]) };
   });
-  check('the Laser Cannon boils a bear away (and carries on to them)', laser.bears === 0 && laser.zap.includes('bear') && laser.hp < 250, laser);
+  check('the Laser Cannon\'s beam boils a bear away, and what the bear didn\'t soak goes on to them', laser.bears === 0 && laser.zap.includes('bear') && laser.hp === laser.want, laser);
   check('no errors (stars, bombs, laser)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
