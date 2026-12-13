@@ -10,6 +10,7 @@
 //   LFAvatar.pose(move, t)       a move's pose t seconds in (a celebration, the intro moves, the applause)
 //   LFAvatar.CELEBRATIONS        what a winner can do, [{id, name}]; yours is LFProgress.pro.cele
 //   LFAvatar.suit(skinId)        a figure's suit for one of LF_CONFIG.skins (null: the robot's own white); LFAvatar.SUIT its shader
+// Moves are written here by hand, or come from motion capture (js/dances.js, made by tools/dance_clip.py).
 // A scene: {views: [{rect, mask, cam: {eye, at, fov, roll}, floor, figs: [{pose, tint, suit, rim, flash, shadow}]}]}, rect and
 // mask in fractions of the canvas (x right, y down): the camera frames rect (its centre and height), mask (a polygon)
 // clips the view. Model units: the robot is 50 tall, Z up, facing -Y; +X is its own left (your right, facing it).
@@ -212,6 +213,26 @@ window.LFAvatar = (() => {
       return mix({}, Object.assign({nb: 0.08 + 0.05 * c, cb: 0.04, drop: 0.2 + 0.1 * c, glow: 0.12}, both({o: 1.7 + 2.4 * (1 - c), f: 8.2, u: 21.5, po: 1, pf: -0.35, pu: -1, tw: 0.9})), EASE.out(k));
     }
   };
+  // dances from motion capture (js/dances.js, made by tools/dance_clip.py from Mixamo animations): played frame by frame
+  // (between frames, in a straight line), eased in from rest with a hop, and looped: over its last 0.4 s it hops back into
+  // its start, so the feet move in the air
+  function clip(c) {
+    const nk = c.keys.length, len = c.n / c.fps, F = 0.4, P = len - F;
+    let q = null;
+    const at = u => {
+      const f = Math.min(c.n - 1.001, Math.max(0, u * c.fps)), i = Math.floor(f), k = f - i, o = {};
+      for (let j = 0; j < nk; j++) { const a = q[i * nk + j], b = q[(i + 1) * nk + j]; o[c.keys[j]] = c.lo[j] + (c.hi[j] - c.lo[j]) * (a + (b - a) * k) / 65535; }
+      return o;
+    };
+    const lift = (p, k) => plus(p, {z: 1.6 * S(PI * k) ** 2});   // a soft hop: leaves and lands gently (no snap)
+    return t => {
+      if (!q) { const b = Uint8Array.from(atob(c.data), ch => ch.charCodeAt(0)); q = new Uint16Array(b.buffer, 0, c.n * nk); }
+      const u = t % P, p = t >= P && u < F ? lift(mix(at(u + P), at(u), EASE.io(u / F)), u / F) : at(u);
+      return t < 0.4 ? lift(mix({}, p, EASE.io(t / 0.4)), t / 0.4) : p;
+    };
+  }
+  const DANCES = window.LF_DANCES || {};
+  for (const id in DANCES) if (!MOVES[id]) MOVES[id] = clip(DANCES[id]);
   const CELEBRATIONS = ((window.LF_CONFIG && LF_CONFIG.celebrations) || [{id: 'flex', name: 'Flex'}, {id: 'wiggle', name: 'Wiggle'}, {id: 'dance', name: 'Dance'}]).filter(c => MOVES[c.id]);
   const pose = (move, t) => (MOVES[move] || MOVES.idle)(Math.max(0, t));
 
@@ -433,8 +454,12 @@ void main() {
     st.ready.then(r => { if (r && on) raf = requestAnimationFrame(frame); else if (!r) stop(); });
     return {stop, still, get on() { return on; }, get t() { return t; }, redraw() { if (still && on && st.live) frame(performance.now()); }};
   }
-  // a figure's pose placed: moved by x, y and turned by yaw on top of what the move does
-  const place = (p, x = 0, y = 0, yaw = 0) => Object.assign({}, p, {x: (p.x || 0) + x, y: (p.y || 0) + y, yaw: (p.yaw || 0) + yaw});
+  // a figure's pose placed: the whole move turned by yaw about where it started (a dance that steps about steps the same
+  // way round), then moved by x, y
+  const place = (p, x = 0, y = 0, yaw = 0) => {
+    const c = Math.cos(yaw), s = Math.sin(yaw), px = p.x || 0, py = p.y || 0;
+    return Object.assign({}, p, {x: c * px - s * py + x, y: s * px + c * py + y, yaw: (p.yaw || 0) + yaw});
+  };
   // a colour as "#rrggbb" to [r, g, b] 0..1
   const rgb = hex => { const h = String(hex || '').replace('#', ''); const v = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16); return isNaN(v) ? null : [(v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255]; };
   // a skin's suit for a figure: {col, fin}, or null for the first skin (the robot as it was made) and any it doesn't know

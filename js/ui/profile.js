@@ -5,7 +5,8 @@ LFUI.add('profile', (() => {
   const CELE_IC = {
     flex: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20c1.5-4.5 4.5-7 9-7h3.5c1.5 0 2.5-1 2.5-2.5V8"/><path d="M15.5 8V6.5a2.5 2.5 0 0 1 5 0V8z"/><path d="M8.5 13.6c1.2-1.6 2.8-2.4 4.8-2.4"/></svg>',
     wiggle: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/><path d="M3 15.5c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/></svg>',
-    dance: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5.5l11-2V16"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>'
+    dance: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5.5l11-2V16"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>',
+    gangnam: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5v8a5.5 5.5 0 0 0 11 0v-8"/><path d="M4.5 3.5h4M15.5 3.5h4"/><path d="M9.5 8.5v.01M14.5 8.5v.01M10.5 14v.01M13.5 14v.01"/></svg>'
   };
   // a colour's swatch: yours to pick, or locked with the lab that unlocks it
   function swatch(s, cur) {
