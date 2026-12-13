@@ -1,0 +1,103 @@
+// Headless checks for the title on the loading screen (index.html, #boot .bt-logo): CHEMISTRY slams in, then BAD is
+// sprayed on above it a stroke at a time, its splatter last; the loading screen stays until BAD is all there; with reduced
+// motion the whole logo is there at once; under automation without ?boot the loading screen still gets out of the way.
+// Chrome's headless shell, no windows. Usage: node tests/title.test.mjs [screenshotDir]
+//   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
+import { createRequire } from 'module';
+import { fileURLToPath, pathToFileURL } from 'url';
+import path from 'path';
+import os from 'os';
+import fs from 'fs';
+
+const require = createRequire(import.meta.url);
+const PW = process.env.PLAYWRIGHT_CORE || path.join(os.homedir(), 'Desktop/umigo-2.0/node_modules/playwright-core');
+const { chromium } = require(PW);
+const EXE = process.env.CHROME_SHELL || path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell');
+const here = path.dirname(fileURLToPath(import.meta.url));
+const URL_ = pathToFileURL(path.join(here, '..', 'index.html')).href;
+const SHOTS = process.argv[2] || null;
+if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+
+let pass = 0, fail = 0;
+const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
+const browser = await chromium.launch({ executablePath: EXE, headless: true });
+
+async function open(q, motion = true) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: motion ? 'no-preference' : 'reduce' });
+  const page = await context.newPage(), errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error' && !/fonts\.g/.test(m.text())) errors.push(m.text()); });
+  await page.goto(URL_ + q, { waitUntil: 'commit' });
+  return { page, errors, close: () => context.close() };
+}
+// how much of BAD is painted: its canvas's opaque pixels, against the BAD picture's own
+const painted = page => page.evaluate(() => {
+  const cv = document.getElementById('btBad'); if (!cv) return null;
+  const n = c => { const d = c.getContext('2d').getImageData(0, 0, 1200, 628).data; let k = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 128) k++; return k; };
+  const ref = document.createElement('canvas'); ref.width = 1200; ref.height = 628; ref.getContext('2d').drawImage(document.getElementById('btBadPic'), 0, 0, 1200, 628);
+  return { got: n(cv), all: n(ref), boot: !!document.getElementById('boot') };
+});
+
+// 1. the pictures: both layers, in the strokes' frame
+{
+  const { page, errors, close } = await open('?boot');
+  await page.waitForSelector('#btChem', { state: 'attached' });
+  const pics = await page.evaluate(async () => Promise.all(['btChem', 'btBadPic'].map(async id => { const i = document.getElementById(id); await i.decode().catch(() => {}); return [i.naturalWidth, i.naturalHeight]; })));
+  check('the two logo layers are 1200 x 628', pics.every(([w, h]) => w === 1200 && h === 628), pics);
+
+  // 2. CHEMISTRY first, BAD after it, a bit at a time, then all of it; the loading screen waits for it
+  await page.waitForSelector('#boot .bt-logo.go', { timeout: 10000 });
+  const t0 = Date.now(), seen = [];
+  let endShot = false;
+  while (Date.now() - t0 < 4000) {
+    const p = await painted(page); if (!p || !p.boot) break;
+    seen.push({ t: Date.now() - t0, k: p.got / p.all });
+    if (SHOTS && !endShot && seen.at(-1).k > 0.995) { endShot = true; await page.screenshot({ path: path.join(SHOTS, 'title-end.png') }); }   // the whole title, over the poster
+    if (seen.length === 3 && SHOTS) await page.screenshot({ path: path.join(SHOTS, 'title-start.png') });
+    if (seen.length > 1 && seen.at(-1).k > 0.3 && seen.at(-2).k <= 0.3 && SHOTS) await page.screenshot({ path: path.join(SHOTS, 'title-mid.png') });
+    await page.waitForTimeout(60);
+  }
+  const chem = await page.evaluate(() => { const i = document.getElementById('btChem'); return i ? +getComputedStyle(i).opacity : null; });
+  check('CHEMISTRY is shown', chem === null || chem > 0.9, chem);
+  const first = seen.find(s => s.k > 0.01);
+  check('BAD starts once CHEMISTRY is in (~0.5 s)', first && first.t > 350 && first.t < 1100, first);
+  const mid = seen.filter(s => s.k > 0.05 && s.k < 0.9);
+  check('BAD is sprayed on over a while, not all at once', mid.length >= 6 && mid.at(-1).t - mid[0].t > 500, { frames: mid.length, span: mid.length && mid.at(-1).t - mid[0].t });
+  const drops = seen.map((s, i) => i ? seen[i - 1].k - s.k : 0);   // (the droplets flying round the nozzle come and go)
+  check('it only grows', Math.max(...drops) < 0.02, { biggestDrop: Math.max(...drops).toFixed(4), seq: seen.map(s => +s.k.toFixed(3)) });
+  const last = await painted(page);
+  const end = seen.at(-1);
+  check('all of BAD is painted in the end', (last && last.got / last.all > 0.995) || (end && end.k > 0.995), last ? last.got / last.all : end);
+  check('the loading screen waited for it', end && end.k > 0.99, end);
+  await page.waitForFunction(() => !document.getElementById('boot'), null, { timeout: 8000 }).catch(() => {});
+  check('then the loading screen goes', await page.evaluate(() => !document.getElementById('boot')));
+  check('the game is there under it', await page.evaluate(() => !!(window.LF && window.LF.G)));
+  check('no errors', errors.length === 0, errors);
+  await close();
+}
+
+// 3. reduced motion: the whole logo at once
+{
+  const { page, errors, close } = await open('?boot', false);
+  await page.waitForSelector('#boot .bt-logo.go', { timeout: 10000 });
+  await page.waitForTimeout(150);
+  const p = await painted(page);
+  check('reduced motion: all of BAD at once', p && p.got / p.all > 0.995, p);
+  check('reduced motion: CHEMISTRY at once', await page.evaluate(() => +getComputedStyle(document.getElementById('btChem')).opacity === 1));
+  check('reduced motion: no errors', errors.length === 0, errors);
+  await close();
+}
+
+// 4. under automation without ?boot, the loading screen is gone as soon as the game runs
+{
+  const { page, errors, close } = await open('');
+  await page.waitForFunction(() => window.LF && window.LF.G, null, { timeout: 15000 });
+  await page.waitForTimeout(800);
+  check('tests: no loading screen', await page.evaluate(() => !document.getElementById('boot')));
+  check('tests: no errors', errors.length === 0, errors);
+  await close();
+}
+
+await browser.close();
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
