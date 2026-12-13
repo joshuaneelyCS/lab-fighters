@@ -3636,7 +3636,7 @@ function firstSurface(x, y, ex, ey, own, R, last, live, el) {   // the first wal
   if (back) put(ey > 0 ? entry(y, y + ey, hy, 1e9) : entry(y, y + ey, -1e9, hy), 'home', 0, ey > 0 ? -1 : 1, 'home');   // its own end
   return o;
 }
-function fly(d, dt, live, on) {  // move one star or ball: the first thing in its path takes it. A star shatters on whatever it meets but a crawler, which it cuts through, or a waiting star or bomb it breaks (on: flying on after one); a ball comes off walls and edges while it has bounces left
+function fly(d, dt, live, on) {  // move one star or ball: the first thing in its path takes it. A star shatters on whatever it meets but a crawler, which it cuts through, or a star or bomb of theirs it breaks, waiting or flying (on: flying on after one); a ball comes off walls and edges while it has bounces left
   if (d.staged) return null;      // a waiting one touches nothing
   if (d.held != null) return holdStep(d, dt);   // in a rubber hand's grip
   if (G.gate > 0 && !(dt *= gateCut(d.own, d.y, d.vy * dt, d.el === 'ball' ? CARDS.ball.r : C.shotR))) return null;   // the striped wall: it waits against it, and flies on when it drops
@@ -3660,15 +3660,24 @@ function fly(d, dt, live, on) {  // move one star or ball: the first thing in it
     if (t < tt) { tt = t; what = 'hand'; hh = h; }
   }
   let hq = null;
-  for (const q of G.shots) {      // the other side's star or bomb, waiting where it was drawn (it hovers over its spot): flying into it is a hit
-    if (q === d || !q.staged || q.dead || q.own === d.own) continue;
-    const qy = q.y - 13, t = L2 ? clamp(((q.x - d.x) * ex + (qy - d.y) * ey) / L2, 0, 1) : 0;
-    if (t < tt && Math.hypot(d.x + ex * t - q.x, d.y + ey * t - qy) <= R + (q.el === 'ball' ? CARDS.ball.r : C.shotR)) { tt = t; what = 'staged'; hq = q; }
+  for (const q of G.shots) {      // the other side's star or bomb: flying into it is a hit
+    if (q === d || q.dead || q.own === d.own || q.held != null) continue;
+    const RQ = R + (q.el === 'ball' ? CARDS.ball.r : C.shotR);
+    if (q.staged) {               // waiting where it was drawn (it hovers over its spot)
+      const qy = q.y - 13, t = L2 ? clamp(((q.x - d.x) * ex + (qy - d.y) * ey) / L2, 0, 1) : 0;
+      if (t < tt && Math.hypot(d.x + ex * t - q.x, d.y + ey * t - qy) <= RQ) { tt = t; what = 'staged'; hq = q; }
+      continue;
+    }
+    if (q.met === d.id) continue;   // flying too: where the two of them come closest this step (it held by the striped wall as it is)
+    const k = G.gate > 0 ? gateCut(q.own, q.y, (q.vy || 0) * dt, RQ - R) : 1, rx = ex - (q.vx || 0) * dt * k, ry = ey - (q.vy || 0) * dt * k, ox = q.x - d.x, oy = q.y - d.y, r2 = rx * rx + ry * ry;
+    const t = r2 ? clamp((ox * rx + oy * ry) / r2, 0, 1) : 0;
+    if (t < tt && Math.hypot(ox - rx * t, oy - ry * t) <= RQ) { tt = t; what = 'meet'; hq = q; }
   }
   if (!what) { d.x += ex; d.y += ey; return null; }
   d.x += ex * tt; d.y += ey * tt;
   if (what === 'hand') { if (ball && bncOf(d) <= 0) { handBlast(d, hh); return what; } grab(d, hh); return null; }   // a bomb with one hit left in it goes off in the hand that catches it
   if (what === 'staged') return clash(d, hq) ? (tt < 1 ? fly(d, dt * (1 - tt), live, true) : null) : what;   // it broke the waiting one with health to spare: on it flies
+  if (what === 'meet') return meet(d, hq) ? (tt < 1 ? fly(d, dt * (1 - tt), live, true) : null) : what;   // two flying: the one with health left flies on
   if (what === 'crawler') { squash(hc, d); if (ball) boom(d, what); return ball ? what : tt < 1 ? fly(d, dt * (1 - tt), live, true) : null; }   // a star cuts straight through it and flies on; a bomb goes off on it
   if (what === 'bear') { bearGone(hb, 0, d); if (ball) boom(d, what); else ionBear(hb, d); return what; }
   if (what === 'end') { strike(d, foe); if (ball) boom(d, what); return what; }
@@ -3706,6 +3715,20 @@ function clash(d, q) {            // a thrown star or bomb d flies into q, the o
   if (gone) { q.dead = true; const at = Object.assign({}, q, {y}); if (q.el === 'ball') boom(at, 'shot'); else crack(at, 'shot'); }   // the waiting one: a bomb goes off, a star shatters
   if (!through) { if (d.el === 'ball') boom(d, 'shot'); else crack(d, 'shot'); }
   return through;
+}
+function meet(d, q) {             // d, flying, meets q, the other side's star or bomb, flying too: each hits the other with its full damage. A bomb goes off; a star with health left flies on (true: d does)
+  if (d.hp == null) d.hp = d.dmg;
+  if (q.hp == null) q.hp = q.dmg;
+  q.hp = q.el === 'ball' ? 0 : Math.max(0, q.hp - d.dmg);
+  d.hp = d.el === 'ball' ? 0 : Math.max(0, d.hp - q.dmg);
+  const qOn = q.hp >= 1, dOn = d.hp >= 1;
+  if (!qOn) q.hp = 0;
+  if (!dOn) d.hp = 0;
+  d.met = q.id; q.met = d.id;     // two that both fly on (a boosted one can) don't meet again
+  log('meet', {own: d.own, id: d.id, el: d.el, hit: q.id, hitEl: q.el, dmg: d.dmg, back: q.dmg, hitHp: Math.round(q.hp), hp: Math.round(d.hp), gone: !qOn, through: dOn, x: +d.x.toFixed(1), y: +d.y.toFixed(1)});
+  if (!qOn) { q.dead = true; if (q.el === 'ball') boom(q, 'shot'); else crack(q, 'shot'); }
+  if (!dOn) { if (d.el === 'ball') boom(d, 'shot'); else crack(d, 'shot'); }
+  return dOn;
 }
 function goFx() { if (G.gate > 0) { say(C.W / 2, H * 0.62, 'Set up!', SIDE.p.text, 28); sfx('tick'); return; } say(C.W / 2, H * 0.62, 'Go!', SIDE.p.text, 32); sfx('wall'); }   // a duel starts: behind the striped wall (its drop says Go!)
 function block(d, f, w) {         // a star meets one of f's walls: the wall takes its full damage. If that breaks it, the star loses the health the wall had left, and if it has any still it flies on (true)
