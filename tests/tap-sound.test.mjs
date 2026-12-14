@@ -80,6 +80,15 @@ check('the FIGHT button\'s sound decodes too (its punch with the announcer\'s "F
 const PEAK = { tap: 0.85, fight: 0.85, lab: 0.8, shop: 0.8, sand: 0.8, go: 0.85 };   // the Laboratory tab's click peaks in its highs, which the MP3 trims: 0.84 of full scale as made
 for (const k of ['tap', 'fight', 'lab', 'shop', 'sand', 'go']) check(`${k}: starts at once, raised to full level, fades to nothing (no click when it stops)`, snd[k] && snd[k].startMs < 30 && snd[k].peak > PEAK[k] && snd[k].tail < 0.01, snd[k]);
 
+// the synthesized sounds (sfx): one branch per name, so none hides behind an earlier one of the same name and never plays
+{
+  const src = fs.readFileSync(fileURLToPath(URL_), 'utf8'), body = src.slice(src.indexOf('function sfx(n, v = 0) {'), src.indexOf('function buzz(ms)'));
+  const names = [...body.matchAll(/n === '(\w+)'/g)].map(m => m[1]), dup = names.filter((n, i) => names.indexOf(n) !== i);
+  check('every synthesized sound has a name of its own', names.length > 40 && !dup.length, { n: names.length, dup });
+  const fn = f => (src.match(new RegExp(`function ${f}\\([\\s\\S]*?\\n}`)) || [''])[0];
+  check("a battery's Discharge and a charged crawler's short circuit crack like lightning ('shock'), not like the laser ('zap')", names.includes('shock') && /sfx\('shock'\)/.test(fn('fxDischarge')) && /sfx\('shock'\)/.test(fn('fxShort')), { discharge: /sfx\('(\w+)'\)/.exec(fn('fxDischarge'))?.[1], short: /sfx\('(\w+)'\)/.exec(fn('fxShort'))?.[1] });
+}
+
 // ---------- 2. taps that play it ----------
 const fights = () => page.evaluate(() => LF.fights);
 let n0 = await taps();

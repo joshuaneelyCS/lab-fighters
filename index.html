@@ -3110,7 +3110,7 @@ function fxShort(x, y, msg) {       // a charged crawler shorts out: at the far 
   spawn({kind: 'flash', x, y, size: msg ? 110 : 60, life: 0.24, el: 'battery'});
   for (let i = 0; i < (msg ? 5 : 3); i++) { const a = fr(0, 6.28), r = fr(18, msg ? 46 : 26); bolt(x, y, x + Math.cos(a) * r, y + Math.sin(a) * r, i * 0.02, msg ? 1.2 : 0.8); }
   for (let i = 0; i < 7; i++) spawn({kind: 'spark', x: x + fr(-10, 10), y: y + fr(-10, 10), life: fr(0.12, 0.3), size: fr(4, 8), rot: fr(0, 6.28), col: i % 2 ? EL.battery.main : EL.ion.main});
-  if (msg) { say(x, y - 30, msg, EL.battery.dark, 18); sfx('zap'); buzz(50); }
+  if (msg) { say(x, y - 30, msg, EL.battery.dark, 18); sfx('shock'); buzz(50); }
 }
 function fxDischarge(c, W, pts, ends) {   // the shock: a bolt from the battery into the water, along all of it (outward, in a blink), and out to everything it destroyed
   const maxD = W.list.reduce((m, q) => Math.max(m, W.dep.get(q) || 0), 1), at = d => 0.16 * d / maxD;
@@ -3125,7 +3125,7 @@ function fxDischarge(c, W, pts, ends) {   // the shock: a bolt from the battery 
   for (const e of ends) bolt(e.from.x, e.from.y, e.x, barrierY(e.f), at(e.from.dep || 0) + 0.05 * ((e.from.hop || 0) + 1), 3.4);
   spawn({kind: 'flash', x: c.x, y: c.y - 10, size: 120, life: 0.28, el: 'battery'}); ring(c.x, c.y, EL.battery.main, 6, c.r || CARDS.battery.radius, 0.35, 4);
   c.zt = G.t; G.shake = Math.max(G.shake, 7);
-  say(c.x, c.y - 34, 'Discharge!', EL.battery.dark, 20); sfx('zap'); buzz(60);
+  say(c.x, c.y - 34, 'Discharge!', EL.battery.dark, 20); sfx('shock'); buzz(60);
 }
 function fxMirrorUp(x, y, s) { castAct(s, 'mirror', x, y); ring(x, y, '#ffffff', 4, 34, 0.3, 3); ring(x, y, EL.mirror.dark, 3, 22, 0.25, 1.5); sfx('mirror'); }
 function fxVapor(x, y, kind, o) { // burnt away by the beam
@@ -5333,7 +5333,7 @@ function sfx(n, v = 0) {
     else if (n === 'hiss') { hiss(0.8, 0.22, 5000, 2500, 'highpass', 0.6); tone('sine', 300, 620, 0.1, 0.04); }   // acid neutralized: steam
     else if (n === 'cell') { tone('square', 140, 140, 0.05, 0.05); tone('sine', 60, 60, 0.35, 0.08, 0.04); tone('sine', 880, 1320, 0.08, 0.04, 0.02); }   // a battery clicks in and hums
     else if (n === 'ion') { hiss(0.6, 0.14, 7000, 4500, 'highpass', 0.8); tone('sine', 1800, 2600, 0.15, 0.04); tone('sine', 2400, 3300, 0.12, 0.03, 0.1); }   // water turns ionized: a fizz and a shimmer
-    else if (n === 'zap') { hiss(0.5, 0.55, 6000, 900, 'bandpass', 0.6); tone('sawtooth', 120, 40, 0.45, 0.14); tone('square', 900, 200, 0.25, 0.05); hiss(0.12, 0.45, 9000, 4000, 'highpass', 0.7, 0.05); }   // a discharge: a crack of lightning
+    else if (n === 'shock') { hiss(0.5, 0.55, 6000, 900, 'bandpass', 0.6); tone('sawtooth', 120, 40, 0.45, 0.14); tone('square', 900, 200, 0.25, 0.05); hiss(0.12, 0.45, 9000, 4000, 'highpass', 0.7, 0.05); }   // a battery's discharge, or a charged crawler shorting out: a crack of lightning (until 2026-12-13 it shared the laser's name, 'zap', and never played)
     else if (n === 'bad') tone('square', 150, 110, 0.08, 0.04);
     else if (n === 'ko') { hiss(0.9, 0.5, 2000, 120, 'lowpass', 0.7); tone('sine', 120, 30, 0.8, 0.5); }
     else if (n === 'win') [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.22, 0.14, i * 0.11));
