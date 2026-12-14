@@ -92,7 +92,7 @@ try {
   check('reaching Lab 4 unlocks Gold', P.at === 'gold', P.at);
 
   // ---------- the profile: picking a colour, trying on a locked one ----------
-  await page.evaluate(() => { LFProgress.setSkin('classic'); LFUI.profile.open(); });
+  await page.evaluate(() => { LFProgress.setSkin('classic'); LFProgress.setLook('card', 'frozen'); LFUI.profile.open(); });   // (a blue Title Card behind the robot: no red but the robot's)
   await page.waitForSelector('.pf-sk');
   await sleep(700);
   const box = await page.$('.pf-cele'); await box.scrollIntoViewIfNeeded(); await sleep(300);
