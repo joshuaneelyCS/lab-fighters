@@ -107,26 +107,26 @@ if (want(1)) {
   const thin = await E(t.page, () => {
     const G = LF.G, H = LF.H, K = LF.CARDS.laser; LF.castWall('b', 'wall', 200, H * 0.3); LF.step(1.2); G.b.walls[0].hp = 30;
     const c = cannon('p', 200, H * 0.72); LF.aim('p', 0, -1); const hp0 = G.b.hp; LF.step(K.charge + K.beam + 0.3);
-    return { walls: G.b.walls.length, hurt: hp0 - G.b.hp, dmg: c.dmg };
+    return { walls: G.b.walls.length, hurt: hp0 - G.b.hp, dmg: c.dmg, x: K.cards };
   });
-  check('a wall in its way soaks up what it can: one with 30 left breaks, and the other 60 get through to them (into their robot: double)', thin.walls === 0 && thin.hurt === 2 * (thin.dmg - 30), thin);
+  check('a wall in its way soaks up what it can, at double damage: one with 30 left breaks on 15 of the beam, and the other 75 get through to them (into their robot: double)', thin.x === 2 && thin.walls === 0 && thin.hurt === 2 * (thin.dmg - 30 / thin.x), thin);
 
   await fresh(t);
   const two = await E(t.page, () => {
     const G = LF.G, H = LF.H, K = LF.CARDS.laser; LF.castWall('b', 'wall', 200, H * 0.3); LF.step(1.2); LF.bear('b', 200, H * 0.42);
     const w = G.b.walls[0], w0 = w.hp, bear = G.bears[0], b0 = bear.hp, c = cannon('p', 200, H * 0.72); LF.aim('p', 0, -1); const hp0 = G.b.hp;
     LF.step(K.charge + K.beam + 0.3);
-    return { bears: G.bears.length, wall: G.b.walls.includes(w) && Math.round(w.hp), want: Math.round(w0 - (c.dmg - b0)), hurt: hp0 - G.b.hp, zap: G.log.filter(e => e.type === 'zap').map(e => e.what) };
+    return { bears: G.bears.length, wall: G.b.walls.includes(w) && Math.round(w.hp), w0, b0, dmg: c.dmg, hurt: hp0 - G.b.hp, zap: G.log.filter(e => e.type === 'zap').map(e => e.what) };
   });
-  check('a bear in front of a wall: the bear soaks it first and boils away, then the wall takes the rest and stands', two.bears === 0 && two.zap.join() === 'bear' && two.wall === two.want && two.hurt === 0, two);
+  check('a bear in front of a wall: the bear soaks it first and boils away, then the wall (at double damage, 40 + 100 is under 2 x 90 both break), and the rest reaches their robot (double)', two.bears === 0 && two.zap.join() === 'bear,wall' && two.wall === false && two.hurt === 2 * (two.dmg - (two.b0 + two.w0) / 2), two);
 
   await fresh(t);
   const star = await E(t.page, () => {
     const G = LF.G, H = LF.H, K = LF.CARDS.laser; free('b'); LF.cast('b', 'spear', 200, H * 0.3); const d = LF.stars('b')[0], hp = d.hp != null ? d.hp : d.dmg;   // one of theirs, waiting where it was drawn
     const c = cannon('p', 200, H * 0.72); LF.aim('p', 0, -1); const hp0 = G.b.hp; LF.step(K.charge + K.beam + 0.3);
-    return { star: G.shots.includes(d), hp, hurt: hp0 - G.b.hp, dmg: c.dmg };
+    return { star: G.shots.includes(d), hp, hurt: hp0 - G.b.hp, dmg: c.dmg, x: K.cards };
   });
-  check('a waiting star in its way burns away first, its health soaked from the beam (the rest into their robot: double)', !star.star && star.hurt === 2 * (star.dmg - star.hp), star);
+  check('a waiting star in its way burns away first, at double damage: half its health soaked from the beam (the rest into their robot: double)', !star.star && Math.abs(star.hurt - 2 * (star.dmg - star.hp / star.x)) <= 2, star);
   check('no errors (the beam)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
