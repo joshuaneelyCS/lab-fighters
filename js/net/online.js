@@ -146,7 +146,8 @@ window.LFOnline = (() => {
     return {name: (H && H.name) || 'Researcher', icon: p ? p.icon : '', rp: req.rp | 0, lab: window.LFLabs ? LFLabs.of(req.rp).n : 1, levels: Object.assign({}, req.levels || {}), deck,
       cele: p ? p.cele : '',        // what your robot does if you win
       skin: p ? p.skin : '',        // and its colour
-      card: p && p.look ? p.look.card : '', entrance: p && p.look ? p.look.entrance : ''};   // its Title Card and entrance (js/present.js; '': the default)
+      card: p && p.look ? p.look.card : '', entrance: p && p.look ? p.look.entrance : '',   // its Title Card and entrance (js/present.js; '': the default)
+      vic: window.LFCine ? LFCine.roll() || '' : ''};   // the victory cinematic your win would play (js/cine.js), so they see the same one
   }
   function celeOf(f) {                // their celebration if they win: the one they chose, or (an older app, or one this app doesn't have) one that always goes with their name
     const C = LF_CONFIG.celebrations || [{id: 'flex'}];
@@ -163,7 +164,7 @@ window.LFOnline = (() => {
     room = matchRoom(m, prof);
     return {id: 'h' + m.mid, name: f.name || 'Researcher', icon: f.icon || 'Na', rp: f.rp | 0, lab: f.lab || 1, personality: null, tier: null, skill: null,
       deck: Object.assign({}, f.deck), levels: lv, ai: false, live: {room, mid: m.mid, me: m.me, peer: m.peer}, cele: celeOf(f), skin: skinOf(f),
-      card: f.card || '', entrance: f.entrance || ''};   // (unknown or missing: js/present.js's defaults)
+      card: f.card || '', entrance: f.entrance || '', vic: f.vic || ''};   // (unknown or missing: js/present.js's defaults; vic: js/cine.js picks by name)
   }
   const linkBusy = () => { try { const n = window.LF && LF.net; return !!(n && n.room); } catch (err) { return false; } };
   const OnlineService = {

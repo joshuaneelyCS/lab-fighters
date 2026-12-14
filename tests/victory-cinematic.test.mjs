@@ -1,0 +1,256 @@
+// Headless checks for the victory cinematics (js/cine.js, the engine; js/cine-wins.js, the four that come with the game):
+// the registry and adding one from outside, the camera keeping the winner in the picture on three phone sizes (never inside
+// it, never under the floor), feet that stay planted as it struts, the clock (the freeze holds the robot still), the hold and
+// the way on (tap: to the end; SKIP; NEXT), the sounds in order, the cosmetics (worn, saved, locked), the profile's Victory row
+// and its WIN preview, and the match: a ranked knockout plays the winner's film, then the results; not after a draw, a match
+// you left, or where the robot can't be drawn.
+// Chrome's headless shell, no windows. The robot is drawn in software here, so the page asks for it with ?av.
+// Usage: node tests/victory-cinematic.test.mjs [screenshotDir]
+//   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
+import { createRequire } from 'module';
+import { fileURLToPath, pathToFileURL } from 'url';
+import path from 'path';
+import os from 'os';
+import fs from 'fs';
+
+const require = createRequire(import.meta.url);
+const PW = process.env.PLAYWRIGHT_CORE || path.join(os.homedir(), 'Desktop/umigo-2.0/node_modules/playwright-core');
+const { chromium } = require(PW);
+const EXE = process.env.CHROME_SHELL || path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell');
+const here = path.dirname(fileURLToPath(import.meta.url));
+const URL_ = pathToFileURL(path.join(here, '..', 'index.html')).href;
+const SHOTS = process.argv[2] || null;
+if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+
+let pass = 0, fail = 0;
+const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
+const browser = await chromium.launch({ executablePath: EXE, headless: true });
+
+async function open(o = {}) {
+  const context = await browser.newContext({ viewport: o.size || { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, reducedMotion: o.reduce ? 'reduce' : 'no-preference' });
+  await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
+  const page = await context.newPage(), errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
+  await page.goto(URL_ + (o.q != null ? o.q : '?av'));
+  await page.waitForFunction(() => window.LF && LF.G && window.LFCine && window.LFProgress);
+  await page.evaluate(() => { LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); LF.goHome(); document.querySelectorAll('.ov').forEach(e => e.remove()); });
+  await sleep(200);
+  return { context, page, errors, E: (fn, arg) => page.evaluate(fn, arg) };
+}
+const IDS = ['showoff', 'eureka', 'punk', 'chill'];
+
+{
+  const { context, page, errors, E } = await open();
+  // ---------- 1. the registry ----------
+  const reg = await E(() => ({ can: LFCine.can(), list: LFCine.list().map(d => ({ id: d.id, name: d.name, len: d.len, icon: !!d.icon, rarity: d.rarity })),
+    cos: LFCine.list().map(d => LFCosmetics.item('victory:' + d.id)).map(i => i && { part: i.part, cat: i.cat, rarity: i.rarity }),
+    inLab: LFCosmetics.items().some(i => i.part === 'victory'), extras: LFCosmetics.extras('victory').length }));
+  check('the robot can be drawn here, so the films can play', reg.can);
+  check('four films come with the game, each named, timed, with an icon', reg.list.length === 4 && IDS.every(id => reg.list.some(d => d.id === id)) && reg.list.every(d => d.name && d.len > 3 && d.len < 6 && d.icon), reg.list);
+  check('each is a cosmetic (victory:<id>) with its rarity, outside the Customize Lab\'s inventory', reg.cos.every(c => c && c.part === 'victory' && c.cat === null) && !reg.inLab && reg.extras === 4, reg.cos);
+  const custom = await E(() => {
+    LFAvatar.addMove('tstWave', t => ({ ro: 12, ru: 30 + Math.sin(t * 9) * 2 }));
+    LFCine.add({ id: 'test-wave', name: 'Test Wave', len: 2, tracks: { act: [[0, 'tstWave']], cam: [[0, { at: 'chest', h: 80 }]] }, beats: [['intro', 0, {}], ['impact', 1, { freeze: 0.4 }], ['finale', 1.8, {}]] });
+    const B = LFCine.build(LFCine.get('test-wave')), s = LFCine.sample('test-wave', 1.2);
+    let bad = null; try { LFCine.add({ id: 'Bad Id!' }); } catch (e) { bad = e.message; }
+    return { has: LFCine.has('test-wave'), keys: Object.fromEntries(Object.entries(B.T).map(([k, v]) => [k, v.length])), story: [B.story(1), B.story(1.2), B.story(1.4), B.story(1.6)], s: !!s, bad };
+  });
+  check('a new film is just data: added from outside, with its own move, its components laid out into tracks', custom.has && custom.s && custom.keys.time === 2 && custom.keys.ui >= 6 && custom.keys.sfx >= 4, custom.keys);
+  check('the freeze stops the story clock, then it runs on', Math.abs(custom.story[1] - custom.story[0]) < 1e-3 && Math.abs(custom.story[2] - custom.story[0]) < 1e-3 && custom.story[3] > custom.story[2] + 0.15, custom.story);
+  check('a bad id is refused', /id/.test(custom.bad || ''), custom.bad);
+  check('and taken out again', await E(() => LFCine.remove('test-wave') && !LFCine.has('test-wave') && LFCine.list().length === 4 && !LFCosmetics.item('victory:test-wave')));
+
+  // ---------- 2. the camera: the winner in the picture on three phones, never inside it, never under the floor ----------
+  for (const [W, H] of [[390, 844], [375, 667], [430, 932]]) {
+    const r = await E(([W, H, IDS]) => {
+      const out = [];
+      for (const id of IDS) {
+        const d = LFCine.get(id), B = LFCine.build(d), free = t => { const K = B.T.cam; let i = 0; while (i + 1 < K.length && K[i + 1][0] <= t) i++; return !!(K[i][1].free || (K[i + 1] && K[i + 1][1].free && t > K[i][0])); };
+        for (let t = 0.3; t < d.len + d.wait; t += 0.05) {
+          const s = LFCine.sample(id, t, { W, H }), P = s.pts, top = P.top, mid = P.chest, e = s.cam.eye;
+          const inRobot = e[2] < 56 && s.eyeR < 20.5, under = e[2] < 1, fov = s.cam.fov < 16 || s.cam.fov > 62;
+          const headOut = !free(t) && (!top || top[1] < H * 0.06), midOut = !mid || mid[0] < 0 || mid[0] > W, hold = t >= d.len;
+          const holdBad = hold && (top[1] < H * 0.06 || P.footL[1] > H * 0.98 || mid[0] < W * 0.25 || mid[0] > W * 0.8);
+          if (inRobot || under || fov || headOut || midOut || holdBad) out.push({ id, t: +t.toFixed(2), inRobot, under, fov, headOut, midOut, holdBad, top: top && Math.round(top[1]), mid: mid && Math.round(mid[0]) });
+        }
+      }
+      return out;
+    }, [W, H, IDS]);
+    check(`${W}x${H}: every frame of all four keeps the winner's head and middle in the picture, the lens outside the robot and above the floor; the held pose whole`, r.length === 0, r.slice(0, 6));
+  }
+
+  // ---------- 3. the strut: one boot always planted (no sliding) ----------
+  const strut = await E(() => {
+    const dt = 1 / 120, sp = [];
+    let a = LFAvatar.joints(LFAvatar.pose('showStrut', 0.05));
+    for (let t = 0.05 + dt; t < 1.85; t += dt) {
+      const b = LFAvatar.joints(LFAvatar.pose('showStrut', t));
+      const vL = Math.hypot(b.footL[0] - a.footL[0], b.footL[1] - a.footL[1]) / dt, vR = Math.hypot(b.footR[0] - a.footR[0], b.footR[1] - a.footR[1]) / dt;
+      sp.push(Math.min(vL, vR)); a = b;
+    }
+    const s = sp.slice().sort((x, y) => x - y);
+    const end = LFAvatar.joints(LFAvatar.pose('showStrut', 2.2)).root, st = LFAvatar.joints(LFAvatar.pose('showStrut', 0)).root;
+    return { p90: s[Math.floor(s.length * 0.9)], travel: Math.hypot(end[0] - st[0], end[1] - st[1]), endY: end[1] };
+  });
+  check('the strut walks (over 14 units: a third of its height) with a boot on the floor at all times: the slower foot barely moves (90% of the time under 4 units/s)', strut.travel > 14 && strut.p90 < 4, strut);
+  check('it ends where the next move starts (on its mark)', Math.abs(strut.endY) < 1.2, strut.endY);
+
+  // ---------- 4. a film played: the card, the freeze, the hold, NEXT ----------
+  await E(() => { window.__cues = []; window.__off = LFCine.on((n, o) => __cues.push([+(window.__p ? __p.t : 0).toFixed(2), n, !!o.quiet])); window.__why = null;
+    window.__p = LFCine.play({ id: 'showoff', who: { name: 'Josh', card: 'furnace' }, manual: true, onDone: w => { window.__why = w; } }); });
+  check('it opens on the logo card, over everything', await E(() => !!document.querySelector('#cine .cn-card.on') && getComputedStyle(document.getElementById('cine')).zIndex >= 50));
+  check('while it plays, the arena under it rests (LFCine.busy)', await E(() => LFCine.busy));
+  await page.waitForFunction(() => __p.ready, null, { timeout: 20000 });
+  const run = [];
+  for (const t of [0.6, 2.0, 3.43, 3.9, 5.1, 6.0]) {
+    run.push(await E(t => { __p.step(1 / 30, Math.max(0, Math.round((t - __p.t) * 30))); const el = __p.el, cs = c => el.classList.contains(c);
+      return { t: +__p.t.toFixed(2), phase: __p.phase, card: !!el.querySelector('.cn-card.on'), frame: cs('cn-frame-on'), name: cs('cn-name-on'), next: cs('cn-next-on'), parts: __p.parts,
+        nameOp: +getComputedStyle(el.querySelector('.px-name')).opacity, word: !!el.querySelector('.cn-word canvas, .cn-word:not(:empty)'), story: LFCine.sample('showoff', __p.t).story }; }, t));
+    if (t === 3.43) await shot(page, 'freeze');
+    if (t === 5.1) await shot(page, 'hold');
+  }
+  check('the card is gone once the film is going', !run[0].card, run[0]);
+  check('at the hit: the comic panel, the name slammed on, particles in the air', run[2].frame && run[2].name && run[2].parts > 10, run[2]);
+  check('the robot is frozen through the hit (its story clock stops)', Math.abs(run[3].story - run[2].story) < 0.02, [run[2].story, run[3].story]);
+  check('then the held pose: no panel, the name and the word stay, NEXT up', run[4].phase === 'hold' && !run[4].frame && run[4].name && run[4].next && run[4].word, run[4]);
+  check('it holds (in a match, until it moves on by itself)', run[5].phase === 'hold', run[5]);
+  const order = await E(() => __cues.map(c => c[1]));
+  const at = n => order.indexOf(n);
+  check('the sounds come in order: the riser and reveal, footsteps, the whoosh, the impact with its stinger, then the pose', at('riser') === 0 && at('reveal') > 0 && at('step') > at('reveal') && at('whoosh') > at('step') && at('impact') > at('whoosh') && at('stinger') > at('impact') && at('pose') > at('stinger'), order.slice(0, 30));
+  await E(() => __p.el.querySelector('[data-act="next"]').click());
+  await sleep(450);
+  const done = await E(() => ({ why: window.__why, gone: !document.getElementById('cine') }));
+  check('NEXT: on to whatever comes after (onDone), and the film is gone', done.why === 'next' && done.gone, done);
+  check('and the arena is drawn again', await E(() => !LFCine.busy));
+
+  // ---------- 5. tapping skips: to the held pose at once (silently), a second tap goes on; SKIP goes straight on ----------
+  await E(() => { __cues.length = 0; window.__why = null; window.__p = LFCine.play({ id: 'punk', who: { name: 'Josh', card: 'club' }, manual: true, onDone: w => { window.__why = w; } }); });
+  await page.waitForFunction(() => __p.ready, null, { timeout: 20000 });
+  const sk = await E(() => { __p.step(1 / 30, 20); const t0 = __p.t, n0 = __cues.length; __p.el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return { t0, t: __p.t, phase: __p.phase, name: __p.el.classList.contains('cn-name-on'), loud: __cues.slice(n0).filter(c => !c[2] && c[1] !== 'pose').map(c => c[1]) }; });
+  check('a tap mid-film jumps to the held pose, its name on, without replaying every sound on the way', sk.phase === 'hold' && sk.t >= 4.5 && sk.name && sk.loud.length === 0, sk);
+  await E(() => __p.el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
+  await sleep(400);
+  check('a second tap goes on', await E(() => window.__why === 'next' && !document.getElementById('cine')));
+  await E(() => { window.__why = null; window.__p = LFCine.play({ id: 'chill', who: { name: 'Josh' }, manual: true, onDone: w => { window.__why = w; } }); });
+  await E(() => __p.el.querySelector('[data-act="skip"]').click());
+  await sleep(400);
+  check('SKIP: straight on, even before it has started', await E(() => window.__why === 'skip' && !document.getElementById('cine')));
+
+  // ---------- 6. every film plays through without an error, on its own clock ----------
+  for (const id of IDS) {
+    const r = await E(async id => {
+      let why = null; const p = LFCine.play({ id, who: { name: 'Robo Rex', card: 'toxic' }, manual: true, onDone: w => { why = w; } });
+      for (let i = 0; i < 400 && !p.ready; i++) await new Promise(r => setTimeout(r, 50));
+      const d = LFCine.get(id); let maxParts = 0;
+      for (let t = 0; t < d.len + d.wait + 0.3; t += 1 / 15) { p.step(1 / 15); maxParts = Math.max(maxParts, p.parts); }
+      await new Promise(r => setTimeout(r, 400));
+      return { why, maxParts, gone: !document.getElementById('cine') };
+    }, id);
+    check(`${id}: plays to the end and moves on by itself; its effects stay within the particle budget`, r.why === 'auto' && r.gone && r.maxParts > 0 && r.maxParts <= 520, r);
+  }
+
+  // ---------- 7. the cosmetics: worn, saved, locked ----------
+  const cos = await E(() => {
+    const was = LF_CONFIG.lab.devUnlockAll; LF_CONFIG.lab.devUnlockAll = false;
+    const a = { lockPunk: LFCine.lock('punk'), lockShow: LFCine.lock('showoff'), lvl: LFLevel.of(LFProgress.pro.xp || 0).level };
+    a.wearLocked = LFCine.wear(['punk']);
+    a.grant = LFCine.grant('punk', 'shop'); a.lockAfter = LFCine.lock('punk');
+    a.wear = LFCine.wear(['showoff', 'punk', 'nope']); a.worn = LFCine.worn();
+    a.saved = JSON.parse(localStorage.getItem('labfighters') || '{}');
+    a.roll = [...Array(40)].map(() => LFCine.roll());
+    a.mine = LFCine.forWinner({ you: true }); a.theirs = LFCine.forWinner({ name: 'Somebody' }); a.again = LFCine.forWinner({ name: 'Somebody' }); a.sent = LFCine.forWinner({ name: 'X', vic: 'eureka' }); a.unknown = LFCine.forWinner({ name: 'X', vic: 'zzz' });
+    a.clean = LFSave.clean({ look: { wins: ['showoff', 'BAD!', 'x'.repeat(40), 'showoff', 'chill'] } }).look.wins;
+    LF_CONFIG.lab.devUnlockAll = was;
+    return a;
+  });
+  check('a starter is everyone\'s; a higher one is locked (by level, or the shop) until it is won', cos.lockShow === null && (cos.lvl >= 5 ? cos.lockPunk === null : cos.lockPunk === 'level') && (cos.lvl >= 5 || cos.wearLocked === false), cos);
+  check('won (the shop, a case...): yours, and you can wear it', cos.grant && cos.lockAfter === null && cos.wear && cos.worn.join() === 'showoff,punk', cos);
+  check('what you wear is saved with your profile', JSON.stringify(cos.saved).includes('"wins":["showoff","punk"]'), JSON.stringify(cos.saved).match(/"look":\{[^}]*\}/));
+  check('each win plays one of those you wear, at random', cos.roll.every(id => ['showoff', 'punk'].includes(id)) && new Set(cos.roll).size === 2, [...new Set(cos.roll)]);
+  check('an opponent\'s: the one their phone sent, or one that always goes with their name', cos.theirs === cos.again && IDS.includes(cos.theirs) && cos.sent === 'eureka' && IDS.includes(cos.unknown), cos);
+  check('a damaged save keeps only well-formed ids, once each', cos.clean.join() === 'showoff,chill', cos.clean);
+
+  // ---------- 8. the profile: the Victory row, wearing one, WIN plays one over it ----------
+  await E(() => { LF_CONFIG.lab.devUnlockAll = true; LFCine.wear(['showoff']); });
+  await page.click('#resbar [data-act="profile"]').catch(async () => { await E(() => LFUI.profile && LFUI.profile.open ? LFUI.profile.open() : null); });
+  await page.waitForSelector('.pf-vi', { timeout: 6000 }).catch(() => {});
+  const pf = await E(() => { const v = document.querySelector('.pf-vi'); return v && { n: v.querySelectorAll('[data-vic]').length, on: [...v.querySelectorAll('[aria-checked="true"]')].map(b => b.dataset.vic), win: !!document.querySelector('[data-act="win"]'), words: v.textContent.trim().split(/\s+/).length }; });
+  check('the profile has a Victory row: the four, a word each, the worn one lit, and WIN on the robot\'s stage', pf && pf.n === 4 && pf.on.join() === 'showoff' && pf.win && pf.words <= 5, pf);
+  await page.click('.pf-vi [data-vic="chill"]').catch(() => {});
+  await page.click('.pf-vi [data-vic="showoff"]').catch(() => {});
+  const pf2 = await E(() => ({ on: [...document.querySelectorAll('.pf-vi [aria-checked="true"]')].map(b => b.dataset.vic), worn: LFCine.worn() }));
+  check('tapping puts one on and takes one off (saved)', pf2.on.join() === 'chill' && pf2.worn.join() === 'chill', pf2);
+  await page.click('.pf-vi [data-vic="chill"]').catch(() => {});
+  check('the last one stays on', (await E(() => LFCine.worn())).join() === 'chill');
+  await page.click('[data-act="win"]').catch(() => {});
+  await page.waitForSelector('#cine', { timeout: 4000 }).catch(() => {});
+  const pv = await E(() => { const c = document.getElementById('cine'), sh = document.querySelector('.sh'); return c && { over: +getComputedStyle(c).zIndex > +getComputedStyle(sh).zIndex, id: c.getAttribute('aria-label') }; });
+  check('WIN plays one of yours over the profile', pv && pv.over, pv);
+  await sleep(500); await shot(page, 'profile-win');
+  await E(() => { const c = document.getElementById('cine'); if (c) c.querySelector('[data-act="skip"]').click(); });
+  await page.waitForFunction(() => !document.getElementById('cine'), null, { timeout: 4000 }).catch(() => {});
+  check('and closes back onto it', await E(() => !document.getElementById('cine') && !!document.querySelector('.pf-vi')));
+  await E(() => document.querySelectorAll('.sh').forEach(e => e.remove()));
+
+  // ---------- 9. the match: a ranked knockout plays the winner's film, then the results ----------
+  const res = async (how, extra) => {
+    await E(([how, extra]) => {
+      document.querySelectorAll('.ov,.sh').forEach(e => e.remove());
+      const opp = Object.assign(LFMatchmaking.makeOpponent(LFProgress.findRequest()), extra || {});
+      LF.prog.startRanked(opp);
+    }, [how, extra]);
+    await page.waitForFunction(() => LF.scr === 'arena', null, { timeout: 15000 });
+    await E(() => { LF.manual(true); LF.bot(false); LF.step(6.5); });
+    await E(how => { const P = LF.prog; if (how === 'win') P.hurt('b', 999); else if (how === 'loss') P.hurt('p', 999); else { LF.G.p.hp = 1; P.hurt('b', 999); P.hurt('p', 999); } for (let i = 0; i < 120; i++) LF.step(1 / 30); }, how);
+    await page.waitForSelector('#cine, #res', { timeout: 8000 }).catch(() => {});
+    return E(() => ({ cine: !!document.getElementById('cine'), res: !!document.getElementById('res'), label: (document.getElementById('cine') || {}).getAttribute ? document.getElementById('cine').getAttribute('aria-label') : '', film: LFUI.results.film && LFUI.results.film.def.id }));
+  };
+  const w = await res('win');
+  check('a ranked win: your film first (one you wear), not yet the results', w.cine && !w.res && w.film === 'chill' && /wins/.test(w.label), w);
+  await page.waitForFunction(() => LFUI.results.film && LFUI.results.film.ready, null, { timeout: 20000 }).catch(() => {});
+  await sleep(300); await shot(page, 'match-win');
+  await E(() => { const f = LFUI.results.film; f.skip(); });
+  await E(() => { const f = LFUI.results.film; if (f) f.skip(); });
+  await page.waitForSelector('#res', { timeout: 6000 }).catch(() => {});
+  check('then the results, as before', await E(() => !!document.getElementById('res') && !document.getElementById('cine')));
+  const l = await res('loss', { vic: 'eureka', name: 'Rival Bot' });
+  check('a loss: the winner\'s film (the one their phone picked), with their name', l.cine && l.film === 'eureka' && /Rival Bot/.test(l.label), l);
+  await E(() => { const f = LFUI.results.film; f.stop(); });
+  await page.waitForSelector('#res', { timeout: 6000 }).catch(() => {});
+  check('stopped: the results all the same', await E(() => !!document.getElementById('res')));
+  const dr = await res('draw');
+  check('a draw: straight to the results', !dr.cine && dr.res, dr);
+  const ab = await E(() => { document.querySelectorAll('.ov,.sh').forEach(e => e.remove()); LFUI.results.after({ id: 'x', t: Date.now(), result: 'loss', abandoned: true, opp: { name: 'X' }, rp: { delta: -10 }, coins: { earned: 0, promo: 0, after: 0 }, promoted: [], reached: [] }); return { cine: !!document.getElementById('cine'), res: !!document.getElementById('res') }; });
+  check('a match you left: straight to the results', !ab.cine && ab.res, ab);
+  check('no page errors', errors.length === 0, errors.slice(0, 5));
+  await context.close();
+}
+
+// ---------- 10. where the robot can't be drawn (no ?av here: software GL), and with reduced motion ----------
+{
+  const { context, errors, E } = await open({ q: '' });
+  const r = await E(() => ({ can: LFCine.can(), play: LFCine.play({ id: 'showoff' }) === null }));
+  check('without the robot: no films (play gives nothing)', !r.can && r.play, r);
+  const a = await E(() => { LFUI.results.after({ id: 'x', t: Date.now(), result: 'win', opp: { name: 'X' }, rp: { delta: 10 }, coins: { earned: 5, promo: 0, after: 5 }, promoted: [], reached: [] }); return { cine: !!document.getElementById('cine'), res: !!document.getElementById('res') }; });
+  check('a win goes straight to the results', !a.cine && a.res, a);
+  check('no page errors (no robot)', errors.length === 0, errors.slice(0, 5));
+  await context.close();
+}
+{
+  const { context, page, errors, E } = await open({ reduce: true });
+  await E(() => { window.__p = LFCine.play({ id: 'eureka', who: { name: 'Josh' } }); });
+  await page.waitForFunction(() => __p.ready, null, { timeout: 20000 });
+  await sleep(200);
+  const r = await E(() => ({ phase: __p.phase, t: __p.t, name: __p.el.classList.contains('cn-name-on'), parts: __p.parts }));
+  check('reduced motion: straight to the held pose and the name, no flying particles', r.phase === 'hold' && r.name && r.parts === 0, r);
+  await E(() => __p.stop());
+  check('no page errors (reduced motion)', errors.length === 0, errors.slice(0, 5));
+  await context.close();
+}
+
+await browser.close();
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

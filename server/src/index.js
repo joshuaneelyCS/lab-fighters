@@ -8,7 +8,7 @@
 //
 // Protocol (JSON text frames; "ping" gets "pong" without waking the lobby):
 //   phone -> lobby  {t:'hi', cid, proto, mid?, side?}   who it is (a random id kept on the phone); mid/side: back into a match after a drop
-//                   {t:'find', prof}                    look for an opponent: prof {name, icon, rp, lab, levels, deck, cele, skin, card, entrance}
+//                   {t:'find', prof}                    look for an opponent: prof {name, icon, rp, lab, levels, deck, cele, skin, card, entrance, vic}
 //                   {t:'cancel'}                        stop looking (answered 'cancelled', or 'match' if one was already made)
 //                   {t:'p', p}                          during a match: its presence, passed to the other phone as it is
 //                                                       (the duel, and while a round gets ready the host's arena: index.html, "home and away")
@@ -92,7 +92,8 @@ function profile(p) {               // what a phone may say about its player, an
     cele: /^[a-z]{1,16}$/.test(String(p.cele || '')) ? String(p.cele) : '',
     skin: /^[a-z]{1,16}$/.test(String(p.skin || '')) ? String(p.skin) : '',
     card: /^[a-z0-9-]{1,24}$/.test(String(p.card || '')) ? String(p.card) : '',          // their Title Card and entrance on the
-    entrance: /^[a-z0-9-]{1,24}$/.test(String(p.entrance || '')) ? String(p.entrance) : ''};   // versus screen (js/present.js)
+    entrance: /^[a-z0-9-]{1,24}$/.test(String(p.entrance || '')) ? String(p.entrance) : '',   // versus screen (js/present.js)
+    vic: /^[a-z][a-z0-9-]{1,23}$/.test(String(p.vic || '')) ? String(p.vic) : ''};   // the victory cinematic their win plays (js/cine.js)
 }
 const isCode = c => typeof c === 'string' && /^[2-9A-HJ-NP-Z]{8}$/.test(c);
 const idle = a => { a.st = 'idle'; delete a.mid; delete a.side; delete a.prof; return a; };   // out of a match, keeping who it is
