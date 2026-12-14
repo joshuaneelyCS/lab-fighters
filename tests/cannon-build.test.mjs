@@ -5,7 +5,10 @@
 // turret on the latches' clicks. Its lights stay dark until the sound's thunk, then come on from the floor up on the steps of its
 // chime, and it stands ready as the chime dies away. It is only how it looks: the cannon stands there and can be aimed from the
 // moment it is set down (aimed while building, it hurries and its sound fades), and on the other phone in a duel it builds itself
-// up too, the guest's own from the moment the guest drew it. Chrome's headless shell, no windows.
+// up too, the guest's own from the moment the guest drew it. Its beam over (burnt out, or its battery dry), it is out of the game at
+// once but stands on while the beam's glow fades, then powers down in step with its sound (LASERDOWN): its lights die and its barrel
+// slides in, its turret slumps and its hoses pop loose on the sputter's clunks, and it is lowered back into the floor through its
+// hatch, the doors shutting over it. Chrome's headless shell, no windows.
 import { createRequire } from 'module';
 import { fileURLToPath, pathToFileURL } from 'url';
 import path from 'path';
@@ -41,7 +44,7 @@ async function open(query = '') {
     LF.manual(true); LF.bot(false); LF.reset(4242, false); LF.G.wait = 0; LF.G.phase = 'play'; LF.G.gate = 0; LF.step(0.1);
     window.FREE = () => { const G = LF.G; G.p.slots = G.p.slots.map(() => null); G.b.slots = G.b.slots.map(() => null); G.p.cool = {}; G.b.cool = {}; };
     window.STEPS = (sec, until) => { for (let t = 0; t < sec - 1e-9; t += 1 / 60) { LF.step(Math.min(1 / 60, sec - t)); if (until && until()) return true; } return false; };
-    window.CLEAR = () => { const G = LF.G; G.lasers = []; G.cells = []; G.shots = []; G.mirrors = []; G.fx = []; FREE(); };
+    window.CLEAR = () => { const G = LF.G; G.lasers = []; G.downs = []; G.cells = []; G.shots = []; G.mirrors = []; G.fx = []; FREE(); };
     window.CANNON = (s, x, y) => { FREE(); LF.battery(s, x + (x < 195 ? 34 : -34), y + 6); FREE(); LF.laser(s, x, y); return LF.G.lasers[LF.G.lasers.length - 1]; };   // with a battery beside it
   });
   return { context, page, errors, E: (fn, arg) => page.evaluate(fn, arg) };
@@ -144,6 +147,46 @@ async function open(query = '') {
     await new Promise(r => setTimeout(r, 100)); return { a, b: LF.deploySnds };
   });
   check('one destroyed while building: its sound fades with it', gone.b.cut === gone.a.cut + 1 && gone.b.playing === 0, gone);
+
+  // ---------- its beam over: it powers down where it stands ----------
+  const D = await E(() => LF.DOWN);
+  await E(async () => { CLEAR(); CANNON('p', 200, LF.H * 0.72); LF.sounds(); for (let i = 0; i < 100 && !LF.sounds().down; i++) { LF.step(1 / 60); await new Promise(r => setTimeout(r, 50)); } });   // (its sounds load while it stands)
+  const pd = await E(() => {
+    const G = LF.G, c = G.lasers[0]; STEPS(LF.CANNON.SET + 0.1); LF.aim('p', 0, -1);
+    const n0 = LF.laserSnds.downs; STEPS(30, () => !G.lasers.includes(c));
+    const d = () => LF.downs[0], out = { cid: c.id, at: [c.x, c.y], downs: LF.downs.map(q => ({ id: q.id, x: q.x, y: q.y, sink: q.sink })), glow: G.beams.length, end: G.log.filter(e => e.type === 'beamend').pop(), mine: LF.mineAt(c.x, c.y), snd: LF.laserSnds.downs - n0, light: d().light };
+    STEPS(0.32); out.at032 = { glow: G.beams.length, sink: d().sink, light: +d().light.toFixed(2) };
+    STEPS(LF.DOWN.SINK[0] - 0.32 - 0.03); out.before = d().sink;
+    STEPS(LF.DOWN.SHUT - LF.DOWN.SINK[0] + 0.03 + 0.02); out.shut = { sink: d().sink, beats: d().beats };
+    STEPS(LF.DOWN.GONE - LF.DOWN.SHUT); out.after = LF.downs.length;
+    return out;
+  });
+  const pb = n => pd.shut.beats.find(b => b.part === n);
+  check('its beam burnt out: it is out of the game at once (as before), and powers down where it stood', !pd.end.cut && pd.downs.length === 1 && pd.downs[0].id === pd.cid && pd.downs[0].x === pd.at[0] && pd.downs[0].y === pd.at[1] && pd.downs[0].sink === 0, pd);
+  check('...from its firing glow (its lights as bright as they were as it fired), its sound starting that moment', pd.light > 3 && pd.snd === 1, { light: pd.light, snd: pd.snd });
+  check('...nothing finds it there (a double tap, a beam, a bomb)', pd.mine === null, pd.mine);
+  check('...and it stands on, in front of the beam\'s fading glow, until the glow is gone (its lights going out with it)', pd.glow === 1 && pd.at032.glow === 0 && pd.at032.sink === 0 && pd.at032.light < 0.4 && pd.before === 0, { glow: pd.glow, at032: pd.at032, before: pd.before });
+  check('its turret slumps, its hoses pop loose and its turret drops, on the clunks of its sound, and its hatch slams shut over it as the sputter ends',
+    ['slump', 'hoseL', 'hoseR', 'drop', 'shut'].every(n => pb(n)) && near(pb('slump').at, 0.66) && near(pb('hoseL').at, 0.89) && near(pb('hoseR').at, 1.25) && near(pb('drop').at, 1.96) && near(pb('shut').at, D.SHUT), pd.shut.beats);
+  check(`...lowered into the floor by then (${D.SINK[1]} s), and gone once its hatch has faded (${D.GONE} s)`, pd.shut.sink === 1 && pd.after === 0, { sink: pd.shut.sink, after: pd.after });
+  const dry = await E(() => {
+    CLEAR(); const G = LF.G, c = CANNON('p', 200, LF.H * 0.72); STEPS(LF.CANNON.SET + 0.1); LF.aim('p', 0, -1);
+    STEPS(30, () => c.st === 'fire'); G.cells[0].hp = 2; STEPS(1, () => !G.lasers.includes(c));
+    return { end: G.log.filter(e => e.type === 'beamend').pop(), downs: LF.downs.length, gone: !G.lasers.includes(c) };
+  });
+  check('its battery run dry partway: it powers down just the same', dry.gone && dry.end && dry.end.cut && dry.downs === 1, dry);
+  const zap = await E(() => {
+    CLEAR(); const G = LF.G, c = CANNON('p', 200, LF.H * 0.72); STEPS(LF.CANNON.SET + 0.1); LF.aim('p', 0, -1);
+    STEPS(30, () => c.st === 'fire'); STEPS(0.5); c.st = 'gone'; G.lasers = G.lasers.filter(q => q !== c); STEPS(0.2);   // (destroyed as it fires: it vaporizes)
+    return { downs: LF.downs.length };
+  });
+  check('one destroyed as it fires does not power down (it is gone, vaporized)', zap.downs === 0, zap);
+  const away = await E(() => {
+    CLEAR(); const G = LF.G, c = CANNON('p', 200, LF.H * 0.72); STEPS(LF.CANNON.SET + 0.1); LF.aim('p', 0, -1); STEPS(30, () => !G.lasers.includes(c));
+    STEPS(0.5); FREE(); LF.laser('p', 205, LF.H * 0.72); const t0 = G.t; STEPS(1, () => !LF.downs.length);
+    return { took: +(G.t - t0).toFixed(3) };
+  });
+  check('a new cannon set down on one powering down hurries it away (lowered into the floor in a moment)', away.took <= 0.3, away);
   check('no page errors', errors.length === 0, errors.join(' | '));
   await context.close();
 }
@@ -189,6 +232,25 @@ async function open(query = '') {
   await E(() => STEPS(0.5)); const gone = await floorAt();
   const lum = p => 0.2126 * p[0] + 0.7152 * p[1] + 0.0722 * p[2];
   check('3D: a hatch opens in the floor where it comes up (dark there), and is gone once it is up', lum(open1) < 0.4 * lum(bare) && lum(gone) > 0.75 * lum(bare), { bare, open: open1, gone });
+  // its beam over: the same model powers down, and is lowered back into the floor through its hatch
+  const pr0 = await E(() => LFArena3D.info().programs);
+  await E(() => { CLEAR(); const c = CANNON('p', 200, LF.H * 0.72); STEPS(LF.CANNON.SET + 0.1); LF.aim('p', 0, -1); STEPS(30, () => !LF.G.lasers.includes(c)); window.__dc = c; });
+  const dn = async () => { await frame(); return E(() => { const c = window.__dc, p = LFArena3D.parts(c), d = LF.downs[0]; return { d: d && { t: +d.t.toFixed(3), sink: +d.sink.toFixed(3) }, building: p && p.building, parts: p && Object.fromEntries(p.parts.map(q => [q.name, { x: +(q.x - c.x).toFixed(2), y: +(q.y - c.y).toFixed(2), z: +q.z.toFixed(2) }])), live: LFArena3D.info().live }; }); };
+  const q0 = await dn();
+  await E(() => STEPS(0.6)); const q1 = await dn();
+  await E(() => STEPS(0.2)); const q2 = await dn();
+  await E(() => STEPS(1.5 - 0.8)); const q15 = await dn();
+  await E(() => STEPS(LF.DOWN.SINK[1] + 0.02 - 1.5)); const q3 = await dn();
+  const shaft = await floorAt();
+  await E(() => STEPS(LF.DOWN.GONE - LF.DOWN.SINK[1] + 0.1)); const q4 = await dn();
+  const shut = await floorAt();
+  const pr1 = await E(() => LFArena3D.info().programs);
+  check('3D: its beam over, the same model stands on (its parts drawn, to move)', q0.d && q0.d.sink === 0 && q0.building === true, { d: q0.d, building: q0.building });
+  check('3D: ...its barrel slides back into itself as its lights die (the muzzle 13 back)', q1.parts && q0.parts.muzzle.y - q1.parts.muzzle.y < -12, { at0: q0.parts.muzzle, at06: q1.parts && q1.parts.muzzle });
+  check('3D: ...its turret slumps on the first clunk, and a hose has popped loose by 1.5 s', q2.parts.turret.z < q1.parts.turret.z - 1 && q15.parts.hoseL.x - q1.parts.hoseL.x < -2, { turret: [q1.parts.turret.z, q2.parts.turret.z], hoseL: [q1.parts.hoseL.x, q15.parts.hoseL.x] });   // (against 0.6 s: the beam's end shakes the arena a moment)
+  check('3D: ...it is lowered into the floor (every part under it), its hatch open round it, dark', q3.parts && Object.values(q3.parts).every(q => q.z < 0) && lum(shaft) < 0.4 * lum(shut), { z: q3.parts && Object.fromEntries(Object.entries(q3.parts).map(([k, q]) => [k, q.z])), shaft, shut });
+  check('3D: ...and once its hatch has shut and faded into the floor, it is gone from the scene', !q4.parts && !q4.d && q4.live < q3.live, { live: [q3.live, q4.live] });
+  check('3D: no shader was built for its powering down', pr1 - pr0 <= 0, { more: pr1 - pr0 });
   check('no page errors (3D)', errors.length === 0, errors.join(' | '));
   await context.close();
 }
@@ -210,6 +272,10 @@ async function open(query = '') {
     return { top: diff(-30, -20), foot: diff(3, 12), u: +u.toFixed(2) };   // its turret's top rows, and its plinth's front under its foot: what changed between 1.2 s and 3.5 s in
   }, [early.toString('base64'), late.toString('base64')]);
   check('2D: partway built, its plinth is drawn but not yet its turret\'s top (it comes up from the floor a row at a time)', px.top > 0.3 && px.foot < 0.15, px);
+  const fl = await E(() => { CLEAR(); const c = CANNON('p', 200, LF.H * 0.72); STEPS(LF.CANNON.SET + 0.1); LF.aim('p', 0, -1); STEPS(30, () => !LF.G.lasers.includes(c)); STEPS(1); return LF.downs.length; });
+  await page.screenshot({ type: 'png' });
+  const fl2 = await E(() => { STEPS(LF.DOWN.GONE); return LF.downs.length; });
+  check('2D: one powering down is drawn too, and is gone after', fl === 1 && fl2 === 0, { fl, fl2 });
   check('no page errors (2D)', errors.length === 0, errors.join(' | '));
   await context.close();
 }
@@ -299,6 +365,20 @@ async function phone(query = '') {
       }, 400);
     }));
     check('duel: on the guest\'s phone its own cannon builds from when the guest set it down, not from when the host\'s copy arrived', g2.seen && g2.seen.since > 0 && Math.abs(g2.seen.b - g2.seen.since) < 0.05, g2.seen);
+    // the host's cannon fires and burns out: on the guest's phone it powers down too
+    await host.E(() => { const c = LF.G.lasers.find(o => o.own === 'p'); LF.aim('p', 0, -1); window.__hc = c && c.id; });
+    const g3 = await guest.E(() => new Promise(done => {
+      const G = LF.G, t0 = G.t; let seen = false;
+      const tick = () => {
+        const d = LF.downs.find(q => q.own === 'b');
+        if (d && !seen) { seen = true; return done({ id: d.id, sink: d.sink, inGame: G.lasers.some(c => c.id === d.id), glow: G.beams.length, wait: +(G.t - t0).toFixed(1) }); }
+        if (G.t - t0 > 16) return done(null);
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }));
+    const hEnd = await host.E(() => LF.G.log.filter(e => e.type === 'beamend').pop());
+    check('duel: the host\'s cannon burns out, and on the guest\'s phone it powers down too (out of the game there, its glow fading in front of it)', g3 && hEnd && !hEnd.cut && !g3.inGame && g3.sink === 0 && g3.glow >= 1, { g3, hEnd });
   }
   check('duel: no errors on the host', host.errors.length === 0, host.errors.join(' | '));
   check('duel: no errors on the guest', guest.errors.length === 0, guest.errors.join(' | '));

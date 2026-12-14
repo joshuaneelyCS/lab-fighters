@@ -1688,7 +1688,7 @@ function fitHp(f, mx) {           // a side's maximum learned mid-match: the dam
 }
 function reset(seed) {
   rs = seed == null ? (Math.random() * 2 ** 31) | 0 : seed | 0;
-  G = {t: 0, phase: 'play', winner: null, ko: 0, p: side('p'), b: side('b'), shots: [], acids: [], melts: [], crawlers: [], hands: [], lasers: [], mirrors: [], beams: [], bears: [], puds: [], cells: [], bolts: [], xp: {p: null, b: null}, fx: [], rings: [], texts: [], inks: [],
+  G = {t: 0, phase: 'play', winner: null, ko: 0, p: side('p'), b: side('b'), shots: [], acids: [], melts: [], crawlers: [], hands: [], lasers: [], mirrors: [], beams: [], downs: [], bears: [], puds: [], cells: [], bolts: [], xp: {p: null, b: null}, fx: [], rings: [], texts: [], inks: [],
     shake: 0, stop: 0, nid: 1, bot: {next: 1.4 + rr(0, 0.5), pen: null, lastX: null, easy: false, deck: {crawler: !!ob.own.crawler, hand: !!ob.own.hand, ball: !!ob.own.ball, laser: !!ob.own.laser, mirror: !!ob.own.mirror, bear: !!ob.own.bear, battery: !!ob.own.battery}}, log: []};   // the bot uses the battery only to power its cannons
   if (PR) G.bot.sk = PR;                       // practice keeps its bot through rematches
   G.gate = SB || T.mode && !tMatch() ? 0 : C.gate; G.gup = 0; G.gdown = null;   // every match starts behind the striped wall (the lessons don't): seconds left, since it rose, since it dropped
@@ -2329,6 +2329,7 @@ function beamStep(c, dt, live) {  // a firing cannon: its beam burns hotter and 
   }
   if (!done) return;
   c.st = 'gone';                  // burnt out
+  cannonDown(c);                  // it powers down where it stands
   G.beams.push({own: c.own, segs: tr.segs.map(q => q.slice()), t: 0, life: 0.3, heat: 1});   // its glow fades
   log('beamend', {own: c.own, id: c.id, dealt: c.dealt, legs: tr.segs.length, drew: Math.round((c.drew || 0) * 10) / 10, cut: !!c.cut});
   if (T.mode) tutBeam(c, new Set(['p', 'b'].filter(s => c.dealt[s] > 0)), c.back, false);
@@ -3726,6 +3727,8 @@ function update(dt, rdt) {
   if (net.role !== 'guest') knockStep(dt);   // what a bomb knocked slides to a stop
   for (const c of G.lasers.slice()) laserStep(c, dt, live);   // before the stars move: a beam takes them where they are
   for (const c of G.lasers) cannonBeats(c);   // building itself up: its parts clank into place
+  for (const d of G.downs) downBeats(d);   // powering down: its smoke and sparks
+  G.downs = G.downs.filter(d => !downLook(d).done);
   G.lasers = G.lasers.filter(c => c.st !== 'gone');
   G.crawlers = G.crawlers.filter(c => c.st !== 'gone');
   G.bears = G.bears.filter(b => b.st !== 'gone');
@@ -3771,7 +3774,7 @@ function fxStep(dt) {              // the effects, rings, words and ink: they pl
   }
   const thuds = [];
   for (const q of G.fx) { if (q.kind === 'shard') { q.vz -= 560 * dt; q.z += q.vz * dt; if (q.z < 0) { const v = -q.vz; q.z = 0; q.vz = v > 40 ? v * 0.3 : 0; q.vx *= 0.55; q.vy *= 0.55; q.vr *= 0.5; if (q.thuds != null && v > 70) thuds.push(q); } }   // a piece of wall: up, then down onto the floor
-    q.t += dt; const k = Math.max(0, 1 - q.drag * dt); q.vx *= k; q.vy *= k; q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.vr * dt; }
+    q.t += dt; if (q.vh) q.h = (q.h || 0) + q.vh * dt; const k = Math.max(0, 1 - q.drag * dt); q.vx *= k; q.vy *= k; q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.vr * dt; }
   for (const q of thuds) {         // a piece of a smashed wall hits the floor: a puff of dust (the heavy ones, first down, shake it)
     for (let i = 0; i < 2; i++) spawn({kind: 'dust', x: q.x + fr(-4, 4), y: q.y + fr(-2, 2), vx: fr(-26, 26), vy: fr(-10, 10), drag: 2.5, life: fr(0.35, 0.6), size: fr(5, 10)});
     if (q.heavy && !q.thuds++) G.shake = Math.max(G.shake, 2.4);
@@ -4428,7 +4431,8 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     else if (!(c.lt != null && G.t - c.lt < 1)) { c.st = 'idle'; c.staged = true; }   // aimed here a moment ago: the host hasn't heard yet
     nextL.push(c);
   }
-  for (const c of G.lasers) if (c.st === 'fire' && c.trace && !nextL.includes(c)) G.beams.push({own: c.own, segs: c.trace.segs.map(q => q.slice()), t: 0, life: 0.3, heat: 1});   // a beam the host ended: its glow fades here too
+  const endL = G.lasers.filter(c => c.st === 'fire' && !nextL.includes(c));   // beams the host ended (or cannons it destroyed as they fired)
+  for (const c of endL) if (c.trace) G.beams.push({own: c.own, segs: c.trace.segs.map(q => q.slice()), t: 0, life: 0.3, heat: 1});   // its glow fades here too
   G.lasers = nextL;
   const oldM = new Map(G.mirrors.map(m => [m.id, m])), nextM = [];
   for (const q of arr(g.mr).slice(0, 16)) {   // mirrors
@@ -4451,6 +4455,10 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     nextY.push(c);
   }
   G.cells = nextY;
+  for (const c of endL) {          // a beam that burnt out, or whose batteries are empty now, powers its cannon down here too (one destroyed vaporizes: 'v')
+    if (c.bt < CARDS.laser.beam - 0.2 && !powerCell(c)) c.cut = true;
+    if (c.bt >= CARDS.laser.beam - 0.2 || c.cut) cannonDown(c);
+  }
   const oldB = new Map(G.bears.map(b => [b.id, b])), nextB = [];
   for (const q of arr(g.br).slice(0, 12)) {   // water bears: kept walking here between updates (their puddles are this phone's own)
     if (!Array.isArray(q)) continue;
@@ -6246,6 +6254,15 @@ function drawMelt(m) {            // a dissolving Silica Wall: the quartz clouds
   const up = m.rising ? meltUp(m.t) : m.eaten ? 0.55 : 1;   // raised into acid: it only gets partway up; eaten: what the crawler left
   drawRidge(m.x1, m.x2, m.y, {up, jx: Math.sin(m.t * 80 + m.seed) * (m.rising ? 1.3 : 0.7 * cloud), mir: m.seed > 4.5, k: 1, cloud, seed: m.seed, eat: m.eaten ? 1 : 0});
 }
+let SMOKEPUFF = null;
+function smokePuff() {             // a soft grey puff (drawn once), for smoke
+  if (SMOKEPUFF) return SMOKEPUFF;
+  const c = document.createElement('canvas'); c.width = c.height = 64;
+  const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(70,77,84,.9)'); g.addColorStop(0.45, 'rgba(70,77,84,.5)'); g.addColorStop(1, 'rgba(70,77,84,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  return (SMOKEPUFF = c);
+}
 function drawFx(at) {             // at: tilted, stands each one up where it is (h: how high over the floor, where the 3D arena has a height)
   for (const q of G.fx) {
     if (at) at(q.x, q.y, q.h);
@@ -6277,6 +6294,7 @@ function drawFx(at) {             // at: tilted, stands each one up where it is 
     if (q.kind === 'bubble') { ctx.globalAlpha = a * 0.85; ctx.fillStyle = 'rgba(214,255,170,.35)'; ctx.strokeStyle = EL.acid.main; ctx.lineWidth = 1; ellPath(q.x, q.y, q.size * (0.5 + k * 0.7), q.size * (0.5 + k * 0.7)); ctx.fill(); ctx.stroke(); }
     else if (q.kind === 'drop') { ctx.globalAlpha = a; ctx.fillStyle = q.col || EL.acid.main; ell(q.x, q.y, q.size, q.size); }
     else if (q.kind === 'steam') { ctx.globalAlpha = a * 0.55; ctx.fillStyle = '#ffffff'; ell(q.x, q.y, q.size * (0.6 + k * 0.9), q.size * (0.6 + k * 0.9)); ctx.globalAlpha = a * 0.3; ctx.strokeStyle = '#9ccff5'; ctx.lineWidth = 1; ctx.stroke(); }
+    else if (q.kind === 'smoke') { const r = q.size * (0.8 + k * 1.7); ctx.globalAlpha = a * 0.55; ctx.drawImage(smokePuff(), q.x - r, q.y - r, 2 * r, 2 * r); }   // a cannon powering down
     else if (q.kind === 'dust') { ctx.globalAlpha = a * 0.35; ctx.fillStyle = '#d6c8b2'; ell(q.x, q.y, q.size * (0.6 + k), q.size * (0.6 + k)); }
     else if (q.kind === 'flash') spr(q.el, q.x, q.y, q.size * (0.7 + k * 0.6), a * 0.8);
     else if (q.kind === 'streak') { ctx.globalAlpha = a * 0.7; ctx.strokeStyle = EL.spear.main; ctx.lineWidth = 1.6; seg(q.x, q.y, q.x - q.vx * 0.07, q.y - q.vy * 0.07); }
@@ -6378,6 +6396,7 @@ function scene(board) {           // the whole arena in board units, onto ctx as
   for (const h of G.hands) drawHand(h);
   for (const c of G.crawlers) if (c.st === 'chew') drawCrawler(c);   // on the rubber hands they are eating
   for (const a of G.acids) drawZone(a, true);    // their edges, over the walls
+  for (const d of G.downs) drawDown(d);
   for (const c of G.lasers) drawCannon(c);
   for (const c of G.crawlers) if (c.st === 'gnaw') drawCrawler(c);   // on the cannons they are eating
   for (const o of G.crawlers.concat(G.bears)) if (aloft(o)) { ctx.save(); ctx.translate(0, -(o.z || 0)); if (o.kind === 'bear') drawBear(o); else drawCrawler(o); ctx.restore(); }   // in a rubber hand, or thrown through the air
@@ -6554,6 +6573,7 @@ function tiltThings() {           // tilted: what stands on the floor or flies o
   for (const m of G.melts) put(m.y, () => { at((m.x1 + m.x2) / 2, m.y); drawMelt(m); });
   for (const h of G.hands) put(h.y, () => { at(h.x, h.y); drawHand(h); });
   for (const c of G.lasers) put(c.y, () => { at(c.x, c.y); drawCannon(c); });
+  for (const d of G.downs) put(d.y, () => { at(d.x, d.y); drawDown(d); });
   all.sort((a, b) => a[0] - b[0] || a[1] - b[1]).forEach(o => o[2]());
   for (const d of G.shots) { at(d.x, d.y); drawShot(d); }   // flying over it all
   drawFx(at); drawTags(); drawTexts(at);   // the level chips over the effects, so they stay readable
@@ -6806,9 +6826,12 @@ function deploySnd() {             // each frame: every cannon building itself u
 const CANNONHATCH = 0.44;          // the hatch it comes up out of is gone by then (the plinth over it, its doors back)
 function cannonHatch(c, b, yaw) {   // the hatch in the floor a cannon comes up out of: its doors bang open on a dark shaft lit red, the two halves of its plinth come up
   const W = 24, D = 18, lock = CANNONUP[0][2][0], o = b < lock ? clamp(b / CANNONUP[0][0][0], 0, 1) : 1, cl = clamp((b - lock) / 0.1, 0, 1);   // out of it and meet, and its doors close in round the plinth
-  const e = W * o * o * (3 - 2 * o) - 10 * cl * cl * (3 - 2 * cl), a = 1 - clamp((b - lock - 0.1) / (CANNONHATCH - lock - 0.1), 0, 1);   // how far each door is drawn back; then it all fades into the floor
+  hatchAt(c.x, c.y, yaw, W * o * o * (3 - 2 * o) - 10 * cl * cl * (3 - 2 * cl), 1 - clamp((b - lock - 0.1) / (CANNONHATCH - lock - 0.1), 0, 1));   // how far each door is drawn back; then it all fades into the floor
+}
+function hatchAt(x, y, yaw, e, a) {   // a cannon's hatch in the floor: a dark shaft lit red, its two doors drawn back e each side of the middle, faded to a
+  const W = 24, D = 18;
   if (a <= 0) return;
-  ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(yaw); ctx.globalAlpha = a;
+  ctx.save(); ctx.translate(x, y); ctx.rotate(yaw); ctx.globalAlpha = a;
   rrect(ctx, -W, -D, 2 * W, 2 * D, 4); ctx.fillStyle = '#0b0e12'; ctx.fill();
   const gl = ctx.createRadialGradient(0, 0, 2, 0, 0, W); gl.addColorStop(0, 'rgba(238,31,69,.6)'); gl.addColorStop(1, 'rgba(238,31,69,0)'); ctx.fillStyle = gl; ctx.fill();
   ctx.save(); ctx.clip();             // its doors slide away under the floor
@@ -6821,6 +6844,88 @@ function cannonHatch(c, b, yaw) {   // the hatch in the floor a cannon comes up 
   ctx.restore();
   ctx.lineWidth = 1.6; ctx.strokeStyle = '#1c232b'; rrect(ctx, -W, -D, 2 * W, 2 * D, 4); ctx.stroke();
   ctx.restore(); ctx.globalAlpha = 1;
+}
+// A cannon whose beam is over (burnt out, or its battery ran dry) is out of the game at once, but stands on where it was while its
+// beam's glow fades, and then powers down in step with its sound (LASERDOWN, which laserSnd starts the moment the beam ends):
+//   0-0.4 s    the whine falls: its lights die from their firing glow, and its barrel slides back into itself
+//   0.65 s     the first clunk of the sputter: its turret slumps, and smoke puffs from its muzzle
+//   0.65-2.3   its lights flick on at each crackle; its hoses pop loose (0.84, 1.2); smoke wisps from the muzzle
+//   1.95 s     the last clunk: the turret drops
+//   2-2.6 s    its hatch opens under it, it is lowered back into the floor, and the doors shut over it as the sputter ends
+// Only a look (G.downs): nothing hits it, and something set down on it hurries it away.
+const CANNONOFF = 0.4, CANNONSINK = [2.06, 2.5], CANNONSHUT = 2.6, CANNONGONE = 2.9;   // s after its beam ended: its lights are out; it is lowered into the floor; its hatch shuts; and fades into the floor
+const CANNONDOWN = [               // each part's moves as it powers down: [from, to (s after its beam ended), dx, dy, dz, turn] (model units, as CANNONUP), slammed into each and jolting back
+  [], [], [],                      // its plinth and deck stay
+  [[0.84, 0.89, -2.4, -1.4, 0, 0.32]],   // the left hose pops loose on a crackle
+  [[1.2, 1.25, 2.4, -1.4, 0, -0.32]],    //   and then the right one
+  [],                              // its pillar
+  [[0.62, 0.66, 0, -1.2, 0.8, 0.14], [1.92, 1.96, 0, -2.8, 1.6, 0.22]],   // its turret slumps on the first clunk, and drops on the last
+  [],                              // its coil (in the turret)
+  [[0.3, 0.48, 0, 0, 7, 0]],       // its sleeve slides back into the coil
+  [[0.22, 0.4, 0, 0, 6, 0]]];      //   and its muzzle into the sleeve, as the whine falls (once the beam's glow is nearly gone)
+const CANNONSPUTTER = [0.65, 0.74, 0.84, 0.98, 1.02, 1.12, 1.2, 1.3, 1.52, 1.62, 1.72, 1.82, 1.94, 2.1, 2.22, 2.34];   // the crackles in its sound: its lights flick on, a spark flies
+function cannonDownAt(M, t) {      // a part of a cannon powering down, t s after its beam ended: [dx, dy, dz, turn] from its place
+  const p = [0, 0, 0, 0];
+  for (const [t0, t1, ...to] of M) {
+    if (t <= t0) break;
+    const from = p.slice(), k = clamp((t - t0) / (t1 - t0), 0, 1), u = (t - t1) / 0.12, j = u > 0 && u < 1 ? 0.08 * Math.sin(Math.PI * u) * (1 - u) : 0;   // a little past it, and back
+    for (let i = 0; i < 4; i++) p[i] = from[i] + (to[i] - from[i]) * (k * k + j);
+  }
+  return p;
+}
+function cannonDownLight(t) {      // how bright its lights are, t s after its beam ended: from its firing glow (laserLook's 1 + 2.5 k) to dark as the whine falls, flicking on at each crackle
+  const u = clamp(t / CANNONOFF, 0, 1);
+  let L = 0.1 + 3.4 * (1 - u) ** 2 * (0.88 + 0.12 * Math.sin(t * 90));
+  for (const s of CANNONSPUTTER) if (t >= s) L += 1.1 * (1 - s / CANNONGONE) * Math.exp(-(t - s) / 0.035);
+  return L;
+}
+function cannonDown(c) {           // a cannon's beam is over: it powers down where it stands
+  const [ux, uy] = laserFace(c);
+  G.downs.push({c, own: c.own, x: c.x, y: c.y, ux, uy, yaw: Math.atan2(ux, -uy), t0: G.t, ta: 0});
+}
+function downLook(d) {             // a cannon powering down: how long since its beam ended, how far lowered into the floor (drawn flat: faded), its lights, its parts (js/arena3d's pose.build), how sooty
+  const t = G.t - d.t0, k = clamp((t - CANNONSINK[0]) / (CANNONSINK[1] - CANNONSINK[0]), 0, 1), sink = Math.max(k * k * (3 - 2 * k), d.away == null ? 0 : clamp((G.t - d.away) / 0.25, 0, 1));
+  return {t, sink, a: 1 - sink, done: d.away == null ? t >= CANNONGONE : sink >= 1, light: cannonDownLight(t), build: CANNONDOWN.map(M => cannonDownAt(M, t).concat(1)), soot: clamp((t - 0.15) / 0.4, 0, 1), glow: 1 - clamp(t / 0.3, 0, 1), mark: 1 - clamp(t / CANNONOFF, 0, 1)};
+}
+function downHatch(d, t) {         // its hatch opening under it, and shutting over it once it is down: drawn on the floor
+  if (d.away != null || t < CANNONSINK[0] - 0.06) return;
+  const o = clamp((t - CANNONSINK[0] + 0.06) / 0.08, 0, 1), sh = clamp((t - CANNONSHUT + 0.1) / 0.1, 0, 1);
+  hatchAt(d.x, d.y, d.yaw, 24 * (o * o * (3 - 2 * o) - sh * sh), 1 - clamp((t - CANNONSHUT) / (CANNONGONE - CANNONSHUT), 0, 1));   // the doors slam shut
+}
+function downMuzzle(d, t) {        // where its muzzle is as its barrel slides back and its turret slumps: [x, y, z up]
+  const tu = cannonDownAt(CANNONDOWN[6], t), back = tu[2] + cannonDownAt(CANNONDOWN[8], t)[2] + cannonDownAt(CANNONDOWN[9], t)[2];
+  return cannonPt(d, [0, 19 + tu[1], -32 + back], d.yaw);
+}
+function downBeats(d) {            // each frame: smoke from its muzzle, and the sparks of its sound's clunks and crackles
+  const t = G.t - d.t0, t0 = d.ta; d.ta = t;
+  if (d.away == null && G.lasers.some(c => c !== d.c && c.st !== 'gone' && Math.hypot(c.x - d.x, c.y - d.y) < 30)) d.away = G.t;   // a new cannon set down on it
+  if (G.phase === 'over' || d.away != null) return;
+  const hit = s => t0 < s && t >= s && t - s < 0.15, at = +t.toFixed(3), [mx, my, mz] = downMuzzle(d, t);
+  const spark = (p, n) => { const [x, y, z] = cannonPt(d, p, d.yaw); for (let q = 0; q < n; q++) { const a = fr(0, 6.28), v = fr(40, 110); spawn({kind: 'drop', col: q % 2 ? '#ffd27a' : '#ffffff', x: x + fr(-2, 2), y: y + fr(-2, 2), h: z, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 5, life: fr(0.12, 0.26), size: fr(1, 1.9)}); } };
+  const smoke = (n, s) => { for (let q = 0; q < n; q++) spawn({kind: 'smoke', x: mx + fr(-2, 2), y: my + fr(-2, 2), h: mz, vh: fr(10, 22), vx: fr(-10, 10), vy: fr(-14, -4), drag: 1.2, life: fr(0.6, 1), size: s * fr(0.8, 1.2)}); };
+  if (t > 0.3 && t < CANNONSINK[0] && rnd() < (t - t0) * 7) smoke(1, 4);   // a wisp now and then
+  for (const s of CANNONSPUTTER) if (s < CANNONSINK[0] && hit(s) && rnd() < 0.6) spark(CANNONJOINT[[6, 7, 5, 3, 4][Math.floor(rnd() * 5)]], 1);
+  const beat = part => (d.beats ||= []).push({part, at});   // (for the tests)
+  if (hit(0.66)) { smoke(4, 6); spark(CANNONJOINT[6], 5); beat('slump'); }
+  if (hit(0.89)) { spark(CANNONJOINT[3], 3); beat('hoseL'); }
+  if (hit(1.25)) { spark(CANNONJOINT[4], 3); beat('hoseR'); }
+  if (hit(1.96)) { smoke(5, 7); spark(CANNONJOINT[6], 5); beat('drop'); }
+  if (hit(CANNONSHUT)) { const c = Math.cos(d.yaw), n = Math.sin(d.yaw); for (let q = 0; q < 5; q++) { const v = fr(-16, 16); spawn({kind: 'dust', x: d.x - n * v, y: d.y + c * v, vx: c * fr(-40, 40), vy: n * fr(-40, 40), drag: 2.5, life: fr(0.35, 0.6), size: fr(5, 9)}); } beat('shut'); }   // its doors slam shut: dust puffs out along the seam
+}
+function drawDown(d) {             // a cannon powering down, drawn flat: its marks on the floor going out, dimming as its lights die, jolting as its turret slumps, fading away
+  const L = downLook(d); if (L.a <= 0 || !cannonOk()) return;
+  const M = CANNONM, sc = M.look, a = Math.atan2(d.uy, d.ux);
+  const deg = ((a / DEG + 90) % 360 + 360) % 360 - 90, flip = deg < 90, i = clamp(Math.round((flip ? 90 - deg : deg - 90) / M.step), 0, M.n - 1), fx = flip ? -1 : 1;
+  const tu = cannonDownAt(CANNONDOWN[6], L.t), jx = -d.ux * tu[2] * 0.6, jy = -d.uy * tu[2] * 0.6 - tu[1] * 0.5;   // slumping back and down
+  ctx.save(); ctx.globalAlpha = L.a * 0.22; ctx.fillStyle = '#1c2a31'; ellPath(d.x, d.y + 2, 23, 14); ctx.fill();   // its shadow
+  if (L.mark > 0) { ctx.globalAlpha = 0.85 * L.mark * L.a; ctx.strokeStyle = SIDE[d.own].main; ctx.lineWidth = 2; ellPath(d.x, d.y + 1, 26, 18); ctx.stroke(); }   // whose it was
+  ctx.restore();
+  ctx.save(); ctx.translate(d.x + jx, d.y + jy); ctx.scale(fx, 1);
+  const pic = () => ctx.drawImage(cannonImg, i * M.fw, 0, M.fw, M.fh, -M.foot[0] * sc, -M.foot[1] * sc, M.fw * sc, M.fh * sc);
+  ctx.globalAlpha = L.a; pic();
+  if (L.soot > 0) { ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha = L.a * 0.7 * L.soot; pic(); }   // its lights out: itself over itself, darker
+  ctx.restore();
+  if (L.glow > 0) spr('laser', d.x + fx * (M.muz[i][0] - M.foot[0]) * sc, d.y + (M.muz[i][1] - M.foot[1]) * sc, 16 + 44 * L.glow, 0.75 * L.glow * L.a);   // its muzzle cooling
 }
 function laserLook(c) {           // a laser cannon: how far it has built itself up, how charged, which way it faces, where its muzzle is
   const t = G.t - c.born, b = cannonAge(c), k = c.st === 'fire' ? 1 : c.st === 'charge' ? clamp(c.t / CARDS.laser.charge, 0, 1) : 0, [ux, uy] = laserFace(c);
@@ -6932,6 +7037,7 @@ function things3d() {             // the models in the scene this frame
   const acid = (k, a = 0.45) => k > 0 ? [0.42, 0.75, 0.33, a * k] : null;   // eaten: going acid green
   for (const c of G.cells) { const L = cellLook(c); T.push(Object.assign({key: c, m: 'battery', x: c.x + L.jx, y: c.y, s: L.pop, light: 1 + 1.6 * Math.max(L.hot, L.eat), tint: acid(L.eat)}, tipPose(c, 0))); }   // knocked by a bomb: tipping over and back
   for (const c of G.lasers) { const L = laserLook(c); T.push(Object.assign({key: c, m: 'cannon', x: c.x, y: c.y, s: 1, yaw: L.yaw, light: 1 + 2.5 * L.k, pose: L.build ? {build: L.build} : null}, tipPose(c, L.yaw))); }   // building itself up: its parts, each on its way into place
+  for (const d of G.downs) { const L = downLook(d); T.push(Object.assign({key: d.c, m: 'cannon', x: d.x, y: d.y, z: -36 * L.sink, s: 1, yaw: d.yaw, light: L.light, pose: {build: L.build}, tint: L.soot ? [0.1, 0.1, 0.12, 0.35 * L.soot] : null}, tipPose(d.c, d.yaw))); }   // powering down: the same model, its parts slumping
   for (const m of G.mirrors) { const L = mirrorLook(m); T.push(Object.assign({key: m, m: 'mirror', x: m.x, y: m.y, yaw: m.a || 0, sc: [m.w, m.w * Math.max(0.02, L.rise), m.w]}, tipPose(m, m.a || 0))); }
   for (const b of G.bears) {
     if (b.st === 'gone') continue;
@@ -6989,6 +7095,7 @@ function floor3d() {              // what of the models lies on the floor: whose
     spr('battery', c.x, c.y, (52 + 60 * Math.max(L.hot, L.eat)) * L.pop, 0.3 + 0.1 * Math.sin(L.t * 3) + 0.6 * Math.max(L.hot, L.eat * 0.8));
     ring(c.x, c.y, 14 * L.pop, col, 0.9 * (1 - L.eat));
   }
+  for (const d of G.downs) { const L = downLook(d); downHatch(d, L.t); if (L.mark > 0) { spr('laser', d.x, d.y, 52, 0.55 * L.mark * L.mark); ring(d.x, d.y, 24, SIDE[d.own], 0.9 * L.mark); } }   // a cannon powering down: its marks going out
   for (const c of G.lasers) {     // a cannon's aim, whose it is, its charge filling round it; yours and waiting: where a swipe picks it up and which way is forward
     const L = laserLook(c);
     if (L.b < CANNONHATCH) cannonHatch(c, L.b, L.yaw);   // coming up out of the floor
@@ -7026,6 +7133,7 @@ function floor3d() {              // what of the models lies on the floor: whose
 function over3d() {               // over the scene: what has no model yet, stood up where it is, then the models' tags, rings and glows, and the effects
   const at = (x, y, z) => stand(x, y, z || 0), F = FACTS();
   for (const c of G.cells) { const L = cellLook(c); at(c.x, c.y, F.battery.top * L.pop + 6); tag(c, c.x, c.y, 'battery', c.max ? hpOf(c) : null, clamp(L.pop * 2 - 1, 0, 1) * (1 - L.eat)); }
+  for (const d of G.downs) { const L = downLook(d); if (L.glow > 0 && L.a > 0) { const [mx, my, mz] = downMuzzle(d, L.t), k = L.glow; at(mx, my, mz); spr('laser', mx, my, 16 + 44 * k, 0.75 * k); ctx.globalAlpha = k; ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(mx, my, 1.8 + 1.4 * k, 0, 6.2832); ctx.fill(); ctx.globalAlpha = 1; } }   // a cannon powering down: its muzzle cooling
   for (const c of G.lasers) {     // the charge gathering at its muzzle; its tag over the muzzle (yours) or over it (theirs, facing you)
     const L = laserLook(c), mx = L.mx, my = L.my;
     if (L.k > 0) {
@@ -7487,7 +7595,7 @@ function tutGo(step, fresh) {      // fresh: a retried match starts over at full
     later(1.9, () => { coach(msg); later(3.2, () => coach(null)); });
     return;
   }
-  G.p.slots = slots0(); G.b.slots = slots0(); G.p.walls = []; G.b.walls = []; G.shots = []; G.crawlers = []; G.hands = []; G.acids = []; G.melts = []; G.lasers = []; G.mirrors = []; G.beams = []; G.bears = []; G.puds = []; G.cells = []; G.bolts = []; G.xp = {p: null, b: null}; G.bot.pen = null; G.gate = 0; G.gdown = null;
+  G.p.slots = slots0(); G.b.slots = slots0(); G.p.walls = []; G.b.walls = []; G.shots = []; G.crawlers = []; G.hands = []; G.acids = []; G.melts = []; G.lasers = []; G.mirrors = []; G.beams = []; G.downs = []; G.bears = []; G.puds = []; G.cells = []; G.bolts = []; G.xp = {p: null, b: null}; G.bot.pen = null; G.gate = 0; G.gdown = null;
   hud();                            // health as the last lesson left it
   if (step === 'spear') { coach('Draw ^ to make a Salt Ninja Star'); hint('spear', C.W / 2, 0.75, 0.3 * C.W); }
   else if (step === 'curve') {      // game 1's second lesson: a wall in the way, and a star bent round it
@@ -9007,6 +9115,7 @@ window.LF = {
   get laserSnds() { const k = w => [...LASERSND.keys()].filter(id => id.endsWith(w)).length; return {n: SMP.charge.n, at: SMP.charge.at0, playing: k('c'), cut: SMP.charge.cut, len: SMP.charge.buf ? SMP.charge.buf.duration : 0, shots: SMP.shot.n, shotAt: SMP.shot.at0, firing: k('f'), shotCut: SMP.shot.cut, shotLen: SMP.shot.buf ? SMP.shot.buf.duration : 0, downs: SMP.down.n, downLen: SMP.down.buf ? SMP.down.buf.duration : 0}; },
   get wallSnds() { return {up: SMP.wallup.n, smash: SMP.smash.n, upAt: SMP.wallup.at0, playing: WALLSND.length}; }, WALL: {CRACK: WALLCRACK, SET: WALLSET, THUMP: WALLTHUMP, LURCH: WALLLURCH, LAND: WALLLAND}, wallLook: w => wallLook(w), handLook: h => handLook(h), cannonLook: c => { const b = cannonAge(c); return {b, build: cannonBuild(b), yaw: cannonYaw(c), pop: cannonPop(b)}; }, cannonBuild: b => cannonBuild(b),
   CANNON: {SET: CANNONSET, LOCK: CANNONLOCK, POWER: CANNONPOWER, STEP: CANNONSTEP, LIT: CANNONLIT, RUSH: CANNONRUSH, UP: CANNONUP, PARTS: CANNONPARTS, HATCH: CANNONHATCH},
+  DOWN: {OFF: CANNONOFF, SINK: CANNONSINK, SHUT: CANNONSHUT, GONE: CANNONGONE, PARTS: CANNONDOWN, SPUTTER: CANNONSPUTTER}, get downs() { return G.downs.map(d => Object.assign({id: d.c.id, own: d.own, x: d.x, y: d.y, yaw: d.yaw, beats: (d.beats || []).slice()}, downLook(d))); }, downLight: t => cannonDownLight(t),
   get deploySnds() { return {n: SMP.deploy.n, at: SMP.deploy.at0, playing: DEPLOYSND.size, cut: SMP.deploy.cut, buf: SMP.deploy.buf}; }, things3d: () => things3d(), capAt: h => capAt(h), handRise: t => handRise(t), FORM, forming: d => forming(d), sounds: () => (unlockAudio(), {tap: SMP.tap.buf, fight: SMP.fight.buf, lab: SMP.lab.buf, shop: SMP.shop.buf, sand: SMP.sand.buf, go: SMP.go.buf, summon: SMP.summon.buf, throw: SMP.throw.buf, hit: SMP.hit.buf, handup: SMP.handup.buf, catch: SMP.catch.buf, swing: SMP.swing.buf, wallup: SMP.wallup.buf, smash: SMP.smash.buf, charge: SMP.charge.buf, shot: SMP.shot.buf, down: SMP.down.buf}), get tapNote() { return tapNote; }, get G() { return G; }, get H() { return H; }, get S() { return S; },
   cast: (s, card, x, y) => cast(G[s], card, x, y), castShot: (s, el, x, y) => cast(G[s], 'spear', x, y), castWall: (s, el, cx, y) => cast(G[s], 'wall', cx, y),
   addMark: (s, pts) => { const g = gesture(pts, s); return g.card ? cast(G[s], g.card, g.x, g.y) : g; },
