@@ -1,5 +1,5 @@
 // The modular arena kit: what an arena is made of, as data. An arena is no longer one painted picture but a config that names
-// its parts (floor, the playfield's edge, railings, walls, the floor outside, lighting, props, decals, banners, sounds), each
+// its parts (floor, the playfield's edge, railings, walls, the floor outside, lighting, the robots' platforms, props, decals, banners, sounds), each
 // one picked from the catalogue below or from the imported assets (js/arena-assets.js). A theme is only a preset config: any
 // part can be swapped for one from another theme, and every part follows the same rules (units, palette, lighting), so they
 // mix without clashing.
@@ -69,29 +69,57 @@
     'tread-steel': {name: 'Tread Steel', theme: 'night-shift', rough: 0.42, metal: 0.55,
       tex: {gen: 'tread', rep: 100, base: '#a3acb7', tint: '#8f99a6', joint: '#6f7884', seam: '#5b636e', bolt: '#c9d0d8', grain: 0.06}},
     'hex-epoxy': {name: 'Hex Epoxy', theme: 'toxic', rough: 0.3, metal: 0.02,
-      tex: {gen: 'hex', rep: 100, base: '#dfe8e6', tint: '#cfdcd9', joint: '#9fb6b2', seam: '#7f9894', bolt: '#7f9894', grain: 0.04}}
+      tex: {gen: 'hex', rep: 100, base: '#dfe8e6', tint: '#cfdcd9', joint: '#9fb6b2', seam: '#7f9894', bolt: '#7f9894', grain: 0.04}},
+    // (the playfield's floor stays light whatever its theme: the ink, the marks and the cards are drawn on it)
+    'sand-tile': {name: 'Sandstone Tile', theme: null, rough: 0.72, metal: 0.02,
+      tex: {gen: 'tiles', rep: 100, base: '#d9ceb9', tint: '#cfc3ac', joint: '#e4dbca', seam: '#8a7e69', bolt: '#8f836e', grain: 0.06}},
+    'frost-tread': {name: 'Frost Tread', theme: null, rough: 0.36, metal: 0.5,
+      tex: {gen: 'tread', rep: 100, base: '#bcd4e3', tint: '#a9c4d6', joint: '#7f9db1', seam: '#5f7c91', bolt: '#e3eff7', grain: 0.05}},
+    'marble': {name: 'Marble', theme: 'mansion', rough: 0.22, metal: 0.02, env: 0.6,
+      tex: {gen: 'marble', rep: 100, base: '#ece8e2', tint: '#e2ddd5', joint: '#d2ccc2', seam: '#a59d90', vein: '#9c948a', grain: 0.02}},
+    'concrete-pad': {name: 'Concrete', theme: 'rooftop', rough: 0.8, metal: 0.02,
+      tex: {gen: 'concrete', rep: 100, base: '#d3d0c9', tint: '#c9c6bf', joint: '#aeaba4', seam: '#98958e', grain: 0.07}}
   };
   // the floor outside the playfield (the deck the railings, the bench and the props stand on)
   const DECKS = {
     'lab-deck': {name: 'Lab Deck', theme: 'lab', rough: 0.7, metal: 0.02, tex: {gen: 'panels', rep: 160, base: '#a6afbc', tint: '#9ea7b5', joint: '#8a93a1', seam: '#77808d', grain: 0.04}},
-    'dark-deck': {name: 'Dark Deck', theme: 'night-shift', rough: 0.55, metal: 0.3, tex: {gen: 'panels', rep: 160, base: '#3a4250', tint: '#333b48', joint: '#262c36', seam: '#1e232b', grain: 0.05}}
+    'dark-deck': {name: 'Dark Deck', theme: 'night-shift', rough: 0.55, metal: 0.3, tex: {gen: 'panels', rep: 160, base: '#3a4250', tint: '#333b48', joint: '#262c36', seam: '#1e232b', grain: 0.05}},
+    'toxic-deck': {name: 'Toxic Deck', theme: 'toxic', rough: 0.6, metal: 0.2, tex: {gen: 'panels', rep: 160, base: '#34402f', tint: '#2e3a2a', joint: '#20291d', seam: '#171e15', grain: 0.05}},
+    'roof-concrete': {name: 'Rooftop', theme: 'rooftop', rough: 0.88, metal: 0.02, tex: {gen: 'concrete', rep: 160, base: '#a9a69f', tint: '#9e9b94', joint: '#85827b', seam: '#76736d', grain: 0.08}},
+    'cave-rock': {name: 'Cave Floor', theme: 'cave', rough: 0.92, metal: 0.02, tex: {gen: 'rock', rep: 160, base: '#5b4f46', tint: '#6f6155', joint: '#231c18', seam: '#231c18', grain: 0.08}},
+    'parquet': {name: 'Parquet', theme: 'mansion', rough: 0.42, metal: 0.02, env: 0.5, tex: {gen: 'parquet', rep: 120, base: '#80522d', tint: '#9c6638', joint: '#3f2513', seam: '#3f2513', grain: 0.04}},
+    // glow: its picture's bright parts shine by themselves (col, k: how strongly; they breathe slowly)
+    'lava-crust': {name: 'Lava', theme: 'lava', rough: 0.86, metal: 0.04, tex: {gen: 'lava', rep: 160, base: '#2a1f1d', tint: '#382824', joint: '#ff6a1a', seam: '#ffc04d', grain: 0.06}, glow: {col: '#ff7424', k: 2.4}}
   };
   // the playfield's edge: a steel lip all round it (WORLD.curb: its size). lamps: the lights let into its top
   const CURBS = {
     'steel-curb': {name: 'Steel Curb', theme: 'lab', col: '#7a8592', rough: 0.38, metal: 0.75, top: '#5f6975'},
-    'black-steel': {name: 'Black Steel', theme: 'night-shift', col: '#2c323b', rough: 0.32, metal: 0.8, top: '#1f242b'}
+    'black-steel': {name: 'Black Steel', theme: 'night-shift', col: '#2c323b', rough: 0.32, metal: 0.8, top: '#1f242b'},
+    'hazard-curb': {name: 'Hazard Curb', theme: 'toxic', col: '#d9a82a', rough: 0.45, metal: 0.3, top: '#2c323b'},
+    'brass-curb': {name: 'Brass Curb', theme: 'mansion', col: '#b08a3e', rough: 0.3, metal: 0.85, top: '#5a3a22'},
+    'stone-curb': {name: 'Stone Curb', theme: 'cave', col: '#6c6157', rough: 0.85, metal: 0.02, top: '#4d443c'}
   };
   // railings round the playfield, on the curb: glass panels between posts, or metal bars. accent: the lamps along the sides;
   // strip: the light strips at each end
   const RAILINGS = {
     'glass-rail': {name: 'Glass Rail', theme: 'lab', style: 'glass', h: 30, post: '#4b5560', glass: '#bfe6ff', glassA: 0.22, spacing: 110, accent: '#ffa630', strip: '#cdeeff'},
     'bar-rail': {name: 'Safety Bars', theme: 'night-shift', style: 'bars', h: 26, post: '#d8a92a', glass: '#000000', glassA: 0, spacing: 90, accent: '#36e0ff', strip: '#36e0ff'},
+    'neon-glass': {name: 'Neon Glass', theme: 'toxic', style: 'glass', h: 30, post: '#2b382c', glass: '#b8ffd2', glassA: 0.2, spacing: 110, accent: '#7dff3a', strip: '#c9ffd9'},
+    'brass-bars': {name: 'Brass Rail', theme: 'mansion', style: 'bars', h: 26, post: '#c69a45', glass: '#000000', glassA: 0, spacing: 100, accent: '#ffc46b', strip: '#ffe1a8'},
+    'ember-glass': {name: 'Ember Glass', theme: 'lava', style: 'glass', h: 30, post: '#2a1d1b', glass: '#ffb27a', glassA: 0.2, spacing: 110, accent: '#ff6a1a', strip: '#ffc79a'},
     'none': {name: 'No Railing', theme: null, style: 'none', h: 0, spacing: 100, accent: '#ffa630', strip: '#cdeeff'}
   };
-  // the room round it all: the back wall beyond the far end (with the lab bench in front of it) and the walls at the sides
+  // the room round it all: the back wall beyond the far end (with the lab bench in front of it) and the walls at the sides.
+  // gen: how its picture is drawn ('wall' panels by default, 'rock', 'wainscot', 'concrete'), tint: its second colour; trim: the
+  // strips along it (null: none; glow: lit; trimTop: false, the one at its foot only); lit: the cracks between its stones shine
   const WALLS = {
     'lab-panels': {name: 'Lab Panels', theme: 'lab', col: '#e4e8ec', seam: '#c3cad2', trim: '#8d98a4', bench: '#f2f4f6', benchTop: '#59636e', h: 150},
-    'dark-panels': {name: 'Dark Panels', theme: 'night-shift', col: '#2b3240', seam: '#1d222c', trim: '#36e0ff', bench: '#363e4c', benchTop: '#1b2028', h: 150},
+    'dark-panels': {name: 'Dark Panels', theme: 'night-shift', col: '#2b3240', seam: '#1d222c', trim: '#36e0ff', glow: true, bench: '#363e4c', benchTop: '#1b2028', h: 150},
+    'toxic-panels': {name: 'Toxic Panels', theme: 'toxic', col: '#26342b', seam: '#18221b', trim: '#7dff3a', glow: true, bench: '#2f3d33', benchTop: '#172019', h: 150},
+    'parapet': {name: 'Rooftop Ledge', theme: 'rooftop', gen: 'concrete', col: '#c4c1b9', tint: '#b8b5ad', seam: '#8f8c85', trim: null, bench: '#a8a59d', benchTop: '#77746d', h: 36},
+    'cave-wall': {name: 'Cave Wall', theme: 'cave', gen: 'rock', col: '#4b4038', tint: '#5c4f45', seam: '#1d1714', trim: '#5ff0ff', glow: true, trimTop: false, bench: '#4a3f37', benchTop: '#2e2621', h: 175},
+    'mansion-wall': {name: 'Mansion Wall', theme: 'mansion', gen: 'wainscot', col: '#6e2433', tint: '#5b3a22', seam: '#3a2414', trim: '#d4ac5c', bench: '#5b3a22', benchTop: '#2c1b0f', h: 165},
+    'basalt-wall': {name: 'Basalt Cliffs', theme: 'lava', gen: 'rock', col: '#221a19', tint: '#2e2321', seam: '#ff5a14', lit: true, trim: '#ff7424', glow: true, trimTop: false, bench: '#2a201e', benchTop: '#151010', h: 175},
     'none': {name: 'Open Room', theme: null, col: null, h: 0}
   };
   // lighting moods. key: the one light that casts shadows (pos: [x across, a share of the board's length down, z up], like the
@@ -105,13 +133,22 @@
     'night-shift': {name: 'Night Shift', theme: 'night-shift', key: {col: '#c3d2ff', k: 1.75, pos: [300, 0.22, 760]}, hemi: {sky: '#93a8ff', ground: '#3a3150', k: 0.56},
       env: 0.55, exposure: 1.04, sun: null, void: '#0b1020', glow: 1.25, pools: 0.6, accent: null},
     'toxic-alert': {name: 'Toxic Alert', theme: 'toxic', key: {col: '#e9ffd8', k: 2.0, pos: [180, 0.1, 720]}, hemi: {sky: '#d8ffd0', ground: '#3d4a2c', k: 0.62},
-      env: 0.7, exposure: 1.06, sun: null, void: '#101a10', glow: 1.0, pools: 0.6, accent: '#7dff3a'}
+      env: 0.7, exposure: 1.06, sun: null, void: '#101a10', glow: 1.0, pools: 0.6, accent: '#7dff3a'},
+    'daylight': {name: 'Sunny Day', theme: 'rooftop', key: {col: '#fff2d6', k: 2.7, pos: [-260, 0.3, 760]}, hemi: {sky: '#cfe9ff', ground: '#8f8a7a', k: 0.9},
+      env: 0.9, exposure: 1.12, sun: null, void: '#8fcfff', glow: 0.2, pools: 0.05, accent: '#ffd36b'},
+    'chandelier': {name: 'Chandelier', theme: 'mansion', key: {col: '#ffe2b0', k: 2.1, pos: [200, 0.42, 720]}, hemi: {sky: '#ffe9c8', ground: '#5a3c28', k: 0.66},
+      env: 0.75, exposure: 1.07, sun: null, void: '#1e140e', glow: 1.1, pools: 0.55, accent: '#ffc46b'},
+    'crystal': {name: 'Crystal Glow', theme: 'cave', key: {col: '#d6ecff', k: 1.95, pos: [250, 0.3, 720]}, hemi: {sky: '#a8dcff', ground: '#2a2f3a', k: 0.6},
+      env: 0.6, exposure: 1.05, sun: null, void: '#070b12', glow: 1.25, pools: 0.65, accent: '#5ff0ff'},
+    'ember': {name: 'Lava Glow', theme: 'lava', key: {col: '#ffd6b0', k: 2.05, pos: [150, 0.25, 720]}, hemi: {sky: '#ffcfae', ground: '#6a2412', k: 0.62},
+      env: 0.6, exposure: 1.05, sun: null, void: '#1a0603', glow: 1.2, pools: 0.7, accent: '#ff6a1a'}
   };
   // what lies on the playfield's floor as part of its picture: the stripes at each end, the middle line, the drains
   const MARKINGS = {
     'lab-hazard': {name: 'Hazard Stripes', theme: 'lab', ends: 'hazard', endCol: '#f5a623', center: 'dashed', centerCol: '#fff3e0', drains: [[0.17, 0.22], [0.83, 0.78]]},
     'clean': {name: 'Clean Floor', theme: null, ends: 'line', endCol: '#7a8592', center: 'line', centerCol: '#ffffff', drains: []},
-    'neon-lines': {name: 'Neon Lines', theme: 'night-shift', ends: 'hazard', endCol: '#36e0ff', center: 'dashed', centerCol: '#9ef5ff', drains: [[0.17, 0.22], [0.83, 0.78]]}
+    'neon-lines': {name: 'Neon Lines', theme: 'night-shift', ends: 'hazard', endCol: '#36e0ff', center: 'dashed', centerCol: '#9ef5ff', drains: [[0.17, 0.22], [0.83, 0.78]]},
+    'toxic-lines': {name: 'Toxic Lines', theme: 'toxic', ends: 'hazard', endCol: '#7dff3a', center: 'dashed', centerCol: '#dcffc8', drains: [[0.17, 0.22], [0.83, 0.78]]}
   };
   // decals: flat pictures on the floor (the playfield's or the deck's) or a wall. art: how room.mjs draws it (or an imported
   // picture: kind 'decal' in js/arena-assets.js)
@@ -129,9 +166,45 @@
     'bad-chem-logo': {name: 'Bad Chemistry', art: 'logo', col: '#8a4dff', bg: '#141a24', w: 120, h: 30},
     'lab-safety': {name: 'Safety First', art: 'text', text: 'SAFETY FIRST', col: '#141a24', bg: '#f5c518', w: 100, h: 22},
     'no-acid': {name: 'No Acid Beyond', art: 'text', text: 'NO ACID BEYOND THIS LINE', col: '#ffffff', bg: '#c0392b', w: 140, h: 16},
-    'neon-lab': {name: 'Neon LAB', art: 'neon', text: 'LAB 1', col: '#36e0ff', bg: '#0b1020', w: 80, h: 30}
+    'neon-lab': {name: 'Neon LAB', art: 'neon', text: 'LAB 1', col: '#36e0ff', bg: '#0b1020', w: 80, h: 30},
+    'neon-toxic': {name: 'Neon TOXIC', art: 'neon', text: 'TOXIC', col: '#7dff3a', bg: '#0b140b', w: 84, h: 30},
+    'lab-rat': {name: 'Lab Rat', art: 'text', text: 'LAB RAT', col: '#ffffff', bg: '#7a45e6', w: 90, h: 24},
+    'high-voltage': {name: 'High Voltage', art: 'text', text: 'HIGH VOLTAGE', col: '#141a24', bg: '#ffd21f', w: 110, h: 20}
   };
   const AMBIENCE = {'lab-hum': {name: 'Lab Hum'}, 'night-vent': {name: 'Night Vents'}, 'none': {name: 'Silence'}};
+  // each player's platform (the dais their robot stands on, in the middle of their end): only its finish is the arena's. Where it
+  // stands, how big it is (what stands on it takes double damage) and its glowing rings in that player's colour are the game's own,
+  // the same in every arena. skirt: its side, deck: its top (each sRGB, with its metalness and roughness)
+  const PLATFORMS = {
+    'lab-steel': {name: 'Lab Steel', theme: 'lab', skirt: '#454d57', deck: '#808a94', metal: 0.6, rough: 0.34},
+    'night-chrome': {name: 'Night Chrome', theme: 'night-shift', skirt: '#1d222b', deck: '#4a5566', metal: 0.85, rough: 0.2},
+    'toxic-dais': {name: 'Toxic Dais', theme: 'toxic', skirt: '#24362a', deck: '#6f8f78', metal: 0.5, rough: 0.3},
+    'hazard-dais': {name: 'Hazard Dais', theme: null, skirt: '#e0a91f', deck: '#3b414a', metal: 0.3, rough: 0.45},
+    'brass-dais': {name: 'Brass Dais', theme: 'mansion', skirt: '#8a6524', deck: '#d4ac5c', metal: 0.9, rough: 0.26},
+    'concrete-dais': {name: 'Concrete Dais', theme: 'rooftop', skirt: '#8f8c85', deck: '#c9c6be', metal: 0.05, rough: 0.8},
+    'stone-dais': {name: 'Stone Dais', theme: 'cave', skirt: '#4e433b', deck: '#8a7a6a', metal: 0.05, rough: 0.85},
+    'basalt-dais': {name: 'Basalt Dais', theme: 'lava', skirt: '#1e1715', deck: '#3a2b27', metal: 0.25, rough: 0.55}
+  };
+  // what stands at the top of the screen: the DJ's booth and the speakers, in a finish (body, plate: its top and panels, trim: its
+  // steel parts)
+  const BOOTHS = {
+    black: {name: 'Black', body: '#191c24', plate: '#33384a', trim: '#bdc4cf', metal: 0.35, rough: 0.42},
+    chrome: {name: 'Chrome', body: '#aeb7c2', plate: '#7a8492', trim: '#eef2f6', metal: 0.92, rough: 0.16},
+    gold: {name: 'Gold', body: '#8a6524', plate: '#d4ac5c', trim: '#f3dc9c', metal: 0.9, rough: 0.24},
+    hazard: {name: 'Hazard', body: '#e0a91f', plate: '#2c323b', trim: '#bdc4cf', metal: 0.3, rough: 0.45},
+    walnut: {name: 'Walnut', body: '#4a2c1a', plate: '#7a4b2c', trim: '#d4ac5c', metal: 0.05, rough: 0.5},
+    obsidian: {name: 'Obsidian', body: '#0e0b0d', plate: '#2a1d1d', trim: '#ff7a24', metal: 0.6, rough: 0.2}
+  };
+  // settings: where the arena is. Each is the room round it (the outer floor, the walls), the light and the platforms, put on together
+  const SETTINGS = {
+    underground: {name: 'Underground Lab', deck: 'lab-deck', walls: 'lab-panels', lighting: 'lab-day', platform: 'lab-steel'},
+    'night-lab': {name: 'Night Shift', deck: 'dark-deck', walls: 'dark-panels', lighting: 'night-shift', platform: 'night-chrome'},
+    'toxic-lab': {name: 'Toxic Lab', deck: 'toxic-deck', walls: 'toxic-panels', lighting: 'toxic-alert', platform: 'toxic-dais'},
+    rooftop: {name: 'Rooftop', deck: 'roof-concrete', walls: 'parapet', lighting: 'daylight', platform: 'concrete-dais'},
+    cave: {name: 'Crystal Cave', deck: 'cave-rock', walls: 'cave-wall', lighting: 'crystal', platform: 'stone-dais'},
+    mansion: {name: 'Mansion', deck: 'parquet', walls: 'mansion-wall', lighting: 'chandelier', platform: 'brass-dais'},
+    lava: {name: 'Lava Lake', deck: 'lava-crust', walls: 'basalt-wall', lighting: 'ember', platform: 'basalt-dais'}
+  };
 
   // attachment points: named spots a prop or banner snaps to (the editor shows them). surface: what it stands on; face: the way
   // it faces (degrees, clockwise seen from above; 0 faces your end, toward the camera; -90 faces right, across the playfield from its left side)
@@ -160,20 +233,26 @@
   // themes: preset configs. Leaving a part out of a config takes its theme's.
   const THEMES = {
     lab: {name: 'Classic Lab', floor: 'lab-tile', markings: 'lab-hazard', deck: 'lab-deck', curb: 'steel-curb', railing: {style: 'glass-rail'},
-      walls: 'lab-panels', lighting: {preset: 'lab-day'}, audio: {music: null, ambience: 'lab-hum'},
+      walls: 'lab-panels', lighting: {preset: 'lab-day'}, platform: 'lab-steel', top: {dj: 'black', speakers: 'black'}, audio: {music: null, ambience: 'lab-hum'},
       props: [{asset: 'bottle-rack', slot: 'bench-l'}, {asset: 'lab-console', slot: 'bench-c'}, {asset: 'chem-drum', slot: 'corner-fl'}, {asset: 'gas-cylinders', slot: 'side-r1'}, {asset: 'meshy-lab-kit', slot: 'bench-r'}],
       decals: [{decal: 'splat-green', on: 'floor', at: [26, 40], from: 'far', size: 70, rot: 20}, {decal: 'crown-purple', on: 'floor', at: [372, 46], from: 'far', size: 64, rot: -8},
         {decal: 'slashes-purple', on: 'floor', at: [34, -58], from: 'near', size: 66, rot: 0}, {decal: 'splat-green', on: 'floor', at: [372, -52], from: 'near', size: 76, rot: 140}],
       banners: [{banner: 'bad-chem-logo', slot: 'wall-c'}]},
     'night-shift': {name: 'Night Shift', floor: 'tread-steel', markings: 'neon-lines', deck: 'dark-deck', curb: 'black-steel', railing: {style: 'bar-rail'},
-      walls: 'dark-panels', lighting: {preset: 'night-shift'}, audio: {music: null, ambience: 'night-vent'},
+      walls: 'dark-panels', lighting: {preset: 'night-shift'}, platform: 'night-chrome', top: {dj: 'black', speakers: 'black'}, audio: {music: null, ambience: 'night-vent'},
       props: [{asset: 'lab-console', slot: 'bench-c'}, {asset: 'meshy-lab-kit', slot: 'bench-l'}, {asset: 'chem-drum', slot: 'corner-fr'}, {asset: 'beacon-pole', slot: 'corner-fl'},
         {asset: 'gas-cylinders', slot: 'side-l1'}, {asset: 'beacon-pole', slot: 'side-r2'}],
       decals: [{decal: 'arrow-orange', on: 'floor', at: [40, 60], from: 'far', size: 56, rot: 180}, {decal: 'splat-cyan', on: 'floor', at: [360, -60], from: 'near', size: 70, rot: 40}],
-      banners: [{banner: 'neon-lab', slot: 'wall-c'}, {banner: 'no-acid', slot: 'rail-fc'}]}
+      banners: [{banner: 'neon-lab', slot: 'wall-c'}, {banner: 'no-acid', slot: 'rail-fc'}]},
+    toxic: {name: 'Toxic Lab', floor: 'hex-epoxy', markings: 'toxic-lines', deck: 'toxic-deck', curb: 'hazard-curb', railing: {style: 'neon-glass'},
+      walls: 'toxic-panels', lighting: {preset: 'toxic-alert'}, platform: 'toxic-dais', top: {dj: 'black', speakers: 'black'}, audio: {music: null, ambience: 'night-vent'},
+      props: [{asset: 'chem-drum', slot: 'corner-fl'}, {asset: 'chem-drum', slot: 'corner-fr'}, {asset: 'bottle-rack', slot: 'bench-c'}, {asset: 'gas-cylinders', slot: 'side-l1'}, {asset: 'beacon-pole', slot: 'side-r2'}],
+      decals: [{decal: 'radiation', on: 'floor', at: [42, 52], from: 'far', size: 58, rot: 0}, {decal: 'splat-green', on: 'floor', at: [360, -58], from: 'near', size: 72, rot: 60}],
+      banners: [{banner: 'neon-toxic', slot: 'wall-c'}, {banner: 'high-voltage', slot: 'rail-fc'}]}
   };
 
-  const CATALOG = {floors: FLOORS, decks: DECKS, curbs: CURBS, railings: RAILINGS, walls: WALLS, lighting: LIGHTING, markings: MARKINGS, decals: DECALS, banners: BANNERS, ambience: AMBIENCE, slots: SLOTS, themes: THEMES};
+  const CATALOG = {floors: FLOORS, decks: DECKS, curbs: CURBS, railings: RAILINGS, walls: WALLS, lighting: LIGHTING, markings: MARKINGS, decals: DECALS, banners: BANNERS, ambience: AMBIENCE,
+    platforms: PLATFORMS, booths: BOOTHS, settings: SETTINGS, slots: SLOTS, themes: THEMES};
 
   // ---------------------------------------------------------------- helpers
   const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
@@ -251,6 +330,12 @@
     out.deck = pick('deck', DECKS);
     out.curb = pick('curb', CURBS);
     out.walls = pick('walls', WALLS);
+    out.platform = pick('platform', PLATFORMS);
+    { // the DJ's booth and the speakers at the top: a finish each
+      const t = Object.assign({}, T.top, cfg.top && typeof cfg.top === 'object' ? cfg.top : {});
+      out.top = {};
+      for (const k of ['dj', 'speakers']) { if (BOOTHS[t[k]]) out.top[k] = t[k]; else { errors.push(`top.${k}: no such finish "${t[k]}"`); out.top[k] = T.top[k]; } }
+    }
     { // the railing: a style, and the lamps' colour along the sides
       const r = Object.assign({}, T.railing, typeof cfg.railing === 'string' ? {style: cfg.railing} : cfg.railing || {});
       if (!RAILINGS[r.style]) { errors.push(`railing.style: no such railing "${r.style}"`); r.style = T.railing.style; }
@@ -370,7 +455,8 @@
       id: c.id, name: c.name, theme: c.theme, key: JSON.stringify(c),
       floor: Object.assign({id: c.floor}, FLOORS[c.floor]), markings: Object.assign({id: c.markings}, MARKINGS[c.markings]),
       deck: Object.assign({id: c.deck}, DECKS[c.deck]), curb: Object.assign({id: c.curb}, CURBS[c.curb]), railing: rail,
-      walls: Object.assign({id: c.walls}, WALLS[c.walls]), lighting: light, audio: c.audio,
+      walls: Object.assign({id: c.walls}, WALLS[c.walls]), lighting: light, audio: c.audio, platform: Object.assign({id: c.platform}, PLATFORMS[c.platform]),
+      top: {dj: Object.assign({id: c.top.dj}, BOOTHS[c.top.dj]), speakers: Object.assign({id: c.top.speakers}, BOOTHS[c.top.speakers])},
       props: c.props.filter(p => A[p.asset]).map(slotted).map(p => Object.assign({meta: A[p.asset]}, p)),
       decals: c.decals.map(slotted).map(d => Object.assign({art: DECALS[d.decal] || {name: d.decal, art: 'image', img: A[d.decal] && A[d.decal].img}}, d)),
       banners: c.banners.map(slotted).map(b => Object.assign({art: BANNERS[b.banner] || Object.assign({art: 'image', w: 100, h: 30}, A[b.banner] || {})}, b)),
@@ -456,7 +542,7 @@
   function wire(cfg, o = {}) {
     const c = validate(cfg, o).config; if (!c) return null;
     const T = validate(preset(c.theme), o).config, w = {id: c.id, name: c.name, theme: c.theme}, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-    for (const k of ['floor', 'markings', 'deck', 'curb', 'walls', 'railing', 'lighting', 'audio']) if (!same(c[k], T[k])) w[k] = c[k];
+    for (const k of ['floor', 'markings', 'deck', 'curb', 'walls', 'railing', 'lighting', 'platform', 'top', 'audio']) if (!same(c[k], T[k])) w[k] = c[k];
     const bare = p => { const q = Object.assign({}, p); delete q.id; return q; };
     const lean = d => {               // a decal without what validate would put back anyway
       const q = bare(d);
