@@ -99,14 +99,14 @@ export const PLAYS = [
   // ---------- Bouncy Bomb ----------
   {
     card: 'ball', id: 'bank', title: 'Draw an O: it banks off both sides',
-    script: [['draw', 'ball', 200, 640], ['wait', 0.35], ['throw', [[0, 0], [75, -50]]], ['until', G => saw(G, 'boom') || saw(G, 'hit'), 8], ['wait', 1.1]],
+    script: [['draw', 'ball', 200, 640], ['wait', 0.65], ['throw', [[0, 0], [75, -50]]], ['until', G => saw(G, 'boom') || saw(G, 'hit'), 8], ['wait', 1.1]],
     focus: G => { const d = mine(G); return d ? d.y - 40 : null; },
     expect: G => G.log.filter(e => e.type === 'rebound').length === 2 && saw(G, 'hit', e => e.target === 'b')
   },
   {
     card: 'ball', id: 'round', title: 'Bank it off the side, round their wall',
     setup: (G, LF) => { LF.castWall('b', 'wall', 200, 300); LF.step(2.5); },
-    script: [['draw', 'ball', 200, 640], ['wait', 0.35], ['throw', [[0, 0], [50, -90]]], ['until', G => saw(G, 'boom') || saw(G, 'hit'), 8], ['wait', 1.1]],
+    script: [['draw', 'ball', 200, 640], ['wait', 0.65], ['throw', [[0, 0], [50, -90]]], ['until', G => saw(G, 'boom') || saw(G, 'hit'), 8], ['wait', 1.1]],
     focus: G => { const d = mine(G); return d ? d.y - 40 : null; },
     expect: G => saw(G, 'rebound') && saw(G, 'hit', e => e.target === 'b') && G.b.walls.length === 1
   },

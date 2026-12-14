@@ -22,7 +22,7 @@ When a chat adds one of these, it ticks it off here.
 
 | Export as | Plays when | Now |
 |---|---|---|
-| Bouncy Bomb Deploy | it springs up where you drew it | beep |
+| Bouncy Bomb Deploy | it blows up where you drew it: swells for 0.38 s, then **pops at 0.38 s** as it snaps back, and wobbles still by 0.55 s. Put your pop at 0.38 s, or say where it is and the animation moves to it | beep (an inflate and a pop, made in code) |
 | Bouncy Bomb Throw | it's flicked away | beep |
 | Bouncy Bomb Bounce | it comes off a wall or the side (up to 2 per throw, so keep it short) | beep |
 | Bouncy Bomb Explode | it goes off | beep |
