@@ -178,8 +178,8 @@ window.LFAvatar = (() => {
   const loopT = (t, a, per) => t < a ? 0 : (t - a) % per;
   const guard = both({o: 4.4, f: 8.5, u: 24.5, po: 1, pf: 0, pu: -1.2});
   const hips = both({o: 9.4, f: 0.6, u: 15.8, po: 1, pf: 0.15, pu: 0.1});   // hands on hips, elbows out
-  // a pulse: up quickly at a, back down by a + w (0 elsewhere), for squeezes and hits on a beat
-  const pulse = (u, a, w = 0.45) => u < a || u > a + w ? 0 : u < a + 0.12 ? EASE.out((u - a) / 0.12) : 1 - EASE.io((u - a - 0.12) / (w - 0.12));
+  // a bump: up quickly at a, back down by a + w (0 elsewhere), for squeezes and slaps on a beat
+  const bump = (u, a, w = 0.45) => u < a || u > a + w ? 0 : u < a + 0.12 ? EASE.out((u - a) / 0.12) : 1 - EASE.io((u - a - 0.12) / (w - 0.12));
   // the flex (MOVES.flex). Upper arms out level with the shoulders, forearms up, fists tight and turned in to the head:
   // the robot's head is too big for fists above it, so they stand beside it. A squeeze draws a fist in and tighter
   const FLEXARM = {o: 10.8, f: 0.6, u: 30.1, po: 1, pf: 0.2, pu: -0.45, wb: 0.8, wt: -0.35, fc: 0.3};
@@ -203,7 +203,7 @@ window.LFAvatar = (() => {
       w = Math.sign(c) * Math.pow(Math.abs(c), 0.7) * Math.min(1, u / 0.15 + 0.4);
     } else {                           // the hip popped out toward the right hand, the slap, then a jiggle dying away
       const v = u - SHAKE;
-      slap = pulse(v, 0.08, 0.5);
+      slap = bump(v, 0.08, 0.5);
       w = -0.8 * EASE.out(Math.min(1, v / 0.12)) * (1 - EASE.io(Math.max(0, (v - 0.3) / 0.45))) + (v > 0.2 ? 0.35 * S((v - 0.2) * PI * 2 * 5.5) * Math.exp(-(v - 0.2) * 6) : 0);
     }
     const a = Math.abs(w);
@@ -223,7 +223,7 @@ window.LFAvatar = (() => {
       [1.0, Object.assign({}, dbl, {nt: 0.45, nb: 0.05, ns: 0.06})], [1.5, Object.assign({}, dbl, {nt: 0.45, nb: 0.05, ns: 0.06})],
       [1.85, one], [2.9, one], [3.25, Object.assign({}, dbl, {nb: -0.16})], [4.1, Object.assign({}, dbl, {nb: -0.16})], [4.4, dbl]]);
     // squeezes: the right at 0.35, the left at 1.1, the right twice alone, both together at the end
-    const kr = Math.max(pulse(u, 0.35), pulse(u, 2.05, 0.4), pulse(u, 2.5, 0.4), pulse(u, 3.45, 0.6)), kl = Math.max(pulse(u, 1.1), pulse(u, 3.45, 0.6));
+    const kr = Math.max(bump(u, 0.35), bump(u, 2.05, 0.4), bump(u, 2.5, 0.4), bump(u, 3.45, 0.6)), kl = Math.max(bump(u, 1.1), bump(u, 3.45, 0.6));
     p = plus(p, Object.assign(squeeze(kr, 'r'), squeeze(kl, 'l'), {drop: 0.12 * Math.max(kr, kl), cb: -0.03 * Math.max(kr, kl), glow: 0.5 * Math.max(kr, kl)}));
     // straining: the fists quiver a touch while squeezed (only the fists: the body stays still)
     const q = 0.06 * S(t * 47);
