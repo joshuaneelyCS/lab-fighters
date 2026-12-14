@@ -5,8 +5,9 @@
 # Runs in the background (no window). It cuts the case in two along the seam groove (the front shell becomes the lid,
 # hinged where the two halves meet at the bottom of the seam, so it falls open toward you and the halves stay joined
 # there: open, the lid lies on its back on the floor and the body stands on the hinge at its back rim), gives the cut faces a glowing recessed interior, paints
-# the parts by where they are (white shell, slate bumpers/latches/handle, an orange hexagon with a glass-and-flask
-# emblem, a seam groove), then renders, for each lid angle in ANGLES:
+# the parts by where they are (white shell, slate bumpers/latches/handle, an orange hexagon with the game's logo in it
+# (tools/case_emblem.py's picture, on the hexagon's plate flattened: the flask the model came with is gone), a seam
+# groove), then renders, for each lid angle in ANGLES:
 #   case_<i>.webp  the lit case on a transparent background
 #   glow_<i>.webp  only what glows (emblem, seam, interior), on black: the game adds it on top, as bright as the moment needs
 # and meta.json: frame size, where the case stands, its width, and the mouth the loot flies out of (in frame pixels).
@@ -49,10 +50,10 @@ def zone(c, n):
     if a < 5.3 and a + (39.3 - z) < 9.6: return "Trim"              # top corner bumpers
     if a < 5.3 and a + z < 12.0: return "Trim"                      # bottom corner bumpers
     if z < 1.0: return "Trim"                                       # feet
-    if n.y < -0.25 and y < -9.6:
+    if y < -9.6:
         hd = hex_sdf(x - HEX_C[0], z - HEX_C[1], HEX_R)
-        if hd < -1.9: return "Flask" if y < -10.6 else "Glass"
-        if hd < 0.35: return "Accent"                               # the raised hexagon border
+        if hd < -1.9: return "Logo"                                 # the emblem: the game's logo on the flattened plate
+        if n.y < -0.25 and hd < 0.35: return "Accent"               # the raised hexagon border
     if abs(y - SEAM_Y) < 0.45 and z < 39.3: return "Seam"
     if abs(y - SEAM_Y) < 1.5 and z < 39.3: return "SeamRib"                 # the ribs beside it: light leaks there too
     return "Shell"
@@ -71,18 +72,37 @@ MATS = {
     "SeamRib": (srgb('#e6eaed'), 0.30, 0.0, 0.55, None, 0),
     "Trim":   (srgb('#27323d'), 0.42, 0.25, 0.25, None, 0),
     "Accent": (srgb('#f2640f'), 0.32, 0.0, 0.6, None, 0),
-    "Glass":  (srgb('#0c2830'), 0.12, 0.0, 1.0, GLOW, 0.18),
-    "Flask":  (srgb('#fff4d6'), 0.2, 0.0, 0.5, GLOW, 0.9),
+    "Logo":   None,               # an image: the emblem picture (logo_mat)
     "Seam":   (srgb('#3a2c18'), 0.5, 0.0, 0.0, GLOW, 0.8),
     "Gasket": (srgb('#26313b'), 0.6, 0.0, 0.0, None, 0),
     "Wall":   (srgb('#f3e7cf'), 0.5, 0.0, 0.0, None, 0),
     "Core":   (srgb('#fff3d6'), 0.5, 0.0, 0.0, GLOW, 6.0),
 }
 ORDER = list(MATS)
-GLOWS = {"Glass": 0.55, "Flask": 2.2, "Seam": 2.4, "SeamRib": 0.7, "Wall": 0.35, "Core": 3.0}   # emission strength in the glow pass
+GLOWS = {"Seam": 2.4, "SeamRib": 0.7, "Wall": 0.35, "Core": 3.0}   # emission strength in the glow pass
+
+
+EMB = os.environ.get("CASE_EMBLEM") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "source_assets", "emblem")
+emblem_img = lambda name: bpy.data.images.load(os.path.join(EMB, name), check_existing=True)
+
+
+def logo_mat():                   # the emblem: dark glass with the logo on it; its lime and purple lit a little
+    m = bpy.data.materials.new("Logo")
+    m.use_nodes = True
+    t = m.node_tree
+    b = t.nodes["Principled BSDF"]
+    im = t.nodes.new("ShaderNodeTexImage"); im.image = emblem_img("emblem.png")
+    gl = t.nodes.new("ShaderNodeTexImage"); gl.image = emblem_img("emblem_glow.png")
+    t.links.new(im.outputs[0], b.inputs["Base Color"]); t.links.new(gl.outputs[0], b.inputs["Emission Color"])
+    b.inputs["Emission Strength"].default_value = 0.25
+    b.inputs["Roughness"].default_value = 0.2
+    b.inputs["Coat Weight"].default_value = 0.6
+    b.inputs["Coat Roughness"].default_value = 0.06
+    return m
 
 
 def make_mat(name, spec):
+    if name == "Logo": return logo_mat()
     base, rough, metal, coat, ecol, estr = spec
     m = bpy.data.materials.new(name)
     m.use_nodes = True
@@ -105,8 +125,13 @@ def glow_mat(name):              # the glow pass: black unless it glows; black s
     for nd in list(nt.nodes): nt.nodes.remove(nd)
     out = nt.nodes.new("ShaderNodeOutputMaterial")
     em = nt.nodes.new("ShaderNodeEmission")
-    em.inputs["Color"].default_value = (*GLOW, 1) if name in GLOWS else (0, 0, 0, 1)
-    em.inputs["Strength"].default_value = GLOWS.get(name, 0.0)
+    if name == "Logo":
+        im = nt.nodes.new("ShaderNodeTexImage"); im.image = emblem_img("emblem_glow.png")
+        nt.links.new(im.outputs[0], em.inputs["Color"])
+        em.inputs["Strength"].default_value = 2.2
+    else:
+        em.inputs["Color"].default_value = (*GLOW, 1) if name in GLOWS else (0, 0, 0, 1)
+        em.inputs["Strength"].default_value = GLOWS.get(name, 0.0)
     nt.links.new(em.outputs[0], out.inputs[0])
     return m
 
@@ -119,6 +144,22 @@ bm = bmesh.new()
 bm.from_mesh(src.data)
 bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-4)
 print("SOURCE", len(bm.verts), "verts", len(bm.faces), "faces")
+
+# the emblem: everything inside the orange border (the glass, and the flask standing on it) is pressed flat onto the glass
+# and mapped with the emblem picture, its hexagon (corners at 0.96 of its half width) on the plate's
+plate = [f for f in bm.faces if zone(f.calc_center_median(), f.normal) == "Logo"]
+glass = sorted(f.calc_center_median().y for f in plate if f.normal.y < -0.95 and f.calc_center_median().y > -10.6)
+GLASS_Y = glass[len(glass) // 2]
+for v in {v for f in plate for v in f.verts}: v.co.y = GLASS_Y
+bm.normal_update()
+back = [f for f in plate if f.normal.y > 0]          # flattened, a side of the flask can face backwards: turn it round
+bmesh.ops.reverse_faces(bm, faces=back)
+uvl = bm.loops.layers.uv.new("UVMap")
+RC = (HEX_R - 1.9) / (math.sqrt(3) / 2)              # the plate's corner radius
+for f in plate:
+    for l in f.loops:
+        l[uvl].uv = (0.5 + 0.48 * (l.vert.co.x - HEX_C[0]) / RC, 0.5 + 0.48 * (l.vert.co.z - HEX_C[1]) / RC)
+print("EMBLEM plate faces", len(plate), "flat at y", round(GLASS_Y, 3), "turned to the front", len(back))
 
 bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, Z_TOP), plane_no=(0, 0, 1))
 low = [f for f in bm.faces if f.calc_center_median().z < Z_TOP]

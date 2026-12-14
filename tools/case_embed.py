@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 # Puts the two bigger specimen cases into index.html: CASEPICS, the toolbox (large) and the crate (advanced) that
 # tools/blender/lab_box.py rendered, each with its numbers (as KITMETA), its opening frames and their glow twins, and an
-# icon: the closed case in a square, for the Shop, the shelf and the rewards. The small case is still the briefcase (KITPIC).
-# Replaces CASEPICS where it is, or puts it just after KITPIC.
+# icon: the closed case in a square, for the Shop, the shelf and the rewards. Replaces CASEPICS where it is, or puts it just
+# after KITPIC. The small case is the briefcase: when its frames are there too (source_assets/loot_crate/sprites, from
+# tools/blender/lab_kit_case.py), they replace KITMETA and KITPIC.
 #
 #   python3 tools/case_embed.py [source_assets] [index.html]     (needs Pillow: a venv)
 import base64, io, json, os, re, sys
@@ -49,8 +50,9 @@ for tier, kind in TIERS:
     print(tier, kind, 'frames', n, 'closed', meta['closed'], 'icon', len(buf.getvalue()), 'bytes')
 
 block = ("// The bigger specimen cases: the owner's Meshy toolbox (large) and crate (advanced), their latches moved down onto the seam\n"
-         "// where the lid opens, rendered closed and with the lid swinging up and back (tools/blender/lab_box.py; tools/case_embed.py\n"
-         "// writes this). Each: meta (as KITMETA), its frames and their glow twins (as KITPIC), and an icon: the closed case in a square.\n"
+         "// where the lid opens and the game's logo on their emblem, rendered closed and with the lid swinging up and back\n"
+         "// (tools/blender/lab_box.py; tools/case_embed.py writes this). Each: meta (as KITMETA), its frames and their glow twins\n"
+         "// (as KITPIC), and an icon: the closed case in a square.\n"
          "const CASEPICS = {" + ",\n".join(out) + "};")
 
 s = open(PAGE, encoding='utf-8').read()
@@ -61,5 +63,18 @@ else:
     at = s.index('const KITPIC = {')
     at = s.index('\n', s.index("]};", at)) + 1          # the end of KITPIC's statement
     s = s[:at] + block + "\n" + s[at:]
+
+kd = os.path.join(SRC, 'loot_crate', 'sprites')         # the briefcase
+if os.path.exists(os.path.join(kd, 'meta.json')):
+    meta = json.load(open(os.path.join(kd, 'meta.json')))
+    n = len(meta['angles'])
+    meta['closed'] = list(Image.open(os.path.join(kd, 'case_0.webp')).convert('RGBA').getchannel('A').point(lambda a: 255 if a > 8 else 0).getbbox())
+    meta = {k_: meta[k_] for k_ in ('w', 'h', 'angles', 'floor', 'left', 'right', 'top', 'mouth', 'emblem', 'closed')}
+    m = re.search(r"^const KITMETA = \{.*?\};$", s, re.M)
+    s = s[:m.start()] + f"const KITMETA = {json.dumps(meta, separators=(',', ':'))};" + s[m.end():]
+    m = re.search(r"^const KITPIC = \{case: \[.*?\]\};$", s, re.M | re.S)
+    s = s[:m.start()] + ("const KITPIC = {case: [" + ",\n".join(f"'{b64(os.path.join(kd, f'case_{i}.webp'))}'" for i in range(n)) + "],\n"
+                         "glow: [" + ",\n".join(f"'{b64(os.path.join(kd, f'glow_{i}.webp'))}'" for i in range(n)) + "]};") + s[m.end():]
+    print('small briefcase frames', n, 'closed', meta['closed'])
 open(PAGE, 'w', encoding='utf-8').write(s)
 print('index.html', round(len(s) / 1e6, 2), 'MB')
