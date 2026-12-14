@@ -1907,6 +1907,25 @@ function cast(f, card, x, y, by = f) {   // by: whose slots pay for it (in the S
 }
 const FORM = 0.68;                 // seconds a Salt Ninja Star takes to form out of the air: its summon sound (SALTSUMMON) swells to its peak as the crystals snap together
 const forming = d => d.form != null && !d.formed && G.t - d.form < FORM;   // still forming: no star yet, no rings (it can still be thrown: it forms at once)
+// A Bouncy Bomb inflates where its O was drawn, sitting on the floor: a flat blob of rubber spreads out, swells up fast and a little
+// unevenly under pressure, strains about 18% too big, snaps back on its summon sound's pop (BALLPOP s, the same moment in ballUpSnd),
+// and wobbles still by BALLUP s, ready to be flicked. Only how it looks and sounds: it waits, and can be thrown, from the moment it is drawn.
+const BALLUP = 0.55, BALLPOP = 0.38, BALLSNAP = 0.43;   // it has settled; the pop (the snap starts); the snap is over and it wobbles
+function ballUp(t, seed = 0) {    // its shape t s after it was drawn: x, z across and y up, each a share of its size at rest, its bottom on the floor; null once settled
+  if (!(t < BALLUP)) return null;
+  if (t < 0) t = 0;
+  const sm = k => k * k * (3 - 2 * k), out3 = k => 1 - (1 - k) ** 3;
+  let w, h;
+  if (t < 0.08) { const k = 0.04 + 0.96 * out3(t / 0.08); w = 0.42 * k; h = 0.12 * k; }   // a flat blob of rubber, spreading on the floor (never quite nothing: a 3D size of 0 can't be drawn)
+  else if (t < 0.3) { const k = (t - 0.08) / 0.22; w = 0.42 + 0.72 * out3(k); h = 0.12 + 1.05 * sm(k) ** 0.85; }   // blown up hard: out first, then up
+  else if (t < BALLPOP) { const k = (t - 0.3) / (BALLPOP - 0.3), j = 0.01 * Math.sin(k * Math.PI) * Math.sin(t * 283); w = 1.14 + 0.03 * sm(k) + j; h = 1.17 + 0.02 * sm(k) - j; }   // straining, too big, trembling
+  else if (t < BALLSNAP) { const k = out3((t - BALLPOP) / (BALLSNAP - BALLPOP)); w = 1.17 - 0.12 * k; h = 1.19 - 0.33 * k; }   // the snap: back down hard, its top furthest
+  else { const u = t - BALLSNAP, o = Math.exp(-u * 18) * (1 - (u / (BALLUP - BALLSNAP)) ** 4) * Math.cos(u * 84); w = 1 + 0.05 * o; h = 1 - 0.14 * o; }   // a squash and a stretch or two, dying away
+  const a = 0.06 * Math.sin(Math.PI * clamp((t - 0.04) / 0.3, 0, 1)), ph = seed * 2.39996;   // while it swells, one side gives a little before the other
+  const i = a * (0.7 * Math.sin(t * 50 + ph) + 0.3 * Math.sin(t * 107 + ph * 1.7)), v = a * 0.45 * Math.sin(t * 81 + ph * 0.6);
+  return {x: w * (1 + i), y: h * (1 + v), z: w * (1 - i), w};
+}
+const ballSeed = d => d.x * 0.13 + d.y * 0.07;   // which way each one gives as it swells (from where it is: the same on both phones, and when a duel's host's copy takes over)
 function spear(f, x, y, el = 'spear') {   // the ^ makes a star (the O a ball) that waits, still, where it was drawn, for as long as you like: it hits nothing until you throw it
   const [lo, hi] = half(f);
   x = clamp(x, C.grab * 0.6, C.W - C.grab * 0.6); y = clamp(y, lo + 10, hi - 6);
@@ -2844,9 +2863,9 @@ function squash(c, d) {           // a star caught it: an empty one just dies; a
   log('intercept', {own: c.own, id: c.id, shot: d.id, x: +p.x.toFixed(1), y: +p.y.toFixed(1)}); netEv('i', c.own, r1(p.x), r1(p.y), d.el === 'ball' ? 0 : 1);
   fxSquash(p.x, p.y, d.el !== 'ball');
 }
-function fxStage(x, y, s, el = 'spear') {   // salt crystals snap together into a star (a ball springs up), waiting where you drew it
+function fxStage(x, y, s, el = 'spear') {   // salt crystals snap together into a star (a ball blows up), waiting where you drew it
   castAct(s, el, x, y);
-  if (el === 'ball') { ring(x, y, SIDE[s].main, 22, 6, 0.3, 2.5); ring(x, y - 13, EL.ball.main, 4, 20, 0.26, 2.5); sfx('boing'); return; }
+  if (el === 'ball') { ballVoice(s, x, y); return; }   // it blows up where you drew it (ballUp), its sound building to the pop as it snaps back
   salt('summon');                 // its crystals gather in the air round it (drawForm), and snap together as the sound peaks (fxFormed)
 }
 function fxFormed(d) {            // the crystals snap together: a flash of salt and a glint or two
@@ -3290,7 +3309,7 @@ function fxMeltCrumble(m) {
 }
 function fxShot(x, y, s, ux = 0, uy = s === 'b' ? 1 : -1, el = 'spear') {   // the star whirls away (the ball springs off) the way it was flicked
   throwAct(s, el === 'ball' ? 'lob' : 'throw', ux, uy, el);
-  if (el === 'ball') { ring(x, y, EL.ball.main, 4, 30, 0.3, 3); for (let i = -1; i <= 1; i++) spawn({kind: 'streak', x: x - uy * i * 5, y: y + ux * i * 5, vx: ux * fr(150, 220), vy: uy * fr(150, 220), drag: 5, life: 0.2}); sfx('boing'); return; }
+  if (el === 'ball') { ballHush(s, x, y); ring(x, y, EL.ball.main, 4, 30, 0.3, 3); for (let i = -1; i <= 1; i++) spawn({kind: 'streak', x: x - uy * i * 5, y: y + ux * i * 5, vx: ux * fr(150, 220), vy: uy * fr(150, 220), drag: 5, life: 0.2}); sfx('boing'); return; }
   ring(x, y, EL.spear.main, 4, 34, 0.32, 3); spawn({kind: 'flash', x, y, size: 72, life: 0.2, el: 'spear'});
   burst('spear', x, y, 10, 90);
   for (let i = -1; i <= 1; i++) spawn({kind: 'streak', x: x - uy * i * 6 - ux * 6, y: y + ux * i * 6 - uy * 6, vx: ux * fr(160, 240), vy: uy * fr(160, 240), drag: 5, life: 0.24});
@@ -5507,6 +5526,48 @@ function swell(dur, vol, f0, f1, q = 1.4, at = 0, tail = 0.3) {   // noise that 
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + tail);
   s.connect(bq); bq.connect(g); g.connect(master); s.start(t); s.stop(t + dur + tail + 0.03);
 }
+function ballUpSnd(ac, out, nb) {  // a Bouncy Bomb's summon sound (made here until the owner's own comes): rubber groaning as it is blown up, air forced in, both
+  // building to its pop at BALLPOP s, the moment it snaps back (ballUp); then a soft thump on each squash as it wobbles still. Returns its gain, to cut it short
+  const t = ac.currentTime, P = t + BALLPOP, W = 2 * Math.PI / 84, v = ac.createGain(); v.connect(out);
+  const tn = (type, f0, f1, at, dur, vol) => {   // a note sliding f0 to f1, struck at at s, dying away over dur
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, at); o.frequency.exponentialRampToValueAtTime(f1, at + dur);
+    g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, at + 0.003); g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+    o.connect(g); g.connect(v); o.start(at); o.stop(at + dur + 0.02);
+  };
+  const nz = (type, f0, f1, q, at, peak, end, vol) => {   // noise through a filter sliding f0 to f1, swelling (or struck) to vol at peak, gone by end
+    const n = ac.createBufferSource(), bq = ac.createBiquadFilter(), g = ac.createGain();
+    n.buffer = nb; n.loop = true; bq.type = type; bq.Q.value = q; bq.frequency.setValueAtTime(f0, at); bq.frequency.exponentialRampToValueAtTime(f1, end);
+    g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(vol, peak); g.gain.exponentialRampToValueAtTime(0.0001, end);
+    n.connect(bq); bq.connect(g); g.connect(v); n.start(at); n.stop(end + 0.02);
+  };
+  const o = ac.createOscillator(), lp = ac.createBiquadFilter(), g = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain();   // the rubber stretching: a low
+  o.type = 'sawtooth'; o.frequency.setValueAtTime(62, t); o.frequency.exponentialRampToValueAtTime(185, P);     // groan rising as it swells, trembling, louder up to the pop
+  lfo.frequency.value = 23; lg.gain.value = 7; lfo.connect(lg); lg.connect(o.frequency);
+  lp.type = 'lowpass'; lp.Q.value = 4; lp.frequency.setValueAtTime(380, t); lp.frequency.exponentialRampToValueAtTime(1300, P);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05, t + 0.06); g.gain.exponentialRampToValueAtTime(0.11, P - 0.006); g.gain.exponentialRampToValueAtTime(0.0001, P + 0.018);
+  o.connect(lp); lp.connect(g); g.connect(v); o.start(t); lfo.start(t); o.stop(P + 0.04); lfo.stop(P + 0.04);
+  nz('bandpass', 500, 2600, 1.1, t, P - 0.006, P + 0.015, 0.08);   // air forced in under pressure
+  nz('highpass', 2400, 1200, 0.8, P, P + 0.002, P + 0.045, 0.42);  // the pop: a sharp crack...
+  tn('sine', 330, 85, P, 0.11, 0.3);                               // ...and a thump dropping away under it
+  tn('sine', 200, 160, t + BALLSNAP, 0.05, 0.07);                  // squashing as it settles, twice, softer
+  tn('sine', 185, 150, t + BALLSNAP + W, 0.045, 0.03);
+  return v;
+}
+const BALLSND = [];                // bombs' summon sounds not yet at their pop: {s, x, y, at, v}. One flicked before then stops short (ballHush)
+function ballVoice(s, x, y) {
+  if (!AC || muted || AC.state !== 'running' || !nbuf) return;
+  try { BALLSND.push({s, x, y, at: AC.currentTime, v: ballUpSnd(AC, master, nbuf)}); } catch (err) {}
+}
+function ballHush(s, x, y) {       // a bomb flicked while it was still blowing up: its summon sound stops, its pop unheard
+  if (!AC) return;
+  const now = AC.currentTime;
+  for (let i = BALLSND.length - 1; i >= 0; i--) if (now - BALLSND[i].at > BALLPOP) BALLSND.splice(i, 1);
+  let best = -1, bd = 30;
+  BALLSND.forEach((o, i) => { const k = Math.hypot(o.x - x, o.y - y); if (o.s === s && k < bd) { bd = k; best = i; } });
+  if (best < 0) return;
+  const o = BALLSND.splice(best, 1)[0]; o.v.gain.setTargetAtTime(0, now, 0.01); BALLSND.cut = (BALLSND.cut || 0) + 1;
+}
 function sfx(n, v = 0) {
   if (!AC || muted || AC.state !== 'running') return;
   sfxAt = performance.now();
@@ -6446,12 +6507,14 @@ function drawForm(d, at) {        // a star forming: its crystals out in the air
 function drawStaged(d) {          // a star waiting where its ^ was drawn: hovering over a marked spot, turning slowly, until a flick throws it
   if (forming(d)) return drawForm(d, null);   // its crystals gathering in the air
   const t = G.t - (d.form != null ? d.form + FORM : d.born), col = SIDE[d.own], f = d.own === 'p' ? -1 : 1, img = flur.complete && flur.naturalWidth > 0;
-  const pop = t < 0.22 ? 0.4 + 0.6 * (t / 0.22) + Math.sin(t / 0.22 * Math.PI) * 0.25 : 1, grab = drawing && drawing.star === d;
+  const ball = d.el === 'ball', k = ball ? ballUp(t, ballSeed(d)) : null, grab = drawing && drawing.star === d;   // (k: a bomb blowing up)
+  const pop = ball ? (k ? k.w : 1) : t < 0.22 ? 0.4 + 0.6 * (t / 0.22) + Math.sin(t / 0.22 * Math.PI) * 0.25 : 1;
   ctx.save();
-  if (d.el === 'ball') ownMark(d.x, d.y + 3, 21 * pop, 8 * pop, col, 0.95, 0.8);   // a ball's spot on the floor (a star has none: its rings say where it is)
+  if (ball) ownMark(d.x, d.y + 3, 21 * pop, 8 * pop, col, 0.95, 0.8);   // a ball's spot on the floor (a star has none: its rings say where it is)
   if (d.own !== 'p') ripple(d.x, d.y + 3, 21 * pop, 32, col, t, 0.6, 8 / 21);   // theirs, waiting to be thrown
   ctx.strokeStyle = col.main;
-  ctx.globalAlpha = 0.2; ctx.fillStyle = '#1c2a31'; ellPath(d.x, d.y + 3, 10 * pop, 3.4 * pop); ctx.fill();   // the star's shadow
+  ctx.globalAlpha = 0.2 * (k ? clamp(0.35 + 0.65 * k.y, 0, 1.1) : 1); ctx.fillStyle = '#1c2a31';   // the star's shadow (a bomb's: as wide as it is, darker as it gets taller)
+  ellPath(d.x, d.y + 3, 10 * (k ? k.x : pop), 3.4 * (k ? k.z : pop)); ctx.fill();
   if (d.own === 'p') {            // yours: where a flick can start, and which way is forward
     grabCue(d.x, d.y - 8, grab, t, 20 * pop); ctx.strokeStyle = col.main;   // where a touch picks it up
     if (!grab) {
@@ -6462,7 +6525,12 @@ function drawStaged(d) {          // a star waiting where its ^ was drawn: hover
   }
   ctx.restore();
   tag(d, d.x, d.y - 13 - (d.own === 'p' && !grab ? C.starR + 28 : C.starR + 13), d.el === 'ball' ? 'ball' : 'spear', d.el === 'ball' ? hpOf(d) : null, clamp(pop, 0, 1));   // a waiting bomb's health bar (a star shows its health as a ring)
-  if (d.el === 'ball') { ballBody(d.x, d.y - 13 + Math.sin(t * 3) * 1.5, CARDS.ball.r * 1.15 * pop, -Math.PI / 2, 0.3 * Math.sin(t * 2.4), 0, 0, 0, d.own, 0); return; }   // a ball, bobbing over the spot and rocking
+  if (ball) {                     // a ball sitting on its spot, rocking; blowing up, stretched each way from its bottom, which stays on the floor
+    const r = CARDS.ball.r * 1.15, by = d.y + 3;
+    ctx.save(); if (k) { ctx.translate(d.x, by); ctx.scale(k.x, k.y); ctx.translate(-d.x, -by); }
+    ballBody(d.x, by - r, r, -Math.PI / 2, 0.3 * Math.sin(t * 2.4), 0, 0, 0, d.own, 0);
+    ctx.restore(); return;
+  }
   const R = C.starR * 1.1 * pop, hy = d.y - 13 + Math.sin(t * 3) * 1.5;   // floating just above the spot
   spr('spear', d.x, hy, R * 3.2, 0.3);
   ctx.save(); ctx.translate(d.x, hy);
@@ -7295,9 +7363,12 @@ function crawlLook(c) {           // where a crawler is in the scene and how it 
 function shotLook(d) {            // a star or a bomb: where it is, how high, how big, how it turns
   if (d.staged && forming(d)) return {m: 'star', z: 13, s: 0, yaw: 0, pop: 0, t: 0};   // no star yet: its crystals are gathering (drawForm)
   const t = G.t - (d.staged && d.form != null ? d.form + FORM : d.born);
-  if (d.staged) {                 // waiting over the spot where it was drawn, bobbing
+  if (d.staged) {                 // waiting over the spot where it was drawn, bobbing (a bomb sits on it, rocking: blown up first, BALLUP)
     const f = d.own === 'p' ? -1 : 1, pop = t < 0.22 ? 0.4 + 0.6 * (t / 0.22) + Math.sin(t / 0.22 * Math.PI) * 0.25 : 1, bob = Math.sin(t * 3) * 1.5;
-    if (d.el === 'ball') { const r = CARDS.ball.r * 1.15 * pop; return {m: 'bomb', z: 13 + r + bob, s: r, pop, pose: {dir: -Math.PI / 2, roll: 0.3 * Math.sin(t * 2.4)}}; }
+    if (d.el === 'ball') {        // its middle as high as it is tall, so its bottom stays on the floor (sc: its size each way, while it inflates)
+      const r = CARDS.ball.r * 1.15, k = ballUp(t, ballSeed(d)), pose = {dir: -Math.PI / 2, roll: 0.3 * Math.sin(t * 2.4)}, tz = 13 + r;   // (tz: its chip, where it has always been)
+      return k ? {m: 'bomb', z: r * k.y, s: r, sc: [r * k.x, r * k.y, r * k.z], pop: k.w, tz, pose} : {m: 'bomb', z: r, s: r, pop: 1, tz, pose};
+    }
     return {m: 'star', z: 13 + bob, s: C.starR * 1.1 * pop, yaw: t * 2.4 * -f, pop, t};
   }
   if (d.el === 'ball') {          // rolling on the floor (its middle a radius up), squashed for a moment where it bounced
@@ -7783,7 +7854,7 @@ function things3d() {             // the models in the scene this frame
     T.push({key: c, m: 'crawler', x: L.p.x + L.jx, y: L.p.y + L.jy, z: L.z, yaw: L.yaw, s: CARDS.crawler.look * 0.24, pose: L.pose,
       seam: 0.55 + 0.9 * L.ch + (L.pre ? 0.4 * Math.sin(c.age * 40) * L.pre : 0) + (volt ? 0.9 + 0.8 * fl : 0), seamCol: volt ? [0.45 + 0.45 * fl, 1, 0.7 + 0.3 * fl] : null});
   }
-  for (const d of G.shots) { const L = shotLook(d); if (L.s > 0) T.push({key: d, m: L.m, x: d.x, y: d.y, z: L.z, s: L.s, yaw: L.yaw || 0, pose: L.pose}); }
+  for (const d of G.shots) { const L = shotLook(d); if (L.s > 0) T.push({key: d, m: L.m, x: d.x, y: d.y, z: L.z, s: L.s, sc: L.sc, yaw: L.yaw || 0, pose: L.pose}); }   // (sc: a bomb blowing up, its size each way)
   const acid = (k, a = 0.45) => k > 0 ? [0.42, 0.75, 0.33, a * k] : null;   // eaten: going acid green
   for (const c of G.cells) { const L = cellLook(c); T.push(Object.assign({key: c, m: 'battery', x: c.x + L.jx, y: c.y, s: L.pop, light: 1 + 1.6 * Math.max(L.hot, L.eat), tint: acid(L.eat)}, tipPose(c, 0))); }   // knocked by a bomb: tipping over and back
   for (const c of G.lasers) { const L = laserLook(c); T.push(Object.assign({key: c, m: 'cannon', x: c.x, y: c.y, s: 1, yaw: L.yaw, light: 1 + 2.5 * L.k, pose: L.build ? {build: L.build} : null}, tipPose(c, L.yaw))); }   // building itself up: its parts, each on its way into place
@@ -7939,7 +8010,7 @@ function over3d() {               // over the scene: what has no model yet, stoo
   for (const d of G.shots) {
     if (d.staged && forming(d)) { drawForm(d, at); continue; }
     const L = shotLook(d);
-    at(d.x, d.y, L.z);
+    at(d.x, d.y, L.tz == null ? L.z : L.tz);   // (tz: how high a waiting bomb's chip is: it stays put while the bomb blows up)
     if (d.staged) { const grab = drawing && drawing.star === d; tag(d, d.x, d.y - (d.own === 'p' && !grab ? C.starR + 24 : C.starR + 9), d.el === 'ball' ? 'ball' : 'spear', d.el === 'ball' ? hpOf(d) : null, clamp(L.pop, 0, 1)); const hf = hpOf(d); if (d.el !== 'ball' && hf < 0.995) hpRing(d.x, d.y, L.s * 1.32, hf, d.own); continue; }   // a waiting bomb's health bar; a star hit while it waited: its health ring
     if (d.el !== 'ball') flyTag(d, L.s);   // (a bomb has its chip and health bar over it, below)
     if (d.fast && !(gl && d.el !== 'ball')) spr('hand', d.x, d.y, L.s * (d.el === 'ball' ? 5 : 4.6), 0.55);   // thrown by a rubber hand: faster and harder
@@ -10356,7 +10427,13 @@ window.LF = {
   CANNON: {SET: CANNONSET, LOCK: CANNONLOCK, POWER: CANNONPOWER, STEP: CANNONSTEP, LIT: CANNONLIT, RUSH: CANNONRUSH, UP: CANNONUP, PARTS: CANNONPARTS, HATCH: CANNONHATCH},
   DOWN: {OFF: CANNONOFF, SINK: CANNONSINK, SHUT: CANNONSHUT, GONE: CANNONGONE, PARTS: CANNONDOWN, SPUTTER: CANNONSPUTTER}, get downs() { return G.downs.map(d => Object.assign({id: d.c.id, own: d.own, x: d.x, y: d.y, yaw: d.yaw, beats: (d.beats || []).slice()}, downLook(d))); }, downLight: t => cannonDownLight(t),
   get countSnds() { return Object.fromEntries(['cbeep', 'chorn', 'ann3', 'ann2', 'ann1', 'ann0'].map(k => [k, {n: SMP[k].n, len: SMP[k].buf ? +SMP[k].buf.duration.toFixed(2) : 0}])); }, countArt: () => countArt(), COUNT,
-  get deploySnds() { return {n: SMP.deploy.n, at: SMP.deploy.at0, playing: DEPLOYSND.size, cut: SMP.deploy.cut, buf: SMP.deploy.buf}; }, things3d: () => things3d(), capAt: h => capAt(h), handRise: t => handRise(t), FORM, forming: d => forming(d), sounds: () => (unlockAudio(), {tap: SMP.tap.buf, fight: SMP.fight.buf, lab: SMP.lab.buf, shop: SMP.shop.buf, sand: SMP.sand.buf, go: SMP.go.buf, summon: SMP.summon.buf, throw: SMP.throw.buf, hit: SMP.hit.buf, handup: SMP.handup.buf, catch: SMP.catch.buf, swing: SMP.swing.buf, wallup: SMP.wallup.buf, smash: SMP.smash.buf, charge: SMP.charge.buf, shot: SMP.shot.buf, down: SMP.down.buf}), get tapNote() { return tapNote; }, get G() { return G; }, get H() { return H; }, get S() { return S; },
+  get deploySnds() { return {n: SMP.deploy.n, at: SMP.deploy.at0, playing: DEPLOYSND.size, cut: SMP.deploy.cut, buf: SMP.deploy.buf}; }, things3d: () => things3d(), capAt: h => capAt(h), handRise: t => handRise(t), FORM, forming: d => forming(d), BALLUP, BALLPOP, BALLSNAP, ballUp, shotLook: d => shotLook(d), get ballSnds() { return {playing: BALLSND.length, cut: BALLSND.cut || 0}; }, ballSound: async () => {   // a bomb's summon sound rendered offline (for the tests): its loudness every 2 ms, and its own clock's start
+    const sr = 44100, oc = new OfflineAudioContext(1, sr * 0.7 | 0, sr), nb = oc.createBuffer(1, sr * 0.6 | 0, sr), nd = nb.getChannelData(0);
+    for (let i = 0; i < nd.length; i++) nd[i] = Math.random() * 2 - 1;
+    ballUpSnd(oc, oc.destination, nb); const a = (await oc.startRendering()).getChannelData(0), w = sr * 0.002 | 0, rms = [];
+    for (let i = 0; i + w <= a.length; i += w) { let e = 0; for (let j = i; j < i + w; j++) e += a[j] * a[j]; rms.push(+Math.sqrt(e / w).toFixed(5)); }
+    return {dt: w / sr, rms};
+  }, sounds: () => (unlockAudio(), {tap: SMP.tap.buf, fight: SMP.fight.buf, lab: SMP.lab.buf, shop: SMP.shop.buf, sand: SMP.sand.buf, go: SMP.go.buf, summon: SMP.summon.buf, throw: SMP.throw.buf, hit: SMP.hit.buf, handup: SMP.handup.buf, catch: SMP.catch.buf, swing: SMP.swing.buf, wallup: SMP.wallup.buf, smash: SMP.smash.buf, charge: SMP.charge.buf, shot: SMP.shot.buf, down: SMP.down.buf}), get tapNote() { return tapNote; }, get G() { return G; }, get H() { return H; }, get S() { return S; },
   cast: (s, card, x, y) => cast(G[s], card, x, y), castShot: (s, el, x, y) => cast(G[s], 'spear', x, y), castWall: (s, el, cx, y) => cast(G[s], 'wall', cx, y),
   addMark: (s, pts) => { const g = gesture(pts, s); return g.card ? cast(G[s], g.card, g.x, g.y) : g; },
   get RG() { return RG; }, wallUp, touches, mineAt: (x, y, s = 'p') => { const e = mineAt({x, y}, [G[s]]); return e && {kind: e.kind, id: e.o.id}; }, get TAP2() { return TAP2; },
