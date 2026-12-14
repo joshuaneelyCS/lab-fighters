@@ -1,6 +1,7 @@
 // Headless checks for the Rubber Hand's swing and the Acid Crawler eating it: a caught star swung round a loop and let go along
 // its own path (straight on, at its angle, with its curve; one of theirs back the way it came), the hand's bounce, a crawler eating
-// a hand that lets it in (and filling up on one), a hand throwing crawlers and bears back, the Lab's words, and a live duel between two headless phones.
+// a hand that lets it in (and filling up on one), a hand throwing crawlers and bears back (held in its fingers at arm's length, the hand
+// gripping it all the way round), the Lab's words, and a live duel between two headless phones.
 // Chrome headless shell, real touch events, no windows.
 // Usage: node tests/rubber-hand.test.mjs [path/to/index.html] [screenshotDir]   (ONLY=2,3 runs just those sections; PLAYWRIGHT_CORE=… points at playwright-core)
 import { createRequire } from 'module';
@@ -238,14 +239,27 @@ if (want(3)) {
     const r = await E(t.page, what => {
       const G = LF.G, H = LF.H; LF.hand('b', 200, H * 0.3);
       if (what === 'crawler') LF.crawl('p', 195, H * 0.8); else { LF.bear('p', 195, H * 0.8); LF.send('p', 0, -1); }   // a bear waits until it is sent
-      const o = what === 'crawler' ? G.crawlers[0] : G.bears[0], h = G.hands[0], hp0 = h.hp, sts = [];
-      let t = 0; while (t < 12 && !G.log.some(e => e.type === 'land')) { LF.step(1 / 30); t += 1 / 30; if (sts[sts.length - 1] !== o.st) sts.push(o.st); }
+      const o = what === 'crawler' ? G.crawlers[0] : G.bears[0], h = G.hands[0], hp0 = h.hp, sts = [], grip = { n: 0, hold: 0, close: 1, palm: 0, out: 9, r: [], face: 0, flung: false };
+      const look = () => what === 'crawler' ? LF.crawlLook(o) : LF.bearLook(o);
+      let t = 0; while (t < 12 && !G.log.some(e => e.type === 'land')) {
+        LF.step(1 / 60); t += 1 / 60; if (sts[sts.length - 1] !== o.st) sts.push(o.st);
+        if (o.st === 'held' && o.ht > 0.1) {   // in its grip: the hand has it in its fingers, out at arm's length, facing out, struggling (not spinning)
+          const P = LF.handPose(h), r = Math.hypot(o.x - h.x, o.y - h.y), pr = Math.hypot(P.x - h.x, P.y - h.y), pd = Math.hypot(P.x - o.x, P.y - o.y);
+          let dy = look().yaw - Math.atan2(o.x - h.x, -(o.y - h.y)); dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+          grip.n++; if (P.st === 'hold') grip.hold++; grip.close = Math.min(grip.close, P.close); grip.palm = Math.max(grip.palm, pd); grip.out = Math.min(grip.out, r - pr); grip.r.push(r); grip.face = Math.max(grip.face, Math.abs(dy));
+        }
+        if (o.st === 'fly' && !grip.flung) grip.flung = LF.handPose(h).st === 'fling';
+      }
+      grip.r = grip.r.length ? [Math.min(...grip.r), Math.max(...grip.r)].map(v => +v.toFixed(1)) : [];
       const top = Math.max(0, ...[0].concat(sts.length ? [o.z || 0] : []));
       const fl = G.log.find(e => e.type === 'fling'), gr = G.log.find(e => e.type === 'grab');
-      return { sts, own: o.own, y: +(o.y / H).toFixed(2), hp: [hp0, h.hp], hands: G.hands.length, grab: gr && gr.what, fling: fl && fl.to, chew: G.log.some(e => e.type === 'chew'), errs: top };
+      return { sts, own: o.own, y: +(o.y / H).toFixed(2), hp: [hp0, h.hp], hands: G.hands.length, grab: gr && gr.what, fling: fl && fl.to, chew: G.log.some(e => e.type === 'chew'), errs: top, grip, G: LF.GRIP, loop: LF.CARDS.hand.loop };
     }, what);
     check(`their Rubber Hand catches your ${what === 'crawler' ? 'Acid Crawler' : 'Water Bear'}, swings it and throws it back over: now it is theirs, on your half`, r.grab === what && ['held', 'fly'].every(s => r.sts.includes(s)) && r.own === 'b' && r.y > 0.5 && r.y < 0.95 && !r.chew, r);
     check('...and the throw takes a third of the hand\'s health', r.hands === 1 && Math.abs(r.hp[1] - r.hp[0] * 2 / 3) < 0.01, r.hp);
+    const g = r.grip, out = r.G[what];
+    check(`...the hand has it in its grip all the way round: reached out to it, fingers closed round it (not a fist), it in its fingers just beyond the palm`, g.n > 10 && g.hold === g.n && Math.abs(g.close - r.G.close) < 1e-6 && g.palm <= out + 3 && g.out > 0, g);
+    check(`...swung out at arm's length (its loop ${out} wider than a star's), facing out of the grip and struggling, not spinning; then the hand flings open`, g.r[0] >= r.loop + out - 4 && g.r[1] <= r.loop + out + 30 && g.face < 0.6 && g.flung, g);
   }
   await fresh(t);
   const e0 = await E(t.page, () => {
@@ -368,14 +382,22 @@ if (want(5)) {
     check('...and flies off up the guest\'s screen, at the host', gs.after && gs.after.vy < 0, gs.after);
     // the host's crawler walks into the guest's hand: caught and thrown back over, on both phones, and it is the guest's from then on
     await host.page.waitForFunction(() => !LF.G.shots.length, null, { timeout: 6000 }).catch(() => {});
-    await E(guest.page, () => { window.__held = false; const tick = () => { if (LF.G.crawlers.some(c => c.st === 'held' || c.st === 'fly')) window.__held = true; if (!window.__held) requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+    await E(guest.page, () => {   // and watch the guest's hand hold it, swinging it round, a frame at a time
+      window.__held = false; window.__grip = { n: 0, hold: 0, ang: 0, prev: null, still: 0, last: null, palm: 0 };
+      const tick = () => { const c = LF.G.crawlers.find(q => q.st === 'held'), h = LF.G.hands[0], S = window.__grip;
+        if (LF.G.crawlers.some(q => q.st === 'held' || q.st === 'fly')) window.__held = true;
+        if (c && h) { const P = LF.handPose(h), a = Math.atan2(c.y - h.y, c.x - h.x); S.n++; if (P.st === 'hold') S.hold++; S.palm = Math.max(S.palm, Math.hypot(P.x - c.x, P.y - c.y));
+          if (S.prev != null) { let da = a - S.prev; da = Math.atan2(Math.sin(da), Math.cos(da)); S.ang += da; if (Math.hypot(c.x - S.last[0], c.y - S.last[1]) < 0.5) S.still++; } S.prev = a; S.last = [c.x, c.y]; }
+        if (!LF.G.log.some(e => e.type === 'land') && performance.now() < (S.t0 || (S.t0 = performance.now())) + 15000) requestAnimationFrame(tick); };
+      requestAnimationFrame(tick); });
     await E(host.page, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.crawl('p', 200, LF.H * 0.8); });
     await host.page.waitForFunction(() => LF.G.log.some(e => e.type === 'land'), null, { timeout: 14000 }).catch(() => {});
     await sleep(500);
     const he = await E(host.page, () => ({ grab: LF.G.log.filter(e => e.type === 'grab' && e.what === 'crawler').length, own: LF.G.crawlers.map(c => c.own), hands: LF.G.hands.length }));
-    const ge = await E(guest.page, () => ({ held: window.__held, own: LF.G.crawlers.map(c => c.own), hands: LF.G.hands.length }));
+    const ge = await E(guest.page, () => ({ held: window.__held, own: LF.G.crawlers.map(c => c.own), hands: LF.G.hands.length, grip: Object.assign({}, window.__grip, { loops: +(Math.abs(window.__grip.ang) / (2 * Math.PI)).toFixed(2), last: null, prev: null }), G: LF.GRIP }));
     check('the host\'s crawler walks into the guest\'s hand and is thrown back: the guest\'s now', he.grab === 1 && he.own.join() === 'b' && he.hands === 1, he);
     check('the guest sees it caught and thrown, and it is the guest\'s own from then on', ge.held && ge.own.join() === 'p' && ge.hands === 1, ge);
+    check('...on the guest\'s phone its hand has the crawler in its grip, swinging it smoothly round its loop', ge.grip.n >= 10 && ge.grip.hold === ge.grip.n && ge.grip.palm <= ge.G.crawler + 4 && ge.grip.loops >= 0.6 && ge.grip.still <= 2, ge.grip);   // (between the host's words it goes on round, rather than waiting where the host last had it)
   }
   check('no errors on the host', host.errors.length === 0, host.errors.join(' | '));
   check('no errors on the guest', guest.errors.length === 0, guest.errors.join(' | '));
