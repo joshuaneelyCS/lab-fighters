@@ -101,7 +101,7 @@ if (want(1)) {
   });
   check('a full charge turns the beam on, and it burns rather than zaps', clear.fired === 'fire' && clear.steps >= 4, clear);
   check('...harder as it goes: halfway through, well under half its damage is done', clear.half > 0 && clear.half < clear.dmg * 0.4, clear);
-  check('...and with nothing in its way, all of it reaches them: the same damage as ever', clear.total === clear.dmg && clear.end === 1 && clear.lasers === 0, clear);
+  check('...and with nothing in its way, all of it reaches them: the same damage as ever (doubled: it burns into their robot, in the middle)', clear.total === 2 * clear.dmg && clear.end === 1 && clear.lasers === 0, clear);
 
   await fresh(t);
   const thin = await E(t.page, () => {
@@ -109,7 +109,7 @@ if (want(1)) {
     const c = cannon('p', 200, H * 0.72); LF.aim('p', 0, -1); const hp0 = G.b.hp; LF.step(K.charge + K.beam + 0.3);
     return { walls: G.b.walls.length, hurt: hp0 - G.b.hp, dmg: c.dmg };
   });
-  check('a wall in its way soaks up what it can: one with 30 left breaks, and the other 60 get through to them', thin.walls === 0 && thin.hurt === thin.dmg - 30, thin);
+  check('a wall in its way soaks up what it can: one with 30 left breaks, and the other 60 get through to them (into their robot: double)', thin.walls === 0 && thin.hurt === 2 * (thin.dmg - 30), thin);
 
   await fresh(t);
   const two = await E(t.page, () => {
@@ -126,7 +126,7 @@ if (want(1)) {
     const c = cannon('p', 200, H * 0.72); LF.aim('p', 0, -1); const hp0 = G.b.hp; LF.step(K.charge + K.beam + 0.3);
     return { star: G.shots.includes(d), hp, hurt: hp0 - G.b.hp, dmg: c.dmg };
   });
-  check('a waiting star in its way burns away first, its health soaked from the beam', !star.star && star.hurt === star.dmg - star.hp, star);
+  check('a waiting star in its way burns away first, its health soaked from the beam (the rest into their robot: double)', !star.star && star.hurt === 2 * (star.dmg - star.hp), star);
   check('no errors (the beam)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }

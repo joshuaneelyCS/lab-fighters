@@ -29,11 +29,17 @@
 //   topKey changing when it does) and the gate (the striped wall across
 //   the middle as a match starts: x, y the middle of its foot's front edge, w, h, d its size, face and top: canvases its front and
 //   top show (the game paints them; faceKey changes when the face does), lamp: [r, g, b] its warning lamps, alpha).
+//   A dais is the round platform a player's robot stands on, in the middle of that player's end (x, y its middle, s its size: 1 is
+//   DAIS_R across its radius, col: [r, g, b] its glowing rings, flash 0-1). A bot is that player's robot (js/avatar.js's own mesh,
+//   skeleton and look, once LFArena3D.figure has it): x, y where it stands, z how high (the dais's top), yaw (0: facing up the
+//   board), s: board units per robot unit (it is 50 tall), bones: LFAvatar.bones(pose), glow (its visor), tint: [r, g, b] its
+//   visor's colour or null, suit: {col, fin} or null (LFAvatar.suit), rim: [r, g, b] the light round its edge, flash 0-1.
 import {
   WebGLRenderer, Scene, Camera, Object3D, Box3, Mesh, PlaneGeometry, MeshBasicMaterial, ShadowMaterial, CanvasTexture,
   SpotLight, HemisphereLight, PMREMGenerator, DataTexture, Texture, Vector2, NoColorSpace, Matrix4, Vector3, Quaternion, Color, SRGBColorSpace, LinearFilter,
   ClampToEdgeWrapping, NeutralToneMapping, PCFShadowMap, DoubleSide, FrontSide, BackSide, BufferGeometry, BufferAttribute,
-  MeshStandardMaterial, MeshPhysicalMaterial, CylinderGeometry, TorusGeometry, Group, BoxGeometry, SphereGeometry, ShaderChunk
+  MeshStandardMaterial, MeshPhysicalMaterial, CylinderGeometry, TorusGeometry, Group, BoxGeometry, SphereGeometry, ShaderChunk,
+  ShaderMaterial, MeshDepthMaterial
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -303,12 +309,12 @@ function pixelPass(Is) {
   return new Promise(ok => { let done = false; const go = () => { if (done) return; done = true; onePixel(Is); ok(); }; pend.push(go); setTimeout(go, 300); });
 }
 const wait = ms => new Promise(ok => setTimeout(ok, ms));
-async function warm() {
+const keep = [];                      // the copies built while warming stay (unseen), so their shaders are never let go
+async function warmOne(name) {         // one model's shaders built and its pictures on the GPU (solid and see-through), as soon as it is here
   const tiny = document.createElement('canvas'); tiny.width = tiny.height = 4;
-  const keep = [];                    // the copies built here stay (unseen), so their shaders are never let go
-  for (const name of [...Object.keys(tpl), ...Object.keys(MADE)]) {
+  {
     try {
-      const I = instance(name, false); if (!I) continue;
+      const I = instance(name, false); if (!I) return;
       keep.push(I);
       const U = I.root.userData || {};
       if (U.face) U.face.map = U.top.map = texFor(tiny, null);   // the striped gate: its pictures, as in a match
@@ -327,6 +333,9 @@ async function warm() {
 
     } catch (e) {}
   }
+}
+async function warm() {
+  for (const name of [...Object.keys(tpl), ...Object.keys(MADE)]) await warmOne(name);
   try { await pixelPass(keep); } catch (e) {}   // and all of them at once, as in a busy match (the shadow pass shares its materials between things)
   warmed = true;
 }
@@ -496,6 +505,106 @@ MADE.gate = {
     U.posts.forEach((p, k) => { p.scale.set(12, h + 5, t.d + 2); p.position.set((k ? 1 : -1) * (t.w / 2 - 6), (h + 5) / 2, -t.d / 2); });
     U.lamps.forEach((l, k) => { l.position.set((k ? 1 : -1) * (t.w / 2 - 6), h + 8, -t.d / 2); l.material.color.setRGB(t.lamp[0], t.lamp[1], t.lamp[2], SRGBColorSpace); l.material.opacity = a; });
     for (const m of [U.face, U.top, U.dark, U.steel]) { m.transparent = a < 1; m.opacity = a; }
+  },
+};
+// ---------------------------------------------------------------- each player's platform, and the robot on it
+// The dais: a low round steel platform with a glowing ring round its top and a fainter one inside it (a target), and lamps
+// round its foot, all in that player's colour. Made DAIS_R across its radius and DAIS_H high; scaled by s.
+const DAIS_R = 20, DAIS_H = 5;
+MADE.dais = {
+  make() {
+    const grp = new Group(), srgb = (r, g, b) => new Color().setRGB(r, g, b, SRGBColorSpace);
+    const steel = new MeshStandardMaterial({ color: srgb(0.27, 0.3, 0.34), metalness: 0.6, roughness: 0.34 });
+    const deck = new MeshStandardMaterial({ color: srgb(0.5, 0.54, 0.58), metalness: 0.45, roughness: 0.32 });   // darker than the robot, so it stands out on it
+    const glow = new MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), soft = new MeshBasicMaterial({ color: 0xffffff, toneMapped: false, transparent: true, opacity: 0.55 });
+    const skirt = new Mesh(new CylinderGeometry(DAIS_R, DAIS_R + 1.6, DAIS_H - 1.2, 48), steel); skirt.position.y = (DAIS_H - 1.2) / 2;
+    const top = new Mesh(new CylinderGeometry(DAIS_R - 0.9, DAIS_R - 0.4, 1.2, 48), deck); top.position.y = DAIS_H - 0.6;
+    const ring = new Mesh(new TorusGeometry(DAIS_R - 0.95, 0.62, 8, 72), glow); ring.rotation.x = Math.PI / 2; ring.position.y = DAIS_H;
+    const inner = new Mesh(new TorusGeometry(DAIS_R * 0.6, 0.36, 6, 56), soft); inner.rotation.x = Math.PI / 2; inner.position.y = DAIS_H + 0.02;
+    const lamps = [];
+    for (let i = 0; i < 10; i++) {    // little lamps round its foot
+      const a = (i + 0.5) / 10 * Math.PI * 2, l = new Mesh(new SphereGeometry(0.9, 10, 6), glow);
+      l.position.set(Math.cos(a) * (DAIS_R + 0.95), 1.6, Math.sin(a) * (DAIS_R + 0.95)); lamps.push(l);
+    }
+    for (const o of [skirt, top]) { o.castShadow = o.receiveShadow = true; grp.add(o); }
+    grp.add(ring, inner, ...lamps);
+    grp.userData = { glow, soft };
+    return grp;
+  },
+  pose(I, t) {
+    I.hold.position.set(t.x, t.z || 0, t.y); I.hold.rotation.set(0, 0, 0); I.hold.scale.setScalar(t.s || 1);
+    const U = I.root.userData, c = t.col || [1, 1, 1], f = t.flash || 0;
+    U.glow.color.setRGB(c[0], c[1], c[2], SRGBColorSpace).lerp(_c.setRGB(1, 1, 1), f * 0.7).multiplyScalar(1 + f);
+    U.soft.color.setRGB(c[0], c[1], c[2], SRGBColorSpace); U.soft.opacity = 0.45 + 0.5 * f;
+  },
+};
+// The robot: js/avatar.js's mesh (LFAvatar.load: its vertices packed as the home robot's are), moved by its own bones (LFAvatar.bones:
+// each bone's matrix takes its vertices from the rest pose to the pose, up to 3 bones a vertex) and drawn with its own look
+// (LFAvatar.FS: matcaps, so it looks as it does on the versus screen and at home, in each player's colours). It casts a shadow
+// like everything else (its depth drawn through the same bones). Its own axes: z up, facing -y, 50 tall; turned here to face
+// up the board at yaw 0, as every model does.
+const BOT_VS = /* glsl */`
+uniform mat4 uB[NB];
+attribute vec3 aN; attribute vec2 aM; attribute float aO; attribute vec3 aB; attribute vec2 aW; attribute vec2 aU;
+varying vec3 vN; varying vec2 vM; varying float vO; varying vec2 vU;
+void main() {
+  float w2 = max(1.0 - aW.x - aW.y, 0.0);
+  mat4 S = uB[int(aB.x + 0.5)] * aW.x + uB[int(aB.y + 0.5)] * aW.y + uB[int(aB.z + 0.5)] * w2;
+  vM = aM; vO = aO; vU = aU * 1.27;
+  vN = normalize(normalMatrix * (S * vec4(aN, 0.0)).xyz);
+  gl_Position = projectionMatrix * modelViewMatrix * (S * vec4(position, 1.0));
+}`;
+const BOT_AXES = new Matrix4().set(-1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1);   // its x (its own left) to the scene's -x, its z up to y, its front (-y) up the board (-z)
+let FIG = null;
+function figure(F) {                 // F: {buf, off, verts, tris, q: {c, h}, nb, mc: an image, fs}: the robot's mesh as js/avatar.js unpacks it
+  if (FIG) return true;
+  const n = F.verts, B = F.buf, o = F.off, q = F.q, P16 = new Int16Array(B, o.pos, n * 3), pos = new Float32Array(n * 3);
+  for (let i = 0; i < n * 3; i++) pos[i] = q.c[i % 3] + Math.max(-1, P16[i] / 32767) * q.h[i % 3];
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(pos, 3));
+  g.setAttribute('aN', new BufferAttribute(new Int8Array(B, o.nrm, n * 3), 3, true));
+  g.setAttribute('aM', new BufferAttribute(new Uint8Array(B, o.mat, n * 2), 2, true));
+  g.setAttribute('aO', new BufferAttribute(new Uint8Array(B, o.ao, n), 1, true));
+  g.setAttribute('aB', new BufferAttribute(new Uint8Array(B, o.bone, n * 3), 3, false));
+  g.setAttribute('aW', new BufferAttribute(new Uint8Array(B, o.w, n * 2), 2, true));
+  g.setAttribute('aU', new BufferAttribute(new Int8Array(B, o.uv, n * 2), 2, true));
+  g.setIndex(new BufferAttribute(new Uint16Array(B, o.idx, F.tris * 3), 1));
+  g.computeBoundingSphere();
+  const mc = new Texture(F.mc); mc.flipY = false; mc.colorSpace = NoColorSpace; mc.minFilter = mc.magFilter = LinearFilter; mc.generateMipmaps = false; mc.needsUpdate = true;
+  FIG = { g, mc, fs: F.fs, nb: F.nb, vs: BOT_VS.replace('NB', String(F.nb)) };
+  MADE.bot = BOT;
+  if (ready) warmOne('bot');
+  return true;
+}
+const REST = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+const BOT = {
+  make() {
+    const U = { uB: { value: new Float32Array(FIG.nb * 16) }, uMc: { value: FIG.mc }, uGlow: { value: 0.1 }, uTint: { value: new Vector3() }, uTa: { value: 0 },
+      uRim: { value: new Vector3() }, uFlash: { value: 0 }, uSuit: { value: new Vector3(1, 1, 1) }, uSa: { value: 0 }, uFin: { value: 0 } };
+    for (let i = 0; i < FIG.nb; i++) U.uB.value.set(REST, i * 16);
+    const mesh = new Mesh(FIG.g, new ShaderMaterial({ uniforms: U, vertexShader: FIG.vs, fragmentShader: FIG.fs }));
+    mesh.matrixAutoUpdate = false; mesh.matrix.copy(BOT_AXES);
+    mesh.castShadow = true; mesh.receiveShadow = false; mesh.frustumCulled = false;
+    const dm = new MeshDepthMaterial();   // its shadow: its depth, through its bones
+    dm.onBeforeCompile = sh => {
+      sh.uniforms.uB = U.uB;
+      sh.vertexShader = `uniform mat4 uB[${FIG.nb}];\nattribute vec3 aB;\nattribute vec2 aW;\n` + sh.vertexShader.replace('#include <begin_vertex>', `
+  float lfW2 = max(1.0 - aW.x - aW.y, 0.0);
+  vec3 transformed = ((uB[int(aB.x + 0.5)] * aW.x + uB[int(aB.y + 0.5)] * aW.y + uB[int(aB.z + 0.5)] * lfW2) * vec4(position, 1.0)).xyz;`);
+    };
+    dm.customProgramCacheKey = () => 'lf-bot-depth';
+    mesh.customDepthMaterial = dm;
+    const grp = new Group(); grp.add(mesh); grp.userData = { U };
+    return grp;
+  },
+  pose(I, t) {
+    I.hold.position.set(t.x, t.z || 0, t.y); I.hold.rotation.set(0, -(t.yaw || 0), 0); I.hold.scale.setScalar(t.s || 1);
+    const U = I.root.userData.U, v3 = (u, a, d) => { const c = a || d; u.value.set(c[0], c[1], c[2]); };
+    if (t.bones) U.uB.value.set(t.bones);
+    U.uGlow.value = t.glow == null ? 0.1 : t.glow; U.uFlash.value = t.flash || 0;
+    v3(U.uTint, t.tint, [0, 0, 0]); U.uTa.value = t.tint ? 1 : 0;
+    v3(U.uRim, t.rim, [0, 0, 0]);
+    v3(U.uSuit, t.suit && t.suit.col, [1, 1, 1]); U.uSa.value = t.suit ? 1 : 0; U.uFin.value = t.suit ? t.suit.fin : 0;
   },
 };
 const SEAM = { crawler: [0.55, 0.95, 0.12], bear: [0.5, 0.88, 1.0] };
@@ -689,6 +798,6 @@ function info() {
     things: [...live.values()].map(I => I.name) };
 }
 
-window.LFArena3D = { start, draw, project, info, size, tip, has, lightMask, parts, cannonParts: CANNON_PARTS, get ready() { return ready; }, get error() { return err; },
+window.LFArena3D = { start, draw, project, info, size, tip, has, lightMask, parts, cannonParts: CANNON_PARTS, figure, get ready() { return ready; }, get error() { return err; },
   get sunK() { return LIT.k.value; }, set sunK(k) { LIT.k.value = k; },   // how much the sunny patches brighten what's in them (0: not at all; the tests turn it off)
   set shadows(on) { if (sun) sun.castShadow = !!on; }, get shadows() { return !!(sun && sun.castShadow); } };   // shadows: off only to test them

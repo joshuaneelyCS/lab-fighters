@@ -107,6 +107,7 @@ if (want(2)) {
   const t = await practice(); await FRESH(t);
   const r = await t.E(() => {
     const G = LF.G, H = LF.H, out = {};
+    G.b.max = G.b.hp = 2000;   // the beams come back up the middle into their robot, for double: enough health to outlast both
     FREE(); LF.battery('b', 170, H * 0.22); FREE(); LF.laser('b', 200, H * 0.22); FREE(); LF.mirror('p', 200, H * 0.6); LF.step(0.2);
     const m = G.mirrors[0]; out.max = m.max;
     const fire = () => { FREE(); LF.aim('b', 0, 1); const c = G.lasers.find(o => o.own === 'b'); STEPS(9, () => !G.lasers.includes(c)); return c; };

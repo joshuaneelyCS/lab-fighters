@@ -79,7 +79,7 @@ const bank = await E(t.page, () => {
   return { legs, reflects: G.log.filter(e => e.type === 'reflect').map(e => e.own), hurt: [hp[0] - G.p.hp, hp[1] - G.b.hp], mirror: G.mirrors.includes(m), dmg: c.dmg };
 });
 check('aimed back into your own level mirror, its line bounces straight up at them', bank.legs.length === 2 && bank.legs[0][1] === 1 && bank.legs[0][2] === 'p' && bank.legs[1][1] === -1 && bank.legs[1][3] === 'b', bank.legs);
-check('...its beam turns off your mirror (still standing after) and hurts them its full damage, not you', bank.reflects.join() === 'p' && bank.mirror && bank.hurt[1] === bank.dmg && bank.hurt[0] === 0, bank);
+check('...its beam turns off your mirror (still standing after) and hurts them its full damage, not you (doubled: it comes back up the middle, into their robot)', bank.reflects.join() === 'p' && bank.mirror && bank.hurt[1] === 2 * bank.dmg && bank.hurt[0] === 0, bank);
 await fresh(9);
 const angled = await E(t.page, () => {
   const G = LF.G, H = LF.H, hp = [G.p.hp, G.b.hp]; free('p'); LF.mirror('p', 330, H * 0.8); LF.turnMirror(G.mirrors[0], -55 * Math.PI / 180);

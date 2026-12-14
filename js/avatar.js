@@ -10,6 +10,8 @@
 //   LFAvatar.pose(move, t)       a move's pose t seconds in (a celebration, the intro moves, the applause)
 //   LFAvatar.CELEBRATIONS        what a winner can do, [{id, name}]; yours is LFProgress.pro.cele
 //   LFAvatar.suit(skinId)        a figure's suit for one of LF_CONFIG.skins (null: the robot's own white); LFAvatar.SUIT its shader
+//   LFAvatar.bones(pose), FS     a pose's bone matrices and the robot's look, for the 3D arena (js/arena3d.js), where each player's
+//                                robot stands on its platform: the same mesh, skeleton and look, in the match's own scene
 // Moves are written here by hand, or come from motion capture (js/dances.js, made by tools/dance_clip.py).
 // A scene: {views: [{rect, mask, cam: {eye, at, fov, roll}, floor, figs: [{pose, tint, suit, rim, flash, shadow}]}]}, rect and
 // mask in fractions of the canvas (x right, y down): the camera frames rect (its centre and height), mask (a polygon)
@@ -204,6 +206,16 @@ window.LFAvatar = (() => {
         Fu: 2.2 * Math.max(0, -step) * bounce + 1.5 * air, Gu: 2.2 * Math.max(0, step) * bounce + 1.5 * air, Fy: 0.3, Gy: 0.3, yaw: spin, glow: 0.35 + 0.4 * bounce,
         lo: 9.4, lf: 0.6, lu: 15.8, lpo: 1, lpf: 0.15, lpu: 0.1}, pt);
       return t < 0.3 ? hop(mix({}, p, EASE.out(t / 0.3)), t, 0.3) : p;
+    },
+    // in a match, on its platform: hit (a jolt back, arms flung up, the visor flaring, then back to breathing), and knocked out
+    // (slumping, head and arms hanging, the visor going dark)
+    hit: t => {
+      const k = t < 0.07 ? S(t / 0.07 * PI / 2) : Math.exp(-(t - 0.07) * 7), w = 0.5 + 0.5 * S(t * 38) * k;
+      return plus(MOVES.idle(t), {cb: -0.34 * k, nb: -0.42 * k, hb: -0.08 * k, drop: 1.3 * k, sy: -1.6 * k, lo: 3 * k, ro: 3 * k, lu: 5.5 * k * w, ru: 5.5 * k * (1.5 - w), lf: 2 * k, rf: 2 * k, glow: 0.9 * k});
+    },
+    down: t => {
+      const k = EASE.out(Math.min(1, t / 0.45)), sway = 0.05 * S(t * 1.3) * k;
+      return {drop: 2.6 * k, sy: -0.6 * k, hb: 0.14 * k, cb: 0.5 * k, nb: 0.75 * k, ns: sway, lo: 9 + 1.5 * k, lf: 1.5 * k, lu: 14.5 - 4.2 * k, ro: 9 + 1.5 * k, rf: 1.5 * k, ru: 14.5 - 4.2 * k, lpf: -0.5, rpf: -0.5, glow: 0.1 * (1 - k)};
     },
     // the other one, after a defeat: a moment's sigh, then a steady, respectful applause
     clap: t => {
@@ -468,6 +480,6 @@ void main() {
     const S = (window.LF_CONFIG && LF_CONFIG.skins) || [], i = S.findIndex(s => s.id === id);
     return i > 0 ? {col: rgb(S[i].col) || [1, 1, 1], fin: FIN[S[i].finish] || 0} : null;
   }
-  return {ok, load, stage, pose, bones, rgb, orbit, play, place, suit, SUIT, CELEBRATIONS, MOVES: Object.keys(MOVES), DEF, EASE,
+  return {ok, load, stage, pose, bones, rgb, orbit, play, place, suit, SUIT, FS, CELEBRATIONS, MOVES: Object.keys(MOVES), DEF, EASE,
     has: id => CELEBRATIONS.some(c => c.id === id), pick: () => CELEBRATIONS[Math.floor(Math.random() * CELEBRATIONS.length)].id};
 })();

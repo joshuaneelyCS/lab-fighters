@@ -257,7 +257,7 @@ if (want(3)) {
   await fresh(t, 6);
   const own = await E(t.page, () => {
     const G = LF.G, H = LF.H; LF.bear('p', 200, H * 0.95); LF.send('p', 1, 0); LF.step(3);
-    G.p.slots = G.p.slots.map(() => null); LF.shoot('p', 140, H * 0.95, 1, 0); LF.step(1.5);
+    G.p.slots = G.p.slots.map(() => null); LF.shoot('p', 140, G.puds.length ? G.puds[0].y : H * 0.95, 1, 0); LF.step(1.5);   // across its trail (the bear starts just off your robot's platform)
     const ionized = G.log.some(e => e.type === 'ionize'), hp = G.p.hp;
     G.p.slots = G.p.slots.map(() => null); LF.battery('p', 260, H * 0.88); LF.step(1 / 60);
     return { ionized, hit: G.log.filter(e => e.type === 'hit').map(e => [e.target, e.dmg]), hp: [hp, G.p.hp] };
