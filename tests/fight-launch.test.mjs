@@ -62,7 +62,7 @@ const scene = page => E(page, () => {
   const wrap = document.querySelector('#pgHome .hm-bg'), m = getComputedStyle(wrap).transform.match(/matrix\(([^,]+)/);
   const pl = document.querySelector('.lc-pl'), pr = document.querySelector('.lc-pr'), door = document.querySelector('.lc-door');
   const opened = pl && door ? (door.getBoundingClientRect().width / 2 - (pl.getBoundingClientRect().right - door.getBoundingClientRect().left)) / (door.getBoundingClientRect().width / 2) : null;
-  const ui = { nav: box('#nav'), bar: box('#hub .labbar'), fight: box('#hub .hbattle'), res: box('#resbar'), top: box('#hub .hub-top') };
+  const ui = { nav: box('#nav'), fight: box('#hub .hbattle'), res: box('#resbar') };
   const bot = box('#hmBot'), wht = document.querySelector('#launch .lw-white');
   return { zoom: m ? +(+m[1]).toFixed(3) : 1, ui, uiSeen: Object.entries(ui).filter(([, b]) => seen(b)).map(([k]) => k), fight: box('.hbattle'),
     robot: bot, robotSeen: seen(bot), opened: opened == null ? null : +opened.toFixed(3), white: wht ? +(+getComputedStyle(wht).opacity).toFixed(3) : null,
@@ -102,7 +102,7 @@ const scene = page => E(page, () => {
   }
   await E(t.page, () => LFUI.launch.playing.abort());
   const s2 = await scene(t.page);
-  check('stopped partway, Home is back exactly as it was', !s2.launch && s2.lc === 0 && s2.anims === 0 && s2.zoom === 1 && s2.uiSeen.length === 5 && s2.robot.tf === 'none', s2);
+  check('stopped partway, Home is back exactly as it was', !s2.launch && s2.lc === 0 && s2.anims === 0 && s2.zoom === 1 && s2.uiSeen.length === 3 && s2.robot.tf === 'none', s2);
   check('no page errors', !t.errors.length, t.errors.slice(0, 3));
   await t.context.close();
 }
@@ -144,7 +144,7 @@ const scene = page => E(page, () => {
   await t.page.touchscreen.tap(...await E(t.page, () => { const r = document.querySelector('#mm [data-act="cancel"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }));
   await sleep(700);
   const b = await scene(t.page);
-  check('Cancel: the search is called off and Home is back as it was', !b.busy && b.mm === null && b.zoom === 1 && b.uiSeen.length === 5 && await E(t.page, () => __mm.cancelled) === 1, b);
+  check('Cancel: the search is called off and Home is back as it was', !b.busy && b.mm === null && b.zoom === 1 && b.uiSeen.length === 3 && await E(t.page, () => __mm.cancelled) === 1, b);
   await tapFight(t.page);
   await sleep(50);
   const c = await scene(t.page);
@@ -176,7 +176,7 @@ const scene = page => E(page, () => {
   await sleep(150);
   const a = await scene(t.page);
   const toast = await E(t.page, () => [...document.querySelectorAll('.toast,#toast')].map(e => e.textContent).join(' '));
-  check('a failed search mid-cinematic puts Home back and says so', !a.launch && !a.busy && a.lc === 0 && a.anims === 0 && a.uiSeen.length === 5 && /No opponent/.test(toast), { a, toast });
+  check('a failed search mid-cinematic puts Home back and says so', !a.launch && !a.busy && a.lc === 0 && a.anims === 0 && a.uiSeen.length === 3 && /No opponent/.test(toast), { a, toast });
   await t.context.close();
 }
 

@@ -121,7 +121,7 @@ async function labUpgrade(page, k) {
   // your profile
   await page.evaluate(() => LF.goHome());
   await page.waitForFunction(() => LF.scr === 'home' && !document.querySelector('.ov,.sh'));
-  await page.click('#hub [data-act="profile"]');
+  await page.click('#resbar [data-act="profile"]');
   await page.waitForSelector('.sh .pf-lv');
   await shot(page, 'l03-profile');
   const pf = await page.evaluate(() => document.querySelector('.sh .pf-lv').textContent.replace(/\s+/g, ' ').trim() + ' | ' + document.querySelector('.sh .pf-lv-how').textContent);

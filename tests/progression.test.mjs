@@ -230,7 +230,7 @@ async function resultsHome(page) {
   check('the clearance celebration names Lab 2', await page.evaluate(() => /LAB 2/.test(document.getElementById('promo').textContent) && /Molecular/i.test(document.getElementById('promo').textContent)));
   await page.click('#promo [data-act="go"]');
   await page.waitForFunction(() => !document.getElementById('promo'));
-  check('the hub shows Lab 2', await page.evaluate(() => /Molecular/.test(document.getElementById('hub').textContent) && /LAB 2/i.test(document.getElementById('hub').textContent)));
+  check('Home takes on Lab 2\'s tint', await page.evaluate(() => { const pg = document.getElementById('pgHome'), lab = LFLabs.progress(LFProgress.pro.rp).lab; return lab.n === 2 && pg.classList.contains('tint') && pg.style.getPropertyValue('--lt') === lab.tint; }));
   await reload(page);
   p = await pro(page);
   check('promotion pays once, even after a reload', p.coins === 280 && !(await page.evaluate(() => !!document.getElementById('promo'))));
@@ -341,13 +341,13 @@ async function resultsHome(page) {
   // the profile: a name that stays
   await page.evaluate(() => LF.showScr('home'));
   await page.waitForTimeout(300);
-  await page.click('#hub [data-act="profile"]');
+  await page.click('#resbar [data-act="profile"]');
   await page.waitForSelector('.sh input');
   await page.fill('.sh input', 'Dr Fizz');
   await page.keyboard.press('Enter');
   await page.waitForTimeout(300);
   await reload(page);
-  check('the profile name is saved', await page.evaluate(() => LF.prog.HOST.name === 'Dr Fizz' && /Dr Fizz/.test(document.getElementById('hub').textContent)));
+  check('the profile name is saved', await page.evaluate(() => LF.prog.HOST.name === 'Dr Fizz'));
   check('no page errors (rewards)', errors.length === 0, errors.join(' | '));
   await context.close();
 }

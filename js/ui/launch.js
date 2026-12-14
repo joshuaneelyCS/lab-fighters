@@ -2,7 +2,7 @@
 // painting) into a blinding light, and the matchmaking screen comes up out of that light. One continuous camera move:
 //   0–150 ms     FIGHT punches out and a shockwave rings off it, on a deep boom (sfx 'launch', under the button's own sound)
 //   150–1000 ms  the camera speeds up toward the doors. Everything on screen is a layer at its own distance, so the nearer
-//                it is (the bottom bar, FIGHT, the tubes, the nameplate, your robot) the faster it grows and flies out past
+//                it is (the bottom bar, FIGHT, the tubes, your robot) the faster it grows and flies out past
 //                the edges; the robot slides by on the left as the camera passes it. Speed streaks and a little blur sell it
 //   300–750 ms   the doors slide apart (drawn over the painted ones and clipped to the opening, so they slide into the frame)
 //                on a white light that spills over the floor and walls and grows as the camera closes in
@@ -19,7 +19,7 @@ LFUI.add('launch', (() => {
   const DOOR = {x0: 343.5, x1: 605.5, y0: 610, y1: 985, arch: 55}, AIM = [474.5, 802];
   const GO = 150, END = 1000, DOORS = [300, 750], WHITE = [620, END], SETTLE = 700, TRAVEL = 0.86, STEP = 1000 / 60;
   // the home's pieces and how far each stands from the camera (the doors' wall is 1): the nearer, the sooner it's past
-  const LAYERS = [['#nav', 0.5], ['#hub .hub-bot', 0.38], ['#resbar', 0.6], ['#hub .hub-top', 0.6], ['#hubNotice', 0.5]];
+  const LAYERS = [['#nav', 0.5], ['#hub .hub-bot', 0.38], ['#resbar', 0.6], ['#hubNotice', 0.5]];
   const ROBOT = 0.78, SWEEP = [1250, 440];   // the robot: its distance, and how far it slides by (screen px per unit of travel × parallax)
   const clamp = v => v < 0 ? 0 : v > 1 ? 1 : v;
   const cam = t => TRAVEL * clamp((t - GO) / (END - GO)) ** 1.7;   // still, then faster and faster
