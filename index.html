@@ -2141,7 +2141,7 @@ const splashPud = (x, y, own, r, b) => { G.puds.push({x, y, own, t: 0, r, seed: 
 const pudDry = q => clamp((CARDS.bear.pud - q.t) / 1.5, 0, 1);   // how much of a puddle is left as it dries up over its last second and a half
 function bearStep(b, dt, live) {  // it walks on (up and over walls, off the sides) and drips; what it touches, the host decides
   if (b.st === 'gone') return;
-  if (aloft(b)) { if (net.role !== 'guest' && live) (b.st === 'held' ? holdWalker : airStep)(b, dt); return; }   // in a rubber hand's grip, or thrown by one (its walk isn't counted)
+  if (aloft(b)) { if (net.role !== 'guest') { if (live) (b.st === 'held' ? holdWalker : airStep)(b, dt); } else if (b.st === 'held') swingGo(b, dt); return; }   // in a rubber hand's grip, or thrown by one (its walk isn't counted)
   const K = CARDS.bear, w = wallUnder(b.x, b.y, K.size * 0.6);
   b.t += dt;
   if (b.st === 'walk') {
@@ -2681,6 +2681,7 @@ function crawlStep(c, dt, live) {
   if (c.volt && c.st !== 'cell' && Math.random() < dt * 6) { const p = crawlPos(c); spawn({kind: 'spark', x: p.x + fr(-10, 10), y: p.y - fr(6, 22), life: fr(0.08, 0.18), size: fr(3, 5.5), rot: fr(0, 6.28), col: Math.random() < 0.6 ? EL.battery.main : '#ffffff'}); }   // charged: it crackles
   if (c.st === 'idle') return;    // waiting to be sent: it walks nowhere, but whatever reaches it still meets it
   if (net.role === 'guest') {     // the host's phone decides what it meets
+    if (c.st === 'held') swingGo(c, dt);
     if (c.st === 'crawl') {
       const ux = c.ux || 0, uy = c.uy == null ? c.dir : c.uy, v = K.speed * H * dt * gateCut(c.own, c.y, uy * K.speed * H * dt, K.size), q = goRound(c.x, c.y, ux, uy, K.size * 0.8, v, c, posts(c, true));
       c.go = q.round && v > 0 ? [(q.x - c.x) / v, (q.y - c.y) / v] : null;
@@ -2936,9 +2937,36 @@ function circIn(px, py, ex, ey, cx, cy, r) {   // first moment (0..1) a sweep fr
 }
 const throwCost = h => (h.max || hpAt('hand', 1)) / CARDS.hand.uses;   // what a throw takes out of a rubber hand: a third of its health
 const handFree = h => !h.gone && h.hp > 0.01 && handEat(h) <= 0;      // a hand that can catch: not snapped, not being eaten
-const handBusy = h => G.shots.some(q => q.held === h.id) || G.crawlers.some(c => c.held === h.id && c.st === 'held') || G.bears.some(b => b.held === h.id && b.st === 'held');
+const heldBy = h => G.shots.find(q => q.held === h.id) || G.crawlers.find(c => c.held === h.id && c.st === 'held') || G.bears.find(b => b.held === h.id && b.st === 'held');   // what a rubber hand has in its grip: a star or bomb, a crawler or a water bear
+const handBusy = h => !!heldBy(h);
+const swingOut = o => o.st === 'held' && o.sw ? [o.sw.hid, Math.round(o.ht * 100) / 100, Math.round(o.sw.a0 * 1000), Math.round(o.sw.da * 1000), Math.round(o.sw.T * 1000), r1(o.sw.r0), r1(o.sw.R)] : 0;   // a duel: a crawler or bear in a hand's grip, its hand and swing
+function swingIn(o, q, was) {     // a duel's guest: a crawler or water bear in a rubber hand on the host's phone, in that hand here and swung round its loop (their up is your down, so it turns the other way); from an older host, the nearest hand, where the host has it
+  const sw = arr(q), hid = sw.length >= 7 ? num(sw[0], -1) : -1;
+  const h = G.hands.find(e => e.id === hid) || G.hands.filter(e => !e.gone).sort((a, b) => Math.hypot(a.x - o.x, a.y - o.y) - Math.hypot(b.x - o.x, b.y - o.y))[0];
+  if (!was || o.held !== (h ? h.id : null)) o.ht = 0;
+  o.held = h ? h.id : null; o.sw = null;
+  if (!h || sw.length < 7) return;
+  const t = clamp(num(sw[1], 0), 0, 5);
+  o.sw = {hid: h.id, own: h.own, hx: h.x, hy: h.y, a0: -num(sw[2], 0) / 1000, da: -clamp(num(sw[3], 0), -40000, 40000) / 1000, T: clamp(num(sw[4], 500), 50, 3000) / 1000, r0: clamp(num(sw[5], 40), 5, 200), R: clamp(num(sw[6], CARDS.hand.loop), 5, 120)};
+  if (Math.abs((o.ht || 0) - t) > 0.12) o.ht = t;
+  const p = swingAt(o.sw, o.ht); o.x = p.x; o.y = p.y;
+}
+function swingLet(o) {            // a duel's guest: the host's hand let go of it: its hand springs back from there, its fingers opening
+  const h = G.hands.find(e => e.id === o.held); if (h) { h.kx = o.x - h.x; h.ky = o.y - (h.y + (h.own === 'p' ? -22 : 22)); h.fclose = GRIP.close; }
+  o.held = null; o.sw = null;
+}
+function swingGo(o, dt) {         // a duel's guest: between the host's words, a crawler or bear in a hand's grip goes on round its loop
+  o.ht = (o.ht || 0) + dt;
+  if (o.sw) { const p = swingAt(o.sw, o.ht); o.x = p.x; o.y = p.y; }
+}
+const GRIP = {crawler: 18, bear: 19, close: 0.62};   // a crawler or water bear is too big for a rubber hand's fist: it holds one in its fingers, its palm this far behind it, swinging it round a loop this much wider than a star's (arm's length), its fingers this far closed (1: a fist, round a star or bomb)
+const gripLoop = (h, kind) => Math.max(CARDS.hand.loop, Math.min(CARDS.hand.loop + GRIP[kind], h.x - 12, C.W - h.x - 12));   // (narrower by a side, so it stays over the arena)
+function gripYaw(o, t) {          // a crawler or water bear in a rubber hand's grip faces out from the hand, struggling (thrown, it spins)
+  const sw = o.sw, h = sw ? null : G.hands.find(q => q.id === o.held), hx = sw ? sw.hx : h ? h.x : o.x, hy = sw ? sw.hy : h ? h.y : o.y - 1;
+  return Math.atan2(o.x - hx, -(o.y - hy)) + 0.32 * Math.sin(t * 27 + o.id) + 0.12 * Math.sin(t * 61);
+}
 function handCost(h, k = 1) { h.hp = Math.max(0, h.hp - throwCost(h) * k); if (h.hp < 0.01) h.hp = 0; }
-function swingOf(h, x, y, vx, vy, ux, uy, cv) {   // the loop round a rubber hand's socket that something caught at (x, y), coming in at (vx, vy), swings round before it is let go along (ux, uy)
+function swingOf(h, x, y, vx, vy, ux, uy, cv, R = CARDS.hand.loop) {   // the loop (radius R) round a rubber hand's socket that something caught at (x, y), coming in at (vx, vy), swings round before it is let go along (ux, uy)
   const K = CARDS.hand, TAU = 2 * Math.PI, fw = h.own === 'p' ? -1 : 1, rx = x - h.x, ry = y - h.y;
   if (uy * fw < 0) { uy = -uy; if (cv) cv.h = cv.h.map(a => -a); }   // coming at the hand's own side: back the way it came, bending the same way across
   const lo = Math.sin(K.low * DEG);
@@ -2946,7 +2974,7 @@ function swingOf(h, x, y, vx, vy, ux, uy, cv) {   // the loop round a rubber han
     const a0 = Math.atan2(uy, ux); ux = (ux < 0 ? -1 : 1) * Math.sqrt(1 - lo * lo); uy = fw * lo;
     if (cv) { const da = Math.atan2(uy, ux) - a0; cv.h = cv.h.map(a => a + da); }
   }
-  const L = rx * vy - ry * vx, R = K.loop, rel = s => s > 0 ? Math.atan2(-ux, uy) : Math.atan2(ux, -uy);   // where on the loop it leaves along (ux, uy), swinging each way
+  const L = rx * vy - ry * vx, rel = s => s > 0 ? Math.atan2(-ux, uy) : Math.atan2(ux, -uy);   // where on the loop it leaves along (ux, uy), swinging each way
   let dir = Math.abs(L) > 50 ? Math.sign(L) : h.seed > 4.5 ? 1 : -1;   // round the way it came in
   { const q = h.x + Math.cos(rel(dir)) * R; if (q < 18 || q > C.W - 18) dir = -dir; }   // by a side: it lets go on the inside
   const a0 = Math.atan2(ry, rx), rem = (((rel(dir) - a0) * dir) % TAU + TAU) % TAU, sweep = rem + TAU;   // one loop, and on round to where it lets go
@@ -2979,7 +3007,7 @@ function fling(d, h) {            // off the loop the way it was going (one of t
   log('fling', {hand: d.from, own: s, id: d.id, mine, dmg: d.dmg, passes: d.passes, x: +d.x.toFixed(1), y: +d.y.toFixed(1), ux: r3(d.ux), uy: r3(d.uy), curve: !!d.cv}); netEv('t', s, r1(d.x), r1(d.y), mine ? 1 : 0, d.passes);
   fxFling(d.x, d.y, s, mine, d.passes);
   if (T.mode && s === 'p') tutFling(mine);
-  if (h) { h.fling = G.t; h.kx = d.x - h.x; h.ky = d.y - (h.y + (h.own === 'p' ? -22 : 22)); if (h.hp <= 0 && !handBusy(h)) snap(h); }   // its palm springs back from where it let go
+  if (h) { h.fling = G.t; h.fclose = 1; h.kx = d.x - h.x; h.ky = d.y - (h.y + (h.own === 'p' ? -22 : 22)); if (h.hp <= 0 && !handBusy(h)) snap(h); }   // its palm springs back from where it let go
 }
 function handBlast(d, h) {        // a bomb on its last bounce goes off in a rubber hand's palm: it costs the hand blast throws' worth of health (the catch and more), and with none left it snaps
   handCost(h, CARDS.hand.blast);
@@ -3004,7 +3032,7 @@ function catchIn(o) {             // a rubber hand, either side's, whose reach a
 }
 function grabWalker(o, h) {       // a walking crawler or water bear comes into a rubber hand's reach: caught (whoever's it is), swung round the loop like a star and thrown on at the other side. The throw takes a third of the hand's health
   const crawl = o.kind === 'crawler', ux = o.ux || 0, uy = o.uy == null ? o.dir : o.uy, v = (crawl ? CARDS.crawler.speed : CARDS.bear.speed) * H;
-  o.sw = swingOf(h, o.x, o.y, ux * v, uy * v, ux, uy, null);
+  o.sw = swingOf(h, o.x, o.y, ux * v, uy * v, ux, uy, null, gripLoop(h, o.kind));   // out at arm's length
   o.held = h.id; o.ht = 0; o.st = 'held'; o.go = null; o.z = 0;
   if (crawl) { o.t = 0; o.wid = null; o.hid = null; o.lid = null; o.cid = null; } else o.lift = 0;
   handCost(h);
@@ -3024,7 +3052,7 @@ function flingWalker(o, h) {      // off the loop the way it was going, up over 
   o.air = {x0: o.x, y0: o.y, x1, y1, z0: o.z || 0, t: 0, T: 0.3 + 0.35 * Math.hypot(x1 - o.x, y1 - o.y) / D}; o.st = 'fly';
   log('fling', {hand: sw.hid, own: s, id: o.id, what: o.kind, mine, x: +o.x.toFixed(1), y: +o.y.toFixed(1), ux: r3(o.ux), uy: r3(o.uy), to: [+x1.toFixed(1), +y1.toFixed(1)]}); netEv('t', s, r1(o.x), r1(o.y), mine ? 1 : 0, 1);
   fxFling(o.x, o.y, s, mine, 1);
-  if (h) { h.fling = G.t; h.kx = o.x - h.x; h.ky = o.y - (h.y + (h.own === 'p' ? -22 : 22)); if (h.hp <= 0 && !handBusy(h)) snap(h); }   // its palm springs back from where it let go
+  if (h) { h.fling = G.t; h.fclose = GRIP.close; h.kx = o.x - h.x; h.ky = o.y - (h.y + (h.own === 'p' ? -22 : 22)); if (h.hp <= 0 && !handBusy(h)) snap(h); }   // its palm springs back from where it let go
 }
 function airStep(o, dt) {         // thrown: up over walls and all, and down where it lands
   const a = o.air;
@@ -4549,11 +4577,11 @@ function sendSnap() {             // host: the whole duel, as it is now
   for (const f of [G.p, G.b]) for (const w of f.walls) wl.push([w.id, f.side === 'p' ? 0 : 1, r1(w.x1), r1(w.y), Math.ceil(w.hp), w.max]);
   pres({g: trim({vs: net.vs, r: net.r, H: r1(H), ph: G.phase, w: G.winner, tm: Math.round(G.clock * 10) / 10, au: G.aux ? [G.aux.who === 'p' ? 1 : 0, G.aux.id] : 0, hp: [G.p.hp, G.b.hp], mx: [G.p.max, G.b.max], sl: [slotsOut(G.p), slotsOut(G.b)], wl, lv: myLv(),
     ac: G.acids.map(a => [a.id, a.own === 'p' ? 0 : 1, r1(a.sx), r1(a.sy), r1(a.x), r1(a.y), Math.round(a.t * 100) / 100, a.r, a.zone, a.fly]),
-    cw: G.crawlers.map(c => [c.id, c.own === 'p' ? 0 : 1, r1(c.x), r1(c.y), CST.indexOf(c.st), Math.round(c.t * 100) / 100, c.wid == null ? -1 : c.wid, Math.round(eatOf(c) * 100) / 100, c.hid != null ? c.hid : c.lid != null ? c.lid : -1, c.volt ? Math.round(c.volt.r) : 0, c.cid == null ? -1 : c.cid, Math.round((c.ux || 0) * 1000), Math.round((c.uy == null ? c.dir : c.uy) * 1000), Math.round(c.z || 0), share(c)]),
+    cw: G.crawlers.map(c => [c.id, c.own === 'p' ? 0 : 1, r1(c.x), r1(c.y), CST.indexOf(c.st), Math.round(c.t * 100) / 100, c.wid == null ? -1 : c.wid, Math.round(eatOf(c) * 100) / 100, c.hid != null ? c.hid : c.lid != null ? c.lid : -1, c.volt ? Math.round(c.volt.r) : 0, c.cid == null ? -1 : c.cid, Math.round((c.ux || 0) * 1000), Math.round((c.uy == null ? c.dir : c.uy) * 1000), Math.round(c.z || 0), share(c), swingOut(c)]),   // (its swing in a hand's grip: an older phone stops before it)
     hd: G.hands.map(h => [h.id, h.own === 'p' ? 0 : 1, r1(h.x), r1(h.y), Math.ceil(h.hp / throwCost(h) - 1e-6), Math.min(9, Math.round((G.t - h.fling) * 100) / 100), h.r, share(h)]),   // (its throws left, for an older phone)
     lz: G.lasers.map(c => [c.id, c.own === 'p' ? 0 : 1, r1(c.x), r1(c.y), c.st === 'charge' || c.st === 'fire' ? 1 : 0, Math.round(c.ux * 1000), Math.round(c.uy * 1000), Math.round(c.t * 100) / 100, c.st === 'fire' ? Math.round(c.bt * 100) / 100 : -1, share(c), ...knockOut(c)]),
     mr: G.mirrors.map(m => [m.id, m.own === 'p' ? 0 : 1, r1(m.x), r1(m.y), m.w, 1, Math.round((m.a || 0) * 1000), Math.ceil(m.hp), m.max, ...knockOut(m)]),   // (1: the beams it turns, for an older phone)
-    br: G.bears.filter(b => b.st !== 'gone').map(b => [b.id, b.own === 'p' ? 0 : 1, r1(b.x), r1(b.y), BST.indexOf(b.st), Math.round(b.ux * 1000), Math.round(b.uy * 1000), Math.round(b.t * 100) / 100, b.wet, b.ion ? 1 : 0, Math.round(b.z || 0), share(b)]),
+    br: G.bears.filter(b => b.st !== 'gone').map(b => [b.id, b.own === 'p' ? 0 : 1, r1(b.x), r1(b.y), BST.indexOf(b.st), Math.round(b.ux * 1000), Math.round(b.uy * 1000), Math.round(b.t * 100) / 100, b.wet, b.ion ? 1 : 0, Math.round(b.z || 0), share(b), swingOut(b)]),
     bt: G.cells.map(c => [c.id, c.own === 'p' ? 0 : 1, r1(c.x), r1(c.y), c.r, ...knockOut(c), Math.ceil(c.hp || 0), c.max || 0]),   // its charge after its knock (an older phone stops before it)
     sh: G.shots.map(d => [d.id, d.own === 'p' ? 0 : 1, r1(d.x), r1(d.y), d.staged ? 1 : 0, r1(d.vx || 0), r1(d.vy || 0), (d.touch ? 1 : 0) | (d.fast ? 2 : 0) | (d.el === 'ball' ? 4 : 0), d.held == null ? -1 : d.held, d.bnc || 0, hpOf(d), Math.round((d.sol || 0) * 100) / 100, d.sw && d.held != null ? [Math.round(d.ht * 100) / 100, Math.round(d.sw.a0 * 1000), Math.round(d.sw.da * 1000), Math.round(d.sw.T * 1000), r1(d.sw.r0)] : 0]), ev: net.evs.filter(o => G.t - o.t < 2).map(o => o.e), ack: net.ack, ink: inkOf(), lv: myLv()})});
 }
@@ -4730,7 +4758,7 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
       d.staged = false;
       const fl = num(a[7], 0) | 0, hd = num(a[8], -1), held = hd >= 0 ? hd : null;
       if (held !== d.held) d.ht = 0;
-      if (d.held != null && held == null) { const hh = G.hands.find(o => o.id === d.held); if (hh) { hh.kx = d.x - hh.x; hh.ky = d.y - (hh.y + (hh.own === 'p' ? -22 : 22)); } }   // let go: its hand springs back from there
+      if (d.held != null && held == null) { const hh = G.hands.find(o => o.id === d.held); if (hh) { hh.kx = d.x - hh.x; hh.ky = d.y - (hh.y + (hh.own === 'p' ? -22 : 22)); hh.fclose = 1; } }   // let go: its hand springs back from there, its fist opening
       const sw = arr(a[12]), hh = held != null && sw.length >= 5 ? G.hands.find(o => o.id === held) : null;
       if (hh) {                   // swung round the hand's loop here too (their up is your down, so it turns the other way)
         const t = clamp(num(sw[0], 0), 0, 5);
@@ -4774,6 +4802,7 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     c.st = st; c.staged = st === 'idle'; c.wid = num(q[6], -1) >= 0 ? 'h' + num(q[6], 0) : null; c.charge = clamp(num(q[7], 0), 0, 1); c.hid = st === 'chew' && num(q[8], -1) >= 0 ? num(q[8], 0) : null; c.lid = st === 'gnaw' && num(q[8], -1) >= 0 ? num(q[8], 0) : null;
     c.volt = num(q[9], 0) > 0 ? {r: clamp(num(q[9], 0), 10, 300), dmg: 0} : null; c.cid = st === 'cell' && num(q[10], -1) >= 0 ? num(q[10], 0) : null;   // charged (its radius), or eating a battery
     c.own = own; c.z = clamp(num(q[13], 0), 0, 200); c.max = 100; c.hp = clamp(num(q[14], 100), 0, 100); if (aloft(c)) c.dir = own === 'p' ? -1 : 1;   // how high a hand has it; its health
+    if (st === 'held') swingIn(c, q[15], c.held != null); else if (c.held != null) swingLet(c);   // in a rubber hand's grip: which, and its swing
     nextC.push(c);
   }
   G.crawlers = nextC;
@@ -4842,6 +4871,7 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     b.wet = clamp(num(q[8], CARDS.bear.lv[0]), 1, 30); b.ion = !!q[9]; b.z = clamp(num(q[10], 0), 0, 200); b.max = 100; b.hp = clamp(num(q[11], 100), 0, 100); b.own = q[1] ? 'p' : 'b';   // (a hand that throws it makes it its owner's)
     const bs = BST[num(q[4], 0) | 0] || 'walk';
     if (bs === 'held' || bs === 'fly') { b.st = bs; b.staged = false; b.x = x; b.y = y; b.lift = 0; b.own = q[1] ? 'p' : 'b'; }   // in a rubber hand, or thrown: where the host has it (it may be the other side's now)
+    if (bs === 'held') swingIn(b, q[12], b.held != null); else if (b.held != null) swingLet(b);   // in a rubber hand's grip: which, and its swing
     else if (q[4]) {
       const ux = clamp(num(q[5], 0) / 1000, -1, 1), uy = -clamp(num(q[6], 0) / 1000, -1, 1), turned = b.st !== 'walk' || b.ux * ux < 0 || b.uy * uy < 0;
       if (turned || Math.hypot(b.x - x, b.y - y) > 14) { b.x = x; b.y = y; }   // between updates it keeps walking on its own
@@ -6754,19 +6784,22 @@ function capTop(h, yaw) {         // the cap's top: the floor's own picture wher
   const fl = ptFloor || floor; if (fl) g.drawImage(fl, 0, 0, C.W, H);
   CAPS.set(h, cv); return cv;
 }
-function handPose(h) {            // its palm: squeezing up through its hole (under), springing out of it (born), bobbing and swaying over its socket on its springy arm, swinging a star it caught round its loop, or boinging back after a throw (st: which, tt: how far into it; pop: s since it popped out, while it springs out)
+function handPose(h) {            // its palm: squeezing up through its hole (under), springing out of it (born), bobbing and swaying over its socket on its springy arm, swinging what it caught (a star, a bomb, a crawler, a water bear) round its loop, or boinging back after a throw (st: which, tt: how far into it; pop: s since it popped out, while it springs out)
   const f = h.own === 'p' ? -1 : 1, t = G.t + h.seed * 3, eat = handEat(h), live = 1 - eat;
   const rx = h.x + (Math.sin(t * 2.2) * 4.5 + Math.sin(t * 5.1) * 1.4) * live, ry = h.y + f * ((handOk() ? 27 : 22) + (Math.sin(t * 3.3) * 2.8 + Math.sin(t * 7.4) * 0.8) * live);
   const u = G.t - handOutAt(h);   // since it popped out (under 0: still coming up)
   if (u < 0) return {x: h.x, y: h.y, close: 0.4, f, g: 0.25, st: 'under', tt: G.t - h.born, up: handRise(G.t - h.born)};
   const k2 = u / 0.6, e = k2 >= 1 ? 1 : 1 - Math.exp(-6 * k2) * Math.cos(k2 * 11);   // springing out of its hole, overshooting before it settles
   const out = P => { if (k2 < 1) { P.x = lerp(h.x, P.x, e); P.y = lerp(h.y, P.y, e); P.pop = u; } return P; };
-  const d = G.shots.find(q => q.held === h.id);
-  if (d) { const k = clamp((d.ht || 0) / 0.07, 0, 1); return out({x: lerp(rx, d.x, k), y: lerp(ry, d.y, k), close: clamp((d.ht || 0) / 0.08, 0, 1), f, g: 1, sw: d.sw, st: 'hold', tt: d.ht || 0}); }   // it shoots out to the star, closes on it and swings it round
+  const d = heldBy(h);
+  if (d) {                        // it shoots out to what it caught, closes on it and swings it round. A crawler or water bear is too big for its fist: it holds it in its fingers, its palm just behind it
+    const k = clamp((d.ht || 0) / 0.07, 0, 1), dx = d.x - h.x, dy = d.y - h.y, n = Math.hypot(dx, dy) || 1, big = GRIP[d.kind] ? Math.min(GRIP[d.kind], n - 8) : 0;   // (its palm never back past its socket)
+    return out({x: lerp(rx, d.x - dx / n * big, k), y: lerp(ry, d.y - dy / n * big, k), close: clamp((d.ht || 0) / 0.08, 0, 1) * (big ? GRIP.close : 1), f, g: 1, sw: d.sw, st: 'hold', tt: d.ht || 0, big});
+  }
   const k = G.t - h.fling;
   if (k >= 0 && k < 1.3) {        // just let one go: it springs back from where it let go, overshoots and wobbles to rest (the model flings its fingers open in the first third of a second)
     const sp = Math.exp(-3.2 * k) * Math.cos(k * 16), kx = h.kx == null ? 0 : h.kx, ky = h.ky == null ? f * 20 : h.ky;
-    return out({x: rx + kx * sp, y: ry + ky * sp, close: Math.max(0, 1 - k * 6), f, g: 1 + 0.12 * Math.exp(-5 * k) * Math.sin(k * 22), st: k < 0.32 ? 'fling' : 'idle', tt: k < 0.32 ? k / 0.32 : k - 0.32});
+    return out({x: rx + kx * sp, y: ry + ky * sp, close: Math.max(0, (h.fclose == null ? 1 : h.fclose) - k * 6), f, g: 1 + 0.12 * Math.exp(-5 * k) * Math.sin(k * 22), st: k < 0.32 ? 'fling' : 'idle', tt: k < 0.32 ? k / 0.32 : k - 0.32});
   }
   if (k2 < 1) return {x: lerp(h.x, rx, e), y: lerp(h.y, ry, e), close: 0, f, g: clamp(0.25 + e * 0.75, 0.25, 1.2), st: 'born', tt: k2, pop: u};   // boinging up out of its hole
   if (eat) return {x: lerp(rx, h.x, eat * 0.5), y: lerp(ry, h.y, eat * 0.5), close: eat, f, g: 1, st: 'eat', tt: eat};   // sagging as it is eaten
@@ -7457,7 +7490,7 @@ function crawlLook(c) {           // where a crawler is in the scene and how it 
   else if (c.st === 'gnaw') z = 20 * clamp(c.t / 0.2, 0, 1);              // up on the laser cannon
   else if (aloft(c)) z = c.z || 0;                                         // in a rubber hand, or thrown
   const ux = goes ? (c.go ? c.go[0] : c.ux || 0) : 0, uy = goes ? (c.go ? c.go[1] : c.uy == null ? c.dir : c.uy) : c.dir, look = Math.sin(age * 1.3 + c.seed);
-  return {p, z, ch, pre, yaw: Math.atan2(ux, -uy) + (aloft(c) ? age * 14 : 0), jx: pre ? Math.sin(age * 71) * 1.5 * pre : 0, jy: pre ? Math.cos(age * 83) * 0.7 * pre : 0,
+  return {p, z, ch, pre, yaw: c.st === 'held' ? gripYaw(c, age) : Math.atan2(ux, -uy) + (c.st === 'fly' ? age * 14 : 0), jx: pre ? Math.sin(age * 71) * 1.5 * pre : 0, jy: pre ? Math.cos(age * 83) * 0.7 * pre : 0,
     pose: {walk: goes ? ((c.walk || 0) / K.stride) % 1 : null, chew: eating ? (Math.sin(age * 31.4) + 1) / 2 : 0, nod: eating ? 0.35 : 0.08 * Math.cos(age * 1.7 + c.seed),
       yaw: eating ? 0 : 0.3 * look, roll: eating ? 0 : 0.09 * look, swell: 1 + 0.85 * ch + (pre ? Math.sin(age * 34) * 0.05 * pre : 0)}};
 }
@@ -7700,7 +7733,8 @@ function bearLook(b) {            // a water bear: springing up, waddling as it 
   const K = CARDS.bear, t = G.t - b.born, walking = b.st === 'walk', [ux, uy] = walking && b.go ? b.go : bearFace(b);
   const pop = t < 0.25 ? 0.45 + 0.55 * t / 0.25 + Math.sin(t / 0.25 * Math.PI) * 0.2 : 1, end = walking ? clamp((K.life - b.t) / 0.6, 0, 1) : 1, s = pop * (0.6 + 0.4 * end);
   const ph = walking ? b.walk / 6.5 : t * 2.6, wob = Math.sin(ph) * (walking ? 1 : 0.35), hop = walking ? Math.abs(Math.cos(ph)) * 2.4 : (1 + Math.sin(t * 3)) * 0.8;
-  return {t, pop, end, s, wob, z: b.lift + hop + (aloft(b) ? b.z || 0 : 0), yaw: Math.atan2(ux, -uy) + (aloft(b) ? t * 12 : 0)};   // in a rubber hand or thrown: up and spinning
+  const held = b.st === 'held';   // in a rubber hand: up, facing out of its grip, kicking; thrown: up and spinning
+  return {t, pop, end, s, wob: held ? Math.sin(t * 24 + b.id) * 1.3 : wob, z: b.lift + hop + (aloft(b) ? b.z || 0 : 0), yaw: held ? gripYaw(b, t) : Math.atan2(ux, -uy) + (b.st === 'fly' ? t * 12 : 0)};
 }
 const SQZ = [0.38, 0.7, 1.25];   // a hand squeezing through its hole: its model this thin across, this flat, drawn out this long
 const SQZLEAN = 0.55;            // ...and leaning this far (radians) away from you, so the camera sees its length rather than its fingertips
@@ -10546,7 +10580,7 @@ window.LF = {
   cast: (s, card, x, y) => cast(G[s], card, x, y), castShot: (s, el, x, y) => cast(G[s], 'spear', x, y), castWall: (s, el, cx, y) => cast(G[s], 'wall', cx, y),
   addMark: (s, pts) => { const g = gesture(pts, s); return g.card ? cast(G[s], g.card, g.x, g.y) : g; },
   get RG() { return RG; }, wallUp, touches, mineAt: (x, y, s = 'p') => { const e = mineAt({x, y}, [G[s]]); return e && {kind: e.kind, id: e.o.id}; }, get TAP2() { return TAP2; },
-  aimX, readMark, botU, release: pts => release(pts), flickStar: pts => flickStar(pts), launch: (s, ux, uy, cv) => launch(G[s], ux, uy, undefined, cv), stagedOf: s => stagedOf(G[s]), stars: s => G.shots.filter(d => d.staged && d.own === s), crawlPos, eatOf, lead, handPose, handEat, swingAt,
+  aimX, readMark, botU, release: pts => release(pts), flickStar: pts => flickStar(pts), launch: (s, ux, uy, cv) => launch(G[s], ux, uy, undefined, cv), stagedOf: s => stagedOf(G[s]), stars: s => G.shots.filter(d => d.staged && d.own === s), crawlPos, eatOf, lead, handPose, GRIP, heldBy: h => heldBy(h), crawlLook: c => crawlLook(c), bearLook: b => bearLook(b), handEat, swingAt,
   shoot: (s, x, y, ux = 0, uy = s === 'p' ? -1 : 1) => cast(G[s], 'spear', x, y) && (net.role === 'guest' && s === 'p' ? netThrow(ux, uy) : launch(G[s], ux, uy)),   // draw a star and throw it at once
   crawl: (s, x, y, aim = [0, s === 'p' ? -1 : 1]) => cast(G[s], 'crawler', x, y) && (!aim || (net.role === 'guest' && s === 'p' ? true : sendCrawler(G[s], aim[0], aim[1]))),   // the X, then a flick straight at them (aim: another way; null: left waiting)
   sendCrawl: (s, ux, uy) => net.role === 'guest' && s === 'p' ? netCrawl(ux, uy, newestCrawler(G.p)) : sendCrawler(G[s], ux, uy), crawlRoute, crawlAim: (s, ux, uy) => crawlAim(G[s], ux, uy), hand: (s, x, y) => cast(G[s], 'hand', x, y),
