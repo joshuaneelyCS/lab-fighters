@@ -1357,7 +1357,7 @@ const CARDS = {
   // drip: arena units it walks between puddles; wet: a level 1 puddle's radius (for its path preview); look: how big it is drawn (arena units per sheet pixel)
   battery: {name: 'Lithium Battery', short: 'Battery', formula: 'LiC₆', need: {Li: 1, C: 6}, stat: 'Charge', lv: [150, 165, 180, 200], rarity: 'Standard', cd: 12, radius: 70, reach: 24, chain: 52},
   // lithium tucked into graphite: the Z sets it down and it stays there until its charge (lv, its health) is gone, its charge radius drawn round it. Each laser shot by it
-  // drains CARDS.laser.drain. When ionized water (a Salt Ninja Star dissolved in a Water
+  // drains CARDS.laser.drain, and a star or bomb that hits it drains its damage. When ionized water (a Salt Ninja Star dissolved in a Water
   // Bearer's water) is inside that radius it discharges: everything within reach of that water, on both sides, is destroyed, and the shock jumps on from each thing it destroys
   // to anything within chain of it. Silica Walls (and batteries) are never shocked and never carry it. A player whose end it reaches takes the charge it had left, whoever placed the battery: a discharge spends all of it.
   // radius: its charge radius; reach: how far the shock reaches out of the water; chain: how far it jumps from one thing it destroyed to the next
@@ -2196,7 +2196,25 @@ function powerCell(c) {             // the battery a cannon draws on: the one it
 function cellOut(b, how) {          // a battery's charge is gone: it goes dark and is gone
   G.cells = G.cells.filter(o => o !== b);
   log('cellout', {own: b.own, id: b.id, how, x: +b.x.toFixed(1), y: +b.y.toFixed(1)});
-  if (how === 'drain') { netEv('K', b.own, r1(b.x), r1(b.y), 1); fxShort(b.x, b.y, ''); say(b.x, b.y - 30, 'Empty', EL.battery.dark, 15); }   // run dry: a fizzle (a discharge has its own flash)
+  if (how !== 'discharge') { netEv('K', b.own, r1(b.x), r1(b.y), 1); fxShort(b.x, b.y, ''); say(b.x, b.y - 30, 'Empty', EL.battery.dark, 15); }   // run dry, or hit till it's empty: a fizzle (a discharge has its own flash)
+}
+function cellHit(b, dmg, d) {       // a star or a bomb's hit drains dmg of a battery's charge; empty, it is gone (true)
+  const had = b.hp != null ? b.hp : b.dmg;
+  b.hp = Math.max(0, had - dmg); b.zt = G.t;   // it flares
+  const out = b.hp <= 1e-6;
+  log('cellhit', {own: b.own, id: b.id, shot: d.id, el: d.el, dmg, hp: Math.ceil(b.hp), out, x: +b.x.toFixed(1), y: +b.y.toFixed(1)});
+  spawn({kind: 'flash', x: b.x, y: b.y - 10, size: 50, life: 0.14, el: 'battery'});
+  for (let i = 0; i < 5; i++) spawn({kind: 'spark', x: b.x + fr(-10, 10), y: b.y - fr(4, 22), life: fr(0.1, 0.22), size: fr(3, 6), rot: fr(0, 6.28), col: EL.battery.main});
+  if (out) { b.hp = 0; cellOut(b, 'hit'); }
+  return out;
+}
+function cellTake(b, d) {           // a star meets a battery: like a wall, it drains the star's full damage. If that empties it, the star loses the charge it had left, and flies on with any health still in it (true)
+  const dmg = d.dmg, had = b.hp != null ? b.hp : b.dmg;
+  if (d.hp == null) d.hp = dmg;
+  const out = cellHit(b, dmg, d), through = out && d.hp - had >= 1;
+  d.hp = through ? d.hp - had : 0;
+  if (through) salt('hit');        // (not through: it shatters on it, fxCrack)
+  return through;
 }
 function drawPower(c, need) {       // a firing cannon takes need charge from its batteries (the host): what it got
   let got = 0;
@@ -3794,7 +3812,7 @@ function firstSurface(x, y, ex, ey, own, R, last, live, el) {   // the first wal
   let o = {t: Infinity, k: null};
   const put = (t, k, nx, ny, key, w) => { if (t < o.t && key !== last) o = {t, k, nx, ny, key, w}; };
   const disc = (q, k, r, key) => { const t = circIn(x, y, ex, ey, q.x, q.y, r + R); if (!(t <= 1)) return; const px = x + ex * t - q.x, py = y + ey * t - q.y, L = Math.hypot(px, py); put(t, k, L ? px / L : 0, L ? py / L : 0, key, q); };   // round, off its side
-  if (el) for (const c of G.cells) if (c.own !== own || back) disc(c, 'cell', 12, 'c' + c.id);   // a battery: a star shatters on it, a bomb knocks it flying
+  if (el) for (const c of G.cells) if (c.own !== own || back) disc(c, 'cell', 12, 'c' + c.id);   // a battery: a star drains its damage and shatters on it (or empties it and flies on), a bomb drains its damage and knocks it flying
   if (el === 'ball') for (const c of G.lasers) if (c.st !== 'gone' && (c.own !== own || back)) disc(c, 'cannon', 13, 'l' + c.id);   // a bomb knocks a cannon flying too (a star flies over it)
   const box = (w, k) => { const q = sweepBox(x, y, ex, ey, w.x1 - R, w.y - C.wallT / 2 - R, w.x2 + R, w.y + C.wallT / 2 + R); if (q) put(q.t, k, q.nx, q.ny, 'w' + w.id, w); };
   for (const w of foe.walls) box(w, 'wall');
@@ -3855,7 +3873,11 @@ function fly(d, dt, live, on) {  // move one star or ball: the first thing in it
   if (what === 'crawler') { squash(hc, d); if (ball) boom(d, what); return ball ? what : tt < 1 ? fly(d, dt * (1 - tt), live, true) : null; }   // a star cuts straight through it and flies on; a bomb goes off on it
   if (what === 'bear') { bearGone(hb, 0, d); if (ball) boom(d, what); else ionBear(hb, d); return what; }
   if (what === 'end') { strike(d, foe); if (ball) boom(d, what); return what; }
-  if (what === 'cell' || what === 'cannon') { if (!ball) { crack(d, what); return what; } knock(s.w, -s.nx, -s.ny, what); return rebound(d, what, null, s.nx, s.ny, s.key); }   // a star shatters on a battery; a bomb knocks it (or a cannon) back and tips it over, and comes off it
+  if (what === 'cell' || what === 'cannon') {   // a star drains a battery and shatters on it (or empties it and flies on); a bomb drains it too, knocks it (or a cannon) back and tips it over, and comes off it
+    if (!ball) { if (what === 'cell' && cellTake(s.w, d)) return null; crack(d, what); return what; }
+    if (what !== 'cell' || !cellHit(s.w, d.dmg, d)) knock(s.w, -s.nx, -s.ny, what);
+    return rebound(d, what, null, s.nx, s.ny, s.key);
+  }
   if (what === 'mirror') { if (ball) { knock(s.w, -s.nx, -s.ny, what); return rebound(d, what, s.w, s.nx, s.ny, s.key); } if (mirrorTake(s.w, d)) return null; crack(d, what); return what; }   // a bomb knocks a mirror back and over too   // a mirror: a star hurts it and shatters (or breaks it and flies on); a bomb comes off it unhurt, or goes off on it on its last bounce
   if (ball) { if (what === 'home') { boom(d, what); return what; } return rebound(d, what, s.w, s.nx, s.ny, s.key); }   // its own end sets it off, harmlessly; a wall (not hurt by a bounce) or a side it comes off
   if (what === 'wall') { if (block(d, foe, s.w)) return null; }   // it broke the wall with health to spare: on it flies
@@ -8388,7 +8410,7 @@ const INFO = {
   bear: {desc: `A cub of living water. Draw a W and it waits where you drew it; start a swipe on it to send it walking that way, any way you like. It climbs over any wall in its path, turns back off the arena\u2019s sides and leaves a trail of puddles that last ${CARDS.bear.pud} seconds (wider at higher levels). It and its puddles neutralize the other side\u2019s acid on touch: an Acid Crawler fizzles away however full it is, and a pool of acid is gone, so walls can stand there again. A Salt Ninja Star or a bomb and a bear take each other out (a star\u2019s salt turns all its water ionized). It walks for ${CARDS.bear.life} seconds, or until it reaches an end.`, cast: 'Draw a W, then swipe to send it'},
   laser: {desc: `A cannon that charges for ${CARDS.laser.charge} seconds, then fires a beam across the arena that burns for ${CARDS.laser.beam} seconds, harder the longer it burns. Draw an L to set it down, then swipe from it to aim, any way you like: the aim locks, it starts charging, and only you see the line it will fire along. Each shot draws ${CARDS.laser.drain} charge from the battery it stands by, as it burns: if the battery runs dry the beam goes out early, and a cannon with no charge to draw waits until there is. Whatever is in its path soaks up its damage in turn: each wall, star, bomb, crawler or hand burns until it breaks, then the beam goes on to the next, and whatever is left hits whoever is at the end. Every Mirror in its path turns it, mirror after mirror, until it meets a side or an end, so aim it behind you into a turned mirror of yours to bank it at them from where they don\u2019t expect.`, cast: 'Draw an L, then swipe to aim'},
   mirror: {desc: 'A silvered mirror. Stand one across a charging laser\u2019s line and the beam bounces off it with all its damage: straight back at whoever fired it, or, if you drag an end to turn the mirror, off at its angle. Anything behind the mirror is safe. It turns every beam that meets it, and a beam goes on mirror to mirror until it meets a side or an end. Each beam wears it by half: the second shatters it. A Salt Ninja Star shatters it, and a Bouncy Bomb knocks it flat for a moment.', cast: 'Draw an M, drag to turn'},
-  battery: {desc: `A cell of lithium tucked into graphite. Draw a Z and it stays where you drew it, its charge radius drawn round it, until its charge runs out: ${CARDS.battery.lv[0]} at first (more at higher levels), shown as its health. Each Laser Cannon shot fired by it drains ${CARDS.laser.drain}. On its own it does nothing: it needs ionized water. Send a Water Bearer walking, then throw a Salt Ninja Star along its trail: a star that flies ${C.dissolve} seconds through its own side\u2019s water dissolves, and all the water joined to it, and the bear that made it, turns ionized (it sparkles). The other side\u2019s water ionizes the moment a star touches it, and so does all of a bear\u2019s water when a star takes the bear out. The moment ionized water is inside a battery’s radius, the battery discharges: everything within reach of that water, on both sides, is destroyed, and the shock jumps on from each thing it destroys to anything close to it. Silica Walls never take it and never carry it, and a wall across the water cuts it: salt ionizes only up to the wall, and the shock stops there. If it reaches a player’s end they take all the charge the battery had left, and that player can be you. A discharge empties it, so it’s gone. An Acid Crawler that walks into a battery, yours or theirs, eats it and carries what charge it had left on: a walking battery, until it discharges.`, cast: 'Draw a Z'},
+  battery: {desc: `A cell of lithium tucked into graphite. Draw a Z and it stays where you drew it, its charge radius drawn round it, until its charge runs out: ${CARDS.battery.lv[0]} at first (more at higher levels), shown as its health. Each Laser Cannon shot fired by it drains ${CARDS.laser.drain}, and a Salt Ninja Star or a Bouncy Bomb that hits it drains its damage. On its own it does nothing: it needs ionized water. Send a Water Bearer walking, then throw a Salt Ninja Star along its trail: a star that flies ${C.dissolve} seconds through its own side\u2019s water dissolves, and all the water joined to it, and the bear that made it, turns ionized (it sparkles). The other side\u2019s water ionizes the moment a star touches it, and so does all of a bear\u2019s water when a star takes the bear out. The moment ionized water is inside a battery’s radius, the battery discharges: everything within reach of that water, on both sides, is destroyed, and the shock jumps on from each thing it destroys to anything close to it. Silica Walls never take it and never carry it, and a wall across the water cuts it: salt ionizes only up to the wall, and the shock stops there. If it reaches a player’s end they take all the charge the battery had left, and that player can be you. A discharge empties it, so it’s gone. An Acid Crawler that walks into a battery, yours or theirs, eats it and carries what charge it had left on: a walking battery, until it discharges.`, cast: 'Draw a Z'},
   hand: {desc: 'A giant rubber hand on a bouncy, stretchy arm. Any star, bomb, Acid Crawler or Water Bear that comes within its reach, yours or theirs, it catches, swings round a loop and throws on along its own path, 50% faster and 20% harder (and every hand it has already passed through stacks: thrown hand to hand, a star or bomb gets 20% harder again each time): straight on if it came straight, at the same angle and with the same curve if it didn\u2019t. One of theirs goes back the way it came. A crawler or bear it throws up over everything to land on the far side, and it is yours from then on. A catch is never a hit or a bounce. Every throw takes a third of its health, and it snaps with none left. An Acid Crawler can eat it while it\u2019s busy.', cast: 'Draw a U'}
 };
 // Cards are hexagons: a bevelled silver frame around a scene for each card (ice under an aurora; earth at dusk)
@@ -8454,7 +8476,7 @@ const BLURB = {                                          // one line each, for t
   laser: 'Charges, then burns a beam that hits harder the longer it burns. Each shot drains its battery. What\u2019s in its way soaks it up, one thing at a time.',
   mirror: 'Stand it across a laser’s line and the beam bounces straight back at whoever fired it.',
   bear: 'Walks wherever you swipe it, over walls, leaving puddles that last 12 seconds. Water neutralizes the other side’s acid and crawlers.',
-  battery: 'Holds charge: each laser shot by it drains some, and it\u2019s gone when empty. When ionized water touches its radius it shocks everything near that water with all it has left, chaining on. Walls never conduct. A crawler can eat it and carry the charge.'
+  battery: 'Holds charge: laser shots by it and stars or bombs that hit it drain it, and it\u2019s gone when empty. When ionized water touches its radius it shocks everything near that water with all it has left, chaining on. Walls never conduct. A crawler can eat it and carry the charge.'
 };
 // An element with a model (ATOMS) is drawn as the model wherever it shows: its picture in place of the tile (with its symbol on a
 // little chip), and out of a chest as a ball that falls and rolls. The picture is sized so the ball fills its box (bumps and flakes
