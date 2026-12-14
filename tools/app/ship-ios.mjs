@@ -22,7 +22,7 @@ const run = (cmd, args, o = {}) => { console.log('\n$ ' + [cmd, ...args].join(' 
 const d = new Date(), p2 = n => String(n).padStart(2, '0');
 const build = arg('build', `${String(d.getUTCFullYear()).slice(2)}${p2(d.getUTCMonth() + 1)}${p2(d.getUTCDate())}${p2(d.getUTCHours())}${p2(d.getUTCMinutes())}`);
 const upload = !has('no-upload');
-const out = path.join(root, 'ios/App/build'), archive = path.join(out, 'LabFighters.xcarchive'), exportDir = path.join(out, 'export');
+const out = path.join(root, 'ios/App/build'), archive = path.join(out, 'BadChemistry.xcarchive'), exportDir = path.join(out, 'export');
 console.log(`${cfg.appName} ${cfg.marketingVersion} (${build}): ${upload ? 'archive and upload to TestFlight' : 'archive and export only'}`);
 
 // 1. the game, as the app carries it, and the native project brought up to date

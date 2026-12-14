@@ -1,4 +1,4 @@
-# Lab Fighters
+# Bad Chemistry
 
 A one-thumb drawing duel for phones. Draw shapes to cast Glass, Metal and Acid: triangle, square and circle throw projectiles; a bracket, three lines and a dome raise walls. Metal smashes glass, glass blocks acid, acid corrodes metal.
 
@@ -15,7 +15,18 @@ The app is the same game, full screen, in a native shell (Capacitor 9: `ios/`, `
 - **App changes need a new TestFlight build:** anything in `ios/`, a new Capacitor plugin, `capacitor.config.json` or the icon. Run `npm run ios:ship`: it builds, signs and uploads with the App Store Connect API key in `~/.appstoreconnect/lab-fighters.json` (or the `ASC_*` environment variables; without either, the Apple account signed in to Xcode); testers get it from TestFlight a few minutes later. If a game change needs such a build, raise `runtime` in `tools/app/app.json` and `WebUpdateCore.swift` so older apps don't take it.
 - Needs Node 24 (`/opt/homebrew/opt/node@24/bin`, see `.nvmrc`) and `npm install` once.
 - In the app the developer tools are off: five quick taps in the top-left corner turn them on (and off).
-- `npm run ios:sync` copies the game into the native project, for running it from Xcode or the simulator. `node tools/app/make-icon.mjs` redraws the icon and launch image from the Salt Ninja Star card.
+- `npm run ios:sync` copies the game into the native project, for running it from Xcode or the simulator. `node tools/app/make-icon.mjs` redraws the icon from `tools/app/icon-art.webp` (the owner's picture of the robot in headphones) and the launch image from the Salt Ninja Star card. A picture drawn as a rounded tile on white is fine: the white outside its corners is filled with the art around it, because iOS rounds the icon itself.
+
+## The old name
+
+The game was called Lab Fighters. Everything people see says Bad Chemistry, but these keep the old name on purpose, because each is wired to something outside the code. Leave them:
+
+- the bundle id `com.joshuaneely.labfighters`, the in-app purchase ids under it and the SKU `labfighters` (App Store Connect has them; a new id would be a new app; the app's name there is Bad Chemistry),
+- the GitHub repo `joshuaneelyCS/lab-fighters`: the website address and the app's update address are built from it,
+- the matchmaking server's name and address `lab-fighters.lab-fighters.workers.dev` (`server/wrangler.jsonc`, `js/config.js`),
+- the save key `labfighters` and `labfighters.dev` in each player's storage (a new key would wipe saves), and the PeerJS ids `labfighters-<code>` for invite-link duels (old and new apps must meet),
+- the `LF` prefix in code (`LF_CONFIG`, `LFSave`, `LFArena3D`, …),
+- folders on the owner's Mac: `~/lab-fighters`, `~/.lab-fighters/update-key.pem`, `~/.appstoreconnect/lab-fighters.json` and `~/Desktop/Lab Fighters Sounds/`.
 
 ## The Lab's card clips
 

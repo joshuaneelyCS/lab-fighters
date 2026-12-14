@@ -1,4 +1,4 @@
-// Lab Fighters: every balancing number for progression in one place.
+// Bad Chemistry: every balancing number for progression in one place.
 // Labs, Research Points, coins, specimen cases, milestones, the shop, matchmaking and bot difficulty all read from here,
 // so balancing never means hunting through the game code. Loaded before the game itself (a plain script: no build step).
 window.LF_CONFIG = (() => {
