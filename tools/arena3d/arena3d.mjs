@@ -29,8 +29,9 @@
 //   board units [x, y, z], and r, its thickness), a socket (the metal ring it comes out of), a cap (the round of floor a rubber
 //   hand pops off as it comes up: x, y, z its middle, yaw, pitch its tumble, s, top: a canvas of the floor's picture its top shows,
 //   topKey changing when it does) and the gate (the striped wall across
-//   the middle as a match starts: x, y the middle of its foot's front edge, w, h, d its size, face and top: canvases its front and
-//   top show (the game paints them; faceKey changes when the face does), lamp: [r, g, b] its warning lamps, alpha).
+//   the middle as a match starts: x, y the middle of its foot's front edge, w, h, d its size standing, up how far out of the floor,
+//   face and top: canvases its front and top show (the game paints them; faceKey changes when the face does), siren, spin, flash:
+//   its siren lights, see MADE.gate).
 //   A dais is the round platform a player's robot stands on, in the middle of that player's end (x, y its middle, s its size: 1 is
 //   DAIS_R across its radius, col: [r, g, b] its glowing rings, flash 0-1). A bot is that player's robot (js/avatar.js's own mesh,
 //   skeleton and look, once LFArena3D.figure has it): x, y where it stands, z how high (the dais's top), yaw (0: facing up the
@@ -43,7 +44,7 @@ import {
   SpotLight, HemisphereLight, PMREMGenerator, DataTexture, Texture, Vector2, NoColorSpace, Matrix4, Vector3, Quaternion, Color, SRGBColorSpace, LinearFilter,
   ClampToEdgeWrapping, NeutralToneMapping, PCFShadowMap, DoubleSide, FrontSide, BackSide, BufferGeometry, BufferAttribute,
   MeshStandardMaterial, MeshPhysicalMaterial, CylinderGeometry, TorusGeometry, Group, BoxGeometry, SphereGeometry, ShaderChunk,
-  ShaderMaterial, MeshDepthMaterial, ConeGeometry, Sprite, SpriteMaterial, CustomBlending, AddEquation, OneFactor, ZeroFactor, OrthographicCamera
+  ShaderMaterial, MeshDepthMaterial, ConeGeometry, Sprite, SpriteMaterial, CustomBlending, AddEquation, OneFactor, ZeroFactor, OneMinusSrcAlphaFactor, OrthographicCamera
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -449,28 +450,99 @@ const MADE = {
     },
   },
 };
+// The striped wall across the middle as a match starts (the owner's design, 2026-12-14): a bar of concrete with hazard tape along
+// its top (the game paints both pictures: face, top), a steel post at each end with a yellow siren light spinning on it while the
+// wall stands. When it drops it sinks into the floor (the floor hides what is under it), its taped top coming down to lie where
+// the game's own copy of the tape stays on the floor. Each siren is an amber dome lit from inside, with two beams of light
+// sweeping round from it through the air (cones of light, as the club's) and the light they throw sweeping over the floor round it
+// (a pool, worked out from both lamps), and a glow on the dome that flares as a beam swings toward you.
+//   thing: x, y the middle of its foot's front edge; w, h, d its size standing; up how far out of the floor (0-1, a little over as
+//   it pops up); face, top its pictures (faceKey changes when they do); siren 0-1 how bright its lights; spin how far round they
+//   have turned (radians); flash 0-1 a beat of the countdown (the lights flare)
+const SIREN_F = `uniform vec3 uS[2]; uniform vec2 uDir[2]; uniform vec3 uCol; uniform float uK;
+varying vec3 vW;
+void main() {
+  vec3 e = vec3(0.0);
+  for (int i = 0; i < 2; i++) {
+    vec2 d = vW.xz - uS[i].xz; float r = length(d); vec2 u = d / max(r, 0.001);
+    float beam = smoothstep(0.86, 0.985, abs(dot(u, uDir[i])));   // in one beam or the other (they point opposite ways)
+    float fall = 1.0 / (1.0 + r * r / 1600.0);                      // dimmer farther off
+    float near = exp(-r * r / 220.0);                               // the lamp's own glow round its foot
+    e += uCol * (beam * fall * smoothstep(6.0, 16.0, r) * 1.5 + near * 0.6);
+  }
+  e = vec3(1.0) - exp(-1.4 * e * uK);
+  gl_FragColor = vec4(e, dot(e, vec3(0.3333)) * 0.75);   // (its colour tints the floor)
+}`;
+const SIREN_COL = [1.0, 0.68, 0.08];
+const OVERB = { blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: OneFactor, blendDstAlpha: OneMinusSrcAlphaFactor };   // light that tints what is under it (the floor is nearly white: light only added onto it barely shows)
+const SBEAM_F = () => BEAM_F.replace('gl_FragColor = vec4(uCol * (uK * core * along * haze), 0.0);', 'float k = min(1.0, uK * core * along * haze); gl_FragColor = vec4(uCol * k, k * 0.5);');
+let SIRENFLARE = null;                // the sirens' glow picture, made once
 MADE.gate = {
   make() {
-    const grp = new Group(), dark = new MeshStandardMaterial({ color: new Color().setRGB(0.12, 0.12, 0.14, SRGBColorSpace), roughness: 0.6 });
-    const face = new MeshStandardMaterial({ roughness: 0.55, transparent: true }), top = new MeshStandardMaterial({ roughness: 0.5, transparent: true });
-    const body = new Mesh(new BoxGeometry(1, 1, 1), [dark, dark, top, dark, face, dark]); body.name = 'body';
-    const steel = new MeshStandardMaterial({ color: new Color().setRGB(0.36, 0.4, 0.44, SRGBColorSpace), metalness: 0.5, roughness: 0.4, transparent: true });
+    const grp = new Group(), lift = new Group(), srgb = (r, g, b) => new Color().setRGB(r, g, b, SRGBColorSpace);
+    const face = new MeshStandardMaterial({ roughness: 0.92 }), top = new MeshStandardMaterial({ roughness: 0.6 });
+    top.polygonOffset = true; top.polygonOffsetFactor = -2; top.polygonOffsetUnits = -2;   // (sunk all the way, it lies on the floor's depth: it stays in front)
+    const side = new MeshStandardMaterial({ color: srgb(0.56, 0.55, 0.52), roughness: 0.92 }), dark = new MeshStandardMaterial({ color: srgb(0.2, 0.2, 0.21), roughness: 0.8 });
+    const body = new Mesh(new BoxGeometry(1, 1, 1), [side, side, top, dark, face, face]); body.name = 'body';
+    const steel = new MeshStandardMaterial({ color: srgb(0.3, 0.33, 0.36), metalness: 0.55, roughness: 0.38 });
     const posts = [0, 1].map(() => new Mesh(new BoxGeometry(1, 1, 1), steel));
-    const lamps = [0, 1].map(() => new Mesh(new SphereGeometry(3.6, 16, 10), new MeshBasicMaterial({ transparent: true, toneMapped: false })));
-    for (const o of [body, ...posts]) { o.castShadow = o.receiveShadow = true; grp.add(o); }
-    lamps.forEach(o => grp.add(o));
-    grp.userData = { body, posts, lamps, face, top, dark, steel };
+    for (const o of [body, ...posts]) { o.castShadow = o.receiveShadow = true; lift.add(o); }
+    const sirens = [0, 1].map(() => {   // a siren: a steel base, an amber dome lit from inside, a bright bulb and the mirror turning round it
+      const s = new Group(); s.scale.setScalar(2.3);   // (big enough to read from the camera, at the arena's edge)
+      const base = new Mesh(new CylinderGeometry(3.4, 3.8, 2.2, 20), steel); base.position.y = 1.1; base.castShadow = true;
+      const domeM = new MeshStandardMaterial({ color: srgb(1, 0.72, 0.1), emissive: srgb(1, 0.6, 0.05), emissiveIntensity: 0.6, roughness: 0.18, metalness: 0, transparent: true, opacity: 0.9 });
+      const dome = new Mesh(new SphereGeometry(3.2, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2), domeM); dome.position.y = 4.2;
+      const collar = new Mesh(new CylinderGeometry(3.2, 3.2, 2.0, 20, 1, true), domeM); collar.position.y = 3.2;
+      const bulbM = new MeshBasicMaterial({ color: srgb(1, 0.95, 0.7), toneMapped: false });
+      const bulb = new Mesh(new SphereGeometry(1.1, 12, 8), bulbM); bulb.position.y = 4.0;
+      const mirror = new Mesh(new BoxGeometry(0.3, 2.6, 3.6), new MeshBasicMaterial({ color: srgb(1, 0.85, 0.45), toneMapped: false })); mirror.position.y = 4.0;
+      const beams = [0, 1].map(() => {
+        const g = new ConeGeometry(1, 1, 24, 1, true); g.translate(0, -0.5, 0);   // its tip at the lamp, opening down -y
+        const m = new ShaderMaterial(Object.assign({ uniforms: { uCol: { value: new Vector3(...SIREN_COL) }, uK: { value: 0 }, uTime: CLUBT }, vertexShader: BEAM_V, fragmentShader: SBEAM_F(), transparent: true, depthWrite: false, side: FrontSide }, OVERB));
+        const b = new Mesh(g, m); b.frustumCulled = false; b.renderOrder = 5; b.position.y = 4.0; return b;
+      });
+      s.add(base, collar, dome, bulb, mirror, ...beams);
+      s.userData = { domeM, bulbM, mirror, beams };
+      lift.add(s); return s;
+    });
+    const glows = [0, 1].map(() => { const g = new Sprite(new SpriteMaterial(Object.assign({ map: SIRENFLARE || (SIRENFLARE = glowTex(true)), transparent: true, depthWrite: false, depthTest: true, toneMapped: false }, ADDB))); g.renderOrder = 6; g.frustumCulled = false; grp.add(g); return g; });
+    const SU = { uS: { value: [new Vector3(), new Vector3()] }, uDir: { value: [new Vector2(1, 0), new Vector2(1, 0)] }, uCol: { value: new Vector3(...SIREN_COL) }, uK: { value: 0 } };
+    const pool = new Mesh(new PlaneGeometry(1, 1), new ShaderMaterial(Object.assign({ uniforms: SU, vertexShader: POOL_V, fragmentShader: SIREN_F, transparent: true, depthWrite: false }, OVERB)));
+    pool.rotation.x = -Math.PI / 2; pool.renderOrder = 4; pool.frustumCulled = false;
+    grp.add(lift, pool);
+    grp.userData = { body, posts, sirens, glows, pool, SU, lift, face, top, side, dark, steel };
     return grp;
   },
   pose(I, t) {
-    const U = I.root.userData, a = t.alpha == null ? 1 : t.alpha, h = Math.max(0.01, t.h);
+    const U = I.root.userData, h = t.h, up = t.up == null ? 1 : t.up, k = t.siren || 0, f = t.flash || 0, L = k * (1 + 0.8 * f);
     I.hold.position.set(t.x, 0, t.y); I.hold.rotation.set(0, 0, 0); I.hold.scale.setScalar(1);
-    U.body.scale.set(t.w, h, t.d); U.body.position.set(0, h / 2, -t.d / 2);
+    U.lift.position.y = (up - 1) * h;  // sinking (or not yet up): the rest of it is under the floor
+    U.body.scale.set(t.w, h * 1.45, t.d); U.body.position.set(0, h - h * 1.45 / 2, -t.d / 2);   // (deeper than it stands, so its foot never shows as it overshoots popping up)
     if (I.faceKey !== t.faceKey) { U.face.map = texFor(t.face, U.face.map); U.face.needsUpdate = !I.faceKey; I.faceKey = t.faceKey; }
-    if (!U.top.map) { U.top.map = texFor(t.top, null); U.top.needsUpdate = true; }
-    U.posts.forEach((p, k) => { p.scale.set(12, h + 5, t.d + 2); p.position.set((k ? 1 : -1) * (t.w / 2 - 6), (h + 5) / 2, -t.d / 2); });
-    U.lamps.forEach((l, k) => { l.position.set((k ? 1 : -1) * (t.w / 2 - 6), h + 8, -t.d / 2); l.material.color.setRGB(t.lamp[0], t.lamp[1], t.lamp[2], SRGBColorSpace); l.material.opacity = a; });
-    for (const m of [U.face, U.top, U.dark, U.steel]) { m.transparent = a < 1; m.opacity = a; }
+    if (!U.top.map || U.top.map.image !== t.top) { U.top.map = texFor(t.top, null); U.top.needsUpdate = true; }
+    _ep.setFromMatrixPosition(eye.matrixWorld);
+    U.posts.forEach((p, i) => {
+      const sx = (i ? 1 : -1) * (t.w / 2 - 16), py = h + 4;   // (in from the arena's side walls, so the whole siren shows)
+      p.scale.set(11, py * 1.4, t.d + 2); p.position.set(sx, py - py * 1.4 / 2, -t.d / 2);
+      const s = U.sirens[i], S = s.userData, a = (t.spin || 0) + i * 1.7;   // the two spin out of step
+      s.position.set(sx, py, -t.d / 2); s.visible = up > 0.05;
+      S.mirror.rotation.y = -a;
+      S.domeM.emissiveIntensity = 0.25 + 1.6 * L; S.bulbM.color.setRGB(0.3 + 0.7 * Math.min(1, L), 0.27 + 0.68 * Math.min(1, L), 0.1 + 0.6 * Math.min(1, L), SRGBColorSpace);
+      S.beams.forEach((b, j) => {
+        const ang = a + j * Math.PI, len = 60, w = Math.tan(0.24) * len;
+        _ld.set(Math.cos(ang), -0.16, Math.sin(ang)).normalize();
+        b.quaternion.setFromUnitVectors(DOWN, _ld); b.scale.set(w, len, w);
+        b.material.uniforms.uK.value = 1.25 * L; b.visible = L > 0.01;
+      });
+      s.updateMatrixWorld();
+      _lp.setFromMatrixPosition(S.mirror.matrixWorld);
+      U.SU.uS.value[i].copy(_lp); U.SU.uDir.value[i].set(Math.cos(a), Math.sin(a));
+      const g = U.glows[i], toEye = _ld.copy(_ep).sub(_lp).setY(0).normalize(), face = Math.max(Math.abs(Math.cos(a) * toEye.x + Math.sin(a) * toEye.z), 0);
+      g.visible = L > 0.01; g.position.copy(_lp); g.scale.setScalar(20 + 30 * Math.pow(face, 6) * L);
+      g.material.color.setRGB(SIREN_COL[0], SIREN_COL[1], SIREN_COL[2]).multiplyScalar(Math.min(1.2, (0.45 + 0.75 * Math.pow(face, 4)) * L));
+    });
+    U.pool.visible = L > 0.01; U.pool.scale.set(t.w + 60, 190, 1); U.pool.position.set(0, 0.12, -t.d / 2);
+    U.SU.uK.value = L;
   },
 };
 // ---------------------------------------------------------------- each player's platform, and the robot on it
