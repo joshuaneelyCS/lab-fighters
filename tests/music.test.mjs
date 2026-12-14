@@ -177,7 +177,7 @@ await browser.close();
       check('…its recorded sounds carry over (no reloading)', fx.tap && fx.fight, JSON.stringify(fx));
       const n0 = await t.page.evaluate(() => LF.taps); await tapHome(t.page); await sleep(200);
       check('…and a tap plays its sound again', await t.page.evaluate(() => LF.taps) === n0 + 1, JSON.stringify({ before: n0, after: await t.page.evaluate(() => LF.taps) }));
-      await t.page.evaluate(() => showScr('sandbox'));   // the Sandbox's board plays your record (Aux) at once
+      await t.page.evaluate(() => showScr('sandbox'));   // the Sandbox's board plays its own music (through Aux) at once
       const aux = await until(t.page, () => LF.aux.bus && LF.aux.bus.context === LF.ac, 8000);
       await away(t.page); await stick(t.page, 'never'); await back(t.page);
       const aux2 = await until(t.page, () => LF.ac !== window.OLDAC && LF.ac.state === 'running' && LF.aux.bus && LF.aux.bus.context === LF.ac, 6000);

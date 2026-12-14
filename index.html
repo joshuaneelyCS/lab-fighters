@@ -5300,14 +5300,19 @@ function audioRebuild() {          // a fresh AudioContext in place of a stuck o
 // the match (dj3d). Its file (js/songs/<id>.js) loads in the background when it's wanted, and only the song being played is kept
 // decoded. It is timed so its drop lands just as the striped wall drops ("Go!"); a match that outlasts it crossfades, over a beat,
 // from the end of its loop back into it (LF_SONGS[id].loop: two bars at the same place in their phrase, so the swap isn't heard). A
-// board without the wall (the Sandbox, the lessons) is yours, from the top, with no banner. Quiet under the sound effects, as the
+// board without the wall (the lessons) is yours, from the top, with no banner. Quiet under the sound effects, as the
 // menu music is; off with the sound; it fades out when you leave the arena or put the app away, and coming back it picks up where
 // the match is (by the wall's drop on the match's own clock). In a duel the host picks and tells the other phone (its 'au': [1 when
 // the host is on Aux, the song]); the guest tells the host which of its records it would play (its own 'au').
-const AUX = {vol: 0.34, fadeIn: 0.3, fadeOut: 1.1, xf: 1, bufs: {}, env: {}, ask: {}, loading: null, bad: {}, bus: null, srcs: [], timer: 0, g: null, id: null, pass: null, next: null, shown: null, ban: 0};
+const AUX = {vol: 0.34, fadeIn: 0.3, fadeOut: 1.1, xf: 1, bufs: {}, env: {}, ask: {}, loading: null, bad: {}, bus: null, srcs: [], timer: 0, g: null, id: null, pass: null, next: null, shown: null, ban: 0, sb: false};
+// The Sandbox has music of its own, the owner's "Lab Game Loop" (js/songs/lab-loop.js, its bass taken down: tools/song_embed.py --af).
+// It isn't a record anyone owns. Chill and well under everything (about 5 dB under the menu music), it fades in slowly as you come
+// into the Sandbox (an S-curve over fadeIn s) and out as you go to another tab, and coming back it carries on where it left off, the
+// way the board you left waits for you. Clear keeps it playing; a fresh Sandbox (after another battle) starts it from the top.
+const SBMUS = {id: 'lab-loop', name: 'Lab Game Loop', col: '#62f0ff', vol: 0.31, fadeIn: 4, fadeOut: 2.5, pos: 0};
 const XFIN = Float32Array.from({length: 32}, (_, i) => Math.sin(i / 31 * Math.PI / 2)), XFOUT = XFIN.slice().reverse();   // an equal-power crossfade
 const SONGS = () => (window.LF_CONFIG && LF_CONFIG.songs) || [];
-const songCfg = id => SONGS().find(g => g.id === id) || null;
+const songCfg = id => SONGS().find(g => g.id === id) || (id === SBMUS.id ? SBMUS : null);
 const songOf = id => window.LF_SONGS && LF_SONGS[id] || null;
 const barT = (S, n) => S.t0 + (n - 1) * 240 / S.bpm;   // the second bar n starts
 const everyones = () => SONGS().filter(g => g.starter).map(g => g.id);
@@ -5317,6 +5322,8 @@ function auxNew() {               // a new board: who's on Aux, and what they pl
   const match = G.gate > 0, b = $('auxB');
   clearTimeout(AUX.ban); b.hidden = true; b.classList.remove('in', 'out');   // (the last board's banner, gone)
   G.myAu = pickOf(mySongs());
+  if (SB) { G.aux = {who: 'p', id: SBMUS.id, match: false, sb: true}; return; }   // the Sandbox's own music
+  SBMUS.pos = 0;                   // (another board: the next Sandbox is a fresh one, its music from the top)
   if (net.role === 'guest') { G.aux = G.myAu ? {who: 'p', id: G.myAu, match: false, guess: true} : null; return; }
   const who = match && Math.random() < 0.5 ? 'b' : 'p';
   G.aux = {who, id: who === 'p' ? G.myAu : net.role && songCfg(net.foeAu) ? net.foeAu : pickOf(everyones()), match};
@@ -5365,9 +5372,12 @@ function songEnv(buf, S) {        // how loud it is every eighth of a beat, 0-1 
 }
 function auxStart(id, S, buf) {   // from where the match is: its drop on "Go!"
   const t = AC.currentTime + 0.05, g = AUX.bus = AC.createGain(), xf = 60 / S.bpm * AUX.xf, drop = barT(S, S.drop), A = barT(S, S.loop[0]), B = barT(S, S.loop[1]);
-  g.gain.value = 0; g.connect(master); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(AUX.vol, t + AUX.fadeIn);
-  Object.assign(AUX, {g: G, id, buf, next: null});
-  let off = G.gate > 0 ? drop - G.gate : G.gdown != null ? drop + G.gdown : 0;
+  const sb = !!G.aux.sb, v = sb ? SBMUS.vol : AUX.vol;
+  g.gain.value = 0; g.connect(master); g.gain.setValueAtTime(0, t);
+  if (sb) for (const k of [0.25, 0.5, 0.75, 1]) g.gain.linearRampToValueAtTime(v * Math.sin(k * Math.PI / 2) ** 2, t + k * SBMUS.fadeIn);   // slow to start, gentle to arrive
+  else g.gain.linearRampToValueAtTime(v, t + AUX.fadeIn);
+  Object.assign(AUX, {g: G, id, buf, next: null, sb});
+  let off = sb ? SBMUS.pos : G.gate > 0 ? drop - G.gate : G.gdown != null ? drop + G.gdown : 0;
   while (off > B - xf) off -= B - A;
   auxPass(t + Math.max(0, -off), Math.max(0, off), S, true);
 }
@@ -5385,6 +5395,10 @@ function auxPass(at, off, S, first) {   // one pass from off s in, starting at a
 }
 function auxStop(fade) {
   const g = AUX.bus, srcs = AUX.srcs; if (!g) return;
+  if (AUX.sb && AUX.pass && SB) {  // the Sandbox's music, its board still kept: where it went quiet, to carry on from next time
+    const now = AC.currentTime + fade, p = AUX.next && now >= AUX.next.at ? AUX.next : AUX.pass;
+    SBMUS.pos = Math.max(0, p.off + (now - p.at));
+  }
   clearTimeout(AUX.timer); Object.assign(AUX, {bus: null, srcs: [], g: null, pass: null, next: null});
   const t = AC.currentTime, v = g.gain.value;
   g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(v, t); g.gain.linearRampToValueAtTime(0, t + fade);
@@ -5396,10 +5410,10 @@ function auxTick() {              // each frame (and whenever the sound changes)
   if (a && a.match && G.phase === 'play' && AUX.shown !== G) { AUX.shown = G; auxBanner(); }
   if (!AC) return;
   const want = !!a && !muted && AC.state === 'running' && !document.hidden && G.phase !== 'wait';
-  if (!want) { if (AUX.bus) auxStop(document.hidden ? 0.25 : AUX.fadeOut); return; }
+  if (!want) { if (AUX.bus) auxStop(document.hidden ? 0.25 : AUX.sb ? SBMUS.fadeOut : AUX.fadeOut); return; }
   if (AUX.bad[a.id]) { const alt = everyones().find(x => !AUX.bad[x]); if (!alt) return; a.id = alt; }
-  if (AUX.bus && (AUX.g !== G || AUX.id !== a.id)) auxStop(0.4);   // a new board (a rematch), or the host chose another song
-  if (AUX.bus) return;
+  if (AUX.bus && (AUX.g !== G && !(AUX.sb && a.sb) || AUX.id !== a.id)) auxStop(0.4);   // a new board (a rematch; not the Sandbox's Clear), or the host chose another song
+  if (AUX.bus) { AUX.g = G; return; }
   const S = songOf(a.id);
   if (!S) return songLoad(a.id);
   if (!AUX.bufs[a.id]) return songDecode(a.id, S);
@@ -10561,6 +10575,7 @@ window.LF = {
   get drawing() { return drawing; }, get net() { return net; }, get ob() { return ob; }, get T() { return T; }, get scr() { return scr; }, get link() { return LK; }, onRoom: () => onRoom(), endDuel: m => endDuel(m),
   music: MUSIC, get ac() { return AC; },
   aux: AUX, auxBeat: () => auxBeat(), barT: (id, n) => barT(LF_SONGS[id], n), auxTick: () => auxTick(),   // the match music (tests)
+  sbmus: SBMUS,                                // the Sandbox's own music (tests)
 };
 LF.forge = {get F() { return FG; }, FT, play: forgePlay, step: forgeStep, skip: forgeSkip, close: forgeClose};
 LF.kit = {get K() { return KIT; }, get M() { return KM; }, KT, play: kitPlay, step: kitStep, skip: kitSkip, close: kitClose, pose: t => kitPose(t, kitLay())};

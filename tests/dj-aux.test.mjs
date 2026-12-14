@@ -65,7 +65,7 @@ const banner = E => E(() => { const b = document.getElementById('auxB'); return 
   check('and both songs come up', picks['bass-house'] > 40 && picks['bass-battle'] > 40, picks);
   const sb = await E(() => { LF.prog.sandbox(); return { aux: LF.G.aux, gate: LF.G.gate }; });
   await sleep(300);
-  check('the Sandbox plays your own music, with no banner', sb.aux && sb.aux.who === 'p' && !sb.aux.match && !(await banner(E)).shown, sb);
+  check('the Sandbox plays its own music (the Lab Game Loop), with no banner', sb.aux && sb.aux.id === 'lab-loop' && sb.aux.sb && !sb.aux.match && !(await banner(E)).shown, sb);
   check('muted: no match music', await E(() => !LF.aux.bus));
   check('no errors', errors.length === 0, errors.slice(0, 3));
   await context.close();
