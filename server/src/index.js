@@ -1,4 +1,4 @@
-// Lab Fighters matchmaking: a Cloudflare Worker in front of one Durable Object, the lobby, which holds every open
+// Bad Chemistry matchmaking: a Cloudflare Worker in front of one Durable Object, the lobby, which holds every open
 // game's WebSocket. Phones that tap Battle at about the same time are paired; from then on the lobby only relays what
 // each phone publishes (its "presence": the host's whole duel, or the guest's casts) to the other. The game itself runs
 // on the host's phone, as in a link duel (index.html, "live duels"). Nobody else searching: the game plays a bot.
@@ -76,7 +76,7 @@ export default {
       return lobby().fetch(new Request(req, {headers: h}));
     }
     if (url.pathname === '/stat') return lobby().fetch(new Request(url.origin + '/stat'));
-    return new Response('Lab Fighters matchmaking. Games connect a WebSocket to /ws.\n', {headers: {'content-type': 'text/plain; charset=utf-8', ...CORS}});
+    return new Response('Bad Chemistry matchmaking. Games connect a WebSocket to /ws.\n', {headers: {'content-type': 'text/plain; charset=utf-8', ...CORS}});
   }
 };
 
