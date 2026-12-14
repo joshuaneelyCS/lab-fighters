@@ -5,6 +5,7 @@
 # The dir holds what tools/blender/lumen_bot.py writes (lumen_bot.bin, matcaps.webp, meta.json) and what
 # tools/home_patch.py writes (home_patch.webp). The line already there is replaced; nothing else in the page is touched,
 # and the page is read and written in one go (other work may be editing it at the same time).
+# Then run python3 tools/hand_rig.py: it gives the gloves the finger bones js/avatar.js poses (embedding drops them).
 import base64, json, os, re, sys
 
 PAGE = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'index.html')

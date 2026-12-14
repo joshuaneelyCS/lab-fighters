@@ -15,7 +15,8 @@ fps = sc.render.fps / sc.render.fps_base
 
 NAMES = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'HeadTop_End']
 for s in ('Left', 'Right'):
-    NAMES += [s + n for n in ('Shoulder', 'Arm', 'ForeArm', 'Hand', 'HandMiddle1', 'UpLeg', 'Leg', 'Foot', 'ToeBase', 'Toe_End')]
+    NAMES += [s + n for n in ('Shoulder', 'Arm', 'ForeArm', 'Hand', 'UpLeg', 'Leg', 'Foot', 'ToeBase', 'Toe_End')]
+    NAMES += [s + 'Hand' + f + str(k) for f in ('Thumb', 'Index', 'Middle', 'Ring', 'Pinky') for k in (1, 2, 3, 4)]   # the fingers' joints
 pre = next(b.name.split(':')[0] + ':' for b in arm.data.bones if b.name.endswith('Hips'))
 
 
@@ -26,6 +27,7 @@ def pack(m):
 
 
 W = arm.matrix_world
+NAMES = [n for n in NAMES if pre + n in arm.data.bones]        # (a rig without finger bones still samples)
 rest = {n: pack(W @ arm.data.bones[pre + n].matrix_local) for n in NAMES}
 frames = []
 for f in range(f0, f1 + 1):

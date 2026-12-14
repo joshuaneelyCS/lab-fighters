@@ -147,12 +147,25 @@ const RES_BOX = { top: [0.45, 0.12, 0.85, 0.42], bot: [0.1, 0.66, 0.48, 0.85] };
     }
     // a pop: one step far longer than the steps either side of it (a quick move has long steps all along)
     for (let i = 1; i + 1 < steps.length; i++) for (let k = 0; k < 4; k++) gj = Math.max(gj, steps[i][k] - Math.max(steps[i - 1][k], steps[i + 1][k]));
-    const gangnam = { frames: G.n, fps: G.fps, len: Math.round(len * 10) / 10, jump: Math.round(gj * 100) / 100, skate: Math.round(gskate * 100) / 100 };
-    return { ok: A.ok, loaded, bones: B.map(b => b.name), cele: A.CELEBRATIONS.map(c => c.id), moves, gangnam, restHand: dist(rh, [J.handL[0] - CX, J.handL[1] - CY, J.handL[2]]), toe: J.toeL[2] };
+    // the horse ride (1-4 s): the right fist above the left one and over on its left side (the robot's own frame)
+    let on = 0, all = 0;
+    for (let t = 1; t < 4; t += 0.05) {
+      const p = A.pose('gangnam', t), bs = A.bones(p), hl = at(bs, 'fore.L', J.handL), hr = at(bs, 'fore.R', J.handR);
+      const c = Math.cos(p.yaw || 0), sn = Math.sin(p.yaw || 0), lx = v => c * v[0] + sn * v[1];
+      all++; if (hr[2] > hl[2] + 0.5 && lx(hr) > lx(hl) - 1) on++;
+    }
+    const gangnam = { frames: G.n, fps: G.fps, len: Math.round(len * 10) / 10, jump: Math.round(gj * 100) / 100, skate: Math.round(gskate * 100) / 100, stack: Math.round(on / all * 100) / 100 };
+    // a finger's tip carried by its own bones, against the same point carried rigidly by the forearm
+    const curl = (mv, t, side, bone) => { const bs = A.bones(A.pose(mv, t)), h = M.hand[side], q = h.pip.map((v, i) => 2 * v - h.mcp[i]); return dist(at(bs, bone + '.' + side, q), at(bs, 'fore.' + side, q)); };
+    const glove = { clap: Math.round(curl('clap', 2, 'L', 'ftip') * 100) / 100, point: Math.round(curl('point', 1, 'R', 'itip') * 100) / 100, fists: Math.round(curl('fists', 1, 'L', 'ftip') * 100) / 100 };
+    return { ok: A.ok, loaded, bones: B.map(b => b.name), cele: A.CELEBRATIONS.map(c => c.id), moves, gangnam, glove, restHand: dist(rh, [J.handL[0] - CX, J.handL[1] - CY, J.handL[2]]), toe: J.toeL[2] };
   });
   const per = k => Object.fromEntries(Object.entries(m.moves).map(([n, v]) => [n, v[k]]));
   check('with ?av the avatar is on and its mesh unpacks', m.ok && m.loaded);
-  check('a 13-bone skeleton: pelvis, chest, head, both arms, legs and feet', m.bones.join() === 'pelvis,chest,head,upper.L,fore.L,upper.R,fore.R,thigh.L,shin.L,foot.L,thigh.R,shin.R,foot.R', m.bones.join());
+  check('a 25-bone skeleton: pelvis, chest, head, both arms, legs and feet, and in each glove a wrist, fingers, index and thumb',
+    m.bones.join() === 'pelvis,chest,head,upper.L,fore.L,upper.R,fore.R,thigh.L,shin.L,foot.L,thigh.R,shin.R,foot.R,' +
+      'hand.L,fing.L,ftip.L,index.L,itip.L,thumb.L,hand.R,fing.R,ftip.R,index.R,itip.R,thumb.R', m.bones.join());
+  check('the fingers move: open to clap, a finger pointed on the versus screen, tight fists in a guard', m.glove.clap > 1 && m.glove.point > 1.5 && m.glove.fists < m.glove.clap, m.glove);
   check('four celebrations to choose from: Flex, Wiggle, Dance, Gangnam', m.cele.join() === 'flex,wiggle,dance,gangnam', m.cele.join());
   check('the moves: the celebrations, the versus intro moves and the applause', ['flex', 'wiggle', 'dance', 'gangnam', 'clap', 'fists', 'point', 'idle'].every(k => m.moves[k]), Object.keys(m.moves).join());
   check('every move is finite all the way through', Object.values(m.moves).every(v => v.finite));
@@ -166,6 +179,7 @@ const RES_BOX = { top: [0.45, 0.12, 0.85, 0.42], bot: [0.1, 0.66, 0.48, 0.85] };
   const gm = m.moves.gangnam, gn = m.gangnam;
   check('Gangnam is the motion capture: about 12 seconds at 30 frames a second, then round again', gn.frames > 300 && gn.fps === 30 && gn.len > 11 && gn.len < 13, gn);
   check('...the horse ride: hands together in front, knees up high', gm.hands[0] < 6 && gm.lift > 1.5, { hands: gm.hands, lift: gm.lift });
+  check('...its wrists crossed, the right fist on top of the left (most of the ride)', gn.stack > 0.7, gn.stack);
   check('...the lasso: a hand up by its head', gm.top > 28, gm.top);
   check('...it steps sideways, and stays near its spot', m.moves.gangnam.sway > 3 && m.moves.gangnam.sway < 12, gm.sway);
   check('...no pops anywhere, the loop included (no hand or foot jumps in one 1/60 s step), and its feet stay planted', gn.jump < 0.3 && gn.skate < 3 * gn.len * 2 / 8, gn);
