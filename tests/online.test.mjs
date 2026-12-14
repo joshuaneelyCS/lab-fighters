@@ -44,10 +44,11 @@ async function phone(name, url = WS, setup = {}) {
   return { page, context, errors, name };
 }
 const idle = page => page.waitForFunction(() => LF.scr === 'home' && !document.querySelector('.ov,.sh') && !LF.kit.K.on && !LFUI.match.busy, null, { timeout: 8000 });
-async function battle(P) { await idle(P.page); await P.page.click('#hub [data-act="battle"]'); await P.page.waitForSelector('#mm', { timeout: 3000 }); }
+async function battle(P) { await idle(P.page); await P.page.click('#hub [data-act="battle"]'); await P.page.waitForSelector('#mm', { timeout: 12000 }); }   // (two phones rendering the search in software: a tap can take seconds)
 async function intoArena(P, ms = 15000) {
   await P.page.waitForSelector('#vs', { timeout: ms });
   const vs = await P.page.evaluate(() => document.getElementById('vs').textContent.replace(/\s+/g, ' '));
+  P.foeCard = await P.page.evaluate(() => (document.querySelector('#vs .half.foe') || {dataset: {}}).dataset.card);   // the opponent's Title Card
   await P.page.waitForTimeout(500);
   await P.page.click('#vs').catch(() => {});
   await P.page.waitForFunction(() => LF.scr === 'arena' && LF.prog.RK, null, { timeout: 6000 });
@@ -63,8 +64,8 @@ try {
   const A = await phone('Alice'), B = await phone('Bob');
   await A.page.waitForFunction(() => LFOnline.up && LFOnline.stat.online >= 2, null, { timeout: 5000 });
   check('both phones are online, each sees the other', await A.page.evaluate(() => LFOnline.stat.online) >= 2);
-  await A.page.evaluate(() => { LFProgress.pro.xp = 60; LFProgress.setCele('wiggle'); LFProgress.save(); });   // Alice level 3 (270 health), Bob level 2 (260)
-  await B.page.evaluate(() => { LFProgress.pro.xp = 20; LFProgress.setCele('dance'); LFProgress.save(); });
+  await A.page.evaluate(() => { LFProgress.pro.xp = 60; LFProgress.setCele('wiggle'); LFProgress.setLook('card', 'toxic'); LFProgress.setLook('entrance', 'beckon'); LFProgress.save(); });   // Alice level 3 (270 health), Bob level 2 (260)
+  await B.page.evaluate(() => { LFProgress.pro.xp = 20; LFProgress.setCele('dance'); LFProgress.setLook('card', 'space'); LFProgress.save(); });
   await battle(A);
   await shot(A.page, 'o01-search');
   await B.page.waitForTimeout(400);
@@ -78,6 +79,8 @@ try {
   check('a ranked match against a live opponent', sa.rk.live && !sa.rk.ai && sb.rk.live && sa.mode === 'online', JSON.stringify(sa.rk));
   const celes = [await A.page.evaluate(() => LF.prog.RK.opp.cele), await B.page.evaluate(() => LF.prog.RK.opp.cele)];
   check('each knows the celebration the other chose (for the results screen)', celes.join() === 'dance,wiggle', celes.join());
+  const looks = [await A.page.evaluate(() => [LF.prog.RK.opp.card, LF.prog.RK.opp.entrance].join()), await B.page.evaluate(() => [LF.prog.RK.opp.card, LF.prog.RK.opp.entrance].join())];
+  check('...and the Title Card and entrance (the versus screen showed each in the other\'s card)', looks.join('|') === 'space,|toxic,beckon' && A.foeCard === 'space' && B.foeCard === 'toxic', { looks, vs: [A.foeCard, B.foeCard] });
   check('the arena names them, tagged LIVE', sa.foeN === 'Bob' && sb.foeN === 'Alice' && sa.tag === 'LIVE' && sa.tagShown, JSON.stringify([sa.foeN, sb.foeN, sa.tag]));
   await shot(A.page, 'o02-arena-host'); await shot(B.page, 'o03-arena-guest');
   // each phone brings its own level's health, and both phones agree on both
