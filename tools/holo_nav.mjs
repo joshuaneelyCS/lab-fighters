@@ -58,22 +58,16 @@ vec2 floorAt(vec2 q) { return vec2(q.x, q.y / K); }
 float gradR(vec2 F, float r) { return length(vec2(F.x / r, F.y / r / K)); }   // |screen gradient of r|: lines keep their on-screen width
 `;
 
-// the glass tile: a 72 × 70 slab of smoked glass with chamfered corners (11 px at the top, 7 at the foot) and a rounded bevel
-// round its face, seen a little from above so its front face shows under its foot; drawn with a 16 px margin for its halo.
+// the glass tile: a 72 × 70 slab of smoked glass, an even rectangle with every corner rounded alike and a rounded bevel round
+// its face, seen a little from above so its front face shows under its foot; drawn with a 16 px margin for its halo.
 // Closed, it is cool blue and clear, its edges lit cyan-white by the room. Open, it isn't filled: the pool's magenta light
 // shines up into it, through its foot and along its edges, and its middle stays dark and clear.
 const CARD = (on) => `
 const float ON = ${on ? '1.' : '0.'};
-float sdCard(vec2 p) {   // signed distance to the chamfered outline (negative inside)
-  vec2 v[8]; v[0] = vec2(11, 0); v[1] = vec2(61, 0); v[2] = vec2(72, 11); v[3] = vec2(72, 63); v[4] = vec2(65, 70); v[5] = vec2(7, 70); v[6] = vec2(0, 63); v[7] = vec2(0, 11);
-  float d = dot(p - v[0], p - v[0]), s = 1.;
-  for (int i = 0, j = 7; i < 8; j = i, i++) {
-    vec2 e = v[j] - v[i], w = p - v[i], b = w - e * clamp(dot(w, e) / dot(e, e), 0., 1.);
-    d = min(d, dot(b, b));
-    bvec3 c = bvec3(p.y >= v[i].y, p.y < v[j].y, e.x * w.y > e.y * w.x);
-    if (all(c) || all(not(c))) s *= -1.;
-  }
-  return s * sqrt(d);
+const float RAD = 10.;   // every corner rounded alike
+float sdCard(vec2 p) {   // signed distance to the tile's outline, a rounded rectangle (negative inside)
+  vec2 q = abs(p - vec2(36., 35.)) - vec2(36., 35.) + RAD;
+  return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - RAD;
 }
 float seg(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0., 1.)); }
 vec4 tex(vec2 p) {
@@ -128,12 +122,12 @@ vec4 tex(vec2 p) {
   L += poolC * inside * (ON > .5 ? 1.05 * below + .6 * edges * (.3 + .7 * y) : .2 * below + .07 * edges * y);
   // the front face: lit through by the pool, brightest along its lower edge
   L += poolC * (ON > .5 ? 1.5 : .5) * (.9 * exp(-pow((dS + .45) / .4, 2.)) * (sideM + exp(-pow(max(dS, 0.) / .5, 2.)) * (1. - inside)) + .3 * sideM);
-  // glints where the chamfers meet the edges: brightest at the top
-  for (int k = 0; k < 6; k++) {
-    vec2 c = k == 0 ? vec2(11.4, .5) : k == 1 ? vec2(60.6, .5) : k == 2 ? vec2(.5, 11.3) : k == 3 ? vec2(71.5, 11.3) : k == 4 ? vec2(7.3, 69.5) : vec2(64.7, 69.5);
-    float w = k == 0 ? 1. : k == 1 ? .75 : k == 2 ? .45 : k == 3 ? .3 : (ON > .5 ? .55 : .22);
-    vec2 g = cp - c;
-    L += (k < 4 ? vec3(1., .97, 1.) : edgeC) * w * (.9 * exp(-dot(g, g) / .9) + .14 * (exp(-abs(g.y) / .3 - abs(g.x) / 3.5) + exp(-abs(g.x) / .3 - abs(g.y) / 3.5)));
+  // glints where the corners' curves face the light: brightest at the top left
+  for (int k = 0; k < 4; k++) {
+    vec2 sg = vec2(k == 1 || k == 3 ? 1. : -1., k < 2 ? -1. : 1.), nc = sg * .7071;
+    vec2 c = vec2(36., 35.) + (vec2(36., 35.) - RAD) * sg + nc * (RAD - .5), tc = vec2(-nc.y, nc.x), g = cp - c;
+    float w = k == 0 ? 1. : k == 1 ? .7 : (ON > .5 ? .5 : .22);
+    L += (k < 2 ? vec3(1., .97, 1.) : edgeC) * w * (.9 * exp(-dot(g, g) / .9) + .16 * exp(-abs(dot(g, nc)) / .3 - abs(dot(g, tc)) / 3.5));
   }
   // round it: light scattered off the glass, falling off fast and then slowly; open, it pools under the foot
   float out_ = max(min(d, dS), 0.);

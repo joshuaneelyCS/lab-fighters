@@ -58,8 +58,8 @@
 .fxcv{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:89}
 
 /* ---------- the bottom bar: five glass holograms rising out of a pool of light (the owner's picture, 2026-12-13). Each card is
-   glass with its full-colour icon and name; the open one grows, lifts and turns purple while the others shrink a little and
-   lean in towards the pool. Beams run from every card down into the pool, rings turn round it, dust drifts up through its light,
+   smoked glass, an even rectangle with rounded corners, with its full-colour icon and name; the open one grows, lifts and is lit
+   purple from below while the others shrink a little. Beams run from every card down into the pool, rings turn round it, dust drifts up through its light,
    and the open card's glow follows a swipe. The light and the glass are pictures rendered once by shaders (tools/holo_nav.mjs,
    embedded as --hn-* in index.html), not drawn here: the page only stacks them, adds the light ones (plus-lighter, screen where
    that's missing) and moves them with transforms and opacity, so nothing repaints while it plays. The bar floats --navb above
@@ -97,13 +97,13 @@
 #nav .nv-hl{z-index:-1;top:-54px;bottom:calc(var(--py) - var(--pb) - 16px);left:var(--nvs);width:calc((100% - 2 * var(--nvs)) / var(--nn));border-radius:0;background:none;box-shadow:none;mix-blend-mode:screen;mix-blend-mode:plus-lighter}
 #nav .nv-hl::before{content:"";position:absolute;inset:0 -38%;background:var(--hn-bloom) 0 0/100% 100%}
 #nav .nv{color:#e6f6ff;font:800 11px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.05em;text-shadow:0 1px 0 var(--ol),1px 0 0 var(--ol),-1px 0 0 var(--ol),0 2px 4px #000b}
-#nav .nv:nth-of-type(1){--o:2;--ry:-18deg;--dy:5px;--lit:.5}   /* --o: columns to the pool; the outer cards lean in more, stand a little lower and catch less of its light */
-#nav .nv:nth-of-type(2){--o:1;--ry:-8deg;--dy:1px;--lit:.75}
+#nav .nv:nth-of-type(1){--o:2;--dy:5px;--lit:.5}   /* --o: columns to the pool; the outer tiles stand a little lower and catch less of its light (each stays an even rectangle, facing you) */
+#nav .nv:nth-of-type(2){--o:1;--dy:1px;--lit:.75}
 #nav .nv:nth-of-type(3){--o:0;--lit:1}
-#nav .nv:nth-of-type(4){--o:-1;--ry:8deg;--dy:1px;--lit:.75}
-#nav .nv:nth-of-type(5){--o:-2;--ry:18deg;--dy:5px;--lit:.5}
-#nav .nvcard{position:absolute;inset:0 max(3px,calc(50% - 39px));display:grid;place-items:center;align-content:center;gap:3px;padding-top:1px;transform-origin:50% 100%;transform:perspective(260px) translateY(var(--dy,0px)) rotateY(var(--ry,0deg)) scale(var(--s,.9));transition:transform .34s cubic-bezier(.2,1.45,.4,1)}
-#nav .nv.on .nvcard{--s:1.1;--dy:-6px;--ry:0deg}   /* the open one grows, lifts and faces you; the rest are a little smaller */
+#nav .nv:nth-of-type(4){--o:-1;--dy:1px;--lit:.75}
+#nav .nv:nth-of-type(5){--o:-2;--dy:5px;--lit:.5}
+#nav .nvcard{position:absolute;inset:0 max(3px,calc(50% - 39px));display:grid;place-items:center;align-content:center;gap:3px;padding-top:1px;transform-origin:50% 100%;transform:translateY(var(--dy,0px)) scale(var(--s,.9));transition:transform .34s cubic-bezier(.2,1.45,.4,1)}
+#nav .nv.on .nvcard{--s:1.1;--dy:-6px}   /* the open one grows and lifts; the rest are a little smaller */
 #nav .nv:active .nvcard{--s:.84}
 #nav .nv.on:active .nvcard{--s:1.03}
 /* the glass: smoked glass, cool blue and clear; open, the pool's magenta light shines up into it instead (each picture with its
@@ -113,7 +113,7 @@
 #nav .nvglass::after{background-image:var(--hn-cardon);opacity:0}
 #nav .nv.on .nvglass::before{opacity:0}   /* the glass is clear, so the open tile's light replaces the closed tile rather than covering it */
 #nav .nv.on .nvglass::after{opacity:1}
-#nav .nvsheen{position:absolute;z-index:1;inset:15.69% 15.38%;overflow:hidden;-webkit-clip-path:polygon(15.28% 0,84.72% 0,100% 15.71%,100% 90%,90.28% 100%,9.72% 100%,0 90%,0 15.71%);clip-path:polygon(15.28% 0,84.72% 0,100% 15.71%,100% 90%,90.28% 100%,9.72% 100%,0 90%,0 15.71%)}
+#nav .nvsheen{position:absolute;z-index:1;inset:15.69% 15.38%;overflow:hidden;border-radius:13.89%/14.29%}   /* the tile's face, its corners rounded as the glass's (10 of 72 × 70) */
 #nav .nvsheen::before{content:"";position:absolute;top:-10%;bottom:-10%;left:0;width:42%;background:var(--hn-glint) 0 0/100% 100%;opacity:0}
 #nav .nv.on .nvsheen::before{animation:nvSheen 6.5s ease-in-out 1.2s infinite}   /* now and then a highlight slides across the open card */
 #nav .nvcard::after{content:"";position:absolute;z-index:-1;left:-6%;right:-6%;bottom:-12px;height:25px;background:var(--hn-lit) 0 0/100% 100%;opacity:var(--lit,.75);transition:opacity .3s}   /* the pool's light on the card's foot */
