@@ -255,7 +255,11 @@ Anything that would get in the way of the game is refused: a prop on the playfie
 }
 ```
 
-**Online:** both players see the **host's** arena. The config travels beside the battle, never in it, and is checked again on arrival. A broken one falls back to the classic lab.
+**Online (home and away):** in a live duel both players see the **host's** home arena.
+- The config travels beside the battle, never in it: the host sends it once, while the first round gets ready.
+- It is sent short (`LFArenaKit.wire`): only what differs from its theme, at most 2,800 characters. An arena bigger than that loses its last decals first, then banners, then props.
+- The guest checks it again on arrival. Anything wrong in it, or any asset the guest's copy of the game doesn't have, is left out.
+- A host with the modular arena off duels in the painted club. The guest's own home arena is never changed.
 
 ## 14. Importing
 
@@ -338,7 +342,7 @@ node tools/arena-kit/pack.mjs
    - Add props, decals and banners.
    - Drag them: they snap to slots and to a 5-unit grid. **W** move, **E** turn, **D** duplicate, **Delete** remove.
    - Watch the problems list and the budget line, and check **Battle camera**. Props the checks refuse turn red, where you can drag them back out.
-2. **Save** keeps it in this browser's library, and **Export .json** writes the file. **Use as my home arena** makes it this device's arena: the game uses it for practice and the Sandbox once the modular arena is on (DEV → Arena: modular, or `?arena=modular` in the address).
+2. **Save** keeps it in this browser's library, and **Export .json** writes the file. **Use as my home arena** makes it this device's arena: the game uses it for practice, the Sandbox and live duels you host, once the modular arena is on (DEV → Arena: modular, or `?arena=modular` in the address).
 3. **A new theme:** add an entry to `THEMES` in `js/arena-kit.js` (it's just a config).
    A new floor, railing, lighting mood, decal or banner is a catalogue entry there too: `room.mjs` draws each kind from its numbers, with no new rendering code.
 

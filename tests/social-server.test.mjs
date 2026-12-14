@@ -38,7 +38,7 @@ function phone(name, where = {}, cid = id()) {
   };
   return P;
 }
-async function online(P, friends) { await P.ready; P.send({t: 'hi', cid: P.cid, proto: 2});   // proto: PROTO in server/src/index.js
+async function online(P, friends) { await P.ready; P.send({t: 'hi', cid: P.cid, proto: 3});   // proto: PROTO in server/src/index.js
   const y = await P.wait('you'); P.me(friends); return y; }
 const codes = l => (l || []).map(c => c.code).sort().join(',');
 
