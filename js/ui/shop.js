@@ -53,9 +53,15 @@ LFUI.add('shop', (() => {
   }
 
   // ---------- the page ----------
-  function render() {
+  // Visiting the Shop (lazy) shows the page as it was if nothing it shows has changed: building all of it again on every
+  // visit, as fast tab switching does, was more than an iPhone could take. A purchase or new prices draw it again.
+  let drawn = '';
+  function render(lazy) {
     if (!el) return;
     const p = LFProgress.pro, all = LF_CONFIG.packs || [], packs = all.filter(i => i.cases), bpacks = all.filter(i => i.bucks && !i.cases), offers = LF_CONFIG.exchange || [], m = LFStore.mode();
+    const now = JSON.stringify([p.coins, p.bucks, m, all.map(i => [LFStore.state(i.id), LFStore.price(i.id)])]);
+    if (lazy && now === drawn && el.querySelector('.pbody')) return;
+    drawn = now;
     const cases = LF_CONFIG.shop.filter(i => i.case), kits = LF_CONFIG.shop.filter(i => i.mats);
     const tw = [[8, 14, 0], [88, 10, 1.3], [70, 40, 2.1], [18, 62, 0.7], [94, 74, 1.8], [46, 6, 2.6]]
       .map(([x, y, d]) => `<i class="tw" style="left:${x}%;top:${y}%;animation-delay:${d}s"></i>`).join('');
@@ -228,5 +234,5 @@ LFUI.add('shop', (() => {
       <div class="acts two"><button class="pbtn glass" type="button" data-v="0">Later</button><button class="pbtn cyan" type="button" data-v="1">Open now</button></div>`, {mid: true, cls: 'shopsh'});
     for (const b of s.el.querySelectorAll('[data-v]')) b.addEventListener('click', () => { s.close(); if (b.dataset.v === '1') U.openCase(list[0].id, () => { render(); U.H.navUI(); }); });
   }
-  return {init, render, refresh, focus};
+  return {init, render: () => render(true), refresh, focus};
 })());

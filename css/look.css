@@ -109,12 +109,13 @@ html,body{background:#081f2a}
 .pbtn.orange::before,.pbtn.green::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:linear-gradient(105deg,#fff0 30%,#ffffff5e 46%,#fff0 60%) -120% 0/60% 100% no-repeat;animation:sweep 3.8s ease-in-out infinite;pointer-events:none}
 .pbtn.green::before{animation-delay:1.3s}
 .pbtn:disabled::before{animation:none;background:none}
-/* motes of light drifting up through the lab, behind everything on a page */
-.pg-lab::before,.pg-rw::before,.pg-shop::before,.pg-sb::before,.pg-soc::before,.pg-duel::before{content:"";position:absolute;left:0;right:0;top:0;height:200%;pointer-events:none;opacity:.55;
+/* motes of light in the lab, behind everything on a page. They stay still: drifting, they were a layer of their own under
+   the whole page, and the phone then kept a separate picture of every card and button over them (300 MB on the Shop alone,
+   enough with fast tab switching for iOS to close the game) */
+.pg-lab::before,.pg-rw::before,.pg-shop::before,.pg-sb::before,.pg-soc::before,.pg-duel::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.55;
   background:radial-gradient(circle,#9ff6ff 0 1.2px,#9ff6ff00 2.4px) 0 0/157px 211px,radial-gradient(circle,#ffd2a8 0 1px,#ffd2a800 2.2px) 61px 97px/223px 263px,radial-gradient(circle,#c8fbff 0 .8px,#c8fbff00 1.8px) 23px 41px/89px 127px;
-  -webkit-mask:linear-gradient(#0000,#000 12%,#000 88%,#0000);mask:linear-gradient(#0000,#000 12%,#000 88%,#0000);animation:motes 70s linear infinite;will-change:transform}
-@keyframes motes{to{transform:translateY(-50%)}}
-@media (prefers-reduced-motion:reduce){.pbtn.orange::before,.pbtn.green::before,.pg-lab::before,.pg-rw::before,.pg-shop::before,.pg-sb::before,.pg-soc::before,.pg-duel::before{animation:none}}
+  -webkit-mask:linear-gradient(#0000,#000 12%,#000 88%,#0000);mask:linear-gradient(#0000,#000 12%,#000 88%,#0000)}
+@media (prefers-reduced-motion:reduce){.pbtn.orange::before,.pbtn.green::before{animation:none}}
 
 #promo .gets span,#tdone .gl div{background:linear-gradient(#123f4f,#0b2a36);box-shadow:0 0 0 2.5px var(--ol),inset 0 1.5px 0 #ffffff33,inset 0 -3px 0 #0007,0 4px 0 2px #04141bb3}
 
