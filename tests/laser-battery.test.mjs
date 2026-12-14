@@ -1,5 +1,6 @@
 // Headless checks for the Laser Cannon's battery: an L makes a cannon only inside the charge ring of one of your own Lithium Batteries (else nothing, no slot spent,
-// and the rings show where it can go), the bot sets a battery down before its cannons, and training brings the battery in with the laser and the mirror
+// and the rings show where it can go); each shot drains its battery's charge (its health), the beam going out early if it runs dry, and a cannon with
+// nothing to draw on waits; the bot sets a battery down before its cannons (and beside one left without power), and training brings the battery in with the laser and the mirror
 // (game 3's chest, the Lab's step, game 4's lesson), with older saves caught up. Chrome headless shell, no windows.
 // Usage: node tests/laser-battery.test.mjs [path/to/index.html]   (PLAYWRIGHT_CORE=… points at playwright-core)
 import { createRequire } from 'module';
@@ -61,15 +62,46 @@ const E = (page, fn, arg) => page.evaluate(fn, arg);
   check('their battery doesn\'t power your cannon', !theirs.ok && theirs.lasers === 0, theirs);
 
   await fresh();
-  const after = await E(t.page, () => { const G = LF.G, H = LF.H; LF.battery('p', 200, H * 0.8); free('p'); LF.laser('p', 200, H * 0.74); const L = G.lasers[0];
-    G.cells = []; LF.aim('p', 0, -1); LF.step(LF.CARDS.laser.charge + 0.3); return { fired: G.log.some(e => e.type === 'fire') }; });
-  check('a cannon already down still fires if its battery goes (it needs one to be placed)', after.fired, after);
+  const after = await E(t.page, () => { const G = LF.G, H = LF.H; LF.battery('p', 200, H * 0.8); free('p'); LF.laser('p', 200, H * 0.74); const L = window.__L = G.lasers[0];
+    G.cells = []; LF.aim('p', 0, -1); LF.step(LF.CARDS.laser.charge + 0.3); return { fired: G.log.some(e => e.type === 'fire'), st: L.st, dry: !!L.dry, full: L.t >= LF.CARDS.laser.charge, text: G.texts.map(x => x.s) }; });
+  check('a cannon whose battery is gone before it fires waits, fully charged: "No power"', !after.fired && after.st === 'charge' && after.dry && after.full && after.text.includes('No power'), after);
+  const back = await E(t.page, () => { const G = LF.G, H = LF.H; free('p'); LF.battery('p', 215, H * 0.79); LF.step(0.1); return { fired: G.log.some(e => e.type === 'fire'), drawsOn: window.__L.cell === G.cells[0].id }; });
+  check('...and fires the moment a battery with charge is round it again, drawing on that one', back.fired && back.drawsOn, back);
+
+  // each shot drains its battery: its charge is its health
+  await fresh();
+  const one = await E(t.page, () => { const G = LF.G, H = LF.H, K = LF.CARDS.laser; LF.battery('p', 200, H * 0.8); free('p'); const c = G.cells[0], hp0 = G.b.hp;
+    LF.laser('p', 200, H * 0.74); LF.aim('p', 0, -1); LF.step(K.charge + 0.05);
+    const fired = G.log.some(e => e.type === 'fire'); let t = 0, mid = null;
+    while (G.lasers.length && t < 8) { LF.step(1 / 30); t += 1 / 30; if (mid == null && t >= K.beam / 2) mid = c.hp; }
+    return { max: c.max, hp: Math.round(c.hp * 10) / 10, mid: Math.round(mid), drain: K.drain, fired, end: G.log.find(e => e.type === 'beamend'), dealt: hp0 - G.b.hp }; });
+  check('a battery holds its charge as health: 150 at level 1', one.max === 150, one);
+  check('one shot drains 50 of it, over the beam (only about a quarter of that by halfway, as the beam ramps up)', one.drain === 50 && one.fired && one.hp === 100 && one.mid > 130 && one.mid < 145 && one.end && one.end.drew === 50 && !one.end.cut, one);
+  check('...and the shot does its full damage (90)', one.dealt === 90, one);
+  const three = await E(t.page, () => { const G = LF.G, H = LF.H, K = LF.CARDS.laser, c = G.cells[0], shot = () => { free('p'); LF.laser('p', 200, H * 0.74); LF.aim('p', 1, 0); LF.step(K.charge + K.beam + 0.3); };   // out the side: the match goes on
+    shot(); const after2 = Math.round(c.hp); shot();
+    const out = G.log.find(e => e.type === 'cellout'), text = G.texts.map(x => x.s); free('p'); const ok = LF.laser('p', 200, H * 0.74);
+    return { after2, cells: G.cells.length, out, text, ok, rej: G.log.filter(e => e.type === 'reject').map(e => e.msg) }; });
+  check('three shots use it all: 50 left after the second, gone after the third ("Empty")', three.after2 === 50 && three.cells === 0 && three.out && three.out.how === 'drain' && three.text.includes('Empty'), three);
+  check('...and with it gone, an L makes no cannon', !three.ok && three.rej.includes('no battery'), three);
+
+  await fresh();
+  const low = await E(t.page, () => { const G = LF.G, H = LF.H, K = LF.CARDS.laser; LF.battery('p', 200, H * 0.8); free('p'); const c = G.cells[0]; c.hp = 25; const hp0 = G.b.hp;
+    LF.laser('p', 200, H * 0.74); LF.aim('p', 0, -1); LF.step(K.charge + 0.05); let t = 0;
+    while (G.lasers.length && t < 8) { LF.step(1 / 30); t += 1 / 30; }
+    return { t: +t.toFixed(2), beam: K.beam, end: G.log.find(e => e.type === 'beamend'), dealt: hp0 - G.b.hp, cells: G.cells.length }; });
+  check('a battery with 25 left: the beam goes out early, as the battery runs dry', low.end && low.end.cut && low.t < low.beam - 0.2 && low.cells === 0, low);
+  check('...having done only what that charge paid for (half its damage, 45)', Math.abs(low.dealt - 45) <= 2, low);
+
+  await fresh();
+  const lv4 = await E(t.page, () => { LF.G.p.lv.battery = 4; LF.battery('p', 200, LF.H * 0.8); const c = LF.G.cells[0]; return { max: c.max, hp: c.hp }; });
+  check('a higher level battery holds more: 200 at level 4 (four shots)', lv4.max === 200 && lv4.hp === 200, lv4);
 
   await fresh();
   const stats = await E(t.page, () => { LF.openSheet('laser'); return null; }); await sleep(800);
-  const placed = await E(t.page, () => [...document.querySelectorAll('div > span')].filter(e => e.textContent.trim() === 'Placed').map(e => e.nextElementSibling && e.nextElementSibling.textContent.trim()));
+  const placed = await E(t.page, () => [...document.querySelectorAll('div > span')].filter(e => e.textContent.trim() === 'Battery use').map(e => e.nextElementSibling && e.nextElementSibling.textContent.trim()));
   await E(t.page, () => LF.closeSheet(true)); await sleep(300);
-  check('the Laser\'s statistics say it is placed by a battery', placed.includes('By a battery'), placed);
+  check('the Laser\'s statistics show its battery use: 50 a shot', placed.includes('50'), placed);
 
   // ---------- 2. the bot: a battery first, then its cannons inside that ring ----------
   const bot = await E(t.page, () => {
@@ -82,6 +114,17 @@ const E = (page, fn, arg) => page.evaluate(fn, arg);
     return { order, cell: !!cell, d: cell && cn ? Math.round(Math.hypot(cn.x - cell.x, cn.y - cell.y)) : null, r: cell && cell.r, rej: G.log.filter(e => e.type === 'reject' && e.own === 'b').length };
   });
   check('the bot sets a battery down first, then its cannon inside that ring', bot.order[0] === 'battery' && bot.order.includes('cannon') && bot.d != null && bot.d <= bot.r, bot);
+  const dry = await E(t.page, () => {
+    LF.reset(7); LF.manual(true); LF.bot(true); LF.G.wait = 0; LF.G.phase = 'play';
+    LF.G.bot.sk = Object.assign({}, LF.prog.SK0, { laser: 1, fumble: 0, hunt: 0, crawl: 0, hand: 0, ball: 0, mirror: 0 });
+    for (const k of Object.keys(LF.G.bot.deck)) LF.G.bot.deck[k] = k === 'laser' || k === 'battery';
+    for (let i = 0; i < 120 && LF.G.phase === 'play' && !LF.G.log.some(e => e.type === 'aim' && e.own === 'b'); i++) LF.step(0.25);
+    const G = LF.G, L = G.lasers.find(c => c.own === 'b' && c.st === 'charge'); if (!L) return { L: false };
+    G.cells = G.cells.filter(c => c.own !== 'b');   // its battery gone before it fires (a crawler ate it, say)
+    for (let i = 0; i < 120 && LF.G.phase === 'play' && !G.log.some(e => e.type === 'fire' && e.id === L.id); i++) LF.step(0.25);
+    return { L: true, dry: G.log.some(e => e.type === 'nopower' && e.id === L.id), cast: G.log.filter(e => e.type === 'botcast' && e.kind === 'battery' && e.dry === L.id).length, fired: G.log.some(e => e.type === 'fire' && e.id === L.id) };
+  });
+  check('a bot cannon left without power: the bot sets a battery down beside it, and it fires', dry.L && dry.dry && dry.cast >= 1 && dry.fired, dry);
   check('the bot draws a Z the game reads as a battery', await E(t.page, () => { const pts = LF.parts.place(LF.parts.botZ(40), 200, 150)[0].pts; return LF.gesture(pts, 'b').card === 'battery' && LF.gesture(pts, 'p').card === 'battery'; }));
   check('no page errors (rule, bot)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
@@ -112,6 +155,19 @@ const E = (page, fn, arg) => page.evaluate(fn, arg);
   });
   check('game 4 opens on the battery: a Z guide', les.z.hint === 'z' && les.z.part === 'cell', les.z);
   check('after the Z, an L guide whose corner (where the cannon goes) is inside the battery\'s ring', les.l.hint === 'l' && les.l.part === 'fire' && les.l.d != null && les.l.d < les.l.r, les.l);
+  const dry = await E(t.page, () => {   // your battery used up mid-lesson: a new Z, then the L again
+    const G = LF.G, H = LF.H, K = LF.CARDS.laser, c = G.cells[0], coach = () => document.getElementById('coach').hidden ? '' : document.getElementById('coachT').textContent;
+    const y = H * 0.72, seg = pts => pts.flatMap((q, i, a) => i ? Array.from({ length: 8 }, (_, k) => ({ x: a[i - 1].x + (q.x - a[i - 1].x) * (k + 1) / 8, y: a[i - 1].y + (q.y - a[i - 1].y) * (k + 1) / 8 })) : [q]);
+    c.hp = 30; G.p.slots = G.p.slots.map(() => null);
+    LF.laser('p', c.x, c.y - 30); LF.aim('p', 1, 0); let t = 0;   // aimed out the side: a miss, and the battery runs dry
+    while (!G.log.some(e => e.type === 'beamend') && t < K.charge + K.beam + 6) { LF.step(1 / 30); t += 1 / 30; }
+    LF.step(0.2);
+    const r = { cells: G.cells.length, coach: coach(), hint: LF.T.hint && LF.T.hint.kind, part: LF.T.part };
+    LF.release(seg([{ x: 170, y: y + 38 }, { x: 230, y: y + 38 }, { x: 170, y: y + 83 }, { x: 230, y: y + 83 }])); LF.step(0.4);
+    return Object.assign(r, { after: { cells: G.cells.length, part: LF.T.part, hint: LF.T.hint && LF.T.hint.kind, coach: coach() } });
+  });
+  check('the lesson: a battery used up asks for a new Z', dry.cells === 0 && /Battery empty/.test(dry.coach) && dry.hint === 'z' && dry.part === 'fire', dry);
+  check('...and the Z makes one, then the L guide again', dry.after.cells === 1 && dry.after.part === 'fire' && dry.after.hint === 'l' && /Charged up/.test(dry.after.coach), dry.after);
   check('no page errors while the guides are drawn', t.errors.length === 0, t.errors.slice(0, 3).join(' | '));
   await t.context.close();
 }
