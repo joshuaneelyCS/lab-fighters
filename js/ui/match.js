@@ -99,6 +99,7 @@ LFUI.add('match', (() => {
       sc.stop(); close(sc.el);
     };
     const sc = LFPresent.versus({foe: pl.foe, you: pl.you, length: LF_CONFIG.matchmaking.versus, onDone: go});
+    if (o.over) sc.el.style.zIndex = 80;   // (sheets sit at 70)
     document.body.appendChild(sc.el);
     sc.start();
     const shown = performance.now();
@@ -107,8 +108,8 @@ LFUI.add('match', (() => {
     return sc;
   }
   let cur = null;
-  function preview(o = {}) {           // the versus screen against a made-up opponent, nothing started (developer tools; o: as versus's)
-    if (busy || U.busy()) return false;
+  function preview(o = {}) {           // the versus screen against a made-up opponent, nothing started (developer tools, the
+    if (busy || (!o.over && U.busy())) return false;   // profile's VS; o: as versus's, and o.over: over a sheet that is open)
     busy = true; versus(LFMatchmaking.makeOpponent(LFProgress.findRequest()), Object.assign({preview: true}, o));
     return true;
   }

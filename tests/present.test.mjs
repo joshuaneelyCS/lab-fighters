@@ -1,7 +1,8 @@
 // Headless checks for the match presentation (js/present.js, js/present-cards.js): the Title Card registry (a new card
 // works without touching the engine), each player's choices and their defaults, the timeline's sound cues in order, the
 // versus screen's tap-to-skip, the victory screen's rewards arriving one at a time and all there after a skip or with
-// reduced motion, a Title Card saved with your profile and sent online, and the developer tools' camera viewer.
+// reduced motion, a Title Card saved with your profile and sent online, the developer tools' camera viewer, and picking
+// your Title Card and entrance on the profile (VS plays the screen over it).
 // Chrome's headless shell, no windows. The robots are drawn in software here, so the page asks for them with ?av.
 // Usage: node tests/present.test.mjs [screenshotDir]
 //   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
@@ -156,6 +157,46 @@ const chips = page => page.evaluate(() => ({ on: [...document.querySelectorAll('
   check('the camera viewer steps through the presets and closes', a === 'visor' && b === 'helmet' && !(await page.$('.px-cam')), { a, b });
   check('the clock\'s speed is clamped (slow motion for previews)', await page.evaluate(() => { LFPresent.speed = 0; const lo = LFPresent.speed; LFPresent.speed = 9; const hi = LFPresent.speed; LFPresent.speed = 1; return lo === 1 && hi === 2; }));
   check('no page errors (reduced motion)', errors.length === 0, errors.join(' | '));
+  await context.close();
+}
+
+// ---- 4. choosing your Title Card and entrance on the profile ----
+{
+  const { page, context, errors } = await open({ motion: true });
+  await page.evaluate(() => LFUI.profile.open());
+  await page.waitForSelector('.pf-tc'); await sleep(1200);   // (the cards' artwork loads a moment after the sheet)
+  const P = await page.evaluate(() => ({ cards: [...document.querySelectorAll('.pf-tc [data-card]')].map(b => b.dataset.card + ':' + b.getAttribute('aria-checked')),
+    ents: [...document.querySelectorAll('.pf-en [data-entrance]')].map(b => b.textContent.trim() + ':' + b.getAttribute('aria-checked')),
+    roles: [...document.querySelectorAll('.pf-tc, .pf-en')].map(e => e.getAttribute('role')).join(), bg: document.querySelector('.pf-av').dataset.card,
+    painted: [...document.querySelectorAll('.pf-tc canvas')].every(c => c.width > 50 && c.height > 30) }));
+  check('the profile offers the nine Title Cards, the furnace (your default) chosen', P.cards.length === 9 && P.cards.filter(c => c.endsWith(':true')).join() === 'furnace:true' && P.roles === 'radiogroup,radiogroup', P.cards.join());
+  check('...each painted as a small tile, the chosen one behind your robot', P.painted && P.bg === 'furnace', P);
+  check('...and the four entrances, Guard (your default) chosen', P.ents.join() === 'Point:false,Guard:true,Come on:false,Flex:false', P.ents.join());
+  await page.evaluate(() => document.querySelector('.pf-tc').scrollIntoView({ block: 'center' }));
+  await page.click('.pf-tc [data-card="frozen"]');
+  await page.click('.pf-en [data-entrance="flex"]');
+  const Q = await page.evaluate(() => ({ look: LFProgress.pro.look, bg: document.querySelector('.pf-av').dataset.card,
+    on: [...document.querySelectorAll('.pf-tc [aria-checked="true"], .pf-en [aria-checked="true"]')].map(b => b.dataset.card || b.dataset.entrance).join() }));
+  check('picking a card and an entrance saves them, and the card goes behind your robot', Q.look.card === 'frozen' && Q.look.entrance === 'flex' && Q.bg === 'frozen' && Q.on === 'frozen,flex', Q);
+  await shot(page, 'pr6-profile');
+  // VS: your versus screen over the profile, wearing them; a tap, and the profile is back
+  await page.evaluate(() => { LF_CONFIG.matchmaking.versus = 30; });
+  await page.click('.pf-try');
+  await page.waitForSelector('#vs'); await sleep(1600);
+  const V = await page.evaluate(() => { const v = document.getElementById('vs'); return { card: v.querySelector('.half.you').dataset.card, over: +getComputedStyle(v).zIndex > +getComputedStyle(document.querySelector('.sh')).zIndex }; });
+  check('VS plays your versus screen over the profile, on your card', V.card === 'frozen' && V.over, V);
+  await shot(page, 'pr7-profile-vs');
+  await page.click('#vs'); await sleep(1200);
+  const B = await page.evaluate(() => ({ vs: !!document.getElementById('vs'), sheet: !!document.querySelector('.sh .pf-tc'), busy: LFUI.match.busy, scr: LF.scr }));
+  check('...a tap ends it, back on the profile with nothing started', !B.vs && B.sheet && !B.busy && B.scr === 'home', B);
+  // kept with your profile
+  await page.reload();
+  await page.waitForFunction(() => window.LF && window.LF.G && window.LFAvatar && window.LFPresent);
+  await page.evaluate(() => { document.querySelectorAll('.ov').forEach(e => e.remove()); LFUI.profile.open(); });
+  await page.waitForSelector('.pf-tc');
+  const K = await page.evaluate(() => [...document.querySelectorAll('.pf-tc [aria-checked="true"], .pf-en [aria-checked="true"]')].map(b => b.dataset.card || b.dataset.entrance).join());
+  check('...and still chosen after a reload', K === 'frozen,flex', K);
+  check('no page errors (profile)', errors.length === 0, errors.join(' | '));
   await context.close();
 }
 

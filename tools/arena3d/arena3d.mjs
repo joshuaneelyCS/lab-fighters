@@ -9,7 +9,7 @@
 // and where the game's tags float all agree; changing the view is only ever changing that camera.
 //
 // A model is a GLB made by tools/blender/arena_models.py (its front -Z, up +Y, its foot on y = 0, in its own unit) and a size here.
-// How it moves, where it has moving parts (the crawler's legs), is its rig below. A new card's model needs only those two.
+// How it moves, where it has moving parts (the crawler's legs, jaws and swelling abdomen), is its rig below. A new card's model needs only those two.
 //
 //   LFArena3D.start(canvas, models)   models: {name: base64 GLB, ..., crawlerRig: {...}} (js/arena-models.js); resolves when ready
 //   LFArena3D.draw(frame)             frame: {cam (js/camera.js, a perspective one), px: [w, h] canvas pixels,
@@ -21,6 +21,7 @@
 //                                       blast: [x, y, z up, how bright, how far it reaches] or null: a bomb going off, its light on the models round it,
 //                                       still: true when the camera stands still (a battle): a modular room's still parts are drawn once (SNAP)}
 //   LFArena3D.lightMask(img)          the map of the sunny patches on the board's floor (white in full sun), once for each room
+//   LFArena3D.lab                     the lab's customizing screen: the room seen through a camera the player moves (showroom.mjs)
 //   thing: {key (anything, the same object each frame), m: model name, x, y, z, yaw (radians, clockwise seen from above, 0 = facing
 //           up the board), pitch (its front tipped up), roll (leaning to its right), s: scale (board units per model unit) or
 //           sc: [sx, sy, sz] (across, up, front to back), pose: the rig's own (the cannon's: build, its parts as it builds itself up,
@@ -39,15 +40,15 @@
 //   skeleton and look, once LFArena3D.figure has it): x, y where it stands, z how high (the dais's top), yaw (0: facing up the
 //   board), s: board units per robot unit (it is 50 tall), bones: LFAvatar.bones(pose), glow (its visor), tint: [r, g, b] its
 //   visor's colour or null, suit: {col, fin} or null (LFAvatar.suit), rim: [r, g, b] the light round its edge, flash 0-1.
-//   The DJ in the top right corner (index.html places him): a djdesk (his booth: x, y, yaw, s as the bot's, sec, b, k, e, sc, col, wing: see MADE.djdesk), a speaker
-//   (x, y, yaw, s, k, col) and phones (the headphones on a bot: its x, y, z, yaw, s and bones, head: its head bone's index, col, k).
+//   The DJ in the top right corner (index.html places him): a djdesk (his booth: x, y, yaw, s as the bot's, sec, b, k, e, sc, col, wing, fin: see MADE.djdesk), a speaker
+//   (x, y, yaw, s, k, col, fin) and phones (the headphones on a bot: its x, y, z, yaw, s and bones, head: its head bone's index, col, k).
 import {
   WebGLRenderer, Scene, Camera, Object3D, Box3, Mesh, PlaneGeometry, MeshBasicMaterial, ShadowMaterial, CanvasTexture,
   SpotLight, PointLight, HemisphereLight, PMREMGenerator, DataTexture, Texture, Vector2, NoColorSpace, Matrix4, Vector3, Quaternion, Color, SRGBColorSpace, LinearFilter,
   ClampToEdgeWrapping, NeutralToneMapping, PCFShadowMap, DoubleSide, FrontSide, BackSide, BufferGeometry, BufferAttribute,
   MeshStandardMaterial, MeshPhysicalMaterial, CylinderGeometry, TorusGeometry, Group, BoxGeometry, SphereGeometry, ShaderChunk,
   ShaderMaterial, MeshDepthMaterial, ConeGeometry, Sprite, SpriteMaterial, CustomBlending, AddEquation, OneFactor, ZeroFactor, OneMinusSrcAlphaFactor, OrthographicCamera,
-  WebGLRenderTarget, DepthTexture, DepthFormat, UnsignedIntType, LessEqualCompare, FramebufferTexture, RedFormat, AlwaysDepth, NoBlending
+  WebGLRenderTarget, DepthTexture, DepthFormat, UnsignedIntType, LessEqualCompare, FramebufferTexture, RedFormat, AlwaysDepth, NoBlending, Euler
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -55,6 +56,7 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { makeFx } from './fx.mjs';
 import { LIT, SUNLIT, WORLD_VERT, lit, litAll, aimCamera, RIG } from './look.mjs';
 import { makeRoom, applyLighting } from './room.mjs';
+import { makeShowroom } from './showroom.mjs';
 
 // The window's light and its sunny patches (LIT, lit), the colour after toning (POP) and the battle camera (aimCamera) live in
 // look.mjs, shared with the arena editor so both see an arena alike.
@@ -114,6 +116,9 @@ function build() {
   ROOM.group.visible = false; ROOM.bake.visible = false;   // (the playfield's floor is drawn into the floor's picture, never live: roomBake)
   scene.add(ROOM.group);
 }
+// The lab's customizing screen (showroom.mjs): the same renderer, scene, room and light, seen through a camera the player moves.
+// While it is open the battle draws nothing (it owns the canvas); closing it hands the canvas back.
+const LAB = makeShowroom({ R: () => R, scene, eye, room: () => ROOM, draw: f => draw(f), set: (spec, o) => roomSet(spec, o), floor: () => floor, shade: () => shade, sunTarget: () => sun && sun.target });
 
 function b64(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
 
@@ -131,6 +136,14 @@ async function start(canvas, models) {
     ready = true;
     if (!navigator.webdriver || /[?&]a3\b/.test(location.search)) setTimeout(warm, 200);   // (headless test runs build shaders in software, slowly: only those that ask for the 3D arena warm it up)
   } catch (e) { err = e; ready = false; throw e; }
+}
+
+async function add(name, data) {     // a model that comes later, on its own (the Sandbox's test dummy: js/arena-dummy.js), once the arena has started
+  if (tpl[name]) return true;
+  if (!R) return false;
+  const g = await new GLTFLoader().parseAsync(b64(data), '');
+  if (!tpl[name]) { tpl[name] = prepare(name, g.scene); if (ready) warmOne(name); }
+  return true;
 }
 
 function prepare(name, root) {        // a model as loaded: cast and catch shadows; the crawler's glow seam made to light up; its surface's look
@@ -295,6 +308,7 @@ function instance(name, add = true) {   // a copy of a model of its own (its own
     const m0 = o.material, m = m0.clone();
     m.onBeforeCompile = m0.onBeforeCompile; m.customProgramCacheKey = m0.customProgramCacheKey;   // (a clone loses its shader's changes: the crawler's seam, the jelly, the crystal)
     if (m0.userData.seam !== undefined || o.geometry.attributes._em) m.userData = { seam: { value: new Color(0, 0, 0) } };
+    if (m0.userData.fill) m.userData.fill = { value: 0 };   // (the crawler's: how full it is, acid())
     lit(m);
     o.material = m; mats.push({ m, o, color: m.color.clone(), emissive: m.emissive ? m.emissive.clone() : null, ei: m.emissiveIntensity == null ? 1 : m.emissiveIntensity, tr: m.transparent, op: m.opacity });
   });
@@ -371,7 +385,7 @@ function rigBones(root) {            // each bone as it rests, in the space of w
   });
   return B;
 }
-const _m = new Matrix4(), _a = new Matrix4(), _q = new Quaternion(), _v = new Vector3();
+const _m = new Matrix4(), _a = new Matrix4(), _q = new Quaternion(), _v = new Vector3(), _eu = new Euler();
 function setBone(B, name, Drig) {     // move a bone by Drig, a change in the rig's own space (x right, y forward, z up)
   const b = B[name]; if (!b) return;
   _m.copy(RIG_UNIT).multiply(Drig).multiply(RIG_UNIT_INV);          // the same change in the model's space
@@ -383,23 +397,126 @@ const T = (x, y, z) => new Matrix4().makeTranslation(x, y, z);
 const about = (p, M) => T(p[0], p[1], p[2]).multiply(M).multiply(T(-p[0], -p[1], -p[2]));
 const RX = a => new Matrix4().makeRotationX(a), RY = a => new Matrix4().makeRotationY(a), RZ = a => new Matrix4().makeRotationZ(a);
 
-// The Acid Crawler, moving as its sprite sheet was drawn (tools/sprites/crawler-render.mjs): pose {walk: 0-1 through a stride or null
-// standing, chew 0-1 jaws closing, yaw/nod/roll: the head looking round, swell: the abdomen's size (1 empty)}
-function crawlerPose(inst, p) {
-  const G = rigs.crawler, B = inst.bones, walking = p.walk != null, ph = (p.walk || 0) * 2 * Math.PI, bob = walking ? Math.sin(ph * 2) * 0.8 : 0;
-  G.limbs.forEach((l, k) => {
-    let D;
-    if (l.jaw) D = about(l.hip, RZ(-Math.sign(l.hip[0]) * (p.chew || 0) * 0.45));   // mandibles swing in toward the middle and back
-    else if (walking) {               // legs swing about their hips, lifted while they swing forward
-      const s = Math.sin(ph + l.phase), lift = Math.max(0, Math.cos(ph + l.phase)) * 7;
-      D = T(0, 0, lift).multiply(about(l.hip, RZ(s * 0.34 * (l.side === 'L' ? 1 : -1))));
-    } else D = new Matrix4();
-    setBone(B, 'L' + k, D);
+// The Acid Crawler (tools/blender/acid_crawler.py: the owner's Meshy model, rigged), alive: pose {walk: 0-1 through a stride, or null standing; stride: how far a
+// stride carries it (model units); air: off the floor (held or thrown: its legs paddle at nothing); chew: 0-1 its jaws closing;
+// yaw/nod/roll: its head looking round; swell: the abdomen's size (1 empty); seed: its own, so no two move alike}.
+// Its six legs walk in two tripods (front and back on one side with the middle on the other), each foot set down on the floor and
+// kept there while the body passes over it, then lifted in an arc and set down again a stride on: as the game's walk counts how far
+// it has gone, a foot in contact moves back exactly as fast as the body moves on, so no foot ever slides. Each leg is solved to
+// reach its foot from its socket (legSolve, with that leg's own lengths: the coxa turns in the socket, the femur and tibia bend at
+// the knee, knee up), so the legs stay joined to the body however it moves. The body bobs as each tripod pushes and rolls toward
+// the legs holding it up; the heavy abdomen lags behind it, swaying the other way, and breathes. Swelling, the abdomen grows (the
+// rig's grow: a share of the game's swell, as it is huge already) and its glow brightens with it (acid(), uFill). Standing, it
+// breathes and now and then shifts a foot; eating, it leans in on its front legs and its mandibles chew. Everything eases from one
+// way of moving into the next.
+const CR = { duty: 0.56, lift: 9, reach: 19, ease: 9 };   // a foot's share of a stride on the floor; how high it lifts; the most a foot moves from its resting place (the rig's gait sets these two); how fast it changes how it moves (1/s)
+const _cm = Array.from({ length: 12 }, () => new Matrix4()), _cv = Array.from({ length: 6 }, () => new Vector3());
+function legSolve(G, S, F, out) {     // the same as acid_crawler.py's leg_solve (G: the leg's lengths): [heading, [coxa start, slope], [femur...], [tibia...]]
+  const psi = Math.atan2(F.y - S.y, F.x - S.x), cx = Math.cos(psi), cy = Math.sin(psi);
+  const H = out.H.set(S.x + G.coxa * Math.cos(G.tilt) * cx, S.y + G.coxa * Math.cos(G.tilt) * cy, S.z + G.coxa * Math.sin(G.tilt));
+  const h = (F.x - H.x) * cx + (F.y - H.y) * cy, v = F.z - H.z;   // (along its heading, signed: a foot may come in under the knee, or the coxa's end)
+  const D = Math.min(Math.max(Math.hypot(h, v), Math.abs(G.femur - G.tibia) + 0.01), G.femur + G.tibia - 0.01);
+  const t1 = Math.atan2(v, h) + Math.acos(Math.max(-1, Math.min(1, (G.femur * G.femur + D * D - G.tibia * G.tibia) / (2 * G.femur * D))));
+  const K = out.K.set(H.x + G.femur * Math.cos(t1) * cx, H.y + G.femur * Math.cos(t1) * cy, H.z + G.femur * Math.sin(t1));
+  out.psi = psi; out.a0 = G.tilt; out.a1 = t1; out.a2 = Math.atan2(F.z - K.z, (F.x - K.x) * cx + (F.y - K.y) * cy);
+  return out;
+}
+function segFrame(M, o, psi, th) {    // a leg segment's frame: along it x, at o, heading psi, sloping up th
+  _cm[11].makeRotationY(-th); return M.makeRotationZ(psi).multiply(_cm[11]).setPosition(o.x, o.y, o.z);
+}
+function aboutM(M, p) {               // M (a rotation, or a scale) made to turn about p rather than the origin
+  _cv[5].set(p[0], p[1], p[2]).applyMatrix4(M.setPosition(0, 0, 0));
+  return M.setPosition(p[0] - _cv[5].x, p[1] - _cv[5].y, p[2] - _cv[5].z);
+}
+function crawlerRig(G) {              // once: each leg's resting frames (to measure its moves from), and its place in the gait
+  if (G.rest) return G;
+  const sol = { H: new Vector3(), K: new Vector3() };
+  G.rest = G.legs.map(L => {
+    const P = { coxa: L.coxa ?? G.coxa, tilt: L.tilt ?? G.tilt, femur: L.femur ?? G.femur, tibia: L.tibia ?? G.tibia };   // its own lengths (or the rig's)
+    const S = new Vector3(...L.socket), F = new Vector3(...L.foot), s = legSolve(P, S, F, sol);
+    const inv = [segFrame(new Matrix4(), S, s.psi, s.a0), segFrame(new Matrix4(), s.H, s.psi, s.a1), segFrame(new Matrix4(), s.K, s.psi, s.a2)].map(m => m.invert());
+    const right = L.side === 'R' ? 1 : 0;   // tripods: the left front and back legs with the right middle one, and the others
+    return { P, S, F, inv, sx: right ? 1 : -1, off: ((L.pair + right) % 2) * 0.5 + (2 - L.pair) * 0.045, k: G.legs.indexOf(L) };
   });
-  setBone(B, 'body', T(0, 0, bob));
-  setBone(B, 'head', T(0, 0, bob).multiply(about(G.neck, RZ(-(p.yaw || 0)).multiply(RX(-(p.nod || 0))).multiply(RY(-(p.roll || 0))))));
-  const s = p.swell || 1, sway = walking ? Math.sin(ph * 2 + 0.6) * 0.6 : 0;
-  setBone(B, 'abd', T(0, sway, bob * 1.6).multiply(about(G.ped, new Matrix4().makeScale(s, s, s))));
+  G.lift = (G.gait && G.gait.lift) || CR.lift; G.reach = (G.gait && G.gait.reach) || CR.reach;
+  return G;
+}
+function crawlerPose(inst, p, t) {
+  const G = crawlerRig(rigs.crawler), B = inst.bones, now = p.time != null ? p.time : TIME.value, seed = p.seed || 0;
+  const S0 = inst.cs || (inst.cs = { t: now, ph: 0, w: 0, air: 0, eat: 0, yaw: null, nod: 0, hy: 0, roll: 0, sol: { H: new Vector3(), K: new Vector3() }, foot: G.rest.map(r => r.F.clone()), tips: [], down: [] });
+  const dt = Math.min(0.1, Math.max(0, now - S0.t)); S0.t = now;
+  const k = p.snap ? 1 : 1 - Math.exp(-dt * CR.ease), walking = p.walk != null && !p.air;   // (snap: at once, for a picture)
+  if (walking) S0.ph = p.walk;
+  S0.w += ((walking ? 1 : 0) - S0.w) * k; S0.air += ((p.air ? 1 : 0) - S0.air) * k;
+  const eating = (p.chew || 0) > 0 || (p.nod || 0) > 0.2;
+  S0.eat += ((eating ? 1 : 0) - S0.eat) * k;
+  S0.nod += ((p.nod || 0) - S0.nod) * k; S0.hy += ((p.yaw || 0) - S0.hy) * k; S0.roll += ((p.roll || 0) - S0.roll) * k;
+  if (t && !p.air) {                  // its heading eases round (it turns, never snaps); thrown or held, it goes as it is thrown
+    const want = t.yaw || 0;
+    if (S0.yaw == null) S0.yaw = want;
+    let d = want - S0.yaw; d -= Math.round(d / (2 * Math.PI)) * 2 * Math.PI;
+    S0.yaw += Math.abs(d) > 2.5 ? d : d * (1 - Math.exp(-dt * 14));
+    inst.hold.rotation.y = -S0.yaw;
+  } else if (t) S0.yaw = t.yaw || 0;
+  const W = S0.w, A = S0.air, E = S0.eat, ph = S0.ph * 2 * Math.PI, sw = Math.min(G.reach, (p.stride || 60) * CR.duty / 2);
+  const full = Math.max(0, Math.min(1, ((p.swell || 1) - 1) / 0.85)), breath = Math.sin(now * (2.1 + 2.6 * full) + seed * 3.7);
+  // the body: a bob as each tripod pushes off, a roll toward the legs on the floor, a little weave; breathing when it stands; leaning in to eat
+  const bob = W * 0.75 * Math.cos(2 * ph + 0.4) + (1 - W) * 0.35 * breath + A * 2.5 * Math.sin(now * 9 + seed);
+  const Db = aboutM(_cm[0].makeRotationFromEuler(_eu.set(-0.13 * E + W * 0.025 * Math.sin(2 * ph), W * 0.06 * Math.sin(ph) + A * 0.12 * Math.sin(now * 7 + seed), W * 0.045 * Math.sin(ph + 1.2), 'ZXY')), G.body);
+  Db.elements[14] += bob - 2.2 * E;
+  setBone(B, 'body', Db);
+  // the head: where the game has it looking, eased, steadied against the body's weave
+  const Dh = _cm[1].copy(Db).multiply(aboutM(_cm[2].makeRotationFromEuler(_eu.set(-S0.nod, -S0.roll, -S0.hy - W * 0.04 * Math.sin(ph + 1.2), 'ZXY')), G.neck));
+  setBone(B, 'head', Dh);
+  // the jaws: chewing, or a twitch now and then
+  const chew = Math.max(p.chew || 0, 0.7 * Math.pow(Math.max(0, Math.sin(now * 2.3 + seed * 5.1)), 14));
+  for (const [nm, s] of [['JL', -1], ['JR', 1]]) {
+    const j = G.jaw, a = s * (0.3 * chew - 0.12);   // (resting a little open; chewing, the hooks close past each other's tips)
+    setBone(B, nm, _cm[3].copy(Dh).multiply(aboutM(_cm[4].makeRotationZ(a), [s * j[0], j[1], j[2]])));
+  }
+  // the abdomen: lagging the body's weave, swaying the other way; the sac swelling (wider and longer more than taller), breathing
+  const sway = W * -0.07 * Math.sin(ph - 0.9) + (1 - W) * 0.025 * Math.sin(now * 1.1 + seed) + A * 0.15 * Math.sin(now * 6 + seed + 1);
+  const Da = _cm[5].copy(Db).multiply(aboutM(_cm[6].makeRotationFromEuler(_eu.set(W * 0.035 * Math.cos(2 * ph - 0.8) - 0.04 * full + 0.08 * E, 0, sway, 'ZXY')), G.ped));
+  const s = (1 + (G.grow ?? 1) * ((p.swell || 1) - 1)) * (1 + (0.012 + 0.02 * full) * breath), sz = 1 + 0.85 * (s - 1);
+  setBone(B, 'sac', _cm[7].copy(Da).multiply(aboutM(_cm[8].makeScale(s, s, sz), G.ped)));
+  S0.sac = s;
+  const ax = Math.pow(s, 0.88), ay = Math.pow(s, 0.45), az = Math.pow(sz, 0.75);
+  for (const P of G.plates) {         // each band rides out on the sac (its middle where the sac's surface went) but grows less
+    const c = P.c, x = G.ped[0] + (c[0] - G.ped[0]) * s, y = G.ped[1] + (c[1] - G.ped[1]) * s, z = G.ped[2] + (c[2] - G.ped[2]) * sz;
+    _cm[9].makeScale(ax, ay, az).setPosition(x - ax * c[0], y - ay * c[1], z - az * c[2]);
+    setBone(B, P.bone, _cm[10].copy(Da).multiply(_cm[9]));
+  }
+  // the legs
+  const S = _cv[0], F = _cv[1], sol = S0.sol;
+  G.rest.forEach((r, i) => {
+    const R0 = r.F, foot = S0.foot[i];
+    // walking: its place in the stride. On the floor (u < duty) the foot goes from a reach ahead of its rest to a reach behind it;
+    // in the air it swings forward again in an arc, tucked in a little
+    const u = ((S0.ph - r.off) % 1 + 1) % 1;
+    let fy, fz = 0, fx = 0;
+    if (u < CR.duty) fy = sw * (1 - 2 * u / CR.duty);
+    else { const q = (u - CR.duty) / (1 - CR.duty), e = 0.5 - 0.5 * Math.cos(Math.PI * q); fy = -sw + 2 * sw * e; fz = G.lift * Math.pow(Math.sin(Math.PI * q), 0.8); fx = -2.2 * Math.sin(Math.PI * q); }
+    // standing: resting, now and then lifting a foot and setting it down again
+    const fid = Math.pow(Math.max(0, Math.sin(now * 0.9 + i * 2.1 + seed * 1.3)), 18), fidZ = 5 * fid;
+    // eating: the front legs reach forward and wide and grip; held or thrown: every leg paddles at the air
+    const front = r.k < 2 ? 1 : 0, pd = now * 16 + i * 1.9 + seed;
+    F.set(R0.x + r.sx * ((W * fx) + E * (front ? 5 : 2)) + A * r.sx * -10,
+      R0.y + W * fy + E * (front ? 7 : -1) + A * 8 * Math.sin(pd),
+      W * fz + (1 - W) * (1 - A) * fidZ * (1 - E) + A * (8 + 6 * Math.cos(pd)));
+    foot.copy(F);
+    // its socket where the body has it, then the leg solved from there to its foot
+    S.copy(r.S).applyMatrix4(Db);
+    legSolve(r.P, S, F, sol);
+    const bones = G.legs[i].bones;
+    setBone(B, bones[0], segFrame(_cm[3], S, sol.psi, sol.a0).multiply(r.inv[0]));
+    setBone(B, bones[1], segFrame(_cm[3], sol.H, sol.psi, sol.a1).multiply(r.inv[1]));
+    setBone(B, bones[2], segFrame(_cm[3], sol.K, sol.psi, sol.a2).multiply(r.inv[2]));
+    const tip = S0.tips[i] || (S0.tips[i] = new Vector3()), c2 = Math.cos(sol.a2);   // where its claw's tip is (for the tests: on its foot)
+    tip.set(sol.K.x + r.P.tibia * c2 * Math.cos(sol.psi), sol.K.y + r.P.tibia * c2 * Math.sin(sol.psi), sol.K.z + r.P.tibia * Math.sin(sol.a2));
+    S0.down[i] = W > 0.5 && A < 0.5 && u < CR.duty;
+  });
+  // its glow: the fuller, the brighter (acid(): uFill)
+  for (const q of inst.mats) if (q.m.userData.fill) q.m.userData.fill.value = full;
 }
 
 // The Bouncy Bomb: pose {track: true, it rolls as far as it moves (the way it moves, without slipping), or dir: the way it is rolled
@@ -744,7 +861,8 @@ MADE.gate = {
 };
 // ---------------------------------------------------------------- each player's platform, and the robot on it
 // The dais: a low round steel platform with a glowing ring round its top and a fainter one inside it (a target), and lamps
-// round its foot, all in that player's colour. Made DAIS_R across its radius and DAIS_H high; scaled by s.
+// round its foot, all in that player's colour. Made DAIS_R across its radius and DAIS_H high; scaled by s. fin: its finish in the
+// modular arena (js/arena-kit.js PLATFORMS: {skirt, deck, metal, rough}), or none for the steel it was made in.
 const DAIS_R = 20, DAIS_H = 5;
 MADE.dais = {
   make() {
@@ -763,12 +881,19 @@ MADE.dais = {
     }
     for (const o of [skirt, top]) { o.castShadow = o.receiveShadow = true; grp.add(o); }
     grp.add(ring, inner, ...lamps);
-    grp.userData = { glow, soft };
+    grp.userData = { glow, soft, steel, deck, made: { skirt: steel.color.clone(), deck: deck.color.clone(), sm: steel.metalness, sr: steel.roughness, dm: deck.metalness, dr: deck.roughness }, fin: null };
     return grp;
   },
   pose(I, t) {
     I.hold.position.set(t.x, t.z || 0, t.y); I.hold.rotation.set(0, 0, 0); I.hold.scale.setScalar(t.s || 1);
-    const U = I.root.userData, c = t.col || [1, 1, 1], f = t.flash || 0;
+    const U = I.root.userData, c = t.col || [1, 1, 1], f = t.flash || 0, fin = t.fin || null, fk = fin ? fin.id || JSON.stringify(fin) : '';
+    if (U.fin !== fk) {               // its finish, set only when it changes
+      U.fin = fk; const M = U.made;
+      if (fin) {
+        U.steel.color.setStyle(fin.skirt, SRGBColorSpace); U.deck.color.setStyle(fin.deck, SRGBColorSpace);
+        U.steel.metalness = fin.metal; U.steel.roughness = fin.rough; U.deck.metalness = fin.metal * 0.8; U.deck.roughness = fin.rough;
+      } else { U.steel.color.copy(M.skirt); U.deck.color.copy(M.deck); U.steel.metalness = M.sm; U.steel.roughness = M.sr; U.deck.metalness = M.dm; U.deck.roughness = M.dr; }
+    }
     U.glow.color.setRGB(c[0], c[1], c[2], SRGBColorSpace).lerp(_c.setRGB(1, 1, 1), f * 0.7).multiplyScalar(1 + f);
     U.soft.color.setRGB(c[0], c[1], c[2], SRGBColorSpace); U.soft.opacity = 0.45 + 0.5 * f;
   },
@@ -872,6 +997,20 @@ function label() {                     // a record's label: white (the song's co
     g.beginPath(); g.arc(c, c, c * 0.12, 0, Math.PI * 2); g.fill();
   }));
 }
+// a finish over a model's own materials (t.fin from the lab's DJ booth and speakers: LFArenaKit's booths, {id, body, plate, trim,
+// metal, rough}), set only when it changes; null puts its own back. mats: {body, plate, trim} -> the materials painted with each
+function finish(U, fin, mats) {
+  const fk = fin ? fin.id || JSON.stringify(fin) : '';
+  if (U.fin === fk) return;
+  U.fin = fk;
+  if (!U.made) { U.made = {}; for (const [k, m] of Object.entries(mats)) if (m) U.made[k] = { c: m.color.clone(), m: m.metalness, r: m.roughness }; }
+  for (const [k, m] of Object.entries(mats)) {
+    if (!m) continue;
+    const o = U.made[k];
+    if (fin && fin[k]) { m.color.setStyle(fin[k], SRGBColorSpace); m.metalness = k === 'trim' ? Math.max(0.6, fin.metal) : fin.metal; m.roughness = k === 'trim' ? Math.min(0.32, fin.rough) : fin.rough; }
+    else { m.color.copy(o.c); m.metalness = o.m; m.roughness = o.r; }
+  }
+}
 MADE.djdesk = {
   make() {
     const grp = new Group(), D = DESK, U = { recs: [], eq: [], led: [], neon: [] };
@@ -938,13 +1077,14 @@ MADE.djdesk = {
     const glass = new MeshStandardMaterial({ color: srgb(0.45, 1, 0.2), emissive: srgb(0.35, 1, 0.1), emissiveIntensity: 0.6, transparent: true, opacity: 0.82, roughness: 0.08, metalness: 0 });
     U.flask = add(new Mesh(new CylinderGeometry(0.9, 3, 5, 16), glass), -D.w / 2 + 3.2, D.top + 2.5, -3.2, false);   // a glowing flask on the corner: it's a lab
     add(new Mesh(new CylinderGeometry(0.85, 0.9, 2.4, 12), glass), -D.w / 2 + 3.2, D.top + 6.2, -3.2, false);
-    Object.assign(U, { neon, glass });
+    Object.assign(U, { neon, glass, body, plate, steel, fin: '' });
     grp.userData = U;
     return grp;
   },
   pose(I, t) {
     I.hold.position.set(t.x, 0, t.y); I.hold.rotation.set(0, -(t.yaw || 0) + Math.PI, 0); I.hold.scale.setScalar(t.s || 1);
     const U = I.root.userData, k = t.k || 0, e = t.e == null ? 0.7 : t.e, b = t.b || 0, c = t.col || [1, 0.25, 0.8];
+    finish(U, t.fin || null, { body: U.body, plate: U.plate, trim: U.steel });
     U.recs.forEach((r, i) => { r.rotation.y = -(t.sec || 0) * 3.49 + (i ? 0.9 : 0) + (i === 1 ? t.sc || 0 : 0); });   // 33⅓ turns a minute; the scratched one pushed to and fro
     U.eq.forEach((m, i) => { const v = Math.max(0.08, Math.min(1, e * (0.62 + 0.38 * Math.sin(b * 3.1 + i * 1.9)) + k * 0.35 - Math.abs(i - 3) * 0.05)); m.scale.y = 1 + v * 9; m.position.y = 2.4 + m.scale.y / 2; });
     const lv = Math.min(1, e * 0.75 + k * 0.4);
@@ -983,7 +1123,7 @@ MADE.speaker = {
       return g;
     };
     driver(14, 8.4, true); driver(33.5, 3.4, false);
-    U.ring = ring;
+    Object.assign(U, { ring, cab, trim, fin: '' });
     const lr = new Mesh(new TorusGeometry(10.4, 0.45, 6, 40), ring); lr.position.set(0, 14, D / 2 + 0.3); grp.add(lr);
     const top = new Mesh(new BoxGeometry(W - 3, 0.7, 0.5), ring); top.position.set(0, Hc - 2, D / 2 + 0.26); grp.add(top);
     grp.userData = U;
@@ -992,6 +1132,7 @@ MADE.speaker = {
   pose(I, t) {
     I.hold.position.set(t.x, 0, t.y); I.hold.rotation.set(0, -(t.yaw || 0) + Math.PI, 0); I.hold.scale.setScalar(t.s || 1);
     const U = I.root.userData, k = t.k || 0;
+    finish(U, t.fin || null, { body: U.cab, trim: U.trim });
     U.pump.position.z = k * 1.6;     // the cone out on the kick
     neonCol(U.ring, t.col || [0.25, 0.95, 1], 0.35 + 1.25 * k);
   },
@@ -1094,6 +1235,31 @@ totalEmissiveRadiance += vec3(1.0) * step(0.65, lfH) * lfTw * 2.4;`);
   p.customProgramCacheKey = () => 'salt';
   return p;
 }
+function acid(m) {                    // the Acid Crawler: its chitin and armour lacquered (a clear coat over its own paint), and the acid in it
+                                      // glowing. Its emissive map is not a colour but masks: R the acid sac and its veins, G the acid showing round
+                                      // its armour's edges. They glow the colour the game gives it (uSeam: SEAM.crawler, or electric when it is
+                                      // charged), brighter the fuller it is (uFill, set by crawlerPose); the sac glows most where it faces you,
+                                      // as light comes through more of it there, with a rim of light round it
+  const p = new MeshPhysicalMaterial({ map: m.map, normalMap: m.normalMap, normalScale: m.normalScale.clone(), roughnessMap: m.roughnessMap, metalnessMap: m.metalnessMap,
+    roughness: m.roughness, metalness: m.metalness, emissiveMap: m.emissiveMap, emissive: new Color(0, 0, 0), name: m.name,
+    clearcoat: 0.6, clearcoatRoughness: 0.2, envMapIntensity: 1.15 });
+  if (p.emissiveMap) p.emissiveMap.colorSpace = NoColorSpace;
+  p.userData.seam = { value: new Color(0, 0, 0) }; p.userData.fill = { value: 0 };
+  p.onBeforeCompile = function (sh) {   // (a function, not an arrow: each crawler's copy of it lights by its own uniforms)
+    sh.uniforms.uSeam = this.userData.seam; sh.uniforms.uFill = this.userData.fill;
+    sh.fragmentShader = 'uniform vec3 uSeam;\nuniform float uFill;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', `
+#ifdef USE_EMISSIVEMAP
+vec3 lfM = texture2D(emissiveMap, vEmissiveMapUv).rgb;
+#else
+vec3 lfM = vec3(0.0);
+#endif
+float lfNV = max(dot(normal, normalize(vViewPosition)), 0.0);
+totalEmissiveRadiance = uSeam * (lfM.r * (0.3 + 1.3 * uFill) * (0.5 + 0.65 * lfNV) + lfM.g * (0.08 + 1.9 * uFill * uFill));
+totalEmissiveRadiance += uSeam * lfM.r * pow(1.0 - lfNV, 2.0) * (0.25 + 0.75 * uFill);`);
+  };
+  p.customProgramCacheKey = () => 'acid';
+  return p;
+}
 // a dark outline round a model, the same width on screen whatever its size (its surface drawn again from inside, pushed out
 // sideways on screen), so a pale one stands out on a pale floor as in a cartoon: EDGE[name] = [r, g, b] (not for the skinned and
 // shape-changing crawler and hand)
@@ -1116,7 +1282,7 @@ const LOOK = {
   hand: rubber,
   star: crystal,
   bear: m => Object.assign(m, { roughness: 0.06, envMapIntensity: 1.5 }),
-  crawler: m => { m.color.multiply(new Color(0.9, 1.05, 0.75)); return Object.assign(m, { roughness: Math.min(m.roughness, 0.38), envMapIntensity: 1.2 }); },
+  crawler: acid,
 };   // the colour each model's glowing parts glow
 
 // ---------------------------------------------------------------- the camera: js/camera.js's own
@@ -1491,10 +1657,11 @@ function roomInfo() {
 
 function draw(f) {
   if (!ready) return false;
+  if (LAB.isOpen() && !f.lab) return false;   // (the customizing screen has the canvas)
   const [w, h] = f.px;
   const cvs = R.domElement;
   if (cvs.width !== w || cvs.height !== h) R.setSize(w, h, false);
-  aim(f.cam);
+  if (f.aim) f.aim(eye); else aim(f.cam);
   if (f.light) { const l = f.light; LIT.lamp.value.set(l.lamp[0], l.lamp[2], l.lamp[1]); LIT.board.value.set(l.board[0], l.board[1]); }
   if (roomOn && f.light) { const b = f.light.board; if (Math.abs(ROOM.H - b[1]) > 0.01) ROOM.resize(b[1]); }
   lamp(roomOn && f.light ? roomRect(f.light.board[0], f.light.board[1]) : f.floor);
@@ -1564,12 +1731,69 @@ function parts(key) {                // a cannon as it builds: whether its parts
   I.hold.updateMatrixWorld(true);
   return { building: B.build.visible, whole: B.whole.visible, parts: B.parts.map((P, k) => { const w = _tw.setFromMatrixPosition(P.matrixWorld); return { name: CANNON_PARTS[k], x: w.x, y: w.z, z: w.y, lk: P.children[0].userData.lk }; }) };
 }
+const _tf = new Vector3();
+function legs(key) {                 // a crawler's legs as last drawn (board units: x, y, z up): where each foot was asked to be, where its claw's
+                                     // tip is, and whether it is on the floor; its fill (0-1, how brightly it glows), its abdomen's size (sac: 1 empty)
+                                     // and its armour bands' middles (none on the Meshy model)
+  const I = live.get(key), S0 = I && I.cs; if (!S0) return null;
+  I.hold.updateMatrixWorld(true);
+  const M = _m.copy(I.root.matrixWorld).multiply(RIG_UNIT), board = v => { _tf.copy(v).applyMatrix4(M); return [_tf.x, _tf.z, _tf.y]; };
+  const fill = I.mats.find(q => q.m.userData.fill);
+  return { feet: S0.foot.map(board), tips: S0.tips.map(board), down: S0.down.slice(), walking: S0.w, air: S0.air, fill: fill ? fill.m.userData.fill.value : null,
+    yaw: S0.yaw, sac: S0.sac, bands: rigs.crawler.plates.map(P => { const b = I.bones[P.bone]; if (!b) return null; b.bone.updateMatrixWorld(true); _tf.setFromMatrixPosition(b.bone.matrixWorld); return [_tf.x, _tf.z, _tf.y]; }) };
+}
+// ---------------------------------------------------------------- a model on its own, for pictures of it (the 2D arena's sprite sheet and the
+// Lab's picture of the crawler: tools/sprites/crawler-sprites.mjs). Drawn as in a match (its own surface and pose code) but alone, lit by the
+// same fill and a sun from its upper left, on nothing. o: {m, pose (snapped), el: degrees above the floor the eye looks down from, az: degrees
+// round it (0 from behind it, 180 from in front), px: [w, h], span: model units across the picture, at: the rig point [x, y, z] in its middle,
+// part: 'body' (no abdomen), 'abd' (only the abdomen) or 'all', seam: how bright its acid glows (as a match's seam), fill: 0-1 (else from its
+// swell)}. Returns the picture (a canvas) and a function: where a rig point lands on it (px).
+let pScene = null, pCam = null, pSun = null;
+const pInst = {}, _pz = new Matrix4().makeScale(1e-4, 1e-4, 1e-4), _pzm = new Matrix4();
+function portrait(o) {
+  if (!pScene) {
+    pScene = new Scene(); pScene.environment = env; pScene.environmentIntensity = scene.environmentIntensity;
+    pScene.add(new HemisphereLight(0xf2f7ff, 0x8a8078, 0.72));
+    pSun = new SpotLight(0xfff6ea, 2.3, 0, 1, 0, 0); pScene.add(pSun, pSun.target);
+    pCam = new OrthographicCamera(-1, 1, 1, -1, 1, 5000);
+  }
+  const I = pInst[o.m] || (pInst[o.m] = instance(o.m, false));
+  if (I.hold.parent !== pScene) pScene.add(I.hold);
+  I.cs = null;
+  if (POSE[o.m]) POSE[o.m](I, Object.assign({ snap: true, time: 0 }, o.pose || {}), null);
+  if (o.m === 'crawler' && o.part && o.part !== 'all') {   // the abdomen alone, or all but the abdomen (the 2D arena swells it itself)
+    const abd = n => n === 'sac' || /^P\d$/.test(n);
+    const ped = rigs.crawler.ped;      // (shrunk to nothing where it joins the body, so what it shares with the body goes there)
+    for (const n of Object.keys(I.bones)) if (n !== 'root' && abd(n) !== (o.part === 'abd')) setBone(I.bones, n, aboutM(_pzm.copy(_pz), ped));
+  }
+  for (const q of I.mats) {
+    if (q.m.userData.seam) q.m.userData.seam.value.setRGB(...SEAM[o.m] || SEAM.crawler, SRGBColorSpace).multiplyScalar(o.seam == null ? 0.55 : o.seam);
+    if (q.m.userData.fill && o.fill != null) q.m.userData.fill.value = o.fill;
+  }
+  const el = (o.el == null ? 50 : o.el) * Math.PI / 180, az = (o.az || 0) * Math.PI / 180, at = o.at || [0, 0, 0];
+  const rig = (x, y, z) => new Vector3(x, z, -y);   // a rig point in the model's own (three's) axes
+  const T = rig(...at), d = rig(Math.sin(az) * Math.cos(el), -Math.cos(az) * Math.cos(el), Math.sin(el));
+  const [w, h] = o.px, span = o.span || 160;
+  pCam.left = -span / 2; pCam.right = span / 2; pCam.top = span * h / w / 2; pCam.bottom = -span * h / w / 2;
+  pCam.position.copy(T).addScaledVector(d, 1500); pCam.up.set(0, 1, 0); pCam.lookAt(T); pCam.updateProjectionMatrix(); pCam.updateMatrixWorld();
+  const right = new Vector3().setFromMatrixColumn(pCam.matrixWorld, 0);   // the sun: from the upper left of the picture, a little toward the eye
+  pSun.position.copy(T).addScaledVector(right, -700).addScaledVector(new Vector3(0, 1, 0), 1100).addScaledVector(d, 350); pSun.target.position.copy(T);
+  pSun.updateMatrixWorld(); pSun.target.updateMatrixWorld();
+  const cv = R.domElement, size = [cv.width, cv.height], clear = R.getClearAlpha();
+  R.setSize(w, h, false); R.setClearColor(0x000000, 0);
+  I.hold.updateMatrixWorld(true);
+  R.render(pScene, pCam);
+  const out = document.createElement('canvas'); out.width = w; out.height = h; out.getContext('2d').drawImage(cv, 0, 0);
+  R.setSize(size[0], size[1], false); R.setClearColor(0x000000, clear);
+  const where = (x, y, z) => { const v = rig(x, y, z).project(pCam); return [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h]; };
+  return { cv: out, where };
+}
 function info() {
   return { ready, warmed, floorPic: !!(floor && floor.material.map), error: err && String(err), models: Object.keys(tpl), live: live.size, calls: R ? R.info.render.calls : 0, programs: R && R.info.programs ? R.info.programs.length : 0, tris: R ? R.info.render.triangles : 0,
     things: [...live.values()].map(I => I.name), fx: fxLast, fxHalf: FX ? FX.half : null, club: club.on ? club.spots.map(L => +L.intensity.toFixed(2)) : null, room: roomInfo() };   // (club: the stage lights' brightness, when they're on)
 }
 
-window.LFArena3D = { start, draw, project, info, size, tip, has, lightMask, parts, cannonParts: CANNON_PARTS, figure, fx: true,
+window.LFArena3D = { start, add, draw, project, info, size, tip, has, lightMask, parts, legs, portrait, rig: k => rigs[k] || null, cannonParts: CANNON_PARTS, figure, fx: true, lab: LAB,
   room: { set: roomSet, show: roomShow, clear: roomClear, bake: roomBake, info: roomInfo, get on() { return roomOn; }, get built() { return !!(ROOM && ROOM.spec); }, get dbg() { return { ROOM, scene, hemi, sun, R, LIT }; } }, get ready() { return ready; }, get error() { return err; },
   get sunK() { return LIT.k.value; }, set sunK(k) { LIT.k.value = k; },   // how much the sunny patches brighten what's in them (0: not at all; the tests turn it off)
   set shadows(on) { if (sun) sun.castShadow = !!on; }, get shadows() { return !!(sun && sun.castShadow); },   // shadows: off only to test them

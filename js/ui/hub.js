@@ -1,6 +1,7 @@
 // The Battle page once training is done, laid out like a game's home: three resource tubes along the top (your level
 // and XP, your credits, your U-Bucks with a + into the Shop; credits open it too), your robot in the middle, and a FIGHT button
-// on the floor between its feet and the bar. Nothing else for now: the space is kept clear for new ideas.
+// on the floor between its feet and the bar, and My Lab (your lab, to customize: js/ui/customize.js) under the tubes on the left.
+// Nothing else for now: the space is kept clear for new ideas.
 // The tubes are a bar of their own (#resbar) that stays pinned at the top over Home, the Lab and the Shop; the level tube opens
 // your profile. Your rewards open from your robot (#botTap, which shows a gift over its head when some are waiting). Practice and
 // Duel a friend are on the Social tab (js/ui/social.js). Few words: pictures and numbers say it.
@@ -17,6 +18,7 @@ LFUI.add('hub', (() => {
       else if (a === 'rewards') U.H.page('rewards');
       else if (a === 'shop') { U.H.page('shop'); requestAnimationFrame(() => U.shop.focus(b.dataset.to)); }   // a currency's tube: straight to where it's sold
       else if (a === 'battle') LFUI.match.start({quiet: true, cine: true});   // the camera rushes through the lab's doors (js/ui/launch.js)
+      else if (a === 'mylab') LFUI.customize.open();   // your lab, to make your own (js/ui/customize.js)
       else if (a === 'notice') { notice = null; render(); }
     };
     el.addEventListener('click', act); U.$('resbar').addEventListener('click', act);
@@ -43,6 +45,7 @@ LFUI.add('hub', (() => {
     el.innerHTML = `
       <div class="hub-res-sp" aria-hidden="true"></div>
       <div class="hub-mid">
+        <button class="hub-lab" type="button" data-act="mylab" aria-label="Customize your lab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="15" height="6" rx="2"/><path d="M18 6h2.5v5.5H11v3"/><rect x="9" y="14.5" width="4" height="7" rx="1.3"/></svg><span>My Lab</span></button>
         ${notice ? `<p id="hubNotice" data-act="notice" role="status">${U.esc(notice)}</p>` : ''}
       </div>
       <div class="hub-bot">

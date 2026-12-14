@@ -331,7 +331,7 @@ async function resultsHome(page) {
   await page.evaluate(() => LF.showScr('sandbox'));
   await page.waitForTimeout(300);
   await shot(page, 'p14-sandbox');
-  check('the Sandbox goes straight into its arena, its bar showing the bot and the cooldowns', await page.evaluate(() => LF.scr === 'arena' && !!LF.prog.SB && getComputedStyle(document.getElementById('sbBar')).display !== 'none'));
+  check('the Sandbox goes straight into its arena, its options button showing', await page.evaluate(() => LF.scr === 'arena' && !!LF.prog.SB && getComputedStyle(document.getElementById('sbOpt')).display !== 'none'));
   const rp0 = (await pro(page)).rp;
   await page.evaluate(() => LF.prog.hurt('p', 9999)); await page.waitForTimeout(1600);
   const sbx = await page.evaluate(() => ({ scr: LF.scr, sb: !!LF.prog.SB, hp: LF.G.p.hp, phase: LF.G.phase, results: !!document.getElementById('res') }));
