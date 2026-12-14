@@ -45,7 +45,8 @@ import {
   SpotLight, PointLight, HemisphereLight, PMREMGenerator, DataTexture, Texture, Vector2, NoColorSpace, Matrix4, Vector3, Quaternion, Color, SRGBColorSpace, LinearFilter,
   ClampToEdgeWrapping, NeutralToneMapping, PCFShadowMap, DoubleSide, FrontSide, BackSide, BufferGeometry, BufferAttribute,
   MeshStandardMaterial, MeshPhysicalMaterial, CylinderGeometry, TorusGeometry, Group, BoxGeometry, SphereGeometry, ShaderChunk,
-  ShaderMaterial, MeshDepthMaterial, ConeGeometry, Sprite, SpriteMaterial, CustomBlending, AddEquation, OneFactor, ZeroFactor, OneMinusSrcAlphaFactor, OrthographicCamera
+  ShaderMaterial, MeshDepthMaterial, ConeGeometry, Sprite, SpriteMaterial, CustomBlending, AddEquation, OneFactor, ZeroFactor, OneMinusSrcAlphaFactor, OrthographicCamera,
+  WebGLRenderTarget, DepthTexture, DepthFormat, UnsignedIntType, LessEqualCompare
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -108,7 +109,7 @@ function build() {
   scene.environment = env; scene.environmentIntensity = 0.85;   // and brighter reflections: glossy things shine
   FX = makeFx(R, scene, eye, LIT.lamp, TIME);   // the light effects: beams, lightning, liquids, a battery's charge, the particles
   clubBuild();
-  ROOM = makeRoom({ lit, env: () => scene.environment, world: () => Object.assign({ animated: window.LFArenaKit ? LFArenaKit.BUDGET.animated : 8 }, window.LFArenaKit && LFArenaKit.WORLD) });
+  ROOM = makeRoom({ lit: m => shadeRoom(lit(m)), env: () => scene.environment, world: () => Object.assign({ animated: window.LFArenaKit ? LFArenaKit.BUDGET.animated : 8 }, window.LFArenaKit && LFArenaKit.WORLD) });
   ROOM.group.visible = false; ROOM.bake.visible = false;   // (the playfield's floor is drawn into the floor's picture, never live: roomBake)
   scene.add(ROOM.group);
 }
@@ -1146,7 +1147,94 @@ async function roomSet(spec, o = {}) {
   SUNI = v.sun; HEMII = v.hemi; HEMI0.copy(hemi.color); SUN0.copy(sun.color);
   ROOM.group.visible = true; ROOM.bake.visible = false; roomOn = true;
   try { ROOM.live.traverse(o => { o.frustumCulled = false; }); await R.compileAsync(ROOM.group, eye, scene); ROOM.live.traverse(o => { o.frustumCulled = !o.isPoints && o.name !== 'pools' && !(o.parent && o.parent.userData.asset); }); } catch (e) {}   // its shaders built now, not mid-match
+  if (o.W && o.H) { LIT.board.value.set(o.W, o.H); lamp(roomRect(o.W, o.H)); }
+  try { roomShadows(); } catch (e) {}   // (its shadows' shaders too)
   return roomInfo();
+}
+// The room's own shadows. Its parts don't move and nor does the window's light, so what they shade never changes: their shadows are
+// drawn once (roomShadows) into a map of their own, from the light, and the room's own surfaces look it up (shadeRoom: the same
+// five soft taps as the light's own shadows); on the playfield they are drawn into the floor's picture (roomBake). Only the models
+// (and a prop that moves) are drawn into the light's shadow map each frame.
+const RS = { map: { value: null }, mat: { value: new Matrix4() }, on: { value: 0 }, size: { value: new Vector2(2048, 2048) } };
+let rsRT = null, rsVer = -1, rsCast = [];
+const rsKey = new Float32Array(7);
+const RS_VERT = /* glsl */`
+vLfS = uLfRSM * vec4(vLfW + inverseTransformDirection(transformedNormal, viewMatrix) * 0.6, 1.0);   // (pushed out along its face, as the light's own shadows are)
+`;
+const RS_FRAG = /* glsl */`
+uniform sampler2DShadow uLfRS; uniform mat4 uLfRSM; uniform float uLfRSOn; uniform vec2 uLfRSSize; varying vec4 vLfS;
+float lfRoomShadow() {                // 1 lit, 0 in the room's shadow
+  if (uLfRSOn < 0.5) return 1.0;
+  vec3 c = vLfS.xyz / vLfS.w; c.z -= 0.0004;
+  if (c.x < 0.0 || c.x > 1.0 || c.y < 0.0 || c.y > 1.0 || c.z > 1.0) return 1.0;
+  float a = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) * 6.28318531;
+  vec2 r = 2.5 / uLfRSSize; float s = 0.0;
+  for (int i = 0; i < 5; i++) { float th = float(i) * 2.399963 + a; s += texture(uLfRS, vec3(c.xy + vec2(cos(th), sin(th)) * sqrt((float(i) + 0.5) / 5.0) * r, c.z)); }
+  return s * 0.2;
+}
+`;
+const RSSET = new WeakSet();
+function shadeRoom(m) {               // a room material: in the room's own shadows too (on top of the light's shadow map, which has only the models in it)
+  if (!m || !m.isMeshStandardMaterial || RSSET.has(m)) return m;
+  RSSET.add(m);
+  const prev = m.onBeforeCompile, key = m.customProgramCacheKey();
+  m.onBeforeCompile = (sh, r) => {
+    prev.call(m, sh, r);
+    Object.assign(sh.uniforms, { uLfRS: RS.map, uLfRSM: RS.mat, uLfRSOn: RS.on, uLfRSSize: RS.size });
+    sh.vertexShader = 'uniform mat4 uLfRSM; varying vec4 vLfS;\n' + sh.vertexShader.replace('#include <shadowmap_vertex>', RS_VERT + '#include <shadowmap_vertex>');
+    sh.fragmentShader = RS_FRAG + sh.fragmentShader.replace('#include <lights_fragment_begin>', 'float lfRS = lfRoomShadow();\n' +
+      ShaderChunk.lights_fragment_begin.replace('? getShadow( spotShadowMap[ i ]', '? lfRS * getShadow( spotShadowMap[ i ]'));   // (the window's light: the only spot that casts)
+  };
+  m.customProgramCacheKey = () => key + '|roomshade';
+  return m;
+}
+const SHADOW_SIDE = { [FrontSide]: BackSide, [BackSide]: FrontSide, [DoubleSide]: DoubleSide };
+const GHOST = {};
+function ghost(m, depth) {            // stands in for a caster's material: depth, only its depth as the light sees it; else nothing but its shadow
+  const k = m.side + '|' + m.shadowSide + '|' + depth;
+  if (!GHOST[k]) GHOST[k] = depth ? new MeshBasicMaterial({ colorWrite: false, side: m.shadowSide != null ? m.shadowSide : SHADOW_SIDE[m.side] })
+    : Object.assign(new MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: m.side }), { shadowSide: m.shadowSide });
+  return GHOST[k];
+}
+function roomCasters() {              // the room's parts that cast (but props that move): taken off the light's shadow map, once for each build of the room
+  if (ROOM.version === rsVer) return;
+  rsVer = ROOM.version; rsCast = []; rsKey.fill(NaN);
+  ROOM.live.traverse(o => {
+    if (!o.isMesh || !o.castShadow) return;
+    for (let p = o; p; p = p.parent) if (p.userData.moves) return;
+    rsCast.push(o); o.castShadow = false;
+  });
+}
+function onlyCasters(f, depth, keep) {   // draws f() with only the room's casters in the scene (and keep), drawing nothing but (depth: their depth and) their shadows
+  const vis = [], mats = [];
+  for (const c of scene.children) if (c !== ROOM.group && c !== keep && !c.isLight && c !== sun.target && c.visible) { vis.push(c); c.visible = false; }
+  if (ROOM.bake.visible) { vis.push(ROOM.bake); ROOM.bake.visible = false; }
+  const cast = new Set(rsCast);
+  ROOM.live.traverse(o => { if ((o.isMesh || o.isPoints || o.isSprite) && o.visible && !cast.has(o)) { vis.push(o); o.visible = false; } });
+  for (const o of rsCast) { mats.push([o, o.material]); o.material = Array.isArray(o.material) ? o.material.map(m => ghost(m, depth)) : ghost(o.material, depth); }
+  try { f(); }
+  finally { for (const o of vis) o.visible = true; for (const [o, m] of mats) o.material = m; }
+}
+function roomShadows() {              // the room's shadows from where the light is now: drawn again only when it (or the room) has changed
+  roomCasters();
+  if (!rsCast.length || !sun.castShadow) { RS.on.value = 0; return; }
+  sun.shadow.updateMatrices(sun);
+  const P = sun.position, T = sun.target.position;
+  const k = [P.x, P.y, P.z, T.x, T.y, T.z, sun.angle];
+  if (k.every((v, i) => Math.abs(v - rsKey[i]) < 1e-3)) return;
+  rsKey.set(k);
+  const n = sun.shadow.mapSize.x;
+  if (!rsRT || rsRT.width !== n) {
+    if (rsRT) rsRT.dispose();
+    const d = new DepthTexture(n, n, UnsignedIntType); d.format = DepthFormat; d.compareFunction = LessEqualCompare; d.minFilter = d.magFilter = LinearFilter;
+    rsRT = new WebGLRenderTarget(n, n, { depthTexture: d }); RS.map.value = d; RS.size.value.set(n, n);
+  }
+  RS.mat.value.copy(sun.shadow.matrix);
+  const was = R.getRenderTarget(), au = R.shadowMap.autoUpdate, lv = ROOM.live.visible;
+  R.shadowMap.autoUpdate = false; ROOM.live.visible = true;
+  try { onlyCasters(() => { R.setRenderTarget(rsRT); R.clear(); R.render(scene, sun.shadow.camera); }, true); }
+  finally { R.setRenderTarget(was); R.shadowMap.autoUpdate = au; ROOM.live.visible = lv; }
+  RS.on.value = 1;
 }
 function roomShow(on) {               // a room already built, shown (its light on the scene) or put away (the painted rooms' light back)
   if (!ROOM || !ROOM.spec) return;
@@ -1173,16 +1261,28 @@ function roomBake(o) {                // the playfield's floor (W x H board unit
   bakeCam = bakeCam || new OrthographicCamera(-1, 1, 1, -1, 1, 3000);
   Object.assign(bakeCam, { left: -W / 2, right: W / 2, top: H / 2, bottom: -H / 2 }); bakeCam.updateProjectionMatrix();
   bakeCam.position.set(W / 2, 1500, H / 2); bakeCam.up.set(0, 0, -1); bakeCam.lookAt(W / 2, 0, H / 2); bakeCam.updateMatrixWorld();   // (its top row is the far end)
+  roomShadows();
   const was = scene.children.map(c => [c, c.visible]);
   for (const c of scene.children) if (c !== ROOM.group && !c.isLight && c !== sun.target) c.visible = false;
   ROOM.live.visible = false; ROOM.bake.visible = true;
-  const cv = R.domElement, pw = cv.width, ph = cv.height, out = document.createElement('canvas');
+  const cv = R.domElement, pw = cv.width, ph = cv.height, out = document.createElement('canvas'), ac = R.autoClear;
+  const sp = shade.position.clone(), ss = shade.scale.clone(), rs = RS.on.value;
   out.width = w; out.height = h;
+  RS.on.value = 0;                    // (the floor's own material takes no room shadows: they go on it as the shade draws them, below)
   try {
     R.setSize(w, h, false); R.render(scene, bakeCam);
+    // and the room's own shadows on it, drawn as the shadows on the playfield are (the shade over the floor), but only once
+    if (rsCast.length && sun.castShadow) {
+      ROOM.live.visible = true; shade.visible = true; shade.scale.set(W, H, 1); shade.position.set(W / 2, 0.05, H / 2);
+      for (const o of rsCast) o.castShadow = true;
+      R.autoClear = false;
+      try { onlyCasters(() => R.render(scene, bakeCam), false, shade); }
+      finally { for (const o of rsCast) o.castShadow = false; }
+    }
     out.getContext('2d').drawImage(cv, 0, 0);   // (read at once, before anything else draws into it)
   } finally {
-    R.setSize(pw, ph, false);
+    R.autoClear = ac; R.setSize(pw, ph, false); RS.on.value = rs;
+    shade.position.copy(sp); shade.scale.copy(ss);
     for (const [c, v] of was) c.visible = v;
     ROOM.live.visible = true; ROOM.bake.visible = false;
   }
@@ -1191,6 +1291,7 @@ function roomBake(o) {                // the playfield's floor (W x H board unit
 function roomInfo() {
   if (!ROOM) return null;
   return { on: roomOn, id: ROOM.spec && ROOM.spec.id, H: ROOM.H, stats: ROOM.stats(), errors: ROOM.errors.slice(), err: roomErr, made: ROOM.made.map(m => m.kind + ':' + (m.obj.name || '')),
+    shadows: { baked: rsCast.length, live: (() => { let n = 0; ROOM.live.traverse(o => { if (o.isMesh && o.castShadow) n++; }); return n; })(), map: RS.on.value === 1 },
     light: roomOn ? { sun: +sun.intensity.toFixed(2), hemi: +hemi.intensity.toFixed(2), exposure: R.toneMappingExposure, sunK: LIT.k.value } : null };
 }
 
@@ -1214,7 +1315,7 @@ function draw(f) {
   const fl = roomOn && f.light ? { x: 0, y: 0, w: f.light.board[0], h: f.light.board[1] } : f.floor;   // in the modular arena the room's own floor is round the playfield: its shadows fall on it
   floor.scale.set(fl.w, fl.h, 1); floor.position.set(fl.x + fl.w / 2, 0, fl.y + fl.h / 2);
   shade.scale.set(fl.w, fl.h, 1); shade.position.set(fl.x + fl.w / 2, 0.05, fl.y + fl.h / 2);
-  if (roomOn) { const t = lastDraw / 1000, dt = roomT ? Math.min(0.1, t - roomT) : 0; roomT = t; ROOM.update(t, dt, h / 2); }
+  if (roomOn) { const t = lastDraw / 1000, dt = roomT ? Math.min(0.1, t - roomT) : 0; roomT = t; ROOM.update(t, dt, h / 2); roomShadows(); }
   const stamp = (live.stamp = (live.stamp || 0) + 1);
   for (const t of f.things) {
     let I = live.get(t.key);

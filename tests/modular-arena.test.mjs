@@ -162,6 +162,25 @@ let painted;
   check('...with its props (the Meshy model among them), decals and banner, and nothing failed', r.info.stats.props === 5 && r.info.made.includes('prop:prop:meshy-lab-kit') && r.info.stats.decals === 4 && r.info.stats.banners === 1 && !r.info.errors.length, r.info);
   check('...within its draw budget on a phone', r.info.stats.calls <= r.budget, r.info.stats);
   check('...its playfield floor drawn once into the floor\'s picture (no per-frame upload)', Array.isArray(r.k.floor) && r.k.floor[0] > 400, r.k.floor);
+  // what a frame costs: the lamps' pools and the room's own shadows are drawn once, not every frame
+  const cost = await E(() => {
+    const d = LFArena3D.room.dbg, ROOM = d.ROOM, pool = ROOM.live.getObjectByName('pools'), field = ROOM.bake.getObjectByName('pools:field');
+    const u = pool && pool.material.uniforms, p = pool && pool.geometry.attributes.position.array, H = ROOM.H;
+    let covers = false;   // does the live frame of pools reach over the playfield anywhere (its rectangles' corners, board x/y)?
+    if (p) for (let k = 0; k < p.length; k += 12) { const xs = [p[k], p[k + 3]], ys = [p[k + 2], p[k + 8]]; if (Math.min(...xs) < 399 && Math.max(...xs) > 1 && Math.min(...ys) < H - 1 && Math.max(...ys) > 1) covers = true; }
+    return { pool: !!pool, field: !!field, looked: !!(u && u.uL && u.uL.value && !u.uP), covers, shadows: LFArena3D.room.info().shadows };
+  });
+  check('...the lamps\' pools worked out once into a picture: on the playfield in the floor\'s picture, round it a frame that leaves the playfield out', cost.pool && cost.field && cost.looked && !cost.covers, cost);
+  check('...the room\'s parts cast their shadows once into a map of their own, none into the light\'s shadow map each frame', cost.shadows.baked >= 10 && cost.shadows.live === 0 && cost.shadows.map, cost.shadows);
+  const shade = await E(() => {    // the room's shadow on the playfield's edge by the window's side is in the floor's picture
+    const lamp = LFArena3D.room.dbg.LIT.lamp.value, H = LF.H, k = 1;
+    const look = () => { const c = LFArena3D.room.bake({ W: 400, H, k, lamp: [lamp.x, lamp.z, lamp.y] }), g = c.getContext('2d');
+      const lum = (x0, x1) => { let s = 0, n = 0; for (let y = Math.round(H * 0.2); y < H * 0.8; y += 7) { const d = g.getImageData(x0, y, x1 - x0, 1).data; for (let i = 0; i < d.length; i += 4) { s += d[i] + d[i + 1] + d[i + 2]; n++; } } return s / n; };
+      return { edge: lum(3, 9), mid: lum(150, 250) }; };
+    const on = look(); LFArena3D.shadows = false; const off = look(); LFArena3D.shadows = true; look();
+    return { on, off };
+  });
+  check('...and the room\'s shadow is in the floor\'s picture: the playfield\'s edge under the window darker with shadows on, its middle the same', shade.on.edge < shade.off.edge - 15 && Math.abs(shade.on.mid - shade.off.mid) < 3, shade);
   const mine = await E(BATTLE);
   check('the board and the camera are exactly as in the painted lab', mine.H === painted.H && JSON.stringify(mine.cam) === JSON.stringify(painted.cam), [mine.H, painted.H, mine.cam, painted.cam]);
   check('a battle played the same way ends exactly the same way in either arena', mine.state === painted.state, mine.state === painted.state ? '' : 'state differs');
@@ -170,6 +189,8 @@ let painted;
   check('another floor and lighting swap in, the floor\'s picture made again, the board unchanged', s.k.built && !s.k.err && s.k.id === 'night-shift' && s.k.floorKey !== before && /hex-epoxy/.test(s.k.floorKey) && s.H === painted.H, s);
   check('...the night lighting set (dimmer key light, no window patches)', s.light.sun < 2 && s.light.sunK === 0, s.light);
   check('...and its animated beacons turning', s.stats.animated === 2, s.stats);
+  const mv = await E(() => { LF.step(0.1); const sh = LFArena3D.room.info().shadows; let moving = 0; LFArena3D.room.dbg.ROOM.live.traverse(o => { if (o.userData.moves) moving++; }); return { sh, moving }; });
+  check('...props that move keep casting their shadows live, the rest of the room once', mv.moving === 2 && mv.sh.live > 0 && mv.sh.baked > 0, mv);
   const bad = await E(() => LF.arenaSet({ theme: 'lab', props: [{ asset: 'chem-drum', at: [200, 300], from: 'far' }, { asset: 'gas-cylinders', slot: 'side-l1' }] }).then(k => ({ built: k.built, err: k.err, props: LFArena3D.room.info().stats.props })));
   check('a config with a prop on the playfield builds without it, saying why', bad.built && /stands on the playfield/.test(bad.err) && bad.props === 1, bad);
   // the same arena, saved as this device's home: back after a reload
