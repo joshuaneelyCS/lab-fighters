@@ -15,8 +15,9 @@
 //   LFArena3D.draw(frame)             frame: {cam (js/camera.js, a perspective one), px: [w, h] canvas pixels,
 //                                       floor: {cv, x, y, w, h} the floor's picture and the board rect it covers,
 //                                       bg: {cv, key} or null, a picture behind it all (the chamber), things: [thing, ...],
-//                                       light: {lamp: [x, y, z up] where the window's light comes from (board units), board: [W, H]}}
-//   LFArena3D.lightMask(img)          the map of the sunny patches on the board's floor (white in full sun), once
+//                                       light: {lamp: [x, y, z up] where the window's light comes from (board units), board: [W, H]},
+//                                       mood: [r, g, b, k] or null: the club's lights, the colour the models are lit toward (k of the way)}
+//   LFArena3D.lightMask(img)          the map of the sunny patches on the board's floor (white in full sun), once for each room
 //   thing: {key (anything, the same object each frame), m: model name, x, y, z, yaw (radians, clockwise seen from above, 0 = facing
 //           up the board), pitch (its front tipped up), roll (leaning to its right), s: scale (board units per model unit) or
 //           sc: [sx, sy, sz] (across, up, front to back), pose: the rig's own (the cannon's: build, its parts as it builds itself up,
@@ -34,7 +35,7 @@
 //   skeleton and look, once LFArena3D.figure has it): x, y where it stands, z how high (the dais's top), yaw (0: facing up the
 //   board), s: board units per robot unit (it is 50 tall), bones: LFAvatar.bones(pose), glow (its visor), tint: [r, g, b] its
 //   visor's colour or null, suit: {col, fin} or null (LFAvatar.suit), rim: [r, g, b] the light round its edge, flash 0-1.
-//   The DJ in the top right corner (index.html places him): a djdesk (his booth: x, y, yaw, s as the bot's, sec, b, k, e, sc, col: see MADE.djdesk), a speaker
+//   The DJ in the top right corner (index.html places him): a djdesk (his booth: x, y, yaw, s as the bot's, sec, b, k, e, sc, col, wing: see MADE.djdesk), a speaker
 //   (x, y, yaw, s, k, col) and phones (the headphones on a bot: its x, y, z, yaw, s and bones, head: its head bone's index, col, k).
 import {
   WebGLRenderer, Scene, Camera, Object3D, Box3, Mesh, PlaneGeometry, MeshBasicMaterial, ShadowMaterial, CanvasTexture,
@@ -108,7 +109,7 @@ const scene = new Scene(), eye = new Camera();
 eye.matrixAutoUpdate = false; eye.matrixWorldAutoUpdate = false;
 const tpl = {};                       // name: {root, rig}
 const live = new Map();               // thing.key: an instance in the scene
-let floor = null, shade = null, sun = null, rigs = {};
+let floor = null, shade = null, sun = null, hemi = null, HEMI0 = null, SUN0 = null, moodOn = false, rigs = {};
 
 function texFor(cv, old) {            // a canvas as a texture, made again only when it changes size
   if (old && old.image === cv && old.w === cv.width && old.h === cv.height) { old.needsUpdate = true; return old; }
@@ -135,8 +136,9 @@ function build() {
   };
   shade.material.customProgramCacheKey = () => 'shade|sunlit';
   scene.add(floor, shade);
-  scene.add(new HemisphereLight(0xf2f7ff, 0x8a8078, 0.72));   // less flat fill and a stronger sun than the first look: each model's shape reads, its colour stays deep
-  sun = new SpotLight(0xfff6ea, 2.3, 0, 1, 0, 0);   // the window's light (decay 0: as bright all over the board as a sun)
+  hemi = new HemisphereLight(0xf2f7ff, 0x8a8078, 0.72); HEMI0 = hemi.color.clone();   // less flat fill and a stronger sun than the first look: each model's shape reads, its colour stays deep
+  scene.add(hemi);
+  sun = new SpotLight(0xfff6ea, 2.3, 0, 1, 0, 0); SUN0 = sun.color.clone();   // the window's light (decay 0: as bright all over the board as a sun)
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.near = 100; sun.shadow.camera.far = 3000;
@@ -615,7 +617,8 @@ const BOT = {
 // the robot's own units (scaled with him by s), so his hands land on the records and the mixer: he stands DESK.dj behind its
 // middle. It faces down the board (+z, toward the player). What the game says each frame: sec, where the song is (seconds);
 // b, beats since its first bar; k, how hard the kick is now (0-1); e, how loud the music is round now (0-1); sc, how far his
-// hand has pushed the record on his scratching deck (radians); col: [r, g, b], the song's colour (the record labels, the lights).
+// hand has pushed the record on his scratching deck (radians); col: [r, g, b], the song's colour (the record labels, the lights);
+// wing: how far the desk reaches out past each deck (robot units; the club's booth, with a laptop on its right wing at 8 or more).
 const DESK = { w: 44, d: 12.7, top: 17, dj: 12.85, deck: 10.5, dz: -0.35, pr: 5.5 };
 const srgb = (r, g, b) => new Color().setRGB(r, g, b, SRGBColorSpace);
 const neonCol = (m, c, k) => m.color.setRGB(c[0], c[1], c[2], SRGBColorSpace).multiplyScalar(k);
@@ -679,6 +682,28 @@ MADE.djdesk = {
       U.led.push(add(new Mesh(new BoxGeometry(0.75, 0.3, 0.6), m), kx, D.top + 1.5, D.dz + 3.4 - i * 0.85, false));
     }
     U.fader = add(new Mesh(new BoxGeometry(1.8, 0.9, 1), knob), 0, D.top + 1.85, D.dz + 4.6, false);
+    U.wings = [];                      // the desk carried out past the decks on each side (the club's booth: t.wing robot units each side; none in the lab)
+    for (const sd of [-1, 1]) {
+      const w = new Group(); w.position.x = sd * D.w / 2; w.visible = false; grp.add(w);   // scaled along x by how far it reaches
+      const parts = [[new BoxGeometry(1, h, D.d), body, h / 2, 0, true], [new BoxGeometry(1, 1.4, D.d + 1.4), plate, D.top - 0.7, 0, true],
+        [new BoxGeometry(1, 0.9, 0.5), neon, h - 1.4, D.d / 2 + 0.26], [new BoxGeometry(1, 0.7, 0.5), cyan, 1.6, D.d / 2 + 0.26]];
+      for (const [g, m, y, z, sh] of parts) { const o = new Mesh(g, m); o.position.set(sd * 0.5, y, z); o.receiveShadow = true; if (sh) o.castShadow = true; w.add(o); }
+      U.wings.push(w);
+    }
+    {                                  // a laptop on the right wing, its screen to the crowd, a level meter jumping on it
+      const lap = new Group(); lap.visible = false; grp.add(lap); U.lap = lap;
+      const shell = new MeshStandardMaterial({ color: srgb(0.16, 0.17, 0.2), metalness: 0.7, roughness: 0.3 });
+      const base = new Mesh(new BoxGeometry(8, 0.5, 5.6), shell); base.position.set(0, D.top + 0.25, 0.3); lap.add(base);
+      const lid = new Group(); lid.position.set(0, D.top + 0.5, -2.4); lid.rotation.x = -0.32; lap.add(lid);
+      const scr = new Mesh(new BoxGeometry(8, 5.4, 0.35), shell); scr.position.set(0, 2.7, 0); scr.castShadow = true; lid.add(scr);
+      const glowM = new MeshBasicMaterial({ color: srgb(0.04, 0.07, 0.16), toneMapped: false });
+      const face = new Mesh(new PlaneGeometry(7.2, 4.6), glowM); face.position.set(0, 2.75, 0.19); lid.add(face);
+      U.lapBars = [];
+      for (let i = 0; i < 9; i++) {
+        const m = new MeshBasicMaterial({ color: new Color().setHSL(0.5 + i / 8 * 0.35, 1, 0.6, SRGBColorSpace), toneMapped: false });
+        const bar = new Mesh(new PlaneGeometry(0.55, 1), m); bar.position.set(-3.1 + i * 0.775, 1.0, 0.2); lid.add(bar); U.lapBars.push(bar);
+      }
+    }
     const glass = new MeshStandardMaterial({ color: srgb(0.45, 1, 0.2), emissive: srgb(0.35, 1, 0.1), emissiveIntensity: 0.6, transparent: true, opacity: 0.82, roughness: 0.08, metalness: 0 });
     U.flask = add(new Mesh(new CylinderGeometry(0.9, 3, 5, 16), glass), -D.w / 2 + 3.2, D.top + 2.5, -3.2, false);   // a glowing flask on the corner: it's a lab
     add(new Mesh(new CylinderGeometry(0.85, 0.9, 2.4, 12), glass), -D.w / 2 + 3.2, D.top + 6.2, -3.2, false);
@@ -696,6 +721,13 @@ MADE.djdesk = {
     U.fader.position.x = 2.3 * Math.sin(b * Math.PI / 8);
     neonCol(U.neon, c, 0.75 + 0.8 * k);
     U.glass.emissiveIntensity = 0.45 + 0.6 * k;
+    const wg = t.wing || 0;
+    for (const w of U.wings) { w.visible = wg > 0; if (wg > 0) w.scale.x = wg; }
+    U.lap.visible = wg >= 8;
+    if (wg >= 8) {
+      U.lap.position.x = DESK.w / 2 + wg * 0.55;
+      U.lapBars.forEach((m, i) => { const v = Math.max(0.1, Math.min(1, e * (0.55 + 0.45 * Math.sin(b * 2.7 + i * 1.3)) + k * 0.3)); m.scale.y = 0.4 + v * 3.6; m.position.y = 0.5 + m.scale.y / 2; });
+    }
     const lm = U.recs[0].children[1].material; lm.color.setRGB(c[0], c[1], c[2], SRGBColorSpace); lm.emissive.setRGB(c[0], c[1], c[2], SRGBColorSpace);
   },
 };
@@ -874,11 +906,16 @@ function lamp(fl) {                   // the window's light where LIT.lamp has i
   sun.position.copy(L); sun.target.position.copy(mid); sun.angle = Math.min(1.45, a + 0.04);
   sun.target.updateMatrixWorld(); sun.updateMatrixWorld();
 }
-function lightMask(img) {            // the map of the sunny patches on the floor (an image or canvas, white in full sun), once
-  const t = new Texture(img); t.flipY = false; t.colorSpace = NoColorSpace;   // (its first row is the far end: uv 0, 0 its top left)
-  t.minFilter = t.magFilter = LinearFilter; t.generateMipmaps = false;
-  t.wrapS = t.wrapT = ClampToEdgeWrapping; t.needsUpdate = true;
-  if (R) R.initTexture(t);
+const MASKS = new Map();
+function lightMask(img) {            // the map of the sunny patches on the floor (an image or canvas, white in full sun), once for each room
+  let t = MASKS.get(img);
+  if (!t) {
+    t = new Texture(img); t.flipY = false; t.colorSpace = NoColorSpace;   // (its first row is the far end: uv 0, 0 its top left)
+    t.minFilter = t.magFilter = LinearFilter; t.generateMipmaps = false;
+    t.wrapS = t.wrapT = ClampToEdgeWrapping; t.needsUpdate = true;
+    if (R) R.initTexture(t);
+    MASKS.set(img, t);
+  }
   LIT.mask.value = t;
 }
 
@@ -890,6 +927,8 @@ function draw(f) {
   aim(f.cam);
   if (f.light) { const l = f.light; LIT.lamp.value.set(l.lamp[0], l.lamp[2], l.lamp[1]); LIT.board.value.set(l.board[0], l.board[1]); }
   lamp(f.floor);
+  if (f.mood) { const m = f.mood; _c.setRGB(m[0], m[1], m[2], SRGBColorSpace); hemi.color.copy(HEMI0).lerp(_c, m[3]); sun.color.copy(SUN0).lerp(_c, m[3] * 0.6); moodOn = true; }   // the club's lights on the models
+  else if (moodOn) { hemi.color.copy(HEMI0); sun.color.copy(SUN0); moodOn = false; }
   lastDraw = performance.now();
   TIME.value = lastDraw / 1000;
   EDGE_RES.value.set(w, h, 0); EDGE_PX.value = 1.4 * (cvs.clientWidth ? w / cvs.clientWidth : 1);   // about 1.4 points wide

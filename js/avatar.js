@@ -291,6 +291,40 @@ window.LFAvatar = (() => {
     return Object.assign(base, h, {glow: Math.max(base.glow, h.glow || 0)});
   }
 
+  // the crowd on the club's stage (index.html), going wild to the song behind the railing: since, beats since its drop (negative
+  // in its intro); e, how loud it is round now (0-1); i, which of them (each has its own order of moves and is a little off the
+  // beat from the next). In the intro they nod along, some clapping. On the drop they all jump with both arms up; then every two
+  // bars each moves on to its next: jumping with both fists high, one fist pumped on every beat, both arms swung side to side
+  // over their heads, clapping over their heads, bouncing hard with hands on hips. Knees always bounce on the beat.
+  const CHEER = ['jump', 'pump', 'wave', 'clap', 'pump', 'bounce', 'wave', 'jump'];
+  function cheerHands(mode, b, ph, E, i) {
+    const hit = Math.exp(-ph * 5), air = S(PI * ph), side = i % 2 ? -1 : 1;
+    switch (mode) {
+      case 'jump': return Object.assign({z: 4.6 * E * air ** 0.8, drop: 1.7 * E * (1 - air)}, both({o: 7.6, f: 3, u: 30.5 + 3.5 * air, po: 1, pf: 0.2, pu: -0.8}));
+      case 'pump': { const k = side > 0 ? 'r' : 'l';
+        return Object.assign(both({o: 9.4, f: 0.6, u: 15.8, po: 1, pf: 0.15, pu: 0.1}, side > 0 ? 'l' : 'r'), both({o: 7.4, f: 3.6, u: 26.5 + 7 * hit * E, po: 1, pf: 0.2, pu: -0.8}, k), {cs: 0.1 * side * hit}); }
+      case 'wave': { const w = S(b * PI / 2 + i);   // over two beats: both arms to one side, then the other
+        return {lo: 8.8 + 4.2 * w, lf: 2.5, lu: 31.5 - 1.5 * w, lpo: 1, lpf: 0, lpu: -1, ro: 8.8 - 4.2 * w, rf: 2.5, ru: 31.5 + 1.5 * w, rpo: 1, rpf: 0, rpu: -1, cs: -0.14 * w, hs: 0.05 * w}; }
+      case 'clap': { const c = Math.max(0, Math.cos(ph * PI * 2)) ** 3;   // the hands meet on the beat
+        return both({o: 1.6 + 4.6 * (1 - c), f: 5.2, u: 29 + 1.2 * c, po: 1, pf: -0.3, pu: -1, tw: 0.9}); }
+      case 'bounce': return Object.assign({drop: 2.4 * E * (0.5 + 0.5 * Math.cos(ph * PI * 2)), nb: 0.22 * hit}, both({o: 9.4, f: 0.6, u: 15.8, po: 1, pf: 0.15, pu: 0.1}));
+      case 'nodclap': { const c = Math.max(0, Math.cos(ph * PI * 2)) ** 3; return both({o: 1.4 + 4 * (1 - c), f: 7.5, u: 20.5, po: 1, pf: -0.35, pu: -1, tw: 0.9}); }
+      default: return {lo: 10.6, lf: 1.6, lu: 16.4, ro: 10.6, rf: 1.6, ru: 16.4};   // 'nod': arms loose, just the head
+    }
+  }
+  function cheer(since, e = 0.8, i = 0) {
+    const E = since < 0 ? 0.4 : 0.6 + 0.4 * Math.max(0, Math.min(1, e)), b = since - ((i * 0.37) % 1) * 0.16, ph = b - Math.floor(b);
+    const down = 0.5 + 0.5 * Math.cos(b * PI * 2), sway = S(b * PI / 2 + i * 1.7);
+    const base = {drop: 0.3 + 1.1 * E * down, cb: 0.04, nb: 0.16 * E * down - 0.12, sx: 0.6 * E * sway, hs: 0.05 * sway, ct: 0.16 * S(b * PI / 4 + i * 1.3),
+      nt: 0.28 * S(b * PI / 8 + i * 2.1), ns: 0.05 * sway, Fo: 1.5, Go: 1.5, Fy: 0.25, Gy: 0.25, glow: 0.2 + 0.45 * E * Math.exp(-ph * 5)};
+    const sec = Math.floor(since / 8), u = since - sec * 8, mode = s => s < 0 ? (i % 2 ? 'nodclap' : 'nod') : s === 0 ? 'jump' : CHEER[(s + i * 3) % CHEER.length];
+    let h = cheerHands(mode(sec), b, ph, E, i);
+    if (u > 7.5 && mode(sec + 1) !== mode(sec)) h = mix(h, cheerHands(mode(sec + 1), b, ph, E, i), EASE.io((u - 7.5) / 0.5));   // into the next over the last half beat
+    const o = Object.assign({}, base, h);
+    if (h.drop != null) o.drop = Math.max(base.drop * 0.5, h.drop);   // (a jump's own crouch and lift)
+    return o;
+  }
+
   // ---------- the mesh ----------
   let unpacked = null;
   function load() {
@@ -523,6 +557,6 @@ void main() {
     const S = (window.LF_CONFIG && LF_CONFIG.skins) || [], i = S.findIndex(s => s.id === id);
     return i > 0 ? {col: rgb(S[i].col) || [1, 1, 1], fin: FIN[S[i].finish] || 0} : null;
   }
-  return {ok, load, stage, pose, bones, dj, headBone: BI.head, rgb, orbit, play, place, suit, SUIT, FS, CELEBRATIONS, MOVES: Object.keys(MOVES), DEF, EASE,
+  return {ok, load, stage, pose, bones, dj, cheer, headBone: BI.head, rgb, orbit, play, place, suit, SUIT, FS, CELEBRATIONS, MOVES: Object.keys(MOVES), DEF, EASE,
     has: id => CELEBRATIONS.some(c => c.id === id), pick: () => CELEBRATIONS[Math.floor(Math.random() * CELEBRATIONS.length)].id};
 })();
