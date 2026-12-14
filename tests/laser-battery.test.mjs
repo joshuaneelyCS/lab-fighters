@@ -77,7 +77,7 @@ const E = (page, fn, arg) => page.evaluate(fn, arg);
     return { max: c.max, hp: Math.round(c.hp * 10) / 10, mid: Math.round(mid), drain: K.drain, fired, end: G.log.find(e => e.type === 'beamend'), dealt: hp0 - G.b.hp }; });
   check('a battery holds its charge as health: 150 at level 1', one.max === 150, one);
   check('one shot drains 50 of it, over the beam (only about a quarter of that by halfway, as the beam ramps up)', one.drain === 50 && one.fired && one.hp === 100 && one.mid > 130 && one.mid < 145 && one.end && one.end.drew === 50 && !one.end.cut, one);
-  check('...and the shot does its full damage (90)', one.dealt === 90, one);
+  check('...and the shot does its full damage (90; doubled, as it burns into their robot in the middle)', one.dealt === 2 * 90, one);
   const three = await E(t.page, () => { const G = LF.G, H = LF.H, K = LF.CARDS.laser, c = G.cells[0], shot = () => { free('p'); LF.laser('p', 200, H * 0.74); LF.aim('p', 1, 0); LF.step(K.charge + K.beam + 0.3); };   // out the side: the match goes on
     shot(); const after2 = Math.round(c.hp); shot();
     const out = G.log.find(e => e.type === 'cellout'), text = G.texts.map(x => x.s); free('p'); const ok = LF.laser('p', 200, H * 0.74);
@@ -91,7 +91,7 @@ const E = (page, fn, arg) => page.evaluate(fn, arg);
     while (G.lasers.length && t < 8) { LF.step(1 / 30); t += 1 / 30; }
     return { t: +t.toFixed(2), beam: K.beam, end: G.log.find(e => e.type === 'beamend'), dealt: hp0 - G.b.hp, cells: G.cells.length }; });
   check('a battery with 25 left: the beam goes out early, as the battery runs dry', low.end && low.end.cut && low.t < low.beam - 0.2 && low.cells === 0, low);
-  check('...having done only what that charge paid for (half its damage, 45)', Math.abs(low.dealt - 45) <= 2, low);
+  check('...having done only what that charge paid for (half its damage, 45; doubled on their robot)', Math.abs(low.dealt - 2 * 45) <= 3, low);
 
   await fresh();
   const lv4 = await E(t.page, () => { LF.G.p.lv.battery = 4; LF.battery('p', 200, LF.H * 0.8); const c = LF.G.cells[0]; return { max: c.max, hp: c.hp }; });

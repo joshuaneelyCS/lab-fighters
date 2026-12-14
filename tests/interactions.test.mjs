@@ -177,7 +177,7 @@ if (want(2)) {
     return { cell: G.cells.includes(o), out: G.log.filter(e => e.type === 'cellout').map(e => e.how), ch, crack: G.log.filter(e => e.type === 'crack').length, left, on, hurt: hp0 - G.b.hp, hit: hit && hit.dmg, text };
   });
   check('a star that empties their battery (30 left): the battery is gone ("Empty")', !empty.cell && empty.out.join() === 'hit' && empty.ch && empty.ch.out && empty.text.includes('Empty'), empty);
-  check('...and the star flies on with the health it had left (20), as through a wall, and hits them', empty.on && empty.left === 20 && empty.crack === 0 && empty.hit === 50 && empty.hurt === 50, empty);
+  check('...and the star flies on with the health it had left (20), as through a wall, and hits them (up the middle, into their robot: double)', empty.on && empty.left === 20 && empty.crack === 0 && empty.hit === 100 && empty.hurt === 100, empty);
   await fresh(t);
   const bombOut = await E(t.page, () => {
     const G = LF.G, H = LF.H; free('b'); LF.battery('b', 200, H * 0.4); const o = G.cells[0]; o.hp = 15; free('p'); LF.ball('p', 200, H * 0.62, 0, -1);
