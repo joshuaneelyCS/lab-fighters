@@ -50,6 +50,11 @@ async function open(ob, viewport = { width: 390, height: 844 }, query = '') {
   return { context, page, cdp, errors };
 }
 const E = (page, fn, arg) => page.evaluate(fn, arg);
+async function forgeThrough(t) {   // the new-card event Craft Construct opens over the Lab: tap through it like a player, until it has gone back into the panel
+  await t.page.waitForFunction(() => LF.forge.F.on, null, { timeout: 2000 });
+  for (let i = 0; i < 8 && await E(t.page, () => LF.forge.F.on && !LF.forge.F.closing); i++) { await t.page.touchscreen.tap(195, 300); await sleep(450); }
+  await t.page.waitForFunction(() => !LF.forge.F.on, null, { timeout: 3000 }); await sleep(300);
+}
 // an element with a 3D model (ATOMS) is drawn as its picture with its symbol on a chip; one without, as a tile with its atomic number
 const rect = (page, sel) => E(page, s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, cx: r.left + r.width / 2, cy: r.top + r.height / 2 }; }, sel);
 async function tap(t, sel) {   // like a player: scroll it into view first if something covers it or it's off screen
@@ -331,9 +336,9 @@ if (want(3)) {
   check('blueprint panel: bottom left, each atom it takes as have/need (Carbon 4/4, Hydrogen 8/6), beside Craft Construct', bp.lv === 'Blueprint' && bpArt && JSON.stringify(bp.rows) === '[["C","4/4","Carbon"],["H","8/6","Hydrogen"]]' && bp.short.length === 0 && bp.make === 'Craft Construct' && bp.needR.r <= bp.makeR.l && bp.needR.l - bp.box.l < 40 && bp.needR.b <= bp.box.b && !bp.up && !bp.bar && bp.stats.length > 0, bp);
   await shot(t, '04-panel-blueprint');
   await tap(t, '#dpMake'); await sleep(600);
-  const mk = await E(t.page, () => ({ dissolve: !!document.querySelector('#dpArt .hx.dissolve'), own: LF.ob.own.ball, mats: [LF.ob.mats.C, LF.ob.mats.H], cell: document.querySelector('.hcell[data-k="ball"]').className }));
-  check('Craft Construct: blueprint overlay dissolves, construct is yours at once', mk.dissolve && mk.own === 1 && mk.mats.join() === '0,2' && /s-own/.test(mk.cell), mk);
-  await sleep(900);
+  const mk = await E(t.page, () => ({ forge: LF.forge.F.on && !document.getElementById('forge').hidden, card: !!document.querySelector('#fgStage .fg-card .hx'), art: document.getElementById('dpArt').classList.contains('hide'), own: LF.ob.own.ball, mats: [LF.ob.mats.C, LF.ob.mats.H], cell: document.querySelector('.hcell[data-k="ball"]').className }));
+  check('Craft Construct: the new card is made over the Lab (its blueprint lifted out of the panel), and is yours at once', mk.forge && mk.card && mk.art && mk.own === 1 && mk.mats.join() === '0,2' && /s-own/.test(mk.cell), mk);
+  await forgeThrough(t);
   const mk2 = await panelInfo(t.page);
   check('…then the panel turns into the owned view (Level 1, copies 0/2, Upgrade 50 and the atoms short)', mk2.lv === 'Level 1' && mk2.bar && mk2.bar.t === '0/2' && mk2.up && mk2.up.t === 'Upgrade 50' && mk2.up.off && /Needs 8 more C and 10 more H/.test(mk2.foot) && !mk2.qty, mk2);
   await shot(t, '04b-panel-made');
@@ -362,7 +367,7 @@ if (want(4)) {
   await tap(t, '#dpX'); await sleep(450);
   await tap(t, '.hcell[data-k="hand"] .hex'); await sleep(450);
   check('the guided blueprint\'s button pulses', await E(t.page, () => document.getElementById('dpMake').classList.contains('pulse')));
-  await tap(t, '#dpMake'); await sleep(1500);
+  await tap(t, '#dpMake'); await forgeThrough(t);
   const hd = await E(t.page, () => ({ own: LF.ob.own.hand, step: LF.ob.step, toast: document.getElementById('toast').textContent, homeDot: !document.getElementById('nvHome').hidden }));
   check('manufacturing the Rubber Hand moves training on to game 3', hd.own === 1 && hd.step === 'hand' && /Training game 3/.test(hd.toast) && hd.homeDot, hd);
   await tap(t, '.nv[data-go="home"]'); await sleep(400);
@@ -396,7 +401,7 @@ if (want(5)) {
   const gk = await E(t.page, () => document.querySelector('.hcell.guide')?.dataset.k);
   check('the guide moves to the crawler', gk === 'crawler', gk);
   await tap(t, '.hcell[data-k="crawler"] .hex'); await sleep(450);
-  await tap(t, '#dpMake'); await sleep(1500);
+  await tap(t, '#dpMake'); await forgeThrough(t);
   const s3 = await E(t.page, () => ({ step: LF.ob.step, own: LF.ob.own.crawler, mats: LF.ob.mats }));
   check('Acid Crawler made: game 2\'s lesson is next', s3.step === 'crawl' && s3.own === 1 && s3.mats.H === 0 && s3.mats.F === 0, s3);
   await tap(t, '.nv[data-go="home"]'); await sleep(400);

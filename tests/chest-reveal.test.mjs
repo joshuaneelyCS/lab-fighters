@@ -59,26 +59,29 @@ const state = page => page.evaluate(() => { const K = LF.kit.K, p = K.pose; retu
   check('it stays shut until the burst', seen['05-straining'].frame === 0);
   check('the lid falls open at the burst', seen['07-open'].frame >= 5, 'frame ' + seen['07-open'].frame);
   check('sparkles fly', seen['06-burst'].parts > 60, 'particles ' + seen['06-burst'].parts);
-  // the loot, one reward at a time: step through the first two beats, a frame at a time, watching what is out
+  // the loot, one reward at a time: step through the first beats, a frame at a time, watching what is out and what is on the stage
   const beat = await page.evaluate(() => {
-    const K = LF.kit.K, out = [], counts = [], left = [], first = [...document.querySelectorAll('#kitLoot .loot')].findIndex(c => c.classList.contains('drop'));   // the first atom (a training chest's coins come out before it)
-    let prev = 0, jump = 0;
-    for (let f = 0; f < 180; f++) {   // three seconds
+    const K = LF.kit.K, S = K.seq, all = document.querySelectorAll('#kitLoot .loot').length, out = [], counts = [], left = [], first = [...document.querySelectorAll('#kitLoot .loot')].findIndex(c => c.classList.contains('drop'));   // the first atom (a training chest's credits come out before it)
+    let prev = 0, jump = 0, most = 0, big = 0;
+    for (let f = 0; f < 240; f++) {   // four seconds
       LF.kit.step(1 / 60);
-      const on = document.querySelectorAll('#kitLoot .loot.on').length;
-      if (on - prev > 1) jump++;
-      if (on > prev) out.push(+K.t.toFixed(2));
-      prev = on;
-      const c = K.seq.fly.find(o => o.i === first);   // the first atom, until it is home
-      if (c) counts.push(c.q.textContent);
-      left.push(K.seq.q.length);
+      const n = all - S.q.length;   // how many have come out of the case so far
+      if (n - prev > 1) jump++;
+      if (n > prev) out.push(+K.t.toFixed(2));
+      prev = n;
+      most = Math.max(most, S.fly.filter(o => o.landed && !o.to).length);   // standing on the stage at once
+      const c = S.fly.find(o => o.i === first);
+      if (c && c.landed) { counts.push(c.qt.textContent); big = Math.max(big, c.p.getBoundingClientRect().width / c.c.querySelector('.spot').getBoundingClientRect().width); }
+      const e = document.getElementById('kitLeft'); if (!e.hidden) left.push(+e.textContent);
     }
-    return { out, jump, counts: [...new Set(counts)], left: [...new Set(left)], hidden: document.querySelectorAll('#kitLoot .loot:not(.on)').length };
+    return { out, jump, most, big: +big.toFixed(2), counts: [...new Set(counts)], left: [...new Set(left)], hidden: document.querySelectorAll('#kitLoot .loot:not(.on)').length };
   });
   check('the rewards come out one at a time', beat.jump === 0 && beat.out.length >= 2 && beat.out.every((x, k) => k === 0 || x - beat.out[k - 1] >= 0.8), JSON.stringify(beat.out));
+  check('one stands on the stage at a time', beat.most === 1, 'at most ' + beat.most);
+  check('centre stage, it is big (far bigger than its place in the tray)', beat.big > 2.5, '×' + beat.big);
   check('the rest wait in the case meanwhile', beat.hidden > 0, beat.hidden + ' still inside');
   check('the first atom\'s amount counts up', beat.counts.length >= 2 && beat.counts.at(-1) === '×2', JSON.stringify(beat.counts));
-  check('the badge on the case counts down', beat.left.length >= 2 && beat.left[0] > beat.left.at(-1), JSON.stringify(beat.left));
+  check('a graffiti number by the case counts down what is left in it (no badge)', beat.left.length >= 2 && beat.left[0] > beat.left.at(-1) && await page.evaluate(() => document.getElementById('kitLeft').classList.contains('gfx')), JSON.stringify(beat.left));
   await shot(page, '08-one-reward');
   // the rest in real time
   await page.evaluate(() => { LF.kit.K.last = performance.now(); LF.kit.K.hold = false; });
@@ -88,10 +91,13 @@ const state = page => page.evaluate(() => { const K = LF.kit.K, p = K.pose; retu
   await page.waitForTimeout(500);
   const end = await state(page);
   check('every card came out of the case', end.cards > 0 && end.landed === end.cards, `${end.landed}/${end.cards}`);
-  const seq = await page.evaluate(() => LF.kit.K.seq.done.map(o => ({ bp: o.bp, i: o.i, hold: +(o.hEnd - o.t0).toFixed(2), t0: +o.t0.toFixed(2), home: !o.c.style.transform })));
+  const seq = await page.evaluate(() => LF.kit.K.seq.done.map(o => ({ bp: o.bp, i: o.i, hold: +(o.hEnd - o.t0).toFixed(2), t0: +o.t0.toFixed(2), home: !o.c.style.transform && !o.root.isConnected })));
   check('each in turn, in order', seq.length === end.cards && seq.every((o, k) => o.i === k && (k === 0 || o.t0 > seq[k - 1].t0 + 0.5)), JSON.stringify(seq.map(o => o.t0)));
   check('the blueprint comes last and holds longest', seq.at(-1).bp && seq.at(-1).hold > Math.max(...seq.slice(0, -1).map(o => o.hold)), JSON.stringify(seq.map(o => o.hold)));
-  check('every card ends in its place', seq.every(o => o.home));
+  check('every card ends in its place, and the stage is empty', seq.every(o => o.home) && await page.evaluate(() => !document.querySelector('#kitStage .kst')));
+  await page.waitForFunction(() => ![...document.getElementById('kitLoot').children].some(c => c.getAnimations().some(a => !(a instanceof CSSAnimation) && a.playState === 'running')), null, { timeout: 2500 }).catch(() => {});
+  const sum = await page.evaluate(() => { const L = document.getElementById('kitLoot'); return { sum: L.classList.contains('sum'), stage: document.getElementById('kit').classList.contains('stage'), still: [...L.children].some(c => c.getAnimations().some(a => !(a instanceof CSSAnimation) && a.playState === 'running')), left: document.getElementById('kitLeft').hidden }; });
+  check('the tray has grown into the summary, settled, and the count by the case is gone', sum.sum && !sum.stage && !sum.still && sum.left, JSON.stringify(sum));
   check('the chest\'s blueprint is among them', await page.evaluate(() => !!document.querySelector('#kitLoot .loot.bp')));
   check('the title and the Collect button show', await page.evaluate(() => document.getElementById('kitT').textContent === 'Chest opened!' && !document.getElementById('kitGo').hidden));
   await shot(page, '09-collect');
@@ -112,18 +118,21 @@ const state = page => page.evaluate(() => { const K = LF.kit.K, p = K.pose; retu
   await page.tap('#kit', { position: { x: 180, y: 300 } });
   const t1 = await page.evaluate(() => LF.kit.K.t);
   check('a tap skips to the burst', t1 >= LF_KT_POP() - 0.1 && t1 < 2.9, 't ' + t1.toFixed(2));
-  await page.waitForFunction(() => document.querySelectorAll('#kitLoot .loot.on').length > 0, null, { timeout: 4000 });
+  await page.waitForFunction(() => LF.kit.K.seq.started, null, { timeout: 4000 });
   await page.evaluate(() => { LF.kit.K.hold = true; });   // time stands still: only taps move it on
   const all = await page.evaluate(() => document.querySelectorAll('#kitLoot .loot').length);
-  const ons = [await page.evaluate(() => document.querySelectorAll('#kitLoot .loot.on').length)];
-  for (let k = 0; k < all; k++) {
+  const outs = [], stage = [];
+  const look = () => page.evaluate(() => { const S = LF.kit.K.seq; return { out: document.querySelectorAll('#kitLoot .loot').length - S.q.length, landed: S.fly.filter(o => o.landed && !o.to).length }; });
+  for (let k = 0; k < all * 2 + 2; k++) {
+    const o = await look(); outs.push(o.out); stage.push(o.landed);
     await page.tap('#kit', { position: { x: 180, y: 300 } });
-    ons.push(await page.evaluate(() => document.querySelectorAll('#kitLoot .loot.on').length));
   }
-  check('each tap brings out the next reward, one at a time', ons.slice(0, all).every((n, k) => n === k + 1) && ons[all] === all, JSON.stringify(ons));
+  const o = await look(); outs.push(o.out);
+  check('each tap brings out the next reward, never two at once', outs.every((n, k) => k === 0 || n - outs[k - 1] <= 1) && outs.at(-1) === all && Math.max(...stage) <= 1, JSON.stringify(outs));
+  check('a tap lands the one coming at once', await page.evaluate(() => { const it = LF.kit.K.seq.cur; return !it || it.landed || LF.kit.K.t >= it.ta; }));
   await page.evaluate(() => { LF.kit.K.last = performance.now(); LF.kit.K.hold = false; });
   await page.waitForFunction(() => LF.kit.K.shown, null, { timeout: 3000 });
-  check('after the last tap they are all out', await page.evaluate(() => [...document.querySelectorAll('#kitLoot .loot')].every(c => c.classList.contains('on') && !c.style.transform)));
+  check('after the last tap they are all out, in their places', await page.evaluate(() => [...document.querySelectorAll('#kitLoot .loot')].every(c => c.classList.contains('on') && !c.style.transform)));
   await page.waitForTimeout(500);
   await shot(page, '11-small-phone-many');
   await page.tap('#kitGo', { force: true });
@@ -147,7 +156,7 @@ for (const [vp, reduce, name] of [[{ width: 1280, height: 800 }, false, '12-desk
   await context.close();
 }
 
-// ---- 4. elements come out as the atoms themselves: thrown up out of the case, falling onto their place, bouncing, then how many ----
+// ---- 4. each reward comes up out of the case onto the stage, big: its amount counts up under it, then it flies to its place in the tray ----
 {
   const { page, errors, context } = await open({ width: 390, height: 844 }, { chests: 0 });
   await page.evaluate(() => { LF.kit.play({ mats: { O: 4, C: 6, Na: 2 }, bp: 'hand' }, 'test', () => {}); LF.kit.K.hold = true; });
@@ -164,28 +173,44 @@ for (const [vp, reduce, name] of [[{ width: 1280, height: 800 }, false, '12-desk
   check('the new card shows as the card itself, no panel behind it', !look.at(-1).card && /bp/.test(look.at(-1).cls) && await page.evaluate(() => !!document.querySelector('#kitLoot .loot.bp .card-ic')));
   const fl = await page.evaluate(() => {
     const K = LF.kit.K, out = [];
-    for (let f = 0; f < 600 && !(K.seq.cur && K.seq.cur.m === 'C'); f++) LF.kit.step(1 / 60);   // until carbon is just out of the case
-    const it = K.seq.cur;
-    for (let f = 0; f < 90; f++) {   // a second and a half, a frame at a time (it is placed from the frame after it comes out)
+    for (let f = 0; f < 900 && !(K.seq.cur && K.seq.cur.k === 'C'); f++) LF.kit.step(1 / 60);   // until carbon is just out of the case
+    const it = K.seq.cur, g = K.G, slot = it.c.querySelector('.spot').getBoundingClientRect();
+    let q = null;
+    for (let f = 0; f < 160 && !it.home; f++) {   // a frame at a time until it is in its place in the tray
       LF.kit.step(1 / 60);
-      const r = it.ab.getBoundingClientRect(), y = r.top + r.height / 2;
-      out.push({ t: +(K.t - it.t0).toFixed(3), y: Math.round(y), f: it.ab.firstElementChild.style.getPropertyValue('--f'), q: it.q.style.opacity, nm: it.nm.style.opacity,   // hidden in the air ('0'), shown (fading in, in real time) once it lands ('')
-        txt: it.q.textContent, sh: +it.sh.style.opacity || 0, tr: it.ab.style.transform });
+      if (it.home) break;
+      const r = it.p.getBoundingClientRect();
+      out.push({ t: +(K.t - it.t0).toFixed(3), y: Math.round(r.top + r.height / 2), w: Math.round(r.width), f: it.ab.firstElementChild.style.getPropertyValue('--f'), q: +it.q.style.opacity, nm: +it.nm.style.opacity,
+        txt: it.qt.textContent, exit: !!it.to });
+      if (it.punched && !q) { const c = getComputedStyle(it.qt), b = getComputedStyle(it.q); q = { fontFamily: c.fontFamily, color: c.color, webkitTextStrokeWidth: c.webkitTextStrokeWidth, webkitTextStrokeColor: c.webkitTextStrokeColor, ring: b.borderRadius, bg: b.backgroundColor }; }
     }
-    return { sym: it.m, y0: Math.round(it.y0), ey: Math.round(it.ey), out, home: it.home, f: it.ab.firstElementChild.style.getPropertyValue('--f'), tr: it.ab.style.transform };
+    return { sym: it.k, gy: Math.round(g.y), P: Math.round(g.P), sw: Math.round(slot.width), mouth: Math.round(K.pose.y - 30), out, home: it.home, on: it.c.classList.contains('on'), gone: !it.root.isConnected,
+      font: q.fontFamily, color: q.color, stroke: q.webkitTextStrokeWidth, sc: q.webkitTextStrokeColor, ring: q.ring === '0px' && q.bg === 'rgba(0, 0, 0, 0)' ? '0px' : q.ring + ' ' + q.bg };
   });
-  const air = fl.out.filter(o => o.t < 0.66), after = fl.out.filter(o => o.t >= 0.66), top = Math.min(...air.map(o => o.y));
+  const up = fl.out.filter(o => o.t < 0.5), stay = fl.out.filter(o => o.t >= 0.5 && !o.exit), away = fl.out.filter(o => o.exit);
   check('carbon is next out', fl.sym === 'C', fl.sym);
-  check('it starts at the case\'s mouth (one frame of its throw away)', Math.abs(air[0].y - fl.y0) < 50, `${air[0].y} vs mouth ${fl.y0}`);
-  check('thrown up, higher than its place', top < fl.ey - 40, `top ${top}, place ${fl.ey}`);
-  check('then it falls onto its place', Math.abs(after[0].y - fl.ey) < 8, `${after[0].y} vs ${fl.ey}`);
-  const hop = after.slice(6);
-  check('it bounces up off it', Math.min(...hop.map(o => o.y)) < fl.ey - 6, JSON.stringify(after.map(o => o.y)));
-  check('it rolls as it flies, through its frames', new Set(air.map(o => o.f)).size >= 6, [...new Set(air.map(o => o.f))].join());
-  check('and comes to rest upright, on frame 0, in its place', fl.home && fl.f === '0' && !fl.tr, JSON.stringify({ home: fl.home, f: fl.f, tr: fl.tr }));
-  check('its amount and name stay hidden while it is in the air', air.every(o => o.q === '0' && o.nm === '0'));
-  check('they come up when it lands, counting up to ×6', after.at(-1).q === '' && after.at(-1).nm === '' && after.at(-1).txt === '×6' && new Set(after.map(o => o.txt)).size >= 3, JSON.stringify([...new Set(after.map(o => o.txt))]) + ' ' + JSON.stringify(after.at(-1)));
-  check('its shadow darkens under its place as it comes down', air.at(-1).sh > 0.8 && air[0].sh === 0, `${air[0].sh} → ${air.at(-1).sh}`);
+  check('it comes up out of the case\'s mouth, small', up[0].y > fl.gy + fl.P * 0.6 && up[0].w < fl.P * 0.6, `${up[0].y} (stage ${fl.gy}), ${up[0].w}px`);
+  check('and grows as it rises onto the stage', up.at(-1).w > fl.P * 0.95 && Math.abs(stay[0].y - fl.gy) < 10, `${up.at(-1).w}px, ${stay[0].y} vs ${fl.gy}`);
+  check('it lands with a spring, then floats at full size', Math.max(...stay.slice(0, 12).map(o => o.w)) > fl.P * 1.04 && Math.abs(stay.at(-1).w - fl.P) < fl.P * 0.04, JSON.stringify(stay.slice(0, 12).map(o => o.w)));
+  check('it rolls as it rises, through its frames, and stands upright on the stage', new Set(up.map(o => o.f)).size >= 4 && stay.at(-1).f === '0', [...new Set(up.map(o => o.f))].join() + ' → ' + stay.at(-1).f);
+  check('its amount and name stay hidden while it rises', up.every(o => o.q === 0 && o.nm === 0));
+  check('they come up once it lands, counting up to ×6', stay.at(-1).q === 1 && stay.at(-1).nm === 1 && stay.at(-1).txt === '×6' && new Set(stay.map(o => o.txt)).size >= 3, JSON.stringify([...new Set(stay.map(o => o.txt))]));
+  check('the amount is in the graffiti font, white with a black outline, out of any circle', /Sedgwick Ave Display/.test(fl.font) && fl.color === 'rgb(255, 255, 255)' && parseFloat(fl.stroke) >= 3 && /^rgb\((\d), (\d), (\d{1,2})\)$/.test(fl.sc) && fl.ring === '0px', JSON.stringify([fl.font, fl.color, fl.stroke, fl.sc, fl.ring]));
+  check('then it flies off, shrinking to its place in the tray, and pops in there', away.length > 5 && away.at(-1).w < fl.sw * 1.6 && fl.home && fl.on && fl.gone, JSON.stringify({ end: away.at(-1)?.w, slot: fl.sw, home: fl.home, on: fl.on }));
+  // credits: the spinning credit, never the backpack; a shower of small ones when it lands
+  await page.evaluate(() => LF.kit.close());
+  await page.waitForFunction(() => !LF.kit.K.on && document.getElementById('kit').hidden);   // closed for good before the next one opens
+  const cr = await page.evaluate(() => { LF.kit.play({ mats: { O: 2 }, coins: 40 }, 'test', () => {}); LF.kit.K.hold = true; return true; });
+  await page.waitForFunction(() => LF.kit.K.ready);
+  const coin = await page.evaluate(() => {
+    const K = LF.kit.K;
+    for (let f = 0; f < 900 && !(K.seq.cur && K.seq.cur.kind === 'coin' && K.seq.cur.landed); f++) LF.kit.step(1 / 60);
+    LF.kit.step(0.1);
+    const it = K.seq.cur;
+    return { pic: !!it.p.querySelector('.crspin'), bag: !!document.querySelector('#kit .crbag'), slot: !!it.c.querySelector('.crspin'), shower: document.querySelectorAll('#kitStage .kst-mini').length };
+  });
+  check('credits show the spinning credit, in the tray and centre stage, never the backpack', cr && coin.pic && coin.slot && !coin.bag, JSON.stringify(coin));
+  check('a shower of small credits flies off it as it lands', coin.shower >= 6, coin.shower + ' small credits');
   await page.evaluate(() => { LF.kit.K.last = performance.now(); LF.kit.K.hold = false; });
   await page.waitForFunction(() => LF.kit.K.shown, null, { timeout: 8000 });
   await page.waitForTimeout(300);
