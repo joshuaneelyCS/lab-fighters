@@ -1,7 +1,9 @@
-// Headless checks for the Sandbox's own tools (the owner's ask, 2026-12-14: "so you can prep for actual games"). By the bot's health
-// bar a − Lv N + sets its level, and so its health (full at once), kept for next time; every hit shows what it did: a number where it
-// lands, in the colour of the side that dealt it, and the last five down the side (what hit what, for how much; ×2 on a robot). A
-// steady burn (a beam, a crawler eating a wall) adds up into one. None of it anywhere else: a practice match shows no numbers.
+// Headless checks for the Sandbox's own tools (the owner's ask, 2026-12-14: "so you can prep for actual games"). Everything is in
+// one options menu in the top right (the gear): the bot, the cooldowns, a − Lv N + that sets the bot's level and so its health (full
+// at once), the damage numbers and the list of hits on or off, and Clear; all kept for next time. Every hit shows what it did: a
+// number where it lands, in the colour of the side that dealt it, and the last five down the side in the bottom bar's glass (what
+// hit what, for how much; ×2 on a robot). A steady burn (a beam, a crawler eating a wall) adds up into one. None of it anywhere
+// else: a practice match shows no numbers.
 // Chrome headless shell, no windows.
 // Usage: node tests/sandbox-hits.test.mjs [path/to/index.html]   (PLAYWRIGHT_CORE=… points at playwright-core)
 import { createRequire } from 'module';
@@ -30,14 +32,33 @@ await page.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { session
 await page.goto(URL_);
 await page.waitForFunction(() => window.LF && LF.G && LF.scr === 'home', null, { timeout: 15000 });
 const E = (fn, arg) => page.evaluate(fn, arg);
-const lvUI = () => E(() => { const L = document.getElementById('sbLvl'), [lo, hi] = L.querySelectorAll('button'); return { shown: getComputedStyle(L).display !== 'none', lv: L.querySelector('b').textContent, lo: lo.disabled, hi: hi.disabled, hp: LF.G.b.hp, max: LF.G.b.max, num: document.getElementById('hpBotN').textContent, list: getComputedStyle(document.getElementById('sbHits')).display !== 'none' }; });
-const tapLv = async (d, n = 1) => { for (let i = 0; i < n; i++) { const b = `#sbLvl [data-lv="${d}"]`; if (await page.$eval(b, e => e.disabled)) break; await page.click(b); } };   // (a greyed-out button stops it)
+const lvUI = () => E(() => { const L = document.getElementById('sbLvl'), [lo, hi] = L.querySelectorAll('button'); return { shown: getComputedStyle(document.getElementById('sbOpt')).display !== 'none', lv: L.querySelector('b').textContent, lo: lo.disabled, hi: hi.disabled, hp: LF.G.b.hp, max: LF.G.b.max, num: document.getElementById('hpBotN').textContent, list: getComputedStyle(document.getElementById('sbHits')).display !== 'none' }; });
+const menuOpen = () => E(() => !document.getElementById('sbMenu').hidden);
+const openMenu = async () => { if (!(await menuOpen())) { await page.click('#sbOpt'); await page.waitForFunction(() => !document.getElementById('sbMenu').getAnimations().length, null, { timeout: 5000 }); } };
+const tapLv = async (d, n = 1) => { await openMenu(); for (let i = 0; i < n; i++) { const b = `#sbLvl [data-lv="${d}"]`; if (await page.$eval(b, e => e.disabled)) break; await page.click(b); } };   // (a greyed-out button stops it)
 const sandbox = async () => { await E(() => document.querySelector('.nv[data-go="sandbox"]').click()); await page.waitForFunction(() => LF.scr === "arena" && LF.prog.SB, null, { timeout: 15000 }); await E(() => { LF.manual(true); LF.bot(false); LF.G.gate = 0; }); await sleep(200); };
 
-// ---------- 1. the bot's level, by its health bar ----------
+// ---------- 1. one options menu, in the top right ----------
 await sandbox();
+const m0 = await E(() => { const vis = s => { const e = document.querySelector(s); return !!e && getComputedStyle(e).display !== 'none' && e.getClientRects().length > 0; }, o = document.getElementById('sbOpt').getBoundingClientRect();
+  return { gear: vis('#sbOpt'), right: innerWidth - o.right, top: o.top, open: !document.getElementById('sbMenu').hidden, oldBar: !!document.getElementById('sbBar') || !!document.getElementById('sbCd'), lvByBar: !!document.querySelector('#hpwBot .sblv'), clearOut: vis('#sbClear') }; });
+check('the Sandbox\'s top bar is one options button, top right; no bot, cooldown, level or Clear buttons out on the screen', m0.gear && m0.right < 30 && m0.top < 30 && !m0.open && !m0.oldBar && !m0.lvByBar && !m0.clearOut, m0);
+await page.click('#sbOpt'); await sleep(300);
+const m1 = await E(() => { const M = document.getElementById('sbMenu'), r = M.getBoundingClientRect(), hb = document.getElementById('hpwBot').getBoundingClientRect();
+  return { open: !M.hidden, rows: [...M.querySelectorAll('.sbrow>b')].map(b => b.textContent), clear: !!M.querySelector('#sbClear'), within: r.left >= 0 && r.right <= innerWidth, belowBar: r.top >= hb.bottom, expanded: document.getElementById('sbOpt').getAttribute('aria-expanded'),
+    fits: [...M.querySelectorAll('.sbrow')].every(w => { const [n, c] = w.children, a = n.getBoundingClientRect(), b = c.getBoundingClientRect(); return a.right <= b.left || a.bottom <= b.top; }) }; });
+check('the gear opens it: Bot, Cooldown, Level, Damage, Hit list and Clear, on the screen, under the bot\'s health bar', m1.open && m1.rows.join() === 'Bot,Cooldown,Level,Damage,Hit list' && m1.clear && m1.within && m1.belowBar && m1.expanded === 'true', m1);
+check('each row\'s name clear of its control (even in the fallback font)', m1.fits, m1);
+const ink0 = await E(() => LF.G.log.length);
+await page.touchscreen.tap(200, 560); await sleep(200);
+const m2 = await E(n => ({ open: !document.getElementById('sbMenu').hidden, logged: LF.G.log.slice(n).map(e => e.type) }), ink0);
+check('a tap on the arena closes it, and does only that', !m2.open && !m2.logged.length, m2);
+await page.click('#sbOpt'); await sleep(280); await page.click('#sbOpt'); await sleep(200);
+check('the gear closes it too', !(await menuOpen()));
+
+// ---------- 2. the bot's level, in the options ----------
 const l0 = await lvUI();
-check('in the Sandbox the bot\'s health bar has its level: yours to start with (level 1: 250 health)', l0.shown && l0.lv === 'Lv 1' && l0.max === 250 && l0.lo && !l0.hi, l0);
+check('the bot\'s level: yours to start with (level 1: 250 health)', l0.shown && l0.lv === 'Lv 1' && l0.max === 250 && l0.lo && !l0.hi, l0);
 await tapLv(1, 4);
 const l1 = await lvUI();
 check('+ raises it, and its health with it, full at once (Lv 5: 290)', l1.lv === 'Lv 5' && l1.max === 290 && l1.hp === 290 && l1.num === '290' && !l1.lo, l1);
@@ -57,7 +78,7 @@ await sandbox();
 const l4 = await lvUI();
 check('...and so does opening the app again (Lv 8: 320)', l4.lv === 'Lv 8' && l4.max === 320 && l4.hp === 320, l4);
 
-// ---------- 2. every hit shows what it did ----------
+// ---------- 3. every hit shows what it did ----------
 const free = `const free = s => { LF.G[s].slots = LF.G[s].slots.map(() => null); }, fly = () => { for (let i = 0; i < 80 && LF.G.shots.some(d => !d.staged); i++) LF.step(0.1, 60); LF.step(0.1, 60); };`;   // fly: until what was thrown has landed
 const hits = () => sleep(150).then(() => E(() => ({ list: LF.hits(), rows: [...document.querySelectorAll('#sbHits .hr')].map(e => e.textContent), nums: LF.G.texts.filter(t => t.hit).map(t => t.s) })));
 const star = await E(new Function(`${free} const G = LF.G, H = LF.H;
@@ -107,15 +128,37 @@ check('clearing the board clears the list', (await hits()).rows.length === 0, aw
 const shot = await page.screenshot({ type: 'png' }).then(b => b.length);
 check('the arena draws with the numbers on (a picture is taken)', shot > 10000, shot);
 
-// ---------- 3. none of it anywhere else ----------
+// ---------- 4. the damage numbers and the list of hits, each switched off and on in the options ----------
+const drawn = () => E(async () => {   // the hit numbers the arena draws over a few frames
+  const P = CanvasRenderingContext2D.prototype, f = P.fillText, out = [];
+  P.fillText = function (t, ...a) { if (/^−/.test(t)) out.push(t); return f.call(this, t, ...a); };
+  await new Promise(r => setTimeout(r, 350)); P.fillText = f; return out.length;
+});
+await E(new Function(`${free} const G = LF.G, H = LF.H; G.b.walls = []; free('p'); LF.shoot('p', 60, H * 0.75); fly();`));
+const on0 = await drawn();
+await openMenu(); await page.click('#sbMenu [data-sbtog="nums"]'); await sleep(150);
+const off0 = await drawn(), sw0 = await E(() => ({ aria: document.querySelector('[data-sbtog="nums"]').getAttribute('aria-checked'), kept: JSON.parse(localStorage.getItem('lf.sandbox')).nums, still: LF.hits().length }));
+check('Damage off: the numbers stop showing (the hits are still counted)', on0 > 0 && off0 === 0 && sw0.aria === 'false' && sw0.kept === false && sw0.still > 0, { on0, off0, sw0 });
+await page.click('#sbMenu [data-sbtog="list"]'); await sleep(150);
+const sw1 = await E(() => ({ aria: document.querySelector('[data-sbtog="list"]').getAttribute('aria-checked'), kept: JSON.parse(localStorage.getItem('lf.sandbox')).list, shown: getComputedStyle(document.getElementById('sbHits')).display }));
+check('Hit list off: the list down the side goes', sw1.aria === 'false' && sw1.kept === false && sw1.shown === 'none', sw1);
+await page.reload(); await page.waitForFunction(() => window.LF && LF.G && LF.scr === 'home', null, { timeout: 15000 });
+await sandbox();
+const sw2 = await E(() => ({ nums: LF.prog.SB.nums, list: LF.prog.SB.list, shown: getComputedStyle(document.getElementById('sbHits')).display, aria: [...document.querySelectorAll('[data-sbtog]')].map(b => b.getAttribute('aria-checked')).join() }));
+check('both stay off next time', sw2.nums === false && sw2.list === false && sw2.shown === 'none' && sw2.aria === 'false,false', sw2);
+await openMenu(); await page.click('#sbMenu [data-sbtog="nums"]'); await page.click('#sbMenu [data-sbtog="list"]'); await page.click('#sbOpt'); await sleep(150);
+await E(new Function(`${free} const G = LF.G, H = LF.H; free('p'); LF.shoot('p', 60, H * 0.75); fly();`));
+const back = await drawn(), sw3 = await E(() => ({ shown: getComputedStyle(document.getElementById('sbHits')).display, rows: document.querySelectorAll('#sbHits .hr').length }));
+check('and on again: numbers and list back', back > 0 && sw3.shown === 'flex' && sw3.rows === 1, { back, sw3 });
+
+// ---------- 5. none of it anywhere else ----------
 await E(() => document.querySelector('.nv[data-go="social"]').click()); await sleep(400);
 await E(() => document.querySelector('#socS [data-act="practice"]').click()); await sleep(800);
 await page.waitForFunction(() => LF.scr === 'arena', null, { timeout: 15000 });
 await E(() => { LF.manual(true); LF.bot(false); LF.step(6.5); });
 const pr = await E(new Function(`${free} const G = LF.G, H = LF.H, b0 = G.b.hp; free('p'); LF.shoot('p', 60, H * 0.75); fly();
-  const L = document.getElementById('sbLvl');
-  return { lost: b0 - G.b.hp, hits: LF.hits().length, nums: G.texts.filter(t => t.hit).length, lv: getComputedStyle(L).display, list: getComputedStyle(document.getElementById('sbHits')).display, max: G.b.max };`));
-check('in practice: no numbers, no list, no level to set; the bot\'s health is yours (250)', pr.lost > 0 && pr.hits === 0 && pr.nums === 0 && pr.lv === 'none' && pr.list === 'none' && pr.max === 250, pr);
+  return { lost: b0 - G.b.hp, hits: LF.hits().length, nums: G.texts.filter(t => t.hit).length, opt: getComputedStyle(document.getElementById('sbOpt')).display, menu: getComputedStyle(document.getElementById('sbMenu')).display, list: getComputedStyle(document.getElementById('sbHits')).display, max: G.b.max };`));
+check('in practice: no numbers, no list, no options; the bot\'s health is yours (250)', pr.lost > 0 && pr.hits === 0 && pr.nums === 0 && pr.opt === 'none' && pr.menu === 'none' && pr.list === 'none' && pr.max === 250, pr);
 check('no page errors', errors.length === 0, errors.join(' | '));
 
 await browser.close();

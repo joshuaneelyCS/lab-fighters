@@ -31,6 +31,11 @@ async function open(query = '') {
   const cdp = await context.newCDPSession(page);
   return { context, page, cdp, errors, E: (fn, arg) => page.evaluate(fn, arg) };
 }
+async function opt(t, sel) {   // a choice in the Sandbox's options: open them, tap it, close them (Clear closes them itself)
+  if (await t.E(() => document.getElementById('sbMenu').hidden)) { await tap(t, '#sbOpt'); await t.page.waitForFunction(() => !document.getElementById('sbMenu').getAnimations().length, null, { timeout: 5000 }); }   // (once it has popped open)
+  await tap(t, '#sbMenu ' + sel);
+  if (!(await t.E(() => document.getElementById('sbMenu').hidden))) await tap(t, '#sbOpt');
+}
 async function tap(t, sel) {        // (a page still sliding in is waited for, up to 4 s: headless Chrome draws the 3D arena in software, slowly)
   const at = s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, hit: document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2) === e || e.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)) }; };
   let r = await t.E(at, sel);
@@ -57,11 +62,11 @@ const S = t => t.E(() => {   // what the Sandbox shows and holds
   const G = LF.G, vis = s => { const e = document.querySelector(s); return !!e && getComputedStyle(e).display !== 'none' && e.getClientRects().length > 0; };
   return {
     scr: LF.scr, sb: LF.prog.SB && { bot: LF.prog.SB.bot, cd: LF.prog.SB.cd },
-    bar: vis('#sbBar'), plate: vis('#foeH .fplate'), foeSlots: vis('#slotsBot'), leave: vis('#homeB'), clear: vis('#sbClear'), nav: vis('#nav'),
+    bar: vis('#sbOpt'), plate: vis('#foeH .fplate'), foeSlots: vis('#slotsBot'), leave: vis('#homeB'), clear: vis('#sbOpt'), nav: vis('#nav'),   // (the bot, cooldowns and Clear are in its options: #sbOpt)
     lit: document.querySelector('.nv.on')?.dataset.go, mark: !!G.mark, t: +G.t.toFixed(2),
     slotsOverBar: document.getElementById('slotsYou').getBoundingClientRect().bottom <= document.getElementById('nav').getBoundingClientRect().top,
-    pressed: [...document.querySelectorAll('#sbBar [data-sbbot]')].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.sbbot),
-    cdLabel: document.querySelector('#sbCd span').textContent,
+    pressed: [...document.querySelectorAll('#sbMenu [data-sbbot]')].filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.sbbot),
+    cdLabel: document.querySelector('#sbMenu [data-sbcd][aria-pressed="true"]').textContent,
     p: G.p.slots.filter(Boolean).map(o => [o.card, +o.dur.toFixed(2)]), b: G.b.slots.filter(Boolean).map(o => o.card),
     shots: G.shots.map(d => ({ own: d.own, el: d.el, staged: !!d.staged, x: Math.round(d.x), y: Math.round(d.y), vy: d.vy })),
     walls: { p: G.p.walls.length, b: G.b.walls.length }, cells: G.cells.map(c => c.own), lasers: G.lasers.map(c => ({ own: c.own, st: c.st })),
@@ -97,7 +102,7 @@ for (const query of ['', '?a3']) {
   if (query) check('3D: the 3D arena is drawing', await t.E(() => LF.arena3d().drawn), await t.E(() => LF.arena3d()));
 
   // ---------- 2. the bot off: a board that only changes when you change it ----------
-  await tap(t, '#sbBar [data-sbbot="off"]');
+  await opt(t, '[data-sbbot="off"]');
   s = await S(t);
   check(`${mode}: Off switches the bot off`, s.sb.bot === 'off' && s.pressed.join() === 'off', s);
   await t.E(() => { LF.manual(true); LF.G.shots = []; LF.step(6); });
@@ -140,37 +145,37 @@ for (const query of ['', '?a3']) {
   check(`${mode}: a swipe from their cannon aims it at you, and it charges`, s.lasers.length === 1 && s.lasers[0].st !== 'idle', s);
 
   // ---------- 4. cooldowns: fast, none, normal ----------
-  await tap(t, '#sbClear'); await t.E(() => LF.step(0.1));
+  await opt(t, '#sbClear'); await t.E(() => LF.step(0.1));
   s = await S(t);
   check(`${mode}: Clear empties the board and keeps the choices`, !s.shots.length && !s.walls.b && !s.cells.length && !s.lasers.length && !s.p.length && s.sb.bot === 'off' && s.sb.cd === 'fast', s);
-  await tap(t, '#sbCd');
+  await opt(t, '[data-sbcd="none"]');
   s = await S(t);
-  check(`${mode}: the cooldown button goes from Fast to None`, s.sb.cd === 'none' && s.cdLabel === 'None', s);
+  check(`${mode}: Cooldown: None`, s.sb.cd === 'none' && s.cdLabel === 'None', s);
   await stroke(t, caret(W * 0.3, H * 0.75)); await stroke(t, caret(W * 0.7, H * 0.75)); await stroke(t, caret(W * 0.5, H * 0.3));
   await t.E(() => LF.step(0.05));
   s = await S(t);
   check(`${mode}: with no cooldowns, star after star at once, on both halves, and no slot is held`, s.shots.filter(d => d.own === 'p').length === 2 && s.shots.filter(d => d.own === 'b').length === 1 && !s.p.length, s);
-  await tap(t, '#sbCd');
-  await tap(t, '#sbClear');
+  await opt(t, '[data-sbcd="normal"]');
+  await opt(t, '#sbClear');
   await stroke(t, caret(W * 0.5, H * 0.75));
   s = await S(t);
   const full = await t.E(() => LF.CARDS.spear.cd);
   check(`${mode}: then Normal: the star's whole cooldown`, s.sb.cd === 'normal' && s.cdLabel === 'Normal' && s.p.length === 1 && Math.abs(s.p[0][1] - full) < 0.01, { s, full });
-  await tap(t, '#sbCd');
+  await opt(t, '[data-sbcd="fast"]');
   s = await S(t);
   check(`${mode}: and back to Fast cuts the one cooling to a second`, s.sb.cd === 'fast' && s.p.length === 1 && s.p[0][1] <= 1, s);
 
   // ---------- 5. the bot on: easy, hard ----------
-  await tap(t, '#sbBar [data-sbbot="hard"]');
-  await tap(t, '#sbClear');
+  await opt(t, '[data-sbbot="hard"]');
+  await opt(t, '#sbClear');
   const hard = await t.E(() => { LF.step(8); const G = LF.G; return { bot: LF.prog.SB.bot, made: G.log.filter(e => ['stage', 'cannon', 'mirror', 'wall', 'crawler', 'hand', 'bear', 'cell', 'battery'].includes(e.type) && e.own === 'b').length + G.b.walls.length + G.shots.filter(d => d.own === 'b').length, sk: LF.prog.SB.sk === G.bot.sk }; });
   check(`${mode}: Hard switches the bot on: in eight seconds it plays`, hard.bot === 'hard' && hard.made > 0 && hard.sk, hard);
-  await tap(t, '#sbBar [data-sbbot="easy"]');
+  await opt(t, '[data-sbbot="easy"]');
   s = await S(t);
   check(`${mode}: Easy: a gentler bot`, s.sb.bot === 'easy' && s.pressed.join() === 'easy' && await t.E(() => LF.G.bot.sk === LF.prog.SB.sk && LF.prog.SB.sk.gap0 >= LF.prog.bk().gap0), s);
 
   // ---------- 6. the bottom bar: off to another tab and back, the board as you left it; the choices kept ----------
-  await tap(t, '#sbBar [data-sbbot="hard"]'); await tap(t, '#sbCd');   // hard, and no cooldowns, for next time
+  await opt(t, '[data-sbbot="hard"]'); await opt(t, '[data-sbcd="none"]');   // hard, and no cooldowns, for next time
   await stroke(t, caret(200, H * 0.75)); await sleep(150);
   await t.E(() => { LF.G.mark = 1; });
   const before = await S(t);
