@@ -624,6 +624,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/look.css?v=1">
 <link rel="stylesheet" href="css/avatar.css?v=1">
 <link rel="stylesheet" href="css/aux.css?v=1">
+<link rel="stylesheet" href="css/launch.css?v=1">
 </head>
 <body>
 <div id="boot" role="progressbar" aria-label="Loading Bad Chemistry" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
@@ -1082,16 +1083,18 @@ void main() {
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     // cam: D, h: the camera's distance and height (model units; it looks level, along +Y); k: canvas px per unit at the
     // robot; u, v: its feet in canvas px; turn: the whole robot's turn (the painting's pose)
-    function draw(pose, cam) {
+    function draw(pose, cam, bare) {   // bare: the robot alone on clear glass, without the painting behind it (the Fight cinematic, js/ui/launch.js)
       const w = cv.width, h = cv.height;
       gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       // the painting without its robot (no attribute but the quad's is on while it draws)
-      gl.useProgram(pat); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
-      for (const [l] of ATT) if (l >= 0) gl.disableVertexAttribArray(l);
-      gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.enableVertexAttribArray(aQ); gl.vertexAttribPointer(aQ, 2, gl.FLOAT, false, 0, 0);
-      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, patT);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      gl.disableVertexAttribArray(aQ);
+      if (!bare) {
+        gl.useProgram(pat); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND);
+        for (const [l] of ATT) if (l >= 0) gl.disableVertexAttribArray(l);
+        gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.enableVertexAttribArray(aQ); gl.vertexAttribPointer(aQ, 2, gl.FLOAT, false, 0, 0);
+        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, patT);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        gl.disableVertexAttribArray(aQ);
+      }
       // the robot
       gl.useProgram(bot); gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
       gl.bindBuffer(gl.ARRAY_BUFFER, vb);
@@ -1126,7 +1129,7 @@ void main() {
     breath: [3.6, 4.4],              // seconds a breath takes; in for 40% of it, out for 60%
     rest: [2.2, 5.5], hold: [1.1, 2.8]   // seconds between looks, and how long a look lasts
   };
-  let wrap, cv, R = null, cam = null, raf = 0, last = 0, frames = 0, err = null;
+  let wrap, cv, R = null, cam = null, raf = 0, last = 0, frames = 0, err = null, bare = false;
   const P = {breath: 0.3, yaw: 0, pitch: 0, roll: 0, body: 0, sway: 0, armL: 0, armR: 0, glow: 0};
   const Q = {t: 0, ph: 0.3, per: 4, aim: [0, 0, 0], at: [0, 0, 0], v: [0, 0, 0], body: 0, bodyV: 0, next: rnd(1.5, 3), away: false};
   function choose() {               // where to look next: round the lab, up at the dome, at you, or back to how it stood
@@ -1176,7 +1179,7 @@ void main() {
   }
   function draw() {
     if (!R || !cam) return;
-    R.draw(P, cam); frames++;
+    R.draw(P, cam, bare); frames++;
     if (cv.hidden) cv.hidden = false;   // the first frame: now it covers the painted robot
   }
   const showing = () => !document.hidden && !document.getElementById('shell').hidden && /\b(on|peek)\b/.test(document.getElementById('pgHome').className);
@@ -1214,7 +1217,13 @@ void main() {
   }
   // for the tests: the state, a look on demand, time stepped by hand
   return {start, state: () => ({ready: !!R, shown: !!cv && !cv.hidden, running: !!raf, frames, err: err && String(err.message || err), pose: {...P}, cam: cam && {...cam}}),
-    look(aim, hold = 3) { Q.aim = aim.slice(); Q.away = true; Q.next = hold; }, step(dt) { step(dt); draw(); }, draw, bones};
+    look(aim, hold = 3) { Q.aim = aim.slice(); Q.away = true; Q.next = hold; }, step(dt) { step(dt); draw(); }, draw, bones,
+    // for the Fight cinematic (js/ui/launch.js): the robot drawn without the painting behind it (true: it returns whether it is),
+    // where the painting lies on screen (s: screen px per painting px, ox, oy: its corner, in .hm-bg's px), and the painting without its robot
+    bare(on) { bare = !!on && !!R && !cv.hidden; draw(); return bare; },
+    geo() { const W = wrap ? wrap.clientWidth : 0, H = wrap ? wrap.clientHeight : 0; if (!W || !H) return null;
+      const s = Math.max(W / PIC[0], H / PIC[1]); return {W, H, s, ox: (W - PIC[0] * s) * 0.5, oy: (H - PIC[1] * s) * 0.45, box: BOX.slice(), pic: PIC.slice()}; },
+    patch: () => LUMENBOT.patch};
 })();
 </script>
 <script>
@@ -1320,8 +1329,9 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/avatar.js?v=5"></script>
 <script src="js/ui/common.js?v=1"></script>
 <script src="js/ui/level.js?v=1"></script>
-<script src="js/ui/hub.js?v=1"></script>
-<script src="js/ui/match.js?v=1"></script>
+<script src="js/ui/hub.js?v=2"></script>
+<script src="js/ui/launch.js?v=1"></script>
+<script src="js/ui/match.js?v=2"></script>
 <script src="js/ui/results.js?v=1"></script>
 <script src="js/ui/road.js?v=1"></script>
 <script src="js/ui/shop.js?v=1"></script>
@@ -5355,6 +5365,13 @@ function hiss(dur, vol, f0, f1, type = 'bandpass', q = 1.2, at = 0) {
   g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
   s.connect(bq); bq.connect(g); g.connect(master); s.start(t); s.stop(t + dur + 0.03);
 }
+function swell(dur, vol, f0, f1, q = 1.4, at = 0, tail = 0.3) {   // noise that builds to a peak at dur, then dies away over tail: a gust rushing past
+  const t = AC.currentTime + at, s = AC.createBufferSource(), bq = AC.createBiquadFilter(), g = AC.createGain();
+  s.buffer = nbuf; s.loop = true; bq.type = 'bandpass'; bq.Q.value = q;
+  bq.frequency.setValueAtTime(f0, t); bq.frequency.exponentialRampToValueAtTime(f1, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + tail);
+  s.connect(bq); bq.connect(g); g.connect(master); s.start(t); s.stop(t + dur + tail + 0.03);
+}
 function sfx(n, v = 0) {
   if (!AC || muted || AC.state !== 'running') return;
   sfxAt = performance.now();
@@ -5409,6 +5426,11 @@ function sfx(n, v = 0) {
     else if (n === 'kitItem') { const f = 880 * Math.pow(1.122, Math.min(v, 9)); tone('triangle', f, f, 0.16, 0.1); tone('sine', f * 2, f * 2, 0.12, 0.04, 0.03); }   // each card landing, a step higher
     else if (n === 'coin') { const f = 1568 * Math.pow(1.06, v % 6); tone('triangle', f, f, 0.07, 0.06); tone('sine', f * 1.5, f * 1.5, 0.08, 0.035, 0.035); }   // a coin landing on your balance
     else if (n === 'scan') { tone('sine', 700, 1700, 0.42, 0.028); hiss(0.45, 0.035, 1800, 5200, 'bandpass', 3); }   // the matchmaking scanner's sweep
+    else if (n === 'launch') {      // FIGHT pressed (js/ui/launch.js): a deep boom under the button's own sound, a rush of air building as the camera speeds at the doors, the light's shimmer as it fills the screen
+      tone('sine', 120, 30, 1.1, 0.8); tone('triangle', 62, 28, 0.7, 0.32); tone('square', 92, 40, 0.1, 0.07); hiss(0.22, 0.32, 1800, 160, 'lowpass', 0.8);
+      swell(0.85, 0.34, 260, 5200, 1.1, 0.12, 0.28); swell(0.8, 0.12, 900, 9000, 0.7, 0.2, 0.2);
+      [1319, 1760, 2349, 2637].forEach((f, i) => tone('sine', f, f * 1.02, 0.7, 0.028, 0.68 + i * 0.035));
+    }
     else if (n === 'found') [880, 1320, 1760].forEach((f, i) => tone('triangle', f, f, 0.14, 0.09, i * 0.08));
     else if (n === 'versus') { tone('sawtooth', 120, 50, 0.55, 0.12); hiss(0.55, 0.38, 5000, 260, 'lowpass', 0.8); tone('square', 220, 440, 0.12, 0.04, 0.05); }
     else if (n === 'promo') { [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone('triangle', f, f, 0.3, 0.11, i * 0.09)); hiss(0.8, 0.09, 5000, 9000, 'highpass', 0.7, 0.3); }

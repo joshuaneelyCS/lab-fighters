@@ -1,20 +1,23 @@
 // Finding an opponent: the lab's scanner sweeps while the matchmaking service searches (cancel any time: nothing is
-// lost), then the versus screen, then the arena. On the versus screen the camera whips in close on each player's robot
+// lost), then the versus screen, then the arena. From FIGHT on Home, the camera first rushes through the lab's doors into
+// the light (js/ui/launch.js) and this screen comes up out of it; the search starts on the press, under the cinematic, and
+// an opponent found before it's over waits for it to finish. On the versus screen the camera whips in close on each player's robot
 // (js/avatar.js: the opponent's visor in their colour, pointing at you; yours with its fists up), then VS slams in.
 LFUI.add('match', (() => {
   const U = LFUI;
-  let busy = false, job = null, ov = null, tick = 0, scanT = 0, offStat = null;
+  let busy = false, job = null, ov = null, tick = 0, scanT = 0, offStat = null, cine = null, early = null;
   function close(el) { if (!el) return; el.classList.add('out'); setTimeout(() => el.remove(), 300); }
   function stop() { clearInterval(tick); clearInterval(scanT); tick = scanT = 0; if (offStat) { offStat(); offStat = null; } }
+  function scanner(now) { if (now) U.H.sfx('scan'); clearInterval(scanT); scanT = setInterval(() => U.H.sfx('scan'), 1300); }
   function start(o = {}) {             // quiet: the button that started it played a sound of its own, so the scanner's first beep waits a beat
-    if (busy || U.busy()) return false;
-    busy = true;
+    if (busy || U.busy()) return false;   // one search at a time: presses during the cinematic or the search do nothing
+    busy = true; early = null;
     const p = LFProgress.pro, H = U.H, lab = LFLabs.of(p.rp), t0 = performance.now();
     const blips = Array.from({length: 5}, (_, i) => { const a = Math.random() * 6.28, r = 18 + Math.random() * 28; return `<i class="blip" style="left:${50 + Math.cos(a) * r}%;top:${50 + Math.sin(a) * r}%;animation-delay:${(i * 0.31).toFixed(2)}s"></i>`; }).join('');
-    ov = U.el(`<div class="ov in" id="mm" role="dialog" aria-modal="true" aria-labelledby="mmT">
+    ov = U.el(`<div class="ov" id="mm" role="dialog" aria-modal="true" aria-labelledby="mmT">
       <div class="grid"></div>
       <div class="wrap">
-        <div><h2 id="mmT"><span class="mm-h">Finding Opponent</span><span class="dots"></span></h2><p class="mm-sub">Scanning Lab ${lab.n} for researchers near ${U.fmt(p.rp)} RP</p><p class="mm-on" aria-live="polite"></p></div>
+        <div><h2 id="mmT"><span class="mm-h">Searching for opponent</span><span class="dots"></span></h2><p class="mm-sub">Scanning Lab ${lab.n} for researchers near ${U.fmt(p.rp)} RP</p><p class="mm-on" aria-live="polite"></p></div>
         <div class="scan" aria-hidden="true"><span class="rg"></span><span class="rg"></span><span class="rg"></span><span class="cross"></span><span class="sweep"></span>${blips}<span class="core">${U.ic('rp')}</span></div>
         <div class="bot">
           <div class="me">${U.picon(p.icon, 'sm')}<div>${U.esc(H.name || 'Researcher')}<small>${U.fmt(p.rp)} RP · Lab ${lab.n}</small></div></div>
@@ -22,6 +25,9 @@ LFUI.add('match', (() => {
           <button class="pbtn ghostdk" type="button" data-act="cancel">Cancel</button>
         </div>
       </div></div>`);
+    cine = null;
+    if (o.cine && LFUI.launch && LFUI.launch.can()) try { cine = LFUI.launch.play(); } catch (err) { console.error(err); cine = null; }
+    ov.classList.add(cine ? 'lc-wait' : 'in');   // under the light until it peaks, or simply fading in
     document.body.appendChild(ov);
     const tEl = ov.querySelector('.mm-t'), onEl = ov.querySelector('.mm-on');
     const online = () => {             // who else is online (js/net/online.js): a real player if one searches, else a bot
@@ -31,18 +37,24 @@ LFUI.add('match', (() => {
     };
     online(); offStat = window.LFOnline ? LFOnline.onStat(online) : null;
     tick = setInterval(() => { const s = Math.floor((performance.now() - t0) / 1000); tEl.textContent = `0:${String(s).padStart(2, '0')}`; }, 250);
-    if (!o.quiet) H.sfx('scan');
-    scanT = setInterval(() => H.sfx('scan'), 1300);
+    if (!cine) scanner(!o.quiet);
     ov.querySelector('[data-act="cancel"]').addEventListener('click', cancel);
-    job = LFMatchmaking.find(LFProgress.findRequest());
-    const mine = job;
-    job.promise.then(opp => { if (job === mine) found(opp); }, err => { if (job === mine && !err.cancelled) { console.error(err); cancel(); H.toast('No opponent found. Try again.'); } });
+    job = LFMatchmaking.find(LFProgress.findRequest());   // the search starts now, while the cinematic plays
+    const mine = job, me = ov;
+    job.promise.then(opp => { if (job !== mine) return; if (!cine) return found(opp); early = opp; ov.querySelector('[data-act="cancel"]').disabled = true; }, err => { if (job === mine && !err.cancelled) { console.error(err); cancel(); H.toast('No opponent found. Try again.'); } });
+    if (cine) {
+      const c = cine;
+      c.white.then(() => { if (ov !== me || cine !== c) return; ov.classList.replace('lc-wait', 'lc-arrive'); scanner(true); });   // the light peaks: the screen is there under it
+      c.done.then(r => { if (cine !== c) return; cine = null; if (r.aborted || ov !== me) return; const opp = early; early = null; if (opp && job === mine) found(opp); });   // finished: one found meanwhile goes on to the versus now
+    }
     return true;
   }
   function cancel() {                  // nothing was started, so nothing is lost
     if (!busy || !ov) return;
     if (job) job.cancel();
-    job = null; stop(); close(ov); ov = null; busy = false;
+    if (cine && !cine.peaked) cine.abort();   // (a failed search before the light peaked: the home goes straight back as it was)
+    else if (LFUI.launch) LFUI.launch.back();   // the camera backs out of the lab as this screen fades
+    job = null; early = null; cine = null; stop(); close(ov); ov = null; busy = false;
     U.H.sfx('tick'); U.H.toast('Search cancelled');
   }
   function found(opp) {
