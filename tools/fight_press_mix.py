@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 # Makes the FIGHT button's cinematic hit (the owner's idea, 2026-12-13): their "Fight Button Pressed" punch with their
 # announcer saying "Fight!" over it, as one sound. The voice is made big the way trailer voices are: its chest and its edge
-# brought up, squeezed so it stays loud, doubled a few notes lower underneath (a giant's shadow of it), and thrown into a
-# large dark hall (a long echo, convolved with a made-up hall: decaying noise). Under the punch goes a sub-bass drop, the
+# brought up, squeezed so it stays loud and doubled a few notes lower underneath (a giant's shadow of it). It is dry: the owner
+# found the voice far too reverberant in a large dark hall (2026-12-13), so the hall (a long echo, convolved with a made-up hall:
+# decaying noise) is off for now; FM_WET above 0 brings it back. Under the punch goes a sub-bass drop, the
 # "giant punch" you feel more than hear. The punch makes way for the voice a little as it speaks (ducked), so the word stays
 # clear. Writes a WAV that tools/sound_embed.py then trims, fades and puts in the page as GOSND.
 #
@@ -10,13 +11,13 @@
 #   e.g. python3 tools/fight_press_mix.py source_assets/sounds/fight-press.wav source_assets/sounds/fight-announcer.wav source_assets/sounds/fight-cinematic.wav
 #        python3 tools/sound_embed.py source_assets/sounds/fight-cinematic.wav --name GOSND --keep 2.4 --fade 0.5 --vol 0.4
 # Knobs (environment): FM_VOX_AT (s, when the voice starts after the punch's file start), FM_VOX (voice gain), FM_LOW (the
-# lower double's gain), FM_WET (the hall's gain), FM_BOOM (the sub drop's gain), FM_DUCK (how far the punch makes way),
+# lower double's gain), FM_WET (the hall's gain: 0, none, for now; it was 0.35), FM_BOOM (the sub drop's gain), FM_DUCK (how far the punch makes way),
 # FM_PRESS (the punch's gain).
 import os, subprocess, sys, tempfile
 
 PRESS, VOX, OUT = sys.argv[1:4]
 E = lambda k, d: float(os.environ.get(k, d))
-VOX_AT, VOX_G, LOW_G, WET, BOOM, DUCK, PRESS_G = E('FM_VOX_AT', 0.02), E('FM_VOX', 1.35), E('FM_LOW', 0.42), E('FM_WET', 0.35), E('FM_BOOM', 0.55), E('FM_DUCK', 4), E('FM_PRESS', 0.9)
+VOX_AT, VOX_G, LOW_G, WET, BOOM, DUCK, PRESS_G = E('FM_VOX_AT', 0.02), E('FM_VOX', 1.35), E('FM_LOW', 0.42), E('FM_WET', 0), E('FM_BOOM', 0.55), E('FM_DUCK', 4), E('FM_PRESS', 0.9)
 HIT = 0.095          # when the punch lands in its file (its loudness jumps 25 dB there)
 SR = 44100
 
@@ -34,11 +35,12 @@ with tempfile.TemporaryDirectory() as tmp:
     one = f'(0.8*sin(2*PI*{ph})+0.3*sin(4*PI*{ph}))*(1-exp(-t*260))*exp(-t*3.6)'
     boom = f"aevalsrc='{one}|{one}':s={SR}:d=1.8"
     fmt = f'aformat=sample_fmts=fltp:sample_rates={SR}:channel_layouts=stereo'
+    hall = f'[vr][3:a]afir=dry=1:wet={WET}:irnorm=2[hall];' if WET > 0 else '[vr]volume=0[hall];'   # (no hall: silent, so the mix below stays the same)
     g = (f'[0:a]{fmt},volume={PRESS_G}[press];'
          f'[1:a]{fmt},highpass=f=95,equalizer=f=190:t=q:w=1.1:g=3.5,equalizer=f=3300:t=q:w=1.3:g=4,'
          f'acompressor=threshold=0.1:ratio=4:attack=3:release=140:makeup=2.2,volume={VOX_G},adelay={int(VOX_AT * 1000)}:all=1,apad=whole_dur=3.6,asplit=4[vd][vl][vr][vk];'   # padded, so the hall's tail and the duck run on past the word
          f'[vl]asetrate={SR}*0.8,aresample={SR},atempo=1.25,lowpass=f=3000,volume={LOW_G}[low];'   # four notes lower, same length
-         f'[vr][3:a]afir=dry=1:wet={WET}:irnorm=2[hall];'
+         f'{hall}'
          f'[2:a]{fmt},adelay={int(HIT * 1000)}:all=1,volume={BOOM}[boom];'
          f'[press][boom]amix=inputs=2:normalize=0[hits];'
          f'[hits][vk]sidechaincompress=threshold=0.06:ratio={DUCK}:attack=6:release=260:makeup=1[duck];'
