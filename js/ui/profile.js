@@ -1,7 +1,8 @@
 // Your profile, from the icon on the Battle page: name (editable), icon, lab and rating, record, your robot (its colour, its
 // celebration: what it does when you win; js/avatar.js, shown live), your versus look (Title Card: the backdrop behind your
 // robot, js/present-cards.js; entrance: its move as the versus screen comes in; the robot shows both, and VS plays the
-// screen), the sound switch, and recent matches.
+// screen), your victory cinematics (js/cine.js: the ones you wear; each win plays one of them at random; WIN plays one), the
+// sound switch, and recent matches.
 LFUI.add('profile', (() => {
   const U = LFUI;
   const CELE_IC = {
@@ -35,9 +36,40 @@ LFUI.add('profile', (() => {
     const vs = hasVs() ? `
       <h3>Title Card</h3><div class="pf-tc" role="radiogroup" aria-label="Title Card">${LFCards.list().map(c => `<button type="button" role="radio" data-card="${c.id}" aria-checked="${c.id === L.card}" aria-label="${U.esc(c.name)}" style="--tc:${c.pal.base};--tcd:${c.pal.deep}"><canvas aria-hidden="true"></canvas><span>${U.esc(c.short || c.name)}</span></button>`).join('')}</div>
       <h3>Entrance</h3><div class="pf-cl pf-en" role="radiogroup" aria-label="Entrance">${Object.entries(LFPresent.ENTRANCES).map(([id, e]) => `<button type="button" role="radio" data-entrance="${id}" aria-checked="${id === L.entrance}">${ENT_IC[id] || ''}<span>${U.esc(e.name)}</span></button>`).join('')}</div>` : '';
-    return `<div class="pf-cele"><div class="pf-stage"><canvas class="pf-av" aria-hidden="true"></canvas>${hasVs() ? '<button type="button" class="pf-try" data-act="try" aria-label="Play your versus screen">VS</button>' : ''}</div>
+    return `<div class="pf-cele"><div class="pf-stage"><canvas class="pf-av" aria-hidden="true"></canvas>${hasVs() ? '<button type="button" class="pf-try" data-act="try" aria-label="Play your versus screen">VS</button>' : ''}${hasWins() ? '<button type="button" class="pf-try pf-win" data-act="win" aria-label="Play a victory">WIN</button>' : ''}</div>
       <h3>Colour</h3><div class="pf-sk" role="radiogroup" aria-label="Colour">${(LF_CONFIG.skins || []).map(s => swatch(s, p.skin)).join('')}</div>
-      <h3>Celebration</h3><div class="pf-cl pf-ce" role="radiogroup" aria-label="Celebration">${A.CELEBRATIONS.map(c => `<button type="button" role="radio" data-cele="${c.id}" aria-checked="${c.id === p.cele}">${CELE_IC[c.id] || ''}<span>${U.esc(c.name)}</span></button>`).join('')}</div>${vs}</div>`;
+      <h3>Celebration</h3><div class="pf-cl pf-ce" role="radiogroup" aria-label="Celebration">${A.CELEBRATIONS.map(c => `<button type="button" role="radio" data-cele="${c.id}" aria-checked="${c.id === p.cele}">${CELE_IC[c.id] || ''}<span>${U.esc(c.name)}</span></button>`).join('')}</div>${vs}${wins()}</div>`;
+  }
+  // your victory cinematics (js/cine.js): tap one to wear it or take it off (one always stays on); a locked one says how it unlocks
+  const hasWins = () => !!(window.LFCine && LFCine.can() && LFCine.list().length);
+  function wins() {
+    if (!hasWins()) return '';
+    const on = LFCine.worn();
+    return `<h3>Victory</h3><div class="pf-cl pf-vi" role="group" aria-label="Victory">${LFCine.list().map(d => {
+      const lk = LFCine.lock(d.id);
+      return `<button type="button" role="checkbox" data-vic="${d.id}" aria-checked="${on.includes(d.id)}" class="r-${d.rarity}${lk ? ' lk' : ''}" aria-label="${U.esc(d.name)}${lk ? ', locked' : ''}">${d.icon || ''}<span>${U.esc(d.short || d.name)}</span>${lk ? U.ic('lock') : ''}</button>`;
+    }).join('')}</div>`;
+  }
+  function winPick(box) {
+    const el = box.querySelector('.pf-vi'); if (!el) return;
+    let last = null;
+    el.addEventListener('click', e => {
+      const b = e.target.closest('[data-vic]'); if (!b) return;
+      const id = b.dataset.vic, lk = LFCine.lock(id);
+      if (lk) { U.H.sfx('deny'); const u = LFCine.get(id).unlock || {}; U.H.toast(lk === 'level' ? `Unlocks at level ${u.level}` : lk === 'shop' ? 'In the shop soon' : 'Locked'); return; }
+      const on = LFCine.worn(), want = on.includes(id) ? on.filter(x => x !== id) : on.concat(id);
+      if (!want.length) { U.H.sfx('deny'); return; }   // (one always stays on)
+      LFCine.wear(want); U.H.sfx('tick'); U.H.buzz(6); last = want.includes(id) ? id : last;
+      const now = LFCine.worn(); for (const x of el.querySelectorAll('[data-vic]')) x.setAttribute('aria-checked', String(now.includes(x.dataset.vic)));
+    });
+    // WIN: one of them played over the profile, as a win of yours would (the one last put on, or one you wear)
+    const w = box.querySelector('[data-act="win"]');
+    if (w) w.addEventListener('click', () => {
+      U.H.sfx('tick'); U.H.unlock();
+      const on = LFCine.worn(), id = last && on.includes(last) ? last : on[Math.floor(Math.random() * on.length)];
+      const p = LFProgress.pro;
+      LFCine.play({id, preview: true, over: true, who: {name: U.H.name || 'Researcher', skin: p.skin, card: look().card}});
+    });
   }
   // the Title Cards' tiles and the backdrop behind your robot, painted once (and again when the cards' artwork has loaded,
   // a moment after the sheet is up: decoding it while the sheet slides in would stall it)
@@ -88,6 +120,7 @@ LFUI.add('profile', (() => {
       // VS: your versus screen, as it will look, over the profile (against a made-up opponent; nothing starts)
       box.querySelector('[data-act="try"]').addEventListener('click', () => { U.H.sfx('tick'); LFUI.match.preview({over: true}); });
     }
+    winPick(box);
     box.querySelector('.pf-ce').addEventListener('click', e => {
       const b = e.target.closest('[data-cele]'); if (!b) return;
       LFProgress.setCele(b.dataset.cele); U.H.sfx('tick'); U.H.buzz(6);

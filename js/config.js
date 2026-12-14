@@ -203,6 +203,9 @@ window.LF_CONFIG = (() => {
       botCards: ['lab', 'club', 'toxic', 'reactor', 'frozen', 'space', 'comic', 'manga'],   // what bots wear
       botEntrances: ['point', 'beckon', 'guard', 'flex']},
     celebrations: [{id: 'flex', name: 'Flex'}, {id: 'wiggle', name: 'Wiggle'}, {id: 'dance', name: 'Dance'}, {id: 'gangnam', name: 'Gangnam'}],
+    // the victory cinematics (js/cine.js, js/cine-wins.js): the winner's short film between a ranked knockout and the results.
+    // on: whether they play at all; onLoss: whether you see the winner's when you lose (theirs, as their phone picked it)
+    cine: {on: true, onLoss: true},
     // your robot's colour (js/avatar.js paints its suit; pro.skin is yours). Without lab: everyone has it. lab: n unlocks it
     // when you first reach that lab; any skin can also be handed out another way later (a case, the shop) into pro.skins.
     // finish: plastic (the default), metal (the chrome's reflections, coloured), glow (lit from inside at its edges),

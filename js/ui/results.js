@@ -82,6 +82,21 @@ LFUI.add('results', (() => {
     try { el.querySelector('[data-act="home"]').focus({preventScroll: true}); } catch (err) {}
     return el;
   }
+  // After a knockout or the clock running out: the winner's victory cinematic first (js/cine.js; yours, or theirs if they won),
+  // then the results. Not after a draw or a match you left, nor where the robot can't be drawn (then straight to the results).
+  let film = null;
+  function after(rec, o = {}) {
+    const Cn = window.LFCine, cf = (window.LF_CONFIG && LF_CONFIG.cine) || {}, win = rec.result === 'win', loss = rec.result === 'loss';
+    if (film) { film.stop(); film = null; }
+    if (!Cn || cf.on === false || !Cn.can() || rec.abandoned || (!win && !loss) || (loss && cf.onLoss === false)) return show(rec, o);
+    const {mine, theirs} = players(rec, o), W = win ? mine : theirs, L = window.LFPresent ? LFPresent.loadout(Object.assign({side: win ? 'you' : 'foe'}, W)) : {card: W.card};
+    const id = Cn.forWinner(win ? {you: true} : {name: W.name, vic: (rec.opp || {}).vic});
+    let went = false;
+    const on = () => { if (went) return; went = true; film = null; show(rec, o); };
+    film = Cn.play({id, who: {name: W.name, skin: W.skin, tint: W.tint, card: L.card}, onDone: on});
+    if (!film) on();
+    return film ? film.el : (cur && cur.el);
+  }
   function skip() {                    // to the end at once: every reward shown, the counting finished (the robots go on)
     const C = cur; if (!C || C.done) return;
     for (const c of C.counters) try { c.finish(); } catch (err) {}
@@ -163,5 +178,5 @@ LFUI.add('results', (() => {
       if (done) done();
     });
   }
-  return {show, skip, close, promo, welcome, get open() { return !!cur; }, get scene() { return cur && cur.sc; }};
+  return {show, after, skip, close, promo, welcome, get open() { return !!cur; }, get scene() { return cur && cur.sc; }, get film() { return film; }};
 })());

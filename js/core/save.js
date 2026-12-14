@@ -32,7 +32,7 @@ window.LFSave = (() => {
       friends: [], unfriended: [],               // the Social tab (js/core/friends.js): your friends; codes you removed
       cele: 'flex',                              // what your robot does when you win (LF_CONFIG.celebrations)
       skin: 'classic',                           // your robot's colour (LF_CONFIG.skins)
-      look: {card: '', entrance: '', title: ''},  // the versus and results screens (js/present.js): your Title Card, entrance and title ('': the default)
+      look: {card: '', entrance: '', title: '', wins: []},  // the versus and results screens (js/present.js): your Title Card, entrance and title ('': the default); wins: the victory cinematics you wear (js/cine.js)
       skins: [],                                 // colours unlocked some other way than by reaching their lab
       songs: [],                                 // match songs won (LF_CONFIG.songs that aren't everyone's)
       cosmetics: {v: 1, own: {}}                 // lab items you own beyond the starter ones (js/core/cosmetics.js)
@@ -74,7 +74,8 @@ window.LFSave = (() => {
     n.unfriended = Array.isArray(o.unfriended) ? o.unfriended.filter(code).slice(-100) : [];
     if ((LF_CONFIG.celebrations || []).some(c => c.id === o.cele)) n.cele = o.cele;
     const L = o.look && typeof o.look === 'object' ? o.look : {}, id = v => typeof v === 'string' && /^[a-z0-9-]{1,24}$/.test(v) ? v : '';
-    n.look = {card: id(L.card), entrance: id(L.entrance), title: typeof L.title === 'string' ? L.title.slice(0, 24) : ''};
+    n.look = {card: id(L.card), entrance: id(L.entrance), title: typeof L.title === 'string' ? L.title.slice(0, 24) : '',
+      wins: Array.isArray(L.wins) ? [...new Set(L.wins.filter(v => typeof v === 'string' && /^[a-z][a-z0-9-]{1,23}$/.test(v)))].slice(0, 12) : []};
     const SK = LF_CONFIG.skins || [];
     n.skins = Array.isArray(o.skins) ? o.skins.filter((x, i, a) => SK.some(s => s.id === x) && a.indexOf(x) === i) : [];
     const sk = SK.find(s => s.id === o.skin);   // worn only if it's yours

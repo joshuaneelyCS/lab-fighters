@@ -2,7 +2,7 @@
 // statistics and history, any lab you were promoted to (its reward paid once) and the milestones you reached.
 // The caller saves straight after; settling the same match again just returns what it gave the first time.
 window.LFRanked = (() => {
-  const slim = o => ({id: o.id, name: o.name, icon: o.icon, rp: o.rp, lab: o.lab, personality: o.personality, tier: o.tier, ai: !!o.ai, cele: o.cele, skin: o.skin, card: o.card, entrance: o.entrance});
+  const slim = o => ({id: o.id, name: o.name, icon: o.icon, rp: o.rp, lab: o.lab, personality: o.personality, tier: o.tier, ai: !!o.ai, cele: o.cele, skin: o.skin, card: o.card, entrance: o.entrance, vic: o.vic});
   function begin(pro, opp) {
     const id = 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     pro.live = {id, opp: slim(opp), t: Date.now()};

@@ -123,7 +123,10 @@ window.LFProgress = (() => {
   // your robot's colours (LF_CONFIG.skins): everyone's, those whose lab you've reached, and any handed out (pro.skins)
   const skin = id => (CF().skins || []).find(s => s.id === id) || null;
   function hasSkin(id) { const s = skin(id), p = pro(); return !!s && (!s.lab || p.labMax >= s.lab || p.skins.includes(id)); }
-  function setLook(k, v) { if (['card', 'entrance', 'title'].includes(k) && typeof v === 'string') { pro().look = Object.assign({}, pro().look, {[k]: v.slice(0, 24)}); save(); } }   // (js/present.js checks the ids)
+  function setLook(k, v) {             // (js/present.js and js/cine.js check the ids)
+    if (k === 'wins' && Array.isArray(v)) { pro().look = Object.assign({}, pro().look, {wins: v.filter(x => typeof x === 'string').slice(0, 12)}); save(); return; }
+    if (['card', 'entrance', 'title'].includes(k) && typeof v === 'string') { pro().look = Object.assign({}, pro().look, {[k]: v.slice(0, 24)}); save(); }
+  }
   function setSkin(id) { if (hasSkin(id)) { pro().skin = id; save(); return true; } return false; }
   function unlockSkin(id) { if (!skin(id) || hasSkin(id)) return false; pro().skins.push(id); save(); return true; }   // a skin won another way (a case, the shop)
   const skinsAt = n => (CF().skins || []).filter(s => s.lab === n);   // what reaching lab n unlocks

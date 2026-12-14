@@ -64,7 +64,7 @@ try {
   const A = await phone('Alice'), B = await phone('Bob');
   await A.page.waitForFunction(() => LFOnline.up && LFOnline.stat.online >= 2, null, { timeout: 5000 });
   check('both phones are online, each sees the other', await A.page.evaluate(() => LFOnline.stat.online) >= 2);
-  await A.page.evaluate(() => { LFProgress.pro.xp = 60; LFProgress.setCele('wiggle'); LFProgress.setLook('card', 'toxic'); LFProgress.setLook('entrance', 'beckon'); LFProgress.save(); });   // Alice level 3 (270 health), Bob level 2 (260)
+  await A.page.evaluate(() => { LFProgress.pro.xp = 60; LFProgress.setCele('wiggle'); LFProgress.setLook('card', 'toxic'); LFProgress.setLook('entrance', 'beckon'); if (window.LFCine) LFCine.wear(['punk']); LFProgress.save(); });   // Alice level 3 (270 health), Bob level 2 (260); her wins play the Punk
   await B.page.evaluate(() => { LFProgress.pro.xp = 20; LFProgress.setCele('dance'); LFProgress.setLook('card', 'space'); LFProgress.save(); });
   await battle(A);
   await shot(A.page, 'o01-search');
@@ -81,6 +81,8 @@ try {
   check('each knows the celebration the other chose (for the results screen)', celes.join() === 'dance,wiggle', celes.join());
   const looks = [await A.page.evaluate(() => [LF.prog.RK.opp.card, LF.prog.RK.opp.entrance].join()), await B.page.evaluate(() => [LF.prog.RK.opp.card, LF.prog.RK.opp.entrance].join())];
   check('...and the Title Card and entrance (the versus screen showed each in the other\'s card)', looks.join('|') === 'space,|toxic,beckon' && A.foeCard === 'space' && B.foeCard === 'toxic', { looks, vs: [A.foeCard, B.foeCard] });
+  const vic = await B.page.evaluate(() => LF.prog.RK.opp.vic);
+  check('...and the victory cinematic her win would play (js/cine.js), so Bob sees the same one', vic === 'punk', vic);
   check('the arena names them, tagged LIVE', sa.foeN === 'Bob' && sb.foeN === 'Alice' && sa.tag === 'LIVE' && sa.tagShown, JSON.stringify([sa.foeN, sb.foeN, sa.tag]));
   await shot(A.page, 'o02-arena-host'); await shot(B.page, 'o03-arena-guest');
   // each phone brings its own level's health, and both phones agree on both

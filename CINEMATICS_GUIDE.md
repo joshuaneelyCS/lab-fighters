@@ -1,0 +1,152 @@
+# Victory cinematics
+
+After a knockout in a ranked match, the winner's robot gets a short film of its own before the results screen: a cut
+through the logo, a moving camera on the robot doing its thing, one hit where the picture freezes into a comic panel with
+the name slammed on, then the hero pose held, alive, until you tap on. Four come with the game; each is a cosmetic you can
+win, wear and preview. This explains what they are built from and how to make more.
+
+Files: `js/cine.js` (the engine), `js/cine-wins.js` (the four films and their moves), `css/cine.css` (the layers, the name,
+SKIP and NEXT, the profile's Victory row), `tests/victory-cinematic.test.mjs`, `tools/cine/` (headless contact sheets and a
+pose lab).
+
+## 1. What the reference footage taught
+
+A compilation of another fighting game's victory animations was studied for how they are put together, not for anything to
+copy: a few clips were cut into frames (6 a second) and their sound into a spectrogram and loudness curve. Every clip has the
+same five beats, and the timings barely change from character to character:
+
+| Beat | Length | What happens | Why it works |
+|---|---|---|---|
+| The cut | ~0.6 s | the last hit shatters the screen; black bars wipe across | a hard break: the fight is over, something else starts |
+| The breath | ~0.8 s | a plain white card with the series' emblem; a fanfare starts; the announcer names the winner | the only still, quiet moment: it resets your eye and builds anticipation |
+| The action | 1.5-2.5 s | fade through white into a close, moving camera: an orbit, a dolly back, a whip pan; low angles that make the character heroic; speed streaks across the background; the character winds up | motion and closeness: the character is the whole frame and the camera is never still |
+| The freeze | 1.2-1.7 s | a punch-in on the hit; the picture freezes; a radial burst behind; the character inked dark and high contrast; the name in huge italic letters bottom left; a slow drift zoom; a broadband impact sound | the payoff: the contrast between motion and stillness is the reward. It is a trading card, the moment you would screenshot |
+| The hold | 3 s+ | a hard cut to the final pose, alive (breathing, blinking, a small loop); the rank and name slide in; it waits for a press | it lets you enjoy it, and gives control back |
+
+Other things that make it feel rewarding:
+
+- **Anticipation before every release.** A crouch before the jump, a wind-up before the swing, a beat of silence before the hit.
+- **The camera does half the acting.** Low angles, a camera that rushes in as the character lands, a whip that hides a cut.
+- **The character fills 60-80% of the frame**, off centre, with the name on the other side.
+- **Comedy lives in props and timing** (cans, bombs, something going wrong behind them), never in the camera.
+- **Sound carries the structure.** The fanfare starts on the card; the hit is the loudest moment; the music resolves in the hold.
+
+## 2. Bad Chemistry's version
+
+Same structure, our own world: an underground punk-rock lab, comic-book panels, paint and graffiti, the hazmat robot.
+
+| Their beat | Ours |
+|---|---|
+| shattered screen, black bars | the logo card wiped on over the arena on a slime-green paint splat (the boot screen's logo) |
+| fade through white | the card blown away by a white flash and a bass hit |
+| speed streaks | paint streaks across the backdrop, the backdrop itself sliding as the camera turns (parallax) |
+| the radial burst | a comic burst painted in the winner's **Title Card** colours: rays, ink wedges, halftone dots, paint splats; paint flung out round the robot; a thick ink panel border |
+| the inked character | the robot lit at a third with a hot rim in the card's glow: a dark silhouette with a bright edge |
+| italic name | the game's graffiti lettering (Knewave), the same name tag as the versus screen, plus the film's word (WINS!, ROCKS!) sprayed with `LFSpray` |
+| idle loop | every final pose breathes, nods or looks round; a glint runs across the visor; paint confetti falls |
+
+## 3. How it is built
+
+### Where it sits
+
+`showOver()` in index.html (a ranked match settled) calls `LFUI.results.after(rec)` (js/ui/results.js). That plays the
+winner's film, yours or your opponent's, and calls `show(rec)` when it ends, is skipped, or can't play. Nothing about the
+match or the save changes: it only shows what already happened. No film after a draw, a match you left, or an opponent
+leaving; none where the robot can't be drawn (no WebGL): straight to the results, as before. `LF_CONFIG.cine` turns them off
+(`on: false`) or off when you lose (`onLoss: false`).
+
+While a film is on screen (`LFCine.busy`) the arena under it isn't drawn, so the phone only draws the film.
+
+### The pieces
+
+| Part | What it does |
+|---|---|
+| Registry | `LFCine.add(def)`, `get`, `list`, `has`, `remove`. A film is data. |
+| Components | One beat each (`intro`, `impact`, `finale`, `whoosh`, `steps`, `boom`, `spray`, `groove`), laid out into the tracks, so a film says "an impact at 3.3 s" instead of thirty keys. Add your own with `LFCine.component(name, f)`. |
+| Tracks | Timed keys: `act` (moves, blended), `pos`, `cam`, `time`, `shake`, `zoom`, `light`, `pulse`, `flash`, `bg`, `fx`, `ui`, `sfx`. js/cine.js's header lists every field. |
+| Two clocks | Screen time runs the camera, the cuts and the sound; the **story clock** runs the robot and the particles. `time` keys change its speed (0: a freeze; 0.3: slow motion), so a freeze stops the robot and the paint in mid-air while the camera keeps drifting. |
+| Moves | Written with `LFAvatar.KIT` (seq, mix, plus, both, hop, walk...) and added with `LFAvatar.addMove(id, f)`. `walk()` keeps the boots planted while the body moves. Moves blend into each other over `blend` s. |
+| Camera | Each key: what it follows (a point or a part of the robot: `head`, `chest`, `handR`, `feet`...), how much height it sees (`h`), from where (`az`, `el`), lens (`fov`), tilt (`roll`), and where the robot sits on the screen (`cx`, `cy`). Eases include `whip`, `snap` and `cut`. After the last key it creeps in slowly. |
+| Framing guard | Every frame the head is kept below the top edge and the middle off the sides, on any screen shape: the picture moves, then widens. A key with `free: true` is left alone (a deliberate close-up). The lens is never inside the robot or under the floor. |
+| Lights | The robot's rim, key, key direction, how lit it is, its glow, the pool of light at its feet, a dim and a colour wash over the backdrop; colours by name from the winner's Title Card (`card`, `cardHot`, `gold`...). `pulse` flickers one (an alarm). |
+| Backdrops | Painted once before the film starts, a little bigger than the screen (they move with the camera): `stage` (the winner's Title Card), `burst`, `graffiti`, `alarm`, `paper`, `ink`; add one with `LFCine.painter`. `bg` keys cut, fade, flash or slam between them. |
+| Floor | A painted texture on the 3D floor (`concrete`, `street`), radially faded, under the robot's shadow. |
+| Effects | Particles in the robot's 3D space, behind or in front of it by depth, plus flat ones on the screen: dust, sparks, glints, light rings, paint splatter, eruptions, explosions, fire, bubbles, confetti, streaks, drips, sprayed tags, a bouncing bomb, a thrown flask. `pre` fires one already flung out (the freeze). Capped at 520 at once. |
+| Props | Things in the robot's hands, painted: the flask, the punk's guitar (held between two parts of the robot, turning with them). |
+| UI | The logo card, the comic panel, the name, the word, SKIP and NEXT (`css/cine.css`). |
+| Sound | `LFCine.SOUNDS`: each cue made in code for now (Web Audio through the game's own output, so mute works), some using the game's recordings (the line break, the bomb's boom). Replace one with `LFCine.sound(name, f)`. `LFCine.on(f)` hears every cue (the tests use it). |
+| Cosmetics | Each film is the cosmetic `victory:<id>` (registered with `LFCosmetics.register`, kept out of the Customize Lab's inventory). |
+
+### Skipping and the way out
+
+A tap anywhere jumps to the held pose at once (every moment before it done silently); a second tap goes on. SKIP goes
+straight to the results. NEXT appears in the hold; otherwise the hold moves on by itself after `wait` s. With reduced motion
+it opens straight on the held pose, with no particles.
+
+## 4. The four films
+
+| Film | Rarity, unlock | Shots |
+|---|---|---|
+| **The Showoff** (`showoff`) | common, everyone's | a low tracking shot on its boots as it struts at the camera (7 planted steps on a 111 bpm groove); the camera tilts up its body; it crouches and hop-spins as the camera whips round the other way; it lands pointing straight down the lens; the freeze lands on the hero pose, index to the sky past its big head; the hold breathes |
+| **Experiment Gone Right** (`eureka`) | rare, level 3 | a close-up on a fizzing flask it shakes in front of its visor; it tosses it over its shoulder and dusts off its hands; the camera flies back as a towering toxic eruption goes off behind; it jumps in fright, looks back, then leaps for joy and the camera rushes in; the freeze is the top of the leap, arms in a V; it lands fists on hips |
+| **The Punk** (`punk`) | epic, level 5 or 1,500 credits | air guitar (a painted guitar) in a graffiti basement at 150 bpm, the camera cutting on every other beat at Dutch angles with the rim light changing colour, a tag sprayed on the wall with each cut; a windmill; a record scratch; a jump into a deep power stance; the freeze as it snaps its head up; ROCKS! and paint dripping down the screen in the hold |
+| **The Unbothered** (`chill`) | common, everyone's | it leans on one leg checking its nails while the lab blows up behind it: a bomb bounces past, alarms, fire; it buffs its nails, yawns and stretches; the camera snaps in on one lazy thumbs up (the freeze); the alarm keeps going, it waves, it glances back |
+
+## 5. Making a new one
+
+1. **Write its moves** in js/cine-wins.js (or a file of your own loaded after it) with `LFAvatar.KIT` and `LFAvatar.addMove`.
+   The robot is 50 units tall, faces -Y, +X is its own left; hands are targets `o` (out), `f` (forward), `u` (up) with an elbow
+   pole; gloves have `wb ws wt` (wrist), `fc` (curl), `ix` (index), `th` (thumb). Its head is huge and its arms short: an arm
+   only reads above the shoulders if the hand goes out past the head (`o` 14-16), not straight up. A thumbs up needs the
+   wrist turned (`wt` about -1.4).
+2. **Check the poses** from three sides: `node tools/cine/pose-lab.mjs out.png "M('myMove', 1.2)"`.
+3. **Add the film**: `LFCine.add({id, name, short, rarity, unlock, price, icon, word, layers, ground, len, wait, props, tracks, beats})`.
+   Start from one of the four. Put the action in 3-3.5 s, the impact near the end of it (`['impact', t, {freeze, style}]`), the
+   `finale` at `len`, and keep the hold's pose alive.
+4. **Look at it**: `node tools/cine/frames.mjs out all` (or `out myId 1.2 3.4 5.0`) writes frames and a contact sheet, headless.
+   Try another phone with `W=375 H=667`.
+5. **Run the test**: `node tests/victory-cinematic.test.mjs` checks every frame of every film keeps the winner in the picture on
+   three phone sizes, never puts the lens inside the robot, plays through, skips, and stays within the particle budget.
+6. **Play it** on the profile (WIN) or in a ranked match.
+
+Rarity is `common`, `rare`, `epic` or `legendary`. `unlock`: `{starter: true}` (everyone's), `{level: n}`, and `price:
+{coins}` or `{bucks}` for the shop (not sold yet); `LFCine.grant(id, how)` hands one out (a case, the shop, an achievement).
+
+## 6. As a cosmetic
+
+- **Owned**: starters are everyone's; others unlock at their level or when granted (`victory:<id>` in `pro.cosmetics`, the same
+  record as the lab's items). While `LF_CONFIG.lab.devUnlockAll` is on, every one is available to try, like the lab's.
+- **Worn**: the profile's Victory row. Tap to wear or take off (one always stays on); saved as `pro.look.wins`.
+- **Random**: each win plays one of those you wear (`LFCine.roll()`).
+- **Preview**: WIN on the profile's robot stage plays one over the profile.
+- **Online**: your phone sends the one your next win will play (`vic` in the search profile), so your opponent sees the same
+  film. The server passes it on once it is deployed (`server/src/index.js`); until then, and for bots, the opponent's film is
+  one that always goes with their name.
+
+## 7. Assets that would lift it further
+
+### Animation
+
+- **Motion-captured hero moves** for the robot (Mixamo or similar, retargeted with tools/dance_clip.py as the dances were): a
+  strut, a spin into a point, a guitar windmill, a stretch and yawn. The moves now are keyed by hand.
+- **A blink or visor light flicker** for the hold (the visor has no eyes; a light sweeping across it would read as alive).
+
+### Models and effects
+
+- **A flask and an electric guitar** as small GLB models (Meshy), instead of the painted ones, so they turn with the hands.
+- **An eruption and explosion sprite sheet** (8-12 frames each, painted in the game's style) to replace the soft puffs.
+- **A painted comic burst** per Title Card, for the freeze, instead of the generated rays.
+
+### Sound
+
+SOUNDS_TO_MAKE.md, section 7, lists every cue with what it should sound like. The four stingers and the impact matter most.
+
+## 8. Limits
+
+- The films are drawn with the robot's own WebGL renderer, not the 3D arena: the backdrops are painted pictures that slide
+  with the camera, not rooms. A camera that orbits far round the robot shows the same picture sliding.
+- Moves are keyed by hand; extreme poses (arms above the head) don't read on the robot's proportions.
+- Particles are 2D sprites placed in 3D: they sort against the robot as a whole, not each limb.
+- Sound is placeholder synthesis until recorded sounds replace it.
+- Your opponent's choice reaches you only once the server is deployed with the `vic` field.
+- Friend duels and practice matches end on their own screen, without a film.

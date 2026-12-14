@@ -711,6 +711,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/launch.css?v=3">
 <link rel="stylesheet" href="css/type.css?v=2">
 <link rel="stylesheet" href="css/present.css?v=3">
+<link rel="stylesheet" href="css/cine.css?v=1">
 </head>
 <body>
 <div id="boot" role="progressbar" aria-label="Loading Bad Chemistry" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
@@ -1408,7 +1409,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=4"></script>
+<script src="js/config.js?v=5"></script>
 <script src="js/spray.js?v=2"></script>
 <script>(function () {   // on a computer, the game is shown at the size of an iPhone 17 Pro Max (phone.html), as it plays on the phone; ?frame=0 opts out
   if (window.LF_APP || window.top !== window || navigator.webdriver || /[?&]frame=0/.test(location.search)) return;
@@ -1418,30 +1419,32 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/core/labs.js?v=1"></script>
 <script src="js/core/level.js?v=1"></script>
 <script src="js/core/rating.js?v=1"></script>
-<script src="js/core/cosmetics.js?v=1"></script>
-<script src="js/core/save.js?v=4"></script>
+<script src="js/core/cosmetics.js?v=2"></script>
+<script src="js/core/save.js?v=5"></script>
 <script src="js/core/inventory.js?v=1"></script>
 <script src="js/core/milestones.js?v=1"></script>
 <script src="js/core/rewards.js?v=1"></script>
 <script src="js/core/botskill.js?v=1"></script>
 <script src="js/core/matchmaking.js?v=2"></script>
 <script src="js/core/store.js?v=1"></script>
-<script src="js/net/online.js?v=2"></script>
+<script src="js/net/online.js?v=3"></script>
 <script src="js/core/friends.js?v=1"></script>
 <script src="js/plays.js?v=1"></script>
-<script src="js/core/ranked.js?v=2"></script>
-<script src="js/progress.js?v=3"></script>
+<script src="js/core/ranked.js?v=3"></script>
+<script src="js/progress.js?v=4"></script>
 <script src="js/dances.js?v=1"></script>
-<script src="js/avatar.js?v=6"></script>
+<script src="js/avatar.js?v=7"></script>
 <script src="js/present-cards.js?v=3"></script>
 <script src="js/present.js?v=3"></script>
+<script src="js/cine.js?v=2"></script>
+<script src="js/cine-wins.js?v=1"></script>
 <script src="js/ui/common.js?v=1"></script>
 <script src="js/ui/level.js?v=1"></script>
 <script src="js/ui/hub.js?v=3"></script>
 <script src="js/ui/mystic.js?v=1"></script>
 <script src="js/ui/launch.js?v=2"></script>
 <script src="js/ui/match.js?v=5"></script>
-<script src="js/ui/results.js?v=3"></script>
+<script src="js/ui/results.js?v=4"></script>
 <script src="js/ui/road.js?v=1"></script>
 <script src="js/ui/shop.js?v=1"></script>
 <script src="js/ui/sandbox.js?v=4"></script>
@@ -4512,7 +4515,7 @@ function showOver() {
     const m = RK, w = G.winner; RK = null;
     const rec = LFProgress.endMatch(m.id, w === 'p' ? 'win' : w === 'b' ? 'loss' : 'draw');
     if (m.opp.live) onlineLeave(1500);   // online: a moment more, so the other phone sees the knockout too
-    if (rec) LFUI.results.show(rec); else goHome();
+    if (rec) LFUI.results.after(rec); else goHome();   // the winner's victory cinematic (js/cine.js), then the results
     return;
   }
   const w = G.winner, o = $('over');
@@ -8788,7 +8791,7 @@ function frame(now) {
   if (!manual && !paused && !holdSim && !(!net.role && scr !== 'arena')) tick(PT.on ? rdt * PT.slow : rdt);   // the bot waits while you're in the menus
   if (net.role) netTick(now);
   laserSnd(); deploySnd(); rollSnd(); auxTick();
-  if (scr === 'arena') { render(); slotUI(); }
+  if (scr === 'arena' && !(window.LFCine && LFCine.busy)) { render(); slotUI(); }   // (not under a victory cinematic: js/cine.js)
   clockUI();
 }
 
@@ -11031,6 +11034,7 @@ LF.prog = {startRanked, practice, sandbox, get SB() { return SB; }, upCoins, get
 const HOST = {
   get ob() { return ob; }, CARDS, CRAFT, MATS, MAXLV, save, sfx, buzz, rumble, unlock: unlockAudio, toast,
   smp: (k, rate = 1) => !muted && SMP[k] ? !!smpPlay(SMP[k], rate) : false,   // a recorded sound by its name in SMP (js/present.js: the VS impact)
+  audio: () => !muted && AC && AC.state === 'running' && master && nbuf ? {ac: AC, out: master, noise: nbuf} : null,   // the sound graph for the victory cinematics' own sounds (js/cine.js)
   atile, cardIcon, hexCard: k => hexCard(k, stOf(k)), stOf, deckHTML, DECKMANY, canUp, prog, upHave, upCost, upCoins, stat,
   caseIcon: tier => CASEPICS[tier] ? CASEPICS[tier].icon : KITPIC.case[0], homePic: () => HOMEPIC, kitOn: () => KIT.on,
   reveal: (ch, o, done) => kitPlay(ch, o.sub, done, o),
