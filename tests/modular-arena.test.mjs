@@ -172,6 +172,17 @@ let painted;
   });
   check('...the lamps\' pools worked out once into a picture: on the playfield in the floor\'s picture, round it a frame that leaves the playfield out', cost.pool && cost.field && cost.looked && !cost.covers, cost);
   check('...the room\'s parts cast their shadows once into a map of their own, none into the light\'s shadow map each frame', cost.shadows.baked >= 10 && cost.shadows.live === 0 && cost.shadows.map, cost.shadows);
+  const still = await E(() => {    // the battle's camera stands still: the room's still parts drawn once into a picture, that picture each frame after
+    const f = document.getElementById('cv0'), W = f.width, Hp = f.height, shot = () => LF.pixels(0, 0, W, Hp);
+    const off = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 48) n++; return n / (a.length / 4); };
+    LFArena3D.still = false; const live = shot(), live2 = shot(), parts = LFArena3D.room.info().still.live;
+    LFArena3D.still = true; shot(); const pic = shot(), i0 = LFArena3D.room.info().still;
+    for (let k = 0; k < 5; k++) shot();
+    const i1 = LFArena3D.room.info().still;
+    return { on: i0.on, parts, left: i0.live, made: i1.drawn - i0.drawn, diff: off(live, pic), noise: off(live, live2) };
+  });
+  check('...the room\'s still parts drawn once into a picture while the camera stands still, not again frame after frame', still.on && still.left < still.parts && still.made === 0, still);
+  check('...and the room from that picture looks as it does drawn live', still.diff <= still.noise + 0.002, still);
   const shade = await E(() => {    // the room's shadow on the playfield's edge by the window's side is in the floor's picture
     const lamp = LFArena3D.room.dbg.LIT.lamp.value, H = LF.H, k = 1;
     const look = () => { const c = LFArena3D.room.bake({ W: 400, H, k, lamp: [lamp.x, lamp.z, lamp.y] }), g = c.getContext('2d');
