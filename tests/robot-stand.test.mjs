@@ -3,8 +3,8 @@
 // the robot itself and does double damage (a star, a bomb, a crawler, a laser's beam); anywhere else along the end it hits the
 // wall behind, for the usual damage. Nothing can be set down on a platform. The first lesson teaches it (their robot takes
 // double; the wall, the usual), the wall lesson's star comes at your robot, and the bot goes for yours when the way is open.
-// In the 3D arena both robots stand in the scene on their platforms, the foe's health bar steps aside for theirs, and yours
-// stands clear of your slots.
+// In the 3D arena both robots stand in the scene on their platforms, the foe's health bar steps aside for theirs, yours sits
+// left of yours, level with it (out of the arena, mirroring theirs), and your robot stands clear of your slots.
 // Chrome headless shell, no windows. Usage: node tests/robot-stand.test.mjs [path/to/index.html]   (PLAYWRIGHT_CORE=… points at playwright-core)
 // Headless Chrome draws WebGL in software, so only section 4 asks for the 3D arena and the robots (?a3&av).
 import { createRequire } from 'module';
@@ -182,7 +182,9 @@ async function open(query = '', tutorial = false) {
   check('in the 3D arena each player has a platform and a robot standing on it', !r.err && r.n.dais === 2 && r.n.bot === 3, r.n);   // (the third: the DJ in the top right corner)
   check('their health bar steps aside: it doesn\'t cover their robot', !over(r.bar, r.foe), { bar: r.bar, robot: r.foe });
   const hexTop = Math.min(...r.hexes.map(h => h.t));
-  check('your robot stands clear of your slots, and your bar clear of your platform', r.you.b <= hexTop + 1 && r.yourBar.b <= r.you.t + 14, { robot: r.you, hexTop, bar: r.yourBar });
+  check('your robot stands clear of your slots', r.you.b <= hexTop + 1, { robot: r.you, hexTop });
+  const mid = (r.yourBar.t + r.yourBar.b) / 2;
+  check('your health bar sits left of your robot, level with it, out of the arena and clear of your slots', r.yourBar.r <= r.you.l + 2 && r.yourBar.l >= 0 && mid >= r.you.t && mid <= r.you.b && r.yourBar.b <= hexTop - 4, { bar: r.yourBar, robot: r.you, hexTop });
   const m = await E(async () => {
     const p0 = LF.robot('b').hit;
     LF.shoot('p', 200, LF.H - 150); for (let i = 0; i < 60 * 6 && LF.G.b.hp >= 250; i++) LF.step(1 / 60);
