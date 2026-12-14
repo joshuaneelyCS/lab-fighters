@@ -5462,13 +5462,13 @@ function smpLoad(S) {
     AC.decodeAudioData(u.buffer, buf => { S.buf = buf; S.loading = false; smpLate(); }, () => { S.loading = false; });
   } catch (err) { S.loading = false; }
 }
-function smpPlay(S, rate = 1, at = 0) {   // at: seconds from now it starts (under 0: started that long ago, so it plays on from there). Returns what is playing
+function smpPlay(S, rate = 1, at = 0, out = master) {   // at: seconds from now it starts (under 0: started that long ago, so it plays on from there); out: where it plays into. Returns what is playing
   if (!AC) return null;
   if (AC.state !== 'running' || !S.buf) { Object.assign(S, {want: performance.now(), wantRate: rate}); smpLoad(S); return null; }   // as soon as it can
   const t = AC.currentTime, p = S.poly ? null : S.last;
   if (p) { p.g.gain.cancelScheduledValues(t); p.g.gain.setTargetAtTime(0, t, 0.02); try { p.s.stop(t + 0.12); } catch (err) {} }
   const s = AC.createBufferSource(), g = AC.createGain();
-  s.buffer = S.buf; s.playbackRate.value = rate; g.gain.value = S.d.vol; s.connect(g); g.connect(master); s.start(AC.currentTime + Math.max(0, at), Math.max(0, -at));
+  s.buffer = S.buf; s.playbackRate.value = rate; g.gain.value = S.d.vol; s.connect(g); g.connect(out || master); s.start(AC.currentTime + Math.max(0, at), Math.max(0, -at));
   const me = S.last = {s, g}; s.onended = () => { g.disconnect(); if (S.last === me) S.last = null; };
   S.n++; S.at0 = at;
   return me;
@@ -5633,18 +5633,39 @@ function smpFade(me, k = 0.03) {   // what smpPlay started, faded out quickly (k
 // A Bouncy Bomb flicked springs off, its fuse sparks and starts to sizzle, and it sizzles as it rolls (BALLROLL, the owner's Bomb Rolling) until it
 // is gone: gone off, out at an end, the match over or left. A split second after its fuse catches (ROLLVOICE s in) it says one of its four voice
 // lines, cut out of the same recording: one at random each time, never the same one twice running. One that goes before then says nothing.
+// Its voice comes from the bomb, not from all round: a small thing talking (no chest in it), a little quieter than recorded, placed where the
+// bomb is and following it as it rolls: left or right as it is across the board, and quieter and duller the further up the board it is, away
+// from you (VOICE). Left and right is clearest on headphones; near and far on the phone's speaker too.
 const ROLLVOICE = 1.1;             // its spark is 0.66 s into BALLROLL and the sizzle has started by 0.86 s
 const BALLLINES = ['bl1', 'bl2', 'bl3', 'bl4'];   // a giggle; "...boom!"; "boom, boom!"; "uh oh!"
-const ROLLS = [];                  // bombs rolling: {d (its shot, once known), s, x, y, at, me, line}
+const ROLLS = [];                  // bombs rolling: {d (its shot, once known), s, x, y, at, me, line, v (the way its line goes out)}
 let lastLine = -1;
+const VOICE = {k: 0.7, near: 0.45, pan: 0.8, low: 170, far: 2800, close: 12000};   // its loudness at your end (of the recording's), how much of it goes with distance, how far it pans, the low end it has none of (Hz), its top end at the far end and at yours (Hz)
+function voiceAt(x, y) {           // how a bomb at (x, y) is heard: [pan (-1 left .. 1 right), loudness, its top end (Hz)]
+  const fx = clamp((x - C.W / 2) / (C.W / 2), -1, 1), fy = clamp(y / H, 0, 1);
+  return [fx * VOICE.pan, VOICE.k * (1 - VOICE.near + VOICE.near * fy), VOICE.far * Math.pow(VOICE.close / VOICE.far, fy)];
+}
+function voiceOut(x, y) {          // the way a line goes out, placed at (x, y): no low end, then its distance (top end, loudness), then its side
+  const hp = AC.createBiquadFilter(), lp = AC.createBiquadFilter(), g = AC.createGain(), pn = AC.createStereoPanner ? AC.createStereoPanner() : null;
+  hp.type = 'highpass'; lp.type = 'lowpass'; hp.Q.value = lp.Q.value = -3;   // (no bump at either edge)
+  hp.frequency.value = VOICE.low; hp.connect(lp); lp.connect(g); if (pn) { g.connect(pn); pn.connect(master); } else g.connect(master);
+  const v = {in: hp, hp, lp, g, pn, at: null, t: -1}; voicePlace(v, x, y, true); return v;
+}
+function voicePlace(v, x, y, jump) {   // the line moved to where its bomb is now (gliding there, unless it jumps)
+  const [p, k, f] = voiceAt(x, y), t = AC.currentTime, to = (a, w) => { if (!a) return; a.cancelScheduledValues(t); jump ? a.setValueAtTime(w, t) : a.setTargetAtTime(w, t, 0.02); };
+  if (jump || t <= v.t) { jump = true; v.t = t; }   // (moved again before the audio's clock has: it still jumps)
+  to(v.pn && v.pn.pan, p); to(v.g.gain, k); to(v.lp.frequency, f); v.at = [+p.toFixed(3), +k.toFixed(3), Math.round(f)];
+}
+function voiceDrop(v) { if (v) for (const n of [v.hp, v.lp, v.g, v.pn]) if (n) try { n.disconnect(); } catch (err) {} }
 function ballRoll(s, x, y, d) {    // a bomb flicked at (x, y), by s: its roll, and its line due
   if (muted || !AC || AC.state !== 'running') return;
   if (!SMP.roll.buf) { smpLoad(SMP.roll); sfx('boing'); return; }
   const me = smpPlay(SMP.roll); if (!me) return;
   let k = Math.floor(Math.random() * (lastLine < 0 ? BALLLINES.length : BALLLINES.length - 1)); if (lastLine >= 0 && k >= lastLine) k++;
-  const L = SMP[BALLLINES[k]], line = L.buf ? smpPlay(L, 1, ROLLVOICE) : (smpLoad(L), null);
+  const L = SMP[BALLLINES[k]], v = L.buf ? voiceOut(x, y) : null, line = v ? smpPlay(L, 1, ROLLVOICE, v.in) : (smpLoad(L), null);
+  if (line) { const end = line.s.onended; line.s.onended = () => { end(); voiceDrop(v); }; } else voiceDrop(v);
   lastLine = k; ROLLS.n = (ROLLS.n || 0) + 1; ROLLS.said = (ROLLS.said || []).concat(k).slice(-40);
-  ROLLS.push({d: d || null, s, x, y, at: AC.currentTime, me, line, due: line ? ROLLVOICE : null});
+  ROLLS.push({d: d || null, s, x, y, at: AC.currentTime, me, line, v: line ? v : null, due: line ? ROLLVOICE : null});
 }
 function rollSnd() {               // each frame: a rolling bomb's sound goes on while the bomb does; once it's gone the sound fades out, and its line, not started yet, is called off
   if (!ROLLS.length || !AC) return;
@@ -5653,6 +5674,7 @@ function rollSnd() {               // each frame: a rolling bomb's sound goes on
     const o = ROLLS[i];
     if (!o.d && now - o.at < 1) o.d = G.shots.filter(q => q.el === 'ball' && q.own === o.s && !ROLLS.some(r => r.d === q) && Math.hypot(q.x - o.x, q.y - o.y) < 40)
       .sort((p, q) => Math.hypot(p.x - o.x, p.y - o.y) - Math.hypot(q.x - o.x, q.y - o.y))[0] || null;   // (a duel's guest: the host's bomb, where it was flicked)
+    if (o.v && o.d && !o.d.dead && G.shots.includes(o.d)) voicePlace(o.v, o.d.x, o.d.y);   // its voice goes where it goes (gone, it stays where it was)
     const gone = muted || scr !== 'arena' || !(G.phase === 'play' || G.phase === 'ko') || (o.d ? o.d.dead || !G.shots.includes(o.d) : now - o.at > 1);   // (out of the arena, or the match over: all fade)
     if (!gone && now - o.at < o.me.s.buffer.duration + 0.1) continue;
     if (gone) {
@@ -10534,7 +10556,7 @@ window.LF = {
   CANNON: {SET: CANNONSET, LOCK: CANNONLOCK, POWER: CANNONPOWER, STEP: CANNONSTEP, LIT: CANNONLIT, RUSH: CANNONRUSH, UP: CANNONUP, PARTS: CANNONPARTS, HATCH: CANNONHATCH},
   DOWN: {OFF: CANNONOFF, SINK: CANNONSINK, SHUT: CANNONSHUT, GONE: CANNONGONE, PARTS: CANNONDOWN, SPUTTER: CANNONSPUTTER}, get downs() { return G.downs.map(d => Object.assign({id: d.c.id, own: d.own, x: d.x, y: d.y, yaw: d.yaw, beats: (d.beats || []).slice()}, downLook(d))); }, downLight: t => cannonDownLight(t),
   get countSnds() { return Object.fromEntries(['cbeep', 'chorn', 'ann3', 'ann2', 'ann1', 'ann0'].map(k => [k, {n: SMP[k].n, len: SMP[k].buf ? +SMP[k].buf.duration.toFixed(2) : 0}])); }, countArt: () => countArt(), COUNT,
-  get deploySnds() { return {n: SMP.deploy.n, at: SMP.deploy.at0, playing: DEPLOYSND.size, cut: SMP.deploy.cut, buf: SMP.deploy.buf}; }, things3d: () => things3d(), capAt: h => capAt(h), handRise: t => handRise(t), FORM, forming: d => forming(d), BALLUP, BALLPOP, BALLSNAP, ballUp, shotLook: d => shotLook(d), get ballSnds() { return {playing: BALLSND.length, cut: BALLSND.cut || 0}; }, BALLFULL, ROLLVOICE, BALLLINES, get ballRolls() { return {n: ROLLS.n || 0, playing: ROLLS.length, cut: ROLLS.cut || 0, off: ROLLS.off || 0, said: (ROLLS.said || []).slice(), bound: ROLLS.map(o => !!o.d), due: ROLLS.map(o => o.due), bounces: SMP.bounce.n, booms: SMP.bboom.n, boomIn: SMP.bboom.at0}; },
+  get deploySnds() { return {n: SMP.deploy.n, at: SMP.deploy.at0, playing: DEPLOYSND.size, cut: SMP.deploy.cut, buf: SMP.deploy.buf}; }, things3d: () => things3d(), capAt: h => capAt(h), handRise: t => handRise(t), FORM, forming: d => forming(d), BALLUP, BALLPOP, BALLSNAP, ballUp, shotLook: d => shotLook(d), get ballSnds() { return {playing: BALLSND.length, cut: BALLSND.cut || 0}; }, BALLFULL, ROLLVOICE, BALLLINES, get ballRolls() { return {n: ROLLS.n || 0, playing: ROLLS.length, cut: ROLLS.cut || 0, off: ROLLS.off || 0, said: (ROLLS.said || []).slice(), bound: ROLLS.map(o => !!o.d), due: ROLLS.map(o => o.due), voice: ROLLS.map(o => o.v && {at: o.v.at, pan: o.v.pn ? +o.v.pn.pan.value.toFixed(3) : null, gain: +o.v.g.gain.value.toFixed(3), top: Math.round(o.v.lp.frequency.value), low: o.v.hp.frequency.value}), bounces: SMP.bounce.n, booms: SMP.bboom.n, boomIn: SMP.bboom.at0}; },
   BOOMAT, BOOMATK, BOOMLIFE, boomLook: q => boomLook(q),
   smpEnv: async (k, w = 0.002) => {   // a recorded sound as it decodes (for the tests): how loud it is every w s, and how often it crosses zero (how high it sounds)
     const S = SMP[k], b = atob(S.d.src.slice(S.d.src.indexOf(',') + 1)), u = new Uint8Array(b.length);
