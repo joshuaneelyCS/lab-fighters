@@ -1774,9 +1774,9 @@ function gateCut(own, y, ey, r) {   // while the striped wall stands: how much (
 }
 const barrierY = f => f.side === 'p' ? H - C.base : C.base;
 // Each player's robot (the hazmat-suited Lumen Bot, js/avatar.js) stands on a round platform in the middle of its own end, on
-// its line, facing the other player. Whatever reaches an end within r of the middle hits the robot itself: double damage.
+// its line, facing the other player. Whatever reaches an end across that platform hits the robot itself: double damage.
 // Anywhere else along the end it hits the wall behind the robot, for its usual damage.
-const STAND = {r: 20, pr: 25, back: 0, k: 2, tall: 54};   // r: the robot's reach along the end (double damage); pr: the platform's radius (drawn, kept clear); how far behind the line its middle is (board units); the damage on it; the robot's height
+const STAND = {r: 25, pr: 25, back: 0, k: 2, tall: 54};   // r: the reach along the end that hits the robot (double damage: the platform's width); pr: the platform's radius (drawn, kept clear); how far behind the line its middle is (board units); the damage on it; the robot's height
 const standY = s => s === 'p' ? H - C.base + STAND.back : C.base - STAND.back;
 const onStand = x => Math.abs(x - C.W / 2) <= STAND.r;   // reaching an end here hits the robot
 const freeSlot = f => f.slots.findIndex(o => !o);
