@@ -487,6 +487,7 @@ export function makeRoom(o = {}) {
     const uv = (x, y) => [x / rep, -y / rep];
     for (const [x0, x1, y0, y1] of [[X0, -K.side, Y0, Y1], [W + K.side, X1, Y0, Y1], [-K.side, W + K.side, Y0, -K.far], [-K.side, W + K.side, H + K.near, Y1]]) {
       const m = new Mesh(keep(floorQuad(x0, x1, y0, y1, 0, uv)), mat); m.receiveShadow = true; m.name = 'deck'; live.add(m);
+      if (glow) m.userData.moves = true;   // (a glowing deck keeps breathing in a battle too: drawn live, not in the room's still picture)
     }
   }
   function buildWalls() {
