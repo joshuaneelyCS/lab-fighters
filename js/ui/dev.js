@@ -28,6 +28,10 @@ LFUI.add('dev', (() => {
       <div class="st" id="devSt"></div>
       <h3>Playtests</h3>
       <div class="r"><button class="pbtn cyan" data-a="camtest">Camera: overhead vs 15° tilt</button><button class="pbtn glass" data-a="perf">Frame times: ${H.perf.on ? 'on' : 'off'}</button></div>
+      <h3>Arena</h3>
+      <div class="r"><button class="pbtn glass" data-a="arena">Arena: ${H.arena.on ? 'modular' : 'painted'}</button>
+        <select id="devArena" aria-label="Arena">${Object.entries(LFArenaKit.THEMES).map(([id, t]) => `<option value="theme:${id}">${t.name}</option>`).join('')}${LFArenaKit.library().map(c => `<option value="lib:${c.id}">${c.name}</option>`).join('')}</select><button class="pbtn cyan" data-a="arenaUse">Use</button>
+        <select id="devArenaQ" aria-label="Arena quality">${Object.keys(LFArenaKit.QUALITY).map(q => `<option value="${q}"${q === LFArenaKit.quality() ? ' selected' : ''}>${q}</option>`).join('')}</select></div>
       <h3>Progression</h3>
       <div class="r"><button class="pbtn glass" data-a="reset">Reset progression</button><button class="pbtn glass" data-a="replay">Replay tutorial</button><button class="pbtn glass" data-a="skip">Skip tutorial</button></div>
       <h3>Research Points</h3>
@@ -48,6 +52,10 @@ LFUI.add('dev', (() => {
     s.el.querySelector('#devLab').value = String(LFLabs.of(p.rp).n);
     s.el.querySelector('#devTier').addEventListener('change', e => { pick.skillRp = e.target.value === '' ? null : +e.target.value; keep(); st(); });
     s.el.querySelector('#devPers').addEventListener('change', e => { pick.personality = e.target.value || null; keep(); st(); });
+    // the modular arena (js/arena-kit.js): on or off, which arena is home, how fine it is drawn (made in arena-editor/)
+    const home = LFArenaKit.home(), sel = s.el.querySelector('#devArena');
+    sel.value = LFArenaKit.library().some(c => c.id === home.id) ? 'lib:' + home.id : 'theme:' + home.theme;
+    s.el.querySelector('#devArenaQ').addEventListener('change', e => H.arena.quality(e.target.value));
     s.el.addEventListener('click', async e => {
       const b = e.target.closest('[data-a]'); if (!b) return;
       const a = b.dataset.a, n = Math.abs(+s.el.querySelector('#devRp').value || 0);
@@ -55,6 +63,8 @@ LFUI.add('dev', (() => {
       if (a === 'reset') { if (await U.confirm({title: 'Reset all progression?', text: 'Wipes this browser\'s save: training, cards, elements, credits, RP and history. The page reloads.', yes: 'Reset', tone: 'orange'})) { s.close(); H.wipe(); } return; }
       if (a === 'replay') { s.close(); H.dev.replayTutorial(); return; }
       if (a === 'camtest') { s.close(); LFUI.playtest.open(); return; }
+      if (a === 'arena') { const on = !H.arena.on; H.arena.set(on); b.textContent = `Arena: ${on ? 'modular' : 'painted'}`; return; }
+      if (a === 'arenaUse') { const v = sel.value, cfg = v.startsWith('lib:') ? LFArenaKit.library().find(c => 'lib:' + c.id === v) : LFArenaKit.preset(v.slice(6)); if (cfg) H.arena.use(cfg); s.el.querySelector('[data-a="arena"]').textContent = 'Arena: modular'; return; }
       if (a === 'perf') { H.perf.set(!H.perf.on); b.textContent = `Frame times: ${H.perf.on ? 'on' : 'off'}`; return; }   // a readout in the corner of every match
       if (a === 'skip') { s.close(); H.dev.skipTutorial(); return; }
       if (a === 'rp+' || a === 'rp-' || a === 'rp30' || a === 'rp300') LFProgress.dev.addRp(a === 'rp+' ? n : a === 'rp-' ? -n : a === 'rp30' ? 30 : 300);

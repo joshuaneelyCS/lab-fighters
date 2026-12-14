@@ -21,6 +21,24 @@ The app is the same game, full screen, in a native shell (Capacitor 9: `ios/`, `
 
 A card's **In action** page in the Lab plays two or three short clips of the card in a real game. They're recorded from the game itself, headless, by `npm run plays` (`tools/plays/record.mjs`, which needs ffmpeg). Each play is scripted in `tools/plays/plays.mjs`: what's on the board, what the player draws and flicks (as real touches), where the camera looks, and what the game log must show for the play to count. The recorder writes the videos to `media/plays/` and the list to `js/plays.js`. Re-record when a card's look or behaviour changes: `npm run plays` (all of them) or `npm run plays -- spear wall-block` (a card, or one play). It stops with an error if a play no longer does what it says. `node tests/card-plays.test.mjs` checks the clips and the panel that plays them.
 
+## The modular 3D arena
+
+Battles can be fought in a room built in 3D from parts instead of the painted lab. It is **off by default** until it has been checked on the phone: turn it on with DEV → **Arena: modular** (pick an arena and a quality beside it), or `?arena=modular` in the address.
+
+- **How it works.** An arena is a small JSON config: floor, markings, curb, railing, deck, walls, lighting, props, decals, banners, ambience. Themes are ready-made configs.
+  - The rules and the catalogue are in `js/arena-kit.js`. Every config is checked there before it is built: nothing on the playfield, nothing tall behind your end, nothing hiding the board, lighting kept bright enough.
+  - `tools/arena3d/room.mjs` builds the room into the battle's 3D scene (`tools/arena3d/arena3d.mjs`, built into `js/arena3d.js` by `node tools/arena3d/build.mjs`).
+  - The playfield's floor is drawn once into the floor's picture, so nothing is uploaded to the GPU each frame.
+  - It replaces the lab only (practice, Sandbox, training); fights against someone else keep the painted club.
+  - The camera, the board and the rules are unchanged, and a battle plays out identically in either room.
+- **Props are imported models.** Run `node tools/arena-kit/import.mjs <model.glb> --id <id> --fit height:<cm>`, then `node tools/arena-kit/pack.mjs`.
+  - They live in `arena-assets/` and are packed into `js/arena-assets.js`, which loads only when the modular arena is on.
+  - `tools/blender/arena_prep.py` shrinks any Meshy or Blender model for phones.
+- **The editor** is for developers only and is never in the app. Open `arena-editor/index.html` in a browser to build, check and save arenas, try models, and see the battle camera.
+- **Making assets:** everything a person or an AI tool needs (formats, axes, sizes, camera, budgets, Meshy and Blender steps, prompt templates) is in **ARENA_ASSET_GUIDE.md**.
+- **Online:** both players should see the host's arena (`LFArenaKit.forMatch`), but sending it needs a duel protocol change, which isn't done yet. Online fights are in the club anyway.
+- **Tests:** `node tests/modular-arena.test.mjs` (the rules, the import tools, a battle in it) and `node tests/arena-editor.test.mjs`.
+
 ## Playing people online
 
 **Battle** looks for another player who is searching right now; if nobody turns up within a few seconds, a bot plays instead, as before. A match against a real player is a ranked match like any other, played live: the phone that searched first runs it, as in an invite-link duel, and both phones settle it. If they leave or drop for good, you win; if you leave, it's a defeat.

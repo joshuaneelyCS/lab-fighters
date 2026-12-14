@@ -1,0 +1,50 @@
+{
+  "format": "lf-arena-asset",
+  "id": "beacon-pole",
+  "kind": "prop",
+  "name": "Beacon",
+  "file": "beacon-pole.glb",
+  "source": "Blender: tools/blender/arena_props.py",
+  "tags": [
+    "lab",
+    "light",
+    "animated"
+  ],
+  "slots": [
+    "corner",
+    "side"
+  ],
+  "fit": {
+    "axis": "height",
+    "size": 64
+  },
+  "anim": {
+    "clip": "Spin"
+  },
+  "stats": {
+    "tris": 280,
+    "verts": 282,
+    "meshes": 5,
+    "materials": 3,
+    "textures": [],
+    "clips": [
+      "Spin"
+    ],
+    "bones": 0,
+    "bytes": 16892,
+    "size": [
+      14.91,
+      64,
+      14.91
+    ],
+    "scale": 62.136,
+    "native": [
+      0.24,
+      1.03,
+      0.24
+    ],
+    "extensions": [
+      "KHR_materials_emissive_strength"
+    ]
+  }
+}

@@ -1,0 +1,180 @@
+# Lab Fighters: sounds to make
+
+Sound audit, 13 December 2026 (main at 7287b6c). It lists every moment in the game that makes a sound, or should.
+
+Export each one as a WAV with the name shown, into `~/Desktop/Lab Fighters Sounds/Lab Fighters Sound Lab/`. Then any chat can put it in the game and time the animation to it.
+
+**What plays now** (the "Now" column):
+
+- **beep**: a placeholder made in code. Your sound replaces it.
+- **silent**: nothing plays yet.
+- **MP3**: a downloaded sound, not one you made.
+
+**Already yours:** Salt Ninja Star (summon, throw, impact), Silica Wall (deploy, break), Rubber Hand (deploy, swing/throw), Laser Cannon (deploy, charge, shooting), the Laboratory, Shop and Sandbox tabs, the FIGHT button with "Fight!", the menu music and the two match songs.
+
+When a chat adds one of these, it ticks it off here.
+
+---
+
+## 1. Cards (heard the most)
+
+### Bouncy Bomb (none of yours yet)
+
+| Export as | Plays when | Now |
+|---|---|---|
+| Bouncy Bomb Deploy | it springs up where you drew it | beep |
+| Bouncy Bomb Throw | it's flicked away | beep |
+| Bouncy Bomb Bounce | it comes off a wall or the side (up to 2 per throw, so keep it short) | beep |
+| Bouncy Bomb Explode | it goes off | beep |
+| Bouncy Bomb Dud | it runs out of bounce, thuds and stops | beep |
+| Knock Over | a bomb knocks a battery or cannon over (a mirror rings instead) | beep |
+
+### Acid Crawler (none of yours yet)
+
+| Export as | Plays when | Now |
+|---|---|---|
+| Acid Crawler Deploy | it wriggles up out of a puddle of acid | beep |
+| Acid Crawler Send | it's swiped off | beep |
+| Acid Crawler Latch | it grabs on to a wall, battery, hand or cannon | beep |
+| Acid Crawler Chomp | each bite while it eats (about 4 a second, so very short) | beep |
+| Acid Crawler Burst | it's full and explodes into acid | beep |
+| Acid Crawler Bite | it reaches your end empty: a nip | beep |
+| Acid Crawler Squash | a star or bomb kills it | beep |
+| Acid Crawler Fizzle | it fizzles out | beep |
+| Acid Crawler Charged | it eats a battery and takes its charge | beep |
+| Acid Melt | a wall dissolves in acid | beep |
+| Acid Melt Crumble | the melted wall collapses | beep |
+| Acid Crawler Walk (loop) | while it walks | silent |
+
+### Mirror (none of yours yet)
+
+| Export as | Plays when | Now |
+|---|---|---|
+| Mirror Deploy | it's placed | beep |
+| Mirror Turn Click | it clicks every few degrees while you drag it round | beep |
+| Mirror Lock | you let go and it locks in place | beep |
+| Mirror Reflect | a laser beam bounces off it | silent |
+| Mirror Hit | something strikes it | beep |
+| Mirror Shatter | it breaks | beep |
+
+### Water Bearer (none of yours yet)
+
+| Export as | Plays when | Now |
+|---|---|---|
+| Water Bearer Deploy | it stands up out of a splash | beep |
+| Water Bearer Send | it's swiped off | beep |
+| Water Bearer Gone | it's taken out, or soaks into the floor | beep |
+| Water Steam | its water meets acid: a hiss of steam | beep |
+| Water Ionize | a Salt Star dissolves in its water and the water lights up | beep |
+| Water Bearer Walk (loop) | a squelch while it walks | silent |
+
+### Lithium Battery (none of yours yet)
+
+| Export as | Plays when | Now |
+|---|---|---|
+| Lithium Battery Deploy | it's set down: a click and a hum | beep |
+| Lithium Battery Discharge | lightning through ionized water (the big one) | beep |
+| Short Circuit | a charged crawler shorts out | beep |
+| Lithium Battery Empty | a battery runs dry and fizzles | beep |
+| Lithium Battery Hum (loop) | while it stands charged | silent |
+
+### Cards you've started (a few left)
+
+| Export as | Plays when | Now |
+|---|---|---|
+| Rubber Hand Catch | it catches a star, bomb, crawler or bear | MP3 |
+| Rubber Hand Snap | it's used up and snaps | beep |
+| Laser Cannon Power Down | its beam burns out and it sinks into the floor | MP3 |
+| Laser Burn | the beam burns something away | beep |
+| Laser Hit Robot | the beam burns into a robot | silent |
+| Silica Wall Block | ionized water stops at a wall: a crackle | beep |
+
+### Any card
+
+| Export as | Plays when | Now |
+|---|---|---|
+| Construct Removed | you double-tap one of yours away: a puff | beep |
+| Thrown Landing | a crawler or bear thrown by a hand hits the floor | beep |
+| Robot Hit | a crawler or bomb hits a robot (Salt Star hits already use your impact) | beep |
+
+---
+
+## 2. The match
+
+| Export as | Plays when | Now |
+|---|---|---|
+| Countdown Beep | 3, 2, 1 before the striped wall drops, and the clock's last 3 seconds | beep |
+| Go | the striped wall drops | beep |
+| Time | the clock runs out | beep |
+| Health Drain (loop) | after Time!, while both health bars drain | silent |
+| KO | a robot's health hits 0 | beep |
+| Victory | you win | beep |
+| Defeat | you lose | beep |
+| Not Allowed | you try something you can't (wrong half, all slots busy, card cooling down, needs a battery) | beep |
+| Card Ready | a card's cooldown finishes | silent |
+| On Aux | the "X's on Aux" banner slides in (a record scratch?) | silent |
+| Crowd Cheer | the club crowd reacts to a big hit, a KO or the win | silent |
+
+**Announcer lines** (optional), in the same voice as "Fight!" and kept dry, with no reverb: "Three, two, one", "Go!", "Time!", "K.O.!", "Victory!", "Defeat".
+
+---
+
+## 3. Menus and rewards
+
+| Export as | Plays when | Now |
+|---|---|---|
+| Social Nav Bar Click | the Social tab, the only tab without its own sound | the plain tap |
+| Fight Nav Bar Click | the Fight tab | MP3 |
+| Tap | every other tap and swipe (the game plays it at 5 pitches) | MP3 |
+| Locked | a locked tab or colour, or not enough credits | beep |
+| Select Tick | small picks (colour, icon, celebration, page turn) and counting up on results | beep |
+| Claim | a reward claimed, a purchase done, a friend added, an unlock on results | beep |
+| Credits Land | each credit landing in your balance | beep |
+| U-Bucks Land | U-Bucks arriving | silent (Claim plays) |
+| Level Up | your level goes up, or you're promoted in ranked | beep |
+| Search Scan (loop) | matchmaking searching (repeats every 1.3 s) | beep |
+| Opponent Found | a match is found | beep |
+| Versus Slam | the VS screen slams in | beep |
+| Card Upgrade | you upgrade a card in the Lab | beep |
+| Card Create | you make a card for the first time | beep |
+| Blueprint Unlocked | the new card is yours | beep |
+| Elements Added | you buy elements in the Shop | beep |
+| Invite | a duel invite arrives (also plays when you tap your robot on Home) | beep |
+
+---
+
+## 4. Opening a case
+
+You can make these one by one, or as **one take timed to the whole reveal**. Then a chat times the animation to your beats, as with the hand and the wall.
+
+| Export as | Plays when | Now |
+|---|---|---|
+| Case Light Rise | the light comes up | beep |
+| Case Drop | the case falls in | beep |
+| Case Slam | it lands | beep |
+| Case Charge | it builds up before it opens | beep |
+| Case Latch Rattle | each latch rattle (7, faster and faster) | beep |
+| Case Burst Open | it bursts open | beep |
+| Reward Fly Out | each reward flies out | beep |
+| Reward Count Tick | an amount counting up (rises in pitch) | beep |
+| Reward Land | each card lands, a step higher each time | beep |
+| Reward Settle | a reward settles into its place | beep |
+| New Blueprint | a new card's blueprint appears | beep |
+| Case Done | everything is out | beep (the Victory beep) |
+
+---
+
+## 5. Results celebrations
+
+| Export as | Plays when | Now |
+|---|---|---|
+| Celebration Flex | the winner flexes | silent |
+| Celebration Wiggle | the winner wiggles | silent |
+| Celebration Dance | the winner dances | silent |
+| Celebration Gangnam | the winner does the Gangnam dance (your own music, not the song) | silent |
+
+---
+
+**Count:** 88 sounds: 73 replace a beep or MP3 and 15 are new. Your new cards also need their sounds, in the same pattern: Deploy, Throw or Action, Impact or Break.
+
+**Where to start:** the five cards with none of yours (Bomb, Crawler, Mirror, Water Bearer, Battery), then Victory, Defeat, KO and Go. You hear those in every match.

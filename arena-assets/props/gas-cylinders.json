@@ -1,0 +1,42 @@
+{
+  "format": "lf-arena-asset",
+  "id": "gas-cylinders",
+  "kind": "prop",
+  "name": "Gas cylinders",
+  "file": "gas-cylinders.glb",
+  "source": "Blender: tools/blender/arena_props.py",
+  "tags": [
+    "lab",
+    "metal"
+  ],
+  "slots": [
+    "side",
+    "corner"
+  ],
+  "fit": {
+    "axis": "height",
+    "size": 60
+  },
+  "stats": {
+    "tris": 1212,
+    "verts": 953,
+    "meshes": 10,
+    "materials": 6,
+    "textures": [],
+    "clips": [],
+    "bones": 0,
+    "bytes": 42832,
+    "size": [
+      30.32,
+      60,
+      15.16
+    ],
+    "scale": 48.903,
+    "native": [
+      0.62,
+      1.2269,
+      0.31
+    ],
+    "extensions": []
+  }
+}
