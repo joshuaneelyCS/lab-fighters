@@ -3048,7 +3048,8 @@ function flingWalker(o, h) {      // off the loop the way it was going, up over 
   const K = CARDS.hand, sw = o.sw, s = sw.own, mine = o.own === s, crawl = o.kind === 'crawler', D = K.toss * H;
   o.own = s; o.from = sw.hid; o.held = null; o.sw = null; o.ux = sw.ux; o.uy = sw.uy;
   if (crawl) { o.dir = s === 'p' ? -1 : 1; o.seen = s === 'p' ? G.t + botReact() : Infinity; }
-  const x1 = clamp(o.x + sw.ux * D, 16, C.W - 16), y1 = clamp(o.y + sw.uy * D, C.base + 26, H - C.base - 26);   // short of the far end: it walks in from there
+  const g = G.gate > 0 ? C.gateT / 2 + 14 : -1e9;   // (while the striped wall stands, over it is out of reach: it lands on the thrower's side)
+  const x1 = clamp(o.x + sw.ux * D, 16, C.W - 16), y1 = clamp(o.y + sw.uy * D, s === 'p' ? Math.max(C.base + 26, H / 2 + g) : C.base + 26, s === 'p' ? H - C.base - 26 : Math.min(H - C.base - 26, H / 2 - g));   // short of the far end: it walks in from there
   o.air = {x0: o.x, y0: o.y, x1, y1, z0: o.z || 0, t: 0, T: 0.3 + 0.35 * Math.hypot(x1 - o.x, y1 - o.y) / D}; o.st = 'fly';
   log('fling', {hand: sw.hid, own: s, id: o.id, what: o.kind, mine, x: +o.x.toFixed(1), y: +o.y.toFixed(1), ux: r3(o.ux), uy: r3(o.uy), to: [+x1.toFixed(1), +y1.toFixed(1)]}); netEv('t', s, r1(o.x), r1(o.y), mine ? 1 : 0, 1);
   fxFling(o.x, o.y, s, mine, 1);
@@ -3800,9 +3801,10 @@ function bot(dt) {
   const b = G.b, B = G.bot, K = bk();
   if (penStep(dt)) return;
   if (K.think > 0) { if (G.t < (B.wake || 0)) return; B.wake = G.t + K.think * rr(0.6, 1.4); }   // a slower mind looks at the board only now and then
+  const set = G.gate > 0;        // the striped wall still standing: anything thrown would break on it, so it only sets up (and gets a star ready)
   const free = b.slots.filter(o => !o).length, st = stagedOf(b), feeding = G.crawlers.find(c => c.own === 'b' && c.st !== 'crawl' && c.st !== 'chew' && c.st !== 'cell' && c.st !== 'idle');
   for (const d of G.shots) {      // react only to stars it has had time to see
-    if (d.own !== 'p' || d.staged || d.held != null || d.noticed || G.t < d.seen || d.vy >= 0) continue;   // not yet thrown its way
+    if (d.own !== 'p' || d.staged || d.held != null || d.noticed || G.t < d.seen || d.vy >= 0 || set) continue;   // not yet thrown its way (or the striped wall will stop it)
     d.noticed = true; B.lastX = xAt(d, H * 0.3);
     const ex = xAt(d, C.base);
     if (ex < -C.starR || ex > C.W + C.starR) continue;   // it will fly out the side
@@ -3833,7 +3835,7 @@ function bot(dt) {
   }
   for (const c of G.crawlers) {   // a crawler coming at it: cut it down with a star, or send water at it
     const hk = c.st === 'crawl' ? 'walk' : 'eat';   // once while it walks, again once it is eating
-    if (c.own !== 'p' || c.st === 'idle' || aloft(c) || c.hunted === hk || G.t < (c.seen || 0)) continue;   // it hunts one once it is sent (not while a hand has it)
+    if (c.own !== 'p' || c.st === 'idle' || aloft(c) || c.hunted === hk || G.t < (c.seen || 0) || set) continue;   // it hunts one once it is sent (not while a hand has it)
     const wb = bearReady(b, free) && c.st === 'crawl' && c.y - 70 > C.base + 40;   // room to set a bear down in its path
     if (!wb && !st && B.deck.spear === false) continue;   // no stars (a Sandbox bot without them): only water would do
     if (!wb && !st && cooling(b, 'spear') && K.hunt > 0) continue;   // its star is cooling: look again once it's ready
@@ -3855,7 +3857,7 @@ function bot(dt) {
     return;
   }
   const lane = B.lane && G.t < B.lane.until;   // its crawler just opened a lane: throw into it
-  if (st && !feeding && (lane || G.t >= B.next)) {   // a star already waiting: throw it
+  if (st && !feeding && !set && (lane || G.t >= B.next)) {   // a star already waiting: throw it
     const tx = lane ? B.lane.x : botAim();
     const blocked = !clearPath([{x: st.x, y: st.y}, {x: tx, y: H - C.base}], G.p.walls);
     const arc = st.el !== 'ball' && K.curve > 0 && !lane && (blocked ? K.curve >= C.botCurve || rnd() < K.curve / C.botCurve : rnd() < K.curve) ? curveAim(st) : null;   // round your walls
@@ -3917,7 +3919,7 @@ function bot(dt) {
     log('botcast', {kind: 'laser', x: +x.toFixed(1)});
     return;
   }
-  if (K.ball > 0 && B.deck.ball && !lane && !cooling(b, 'ball') && rnd() < (cooling(b, 'spear') ? K.ballCool : K.ball)) {   // a bouncy bomb, banked round your walls when it has to be (and, the better it is, while its star cools)
+  if (K.ball > 0 && B.deck.ball && !lane && !set && !cooling(b, 'ball') && rnd() < (cooling(b, 'spear') ? K.ballCool : K.ball)) {   // a bouncy bomb, banked round your walls when it has to be (and, the better it is, while its star cools)
     const s = rr(0.1, 0.13) * C.W, x = clamp(rr(70, C.W - 70), s * 0.6 + 4, C.W - s * 0.6 - 4), y = rr(H * 0.2, H / 2 - s * 0.6 - 12);
     const strokes = place(botO(s), x, y).concat([{flick: q => bankAim(q), dur: rr(0.12, 0.18), wait: rr(0.15, 0.3)}]);
     botPen(strokes); B.next = G.t + penTime(strokes) + botGap();
@@ -3927,9 +3929,9 @@ function bot(dt) {
   if (B.deck.spear === false || cooling(b, 'spear')) return;   // no stars (in the Sandbox), or its star is still cooling: wait
   const tx = clamp(lane ? B.lane.x : botAim(), 12, C.W - 12), s = rr(0.11, 0.15) * C.W;
   const x = clamp(tx + (lane ? rr(-12, 12) : rr(-55, 55)), s * 0.6 + 4, C.W - s * 0.6 - 4), y = rr(H * 0.2, H / 2 - s * 0.6 - 12);
-  const strokes = botThrow(x, y, s, {x: tx, y: H - C.base});   // from where it draws, flicked toward its lane: sometimes on a slant
+  const strokes = set ? botSpear(x, y, s) : botThrow(x, y, s, {x: tx, y: H - C.base});   // from where it draws, flicked toward its lane: sometimes on a slant (behind the striped wall: drawn, and thrown once it drops)
   botPen(strokes);
-  B.next = G.t + penTime(strokes) + botGap();
+  B.next = G.t + penTime(strokes) + (set ? 0.2 : botGap());   // (one readied behind the wall goes the moment it drops)
   log('botcast', {kind: 'spear', x: +tx.toFixed(1)});
 }
 function botInk() {               // the stroke the bot is drawing right now
@@ -4167,6 +4169,7 @@ function firstSurface(x, y, ex, ey, own, R, last, live, el) {   // the first wal
     const o0 = mloc(m, x, y), q = sweepBox(o0.u, o0.v, ex * o0.c + ey * o0.s, -ex * o0.s + ey * o0.c, -m.w / 2 - R, -MIRT - R, m.w / 2 + R, MIRT + R);
     if (q) put(q.t, 'mirror', q.nx * o0.c - q.ny * o0.s, q.nx * o0.s + q.ny * o0.c, 'm' + m.id, m);
   }
+  if (G.gate > 0 && fwd) { const g = C.gateT / 2 + R, q = sweepBox(x, y, ex, ey, -1e4, H / 2 - g, C.W + 1e4, H / 2 + g); if (q) put(q.t, 'gate', q.nx, q.ny, 'gate'); }   // the striped wall while it stands: a wall like any other, that nothing breaks
   if (ex < 0 && x + ex < R) put(Math.max(0, (x - R) / -ex), 'edge', 1, 0, 'L');   // the arena's sides
   if (ex > 0 && x + ex > C.W - R) put(Math.max(0, (C.W - R - x) / ex), 'edge', -1, 0, 'R');
   const fy = barrierY(foe), hy = barrierY(me);
@@ -4177,7 +4180,6 @@ function firstSurface(x, y, ex, ey, own, R, last, live, el) {   // the first wal
 function fly(d, dt, live, on) {  // move one star or ball: the first thing in its path takes it. A star shatters on whatever it meets but a crawler, which it cuts through, or a star or bomb of theirs it breaks, waiting or flying (on: flying on after one); a ball comes off walls and edges while it has bounces left
   if (d.staged) return null;      // a waiting one touches nothing
   if (d.held != null) return holdStep(d, dt);   // in a rubber hand's grip
-  if (G.gate > 0 && !(dt *= gateCut(d.own, d.y, d.vy * dt, d.el === 'ball' ? CARDS.ball.r : C.shotR))) return null;   // the striped wall: it waits against it, and flies on when it drops
   if (d.cv && !on) curveStep(d, Math.hypot(d.vx, d.vy) * dt);
   const ball = d.el === 'ball', R = ball ? CARDS.ball.r : C.shotR, ex = d.vx * dt, ey = d.vy * dt, L2 = ex * ex + ey * ey, foe = d.own === 'p' ? G.b : G.p;
   const s = firstSurface(d.x, d.y, ex, ey, d.own, R, d.last, live, d.el), RC = R + CARDS.crawler.size;
@@ -4206,8 +4208,8 @@ function fly(d, dt, live, on) {  // move one star or ball: the first thing in it
       if (t < tt && Math.hypot(d.x + ex * t - q.x, d.y + ey * t - qy) <= RQ) { tt = t; what = 'staged'; hq = q; }
       continue;
     }
-    if (q.met === d.id) continue;   // flying too: where the two of them come closest this step (it held by the striped wall as it is)
-    const k = G.gate > 0 ? gateCut(q.own, q.y, (q.vy || 0) * dt, RQ - R) : 1, rx = ex - (q.vx || 0) * dt * k, ry = ey - (q.vy || 0) * dt * k, ox = q.x - d.x, oy = q.y - d.y, r2 = rx * rx + ry * ry;
+    if (q.met === d.id) continue;   // flying too: where the two of them come closest this step
+    const rx = ex - (q.vx || 0) * dt, ry = ey - (q.vy || 0) * dt, ox = q.x - d.x, oy = q.y - d.y, r2 = rx * rx + ry * ry;
     const t = r2 ? clamp((ox * rx + oy * ry) / r2, 0, 1) : 0;
     if (t < tt && Math.hypot(ox - rx * t, oy - ry * t) <= RQ) { tt = t; what = 'meet'; hq = q; }
   }
@@ -4227,7 +4229,7 @@ function fly(d, dt, live, on) {  // move one star or ball: the first thing in it
   if (what === 'mirror') { if (ball) { knock(s.w, -s.nx, -s.ny, what); return rebound(d, what, s.w, s.nx, s.ny, s.key); } if (mirrorTake(s.w, d)) return null; crack(d, what); return what; }   // a bomb knocks a mirror back and over too   // a mirror: a star hurts it and shatters (or breaks it and flies on); a bomb comes off it unhurt, or goes off on it on its last bounce
   if (ball) { if (what === 'home') { boom(d, what); return what; } return rebound(d, what, s.w, s.nx, s.ny, s.key); }   // its own end sets it off, harmlessly; a wall (not hurt by a bounce) or a side it comes off
   if (what === 'wall') { if (block(d, foe, s.w)) return null; }   // it broke the wall with health to spare: on it flies
-  else crack(d, what === 'own' ? 'wall' : 'edge');
+  else crack(d, what === 'own' ? 'wall' : what === 'gate' ? 'gate' : 'edge');   // (the striped wall: it shatters on it)
   return what;
 }
 function stagedTouch(d) {          // a waiting star or ball meets the other side's crawlers and water bears just as a thrown one does: whatever walks into it, or what it was set down on
@@ -7477,7 +7479,7 @@ const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'climb', 'feed', 'chew', 'gnaw
 function arena3d() {              // fetch the 3D arena, once: the engine, then the models; it takes over as soon as they're ready
   if (A3.want) return; A3.want = true;
   const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = true; s.onload = ok; s.onerror = () => no(new Error('could not load ' + src)); document.head.appendChild(s); });
-  Promise.all([load('js/arena3d.js?v=19'), load('js/arena-models.js?v=5')].concat(MOD.want ? [load('js/arena-assets.js?v=1')] : []))
+  Promise.all([load('js/arena3d.js?v=20'), load('js/arena-models.js?v=5')].concat(MOD.want ? [load('js/arena-assets.js?v=1')] : []))
     .then(() => {
       A3.fl = document.createElement('canvas'); A3.fl.id = 'cv0'; A3.fl.g = A3.fl.getContext('2d'); arena.insertBefore(A3.fl, cv);   // under the models: the chamber and the floor, drawn in 2D
       A3.cv = document.createElement('canvas'); A3.cv.id = 'cv3'; arena.insertBefore(A3.cv, cv); return LFArena3D.start(A3.cv, window.LFArenaModels);
@@ -7879,13 +7881,13 @@ let gateFace = null, gateTop = null, gateTape = null;
 const GATE_TAPE = 0.6;             // how much of the wall's top the tape covers, across its middle (the rest is the concrete's edge)
 function gatePaint() {             // the striped wall's pictures, painted once (board units at 4 pixels each): a bar of concrete with hazard tape along its top
   const U = 4, W = C.W, R = rng0(91), cv = (w, h) => { const c = document.createElement('canvas'); c.width = Math.round(w * U); c.height = Math.round(h * U); const g = c.getContext('2d'); g.scale(U, U); return [c, g]; };
-  const concrete = (g, c, w, h, lit) => {   // poured concrete: warm grey, a grain of sand and grit, darker blotches where it cured unevenly, pits
-    g.fillStyle = lit ? '#b9b6ae' : '#a19d95'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < w * h / 160; i++) { const x = R() * w, y = R() * h, r = 3 + R() * 9, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, R() < 0.5 ? 'rgba(70,64,56,.10)' : 'rgba(255,252,244,.09)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
+  const concrete = (g, c, w, h, lit) => {   // poured concrete: a cool, darkish grey (not sandstone: the owner's word), a grain of grit, darker blotches where it cured unevenly, pits
+    g.fillStyle = lit ? '#8c8f93' : '#74777c'; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < w * h / 160; i++) { const x = R() * w, y = R() * h, r = 3 + R() * 9, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, R() < 0.5 ? 'rgba(30,33,38,.14)' : 'rgba(225,231,238,.07)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); }
     const id = g.getImageData(0, 0, c.width, c.height), d = id.data;   // the grain, pixel by pixel
-    for (let i = 0; i < d.length; i += 4) { const n = (R() - 0.5) * 22 + (R() < 0.035 ? (R() < 0.6 ? -38 : 26) : 0); d[i] += n; d[i + 1] += n; d[i + 2] += n * 0.95; }
+    for (let i = 0; i < d.length; i += 4) { const n = (R() - 0.5) * 22 + (R() < 0.035 ? (R() < 0.6 ? -38 : 26) : 0); d[i] += n; d[i + 1] += n; d[i + 2] += n; }
     g.putImageData(id, 0, 0);
-    for (let i = 0; i < w * h / 26; i++) { const x = R() * w, y = R() * h, r = 0.15 + R() * 0.35; g.fillStyle = 'rgba(52,48,44,.55)'; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill(); g.fillStyle = 'rgba(255,255,250,.35)'; g.beginPath(); g.arc(x + r * 0.4, y + r * 0.5, r * 0.6, 0, 6.283); g.fill(); }   // pits, lit on their far side
+    for (let i = 0; i < w * h / 26; i++) { const x = R() * w, y = R() * h, r = 0.15 + R() * 0.35; g.fillStyle = 'rgba(28,30,34,.55)'; g.beginPath(); g.arc(x, y, r, 0, 6.283); g.fill(); g.fillStyle = 'rgba(228,233,240,.3)'; g.beginPath(); g.arc(x + r * 0.4, y + r * 0.5, r * 0.6, 0, 6.283); g.fill(); }   // pits, lit on their far side
   };
   { // the hazard tape: yellow and black stripes on glossy tape, its edges a little worn; the wall's top and, once it drops, the floor
     const tw = C.gateT * GATE_TAPE, P = 11, [c, g] = cv(W, tw);
@@ -7903,18 +7905,18 @@ function gatePaint() {             // the striped wall's pictures, painted once 
   { // its top: the tape down the middle, the concrete's edge either side of it
     const [c, g] = cv(W, C.gateT), tw = C.gateT * GATE_TAPE, m = (C.gateT - tw) / 2;
     concrete(g, c, W, C.gateT, true);
-    g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(0, 0, W, 0.5); g.fillStyle = 'rgba(40,36,30,.3)'; g.fillRect(0, C.gateT - 0.5, W, 0.5);   // its far edge in the light, its near one rounded off
-    g.fillStyle = 'rgba(30,26,20,.28)'; g.fillRect(0, m + tw, W, 0.6);   // the tape's shadow on it
+    g.fillStyle = 'rgba(255,255,255,.35)'; g.fillRect(0, 0, W, 0.5); g.fillStyle = 'rgba(22,24,28,.3)'; g.fillRect(0, C.gateT - 0.5, W, 0.5);   // its far edge in the light, its near one rounded off
+    g.fillStyle = 'rgba(16,18,22,.3)'; g.fillRect(0, m + tw, W, 0.6);   // the tape's shadow on it
     g.drawImage(gateTape, 0, m, W, tw);
     gateTop = c;
   }
   { // its front: concrete, grimier toward the floor, a row of form-tie holes, the bar's top edge chamfered and catching the light
     const [c, g] = cv(W, C.gateH), h = C.gateH;
     concrete(g, c, W, h, false);
-    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,.22)'); gr.addColorStop(0.1, 'rgba(255,255,255,0)'); gr.addColorStop(0.65, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(48,40,30,.32)');
+    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,.22)'); gr.addColorStop(0.1, 'rgba(255,255,255,0)'); gr.addColorStop(0.65, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(20,22,26,.36)');
     g.fillStyle = gr; g.fillRect(0, 0, W, h);
     g.fillStyle = 'rgba(255,255,255,.4)'; g.fillRect(0, 0, W, 0.7);
-    for (let x = 22; x < W - 10; x += 40) for (const y of [h * 0.42]) { g.fillStyle = 'rgba(40,36,32,.65)'; g.beginPath(); g.arc(x, y, 0.9, 0, 6.283); g.fill(); g.fillStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.arc(x + 0.3, y + 0.5, 0.6, 0, 6.283); g.fill(); }
+    for (let x = 22; x < W - 10; x += 40) for (const y of [h * 0.42]) { g.fillStyle = 'rgba(22,24,28,.65)'; g.beginPath(); g.arc(x, y, 0.9, 0, 6.283); g.fill(); g.fillStyle = 'rgba(255,255,255,.3)'; g.beginPath(); g.arc(x + 0.3, y + 0.5, 0.6, 0, 6.283); g.fill(); }
     gateFace = c;
   }
 }

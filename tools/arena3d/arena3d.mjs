@@ -603,7 +603,7 @@ MADE.gate = {
     };
     const face = onWall(new MeshStandardMaterial({ roughness: 0.92 })), top = onWall(new MeshStandardMaterial({ roughness: 0.6 }));
     top.polygonOffset = true; top.polygonOffsetFactor = -2; top.polygonOffsetUnits = -2;   // (sunk all the way, it lies on the floor's depth: it stays in front)
-    const side = onWall(new MeshStandardMaterial({ color: srgb(0.56, 0.55, 0.52), roughness: 0.92 })), dark = new MeshStandardMaterial({ color: srgb(0.2, 0.2, 0.21), roughness: 0.8 });
+    const side = onWall(new MeshStandardMaterial({ color: srgb(0.42, 0.43, 0.46), roughness: 0.92 })), dark = new MeshStandardMaterial({ color: srgb(0.2, 0.2, 0.21), roughness: 0.8 });
     const body = new Mesh(new BoxGeometry(1, 1, 1), [side, side, top, dark, face, face]); body.name = 'body';
     const steel = onWall(new MeshStandardMaterial({ color: srgb(0.3, 0.33, 0.36), metalness: 0.55, roughness: 0.38 }));
     const posts = [0, 1].map(() => new Mesh(new BoxGeometry(1, 1, 1), steel));
