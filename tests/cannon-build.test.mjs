@@ -234,7 +234,7 @@ async function open(query = '') {
   check('3D: a hatch opens in the floor where it comes up (dark there), and is gone once it is up', lum(open1) < 0.4 * lum(bare) && lum(gone) > 0.75 * lum(bare), { bare, open: open1, gone });
   // its beam over: the same model powers down, and is lowered back into the floor through its hatch
   const pr0 = await E(() => LFArena3D.info().programs);
-  await E(() => { CLEAR(); const c = CANNON('p', 200, LF.H * 0.72); STEPS(LF.CANNON.SET + 0.1); LF.aim('p', 0, -1); STEPS(30, () => !LF.G.lasers.includes(c)); window.__dc = c; });
+  await E(() => { CLEAR(); const c = CANNON('p', 200, LF.H * 0.72); STEPS(LF.CANNON.SET + 0.1); LF.aim('p', 0, -1); STEPS(30, () => !LF.G.lasers.includes(c)); LF.G.shake = 0; window.__dc = c; });   // (its beam's hits shake the arena: still, to measure its parts)
   const dn = async () => { await frame(); return E(() => { const c = window.__dc, p = LFArena3D.parts(c), d = LF.downs[0]; return { d: d && { t: +d.t.toFixed(3), sink: +d.sink.toFixed(3) }, building: p && p.building, parts: p && Object.fromEntries(p.parts.map(q => [q.name, { x: +(q.x - c.x).toFixed(2), y: +(q.y - c.y).toFixed(2), z: +q.z.toFixed(2) }])), live: LFArena3D.info().live }; }); };
   const q0 = await dn();
   await E(() => STEPS(0.6)); const q1 = await dn();
