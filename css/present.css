@@ -60,27 +60,35 @@
 .px.px-hit-on .px-hit{animation:pxStrokes .5s .06s cubic-bezier(.15,.7,.3,1) both}
 @keyframes pxStrokes{0%{opacity:1;transform:scale(.25) rotate(-6deg)}55%{opacity:1}100%{opacity:0;transform:scale(1.15) rotate(3deg)}}
 .px .px-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
-.px.px-vs-on .px-flash{animation:pxFlash .32s ease-out both}
+.px.px-vs-land .px-flash{animation:pxFlashVs .26s ease-out both}
 .px-res.px-word-on .px-flash{animation:pxFlash .3s ease-out both}
 @keyframes pxFlash{from{opacity:.9}to{opacity:0}}
+@keyframes pxFlashVs{from{opacity:.6}to{opacity:0}}
 
-/* ---- the VS emblem: a gold burst, an ink disc, lightning along the seam ---- */
-.px .px-vs{position:absolute;z-index:3;left:50%;top:50.5%;width:clamp(116px,34vw,172px);aspect-ratio:1;translate:-50% -50%;display:grid;place-items:center;opacity:0;pointer-events:none}
-.px .px-burst{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 5px 0 var(--ink))}
-.px .px-burst polygon{fill:var(--gold);stroke:var(--ink);stroke-width:3;stroke-linejoin:round}
-.px .px-burst .px-ring{fill:#fff2a8;stroke:var(--ink);stroke-width:2.5}
-.px .px-burst .px-disc{fill:var(--ink)}
-.px .px-vs b{position:relative;font:400 calc(clamp(116px,34vw,172px) * .36)/1 var(--spray);color:var(--gold);-webkit-text-stroke:.09em var(--ink);paint-order:stroke fill;text-shadow:0 .06em 0 #b4560a,0 .1em 0 var(--ink);transform:skewX(-8deg) translateY(-.04em);letter-spacing:-.02em}
-.px .px-bolt{position:absolute;top:50%;width:clamp(150px,44vw,260px);height:30px;translate:0 -50%;overflow:visible;filter:drop-shadow(0 0 6px #ffd23aaa)}
-.px .px-bolt:first-child{right:62%;rotate:-6.5deg;transform-origin:right center;scale:-1 1}
-.px .px-bolt:nth-child(2){left:62%;rotate:-6.5deg;transform-origin:left center}
-.px .px-bolt path{fill:var(--gold);stroke:var(--ink);stroke-width:2;stroke-linejoin:round;vector-effect:non-scaling-stroke}
-.px.px-vs-on .px-vs{opacity:1;animation:pxSlam .44s cubic-bezier(.2,1.5,.4,1) both}
-.px.px-vs-on .px-bolt{animation:pxBolt .38s .08s cubic-bezier(.2,.9,.3,1) both}
-@keyframes pxSlam{0%{opacity:0;transform:scale(3.2) rotate(-25deg)}45%{opacity:1}100%{transform:none}}
-@keyframes pxBolt{from{opacity:0;clip-path:inset(0 0 0 100%)}}
-.px.px-vs-on .px-burst{animation:pxPulse 1.6s .6s ease-in-out infinite alternate}
-@keyframes pxPulse{to{transform:scale(1.05) rotate(4deg)}}
+/* ---- the VS (the owner's art, media/present: tools/vs_art.py): it comes at the screen huge, hangs there a moment, then
+   slams down onto the seam, squashed flat as it hits; as it lands (.px-vs-land, 0.34 s in: VS.land in js/present.js) its
+   paint splatters out from behind it, its loose drops flying further. All on one square (--vs wide), centred on the
+   seam ---- */
+.px{--vs:clamp(176px,52vw,250px)}
+.px .px-vs{position:absolute;z-index:3;left:50%;top:50.5%;width:var(--vs);aspect-ratio:1;translate:-50% -50%;opacity:0;pointer-events:none}
+.px .px-vs img{position:absolute;display:block;max-width:none;user-select:none;-webkit-user-drag:none}
+.px .px-vs-badge,.px .px-vs-paint,.px .px-vs-drops{inset:0;width:100%;height:100%}
+.px .px-vs-badge{filter:drop-shadow(0 5px 0 #0c0614b3)}
+.px .px-vs-paint,.px .px-vs-drops{opacity:0}
+.px.px-vs-on .px-vs{opacity:1}
+.px.px-vs-on .px-vs-badge{animation:pxVsIn .7s both,pxVsBeat 1.7s 1.1s ease-in-out infinite alternate}
+.px.px-vs-land .px-vs-paint{opacity:1;animation:pxVsPaint .46s cubic-bezier(.15,.85,.3,1) both}
+.px.px-vs-land .px-vs-drops{opacity:1;animation:pxVsDrops .6s cubic-bezier(.1,.8,.3,1) both}
+@keyframes pxVsIn{
+  0%{opacity:0;transform:scale(2.75) rotate(-10deg);animation-timing-function:ease-out}
+  7%{opacity:1;transform:scale(2.5) rotate(-8deg);animation-timing-function:cubic-bezier(.5,0,.95,.4)}
+  48.6%{transform:scale(.86,.74) rotate(2deg);animation-timing-function:ease-out}
+  60%{transform:scale(1.12,1.08) rotate(-1.2deg)}
+  73%{transform:scale(.97) rotate(.3deg)}
+  100%{opacity:1;transform:none}}
+@keyframes pxVsBeat{to{scale:1.04;rotate:2deg}}
+@keyframes pxVsPaint{0%{opacity:0;transform:scale(.3)}10%{opacity:1}45%{transform:scale(1.08)}100%{opacity:1;transform:none}}
+@keyframes pxVsDrops{0%{opacity:0;transform:scale(.2)}12%{opacity:1}55%{transform:scale(1.14)}100%{opacity:1;transform:none}}
 
 /* ---- each player's details: their name in the game's graffiti lettering, their rating under it ---- */
 .px .who{position:absolute;z-index:2;display:grid;gap:4px;max-width:min(92%,440px);text-align:left;justify-items:start;color:#fff}
@@ -198,8 +206,9 @@
 .px-cam .px-camui .pbtn{min-height:40px;padding:0 14px;font-size:17px}
 
 /* skipped (or reduced motion): every one-shot animation at its end */
-.px.px-skip .px-div,.px.px-skip .px-hit,.px.px-skip .px-vs,.px.px-skip .px-bolt,.px.px-skip .who>*,.px.px-skip .px-word,.px.px-skip .low,.px.px-skip .g.on,.px.px-skip .px-flash{animation:none!important}
+.px.px-skip .px-div,.px.px-skip .px-hit,.px.px-skip .px-vs img,.px.px-skip .who>*,.px.px-skip .px-word,.px.px-skip .low,.px.px-skip .g.on,.px.px-skip .px-flash{animation:none!important}
 .px.px-skip .px-hit{opacity:0}
+.px.px-skip.px-vs-on .px-vs-badge{animation:pxVsBeat 1.7s ease-in-out infinite alternate!important}
 @media (prefers-reduced-motion:reduce){
   .px *,.px *::before,.px *::after{animation:none!important;transition:none!important}
   .px .px-stage .half{transform:none!important}

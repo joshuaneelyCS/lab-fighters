@@ -183,7 +183,7 @@ in `LFPresent.SOUNDS`, timed to the picture.
 |---|---|---|
 | Panel Whoosh | each player's panel races in (twice, 0.12 s apart) | beep |
 | Panels Slam | the two panels slam together and the screen shakes | beep |
-| VS Impact | VS punches in with a flash, 0.08 s after the slam | beep + the KO hit, higher |
+| VS Impact | VS lands on the seam (it comes in huge, then slams down), 0.4 s after the panels slam | beep + the KO hit, higher |
 | Victory Reveal | VICTORY slams in over your robot | beep |
 | Defeat Reveal | DEFEAT drops in over your robot (funny-sad, not crushing) | beep |
 | Draw Reveal | DRAW lands between the two panels | beep |

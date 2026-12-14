@@ -24,12 +24,12 @@ it never loses anything.
 2. `.px-3d`: both robots on one WebGL canvas. Each is masked to its own panel and has its own camera, rim light, key light and brightness.
 3. `.px-div`: the jagged black divider, drawn for the screen's size. Its middle is exactly where the two panels meet.
 4. `.px-fg`: the foreground comic effects (impact strokes, the freeze-frame's halftone splash and ink frame).
-5. `.who`: each player's name (`LFPresent.nameTag`, sized to its length) and rating. Then `.px-word` (VICTORY / DEFEAT / DRAW), `.px-vs` (the VS badge), `.px-flash`, and `.px-trans` (the ink wipe with the logo into the arena).
+5. `.who`: each player's name (`LFPresent.nameTag`, sized to its length) and rating. Then `.px-word` (VICTORY / DEFEAT / DRAW), `.px-vs` (the VS: the owner's art in `media/present`, cut into the badge, its paint and its loose drops by `tools/vs_art.py`), `.px-flash`, and `.px-trans` (the ink wipe with the logo into the arena).
 
 **The versus screen.**
 
 - **Phase A (0–1.2 s):** each panel races in from its side, a streaked dark gap between them. Each camera starts on the visor and snaps back into the entrance pose.
-- **Phase B (1.18 s):** the panels slam shut with a spring, the divider slashes across, impact strokes fly out, the screen shakes. VS punches in with a flash at 1.26 s.
+- **Phase B (1.18 s):** the panels slam shut with a spring, the divider slashes across, impact strokes fly out, the screen shakes. At 1.24 s VS comes at the screen huge, hangs there, and slams down onto the seam at 1.58 s: a flash, a shake, and its purple paint splatters out from behind it.
 - **Phase C (1.42 s on):** each player's name slides in, in the game's graffiti lettering (Knewave, outlined, with a drop in their card's colour), and their rating under it (the opponent's marked AI or LIVE). Nothing else: no icons, levels or constructs.
 - **Into the arena:** the picture holds until 0.42 s before the end (`LF_CONFIG.matchmaking.versus`, 4.4 s), then the ink wipe and logo cut to the arena.
 
@@ -116,8 +116,8 @@ backgrounds plug in with no code change (`art.src`). Each of the others replaces
 | 1 | **A Title Card background** per card: lab, furnace, club, toxic, reactor, frozen, space, comic and manga, saved as `media/present/cards/<id>.webp` | 1080 × 1440 (3:4 portrait), WebP q80, under 350 KB | Opaque | Fills a panel: the full width and the top or bottom 60% of the screen. The robot stands about 70% across (top panel) or 30% (bottom panel), and the card flips for the other side when `flip` is set. Keep the middle third calm and put detail at the edges. The top 12% and bottom 15% sit under the names. Paint it in the owner's lab style, lit from one side. |
 | 2 | **Impact burst**: ink and white brush strokes flying out from the middle | 1024 × 1024 PNG | Transparent | Centred on the seam at the collision. Replaces `STROKES` in `js/present.js`. |
 | 3 | **Torn ink divider**: a horizontal black brush band with a ragged top and bottom | 2048 × 200 PNG | Transparent | Along the seam, turned −6.5°. Replaces `divider()`. |
-| 4 | **VS badge**: the gold burst with "VS" lettered in, ink outline | 512 × 512 PNG | Transparent | The middle of the seam. Replaces `EMBLEM` and the VS text. |
-| 5 | **Lightning bolts** to either side of the badge | 600 × 120 PNG | Transparent | Along the seam. Replaces `BOLT`. |
+| 4 | **VS badge**: done. The owner's VS (lime burst, purple paint) is in `media/present`; `tools/vs_art.py` cuts it from the sheet in `source_assets/vs`. A sharper export of the same art (about 1200 px across) would make its huge opening moment crisper. | | | |
+| 5 | ~~Lightning bolts~~: dropped, the VS art took their place | | | |
 | 6 | **VICTORY** (gold), **DEFEAT** (silver) and **DRAW** (cyan) wordmarks, hand-lettered with a thick ink outline and a 3D drop | 1400 × 420 PNG each | Transparent | VICTORY across the winner's panel, DEFEAT on the right under the seam, DRAW on the seam. Replaces the `.px-word` text. |
 | 7 | **WINNER ribbon** with a crown | 640 × 170 PNG | Transparent | The top left, above the winner's name. Replaces `.wtag`. |
 | 8 | **Freeze-frame splash**: a comic panel border with halftone bursting in from the edges, its middle clear | 1290 × 1200 PNG | Transparent, clear middle | Over the winner's panel during the freeze. Replaces `.px-splash` and `.px-frame`. |
@@ -135,7 +135,7 @@ line each, or `LFPresent.sound(name, fn)`.
 |---|---|---|---|
 | Panel Whoosh | `entrance` | each panel races in (twice on the versus screen, 0.12 s apart) | about 0.4 s, the peak 0.15 s in |
 | Panels Slam | `collide` | the panels slam together, with a shake | about 0.6 s, a hard hit at 0 |
-| VS Impact | `vs` | VS punches in, 0.08 s after the slam | about 1 s: a hit, then a ring-out |
+| VS Impact | `vs` | VS lands on the seam, 0.4 s after the panels slam | about 1 s: a hit, then a ring-out |
 | Victory Reveal | `victory` | VICTORY slams in over your robot (if they won, the Slam plays instead) | about 1.5 s, a sting |
 | Defeat Reveal | `defeat` | DEFEAT drops in over your robot (if they lost, the Thud plays instead) | about 1.2 s, funny-sad, not crushing |
 | Draw Reveal | `draw` | DRAW lands on the seam | about 1 s |

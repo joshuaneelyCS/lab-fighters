@@ -9,7 +9,8 @@
 //                             its own camera (CAMS: presets), lighting (rim, key light, how brightly lit) and move
 //   .px-div                   the jagged black divider between the panels
 //   .px-fg                    foreground comic effects: impact strokes, the freeze-frame's splash
-//   .who                      each player's details; .px-word the big words (VS, VICTORY, DEFEAT); .px-flash; .px-trans
+//   .who                      each player's details; .px-vs the VS (the owner's art); .px-word the big words (VICTORY,
+//                             DEFEAT); .px-flash; .px-trans
 // One clock (run) drives everything: the panels' slides and the screen's shake are set from it each frame, the robots are
 // drawn from it, and the timeline's cues (classes that start CSS animations, sounds) fire from it. Skipping jumps the clock
 // to the end and fires every cue at once (.px-skip turns their animations off), so the end state is always the same.
@@ -163,13 +164,10 @@ window.LFPresent = (() => {
     svg.innerHTML = `<polygon class="px-div-ink" points="${pts.join(' ')}"/><path class="px-div-hi" d="${hi}"/>`;
   }
   function rnd(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
-  // the VS emblem: a spiky gold burst, an ink disc with a gold ring, lightning out along the seam, and VS
-  const EMBLEM = (() => {
-    const n = 18, pts = [];
-    for (let i = 0; i < n * 2; i++) { const a = i / (n * 2) * 6.2832 - 1.5708, r = i % 2 ? 31 : 46 + (i % 4 === 0 ? 4 : 0); pts.push((50 + Math.cos(a) * r).toFixed(1) + ',' + (50 + Math.sin(a) * r).toFixed(1)); }
-    return `<svg class="px-burst" viewBox="0 0 100 100" aria-hidden="true"><polygon points="${pts.join(' ')}"/><circle cx="50" cy="50" r="29" class="px-ring"/><circle cx="50" cy="50" r="24.5" class="px-disc"/></svg>`;
-  })();
-  const BOLT = '<svg class="px-bolt" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22 L46 16 L40 26 L92 14 L84 25 L140 12 L132 22 L200 18 L134 28 L142 19 L86 31 L94 21 L42 32 L48 23 Z"/></svg>';
+  // the VS: the owner's art, cut into layers by tools/vs_art.py (media/present), each on the same square, centred on the
+  // burst: its paint and its loose drops (hidden until it lands, then splattering out from behind it), and the badge itself
+  const VSART = '<img class="px-vs-paint" alt="" src="media/present/vs-paint.webp"><img class="px-vs-drops" alt="" src="media/present/vs-drops.webp">' +
+    '<img class="px-vs-badge" alt="" src="media/present/vs.webp">';
   // the impact strokes from where the panels meet: tapered ink and white wedges flying out
   const STROKES = (() => {
     const R = rnd(11); let s = '';
@@ -265,10 +263,12 @@ window.LFPresent = (() => {
 
   // ---------- the versus scene ----------
   // Phase A: each panel races in from its side (theirs from the left, yours from the right), a gap of dark between them,
-  // each camera tight on the robot's visor, then pulling back into its entrance pose. Phase B: the panels slam together,
-  // the divider slashes across, VS punches in with a flash, a shake and impact strokes. Phase C: each player's details
-  // slide in under the robots; the finished picture holds; then an ink wipe with the logo cuts to the arena.
-  const VS = {slide: 0.3, botAt: 0.12, gap: 0.05, collide: 1.18, vs: 1.26, infoTop: 1.42, infoBot: 1.56, out: 0.42};
+  // each camera tight on the robot's visor, then pulling back into its entrance pose. Phase B: the panels slam together
+  // with impact strokes and the divider slashes across; then VS comes at the screen huge, hangs there a moment, and slams
+  // down onto the seam (land): a flash, a shake, and its paint splatters out from behind it. Phase C: each player's
+  // details slide in under the robots; the finished picture holds; then an ink wipe with the logo cuts to the arena.
+  // (land - vs: keep in step with pxVsIn in css/present.css, which slams it down 0.34 s in)
+  const VS = {slide: 0.3, botAt: 0.12, gap: 0.05, collide: 1.18, vs: 1.24, land: 1.58, infoTop: 1.68, infoBot: 1.82, out: 0.42};
   function versus(o) {
     const U = UI(), foe = o.foe, you = o.you, lf = loadout(foe), ly = loadout(you);
     const len = Math.max(3.2, o.length || 4.4);
@@ -286,12 +286,13 @@ window.LFPresent = (() => {
         <svg class="px-div" aria-hidden="true"></svg>
         <div class="px-fg" aria-hidden="true">${STROKES}</div>
         ${info('top', foe, cf)}${info('bot', you, cy)}
-        <div class="px-vs" aria-hidden="true">${BOLT}${BOLT}${EMBLEM}<b>VS</b></div>
+        <div class="px-vs" aria-hidden="true">${VSART}</div>
         <div class="px-flash"></div>
       </div>
       <div class="px-trans" aria-hidden="true"><i class="px-wipe"></i>${LOGO.chem ? `<span class="px-logo"><img alt="" src="${LOGO.bad}"><img alt="" src="${LOGO.chem}"></span>` : ''}</div>
     </div>`);
     const stageEl = el.querySelector('.px-stage'), tops = el.querySelector('.half.top'), bots = el.querySelector('.half.bot');
+    for (const i of el.querySelectorAll('.px-vs img')) if (i.decode) i.decode().catch(() => {});   // ready before it slams down
     const A = AV();
     let st = null;
     const ent = {top: ENTRANCES[lf.entrance], bot: ENTRANCES[ly.entrance]};
@@ -305,7 +306,7 @@ window.LFPresent = (() => {
       if (u < 0) return s * VS.gap * (1 - E.in((u + 0.09) / 0.09));
       return -s * 0.012 * Math.exp(-u * 13) * Math.sin(u * 42);
     };
-    const knocks = [{at: VS.collide, amp: 11, dur: 0.42}, {at: VS.vs, amp: 7, dur: 0.3}];
+    const knocks = [{at: VS.collide, amp: 11, dur: 0.42}, {at: VS.land, amp: 10, dur: 0.36}];
     function frame(t) {
       const sh = reduced() ? {x: 0, y: 0, r: 0} : shakeAt(knocks, t);
       stageEl.style.transform = sh.x || sh.y ? `translate(${sh.x.toFixed(1)}px,${sh.y.toFixed(1)}px) rotate(${(sh.r * 57.3).toFixed(2)}deg)` : '';
@@ -316,7 +317,7 @@ window.LFPresent = (() => {
       for (const k of ['top', 'bot']) {
         const c = cfg[k], e = ent[k], dx = dxOf(k, t), dy = dyOf(k, t), f = FR[k];
         const cm = shot(e.shot, t - c.t0, {creep: 0.07, over: 3});
-        const flash = Math.max(0, 1 - Math.abs(t - c.t0 - 0.12) / 0.1) * 0.5 + (t > VS.vs ? Math.max(0, 1 - (t - VS.vs) / 0.12) * 0.35 : 0);
+        const flash = Math.max(0, 1 - Math.abs(t - c.t0 - 0.12) / 0.1) * 0.5 + (t > VS.land ? Math.max(0, 1 - (t - VS.land) / 0.12) * 0.35 : 0);
         views.push({mask: k === 'top' ? maskTop(dx, dy) : maskBot(dx, dy), rect: frameRect(f[0] + dx, f[1] + dy, f[2], W, Hh), cam: lens(cm, c.side, {roll: sh.r * 2}),
           figs: [figure(c.who, A.place(A.pose(e.move, t - c.t0 - e.at), 0, 0, -c.side * 0.08), {rim: c.card.pal.rim, flash})]});
       }
@@ -326,7 +327,8 @@ window.LFPresent = (() => {
       {at: 0, f: q => cue('entrance', {i: 0, quiet: q})},
       {at: VS.botAt, f: q => cue('entrance', {i: 1, quiet: q})},
       {at: VS.collide, f: q => { el.classList.add('px-hit-on'); cue('collide', {quiet: q}); }},
-      {at: VS.vs, f: q => { el.classList.add('px-vs-on'); cue('vs', {quiet: q}); }},
+      {at: VS.vs, f: () => el.classList.add('px-vs-on')},
+      {at: VS.land, f: q => { el.classList.add('px-vs-land'); cue('vs', {quiet: q}); }},
       {at: VS.infoTop, f: () => el.querySelector('.who.top').classList.add('in')},
       {at: VS.infoBot, f: () => el.querySelector('.who.bot').classList.add('in')}
     ];
