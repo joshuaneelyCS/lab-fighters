@@ -4343,6 +4343,7 @@ function hurt(f, dmg, x, o, d) {  // f takes dmg at x (from a star d, or a crawl
 function fxHit(s, x, hp, dmg, star, beam, direct) {   // star: a Salt Ninja Star's impact (else a crawler's); beam: a laser burning into them, a few times a second (a light burn, no freeze); direct: on their robot
   const f = G[s], y = barrierY(f), back = s === 'p' ? -1 : 1;
   if (direct) fxRobot(s, x, beam);
+  else if (SB && s === 'b' && !beam && Math.abs(x - C.W / 2) < STAND.r * 4) dummyHit(x, 0.3 * (1 - Math.abs(x - C.W / 2) / (STAND.r * 4)) + 0.1, performance.now() / 1000);   // a hit on the end beside the dummy rocks it a little too
   if (beam && hp) {
     f.hurt = Math.max(f.hurt || 0, 0.2);
     ring(x, y, EL.laser.main, 4, 30, 0.25, 3);
@@ -4370,6 +4371,7 @@ function fxRobot(s, x, beam) {     // a hit on s's robot: it jolts back, its pla
   const R = ROBOT[s], now = performance.now() / 1000;
   if (beam && now - R.hit < 0.45) return;
   R.hit = now; R.big = beam ? 0.45 : 1;
+  if (SB && s === 'b') dummyHit(x, R.big, now);   // the Sandbox's test dummy: it rocks on its feet
   const y = standY(s);
   spawn({kind: 'robohit', x: C.W / 2, y, h: STAND.tall * 0.55, life: beam ? 0.3 : 0.5, size: beam ? 34 : 58});
   ring(C.W / 2, y, '#ffd23f', STAND.pr * 0.65, STAND.pr * 1.5, beam ? 0.3 : 0.5, beam ? 3 : 5);
@@ -5960,6 +5962,13 @@ function drawStand(s) {           // without the 3D arena: s's robot's platform,
   ctx.fillStyle = g; ellPath(x, y, r + 1.5, r + 1.5); ctx.fill(); ctx.strokeStyle = '#3b444d'; ctx.lineWidth = 1.4; ctx.stroke();
   ctx.strokeStyle = fl ? '#ffe27a' : col.main; ctx.lineWidth = 2.2 + 1.5 * fl; ellPath(x, y, r - 1, r - 1); ctx.stroke();
   ctx.globalAlpha = 0.55; ctx.lineWidth = 1.2; ellPath(x, y, r * 0.6, r * 0.6); ctx.stroke(); ctx.globalAlpha = 1;
+  if (SB && s === 'b') {           // the Sandbox's test dummy: a yellow crash-test head, rocking as it does in 3D (seen from above: its head swings off its feet)
+    const L = dummyTilt(performance.now() / 1000), hx = x + L.side * 26, hy = y - L.back * 26;
+    ctx.fillStyle = '#f2ae2e'; ctx.strokeStyle = '#7a4c0e'; ctx.lineWidth = 1; rrect(ctx, (x + hx) / 2 - 14, (y + hy) / 2 - 5, 28, 10, 5); ctx.fill(); ctx.stroke();
+    const d = ctx.createRadialGradient(hx - 2.5, hy - 2.5, 1, hx, hy, 9.5); d.addColorStop(0, '#ffe39a'); d.addColorStop(1, '#c97b12');
+    ctx.fillStyle = d; ellPath(hx, hy, 9, 9); ctx.fill(); ctx.strokeStyle = '#7a4c0e'; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.restore(); return;
+  }
   ctx.fillStyle = '#f4f6f8'; ctx.strokeStyle = '#7d8a94'; ctx.lineWidth = 1; rrect(ctx, x - 14, y - 5, 28, 10, 5); ctx.fill(); ctx.stroke();   // its shoulders
   const v = ctx.createRadialGradient(x - 2.5, y - 2.5, 1, x, y, 9.5); v.addColorStop(0, '#a8e2ff'); v.addColorStop(1, s === 'p' ? '#1b5fa8' : '#4b2aa8');
   ctx.fillStyle = v; ellPath(x, y, 9, 9); ctx.fill(); ctx.strokeStyle = '#dfe6eb'; ctx.lineWidth = 1.6; ctx.stroke();   // the glass dome of its head
@@ -7501,12 +7510,12 @@ const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'climb', 'feed', 'chew', 'gnaw
 function arena3d() {              // fetch the 3D arena, once: the engine, then the models; it takes over as soon as they're ready
   if (A3.want) return; A3.want = true;
   const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = true; s.onload = ok; s.onerror = () => no(new Error('could not load ' + src)); document.head.appendChild(s); });
-  Promise.all([load('js/arena3d.js?v=21'), load('js/arena-models.js?v=5')].concat(MOD.want ? [load('js/arena-assets.js?v=1')] : []))
+  Promise.all([load('js/arena3d.js?v=22'), load('js/arena-models.js?v=5')].concat(MOD.want ? [load('js/arena-assets.js?v=1')] : []))
     .then(() => {
       A3.fl = document.createElement('canvas'); A3.fl.id = 'cv0'; A3.fl.g = A3.fl.getContext('2d'); arena.insertBefore(A3.fl, cv);   // under the models: the chamber and the floor, drawn in 2D
       A3.cv = document.createElement('canvas'); A3.cv.id = 'cv3'; arena.insertBefore(A3.cv, cv); return LFArena3D.start(A3.cv, window.LFArenaModels);
     })
-    .then(() => { A3.on = true; arenaLight(); robot3d(); setCam(); if (G) render(); modStart(); })
+    .then(() => { A3.on = true; arenaLight(); robot3d(); if (SB) dummy3d(); setCam(); if (G) render(); modStart(); })
     .catch(e => { A3.err = String(e && e.message || e); if (A3.cv) A3.cv.remove(); if (A3.fl) A3.fl.remove(); A3.cv = A3.fl = null; A3.on = false; document.body.classList.remove('a3'); setCam(); if (G) render(); });
 }
 const ar3 = () => A3.on && !!cam && cam.mode === 'tilt';
@@ -8019,12 +8028,51 @@ function robots3d(T) {             // each platform, and the robot on it (once t
   for (const s of ['b', 'p']) {
     const y = standY(s), R = ROBOT[s], fl = clamp(1 - (now - R.hit) / 0.35, 0, 1) * R.big;
     T.push({key: STANDKEY[s], m: 'dais', x: C.W / 2, y, s: STAND.pr / 20, col: rgb01(SIDE[s].main), flash: fl});
+    if (SB && s === 'b') { if (window.LFArena3D && LFArena3D.has('dummy')) T.push(dummyThing(y, now)); continue; }   // the Sandbox: a test dummy (its platform empty until it's in)
     if (!on) continue;
     const L = robotLook(s), P = robotPaint(s);
     let rim = P.rim;
     if (L.fx > 0.01 && EL[L.card]) { const c = rgb01(ACTRIM[L.card] || EL[L.card].main), k = Math.min(1, L.fx); rim = rim.map((v, i) => v + (c[i] * 1.15 - v) * k); }   // its rim lit in the card's colour on the gesture's beats
     T.push({key: ROBOKEY[s], m: 'bot', x: C.W / 2, y, z: 5 * STAND.pr / 20, yaw: s === 'p' ? 0 : Math.PI, s: STAND.tall / 50, bones: L.bones, glow: L.glow, flash: Math.max(L.flash, 0.12 * L.fx), tint: P.tint, suit: P.suit, rim});
   }
+}
+// ---------- the Sandbox's test dummy: in place of their robot ----------
+// The owner's Meshy "Josh the Lab Bot" (a crash-test robot, js/arena-dummy.js, fetched once the Sandbox is first opened). It never
+// moves on its own: no idle, no gestures. Each hit rocks it on its feet like a weighted punching dummy: it tips back from the hit
+// and sideways toward the side it was hit on, swings back past upright and settles, a spring that dies away (DUMMY.hz, DUMMY.tau).
+// Hits add up, so a flurry keeps it rocking. A hit also squashes it for a moment and lights it up a little.
+const DUMMY = {tip: 0.42, side: 0.36, twist: 0.3, hz: 1.45, tau: 0.6, hold: 3.5, sq: 0.07};   // radians for a full hit; how fast it rocks (Hz) and dies away (s)
+const DUMMYKEY = {}, DUMMYHITS = [];  // the hits still rocking it: {at (performance.now() seconds), k (how hard, 0-1), u (where across it: -1 its left to 1 its right, as you see it)}
+function dummyHit(x, k, now) {
+  const u = clamp((x - C.W / 2) / STAND.r, -1, 1) || (DUMMYHITS.length % 2 ? 0.6 : -0.6);   // dead centre: it rocks a little to one side or the other in turn
+  DUMMYHITS.push({at: now, k, u});
+  while (DUMMYHITS.length > 8 || (DUMMYHITS.length && now - DUMMYHITS[0].at > DUMMY.hold)) DUMMYHITS.shift();
+}
+function dummyTilt(now) {           // how it leans now: back (radians, away from you), side (+: toward your right), twist (+: its face turned toward your right), squash (0-1), flash
+  const D = DUMMY, w = 2 * Math.PI * D.hz, o = {back: 0, side: 0, twist: 0, squash: 0, flash: 0};
+  for (const h of DUMMYHITS) {
+    const t = now - h.at; if (t < 0 || t > D.hold) continue;
+    const e = Math.exp(-t / D.tau) * h.k;
+    o.back += D.tip * e * Math.sin(w * t);                        // tipped back at once, then rocking through upright
+    o.side += D.side * h.u * e * Math.sin(w * 0.82 * t + 0.5);   // a slower swing to the side it was hit on: its head draws an ellipse
+    o.twist += D.twist * h.u * e * Math.sin(w * 1.2 * t);
+    o.squash = Math.max(o.squash, h.k * Math.exp(-t / 0.09));
+    o.flash = Math.max(o.flash, h.k * Math.max(0, 1 - t / 0.18));
+  }
+  return o;
+}
+function dummyThing(y, now) {       // the dummy for the 3D arena this frame: on its platform, facing you, leaning about its feet
+  const L = dummyTilt(now), s = STAND.tall / 50, q = L.squash * DUMMY.sq, f = L.flash;
+  return {key: DUMMYKEY, m: 'dummy', x: C.W / 2, y, z: 5 * STAND.pr / 20, yaw: Math.PI + L.twist, pitch: L.back, roll: -L.side,
+    sc: [s * (1 + q * 0.6), s * (1 - q), s * (1 + q * 0.6)], glow: f > 0 ? [0.42 * f, 0.34 * f, 0.18 * f] : null};
+}
+function dummy3d() {                // the dummy's model into the 3D arena, once, the first time the Sandbox is open with the 3D arena on
+  if (A3.dummy || !A3.on || !window.LFArena3D || !LFArena3D.add) return;
+  A3.dummy = 'loading';
+  const s = document.createElement('script'); s.src = 'js/arena-dummy.js?v=1'; s.async = true;
+  s.onload = () => LFArena3D.add('dummy', window.LFArenaDummy.glb).then(() => { A3.dummy = 'in'; window.LFArenaDummy = null; if (G) render(); }, e => { A3.dummy = 'failed'; console.warn('dummy', e && e.message || e); });
+  s.onerror = () => { A3.dummy = 'failed'; };
+  document.head.appendChild(s);
 }
 // ---------- the DJ in the top right corner, and in the club a crowd on the stage ----------
 // The lab: his booth just left of their cooldown slots (the island hides the middle of the top, so it stays clear of it), a
@@ -8818,6 +8866,7 @@ function sandboxSkill(level) {      // slow or sharp, but it always tries every 
 }
 function sandbox(o = {}) {          // into the Sandbox: the board you left in it, just as it was (it waits while you're away), or a new one
   if (SB && scr === 'arena') return;
+  dummy3d();                        // their robot is a test dummy here (once the 3D arena is on)
   if (SB && !o.bot && !o.cd) { showScr('arena', o); sbUI(); return; }
   const c = LFUI.sandbox.cfg, bot = o.bot || c.bot, cd = o.cd || c.cd;
   arenaMode(null, {bot, cd, sk: sandboxSkill(bot)}, o);
@@ -10737,7 +10786,8 @@ window.LF = {
   reset: (seed, gate) => { reset(seed); if (!gate) G.gate = 0; }, manual: on => { manual = on; }, bot: on => { botOn = on; },   // the checks start without the striped wall unless they ask for it
   gateCut,
   STAND, standY, onStand, robot: s => Object.assign({}, ROBOT[s], {on: robotOn(), y: standY(s), act: actInfo(s)}),   // each player's robot on its platform: double damage there
-  robotPose: s => window.LFAvatar && LFAvatar.ok ? robotPose(s) : null,   // ...its pose now ({p, base: without its gesture, fx})
+  robotPose: s => window.LFAvatar && LFAvatar.ok ? robotPose(s) : null,
+  dummy: () => ({state: A3.dummy || null, has: !!(window.LFArena3D && LFArena3D.has && LFArena3D.has('dummy')), hits: DUMMYHITS.length, last: DUMMYHITS.length ? Object.assign({}, DUMMYHITS[DUMMYHITS.length - 1]) : null, tilt: dummyTilt(performance.now() / 1000)}), dummyTilt, dummyThing,   // the Sandbox's test dummy   // ...its pose now ({p, base: without its gesture, fx})
   gapTo(o, x, y) { const q = G.cells.includes(o) ? PRINT.cell() : G.lasers.includes(o) ? PRINT.laser(...laserFace(o)) : PRINT.hand(o.own === 'p' ? -1 : 1); return capNear(x, y, [o.x + q[0], o.y + q[1], o.x + q[2], o.y + q[3], q[4]]).d - q[4]; },   // how far (x, y) is from a battery's, cannon's or hand's footprint, edge to it
   perf: {get on() { return PERF.on; }, set: perfSet, sum: perfSum, last: () => PERF.sg.map(a => +a[PERF.n % 240].toFixed(1))},   // frame times, for the tests
   step(sec, fps = 60) { const n = Math.round(sec * fps); for (let i = 0; i < n; i++) tick(1 / fps); laserSnd(); deploySnd(); rollSnd(); render(); slotUI(); },
