@@ -10,7 +10,7 @@ Export each one as a WAV with the name shown, into `~/Desktop/Lab Fighters Sound
 - **silent**: nothing plays yet.
 - **MP3**: a downloaded sound, not one you made.
 
-**Already yours:** Salt Ninja Star (summon, throw, impact), Silica Wall (deploy, break), Rubber Hand (deploy, swing/throw), Laser Cannon (deploy, charge, shooting), the Laboratory, Shop and Sandbox tabs, the FIGHT button with "Fight!", the countdown (3, 2, 1, FIGHT! with your beeps, horn and announcer), the menu music and the two match songs.
+**Already yours:** Salt Ninja Star (summon, throw, impact), Silica Wall (deploy, break), Rubber Hand (deploy, swing/throw), Laser Cannon (deploy, charge, shooting), the Laboratory, Shop and Sandbox tabs, the FIGHT button with "Fight!", the countdown (3, 2, 1, FIGHT! with your beeps, horn and announcer), the knockout's three announcer lines, the hit on a robot (Opponent Player Hit), the menu music and the two match songs.
 
 When a chat adds one of these, it ticks it off here.
 
@@ -95,7 +95,7 @@ When a chat adds one of these, it ticks it off here.
 |---|---|---|
 | Construct Removed | you double-tap one of yours away: a puff | beep |
 | Thrown Landing | a crawler or bear thrown by a hand hits the floor | beep |
-| Robot Hit | a crawler or bomb hits a robot (Salt Star hits already use your impact) | beep |
+| ~~Robot Hit~~ ✓ | a star, crawler or bomb hits a robot itself, for double damage: yours (`Opponent Player Hit.wav`, 2026-12-14), on either robot, in place of the line's break (a Salt Star's impact plays with it). Not a laser's steady burn | yours |
 
 ---
 
@@ -107,7 +107,8 @@ When a chat adds one of these, it ticks it off here.
 | ~~Go~~ ✓ | the striped wall drops: your horn from the same file, with the announcer's "FIGHT!" | yours |
 | Time | the clock runs out | beep |
 | Health Drain (loop) | after Time!, while both health bars drain | silent |
-| KO | a robot's health hits 0 | beep |
+| ~~Line Hit~~ ✓ | anything hits a side's line (a star, a crawler, a bomb; not a laser's steady burn): a heavy break (2026-12-14), pitched a little higher or lower every time | MP3 |
+| ~~KO~~ ✓ | a robot's health hits 0: a big impact, the world stops for a beat and slows down, then your announcer calls "Chain Reaction!", "Total Meltdown!" or "System Overload!" over the loudspeakers (the countdown's reverb), never the same twice running; the results come 2.5 s after the hit | MP3 + yours |
 | Victory | you win | beep |
 | Defeat | you lose | beep |
 | Not Allowed | you try something you can't (wrong half, all slots busy, card cooling down, needs a battery) | beep |

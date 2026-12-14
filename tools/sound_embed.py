@@ -34,6 +34,12 @@
 #   python3 tools/sound_embed.py source_assets/sounds/ball-line-4.wav --name BALLLINE4  --keep 1.2  --fade 0.12 --vol 0.24  #   Bomb Rolling + Voice Lines),
 #   python3 tools/sound_embed.py source_assets/sounds/ball-bounce.mp3 --name BALLBOUNCE --keep 1.3  --fade 0.6  --vol 0.45  #   and coming off things
 #   python3 tools/sound_embed.py source_assets/sounds/ball-boom.mp3   --name BALLBOOM   --keep 2.2  --fade 0.8  --vol 0.4   #   and going off
+#   python3 tools/sound_embed.py source_assets/sounds/line-break.mp3  --name LINEHIT    --keep 0.9  --fade 0.35 --vol 0.33  # anything hitting a side's line
+#   python3 tools/sound_embed.py source_assets/sounds/robot-hit.wav   --name ROBOTHIT   --keep 1.5  --fade 0.4  --vol 0.5   # a hit on a robot itself (double)
+#   python3 tools/sound_embed.py source_assets/sounds/ko-impact.mp3   --name KOHIT      --keep 1.9  --fade 0.6  --vol 0.62  # the knockout: a big impact,
+#   python3 tools/sound_embed.py source_assets/sounds/ko-1.wav        --name KOLINE1    --keep 2.65 --fade 0.7  --vol 0.51  #   then one of the announcer's
+#   python3 tools/sound_embed.py source_assets/sounds/ko-2.wav        --name KOLINE2    --keep 2.8  --fade 0.7  --vol 0.75  #   three lines over the loudspeakers
+#   python3 tools/sound_embed.py source_assets/sounds/ko-3.wav        --name KOLINE3    --keep 3.0  --fade 0.7  --vol 0.67  #   (tools/announcer_pa.py ... 1,2,3 ko-)
 #
 # ffmpeg cuts the silence before the sound (so it plays the moment you tap), keeps its first --keep seconds, fades the last
 # --fade of them to nothing, raises its peak to just under full scale and encodes it as MP3 (44.1 kHz stereo, 128 kbit/s): the
@@ -64,7 +70,12 @@ WHAT = {'TAPSND': 'every tap and swipe that has no sound of its own', 'FIGHTSND'
         'BALLLINE1': "a Bouncy Bomb's voice line, ROLLVOICE s after its flick: a giggle", 'BALLLINE2': "a Bouncy Bomb's voice line, ROLLVOICE s after its flick: ...boom!",
         'BALLLINE3': "a Bouncy Bomb's voice line, ROLLVOICE s after its flick: boom, boom!", 'BALLLINE4': "a Bouncy Bomb's voice line, ROLLVOICE s after its flick: uh oh!",
         'BALLBOUNCE': "a Bouncy Bomb coming off a wall, a side or anything else (fxRebound)",
-        'BALLBOOM': "a Bouncy Bomb going off: on its third hit, at either end, on a crawler or bear (boom, fxBoom)"}
+        'BALLBOOM': "a Bouncy Bomb going off: on its third hit, at either end, on a crawler or bear (boom, fxBoom)",
+        'LINEHIT': "anything hitting a side's line (a star, a crawler, a bomb; not a laser's burn), at a different pitch each time (lineSnd); the owner's heavy breaking hit",
+        'ROBOTHIT': "a hit on a robot itself, for double damage (a star, a crawler, a bomb; not a laser's steady burn), in place of the line's break (robotSnd); the owner's Opponent Player Hit",
+        'KOHIT': "the knockout: a big impact as the last hit lands, with the slow motion (koSnd)",
+        'KOLINE1': 'the announcer over the loudspeakers at a knockout, KO.line s after the impact: "Chain Reaction!" (tools/announcer_pa.py)',
+        'KOLINE2': 'the announcer at a knockout: "Total Meltdown!"', 'KOLINE3': 'the announcer at a knockout: "System Overload!"'}
 
 def main():
     ap = argparse.ArgumentParser()

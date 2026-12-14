@@ -101,7 +101,7 @@ const clock = E => E(() => { const c = document.getElementById('clock'); return 
     const still = { y: d.y, p: LF.G.p.hp, b: LF.G.b.hp, phase: LF.G.phase };
     const seen = []; for (let i = 0; i < 400 && LF.G.phase === 'time'; i++) { LF.step(1 / 60); seen.push([LF.G.p.hp, LF.G.b.hp]); }
     const ko = { phase: LF.G.phase, winner: LF.G.winner, p: LF.G.p.hp, b: LF.G.b.hp, secs: seen.length / 60 };
-    LF.step(1.5);
+    LF.step(LF.KO.hold + 0.3);       // the knockout holds a moment (KO.hold), then the results
     const o = document.getElementById('over');
     return { at, still, seen: seen.filter((_, i) => i % 15 === 0), ko, over: { phase: LF.G.phase, shown: !o.hidden, res: document.getElementById('resT').textContent } };
   }, [hp]);
