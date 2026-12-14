@@ -15,8 +15,10 @@
 //   LFArena3D.draw(frame)             frame: {cam (js/camera.js, a perspective one), px: [w, h] canvas pixels,
 //                                       floor: {cv, x, y, w, h} the floor's picture and the board rect it covers,
 //                                       bg: {cv, key} or null, a picture behind it all (the chamber), things: [thing, ...],
-//                                       light: {lamp: [x, y, z up] where the window's light comes from (board units), board: [W, H]}}
-//   LFArena3D.lightMask(img)          the map of the sunny patches on the board's floor (white in full sun), once
+//                                       light: {lamp: [x, y, z up] where the window's light comes from (board units), board: [W, H]},
+//                                       mood: [r, g, b, k] or null: the club's lights, the colour the models are lit toward (k of the way),
+//                                       club: the club's stage lights or null (js/club.js's LFClub.rig: four spotlights, glows, a flash)}
+//   LFArena3D.lightMask(img)          the map of the sunny patches on the board's floor (white in full sun), once for each room
 //   thing: {key (anything, the same object each frame), m: model name, x, y, z, yaw (radians, clockwise seen from above, 0 = facing
 //           up the board), pitch (its front tipped up), roll (leaning to its right), s: scale (board units per model unit) or
 //           sc: [sx, sy, sz] (across, up, front to back), pose: the rig's own (the cannon's: build, its parts as it builds itself up,
@@ -34,14 +36,14 @@
 //   skeleton and look, once LFArena3D.figure has it): x, y where it stands, z how high (the dais's top), yaw (0: facing up the
 //   board), s: board units per robot unit (it is 50 tall), bones: LFAvatar.bones(pose), glow (its visor), tint: [r, g, b] its
 //   visor's colour or null, suit: {col, fin} or null (LFAvatar.suit), rim: [r, g, b] the light round its edge, flash 0-1.
-//   The DJ in the top right corner (index.html places him): a djdesk (his booth: x, y, yaw, s as the bot's, sec, b, k, e, sc, col: see MADE.djdesk), a speaker
+//   The DJ in the top right corner (index.html places him): a djdesk (his booth: x, y, yaw, s as the bot's, sec, b, k, e, sc, col, wing: see MADE.djdesk), a speaker
 //   (x, y, yaw, s, k, col) and phones (the headphones on a bot: its x, y, z, yaw, s and bones, head: its head bone's index, col, k).
 import {
   WebGLRenderer, Scene, Camera, Object3D, Box3, Mesh, PlaneGeometry, MeshBasicMaterial, ShadowMaterial, CanvasTexture,
   SpotLight, HemisphereLight, PMREMGenerator, DataTexture, Texture, Vector2, NoColorSpace, Matrix4, Vector3, Quaternion, Color, SRGBColorSpace, LinearFilter,
   ClampToEdgeWrapping, NeutralToneMapping, PCFShadowMap, DoubleSide, FrontSide, BackSide, BufferGeometry, BufferAttribute,
   MeshStandardMaterial, MeshPhysicalMaterial, CylinderGeometry, TorusGeometry, Group, BoxGeometry, SphereGeometry, ShaderChunk,
-  ShaderMaterial, MeshDepthMaterial
+  ShaderMaterial, MeshDepthMaterial, ConeGeometry, Sprite, SpriteMaterial, CustomBlending, AddEquation, OneFactor, ZeroFactor
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -109,7 +111,7 @@ const scene = new Scene(), eye = new Camera();
 eye.matrixAutoUpdate = false; eye.matrixWorldAutoUpdate = false;
 const tpl = {};                       // name: {root, rig}
 const live = new Map();               // thing.key: an instance in the scene
-let floor = null, shade = null, sun = null, rigs = {}, FX = null, fxLast = null;   // FX: the light effects (fx.mjs)
+let floor = null, shade = null, sun = null, hemi = null, HEMI0 = null, SUN0 = null, moodOn = false, rigs = {}, FX = null, fxLast = null;   // FX: the light effects (fx.mjs)
 
 function texFor(cv, old) {            // a canvas as a texture, made again only when it changes size
   if (old && old.image === cv && old.w === cv.width && old.h === cv.height) { old.needsUpdate = true; return old; }
@@ -136,8 +138,9 @@ function build() {
   };
   shade.material.customProgramCacheKey = () => 'shade|sunlit';
   scene.add(floor, shade);
-  scene.add(new HemisphereLight(0xf2f7ff, 0x8a8078, 0.72));   // less flat fill and a stronger sun than the first look: each model's shape reads, its colour stays deep
-  sun = new SpotLight(0xfff6ea, 2.3, 0, 1, 0, 0);   // the window's light (decay 0: as bright all over the board as a sun)
+  hemi = new HemisphereLight(0xf2f7ff, 0x8a8078, 0.72); HEMI0 = hemi.color.clone();   // less flat fill and a stronger sun than the first look: each model's shape reads, its colour stays deep
+  scene.add(hemi);
+  sun = new SpotLight(0xfff6ea, 2.3, 0, 1, 0, 0); SUN0 = sun.color.clone();   // the window's light (decay 0: as bright all over the board as a sun)
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.camera.near = 100; sun.shadow.camera.far = 3000;
@@ -147,6 +150,7 @@ function build() {
   env = new PMREMGenerator(R).fromScene(new RoomEnvironment(), 0.04).texture;   // soft reflections of a bright room, for the painted models
   scene.environment = env; scene.environmentIntensity = 0.85;   // and brighter reflections: glossy things shine
   FX = makeFx(R, scene, eye, LIT.lamp, TIME);   // the light effects: beams, lightning, liquids, a battery's charge, the particles
+  clubBuild();
 }
 
 function b64(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
@@ -340,6 +344,7 @@ async function warmOne(name) {         // one model's shaders built and its pict
 }
 async function warm() {
   for (const name of [...Object.keys(tpl), ...Object.keys(MADE)]) await warmOne(name);
+  try { for (const o of [club.pool, club.beams[0], club.glows[0]]) await R.compileAsync(o, eye, scene); } catch (e) {}   // the club's lights (all its beams share one program, its glows another)
   try { await pixelPass(keep); } catch (e) {}   // and all of them at once, as in a busy match (the shadow pass shares its materials between things)
   if (FX) await FX.warm(() => pixelPass([]));   // and the light effects' shaders
   warmed = true;
@@ -618,7 +623,8 @@ const BOT = {
 // the robot's own units (scaled with him by s), so his hands land on the records and the mixer: he stands DESK.dj behind its
 // middle. It faces down the board (+z, toward the player). What the game says each frame: sec, where the song is (seconds);
 // b, beats since its first bar; k, how hard the kick is now (0-1); e, how loud the music is round now (0-1); sc, how far his
-// hand has pushed the record on his scratching deck (radians); col: [r, g, b], the song's colour (the record labels, the lights).
+// hand has pushed the record on his scratching deck (radians); col: [r, g, b], the song's colour (the record labels, the lights);
+// wing: how far the desk reaches out past each deck (robot units; the club's booth, with a laptop on its right wing at 8 or more).
 const DESK = { w: 44, d: 12.7, top: 17, dj: 12.85, deck: 10.5, dz: -0.35, pr: 5.5 };
 const srgb = (r, g, b) => new Color().setRGB(r, g, b, SRGBColorSpace);
 const neonCol = (m, c, k) => m.color.setRGB(c[0], c[1], c[2], SRGBColorSpace).multiplyScalar(k);
@@ -682,6 +688,28 @@ MADE.djdesk = {
       U.led.push(add(new Mesh(new BoxGeometry(0.75, 0.3, 0.6), m), kx, D.top + 1.5, D.dz + 3.4 - i * 0.85, false));
     }
     U.fader = add(new Mesh(new BoxGeometry(1.8, 0.9, 1), knob), 0, D.top + 1.85, D.dz + 4.6, false);
+    U.wings = [];                      // the desk carried out past the decks on each side (the club's booth: t.wing robot units each side; none in the lab)
+    for (const sd of [-1, 1]) {
+      const w = new Group(); w.position.x = sd * D.w / 2; w.visible = false; grp.add(w);   // scaled along x by how far it reaches
+      const parts = [[new BoxGeometry(1, h, D.d), body, h / 2, 0, true], [new BoxGeometry(1, 1.4, D.d + 1.4), plate, D.top - 0.7, 0, true],
+        [new BoxGeometry(1, 0.9, 0.5), neon, h - 1.4, D.d / 2 + 0.26], [new BoxGeometry(1, 0.7, 0.5), cyan, 1.6, D.d / 2 + 0.26]];
+      for (const [g, m, y, z, sh] of parts) { const o = new Mesh(g, m); o.position.set(sd * 0.5, y, z); o.receiveShadow = true; if (sh) o.castShadow = true; w.add(o); }
+      U.wings.push(w);
+    }
+    {                                  // a laptop on the right wing, its screen to the crowd, a level meter jumping on it
+      const lap = new Group(); lap.visible = false; grp.add(lap); U.lap = lap;
+      const shell = new MeshStandardMaterial({ color: srgb(0.16, 0.17, 0.2), metalness: 0.7, roughness: 0.3 });
+      const base = new Mesh(new BoxGeometry(8, 0.5, 5.6), shell); base.position.set(0, D.top + 0.25, 0.3); lap.add(base);
+      const lid = new Group(); lid.position.set(0, D.top + 0.5, -2.4); lid.rotation.x = -0.32; lap.add(lid);
+      const scr = new Mesh(new BoxGeometry(8, 5.4, 0.35), shell); scr.position.set(0, 2.7, 0); scr.castShadow = true; lid.add(scr);
+      const glowM = new MeshBasicMaterial({ color: srgb(0.04, 0.07, 0.16), toneMapped: false });
+      const face = new Mesh(new PlaneGeometry(7.2, 4.6), glowM); face.position.set(0, 2.75, 0.19); lid.add(face);
+      U.lapBars = [];
+      for (let i = 0; i < 9; i++) {
+        const m = new MeshBasicMaterial({ color: new Color().setHSL(0.5 + i / 8 * 0.35, 1, 0.6, SRGBColorSpace), toneMapped: false });
+        const bar = new Mesh(new PlaneGeometry(0.55, 1), m); bar.position.set(-3.1 + i * 0.775, 1.0, 0.2); lid.add(bar); U.lapBars.push(bar);
+      }
+    }
     const glass = new MeshStandardMaterial({ color: srgb(0.45, 1, 0.2), emissive: srgb(0.35, 1, 0.1), emissiveIntensity: 0.6, transparent: true, opacity: 0.82, roughness: 0.08, metalness: 0 });
     U.flask = add(new Mesh(new CylinderGeometry(0.9, 3, 5, 16), glass), -D.w / 2 + 3.2, D.top + 2.5, -3.2, false);   // a glowing flask on the corner: it's a lab
     add(new Mesh(new CylinderGeometry(0.85, 0.9, 2.4, 12), glass), -D.w / 2 + 3.2, D.top + 6.2, -3.2, false);
@@ -699,6 +727,13 @@ MADE.djdesk = {
     U.fader.position.x = 2.3 * Math.sin(b * Math.PI / 8);
     neonCol(U.neon, c, 0.75 + 0.8 * k);
     U.glass.emissiveIntensity = 0.45 + 0.6 * k;
+    const wg = t.wing || 0;
+    for (const w of U.wings) { w.visible = wg > 0; if (wg > 0) w.scale.x = wg; }
+    U.lap.visible = wg >= 8;
+    if (wg >= 8) {
+      U.lap.position.x = DESK.w / 2 + wg * 0.55;
+      U.lapBars.forEach((m, i) => { const v = Math.max(0.1, Math.min(1, e * (0.55 + 0.45 * Math.sin(b * 2.7 + i * 1.3)) + k * 0.3)); m.scale.y = 0.4 + v * 3.6; m.position.y = 0.5 + m.scale.y / 2; });
+    }
     const lm = U.recs[0].children[1].material; lm.color.setRGB(c[0], c[1], c[2], SRGBColorSpace); lm.emissive.setRGB(c[0], c[1], c[2], SRGBColorSpace);
   },
 };
@@ -877,12 +912,142 @@ function lamp(fl) {                   // the window's light where LIT.lamp has i
   sun.position.copy(L); sun.target.position.copy(mid); sun.angle = Math.min(1.45, a + 0.04);
   sun.target.updateMatrixWorld(); sun.updateMatrixWorld();
 }
-function lightMask(img) {            // the map of the sunny patches on the floor (an image or canvas, white in full sun), once
-  const t = new Texture(img); t.flipY = false; t.colorSpace = NoColorSpace;   // (its first row is the far end: uv 0, 0 its top left)
-  t.minFilter = t.magFilter = LinearFilter; t.generateMipmaps = false;
-  t.wrapS = t.wrapT = ClampToEdgeWrapping; t.needsUpdate = true;
-  if (R) R.initTexture(t);
+const MASKS = new Map();
+function lightMask(img) {            // the map of the sunny patches on the floor (an image or canvas, white in full sun), once for each room
+  let t = MASKS.get(img);
+  if (!t) {
+    t = new Texture(img); t.flipY = false; t.colorSpace = NoColorSpace;   // (its first row is the far end: uv 0, 0 its top left)
+    t.minFilter = t.magFilter = LinearFilter; t.generateMipmaps = false;
+    t.wrapS = t.wrapT = ClampToEdgeWrapping; t.needsUpdate = true;
+    if (R) R.initTexture(t);
+    MASKS.set(img, t);
+  }
   LIT.mask.value = t;
+}
+
+// ---------------------------------------------------------------- the club's stage lights
+// Four real spotlights on the club's lighting truss (js/club.js says, each frame, where each one points, its colour and how
+// bright). They light the models as any light does. Their beams are cones of light through the club's haze, softest at their
+// edges, the smoke drifting through them; where they land, a pool of light is worked out on the floor from the same four lights
+// (the floor's picture is drawn on the canvas under this one, so the pools are light added onto it, brightest where it's hit
+// square on, burning toward white where it's strongest). Glows sit on the lamps and on the painted speakers and lamps.
+// The spotlights are always in the scene (dark outside the club), so the models' shaders never have to be built again for them.
+const CLUB_N = 4, GLOW_N = 8;
+const ADDB = { blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor };   // light added onto what is under it (the canvas keeps its own see-through-ness)
+const CLUBT = { value: 0 };           // seconds, kept small (the haze's drift)
+const CLUBU = { uPos: { value: [] }, uDir: { value: [] }, uCol: { value: [] }, uCos: { value: [] }, uFlash: { value: 0 } };
+for (let i = 0; i < CLUB_N; i++) { CLUBU.uPos.value.push(new Vector3()); CLUBU.uDir.value.push(new Vector3(0, -1, 0)); CLUBU.uCol.value.push(new Vector3()); CLUBU.uCos.value.push(new Vector2(0.99, 1)); }
+const club = { spots: [], beams: [], pool: null, glows: [], on: false };
+const SUNI = 2.3, HEMII = 0.72;
+const POOL_V = `varying vec3 vW;
+void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+const POOL_F = `uniform vec3 uPos[${CLUB_N}]; uniform vec3 uDir[${CLUB_N}]; uniform vec3 uCol[${CLUB_N}]; uniform vec2 uCos[${CLUB_N}]; uniform float uFlash;
+varying vec3 vW;
+void main() {
+  vec3 e = vec3(0.0);
+  for (int i = 0; i < ${CLUB_N}; i++) {
+    vec3 l = uPos[i] - vW; l /= length(l);
+    float s = smoothstep(uCos[i].x, uCos[i].y, dot(-l, uDir[i]));   // inside its cone, softening toward its edge
+    e += uCol[i] * (s * sqrt(s)) * max(l.y, 0.0);                   // brightest where the floor faces the lamp
+  }
+  e = vec3(1.0) - exp(-1.3 * e);                                      // light on light adds up, but never past white
+  e += vec3(max(0.0, dot(e, vec3(0.3333)) - 0.38) * 0.35);           // where it's strongest it burns a little toward white
+  e += uFlash * vec3(0.86, 0.9, 1.0);
+  gl_FragColor = vec4(e, 0.0);
+}`;
+const BEAM_V = `varying vec3 vV; varying vec3 vN; varying vec3 vW; varying float vT;
+void main() {
+  vT = -position.y;                   // 0 at the lamp, 1 at the cone's far end
+  vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz;
+  vec4 v = viewMatrix * w; vV = v.xyz; vN = normalize(normalMatrix * normal);
+  gl_Position = projectionMatrix * v;
+}`;
+const BEAM_F = `uniform vec3 uCol; uniform float uK; uniform float uTime;
+varying vec3 vV; varying vec3 vN; varying vec3 vW; varying float vT;
+float h3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y),
+             mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + vec3(1, 1, 1)), f.x), f.y), f.z); }
+void main() {
+  float f = abs(dot(normalize(vN), normalize(-vV)));
+  float core = f * f;                 // the most light through its middle, fading out at its edges
+  float along = smoothstep(0.0, 0.05, vT) * pow(1.0 - vT, 1.5);   // strongest near the lamp, gone by its far end (no edge to it)
+  vec3 p = vW * 0.02 + vec3(uTime * 0.07, uTime * 0.16, -uTime * 0.05);
+  float haze = 0.35 + 1.1 * (0.62 * n3(p) + 0.38 * n3(p * 2.7 + 4.0));   // drifting smoke the light catches
+  gl_FragColor = vec4(uCol * (uK * core * along * haze), 0.0);
+}`;
+function glowTex(streak) {           // a glow's picture (made once): bright in the middle, falling off softly; a lamp's has a faint flare across it
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+  const g = cv.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, 128, 128); g.globalCompositeOperation = 'lighter';
+  const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+  [[0, 255], [0.06, 235], [0.16, 120], [0.32, 44], [0.6, 10], [1, 0]].forEach(([at, v]) => r.addColorStop(at, `rgb(${v},${v},${v})`));
+  g.fillStyle = r; g.fillRect(0, 0, 128, 128);
+  if (streak) {
+    g.save(); g.translate(64, 64); g.scale(1, 0.05);
+    const q = g.createRadialGradient(0, 0, 0, 0, 0, 64); q.addColorStop(0, 'rgb(130,130,130)'); q.addColorStop(0.5, 'rgb(30,30,30)'); q.addColorStop(1, 'rgb(0,0,0)');
+    g.fillStyle = q; g.fillRect(-64, -64, 128, 128); g.restore();
+  }
+  const t = new CanvasTexture(cv); t.colorSpace = NoColorSpace; t.minFilter = t.magFilter = LinearFilter; t.generateMipmaps = false;
+  return t;
+}
+function clubBuild() {
+  const flare = glowTex(true), glow = glowTex(false);
+  for (let i = 0; i < CLUB_N; i++) {
+    const L = new SpotLight(0xffffff, 0, 0, 0.2, 0.5, 0);   // (decay 0: as bright wherever it lands)
+    scene.add(L, L.target); club.spots.push(L);
+    const g = new ConeGeometry(1, 1, 32, 1, true); g.translate(0, -0.5, 0);   // its tip at the lamp, opening down -y
+    const m = new ShaderMaterial(Object.assign({ uniforms: { uCol: { value: new Vector3() }, uK: { value: 0 }, uTime: CLUBT }, vertexShader: BEAM_V, fragmentShader: BEAM_F, transparent: true, depthWrite: false, side: FrontSide }, ADDB));
+    const b = new Mesh(g, m); b.frustumCulled = false; b.visible = false; b.renderOrder = 5;
+    scene.add(b); club.beams.push(b);
+  }
+  club.pool = new Mesh(new PlaneGeometry(1, 1), new ShaderMaterial(Object.assign({ uniforms: CLUBU, vertexShader: POOL_V, fragmentShader: POOL_F, transparent: true, depthWrite: false }, ADDB)));
+  club.pool.rotation.x = -Math.PI / 2; club.pool.visible = false; club.pool.renderOrder = 4; club.pool.frustumCulled = false;
+  scene.add(club.pool);
+  for (let i = 0; i < GLOW_N; i++) {
+    const sp = new Sprite(new SpriteMaterial(Object.assign({ map: i < CLUB_N ? flare : glow, transparent: true, depthWrite: false, depthTest: i < CLUB_N, toneMapped: false }, ADDB)));
+    sp.visible = false; sp.renderOrder = 6; sp.frustumCulled = false; scene.add(sp); club.glows.push(sp);
+  }
+}
+const _ep = new Vector3(), _lp = new Vector3(), _ld = new Vector3(), DOWN = new Vector3(0, -1, 0);
+function clubSet(k, fl) {             // this frame's stage lights (k: LFClub.rig), or none
+  if (!k) {
+    if (!club.on) return;
+    club.on = false; club.pool.visible = false;
+    for (const b of club.beams) b.visible = false;
+    for (const g of club.glows) g.visible = false;
+    for (const L of club.spots) L.intensity = 0;
+    sun.intensity = SUNI; hemi.intensity = HEMII; CLUBU.uFlash.value = 0;
+    return;
+  }
+  club.on = true;
+  CLUBT.value = (performance.now() / 1000) % 600;
+  _ep.setFromMatrixPosition(eye.matrixWorld);
+  club.pool.visible = true; club.pool.scale.set(fl.w, fl.h, 1); club.pool.position.set(fl.x + fl.w / 2, 0.1, fl.y + fl.h / 2);
+  const up = 1 - k.Z / _ep.y;          // a lamp hangs k.Z up, along the line of sight to where the truss is painted: it is still seen there
+  k.spots.forEach((s, i) => {
+    const L = club.spots[i], b = club.beams[i], g = club.glows[i], [r, gr, bl] = s.col;
+    _lp.set(s.x, 0, s.y).sub(_ep).multiplyScalar(up).add(_ep);
+    L.position.copy(_lp); L.target.position.set(s.ax, 0, s.ay); L.angle = s.ang; L.penumbra = 0.5;
+    L.color.setRGB(r, gr, bl, SRGBColorSpace); L.intensity = s.k * k.model;
+    L.updateMatrixWorld(); L.target.updateMatrixWorld();
+    _ld.copy(L.target.position).sub(_lp); const len = _ld.length(); _ld.divideScalar(len);
+    CLUBU.uPos.value[i].copy(_lp); CLUBU.uDir.value[i].copy(_ld);
+    CLUBU.uCos.value[i].set(Math.cos(s.ang), Math.cos(s.ang * 0.62));
+    CLUBU.uCol.value[i].set(r, gr, bl).multiplyScalar(s.k * k.pool);
+    const far = len * 1.6, w = Math.tan(s.ang) * far;   // on past the floor (the floor hides what is under it)
+    b.visible = s.k > 0.01; b.position.copy(_lp); b.quaternion.setFromUnitVectors(DOWN, _ld); b.scale.set(w, far, w);
+    b.material.uniforms.uCol.value.set(r, gr, bl); b.material.uniforms.uK.value = s.k * k.haze;
+    g.visible = s.k > 0.01; g.position.copy(_lp); g.scale.setScalar(k.flare * (0.55 + 0.6 * s.k));
+    g.material.color.setRGB(0.55 + 0.45 * r, 0.55 + 0.45 * gr, 0.55 + 0.45 * bl).multiplyScalar(Math.min(1, 0.25 + 0.75 * s.k));
+  });
+  for (let j = CLUB_N; j < GLOW_N; j++) {
+    const q = k.glows && k.glows[j - CLUB_N], g = club.glows[j];
+    g.visible = !!q && q.k > 0.01; if (!g.visible) continue;
+    g.position.set(q.x, q.z || 1, q.y); g.scale.setScalar(q.r); g.material.color.setRGB(q.col[0], q.col[1], q.col[2]).multiplyScalar(q.k);
+  }
+  CLUBU.uFlash.value = k.flash * 0.2;
+  sun.intensity = SUNI * k.sun; hemi.intensity = HEMII * k.sun + k.flash * 0.9;   // the room's own light lower, so the colours show; the flash lights it all
 }
 
 function draw(f) {
@@ -893,6 +1058,9 @@ function draw(f) {
   aim(f.cam);
   if (f.light) { const l = f.light; LIT.lamp.value.set(l.lamp[0], l.lamp[2], l.lamp[1]); LIT.board.value.set(l.board[0], l.board[1]); }
   lamp(f.floor);
+  if (f.mood) { const m = f.mood; _c.setRGB(m[0], m[1], m[2], SRGBColorSpace); hemi.color.copy(HEMI0).lerp(_c, m[3]); sun.color.copy(SUN0).lerp(_c, m[3] * 0.6); moodOn = true; }   // the club's lights on the models
+  else if (moodOn) { hemi.color.copy(HEMI0); sun.color.copy(SUN0); moodOn = false; }
+  clubSet(f.club, f.floor);
   lastDraw = performance.now();
   TIME.value = lastDraw / 1000;
   EDGE_RES.value.set(w, h, 0); EDGE_PX.value = 1.4 * (cvs.clientWidth ? w / cvs.clientWidth : 1);   // about 1.4 points wide
@@ -954,7 +1122,7 @@ function parts(key) {                // a cannon as it builds: whether its parts
 }
 function info() {
   return { ready, warmed, floorPic: !!(floor && floor.material.map), error: err && String(err), models: Object.keys(tpl), live: live.size, calls: R ? R.info.render.calls : 0, programs: R && R.info.programs ? R.info.programs.length : 0, tris: R ? R.info.render.triangles : 0,
-    things: [...live.values()].map(I => I.name), fx: fxLast, fxHalf: FX ? FX.half : null };
+    things: [...live.values()].map(I => I.name), fx: fxLast, fxHalf: FX ? FX.half : null, club: club.on ? club.spots.map(L => +L.intensity.toFixed(2)) : null };   // (club: the stage lights' brightness, when they're on)
 }
 
 window.LFArena3D = { start, draw, project, info, size, tip, has, lightMask, parts, cannonParts: CANNON_PARTS, figure, fx: true, get ready() { return ready; }, get error() { return err; },
