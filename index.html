@@ -72,6 +72,12 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 body.tilt #arena{background:#e1e8eb;box-shadow:0 0 0 1px #c7d3d8,0 12px 30px #1c2a3122}
 #cv{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
 #cv0,#cv3{display:none;position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}body.a3 #cv0,body.a3 #cv3{display:block}body.a3 #cv{position:relative;z-index:1}
+#clock{position:absolute;top:calc(100% + 5px);right:max(12px,env(safe-area-inset-right));display:flex;align-items:center;justify-content:center;min-width:64px;height:30px;padding:0 10px;border-radius:15px;background:linear-gradient(#1b3a46f0,#0c222bf0);box-shadow:0 0 0 2px var(--ol,#04141b),0 4px 10px #0007;color:#fff;font:800 21px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.04em;font-variant-numeric:tabular-nums;text-shadow:0 2px 0 var(--ol,#04141b)}
+#clock[hidden]{display:none}
+#clock.low{background:linear-gradient(#a8232b,#6d1218);animation:clk 1s steps(1) infinite}
+#clock.out{background:linear-gradient(#a8232b,#6d1218);animation:none}
+@keyframes clk{50%{transform:scale(1.12)}}
+@media (prefers-reduced-motion:reduce){#clock.low{animation:none}}
 #banner{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;opacity:0;text-shadow:0 0 3px #fff,0 2px 16px #fff}
 #banner.go{animation:ban 1.8s ease-out forwards}
 #banner small{font:700 17px/1 'Barlow Condensed',system-ui,sans-serif;color:var(--dim)}
@@ -598,6 +604,7 @@ body.tilt #arena{background:#e1e8eb;box-shadow:0 0 0 1px #c7d3d8,0 12px 30px #1c
 <link rel="stylesheet" href="css/social.css?v=1">
 <link rel="stylesheet" href="css/look.css?v=1">
 <link rel="stylesheet" href="css/avatar.css?v=1">
+<link rel="stylesheet" href="css/aux.css?v=1">
 </head>
 <body>
 <div id="boot" role="progressbar" aria-label="Loading Bad Chemistry" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
@@ -776,6 +783,7 @@ window.LOAD = (() => {
       <button id="sbCd" class="tool" type="button" aria-label="Cooldowns: fast"><svg><use href="#i-clock"/></svg><span>Fast</span></button>
     </div>
     <div class="slots" id="slotsBot" role="group" aria-label="Lab Bot cooldown slots"></div>
+    <div id="clock" class="clock" role="timer" aria-label="Time left" hidden><b>2:00</b></div>
     <button id="homeB" class="tool" type="button" aria-label="Home"><svg><use href="#i-home"/></svg><span>Home</span></button>
     <button id="sbClear" class="tool" type="button" aria-label="Clear the board"><svg><use href="#i-clear"/></svg><span>Clear</span></button>
     <button id="duel" class="tool" type="button" aria-label="Duel a friend" hidden><svg><use href="#i-duel"/></svg><span>Duel</span></button>
@@ -787,6 +795,7 @@ window.LOAD = (() => {
       <div class="hpw bot" id="hpwBot"><span class="hpn" id="hpBotN">250</span><div class="hp" id="hpBot" role="meter" aria-label="Lab Bot health" aria-valuemin="0" aria-valuemax="250" aria-valuenow="250"><b></b><i></i></div></div>
       <div class="hpw you" id="hpwYou"><span class="hpn" id="hpYouN">250</span><div class="hp" id="hpYou" role="meter" aria-label="Your health" aria-valuemin="0" aria-valuemax="250" aria-valuenow="250"><b></b><i></i></div></div>
       <div id="banner"><small></small><strong></strong><em></em></div>
+      <div id="auxB" class="auxb" role="status" aria-live="polite" hidden><svg class="rec" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.5" fill="#0d0d12" stroke="#04141b" stroke-width="2"/><circle cx="20" cy="20" r="14.5" fill="none" stroke="#ffffff22"/><circle cx="20" cy="20" r="11" fill="none" stroke="#ffffff16"/><circle cx="20" cy="20" r="7.2" style="fill:var(--sc)"/><rect x="13.4" y="18.7" width="13.2" height="2.6" fill="#04141b99"/><circle cx="20" cy="20" r="1.4" fill="#04141b"/></svg><div><b></b><small></small></div></div>
       <div id="coach" role="status" aria-live="polite" hidden><span id="coachT"></span></div>
       <div id="over" role="dialog" aria-labelledby="resT" hidden>
         <div>
@@ -1266,7 +1275,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=1"></script>
+<script src="js/config.js?v=2"></script>
 <script>(function () {   // on a computer, the game is shown at the size of an iPhone 17 Pro Max (phone.html), as it plays on the phone; ?frame=0 opts out
   if (window.LF_APP || window.top !== window || navigator.webdriver || /[?&]frame=0/.test(location.search)) return;
   if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;   // phones and tablets play it on their own screen
@@ -1275,7 +1284,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/core/labs.js?v=1"></script>
 <script src="js/core/level.js?v=1"></script>
 <script src="js/core/rating.js?v=1"></script>
-<script src="js/core/save.js?v=1"></script>
+<script src="js/core/save.js?v=2"></script>
 <script src="js/core/inventory.js?v=1"></script>
 <script src="js/core/milestones.js?v=1"></script>
 <script src="js/core/rewards.js?v=1"></script>
@@ -1286,9 +1295,9 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/core/friends.js?v=1"></script>
 <script src="js/plays.js?v=1"></script>
 <script src="js/core/ranked.js?v=1"></script>
-<script src="js/progress.js?v=1"></script>
+<script src="js/progress.js?v=2"></script>
 <script src="js/dances.js?v=1"></script>
-<script src="js/avatar.js?v=2"></script>
+<script src="js/avatar.js?v=3"></script>
 <script src="js/ui/common.js?v=1"></script>
 <script src="js/ui/level.js?v=1"></script>
 <script src="js/ui/hub.js?v=1"></script>
@@ -1331,6 +1340,7 @@ const C = {
   xMin: 0.07, xBend: 0.2, xWait: 0.8,                  // X (Acid Crawler): each stroke's length (fraction of width), how far it may curve, how long (s) the first stroke waits for the second
   zLegs: 0.3, zTilt: 32, zStraight: 0.16,              // Z (Lithium Battery): its top and bottom strokes against its slant (across), how far they may lean from level (degrees), how straight each stroke must be
   dissolve: 0.8, pudMax: 1500,                         // seconds a Salt Ninja Star must fly in water to dissolve and ionize it; the most puddles kept (water stays all game)
+  clock: 120,                                         // a match lasts two minutes from "Go!": then both health bars drain together until one is empty (clockStep)
   gate: 5, gateT: 14, gateH: 15,                       // the striped wall across the middle as a match starts: seconds it stands while both sides set up (the last three beep), its thickness and height
   aspectMin: 0.4, aspectMax: 0.75,
   reactMin: 0.28, reactMax: 0.5, botBlock: 0.5, botGuard: 0.25, botGapMin: 1.4, botGapMax: 2.8, botPen: 1.1, botWallErr: 10, botCrawl: 0.35, botHunt: 0.6, botHand: 0.22, botBall: 0.3, botLaser: 0.14, botMirror: 0.7, botBear: 0.6,
@@ -1693,10 +1703,12 @@ function reset(seed) {
     shake: 0, stop: 0, nid: 1, bot: {next: 1.4 + rr(0, 0.5), pen: null, lastX: null, easy: false, deck: {crawler: !!ob.own.crawler, hand: !!ob.own.hand, ball: !!ob.own.ball, laser: !!ob.own.laser, mirror: !!ob.own.mirror, bear: !!ob.own.bear, battery: !!ob.own.battery}}, log: []};   // the bot uses the battery only to power its cannons
   if (PR) G.bot.sk = PR;                       // practice keeps its bot through rematches
   G.gate = SB || T.mode && !tMatch() ? 0 : C.gate; G.gup = 0; G.gdown = null;   // every match starts behind the striped wall (the lessons don't): seconds left, since it rose, since it dropped
+  G.clock = G.clock0 = G.gate > 0 && !T.mode ? C.clock : 0; G.drain = null;   // and lasts two minutes (not the Sandbox, not training)
   G.p.lv = Object.assign({}, ob.lvl);         // your upgrades apply in every match
   G.p.max = G.p.hp = myHp(); G.b.max = G.b.hp = foeHp();   // and so does your level's health
   if (SB) { G.bot.sk = SB.sk; G.bot.deck = Object.fromEntries(CRAFT.map(k => [k, true])); G.b.lv = Object.assign({}, ob.lvl); }   // the Sandbox's bot: every card it knows (a battery for its cannons), at your levels
   if (net.role && net.foeLv) G.b.lv = Object.assign({}, net.foeLv);
+  auxNew();                                    // who's on Aux this match, and what they play
   drawing = null;
   $('over').hidden = true;
   hud(); slotUI(true);
@@ -3733,10 +3745,52 @@ function gateStep(dt) {           // the striped wall: it stands while both side
   say(C.W / 2, H * 0.62, 'Go!', SIDE.p.text, 32); sfx('gate'); buzz(35);
   log('gate', {});
 }
+// ---------- the match clock: two minutes from "Go!". When it runs out the board stops, and both health bars drain at the same
+// pace until one is empty: whoever had less health left loses (the same: a draw). In a duel the host keeps the time (its 'tm')
+function clockStep(dt) {
+  if (!(G.clock > 0) || G.phase !== 'play' || G.gate > 0 || G.gdown == null) return;
+  const c0 = G.clock; G.clock = Math.max(0, c0 - dt);
+  for (const n of [3, 2, 1]) if (c0 > n && G.clock <= n) { sfx('beep'); buzz(10); }
+  if (G.clock > 0 || net.role === 'guest') { if (net.role === 'guest') G.clock = Math.max(G.clock, 0.001); return; }   // (the guest waits for the host's word)
+  timeUp();
+}
+function timeUp() {
+  const low = Math.min(G.p.hp, G.b.hp);
+  G.phase = 'time'; G.clock = 0; G.drain = {t: 0, rate: low / clamp(low / 150, 1, 2.6)};   // the lower one empties in one to two and a half seconds
+  G.bot.pen = null; drawing = null;
+  say(C.W / 2, H * 0.5, 'Time!', SIDE.p.text, 34); sfx('gate'); buzz(35);
+  log('time', {p: G.p.hp, b: G.b.hp});
+}
+function drainStep(rdt) {          // both bars down together, after a beat to read "Time!"; the first one empty has lost
+  const d = G.drain; d.t += rdt;
+  if (d.t < 0.7) return;
+  const low = Math.min(G.p.hp, G.b.hp), step = Math.min(low, d.rate * rdt);
+  G.p.hp = Math.max(0, G.p.hp - step); G.b.hp = Math.max(0, G.b.hp - step); hud();
+  if (G.p.hp > 0 && G.b.hp > 0) return;
+  const pe = G.p.hp <= 0, be = G.b.hp <= 0;
+  G.phase = 'ko'; G.ko = 1.1; G.winner = pe && be ? 'draw' : pe ? 'b' : 'p';
+  if (pe) fxKo('p', C.W / 2); if (be) fxKo('b', C.W / 2);
+  log('timeko', {winner: G.winner});
+}
+const clockEl = $('clock');
+function clockUI() {               // the time left, under their cooldown slots: red for the last ten seconds
+  const on = scr === 'arena' && G.clock0 > 0, t = on ? Math.ceil(G.clock) : 0, key = on ? t + G.phase : '';
+  if (clockEl.dataset.k === key) return;
+  clockEl.dataset.k = key; clockEl.hidden = !on;
+  if (!on) return;
+  clockEl.firstChild.textContent = Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+  clockEl.classList.toggle('low', t <= 10 && G.gdown != null);
+  clockEl.classList.toggle('out', G.phase === 'time' || t <= 0);
+}
 function update(dt, rdt) {
   G.t += dt;
   if (G.gate > 0 || G.gdown != null) gateStep(dt);
-  if (T.mode && T.freeze) { tutTick(dt); fxStep(dt); return; }   // a lesson stopped time: only the effects, your drawing and the guide go on
+  if (G.drain) {                   // time's up: the board stands still while the health drains, and through the knockout
+    if (net.role !== 'guest') { if (G.phase === 'time') drainStep(rdt); else if (G.phase === 'ko') { G.ko -= rdt; if (G.ko <= 0) { G.phase = 'over'; showOver(); } } }
+    fxStep(dt); return;
+  }
+  if (T.mode && T.freeze) { tutTick(dt); fxStep(dt); return; }
+  clockStep(dt);   // a lesson stopped time: only the effects, your drawing and the guide go on
   const live = G.phase === 'play';
   for (const s of ['p', 'b']) {   // half an X that nothing crossed in time
     const xp = G.xp[s];
@@ -4079,7 +4133,7 @@ function hud() {
     const el = hpEl[s], hp = G[s].hp, mx = G[s].max || C.hp, pc = hp / mx * 100 + '%';
     el.children[0].style.width = pc; el.children[1].style.width = pc;
     el.setAttribute('aria-valuemax', mx); el.setAttribute('aria-valuenow', hp);
-    hpN[s].textContent = hp;
+    hpN[s].textContent = Math.ceil(hp);
   }
 }
 function showOver() {
@@ -4223,7 +4277,7 @@ const myLv = () => KINDS.map(k => ob.lvl[k]);
 function sendSnap() {             // host: the whole duel, as it is now
   const wl = [];
   for (const f of [G.p, G.b]) for (const w of f.walls) wl.push([w.id, f.side === 'p' ? 0 : 1, r1(w.x1), r1(w.y), Math.ceil(w.hp), w.max]);
-  pres({g: trim({vs: net.vs, r: net.r, H: r1(H), ph: G.phase, w: G.winner, hp: [G.p.hp, G.b.hp], mx: [G.p.max, G.b.max], sl: [slotsOut(G.p), slotsOut(G.b)], wl, lv: myLv(),
+  pres({g: trim({vs: net.vs, r: net.r, H: r1(H), ph: G.phase, w: G.winner, tm: Math.round(G.clock * 10) / 10, au: G.aux ? [G.aux.who === 'p' ? 1 : 0, G.aux.id] : 0, hp: [G.p.hp, G.b.hp], mx: [G.p.max, G.b.max], sl: [slotsOut(G.p), slotsOut(G.b)], wl, lv: myLv(),
     ac: G.acids.map(a => [a.id, a.own === 'p' ? 0 : 1, r1(a.sx), r1(a.sy), r1(a.x), r1(a.y), Math.round(a.t * 100) / 100, a.r, a.zone, a.fly]),
     cw: G.crawlers.map(c => [c.id, c.own === 'p' ? 0 : 1, r1(c.x), r1(c.y), CST.indexOf(c.st), Math.round(c.t * 100) / 100, c.wid == null ? -1 : c.wid, Math.round(eatOf(c) * 100) / 100, c.hid != null ? c.hid : c.lid != null ? c.lid : -1, c.volt ? Math.round(c.volt.r) : 0, c.cid == null ? -1 : c.cid, Math.round((c.ux || 0) * 1000), Math.round((c.uy == null ? c.dir : c.uy) * 1000), Math.round(c.z || 0), share(c)]),
     hd: G.hands.map(h => [h.id, h.own === 'p' ? 0 : 1, r1(h.x), r1(h.y), Math.ceil(h.hp / throwCost(h) - 1e-6), Math.min(9, Math.round((G.t - h.fling) * 100) / 100), h.r, share(h)]),   // (its throws left, for an older phone)
@@ -4233,7 +4287,7 @@ function sendSnap() {             // host: the whole duel, as it is now
     bt: G.cells.map(c => [c.id, c.own === 'p' ? 0 : 1, r1(c.x), r1(c.y), c.r, ...knockOut(c), Math.ceil(c.hp || 0), c.max || 0]),   // its charge after its knock (an older phone stops before it)
     sh: G.shots.map(d => [d.id, d.own === 'p' ? 0 : 1, r1(d.x), r1(d.y), d.staged ? 1 : 0, r1(d.vx || 0), r1(d.vy || 0), (d.touch ? 1 : 0) | (d.fast ? 2 : 0) | (d.el === 'ball' ? 4 : 0), d.held == null ? -1 : d.held, d.bnc || 0, hpOf(d), Math.round((d.sol || 0) * 100) / 100, d.sw && d.held != null ? [Math.round(d.ht * 100) / 100, Math.round(d.sw.a0 * 1000), Math.round(d.sw.da * 1000), Math.round(d.sw.T * 1000), r1(d.sw.r0)] : 0]), ev: net.evs.filter(o => G.t - o.t < 2).map(o => o.e), ack: net.ack, ink: inkOf(), lv: myLv()})});
 }
-function sendGuest() { net.dirty = false; pres({g: trim({vs: net.vs, r: net.r, H: r1(H), c: net.out, ink: inkOf(), lv: myLv(), mh: myHp()})}); }
+function sendGuest() { net.dirty = false; pres({g: trim({vs: net.vs, r: net.r, H: r1(H), c: net.out, ink: inkOf(), lv: myLv(), mh: myHp(), au: G.myAu || 0})}); }
 function netTick(now) {
   if (net.goneAt && now - net.goneAt > 4000) return endDuel(net.foe + ' left the duel');
   if (net.role === 'guest' && now - net.lastHost > 20000) return endDuel('Lost the connection to ' + net.foe);
@@ -4248,6 +4302,10 @@ function hostIn(g) {              // host: your friend's stroke, card levels and
   G.b.lv = Object.assign({}, net.foeLv);
   const mh = clamp(num(g.mh, C.hp) | 0, C.hp, LFLevel.maxHp());   // their health, from their level (an older app doesn't say: the standard)
   if (mh !== net.foeHp) { net.foeHp = mh; fitHp(G.b, mh); }
+  if (typeof g.au === 'string' && songCfg(g.au)) {   // the record your friend would play: theirs is on if they're on Aux (and the match hasn't started yet)
+    net.foeAu = g.au;
+    if (G.aux && G.aux.who === 'b' && G.phase === 'wait') G.aux.id = g.au;
+  }
   if (num(g.r, -1) !== net.r) return;   // casts from an earlier round
   const cs = arr(g.c).filter(Array.isArray).sort((a, b) => num(a[0]) - num(b[0]));
   for (const c of cs.slice(-12)) {
@@ -4528,10 +4586,14 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
   const foe = arr(arr(g.sl)[0]);   // the host's slots; yours are kept on your own phone
   G.b.slots = slots0().map((_, i) => { const o = foe[i]; return Array.isArray(o) && KINDS[o[0]] ? {card: KINDS[o[0]], t: clamp(num(o[1], 0), 0, 60), dur: clamp(num(o[2], 1), 0.1, 60)} : null; });
   net.out = net.out.filter(c => c[0] > num(g.ack, 0));
-  const ph = ['wait', 'play', 'ko', 'over'].includes(g.ph) ? g.ph : G.phase;
+  const au = arr(g.au);              // who's on Aux, and their song (the host picked)
+  if (songCfg(au[1])) { const who = au[0] ? 'b' : 'p'; if (!G.aux || G.aux.guess || G.aux.who !== who || G.aux.id !== au[1]) G.aux = {who, id: au[1], match: true}; }
+  if (g.tm != null && G.phase === 'play') G.clock = clamp(num(g.tm, G.clock), 0, C.clock);   // the host keeps the time
+  const ph = ['wait', 'play', 'time', 'ko', 'over'].includes(g.ph) ? g.ph : G.phase;
   if (ph !== G.phase && G.phase !== 'over') {
     if (ph === 'play' && G.phase === 'wait') goFx();
     if (ph !== 'play') drawing = null;
+    if (ph === 'time') { G.drain = {t: 0, rate: 0}; G.clock = 0; say(C.W / 2, H * 0.5, 'Time!', SIDE.p.text, 34); sfx('gate'); buzz(35); }   // the host's health drain follows
     G.phase = ph;
     if (ph === 'over') { G.winner = g.w === 'p' ? 'b' : g.w === 'b' ? 'p' : 'draw'; showOver(); }
   }
@@ -4570,7 +4632,7 @@ function duelBtn() {
 }
 function startDuel(p) {
   const now = performance.now();
-  Object.assign(net, {role: net.me < p.peer ? 'host' : 'guest', vs: p.peer, asked: null, no: null, r: 1, foeLv: null, foeHp: 0, ack: 0, cseq: 0, out: [], evs: [], eseq: 0, seen: 0, foeInk: [],
+  Object.assign(net, {role: net.me < p.peer ? 'host' : 'guest', vs: p.peer, asked: null, no: null, r: 1, foeLv: null, foeHp: 0, foeAu: null, ack: 0, cseq: 0, out: [], evs: [], eseq: 0, seen: 0, foeInk: [],
     again: -1, since: now, lastHost: now, lastSend: 0, goneAt: 0, score: {w: 0, l: 0}, dirty: true, sure: 0});
   T.mode = null; T.endAct = null; coach(null); $('app').classList.remove('tut'); SB = null; $('app').classList.remove('sb'); showScr('arena');
   setFoe(nameOf(p));
@@ -4582,7 +4644,7 @@ function startRound(r) { net.r = r; net.evs = []; net.again = -1; reset(); G.pha
 function endDuel(msg) {
   if (!net.role) { if (net.mode === 'friend') return friendEnd(msg); return onlineDrop(); }   // (a friendly duel that never started)
   if (net.mode === 'online' && RK && RK.opp.live && G.phase !== 'over') return onlineSettle(msg === 'You left the duel' ? 'loss' : 'draw', msg);   // a ranked match cut short
-  Object.assign(net, {role: null, vs: null, asked: null, again: -1, foeInk: [], out: [], goneAt: 0, sure: 0, foeLv: null, foeHp: 0});
+  Object.assign(net, {role: null, vs: null, asked: null, again: -1, foeInk: [], out: [], goneAt: 0, sure: 0, foeLv: null, foeHp: 0, foeAu: null});
   pres({g: null}); lobbyPres();
   setFoe(null); duelBanner(false); duelBtn();
   reset();
@@ -4904,6 +4966,7 @@ function musicStop(fade) {
 }
 function musicSync() {             // play it exactly when it should be playing
   if (!AC) return;
+  auxTick();                       // (and the match's music, AUX)
   const want = !muted && AC.state === 'running' && !document.hidden && scr !== 'arena';
   if (!want) { if (MUSIC.bus) musicStop(document.hidden ? 0.25 : MUSIC.fadeOut); return; }
   if (!MUSIC.buf) { musicLoad(); return; }
@@ -4916,6 +4979,129 @@ document.addEventListener('visibilitychange', () => {   // put away: fade out; b
   if (!document.hidden && AC && AC.state !== 'running' && !muted) AC.resume().catch(() => {});
   musicSync();
 });
+// ---------- the match music: whoever is on Aux, and the DJ who plays it ----------
+// In every match one of the two players is picked at random to be "on Aux" (G.aux: who, and one of their records, LFProgress.songs();
+// a bot's are everyone's records). A banner says so as the match starts, and the DJ up past the far wall plays that song through
+// the match (dj3d). Its file (js/songs/<id>.js) loads in the background when it's wanted, and only the song being played is kept
+// decoded. It is timed so its drop lands just as the striped wall drops ("Go!"); a match that outlasts it crossfades, over a beat,
+// from the end of its loop back into it (LF_SONGS[id].loop: two bars at the same place in their phrase, so the swap isn't heard). A
+// board without the wall (the Sandbox, the lessons) is yours, from the top, with no banner. Quiet under the sound effects, as the
+// menu music is; off with the sound; it fades out when you leave the arena or put the app away, and coming back it picks up where
+// the match is (by the wall's drop on the match's own clock). In a duel the host picks and tells the other phone (its 'au': [1 when
+// the host is on Aux, the song]); the guest tells the host which of its records it would play (its own 'au').
+const AUX = {vol: 0.34, fadeIn: 0.3, fadeOut: 1.1, xf: 1, bufs: {}, env: {}, ask: {}, loading: null, bad: {}, bus: null, srcs: [], timer: 0, g: null, id: null, pass: null, next: null, shown: null, ban: 0};
+const XFIN = Float32Array.from({length: 32}, (_, i) => Math.sin(i / 31 * Math.PI / 2)), XFOUT = XFIN.slice().reverse();   // an equal-power crossfade
+const SONGS = () => (window.LF_CONFIG && LF_CONFIG.songs) || [];
+const songCfg = id => SONGS().find(g => g.id === id) || null;
+const songOf = id => window.LF_SONGS && LF_SONGS[id] || null;
+const barT = (S, n) => S.t0 + (n - 1) * 240 / S.bpm;   // the second bar n starts
+const everyones = () => SONGS().filter(g => g.starter).map(g => g.id);
+const mySongs = () => window.LFProgress && LFProgress.pro ? LFProgress.songs() : everyones();
+const pickOf = list => { const ok = list.filter(songCfg); return ok.length ? ok[Math.random() * ok.length | 0] : null; };
+function auxNew() {               // a new board: who's on Aux, and what they play (a guest plays its own until the host says)
+  const match = G.gate > 0, b = $('auxB');
+  clearTimeout(AUX.ban); b.hidden = true; b.classList.remove('in', 'out');   // (the last board's banner, gone)
+  G.myAu = pickOf(mySongs());
+  if (net.role === 'guest') { G.aux = G.myAu ? {who: 'p', id: G.myAu, match: false, guess: true} : null; return; }
+  const who = match && Math.random() < 0.5 ? 'b' : 'p';
+  G.aux = {who, id: who === 'p' ? G.myAu : net.role && songCfg(net.foeAu) ? net.foeAu : pickOf(everyones()), match};
+  if (!G.aux.id) G.aux = null;
+}
+function auxBanner() {            // "Practice Bot's on Aux": who picked the music, and what's playing
+  const a = G.aux, b = $('auxB'), c = songCfg(a.id), hp = $('hpwBot').getBoundingClientRect(), ar = $('arena').getBoundingClientRect();
+  b.querySelector('b').textContent = a.who === 'p' ? 'You’re on Aux' : $('foeN').textContent + '’s on Aux';
+  b.querySelector('small').textContent = c ? c.name : '';
+  b.style.setProperty('--sc', c && c.col || '#ff3cc8');
+  b.style.top = Math.round(Math.max(hp.bottom, ar.top) - ar.top + 12) + 'px';   // just under their health bar
+  b.hidden = false; b.classList.remove('in', 'out'); void b.offsetWidth; b.classList.add('in');
+  clearTimeout(AUX.ban);
+  AUX.ban = setTimeout(() => { b.classList.add('out'); AUX.ban = setTimeout(() => { b.hidden = true; b.classList.remove('in', 'out'); }, 400); }, 2800);
+}
+function songLoad(id) {           // a song's file, in the background, once
+  if (AUX.ask[id] || AUX.bad[id] || !songCfg(id)) return;
+  AUX.ask[id] = true;
+  const s = document.createElement('script'); s.async = true; s.src = 'js/songs/' + id + '.js?v=1';
+  s.onerror = () => { AUX.bad[id] = true; };
+  document.head.appendChild(s);
+}
+addEventListener('lf-song', () => auxTick());
+function songDecode(id, S) {      // its sound, decoded (only one song kept at a time: each is tens of megabytes decoded)
+  if (AUX.loading || AUX.bad[id]) return;
+  AUX.loading = id;
+  const fail = () => { AUX.loading = null; AUX.bad[id] = true; };
+  try {
+    const b = atob(S.src.slice(S.src.indexOf(',') + 1)), u = new Uint8Array(b.length);
+    for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+    AC.decodeAudioData(u.buffer, buf => { AUX.loading = null; AUX.bufs = {[id]: buf}; AUX.env = {[id]: songEnv(buf, S)}; auxTick(); }, fail);
+  } catch (err) { fail(); }
+}
+function songEnv(buf, S) {        // how loud it is every eighth of a beat, 0-1 (its quiet to its loud): its bass (the kicks, for the speakers) and all of it (the DJ)
+  const sr = buf.sampleRate, L = buf.getChannelData(0), R = buf.numberOfChannels > 1 ? buf.getChannelData(1) : L;
+  const step = 60 / S.bpm / 8, n = Math.floor(buf.duration / step), lo = new Float32Array(n), all = new Float32Array(n), a = 1 - Math.exp(-2 * Math.PI * 120 / sr);
+  let y = 0;
+  for (let i = 0, j = 0; i < n; i++) {
+    const end = Math.min(L.length, Math.floor((i + 1) * step * sr)), c = Math.max(1, end - j);
+    let sl = 0, sa = 0;
+    for (; j < end; j++) { const x = (L[j] + R[j]) * 0.5; y += a * (x - y); sl += y * y; sa += x * x; }
+    lo[i] = 10 * Math.log10(sl / c + 1e-10); all[i] = 10 * Math.log10(sa / c + 1e-10);
+  }
+  const norm = v => { const s = Array.from(v).sort((p, q) => p - q), q0 = s[Math.floor(s.length * 0.1)], q1 = s[Math.floor(s.length * 0.98)]; return v.map(d => clamp((d - q0) / Math.max(1, q1 - q0), 0, 1)); };
+  return {lo: norm(lo), all: norm(all), step};
+}
+function auxStart(id, S, buf) {   // from where the match is: its drop on "Go!"
+  const t = AC.currentTime + 0.05, g = AUX.bus = AC.createGain(), xf = 60 / S.bpm * AUX.xf, drop = barT(S, S.drop), A = barT(S, S.loop[0]), B = barT(S, S.loop[1]);
+  g.gain.value = 0; g.connect(master); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(AUX.vol, t + AUX.fadeIn);
+  Object.assign(AUX, {g: G, id, buf, next: null});
+  let off = G.gate > 0 ? drop - G.gate : G.gdown != null ? drop + G.gdown : 0;
+  while (off > B - xf) off -= B - A;
+  auxPass(t + Math.max(0, -off), Math.max(0, off), S, true);
+}
+function auxPass(at, off, S, first) {   // one pass from off s in, starting at at; the next is lined up to take over, a beat across bar B, from bar A
+  const s = AC.createBufferSource(), g = AC.createGain(), xf = 60 / S.bpm * AUX.xf, A = barT(S, S.loop[0]), B = barT(S, S.loop[1]), seam = at + (B - off);
+  s.buffer = AUX.buf; s.connect(g); g.connect(AUX.bus);
+  g.gain.value = first ? 1 : 0;
+  if (!first) g.gain.setValueCurveAtTime(XFIN, at, xf);
+  g.gain.setValueCurveAtTime(XFOUT, seam - xf / 2, xf);
+  s.start(at, off); s.stop(seam + xf / 2 + 0.05);
+  AUX.srcs.push(s); s.onended = () => { const i = AUX.srcs.indexOf(s); if (i >= 0) AUX.srcs.splice(i, 1); };
+  if (first) AUX.pass = {at, off}; else AUX.next = {at: at + xf / 2, off: off + xf / 2};   // (the new one counts from the seam)
+  const bus = AUX.bus;
+  AUX.timer = setTimeout(() => { if (AUX.bus === bus) auxPass(seam - xf / 2, A - xf / 2, S, false); }, Math.max(0, (seam - xf / 2 - AC.currentTime - 3) * 1000));
+}
+function auxStop(fade) {
+  const g = AUX.bus, srcs = AUX.srcs; if (!g) return;
+  clearTimeout(AUX.timer); Object.assign(AUX, {bus: null, srcs: [], g: null, pass: null, next: null});
+  const t = AC.currentTime, v = g.gain.value;
+  g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(v, t); g.gain.linearRampToValueAtTime(0, t + fade);
+  for (const s of srcs) { s.onended = null; try { s.stop(t + fade + 0.05); } catch (err) {} }
+  setTimeout(() => g.disconnect(), (fade + 0.3) * 1000);
+}
+function auxTick() {              // each frame (and whenever the sound changes): the banner once a match is on, and the song exactly when it should play
+  const a = scr === 'arena' && G ? G.aux : null;
+  if (a && a.match && G.phase === 'play' && AUX.shown !== G) { AUX.shown = G; auxBanner(); }
+  if (!AC) return;
+  const want = !!a && !muted && AC.state === 'running' && !document.hidden && G.phase !== 'wait';
+  if (!want) { if (AUX.bus) auxStop(document.hidden ? 0.25 : AUX.fadeOut); return; }
+  if (AUX.bad[a.id]) { const alt = everyones().find(x => !AUX.bad[x]); if (!alt) return; a.id = alt; }
+  if (AUX.bus && (AUX.g !== G || AUX.id !== a.id)) auxStop(0.4);   // a new board (a rematch), or the host chose another song
+  if (AUX.bus) return;
+  const S = songOf(a.id);
+  if (!S) return songLoad(a.id);
+  if (!AUX.bufs[a.id]) return songDecode(a.id, S);
+  auxStart(a.id, S, AUX.bufs[a.id]);
+}
+function auxBeat() {              // where the music is, for the DJ: sec (into the song), since (beats since its drop), k (its kick now), e (how loud round now), col (the song's colour)
+  const id = G && G.aux ? G.aux.id : null, S = id && songOf(id), c = songCfg(id), col = rgb01(c && c.col || '#ff3cc8');
+  if (AUX.bus && AUX.pass && S && AUX.id === id && AUX.env[id]) {
+    const now = AC.currentTime - (AC.outputLatency || AC.baseLatency || 0);   // what you hear now
+    if (AUX.next && now >= AUX.next.at) { AUX.pass = AUX.next; AUX.next = null; }
+    const sec = AUX.pass.off + (now - AUX.pass.at), E = AUX.env[id], i = clamp(Math.floor(sec / E.step), 0, E.lo.length - 1);
+    let e = 0; for (let j = Math.max(0, i - 7); j <= i; j++) e += E.all[j];
+    return {on: true, sec, since: (sec - barT(S, S.drop)) * S.bpm / 60, k: Math.pow(E.lo[i], 1.6), e: e / (Math.min(i, 7) + 1), col};
+  }
+  const bpm = S ? S.bpm : 128, sec = performance.now() / 1000, since = sec * bpm / 60;   // no music (the sound off, still loading): he keeps a beat of his own
+  return {on: false, sec, since, k: 0.8 * Math.exp(-(since - Math.floor(since)) * 6), e: 0.7, col};
+}
 // ---------- the tap, the Fight tab and the FIGHT button ----------
 // Recorded sounds: TAPSND for every tap and swipe that has no sound of its own, FIGHTSND for the Fight tab, LABSND for the
 // Laboratory tab, SHOPSND for the Shop tab, SANDSND for the Sandbox tab, GOSND for the big FIGHT button on Home (which also gives a short buzz: rumble). All six are MP3s in the
@@ -6682,7 +6868,7 @@ const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'climb', 'feed', 'chew', 'gnaw
 function arena3d() {              // fetch the 3D arena, once: the engine, then the models; it takes over as soon as they're ready
   if (A3.want) return; A3.want = true;
   const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = true; s.onload = ok; s.onerror = () => no(new Error('could not load ' + src)); document.head.appendChild(s); });
-  Promise.all([load('js/arena3d.js?v=11'), load('js/arena-models.js?v=5')])
+  Promise.all([load('js/arena3d.js?v=12'), load('js/arena-models.js?v=5')])
     .then(() => {
       A3.fl = document.createElement('canvas'); A3.fl.id = 'cv0'; A3.fl.g = A3.fl.getContext('2d'); arena.insertBefore(A3.fl, cv);   // under the models: the chamber and the floor, drawn in 2D
       A3.cv = document.createElement('canvas'); A3.cv.id = 'cv3'; arena.insertBefore(A3.cv, cv); return LFArena3D.start(A3.cv, window.LFArenaModels);
@@ -7123,17 +7309,38 @@ function robots3d(T) {             // each platform, and the robot on it (once t
     T.push({key: ROBOKEY[s], m: 'bot', x: C.W / 2, y, z: 5 * STAND.r / 20, yaw: s === 'p' ? 0 : Math.PI, s: STAND.tall / 50, bones: L.bones, glow: L.glow, flash: L.flash, tint: P.tint, suit: P.suit, rim: P.rim});
   }
 }
+// ---------- the DJ in the top right corner: his booth just left of their cooldown slots (the island hides the middle of the top,
+// so it stays clear of it), a speaker stack in the top left over the flask rack ----------
+const DJKEY = {desk: {}, bot: {}, phones: {}, spL: {}, spR: {}};
+const DJ = {s: 1.65, x: 293, front: -40, yaw: Math.PI + 0.12};   // s: robot units to board units; x: his middle; front: where his booth's front stands (board y)
+function dj3d(T) {                 // he plays whatever is on (auxBeat): the booth's records and lights, the speakers' cones, his moves, all on the music
+  if (!ARENA.img || !LFArena3D.has('djdesk') || PT.on) return;   // (not in the camera playtest's drills)
+  const back = (290 - ARENAPIC.fl[1]) / ARENAPIC.fl[3] * H, s = DJ.s, B = auxBeat();   // back: the foot of the glass wall in the painting
+  const dy = DJ.front - 6.35 * s, by = dy - 12.85 * s;
+  let bones = null, glow = 0.3, sc = 0;
+  if (robotOn()) {
+    const p = LFAvatar.dj(B.since, B.e); sc = p.sc || 0; bones = LFAvatar.bones(p); glow = p.glow;
+    const A = {x: DJ.x, y: by, yaw: DJ.yaw, s, bones};
+    T.push(Object.assign({key: DJKEY.bot, m: 'bot', glow, tint: B.col, suit: LFAvatar.suit('yellow'), rim: B.col.map(v => v * 0.5)}, A));
+    if (LFArena3D.has('phones')) T.push(Object.assign({key: DJKEY.phones, m: 'phones', head: LFAvatar.headBone, col: B.col, k: B.k}, A));
+  }
+  T.push({key: DJKEY.desk, m: 'djdesk', x: DJ.x, y: dy, yaw: DJ.yaw, s, sec: B.sec, b: B.since, k: B.k, e: B.e, sc, col: B.col});
+  if (LFArena3D.has('speaker')) {
+    T.push({key: DJKEY.spL, m: 'speaker', x: 42, y: back - 2 - 8 * 1.2, yaw: Math.PI + 0.25, s: 1.2, k: B.k, col: B.col});
+    T.push({key: DJKEY.spR, m: 'speaker', x: 92, y: back - 2 - 8 * 0.85, yaw: Math.PI + 0.1, s: 0.85, k: B.k, col: B.col});
+  }
+}
 function robot3d() {               // the robot's mesh into the 3D arena, once (js/avatar.js unpacks it). Without it, the platforms stand there empty
   const A = window.LFAvatar;
   if (A3.fig || !A || !A.ok || !window.LFArena3D || !LFArena3D.figure || typeof LUMENBOT === 'undefined') return;
   A3.fig = true;
   const M = LUMENBOT.meta;
-  A.load().then(m => { LFArena3D.figure({buf: m.buf, off: m.off, verts: M.verts, tris: M.tris, q: M.q, nb: M.bones.length, mc: m.mc, fs: A.FS}); if (G) render(); })
+  A.load().then(m => { LFArena3D.figure({buf: m.buf, off: m.off, verts: M.verts, tris: M.tris, q: M.q, nb: M.bones.length, mc: m.mc, fs: A.FS, head: M.joints && {c: M.joints.head, r: M.joints.headR}}); if (G) render(); })
     .catch(e => console.warn('robot', e && e.message || e));
 }
 function things3d() {             // the models in the scene this frame
   const T = [], rs = LFArena3D.size('ridge');
-  robots3d(T);
+  robots3d(T); dj3d(T);
   for (const w of G.b.walls.concat(G.p.walls)) {
     const L = wallLook(w), wear = Math.max(1 - L.k, L.eat * 0.9), fl = Math.min(1, w.flash * 3), gl = L.glow;
     T.push({key: w, m: 'ridge', x: (w.x1 + w.x2) / 2 + L.jx, y: w.y, z: -Math.max(0, 1 - L.up) * L.hh,
@@ -7406,8 +7613,9 @@ function frame(now) {
   const rdt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
   if (!manual && !paused && !holdSim && !(!net.role && scr !== 'arena')) tick(PT.on ? rdt * PT.slow : rdt);   // the bot waits while you're in the menus
   if (net.role) netTick(now);
-  laserSnd(); deploySnd();
+  laserSnd(); deploySnd(); auxTick();
   if (scr === 'arena') { render(); slotUI(); }
+  clockUI();
 }
 
 // ---------- first run: two lessons, a beginner match, the first chest, crafting and a first upgrade ----------
@@ -8652,7 +8860,7 @@ $('hmGo').addEventListener('click', () => {
 });
 $('hmBattle').addEventListener('click', () => { unlockAudio(); practice(); });
 $('homeB').addEventListener('click', async () => {
-  if (RK && G.phase === 'ko') return;   // the knockout is in: its results are a moment away
+  if (RK && (G.phase === 'ko' || G.phase === 'time')) return;   // the knockout (or time) is in: its results are a moment away
   if (RK && G.phase === 'play') {   // leaving a ranked match is a defeat: ask first (the game waits)
     holdSim = !RK.opp.live;         // (a live match can't wait: the other player is still playing)
     const yes = await LFUI.confirm({title: 'Leave this ranked match?', text: 'Leaving counts as a defeat.', yes: 'Leave match', no: 'Keep playing', tone: 'orange'});
@@ -9261,7 +9469,8 @@ window.LF = {
   craft, upgrade, maxCopies, upHave, goHome, openBuild, showScr, openSheet: openPanel, closeSheet: panelClose, openChest, awardChest, tutGo, tutStart, CHESTS, hintPaths, guide,
   get panel() { return {k: P.k, busy: P.busy}; }, get page() { return pgNow; },
   get drawing() { return drawing; }, get net() { return net; }, get ob() { return ob; }, get T() { return T; }, get scr() { return scr; }, get link() { return LK; }, onRoom: () => onRoom(), endDuel: m => endDuel(m),
-  music: MUSIC, get ac() { return AC; }
+  music: MUSIC, get ac() { return AC; },
+  aux: AUX, auxBeat: () => auxBeat(), barT: (id, n) => barT(LF_SONGS[id], n), auxTick: () => auxTick(),   // the match music (tests)
 };
 LF.kit = {get K() { return KIT; }, get M() { return KM; }, KT, play: kitPlay, step: kitStep, skip: kitSkip, close: kitClose, pose: t => kitPose(t, kitLay())};
 LF.prog = {startRanked, practice, sandbox, get SB() { return SB; }, upCoins, get HOST() { return HOST; }, get RK() { return RK; }, bk, SK0, hurt: (s, dmg) => hurt(G[s], dmg, C.W / 4, {own: s === 'p' ? 'b' : 'p'})};   // (beside the robot's platform: just dmg)

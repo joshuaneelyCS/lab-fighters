@@ -179,7 +179,7 @@ async function open(query = '', tutorial = false) {
     return { err: a.err, n, foe, you, bar: box('hpwBot'), yourBar: box('hpwYou'), slotBox, hexes: [...document.querySelectorAll('#slotsYou .slot')].map(e => { const q = e.getBoundingClientRect(); return { t: q.top, l: q.left, r: q.right }; }) };
   });
   const over = (a, b) => a.l < b.r && a.r > b.l && a.t < b.b && a.b > b.t;
-  check('in the 3D arena each player has a platform and a robot standing on it', !r.err && r.n.dais === 2 && r.n.bot === 2, r.n);
+  check('in the 3D arena each player has a platform and a robot standing on it', !r.err && r.n.dais === 2 && r.n.bot === 3, r.n);   // (the third: the DJ in the top right corner)
   check('their health bar steps aside: it doesn\'t cover their robot', !over(r.bar, r.foe), { bar: r.bar, robot: r.foe });
   const hexTop = Math.min(...r.hexes.map(h => h.t));
   check('your robot stands clear of your slots, and your bar clear of your platform', r.you.b <= hexTop + 1 && r.yourBar.b <= r.you.t + 14, { robot: r.you, hexTop, bar: r.yourBar });
@@ -189,9 +189,9 @@ async function open(query = '', tutorial = false) {
     await new Promise(r => setTimeout(r, 80)); LF.step(1 / 60);
     return { hit: LF.robot('b').hit > p0, hp: LF.G.b.hp, things: LF.arena3d().info.things.filter(k => k === 'bot').length };
   });
-  check('a direct hit in the 3D arena: double damage, and their robot reacts', m.hit && m.hp === 150 && m.things === 2, m);
+  check('a direct hit in the 3D arena: double damage, and their robot reacts', m.hit && m.hp === 150 && m.things === 3, m);   // (two players and the DJ)
   const ko = await E(() => { LF.G.b.hp = 1; TT.free(); LF.shoot('p', 200, LF.H - 150); for (let i = 0; i < 60 * 6 && LF.G.phase === 'play'; i++) LF.step(1 / 60); LF.step(0.2); return { phase: LF.G.phase, winner: LF.G.winner, bots: LF.arena3d().info.things.filter(k => k === 'bot').length }; });
-  check('at a knockout both robots are still there (one slumps, the winner puts its fists up)', ko.winner === 'p' && ko.bots === 2, ko);
+  check('at a knockout both robots are still there (one slumps, the winner puts its fists up)', ko.winner === 'p' && ko.bots === 3, ko);
   check('no page errors', errors.length === 0, errors.join(' | '));
   await context.close();
 }

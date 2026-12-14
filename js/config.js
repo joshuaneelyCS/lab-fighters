@@ -213,6 +213,13 @@ window.LF_CONFIG = (() => {
       {id: 'gold', name: 'Gold', col: '#ffbf3a', finish: 'metal', lab: 4},
       {id: 'quantum', name: 'Quantum', col: '#9b5cff', finish: 'shimmer', lab: 5}
     ],
+    // the match music: in every match one player is picked at random to be "on Aux", and a song from their records plays
+    // through it (js/songs/<id>.js holds each, made by tools/song_embed.py). starter: everyone has it; any other is won
+    // (LFProgress.unlockSong, into pro.songs: a case, a reward). The DJ in the arena plays them.
+    songs: [
+      {id: 'bass-house', name: 'Bass House Extension', col: '#ff3cc8', starter: true},
+      {id: 'bass-battle', name: 'Bass Battle Hook', col: '#7dff3a', starter: true}
+    ],
     // developer tools: off unless the URL says ?dev=1 (remembered until ?dev=0), or the page is served from this computer
     dev: {param: 'dev', hosts: ['localhost', '127.0.0.1'], key: 'labfighters.dev'}
   };

@@ -12,6 +12,7 @@
 //   LFAvatar.suit(skinId)        a figure's suit for one of LF_CONFIG.skins (null: the robot's own white); LFAvatar.SUIT its shader
 //   LFAvatar.bones(pose), FS     a pose's bone matrices and the robot's look, for the 3D arena (js/arena3d.js), where each player's
 //                                robot stands on its platform: the same mesh, skeleton and look, in the match's own scene
+//   LFAvatar.dj(since, e)        the DJ's pose, rocking out to the match's music (since: beats since its drop; e: how loud now)
 // Moves are written here by hand, or come from motion capture (js/dances.js, made by tools/dance_clip.py).
 // A scene: {views: [{rect, mask, cam: {eye, at, fov, roll}, floor, figs: [{pose, tint, suit, rim, flash, shadow}]}]}, rect and
 // mask in fractions of the canvas (x right, y down): the camera frames rect (its centre and height), mask (a polygon)
@@ -247,6 +248,37 @@ window.LFAvatar = (() => {
   for (const id in DANCES) if (!MOVES[id]) MOVES[id] = clip(DANCES[id]);
   const CELEBRATIONS = ((window.LF_CONFIG && LF_CONFIG.celebrations) || [{id: 'flex', name: 'Flex'}, {id: 'wiggle', name: 'Wiggle'}, {id: 'dance', name: 'Dance'}]).filter(c => MOVES[c.id]);
   const pose = (move, t) => (MOVES[move] || MOVES.idle)(Math.max(0, t));
+  // the DJ in the top right corner of a match (index.html), rocking out behind his decks to the song: since, beats since its drop
+  // (negative in its intro; a beat is 1, a bar 4); e, how loud it is round now (0-1). Feet planted, knees bouncing down on every
+  // beat, head nodding, leaning over the decks; each two bars a move: both hands up for the drop, then hands on the decks (his
+  // left scratching the record, his right on the mixer), a fist pumped on every beat, a hand to his headphones, a hand waved
+  // over the crowd. In the intro, a hand on his headphones, cueing up. Hands on the decks are placed in the floor's frame (the
+  // decks don't bob with him): his table's top at 17, the records 20 up, 10.5 either side of him (arena3d's DESK). sc: how far
+  // his left hand has pushed its record (radians), for the booth.
+  const DJ_ORDER = ['mix', 'pump', 'mix', 'cup', 'mix', 'wave', 'pump', 'mix'];
+  function djHands(mode, b, E) {
+    const hit = Math.exp(-(b - Math.floor(b)) * 5), deckL = {lo: 9, lf: 8, lu: 19.9, lsp: 1, lpo: 1, lpf: 0, lpu: -0.6};
+    const up = s => ({o: 8.4, f: 3.2, u: 29.5 + 4 * hit * E, sp: 0, po: 1, pf: 0.2, pu: -0.8});
+    switch (mode) {
+      case 'hype': return Object.assign(both(up()), {glow: 0.4 + 0.5 * hit});
+      case 'mix': { const s = Math.sin(b * PI * 4) * E;   // twice a beat
+        return Object.assign({}, deckL, {lf: 8 + 1.1 * s, sc: 0.55 * s, ro: 2.3 + 0.8 * Math.sin(b * PI / 2), rf: 8.6, ru: 19.5, rsp: 1, rpo: 1, rpf: 0, rpu: -0.5}); }
+      case 'pump': return Object.assign({}, deckL, both({o: 7.8, f: 3.5, u: 28.5 + 4.5 * hit * E, sp: 0, po: 1, pf: 0.2, pu: -0.8}, 'r'));
+      case 'wave': return Object.assign({}, deckL, both({o: 9 + 2.6 * Math.sin(b * PI / 2), f: 3, u: 32, sp: 0, po: 1, pf: 0, pu: -1}, 'r'));
+      default: return Object.assign({}, deckL, {lf: 8 + 0.4 * Math.sin(b * PI), ns: -0.13}, both({o: 11.4, f: 0.6, u: 31.2, sp: 0, po: 1, pf: -0.2, pu: -0.4}, 'r'));   // 'cup': a hand to his headphones
+    }
+  }
+  function dj(since, e = 0.8) {
+    const intro = since < 0, E = intro ? 0.35 : 0.45 + 0.55 * Math.max(0, Math.min(1, e));
+    const down = 0.5 + 0.5 * Math.cos(since * PI * 2), sway = Math.sin(since * PI / 2);
+    const base = {drop: 0.35 + 1.25 * E * down, hb: 0.06, cb: 0.14 + 0.05 * E * down, nb: 0.1 + 0.17 * E * down, sx: 0.5 * E * sway, hs: 0.04 * sway, ct: 0.07 * Math.sin(since * PI / 4),
+      nt: 0.08 * Math.sin(since * PI / 8), Fo: 1.3, Go: 1.3, Fy: 0.25, Gy: 0.25, glow: 0.22 + 0.35 * E * Math.exp(-(since - Math.floor(since)) * 5)};
+    const sec = Math.floor(since / 8), u = since - sec * 8, mode = s => s < 0 ? 'cup' : s === 0 ? 'hype' : DJ_ORDER[(s - 1) % DJ_ORDER.length];
+    const hands = s => Object.assign({sc: 0}, djHands(mode(s), since, E));   // (sc isn't a pose's: every move gives it)
+    let h = hands(sec);
+    if (u > 7.5 && mode(sec + 1) !== mode(sec)) { const k = EASE.io((u - 7.5) / 0.5), n = hands(sec + 1), sc = h.sc + (n.sc - h.sc) * k; h = mix(h, n, k); h.sc = sc; }   // into the next move over the last half beat
+    return Object.assign(base, h, {glow: Math.max(base.glow, h.glow || 0)});
+  }
 
   // ---------- the mesh ----------
   let unpacked = null;
@@ -480,6 +512,6 @@ void main() {
     const S = (window.LF_CONFIG && LF_CONFIG.skins) || [], i = S.findIndex(s => s.id === id);
     return i > 0 ? {col: rgb(S[i].col) || [1, 1, 1], fin: FIN[S[i].finish] || 0} : null;
   }
-  return {ok, load, stage, pose, bones, rgb, orbit, play, place, suit, SUIT, FS, CELEBRATIONS, MOVES: Object.keys(MOVES), DEF, EASE,
+  return {ok, load, stage, pose, bones, dj, headBone: BI.head, rgb, orbit, play, place, suit, SUIT, FS, CELEBRATIONS, MOVES: Object.keys(MOVES), DEF, EASE,
     has: id => CELEBRATIONS.some(c => c.id === id), pick: () => CELEBRATIONS[Math.floor(Math.random() * CELEBRATIONS.length)].id};
 })();

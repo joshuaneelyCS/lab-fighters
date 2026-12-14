@@ -1,0 +1,11 @@
+/* the match music: "Practice Bot's on Aux" as a match starts (index.html: auxBanner), the song's colour in --sc */
+.auxb{position:absolute;z-index:2;left:50%;display:flex;align-items:center;gap:10px;width:max-content;max-width:calc(100% - 28px);padding:7px 16px 7px 7px;border-radius:30px;background:linear-gradient(#16303bf2,#0a1c24f2);box-shadow:0 0 0 2.5px var(--ol,#04141b),0 0 0 4.5px var(--sc),0 0 24px var(--sc),0 10px 24px #0009;color:#fff;pointer-events:none;opacity:0;transform:translate(-50%,-12px) scale(.94)}
+.auxb[hidden]{display:none}
+.auxb.in{opacity:1;transform:translate(-50%,0) scale(1);transition:opacity .25s,transform .4s cubic-bezier(.2,.9,.25,1.25)}
+.auxb.out{opacity:0;transform:translate(-50%,-8px) scale(.98);transition:opacity .35s,transform .35s}
+.auxb .rec{flex:none;width:40px;height:40px;animation:auxSpin 1.8s linear infinite}
+.auxb div{display:grid;gap:3px;min-width:0}
+.auxb b{font:800 22px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.03em;text-transform:uppercase;text-shadow:0 2px 0 var(--ol,#04141b),1.5px 0 0 var(--ol,#04141b),-1.5px 0 0 var(--ol,#04141b),0 -1.5px 0 var(--ol,#04141b);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.auxb small{font:700 13px/1 Barlow,system-ui,sans-serif;color:var(--sc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@keyframes auxSpin{to{transform:rotate(1turn)}}
+@media (prefers-reduced-motion:reduce){.auxb .rec{animation:none}.auxb.in,.auxb.out{transition:opacity .2s}}

@@ -32,7 +32,8 @@ window.LFSave = (() => {
       friends: [], unfriended: [],               // the Social tab (js/core/friends.js): your friends; codes you removed
       cele: 'flex',                              // what your robot does when you win (LF_CONFIG.celebrations)
       skin: 'classic',                           // your robot's colour (LF_CONFIG.skins)
-      skins: []                                  // colours unlocked some other way than by reaching their lab
+      skins: [],                                 // colours unlocked some other way than by reaching their lab
+      songs: []                                  // match songs won (LF_CONFIG.songs that aren't everyone's)
     };
   }
   function clean(o) {                  // only known fields and sane values, so a damaged save can't hand out extras
@@ -74,6 +75,8 @@ window.LFSave = (() => {
     n.skins = Array.isArray(o.skins) ? o.skins.filter((x, i, a) => SK.some(s => s.id === x) && a.indexOf(x) === i) : [];
     const sk = SK.find(s => s.id === o.skin);   // worn only if it's yours
     if (sk && (!sk.lab || n.labMax >= sk.lab || n.skins.includes(sk.id))) n.skin = sk.id;
+    const SG = LF_CONFIG.songs || [];
+    n.songs = Array.isArray(o.songs) ? o.songs.filter((x, i, a) => SG.some(g => g.id === x && !g.starter) && a.indexOf(x) === i) : [];
     n.welcome = !!o.welcome; n.bought = int(o.bought); n.notice = typeof o.notice === 'string' ? o.notice.slice(0, 200) : null;
     return n;
   }
