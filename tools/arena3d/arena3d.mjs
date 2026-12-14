@@ -19,7 +19,8 @@
 //   LFArena3D.lightMask(img)          the map of the sunny patches on the board's floor (white in full sun), once
 //   thing: {key (anything, the same object each frame), m: model name, x, y, z, yaw (radians, clockwise seen from above, 0 = facing
 //           up the board), pitch (its front tipped up), roll (leaning to its right), s: scale (board units per model unit) or
-//           sc: [sx, sy, sz] (across, up, front to back), pose: the rig's own, tint: [r, g, b, a] (its colour drawn toward rgb by a),
+//           sc: [sx, sy, sz] (across, up, front to back), pose: the rig's own (the cannon's: build, its parts as it builds itself up,
+//           see cannonCut), tint: [r, g, b, a] (its colour drawn toward rgb by a),
 //           glow: [r, g, b] added light, light: how bright its own lights are (1 as made), seam: how bright its glowing parts are,
 //           alpha: 0-1}
 //   Some things are made here rather than loaded: an arm (a rubber hand's stretchy arm: pts, its curve's four control points in
@@ -195,7 +196,72 @@ function prepare(name, root) {        // a model as loaded: cast and catch shado
     if (EDGE[name]) edged.push(o);
   });
   for (const o of edged) o.add(outline(o.geometry, EDGE[name]));
+  if (name === 'cannon') cannonCut(root);
   return { root, size: [size.x, size.y, size.z], top };
+}
+
+// ---------------------------------------------------------------- the Laser Cannon's parts, for building itself up out of the floor
+// The cannon is one Meshy mesh. So that it can build itself up as it is set down (index.html: CANNONUP), it is cut here into the
+// parts it is made of, each triangle going to the part its middle lies in: the two halves of its plinth, the deck on them, a hose
+// on each side, the pillar, the turret, and its barrel's three sections (the coil, the sleeve and the muzzle), each section held
+// by the one behind it so that the barrel telescopes out of the turret. Each part turns about its own middle. While it builds,
+// the parts are drawn in place of the whole (pose.build: one [dx, dy, dz, turn, light] for each part, in model units, in the frame
+// of what holds it, turn clockwise seen from above); built, the whole mesh again: one draw instead of ten.
+const CANNON_PARTS = ['plinthL', 'plinthR', 'deck', 'hoseL', 'hoseR', 'pillar', 'turret', 'coil', 'sleeve', 'muzzle'];
+const CANNON_HELD = { coil: 'turret', sleeve: 'coil', muzzle: 'sleeve' };
+function cannonPart(x, y, z) {        // which part a point of the model is in (x across, y up, z toward its back; its muzzle at z = -32)
+  if (y < 3.6) return x < 0 ? 0 : 1;                              // the plinth: a slab on the floor, in two halves
+  if (Math.abs(x) > 8.8 && y < 21) return x < 0 ? 3 : 4;          // the hoses arching up each side
+  if (y < 7.5) return 2;                                          // the deck
+  if (y > 11 && z < -2.8) return z < -25.5 ? 9 : z < -16 ? 8 : 7; // the barrel, out in front of the turret
+  if (y < 12.5) return 5;                                         // the pillar the turret sits on
+  return 6;
+}
+function cannonCut(root) {
+  let mesh = null; root.traverse(o => { if (o.isMesh && !mesh) mesh = o; });
+  if (!mesh) return;
+  const g = mesh.geometry, P = g.attributes.position, ix = g.index, n = ix ? ix.count : P.count, at = i => ix ? ix.getX(i) : i;
+  const tris = CANNON_PARTS.map(() => []), lo = CANNON_PARTS.map(() => [1e9, 1e9, 1e9]), hi = CANNON_PARTS.map(() => [-1e9, -1e9, -1e9]);
+  for (let i = 0; i + 2 < n; i += 3) {
+    const v = [at(i), at(i + 1), at(i + 2)], c = [0, 1, 2].map(d => v.reduce((s, k) => s + P.getComponent(k, d), 0) / 3), k = cannonPart(c[0], c[1], c[2]);
+    tris[k].push(...v);
+    for (const q of v) for (let d = 0; d < 3; d++) { const u = P.getComponent(q, d); if (u < lo[k][d]) lo[k][d] = u; if (u > hi[k][d]) hi[k][d] = u; }
+  }
+  const build = new Group(); build.name = 'cannon:build'; build.visible = false;
+  build.position.copy(mesh.position); build.quaternion.copy(mesh.quaternion); build.scale.copy(mesh.scale);
+  mesh.parent.add(build); mesh.name = 'cannon:whole';
+  const piv = CANNON_PARTS.map((name, k) => {
+    const sub = new BufferGeometry();
+    for (const [a, attr] of Object.entries(g.attributes)) sub.setAttribute(a, attr);   // the same vertices (one copy on the GPU), only its own triangles
+    sub.setIndex(tris[k]);
+    const mid = tris[k].length ? [0, 1, 2].map(d => (lo[k][d] + hi[k][d]) / 2) : [0, 0, 0];
+    const m = new Mesh(sub, mesh.material); m.name = 'cannon:part'; m.position.set(-mid[0], -mid[1], -mid[2]);
+    m.castShadow = m.receiveShadow = true; m.frustumCulled = false;
+    const p = new Object3D(); p.name = 'cannon:' + name; p.userData.mid = mid; p.add(m);
+    return p;
+  });
+  CANNON_PARTS.forEach((name, k) => {
+    const h = CANNON_PARTS.indexOf(CANNON_HELD[name]), p = piv[k], m = p.userData.mid, o = h >= 0 ? piv[h].userData.mid : [0, 0, 0];
+    p.userData.rest = [m[0] - o[0], m[1] - o[1], m[2] - o[2]];   // where it sits in what holds it
+    (h >= 0 ? piv[h] : build).add(p);
+  });
+}
+function cannonPose(inst, p) {        // building (p.build): its parts, each where the game has it; built: the whole mesh
+  let B = inst.cannon;
+  if (!B) {
+    const by = name => { let f = null; inst.root.traverse(o => { if (o.name === name && !f) f = o; }); return f; };
+    B = inst.cannon = { whole: by('cannon:whole'), build: by('cannon:build'), parts: CANNON_PARTS.map(name => by('cannon:' + name)) };
+  }
+  if (!B.whole || !B.build) return;
+  const on = Array.isArray(p.build);
+  B.whole.visible = !on; B.build.visible = on;
+  if (!on) return;
+  B.parts.forEach((P, k) => {
+    if (!P) return;
+    const q = p.build[k] || [], r = P.userData.rest;
+    P.position.set(r[0] + (q[0] || 0), r[1] + (q[1] || 0), r[2] + (q[2] || 0)); P.rotation.set(0, -(q[3] || 0), 0);
+    P.children[0].userData.lk = q[4] == null ? 1 : q[4];   // how bright its lights are (off until it locks into place)
+  });
 }
 
 function instance(name, add = true) {   // a copy of a model of its own (its own materials, so it can be tinted or fade alone)
@@ -208,7 +274,7 @@ function instance(name, add = true) {   // a copy of a model of its own (its own
     m.onBeforeCompile = m0.onBeforeCompile; m.customProgramCacheKey = m0.customProgramCacheKey;   // (a clone loses its shader's changes: the crawler's seam, the jelly, the crystal)
     if (m0.userData.seam !== undefined || o.geometry.attributes._em) m.userData = { seam: { value: new Color(0, 0, 0) } };
     lit(m);
-    o.material = m; mats.push({ m, color: m.color.clone(), emissive: m.emissive ? m.emissive.clone() : null, ei: m.emissiveIntensity == null ? 1 : m.emissiveIntensity, tr: m.transparent, op: m.opacity });
+    o.material = m; mats.push({ m, o, color: m.color.clone(), emissive: m.emissive ? m.emissive.clone() : null, ei: m.emissiveIntensity == null ? 1 : m.emissiveIntensity, tr: m.transparent, op: m.opacity });
   });
   const hold = new Object3D(); hold.add(root);
   const inst = { name, hold, root, mats, bones: null, seen: 0, morph: null };
@@ -343,7 +409,7 @@ function handPose(inst, p) {
   w[d.fist] = p.fist || 0; w[d.spread] = p.spread || 0; w[d.wig_s] = p.ws || 0; w[d.wig_c] = p.wc || 0;
 }
 
-const POSE = { crawler: crawlerPose, bomb: bombPose, hand: handPose };
+const POSE = { crawler: crawlerPose, bomb: bombPose, hand: handPose, cannon: cannonPose };
 
 // ---------------------------------------------------------------- things made here: the rubber hand's arm, socket and floor cap
 const ARM_N = 20, ARM_M = 10;           // lengthwise and round
@@ -586,7 +652,7 @@ function draw(f) {
     for (const q of I.mats) {
       q.m.color.copy(q.color); if (t.tint && t.tint[3] > 0) q.m.color.lerp(_c.setRGB(t.tint[0], t.tint[1], t.tint[2], SRGBColorSpace), t.tint[3]);
       if (q.emissive) { q.m.emissive.copy(q.emissive); if (t.glow) q.m.emissive.add(_c.setRGB(t.glow[0], t.glow[1], t.glow[2], SRGBColorSpace)); }
-      q.m.emissiveIntensity = q.ei * (t.light == null ? 1 : t.light);
+      q.m.emissiveIntensity = q.ei * (t.light == null ? 1 : t.light) * (q.o.userData.lk == null ? 1 : q.o.userData.lk);   // (lk: a part's own lights, the cannon's as it builds)
       if (q.m.userData.seam) q.m.userData.seam.value.setRGB(sc[0], sc[1], sc[2], SRGBColorSpace).multiplyScalar(t.seam == null ? 0.55 : t.seam);
       const a = t.alpha == null ? 1 : t.alpha, tr = q.tr || a < 1;
       if (tr !== q.m.transparent) { q.m.transparent = tr; q.m.needsUpdate = true; }
@@ -613,11 +679,16 @@ function tip(key) {                  // the bomb's fuse cap where it is now (boa
   const toEye = _te.setFromMatrixPosition(eye.matrixWorld).sub(c).normalize(), x = w.x, y = w.z, z = w.y;
   return w.sub(c).normalize().dot(toEye) > -0.15 ? { x, y, z } : null;
 }
+function parts(key) {                // a cannon as it builds: whether its parts are drawn (not the whole), and where each part's middle is (board units: x, y, z up), for the tests
+  const I = live.get(key), B = I && I.cannon; if (!B || !B.build) return null;
+  I.hold.updateMatrixWorld(true);
+  return { building: B.build.visible, whole: B.whole.visible, parts: B.parts.map((P, k) => { const w = _tw.setFromMatrixPosition(P.matrixWorld); return { name: CANNON_PARTS[k], x: w.x, y: w.z, z: w.y, lk: P.children[0].userData.lk }; }) };
+}
 function info() {
   return { ready, warmed, floorPic: !!(floor && floor.material.map), error: err && String(err), models: Object.keys(tpl), live: live.size, calls: R ? R.info.render.calls : 0, programs: R && R.info.programs ? R.info.programs.length : 0, tris: R ? R.info.render.triangles : 0,
     things: [...live.values()].map(I => I.name) };
 }
 
-window.LFArena3D = { start, draw, project, info, size, tip, has, lightMask, get ready() { return ready; }, get error() { return err; },
+window.LFArena3D = { start, draw, project, info, size, tip, has, lightMask, parts, cannonParts: CANNON_PARTS, get ready() { return ready; }, get error() { return err; },
   get sunK() { return LIT.k.value; }, set sunK(k) { LIT.k.value = k; },   // how much the sunny patches brighten what's in them (0: not at all; the tests turn it off)
   set shadows(on) { if (sun) sun.castShadow = !!on; }, get shadows() { return !!(sun && sun.castShadow); } };   // shadows: off only to test them
