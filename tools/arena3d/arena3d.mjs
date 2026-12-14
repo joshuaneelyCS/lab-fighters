@@ -46,6 +46,7 @@ import {
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
+import { makeFx } from './fx.mjs';
 
 // The light: the sun through a window off the left wall (the painted arena's sunny patches, js: ARENAPIC.lamp and .light). It
 // shines from one spot, LIT.lamp (x across, up, z down the board), so every shadow falls straight away from it, as the window's
@@ -108,7 +109,7 @@ const scene = new Scene(), eye = new Camera();
 eye.matrixAutoUpdate = false; eye.matrixWorldAutoUpdate = false;
 const tpl = {};                       // name: {root, rig}
 const live = new Map();               // thing.key: an instance in the scene
-let floor = null, shade = null, sun = null, rigs = {};
+let floor = null, shade = null, sun = null, rigs = {}, FX = null, fxLast = null;   // FX: the light effects (fx.mjs)
 
 function texFor(cv, old) {            // a canvas as a texture, made again only when it changes size
   if (old && old.image === cv && old.w === cv.width && old.h === cv.height) { old.needsUpdate = true; return old; }
@@ -145,6 +146,7 @@ function build() {
   LIT.mask.value = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); LIT.mask.value.needsUpdate = true;   // no sunny patches until the map comes
   env = new PMREMGenerator(R).fromScene(new RoomEnvironment(), 0.04).texture;   // soft reflections of a bright room, for the painted models
   scene.environment = env; scene.environmentIntensity = 0.85;   // and brighter reflections: glossy things shine
+  FX = makeFx(R, scene, eye, LIT.lamp, TIME);   // the light effects: beams, lightning, liquids, a battery's charge, the particles
 }
 
 function b64(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
@@ -339,6 +341,7 @@ async function warmOne(name) {         // one model's shaders built and its pict
 async function warm() {
   for (const name of [...Object.keys(tpl), ...Object.keys(MADE)]) await warmOne(name);
   try { await pixelPass(keep); } catch (e) {}   // and all of them at once, as in a busy match (the shadow pass shares its materials between things)
+  if (FX) await FX.warm(() => pixelPass([]));   // and the light effects' shaders
   warmed = true;
 }
 
@@ -912,7 +915,7 @@ function draw(f) {
     I.hold.rotation.set(t.pitch || 0, -(t.yaw || 0), -(t.roll || 0), 'YXZ');
     if (t.sc) I.hold.scale.set(t.sc[0], t.sc[1], t.sc[2]); else I.hold.scale.setScalar(t.s || 1);
     if (POSE[t.m]) POSE[t.m](I, t.pose || {}, t);
-    const sc = SEAM[t.m] || SEAM.crawler;
+    const sc = t.seamCol || SEAM[t.m] || SEAM.crawler;   // (seamCol: a glow of another colour, a charged crawler's)
     for (const q of I.mats) {
       q.m.color.copy(q.color); if (t.tint && t.tint[3] > 0) q.m.color.lerp(_c.setRGB(t.tint[0], t.tint[1], t.tint[2], SRGBColorSpace), t.tint[3]);
       if (q.emissive) { q.m.emissive.copy(q.emissive); if (t.glow) q.m.emissive.add(_c.setRGB(t.glow[0], t.glow[1], t.glow[2], SRGBColorSpace)); }
@@ -924,6 +927,7 @@ function draw(f) {
     }
   }
   for (const [k, I] of live) if (I.seen !== stamp) { scene.remove(I.hold); live.delete(k); }
+  if (FX) fxLast = FX.draw(f.fx, f.floor);   // (its liquids are drawn into their map first)
   R.render(scene, eye);
   return true;
 }
@@ -950,9 +954,9 @@ function parts(key) {                // a cannon as it builds: whether its parts
 }
 function info() {
   return { ready, warmed, floorPic: !!(floor && floor.material.map), error: err && String(err), models: Object.keys(tpl), live: live.size, calls: R ? R.info.render.calls : 0, programs: R && R.info.programs ? R.info.programs.length : 0, tris: R ? R.info.render.triangles : 0,
-    things: [...live.values()].map(I => I.name) };
+    things: [...live.values()].map(I => I.name), fx: fxLast, fxHalf: FX ? FX.half : null };
 }
 
-window.LFArena3D = { start, draw, project, info, size, tip, has, lightMask, parts, cannonParts: CANNON_PARTS, figure, get ready() { return ready; }, get error() { return err; },
+window.LFArena3D = { start, draw, project, info, size, tip, has, lightMask, parts, cannonParts: CANNON_PARTS, figure, fx: true, get ready() { return ready; }, get error() { return err; },
   get sunK() { return LIT.k.value; }, set sunK(k) { LIT.k.value = k; },   // how much the sunny patches brighten what's in them (0: not at all; the tests turn it off)
   set shadows(on) { if (sun) sun.castShadow = !!on; }, get shadows() { return !!(sun && sun.castShadow); } };   // shadows: off only to test them
