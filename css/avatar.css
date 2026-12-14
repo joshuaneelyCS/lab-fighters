@@ -4,10 +4,10 @@
 
 /* ---- the profile: choosing your victory move, with your robot doing it ---- */
 .pf-cele{display:grid;gap:10px;padding:12px;border-radius:18px;background:linear-gradient(160deg,#173f4b,#0b2129);box-shadow:0 0 0 1.5px #04141b,inset 0 1px 0 #ffffff22}
-.pf-cele h3{margin:0;font:800 13px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#a9dfe9;text-align:left}
+.pf-cele h3{margin:0;font:800 13px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#a9dfe9;text-align:left}
 .pf-cele .pf-av{display:block;width:100%;height:190px;border-radius:12px;background:radial-gradient(70% 60% at 50% 70%,#2f7a86 0,#123843 60%,#0a1e25 100%)}
 .pf-cele .pf-cl{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.pf-cele .pf-cl button{display:grid;justify-items:center;gap:4px;min-height:58px;padding:8px 4px;border:0;border-radius:14px;background:#ffffff14;box-shadow:inset 0 0 0 1.5px #ffffff26;color:#e6f6fa;font:800 18px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.04em;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.pf-cele .pf-cl button{display:grid;justify-items:center;gap:4px;min-height:58px;padding:8px 4px;border:0;border-radius:14px;background:#ffffff14;box-shadow:inset 0 0 0 1.5px #ffffff26;color:#e6f6fa;font:800 18px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.04em;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .pf-cele .pf-cl button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .pf-cele .pf-cl button[aria-checked="true"]{background:linear-gradient(#ffb03a,#f2640f);box-shadow:0 0 0 2px #04141b,inset 0 2px 0 #ffffff66,0 3px 0 #04141b;color:#fff;text-shadow:0 2px 0 #9a3b05}
 /* your versus look: the robot stands on your Title Card (painted once, js/ui/profile.js), VS in its corner plays the screen;
@@ -22,7 +22,7 @@
   box-shadow:0 0 0 2px #04141b,0 3px 0 #04141b;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .pf-cele .pf-tc button:active{transform:scale(.95)}
 .pf-cele .pf-tc canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.pf-cele .pf-tc span{position:relative;display:block;padding:12px 4px 5px;background:linear-gradient(#04141b00,#04141bcc);color:#fff;font:800 15px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;text-shadow:0 1.5px 0 #04141b}
+.pf-cele .pf-tc span{position:relative;display:block;padding:12px 4px 5px;background:linear-gradient(#04141b00,#04141bcc);color:#fff;font:800 15px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;text-shadow:0 1.5px 0 #04141b}
 .pf-cele .pf-tc button[aria-checked="true"]{box-shadow:0 0 0 2px #04141b,0 0 0 5px #fff,0 0 0 7px #04141b,0 5px 0 #04141b}
 /* the robot's colour: round outlined swatches, glossy; metal ones with a sheen, glow ones lit, shimmer ones turning through
    colours; a locked one dark, with its lock and the lab that unlocks it (.pv: being tried on) */
@@ -37,7 +37,7 @@
 .pf-cele .pf-sk button[aria-checked="true"]{box-shadow:0 0 0 2px #04141b,0 0 0 5px #fff,0 0 0 7px #04141b,inset 0 -3px 0 #0003,0 5px 0 #04141b}
 .pf-cele .pf-sk button.lk::before{content:"";position:absolute;inset:0;border-radius:50%;background:#04141b99}
 .pf-cele .pf-sk button.lk .ico{position:relative;width:20px;height:20px;color:#fff;filter:drop-shadow(0 1.5px 0 #04141b)}
-.pf-cele .pf-sk .lkn{position:absolute;right:-6px;bottom:-5px;display:grid;place-items:center;min-width:20px;height:20px;padding:0 3px;border-radius:7px;background:linear-gradient(var(--lg),var(--lt));box-shadow:0 0 0 2px #04141b;color:#fff;font:800 13px/1 'Barlow Condensed',system-ui,sans-serif;text-shadow:0 1.5px 0 #04141b}
+.pf-cele .pf-sk .lkn{position:absolute;right:-6px;bottom:-5px;display:grid;place-items:center;min-width:20px;height:20px;padding:0 3px;border-radius:7px;background:linear-gradient(var(--lg),var(--lt));box-shadow:0 0 0 2px #04141b;color:#fff;font:800 13px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;text-shadow:0 1.5px 0 #04141b}
 .pf-cele .pf-sk button.lk.pv{box-shadow:0 0 0 2px #04141b,0 0 0 5px #ffffff80,0 0 0 7px #04141b,0 5px 0 #04141b}
 .pf-cele .pf-sk button.lk.pv::before{background:#04141b40}
 /* a colour unlocked by a new lab, on the results */

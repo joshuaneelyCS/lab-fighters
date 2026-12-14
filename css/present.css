@@ -92,7 +92,7 @@
 
 /* ---- each player's details: their name in the game's graffiti lettering, their rating under it ---- */
 .px .who{position:absolute;z-index:2;display:grid;gap:4px;max-width:min(92%,440px);text-align:left;justify-items:start;color:#fff}
-/* the name: Knewave (the FIGHT button's lettering), a thick ink outline, a drop in the card's own colour, tilted; sized so
+/* the name: Drip (the game's lettering), a drop in the card's own colour, tilted; sized so
    a long name still fits (--n: its length) */
 .px .px-name{display:block;max-width:100%;font:400 clamp(30px,calc(min(88vw,430px) / (var(--n) * .58 + .5)),58px)/1.05 var(--spray);letter-spacing:.01em;white-space:nowrap;color:#fff;
   -webkit-text-stroke:.13em var(--ink);paint-order:stroke fill;text-shadow:0 .055em 0 var(--c-base,#6a35e6),0 .1em 0 var(--c-base,#6a35e6),0 .14em 0 var(--ink),0 0 .6em color-mix(in srgb,var(--c-glow,#b58cff) 50%,transparent);
@@ -190,9 +190,9 @@
 .px-res .low{opacity:0;transform:translateY(70px)}
 .px-res.px-info-on .low{opacity:1;transform:none;animation:pxUp .45s cubic-bezier(.2,.9,.25,1) both}
 @keyframes pxUp{from{opacity:0;transform:translateY(70px)}}
-.px-res .note{margin:0;font:600 14px/1.35 Barlow,system-ui,sans-serif;color:#e6f1f5;text-shadow:0 1px 0 #0008}
+.px-res .note{margin:0;font:600 14px/1.35 'Drip','Knewave',Barlow,system-ui,sans-serif;color:#e6f1f5;text-shadow:0 1px 0 #0008}
 .px-res .unl{display:grid;gap:8px}
-.px-res .unl .u{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:linear-gradient(90deg,#0c0614e6,#0c0614b3);box-shadow:0 0 0 2px var(--ink),inset 0 0 0 1.5px #ffd23a66;text-align:left;font:600 14px/1.25 Barlow,system-ui,sans-serif;color:#ffe9cc;animation:pxUnl .4s cubic-bezier(.2,1.3,.4,1) both}
+.px-res .unl .u{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:linear-gradient(90deg,#0c0614e6,#0c0614b3);box-shadow:0 0 0 2px var(--ink),inset 0 0 0 1.5px #ffd23a66;text-align:left;font:600 14px/1.25 'Drip','Knewave',Barlow,system-ui,sans-serif;color:#ffe9cc;animation:pxUnl .4s cubic-bezier(.2,1.3,.4,1) both}
 .px-res .unl .u b{display:block;font:800 18px/1.05 var(--text);color:#fff}
 @keyframes pxUnl{from{transform:translateY(14px) scale(.96);opacity:0}}
 
@@ -202,7 +202,7 @@
 .px-cam .px-camui .r{display:flex;gap:8px;align-items:center;justify-content:center}
 .px-cam .px-camui b{flex:1;text-align:center;font:400 30px/1 var(--spray);color:var(--gold)}
 .px-cam .px-camui code{font:600 12px/1.35 ui-monospace,Menlo,monospace;color:#cfe;white-space:normal;word-break:break-word}
-.px-cam .px-camui select{min-height:40px;border-radius:10px;border:0;padding:0 8px;font:700 15px/1 Barlow,system-ui,sans-serif}
+.px-cam .px-camui select{min-height:40px;border-radius:10px;border:0;padding:0 8px;font:700 15px/1 'Drip','Knewave',Barlow,system-ui,sans-serif}
 .px-cam .px-camui .pbtn{min-height:40px;padding:0 14px;font-size:17px}
 
 /* skipped (or reduced motion): every one-shot animation at its end */

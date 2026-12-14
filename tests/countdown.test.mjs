@@ -1,5 +1,5 @@
-// Headless checks for the countdown as a match starts (the owner's ask, 2026-12-14): 3, 2, 1, FIGHT! in the game's spray-paint
-// font (css/type.css, js/spray.js), each number slamming down onto the screen on its beat with the owner's beep (the horn on
+// Headless checks for the countdown as a match starts (the owner's ask, 2026-12-14): 3, 2, 1, FIGHT! in the game's lettering
+// (the owner's drip alphabet: css/type.css, js/spray.js), each number slamming down onto the screen on its beat with the owner's beep (the horn on
 // FIGHT!) and the announcer over the loudspeakers on top; the striped wall, now a concrete bar with hazard tape along its top and
 // a siren light spinning on each end, drops on FIGHT! and sinks into the floor. Chrome headless shell, no windows; the 3D arena
 // in software (?a3) for the first part.
@@ -48,10 +48,10 @@ async function open(muted = false, q = '') {
   const art = await E(async () => {
     await LFSpray.ready;
     const a = LF.countArt(), opaque = c => { const g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 16) if (d[i] > 200) n++; return n; };
-    return { font: LFSpray.has(), cssFont: getComputedStyle(document.documentElement).getPropertyValue('--spray').includes('Knewave'),
+    return { font: LFSpray.has(), cssFont: getComputedStyle(document.documentElement).getPropertyValue('--spray').includes('Drip'),
       words: [3, 2, 1, 0].map(n => a && a[n] && { n: a[n].dataset.n, w: a[n].width, h: a[n].height, paint: opaque(a[n]), splat: a[n].splat ? opaque(a[n].splat) : 0 }) };
   });
-  check('the spray-paint font (Knewave) is in the page and loaded, offline', art.font && art.cssFont, art);
+  check('the owner\'s drip lettering (Drip) is in the page and loaded, offline', art.font && art.cssFont, art);
   check('3, 2, 1 and FIGHT! are painted, each with its splatter', art.words.every(w => w && w.w > 100 && w.paint > 500 && w.splat > 200), art.words);
 
   // ---------- 2. the sounds decode ----------

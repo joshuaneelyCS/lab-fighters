@@ -30,7 +30,7 @@ it never loses anything.
 
 - **Phase A (0–1.2 s):** each panel races in from its side, a streaked dark gap between them. Each camera starts on the visor and snaps back into the entrance pose.
 - **Phase B (1.18 s):** the panels slam shut with a spring, the divider slashes across, impact strokes fly out, the screen shakes. At 1.24 s VS comes at the screen huge, hangs there, and slams down onto the seam at 1.58 s: a flash, a shake, and its purple paint splatters out from behind it.
-- **Phase C (1.42 s on):** each player's name slides in, in the game's graffiti lettering (Knewave, outlined, with a drop in their card's colour), and their rating under it (the opponent's marked AI or LIVE). Nothing else: no icons, levels or constructs.
+- **Phase C (1.42 s on):** each player's name slides in, in the game's lettering (Drip, the owner's drip alphabet, with a drop in their card's colour), and their rating under it (the opponent's marked AI or LIVE). Nothing else: no icons, levels or constructs.
 - **Into the arena:** the picture holds until 0.42 s before the end (`LF_CONFIG.matchmaking.versus`, 4.4 s), then the ink wipe and logo cut to the arena.
 
 **The victory / defeat screen.**
@@ -162,7 +162,7 @@ line each, or `LFPresent.sound(name, fn)`.
 ## 6. How it differs from the concept art
 
 - **No new illustrated backgrounds.** There is no image generator in this setup. Every card with art reuses the owner's lab painting, cropped, mirrored and recoloured, with painted details, halftone and ink on top. Space, Comic and Manga are drawn in code. The concept's bespoke purple lab and orange factory need the art in section 4, #1.
-- **Lettering is the game's font** (Knewave) with code outlines and drops, not hand-lettered wordmarks.
+- **Lettering is the game's font** (Drip, the owner's drip alphabet: css/type.css) with code drops, not hand-lettered wordmarks.
 - **The BAD CHEMISTRY logo** appears in the cut to the arena, not at the top of the versus screen. The top corners hold the players' details.
 - **The robots use the game's own renderer.** That means rim light, a key light and dimming, but no ink outline on the robots (the arena look keeps outlines off) and no cast shadows. The concept's hero-on-a-rock staging needs a prop model under the winner.
 - **The defeats are keyframed poses** (kneel, slump, "Why?!"), not motion capture. With the robot's short legs, the kneel reads as a deep crouch with a fist to the floor.

@@ -267,7 +267,7 @@ export function paintDecal(art, col, seed) {
 export function paintBanner(b) {
   const k = 8, w = Math.round(b.w * k), h = Math.round(b.h * k), c = cvs(w, h), g = c.getContext('2d');
   g.fillStyle = b.bg || '#141a24'; g.fillRect(0, 0, w, h);
-  const font = (px, wt = 900) => `${wt} ${px}px 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif`;
+  const font = (px, wt = 900) => `${wt} ${px}px 'Drip', 'Knewave', 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif`;
   g.textAlign = 'center'; g.textBaseline = 'middle';
   if (b.art === 'logo') {
     g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20);

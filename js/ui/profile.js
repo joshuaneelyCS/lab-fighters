@@ -122,7 +122,7 @@ LFUI.add('profile', (() => {
       </div>
       ${robotHtml()}
       <button type="button" class="pf-snd" data-act="snd" aria-pressed="${!H.muted}"><span>Sound</span><i aria-hidden="true"></i></button>
-      <h3 style="margin:4px 0 0;font:800 13px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)">Recent ranked battles</h3>
+      <h3 style="margin:4px 0 0;font:800 13px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)">Recent ranked battles</h3>
       <div class="hist">${hist || '<div class="none">No ranked battles yet. Tap FIGHT to find an opponent.</div>'}</div>`, {onClose: commit});
     const cb = s.el.querySelector('.pf-cele'); if (cb) robotPick(cb);
     const inp = s.el.querySelector('#pfName');

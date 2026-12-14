@@ -229,7 +229,7 @@ LFUI.add('playtest', (() => {
         D.hits.forEach((h, i) => {
           g.fillStyle = h.boom ? '#e2245a' : '#fff'; g.strokeStyle = '#e2245a'; g.lineWidth = 2;
           g.beginPath(); g.arc(h.x, h.y, 8, 0, 6.2832); g.fill(); g.stroke();
-          g.fillStyle = h.boom ? '#fff' : '#e2245a'; g.font = "800 11px 'Barlow Condensed', system-ui, sans-serif"; g.fillText(h.boom ? '✸' : String(i + 1), h.x, h.y + 0.5);
+          g.fillStyle = h.boom ? '#fff' : '#e2245a'; g.font = "800 11px 'Drip', 'Knewave', 'Barlow Condensed', system-ui, sans-serif"; g.fillText(h.boom ? '✸' : String(i + 1), h.x, h.y + 0.5);
         });
       }
     } else if (D.kind === 'wall') {
@@ -238,7 +238,7 @@ LFUI.add('playtest', (() => {
         g.strokeStyle = you; g.lineWidth = 2; g.setLineDash([5, 4]); g.strokeRect(m.x0 + 1, m.y0 + 1, TILE - 2, TILE - 2); g.setLineDash([]);
         g.strokeStyle = 'rgba(242,100,15,.6)'; g.lineWidth = 1.2;
         g.beginPath(); g.moveTo(m.cx - 7, m.cy); g.lineTo(m.cx + 7, m.cy); g.moveTo(m.cx, m.cy - 7); g.lineTo(m.cx, m.cy + 7); g.stroke();
-        g.fillStyle = you; g.font = "800 13px 'Barlow Condensed', system-ui, sans-serif";
+        g.fillStyle = you; g.font = "800 13px 'Drip', 'Knewave', 'Barlow Condensed', system-ui, sans-serif";
         g.fillText(m.n + (m.edge ? ' · edge' : ''), m.cx + (m.edge ? 6 : 0), m.y0 + TILE + 9);   // under the tile: a wall stands up over its top half
         const r = m.res;
         if (r) {                    // where the swipe landed, against the tile's centre

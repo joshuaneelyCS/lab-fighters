@@ -28,6 +28,14 @@ The game was called Lab Fighters. Everything people see says Bad Chemistry, but 
 - the `LF` prefix in code (`LF_CONFIG`, `LFSave`, `LFArena3D`, …),
 - folders on the owner's Mac: `~/lab-fighters`, `~/.lab-fighters/update-key.pem`, `~/.appstoreconnect/lab-fighters.json` and `~/Desktop/Lab Fighters Sounds/`.
 
+## The game's lettering
+
+Every word in the game is set in **Drip**, the owner's drip alphabet: their picture of white paint letters with an ink outline, a lime shine, lavender drips and purple splatter, cut into a colour font (the letters stay pictures, in an `sbix` table). `css/type.css` holds it as data and puts it first in every font stack (`--text`, `--spray`); `type.html` shows it. The picture is `source_assets/fonts/drip-alphabet.webp` (not in git). To rebuild after a change to the picture or the spacing, run this (it needs numpy, pillow, opencv-python-headless, scipy and fonttools[woff]):
+
+    <venv>/bin/python -I tools/drip_font.py source_assets/fonts/drip-alphabet.webp --css css/type.css --sheet /tmp/drip.png
+
+The sheet shows every glyph on its line. The letters keep the owner's colours whatever the text's CSS colour. Characters the alphabet lacks (`/ % ( ) #`) fall back to Knewave.
+
 ## The Lab's card clips
 
 A card's **In action** page in the Lab plays two or three short clips of the card in a real game. They're recorded from the game itself, headless, by `npm run plays` (`tools/plays/record.mjs`, which needs ffmpeg). Each play is scripted in `tools/plays/plays.mjs`: what's on the board, what the player draws and flicks (as real touches), where the camera looks, and what the game log must show for the play to count. The recorder writes the videos to `media/plays/` and the list to `js/plays.js`. Re-record when a card's look or behaviour changes: `npm run plays` (all of them) or `npm run plays -- spear wall-block` (a card, or one play). It stops with an error if a play no longer does what it says. `node tests/card-plays.test.mjs` checks the clips and the panel that plays them.

@@ -5,7 +5,7 @@
 .auxb.out{opacity:0;transform:translate(-50%,-8px) scale(.98);transition:opacity .35s,transform .35s}
 .auxb .rec{flex:none;width:40px;height:40px;animation:auxSpin 1.8s linear infinite}
 .auxb div{display:grid;gap:3px;min-width:0}
-.auxb b{font:800 22px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.03em;text-transform:uppercase;text-shadow:0 2px 0 var(--ol,#04141b),1.5px 0 0 var(--ol,#04141b),-1.5px 0 0 var(--ol,#04141b),0 -1.5px 0 var(--ol,#04141b);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.auxb small{font:700 13px/1 Barlow,system-ui,sans-serif;color:var(--sc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.auxb b{font:800 22px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.03em;text-transform:uppercase;text-shadow:0 2px 0 var(--ol,#04141b),1.5px 0 0 var(--ol,#04141b),-1.5px 0 0 var(--ol,#04141b),0 -1.5px 0 var(--ol,#04141b);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.auxb small{font:700 13px/1 'Drip','Knewave',Barlow,system-ui,sans-serif;color:var(--sc);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @keyframes auxSpin{to{transform:rotate(1turn)}}
 @media (prefers-reduced-motion:reduce){.auxb .rec{animation:none}.auxb.in,.auxb.out{transition:opacity .2s}}

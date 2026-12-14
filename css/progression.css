@@ -1,21 +1,21 @@
 /* Bad Chemistry: the progression screens (hub, matchmaking, results, research road, shop, collection, profile, dev tools).
    Same language as the game: frosted glass over white lab surfaces, metallic greys, cyan and teal light, chunky buttons
-   that press down. Barlow Condensed for names and numbers, Barlow for small text. */
+   that press down. Every word is in Drip, the owner's drip alphabet (css/type.css). */
 :root{--gold:#f5b938;--gold-d:#b9781a;--rp:#0fb2d8;--glass:#f8fcfdeb;--glass-dk:#0d2a35d9}
 
 /* ---------- shared bits: credits, RP, profile icons, chips ---------- */
 .ico{width:1em;height:1em;flex:none;vertical-align:-.12em}
-.cchip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px 0 6px;border-radius:999px;background:#ffffffd9;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 #fff,0 0 0 1px #1c2a3114,0 6px 16px #0a28371a;font:800 19px/1 'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
+.cchip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px 0 6px;border-radius:999px;background:#ffffffd9;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 #fff,0 0 0 1px #1c2a3114,0 6px 16px #0a28371a;font:800 19px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
 .cchip svg{width:24px;height:24px}
 .cchip.rp svg{color:var(--rp)}
 .cchip.bump{animation:bump .5s cubic-bezier(.2,1.6,.4,1)}
 .cchip.dark{background:#0b2630b3;color:#fff;box-shadow:inset 0 1px 0 #ffffff2e,0 0 0 1px #56e4f63d,0 6px 16px #0006}
-.picon{--c:#e39b16;position:relative;flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:linear-gradient(150deg,#fff 8%,color-mix(in srgb,var(--c) 26%,#fff));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 75%,#fff),inset 0 -4px 0 color-mix(in srgb,var(--c) 25%,transparent),0 4px 12px color-mix(in srgb,var(--c) 30%,transparent);color:color-mix(in srgb,var(--c) 80%,#000);font:800 21px/1 'Barlow Condensed',system-ui,sans-serif}
+.picon{--c:#e39b16;position:relative;flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:linear-gradient(150deg,#fff 8%,color-mix(in srgb,var(--c) 26%,#fff));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 75%,#fff),inset 0 -4px 0 color-mix(in srgb,var(--c) 25%,transparent),0 4px 12px color-mix(in srgb,var(--c) 30%,transparent);color:color-mix(in srgb,var(--c) 80%,#000);font:800 21px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif}
 .picon.lg{width:84px;height:84px;border-radius:26px;font-size:40px}
 .picon.sm{width:30px;height:30px;border-radius:10px;font-size:15px}
-.aitag{display:inline-flex;align-items:center;height:17px;padding:0 6px;border-radius:6px;background:#1c2a3114;color:#5d6e76;font:800 11px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.1em;vertical-align:2px}
+.aitag{display:inline-flex;align-items:center;height:17px;padding:0 6px;border-radius:6px;background:#1c2a3114;color:#5d6e76;font:800 11px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.1em;vertical-align:2px}
 .aitag.dk{background:#ffffff26;color:#cfe6ee}
-.pbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 20px;border:0;border-radius:16px;font:800 21px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.03em;cursor:pointer;touch-action:manipulation;transition:transform .12s,filter .2s,box-shadow .12s}
+.pbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 20px;border:0;border-radius:16px;font:800 21px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.03em;cursor:pointer;touch-action:manipulation;transition:transform .12s,filter .2s,box-shadow .12s}
 .pbtn:active:not(:disabled){transform:translateY(3px)}
 .pbtn:disabled{cursor:default;filter:grayscale(.8);opacity:.55}
 .pbtn svg{width:20px;height:20px}
@@ -96,7 +96,7 @@
 /* the open card's light, behind its glass and pooled on the floor under it: it slides with a swipe */
 #nav .nv-hl{z-index:-1;top:-54px;bottom:calc(var(--py) - var(--pb) - 16px);left:var(--nvs);width:calc((100% - 2 * var(--nvs)) / var(--nn));border-radius:0;background:none;box-shadow:none;mix-blend-mode:screen;mix-blend-mode:plus-lighter}
 #nav .nv-hl::before{content:"";position:absolute;inset:0 -38%;background:var(--hn-bloom) 0 0/100% 100%}
-#nav .nv{color:#e6f6ff;font:800 11px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.05em;text-shadow:0 1px 0 var(--ol),1px 0 0 var(--ol),-1px 0 0 var(--ol),0 2px 4px #000b}
+#nav .nv{color:#e6f6ff;font:800 11px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.05em;text-shadow:0 1px 0 var(--ol),1px 0 0 var(--ol),-1px 0 0 var(--ol),0 2px 4px #000b}
 #nav .nv:nth-of-type(1){--o:2;--dy:5px;--lit:.5}   /* --o: columns to the pool; the outer tiles stand a little lower and catch less of its light (each stays an even rectangle, facing you) */
 #nav .nv:nth-of-type(2){--o:1;--dy:1px;--lit:.75}
 #nav .nv:nth-of-type(3){--o:0;--lit:1}
@@ -155,13 +155,13 @@
 .pg-rw,.pg-shop,.pg-sb{background:radial-gradient(120% 50% at 50% -6%,#d3f3fa 0,#d3f3fa00 64%),linear-gradient(#e1eaed 1px,transparent 1px) center/48px 48px,linear-gradient(90deg,#e1eaed 1px,transparent 1px) center/48px 48px,#f5f9fa}
 .pscr{position:absolute;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px;max-width:560px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
 .phead{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px}
-.phead h1{margin:0;font:800 34px/1 'Barlow Condensed',system-ui,sans-serif;color:var(--ink)}
-.phead .sub{display:block;margin-top:3px;font:700 13px/1 Barlow,system-ui,sans-serif;color:var(--dim)}
+.phead h1{margin:0;font:800 34px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;color:var(--ink)}
+.phead .sub{display:block;margin-top:3px;font:700 13px/1 'Drip','Knewave',Barlow,system-ui,sans-serif;color:var(--dim)}
 .pbody{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;margin:0 calc(-1 * max(16px,env(safe-area-inset-right))) 0 calc(-1 * max(16px,env(safe-area-inset-left)));padding:4px max(16px,env(safe-area-inset-right)) calc(var(--navsp) + 22px) max(16px,env(safe-area-inset-left));scrollbar-width:none}
 .pbody::-webkit-scrollbar{display:none}
 .panel{display:grid;gap:10px;padding:14px;border-radius:22px;background:#ffffffcc;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:inset 0 1px 0 #fff,0 0 0 1px #1c2a3110,0 8px 22px #0a283712}
 .panel+.panel{margin-top:12px}
-.panel h2{margin:0;font:800 14px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.panel h2{margin:0;font:800 14px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
 
 /* ---------- the hub (Battle): a game's home. Each piece on it is chunky, with a dark outline, a light top edge and a
    hard shadow under it, so it pops off the painting: the resource tubes and FIGHT.
@@ -183,7 +183,7 @@
 .tube::before{content:"";position:absolute;z-index:-1;inset:-16px;border:0 solid transparent;border-width:0 30px;border-image:var(--hn-pill) 0 22.73% fill/0 30px stretch;pointer-events:none}   /* its 16 px margin holds the glass's halo; 30 of its 132 px each end stay unstretched */
 .tube:active{transform:scale(.96)}
 .tube>.ico{position:absolute;left:-19px;top:50%;width:44px;height:44px;margin-top:-22px;filter:drop-shadow(0 2px 0 #04141bcc) drop-shadow(0 0 7px #6cc6ff73)}
-.tube:is(.cr,.bk) b{flex:1;padding-right:2px;text-align:right;font:800 20px/1 'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
+.tube:is(.cr,.bk) b{flex:1;padding-right:2px;text-align:right;font:800 20px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
 .tube.cr{padding-right:9px}
 /* the Universal Bucks: the banknotes are wider than the credit, so they hang further off the end */
 .tube.bk>.ico{left:-25px;width:52px;height:42px;margin-top:-22px;filter:drop-shadow(0 2px 0 #04141bcc) drop-shadow(0 0 7px #c4a2ff6b)}
@@ -191,14 +191,14 @@
 .tube-plus .ico{width:15px;height:15px;color:#fff;filter:drop-shadow(0 1px 0 #0b4d1f)}
 .tube.lv{padding:0 5px 0 30px}
 /* your level: a round badge of the same glass, lit from inside with the XP bar's cyan (--hn-orb) */
-.lvorb{position:absolute;left:-19px;top:50%;width:44px;height:44px;margin-top:-23px;display:grid;place-items:center;padding-bottom:1px;font:800 22px/1 'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
+.lvorb{position:absolute;left:-19px;top:50%;width:44px;height:44px;margin-top:-23px;display:grid;place-items:center;padding-bottom:1px;font:800 22px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
 .lvorb::before{content:"";position:absolute;z-index:-1;inset:-16px;background:var(--hn-orb) 0 0/100% 100%;pointer-events:none}
 .tube-in{position:relative;flex:1;align-self:stretch;display:grid;place-items:center}
 :is(#hub,#resbar) .tube .lvbar{position:absolute;inset:5px 0;width:auto;height:auto;margin:0;border-radius:6px;background:#ffffff0f;box-shadow:inset 0 1px 2px #000b}
 :is(#hub,#resbar) .tube .lvbar i{min-width:6px;border-radius:6px;background:linear-gradient(#bff9ff,#3ec9ef 50%,#0f92c3);box-shadow:inset 0 1.5px 0 #ffffffb8,inset 0 -2px 0 #0b6f99}
-.tube-in b{position:relative;font:800 14px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.03em;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
+.tube-in b{position:relative;font:800 14px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.03em;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
 .hub-mid{display:grid;align-content:start;justify-items:center;min-height:0}
-#hubNotice{max-width:min(420px,100%);margin:0;padding:10px 14px;border-radius:14px;background:linear-gradient(#3b200e,#26130a);box-shadow:0 0 0 2px var(--ol),inset 0 1px 0 #ffffff2e,inset 0 0 0 1.5px #f2640f80,0 4px 0 1px #04141b99,0 10px 20px #0007;font:600 14px/1.3 Barlow,system-ui,sans-serif;color:#ffe2cc;text-align:center;cursor:pointer}
+#hubNotice{max-width:min(420px,100%);margin:0;padding:10px 14px;border-radius:14px;background:linear-gradient(#3b200e,#26130a);box-shadow:0 0 0 2px var(--ol),inset 0 1px 0 #ffffff2e,inset 0 0 0 1.5px #f2640f80,0 4px 0 1px #04141b99,0 10px 20px #0007;font:600 14px/1.3 'Drip','Knewave',Barlow,system-ui,sans-serif;color:#ffe2cc;text-align:center;cursor:pointer}
 #hubNotice[hidden]{display:none}
 /* FIGHT, alone on the floor between the robot's feet and the bar */
 .hub-bot{position:absolute;left:0;right:0;top:min(calc(var(--feet, 62%) + 10px), calc(100% - var(--navsp) - 110px));bottom:var(--navsp);display:grid;align-content:center;justify-items:center;gap:15px;pointer-events:none}   /* on the floor, centred between the robot's feet and the bar */
@@ -253,7 +253,7 @@
 #promo.open .door.r{animation:doorR 1s .9s cubic-bezier(.6,0,.2,1) forwards}
 @keyframes doorL{to{transform:translateX(-102%)}}
 @keyframes doorR{to{transform:translateX(102%)}}
-#promo .stamp{position:absolute;left:50%;top:46%;z-index:4;width:max-content;padding:12px 22px;border:4px solid #35e07a;border-radius:14px;background:#06231799;color:#6bff9e;font:800 clamp(30px,9vw,44px)/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.1em;text-shadow:0 0 20px #35e07a;box-shadow:0 0 40px #35e07a66,inset 0 0 20px #35e07a33;transform:translate(-50%,-50%) rotate(-6deg)}
+#promo .stamp{position:absolute;left:50%;top:46%;z-index:4;width:max-content;padding:12px 22px;border:4px solid #35e07a;border-radius:14px;background:#06231799;color:#6bff9e;font:800 clamp(30px,9vw,44px)/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.1em;text-shadow:0 0 20px #35e07a;box-shadow:0 0 40px #35e07a66,inset 0 0 20px #35e07a33;transform:translate(-50%,-50%) rotate(-6deg)}
 #promo.open .stamp{animation:stamp 1.9s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes stamp{0%{transform:translate(-50%,-50%) rotate(-6deg) scale(2.6);opacity:0}14%{transform:translate(-50%,-50%) rotate(-6deg) scale(1);opacity:1}62%{opacity:1;transform:translate(-50%,-50%) rotate(-6deg) scale(1)}100%{opacity:0;transform:translate(-50%,-90%) rotate(-6deg) scale(.7)}}
 #promo .scanl{position:absolute;left:0;right:0;top:0;height:3px;z-index:5;background:#6bff9e;box-shadow:0 0 18px 4px #35e07a;opacity:0}
@@ -261,15 +261,15 @@
 @keyframes scanl{0%{top:0;opacity:1}100%{top:100%;opacity:.3}}
 #promo .wrap{z-index:1;grid-template-rows:minmax(0,1fr) auto}
 #promo .plab{display:grid;align-content:center;justify-items:center;gap:10px}
-#promo .plab .cl{font:800 16px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.3em;color:#6bff9e}
-#promo .plab .no{font:800 clamp(72px,24vw,120px)/.9 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.04em;color:#fff;text-shadow:0 0 30px var(--lg,#8ff3ff),0 6px 0 #0006}
-#promo .plab .nm{font:800 clamp(22px,7vw,32px)/1.05 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--lg,#8ff3ff)}
-#promo .plab .bl{max-width:340px;margin:0;font:600 15px/1.35 Barlow,system-ui,sans-serif;color:#cfe6ee}
+#promo .plab .cl{font:800 16px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.3em;color:#6bff9e}
+#promo .plab .no{font:800 clamp(72px,24vw,120px)/.9 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.04em;color:#fff;text-shadow:0 0 30px var(--lg,#8ff3ff),0 6px 0 #0006}
+#promo .plab .nm{font:800 clamp(22px,7vw,32px)/1.05 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--lg,#8ff3ff)}
+#promo .plab .bl{max-width:340px;margin:0;font:600 15px/1.35 'Drip','Knewave',Barlow,system-ui,sans-serif;color:#cfe6ee}
 #promo .art{position:relative;width:min(340px,84vw);aspect-ratio:16/9;border-radius:20px;overflow:hidden;box-shadow:0 0 0 2px color-mix(in srgb,var(--lt) 70%,#fff),0 0 40px color-mix(in srgb,var(--lt) 60%,transparent),0 14px 30px #000a}
 #promo .art img{width:100%;height:100%;object-fit:cover}
 #promo .art::after{content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--lt) 40%,transparent);mix-blend-mode:color}
 #promo .gets{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
-#promo .gets span{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:14px;background:#ffffff14;box-shadow:inset 0 0 0 1px #ffffff26;font:700 14px/1.2 Barlow,system-ui,sans-serif;color:#e6fbff}
+#promo .gets span{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:14px;background:#ffffff14;box-shadow:inset 0 0 0 1px #ffffff26;font:700 14px/1.2 'Drip','Knewave',Barlow,system-ui,sans-serif;color:#e6fbff}
 #promo .gets svg{width:20px;height:20px}
 #promo .plab>*{opacity:0}
 #promo.open .plab>*{animation:rise .5s cubic-bezier(.2,1.3,.4,1) both}
@@ -283,11 +283,11 @@
 /* training complete */
 #tdone .wrap{grid-template-rows:minmax(0,1fr) auto}
 #tdone .mid{display:grid;align-content:center;justify-items:center;gap:14px}
-#tdone .tk{font:800 16px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.3em;color:#8ff3ff}
-#tdone h1{margin:0;font:800 clamp(46px,14vw,70px)/.92 'Barlow Condensed',system-ui,sans-serif;background:linear-gradient(#fff6c8,#ffc23d 55%,#f2870f);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #8a4a05) drop-shadow(0 0 22px #ffb84a88)}
+#tdone .tk{font:800 16px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.3em;color:#8ff3ff}
+#tdone h1{margin:0;font:800 clamp(46px,14vw,70px)/.92 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;background:linear-gradient(#fff6c8,#ffc23d 55%,#f2870f);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 0 #8a4a05) drop-shadow(0 0 22px #ffb84a88)}
 #tdone .gl{display:grid;gap:8px;width:min(360px,100%)}
-#tdone .gl div{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:16px;background:#ffffff12;box-shadow:inset 0 0 0 1px #ffffff1f;text-align:left;font:600 14.5px/1.25 Barlow,system-ui,sans-serif;color:#cfe6ee;animation:rise .45s cubic-bezier(.2,1.3,.4,1) both}
-#tdone .gl div b{display:block;font:800 19px/1.05 'Barlow Condensed',system-ui,sans-serif;color:#fff}
+#tdone .gl div{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:16px;background:#ffffff12;box-shadow:inset 0 0 0 1px #ffffff1f;text-align:left;font:600 14.5px/1.25 'Drip','Knewave',Barlow,system-ui,sans-serif;color:#cfe6ee;animation:rise .45s cubic-bezier(.2,1.3,.4,1) both}
+#tdone .gl div b{display:block;font:800 19px/1.05 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;color:#fff}
 #tdone .gl svg{width:30px;height:30px;flex:none}
 #tdone .gl div:nth-child(1){animation-delay:.5s}#tdone .gl div:nth-child(2){animation-delay:.7s}#tdone .gl div:nth-child(3){animation-delay:.9s}#tdone .gl div:nth-child(4){animation-delay:1.1s}
 #tdone .foot .pbtn{width:100%;min-height:60px;font-size:26px}
@@ -300,39 +300,39 @@
 .sh.mid{align-items:center}
 .sh .x{position:absolute;top:12px;right:12px;display:grid;place-items:center;width:40px;height:40px;border:0;border-radius:12px;background:#eef4f6;color:var(--dim);cursor:pointer}
 .sh .x svg{width:20px;height:20px}
-.sh h2{margin:0;padding-right:44px;font:800 28px/1.05 'Barlow Condensed',system-ui,sans-serif}
-.sh p{margin:0;font:500 15px/1.4 Barlow,system-ui,sans-serif;color:var(--dim)}
+.sh h2{margin:0;padding-right:44px;font:800 28px/1.05 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif}
+.sh p{margin:0;font:500 15px/1.4 'Drip','Knewave',Barlow,system-ui,sans-serif;color:var(--dim)}
 .sh .acts{display:grid;gap:8px}
 .sh .acts.two{grid-template-columns:1fr 1fr}
 .sh .acts .pbtn{width:100%}
 .pv{display:flex;align-items:center;gap:14px}
 .pv .rwic{width:74px;height:74px}
-.pv ul{margin:0;padding:0;list-style:none;display:grid;gap:4px;font:600 15px/1.3 Barlow,system-ui,sans-serif}
+.pv ul{margin:0;padding:0;list-style:none;display:grid;gap:4px;font:600 15px/1.3 'Drip','Knewave',Barlow,system-ui,sans-serif}
 .pv li::before{content:"•";margin-right:6px;color:var(--rp)}
-.pv-st{display:inline-flex;align-items:center;gap:6px;justify-self:start;padding:6px 10px;border-radius:999px;background:#eef4f6;font:800 14px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
+.pv-st{display:inline-flex;align-items:center;gap:6px;justify-self:start;padding:6px 10px;border-radius:999px;background:#eef4f6;font:800 14px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--dim)}
 .pv-st.ready{background:#e3fbe9;color:#1d9a4a}
 .pv-st.claimed{background:#eef4f6;color:#7d8b93}
 
 /* profile */
 .pf-top{display:flex;align-items:center;gap:14px}
 .pf-top .picon{cursor:pointer}
-.pf-snd{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:54px;padding:8px 12px 8px 16px;border:0;border-radius:16px;background:#fff;box-shadow:0 0 0 1.5px var(--edge,#d0dade),0 3px 0 #1c2a3114;font:800 21px/1 'Barlow Condensed',system-ui,sans-serif;color:var(--ink,#1c2a31);cursor:pointer;touch-action:manipulation}
+.pf-snd{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:54px;padding:8px 12px 8px 16px;border:0;border-radius:16px;background:#fff;box-shadow:0 0 0 1.5px var(--edge,#d0dade),0 3px 0 #1c2a3114;font:800 21px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;color:var(--ink,#1c2a31);cursor:pointer;touch-action:manipulation}
 .pf-snd i{position:relative;flex:none;width:56px;height:32px;border-radius:99px;background:#b9c5cb;box-shadow:0 0 0 2px #04141b,inset 0 3px 0 #0002;transition:background .18s}
 .pf-snd i::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px #04141b,0 2px 0 #0003;transition:transform .18s}
 .pf-snd[aria-pressed="true"] i{background:#1d9a4a}
 .pf-snd[aria-pressed="true"] i::after{transform:translateX(24px)}
 .pf-name{display:grid;gap:5px;flex:1}
-.pf-name label{font:800 12px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
-.pf-name input{width:100%;min-height:46px;padding:0 12px;border:0;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--edge);font:800 22px/1 'Barlow Condensed',system-ui,sans-serif;color:var(--ink);-webkit-user-select:text;user-select:text;touch-action:manipulation}
+.pf-name label{font:800 12px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.pf-name input{width:100%;min-height:46px;padding:0 12px;border:0;border-radius:12px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--edge);font:800 22px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;color:var(--ink);-webkit-user-select:text;user-select:text;touch-action:manipulation}
 .pf-name input:focus{outline:none;box-shadow:inset 0 0 0 2px var(--rp),0 0 0 4px #0fb2d826}
 .pf-lab{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--lt,#0fb2d8) 18%,#fff),#fff);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lt,#0fb2d8) 40%,#fff)}
-.pf-lab b{display:block;font:800 22px/1 'Barlow Condensed',system-ui,sans-serif}
-.pf-lab small{font:700 13px/1 Barlow,system-ui,sans-serif;color:var(--dim)}
-.pf-lab .rp{text-align:right}
+.pf-lab b{display:block;font:800 22px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif}
+.pf-lab small{font:700 13px/1 'Drip','Knewave',Barlow,system-ui,sans-serif;color:var(--dim)}
+.pf-lab .rp{flex:none;text-align:right;white-space:nowrap}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .stats div{display:grid;justify-items:center;gap:4px;padding:10px 4px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1px #1c2a3112}
-.stats b{font:800 24px/1 'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
-.stats span{font:700 11px/1.1 Barlow,system-ui,sans-serif;color:var(--dim);text-align:center}
+.stats b{font:800 24px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.stats span{font:700 11px/1.1 'Drip','Knewave',Barlow,system-ui,sans-serif;color:var(--dim);text-align:center}
 .icons{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .icons button{padding:0;border:0;background:none;border-radius:16px;cursor:pointer;display:grid;place-items:center}
 .icons .picon{width:100%;height:auto;aspect-ratio:1}
@@ -340,13 +340,13 @@
 .icons[hidden]{display:none}
 .hist{display:grid;gap:6px}
 .hist .h{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:9px 12px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1px #1c2a3112}
-.hist .h .r{width:42px;font:800 15px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase}
+.hist .h .r{width:42px;font:800 15px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase}
 .hist .h.win .r{color:#1d9a4a}.hist .h.loss .r{color:#c0262d}.hist .h.draw .r{color:#0b87a8}
-.hist .h .o{font:700 15px/1.2 Barlow,system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hist .h .o{font:700 15px/1.2 'Drip','Knewave',Barlow,system-ui,sans-serif;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .hist .h .o small{display:block;font-weight:600;font-size:12.5px;color:var(--dim)}
-.hist .h .d{font:800 17px/1 'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.hist .h .d{font:800 17px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .hist .h.win .d{color:#1d9a4a}.hist .h.loss .d{color:#c0262d}
-.hist .none{padding:12px;text-align:center;font:600 14px/1.3 Barlow,system-ui,sans-serif;color:var(--dim)}
+.hist .none{padding:12px;text-align:center;font:600 14px/1.3 'Drip','Knewave',Barlow,system-ui,sans-serif;color:var(--dim)}
 
 /* ---------- Rewards: the research road (each step is its item and a Claim button, nothing more) ---------- */
 .rw-head{justify-content:flex-start}
@@ -363,7 +363,7 @@
 .road{position:relative;display:grid;gap:0;padding:8px 0 20px}
 .road::before{content:"";position:absolute;left:58px;top:0;bottom:0;width:8px;margin-left:-4px;border-radius:8px;background:#d6e2e6;box-shadow:inset 0 1px 2px #0a28371f}
 .road .fill{position:absolute;left:58px;bottom:0;width:8px;margin-left:-4px;border-radius:8px;background:linear-gradient(0deg,#16b4dc,#6fe9f9);box-shadow:0 0 12px #56e4f6aa}
-.rlab{position:relative;z-index:1;display:flex;align-items:center;gap:12px;margin:10px 0 8px;padding:10px 16px;border-radius:20px;background:linear-gradient(135deg,color-mix(in srgb,var(--lt) 92%,#000) 0,color-mix(in srgb,var(--lt) 60%,#032530) 100%);box-shadow:inset 0 1px 0 #ffffff55,0 0 0 1px #ffffff33,0 10px 24px color-mix(in srgb,var(--lt) 35%,transparent);color:#fff;font:800 16px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.08em}
+.rlab{position:relative;z-index:1;display:flex;align-items:center;gap:12px;margin:10px 0 8px;padding:10px 16px;border-radius:20px;background:linear-gradient(135deg,color-mix(in srgb,var(--lt) 92%,#000) 0,color-mix(in srgb,var(--lt) 60%,#032530) 100%);box-shadow:inset 0 1px 0 #ffffff55,0 0 0 1px #ffffff33,0 10px 24px color-mix(in srgb,var(--lt) 35%,transparent);color:#fff;font:800 16px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.08em}
 .rlab .ln{flex:1}
 .rlab .ln b{font-size:30px;letter-spacing:0;vertical-align:-3px}
 .rlab .lc{display:inline-flex;align-items:center;gap:5px;font-size:20px;letter-spacing:0}
@@ -372,12 +372,12 @@
 .rlab .lr svg{width:18px;height:18px}
 .rlab.locked{background:linear-gradient(135deg,#3a4952,#1c2a31);box-shadow:inset 0 1px 0 #ffffff2e,0 0 0 1px #ffffff1a,0 10px 24px #0a283733;color:#c9d6de}
 .rnode{position:relative;z-index:1;display:grid;grid-template-columns:42px 34px minmax(0,1fr);align-items:center;gap:10px;padding:5px 0;color:var(--ink)}
-.rnode .rp{justify-self:end;font:800 16px/1 'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--dim)}
+.rnode .rp{justify-self:end;font:800 16px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--dim)}
 .rnode .dot{justify-self:center;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 3px #c7d3d8}
 .rnode .box{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:72px;padding:8px 12px 8px 10px;border-radius:18px;background:#fff;box-shadow:inset 0 0 0 1px #1c2a3112,0 6px 14px #0a283712}
 .rnode .itm{display:flex;align-items:center;gap:8px;min-width:0}
 .rnode .itm .rwic{width:56px;height:56px}
-.rnode .itm b{font:800 26px/1 'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.rnode .itm b{font:800 26px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .rnode .st{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#eef3f5;color:#8a9ba3}
 .rnode .st svg{width:20px;height:20px}
 .rnode .pbtn{min-width:96px}
@@ -394,16 +394,16 @@
 .rnode.locked .itm{filter:grayscale(.8) opacity(.55)}
 .rnode.upcoming .itm{opacity:.8}
 .you-mk{position:relative;z-index:2;display:flex;align-items:center;gap:8px;height:42px}
-.you-mk .pill{position:absolute;left:8px;top:21px;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px 0 4px;margin-top:-16px;border-radius:999px;background:linear-gradient(#ff9a52,#f25a0a);color:#fff;font:800 16px/1 'Barlow Condensed',system-ui,sans-serif;box-shadow:0 3px 0 #a8410a,0 0 0 3px #fff,0 8px 18px #f25a0a66;white-space:nowrap}
+.you-mk .pill{position:absolute;left:8px;top:21px;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px 0 4px;margin-top:-16px;border-radius:999px;background:linear-gradient(#ff9a52,#f25a0a);color:#fff;font:800 16px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;box-shadow:0 3px 0 #a8410a,0 0 0 3px #fff,0 8px 18px #f25a0a66;white-space:nowrap}
 .you-mk .pill .picon{width:24px;height:24px;border-radius:8px;font-size:12px}
 
 /* ---------- shop: its own file, css/shop.css ---------- */
 
 /* ---------- the Sandbox: its page only shows as a swipe carries you into its arena; the arena's top bar is in index.html ---------- */
-.sb-peek{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;color:#ffffffd0;font:800 34px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;text-shadow:0 2px 0 #04141b}
+.sb-peek{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;color:#ffffffd0;font:800 34px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;text-shadow:0 2px 0 #04141b}
 .sb-peek svg{width:84px;height:84px;filter:drop-shadow(0 3px 0 #04141b)}
 .deckrow{display:flex;flex-wrap:wrap;gap:6px}
-.deckrow span{display:inline-flex;align-items:center;gap:5px;padding:4px 9px 4px 4px;border-radius:999px;background:#eef4f6;font:800 14px/1 'Barlow Condensed',system-ui,sans-serif}
+.deckrow span{display:inline-flex;align-items:center;gap:5px;padding:4px 9px 4px 4px;border-radius:999px;background:#eef4f6;font:800 14px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif}
 .deckrow .card-ic{width:22px;height:25px}
 
 /* ---------- foe plate in a ranked match ---------- */
@@ -412,18 +412,18 @@
 #foeTag,#foeRp{flex:none}
 #foeTag{margin-left:6px}
 #foeTag[hidden]{display:none}
-#foeRp{font:700 12.5px/1 Barlow,system-ui,sans-serif;color:var(--dim);margin-left:6px}
+#foeRp{font:700 12.5px/1 'Drip','Knewave',Barlow,system-ui,sans-serif;color:var(--dim);margin-left:6px}
 #foeRp[hidden]{display:none}
 @media (max-width:440px){#foeRp{display:none}}
 
 /* ---------- dev tools ---------- */
-#devBtn{position:fixed;z-index:95;left:max(8px,env(safe-area-inset-left));bottom:calc(var(--navh,66px) + var(--navb,0px) + env(safe-area-inset-bottom,0px) + 18px);padding:7px 10px;border:0;border-radius:10px;background:#1c2a31d9;color:#7dfca6;font:800 12px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.14em;box-shadow:0 0 0 1px #7dfca655;cursor:pointer}
+#devBtn{position:fixed;z-index:95;left:max(8px,env(safe-area-inset-left));bottom:calc(var(--navh,66px) + var(--navb,0px) + env(safe-area-inset-bottom,0px) + 18px);padding:7px 10px;border:0;border-radius:10px;background:#1c2a31d9;color:#7dfca6;font:800 12px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.14em;box-shadow:0 0 0 1px #7dfca655;cursor:pointer}
 #devBtn[hidden]{display:none}
 .dev .card{gap:10px}
-.dev h3{margin:6px 0 0;font:800 13px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.dev h3{margin:6px 0 0;font:800 13px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
 .dev .r{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .dev .r .pbtn{min-height:36px;padding:0 10px;font-size:15px}
-.dev select,.dev input{min-height:36px;padding:0 8px;border:0;border-radius:10px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--edge);font:700 15px/1 Barlow,system-ui,sans-serif;color:var(--ink)}
+.dev select,.dev input{min-height:36px;padding:0 8px;border:0;border-radius:10px;background:#fff;box-shadow:inset 0 0 0 1.5px var(--edge);font:700 15px/1 'Drip','Knewave',Barlow,system-ui,sans-serif;color:var(--ink)}
 .dev input{width:90px}
 .dev .st{font:600 13px/1.35 ui-monospace,Menlo,monospace;color:var(--dim);white-space:pre-wrap}
 

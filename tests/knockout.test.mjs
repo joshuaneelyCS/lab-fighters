@@ -23,7 +23,7 @@ const DONE = { v: 9, step: 'done', got: true, won: 5, opened: 5, chest: 0, old: 
 const SAVE = muted => ({ rec: { w: 3, l: 1 }, muted, name: '', ob: DONE, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 1, coins: 0 } });
 
 const browser = await chromium.launch({ executablePath: EXE, headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
-const words = E => E(() => { const b = document.getElementById('count'); return [...b.querySelectorAll('canvas[data-ko]')].map(c => ({ k: c.dataset.ko, o: +getComputedStyle(c).opacity, w: c.offsetWidth, aw: b.clientWidth, splat: !!(c.splat && c.splat.isConnected) })); });   // the knockout line's words on the screen
+const words = E => E(() => { const b = document.getElementById('count'); return [...b.querySelectorAll('canvas[data-ko]')].map(c => ({ k: c.dataset.ko, o: +getComputedStyle(c).opacity, w: c.tw, aw: b.clientWidth, splat: !!(c.splat && c.splat.isConnected) })); });   // the knockout line's words on the screen (w: the words themselves; the splatter round them may run off the arena's edges)
 async function open(muted = false, ranked = false) {   // a practice match (or ranked), sound on, the bot still, the striped wall already down
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());

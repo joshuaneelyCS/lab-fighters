@@ -173,7 +173,7 @@ window.LFCards = (() => {
   }
 
   // ---------- painted details: each draws over the backdrop. (g, W, H, pal, random, {fx, fy, S, art}) ----------
-  const font = (px, w = 700) => `${w} ${px}px 'Barlow Condensed', system-ui, sans-serif`;
+  const font = (px, w = 700) => `${w} ${px}px 'Drip', 'Knewave', 'Barlow Condensed', system-ui, sans-serif`;
   const PAINTERS = {
     // chalk-line chemistry in the empty corners: benzene rings with their groups written on, a chain of atoms
     molecules(g, W, H, P, R, o) {
