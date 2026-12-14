@@ -76,7 +76,7 @@ check('the Fight tab\'s sound decodes too: stereo, about 1.25 s', snd.live.fight
 check('the Laboratory tab\'s sound decodes too: stereo, about 1.7 s', snd.live.lab && snd.live.lab.ch === 2 && snd.live.lab.dur > 1.6 && snd.live.lab.dur < 1.8, snd.live.lab);
 check('the Shop tab\'s sound decodes too: stereo, about 1.5 s', snd.live.shop && snd.live.shop.ch === 2 && snd.live.shop.dur > 1.4 && snd.live.shop.dur < 1.6, snd.live.shop);
 check('the Sandbox tab\'s sound decodes too: stereo, about 1.45 s', snd.live.sand && snd.live.sand.ch === 2 && snd.live.sand.dur > 1.35 && snd.live.sand.dur < 1.55, snd.live.sand);
-check('the FIGHT button\'s sound decodes too: stereo, about 1.8 s', snd.live.go && snd.live.go.ch === 2 && snd.live.go.dur > 1.75 && snd.live.go.dur < 1.9, snd.live.go);
+check('the FIGHT button\'s sound decodes too (its punch with the announcer\'s "Fight!" over it): stereo, about 2.4 s', snd.live.go && snd.live.go.ch === 2 && snd.live.go.dur > 2.35 && snd.live.go.dur < 2.5, snd.live.go);
 const PEAK = { tap: 0.85, fight: 0.85, lab: 0.8, shop: 0.8, sand: 0.8, go: 0.85 };   // the Laboratory tab's click peaks in its highs, which the MP3 trims: 0.84 of full scale as made
 for (const k of ['tap', 'fight', 'lab', 'shop', 'sand', 'go']) check(`${k}: starts at once, raised to full level, fades to nothing (no click when it stops)`, snd[k] && snd[k].startMs < 30 && snd[k].peak > PEAK[k] && snd[k].tail < 0.01, snd[k]);
 
