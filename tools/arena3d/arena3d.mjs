@@ -133,6 +133,14 @@ async function start(canvas, models) {
   } catch (e) { err = e; ready = false; throw e; }
 }
 
+async function add(name, data) {     // a model that comes later, on its own (the Sandbox's test dummy: js/arena-dummy.js), once the arena has started
+  if (tpl[name]) return true;
+  if (!R) return false;
+  const g = await new GLTFLoader().parseAsync(b64(data), '');
+  if (!tpl[name]) { tpl[name] = prepare(name, g.scene); if (ready) warmOne(name); }
+  return true;
+}
+
 function prepare(name, root) {        // a model as loaded: cast and catch shadows; the crawler's glow seam made to light up; its surface's look
   let top = null;
   const edged = [];
@@ -1569,7 +1577,7 @@ function info() {
     things: [...live.values()].map(I => I.name), fx: fxLast, fxHalf: FX ? FX.half : null, club: club.on ? club.spots.map(L => +L.intensity.toFixed(2)) : null, room: roomInfo() };   // (club: the stage lights' brightness, when they're on)
 }
 
-window.LFArena3D = { start, draw, project, info, size, tip, has, lightMask, parts, cannonParts: CANNON_PARTS, figure, fx: true,
+window.LFArena3D = { start, add, draw, project, info, size, tip, has, lightMask, parts, cannonParts: CANNON_PARTS, figure, fx: true,
   room: { set: roomSet, show: roomShow, clear: roomClear, bake: roomBake, info: roomInfo, get on() { return roomOn; }, get built() { return !!(ROOM && ROOM.spec); }, get dbg() { return { ROOM, scene, hemi, sun, R, LIT }; } }, get ready() { return ready; }, get error() { return err; },
   get sunK() { return LIT.k.value; }, set sunK(k) { LIT.k.value = k; },   // how much the sunny patches brighten what's in them (0: not at all; the tests turn it off)
   set shadows(on) { if (sun) sun.castShadow = !!on; }, get shadows() { return !!(sun && sun.castShadow); },   // shadows: off only to test them

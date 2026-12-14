@@ -31,8 +31,10 @@ async function open(query = '') {
   const cdp = await context.newCDPSession(page);
   return { context, page, cdp, errors, E: (fn, arg) => page.evaluate(fn, arg) };
 }
-async function tap(t, sel) {
-  const r = await t.E(s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, hit: document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2) === e || e.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)) }; }, sel);
+async function tap(t, sel) {        // (a page still sliding in is waited for, up to 4 s: headless Chrome draws the 3D arena in software, slowly)
+  const at = s => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, hit: document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2) === e || e.contains(document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2)) }; };
+  let r = await t.E(at, sel);
+  for (let k = 0; r && !r.hit && k < 40; k++) { await sleep(100); r = await t.E(at, sel); }
   if (!r) throw new Error('no ' + sel);
   if (!r.hit) throw new Error(sel + ' is covered');
   await t.page.touchscreen.tap(r.x, r.y);
