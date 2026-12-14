@@ -1,0 +1,36 @@
+/* The FIGHT cinematic (js/ui/launch.js): the doors and their light, drawn into the home painting (.hm-bg), and the overlay on
+   top with the shockwave, the speed streaks, the glow and the white. Only transform, opacity and a little blur animate. */
+#launch{position:fixed;inset:0;z-index:70;overflow:hidden;pointer-events:auto;touch-action:none;-webkit-user-select:none;user-select:none}
+#launch>i{position:absolute;display:block;opacity:0;pointer-events:none;will-change:transform,opacity}
+#launch .lw-ring{border-radius:50%;box-shadow:0 0 0 3px #fff,0 0 18px 5px #d9a8ff,inset 0 0 16px 3px #c58cffaa}
+#launch .lw-ring+.lw-ring{box-shadow:0 0 0 2px #f4e6ff,0 0 12px 3px #b36bff}
+#launch .lw-flash{border-radius:50%;background:radial-gradient(closest-side,#fff 0,#f0dcffcc 30%,#b34dff55 62%,#b34dff00);mix-blend-mode:screen;mix-blend-mode:plus-lighter}
+#launch .lw-streak{background:center/100% 100% no-repeat;mix-blend-mode:screen;mix-blend-mode:plus-lighter;-webkit-mask:radial-gradient(closest-side,#0000 16%,#000 40%);mask:radial-gradient(closest-side,#0000 16%,#000 40%)}
+#launch .lw-glow{border-radius:50%;background:radial-gradient(closest-side,#fff 0,#fff 22%,#f2fcffe6 40%,#d8f6ffa0 60%,#bfeffe40 80%,#bfeffe00)}
+#launch .lw-white{inset:0;background:#fbfeff}
+
+/* in the painting: the painting without its robot (the live robot is drawn alone over it meanwhile), the doors and their light */
+.hm-bg .lc-patch{position:absolute;display:block;object-fit:fill;pointer-events:none}
+.hm-bg .lc-door{position:absolute;overflow:hidden;opacity:0;isolation:isolate}
+.lc-door .lc-light{position:absolute;inset:0;background:radial-gradient(70% 60% at 50% 60%,#fff 0,#fff 45%,#effcff 70%,#c9f3ff 100%)}
+.lc-door b{position:absolute;top:0;bottom:0;width:50%;will-change:transform}
+.lc-door .lc-pl{left:0}
+.lc-door .lc-pr{right:0}
+.lc-door canvas{display:block;width:100%;height:100%}
+.lc-door b i{position:absolute;top:0;bottom:0;width:20%;opacity:0}   /* the light catching each door's leading edge */
+.lc-door .lc-pl i{right:0;background:linear-gradient(90deg,#fff0,#ffffff70 75%,#ffffffd0)}
+.lc-door .lc-pr i{left:0;background:linear-gradient(270deg,#fff0,#ffffff70 75%,#ffffffd0)}
+.hm-bg .lc-spill,.hm-bg .lc-floor,.hm-bg .lc-rays{position:absolute;display:block;opacity:0;pointer-events:none;mix-blend-mode:screen;mix-blend-mode:plus-lighter;will-change:transform,opacity}
+.hm-bg .lc-spill{border-radius:50%;background:radial-gradient(closest-side,#fffffff2 0,#f0fcffc0 16%,#c8f3ff70 38%,#8fe6ff30 62%,#8fe6ff00 100%)}
+.hm-bg .lc-floor{transform-origin:50% 0;background:radial-gradient(50% 100% at 50% 0,#ffffffe0 0,#e6fbff80 35%,#bdeeff22 70%,#bdeeff00 100%)}
+.hm-bg .lc-rays{background:repeating-conic-gradient(from 0deg,#fff0 0deg 6deg,#ffffff38 8deg,#fff0 10deg 13deg),repeating-conic-gradient(from 4deg,#fff0 0deg 13deg,#ffffff26 15deg,#fff0 17deg 26deg);-webkit-mask:radial-gradient(closest-side,#0000 5%,#000 15%,#0008 40%,#0000 70%);mask:radial-gradient(closest-side,#0000 5%,#000 15%,#0008 40%,#0000 70%)}
+
+/* the matchmaking screen: hidden under the light until it peaks, then the camera eases in to a stop as the light settles */
+#mm.lc-wait{opacity:0}
+#mm.lc-arrive .wrap{animation:lcArrive .85s cubic-bezier(.18,.7,.25,1) both}
+#mm.lc-arrive .scan{animation:lcScan 1s cubic-bezier(.18,.75,.3,1) both}
+#mm.lc-arrive .grid{animation:lcGrid 1.1s cubic-bezier(.2,.7,.3,1) both}
+@keyframes lcArrive{from{transform:scale(1.14)}to{transform:none}}
+@keyframes lcScan{from{transform:scale(.55)}to{transform:none}}
+@keyframes lcGrid{from{transform:scale(1.7);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){#mm.lc-arrive .wrap,#mm.lc-arrive .scan,#mm.lc-arrive .grid{animation:none}}
