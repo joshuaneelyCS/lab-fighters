@@ -136,9 +136,10 @@ try {
   check('bots wear only colours they could have (and the lab colours turn up higher up)', bots.oneMax === 1 && bots.one.length >= 5 && bots.fiveMax === 5, bots);
 
   // ---------- versus and results: each player's colour ----------
-  // (each screen twice, you in white and then in red: their halves are orange, so it's the change that counts)
+  // (each screen twice, you in white and then in red, so it's the change that counts; each player's Title Card pinned to
+  // a cool one, the Experimental Lab's purple and the Frozen Lab's blue, so the backdrops never pass for a suit's colour)
   const versus = async (mine, theirs) => {
-    await page.evaluate(([mine, theirs]) => { LFProgress.setSkin(mine); const mk = LFMatchmaking.makeOpponent; LFMatchmaking.makeOpponent = r => Object.assign(mk(r), {skin: theirs}); LFUI.match.preview(); LFMatchmaking.makeOpponent = mk; }, [mine, theirs]);
+    await page.evaluate(([mine, theirs]) => { LFProgress.setSkin(mine); LFProgress.setLook('card', 'frozen'); const mk = LFMatchmaking.makeOpponent; LFMatchmaking.makeOpponent = r => Object.assign(mk(r), {skin: theirs, card: 'lab'}); LFUI.match.preview(); LFMatchmaking.makeOpponent = mk; }, [mine, theirs]);
     await sleep(1600);
     const out = {gold: await share([[0, 0, 1, 0.45], [0, 0.58, 1, 1]], 'gold'), red: await share([[0, 0, 1, 0.45], [0, 0.58, 1, 1]], 'red')};
     if (mine === 'red') await shot(page, 'skins-versus');
@@ -152,12 +153,12 @@ try {
   check('versus: yours below in yours', vR.red[1] > vW.red[1] + 0.04 && Math.abs(vR.red[0] - vW.red[0]) < 0.03 && Math.abs(vR.gold[0] - vW.gold[0]) < 0.03, {white: vW, red: vR});
   const results = async mine => {
     await page.evaluate(mine => {
-      LFProgress.setSkin(mine);
-      const q = LFProgress.pro, opp = Object.assign(LFMatchmaking.makeOpponent(LFProgress.findRequest()), {skin: 'toxic'});
+      LFProgress.setSkin(mine); LFProgress.setLook('card', 'frozen');
+      const q = LFProgress.pro, opp = Object.assign(LFMatchmaking.makeOpponent(LFProgress.findRequest()), {skin: 'toxic', card: 'lab'});
       LFUI.results.show({id: 'test', t: Date.now(), result: 'win', opp, rp: {before: q.rp, after: q.rp + 30, delta: 30}, coins: {earned: 30, promo: 0, after: q.coins + 30}, promoted: [2], reached: [], lab: {before: 1, after: 2}});
     }, mine);
     await sleep(2600);
-    const out = {red: (await share([[0, 0, 1, 0.42]], 'red'))[0], green: (await share([[0, 0.55, 1, 0.75]], 'green'))[0],
+    const out = {red: (await share([[0.4, 0.08, 0.95, 0.45]], 'red'))[0], green: (await share([[0, 0.55, 1, 0.75]], 'green'))[0],   // the winner's robot; the loser's panel
       unl: await page.evaluate(() => [...document.querySelectorAll('#res .unl .u')].map(u => u.textContent.replace(/\s+/g, ' ').trim()))};
     if (mine === 'red') await shot(page, 'skins-results');
     await page.evaluate(() => LFUI.results.close(true));

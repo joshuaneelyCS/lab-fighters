@@ -16,6 +16,7 @@ LFUI.add('dev', (() => {
     on = enabled();
     try { const s = JSON.parse(localStorage.getItem(D().key + '.pick') || 'null'); if (s) pick = Object.assign(pick, s); } catch (err) {}
     if (!on) return;
+    if (pick.px && +pick.px.speed && window.LFPresent) LFPresent.speed = +pick.px.speed;   // the presentation's slow motion, kept
     const b = U.el('<button id="devBtn" type="button" aria-label="Developer tools">DEV</button>');
     document.body.appendChild(b);
     b.addEventListener('click', open);
@@ -24,6 +25,11 @@ LFUI.add('dev', (() => {
   function open() {
     const H = U.H, p = LFProgress.pro;
     const tiers = LF_CONFIG.difficulty.tiers, pers = LFBotSkill.personalities();
+    // the match presentation's choices (js/present.js): '' is the player's own (or the default)
+    const px = pick.px || (pick.px = {});
+    const cards = LFCards.list().map(c => [c.id, c.name]), ins = Object.entries(LFPresent.ENTRANCES).map(([k, e]) => [k, e.name]);
+    const wins = LFAvatar.CELEBRATIONS.map(c => [c.id, c.name]), loses = Object.entries(LFPresent.DEFEATS).map(([k, d]) => [k, d.name]);
+    const pxSel = (k, label, list, noOwn) => `<select data-px="${k}" aria-label="${label}">${noOwn ? '' : `<option value="">${label}: own</option>`}${list.map(([v, n]) => `<option value="${v}"${(px[k] || '') === v ? ' selected' : ''}>${noOwn ? label + ': ' : ''}${n}</option>`).join('')}</select>`;
     const s = U.sheet(`<h2>Developer tools</h2>
       <div class="st" id="devSt"></div>
       <h3>Playtests</h3>
@@ -43,8 +49,11 @@ LFUI.add('dev', (() => {
       <h3>Opponents</h3>
       <div class="r"><select id="devTier" aria-label="Bot difficulty"><option value="">Difficulty: by your RP</option>${tiers.map(([rp, n]) => `<option value="${rp}"${pick.skillRp === rp ? ' selected' : ''}>${n} (${rp} RP)</option>`).join('')}</select>
         <select id="devPers" aria-label="Bot personality"><option value="">Personality: random</option>${pers.map(k => `<option value="${k}"${pick.personality === k ? ' selected' : ''}>${LF_CONFIG.difficulty.personalities[k].label}</option>`).join('')}</select></div>
-      <h3>Versus and celebrations (nothing saved)</h3>
-      <div class="r"><button class="pbtn cyan" data-a="vs">Versus intro</button><button class="pbtn green" data-a="cel:win">Victory</button><button class="pbtn orange" data-a="cel:loss">Defeat</button><button class="pbtn glass" data-a="cel:draw">Draw</button></div>
+      <h3>Match presentation (nothing saved)</h3>
+      <div class="r">${pxSel('youCard', 'Your card', cards)}${pxSel('foeCard', 'Their card', cards)}</div>
+      <div class="r">${pxSel('youIn', 'Your entrance', ins)}${pxSel('foeIn', 'Their entrance', ins)}</div>
+      <div class="r">${pxSel('win', 'Victory', wins)}${pxSel('lose', 'Defeat', loses)}${pxSel('speed', 'Speed', [['1', '1×'], ['0.5', '½×'], ['0.25', '¼×'], ['0.1', '⅒×']], true)}</div>
+      <div class="r"><button class="pbtn cyan" data-a="vs">Versus intro</button><button class="pbtn green" data-a="cel:win">Victory</button><button class="pbtn orange" data-a="cel:loss">Defeat</button><button class="pbtn glass" data-a="cel:draw">Draw</button><button class="pbtn glass" data-a="cel:left">Left early</button><button class="pbtn glass" data-a="cams">Cameras</button></div>
       <h3>Simulate a ranked result</h3>
       <div class="r"><button class="pbtn green" data-a="sim:win">Win</button><button class="pbtn orange" data-a="sim:loss">Loss</button><button class="pbtn glass" data-a="sim:draw">Draw</button></div>`, {cls: 'dev'});
     const st = () => { const q = LFProgress.pro; s.el.querySelector('#devSt').textContent = `RP ${q.rp} · best ${q.best} · lab ${LFLabs.of(q.rp).n} (max ${q.labMax}) · credits ${q.coins} · bucks ${q.bucks} · level ${LFProgress.level().level} (${q.xp} XP, ${LFProgress.maxHp()} health)\nmatches ${q.stats.matches} (${q.stats.wins}W ${q.stats.losses}L ${q.stats.draws}D) · cases ${q.cases.length} · tutorial ${q.tutorial ? 'done' : H.ob.step}\nbot: ${pick.skillRp == null ? LFBotSkill.tierOf(q.rp) : LFBotSkill.tierOf(pick.skillRp)}, ${pick.personality || 'random'}`; };
@@ -52,6 +61,9 @@ LFUI.add('dev', (() => {
     s.el.querySelector('#devLab').value = String(LFLabs.of(p.rp).n);
     s.el.querySelector('#devTier').addEventListener('change', e => { pick.skillRp = e.target.value === '' ? null : +e.target.value; keep(); st(); });
     s.el.querySelector('#devPers').addEventListener('change', e => { pick.personality = e.target.value || null; keep(); st(); });
+    s.el.querySelectorAll('[data-px]').forEach(e => e.addEventListener('change', () => { px[e.dataset.px] = e.value; keep(); if (e.dataset.px === 'speed') LFPresent.speed = +e.value || 1; }));
+    // each player's presentation for a preview: the choices above over their own
+    const who = (card, entrance, extra) => Object.assign({}, card ? {card} : {}, entrance ? {entrance} : {}, extra);
     // the modular arena (js/arena-kit.js): on or off, which arena is home, how fine it is drawn (made in arena-editor/)
     const home = LFArenaKit.home(), sel = s.el.querySelector('#devArena');
     sel.value = LFArenaKit.library().some(c => c.id === home.id) ? 'lib:' + home.id : 'theme:' + home.theme;
@@ -76,12 +88,15 @@ LFUI.add('dev', (() => {
       else if (a === 'cards') H.dev.unlockCards();
       else if (a === 'xp') { const lv0 = LFProgress.level().level; LFProgress.dev.addXp(50); LFUI.level.gained(50, lv0); }
       else if (a.startsWith('case:')) LFProgress.grantCase(a.slice(5), 'dev');
-      else if (a === 'vs') { s.close(); setTimeout(() => LFUI.match.preview(), 220); return; }
-      else if (a.startsWith('cel:')) {   // the results screen as after a match, with nothing changed
+      else if (a === 'vs') { s.close(); setTimeout(() => LFUI.match.preview({you: who(px.youCard, px.youIn), foe: who(px.foeCard, px.foeIn)}), 220); return; }
+      else if (a === 'cams') { s.close(); LFPresent.viewer({card: px.youCard || (LFProgress.pro.look || {}).card || 'furnace', move: px.win || 'flex'}); return; }
+      else if (a.startsWith('cel:')) {   // the results screen as after a match, with nothing changed (sample rewards, your balance as it is)
         s.close();
-        const q = LFProgress.pro, n = LFLabs.of(q.rp).n;
-        LFUI.results.show({id: 'preview', t: Date.now(), result: a.slice(4), abandoned: false, opp: LFMatchmaking.makeOpponent(LFProgress.findRequest()),
-          rp: {before: q.rp, after: q.rp, delta: 0}, coins: {earned: 0, promo: 0, after: q.coins}, promoted: [], reached: [], lab: {before: n, after: n}});
+        const q = LFProgress.pro, n = LFLabs.of(q.rp).n, k = a.slice(4), res = k === 'left' ? 'loss' : k, d = res === 'win' ? 30 : res === 'loss' ? -15 : 0, c = res === 'win' ? 30 : res === 'loss' ? 10 : 15;
+        const won = res === 'win', v = px.win ? {victory: px.win} : {}, l = px.lose ? {defeat: px.lose} : {};
+        LFUI.results.show({id: 'preview', t: Date.now(), result: res, abandoned: k === 'left', opp: LFMatchmaking.makeOpponent(LFProgress.findRequest()),
+          rp: {before: q.rp, after: q.rp, delta: d}, coins: {earned: c, promo: 0, after: q.coins}, promoted: [], reached: [], lab: {before: n, after: n}},
+          {you: who(px.youCard, '', won ? v : l), foe: who(px.foeCard, '', won ? l : v)});
         return;
       }
       else if (a.startsWith('sim:')) {

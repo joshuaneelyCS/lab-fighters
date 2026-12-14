@@ -1,4 +1,4 @@
-// Lab Fighters matchmaking: a Cloudflare Worker in front of one Durable Object, the lobby, which holds every open
+// Bad Chemistry matchmaking: a Cloudflare Worker in front of one Durable Object, the lobby, which holds every open
 // game's WebSocket. Phones that tap Battle at about the same time are paired; from then on the lobby only relays what
 // each phone publishes (its "presence": the host's whole duel, or the guest's casts) to the other. The game itself runs
 // on the host's phone, as in a link duel (index.html, "live duels"). Nobody else searching: the game plays a bot.
@@ -8,7 +8,7 @@
 //
 // Protocol (JSON text frames; "ping" gets "pong" without waking the lobby):
 //   phone -> lobby  {t:'hi', cid, proto, mid?, side?}   who it is (a random id kept on the phone); mid/side: back into a match after a drop
-//                   {t:'find', prof}                    look for an opponent: prof {name, icon, rp, lab, levels, deck, cele, skin}
+//                   {t:'find', prof}                    look for an opponent: prof {name, icon, rp, lab, levels, deck, cele, skin, card, entrance}
 //                   {t:'cancel'}                        stop looking (answered 'cancelled', or 'match' if one was already made)
 //                   {t:'p', p}                          during a match: its presence, passed to the other phone as it is
 //                                                       (the duel, and while a round gets ready the host's arena: index.html, "home and away")
@@ -76,7 +76,7 @@ export default {
       return lobby().fetch(new Request(req, {headers: h}));
     }
     if (url.pathname === '/stat') return lobby().fetch(new Request(url.origin + '/stat'));
-    return new Response('Lab Fighters matchmaking. Games connect a WebSocket to /ws.\n', {headers: {'content-type': 'text/plain; charset=utf-8', ...CORS}});
+    return new Response('Bad Chemistry matchmaking. Games connect a WebSocket to /ws.\n', {headers: {'content-type': 'text/plain; charset=utf-8', ...CORS}});
   }
 };
 
@@ -90,7 +90,9 @@ function profile(p) {               // what a phone may say about its player, an
   if (p.deck && typeof p.deck === 'object') for (const [k, v] of Object.entries(p.deck).slice(0, 16)) if (/^[a-z]{1,12}$/.test(k)) deck[k] = !!v;
   return {name: clean(p.name) || 'Researcher', icon: /^[a-z0-9_-]{1,24}$/i.test(String(p.icon || '')) ? String(p.icon) : '', rp: int(p.rp, 0, 99999, 0), lab: int(p.lab, 1, 99, 1), levels, deck,
     cele: /^[a-z]{1,16}$/.test(String(p.cele || '')) ? String(p.cele) : '',
-    skin: /^[a-z]{1,16}$/.test(String(p.skin || '')) ? String(p.skin) : ''};
+    skin: /^[a-z]{1,16}$/.test(String(p.skin || '')) ? String(p.skin) : '',
+    card: /^[a-z0-9-]{1,24}$/.test(String(p.card || '')) ? String(p.card) : '',          // their Title Card and entrance on the
+    entrance: /^[a-z0-9-]{1,24}$/.test(String(p.entrance || '')) ? String(p.entrance) : ''};   // versus screen (js/present.js)
 }
 const isCode = c => typeof c === 'string' && /^[2-9A-HJ-NP-Z]{8}$/.test(c);
 const idle = a => { a.st = 'idle'; delete a.mid; delete a.side; delete a.prof; return a; };   // out of a match, keeping who it is
