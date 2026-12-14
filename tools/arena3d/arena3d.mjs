@@ -21,6 +21,7 @@
 //                                       blast: [x, y, z up, how bright, how far it reaches] or null: a bomb going off, its light on the models round it,
 //                                       still: true when the camera stands still (a battle): a modular room's still parts are drawn once (SNAP)}
 //   LFArena3D.lightMask(img)          the map of the sunny patches on the board's floor (white in full sun), once for each room
+//   LFArena3D.lab                     the lab's customizing screen: the room seen through a camera the player moves (showroom.mjs)
 //   thing: {key (anything, the same object each frame), m: model name, x, y, z, yaw (radians, clockwise seen from above, 0 = facing
 //           up the board), pitch (its front tipped up), roll (leaning to its right), s: scale (board units per model unit) or
 //           sc: [sx, sy, sz] (across, up, front to back), pose: the rig's own (the cannon's: build, its parts as it builds itself up,
@@ -39,8 +40,8 @@
 //   skeleton and look, once LFArena3D.figure has it): x, y where it stands, z how high (the dais's top), yaw (0: facing up the
 //   board), s: board units per robot unit (it is 50 tall), bones: LFAvatar.bones(pose), glow (its visor), tint: [r, g, b] its
 //   visor's colour or null, suit: {col, fin} or null (LFAvatar.suit), rim: [r, g, b] the light round its edge, flash 0-1.
-//   The DJ in the top right corner (index.html places him): a djdesk (his booth: x, y, yaw, s as the bot's, sec, b, k, e, sc, col, wing: see MADE.djdesk), a speaker
-//   (x, y, yaw, s, k, col) and phones (the headphones on a bot: its x, y, z, yaw, s and bones, head: its head bone's index, col, k).
+//   The DJ in the top right corner (index.html places him): a djdesk (his booth: x, y, yaw, s as the bot's, sec, b, k, e, sc, col, wing, fin: see MADE.djdesk), a speaker
+//   (x, y, yaw, s, k, col, fin) and phones (the headphones on a bot: its x, y, z, yaw, s and bones, head: its head bone's index, col, k).
 import {
   WebGLRenderer, Scene, Camera, Object3D, Box3, Mesh, PlaneGeometry, MeshBasicMaterial, ShadowMaterial, CanvasTexture,
   SpotLight, PointLight, HemisphereLight, PMREMGenerator, DataTexture, Texture, Vector2, NoColorSpace, Matrix4, Vector3, Quaternion, Color, SRGBColorSpace, LinearFilter,
@@ -55,6 +56,7 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { makeFx } from './fx.mjs';
 import { LIT, SUNLIT, WORLD_VERT, lit, litAll, aimCamera, RIG } from './look.mjs';
 import { makeRoom, applyLighting } from './room.mjs';
+import { makeShowroom } from './showroom.mjs';
 
 // The window's light and its sunny patches (LIT, lit), the colour after toning (POP) and the battle camera (aimCamera) live in
 // look.mjs, shared with the arena editor so both see an arena alike.
@@ -114,6 +116,9 @@ function build() {
   ROOM.group.visible = false; ROOM.bake.visible = false;   // (the playfield's floor is drawn into the floor's picture, never live: roomBake)
   scene.add(ROOM.group);
 }
+// The lab's customizing screen (showroom.mjs): the same renderer, scene, room and light, seen through a camera the player moves.
+// While it is open the battle draws nothing (it owns the canvas); closing it hands the canvas back.
+const LAB = makeShowroom({ R: () => R, scene, eye, room: () => ROOM, draw: f => draw(f), set: (spec, o) => roomSet(spec, o), floor: () => floor, shade: () => shade, sunTarget: () => sun && sun.target });
 
 function b64(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
 
@@ -856,7 +861,8 @@ MADE.gate = {
 };
 // ---------------------------------------------------------------- each player's platform, and the robot on it
 // The dais: a low round steel platform with a glowing ring round its top and a fainter one inside it (a target), and lamps
-// round its foot, all in that player's colour. Made DAIS_R across its radius and DAIS_H high; scaled by s.
+// round its foot, all in that player's colour. Made DAIS_R across its radius and DAIS_H high; scaled by s. fin: its finish in the
+// modular arena (js/arena-kit.js PLATFORMS: {skirt, deck, metal, rough}), or none for the steel it was made in.
 const DAIS_R = 20, DAIS_H = 5;
 MADE.dais = {
   make() {
@@ -875,12 +881,19 @@ MADE.dais = {
     }
     for (const o of [skirt, top]) { o.castShadow = o.receiveShadow = true; grp.add(o); }
     grp.add(ring, inner, ...lamps);
-    grp.userData = { glow, soft };
+    grp.userData = { glow, soft, steel, deck, made: { skirt: steel.color.clone(), deck: deck.color.clone(), sm: steel.metalness, sr: steel.roughness, dm: deck.metalness, dr: deck.roughness }, fin: null };
     return grp;
   },
   pose(I, t) {
     I.hold.position.set(t.x, t.z || 0, t.y); I.hold.rotation.set(0, 0, 0); I.hold.scale.setScalar(t.s || 1);
-    const U = I.root.userData, c = t.col || [1, 1, 1], f = t.flash || 0;
+    const U = I.root.userData, c = t.col || [1, 1, 1], f = t.flash || 0, fin = t.fin || null, fk = fin ? fin.id || JSON.stringify(fin) : '';
+    if (U.fin !== fk) {               // its finish, set only when it changes
+      U.fin = fk; const M = U.made;
+      if (fin) {
+        U.steel.color.setStyle(fin.skirt, SRGBColorSpace); U.deck.color.setStyle(fin.deck, SRGBColorSpace);
+        U.steel.metalness = fin.metal; U.steel.roughness = fin.rough; U.deck.metalness = fin.metal * 0.8; U.deck.roughness = fin.rough;
+      } else { U.steel.color.copy(M.skirt); U.deck.color.copy(M.deck); U.steel.metalness = M.sm; U.steel.roughness = M.sr; U.deck.metalness = M.dm; U.deck.roughness = M.dr; }
+    }
     U.glow.color.setRGB(c[0], c[1], c[2], SRGBColorSpace).lerp(_c.setRGB(1, 1, 1), f * 0.7).multiplyScalar(1 + f);
     U.soft.color.setRGB(c[0], c[1], c[2], SRGBColorSpace); U.soft.opacity = 0.45 + 0.5 * f;
   },
@@ -984,6 +997,20 @@ function label() {                     // a record's label: white (the song's co
     g.beginPath(); g.arc(c, c, c * 0.12, 0, Math.PI * 2); g.fill();
   }));
 }
+// a finish over a model's own materials (t.fin from the lab's DJ booth and speakers: LFArenaKit's booths, {id, body, plate, trim,
+// metal, rough}), set only when it changes; null puts its own back. mats: {body, plate, trim} -> the materials painted with each
+function finish(U, fin, mats) {
+  const fk = fin ? fin.id || JSON.stringify(fin) : '';
+  if (U.fin === fk) return;
+  U.fin = fk;
+  if (!U.made) { U.made = {}; for (const [k, m] of Object.entries(mats)) if (m) U.made[k] = { c: m.color.clone(), m: m.metalness, r: m.roughness }; }
+  for (const [k, m] of Object.entries(mats)) {
+    if (!m) continue;
+    const o = U.made[k];
+    if (fin && fin[k]) { m.color.setStyle(fin[k], SRGBColorSpace); m.metalness = k === 'trim' ? Math.max(0.6, fin.metal) : fin.metal; m.roughness = k === 'trim' ? Math.min(0.32, fin.rough) : fin.rough; }
+    else { m.color.copy(o.c); m.metalness = o.m; m.roughness = o.r; }
+  }
+}
 MADE.djdesk = {
   make() {
     const grp = new Group(), D = DESK, U = { recs: [], eq: [], led: [], neon: [] };
@@ -1050,13 +1077,14 @@ MADE.djdesk = {
     const glass = new MeshStandardMaterial({ color: srgb(0.45, 1, 0.2), emissive: srgb(0.35, 1, 0.1), emissiveIntensity: 0.6, transparent: true, opacity: 0.82, roughness: 0.08, metalness: 0 });
     U.flask = add(new Mesh(new CylinderGeometry(0.9, 3, 5, 16), glass), -D.w / 2 + 3.2, D.top + 2.5, -3.2, false);   // a glowing flask on the corner: it's a lab
     add(new Mesh(new CylinderGeometry(0.85, 0.9, 2.4, 12), glass), -D.w / 2 + 3.2, D.top + 6.2, -3.2, false);
-    Object.assign(U, { neon, glass });
+    Object.assign(U, { neon, glass, body, plate, steel, fin: '' });
     grp.userData = U;
     return grp;
   },
   pose(I, t) {
     I.hold.position.set(t.x, 0, t.y); I.hold.rotation.set(0, -(t.yaw || 0) + Math.PI, 0); I.hold.scale.setScalar(t.s || 1);
     const U = I.root.userData, k = t.k || 0, e = t.e == null ? 0.7 : t.e, b = t.b || 0, c = t.col || [1, 0.25, 0.8];
+    finish(U, t.fin || null, { body: U.body, plate: U.plate, trim: U.steel });
     U.recs.forEach((r, i) => { r.rotation.y = -(t.sec || 0) * 3.49 + (i ? 0.9 : 0) + (i === 1 ? t.sc || 0 : 0); });   // 33⅓ turns a minute; the scratched one pushed to and fro
     U.eq.forEach((m, i) => { const v = Math.max(0.08, Math.min(1, e * (0.62 + 0.38 * Math.sin(b * 3.1 + i * 1.9)) + k * 0.35 - Math.abs(i - 3) * 0.05)); m.scale.y = 1 + v * 9; m.position.y = 2.4 + m.scale.y / 2; });
     const lv = Math.min(1, e * 0.75 + k * 0.4);
@@ -1095,7 +1123,7 @@ MADE.speaker = {
       return g;
     };
     driver(14, 8.4, true); driver(33.5, 3.4, false);
-    U.ring = ring;
+    Object.assign(U, { ring, cab, trim, fin: '' });
     const lr = new Mesh(new TorusGeometry(10.4, 0.45, 6, 40), ring); lr.position.set(0, 14, D / 2 + 0.3); grp.add(lr);
     const top = new Mesh(new BoxGeometry(W - 3, 0.7, 0.5), ring); top.position.set(0, Hc - 2, D / 2 + 0.26); grp.add(top);
     grp.userData = U;
@@ -1104,6 +1132,7 @@ MADE.speaker = {
   pose(I, t) {
     I.hold.position.set(t.x, 0, t.y); I.hold.rotation.set(0, -(t.yaw || 0) + Math.PI, 0); I.hold.scale.setScalar(t.s || 1);
     const U = I.root.userData, k = t.k || 0;
+    finish(U, t.fin || null, { body: U.cab, trim: U.trim });
     U.pump.position.z = k * 1.6;     // the cone out on the kick
     neonCol(U.ring, t.col || [0.25, 0.95, 1], 0.35 + 1.25 * k);
   },
@@ -1628,10 +1657,11 @@ function roomInfo() {
 
 function draw(f) {
   if (!ready) return false;
+  if (LAB.isOpen() && !f.lab) return false;   // (the customizing screen has the canvas)
   const [w, h] = f.px;
   const cvs = R.domElement;
   if (cvs.width !== w || cvs.height !== h) R.setSize(w, h, false);
-  aim(f.cam);
+  if (f.aim) f.aim(eye); else aim(f.cam);
   if (f.light) { const l = f.light; LIT.lamp.value.set(l.lamp[0], l.lamp[2], l.lamp[1]); LIT.board.value.set(l.board[0], l.board[1]); }
   if (roomOn && f.light) { const b = f.light.board; if (Math.abs(ROOM.H - b[1]) > 0.01) ROOM.resize(b[1]); }
   lamp(roomOn && f.light ? roomRect(f.light.board[0], f.light.board[1]) : f.floor);
@@ -1763,7 +1793,7 @@ function info() {
     things: [...live.values()].map(I => I.name), fx: fxLast, fxHalf: FX ? FX.half : null, club: club.on ? club.spots.map(L => +L.intensity.toFixed(2)) : null, room: roomInfo() };   // (club: the stage lights' brightness, when they're on)
 }
 
-window.LFArena3D = { start, add, draw, project, info, size, tip, has, lightMask, parts, legs, portrait, rig: k => rigs[k] || null, cannonParts: CANNON_PARTS, figure, fx: true,
+window.LFArena3D = { start, add, draw, project, info, size, tip, has, lightMask, parts, legs, portrait, rig: k => rigs[k] || null, cannonParts: CANNON_PARTS, figure, fx: true, lab: LAB,
   room: { set: roomSet, show: roomShow, clear: roomClear, bake: roomBake, info: roomInfo, get on() { return roomOn; }, get built() { return !!(ROOM && ROOM.spec); }, get dbg() { return { ROOM, scene, hemi, sun, R, LIT }; } }, get ready() { return ready; }, get error() { return err; },
   get sunK() { return LIT.k.value; }, set sunK(k) { LIT.k.value = k; },   // how much the sunny patches brighten what's in them (0: not at all; the tests turn it off)
   set shadows(on) { if (sun) sun.castShadow = !!on; }, get shadows() { return !!(sun && sun.castShadow); },   // shadows: off only to test them

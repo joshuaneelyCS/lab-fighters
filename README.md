@@ -50,6 +50,40 @@ Battles can be fought in a room built in 3D from parts instead of the painted la
 - **Online (home and away):** when a duel's first round gets ready, the host puts its arena in its presence, short (`LFArenaKit.wire`: only what differs from its theme). The guest builds it for the duel and says so, and the host takes it out again. The guest checks it again on arrival: anything wrong in it, or that its copy of the game doesn't have, is left out. The guest's own arena setting is untouched, and it is back in its own room after the duel. Duel protocol 3 (`PROTO` in `js/net/online.js` and `server/src/index.js`).
 - **Tests:** `node tests/modular-arena.test.mjs` (the rules, the import tools, a battle in it), `node tests/arena-editor.test.mjs`, and `node tests/arena-online.test.mjs` (two phones duelling in the host's arena; needs `npm run server:dev`).
 
+### Customize Lab (players)
+
+**My Lab** on Home opens the player's own lab in 3D. It changes only what a match shows. It is built on the modular arena, not on the editor: the same catalogue, rules and renderer, and the same 3D canvas as battles (the battle stops drawing while it is open).
+
+- **Screen:** `js/ui/customize.js` and `css/customize.css`.
+  - Drag to orbit, two fingers to pan and pinch. The eye button shows the lab through the battle's own camera.
+  - The drawer has five tabs, each for something you see in a match:
+    - **Floor:** the floor and its lines.
+    - **Walls:** the railing and the edge round the board.
+    - **Top:** the DJ booth's and the speakers' finishes.
+    - **Lights:** the mood and the lamps' colour.
+    - **Setting:** where the arena is: Underground Lab, Night Shift, Toxic Lab, Rooftop, Crystal Cave, Mansion, Lava Lake.
+  - A tap puts an item on. A setting puts on the room round the arena (its ground and walls), its light and its platforms together.
+  - Undo and redo. Nothing changes until SAVE, and leaving with changes asks first.
+  - Props, decals and signs aren't on this screen (a match hardly shows them). The theme's stay as they are.
+- **The 3D view:** `tools/arena3d/showroom.mjs` (`LFArena3D.lab`) has the orbit camera and the floor and wall pictures.
+- **What it builds:** settings and the booth finishes are data in `js/arena-kit.js`:
+  - `CATALOG.settings`: each is `{deck, walls, lighting, platform}`.
+  - `CATALOG.booths`: each finish is body, plate and trim colours plus metal and rough.
+  - The config's `top: {dj, speakers}` holds the finishes. A config without it gets its theme's, so older saved labs still read.
+  - The ground and wall textures (rock, lava, concrete, marble, parquet, wainscot) are drawn once in `tools/arena3d/room.mjs` `paintFloor`. The lava glows and breathes through its emissive map, with no per-frame texture upload. In a battle its deck is drawn live, outside the room's still picture.
+  - The DJ booth and speakers take their finish in `tools/arena3d/arena3d.mjs` (`finish()`).
+- **Inventory:** `js/core/cosmetics.js` (`LFCosmetics`) is made from the arena kit's catalogue.
+  - Each item has an id (`part:ref`, e.g. `setting:lava`, `dj:gold`), name, short description, tab, rarity, picture, asset and unlock rule.
+  - Price is null for now.
+  - Ownership is kept in the save (`pro.cosmetics`): the Classic Lab's items are everyone's. `LFCosmetics.grant(id, source)` is for shop, case, achievement, season and level rewards later.
+  - **For now every item is unlocked for testing:** `LF_CONFIG.lab.devUnlockAll`. Set it to false to get real ownership.
+- **The lab:** `js/core/mylab.js` (`LFMyLab`) holds the draft (undo and redo) and saves it.
+  - Locked items never reach the lab you fight in.
+  - The saved lab is the arena kit's home arena, so battles and duels use it. In a live duel the other player is sent the top's finishes only when they differ from the theme's.
+  - Saving turns the modular arena on for battles (`LF_CONFIG.lab.inBattle`), and DEV can still turn it off.
+  - `LFMyLab.snapshot()` and `restore()` carry the lab and what you own in one versioned document, for an account to keep later.
+- **Tests:** `node tests/customize-lab.test.mjs`.
+
 ## The versus and results screens
 
 - Before a ranked match, a comic-book versus screen. After it, a victory / defeat screen: the winner zooms in to a freeze-frame, the loser acts out a defeat, then the rewards count in.

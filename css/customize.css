@@ -1,0 +1,105 @@
+/* Customize Lab (js/ui/customize.js): your lab in 3D over everything, glass bars over it in the lab-at-night look (css/look.css):
+   outlined, a light top edge, a hard shadow; the drawer of items at the bottom, made for a thumb on a tall phone. */
+.ml{--ol:#04141b;--cy:#5fe7ff;--gl:linear-gradient(#ffffff2b,#ffffff0d);--glsh:inset 0 0 0 1.5px #ffffff4d,inset 0 1px 0 #ffffff66,0 0 0 2px #04141bb3,0 4px 0 1px #04141b99,0 10px 22px #0007;
+  --txo:0 2px 0 var(--ol),1px 0 0 var(--ol),-1px 0 0 var(--ol),0 1px 0 var(--ol),0 -1px 0 var(--ol),1px 1px 0 var(--ol),-1px 1px 0 var(--ol);
+  position:fixed;inset:0;z-index:60;overflow:hidden;background:#06141b;color:#fff;font:600 15px/1.2 Barlow,system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.ml[hidden]{display:none}
+.ml button{margin:0;border:0;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.ml-view{position:absolute;inset:0;touch-action:none}
+.ml-view canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.mi{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* coming in: the veil lifts as the camera swoops down into the lab; the bars slide in after it */
+.ml-veil{position:absolute;inset:0;z-index:9;display:grid;place-items:center;pointer-events:none;background:radial-gradient(120% 70% at 50% 40%,#0f3a49 0,#06141b 70%);opacity:1;transition:opacity .55s ease-out .1s}
+.ml.on .ml-veil{opacity:0}
+.ml.out .ml-veil{opacity:1;transition:opacity .2s ease-in}
+.ml.in:not(.on) .ml-veil{animation:mlVeil .25s ease-out}
+@keyframes mlVeil{from{opacity:0}}
+.ml-spin{width:46px;height:46px;border-radius:50%;border:4px solid #5fe7ff33;border-top-color:var(--cy);opacity:0;animation:mlSpin .8s linear infinite}
+.ml.loading .ml-spin{opacity:1;transition:opacity .2s .25s}
+@keyframes mlSpin{to{transform:rotate(1turn)}}
+.ml-top,.ml-side,.ml-dr{transition:transform .45s cubic-bezier(.2,.9,.25,1),opacity .3s ease-out}
+.ml:not(.on) .ml-top{transform:translateY(-120%);opacity:0}
+.ml:not(.on) .ml-side{transform:translateX(130%);opacity:0}
+.ml:not(.on) .ml-dr{transform:translateY(105%)}
+.ml.on .ml-top{transition-delay:.25s}.ml.on .ml-side{transition-delay:.35s}.ml.on .ml-dr{transition-delay:.3s}
+
+/* the round glass buttons */
+.ml-b{display:grid;place-items:center;width:46px;height:46px;border-radius:15px;background:var(--gl);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);box-shadow:var(--glsh);color:#fff;transition:transform .12s}
+.ml-b:active:not(:disabled){transform:translateY(2px)}
+.ml-b:disabled{opacity:.38}
+.ml-b .mi{filter:drop-shadow(0 1.5px 0 #04141bcc)}
+
+/* the top bar: close, MY LAB, SAVE */
+.ml-top{position:absolute;z-index:4;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left));background:linear-gradient(#06141bcc,#06141b00)}
+.ml-title{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:center;height:46px;overflow:hidden;white-space:nowrap;font:800 22px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;text-shadow:var(--txo)}
+.ml-save{flex:none;min-width:112px;min-height:46px;height:46px;padding:0 14px;border-radius:15px;font-size:20px;gap:5px}
+.ml-save .mi{width:19px;height:19px;stroke-width:3}
+.ml-save.saved{filter:saturate(.35) brightness(.92)}
+.ml-save.dirty{animation:mlGlow 1.6s ease-in-out infinite}
+@keyframes mlGlow{50%{box-shadow:0 0 0 2.5px var(--ol),inset 0 -4px 0 #0e5f28,0 5px 0 2px #04141bcc,0 0 22px 4px #3ccb6c99}}
+.ml-save.ml-pop,.ml-card.ml-pop{animation:mlPop .42s cubic-bezier(.2,1.6,.4,1)}
+@keyframes mlPop{40%{transform:scale(1.12)}}
+
+/* the right side: battle view, recenter */
+.ml-side{position:absolute;z-index:4;right:max(12px,env(safe-area-inset-right));top:calc(max(12px,env(safe-area-inset-top)) + 62px);display:grid;gap:10px}
+.ml-side.ml-left{right:auto;left:max(12px,env(safe-area-inset-left))}
+.ml:not(.on) .ml-side.ml-left{transform:translateX(-130%)}
+.ml.battle .ml-top,.ml.battle .ml-side,.ml.battle .ml-dr,.ml.battle .ml-tip{transform:translateY(-140%);opacity:0;pointer-events:none}
+.ml.battle .ml-dr{transform:translateY(110%)}
+.ml-bv{position:absolute;z-index:5;left:0;right:0;top:max(12px,env(safe-area-inset-top));display:flex;align-items:center;justify-content:center;pointer-events:none;animation:mlDrop .35s cubic-bezier(.2,.9,.25,1)}
+.ml-bv[hidden]{display:none}
+.ml-bv .ml-b{position:absolute;left:max(12px,env(safe-area-inset-left));pointer-events:auto}
+.ml-bvt{padding:7px 14px;border-radius:99px;background:#04141bb3;box-shadow:inset 0 0 0 1.5px #5fe7ff66;font:800 16px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.12em;color:var(--cy)}
+@keyframes mlDrop{from{transform:translateY(-30px);opacity:0}}
+
+/* a word about what you tapped, over the drawer */
+.ml-tip{position:absolute;z-index:3;left:50%;bottom:calc(var(--drh,226px) + 14px);display:grid;justify-items:center;gap:3px;width:max-content;max-width:min(380px,calc(100% - 28px));padding:9px 14px 10px;border-radius:16px;background:#04141bd9;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 0 0 1.5px #ffffff2e,0 8px 20px #0008;text-align:center;opacity:0;transform:translate(-50%,8px) scale(.96);transition:opacity .18s,transform .22s cubic-bezier(.2,.9,.25,1);pointer-events:none}
+.ml-tip.on{opacity:1;transform:translate(-50%,0)}
+.ml-tip b{font:800 20px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.02em;text-shadow:var(--txo)}
+.ml-tip span{font:500 14px/1.25 Barlow,system-ui,sans-serif;color:#cfeaf2}
+.ml-tip em{font:700 11px/1 Barlow,system-ui,sans-serif;font-style:normal;letter-spacing:.08em;text-transform:uppercase;color:#ffd56a}
+.ml-tip .ml-no{font:800 18px/1 'Barlow Condensed',system-ui,sans-serif;color:#ff8a96;letter-spacing:.02em}
+.ml-rar{font:800 11px/1 Barlow,system-ui,sans-serif;font-style:normal;letter-spacing:.12em;text-transform:uppercase;color:var(--rc)}
+
+/* the drawer: category tabs, then the items in a row you swipe along */
+.ml-dr{position:absolute;z-index:3;left:0;right:0;bottom:0;padding:8px 0 max(10px,env(safe-area-inset-bottom));border-radius:26px 26px 0 0;background:linear-gradient(#103240f2,#071a23fb 40%);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 0 0 2px #04141b,inset 0 1.5px 0 #7fe9ff59,0 -12px 30px #0009}
+.ml-tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 12px 6px;scrollbar-width:none;scroll-snap-type:x proximity}
+.ml-tabs::-webkit-scrollbar,.ml-items::-webkit-scrollbar{display:none}
+.ml-tab{flex:none;display:grid;justify-items:center;gap:3px;min-width:64px;padding:7px 9px 6px;border-radius:14px;background:#ffffff0d;box-shadow:inset 0 0 0 1.5px #ffffff1f;color:#a3d4e1;scroll-snap-align:start;transition:background .15s,color .15s,box-shadow .15s}
+.ml-tab .mi{width:24px;height:24px}
+.ml-tab i{font:800 11.5px/1 'Barlow Condensed',system-ui,sans-serif;font-style:normal;letter-spacing:.06em;text-transform:uppercase}
+.ml-tab.on{background:linear-gradient(#5fe7ff40,#5fe7ff14);box-shadow:inset 0 0 0 2px var(--cy),0 0 14px #5fe7ff4d;color:#fff}
+.ml-tab.on .mi{filter:drop-shadow(0 0 6px #5fe7ffaa)}
+.ml-head{display:flex;align-items:center;gap:10px;padding:2px 16px 6px}
+.ml-cn{font:800 17px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;text-shadow:var(--txo)}
+.ml-items{display:flex;gap:14px;overflow-x:auto;overscroll-behavior-x:contain;padding:4px 14px 4px;scroll-padding:0 14px;min-height:114px;scrollbar-width:none}
+.ml-g{flex:none;display:flex;align-items:stretch;gap:7px}
+.ml-gl{writing-mode:vertical-rl;transform:rotate(180deg);align-self:center;font:800 11px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6fb6c8}
+.ml-gi{display:flex;gap:8px}
+.ml-none{margin:auto;color:#a3d4e1}
+
+/* an item: its picture in a frame of its rarity's colour, its name; what's on, locked, new */
+.ml-card{position:relative;flex:none;display:grid;grid-template-rows:70px 1fr;width:86px;padding:0;border-radius:15px;background:linear-gradient(#173845,#0c222c);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--rc) 60%,transparent),0 0 0 2px #04141b,0 3px 0 2px #04141b99;overflow:hidden;transition:transform .12s,box-shadow .15s}
+.ml-card:active{transform:translateY(2px) scale(.98)}
+.ml-th{display:grid;place-items:center;background:radial-gradient(90% 80% at 50% 30%,color-mix(in srgb,var(--rc) 30%,#1d4554),#0c222c 80%)}
+.ml-th img{width:100%;height:100%;object-fit:cover;display:block}
+.r-common .ml-th img,.r-rare .ml-th img,.r-epic .ml-th img,.r-legendary .ml-th img{image-rendering:auto}
+.ml-ph{width:34px;height:34px;border-radius:50%;border:3px solid #ffffff1f;border-top-color:#ffffff66;animation:mlSpin 1s linear infinite}
+.ml-nm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;height:32px;padding:4px 4px 0;font:800 13px/1.05 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.02em;text-align:center;overflow:hidden;background:linear-gradient(color-mix(in srgb,var(--rc) 26%,#0c222c),#0a1d26);border-top:2px solid color-mix(in srgb,var(--rc) 70%,transparent);text-shadow:0 1.5px 0 #04141b}
+.ml-card.r-legendary{box-shadow:inset 0 0 0 2px var(--rc),0 0 0 2px #04141b,0 3px 0 2px #04141b99,0 0 14px color-mix(in srgb,var(--rc) 45%,transparent)}
+.ml-card.on{box-shadow:inset 0 0 0 3px #fff,0 0 0 2px #04141b,0 3px 0 2px #04141b99,0 0 16px #5fe7ffaa}
+.ml-on{position:absolute;top:4px;right:4px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:linear-gradient(#8ef0a4,#1fa64e);box-shadow:0 0 0 2px #04141b}
+.ml-on .mi{width:14px;height:14px;stroke-width:3.4}
+.ml-lk{position:absolute;inset:0 0 auto 0;height:70px;display:grid;place-items:center;background:#04141b99}
+.ml-lk .mi{width:26px;height:26px}
+.ml-card.locked .ml-th img{filter:grayscale(1) brightness(.6)}
+.ml-new{position:absolute;top:5px;left:5px;padding:2px 5px;border-radius:6px;background:#ff3b52;font:800 10px/1 Barlow,system-ui,sans-serif;font-style:normal;letter-spacing:.08em;box-shadow:0 0 0 1.5px #04141b}
+
+/* Home's way in: a glass tile under the resource tubes, left */
+.hub-lab{justify-self:start;display:grid;justify-items:center;gap:4px;width:74px;margin-top:6px;padding:9px 0 8px;border-radius:18px;background:linear-gradient(#5fe7ff2e,#0b2a3666);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 0 0 1.5px #8ff3ff73,inset 0 1px 0 #ffffff80,0 0 0 2px #04141bb3,0 4px 0 1px #04141b99,0 10px 22px #0007,0 0 18px #5fe7ff33;animation:hubLab 3.2s ease-in-out infinite}
+.hub-lab:active{transform:translateY(2px)}
+.hub-lab svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px #5fe7ffaa) drop-shadow(0 1.5px 0 #04141b)}
+.hub-lab span{font:800 12px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;text-shadow:0 1.5px 0 #04141b,1px 0 0 #04141b,-1px 0 0 #04141b}
+@keyframes hubLab{50%{box-shadow:inset 0 0 0 1.5px #8ff3ffb3,inset 0 1px 0 #ffffff80,0 0 0 2px #04141bb3,0 4px 0 1px #04141b99,0 10px 22px #0007,0 0 26px #5fe7ff66}}
+@media (prefers-reduced-motion:reduce){.hub-lab,.ml-save.dirty{animation:none}}

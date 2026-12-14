@@ -30,7 +30,7 @@ const ADDB = { blending: CustomBlending, blendEquation: AddEquation, blendSrc: O
 const srgb = h => new Color().setStyle(h || '#ffffff', SRGBColorSpace);
 const lin = h => { const c = srgb(h); return [c.r, c.g, c.b]; };
 function rng(seed) { let s = (seed >>> 0) || 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
-const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
+export const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
 const cvs = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 function mix(a, b, k) { const A = srgb(a), B = srgb(b); return '#' + A.lerp(B, k).getHexString(SRGBColorSpace); }
 
@@ -52,8 +52,11 @@ function grain(g, n, k, seed) {         // fine speckle over a picture, k strong
   g.putImageData(im, 0, 0);
 }
 // A floor's picture over one repeat (rep board units square), and its height (for the normal map): 'tiles' (lab tiles, two by two to
-// a panel), 'tread' (diamond plate), 'hex' (hexagons), 'panels' (big deck panels), 'wall' (wall panels). mode: 'col' or 'h'.
-function paintFloor(g, n, t, mode, seed) {
+// a panel), 'tread' (diamond plate), 'hex' (hexagons), 'panels' (big deck panels), 'concrete' (poured slabs), 'marble' (veined
+// slabs), 'parquet' (wooden planks), 'rock' (stones), 'lava' (cooled crust over molten cracks), and for walls 'wall' (wall panels)
+// and 'wainscot' (wallpaper over wooden panels). mode: 'col', 'h' or 'e' (what shines by itself: lava's cracks, white).
+// (Exported: the lab's customizing screen paints its inventory's swatches with it.)
+export function paintFloor(g, n, t, mode, seed) {
   const s = n / t.rep, H = mode === 'h', r = rng(seed);
   const C = (col, h) => H ? `rgb(${h * 255 | 0},${h * 255 | 0},${h * 255 | 0})` : col;
   g.fillStyle = C(t.base, 0.8); g.fillRect(0, 0, n, n);
@@ -68,7 +71,90 @@ function paintFloor(g, n, t, mode, seed) {
       g.fillStyle = C('#f4f6f8', 0.95); g.beginPath(); g.arc(x * s - 0.3 * s, y * s - 0.3 * s, rad * 0.45 * s, 0, 7); g.fill();
     }
   };
-  if (t.gen === 'tiles') {
+  // stones (or crust plates) on a jittered grid, n by n over the repeat, each drawn at its neighbours' offsets too so the picture tiles
+  const stones = (N, jit, rad, fill, edge) => {
+    const cell = t.rep / N, list = [];
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
+      const k = 7 + (r() * 3 | 0), rr = [];
+      for (let q = 0; q < k; q++) rr.push(cell * rad * (0.8 + r() * 0.28));
+      list.push({ cx: (i + 0.5 + (r() - 0.5) * jit) * cell, cy: (j + 0.5 + (r() - 0.5) * jit) * cell, k, rr, a0: r() * 6.3, v: r() });
+    }
+    for (const p of list) for (const ox of [-t.rep, 0, t.rep]) for (const oy of [-t.rep, 0, t.rep]) {
+      const x = p.cx + ox, y = p.cy + oy; if (x < -cell || x > t.rep + cell || y < -cell || y > t.rep + cell) continue;
+      g.beginPath();
+      for (let q = 0; q < p.k; q++) { const a = p.a0 + q / p.k * Math.PI * 2; g.lineTo((x + Math.cos(a) * p.rr[q]) * s, (y + Math.sin(a) * p.rr[q]) * s); }
+      g.closePath(); g.fillStyle = fill(p); g.fill();
+      if (edge) { g.strokeStyle = edge; g.lineWidth = 1.3 * s; g.stroke(); }
+    }
+  };
+  const E = mode === 'e';
+  if (t.gen === 'rock') {
+    g.fillStyle = E ? '#fff' : C(t.joint, 0.2); g.fillRect(0, 0, n, n);
+    stones(5, 0.7, 0.56, p => E ? '#000' : C(mix(t.base, t.tint, p.v), 0.78 + p.v * 0.18));
+  } else if (t.gen === 'lava') {
+    if (E) { g.fillStyle = '#9a9a9a'; g.fillRect(0, 0, n, n); }
+    else { g.fillStyle = C(t.joint, 0.15); g.fillRect(0, 0, n, n); }
+    if (!H) for (let k = 0; k < 90; k++) {        // the molten glow, brighter here and there
+      const x = r() * n, y = r() * n, rad = (3 + r() * 9) * s, q = g.createRadialGradient(x, y, 0, x, y, rad);
+      q.addColorStop(0, E ? 'rgba(255,255,255,.9)' : t.seam); q.addColorStop(1, E ? 'rgba(255,255,255,0)' : 'rgba(255,192,77,0)');
+      g.fillStyle = q; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+    stones(4, 0.6, 0.47, p => E ? '#000' : C(mix(t.base, t.tint, p.v), 0.85), E ? 'rgba(90,90,90,.9)' : H ? null : 'rgba(255,110,30,.45)');
+  } else if (t.gen === 'concrete') {
+    const T = t.rep / 2;
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { g.fillStyle = C(mix(t.base, t.tint, r()), 0.8 + r() * 0.04); g.fillRect(i * T * s, j * T * s, T * s, T * s); }
+    if (!H) for (let k = 0; k < 6; k++) {          // weather stains
+      const x = r() * n, y = r() * n, rad = (8 + r() * 22) * s, q = g.createRadialGradient(x, y, 0, x, y, rad);
+      q.addColorStop(0, `rgba(60,58,52,${0.05 + r() * 0.06})`); q.addColorStop(1, 'rgba(60,58,52,0)'); g.fillStyle = q; g.fillRect(x - rad, y - rad, rad * 2, rad * 2);
+    }
+    g.fillStyle = C(t.joint, 0.4); g.fillRect(T * s - 0.5 * s, 0, s, n); g.fillRect(0, T * s - 0.5 * s, n, s);
+    seamsAt(t.rep, 1.4, t.seam, false);
+  } else if (t.gen === 'marble') {
+    const T = t.rep / 2;
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { g.fillStyle = C(mix(t.base, t.tint, r()), 0.86); g.fillRect(i * T * s, j * T * s, T * s, T * s); }
+    if (!H) for (let k = 0; k < 9; k++) {          // veins, wrapped round the edges
+      const x0 = r() * t.rep, y0 = r() * t.rep, a = r() * 6.3, l = 30 + r() * 60, bx = x0 + Math.cos(a) * l, by = y0 + Math.sin(a) * l;
+      const c1 = [x0 + (r() - 0.5) * 30, y0 + (r() - 0.5) * 30], w = 0.25 + r() * 0.7;
+      for (const ox of [-t.rep, 0, t.rep]) for (const oy of [-t.rep, 0, t.rep]) {
+        g.strokeStyle = t.vein || t.seam; g.globalAlpha = 0.12 + r() * 0.2; g.lineWidth = w * s;
+        g.beginPath(); g.moveTo((x0 + ox) * s, (y0 + oy) * s); g.quadraticCurveTo((c1[0] + ox) * s, (c1[1] + oy) * s, (bx + ox) * s, (by + oy) * s); g.stroke();
+      }
+      g.globalAlpha = 1;
+    }
+    g.fillStyle = C(t.joint, 0.5); g.fillRect(T * s - 0.3 * s, 0, 0.6 * s, n); g.fillRect(0, T * s - 0.3 * s, n, 0.6 * s);
+    seamsAt(t.rep, 0.8, t.seam, false);
+  } else if (t.gen === 'parquet') {
+    const rowH = 10, len = 40, rows = Math.round(t.rep / rowH);
+    for (let j = 0; j < rows; j++) {
+      const off = (r() * 4 | 0) * 10;
+      for (let x = -len; x < t.rep + len; x += len) {
+        const x0 = x + off, v = r();
+        for (const ox of [0, x0 + len > t.rep ? -t.rep : 0]) {
+          if (ox === 0 && x0 >= t.rep) continue;
+          const px = (x0 + ox) * s, py = j * rowH * s, pw = len * s, ph = rowH * s;
+          g.fillStyle = C(mix(t.base, t.tint, v), 0.8 + v * 0.06); g.fillRect(px, py, pw, ph);
+          if (!H) for (let q = 0; q < 4; q++) { g.fillStyle = `rgba(40,22,10,${0.06 + r() * 0.08})`; g.fillRect(px, py + (1 + r() * (rowH - 2)) * s, pw, (0.3 + r() * 0.5) * s); }
+          g.fillStyle = C(t.joint, 0.3); g.fillRect(px - 0.35 * s, py, 0.7 * s, ph);
+        }
+      }
+      g.fillStyle = C(t.joint, 0.3); g.fillRect(0, j * rowH * s - 0.35 * s, n, 0.7 * s);
+    }
+  } else if (t.gen === 'wainscot') {          // (a wall's picture, its foot at the bottom: stretched up the whole wall)
+    const rail = n * 0.6;
+    g.fillStyle = C(t.base, 0.7); g.fillRect(0, 0, n, rail);
+    if (!H) {                                 // wallpaper: rows of faint diamonds
+      g.fillStyle = 'rgba(255,225,170,.09)';
+      for (let row = 0, y = 7 * s; y < rail; row++, y += 14 * s) for (let x = 0; x < n; x += 16 * s) {
+        const cx = x + (row % 2 ? 8 * s : 0), w = 3.2 * s;
+        g.beginPath(); g.moveTo(cx, y - w * 1.4); g.lineTo(cx + w, y); g.lineTo(cx, y + w * 1.4); g.lineTo(cx - w, y); g.closePath(); g.fill();
+      }
+    }
+    g.fillStyle = C(t.tint, 0.85); g.fillRect(0, rail, n, n - rail);
+    const fw = n / 2;
+    for (let i = 0; i < 2; i++) { g.strokeStyle = C(t.seam, 0.4); g.lineWidth = 2.2 * s; g.strokeRect(i * fw + fw * 0.1, rail + (n - rail) * 0.16, fw * 0.8, (n - rail) * 0.58); }
+    g.fillStyle = C(t.trim || '#d4ac5c', 1); g.fillRect(0, rail - 2.2 * s, n, 3.2 * s);
+    g.fillStyle = C(t.seam, 0.3); g.fillRect(0, n - 6 * s, n, 6 * s);
+  } else if (t.gen === 'tiles') {
     const T = t.rep / 2;
     for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { g.fillStyle = C(mix(t.base, t.tint, r() * 0.8), 0.82 + r() * 0.04); g.fillRect(i * T * s, j * T * s, T * s, T * s); }
     if (!H) for (let k = 0; k < 14; k++) { g.strokeStyle = `rgba(90,100,115,${0.03 + r() * 0.05})`; g.lineWidth = (0.3 + r() * 0.6) * s; g.beginPath(); const x = r() * n, y = r() * n, a = r() * 6.3, l = (4 + r() * 18) * s; g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
@@ -102,7 +188,7 @@ function paintFloor(g, n, t, mode, seed) {
     for (let x = 0; x <= t.rep; x += t.rep / 2) g.fillRect(x * s - 0.7 * s, 0, 1.4 * s, n);
     g.fillRect(0, n * 0.62, n, 1.2 * s);
   }
-  if (!H && t.grain) grain(g, n, t.grain, seed + 7);
+  if (mode === 'col' && t.grain) grain(g, n, t.grain, seed + 7);
 }
 function heightToNormal(hc, k = 2.2) {  // a height picture as a normal map (its slopes, Sobel)
   const n = hc.width, g = hc.getContext('2d'), src = g.getImageData(0, 0, n, n).data, out = g.createImageData(n, n), d = out.data;
@@ -115,11 +201,12 @@ function heightToNormal(hc, k = 2.2) {  // a height picture as a normal map (its
   }
   const c = cvs(n, n); c.getContext('2d').putImageData(out, 0, 0); return c;
 }
-function floorMaps(part, Q) {           // a floor material's picture and normal map (kept by what they look like)
+function floorMaps(part, Q) {           // a floor material's picture and normal map (kept by what they look like), and what shines in it
   const t = part.tex, n = Q.tex, key = 'floor|' + JSON.stringify(t) + '|' + n, seed = hash(key);
   const map = texture(key, () => { const c = cvs(n, n); paintFloor(c.getContext('2d'), n, t, 'col', seed); return c; });
   const normal = Q.normals ? texture(key + '|n', () => { const m = Math.min(512, n), c = cvs(m, m); paintFloor(c.getContext('2d'), m, t, 'h', seed); return heightToNormal(c); }, { data: true }) : null;
-  return { map, normal };
+  const glow = part.glow ? texture(key + '|e', () => { const m = Math.min(512, n), c = cvs(m, m); paintFloor(c.getContext('2d'), m, t, 'e', seed); return c; }) : null;
+  return { map, normal, glow };
 }
 // the window's sunny patches on the playfield (board-wide; white: full sun): two windows of three by two panes, their light slanting
 // across the floor from the left wall, as in the painted lab
@@ -141,8 +228,9 @@ export function sunMask(kind) {
     return c;
   }, { data: true, clamp: true });
 }
-// decals: spray-paint marks (512 px square, see-through round them)
-function paintDecal(art, col, seed) {
+// decals: spray-paint marks (512 px square, see-through round them). Exported: the lab's customizing screen (showroom.mjs) shows
+// the same pictures in its inventory and under a decal being placed
+export function paintDecal(art, col, seed) {
   const n = 512, c = cvs(n, n), g = c.getContext('2d'), r = rng(seed);
   g.fillStyle = col; g.strokeStyle = col; g.lineCap = 'round'; g.lineJoin = 'round';
   g.shadowColor = col; g.shadowBlur = 10;
@@ -175,8 +263,8 @@ function paintDecal(art, col, seed) {
   for (let k = 0; k < 900; k++) { g.fillStyle = `rgba(0,0,0,${0.15 + r() * 0.5})`; g.fillRect(r() * n, r() * n, 1 + r() * 3, 1 + r() * 3); }
   return c;
 }
-// banners: a sign's picture, 8 px to a board unit
-function paintBanner(b) {
+// banners: a sign's picture, 8 px to a board unit (exported, as paintDecal)
+export function paintBanner(b) {
   const k = 8, w = Math.round(b.w * k), h = Math.round(b.h * k), c = cvs(w, h), g = c.getContext('2d');
   g.fillStyle = b.bg || '#141a24'; g.fillRect(0, 0, w, h);
   const font = (px, wt = 900) => `${wt} ${px}px 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif`;
@@ -392,23 +480,33 @@ export function makeRoom(o = {}) {
 
   // ------------------------------------------------ the deck, the back wall, the bench
   function buildDeck() {
-    const d = spec.deck, { map, normal } = floorMaps(d, Q), rep = d.tex.rep, K = WORLD().curb, Y0 = WORLD().wallY - 10, Y1 = H + 320, X0 = -420, X1 = W + 420;
-    const mat = std({ base: '#ffffff', rough: d.rough, metal: d.metal, env: d.env == null ? 0.38 : d.env }, { map, normalMap: normal });
+    const d = spec.deck, { map, normal, glow } = floorMaps(d, Q), rep = d.tex.rep, K = WORLD().curb, Y0 = WORLD().wallY - 10, Y1 = H + 320, X0 = -420, X1 = W + 420;
+    const mat = std({ base: '#ffffff', rough: d.rough, metal: d.metal, env: d.env == null ? 0.38 : d.env },
+      glow ? { map, normalMap: normal, emissive: srgb(d.glow.col), emissiveMap: glow, emissiveIntensity: d.glow.k } : { map, normalMap: normal });
+    if (glow) ticks.push(t => { mat.emissiveIntensity = d.glow.k * (0.84 + 0.16 * Math.sin(t * 1.3)); });   // (molten: it breathes)
     const uv = (x, y) => [x / rep, -y / rep];
     for (const [x0, x1, y0, y1] of [[X0, -K.side, Y0, Y1], [W + K.side, X1, Y0, Y1], [-K.side, W + K.side, Y0, -K.far], [-K.side, W + K.side, H + K.near, Y1]]) {
       const m = new Mesh(keep(floorQuad(x0, x1, y0, y1, 0, uv)), mat); m.receiveShadow = true; m.name = 'deck'; live.add(m);
     }
+    if (glow) mat.userData.breathes = true;   // (rebuild marks what it is drawn with as moving, once merged)
   }
   function buildWalls() {
     const w = spec.walls; if (!w.col) return;
-    const Wy = WORLD().wallY, By = WORLD().benchY, Bz = WORLD().benchZ;
-    const panel = texture('wall|' + w.col + w.seam + Q.tex, () => { const n = Math.min(512, Q.tex), c = cvs(n, n); paintFloor(c.getContext('2d'), n, { gen: 'wall', rep: 160, base: w.col, seam: w.seam, grain: 0.03 }, 'col', 3); return c; });
-    const wm = std({ base: '#ffffff', rough: 0.75, metal: 0.05 }, { map: panel });
+    const Wy = WORLD().wallY, By = WORLD().benchY, Bz = WORLD().benchZ, gen = w.gen || 'wall';
+    const pic = { gen, rep: 160, base: w.col, tint: w.tint || w.col, joint: w.seam, seam: w.seam, trim: w.trim, grain: 0.03 }, pk = 'wall|' + JSON.stringify(pic) + Q.tex;
+    const panel = texture(pk, () => { const n = Math.min(512, Q.tex), c = cvs(n, n); paintFloor(c.getContext('2d'), n, pic, 'col', 3); return c; });
+    const wm = std({ base: '#ffffff', rough: gen === 'rock' ? 0.92 : 0.75, metal: 0.05 }, { map: panel });
+    if (w.lit) {                            // the cracks between its stones lit from inside (basalt over lava)
+      wm.emissive = srgb(w.seam); wm.emissiveIntensity = 1.3;
+      wm.emissiveMap = texture(pk + '|e', () => { const n = Math.min(512, Q.tex), c = cvs(n, n); paintFloor(c.getContext('2d'), n, pic, 'e', 3); return c; });
+    }
     const wall = new Mesh(keep(new PlaneGeometry(W + 840, w.h)), wm); wall.position.set(W / 2, w.h / 2, Wy); wall.receiveShadow = true; wall.name = 'wall';
-    panel.repeat.set((W + 840) / 160, w.h / 160); live.add(wall);
-    const trim = w.id === 'dark-panels' ? lamp(w.trim, 1.3 * Math.max(0.6, spec.lighting.glow)) : std({ col: w.trim, rough: 0.4, metal: 0.6 });
-    add(live, boxAt(-420, W + 420, Wy, Wy + 3, 0, 8, trim), false).name = 'wall:trim';
-    add(live, boxAt(-420, W + 420, Wy, Wy + 2, 118, 121, trim), false).name = 'wall:trim';
+    panel.repeat.set((W + 840) / 160, gen === 'wainscot' ? 1 : w.h / 160); if (wm.emissiveMap) wm.emissiveMap.repeat.copy(panel.repeat); live.add(wall);
+    if (w.trim) {
+      const trim = w.glow || w.id === 'dark-panels' ? lamp(w.trim, 1.3 * Math.max(0.6, spec.lighting.glow)) : std({ col: w.trim, rough: 0.4, metal: 0.6 });   // (glow: a lit strip)
+      add(live, boxAt(-420, W + 420, Wy, Wy + 3, 0, 8, trim), false).name = 'wall:trim';
+      if (w.trimTop !== false && w.h > 125) add(live, boxAt(-420, W + 420, Wy, Wy + 2, 118, 121, trim), false).name = 'wall:trim';
+    }
     add(live, boxAt(-90, W + 90, By - 24, By + 22, 0, Bz - 3, std({ col: w.bench, rough: 0.6, metal: 0.05 }))).name = 'bench';
     add(live, boxAt(-94, W + 94, By - 27, By + 25, Bz - 3, Bz, std({ col: w.benchTop, rough: 0.35, metal: 0.4 }))).name = 'bench:top';
   }
@@ -493,6 +591,8 @@ export function makeRoom(o = {}) {
     buildFloor(); buildCurb(); buildRailing(); buildDeck(); buildWalls();
     // the room's own parts that never move: one draw for each material (the curb's four boxes, the deck's four sides, the trims)
     merge(live, { keep, drop: x => x.geometry.dispose() });
+    // a glowing deck keeps breathing in a battle too: drawn live (one draw, its sides merged), not in the room's still picture
+    for (const x of live.children) if (x.material && x.material.userData && x.material.userData.breathes) x.userData.moves = true;
     buildDecals(); buildBanners(); placeProps(); buildLight();
     counts = count();
   }
