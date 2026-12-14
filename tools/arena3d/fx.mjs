@@ -26,8 +26,8 @@ import {
 } from 'three';
 
 export const QN = 16, LN = 8;
-export const Q = { ember: 1, crystal: 2, droplet: 3, acid: 4, steam: 5, bubble: 6, flare: 7, orb: 8, frost: 9, fire: 10, smoke: 11,
-  ring: 20, field: 21, pool: 22, arc: 23, caustic: 24, ripple: 25, scorch: 26 };
+export const Q = { ember: 1, crystal: 2, droplet: 3, acid: 4, steam: 5, bubble: 6, flare: 7, orb: 8, frost: 9, fire: 10, smoke: 11, dust: 12, pebble: 13,
+  ring: 20, field: 21, pool: 22, arc: 23, caustic: 24, ripple: 25, scorch: 26, rift: 27 };
 export const RIB = { beam: 0, bolt: 1, spill: 2, trail: 3 };
 
 const NOISE = /* glsl */`
@@ -146,6 +146,30 @@ void main() {
     float ab = body * (0.4 + 0.6 * n) * a * 0.8;
     vec3 lit = vec3(1.0, 0.45, 0.12) * vPar.z * body * (1.0 - smoothstep(-0.6, 0.6, c.y));
     o = vec4(vec3(0.085, 0.08, 0.075) * ab + lit * a * 0.9, ab);
+  } else if (k < 12.5) {              // dust: a soft cloud of grit kicked up off the floor, rolling as it rises and spreads, its top in the light
+                                      // (p0: how far through its life, p1: its seed)
+    float age = vPar.x, sd = vPar.y, tt = uTime * 0.35 + sd * 7.0;
+    vec2 q = c * 1.4 + vec2(sd * 3.1, sd * 1.7 - age * 0.6);
+    float n = lfF(q + vec2(lfF(q * 1.2 + tt), lfF(q * 0.9 - tt + 5.0)) * 1.1);
+    float body = 1.0 - smoothstep(0.2, 1.0, d + (n - 0.5) * 0.7);
+    float ab = body * (0.3 + 0.7 * n) * a * 0.62;
+    float lit = 0.74 + 0.32 * clamp(c.y * 0.9 + 0.35, 0.0, 1.0) + 0.25 * (n - 0.5);   // its top in the light, its underside and folds in shade
+    o = vec4(col * lit * ab, ab);
+  } else if (k < 13.5) {              // a chunk of rock: a broken lump of stone tumbling, its outline ragged, its faces lit as they face the light
+                                      // (p0: its turn, p1: how fast it tumbles, p2: its shape)
+    float sh = vPar.z, tum = vPar.x + uTime * vPar.y, cs = cos(tum), sn = sin(tum);
+    vec2 p = mat2(cs, -sn, sn, cs) * c;
+    float an = atan(p.y, p.x), rr = length(p);
+    float R = 0.68 + 0.06 * sin(an * 2.0 + sh * 5.0) + 0.07 * sin(an * 5.0 + sh * 11.0) + 0.05 * sin(an * 7.0 + sh * 3.0) + 0.03 * sin(an * 11.0 + sh);
+    float inside = 1.0 - smoothstep(R - 0.07, R, rr);
+    if (inside <= 0.001) discard;
+    float fa = floor((an + 3.1416) / 1.2566 + sh * 4.0);   // five broken faces round a top
+    vec2 L2 = normalize(vec2(-0.55, 0.65));                  // the light: up and to the left on the screen
+    float rim = smoothstep(0.25, 0.85, rr / R);
+    float face = 0.62 + 0.38 * dot(normalize(c + 1e-4), L2) * rim + 0.22 * (lfH(vec2(fa, sh * 17.0)) - 0.5) * rim;
+    float lit = 1.12 * mix(1.05, face, rim) * (0.8 + 0.3 * lfN(p * 7.0 + sh * 9.0)) * (0.82 + 0.18 * dot(normalize(c + 1e-4), L2) * 0.5 + 0.09);
+    float edgeDark = smoothstep(R - 0.22, R, rr) * 0.3;
+    o = vec4(col * (lit - edgeDark) * inside * a, inside * a);
   } else if (k < 20.5) {              // a shockwave on the floor: a ring of light swelling out
     float w = max(vPar.y, 0.004), e = d - vPar.x;
     float band = e > 0.0 ? exp(-e / (w * 0.6)) : exp(e / (w * 2.4)), core = exp(-pow(e / (w * 0.35), 2.0));
@@ -188,13 +212,55 @@ void main() {
     float c1 = exp(-pow((d - r1) / 0.035, 2.0)), c2 = exp(-pow((d - r2) / 0.03, 2.0)) * 0.6, tr = exp(-pow((d - r1 + 0.06) / 0.05, 2.0));
     float k1 = (c1 + c2) * f * f, ab = tr * 0.18 * f * a;
     o = vec4(vec3(0.85, 0.95, 1.0) * k1 * 0.8 * a + vec3(0.03, 0.15, 0.32) * ab, ab);
-  } else {                            // a scorch: the floor blackened where a bomb went off, its edge ragged, embers in it glowing and going out
+  } else if (k < 26.5) {             // a scorch: the floor blackened where a bomb went off, its edge ragged, embers in it glowing and going out
                                       // (p0: its seed, p1: how hot it still is)
     float sd = vPar.x, heat = vPar.y;
     float n = lfF(c * 2.6 + sd * 7.0), n2 = lfF(c * 8.0 + sd * 3.0 + 11.0);
     float r = d + (n - 0.5) * 0.45, burn = 1.0 - smoothstep(0.2, 0.9, r), ab = burn * (0.5 + 0.4 * n2) * a;
     float emb = smoothstep(0.6, 0.75, n2) * (1.0 - smoothstep(0.15, 0.75, r)) * heat, rim = exp(-pow((r - 0.62) / 0.1, 2.0)) * heat * 0.5;
     o = vec4(vec3(1.0, 0.42, 0.07) * (emb * 1.6 + rim) * a + vec3(0.03, 0.022, 0.016) * ab, min(1.0, ab * 1.05));
+  } else {                            // a rift: the floor over a wall coming up out of it. While the rock rumbles under it, the crust swells and fine
+                                      // cracks run out along the seam; as the rock breaks through, the crust round its foot breaks into slabs, each
+                                      // tipped up and lit as it faces the window, dark gaps between them and grit spilt along the seam; then it fades.
+                                      // (p0: how far the cracks have run, 0-1; p1: how far it has broken open, 0-1; p2: its seed. The wall runs
+                                      // across the quad, 0.8 of it each way.)
+    float reach = vPar.x, open = vPar.y, sd = vPar.z;
+    vec2 p = c; const float HL = 0.8;
+    vec3 Lt = normalize(vec3(-0.45, -0.6, 1.0));            // toward the window's light (left, up the board, above)
+    float ext = HL * (0.25 + 0.85 * reach);                 // how far along it the cracks have run
+    float seamY = (lfN(vec2(p.x * 5.0 + sd * 17.0, sd * 5.0)) - 0.5) * 0.05 + (lfN(vec2(p.x * 23.0, sd * 2.0)) - 0.5) * 0.014;
+    float along = 1.0 - smoothstep(ext * 0.8, ext, abs(p.x) + (lfN(vec2(p.y * 9.0, sd)) - 0.5) * 0.1);
+    float bx = abs(p.x) / HL, by = p.y / 0.16;              // the swell over the rock before it breaks through: a gentle rise
+    float B = exp(-pow(bx, 6.0) - by * by) * (1.0 - open) * (0.3 + 0.7 * reach);
+    vec2 gB = vec2(-6.0 * pow(bx, 5.0) * sign(p.x) / HL, -2.0 * by / 0.16) * B;
+    float hv = dot(-gB * 0.025, Lt.xy);                     // lighter where it rises toward the light, in shade beyond
+    vec2 sc = vec2(13.0, 15.0), g = p * sc + sd * 3.7, gi = floor(g), gf = fract(g);   // the crust broken into slabs (cells)
+    float d1 = 9.0, d2 = 9.0; vec2 id = gi, fp = gi;
+    for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+      vec2 o2 = vec2(float(i), float(j)), h = vec2(lfH(gi + o2), lfH(gi + o2 + 37.0)), r = o2 + h - gf; float dd = dot(r, r);
+      if (dd < d1) { d2 = d1; d1 = dd; id = gi + o2; fp = gi + o2 + h; } else if (dd < d2) d2 = dd;
+    }
+    float edge = sqrt(d2) - sqrt(d1);                       // (in cells: 0 on the crack between two slabs)
+    vec2 pc = (fp - sd * 3.7) / sc;                         // this slab's middle
+    float sideC = pc.y - (lfN(vec2(pc.x * 5.0 + sd * 17.0, sd * 5.0)) - 0.5) * 0.05;
+    float nearC = exp(-abs(sideC) * 3.0) * (1.0 - smoothstep(ext * 0.8, ext, abs(pc.x)));
+    float broke = nearC * (0.12 * reach * (1.0 - open) + open);
+    vec2 tip = vec2((lfH(id + 3.0) - 0.5) * 0.8, sign(sideC) * (0.5 + 0.5 * lfH(id + 9.0)));   // tipped up along its edge by the seam
+    vec3 n = normalize(vec3(tip * broke * 1.4, 1.0));
+    float shade = dot(n, Lt) - Lt.z;
+    float cracked = smoothstep(0.18, 0.42, nearC) * (open + (1.0 - open) * smoothstep(0.55, 0.9, nearC) * reach * step(0.4, lfH(id * 1.3 + 5.0)));
+    float gw = (0.07 + 0.16 * open * nearC) * (0.55 + 0.9 * lfN(p * 17.0 + sd));
+    float gap = (1.0 - smoothstep(gw * 0.45, gw, edge)) * cracked;
+    float dS = abs(p.y - seamY), sw = (0.006 + 0.032 * open) * (0.55 + 0.9 * lfN(vec2(p.x * 13.0, sd * 3.0)));
+    float seam = (1.0 - smoothstep(sw, sw + 0.008, dS)) * along;
+    float dark = max(gap * 0.85, seam);
+    float slab = smoothstep(0.18, 0.42, nearC) * open * (1.0 - dark);
+    float lift = max(0.0, shade) * slab, sink = max(0.0, -shade) * slab;
+    float grit = smoothstep(0.62, 0.8, lfN(p * 70.0 + sd * 9.0)) * exp(-dS * 14.0) * open * along * (1.0 - seam);
+    float ao = exp(-dS * 18.0) * along * (0.08 * reach + 0.22 * open);   // the floor dimmer right by the seam
+    float ab = dark * 0.85 + sink * 1.5 + max(0.0, -hv) + grit * 0.5 + ao * (1.0 - dark);
+    vec3 rgb = vec3(0.07, 0.05, 0.035) * dark * 0.85 + vec3(1.0, 0.97, 0.92) * (lift * 1.2 + max(0.0, hv) * 0.9) + vec3(0.92, 0.82, 0.72) * grit * 0.5;
+    o = vec4(rgb * a, min(1.0, ab) * a);
   }
   gl_FragColor = o;
 }`;

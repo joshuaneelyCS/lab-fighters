@@ -337,7 +337,7 @@ async function warmOne(name) {         // one model's shaders built and its pict
       else if (U.top) U.top.map = texFor(tiny, null);            // a hand's floor cap: its picture
       const mats = new Set();
       I.hold.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) mats.add(m); });
-      for (const m of mats) for (const k of ['map', 'emissiveMap', 'metalnessMap', 'roughnessMap', 'normalMap', 'aoMap', 'alphaMap']) if (m[k] && m[k].isTexture) R.initTexture(m[k]);
+      for (const m of mats) for (const k of ['map', 'emissiveMap', 'metalnessMap', 'roughnessMap', 'normalMap', 'bumpMap', 'aoMap', 'alphaMap']) if (m[k] && m[k].isTexture) R.initTexture(m[k]);
       const was = [...mats].map(m => m.transparent);
       for (const tr of [false, true]) {
         for (const m of mats) { m.transparent = tr; m.needsUpdate = true; }
@@ -449,6 +449,75 @@ function handPose(inst, p) {
 const POSE = { crawler: crawlerPose, bomb: bombPose, hand: handPose, cannon: cannonPose };
 
 // ---------------------------------------------------------------- things made here: the rubber hand's arm, socket and floor cap
+const HANDTEX = {};
+function handTex(k) {                 // the rubber hand's socket and cap pictures, painted once: colour, bumps (light = raised), roughness
+  if (HANDTEX[k]) return HANDTEX[k];
+  const n = 256, mk = () => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
+  const M = mk(), B = mk(), Rf = mk(), m = M.getContext('2d'), b = B.getContext('2d'), r = Rf.getContext('2d'), h = n / 2;
+  let sd = k.length * 7.31; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+  const grey = (g, v) => { const c = Math.round(v * 255); g.fillStyle = `rgb(${c},${c},${c})`; };
+  const ring = (g, R, w, style) => { g.strokeStyle = style; g.lineWidth = w; g.beginPath(); g.arc(h, h, R, 0, Math.PI * 2); g.stroke(); };
+  if (k === 'sockTop' || k === 'capUnder') {   // round, its middle the cap's middle (a cylinder's ends map the picture's circle on to it)
+    const steel = k === 'sockTop' ? [0.62, 0.64, 0.67] : [0.42, 0.45, 0.5];
+    m.fillStyle = `rgb(${steel.map(v => Math.round(v * 255)).join(',')})`; m.fillRect(0, 0, n, n); grey(b, 0.5); b.fillRect(0, 0, n, n); grey(r, 0.45); r.fillRect(0, 0, n, n);
+    for (let R = 4; R < h; R += 1.6) {        // turned on a lathe: fine rings, each a little lighter or darker, rougher or smoother
+      const v = rnd(); ring(m, R, 1.2, `rgba(${v > 0.5 ? '255,255,255' : '20,24,30'},${0.05 + 0.08 * rnd()})`); ring(r, R, 1.2, `rgba(${v > 0.5 ? '0,0,0' : '255,255,255'},${0.12 * rnd()})`);
+    }
+    if (k === 'sockTop') {
+      const hole = n * 0.235;                  // the hole the arm comes up through: dark, deep, a bright chamfer round its lip
+      const g = m.createRadialGradient(h, h, 0, h, h, hole); g.addColorStop(0, '#050506'); g.addColorStop(0.75, '#101114'); g.addColorStop(1, '#2b2e33');
+      m.fillStyle = g; m.beginPath(); m.arc(h, h, hole, 0, Math.PI * 2); m.fill(); ring(m, hole + 3, 3, 'rgba(235,240,245,.85)'); ring(m, hole + 6, 1.5, 'rgba(20,22,26,.6)');
+      grey(b, 0.15); b.beginPath(); b.arc(h, h, hole, 0, Math.PI * 2); b.fill(); ring(b, hole + 3, 3, 'rgb(200,200,200)');
+      grey(r, 0.9); r.beginPath(); r.arc(h, h, hole, 0, Math.PI * 2); r.fill(); ring(r, hole + 3, 3, 'rgb(40,40,40)');
+      ring(m, h * 0.86, 4, 'rgba(18,20,24,.45)'); ring(b, h * 0.86, 4, 'rgb(70,70,70)');   // a groove under the rim
+    } else {                                   // a hatch: a raised ring and four ribs from a hub, rivets round its edge, grime in the corners
+      for (const [R, w] of [[h * 0.92, 7], [h * 0.55, 6]]) { ring(m, R, w, 'rgba(255,255,255,.22)'); ring(m, R + w * 0.6, 2, 'rgba(10,12,16,.45)'); ring(b, R, w, 'rgb(225,225,225)'); ring(r, R, w, 'rgb(70,70,70)'); }
+      for (let i = 0; i < 4; i++) {
+        const a = i * Math.PI / 2 + Math.PI / 4, c = Math.cos(a), s2 = Math.sin(a);
+        for (const [g, st, w] of [[m, 'rgba(255,255,255,.2)', 9], [b, 'rgb(225,225,225)', 9], [r, 'rgb(70,70,70)', 9], [m, 'rgba(10,12,16,.35)', 2]]) {
+          g.strokeStyle = st; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(h + c * h * 0.18, h + s2 * h * 0.18); g.lineTo(h + c * h * 0.88, h + s2 * h * 0.88); g.stroke();
+        }
+      }
+      for (const [g, st] of [[m, 'rgba(255,255,255,.28)'], [b, 'rgb(235,235,235)'], [r, 'rgb(60,60,60)']]) { g.fillStyle = st; g.beginPath(); g.arc(h, h, h * 0.2, 0, Math.PI * 2); g.fill(); }
+      for (let i = 0; i < 4; i++) {            // grime settled between the ribs
+        const a = i * Math.PI / 2, gr = m.createRadialGradient(h + Math.cos(a) * h * 0.4, h + Math.sin(a) * h * 0.4, 0, h + Math.cos(a) * h * 0.4, h + Math.sin(a) * h * 0.4, h * 0.4);
+        gr.addColorStop(0, 'rgba(60,48,36,.22)'); gr.addColorStop(1, 'rgba(60,48,36,0)'); m.fillStyle = gr; m.fillRect(0, 0, n, n);
+      }
+    }
+    const nb = k === 'sockTop' ? 0 : 12, br = h * 0.8;   // rivets round the hatch's edge (the socket's bolts are real ones)
+    for (let i = 0; i < nb; i++) {
+      const a = i / nb * Math.PI * 2, x = h + Math.cos(a) * br, y = h + Math.sin(a) * br;
+      const g = m.createRadialGradient(x - 1.5, y - 1.5, 0, x, y, 5); g.addColorStop(0, '#f4f6f8'); g.addColorStop(0.6, '#9aa1a9'); g.addColorStop(1, '#3a3f45');
+      m.fillStyle = g; m.beginPath(); m.arc(x, y, 5, 0, Math.PI * 2); m.fill();
+      grey(b, 0.95); b.beginPath(); b.arc(x, y, 5, 0, Math.PI * 2); b.fill(); grey(r, 0.25); r.beginPath(); r.arc(x, y, 5, 0, Math.PI * 2); r.fill();
+    }
+    for (let i = 0; i < 18; i++) {             // scuffs
+      const R = h * (0.3 + 0.62 * rnd()), a = rnd() * 6.28, l = 0.15 + 0.4 * rnd();
+      m.strokeStyle = `rgba(255,255,255,${0.08 + 0.12 * rnd()})`; m.lineWidth = 1; m.beginPath(); m.arc(h, h, R, a, a + l); m.stroke();
+    }
+  } else if (k === 'sockSide') {               // knurled: fine upright ribs all round, a bright chamfer at its top edge, darker toward the floor
+    const g = m.createLinearGradient(0, 0, 0, n); g.addColorStop(0, '#9aa0a7'); g.addColorStop(0.12, '#e8ecef'); g.addColorStop(0.2, '#6d737a'); g.addColorStop(1, '#3c4147');
+    m.fillStyle = g; m.fillRect(0, 0, n, n); grey(b, 0.5); b.fillRect(0, 0, n, n); grey(r, 0.4); r.fillRect(0, 0, n, n);
+    for (let x = 0; x < n; x += 4) {
+      m.fillStyle = 'rgba(255,255,255,.16)'; m.fillRect(x, n * 0.22, 1.5, n * 0.7); m.fillStyle = 'rgba(0,0,0,.22)'; m.fillRect(x + 2, n * 0.22, 1.5, n * 0.7);
+      grey(b, 0.85); b.fillRect(x, n * 0.22, 2, n * 0.7); grey(b, 0.2); b.fillRect(x + 2, n * 0.22, 2, n * 0.7);
+    }
+    m.fillStyle = 'rgba(20,22,26,.5)'; m.fillRect(0, n * 0.92, n, n * 0.08); grey(b, 0.3); b.fillRect(0, n * 0.92, n, n * 0.08);
+  } else {                                      // capEdge: the floor's cut edge, round the cap: its tile on top, a line of grout, concrete with stones in it
+    m.fillStyle = '#b9b6b1'; m.fillRect(0, 0, n, n); grey(b, 0.5); b.fillRect(0, 0, n, n); grey(r, 0.85); r.fillRect(0, 0, n, n);
+    const tile = n * 0.3;
+    const tg = m.createLinearGradient(0, 0, 0, tile); tg.addColorStop(0, '#ffffff'); tg.addColorStop(1, '#dcdde3'); m.fillStyle = tg; m.fillRect(0, 0, n, tile);
+    grey(r, 0.2); r.fillRect(0, 0, n, tile); grey(b, 0.62); b.fillRect(0, 0, n, tile);
+    m.fillStyle = '#8d8a85'; m.fillRect(0, tile, n, n * 0.05); grey(b, 0.3); b.fillRect(0, tile, n, n * 0.05);
+    for (let i = 0; i < 520; i++) {           // the aggregate: little stones, light and dark, bumps of their own
+      const x = rnd() * n, y = tile + n * 0.06 + rnd() * (n - tile - n * 0.06), s2 = 1 + rnd() * 3.2, v = rnd();
+      m.fillStyle = v > 0.55 ? `rgba(225,222,216,${0.5 + 0.4 * rnd()})` : `rgba(96,92,86,${0.4 + 0.4 * rnd()})`; m.beginPath(); m.ellipse(x, y, s2, s2 * (0.6 + 0.4 * rnd()), rnd() * 3, 0, Math.PI * 2); m.fill();
+      grey(b, v > 0.55 ? 0.7 : 0.35); b.beginPath(); b.arc(x, y, s2 * 0.9, 0, Math.PI * 2); b.fill();
+    }
+  }
+  const tex = (cv, color) => { const t = new CanvasTexture(cv); t.colorSpace = color ? SRGBColorSpace : NoColorSpace; t.anisotropy = 4; return t; };
+  return HANDTEX[k] = { map: tex(M, true), bump: tex(B, false), rough: tex(Rf, false) };
+}
 const ARM_N = 20, ARM_M = 10;           // lengthwise and round
 const MADE = {
   arm: {
@@ -487,19 +556,26 @@ const MADE = {
     },
   },
   socket: {
-    make() {                        // a dark metal collar on the floor with a bright rim
-      const grp = new Group(), metal = new MeshStandardMaterial({ color: new Color().setRGB(0.23, 0.25, 0.29, SRGBColorSpace), metalness: 0.55, roughness: 0.42 });
-      const body = new Mesh(new CylinderGeometry(8.5, 10, 3.2, 28), metal); body.position.y = 1.6;
-      const rim = new Mesh(new TorusGeometry(8.2, 1.15, 10, 28), new MeshStandardMaterial({ color: new Color().setRGB(0.55, 0.58, 0.61, SRGBColorSpace), metalness: 0.7, roughness: 0.3 }));
+    make() {                        // a machined steel collar on the floor: its top turned on a lathe, a dark hole with a rubber seal round it and
+      // bolts round that, its side knurled, under a polished rim (pictures painted once, with bumps so they catch the light)
+      const grp = new Group(), top = handTex('sockTop'), side = handTex('sockSide');
+      const steel = (T, rough, extra) => new MeshStandardMaterial(Object.assign({ color: 0xffffff, map: T.map, bumpMap: T.bump, bumpScale: 1.2, roughnessMap: T.rough, metalness: 0.72, roughness: rough }, extra));
+      const body = new Mesh(new CylinderGeometry(8.5, 10, 3.2, 40), [steel(side, 1, {}), steel(top, 1, {}), new MeshStandardMaterial({ color: 0x2a2d31 })]); body.position.y = 1.6;
+      const rim = new Mesh(new TorusGeometry(8.2, 1.15, 12, 40), new MeshStandardMaterial({ color: new Color().setRGB(0.86, 0.88, 0.9, SRGBColorSpace), metalness: 0.95, roughness: 0.16 }));
       rim.rotation.x = Math.PI / 2; rim.position.y = 3.2;
-      for (const o of [body, rim]) { o.castShadow = o.receiveShadow = true; grp.add(o); }
+      const seal = new Mesh(new TorusGeometry(3.9, 0.55, 8, 32), new MeshStandardMaterial({ color: new Color().setRGB(0.09, 0.09, 0.1, SRGBColorSpace), roughness: 0.55, metalness: 0 }));
+      seal.rotation.x = Math.PI / 2; seal.position.y = 3.25;
+      const boltM = new MeshStandardMaterial({ color: new Color().setRGB(0.78, 0.8, 0.83, SRGBColorSpace), metalness: 0.9, roughness: 0.26 }), boltG = new CylinderGeometry(0.62, 0.62, 0.55, 6);
+      for (const o of [body, rim, seal]) { o.castShadow = o.receiveShadow = true; grp.add(o); }
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.26, b = new Mesh(boltG, boltM); b.position.set(Math.cos(a) * 5.75, 3.42, Math.sin(a) * 5.75); b.rotation.y = a; b.castShadow = true; grp.add(b); }
       return grp;
     },
   },
   cap: {
     make() {                        // a round of the floor, 10 across and 2.4 thick: its top the floor's own picture (given), its cut edge and underside bare
-      const edge = new MeshStandardMaterial({ color: new Color().setRGB(0.74, 0.77, 0.8, SRGBColorSpace), roughness: 0.85 });
-      const top = new MeshStandardMaterial({ roughness: 0.5 }), under = new MeshStandardMaterial({ color: new Color().setRGB(0.42, 0.45, 0.49, SRGBColorSpace), roughness: 0.9 });
+      const E = handTex('capEdge'), U = handTex('capUnder');   // its cut edge: the tile and the concrete under it; under it: a ribbed steel hatch
+      const edge = new MeshStandardMaterial({ map: E.map, bumpMap: E.bump, bumpScale: 1, roughnessMap: E.rough, roughness: 1, metalness: 0 });
+      const top = new MeshStandardMaterial({ roughness: 0.5 }), under = new MeshStandardMaterial({ map: U.map, bumpMap: U.bump, bumpScale: 1.4, roughnessMap: U.rough, roughness: 1, metalness: 0.65 });
       const m = new Mesh(new CylinderGeometry(10, 10, 2.4, 32), [edge, top, under]);   // (a cylinder's top lays its picture's across along its own z, and up along its x)
       m.castShadow = m.receiveShadow = true; m.userData = { top };
       return m;
