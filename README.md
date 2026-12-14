@@ -50,6 +50,13 @@ Battles can be fought in a room built in 3D from parts instead of the painted la
 - **Online (home and away):** when a duel's first round gets ready, the host puts its arena in its presence, short (`LFArenaKit.wire`: only what differs from its theme). The guest builds it for the duel and says so, and the host takes it out again. The guest checks it again on arrival: anything wrong in it, or that its copy of the game doesn't have, is left out. The guest's own arena setting is untouched, and it is back in its own room after the duel. Duel protocol 3 (`PROTO` in `js/net/online.js` and `server/src/index.js`).
 - **Tests:** `node tests/modular-arena.test.mjs` (the rules, the import tools, a battle in it), `node tests/arena-editor.test.mjs`, and `node tests/arena-online.test.mjs` (two phones duelling in the host's arena; needs `npm run server:dev`).
 
+## The versus and results screens
+
+- Before a ranked match, a comic-book versus screen. After it, a victory / defeat screen: the winner zooms in to a freeze-frame, the loser acts out a defeat, then the rewards count in.
+- Both are built by `js/present.js`. Each player's backdrop is a Title Card from `js/present-cards.js`, so a new card is one entry there.
+- **PRESENTATION_GUIDE.md** covers how it works, adding cards, cameras and timing, the art and sounds still to make, and previewing it from the DEV sheet.
+- **Tests:** `node tests/present.test.mjs`, and `node tests/avatar.test.mjs` for the robots on both screens.
+
 ## Playing people online
 
 **Battle** looks for another player who is searching right now; if nobody turns up within a few seconds, a bot plays instead, as before. A match against a real player is a ranked match like any other, played live: the phone that searched first runs it, as in an invite-link duel, and both phones settle it. If they leave or drop for good, you win; if you leave, it's a defeat.

@@ -26,9 +26,6 @@
 /* the Lab: what an upgrade earns */
 .dp-xp{display:inline-block;margin-left:3px;padding:2px 7px;border-radius:999px;background:#ffd56a26;color:#ffd56a;font:800 12.5px/1.2 Barlow,system-ui,sans-serif;white-space:nowrap;vertical-align:1px}
 
-/* the versus screen */
-#vs .who small.vlv{gap:5px;font-size:14px;color:#ffe48f}
-#vs .who small.vlv .lvheart{width:14px;height:14px;fill:#ff6b74}
 
 /* the banner after an upgrade: it lets taps through and goes by itself */
 .lvrib{position:fixed;z-index:88;left:50%;top:calc(max(12px,env(safe-area-inset-top)) + 52px);display:flex;align-items:center;gap:12px;width:max-content;min-width:min(270px,calc(100% - 28px));max-width:calc(100% - 28px);padding:10px 16px 10px 10px;border-radius:18px;background:#0f2630f2;box-shadow:0 0 0 1px #ffd56a55,0 12px 30px #0007;color:#fff;pointer-events:none;opacity:0;transform:translate(-50%,-14px) scale(.96);transition:opacity .25s,transform .35s cubic-bezier(.2,.9,.25,1.2)}
