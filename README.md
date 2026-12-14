@@ -54,6 +54,7 @@ Battles can be fought in a room built in 3D from parts instead of the painted la
 
 - Before a ranked match, a comic-book versus screen. After it, a victory / defeat screen: the winner zooms in to a freeze-frame, the loser acts out a defeat, then the rewards count in.
 - Both are built by `js/present.js`. Each player's backdrop is a Title Card from `js/present-cards.js`, so a new card is one entry there.
+- Players pick their Title Card and entrance on the profile, under the robot. **VS** there plays their versus screen.
 - **PRESENTATION_GUIDE.md** covers how it works, adding cards, cameras and timing, the art and sounds still to make, and previewing it from the DEV sheet.
 - **Tests:** `node tests/present.test.mjs`, and `node tests/avatar.test.mjs` for the robots on both screens.
 

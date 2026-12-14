@@ -3,7 +3,7 @@
 // registry below, so a new one is a new entry: no change to the screens. PRESENTATION_GUIDE.md says how to add one.
 //
 //   LFCards.add(def)             adds (or replaces) a card. def:
-//     id, name                   its id (a-z, 0-9, -) and the name a player sees
+//     id, name, short            its id (a-z, 0-9, -), the name a player sees, and a word for its tile on the profile
 //     pal                        its colours: base (the panel's own colour), deep (shadows), hi (light), tone (what the
 //                                artwork is recoloured to), ink (outlines, halftone), glow (the light behind the robot),
 //                                rim (the robot's rim light, [r, g, b] 0..1)
@@ -331,23 +331,23 @@ window.LFCards = (() => {
   // the lab painting's crops: its left side (a tube tower, the bench with its flasks and microscope), its right side (the
   // other tower, the robot arm), and the dome above
   const LEFT = [0, 0.03, 0.66, 0.6], RIGHT = [0.34, 0.03, 1, 0.6], DOME = [0.08, 0, 0.92, 0.42];
-  add({id: 'lab', name: 'Experimental Lab', pal: {base: '#6a35e6', deep: '#170a45', hi: '#e2d4ff', tone: '#7a46ff', ink: '#0c0614', glow: '#b58cff', rim: [0.62, 0.42, 1]},
+  add({id: 'lab', name: 'Experimental Lab', short: 'Lab', pal: {base: '#6a35e6', deep: '#170a45', hi: '#e2d4ff', tone: '#7a46ff', ink: '#0c0614', glow: '#b58cff', rim: [0.62, 0.42, 1]},
     art: {src: 'builtin:lab', crop: LEFT, color: 0.7, light: 0.8}, paint: ['molecules'], fx: ['bubbles', 'motes'], lines: 0.7});
-  add({id: 'furnace', name: 'Industrial Furnace', pal: {base: '#f2620e', deep: '#3d1203', hi: '#ffe0b0', tone: '#ff6a16', ink: '#1a0702', glow: '#ffb35a', rim: [1, 0.55, 0.2]},
+  add({id: 'furnace', name: 'Industrial Furnace', short: 'Furnace', pal: {base: '#f2620e', deep: '#3d1203', hi: '#ffe0b0', tone: '#ff6a16', ink: '#1a0702', glow: '#ffb35a', rim: [1, 0.55, 0.2]},
     art: {src: 'builtin:lab', crop: RIGHT, color: 0.78, light: 0.8}, paint: ['hazard', 'molecules'], fx: ['embers', 'sparks'], lines: 0.7});
-  add({id: 'club', name: 'Chemical Nightclub', pal: {base: '#c21fd6', deep: '#16052a', hi: '#7ff6ff', tone: '#d02ee8', ink: '#08030f', glow: '#ff4fe0', rim: [1, 0.3, 0.9]},
+  add({id: 'club', name: 'Chemical Nightclub', short: 'Nightclub', pal: {base: '#c21fd6', deep: '#16052a', hi: '#7ff6ff', tone: '#d02ee8', ink: '#08030f', glow: '#ff4fe0', rim: [1, 0.3, 0.9]},
     art: {src: 'builtin:lab', crop: DOME, color: 0.6, light: 0.9}, paint: ['beams'], fx: ['beams', 'motes', 'sparks'], lines: 0.5, halftone: {ink: 0.45, light: 0.5}});
-  add({id: 'toxic', name: 'Toxic Wasteland', pal: {base: '#5fbf12', deep: '#0d2205', hi: '#e8ff8a', tone: '#7ad61a', ink: '#061003', glow: '#c6ff3a', rim: [0.6, 1, 0.25]},
+  add({id: 'toxic', name: 'Toxic Wasteland', short: 'Toxic', pal: {base: '#5fbf12', deep: '#0d2205', hi: '#e8ff8a', tone: '#7ad61a', ink: '#061003', glow: '#c6ff3a', rim: [0.6, 1, 0.25]},
     art: {src: 'builtin:lab', crop: RIGHT, flip: true, color: 0.75, light: 0.85}, paint: ['drips', 'hazard'], fx: ['drips', 'bubbles'], lines: 0.6});
-  add({id: 'reactor', name: 'Nuclear Reactor', pal: {base: '#e3c20c', deep: '#1f1a02', hi: '#fff6b0', tone: '#f2d214', ink: '#0d0b02', glow: '#d7ff4a', rim: [0.85, 1, 0.3]},
+  add({id: 'reactor', name: 'Nuclear Reactor', short: 'Reactor', pal: {base: '#e3c20c', deep: '#1f1a02', hi: '#fff6b0', tone: '#f2d214', ink: '#0d0b02', glow: '#d7ff4a', rim: [0.85, 1, 0.3]},
     art: {src: 'builtin:lab', crop: DOME, flip: true, color: 0.72, light: 0.9}, paint: ['reactor', 'hazard'], fx: ['motes', 'sparks'], lines: 0.6});
-  add({id: 'frozen', name: 'Frozen Lab', pal: {base: '#3aa6e8', deep: '#061c33', hi: '#f0fbff', tone: '#59b9ff', ink: '#03101c', glow: '#bdf0ff', rim: [0.6, 0.9, 1]},
+  add({id: 'frozen', name: 'Frozen Lab', short: 'Frozen', pal: {base: '#3aa6e8', deep: '#061c33', hi: '#f0fbff', tone: '#59b9ff', ink: '#03101c', glow: '#bdf0ff', rim: [0.6, 0.9, 1]},
     art: {src: 'builtin:lab', crop: LEFT, flip: true, color: 0.62, light: 0.9}, paint: ['frost', 'molecules'], fx: ['snow'], lines: 0.5});
-  add({id: 'space', name: 'Outer Space', pal: {base: '#2a2f9e', deep: '#04051a', hi: '#c9d6ff', tone: '#3b46d8', ink: '#02020a', glow: '#8a7dff', rim: [0.55, 0.6, 1]},
+  add({id: 'space', name: 'Outer Space', short: 'Space', pal: {base: '#2a2f9e', deep: '#04051a', hi: '#c9d6ff', tone: '#3b46d8', ink: '#02020a', glow: '#8a7dff', rim: [0.55, 0.6, 1]},
     paint: ['space'], fx: ['stars'], lines: 0.4, halftone: {ink: 0.3, light: 0.2}});
-  add({id: 'comic', name: 'Comic Explosion', pal: {base: '#ff3b2f', deep: '#5a0a06', hi: '#ffe14a', tone: '#ff3b2f', ink: '#120202', glow: '#ffd23a', rim: [1, 0.8, 0.3]},
+  add({id: 'comic', name: 'Comic Explosion', short: 'Comic', pal: {base: '#ff3b2f', deep: '#5a0a06', hi: '#ffe14a', tone: '#ff3b2f', ink: '#120202', glow: '#ffd23a', rim: [1, 0.8, 0.3]},
     paint: ['burst'], fx: ['sparks'], lines: 0.9, halftone: {ink: 0.7, light: 0.6}});
-  add({id: 'manga', name: 'Minimal Manga', pal: {base: '#f4f1ea', deep: '#b9b4a8', hi: '#ffffff', tone: '#f4f1ea', ink: '#0b0b0b', glow: '#ffffff', rim: [0.9, 0.9, 0.9]},
+  add({id: 'manga', name: 'Minimal Manga', short: 'Manga', pal: {base: '#f4f1ea', deep: '#b9b4a8', hi: '#ffffff', tone: '#f4f1ea', ink: '#0b0b0b', glow: '#ffffff', rim: [0.9, 0.9, 0.9]},
     paint: ['manga'], fx: [], lines: 0, halftone: {ink: 0.6, light: 0}});
 
   return {add, get, list, paint, lines, fx, art, ready, loaded, PAINTERS, FX, DEF, has: id => !!CARDS[id]};

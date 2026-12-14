@@ -60,12 +60,13 @@ change is needed.
 A card is one entry in `js/present-cards.js`. Nothing else changes:
 
 ```js
-add({id: 'volcano', name: 'Volcano Lab',
+add({id: 'volcano', name: 'Volcano Lab', short: 'Volcano',
   pal: {base: '#e8431a', deep: '#2a0702', hi: '#ffd9a0', tone: '#ff5a1a', ink: '#140301', glow: '#ffb02e', rim: [1, 0.5, 0.2]},
   art: {src: 'media/present/cards/volcano.webp', crop: [0, 0, 1, 1], color: 0, light: 0.6},
   paint: ['hazard'], fx: ['embers', 'sparks'], lines: 0.7, halftone: {ink: 0.5, light: 0.35}});
 ```
 
+- **`name`, `short`:** its full name, and the one word on its tile in the profile's picker.
 - **`pal`:** the panel's colours.
   - `base`: the panel's own colour. `deep`: its shadows. `hi`: its light.
   - `tone`: what the artwork is recoloured to.
@@ -146,6 +147,7 @@ line each, or `LFPresent.sound(name, fn)`.
 
 ## 5. Previewing without a match
 
+- **Players: the profile.** Under the robot, **Title Card** (nine painted tiles) and **Entrance** (Point, Guard, Come on, Flex). The robot stands on the chosen card and acts out the chosen entrance. **VS** in the robot's corner plays the versus screen over the profile, against a made-up opponent; a tap ends it and nothing starts. All cards are open to everyone for now.
 - **The DEV sheet** (`?dev=1` in the address, or served from this computer), section "Match presentation":
   - Pick each player's card and entrance, the winner's victory and the loser's defeat, and the speed (1×, ½×, ¼×, ⅒×). "own" keeps the player's own choice.
   - Then press Versus intro, Victory, Defeat, Draw or Left early. Nothing is saved.
@@ -164,5 +166,5 @@ line each, or `LFPresent.sound(name, fn)`.
 - **The BAD CHEMISTRY logo** appears in the cut to the arena, not at the top of the versus screen. The top corners hold the players' details.
 - **The robots use the game's own renderer.** That means rim light, a key light and dimming, but no ink outline on the robots (the arena look keeps outlines off) and no cast shadows. The concept's hero-on-a-rock staging needs a prop model under the winner.
 - **The defeats are keyframed poses** (kneel, slump, "Why?!"), not motion capture. With the robot's short legs, the kneel reads as a deep crouch with a fist to the floor.
-- **Players can't pick a Title Card yet.** It is saved with the profile and works end to end (the DEV sheet previews any card), but there is no picker on the profile and no way to earn cards yet.
+- **Every card is open to everyone.** Players pick theirs on the profile, but there is no way to earn or unlock cards yet.
 - **Online opponents show their own card** only once the server is redeployed. Until then they show the defaults.

@@ -10,6 +10,20 @@
 .pf-cele .pf-cl button{display:grid;justify-items:center;gap:4px;min-height:58px;padding:8px 4px;border:0;border-radius:14px;background:#ffffff14;box-shadow:inset 0 0 0 1.5px #ffffff26;color:#e6f6fa;font:800 18px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.04em;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .pf-cele .pf-cl button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
 .pf-cele .pf-cl button[aria-checked="true"]{background:linear-gradient(#ffb03a,#f2640f);box-shadow:0 0 0 2px #04141b,inset 0 2px 0 #ffffff66,0 3px 0 #04141b;color:#fff;text-shadow:0 2px 0 #9a3b05}
+/* your versus look: the robot stands on your Title Card (painted once, js/ui/profile.js), VS in its corner plays the screen;
+   the cards are small painted tiles with their name, the chosen one ringed in white */
+.pf-cele .pf-stage{position:relative}
+.pf-cele .pf-av[data-card]{background-size:cover;background-position:center;box-shadow:0 0 0 2px #04141b}
+.pf-cele .pf-try{position:absolute;top:8px;right:8px;display:grid;place-items:center;min-width:54px;height:42px;padding:0 10px 3px;border:0;border-radius:13px;background:linear-gradient(#ffe36a,#ffb01a);
+  box-shadow:0 0 0 2px #04141b,inset 0 2px 0 #fff8,0 4px 0 #04141b;color:#fff;font:400 24px/1 var(--spray);letter-spacing:.02em;-webkit-text-stroke:.16em #04141b;paint-order:stroke fill;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.pf-cele .pf-try:active{transform:translateY(2px);box-shadow:0 0 0 2px #04141b,inset 0 2px 0 #fff8,0 2px 0 #04141b}
+.pf-cele .pf-tc{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
+.pf-cele .pf-tc button{position:relative;display:grid;align-items:end;aspect-ratio:8/5;padding:0;border:0;border-radius:12px;overflow:hidden;background:linear-gradient(160deg,var(--tc),var(--tcd));
+  box-shadow:0 0 0 2px #04141b,0 3px 0 #04141b;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.pf-cele .pf-tc button:active{transform:scale(.95)}
+.pf-cele .pf-tc canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.pf-cele .pf-tc span{position:relative;display:block;padding:12px 4px 5px;background:linear-gradient(#04141b00,#04141bcc);color:#fff;font:800 15px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;text-shadow:0 1.5px 0 #04141b}
+.pf-cele .pf-tc button[aria-checked="true"]{box-shadow:0 0 0 2px #04141b,0 0 0 5px #fff,0 0 0 7px #04141b,0 5px 0 #04141b}
 /* the robot's colour: round outlined swatches, glossy; metal ones with a sheen, glow ones lit, shimmer ones turning through
    colours; a locked one dark, with its lock and the lab that unlocks it (.pv: being tried on) */
 .pf-cele .pf-sk{display:grid;grid-template-columns:repeat(5,1fr);gap:10px 8px;justify-items:center}
