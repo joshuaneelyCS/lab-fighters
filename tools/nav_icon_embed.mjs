@@ -3,8 +3,8 @@
 // The Laboratory tab's flask is n-lab; the Fight tab's hexes (n-fight) were made the same way by tools/fight_embed.mjs.
 // Runs in Chrome's headless shell, no windows.
 // Usage: node tools/nav_icon_embed.mjs <symbol id> <source.webp> [width px, default 240]
-//   e.g. node tools/nav_icon_embed.mjs n-lab source_assets/lab/flask.webp   (the Shop tab’s case: n-shop source_assets/shop/store-case.webp;
-//   the Sandbox tab’s spray can: n-sandbox source_assets/sandbox/spray-can.webp)
+//   e.g. node tools/nav_icon_embed.mjs n-lab source_assets/lab/flask.webp   (the Shop tab’s case: n-shop source_assets/shop/store-case.webp.
+//   The Sandbox tab’s spray can is now rendered from the owner's model, and spins: tools/blender/spray_can.py, tools/spray_can_embed.mjs)
 //   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
