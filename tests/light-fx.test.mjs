@@ -2,7 +2,8 @@
 // not as drawings on the 2D canvas. The laser is a ribbon of light lighting the floor under it; a bear's water and a pool of acid are
 // one lit liquid (with the acid's time left glowing round it); a battery pulses rings of electricity out to the edge of its reach; a
 // crawler that ate a battery crackles and pulses the same way; lightning is a jagged ribbon of light; a salt star trails frost and
-// crystals of salt. What the light layer draws, the 2D canvas leaves out, and with the light layer off the 2D drawings come back.
+// crystals of salt, and forms out of them; a Silica Wall breaks up through the floor in a rift of tipped slabs, dust and stone; a rubber
+// hand's socket and cap are painted metal. What the light layer draws, the 2D canvas leaves out, and with the light layer off the 2D drawings come back.
 // Chrome headless shell, no windows. Usage: node tests/light-fx.test.mjs [path/to/index.html]   (PLAYWRIGHT_CORE=… points at playwright-core)
 import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
@@ -102,6 +103,35 @@ await page.waitForTimeout(250);
 const s = await E(() => { LF.manual(true); const q = LF.G.fx.filter(o => o.kind === 'glint' || o.kind === 'frost'); return { n: q.length, gl: q.filter(o => o.gl).length, fx: LF.arena3d().info.fx }; });
 check('a flying salt star trails frost (a ribbon of it) and crystals of salt in the scene', s.fx.ribbons > 0 && s.fx.quads >= 4, s);
 check('...which the 2D canvas leaves out (every crystal and breath of frost drawn as light)', s.n > 0 && s.gl === s.n, s);
+
+// ---------- a salt star forming: its crystals glitter in the air as light, as a thrown star's do, not drawn cubes ----------
+await fresh(6);
+await E(new Function(`${FREE} free(); LF.cast('p', 'spear', 200, H * 0.7); LF.step(0.35);`));
+await frames(3);
+const fm = await E(() => ({ k: LF.fxKinds(), forming: LF.G.shots.length === 1 && LF.G.shots[0].staged }));
+check('a salt star forming: crystals of salt in the air, each in its own cold glow, and frost gathering where it will be, all light', fm.forming && fm.k[2] >= 15 && fm.k[8] >= 15 && fm.k[9] >= 3, fm);
+await E(() => { LF.step(0.3); });
+await frames(3);
+const fm2 = await E(() => ({ k: LF.fxKinds(), staged: LF.G.shots[0] && LF.G.shots[0].staged }));
+check('...and as they snap together, their cold light flaring where the star is', fm2.k[7] >= 1 || fm2.k[8] >= 1, fm2);
+
+// ---------- a Silica Wall coming up: the floor swells and cracks, then breaks into slabs round its foot, dust and stone thrown up ----------
+const wallAt = async t => { await E(t => { const w = LF.G.p.walls[0]; LF.step(Math.max(0, t - w.age)); }, t); await frames(3);
+  return E(() => ({ k: LF.fxKinds(), fx: LF.G.fx.filter(q => q.kind === 'dust' || q.kind === 'clod').map(q => [q.kind, !!q.gl]), rings: LF.G.rings.filter(r => r.col === '#cdb894').length })); };
+await fresh(7);
+await E(new Function(`${FREE} free(); LF.cast('p', 'wall', 200, H * 0.62);`));
+const W0 = await wallAt(0.3), W1 = await wallAt(0.75), W2 = await wallAt(3.6);
+check('a wall rumbling under the floor: the floor over it cracking (a rift of light), dust jumping out of the seam, no stone yet', W0.k[27] === 1 && W0.k[12] >= 1 && !W0.k[13], W0);
+check('...breaking through: the rift broken open round its foot, a cloud of dust rolling out and its stone thrown up, as light', W1.k[27] === 1 && W1.k[12] >= 8 && W1.k[13] >= 4, W1);
+check('...the 2D canvas leaves the dust and stone out, and there is no drawn ring', W1.fx.length > 0 && W1.fx.every(([, gl]) => gl) && W1.rings === 0, W1);
+check('...settled, the rift has faded away', !W2.k[27], W2);
+
+// ---------- a rubber hand's socket and its cap: painted metal (turned steel, a ribbed hatch), not plain grey ----------
+await fresh(8);
+await E(new Function(`${FREE} free(); LF.cast('p', 'hand', 200, H * 0.7); LF.step(1.0);`));
+await frames(3);
+const ht = await E(() => { const n = new Set(); LFArena3D.room.dbg.scene.traverse(o => { if (o.isMesh && o.visible) for (const m of [].concat(o.material)) if (m.bumpMap && m.map && m.map.image && m.map.image.width === 256) n.add(m.map.image); }); return n.size; });
+check('a rubber hand\'s socket and the cap it threw off are painted metal and concrete, with bumps that catch the light', ht >= 4, ht);
 
 check('no page errors', errors.length === 0, errors.join(' | '));
 await browser.close();
