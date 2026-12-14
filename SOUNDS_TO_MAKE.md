@@ -18,14 +18,14 @@ When a chat adds one of these, it ticks it off here.
 
 ## 1. Cards (heard the most)
 
-### Bouncy Bomb (none of yours yet)
+### Bouncy Bomb (one left)
 
 | Export as | Plays when | Now |
 |---|---|---|
-| Bouncy Bomb Deploy | it blows up where you drew it: swells for 0.38 s, then **pops at 0.38 s** as it snaps back, and wobbles still by 0.55 s. Put your pop at 0.38 s, or say where it is and the animation moves to it | beep (an inflate and a pop, made in code) |
-| Bouncy Bomb Throw | it's flicked away | beep |
-| Bouncy Bomb Bounce | it comes off a wall or the side (up to 2 per throw, so keep it short) | beep |
-| Bouncy Bomb Explode | it goes off | beep |
+| ~~Bouncy Bomb Deploy~~ ✓ | it blows up where you drew it in time with yours (`Bouncy Bomb Summon.wav`, 2026-12-14): it swells as the sound builds and snaps back on its pop, 1.175 s in, and wobbles still by 1.55 s | yours |
+| ~~Bouncy Bomb Throw~~ ✓ | it's flicked away and rolls off sizzling until it's gone, and a split second after its fuse catches (1.1 s in) it says one of its four voice lines at random: yours (`Bomb Rolling + Voice LInes.wav`, cut into the roll and the four lines) | yours |
+| ~~Bouncy Bomb Bounce~~ ✓ | it comes off a wall or the side | MP3 |
+| ~~Bouncy Bomb Explode~~ ✓ | it goes off: it bursts apart for a split moment and its blast lands as it blows up | MP3 |
 | Bouncy Bomb Dud | it runs out of bounce, thuds and stops | beep |
 | Knock Over | a bomb knocks a battery or cannon over (a mirror rings instead) | beep |
 
@@ -177,4 +177,4 @@ You can make these one by one, or as **one take timed to the whole reveal**. The
 
 **Count:** 88 sounds: 73 replace a beep or MP3 and 15 are new. Your new cards also need their sounds, in the same pattern: Deploy, Throw or Action, Impact or Break.
 
-**Where to start:** the five cards with none of yours (Bomb, Crawler, Mirror, Water Bearer, Battery), then Victory, Defeat, KO and Go. You hear those in every match.
+**Where to start:** the four cards with none of yours (Crawler, Mirror, Water Bearer, Battery), then Victory, Defeat, KO and Go. You hear those in every match.

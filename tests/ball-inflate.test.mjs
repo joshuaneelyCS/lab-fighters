@@ -1,8 +1,11 @@
-// Headless checks for the Bouncy Bomb's summon: drawn, it blows up where its O was drawn, sitting on the floor. A flat blob of rubber
-// spreads out, swells up fast and a little unevenly, strains 15-20% too big, snaps back on its summon sound's pop (BALLPOP s) and
-// wobbles still by BALLUP s, ready to be flicked. Its bottom stays on the floor all the while and its shadow grows and shrinks with it.
-// It is only how it looks and sounds: the bomb can be thrown from the moment it is drawn, as fast and as hard as ever, and thrown
-// before its pop its sound stops short. The 2D stand-in board draws it too. Chrome's headless shell, no windows.
+// Headless checks for the Bouncy Bomb's sounds and looks, start to end. Drawn, it blows up where its O was drawn, sitting on the floor, in
+// time with the owner's summon sound: a flat blob of rubber spreads out, swells a little unevenly as the sound builds, strains 15-20% too big,
+// snaps back on the sound's pop (BALLPOP s) and wobbles still by BALLUP s. Its bottom stays on the floor all the while and its shadow grows
+// and shrinks with it. Only how it looks and sounds: it can be thrown from the moment it is drawn, as fast as ever, and thrown before its pop
+// its sound stops short. Flicked, it rolls off sizzling (the owner's roll), and a split second after its fuse catches it says one of its four
+// voice lines, at random, never the same twice running (none if it has gone off by then); it sounds the owner's bounce off what it comes off.
+// Going off in the 3D arena it bursts into pieces for a split moment, then blows up in light: a flash, a real light on the models round it,
+// fire, smoke, sparks and a scorch on the floor, the owner's explosion on the blast. The 2D stand-in board draws its own. No windows.
 // Usage: node tests/ball-inflate.test.mjs [path/to/index.html] [screenshotDir]
 import { createRequire } from 'module';
 import { fileURLToPath, pathToFileURL } from 'url';
@@ -37,8 +40,8 @@ async function open(query = '') {
   await page.evaluate(() => document.querySelector('.nv[data-go="social"]').click()); await sleep(400);
   await page.evaluate(() => document.querySelector('#socS [data-act="practice"]').click()); await sleep(800);
   await page.waitForFunction(() => LF.scr === 'arena', null, { timeout: 15000 });
+  await page.waitForFunction(() => { const s = LF.sounds(); return ['bsum', 'roll', 'bounce', 'bboom', 'bl1', 'bl2', 'bl3', 'bl4'].every(k => s[k]); }, null, { timeout: 15000 });   // (unlocks the audio, as a touch would, and waits for the bomb's sounds)
   await page.evaluate(() => {
-    LF.sounds();                  // (unlocks the audio, as a touch would)
     LF.manual(true); LF.bot(false); LF.reset(4242, false); LF.G.wait = 0; LF.G.phase = 'play'; LF.G.gate = 0; LF.step(0.1);
     window.CLEAR = () => { const G = LF.G; G.hands = []; G.shots = []; G.crawlers = []; G.p.walls = []; G.b.walls = []; G.fx = []; for (const s of ['p', 'b']) { G[s].slots = G[s].slots.map(() => null); G[s].cool = {}; } };
     window.BALL = (x = 200, y = LF.H * 0.72) => { CLEAR(); LF.cast('p', 'ball', x, y); return LF.G.shots[LF.G.shots.length - 1]; };
@@ -52,25 +55,26 @@ async function open(query = '') {
 {
   const { context, errors, E } = await open();
   const c = await E(() => {
-    const {BALLUP, BALLPOP, BALLSNAP} = LF, S = [];
-    for (let i = 0; i <= 600; i++) { const t = i / 1000, k = LF.ballUp(t, 3.7); S.push(k && {t, x: k.x, y: k.y, z: k.z, w: k.w}); }
+    const {BALLUP, BALLPOP, BALLSNAP, BALLFULL} = LF, S = [];
+    for (let i = 0; i <= 1700; i++) { const t = i / 1000, k = LF.ballUp(t, 3.7); S.push(k && {t, x: k.x, y: k.y, z: k.z, w: k.w}); }
     const at = t => S[Math.round(t * 1000)], live = S.filter(Boolean), big = k => Math.max(k.x, k.y, k.z);
     const span = (a, b) => live.filter(k => k.t >= a && k.t < b);
-    const blob = span(0.02, 0.08), grow = span(0.08, 0.3), over = span(0.3, BALLPOP), snap = span(BALLPOP, BALLSNAP), wob = span(BALLSNAP, BALLUP);
+    const blob = span(0.02, 0.08), grow = span(0.08, BALLFULL), over = span(BALLFULL, BALLPOP), wob = span(BALLSNAP, BALLUP);
     let jump = 0; for (let i = 17; i < S.length; i += 17) if (S[i] && S[i - 17]) jump = Math.max(jump, ...['x', 'y', 'z'].map(a => Math.abs(S[i][a] - S[i - 17][a])));   // a frame at 60 a second
     let steep = {t: 0, v: 0}; for (let i = 1; i < S.length; i++) if (S[i] && S[i - 1] && S[i - 1].y - S[i].y > steep.v) steep = {t: i / 1000, v: S[i - 1].y - S[i].y};   // where its top falls fastest
     let flips = 0, last = 0; for (const k of wob) { const s = Math.sign(+(k.y - 1).toFixed(3)); if (s && s !== last) { flips++; last = s; } }
-    return {BALLUP, BALLPOP, BALLSNAP, first: at(0.001), blob: blob.map(k => +(k.y / k.w).toFixed(2)), blobW: Math.max(...blob.map(k => k.w)),
-      growW: [at(0.08).w, at(0.19).w, at(0.3).w].map(v => +v.toFixed(2)), growH: [at(0.08).y, at(0.19).y, at(0.3).y].map(v => +v.toFixed(2)),
-      uneven: +Math.max(...grow.map(k => Math.abs(k.x - k.z) / k.w)).toFixed(3), early: +Math.max(...live.filter(k => k.t < 0.3).map(big)).toFixed(3),
+    let shrinks = 0; for (let i = 1; i < grow.length; i++) if (grow[i].w < grow[i - 1].w - 1e-9) shrinks++;
+    return {BALLUP, BALLPOP, BALLSNAP, BALLFULL, first: at(0.001), blob: blob.map(k => +(k.y / k.w).toFixed(2)), blobW: Math.max(...blob.map(k => k.w)), shrinks,
+      growW: [at(0.08).w, at(0.4).w, at(BALLFULL).w].map(v => +v.toFixed(2)), growH: [at(0.08).y, at(0.4).y, at(BALLFULL).y].map(v => +v.toFixed(2)),
+      uneven: +Math.max(...grow.map(k => Math.abs(k.x - k.z) / k.w)).toFixed(3), early: +Math.max(...live.filter(k => k.t < BALLFULL).map(big)).toFixed(3),
       peak: +Math.max(...over.map(big)).toFixed(3), peakAll: +Math.max(...live.map(big)).toFixed(3), atPop: +at(BALLPOP).y.toFixed(3), afterPop: +at(BALLPOP + 0.012).y.toFixed(3),
       atSnap: {w: +at(BALLSNAP).w.toFixed(3), y: +at(BALLSNAP).y.toFixed(3)}, steep: {t: steep.t, v: +steep.v.toFixed(3)}, flips, wobMax: +Math.max(...wob.map(k => Math.abs(k.y - 1))).toFixed(3),
       wobLate: +Math.max(...span(BALLUP - 0.03, BALLUP).map(k => Math.abs(k.y - 1))).toFixed(3), end: at(BALLUP - 0.001), settled: LF.ballUp(BALLUP, 3.7), jump: +jump.toFixed(3),
       same: JSON.stringify(LF.ballUp(0.2, 1)) === JSON.stringify(LF.ballUp(0.2, 1)), other: JSON.stringify(LF.ballUp(0.2, 1)) !== JSON.stringify(LF.ballUp(0.2, 2))};
   });
-  check('it takes about half a second, its pop at 0.38 s, the snap over by 0.43 s', c.BALLUP === 0.55 && c.BALLPOP === 0.38 && c.BALLSNAP === 0.43, c);
+  check('timed to the owner\'s summon sound: its pop at 1.175 s, the snap over by 1.225 s, settled by 1.55 s', c.BALLPOP === 1.175 && Math.abs(c.BALLSNAP - 1.225) < 1e-9 && Math.abs(c.BALLUP - 1.545) < 1e-9 && Math.abs(c.BALLFULL - 0.975) < 1e-9, c);
   check('it starts as a small flat blob of rubber on the floor (under half its width, a third as tall as wide)', c.first.w > 0 && c.blobW <= 0.45 && c.blob.every(r => r < 0.4), {blob: c.blob, w: c.blobW});
-  check('...then blows up fast, out first and then up', c.growW[0] < 0.45 && c.growW[1] > 0.95 && c.growW[2] > 1.1 && c.growH[0] < 0.15 && c.growH[1] > 0.5 && c.growH[2] > 1.1 && c.growH[1] / c.growW[1] < 0.8, {w: c.growW, h: c.growH});
+  check('...then blows up, out first and then up, and keeps swelling as its sound builds', c.growW[0] < 0.45 && c.growW[1] > 0.8 && c.growW[2] > 1.1 && c.growH[0] < 0.15 && c.growH[1] > 0.4 && c.growH[2] > 1.1 && c.growH[1] / c.growW[1] < 0.8 && c.shrinks === 0, {w: c.growW, h: c.growH, shrinks: c.shrinks});
   check('...a little unevenly as it swells (one side gives before the other)', c.uneven > 0.04 && c.uneven < 0.15, c.uneven);
   check('it strains 15-20% too big before the pop (and never more)', c.peak >= 1.15 && c.peak <= 1.2 && c.peakAll <= 1.2 && c.early <= 1.2, {peak: c.peak, all: c.peakAll});
   check('it snaps back on the pop: its top falls fastest right then', c.steep.t >= c.BALLPOP && c.steep.t <= c.BALLPOP + 0.012 && c.afterPop < c.atPop - 0.08, {steep: c.steep, atPop: c.atPop, afterPop: c.afterPop});
@@ -80,14 +84,26 @@ async function open(query = '') {
   check('smoothly: no frame jumps more than a quarter of its size', c.jump < 0.25, c.jump);
   check('each one gives its own way (from where it is), the same on every phone', c.same && c.other);
 
-  // ---------- 2. its sound: building to the pop, on the snap ----------
-  const s = await E(() => LF.ballSound());
-  const db = v => 20 * Math.log10(v + 1e-9), at = t => Math.round(t / s.dt), mean = (a, b) => { const r = s.rms.slice(at(a), at(b)); return r.reduce((x, y) => x + y, 0) / r.length; };
-  let on = 0, best = 0; for (let i = 1; i < s.rms.length; i++) { const g = db(s.rms[i]) - db(s.rms[i - 1]); if (s.rms[i] > 0.02 && g > best) { best = g; on = i * s.dt; } }   // the sharpest rise
-  const loud = s.rms.indexOf(Math.max(...s.rms)) * s.dt;
-  check('the summon sound builds up as it blows up', mean(0.3, 0.37) > mean(0.05, 0.12) * 1.5 && mean(0.05, 0.12) > 0.003, { early: mean(0.05, 0.12).toFixed(4), late: mean(0.3, 0.37).toFixed(4) });
-  check('...and pops on the snap: its sharpest attack and its loudest moment right at BALLPOP', Math.abs(on - c.BALLPOP) <= 0.006 && loud >= c.BALLPOP - 0.002 && loud <= c.BALLPOP + 0.02, { onset: +on.toFixed(3), rise: +best.toFixed(1), loudest: +loud.toFixed(3) });
-  check('...and is all but gone once it has settled', mean(0.56, 0.68) < Math.max(...s.rms) * 0.05, mean(0.56, 0.68).toFixed(5));
+  // ---------- 2. the owner's sounds, as the game decodes them ----------
+  const db = v => 20 * Math.log10(v + 1e-9);
+  const sharpest = (s, a, b) => { let on = 0, best = 0; for (let i = Math.max(1, Math.round(a / s.dt)); i < Math.min(s.rms.length, Math.round(b / s.dt)); i++) { const g = db(s.rms[i]) - db(s.rms[i - 1]); if (s.rms[i] > 0.02 && g > best) { best = g; on = i * s.dt; } } return {on: +on.toFixed(3), rise: +best.toFixed(1)}; };
+  const onset = (s, a, b) => { const r = s.rms.slice(Math.round(a / s.dt), Math.round(b / s.dt)), top = Math.max(...r); return +(a + r.findIndex(v => v >= top / 4) * s.dt).toFixed(3); };   // the first moment it is a quarter as loud as its loudest
+  const mean = (s, a, b) => { const r = s.rms.slice(Math.round(a / s.dt), Math.round(b / s.dt)); return r.reduce((x, y) => x + y, 0) / r.length; };
+  const S = await E(async () => { const o = {}; for (const k of ['bsum', 'roll', 'bounce', 'bboom', 'bl1', 'bl2', 'bl3', 'bl4']) o[k] = await LF.smpEnv(k); o.roll20 = await LF.smpEnv('roll', 0.02); return o; });
+  const sum = S.bsum, pop = onset(sum, 1.1, 1.3), loud = sum.rms.indexOf(Math.max(...sum.rms)) * sum.dt;
+  check('the summon sound builds up as it blows up', mean(sum, 0.9, 1.1) > mean(sum, 0.1, 0.3) * 1.5 && mean(sum, 0.1, 0.3) > 0.003, {early: mean(sum, 0.1, 0.3).toFixed(4), late: mean(sum, 0.9, 1.1).toFixed(4)});
+  check('...and pops on the snap: its crack starts right at BALLPOP, its loudest moment just after', pop >= c.BALLPOP - 0.004 && pop <= c.BALLPOP + 0.008 && loud >= c.BALLPOP && loud <= c.BALLPOP + 0.03, {pop, loudest: +loud.toFixed(3), BALLPOP: c.BALLPOP});
+  check('...and has all but died away soon after it has settled', mean(sum, 1.75, 1.95) < Math.max(...sum.rms) * 0.05 && sum.dur < 2.1, {tail: mean(sum, 1.75, 1.95).toFixed(5), dur: sum.dur});
+  const r20 = S.roll20, spark = sharpest(S.roll, 0.4, 0.9); let sizzle = 0;
+  for (let i = 0; i < r20.zc.length - 5; i++) if (i * r20.dt > spark.on && r20.zc.slice(i, i + 5).every(z => z > 3500)) { sizzle = +(i * r20.dt).toFixed(2); break; }   // its fuse hissing, high and on
+  const RV = await E(() => LF.ROLLVOICE);
+  check('the roll: flicked, its fuse sparks, then sizzles; the line is due a split second after the sizzle starts', spark.on > 0.4 && sizzle > spark.on && sizzle < RV - 0.1 && RV < sizzle + 0.4 && mean(S.roll, 2, 8) > 0.01 && S.roll.dur > 10,
+    {spark, sizzle, ROLLVOICE: RV, bed: mean(S.roll, 2, 8).toFixed(4), dur: S.roll.dur});
+  const lines = ['bl1', 'bl2', 'bl3', 'bl4'].map(k => ({k, dur: +S[k].dur.toFixed(2), on: (S[k].rms.findIndex(v => v > 0.02) * S[k].dt).toFixed(3), peak: Math.max(...S[k].rms).toFixed(3)}));
+  check('its four voice lines, each one cut out on its own: a voice from its first moment, one to two seconds long', lines.every(l => l.dur > 0.9 && l.dur < 2.3 && +l.on < 0.06 && +l.peak > 0.05), lines);
+  check('the bounce: its thud from its first moment', onset(S.bounce, 0, 0.3) <= 0.02, onset(S.bounce, 0, 0.3));
+  const BA = await E(() => [LF.BOOMAT, LF.BOOMATK]), bl = onset(S.bboom, 0, 0.3);
+  check('the explosion: its blast is BOOMATK s in (so it can be started to land on the flash)', Math.abs(bl - BA[1]) <= 0.008, {blast: bl, BOOMATK: BA[1]});
 
   // ---------- 3. a match on the 2D stand-in: its summon sound plays; thrown mid-swell, it flies as ever and its sound stops short ----------
   const m = await E(async () => {
@@ -95,7 +111,7 @@ async function open(query = '') {
     const L0 = LF.shotLook(d); TO(d, 0.05); const L1 = LF.shotLook(d); await DRAWN(); TO(d, 0.2); await DRAWN(); const L2 = LF.shotLook(d);
     LF.launch('p', 0, -1);
     const sp = Math.hypot(d.vx, d.vy), snd1 = LF.ballSnds;
-    const e = BALL(); TO(e, 0.8); await DRAWN(); const L3 = LF.shotLook(e); LF.launch('p', 0, -1);
+    const e = BALL(); TO(e, LF.BALLUP + 0.25); await DRAWN(); const L3 = LF.shotLook(e); LF.launch('p', 0, -1);
     return Object.assign(r, {snd0, snd1, L0, L1, L2, L3, thrown: !d.staged, sp, sp2: Math.hypot(e.vx, e.vy), want: LF.C.shotSpeed * LF.H * K.speed, rest: K.r * 1.15, ac: LF.ac && LF.ac.state});
   }).catch(e => ({ err: String(e) }));
   if (m.err) console.log(m.err);
@@ -105,6 +121,39 @@ async function open(query = '') {
   check('settled, it is its own size, sitting on the floor, its chip where it always is', !m.L3.sc && m.L3.s === m.rest && m.L3.z === m.L3.s && m.L3.tz === 13 + m.rest && m.L1.tz === m.L3.tz, m.L3);
   check('thrown while it is still blowing up, it flies at once, as fast as one thrown once it has settled', m.thrown && Math.abs(m.sp - m.want) < 0.5 && Math.abs(m.sp2 - m.want) < 0.5, { sp: m.sp, sp2: m.sp2, want: m.want });
   check('...and its summon sound stops short of its pop', m.snd1 && m.snd1.cut === m.snd0.cut + 1, { before: m.snd0, after: m.snd1 });
+
+  // flicked: its roll, its line, its bounce, its end
+  const R = await E(async () => {
+    const out = {}, G = LF.G, rolls = () => LF.ballRolls;
+    let d = BALL(); TO(d, 1.6); const r0 = rolls(); LF.launch('p', 0, -1); LF.step(0.02); const r1 = rolls();
+    out.one = {before: r0.n, after: r1.n, playing: r1.playing, due: r1.due, bound: r1.bound, said: r1.said.slice(-1), off: r1.off};
+    await new Promise(r => setTimeout(r, (LF.ROLLVOICE + 0.25) * 1000));   // (its sound keeps the audio's own time: the clock here only moves the game)
+    TO(d, LF.ROLLVOICE + 0.3); out.mid = rolls();   // past its line, still rolling (its born: when it was flicked)
+    for (let i = 0; i < 400 && !d.dead && G.shots.includes(d); i++) LF.step(1 / 60);
+    LF.step(0.05); out.end = rolls(); out.dead = d.dead || !G.shots.includes(d);
+    CLEAR(); LF.step(0.05);
+    d = BALL(60, LF.H * 0.55); TO(d, 1.6); if (d.max) d.hp = d.max / 3;   // one that goes off on its next hit, flicked into the side: gone before its line
+    const b0 = rolls(), n0 = G.log.length; LF.launch('p', -1, -0.1);
+    for (let i = 0; i < 300 && !G.log.slice(n0).some(e => e.type === 'boom'); i++) LF.step(1 / 60);
+    LF.step(0.05); out.early = {before: b0, after: rolls(), boomed: G.log.some(e => e.type === 'boom' && e.id === d.id), t: +(G.t - d.born).toFixed(2), fx: G.fx.filter(q => q.kind === 'boom').length, flash: G.fx.filter(q => q.kind === 'flash').length};
+    d = BALL(60, LF.H * 0.55); TO(d, 1.6); const k0 = rolls().bounces, m0 = G.log.length; LF.launch('p', -1, -0.1);   // and one that comes off the side
+    for (let i = 0; i < 300 && !G.log.slice(m0).some(e => e.type === 'rebound'); i++) LF.step(1 / 60);
+    out.bounce = {before: k0, after: rolls().bounces};
+    for (let i = 0; i < 40; i++) { CLEAR(); LF.step(0.02); const q = BALL(100 + (i % 5) * 40, LF.H * 0.7); LF.step(0.05); LF.launch('p', 0, -1); LF.step(0.02); }   // forty flicks
+    CLEAR(); LF.step(0.05); out.said = rolls().said; out.after = rolls();
+    return out;
+  }).catch(e => ({ err: String(e) }));
+  if (R.err) console.log(R.err);
+  check('flicked, it rolls off with the owner\'s roll, and one of its four lines is due ROLLVOICE s in', R.one && R.one.after === R.one.before + 1 && R.one.playing === 1 && R.one.due[0] === await E(() => LF.ROLLVOICE) && R.one.bound[0] && R.one.said.length === 1 && R.one.said[0] >= 0 && R.one.said[0] <= 3, R.one);
+  check('...its roll goes on while it rolls, past its line', R.mid && R.mid.playing === 1 && R.mid.off === R.one.off, {mid: R.mid, off: R.one.off});
+  check('...and stops once the bomb is gone (a line already said isn\'t called off)', R.dead && R.end.playing === 0 && R.end.cut === R.mid.cut + 1 && R.end.off === R.mid.off, {end: R.end, mid: R.mid});
+  check('one gone off before its line: its roll stops, and its line is called off', R.early && R.early.boomed && R.early.t < 1 && R.early.after.off === R.early.before.off + 1 && R.early.after.playing === 0, R.early);
+  check('the 2D board blows it up its own way (no 3D light explosion there)', R.early && R.early.fx === 0 && R.early.flash >= 1, R.early);
+  check('...and the explosion sound plays, started so its blast lands on the flash', R.early && R.early.after.booms === R.early.before.booms + 1 && Math.abs(R.early.after.boomIn - (await E(() => LF.BOOMAT - LF.BOOMATK))) < 1e-9, R.early && R.early.after);
+  check('coming off the side, it sounds the owner\'s bounce', R.bounce && R.bounce.after === R.bounce.before + 1, R.bounce);
+  const said = R.said || [], seen = new Set(said.slice(-40)), twice = said.slice(-40).some((k, i, a) => i && a[i - 1] === k);
+  check('forty flicks: all four lines heard, at random, never the same one twice running', said.length >= 40 && seen.size === 4 && !twice, {said: said.slice(-40).join(''), counts: [0, 1, 2, 3].map(k => said.slice(-40).filter(v => v === k).length)});
+  check('...and their rolls all stopped once they were cleared away', R.after && R.after.playing === 0, R.after);
   check('no errors (2D)', errors.length === 0, errors.join(' | '));
   await context.close();
 }
@@ -125,7 +174,7 @@ async function open(query = '') {
       return best;
     };
   });
-  const T = [0.02, 0.05, 0.08, 0.13, 0.19, 0.25, 0.3, 0.34, 0.37, 0.4, 0.43, 0.47, 0.51, 0.7];
+  const T = [0.02, 0.05, 0.08, 0.2, 0.4, 0.6, 0.8, 0.95, 1.05, 1.12, 1.15, 1.19, 1.23, 1.3, 1.4, 1.9];
   const f = await E(async T => {
     const d = BALL(), out = [];
     for (const t of T) { TO(d, t); await DRAWN(); const b = BOMB(), L = LF.shotLook(d); out.push(b && {t: +(LF.G.t - d.born).toFixed(3), bottom: +b.lo[1].toFixed(2), top: +b.hi[1].toFixed(2), wide: +(b.hi[0] - b.lo[0]).toFixed(2), deep: +(b.hi[2] - b.lo[2]).toFixed(2), kx: L.sc ? +(L.sc[0] / L.s).toFixed(3) : null, cast: b.o.castShadow}); }
@@ -135,7 +184,7 @@ async function open(query = '') {
   check('the 3D bomb is drawn all through it', f.out.every(Boolean), f.out.map(o => o && o.t));
   check('its bottom stays on the floor all the while, from blob to settled', f.out.every(o => o && o.bottom > -0.3 && o.bottom < 0.8), f.out.map(o => o && o.bottom));
   check('it is as wide as its shape says, frame by frame', f.out.slice(0, -1).every(o => Math.abs(o.wide / rw - o.kx) < 0.04), f.out.map(o => o && [o.t, +(o.wide / rw).toFixed(3), o.kx]));
-  const pk = f.out.reduce((a, o) => Math.abs(o.t - 0.37) < Math.abs(a.t - 0.37) ? o : a);
+  const pk = f.out.reduce((a, o) => Math.abs(o.t - 1.15) < Math.abs(a.t - 1.15) ? o : a);
   check('straining before the pop it stands 15-20% taller and wider than at rest', pk && pk.top / rest.top > 1.13 && pk.top / rest.top < 1.22 && pk.wide / rw > 1.13 && pk.wide / rw < 1.21, { peak: pk, rest });
   check('settled, it is the bomb it always was: its own size, sitting on the floor', Math.abs(rw - f.s[0] * f.r) < 0.5 && rest.bottom < 0.5, { rest, want: f.s[0] * f.r });
   check('it casts a shadow in the scene (the sun\'s, as it changes shape)', f.shadows && f.out.every(o => o.cast));
@@ -160,15 +209,64 @@ async function open(query = '') {
     }, [on.toString('base64'), off.toString('base64')]);
   };
   await E(() => CLEAR());
-  const sh = { blob: await area(0.05), strain: await area(0.36), rest: await area(0.7) };
+  const sh = { blob: await area(0.05), strain: await area(1.13), rest: await area(1.9) };
   check('its shadow grows and shrinks with it: small under the blob, biggest as it strains, then its own', sh.blob < sh.rest * 0.6 && sh.strain > sh.rest * 1.1 && sh.rest > 50, sh);
 
   if (SHOTS) {                     // a strip of it blowing up, close up
     await E(() => CLEAR());
-    const ts = [0.0, 0.03, 0.06, 0.1, 0.15, 0.2, 0.25, 0.3, 0.34, 0.38, 0.4, 0.43, 0.46, 0.5, 0.55, 0.8];
+    const ts = [0.0, 0.04, 0.08, 0.2, 0.4, 0.6, 0.8, 0.95, 1.1, 1.17, 1.19, 1.22, 1.26, 1.32, 1.45, 1.9];
     for (const [i, t] of ts.entries()) {
       const at = await E(async t => { const d = LF.G.shots[0] || BALL(); TO(d, t); await DRAWN(); const cv = LFArena3D.room.dbg.R.domElement, rc = cv.getBoundingClientRect(), k = rc.width / cv.width, p = LFArena3D.project(d.x, d.y, 10); return {x: rc.left + p.x * k, y: rc.top + p.y * k}; }, t);
       await page.screenshot({ path: path.join(SHOTS, `inflate-${String(i).padStart(2, '0')}.png`), clip: { x: at.x - 40, y: at.y - 46, width: 80, height: 80 } });
+    }
+  }
+
+  // ---------- 5. going off in the 3D arena: it bursts, then blows up in light ----------
+  const B = await E(async () => {
+    CLEAR(); const G = LF.G, sc = LFArena3D.room.dbg.scene;
+    const d = BALL(70, LF.H * 0.55); TO(d, 1.6); if (d.max) d.hp = d.max / 3 + 0.01;
+    LF.launch('p', -1, -0.1);
+    for (let i = 0; i < 300 && !G.fx.some(q => q.kind === 'boom'); i++) LF.step(1 / 120);
+    const q = G.fx.find(q => q.kind === 'boom'); if (!q) return null;
+    const lamp = () => { let L = null; sc.traverse(o => { if (o.isPointLight) L = o; }); return L ? +L.intensity.toFixed(2) : -1; };
+    const look = () => {          // the bomb's model: whole or in pieces, where its pieces are
+      sc.updateMatrixWorld(true); const bits = [], whole = []; let n = 0;
+      sc.traverse(o => { if (o.name === 'bomb:piece') { let v = true; for (let p = o; p; p = p.parent) v = v && p.visible; if (v) { n++; const w = o.parent.getWorldPosition(new o.position.constructor()); bits.push([w.x, w.y, w.z]); } } else if (o.isMesh && o.name === 'bomb') { let v = true; for (let p = o; p; p = p.parent) v = v && p.visible; if (v) whole.push(o); } });
+      const m = bits.reduce((a, b) => [a[0] + b[0] / bits.length, a[1] + b[1] / bits.length, a[2] + b[2] / bits.length], [0, 0, 0]);
+      return {pieces: n, whole: whole.length, spread: bits.length ? +Math.max(...bits.map(b => Math.hypot(b[0] - m[0], b[1] - m[1], b[2] - m[2]))).toFixed(2) : 0};
+    };
+    const at = async t => { if (t > q.t) LF.step(t - q.t); await DRAWN(); const I = LFArena3D.info(); return Object.assign(look(), {t: +q.t.toFixed(3), light: lamp(), quads: I.fx.quads, flats: I.fx.flats, alive: G.fx.includes(q)}); };
+    const cv = LFArena3D.room.dbg.R.domElement, rc = cv.getBoundingClientRect(), k = rc.width / cv.width, p = LFArena3D.project(q.x, q.y, 8);
+    const out = {x: rc.left + p.x * k, y: rc.top + p.y * k, steps: []};
+    for (const t of [0.017, 0.05, 0.067, 0.1, 0.13, 0.3, 0.6, 1.0, 2.0, 3.1]) out.steps.push(await at(t));
+    return out;
+  }).catch(e => ({err: String(e)}));
+  if (!B || B.err) console.log(B);
+  const st = t => B && B.steps && B.steps.reduce((a, o) => Math.abs(o.t - t) < Math.abs(a.t - t) ? o : a);
+  check('as it hits, it starts to burst: in pieces at once, the whole bomb gone', B && st(0.017).pieces >= 6 && st(0.017).whole === 0, B && B.steps);
+  check('...its pieces coming apart for a split moment before it blows (BOOMAT)', B && st(0.05).spread > st(0.017).spread * 1.1 && st(0.067).spread > st(0.05).spread, B && B.steps.slice(0, 3).map(o => [o.t, o.spread]));
+  check('...then it blows: fire, smoke and sparks of light, and a real light on the models round it, brightest right then', B && st(0.1).quads >= 20 && st(0.1).light > 2 && st(0.1).light > st(0.05).light && st(0.6).light < st(0.1).light * 0.2, B && B.steps.map(o => [o.t, o.quads, o.light]));
+  check('...its pieces burn up as they fly, and soon there is no bomb at all', B && st(0.3).pieces === 0 && st(0.3).whole === 0, B && st(0.3));
+  check('...smoke and a scorch on the floor linger, then it is all gone and its light out', B && st(1.0).flats >= 1 && st(2.0).flats >= 1 && !st(3.1).alive && st(3.1).light === 0 && st(3.1).quads === 0, B && B.steps.slice(-3));
+  if (B && B.steps) {             // how it looks: brighter than the floor at the blast, darker (smoke, scorch) after
+    const shot = async () => page.screenshot({ clip: { x: B.x - 30, y: B.y - 30, width: 60, height: 60 } });
+    const lum = async buf => E(async s => { const im = new Image(); im.src = 'data:image/png;base64,' + s; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); const a = g.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < a.length; i += 4) n += 0.2126 * a[i] + 0.7152 * a[i + 1] + 0.0722 * a[i + 2]; return n / (a.length / 4); }, buf.toString('base64'));
+    const run = async ts => E(async ts => {
+      CLEAR(); const G = LF.G, d = BALL(70, LF.H * 0.55); TO(d, 1.6); if (d.max) d.hp = d.max / 3 + 0.01;
+      LF.launch('p', -1, -0.1); for (let i = 0; i < 300 && !G.fx.some(q => q.kind === 'boom'); i++) LF.step(1 / 120);
+      window.BQ = G.fx.find(q => q.kind === 'boom');
+    }, ts);
+    await E(() => CLEAR()); await E(async () => { LF.step(0.1); await DRAWN(); });
+    const base = await lum(await shot());
+    await run(); const L = {};
+    for (const t of [0.1, 0.25, 1.2]) { await E(async t => { const q = window.BQ; if (t > q.t) LF.step(t - q.t); await DRAWN(); }, t); L[t] = +(await lum(await shot())).toFixed(1); }
+    check('on screen: blazing at the blast, darkened by smoke and scorch after', L[0.1] > base + 25 && L[0.25] > base + 10 && L[1.2] < base - 8, {floor: +base.toFixed(1), L});
+    if (SHOTS) {
+      await E(() => CLEAR()); await run();
+      for (const [i, t] of [0, 0.02, 0.04, 0.06, 0.075, 0.09, 0.11, 0.14, 0.18, 0.24, 0.32, 0.45, 0.6, 0.8, 1.1, 1.6, 2.2, 2.8].entries()) {
+        await E(async t => { const q = window.BQ; if (t > q.t) LF.step(t - q.t); await DRAWN(); }, t);
+        await page.screenshot({ path: path.join(SHOTS, `boom-${String(i).padStart(2, '0')}.png`), clip: { x: B.x - 95, y: B.y - 110, width: 190, height: 190 } });
+      }
     }
   }
   check('no errors (3D)', errors.length === 0, errors.join(' | '));

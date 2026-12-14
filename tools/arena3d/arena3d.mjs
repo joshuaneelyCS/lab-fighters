@@ -17,7 +17,8 @@
 //                                       bg: {cv, key} or null, a picture behind it all (the chamber), things: [thing, ...],
 //                                       light: {lamp: [x, y, z up] where the window's light comes from (board units), board: [W, H]},
 //                                       mood: [r, g, b, k] or null: the club's lights, the colour the models are lit toward (k of the way),
-//                                       club: the club's stage lights or null (js/club.js's LFClub.rig: four spotlights, glows, a flash)}
+//                                       club: the club's stage lights or null (js/club.js's LFClub.rig: four spotlights, glows, a flash),
+//                                       blast: [x, y, z up, how bright, how far it reaches] or null: a bomb going off, its light on the models round it}
 //   LFArena3D.lightMask(img)          the map of the sunny patches on the board's floor (white in full sun), once for each room
 //   thing: {key (anything, the same object each frame), m: model name, x, y, z, yaw (radians, clockwise seen from above, 0 = facing
 //           up the board), pitch (its front tipped up), roll (leaning to its right), s: scale (board units per model unit) or
@@ -41,7 +42,7 @@
 //   (x, y, yaw, s, k, col) and phones (the headphones on a bot: its x, y, z, yaw, s and bones, head: its head bone's index, col, k).
 import {
   WebGLRenderer, Scene, Camera, Object3D, Box3, Mesh, PlaneGeometry, MeshBasicMaterial, ShadowMaterial, CanvasTexture,
-  SpotLight, HemisphereLight, PMREMGenerator, DataTexture, Texture, Vector2, NoColorSpace, Matrix4, Vector3, Quaternion, Color, SRGBColorSpace, LinearFilter,
+  SpotLight, PointLight, HemisphereLight, PMREMGenerator, DataTexture, Texture, Vector2, NoColorSpace, Matrix4, Vector3, Quaternion, Color, SRGBColorSpace, LinearFilter,
   ClampToEdgeWrapping, NeutralToneMapping, PCFShadowMap, DoubleSide, FrontSide, BackSide, BufferGeometry, BufferAttribute,
   MeshStandardMaterial, MeshPhysicalMaterial, CylinderGeometry, TorusGeometry, Group, BoxGeometry, SphereGeometry, ShaderChunk,
   ShaderMaterial, MeshDepthMaterial, ConeGeometry, Sprite, SpriteMaterial, CustomBlending, AddEquation, OneFactor, ZeroFactor, OneMinusSrcAlphaFactor, OrthographicCamera
@@ -64,6 +65,7 @@ const scene = new Scene(), eye = new Camera();
 eye.matrixAutoUpdate = false; eye.matrixWorldAutoUpdate = false;
 const tpl = {};                       // name: {root, rig}
 const live = new Map();               // thing.key: an instance in the scene
+let blastL = null;                    // a bomb going off: its light on everything round it (always in the scene, dark till then: no shader built mid-match)
 let floor = null, shade = null, sun = null, hemi = null, HEMI0 = null, SUN0 = null, moodOn = false, rigs = {}, FX = null, fxLast = null;   // FX: the light effects (fx.mjs)
 let ROOM = null, roomOn = false, roomErr = null, roomT = 0;   // the modular arena (room.mjs): the room round the playfield built from an arena config, when one is set
 
@@ -94,6 +96,7 @@ function build() {
   scene.add(floor, shade);
   hemi = new HemisphereLight(0xf2f7ff, 0x8a8078, 0.72); HEMI0 = hemi.color.clone();   // less flat fill and a stronger sun than the first look: each model's shape reads, its colour stays deep
   scene.add(hemi);
+  blastL = new PointLight(0xffb066, 0, 150, 0); scene.add(blastL);   // (decay 0: falling off smoothly to nothing at its reach)
   sun = new SpotLight(0xfff6ea, 2.3, 0, 1, 0, 0); SUN0 = sun.color.clone();   // the window's light (decay 0: as bright all over the board as a sun)
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -168,6 +171,7 @@ function prepare(name, root) {        // a model as loaded: cast and catch shado
   });
   for (const o of edged) o.add(outline(o.geometry, EDGE[name]));
   if (name === 'cannon') cannonCut(root);
+  if (name === 'bomb') bombCut(root);
   return { root, size: [size.x, size.y, size.z], top };
 }
 
@@ -235,6 +239,51 @@ function cannonPose(inst, p) {        // building (p.build): its parts, each whe
   });
 }
 
+// ---------------------------------------------------------------- the Bouncy Bomb bursting as it goes off
+// It is one Meshy mesh. So that it can be seen to come apart for a moment as it goes off (index.html: BOOMAT, boomLook), it is cut here into
+// BURST_N pieces of its shell, each triangle going to the piece whose way out from the bomb's middle is nearest its own (ways spread evenly
+// round it, each nudged a little). Bursting (pose.burst: how far each piece has gone out, in the bomb's radius; pose.bits: their size), the
+// pieces are drawn in place of the whole, each pushed out its own way and tumbling, their insides showing; otherwise the whole mesh: one draw.
+const BURST_N = 9;
+function bombCut(root) {
+  const meshes = []; root.traverse(o => { if (o.isMesh) meshes.push(o); });
+  root.updateMatrixWorld(true);
+  const box = new Box3().setFromObject(root), mid0 = box.getCenter(new Vector3()), ways = [];
+  for (let i = 0; i < BURST_N; i++) {   // a golden spiral over a sphere
+    const y = 1 - 2 * (i + 0.5) / BURST_N, r = Math.sqrt(1 - y * y), a = i * 2.39996 + 0.6 * Math.sin(i * 12.9898);
+    ways.push(new Vector3(Math.cos(a) * r, y, Math.sin(a) * r).normalize());
+  }
+  for (const mesh of meshes) {
+    const g = mesh.geometry, P = g.attributes.position, ix = g.index, n = ix ? ix.count : P.count, at = i => ix ? ix.getX(i) : i;
+    const mid = mesh.worldToLocal(mid0.clone()), v = new Vector3(), c = new Vector3(), dir = new Vector3();
+    let rad = 0; for (let i = 0; i < P.count; i++) rad = Math.max(rad, v.fromBufferAttribute(P, i).distanceTo(mid));
+    const tris = ways.map(() => []), cen = ways.map(() => new Vector3());
+    for (let i = 0; i + 2 < n; i += 3) {
+      const t = [at(i), at(i + 1), at(i + 2)];
+      c.set(0, 0, 0); for (const q of t) c.add(v.fromBufferAttribute(P, q)); c.divideScalar(3);
+      dir.copy(c).sub(mid).normalize(); let best = 0, bd = -2;
+      ways.forEach((w, k) => { const d = w.dot(dir); if (d > bd) { bd = d; best = k; } });
+      tris[best].push(...t); cen[best].add(c);
+    }
+    const m0 = mesh.material, inside = m0.clone(); inside.side = DoubleSide;   // its pieces: their insides show
+    inside.onBeforeCompile = m0.onBeforeCompile; inside.customProgramCacheKey = m0.customProgramCacheKey;
+    const burst = new Group(); burst.name = 'bomb:burst'; burst.visible = false;
+    burst.position.copy(mesh.position); burst.quaternion.copy(mesh.quaternion); burst.scale.copy(mesh.scale);
+    mesh.parent.add(burst);
+    ways.forEach((w, k) => {
+      if (!tris[k].length) return;
+      const sub = new BufferGeometry();
+      for (const [a, attr] of Object.entries(g.attributes)) sub.setAttribute(a, attr);   // the same vertices (one copy on the GPU), only its own triangles
+      sub.setIndex(tris[k]);
+      const m = cen[k].divideScalar(tris[k].length / 3), pc = new Mesh(sub, inside);
+      pc.name = 'bomb:piece'; pc.position.set(-m.x, -m.y, -m.z); pc.castShadow = pc.receiveShadow = true; pc.frustumCulled = false;
+      const p = new Object3D(); p.name = 'bomb:bit'; p.position.copy(m); p.add(pc);
+      const ax = new Vector3(w.z, 0.6, -w.x).normalize();   // it tumbles about a line across its way out
+      p.userData = { mid: [m.x, m.y, m.z], way: [w.x, w.y, w.z], rad, axis: [ax.x, ax.y, ax.z], spin: 2.2 + 1.6 * ((k * 0.618) % 1) };
+      burst.add(p);
+    });
+  }
+}
 function instance(name, add = true) {   // a copy of a model of its own (its own materials, so it can be tinted or fade alone)
   if (MADE[name]) { const root = MADE[name].make(), hold = new Object3D(); litAll(root); hold.add(root); if (add) scene.add(hold); return { name, hold, root, mats: [], seen: 0, made: MADE[name] }; }
   const t = tpl[name]; if (!t) return null;
@@ -282,6 +331,7 @@ async function warmOne(name) {         // one model's shaders built and its pict
       const I = instance(name, false); if (!I) return;
       keep.push(I);
       const U = I.root.userData || {};
+      I.root.traverse(o => { if (o.name === 'bomb:burst') o.visible = true; });   // the bomb's pieces as it bursts: their shaders too
       if (U.face) U.face.map = U.top.map = texFor(tiny, null);   // the striped gate: its pictures, as in a match
       else if (U.top) U.top.map = texFor(tiny, null);            // a hand's floor cap: its picture
       const mats = new Set();
@@ -351,7 +401,8 @@ function crawlerPose(inst, p) {
 }
 
 // The Bouncy Bomb: pose {track: true, it rolls as far as it moves (the way it moves, without slipping), or dir: the way it is rolled
-// (radians, board: 0 is +x, 90° is +y) and roll: how far (radians); sq: 0-1 squashed against what it bounced off, n: [nx, ny] that thing's normal}
+// (radians, board: 0 is +x, 90° is +y) and roll: how far (radians); sq: 0-1 squashed against what it bounced off, n: [nx, ny] that thing's normal;
+// burst: bursting as it goes off, how far its pieces have gone out (in its radius), bits: their size (bombCut)}
 function bombPose(inst, p, t) {
   const r = inst.root;
   if (p.track) {
@@ -376,6 +427,15 @@ function bombPose(inst, p, t) {
     const Ry = new Matrix4().makeRotationY(-a), Ri = new Matrix4().makeRotationY(a);
     inst.squash.matrix.copy(Ry).multiply(new Matrix4().makeScale(1 - 0.32 * k, 1 + 0.16 * k, 1 + 0.16 * k)).multiply(Ri);
   } else if (inst.squash) inst.squash.matrix.identity();
+  let B = inst.bits;                  // bursting: its pieces in place of the whole (bombCut)
+  if (!B) { B = inst.bits = { whole: [], burst: [], bits: [], on: null }; r.traverse(o => { if (o.name === 'bomb:burst') B.burst.push(o); else if (o.name === 'bomb:bit') B.bits.push(o); else if (o.isMesh && o.name !== 'bomb:piece') B.whole.push(o); }); }
+  const on = p.burst != null;
+  if (on !== B.on) { B.on = on; for (const o of B.whole) o.visible = !on; for (const o of B.burst) o.visible = on; }
+  if (on) for (const P of B.bits) {
+    const u = P.userData, k = p.burst;
+    P.position.set(u.mid[0] + u.way[0] * u.rad * k, u.mid[1] + u.way[1] * u.rad * k, u.mid[2] + u.way[2] * u.rad * k);
+    P.quaternion.setFromAxisAngle(_v.set(u.axis[0], u.axis[1], u.axis[2]), k * u.spin); P.scale.setScalar(p.bits == null ? 1 : Math.max(0.001, p.bits));
+  }
 }
 
 // The Rubber Hand: pose {fist: 0-1 its fingers closed, spread: 0-1 splayed wide, ws, wc: the idle wriggle (sin and cos of its phase)}
@@ -1146,6 +1206,7 @@ function draw(f) {
   if (f.mood) { const m = f.mood; _c.setRGB(m[0], m[1], m[2], SRGBColorSpace); hemi.color.copy(HEMI0).lerp(_c, m[3]); sun.color.copy(SUN0).lerp(_c, m[3] * 0.6); moodOn = true; }   // the club's lights on the models
   else if (moodOn) { hemi.color.copy(HEMI0); sun.color.copy(SUN0); moodOn = false; }
   clubSet(f.club, f.floor);
+  if (f.blast) { const b = f.blast; blastL.position.set(b[0], b[2], b[1]); blastL.intensity = b[3]; blastL.distance = b[4]; } else blastL.intensity = 0;
   lastDraw = performance.now();
   TIME.value = lastDraw / 1000;
   EDGE_RES.value.set(w, h, 0); EDGE_PX.value = 1.4 * (cvs.clientWidth ? w / cvs.clientWidth : 1);   // about 1.4 points wide

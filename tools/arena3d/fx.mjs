@@ -11,6 +11,7 @@
 // The floor itself is drawn on the 2D canvas under the scene's (see arena3d.mjs: never uploaded). So light is drawn with
 // premultiplied colour: what a shader adds with no alpha brightens what is under it (the floor, or a model), as light does,
 // and its alpha tints it (a bright floor under a red glow turns red, which light alone could not do: white plus red is white).
+// Smoke and a scorch darken: little light, much alpha.
 //
 // What the game gives each frame (LFArena3D.draw's frame.fx; board units: x across, y down the board, z up off the floor):
 //   q:  Float32Array, QN floats a particle: x, y, z, size, r, g, b, a, kind, turn, p0, p1, vx, vy, vz, p2   (nq of them)
@@ -25,8 +26,8 @@ import {
 } from 'three';
 
 export const QN = 16, LN = 8;
-export const Q = { ember: 1, crystal: 2, droplet: 3, acid: 4, steam: 5, bubble: 6, flare: 7, orb: 8, frost: 9,
-  ring: 20, field: 21, pool: 22, arc: 23, caustic: 24, ripple: 25 };
+export const Q = { ember: 1, crystal: 2, droplet: 3, acid: 4, steam: 5, bubble: 6, flare: 7, orb: 8, frost: 9, fire: 10, smoke: 11,
+  ring: 20, field: 21, pool: 22, arc: 23, caustic: 24, ripple: 25, scorch: 26 };
 export const RIB = { beam: 0, bolt: 1, spill: 2, trail: 3 };
 
 const NOISE = /* glsl */`
@@ -122,6 +123,29 @@ void main() {
     vec2 cell = floor(c * 5.0 + vPar.x * 31.0); float h = lfH(cell);
     float tw = step(0.82, h) * pow(max(0.0, sin(uTime * (5.0 + 7.0 * h) + h * 40.0)), 12.0) * (1.0 - smoothstep(0.3, 0.9, d));
     o = vec4(vec3(0.72, 0.87, 1.0) * ab * 0.95 + vec3(1.0) * tw * 0.9 * a, ab);
+  } else if (k < 10.5) {              // fire: a rolling ball of flame, white-hot at its heart while it's young, cooling through yellow and orange to
+                                      // deep red, its edge licking and eaten away as it burns out, going sooty (p0: how far through its life, p1: its seed)
+    float age = vPar.x, sd = vPar.y, tt = uTime * 1.7 + sd * 13.0;
+    vec2 q = c * 1.7 + vec2(sd * 3.7, sd * 1.9);
+    vec2 wq = vec2(lfF(q * 1.1 + vec2(0.0, -tt)), lfF(q * 1.1 + vec2(5.2, 1.3 - tt * 0.8)));
+    float n = lfF(q * 1.9 + (wq - 0.5) * 2.2 + vec2(0.0, -tt * 1.4));
+    float body = 1.0 - smoothstep(0.42, 0.98, d + (n - 0.5) * (0.5 + 0.4 * age) + age * age * 0.35);
+    if (body <= 0.0) discard;
+    float heat = body * (0.55 + 0.65 * n) * (1.35 - 1.15 * age) + (1.0 - smoothstep(0.0, 0.6, d)) * 0.6 * (1.0 - age) * (1.0 - age);
+    vec3 f = mix(vec3(0.45, 0.04, 0.01), vec3(1.0, 0.36, 0.04), smoothstep(0.1, 0.45, heat));
+    f = mix(f, vec3(1.0, 0.74, 0.22), smoothstep(0.45, 0.8, heat));
+    f = mix(f, vec3(1.0, 0.97, 0.85), smoothstep(0.85, 1.25, heat));
+    float soot = smoothstep(0.35, 1.0, age) * body * (1.0 - smoothstep(0.3, 0.7, heat));
+    o = vec4(f * clamp(heat, 0.0, 1.4) * 1.5 * (1.0 - soot) * a, (body * 0.3 + soot * 0.6) * a);
+  } else if (k < 11.5) {              // smoke: a dark billow rolling as it rises, lit warm from under while the fire still burns (p0: its age, p1: its seed,
+                                      // p2: the fire's light on it)
+    float sd = vPar.y, tt = uTime * 0.45 + sd * 9.0;
+    vec2 q = c * 1.5 + vec2(sd * 2.3, sd * 4.1);
+    float n = lfF(q + vec2(lfF(q * 1.3 + tt), lfF(q * 0.8 - tt + 3.0)) * 1.4 + vec2(0.0, -tt));
+    float body = 1.0 - smoothstep(0.25, 1.0, d + (n - 0.5) * 0.65);
+    float ab = body * (0.4 + 0.6 * n) * a * 0.8;
+    vec3 lit = vec3(1.0, 0.45, 0.12) * vPar.z * body * (1.0 - smoothstep(-0.6, 0.6, c.y));
+    o = vec4(vec3(0.085, 0.08, 0.075) * ab + lit * a * 0.9, ab);
   } else if (k < 20.5) {              // a shockwave on the floor: a ring of light swelling out
     float w = max(vPar.y, 0.004), e = d - vPar.x;
     float band = e > 0.0 ? exp(-e / (w * 0.6)) : exp(e / (w * 2.4)), core = exp(-pow(e / (w * 0.35), 2.0));
@@ -158,12 +182,19 @@ void main() {
     float m = 1.0 - smoothstep(0.35, 1.0, d);
     float cs = lfCaustic(c * 2.6 + vPar.x * 9.0, uTime * 1.3);
     o = vec4((col * 0.35 * m + vec3(0.75, 0.92, 1.0) * cs * m * 0.9) * a, m * 0.16 * a);
-  } else {                            // a ripple spreading over water: a bright crest with a soft trough inside it
+  } else if (k < 25.5) {             // a ripple spreading over water: a bright crest with a soft trough inside it
     float ph = vPar.x, f = 1.0 - ph;
     float r1 = 0.18 + 0.8 * (1.0 - f * f), r2 = r1 * 0.62;
     float c1 = exp(-pow((d - r1) / 0.035, 2.0)), c2 = exp(-pow((d - r2) / 0.03, 2.0)) * 0.6, tr = exp(-pow((d - r1 + 0.06) / 0.05, 2.0));
     float k1 = (c1 + c2) * f * f, ab = tr * 0.18 * f * a;
     o = vec4(vec3(0.85, 0.95, 1.0) * k1 * 0.8 * a + vec3(0.03, 0.15, 0.32) * ab, ab);
+  } else {                            // a scorch: the floor blackened where a bomb went off, its edge ragged, embers in it glowing and going out
+                                      // (p0: its seed, p1: how hot it still is)
+    float sd = vPar.x, heat = vPar.y;
+    float n = lfF(c * 2.6 + sd * 7.0), n2 = lfF(c * 8.0 + sd * 3.0 + 11.0);
+    float r = d + (n - 0.5) * 0.45, burn = 1.0 - smoothstep(0.2, 0.9, r), ab = burn * (0.5 + 0.4 * n2) * a;
+    float emb = smoothstep(0.6, 0.75, n2) * (1.0 - smoothstep(0.15, 0.75, r)) * heat, rim = exp(-pow((r - 0.62) / 0.1, 2.0)) * heat * 0.5;
+    o = vec4(vec3(1.0, 0.42, 0.07) * (emb * 1.6 + rim) * a + vec3(0.03, 0.022, 0.016) * ab, min(1.0, ab * 1.05));
   }
   gl_FragColor = o;
 }`;

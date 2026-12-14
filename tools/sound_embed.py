@@ -26,6 +26,14 @@
 #   python3 tools/sound_embed.py source_assets/sounds/count-beep.wav  --name COUNTBEEP --keep 0.95 --fade 0.25 --vol 0.42  # and its beeps and horn (the owner's
 #   python3 tools/sound_embed.py source_assets/sounds/count-horn.wav  --name COUNTHORN --keep 2.0 --fade 0.7 --vol 0.5     #   321 Beep and Horn, cut by tools/count_beeps.py)
 #   python3 tools/sound_embed.py source_assets/sounds/count-fight.wav --name ANNFIGHT --keep 1.4 --fade 0.6 --vol 0.78   #   sound by tools/announcer_pa.py)
+#   python3 tools/sound_embed.py source_assets/sounds/ball-summon.wav --name BALLSUMMON --keep 2.0  --fade 0.4  --vol 0.45  # the Bouncy Bomb: blown up,
+#   python3 tools/sound_embed.py source_assets/sounds/ball-roll.wav   --name BALLROLL   --keep 10.45 --fade 0.5 --vol 0.45  #   flicked and rolling off,
+#   python3 tools/sound_embed.py source_assets/sounds/ball-line-1.wav --name BALLLINE1  --keep 1.9  --fade 0.12 --vol 0.34  #   one of its four voice lines
+#   python3 tools/sound_embed.py source_assets/sounds/ball-line-2.wav --name BALLLINE2  --keep 2.2  --fade 0.12 --vol 0.38  #   just after its fuse catches
+#   python3 tools/sound_embed.py source_assets/sounds/ball-line-3.wav --name BALLLINE3  --keep 1.1  --fade 0.12 --vol 0.27  #   (the four cut out of the owner's
+#   python3 tools/sound_embed.py source_assets/sounds/ball-line-4.wav --name BALLLINE4  --keep 1.2  --fade 0.12 --vol 0.24  #   Bomb Rolling + Voice Lines),
+#   python3 tools/sound_embed.py source_assets/sounds/ball-bounce.mp3 --name BALLBOUNCE --keep 1.3  --fade 0.6  --vol 0.45  #   and coming off things
+#   python3 tools/sound_embed.py source_assets/sounds/ball-boom.mp3   --name BALLBOOM   --keep 2.2  --fade 0.8  --vol 0.4   #   and going off
 #
 # ffmpeg cuts the silence before the sound (so it plays the moment you tap), keeps its first --keep seconds, fades the last
 # --fade of them to nothing, raises its peak to just under full scale and encodes it as MP3 (44.1 kHz stereo, 128 kbit/s): the
@@ -50,7 +58,13 @@ WHAT = {'TAPSND': 'every tap and swipe that has no sound of its own', 'FIGHTSND'
         'ANN2': 'the announcer: "Two!", as the 2 slams in', 'ANN1': 'the announcer: "One!", as the 1 slams in',
         'ANNFIGHT': 'the announcer: "FIGHT!", as the striped wall drops and FIGHT! slams in',
         'COUNTBEEP': "the countdown's beep, on 3, 2 and 1 (the owner's 321 Beep and Horn, cut by tools/count_beeps.py)",
-        'COUNTHORN': "the countdown's horn, on FIGHT! as the striped wall drops (the owner's 321 Beep and Horn, cut by tools/count_beeps.py)"}
+        'COUNTHORN': "the countdown's horn, on FIGHT! as the striped wall drops (the owner's 321 Beep and Horn, cut by tools/count_beeps.py)",
+        'BALLSUMMON': "a Bouncy Bomb blown up where it was drawn: it strains, and pops BALLPOP s in as it snaps back (ballUp, ballVoice)",
+        'BALLROLL': "a Bouncy Bomb flicked: it springs off, its fuse sparks and sizzles as it rolls, and stops when the bomb is gone (ballRoll, rollSnd)",
+        'BALLLINE1': "a Bouncy Bomb's voice line, ROLLVOICE s after its flick: a giggle", 'BALLLINE2': "a Bouncy Bomb's voice line, ROLLVOICE s after its flick: ...boom!",
+        'BALLLINE3': "a Bouncy Bomb's voice line, ROLLVOICE s after its flick: boom, boom!", 'BALLLINE4': "a Bouncy Bomb's voice line, ROLLVOICE s after its flick: uh oh!",
+        'BALLBOUNCE': "a Bouncy Bomb coming off a wall, a side or anything else (fxRebound)",
+        'BALLBOOM': "a Bouncy Bomb going off: on its third hit, at either end, on a crawler or bear (boom, fxBoom)"}
 
 def main():
     ap = argparse.ArgumentParser()
