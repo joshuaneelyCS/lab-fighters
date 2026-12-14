@@ -82,37 +82,33 @@
 .px.px-vs-on .px-burst{animation:pxPulse 1.6s .6s ease-in-out infinite alternate}
 @keyframes pxPulse{to{transform:scale(1.05) rotate(4deg)}}
 
-/* ---- each player's details: name, rating, title, level and health, their constructs ---- */
-.px .who{position:absolute;z-index:2;display:grid;gap:5px;max-width:min(60%,330px);text-align:left;justify-items:start;color:#fff}
-.px .px-name{display:flex;align-items:center;gap:9px;max-width:100%;font:800 clamp(27px,8.4vw,40px)/1.05 var(--text);letter-spacing:.01em;white-space:nowrap;-webkit-text-stroke:.16em var(--ink);paint-order:stroke fill;text-shadow:0 4px 0 var(--ink)}
-.px .px-name>span:not(.picon){min-width:0;overflow:hidden;text-overflow:ellipsis;padding:.08em .14em .08em 0;transform:skewX(-7deg)}
-.px .px-name .picon{-webkit-text-stroke:0;text-shadow:none;box-shadow:0 0 0 2.5px var(--ink),0 4px 0 var(--ink)}
-.px .who small{display:flex;align-items:center;gap:6px;font:800 17px/1 var(--text);letter-spacing:.04em;text-shadow:0 2px 0 var(--ink),1px 0 0 var(--ink),-1px 0 0 var(--ink),0 -1px 0 var(--ink)}
-.px .px-rp{padding:5px 10px 5px 6px;border-radius:999px;background:linear-gradient(#ffffff2e,#ffffff10),color-mix(in srgb,var(--ink) 70%,transparent);box-shadow:0 0 0 2px var(--ink),inset 0 1px 0 #ffffff40,0 3px 0 var(--ink);font-size:18px!important}
-.px .px-rp svg{width:19px;height:19px;color:#8ff3ff}
-.px .px-rp .aitag{margin-left:2px;text-shadow:none}
-.px .px-title{font:700 15px/1.2 var(--text)!important;letter-spacing:.02em!important;color:#ffffffd9;flex-wrap:wrap}
-.px .vlv{gap:5px;font-size:17px;color:#ffe48f}
-.px .vlv .lvheart{width:16px;height:16px;fill:#ff5a6a;filter:drop-shadow(0 1.5px 0 var(--ink))}
-.px .vdeck{display:flex;flex-wrap:wrap;gap:4px;margin-top:2px}
-.px .vdeck .card-ic{filter:drop-shadow(0 2px 0 var(--ink))}
+/* ---- each player's details: their name in the game's graffiti lettering, their rating under it ---- */
+.px .who{position:absolute;z-index:2;display:grid;gap:4px;max-width:min(92%,440px);text-align:left;justify-items:start;color:#fff}
+/* the name: Knewave (the FIGHT button's lettering), a thick ink outline, a drop in the card's own colour, tilted; sized so
+   a long name still fits (--n: its length) */
+.px .px-name{display:block;max-width:100%;font:400 clamp(30px,calc(min(88vw,430px) / (var(--n) * .58 + .5)),58px)/1.05 var(--spray);letter-spacing:.01em;white-space:nowrap;color:#fff;
+  -webkit-text-stroke:.13em var(--ink);paint-order:stroke fill;text-shadow:0 .055em 0 var(--c-base,#6a35e6),0 .1em 0 var(--c-base,#6a35e6),0 .14em 0 var(--ink),0 0 .6em color-mix(in srgb,var(--c-glow,#b58cff) 50%,transparent);
+  transform:rotate(-5deg) skewX(-8deg);transform-origin:left bottom}
+.px .px-name>span{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;padding:.08em .16em .16em .06em;vertical-align:bottom}
+.px .who.bot .px-name{transform-origin:right bottom}
+/* the rating: plain lettering, no pill */
+.px .who small{display:flex;align-items:center;gap:7px;font:800 19px/1 var(--text);letter-spacing:.08em;text-shadow:0 2px 0 var(--ink),1.5px 0 0 var(--ink),-1.5px 0 0 var(--ink),0 -1.5px 0 var(--ink)}
+.px .px-rp{padding-left:.3em}
+.px .who.bot .px-rp{padding:0 .3em 0 0}
+.px .px-rp .aitag{height:auto;padding:0;border-radius:0;background:none;box-shadow:none;font:inherit;letter-spacing:inherit;color:#ffffffb3;text-shadow:inherit}
+.px .px-rp .aitag::before{content:"\00b7";margin-right:7px;color:#fff9}
+.px .px-rp .aitag.live{color:#86efac}
 .px .px-big{display:none}
-.px-vsx .who.top{left:max(16px,env(safe-area-inset-left));top:max(58px,calc(env(safe-area-inset-top) + 14px));max-width:min(56%,300px)}
-.px-vsx .who.bot{right:max(16px,env(safe-area-inset-right));bottom:max(26px,calc(env(safe-area-inset-bottom) + 12px));max-width:min(56%,300px);justify-items:end;text-align:right}
-.px-vsx .who.bot small,.px-vsx .who.bot .vdeck{justify-content:flex-end}
+.px-vsx .who.top{left:max(14px,env(safe-area-inset-left));top:max(56px,calc(env(safe-area-inset-top) + 12px))}
+.px-vsx .who.bot{right:max(14px,env(safe-area-inset-right));bottom:max(30px,calc(env(safe-area-inset-bottom) + 14px));justify-items:end;text-align:right}
+.px-vsx .who.bot small{justify-content:flex-end}
 /* they slide in from their own side, one line after another */
 .px-vsx .who>*{opacity:0}
 .px-vsx .who.in>*{opacity:1;animation:pxInL .34s cubic-bezier(.2,1.3,.4,1) both}
 .px-vsx .who.bot.in>*{animation-name:pxInR}
-.px-vsx .who.in>:nth-child(2){animation-delay:0s}.px-vsx .who.in>:nth-child(3){animation-delay:.07s}.px-vsx .who.in>:nth-child(4){animation-delay:.13s}
-.px-vsx .who.in>:nth-child(5){animation-delay:.18s}.px-vsx .who.in>:nth-child(6){animation-delay:.23s}
-.px-vsx .who.in .vdeck>*{animation:pxPop .26s cubic-bezier(.2,1.6,.4,1) both}
-.px-vsx .who.in .vdeck>:nth-child(2){animation-delay:.3s}.px-vsx .who.in .vdeck>:nth-child(3){animation-delay:.34s}.px-vsx .who.in .vdeck>:nth-child(4){animation-delay:.38s}
-.px-vsx .who.in .vdeck>:nth-child(5){animation-delay:.42s}.px-vsx .who.in .vdeck>:nth-child(6){animation-delay:.46s}.px-vsx .who.in .vdeck>:nth-child(7){animation-delay:.5s}.px-vsx .who.in .vdeck>:nth-child(8){animation-delay:.54s}
-.px-vsx .who.in .vdeck>:first-child{animation-delay:.26s}
+.px-vsx .who.in>:nth-child(3){animation-delay:.08s}
 @keyframes pxInL{from{opacity:0;transform:translateX(-60px) skewX(-12deg)}}
 @keyframes pxInR{from{opacity:0;transform:translateX(60px) skewX(-12deg)}}
-@keyframes pxPop{from{opacity:0;transform:scale(.2)}}
 /* without the robots: each player's icon, big, where their robot would stand */
 .px:not(.three) .who .px-big{display:grid;position:absolute;opacity:1!important;box-shadow:0 0 0 4px var(--ink),0 8px 0 var(--ink)}
 .px:not(.three) .who .px-big{position:fixed}
@@ -131,18 +127,17 @@
 @keyframes pxLogo{0%{opacity:0;transform:scale(2.2) rotate(-6deg)}50%{opacity:1}100%{opacity:1;transform:none}}
 
 /* ---- victory / defeat ---- */
-.px-res .who{max-width:62%}
+.px-res .who{max-width:min(92%,440px)}
+/* the winner's name stays clear of the balance in the top right corner */
+.px-res .who.top .px-name{font-size:clamp(28px,calc(min(70vw,330px) / (var(--n) * .58 + .5)),52px)}
 .px-res .who.top{left:max(16px,env(safe-area-inset-left));top:max(16px,calc(env(safe-area-inset-top) + 6px))}
 .px-res .who.bot{right:max(16px,env(safe-area-inset-right));top:62.5%;justify-items:end;text-align:right}
-.px-res .who.bot .px-name{flex-direction:row}
 .px-res .who>*{opacity:0}
 .px-res.px-info-on .who>*{opacity:1;animation:pxInL .34s cubic-bezier(.2,1.3,.4,1) both}
 .px-res.px-info-on .who.bot>*{animation-name:pxInR}
 .px-res.px-info-on .who>:nth-child(2){animation-delay:.06s}.px-res.px-info-on .who>:nth-child(3){animation-delay:.12s}
 .px-res .wtag{display:inline-flex;align-items:center;gap:6px;padding:6px 14px 5px 10px;border-radius:10px;background:linear-gradient(#fff3b0,#ffc23d 55%,#f2870f);box-shadow:0 0 0 2.5px var(--ink),inset 0 1.5px 0 #ffffffaa,0 4px 0 var(--ink);color:#5a2a00;text-shadow:none;font:800 21px/1 var(--text);letter-spacing:.14em;transform:skewX(-8deg)}
 .px-res .wtag svg{width:20px;height:20px;fill:#5a2a00}
-.px-res .px-name{font-size:clamp(25px,7.4vw,34px)}
-.px-res .who .aitag{text-shadow:none;-webkit-text-stroke:0}
 /* the rewards: chips that pop in and count, one after another (js/ui/results.js adds .on to each) */
 .px-res .gain{display:flex;flex-wrap:wrap;gap:8px}
 .px-res .who.bot .gain{justify-content:flex-end}
@@ -203,16 +198,14 @@
 .px-cam .px-camui .pbtn{min-height:40px;padding:0 14px;font-size:17px}
 
 /* skipped (or reduced motion): every one-shot animation at its end */
-.px.px-skip .px-div,.px.px-skip .px-hit,.px.px-skip .px-vs,.px.px-skip .px-bolt,.px.px-skip .who>*,.px.px-skip .vdeck>*,.px.px-skip .px-word,.px.px-skip .low,.px.px-skip .g.on,.px.px-skip .px-flash{animation:none!important}
+.px.px-skip .px-div,.px.px-skip .px-hit,.px.px-skip .px-vs,.px.px-skip .px-bolt,.px.px-skip .who>*,.px.px-skip .px-word,.px.px-skip .low,.px.px-skip .g.on,.px.px-skip .px-flash{animation:none!important}
 .px.px-skip .px-hit{opacity:0}
 @media (prefers-reduced-motion:reduce){
   .px *,.px *::before,.px *::after{animation:none!important;transition:none!important}
   .px .px-stage .half{transform:none!important}
 }
 @media (max-height:700px){
-  .px .px-name{font-size:clamp(24px,7vw,32px)}
-  .px .who small{font-size:15px}
-  .px .px-rp{font-size:16px!important}
-  .px .vdeck .card-ic{zoom:.85}
+  .px .px-name{font-size:clamp(26px,calc(min(80vw,380px) / (var(--n) * .58 + .5)),46px)}
+  .px .who small{font-size:16px}
   .px-res .g{font-size:24px}
 }

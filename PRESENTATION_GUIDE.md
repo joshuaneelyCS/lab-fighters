@@ -24,13 +24,13 @@ it never loses anything.
 2. `.px-3d`: both robots on one WebGL canvas. Each is masked to its own panel and has its own camera, rim light, key light and brightness.
 3. `.px-div`: the jagged black divider, drawn for the screen's size. Its middle is exactly where the two panels meet.
 4. `.px-fg`: the foreground comic effects (impact strokes, the freeze-frame's halftone splash and ink frame).
-5. `.who`: each player's details. Then `.px-word` (VICTORY / DEFEAT / DRAW), `.px-vs` (the VS badge), `.px-flash`, and `.px-trans` (the ink wipe with the logo into the arena).
+5. `.who`: each player's name (`LFPresent.nameTag`, sized to its length) and rating. Then `.px-word` (VICTORY / DEFEAT / DRAW), `.px-vs` (the VS badge), `.px-flash`, and `.px-trans` (the ink wipe with the logo into the arena).
 
 **The versus screen.**
 
 - **Phase A (0–1.2 s):** each panel races in from its side, a streaked dark gap between them. Each camera starts on the visor and snaps back into the entrance pose.
 - **Phase B (1.18 s):** the panels slam shut with a spring, the divider slashes across, impact strokes fly out, the screen shakes. VS punches in with a flash at 1.26 s.
-- **Phase C (1.42 s on):** each player's details slide in: name, rating (with AI / LIVE), title, level and health, then their constructs one by one.
+- **Phase C (1.42 s on):** each player's name slides in, in the game's graffiti lettering (Knewave, outlined, with a drop in their card's colour), and their rating under it (the opponent's marked AI or LIVE). Nothing else: no icons, levels or constructs.
 - **Into the arena:** the picture holds until 0.42 s before the end (`LF_CONFIG.matchmaking.versus`, 4.4 s), then the ink wipe and logo cut to the arena.
 
 **The victory / defeat screen.**
@@ -123,7 +123,6 @@ backgrounds plug in with no code change (`art.src`). Each of the others replaces
 | 9 | **Speed / focus lines**: white radial lines with a clear middle | 1024 × 1024 PNG | Transparent | Behind each robot, tinted by screen blending. Replaces `LFCards.lines`. |
 | 10 | **Halftone tile**: black dots | 256 × 256 PNG, tileable | Transparent | Over each backdrop. Replaces the code-drawn dots in `LFCards.paint`. |
 | 11 | **Foreground pieces** per card (optional): flasks, pipes, debris along a panel's bottom edge | 1290 × 500 PNG | Transparent | Over the robot, at the bottom of its panel. Needs a new layer above `.px-3d` with the panel's clip-path. |
-| 12 | **Player titles' badges** (optional): a small emblem per element or rank | 128 × 128 PNG | Transparent | Before the title line. |
 
 ### Sound
 

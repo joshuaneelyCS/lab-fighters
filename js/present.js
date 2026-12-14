@@ -137,6 +137,8 @@ window.LFPresent = (() => {
   }
 
   // ---------- the layers ----------
+  // a player's name in the game's graffiti lettering (css/present.css .px-name), sized to its length
+  const nameTag = name => { const n = String(name || ''); return `<b class="px-name" style="--n:${Math.max(6, [...n].length)}"><span>${esc(n)}</span></b>`; };
   const lit = c => `--c-base:${c.pal.base};--c-deep:${c.pal.deep};--c-hi:${c.pal.hi};--c-ink:${c.pal.ink};--c-glow:${c.pal.glow}`;
   function panel(where, who, card) {
     return `<div class="half ${where} ${who.side}" data-card="${card.id}" style="${lit(card)}"><div class="px-box">
@@ -270,12 +272,11 @@ window.LFPresent = (() => {
   function versus(o) {
     const U = UI(), foe = o.foe, you = o.you, lf = loadout(foe), ly = loadout(you);
     const len = Math.max(3.2, o.length || 4.4);
-    const deckHex = deck => `<span class="vdeck">${(deck || []).map(k => U.H.cardIcon(k)).join('')}</span>`;
-    const lvl = n => n ? `<small class="vlv">Level ${n} · <svg class="lvheart" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.2 3.6 13A5.3 5.3 0 0 1 12 6.1a5.3 5.3 0 0 1 8.4 6.9z"/></svg>${U.fmt(window.LFLevel ? LFLevel.hp(n) : 0)}</small>` : '';
-    const info = (where, w, L) => `<div class="who ${where}">${U.picon(w.icon, 'lg px-big')}
-      <b class="px-name">${U.picon(w.icon, 'sm')}<span>${esc(w.name)}</span></b>
-      <small class="px-rp">${U.ic('rp')}<span>${U.fmt(w.rp)} RP</span>${w.side === 'foe' ? (w.ai ? '<span class="aitag dk" title="A computer opponent">AI</span>' : '<span class="aitag dk live" title="A real player, online now">LIVE</span>') : ''}</small>
-      ${w.title || L.title ? `<small class="style px-title">${esc(w.title || L.title)}</small>` : ''}${lvl(w.level)}${deckHex(w.deck)}</div>`;
+    // each player's details: their name in the game's graffiti lettering and their rating, nothing else (the opponent's
+    // marked AI or LIVE); --n, the name's length, sizes the lettering to fit
+    const info = (where, w, card) => `<div class="who ${where}" style="${lit(card)}">${U.picon(w.icon, 'lg px-big')}
+      ${nameTag(w.name)}
+      <small class="px-rp">${U.fmt(w.rp)} RP${w.side === 'foe' ? (w.ai ? '<span class="aitag" title="A computer opponent">AI</span>' : '<span class="aitag live" title="A real player, online now">LIVE</span>') : ''}</small></div>`;
     const cf = LFCards.get(lf.card), cy = LFCards.get(ly.card);
     const el = U.el(`<div class="ov in px px-vsx" id="vs" role="dialog" aria-modal="true" aria-label="${esc(foe.name)} versus you">
       <div class="px-stage">
@@ -284,7 +285,7 @@ window.LFPresent = (() => {
         <canvas class="vs3d px-3d" aria-hidden="true"></canvas>
         <svg class="px-div" aria-hidden="true"></svg>
         <div class="px-fg" aria-hidden="true">${STROKES}</div>
-        ${info('top', foe, lf)}${info('bot', you, ly)}
+        ${info('top', foe, cf)}${info('bot', you, cy)}
         <div class="px-vs" aria-hidden="true">${BOLT}${BOLT}${EMBLEM}<b>VS</b></div>
         <div class="px-flash"></div>
       </div>
@@ -383,7 +384,7 @@ window.LFPresent = (() => {
         <svg class="px-div" aria-hidden="true"></svg>
         <div class="px-fg" aria-hidden="true">${STROKES}<i class="px-splash"></i><i class="px-frame"></i></div>
         ${draw ? `<h1 id="resH" class="px-word mid">DRAW</h1>` : word('top', wTop, mineTop) + word('bot', wBot, !mineTop)}
-        <div class="who top">${top.body || ''}</div><div class="who bot">${bot.body || ''}</div>
+        <div class="who top" style="${lit(ct)}">${top.body || ''}</div><div class="who bot" style="${lit(cb)}">${bot.body || ''}</div>
         ${o.over || ''}
         <div class="px-flash"></div>
       </div>
@@ -504,6 +505,6 @@ window.LFPresent = (() => {
     return el;
   }
 
-  return {versus, result, viewer, loadout, cue, sound(name, f) { SOUNDS[name] = f; }, on(f) { ears.push(f); return () => { const i = ears.indexOf(f); if (i >= 0) ears.splice(i, 1); }; },
+  return {versus, result, viewer, loadout, nameTag, cue, sound(name, f) { SOUNDS[name] = f; }, on(f) { ears.push(f); return () => { const i = ears.indexOf(f); if (i >= 0) ears.splice(i, 1); }; },
     CAMS, ENTRANCES, VICTORIES, DEFEATS, TITLES, SOUNDS, SEAM, shot, get speed() { return P.speed; }, set speed(v) { P.speed = Math.max(0.05, Math.min(2, +v || 1)); }};
 })();

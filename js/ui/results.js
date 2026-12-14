@@ -16,8 +16,8 @@ LFUI.add('results', (() => {
     for (const id of rec.reached) { const m = LFMilestones.byId(id), dd = LFMilestones.describe(m.reward); out.push(`<div class="u">${U.rwIcon(m.reward)}<span><b>${U.esc(dd.title)}</b>Tap your robot to claim it.</span></div>`); }
     return out;
   }
-  // one player's details: the winner's ribbon, their name, and in your own panel what you got
-  const body = (w, gain) => `${w.win ? `<span class="wtag">${CROWN}WINNER</span>` : ''}<b class="px-name">${U.picon(w.icon, 'sm')}<span>${U.esc(w.name)}</span>${w.ai ? '<span class="aitag dk">AI</span>' : ''}</b>${gain || ''}`;
+  // one player's details: the winner's ribbon, their name (nothing else), and in your own panel what you got
+  const body = (w, gain) => `${w.win ? `<span class="wtag">${CROWN}WINNER</span>` : ''}${LFPresent.nameTag(w.name)}${gain || ''}`;
   // the players as the scene shows them (the same as on the versus screen: js/ui/match.js), o: changes for a preview
   function players(rec, o = {}) {
     const opp = rec.opp || {name: 'Opponent', icon: ''}, pl = U.match.players(opp);
