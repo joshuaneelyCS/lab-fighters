@@ -670,16 +670,17 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 @keyframes btShake{0%,100%{transform:none}25%{transform:translate(-6px,4px)}50%{transform:translate(5px,-4px)}75%{transform:translate(-3px,2px)}}
 @media (prefers-reduced-motion:reduce){.bt-logo.go,.bt-logo.go #btChem,.bt-logo.go::before{animation:none}}
 </style>
-<link rel="stylesheet" href="css/progression.css?v=1">
+<link rel="stylesheet" href="css/progression.css?v=3">
 <link rel="stylesheet" href="css/shop.css?v=1">
-<link rel="stylesheet" href="css/level.css?v=1">
+<link rel="stylesheet" href="css/level.css?v=2">
 <link rel="stylesheet" href="css/playtest.css?v=1">
 <link rel="stylesheet" href="css/social.css?v=1">
 <link rel="stylesheet" href="css/look.css?v=1">
-<link rel="stylesheet" href="css/avatar.css?v=1">
+<link rel="stylesheet" href="css/avatar.css?v=2">
 <link rel="stylesheet" href="css/aux.css?v=1">
-<link rel="stylesheet" href="css/launch.css?v=1">
+<link rel="stylesheet" href="css/launch.css?v=2">
 <link rel="stylesheet" href="css/type.css?v=1">
+<link rel="stylesheet" href="css/present.css?v=1">
 </head>
 <body>
 <div id="boot" role="progressbar" aria-label="Loading Bad Chemistry" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
@@ -1370,7 +1371,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=2"></script>
+<script src="js/config.js?v=3"></script>
 <script src="js/spray.js?v=1"></script>
 <script>(function () {   // on a computer, the game is shown at the size of an iPhone 17 Pro Max (phone.html), as it plays on the phone; ?frame=0 opts out
   if (window.LF_APP || window.top !== window || navigator.webdriver || /[?&]frame=0/.test(location.search)) return;
@@ -1380,32 +1381,35 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/core/labs.js?v=1"></script>
 <script src="js/core/level.js?v=1"></script>
 <script src="js/core/rating.js?v=1"></script>
-<script src="js/core/save.js?v=2"></script>
+<script src="js/core/save.js?v=3"></script>
 <script src="js/core/inventory.js?v=1"></script>
 <script src="js/core/milestones.js?v=1"></script>
 <script src="js/core/rewards.js?v=1"></script>
 <script src="js/core/botskill.js?v=1"></script>
-<script src="js/core/matchmaking.js?v=1"></script>
+<script src="js/core/matchmaking.js?v=2"></script>
 <script src="js/core/store.js?v=1"></script>
-<script src="js/net/online.js?v=1"></script>
+<script src="js/net/online.js?v=2"></script>
 <script src="js/core/friends.js?v=1"></script>
 <script src="js/plays.js?v=1"></script>
-<script src="js/core/ranked.js?v=1"></script>
-<script src="js/progress.js?v=2"></script>
+<script src="js/core/ranked.js?v=2"></script>
+<script src="js/progress.js?v=3"></script>
 <script src="js/dances.js?v=1"></script>
-<script src="js/avatar.js?v=5"></script>
+<script src="js/avatar.js?v=6"></script>
+<script src="js/present-cards.js?v=1"></script>
+<script src="js/present.js?v=1"></script>
 <script src="js/ui/common.js?v=1"></script>
 <script src="js/ui/level.js?v=1"></script>
 <script src="js/ui/hub.js?v=2"></script>
-<script src="js/ui/launch.js?v=1"></script>
-<script src="js/ui/match.js?v=2"></script>
-<script src="js/ui/results.js?v=1"></script>
+<script src="js/ui/mystic.js?v=1"></script>
+<script src="js/ui/launch.js?v=2"></script>
+<script src="js/ui/match.js?v=4"></script>
+<script src="js/ui/results.js?v=2"></script>
 <script src="js/ui/road.js?v=1"></script>
 <script src="js/ui/shop.js?v=1"></script>
 <script src="js/ui/sandbox.js?v=2"></script>
 <script src="js/ui/social.js?v=1"></script>
 <script src="js/ui/profile.js?v=1"></script>
-<script src="js/ui/dev.js?v=2"></script>
+<script src="js/ui/dev.js?v=3"></script>
 <script src="js/music.js?v=1" async onload="window.dispatchEvent(new Event('lf-music'))"></script>
 <script src="js/camera.js?v=1"></script>
 <script src="js/arena-kit.js?v=1"></script>
@@ -3417,7 +3421,7 @@ function wallBeats(w, a0) {       // a wall aged from a0 to w.age: what its soun
   if (a < WALLCRACK) G.shake = Math.max(G.shake, 0.8);   // the floor trembles all through the rumble
   for (const t of WALLTHUMP) if (hit(t)) {   // a thump down there: the floor over it heaves, and dust jumps off it
     G.shake = Math.max(G.shake, 1.6);
-    for (let i = 0; i < 3; i++) spawn({kind: 'dust', x: fr(w.x1 + 6, w.x2 - 6), y: fy + fr(-3, 3), vx: fr(-18, 18), vy: fr(-10, 6), drag: 2.5, life: fr(0.35, 0.6), size: fr(5, 9)});
+    for (let i = 0; i < 3; i++) spawn({kind: 'dust', x: fr(w.x1 + 6, w.x2 - 6), y: (glfx() ? w.y : fy) + fr(-3, 3), vx: fr(-18, 18), vy: fr(-10, 6), drag: 2.5, life: fr(0.35, 0.6) * (glfx() ? 1.5 : 1), size: fr(5, 9) * (glfx() ? 1.4 : 1)});   // (in light: out of the seam)
   }
   if (hit(WALLCRACK)) fxBreakout(w);
   for (const t of WALLLURCH) if (hit(t)) {   // a crunch: the rock grinds another step up, shedding grit at its foot
@@ -3429,7 +3433,13 @@ function wallBeats(w, a0) {       // a wall aged from a0 to w.age: what its soun
 }
 function fxBreakout(w) {          // the crack: the rock breaks up through the crust, flinging the floor over it aside
   const b = ridgeBox(w.x1, w.x2, w.y), cx = (w.x1 + w.x2) / 2;
-  ring(cx, b.foot - 2, '#cdb894', 10, 56, 0.32, 2.4);
+  if (!glfx()) ring(cx, b.foot - 2, '#cdb894', 10, 56, 0.32, 2.4);
+  else {                          // in light: a wave of dust rolling out over the floor all round it, and its stone thrown up high
+    const len = w.x2 - w.x1;
+    for (let i = 0; i < 14; i++) { const an = i / 14 * 6.2832 + fr(-0.2, 0.2), ex = Math.cos(an), ey = Math.sin(an), v = fr(55, 95);
+      spawn({kind: 'dust', x: cx + ex * len * 0.5, y: w.y + ey * (C.wallT * 0.6), vx: ex * v, vy: ey * v * 0.7, drag: 3.2, life: fr(0.9, 1.4), size: fr(12, 19)}); }
+    for (let i = 0; i < 10; i++) spawn({kind: 'clod', x: fr(w.x1, w.x2), y: w.y + fr(-4, 4), vx: fr(-45, 45), vy: fr(-30, 40), drag: 1.5, life: fr(0.7, 1.1), size: fr(2.5, 6), up: 150});
+  }
   for (let i = 0; i < 6; i++) burst('wall', fr(w.x1, w.x2), b.foot - 2, 3, 130);
   for (let i = 0; i < 9; i++) spawn({kind: 'dust', x: fr(w.x1 - 4, w.x2 + 4), y: b.foot + fr(-3, 3), vx: fr(-70, 70), vy: fr(-24, 34), drag: 2.5, life: fr(0.6, 1), size: fr(9, 17)});
   G.shake = Math.max(G.shake, 3.4);
@@ -5836,6 +5846,18 @@ function sfx(n, v = 0) {
     }
     else if (n === 'found') [880, 1320, 1760].forEach((f, i) => tone('triangle', f, f, 0.14, 0.09, i * 0.08));
     else if (n === 'versus') { tone('sawtooth', 120, 50, 0.55, 0.12); hiss(0.55, 0.38, 5000, 260, 'lowpass', 0.8); tone('square', 220, 440, 0.12, 0.04, 0.05); }
+    // the match presentation's cues (js/present.js SOUNDS): a panel racing in, the panels slamming together, VS landing,
+    // VICTORY and DEFEAT, the freeze-frame, a thud (a fist on the floor), each reward popping in, the cut into the arena
+    else if (n === 'pxWhoosh') { swell(0.3, 0.26, 700 + v * 260, 5200, 0.9, 0, 0.22); tone('sawtooth', 90 + v * 20, 60, 0.18, 0.04); }
+    else if (n === 'pxSlam') { tone('sine', 110, 34, 0.55, 0.75); tone('square', 70, 40, 0.16, 0.09); hiss(0.35, 0.55, 2600, 140, 'lowpass', 0.8); tone('triangle', 1400, 300, 0.06, 0.08); }
+    else if (n === 'pxVs') { tone('sawtooth', 220, 880, 0.12, 0.05); [659, 988, 1319].forEach((f, i) => tone('square', f, f, 0.2, 0.03, 0.03 + i * 0.01)); hiss(0.5, 0.22, 6000, 1200, 'bandpass', 0.7, 0.02); }
+    else if (n === 'pxVictory') { tone('sine', 140, 50, 0.45, 0.5); hiss(0.3, 0.3, 3000, 300, 'lowpass', 0.8); [523, 659, 784, 1047, 1319].forEach((f, i) => tone('triangle', f, f, 0.3, 0.11, 0.06 + i * 0.07)); [1568, 2093].forEach((f, i) => tone('sine', f, f * 1.01, 0.5, 0.05, 0.4 + i * 0.05)); }
+    else if (n === 'pxDefeat') { tone('sine', 120, 60, 0.4, 0.3); [392, 370, 349, 262].forEach((f, i) => tone('triangle', f, f * 0.97, 0.32, 0.08, 0.05 + i * 0.16)); }
+    else if (n === 'pxDraw') { tone('sine', 120, 60, 0.35, 0.35); [523, 659, 523].forEach((f, i) => tone('triangle', f, f, 0.22, 0.08, 0.05 + i * 0.12)); }
+    else if (n === 'pxFreeze') { tone('sine', 90, 40, 0.3, 0.45); hiss(0.18, 0.4, 9000, 2500, 'highpass', 0.7); tone('square', 2400, 2400, 0.05, 0.03); }
+    else if (n === 'pxThud') { tone('sine', 85, 38, 0.3, 0.5); hiss(0.14, 0.3, 900, 120, 'lowpass', 0.9); }
+    else if (n === 'pxReward') { const f = 784 * Math.pow(1.19, Math.min(v, 6)); tone('triangle', f, f, 0.18, 0.1); tone('sine', f * 2, f * 2, 0.12, 0.04, 0.03); hiss(0.08, 0.08, 4000, 8000, 'highpass', 0.7); }
+    else if (n === 'pxToBattle') { swell(0.4, 0.3, 300, 6000, 1, 0, 0.35); tone('sine', 140, 45, 0.5, 0.5, 0.18); hiss(0.4, 0.3, 2000, 150, 'lowpass', 0.8, 0.2); }
     else if (n === 'promo') { [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone('triangle', f, f, 0.3, 0.11, i * 0.09)); hiss(0.8, 0.09, 5000, 9000, 'highpass', 0.7, 0.3); }
     else if (n === 'claim') [784, 1175, 1568].forEach((f, i) => tone('triangle', f, f, 0.16, 0.1, i * 0.06));
     else if (n === 'deny') { tone('square', 180, 120, 0.1, 0.045); tone('square', 140, 100, 0.12, 0.045, 0.1); }
@@ -7479,7 +7501,7 @@ const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'climb', 'feed', 'chew', 'gnaw
 function arena3d() {              // fetch the 3D arena, once: the engine, then the models; it takes over as soon as they're ready
   if (A3.want) return; A3.want = true;
   const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = true; s.onload = ok; s.onerror = () => no(new Error('could not load ' + src)); document.head.appendChild(s); });
-  Promise.all([load('js/arena3d.js?v=20'), load('js/arena-models.js?v=5')].concat(MOD.want ? [load('js/arena-assets.js?v=1')] : []))
+  Promise.all([load('js/arena3d.js?v=21'), load('js/arena-models.js?v=5')].concat(MOD.want ? [load('js/arena-assets.js?v=1')] : []))
     .then(() => {
       A3.fl = document.createElement('canvas'); A3.fl.id = 'cv0'; A3.fl.g = A3.fl.getContext('2d'); arena.insertBefore(A3.fl, cv);   // under the models: the chamber and the floor, drawn in 2D
       A3.cv = document.createElement('canvas'); A3.cv.id = 'cv3'; arena.insertBefore(A3.cv, cv); return LFArena3D.start(A3.cv, window.LFArenaModels);
@@ -8107,7 +8129,7 @@ function floor3d() {              // what of the models lies on the floor: whose
     if (c.st === 'idle') ripple(p.x, p.y, 14, 25, SIDE[c.own], c.age);   // waiting to be sent
   }
   for (const w of G.b.walls.concat(G.p.walls)) {
-    wallGround(w, w.y, C.wallT * 0.9, 15, 1);   // the floor heaving over it as it rumbles, then split open along its foot as it breaks through
+    if (!glfx()) wallGround(w, w.y, C.wallT * 0.9, 15, 1);   // the floor heaving over it as it rumbles, then split open along its foot as it breaks through (in light: rift3d)
   }
   for (const d of G.shots) {
     if (d.staged) {               // the spot it waits over, and (yours) where a touch picks it up and which way is forward
@@ -8226,7 +8248,7 @@ function over3d() {               // over the scene: what has no model yet, stoo
     }
   }
   for (const d of G.shots) {
-    if (d.staged && forming(d)) { drawForm(d, at); continue; }
+    if (d.staged && forming(d)) { if (!gl) drawForm(d, at); continue; }   // (in light: form3d)
     const L = shotLook(d);
     at(d.x, d.y, L.tz == null ? L.z : L.tz);   // (tz: how high a waiting bomb's chip is: it stays put while the bomb blows up)
     if (d.staged) { const grab = drawing && drawing.star === d; tag(d, d.x, d.y - (d.own === 'p' && !grab ? C.starR + 24 : C.starR + 9), d.el === 'ball' ? 'ball' : 'spear', d.el === 'ball' ? hpOf(d) : null, clamp(L.pop, 0, 1)); const hf = hpOf(d); if (d.el !== 'ball' && hf < 0.995) hpRing(d.x, d.y, L.s * 1.32, hf, d.own); continue; }   // a waiting bomb's health bar; a star hit while it waited: its health ring
@@ -8263,9 +8285,9 @@ function over3d() {               // over the scene: what has no model yet, stoo
 // electricity pulsing out to the edge of its reach, and sparks, drops, crystals of salt, steam and flashes particles at their true
 // height among the models. The 2D drawings stay for the 2D arena (no WebGL, and the tests' stand-in).
 const glfx = () => ar3() && !!(window.LFArena3D && LFArena3D.fx);
-const FXK = {ember: 1, crystal: 2, droplet: 3, acid: 4, steam: 5, bubble: 6, flare: 7, orb: 8, frost: 9, fire: 10, smoke: 11, ring: 20, field: 21, pool: 22, arc: 23, caustic: 24, ripple: 25, scorch: 26};
+const FXK = {ember: 1, crystal: 2, droplet: 3, acid: 4, steam: 5, bubble: 6, flare: 7, orb: 8, frost: 9, fire: 10, smoke: 11, dust: 12, pebble: 13, ring: 20, field: 21, pool: 22, arc: 23, caustic: 24, ripple: 25, scorch: 26, rift: 27};
 const FXQ = {q: new Float32Array(16 * 1600), n: 0}, FXL = {q: new Float32Array(8 * 1700), n: 0};
-const FXC = {laser: [0.93, 0.1, 0.24], bat: [1.0, 0.74, 0.12], volt: [0.42, 1.0, 0.66], ion: [0.2, 0.85, 1.0], acid: [0.4, 0.95, 0.12], ice: [0.82, 0.92, 1.0], bear: [0.3, 0.65, 1.0], white: [1, 1, 1], gold: [1.0, 0.8, 0.3], fuse: [1.0, 0.62, 0.2], fire: [1.0, 0.45, 0.1], blast: [1.0, 0.84, 0.55]};
+const FXC = {laser: [0.93, 0.1, 0.24], bat: [1.0, 0.74, 0.12], volt: [0.42, 1.0, 0.66], ion: [0.2, 0.85, 1.0], acid: [0.4, 0.95, 0.12], ice: [0.82, 0.92, 1.0], bear: [0.3, 0.65, 1.0], white: [1, 1, 1], gold: [1.0, 0.8, 0.3], fuse: [1.0, 0.62, 0.2], fire: [1.0, 0.45, 0.1], blast: [1.0, 0.84, 0.55], dust: [0.84, 0.78, 0.72], stone: [0.95, 0.8, 0.72], grit: [0.84, 0.72, 0.62]};
 const FXCOL = new Map();
 const col01 = c => { let v = FXCOL.get(c); if (!v) FXCOL.set(c, v = /^#[0-9a-f]{6}$/i.test(c) ? rgb01(c) : [1, 1, 1]); return v; };
 const DROPS = new Map([   // a drop's colour says what it is: water, acid, something hot (sparks, embers), glass or salt
@@ -8285,6 +8307,37 @@ function flq(x, y, r, kind, w, ion = 0, zap = 0, seed = 0) {   // a blob of wate
   q[o] = x + TSH.x; q[o + 1] = y + TSH.y; q[o + 2] = r; q[o + 3] = kind; q[o + 4] = w; q[o + 5] = ion; q[o + 6] = zap; q[o + 7] = seed;
 }
 const fall = (q, h0, v0, g) => { const t = q.t; if (q.vz0 == null) q.vz0 = fr(v0 * 0.4, v0); const z = h0 + q.vz0 * t - 0.5 * g * t * t; return [Math.max(0.4, z), z > 0.4 ? q.vz0 - g * t : 0]; };   // a drop thrown up out of where it starts, falling back to the floor
+function form3d(d, t) {             // a salt star forming, in light: its crystals glittering in the air as the thrown star's do, then streaking
+  // in together through a breath of frost that gathers and brightens where it will be (as drawForm on the flat board)
+  const k = clamp((G.t - d.form) / FORM, 0, 1), sw = d.own === 'p' ? 1 : -1, zc = 13;
+  for (const m of motes(d)) {
+    const p = moteAt(d, m, k);
+    if (p.a <= 0.01 || p.s <= 0.1) continue;
+    if (m.tp == null) { m.tp = fr(0, 6.28); m.ts = fr(5, 11); }
+    fq(FXK.orb, p.x, p.y, p.z, p.s * 1.9, FXC.ice, 0.24 * p.a * (1 - 0.75 * Math.min(1, p.v * 1.5)));   // its cold glow (less as they crowd in)
+    fq(FXK.crystal, p.x, p.y, p.z, p.s * 1.8, FXC.white, p.a, p.rot, m.tp, m.ts, 0, 0, 0, m.tp * 2);
+    if (p.v > 0.05) {             // streaking in: drawn out behind it, the way it goes
+      const q = moteAt(d, m, Math.max(0, k - 0.04)), dt = 0.04 * FORM;
+      fq(FXK.ember, p.x, p.y, p.z, Math.max(0.6, p.s * 0.2), FXC.ice, 0.55 * p.a * Math.min(1, p.v * 2.5), 0, 0, 0, (p.x - q.x) / dt, (p.y - q.y) / dt, (p.z - q.z) / dt);
+    }
+  }
+  const g = clamp((k - 0.25) / 0.75, 0, 1), e = g * g;
+  for (let i = 0; i < 5; i++) {   // frost swirling in round where it gathers
+    const an = i * 1.2566 + (+d.id || 0) * 0.7 + sw * (1.2 * k + 2.4 * e), r = 30 * (1 - e) + 5;
+    fq(FXK.frost, d.x + Math.cos(an) * r, d.y + Math.sin(an) * r * 0.8, zc + 4 * Math.sin(an * 2 + k * 5), 15 + 10 * g, FXC.ice, 1.25 * Math.sin(Math.PI * Math.min(1, k * 1.15)), an, i * 0.37);
+  }
+  fq(FXK.orb, d.x, d.y, zc, 6 + 16 * e, FXC.ice, 0.08 + 0.4 * e * g);   // the cold light where it gathers, brightening as they arrive
+  fq(FXK.pool, d.x, d.y, 0, 12 + 18 * g, FXC.ice, 0.3 * e);
+  if (k > 0.82) { const j = (k - 0.82) / 0.18; fq(FXK.flare, d.x, d.y, zc, 8 + 16 * j * j, FXC.ice, 0.55 * j * j, t * 2 + (+d.id || 0)); }   // the moment they snap together
+}
+function rift3d(w) {               // the floor over a wall coming up, in light: swelling and cracking a little further on each thump as the rock
+  // rumbles under it (WALLTHUMP), broken into tipped slabs round its foot as the rock breaks through (WALLCRACK), settling and fading as it stops
+  const a = w.age; if (a == null || a > WALLSET + 1) return;
+  const len = w.x2 - w.x1, cx = (w.x1 + w.x2) / 2, pre = a < WALLCRACK, n = WALLTHUMP.filter(u => a >= u).length;
+  const reach = pre ? Math.min(1, 0.12 + 0.19 * n + 0.1 * a / WALLCRACK) : 1, open = pre ? 0 : Math.min(1, (a - WALLCRACK) / 0.06);
+  const fade = pre ? Math.min(1, a / 0.1) : 1 - clamp((a - WALLSET + 0.2) / 1.2, 0, 1);
+  fq(FXK.rift, cx, w.y, 0.05, len / 2 / 0.8, FXC.white, fade, 0, reach, open, 0, 0, 0, (w.seed || 0) * 0.37 % 1);
+}
 function fx3d() {                  // this frame's light, for js/arena3d.js
   FXQ.n = 0; FXL.n = 0;
   const rb = [], bolts = [], t = G.t, F = FACTS(), sx = TSH.x, sy = TSH.y;
@@ -8365,6 +8418,8 @@ function fx3d() {                  // this frame's light, for js/arena3d.js
     zap(o.x0, o.y0, o.z0 == null ? 2 : o.z0, o.x1, o.y1, o.z1 == null ? 2 : o.z1, o.w, FXC.bat, a, o.w > 2 ? 0.7 : 0.35);
     if (k < 0.3) fq(FXK.pool, o.x1, o.y1, 0, 10 + 5 * o.w, FXC.bat, 0.5 * a);   // a flash where it strikes
   }
+  for (const d of G.shots) if (d.staged && forming(d)) form3d(d, t);   // a salt star forming out of the air
+  for (const w of G.p.walls.concat(G.b.walls)) rift3d(w);           // the floor over a wall coming up
   // stars and bombs in flight: a salt star trails frost and glows; a bomb's fuse burns
   for (const d of G.shots) {
     if (d.staged || d.held != null) { d.ftr = null; continue; }
@@ -8406,6 +8461,17 @@ function fx3d() {                  // this frame's light, for js/arena3d.js
       case 'flash': fq(FXK.flare, q.x, q.y, q.h != null ? q.h : 10, q.size * (0.7 + 0.6 * k) * 0.55, col01((EL[q.el] || EL.spear).main), 0.9 * a, q.x * 0.1); break;
       case 'robohit': fq(FXK.flare, q.x, q.y, h, q.size * (0.55 + 0.6 * Math.sqrt(k)) * 0.95, FXC.gold, a, 0.3); break;
       case 'boom': boom3d(q); break;
+      case 'dust': {              // a cloud of grit kicked up off the floor: rising a little, spreading, settling out
+        if (q.sd == null) q.sd = fr(0, 1);
+        fq(FXK.dust, q.x, q.y, h + 3 + 9 * Math.sqrt(k), q.size * (0.85 + 1.2 * Math.sqrt(k)) * 1.25, FXC.dust, (k < 0.12 ? k / 0.12 : 1) * a, 0, k, q.sd);
+        break;
+      }
+      case 'clod': {              // a chunk of the wall's stone (or the floor's) thrown up, tumbling, falling back to the floor
+        if (q.tp == null) { q.tp = fr(0, 6.28); q.ts = fr(-9, 9); q.sh = fr(0, 6.28); }
+        const [z] = fall(q, h + 3, q.up || 70, 380);
+        fq(FXK.pebble, q.x, q.y, z, q.size * 0.95, q.size > 4 ? FXC.stone : FXC.grit, a < 0.25 ? a / 0.25 : 1, 0, q.tp, q.ts, 0, 0, 0, q.sh);
+        break;
+      }
       case 'drop': {
         const what = DROPS.get(q.col || EL.acid.main);
         if (!what) { q.gl = 0; break; }
@@ -10647,7 +10713,8 @@ window.LF = {
   DOWN: {OFF: CANNONOFF, SINK: CANNONSINK, SHUT: CANNONSHUT, GONE: CANNONGONE, PARTS: CANNONDOWN, SPUTTER: CANNONSPUTTER}, get downs() { return G.downs.map(d => Object.assign({id: d.c.id, own: d.own, x: d.x, y: d.y, yaw: d.yaw, beats: (d.beats || []).slice()}, downLook(d))); }, downLight: t => cannonDownLight(t),
   get countSnds() { return Object.fromEntries(['cbeep', 'chorn', 'ann3', 'ann2', 'ann1', 'ann0'].map(k => [k, {n: SMP[k].n, len: SMP[k].buf ? +SMP[k].buf.duration.toFixed(2) : 0}])); }, countArt: () => countArt(), COUNT,
   get koSnds() { return Object.fromEntries(['lhit', 'rhit', 'kohit', 'ko1', 'ko2', 'ko3'].map(k => { const S = SMP[k]; return [k, {n: S.n, len: S.buf ? +S.buf.duration.toFixed(2) : 0, rate: S.last ? S.last.s.playbackRate.value : null, at: S.at0}]; })); }, KO, LINEHITS, koSnd: () => koSnd(),   // the knockout's and the line's sounds (tests/knockout.test.mjs)
-  get deploySnds() { return {n: SMP.deploy.n, at: SMP.deploy.at0, playing: DEPLOYSND.size, cut: SMP.deploy.cut, buf: SMP.deploy.buf}; }, things3d: () => things3d(), capAt: h => capAt(h), handRise: t => handRise(t), FORM, forming: d => forming(d), BALLUP, BALLPOP, BALLSNAP, ballUp, shotLook: d => shotLook(d), get ballSnds() { return {playing: BALLSND.length, cut: BALLSND.cut || 0}; }, BALLFULL, ROLLVOICE, BALLLINES, get ballRolls() { return {n: ROLLS.n || 0, playing: ROLLS.length, cut: ROLLS.cut || 0, off: ROLLS.off || 0, said: (ROLLS.said || []).slice(), bound: ROLLS.map(o => !!o.d), due: ROLLS.map(o => o.due), voice: ROLLS.map(o => o.v && {at: o.v.at, pan: o.v.pn ? +o.v.pn.pan.value.toFixed(3) : null, gain: +o.v.g.gain.value.toFixed(3), top: Math.round(o.v.lp.frequency.value), low: o.v.hp.frequency.value}), bounces: SMP.bounce.n, booms: SMP.bboom.n, boomIn: SMP.bboom.at0}; },
+  get deploySnds() { return {n: SMP.deploy.n, at: SMP.deploy.at0, playing: DEPLOYSND.size, cut: SMP.deploy.cut, buf: SMP.deploy.buf}; }, things3d: () => things3d(), fxKinds: () => { const o = {}; for (let i = 0; i < FXQ.n; i++) { const k = FXQ.q[i * 16 + 8]; o[k] = (o[k] || 0) + 1; } return o; },   // this frame's particles of light, by kind (FXK)
+   capAt: h => capAt(h), handRise: t => handRise(t), FORM, forming: d => forming(d), BALLUP, BALLPOP, BALLSNAP, ballUp, shotLook: d => shotLook(d), get ballSnds() { return {playing: BALLSND.length, cut: BALLSND.cut || 0}; }, BALLFULL, ROLLVOICE, BALLLINES, get ballRolls() { return {n: ROLLS.n || 0, playing: ROLLS.length, cut: ROLLS.cut || 0, off: ROLLS.off || 0, said: (ROLLS.said || []).slice(), bound: ROLLS.map(o => !!o.d), due: ROLLS.map(o => o.due), voice: ROLLS.map(o => o.v && {at: o.v.at, pan: o.v.pn ? +o.v.pn.pan.value.toFixed(3) : null, gain: +o.v.g.gain.value.toFixed(3), top: Math.round(o.v.lp.frequency.value), low: o.v.hp.frequency.value}), bounces: SMP.bounce.n, booms: SMP.bboom.n, boomIn: SMP.bboom.at0}; },
   BOOMAT, BOOMATK, BOOMLIFE, boomLook: q => boomLook(q),
   smpEnv: async (k, w = 0.002) => {   // a recorded sound as it decodes (for the tests): how loud it is every w s, and how often it crosses zero (how high it sounds)
     const S = SMP[k], b = atob(S.d.src.slice(S.d.src.indexOf(',') + 1)), u = new Uint8Array(b.length);
@@ -10697,6 +10764,7 @@ LF.prog = {startRanked, practice, sandbox, get SB() { return SB; }, upCoins, get
 // What the progression screens (js/ui) and controller (js/progress.js) may use of the game.
 const HOST = {
   get ob() { return ob; }, CARDS, CRAFT, MATS, MAXLV, save, sfx, buzz, rumble, unlock: unlockAudio, toast,
+  smp: (k, rate = 1) => !muted && SMP[k] ? !!smpPlay(SMP[k], rate) : false,   // a recorded sound by its name in SMP (js/present.js: the VS impact)
   atile, cardIcon, hexCard: k => hexCard(k, stOf(k)), stOf, deckHTML, DECKMANY, canUp, prog, upHave, upCost, upCoins, stat,
   caseIcon: tier => CASEPICS[tier] ? CASEPICS[tier].icon : KITPIC.case[0], homePic: () => HOMEPIC, kitOn: () => KIT.on,
   reveal: (ch, o, done) => kitPlay(ch, o.sub, done, o),

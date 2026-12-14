@@ -1,4 +1,4 @@
-/* Lab Fighters: the Shop (js/ui/shop.js). At the top, a dark glowing counter of case bundles for real money; then
+/* Bad Chemistry: the Shop (js/ui/shop.js). At the top, a dark glowing counter of case bundles for real money; then
    specimen cases and element kits for credits, each card lit in its own colour (--t). The product sheets reuse the art. */
 .shopb>*+*,.shopb .panel+.panel{margin-top:12px}
 

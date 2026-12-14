@@ -1,6 +1,6 @@
 // Headless checks for the avatar (js/avatar.js): the hazmat robot with its whole skeleton, its moves (the celebrations,
-// the versus intro moves, the applause), the versus close-ups, the split results (the winner's move on top, the other
-// player applauding below, one Done button), choosing your celebration on the profile, and the screens without WebGL.
+// the versus intro moves, the applause, the defeats), the versus close-ups, the split results (the winner's move on top,
+// the other player's defeat below, one Done button), choosing your celebration on the profile, and the screens without WebGL.
 // Chrome's headless shell, no windows. The robots are drawn in software here, so the page asks for them with ?av.
 // Usage: node tests/avatar.test.mjs [screenshotDir]
 //   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
@@ -47,19 +47,20 @@ async function graduate(page) {
   await sleep(200);
 }
 // the share of near-white pixels (the robots' suits) in boxes given in fractions of the screen, from a screenshot
-async function white(page, boxes) {
+// (min: how bright a pixel must be; the loser of a match is lit dimmer, js/present.js, so its suit is a light grey)
+async function white(page, boxes, min = 190) {
   const png = (await page.screenshot()).toString('base64');
-  return page.evaluate(async ([b64, boxes]) => {
+  return page.evaluate(async ([b64, boxes, min]) => {
     const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode();
     const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
     const x = c.getContext('2d'); x.drawImage(im, 0, 0);
     return boxes.map(([x0, y0, x1, y1]) => {
       const X = Math.round(x0 * c.width), Y = Math.round(y0 * c.height), W = Math.round((x1 - x0) * c.width), H = Math.round((y1 - y0) * c.height);
       const d = x.getImageData(X, Y, W, H).data; let n = 0;
-      for (let i = 0; i < d.length; i += 4) if (Math.min(d[i], d[i + 1], d[i + 2]) > 190 && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) < 45) n++;
+      for (let i = 0; i < d.length; i += 4) if (Math.min(d[i], d[i + 1], d[i + 2]) > min && Math.max(d[i], d[i + 1], d[i + 2]) - Math.min(d[i], d[i + 1], d[i + 2]) < 45) n++;
       return +(n / (W * H)).toFixed(3);
     });
-  }, [png, boxes]);
+  }, [png, boxes, min]);
 }
 // how much a box of the screen changes between two screenshots (mean difference per channel, 0..255)
 async function change(page, box, ms) {
@@ -204,9 +205,9 @@ const RES_BOX = { top: [0.45, 0.12, 0.85, 0.42], bot: [0.1, 0.66, 0.48, 0.85] };
 
   await results(page, { result: 'win', cele: 'dance' });
   await page.waitForSelector('#res'); await sleep(1200);
-  let r = await resState(page), w = await white(page, [RES_BOX.top, RES_BOX.bot]);
+  let r = await resState(page), w = [(await white(page, [RES_BOX.top]))[0], (await white(page, [RES_BOX.bot], 150))[0]];
   check('a win: your half on top, with the WINNER ribbon and what you got', r.three && r.top === 'you' && r.bot === 'foe' && r.wtag === 'top' && r.gain === 'top' && r.h1 === 'VICTORY', r);
-  check('...your robot celebrating on top, theirs applauding below', w[0] > 0.04 && w[1] > 0.04, w);
+  check('...your robot celebrating on top, theirs below acting out its defeat (lit dimmer)', w[0] > 0.04 && w[1] > 0.04, w);
   check('...and one button: Done', r.btns.join() === 'DONE', r.btns.join());
   await shot(page, 'av2-results-win');
   await page.evaluate(() => LFUI.results.skip());
@@ -216,7 +217,7 @@ const RES_BOX = { top: [0.45, 0.12, 0.85, 0.42], bot: [0.1, 0.66, 0.48, 0.85] };
 
   await results(page, { result: 'loss', oppCele: 'wiggle' });
   await page.waitForSelector('#res'); await sleep(1200);
-  r = await resState(page); w = await white(page, [RES_BOX.top, RES_BOX.bot]);
+  r = await resState(page); w = [(await white(page, [RES_BOX.top]))[0], (await white(page, [RES_BOX.bot], 150))[0]];
   check('a loss: their half on top with the ribbon, yours below with what you got', r.three && r.top === 'foe' && r.bot === 'you' && r.wtag === 'top' && r.gain === 'bot' && r.h1 === 'DEFEAT', r);
   check('...both robots drawn', w[0] > 0.03 && w[1] > 0.04, w);
   await shot(page, 'av3-results-loss');

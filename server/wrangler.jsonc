@@ -1,8 +1,8 @@
-// Lab Fighters matchmaking server: a Cloudflare Worker and one Durable Object (the lobby).
+// Bad Chemistry matchmaking server: a Cloudflare Worker and one Durable Object (the lobby).
 // Deploy: npm run server:deploy   (after `npx wrangler login` once). Local: npm run server:dev
 {
   "$schema": "../node_modules/wrangler/config-schema.json",
-  "name": "lab-fighters",
+  "name": "lab-fighters",   // the old name on purpose: it is in the server's address (js/config.js), see README "The old name"
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
   "workers_dev": true,
