@@ -137,8 +137,10 @@ const scene = page => E(page, () => {
   const a = await scene(t.page);
   const op = await E(t.page, () => +getComputedStyle(document.getElementById('mm')).opacity);
   check('the light has settled: "Searching for opponent..." with the scanner, nothing left of the cinematic', !a.launch && op === 1 && /Searching for opponent/.test(a.head) && a.busy && a.lc === 0, { head: a.head, op, launch: a.launch, lc: a.lc });
-  const fits = await E(t.page, () => { const h = document.querySelector('#mm h2').getBoundingClientRect(); return h.left >= 0 && h.right <= innerWidth; });
-  check('the heading fits across the phone', fits);
+  const fits = await E(t.page, () => {   // its text, all three dots showing (web fonts are blocked here: the wider fallback font must fit too)
+    const s = document.createElement('style'); s.textContent = '#mm .dots::after{content:"..."!important;animation:none!important}'; document.head.appendChild(s);
+    const h = document.querySelector('#mm h2'), r = { sw: h.scrollWidth, cw: h.clientWidth }; s.remove(); return r; });
+  check('the heading fits across the phone, three dots and all', fits.sw <= fits.cw, fits);
   await t.page.touchscreen.tap(...await E(t.page, () => { const r = document.querySelector('#mm [data-act="cancel"]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }));
   await sleep(700);
   const b = await scene(t.page);
