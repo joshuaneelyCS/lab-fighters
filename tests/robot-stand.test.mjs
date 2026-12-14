@@ -53,14 +53,14 @@ async function open(query = '', tutorial = false) {
   const r = await E(() => {
     const H = LF.H, S = LF.STAND, out = {};
     const shot = (s, x) => { LF.reset(11); LF.manual(true); LF.bot(false); TT.free(); const G = LF.G, f = s === 'p' ? G.b : G.p, hp = f.hp; LF.shoot(s, x, s === 'p' ? H - 150 : 150); TT.until(() => f.hp < hp, 8); const e = TT.hits(f.side).pop(); return { lost: hp - f.hp, x: e && e.x, direct: e && e.direct }; };
-    out.stand = { r: S.r, k: S.k, yP: +LF.standY('p').toFixed(1), yB: +LF.standY('b').toFixed(1), lineP: +(H - LF.C.base).toFixed(1), H: +H.toFixed(1) };
+    out.stand = { r: S.r, pr: S.pr, k: S.k, yP: +LF.standY('p').toFixed(1), yB: +LF.standY('b').toFixed(1), lineP: +(H - LF.C.base).toFixed(1), H: +H.toFixed(1) };
     out.mid = shot('p', 200); out.edge = shot('p', 200 + S.r - 4); out.wall = shot('p', 200 + S.r + 10); out.side = shot('p', 70);
     out.theirs = shot('b', 200); out.theirsWall = shot('b', 320);
     out.star = LF.CARDS.spear.lv[0];
     return out;
   });
   const st = r.star;
-  check('each robot\'s platform stands in the middle of its own end, just behind its line', r.stand.yP > r.stand.lineP && r.stand.yP < r.stand.H && r.stand.yB < r.stand.H - r.stand.lineP && r.stand.yB > 0, r.stand);
+  check('each robot\'s platform stands in the middle of its own end, on its line', Math.abs(r.stand.yP - r.stand.lineP) < 0.5 && Math.abs(r.stand.yB - (r.stand.H - r.stand.lineP)) < 0.5 && r.stand.pr > r.stand.r, r.stand);
   check('a star that reaches their end on their robot does double damage (2 × ' + st + ')', r.mid.lost === 2 * st && r.mid.direct === true, r.mid);
   check('...and anywhere across its platform', r.edge.lost === 2 * st && r.edge.direct === true, r.edge);
   check('a star that reaches the wall beside it does the usual damage', r.wall.lost === st && r.wall.direct === false && r.side.lost === st && r.side.direct === false, { wall: r.wall, side: r.side });

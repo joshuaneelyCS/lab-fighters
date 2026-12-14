@@ -159,6 +159,17 @@ window.LFAvatar = (() => {
   const MOVES = {
     // standing, breathing, looking about a little
     idle: t => ({drop: 0.12 * S(t * 1.6), cb: 0.02 * S(t * 1.6), nt: 0.12 * S(t * 0.5), ns: 0.04 * S(t * 0.37), lu: 14.5 + 0.2 * S(t * 1.6), ru: 14.5 + 0.2 * S(t * 1.6 + 0.4)}),
+    // on its platform in a match, waiting for the next move: loose and on its toes, bobbing at the knees, its weight rocking from
+    // foot to foot, glancing about; every eight seconds a quick double bounce, then its arms shaken out
+    ready: t => {
+      const b = Math.abs(S(t * PI * 1.1)), w = S(t * PI * 0.3), u = t % 8;
+      const hp = u > 4.4 && u < 5.4 ? Math.abs(S((u - 4.4) / 0.5 * PI)) : 0;   // two quick hops
+      const sk = u > 6.2 && u < 7.2 ? S((u - 6.2) * PI * 8) * S((u - 6.2) * PI) : 0;   // arms shaken loose
+      return {Fo: 1.1, Go: 1.1, Fy: 0.2, Gy: 0.2, z: 1.5 * hp, drop: 0.55 + 0.4 * b - 0.4 * hp, sx: 0.8 * w, hs: 0.05 * w, cs: -0.05 * w, ct: 0.07 * S(t * 0.5),
+        cb: 0.06 + 0.04 * b, nb: 0.06 * S(t * PI * 1.1 + 1), nt: 0.3 * S(t * 0.55) + 0.1 * S(t * 1.7), ns: -0.05 * w,
+        lo: 11.2 + 0.5 * w + 0.9 * sk, lf: 1.2 + 0.6 * S(t * 1.1), lu: 15.2 + 0.7 * b + 1.6 * hp + 1.3 * sk,
+        ro: 11.2 - 0.5 * w + 0.9 * sk, rf: 1.2 + 0.6 * S(t * 1.1 + 1.5), ru: 15.2 + 0.7 * b + 1.6 * hp - 1.3 * sk, glow: 0.13 + 0.05 * b};
+    },
     // the versus close-up, yours: drops into a guard, fists up, bouncing on its toes
     fists: t => {
       const b = Math.abs(S(t * PI * 2.4));

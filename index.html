@@ -1297,7 +1297,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/core/ranked.js?v=1"></script>
 <script src="js/progress.js?v=2"></script>
 <script src="js/dances.js?v=1"></script>
-<script src="js/avatar.js?v=3"></script>
+<script src="js/avatar.js?v=4"></script>
 <script src="js/ui/common.js?v=1"></script>
 <script src="js/ui/level.js?v=1"></script>
 <script src="js/ui/hub.js?v=1"></script>
@@ -1739,7 +1739,7 @@ function footprints() {           // [x1, y1, x2, y2, r] for each thing standing
   for (const c of G.crawlers) if (c.st === 'idle') dot(c.x, c.y, 12);
   for (const d of G.shots) if (d.staged) dot(d.x, d.y, C.starR - 1);
   for (const w of G.p.walls.concat(G.b.walls)) o.push([w.x1, w.y, w.x2, w.y, C.wallT + 1]);
-  for (const s of ['p', 'b']) o.push([C.W / 2, standY(s), C.W / 2, standY(s), STAND.r]);   // each robot's platform
+  for (const s of ['p', 'b']) o.push([C.W / 2, standY(s), C.W / 2, standY(s), STAND.pr]);   // each robot's platform
   return o;
 }
 function segGap(a, b) {           // how far apart two capsules are, edge to edge (below 0: overlapping), and which way a is from b
@@ -1773,10 +1773,10 @@ function gateCut(own, y, ey, r) {   // while the striped wall stands: how much (
   return room <= 0 ? 0 : Math.min(1, room / Math.abs(ey));
 }
 const barrierY = f => f.side === 'p' ? H - C.base : C.base;
-// Each player's robot (the hazmat-suited Lumen Bot, js/avatar.js) stands on a round platform in the middle of its own end, just
-// behind its line, facing the other player. Whatever reaches an end across that platform hits the robot itself: double damage.
+// Each player's robot (the hazmat-suited Lumen Bot, js/avatar.js) stands on a round platform in the middle of its own end, on
+// its line, facing the other player. Whatever reaches an end within r of the middle hits the robot itself: double damage.
 // Anywhere else along the end it hits the wall behind the robot, for its usual damage.
-const STAND = {r: 20, back: 8, k: 2, tall: 54};   // the platform's radius and how far behind the line its middle is (board units); the damage on it; the robot's height
+const STAND = {r: 20, pr: 25, back: 0, k: 2, tall: 54};   // r: the robot's reach along the end (double damage); pr: the platform's radius (drawn, kept clear); how far behind the line its middle is (board units); the damage on it; the robot's height
 const standY = s => s === 'p' ? H - C.base + STAND.back : C.base - STAND.back;
 const onStand = x => Math.abs(x - C.W / 2) <= STAND.r;   // reaching an end here hits the robot
 const freeSlot = f => f.slots.findIndex(o => !o);
@@ -4080,7 +4080,7 @@ function fxRobot(s, x, beam) {     // a hit on s's robot: it jolts back, its pla
   R.hit = now; R.big = beam ? 0.45 : 1;
   const y = standY(s);
   spawn({kind: 'robohit', x: C.W / 2, y, h: STAND.tall * 0.55, life: beam ? 0.3 : 0.5, size: beam ? 34 : 58});
-  ring(C.W / 2, y, '#ffd23f', STAND.r * 0.8, STAND.r * 1.9, beam ? 0.3 : 0.5, beam ? 3 : 5);
+  ring(C.W / 2, y, '#ffd23f', STAND.pr * 0.65, STAND.pr * 1.5, beam ? 0.3 : 0.5, beam ? 3 : 5);
   if (!beam) { G.shake = Math.max(G.shake, 9); G.stop = 0.1; if (s === 'p') buzz(110); }
 }
 function fxKo(s, x) {
@@ -5439,7 +5439,7 @@ function drawGate() {             // the striped wall across the middle: yellow 
   ctx.restore();
 }
 function drawStand(s) {           // without the 3D arena: s's robot's platform, flat on the floor, its rings in that player's colour, the robot in the middle seen from above
-  const x = C.W / 2, y = standY(s), r = STAND.r, col = SIDE[s], R = ROBOT[s], fl = clamp(1 - (performance.now() / 1000 - R.hit) / 0.35, 0, 1) * R.big;
+  const x = C.W / 2, y = standY(s), r = STAND.pr, col = SIDE[s], R = ROBOT[s], fl = clamp(1 - (performance.now() / 1000 - R.hit) / 0.35, 0, 1) * R.big;
   ctx.save();
   ctx.fillStyle = 'rgba(28,42,49,.2)'; ellPath(x + 2, y + 3, r + 1.5, r + 1.5); ctx.fill();
   const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, 1, x, y, r + 1); g.addColorStop(0, '#eef2f5'); g.addColorStop(1, '#8f9ba5');
@@ -6703,10 +6703,10 @@ function setCam() {
 }
 function placeHp() {               // each side's health bar, just beyond its line on screen: the bot's above the far one, yours above your own
   if (!FIT || !cam) return;
-  for (const [id, y] of [['hpwBot', C.base], ['hpwYou', Math.min(H - C.base, standY('p') - STAND.r)]]) {   // (yours clear of your robot's platform)
+  for (const [id, y] of [['hpwBot', C.base], ['hpwYou', Math.min(H - C.base, standY('p') - STAND.pr)]]) {   // (yours clear of your robot's platform)
     const el = $(id); el.style.top = Math.round(cam.project(C.W / 2, y).y - el.offsetHeight - 8) + 'px';
   }
-  const b = $('hpwBot'), edge = cam.project(C.W / 2 - STAND.r - 6, C.base).x, w = Math.round(Math.min(250, edge - 12));   // their robot stands up behind the middle of it: their bar moves to its left
+  const b = $('hpwBot'), edge = cam.project(C.W / 2 - STAND.pr - 4, C.base).x, w = Math.round(Math.min(250, edge - 12));   // their robot stands up behind the middle of it: their bar moves to its left
   Object.assign(b.style, {left: Math.round(edge - w) + 'px', width: w + 'px', transform: 'none'});
 }
 // The owner's painted arena (ARENAPIC, straightened by tools/arena_floor_embed.py): once it has loaded, the board's floor is
@@ -7279,12 +7279,12 @@ const rgb01 = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 // ---------- each player's robot on its platform (the 3D arena: js/avatar.js's robot in the match's own scene) ----------
 const STANDKEY = {p: {}, b: {}}, ROBOKEY = {p: {}, b: {}};
 const robotOn = () => !!(window.LFAvatar && LFAvatar.ok && LFArena3D.has('bot'));
-function robotLook(s) {            // s's robot now: breathing (each a little out of step); jolting back when it's hit; at a knockout the winner's fists up, the other slumped (a draw: both)
+function robotLook(s) {            // s's robot now: loose on its toes, bobbing and glancing about (each out of step); jolting back when it's hit; at a knockout the winner's fists up, the other slumped (a draw: both)
   const A = LFAvatar, R = ROBOT[s], now = performance.now() / 1000, end = (G.phase === 'ko' || G.phase === 'over') && G.winner;
   let p, flash = 0;
   if (end) { if (R.ko == null) R.ko = now; p = A.pose(G.winner === s ? 'fists' : 'down', now - R.ko); }
   else {
-    R.ko = null; p = A.pose('idle', now + (s === 'b' ? 1.7 : 0));
+    R.ko = null; p = A.pose('ready', now + (s === 'b' ? 3.7 : 0));   // (theirs out of step with yours)
     const h = now - R.hit;
     if (h < 0.8) {               // the jolt, as hard as the hit (a laser's burn: lighter)
       const q = A.pose('hit', h), D = A.DEF, o = Object.assign({}, p);
@@ -7303,10 +7303,10 @@ function robots3d(T) {             // each platform, and the robot on it (once t
   const on = robotOn(), now = performance.now() / 1000;
   for (const s of ['b', 'p']) {
     const y = standY(s), R = ROBOT[s], fl = clamp(1 - (now - R.hit) / 0.35, 0, 1) * R.big;
-    T.push({key: STANDKEY[s], m: 'dais', x: C.W / 2, y, s: STAND.r / 20, col: rgb01(SIDE[s].main), flash: fl});
+    T.push({key: STANDKEY[s], m: 'dais', x: C.W / 2, y, s: STAND.pr / 20, col: rgb01(SIDE[s].main), flash: fl});
     if (!on) continue;
     const L = robotLook(s), P = robotPaint(s);
-    T.push({key: ROBOKEY[s], m: 'bot', x: C.W / 2, y, z: 5 * STAND.r / 20, yaw: s === 'p' ? 0 : Math.PI, s: STAND.tall / 50, bones: L.bones, glow: L.glow, flash: L.flash, tint: P.tint, suit: P.suit, rim: P.rim});
+    T.push({key: ROBOKEY[s], m: 'bot', x: C.W / 2, y, z: 5 * STAND.pr / 20, yaw: s === 'p' ? 0 : Math.PI, s: STAND.tall / 50, bones: L.bones, glow: L.glow, flash: L.flash, tint: P.tint, suit: P.suit, rim: P.rim});
   }
 }
 // ---------- the DJ in the top right corner: his booth just left of their cooldown slots (the island hides the middle of the top,
@@ -7561,7 +7561,7 @@ function fit() {
     w = Math.floor(w); h = Math.floor(h);
     // the far glass's rail tucks just under the top bar (it sits over the equipment beyond), the near end's tape just under your slots
     // (your robot's platform reaches a little past the near end: the end sits that much higher, so your robot stands clear of your slots)
-    const top = Math.max(0, $('foeH').getBoundingClientRect().bottom - r.top) - 8, past = Math.max(0, STAND.r - (C.base - STAND.back)) * 0.98 * w / C.W;
+    const top = Math.max(0, $('foeH').getBoundingClientRect().bottom - r.top) - 8, past = Math.max(0, STAND.pr - (C.base - STAND.back)) * 0.98 * w / C.W;
     const pad = Math.max(0, r.bottom - document.querySelector('.hud.you').getBoundingClientRect().top) + past + 2;
     FIT = {fill: 0.98, top, pad};
     nH = LFCamera.fitLen(C.W, w, h, Object.assign({far: LFChamber.FAR}, FIT), C.W / C.aspectMax, C.W / C.aspectMin);
