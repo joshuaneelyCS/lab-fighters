@@ -9,8 +9,9 @@
 #     bomb     the ball's middle at the origin, its radius 1; the fuse cap up, its smile toward +Z
 #     star     flat in the floor's plane, centred on the origin, blade tips 1 from the middle
 #     ridge    the Sunlit Stone Rampart, its foot on the floor centred on the origin, 1 long along X; its height and depth as the model has them
-#     crawler  the Acid Crawler in its rig's own units (game: 0.276 board units each), its feet on the floor under the origin, skinned
-#              to bones the game poses: body (bobs), head (turns), abd (sways, swells), L0-L5 (legs swing and lift, jaws close)
+#     crawler  the Acid Crawler, the owner's Meshy model (acid_crawler/emerald_venom_spider.blend) straightened and rigged by
+#              tools/blender/acid_crawler.py: in its rig's own units (game: 0.276 board
+#              units each), its feet on the floor under the origin, each part on a bone the game poses (crawlerPose), json: its rig
 #   and these in board units, each as big as its card's picture drew it (the picture's pixels per model unit times the game's
 #   board units per picture pixel), with a <name>.json of the points the game needs:
 #     cannon   the Laser Cannon, the floor point under its plinth at the origin, its barrel toward -Z (json: muzzle)
@@ -27,7 +28,7 @@
 # Colour: the bomb keeps its paint, baked onto the smaller mesh (512 px); the cannon, battery and mirror keep theirs, shrunk, their
 # lights glowing (an emissive map); the ridge is repainted to look like the owner's picture of it (pebbled pale pink sandstone, the full
 # model's grooves baked in: stone_paint); the others are painted per vertex as their sprites were, with ambient occlusion baked in.
-# The crawler's glowing seam is a vertex attribute (_em) the arena lights up as it fills.
+# The crawler keeps Meshy's paint (acid_crawler.py): its normals baked from the full model, its emissive map masks of where the acid glows as it fills.
 import bpy, bmesh, sys, os, json, math, struct
 import numpy as np
 from mathutils import Vector, Matrix
@@ -388,82 +389,11 @@ def stone_paint(srgb, ao, peb):
 
 
 # ---------------------------------------------------------------- the Acid Crawler: its rigged mesh, light, on bones
-def crawler():
-    sc = reset()
-    d = os.path.join(SRC, 'acid_crawler')
-    raw = open(os.path.join(d, 'crawler.bin'), 'rb').read()
-    nv, nt = struct.unpack('<II', raw[:8])
-    P = np.frombuffer(raw, np.float32, nv * 3, 8).reshape(-1, 3).astype(np.float64)
-    I = np.frombuffer(raw, np.uint32, nt * 3, 8 + nv * 12).reshape(-1, 3)
-    R = json.load(open(os.path.join(d, 'crawler-rig.json')))
-    kind, limb, w = np.array(R['kind']), np.array(R['limb']), np.array(R['w'], np.float64)
-    L, AB = R['limbs'], R['AB']
-    # colour, as tools/sprites/crawler-render.mjs paints it: lime head and legs, green rings, a dark teal abdomen with a glowing seam
-    lime, ring, claw = np.array([0.66, 0.79, 0.25]), np.array([0.40, 0.62, 0.21]), np.array([0.20, 0.42, 0.13])
-    abd, abdHi = np.array([0.10, 0.29, 0.25]), np.array([0.16, 0.42, 0.33])
-    mix = lambda a, b, t: a + (b - a) * np.asarray(t)[..., None]
-    x, y, z = P[:, 0], P[:, 1], P[:, 2]
-    col = mix(ring, lime, np.clip((z - 18) / 20, 0, 1) * 0.6)
-    col[y > 56] = lime
-    em = np.zeros(nv)
-    a = kind == 1
-    ux, uy, uz = (x - AB['x']) / AB['rx'], (y - AB['y']) / AB['ry'], (z - AB['z']) / AB['rz']
-    col[a] = mix(abd, abdHi, np.maximum(0, uz[a]) * 0.8)
-    seam = np.abs(ux * 0.9 + np.sin(uy * 3.2 + 0.4) * 0.22 + uz * 0.25 - 0.18)
-    em[a] = np.minimum(1, np.maximum(0, 1 - seam[a] / 0.07) * (uz[a] > -0.3) + np.maximum(0, -uz[a] - 0.35) * 0.9)
-    for k, l in enumerate(L):
-        s = limb == k
-        col[s] = mix(lime, claw, w[s]) if l['jaw'] else mix(lime, claw, w[s] ** 3 * 0.9)
-    # the bones' weights: a leg's or jaw's own share w on it, the rest stays put; the head turns about the neck, smoothly
-    HEAD = dict(y0=44, y1=58, py=50, pz=20)
-    hw = np.clip((y - HEAD['y0']) / (HEAD['y1'] - HEAD['y0']), 0, 1); hw = hw * hw * (3 - 2 * hw)
-    me = bpy.data.meshes.new('crawler')
-    me.from_pydata(P.tolist(), [], I.tolist())
-    me.update()
-    ob = bpy.data.objects.new('crawler', me); sc.collection.objects.link(ob)
-    groups = {n: ob.vertex_groups.new(name=n) for n in ['root', 'body', 'head', 'abd'] + ['L%d' % k for k in range(len(L))]}
-    def put(name, idx, wt):
-        g = groups[name]
-        for i, v in zip(idx.tolist(), wt.tolist()):
-            if v > 1e-4: g.add([i], v, 'REPLACE')
-    lm = limb >= 0
-    for k in range(len(L)):
-        s = np.where(limb == k)[0]; put('L%d' % k, s, w[s])
-    s = np.where(lm)[0]; put('root', s, 1 - w[s])
-    s = np.where(~lm & (kind == 0))[0]; put('head', s, hw[s]); put('body', s, 1 - hw[s])
-    s = np.where(~lm & (kind == 1))[0]; put('abd', s, np.ones(len(s)))
-    # attributes ride through the decimation: colour, glow
-    ca = me.color_attributes.new("Col", 'FLOAT_COLOR', 'POINT')
-    ca.data.foreach_set("color", np.c_[srgb_to_lin(col), np.ones(nv)].astype(np.float32).ravel())
-    me.color_attributes.active_color = ca
-    ea = me.attributes.new("_em", 'FLOAT', 'POINT')
-    ea.data.foreach_set("value", em.astype(np.float32))
-    decimate(ob, 10000)
-    smooth(ob)
-    me = ob.data
-    ao = bake_ao(ob, 9.0)
-    c = np.empty(len(me.vertices) * 4, np.float32); me.color_attributes["Col"].data.foreach_get("color", c); c = c.reshape(-1, 4)
-    c[:, :3] *= (0.5 + 0.5 * ao)[:, None] ** 2.2     # occlusion, in linear light
-    me.color_attributes["Col"].data.foreach_set("color", c.ravel())
-    me.color_attributes.active_color = me.color_attributes["Col"]
-    vertex_material(ob, rough=0.45, name='chitin')
-    ob.data.materials[0].use_backface_culling = False
-    # the rig: every bone straight under the armature, so the game sets each one in the model's own space
-    arm = bpy.data.armatures.new('crawler_rig'); ao_ = bpy.data.objects.new('crawler_rig', arm); sc.collection.objects.link(ao_)
-    only(ao_); bpy.ops.object.mode_set(mode='EDIT')
-    ped = (AB['x'], AB['y'] + AB['ry'] * 0.9, AB['z'])
-    heads = {'root': (0, 0, 0), 'body': (0, 0, 12), 'head': (0, HEAD['py'], HEAD['pz']), 'abd': ped}
-    for k, l in enumerate(L): heads['L%d' % k] = tuple(l['hip'])
-    for n, h in heads.items():
-        b = arm.edit_bones.new(n); b.head = Vector(h); b.tail = Vector(h) + Vector((0, 0, 4)); b.use_deform = True
-    bpy.ops.object.mode_set(mode='OBJECT')
-    ob.parent = ao_
-    mod = ob.modifiers.new('rig', 'ARMATURE'); mod.object = ao_; mod.use_vertex_groups = True
-    meta = {'unit': 0.276, 'ped': list(ped), 'neck': [0, HEAD['py'], HEAD['pz']],
-            'limbs': [{'hip': l['hip'], 'side': l['side'], 'jaw': l['jaw'], 'phase': l['phase']} for l in L]}
-    json.dump(meta, open(os.path.join(OUT, 'crawler.json'), 'w'))
-    print("CRAWLER tris", sum(len(p.vertices) - 2 for p in ob.data.polygons), "verts", len(ob.data.vertices))
-    export(os.path.join(OUT, 'crawler.glb'), ob, ao_, skins=True)
+def crawler():   # made by tools/blender/acid_crawler.py from the Meshy model, in a Blender run of its own (it opens the model and bakes its own maps)
+    import subprocess
+    here = os.path.dirname(os.path.abspath(__file__))
+    subprocess.run([bpy.app.binary_path, '-b', '--factory-startup', '--python', os.path.join(here, 'acid_crawler.py'), '--', OUT,
+                    '--src', os.path.join(SRC, 'acid_crawler/emerald_venom_spider.blend')], check=True)
 
 
 # ---------------------------------------------------------------- the Meshy models in their own paint: cannon, battery, mirror
