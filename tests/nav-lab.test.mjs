@@ -97,12 +97,13 @@ if (want(2)) {
   const hl0 = await E(t.page, () => getComputedStyle(document.getElementById('nvHl')).getPropertyValue('--x').trim());
   await sleep(400);   // the cards' grow-and-shrink settles
   const active = await E(t.page, () => { const b = document.querySelector('.nv.on'), o = [...document.querySelectorAll('.nv:not(.on)')], cs = e => getComputedStyle(e), w = e => e.querySelector('.nvcard').getBoundingClientRect().width / e.querySelector('.nvcard').offsetWidth,
-      lit = e => getComputedStyle(e.querySelector('.nvglass'), '::after');
-    return { onColor: cs(b).color, offColor: cs(o[0]).color, onScale: +w(b).toFixed(3), offScale: o.map(e => +w(e).toFixed(3)), onLit: +lit(b).opacity, offLit: o.map(e => +lit(e).opacity),
-      glass: /^url\("data:image\/webp/.test(cs(b.querySelector('.nvglass')).backgroundImage), litGlass: /^url\("data:image\/webp/.test(lit(b).backgroundImage), labels: [...document.querySelectorAll('.nv span')].map(s => s.getBoundingClientRect().width > 10) }; });
-  // the hologram bar (the owner's picture): every card says its name; the open one grows and its glass lights purple, the others shrink a little
-  check('current destination: colour change, purple glass lit, it grows and the others shrink', hl0 === '2' && active.onColor !== active.offColor && active.onScale > 1.05 && active.offScale.every(v => v < 0.97)
-    && active.glass && active.litGlass && active.onLit === 1 && active.offLit.every(v => v === 0) && active.labels.every(Boolean), active);
+      lit = e => getComputedStyle(e.querySelector('.nvglass'), '::after'), clear = e => getComputedStyle(e.querySelector('.nvglass'), '::before');
+    return { onColor: cs(b).color, offColor: cs(o[0]).color, onScale: +w(b).toFixed(3), offScale: o.map(e => +w(e).toFixed(3)), onLit: +lit(b).opacity, offLit: o.map(e => +lit(e).opacity), onClear: +clear(b).opacity, offClear: o.map(e => +clear(e).opacity),
+      glass: /^url\("data:image\/webp/.test(clear(b).backgroundImage), litGlass: /^url\("data:image\/webp/.test(lit(b).backgroundImage), labels: [...document.querySelectorAll('.nv span')].map(s => s.getBoundingClientRect().width > 10) }; });
+  // the hologram bar (the owner's picture): every card says its name; the open one grows and the pool's purple light shines up into its
+  // glass (that picture replaces the clear one, since the glass is see-through), the others shrink a little
+  check('current destination: colour change, purple light in its glass, it grows and the others shrink', hl0 === '2' && active.onColor !== active.offColor && active.onScale > 1.05 && active.offScale.every(v => v < 0.97)
+    && active.glass && active.litGlass && active.onLit === 1 && active.offLit.every(v => v === 0) && active.onClear === 0 && active.offClear.every(v => v === 1) && active.labels.every(Boolean), active);
   const holo = await E(t.page, () => { const n = document.getElementById('nav').getBoundingClientRect(), pool = document.querySelector('#nav .nvcore').getBoundingClientRect(), cs = e => getComputedStyle(e),
       beams = [...document.querySelectorAll('#nav .nvbeam')], root = cs(document.documentElement),
       tex = ['floor', 'disc', 'ringa', 'ringb', 'ripple', 'flare', 'haze', 'dust', 'bloom', 'lit', 'glint', 'card', 'cardon', 'beam', 'beamon'].filter(k => /^url\(data:image\/webp/.test(root.getPropertyValue('--hn-' + k).trim().replace(/["']/g, '')));

@@ -58,7 +58,10 @@ vec2 floorAt(vec2 q) { return vec2(q.x, q.y / K); }
 float gradR(vec2 F, float r) { return length(vec2(F.x / r, F.y / r / K)); }   // |screen gradient of r|: lines keep their on-screen width
 `;
 
-// the glass card: a 72 × 70 slab with chamfered corners (11 px at the top, 7 at the foot), drawn with a 16 px margin for its halo
+// the glass tile: a 72 × 70 slab of smoked glass with chamfered corners (11 px at the top, 7 at the foot) and a rounded bevel
+// round its face, seen a little from above so its front face shows under its foot; drawn with a 16 px margin for its halo.
+// Closed, it is cool blue and clear, its edges lit cyan-white by the room. Open, it isn't filled: the pool's magenta light
+// shines up into it, through its foot and along its edges, and its middle stays dark and clear.
 const CARD = (on) => `
 const float ON = ${on ? '1.' : '0.'};
 float sdCard(vec2 p) {   // signed distance to the chamfered outline (negative inside)
@@ -72,38 +75,75 @@ float sdCard(vec2 p) {   // signed distance to the chamfered outline (negative i
   }
   return s * sqrt(d);
 }
+float seg(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0., 1.)); }
 vec4 tex(vec2 p) {
   vec2 cp = p - 16.;
-  float d = sdCard(cp), px = 1. / U, e = .4;
+  const float T = 2.4, W = 3.4;   // the slab's thickness (its front face, under the foot) and its bevel's width
+  float px = 1. / U, e = .35, d = sdCard(cp), dS = sdCard(cp - vec2(0., T));
   vec2 n = normalize(vec2(sdCard(cp + vec2(e, 0)) - sdCard(cp - vec2(e, 0)), sdCard(cp + vec2(0, e)) - sdCard(cp - vec2(0, e))) + 1e-6);   // outward, y down
-  float inside = smoothstep(px * .8, -px * .8, d), x = clamp(cp.x / 72., 0., 1.), y = clamp(cp.y / 70., 0., 1.), din = max(-d, 0.);   // (clamped: pow() of a negative is NaN)
-  // the glass itself: tinted, very slightly frosted, darker just inside its edge where the slab is thick
-  vec3 body = ON > .5 ? mix(vec3(.60, .30, .96), vec3(.30, .11, .66), smoothstep(0., 1., y)) : mix(vec3(.11, .19, .35), vec3(.05, .08, .19), y);
-  body *= (.93 + .12 * fbm(cp * .2)) * mix(.66, 1., smoothstep(1., 8., din));
-  float ba = (ON > .5 ? .8 : .6) * inside;
-  // light on and in the glass (added)
-  vec3 L = vec3(0);
-  L += (ON > .5 ? vec3(1., .78, 1.) : vec3(.55, .82, 1.)) * .26 * pow(1. - y, 3.) * inside;            // the room, reflected in its top
-  float bd = abs(x * .62 + y - .5);
-  L += vec3(.92, .95, 1.) * (.12 * exp(-bd * bd / .0035) * smoothstep(.95, .15, y) + .05 * exp(-bd * bd / .03)) * inside;   // one soft reflection across it
-  L += (ON > .5 ? PINK * .7 : VIOLET * .42) * pow(y, 3.5) * inside;                                     // the pool's light coming up through its foot
-  L += ON * vec3(.85, .45, 1.) * .42 * exp(-pow(length((vec2(x, y) - vec2(.5, .36)) * vec2(1., 1.25)) / .45, 2.)) * inside;   // lit from inside when open
-  // the bevel: lit from above by the room and from below by the pool, brightest at the very edge (fresnel)
+  float inside = smoothstep(px * .8, -px * .8, d), sideM = smoothstep(px * .8, -px * .8, dS) * (1. - inside);
+  float x = clamp(cp.x / 72., 0., 1.), y = clamp(cp.y / 70., 0., 1.), din = max(-d, 0.);   // (clamped: pow() of a negative is NaN)
   float top = max(0., -n.y), bot = max(0., n.y), side = abs(n.x);
-  vec3 rimC = ON > .5 ? vec3(1., .74, 1.) : vec3(.60, .90, 1.), poolC = ON > .5 ? PINK : mix(VIOLET, PINK, .45);
-  float wear = (.35 + .95 * pow(fbm(cp * .09 + 5.), 1.5)) * mix(1.2, .78, x);   // edges catch the light unevenly, more towards the top left
-  L += (rimC * (.55 * top + .28 * side + .1) + poolC * .95 * bot) * exp(-din / 1.25) * inside * wear * 1.5;
-  L += rimC * exp(-pow((d + .5) / .4, 2.)) * (.3 + .75 * top + .16 * side + .45 * bot) * (.35 + .65 * wear) * 1.3;   // a fine bright line right on the edge
-  for (int k = 0; k < 2; k++) {   // glints where the top chamfers meet the top edge
-    vec2 g = cp - (k == 0 ? vec2(11.5, .6) : vec2(60.5, .6));
-    L += vec3(1., .96, 1.) * (.85 * exp(-dot(g, g) / 1.1) + .22 * exp(-abs(g.y) / .45) * exp(-abs(g.x) / 5.) * smoothstep(1.2, -.4, d)) * (k == 0 ? 1. : .7);   // its streak stays on the glass
+  vec3 keyC = vec3(.78, .95, 1.), poolC = ON > .5 ? mix(PINK, VIOLET, .3) : mix(VIOLET, CYAN, .4);
+
+  // wear: smudges that dim the reflections unevenly, and a few fine scratches that only show where they catch the light
+  float smudge = .62 + .7 * fbm(cp * .07 + 3.), scr = 0.;
+  for (int i = 0; i < 7; i++) {
+    float fi = float(i), an = h11(fi * 7.3 + 3.) * PI, ln = 5. + 15. * h11(fi * 2.9 + 4.);
+    vec2 c = vec2(10. + 52. * h11(fi * 3.1 + 1.), 8. + 54. * h11(fi * 5.7 + 2.)), dir = vec2(cos(an), sin(an)) * ln * .5;
+    float sd = seg(cp, c - dir, c + dir);
+    scr += exp(-sd * sd / .04) * (.35 + .65 * h11(fi + 9.));
   }
-  // round it: light scattered off the glass, falling off fast and then slowly
-  float out_ = max(d, 0.);
-  L += (ON > .5 ? vec3(.86, .34, 1.) * 1.25 : vec3(.30, .72, 1.)) * (.42 * exp(-out_ / 2.4) + .2 * exp(-out_ / 7.5)) * (1. - inside) * smoothstep(15.5, 7., out_);
+
+  // the body: cool smoked glass, thicker and so denser and lighter towards its rim, darkest and clearest in the middle
+  float rim = exp(-din / 6.5);
+  vec3 body = ON > .5 ? mix(vec3(.05, .06, .17), vec3(.17, .10, .34), rim) : mix(vec3(.03, .09, .19), vec3(.09, .22, .40), rim);
+  body *= .92 + .14 * fbm(cp * .25);
+  float ba = inside * mix(.38, .72, rim) * (.96 + .08 * fbm(cp * .5 + 2.));
+  vec3 sideBody = ON > .5 ? vec3(.13, .05, .24) : vec3(.04, .08, .15);   // the front face: glass seen edge-on, dark
+  float sa = sideM * .86;
+
+  vec3 L = vec3(0);
+  // the bevel: a rounded edge, its surface turning from facing you to facing out, lit by the room above and the pool below
+  float t = clamp(din / W, 0., 1.), bev = inside * (1. - smoothstep(W - .6, W + .4, din));
+  vec3 N = normalize(vec3(n * 1.7 * pow(1. - t, 1.5), 1.)), V = vec3(0, 0, 1);
+  vec3 Lk = normalize(vec3(-.45, -.85, .5)), Lp = normalize(vec3(0., .95, .3));   // above and a little left (y is down); straight below
+  float specK = pow(max(dot(N, normalize(Lk + V)), 0.), 34.), difK = max(dot(N, Lk), 0.);
+  float specP = pow(max(dot(N, normalize(Lp + V)), 0.), 16.), difP = max(dot(N, Lp), 0.);
+  L += keyC * (1.5 * specK + .2 * difK) * bev * mix(.55, 1.15, smudge);
+  L += poolC * (ON > .5 ? 1.6 : .55) * (specP + .25 * difP) * bev;
+  // a crisp bright line right on the outer edge and a fainter one where the bevel meets the face: the glass's thickness
+  vec3 edgeC = mix(keyC, poolC, clamp(bot * (ON > .5 ? 1. : .4) + ON * .3, 0., 1.));
+  L += edgeC * exp(-pow((d + .45) / .36, 2.)) * (.5 + .75 * top + .3 * side + (ON > .5 ? .9 : .45) * bot) * (.5 + .5 * smudge) * 1.25;
+  L += edgeC * exp(-pow((din - W) / .32, 2.)) * inside * (.08 + .3 * top + .1 * side + (ON > .5 ? .45 : .16) * bot);
+  L += keyC * .07 * exp(-pow((din - W - 4.) / .6, 2.)) * inside * (top + .4 * bot);   // the rim, faintly reflected inside the glass
+  // the face: the room reflected in its top, two specular streaks across it, scratches catching the light
+  float face = inside * smoothstep(W - .5, W + 1.5, din), bd = x * .55 + y - .40, bd2 = bd - .12;
+  L += keyC * .09 * pow(1. - y, 5.) * face;
+  L += vec3(.86, .94, 1.) * (.12 * exp(-bd * bd / .0022) + .045 * exp(-bd * bd / .02)) * smoothstep(.9, .2, y) * face * smudge;
+  L += vec3(.86, .94, 1.) * .06 * exp(-bd2 * bd2 / .00035) * smoothstep(.75, .25, y) * face * smudge;
+  L += keyC * .05 * scr * face * (1.5 - y);
+  // the pool's light coming up through the glass: in at the foot and along the edges, fading fast, so the middle stays dark
+  float below = exp(-(1. - y) / (ON > .5 ? .24 : .12)), edges = exp(-din / (ON > .5 ? 4.5 : 2.8));
+  L += poolC * inside * (ON > .5 ? 1.05 * below + .6 * edges * (.3 + .7 * y) : .2 * below + .07 * edges * y);
+  // the front face: lit through by the pool, brightest along its lower edge
+  L += poolC * (ON > .5 ? 1.5 : .5) * (.9 * exp(-pow((dS + .45) / .4, 2.)) * (sideM + exp(-pow(max(dS, 0.) / .5, 2.)) * (1. - inside)) + .3 * sideM);
+  // glints where the chamfers meet the edges: brightest at the top
+  for (int k = 0; k < 6; k++) {
+    vec2 c = k == 0 ? vec2(11.4, .5) : k == 1 ? vec2(60.6, .5) : k == 2 ? vec2(.5, 11.3) : k == 3 ? vec2(71.5, 11.3) : k == 4 ? vec2(7.3, 69.5) : vec2(64.7, 69.5);
+    float w = k == 0 ? 1. : k == 1 ? .75 : k == 2 ? .45 : k == 3 ? .3 : (ON > .5 ? .55 : .22);
+    vec2 g = cp - c;
+    L += (k < 4 ? vec3(1., .97, 1.) : edgeC) * w * (.9 * exp(-dot(g, g) / .9) + .14 * (exp(-abs(g.y) / .3 - abs(g.x) / 3.5) + exp(-abs(g.x) / .3 - abs(g.y) / 3.5)));
+  }
+  // round it: light scattered off the glass, falling off fast and then slowly; open, it pools under the foot
+  float out_ = max(min(d, dS), 0.);
+  vec3 haloC = ON > .5 ? mix(VIOLET, PINK, .5) : vec3(.30, .70, 1.);
+  float hs = ON > .5 ? mix(.5, 1.6, smoothstep(.15, 1., y)) : mix(.75, .5, y);
+  L += haloC * hs * (.3 * exp(-out_ / 2.2) + .13 * exp(-out_ / 7.)) * (1. - inside) * (1. - sideM) * smoothstep(15.5, 7., out_);
+
   vec3 Lt = tone(L);
-  float la = max(Lt.r, max(Lt.g, Lt.b)), A = clamp(ba + la * (1. - ba), 0., 1.);
-  return A < 1e-5 ? vec4(0) : vec4(clamp((body * ba + Lt) / A, 0., 1.), A);
+  float B = clamp(ba + sa, 0., 1.), la = max(Lt.r, max(Lt.g, Lt.b)), A = clamp(B + la * (1. - B), 0., 1.);
+  return A < 1e-5 ? vec4(0) : vec4(clamp((body * ba + sideBody * sa + Lt) / A, 0., 1.), A);
 }`;
 
 const BEAM = (on) => `
@@ -210,10 +250,11 @@ vec4 tex(vec2 p) {
 }` },
   // the open card's light: behind the glass, and pooled on the floor beneath it
   bloom: { w: 200, h: 250, scale: 1.2, q: .8, glsl: `
-vec4 tex(vec2 p) {
-  vec2 a = (p - vec2(100., 108.)) / vec2(48., 44.), b = (p - vec2(100., 226.)) / vec2(80., 15.);
-  vec3 c = mix(VIOLET, PINK, .45) * (.7 * exp(-dot(a, a) * 1.1) + .26 / (1. + dot(a, a) * 3.)) + PINK * (.8 * exp(-dot(b, b) * 1.3) + .22 / (1. + dot(b, b) * 2.2));
-  c *= smoothstep(100., 66., abs(p.x - 100.)) * smoothstep(0., 60., p.y) * smoothstep(250., 234., p.y);   // nothing reaches its edges
+vec4 tex(vec2 p) {   // the open card's light: round its rim and pooled under it, not behind its clear middle
+  vec2 a = (p - vec2(100., 112.)) / vec2(64., 60.), b = (p - vec2(100., 226.)) / vec2(80., 15.);
+  float r = length(a);
+  vec3 c = mix(VIOLET, PINK, .45) * (.34 * exp(-pow((r - 1.02) / .3, 2.)) + .12 / (1. + r * r * 2.5) * smoothstep(.55, 1., r)) * mix(.25, 1., smoothstep(-.9, .4, a.y)) + PINK * (.8 * exp(-dot(b, b) * 1.3) + .22 / (1. + dot(b, b) * 2.2));
+  c *= smoothstep(100., 66., abs(p.x - 100.)) * smoothstep(0., 40., p.y) * smoothstep(250., 234., p.y);   // nothing reaches its edges
   return light(c);
 }` },
   // the pool's light catching the foot of a card
