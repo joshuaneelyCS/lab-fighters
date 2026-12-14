@@ -5,19 +5,23 @@
 //                it is (the bottom bar, FIGHT, the tubes, your robot) the faster it grows and flies out past
 //                the edges; the robot slides by on the left as the camera passes it. Speed streaks and a little blur sell it
 //   300–750 ms   the doors slide apart (drawn over the painted ones and clipped to the opening, so they slide into the frame)
-//                on a white light that spills over the floor and walls and grows as the camera closes in
-//   750–1000 ms  through the doorway: the light fills the screen
-//   then         the light settles away and the matchmaking screen (searching since the press) is there, still easing in
+//                on a gold light that spills over the floor and walls and grows as the camera closes in, and smoke rolls
+//                out of the doorway round it, lit gold from behind, with rays of the light streaming through it
+//   750–1000 ms  through the doorway: the gold light fills the screen
+//   then         the light settles away and the battlefield beyond the doors is there, where the search goes on
+// The light, the smoke, the gold that fills the screen and the battlefield are rendered (js/ui/mystic.js, one WebGL
+// shader, on a canvas in the search screen over all of this); without WebGL the old CSS light does it, in gold.
 // Only transform, opacity and a little blur animate, as Web Animations, so the compositor runs them even while the page is
-// busy. play() returns {white, done, abort}: white resolves at the peak of the light (swap what's under it then), done once
-// the light has gone; abort() puts everything back at once. The camera's path is cam(t): how far it has gone toward the
-// doors' wall (0: where it stands, 1: the wall); a layer at distance D then looks D / (D - cam) times its size.
+// busy. play() returns {white, done, abort, rewind}: white resolves at the peak of the light (swap what's under it then), done
+// once the light has gone; abort() puts everything back at once, rewind() runs the camera back out to where it stood (Cancel).
+// The camera's path is cam(t): how far it has gone toward the doors' wall (0: where it stands, 1: the wall); a layer at
+// distance D then looks D / (D - cam) times its size.
 LFUI.add('launch', (() => {
   const U = LFUI;
   // the doorway in the home painting's pixels (HOMEPIC, 941×1672): its opening, the height of its arch, where the camera aims.
   // A new home painting needs these measured again.
   const DOOR = {x0: 343.5, x1: 605.5, y0: 610, y1: 985, arch: 55}, AIM = [474.5, 802];
-  const GO = 150, END = 1000, DOORS = [300, 750], WHITE = [620, END], SETTLE = 700, TRAVEL = 0.86, STEP = 1000 / 60;
+  const GO = 150, END = 1000, DOORS = [300, 750], WHITE = [620, END], SETTLE = 700, TRAVEL = 0.86, STEP = 1000 / 60, REW = 1.7;
   // the home's pieces and how far each stands from the camera (the doors' wall is 1): the nearer, the sooner it's past
   const LAYERS = [['#nav', 0.5], ['#hub .hub-bot', 0.38], ['#resbar', 0.6], ['#hubNotice', 0.5]];
   const ROBOT = 0.78, SWEEP = [1250, 440];   // the robot: its distance, and how far it slides by (screen px per unit of travel × parallax)
@@ -25,6 +29,13 @@ LFUI.add('launch', (() => {
   const cam = t => TRAVEL * clamp((t - GO) / (END - GO)) ** 1.7;   // still, then faster and faster
   const near = (D, t) => { const m = cam(t); return m < D * 0.94 ? D / (D - m) : 1 / 0.06; };
   const f3 = v => +v.toFixed(3);
+  const bez = (x1, y1, x2, y2) => x => {   // a CSS cubic-bezier easing, to follow the doors' own in the rendered light
+    let u = x; for (let i = 0; i < 6; i++) { const f = 3 * x1 * u * (1 - u) ** 2 + 3 * x2 * u * u * (1 - u) + u ** 3 - x, d = 3 * x1 * (1 - u) ** 2 + 6 * (x2 - x1) * u * (1 - u) + 3 * (1 - x2) * u * u; if (Math.abs(d) < 1e-6) break; u = clamp(u - f / d); }
+    return 3 * y1 * u * (1 - u) ** 2 + 3 * y2 * u * u * (1 - u) + u ** 3; };
+  const slide = bez(0.42, 0, 0.2, 1);
+  const opened = t => { const u = clamp((t - DOORS[0]) / (DOORS[1] - DOORS[0])); return u < 0.11 ? 0.05 * (u / 0.11) ** 2 : 0.05 + 0.97 * slide((u - 0.11) / 0.89); };
+  const smoke = t => clamp((t - DOORS[0] - 50) / (END - DOORS[0] - 50)) ** 0.75;   // the smoke rolls out once the doors crack
+  const flood = t => clamp((t - WHITE[0]) / (WHITE[1] - WHITE[0])) ** 2.4;
   let cur = null, patchPic = null, streakURL = '', backs = [];
 
   function init() {                    // the painting without its robot, decoded ahead of time so the first press doesn't wait for it
@@ -89,14 +100,14 @@ LFUI.add('launch', (() => {
     for (let i = 0; i < 110; i++) {
       const a = rnd() * Math.PI * 2, r0 = R * (0.3 + rnd() * 0.32), r1 = Math.min(R * 0.98, r0 + R * (0.14 + rnd() * 0.38));
       const c = Math.cos(a), s = Math.sin(a), gr = g.createLinearGradient(c * r0, s * r0, c * r1, s * r1), al = 0.25 + rnd() * 0.6;
-      gr.addColorStop(0, '#ffffff00'); gr.addColorStop(0.55, `rgba(235,252,255,${al.toFixed(2)})`); gr.addColorStop(1, '#ffffff00');
+      gr.addColorStop(0, '#ffffff00'); gr.addColorStop(0.55, `rgba(255,228,168,${al.toFixed(2)})`); gr.addColorStop(1, '#ffffff00');
       g.strokeStyle = gr; g.lineWidth = 0.8 + rnd() * 2.2;
       g.beginPath(); g.moveTo(c * r0, s * r0); g.lineTo(c * r1, s * r1); g.stroke();
     }
     return (streakURL = cv.toDataURL('image/png'));
   }
 
-  function play(o = {}) {
+  function play(o = {}) {               // o.gl: the search screen has the rendered light up (js/ui/mystic.js) for the doors to drive
     if (cur) cur.abort();
     for (const b of backs) if (b.live) { b.live = false; b.a.cancel(); b.el.style.transformOrigin = b.was; }   // a Cancel's camera move still running
     backs = [];
@@ -114,8 +125,12 @@ LFUI.add('launch', (() => {
       Object.assign(e.style, {left: f3(x - a / 2) + 'px', top: f3(top ? y : y - b / 2) + 'px', width: f3(a) + 'px', height: f3(b) + 'px'}); return q; };
     let timers = [], white = null, done = null, over = false, peaked = false;
     const P = {white: new Promise(r => { white = r; }), done: new Promise(r => { done = r; })};
+    const M = U.mystic, gl = !!o.gl && !!M && M.live;
+    // the cinematic's clock: ms since the press, held still by seek(), running back by rewind()
+    const t0 = performance.now(); let held = null, rew = null;
+    const clock = () => held != null ? held : rew ? Math.max(0, rew.t - (performance.now() - rew.at) * REW) : performance.now() - t0;
 
-    // ---- the overlay: above everything, so taps go nowhere until the matchmaking screen is up ----
+    // ---- the overlay, under the search screen (which takes the taps from the press: only its Cancel answers) ----
     const ov = add(document.body, `<div id="launch" aria-hidden="true"><i class="lw-ring"></i><i class="lw-ring"></i><i class="lw-flash"></i><i class="lw-streak"></i><i class="lw-streak"></i><i class="lw-glow"></i><i class="lw-white"></i></div>`);
     const [ring1, ring2, flash, st1, st2, glow, wht] = ov.children;
 
@@ -160,11 +175,20 @@ LFUI.add('launch', (() => {
     // ---- 300–750 ms: the doors slide apart on the light ----
     const [dl, dt] = px(DOOR.x0, DOOR.y0), [dr, db] = px(DOOR.x1, DOOR.y1), dw = dr - dl, dh = db - dt, dpr = Math.min(devicePixelRatio || 1, 2);
     const before = alone ? cv : null;   // under the robot
-    const spill = add(wrap, '<i class="lc-spill"></i>', before), floor = add(wrap, '<i class="lc-floor"></i>', before), rays = add(wrap, '<i class="lc-rays"></i>', before);
+    const spill = add(wrap, '<i class="lc-spill"></i>', before), floor = add(wrap, '<i class="lc-floor"></i>', before), rays = gl ? null : add(wrap, '<i class="lc-rays"></i>', before);
     const dcx = (dl + dr) / 2, dcy = dt + dh * 0.5;
-    const qs = small(spill, dcx, dcy, dw * 3.8, dh * 2.7, 200), qf = small(floor, dcx, db - 3, dw * 1.6, dh * 0.95, 120, true), qr = small(rays, dcx, dcy, Math.max(G.W, G.H) * 1.6, 0, 360);
+    const qs = small(spill, dcx, dcy, dw * 3.8, dh * 2.7, 200), qf = small(floor, dcx, db - 3, dw * 1.6, dh * 0.95, 120, true), qr = rays ? small(rays, dcx, dcy, Math.max(G.W, G.H) * 1.6, 0, 360) : 1;
+    if (gl) M.door(() => {              // the rendered light and smoke, following the doorway as the camera closes in on it
+      const t = clock(), k = near(1, t), at = (x, y) => [FX + (x - fx) * k, FY + (y - fy) * k];
+      let bot = null;
+      if (alone) {                      // your robot, in front of the doors: the smoke and the light stay behind it
+        const kb = near(1, t), kr = near(ROBOT, t), par = cam(t) * (kr / ROBOT - kb), ox = FX - SWEEP[0] * par, oy = FY + SWEEP[1] * par;
+        bot = [ox + kr * ((box[0] + box[2]) / 2 - fx), oy + kr * ((box[1] + box[3]) / 2 - fy), kr * (box[2] - box[0]) * 0.44, kr * (box[3] - box[1]) * 0.5];
+      }
+      return {door: [...at(dl, dt), ...at(dr, db)], bot, open: opened(t), smoke: smoke(t), flood: flood(t)};
+    });
     if (alone) {                       // (with the robot painted into the doors, they stay shut: only their light shows)
-      const door = add(wrap, `<div class="lc-door"><i class="lc-light"></i><b class="lc-pl"><canvas></canvas><i></i></b><b class="lc-pr"><canvas></canvas><i></i></b></div>`, rays);
+      const door = add(wrap, `<div class="lc-door"><i class="lc-light"></i><b class="lc-pl"><canvas></canvas><i></i></b><b class="lc-pr"><canvas></canvas><i></i></b></div>`, rays || before);
       Object.assign(door.style, {left: f3(dl) + 'px', top: f3(dt) + 'px', width: f3(dw) + 'px', height: f3(dh) + 'px', borderRadius: `50% 50% 0 0 / ${f3(DOOR.arch / (DOOR.y1 - DOOR.y0) * 100)}% ${f3(DOOR.arch / (DOOR.y1 - DOOR.y0) * 100)}% 0 0`});
       const [L, R] = door.querySelectorAll('b');
       for (const [half, side] of [[L, -1], [R, 1]]) {
@@ -179,15 +203,15 @@ LFUI.add('launch', (() => {
     const sc = (q, k, ky = k) => `scale(${f3(q * k)},${f3(q * ky)})`;
     lit(spill, [{opacity: 0, transform: sc(qs, 0.6)}, {opacity: 0.6, transform: sc(qs, 0.9), offset: 0.45}, {opacity: 1, transform: sc(qs, 1.15)}]);
     lit(floor, [{opacity: 0, transform: sc(qf, 1, 0.5)}, {opacity: 0.75, transform: sc(qf, 1, 0.9), offset: 0.45}, {opacity: 0.95, transform: sc(qf, 1, 1.1)}]);
-    lit(rays, [{opacity: 0, transform: `rotate(0deg) ${sc(qr, 0.8)}`}, {opacity: 0.55, transform: `rotate(4deg) ${sc(qr, 1)}`, offset: 0.45}, {opacity: 0.85, transform: `rotate(9deg) ${sc(qr, 1.2)}`}]);
+    if (rays) lit(rays, [{opacity: 0, transform: `rotate(0deg) ${sc(qr, 0.8)}`}, {opacity: 0.55, transform: `rotate(4deg) ${sc(qr, 1)}`, offset: 0.45}, {opacity: 0.85, transform: `rotate(9deg) ${sc(qr, 1.2)}`}]);
 
-    // ---- the speed: streaks rushing out from the doors, a glow growing out of them, then white ----
+    // ---- the speed: streaks rushing out from the doors, a glow growing out of them, then the gold light (rendered, or this) ----
     const q1 = small(st1, FX, FY, diag * 1.25, 0, 400), q2 = small(st2, FX, FY, diag * 1.7, 0, 400), qg = small(glow, FX, FY, diag * 0.9, 0, 300);
     st1.style.backgroundImage = st2.style.backgroundImage = `url("${streaks()}")`; st2.style.rotate = '17deg';
     anim(list, st1, [{opacity: 0, transform: sc(q1, 0.5)}, {opacity: 0.55, transform: sc(q1, 0.8), offset: 0.4}, {opacity: 0.9, transform: sc(q1, 1.35), offset: 0.8}, {opacity: 0, transform: sc(q1, 1.7)}], {duration: END - 260, delay: 260, easing: 'ease-in'});
     anim(list, st2, [{opacity: 0, transform: sc(q2, 0.4)}, {opacity: 0.35, transform: sc(q2, 0.7), offset: 0.45}, {opacity: 0.7, transform: sc(q2, 1.2), offset: 0.82}, {opacity: 0, transform: sc(q2, 1.6)}], {duration: END - 340, delay: 340, easing: 'ease-in'});
     anim(list, glow, [{opacity: 0, transform: sc(qg, 0.12)}, {opacity: 0.55, transform: sc(qg, 0.45), offset: 0.5}, {opacity: 1, transform: sc(qg, 1.6)}], {duration: END - 480, delay: 480, easing: 'cubic-bezier(.55,0,.85,.45)'});
-    anim(list, wht, [{opacity: 0}, {opacity: 1}], {duration: WHITE[1] - WHITE[0], delay: WHITE[0], easing: 'cubic-bezier(.6,0,.9,.55)'});
+    if (!gl) anim(list, wht, [{opacity: 0}, {opacity: 1}], {duration: WHITE[1] - WHITE[0], delay: WHITE[0], easing: 'cubic-bezier(.6,0,.9,.55)'});
 
     // ---- the sound and the buzz ----
     H.sfx('launch');
@@ -207,10 +231,9 @@ LFUI.add('launch', (() => {
       restore();
       try { white(); } catch (err) { console.error(err); }
       const fade = [];
-      fade.push(wht.animate([{opacity: 1}, {opacity: 0}], {duration: SETTLE, easing: 'cubic-bezier(.25,.55,.35,1)', fill: 'both'}));
+      if (!gl) fade.push(wht.animate([{opacity: 1}, {opacity: 0}], {duration: SETTLE, easing: 'cubic-bezier(.25,.55,.35,1)', fill: 'both'}));
       fade.push(glow.animate([{opacity: 1, transform: sc(qg, 1.6)}, {opacity: 0, transform: sc(qg, 2.4)}], {duration: SETTLE * 1.25, easing: 'cubic-bezier(.3,.5,.4,1)', fill: 'both'}));
       list.push(...fade);
-      ov.style.pointerEvents = 'none';   // the matchmaking screen's Cancel works while the light dies away
       Promise.all(fade.map(a => a.finished)).catch(() => {}).then(finish);
       timers.push(setTimeout(finish, SETTLE * 1.25 + 400));   // (in case the page was hidden and the fades never ran)
     }
@@ -221,21 +244,43 @@ LFUI.add('launch', (() => {
       ov.remove(); if (cur === me) cur = null; done({aborted: false});
     }
     timers.push(setTimeout(peak, END));
+    let backT = 0;
     const me = cur = {
       white: P.white, done: P.done,
       get peaked() { return peaked; },
       abort() {                        // straight back to how it was, no light, no matchmaking screen
         if (over) return; over = true;
         for (const t of timers) clearTimeout(t);
+        cancelAnimationFrame(backT);
+        if (gl) M.door(null);
         restore(); for (const a of list) try { a.cancel(); } catch (err) {}
         ov.remove(); if (cur === me) cur = null;
         white(); done({aborted: true});
       },
+      rewind() {                       // Cancel before the light peaks: the camera runs back out of the doorway to where it stood
+        if (over || peaked) return Promise.resolve(false);
+        if (rew) return rew.p;
+        for (const tm of timers) clearTimeout(tm);
+        timers = []; held = null;
+        let fin = null; rew = {t: clock(), at: performance.now(), p: new Promise(r => { fin = r; })};
+        for (const a of list) a.pause();
+        const run = () => {            // every piece held at the clock's moment as it runs back
+          if (over) return;
+          const t = clock();
+          for (const a of list) a.currentTime = t;
+          if (t > 0) { backT = requestAnimationFrame(run); return; }
+          me.abort(); fin(true);
+        };
+        run();
+        timers.push(setTimeout(() => { if (!over) { me.abort(); fin(true); } }, rew.t / REW + 600));   // (a hidden page runs no frames)
+        return rew.p;
+      },
       seek(t) {                        // for the tests and stills: hold the cinematic at t ms after the press
         for (const tm of timers) clearTimeout(tm);
-        timers = [];
+        timers = []; held = t;
         for (const a of list) { a.pause(); a.currentTime = t; }
-      }
+      },
+      get t() { return clock(); }
     };
     return me;
   }
