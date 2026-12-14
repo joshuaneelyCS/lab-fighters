@@ -10,7 +10,7 @@ Export each one as a WAV with the name shown, into `~/Desktop/Lab Fighters Sound
 - **silent**: nothing plays yet.
 - **MP3**: a downloaded sound, not one you made.
 
-**Already yours:** Salt Ninja Star (summon, throw, impact), Silica Wall (deploy, break), Rubber Hand (deploy, swing/throw), Laser Cannon (deploy, charge, shooting), the Laboratory, Shop and Sandbox tabs, the FIGHT button with "Fight!", the menu music and the two match songs.
+**Already yours:** Salt Ninja Star (summon, throw, impact), Silica Wall (deploy, break), Rubber Hand (deploy, swing/throw), Laser Cannon (deploy, charge, shooting), the Laboratory, Shop and Sandbox tabs, the FIGHT button with "Fight!", the countdown (3, 2, 1, FIGHT! with your beeps, horn and announcer), the menu music and the two match songs.
 
 When a chat adds one of these, it ticks it off here.
 
@@ -103,8 +103,8 @@ When a chat adds one of these, it ticks it off here.
 
 | Export as | Plays when | Now |
 |---|---|---|
-| Countdown Beep | 3, 2, 1 before the striped wall drops, and the clock's last 3 seconds | beep |
-| Go | the striped wall drops | beep |
+| ~~Countdown Beep~~ ✓ | 3, 2, 1 before the striped wall drops: yours (`321 Beep and Horn.wav`, 2026-12-14), with the announcer's "Three! Two! One!" over it. The clock's last 3 seconds still beep in code | yours |
+| ~~Go~~ ✓ | the striped wall drops: your horn from the same file, with the announcer's "FIGHT!" | yours |
 | Time | the clock runs out | beep |
 | Health Drain (loop) | after Time!, while both health bars drain | silent |
 | KO | a robot's health hits 0 | beep |
