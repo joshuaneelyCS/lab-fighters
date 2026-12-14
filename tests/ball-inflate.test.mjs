@@ -4,7 +4,7 @@
 // and shrinks with it. Only how it looks and sounds: it can be thrown from the moment it is drawn, as fast as ever, and thrown before its pop
 // its sound stops short. Flicked, it rolls off sizzling (the owner's roll), and a split second after its fuse catches it says one of its four
 // voice lines, at random, never the same twice running (none if it has gone off by then); it sounds the owner's bounce off what it comes off.
-// Going off in the 3D arena it bursts into pieces for a split moment, then blows up in light: a flash, a real light on the models round it,
+// Waiting in the 3D arena it has its cues on the floor, as a salt star has. Going off in the 3D arena it bursts into pieces for a split moment, then blows up in light: a flash, a real light on the models round it,
 // fire, smoke, sparks and a scorch on the floor, the owner's explosion on the blast. The 2D stand-in board draws its own. No windows.
 // Usage: node tests/ball-inflate.test.mjs [path/to/index.html] [screenshotDir]
 import { createRequire } from 'module';
@@ -158,7 +158,7 @@ async function open(query = '') {
   await context.close();
 }
 
-// ---------- 4. the 3D arena: its bottom on the floor all the while, its size, its shadow ----------
+// ---------- 4. the 3D arena: its bottom on the floor all the while, its size, its shadow, its cues on the floor ----------
 {
   const { context, page, errors, E } = await open('?a3');
   await page.waitForFunction(() => window.LFArena3D && LFArena3D.ready, null, { timeout: 90000 });
@@ -211,6 +211,34 @@ async function open(query = '') {
   await E(() => CLEAR());
   const sh = { blob: await area(0.05), strain: await area(1.13), rest: await area(1.9) };
   check('its shadow grows and shrinks with it: small under the blob, biggest as it strains, then its own', sh.blob < sh.rest * 0.6 && sh.strain > sh.rest * 1.1 && sh.rest > 50, sh);
+
+  // waiting, its cues on the floor, as a salt star has them: yours, its spot, the rings where a touch picks it up and the chevron forward,
+  // in the gap between it and its chip (not under the chip); theirs, its spot and its ripples. Counted on screen: the side's colour where
+  // they go, with the things there and with them cleared away.
+  {
+    const at = await E(async () => {
+      CLEAR(); LF.cast('p', 'ball', 120, LF.H * 0.76); LF.cast('p', 'spear', 290, LF.H * 0.76); LF.cast('b', 'ball', 200, LF.H * 0.24);
+      const S = LF.G.shots.slice(); LF.step(2.2); await DRAWN(); await DRAWN();
+      const cv = LFArena3D.room.dbg.R.domElement, rc = cv.getBoundingClientRect(), k = rc.width / cv.width;
+      const P = (x, y) => { const p = LFArena3D.project(x, y, 0); return {x: rc.left + p.x * k, y: rc.top + p.y * k}; };
+      const box = (a, b) => ({x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), width: Math.abs(b.x - a.x), height: Math.abs(b.y - a.y)});
+      return S.map(d => ({el: d.el, own: d.own, t: LF.shotLook(d).t, gap: box(P(d.x - 7, d.y - 25), P(d.x + 7, d.y - 19)), under: box(P(d.x - 10, d.y + 12), P(d.x + 10, d.y + 22))}));
+    });
+    const shots = async () => { const o = []; for (const a of at) o.push([(await page.screenshot({ clip: a.gap })).toString('base64'), (await page.screenshot({ clip: a.under })).toString('base64')]); return o; };
+    const on = await shots(); await E(async () => { CLEAR(); await DRAWN(); await DRAWN(); }); const off = await shots();
+    const n = await E(async ([on, off]) => {
+      const px = async s => { const im = new Image(); im.src = 'data:image/png;base64,' + s; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0); return g.getImageData(0, 0, c.width, c.height).data; };
+      const tint = async s => { const A = await px(s); let p = 0, b = 0; for (let i = 0; i < A.length; i += 4) { const [r, g, u] = [A[i], A[i + 1], A[i + 2]]; if (r > 200 && g > 60 && g < 175 && u < 130 && r - u > 100) p++; if (u > 170 && u - g > 70 && u - r > 40) b++; } return {p, b}; };
+      const o = []; for (let i = 0; i < on.length; i++) o.push({gap: await tint(on[i][0]), under: await tint(on[i][1]), gap0: await tint(off[i][0]), under0: await tint(off[i][1])});
+      return o;
+    }, [on, off]);
+    const [mine, star, theirs] = n;
+    check('waiting, its look keeps its time (its cues on the floor go by it)', at.every(a => Number.isFinite(a.t) && a.t > 1), at.map(a => [a.el, a.own, a.t]));
+    check('yours: its chevron points forward in the gap between it and its chip', mine.gap.p > 12 && mine.gap0.p === 0, mine);
+    check('...its spot and the rings where a touch picks it up, round it on the floor', mine.under.p > 12 && mine.under0.p === 0, mine);
+    check('...as a waiting salt star\'s (its chevron no longer hidden under its chip)', star.gap.p > 12 && star.gap0.p === 0 && star.under.p > 6, star);
+    check('theirs: its spot and its ripples in their colour, and no chevron', theirs.under.b > 12 && theirs.under0.b === 0 && theirs.gap.p === 0, theirs);
+  }
 
   if (SHOTS) {                     // a strip of it blowing up, close up
     await E(() => CLEAR());
