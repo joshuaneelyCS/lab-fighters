@@ -1331,7 +1331,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/ui/dev.js?v=1"></script>
 <script src="js/music.js?v=1" async onload="window.dispatchEvent(new Event('lf-music'))"></script>
 <script src="js/camera.js?v=1"></script>
-<script src="js/club.js?v=1"></script>
+<script src="js/club.js?v=2"></script>
 <script src="js/ui/chamber.js?v=1"></script>
 <script src="js/ui/playtest.js?v=1"></script>
 <script>
@@ -6766,14 +6766,9 @@ function roomTick() {              // each frame: into the room the board belong
   document.body.classList.toggle('club', R === ROOMS.club);   // (its top bar: one row, their cooldown slots by their line)
   fit();                           // (the club looks further past the far end, at its stage: the board is a little shorter there)
 }
-function clubLights() {            // the club's light show this frame (js/club.js), playing whatever is on: null anywhere else
-  if (ARENA !== ROOMS.club || !ARENA.img || !window.LFClub || PT.on) return null;
+function clubLights() {            // the club's light show this frame (js/club.js), playing whatever is on: null anywhere else, and with no
+  if (ARENA !== ROOMS.club || !ARENA.img || !window.LFClub || PT.on || !ar3()) return null;   // 3D scene (its lights are real lights in it)
   return LFClub.state(G.aux ? G.aux.id : null, auxBeat(), performance.now() / 1000);
-}
-function clubAir(q, c, CL) {       // its beams, lamps and speakers, over the floor and under the models
-  q.setTransform(dpr, 0, 0, dpr, 0, 0); q.globalAlpha = 1;
-  LFClub.air(q, CL, C.W, H, CLUBPIC.fl, (x, y, z) => c.project(x, y, z));
-  q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = 'source-over';
 }
 function earsCheck() {             // a phone with the Dynamic Island (its safe area 55 points or more): the club's top row goes up beside the island
   const p = document.createElement('div'); p.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:env(safe-area-inset-top);visibility:hidden;pointer-events:none';
@@ -6826,8 +6821,7 @@ function renderTilt() {
   g.setTransform(r, 0, 0, r, BM.l * r, BM.t * r);
   const sh = reduce ? 0 : G.shake; TSH.x = sh ? (Math.random() * 2 - 1) * sh : 0; TSH.y = sh ? (Math.random() * 2 - 1) * sh : 0;
   ctx = g;
-  const CL = clubLights();
-  try { tiltFloor(); if (CL) { g.setTransform(r, 0, 0, r, BM.l * r, BM.t * r); LFClub.floor(g, CL, C.W, H, CLUBPIC.fl); } } finally { ctx = main; }
+  try { tiltFloor(); } finally { ctx = main; }
   const key = [cv.width, cv.height, H, c.F].join();
   if (chamberKey !== key || !chamberCv) {          // the chamber stands still: drawn once for each camera
     chamberCv = chamberCv || document.createElement('canvas');
@@ -6841,7 +6835,6 @@ function renderTilt() {
   if (!ARENA.img) LFChamber.lights(ctx, c, C.W, performance.now() / 1000);   // the drawn chamber's beacons (the painted arena has its own lamps)
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   boardOnto(ctx, c, r, bw);
-  if (CL) clubAir(ctx, c, CL);
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
   tiltThings();
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
@@ -6928,7 +6921,7 @@ const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'climb', 'feed', 'chew', 'gnaw
 function arena3d() {              // fetch the 3D arena, once: the engine, then the models; it takes over as soon as they're ready
   if (A3.want) return; A3.want = true;
   const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = true; s.onload = ok; s.onerror = () => no(new Error('could not load ' + src)); document.head.appendChild(s); });
-  Promise.all([load('js/arena3d.js?v=13'), load('js/arena-models.js?v=5')])
+  Promise.all([load('js/arena3d.js?v=14'), load('js/arena-models.js?v=5')])
     .then(() => {
       A3.fl = document.createElement('canvas'); A3.fl.id = 'cv0'; A3.fl.g = A3.fl.getContext('2d'); arena.insertBefore(A3.fl, cv);   // under the models: the chamber and the floor, drawn in 2D
       A3.cv = document.createElement('canvas'); A3.cv.id = 'cv3'; arena.insertBefore(A3.cv, cv); return LFArena3D.start(A3.cv, window.LFArenaModels);
@@ -6973,7 +6966,7 @@ function render3d() {
   const sh = reduce ? 0 : G.shake; TSH.x = sh ? (Math.random() * 2 - 1) * sh : 0; TSH.y = sh ? (Math.random() * 2 - 1) * sh : 0;
   ctx = g;
   const CL = clubLights();
-  try { tiltFloor(); if (CL) { g.setTransform(r, 0, 0, r, BM.l * r, BM.t * r); LFClub.floor(g, CL, C.W, H, CLUBPIC.fl); } floor3d(); } finally { ctx = main; }
+  try { tiltFloor(); floor3d(); } finally { ctx = main; }
   const fl = A3.fl, q = fl.g;    // under the models (#cv0): the chamber (drawn once for each camera), then the floor laid out as the camera sees it
   if (fl.width !== cv.width || fl.height !== cv.height) { fl.width = cv.width; fl.height = cv.height; }
   q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over';
@@ -6988,14 +6981,13 @@ function render3d() {
     q.drawImage(chamberCv, 0, 0);
   } else q.clearRect(0, 0, fl.width, fl.height);
   boardOnto(q, c, r, bw);
-  if (CL) clubAir(q, c, CL);
   const P1 = PERF.on ? performance.now() : 0;
   const T = things3d();
   for (const t of T) { t.x += TSH.x; t.y += TSH.y; if (t.pts) for (const p of t.pts) { p[0] += TSH.x; p[1] += TSH.y; } }
   document.body.classList.add('a3');
   const P2 = PERF.on ? performance.now() : 0;
   const L = ARENA.pic.lamp; LAMP.lamp[0] = L[0]; LAMP.lamp[1] = L[1] * H; LAMP.lamp[2] = L[2]; LAMP.board[0] = C.W; LAMP.board[1] = H;
-  LFArena3D.draw({cam: c, px: [cv.width, cv.height], floor: {x: -BM.l, y: -BM.t, w: C.W + BM.l + BM.r, h: H + BM.t + BM.b}, things: T, light: LAMP, mood: CL ? LFClub.mood(CL) : null});
+  LFArena3D.draw({cam: c, px: [cv.width, cv.height], floor: {x: -BM.l, y: -BM.t, w: C.W + BM.l + BM.r, h: H + BM.t + BM.b}, things: T, light: LAMP, mood: CL ? LFClub.mood(CL) : null, club: CL ? LFClub.rig(CL, C.W, H, CLUBPIC.fl) : null});
   const P3 = PERF.on ? performance.now() : 0;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, cv.width, cv.height);
   if (camMode === 'tilt' && !ARENA.img) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); LFChamber.lights(ctx, c, C.W, performance.now() / 1000); }

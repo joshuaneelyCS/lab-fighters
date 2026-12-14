@@ -1,5 +1,6 @@
 // Headless checks for the club: a fight against someone else (a ranked FIGHT, a duel) is in the night club, with its crowd of
-// six lab bots by the stage, the DJ at his booth in the top-right corner, and a light show that follows each song's parts.
+// six lab bots by the stage, the DJ at his booth in the top-right corner, and a light show that follows each song's parts: real
+// spotlights in the 3D scene, their beams and the pools they throw on the floor.
 // Practice, the Sandbox and training stay in the lab. The top bar fits in one row there: the foe's name, the clock, and their
 // cooldown slots beside their robot.
 // Chrome's headless shell, no windows.
@@ -53,11 +54,19 @@ const room = E => E(() => ({ room: LF.room, club: document.body.classList.contai
       build: [at('bass-house', 5).lit, at('bass-house', 7.9).lit],  // the riser fills the room with light
       flash: [at('bass-house', 8).strobe, at('bass-house', 20).strobe],
       mood: LFClub.mood(at('bass-house', 20)),
+      rig: (() => { const fl = [70, 436, 900, 1565], R = (id, bar) => LFClub.rig(at(id, bar), 400, 700, fl);
+        const g = R('bass-house', 20), b = R('bass-battle', 20), brk = R('bass-house', 36);
+        return { n: g.spots.length, high: g.Z > 0, onTruss: g.spots.every(s => s.y < 0 && s.ay > 0 && s.ay < 700 && s.ax > 0 && s.ax < 400),
+          wide: Math.min(...g.spots.map(s => s.ang)), narrow: Math.max(...b.spots.map(s => s.ang)), brk: brk.spots.filter(s => s.k > 0).length, glows: g.glows.length }; })(),
     };
   });
   check('Bass House: intro, build, drop, groove, the break, the second drop, the peak', r.house.join() === 'intro,build,drop,groove,brk,drop,peak', r.house);
   check('Bass Battle: intro, build, drop, groove, the break, the peak', r.battle.join() === 'intro,build,drop,groove,brk,peak', r.battle);
-  check('each song has its own look (sweeping spotlights, lasers)', r.looks.join() === 'sweep,laser', r.looks);
+  check('each song has its own look (wide sweeping spotlights, narrow beams)', r.looks.join() === 'sweep,beams', r.looks);
+  check('four spotlights hang on the painted truss, high up, their beams landing on the board', r.rig.n === 4 && r.rig.high && r.rig.onTruss, r.rig);
+  check('Bass Battle\'s beams are narrower than Bass House\'s spotlights', r.rig.narrow < r.rig.wide, r.rig);
+  check('a break: one spot, the room dark', r.rig.brk === 1, r.rig);
+  check('glows on the speakers and the lamps', r.rig.glows === 4, r.rig);
   check('with no song playing, no parts: a plain groove', r.off === 'groove', r.off);
   check('the build fills the room with light as it climbs', r.build[1] > r.build[0] + 0.3, r.build);
   check('the drop opens with a big flash', r.flash[0] > 0.5 && r.flash[0] > r.flash[1], r.flash);
@@ -80,8 +89,7 @@ const room = E => E(() => ({ room: LF.room, club: document.body.classList.contai
   await until(page, () => LF.room === 'club' && LF.arenaPic, 5000);
   const rk = await room(E);
   check('a ranked FIGHT is in the club (its own painted room)', rk.room === 'club' && rk.club && rk.pic, rk);
-  const cl = await E(() => { const S = LF.clubLights(); return S && { part: S.part, look: S.look, lit: S.lit }; });
-  check('the club\'s lights are going', cl && cl.lit > 0 && ['sweep', 'laser'].includes(cl.look), cl);
+  check('no light show without the 3D scene (its lights are real lights in it)', await E(() => LF.clubLights() === null));
   const px = await E(() => LF.pixels(0, 0, 40, 40)), mean = px.reduce((s, v, i) => i % 4 === 3 ? s : s + v, 0) / 4800;
   check('its picture is drawn (not a blank floor)', mean > 5, +mean.toFixed(1));
   await E(() => LF.goHome());
@@ -135,8 +143,15 @@ const room = E => E(() => ({ room: LF.room, club: document.body.classList.contai
   const t = await E(() => { const n = {}; for (const k of LF.arena3d().info.things) n[k] = (n[k] || 0) + 1; return { n, err: LF.arena3d().err, room: LF.room }; });
   check('the club in 3D: the DJ\'s booth, the DJ in headphones, six in the crowd and both players', ok && t.room === 'club' && t.n.djdesk === 1 && t.n.phones === 1 && t.n.bot === 9, t);
   check('no lab speakers (the club has its own, painted)', !t.n.speaker, t.n);
+  const L = await E(() => { const S = LF.clubLights(); return { look: S && S.look, lit: S && S.lit, spots: LF.arena3d().info.club }; });
+  check('the club\'s spotlights are on in the 3D scene', L.lit > 0 && Array.isArray(L.spots) && L.spots.length === 4 && L.spots.some(k => k > 0), L);
   const px = await E(() => { const a = LF.pixels(0, 0, 880, 400); LF.step(0.5); const b = LF.pixels(0, 0, 880, 400); let d = 0; for (let i = 0; i < a.length; i += 4) d += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]); return d / (a.length / 4); });
   check('the stage moves (lights and dancers)', px > 0.5, +px.toFixed(2));
+  await E(() => LF.goHome());
+  await sleep(300);
+  await E(() => LF.prog.practice());
+  await until(page, () => LF.room === 'lab' && LF.arena3d().info.club === null, 10000);
+  check('back in the lab the stage lights are off', await E(() => LF.arena3d().info.club === null));
   check('no errors', errors.length === 0, errors.slice(0, 3));
   await context.close();
 }
