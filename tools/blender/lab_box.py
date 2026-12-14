@@ -13,6 +13,8 @@
 #     down), hinge knuckle first, until the knuckle is just above the seam and the lever reaches down over it onto the body.
 #     Each part follows the outline the way a strap would: the lever (below the knuckle) and the base (above it) keep
 #     their own distance from the surface; the base is pressed shorter where the lid has no room for all of it.
+# The flask Meshy painted on the front's hexagon becomes the game's own logo (tools/case_emblem.py's picture): the plate
+# inside the hexagon is found by its teal paint, flattened (the flask stood a little off it) and given the picture.
 # Then the case is cut in two along its seam line (stepped up in the middle of the front, and on the toolbox the back too):
 # the lid is everything above it, hinged along the back of the seam so it swings up and over backwards. Both halves are
 # given a wall thickness (the cut rim dark, the inside a warm cream) and the body a glowing floor, like the briefcase.
@@ -43,13 +45,15 @@ os.makedirs(OUT, exist_ok=True)
 #   front_top: below this height the front is carried on straight (so a lever stays flat over the seam's groove)
 #   wall: thickness given to the halves; core: how far below the seam the glowing floor is
 #   liner: the height of the lid's lining (a flat cream panel across the inside of the lid, where its walls meet its roof)
+#   emblem: about where the emblem's middle is (x, y, z): the plate is looked for round it
+#   badge: about where the middle of a badge on the roof is (x, y, z), if there is one
 CFG = {
     "toolbox": dict(seam=[0.071, 0.185, 0.25, 0.37], step_back=True, latch=[0.452, 0.668, (-0.39, 0.17), (0.39, 0.14)], probe=0.70, zc=0.0,
                     knuckle=[(-0.13, 0.34), 0.205], keep=(0.19, 0.33), k_base=0.8, k_lever=1.0, front_top=0.15, wall=0.032, core=0.10, liner=0.21,
                     width_m=0.62, emblem=(0.0, -0.40, -0.12)),
     "crate":   dict(seam=[0.365, 0.495, 0.25, 0.37], step_back=False, latch=[0.378, 0.631, (-0.81, 0.44), (-0.22, 0.82)], probe=0.35, zc=0.2,
                     knuckle=[(-0.70, 0.71), 0.445], keep=None, k_base=0.52, k_lever=1.0, front_top=0.52, wall=0.04, core=0.13, liner=0.62,
-                    width_m=0.68, emblem=(0.0, -0.85, 0.1)),
+                    width_m=0.68, emblem=(0.0, -0.85, 0.1), badge=(0.0, 0.02, 0.82)),
 }
 C = CFG[KIND]
 OPEN = 108                      # how far the lid really swings back at the reveal's "90"
@@ -201,6 +205,102 @@ rr = rpx[np.clip((ruv[:, 1] % 1) * RM.size[1], 0, RM.size[1] - 1).astype(int), n
 PATCH_R = float(np.median(rr[:, CH.get("Roughness", 1)])); PATCH_M = float(np.median(rr[:, CH.get("Metallic", 2)]))
 print("PATCH colour", np.round(PATCH_COL, 3), "rough", round(PATCH_R, 3), "metal", round(PATCH_M, 3))
 
+# ---------- the emblem: the game's logo on the hexagon's plate, in place of the flask ----------
+EMB = os.environ.get("CASE_EMBLEM") or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "source_assets", "emblem")
+LOGO = 3                          # its material slot on the body and lid (after the Meshy paint, the wall and the rim)
+fn = np.empty(NP * 3, np.float32); me.polygons.foreach_get('normal', fn); fn = fn.reshape(-1, 3)
+lt = np.empty(NP, np.int32); me.polygons.foreach_get('loop_total', lt)
+ex, _, ez = C["emblem"]
+auv = uv[ls]
+acol = px[np.clip((auv[:, 1] % 1) * H, 0, H - 1).astype(int), np.clip((auv[:, 0] % 1) * W, 0, W - 1).astype(int)]
+r_, g_, b_ = acol[:, 0], acol[:, 1], acol[:, 2]          # the plate's teal: green about as strong as blue (the light lines beside it are bluer)
+around = (np.abs(cen[:, 0] - ex) < 0.5) & (np.abs(cen[:, 2] - ez) < 0.5) & (cen[:, 1] < 0)
+teal = around & (fn[:, 1] < -0.5) & (g_ > 2.5 * r_) & (b_ > 2.5 * r_) & (g_ > 0.95 * b_) & (b_ > 0.75 * g_) & (np.maximum(g_, b_) > 0.12)
+# only the plate itself: the biggest connected patch of teal seen from the front (1 cm cells), not stray teal elsewhere
+T = cen[teal]
+gi = np.floor((T[:, 0] - ex + 0.5) / 0.01).astype(int); gk = np.floor((T[:, 2] - ez + 0.5) / 0.01).astype(int)
+occ = set(zip(gi.tolist(), gk.tolist()))
+comps, done = [], set()
+for c0 in occ:
+    if c0 in done: continue
+    comp, todo = [], [c0]; done.add(c0)
+    while todo:
+        c = todo.pop(); comp.append(c)
+        for di in (-1, 0, 1):
+            for dk in (-1, 0, 1):
+                nb = (c[0] + di, c[1] + dk)
+                if nb in occ and nb not in done: done.add(nb); todo.append(nb)
+    comps.append(comp)
+plate_cells = set(max(comps, key=len))
+T = T[np.array([c in plate_cells for c in zip(gi.tolist(), gk.tolist())])]
+xa, xb = np.percentile(T[:, 0], [0.1, 99.9]); za, zb = np.percentile(T[:, 2], [0.1, 99.9])
+ECX, ECZ, ERX, ERZ = (xa + xb) / 2, (za + zb) / 2, (xb - xa) / 2, (zb - za) / 2   # its middle; to its side corners, to its flat top
+PL = np.linalg.lstsq(np.c_[np.ones(len(T)), T[:, 0], T[:, 2]], T[:, 1], rcond=None)[0]   # the plate's plane: y = a + b x + c z
+plane_y = lambda x, z: PL[0] + PL[1] * x + PL[2] * z
+
+
+def hexd(x, z):                   # how far inside the plate's hexagon (pointed at the sides), in its corner radius: < 0 inside
+    qx, qz = np.abs(x - ECX) / ERX, np.abs(z - ECZ) / ERX
+    a = ERZ / ERX
+    return np.maximum(qz - a, (a * (qx - 1) + 0.5 * qz) / math.hypot(a, 0.5))
+
+
+# the plate is everything inside the hexagon near its plane: the teal, the flask and its sides (up to 2 cm in front),
+# the scratches cut into it (up to 2 cm behind)
+logo = np.where((np.abs(cen[:, 0] - ECX) < ERX) & (hexd(cen[:, 0], cen[:, 2]) < -0.012)
+                & (cen[:, 1] < plane_y(cen[:, 0], cen[:, 2]) + 0.02) & (cen[:, 1] > plane_y(cen[:, 0], cen[:, 2]) - 0.03))[0]
+print("EMBLEM middle", round(ECX, 3), round(ECZ, 3), "corner radius", round(ERX, 3), "to the top", round(ERZ, 3),
+      "(regular: 0.866)", round(ERZ / ERX, 3), "plane", np.round(PL, 4), "teal faces", len(T), "of", int(teal.sum()), "patches", len(comps), "plate faces", len(logo))
+lface = np.repeat(np.arange(NP), lt)
+lvert = np.empty(len(me.loops), np.int32); me.loops.foreach_get('vertex_index', lvert)
+
+
+def press(faces, axis, flat, to_uv, slot, out):
+    """Flattens faces (their coordinate on axis set by flat(the vertices)), maps a picture on them (to_uv(vertices) → uv),
+    gives them material slot slot, and turns any that ended up facing away from out (flattened, the sides of what stood
+    on the plate, or of scratches cut into it, can face backwards, and the wall thickness would grow out through them)."""
+    inl = np.isin(lface, faces)
+    vco = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get('co', vco); vco = vco.reshape(-1, 3)
+    fv = np.unique(lvert[inl])
+    vco[fv, axis] = flat(vco[fv])
+    me.vertices.foreach_set('co', vco.ravel())
+    uv[inl] = to_uv(vco[lvert[inl]])
+    me.uv_layers[0].data.foreach_set('uv', uv.ravel())
+    mi = np.empty(NP, np.int32); me.polygons.foreach_get('material_index', mi); mi[faces] = slot; me.polygons.foreach_set('material_index', mi)
+    me.update()
+    fb = bmesh.new(); fb.from_mesh(me); fb.faces.ensure_lookup_table()
+    back = [fb.faces[int(i)] for i in faces if fb.faces[int(i)].normal.dot(out) < 0]
+    bmesh.ops.reverse_faces(fb, faces=back)
+    fb.to_mesh(me); fb.free(); me.update()
+    return len(back)
+
+
+n_ = press(logo, 1, lambda v: plane_y(v[:, 0], v[:, 2]),     # the picture's hexagon (corners at 0.96 of its half width) on the plate's
+           lambda v: np.c_[0.5 + 0.48 * (v[:, 0] - ECX) / ERX, 0.5 + 0.48 * (math.sqrt(3) / 2) * (v[:, 2] - ECZ) / ERZ], LOGO, Vector((0, -1, 0)))
+print("EMBLEM plate faces turned to the front", n_)
+C["emblem"] = (float(ECX), float(plane_y(ECX, ECZ)), float(ECZ))
+
+# the crate's roof has a badge too: an octagon with a glowing yellow ring and the same flask inside, raised a little.
+# Inside the ring, the same: flattened, and the logo across it (badge.png: no rim, the ring is the badge's own)
+BADGE = 6                         # its material slot (after the emblem's three)
+if C.get("badge"):
+    bx, by, bz = C["badge"]
+    yel = ((fn[:, 2] > 0.5) & (np.abs(cen[:, 0] - bx) < 0.35) & (np.abs(cen[:, 1] - by) < 0.35) & (np.abs(cen[:, 2] - bz) < 0.1)
+           & (r_ > 0.4) & (g_ > 0.25) & (b_ < 0.35 * r_))
+    BCX, BCY = float(cen[yel, 0].mean()), float(cen[yel, 1].mean())
+    d8 = lambda x, y: np.maximum(np.maximum(np.abs(x - BCX), np.abs(y - BCY)), (np.abs(x - BCX) + np.abs(y - BCY)) / math.sqrt(2))
+    BIN = float(np.percentile(d8(cen[yel, 0], cen[yel, 1]), 2))   # the inside of the ring, as an octagon's half width
+    inner = (d8(cen[:, 0], cen[:, 1]) < BIN - 0.006) & (np.abs(cen[:, 2] - bz) < 0.08)
+    dark = inner & (fn[:, 2] > 0.9) & (acol.max(1) < 0.3)
+    BPL = np.linalg.lstsq(np.c_[np.ones(int(dark.sum())), cen[dark, 0], cen[dark, 1]], cen[dark, 2], rcond=None)[0]
+    plane_z = lambda x, y: BPL[0] + BPL[1] * x + BPL[2] * y
+    badge = np.where(inner & (cen[:, 2] > plane_z(cen[:, 0], cen[:, 1]) - 0.02) & (cen[:, 2] < plane_z(cen[:, 0], cen[:, 1]) + 0.03))[0]
+    BW = 2 * BIN * 0.81 / 0.84    # the picture's width on the roof: its logo (0.84 of it) across 0.81 of the octagon
+    n_ = press(badge, 2, lambda v: plane_z(v[:, 0], v[:, 1]),
+               lambda v: np.c_[0.5 + (v[:, 0] - BCX) / BW, 0.5 + (v[:, 1] - BCY) / BW], BADGE, Vector((0, 0, 1)))
+    print("BADGE middle", round(BCX, 3), round(BCY, 3), "inside the ring", round(BIN, 3), "plane", np.round(BPL, 4),
+          "faces", len(badge), "turned up", n_)
+
 # ---------- the latches: copied off, slid down the front ----------
 bm = bmesh.new()
 bm.from_mesh(me)
@@ -349,6 +449,29 @@ MATS = {
 }
 GLOWS = {"Wall": 0.35, "Core": 3.0}
 
+
+def emblem_img(name):
+    return bpy.data.images.load(os.path.join(EMB, name), check_existing=True)
+
+
+def logo_mat(name="Logo", pic="emblem"):   # the emblem: dark glass with the logo on it; its lime and purple lit a little
+    m_ = bpy.data.materials.new(name)
+    m_.use_nodes = True
+    t_ = m_.node_tree
+    b = t_.nodes["Principled BSDF"]
+    im = t_.nodes.new("ShaderNodeTexImage"); im.image = emblem_img(pic + ".png")
+    gl = t_.nodes.new("ShaderNodeTexImage"); gl.image = emblem_img(pic + "_glow.png")
+    t_.links.new(im.outputs[0], b.inputs["Base Color"]); t_.links.new(gl.outputs[0], b.inputs["Emission Color"])
+    b.inputs["Emission Strength"].default_value = 0.25
+    b.inputs["Roughness"].default_value = 0.2
+    b.inputs["Coat Weight"].default_value = 0.6
+    b.inputs["Coat Roughness"].default_value = 0.06
+    return m_
+
+
+MATS["Logo"] = logo_mat()
+MATS["Badge"] = logo_mat("Badge", "badge")
+
 # the painted glow lights the case pass a little too (the seam and lines are lit tubes)
 nt = MAT.node_tree
 gm_node = nt.nodes.new("ShaderNodeTexImage"); gm_node.image = GM
@@ -375,11 +498,13 @@ patch_me.materials.append(MATS["Patch"])
 bpy.data.objects.remove(ob)
 for o in (body, lid):
     o.data.materials.append(MAT); o.data.materials.append(MATS["Wall"]); o.data.materials.append(MATS["Gasket"])
+    o.data.materials.append(MATS["Logo"]); o.data.materials.append(MATS["Wall"]); o.data.materials.append(MATS["Gasket"])   # its inside and rim too
+    o.data.materials.append(MATS["Badge"]); o.data.materials.append(MATS["Wall"]); o.data.materials.append(MATS["Gasket"])
     sm = o.modifiers.new("wall", 'SOLIDIFY')
     sm.thickness = C["wall"]; sm.offset = -1; sm.use_rim = True; sm.use_even_offset = False; sm.thickness_clamp = 1.0
     sm.material_offset = 1; sm.material_offset_rim = 2
 for o in (body, lid, latch_ob):
-    for p in o.data.polygons: p.use_smooth = True
+    for p in o.data.polygons: p.use_smooth = p.material_index not in (LOGO, BADGE)   # the flattened plates are flat
 
 # the glowing floor inside the body, and a lining across the inside of the lid: rounded panels clear of the walls,
 # their size found by looking out from the middle
@@ -544,6 +669,11 @@ def glow_mat(name):
         t.links.new(im.outputs[0], mm.inputs[6]); t.links.new(mk.outputs[0], mm.inputs[7])
         t.links.new(mm.outputs[2], em.inputs["Color"])
         em.inputs["Strength"].default_value = 2.6
+    elif name in ("Logo", "Badge"):
+        tc = t.nodes.new("ShaderNodeTexCoord")
+        im = t.nodes.new("ShaderNodeTexImage"); im.image = emblem_img(("emblem" if name == "Logo" else "badge") + "_glow.png")
+        t.links.new(tc.outputs["UV"], im.inputs[0]); t.links.new(im.outputs[0], em.inputs["Color"])
+        em.inputs["Strength"].default_value = 2.2
     else:
         em.inputs["Color"].default_value = (*GLOW, 1) if name in GLOWS else (0, 0, 0, 1)
         em.inputs["Strength"].default_value = GLOWS.get(name, 0.0)
