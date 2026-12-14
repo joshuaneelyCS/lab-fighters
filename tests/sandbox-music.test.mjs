@@ -1,5 +1,6 @@
 // Headless checks for the Sandbox's own music, the owner's "Lab Game Loop" (js/songs/lab-loop.js, SBMUS in index.html): it plays
-// only in the Sandbox, quietly (under the menu music), fades in slowly as you come in and out as you go to another tab, carries
+// only in the Sandbox, quietly (under the menu music), fades in slowly as you come in and quickly out as you go to another tab, never
+// at the same time as the menu music (one waits for the other to go quiet: a clean switch, no overlap), carries
 // on where it left off when you come back, keeps playing through Clear, loops from bar 19 back into bar 3 on the beat, and isn't
 // a record anyone owns. A fresh Sandbox (after another battle) starts it from the top. Off with the sound off.
 // Chrome's headless shell, no windows; the audio clock runs for real.
@@ -48,11 +49,16 @@ const A = E => E(() => { const a = LF.aux, ac = LF.ac; return { on: !!a.bus, id:
   const cfg = await E(() => ({ songs: LF_CONFIG.songs.map(s => s.id), mine: LFProgress.songs(), sb: { id: LF.sbmus.id, vol: LF.sbmus.vol, fadeIn: LF.sbmus.fadeIn, fadeOut: LF.sbmus.fadeOut }, menuVol: LF.music.vol, auxVol: LF.aux.vol }));
   check('the loop is not a record anyone owns', !cfg.songs.includes('lab-loop') && !cfg.mine.includes('lab-loop'), cfg);
   check('it plays quieter than the menu music and the match music', cfg.sb.vol < cfg.menuVol && cfg.sb.vol < cfg.auxVol, cfg);
-  check('it fades in slowly (4 s) and out gently (2.5 s)', cfg.sb.fadeIn >= 3 && cfg.sb.fadeOut >= 2, cfg.sb);
+  check('it fades in slowly (4 s) and out quickly (half a second)', cfg.sb.fadeIn >= 3 && cfg.sb.fadeOut <= 0.6, cfg.sb);
 
-  await E(() => showScr('sandbox'));
+  await sleep(1500);                                       // (the menu music well under way)
+  const sw = await E(() => { window.__mBus = LF.music.bus; const t = LF.ac.currentTime; showScr('sandbox'); return { t, swap: LF.music.swap }; });
   const on = await until(page, () => LF.aux.bus && LF.aux.id === 'lab-loop', 8000);
   const a0 = await A(E);
+  check('into the Sandbox the menu music fades out quickly first', sw.swap <= 0.6 && await E(() => window.__mBus.gain.value) < 0.2, sw);
+  check('…and the loop starts only once it has gone quiet (no overlap)', a0.pass && a0.pass.at >= sw.t + sw.swap, { t: sw.t, at: a0.pass && a0.pass.at });
+  await sleep(700);
+  check('…by then the menu music is silent', await E(() => window.__mBus.gain.value) < 0.001);
   check('in the Sandbox the Lab Game Loop plays (no banner), the menu music fades out', on && a0.sb && !a0.menu && a0.scr === 'arena', a0);
   const S = await E(() => { const s = LF_SONGS['lab-loop']; return { bpm: s.bpm, t0: s.t0, drop: s.drop, loop: s.loop, dur: s.dur, buf: +LF.aux.bufs['lab-loop'].duration.toFixed(2) }; });
   check('its file: 102.52 bpm, the beat in at bar 3, looping bar 19 back into bar 3, 44 s, decoded', S.bpm === 102.52 && S.drop === 3 && S.loop[0] === 3 && S.loop[1] === 19 && S.buf > 43.9 && S.buf < 44.2, S);
@@ -65,20 +71,21 @@ const A = E => E(() => { const a = LF.aux, ac = LF.ac; return { on: !!a.bus, id:
   const g2 = (await A(E)).gain;
   await sleep(2300);
   const g3 = (await A(E)).gain, vol = cfg.sb.vol;
-  check('the fade-in starts slow (under a third of its level after ~1 s)', g1 > 0 && g1 < vol * 0.3, { g1, vol });
+  check('the fade-in starts slow (under a third of its level ~1 s in)', g1 > 0 && g1 < vol * 0.3, { g1, vol });
   check('…is about half-way at ~2 s', g2 > vol * 0.3 && g2 < vol * 0.8, { g2, vol });
   check('…and settles at its quiet level by ~4.5 s', Math.abs(g3 - vol) < 0.005, { g3, vol });
 
   // away to another tab: a gentle fade out, the menu music back; the place kept
-  const left = await E(() => { window.__sbBus = LF.aux.bus; showScr('home'); return LF.aux.bus === null; });
-  await sleep(1000);
+  const left = await E(() => { window.__sbBus = LF.aux.bus; const t = LF.ac.currentTime; showScr('home'); return { gone: LF.aux.bus === null, t }; });
+  await sleep(250);
   const fo1 = await E(() => window.__sbBus.gain.value);
-  await sleep(1800);
+  await sleep(500);
   const fo2 = await E(() => window.__sbBus.gain.value);
   const h = await A(E);
-  check('on another tab it fades out (still sounding at 1 s, gone by 2.8 s)', left && fo1 > 0.02 && fo1 < vol && fo2 < 0.002, { fo1: +fo1.toFixed(3), fo2: +fo2.toFixed(4) });
-  check('…and the menu music comes back', await until(page, () => LF.music.bus, 3000) && !h.on, h);
-  check('…its place is kept (where it went quiet)', h.pos > 6 && h.pos < 10, h);
+  check('on another tab it fades out quickly (gone in half a second)', left.gone && fo1 > 0.01 && fo1 < vol && fo2 < 0.001, { fo1: +fo1.toFixed(3), fo2: +fo2.toFixed(4) });
+  const mb = await until(page, () => LF.music.bus, 3000), mAt = await E(() => LF.music.at);
+  check('…and the menu music comes back only after it (no overlap)', mb && !h.on && mAt >= left.t + cfg.sb.fadeOut, { t: left.t, menuAt: mAt });
+  check('…its place is kept (where it went quiet)', h.pos > 4 && h.pos < 9, h);
 
   // back: it carries on from there, fading in again
   await E(() => showScr('sandbox'));

@@ -5219,7 +5219,12 @@ function unlockAudio() {
 // fades in; it fades out on the way into a battle, when the sound is turned off, and when the app is put away. It loops on
 // the track's own beat grid: each new pass starts its opening (`intro` bars) under the old pass's last bars, so the beat comes
 // back in just as the old pass ends, with no gap and no jump back to a quiet start.
-const MUSIC = {vol: 0.45, fadeIn: 3.5, fadeOut: 1.2, buf: null, loading: false, bad: false, bus: null, srcs: [], timer: 0, at: 0, off: 0, next: 0};
+// One piece of music at a time (the owner, 2026-12-14: "a clean transition, no overlap"): whichever is going fades out first, quickly
+// between the menus and the Sandbox (swap s), and the next one starts only once it has gone quiet (musicGap: when it will be).
+let musicGap = 0;
+const musicAt = () => Math.max(AC.currentTime + 0.05, musicGap);   // when the next music may start
+const musicGone = (at, fade) => { if (AC.currentTime > at) musicGap = Math.max(musicGap, AC.currentTime + fade + 0.05); };   // (one that hadn't started yet was never heard)
+const MUSIC = {vol: 0.45, fadeIn: 3.5, fadeOut: 1.2, swap: 0.5, buf: null, loading: false, bad: false, bus: null, srcs: [], timer: 0, at: 0, off: 0, next: 0};
 function musicLoad() {
   const M = window.LF_MUSIC; if (!M || MUSIC.buf || MUSIC.loading || MUSIC.bad) return;
   MUSIC.loading = true;
@@ -5239,14 +5244,14 @@ function musicPass(at, off) {      // one pass of the track, from `off` s into i
   MUSIC.timer = setTimeout(() => { if (MUSIC.bus) musicPass(next, 0); }, Math.max(0, (next - AC.currentTime - 3) * 1000));
 }
 function musicStart() {
-  const M = window.LF_MUSIC, t = AC.currentTime + 0.05, g = MUSIC.bus = AC.createGain();
+  const M = window.LF_MUSIC, t = musicAt(), g = MUSIC.bus = AC.createGain();
   g.gain.value = 0; g.connect(master); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(MUSIC.vol, t + MUSIC.fadeIn);
   MUSIC.at = t; MUSIC.off = Math.random() * ((M.bars - M.intro) * 240 / M.bpm - 8);   // anywhere but the last few seconds
   musicPass(t, MUSIC.off);
 }
 function musicStop(fade) {
   const g = MUSIC.bus, srcs = MUSIC.srcs; if (!g) return;
-  clearTimeout(MUSIC.timer); MUSIC.bus = null; MUSIC.srcs = [];
+  clearTimeout(MUSIC.timer); MUSIC.bus = null; MUSIC.srcs = []; musicGone(MUSIC.at, fade);
   const t = AC.currentTime, v = g.gain.value;
   g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(v, t); g.gain.linearRampToValueAtTime(0, t + fade);
   for (const s of srcs) { s.onended = null; try { s.stop(t + fade + 0.05); } catch (err) {} }
@@ -5254,9 +5259,10 @@ function musicStop(fade) {
 }
 function musicSync() {             // play it exactly when it should be playing
   if (!AC) return;
-  auxTick();                       // (and the match's music, AUX)
   const want = !muted && AC.state === 'running' && !document.hidden && scr !== 'arena';
-  if (!want) { if (MUSIC.bus) musicStop(document.hidden ? 0.25 : MUSIC.fadeOut); return; }
+  if (!want && MUSIC.bus) musicStop(document.hidden ? 0.25 : scr === 'arena' && SB ? MUSIC.swap : MUSIC.fadeOut);   // (gone first, so what comes next waits for it)
+  auxTick();                       // (and the match's music, AUX)
+  if (!want) return;
   if (!MUSIC.buf) { musicLoad(); return; }
   if (!MUSIC.bus) musicStart();
 }
@@ -5286,7 +5292,7 @@ function audioWake() {
 }
 function audioRebuild() {          // a fresh AudioContext in place of a stuck one. The decoded sounds (AudioBuffers) carry over to it; what was
   const old = AC; if (!old) return;   // playing on the old one is forgotten, and starts again on the new one where it should be: the menu
-  AC = null; master = null; nbuf = null;   // music from a new place, the match's music where the match is, a cannon's sounds where it is
+  AC = null; master = null; nbuf = null; musicGap = 0;   // music from a new place, the match's music where the match is, a cannon's sounds where it is
   try { old.onstatechange = null; old.close().catch(() => {}); } catch (err) {}
   clearTimeout(MUSIC.timer); Object.assign(MUSIC, {bus: null, srcs: []}); if (!MUSIC.buf) MUSIC.loading = false;
   clearTimeout(AUX.timer); Object.assign(AUX, {bus: null, srcs: [], g: null, pass: null, next: null, loading: null});
@@ -5304,12 +5310,13 @@ function audioRebuild() {          // a fresh AudioContext in place of a stuck o
 // menu music is; off with the sound; it fades out when you leave the arena or put the app away, and coming back it picks up where
 // the match is (by the wall's drop on the match's own clock). In a duel the host picks and tells the other phone (its 'au': [1 when
 // the host is on Aux, the song]); the guest tells the host which of its records it would play (its own 'au').
-const AUX = {vol: 0.34, fadeIn: 0.3, fadeOut: 1.1, xf: 1, bufs: {}, env: {}, ask: {}, loading: null, bad: {}, bus: null, srcs: [], timer: 0, g: null, id: null, pass: null, next: null, shown: null, ban: 0, sb: false};
+const AUX = {vol: 0.34, fadeIn: 0.3, fadeOut: 1.1, xf: 1, bufs: {}, env: {}, ask: {}, loading: null, bad: {}, bus: null, srcs: [], timer: 0, g: null, id: null, pass: null, next: null, shown: null, ban: 0, sb: false, at: 0};
 // The Sandbox has music of its own, the owner's "Lab Game Loop" (js/songs/lab-loop.js, its bass taken down: tools/song_embed.py --af).
 // It isn't a record anyone owns. Chill and well under everything (about 5 dB under the menu music), it fades in slowly as you come
-// into the Sandbox (an S-curve over fadeIn s) and out as you go to another tab, and coming back it carries on where it left off, the
+// into the Sandbox (an S-curve over fadeIn s, once the menu music has gone) and out quickly as you go to another tab (the menu music
+// waits for it: no overlap), and coming back it carries on where it left off, the
 // way the board you left waits for you. Clear keeps it playing; a fresh Sandbox (after another battle) starts it from the top.
-const SBMUS = {id: 'lab-loop', name: 'Lab Game Loop', col: '#62f0ff', vol: 0.31, fadeIn: 4, fadeOut: 2.5, pos: 0};
+const SBMUS = {id: 'lab-loop', name: 'Lab Game Loop', col: '#62f0ff', vol: 0.31, fadeIn: 4, fadeOut: 0.5, pos: 0};
 const XFIN = Float32Array.from({length: 32}, (_, i) => Math.sin(i / 31 * Math.PI / 2)), XFOUT = XFIN.slice().reverse();   // an equal-power crossfade
 const SONGS = () => (window.LF_CONFIG && LF_CONFIG.songs) || [];
 const songCfg = id => SONGS().find(g => g.id === id) || (id === SBMUS.id ? SBMUS : null);
@@ -5371,13 +5378,13 @@ function songEnv(buf, S) {        // how loud it is every eighth of a beat, 0-1 
   return {lo: norm(lo), all: norm(all), step};
 }
 function auxStart(id, S, buf) {   // from where the match is: its drop on "Go!"
-  const t = AC.currentTime + 0.05, g = AUX.bus = AC.createGain(), xf = 60 / S.bpm * AUX.xf, drop = barT(S, S.drop), A = barT(S, S.loop[0]), B = barT(S, S.loop[1]);
+  const t = musicAt(), g = AUX.bus = AC.createGain(), xf = 60 / S.bpm * AUX.xf, drop = barT(S, S.drop), A = barT(S, S.loop[0]), B = barT(S, S.loop[1]);
   const sb = !!G.aux.sb, v = sb ? SBMUS.vol : AUX.vol;
   g.gain.value = 0; g.connect(master); g.gain.setValueAtTime(0, t);
   if (sb) for (const k of [0.25, 0.5, 0.75, 1]) g.gain.linearRampToValueAtTime(v * Math.sin(k * Math.PI / 2) ** 2, t + k * SBMUS.fadeIn);   // slow to start, gentle to arrive
   else g.gain.linearRampToValueAtTime(v, t + AUX.fadeIn);
-  Object.assign(AUX, {g: G, id, buf, next: null, sb});
-  let off = sb ? SBMUS.pos : G.gate > 0 ? drop - G.gate : G.gdown != null ? drop + G.gdown : 0;
+  Object.assign(AUX, {g: G, id, buf, next: null, sb, at: t});
+  let off = sb ? SBMUS.pos : (G.gate > 0 ? drop - G.gate : G.gdown != null ? drop + G.gdown : 0) + (t - AC.currentTime);   // (a match's song where the match will be when it starts)
   while (off > B - xf) off -= B - A;
   auxPass(t + Math.max(0, -off), Math.max(0, off), S, true);
 }
@@ -5397,9 +5404,9 @@ function auxStop(fade) {
   const g = AUX.bus, srcs = AUX.srcs; if (!g) return;
   if (AUX.sb && AUX.pass && SB) {  // the Sandbox's music, its board still kept: where it went quiet, to carry on from next time
     const now = AC.currentTime + fade, p = AUX.next && now >= AUX.next.at ? AUX.next : AUX.pass;
-    SBMUS.pos = Math.max(0, p.off + (now - p.at));
+    SBMUS.pos = p.off + Math.max(0, now - p.at);
   }
-  clearTimeout(AUX.timer); Object.assign(AUX, {bus: null, srcs: [], g: null, pass: null, next: null});
+  clearTimeout(AUX.timer); Object.assign(AUX, {bus: null, srcs: [], g: null, pass: null, next: null}); musicGone(AUX.at, fade);
   const t = AC.currentTime, v = g.gain.value;
   g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(v, t); g.gain.linearRampToValueAtTime(0, t + fade);
   for (const s of srcs) { s.onended = null; try { s.stop(t + fade + 0.05); } catch (err) {} }
