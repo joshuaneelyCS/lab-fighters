@@ -1,5 +1,6 @@
 // The bottom bar's rendered light and glass (#nav, css/progression.css): the glass cards, the pool of light under them, its
-// rings, the beams, the open card's bloom and the dust in the light. Each is a GLSL shader rendered once, here, in headless
+// rings, the beams, the open card's bloom and the dust in the light; and the same glass for the top bar (#resbar): the
+// capsules and the round level badge. Each is a GLSL shader rendered once, here, in headless
 // Chrome (no window), not on the phone: light falls off nonlinearly and is tone-mapped (a hot core turns white, its edges
 // keep their colour), edges are lit by the room above and the pool below, and noise keeps lines from looking drawn. The page
 // only stacks the finished pictures and moves them with transforms and opacity, adding the light ones (plus-lighter).
@@ -58,15 +59,21 @@ vec2 floorAt(vec2 q) { return vec2(q.x, q.y / K); }
 float gradR(vec2 F, float r) { return length(vec2(F.x / r, F.y / r / K)); }   // |screen gradient of r|: lines keep their on-screen width
 `;
 
-// the glass tile: a 72 × 70 slab of smoked glass, an even rectangle with every corner rounded alike and a rounded bevel round
-// its face, seen a little from above so its front face shows under its foot; drawn with a 16 px margin for its halo.
-// Closed, it is cool blue and clear, its edges lit cyan-white by the room. Open, it isn't filled: the pool's magenta light
-// shines up into it, through its foot and along its edges, and its middle stays dark and clear.
-const CARD = (on) => `
+// the glass: a slab of smoked glass, w × h (the bar's tiles are 72 × 70), an even rectangle with every corner rounded alike
+// (rad) and a rounded bevel round its face, seen a little from above so its front face shows under its foot; drawn with a
+// 16 px margin for its halo. Closed, it is cool blue and clear, its edges lit cyan-white by the room. Open, it isn't filled:
+// the pool's light (tint: the bar's magenta, or the XP bar's cyan) shines up into it, through its foot and along its edges,
+// and its middle stays dark and clear. dense: thicker smoked glass, so what is behind it hardly shows through.
+const f2 = v => Number(v).toFixed(2);
+const GLASS = ({ on = false, w = 72, h = 70, rad = 10, tint = 'pink', dense = false } = {}) => `
 const float ON = ${on ? '1.' : '0.'};
-const float RAD = 10.;   // every corner rounded alike
+const float RAD = ${f2(rad)};   // every corner rounded alike
+const vec2 SZ = vec2(${f2(w)}, ${f2(h)}), HS = SZ * .5;
+const vec3 HOT = ${tint === 'cyan' ? 'mix(CYAN, BLUE, .25)' : 'mix(PINK, VIOLET, .3)'};   // the pool's light when open
+const vec3 BODY0 = ${tint === 'cyan' ? 'vec3(.02, .07, .16)' : 'vec3(.05, .06, .17)'}, BODY1 = ${tint === 'cyan' ? 'vec3(.06, .20, .36)' : 'vec3(.17, .10, .34)'};
+const vec3 SIDE1 = ${tint === 'cyan' ? 'vec3(.04, .12, .24)' : 'vec3(.13, .05, .24)'}, HALO1 = ${tint === 'cyan' ? 'mix(BLUE, CYAN, .6)' : 'mix(VIOLET, PINK, .5)'};
 float sdCard(vec2 p) {   // signed distance to the tile's outline, a rounded rectangle (negative inside)
-  vec2 q = abs(p - vec2(36., 35.)) - vec2(36., 35.) + RAD;
+  vec2 q = abs(p - HS) - HS + RAD;
   return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - RAD;
 }
 float seg(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0., 1.)); }
@@ -76,25 +83,25 @@ vec4 tex(vec2 p) {
   float px = 1. / U, e = .35, d = sdCard(cp), dS = sdCard(cp - vec2(0., T));
   vec2 n = normalize(vec2(sdCard(cp + vec2(e, 0)) - sdCard(cp - vec2(e, 0)), sdCard(cp + vec2(0, e)) - sdCard(cp - vec2(0, e))) + 1e-6);   // outward, y down
   float inside = smoothstep(px * .8, -px * .8, d), sideM = smoothstep(px * .8, -px * .8, dS) * (1. - inside);
-  float x = clamp(cp.x / 72., 0., 1.), y = clamp(cp.y / 70., 0., 1.), din = max(-d, 0.);   // (clamped: pow() of a negative is NaN)
+  float x = clamp(cp.x / SZ.x, 0., 1.), y = clamp(cp.y / SZ.y, 0., 1.), din = max(-d, 0.);   // (clamped: pow() of a negative is NaN)
   float top = max(0., -n.y), bot = max(0., n.y), side = abs(n.x);
-  vec3 keyC = vec3(.78, .95, 1.), poolC = ON > .5 ? mix(PINK, VIOLET, .3) : mix(VIOLET, CYAN, .4);
+  vec3 keyC = vec3(.78, .95, 1.), poolC = ON > .5 ? HOT : mix(VIOLET, CYAN, .4);
 
   // wear: smudges that dim the reflections unevenly, and a few fine scratches that only show where they catch the light
   float smudge = .62 + .7 * fbm(cp * .07 + 3.), scr = 0.;
   for (int i = 0; i < 7; i++) {
     float fi = float(i), an = h11(fi * 7.3 + 3.) * PI, ln = 5. + 15. * h11(fi * 2.9 + 4.);
-    vec2 c = vec2(10. + 52. * h11(fi * 3.1 + 1.), 8. + 54. * h11(fi * 5.7 + 2.)), dir = vec2(cos(an), sin(an)) * ln * .5;
+    vec2 c = vec2(10. + (SZ.x - 20.) * h11(fi * 3.1 + 1.), 8. + (SZ.y - 16.) * h11(fi * 5.7 + 2.)), dir = vec2(cos(an), sin(an)) * ln * .5;
     float sd = seg(cp, c - dir, c + dir);
     scr += exp(-sd * sd / .04) * (.35 + .65 * h11(fi + 9.));
   }
 
   // the body: cool smoked glass, thicker and so denser and lighter towards its rim, darkest and clearest in the middle
   float rim = exp(-din / 6.5);
-  vec3 body = ON > .5 ? mix(vec3(.05, .06, .17), vec3(.17, .10, .34), rim) : mix(vec3(.03, .09, .19), vec3(.09, .22, .40), rim);
+  vec3 body = ON > .5 ? mix(BODY0, BODY1, rim) : mix(vec3(.03, .09, .19), vec3(.09, .22, .40), rim);
   body *= .92 + .14 * fbm(cp * .25);
-  float ba = inside * mix(.38, .72, rim) * (.96 + .08 * fbm(cp * .5 + 2.));
-  vec3 sideBody = ON > .5 ? vec3(.13, .05, .24) : vec3(.04, .08, .15);   // the front face: glass seen edge-on, dark
+  float ba = inside * mix(${dense ? '.8, .9' : '.38, .72'}, rim) * (.96 + .08 * fbm(cp * .5 + 2.));
+  vec3 sideBody = ON > .5 ? SIDE1 : vec3(.04, .08, .15);   // the front face: glass seen edge-on, dark
   float sa = sideM * .86;
 
   vec3 L = vec3(0);
@@ -125,13 +132,13 @@ vec4 tex(vec2 p) {
   // glints where the corners' curves face the light: brightest at the top left
   for (int k = 0; k < 4; k++) {
     vec2 sg = vec2(k == 1 || k == 3 ? 1. : -1., k < 2 ? -1. : 1.), nc = sg * .7071;
-    vec2 c = vec2(36., 35.) + (vec2(36., 35.) - RAD) * sg + nc * (RAD - .5), tc = vec2(-nc.y, nc.x), g = cp - c;
+    vec2 c = HS + (HS - RAD) * sg + nc * (RAD - .5), tc = vec2(-nc.y, nc.x), g = cp - c;
     float w = k == 0 ? 1. : k == 1 ? .7 : (ON > .5 ? .5 : .22);
     L += (k < 2 ? vec3(1., .97, 1.) : edgeC) * w * (.9 * exp(-dot(g, g) / .9) + .16 * exp(-abs(dot(g, nc)) / .3 - abs(dot(g, tc)) / 3.5));
   }
   // round it: light scattered off the glass, falling off fast and then slowly; open, it pools under the foot
   float out_ = max(min(d, dS), 0.);
-  vec3 haloC = ON > .5 ? mix(VIOLET, PINK, .5) : vec3(.30, .70, 1.);
+  vec3 haloC = ON > .5 ? HALO1 : vec3(.30, .70, 1.);
   float hs = ON > .5 ? mix(.5, 1.6, smoothstep(.15, 1., y)) : mix(.75, .5, y);
   L += haloC * hs * (.3 * exp(-out_ / 2.2) + .13 * exp(-out_ / 7.)) * (1. - inside) * (1. - sideM) * smoothstep(15.5, 7., out_);
 
@@ -264,8 +271,13 @@ vec4 tex(vec2 p) {
   float d = abs(p.x - 20. + (p.y - 70.) * .32);
   return light(vec3(1., .92, 1.) * (.55 * exp(-d * d / 9.) + .15 * exp(-d / 6.)) * smoothstep(0., 30., p.y) * smoothstep(140., 110., p.y));
 }` },
-  card: { w: 104, h: 102, scale: 3, q: .88, glsl: CARD(false) },
-  cardon: { w: 104, h: 102, scale: 3, q: .88, glsl: CARD(true) },
+  card: { w: 104, h: 102, scale: 3, q: .88, glsl: GLASS() },
+  cardon: { w: 104, h: 102, scale: 3, q: .88, glsl: GLASS({ on: true }) },
+  // the same glass at the top of Home, the Lab and the Shop (#resbar): the capsules your level's XP, credits and U-Bucks sit in
+  // (100 × 32, stretched to each one's width by its middle: border-image, so its rounded ends keep their shape), and the round
+  // badge your level sits in, lit from inside with the XP bar's cyan
+  pill: { w: 132, h: 64, scale: 3, q: .88, glsl: GLASS({ w: 100, h: 32, rad: 11 }) },
+  orb: { w: 76, h: 76, scale: 3, q: .88, glsl: GLASS({ on: true, tint: 'cyan', w: 44, h: 44, rad: 22, dense: true }) },
   beam: { w: 64, h: 128, scale: 2, q: .84, add: true, glsl: BEAM(false) },
   beamon: { w: 64, h: 128, scale: 2, q: .84, add: true, glsl: BEAM(true) },
 };

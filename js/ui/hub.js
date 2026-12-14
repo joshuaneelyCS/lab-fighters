@@ -35,7 +35,7 @@ LFUI.add('hub', (() => {
     rb.innerHTML = `
         <div class="hub-res">
           <button class="tube lv pfbtn" type="button" data-act="profile" aria-label="Your profile, level ${L.level}">
-            <span class="lvhx" data-lv aria-hidden="true">${L.level}</span>
+            <span class="lvorb" data-lv aria-hidden="true">${L.level}</span>
             <span class="tube-in">${LFUI.level.bar('tb', L)}${xp.length <= 7 ? `<b>${xp}</b>` : ''}</span>
           </button>
           <button class="tube cr" type="button" data-act="shop" data-to="credits" data-coin aria-label="Credits: ${U.fmt(LFProgress.coins())}. Open the Shop">${U.ic('coin')}<b data-short="6">${U.short(LFProgress.coins(), 6)}</b></button>

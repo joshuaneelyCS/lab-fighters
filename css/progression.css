@@ -177,9 +177,11 @@
 .hub-res-sp{height:36px}
 #pgLab .scr,#pgShop .pscr{padding-top:calc(max(14px,env(safe-area-inset-top)) + 46px)}
 .hub-top{display:grid;gap:13px}
-/* the tubes: a recessed dark bar, its picture hanging off the left end, bigger than the bar */
+/* the capsules: the bottom bar's glass (tools/holo_nav.mjs: --hn-pill, stretched by its middle so its rounded ends keep their
+   shape), each one's picture hanging off its left end, bigger than it */
 .hub-res{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.04fr) minmax(0,1.14fr);gap:25px;padding:4px 0 0 18px}
-.tube{position:relative;display:flex;align-items:center;gap:6px;height:32px;padding:0 4px 0 28px;border-radius:11px;background:linear-gradient(#020b10,#0b2834);box-shadow:inset 0 3px 5px #000d,inset 0 -1px 0 #ffffff26,0 0 0 2px var(--ol),0 2px 0 2px #ffffff12;transition:transform .12s}
+.tube{position:relative;isolation:isolate;display:flex;align-items:center;gap:6px;height:32px;padding:0 4px 0 28px;border-radius:11px;background:none;transition:transform .12s}
+.tube::before{content:"";position:absolute;z-index:-1;inset:-16px;border:0 solid transparent;border-width:0 30px;border-image:var(--hn-pill) 0 22.73% fill/0 30px stretch;pointer-events:none}   /* its 16 px margin holds the glass's halo; 30 of its 132 px each end stay unstretched */
 .tube:active{transform:scale(.96)}
 .tube>.ico{position:absolute;left:-19px;top:50%;width:44px;height:44px;margin-top:-22px;filter:drop-shadow(0 2px 0 #04141bcc) drop-shadow(0 0 7px #6cc6ff73)}
 .tube:is(.cr,.bk) b{flex:1;padding-right:2px;text-align:right;font:800 20px/1 'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
@@ -188,10 +190,10 @@
 .tube.bk>.ico{left:-25px;width:52px;height:42px;margin-top:-22px;filter:drop-shadow(0 2px 0 #04141bcc) drop-shadow(0 0 7px #c4a2ff6b)}
 .tube-plus{flex:none;display:grid;place-items:center;width:23px;height:23px;border-radius:8px;background:linear-gradient(#80f290,#25b24c 55%,#178a37);box-shadow:0 0 0 1.5px var(--ol),inset 0 1.5px 0 #ffffffb8,inset 0 -2px 0 #0f6a2a}
 .tube-plus .ico{width:15px;height:15px;color:#fff;filter:drop-shadow(0 1px 0 #0b4d1f)}
-.tube.lv{padding:0 5px 0 27px}
-.lvhx{position:absolute;left:-18px;top:50%;width:40px;height:45px;margin-top:-22.5px;display:grid;place-items:center;isolation:isolate;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:var(--ol);font:800 21px/1 'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
-.lvhx::before{content:"";position:absolute;inset:2.5px;z-index:-1;clip-path:inherit;background:linear-gradient(#b0f7ff,#2ec2ec 45%,#0c80b2)}
-.lvhx::after{content:"";position:absolute;left:5px;right:5px;top:4px;height:36%;z-index:-1;clip-path:polygon(50% 0,100% 32%,100% 100%,0 100%,0 32%);background:linear-gradient(#ffffff94,#ffffff12)}
+.tube.lv{padding:0 5px 0 30px}
+/* your level: a round badge of the same glass, lit from inside with the XP bar's cyan (--hn-orb) */
+.lvorb{position:absolute;left:-19px;top:50%;width:44px;height:44px;margin-top:-23px;display:grid;place-items:center;padding-bottom:1px;font:800 22px/1 'Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
+.lvorb::before{content:"";position:absolute;z-index:-1;inset:-16px;background:var(--hn-orb) 0 0/100% 100%;pointer-events:none}
 .tube-in{position:relative;flex:1;align-self:stretch;display:grid;place-items:center}
 :is(#hub,#resbar) .tube .lvbar{position:absolute;inset:5px 0;width:auto;height:auto;margin:0;border-radius:6px;background:#ffffff0f;box-shadow:inset 0 1px 2px #000b}
 :is(#hub,#resbar) .tube .lvbar i{min-width:6px;border-radius:6px;background:linear-gradient(#bff9ff,#3ec9ef 50%,#0f92c3);box-shadow:inset 0 1.5px 0 #ffffffb8,inset 0 -2px 0 #0b6f99}
