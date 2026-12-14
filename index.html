@@ -690,11 +690,11 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/playtest.css?v=1">
 <link rel="stylesheet" href="css/social.css?v=1">
 <link rel="stylesheet" href="css/look.css?v=1">
-<link rel="stylesheet" href="css/avatar.css?v=2">
+<link rel="stylesheet" href="css/avatar.css?v=3">
 <link rel="stylesheet" href="css/aux.css?v=1">
 <link rel="stylesheet" href="css/launch.css?v=2">
 <link rel="stylesheet" href="css/type.css?v=1">
-<link rel="stylesheet" href="css/present.css?v=1">
+<link rel="stylesheet" href="css/present.css?v=2">
 </head>
 <body>
 <div id="boot" role="progressbar" aria-label="Loading Bad Chemistry" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
@@ -1410,20 +1410,20 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/progress.js?v=3"></script>
 <script src="js/dances.js?v=1"></script>
 <script src="js/avatar.js?v=6"></script>
-<script src="js/present-cards.js?v=1"></script>
-<script src="js/present.js?v=1"></script>
+<script src="js/present-cards.js?v=2"></script>
+<script src="js/present.js?v=2"></script>
 <script src="js/ui/common.js?v=1"></script>
 <script src="js/ui/level.js?v=1"></script>
 <script src="js/ui/hub.js?v=2"></script>
 <script src="js/ui/mystic.js?v=1"></script>
 <script src="js/ui/launch.js?v=2"></script>
-<script src="js/ui/match.js?v=4"></script>
-<script src="js/ui/results.js?v=2"></script>
+<script src="js/ui/match.js?v=5"></script>
+<script src="js/ui/results.js?v=3"></script>
 <script src="js/ui/road.js?v=1"></script>
 <script src="js/ui/shop.js?v=1"></script>
 <script src="js/ui/sandbox.js?v=3"></script>
 <script src="js/ui/social.js?v=1"></script>
-<script src="js/ui/profile.js?v=1"></script>
+<script src="js/ui/profile.js?v=2"></script>
 <script src="js/ui/dev.js?v=3"></script>
 <script src="js/music.js?v=1" async onload="window.dispatchEvent(new Event('lf-music'))"></script>
 <script src="js/camera.js?v=1"></script>
@@ -5977,7 +5977,7 @@ function rrect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x 
 function seg(x0, y0, x1, y1) { ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke(); }
 
 function buildFloor() {          // white lab tiles
-  floor = floor || document.createElement('canvas');
+  floor = floor || document.createElement('canvas'); floorV++;
   floor.width = cv.width; floor.height = cv.height;
   const f = floor.getContext('2d'), W = C.W, c = H / 2, T = 50;
   f.setTransform(dpr * S, 0, 0, dpr * S, 0, 0);
@@ -7307,7 +7307,7 @@ function scene(board) {           // the whole arena in board units, onto ctx as
 // spot and the scale of its depth (stand), the farthest first. Touches come back through the same camera (toL), so nothing about
 // the game knows which camera is on.
 const PT = {on: false, slow: 1, floor: null, over: null, tick: null, mark: null, off: null};   // the playtest's hooks
-let camMode = 'tilt', cam = null, BL = null, chamberCv = null, chamberKey = '', ptFloor = null;
+let camMode = 'tilt', cam = null, BL = null, chamberCv = null, chamberKey = '', ptFloor = null, floorV = 0;   // floorV: which floor picture (ptFloor, floor) it is
 const tilted = () => camMode === 'tilt' && !!cam && cam.mode === 'tilt';
 const BM = {l: 30, r: 30, t: 72, b: 16};   // board units the board layer keeps round the board, for things standing at its edges
 const STARZ = 12;                 // tilted: how high a star flies over the floor, in board units (its shadow is where it is)
@@ -7403,7 +7403,7 @@ function brighter(im, k) {         // the picture a touch brighter, once as it l
   return c;
 }
 function buildPtFloor() {         // the chamber's floor: the painted arena's floor, or the drawn one with its panel seams and the shade of its recess
-  ptFloor = ptFloor || document.createElement('canvas');
+  ptFloor = ptFloor || document.createElement('canvas'); floorV++;
   const k = Math.max(dpr * S, 1.5);
   ptFloor.width = Math.round(C.W * k); ptFloor.height = Math.round(H * k);
   const f = ptFloor.getContext('2d'); f.setTransform(k, 0, 0, k, 0, 0);
@@ -7456,22 +7456,46 @@ function renderTilt() {
   tiltThings();
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
 }
-function boardOnto(q, c, r, bw) {   // the board layer (BL, r pixels a board unit) laid on the floor as the camera sees it, onto q (canvas pixels): a strip of screen rows
-  const h = q.canvas.height, y0 = Math.max(0, Math.floor(c.rowY(-BM.t) * dpr)), y1 = Math.min(h, Math.ceil(c.rowY(H + BM.b) * dpr)), step = 3;   // at a time, the board rows under them, at their depth
-  for (let y = y0; y < y1; y += step) {
-    const ye = Math.min(y1, y + step), b0 = c.rowAt(y / dpr), b1 = c.rowAt(ye / dpr), k = c.scaleAt((b0 + b1) / 2) * dpr;
-    const sy = (b0 + BM.t) * r, sh = (b1 - b0) * r;
-    if (!(sh > 0)) continue;
-    q.drawImage(BL, 0, sy, bw, sh, c.cx * dpr - (C.W / 2 + BM.l) * k, y, (C.W + BM.l + BM.r) * k, ye - y);
-  }
+function boardOnto(q, c, r, bw, tol = 0.3) {   // the board layer (BL, r pixels a board unit) laid on the floor as the camera sees it, onto q (canvas pixels): a strip of screen rows
+  const L = boardStrips(q.canvas.height, c, r, bw, tol);   // at a time, the board rows under them, at their depth
+  for (let i = 0; i < L.length; i += 6) q.drawImage(BL, 0, L[i + 2], bw, L[i + 3], L[i + 4], L[i], L[i + 5], L[i + 1]);
 }
-function tiltFloor() {            // tilted: the floor and what lies flat on it, in board units (the board layer)
+const STRIPS = new Map();          // tol: the strips boardOnto lays (once for each camera and board layer): [y, rows, source y, source rows, x, width] each
+function boardStrips(h, c, r, bw, tol) {   // each strip as tall as it can be while the camera's true floor stays within tol pixels of it (tol 0: a row at a time)
+  const key = [h, r, bw, dpr, H, BM.t, BM.b].join(), was = STRIPS.get(tol);
+  if (was && was.c === c && was.key === key) return was.L;
+  const y0 = Math.max(0, Math.floor(c.rowY(-BM.t) * dpr)), y1 = Math.min(h, Math.ceil(c.rowY(H + BM.b) * dpr)), half = (C.W / 2 + Math.max(BM.l, BM.r)) * dpr, out = [];
+  const off = (ya, yb) => {        // how far a strip from screen row ya to yb strays from the camera's floor, in pixels (up and down, and across at its edges)
+    const b0 = c.rowAt(ya / dpr), b1 = c.rowAt(yb / dpr), k = c.scaleAt((b0 + b1) / 2);
+    let e = 0;
+    for (let t = ya; t <= yb; t++) {
+      const bl = b0 + (b1 - b0) * (t - ya) / (yb - ya);
+      e = Math.max(e, Math.abs(c.rowY(bl) * dpr - t), Math.abs(c.scaleAt(c.rowAt(t / dpr)) - k) * half);
+    }
+    return e;
+  };
+  for (let y = y0; y < y1;) {
+    let n = Math.min(1, y1 - y);
+    while (tol > 0 && y + n < y1 && n < 96 && off(y, y + n + 1) <= tol) n++;
+    const ye = y + n, b0 = c.rowAt(y / dpr), b1 = c.rowAt(ye / dpr), k = c.scaleAt((b0 + b1) / 2) * dpr, sh = (b1 - b0) * r;
+    if (sh > 0) out.push(y, ye - y, (b0 + BM.t) * r, sh, c.cx * dpr - (C.W / 2 + BM.l) * k, (C.W + BM.l + BM.r) * k);
+    y = ye;
+  }
+  const L = new Float32Array(out);
+  STRIPS.set(tol, {c, key, L});
+  return L;
+}
+function baseFloor(shake) {        // the bare floor, in board units (the board layer): shaken by TSH (shake), as what lies on it is
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
   ctx.fillStyle = '#f7f9fa'; ctx.fillRect(0, 0, C.W, H);
-  if (TSH.x || TSH.y) ctx.translate(TSH.x, TSH.y);
+  if (shake && (TSH.x || TSH.y)) ctx.translate(TSH.x, TSH.y);
   const fl = ptFloor || floor;
   if (fl) ctx.drawImage(fl, 0, 0, C.W, H);
   if (!ARENA.img && !modOn()) drawCenter();   // (the painted arena has its own centre line, and so does the modular one's floor)
+}
+function tiltFloor(base = true) {   // tilted: the floor (base: the 3D arena has it in the room's picture, roomPic) and what lies flat on it, in board units (the board layer)
+  ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+  if (base) baseFloor(true); else if (TSH.x || TSH.y) ctx.translate(TSH.x, TSH.y);
   drawTape();
   drawBarrier(G.b); drawBarrier(G.p);
   if (!ar3()) { drawStand('b'); drawStand('p'); }   // (in 3D they are models)
@@ -7601,7 +7625,7 @@ const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'climb', 'feed', 'chew', 'gnaw
 function arena3d() {              // fetch the 3D arena, once: the engine, then the models; it takes over as soon as they're ready
   if (A3.want) return; A3.want = true;
   const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = true; s.onload = ok; s.onerror = () => no(new Error('could not load ' + src)); document.head.appendChild(s); });
-  Promise.all([load('js/arena3d.js?v=21'), load('js/arena-models.js?v=5')].concat(MOD.want ? [load('js/arena-assets.js?v=1')] : []))
+  Promise.all([load('js/arena3d.js?v=22'), load('js/arena-models.js?v=5')].concat(MOD.want ? [load('js/arena-assets.js?v=1')] : []))
     .then(() => {
       A3.fl = document.createElement('canvas'); A3.fl.id = 'cv0'; A3.fl.g = A3.fl.getContext('2d'); arena.insertBefore(A3.fl, cv);   // under the models: the chamber and the floor, drawn in 2D
       A3.cv = document.createElement('canvas'); A3.cv.id = 'cv3'; arena.insertBefore(A3.cv, cv); return LFArena3D.start(A3.cv, window.LFArenaModels);
@@ -7644,21 +7668,22 @@ function render3d() {
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, bw, bh);
   g.setTransform(r, 0, 0, r, BM.l * r, BM.t * r);
   const sh = reduce ? 0 : G.shake; TSH.x = sh ? (Math.random() * 2 - 1) * sh : 0; TSH.y = sh ? (Math.random() * 2 - 1) * sh : 0;
-  ctx = g;
-  const CL = clubLights();
-  try { tiltFloor(); floor3d(); } finally { ctx = main; }
-  const fl = A3.fl, q = fl.g;    // under the models (#cv0): the chamber (drawn once for each camera), then the floor laid out as the camera sees it
+  const CL = clubLights(), still = camMode === 'tilt';   // tilted: the room and its floor are one picture (roomPic), drawn once for each camera
+  const fl = A3.fl, q = fl.g;    // under the models (#cv0): that picture, then what lies on the floor (the board layer: only that) laid out as the camera sees it
   if (fl.width !== cv.width || fl.height !== cv.height) { fl.width = cv.width; fl.height = cv.height; }
+  if (still) roomPic(c, r, bw, bh);
+  ctx = g;
+  try { tiltFloor(!still); floor3d(); } finally { ctx = main; }
   q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over';
-  if (camMode === 'tilt') {
-    const key = [cv.width, cv.height, H, c.F].join();
-    if (chamberKey !== key || !chamberCv) {
-      chamberCv = chamberCv || document.createElement('canvas');
-      chamberCv.width = cv.width; chamberCv.height = cv.height;
-      const q2 = chamberCv.getContext('2d'); q2.setTransform(dpr, 0, 0, dpr, 0, 0);
-      chamberScene(q2, c); chamberKey = key;
+  if (still) {
+    let dx = 0, dy = 0;          // a jolt: the room and its floor with it (what lies on the floor and the models shake by TSH too)
+    if (TSH.x || TSH.y) { const a = c.project(C.W / 2, H / 2), b = c.project(C.W / 2 + TSH.x, H / 2 + TSH.y); dx = Math.round((b.x - a.x) * dpr); dy = Math.round((b.y - a.y) * dpr); }
+    q.drawImage(chamberCv, dx, dy);
+    if (dx || dy) {              // (the edges it left bare: the picture where it stood)
+      const w = fl.width, h = fl.height;
+      if (dx > 0) q.drawImage(chamberCv, 0, 0, dx, h, 0, 0, dx, h); else if (dx < 0) q.drawImage(chamberCv, w + dx, 0, -dx, h, w + dx, 0, -dx, h);
+      if (dy > 0) q.drawImage(chamberCv, 0, 0, w, dy, 0, 0, w, dy); else if (dy < 0) q.drawImage(chamberCv, 0, h + dy, w, -dy, 0, h + dy, w, -dy);
     }
-    q.drawImage(chamberCv, 0, 0);
   } else q.clearRect(0, 0, fl.width, fl.height);
   boardOnto(q, c, r, bw);
   const P1 = PERF.on ? performance.now() : 0;
@@ -7667,13 +7692,29 @@ function render3d() {
   document.body.classList.add('a3');
   const P2 = PERF.on ? performance.now() : 0;
   const L = modOn() ? MOD.spec.lighting.key.pos : ARENA.pic.lamp; LAMP.lamp[0] = L[0]; LAMP.lamp[1] = L[1] * H; LAMP.lamp[2] = L[2]; LAMP.board[0] = C.W; LAMP.board[1] = H;
-  LFArena3D.draw({cam: c, px: [cv.width, cv.height], floor: {x: -BM.l, y: -BM.t, w: C.W + BM.l + BM.r, h: H + BM.t + BM.b}, things: T, light: LAMP, mood: CL ? LFClub.mood(CL) : null, club: CL ? LFClub.rig(CL, C.W, H, CLUBPIC.fl) : null, fx: glfx() ? fx3d() : null, blast: glfx() ? boomLight() : null});
+  LFArena3D.draw({cam: c, px: [cv.width, cv.height], floor: {x: -BM.l, y: -BM.t, w: C.W + BM.l + BM.r, h: H + BM.t + BM.b}, things: T, light: LAMP, mood: CL ? LFClub.mood(CL) : null, club: CL ? LFClub.rig(CL, C.W, H, CLUBPIC.fl) : null, fx: glfx() ? fx3d() : null, blast: glfx() ? boomLight() : null, still: true});
   const P3 = PERF.on ? performance.now() : 0;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, cv.width, cv.height);
   if (camMode === 'tilt' && !ARENA.img && !modOn()) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); LFChamber.lights(ctx, c, C.W, performance.now() / 1000); }
   over3d();
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
   if (PERF.on) { const i = PERF.n % 240, P4 = performance.now(); PERF.sg[0][i] = P1 - P0; PERF.sg[1][i] = P2 - P1; PERF.sg[2][i] = P3 - P2; PERF.sg[3][i] = P4 - P3; perfDraw(); }
+}
+function roomPic(c, r, bw, bh) {   // the 3D arena's room round the board and the board's floor, as camera c sees them, into chamberCv: once for each camera, room and floor
+  const key = ['3d', cv.width, cv.height, H, c.F, r, bw, bh, floorV].join();
+  if (chamberKey === key && chamberCv) return;
+  chamberCv = chamberCv || document.createElement('canvas');
+  chamberCv.width = cv.width; chamberCv.height = cv.height;
+  const q = chamberCv.getContext('2d'); q.setTransform(dpr, 0, 0, dpr, 0, 0);
+  chamberScene(q, c);
+  const g = BL.g, main = ctx;    // the bare floor into the board layer, laid a row at a time (the finest: it is drawn once), then the layer cleared for what lies on it
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, bw, bh); g.setTransform(r, 0, 0, r, BM.l * r, BM.t * r);
+  ctx = g;
+  try { baseFloor(false); } finally { ctx = main; }
+  q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over';
+  boardOnto(q, c, r, bw, 0);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, bw, bh); g.setTransform(r, 0, 0, r, BM.l * r, BM.t * r);
+  chamberKey = key;
 }
 function wallLook(w) {            // how a wall's rock stands now: risen, worn, flashing
   const len = w.x2 - w.x1, k = clamp(w.hp / (w.max || 100), 0, 1), eat = wallEat(w), up = wallUp(w.age) * (1 - 0.45 * eat), hh = ridgeH(len), sh = wallShake(w.age);

@@ -18,7 +18,8 @@
 //                                       light: {lamp: [x, y, z up] where the window's light comes from (board units), board: [W, H]},
 //                                       mood: [r, g, b, k] or null: the club's lights, the colour the models are lit toward (k of the way),
 //                                       club: the club's stage lights or null (js/club.js's LFClub.rig: four spotlights, glows, a flash),
-//                                       blast: [x, y, z up, how bright, how far it reaches] or null: a bomb going off, its light on the models round it}
+//                                       blast: [x, y, z up, how bright, how far it reaches] or null: a bomb going off, its light on the models round it,
+//                                       still: true when the camera stands still (a battle): a modular room's still parts are drawn once (SNAP)}
 //   LFArena3D.lightMask(img)          the map of the sunny patches on the board's floor (white in full sun), once for each room
 //   thing: {key (anything, the same object each frame), m: model name, x, y, z, yaw (radians, clockwise seen from above, 0 = facing
 //           up the board), pitch (its front tipped up), roll (leaning to its right), s: scale (board units per model unit) or
@@ -46,7 +47,7 @@ import {
   ClampToEdgeWrapping, NeutralToneMapping, PCFShadowMap, DoubleSide, FrontSide, BackSide, BufferGeometry, BufferAttribute,
   MeshStandardMaterial, MeshPhysicalMaterial, CylinderGeometry, TorusGeometry, Group, BoxGeometry, SphereGeometry, ShaderChunk,
   ShaderMaterial, MeshDepthMaterial, ConeGeometry, Sprite, SpriteMaterial, CustomBlending, AddEquation, OneFactor, ZeroFactor, OneMinusSrcAlphaFactor, OrthographicCamera,
-  WebGLRenderTarget, DepthTexture, DepthFormat, UnsignedIntType, LessEqualCompare
+  WebGLRenderTarget, DepthTexture, DepthFormat, UnsignedIntType, LessEqualCompare, FramebufferTexture, RedFormat, AlwaysDepth, NoBlending
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -94,7 +95,7 @@ function build() {
     sh.fragmentShader = SUNLIT + sh.fragmentShader.replace('opacity * ( 1.0 - getShadowMask() )', 'opacity * (0.8 + 1.1 * uLfK * lfSun(vLfW.xz)) * ( 1.0 - getShadowMask() )');
   };
   shade.material.customProgramCacheKey = () => 'shade|sunlit';
-  scene.add(floor, shade);
+  scene.add(floor, shade, snapMesh());
   hemi = new HemisphereLight(0xf2f7ff, 0x8a8078, 0.72); HEMI0 = hemi.color.clone();   // less flat fill and a stronger sun than the first look: each model's shape reads, its colour stays deep
   scene.add(hemi);
   blastL = new PointLight(0xffb066, 0, 150, 0); scene.add(blastL);   // (decay 0: falling off smoothly to nothing at its reach)
@@ -1366,10 +1367,67 @@ function roomShadows() {              // the room's shadows from where the light
   }
   RS.mat.value.copy(sun.shadow.matrix);
   const was = R.getRenderTarget(), au = R.shadowMap.autoUpdate, lv = ROOM.live.visible;
-  R.shadowMap.autoUpdate = false; ROOM.live.visible = true;
+  R.shadowMap.autoUpdate = false; ROOM.live.visible = true; snapUse(false);
   try { onlyCasters(() => { R.setRenderTarget(rsRT); R.clear(); R.render(scene, sun.shadow.camera); }, true); }
   finally { R.setRenderTarget(was); R.shadowMap.autoUpdate = au; ROOM.live.visible = lv; }
   RS.on.value = 1;
+}
+// The room's still parts as the battle camera sees them, drawn once: their colours (as the screen shows them, toned) and their depth.
+// Each frame lays the two back in one draw (SNAP.mesh), before the models, so a model still stands in front of or behind them as it
+// really is; the parts themselves (a few dozen draws, each lit and shadowed) aren't drawn again. Props that move stay live. What it
+// gives up: the models' shadows on the room's own surfaces (the shade catches them round the playfield's edges instead, as in the
+// painted rooms), and a see-through part (the railing's glass) in front of a model. Drawn again once the camera, the canvas, the light
+// or the room has changed and settled; only for the game's battles (frame.still), never the editor's.
+const SNAP = { tex: null, rt: null, mesh: null, key: new Float64Array(40).fill(NaN), prev: new Float64Array(40).fill(NaN), cur: new Float64Array(40), on: false, n: 0, hid: [], ok: true };
+function snapMesh() {
+  const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));   // one triangle over the whole screen
+  const m = new ShaderMaterial({ uniforms: { uC: { value: null }, uD: { value: null } }, depthTest: true, depthWrite: true, depthFunc: AlwaysDepth, blending: NoBlending, toneMapped: false,
+    vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: 'uniform sampler2D uC; uniform sampler2D uD;\nvoid main() { ivec2 p = ivec2(gl_FragCoord.xy); gl_FragColor = texelFetch(uC, p, 0); gl_FragDepth = texelFetch(uD, p, 0).r; }' });
+  SNAP.mesh = new Mesh(g, m); SNAP.mesh.frustumCulled = false; SNAP.mesh.renderOrder = -1e9; SNAP.mesh.visible = false; SNAP.mesh.name = 'room:still';
+  return SNAP.mesh;
+}
+const snapMoves = o => { for (let p = o; p; p = p.parent) if (p.userData.moves) return true; return false; };
+function snapUse(on) {                // the picture in place of the still parts, or the parts themselves
+  if (SNAP.on === on) return;
+  SNAP.on = on; SNAP.mesh.visible = on;
+  if (on) { SNAP.hid = []; for (const o of ROOM.live.children) if (o.visible && !snapMoves(o)) { o.visible = false; SNAP.hid.push(o); } }
+  else { for (const o of SNAP.hid) o.visible = true; SNAP.hid = []; }
+}
+function snapFrame(still, w, h) {     // each frame: the picture in use when it is still the room as this frame sees it
+  if (!still || !roomOn || !SNAP.ok) return snapUse(false);
+  const k = SNAP.cur, P = sun.position, T = sun.target.position;
+  k.set(eye.projectionMatrix.elements, 0); k.set(eye.matrixWorldInverse.elements, 16);
+  k[32] = w; k[33] = h; k[34] = ROOM.version; k[35] = sun.castShadow ? 1 : 0; k[36] = P.x + 3 * P.y + 7 * P.z; k[37] = T.x + 3 * T.y + 7 * T.z; k[38] = sun.angle; k[39] = R.toneMappingExposure;
+  const same = (a, b) => { for (let i = 0; i < 40; i++) if (!(Math.abs(a[i] - b[i]) < 1e-6)) return false; return true; };
+  if (!same(k, SNAP.key)) {
+    const settled = same(k, SNAP.prev); SNAP.prev.set(k);
+    if (!settled) return snapUse(false);   // (still moving: the parts themselves until it settles)
+    try { snapTake(w, h); SNAP.key.set(k); }
+    catch (e) { SNAP.ok = false; console.warn('[arena] the room is drawn live:', e); return snapUse(false); }
+  }
+  snapUse(true);
+}
+function snapTake(w, h) {
+  if (!SNAP.tex || SNAP.tex.image.width !== w || SNAP.tex.image.height !== h) {
+    if (SNAP.tex) SNAP.tex.dispose(); if (SNAP.rt) SNAP.rt.dispose();
+    SNAP.tex = new FramebufferTexture(w, h);
+    SNAP.rt = new WebGLRenderTarget(w, h, { format: RedFormat, depthTexture: new DepthTexture(w, h, UnsignedIntType) });
+    SNAP.mesh.material.uniforms.uC.value = SNAP.tex; SNAP.mesh.material.uniforms.uD.value = SNAP.rt.depthTexture;
+  }
+  snapUse(false);
+  const was = scene.children.map(c => [c, c.visible]), moving = [], bl = blastL.intensity;
+  for (const c of scene.children) if (c !== ROOM.group && !c.isLight && c !== sun.target) c.visible = false;
+  ROOM.live.traverse(o => { if (o !== ROOM.live && o.visible && o.userData.moves) { moving.push(o); o.visible = false; } });
+  blastL.intensity = 0;
+  try {
+    R.setRenderTarget(null); R.render(scene, eye); R.copyFramebufferToTexture(SNAP.tex);   // (read at once: the frame itself draws over it next)
+    R.setRenderTarget(SNAP.rt); R.render(scene, eye);
+  } finally {
+    R.setRenderTarget(null); blastL.intensity = bl;
+    for (const [c, v] of was) c.visible = v; for (const o of moving) o.visible = true;
+  }
+  SNAP.n++;
 }
 function roomShow(on) {               // a room already built, shown (its light on the scene) or put away (the painted rooms' light back)
   if (!ROOM || !ROOM.spec) return;
@@ -1390,6 +1448,7 @@ function roomBake(o) {                // the playfield's floor (W x H board unit
   if (!roomOn) return null;
   const { W, H } = o, k = o.k || 2, w = Math.max(16, Math.round(W * k)), h = Math.max(16, Math.round(H * k));
   if (Math.abs(ROOM.H - H) > 0.01) ROOM.resize(H);
+  snapUse(false);                     // (all its parts in: the next frame puts its picture back)
   if (o.lamp) LIT.lamp.value.set(o.lamp[0], o.lamp[2], o.lamp[1]);
   LIT.board.value.set(W, H);
   lamp(roomRect(W, H));
@@ -1426,7 +1485,7 @@ function roomBake(o) {                // the playfield's floor (W x H board unit
 function roomInfo() {
   if (!ROOM) return null;
   return { on: roomOn, id: ROOM.spec && ROOM.spec.id, H: ROOM.H, stats: ROOM.stats(), errors: ROOM.errors.slice(), err: roomErr, made: ROOM.made.map(m => m.kind + ':' + (m.obj.name || '')),
-    shadows: { baked: rsCast.length, live: (() => { let n = 0; ROOM.live.traverse(o => { if (o.isMesh && o.castShadow) n++; }); return n; })(), map: RS.on.value === 1 },
+    shadows: { baked: rsCast.length, live: (() => { let n = 0; ROOM.live.traverse(o => { if (o.isMesh && o.castShadow) n++; }); return n; })(), map: RS.on.value === 1 }, still: { on: SNAP.on, drawn: SNAP.n, live: ROOM.live.children.filter(o => o.visible).length },
     light: roomOn ? { sun: +sun.intensity.toFixed(2), hemi: +hemi.intensity.toFixed(2), exposure: R.toneMappingExposure, sunK: LIT.k.value } : null };
 }
 
@@ -1451,6 +1510,8 @@ function draw(f) {
   floor.scale.set(fl.w, fl.h, 1); floor.position.set(fl.x + fl.w / 2, 0, fl.y + fl.h / 2);
   shade.scale.set(fl.w, fl.h, 1); shade.position.set(fl.x + fl.w / 2, 0.05, fl.y + fl.h / 2);
   if (roomOn) { const t = lastDraw / 1000, dt = roomT ? Math.min(0.1, t - roomT) : 0; roomT = t; ROOM.update(t, dt, h / 2); roomShadows(); }
+  if (roomOn) snapFrame(f.still, w, h); else snapUse(false);
+  if (SNAP.on) { const b = f.floor; shade.scale.set(b.w, b.h, 1); shade.position.set(b.x + b.w / 2, 0.05, b.y + b.h / 2); }   // (the models' shadows round the playfield's edges: the room's own surfaces no longer catch them)
   const stamp = (live.stamp = (live.stamp || 0) + 1);
   for (const t of f.things) {
     let I = live.get(t.key);
@@ -1511,4 +1572,5 @@ function info() {
 window.LFArena3D = { start, draw, project, info, size, tip, has, lightMask, parts, cannonParts: CANNON_PARTS, figure, fx: true,
   room: { set: roomSet, show: roomShow, clear: roomClear, bake: roomBake, info: roomInfo, get on() { return roomOn; }, get built() { return !!(ROOM && ROOM.spec); }, get dbg() { return { ROOM, scene, hemi, sun, R, LIT }; } }, get ready() { return ready; }, get error() { return err; },
   get sunK() { return LIT.k.value; }, set sunK(k) { LIT.k.value = k; },   // how much the sunny patches brighten what's in them (0: not at all; the tests turn it off)
-  set shadows(on) { if (sun) sun.castShadow = !!on; }, get shadows() { return !!(sun && sun.castShadow); } };   // shadows: off only to test them
+  set shadows(on) { if (sun) sun.castShadow = !!on; }, get shadows() { return !!(sun && sun.castShadow); },   // shadows: off only to test them
+  set still(on) { SNAP.ok = !!on; }, get still() { return SNAP.ok; } };   // still: a modular room's still parts drawn once (off: drawn every frame, to compare)

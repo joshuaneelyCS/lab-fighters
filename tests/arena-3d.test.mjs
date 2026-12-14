@@ -133,6 +133,18 @@ async function open(query = '', viewport = { width: 440, height: 876 }) {
   check('the floor is drawn on its own 2D canvas under the 3D one, the same size, and the 3D floor has no picture to upload', r.under && !r.floorPic && r.size[0] === r.size[2] && r.size[1] === r.size[3], r);
   check('...and it shows the board: a light tile, as the floor is drawn', r.px[3] === 255 && r.px[0] > 170 && r.px[1] > 170 && r.px[2] > 170, r.px);
   check('the floor is the owner\'s painted arena: its green splash is in the far left corner', r.pic && r.splash[1] > r.splash[0] + 25 && r.splash[1] > r.splash[2] + 25, { pic: r.pic, splash: r.splash });
+  const fp = await E(() => {       // the room and its bare floor: one picture, made once for the camera; each frame lays it, then what lies on the floor
+    const g = document.getElementById('cv0').getContext('2d'), d0 = g.drawImage, seen = [];
+    g.drawImage = function (...a) { seen[seen.length - 1].push(a[0]); return d0.apply(this, a); };
+    const frame = () => { seen.push([]); LF.pixels(0, 0, 1, 1); return seen[seen.length - 1]; };
+    frame(); const pic = frame()[0], pg = pic.getContext('2d'), ops = ['drawImage', 'fillRect', 'fill', 'stroke', 'putImageData', 'clearRect'];
+    let into = 0; ops.forEach(k => { const f = pg[k]; pg[k] = function (...x) { into++; return f.apply(this, x); }; });
+    for (let k = 0; k < 4; k++) frame();
+    ops.forEach(k => delete pg[k]); delete g.drawImage;
+    const b = seen[seen.length - 1];
+    return { whole: pic.width === g.canvas.width && pic.height === g.canvas.height, laid: b[0] === pic, into, strips: b.filter(x => x !== pic).length };
+  });
+  check('the room and its bare floor are one picture, made once for the camera: each frame lays it, then what lies on the floor in a few strips', fp.whole && fp.laid && fp.into === 0 && fp.strips > 20 && fp.strips < 300, fp);
   const pf = await E(async () => { await new Promise(ok => { let n = 0; const f = () => ++n < 30 ? requestAnimationFrame(f) : ok(); requestAnimationFrame(f); }); return LF.perf.sum(); });
   check('the frame timer counts frames and times each stage of the 3D frame (floor, things, 3D, overlay)', pf.frames >= 20 && pf.fps > 0 && ['floor', 'things', 'gl', 'over'].every(k => pf.stages[k] && pf.stages[k].avg >= 0), { frames: pf.frames, fps: pf.fps, stages: pf.stages });
   await E(() => LF.perf.set(false));

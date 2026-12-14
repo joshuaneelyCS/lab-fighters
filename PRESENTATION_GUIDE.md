@@ -24,13 +24,13 @@ it never loses anything.
 2. `.px-3d`: both robots on one WebGL canvas. Each is masked to its own panel and has its own camera, rim light, key light and brightness.
 3. `.px-div`: the jagged black divider, drawn for the screen's size. Its middle is exactly where the two panels meet.
 4. `.px-fg`: the foreground comic effects (impact strokes, the freeze-frame's halftone splash and ink frame).
-5. `.who`: each player's details. Then `.px-word` (VICTORY / DEFEAT / DRAW), `.px-vs` (the VS badge), `.px-flash`, and `.px-trans` (the ink wipe with the logo into the arena).
+5. `.who`: each player's name (`LFPresent.nameTag`, sized to its length) and rating. Then `.px-word` (VICTORY / DEFEAT / DRAW), `.px-vs` (the VS badge), `.px-flash`, and `.px-trans` (the ink wipe with the logo into the arena).
 
 **The versus screen.**
 
 - **Phase A (0–1.2 s):** each panel races in from its side, a streaked dark gap between them. Each camera starts on the visor and snaps back into the entrance pose.
 - **Phase B (1.18 s):** the panels slam shut with a spring, the divider slashes across, impact strokes fly out, the screen shakes. VS punches in with a flash at 1.26 s.
-- **Phase C (1.42 s on):** each player's details slide in: name, rating (with AI / LIVE), title, level and health, then their constructs one by one.
+- **Phase C (1.42 s on):** each player's name slides in, in the game's graffiti lettering (Knewave, outlined, with a drop in their card's colour), and their rating under it (the opponent's marked AI or LIVE). Nothing else: no icons, levels or constructs.
 - **Into the arena:** the picture holds until 0.42 s before the end (`LF_CONFIG.matchmaking.versus`, 4.4 s), then the ink wipe and logo cut to the arena.
 
 **The victory / defeat screen.**
@@ -60,12 +60,13 @@ change is needed.
 A card is one entry in `js/present-cards.js`. Nothing else changes:
 
 ```js
-add({id: 'volcano', name: 'Volcano Lab',
+add({id: 'volcano', name: 'Volcano Lab', short: 'Volcano',
   pal: {base: '#e8431a', deep: '#2a0702', hi: '#ffd9a0', tone: '#ff5a1a', ink: '#140301', glow: '#ffb02e', rim: [1, 0.5, 0.2]},
   art: {src: 'media/present/cards/volcano.webp', crop: [0, 0, 1, 1], color: 0, light: 0.6},
   paint: ['hazard'], fx: ['embers', 'sparks'], lines: 0.7, halftone: {ink: 0.5, light: 0.35}});
 ```
 
+- **`name`, `short`:** its full name, and the one word on its tile in the profile's picker.
 - **`pal`:** the panel's colours.
   - `base`: the panel's own colour. `deep`: its shadows. `hi`: its light.
   - `tone`: what the artwork is recoloured to.
@@ -123,7 +124,6 @@ backgrounds plug in with no code change (`art.src`). Each of the others replaces
 | 9 | **Speed / focus lines**: white radial lines with a clear middle | 1024 × 1024 PNG | Transparent | Behind each robot, tinted by screen blending. Replaces `LFCards.lines`. |
 | 10 | **Halftone tile**: black dots | 256 × 256 PNG, tileable | Transparent | Over each backdrop. Replaces the code-drawn dots in `LFCards.paint`. |
 | 11 | **Foreground pieces** per card (optional): flasks, pipes, debris along a panel's bottom edge | 1290 × 500 PNG | Transparent | Over the robot, at the bottom of its panel. Needs a new layer above `.px-3d` with the panel's clip-path. |
-| 12 | **Player titles' badges** (optional): a small emblem per element or rank | 128 × 128 PNG | Transparent | Before the title line. |
 
 ### Sound
 
@@ -147,6 +147,7 @@ line each, or `LFPresent.sound(name, fn)`.
 
 ## 5. Previewing without a match
 
+- **Players: the profile.** Under the robot, **Title Card** (nine painted tiles) and **Entrance** (Point, Guard, Come on, Flex). The robot stands on the chosen card and acts out the chosen entrance. **VS** in the robot's corner plays the versus screen over the profile, against a made-up opponent; a tap ends it and nothing starts. All cards are open to everyone for now.
 - **The DEV sheet** (`?dev=1` in the address, or served from this computer), section "Match presentation":
   - Pick each player's card and entrance, the winner's victory and the loser's defeat, and the speed (1×, ½×, ¼×, ⅒×). "own" keeps the player's own choice.
   - Then press Versus intro, Victory, Defeat, Draw or Left early. Nothing is saved.
@@ -165,5 +166,5 @@ line each, or `LFPresent.sound(name, fn)`.
 - **The BAD CHEMISTRY logo** appears in the cut to the arena, not at the top of the versus screen. The top corners hold the players' details.
 - **The robots use the game's own renderer.** That means rim light, a key light and dimming, but no ink outline on the robots (the arena look keeps outlines off) and no cast shadows. The concept's hero-on-a-rock staging needs a prop model under the winner.
 - **The defeats are keyframed poses** (kneel, slump, "Why?!"), not motion capture. With the robot's short legs, the kneel reads as a deep crouch with a fist to the floor.
-- **Players can't pick a Title Card yet.** It is saved with the profile and works end to end (the DEV sheet previews any card), but there is no picker on the profile and no way to earn cards yet.
+- **Every card is open to everyone.** Players pick theirs on the profile, but there is no way to earn or unlock cards yet.
 - **Online opponents show their own card** only once the server is redeployed. Until then they show the defaults.
