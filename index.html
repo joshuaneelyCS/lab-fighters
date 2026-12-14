@@ -689,6 +689,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/level.css?v=2">
 <link rel="stylesheet" href="css/playtest.css?v=1">
 <link rel="stylesheet" href="css/social.css?v=1">
+<link rel="stylesheet" href="css/customize.css?v=1">
 <link rel="stylesheet" href="css/look.css?v=1">
 <link rel="stylesheet" href="css/avatar.css?v=3">
 <link rel="stylesheet" href="css/aux.css?v=1">
@@ -1386,7 +1387,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=3"></script>
+<script src="js/config.js?v=4"></script>
 <script src="js/spray.js?v=1"></script>
 <script>(function () {   // on a computer, the game is shown at the size of an iPhone 17 Pro Max (phone.html), as it plays on the phone; ?frame=0 opts out
   if (window.LF_APP || window.top !== window || navigator.webdriver || /[?&]frame=0/.test(location.search)) return;
@@ -1396,7 +1397,8 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/core/labs.js?v=1"></script>
 <script src="js/core/level.js?v=1"></script>
 <script src="js/core/rating.js?v=1"></script>
-<script src="js/core/save.js?v=3"></script>
+<script src="js/core/cosmetics.js?v=1"></script>
+<script src="js/core/save.js?v=4"></script>
 <script src="js/core/inventory.js?v=1"></script>
 <script src="js/core/milestones.js?v=1"></script>
 <script src="js/core/rewards.js?v=1"></script>
@@ -1414,7 +1416,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/present.js?v=3"></script>
 <script src="js/ui/common.js?v=1"></script>
 <script src="js/ui/level.js?v=1"></script>
-<script src="js/ui/hub.js?v=2"></script>
+<script src="js/ui/hub.js?v=3"></script>
 <script src="js/ui/mystic.js?v=1"></script>
 <script src="js/ui/launch.js?v=2"></script>
 <script src="js/ui/match.js?v=5"></script>
@@ -1427,7 +1429,9 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/ui/dev.js?v=3"></script>
 <script src="js/music.js?v=1" async onload="window.dispatchEvent(new Event('lf-music'))"></script>
 <script src="js/camera.js?v=1"></script>
-<script src="js/arena-kit.js?v=1"></script>
+<script src="js/arena-kit.js?v=2"></script>
+<script src="js/core/mylab.js?v=1"></script>
+<script src="js/ui/customize.js?v=1"></script>
 <script src="js/club.js?v=2"></script>
 <script src="js/ui/chamber.js?v=1"></script>
 <script src="js/ui/playtest.js?v=1"></script>
@@ -7579,11 +7583,11 @@ const A3 = {want: false, on: false, cv: null, fl: null, err: null, lit: null};  
 // one (the modular arena off) duels in the painted club, as before.
 // The playfield's floor is drawn once by the 3D arena into a picture (LFArenaKit's floor material, markings and decals, lit by
 // the arena's light) and laid under the models in 2D like the painted floor was; the rest of the room stands in the 3D scene.
-const MOD = {want: LFArenaKit.enabled(), built: false, cfg: null, spec: null, err: null, floor: null, floorKey: '', busy: null, again: false, at: null, away: null};   // at: 'home' | 'away' (what is built); away: {k, cfg}, the host's arena while you're its guest
+const MOD = {want: LFArenaKit.enabled(), built: false, cfg: null, spec: null, err: null, floor: null, floorKey: '', busy: null, again: false, at: null, away: null, hold: false};   // at: 'home' | 'away' (what is built); away: {k, cfg}, the host's arena while you're its guest
 const loadJs = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = true; s.onload = ok; s.onerror = () => no(new Error('could not load ' + src)); document.head.appendChild(s); });
 const modOn = () => MOD.built && ar3() && !!window.LFArena3D && LFArena3D.room.on;   // the board is in the modular arena now
 function modShow() {               // the built room shown in the lab, put away anywhere else (its light with it)
-  if (!MOD.built || !window.LFArena3D || !LFArena3D.room) return;
+  if (MOD.hold || !MOD.built || !window.LFArena3D || !LFArena3D.room) return;   // (hold: the Customize Lab screen has the room)
   const want = ARENA === ROOMS.lab;
   if (LFArena3D.room.on !== want) { LFArena3D.room.show(want); A3.lit = null; MOD.floorKey = ''; }
 }
@@ -7593,6 +7597,7 @@ const duelHere = () => modHere() && (net.role === 'guest' ? MOD.at === 'away' &&
 function modStart() {              // into the arena this phone should be in now (your home arena, or the host's while you're its guest; none: painted)
   MOD.again = true;                // (asked again while one is building: that one first, then this)
   if (MOD.busy) return MOD.busy;
+  if (MOD.hold) return Promise.resolve(MOD);   // (the Customize Lab screen has the room: built again as it closes)
   const p = MOD.busy = Promise.resolve().then(async () => {   // (after MOD.busy is set, even when there's nothing to wait for)
     while (MOD.again && A3.on) {
       MOD.again = false;
@@ -7634,7 +7639,7 @@ const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'climb', 'feed', 'chew', 'gnaw
 function arena3d() {              // fetch the 3D arena, once: the engine, then the models; it takes over as soon as they're ready
   if (A3.want) return; A3.want = true;
   const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = true; s.onload = ok; s.onerror = () => no(new Error('could not load ' + src)); document.head.appendChild(s); });
-  Promise.all([load('js/arena3d.js?v=23'), load('js/arena-models.js?v=5')].concat(MOD.want ? [load('js/arena-assets.js?v=1')] : []))
+  Promise.all([load('js/arena3d.js?v=24'), load('js/arena-models.js?v=5')].concat(MOD.want ? [load('js/arena-assets.js?v=1')] : []))
     .then(() => {
       A3.fl = document.createElement('canvas'); A3.fl.id = 'cv0'; A3.fl.g = A3.fl.getContext('2d'); arena.insertBefore(A3.fl, cv);   // under the models: the chamber and the floor, drawn in 2D
       A3.cv = document.createElement('canvas'); A3.cv.id = 'cv3'; arena.insertBefore(A3.cv, cv); return LFArena3D.start(A3.cv, window.LFArenaModels);
@@ -8168,7 +8173,7 @@ function robots3d(T) {             // each platform, and the robot on it (once t
   const on = robotOn(), now = performance.now() / 1000;
   for (const s of ['b', 'p']) {
     const y = standY(s), R = ROBOT[s], fl = clamp(1 - (now - R.hit) / 0.35, 0, 1) * R.big;
-    T.push({key: STANDKEY[s], m: 'dais', x: C.W / 2, y, s: STAND.pr / 20, col: rgb01(SIDE[s].main), flash: fl});
+    T.push({key: STANDKEY[s], m: 'dais', x: C.W / 2, y, s: STAND.pr / 20, col: rgb01(SIDE[s].main), flash: fl, fin: modOn() && MOD.spec ? MOD.spec.platform : null});   // fin: its finish (your lab's platform)
     if (SB && s === 'b') { if (window.LFArena3D && LFArena3D.has('dummy')) T.push(dummyThing(y, now)); continue; }   // the Sandbox: a test dummy (its platform empty until it's in)
     if (!on) continue;
     const L = robotLook(s), P = robotPaint(s);
@@ -8229,7 +8234,7 @@ const CROWD = [{x: 50, y: -0.118, s: 1.06, yaw: Math.PI - 0.25, suit: 'red', vis
   {x: 136, y: -0.121, s: 1.02, yaw: Math.PI + 0.05, suit: 'yellow', vis: '#7dff3a'}, {x: 180, y: -0.096, s: 1.08, yaw: Math.PI, suit: 'frost', vis: '#ffb13c'},
   {x: 224, y: -0.12, s: 1.04, yaw: Math.PI + 0.12, suit: 'quantum', vis: '#36e0ff'}, {x: 262, y: -0.094, s: 1.1, yaw: Math.PI + 0.22, suit: 'green', vis: '#ff3c6e'}];
 const CROWDKEY = CROWD.map(() => ({}));
-function dj3d(T) {                 // he plays whatever is on (auxBeat): the booth's records and lights, the speakers' cones, his moves, all on the music
+function dj3d(T, fin) {                 // he plays whatever is on (auxBeat): the booth's records and lights, the speakers' cones, his moves, all on the music
   if (!ARENA.img || !LFArena3D.has('djdesk') || PT.on) return;   // (not in the camera playtest's drills)
   const club = ARENA === ROOMS.club, D = club ? DJ.club : DJ.lab, s = D.s, B = auxBeat();
   const front = club ? D.front * H : D.front, dy = front - 6.35 * s, by = dy - 12.85 * s;
@@ -8244,11 +8249,12 @@ function dj3d(T) {                 // he plays whatever is on (auxBeat): the boo
       T.push({key: CROWDKEY[i], m: 'bot', x: c.x, y: c.y * H, yaw: c.yaw, s: c.s, bones: LFAvatar.bones(q), glow: q.glow, tint: crowdVis(c), suit: LFAvatar.suit(c.suit), rim: B.col.map(v => v * 0.45)});
     });
   }
-  T.push({key: DJKEY.desk, m: 'djdesk', x: D.x, y: dy, yaw: D.yaw, s, sec: B.sec, b: B.since, k: B.k, e: B.e, sc, col: B.col, wing: D.wing});
+  const top = fin || (modOn() && MOD.spec ? MOD.spec.top : null);   // the finishes of your lab's booth and speakers (Customize Lab)
+  T.push({key: DJKEY.desk, m: 'djdesk', x: D.x, y: dy, yaw: D.yaw, s, sec: B.sec, b: B.since, k: B.k, e: B.e, sc, col: B.col, wing: D.wing, fin: top ? top.dj : null});
   if (!club && LFArena3D.has('speaker')) {
     const back = (290 - ARENAPIC.fl[1]) / ARENAPIC.fl[3] * H;   // back: the foot of the glass wall in the painting
-    T.push({key: DJKEY.spL, m: 'speaker', x: 42, y: back - 2 - 8 * 1.2, yaw: Math.PI + 0.25, s: 1.2, k: B.k, col: B.col});
-    T.push({key: DJKEY.spR, m: 'speaker', x: 92, y: back - 2 - 8 * 0.85, yaw: Math.PI + 0.1, s: 0.85, k: B.k, col: B.col});
+    T.push({key: DJKEY.spL, m: 'speaker', x: 42, y: back - 2 - 8 * 1.2, yaw: Math.PI + 0.25, s: 1.2, k: B.k, col: B.col, fin: top ? top.speakers : null});
+    T.push({key: DJKEY.spR, m: 'speaker', x: 92, y: back - 2 - 8 * 0.85, yaw: Math.PI + 0.1, s: 0.85, k: B.k, col: B.col, fin: top ? top.speakers : null});
   }
 }
 const crowdVis = c => c.rgb || (c.rgb = LFAvatar.rgb(c.vis));
@@ -10977,6 +10983,30 @@ const HOST = {
   get scr() { return scr; }, get name() { return myName; }, setName(n) { myName = String(n || '').slice(0, 16); save(); }, get muted() { return muted; }, setMuted,
   devPick: () => LFUI.dev ? LFUI.dev.pick() : {},
   perf: {get on() { return PERF.on; }, set: perfSet, sum: perfSum},   // frame times (js/ui/dev.js)
+  lab: {                           // the Customize Lab screen (js/ui/customize.js): the 3D arena it borrows, this phone's board and battle camera
+    async ready() {                // the 3D arena and the asset pack loaded (true), or no 3D here (false)
+      arena3d();
+      if (!window.LFArenaAssets) await loadJs('js/arena-assets.js?v=1');
+      const t0 = performance.now();
+      while (!(A3.on && window.LFArena3D && LFArena3D.lab)) { if (A3.err || performance.now() - t0 > 25000) return false; await new Promise(r => setTimeout(r, 50)); }
+      try { await (MOD.busy || null); } catch (e) {}
+      return true;
+    },
+    get W() { return C.W; }, get H() { return H; }, get cam() { return cam; }, get dpr() { return dpr; },
+    things(spec) {                 // the platforms and the robots on them, and the DJ at the far end, in a lab's finishes (spec: LFArenaKit.resolve's)
+      const T = [], was = ARENA; robots3d(T);
+      if (ROOMS.lab.img) { ARENA = ROOMS.lab; try { dj3d(T, spec ? spec.top : null); } finally { ARENA = was; } }   // (where a battle in the lab has him)
+      for (const t of T) if (t.m === 'dais') t.fin = spec ? spec.platform : null;
+      return T;
+    },
+    hold(on) { MOD.hold = !!on; },   // while it's open the room is its own (the battle's waits)
+    done() {                       // closed: the battle's room as it should be (your saved lab, or the painted one)
+      MOD.want = LFArenaKit.enabled(); MOD.floorKey = ''; A3.lit = null; chamberKey = '';
+      if (!A3.on) return;
+      if (MOD.want || MOD.away) modStart(); else modClear();
+    },
+    battle() { if (!LF_CONFIG.lab || LF_CONFIG.lab.inBattle !== false) LFArenaKit.setEnabled(true); }   // saved: your lab is where you fight (DEV → Arena turns it off)
+  },
   arena: {                         // the modular arena (js/ui/dev.js): on or off, which arena, how fine
     get on() { return MOD.want; }, get info() { return {built: MOD.built, on: modOn(), err: MOD.err, cfg: MOD.cfg}; },
     set(on) { LFArenaKit.setEnabled(on); if (!on) return modOff(); MOD.want = true; return A3.on ? modStart() : arena3d(); },
@@ -11004,6 +11034,7 @@ const HOST = {
 function start(data) {
   if (data && data.rec) rec = data.rec;
   if (data && typeof data.muted === 'boolean') muted = data.muted;
+  LFCosmetics.bind({get: () => LFSave.pro ? (LFSave.pro.cosmetics = LFSave.pro.cosmetics || {v: 1, own: {}}) : null, save: () => LFSave.persist()});   // lab items you own live in the save (js/core/cosmetics.js)
   LFProgress.init(HOST); LFUI.init(HOST);
   fit(); reset();
   window.claude?.hot?.snapshot?.(() => ({rec, muted}));
