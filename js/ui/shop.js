@@ -4,11 +4,8 @@
 LFUI.add('shop', (() => {
   const U = LFUI;
   let el = null;
-  const caseSrc = () => (U.H ? U.H.caseIcon() : '');
-  const caseImg = (tier, cls = '', style = '') => {
-    const f = U.caseFilter(tier);
-    return `<img class="${cls}" src="${caseSrc()}" alt="" draggable="false" style="filter:${f === 'none' ? '' : f} drop-shadow(0 8px 9px #0a1d2799);${style}">`;
-  };
+  const caseImg = (tier, cls = '', style = '') =>    // each tier its own case: the briefcase, the toolbox, the crate
+    `<img class="${cls}" src="${U.H ? U.H.caseIcon(tier) : ''}" alt="" draggable="false" style="filter:drop-shadow(0 8px 9px #0a1d2799);${style}">`;
   const plural = (n, s) => `${n} ${s}${n === 1 ? '' : 's'}`;
 
   function init() {
