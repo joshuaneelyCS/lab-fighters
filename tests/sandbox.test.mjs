@@ -74,19 +74,19 @@ for (const query of ['', '?a3']) {
 
   // ---------- 1. the tab goes straight into a ready arena ----------
   await tap(t, '.nv[data-go="build"]'); await sleep(400);
-  const CAN = () => t.E(async () => {   // the Sandbox tab's spray can: the still, or the spin and its ring
-    const d = s => getComputedStyle(document.querySelector(s)).display, an = document.getAnimations().filter(a => /^can(Spin|Orbit)$/.test(a.animationName));
+  const CAN = () => t.E(async () => {   // the Sandbox tab's spray can: the still, or the spin
+    const d = s => getComputedStyle(document.querySelector(s)).display, an = document.getAnimations().filter(a => /^can/.test(a.animationName));
     const img = document.querySelector('#n-sandbox image'), vb = document.getElementById('n-sandbox').viewBox.baseVal, cs = getComputedStyle(document.documentElement);
     const sheet = getComputedStyle(document.querySelector('.nvcs'), '::before').backgroundImage, one = new Image(); one.src = img.getAttribute('href');
     const ok = await one.decode().then(() => one.naturalWidth > 100, () => false);
     const [fw, fh] = cs.getPropertyValue('--can-ar').split('/').map(Number);
-    return { still: d('.nv[data-go="sandbox"] .nvst'), spin: d('.nvcan'), anims: an.map(a => a.animationName + ':' + a.playState).sort(), n: +cs.getPropertyValue('--can-n'), sheet: /^url\("?data:image\/webp;base64,/.test(sheet), stillOk: ok, ar: [+(vb.width / vb.height).toFixed(3), +(fw / fh).toFixed(3)] };
+    return { rings: document.querySelectorAll('.nvcan svg, .nvcan ellipse').length, still: d('.nv[data-go="sandbox"] .nvst'), spin: d('.nvcan'), anims: an.map(a => a.animationName + ':' + a.playState).sort(), n: +cs.getPropertyValue('--can-n'), sheet: /^url\("?data:image\/webp;base64,/.test(sheet), stillOk: ok, ar: [+(vb.width / vb.height).toFixed(3), +(fw / fh).toFixed(3)] };
   });
   let c = await CAN();
   check(`${mode}: the Sandbox tab, shut: the spray can still, at rest (no spin)`, c.still !== 'none' && c.spin === 'none' && c.stillOk && !c.anims.some(a => /running/.test(a)), c);
   await tap(t, '.nv[data-go="sandbox"]'); await sleep(500);
   c = await CAN();
-  check(`${mode}: open, it spins (${c.n} frames, a full turn) inside its ring, with the orbiting spark; the still and the spin framed alike`, c.still === 'none' && c.spin === 'block' && c.n === 32 && c.sheet && c.anims.join() === 'canOrbit:running,canOrbit:running,canOrbit:running,canOrbit:running,canSpin:running' && Math.abs(c.ar[0] - c.ar[1]) < 0.01, c);
+  check(`${mode}: open, it turns, still leaning, round an upright line (${c.n} frames, a full turn), with no ring; the still and the spin framed alike`, c.still === 'none' && c.spin === 'block' && c.n === 40 && c.sheet && c.anims.join() === 'canSpin:running' && c.rings === 0 && Math.abs(c.ar[0] - c.ar[1]) < 0.01, c);
   let s = await S(t);
   check(`${mode}: the Sandbox tab goes straight into its arena, no cards to pick`, s.scr === 'arena' && !!s.sb, s);
   check(`${mode}: the bottom bar stays, the Sandbox lit, your cooldown slots just over it`, s.nav && s.lit === 'sandbox' && s.slotsOverBar, s);

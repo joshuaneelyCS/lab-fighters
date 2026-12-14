@@ -3,14 +3,15 @@
 #   Blender -b --factory-startup --disable-autoexec --python tools/blender/spray_can.py -- <spray-can.blend> <out dir> [preview]
 #
 # Runs in the background (no window). The can stands along Z in the file, its nozzle and paint drip facing -Y. It is posed
-# like the owner's spray-can picture that the tab showed before: turned so the nozzle points to the right, its top tipped
-# toward you so the cap shows, and leaning right. The open tab spins it about its own (leaning) axis, a full turn, since the
-# can isn't the same all round. The silver reflects a bright sky over a dark floor, and two neon rims (cyan on the left,
-# pink on the right) light its edges as in the picture. Every picture shares one framing, so the still and the spin's first
-# frame line up exactly. Writes:
+# like the owner's spray-can picture that the tab showed before: turned so the nozzle points to the right, leaning right,
+# and seen from a little above so the cap shows. The open tab turns it, still leaning, round an upright line (the owner:
+# "if you drew a line straight down... rotating at an angle"), like a can on a turntable: its top swings round toward you,
+# to the left, away and back. The silver reflects a bright sky over a dark floor, and two neon rims (cyan on the left, pink
+# on the right) light its edges as in the picture; they stay put as it turns. Every picture shares one framing, so the still
+# and the spin's first frame line up exactly. Writes:
 #   can.webp       the can at rest, on a transparent background
 #   can_spin.webp  N frames in one row, a full turn starting from the resting pose
-#   meta.json      the picture sizes, and where the can's middle is in them (for the ring the open tab draws round it)
+#   meta.json      the picture sizes
 import bpy, sys, math, json, os
 import numpy as np
 from mathutils import Vector, Matrix
@@ -20,10 +21,10 @@ SRC, OUT = argv[0], argv[1]
 PREVIEW = len(argv) > 2 and argv[2] == "preview"
 os.makedirs(OUT, exist_ok=True)
 
-N = int(os.environ.get('SC_N', 32))                  # spin frames over a full turn
-HEAD = float(os.environ.get('SC_HEAD', 32))          # the resting turn about the can's axis: the nozzle to the right, degrees
-PITCH = float(os.environ.get('SC_PITCH', 16))        # its top tipped toward you, degrees
-ROLL = float(os.environ.get('SC_ROLL', 25))          # leaning right, degrees
+N = int(os.environ.get('SC_N', 40))                  # spin frames over a full turn
+HEAD = float(os.environ.get('SC_HEAD', 32))          # the turn about the can's own axis: the nozzle to the right, degrees
+ELEV = float(os.environ.get('SC_ELEV', 16))          # the camera a little above, degrees
+LEAN = float(os.environ.get('SC_LEAN', 25))          # leaning right, degrees
 PXU_S = float(os.environ.get('SC_PXU', 130))         # resting picture: pixels per model unit (the can is 1.9 units tall)
 PXU_N = float(os.environ.get('SC_PXU_SPIN', 60))     # spin frames
 
@@ -43,9 +44,10 @@ def empty(name, parent=None):
     e = bpy.data.objects.new(name, None); bpy.context.scene.collection.objects.link(e); e.rotation_mode = 'XYZ'
     if parent: e.parent = parent
     return e
-roll = empty("Roll"); pitch = empty("Pitch", roll); spin = empty("Spin", pitch); ob.parent = spin
-roll.rotation_euler = (0, math.radians(ROLL), 0)     # about the view axis: the top to the right
-pitch.rotation_euler = (math.radians(PITCH), 0, 0)   # about X: the top toward the camera (at -Y)
+turn = empty("Turn"); lean = empty("Lean", turn); head = empty("Head", lean); ob.parent = head
+head.rotation_euler = (0, 0, math.radians(HEAD))     # about its own axis: the nozzle to the right
+lean.rotation_euler = (0, math.radians(LEAN), 0)     # about the axis toward the camera (at -Y): the top to the right
+# turn: about the upright Z, the whole leaning can
 
 # the material: Meshy's paint, the silver a little more polished so it catches the sky
 mat = ob.material_slots[0].material
@@ -104,34 +106,36 @@ light("Pink", 1.2, 560 * RIM, (3.6, 0.9, 0.2), (1.0, 0.18, 0.75), sy=4.0)
 
 cam_d = bpy.data.cameras.new("cam"); cam_d.type = 'ORTHO'; cam_d.clip_end = 100
 cam = bpy.data.objects.new("cam", cam_d); sc.collection.objects.link(cam); sc.camera = cam
-cam.location = (0, -30, 0)
-cam.rotation_euler = Vector((0, 1, 0)).to_track_quat('-Z', 'Z').to_euler()
+el = math.radians(ELEV)
+dirv = Vector((0, -math.cos(el), math.sin(el)))      # from the can toward the camera
+right, up = Vector((1, 0, 0)), Vector((0, math.sin(el), math.cos(el)))
+cam.rotation_euler = (-dirv).to_track_quat('-Z', 'Y').to_euler()
 sub = co[::7]
 
 def project(turns):                                  # picture coordinates (x right, y up, model units) at these turns
-    R = np.array(roll.matrix_basis.to_3x3(), np.float32) @ np.array(pitch.matrix_basis.to_3x3(), np.float32)
+    L = np.array(lean.matrix_basis.to_3x3(), np.float32) @ np.array(head.matrix_basis.to_3x3(), np.float32)
     xs, ys = [], []
     for a in np.radians(turns):
         c_, s_ = math.cos(a), math.sin(a)
-        p = sub @ np.array([[c_, s_, 0], [-s_, c_, 0], [0, 0, 1]], np.float32) @ R.T
-        xs.append(p[:, 0]); ys.append(p[:, 2])
+        p = sub @ (np.array([[c_, -s_, 0], [s_, c_, 0], [0, 0, 1]], np.float32) @ L).T
+        xs.append(p @ np.array(right, np.float32)); ys.append(p @ np.array(up, np.float32))
     return np.concatenate(xs), np.concatenate(ys)
 
-xs, ys = project([HEAD + 360 * i / 24 for i in range(24)])
+xs, ys = project([-360 * i / 36 for i in range(36)])
 CX, CY = float(xs.min() + xs.max()) / 2, float(ys.min() + ys.max()) / 2   # one framing for every picture: the box round all turns
 HX, HY = float(xs.max() - xs.min()) / 2 * 1.04, float(ys.max() - ys.min()) / 2 * 1.04
 
 def frame(pxu):
     W, H = int(math.ceil(HX * pxu)) * 2, int(math.ceil(HY * pxu)) * 2
     cam_d.ortho_scale = max(W, H) / pxu
-    cam.location = (CX, -30, CY)
+    cam.location = dirv * 30 + right * CX + up * CY
     sc.render.resolution_x, sc.render.resolution_y = W, H
     return W, H
 
 def render(turns, name):
     paths = []
     for i, h in enumerate(turns):
-        spin.rotation_euler = (0, 0, math.radians(h))
+        turn.rotation_euler = (0, 0, math.radians(h))
         bpy.context.view_layer.update()
         p = os.path.join(OUT, f"_f{i}.png"); paths.append(p)
         sc.render.filepath = p
@@ -149,11 +153,10 @@ def render(turns, name):
     img.save(quality=int(os.environ.get('SC_Q', 86)))
 
 SW, SH = frame(PXU_S)
-render([HEAD], "can.webp")
+render([0], "can.webp")
 FW, FH = frame(PXU_N)
-render([HEAD + 360 * i / N for i in range(N)], "can_spin.webp")   # turning the way that brings the nozzle round toward you
+render([-360 * i / N for i in range(N)], "can_spin.webp")   # turning the way that brings its top round toward you first
 
-meta = {"w": SW, "h": SH, "fw": FW, "fh": FH, "n": N, "head": HEAD, "pitch": PITCH, "roll": ROLL,
-        "mx": round(0.5 - CX / (2 * HX * 1.0), 4), "my": round(0.5 + CY / (2 * HY), 4), "r": round(float(np.hypot(co[:, 0], co[:, 1]).max()) / (2 * HX), 4)}   # the middle and the radius, as shares of the picture's width / height / width
+meta = {"w": SW, "h": SH, "fw": FW, "fh": FH, "n": N, "head": HEAD, "elev": ELEV, "lean": LEAN}
 json.dump(meta, open(os.path.join(OUT, "meta.json"), "w"))
 print("META", json.dumps(meta))

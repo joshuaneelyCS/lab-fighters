@@ -1,8 +1,7 @@
 // Puts the Sandbox tab's spray can into index.html, from what tools/blender/spray_can.py wrote:
 //   - n-sandbox: the can at rest, the symbol the bar's Sandbox button shows while its tab is shut;
-//   - <style id="canArt">: the spin sheet as --can-spin, its frame count --can-n and frame shape --can-ar, and where the can's
-//     middle (--can-mx, --can-my) and radius (--can-r) are in a frame, for the open tab's spin and the ring round it
-//     (.nvcan in css/progression.css).
+//   - <style id="canArt">: the spin sheet as --can-spin, its frame count --can-n and frame shape --can-ar, for the open tab's
+//     spin (.nvcan in css/progression.css).
 // Each picture gets the thin dark edge the other tab icons have (tools/nav_icon_embed.mjs), so it pops on the dark bar.
 // Replaces them where they are. Runs in Chrome's headless shell, no windows.
 //
@@ -49,10 +48,8 @@ const out = await page.evaluate(async ([still, sheet, m, ES, EN]) => {
 }, [url('can.webp'), url('can_spin.webp'), meta, ES, EN]);
 await browser.close();
 
-const f = v => +v.toFixed(4);
-const mx = f((meta.mx * meta.fw + EN) / out.fw), my = f((meta.my * meta.fh + EN) / out.fh), r = f(meta.r * meta.fw / out.fw);
 const sym = `<symbol id="n-sandbox" viewBox="0 0 ${out.w} ${out.h}"><image href="${out.still}" width="${out.w}" height="${out.h}"/></symbol>`;
-const css = `<style id="canArt">:root{--can-spin:url(${out.sheet});--can-n:${meta.n};--can-ar:${out.fw}/${out.fh};--can-mx:${mx};--can-my:${my};--can-r:${r};--can-roll:${meta.roll}deg}</style>`;
+const css = `<style id="canArt">:root{--can-spin:url(${out.sheet});--can-n:${meta.n};--can-ar:${out.fw}/${out.fh}}</style>`;
 let html = fs.readFileSync(HTML, 'utf8');
 const old = html.match(/<symbol id="n-sandbox"[^]*?<\/symbol>/);
 if (!old) throw new Error('index.html: no <symbol id="n-sandbox"> to replace');
@@ -65,4 +62,4 @@ else {
   html = html.replace(cr[0], () => cr[0] + '\n' + css);
 }
 fs.writeFileSync(HTML, html);
-console.log(`n-sandbox: ${out.w}x${out.h}, ${Math.round(out.still.length / 1024)} KB as text; spin: ${meta.n} frames of ${out.fw}x${out.fh}, ${Math.round(out.sheet.length / 1024)} KB as text; middle ${mx}, ${my}, radius ${r}`);
+console.log(`n-sandbox: ${out.w}x${out.h}, ${Math.round(out.still.length / 1024)} KB as text; spin: ${meta.n} frames of ${out.fw}x${out.fh}, ${Math.round(out.sheet.length / 1024)} KB as text`);
