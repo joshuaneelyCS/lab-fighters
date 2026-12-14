@@ -1,0 +1,520 @@
+// The modular arena: the room round the playfield built in 3D from an arena config (js/arena-kit.js resolve), part by part,
+// instead of one painted picture. Shared by the battle renderer (arena3d.mjs, in js/arena3d.js) and the arena editor.
+//
+// Board units throughout (x across, y down the board toward your end, z up: the scene's x, z and y). The parts:
+//   floor     the playfield's own floor: a material (its picture drawn here, repeating every rep units, lined up with the middle
+//             line), the markings on it (the stripes at each end, the middle line, the drains) and the decals on it
+//   curb      the steel lip round the playfield, lamps let into its top
+//   railing   glass panels or safety bars round it, on posts, with corner posts
+//   deck      the floor outside the playfield
+//   walls     the back wall beyond the far end and the lab bench in front of it (the far zone's props sit on it)
+//   props     imported models (assets.mjs), on slots or anywhere outside the playfield
+//   decals    pictures on the playfield, the deck or the wall; banners: signs on the wall or the far railing's glass
+//   glows     the lamps' glow (one draw for all of them) and pools: the light they throw on the floor (one draw)
+// Two groups: bake (the playfield's floor and what lies on it) and live (all the rest). In a battle the bake group is never drawn
+// live: arena3d.mjs draws it once, from straight above, into the floor's picture, which the game then draws in 2D under the
+// models with the ink and marks on it (no per-frame upload to the GPU). In the editor both are drawn live.
+import {
+  Group, Mesh, Points, Vector4, BoxGeometry, CylinderGeometry, BufferGeometry, BufferAttribute, PlaneGeometry, InstancedMesh, Matrix4, Vector3,
+  Quaternion, Euler, Color, MeshStandardMaterial, MeshBasicMaterial, ShaderMaterial, CanvasTexture, DataTexture, SRGBColorSpace,
+  NoColorSpace, RepeatWrapping, ClampToEdgeWrapping, LinearFilter, LinearMipmapLinearFilter, CustomBlending, AddEquation, OneFactor,
+  ZeroFactor, DoubleSide, FrontSide
+} from 'three';
+import { load as loadAsset, instance as assetInstance, imageTexture, loadImage, merge } from './assets.mjs';
+
+const D2R = Math.PI / 180;
+const ADDB = { blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor };   // light added onto what is under it
+const srgb = h => new Color().setStyle(h || '#ffffff', SRGBColorSpace);
+const lin = h => { const c = srgb(h); return [c.r, c.g, c.b]; };
+function rng(seed) { let s = (seed >>> 0) || 1; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
+const cvs = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+function mix(a, b, k) { const A = srgb(a), B = srgb(b); return '#' + A.lerp(B, k).getHexString(SRGBColorSpace); }
+
+// ---------------------------------------------------------------- pictures drawn here (each once, then kept)
+const TEX = new Map();
+function texture(key, draw, o = {}) {   // a canvas texture made once for its key
+  if (TEX.has(key)) return TEX.get(key);
+  const cv = draw(), t = new CanvasTexture(cv);
+  t.colorSpace = o.data ? NoColorSpace : SRGBColorSpace;
+  t.wrapS = t.wrapT = o.clamp ? ClampToEdgeWrapping : RepeatWrapping;
+  t.minFilter = o.clamp ? LinearFilter : LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.generateMipmaps = !o.clamp;
+  t.anisotropy = 8;
+  TEX.set(key, t);
+  return t;
+}
+function grain(g, n, k, seed) {         // fine speckle over a picture, k strong
+  const im = g.getImageData(0, 0, n, n), d = im.data, r = rng(seed);
+  for (let i = 0; i < d.length; i += 4) { const v = (r() - 0.5) * 255 * k; d[i] += v; d[i + 1] += v; d[i + 2] += v; }
+  g.putImageData(im, 0, 0);
+}
+// A floor's picture over one repeat (rep board units square), and its height (for the normal map): 'tiles' (lab tiles, two by two to
+// a panel), 'tread' (diamond plate), 'hex' (hexagons), 'panels' (big deck panels), 'wall' (wall panels). mode: 'col' or 'h'.
+function paintFloor(g, n, t, mode, seed) {
+  const s = n / t.rep, H = mode === 'h', r = rng(seed);
+  const C = (col, h) => H ? `rgb(${h * 255 | 0},${h * 255 | 0},${h * 255 | 0})` : col;
+  g.fillStyle = C(t.base, 0.8); g.fillRect(0, 0, n, n);
+  const seamsAt = (step, w, hcol, lip) => {
+    g.fillStyle = C(t.seam, 0.25);
+    for (let v = 0; v <= t.rep + 0.01; v += step) { g.fillRect(v * s - w * s / 2, 0, w * s, n); g.fillRect(0, v * s - w * s / 2, n, w * s); }
+    if (!H && lip) { g.fillStyle = 'rgba(255,255,255,.55)'; for (let v = 0; v <= t.rep + 0.01; v += step) { g.fillRect(v * s + w * s / 2, 0, 0.5 * s, n); g.fillRect(0, v * s + w * s / 2, n, 0.5 * s); } }
+  };
+  const bolts = (step, rad) => {
+    for (let x = 0; x <= t.rep + 0.01; x += step) for (let y = 0; y <= t.rep + 0.01; y += step) {
+      g.fillStyle = C(t.bolt || t.seam, 0.55); g.beginPath(); g.arc(x * s, y * s, rad * s, 0, 7); g.fill();
+      g.fillStyle = C('#f4f6f8', 0.95); g.beginPath(); g.arc(x * s - 0.3 * s, y * s - 0.3 * s, rad * 0.45 * s, 0, 7); g.fill();
+    }
+  };
+  if (t.gen === 'tiles') {
+    const T = t.rep / 2;
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { g.fillStyle = C(mix(t.base, t.tint, r() * 0.8), 0.82 + r() * 0.04); g.fillRect(i * T * s, j * T * s, T * s, T * s); }
+    if (!H) for (let k = 0; k < 14; k++) { g.strokeStyle = `rgba(90,100,115,${0.03 + r() * 0.05})`; g.lineWidth = (0.3 + r() * 0.6) * s; g.beginPath(); const x = r() * n, y = r() * n, a = r() * 6.3, l = (4 + r() * 18) * s; g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
+    g.fillStyle = C(t.joint, 0.55); g.fillRect(T * s - 0.4 * s, 0, 0.8 * s, n); g.fillRect(0, T * s - 0.4 * s, n, 0.8 * s);
+    seamsAt(t.rep, 1.6, t.seam, true); bolts(t.rep, 2.5);
+  } else if (t.gen === 'tread') {
+    const step = 10;
+    for (let y = 0; y < t.rep; y += step) for (let x = 0; x < t.rep; x += step) {
+      const a = ((x + y) / step) % 2 ? 0.6 : -0.6;
+      g.save(); g.translate((x + step / 2) * s, (y + step / 2) * s); g.rotate(a);
+      g.fillStyle = C(t.joint, 0.45); g.beginPath(); g.ellipse(0.5 * s, 0.6 * s, 4.2 * s, 1.1 * s, 0, 0, 7); g.fill();
+      g.fillStyle = C(mix(t.base, '#ffffff', 0.35), 1); g.beginPath(); g.ellipse(0, 0, 4.2 * s, 1.1 * s, 0, 0, 7); g.fill();
+      g.restore();
+    }
+    seamsAt(t.rep, 1.8, t.seam, true); bolts(t.rep / 2, 1.8);
+  } else if (t.gen === 'hex') {
+    const nx = 7, ny = 4, w = t.rep / nx, hh = t.rep / ny, R = hh / 3;   // a hexagon grid that repeats exactly over rep (barely stretched)
+    const hexAt = (cx, cy) => { g.beginPath(); for (let k = 0; k < 6; k++) { const a = Math.PI / 6 + k * Math.PI / 3; g.lineTo((cx + Math.cos(a) * R * 0.94 * (w / (Math.sqrt(3) * R))) * s, (cy + Math.sin(a) * R * 0.94) * s); } g.closePath(); };
+    g.fillStyle = C(t.joint, 0.35); g.fillRect(0, 0, n, n);
+    for (let j = -1; j <= ny * 2; j++) for (let i = -1; i <= nx; i++) {
+      const cx = i * w + (j % 2 ? w / 2 : 0), cy = j * hh / 2 * 1.0;
+      hexAt(cx, cy); g.fillStyle = C(mix(t.base, t.tint, r() * 0.9), 0.85); g.fill();
+    }
+  } else if (t.gen === 'panels') {
+    for (let k = 0; k < 3; k++) { const x = r() * (t.rep - 30), y = r() * (t.rep - 20); g.strokeStyle = C(t.joint, 0.55); g.lineWidth = 0.8 * s; g.strokeRect(x * s, y * s, (14 + r() * 16) * s, (10 + r() * 10) * s); }
+    g.fillStyle = C(mix(t.base, t.tint, 0.5), 0.8); g.fillRect(t.rep / 2 * s, 0, t.rep / 2 * s, t.rep / 2 * s); g.fillRect(0, t.rep / 2 * s, t.rep / 2 * s, t.rep / 2 * s);
+    g.fillStyle = C(t.joint, 0.5); g.fillRect(t.rep / 2 * s - 0.4 * s, 0, 0.8 * s, n); g.fillRect(0, t.rep / 2 * s - 0.4 * s, n, 0.8 * s);
+    seamsAt(t.rep, 1.8, t.seam, true);
+  } else if (t.gen === 'wall') {
+    g.fillStyle = C(t.seam, 0.3);
+    for (let x = 0; x <= t.rep; x += t.rep / 2) g.fillRect(x * s - 0.7 * s, 0, 1.4 * s, n);
+    g.fillRect(0, n * 0.62, n, 1.2 * s);
+  }
+  if (!H && t.grain) grain(g, n, t.grain, seed + 7);
+}
+function heightToNormal(hc, k = 2.2) {  // a height picture as a normal map (its slopes, Sobel)
+  const n = hc.width, g = hc.getContext('2d'), src = g.getImageData(0, 0, n, n).data, out = g.createImageData(n, n), d = out.data;
+  const at = (x, y) => src[(((y + n) % n) * n + ((x + n) % n)) * 4] / 255;
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const dx = (at(x + 1, y - 1) + 2 * at(x + 1, y) + at(x + 1, y + 1)) - (at(x - 1, y - 1) + 2 * at(x - 1, y) + at(x - 1, y + 1));
+    const dy = (at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1)) - (at(x - 1, y - 1) + 2 * at(x, y - 1) + at(x + 1, y - 1));
+    let nx = -dx * k, ny = dy * k, nz = 1; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
+    const i = (y * n + x) * 4; d[i] = (nx * 0.5 + 0.5) * 255; d[i + 1] = (ny * 0.5 + 0.5) * 255; d[i + 2] = (nz * 0.5 + 0.5) * 255; d[i + 3] = 255;
+  }
+  const c = cvs(n, n); c.getContext('2d').putImageData(out, 0, 0); return c;
+}
+function floorMaps(part, Q) {           // a floor material's picture and normal map (kept by what they look like)
+  const t = part.tex, n = Q.tex, key = 'floor|' + JSON.stringify(t) + '|' + n, seed = hash(key);
+  const map = texture(key, () => { const c = cvs(n, n); paintFloor(c.getContext('2d'), n, t, 'col', seed); return c; });
+  const normal = Q.normals ? texture(key + '|n', () => { const m = Math.min(512, n), c = cvs(m, m); paintFloor(c.getContext('2d'), m, t, 'h', seed); return heightToNormal(c); }, { data: true }) : null;
+  return { map, normal };
+}
+// the window's sunny patches on the playfield (board-wide; white: full sun): two windows of three by two panes, their light slanting
+// across the floor from the left wall, as in the painted lab
+export function sunMask(kind) {
+  if (!kind) return null;
+  return texture('mask|' + kind, () => {
+    const w = 128, h = 256, c = cvs(w, h), g = c.getContext('2d');
+    g.fillStyle = '#000'; g.fillRect(0, 0, w, h);
+    g.filter = 'blur(2.5px)'; g.fillStyle = '#fff';
+    for (const [y0, len] of [[0.04, 0.36], [0.53, 0.3]]) {
+      for (let row = 0; row < 3; row++) for (let col = 0; col < 2; col++) {
+        const pw = 0.21, ph = len / 3, x = 0.02 + col * (pw + 0.035), y = y0 + row * ph, sk = 0.42;   // sk: how far the light slants (across, per unit down)
+        g.beginPath();
+        g.moveTo((x + (y - y0) * sk) * w, y * h); g.lineTo((x + pw + (y - y0) * sk) * w, y * h);
+        g.lineTo((x + pw + (y + ph * 0.86 - y0) * sk) * w, (y + ph * 0.86) * h); g.lineTo((x + (y + ph * 0.86 - y0) * sk) * w, (y + ph * 0.86) * h);
+        g.closePath(); g.fill();
+      }
+    }
+    return c;
+  }, { data: true, clamp: true });
+}
+// decals: spray-paint marks (512 px square, see-through round them)
+function paintDecal(art, col, seed) {
+  const n = 512, c = cvs(n, n), g = c.getContext('2d'), r = rng(seed);
+  g.fillStyle = col; g.strokeStyle = col; g.lineCap = 'round'; g.lineJoin = 'round';
+  g.shadowColor = col; g.shadowBlur = 10;
+  const drips = (x, y, k) => { for (let i = 0; i < k; i++) { const dx = x + (r() - 0.5) * 120, l = 20 + r() * 70; g.lineWidth = 5 + r() * 6; g.beginPath(); g.moveTo(dx, y); g.lineTo(dx, y + l); g.stroke(); g.beginPath(); g.arc(dx, y + l, g.lineWidth * 0.7, 0, 7); g.fill(); } };
+  if (art === 'splat') {
+    g.beginPath();
+    for (let k = 0; k <= 26; k++) { const a = k / 26 * Math.PI * 2, rr = 95 + (k % 2 ? 40 : 0) * r() + r() * 30; g.lineTo(256 + Math.cos(a) * rr, 256 + Math.sin(a) * rr); }
+    g.closePath(); g.fill();
+    for (let k = 0; k < 22; k++) { const a = r() * 6.3, d = 150 + r() * 90, rr = 4 + r() * 16; g.beginPath(); g.arc(256 + Math.cos(a) * d, 256 + Math.sin(a) * d, rr, 0, 7); g.fill(); }
+    for (let k = 0; k < 6; k++) { const a = r() * 6.3; g.lineWidth = 8 + r() * 10; g.beginPath(); g.moveTo(256 + Math.cos(a) * 110, 256 + Math.sin(a) * 110); g.lineTo(256 + Math.cos(a) * (170 + r() * 60), 256 + Math.sin(a) * (170 + r() * 60)); g.stroke(); }
+  } else if (art === 'crown') {
+    g.lineWidth = 26; g.beginPath(); g.moveTo(90, 330); g.lineTo(70, 150); g.lineTo(180, 240); g.lineTo(256, 110); g.lineTo(332, 240); g.lineTo(442, 150); g.lineTo(422, 330); g.closePath(); g.stroke();
+    g.lineWidth = 22; g.beginPath(); g.moveTo(100, 380); g.lineTo(412, 380); g.stroke(); drips(256, 392, 4);
+  } else if (art === 'slashes') {
+    for (let k = 0; k < 3; k++) { g.lineWidth = k === 2 ? 22 : 42; g.beginPath(); g.moveTo(60 + k * 70, 440); g.lineTo(300 + k * 70, 90); g.stroke(); }
+    drips(160, 440, 3);
+  } else if (art === 'arrow') {
+    g.beginPath(); g.moveTo(256, 50); g.lineTo(440, 250); g.lineTo(330, 250); g.lineTo(330, 460); g.lineTo(182, 460); g.lineTo(182, 250); g.lineTo(72, 250); g.closePath(); g.fill();
+  } else if (art === 'hazard') {
+    g.shadowBlur = 0; g.fillStyle = '#141a24'; g.beginPath(); g.moveTo(256, 30); g.lineTo(490, 450); g.lineTo(22, 450); g.closePath(); g.fill();
+    g.fillStyle = col; g.beginPath(); g.moveTo(256, 92); g.lineTo(436, 418); g.lineTo(76, 418); g.closePath(); g.fill();
+    g.fillStyle = '#141a24'; g.fillRect(236, 180, 40, 150); g.beginPath(); g.arc(256, 372, 24, 0, 7); g.fill();
+  } else if (art === 'trefoil') {
+    g.shadowBlur = 0; g.fillStyle = '#141a24'; g.beginPath(); g.arc(256, 256, 240, 0, 7); g.fill(); g.fillStyle = col; g.beginPath(); g.arc(256, 256, 220, 0, 7); g.fill();
+    g.fillStyle = '#141a24'; g.beginPath(); g.arc(256, 256, 34, 0, 7); g.fill();
+    for (let k = 0; k < 3; k++) { const a = -Math.PI / 2 + k * Math.PI * 2 / 3; g.beginPath(); g.moveTo(256 + Math.cos(a - 0.52) * 60, 256 + Math.sin(a - 0.52) * 60); g.arc(256, 256, 190, a - 0.52, a + 0.52); g.arc(256, 256, 60, a + 0.52, a - 0.52, true); g.fill(); }
+  }
+  // a little worn, as paint on a floor that's walked on
+  g.globalCompositeOperation = 'destination-out'; g.shadowBlur = 0;
+  for (let k = 0; k < 900; k++) { g.fillStyle = `rgba(0,0,0,${0.15 + r() * 0.5})`; g.fillRect(r() * n, r() * n, 1 + r() * 3, 1 + r() * 3); }
+  return c;
+}
+// banners: a sign's picture, 8 px to a board unit
+function paintBanner(b) {
+  const k = 8, w = Math.round(b.w * k), h = Math.round(b.h * k), c = cvs(w, h), g = c.getContext('2d');
+  g.fillStyle = b.bg || '#141a24'; g.fillRect(0, 0, w, h);
+  const font = (px, wt = 900) => `${wt} ${px}px 'Barlow Condensed', 'Arial Narrow', system-ui, sans-serif`;
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (b.art === 'logo') {
+    g.strokeStyle = 'rgba(255,255,255,.18)'; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20);
+    g.font = font(h * 0.56); g.lineWidth = h * 0.08; g.strokeStyle = '#ffffff'; g.fillStyle = b.col;
+    g.strokeText('BAD CHEMISTRY', w / 2, h * 0.54); g.fillText('BAD CHEMISTRY', w / 2, h * 0.54);
+  } else if (b.art === 'neon') {
+    g.font = font(h * 0.62); g.shadowColor = b.col; g.shadowBlur = h * 0.18; g.fillStyle = '#ffffff';
+    for (let i = 0; i < 3; i++) g.fillText(b.text, w / 2, h * 0.54);
+    g.shadowBlur = 0; g.strokeStyle = b.col; g.lineWidth = 6; g.strokeRect(14, 14, w - 28, h - 28);
+  } else {
+    g.font = font(h * 0.6); g.fillStyle = b.col; g.fillText(b.text || b.name || '', w / 2, h * 0.54);
+  }
+  return c;
+}
+
+// ---------------------------------------------------------------- geometry helpers (board units in, the scene's axes out)
+function floorQuad(x0, x1, y0, y1, z, uv) {   // a flat rectangle on the floor, facing up; uv(x, y) gives each corner's picture point
+  const g = new BufferGeometry(), P = [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+  g.setAttribute('position', new BufferAttribute(new Float32Array(P.flatMap(([x, y]) => [x, z, y])), 3));
+  g.setAttribute('normal', new BufferAttribute(new Float32Array([0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0]), 3));
+  g.setAttribute('uv', new BufferAttribute(new Float32Array(P.flatMap(([x, y]) => uv(x, y))), 2));
+  g.setIndex([0, 3, 1, 1, 3, 2]);
+  return g;
+}
+function boxAt(x0, x1, y0, y1, z0, z1, mat) {
+  const m = new Mesh(new BoxGeometry(x1 - x0, z1 - z0, y1 - y0), mat);
+  m.position.set((x0 + x1) / 2, (z0 + z1) / 2, (y0 + y1) / 2);
+  return m;
+}
+const _m4 = new Matrix4(), _q = new Quaternion(), _p = new Vector3(), _s = new Vector3(), _e = new Euler();
+function instanced(geo, mat, list) {    // one draw for many: list of [x, y, z (board, the box's middle), sx, sy (up), sz, yaw]
+  const im = new InstancedMesh(geo, mat, Math.max(1, list.length));
+  list.forEach((b, i) => { _q.setFromEuler(_e.set(0, -(b[6] || 0) * D2R, 0)); im.setMatrixAt(i, _m4.compose(_p.set(b[0], b[2], b[1]), _q, _s.set(b[3], b[4], b[5]))); });
+  im.count = list.length; im.instanceMatrix.needsUpdate = true; im.computeBoundingSphere();
+  return im;
+}
+
+// the lamps' glow: one point each, world-sized, light added onto what's behind
+const GLOW_V = `attribute vec3 color; attribute float size; varying vec3 vC; uniform float uHalf;
+void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vC = color; gl_Position = projectionMatrix * mv; gl_PointSize = size * projectionMatrix[1][1] * uHalf / max(1.0, -mv.z); }`;
+const GLOW_F = `varying vec3 vC; uniform float uK;
+void main() { vec2 d = gl_PointCoord * 2.0 - 1.0; float r = dot(d, d); if (r > 1.0) discard; float a = exp(-r * 4.2) * (1.0 - r); gl_FragColor = vec4(vC * a * uK, 0.0); }`;
+// the light the lamps throw on the floor: up to POOLS pools, each a soft round of its lamp's colour
+const POOLS = 32;
+const POOL_V = `varying vec2 vF; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vF = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }`;
+// (on the playfield itself they are kept to a third, so nothing on it is harder to see)
+const POOL_F = `uniform vec4 uP[${POOLS}]; uniform vec3 uC[${POOLS}]; uniform int uN; uniform vec4 uB; varying vec2 vF;
+void main() { vec3 e = vec3(0.0);
+  for (int i = 0; i < ${POOLS}; i++) { if (i >= uN) break; vec2 d = (vF - uP[i].xy) / uP[i].zw; float r = dot(d, d); e += uC[i] * max(0.0, 1.0 - r) * max(0.0, 1.0 - r); }
+  vec2 o = max(uB.xy - vF, vF - uB.zw); float inside = 1.0 - smoothstep(-6.0, 0.0, max(o.x, o.y));
+  e = (vec3(1.0) - exp(-e)) * mix(1.0, 0.35, inside); gl_FragColor = vec4(e, 0.0); }`;
+
+// ---------------------------------------------------------------- the room
+export function makeRoom(o = {}) {
+  const group = new Group(); group.name = 'room';
+  const bake = new Group(); bake.name = 'room:bake';
+  const live = new Group(); live.name = 'room:live';
+  group.add(bake, live);
+  const litFn = o.lit || (m => m);
+  const templates = new Map();          // asset id + its metadata: the loaded model
+  let spec = null, W = 400, H = 800, Q = null, made = [], ticks = [], counts = null, glow = null, pool = null, errors = [];
+  const own = [];                         // geometries and materials to let go when the room is rebuilt (not the kept pictures)
+  const keep = x => { own.push(x); return x; };
+  // env: how much of the room's reflections it shows (floors less, so they don't wash out: the scene's reflections are tuned for the
+  // glossy models, and only a material with its own envMap takes its own strength)
+  const envTex = () => (typeof o.env === 'function' ? o.env() : o.env) || null;
+  const std = (p, extra = {}) => litFn(keep(new MeshStandardMaterial(Object.assign({ color: srgb(p.col || p.base || '#cccccc'), roughness: p.rough == null ? 0.6 : p.rough, metalness: p.metal == null ? 0.1 : p.metal },
+    p.env != null && envTex() ? { envMap: envTex(), envMapIntensity: p.env } : {}, extra))));
+  const add = (g, m, cast = true) => { m.castShadow = cast && Q.shadows; m.receiveShadow = true; g.add(m); return m; };
+  const lamp = (col, k) => keep(new MeshBasicMaterial({ color: srgb(col).multiplyScalar(k), toneMapped: false }));
+
+  function clear() {
+    for (const g of [bake, live]) while (g.children.length) g.remove(g.children[0]);
+    for (const x of own.splice(0)) if (x.dispose) x.dispose();
+    made = []; ticks = []; glow = pool = null;
+  }
+
+  // ------------------------------------------------ the playfield's floor, its markings, its decals (the bake group)
+  function buildFloor() {
+    const f = spec.floor, { map, normal } = floorMaps(f, Q), rep = f.tex.rep;
+    const mat = std({ base: '#ffffff', rough: f.rough, metal: f.metal, env: f.env == null ? 0.38 : f.env }, { map, normalMap: normal });
+    if (normal) mat.normalScale.set(0.9, 0.9);
+    const uv = (x, y) => [x / rep, -(y - H / 2) / rep];   // seams on x = 0 and on the middle line
+    const m = new Mesh(keep(floorQuad(0, W, 0, H, 0, uv)), mat); m.receiveShadow = true; m.name = 'floor'; bake.add(m);
+    // the markings, drawn over the whole playfield at 2 px a unit
+    const mk = spec.markings, k = 2, cw = Math.round(W * k), chh = Math.round(H * k), c = cvs(cw, chh), g = c.getContext('2d');
+    g.scale(k, k);
+    const band = 12;
+    for (const [y0, top] of [[0, true], [H - band, false]]) {
+      if (mk.ends === 'hazard') {
+        g.save(); g.beginPath(); g.rect(0, y0, W, band); g.clip(); g.fillStyle = '#20262e'; g.fillRect(0, y0, W, band); g.fillStyle = mk.endCol;
+        for (let x = -24; x < W + 24; x += 16) { g.beginPath(); g.moveTo(x, y0 + band); g.lineTo(x + 8, y0 + band); g.lineTo(x + 17, y0); g.lineTo(x + 9, y0); g.closePath(); g.fill(); }
+        g.restore(); g.fillStyle = 'rgba(255,255,255,.25)'; g.fillRect(0, top ? y0 + band - 0.6 : y0, W, 0.6);
+      } else if (mk.ends === 'line') { g.fillStyle = mk.endCol; g.fillRect(0, top ? y0 + band - 2 : y0, W, 2); }
+    }
+    if (mk.center) {
+      const y = H / 2;
+      g.save(); g.shadowColor = mk.centerCol; g.shadowBlur = 5; g.fillStyle = mk.centerCol;
+      if (mk.center === 'dashed') for (let x = 4; x < W - 4; x += 20) g.fillRect(x, y - 0.9, 13, 1.8); else g.fillRect(0, y - 0.9, W, 1.8);
+      g.restore();
+      g.fillStyle = 'rgba(60,70,84,.35)'; for (const x of [2, W - 6]) g.fillRect(x, y - 2.5, 4, 5);
+    }
+    for (const [fx, fy] of mk.drains || []) {
+      const x = fx * W, y = fy * H, r = 13;
+      g.fillStyle = '#3d4550'; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+      g.fillStyle = '#9aa4ae'; g.beginPath(); g.arc(x, y, r - 1.6, 0, 7); g.fill();
+      g.fillStyle = '#2b323b'; for (let i = -3; i <= 3; i++) { const w = Math.sqrt(Math.max(0, (r - 3.5) ** 2 - (i * 2.6) ** 2)); g.fillRect(x - w, y + i * 2.6 - 0.8, w * 2, 1.6); }
+    }
+    const mt = new CanvasTexture(c); mt.colorSpace = SRGBColorSpace; mt.anisotropy = 8; keep(mt);
+    const mm = std({ base: '#ffffff', rough: f.rough, metal: f.metal * 0.5, env: f.env == null ? 0.38 : f.env }, { map: mt, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    const marks = new Mesh(keep(floorQuad(0, W, 0, H, 0.05, (x, y) => [x / W, 1 - y / H])), mm); marks.receiveShadow = true; marks.renderOrder = 1; marks.name = 'markings'; bake.add(marks);
+  }
+  function decalMesh(d, i) {
+    const art = d.art || {}, s = d.size;
+    let map;
+    if (art.art === 'image') map = art.img ? imageTexture(art.img) : null;
+    else map = texture('decal|' + d.decal, () => paintDecal(art.art, art.col, hash(d.decal)), { clamp: true });
+    if (!map) return null;
+    const [x, y, z] = at(d);
+    const vertical = d.on === 'wall';
+    const g = keep(new PlaneGeometry(s, s));
+    const m = new Mesh(g, std({ base: '#ffffff', rough: 0.7, metal: 0 }, { map, transparent: true, opacity: d.opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 - i * 0.01, polygonOffsetUnits: -2 }));
+    if (vertical) { m.position.set(x, z || 60, y + 0.3); m.rotation.set(0, -(d.yaw || 0) * D2R, -d.rot * D2R); }
+    else { m.position.set(x, 0.08 + i * 0.002, y); m.rotation.set(-Math.PI / 2, 0, -d.rot * D2R); }
+    m.receiveShadow = true; m.renderOrder = 2; m.name = 'decal:' + d.decal;
+    return m;
+  }
+
+  // ------------------------------------------------ the curb, the railing, their lamps
+  const lamps = [];                       // [x, y, z, colour, how far its light reaches, glow size]
+  function buildCurb() {
+    const c = spec.curb, K = WORLD().curb, top = std({ col: c.top, rough: c.rough, metal: c.metal }), side = std(c);
+    const mats = [side, side, top, side, side, side];   // (a box's top is its third face)
+    const parts = [[-K.side, 0, -K.far, H + K.near, 0, K.h], [W, W + K.side, -K.far, H + K.near, 0, K.h], [0, W, -K.far, 0, 0, K.h], [0, W, H, H + K.near, 0, K.hNear]];
+    for (const p of parts) { const m = boxAt(...p, mats); m.name = 'curb'; add(live, m); }
+  }
+  function buildRailing() {
+    const r = spec.railing, K = WORLD().curb, L = spec.lighting, acc = L.accent || r.accent, strip = r.strip;
+    const posts = [], corners = [], glass = [], bars = [], sideLamps = [], endLamps = [];
+    const h = r.h, z0 = K.h, px = -K.side + 4, qx = W + K.side - 4, fy = -K.far + 4, ny = H + K.near - 4;
+    const n = Math.max(2, Math.round((H + K.far + K.near) / r.spacing)), step = (ny - fy) / n;
+    for (let i = 1; i < n; i++) { const y = fy + i * step; posts.push([px, y, z0 + (h + 3) / 2, 4.5, h + 3, 4.5], [qx, y, z0 + (h + 3) / 2, 4.5, h + 3, 4.5]); }
+    const nf = 4;
+    for (let i = 1; i < nf; i++) { const x = W * i / nf; posts.push([x, fy, z0 + (h + 3) / 2, 4.5, h + 3, 4.5]); posts.push([x, ny, K.hNear + (h * 0.7 + 3) / 2, 4.5, h * 0.7 + 3, 4.5]); }
+    for (const [x, y, zz, hh] of [[px, fy, z0, h + 8], [qx, fy, z0, h + 8], [px, ny, K.hNear, h * 0.7 + 8], [qx, ny, K.hNear, h * 0.7 + 8]]) corners.push([x, y, zz + hh / 2, 9, hh, 9]);
+    // what spans between the posts, along each side and each end
+    const ys = [fy, ...Array.from({ length: n - 1 }, (_, i) => fy + (i + 1) * step), ny], xs = [px, ...Array.from({ length: nf - 1 }, (_, i) => W * (i + 1) / nf), qx];
+    const span = (a, b) => [(a + b) / 2, Math.abs(b - a)];
+    for (let i = 0; i < ys.length - 1; i++) {
+      const [my, len] = span(ys[i], ys[i + 1]);
+      for (const x of [px, qx]) { glass.push([x, my, z0 + 1 + (h - 2) / 2, 1.2, h - 2, len - 4.5]); bars.push([x, my, z0 + h * 0.5, 1.4, 1.4, len], [x, my, z0 + h, 2.2, 2.2, len]); }
+      for (const x of [-K.side + 9.5, W + K.side - 9.5]) { sideLamps.push([x, my, K.h + 0.4, 2.2, 0.8, Math.min(26, len * 0.45)]); lamps.push([x, my, K.h + 1, acc, 36, 20]); }
+    }
+    for (let i = 0; i < xs.length - 1; i++) {
+      const [mx, len] = span(xs[i], xs[i + 1]);
+      glass.push([mx, fy, z0 + 1 + (h - 2) / 2, len - 4.5, h - 2, 1.2]); bars.push([mx, fy, z0 + h * 0.5, len, 1.4, 1.4], [mx, fy, z0 + h, len, 2.2, 2.2]);
+      glass.push([mx, ny, K.hNear + 1 + (h * 0.7 - 2) / 2, len - 4.5, h * 0.7 - 2, 1.2]); bars.push([mx, ny, K.hNear + h * 0.35, len, 1.4, 1.4], [mx, ny, K.hNear + h * 0.7, len, 2.2, 2.2]);
+      endLamps.push([mx, -K.far + 9, K.h + 0.4, len * 0.55, 0.8, 2.2], [mx, H + K.near - 9, K.hNear + 0.4, len * 0.55, 0.8, 2.2]);
+      lamps.push([mx, -K.far + 9, K.h + 1, strip, 40, 18], [mx, H + K.near - 9, K.hNear + 1, strip, 40, 18]);
+    }
+    for (const [x, y, , , hh] of corners) lamps.push([x + (x < W / 2 ? 5 : -5), y + (y < H / 2 ? 5 : -5), (y < H / 2 ? z0 : K.hNear) + hh * 0.72, acc, 30, 26]);
+    const unit = keep(new BoxGeometry(1, 1, 1));
+    if (r.style !== 'none') {
+      const pm = std({ col: r.post, rough: 0.35, metal: r.style === 'bars' ? 0.3 : 0.7 });
+      add(live, instanced(unit, pm, posts)).name = 'rail:posts';
+      add(live, instanced(unit, pm, corners)).name = 'rail:corners';
+      const lampsOn = corners.map(([x, y, z, , hh]) => [x + (x < W / 2 ? 4.6 : -4.6), y + (y < H / 2 ? 4.6 : -4.6), z + hh * 0.22, 1.2, hh * 0.3, 1.2]);
+      add(live, instanced(unit, lamp(acc, 1.6 * Math.max(0.6, L.glow)), lampsOn), false).name = 'rail:corner-lamps';
+      if (r.style === 'glass') {
+        const gm = keep(new MeshStandardMaterial({ color: srgb(r.glass), roughness: 0.05, metalness: 0, transparent: true, opacity: r.glassA, depthWrite: false, side: DoubleSide }));
+        const gi = instanced(unit, gm, glass); gi.renderOrder = 3; gi.name = 'rail:glass'; live.add(gi);
+        const caps = glass.map(b => [b[0], b[1], b[2] + b[4] / 2 + 0.9, Math.max(b[3], 1.8), 1.8, Math.max(b[5], 1.8)]);
+        add(live, instanced(unit, pm, caps)).name = 'rail:caps';
+      } else if (r.style === 'bars') add(live, instanced(unit, pm, bars)).name = 'rail:bars';
+    }
+    add(live, instanced(unit, lamp(acc, 1.5 * Math.max(0.6, L.glow)), sideLamps), false).name = 'curb:lamps';
+    add(live, instanced(unit, lamp(strip, 1.4 * Math.max(0.6, L.glow)), endLamps), false).name = 'curb:strips';
+  }
+
+  // ------------------------------------------------ the deck, the back wall, the bench
+  function buildDeck() {
+    const d = spec.deck, { map, normal } = floorMaps(d, Q), rep = d.tex.rep, K = WORLD().curb, Y0 = WORLD().wallY - 10, Y1 = H + 320, X0 = -420, X1 = W + 420;
+    const mat = std({ base: '#ffffff', rough: d.rough, metal: d.metal, env: d.env == null ? 0.38 : d.env }, { map, normalMap: normal });
+    const uv = (x, y) => [x / rep, -y / rep];
+    for (const [x0, x1, y0, y1] of [[X0, -K.side, Y0, Y1], [W + K.side, X1, Y0, Y1], [-K.side, W + K.side, Y0, -K.far], [-K.side, W + K.side, H + K.near, Y1]]) {
+      const m = new Mesh(keep(floorQuad(x0, x1, y0, y1, 0, uv)), mat); m.receiveShadow = true; m.name = 'deck'; live.add(m);
+    }
+  }
+  function buildWalls() {
+    const w = spec.walls; if (!w.col) return;
+    const Wy = WORLD().wallY, By = WORLD().benchY, Bz = WORLD().benchZ;
+    const panel = texture('wall|' + w.col + w.seam + Q.tex, () => { const n = Math.min(512, Q.tex), c = cvs(n, n); paintFloor(c.getContext('2d'), n, { gen: 'wall', rep: 160, base: w.col, seam: w.seam, grain: 0.03 }, 'col', 3); return c; });
+    const wm = std({ base: '#ffffff', rough: 0.75, metal: 0.05 }, { map: panel });
+    const wall = new Mesh(keep(new PlaneGeometry(W + 840, w.h)), wm); wall.position.set(W / 2, w.h / 2, Wy); wall.receiveShadow = true; wall.name = 'wall';
+    panel.repeat.set((W + 840) / 160, w.h / 160); live.add(wall);
+    const trim = w.id === 'dark-panels' ? lamp(w.trim, 1.3 * Math.max(0.6, spec.lighting.glow)) : std({ col: w.trim, rough: 0.4, metal: 0.6 });
+    add(live, boxAt(-420, W + 420, Wy, Wy + 3, 0, 8, trim), false).name = 'wall:trim';
+    add(live, boxAt(-420, W + 420, Wy, Wy + 2, 118, 121, trim), false).name = 'wall:trim';
+    add(live, boxAt(-90, W + 90, By - 24, By + 22, 0, Bz - 3, std({ col: w.bench, rough: 0.6, metal: 0.05 }))).name = 'bench';
+    add(live, boxAt(-94, W + 94, By - 27, By + 25, Bz - 3, Bz, std({ col: w.benchTop, rough: 0.35, metal: 0.4 }))).name = 'bench:top';
+  }
+
+  // ------------------------------------------------ props: imported models
+  async function loadProps(pack) {
+    errors = [];
+    const want = spec.props.slice(0, Q.maxProps);
+    await Promise.all([...new Set(want.map(p => p.asset))].map(async id => {
+      const meta = want.find(p => p.asset === id).meta, k = id + '|' + JSON.stringify(meta) + '|' + Q.tex;
+      if (templates.has(k)) return;
+      const data = pack && pack[id] && pack[id].glb;
+      if (!data) { errors.push(`${id}: no model data in the asset pack`); return; }
+      try { templates.set(k, await loadAsset(meta, data, { tex: Q.tex, shadows: Q.shadows, lit: litFn })); }
+      catch (e) { errors.push(String(e && e.message || e)); }
+    }));
+  }
+  function placeProps() {
+    let animated = 0;
+    spec.props.slice(0, Q.maxProps).forEach((p, i) => {
+      const T = templates.get(p.asset + '|' + JSON.stringify(p.meta) + '|' + Q.tex); if (!T) return;
+      const go = Q.anim && p.anim !== false && !!p.meta.anim && animated < WORLD().animated;
+      const I = assetInstance(T, { anim: go });
+      if (I.tick) { animated++; ticks.push(I.tick); }
+      const [x, y, z] = at(p), s = p.scale || 1;
+      I.obj.position.set(x, z, y); I.obj.rotation.set(0, -(p.yaw || 0) * D2R, 0); I.obj.scale.setScalar(s);
+      I.obj.traverse(m => { if (m.isMesh) m.castShadow = Q.shadows; });
+      I.obj.name = 'prop:' + p.asset; I.obj.userData.prop = i;
+      live.add(I.obj); made.push({ kind: 'prop', i, id: p.id, obj: I.obj, size: T.size.map(v => v * s) });
+    });
+  }
+  function buildBanners() {
+    spec.banners.forEach((b, i) => {
+      const art = b.art || {}, s = b.scale || 1, w = (art.w || 100) * s, h = (art.h || 30) * s;
+      const map = art.art === 'image' ? (art.img ? imageTexture(art.img) : null) : texture('banner|' + b.banner, () => paintBanner(Object.assign({ name: b.banner }, art)), { clamp: true });
+      if (!map) return;
+      const [x, y, z] = at(b), g = new Group();
+      const neon = art.art === 'neon';
+      const face = new Mesh(keep(new PlaneGeometry(w, h)), std({ base: '#ffffff', rough: 0.55, metal: 0 }, neon ? { map, emissive: srgb('#ffffff'), emissiveMap: map, emissiveIntensity: 0.9 * Math.max(0.7, spec.lighting.glow) } : { map }));
+      face.position.z = 0.8; g.add(face);
+      if (b.slot && b.slot.startsWith('rail')) face.material.side = DoubleSide;
+      else { const back = boxAt(-w / 2 - 2, w / 2 + 2, -0.8, 0.4, -h / 2 - 2, h / 2 + 2, std({ col: '#2a313b', rough: 0.4, metal: 0.6 })); back.position.set(0, 0, 0); back.rotation.set(0, 0, 0); g.add(back); back.castShadow = Q.shadows; }
+      g.position.set(x, z, y); g.rotation.y = -(b.yaw || 0) * D2R; g.name = 'banner:' + b.banner;
+      live.add(g); made.push({ kind: 'banner', i, id: b.id, obj: g });
+    });
+  }
+  function buildDecals() {
+    spec.decals.forEach((d, i) => {
+      const m = decalMesh(d, i); if (!m) return;
+      const [x, y] = at(d), onField = d.on === 'floor' && x > -4 && x < W + 4 && y > -4 && y < H + 4;
+      (onField ? bake : live).add(m); made.push({ kind: 'decal', i, id: d.id, obj: m });
+    });
+  }
+
+  // ------------------------------------------------ the lamps' glow and the light they throw
+  function buildLight() {
+    const L = spec.lighting;
+    if (Q.glows && lamps.length) {
+      const g = keep(new BufferGeometry()), P = [], C = [], S = [];
+      for (const [x, y, z, col, , size] of lamps) { P.push(x, z, y); const c = lin(col); C.push(c[0], c[1], c[2]); S.push(size); }
+      g.setAttribute('position', new BufferAttribute(new Float32Array(P), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(C), 3)); g.setAttribute('size', new BufferAttribute(new Float32Array(S), 1));
+      glow = new Points(g, keep(new ShaderMaterial(Object.assign({ uniforms: { uHalf: { value: 500 }, uK: { value: L.glow } }, vertexShader: GLOW_V, fragmentShader: GLOW_F, transparent: true, depthWrite: false }, ADDB))));
+      glow.frustumCulled = false; glow.renderOrder = 6; glow.name = 'glows'; live.add(glow);
+    }
+    if (Q.pools && L.pools > 0) {
+      const uP = Array.from({ length: POOLS }, (_, i) => { const l = lamps[i]; return l ? new Vector4(l[0], l[1], l[4], l[4]) : new Vector4(0, 0, 1, 1); });
+      const uC = Array.from({ length: POOLS }, (_, i) => { const l = lamps[i]; if (!l) return new Vector3(); const c = lin(l[3]); return new Vector3(c[0], c[1], c[2]).multiplyScalar(L.pools); });
+      const u = { uP: { value: uP }, uC: { value: uC }, uN: { value: Math.min(POOLS, lamps.length) }, uB: { value: new Vector4(0, 0, W, H) } };
+      const K = WORLD().curb;
+      pool = new Mesh(keep(floorQuad(-K.side - 120, W + K.side + 120, WORLD().wallY, H + K.near + 120, 0.2, () => [0, 0])), keep(new ShaderMaterial(Object.assign({ uniforms: u, vertexShader: POOL_V, fragmentShader: POOL_F, transparent: true, depthWrite: false }, ADDB))));
+      pool.frustumCulled = false; pool.renderOrder = 4; pool.name = 'pools'; live.add(pool);
+    }
+  }
+
+  const WORLD = () => typeof o.world === 'function' ? o.world() : o.world;
+  const at = p => { const a = p.at || [0, 0, 0], f = p.from || 'far'; return [a[0], f === 'near' ? H + a[1] : f === 'mid' ? H / 2 + a[1] : a[1], a[2] || 0]; };
+
+  function rebuild() {
+    clear(); lamps.length = 0;
+    buildFloor(); buildCurb(); buildRailing(); buildDeck(); buildWalls();
+    // the room's own parts that never move: one draw for each material (the curb's four boxes, the deck's four sides, the trims)
+    merge(live, { keep, drop: x => x.geometry.dispose() });
+    buildDecals(); buildBanners(); placeProps(); buildLight();
+    counts = count();
+  }
+  function count() {                      // what drawing it costs: draws and triangles, live and in the floor's picture
+    const c = { calls: 0, tris: 0, bakeCalls: 0, props: 0, decals: 0, banners: 0, lamps: lamps.length, animated: ticks.length };
+    const walk = (root, k) => root.traverse(m => {
+      if (!(m.isMesh || m.isPoints) || !m.visible) return;
+      const g = m.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / (m.isPoints ? 1 : 3), inst = m.isInstancedMesh ? m.count : 1;
+      const groups = Array.isArray(m.material) ? Math.max(1, g.groups.length) : 1;
+      if (k === 'live') { c.calls += groups; c.tris += (m.isPoints ? 0 : n * inst) | 0; } else c.bakeCalls += groups;
+    });
+    walk(live, 'live'); walk(bake, 'bake');
+    for (const x of made) c[x.kind + 's']++;
+    return c;
+  }
+
+  return {
+    group, bake, live,
+    get spec() { return spec; }, get H() { return H; }, get made() { return made; }, get errors() { return errors; },
+    // spec: LFArenaKit.resolve's; o: {W, H, quality: LFArenaKit.QUALITY[...], assets: the pack's assets (id: {glb, ...})}
+    async set(s, opt = {}) {
+      spec = s; W = opt.W || 400; H = opt.H || H; Q = opt.quality || Q || { shadows: true, glows: true, anim: true, tex: 1024, maxProps: 14, pools: true, normals: true };
+      await Promise.all([loadProps(opt.assets || {}), ...[...s.decals, ...s.banners].map(d => d.art && d.art.art === 'image' && d.art.img).filter(Boolean).map(loadImage)]);
+      rebuild();
+      return counts;
+    },
+    resize(h) { if (spec && Math.abs(h - H) > 0.01) { H = h; rebuild(); } return counts; },
+    rebuild() { if (spec) rebuild(); return counts; },
+    update(t, dt, half) {                 // each frame: what moves; half: half the canvas's height in pixels (the glows' size)
+      for (const f of ticks) f(t, dt);
+      if (glow && half) glow.material.uniforms.uHalf.value = half;
+    },
+    stats() { return counts; },
+    lamps: () => lamps.slice(),
+    dispose() { clear(); templates.clear(); },
+    at
+  };
+}
+
+// ---------------------------------------------------------------- the lighting mood on a light rig
+// rig: {hemi, sun, scene, renderer, LIT}; L: the resolved lighting (LFArenaKit.resolve(...).lighting), or null for the rig's own
+// starting values (RIG). Returns the values set, so a battle can keep its own copies (the club's light show dims them).
+export function applyLighting(rig, L, RIG) {
+  const { hemi, sun, scene, renderer, LIT } = rig;
+  if (!L) {
+    hemi.color.setHex(RIG.hemi.sky, SRGBColorSpace); hemi.groundColor.setHex(RIG.hemi.ground, SRGBColorSpace); hemi.intensity = RIG.hemi.k;
+    sun.color.setHex(RIG.sun.col, SRGBColorSpace); sun.intensity = RIG.sun.k;
+    scene.environmentIntensity = RIG.env; renderer.toneMappingExposure = RIG.exposure;
+    return { sun: RIG.sun.k, hemi: RIG.hemi.k };
+  }
+  hemi.color.copy(srgb(L.hemi.sky)); hemi.groundColor.copy(srgb(L.hemi.ground)); hemi.intensity = L.hemi.k;
+  if (L.tint) hemi.color.lerp(srgb(L.tint), 0.3);
+  sun.color.copy(srgb(L.key.col)); sun.intensity = L.key.k;
+  scene.environmentIntensity = L.env; renderer.toneMappingExposure = L.exposure;
+  if (LIT) {
+    const m = L.sun && sunMask(L.sun.mask);
+    if (m) { LIT.mask.value = m; LIT.k.value = L.sun.k; }
+    else { if (!applyLighting.dark) { applyLighting.dark = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); applyLighting.dark.needsUpdate = true; } LIT.mask.value = applyLighting.dark; LIT.k.value = 0; }
+  }
+  return { sun: L.key.k, hemi: L.hemi.k };
+}

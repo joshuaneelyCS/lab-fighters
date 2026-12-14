@@ -1,0 +1,41 @@
+{
+  "format": "lf-arena-asset",
+  "id": "bottle-rack",
+  "kind": "prop",
+  "name": "Bottle rack",
+  "file": "bottle-rack.glb",
+  "source": "Blender: tools/blender/arena_props.py",
+  "tags": [
+    "lab",
+    "glass"
+  ],
+  "slots": [
+    "bench"
+  ],
+  "fit": {
+    "axis": "height",
+    "size": 32
+  },
+  "stats": {
+    "tris": 1012,
+    "verts": 1224,
+    "meshes": 14,
+    "materials": 7,
+    "textures": [],
+    "clips": [],
+    "bones": 0,
+    "bytes": 53360,
+    "size": [
+      43.96,
+      32,
+      15.47
+    ],
+    "scale": 70.33,
+    "native": [
+      0.625,
+      0.455,
+      0.22
+    ],
+    "extensions": []
+  }
+}

@@ -1328,9 +1328,10 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/ui/sandbox.js?v=2"></script>
 <script src="js/ui/social.js?v=1"></script>
 <script src="js/ui/profile.js?v=1"></script>
-<script src="js/ui/dev.js?v=1"></script>
+<script src="js/ui/dev.js?v=2"></script>
 <script src="js/music.js?v=1" async onload="window.dispatchEvent(new Event('lf-music'))"></script>
 <script src="js/camera.js?v=1"></script>
+<script src="js/arena-kit.js?v=1"></script>
 <script src="js/club.js?v=2"></script>
 <script src="js/ui/chamber.js?v=1"></script>
 <script src="js/ui/playtest.js?v=1"></script>
@@ -6779,7 +6780,7 @@ const roomWant = () => RK || net.role || net.mode === 'online' ? ROOMS.club : RO
 function roomTick() {              // each frame: into the room the board belongs in (a finished board stays where it was, under its results)
   const R = roomWant();
   if (R === ARENA || (G && G.phase === 'over')) return;
-  ARENA = R; arenaLight(); chamberKey = '';
+  ARENA = R; modShow(); arenaLight(); chamberKey = '';
   document.body.classList.toggle('club', R === ROOMS.club);   // (its top bar: one row, their cooldown slots by their line)
   fit();                           // (the club looks further past the far end, at its stage: the board is a little shorter there)
 }
@@ -6795,6 +6796,7 @@ function earsCheck() {             // a phone with the Dynamic Island (its safe 
 let NOSUN = null;                  // the club's map of sunny patches: none
 function arenaLight() {            // the room's map of sunny patches into the 3D arena, once both are ready
   if (!A3.on || A3.lit === ARENA) return;
+  if (modOn()) return;             // (the modular arena brings its own light: LFArena3D.room)
   if (ARENA.pic.light && !ARENA.light) return;   // (still loading)
   if (!ARENA.light && !NOSUN) { NOSUN = document.createElement('canvas'); NOSUN.width = NOSUN.height = 1; const g = NOSUN.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 1, 1); }
   A3.lit = ARENA; LFArena3D.lightMask(ARENA.light || NOSUN);
@@ -6810,10 +6812,13 @@ function buildPtFloor() {         // the chamber's floor: the painted arena's fl
   const k = Math.max(dpr * S, 1.5);
   ptFloor.width = Math.round(C.W * k); ptFloor.height = Math.round(H * k);
   const f = ptFloor.getContext('2d'); f.setTransform(k, 0, 0, k, 0, 0);
-  if (ARENA.img) { const [x, y, w, h] = ARENA.pic.fl; f.imageSmoothingQuality = 'high'; f.drawImage(ARENA.img, x, y, w, h, 0, 0, C.W, H); }
+  const mf = modOn() && modFloor();
+  if (mf) { f.imageSmoothingQuality = 'high'; f.drawImage(mf, 0, 0, C.W, H); }
+  else if (ARENA.img) { const [x, y, w, h] = ARENA.pic.fl; f.imageSmoothingQuality = 'high'; f.drawImage(ARENA.img, x, y, w, h, 0, 0, C.W, H); }
   else LFChamber.floor(f, C.W, H);
 }
 function chamberScene(q, c) {      // the room round the board through camera c, onto q (scaled to CSS pixels): drawn once for each camera
+  if (modOn()) { q.setTransform(1, 0, 0, 1, 0, 0); q.fillStyle = MOD.spec.lighting.void; q.fillRect(0, 0, q.canvas.width, q.canvas.height); q.setTransform(dpr, 0, 0, dpr, 0, 0); return; }   // (the modular room stands in the 3D scene over this)
   if (!ARENA.img) return LFChamber.scene(q, c, C.W, H);
   const im = ARENA.img, [fx, fy, fw, fh] = ARENA.pic.fl, sx = C.W / fw, sy = H / fh, h = q.canvas.height, step = 2;   // sx, sy: board units a picture pixel
   q.setTransform(1, 0, 0, 1, 0, 0); q.imageSmoothingQuality = 'high';
@@ -6871,7 +6876,7 @@ function tiltFloor() {            // tilted: the floor and what lies flat on it,
   if (TSH.x || TSH.y) ctx.translate(TSH.x, TSH.y);
   const fl = ptFloor || floor;
   if (fl) ctx.drawImage(fl, 0, 0, C.W, H);
-  if (!ARENA.img) drawCenter();   // (the painted arena has its own centre line)
+  if (!ARENA.img && !modOn()) drawCenter();   // (the painted arena has its own centre line, and so does the modular one's floor)
   drawBarrier(G.b); drawBarrier(G.p);
   if (!ar3()) { drawStand('b'); drawStand('p'); }   // (in 3D they are models)
   drawInks(); drawGuide();
@@ -6936,16 +6941,58 @@ function ptCam(mode) {            // switch cameras at once, mid-shot or not: th
 // over the scene, on the 2D canvas, go what isn't a model yet (stood up where it is, the farthest first) and the game's tags, rings
 // and effects (over3d). It loads as the game starts (the engine and the models); until then, or without WebGL, the 2D arena stands in.
 const A3 = {want: false, on: false, cv: null, fl: null, err: null, lit: null};   // lit: the room whose light the 3D arena has
+// ---------- the modular arena: the room built in 3D from an arena config (js/arena-kit.js; tools/arena3d/room.mjs) ----------
+// Instead of a painted picture, the lab can be the player's home arena: its floor, railings, walls, lighting, props, decals and
+// banners each picked from the kit (the arena editor, arena-editor/, makes them). Off until it has been checked on the phone: the
+// painted rooms stay the default and the fallback (DEV → Arena, or ?arena=modular). It changes only how the room looks: the board,
+// the camera and everything the game does are the same. It stands in for the lab (practice, the Sandbox, training); the club,
+// where you meet someone else, stays painted for now (later: the host's home arena, LFArenaKit.forMatch).
+// The playfield's floor is drawn once by the 3D arena into a picture (LFArenaKit's floor material, markings and decals, lit by
+// the arena's light) and laid under the models in 2D like the painted floor was; the rest of the room stands in the 3D scene.
+const MOD = {want: LFArenaKit.enabled(), built: false, cfg: null, spec: null, err: null, floor: null, floorKey: '', busy: null};
+const loadJs = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = true; s.onload = ok; s.onerror = () => no(new Error('could not load ' + src)); document.head.appendChild(s); });
+const modOn = () => MOD.built && ar3() && !!window.LFArena3D && LFArena3D.room.on;   // the board is in the modular arena now
+function modShow() {               // the built room shown in the lab, put away anywhere else (its light with it)
+  if (!MOD.built || !window.LFArena3D || !LFArena3D.room) return;
+  const want = ARENA === ROOMS.lab;
+  if (LFArena3D.room.on !== want) { LFArena3D.room.show(want); A3.lit = null; MOD.floorKey = ''; }
+}
+function modStart() {              // the player's home arena into the 3D scene, if the modular arena is on
+  if (!MOD.want || !A3.on) return Promise.resolve(MOD);
+  return MOD.busy || (MOD.busy = (window.LFArenaAssets ? Promise.resolve() : loadJs('js/arena-assets.js?v=1')).then(() => modSet(LFArenaKit.home())).finally(() => { MOD.busy = null; }));
+}
+async function modSet(cfg) {       // build an arena config (checked first: anything wrong in it is left out) and move the lab into it
+  const v = LFArenaKit.validate(cfg);
+  MOD.cfg = v.config; MOD.spec = LFArenaKit.resolve(v.config); MOD.err = v.ok ? null : v.errors.join('; ');
+  if (!A3.on || !window.LFArena3D || !LFArena3D.room) return MOD;
+  try { await LFArena3D.room.set(MOD.spec, {W: C.W, H}); MOD.built = true; }
+  catch (e) { MOD.built = false; MOD.err = String(e && e.message || e); console.warn('[arena] modular arena failed, the painted one stays:', MOD.err); }
+  MOD.floorKey = ''; modShow(); A3.lit = null; arenaLight(); buildPtFloor(); chamberKey = ''; if (G) render();
+  return MOD;
+}
+function modOff() {                // back to the painted rooms
+  MOD.want = false; MOD.built = false; MOD.floorKey = '';
+  if (window.LFArena3D && LFArena3D.room) LFArena3D.room.clear();
+  A3.lit = null; arenaLight(); buildPtFloor(); chamberKey = ''; if (G) render();
+}
+function modFloor() {              // the playfield's floor as the modular arena draws it (once for each board length and sharpness)
+  const k = Math.min(Math.max(dpr * S, 1.5), 2.5), key = [C.W, H.toFixed(3), k, MOD.spec.key].join('|');
+  if (MOD.floorKey !== key || !MOD.floor) {
+    const L = MOD.spec.lighting.key.pos;
+    MOD.floor = LFArena3D.room.bake({W: C.W, H, k, lamp: [L[0], L[1] * H, L[2]]}); MOD.floorKey = MOD.floor ? key : '';
+  }
+  return MOD.floor;
+}
 const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'climb', 'feed', 'chew', 'gnaw', 'held', 'fly']);   // the crawler states it is seen in (a model in each)
 function arena3d() {              // fetch the 3D arena, once: the engine, then the models; it takes over as soon as they're ready
   if (A3.want) return; A3.want = true;
   const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = true; s.onload = ok; s.onerror = () => no(new Error('could not load ' + src)); document.head.appendChild(s); });
-  Promise.all([load('js/arena3d.js?v=15'), load('js/arena-models.js?v=5')])
+  Promise.all([load('js/arena3d.js?v=16'), load('js/arena-models.js?v=5')].concat(MOD.want ? [load('js/arena-assets.js?v=1')] : []))
     .then(() => {
       A3.fl = document.createElement('canvas'); A3.fl.id = 'cv0'; A3.fl.g = A3.fl.getContext('2d'); arena.insertBefore(A3.fl, cv);   // under the models: the chamber and the floor, drawn in 2D
       A3.cv = document.createElement('canvas'); A3.cv.id = 'cv3'; arena.insertBefore(A3.cv, cv); return LFArena3D.start(A3.cv, window.LFArenaModels);
     })
-    .then(() => { A3.on = true; arenaLight(); robot3d(); setCam(); if (G) render(); })
+    .then(() => { A3.on = true; arenaLight(); robot3d(); setCam(); if (G) render(); modStart(); })
     .catch(e => { A3.err = String(e && e.message || e); if (A3.cv) A3.cv.remove(); if (A3.fl) A3.fl.remove(); A3.cv = A3.fl = null; A3.on = false; document.body.classList.remove('a3'); setCam(); if (G) render(); });
 }
 const ar3 = () => A3.on && !!cam && cam.mode === 'tilt';
@@ -7005,11 +7052,11 @@ function render3d() {
   for (const t of T) { t.x += TSH.x; t.y += TSH.y; if (t.pts) for (const p of t.pts) { p[0] += TSH.x; p[1] += TSH.y; } }
   document.body.classList.add('a3');
   const P2 = PERF.on ? performance.now() : 0;
-  const L = ARENA.pic.lamp; LAMP.lamp[0] = L[0]; LAMP.lamp[1] = L[1] * H; LAMP.lamp[2] = L[2]; LAMP.board[0] = C.W; LAMP.board[1] = H;
+  const L = modOn() ? MOD.spec.lighting.key.pos : ARENA.pic.lamp; LAMP.lamp[0] = L[0]; LAMP.lamp[1] = L[1] * H; LAMP.lamp[2] = L[2]; LAMP.board[0] = C.W; LAMP.board[1] = H;
   LFArena3D.draw({cam: c, px: [cv.width, cv.height], floor: {x: -BM.l, y: -BM.t, w: C.W + BM.l + BM.r, h: H + BM.t + BM.b}, things: T, light: LAMP, mood: CL ? LFClub.mood(CL) : null, club: CL ? LFClub.rig(CL, C.W, H, CLUBPIC.fl) : null, fx: glfx() ? fx3d() : null});
   const P3 = PERF.on ? performance.now() : 0;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, cv.width, cv.height);
-  if (camMode === 'tilt' && !ARENA.img) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); LFChamber.lights(ctx, c, C.W, performance.now() / 1000); }
+  if (camMode === 'tilt' && !ARENA.img && !modOn()) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); LFChamber.lights(ctx, c, C.W, performance.now() / 1000); }
   over3d();
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1;
   if (PERF.on) { const i = PERF.n % 240, P4 = performance.now(); PERF.sg[0][i] = P1 - P0; PERF.sg[1][i] = P2 - P1; PERF.sg[2][i] = P3 - P2; PERF.sg[3][i] = P4 - P3; perfDraw(); }
@@ -9772,6 +9819,9 @@ window.LF = {
   toScreen(x, y) { const r = cv.getBoundingClientRect(); if (tilted()) { const p = cam.project(x, y); return {x: r.left + p.x * r.width / cam.cw, y: r.top + p.y * r.height / cam.ch}; } return {x: r.left + x * r.width / C.W, y: r.top + y * r.height / H}; },
   get cam() { return cam; }, get camMode() { return camMode; }, get pt() { return PT; }, get arenaPic() { return !!ARENA.img; }, get room() { return ARENA.name; }, clubLights: () => clubLights(),   // which room the board is in (lab, club) and the club's lights this frame
   arena3d: () => ({want: A3.want, on: A3.on, drawn: ar3(), err: A3.err, info: window.LFArena3D ? LFArena3D.info() : null}),   // the 3D arena, for the tests
+  arenaKit: () => ({want: MOD.want, built: MOD.built, on: modOn(), err: MOD.err, id: MOD.cfg && MOD.cfg.id, cfg: MOD.cfg, floorKey: MOD.floorKey, floor: MOD.floor ? [MOD.floor.width, MOD.floor.height] : null,
+    room: window.LFArena3D && LFArena3D.room ? LFArena3D.room.info() : null}),   // the modular arena, for the tests
+  arenaSet: cfg => { MOD.want = true; return (window.LFArenaAssets ? Promise.resolve() : loadJs('js/arena-assets.js?v=1')).then(() => modSet(cfg)).then(() => LF.arenaKit()); }, arenaOff: () => modOff(),
   pixels(x, y, w, h) { render(); const k = document.createElement('canvas'); k.width = w; k.height = h; const g = k.getContext('2d');   // what's on screen there (device pixels): the floor, the 3D scene over it, the 2D canvas over that
     if (ar3() && A3.fl) g.drawImage(A3.fl, -x, -y); if (ar3() && A3.cv) g.drawImage(A3.cv, -x, -y); g.drawImage(cv, -x, -y); return Array.from(g.getImageData(0, 0, w, h).data); },
   craft, upgrade, maxCopies, upHave, goHome, openBuild, showScr, openSheet: openPanel, closeSheet: panelClose, openChest, awardChest, tutGo, tutStart, CHESTS, hintPaths, guide,
@@ -9795,6 +9845,12 @@ const HOST = {
   get scr() { return scr; }, get name() { return myName; }, setName(n) { myName = String(n || '').slice(0, 16); save(); }, get muted() { return muted; }, setMuted,
   devPick: () => LFUI.dev ? LFUI.dev.pick() : {},
   perf: {get on() { return PERF.on; }, set: perfSet, sum: perfSum},   // frame times (js/ui/dev.js)
+  arena: {                         // the modular arena (js/ui/dev.js): on or off, which arena, how fine
+    get on() { return MOD.want; }, get info() { return {built: MOD.built, on: modOn(), err: MOD.err, cfg: MOD.cfg}; },
+    set(on) { LFArenaKit.setEnabled(on); if (!on) return modOff(); MOD.want = true; return A3.on ? modStart() : arena3d(); },
+    use(cfg) { LFArenaKit.setHome(cfg); LFArenaKit.setEnabled(true); MOD.want = true; return A3.on ? (window.LFArenaAssets ? Promise.resolve() : loadJs('js/arena-assets.js?v=1')).then(() => modSet(LFArenaKit.home())) : arena3d(); },
+    quality(q) { LFArenaKit.setQuality(q); return MOD.built ? modSet(MOD.cfg) : null; }
+  },
   pt: {                            // the camera playtest (js/ui/playtest.js): its arena, its camera and its drills
     hooks: PT, on: ptOn, off: () => goHome(), cam: ptCam, get camMode() { return camMode; }, get view() { return cam; },
     get G() { return G; }, get H() { return H; }, C, CARDS, reset: seed => { reset(seed); $('banner').classList.remove('go'); },

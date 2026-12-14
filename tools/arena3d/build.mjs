@@ -1,4 +1,4 @@
-// Builds js/arena3d.js: the 3D arena (tools/arena3d/arena3d.mjs) with the parts of three.js it uses, as one plain script the page
+// Builds js/arena3d.js (and the arena editor's arena-editor/editor.js): the 3D arena (tools/arena3d/arena3d.mjs) with the parts of three.js it uses, as one plain script the page
 // can load from anywhere (file:// included, where module scripts are refused). three.js is MIT-licensed; its notice is kept.
 //
 //   node tools/arena3d/build.mjs
@@ -17,3 +17,11 @@ await esbuild.build({
   banner: { js: `/* Lab Fighters' 3D arena, built by tools/arena3d/build.mjs from tools/arena3d/arena3d.mjs with three.js ${three} (MIT, notice at the end). Don't edit: rebuild. */` }
 });
 console.log('wrote', path.relative(root, out), fs.statSync(out).size, 'bytes (three ' + three + ')');
+// the arena editor (developers only, outside js/ so it never goes into the app): arena-editor/editor.js
+const ed = path.join(root, 'arena-editor/editor.js');
+await esbuild.build({
+  entryPoints: [path.join(root, 'tools/arena3d/editor.mjs')], bundle: true, format: 'iife', minify: true, target: ['es2020', 'safari15'],
+  outfile: ed, nodePaths: [NM], legalComments: 'eof', logLevel: 'warning',
+  banner: { js: `/* Lab Fighters' arena editor, built by tools/arena3d/build.mjs from tools/arena3d/editor.mjs with three.js ${three} (MIT, notice at the end). Don't edit: rebuild. */` }
+});
+console.log('wrote', path.relative(root, ed), fs.statSync(ed).size, 'bytes');

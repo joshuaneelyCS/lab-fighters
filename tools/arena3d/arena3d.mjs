@@ -43,67 +43,19 @@ import {
   SpotLight, HemisphereLight, PMREMGenerator, DataTexture, Texture, Vector2, NoColorSpace, Matrix4, Vector3, Quaternion, Color, SRGBColorSpace, LinearFilter,
   ClampToEdgeWrapping, NeutralToneMapping, PCFShadowMap, DoubleSide, FrontSide, BackSide, BufferGeometry, BufferAttribute,
   MeshStandardMaterial, MeshPhysicalMaterial, CylinderGeometry, TorusGeometry, Group, BoxGeometry, SphereGeometry, ShaderChunk,
-  ShaderMaterial, MeshDepthMaterial, ConeGeometry, Sprite, SpriteMaterial, CustomBlending, AddEquation, OneFactor, ZeroFactor
+  ShaderMaterial, MeshDepthMaterial, ConeGeometry, Sprite, SpriteMaterial, CustomBlending, AddEquation, OneFactor, ZeroFactor, OrthographicCamera
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { makeFx } from './fx.mjs';
+import { LIT, SUNLIT, WORLD_VERT, lit, litAll, aimCamera, RIG } from './look.mjs';
+import { makeRoom, applyLighting } from './room.mjs';
 
-// The light: the sun through a window off the left wall (the painted arena's sunny patches, js: ARENAPIC.lamp and .light). It
-// shines from one spot, LIT.lamp (x across, up, z down the board), so every shadow falls straight away from it, as the window's
-// bars do in the painting. And what passes through the sunny patches on the floor is lit warmer and brighter: each point of a
-// model is followed along the light's way down to the floor, and the map of the patches (LIT.mask, over the board, LIT.board
-// long) says how much sun falls there. Shadows are a little darker in the patches, where they block more light.
-const LIT = { mask: { value: null }, lamp: { value: new Vector3(-200, 650, 300) }, board: { value: new Vector2(400, 800) }, k: { value: 0.7 } };
-const SUNLIT = /* glsl */`
-uniform sampler2D uLfMask; uniform vec3 uLfLamp; uniform vec2 uLfBoard; uniform float uLfK;
-varying vec3 vLfW;
-float lfSun(vec2 f) {                 // how much sun falls on the floor at f (board units)
-  vec2 uv = f / uLfBoard;
-  if (uv.x < 0.0 || uv.y < 0.0 || uv.x > 1.0 || uv.y > 1.0) return 0.0;
-  return texture2D(uLfMask, uv).r;
-}
-float lfPatch(vec3 p) {               // the sun on p: where the light through p lands on the floor
-  vec3 d = p - uLfLamp;
-  if (d.y > -0.01) return 0.0;
-  return lfSun((uLfLamp + d * (uLfLamp.y / -d.y)).xz);
-}
-`;
-const WORLD_VERT = /* glsl */`
-{ vec4 lw = vec4(transformed, 1.0);
-#ifdef USE_BATCHING
-  lw = batchingMatrix * lw;
-#endif
-#ifdef USE_INSTANCING
-  lw = instanceMatrix * lw;
-#endif
-  vLfW = (modelMatrix * lw).xyz; }`;
-const LITSET = new WeakSet();
-function lit(m) {                     // a model's material, lit by the window's sunny patches too (wrapping whatever it already does to its shaders)
-  if (!m || !m.isMeshStandardMaterial || LITSET.has(m)) return m;
-  LITSET.add(m);
-  const prev = m.onBeforeCompile, key = m.customProgramCacheKey();
-  m.onBeforeCompile = (sh, r) => {
-    prev.call(m, sh, r);
-    Object.assign(sh.uniforms, { uLfMask: LIT.mask, uLfLamp: LIT.lamp, uLfBoard: LIT.board, uLfK: LIT.k });
-    sh.vertexShader = 'varying vec3 vLfW;\n' + sh.vertexShader.replace('#include <worldpos_vertex>', '#include <worldpos_vertex>' + WORLD_VERT);
-    sh.fragmentShader = SUNLIT + sh.fragmentShader.replace('#include <opaque_fragment>', `{
-  vec3 lv = normalize((viewMatrix * vec4(uLfLamp - vLfW, 0.0)).xyz);   // the faces turned toward the window catch most of it
-  outgoingLight *= 1.0 + uLfK * lfPatch(vLfW) * (0.3 + 0.7 * max(dot(normal, lv), 0.0)) * vec3(1.0, 0.9, 0.76);
-}
-#include <opaque_fragment>`);
-  };
-  m.customProgramCacheKey = () => key + '|sunlit';
-  return m;
-}
-const litAll = root => root.traverse(o => { if (o.isMesh) [].concat(o.material).forEach(lit); });
+// The window's light and its sunny patches (LIT, lit), the colour after toning (POP) and the battle camera (aimCamera) live in
+// look.mjs, shared with the arena editor so both see an arena alike.
 const RIG_UNIT = new Matrix4().set(1, 0, 0, 0, 0, 0, 1, 0, 0, -1, 0, 0, 0, 0, 0, 1);   // a rig's own axes (x right, y forward, z up) to the scene's
 const RIG_UNIT_INV = RIG_UNIT.clone().invert();
-// colour that pops: every model's colour made richer after it is lit and toned (its saturation raised; greys stay grey)
-const POP = 1.3;
-ShaderChunk.tonemapping_fragment += `
-{ float lf_l = dot(gl_FragColor.rgb, vec3(0.2126, 0.7152, 0.0722)); gl_FragColor.rgb = max(vec3(0.0), mix(vec3(lf_l), gl_FragColor.rgb, ${POP.toFixed(2)})); }`;
 const TIME = { value: 0 };             // seconds, for what twinkles (the salt star's glints)
 
 let R = null, env = null, err = null, ready = false;
@@ -112,6 +64,7 @@ eye.matrixAutoUpdate = false; eye.matrixWorldAutoUpdate = false;
 const tpl = {};                       // name: {root, rig}
 const live = new Map();               // thing.key: an instance in the scene
 let floor = null, shade = null, sun = null, hemi = null, HEMI0 = null, SUN0 = null, moodOn = false, rigs = {}, FX = null, fxLast = null;   // FX: the light effects (fx.mjs)
+let ROOM = null, roomOn = false, roomErr = null, roomT = 0;   // the modular arena (room.mjs): the room round the playfield built from an arena config, when one is set
 
 function texFor(cv, old) {            // a canvas as a texture, made again only when it changes size
   if (old && old.image === cv && old.w === cv.width && old.h === cv.height) { old.needsUpdate = true; return old; }
@@ -151,6 +104,9 @@ function build() {
   scene.environment = env; scene.environmentIntensity = 0.85;   // and brighter reflections: glossy things shine
   FX = makeFx(R, scene, eye, LIT.lamp, TIME);   // the light effects: beams, lightning, liquids, a battery's charge, the particles
   clubBuild();
+  ROOM = makeRoom({ lit, env: () => scene.environment, world: () => Object.assign({ animated: window.LFArenaKit ? LFArenaKit.BUDGET.animated : 8 }, window.LFArenaKit && LFArenaKit.WORLD) });
+  ROOM.group.visible = false; ROOM.bake.visible = false;   // (the playfield's floor is drawn into the floor's picture, never live: roomBake)
+  scene.add(ROOM.group);
 }
 
 function b64(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u.buffer; }
@@ -896,14 +852,7 @@ const LOOK = {
 
 // ---------------------------------------------------------------- the camera: js/camera.js's own
 const _ax = new Vector3(), _ay = new Vector3(), _az = new Vector3(), _mid = new Vector3(), _aim = new Matrix4();   // reused every frame (no garbage to collect mid-match)
-function aim(c) {
-  const th = c.deg * Math.PI / 180, sn = Math.sin(th), cs = Math.cos(th), P = c.eye;
-  const m = _aim.makeBasis(_ax.set(1, 0, 0), _ay.set(0, sn, -cs), _az.set(0, cs, sn)).setPosition(P.x, P.z, P.y);
-  eye.matrixWorld.copy(m); eye.matrixWorldInverse.copy(m).invert();
-  const dist = Math.hypot(P.x - c.W / 2, P.y - c.H / 2, P.z), n = dist * 0.2, f = dist * 3, F = c.F;
-  eye.projectionMatrix.makePerspective(-n * c.cx / F, n * (c.cw - c.cx) / F, n * c.cy / F, n * (c.cy - c.ch) / F, n, f);
-  eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
-}
+function aim(c) { aimCamera(eye, c); }
 const _lt = new Vector3(), _lc = new Vector3();
 function lamp(fl) {                   // the window's light where LIT.lamp has it, aimed at the middle of the floor fl, its cone just round all of it
   const L = LIT.lamp.value, mid = _mid.set(fl.x + fl.w / 2, 0, fl.y + fl.h / 2), dir = _lt.copy(mid).sub(L).normalize();
@@ -938,7 +887,7 @@ const CLUBT = { value: 0 };           // seconds, kept small (the haze's drift)
 const CLUBU = { uPos: { value: [] }, uDir: { value: [] }, uCol: { value: [] }, uCos: { value: [] }, uFlash: { value: 0 } };
 for (let i = 0; i < CLUB_N; i++) { CLUBU.uPos.value.push(new Vector3()); CLUBU.uDir.value.push(new Vector3(0, -1, 0)); CLUBU.uCol.value.push(new Vector3()); CLUBU.uCos.value.push(new Vector2(0.99, 1)); }
 const club = { spots: [], beams: [], pool: null, glows: [], on: false };
-const SUNI = 2.3, HEMII = 0.72;
+let SUNI = RIG.sun.k, HEMII = RIG.hemi.k;   // the room's own light (an arena's lighting mood sets them; the club's show dims them)
 const POOL_V = `varying vec3 vW;
 void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 const POOL_F = `uniform vec3 uPos[${CLUB_N}]; uniform vec3 uDir[${CLUB_N}]; uniform vec3 uCol[${CLUB_N}]; uniform vec2 uCos[${CLUB_N}]; uniform float uFlash;
@@ -1050,6 +999,69 @@ function clubSet(k, fl) {             // this frame's stage lights (k: LFClub.ri
   sun.intensity = SUNI * k.sun; hemi.intensity = HEMII * k.sun + k.flash * 0.9;   // the room's own light lower, so the colours show; the flash lights it all
 }
 
+// ---------------------------------------------------------------- the modular arena
+// An arena config (js/arena-kit.js resolve) built round the playfield (room.mjs), lit by its lighting mood. The playfield's own floor
+// (its material, markings and decals) is drawn once into a picture (roomBake) that the game lays under the models in 2D, as it
+// does a painted arena's floor; everything else stands in the scene, in front of or behind the models as it really is.
+async function roomSet(spec, o = {}) {
+  if (!R || !ROOM) throw new Error('the 3D arena has not started');
+  const K = window.LFArenaKit, Q = K ? K.QUALITY[o.quality || K.quality()] : null;
+  roomErr = null;
+  try {
+    await ROOM.set(spec, { W: o.W || 400, H: o.H || ROOM.H, quality: Q, assets: (window.LFArenaAssets && LFArenaAssets.assets) || {} });
+  } catch (e) { roomErr = String(e && e.message || e); roomClear(); throw e; }
+  const v = applyLighting({ hemi, sun, scene, renderer: R, LIT }, spec.lighting, RIG);
+  SUNI = v.sun; HEMII = v.hemi; HEMI0.copy(hemi.color); SUN0.copy(sun.color);
+  ROOM.group.visible = true; ROOM.bake.visible = false; roomOn = true;
+  try { ROOM.live.traverse(o => { o.frustumCulled = false; }); await R.compileAsync(ROOM.group, eye, scene); ROOM.live.traverse(o => { o.frustumCulled = !o.isPoints && o.name !== 'pools' && !(o.parent && o.parent.userData.asset); }); } catch (e) {}   // its shaders built now, not mid-match
+  return roomInfo();
+}
+function roomShow(on) {               // a room already built, shown (its light on the scene) or put away (the painted rooms' light back)
+  if (!ROOM || !ROOM.spec) return;
+  if (!on) return roomClear();
+  const v = applyLighting({ hemi, sun, scene, renderer: R, LIT }, ROOM.spec.lighting, RIG);
+  SUNI = v.sun; HEMII = v.hemi; HEMI0.copy(hemi.color); SUN0.copy(sun.color);
+  ROOM.group.visible = true; ROOM.bake.visible = false; roomOn = true;
+}
+function roomClear() {
+  if (!ROOM) return;
+  ROOM.group.visible = false; roomOn = false;
+  const v = applyLighting({ hemi, sun, scene, renderer: R, LIT }, null, RIG);
+  SUNI = v.sun; HEMII = v.hemi; HEMI0.copy(hemi.color); SUN0.copy(sun.color);
+}
+function roomRect(W, H) { return { x: -120, y: -230, w: W + 240, h: H + 330 }; }   // what the window's light must reach in the modular arena: the room round the playfield as far as the camera sees
+let bakeCam = null;
+function roomBake(o) {                // the playfield's floor (W x H board units) drawn from straight above at k pixels a unit, lit as the scene is: a canvas
+  if (!roomOn) return null;
+  const { W, H } = o, k = o.k || 2, w = Math.max(16, Math.round(W * k)), h = Math.max(16, Math.round(H * k));
+  if (Math.abs(ROOM.H - H) > 0.01) ROOM.resize(H);
+  if (o.lamp) LIT.lamp.value.set(o.lamp[0], o.lamp[2], o.lamp[1]);
+  LIT.board.value.set(W, H);
+  lamp(roomRect(W, H));
+  bakeCam = bakeCam || new OrthographicCamera(-1, 1, 1, -1, 1, 3000);
+  Object.assign(bakeCam, { left: -W / 2, right: W / 2, top: H / 2, bottom: -H / 2 }); bakeCam.updateProjectionMatrix();
+  bakeCam.position.set(W / 2, 1500, H / 2); bakeCam.up.set(0, 0, -1); bakeCam.lookAt(W / 2, 0, H / 2); bakeCam.updateMatrixWorld();   // (its top row is the far end)
+  const was = scene.children.map(c => [c, c.visible]);
+  for (const c of scene.children) if (c !== ROOM.group && !c.isLight && c !== sun.target) c.visible = false;
+  ROOM.live.visible = false; ROOM.bake.visible = true;
+  const cv = R.domElement, pw = cv.width, ph = cv.height, out = document.createElement('canvas');
+  out.width = w; out.height = h;
+  try {
+    R.setSize(w, h, false); R.render(scene, bakeCam);
+    out.getContext('2d').drawImage(cv, 0, 0);   // (read at once, before anything else draws into it)
+  } finally {
+    R.setSize(pw, ph, false);
+    for (const [c, v] of was) c.visible = v;
+    ROOM.live.visible = true; ROOM.bake.visible = false;
+  }
+  return out;
+}
+function roomInfo() {
+  if (!ROOM) return null;
+  return { on: roomOn, id: ROOM.spec && ROOM.spec.id, H: ROOM.H, stats: ROOM.stats(), errors: ROOM.errors.slice(), err: roomErr, made: ROOM.made.map(m => m.kind + ':' + (m.obj.name || '')),
+    light: roomOn ? { sun: +sun.intensity.toFixed(2), hemi: +hemi.intensity.toFixed(2), exposure: R.toneMappingExposure, sunK: LIT.k.value } : null };
+}
+
 function draw(f) {
   if (!ready) return false;
   const [w, h] = f.px;
@@ -1057,7 +1069,8 @@ function draw(f) {
   if (cvs.width !== w || cvs.height !== h) R.setSize(w, h, false);
   aim(f.cam);
   if (f.light) { const l = f.light; LIT.lamp.value.set(l.lamp[0], l.lamp[2], l.lamp[1]); LIT.board.value.set(l.board[0], l.board[1]); }
-  lamp(f.floor);
+  if (roomOn && f.light) { const b = f.light.board; if (Math.abs(ROOM.H - b[1]) > 0.01) ROOM.resize(b[1]); }
+  lamp(roomOn && f.light ? roomRect(f.light.board[0], f.light.board[1]) : f.floor);
   if (f.mood) { const m = f.mood; _c.setRGB(m[0], m[1], m[2], SRGBColorSpace); hemi.color.copy(HEMI0).lerp(_c, m[3]); sun.color.copy(SUN0).lerp(_c, m[3] * 0.6); moodOn = true; }   // the club's lights on the models
   else if (moodOn) { hemi.color.copy(HEMI0); sun.color.copy(SUN0); moodOn = false; }
   clubSet(f.club, f.floor);
@@ -1065,9 +1078,10 @@ function draw(f) {
   TIME.value = lastDraw / 1000;
   EDGE_RES.value.set(w, h, 0); EDGE_PX.value = 1.4 * (cvs.clientWidth ? w / cvs.clientWidth : 1);   // about 1.4 points wide
   while (pend.length) pend.shift()();   // warm-up passes waiting: this frame draws over them
-  const fl = f.floor;
+  const fl = roomOn && f.light ? { x: 0, y: 0, w: f.light.board[0], h: f.light.board[1] } : f.floor;   // in the modular arena the room's own floor is round the playfield: its shadows fall on it
   floor.scale.set(fl.w, fl.h, 1); floor.position.set(fl.x + fl.w / 2, 0, fl.y + fl.h / 2);
   shade.scale.set(fl.w, fl.h, 1); shade.position.set(fl.x + fl.w / 2, 0.05, fl.y + fl.h / 2);
+  if (roomOn) { const t = lastDraw / 1000, dt = roomT ? Math.min(0.1, t - roomT) : 0; roomT = t; ROOM.update(t, dt, h / 2); }
   const stamp = (live.stamp = (live.stamp || 0) + 1);
   for (const t of f.things) {
     let I = live.get(t.key);
@@ -1122,9 +1136,10 @@ function parts(key) {                // a cannon as it builds: whether its parts
 }
 function info() {
   return { ready, warmed, floorPic: !!(floor && floor.material.map), error: err && String(err), models: Object.keys(tpl), live: live.size, calls: R ? R.info.render.calls : 0, programs: R && R.info.programs ? R.info.programs.length : 0, tris: R ? R.info.render.triangles : 0,
-    things: [...live.values()].map(I => I.name), fx: fxLast, fxHalf: FX ? FX.half : null, club: club.on ? club.spots.map(L => +L.intensity.toFixed(2)) : null };   // (club: the stage lights' brightness, when they're on)
+    things: [...live.values()].map(I => I.name), fx: fxLast, fxHalf: FX ? FX.half : null, club: club.on ? club.spots.map(L => +L.intensity.toFixed(2)) : null, room: roomInfo() };   // (club: the stage lights' brightness, when they're on)
 }
 
-window.LFArena3D = { start, draw, project, info, size, tip, has, lightMask, parts, cannonParts: CANNON_PARTS, figure, fx: true, get ready() { return ready; }, get error() { return err; },
+window.LFArena3D = { start, draw, project, info, size, tip, has, lightMask, parts, cannonParts: CANNON_PARTS, figure, fx: true,
+  room: { set: roomSet, show: roomShow, clear: roomClear, bake: roomBake, info: roomInfo, get on() { return roomOn; }, get built() { return !!(ROOM && ROOM.spec); }, get dbg() { return { ROOM, scene, hemi, sun, R, LIT }; } }, get ready() { return ready; }, get error() { return err; },
   get sunK() { return LIT.k.value; }, set sunK(k) { LIT.k.value = k; },   // how much the sunny patches brighten what's in them (0: not at all; the tests turn it off)
   set shadows(on) { if (sun) sun.castShadow = !!on; }, get shadows() { return !!(sun && sun.castShadow); } };   // shadows: off only to test them
