@@ -342,7 +342,7 @@ if (want(7)) {
     LF.step(1.2);                                   // it walks on: what it drips now
     r.newDrips = G.puds.filter(q => q.y > b.y - 12).map(q => q.ion);
     // a battery of theirs reaching the ionized water up top; your waiting star sits by the trail below the wall
-    free('p'); LF.cast('p', 'spear', 232, wy + 34);
+    free('p'); LF.cast('p', 'spear', 232, wy + 44);   // (44 below the wall: a shock out of the water above it falls just short, however its puddles happen to land)
     free('b'); LF.battery('b', 150, H * 0.4); LF.step(1 / 60);
     r.discharge = G.log.filter(e => e.type === 'discharge').length; r.star = G.shots.filter(d => d.own === 'p' && !d.dead).length;
     return r;

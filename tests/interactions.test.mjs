@@ -1,6 +1,7 @@
 // Headless checks for how the cards meet: a Laser Cannon's beam burns for a while, harder the longer it burns, and what is in its path
 // soaks it up in turn (the first thing until it breaks, then the next); a Bouncy Bomb knocks the other side's batteries and cannons
-// back across the floor and tips them over (they spring back up), and a Salt Ninja Star shatters on a battery; and a live duel between
+// back across the floor and tips them over (they spring back up), and a Salt Ninja Star shatters on a battery; both drain its charge by
+// their damage (a star that empties it flies on with what it has left); and a live duel between
 // two headless phones agrees on a burning beam and a knocked battery.
 // Chrome headless shell, real touch events, no windows.
 // Usage: node tests/interactions.test.mjs [path/to/index.html] [screenshotDir]   (ONLY=2,3 runs just those sections; PLAYWRIGHT_CORE=… points at playwright-core)
@@ -143,11 +144,13 @@ if (want(2)) {
       const vy = d.vy; LF.step(0.3); const tip = LF.tipOf(o), moved = y0 - o.y;
       LF.step(2); const after = LF.tipOf(o), rest = y0 - o.y;
       const k = G.log.find(e => e.type === 'knock');
-      return { knock: k && k.what, vy, tip: +tip.toFixed(2), moved: +moved.toFixed(1), after: +after.toFixed(3), rest: +rest.toFixed(1), still: what === 'battery' ? G.cells.includes(o) : G.lasers.includes(o), bomb: G.log.filter(e => e.type === 'rebound').map(e => e.on) };
+      return { knock: k && k.what, vy, tip: +tip.toFixed(2), moved: +moved.toFixed(1), after: +after.toFixed(3), rest: +rest.toFixed(1), still: what === 'battery' ? G.cells.includes(o) : G.lasers.includes(o), bomb: G.log.filter(e => e.type === 'rebound').map(e => e.on), hp: o.hp, max: o.max, dmg: d.dmg };
     }, what);
     check(`your bomb knocks their ${what === 'battery' ? 'battery' : 'laser cannon'} back across the floor and tips it right over`, r.knock === (what === 'battery' ? 'cell' : 'cannon') && r.moved > 10 && r.tip > 1, r);
     check('...the bomb comes off it, a hit like any other', r.vy > 0 && r.bomb[0] === (what === 'battery' ? 'cell' : 'cannon'), r);
-    check('...and it springs back up where it slid to, unhurt', r.after < 0.05 && r.rest >= r.moved && r.still, r);
+    check('...and it springs back up where it slid to', r.after < 0.05 && r.rest >= r.moved && r.still, r);
+    if (what === 'battery') check('...its charge down by the bomb\'s damage (20 at level 1)', r.dmg === 20 && r.hp === r.max - 20, r);
+    else check('...unhurt', r.hp === r.max, r);
   }
   await fresh(t);
   const own = await E(t.page, () => {
@@ -159,9 +162,29 @@ if (want(2)) {
   const star = await E(t.page, () => {
     const G = LF.G, H = LF.H; free('b'); LF.battery('b', 200, H * 0.4); const o = G.cells[0], y0 = o.y, hp0 = G.b.hp; free('p'); LF.shoot('p', 200, H * 0.62);
     let t = 0; while (G.shots.length && t < 3) { LF.step(1 / 60); t += 1 / 60; }
-    return { crack: G.log.filter(e => e.type === 'crack').map(e => e.on), shots: G.shots.length, hurt: hp0 - G.b.hp, cell: G.cells.includes(o), moved: y0 - o.y };
+    return { crack: G.log.filter(e => e.type === 'crack').map(e => e.on), shots: G.shots.length, hurt: hp0 - G.b.hp, cell: G.cells.includes(o), moved: y0 - o.y, hp: o.hp, max: o.max };
   });
-  check('a salt star shatters on their battery: no damage, and the battery doesn\'t move', star.crack.join() === 'cell' && star.shots === 0 && star.hurt === 0 && star.cell && star.moved === 0, star);
+  check('a salt star shatters on their battery: no damage to them, and the battery doesn\'t move', star.crack.join() === 'cell' && star.shots === 0 && star.hurt === 0 && star.cell && star.moved === 0, star);
+  check('...but it drains the star\'s damage from its charge: 150 to 100', star.max === 150 && star.hp === 100, star);
+  await fresh(t);
+  const empty = await E(t.page, () => {
+    const G = LF.G, H = LF.H; free('b'); LF.battery('b', 200, H * 0.4); const o = G.cells[0]; o.hp = 30; const hp0 = G.b.hp; free('p'); LF.shoot('p', 200, H * 0.62);
+    const d = G.shots[G.shots.length - 1]; let t = 0;
+    while (!G.log.some(e => e.type === 'cellhit') && t < 3) { LF.step(1 / 60); t += 1 / 60; }
+    const text = G.texts.map(x => x.s), left = d.hp, on = G.shots.includes(d);
+    while (G.shots.length && t < 3) { LF.step(1 / 60); t += 1 / 60; }
+    const ch = G.log.find(e => e.type === 'cellhit'), hit = G.log.filter(e => e.type === 'hit').pop();
+    return { cell: G.cells.includes(o), out: G.log.filter(e => e.type === 'cellout').map(e => e.how), ch, crack: G.log.filter(e => e.type === 'crack').length, left, on, hurt: hp0 - G.b.hp, hit: hit && hit.dmg, text };
+  });
+  check('a star that empties their battery (30 left): the battery is gone ("Empty")', !empty.cell && empty.out.join() === 'hit' && empty.ch && empty.ch.out && empty.text.includes('Empty'), empty);
+  check('...and the star flies on with the health it had left (20), as through a wall, and hits them', empty.on && empty.left === 20 && empty.crack === 0 && empty.hit === 50 && empty.hurt === 50, empty);
+  await fresh(t);
+  const bombOut = await E(t.page, () => {
+    const G = LF.G, H = LF.H; free('b'); LF.battery('b', 200, H * 0.4); const o = G.cells[0]; o.hp = 15; free('p'); LF.ball('p', 200, H * 0.62, 0, -1);
+    let t = 0; while (G.cells.includes(o) && t < 3) { LF.step(1 / 60); t += 1 / 60; }
+    return { cell: G.cells.includes(o), out: G.log.filter(e => e.type === 'cellout').map(e => e.how), knock: G.log.filter(e => e.type === 'knock').length, rebound: G.log.filter(e => e.type === 'rebound').map(e => e.on) };
+  });
+  check('a bomb that empties a battery: it is gone, and the bomb comes off it as a hit', !bombOut.cell && bombOut.out.join() === 'hit' && bombOut.knock === 0 && bombOut.rebound[0] === 'cell', bombOut);
   if (SHOTS) {
     await fresh(t);
     await E(t.page, () => { const H = LF.H; free('b'); LF.mirror('b', 130, H * 0.4); free('b'); LF.battery('b', 280, H * 0.4); free('p'); LF.ball('p', 130, H * 0.62, 0, -1); free('p'); LF.ball('p', 280, H * 0.62, 0, -1); LF.step(1.1); });
