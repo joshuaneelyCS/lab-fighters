@@ -51,9 +51,9 @@ finished picture. Without WebGL every layer but the robots is the same, and each
 - Only the robots draw each frame.
 - A card's artwork loads while the search runs, after the FIGHT cinematic's light has peaked, never under the cinematic.
 
-**Online.** Your Title Card and entrance go out with your profile (`card`, `entrance`). The server passes them through
-once `server/src/index.js` is deployed. Until then a real opponent shows the defaults; nothing breaks, and no protocol
-change is needed.
+**Online.** Your Title Card and entrance go out with your profile (`card`, `entrance`), and the server
+(`server/src/index.js`, deployed 2026-12-14) passes them to your opponent. An older app sends none, so it shows the
+defaults; nothing breaks, and no protocol change was needed.
 
 ## 2. Adding a Title Card
 
@@ -167,4 +167,3 @@ line each, or `LFPresent.sound(name, fn)`.
 - **The robots use the game's own renderer.** That means rim light, a key light and dimming, but no ink outline on the robots (the arena look keeps outlines off) and no cast shadows. The concept's hero-on-a-rock staging needs a prop model under the winner.
 - **The defeats are keyframed poses** (kneel, slump, "Why?!"), not motion capture. With the robot's short legs, the kneel reads as a deep crouch with a fist to the floor.
 - **Every card is open to everyone.** Players pick theirs on the profile, but there is no way to earn or unlock cards yet.
-- **Online opponents show their own card** only once the server is redeployed. Until then they show the defaults.
