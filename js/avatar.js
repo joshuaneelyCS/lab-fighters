@@ -13,6 +13,9 @@
 //   LFAvatar.bones(pose), FS     a pose's bone matrices and the robot's look, for the 3D arena (js/arena3d.js), where each player's
 //                                robot stands on its platform: the same mesh, skeleton and look, in the match's own scene
 //   LFAvatar.dj(since, e)        the DJ's pose, rocking out to the match's music (since: beats since its drop; e: how loud now)
+//   LFAvatar.act(base, kind, t, o), actLen(kind), ACTS
+//                                a robot on its platform acting out a card its player casts (a gesture over its own pose, eased
+//                                in and out), how long it lasts, and the gestures' names; blend(a, b, k) from one pose to another
 // Moves are written here by hand, or come from motion capture (js/dances.js, made by tools/dance_clip.py).
 // A scene: {views: [{rect, mask, cam: {eye, at, fov, roll}, floor, figs: [{pose, tint, suit, rim, flash, shadow}]}]}, rect and
 // mask in fractions of the canvas (x right, y down): the camera frames rect (its centre and height), mask (a polygon)
@@ -255,6 +258,191 @@ window.LFAvatar = (() => {
       return t < 0.4 ? lift(mix({}, p, EASE.io(t / 0.4)), t / 0.4) : p;
     };
   }
+  // ---------- casting: in a match, a robot on its platform acts out each card its player casts ----------
+  // act(base, kind, t, o): its pose t seconds into kind's gesture, laid over base (its pose without it: index.html's 'ready'),
+  // eased in and out of it, plus fx: a flash 0..1 on the gesture's beats (index.html lights its rim in the card's colour).
+  // o: {a: how far round to its own left the card is (radians: 0 straight ahead), arm: 'l' or 'r', the hand that does the work}.
+  // Seen from above (your own robot, from behind), its arms only show past its helmet, so each gesture swings them wide.
+  // Each is timed to its card's arrival in index.html (those clocks are copied here, as the beats):
+  //   wall     squats and grips the floor as it rumbles, heaves up on the crack (WALLCRACK 0.55 s), its arms climbing a step on
+  //            each lurch (WALLLURCH) into a V as the wall sets (2.14 s)
+  //   mirror   traces the pane in the air with both hands, top, sides and bottom, and presents it
+  //   battery  flings its arms wide and claps: a spark, its hands crackling together, then thrown down at the battery
+  //   laser    slams both palms down as the hatch bangs open and the plinth slams (0.26 s), pressing on each part's lock, lifts
+  //            the turret up as it grinds (1.6-2.55 s), pulls the barrel out on its clicks, charges, and flings its arms out as it
+  //            powers up (CANNONPOWER 3.575 s), its visor pulsing on each step of the chime
+  //   hand     reaches down with the hand nearer it and heaves it up in strains as the rubber hand squeezes up (HANDRISE), shoots
+  //            it up high on the pop (HANDPOP 1.43 s) and waves
+  //   spear    a ninja's seal, hands pressed together, trembling as the salt gathers, flung apart as the star snaps together (0.68 s)
+  //   ball     bounces it twice with one hand, like a basketball, and cups it
+  //   crawler  beckons it up, three times, palm up
+  //   bear     scoops it up out of its splash with both hands, up onto its toes, and waves it on
+  //   throw    whips a star away, sidearm (a flick); lob: bowls a bomb, underarm; send: points a crawler, a bear or a cannon's
+  //            aim the way it goes (its arm on that side)
+  const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+  const pulse = (t, at, d = 0.2) => { let v = 0; for (const b of at) if (t >= b) v = Math.max(v, Math.exp(-(t - b) / d)); return v; };
+  const quake = (t, k, f = 62) => k * S(t * f);   // a fast tremble (straining, crackling)
+  const pop1 = (t, a, d, h) => t > a && t < a + d ? h * S(PI * (t - a) / d) : 0;   // a hop of h, from a for d seconds
+  const rest = side => both({o: 9.4, f: 0.6, u: 15.8, po: 1, pf: 0.15, pu: 0.1}, side);   // the other hand on its hip
+  const HANDRISE = [[0.34, 0], [0.55, 0.12], [0.72, 0.2], [0.86, 0.42], [0.94, 0.37], [1, 0.52], [1.06, 0.49], [1.14, 0.68], [1.21, 0.65], [1.37, 0.9], [1.43, 1]];
+  const riseAt = t => { if (t <= HANDRISE[0][0]) return 0; for (let i = 1; i < HANDRISE.length; i++) if (t <= HANDRISE[i][0]) { const [a, p] = HANDRISE[i - 1], [b, q] = HANDRISE[i]; return p + (q - p) * (t - a) / (b - a); } return 1; };
+  const pose2 = (body, ...hands) => Object.assign({}, body, ...hands);
+  const ACTS = {   // (hands aimed past an arm's reach straighten it: the arms are short, so the big moves are made straight-armed)
+    wall: {len: 2.9, in: 0.24, out: 0.4, f(t) {
+      const L = [1.06, 1.29, 1.63, 1.9, 2.02, 2.14];
+      const grip = pose2({drop: 3.2, hb: 0.2, cb: 0.5, nb: -0.6, glow: 0.2}, both({o: 11, f: 7, u: 11, po: 1, pf: -0.2, pu: -0.6, tw: 0.9}));
+      const heave = pose2({drop: 0.4, hb: -0.05, cb: -0.3, nb: -0.45, glow: 0.6}, both({o: 14.5, f: 4, u: 28, po: 1, pf: 0, pu: -1, tw: 0.6}));
+      const vee = pose2({drop: 0.2, hb: -0.06, cb: -0.38, nb: -0.55, glow: 0.85}, both({o: 11, f: 1, u: 37, po: 0.6, pf: 0, pu: -1, tw: 0.3}));
+      let p;
+      if (t < 0.55) { const g = t / 0.55; p = plus(grip, {drop: 0.3 * g, lu: quake(t, 0.35 * g), ru: quake(t + 0.05, 0.35 * g), cs: quake(t, 0.03 * g, 37)}); }
+      else if (t < 0.68) p = mix(plus(grip, {drop: 0.3}), heave, EASE.snap((t - 0.55) / 0.13));
+      else {
+        let k = 0; for (const b of L) k += EASE.out(cl((t - b) / 0.09, 0, 1));
+        const st = t < 2.14 ? 0.35 : 0;
+        p = plus(mix(heave, vee, k / L.length), {drop: 0.6 * pulse(t, L, 0.07), lu: quake(t, st), ru: quake(t + 0.03, st)});
+      }
+      p.z = pop1(t, 0.55, 0.3, 1.4);
+      p.fx = Math.max(pulse(t, [0.55], 0.3), 0.45 * pulse(t, L.slice(0, -1), 0.12), 0.85 * pulse(t, [2.14], 0.3));
+      return p;
+    }},
+    mirror: {len: 1.3, in: 0.08, out: 0.38, f(t) {   // the whole body follows its hands round the pane: up on its toes along the top, down at the bottom
+      const e = {po: 1, pf: 0, pu: -1, tw: 0.4};
+      const top0 = pose2({drop: 0.2, cb: -0.12, nb: -0.3}, both(Object.assign({o: 2, f: 6, u: 33}, e))), top1 = pose2({drop: 0.2, cb: -0.12, nb: -0.3}, both(Object.assign({o: 17.5, f: 2, u: 31}, e)));
+      const bot1 = pose2({drop: 1.7, cb: 0.08, nb: -0.2}, both(Object.assign({o: 17.5, f: 3, u: 16}, e))), bot0 = pose2({drop: 1.7, cb: 0.08, nb: -0.2}, both(Object.assign({o: 2, f: 8, u: 16}, e)));
+      const show = pose2({drop: 0.8, hb: 0.03, cb: 0.05, nb: -0.3}, both({o: 7.5, f: 11.5, u: 24, po: 1, pf: -0.2, pu: -0.6, tw: -0.5}));
+      const p = seq(t, [[0, top0], [0.06, top0], [0.27, top1], [0.44, bot1], [0.61, bot0], [0.84, show, 'back']]);
+      p.z = pop1(t, 0.04, 0.26, 0.7);
+      p.glow = 0.3 + 0.5 * pulse(t, [0.61], 0.25);
+      p.fx = Math.max(0.5 * pulse(t, [0.06], 0.15), pulse(t, [0.61], 0.3));
+      return p;
+    }},
+    battery: {len: 1.15, in: 0.07, out: 0.35, f(t) {
+      const wide = pose2({drop: 0.5, cb: -0.1, nb: -0.15}, both({o: 18, f: 2, u: 27, po: 0.5, pf: 0, pu: -1, tw: 0.8}));
+      const clap = pose2({drop: 1, cb: 0.12, nb: -0.15}, both({o: 1.5, f: 8.5, u: 24, po: 1, pf: -0.35, pu: -1, tw: 0.9}));
+      const zap = pose2({drop: 1.8, hb: 0.1, cb: 0.38, nb: -0.45}, both({o: 13, f: 7, u: 11.5, po: 1, pf: -0.2, pu: -0.4, tw: -0.3}));
+      const live = t > 0.15 && t < 0.58 ? 1 : 0;
+      const p = seq(t, [[0, wide], [0.07, wide], [0.15, clap, 'in'], [0.55, clap], [0.7, zap, 'back']]);
+      p.drop += 0.7 * pulse(t, [0.15], 0.1) + 0.8 * pulse(t, [0.7], 0.12);
+      p.glow = 0.3 + live * (0.35 + 0.3 * Math.abs(S(t * 47)));
+      if (live) { p.lu += quake(t, 0.6, 71); p.ru += quake(t, 0.6, 67); p.lo += quake(t, 0.45, 53); p.ro += quake(t, 0.45, 59); p.cs = quake(t, 0.035, 41); }
+      p.fx = Math.max(pulse(t, [0.15], 0.35), 0.7 * pulse(t, [0.7], 0.2));
+      return p;
+    }},
+    laser: {len: 4.6, in: 0.05, out: 0.45, f(t) {
+      const LOCK = [0.68, 0.94, 1.42, 1.5], RAT = [2.665, 2.76, 2.88], STEP = [3.575, 3.705, 3.83, 3.96, 4.09];
+      const k0 = pose2({drop: 0.3, cb: -0.2, nb: -0.4, glow: 0.3}, both({o: 8, f: 3, u: 36, po: 1, pf: 0.2, pu: -0.8, tw: -0.6}));   // hands up...
+      const k1 = pose2({drop: 3, hb: 0.18, cb: 0.45, nb: -0.6, glow: 0.4}, both({o: 10, f: 8, u: 12, po: 1, pf: -0.1, pu: 0.3, tw: -0.9}));   // ...slammed down, palms down
+      const k2 = pose2({drop: 2.7, hb: 0.15, cb: 0.4, nb: -0.5, glow: 0.35}, both({o: 10.5, f: 8, u: 12.5, po: 1, pf: -0.2, pu: -0.3, tw: 0.9}));   // palms up under the turret
+      const k3 = pose2({drop: 0.4, hb: -0.04, cb: -0.3, nb: -0.5, glow: 0.45}, both({o: 12, f: 4, u: 33, po: 1, pf: 0, pu: -1, tw: 0.9}));   // lifted it up
+      const k4 = pose2({drop: 0.8, cb: 0.12, nb: -0.15, glow: 0.3}, both({o: 5, f: 8.5, u: 24, po: 1, pf: 0, pu: -1, tw: 0}));   // fists on the barrel
+      const k5 = pose2({drop: 1.5, cb: 0.2, nb: -0.15, glow: 0.3}, both({o: 9.5, f: -1, u: 20, po: 1, pf: -0.5, pu: -0.6, tw: 0}));   // pulled it out: fists at its sides
+      const k6 = pose2({drop: 0.2, cb: -0.35, nb: -0.45, glow: 0.8}, both({o: 17.5, f: 1.5, u: 30, po: 0.5, pf: 0, pu: -1, tw: 0.8}));   // power!
+      const p = seq(t, [[0, k0], [0.05, k0], [0.26, k1, 'in'], [1.5, k1], [1.62, k2], [2.55, k3], [2.62, k4, 'out'], [2.665, k4], [2.7, mix(k4, k5, 1 / 3), 'out'],
+        [2.76, mix(k4, k5, 1 / 3)], [2.8, mix(k4, k5, 2 / 3), 'out'], [2.88, mix(k4, k5, 2 / 3)], [2.93, k5, 'out'], [3.575, plus(k5, {drop: 0.5})], [3.7, k6, 'back']]);
+      const grind = t > 1.62 && t < 2.55 ? 0.4 : 0, charge = t > 2.93 && t < 3.575 ? (t - 2.93) / 0.645 : 0;
+      p.drop += 0.6 * pulse(t, [0.26], 0.1) + (t < 1.62 ? 0.5 * pulse(t, LOCK, 0.08) : 0);
+      p.lu += quake(t, grind + 0.5 * charge); p.ru += quake(t + 0.04, grind + 0.5 * charge);
+      p.z = pop1(t, 0, 0.14, 1) + pop1(t, 3.575, 0.3, 2);
+      if (charge) p.glow = 0.3 + 0.45 * charge;
+      if (t >= 3.575) p.glow += 0.5 * pulse(t, STEP, 0.1);
+      p.fx = Math.max(pulse(t, [0.26], 0.3), 0.35 * pulse(t, LOCK, 0.1), 0.45 * pulse(t, [2.55], 0.15), 0.3 * pulse(t, RAT, 0.06), pulse(t, [3.575], 0.3), 0.5 * pulse(t, STEP.slice(1), 0.12));
+      return p;
+    }},
+    hand: {len: 2.6, in: 0.22, out: 0.4, f(t, A, B) {
+      const sA = A === 'l' ? 1 : -1;
+      const low = both({o: 14.5, f: 6, u: 10, po: 0.6, pf: -0.4, pu: 0, tw: 0.9}, A), high = both({o: 13, f: 3, u: 29, po: 0.6, pf: -0.1, pu: -0.8, tw: 0.9}, A);
+      const top = both({o: 8, f: 1.5, u: 38, po: 0.6, pf: 0.1, pu: -1, tw: 0.2}, A);
+      let p;
+      if (t < 1.43) {
+        const k = riseAt(t);
+        p = Object.assign(mix(low, high, k), rest(B), {drop: 2 - 1.4 * k, hb: 0.1 * (1 - k), cb: 0.3 - 0.4 * k, hs: 0.1 * sA * (1 - k), cs: 0.18 * sA * (1 - k), nb: -0.35 - 0.05 * k, glow: 0.25 + 0.2 * k});
+        p[A + 'u'] += quake(t, t > 0.34 ? 0.45 : 0);
+      } else {
+        const k = EASE.back(cl((t - 1.43) / 0.14, 0, 1)), wave = t > 1.62 ? S((t - 1.62) * 11) * cl((t - 1.62) / 0.12, 0, 1) : 0;
+        p = Object.assign(mix(high, top, k), rest(B), {drop: 0.6 - 0.4 * k, cb: -0.1 - 0.15 * k, nb: -0.35 - 0.15 * k, ns: 0.1 * wave * sA, glow: 0.45 + 0.4 * pulse(t, [1.43], 0.3), z: pop1(t, 1.43, 0.32, 2)});
+        p[A + 'o'] += 3.5 * wave; p[A + 'tw'] += 0.3 * wave;
+      }
+      p.fx = Math.max(pulse(t, [1.43], 0.35), 0.25 * pulse(t, [0.34], 0.12));
+      return p;
+    }},
+    spear: {len: 1.3, in: 0.16, out: 0.35, f(t) {
+      const F = 0.68, g = cl((t - 0.16) / (F - 0.16), 0, 1);
+      const seal = pose2({drop: 1.4, cb: 0.2, nb: 0.05, glow: 0.3}, both({o: 1.4, f: 8, u: 26, po: 1, pf: 0, pu: -1, tw: 1}));   // head bowed over its hands
+      const burst = pose2({drop: 0.2, cb: -0.3, nb: -0.4, glow: 0.9}, both({o: 19, f: 0, u: 27, po: 0.5, pf: 0, pu: -1, tw: 0.4}));
+      const p = t < F ? plus(seal, {ltw: 0.5 * S(t * 9), rtw: 0.5 * S(t * 9), lu: quake(t, 0.4 * g), ru: quake(t + 0.02, 0.4 * g), drop: 0.4 * g, glow: 0.3 * g})
+        : mix(seal, burst, EASE.back(cl((t - F) / 0.12, 0, 1)));
+      p.z = pop1(t, F, 0.28, 1.4);
+      p.fx = pulse(t, [F], 0.35);
+      return p;
+    }},
+    ball: {len: 1.1, in: 0.08, out: 0.32, f(t, A, B) {
+      const D = [0.14, 0.42];
+      const hi = both({o: 12.5, f: 7, u: 23, po: 1, pf: -0.1, pu: -0.6, tw: -0.9}, A), lo = both({o: 13, f: 7, u: 11, po: 1, pf: -0.1, pu: -0.2, tw: -0.9}, A);
+      const cup = pose2({drop: 0.4, cb: 0.05, nb: -0.1}, both({o: 5, f: 8.5, u: 22, po: 1, pf: -0.3, pu: -0.8, tw: 0.9}));
+      let p;
+      if (t < 0.62) p = Object.assign(seq(t, [[0, hi], [0.14, lo, 'in'], [0.28, hi, 'out'], [0.42, lo, 'in'], [0.6, hi, 'out']]), rest(B),
+        {drop: 0.9 + 1.1 * pulse(t, D, 0.1), cb: 0.18 + 0.18 * pulse(t, D, 0.1), nb: -0.3, glow: 0.25 + 0.4 * pulse(t, D, 0.12)});
+      else p = mix(Object.assign({}, hi, rest(B), {drop: 0.9, cb: 0.18, nb: -0.3}), cup, EASE.out(cl((t - 0.62) / 0.15, 0, 1)));
+      p.fx = 0.8 * pulse(t, D, 0.18);
+      return p;
+    }},
+    crawler: {len: 1.25, in: 0.12, out: 0.32, f(t, A, B) {
+      const C = [0.2, 0.5, 0.8], sA = A === 'l' ? 1 : -1;
+      const out = both({o: 13, f: 10, u: 20, po: 1, pf: -0.3, pu: -0.5, tw: 1.1}, A), back = both({o: 8, f: 3, u: 26, po: 1, pf: -0.4, pu: -0.7, tw: 1.3}, A);
+      let k = 0; for (const c of C) if (t >= c - 0.12 && t < c + 0.18) k = Math.max(k, S(PI * (t - c + 0.12) / 0.3));
+      const p = Object.assign(mix(out, back, k), rest(B), {drop: 0.9, hb: 0.03 - 0.07 * k, cb: 0.06 - 0.22 * k, ns: -0.16 * sA, nb: -0.15 - 0.15 * k, glow: 0.25 + 0.25 * k});
+      p.fx = 0.5 * pulse(t, C.map(c => c + 0.03), 0.15);
+      return p;
+    }},
+    bear: {len: 1.55, in: 0.12, out: 0.38, f(t) {
+      const low = pose2({drop: 2, hb: 0.16, cb: 0.45, nb: -0.5, glow: 0.25}, both({o: 11, f: 7, u: 11, po: 1, pf: -0.3, pu: -0.3, tw: 1}));
+      const up = pose2({drop: 0.1, hb: -0.05, cb: -0.35, nb: -0.5, glow: 0.7}, both({o: 11, f: 2, u: 36, po: 0.7, pf: 0, pu: -1, tw: 0.9}));
+      const wav = pose2({drop: 0.6, cb: 0.12, nb: -0.25, glow: 0.4}, both({o: 11, f: 9.5, u: 28, po: 1, pf: -0.2, pu: -0.8, tw: 1.2}));
+      const p = seq(t, [[0, low], [0.15, low], [0.42, up, 'out'], [0.62, wav], [0.8, up], [0.98, wav], [1.15, up]]);
+      p.z = pop1(t, 0.3, 0.32, 1.4);
+      p.fx = Math.max(pulse(t, [0.38], 0.3), 0.4 * pulse(t, [0.62, 0.98], 0.15));
+      return p;
+    }},
+    throw: {len: 0.75, in: 0.04, out: 0.32, f(t, A, B) {   // A: the throwing arm, whipped across from its own side, straight
+      const sA = A === 'l' ? 1 : -1;
+      const back = Object.assign({drop: 0.7, ct: 0.75 * sA, nt: -0.55 * sA, cb: 0.05, nb: -0.15}, both({o: 18, f: -2, u: 26, po: 0.6, pf: -0.6, pu: -0.4, tw: 0.3}, A), both({o: 8, f: 7, u: 23, po: 1, pf: 0, pu: -0.6}, B));
+      const fwd = Object.assign({drop: 1.4, ct: -0.45 * sA, nt: 0.35 * sA, hb: 0.06, cb: 0.12, nb: -0.3, glow: 0.45}, both({o: 5, f: 12, u: 24.5, po: 1, pf: 0, pu: -1, tw: -0.4}, A), both({o: 13, f: -4, u: 19, po: 0.6, pf: -0.6, pu: 0}, B));
+      const p = seq(t, [[0, back], [0.04, back], [0.19, fwd, 'out']]);
+      p.fx = 0.6 * pulse(t, [0.14], 0.15);
+      return p;
+    }},
+    lob: {len: 0.8, in: 0.05, out: 0.32, f(t, A, B) {
+      const sA = A === 'l' ? 1 : -1;
+      const back = Object.assign({drop: 1.6, cb: 0.35, ct: 0.35 * sA, nb: -0.4}, both({o: 11, f: -8, u: 13, po: 0.4, pf: -1, pu: 0, tw: 0.9}, A), both({o: 9, f: 6, u: 22, po: 1, pf: 0, pu: -0.6}, B));
+      const fwd = Object.assign({drop: 0.3, cb: -0.12, ct: -0.2 * sA, nb: -0.35, glow: 0.45}, both({o: 6, f: 11, u: 29, po: 1, pf: 0, pu: -1, tw: 0.9}, A), both({o: 11, f: -1, u: 17, po: 0.5, pf: -1, pu: 0}, B));
+      const p = seq(t, [[0, back], [0.05, back], [0.2, fwd, 'out']]);
+      p.z = pop1(t, 0.15, 0.3, 1);
+      p.fx = 0.6 * pulse(t, [0.17], 0.15);
+      return p;
+    }},
+    send: {len: 0.9, in: 0.05, out: 0.32, f(t, A, B, a) {   // pointing with the arm on the side it goes (what the chest's turn doesn't cover, the arm does)
+      const ph = Math.abs(a) * 0.55, wind = Object.assign({drop: 0.5, cb: -0.1, nb: -0.15}, both({o: 9, f: 1, u: 29, po: 1, pf: 0, pu: -1}, A), both({o: 9, f: 3, u: 19, po: 0.6, pf: -0.6, pu: 0}, B));
+      const point = Object.assign({drop: 1.1, hb: 0.05, cb: 0.15, nb: -0.3, glow: 0.5}, both({o: 6.6 + 12 * S(ph), f: -1.1 + 12 * Math.cos(ph), u: 25, po: 1, pf: 0, pu: -1, tw: 0}, A), both({o: 12, f: -5, u: 19, po: 0.6, pf: -0.8, pu: 0}, B));
+      const p = seq(t, [[0, wind], [0.04, wind], [0.13, point, 'back']]);
+      p.fx = 0.6 * pulse(t, [0.13], 0.15);
+      return p;
+    }}
+  };
+  const actLen = k => ACTS[k] ? ACTS[k].len : 0;
+  function act(base, kind, t, o = {}) {
+    const Q = ACTS[kind];
+    if (!Q || !(t >= 0) || t >= Q.len) return base;
+    const w = Math.min(EASE.out(Math.min(1, t / Q.in)), EASE.io(Math.min(1, (Q.len - t) / Q.out)));
+    const A = o.arm === 'r' ? 'r' : 'l', a = cl(o.a || 0, -1.1, 1.1);
+    const g = plus(Q.f(t, A, A === 'l' ? 'r' : 'l', a), {ht: 0.15 * a, ct: 0.45 * a, nt: 0.35 * a});   // turned toward it
+    const out = Object.assign({}, base);
+    for (const n in g) { if (n === 'fx') continue; const b = n in base ? base[n] : DEF[n]; out[n] = b + (g[n] - b) * w; }
+    out.fx = (g.fx || 0) * w;
+    return out;
+  }
+  // from one pose to another, k of the way (every key either has; one the other leaves out is at rest there)
+  function blend(a, b, k) { const o = {}; for (const n in a) o[n] = a[n]; for (const n in b) { const va = n in a ? a[n] : (DEF[n] || 0); o[n] = va + (b[n] - va) * k; } for (const n in a) if (!(n in b)) o[n] = a[n] + ((DEF[n] || 0) - a[n]) * k; return o; }
+
   const DANCES = window.LF_DANCES || {};
   for (const id in DANCES) if (!MOVES[id]) MOVES[id] = clip(DANCES[id]);
   const CELEBRATIONS = ((window.LF_CONFIG && LF_CONFIG.celebrations) || [{id: 'flex', name: 'Flex'}, {id: 'wiggle', name: 'Wiggle'}, {id: 'dance', name: 'Dance'}]).filter(c => MOVES[c.id]);
@@ -523,6 +711,6 @@ void main() {
     const S = (window.LF_CONFIG && LF_CONFIG.skins) || [], i = S.findIndex(s => s.id === id);
     return i > 0 ? {col: rgb(S[i].col) || [1, 1, 1], fin: FIN[S[i].finish] || 0} : null;
   }
-  return {ok, load, stage, pose, bones, dj, headBone: BI.head, rgb, orbit, play, place, suit, SUIT, FS, CELEBRATIONS, MOVES: Object.keys(MOVES), DEF, EASE,
+  return {ok, load, stage, pose, bones, dj, act, actLen, blend, ACTS: Object.keys(ACTS), headBone: BI.head, rgb, orbit, play, place, suit, SUIT, FS, CELEBRATIONS, MOVES: Object.keys(MOVES), DEF, EASE,
     has: id => CELEBRATIONS.some(c => c.id === id), pick: () => CELEBRATIONS[Math.floor(Math.random() * CELEBRATIONS.length)].id};
 })();
