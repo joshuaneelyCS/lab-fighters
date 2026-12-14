@@ -114,14 +114,14 @@ export const PLAYS = [
   {
     card: 'laser', id: 'beam', title: 'Draw an L, swipe to aim: it burns through walls',
     setup: (G, LF) => { LF.battery('p', 110, 725); LF.castWall('b', 'wall', 200, 300); LF.step(2.5); LF.shoot('p', 200, 520); LF.step(1.5); G.p.slots = G.p.slots.map(() => null); },   // a cannon goes down only by a battery of yours; their wall has taken a star (a fresh one soaks a whole beam of the same level)
-    script: [['draw', 'laser', 200, 650], ['wait', 0.35], ['throw', [[0, 0], [0, -80]]], ['wait', 0.8], ['until', G => saw(G, 'fire'), 6, 2], ['until', G => saw(G, 'hit'), 2.5], ['wait', 1.2]],   // the beam burns the wall away, then reaches them
+    script: [['draw', 'laser', 200, 650], ['wait', 0.35], ['throw', [[0, 0], [0, -80]]], ['wait', 0.8], ['until', G => saw(G, 'fire'), 6, 2], ['until', G => saw(G, 'hit'), 3.2], ['until', G => !G.lasers.some(c => c.st === 'fire'), 3.6], ['wait', 0.5]],   // the beam burns the wall away, then reaches them, to the end of its 3 s
     focus: G => { const a = since(G, 'aim'); return a == null ? null : saw(G, 'fire') ? 175 : a > 3.6 ? 330 : 600; },   // the cannon charging, the wall, then their end
     expect: G => saw(G, 'fire') && saw(G, 'hit', e => e.target === 'b') && !G.b.walls.length
   },
   {
     card: 'laser', id: 'mirror', title: 'Their Mirror bounces it back at you',
     setup: (G, LF) => { LF.battery('p', 110, 725); LF.mirror('b', 200, 250); LF.step(0.6); G.p.slots = G.p.slots.map(() => null); },
-    script: [['draw', 'laser', 200, 650], ['wait', 0.35], ['throw', [[0, 0], [0, -80]]], ['wait', 0.8], ['until', G => saw(G, 'fire'), 6, 2], ['wait', 1.6]],
+    script: [['draw', 'laser', 200, 650], ['wait', 0.35], ['throw', [[0, 0], [0, -80]]], ['wait', 0.8], ['until', G => saw(G, 'fire'), 6, 2], ['until', G => !G.lasers.some(c => c.st === 'fire'), 3.6], ['wait', 0.5]],
     focus: G => { const a = since(G, 'aim'), f = since(G, 'fire'); return a == null ? null : f != null ? (f < 0.35 ? 330 : 650) : a > 3.6 ? 330 : 600; },   // their mirror, then your end
     expect: G => saw(G, 'reflect') && saw(G, 'hit', e => e.target === 'p')
   },
@@ -129,14 +129,14 @@ export const PLAYS = [
   {
     card: 'mirror', id: 'back', title: 'Draw an M in their laser: the beam goes back',
     setup: (G, LF) => { LF.battery('b', 262, 118); LF.laser('b', 200, 140); LF.aim('b', 0, 1); LF.step(1.4); },
-    script: [['draw', 'mirror', 200, 520], ['wait', 0.6], ['until', G => saw(G, 'fire'), 5, 2], ['wait', 1.6]],
+    script: [['draw', 'mirror', 200, 520], ['wait', 0.6], ['until', G => saw(G, 'fire'), 5, 2], ['until', G => !G.lasers.some(c => c.st === 'fire'), 3.6], ['wait', 0.5]],
     focus: G => { const f = since(G, 'fire'); return f == null ? 480 : f < 0.25 ? 440 : 175; }, ease: 0.22,   // the mirror, then quickly their end, for the hit
     expect: G => saw(G, 'reflect', e => e.own === 'p') && saw(G, 'hit', e => e.target === 'b')
   },
   {
     card: 'mirror', id: 'angle', title: 'Angled in, angled out: still back at them',
     setup: (G, LF) => { LF.battery('b', 70, 118); LF.laser('b', 130, 140); LF.aim('b', 0.17, 0.985); LF.step(1.4); },
-    script: [['draw', 'mirror', 195, 515], ['wait', 0.6], ['until', G => saw(G, 'fire'), 5, 2], ['wait', 1.6]],
+    script: [['draw', 'mirror', 195, 515], ['wait', 0.6], ['until', G => saw(G, 'fire'), 5, 2], ['until', G => !G.lasers.some(c => c.st === 'fire'), 3.6], ['wait', 0.5]],
     focus: G => { const f = since(G, 'fire'); return f == null ? 480 : f < 0.25 ? 440 : 175; }, ease: 0.22,
     expect: G => saw(G, 'reflect', e => e.own === 'p') && saw(G, 'hit', e => e.target === 'b')
   },

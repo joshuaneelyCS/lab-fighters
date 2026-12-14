@@ -125,7 +125,7 @@ if (want(1)) {
   const m4 = await E(t.page, () => { const m = LF.G.mirrors.filter(m => m.own === 'p')[1]; return { a: +(m.a * 180 / Math.PI).toFixed(1), set: !!m.set, turn: LF.CARDS.mirror.turn, first: +(LF.G.mirrors[0].a * 180 / Math.PI).toFixed(1) }; });
   check('a new mirror gets its own one turn: all the way round to standing straight up (90°), nothing skipped', m3 === 2 && m4.turn === 90 && Math.abs(Math.abs(m4.a) - 90) < 3 && m4.set && Math.abs(m4.first - 30) < 3, m4);
   const fold = await E(t.page, () => { const m = LF.G.mirrors[0], o = []; for (const d of [0, 45, -45, 135, -150, 200, 95, 89, -91]) { LF.turnMirror(m, d * Math.PI / 180); o.push(+(m.a * 180 / Math.PI).toFixed(1)); } return o; });
-  check('turned half a circle it looks the same: angles fold, and nothing clamps them', JSON.stringify(fold) === JSON.stringify([0, 45, -45, -45, 30, 20, -85, 89, 89]), fold);
+  check('turned half a circle it turns beams the same: it goes whichever way round is nearest (never flipping over), and nothing clamps it', JSON.stringify(fold) === JSON.stringify([0, 45, -45, -45, 30, 20, 95, 89, 89]), fold);
   // the bot's mirror can't be grabbed; a stroke away from yours still draws
   const other = await E(t.page, () => { LF.G.mirrors.splice(1, 1); LF.G.p.slots = LF.G.p.slots.map(() => null); LF.G.b.slots = LF.G.b.slots.map(() => null); LF.mirror('b', 200, LF.H * 0.3); LF.turnMirror(LF.G.mirrors[0], 0); return LF.G.mirrors.length; });
   const sw = await E(t.page, () => [LF.toScreen(80, LF.H * 0.82), LF.toScreen(320, LF.H * 0.82)]);

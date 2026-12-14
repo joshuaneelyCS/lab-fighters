@@ -1,8 +1,10 @@
-// Headless checks for the Laser Cannon's recorded sound (LASERCHARGE, the owner's "Laser Cannon Charge", made by
-// tools/sound_embed.py). It starts the moment a cannon is aimed, from its beginning, and one sound follows the cannon through its
-// charge, its shot and its beam (the swell goes on to just after the beam burns out). A cannon destroyed or eaten fades its sound
-// out; one held at full charge by the striped wall goes quiet and picks the sound up from the shot when it fires. Leaving the
-// arena, or with sound off, nothing plays. In a duel each phone plays the other's cannon too. Chrome's headless shell, no windows.
+// Headless checks for the Laser Cannon's recorded sounds (made by tools/sound_embed.py): LASERCHARGE, the owner's "Laser Cannon
+// Charge", starts the moment a cannon is aimed, from its beginning, follows it through its charge and stops as it fires; then
+// LASERSHOT, the owner's "Laser Shooting", plays from the shot while the beam burns (CARDS.laser.beam, 3 s) and fades out with it,
+// and LASERDOWN powers it down as the beam burns out (not when the cannon is destroyed mid-shot).
+// A cannon destroyed or eaten fades its sound out; one held at full charge by the striped wall goes quiet and its shot sound
+// starts when it fires. Leaving the arena, or with sound off, nothing plays. In a duel each phone plays the other's cannon too.
+// Chrome's headless shell, no windows.
 import { createRequire } from 'module';
 import { fileURLToPath, pathToFileURL } from 'url';
 import path from 'path';
@@ -50,10 +52,13 @@ async function open(muted = false) {
   // ---------- 1. the sound ----------
   const snd = await E(async () => {
     for (let i = 0; i < 200; i++) { const s = LF.sounds(); if (s.charge) break; await new Promise(r => setTimeout(r, 50)); }
-    const b = LF.sounds().charge; return b && { ch: b.numberOfChannels, dur: +b.duration.toFixed(2), K: LF.CARDS.laser };
+    for (let i = 0; i < 200; i++) { if (LF.sounds().shot && LF.sounds().down) break; await new Promise(r => setTimeout(r, 50)); }
+    const b = LF.sounds().charge, f = LF.sounds().shot, d = LF.sounds().down; return b && f && d && { ch: b.numberOfChannels, dur: +b.duration.toFixed(2), shotCh: f.numberOfChannels, shotDur: +f.duration.toFixed(2), downCh: d.numberOfChannels, downDur: +d.duration.toFixed(2), K: LF.CARDS.laser };
   });
-  check('its sound decodes from the page: stereo, about 6.9 s', snd && snd.ch === 2 && Math.abs(snd.dur - 6.9) < 0.08, snd);
-  check('...as long as the charge and the beam, about: it swells on to the beam burning out', snd && snd.dur > snd.K.charge + snd.K.beam && snd.dur < snd.K.charge + snd.K.beam + 0.6, snd && { dur: snd.dur, charge: snd.K.charge, beam: snd.K.beam });
+  check('its charging sound decodes from the page: stereo, about 6.9 s', snd && snd.ch === 2 && Math.abs(snd.dur - 6.9) < 0.08, snd);
+  check('its shot sound decodes too: stereo, about 4 s', snd && snd.shotCh === 2 && Math.abs(snd.shotDur - 4) < 0.08, snd);
+  check('its power-down sound decodes too: stereo, about 4.2 s', snd && snd.downCh === 2 && Math.abs(snd.downDur - 4.2) < 0.08, snd);
+  check('the beam burns 3 s, and the shot sound lasts past it (to fade out with its glow)', snd && snd.K.beam === 3 && snd.shotDur > snd.K.beam + 0.4, snd && { beam: snd.K.beam, shot: snd.shotDur });
 
   // ---------- 2. aimed, charged, fired, burnt out ----------
   const run = await E(() => {
@@ -61,16 +66,18 @@ async function open(muted = false) {
     const placed = SND(); LF.aim('p', 0, -1); const aimed = SND();
     STEPS(2.5); const mid = SND();
     STEPS(3, () => c.st === 'fire'); const fired = { ...SND(), st: c.st, t: +LF.G.t.toFixed(2) };
-    STEPS(0.8); const beam = { ...SND(), st: c.st };
+    STEPS(2.4); const beam = { ...SND(), st: c.st, bt: +c.bt.toFixed(2) };
     STEPS(2, () => !LF.G.lasers.includes(c)); const out = { ...SND(), gone: !LF.G.lasers.includes(c) };
     return { s0, placed, aimed, mid, fired, beam, out };
   });
   check('placed and waiting: no sound yet', run.placed.n === run.s0.n && run.placed.playing === 0, run.placed);
   check('aimed: its sound starts at once, from its beginning', run.aimed.n === run.s0.n + 1 && run.aimed.at === 0 && run.aimed.playing === 1, run.aimed);
   check('charging: the same sound plays on', run.mid.n === run.aimed.n && run.mid.playing === 1, run.mid);
-  check('it fires: still that one sound, no new one', run.fired.st === 'fire' && run.fired.n === run.aimed.n && run.fired.playing === 1, run.fired);
-  check('its beam burns: still the one sound', run.beam.st === 'fire' && run.beam.n === run.aimed.n && run.beam.playing === 1, run.beam);
-  check('the beam burns out: the sound plays on to its end, not cut', run.out.gone && run.out.playing === 0 && run.out.cut === run.aimed.cut, run.out);
+  check('it fires: its charging sound stops there', run.fired.st === 'fire' && run.fired.n === run.aimed.n && run.fired.playing === 0 && run.fired.cut === run.aimed.cut + 1, run.fired);
+  check('...and its shot sound starts, from its beginning', run.fired.shots === run.aimed.shots + 1 && run.fired.shotAt === 0 && run.fired.firing === 1, run.fired);
+  check('its beam burns on (2.4 s in): still that one shot sound', run.beam.st === 'fire' && run.beam.bt > 2.3 && run.beam.shots === run.fired.shots && run.beam.firing === 1 && run.beam.playing === 0, run.beam);
+  check('the beam burns out: its sound fades out with it', run.out.gone && run.out.firing === 0 && run.out.shotCut === run.beam.shotCut + 1, run.out);
+  check('...and it powers down, once', run.out.downs === run.beam.downs + 1, run.out);
 
   // ---------- 3. two at once ----------
   const two = await E(() => {
@@ -86,6 +93,12 @@ async function open(muted = false) {
     c.st = 'gone'; LF.G.lasers = LF.G.lasers.filter(o => o !== c); STEPS(0.05);
     return { s0, s1: SND() };
   });
+  const cutShort = await E(() => {
+    FRESH(); const c = CANNON(); STEPS(0.2); LF.aim('p', 0, -1); STEPS(6); const s0 = { ...SND(), st: c.st };
+    c.st = 'gone'; LF.G.lasers = LF.G.lasers.filter(o => o !== c); STEPS(0.05);
+    return { s0, s1: SND() };
+  });
+  check('destroyed while it fires: its shot sound fades out, and no power-down', cutShort.s0.st === 'fire' && cutShort.s0.firing === 1 && cutShort.s1.firing === 0 && cutShort.s1.downs === cutShort.s0.downs, cutShort);
   check('destroyed while charging: its sound fades out', zap.s0.playing === 1 && zap.s1.playing === 0 && zap.s1.cut === zap.s0.cut + 1, zap);
 
   // ---------- 5. eaten by a crawler ----------
@@ -106,7 +119,7 @@ async function open(muted = false) {
     return { s0, full, fired };
   });
   check('charged full behind the striped wall: it goes quiet while it waits', held.full.st === 'charge' && held.full.t >= 5 && held.full.playing === 0 && held.full.cut === held.s0.cut + 1, held.full);
-  check('the wall drops and it fires: its sound picks up from the shot', held.fired.st === 'fire' && held.fired.n === held.s0.n + 1 && Math.abs(held.fired.at + 5) < 0.1 && held.fired.playing === 1, held.fired);
+  check('the wall drops and it fires: its shot sound plays (no more charging)', held.fired.st === 'fire' && held.fired.n === held.s0.n && held.fired.playing === 0 && held.fired.shots === held.s0.shots + 1 && held.fired.shotAt === 0 && held.fired.firing === 1, held.fired);
 
   // ---------- 7. leaving the arena, and sound off ----------
   const away = await E(async () => {
@@ -195,13 +208,19 @@ async function phone(query = '') {
       await who.E(() => LF.aim('p', 0, -1));
       const seen = await other.page.waitForFunction(n => LF.laserSnds.n > n && LF.laserSnds.playing > 0, s0.n, { timeout: 4000 }).then(() => true, () => false);
       const self = await who.E(() => LF.laserSnds);
-      return { mine, seen, other: await other.E(() => ({ ...LF.laserSnds, lasers: LF.G.lasers.map(c => c.st) })), self, own: self.n > m0.n };
+      const shot = await other.page.waitForFunction(n => LF.laserSnds.shots > n && LF.laserSnds.firing > 0, s0.shots, { timeout: 7000 }).then(() => true, () => false);
+      const selfShot = await who.page.waitForFunction(n => LF.laserSnds.shots > n, m0.shots, { timeout: 3000 }).then(() => true, () => false);
+      return { mine, seen, shot, selfShot, other: await other.E(() => ({ ...LF.laserSnds, lasers: LF.G.lasers.map(c => c.st) })), self, own: self.n > m0.n };
     };
     const a = await put(host, guest);
     check("duel: the host's cannon aimed, the guest's phone plays its sound", a.seen, a);
-    await sleep(7000);
+    check("duel: ...and its shot sound when it fires, on both phones", a.shot && a.selfShot, a);
+    await sleep(4500);
+    const downs = await Promise.all([host, guest].map(p => p.E(() => LF.laserSnds.downs)));
+    check("duel: the host's beam burns out: both phones power it down", downs[0] >= 1 && downs[1] >= 1, { host: downs[0], guest: downs[1] });
     const b = await put(guest, host);
     check("duel: the guest's cannon aimed, the host's phone plays its sound", b.seen, b);
+    check("duel: ...and its shot sound when it fires, on both phones", b.shot && b.selfShot, b);
     check('duel: ...and each phone plays its own', a.own && b.own, { host: a.self, guest: b.self });
   }
   check('duel: no errors on the host', host.errors.length === 0, host.errors.join(' | '));
