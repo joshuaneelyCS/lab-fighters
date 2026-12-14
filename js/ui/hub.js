@@ -16,7 +16,7 @@ LFUI.add('hub', (() => {
       if (a === 'profile') LFUI.profile.open();
       else if (a === 'road' || a === 'rewards') U.H.page('rewards');
       else if (a === 'shop') { U.H.page('shop'); requestAnimationFrame(() => U.shop.focus(b.dataset.to)); }   // a currency's tube: straight to where it's sold
-      else if (a === 'battle') LFUI.match.start({quiet: true});
+      else if (a === 'battle') LFUI.match.start({quiet: true, cine: true});   // the camera rushes through the lab's doors (js/ui/launch.js)
       else if (a === 'notice') { notice = null; render(); }
     };
     el.addEventListener('click', act); U.$('resbar').addEventListener('click', act);
