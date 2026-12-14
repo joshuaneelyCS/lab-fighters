@@ -13,6 +13,7 @@
 //   LFCosmetics.inCat(cat)        a category's items, in the order the inventory shows them
 //   LFCosmetics.owned(id)         whether the player has it; grant(id, source): give it (saved); seen(id): no longer new
 //   LFCosmetics.bind({get, save}) where ownership is kept (index.html binds the save; the tests their own)
+//   LFCosmetics.register(item)    a cosmetic from elsewhere in the game ('victory:<id>', js/cine.js); extras(part): those
 (function () {
   const G = typeof globalThis !== 'undefined' ? globalThis : window;
   const FORMAT = 'lf-cosmetic', VERSION = 1;
@@ -133,9 +134,25 @@
     ALL.sort((a, b) => (PORD[a.part] || 0) - (PORD[b.part] || 0) || (b.unlock.starter ? 1 : 0) - (a.unlock.starter ? 1 : 0) || RARITY[a.rarity].rank - RARITY[b.rarity].rank || a.name.localeCompare(b.name));
   }
   const items = () => { build(); return ALL.slice(); };
-  const item = id => { build(); return BY.get(id) || null; };
+  const item = id => { if (EXTRA.has(id)) return EXTRA.get(id); build(); return BY.get(id) || null; };
   const byPart = (part, ref) => item(part + ':' + ref);
   const inCat = cat => items().filter(i => i.cat === cat);
+
+  // ---------------------------------------------------------------- cosmetics from elsewhere in the game
+  // Things that aren't part of a lab register here so that winning, owning and the save work the same way for them: the
+  // victory cinematics (js/cine.js: 'victory:<id>'). They stay out of items() (the Customize Lab's inventory) and out of its tabs.
+  const EXTRA = new Map();
+  function register(o) {
+    if (!o || !/^[a-z]{2,10}:[a-z0-9-]{1,48}$/.test(o.id || '') || o.id.split(':')[0] !== o.part) throw new Error('LFCosmetics.register: an id of part:ref');
+    const it = Object.assign({format: FORMAT, v: VERSION, name: o.ref, desc: '', rarity: 'common', cat: null, group: '', theme: null, themeName: null,
+      thumb: {kind: o.part, ref: o.ref}, asset: null, unlock: {via: ['case', 'shop', 'season']}, price: null}, o);
+    if (!RARITY[it.rarity]) it.rarity = 'common';
+    if (!it.unlock || typeof it.unlock !== 'object') it.unlock = {via: ['case', 'shop', 'season']};
+    EXTRA.set(it.id, it);
+    return it;
+  }
+  const extras = part => [...EXTRA.values()].filter(i => !part || i.part === part);
+  const unregister = id => EXTRA.delete(id);
 
   // ---------------------------------------------------------------- ownership
   // Kept in the save as pro.cosmetics: {v: 1, own: {id: {s: source, t: when, n: 1 while it's new}}}
@@ -166,7 +183,7 @@
     }
     return n;
   }
-  const API = {FORMAT, VERSION, RARITY, SOURCES, CATS, GROUPS, LAMPS, items, item, byPart, inCat, owned, source, grant, isNew, seen, clean, devAll,
+  const API = {FORMAT, VERSION, RARITY, SOURCES, CATS, GROUPS, LAMPS, items, item, byPart, inCat, owned, source, grant, isNew, seen, clean, devAll, register, unregister, extras,
     bind(b) { bound = b; }, rebuild() { ALL = null; build(); }};
   G.LFCosmetics = API;
 })();

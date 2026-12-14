@@ -16,10 +16,16 @@
 //   LFAvatar.act(base, kind, t, o), actLen(kind), ACTS
 //                                a robot on its platform acting out a card its player casts (a gesture over its own pose, eased
 //                                in and out), how long it lasts, and the gestures' names; blend(a, b, k) from one pose to another
+//   LFAvatar.joints(pose)        where a posed robot's head, chest, pelvis, hands and feet are (model units): cameras that follow it
+//   LFAvatar.project(cam, rect, W, H, p)
+//                                a point's place on a canvas W x H px seen by cam framing rect: [x, y, depth] (js/cine.js's effects)
+//   LFAvatar.addMove(id, f), KIT  a move from outside (f(t) gives its pose t s in: js/cine-wins.js), and the helpers moves are written
+//                                with (seq, mix, plus, both, hop, bump, walk, EASE)
 // Moves are written here by hand, or come from motion capture (js/dances.js, made by tools/dance_clip.py).
-// A scene: {views: [{rect, mask, cam: {eye, at, fov, roll}, floor, figs: [{pose, tint, suit, rim, flash, shadow}]}]}, rect and
+// A scene: {views: [{rect, mask, cam: {eye, at, fov, roll}, ground, floor, figs: [{pose, tint, suit, rim, flash, shadow}]}]}, rect and
 // mask in fractions of the canvas (x right, y down): the camera frames rect (its centre and height), mask (a polygon)
-// clips the view. Model units: the robot is 50 tall, Z up, facing -Y; +X is its own left (your right, facing it).
+// clips the view. ground: {img (a square canvas, power-of-two sided, sent to the GPU once), r (its half-size, model units),
+// at [x, y], fade (where its edge starts fading, 0..1 of r), a (how opaque), tint [r, g, b]}: a painted floor under everything. Model units: the robot is 50 tall, Z up, facing -Y; +X is its own left (your right, facing it).
 window.LFAvatar = (() => {
   const LB = typeof LUMENBOT !== 'undefined' ? LUMENBOT : null, M = LB && LB.meta, B = M && M.bones;
   // (headless test browsers draw WebGL in software, slowly: there it waits for ?av, as the 3D arena waits for ?a3)
@@ -176,6 +182,23 @@ window.LFAvatar = (() => {
   // a little hop over the first T seconds, so feet moving into a new stance do it in the air rather than sliding
   const hop = (p, t, T, h = 2) => t < T ? plus(p, {z: h * Math.sqrt(S(PI * t / T))}) : p;
   const loopT = (t, a, per) => t < a ? 0 : (t - a) % per;
+  // walking forward (toward the camera, -Y) in n steps of stride s, each T s long, the feet planted while they bear the weight
+  // (each foot's place on the floor is fixed while it stands, so nothing slides) and lifted lift as they swing. The first and
+  // last steps are half steps, from and back to feet together. Its pose: the root's y, the hips dropped enough for the stride
+  // (the legs are short: a foot reached out further than they allow would drag), a bob on each step, the feet's offsets
+  function walk(t, o = {}) {
+    const T = o.T || 0.3, s = o.s || 3.4, n = Math.max(2, o.n || 6), lift = o.lift == null ? 1.6 : o.lift;
+    const plant = [[0], [0]];            // where each foot stands after each step (forward distance)
+    for (let i = 0; i < n; i++) { const m = i % 2, other = plant[1 - m][plant[1 - m].length - 1]; plant[m].push(i === n - 1 ? other : other + s / 2); plant[1 - m].push(other); }
+    const k = Math.max(0, Math.min(n, t / T)), i = Math.min(n - 1, Math.floor(k)), u = k - i, m = i % 2;
+    const a = [plant[0][i], plant[1][i]], b = [plant[0][i + 1], plant[1][i + 1]];
+    const mid = (p, q) => (p + q) / 2, root = mid(a[0], a[1]) + (mid(b[0], b[1]) - mid(a[0], a[1])) * (k >= n ? 1 : u);
+    const sw = EASE.io(k >= n ? 1 : u), up = k >= n ? 0 : Math.sin(PI * u);
+    const foot = j => j === m ? a[j] + (b[j] - a[j]) * sw : a[j];
+    const reach = Math.max(Math.abs(foot(0) - root), Math.abs(foot(1) - root)), L = 5.27;
+    const drop = (o.drop || 0.25) + L - Math.sqrt(Math.max(0, L * L - reach * reach)) + 0.35 * up;
+    return {y: -root, drop, Ff: foot(0) - root, Fu: m === 0 ? lift * up : 0, Gf: foot(1) - root, Gu: m === 1 ? lift * up : 0, step: k >= n ? n : i, swing: m, u, done: k >= n};
+  }
   const guard = both({o: 4.4, f: 8.5, u: 24.5, po: 1, pf: 0, pu: -1.2});
   const hips = both({o: 9.4, f: 0.6, u: 15.8, po: 1, pf: 0.15, pu: 0.1});   // hands on hips, elbows out
   // a bump: up quickly at a, back down by a + w (0 elsewhere), for squeezes and slaps on a beat
@@ -733,6 +756,9 @@ void main() {
   // the floor: a pool of light (or a soft shadow) on z = 0, centre uC, radii uR
   const FVS = 'attribute vec2 aQ; uniform mat4 uV; uniform mat4 uPr; uniform vec3 uC; uniform vec2 uR; varying vec2 vT; void main() { vT = aQ; gl_Position = uPr * uV * vec4(uC.xy + aQ * uR, uC.z, 1.0); }';
   const FFS = 'precision mediump float; uniform vec4 uCol; uniform float uRing; varying vec2 vT; void main() { float d = length(vT); float a = uCol.a * pow(max(1.0 - d, 0.0), 1.6) + uRing * exp(-pow((d - 0.78) / 0.035, 2.0)); a = clamp(a, 0.0, 1.0); gl_FragColor = vec4(uCol.rgb * a, a); }';
+  // the ground: a painted floor (a square texture) on z = 0, fading out at its edge into whatever is behind
+  const GVS = 'attribute vec2 aQ; uniform mat4 uV; uniform mat4 uPr; uniform vec3 uC; uniform float uR; varying vec2 vT; void main() { vT = aQ; gl_Position = uPr * uV * vec4(uC.xy + aQ * uR, 0.0, 1.0); }';
+  const GFS = 'precision mediump float; uniform sampler2D uT; uniform float uA; uniform float uFade; uniform vec3 uTint; varying vec2 vT; void main() { vec4 c = texture2D(uT, vT * 0.5 + 0.5); float a = uA * c.a * (1.0 - smoothstep(uFade, 1.0, length(vT))); gl_FragColor = vec4(c.rgb * uTint * a, a); }';
   // a mask, in the canvas's fractions (into the stencil only)
   const MVS = 'attribute vec2 aQ; void main() { gl_Position = vec4(aQ.x * 2.0 - 1.0, 1.0 - aQ.y * 2.0, 0.0, 1.0); }';
   const MFS = 'precision mediump float; void main() { gl_FragColor = vec4(0.0); }';
@@ -767,9 +793,10 @@ void main() {
     };
     const ready = load().then(mesh => {
       if (dead) return false;
-      const bot = prog(VS, FSL), flo = prog(FVS, FFS), msk = prog(MVS, MFS);
+      const bot = prog(VS, FSL), flo = prog(FVS, FFS), msk = prog(MVS, MFS), gnd = prog(GVS, GFS);
       const U = {}; for (const k of ['uB', 'uV', 'uPr', 'uQc', 'uQh', 'uMc', 'uGlow', 'uTint', 'uTa', 'uRim', 'uFlash', 'uSuit', 'uSa', 'uFin', 'uLit', 'uKey', 'uKeyD']) U[k] = gl.getUniformLocation(bot, k);
       const FU = {}; for (const k of ['uV', 'uPr', 'uC', 'uR', 'uCol', 'uRing']) FU[k] = gl.getUniformLocation(flo, k);
+      const GU = {}; for (const k of ['uV', 'uPr', 'uC', 'uR', 'uT', 'uA', 'uFade', 'uTint']) GU[k] = gl.getUniformLocation(gnd, k);
       const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, mesh.buf, gl.STATIC_DRAW);
       const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(mesh.buf, mesh.off.idx, M.tris * 3), gl.STATIC_DRAW);
@@ -777,15 +804,26 @@ void main() {
       const mb = gl.createBuffer();
       const ATT = [['aP', 3, gl.SHORT, true, 'pos'], ['aN', 3, gl.BYTE, true, 'nrm'], ['aM', 2, gl.UNSIGNED_BYTE, true, 'mat'], ['aO', 1, gl.UNSIGNED_BYTE, true, 'ao'],
         ['aB', 3, gl.UNSIGNED_BYTE, false, 'bone'], ['aW', 2, gl.UNSIGNED_BYTE, true, 'w'], ['aU', 2, gl.BYTE, true, 'uv']].map(([name, ...a]) => [gl.getAttribLocation(bot, name), ...a]);
-      const fQ = gl.getAttribLocation(flo, 'aQ'), mQ = gl.getAttribLocation(msk, 'aQ');
+      const fQ = gl.getAttribLocation(flo, 'aQ'), mQ = gl.getAttribLocation(msk, 'aQ'), gQ = gl.getAttribLocation(gnd, 'aQ');
       const mcT = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, mcT);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mesh.mc);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      R = {bot, flo, msk, U, FU, vb, ib, qb, mb, ATT, fQ, mQ, mcT, off: mesh.off};
+      R = {bot, flo, msk, gnd, U, FU, GU, vb, ib, qb, mb, ATT, fQ, mQ, gQ, mcT, off: mesh.off, tex: new Map()};
       return true;
     }).catch(e => { err = e; console.warn(e.message || e); return false; });
-    const off = () => { for (const [l] of R.ATT) if (l >= 0) gl.disableVertexAttribArray(l); gl.disableVertexAttribArray(R.fQ); gl.disableVertexAttribArray(R.mQ); };
+    const off = () => { for (const [l] of R.ATT) if (l >= 0) gl.disableVertexAttribArray(l); gl.disableVertexAttribArray(R.fQ); gl.disableVertexAttribArray(R.mQ); if (R.gQ >= 0) gl.disableVertexAttribArray(R.gQ); };
+    function texOf(img) {               // a ground's picture on the GPU: sent once (never each frame), mipmapped when it can be
+      let t = R.tex.get(img); if (t) return t;
+      t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      const pot = v => v > 0 && (v & (v - 1)) === 0, mip = pot(img.width) && pot(img.height);
+      if (mip) gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      R.tex.set(img, t); return t;
+    }
     function size() {                  // the canvas's pixels follow its size on screen (up to 2x)
       const r = cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
       const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
@@ -812,6 +850,17 @@ void main() {
         const c = v.cam, rect = v.rect || [0, 0, 1, 1];
         const pr = persp(W, H, [rect[0] * W, rect[1] * H, rect[2] * W, rect[3] * H], c.fov || 30, c.near || 8, c.far || 900);
         const vw = look(c.eye, c.at, c.roll || 0);
+        // a painted ground under everything (no depth)
+        if (v.ground && v.ground.img && R.gQ >= 0) {
+          const G = v.ground;
+          off(); gl.useProgram(R.gnd); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+          gl.uniformMatrix4fv(R.GU.uPr, false, pr); gl.uniformMatrix4fv(R.GU.uV, false, vw);
+          gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texOf(G.img)); gl.uniform1i(R.GU.uT, 0);
+          gl.uniform3f(R.GU.uC, (G.at || [0, 0])[0], (G.at || [0, 0])[1], 0); gl.uniform1f(R.GU.uR, G.r || 160);
+          gl.uniform1f(R.GU.uA, G.a == null ? 1 : G.a); gl.uniform1f(R.GU.uFade, G.fade == null ? 0.55 : G.fade); gl.uniform3fv(R.GU.uTint, G.tint || [1, 1, 1]);
+          gl.bindBuffer(gl.ARRAY_BUFFER, R.qb); gl.enableVertexAttribArray(R.gQ); gl.vertexAttribPointer(R.gQ, 2, gl.FLOAT, false, 0, 0);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        }
         // the floor first (no depth): pools of light, then each figure's shadow
         off(); gl.useProgram(R.flo); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
         gl.uniformMatrix4fv(R.FU.uPr, false, pr); gl.uniformMatrix4fv(R.FU.uV, false, vw);
@@ -889,6 +938,25 @@ void main() {
     const S = (window.LF_CONFIG && LF_CONFIG.skins) || [], i = S.findIndex(s => s.id === id);
     return i > 0 ? {col: rgb(S[i].col) || [1, 1, 1], fin: FIN[S[i].finish] || 0} : null;
   }
-  return {ok, load, stage, pose, bones, dj, cheer, act, actLen, blend, ACTS: Object.keys(ACTS), headBone: BI.head, rgb, orbit, play, place, suit, SUIT, FS, CELEBRATIONS, MOVES: Object.keys(MOVES), DEF, EASE,
-    has: id => CELEBRATIONS.some(c => c.id === id), pick: () => CELEBRATIONS[Math.floor(Math.random() * CELEBRATIONS.length)].id};
+  // where a posed robot's parts are, in model units: the middle of its helmet, its chest, its pelvis, each glove, each boot,
+  // and the root (the floor under its middle). For cameras that follow it and effects that come off it (js/cine.js)
+  function joints(p0) {
+    if (!B) return null;
+    const p = full(p0), bm = bones(p), m = n => Array.from(bm.subarray(BI[n] * 16, BI[n] * 16 + 16));
+    const hd = m('head'), ch = m('chest'), pl = m('pelvis');
+    return {root: [p.x, p.y, 0], head: at(hd, J.head), visor: at(hd, [J.head[0], J.head[1] - J.headR * 0.95, J.head[2] - 1.5]), chest: at(ch, [CX, CY, 21]), pelvis: at(pl, [CX, CY, 12]),
+      handL: at(m('fore.L'), J.handL), handR: at(m('fore.R'), J.handR), footL: at(m('foot.L'), J.footL), footR: at(m('foot.R'), J.footR), top: at(hd, [J.head[0], J.head[1], J.head[2] + J.headR])};
+  }
+  // where point p lands on a W x H canvas seen by cam framing rect (fractions): [x px, y px, its depth in front of the camera]
+  function project(cam, rect, W, H, p) {
+    const r = rect || [0, 0, 1, 1], pr = persp(W, H, [r[0] * W, r[1] * H, r[2] * W, r[3] * H], cam.fov || 30, cam.near || 8, cam.far || 900), vw = look(cam.eye, cam.at, cam.roll || 0);
+    const v = [0, 1, 2, 3].map(i => vw[i] * p[0] + vw[4 + i] * p[1] + vw[8 + i] * p[2] + vw[12 + i]);
+    const c = [0, 1, 3].map(i => pr[i] * v[0] + pr[4 + i] * v[1] + pr[8 + i] * v[2] + pr[12 + i] * v[3]);
+    return [(c[0] / c[2] * 0.5 + 0.5) * W, (0.5 - c[1] / c[2] * 0.5) * H, -v[2]];
+  }
+  // a move from outside (js/cine-wins.js): f(t) its pose t s in. Celebrations stay as LF_CONFIG lists them
+  function addMove(id, f) { if (typeof f === 'function' && /^[a-zA-Z][\w-]{0,31}$/.test(id)) MOVES[id] = f; return !!MOVES[id]; }
+  const KIT = {seq, mix, plus, both, hop, bump, walk, full, loopT, EASE, guard, hips, DEF};
+  return {ok, load, stage, pose, bones, joints, project, addMove, KIT, has: id => CELEBRATIONS.some(c => c.id === id), hasMove: id => !!MOVES[id], dj, cheer, act, actLen, blend, ACTS: Object.keys(ACTS), headBone: BI.head, rgb, orbit, play, place, suit, SUIT, FS, CELEBRATIONS, MOVES: Object.keys(MOVES), DEF, EASE,
+    pick: () => CELEBRATIONS[Math.floor(Math.random() * CELEBRATIONS.length)].id};
 })();

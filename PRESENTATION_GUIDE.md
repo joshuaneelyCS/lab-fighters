@@ -4,6 +4,8 @@ How the comic-book versus screen (before a ranked match) and the victory / defea
 add a Title Card, how to tune the cameras and moves, what art and sound would lift it further, and how to preview it all
 without playing a match.
 
+Between the knockout and the victory / defeat screen, the winner's victory cinematic plays: CINEMATICS_GUIDE.md.
+
 ## 1. How it is built
 
 | File | What it does |
