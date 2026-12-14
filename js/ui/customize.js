@@ -294,7 +294,7 @@ LFUI.add('customize', (() => {
     if (!was) { sfx(it.part === 'setting' ? 'craft' : 'tick'); buzz(it.part === 'setting' ? 14 : 8); pop(id); }
     info(it);
   }
-  function pop(id) { const b = el.querySelector(`.ml-card[data-id="${CSS.escape(id)}"]`); if (b) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } }
+  function pop(id) { const b = el.querySelector(`.ml-card[data-id="${CSS.escape(id)}"]`); if (b) { b.classList.remove('ml-pop'); void b.offsetWidth; b.classList.add('ml-pop'); } }
   function info(it) {
     const R = CO().RARITY[it.rarity] || CO().RARITY.common, src = CO().source(it.id);
     tip(`<b>${U.esc(it.name)}</b><i class="ml-rar" style="--rc:${R.col}">${R.name}</i>${it.desc ? `<span>${U.esc(it.desc)}</span>` : ''}${src === 'dev' ? '<em>Test unlock</em>' : ''}`, 2400);
@@ -330,7 +330,7 @@ LFUI.add('customize', (() => {
       sfx('claim'); buzz(24);
       const b = $('.ml-save').getBoundingClientRect();
       U.burst(b.left + b.width / 2, b.top + b.height / 2, {n: 26, v0: 120, v1: 420, g: 520, life: 0.6, colors: ['#7dfca6', '#ffffff', '#8ff3ff', '#ffd56a']});
-      $('.ml-save').classList.remove('pop'); void $('.ml-save').offsetWidth; $('.ml-save').classList.add('pop');
+      $('.ml-save').classList.remove('ml-pop'); void $('.ml-save').offsetWidth; $('.ml-save').classList.add('ml-pop');
     } finally { S.saving = false; }
   }
 

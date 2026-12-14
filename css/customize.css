@@ -38,7 +38,7 @@
 .ml-save.saved{filter:saturate(.35) brightness(.92)}
 .ml-save.dirty{animation:mlGlow 1.6s ease-in-out infinite}
 @keyframes mlGlow{50%{box-shadow:0 0 0 2.5px var(--ol),inset 0 -4px 0 #0e5f28,0 5px 0 2px #04141bcc,0 0 22px 4px #3ccb6c99}}
-.ml-save.pop,.ml-card.pop{animation:mlPop .42s cubic-bezier(.2,1.6,.4,1)}
+.ml-save.ml-pop,.ml-card.ml-pop{animation:mlPop .42s cubic-bezier(.2,1.6,.4,1)}
 @keyframes mlPop{40%{transform:scale(1.12)}}
 
 /* the right side: battle view, recenter */
