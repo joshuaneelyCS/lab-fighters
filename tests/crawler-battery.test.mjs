@@ -155,16 +155,16 @@ if (want(2)) {
   check('ionized water, a battery out of its reach: nothing happens yet', d.n > 20 && !d.quiet, { n: d.n, quiet: d.quiet });
   check('the charged crawler walks up to the water and discharges it, like a battery', d.dc && d.dc.walk === true && d.dc.own === 'p' && d.text.includes('Discharge!') && d.ion === 0, { dc: d.dc, ion: d.ion });
   check('the shock destroys what is near that water (the waiting star)', d.shock.includes('shot') && d.stars === 0, d.shock);
-  check('it is a battery, so it is never shocked: it walks on, still charged', d.me && d.me.volt && d.me.st === 'crawl' && !d.shock.includes('crawler'), d.me);
+  check('it is a battery, so it is never shocked: it walks on, its charge spent by the discharge', d.me && !d.me.volt && d.me.st === 'crawl' && !d.shock.includes('crawler'), d.me);
   await shot(t, 'crawler-discharge');
 
-  const again = await E(t.page, () => {   // the same water ionized again, and a battery of theirs that reaches it: the charged crawler next to it is not shocked
+  const again = await E(t.page, () => {   // the same water ionized again, the crawler beside it: its charge was spent, so nothing discharges
     const G = LF.G, H = LF.H, c = G.crawlers[0]; LF.battery('b', 300, H * 0.45); LF.step(0.1);
     const n0 = G.log.filter(e => e.type === 'discharge').length; LF.ionize(200, H * 0.58); LF.step(0.1);
     const ds = G.log.filter(e => e.type === 'discharge').slice(n0);
-    return { ds: ds.map(e => ({ walk: e.walk, own: e.own, hits: e.hits })), alive: G.crawlers.includes(c) && !!c.volt };
+    return { ds: ds.map(e => ({ walk: e.walk, own: e.own, hits: e.hits })), volt: !!(c && c.volt) };
   });
-  check('a second ionizing: one discharge, and the charged crawler is never one of the things it destroys', again.ds.length === 1 && !again.ds[0].hits.includes('crawler') && again.alive, again);
+  check('a second ionizing: the spent crawler doesn\'t discharge again', again.ds.length === 0 && !again.volt, again);
   check('no errors (discharge)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }

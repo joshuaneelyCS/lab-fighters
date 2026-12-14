@@ -151,7 +151,7 @@ if (want(2)) {
   const bp = await E(t.page, () => ({ rows: [...document.querySelectorAll('#dpFoot .dp-need li')].map(l => [l.dataset.m, l.querySelector('b').textContent, l.querySelector('small').textContent]), btn: document.getElementById('dpMake')?.textContent, dis: document.getElementById('dpMake')?.disabled,
     stats: [...document.querySelectorAll('.sg div')].map(d => d.innerText.replace(/\s+/g, ' ')), text: document.getElementById('dpWrap').innerText }));
   check('its panel: recipe LiC₆ (1 Lithium + 6 Carbon) beside Craft Construct, ready to craft', bp.rows.length === 2 && bp.rows[0][0] === 'Li' && /\/1$/.test(bp.rows[0][1]) && bp.rows[0][2] === 'Lithium' && bp.rows[1][0] === 'C' && /\/6$/.test(bp.rows[1][1]) && bp.rows[1][2] === 'Carbon' && bp.btn === 'Craft Construct' && !bp.dis, bp.rows);
-  check('its stats and blurb say what it does', /Shock damage/.test(bp.stats.join('|')) && /Charge radius/.test(bp.stats.join('|')) && /\bZ\b/.test(bp.text) && /ionized/i.test(bp.text) && /walls never conduct/i.test(bp.text), { stats: bp.stats, text: bp.text.slice(0, 300) });
+  check('its stats and blurb say what it does: its charge, the laser shots it powers', /Charge 150/.test(bp.stats.join('|')) && /Laser shots 3/.test(bp.stats.join('|')) && /Charge radius/.test(bp.stats.join('|')) && /\bZ\b/.test(bp.text) && /ionized/i.test(bp.text) && /walls never conduct/i.test(bp.text), { stats: bp.stats, text: bp.text.slice(0, 300) });
   await shot(t, 'battery-panel');
   await tap(t, '#dpMake'); await sleep(1600);
   const made = await E(t.page, () => ({ own: LF.ob.own.battery, Li: LF.ob.mats.Li, C: LF.ob.mats.C }));
@@ -226,7 +226,7 @@ if (want(3)) {
     free('p'); LF.battery('p', 170, H * 0.7); LF.step(1 / 60);
     const d = G.log.find(e => e.type === 'discharge');
     return { before, d, after: { shots: G.shots.length, mirrors: G.mirrors.map(m => Math.round(m.x)), hands: G.hands.length, walls: G.b.walls.length, hp: [G.p.hp, G.b.hp], ion: G.puds.filter(q => q.ion).length, puds: G.puds.length, bolts: G.bolts.length },
-      shocks: G.log.filter(e => e.type === 'shock').map(e => e.what + ':' + e.own), hits: G.log.filter(e => e.type === 'hit').map(e => [e.target, e.dmg, e.by]) };
+      shocks: G.log.filter(e => e.type === 'shock').map(e => e.what + ':' + e.own), hits: G.log.filter(e => e.type === 'hit').map(e => [e.target, e.dmg, e.by]), cells: G.cells.map(c => Math.round(c.x)), out: G.log.filter(e => e.type === 'cellout').map(e => e.how) };
   });
   check('ionized water in its radius discharges the battery', !!zap.d && zap.after.bolts > 10, { d: zap.d, bolts: zap.after.bolts });
   check('the shock destroys what is near the water, on both sides (their star, your star)', zap.shocks.includes('shot:b') && zap.shocks.includes('shot:p') && zap.after.shots === 0, zap.shocks);
@@ -235,17 +235,21 @@ if (want(3)) {
   check('what is out of reach is safe', zap.after.hands === 1, zap.after);
   check('the trail reaches their end: they take the battery\'s damage (150 at level 1)', zap.hits.length === 1 && zap.hits[0].join() === 'b,150,battery' && zap.after.hp[1] === zap.before.hp[1] - 150 && zap.after.hp[0] === zap.before.hp[0], zap.hits);
   check('afterwards the water is plain water again, and still there', zap.after.ion === 0 && zap.after.puds > 40, zap.after);
+  check('a discharge spends all its charge: that battery is gone (the one out of reach stays)', zap.cells.join() === '330' && zap.out.join() === 'discharge', { cells: zap.cells, out: zap.out });
   await E(t.page, () => LF.step(0.1));
   await shot(t, 'battery-discharge');
 
-  // it works again: another star ionizes the water and the batteries discharge again; this time nothing's left but the end
+  // it works again: another star ionizes the water; the spent battery is gone, so a new one, part used, discharges what it has left
   const again = await E(t.page, () => {
-    const G = LF.G, H = LF.H, hp = G.b.hp; G.p.slots = G.p.slots.map(() => null);
+    const G = LF.G, H = LF.H, hp = G.b.hp, n0 = G.log.filter(e => e.type === 'ionize').length; G.p.slots = G.p.slots.map(() => null);
     LF.shoot('p', 120, H * 0.86, 0, -1); let t = 0;
-    while (G.log.filter(e => e.type === 'discharge').length < 2 && t < 3) { LF.step(1 / 60); t += 1 / 60; }
-    return { n: G.log.filter(e => e.type === 'discharge').length, hp: [hp, G.b.hp] };
+    while (G.log.filter(e => e.type === 'ionize').length === n0 && t < 3) { LF.step(1 / 60); t += 1 / 60; }
+    LF.step(0.3); const quiet = G.log.filter(e => e.type === 'discharge').length, ion = G.puds.filter(q => q.ion).length;
+    G.p.slots = G.p.slots.map(() => null); LF.battery('p', 170, H * 0.7); const c = G.cells[G.cells.length - 1]; c.hp = 60; LF.step(1 / 60);
+    return { quiet, ion, n: G.log.filter(e => e.type === 'discharge').length, hp: [hp, G.b.hp], hit: G.log.filter(e => e.type === 'hit').pop(), left: G.cells.includes(c) };
   });
-  check('it works again: a new star ionizes the water and a battery discharges again', again.n === 2 && again.hp[1] === Math.max(0, again.hp[0] - 150), again);
+  check('the water ionized again: with the spent battery gone, nothing discharges', again.quiet === 1 && again.ion > 40, again);
+  check('a new battery with 60 charge left discharges it: they take those 60, and it is spent', again.n === 2 && again.hit && again.hit.dmg === 60 && again.hp[1] === Math.max(0, again.hp[0] - 60) && !again.left, again);
   const dries = await E(t.page, () => { const G = LF.G, n = G.puds.length; LF.CARDS.bear.pud = window.__pud; LF.step(12.5); return { n, pud: LF.CARDS.bear.pud, soon: G.puds.length, ages: G.puds.map(q => +q.t.toFixed(2)) }; });
   check('back to 12 s a puddle, 12 s on the whole trail has dried up', dries.pud === 12 && dries.n > 40 && dries.soon === 0, dries);
 
@@ -316,6 +320,9 @@ if (want(4)) {
     const g1 = await E(guest.page, () => LF.G.cells.map(c => ({ own: c.own, x: Math.round(c.x), y: +(c.y / LF.H).toFixed(2) })));
     check('the guest\'s battery appears on the host\'s phone, on their half', cast && h1.length === 1 && h1[0].own === 'b' && Math.abs(h1[0].x - 300) < 4 && h1[0].y < 0.25, h1);
     check('...and stays one battery on the guest\'s phone, at the bottom', g1.length === 1 && g1[0].own === 'p' && g1[0].y > 0.75, g1);
+    await E(host.page, () => { LF.G.cells[0].hp = 90; }); await sleep(600);
+    const gc = await E(guest.page, () => LF.G.cells.map(c => [c.hp, c.max]));
+    check('...its charge (its health bar) comes from the host: 90 of 150', gc.length === 1 && gc[0][0] === 90 && gc[0][1] === 150, gc);
     // the host's bear walks up; the host's star along its trail ionizes it on both phones
     await E(host.page, () => { LF.bear('p', 120, LF.H * 0.8); LF.send('p', 0, -1); });
     await sleep(3200);
@@ -332,7 +339,7 @@ if (want(4)) {
     const h3 = await E(host.page, () => ({ d: LF.G.log.filter(e => e.type === 'discharge').length, ion: LF.G.puds.filter(q => q.ion).length, bears: LF.G.bears.length }));
     const g3 = await E(guest.page, () => ({ ion: LF.G.puds.filter(q => q.ion).length, bears: LF.G.bears.length, cells: LF.G.cells.length, text: LF.G.texts.map(x => x.s) }));
     check('the host\'s battery discharges', h3.d === 1 && h3.ion === 0 && h3.bears === 0, h3);
-    check('the guest sees it: Discharge!, its water plain again, the bear gone, both batteries showing', g3.text.includes('Discharge!') && g3.ion === 0 && g3.bears === 0 && g3.cells === 2, g3);
+    check('the guest sees it: Discharge!, its water plain again, the bear gone, and the spent battery gone (the guest\'s own still there)', g3.text.includes('Discharge!') && g3.ion === 0 && g3.bears === 0 && g3.cells === 1, g3);
     await shot(guest, 'duel-guest');
   }
   check('no errors on the host', host.errors.length === 0, host.errors.join(' | '));
