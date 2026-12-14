@@ -1854,7 +1854,7 @@ function aimCannon(f, ux, uy, c = newestCannon(f)) {   // a swipe from it: the a
   if (!c || c.st !== 'idle' || !L || G.phase !== 'play') return false;
   c.ux = ux / L; c.uy = uy / L; c.st = 'charge'; c.staged = false; c.t = 0;
   log('aim', {own: f.side, id: c.id, ux: r3(c.ux), uy: r3(c.uy)}); netEv('j', f.side, r1(c.x), r1(c.y), Math.round(c.ux * 1000), Math.round(c.uy * 1000));
-  laserSnd();                       // its charging sound, at once
+  laserSnd(); throwAct(f.side, 'send', c.ux, c.uy, 'laser');   // its charging sound, at once; its robot points its shot
   if (T.mode && f.side === 'p') tutCast('aim', c);
   return true;
 }
@@ -1864,7 +1864,7 @@ function mirror(f, x, y) {        // the M stands a mirror up where it was drawn
   ({x, y} = room(PRINT.mirror(0, w), x, y, [w / 2, C.W - w / 2, lo + 8, hi - 8]));
   const hp = CARDS.mirror.hp[clamp((f.lv.mirror || 1) | 0, 1, MAXLV) - 1], m = {id: G.nid++, own: f.side, x, y, w, a: 0, hp, max: hp, born: G.t, seed: fr(0, 9)};   // a: turned this far from level (radians); a drag on it turns it
   G.mirrors.push(m);
-  fxMirrorUp(x, y);
+  fxMirrorUp(x, y, f.side);
   log('mirror', {own: f.side, id: m.id, x: +x.toFixed(1), y: +y.toFixed(1), w, hp}); netEv('y', f.side, r1(x), r1(y));
   if (T.mode && f.side === 'p') tutCast('mirror', m);
   return true;
@@ -2005,7 +2005,7 @@ function sendBear(f, ux, uy, b = newestBear(f)) {   // a swipe from it: off it w
   if (!b || b.st !== 'idle' || !L || G.phase !== 'play') return false;
   b.ux = ux / L; b.uy = uy / L; b.st = 'walk'; b.staged = false; b.t = 0;
   log('send', {own: f.side, id: b.id, ux: r3(b.ux), uy: r3(b.uy)}); netEv('E', f.side, r1(b.x), r1(b.y), Math.round(b.ux * 1000), Math.round(b.uy * 1000));
-  sfx('splash');
+  sfx('splash'); throwAct(f.side, 'send', b.ux, b.uy, 'bear');
   return true;
 }
 function wallUnder(x, y, r) {     // a wall (either side's) whose footprint, grown by r, is under (x, y)
@@ -2459,14 +2459,14 @@ function wall(f, cx, y) {
   y = clamp(y, lo + 6, hi - 6);
   const o = {id: G.nid++, own: f.side, el: 'wall', x1: cx - w / 2, x2: cx + w / 2, y, age: 0, hp, max: hp, flash: 0, hits: [], seed: fr(0, 9)};
   if (acidOn(o)) {               // raised into live acid: it starts up out of the floor and dissolves at once, never blocking a thing
-    fxWall(cx, y, w);
+    fxWall(cx, y, w, f.side);
     log('wall', {own: f.side, id: o.id, x1: +o.x1.toFixed(1), x2: +o.x2.toFixed(1), y: +y.toFixed(1), hp, dissolved: true}); netEv('w', f.side, r1(cx), r1(y), hp);
     dissolve(f, o, true);
     if (T.mode && f.side === 'b') tutMelt(o);
     return true;
   }
   f.walls.push(o);
-  fxWall(cx, y, w);
+  fxWall(cx, y, w, f.side);
   log('wall', {own: f.side, id: o.id, x1: +o.x1.toFixed(1), x2: +o.x2.toFixed(1), y: +y.toFixed(1), hp}); netEv('w', f.side, r1(cx), r1(y), hp);
   if (T.mode && f.side === 'p') tutCast('wall', o);
   return true;
@@ -2479,7 +2479,7 @@ function crawler(f, x, y) {       // the X sets it down where it was drawn: it w
   ({x, y} = room([0, 0, 0, 0, 12], x, y, [14, C.W - 14, lo + 8, hi - 4]));
   const c = {id: G.nid++, own: f.side, kind: 'crawler', x, y, dir, ux: 0, uy: dir, st: 'idle', staged: true, born: G.t, t: 0, age: 0, wid: null, charge: 0, walk: 0, boom: stat('crawler', f.lv.crawler), hp: hpAt('crawler', f.lv.crawler), max: hpAt('crawler', f.lv.crawler), seed: fr(0, 9)};
   G.crawlers.push(c);
-  fxCrawler(x, y);
+  fxCrawler(x, y, f.side);
   log('crawler', {own: f.side, id: c.id, x: +x.toFixed(1), y: +y.toFixed(1)}); netEv('k', f.side, r1(x), r1(y));
   if (T.mode && f.side === 'p') tutCast('crawler', c);
   return true;
@@ -2497,7 +2497,7 @@ function sendCrawler(f, ux, uy, c = newestCrawler(f)) {   // a swipe from it: of
   c.ux = u.x; c.uy = u.y; c.st = 'crawl'; c.staged = false; c.t = 0;
   if (f.side === 'p') c.seen = G.t + botReact() + 0.3;   // when the bot "sees" it coming
   log('go', {own: f.side, id: c.id, ux: r3(c.ux), uy: r3(c.uy)});
-  sfx('crawl');
+  sfx('crawl'); throwAct(f.side, 'send', c.ux, c.uy, 'crawler');
   if (T.mode && f.side === 'p') tutCast('go', c);
   return true;
 }
@@ -2745,6 +2745,7 @@ function squash(c, d) {           // a star caught it: an empty one just dies; a
   fxSquash(p.x, p.y, d.el !== 'ball');
 }
 function fxStage(x, y, s, el = 'spear') {   // salt crystals snap together into a star (a ball springs up), waiting where you drew it
+  castAct(s, el, x, y);
   if (el === 'ball') { ring(x, y, SIDE[s].main, 22, 6, 0.3, 2.5); ring(x, y - 13, EL.ball.main, 4, 20, 0.26, 2.5); sfx('boing'); return; }
   salt('summon');                 // its crystals gather in the air round it (drawForm), and snap together as the sound peaks (fxFormed)
 }
@@ -2753,7 +2754,8 @@ function fxFormed(d) {            // the crystals snap together: a flash of salt
   ring(x, y, EL.spear.main, 20, 5, 0.26, 2.2); spawn({kind: 'flash', x, y, size: 60, life: 0.2, el: 'spear'});
   for (let i = 0; i < 3; i++) { const a = fr(0, 6.28); spawn({kind: 'glint', x: x + Math.cos(a) * fr(4, 10), y: y + Math.sin(a) * fr(4, 10), life: fr(0.18, 0.3), size: fr(5, 8)}); }
 }
-function fxCrawler(x, y) {        // it wriggles up out of a little puddle of acid
+function fxCrawler(x, y, s) {     // it wriggles up out of a little puddle of acid
+  castAct(s, 'crawler', x, y);
   ring(x, y, EL.crawler.main, 4, 26, 0.35, 3);
   for (let i = 0; i < 8; i++) { const a = fr(0, 6.28), v = fr(30, 80); spawn({kind: 'drop', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 4, life: fr(0.25, 0.45), size: fr(1.2, 2.4)}); }
   sfx('crawl');
@@ -2991,6 +2993,7 @@ function crack(d, on) {           // a star meets a wall it can't hurt or the ar
   fxCrack(d.x, d.y);
 }
 function fxHand(x, y, s) {        // it starts coming up (handPose): the round of floor over it pops off with a puff of dust and chips of floor, and its sound starts
+  castAct(s, 'hand', x, y);
   ring(x, y, EL.hand.main, 4, CARDS.hand.radius, 0.4, 3); ring(x, y, SIDE[s].main, 3, 20, 0.3, 2); ring(x, y, '#ffffff', 9, 15, 0.22, 2.4);
   for (let i = 0; i < 6; i++) spawn({kind: 'dust', x: x + fr(-6, 6), y: y + fr(-3, 3), vx: fr(-50, 50), vy: fr(-30, 30), drag: 2.5, life: fr(0.4, 0.7), size: fr(6, 12)});
   for (let i = 0; i < 8; i++) { const a = fr(0, 6.28), v = fr(50, 120); spawn({kind: 'drop', col: '#dfe5ea', x: x + Math.cos(a) * 9, y: y + Math.sin(a) * 9, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 4, life: fr(0.25, 0.45), size: fr(1.2, 2.2)}); }
@@ -3022,11 +3025,13 @@ function fxRebound(x, y, left, nx = 0, ny = 0) {   // a ball comes off something
   sfx('boing');   // (its health bar shows what the hit took)
 }
 function fxCannon(x, y, s) {      // the cannon clanks down where the L's corner was (then builds itself up out of the floor there: cannonHatch, CANNONUP)
+  castAct(s, 'laser', x, y);
   ring(x, y, EL.laser.main, 3, 18, 0.25, 2);
   for (let i = 0; i < 6; i++) spawn({kind: 'dust', x: x + fr(-6, 6), y: y + fr(-3, 3), vx: fr(-50, 50), vy: fr(-30, 30), drag: 2.5, life: fr(0.4, 0.7), size: fr(6, 11)});
   sfxAt = performance.now();   // (its sound is its building up: deploySnd. No tap sound over it)
 }
 function fxBear(x, y, s) {        // a splash, and a cub of water stands up out of it
+  castAct(s, 'bear', x, y);
   ring(x, y, SIDE[s].main, 4, 24, 0.3, 2.5); ring(x, y, EL.bear.main, 6, 32, 0.4, 3);
   for (let i = 0; i < 12; i++) { const a = fr(0, 6.28), v = fr(40, 120); spawn({kind: 'drop', col: i % 3 ? EL.bear.main : '#bfe6ff', x, y: y - 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, drag: 3.5, life: fr(0.3, 0.55), size: fr(1.4, 2.8)}); }
   sfx('splash');
@@ -3047,6 +3052,7 @@ function fxBearGone(x, y, how, b) {  // 0: a star took it out (and went with it)
   sfx('splash');
 }
 function fxCell(x, y, s) {        // a battery set down: a click, a spark and a hum
+  castAct(s, 'battery', x, y);
   ring(x, y, SIDE[s].main, 4, 26, 0.3, 2.5); ring(x, y, EL.battery.main, 8, CARDS.battery.radius, 0.45, 2);
   for (let i = 0; i < 6; i++) spawn({kind: 'spark', x: x + fr(-10, 10), y: y - fr(4, 22), life: fr(0.12, 0.25), size: fr(4, 7), rot: fr(0, 6.28), col: EL.battery.main});
   sfx('cell');
@@ -3100,7 +3106,7 @@ function fxDischarge(c, W, pts, ends) {   // the shock: a bolt from the battery 
   c.zt = G.t; G.shake = Math.max(G.shake, 7);
   say(c.x, c.y - 34, 'Discharge!', EL.battery.dark, 20); sfx('zap'); buzz(60);
 }
-function fxMirrorUp(x, y) { ring(x, y, '#ffffff', 4, 34, 0.3, 3); ring(x, y, EL.mirror.dark, 3, 22, 0.25, 1.5); sfx('mirror'); }
+function fxMirrorUp(x, y, s) { castAct(s, 'mirror', x, y); ring(x, y, '#ffffff', 4, 34, 0.3, 3); ring(x, y, EL.mirror.dark, 3, 22, 0.25, 1.5); sfx('mirror'); }
 function fxVapor(x, y, kind, o) { // burnt away by the beam
   ring(x, y, EL.laser.main, 3, kind === 'wall' ? 40 : 22, 0.3, 3); spawn({kind: 'flash', x, y, size: kind === 'wall' ? 90 : 50, life: 0.18, el: 'spear'});
   if (kind === 'wall') { wallSndEnd(x, o && o.y != null ? o.y : y); burst('wall', x, y, 14, 160); for (let i = 0; i < 6; i++) spawn({kind: 'dust', x: x + fr(-30, 30), y: y + fr(-4, 4), vx: fr(-20, 20), vy: fr(-40, -10), drag: 2, life: fr(0.5, 0.9), size: fr(7, 13)}); say(x, y - 22, 'Vaporized', EL.laser.dark, 15); }
@@ -3183,13 +3189,15 @@ function fxMeltCrumble(m) {
   sfx('crumble');
 }
 function fxShot(x, y, s, ux = 0, uy = s === 'b' ? 1 : -1, el = 'spear') {   // the star whirls away (the ball springs off) the way it was flicked
+  throwAct(s, el === 'ball' ? 'lob' : 'throw', ux, uy, el);
   if (el === 'ball') { ring(x, y, EL.ball.main, 4, 30, 0.3, 3); for (let i = -1; i <= 1; i++) spawn({kind: 'streak', x: x - uy * i * 5, y: y + ux * i * 5, vx: ux * fr(150, 220), vy: uy * fr(150, 220), drag: 5, life: 0.2}); sfx('boing'); return; }
   ring(x, y, EL.spear.main, 4, 34, 0.32, 3); spawn({kind: 'flash', x, y, size: 72, life: 0.2, el: 'spear'});
   burst('spear', x, y, 10, 90);
   for (let i = -1; i <= 1; i++) spawn({kind: 'streak', x: x - uy * i * 6 - ux * 6, y: y + ux * i * 6 - uy * 6, vx: ux * fr(160, 240), vy: uy * fr(160, 240), drag: 5, life: 0.24});
   salt('throw');
 }
-function fxWall(cx, y, w = C.wallW * C.W) {   // the floor starts to rumble over a wall coming up, and its sound starts (the rest is in time with it: wallBeats)
+function fxWall(cx, y, w = C.wallW * C.W, s) {   // the floor starts to rumble over a wall coming up, and its sound starts (the rest is in time with it: wallBeats)
+  castAct(s, 'wall', cx, y);
   const fy = y + C.wallT / 2 + 2;
   for (let i = 0; i < 5; i++) spawn({kind: 'dust', x: fr(cx - w / 2, cx + w / 2), y: fy + fr(-3, 3), vx: fr(-15, 15), vy: fr(-8, 8), drag: 2.5, life: fr(0.4, 0.7), size: fr(5, 9)});
   G.shake = Math.max(G.shake, 1.4);
@@ -4074,6 +4082,7 @@ function fxHit(s, x, hp, dmg, star, beam, direct) {   // star: a Salt Ninja Star
   if (s === 'p') buzz(70);
 }
 const ROBOT = {p: {hit: -9, big: 0, ko: null}, b: {hit: -9, big: 0, ko: null}};   // each robot: when it was last hit (performance.now() seconds), how hard (0..1), when it went down
+const actInfo = s => { const q = G && G.acts && G.acts[s]; if (!q) return null; const len = window.LFAvatar && LFAvatar.actLen ? LFAvatar.actLen(q.k) : 0, u = G.t - q.at; return {k: q.k, card: q.c, u, len, live: u >= 0 && u < len, a: q.a, arm: q.arm, n: q.n, prev: q.prev && q.prev.k}; };   // (the tests')   // each robot: when it was last hit (performance.now() seconds), how hard (0..1), when it went down
 function fxRobot(s, x, beam) {     // a hit on s's robot: it jolts back, its platform flashes, a gold burst at its chest (a laser's burn: a lighter jolt, now and then)
   const R = ROBOT[s], now = performance.now() / 1000;
   if (beam && now - R.hit < 0.45) return;
@@ -4191,11 +4200,11 @@ function netCast(card, f, x, y) {  // the guest's cast: shown at once, sent unti
     x = clamp(x, C.grab * 0.6, C.W - C.grab * 0.6); y = clamp(y, lo + 10, hi - 6); fxStage(x, y, 'p', card);
     G.shots.push({id: 'g' + (net.cseq + 1), ghost: G.t, known: new Set(G.shots.filter(d => d.own === 'p').map(d => d.id)), own: 'p', el: card, bnc: card === 'ball' ? CARDS.ball.bounces : undefined, x, y, vx: 0, vy: 0, staged: true, born: G.t, emit: 0, seen: Infinity, noticed: true, form: card === 'spear' ? G.t : null});
   }
-  else if (card === 'wall') { x = clamp(x, w / 2, C.W - w / 2); y = clamp(y, lo + 6, hi - 6); fxWall(x, y); net.wallAt = {x, y, t: G.t}; }   // (its copy from the host comes up from this moment, in time with its sound)
-  else if (card === 'crawler') { x = clamp(x, 14, C.W - 14); y = clamp(y, lo + 8, hi - 4); fxCrawler(x, y); }
+  else if (card === 'wall') { x = clamp(x, w / 2, C.W - w / 2); y = clamp(y, lo + 6, hi - 6); fxWall(x, y, w, 'p'); net.wallAt = {x, y, t: G.t}; }   // (its copy from the host comes up from this moment, in time with its sound)
+  else if (card === 'crawler') { x = clamp(x, 14, C.W - 14); y = clamp(y, lo + 8, hi - 4); fxCrawler(x, y, 'p'); }
   else if (card === 'hand') { x = clamp(x, 26, C.W - 26); y = clamp(y, lo + 14, hi - 10); fxHand(x, y, 'p'); net.handAt = {x, y, t: G.t}; }   // (its copy from the host comes up from this moment, in time with its sound)
   else if (card === 'laser') { x = clamp(x, 22, C.W - 22); y = clamp(y, lo + 14, hi - 12); fxCannon(x, y, 'p'); net.laserAt = {x, y, t: G.t, snd: deployNow()}; }   // (its copy from the host builds itself up from this moment, its sound already going)
-  else if (card === 'mirror') { const mw = stat('mirror', ob.lvl.mirror || 1); x = clamp(x, mw / 2, C.W - mw / 2); y = clamp(y, lo + 8, hi - 8); fxMirrorUp(x, y); }
+  else if (card === 'mirror') { const mw = stat('mirror', ob.lvl.mirror || 1); x = clamp(x, mw / 2, C.W - mw / 2); y = clamp(y, lo + 8, hi - 8); fxMirrorUp(x, y, 'p'); }
   else if (card === 'bear') { x = clamp(x, 18, C.W - 18); y = clamp(y, lo + 12, hi - 8); fxBear(x, y, 'p'); }
   else if (card === 'battery') { x = clamp(x, 16, C.W - 16); y = clamp(y, lo + 14, hi - 6); fxCell(x, y, 'p'); }
   net.out.push([++net.cseq, KINDS.indexOf(card), 0, r1(x), r1(y)]);
@@ -4223,7 +4232,7 @@ function netTurn(m) {              // the guest turned one of its mirrors: it st
 }
 function netAim(ux, uy, c) {      // the guest's aim: its cannon starts charging here at once; the host aims the same one for real
   if (!c || c.st !== 'idle' || G.phase !== 'play') return false;
-  c.st = 'charge'; c.staged = false; c.ux = ux; c.uy = uy; c.t = 0; c.lt = G.t; laserSnd();
+  c.st = 'charge'; c.staged = false; c.ux = ux; c.uy = uy; c.t = 0; c.lt = G.t; laserSnd(); throwAct('p', 'send', ux, uy, 'laser');
   net.out.push([++net.cseq, KINDS.indexOf('laser'), 1, Math.round(ux * 1000), Math.round(uy * 1000), r1(c.x), r1(c.y)]);
   if (net.out.length > 10) net.out.shift();
   net.dirty = true;
@@ -4232,7 +4241,7 @@ function netAim(ux, uy, c) {      // the guest's aim: its cannon starts charging
 }
 function netSend(ux, uy, b) {     // the guest's swipe from its water bear: it sets off here at once; the host sends the same one for real
   if (!b || b.st !== 'idle' || G.phase !== 'play') return false;
-  b.st = 'walk'; b.staged = false; b.ux = ux; b.uy = uy; b.t = 0; b.lt = G.t; sfx('splash');
+  b.st = 'walk'; b.staged = false; b.ux = ux; b.uy = uy; b.t = 0; b.lt = G.t; sfx('splash'); throwAct('p', 'send', ux, uy, 'bear');
   net.out.push([++net.cseq, KINDS.indexOf('bear'), 1, Math.round(ux * 1000), Math.round(uy * 1000), r1(b.x), r1(b.y)]);
   if (net.out.length > 10) net.out.shift();
   net.dirty = true;
@@ -4242,7 +4251,7 @@ function netSend(ux, uy, b) {     // the guest's swipe from its water bear: it s
 function netCrawl(ux, uy, c) {    // the guest's swipe from its crawler: it sets off here at once; the host sends the same one for real
   const u = crawlAim(G.p, ux, uy);
   if (!c || c.st !== 'idle' || !u || G.phase !== 'play') return false;
-  c.st = 'crawl'; c.staged = false; c.ux = u.x; c.uy = u.y; c.t = 0; c.lt = G.t; sfx('crawl');
+  c.st = 'crawl'; c.staged = false; c.ux = u.x; c.uy = u.y; c.t = 0; c.lt = G.t; sfx('crawl'); throwAct('p', 'send', u.x, u.y, 'crawler');
   net.out.push([++net.cseq, KINDS.indexOf('crawler'), 1, Math.round(u.x * 1000), Math.round(u.y * 1000), r1(c.x), r1(c.y)]);
   if (net.out.length > 10) net.out.shift();
   net.dirty = true;
@@ -4359,7 +4368,7 @@ function playEv(e, Hs) {          // guest: the host's hits and casts, as effect
   const s = e[2] ? 'p' : 'b', X = i => clamp(num(e[i], C.W / 2), 0, C.W), Y = i => mapY(num(e[i], Hs / 2), Hs, H);
   if (e[1] === 's' && s === 'b') fxStage(X(3), Y(4), 'b', e[5] ? 'ball' : 'spear');       // your own casts showed when you drew them
   else if (e[1] === 'l' && s === 'b') fxShot(X(3), Y(4), 'b', num(e[5], 0) / 1000, -num(e[6], 1000) / 1000, e[7] ? 'ball' : 'spear');
-  else if (e[1] === 'k' && s === 'b') fxCrawler(X(3), Y(4));
+  else if (e[1] === 'k' && s === 'b') fxCrawler(X(3), Y(4), 'b');
   else if (e[1] === 'i') fxSquash(X(3), Y(4), !!e[5]);
   else if (e[1] === 'f') fxFizzle(X(3), Y(4));
   else if (e[1] === 'u') fxBurst(X(3), Y(4), clamp(num(e[5], CARDS.crawler.radius), 10, 200), ['Wall eaten!', 'Popped!', '', 'Hand eaten!'][num(e[6], 0)] ?? '');
@@ -4369,10 +4378,10 @@ function playEv(e, Hs) {          // guest: the host's hits and casts, as effect
   else if (e[1] === 't') fxFling(X(3), Y(4), s, !!e[5], clamp(num(e[6], 1) | 0, 1, 99));
   else if (e[1] === 'z') { if (e[5]) fxGulp(X(3), Y(4), s, e[5] === 2); else fxSnap(X(3), Y(4)); }   // snapped, or eaten by a crawler
   else if (e[1] === 'q' && s === 'b') fxCannon(X(3), Y(4), 'b');
-  else if (e[1] === 'j' && s === 'b') laserSnd();   // their cannon aimed: its sound follows it (laserSnd)
-  else if (e[1] === 'y' && s === 'b') fxMirrorUp(X(3), Y(4));
+  else if (e[1] === 'j' && s === 'b') { laserSnd(); throwAct('b', 'send', num(e[5], 0) / 1000, -num(e[6], 1000) / 1000, 'laser'); }   // their cannon aimed: its sound follows it (laserSnd), their robot points its shot
+  else if (e[1] === 'y' && s === 'b') fxMirrorUp(X(3), Y(4), 'b');
   else if (e[1] === 'e' && s === 'b') fxBear(X(3), Y(4), 'b');
-  else if (e[1] === 'E' && s === 'b') sfx('splash');
+  else if (e[1] === 'E' && s === 'b') { sfx('splash'); throwAct('b', 'send', num(e[5], 0) / 1000, -num(e[6], 1000) / 1000, 'bear'); }
   else if (e[1] === 'r') fxNeutral(X(3), Y(4), clamp(num(e[6], 20), 5, 300), e[5] ? 'acid' : 'crawler');
   else if (e[1] === 'x') {          // a bear gone: its water splashes down here too (this phone's own bear, nearest, goes with it)
     const how = clamp(num(e[5], 1) | 0, 0, 2), x = X(3), y = Y(4), lb = G.bears.filter(o => o.own === s && o.st !== 'gone' && Math.hypot(o.x - x, o.y - y) < 40).sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y))[0];
@@ -4409,7 +4418,7 @@ function playEv(e, Hs) {          // guest: the host's hits and casts, as effect
   else if (e[1] === 'm') { const w = e[5] ? G[s].walls.find(o => o.id === 'h' + num(e[6], -1)) : null; fxBoom(X(3), Y(4), e[5] ? s : null, w || (e[5] ? {x1: X(3) - 40, x2: X(3) + 40, y: Y(4)} : null), e[5] === 2, clamp(num(e[7], 20), 0, 999), e[8] ? 'end' : ''); }
   else if (e[1] === 'o') fxRebound(X(3), Y(4), clamp(num(e[5], 0) | 0, 0, 9));
   else if (e[1] === 'c') (e[5] ? fxSpent : fxCrack)(X(3), Y(4));
-  else if (e[1] === 'w' && s === 'b') fxWall(X(3), Y(4));
+  else if (e[1] === 'w' && s === 'b') fxWall(X(3), Y(4), undefined, 'b');
   else if (e[1] === 'd') { const ww = C.wallW * C.W, x1 = clamp(num(e[3], 0), 0, C.W - ww); meltOf({x1, x2: x1 + ww, y: Y(4)}, s, e[5] === 1, e[5] === 2); }
   else if (e[1] === 'b') fxBlock(s, X(3), Y(4), !!e[5], G[s].walls.find(o => o.id === 'h' + num(e[6], -1)), clamp(num(e[7], 50), 0, 999), e[5] === 2);
   else if (e[1] === 'h') {
@@ -4499,6 +4508,7 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     if (st === 'idle' && c.st === 'crawl' && c.lt != null && G.t - c.lt < 1) { nextC.push(c); continue; }   // sent here a moment ago: the host hasn't heard yet
     if (c.st !== st || Math.abs(c.t - t) > 0.15) c.t = t;
     if (q.length > 12) { c.ux = clamp(num(q[11], 0) / 1000, -1, 1); c.uy = -clamp(num(q[12], 0) / 1000, -1, 1); }   // the way it walks (their up is your down)
+    if (own === 'b' && oldC.has(id) && c.st === 'idle' && st === 'crawl') throwAct('b', 'send', c.ux, c.uy, 'crawler');   // they sent it: their robot points the way
     if (st !== 'crawl' || c.st !== 'crawl' || Math.hypot(c.x - x, c.y - y) > 12) { c.x = x; c.y = y; }
     c.st = st; c.staged = st === 'idle'; c.wid = num(q[6], -1) >= 0 ? 'h' + num(q[6], 0) : null; c.charge = clamp(num(q[7], 0), 0, 1); c.hid = st === 'chew' && num(q[8], -1) >= 0 ? num(q[8], 0) : null; c.lid = st === 'gnaw' && num(q[8], -1) >= 0 ? num(q[8], 0) : null;
     c.volt = num(q[9], 0) > 0 ? {r: clamp(num(q[9], 0), 10, 300), dmg: 0} : null; c.cid = st === 'cell' && num(q[10], -1) >= 0 ? num(q[10], 0) : null;   // charged (its radius), or eating a battery
@@ -7278,13 +7288,45 @@ function gateLook() {             // the striped wall: how far up, its warning l
 const rgb01 = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
 // ---------- each player's robot on its platform (the 3D arena: js/avatar.js's robot in the match's own scene) ----------
 const STANDKEY = {p: {}, b: {}}, ROBOKEY = {p: {}, b: {}};
-const robotOn = () => !!(window.LFAvatar && LFAvatar.ok && LFArena3D.has('bot'));
-function robotLook(s) {            // s's robot now: loose on its toes, bobbing and glancing about (each out of step); jolting back when it's hit; at a knockout the winner's fists up, the other slumped (a draw: both)
+const robotOn = () => !!(window.LFAvatar && LFAvatar.ok && window.LFArena3D && LFArena3D.has('bot'));
+// Each robot acts out the cards its player casts (js/avatar.js's act): a gesture for each card, timed to its arrival, turned toward
+// where it goes, using the hand on that side; a throw as a star (bomb) is flicked; a point as a crawler or bear is sent or a cannon
+// aimed. It is only how it looks, played on both phones from the casts' own effects (fxStage, fxWall...: the host's cast, the
+// guest's own, the host's events on the guest). A new one blends in from the one it cuts short. G.acts[s]: {k: the gesture, c: the
+// card (its colour lights the robot's rim on the gesture's beats), at: when (G.t), a: how far round to its own left, arm, prev, n}
+const ACTRIM = {spear: '#e8f4ff', mirror: '#e6f2ff'};   // (a salt star is white crystal; the mirror's own colour is too pale)
+function actNew(s, k, c, a, arm) {
+  if (!G || (s !== 'p' && s !== 'b')) return;
+  const A = G.acts || (G.acts = {p: null, b: null}), was = A[s], len = window.LFAvatar && LFAvatar.actLen ? LFAvatar.actLen : () => 3;
+  const live = was && G.t - was.at < len(was.k);
+  A[s] = {k, c, at: G.t, a, arm, prev: live ? {k: was.k, at: was.at, a: was.a, arm: was.arm} : null, n: (was ? was.n : 0) + 1};
+}
+function castAct(s, kind, x, y) {   // s's robot summons kind at (x, y), facing it, the hand on that side doing the work
+  if (!G) return;
+  const left = (s === 'p' ? -1 : 1) * (x - C.W / 2), fwd = Math.max(30, Math.abs(y - standY(s)));   // (its own left: your robot's is your left, theirs your right)
+  actNew(s, kind, kind, Math.atan2(left, fwd), left >= 0 ? 'l' : 'r');
+}
+function throwAct(s, k, ux, uy, card) {   // s's robot throws (throw), bowls (lob) or points (send) the way (ux, uy) goes, on the board
+  if (!G) return;
+  const left = s === 'p' ? -ux : ux, fwd = s === 'p' ? -uy : uy, a = Math.atan2(left, Math.max(0.25, fwd));
+  actNew(s, k, card, a, k === 'send' ? (left >= 0 ? 'l' : 'r') : a < -0.25 ? 'l' : 'r');   // a right-hander, unless it goes off to its right
+}
+function actPose(A, base, q) {     // its pose with its gesture q over base (blended from the one q cut short, over its first moment)
+  const u = G.t - q.at;
+  if (!(u >= 0) || u >= A.actLen(q.k)) return base;
+  let p = A.act(base, q.k, u, q);
+  const pv = q.prev, X = 0.16;
+  if (pv && u < X) { const pu = G.t - pv.at; if (pu >= 0 && pu < A.actLen(pv.k)) { const fx = p.fx; p = A.blend(A.act(base, pv.k, pu, pv), p, A.EASE.io(u / X)); p.fx = fx; } }
+  return p;
+}
+function robotPose(s) {            // s's robot now: loose on its toes, bobbing and glancing about (each out of step); acting out what its player casts; jolting back when it's hit; at a knockout the winner's fists up, the other slumped (a draw: both)
   const A = LFAvatar, R = ROBOT[s], now = performance.now() / 1000, end = (G.phase === 'ko' || G.phase === 'over') && G.winner;
-  let p, flash = 0;
-  if (end) { if (R.ko == null) R.ko = now; p = A.pose(G.winner === s ? 'fists' : 'down', now - R.ko); }
+  let p, base, flash = 0, fx = 0;
+  if (end) { if (R.ko == null) R.ko = now; p = base = A.pose(G.winner === s ? 'fists' : 'down', now - R.ko); }
   else {
-    R.ko = null; p = A.pose('ready', now + (s === 'b' ? 3.7 : 0));   // (theirs out of step with yours)
+    R.ko = null; p = base = A.pose('ready', now + (s === 'b' ? 3.7 : 0));   // (theirs out of step with yours)
+    const q = G.acts && G.acts[s];
+    if (q && A.act) { p = actPose(A, p, q); fx = p.fx || 0; }
     const h = now - R.hit;
     if (h < 0.8) {               // the jolt, as hard as the hit (a laser's burn: lighter)
       const q = A.pose('hit', h), D = A.DEF, o = Object.assign({}, p);
@@ -7292,7 +7334,11 @@ function robotLook(s) {            // s's robot now: loose on its toes, bobbing 
       p = o; flash = Math.max(0, 1 - h / 0.16) * 0.75 * R.big;
     }
   }
-  return {bones: A.bones(p), glow: p.glow == null ? A.DEF.glow : p.glow, flash};
+  return {p, base, flash, fx, card: fx > 0 && G.acts[s] ? G.acts[s].c : null};
+}
+function robotLook(s) {
+  const L = robotPose(s), p = L.p;
+  return {bones: LFAvatar.bones(p), glow: p.glow == null ? LFAvatar.DEF.glow : p.glow, flash: L.flash, fx: L.fx, card: L.card};
 }
 function robotPaint(s) {           // whose it is: yours in your colour (the profile's pick), its visor its own blue, an orange rim; theirs in their colour, their icon's colour on its visor, a purple rim
   const A = LFAvatar, opp = RK && RK.opp;
@@ -7306,7 +7352,9 @@ function robots3d(T) {             // each platform, and the robot on it (once t
     T.push({key: STANDKEY[s], m: 'dais', x: C.W / 2, y, s: STAND.pr / 20, col: rgb01(SIDE[s].main), flash: fl});
     if (!on) continue;
     const L = robotLook(s), P = robotPaint(s);
-    T.push({key: ROBOKEY[s], m: 'bot', x: C.W / 2, y, z: 5 * STAND.pr / 20, yaw: s === 'p' ? 0 : Math.PI, s: STAND.tall / 50, bones: L.bones, glow: L.glow, flash: L.flash, tint: P.tint, suit: P.suit, rim: P.rim});
+    let rim = P.rim;
+    if (L.fx > 0.01 && EL[L.card]) { const c = rgb01(ACTRIM[L.card] || EL[L.card].main), k = Math.min(1, L.fx); rim = rim.map((v, i) => v + (c[i] * 1.15 - v) * k); }   // its rim lit in the card's colour on the gesture's beats
+    T.push({key: ROBOKEY[s], m: 'bot', x: C.W / 2, y, z: 5 * STAND.pr / 20, yaw: s === 'p' ? 0 : Math.PI, s: STAND.tall / 50, bones: L.bones, glow: L.glow, flash: Math.max(L.flash, 0.12 * L.fx), tint: P.tint, suit: P.suit, rim});
   }
 }
 // ---------- the DJ in the top right corner: his booth just left of their cooldown slots (the island hides the middle of the top,
@@ -9457,7 +9505,8 @@ window.LF = {
   bear: (s, x, y) => cast(G[s], 'bear', x, y), send: (s, ux, uy) => net.role === 'guest' && s === 'p' ? netSend(ux, uy, newestBear(G.p)) : sendBear(G[s], ux, uy), botW, bearRoute,
   reset: (seed, gate) => { reset(seed); if (!gate) G.gate = 0; }, manual: on => { manual = on; }, bot: on => { botOn = on; },   // the checks start without the striped wall unless they ask for it
   gateCut,
-  STAND, standY, onStand, robot: s => Object.assign({}, ROBOT[s], {on: robotOn(), y: standY(s)}),   // each player's robot on its platform: double damage there
+  STAND, standY, onStand, robot: s => Object.assign({}, ROBOT[s], {on: robotOn(), y: standY(s), act: actInfo(s)}),   // each player's robot on its platform: double damage there
+  robotPose: s => window.LFAvatar && LFAvatar.ok ? robotPose(s) : null,   // ...its pose now ({p, base: without its gesture, fx})
   gapTo(o, x, y) { const q = G.cells.includes(o) ? PRINT.cell() : G.lasers.includes(o) ? PRINT.laser(...laserFace(o)) : PRINT.hand(o.own === 'p' ? -1 : 1); return capNear(x, y, [o.x + q[0], o.y + q[1], o.x + q[2], o.y + q[3], q[4]]).d - q[4]; },   // how far (x, y) is from a battery's, cannon's or hand's footprint, edge to it
   perf: {get on() { return PERF.on; }, set: perfSet, sum: perfSum, last: () => PERF.sg.map(a => +a[PERF.n % 240].toFixed(1))},   // frame times, for the tests
   step(sec, fps = 60) { const n = Math.round(sec * fps); for (let i = 0; i < n; i++) tick(1 / fps); laserSnd(); deploySnd(); render(); slotUI(); },
