@@ -194,6 +194,34 @@ for (const [vp, reduce, name] of [[{ width: 1280, height: 800 }, false, '12-desk
   await context.close();
 }
 
+// ---- 5. each tier is its own case: the briefcase, the toolbox, the crate, bigger as they go ----
+{
+  const { page, errors, context } = await open({ width: 390, height: 844 }, { chests: 0 });
+  const seen = {};
+  for (const tier of ['small', 'large', 'advanced']) {
+    await page.evaluate(tier => { LF.kit.play({ mats: { O: 4, C: 6 }, bp: 'hand' }, 'test', () => {}, { tier }); LF.kit.K.hold = true; }, tier);
+    await page.waitForFunction(tier => LF.kit.K.ready && LF.kit.K.tier === tier, tier, { timeout: 15000 });
+    await page.evaluate(() => LF.kit.step(1.8));   // landed and settled, still shut
+    const shut = await page.evaluate(() => ({ frame: LF.kit.K.pose.frame, y: Math.round(LF.kit.K.pose.y) }));
+    await shot(page, '15-tier-' + tier + '-shut');
+    await page.evaluate(() => LF.kit.step(1.8));   // the burst, lid open
+    seen[tier] = await page.evaluate(() => { const K = LF.kit.K, M = LF.kit.M; return { kind: M.kind || 'briefcase', frames: K.img.length, glow: K.glow.length,
+      loaded: K.img.every(i => i.naturalWidth > 0) && K.glow.every(i => i.naturalWidth > 0), w: Math.round(K.L.s * (M.right[0] - M.left[0])), frame: K.pose && K.pose.frame }; });
+    seen[tier].shut = shut;
+    await shot(page, '15-tier-' + tier);
+    await page.evaluate(() => LF.kit.close && LF.kit.close());
+  }
+  const S = seen.small, L = seen.large, A = seen.advanced;
+  check('a small case is the briefcase, a large one the toolbox, an advanced one the crate', S.kind === 'briefcase' && L.kind === 'toolbox' && A.kind === 'crate', JSON.stringify([S.kind, L.kind, A.kind]));
+  check('every tier has all its frames and glows loaded', [S, L, A].every(o => o.loaded && o.frames === 7 && o.glow === 7), JSON.stringify([S, L, A].map(o => [o.frames, o.glow, o.loaded])));
+  check('each lands on the floor shut, then opens its lid', [S, L, A].every(o => o.shut.frame === 0 && o.shut.y === Math.round(844 * 0.6) && o.frame >= 5), JSON.stringify([S, L, A].map(o => [o.shut.frame, o.shut.y, o.frame])));
+  check('bigger tiers are drawn bigger, and all fit the phone', S.w < L.w && L.w < A.w && A.w < 390 * 0.85, JSON.stringify([S.w, L.w, A.w]));
+  const icons = await page.evaluate(() => ['small', 'large', 'advanced'].map(t => LFUI.H.caseIcon(t)));
+  check('the shop and shelf show each tier as its own case', icons.every(i => /^data:image\/webp/.test(i)) && new Set(icons).size === 3, JSON.stringify(icons.map(i => i.length)));
+  check('no page errors (tiers)', errors.length === 0, errors.join(' | '));
+  await context.close();
+}
+
 await browser.close();
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

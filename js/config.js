@@ -51,10 +51,12 @@ window.LF_CONFIG = (() => {
   // coins and elements are ranges [min, max]; bp: the chance of a blueprint you don't have yet (1: guaranteed when one exists);
   // bpSwap: elements added instead when it would have held a blueprint and none is left to give.
   // bucks: the rare chance (p) of some Universal Bucks inside, and how many [min, max].
+  // Each tier is its own case: small the briefcase, large the toolbox, advanced the crate (the biggest, with the most in it).
+  // scale: how big its case is drawn when it opens, against the briefcase.
   const cases = {
-    small: {name: 'Small Specimen Case', short: 'Small Case', coins: [25, 50], elements: [10, 20], bp: 0, bpSwap: 0, bucks: {p: 0.04, n: [3, 8]}, scale: 0.86, tint: '#9fe8ff'},
-    large: {name: 'Large Specimen Case', short: 'Large Case', coins: [75, 125], elements: [30, 50], bp: 0.35, bpSwap: 12, bucks: {p: 0.1, n: [8, 20]}, scale: 1, tint: '#ffd88a'},
-    advanced: {name: 'Advanced Specimen Case', short: 'Advanced Case', coins: [150, 250], elements: [60, 100], bp: 1, bpSwap: 25, bucks: {p: 0.25, n: [15, 40]}, scale: 1.08, tint: '#d6b8ff'}
+    small: {name: 'Small Specimen Case', short: 'Small Case', coins: [25, 50], elements: [10, 20], bp: 0, bpSwap: 0, bucks: {p: 0.04, n: [3, 8]}, scale: 1, tint: '#9fe8ff'},
+    large: {name: 'Large Specimen Case', short: 'Large Case', coins: [75, 125], elements: [30, 50], bp: 0.35, bpSwap: 12, bucks: {p: 0.1, n: [8, 20]}, scale: 1.1, tint: '#ffd88a'},
+    advanced: {name: 'Advanced Specimen Case', short: 'Advanced Case', coins: [150, 250], elements: [60, 100], bp: 1, bpSwap: 25, bucks: {p: 0.25, n: [15, 40]}, scale: 1.2, tint: '#d6b8ff'}
   };
   const bundles = {elements: 20, big: 32};                    // element bundles on the road: how many elements each holds
 
