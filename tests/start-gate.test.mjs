@@ -1,7 +1,7 @@
 // Headless checks for the striped wall at the start of a match: it stands across the middle for C.gate seconds while both
 // sides set up, beeps 3, 2, 1, then drops into the floor. While it stands you can set anything down (clear of it), but
-// nothing crosses: a thrown star or bomb, a crawler and a water bear wait against it, and an aimed laser holds its full
-// charge. The moment it drops they all go. The lessons have no wall; the training matches do; a duel's wall waits for the
+// nothing crosses: it is a wall like any other, so a thrown star breaks on it and a bomb bounces off it; a crawler and a water
+// bear wait against it, and an aimed laser holds its full charge. The moment it drops they go. The bot only sets up behind it. The lessons have no wall; the training matches do; a duel's wall waits for the
 // other phone. Chrome headless shell, no windows.
 // Usage: node tests/start-gate.test.mjs [path/to/index.html] [screenshotDir]   (PLAYWRIGHT_CORE=… points at playwright-core)
 import { createRequire } from 'module';
@@ -67,15 +67,18 @@ const held = await E(t.page, () => {
   LF.step(3.2);                                             // well past any of them reaching the middle
   const pStar = G.shots.find(d => d.own === 'p' && d.el === 'spear'), pBall = G.shots.find(d => d.el === 'ball'), bStar = G.shots.find(d => d.own === 'b'),
     pCr = G.crawlers.find(c => c.own === 'p'), bCr = G.crawlers.find(c => c.own === 'b'), bear = G.bears[0];
-  return { mid, T2: C.gateT / 2, stagedY, gate: G.gate, hp0, hp: [G.p.hp, G.b.hp],
+  const on = (type, own) => G.log.filter(e => e.type === type && e.own === own && e.on === 'gate');
+  return { mid, T2: C.gateT / 2, stagedY, gate: G.gate, hp0, hp: [G.p.hp, G.b.hp], pCrack: on('crack', 'p').length, bCrack: on('crack', 'b').length,
+    pBounce: on('rebound', 'p').map(e => e.y), beyond: G.shots.filter(d => !d.staged && (d.own === 'p' ? d.y < mid : d.y > mid)).length,
     pStar: pStar && pStar.y, pBall: pBall && pBall.y, bStar: bStar && bStar.y, pCr: pCr && pCr.y, bCr: bCr && bCr.y, bear: bear && bear.y, bearT: bear && bear.t,
     laser: laser && { st: laser.st, t: laser.t, charge: LF.CARDS.laser.charge }, beams: G.beams.length, starR: C.shotR, ballR: LF.CARDS.ball.r, crR: LF.CARDS.crawler.size };
 });
 check('a star drawn on the wall is set down clear of it', held.stagedY >= held.mid + held.T2 + 6, held);
 check('the wall still stands after 3.8 s', held.gate > 0 && held.gate < 1.5, held.gate);
-check('your thrown star waits against the wall, on your side', held.pStar != null && Math.abs(held.pStar - (held.mid + held.T2 + held.starR)) < 0.6, held.pStar);
-check('your bomb waits against it too', held.pBall != null && Math.abs(held.pBall - (held.mid + held.T2 + held.ballR)) < 0.6, held.pBall);
-check('their star waits on their side', held.bStar != null && Math.abs(held.bStar - (held.mid - held.T2 - held.starR)) < 0.6, held.bStar);
+check('your thrown star breaks on the wall', held.pCrack === 1 && held.pStar == null, held);
+check('your bomb bounces off it, on your side, and is not waiting there', held.pBounce.length === 1 && Math.abs(held.pBounce[0] - (held.mid + held.T2 + held.ballR)) < 0.6 && (held.pBall == null || held.pBall > held.mid + held.T2 + held.ballR + 20), [held.pBounce, held.pBall]);
+check('their star breaks on it too', held.bCrack === 1 && held.bStar == null, held);
+check('nothing thrown is past the middle', held.beyond === 0, held.beyond);
 check('crawlers wait at it, both sides', held.pCr != null && held.pCr >= held.mid + held.T2 + held.crR - 0.6 && held.bCr != null && held.bCr <= held.mid - held.T2 - held.crR + 0.6, [held.pCr, held.bCr]);
 check('the water bear waits at it, its walk not counted', held.bear != null && held.bear > held.mid + held.T2 && held.bearT < 3.2, [held.bear, held.bearT]);
 check('the laser holds its full charge, unfired', held.laser && held.laser.st === 'charge' && Math.abs(held.laser.t - held.laser.charge) < 1e-9 && held.beams === 0, held.laser);
@@ -98,7 +101,7 @@ const drop = await E(t.page, () => {
 check('three beeps: 3, 2, 1', drop.beeps.join() === '3,2,1', drop.beeps);
 check('the wall drops at 5 s', drop.gateAt != null && Math.abs(drop.gateAt - 5) < 0.05 && drop.gate === 0, drop.gateAt);
 check('the laser fires the moment it drops', drop.firedAt != null && drop.firedAt - drop.downAt < 0.05, [drop.downAt, drop.firedAt]);
-check('what waited crosses: the other side is hit', drop.hp[1] < drop.hp0[1], drop.hp);
+check('what waited crosses (the laser): the other side is hit', drop.hp[1] < drop.hp0[1], drop.hp);
 check('your crawler walks on past the middle', drop.pCr == null || drop.pCr < drop.mid - 20, drop.pCr);
 await shot(t, 'g03-after');
 // the drop itself, for the eye
@@ -120,7 +123,20 @@ const duel = await E(t.page, () => {
 });
 check('a duel\'s wall stands while the board waits, and counts down once it plays', duel.waiting === duel.want && Math.abs(duel.playing - (duel.want - 1)) < 0.05, duel);
 
-// ---- 6. the checks' own reset starts with no wall ----
+// ---- 6. the bot sets up behind the wall: it throws nothing at it, and throws once it drops ----
+const botRun = await E(t.page, () => {
+  LF.prog.practice(); LF.manual(true); LF.bot(true);
+  const G = LF.G; let flew = 0;
+  for (let i = 0; i < 400 && G.gate > 0; i++) { LF.step(1 / 60, 60); if (G.shots.some(d => d.own === 'b' && !d.staged && d.held == null)) flew++; }
+  const broke = G.log.filter(e => e.own === 'b' && e.on === 'gate').length, cast = G.log.filter(e => e.type === 'botcast').map(e => e.kind);
+  let after = null; for (let i = 0; i < 900 && after == null; i++) { LF.step(1 / 60, 60); if (G.shots.some(d => d.own === 'b' && !d.staged)) after = +(G.t).toFixed(2); }
+  LF.bot(false);
+  return { flew, broke, cast, after, gate: G.gate };
+});
+check('the bot sets up behind the wall and throws nothing at it', botRun.flew === 0 && botRun.broke === 0 && botRun.cast.length > 0, botRun);
+check('...then throws once it drops', botRun.after != null, botRun);
+
+// ---- 7. the checks' own reset starts with no wall ----
 const plain = await E(t.page, () => { LF.reset(4); return LF.G.gate; });
 check('LF.reset (for the other checks) starts with no wall', plain === 0, plain);
 

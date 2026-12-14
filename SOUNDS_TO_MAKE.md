@@ -1,4 +1,4 @@
-# Lab Fighters: sounds to make
+# Bad Chemistry: sounds to make
 
 Sound audit, 13 December 2026 (main at 7287b6c). It lists every moment in the game that makes a sound, or should.
 
