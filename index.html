@@ -7499,7 +7499,7 @@ function shotLook(d) {            // a star or a bomb: where it is, how high, ho
     const f = d.own === 'p' ? -1 : 1, pop = t < 0.22 ? 0.4 + 0.6 * (t / 0.22) + Math.sin(t / 0.22 * Math.PI) * 0.25 : 1, bob = Math.sin(t * 3) * 1.5;
     if (d.el === 'ball') {        // its middle as high as it is tall, so its bottom stays on the floor (sc: its size each way, while it inflates)
       const r = CARDS.ball.r * 1.15, k = ballUp(t, ballSeed(d)), pose = {dir: -Math.PI / 2, roll: 0.3 * Math.sin(t * 2.4)}, tz = 13 + r;   // (tz: its chip, where it has always been)
-      return k ? {m: 'bomb', z: r * k.y, s: r, sc: [r * k.x, r * k.y, r * k.z], pop: k.w, tz, pose} : {m: 'bomb', z: r, s: r, pop: 1, tz, pose};
+      return k ? {m: 'bomb', z: r * k.y, s: r, sc: [r * k.x, r * k.y, r * k.z], pop: k.w, tz, pose, t} : {m: 'bomb', z: r, s: r, pop: 1, tz, pose, t};   // (t: how long it has waited, for its cues on the floor)
     }
     return {m: 'star', z: 13 + bob, s: C.starR * 1.1 * pop, yaw: t * 2.4 * -f, pop, t};
   }
@@ -8033,11 +8033,12 @@ function floor3d() {              // what of the models lies on the floor: whose
     if (d.staged) {               // the spot it waits over, and (yours) where a touch picks it up and which way is forward
       const L = shotLook(d), t = L.t, col = SIDE[d.own], f = d.own === 'p' ? -1 : 1, pop = L.pop, grab = drawing && drawing.star === d;
       if (pop <= 0) continue;     // still forming
+      if (d.el === 'ball') { const r = (L.sc ? L.sc[0] : L.s) + 4; ownMark(d.x, d.y, r, r, col, 0.8 * Math.min(1, pop), 0.8); }   // a bomb's spot on the floor, as wide as it is (a star's rings say where it is)
       if (d.own !== 'p') ripple(d.x, d.y, 19 * pop, 30, col, t, 0.6);   // theirs, waiting to be thrown
       if (d.own === 'p') {
         grabCue(d.x, d.y - 8, grab, t, 20 * pop); ctx.strokeStyle = col.main;
-        if (!grab) {
-          const y0 = d.y - 8 + f * (C.starR + 16 + Math.sin(t * 5) * 2.5);
+        if (!grab) {              // in the gap between it and its chip (which stands back to make room for it, tag in render)
+          const y0 = d.y - 8 + f * (18 + Math.sin(t * 5) * 1.5);
           ctx.globalAlpha = 0.85; ctx.lineWidth = 2.6; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
           ctx.beginPath(); ctx.moveTo(d.x - 6, y0 - f * 5); ctx.lineTo(d.x, y0); ctx.lineTo(d.x + 6, y0 - f * 5); ctx.stroke();
         }
