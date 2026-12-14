@@ -18,6 +18,7 @@
 #   python3 tools/sound_embed.py source_assets/sounds/laser-charge.wav --name LASERCHARGE --keep 6.9 --fade 0.03 --vol 0.26  # the Laser Cannon charging
 #   python3 tools/sound_embed.py source_assets/sounds/laser-shot.wav   --name LASERSHOT   --keep 4.0 --fade 0.5 --vol 0.28   #   and firing
 #   python3 tools/sound_embed.py source_assets/sounds/laser-down.mp3   --name LASERDOWN   --keep 4.2 --fade 0.6 --vol 0.34   #   and powering down
+#   python3 tools/sound_embed.py source_assets/sounds/laser-deploy.wav --name LASERDEPLOY --keep 4.8 --fade 0.4 --vol 0.3     # the Laser Cannon building itself up
 #
 # ffmpeg cuts the silence before the sound (so it plays the moment you tap), keeps its first --keep seconds, fades the last
 # --fade of them to nothing, raises its peak to just under full scale and encodes it as MP3 (44.1 kHz stereo, 128 kbit/s): the
@@ -36,7 +37,8 @@ WHAT = {'TAPSND': 'every tap and swipe that has no sound of its own', 'FIGHTSND'
         'WALLBREAK': 'a Silica Wall smashed: it shatters, its big pieces thud down WALLLAND s in and the rest clatter after',
         'LASERCHARGE': "a Laser Cannon aimed: it charges for CARDS.laser.charge s, and stops as it fires (laserSnd)",
         'LASERSHOT': "a Laser Cannon firing: its beam burns for CARDS.laser.beam s, and the sound fades out with it (laserSnd); the owner's Laser Shooting",
-        'LASERDOWN': "a Laser Cannon powering down: its beam has burnt out (laserSnd)"}
+        'LASERDOWN': "a Laser Cannon powering down: its beam has burnt out (laserSnd)",
+        'LASERDEPLOY': "a Laser Cannon set down, building itself up out of the floor: its machinery grinds, latches click, and it powers up CANNONPOWER s in (CANNONUP, deploySnd)"}
 
 def main():
     ap = argparse.ArgumentParser()
