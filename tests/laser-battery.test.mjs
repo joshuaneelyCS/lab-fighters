@@ -1,6 +1,6 @@
-// Headless checks for the Laser Cannon's battery: an L makes a cannon only inside the charge ring of one of your own Lithium Batteries (else nothing, no slot spent,
-// and the rings show where it can go); each shot drains its battery's charge (its health), the beam going out early if it runs dry, and a cannon with
-// nothing to draw on waits; the bot sets a battery down before its cannons (and beside one left without power), and training brings the battery in with the laser and the mirror
+// Headless checks for the Laser Cannon's battery: an L sets a cannon down anywhere, but it charges only inside the charge ring of one of your own Lithium
+// Batteries (else it holds, "No power", and the rings show where one is; training still turns an L away from one); each shot drains its battery's charge
+// (its health), the beam going out early if it runs dry; the bot sets a battery down before its cannons (and beside one left without power), and training brings the battery in with the laser and the mirror
 // (game 3's chest, the Lab's step, game 4's lesson), with older saves caught up. Chrome headless shell, no windows.
 // Usage: node tests/laser-battery.test.mjs [path/to/index.html]   (PLAYWRIGHT_CORE=… points at playwright-core)
 import { createRequire } from 'module';
@@ -43,13 +43,16 @@ const E = (page, fn, arg) => page.evaluate(fn, arg);
   await E(t.page, () => (document.querySelector('.nv[data-go="social"]').click(), document.querySelector('#socS [data-act="practice"]').click())); await sleep(300);
   const fresh = () => E(t.page, () => { window.free = s => { LF.G[s].slots = LF.G[s].slots.map(() => null); }; LF.reset(3); LF.G.bot.sk = null; LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; });
   await fresh();
-  const none = await E(t.page, () => { const G = LF.G, H = LF.H, ok = LF.laser('p', 200, H * 0.72); return { ok, lasers: G.lasers.length, slots: G.p.slots.filter(Boolean).length, text: G.texts.map(x => x.s), rej: G.log.filter(e => e.type === 'reject').map(e => e.msg), rings: G.rings.length }; });
-  check('no battery of yours: an L makes no cannon, and no slot is spent', !none.ok && none.lasers === 0 && none.slots === 0 && none.rej.includes('no battery'), none);
-  check('...it says "Needs a battery"', none.text.includes('Needs a battery'), none.text);
+  const none = await E(t.page, () => { const G = LF.G, H = LF.H, K = LF.CARDS.laser, ok = LF.laser('p', 200, H * 0.72), made = G.lasers.length, slots = G.p.slots.filter(Boolean).length;
+    LF.aim('p', 0, -1); LF.step(0.2); const text = G.texts.map(x => x.s); LF.step(K.charge + 0.5); const L = G.lasers[0];
+    return { ok, made, slots, st: L && L.st, t: L && L.t, dry: L && !!L.dry, fired: G.log.some(e => e.type === 'fire'), text, rej: G.log.filter(e => e.type === 'reject').map(e => e.msg), nopower: G.log.filter(e => e.type === 'nopower').length }; });
+  check('no battery of yours: an L still sets a cannon down (its slot spent)', none.ok && none.made === 1 && none.slots === 1 && !none.rej.length, none);
+  check('...aimed, it doesn\'t charge or fire: "No power"', none.st === 'charge' && none.t === 0 && none.dry && !none.fired && none.nopower === 1 && none.text.includes('No power'), none);
 
   await fresh();
-  const far = await E(t.page, () => { const G = LF.G, H = LF.H; LF.battery('p', 80, H * 0.85); free('p'); const r0 = G.rings.length; const ok = LF.laser('p', 320, H * 0.62); return { ok, lasers: G.lasers.length, text: G.texts.map(x => x.s), ringsShown: G.rings.length > r0, slots: G.p.slots.filter(Boolean).length }; });
-  check('a battery too far away: still no cannon, "Closer to a battery", and its ring flashes to show where', !far.ok && far.lasers === 0 && far.text.includes('Closer to a battery') && far.ringsShown && far.slots === 0, far);
+  const far = await E(t.page, () => { const G = LF.G, H = LF.H, K = LF.CARDS.laser; LF.battery('p', 80, H * 0.85); free('p'); const ok = LF.laser('p', 320, H * 0.62), lasers = G.lasers.length; const r0 = G.rings.length;
+    LF.aim('p', 0, -1); LF.step(0.2); const text = G.texts.map(x => x.s), ringsShown = G.rings.length > r0; LF.step(K.charge + 0.5); return { ok, lasers, t: G.lasers[0] && G.lasers[0].t, fired: G.log.some(e => e.type === 'fire'), text, ringsShown }; });
+  check('a battery too far away: the cannon goes down, but aimed it holds at no charge, "No power", and the battery\'s ring flashes to show where', far.ok && far.lasers === 1 && far.t === 0 && !far.fired && far.text.includes('No power') && far.ringsShown, far);
 
   await fresh();
   const near = await E(t.page, () => { const G = LF.G, H = LF.H, K = LF.CARDS.battery; LF.battery('p', 200, H * 0.8); free('p'); const c = G.cells[0];
@@ -58,15 +61,16 @@ const E = (page, fn, arg) => page.evaluate(fn, arg);
   check('an L whose cannon lands inside the battery\'s charge ring (70) makes the cannon', near.r === 70 && near.edge && near.n1 === 1, near);
 
   await fresh();
-  const theirs = await E(t.page, () => { const G = LF.G, H = LF.H; LF.battery('b', 200, H * 0.45); free('b'); const ok = LF.laser('p', 200, H * 0.56); return { ok, lasers: G.lasers.length }; });
-  check('their battery doesn\'t power your cannon', !theirs.ok && theirs.lasers === 0, theirs);
+  const theirs = await E(t.page, () => { const G = LF.G, H = LF.H, K = LF.CARDS.laser; LF.battery('b', 200, H * 0.45); free('b'); const ok = LF.laser('p', 200, H * 0.56); LF.aim('p', 0, -1); LF.step(K.charge + 0.5); return { ok, lasers: G.lasers.length, t: G.lasers[0] && G.lasers[0].t, fired: G.log.some(e => e.type === 'fire') }; });
+  check('their battery doesn\'t power your cannon: it goes down, but never charges', theirs.ok && theirs.lasers === 1 && theirs.t === 0 && !theirs.fired, theirs);
 
   await fresh();
   const after = await E(t.page, () => { const G = LF.G, H = LF.H; LF.battery('p', 200, H * 0.8); free('p'); LF.laser('p', 200, H * 0.74); const L = window.__L = G.lasers[0];
-    G.cells = []; LF.aim('p', 0, -1); LF.step(LF.CARDS.laser.charge + 0.3); return { fired: G.log.some(e => e.type === 'fire'), st: L.st, dry: !!L.dry, full: L.t >= LF.CARDS.laser.charge, text: G.texts.map(x => x.s) }; });
-  check('a cannon whose battery is gone before it fires waits, fully charged: "No power"', !after.fired && after.st === 'charge' && after.dry && after.full && after.text.includes('No power'), after);
-  const back = await E(t.page, () => { const G = LF.G, H = LF.H; free('p'); LF.battery('p', 215, H * 0.79); LF.step(0.1); return { fired: G.log.some(e => e.type === 'fire'), drawsOn: window.__L.cell === G.cells[0].id }; });
-  check('...and fires the moment a battery with charge is round it again, drawing on that one', back.fired && back.drawsOn, back);
+    LF.aim('p', 0, -1); LF.step(2); const part = L.t; G.cells = []; LF.step(0.2); const text = G.texts.map(x => x.s); LF.step(LF.CARDS.laser.charge + 0.3); return { fired: G.log.some(e => e.type === 'fire'), st: L.st, dry: !!L.dry, part, t: L.t, text }; });
+  check('a cannon whose battery is gone part way through its charge holds there: "No power"', !after.fired && after.st === 'charge' && after.dry && after.part > 1.9 && Math.abs(after.t - after.part) < 1e-6 && after.text.includes('No power'), after);
+  const back = await E(t.page, () => { const G = LF.G, H = LF.H, K = LF.CARDS.laser; free('p'); LF.battery('p', 215, H * 0.79); const left = K.charge - window.__L.t; LF.step(left - 0.3); const early = G.log.some(e => e.type === 'fire'); LF.step(0.5);
+    return { early, fired: G.log.some(e => e.type === 'fire'), drawsOn: window.__L.cell === G.cells[0].id }; });
+  check('...and with a battery with charge round it again, charges the rest of the way and fires, drawing on that one', !back.early && back.fired && back.drawsOn, back);
 
   // each shot drains its battery: its charge is its health
   await fresh();
@@ -83,7 +87,7 @@ const E = (page, fn, arg) => page.evaluate(fn, arg);
     const out = G.log.find(e => e.type === 'cellout'), text = G.texts.map(x => x.s); free('p'); const ok = LF.laser('p', 200, H * 0.74);
     return { after2, cells: G.cells.length, out, text, ok, rej: G.log.filter(e => e.type === 'reject').map(e => e.msg) }; });
   check('three shots use it all: 50 left after the second, gone after the third ("Empty")', three.after2 === 50 && three.cells === 0 && three.out && three.out.how === 'drain' && three.text.includes('Empty'), three);
-  check('...and with it gone, an L makes no cannon', !three.ok && three.rej.includes('no battery'), three);
+  check('...and with it gone, an L still sets a cannon down (it waits for a battery)', three.ok && !three.rej.length, three);
 
   await fresh();
   const low = await E(t.page, () => { const G = LF.G, H = LF.H, K = LF.CARDS.laser; LF.battery('p', 200, H * 0.8); free('p'); const c = G.cells[0]; c.hp = 25; const hp0 = G.b.hp;

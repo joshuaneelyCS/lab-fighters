@@ -1476,7 +1476,7 @@ const CARDS = {
   // the bank shot: dmgK, cdK: its damage and reload as a share of the star's; bounces: walls and arena sides it comes off (each hit takes a third of its health), the hit after that sets it off (as either end does); speed: vs a star; r: its radius
   // knock: how fast a battery, cannon or mirror it hits slides off (arena units a second); slide: how fast that slows (a second²) — about 36 units, and it tips over and back up
   // (polybutadiene, what super-bouncy balls are made of)
-  laser: {name: 'Laser Cannon', short: 'Laser', formula: 'CO₂', need: {C: 1, O: 2}, stat: 'Damage', lv: [90, 99, 108, 120], cd: 14, charge: 5, width: 14, beam: 3, legs: 24, aim: 180, drain: 50},
+  laser: {name: 'Laser Cannon', short: 'Laser', formula: 'CO₂', need: {C: 1, O: 2}, stat: 'Damage', lv: [90, 99, 108, 120], cd: 14, charge: 5, width: 14, beam: 3, legs: 24, aim: 180, drain: 50, cards: 2},   // cards: what its beam does to things in its path, times its damage (the owner, 2026-12-14: double to cards; a player at the end takes it as it was)
   // charge: seconds from aiming to firing; width: the beam's width (arena units; what it touches is judged by it); beam: seconds it burns, hotter and hotter (lv in all: what reaches an end
   // with nothing in the way). The first thing in its path soaks it up until it breaks, then the beam reaches the next; mirrors turn it every time (it goes on until it meets something);
   // legs: the most mirrors it can turn off (two facing each other would bounce it for ever); aim: widest it can be aimed from straight ahead (degrees; 180: any way at all, even back
@@ -1926,7 +1926,7 @@ function nearStar(f, p, reach = C.grab) {   // the waiting star nearest p, if on
 const setVel = d => { const v = C.shotSpeed * H * (d.slow || 1) * (d.fast || 1) * (d.el === 'ball' ? CARDS.ball.speed : 1); d.vx = d.ux * v; d.vy = d.uy * v; };
 const r3 = v => Math.round(v * 1000) / 1000;
 function cast(f, card, x, y, by = f) {   // by: whose slots pay for it (in the Sandbox, yours for what you draw on their half)
-  if (card === 'laser' && G.phase === 'play' && !powerOf(f, x, y)) { noPower(f, x, y, by); return false; }   // a Laser Cannon needs a battery close by (checked on both phones in a duel)
+  if (card === 'laser' && G.phase === 'play' && T.mode && !powerOf(f, x, y)) { noPower(f, x, y, by); return false; }   // a Laser Cannon goes down anywhere and charges only by a battery (laserStep); training still turns an L away from one, as its lesson teaches
   if (net.role === 'guest') return f === G.p && netCast(card, f, x, y);   // in a duel the host's phone decides
   if (G.phase !== 'play' || !CARDS[card] || !take(by, card)) return false;
   return card === 'spear' || card === 'ball' ? spear(f, x, y, card) : card === 'laser' ? cannon(f, x, y) : card === 'mirror' ? mirror(f, x, y) : card === 'wall' ? wall(f, x, y) : card === 'hand' ? hand(f, x, y) : card === 'bear' ? waterBear(f, x, y) : card === 'battery' ? battery(f, x, y) : crawler(f, x, y);
@@ -1976,7 +1976,7 @@ function nearAim(f, p, reach = C.grab) {   // the waiting star, ball, idle canno
 const newestCannon = f => G.lasers.reduce((m, c) => c.own === f.side && c.st === 'idle' && (!m || c.born >= m.born) ? c : m, null);
 const cannonAt = (f, x, y) => { const [lo, hi] = half(f); return {x: clamp(x, 22, C.W - 22), y: clamp(y, lo + 14, hi - 12)}; };   // where an L at (x, y) puts its cannon
 const powerOf = (f, x, y) => { const p = cannonAt(f, x, y); return G.cells.find(c => c.own === f.side && Math.hypot(c.x - p.x, c.y - p.y) <= c.r) || null; };   // a cannon charges from a battery: one of its side's, with the cannon inside its charge ring
-function noPower(f, x, y, by = f) {   // an L with none of its side's batteries close enough: no cannon, and no slot spent. The rings show where it can go
+function noPower(f, x, y, by = f) {   // training: an L with none of its side's batteries close enough: no cannon, and no slot spent. The rings show where it can go
   log('reject', {msg: 'no battery', own: f.side});
   if (by !== G.p) return;
   const p = cannonAt(f, x, y), mine = G.cells.filter(c => c.own === f.side);
@@ -1986,8 +1986,8 @@ function noPower(f, x, y, by = f) {   // an L with none of its side's batteries 
 }
 function cannon(f, x, y) {        // the L sets a cannon down at its corner: it waits there until you swipe from it to aim
   ({x, y} = cannonAt(f, x, y));
-  const [lo, hi] = half(f), lit = (px, py) => G.phase !== 'play' || G.cells.some(c => c.own === f.side && Math.hypot(c.x - px, c.y - py) <= c.r);
-  ({x, y} = room(PRINT.laser(0, f.side === 'p' ? -1 : 1), x, y, [22, C.W - 22, lo + 14, hi - 12], lit));   // with room, and still by a battery of its side's
+  const [lo, hi] = half(f), inRing = (px, py) => G.cells.some(c => c.own === f.side && Math.hypot(c.x - px, c.y - py) <= c.r), by = G.phase === 'play' && inRing(x, y);
+  ({x, y} = room(PRINT.laser(0, f.side === 'p' ? -1 : 1), x, y, [22, C.W - 22, lo + 14, hi - 12], (px, py) => !by || inRing(px, py)));   // with room (drawn by a battery of its side's: still by it)
   const c = {id: G.nid++, own: f.side, kind: 'laser', x, y, st: 'idle', staged: true, t: 0, ux: 0, uy: f.side === 'p' ? -1 : 1, born: G.t, dmg: stat('laser', f.lv.laser || 1), hp: hpAt('laser', f.lv.laser), max: hpAt('laser', f.lv.laser), seed: fr(0, 9)};
   c.cell = (G.cells.find(o => o.own === f.side && Math.hypot(o.x - x, o.y - y) <= o.r) || {}).id;   // the battery it draws its shots from
   G.lasers.push(c);
@@ -2405,21 +2405,19 @@ function cellStep(dt, live) {       // lightning fades; ionized water crackles; 
   for (const c of G.cells.slice()) if (ionReach(c)) discharge(c);
   for (const c of G.crawlers) { const v = voltOf(c); if (v && ionReach(v) && discharge(v)) { c.zt = G.t; c.volt = null; } }   // a charged crawler is a battery on legs: it discharges the same way, wherever it has walked, and that spends the charge it carried
 }
-function laserStep(c, dt, live) { // charging: when the charge is full the host fires it (not while a crawler is eating it); firing: its beam burns
+function laserStep(c, dt, live) { // charging, only from a battery of its side's round it: when the charge is full the host fires it (not while a crawler is eating it); firing: its beam burns
   if (c.st === 'fire') return beamStep(c, dt, live);
   if (c.st !== 'charge' || gnawOf(c)) return;
-  c.t += dt;
-  if (G.gate > 0) c.t = Math.min(c.t, CARDS.laser.charge);   // full while the striped wall stands: it fires the moment the wall drops
-  if (rnd() < dt * 26 * clamp(c.t / CARDS.laser.charge, 0.2, 1)) { const a = fr(0, 6.28), r = fr(20, 34); spawn({kind: 'drop', col: EL.laser.main, x: c.x + Math.cos(a) * r, y: c.y + Math.sin(a) * r, vx: -Math.cos(a) * r * 3, vy: -Math.sin(a) * r * 3, drag: 1, life: 0.3, size: fr(1.2, 2.2)}); }
-  if (c.t < CARDS.laser.charge || G.gate > 0) return;
-  const pw = powerCell(c);
-  if (!pw) {                        // nothing to draw on: it waits, fully charged, until one of its side's batteries with charge is round it
-    c.t = CARDS.laser.charge;
+  if (!powerCell(c)) {              // nothing to charge from (set down away from a battery, or its battery gone): it holds what charge it has, until one of its side's batteries with charge is round it
     if (!c.dry) { c.dry = true; if (c.own === 'p') { say(c.x, c.y - 26, 'No power', '#d92f45', 15); for (const o of G.cells) if (o.own === c.own) ring(o.x, o.y, EL.battery.main, o.r - 8, o.r, 0.6, 2.5); } log('nopower', {own: c.own, id: c.id}); }
     if (Math.random() < dt * 3) spawn({kind: 'spark', x: c.x + fr(-8, 8), y: c.y - fr(4, 16), life: fr(0.1, 0.2), size: fr(3, 5), rot: fr(0, 6.28), col: '#8796a6'});
     return;
   }
   c.dry = false;
+  c.t += dt;
+  if (G.gate > 0) c.t = Math.min(c.t, CARDS.laser.charge);   // full while the striped wall stands: it fires the moment the wall drops
+  if (rnd() < dt * 26 * clamp(c.t / CARDS.laser.charge, 0.2, 1)) { const a = fr(0, 6.28), r = fr(20, 34); spawn({kind: 'drop', col: EL.laser.main, x: c.x + Math.cos(a) * r, y: c.y + Math.sin(a) * r, vx: -Math.cos(a) * r * 3, vy: -Math.sin(a) * r * 3, drag: 1, life: 0.3, size: fr(1.2, 2.2)}); }
+  if (c.t < CARDS.laser.charge || G.gate > 0) return;
   if (net.role !== 'guest' && live) fire(c);
 }
 function beamHits(x0, y0, ux, uy, len, hw, skip, self) {   // everything a beam from (x0, y0) along (ux, uy) would touch within len, nearest first (judged by its width), and where it leaves the arena. skip: the mirror it comes off; self: its own cannon, which it never touches
@@ -2471,17 +2469,18 @@ function beamTrace(c) {           // a firing cannon's beam as it is now: off it
   }
   return {segs, ms, end: null, leg: K.legs};                // turned as often as a beam can be: it fades out there
 }
-function burn(e, dmg, c) {        // the beam pours dmg into what it is touching: that takes it until it breaks (a bomb goes off). What it had no room for carries on past it (returned)
+function burn(e, dmg, c) {        // the beam pours dmg into what it is touching: that takes it until it breaks (a bomb goes off), CARDS.laser.cards times over. What it had no room for carries on past it (returned, as the beam's own damage)
   const o = e.o, ball = e.kind === 'shot' && o.el === 'ball', hp = e.kind === 'shot' && !ball ? (o.hp != null ? o.hp : o.dmg) : o.hp != null ? o.hp : 0;
+  const x = CARDS.laser.cards || 1, hit = dmg * x;
   o.burnT = G.t;
-  if (dmg < hp - 0.01) { o.hp = hp - dmg; if (e.kind === 'wall') o.flash = Math.max(o.flash || 0, 0.06); return 0; }
+  if (hit < hp - 0.01) { o.hp = hp - hit; if (e.kind === 'wall') o.flash = Math.max(o.flash || 0, 0.06); return 0; }
   o.hp = 0;
   if (ball) {                     // a bomb burnt to nothing goes off where it is
     G.shots = G.shots.filter(d => d !== o); o.dead = true;
     log('zap', {what: 'shot', el: 'ball', id: o.id, own: o.own, x: +o.x.toFixed(1), y: +o.y.toFixed(1), by: c.id});
     boom(o, 'laser');
   } else zap(e, c);
-  return Math.max(0, dmg - hp);
+  return Math.max(0, hit - hp) / x;
 }
 function beamStep(c, dt, live) {  // a firing cannon: its beam burns hotter and hotter (lv in all over CARDS.laser.beam s, as a ramp). The first thing in its path takes it until it breaks, then the beam reaches past it: what gets through to an end hurts that player
   const K = CARDS.laser, dur = K.beam, k0 = clamp(c.bt / dur, 0, 1) ** 2;
@@ -2493,7 +2492,7 @@ function beamStep(c, dt, live) {  // a firing cannon: its beam burns hotter and 
   for (let i = 0; i < 16 && dmg > 1e-9 && tr.hit; i++) {   // what it breaks, it reaches past at once
     const was = dmg, e = tr.hit, sg = tr.segs[tr.segs.length - 1];
     dmg = burn(e, dmg, c);
-    hitNote('laser', c.own, e.kind === 'shot' ? e.o.el : e.kind === 'laser' ? 'cannon' : e.kind, e.o.id, was - dmg, sg[2], sg[3]);   // (the Sandbox shows it)
+    hitNote('laser', c.own, e.kind === 'shot' ? e.o.el : e.kind === 'laser' ? 'cannon' : e.kind, e.o.id, (was - dmg) * (CARDS.laser.cards || 1), sg[2], sg[3]);   // what it took (the Sandbox shows it)
     tr = beamTrace(c);
   }
   c.trace = tr; if (tr.segs.length > 1) c.back = true;
@@ -5630,14 +5629,15 @@ const LASERSND = new Map();        // the laser cannons' sounds playing, by cann
 function laserSnd() {              // each frame: every laser cannon charging has its charging sound (LASERCHARGE) playing c.t s in, and every one
   // firing its shot (LASERSHOT) bt s in. A charge that ends (it fires, the striped wall holds it at full, it is being eaten or is
   // destroyed) stops there, fading in a moment; one that goes on again picks its sound up where it is. A beam that ends fades out
-  // with its glow, and one that burnt out (not cut short) or ran its battery dry powers down (LASERDOWN). Out of the arena, or muted, all fade.
+  // with its glow, and one that burnt out (not cut short) or ran its battery dry powers down (LASERDOWN). A cannon with no battery round it to charge
+  // from holds its charging sound where it is. Out of the arena, or muted, all fade.
   const K = CARDS.laser, on = !muted && !!AC && scr === 'arena' && !!G && (G.phase === 'play' || G.phase === 'ko');
   if (!LASERSND.size && !(on && G.lasers.length)) return;
   if (on) for (const S of [SMP.charge, SMP.shot, SMP.down]) if (!S.buf) smpLoad(S);   // loaded while a cannon stands waiting to be aimed
   const run = on && AC.state === 'running', now = run ? AC.currentTime : 0, seen = new Set();
   const fade = (o, k) => { o.S.cut++; const t = AC.currentTime; o.me.g.gain.cancelScheduledValues(t); o.me.g.gain.setTargetAtTime(0, t, k); try { o.me.s.stop(t + k * 6); } catch (err) {} };
   if (run) for (const c of G.lasers) {
-    const held = c.st === 'charge' && (!!gnawOf(c) || (G.gate > 0 && c.t >= K.charge - 1e-6));
+    const held = c.st === 'charge' && (!!gnawOf(c) || !!c.dry || (G.gate > 0 && c.t >= K.charge - 1e-6));   // (dry: no battery round it to charge from)
     const w = c.st === 'charge' && !held ? 'c' : c.st === 'fire' ? 'f' : null; if (!w) continue;
     const S = w === 'c' ? SMP.charge : SMP.shot, at = w === 'c' ? c.t : c.bt || 0, id = c.id + w;
     if (!S.buf) continue;
@@ -10428,7 +10428,7 @@ const INFO = {
   wall: {desc: 'A sandstone rampart that rumbles up out of the floor. It stays standing, blocking salt stars, until they break it. A star that breaks it loses the health the wall had left, and gets through if it has some to spare. Quartz doesn\u2019t conduct: swiped across a Water Bearer\u2019s trail, it cuts the water in two, so salt on the far side ionizes only up to the wall, and a battery\u2019s shock can\u2019t run through it.', cast: 'Swipe sideways'},
   crawler: {desc: 'An acid beast that walks straight at the other side and eats the first wall it meets, its abdomen swelling with every bite. A whole wall\u2019s worth and it explodes, wall and all: its acid melts every other wall it touches and no wall can stand in it for 7 seconds. If the wall runs out first, it climbs down and walks on with what it ate. At the far end it bites, or explodes as hard as it is full. A Salt Ninja Star cuts straight through it; a fed one explodes where it is, and its acid melts walls too. Water from a Water Bearer neutralizes it, however full it is. A Rubber Hand catches it and throws it back, unless it\u2019s busy: then it eats the hand, half a wall\u2019s worth. And it eats a Lithium Battery in its path, either side\u2019s, and walks on charged: a battery on legs. Its charge radius walks with it, ionized water inside that radius discharges it just like a battery, and if it reaches the far end it shorts out into it, as hard as a full one explodes.', cast: 'Draw an X, then flick'},
   bear: {desc: `A cub of living water. Draw a W and it waits where you drew it; start a swipe on it to send it walking that way, any way you like. It climbs over any wall in its path, turns back off the arena\u2019s sides and leaves a trail of puddles that last ${CARDS.bear.pud} seconds (wider at higher levels). It and its puddles neutralize the other side\u2019s acid on touch: an Acid Crawler fizzles away however full it is, and a pool of acid is gone, so walls can stand there again. A Salt Ninja Star or a bomb and a bear take each other out (a star\u2019s salt turns all its water ionized). It walks for ${CARDS.bear.life} seconds, or until it reaches an end.`, cast: 'Draw a W, then swipe to send it'},
-  laser: {desc: `A cannon that charges for ${CARDS.laser.charge} seconds, then fires a beam across the arena that burns for ${CARDS.laser.beam} seconds, harder the longer it burns. Draw an L to set it down, then swipe from it to aim, any way you like: the aim locks, it starts charging, and only you see the line it will fire along. Each shot draws ${CARDS.laser.drain} charge from the battery it stands by, as it burns: if the battery runs dry the beam goes out early, and a cannon with no charge to draw waits until there is. Whatever is in its path soaks up its damage in turn: each wall, star, bomb, crawler or hand burns until it breaks, then the beam goes on to the next, and whatever is left hits whoever is at the end. Every Mirror in its path turns it, mirror after mirror, until it meets a side or an end, so aim it behind you into a turned mirror of yours to bank it at them from where they don\u2019t expect.`, cast: 'Draw an L, then swipe to aim'},
+  laser: {desc: `A cannon that charges for ${CARDS.laser.charge} seconds, then fires a beam across the arena that burns for ${CARDS.laser.beam} seconds, harder the longer it burns. Draw an L to set it down, then swipe from it to aim, any way you like: the aim locks, it starts charging, and only you see the line it will fire along. Set it down anywhere, but it charges only inside the ring of one of your batteries: with none round it, it waits. Each shot draws ${CARDS.laser.drain} charge from that battery, as it burns: if the battery runs dry the beam goes out early. Whatever is in its path soaks up its damage in turn: each wall, star, bomb, crawler or hand burns until it breaks, then the beam goes on to the next, and whatever is left hits whoever is at the end. Every Mirror in its path turns it, mirror after mirror, until it meets a side or an end, so aim it behind you into a turned mirror of yours to bank it at them from where they don\u2019t expect.`, cast: 'Draw an L, then swipe to aim'},
   mirror: {desc: 'A silvered mirror. Stand one across a charging laser\u2019s line and the beam bounces off it with all its damage: straight back at whoever fired it, or, if you drag an end to turn the mirror, off at its angle. Anything behind the mirror is safe. It turns every beam that meets it, and a beam goes on mirror to mirror until it meets a side or an end. Each beam wears it by half: the second shatters it. A Salt Ninja Star shatters it, and a Bouncy Bomb knocks it flat for a moment.', cast: 'Draw an M, drag to turn'},
   battery: {desc: `A cell of lithium tucked into graphite. Draw a Z and it stays where you drew it, its charge radius drawn round it, until its charge runs out: ${CARDS.battery.lv[0]} at first (more at higher levels), shown as its health. Each Laser Cannon shot fired by it drains ${CARDS.laser.drain}, and a Salt Ninja Star or a Bouncy Bomb that hits it drains its damage. On its own it does nothing: it needs ionized water. Send a Water Bearer walking, then throw a Salt Ninja Star along its trail: a star that flies ${C.dissolve} seconds through its own side\u2019s water dissolves, and all the water joined to it, and the bear that made it, turns ionized (it sparkles). The other side\u2019s water ionizes the moment a star touches it, and so does all of a bear\u2019s water when a star takes the bear out. The moment ionized water is inside a battery’s radius, the battery discharges: everything within reach of that water, on both sides, is destroyed, and the shock jumps on from each thing it destroys to anything close to it. Silica Walls never take it and never carry it, and a wall across the water cuts it: salt ionizes only up to the wall, and the shock stops there. If it reaches a player’s end they take all the charge the battery had left, and that player can be you. A discharge empties it, so it’s gone. An Acid Crawler that walks into a battery, yours or theirs, eats it and carries what charge it had left on: a walking battery, until it discharges.`, cast: 'Draw a Z'},
   hand: {desc: 'A giant rubber hand on a bouncy, stretchy arm. Any star, bomb, Acid Crawler or Water Bear that comes within its reach, yours or theirs, it catches, swings round a loop and throws on along its own path, 50% faster and 20% harder (and every hand it has already passed through stacks: thrown hand to hand, a star or bomb gets 20% harder again each time): straight on if it came straight, at the same angle and with the same curve if it didn\u2019t. One of theirs goes back the way it came. A crawler or bear it throws up over everything to land on the far side, and it is yours from then on. A catch is never a hit or a bounce. Every throw takes a third of its health, and it snaps with none left. An Acid Crawler can eat it while it\u2019s busy.', cast: 'Draw a U'}
