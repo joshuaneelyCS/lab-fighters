@@ -12,7 +12,7 @@
 .sv-h span{font:600 13px/1.2 'Drip','Knewave',Barlow,system-ui,sans-serif;color:#9fc8d4}
 .sv-packs{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .sv-note{position:relative;margin:0;padding:0 4px;font:600 12.5px/1.3 'Drip','Knewave',Barlow,system-ui,sans-serif;color:#9fc8d4;text-align:center}
-.sv .tw{position:absolute;width:9px;height:9px;background:#bff7ff;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);opacity:0;animation:sh-tw 3.2s ease-in-out infinite;pointer-events:none}
+.sv .tw{position:absolute;z-index:9;width:9px;height:9px;background:#bff7ff;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);opacity:0;animation:sh-tw 3.2s ease-in-out infinite;pointer-events:none}
 
 /* one bundle */
 .pk{--t:#9fe8ff;position:relative;overflow:hidden;display:grid;grid-template-rows:auto auto auto 1fr auto;gap:3px;padding:10px 10px 12px;border:0;border-radius:20px;text-align:left;color:#fff;cursor:pointer;touch-action:manipulation;
@@ -33,7 +33,10 @@
 .pk .rib{position:absolute;top:22px;right:-40px;z-index:7;width:150px;padding:5px 0;transform:rotate(45deg);background:linear-gradient(#ffe48f,#f5b938);box-shadow:0 2px 8px #0007;color:#5a3a05;font:800 11.5px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;text-align:center}
 
 /* the light behind a bundle's cases (and a product sheet's): turning rays and a glowing floor */
-.sv .rays,.ps-art .rays{position:absolute;left:50%;top:50%;width:200%;aspect-ratio:1;margin:-100% 0 0 -100%;background:repeating-conic-gradient(color-mix(in srgb,var(--t) 32%,transparent) 0 8deg,transparent 8deg 22.5deg);-webkit-mask:radial-gradient(closest-side,#000 8%,transparent 70%);mask:radial-gradient(closest-side,#000 8%,transparent 70%);animation:sh-rays 24s linear infinite;pointer-events:none}
+.sv .rays,.ps-art .rays{position:absolute;left:50%;top:50%;width:200%;aspect-ratio:1;margin:-100% 0 0 -100%;background:repeating-conic-gradient(color-mix(in srgb,var(--t) 32%,transparent) 0 8deg,transparent 8deg 22.5deg);-webkit-mask:radial-gradient(closest-side,#000 8%,transparent 70%);mask:radial-gradient(closest-side,#000 8%,transparent 70%);pointer-events:none}
+.ps-art .rays{animation:sh-rays 24s linear infinite}   /* the cards' rays stay still: turning, each was a layer under its card's art, and every case and label over it one more */
+/* the Shop's loops run only while it's on screen */
+.pg-shop:not(.on):not(.peek) *,.pg-shop:not(.on):not(.peek) *::before,.pg-shop:not(.on):not(.peek) *::after{animation:none!important}
 .shopb .floor,.ps-art .floor{position:absolute;left:16%;right:16%;bottom:6px;height:20px;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--t) 75%,#fff),transparent);opacity:.8;pointer-events:none}
 
 /* a fan of cases, the middle one in front (--o: its place from the middle, --s: its size) */
