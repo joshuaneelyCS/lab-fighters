@@ -1,6 +1,6 @@
 // The player's avatar: the hazmat-suited robot of the home screen (LUMENBOT: the user's Meshy "Lumen Bot", made by
 // tools/blender/lumen_bot.py), here with its whole skeleton (pelvis, chest, head, upper and lower arms, thighs, shins,
-// feet) so it can act: the close-ups on the versus screen when a ranked match is found, and after the match the winner's
+// feet, and in each glove a wrist, fingers, an index finger and a thumb: tools/hand_rig.py) so it can act: the close-ups on the versus screen when a ranked match is found, and after the match the winner's
 // celebration while the other one applauds. Hands and feet are placed by two-bone IK (where the hand or foot goes, and
 // which way the elbow or knee points), so feet stay planted and hands meet when they clap. Lit like the home robot (its
 // matcaps), with each player's visor colour and a rim light.
@@ -90,14 +90,31 @@ window.LFAvatar = (() => {
   //   hb hs ht         the hips' bend forward, lean to its left, turn to its left (radians); cb cs ct the chest's; nb ns nt the head's
   //   lo lf lu         the left hand: out from the middle line, forward, height (rest units, in the chest's frame);
   //   lpo lpf lpu      which way its elbow points; ltw: its forearm's twist; lsp 0..1: from the chest's frame to the floor's
-  //   ro rf ru ...     the same for the right hand
+  //   lwb lws lwt      the left wrist's bend, sideways bend and turn; lfc lix lth its fingers' curl, index and thumb (glove(), below)
+//   ro rf ru ...     the same for the right hand
   //   Fo Ff Fu Fy      the left foot moved out, forward, up from where it stands, and turned toes-out; Go Gf Gu Gy the right
   //   glow             the visor's glow
   const DEF = {x: 0, y: 0, z: 0, yaw: 0, drop: 0, sx: 0, sy: 0, hb: 0, hs: 0, ht: 0, cb: 0, cs: 0, ct: 0, nb: 0, ns: 0, nt: 0,
-    lo: 11.68, lf: -0.58, lu: 14.5, lpo: 0.5, lpf: -1, lpu: 0, ltw: 0, lsp: 0,
-    ro: 11.68, rf: -0.58, ru: 14.5, rpo: 0.5, rpf: -1, rpu: 0, rtw: 0, rsp: 0,
+    lo: 11.68, lf: -0.58, lu: 14.5, lpo: 0.5, lpf: -1, lpu: 0, ltw: 0, lsp: 0, lwb: 0, lws: 0, lwt: 0, lfc: 0, lix: 0, lth: 0,
+    ro: 11.68, rf: -0.58, ru: 14.5, rpo: 0.5, rpf: -1, rpu: 0, rtw: 0, rsp: 0, rwb: 0, rws: 0, rwt: 0, rfc: 0, rix: 0, rth: 0,
     Fo: 0, Ff: 0, Fu: 0, Fy: 0, Go: 0, Gf: 0, Gu: 0, Gy: 0, glow: 0.1};
   const full = p => Object.assign({}, DEF, p);
+  // the gloves (tools/hand_rig.py): each turns at its wrist, in its own frame (d down the forearm, o out through the back
+  // of the hand, f forward to the thumb), and its fingers curl about their knuckles. Every angle is mirrored for the right
+  // hand by s, so a pose means the same on either side:
+  //   wb  the wrist bent toward the palm (- back); ws toward the thumb; wt the hand turned palm-down (pronation; - up)
+  //   fc  the fingers curled tighter than the glove's loose fist (- open); ix the index straightened (1: pointing);
+  //   th  the thumb out from the palm (1: thumb up)
+  const HD = M && M.hand && BI['hand.L'] != null ? M.hand : null;
+  function glove(put, Fm, H, s, sd, p, k) {
+    const wb = p[k + 'wb'], ws = p[k + 'ws'], wt = p[k + 'wt'], fc = p[k + 'fc'], ix = p[k + 'ix'], th = p[k + 'th'];
+    const hand = mul(Fm, about(H.wrist, all(axisAng(H.o, -s * ws), axisAng(H.f, -s * wb), axisAng(H.d, s * wt))));
+    const curl = (par, j, a) => mul(par, about(H[j], axisAng(H.f, -s * a)));
+    const fing = curl(hand, 'mcp', fc), ftip = curl(fing, 'pip', fc * 1.1);
+    const index = curl(hand, 'mcp', fc * (1 - ix) - 1.25 * ix), itip = curl(index, 'pip', fc * 1.1 * (1 - ix) - 1.7 * ix);
+    const thumb = mul(hand, about(H.cmc, axisAng(H.o, -s * 1.3 * th)));
+    put('hand' + sd, hand); put('fing' + sd, fing); put('ftip' + sd, ftip); put('index' + sd, index); put('itip' + sd, itip); put('thumb' + sd, thumb);
+  }
   // the bones' matrices for a pose (each moves its vertices from the rest pose to the pose), packed for the shader
   function bones(p0) {
     const p = full(p0), out = new Float32Array(NB * 16), put = (n, m) => out.set(m, BI[n] * 16);
@@ -112,8 +129,10 @@ window.LFAvatar = (() => {
       const A = at(chest, L.a), S = ik(A, L, C0, P, chest);
       let Rf = S.Rf;
       if (tw) Rf = mul(axisAng(sub(S.C, S.K), s * tw), Rf);
+      const Fm = all(Tv(S.C), Rf, Tn(L.c));
       put(up, all(Tv(A), S.Ru, Tn(L.a)));
-      put(fore, all(Tv(S.C), Rf, Tn(L.c)));
+      put(fore, Fm);
+      if (HD) glove(put, Fm, HD[s > 0 ? 'L' : 'R'], s, s > 0 ? '.L' : '.R', p, k);
     }
     const fwd = dir(root, [0, -1, 0]);
     for (const [s, k, th, sh, ft] of [[1, 'F', 'thigh.L', 'shin.L', 'foot.L'], [-1, 'G', 'thigh.R', 'shin.R', 'foot.R']]) {
@@ -156,9 +175,88 @@ window.LFAvatar = (() => {
   const loopT = (t, a, per) => t < a ? 0 : (t - a) % per;
   const guard = both({o: 4.4, f: 8.5, u: 24.5, po: 1, pf: 0, pu: -1.2});
   const hips = both({o: 9.4, f: 0.6, u: 15.8, po: 1, pf: 0.15, pu: 0.1});   // hands on hips, elbows out
+  // a pulse: up quickly at a, back down by a + w (0 elsewhere), for squeezes and hits on a beat
+  const pulse = (u, a, w = 0.45) => u < a || u > a + w ? 0 : u < a + 0.12 ? EASE.out((u - a) / 0.12) : 1 - EASE.io((u - a - 0.12) / (w - 0.12));
+  // the flex (MOVES.flex). Upper arms out level with the shoulders, forearms up, fists tight and turned in to the head:
+  // the robot's head is too big for fists above it, so they stand beside it. A squeeze draws a fist in and tighter
+  const FLEXARM = {o: 10.8, f: 0.6, u: 30.1, po: 1, pf: 0.2, pu: -0.45, wb: 0.8, wt: -0.35, fc: 0.3};
+  const FLEXBODY = {drop: 0.45, cb: -0.06, nb: -0.08, Fo: 2, Go: 2, Fy: 0.35, Gy: 0.35, glow: 0.35};
+  const squeeze = (k, side) => both({o: -0.9 * k, u: -0.7 * k, wb: 0.25 * k, fc: 0.12 * k}, side);
+  // the wiggle (MOVES.wiggle). A wide squat with its back to us, toes and knees out, hands on its knees and a look back
+  // over its shoulder. The robot has hardly a seat to speak of, so the shake is the hips': swung from side to side, the
+  // hip going out rising as that leg straightens (a roll, not a twist, which would make the legs look like they walk),
+  // with a little up-pop at each end. After three swings the hip pops out, the right hand slaps the seat and it jiggles
+  const WSTANCE = {Fo: 2.7, Go: 2.7, Ff: -0.2, Gf: -0.2, Fy: 0.6, Gy: 0.6};
+  const WSET = Object.assign({yaw: 2.85, drop: 2.3, sy: -2.4, hb: 0.85, cb: -0.3, ct: -0.32, nt: -0.75, nb: -0.12, ns: -0.12, glow: 0.4},
+    both({o: 7.6, f: 2.0, u: 10.6, sp: 1, po: 1, pf: -0.2, pu: 0.2, wb: -0.3, fc: -0.6, th: 0.4}), WSTANCE);
+  const SWAY = 1.8, SHAKE = 3 / SWAY, WCYC = SHAKE + 0.75;   // three swings left and right, then the slap
+  function WIGGLE(t) {
+    if (t < 0.6) return seq(t, [[0, {}], [0.18, Object.assign({z: 4, yaw: 1.4, drop: -0.4, lu: 18, ru: 18, lfc: -0.4, rfc: -0.4}, WSTANCE), 'out'],
+      [0.36, Object.assign({z: 0, yaw: 2.85, drop: 1.4, hb: 0.4}, WSTANCE), 'in'], [0.6, WSET, 'back']]);
+    const u = (t - 0.6) % WCYC;
+    let w = 0, slap = 0;
+    if (u < SHAKE) {                   // a swing that dwells a moment at each end, as a hip pop does
+      const c = S(u * PI * 2 * SWAY);
+      w = Math.sign(c) * Math.pow(Math.abs(c), 0.7) * Math.min(1, u / 0.15 + 0.4);
+    } else {                           // the hip popped out toward the right hand, the slap, then a jiggle dying away
+      const v = u - SHAKE;
+      slap = pulse(v, 0.08, 0.5);
+      w = -0.8 * EASE.out(Math.min(1, v / 0.12)) * (1 - EASE.io(Math.max(0, (v - 0.3) / 0.45))) + (v > 0.2 ? 0.35 * S((v - 0.2) * PI * 2 * 5.5) * Math.exp(-(v - 0.2) * 6) : 0);
+    }
+    const a = Math.abs(w);
+    return plus(WSET, {sx: 1.6 * w, hs: -0.3 * w, ht: -0.05 * w, cs: 0.22 * w, ct: 0.04 * w, drop: -0.5 * a + 0.25, hb: 0.08 * a, ns: -0.05 * w,
+      nb: 0.04 * S(u * PI * 4 * SWAY),
+      // the slap: the right hand off its knee and back onto its seat, flat
+      ro: -1.1 * slap, rf: -5.2 * slap, ru: 3.0 * slap, rsp: -1 * slap, rpo: 0.2 * slap, rpf: -0.9 * slap, rpu: 0.2 * slap, rfc: -0.4 * slap, rwb: -0.3 * slap,
+      glow: 0.3 * slap});
+  }
+  function FLEX(t) {
+    const dbl = Object.assign({}, FLEXBODY, both(FLEXARM));
+    const one = Object.assign({}, FLEXBODY, both(FLEXARM, 'r'), both({o: 8.7, f: 1.0, u: 16.2, po: 1, pf: -0.15, pu: 0.3, wb: -0.55, wt: 0.3, fc: 0.3}, 'l'), {ct: -0.22, cs: 0.03, hs: 0.04, sx: -0.5, nt: -0.55, nb: 0.06, ns: -0.08});
+    if (t < 0.45) return hop(seq(t, [[0, {}], [0.12, Object.assign({}, FLEXBODY, {drop: 1.4, cb: 0.2}, both({o: 9, f: 4, u: 17, fc: 0.2}))], [0.45, dbl, 'back']]), t, 0.45, 1.6);
+    const u = (t - 0.45) % 4.4;
+    // the pose: both arms, a glance at each bicep; the right alone; both again, head up
+    let p = seq(u, [[0, dbl], [0.25, Object.assign({}, dbl, {nt: -0.45, nb: 0.05, ns: -0.06})], [0.75, Object.assign({}, dbl, {nt: -0.45, nb: 0.05, ns: -0.06})],
+      [1.0, Object.assign({}, dbl, {nt: 0.45, nb: 0.05, ns: 0.06})], [1.5, Object.assign({}, dbl, {nt: 0.45, nb: 0.05, ns: 0.06})],
+      [1.85, one], [2.9, one], [3.25, Object.assign({}, dbl, {nb: -0.16})], [4.1, Object.assign({}, dbl, {nb: -0.16})], [4.4, dbl]]);
+    // squeezes: the right at 0.35, the left at 1.1, the right twice alone, both together at the end
+    const kr = Math.max(pulse(u, 0.35), pulse(u, 2.05, 0.4), pulse(u, 2.5, 0.4), pulse(u, 3.45, 0.6)), kl = Math.max(pulse(u, 1.1), pulse(u, 3.45, 0.6));
+    p = plus(p, Object.assign(squeeze(kr, 'r'), squeeze(kl, 'l'), {drop: 0.12 * Math.max(kr, kl), cb: -0.03 * Math.max(kr, kl), glow: 0.5 * Math.max(kr, kl)}));
+    // straining: the fists quiver a touch while squeezed (only the fists: the body stays still)
+    const q = 0.06 * S(t * 47);
+    return plus(p, {lu: q * kl, ru: -q * kr, lfc: 0.02 * S(t * 61) * kl, rfc: 0.02 * S(t * 59) * kr});
+  }
+  // the dance (MOVES.dance): a bar of four beats is two of pointing up, two of pointing down. The arm swings from one to the
+  // other quickly (a disco point snaps, but it doesn't teleport) and pumps a little on every beat
+  const BEAT = 0.48;
+  const DUP = {ro: 13, rf: 3, ru: 33.5, rpo: 1, rpf: -0.2, rpu: -0.5, rwb: -0.15, rwt: 0.25, nb: -0.14, nt: -0.3, ns: 0.06, sx: 1.2, hs: -0.06, cs: -0.1, ct: -0.12};
+  const DDN = {ro: -2.2, rf: 7.5, ru: 12.5, rpo: 1, rpf: 0, rpu: -0.2, rwb: -0.1, rwt: 0.2, nb: 0.16, nt: 0.25, ns: -0.04, sx: -1.0, hs: 0.05, cs: 0.08, ct: 0.22};
+  const DBODY = Object.assign({Fo: 1.9, Go: 1.9, Fy: 0.3, Gy: 0.3, rix: 1, rfc: 0.3, rth: 0.1},
+    both({o: 8.7, f: 1.0, u: 16.2, po: 1, pf: -0.15, pu: 0.3, wb: -0.55, wt: 0.3, fc: 0.3}, 'l'));   // the left fist on its hip
+  function DANCE(t) {
+    const n = t / BEAT, b = n % 1, bounce = Math.pow(Math.abs(S(n * PI)), 1.5);
+    const m = n % 4, sw = m < 2 ? EASE.out(Math.min(1, m / 0.3)) : 1 - EASE.out(Math.min(1, (m - 2) / 0.3));   // 1 up, 0 down
+    const k0 = n < 0.3 ? 0 : 1;   // the first point starts from rest, not from down
+    let p = Object.assign({}, DBODY, mix(DDN, DUP, n < 0.3 ? EASE.out(n / 0.3) : sw));
+    // on every beat: the knees dip, the pointing arm pumps out a touch
+    const pump = Math.exp(-b * 6);
+    const w = 2 * sw - 1;   // which foot it stands on: + its left (pointing up), - its right
+    p = plus(p, {drop: 1.0 + 0.8 * bounce, ro: 0.6 * pump * sw, ru: 0.8 * pump * sw - 0.6 * pump * (1 - sw), rf: 0.5 * pump,
+      Gu: 1.6 * Math.max(0, w) * Math.max(0, S(n * PI * 2)), Fu: 1.6 * Math.max(0, -w) * Math.max(0, S(n * PI * 2)) * k0,
+      glow: 0.3 + 0.35 * bounce});
+    // every four bars a jump-spin over its last two beats, arms drawn in
+    const sk = (n % 16) > 14 ? ((n % 16) - 14) / 2 : 0;
+    if (sk > 0) {
+      const air = S(PI * sk), tuck = S(PI * Math.min(1, sk * 1.25));
+      p = mix(p, Object.assign({}, p, both({o: 5, f: 6, u: 19, po: 1, pf: 0, pu: -1, fc: 0.2, ix: 0, sp: 0}), {sx: 0, cs: 0, ct: 0, nb: 0, nt: 0}), tuck);
+      p = plus(p, {yaw: EASE.io(sk) * PI * 2, z: 3.5 * air, Fu: 1.5 * air, Gu: 1.5 * air});
+    }
+    return t < 0.3 ? hop(mix({}, p, EASE.out(t / 0.3)), t, 0.3) : p;
+  }
   const MOVES = {
-    // standing, breathing, looking about a little
-    idle: t => ({drop: 0.12 * S(t * 1.6), cb: 0.02 * S(t * 1.6), nt: 0.12 * S(t * 0.5), ns: 0.04 * S(t * 0.37), lu: 14.5 + 0.2 * S(t * 1.6), ru: 14.5 + 0.2 * S(t * 1.6 + 0.4)}),
+    // standing, breathing, looking about a little, hands relaxed
+    idle: t => ({drop: 0.12 * S(t * 1.6), cb: 0.02 * S(t * 1.6), nt: 0.12 * S(t * 0.5), ns: 0.04 * S(t * 0.37), lu: 14.5 + 0.2 * S(t * 1.6), ru: 14.5 + 0.2 * S(t * 1.6 + 0.4),
+      lfc: -0.3 + 0.05 * S(t * 1.6), rfc: -0.3 + 0.05 * S(t * 1.6 + 0.4), lth: 0.15, rth: 0.15}),
     // on its platform in a match, waiting for the next move: loose and on its toes, bobbing at the knees, its weight rocking from
     // foot to foot, glancing about; every eight seconds a quick double bounce, then its arms shaken out
     ready: t => {
@@ -168,73 +266,50 @@ window.LFAvatar = (() => {
       return {Fo: 1.1, Go: 1.1, Fy: 0.2, Gy: 0.2, z: 1.5 * hp, drop: 0.55 + 0.4 * b - 0.4 * hp, sx: 0.8 * w, hs: 0.05 * w, cs: -0.05 * w, ct: 0.07 * S(t * 0.5),
         cb: 0.06 + 0.04 * b, nb: 0.06 * S(t * PI * 1.1 + 1), nt: 0.3 * S(t * 0.55) + 0.1 * S(t * 1.7), ns: -0.05 * w,
         lo: 11.2 + 0.5 * w + 0.9 * sk, lf: 1.2 + 0.6 * S(t * 1.1), lu: 15.2 + 0.7 * b + 1.6 * hp + 1.3 * sk,
-        ro: 11.2 - 0.5 * w + 0.9 * sk, rf: 1.2 + 0.6 * S(t * 1.1 + 1.5), ru: 15.2 + 0.7 * b + 1.6 * hp - 1.3 * sk, glow: 0.13 + 0.05 * b};
+        ro: 11.2 - 0.5 * w + 0.9 * sk, rf: 1.2 + 0.6 * S(t * 1.1 + 1.5), ru: 15.2 + 0.7 * b + 1.6 * hp - 1.3 * sk, glow: 0.13 + 0.05 * b,
+        lfc: -0.25 - 0.5 * Math.abs(sk), rfc: -0.25 - 0.5 * Math.abs(sk), lwb: 0.35 * sk, rwb: -0.35 * sk, lth: 0.15, rth: 0.15};
     },
     // the versus close-up, yours: drops into a guard, fists up, bouncing on its toes
     fists: t => {
-      const b = Math.abs(S(t * PI * 2.4));
+      const b = Math.abs(S(t * PI * 2.4)), k = EASE.out(Math.min(1, t / 0.22));   // the fists clench as they come up
       const p = seq(t, [[0, {drop: 1.6, cb: 0.25, nb: 0.25}], [0.22, Object.assign({drop: 0.9, cb: 0.12, nb: 0.12, ct: 0.18, nt: -0.12, Fo: 1.2, Ff: 1.2, Go: 1, Gf: -1.2, Fy: 0.2, Gy: 0.3}, guard), 'back']]);
-      return hop(plus(p, {drop: -0.35 * b, lf: 0.6 * S(t * 5), rf: -0.6 * S(t * 5), glow: 0.25}), t, 0.3);
+      return hop(plus(p, {drop: -0.35 * b, lf: 0.6 * S(t * 5), rf: -0.6 * S(t * 5), lfc: 0.35 * k, rfc: 0.35 * k, glow: 0.25}), t, 0.3);
     },
-    // the versus close-up, theirs: a point straight at you, the other hand on the hip
+    // the versus close-up, theirs: a finger pointed straight at you, the other fist on the hip
     point: t => {
-      const p = seq(t, [[0, {cb: -0.1, ct: -0.3}], [0.25, Object.assign({cb: 0.05, ct: 0.28, cs: -0.06, nb: -0.05, ns: 0.12, nt: -0.18, ro: 8, rf: 10, ru: 31, rpo: 1, rpf: -0.2, rpu: -1, Fo: 1, Go: 0.8, Fy: 0.25, Gy: 0.25, drop: 0.3},
-        both({o: 9.4, f: 0.6, u: 15.8, po: 1, pf: 0.15, pu: 0.1}, 'l')), 'back']]);
+      const p = seq(t, [[0, {cb: -0.1, ct: -0.3}], [0.25, Object.assign({cb: 0.05, ct: 0.28, cs: -0.06, nb: -0.05, ns: 0.12, nt: -0.18, ro: 8, rf: 10, ru: 31, rpo: 1, rpf: -0.2, rpu: -1, rix: 1, rfc: 0.3, rth: 0.1, Fo: 1, Go: 0.8, Fy: 0.25, Gy: 0.25, drop: 0.3},
+        both({o: 8.7, f: 1.0, u: 16.2, po: 1, pf: -0.15, pu: 0.3, wb: -0.55, wt: 0.3, fc: 0.3}, 'l')), 'back']]);
       return hop(plus(p, {ru: 0.5 * S(t * 3), rf: 0.4 * S(t * 2.2), drop: 0.12 * S(t * 2), glow: 0.25}), t, 0.32);
     },
-    // a winner's: double biceps, then a crab squeeze, again and again, the visor flaring with each flex
-    flex: t => {
-      const dbl = Object.assign({drop: 0.7, cb: -0.12, nb: -0.12, Fo: 2, Go: 2, Fy: 0.35, Gy: 0.35, glow: 0.7}, both({o: 13.6, f: 1.5, u: 30.5, po: 0.4, pf: 0, pu: -1, tw: 1.2}));
-      const crab = Object.assign({drop: 1.4, cb: 0.22, nb: 0.18, Fo: 2, Go: 2, Fy: 0.35, Gy: 0.35, glow: 0.9}, both({o: 2.2, f: 7.5, u: 18.5, po: 1, pf: 0.2, pu: 0.1, tw: 0.4}));
-      const intro = seq(t, [[0, {drop: 1.8, cb: 0.3, nb: 0.3, lo: 6, lf: 3, lu: 12, ro: 6, rf: 3, ru: 12}], [0.35, dbl, 'back']]);
-      if (t < 0.35) return hop(intro, t, 0.4);
-      const u = (t - 0.35) % 2.4, shake = 0.06 * S(t * 40) * (u < 1.0 || (u > 1.4 && u < 2.0) ? 1 : 0);
-      const p = seq(u, [[0, dbl], [1.0, dbl], [1.25, crab, 'back'], [2.0, crab], [2.4, dbl, 'back']]);
-      return plus(p, {lu: shake * 4, ru: -shake * 4, cs: shake * 0.4, drop: 0.1 * S(u * PI * 2)});
-    },
-    // a winner's: turns its back, bends over and shakes its seat, looking back at you over its shoulder
-    wiggle: t => {
-      const st = {Fo: 1.4, Go: 1.4, Ff: -1.2, Gf: -1.2, Fy: 0.3, Gy: 0.3};   // feet a little back, under the hips
-      const set = Object.assign({yaw: 2.2, drop: 2.5, sy: -1.6, hb: 0.55, cb: 0.55, ct: -0.35, nb: -0.75, nt: -1.45, ns: -0.3,
-        lo: 6.8, lf: 1.8, lu: 10.2, lsp: 1, lpo: 0.8, lpf: -0.3, lpu: 0.3, ro: 6.8, rf: 1.8, ru: 10.2, rsp: 1, rpo: 0.8, rpf: -0.3, rpu: 0.3, glow: 0.45}, st);
-      if (t < 0.6) return seq(t, [[0, {}], [0.18, Object.assign({z: 4, yaw: 1.3, drop: -0.4, lu: 18, ru: 18}, st), 'out'], [0.36, Object.assign({z: 0, yaw: 2.2, drop: 1.2, cb: 0.3}, st), 'in'], [0.6, set, 'back']]);
-      const u = t - 0.6, w = S(u * PI * 2 * 2.2), w2 = S(u * PI * 2 * 4.4);
-      const slap = (u % 2.6) > 1.7 && (u % 2.6) < 2.3;   // now and then a hand comes up and gives it a pat
-      const k = slap ? S(((u % 2.6) - 1.7) / 0.6 * PI) : 0;
-      return plus(set, {ht: 0.15 * w, sx: 1.4 * w, hs: -0.12 * w, drop: 0.3 * Math.abs(w2), ct: -0.14 * w, nt: 0.1 * w,
-        ro: -3.5 * k, rf: -12 * k, ru: 4 * k, rsp: -1 * k, rpo: 0.6 * k, rpf: -0.6 * k});
-    },
-    // a winner's: bouncing on the beat, swaying from foot to foot (the free one tapping), pointing up and down like disco,
-    // and a jump-spin every few bars
-    dance: t => {
-      const beat = 0.48, n = t / beat, b = n % 1, bar = Math.floor(n / 2) % 2 ? -1 : 1;
-      const bounce = Math.pow(Math.abs(S(n * PI)), 1.5);
-      const step = Math.sin(n * PI / 2);   // weight from foot to foot every two beats
-      const up = bar > 0;
-      const sk = (n % 16) > 14 ? ((n % 16) - 14) / 2 : 0, spin = EASE.io(sk) * PI * 2, air = S(PI * sk);
-      const pt = up ? {ro: 12.5, rf: 2.5, ru: 36, rpo: 1, rpf: -0.3, rpu: -0.6} : {ro: -1.5, rf: 7.5, ru: 13.5, rpo: 1, rpf: 0, rpu: -0.2};
-      const p = Object.assign({drop: 1.2 + 0.9 * bounce, sx: 1.1 * step, hs: 0.1 * step, ht: -0.2 * step, cs: -0.12 * step, ct: 0.25 * step * bar,
-        nb: 0.14 * Math.cos(n * PI * 2), ns: -0.1 * step, Fo: 1.8, Go: 1.8, z: 3.5 * air,
-        Fu: 2.2 * Math.max(0, -step) * bounce + 1.5 * air, Gu: 2.2 * Math.max(0, step) * bounce + 1.5 * air, Fy: 0.3, Gy: 0.3, yaw: spin, glow: 0.35 + 0.4 * bounce,
-        lo: 9.4, lf: 0.6, lu: 15.8, lpo: 1, lpf: 0.15, lpu: 0.1}, pt);
-      return t < 0.3 ? hop(mix({}, p, EASE.out(t / 0.3)), t, 0.3) : p;
-    },
-    // in a match, on its platform: hit (a jolt back, arms flung up, the visor flaring, then back to breathing), and knocked out
-    // (slumping, head and arms hanging, the visor going dark)
+    // a winner's: double biceps, the body steady and proud, each arm pumped in a squeeze (fists tighter, the visor
+    // flaring), a glance at each bicep; then the right arm alone, the left fist on its hip, admiring it; then both again
+    flex: t => FLEX(t),
+    // a winner's: hops round to turn its back, sticks its seat out (the small of its back arched, hands on its knees) and
+    // swings it from side to side, each hip rising as it swings out, the upper body held still and the visor peeking back
+    // at you over its shoulder; every few swings it pops a hip, gives it a slap and lets it jiggle
+    wiggle: t => WIGGLE(t),
+    // a winner's: disco. The right hand points up and out to the side, then down across to the left, its index finger out,
+    // the left fist on its hip; the weight steps from foot to foot with the point, the free foot tapping, knees bouncing on
+    // every beat, the head following the finger; a jump-spin every four bars
+    dance: t => DANCE(t),
+    // in a match, on its platform: hit (a jolt back, arms flung up and hands open, the visor flaring, then back to breathing), and knocked out
+    // (slumping, head and arms hanging, hands limp, the visor going dark)
     hit: t => {
       const k = t < 0.07 ? S(t / 0.07 * PI / 2) : Math.exp(-(t - 0.07) * 7), w = 0.5 + 0.5 * S(t * 38) * k;
-      return plus(MOVES.idle(t), {cb: -0.34 * k, nb: -0.42 * k, hb: -0.08 * k, drop: 1.3 * k, sy: -1.6 * k, lo: 3 * k, ro: 3 * k, lu: 5.5 * k * w, ru: 5.5 * k * (1.5 - w), lf: 2 * k, rf: 2 * k, glow: 0.9 * k});
+      return plus(MOVES.idle(t), {cb: -0.34 * k, nb: -0.42 * k, hb: -0.08 * k, drop: 1.3 * k, sy: -1.6 * k, lo: 3 * k, ro: 3 * k, lu: 5.5 * k * w, ru: 5.5 * k * (1.5 - w), lf: 2 * k, rf: 2 * k, glow: 0.9 * k,
+        lfc: -0.6 * k, rfc: -0.6 * k, lth: 0.5 * k, rth: 0.5 * k, lwb: -0.4 * k, rwb: -0.4 * k});
     },
     down: t => {
       const k = EASE.out(Math.min(1, t / 0.45)), sway = 0.05 * S(t * 1.3) * k;
-      return {drop: 2.6 * k, sy: -0.6 * k, hb: 0.14 * k, cb: 0.5 * k, nb: 0.75 * k, ns: sway, lo: 9 + 1.5 * k, lf: 1.5 * k, lu: 14.5 - 4.2 * k, ro: 9 + 1.5 * k, rf: 1.5 * k, ru: 14.5 - 4.2 * k, lpf: -0.5, rpf: -0.5, glow: 0.1 * (1 - k)};
+      return {drop: 2.6 * k, sy: -0.6 * k, hb: 0.14 * k, cb: 0.5 * k, nb: 0.75 * k, ns: sway, lo: 9 + 1.5 * k, lf: 1.5 * k, lu: 14.5 - 4.2 * k, ro: 9 + 1.5 * k, rf: 1.5 * k, ru: 14.5 - 4.2 * k, lpf: -0.5, rpf: -0.5, glow: 0.1 * (1 - k),
+        lfc: -0.45 * k, rfc: -0.45 * k, lwb: 0.3 * k, rwb: 0.3 * k};
     },
-    // the other one, after a defeat: a moment's sigh, then a steady, respectful applause
+    // the other one, after a defeat: a moment's sigh, then a steady, respectful applause, hands open and flat
     clap: t => {
       const c = Math.max(0, S(t * PI * 2 * 1.9)) ** 0.6, sigh = t < 0.9 ? S(t / 0.9 * PI) : 0;
       if (t < 0.9) return {nb: 0.35 * sigh, cb: 0.1 * sigh, drop: 0.3 * sigh, lu: 14.5 - sigh, ru: 14.5 - sigh};
       const k = Math.min(1, (t - 0.9) / 0.3);
-      return mix({}, Object.assign({nb: 0.08 + 0.05 * c, cb: 0.04, drop: 0.2 + 0.1 * c, glow: 0.12}, both({o: 1.7 + 2.4 * (1 - c), f: 8.2, u: 21.5, po: 1, pf: -0.35, pu: -1, tw: 0.9})), EASE.out(k));
+      return mix({}, Object.assign({nb: 0.08 + 0.05 * c, cb: 0.04, drop: 0.2 + 0.1 * c, glow: 0.12}, both({o: 1.7 + 2.4 * (1 - c), f: 8.2, u: 21.5, po: 1, pf: -0.35, pu: -1, fc: -0.65, th: 0.3, wb: -0.15, wt: -0.8, ws: 0.5})), EASE.out(k));   // palms together, thumbs up
     }
   };
   // dances from motion capture (js/dances.js, made by tools/dance_clip.py from Mixamo animations): played frame by frame
@@ -268,15 +343,15 @@ window.LFAvatar = (() => {
   // his left hand has pushed its record (radians), for the booth.
   const DJ_ORDER = ['mix', 'pump', 'mix', 'cup', 'mix', 'wave', 'pump', 'mix'];
   function djHands(mode, b, E) {
-    const hit = Math.exp(-(b - Math.floor(b)) * 5), deckL = {lo: 9, lf: 8, lu: 19.9, lsp: 1, lpo: 1, lpf: 0, lpu: -0.6};
-    const up = s => ({o: 8.4, f: 3.2, u: 29.5 + 4 * hit * E, sp: 0, po: 1, pf: 0.2, pu: -0.8});
+    const hit = Math.exp(-(b - Math.floor(b)) * 5), deckL = {lo: 9, lf: 8, lu: 19.9, lsp: 1, lpo: 1, lpf: 0, lpu: -0.6, lfc: -0.5, lth: 0.3};
+    const up = s => ({o: 8.4, f: 3.2, u: 29.5 + 4 * hit * E, sp: 0, po: 1, pf: 0.2, pu: -0.8, fc: -0.8, th: 0.6});   // hands up, spread
     switch (mode) {
       case 'hype': return Object.assign(both(up()), {glow: 0.4 + 0.5 * hit});
       case 'mix': { const s = Math.sin(b * PI * 4) * E;   // twice a beat
-        return Object.assign({}, deckL, {lf: 8 + 1.1 * s, sc: 0.55 * s, ro: 2.3 + 0.8 * Math.sin(b * PI / 2), rf: 8.6, ru: 19.5, rsp: 1, rpo: 1, rpf: 0, rpu: -0.5}); }
-      case 'pump': return Object.assign({}, deckL, both({o: 7.8, f: 3.5, u: 28.5 + 4.5 * hit * E, sp: 0, po: 1, pf: 0.2, pu: -0.8}, 'r'));
-      case 'wave': return Object.assign({}, deckL, both({o: 9 + 2.6 * Math.sin(b * PI / 2), f: 3, u: 32, sp: 0, po: 1, pf: 0, pu: -1}, 'r'));
-      default: return Object.assign({}, deckL, {lf: 8 + 0.4 * Math.sin(b * PI), ns: -0.13}, both({o: 11.4, f: 0.6, u: 31.2, sp: 0, po: 1, pf: -0.2, pu: -0.4}, 'r'));   // 'cup': a hand to his headphones
+        return Object.assign({}, deckL, {lf: 8 + 1.1 * s, sc: 0.55 * s, ro: 2.3 + 0.8 * Math.sin(b * PI / 2), rf: 8.6, ru: 19.5, rsp: 1, rpo: 1, rpf: 0, rpu: -0.5, rfc: -0.3 + 0.15 * Math.sin(b * PI), rth: 0.2}); }
+      case 'pump': return Object.assign({}, deckL, both({o: 7.8, f: 3.5, u: 28.5 + 4.5 * hit * E, sp: 0, po: 1, pf: 0.2, pu: -0.8, fc: 0.35}, 'r'));
+      case 'wave': return Object.assign({}, deckL, both({o: 9 + 2.6 * Math.sin(b * PI / 2), f: 3, u: 32, sp: 0, po: 1, pf: 0, pu: -1, fc: -0.9, th: 0.4, ws: 0.3 * Math.cos(b * PI / 2)}, 'r'));
+      default: return Object.assign({}, deckL, {lf: 8 + 0.4 * Math.sin(b * PI), ns: -0.13}, both({o: 11.4, f: 0.6, u: 31.2, sp: 0, po: 1, pf: -0.2, pu: -0.4, fc: -0.5, th: 0.3}, 'r'));   // 'cup': a hand to his headphones
     }
   }
   function dj(since, e = 0.8) {

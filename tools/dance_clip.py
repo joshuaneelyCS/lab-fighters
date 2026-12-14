@@ -10,7 +10,12 @@
 # The robot is nothing like a person: short legs (hip to ankle 5.3 of its 50), wide shoulders, short arms and a big glass
 # head. So: the hips and feet move by the legs' ratio (a planted foot stays planted), the hands keep their direction and
 # reach from the shoulder (by the arms' ratio), hands in front of the body come in to the middle as a person's do (its
-# shoulders are much wider), and hands are pushed out of the robot's own body and head (measured from its mesh).
+# shoulders are much wider), and hands are pushed out of the robot's own body and head (measured from its mesh). A hand
+# raised above the shoulder reaches the arm's full length (its arms are shorter than its head is wide), and two fists
+# are kept a fist apart, the way the dancer's lie (Gangnam's horse ride: the right wrist crossed over the left).
+# The gloves (tools/hand_rig.py) follow the dancer's hands: the wrist's bend and turn solved against the robot's own
+# forearm, how tightly the fingers curl, the index straightened, the thumb out (when the sample has the fingers'
+# joints: tools/blender/mixamo_sample.py takes them).
 import base64, json, math, os, re, struct, sys, zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -52,6 +57,26 @@ def body_profile():
 
 
 PROF, PZ0, PZ1 = body_profile()
+HG = meta.get('hand')                           # the gloves' frames (tools/hand_rig.py), if the robot has them
+def limb(a, k, c):                              # js/avatar.js's limb(): an arm as its IK sees it
+    u, D = [k[i] - a[i] for i in range(3)], math.dist(a, c)
+    e = [(c[i] - a[i]) / D for i in range(3)]
+    L1 = max(0.2, min(D - 0.2, sum(u[i] * e[i] for i in range(3))))
+    return {'a': a, 'e': e, 'D': D, 'L1': L1, 'L2': D - L1}
+LIMBS = {'L': limb(HB['upper.L'], HB['fore.L'], J['handL']), 'R': limb(HB['upper.R'], HB['fore.R'], J['handR'])}
+
+
+def arm_ik(A, Lm, C0, pole, par):
+    # js/avatar.js's ik(): the forearm's turn (and the elbow, the hand) for a hand target C0 from the shoulder A
+    d = sub(C0, A); Dt = norm(d) or 1e-6; dn = scale(d, 1 / Dt)
+    Dd = max(abs(Lm['L1'] - Lm['L2']) + 0.05, min(Dt, Lm['D']))
+    a = (Lm['L1'] ** 2 - Lm['L2'] ** 2 + Dd * Dd) / (2 * Dd); h = math.sqrt(max(0, Lm['L1'] ** 2 - a * a))
+    pp = sub(pole, scale(dn, dot(pole, dn)))
+    if norm(pp) < 1e-5: pp = cross(dn, [0, 0, 1] if abs(dn[2]) < 0.9 else [1, 0, 0])
+    Kj = add(A, add(scale(dn, a), scale(unit(pp), h))); Cj = add(A, scale(dn, Dd))
+    Ru = mm(from_to(mv(par, Lm['e']), sub(Kj, A)), par)
+    Rf = mm(from_to(mv(Ru, Lm['e']), sub(Cj, Kj)), Ru)
+    return Rf, Kj, Cj
 HEAD_C, HEAD_R = J['head'], J['headR']
 MARGIN = 2.8                                    # about the mitt's half-width
 CROUCH = 0.9                                    # knees a little bent throughout (its legs are straight at rest: no slack)
@@ -94,6 +119,24 @@ def T(m): return [[m[j][i] for j in range(3)] for i in range(3)]
 def mm(a, b): return [[sum(a[i][k] * b[k][j] for k in range(3)) for j in range(3)] for i in range(3)]
 def mv(m, v): return [dot(m[i], v) for i in range(3)]
 def Rz(a): c, s = math.cos(a), math.sin(a); return [[c, -s, 0], [s, c, 0], [0, 0, 1]]
+def Rx(a): c, s = math.cos(a), math.sin(a); return [[1, 0, 0], [0, c, -s], [0, s, c]]
+def Ry(a): c, s = math.cos(a), math.sin(a); return [[c, 0, s], [0, 1, 0], [-s, 0, c]]
+def cross(a, b): return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+def cols(*vs): return [[v[i] for v in vs] for i in range(3)]
+
+
+def axis_ang(ax, an):
+    x, y, z = unit(ax); c, s = math.cos(an), math.sin(an); t = 1 - c
+    return [[t * x * x + c, t * x * y - s * z, t * x * z + s * y], [t * x * y + s * z, t * y * y + c, t * y * z - s * x], [t * x * z - s * y, t * y * z + s * x, t * z * z + c]]
+
+
+def from_to(a, b):
+    an, bn = unit(a), unit(b); ax = cross(an, bn); sn = norm(ax); cs = dot(an, bn)
+    if sn < 1e-7:
+        if cs > 0: return [[1, 0, 0], [0, 1, 0], [0, 0, 1]]
+        p_ = [1, 0, 0] if abs(an[0]) < 0.9 else [0, 1, 0]
+        return axis_ang(cross(an, p_), math.pi)
+    return axis_ang(ax, math.atan2(sn, cs))
 
 
 def euler(m):
@@ -184,6 +227,22 @@ for s, side, ank in ((1, 'Left', 'ankleL'), (-1, 'Right', 'ankleR')):
 KEYS = ['x', 'y', 'yaw', 'drop', 'sx', 'sy', 'hb', 'hs', 'ht', 'cb', 'cs', 'ct', 'nb', 'ns', 'nt',
         'lo', 'lf', 'lu', 'lpo', 'lpf', 'lpu', 'ro', 'rf', 'ru', 'rpo', 'rpf', 'rpu',
         'Fo', 'Ff', 'Fu', 'Fy', 'Go', 'Gf', 'Gu', 'Gy', 'glow']
+HASF = all(side + 'Hand' + fn + str(j) in RS for side in ('Left', 'Right') for fn in ('Thumb', 'Index', 'Middle', 'Ring', 'Pinky') for j in (1, 2, 3, 4))
+if HASF:                                                  # the gloves (tools/hand_rig.py): wrists and fingers
+    KEYS += ['lwb', 'lws', 'lwt', 'ltw', 'lfc', 'lix', 'lth', 'rwb', 'rws', 'rwt', 'rtw', 'rfc', 'rix', 'rth']
+else:
+    print('no finger joints sampled (an older sample?): the hands stay as the glove was made')
+HANDS = {'l': [], 'r': []}
+FIST = 5.4                                                # two fists' centres no nearer than this
+
+
+def bend(f, side, fin):
+    # how far a finger is curled: the turns between its bones, from the wrist to its tip, added up (0 straight)
+    pts = [P(f, side + 'Hand')] + [P(f, side + 'Hand' + fin + str(j)) for j in (1, 2, 3, 4)]
+    seg = [unit(sub(pts[j + 1], pts[j])) for j in range(4)]
+    return sum(math.acos(max(-1, min(1, dot(seg[j], seg[j + 1])))) for j in range(3))
+
+
 rows, NEED = [], []
 for i, f in enumerate(FR):
     p = {'x': X[i], 'y': Y[i], 'yaw': yaw[i]}
@@ -216,24 +275,51 @@ for i, f in enumerate(FR):
         p[k + 'o'], p[k + 'f'], p[k + 'u'] = s * o[0], -o[1], 0 if held else max(0, o[2])
         p[k + 'y'] = max(-0.4, min(0.9, s * (hw - yaw[i])))
     Ci = T(Dc)                                            # world to the chest's own frame
+    tg = {}
     for s, side, k, sh in ((1, 'Left', 'l', 'upper.L'), (-1, 'Right', 'r', 'upper.R')):
         a, e, hd = P(f, side + 'Arm'), P(f, side + 'ForeArm'), P(f, side + 'Hand')
         v = mv(Ci, sub(hd, a))
+        # a hand raised over the shoulder goes as high as the robot can reach: its arms are shorter than its head is
+        # wide, so a dancer's hand up by their head (Gangnam's lasso) would otherwise stop at the robot's cheek
+        r = norm(v) / arm(side)
+        up = min(1, max(0, unit(v)[2] / 0.6))
+        if r < 0.97 and up > 0:
+            v = scale(v, (r + (0.97 - r) * up * up * (3 - 2 * up)) / max(r, 1e-6))
         tgt = add(HB[sh], scale(v, KA))
         # in front of the body, hands come in to the middle as a person's do (the robot's shoulders are far wider)
         c = mv(Ci, sub(hd, scale(add(P(f, 'LeftArm'), P(f, 'RightArm')), 0.5)))
         fwd = -c[1]
         wgt = min(1, max(0, (fwd - 0.08) / 0.22))
         tgt[0] += ((CX + KA * c[0]) - tgt[0]) * wgt
-        tgt = keep_out(tgt)
-        p[k + 'o'], p[k + 'f'], p[k + 'u'] = s * (tgt[0] - CX), CY - tgt[1], tgt[2]
+        tg[k] = keep_out(tgt)
         ld = unit(v)
         el = mv(Ci, sub(e, a))
         el = sub(el, scale(ld, dot(el, ld)))
         el = unit(el) if norm(el) > 1e-4 else [s * 0.5, 1, 0]
         p[k + 'po'], p[k + 'pf'], p[k + 'pu'] = s * el[0], -el[1], el[2]
+        # the glove: which way the dancer's hand faces (world: down to the knuckles, out of its back, forward to the
+        # thumb), turned into the wrist's angles once the robot's forearm is known (below); the fingers' curl
+        dw = unit(sub(P(f, side + 'HandMiddle1'), hd)) if HASF else None
+        if HASF:
+            fw = sub(P(f, side + 'HandIndex1'), P(f, side + 'HandPinky1'))
+            fw = unit(sub(fw, scale(dw, dot(fw, dw))))
+            HANDS[k].append((dw, scale(cross(fw, dw), s), fw))
+            mid = (bend(f, side, 'Middle') + bend(f, side, 'Ring') + bend(f, side, 'Pinky')) / 3
+            p[k + 'fc'] = max(-1.0, min(0.3, -1.0 + (mid - 0.9) * 1.25 / 3.1))
+            p[k + 'ix'] = max(0.0, min(1.0, (mid - bend(f, side, 'Index') - 0.8) / 1.5))
+            p[k + 'th'] = max(0.0, min(1.0, (1.6 - bend(f, side, 'Thumb')) / 0.8))
+    # two fists never in one another: the robot's are big, so hands that meet in front (Gangnam's crossed wrists) sit one
+    # on the other, the way the dancer's are crossed (the right over the left), rather than side by side
+    gap = sub(tg['r'], tg['l'])
+    if norm(gap) < FIST:
+        dd = mv(Ci, sub(P(f, 'RightHand'), P(f, 'LeftHand')))
+        dirn = unit(add(scale(unit(gap) if norm(gap) > 1e-3 else [0, 0, 1], 0.4), unit([dd[0], 0.35 * dd[1], dd[2] + 0.02])))
+        mid = scale(add(tg['r'], tg['l']), 0.5)
+        tg['r'], tg['l'] = keep_out(add(mid, scale(dirn, FIST / 2))), keep_out(sub(mid, scale(dirn, FIST / 2)))
+    for s, k in ((1, 'l'), (-1, 'r')):
+        p[k + 'o'], p[k + 'f'], p[k + 'u'] = s * (tg[k][0] - CX), CY - tg[k][1], tg[k][2]
     p['glow'] = 0.3 + 0.55 * min(1, max(0, (p['drop'] - CROUCH) / 0.9))
-    rows.append([p[k] for k in KEYS])
+    rows.append([p.get(k, 0.0) for k in KEYS])
 
 # where a planted foot was out of reach, the hips go lower for a while round it (so the knee bends rather than the foot
 # lifting off or being dragged)
@@ -243,6 +329,54 @@ grow = smooth(grow, 5)
 for i, r in enumerate(rows):
     r[di] += grow[i]
 print(f'hips lowered for reach in {sum(1 for v in NEED if v > 0)} frames, at most {max(NEED):.2f}')
+
+# hands a touch smoothed (the dancer's quick shakes, and keep_out's corners, read as a jitter on the robot's big gloves)
+for k in ('lo', 'lf', 'lu', 'ro', 'rf', 'ru'):
+    j = KEYS.index(k)
+    col = smooth([r[j] for r in rows], 1)
+    for i, r in enumerate(rows): r[j] = col[i]
+
+# the wrists: the robot's forearm as js/avatar.js's IK leaves it each frame, and the turn from it to the way the dancer's
+# hand faces, as the glove's wrist angles (bent to the palm, to the thumb, turned palm-down). Past a turn of about 0.6
+# the forearm turns too, half and half, so the cuff isn't wrung
+if HASF and HG:
+    ki = {k: KEYS.index(k) for k in KEYS}
+    for i, r in enumerate(rows):
+        q = {k: r[ki[k]] for k in KEYS}
+        rot = mm(Rz(q['yaw']), mm(mm(Rz(q['ht']), mm(Ry(q['hs']), Rx(q['hb']))), mm(Rz(q['ct']), mm(Ry(q['cs']), Rx(q['cb'])))))
+        pel_o = [q['x'], q['y'], 0]
+        def chest_pt(pt):
+            e_h = mm(Rz(q['ht']), mm(Ry(q['hs']), Rx(q['hb']))); e_c = mm(Rz(q['ct']), mm(Ry(q['cs']), Rx(q['cb'])))
+            hp = [CX, CY, HIPZ]
+            v1 = add(mv(e_c, sub(pt, HB['chest'])), HB['chest'])
+            v2 = add(add(mv(e_h, sub(v1, hp)), hp), [q['sx'], -q['sy'], -q['drop']])
+            return add(mv(Rz(q['yaw']), sub(v2, [CX, CY, 0])), pel_o)
+        for s, k, side in ((1, 'l', 'L'), (-1, 'r', 'R')):
+            Lm = LIMBS[side]
+            tgt = [CX + s * q[k + 'o'], CY - q[k + 'f'], q[k + 'u']]
+            pole = mv(rot, [s * q[k + 'po'], -q[k + 'pf'], q[k + 'pu']])
+            A = chest_pt(Lm['a']); C0 = chest_pt(tgt)
+            Rf, Kj, Cj = arm_ik(A, Lm, C0, pole, rot)
+            H = HG[side]
+            want = mm(cols(*HANDS[k][i]), T(cols(H['d'], H['o'], H['f'])))
+            G = cols(H['o'], H['f'], H['d'])
+            def angles(Rf_):
+                R = mm(T(G), mm(mm(T(Rf_), want), G))      # in the glove's frame: Rx(-ws) Ry(-wb) Rz(wt)
+                be = math.asin(max(-1, min(1, R[0][2])))
+                return -math.atan2(-R[1][2], R[2][2]), -be, math.atan2(-R[0][1], R[0][0])
+            ws, wb, wt = angles(Rf)
+            tw = max(-1.2, min(1.2, 0.5 * wt)) if abs(wt) > 0.6 else 0.0
+            if tw:
+                Rf2 = mm(axis_ang(sub(Cj, Kj), s * tw), Rf)
+                ws, wb, wt = angles(Rf2)
+            r[ki[k + 'tw']] = tw
+            r[ki[k + 'wb']] = max(-1.2, min(1.3, wb))
+            r[ki[k + 'ws']] = max(-0.55, min(0.6, ws))
+            r[ki[k + 'wt']] = max(-1.3, min(1.3, wt))
+    for k in ('lwb', 'lws', 'lwt', 'ltw', 'rwb', 'rws', 'rwt', 'rtw', 'lfc', 'lth', 'rfc', 'rth'):
+        j = ki[k]
+        col = smooth([r[j] for r in rows], 2)
+        for i, r in enumerate(rows): r[j] = col[i]
 
 # ---------- packed: per key its low and high, then every frame as 16-bit steps between them ----------
 lo = [min(r[j] for r in rows) for j in range(len(KEYS))]
