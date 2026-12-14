@@ -38,7 +38,7 @@ body.pt .hpw{display:none}
 .name{padding:1px 2px 3px;font:800 21px/1 'Barlow Condensed',system-ui,sans-serif;color:#fff;text-shadow:var(--txo);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #foeH .aitag{height:18px;background:var(--ol);color:#fff;box-shadow:0 0 0 1.5px #ffffff73;text-shadow:none}
 #foeH #foeRp{font:800 15px/1 'Barlow Condensed',system-ui,sans-serif;color:#fff;text-shadow:var(--txo)}
-/* each side's health: a big outlined bar over the arena, just beyond its line (placed by setCam) */
+/* each side's health: a big outlined bar beside its robot, left of it (placed by setCam: placeHp) */
 .hpw{--c:var(--you);position:absolute;z-index:2;left:50%;top:0;display:flex;align-items:center;width:min(60%,250px);transform:translateX(-50%);pointer-events:none}
 .hpw.bot{--c:var(--bot)}
 .hp{position:relative;flex:1;height:17px;margin-left:-9px;border-radius:0 8px 8px 0;background:#15232c;box-shadow:0 0 0 2.5px var(--ol),0 3.5px 0 2.5px #04141b59;overflow:hidden}
@@ -7102,13 +7102,15 @@ function setCam() {
   chamberKey = '';
   placeHp();
 }
-function placeHp() {               // each side's health bar, just beyond its line on screen: the bot's above the far one, yours above your own
+function placeHp() {               // each side's health bar beside its robot, out of the arena: the bot's just beyond the far line, left of their robot; yours left of your robot, level with it (mirroring theirs)
   if (!FIT || !cam) return;
-  for (const [id, y] of [['hpwBot', C.base], ['hpwYou', Math.min(H - C.base, standY('p') - STAND.pr)]]) {   // (yours clear of your robot's platform)
-    const el = $(id); el.style.top = Math.round(cam.project(C.W / 2, y).y - el.offsetHeight - 8) + 'px';
-  }
-  const b = $('hpwBot'), edge = cam.project(C.W / 2 - STAND.pr - 4, C.base).x, w = Math.round(Math.min(250, edge - 12));   // their robot stands up behind the middle of it: their bar moves to its left
-  Object.assign(b.style, {left: Math.round(edge - w) + 'px', width: w + 'px', transform: 'none'});
+  const place = (id, y, top) => {   // its right end at the robot's left edge (its robot stands up just right of it)
+    const el = $(id), edge = cam.project(C.W / 2 - STAND.pr - 4, y).x, w = Math.round(Math.min(250, edge - 12));
+    Object.assign(el.style, {left: Math.round(edge - w) + 'px', width: w + 'px', transform: 'none', top: Math.round(top(el)) + 'px'});
+    return el;
+  };
+  const b = place('hpwBot', C.base, el => cam.project(C.W / 2, C.base).y - el.offsetHeight - 8);
+  place('hpwYou', standY('p'), el => cam.project(C.W / 2, standY('p')).y - el.offsetHeight / 2);   // (on your line, behind the board you play on: out of the way)
   const sl = $('slotsBot');
   if (document.body.classList.contains('club')) {   // the club: their cooldown slots right of their robot, level with their bar (the stage above stays clear)
     const x = cam.project(C.W / 2 + STAND.pr + 4, C.base).x;
