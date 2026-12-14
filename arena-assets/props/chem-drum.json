@@ -1,0 +1,47 @@
+{
+  "format": "lf-arena-asset",
+  "id": "chem-drum",
+  "kind": "prop",
+  "name": "Chem drum",
+  "file": "chem-drum.glb",
+  "source": "Blender: tools/blender/arena_props.py",
+  "tags": [
+    "lab",
+    "hazard"
+  ],
+  "slots": [
+    "corner",
+    "side"
+  ],
+  "fit": {
+    "axis": "height",
+    "size": 44
+  },
+  "stats": {
+    "tris": 800,
+    "verts": 638,
+    "meshes": 6,
+    "materials": 4,
+    "textures": [
+      [
+        256,
+        32
+      ]
+    ],
+    "clips": [],
+    "bones": 0,
+    "bytes": 29188,
+    "size": [
+      28.28,
+      44,
+      28.28
+    ],
+    "scale": 48.087,
+    "native": [
+      0.588,
+      0.915,
+      0.588
+    ],
+    "extensions": []
+  }
+}

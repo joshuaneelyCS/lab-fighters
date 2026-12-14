@@ -1,0 +1,49 @@
+{
+  "format": "lf-arena-asset",
+  "id": "lab-console",
+  "kind": "prop",
+  "name": "Lab console",
+  "file": "lab-console.glb",
+  "source": "Blender: tools/blender/arena_props.py",
+  "tags": [
+    "lab",
+    "screen"
+  ],
+  "slots": [
+    "bench",
+    "side"
+  ],
+  "fit": {
+    "axis": "height",
+    "size": 46
+  },
+  "stats": {
+    "tris": 334,
+    "verts": 562,
+    "meshes": 8,
+    "materials": 6,
+    "textures": [
+      [
+        256,
+        96
+      ]
+    ],
+    "clips": [],
+    "bones": 0,
+    "bytes": 29708,
+    "size": [
+      56.49,
+      46,
+      25.72
+    ],
+    "scale": 80.702,
+    "native": [
+      0.7,
+      0.57,
+      0.3187
+    ],
+    "extensions": [
+      "KHR_materials_emissive_strength"
+    ]
+  }
+}

@@ -1,0 +1,189 @@
+// Headless checks for the modular 3D arena (js/arena-kit.js, tools/arena3d/room.mjs, the asset pipeline in tools/arena-kit/):
+//   1. the rules in Node: both themes pass; anything on the playfield, tall right behind your end, or hiding the board is refused;
+//      the board length and camera match the game's; a host's arena goes to both players (and a broken one falls back); configs
+//      survive JSON; asset metadata is checked against the phone's budgets
+//   2. the import tools: every packed asset measures as its metadata says; a model the game can't read is refused with the reason
+//   3. in a battle: the painted rooms stay the default; with the modular arena on, the lab is built from the home config (props,
+//      decals, banners, the Meshy model), within its draw budget, the board and camera exactly as before, and a battle played the
+//      same way ends the same way in either arena; floors and lighting swap (the floor's picture re-made), a saved home arena comes
+//      back after a reload, a bad config builds without its bad parts, and ranked rooms (the club) are untouched
+// Chrome headless shell, no windows. Usage: node tests/modular-arena.test.mjs [path/to/index.html]
+import { createRequire } from 'module';
+import { pathToFileURL, fileURLToPath } from 'url';
+import path from 'path';
+import os from 'os';
+import fs from 'fs';
+import vm from 'vm';
+
+const require = createRequire(import.meta.url);
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const FILE = path.resolve(process.argv[2] || path.join(ROOT, 'index.html'));
+const BASE = path.dirname(FILE);
+let pass = 0, fail = 0;
+const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail !== '' ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail).slice(0, 600)) : ''}`); };
+
+// ---------- 1. the rules, in Node ----------
+globalThis.window = globalThis;
+for (const f of ['js/camera.js', 'js/arena-kit.js', 'js/arena-assets.js']) vm.runInThisContext(fs.readFileSync(path.join(BASE, f), 'utf8'), { filename: f });
+const K = globalThis.LFArenaKit, A = globalThis.LFArenaAssets.assets;
+{
+  const v = Object.keys(K.THEMES).map(t => [t, K.validate(K.preset(t))]);
+  check('every theme passes the checks with the packed assets', v.every(([, r]) => r.ok && !r.warnings.length), v.map(([t, r]) => [t, r.errors, r.warnings]));
+  const c = K.WORLD.camera, H = window.LFCamera.fitLen(K.WORLD.W, c.phone[0], c.phone[1], { far: c.far, fill: c.fill, top: c.top, pad: c.pad, deg: c.deg, dist: c.dist }, K.WORLD.H_MIN, K.WORLD.H_MAX);
+  check('the checks frame the reference phone as a battle does (board 827 units long)', Math.abs(H - 827.35) < 0.2, H);
+  const err = cfg => K.validate(Object.assign({ theme: 'lab' }, cfg)).errors;
+  check('a prop on the playfield is refused', /stands on the playfield/.test(err({ props: [{ asset: 'chem-drum', at: [200, 300], from: 'far' }] })), err({ props: [{ asset: 'chem-drum', at: [200, 300], from: 'far' }] }));
+  check('...so is one touching it from outside', /stands on the playfield/.test(err({ props: [{ asset: 'chem-drum', at: [-10, 300], from: 'far' }] })));
+  check('...and one taller than 40 just behind your end', /taller than 40/.test(err({ props: [{ asset: 'gas-cylinders', at: [200, 30], from: 'near' }] })));
+  // (beside the board or beyond the far end, height leans away from the board on screen; the camera is high over your end, so only
+  // something very tall right behind your end covers it, which the 40-unit cap keeps out long before: the camera check is the backstop)
+  const tall = K.occludes(H => ({ x0: 150, x1: 250, y0: H + 4, y1: H + 12, z0: 0, z1: 1200 })), low = K.occludes(H => ({ x0: 150, x1: 250, y0: H + 4, y1: H + 12, z0: 0, z1: 40 }));
+  const side = K.occludes(H => ({ x0: -120, x1: -20, y0: 100, y1: 300, z0: 0, z1: 400 }));
+  check('the camera check sees what would hide part of the board (tall, just past your end), and passes what wouldn\'t', !!tall && !low && !side, { tall, low, side });
+  const ok = K.validate({ theme: 'lab', props: [{ asset: 'beacon-pole', at: [-60, 300], from: 'far' }, { asset: 'chem-drum', slot: 'corner-fr' }] });
+  check('props beside the playfield and on slots are fine', ok.ok, ok.errors);
+  check('a prop where the DJ booth goes is allowed with a warning', K.validate({ theme: 'lab', props: [{ asset: 'chem-drum', at: [300, -60], from: 'far' }] }).warnings.some(w => /dj-booth/.test(w)));
+  check('an unknown part or asset is reported, the rest kept', (() => { const r = K.validate({ theme: 'lab', floor: 'lava', props: [{ asset: 'nope', slot: 'bench-l' }] }); return !r.ok && r.config.floor === 'lab-tile' && r.errors.length === 2; })());
+  check('lighting can\'t be turned down past where the cards read', K.validate({ theme: 'lab', lighting: { preset: 'night-shift', k: 0.2 } }).config.lighting.k === 0.85 && K.resolve({ theme: 'night-shift', lighting: { k: 0.2 } }).lighting.key.k >= 1.4);
+  check('floor decals stay faint enough to read the board through', K.validate({ theme: 'lab', decals: [{ decal: 'radiation', at: [100, 100], opacity: 1 }] }).config.decals[0].opacity === 0.85);
+  const cfg = K.validate({ name: 'My lab', theme: 'night-shift', floor: 'hex-epoxy', lighting: { preset: 'lab-day', accent: '#ff00aa' }, props: [{ asset: 'meshy-lab-kit', slot: 'bench-r', id: 'kit' }] }).config;
+  const back = K.validate(JSON.parse(JSON.stringify(cfg))).config;
+  check('a config survives being saved as JSON and read back unchanged', JSON.stringify(back) === JSON.stringify(cfg), back);
+  const m1 = K.forMatch({ role: 'guest', mine: K.preset('lab'), theirs: cfg }), m2 = K.forMatch({ role: 'host', mine: cfg, theirs: K.preset('lab') }), m3 = K.forMatch({ role: 'guest', mine: cfg, theirs: { floor: 'lava', props: 'x' } });
+  check('online, both players are in the host\'s arena; a host\'s broken one falls back to the classic lab', m1.id === cfg.id && m2.id === cfg.id && m3.theme === 'lab', [m1.id, m2.id, m3.id]);
+  const a = Object.assign({}, A['chem-drum']); delete a.glb;
+  check('packed asset metadata passes its own checks', Object.values(A).every(x => { const y = Object.assign({}, x); delete y.glb; return K.validateAsset(y).ok; }));
+  check('an asset over the phone\'s budgets is refused', !K.validateAsset(Object.assign({}, a, { stats: Object.assign({}, a.stats, { tris: 40000, textures: [[4096, 4096]] }) })).ok);
+  check('an animation the model doesn\'t have is refused', /no animation/.test(K.validateAsset(Object.assign({}, a, { anim: { clip: 'Dance' } })).errors.join()));
+}
+
+// ---------- 2. the import tools ----------
+{
+  const { measure } = await import(pathToFileURL(path.join(ROOT, 'tools/arena-kit/import.mjs')).href);
+  const { readGLB, stats } = await import(pathToFileURL(path.join(ROOT, 'tools/arena-kit/glb.mjs')).href);
+  const dir = path.join(ROOT, 'arena-assets/props'), bad = [];
+  for (const j of fs.readdirSync(dir).filter(f => f.endsWith('.json'))) {
+    const meta = JSON.parse(fs.readFileSync(path.join(dir, j), 'utf8')), r = measure(path.join(dir, meta.file), meta);
+    if (JSON.stringify(r.meta.stats) !== JSON.stringify(meta.stats)) bad.push(meta.id);
+    if (!A[meta.id] || A[meta.id].glb !== fs.readFileSync(path.join(dir, meta.file)).toString('base64')) bad.push(meta.id + ' (not packed as is)');
+  }
+  check('every asset measures as its metadata says, and is packed as it is in arena-assets/', !bad.length, bad);
+  const kit = stats(...Object.values(readGLB(fs.readFileSync(path.join(dir, 'meshy-lab-kit.glb')))));
+  check('the Meshy model came in within budget: under 6000 triangles, 512 textures, one material', kit.tris <= 6000 && kit.textures.every(t => Math.max(...t) <= 512) && kit.materials === 1, kit);
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'arena-'));
+  const g = readGLB(fs.readFileSync(path.join(dir, 'chem-drum.glb')));
+  const json = Object.assign({}, g.json, { extensionsUsed: ['KHR_draco_mesh_compression'], extensionsRequired: ['KHR_draco_mesh_compression'] });
+  const jb = Buffer.from(JSON.stringify(json).padEnd(Math.ceil(JSON.stringify(json).length / 4) * 4, ' ')), bb = Buffer.from(g.bin);
+  const head = Buffer.alloc(12), c0 = Buffer.alloc(8), c1 = Buffer.alloc(8);
+  head.writeUInt32LE(0x46546c67, 0); head.writeUInt32LE(2, 4); head.writeUInt32LE(12 + 8 + jb.length + 8 + bb.length, 8);
+  c0.writeUInt32LE(jb.length, 0); c0.writeUInt32LE(0x4e4f534a, 4); c1.writeUInt32LE(bb.length, 0); c1.writeUInt32LE(0x004e4942, 4);
+  fs.writeFileSync(path.join(tmp, 'draco.glb'), Buffer.concat([head, c0, jb, c1, bb]));
+  fs.writeFileSync(path.join(tmp, 'model.gltf'), JSON.stringify(g.json));
+  fs.writeFileSync(path.join(tmp, 'model.fbx'), 'Kaydara FBX Binary');
+  const why = f => { try { measure(path.join(tmp, f), { id: 'x', fit: { axis: 'height', size: 40 } }); return 'imported'; } catch (e) { return e.message; } };
+  check('a Draco-compressed model is refused, saying how to export it', /Draco/.test(why('draco.glb')), why('draco.glb'));
+  check('a .gltf is refused, asking for a single .glb', /single binary \.glb/.test(why('model.gltf')), why('model.gltf'));
+  check('an .fbx is refused, naming what the arena takes', /\.glb models/.test(why('model.fbx')), why('model.fbx'));
+  const tall = measure(path.join(dir, 'gas-cylinders.glb'), { id: 'x', fit: { axis: 'height', size: 120 } }).meta.stats.size;
+  check('a model is scaled to its fit (height 120 → 120 units tall)', Math.abs(tall[1] - 120) < 0.01, tall);
+  const turned = measure(path.join(dir, 'gas-cylinders.glb'), { id: 'x', fit: { axis: 'height', size: 60 }, rotate: [0, 90, 0] }).meta.stats.size, flat = A['gas-cylinders'].stats.size;
+  check('...and turned before it is measured (rotate 90° about up swaps width and depth)', Math.abs(turned[0] - flat[2]) < 0.05 && Math.abs(turned[2] - flat[0]) < 0.05, [turned, flat]);
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+
+// ---------- 3. in a battle ----------
+const { chromium } = require(process.env.PLAYWRIGHT_CORE || '/Users/joshuaneely/Desktop/umigo-2.0/node_modules/playwright-core');
+const EXE = path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell');
+const browser = await chromium.launch({ executablePath: EXE, headless: true });
+const ALL = { spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1 };
+const seed = own => { if (!localStorage.getItem('labfighters')) localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', sv: 2,
+  ob: { v: 7, step: 'done', got: true, won: 5, opened: 6, chest: 0, old: false, mats: {}, copies: {}, lvl: {}, own, bp: own }, pro: { tutorial: true, tutorialPaid: true, labMax: 1, coins: 5000 } })); };
+async function open(query = '', context = null) {
+  context = context || await browser.newContext({ viewport: { width: 440, height: 956 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
+  const page = await context.newPage(), errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED|net::|GPU stall/.test(m.text())) errors.push(m.text()); });
+  await page.addInitScript(seed, ALL);
+  await page.goto(pathToFileURL(FILE).href + query);
+  await page.waitForFunction(() => window.LF && window.LF.G);
+  return { context, page, errors, E: (fn, arg) => page.evaluate(fn, arg) };
+}
+async function practice(page, E, modular) {
+  await E(() => { LF.showScr('arena'); LF.reset(3, true); LF.manual(true); LF.bot(false); });
+  await page.waitForFunction(() => LF.arena3d().on || LF.arena3d().err, null, { timeout: 60000 });
+  if (modular) await page.waitForFunction(() => LF.arenaKit().built || LF.arenaKit().err, null, { timeout: 60000 });
+}
+// the same battle, played the same way: what's left of it afterwards (everything the rules keep, none of the look)
+const BATTLE = () => {
+  LF.reset(4242); LF.manual(true); LF.bot(false);
+  const H = LF.H, G = LF.G, free = () => { G.p.slots = G.p.slots.map(() => null); G.b.slots = G.b.slots.map(() => null); };
+  free(); LF.battery('p', 150, H - 150); LF.battery('b', 260, 150); free(); LF.laser('p', 172, H - 172); LF.laser('b', 240, 175); free();
+  LF.mirror('p', 280, H - 230); LF.mirror('b', 120, 230); free(); LF.bear('p', 90, H - 120); LF.bear('b', 320, 130); free();
+  LF.hand('p', 300, H - 120); LF.hand('b', 90, 140); free(); LF.crawl('p', 200, H - 100, null); free(); LF.ball('p', 330, H - 60, 0, -1);
+  for (let i = 0; i < 12; i++) LF.step(0.5);
+  const seen = new Set(), skip = new Set(['fx', 'rings', 'texts', 'inks', 'shake', 'log', 'aux', 'myAu', 'seed']);   // (seed: each thing's own random wobble, for its look)
+  const keep = (v, d) => {
+    if (typeof v === 'number') return Math.round(v * 1e4) / 1e4;
+    if (v == null || typeof v !== 'object') return typeof v === 'function' ? undefined : v;
+    if (seen.has(v) || d > 5) return '…'; seen.add(v);
+    if (Array.isArray(v)) return v.map(x => keep(x, d + 1));
+    const o = {}; for (const k of Object.keys(v).sort()) { if (skip.has(k) || k.startsWith('_') || /^(mesh|obj|el|cv|img|pic|tex|anim|pose|draw)/.test(k)) continue; const x = keep(v[k], d + 1); if (x !== undefined) o[k] = x; }
+    return o;
+  };
+  return { H, cam: [LF.cam.mode, LF.cam.deg, LF.cam.F, LF.cam.cx, LF.cam.cy], state: JSON.stringify(keep(G, 0)) };
+};
+let painted;
+{
+  const { context, page, errors, E } = await open('?a3');
+  await practice(page, E, false);
+  const r = await E(() => ({ kit: LF.arenaKit(), on: LF.arena3d().on }));
+  check('the painted rooms stay the default: no modular arena unless it is turned on', r.on && !r.kit.want && !r.kit.built, r.kit);
+  painted = await E(BATTLE);
+  check('(the painted lab runs the test battle)', painted.state.length > 1000 && !errors.length, errors);
+  await context.close();
+}
+{
+  const { context, page, errors, E } = await open('?a3&arena=modular');
+  await practice(page, E, true);
+  const r = await E(() => { LF.step(0.3); const k = LF.arenaKit(), i = LFArena3D.room.info(); return { k: { built: k.built, on: k.on, err: k.err, id: k.id, floor: k.floor }, info: i, budget: LFArenaKit.BUDGET.calls, H: LF.H }; });
+  check('with the modular arena on, a practice battle is in the lab built from the home arena', r.k.built && r.k.on && !r.k.err && r.k.id === 'lab', r.k);
+  check('...with its props (the Meshy model among them), decals and banner, and nothing failed', r.info.stats.props === 5 && r.info.made.includes('prop:prop:meshy-lab-kit') && r.info.stats.decals === 4 && r.info.stats.banners === 1 && !r.info.errors.length, r.info);
+  check('...within its draw budget on a phone', r.info.stats.calls <= r.budget, r.info.stats);
+  check('...its playfield floor drawn once into the floor\'s picture (no per-frame upload)', Array.isArray(r.k.floor) && r.k.floor[0] > 400, r.k.floor);
+  const mine = await E(BATTLE);
+  check('the board and the camera are exactly as in the painted lab', mine.H === painted.H && JSON.stringify(mine.cam) === JSON.stringify(painted.cam), [mine.H, painted.H, mine.cam, painted.cam]);
+  check('a battle played the same way ends exactly the same way in either arena', mine.state === painted.state, mine.state === painted.state ? '' : 'state differs');
+  const before = await E(() => LF.arenaKit().floorKey);
+  const s = await E(() => LF.arenaSet(Object.assign(LFArenaKit.preset('night-shift'), { floor: 'hex-epoxy' })).then(k => { LF.step(0.2); return { k: { built: k.built, id: k.id, err: k.err, floorKey: k.floorKey }, light: LFArena3D.room.info().light, H: LF.H, stats: LFArena3D.room.info().stats }; }));
+  check('another floor and lighting swap in, the floor\'s picture made again, the board unchanged', s.k.built && !s.k.err && s.k.id === 'night-shift' && s.k.floorKey !== before && /hex-epoxy/.test(s.k.floorKey) && s.H === painted.H, s);
+  check('...the night lighting set (dimmer key light, no window patches)', s.light.sun < 2 && s.light.sunK === 0, s.light);
+  check('...and its animated beacons turning', s.stats.animated === 2, s.stats);
+  const bad = await E(() => LF.arenaSet({ theme: 'lab', props: [{ asset: 'chem-drum', at: [200, 300], from: 'far' }, { asset: 'gas-cylinders', slot: 'side-l1' }] }).then(k => ({ built: k.built, err: k.err, props: LFArena3D.room.info().stats.props })));
+  check('a config with a prop on the playfield builds without it, saying why', bad.built && /stands on the playfield/.test(bad.err) && bad.props === 1, bad);
+  // the same arena, saved as this device's home: back after a reload
+  await E(() => { LFArenaKit.setHome(Object.assign(LFArenaKit.preset('night-shift'), { name: 'Josh lab', id: 'josh-lab', lighting: { preset: 'toxic-alert' } })); });
+  await page.reload(); await page.waitForFunction(() => window.LF && window.LF.G);
+  await practice(page, E, true);
+  const h = await E(() => ({ id: LF.arenaKit().id, preset: LF.arenaKit().cfg.lighting.preset, built: LF.arenaKit().built }));
+  check('a saved home arena comes back after a reload', h.built && h.id === 'josh-lab' && h.preset === 'toxic-alert', h);
+  // ranked rooms stay the painted club
+  await E(() => LF.goHome()); await page.waitForTimeout(300);
+  await E(() => LF.prog.startRanked(LFMatchmaking.makeOpponent(LFProgress.findRequest())));
+  await page.waitForFunction(() => LF.room === 'club' && LF.arenaPic, null, { timeout: 10000 }).catch(() => null);
+  const club = await E(() => ({ room: LF.room, on: LF.arenaKit().on, shown: LFArena3D.room.on }));
+  check('in the club (ranked, duels) the modular room is put away: the painted club stays', club.room === 'club' && club.on === false && club.shown === false, club);
+  await E(() => LF.goHome()); await page.waitForTimeout(300);
+  await E(() => LF.prog.practice());
+  await page.waitForFunction(() => LF.room === 'lab' && LF.arenaKit().on, null, { timeout: 10000 }).catch(() => null);
+  const back = await E(() => ({ room: LF.room, on: LF.arenaKit().on }));
+  check('...and comes back in the lab', back.room === 'lab' && back.on === true, back);
+  await E(() => LF.arenaOff());
+  const off = await E(() => { LF.step(0.3); return { on: LF.arenaKit().on, room: LFArena3D.room.on }; });
+  check('turned off, the painted lab is back', !off.on && !off.room, off);
+  check('no errors on the page', !errors.length, errors);
+  await context.close();
+}
+await browser.close();
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

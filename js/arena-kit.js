@@ -1,0 +1,454 @@
+// The modular arena kit: what an arena is made of, as data. An arena is no longer one painted picture but a config that names
+// its parts (floor, the playfield's edge, railings, walls, the floor outside, lighting, props, decals, banners, sounds), each
+// one picked from the catalogue below or from the imported assets (js/arena-assets.js). A theme is only a preset config: any
+// part can be swapped for one from another theme, and every part follows the same rules (units, palette, lighting), so they
+// mix without clashing.
+//
+// Nothing here draws. The 3D arena (tools/arena3d/room.mjs, inside js/arena3d.js) builds the scene from a config this file has
+// checked; the developer editor (arena-editor/) edits configs; the game keeps the player's home arena. So it runs in Node too
+// (the tests, and later a server that stores each player's arena with their account).
+//
+// World units are the board's own: x across the playfield (0 to W = 400), y down it toward your end (0 at the far end, H at
+// yours; H depends on the screen, between W / 0.75 and W / 0.4), z up. One unit is one centimetre (a 4 m wide playfield).
+// Because H changes with the screen, anything placed in the room says which end it is measured from: from: 'far' (y = 0 at the
+// far end, negative beyond it), 'near' (y = 0 at your end, positive beyond it) or 'mid' (y = 0 on the middle line).
+//
+// The cosmetic config is kept apart from the game itself: the board, its rules and every coordinate the game uses are the same
+// in every arena, and the camera is locked (js/camera.js, 15° off straight down). The checks here keep it that way: nothing may
+// stand on the playfield, nothing may hide part of it from the camera, lighting stays within a range where every card reads.
+//
+//   LFArenaKit.validate(cfg, {assets})   {ok, errors: [..], warnings: [..], config: the cleaned config}
+//   LFArenaKit.resolve(cfg, {assets})    the config with its theme's defaults filled in: what room.mjs builds
+//   LFArenaKit.at(p, H)                  a placement's board position [x, y, z] for a board H long
+//   LFArenaKit.occludes(box, opts)       whether a box in the room hides any of the playfield from the battle camera
+//   LFArenaKit.home() / setHome(cfg)     the player's own arena; library(), save(cfg), remove(id): the editor's saved arenas
+//   LFArenaKit.forMatch({...})           which arena a battle is fought in: the host's
+(function () {
+  const G = typeof globalThis !== 'undefined' ? globalThis : window;
+  const FORMAT = 'lf-arena', VERSION = 1, ASSET_FORMAT = 'lf-arena-asset';
+  const W = 400, H_MIN = W / 0.75, H_MAX = W / 0.4;
+
+  // ---------------------------------------------------------------- the world: what every part is built against
+  const WORLD = {
+    W, H_MIN, H_MAX, unit: 'cm', up: '+z (board) = +Y (glTF, three.js)',
+    curb: {side: 12, far: 12, near: 12, h: 5, hNear: 1.5},   // the playfield's edge: a steel lip round the board, low at your end (your robot's platform reaches over it)
+    keepOut: 2,                // board units round the playfield nothing may stand in
+    nearCap: 40,               // the tallest anything may stand within 60 units beyond your end (the camera looks almost straight down there)
+    benchY: -175, benchZ: 34,  // the lab bench along the back wall (the far zone's props sit on it), and the back wall itself
+    wallY: -205,
+    // the battle camera (js/camera.js): what the checks here look through; a phone the size of the reference one (iPhone 17 Pro Max).
+    // top/pad: the room index.html's fit leaves above the far end and below your end on it (under the foe's bar; above your cards),
+    // so the board comes out as long as in a battle there (827 units); hud: the bars over the view at the top and bottom, in its pixels
+    camera: {deg: 15, dist: 2, fill: 0.98, far: [-6, 68], phone: [440, 956], top: 30, pad: 79.6, hud: [38, 74]},
+    // where the game's own things stand outside the playfield: the DJ booth and his speakers (index.html: DJ, dj3d)
+    reserved: [{id: 'dj-booth', x: [250, 345], y: [-95, -20], from: 'far'}, {id: 'speakers', x: [20, 115], y: [-105, -55], from: 'far'}]
+  };
+
+  // ---------------------------------------------------------------- budgets: a phone browser draws all this every frame
+  const BUDGET = {
+    props: 14, decals: 18, banners: 6, animated: 8,
+    tris: 90000, calls: 48,                         // the whole room (room.mjs counts them as it builds)
+    asset: {tris: 12000, trisWarn: 6000, tex: 1024, texWarn: 512, bytes: 600000, bytesWarn: 300000, materials: 4, bones: 64}
+  };
+  // rendering quality (a device setting, never part of an arena): what the room may cost
+  const QUALITY = {
+    low: {shadows: false, glows: false, anim: false, tex: 512, maxProps: 6, pools: false, normals: false},
+    medium: {shadows: true, glows: true, anim: true, tex: 1024, maxProps: 10, pools: true, normals: true},
+    high: {shadows: true, glows: true, anim: true, tex: 1024, maxProps: BUDGET.props, pools: true, normals: true}
+  };
+
+  // ---------------------------------------------------------------- the catalogue
+  // Every part is data: room.mjs knows how to build each kind (tex.gen: how its picture is drawn; a railing's style...), so a new
+  // floor, railing colour or lighting mood is a new entry here, not new rendering code. Colours are sRGB hex. A part's theme
+  // only says where it came from: any part goes with any other.
+  // A floor's picture repeats every `rep` board units, lined up with the playfield's middle line (seams fall on it).
+  const FLOORS = {
+    'lab-tile': {name: 'Lab Tile', theme: 'lab', rough: 0.66, metal: 0.04,
+      tex: {gen: 'tiles', rep: 100, base: '#c5c2cd', tint: '#bcb8c5', joint: '#d3cfd9', seam: '#76717f', bolt: '#847f8d', grain: 0.05}},
+    'tread-steel': {name: 'Tread Steel', theme: 'night-shift', rough: 0.42, metal: 0.55,
+      tex: {gen: 'tread', rep: 100, base: '#a3acb7', tint: '#8f99a6', joint: '#6f7884', seam: '#5b636e', bolt: '#c9d0d8', grain: 0.06}},
+    'hex-epoxy': {name: 'Hex Epoxy', theme: 'toxic', rough: 0.3, metal: 0.02,
+      tex: {gen: 'hex', rep: 100, base: '#dfe8e6', tint: '#cfdcd9', joint: '#9fb6b2', seam: '#7f9894', bolt: '#7f9894', grain: 0.04}}
+  };
+  // the floor outside the playfield (the deck the railings, the bench and the props stand on)
+  const DECKS = {
+    'lab-deck': {name: 'Lab Deck', theme: 'lab', rough: 0.7, metal: 0.02, tex: {gen: 'panels', rep: 160, base: '#a6afbc', tint: '#9ea7b5', joint: '#8a93a1', seam: '#77808d', grain: 0.04}},
+    'dark-deck': {name: 'Dark Deck', theme: 'night-shift', rough: 0.55, metal: 0.3, tex: {gen: 'panels', rep: 160, base: '#3a4250', tint: '#333b48', joint: '#262c36', seam: '#1e232b', grain: 0.05}}
+  };
+  // the playfield's edge: a steel lip all round it (WORLD.curb: its size). lamps: the lights let into its top
+  const CURBS = {
+    'steel-curb': {name: 'Steel Curb', theme: 'lab', col: '#7a8592', rough: 0.38, metal: 0.75, top: '#5f6975'},
+    'black-steel': {name: 'Black Steel', theme: 'night-shift', col: '#2c323b', rough: 0.32, metal: 0.8, top: '#1f242b'}
+  };
+  // railings round the playfield, on the curb: glass panels between posts, or metal bars. accent: the lamps along the sides;
+  // strip: the light strips at each end
+  const RAILINGS = {
+    'glass-rail': {name: 'Glass Rail', theme: 'lab', style: 'glass', h: 30, post: '#4b5560', glass: '#bfe6ff', glassA: 0.22, spacing: 110, accent: '#ffa630', strip: '#cdeeff'},
+    'bar-rail': {name: 'Safety Bars', theme: 'night-shift', style: 'bars', h: 26, post: '#d8a92a', glass: '#000000', glassA: 0, spacing: 90, accent: '#36e0ff', strip: '#36e0ff'},
+    'none': {name: 'No Railing', theme: null, style: 'none', h: 0, spacing: 100, accent: '#ffa630', strip: '#cdeeff'}
+  };
+  // the room round it all: the back wall beyond the far end (with the lab bench in front of it) and the walls at the sides
+  const WALLS = {
+    'lab-panels': {name: 'Lab Panels', theme: 'lab', col: '#e4e8ec', seam: '#c3cad2', trim: '#8d98a4', bench: '#f2f4f6', benchTop: '#59636e', h: 150},
+    'dark-panels': {name: 'Dark Panels', theme: 'night-shift', col: '#2b3240', seam: '#1d222c', trim: '#36e0ff', bench: '#363e4c', benchTop: '#1b2028', h: 150},
+    'none': {name: 'Open Room', theme: null, col: null, h: 0}
+  };
+  // lighting moods. key: the one light that casts shadows (pos: [x across, a share of the board's length down, z up], like the
+  // painted arenas' lamp), hemi: the sky and ground fill, env: how much the room's reflections show, exposure: the camera's,
+  // sun: the sunny patches a window lets onto the floor (mask: how they are drawn; k: how much brighter they are), void: the colour
+  // past the end of the room, glow: how bright the lamps' glow is, pools: the light they throw on the floor, accent: the lamps'
+  // colour if the mood sets its own (else the railing's)
+  const LIGHTING = {
+    'lab-day': {name: 'Lab Day', theme: 'lab', key: {col: '#fff6ea', k: 2.3, pos: [-200, 0.38, 650]}, hemi: {sky: '#f2f7ff', ground: '#8a8078', k: 0.72},
+      env: 0.85, exposure: 1.1, sun: {mask: 'window-left', k: 0.7}, void: '#cfd6de', glow: 0.4, pools: 0.12},
+    'night-shift': {name: 'Night Shift', theme: 'night-shift', key: {col: '#c3d2ff', k: 1.75, pos: [300, 0.22, 760]}, hemi: {sky: '#93a8ff', ground: '#3a3150', k: 0.56},
+      env: 0.55, exposure: 1.04, sun: null, void: '#0b1020', glow: 1.25, pools: 0.6, accent: null},
+    'toxic-alert': {name: 'Toxic Alert', theme: 'toxic', key: {col: '#e9ffd8', k: 2.0, pos: [180, 0.1, 720]}, hemi: {sky: '#d8ffd0', ground: '#3d4a2c', k: 0.62},
+      env: 0.7, exposure: 1.06, sun: null, void: '#101a10', glow: 1.0, pools: 0.6, accent: '#7dff3a'}
+  };
+  // what lies on the playfield's floor as part of its picture: the stripes at each end, the middle line, the drains
+  const MARKINGS = {
+    'lab-hazard': {name: 'Hazard Stripes', theme: 'lab', ends: 'hazard', endCol: '#f5a623', center: 'dashed', centerCol: '#fff3e0', drains: [[0.17, 0.22], [0.83, 0.78]]},
+    'clean': {name: 'Clean Floor', theme: null, ends: 'line', endCol: '#7a8592', center: 'line', centerCol: '#ffffff', drains: []},
+    'neon-lines': {name: 'Neon Lines', theme: 'night-shift', ends: 'hazard', endCol: '#36e0ff', center: 'dashed', centerCol: '#9ef5ff', drains: [[0.17, 0.22], [0.83, 0.78]]}
+  };
+  // decals: flat pictures on the floor (the playfield's or the deck's) or a wall. art: how room.mjs draws it (or an imported
+  // picture: kind 'decal' in js/arena-assets.js)
+  const DECALS = {
+    'splat-green': {name: 'Acid Splat', art: 'splat', col: '#7ddc1f'},
+    'splat-cyan': {name: 'Coolant Splat', art: 'splat', col: '#36d6ff'},
+    'crown-purple': {name: 'Crown Tag', art: 'crown', col: '#8a4dff'},
+    'slashes-purple': {name: 'Slash Tag', art: 'slashes', col: '#8a4dff'},
+    'arrow-orange': {name: 'Arrow Tag', art: 'arrow', col: '#ff7a1a'},
+    'hazard-sign': {name: 'Hazard Sign', art: 'hazard', col: '#f5c518'},
+    'radiation': {name: 'Radiation Mark', art: 'trefoil', col: '#f5c518'}
+  };
+  // banners and signs: a picture on a board or a hanging cloth (art drawn by room.mjs, or an imported picture)
+  const BANNERS = {
+    'bad-chem-logo': {name: 'Bad Chemistry', art: 'logo', col: '#8a4dff', bg: '#141a24', w: 120, h: 30},
+    'lab-safety': {name: 'Safety First', art: 'text', text: 'SAFETY FIRST', col: '#141a24', bg: '#f5c518', w: 100, h: 22},
+    'no-acid': {name: 'No Acid Beyond', art: 'text', text: 'NO ACID BEYOND THIS LINE', col: '#ffffff', bg: '#c0392b', w: 140, h: 16},
+    'neon-lab': {name: 'Neon LAB', art: 'neon', text: 'LAB 1', col: '#36e0ff', bg: '#0b1020', w: 80, h: 30}
+  };
+  const AMBIENCE = {'lab-hum': {name: 'Lab Hum'}, 'night-vent': {name: 'Night Vents'}, 'none': {name: 'Silence'}};
+
+  // attachment points: named spots a prop or banner snaps to (the editor shows them). surface: what it stands on; face: the way
+  // it faces (degrees, clockwise seen from above; 0 faces your end, toward the camera; -90 faces right, across the playfield from its left side)
+  const SLOTS = {
+    'bench-l': {at: [45, WORLD.benchY, WORLD.benchZ], from: 'far', surface: 'bench', face: 0},
+    'bench-c': {at: [200, WORLD.benchY, WORLD.benchZ], from: 'far', surface: 'bench', face: 0},
+    'bench-r': {at: [355, WORLD.benchY, WORLD.benchZ], from: 'far', surface: 'bench', face: 0},
+    'deck-fc': {at: [180, -62, 0], from: 'far', surface: 'deck', face: 0},
+    'corner-fl': {at: [-26, -26, 0], from: 'far', surface: 'deck', face: -45},
+    'corner-fr': {at: [426, -26, 0], from: 'far', surface: 'deck', face: 45},
+    'side-l1': {at: [-28, 70, 0], from: 'far', surface: 'deck', face: -90},
+    'side-l2': {at: [-28, 220, 0], from: 'far', surface: 'deck', face: -90},
+    'side-r1': {at: [428, 70, 0], from: 'far', surface: 'deck', face: 90},
+    'side-r2': {at: [428, 220, 0], from: 'far', surface: 'deck', face: 90},
+    'corner-nl': {at: [-26, 30, 0], from: 'near', surface: 'deck', face: -135},
+    'corner-nr': {at: [426, 30, 0], from: 'near', surface: 'deck', face: 135},
+    // banners: on the back wall over the bench, and on the glass of the far railing (just over the far end: the most seen spot)
+    'wall-l': {at: [70, WORLD.wallY + 1, 92], from: 'far', surface: 'wall', face: 0, banner: true},
+    'wall-c': {at: [200, WORLD.wallY + 1, 92], from: 'far', surface: 'wall', face: 0, banner: true},
+    'wall-r': {at: [330, WORLD.wallY + 1, 92], from: 'far', surface: 'wall', face: 0, banner: true},
+    'rail-fl': {at: [100, -WORLD.curb.far + 1.5, 21], from: 'far', surface: 'rail', face: 0, banner: true},
+    'rail-fc': {at: [200, -WORLD.curb.far + 1.5, 21], from: 'far', surface: 'rail', face: 0, banner: true},
+    'rail-fr': {at: [300, -WORLD.curb.far + 1.5, 21], from: 'far', surface: 'rail', face: 0, banner: true}
+  };
+
+  // themes: preset configs. Leaving a part out of a config takes its theme's.
+  const THEMES = {
+    lab: {name: 'Classic Lab', floor: 'lab-tile', markings: 'lab-hazard', deck: 'lab-deck', curb: 'steel-curb', railing: {style: 'glass-rail'},
+      walls: 'lab-panels', lighting: {preset: 'lab-day'}, audio: {music: null, ambience: 'lab-hum'},
+      props: [{asset: 'bottle-rack', slot: 'bench-l'}, {asset: 'lab-console', slot: 'bench-c'}, {asset: 'chem-drum', slot: 'corner-fl'}, {asset: 'gas-cylinders', slot: 'side-r1'}, {asset: 'meshy-lab-kit', slot: 'bench-r'}],
+      decals: [{decal: 'splat-green', on: 'floor', at: [26, 40], from: 'far', size: 70, rot: 20}, {decal: 'crown-purple', on: 'floor', at: [372, 46], from: 'far', size: 64, rot: -8},
+        {decal: 'slashes-purple', on: 'floor', at: [34, -58], from: 'near', size: 66, rot: 0}, {decal: 'splat-green', on: 'floor', at: [372, -52], from: 'near', size: 76, rot: 140}],
+      banners: [{banner: 'bad-chem-logo', slot: 'wall-c'}]},
+    'night-shift': {name: 'Night Shift', floor: 'tread-steel', markings: 'neon-lines', deck: 'dark-deck', curb: 'black-steel', railing: {style: 'bar-rail'},
+      walls: 'dark-panels', lighting: {preset: 'night-shift'}, audio: {music: null, ambience: 'night-vent'},
+      props: [{asset: 'lab-console', slot: 'bench-c'}, {asset: 'meshy-lab-kit', slot: 'bench-l'}, {asset: 'chem-drum', slot: 'corner-fr'}, {asset: 'beacon-pole', slot: 'corner-fl'},
+        {asset: 'gas-cylinders', slot: 'side-l1'}, {asset: 'beacon-pole', slot: 'side-r2'}],
+      decals: [{decal: 'arrow-orange', on: 'floor', at: [40, 60], from: 'far', size: 56, rot: 180}, {decal: 'splat-cyan', on: 'floor', at: [360, -60], from: 'near', size: 70, rot: 40}],
+      banners: [{banner: 'neon-lab', slot: 'wall-c'}, {banner: 'no-acid', slot: 'rail-fc'}]}
+  };
+
+  const CATALOG = {floors: FLOORS, decks: DECKS, curbs: CURBS, railings: RAILINGS, walls: WALLS, lighting: LIGHTING, markings: MARKINGS, decals: DECALS, banners: BANNERS, ambience: AMBIENCE, slots: SLOTS, themes: THEMES};
+
+  // ---------------------------------------------------------------- helpers
+  const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const isHex = s => typeof s === 'string' && /^#[0-9a-f]{6}$/i.test(s);
+  const slug = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48);
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const FROMS = ['far', 'near', 'mid'];
+  function at(p, H) {                // a placement's board position for a board H long: [x, y, z]
+    const a = p.at || [0, 0, 0], f = p.from || 'far', y = num(a[1], 0);
+    return [num(a[0], 0), f === 'near' ? H + y : f === 'mid' ? H / 2 + y : y, num(a[2], 0)];
+  }
+  function fromBoard(x, y, z, H, from) {   // the other way: a board position as a placement measured from that end
+    return [x, from === 'near' ? y - H : from === 'mid' ? y - H / 2 : y, z];
+  }
+  const assetsOf = o => (o && o.assets) || (G.LFArenaAssets && G.LFArenaAssets.assets) || null;
+  // a prop's size at scale 1 (board units: [across, up, front to back]), from its metadata (the import tool measures it)
+  const sizeOf = meta => (meta && meta.stats && Array.isArray(meta.stats.size)) ? meta.stats.size : [30, 30, 30];
+
+  // ---------------------------------------------------------------- the camera checks
+  // The battle camera for a board H long, as the game makes it for the reference phone
+  function camFor(H) {
+    const L = G.LFCamera; if (!L) return null;
+    const c = WORLD.camera;
+    return L.tilt(W, H, c.phone[0], c.phone[1], {far: c.far, fill: c.fill, top: c.top, pad: c.pad, deg: c.deg, dist: c.dist});
+  }
+  // Does a box in the room (board units: x0..x1, y0..y1, z0..z1) hide any of the playfield? Each of its corners and the middles of
+  // its edges is followed along the camera's line of sight down to the floor: if one lands on the playfield, part of the board
+  // is behind it. Checked for the shortest and the longest board (and one between): H only changes how far the camera sits.
+  function occludes(b, o = {}) {
+    const Hs = o.H ? [o.H] : [H_MIN, (H_MIN + H_MAX) / 2, H_MAX], m = o.margin == null ? 1 : o.margin;
+    for (const H of Hs) {
+      const c = camFor(H); if (!c) return false;
+      const box = typeof b === 'function' ? b(H) : b;
+      const xs = [box.x0, (box.x0 + box.x1) / 2, box.x1], ys = [box.y0, (box.y0 + box.y1) / 2, box.y1], zs = [box.z0, box.z1];
+      for (const x of xs) for (const y of ys) for (const z of zs) {
+        if (z <= 0.6) continue;     // (lying on the floor hides nothing)
+        const s = c.project(x, y, z), f = c.unproject(s.x, s.y);
+        if (f.x > m && f.x < W - m && f.y > m && f.y < H - m) return {H: Math.round(H), at: [Math.round(x), Math.round(y), Math.round(z)], lands: [Math.round(f.x), Math.round(f.y)]};
+      }
+    }
+    return false;
+  }
+  // a prop's box in the room for a board H long: its footprint turned by its yaw (the box round it), its height
+  function propBox(p, meta, H) {
+    const [sx, sy, sz] = sizeOf(meta), s = num(p.scale, 1), q = at(p, H), a = num(p.yaw, 0) * Math.PI / 180;
+    const hw = (Math.abs(Math.cos(a)) * sx + Math.abs(Math.sin(a)) * sz) * s / 2, hd = (Math.abs(Math.sin(a)) * sx + Math.abs(Math.cos(a)) * sz) * s / 2;
+    return {x0: q[0] - hw, x1: q[0] + hw, y0: q[1] - hd, y1: q[1] + hd, z0: q[2], z1: q[2] + sy * s};
+  }
+  const overlaps = (b, x0, x1, y0, y1) => b.x1 > x0 && b.x0 < x1 && b.y1 > y0 && b.y0 < y1;
+
+  // ---------------------------------------------------------------- checking a config
+  // Every arena that is built, saved or sent goes through here: unknown parts are dropped (with an error saying which), numbers
+  // are kept within their range, and anything that would get in the way of the game is refused. ok is false only for errors;
+  // warnings are things it fixed or that may look wrong.
+  function validate(cfg, o = {}) {
+    const errors = [], warnings = [], A = assetsOf(o);
+    const out = {format: FORMAT, v: VERSION};
+    if (!cfg || typeof cfg !== 'object') return {ok: false, errors: ['an arena config must be an object'], warnings, config: null};
+    if (cfg.format && cfg.format !== FORMAT) errors.push(`format: "${cfg.format}" is not "${FORMAT}"`);
+    if (cfg.v && cfg.v > VERSION) warnings.push(`v: made by a newer version (${cfg.v}); parts this one doesn't know are dropped`);
+    out.id = slug(cfg.id || cfg.name || 'arena') || 'arena';
+    out.name = String(cfg.name || 'Untitled arena').slice(0, 40);
+    out.theme = THEMES[cfg.theme] ? cfg.theme : 'lab';
+    if (cfg.theme && !THEMES[cfg.theme]) warnings.push(`theme: no theme "${cfg.theme}"; using "lab"`);
+    const T = THEMES[out.theme];
+    const pick = (key, table, label) => {   // a part by id, or its theme's
+      const v = cfg[key] == null ? T[key] : cfg[key];
+      if (table[v]) return v;
+      errors.push(`${label || key}: no such part "${v}" (one of: ${Object.keys(table).join(', ')})`);
+      return T[key];
+    };
+    out.floor = pick('floor', FLOORS);
+    out.markings = pick('markings', MARKINGS);
+    out.deck = pick('deck', DECKS);
+    out.curb = pick('curb', CURBS);
+    out.walls = pick('walls', WALLS);
+    { // the railing: a style, and the lamps' colour along the sides
+      const r = Object.assign({}, T.railing, typeof cfg.railing === 'string' ? {style: cfg.railing} : cfg.railing || {});
+      if (!RAILINGS[r.style]) { errors.push(`railing.style: no such railing "${r.style}"`); r.style = T.railing.style; }
+      out.railing = {style: r.style};
+      if (r.accent != null) { if (isHex(r.accent)) out.railing.accent = r.accent.toLowerCase(); else warnings.push(`railing.accent: "${r.accent}" is not a #rrggbb colour; dropped`); }
+    }
+    { // lighting: a mood, and a few trims kept within the range where every card still reads
+      const l = Object.assign({}, T.lighting, typeof cfg.lighting === 'string' ? {preset: cfg.lighting} : cfg.lighting || {});
+      if (!LIGHTING[l.preset]) { errors.push(`lighting.preset: no such lighting "${l.preset}"`); l.preset = T.lighting.preset; }
+      out.lighting = {preset: l.preset};
+      if (l.k != null) { const k = clamp(num(l.k, 1), 0.85, 1.15); if (k !== l.k) warnings.push(`lighting.k: kept to ${k} (0.85-1.15, so the cards stay easy to see)`); out.lighting.k = k; }
+      if (l.tint != null) { if (isHex(l.tint)) out.lighting.tint = l.tint.toLowerCase(); else warnings.push('lighting.tint: not a #rrggbb colour; dropped'); }
+      if (l.accent != null) { if (isHex(l.accent)) out.lighting.accent = l.accent.toLowerCase(); else warnings.push('lighting.accent: not a #rrggbb colour; dropped'); }
+    }
+    { // sounds: what the arena plays (cosmetic: the match's own music is still the DJ's)
+      const a = Object.assign({}, T.audio, cfg.audio || {});
+      out.audio = {music: typeof a.music === 'string' ? a.music.slice(0, 40) : null, ambience: AMBIENCE[a.ambience] ? a.ambience : 'none'};
+      if (a.ambience && !AMBIENCE[a.ambience]) warnings.push(`audio.ambience: no ambience "${a.ambience}"`);
+    }
+    const place = (p, label) => {      // a placement: a slot, or a position measured from one end
+      const q = {};
+      if (p.id != null && slug(p.id)) q.id = slug(p.id);   // (the editor's handle on it)
+      if (p.slot != null) {
+        if (!SLOTS[p.slot]) { errors.push(`${label}.slot: no slot "${p.slot}"`); return null; }
+        q.slot = p.slot;
+      } else {
+        if (!Array.isArray(p.at) || p.at.length < 2 || p.at.slice(0, 3).some(v => typeof v !== 'number' || !isFinite(v))) { errors.push(`${label}.at: needs [x, y] or [x, y, z] in board units`); return null; }
+        q.at = [+p.at[0].toFixed(2), +p.at[1].toFixed(2), +num(p.at[2], 0).toFixed(2)];
+        q.from = FROMS.includes(p.from) ? p.from : 'far';
+        if (p.from && !FROMS.includes(p.from)) warnings.push(`${label}.from: "${p.from}" is not far, near or mid; measured from the far end`);
+        if (Math.abs(q.at[0] - W / 2) > 900 || Math.abs(q.at[1]) > 1200 || q.at[2] < -5 || q.at[2] > 400) { errors.push(`${label}.at: ${JSON.stringify(q.at)} is far outside the room`); return null; }
+      }
+      return q;
+    };
+    const slotted = p => p.slot ? Object.assign({at: SLOTS[p.slot].at.slice(), from: SLOTS[p.slot].from, yaw: SLOTS[p.slot].face}, p) : p;
+    // props: imported assets standing in the room, never on the playfield or in front of it
+    const props = Array.isArray(cfg.props) ? cfg.props : (cfg.props == null ? T.props : []);
+    if (cfg.props != null && !Array.isArray(cfg.props)) errors.push('props: must be a list');
+    out.props = [];
+    props.forEach((p, i) => {
+      const L = `props[${i}]`;
+      if (!p || typeof p !== 'object') { errors.push(`${L}: must be an object`); return; }
+      if (out.props.length >= BUDGET.props) { errors.push(`${L}: an arena holds at most ${BUDGET.props} props`); return; }
+      const meta = A ? A[p.asset] : null;
+      if (typeof p.asset !== 'string' || !p.asset) { errors.push(`${L}.asset: names no asset`); return; }
+      if (A && !meta) { errors.push(`${L}.asset: no asset "${p.asset}" in the catalogue (import it: node tools/arena-kit/import.mjs)`); return; }
+      if (meta && meta.kind !== 'prop') { errors.push(`${L}.asset: "${p.asset}" is a ${meta.kind}, not a prop`); return; }
+      const q = place(p, L); if (!q) return;
+      q.asset = p.asset;
+      if (p.yaw != null) q.yaw = +(((num(p.yaw, 0) % 360) + 540) % 360 - 180).toFixed(1);
+      if (p.scale != null) { const s = clamp(num(p.scale, 1), 0.25, 4); if (s !== p.scale) warnings.push(`${L}.scale: kept to ${s} (0.25-4)`); q.scale = s; }
+      if (p.anim != null) q.anim = !!p.anim;
+      // gameplay: nothing on the playfield, nothing tall right behind your end, nothing that hides any of the board
+      const sp = slotted(q), bx = H => propBox(sp, meta, H), k = WORLD.keepOut;
+      const on = [H_MIN, H_MAX].some(H => overlaps(bx(H), -k, W + k, -k, H + k));
+      if (on) { errors.push(`${L}: "${p.asset}" stands on the playfield; props go outside it`); return; }
+      const near = [H_MIN, H_MAX].some(H => { const b = bx(H); return b.y1 > H && b.y0 < H + 60 && b.z1 > WORLD.nearCap; });
+      if (near) { errors.push(`${L}: "${p.asset}" is taller than ${WORLD.nearCap} within 60 units behind your end`); return; }
+      const hides = occludes(bx);
+      if (hides) { errors.push(`${L}: "${p.asset}" would hide part of the playfield from the camera (board ${hides.H} long: its point ${JSON.stringify(hides.at)} covers ${JSON.stringify(hides.lands)})`); return; }
+      for (const r of WORLD.reserved) if ([H_MIN, H_MAX].some(H => { const b = bx(H), y0 = at({at: [0, r.y[0]], from: r.from}, H)[1], y1 = at({at: [0, r.y[1]], from: r.from}, H)[1]; return overlaps(b, r.x[0], r.x[1], y0, y1); }))
+        warnings.push(`${L}: "${p.asset}" stands where the game puts its ${r.id}`);
+      out.props.push(q);
+    });
+    if (out.props.filter(p => p.anim !== false && A && A[p.asset] && A[p.asset].anim).length > BUDGET.animated) warnings.push(`props: more than ${BUDGET.animated} animated; the rest stand still`);
+    // decals: on the floor (the playfield's or the deck's) or the back wall
+    const decals = Array.isArray(cfg.decals) ? cfg.decals : (cfg.decals == null ? T.decals : []);
+    out.decals = [];
+    decals.forEach((d, i) => {
+      const L = `decals[${i}]`;
+      if (!d || typeof d !== 'object') { errors.push(`${L}: must be an object`); return; }
+      if (out.decals.length >= BUDGET.decals) { errors.push(`${L}: an arena holds at most ${BUDGET.decals} decals`); return; }
+      const img = A && A[d.decal] && A[d.decal].kind === 'decal';
+      if (!DECALS[d.decal] && !img) { errors.push(`${L}.decal: no decal "${d.decal}"`); return; }
+      const q = place(d, L); if (!q) return;
+      q.decal = d.decal;
+      q.on = ['floor', 'deck', 'wall'].includes(d.on) ? d.on : 'floor';
+      q.size = clamp(num(d.size, 60), 10, 220);
+      q.rot = +num(d.rot, 0).toFixed(1);
+      // on the playfield they stay faint enough that nothing drawn over them gets lost
+      q.opacity = clamp(num(d.opacity, 0.85), 0.1, q.on === 'floor' ? 0.85 : 1);
+      if (q.on === 'floor' && d.opacity > 0.85) warnings.push(`${L}.opacity: kept to 0.85 on the playfield`);
+      out.decals.push(q);
+    });
+    // banners: on a banner slot or anywhere on the walls
+    const banners = Array.isArray(cfg.banners) ? cfg.banners : (cfg.banners == null ? T.banners : []);
+    out.banners = [];
+    banners.forEach((b, i) => {
+      const L = `banners[${i}]`;
+      if (!b || typeof b !== 'object') { errors.push(`${L}: must be an object`); return; }
+      if (out.banners.length >= BUDGET.banners) { errors.push(`${L}: an arena holds at most ${BUDGET.banners} banners`); return; }
+      const img = A && A[b.banner] && A[b.banner].kind === 'banner';
+      if (!BANNERS[b.banner] && !img) { errors.push(`${L}.banner: no banner "${b.banner}"`); return; }
+      if (b.slot && SLOTS[b.slot] && !SLOTS[b.slot].banner) { errors.push(`${L}.slot: "${b.slot}" is not a banner slot`); return; }
+      const q = place(b, L); if (!q) return;
+      q.banner = b.banner;
+      if (b.scale != null) q.scale = clamp(num(b.scale, 1), 0.5, 2);
+      if (b.yaw != null) q.yaw = +num(b.yaw, 0).toFixed(1);
+      out.banners.push(q);
+    });
+    return {ok: errors.length === 0, errors, warnings, config: out};
+  }
+
+  // The config with every part spelled out (the catalogue's entries themselves, with any trims applied): what room.mjs builds.
+  // Slots become positions. Assets the catalogue doesn't have are left out (validate says so).
+  function resolve(cfg, o = {}) {
+    const v = validate(cfg, o), c = v.config || validate({}, o).config, A = assetsOf(o) || {};
+    const rail = Object.assign({id: c.railing.style}, RAILINGS[c.railing.style]);
+    const L = LIGHTING[c.lighting.preset], k = c.lighting.k || 1;
+    const light = clone(L); light.id = c.lighting.preset;
+    light.key.k = clamp(L.key.k * k, 1.4, 3.2); light.hemi.k = clamp(L.hemi.k * k, 0.45, 1.2);   // never too dark to read the cards
+    if (c.lighting.tint) light.tint = c.lighting.tint;
+    light.accent = c.lighting.accent || L.accent || c.railing.accent || rail.accent;
+    if (c.railing.accent) rail.accent = c.railing.accent;
+    const slotted = p => p.slot ? Object.assign({at: SLOTS[p.slot].at.slice(), from: SLOTS[p.slot].from, yaw: SLOTS[p.slot].face}, p) : p;
+    return {
+      id: c.id, name: c.name, theme: c.theme, key: JSON.stringify(c),
+      floor: Object.assign({id: c.floor}, FLOORS[c.floor]), markings: Object.assign({id: c.markings}, MARKINGS[c.markings]),
+      deck: Object.assign({id: c.deck}, DECKS[c.deck]), curb: Object.assign({id: c.curb}, CURBS[c.curb]), railing: rail,
+      walls: Object.assign({id: c.walls}, WALLS[c.walls]), lighting: light, audio: c.audio,
+      props: c.props.filter(p => A[p.asset]).map(slotted).map(p => Object.assign({meta: A[p.asset]}, p)),
+      decals: c.decals.map(slotted).map(d => Object.assign({art: DECALS[d.decal] || {name: d.decal, art: 'image', img: A[d.decal] && A[d.decal].img}}, d)),
+      banners: c.banners.map(slotted).map(b => Object.assign({art: BANNERS[b.banner] || Object.assign({art: 'image', w: 100, h: 30}, A[b.banner] || {})}, b)),
+      errors: v.errors, warnings: v.warnings
+    };
+  }
+
+  // ---------------------------------------------------------------- imported assets: their metadata (written by tools/arena-kit/import.mjs)
+  const KINDS = ['prop', 'decal', 'banner'];
+  function validateAsset(m) {
+    const errors = [], warnings = [], B = BUDGET.asset;
+    if (!m || typeof m !== 'object') return {ok: false, errors: ['asset metadata must be an object'], warnings};
+    if (m.format !== ASSET_FORMAT) errors.push(`format: must be "${ASSET_FORMAT}"`);
+    if (!m.id || slug(m.id) !== m.id) errors.push(`id: "${m.id}" must be lower-case letters, digits and dashes`);
+    if (!KINDS.includes(m.kind)) errors.push(`kind: one of ${KINDS.join(', ')}`);
+    if (!m.name) warnings.push('name: none (the id is shown instead)');
+    if (m.kind === 'prop') {
+      if (!m.file || !/\.(glb|gltf)$/i.test(m.file)) errors.push('file: a prop is a .glb (or .gltf) model');
+      const f = m.fit || {};
+      if (!['height', 'width', 'depth', 'max'].includes(f.axis)) errors.push('fit.axis: height, width, depth or max');
+      if (!(f.size > 0 && f.size <= 400)) errors.push('fit.size: the size it is scaled to along fit.axis, in board units (1-400; 1 unit = 1 cm)');
+      if (m.rotate && (!Array.isArray(m.rotate) || m.rotate.length !== 3)) errors.push('rotate: [x, y, z] degrees');
+      if (m.pivot && !['bottom-center', 'center', 'origin'].includes(m.pivot)) errors.push('pivot: bottom-center, center or origin');
+      const s = m.stats || {};
+      if (s.tris > B.tris) errors.push(`stats.tris: ${s.tris} triangles is over the ${B.tris} a prop may have on a phone`);
+      else if (s.tris > B.trisWarn) warnings.push(`stats.tris: ${s.tris} triangles (keep props under ${B.trisWarn})`);
+      if (s.bytes > B.bytes) errors.push(`stats.bytes: ${(s.bytes / 1024) | 0} KB is over ${(B.bytes / 1024) | 0} KB`);
+      else if (s.bytes > B.bytesWarn) warnings.push(`stats.bytes: ${(s.bytes / 1024) | 0} KB (aim for under ${(B.bytesWarn / 1024) | 0} KB)`);
+      for (const t of s.textures || []) {
+        if (Math.max(t[0], t[1]) > B.tex) errors.push(`stats.textures: a ${t[0]}x${t[1]} texture is over ${B.tex}x${B.tex}`);
+        else if (Math.max(t[0], t[1]) > B.texWarn) warnings.push(`stats.textures: ${t[0]}x${t[1]} (512 is plenty for a prop this size on a phone)`);
+      }
+      if (s.materials > B.materials) warnings.push(`stats.materials: ${s.materials} materials, each another draw (aim for ${B.materials} or fewer)`);
+      if (m.anim && m.anim.clip && !(s.clips || []).includes(m.anim.clip)) errors.push(`anim.clip: the model has no animation "${m.anim.clip}" (it has: ${(s.clips || []).join(', ') || 'none'})`);
+      if (m.anim && m.anim.type && !['spin', 'bob', 'pulse', 'blink'].includes(m.anim.type)) errors.push('anim.type: spin, bob, pulse or blink');
+    } else if (!m.img || !/^data:image\/(png|webp|jpeg);base64,/.test(m.img)) {
+      if (!m.file || !/\.(png|webp|jpe?g)$/i.test(m.file)) errors.push(`file: a ${m.kind} is a .png, .webp or .jpg picture`);
+    }
+    return {ok: errors.length === 0, errors, warnings};
+  }
+
+  // ---------------------------------------------------------------- where arenas are kept
+  // On this device for now: the player's home arena and the editor's library. A config is plain JSON, so storing it with the
+  // player's account later is a matter of sending it (after validate) and keeping it with the rest of their save.
+  const KEYS = {home: 'lf.arena.home', lib: 'lf.arena.lib', on: 'lf.arena.modular', quality: 'lf.arena.quality'};
+  const store = () => { try { return G.localStorage || null; } catch (e) { return null; } };
+  const read = (k, d) => { try { const s = store(); const v = s && s.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
+  const write = (k, v) => { try { const s = store(); if (s) { v == null ? s.removeItem(k) : s.setItem(k, JSON.stringify(v)); } return true; } catch (e) { return false; } };
+  const preset = name => Object.assign({format: FORMAT, v: VERSION, id: slug(name), name: THEMES[name].name, theme: name});
+  function home() { const h = read(KEYS.home, null), v = h && validate(h); return v && v.config ? v.config : validate(preset('lab')).config; }
+  function setHome(cfg) { const v = validate(cfg); if (v.config) write(KEYS.home, v.config); return v; }
+  function library() { const L = read(KEYS.lib, []); return Array.isArray(L) ? L.filter(c => c && c.id) : []; }
+  function save(cfg) { const v = validate(cfg); if (!v.config) return v; const L = library().filter(c => c.id !== v.config.id); L.unshift(v.config); write(KEYS.lib, L.slice(0, 40)); return v; }
+  function remove(id) { write(KEYS.lib, library().filter(c => c.id !== id)); }
+  function duplicate(cfg, name) { const c = clone(cfg); c.name = name || (cfg.name + ' copy'); c.id = slug(c.name); return c; }
+  // whether battles use the modular arena: off until it has been checked on the phone (the painted rooms stay the default).
+  // ?arena=modular / ?arena=painted in the address turns it on or off for this page; the DEV sheet keeps the choice.
+  function enabled() {
+    try { const q = (G.location && G.location.search || '').match(/[?&]arena=(\w+)/); if (q) return q[1] === 'modular' || q[1] === 'on'; } catch (e) {}
+    return read(KEYS.on, false) === true;
+  }
+  const setEnabled = on => write(KEYS.on, on ? true : null);
+  const quality = () => { const q = read(KEYS.quality, 'medium'); return QUALITY[q] ? q : 'medium'; };
+  const setQuality = q => write(KEYS.quality, QUALITY[q] ? q : null);
+
+  // ---------------------------------------------------------------- home and away
+  // Each player has a home arena; a battle is fought in its host's. The arena is cosmetic and travels beside the battle, never in
+  // it: the board, its rules and what the duel sends are the same in every arena. role: 'host' | 'guest' | null (no one else,
+  // a bot or practice: your own arena); mine: your home arena; theirs: the host's, as they sent it (checked again here, since it
+  // came from another phone; anything wrong in it falls back to the classic lab rather than failing the battle).
+  function forMatch(o = {}) {
+    const mine = o.mine || home();
+    if (o.role !== 'guest') return validate(mine, o).config;
+    const v = o.theirs && validate(o.theirs, o);
+    return v && v.ok ? v.config : validate(preset('lab'), o).config;
+  }
+
+  const API = {FORMAT, VERSION, ASSET_FORMAT, WORLD, BUDGET, QUALITY, CATALOG, THEMES, SLOTS, KINDS,
+    validate, resolve, validateAsset, at, fromBoard, occludes, propBox, sizeOf, camFor, slug, preset,
+    home, setHome, library, save, remove, duplicate, enabled, setEnabled, quality, setQuality, forMatch, KEYS};
+  G.LFArenaKit = API;
+})();

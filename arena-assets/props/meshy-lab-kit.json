@@ -1,0 +1,56 @@
+{
+  "format": "lf-arena-asset",
+  "id": "meshy-lab-kit",
+  "kind": "prop",
+  "name": "Lab kit",
+  "file": "meshy-lab-kit.glb",
+  "source": "Meshy: source_assets/toolbox/futuristic_lab_kit.blend, shrunk by tools/blender/arena_prep.py --tris 5000 --tex 512 --webp",
+  "tags": [
+    "lab",
+    "meshy"
+  ],
+  "slots": [
+    "bench"
+  ],
+  "fit": {
+    "axis": "width",
+    "size": 44
+  },
+  "stats": {
+    "tris": 5000,
+    "verts": 5420,
+    "meshes": 1,
+    "materials": 1,
+    "textures": [
+      [
+        512,
+        512
+      ],
+      [
+        512,
+        512
+      ],
+      [
+        512,
+        512
+      ]
+    ],
+    "clips": [],
+    "bones": 0,
+    "bytes": 262740,
+    "size": [
+      44,
+      30.14,
+      18.57
+    ],
+    "scale": 23.11,
+    "native": [
+      1.9039,
+      1.3042,
+      0.8036
+    ],
+    "extensions": [
+      "EXT_texture_webp"
+    ]
+  }
+}
