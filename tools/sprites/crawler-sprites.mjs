@@ -4,7 +4,7 @@
 //   BUGPIC + BUG   the 2D arena's sheet (when 3D is off): rows away/toward (seen from behind / in front, 50° down, as the arena is seen), columns
 //                  walk0-23 (three strides, 8 frames each, looking left and right once), eat0/eat1 (head down, jaws shut/open), all without the
 //                  abdomen, then abd/abdlit (the abdomen alone, dim/glowing: drawCrawler swells it about BUG.anchors.ped)
-//   CRAWLHERO      the Lab's picture of it (the card panel's hero, sprite('crawler')): three-quarters from the front, a little swollen
+//   CRAWLHERO      the Lab's picture of it (the card panel's hero, sprite('crawler')): three-quarters from its front left, a little swollen
 // Runs headless (chrome-headless-shell, GPU on). Needs js/arena3d.js and js/arena-models.js built first. A preview dir gets the pictures as PNGs.
 import { createRequire } from 'module'; import { pathToFileURL } from 'url'; import path from 'path'; import os from 'os'; import fs from 'fs';
 const require = createRequire(import.meta.url);
@@ -29,7 +29,8 @@ await page.waitForFunction(() => LFArena3D.has('crawler'), null, { timeout: 6000
 const out = await page.evaluate(async ({ MU, PX, OVER, HERO_H }) => {
   const k = MU * PX * OVER, S = 640, span = S / k;      // px per model unit while drawing; the drawing's size
   const C = LF.CARDS.crawler, stride = C.stride / (C.look * 0.24);
-  const ANCH = { floor: [0, 0, 0], ped: [0, -10, 8], abd: [0, -46, 23], head: [0, 47, 17] };   // (acid_crawler.py: PED, SAC, HEAD)
+  const R = LFArena3D.rig ? LFArena3D.rig('crawler') : null;   // (its rig, crawler.json: where its abdomen joins the body and its middle)
+  const ANCH = { floor: [0, 0, 0], ped: R ? R.ped : [0, -24, 1], abd: R ? R.sac.c.map((v, i) => i ? v : 0) : [0, -54, 21.5], head: [0, 60, 25] };
   const frame = i => ({ walk: i / 8, stride, yaw: 0.26 * Math.sin(i / 24 * 2 * Math.PI), roll: 0.08 * Math.sin(i / 24 * 2 * Math.PI) });
   const COLS = [...Array.from({ length: 24 }, (_, i) => ['walk' + i, frame(i), 'body', 0.5, 0]),
     ['eat0', { chew: 0.05, nod: 0.35 }, 'body', 0.5, 0], ['eat1', { chew: 1, nod: 0.35 }, 'body', 0.5, 0],
@@ -47,7 +48,7 @@ const out = await page.evaluate(async ({ MU, PX, OVER, HERO_H }) => {
   for (const [v, az] of ROWS) {
     const b = { x0: 1e9, y0: 1e9, x1: -1, y1: -1 };
     for (const [n, pose, part, seam, fill] of COLS) {
-      const r = LFArena3D.portrait({ m: 'crawler', pose: Object.assign({ seed: 0 }, pose), el: 50, az, px: [S, S], span, at: [0, -6, 10], part, seam, fill });
+      const r = LFArena3D.portrait({ m: 'crawler', pose: Object.assign({ seed: 0 }, pose), el: 50, az, px: [S, S], span, at: [0, -10, 12], part, seam, fill });
       shots[v + '-' + n] = r.cv; alphaBox(r.cv, b);
       if (n === 'walk0') anchors[v] = Object.fromEntries(Object.entries(ANCH).map(([a, p]) => [a, r.where(...p)]));
     }
@@ -62,9 +63,9 @@ const out = await page.evaluate(async ({ MU, PX, OVER, HERO_H }) => {
     for (const [ci, [n]] of COLS.entries()) sg.drawImage(shrink(shots[v + '-' + n], x0, y0, W, H, fw, fh), ci * fw, ri * fh);
     meta.anchors[v] = Object.fromEntries(Object.entries(anchors[v]).map(([a, [x, y]]) => [a, [+((x - x0) / OVER).toFixed(1), +((y - y0) / OVER).toFixed(1)]]));
   }
-  // the hero: three-quarters from its front right, mid-stride, head turned to you, a little full and glowing
+  // the hero: three-quarters from its front left (as the owner's reference picture has it), mid-stride, head turned to you, its acid glowing a little
   const HS = 1100, hk = HS / 150;
-  const h = LFArena3D.portrait({ m: 'crawler', pose: { seed: 0, walk: 0.18, stride, yaw: -0.22, roll: -0.05, nod: 0.06, swell: 1.12 }, el: 26, az: 142, px: [HS, HS], span: 150, at: [0, -4, 12], seam: 0.85, fill: 0.32 });
+  const h = LFArena3D.portrait({ m: 'crawler', pose: { seed: 0, walk: 0.18, stride, yaw: 0.2, roll: 0.04, nod: 0.06, swell: 1.15 }, el: 32, az: 215, px: [HS, HS], span: 170, at: [0, -10, 14], seam: 0.8, fill: 0.1 });
   const hb = alphaBox(h.cv, { x0: 1e9, y0: 1e9, x1: -1, y1: -1 }), hp = 0.02 * HS;
   const hw = hb.x1 - hb.x0 + 1 + 2 * hp, hh = hb.y1 - hb.y0 + 1 + 2 * hp, HW = Math.round(hw * HERO_H / hh);
   const hero = shrink(h.cv, hb.x0 - hp, hb.y0 - hp, hw, hh, HW, HERO_H);
@@ -81,7 +82,7 @@ const put = (re, line, after) => {
 };
 put(/^const BUGPIC = '[^']*';$/m, `const BUGPIC = '${out.sheet}';`);
 put(/^const BUG = \{.*\};$/m, `const BUG = ${JSON.stringify(out.meta)};`);
-put(/^const CRAWLHERO = '[^']*';.*$/m, `const CRAWLHERO = '${out.hero}', CRAWLHEROWH = ${JSON.stringify(out.heroWH)};   // the crawler in the Lab (tools/sprites/crawler-sprites.mjs)`, /^const BUGPIC = '[^']*';$/m);
+put(/^const CRAWLHERO = '[^']*'.*$/m, `const CRAWLHERO = '${out.hero}', CRAWLHEROWH = ${JSON.stringify(out.heroWH)};   // the crawler in the Lab (tools/sprites/crawler-sprites.mjs)`, /^const BUGPIC = '[^']*';$/m);
 fs.writeFileSync(FILE, html);
 if (PREV) {
   fs.mkdirSync(PREV, { recursive: true });

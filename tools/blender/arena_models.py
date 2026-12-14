@@ -9,7 +9,8 @@
 #     bomb     the ball's middle at the origin, its radius 1; the fuse cap up, its smile toward +Z
 #     star     flat in the floor's plane, centred on the origin, blade tips 1 from the middle
 #     ridge    the Sunlit Stone Rampart, its foot on the floor centred on the origin, 1 long along X; its height and depth as the model has them
-#     crawler  the Acid Crawler, made by tools/blender/acid_crawler.py (not a Meshy model): in its rig's own units (game: 0.276 board
+#     crawler  the Acid Crawler, the owner's Meshy model (acid_crawler/emerald_venom_spider.blend) straightened and rigged by
+#              tools/blender/acid_crawler.py: in its rig's own units (game: 0.276 board
 #              units each), its feet on the floor under the origin, each part on a bone the game poses (crawlerPose), json: its rig
 #   and these in board units, each as big as its card's picture drew it (the picture's pixels per model unit times the game's
 #   board units per picture pixel), with a <name>.json of the points the game needs:
@@ -24,7 +25,7 @@
 # Colour: the bomb keeps its paint, baked onto the smaller mesh (512 px); the cannon, battery and mirror keep theirs, shrunk, their
 # lights glowing (an emissive map); the ridge is repainted to look like the owner's picture of it (pebbled pale pink sandstone, the full
 # model's grooves baked in: stone_paint); the others are painted per vertex as their sprites were, with ambient occlusion baked in.
-# The crawler paints itself (acid_crawler.py): its maps baked, its emissive map masks of where the acid glows as it fills.
+# The crawler keeps Meshy's paint (acid_crawler.py): its normals baked from the full model, its emissive map masks of where the acid glows as it fills.
 import bpy, bmesh, sys, os, json, math, struct
 import numpy as np
 from mathutils import Vector, Matrix
@@ -385,10 +386,11 @@ def stone_paint(srgb, ao, peb):
 
 
 # ---------------------------------------------------------------- the Acid Crawler: its rigged mesh, light, on bones
-def crawler():   # built from scratch by tools/blender/acid_crawler.py, in a Blender run of its own (it sets up its own scene and bakes its own maps)
+def crawler():   # made by tools/blender/acid_crawler.py from the Meshy model, in a Blender run of its own (it opens the model and bakes its own maps)
     import subprocess
     here = os.path.dirname(os.path.abspath(__file__))
-    subprocess.run([bpy.app.binary_path, '-b', '--factory-startup', '--python', os.path.join(here, 'acid_crawler.py'), '--', OUT], check=True)
+    subprocess.run([bpy.app.binary_path, '-b', '--factory-startup', '--python', os.path.join(here, 'acid_crawler.py'), '--', OUT,
+                    '--src', os.path.join(SRC, 'acid_crawler/emerald_venom_spider.blend')], check=True)
 
 
 # ---------------------------------------------------------------- the Meshy models in their own paint: cannon, battery, mirror

@@ -1,7 +1,8 @@
-// Headless checks for the Acid Crawler's model and how it moves (tools/blender/acid_crawler.py, crawlerPose in tools/arena3d/arena3d.mjs).
+// Headless checks for the Acid Crawler's model (the owner's Meshy model, rigged by tools/blender/acid_crawler.py) and how it moves (crawlerPose
+// in tools/arena3d/arena3d.mjs).
 // In the 3D arena, walking: each foot stays where it was put down until it lifts (no sliding), every leg reaches its foot (the claw's tip
 // on it: legs never come apart from the body), and at least three feet are on the floor at any moment (it walks on alternating tripods).
-// Filling with acid: it glows brighter the fuller it is, and its armour bands spread apart (the glowing gaps between them widen). Its
+// Filling with acid: it glows brighter the fuller it is, and its abdomen grows. Its
 // pictures (the 2D arena's sheet, the Lab's picture) are drawn from the same model and load at their stated sizes; with 3D off the 2D
 // arena draws it walking and eating without errors.
 // Chrome headless shell, no windows. Usage: node tests/crawler-model.test.mjs [path/to/index.html]   (PLAYWRIGHT_CORE=… points at playwright-core)
@@ -75,7 +76,7 @@ check('a foot on the floor stays where it was put down (no sliding)', n > 30 && 
 check('every leg reaches its foot (the claw\'s tip on it: no leg comes apart)', n > 30 && gap < 0.05, { gap: +gap.toFixed(4) });
 check('at least three feet are on the floor at every moment (alternating tripods)', n > 30 && minDown >= 3, { minDown });
 
-// filling with acid: brighter, and its armour bands spread apart
+// filling with acid: brighter, and its abdomen grows
 const full = [];
 for (const ch of [0, 0.5, 0.95]) {
   full.push(await A.E(([ch, FRESH0]) => new Promise(ok => {
@@ -83,12 +84,11 @@ for (const ch of [0, 0.5, 0.95]) {
     LF.crawl('p', 200, LF.H * 0.62); LF.step(0.3);
     const c = LF.G.crawlers[0]; c.charge = ch;
     LF.step(0.02);
-    requestAnimationFrame(() => { LF.step(0.004); const L = LFArena3D.legs(c), b = L.bands, len = Math.hypot(b[0][0] - b[4][0], b[0][1] - b[4][1]);
-      ok({ fill: +L.fill.toFixed(3), len: +len.toFixed(2) }); });
+    requestAnimationFrame(() => { LF.step(0.004); const L = LFArena3D.legs(c); ok({ fill: +L.fill.toFixed(3), sac: +L.sac.toFixed(3) }); });
   }), [ch, `(${FRESH})(s)`]));
 }
 check('the fuller it is, the brighter its acid glows', full[0].fill < 0.05 && full[1].fill > 0.35 && full[2].fill > 0.85, full.map(f => f.fill));
-check('as it fills its armour bands spread apart (its glowing gaps widen)', full[1].len > full[0].len * 1.15 && full[2].len > full[1].len * 1.15, full.map(f => f.len));
+check('as it fills its abdomen grows (half the game\'s swell, breathing)', full[0].sac > 0.95 && full[0].sac < 1.05 && full[1].sac > full[0].sac * 1.12 && full[2].sac > full[1].sac * 1.07, full.map(f => f.sac));
 
 // its pictures: drawn from the model, loading at their stated sizes
 const BUG = JSON.parse(fs.readFileSync(FILE, 'utf8').match(/^const BUG = (\{.*\});$/m)[1]);   // (in the game's own block: read from the page's text)

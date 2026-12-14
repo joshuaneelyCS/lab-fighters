@@ -383,27 +383,28 @@ const T = (x, y, z) => new Matrix4().makeTranslation(x, y, z);
 const about = (p, M) => T(p[0], p[1], p[2]).multiply(M).multiply(T(-p[0], -p[1], -p[2]));
 const RX = a => new Matrix4().makeRotationX(a), RY = a => new Matrix4().makeRotationY(a), RZ = a => new Matrix4().makeRotationZ(a);
 
-// The Acid Crawler (tools/blender/acid_crawler.py), alive: pose {walk: 0-1 through a stride, or null standing; stride: how far a
+// The Acid Crawler (tools/blender/acid_crawler.py: the owner's Meshy model, rigged), alive: pose {walk: 0-1 through a stride, or null standing; stride: how far a
 // stride carries it (model units); air: off the floor (held or thrown: its legs paddle at nothing); chew: 0-1 its jaws closing;
 // yaw/nod/roll: its head looking round; swell: the abdomen's size (1 empty); seed: its own, so no two move alike}.
 // Its six legs walk in two tripods (front and back on one side with the middle on the other), each foot set down on the floor and
 // kept there while the body passes over it, then lifted in an arc and set down again a stride on: as the game's walk counts how far
 // it has gone, a foot in contact moves back exactly as fast as the body moves on, so no foot ever slides. Each leg is solved to
-// reach its foot from its socket (legSolve: the coxa turns in the socket, the femur and tibia bend at the knee, knee up), so the
-// legs stay joined to the body however it moves. The body bobs as each tripod pushes and rolls toward the legs holding it up; the
-// heavy abdomen lags behind it, swaying the other way, and breathes. Swelling, the acid sac grows and the armour bands over it ride
-// out on it but grow less, so the glowing gaps between them open (its glow brightens with it: acid(), uFill). Standing, it breathes
-// and now and then shifts a foot; eating, it leans in on its front legs. Everything eases from one way of moving into the next.
-const CR = { duty: 0.56, lift: 9, reach: 19, ease: 9 };   // a foot's share of a stride on the floor; how high it lifts; the most a foot moves from its resting place; how fast it changes how it moves (1/s)
+// reach its foot from its socket (legSolve, with that leg's own lengths: the coxa turns in the socket, the femur and tibia bend at
+// the knee, knee up), so the legs stay joined to the body however it moves. The body bobs as each tripod pushes and rolls toward
+// the legs holding it up; the heavy abdomen lags behind it, swaying the other way, and breathes. Swelling, the abdomen grows (the
+// rig's grow: a share of the game's swell, as it is huge already) and its glow brightens with it (acid(), uFill). Standing, it
+// breathes and now and then shifts a foot; eating, it leans in on its front legs and its mandibles chew. Everything eases from one
+// way of moving into the next.
+const CR = { duty: 0.56, lift: 9, reach: 19, ease: 9 };   // a foot's share of a stride on the floor; how high it lifts; the most a foot moves from its resting place (the rig's gait sets these two); how fast it changes how it moves (1/s)
 const _cm = Array.from({ length: 12 }, () => new Matrix4()), _cv = Array.from({ length: 6 }, () => new Vector3());
-function legSolve(G, S, F, out) {     // the same as acid_crawler.py's leg_solve: [heading, [coxa start, slope], [femur...], [tibia...]]
+function legSolve(G, S, F, out) {     // the same as acid_crawler.py's leg_solve (G: the leg's lengths): [heading, [coxa start, slope], [femur...], [tibia...]]
   const psi = Math.atan2(F.y - S.y, F.x - S.x), cx = Math.cos(psi), cy = Math.sin(psi);
   const H = out.H.set(S.x + G.coxa * Math.cos(G.tilt) * cx, S.y + G.coxa * Math.cos(G.tilt) * cy, S.z + G.coxa * Math.sin(G.tilt));
-  const h = Math.hypot(F.x - H.x, F.y - H.y), v = F.z - H.z;
+  const h = (F.x - H.x) * cx + (F.y - H.y) * cy, v = F.z - H.z;   // (along its heading, signed: a foot may come in under the knee, or the coxa's end)
   const D = Math.min(Math.max(Math.hypot(h, v), Math.abs(G.femur - G.tibia) + 0.01), G.femur + G.tibia - 0.01);
   const t1 = Math.atan2(v, h) + Math.acos(Math.max(-1, Math.min(1, (G.femur * G.femur + D * D - G.tibia * G.tibia) / (2 * G.femur * D))));
   const K = out.K.set(H.x + G.femur * Math.cos(t1) * cx, H.y + G.femur * Math.cos(t1) * cy, H.z + G.femur * Math.sin(t1));
-  out.psi = psi; out.a0 = G.tilt; out.a1 = t1; out.a2 = Math.atan2(F.z - K.z, Math.hypot(F.x - K.x, F.y - K.y));
+  out.psi = psi; out.a0 = G.tilt; out.a1 = t1; out.a2 = Math.atan2(F.z - K.z, (F.x - K.x) * cx + (F.y - K.y) * cy);
   return out;
 }
 function segFrame(M, o, psi, th) {    // a leg segment's frame: along it x, at o, heading psi, sloping up th
@@ -417,11 +418,13 @@ function crawlerRig(G) {              // once: each leg's resting frames (to mea
   if (G.rest) return G;
   const sol = { H: new Vector3(), K: new Vector3() };
   G.rest = G.legs.map(L => {
-    const S = new Vector3(...L.socket), F = new Vector3(...L.foot), s = legSolve(G, S, F, sol);
+    const P = { coxa: L.coxa ?? G.coxa, tilt: L.tilt ?? G.tilt, femur: L.femur ?? G.femur, tibia: L.tibia ?? G.tibia };   // its own lengths (or the rig's)
+    const S = new Vector3(...L.socket), F = new Vector3(...L.foot), s = legSolve(P, S, F, sol);
     const inv = [segFrame(new Matrix4(), S, s.psi, s.a0), segFrame(new Matrix4(), s.H, s.psi, s.a1), segFrame(new Matrix4(), s.K, s.psi, s.a2)].map(m => m.invert());
     const right = L.side === 'R' ? 1 : 0;   // tripods: the left front and back legs with the right middle one, and the others
-    return { S, F, inv, sx: right ? 1 : -1, off: ((L.pair + right) % 2) * 0.5 + (2 - L.pair) * 0.045, k: G.legs.indexOf(L) };
+    return { P, S, F, inv, sx: right ? 1 : -1, off: ((L.pair + right) % 2) * 0.5 + (2 - L.pair) * 0.045, k: G.legs.indexOf(L) };
   });
+  G.lift = (G.gait && G.gait.lift) || CR.lift; G.reach = (G.gait && G.gait.reach) || CR.reach;
   return G;
 }
 function crawlerPose(inst, p, t) {
@@ -441,7 +444,7 @@ function crawlerPose(inst, p, t) {
     S0.yaw += Math.abs(d) > 2.5 ? d : d * (1 - Math.exp(-dt * 14));
     inst.hold.rotation.y = -S0.yaw;
   } else if (t) S0.yaw = t.yaw || 0;
-  const W = S0.w, A = S0.air, E = S0.eat, ph = S0.ph * 2 * Math.PI, sw = Math.min(CR.reach, (p.stride || 60) * CR.duty / 2);
+  const W = S0.w, A = S0.air, E = S0.eat, ph = S0.ph * 2 * Math.PI, sw = Math.min(G.reach, (p.stride || 60) * CR.duty / 2);
   const full = Math.max(0, Math.min(1, ((p.swell || 1) - 1) / 0.85)), breath = Math.sin(now * (2.1 + 2.6 * full) + seed * 3.7);
   // the body: a bob as each tripod pushes off, a roll toward the legs on the floor, a little weave; breathing when it stands; leaning in to eat
   const bob = W * 0.75 * Math.cos(2 * ph + 0.4) + (1 - W) * 0.35 * breath + A * 2.5 * Math.sin(now * 9 + seed);
@@ -454,14 +457,15 @@ function crawlerPose(inst, p, t) {
   // the jaws: chewing, or a twitch now and then
   const chew = Math.max(p.chew || 0, 0.7 * Math.pow(Math.max(0, Math.sin(now * 2.3 + seed * 5.1)), 14));
   for (const [nm, s] of [['JL', -1], ['JR', 1]]) {
-    const j = G.jaw, a = s * (0.46 * chew - 0.1);
+    const j = G.jaw, a = s * (0.3 * chew - 0.12);   // (resting a little open; chewing, the hooks close past each other's tips)
     setBone(B, nm, _cm[3].copy(Dh).multiply(aboutM(_cm[4].makeRotationZ(a), [s * j[0], j[1], j[2]])));
   }
   // the abdomen: lagging the body's weave, swaying the other way; the sac swelling (wider and longer more than taller), breathing
   const sway = W * -0.07 * Math.sin(ph - 0.9) + (1 - W) * 0.025 * Math.sin(now * 1.1 + seed) + A * 0.15 * Math.sin(now * 6 + seed + 1);
   const Da = _cm[5].copy(Db).multiply(aboutM(_cm[6].makeRotationFromEuler(_eu.set(W * 0.035 * Math.cos(2 * ph - 0.8) - 0.04 * full + 0.08 * E, 0, sway, 'ZXY')), G.ped));
-  const s = (p.swell || 1) * (1 + (0.012 + 0.02 * full) * breath), sz = 1 + 0.62 * (s - 1);
+  const s = (1 + (G.grow ?? 1) * ((p.swell || 1) - 1)) * (1 + (0.012 + 0.02 * full) * breath), sz = 1 + 0.85 * (s - 1);
   setBone(B, 'sac', _cm[7].copy(Da).multiply(aboutM(_cm[8].makeScale(s, s, sz), G.ped)));
+  S0.sac = s;
   const ax = Math.pow(s, 0.88), ay = Math.pow(s, 0.45), az = Math.pow(sz, 0.75);
   for (const P of G.plates) {         // each band rides out on the sac (its middle where the sac's surface went) but grows less
     const c = P.c, x = G.ped[0] + (c[0] - G.ped[0]) * s, y = G.ped[1] + (c[1] - G.ped[1]) * s, z = G.ped[2] + (c[2] - G.ped[2]) * sz;
@@ -477,7 +481,7 @@ function crawlerPose(inst, p, t) {
     const u = ((S0.ph - r.off) % 1 + 1) % 1;
     let fy, fz = 0, fx = 0;
     if (u < CR.duty) fy = sw * (1 - 2 * u / CR.duty);
-    else { const q = (u - CR.duty) / (1 - CR.duty), e = 0.5 - 0.5 * Math.cos(Math.PI * q); fy = -sw + 2 * sw * e; fz = CR.lift * Math.pow(Math.sin(Math.PI * q), 0.8); fx = -2.2 * Math.sin(Math.PI * q); }
+    else { const q = (u - CR.duty) / (1 - CR.duty), e = 0.5 - 0.5 * Math.cos(Math.PI * q); fy = -sw + 2 * sw * e; fz = G.lift * Math.pow(Math.sin(Math.PI * q), 0.8); fx = -2.2 * Math.sin(Math.PI * q); }
     // standing: resting, now and then lifting a foot and setting it down again
     const fid = Math.pow(Math.max(0, Math.sin(now * 0.9 + i * 2.1 + seed * 1.3)), 18), fidZ = 5 * fid;
     // eating: the front legs reach forward and wide and grip; held or thrown: every leg paddles at the air
@@ -488,13 +492,13 @@ function crawlerPose(inst, p, t) {
     foot.copy(F);
     // its socket where the body has it, then the leg solved from there to its foot
     S.copy(r.S).applyMatrix4(Db);
-    legSolve(G, S, F, sol);
+    legSolve(r.P, S, F, sol);
     const bones = G.legs[i].bones;
     setBone(B, bones[0], segFrame(_cm[3], S, sol.psi, sol.a0).multiply(r.inv[0]));
     setBone(B, bones[1], segFrame(_cm[3], sol.H, sol.psi, sol.a1).multiply(r.inv[1]));
     setBone(B, bones[2], segFrame(_cm[3], sol.K, sol.psi, sol.a2).multiply(r.inv[2]));
     const tip = S0.tips[i] || (S0.tips[i] = new Vector3()), c2 = Math.cos(sol.a2);   // where its claw's tip is (for the tests: on its foot)
-    tip.set(sol.K.x + G.tibia * c2 * Math.cos(sol.psi), sol.K.y + G.tibia * c2 * Math.sin(sol.psi), sol.K.z + G.tibia * Math.sin(sol.a2));
+    tip.set(sol.K.x + r.P.tibia * c2 * Math.cos(sol.psi), sol.K.y + r.P.tibia * c2 * Math.sin(sol.psi), sol.K.z + r.P.tibia * Math.sin(sol.a2));
     S0.down[i] = W > 0.5 && A < 0.5 && u < CR.duty;
   });
   // its glow: the fuller, the brighter (acid(): uFill)
@@ -1554,13 +1558,14 @@ function parts(key) {                // a cannon as it builds: whether its parts
 }
 const _tf = new Vector3();
 function legs(key) {                 // a crawler's legs as last drawn (board units: x, y, z up): where each foot was asked to be, where its claw's
-                                     // tip is, and whether it is on the floor; its fill (0-1, how brightly it glows) and its armour bands' middles
+                                     // tip is, and whether it is on the floor; its fill (0-1, how brightly it glows), its abdomen's size (sac: 1 empty)
+                                     // and its armour bands' middles (none on the Meshy model)
   const I = live.get(key), S0 = I && I.cs; if (!S0) return null;
   I.hold.updateMatrixWorld(true);
   const M = _m.copy(I.root.matrixWorld).multiply(RIG_UNIT), board = v => { _tf.copy(v).applyMatrix4(M); return [_tf.x, _tf.z, _tf.y]; };
   const fill = I.mats.find(q => q.m.userData.fill);
   return { feet: S0.foot.map(board), tips: S0.tips.map(board), down: S0.down.slice(), walking: S0.w, air: S0.air, fill: fill ? fill.m.userData.fill.value : null,
-    yaw: S0.yaw, bands: rigs.crawler.plates.map(P => { const b = I.bones[P.bone]; if (!b) return null; b.bone.updateMatrixWorld(true); _tf.setFromMatrixPosition(b.bone.matrixWorld); return [_tf.x, _tf.z, _tf.y]; }) };
+    yaw: S0.yaw, sac: S0.sac, bands: rigs.crawler.plates.map(P => { const b = I.bones[P.bone]; if (!b) return null; b.bone.updateMatrixWorld(true); _tf.setFromMatrixPosition(b.bone.matrixWorld); return [_tf.x, _tf.z, _tf.y]; }) };
 }
 // ---------------------------------------------------------------- a model on its own, for pictures of it (the 2D arena's sprite sheet and the
 // Lab's picture of the crawler: tools/sprites/crawler-sprites.mjs). Drawn as in a match (its own surface and pose code) but alone, lit by the
@@ -1569,7 +1574,7 @@ function legs(key) {                 // a crawler's legs as last drawn (board un
 // part: 'body' (no abdomen), 'abd' (only the abdomen) or 'all', seam: how bright its acid glows (as a match's seam), fill: 0-1 (else from its
 // swell)}. Returns the picture (a canvas) and a function: where a rig point lands on it (px).
 let pScene = null, pCam = null, pSun = null;
-const pInst = {}, _pz = new Matrix4().makeScale(1e-4, 1e-4, 1e-4);
+const pInst = {}, _pz = new Matrix4().makeScale(1e-4, 1e-4, 1e-4), _pzm = new Matrix4();
 function portrait(o) {
   if (!pScene) {
     pScene = new Scene(); pScene.environment = env; pScene.environmentIntensity = scene.environmentIntensity;
@@ -1583,7 +1588,8 @@ function portrait(o) {
   if (POSE[o.m]) POSE[o.m](I, Object.assign({ snap: true, time: 0 }, o.pose || {}), null);
   if (o.m === 'crawler' && o.part && o.part !== 'all') {   // the abdomen alone, or all but the abdomen (the 2D arena swells it itself)
     const abd = n => n === 'sac' || /^P\d$/.test(n);
-    for (const n of Object.keys(I.bones)) if (n !== 'root' && abd(n) !== (o.part === 'abd')) setBone(I.bones, n, _pz);
+    const ped = rigs.crawler.ped;      // (shrunk to nothing where it joins the body, so what it shares with the body goes there)
+    for (const n of Object.keys(I.bones)) if (n !== 'root' && abd(n) !== (o.part === 'abd')) setBone(I.bones, n, aboutM(_pzm.copy(_pz), ped));
   }
   for (const q of I.mats) {
     if (q.m.userData.seam) q.m.userData.seam.value.setRGB(...SEAM[o.m] || SEAM.crawler, SRGBColorSpace).multiplyScalar(o.seam == null ? 0.55 : o.seam);
@@ -1612,7 +1618,7 @@ function info() {
     things: [...live.values()].map(I => I.name), fx: fxLast, fxHalf: FX ? FX.half : null, club: club.on ? club.spots.map(L => +L.intensity.toFixed(2)) : null, room: roomInfo() };   // (club: the stage lights' brightness, when they're on)
 }
 
-window.LFArena3D = { start, draw, project, info, size, tip, has, lightMask, parts, legs, portrait, cannonParts: CANNON_PARTS, figure, fx: true,
+window.LFArena3D = { start, draw, project, info, size, tip, has, lightMask, parts, legs, portrait, rig: k => rigs[k] || null, cannonParts: CANNON_PARTS, figure, fx: true,
   room: { set: roomSet, show: roomShow, clear: roomClear, bake: roomBake, info: roomInfo, get on() { return roomOn; }, get built() { return !!(ROOM && ROOM.spec); }, get dbg() { return { ROOM, scene, hemi, sun, R, LIT }; } }, get ready() { return ready; }, get error() { return err; },
   get sunK() { return LIT.k.value; }, set sunK(k) { LIT.k.value = k; },   // how much the sunny patches brighten what's in them (0: not at all; the tests turn it off)
   set shadows(on) { if (sun) sun.castShadow = !!on; }, get shadows() { return !!(sun && sun.castShadow); } };   // shadows: off only to test them
