@@ -60,7 +60,7 @@ async function open(query = '', tutorial = false) {
     return out;
   });
   const st = r.star;
-  check('each robot\'s platform stands in the middle of its own end, on its line', Math.abs(r.stand.yP - r.stand.lineP) < 0.5 && Math.abs(r.stand.yB - (r.stand.H - r.stand.lineP)) < 0.5 && r.stand.pr > r.stand.r, r.stand);
+  check('each robot\'s platform stands in the middle of its own end, on its line', Math.abs(r.stand.yP - r.stand.lineP) < 0.5 && Math.abs(r.stand.yB - (r.stand.H - r.stand.lineP)) < 0.5 && r.stand.pr === r.stand.r, r.stand);
   check('a star that reaches their end on their robot does double damage (2 × ' + st + ')', r.mid.lost === 2 * st && r.mid.direct === true, r.mid);
   check('...and anywhere across its platform', r.edge.lost === 2 * st && r.edge.direct === true, r.edge);
   check('a star that reaches the wall beside it does the usual damage', r.wall.lost === st && r.wall.direct === false && r.side.lost === st && r.side.direct === false, { wall: r.wall, side: r.side });
