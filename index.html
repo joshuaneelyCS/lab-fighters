@@ -4196,7 +4196,7 @@ $('rematch').addEventListener('click', () => {
 $('leave').addEventListener('click', () => endDuel('You left the duel'));
 function setMuted(v) {             // sound on or off: the switch on your profile
   muted = !!v; save();
-  if (!muted) unlockAudio(); else musicSync();
+  if (!muted) { unlockAudio(); audioWake(); } else musicSync();
 }
 
 // ---------- live duels ----------
@@ -4967,7 +4967,7 @@ const MUSIC = {vol: 0.45, fadeIn: 3.5, fadeOut: 1.2, buf: null, loading: false, 
 function musicLoad() {
   const M = window.LF_MUSIC; if (!M || MUSIC.buf || MUSIC.loading || MUSIC.bad) return;
   MUSIC.loading = true;
-  const fail = () => { MUSIC.loading = false; MUSIC.bad = true; };
+  const ac = AC, fail = () => { if (AC !== ac) return; MUSIC.loading = false; MUSIC.bad = true; };   // (one the old context dropped as it was replaced isn't a bad track)
   try {
     const b = atob(M.src.slice(M.src.indexOf(',') + 1)), u = new Uint8Array(b.length);
     for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
@@ -5006,11 +5006,38 @@ function musicSync() {             // play it exactly when it should be playing
 }
 addEventListener('lf-music', () => musicSync());          // the track arrived (after a first tap, if it was slow)
 for (const ev of ['pointerdown', 'pointerup', 'keydown'])   // a browser lets sound start only from a tap or a key: any of them will do
-  addEventListener(ev, () => { if (!AC || AC.state !== 'running') unlockAudio(); }, {capture: true, passive: true});
-document.addEventListener('visibilitychange', () => {   // put away: fade out; back: resume where it can, from a new place
-  if (!document.hidden && AC && AC.state !== 'running' && !muted) AC.resume().catch(() => {});
+  addEventListener(ev, () => { if (!AC || AC.state !== 'running') { unlockAudio(); audioWake(); } }, {capture: true, passive: true});
+document.addEventListener('visibilitychange', () => {   // put away: the music fades out; back: the sound resumes (audioWake) and the music fades in, from a new place
   musicSync();
+  if (document.hidden) { clearTimeout(audioWakeT); audioWakeT = 0; } else audioWake();
 });
+addEventListener('pageshow', e => { if (e.persisted) audioWake(); });   // back from the browser's page cache
+addEventListener('focus', () => audioWake());
+// Back in the iPhone app after it was put away, WebKit can leave the sound stuck (bugs.webkit.org 240646, 237878): a resume() that
+// never settles, or a context that says 'running' with its clock stopped and no sound at all, and nothing on the page brings it back.
+// So a second after it should be playing again, its clock must have moved; if it hasn't, a fresh context takes over (audioRebuild).
+let audioWakeT = 0;
+function audioWake() {
+  if (!AC || muted || document.hidden || audioWakeT) return;   // (one check at a time: taps in a row don't keep putting it off)
+  if (AC.state !== 'running') AC.resume().catch(() => {});
+  const ac = AC, t0 = ac.currentTime;
+  audioWakeT = setTimeout(() => {
+    audioWakeT = 0;
+    if (AC !== ac || muted || document.hidden) return;
+    if (ac.state === 'running' && ac.currentTime > t0 + 0.25) return musicSync();   // its clock moves: the sound is back
+    audioRebuild();
+  }, 1000);
+}
+function audioRebuild() {          // a fresh AudioContext in place of a stuck one. The decoded sounds (AudioBuffers) carry over to it; what was
+  const old = AC; if (!old) return;   // playing on the old one is forgotten, and starts again on the new one where it should be: the menu
+  AC = null; master = null; nbuf = null;   // music from a new place, the match's music where the match is, a cannon's sounds where it is
+  try { old.onstatechange = null; old.close().catch(() => {}); } catch (err) {}
+  clearTimeout(MUSIC.timer); Object.assign(MUSIC, {bus: null, srcs: []}); if (!MUSIC.buf) MUSIC.loading = false;
+  clearTimeout(AUX.timer); Object.assign(AUX, {bus: null, srcs: [], g: null, pass: null, next: null, loading: null});
+  for (const S of Object.values(SMP)) { S.last = null; if (!S.buf) S.loading = false; }
+  LASERSND.clear(); DEPLOYSND.clear(); HANDSND.length = 0; WALLSND.length = 0;
+  unlockAudio();                   // in the app it plays at once; in a browser, from the next tap
+}
 // ---------- the match music: whoever is on Aux, and the DJ who plays it ----------
 // In every match one of the two players is picked at random to be "on Aux" (G.aux: who, and one of their records, LFProgress.songs();
 // a bot's are everyone's records). A banner says so as the match starts, and the DJ up past the far wall plays that song through
@@ -5060,7 +5087,7 @@ addEventListener('lf-song', () => auxTick());
 function songDecode(id, S) {      // its sound, decoded (only one song kept at a time: each is tens of megabytes decoded)
   if (AUX.loading || AUX.bad[id]) return;
   AUX.loading = id;
-  const fail = () => { AUX.loading = null; AUX.bad[id] = true; };
+  const ac = AC, fail = () => { if (AC !== ac) return; AUX.loading = null; AUX.bad[id] = true; };
   try {
     const b = atob(S.src.slice(S.src.indexOf(',') + 1)), u = new Uint8Array(b.length);
     for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);

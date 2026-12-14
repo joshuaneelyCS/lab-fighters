@@ -153,5 +153,62 @@ await browser.close();
   await b2.close();
 }
 
+// ---- 9. back in the app after it was put away, with iOS's sound stuck: WebKit can leave the audio context unable to resume (its
+// resume() never settles) or saying 'running' with its clock stopped and no sound. Either way a fresh one takes over, and the
+// menu music, the match's music and the sound effects all come back ----
+{
+  const away = page => page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); });
+  const back = page => page.evaluate(() => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => false }); document.dispatchEvent(new Event('visibilitychange')); });
+  const stick = (page, how) => page.evaluate(how => {   // what WebKit does to it while the app is away
+    const ac = LF.ac; window.OLDAC = ac;
+    if (how === 'never') { ac.resume = () => new Promise(() => {}); return ac.suspend(); }   // resume() never settles
+    const t = ac.currentTime; Object.defineProperty(ac, 'currentTime', { configurable: true, get: () => t });   // 'running', its clock stopped
+  }, how);
+  const b3 = await chromium.launch({ executablePath: EXE, headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
+  for (const how of ['never', 'frozen']) {
+    const t = await open(b3, { app: true });
+    await until(t.page, () => LF.music.bus, 6000);
+    await away(t.page); await stick(t.page, how); await back(t.page);
+    const ok = await until(t.page, () => LF.ac !== window.OLDAC && LF.ac.state === 'running' && LF.music.bus && LF.ac.currentTime > 0.1, 4000);   // (its clock under way)
+    const m = await M(t.page), t1 = m.t; await sleep(500); const t2 = (await M(t.page)).t;
+    check(`in the app, its sound stuck (${how === 'never' ? 'resume() never settles' : "'running' with its clock stopped"}): a fresh one takes over and the music comes back on its own`, ok && t2 > t1 + 0.3, JSON.stringify({ ...m, moved: +(t2 - t1).toFixed(2), fresh: await t.page.evaluate(() => LF.ac !== window.OLDAC), old: await t.page.evaluate(() => window.OLDAC.state) }));
+    if (how === 'never') {
+      const fx = await t.page.evaluate(async () => { const s = LF.sounds(); const n0 = LF.taps; return { tap: !!s.tap, fight: !!s.fight }; });
+      check('…its recorded sounds carry over (no reloading)', fx.tap && fx.fight, JSON.stringify(fx));
+      const n0 = await t.page.evaluate(() => LF.taps); await tapHome(t.page); await sleep(200);
+      check('…and a tap plays its sound again', await t.page.evaluate(() => LF.taps) === n0 + 1, JSON.stringify({ before: n0, after: await t.page.evaluate(() => LF.taps) }));
+      await t.page.evaluate(() => showScr('sandbox'));   // the Sandbox's board plays your record (Aux) at once
+      const aux = await until(t.page, () => LF.aux.bus && LF.aux.bus.context === LF.ac, 8000);
+      await away(t.page); await stick(t.page, 'never'); await back(t.page);
+      const aux2 = await until(t.page, () => LF.ac !== window.OLDAC && LF.ac.state === 'running' && LF.aux.bus && LF.aux.bus.context === LF.ac, 6000);
+      check('…and in a match its music (Aux) comes back too', aux && aux2, JSON.stringify(await t.page.evaluate(() => ({ scr: LF.scr, ac: LF.ac.state, fresh: LF.ac !== window.OLDAC, aux: !!LF.aux.bus }))));
+    }
+    check(`no page errors (stuck: ${how})`, t.errors.length === 0, t.errors.slice(0, 3).join(' | '));
+    await t.context.close();
+  }
+  // all well when it comes back: the same one carries on (nothing rebuilt for nothing)
+  {
+    const t = await open(b3, { app: true });
+    await until(t.page, () => LF.music.bus, 6000);
+    await t.page.evaluate(() => { window.OLDAC = LF.ac; });
+    await away(t.page); await sleep(300); await back(t.page); await sleep(1500);
+    const same = await t.page.evaluate(() => LF.ac === window.OLDAC), on = await t.page.evaluate(() => !!LF.music.bus);
+    check('when its sound comes back fine, the same one carries on', same && on, JSON.stringify({ same, on }));
+    await t.context.close();
+  }
+  await b3.close();
+  // in a browser (no sound without a tap) a stuck one is replaced too, and the next tap starts the music
+  {
+    const b4 = await chromium.launch({ executablePath: EXE, headless: true }), t = await open(b4);
+    await tapHome(t.page); await until(t.page, () => LF.music.bus);
+    await away(t.page); await stick(t.page, 'never'); await back(t.page); await sleep(1500);
+    await tapHome(t.page);
+    const ok = await until(t.page, () => LF.ac !== window.OLDAC && LF.ac.state === 'running' && LF.music.bus, 4000);
+    check('in a browser, a stuck one is replaced and the next tap brings the music back', ok, JSON.stringify(await M(t.page)));
+    check('no page errors (browser, stuck)', t.errors.length === 0, t.errors.slice(0, 3).join(' | '));
+    await b4.close();
+  }
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
