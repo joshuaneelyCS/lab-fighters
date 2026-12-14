@@ -6,7 +6,8 @@
 #   python3 tools/sound_embed.py source_assets/sounds/lab-tab.wav --name LABSND --keep 1.7 --fade 0.3 --vol 0.4   # the Laboratory tab
 #   python3 tools/sound_embed.py source_assets/sounds/shop-tab.wav --name SHOPSND --keep 1.5 --fade 0.3 --vol 0.4   # the Shop tab
 #   python3 tools/sound_embed.py source_assets/sounds/sandbox-tab.wav --name SANDSND --keep 1.45 --fade 0.25 --vol 0.4   # the Sandbox tab
-#   python3 tools/sound_embed.py source_assets/sounds/fight-button.wav --name GOSND --keep 1.8 --fade 0.12 --vol 0.4   # FIGHT on Home
+#   python3 tools/sound_embed.py source_assets/sounds/fight-cinematic.wav --name GOSND --keep 2.4 --fade 0.5 --vol 0.4   # FIGHT on Home: the punch with the
+#     announcer's "Fight!" over it, mixed by tools/fight_press_mix.py (until 2026-12-13 it was fight-button.wav, --keep 1.8 --fade 0.12)
 #   python3 tools/sound_embed.py source_assets/sounds/salt-summon.wav --name SALTSUMMON --keep 1.7 --fade 0.15 --vol 0.3  # the Salt Ninja Star:
 #   python3 tools/sound_embed.py source_assets/sounds/salt-throw.wav  --name SALTTHROW  --keep 1.8 --fade 0.3  --vol 0.5  #   forming, thrown,
 #   python3 tools/sound_embed.py source_assets/sounds/salt-impact.wav --name SALTHIT    --keep 1.15 --fade 0.2 --vol 0.55 #   and hitting
