@@ -8894,13 +8894,14 @@ function duelUI() {                 // the Duel page: an invite link off Claude,
   if (link) linkSheet(); else renderLobby(true);
 }
 // swiping sideways between the pages: only a clearly sideways drag, never one that starts on a text field or while a panel is open
-const SW = {id: null, x0: 0, y0: 0, t0: 0, on: false, dead: false, to: null, dx: 0, ate: -1e9};   // ate: when a swipe last ended (long ago at first, so taps right after loading count)
+const SW = {id: null, pg: null, x0: 0, y0: 0, t0: 0, on: false, dead: false, to: null, dx: 0, ate: -1e9};   // pg: the page it started on; ate: when a swipe last ended (long ago at first, so taps right after loading count)
 $('pages').addEventListener('pointerdown', e => {
   if (scr === 'arena' || !NAVS.includes(scr) || P.k || SW.id != null || !e.isPrimary || e.button > 0 || e.target.closest('select,#lnUrl') || e.target.closest('input,textarea') && e.target === document.activeElement) return;
-  Object.assign(SW, {id: e.pointerId, x0: e.clientX, y0: e.clientY, t0: performance.now(), on: false, dead: false, to: null, dx: 0});
+  Object.assign(SW, {id: e.pointerId, pg: scr, x0: e.clientX, y0: e.clientY, t0: performance.now(), on: false, dead: false, to: null, dx: 0});
 });
 addEventListener('pointermove', e => {
   if (e.pointerId !== SW.id || SW.dead) return;
+  if (scr !== SW.pg) { SW.dead = true; SW.on = false; return; }   // a tap took you elsewhere mid-swipe (the pages were put back as it did): this swipe is over
   const dx = e.clientX - SW.x0, dy = e.clientY - SW.y0;
   if (!SW.on) {
     if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
@@ -8920,6 +8921,7 @@ addEventListener('pointermove', e => {
 function swEnd(e) {
   if (e.pointerId !== SW.id) return;
   SW.id = null;
+  if (scr !== SW.pg) SW.on = false;   // (cut short by a tap that changed the page)
   if (!SW.on) return;
   SW.on = false; SW.ate = performance.now();
   const W = $('pages').clientWidth || 1, fast = Math.abs(SW.dx) > 36 && Math.abs(SW.dx) / Math.max(1, performance.now() - SW.t0) > 0.45;

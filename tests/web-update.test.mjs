@@ -1,7 +1,9 @@
 // The iPhone app's signed game updates, without a phone: tools/app/pack.mjs makes updates, and the app's own Swift
 // (ios/App/App/WebUpdateCore.swift, compiled here for the Mac with swiftc) has to accept the good ones and refuse every
 // tampered one. Then js/app/native.js in Chrome's headless shell, with a fake updater: it confirms the running copy,
-// asks with the copy's own time, and switches at launch. tests/web-update-sim.test.mjs runs the real app in a simulator.
+// asks with the copy's own time, and switches at launch, but never while a finger is tapping round the menus (a reload
+// mid-tap looks like a crash): then once the screen has been left alone a moment. tests/web-update-sim.test.mjs runs the
+// real app in a simulator.
 // Usage: node tests/web-update.test.mjs   (needs Xcode's swiftc; PLAYWRIGHT_CORE=… points at playwright-core)
 import { createRequire } from 'module';
 import { execFileSync } from 'child_process';
@@ -130,13 +132,13 @@ check('the old updater is gone from the app', !fs.readFileSync(path.join(ROOT, '
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || '/Users/joshuaneely/Desktop/umigo-2.0/node_modules/playwright-core');
 const EXE = path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell');
 const browser = await chromium.launch({ executablePath: EXE, headless: true });
-async function run(answer) {
+async function run(answer, taps = null) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const errors = []; page.on('pageerror', e => errors.push(e.message));
   await page.addInitScript(answer => {
     window.__calls = [];
-    const call = (n, r) => o => { window.__calls.push([n, o || null]); return Promise.resolve(r); };
-    const WebUpdate = { ready: call('ready', {}), check: call('check', answer), apply: call('apply', undefined), info: call('info', {}) };
+    const call = (n, r, ms = 0) => o => { window.__calls.push([n, o || null, performance.now()]); return new Promise(ok => setTimeout(() => ok(r), ms)); };
+    const WebUpdate = { ready: call('ready', {}), check: call('check', answer, answer.delay || 0), apply: call('apply', undefined), info: call('info', {}) };
     window.LF_APP = { web: 'aaaaaaaaaaaa', time: 1700000000 };
     window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', PluginHeaders: [{ name: 'WebUpdate' }], Plugins: { WebUpdate } };
   }, answer);
@@ -144,16 +146,26 @@ async function run(answer) {
   await page.addInitScript(src => document.addEventListener('DOMContentLoaded', () => (0, eval)(src), { once: true }),
     fs.readFileSync(path.join(ROOT, 'js/app/native.js'), 'utf8'));
   await page.goto(pathToFileURL(path.join(ROOT, 'index.html')).href);
-  await page.waitForTimeout(1600);
+  let lastTap = null;
+  if (taps) {                         // a finger tapping round the menus every ms for dur ms, from the moment the page is up
+    const t0 = Date.now();
+    while (Date.now() - t0 < taps.dur) { lastTap = await page.evaluate(() => { document.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, isPrimary: true, pointerType: 'touch', clientX: 195, clientY: 800 })); return performance.now(); }); await page.waitForTimeout(taps.ms); }
+    await page.waitForTimeout(taps.after);
+  } else await page.waitForTimeout(1600);
   const calls = await page.evaluate(() => window.__calls);
   await page.close();
-  return { calls, errors };
+  return { calls, errors, lastTap };
 }
 { const { calls, errors } = await run({ status: 'ready', version: 'bbbbbbbbbbbb' });
   const names = calls.map(c => c[0]);
   check('the game confirms the copy it started from', names[0] === 'ready', names);
   check('it asks with its own time', calls.some(c => c[0] === 'check' && c[1].current === 1700000000));
   check('a ready update switches in at launch', calls.some(c => c[0] === 'apply' && c[1].version === 'bbbbbbbbbbbb'), names);
+  check('no page errors', !errors.length, errors); }
+{ const { calls, errors, lastTap } = await run({ status: 'ready', version: 'cccccccccccc', delay: 900 }, { ms: 250, dur: 3500, after: 5200 });
+  const ap = calls.filter(c => c[0] === 'apply'), ck = calls.find(c => c[0] === 'check');
+  check('an update that arrives while a finger taps round the menus waits: nothing switches under the finger', ap.length === 1 && ap[0][2] > lastTap, { check: ck && Math.round(ck[2]), lastTap: Math.round(lastTap), apply: ap.map(c => Math.round(c[2])) });
+  check('...and switches in once the screen has been left alone a moment (4 to 5 s)', ap.length === 1 && ap[0][2] - lastTap > 3900 && ap[0][2] - lastTap < 5000, { after: ap[0] && Math.round(ap[0][2] - lastTap) });
   check('no page errors', !errors.length, errors); }
 { const { calls } = await run({ status: 'none' });
   check('no update: nothing switches', !calls.some(c => c[0] === 'apply'), calls.map(c => c[0])); }
