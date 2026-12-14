@@ -161,11 +161,10 @@ window.LFUI = (() => {
     for (const b of s.el.querySelectorAll('[data-v]')) b.addEventListener('click', () => s.close(b.dataset.v === '1'));
   });
 
-  // each tier of specimen case has its own light: small cyan (the case as rendered), large gold, advanced violet
-  U.caseFilter = tier => ({large: 'hue-rotate(-150deg) saturate(1.25)', advanced: 'hue-rotate(80deg) saturate(1.15)'}[tier] || 'none');
-  // what a reward looks like: credits (a backpack of them), a specimen case, an element bundle or a lab
+  // what a reward looks like: credits (a backpack of them), a specimen case (each tier its own case: the briefcase, the
+  // toolbox, the crate), an element bundle or a lab
   U.caseImg = tier => {
-    return `<img src="${U.H ? U.H.caseIcon() : ''}" alt="" style="filter:${U.caseFilter(tier)} drop-shadow(0 3px 6px #0007)">`;
+    return `<img src="${U.H ? U.H.caseIcon(tier) : ''}" alt="" style="filter:drop-shadow(0 3px 6px #0007)">`;
   };
   U.rwIcon = (reward, got) => {
     if (reward.case) return `<span class="rwic">${U.caseImg(reward.case)}</span>`;
