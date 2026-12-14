@@ -4,20 +4,22 @@
 # brought up, squeezed so it stays loud and doubled a few notes lower underneath (a giant's shadow of it). It is dry: the owner
 # found the voice far too reverberant in a large dark hall (2026-12-13), so the hall (a long echo, convolved with a made-up hall:
 # decaying noise) is off for now; FM_WET above 0 brings it back. Under the punch goes a sub-bass drop, the
-# "giant punch" you feel more than hear. The punch makes way for the voice a little as it speaks (ducked), so the word stays
-# clear. Writes a WAV that tools/sound_embed.py then trims, fades and puts in the page as GOSND.
+# "giant punch" you feel more than hear. The punch lands first and the word comes right after it, over its tail: with the two
+# on top of each other (and the punch ducked under the word) the owner couldn't hear the punch (2026-12-13), so the voice now
+# waits 0.2 s and nothing ducks the punch (FM_DUCK 1; it was 4, with the voice at 0.02 s, 1.35, its double 0.42, the punch 0.9).
+# Writes a WAV that tools/sound_embed.py then trims, fades and puts in the page as GOSND.
 #
 #   python3 tools/fight_press_mix.py <fight-press.wav> <fight-announcer.wav> <out.wav>
 #   e.g. python3 tools/fight_press_mix.py source_assets/sounds/fight-press.wav source_assets/sounds/fight-announcer.wav source_assets/sounds/fight-cinematic.wav
 #        python3 tools/sound_embed.py source_assets/sounds/fight-cinematic.wav --name GOSND --keep 2.4 --fade 0.5 --vol 0.4
 # Knobs (environment): FM_VOX_AT (s, when the voice starts after the punch's file start), FM_VOX (voice gain), FM_LOW (the
-# lower double's gain), FM_WET (the hall's gain: 0, none, for now; it was 0.35), FM_BOOM (the sub drop's gain), FM_DUCK (how far the punch makes way),
+# lower double's gain), FM_WET (the hall's gain: 0, none, for now; it was 0.35), FM_BOOM (the sub drop's gain), FM_DUCK (how far the punch makes way for the voice: 1, not at all),
 # FM_PRESS (the punch's gain).
 import os, subprocess, sys, tempfile
 
 PRESS, VOX, OUT = sys.argv[1:4]
 E = lambda k, d: float(os.environ.get(k, d))
-VOX_AT, VOX_G, LOW_G, WET, BOOM, DUCK, PRESS_G = E('FM_VOX_AT', 0.02), E('FM_VOX', 1.35), E('FM_LOW', 0.42), E('FM_WET', 0), E('FM_BOOM', 0.55), E('FM_DUCK', 4), E('FM_PRESS', 0.9)
+VOX_AT, VOX_G, LOW_G, WET, BOOM, DUCK, PRESS_G = E('FM_VOX_AT', 0.2), E('FM_VOX', 1.0), E('FM_LOW', 0.3), E('FM_WET', 0), E('FM_BOOM', 0.55), E('FM_DUCK', 1), E('FM_PRESS', 1.0)
 HIT = 0.095          # when the punch lands in its file (its loudness jumps 25 dB there)
 SR = 44100
 
