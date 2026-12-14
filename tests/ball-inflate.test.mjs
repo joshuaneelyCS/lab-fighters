@@ -3,8 +3,9 @@
 // snaps back on the sound's pop (BALLPOP s) and wobbles still by BALLUP s. Its bottom stays on the floor all the while and its shadow grows
 // and shrinks with it. Only how it looks and sounds: it can be thrown from the moment it is drawn, as fast as ever, and thrown before its pop
 // its sound stops short. Flicked, it rolls off sizzling (the owner's roll), and a split second after its fuse catches it says one of its four
-// voice lines, at random, never the same twice running (none if it has gone off by then); it sounds the owner's bounce off what it comes off.
-// Waiting in the 3D arena it has its cues on the floor, as a salt star has. Going off in the 3D arena it bursts into pieces for a split moment, then blows up in light: a flash, a real light on the models round it,
+// voice lines, at random, never the same twice running (none if it has gone off by then), heard from where the bomb is (its side, and quieter
+// and duller up the board); it sounds the owner's bounce off what it comes off. Waiting in the 3D arena it has its cues on the floor, as a
+// salt star has. Going off in the 3D arena it bursts into pieces for a split moment, then blows up in light: a flash, a real light on the models round it,
 // fire, smoke, sparks and a scorch on the floor, the owner's explosion on the blast. The 2D stand-in board draws its own. No windows.
 // Usage: node tests/ball-inflate.test.mjs [path/to/index.html] [screenshotDir]
 import { createRequire } from 'module';
@@ -154,6 +155,26 @@ async function open(query = '') {
   const said = R.said || [], seen = new Set(said.slice(-40)), twice = said.slice(-40).some((k, i, a) => i && a[i - 1] === k);
   check('forty flicks: all four lines heard, at random, never the same one twice running', said.length >= 40 && seen.size === 4 && !twice, {said: said.slice(-40).join(''), counts: [0, 1, 2, 3].map(k => said.slice(-40).filter(v => v === k).length)});
   check('...and their rolls all stopped once they were cleared away', R.after && R.after.playing === 0, R.after);
+
+  // its voice comes from the bomb: where it is across the board, and quieter and duller the further up the board it is
+  const V = await E(async () => {
+    const out = {}, voice = () => LF.ballRolls.voice[0], wait = ms => new Promise(r => setTimeout(r, ms));   // (the sound glides there in the audio's own time)
+    CLEAR(); LF.step(0.05);
+    let d = BALL(70, LF.H * 0.8); TO(d, 1.6); LF.launch('p', 0, -1); LF.step(0.02); out.y0 = +d.y.toFixed(1); out.near = voice();
+    await wait((LF.ROLLVOICE + 0.3) * 1000); out.nearLive = voice();   // (while it says its line)
+    for (let i = 0; i < 240 && d.y > LF.H * 0.4 && !d.dead; i++) LF.step(1 / 60);
+    out.y1 = +d.y.toFixed(1); out.x1 = +d.x.toFixed(1); await wait(300); out.far = voice();
+    CLEAR(); LF.step(0.05);
+    d = BALL(330, LF.H * 0.8); TO(d, 1.6); LF.launch('p', 0, -1); LF.step(0.02); out.right = voice();
+    CLEAR(); LF.step(0.05); out.left = LF.ballRolls.playing;
+    return out;
+  }).catch(e => ({ err: String(e) }));
+  if (V.err) console.log(V.err);
+  const near = V.near && V.near.at, far = V.far && V.far.at, live = V.nearLive;
+  check('its voice comes from the bomb: flicked on the left it is heard on the left, a little quieter than recorded, with no deep low end', near && near[0] < -0.4 && near[1] > 0.5 && near[1] < 0.8 && V.near.low >= 150, V.near);
+  check('...the sound itself is put there as it speaks (its side, loudness and top end)', live && live.pan != null && Math.abs(live.pan - live.at[0]) < 0.03 && Math.abs(live.gain - live.at[1]) < 0.03 && Math.abs(live.top - live.at[2]) < live.at[2] * 0.05, live);
+  check('...rolling up the board it stays on the left, and gets quieter and duller', far && V.y1 < V.y0 - 150 && far[0] < -0.4 && far[1] < near[1] - 0.05 && far[2] < near[2] * 0.75, {y0: V.y0, y1: V.y1, x1: V.x1, near, far});
+  check('one flicked on the right is heard on the right', V.right && V.right.at[0] > 0.4 && Math.abs(V.right.at[1] - near[1]) < 0.02, V.right);
   check('no errors (2D)', errors.length === 0, errors.join(' | '));
   await context.close();
 }

@@ -10,15 +10,18 @@
 //   walls     the back wall beyond the far end and the lab bench in front of it (the far zone's props sit on it)
 //   props     imported models (assets.mjs), on slots or anywhere outside the playfield
 //   decals    pictures on the playfield, the deck or the wall; banners: signs on the wall or the far railing's glass
-//   glows     the lamps' glow (one draw for all of them) and pools: the light they throw on the floor (one draw)
+//   glows     the lamps' glow (one draw for all of them) and pools: the light they throw on the floor, worked out once into a
+//             picture (the lamps never move): on the playfield it lies in the bake group, round it in the live one
 // Two groups: bake (the playfield's floor and what lies on it) and live (all the rest). In a battle the bake group is never drawn
 // live: arena3d.mjs draws it once, from straight above, into the floor's picture, which the game then draws in 2D under the
 // models with the ink and marks on it (no per-frame upload to the GPU). In the editor both are drawn live.
+// The room's parts that don't move cast their shadows once in a battle too (arena3d.mjs: roomShadows), not every frame; a prop
+// that moves is marked (userData.moves) and keeps casting live.
 import {
   Group, Mesh, Points, Vector4, BoxGeometry, CylinderGeometry, BufferGeometry, BufferAttribute, PlaneGeometry, InstancedMesh, Matrix4, Vector3,
   Quaternion, Euler, Color, MeshStandardMaterial, MeshBasicMaterial, ShaderMaterial, CanvasTexture, DataTexture, SRGBColorSpace,
   NoColorSpace, RepeatWrapping, ClampToEdgeWrapping, LinearFilter, LinearMipmapLinearFilter, CustomBlending, AddEquation, OneFactor,
-  ZeroFactor, DoubleSide, FrontSide
+  ZeroFactor, DoubleSide, FrontSide, RGBAFormat, HalfFloatType, DataUtils
 } from 'three';
 import { load as loadAsset, instance as assetInstance, imageTexture, loadImage, merge } from './assets.mjs';
 
@@ -219,15 +222,46 @@ const GLOW_V = `attribute vec3 color; attribute float size; varying vec3 vC; uni
 void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vC = color; gl_Position = projectionMatrix * mv; gl_PointSize = size * projectionMatrix[1][1] * uHalf / max(1.0, -mv.z); }`;
 const GLOW_F = `varying vec3 vC; uniform float uK;
 void main() { vec2 d = gl_PointCoord * 2.0 - 1.0; float r = dot(d, d); if (r > 1.0) discard; float a = exp(-r * 4.2) * (1.0 - r); gl_FragColor = vec4(vC * a * uK, 0.0); }`;
-// the light the lamps throw on the floor: up to POOLS pools, each a soft round of its lamp's colour
-const POOLS = 32;
+// the light the lamps throw on the floor: each lamp a soft round of its colour. The lamps never move, so it is worked out once, here,
+// into a picture of the room's floor (poolMap, POOL_STEP board units a pixel), and drawn by looking it up: one look a pixel, not
+// one sum over every lamp (which, over the whole screen every frame, was half of what the room cost a phone to draw)
+const POOL_STEP = 2;
 const POOL_V = `varying vec2 vF; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vF = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }`;
 // (on the playfield itself they are kept to a third, so nothing on it is harder to see)
-const POOL_F = `uniform vec4 uP[${POOLS}]; uniform vec3 uC[${POOLS}]; uniform int uN; uniform vec4 uB; varying vec2 vF;
-void main() { vec3 e = vec3(0.0);
-  for (int i = 0; i < ${POOLS}; i++) { if (i >= uN) break; vec2 d = (vF - uP[i].xy) / uP[i].zw; float r = dot(d, d); e += uC[i] * max(0.0, 1.0 - r) * max(0.0, 1.0 - r); }
+const POOL_F = `uniform sampler2D uL; uniform vec4 uR; uniform vec4 uB; varying vec2 vF;
+void main() { vec3 e = texture2D(uL, (vF - uR.xy) / uR.zw).rgb;
   vec2 o = max(uB.xy - vF, vF - uB.zw); float inside = 1.0 - smoothstep(-6.0, 0.0, max(o.x, o.y));
-  e = (vec3(1.0) - exp(-e)) * mix(1.0, 0.35, inside); gl_FragColor = vec4(e, 0.0); }`;
+  gl_FragColor = vec4(e * mix(1.0, 0.35, inside), 0.0); }`;
+// the pools' light over rect {x, y, w, h} (board units): each lamp [x, y, z, colour, reach] a round of its colour, k strong, fading
+// to nothing at its reach; where they overlap they add up, and the sum is toned so it never burns white
+function poolMap(lamps, k, rect) {
+  const nx = Math.ceil(rect.w / POOL_STEP), ny = Math.ceil(rect.h / POOL_STEP), e = new Float32Array(nx * ny * 3);
+  for (const [lx, ly, , col, R] of lamps) {
+    const c = lin(col), i0 = Math.max(0, Math.floor((lx - R - rect.x) / POOL_STEP)), i1 = Math.min(nx - 1, Math.ceil((lx + R - rect.x) / POOL_STEP));
+    const j0 = Math.max(0, Math.floor((ly - R - rect.y) / POOL_STEP)), j1 = Math.min(ny - 1, Math.ceil((ly + R - rect.y) / POOL_STEP));
+    for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+      const dx = (rect.x + (i + 0.5) * POOL_STEP - lx) / R, dy = (rect.y + (j + 0.5) * POOL_STEP - ly) / R, r = dx * dx + dy * dy;
+      if (r >= 1) continue;
+      const f = (1 - r) * (1 - r) * k, at = (j * nx + i) * 3;
+      e[at] += c[0] * f; e[at + 1] += c[1] * f; e[at + 2] += c[2] * f;
+    }
+  }
+  const d = new Uint16Array(nx * ny * 4), one = DataUtils.toHalfFloat(1);
+  for (let p = 0; p < nx * ny; p++) { for (let q = 0; q < 3; q++) d[p * 4 + q] = DataUtils.toHalfFloat(1 - Math.exp(-e[p * 3 + q])); d[p * 4 + 3] = one; }
+  const t = new DataTexture(d, nx, ny, RGBAFormat, HalfFloatType);   // (row 0 is rect's far edge: uv 0 at rect.x, rect.y)
+  t.colorSpace = NoColorSpace; t.minFilter = t.magFilter = LinearFilter; t.wrapS = t.wrapT = ClampToEdgeWrapping; t.generateMipmaps = false; t.needsUpdate = true;
+  return { tex: t, size: [nx * POOL_STEP, ny * POOL_STEP] };
+}
+function rects(list, z) {               // flat rectangles [x0, x1, y0, y1] on the floor at height z, facing up: one geometry
+  const P = [], N = [], I = [];
+  list.forEach(([x0, x1, y0, y1], k) => {
+    P.push(x0, z, y0, x1, z, y0, x1, z, y1, x0, z, y1); N.push(0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0);
+    I.push(k * 4, k * 4 + 3, k * 4 + 1, k * 4 + 1, k * 4 + 3, k * 4 + 2);
+  });
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(new Float32Array(P), 3)); g.setAttribute('normal', new BufferAttribute(new Float32Array(N), 3)); g.setIndex(I);
+  return g;
+}
 
 // ---------------------------------------------------------------- the room
 export function makeRoom(o = {}) {
@@ -237,7 +271,7 @@ export function makeRoom(o = {}) {
   group.add(bake, live);
   const litFn = o.lit || (m => m);
   const templates = new Map();          // asset id + its metadata: the loaded model
-  let spec = null, W = 400, H = 800, Q = null, made = [], ticks = [], counts = null, glow = null, pool = null, errors = [];
+  let spec = null, W = 400, H = 800, Q = null, made = [], ticks = [], counts = null, glow = null, pool = null, errors = [], version = 0;
   const own = [];                         // geometries and materials to let go when the room is rebuilt (not the kept pictures)
   const keep = x => { own.push(x); return x; };
   // env: how much of the room's reflections it shows (floors less, so they don't wash out: the scene's reflections are tuned for the
@@ -398,7 +432,7 @@ export function makeRoom(o = {}) {
       const T = templates.get(p.asset + '|' + JSON.stringify(p.meta) + '|' + Q.tex); if (!T) return;
       const go = Q.anim && p.anim !== false && !!p.meta.anim && animated < WORLD().animated;
       const I = assetInstance(T, { anim: go });
-      if (I.tick) { animated++; ticks.push(I.tick); }
+      if (I.tick) { animated++; ticks.push(I.tick); I.obj.userData.moves = true; }   // (it keeps casting its shadow live)
       const [x, y, z] = at(p), s = p.scale || 1;
       I.obj.position.set(x, z, y); I.obj.rotation.set(0, -(p.yaw || 0) * D2R, 0); I.obj.scale.setScalar(s);
       I.obj.traverse(m => { if (m.isMesh) m.castShadow = Q.shadows; });
@@ -439,12 +473,14 @@ export function makeRoom(o = {}) {
       glow = new Points(g, keep(new ShaderMaterial(Object.assign({ uniforms: { uHalf: { value: 500 }, uK: { value: L.glow } }, vertexShader: GLOW_V, fragmentShader: GLOW_F, transparent: true, depthWrite: false }, ADDB))));
       glow.frustumCulled = false; glow.renderOrder = 6; glow.name = 'glows'; live.add(glow);
     }
-    if (Q.pools && L.pools > 0) {
-      const uP = Array.from({ length: POOLS }, (_, i) => { const l = lamps[i]; return l ? new Vector4(l[0], l[1], l[4], l[4]) : new Vector4(0, 0, 1, 1); });
-      const uC = Array.from({ length: POOLS }, (_, i) => { const l = lamps[i]; if (!l) return new Vector3(); const c = lin(l[3]); return new Vector3(c[0], c[1], c[2]).multiplyScalar(L.pools); });
-      const u = { uP: { value: uP }, uC: { value: uC }, uN: { value: Math.min(POOLS, lamps.length) }, uB: { value: new Vector4(0, 0, W, H) } };
-      const K = WORLD().curb;
-      pool = new Mesh(keep(floorQuad(-K.side - 120, W + K.side + 120, WORLD().wallY, H + K.near + 120, 0.2, () => [0, 0])), keep(new ShaderMaterial(Object.assign({ uniforms: u, vertexShader: POOL_V, fragmentShader: POOL_F, transparent: true, depthWrite: false }, ADDB))));
+    if (Q.pools && L.pools > 0 && lamps.length) {
+      const K = WORLD().curb, X0 = -K.side - 120, X1 = W + K.side + 120, Y0 = WORLD().wallY, Y1 = H + K.near + 120;
+      const m = poolMap(lamps, L.pools, { x: X0, y: Y0, w: X1 - X0, h: Y1 - Y0 }); keep(m.tex);
+      const u = { uL: { value: m.tex }, uR: { value: new Vector4(X0, Y0, m.size[0], m.size[1]) }, uB: { value: new Vector4(0, 0, W, H) } };
+      const mat = keep(new ShaderMaterial(Object.assign({ uniforms: u, vertexShader: POOL_V, fragmentShader: POOL_F, transparent: true, depthWrite: false }, ADDB)));
+      // on the playfield: in the floor's picture (drawn once); round it: live, a frame with the playfield left out
+      const field = new Mesh(keep(rects([[0, W, 0, H]], 0.2)), mat); field.frustumCulled = false; field.renderOrder = 4; field.name = 'pools:field'; bake.add(field);
+      pool = new Mesh(keep(rects([[X0, 0, Y0, Y1], [W, X1, Y0, Y1], [0, W, Y0, 0], [0, W, H, Y1]], 0.2)), mat);
       pool.frustumCulled = false; pool.renderOrder = 4; pool.name = 'pools'; live.add(pool);
     }
   }
@@ -453,7 +489,7 @@ export function makeRoom(o = {}) {
   const at = p => { const a = p.at || [0, 0, 0], f = p.from || 'far'; return [a[0], f === 'near' ? H + a[1] : f === 'mid' ? H / 2 + a[1] : a[1], a[2] || 0]; };
 
   function rebuild() {
-    clear(); lamps.length = 0;
+    clear(); lamps.length = 0; version++;
     buildFloor(); buildCurb(); buildRailing(); buildDeck(); buildWalls();
     // the room's own parts that never move: one draw for each material (the curb's four boxes, the deck's four sides, the trims)
     merge(live, { keep, drop: x => x.geometry.dispose() });
@@ -476,6 +512,7 @@ export function makeRoom(o = {}) {
   return {
     group, bake, live,
     get spec() { return spec; }, get H() { return H; }, get made() { return made; }, get errors() { return errors; },
+    get version() { return version; },   // how many times it has been built (its meshes are new each time)
     // spec: LFArenaKit.resolve's; o: {W, H, quality: LFArenaKit.QUALITY[...], assets: the pack's assets (id: {glb, ...})}
     async set(s, opt = {}) {
       spec = s; W = opt.W || 400; H = opt.H || H; Q = opt.quality || Q || { shadows: true, glows: true, anim: true, tex: 1024, maxProps: 14, pools: true, normals: true };
