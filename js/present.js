@@ -165,7 +165,7 @@ window.LFPresent = (() => {
   const EMBLEM = (() => {
     const n = 18, pts = [];
     for (let i = 0; i < n * 2; i++) { const a = i / (n * 2) * 6.2832 - 1.5708, r = i % 2 ? 31 : 46 + (i % 4 === 0 ? 4 : 0); pts.push((50 + Math.cos(a) * r).toFixed(1) + ',' + (50 + Math.sin(a) * r).toFixed(1)); }
-    return `<svg class="px-burst" viewBox="0 0 100 100" aria-hidden="true"><polygon points="${pts.join(' ')}"/><circle cx="50" cy="50" r="29" class="ring"/><circle cx="50" cy="50" r="24.5" class="disc"/></svg>`;
+    return `<svg class="px-burst" viewBox="0 0 100 100" aria-hidden="true"><polygon points="${pts.join(' ')}"/><circle cx="50" cy="50" r="29" class="px-ring"/><circle cx="50" cy="50" r="24.5" class="px-disc"/></svg>`;
   })();
   const BOLT = '<svg class="px-bolt" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"><path d="M0 22 L46 16 L40 26 L92 14 L84 25 L140 12 L132 22 L200 18 L134 28 L142 19 L86 31 L94 21 L42 32 L48 23 Z"/></svg>';
   // the impact strokes from where the panels meet: tapered ink and white wedges flying out

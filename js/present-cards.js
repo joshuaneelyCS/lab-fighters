@@ -336,9 +336,9 @@ window.LFCards = (() => {
   add({id: 'furnace', name: 'Industrial Furnace', pal: {base: '#f2620e', deep: '#3d1203', hi: '#ffe0b0', tone: '#ff6a16', ink: '#1a0702', glow: '#ffb35a', rim: [1, 0.55, 0.2]},
     art: {src: 'builtin:lab', crop: RIGHT, color: 0.78, light: 0.8}, paint: ['hazard', 'molecules'], fx: ['embers', 'sparks'], lines: 0.7});
   add({id: 'club', name: 'Chemical Nightclub', pal: {base: '#c21fd6', deep: '#16052a', hi: '#7ff6ff', tone: '#d02ee8', ink: '#08030f', glow: '#ff4fe0', rim: [1, 0.3, 0.9]},
-    art: {src: 'builtin:lab', crop: DOME, color: 0.6, light: 0.9}, paint: ['beams'], fx: ['motes', 'sparks'], lines: 0.5, halftone: {ink: 0.45, light: 0.5}});
+    art: {src: 'builtin:lab', crop: DOME, color: 0.6, light: 0.9}, paint: ['beams'], fx: ['beams', 'motes', 'sparks'], lines: 0.5, halftone: {ink: 0.45, light: 0.5}});
   add({id: 'toxic', name: 'Toxic Wasteland', pal: {base: '#5fbf12', deep: '#0d2205', hi: '#e8ff8a', tone: '#7ad61a', ink: '#061003', glow: '#c6ff3a', rim: [0.6, 1, 0.25]},
-    art: {src: 'builtin:lab', crop: RIGHT, flip: true, color: 0.75, light: 0.85}, paint: ['drips', 'hazard'], fx: ['bubbles', 'motes'], lines: 0.6});
+    art: {src: 'builtin:lab', crop: RIGHT, flip: true, color: 0.75, light: 0.85}, paint: ['drips', 'hazard'], fx: ['drips', 'bubbles'], lines: 0.6});
   add({id: 'reactor', name: 'Nuclear Reactor', pal: {base: '#e3c20c', deep: '#1f1a02', hi: '#fff6b0', tone: '#f2d214', ink: '#0d0b02', glow: '#d7ff4a', rim: [0.85, 1, 0.3]},
     art: {src: 'builtin:lab', crop: DOME, flip: true, color: 0.72, light: 0.9}, paint: ['reactor', 'hazard'], fx: ['motes', 'sparks'], lines: 0.6});
   add({id: 'frozen', name: 'Frozen Lab', pal: {base: '#3aa6e8', deep: '#061c33', hi: '#f0fbff', tone: '#59b9ff', ink: '#03101c', glow: '#bdf0ff', rim: [0.6, 0.9, 1]},

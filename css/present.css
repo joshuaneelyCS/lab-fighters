@@ -9,8 +9,10 @@
 
 /* ---- the panels ---- */
 .px .half{position:absolute;inset:0;overflow:hidden;will-change:transform;background:var(--c-deep)}
-.px .half.top{clip-path:polygon(0 0,100% 0,100% 49%,0 59%)}
-.px .half.bot{clip-path:polygon(0 52%,100% 42%,100% 100%,0 100%)}
+/* the bottom panel (drawn over the top one) starts exactly on the seam, so where the colours meet is the divider's middle;
+   the top panel reaches a little past it, so the panels' bounce at the collision never opens a gap */
+.px .half.top{clip-path:polygon(0 0,100% 0,100% 47.5%,0 57.5%)}
+.px .half.bot{clip-path:polygon(0 55.5%,100% 45.5%,100% 100%,0 100%)}
 .px .px-box{position:absolute;left:0;right:0;height:60%;overflow:hidden}
 .px .half.top .px-box{top:0}
 .px .half.bot .px-box{bottom:0}
@@ -30,6 +32,10 @@
 .px .pfx-sparks i{width:2px;height:calc(14px * var(--s));border-radius:2px;background:linear-gradient(#fff,var(--c-glow));animation-duration:calc(var(--d) * .45)}
 .px .pfx-snow i{top:-6%;width:calc(6px * var(--s));height:calc(6px * var(--s));background:#fff;opacity:.85;filter:blur(.4px);animation:pxFall var(--d) var(--w) linear infinite}
 .px .pfx-stars i{top:var(--y);width:calc(3px * var(--s));height:calc(3px * var(--s));background:#fff;box-shadow:0 0 6px #fff;animation:pxTwinkle calc(var(--d) * .6) var(--w) ease-in-out infinite alternate}
+.px .pfx-beams i{top:-8%;width:calc(80px * var(--s));height:115%;margin-left:calc(-40px * var(--s));border-radius:0;background:linear-gradient(color-mix(in srgb,var(--c-glow) 42%,transparent),transparent 85%);clip-path:polygon(42% 0,58% 0,100% 100%,0 100%);transform-origin:50% 0;mix-blend-mode:screen;animation:pxSweep var(--d) var(--w) ease-in-out infinite alternate}
+.px .pfx-drips i{top:-3%;width:calc(7px * var(--s));height:calc(10px * var(--s));border-radius:50% 50% 50% 50%/62% 62% 38% 38%;background:color-mix(in srgb,var(--c-glow) 80%,#fff);box-shadow:0 0 6px var(--c-glow);animation:pxDrip var(--d) var(--w) cubic-bezier(.55,0,1,1) infinite}
+@keyframes pxSweep{from{transform:rotate(-20deg)}to{transform:rotate(20deg)}}
+@keyframes pxDrip{0%{transform:translateY(0) scaleY(.5);opacity:0}18%{transform:translateY(0) scaleY(1);opacity:.9}100%{transform:translateY(64vh) scaleY(1.5);opacity:.6}}
 @keyframes pxRise{from{transform:translate(0,0)}to{transform:translate(calc(var(--k) * 30px),-68vh)}}
 @keyframes pxEmber{0%{transform:translate(0,0);opacity:0}10%{opacity:1}100%{transform:translate(calc(var(--k) * 60px),-64vh) scale(.3);opacity:0}}
 @keyframes pxFall{from{transform:translate(0,0)}to{transform:translate(calc(var(--k) * 40px),68vh)}}
@@ -62,8 +68,8 @@
 .px .px-vs{position:absolute;z-index:3;left:50%;top:50.5%;width:clamp(116px,34vw,172px);aspect-ratio:1;translate:-50% -50%;display:grid;place-items:center;opacity:0;pointer-events:none}
 .px .px-burst{position:absolute;inset:0;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 5px 0 var(--ink))}
 .px .px-burst polygon{fill:var(--gold);stroke:var(--ink);stroke-width:3;stroke-linejoin:round}
-.px .px-burst .ring{fill:#fff2a8;stroke:var(--ink);stroke-width:2.5}
-.px .px-burst .disc{fill:var(--ink)}
+.px .px-burst .px-ring{fill:#fff2a8;stroke:var(--ink);stroke-width:2.5}
+.px .px-burst .px-disc{fill:var(--ink)}
 .px .px-vs b{position:relative;font:400 calc(clamp(116px,34vw,172px) * .36)/1 var(--spray);color:var(--gold);-webkit-text-stroke:.09em var(--ink);paint-order:stroke fill;text-shadow:0 .06em 0 #b4560a,0 .1em 0 var(--ink);transform:skewX(-8deg) translateY(-.04em);letter-spacing:-.02em}
 .px .px-bolt{position:absolute;top:50%;width:clamp(150px,44vw,260px);height:30px;translate:0 -50%;overflow:visible;filter:drop-shadow(0 0 6px #ffd23aaa)}
 .px .px-bolt:first-child{right:62%;rotate:-6.5deg;transform-origin:right center;scale:-1 1}

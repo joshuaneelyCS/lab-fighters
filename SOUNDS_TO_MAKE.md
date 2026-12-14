@@ -135,7 +135,7 @@ When a chat adds one of these, it ticks it off here.
 | Level Up | your level goes up, or you're promoted in ranked | beep |
 | Search Scan (loop) | matchmaking searching (repeats every 1.3 s) | beep |
 | Opponent Found | a match is found | beep |
-| Versus Slam | the VS screen slams in | beep |
+| ~~Versus Slam~~ | now split into the versus screen's own sounds: section 6 | |
 | Card Upgrade | you upgrade a card in the Lab | beep |
 | Card Create | you make a card for the first time | beep |
 | Blueprint Unlocked | the new card is yours | beep |
@@ -174,8 +174,27 @@ You can make these one by one, or as **one take timed to the whole reveal**. The
 | Celebration Dance | the winner dances | silent |
 | Celebration Gangnam | the winner does the Gangnam dance (your own music, not the song) | silent |
 
+## 6. Versus and results screens
+
+The comic-book versus screen and the victory / defeat screen (js/present.js, PRESENTATION_GUIDE.md). Each one is a hook
+in `LFPresent.SOUNDS`, timed to the picture.
+
+| Export as | Plays when | Now |
+|---|---|---|
+| Panel Whoosh | each player's panel races in (twice, 0.12 s apart) | beep |
+| Panels Slam | the two panels slam together and the screen shakes | beep |
+| VS Impact | VS punches in with a flash, 0.08 s after the slam | beep + the KO hit, higher |
+| Victory Reveal | VICTORY slams in over your robot | beep |
+| Defeat Reveal | DEFEAT drops in over your robot (funny-sad, not crushing) | beep |
+| Draw Reveal | DRAW lands between the two panels | beep |
+| Freeze Frame | the winner freezes for half a second, like a comic panel | beep |
+| Defeat Thud | the losing robot's fist hits the floor; its arms thrown up ("Why?!") | beep |
+| Reward Pop | each reward pops in on the results | beep |
+| Reward Count | each step of a number counting up (it rises with the count) | beep |
+| Into The Arena | the ink wipe with the logo, cutting into the match | beep |
+
 ---
 
-**Count:** 88 sounds: 73 replace a beep or MP3 and 15 are new. Your new cards also need their sounds, in the same pattern: Deploy, Throw or Action, Impact or Break.
+**Count:** 98 sounds: 83 replace a beep or MP3 and 15 are new. Your new cards also need their sounds, in the same pattern: Deploy, Throw or Action, Impact or Break.
 
 **Where to start:** the four cards with none of yours (Crawler, Mirror, Water Bearer, Battery), then Victory, Defeat, KO and Go. You hear those in every match.
