@@ -34,6 +34,8 @@
 //   skeleton and look, once LFArena3D.figure has it): x, y where it stands, z how high (the dais's top), yaw (0: facing up the
 //   board), s: board units per robot unit (it is 50 tall), bones: LFAvatar.bones(pose), glow (its visor), tint: [r, g, b] its
 //   visor's colour or null, suit: {col, fin} or null (LFAvatar.suit), rim: [r, g, b] the light round its edge, flash 0-1.
+//   The DJ in the top right corner (index.html places him): a djdesk (his booth: x, y, yaw, s as the bot's, sec, b, k, e, sc, col: see MADE.djdesk), a speaker
+//   (x, y, yaw, s, k, col) and phones (the headphones on a bot: its x, y, z, yaw, s and bones, head: its head bone's index, col, k).
 import {
   WebGLRenderer, Scene, Camera, Object3D, Box3, Mesh, PlaneGeometry, MeshBasicMaterial, ShadowMaterial, CanvasTexture,
   SpotLight, HemisphereLight, PMREMGenerator, DataTexture, Texture, Vector2, NoColorSpace, Matrix4, Vector3, Quaternion, Color, SRGBColorSpace, LinearFilter,
@@ -556,7 +558,7 @@ void main() {
 }`;
 const BOT_AXES = new Matrix4().set(-1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1);   // its x (its own left) to the scene's -x, its z up to y, its front (-y) up the board (-z)
 let FIG = null;
-function figure(F) {                 // F: {buf, off, verts, tris, q: {c, h}, nb, mc: an image, fs}: the robot's mesh as js/avatar.js unpacks it
+function figure(F) {                 // F: {buf, off, verts, tris, q: {c, h}, nb, mc: an image, fs, head: {c, r}}: the robot's mesh as js/avatar.js unpacks it
   if (FIG) return true;
   const n = F.verts, B = F.buf, o = F.off, q = F.q, P16 = new Int16Array(B, o.pos, n * 3), pos = new Float32Array(n * 3);
   for (let i = 0; i < n * 3; i++) pos[i] = q.c[i % 3] + Math.max(-1, P16[i] / 32767) * q.h[i % 3];
@@ -571,7 +573,7 @@ function figure(F) {                 // F: {buf, off, verts, tris, q: {c, h}, nb
   g.setIndex(new BufferAttribute(new Uint16Array(B, o.idx, F.tris * 3), 1));
   g.computeBoundingSphere();
   const mc = new Texture(F.mc); mc.flipY = false; mc.colorSpace = NoColorSpace; mc.minFilter = mc.magFilter = LinearFilter; mc.generateMipmaps = false; mc.needsUpdate = true;
-  FIG = { g, mc, fs: F.fs, nb: F.nb, vs: BOT_VS.replace('NB', String(F.nb)) };
+  FIG = { g, mc, fs: F.fs, nb: F.nb, vs: BOT_VS.replace('NB', String(F.nb)), head: F.head || null };   // head: {c, r} its head, a ball (for the DJ's headphones)
   MADE.bot = BOT;
   if (ready) warmOne('bot');
   return true;
@@ -605,6 +607,159 @@ const BOT = {
     v3(U.uTint, t.tint, [0, 0, 0]); U.uTa.value = t.tint ? 1 : 0;
     v3(U.uRim, t.rim, [0, 0, 0]);
     v3(U.uSuit, t.suit && t.suit.col, [1, 1, 1]); U.uSa.value = t.suit ? 1 : 0; U.uFin.value = t.suit ? t.suit.fin : 0;
+  },
+};
+// ---------------------------------------------------------------- the DJ at the far end: his booth, the speakers, his headphones
+// The DJ plays the match's music (index.html: whoever is on Aux). His booth holds two turntables and a mixer; speaker cabinets
+// push their cones out on the kicks; the robot (MADE.bot) stands behind the booth in a pair of headphones. The booth is built in
+// the robot's own units (scaled with him by s), so his hands land on the records and the mixer: he stands DESK.dj behind its
+// middle. It faces down the board (+z, toward the player). What the game says each frame: sec, where the song is (seconds);
+// b, beats since its first bar; k, how hard the kick is now (0-1); e, how loud the music is round now (0-1); sc, how far his
+// hand has pushed the record on his scratching deck (radians); col: [r, g, b], the song's colour (the record labels, the lights).
+const DESK = { w: 44, d: 12.7, top: 17, dj: 12.85, deck: 10.5, dz: -0.35, pr: 5.5 };
+const srgb = (r, g, b) => new Color().setRGB(r, g, b, SRGBColorSpace);
+const neonCol = (m, c, k) => m.color.setRGB(c[0], c[1], c[2], SRGBColorSpace).multiplyScalar(k);
+function discTex(draw) {               // a round picture (a record's face, its label), drawn once
+  const n = 128, cv = document.createElement('canvas'); cv.width = cv.height = n;
+  draw(cv.getContext('2d'), n / 2);
+  const t = new CanvasTexture(cv); t.colorSpace = SRGBColorSpace; return t;
+}
+let GROOVES = null, LABEL = null;
+function grooves() {                   // black vinyl, its grooves catching the light in rings
+  return GROOVES || (GROOVES = discTex((g, c) => {
+    g.fillStyle = '#0c0c10'; g.fillRect(0, 0, c * 2, c * 2);
+    for (let r = c * 0.38; r < c - 1; r += 1.5) { g.strokeStyle = `rgba(165,172,190,${0.06 + 0.1 * Math.abs(Math.sin(r * 0.43))})`; g.lineWidth = 0.7; g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2); g.stroke(); }
+  }));
+}
+function label() {                     // a record's label: white (the song's colour tints it), with a dark stripe so you can see it spin
+  return LABEL || (LABEL = discTex((g, c) => {
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c * 2, c * 2);
+    g.fillStyle = '#26262e'; g.fillRect(c * 0.15, c * 0.82, c * 1.7, c * 0.36);
+    g.beginPath(); g.arc(c, c, c * 0.12, 0, Math.PI * 2); g.fill();
+  }));
+}
+MADE.djdesk = {
+  make() {
+    const grp = new Group(), D = DESK, U = { recs: [], eq: [], led: [], neon: [] };
+    const body = new MeshStandardMaterial({ color: srgb(0.1, 0.11, 0.14), metalness: 0.35, roughness: 0.42 });
+    const plate = new MeshStandardMaterial({ color: srgb(0.2, 0.22, 0.27), metalness: 0.55, roughness: 0.32 });
+    const steel = new MeshStandardMaterial({ color: srgb(0.74, 0.77, 0.81), metalness: 0.85, roughness: 0.26 });
+    const vinyl = new MeshStandardMaterial({ color: 0xffffff, map: grooves(), metalness: 0.25, roughness: 0.28 });
+    const lab = new MeshStandardMaterial({ color: 0xffffff, map: label(), emissive: 0xffffff, emissiveMap: label(), emissiveIntensity: 0.45, roughness: 0.4 });
+    const neon = new MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), cyan = new MeshBasicMaterial({ color: srgb(0.25, 0.95, 1), toneMapped: false });
+    const add = (m, x, y, z, shadow) => { m.position.set(x, y, z); if (shadow) m.castShadow = true; m.receiveShadow = true; grp.add(m); return m; };
+    const h = D.top - 1.4;
+    add(new Mesh(new BoxGeometry(D.w, h, D.d), body), 0, h / 2, 0, true);                    // the booth
+    add(new Mesh(new BoxGeometry(D.w + 1.6, 1.4, D.d + 1.4), plate), 0, D.top - 0.7, 0, true);   // its top
+    add(new Mesh(new BoxGeometry(D.w - 3, 0.9, 0.5), neon), 0, h - 1.4, D.d / 2 + 0.26);        // a strip of the song's colour across its front
+    add(new Mesh(new BoxGeometry(D.w - 3, 0.7, 0.5), cyan), 0, 1.6, D.d / 2 + 0.26);
+    for (let i = 0; i < 7; i++) {      // a level meter across its front: bars jumping with the music
+      const m = new MeshBasicMaterial({ color: new Color().setHSL(0.52 + i / 6 * 0.36, 1, 0.58, SRGBColorSpace), toneMapped: false });
+      const bar = add(new Mesh(new BoxGeometry(3, 1, 0.5), m), (i - 3) * 5, 4, D.d / 2 + 0.26);
+      U.eq.push(bar);
+    }
+    for (const s of [-1, 1]) {         // the turntables: a plinth, a steel platter, the record (its label tinted), a tone arm
+      const x = s * D.deck, z = D.dz, y0 = D.top;
+      add(new Mesh(new BoxGeometry(D.pr * 2 + 2.6, 1, D.pr * 2 + 1.6), plate), x, y0 + 0.5, z, false);
+      add(new Mesh(new CylinderGeometry(D.pr, D.pr, 1, 40), steel), x, y0 + 1.5, z, false);
+      const rec = new Group(); rec.position.set(x, y0 + 2, z);
+      const v = new Mesh(new CylinderGeometry(D.pr - 0.3, D.pr - 0.3, 0.4, 40), vinyl); v.position.y = 0.2; v.receiveShadow = true;
+      const l = new Mesh(new CylinderGeometry(1.75, 1.75, 0.46, 24), lab); l.position.y = 0.22;
+      rec.add(v, l); grp.add(rec); U.recs.push(rec);
+      const arm = add(new Mesh(new BoxGeometry(0.55, 0.5, D.pr * 1.5), steel), x + s * (D.pr + 0.4), y0 + 2.6, z - 0.6, false);
+      arm.rotation.y = s * 0.32;
+      add(new Mesh(new CylinderGeometry(0.9, 0.9, 1.4, 12), steel), x + s * (D.pr + 0.8), y0 + 1.8, z - D.pr * 0.75, false);   // its pivot
+    }
+    const mx = add(new Mesh(new BoxGeometry(7.2, 1.4, D.pr * 2 + 0.6), plate), 0, D.top + 0.7, D.dz, false);   // the mixer: knobs, two meters, the crossfader
+    mx.receiveShadow = true;
+    const knob = new MeshStandardMaterial({ color: srgb(0.85, 0.87, 0.9), metalness: 0.6, roughness: 0.3 });
+    for (const kx of [-2, 2]) for (const kz of [-4, -2.2, -0.4]) add(new Mesh(new CylinderGeometry(0.62, 0.7, 0.9, 10), knob), kx, D.top + 1.85, D.dz + kz, false);
+    for (const kx of [-1.1, 1.1]) for (let i = 0; i < 5; i++) {
+      const m = new MeshBasicMaterial({ color: i < 3 ? srgb(0.3, 1, 0.45) : i < 4 ? srgb(1, 0.85, 0.2) : srgb(1, 0.25, 0.3), toneMapped: false });
+      U.led.push(add(new Mesh(new BoxGeometry(0.75, 0.3, 0.6), m), kx, D.top + 1.5, D.dz + 3.4 - i * 0.85, false));
+    }
+    U.fader = add(new Mesh(new BoxGeometry(1.8, 0.9, 1), knob), 0, D.top + 1.85, D.dz + 4.6, false);
+    const glass = new MeshStandardMaterial({ color: srgb(0.45, 1, 0.2), emissive: srgb(0.35, 1, 0.1), emissiveIntensity: 0.6, transparent: true, opacity: 0.82, roughness: 0.08, metalness: 0 });
+    U.flask = add(new Mesh(new CylinderGeometry(0.9, 3, 5, 16), glass), -D.w / 2 + 3.2, D.top + 2.5, -3.2, false);   // a glowing flask on the corner: it's a lab
+    add(new Mesh(new CylinderGeometry(0.85, 0.9, 2.4, 12), glass), -D.w / 2 + 3.2, D.top + 6.2, -3.2, false);
+    Object.assign(U, { neon, glass });
+    grp.userData = U;
+    return grp;
+  },
+  pose(I, t) {
+    I.hold.position.set(t.x, 0, t.y); I.hold.rotation.set(0, -(t.yaw || 0) + Math.PI, 0); I.hold.scale.setScalar(t.s || 1);
+    const U = I.root.userData, k = t.k || 0, e = t.e == null ? 0.7 : t.e, b = t.b || 0, c = t.col || [1, 0.25, 0.8];
+    U.recs.forEach((r, i) => { r.rotation.y = -(t.sec || 0) * 3.49 + (i ? 0.9 : 0) + (i === 1 ? t.sc || 0 : 0); });   // 33⅓ turns a minute; the scratched one pushed to and fro
+    U.eq.forEach((m, i) => { const v = Math.max(0.08, Math.min(1, e * (0.62 + 0.38 * Math.sin(b * 3.1 + i * 1.9)) + k * 0.35 - Math.abs(i - 3) * 0.05)); m.scale.y = 1 + v * 9; m.position.y = 2.4 + m.scale.y / 2; });
+    const lv = Math.min(1, e * 0.75 + k * 0.4);
+    U.led.forEach((m, i) => { m.visible = (i % 5) < Math.round(lv * 5 + (i >= 5 ? -0.4 : 0)); });
+    U.fader.position.x = 2.3 * Math.sin(b * Math.PI / 8);
+    neonCol(U.neon, c, 0.75 + 0.8 * k);
+    U.glass.emissiveIntensity = 0.45 + 0.6 * k;
+    const lm = U.recs[0].children[1].material; lm.color.setRGB(c[0], c[1], c[2], SRGBColorSpace); lm.emissive.setRGB(c[0], c[1], c[2], SRGBColorSpace);
+  },
+};
+MADE.speaker = {
+  make() {                            // a cabinet (24 wide, 42 tall, 16 deep) with a woofer whose cone pumps, a tweeter, and rings of light
+    const grp = new Group(), W = 24, Hc = 42, D = 16, U = {};
+    const cab = new MeshStandardMaterial({ color: srgb(0.085, 0.09, 0.11), metalness: 0.2, roughness: 0.58 });
+    const rubber = new MeshStandardMaterial({ color: srgb(0.04, 0.04, 0.05), roughness: 0.7 });
+    const cone = new MeshStandardMaterial({ color: srgb(0.17, 0.18, 0.21), metalness: 0.35, roughness: 0.38, side: DoubleSide });
+    const trim = new MeshStandardMaterial({ color: srgb(0.62, 0.65, 0.7), metalness: 0.85, roughness: 0.28 });
+    const ring = new MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+    const box = new Mesh(new BoxGeometry(W, Hc, D), cab); box.position.y = Hc / 2; box.castShadow = box.receiveShadow = true; grp.add(box);
+    const driver = (y, r, pumps) => {
+      const g = new Group(); g.position.set(0, y, D / 2);
+      const sur = new Mesh(new TorusGeometry(r, r * 0.11, 8, 32), rubber); g.add(sur);
+      const tr = new Mesh(new TorusGeometry(r * 1.13, r * 0.06, 6, 32), trim); g.add(tr);
+      const moving = new Group();
+      const c = new Mesh(new CylinderGeometry(r * 0.92, r * 0.3, r * 0.42, 28, 1, true), cone); c.rotation.x = Math.PI / 2; c.position.z = -r * 0.21;
+      const cap = new Mesh(new SphereGeometry(r * 0.3, 14, 7, 0, Math.PI * 2, 0, Math.PI / 2), rubber); cap.rotation.x = Math.PI / 2; cap.position.z = -r * 0.42;
+      moving.add(c, cap); g.add(moving); grp.add(g);
+      if (pumps) U.pump = moving;
+      return g;
+    };
+    driver(14, 8.4, true); driver(33.5, 3.4, false);
+    U.ring = ring;
+    const lr = new Mesh(new TorusGeometry(10.4, 0.45, 6, 40), ring); lr.position.set(0, 14, D / 2 + 0.3); grp.add(lr);
+    const top = new Mesh(new BoxGeometry(W - 3, 0.7, 0.5), ring); top.position.set(0, Hc - 2, D / 2 + 0.26); grp.add(top);
+    grp.userData = U;
+    return grp;
+  },
+  pose(I, t) {
+    I.hold.position.set(t.x, 0, t.y); I.hold.rotation.set(0, -(t.yaw || 0) + Math.PI, 0); I.hold.scale.setScalar(t.s || 1);
+    const U = I.root.userData, k = t.k || 0;
+    U.pump.position.z = k * 1.6;     // the cone out on the kick
+    neonCol(U.ring, t.col || [0.25, 0.95, 1], 0.35 + 1.25 * k);
+  },
+};
+// The headphones: in the robot's own units and axes (x its left, y its back, z up), round its head (a ball FIG.head.r round
+// FIG.head.c), and carried by its head bone: t is the DJ as the bot is placed (x, y, z, yaw, s), bones his bones, head the index of his
+// head bone, col their lights' colour, k the kick.
+const _hm = new Matrix4(), _hb = new Matrix4(), _hp = new Vector3(), _hq = new Quaternion(), _hs = new Vector3(), _up = new Vector3(0, 1, 0);
+MADE.phones = {
+  make() {
+    const hd = (FIG && FIG.head) || { c: [0.06, 2.24, 39.11], r: 11.16 }, R = hd.r + 0.7, grp = new Group(), on = new Group();
+    const shell = new MeshStandardMaterial({ color: srgb(0.07, 0.07, 0.09), metalness: 0.45, roughness: 0.3 });
+    const pad = new MeshStandardMaterial({ color: srgb(0.16, 0.16, 0.19), roughness: 0.8 });
+    const ring = new MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+    const band = new Mesh(new TorusGeometry(R, 1.05, 8, 30, Math.PI), shell); band.rotation.x = Math.PI / 2; on.add(band);   // over the top, side to side
+    for (const s of [-1, 1]) {
+      const cup = new Mesh(new CylinderGeometry(4.3, 4.3, 3.4, 24), shell); cup.rotation.z = Math.PI / 2; cup.position.set(s * (R + 1.2), 0, -1.2);
+      const cu = new Mesh(new TorusGeometry(3.3, 1.1, 8, 20), pad); cu.rotation.y = Math.PI / 2; cu.position.set(s * (R - 0.6), 0, -1.2);
+      const lr = new Mesh(new TorusGeometry(2.9, 0.42, 6, 24), ring); lr.rotation.y = Math.PI / 2; lr.position.set(s * (R + 2.95), 0, -1.2);
+      for (const o of [cup, cu, lr]) on.add(o);
+      cup.castShadow = true;
+    }
+    on.position.set(hd.c[0], hd.c[1], hd.c[2]);
+    grp.add(on); grp.userData = { ring };
+    return grp;
+  },
+  pose(I, t) {
+    _hm.compose(_hp.set(t.x, t.z || 0, t.y), _hq.setFromAxisAngle(_up, -(t.yaw || 0)), _hs.setScalar(t.s || 1)).multiply(BOT_AXES);
+    if (t.bones && t.head != null) _hm.multiply(_hb.fromArray(t.bones, t.head * 16));
+    I.hold.matrixAutoUpdate = false; I.hold.matrix.copy(_hm); I.hold.matrixWorldNeedsUpdate = true;
+    neonCol(I.root.userData.ring, t.col || [1, 0.25, 0.8], 0.6 + 0.9 * (t.k || 0));
   },
 };
 const SEAM = { crawler: [0.55, 0.95, 0.12], bear: [0.5, 0.88, 1.0] };

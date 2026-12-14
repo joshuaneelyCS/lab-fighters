@@ -126,10 +126,14 @@ window.LFProgress = (() => {
   function setSkin(id) { if (hasSkin(id)) { pro().skin = id; save(); return true; } return false; }
   function unlockSkin(id) { if (!skin(id) || hasSkin(id)) return false; pro().skins.push(id); save(); return true; }   // a skin won another way (a case, the shop)
   const skinsAt = n => (CF().skins || []).filter(s => s.lab === n);   // what reaching lab n unlocks
+  // your records (LF_CONFIG.songs): everyone's, and any won (pro.songs). When you're on Aux in a match, one of these plays
+  const song = id => (CF().songs || []).find(g => g.id === id) || null;
+  const songs = () => (CF().songs || []).filter(g => g.starter || pro().songs.includes(g.id)).map(g => g.id);
+  function unlockSong(id) { const g = song(id); if (!g || g.starter || pro().songs.includes(id)) return false; pro().songs.push(id); save(); return true; }   // a song won (a case, a reward)
   return {
     init, save, on: f => { subs.add(f); return () => subs.delete(f); }, emit,
     get pro() { return pro(); }, get host() { return H; },
     tutorialDone, finishTutorial, findRequest, startMatch, endMatch, upgradeCoins, coins, bucks, spend, level, maxHp, upgradeXp, gainXp,
-    labN, labMaxN, claim, openCase, grantCase, buy, grantPack, exchange, popPromo, takeNotice, takeWelcome, setIcon, setCele, hasSkin, setSkin, unlockSkin, skinsAt, inv, dev
+    labN, labMaxN, claim, openCase, grantCase, buy, grantPack, exchange, popPromo, takeNotice, takeWelcome, setIcon, setCele, hasSkin, setSkin, unlockSkin, skinsAt, songs, unlockSong, inv, dev
   };
 })();
