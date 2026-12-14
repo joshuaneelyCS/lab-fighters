@@ -95,7 +95,7 @@ if (want(1)) {
   const t = await open(OWNED());
   await fresh(t);
   let r = await throwBomb(t, 200, 0.8, 0, -1);
-  check('straight at their end: it explodes there and hurts them, no bounce', r.ev.join() === 'hit:b,boom:end' && r.them === r.dmg && r.me === 0 && r.gone, r);
+  check('straight at their end (onto their robot): it explodes there and hurts them double, no bounce', r.ev.join() === 'hit:b,boom:end' && r.them === 2 * r.dmg && r.me === 0 && r.gone, r);
   await fresh(t);
   r = await throwBomb(t, 200, 0.7, 0, 1);
   check('back at your own end: it explodes there, harming no one', r.ev.join() === 'boom:home' && r.me === 0 && r.them === 0 && r.gone, r);

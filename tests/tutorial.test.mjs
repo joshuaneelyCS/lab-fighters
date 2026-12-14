@@ -64,8 +64,8 @@ const FULL = 250;
     const hp = LF.G.b.hp; TT.until(() => LF.T.step !== 'spear', 4);
     return { star: true, hit, hp, step: LF.T.step, after: LF.G.b.hp, walls: LF.G.b.walls.length, coach: TT.coach() };
   });
-  check('a thrown star hits: 250 → 200', s1.star && s1.hit && s1.hp === 200, s1);
-  check('next: the curve lesson, their wall in the way, and the damage stays (200, not refilled)', s1.step === 'curve' && s1.after === 200 && s1.walls === 1 && /wall/i.test(s1.coach), s1);
+  check('a thrown star hits their robot, for double: 250 → 150', s1.star && s1.hit && s1.hp === 150, s1);
+  check('next: the curve lesson, their wall in the way, and the damage stays (150, not refilled)', s1.step === 'curve' && s1.after === 150 && s1.walls === 1 && /wall/i.test(s1.coach), s1);
 
   const c1 = await E(page, () => {
     LF.release(TT.hat(200, LF.H * 0.75)); const d = LF.stars('p')[0], hint = LF.T.hint && LF.T.hint.kind, coach = TT.coach();
@@ -74,7 +74,7 @@ const FULL = 250;
     return { hint, coach, blocked, hp: LF.G.b.hp, wall: w && w.hp === w.max, after: TT.coach(), again: LF.T.hint && LF.T.hint.kind };
   });
   check('with a star waiting, the guide shows a bowed flick', c1.hint === 'curve' && /curve/i.test(c1.coach), c1);
-  check('a straight throw is blocked by their wall: no damage, the wall stays whole, and the guide says to bow it', c1.blocked && c1.hp === 200 && c1.wall && /Curve/.test(c1.after) && c1.again === 'spear', c1);
+  check('a straight throw is blocked by their wall: no damage, the wall stays whole, and the guide says to bow it', c1.blocked && c1.hp === 150 && c1.wall && /Curve/.test(c1.after) && c1.again === 'spear', c1);
 
   const c2 = await E(page, () => {
     LF.release(TT.hat(200, LF.H * 0.75)); const d = LF.stars('p')[0];
@@ -85,8 +85,8 @@ const FULL = 250;
     TT.until(() => LF.T.step !== 'curve', 4);
     return { cv, hit, passed, hp, coach, step: LF.T.step, after: LF.G.b.hp };
   });
-  check('the bowed flick (as the guide draws it) curves round the wall and hits: 200 → 150', c2.cv && c2.hit && c2.passed && c2.hp === 150 && /Round the wall/.test(c2.coach), c2);
-  check('next: the wall lesson, still at 150', c2.step === 'wall' && c2.after === 150, c2);
+  check('the bowed flick (as the guide draws it) curves round the wall onto their robot: 150 → 50', c2.cv && c2.hit && c2.passed && c2.hp === 50 && /Round the wall/.test(c2.coach), c2);
+  check('next: the wall lesson, still at 50', c2.step === 'wall' && c2.after === 50, c2);
 
   const w1 = await E(page, () => { LF.release(TT.hat(200, LF.H * 0.75)); return { stars: LF.stars('p').length, coach: TT.coach() }; });
   check('the wall lesson makes only walls: a ^ makes no star', w1.stars === 0 && /Swipe sideways for a wall/.test(w1.coach), w1);
@@ -99,7 +99,7 @@ const FULL = 250;
     return { came, blocked, step: LF.T.step, hp: [LF.G.p.hp, LF.G.b.hp] };
   });
   check('their star blocked: on to the match', w2.came && w2.blocked && w2.step === 'match', w2);
-  check('the match starts with the lessons\' damage: the bot on 150, you on 250', w2.hp && w2.hp[0] === 250 && w2.hp[1] === 150, w2);
+  check('the match starts with the lessons\' damage: the bot on 50, you on 250', w2.hp && w2.hp[0] === 250 && w2.hp[1] === 50, w2);
 
   const r = await E(page, () => {
     LF.prog.hurt('p', 999); TT.until(() => !document.getElementById('over').hidden, 4);

@@ -272,7 +272,7 @@ if (want(6)) {
     const b = await E(t.page, () => { const d = LFUI.playtest.D.ball; return LF.toScreen(d.x, d.y); });
     const ball = await probe(t, b.x, b.y, 2.5);
     check(`${cam}: the bomb is drawn at its board position`, ball.dark < 110, ball);
-    const top = await E(t.page, () => { const r = document.getElementById('cv').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + 6 }; });
+    const top = await E(t.page, () => { const r = document.getElementById('cv').getBoundingClientRect(); return { x: r.left + r.width * 0.3, y: r.top + 6 }; });   // (beside their robot's platform, in the middle)
     const far = await probe(t, top.x, top.y, 2);
     const wall = await E(t.page, () => { const w = LF.G.b.walls[0]; return { at: LF.toScreen((w.x1 + w.x2) / 2, w.y), k: LF.camMode === 'tilt' ? LF.cam.scaleAt(w.y) : LF.S }; });
     const rock = await probe(t, wall.at.x, wall.at.y - 6 * wall.k, 2);
@@ -350,7 +350,7 @@ if (want(8)) {
     check(`${c}: the scene is seen through the game's own camera (${c === 'top' ? 'straight down' : '15° off it'}): board points, on the floor or up off it, land within half a pixel of where it puts them`,
       m.drawn && m.e < 0.5 && Math.abs(m.deg - (c === 'top' ? 0 : 15)) < 1e-9, m);
   }
-  const things = (d, act, secs) => E(t.page, ([d, act, secs]) => { LF.manual(true); LFUI.playtest.pick(d); if (act) LFUI.playtest.act(); LF.step(secs, 60); LF.step(0); return LF.arena3d().info.things.slice().sort(); }, [d, act, secs]);
+  const things = (d, act, secs) => E(t.page, ([d, act, secs]) => { LF.manual(true); LFUI.playtest.pick(d); if (act) LFUI.playtest.act(); LF.step(secs, 60); LF.step(0); return LF.arena3d().info.things.filter(m => m !== 'dais' && m !== 'bot').sort(); }, [d, act, secs]);   // (less the robots on their platforms, always there)
   const ric = await things('ric', true, 0.5), wall = await things('wall', true, 0.4), crawl = await things('crawl', false, 1);
   check('each drill\'s things are its models: the ricochet\'s rock and bomb, the wall drill\'s stars, the crawlers', ric.join() === 'bomb,ridge' && wall.filter(m => m === 'star').length === 2 && crawl.join() === 'crawler,crawler', { ric, wall, crawl });
   // real shadows: the window's light casts them straight away from where it comes from (ARENAPIC.lamp, off the left wall); with shadows off that floor is as bright as anywhere

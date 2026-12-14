@@ -130,7 +130,7 @@ if (want(1)) {
   check('the swing takes about half a second', st.held >= 0.45 && st.held <= 0.7, +st.held.toFixed(2));
   check('it is reeled in from where it was caught onto a tight loop round the socket', st.sw.r0 > 40 && near(st.rEnd, 24, 3), { r0: +st.sw.r0.toFixed(1), rEnd: +st.rEnd.toFixed(1) });
   check('then thrown on straight, the same way it was going', near(st.after.ux, 0) && near(st.after.uy, -1) && st.after.own === 'p', st.after);
-  check('50% faster and 20% harder, and it reaches their end', near(st.after.sp / st.sp0, 1.5, 0.02) && st.log.includes('hit') && st.bhp === 250 - st.after.dmg && st.after.dmg === 60, { k: +(st.after.sp / st.sp0).toFixed(3), dmg: st.after.dmg, bhp: st.bhp });
+  check('50% faster and 20% harder, and it reaches their end (up the middle, into their robot: double)', near(st.after.sp / st.sp0, 1.5, 0.02) && st.log.includes('hit') && st.bhp === 250 - 2 * st.after.dmg && st.after.dmg === 60, { k: +(st.after.sp / st.sp0).toFixed(3), dmg: st.after.dmg, bhp: st.bhp });
   check('it lets go off the side of the loop (the way a sling does)', Math.abs(st.after.x - st.after.hx) > 18, { x: st.after.x, hx: st.after.hx });
 
   const ang = await E(t.page, () => __run((G, H, free) => { LF.hand('p', 195, H * 0.62); free(); LF.shoot('p', 150, H * 0.86, 0.3, -0.95); }));

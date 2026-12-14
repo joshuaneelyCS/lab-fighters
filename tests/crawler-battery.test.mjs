@@ -181,7 +181,7 @@ if (want(3)) {
     t = 0; while (G.crawlers.length && t < 20) { LF.step(0.05); t += 0.05; }
     return { hit: hp0 - hp1, bite: hp1 - G.b.hp, ar, text, blast: LF.CARDS.crawler.lv[0] };
   });
-  check('a charged crawler that reaches their end shorts out into it: a full crawler\'s blast', end.ar && end.ar.volt === true && end.hit === end.blast && end.text.includes('Short circuit!'), end);
+  check('a charged crawler that reaches their end shorts out into it: a full crawler\'s blast (double: it walked up the middle, into their robot)', end.ar && end.ar.volt === true && end.hit === 2 * end.blast && end.text.includes('Short circuit!'), end);
   check('...an empty one still only bites', end.bite === 10, { bite: end.bite });
   await fresh(t);
   const cut = await E(t.page, () => {
@@ -229,7 +229,7 @@ if (want(4)) {
     await shot(guest, 'crawler-battery-guest');
     await guest.page.waitForFunction(() => LF.G.texts.some(x => x.s === 'Short circuit!'), null, { timeout: 6000 }).catch(() => {});
     const g3 = await E(guest.page, () => ({ text: LF.G.texts.map(x => x.s), hp: LF.G.p.hp, n: LF.G.crawlers.length }));
-    check('it reaches the guest\'s end and shorts out there: the guest sees it and takes the blast', g3.text.includes('Short circuit!') && g3.hp === 250 - 60 && g3.n === 0, g3);
+    check('it reaches the guest\'s end and shorts out there: the guest sees it and takes the blast (double, into the guest\'s robot)', g3.text.includes('Short circuit!') && g3.hp === 250 - 120 && g3.n === 0, g3);
   }
   check('no errors on the host', host.errors.length === 0, host.errors.join(' | '));
   check('no errors on the guest', guest.errors.length === 0, guest.errors.join(' | '));
