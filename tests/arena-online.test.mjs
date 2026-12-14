@@ -54,7 +54,7 @@ async function phone(name, arena) {
   return { page, context, errors, name, E: (fn, arg) => page.evaluate(fn, arg) };
 }
 const idle = P => P.page.waitForFunction(() => LF.scr === 'home' && !document.querySelector('.ov,.sh') && !LF.kit.K.on && !LFUI.match.busy, null, { timeout: 8000 });
-async function battle(P) { await idle(P); await P.page.click('#hub [data-act="battle"]'); await P.page.waitForSelector('#mm', { timeout: 3000 }); }
+async function battle(P) { await idle(P); await P.page.click('#hub [data-act="battle"]'); await P.page.waitForSelector('#mm', { timeout: 12000 }); }   // (two phones rendering the search in software: a tap can take seconds)
 async function intoArena(P, ms = 15000) {
   await P.page.waitForSelector('#vs', { timeout: ms });
   await P.page.waitForTimeout(500);

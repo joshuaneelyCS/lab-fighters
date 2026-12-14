@@ -1,5 +1,7 @@
-// Your profile, from the icon on the Battle page: name (editable), icon, lab and rating, record, your robot (its colour, and
-// its celebration: what it does when you win; js/avatar.js, shown live), the sound switch, and recent matches.
+// Your profile, from the icon on the Battle page: name (editable), icon, lab and rating, record, your robot (its colour, its
+// celebration: what it does when you win; js/avatar.js, shown live), your versus look (Title Card: the backdrop behind your
+// robot, js/present-cards.js; entrance: its move as the versus screen comes in; the robot shows both, and VS plays the
+// screen), the sound switch, and recent matches.
 LFUI.add('profile', (() => {
   const U = LFUI;
   const CELE_IC = {
@@ -8,29 +10,85 @@ LFUI.add('profile', (() => {
     dance: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5.5l11-2V16"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>',
     gangnam: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5v8a5.5 5.5 0 0 0 11 0v-8"/><path d="M4.5 3.5h4M15.5 3.5h4"/><path d="M9.5 8.5v.01M14.5 8.5v.01M10.5 14v.01M13.5 14v.01"/></svg>'
   };
+  // the entrances' icons (LFPresent.ENTRANCES): a pointing hand, a shield, a beckoning double chevron, a flexed arm
+  const ENT_IC = {
+    point: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="9" width="9.5" height="10" rx="3"/><path d="M12.5 10.5h7.2a1.6 1.6 0 0 0 0-3.2H9.5"/><path d="M6.5 13h3.5M6.5 16h3.5"/></svg>',
+    guard: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.6 3.2 8 7.5 9.5 4.3-1.5 7.5-4.9 7.5-9.5V6z"/></svg>',
+    beckon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.5 5.5 6 12l6.5 6.5"/><path d="M19 5.5 12.5 12l6.5 6.5"/></svg>',
+    flex: CELE_IC.flex
+  };
   // a colour's swatch: yours to pick, or locked with the lab that unlocks it
   function swatch(s, cur) {
     const own = LFProgress.hasSkin(s.id), L = s.lab ? LFLabs.byN(s.lab) : null;
     return `<button type="button" role="radio" data-skin="${s.id}" aria-checked="${s.id === cur}" aria-label="${U.esc(s.name)}${own ? '' : ', unlocks at Lab ' + s.lab}"
       class="f-${s.finish || 'plastic'}${own ? '' : ' lk'}" style="--sk:${s.col}">${own ? '' : `${U.ic('lock')}<span class="lkn" style="${U.labVars(L)}">${s.lab}</span>`}</button>`;
   }
-  // your robot: its colour and its celebration (only where the robot can be drawn: without it the choice would show nowhere)
+  // your versus look: the card and entrance you wear ('' in the save: the default, LF_CONFIG.present.defaults.you)
+  const look = () => { const L = LFProgress.pro.look || {}, d = ((LF_CONFIG.present || {}).defaults || {}).you || {};
+    return {card: window.LFCards && LFCards.has(L.card) ? L.card : d.card || 'lab', entrance: window.LFPresent && LFPresent.ENTRANCES[L.entrance] ? L.entrance : d.entrance || 'guard'}; };
+  const hasVs = () => !!(window.LFCards && window.LFPresent);
+  // your robot: its colour, its celebration, and your versus look (only where the robot can be drawn: without it the
+  // choices would show nowhere)
   function robotHtml() {
     const A = window.LFAvatar; if (!A || !A.ok) return '';
-    const p = LFProgress.pro;
-    return `<div class="pf-cele"><canvas class="pf-av" aria-hidden="true"></canvas>
+    const p = LFProgress.pro, L = look();
+    const vs = hasVs() ? `
+      <h3>Title Card</h3><div class="pf-tc" role="radiogroup" aria-label="Title Card">${LFCards.list().map(c => `<button type="button" role="radio" data-card="${c.id}" aria-checked="${c.id === L.card}" aria-label="${U.esc(c.name)}" style="--tc:${c.pal.base};--tcd:${c.pal.deep}"><canvas aria-hidden="true"></canvas><span>${U.esc(c.short || c.name)}</span></button>`).join('')}</div>
+      <h3>Entrance</h3><div class="pf-cl pf-en" role="radiogroup" aria-label="Entrance">${Object.entries(LFPresent.ENTRANCES).map(([id, e]) => `<button type="button" role="radio" data-entrance="${id}" aria-checked="${id === L.entrance}">${ENT_IC[id] || ''}<span>${U.esc(e.name)}</span></button>`).join('')}</div>` : '';
+    return `<div class="pf-cele"><div class="pf-stage"><canvas class="pf-av" aria-hidden="true"></canvas>${hasVs() ? '<button type="button" class="pf-try" data-act="try" aria-label="Play your versus screen">VS</button>' : ''}</div>
       <h3>Colour</h3><div class="pf-sk" role="radiogroup" aria-label="Colour">${(LF_CONFIG.skins || []).map(s => swatch(s, p.skin)).join('')}</div>
-      <h3>Celebration</h3><div class="pf-cl" role="radiogroup" aria-label="Celebration">${A.CELEBRATIONS.map(c => `<button type="button" role="radio" data-cele="${c.id}" aria-checked="${c.id === p.cele}">${CELE_IC[c.id] || ''}<span>${U.esc(c.name)}</span></button>`).join('')}</div></div>`;
+      <h3>Celebration</h3><div class="pf-cl pf-ce" role="radiogroup" aria-label="Celebration">${A.CELEBRATIONS.map(c => `<button type="button" role="radio" data-cele="${c.id}" aria-checked="${c.id === p.cele}">${CELE_IC[c.id] || ''}<span>${U.esc(c.name)}</span></button>`).join('')}</div>${vs}</div>`;
+  }
+  // the Title Cards' tiles and the backdrop behind your robot, painted once (and again when the cards' artwork has loaded,
+  // a moment after the sheet is up: decoding it while the sheet slides in would stall it)
+  function paintCards(box, card) {
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    for (const b of box.querySelectorAll('.pf-tc [data-card]')) {
+      const cv = b.querySelector('canvas'), w = b.clientWidth || 100, h = b.clientHeight || 64;
+      const src = LFCards.paint(LFCards.get(b.dataset.card), w * dpr, h * dpr, {focus: [0.5, 0.55]});
+      cv.width = src.width; cv.height = src.height; cv.getContext('2d').drawImage(src, 0, 0);
+    }
+    backdrop(box, card);
+  }
+  function backdrop(box, id) {
+    const av = box.querySelector('.pf-av'); if (!av || !hasVs()) return;
+    const dpr = Math.min(2, devicePixelRatio || 1), w = av.clientWidth || 340, h = av.clientHeight || 190;
+    const c = LFCards.paint(LFCards.get(id), w * dpr, h * dpr, {focus: [0.5, 0.6]});
+    av.style.backgroundImage = `url(${c.toDataURL('image/jpeg', 0.86)})`;
+    av.dataset.card = id;
   }
   function robotPick(box) {
     const A = window.LFAvatar, st = A.stage(box.querySelector('.pf-av'));
     if (!st) { box.remove(); return; }
     let mv = LFProgress.pro.cele, from = 0, sk = LFProgress.pro.skin, skAt = -9;
-    const gold = [1, 0.8, 0.38];
-    const run = A.play(st, t => ({views: [{cam: A.orbit([0, 3, 23], 60, -0.28, 0.13, 28), floor: [{at: [0, 0], r: 23, col: [...gold, 0.28], ring: 0.45}],
-      figs: [{pose: A.pose(mv, t - from), suit: A.suit(sk), rim: gold.map(v => v * 0.45), flash: !U.reduce() ? Math.max(0, 1 - (t - skAt) / 0.22) * 0.45 : 0}]}]}), {still: 1.4});   // a blink as it changes (not with reduced motion: that frame stays)
+    // the light round it: gold, or with a Title Card behind it, that card's own (as on the versus screen)
+    const gold = [1, 0.8, 0.38], vs = hasVs();
+    let rim = vs ? LFCards.get(look().card).pal.rim : gold;
+    const run = A.play(st, t => ({views: [{cam: A.orbit([0, 3, 23], 60, -0.28, 0.13, 28), floor: [{at: [0, 0], r: 23, col: [...rim, 0.28], ring: 0.45}],
+      figs: [{pose: A.pose(mv, t - from), suit: A.suit(sk), rim: rim.map(v => v * (vs ? 0.6 : 0.45)), flash: !U.reduce() ? Math.max(0, 1 - (t - skAt) / 0.22) * 0.45 : 0}]}]}), {still: 1.4});   // a blink as it changes (not with reduced motion: that frame stays)
     st.ready.then(r => { if (!r) box.querySelector('.pf-av').remove(); });
-    box.querySelector('.pf-cl').addEventListener('click', e => {
+    if (vs) {
+      const ids = LFCards.list().map(c => c.id);
+      paintCards(box, look().card);
+      if (!LFCards.loaded(ids)) setTimeout(() => { if (box.isConnected) LFCards.ready(ids).then(() => { if (box.isConnected) paintCards(box, look().card); }); }, 450);
+      // a card: it goes on behind the robot (and the robot's light takes its colour)
+      box.querySelector('.pf-tc').addEventListener('click', e => {
+        const b = e.target.closest('[data-card]'); if (!b) return;
+        LFProgress.setLook('card', b.dataset.card); U.H.sfx('tick'); U.H.buzz(6);
+        for (const x of box.querySelectorAll('[data-card]')) x.setAttribute('aria-checked', String(x === b));
+        rim = LFCards.get(b.dataset.card).pal.rim; backdrop(box, b.dataset.card); skAt = run.t; run.redraw();
+      });
+      // an entrance: the robot acts it out
+      box.querySelector('.pf-en').addEventListener('click', e => {
+        const b = e.target.closest('[data-entrance]'); if (!b) return;
+        LFProgress.setLook('entrance', b.dataset.entrance); U.H.sfx('tick'); U.H.buzz(6);
+        for (const x of box.querySelectorAll('[data-entrance]')) x.setAttribute('aria-checked', String(x === b));
+        mv = LFPresent.ENTRANCES[b.dataset.entrance].move; from = run.t; run.redraw();
+      });
+      // VS: your versus screen, as it will look, over the profile (against a made-up opponent; nothing starts)
+      box.querySelector('[data-act="try"]').addEventListener('click', () => { U.H.sfx('tick'); LFUI.match.preview({over: true}); });
+    }
+    box.querySelector('.pf-ce').addEventListener('click', e => {
       const b = e.target.closest('[data-cele]'); if (!b) return;
       LFProgress.setCele(b.dataset.cele); U.H.sfx('tick'); U.H.buzz(6);
       for (const x of box.querySelectorAll('[data-cele]')) x.setAttribute('aria-checked', String(x === b));

@@ -41,6 +41,20 @@ body.pt .hpw{display:none}
 /* each side's health: a big outlined bar beside its robot, left of it (placed by setCam: placeHp) */
 .hpw{--c:var(--you);position:absolute;z-index:2;left:50%;top:0;display:flex;align-items:center;width:min(60%,250px);transform:translateX(-50%);pointer-events:none}
 .hpw.bot{--c:var(--bot)}
+/* the Sandbox: the bot's level by its health bar (its health follows), and the last few hits down the side (hitNote) */
+.sblv{display:none;position:absolute;left:calc(100% + 10px);top:50%;transform:translateY(-50%);align-items:center;gap:2px;height:30px;padding:0 2px;border-radius:10px;background:linear-gradient(#2d404c,#13212a);box-shadow:0 0 0 2.5px var(--ol),inset 0 1.5px 0 #ffffff2e;pointer-events:auto}
+#app.sb .sblv{display:flex}
+.sblv b{min-width:40px;text-align:center;color:#fff;font:800 15px/1 'Barlow Condensed',system-ui,sans-serif;letter-spacing:.02em;white-space:nowrap}
+.sblv button{flex:none;width:26px;height:26px;padding:0;border:0;border-radius:8px;background:linear-gradient(#ffffff,#d9e6eb);color:#24414c;font:900 18px/1 system-ui,sans-serif;box-shadow:inset 0 -2px 0 #9db4bd;cursor:pointer;touch-action:manipulation}
+.sblv button:active{transform:translateY(1px)}
+.sblv button:disabled{opacity:.35}
+#sbHits{display:none;position:absolute;z-index:3;left:max(8px,env(safe-area-inset-left));top:50%;transform:translateY(-50%);flex-direction:column;gap:4px;pointer-events:none}
+#app.sb #sbHits{display:flex}
+#sbHits .hr{display:flex;align-items:baseline;gap:4px;padding:3px 8px 4px;border-radius:9px;background:#0b1a22d9;box-shadow:0 0 0 2px var(--ol);color:#fff;font:800 14px/1 'Barlow Condensed',system-ui,sans-serif;white-space:nowrap}
+#sbHits .hr i{font-style:normal;color:#8fa6b1}
+#sbHits .hr em{font-style:normal;font-size:16px;color:var(--you)}
+#sbHits .hr.b em{color:var(--bot)}
+#sbHits .hr small{margin-left:2px;font-size:12px;color:#ffd23f}
 .hp{position:relative;flex:1;height:17px;margin-left:-9px;border-radius:0 8px 8px 0;background:#15232c;box-shadow:0 0 0 2.5px var(--ol),0 3.5px 0 2.5px #04141b59;overflow:hidden}
 .hp b,.hp i{position:absolute;top:0;bottom:0;left:0;width:100%}
 .hp b{background:#ffffffc0;transition:width .45s .12s ease-out}
@@ -677,7 +691,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/playtest.css?v=1">
 <link rel="stylesheet" href="css/social.css?v=1">
 <link rel="stylesheet" href="css/look.css?v=1">
-<link rel="stylesheet" href="css/avatar.css?v=2">
+<link rel="stylesheet" href="css/avatar.css?v=3">
 <link rel="stylesheet" href="css/aux.css?v=1">
 <link rel="stylesheet" href="css/launch.css?v=2">
 <link rel="stylesheet" href="css/type.css?v=1">
@@ -869,7 +883,8 @@ window.LOAD = (() => {
   <div id="stage">
     <div id="arena">
       <canvas id="cv" aria-label="Duel arena. Draw on the lower half: draw ^ to make a Salt Ninja Star, then start a swipe on it to throw it that way; swipe sideways to raise a Silica Wall; draw an X for an Acid Crawler, then start a swipe on it to send it at the far side; it eats the first wall it reaches and bursts into acid that melts the walls it touches and keeps walls off for 7 seconds. Walls stand until stars break them; a star that breaks one with health to spare flies on. Each cast holds one of your three cooldown slots. A star that reaches the far end does damage. Draw a W for a Water Bearer, then swipe from it to send it walking: it climbs over walls and leaves puddles, and it and its puddles neutralize the other side's acid and crawlers."></canvas>
-      <div class="hpw bot" id="hpwBot"><span class="hpn" id="hpBotN">250</span><div class="hp" id="hpBot" role="meter" aria-label="Lab Bot health" aria-valuemin="0" aria-valuemax="250" aria-valuenow="250"><b></b><i></i></div></div>
+      <div class="hpw bot" id="hpwBot"><span class="hpn" id="hpBotN">250</span><div class="hp" id="hpBot" role="meter" aria-label="Lab Bot health" aria-valuemin="0" aria-valuemax="250" aria-valuenow="250"><b></b><i></i></div><span class="sblv" id="sbLvl" role="group" aria-label="Bot level"><button type="button" data-lv="-1" aria-label="Lower level">−</button><b>Lv 1</b><button type="button" data-lv="1" aria-label="Higher level">+</button></span></div>
+      <div id="sbHits" aria-hidden="true"></div>
       <div class="hpw you" id="hpwYou"><span class="hpn" id="hpYouN">250</span><div class="hp" id="hpYou" role="meter" aria-label="Your health" aria-valuemin="0" aria-valuemax="250" aria-valuenow="250"><b></b><i></i></div></div>
       <div id="banner"><small></small><strong></strong><em></em></div>
       <div id="count" aria-hidden="true"></div>
@@ -1398,20 +1413,20 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/progress.js?v=3"></script>
 <script src="js/dances.js?v=1"></script>
 <script src="js/avatar.js?v=6"></script>
-<script src="js/present-cards.js?v=1"></script>
-<script src="js/present.js?v=2"></script>
+<script src="js/present-cards.js?v=2"></script>
+<script src="js/present.js?v=3"></script>
 <script src="js/ui/common.js?v=1"></script>
 <script src="js/ui/level.js?v=1"></script>
 <script src="js/ui/hub.js?v=2"></script>
 <script src="js/ui/mystic.js?v=1"></script>
 <script src="js/ui/launch.js?v=2"></script>
-<script src="js/ui/match.js?v=4"></script>
+<script src="js/ui/match.js?v=5"></script>
 <script src="js/ui/results.js?v=3"></script>
 <script src="js/ui/road.js?v=1"></script>
 <script src="js/ui/shop.js?v=1"></script>
-<script src="js/ui/sandbox.js?v=2"></script>
+<script src="js/ui/sandbox.js?v=3"></script>
 <script src="js/ui/social.js?v=1"></script>
-<script src="js/ui/profile.js?v=1"></script>
+<script src="js/ui/profile.js?v=2"></script>
 <script src="js/ui/dev.js?v=3"></script>
 <script src="js/music.js?v=1" async onload="window.dispatchEvent(new Event('lf-music'))"></script>
 <script src="js/camera.js?v=1"></script>
@@ -1793,8 +1808,11 @@ const slots0 = () => Array(C.slots).fill(null);
 function side(s) { return {side: s, hp: C.hp, max: C.hp, slots: slots0(), lv: {spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1}, walls: [], hurt: 0, impacts: [], full: 0}; }
 // health comes from levels (js/core/level.js): yours from your XP; the other side's from theirs
 const myHp = () => LFSave.pro ? LFProgress.maxHp() : C.hp;
-function foeHp() {                // a real player's own (their phone says); a ranked bot's level; training's bots level 1; any other bot yours
+const myLevel = () => LFSave.pro ? LFProgress.level().level : 1;
+const sbLv = () => SB && SB.lv ? SB.lv : myLevel();   // the Sandbox bot's level: as chosen by its health bar, or yours
+function foeHp() {                // a real player's own (their phone says); a ranked bot's level; training's bots level 1; the Sandbox's as chosen; any other bot yours
   if (net.role) return net.foeHp || C.hp;
+  if (SB) return LFLevel.hp(sbLv());
   if (T.mode) return C.hp;
   if (RK && RK.opp && RK.opp.level) return LFLevel.hp(RK.opp.level);
   return myHp();
@@ -1813,6 +1831,7 @@ function reset(seed) {
   G.clock = G.clock0 = G.gate > 0 && !T.mode ? C.clock : 0; G.drain = null;   // and lasts two minutes (not the Sandbox, not training)
   G.p.lv = Object.assign({}, ob.lvl);         // your upgrades apply in every match
   G.p.max = G.p.hp = myHp(); G.b.max = G.b.hp = foeHp();   // and so does your level's health
+  HITS.list.length = 0; HITS.dirty = true; HITS.drawn = 0;     // (the Sandbox's list of hits starts empty)
   if (SB) { G.bot.sk = SB.sk; G.bot.deck = Object.fromEntries(CRAFT.map(k => [k, true])); G.b.lv = Object.assign({}, ob.lvl); }   // the Sandbox's bot: every card it knows (a battery for its cannons), at your levels
   if (net.role && net.foeLv) G.b.lv = Object.assign({}, net.foeLv);
   auxNew();                                    // who's on Aux this match, and what they play
@@ -2048,6 +2067,7 @@ function mirrorTake(m, d) {         // a star meets a mirror: like a wall, it ta
   return through;
 }
 function mirrorHurt(m, dmg, d) {    // a star or a bomb's blast takes dmg off a mirror's health; at none it shatters (true). A bomb only bouncing off it doesn't hurt it
+  if (d.el !== 'laser') hitNote(d.el, d.own, 'mirror', m.id, dmg, m.x, m.y);   // (a beam's wear is counted as it burns: mirrorBurn)
   m.hp = Math.max(0, m.hp - dmg);
   const broke = m.hp <= 0;
   log('mirrorhit', {own: m.own, id: m.id, shot: d.id, el: d.el, dmg, hp: Math.ceil(m.hp), broke, x: +d.x.toFixed(1), y: +d.y.toFixed(1)});
@@ -2059,7 +2079,7 @@ function mirrorHurt(m, dmg, d) {    // a star or a bomb's blast takes dmg off a 
   return broke;
 }
 function mirrorBurn(m, dmg, c) {    // a beam turning off a mirror wears it: half its health over a whole beam, so it takes two, shattering as the second burns out
-  m.hp = Math.max(0, m.hp - dmg); m.burnT = G.t;
+  m.hp = Math.max(0, m.hp - dmg); m.burnT = G.t; hitNote('laser', c.own, 'mirror', m.id, dmg, m.x, m.y);
   return m.hp > 1e-6 ? false : mirrorHurt(m, 1, {id: c.id, el: 'laser', x: m.x, y: m.y});   // the last of it: it shatters (logged, on both phones)
 }
 function fxMirrorHit(x, y, gone) {   // a glass ring where it was hit (its health bar shows what it lost; the star or the blast says the rest). Broken, fxShatter has already shown it
@@ -2351,6 +2371,7 @@ function cellOut(b, how) {          // a battery's charge is gone: it goes dark 
 function cellHit(b, dmg, d) {       // a star or a bomb's hit drains dmg of a battery's charge; empty, it is gone (true)
   const had = b.hp != null ? b.hp : b.dmg;
   b.hp = Math.max(0, had - dmg); b.zt = G.t;   // it flares
+  hitNote(d.el, d.own, 'battery', b.id, dmg, b.x, b.y - 12);
   const out = b.hp <= 1e-6;
   log('cellhit', {own: b.own, id: b.id, shot: d.id, el: d.el, dmg, hp: Math.ceil(b.hp), out, x: +b.x.toFixed(1), y: +b.y.toFixed(1)});
   spawn({kind: 'flash', x: b.x, y: b.y - 10, size: 50, life: 0.14, el: 'battery'});
@@ -2469,7 +2490,12 @@ function beamStep(c, dt, live) {  // a firing cannon: its beam burns hotter and 
   const need = K.drain * (k1 - k0), pw = host && need > 1e-9 ? drawPower(c, need) / need : 1;   // its battery pays for it as it burns
   if (pw < 1 - 1e-6) c.cut = true;  // it ran dry: this is the beam's last moment
   let dmg = host ? c.dmg * (k1 - k0) * pw : 0, tr = beamTrace(c);
-  for (let i = 0; i < 16 && dmg > 1e-9 && tr.hit; i++) { dmg = burn(tr.hit, dmg, c); tr = beamTrace(c); }   // what it breaks, it reaches past at once
+  for (let i = 0; i < 16 && dmg > 1e-9 && tr.hit; i++) {   // what it breaks, it reaches past at once
+    const was = dmg, e = tr.hit, sg = tr.segs[tr.segs.length - 1];
+    dmg = burn(e, dmg, c);
+    hitNote('laser', c.own, e.kind === 'shot' ? e.o.el : e.kind === 'laser' ? 'cannon' : e.kind, e.o.id, was - dmg, sg[2], sg[3]);   // (the Sandbox shows it)
+    tr = beamTrace(c);
+  }
   c.trace = tr; if (tr.segs.length > 1) c.back = true;
   if (host && k1 > k0) for (const m of new Set(tr.ms.map(q => q[0]))) if (G.mirrors.includes(m)) mirrorBurn(m, m.max / 2 * (k1 - k0), c);   // every mirror it turns off this moment wears a little
   if (host) for (const [m, x, y] of tr.ms) if (!c.refl.includes(m.id)) {   // the first time the beam turns off each mirror
@@ -2781,7 +2807,7 @@ function crawlStep(c, dt, live) {
   c.wx = (w.x1 + w.x2) / 2; c.wy = w.y;
   if (c.st === 'climb') { if (c.t >= K.climb) { c.st = 'feed'; c.t = 0; log('feed', {own: c.own, id: c.id, wall: w.id}); } return; }
   const bite = Math.min(w.hp, w.max / K.feed * dt, (1 - c.charge) * w.max);   // a whole wall takes feed s, and fills it up
-  w.hp -= bite; c.charge = Math.min(1, c.charge + bite / w.max);
+  w.hp -= bite; c.charge = Math.min(1, c.charge + bite / w.max); hitNote('crawler', c.own, 'wall', w.id, bite, c.wx, w.y);
   if (c.charge >= 0.999) return devour(c, w);   // a wall's worth: it explodes right there, and the wall goes with it
   if (w.hp <= 0.01) { log('ate', {own: c.own, id: c.id, wall: w.id, charge: r3(c.charge)}); dissolve(foe, w, false, true); drop(c); }   // the wall ran out first
 }
@@ -3017,7 +3043,7 @@ function fling(d, h) {            // off the loop the way it was going (one of t
   if (h) { h.fling = G.t; h.fclose = 1; h.kx = d.x - h.x; h.ky = d.y - (h.y + (h.own === 'p' ? -22 : 22)); if (h.hp <= 0 && !handBusy(h)) snap(h); }   // its palm springs back from where it let go
 }
 function handBlast(d, h) {        // a bomb on its last bounce goes off in a rubber hand's palm: it costs the hand blast throws' worth of health (the catch and more), and with none left it snaps
-  handCost(h, CARDS.hand.blast);
+  const h0 = h.hp; handCost(h, CARDS.hand.blast); hitNote('ball', d.own, 'hand', h.id, h0 - h.hp, h.x, h.y);
   log('handblast', {hand: h.id, own: h.own, id: d.id, from: d.own, hp: Math.ceil(h.hp), x: +d.x.toFixed(1), y: +d.y.toFixed(1)});
   boom(d, 'hand');
   if (h.hp <= 0 && !handBusy(h)) snap(h);
@@ -3138,7 +3164,7 @@ function knockIn(o, q, i) {       // a guest: a knock the host sent (their down 
 function boom(d, on, w) {         // the bomb goes off where it is: on its third hit, at either end, or on a crawler or bear. A wall it goes off on, either side's, takes its damage
   const f = w ? [G.p, G.b].find(o => o.walls.includes(w)) : null;
   let broke = false;
-  if (f) { w.hp = Math.max(0, w.hp - d.dmg); broke = w.hp <= 0; if (broke) f.walls = f.walls.filter(o => o !== w); }
+  if (f) { w.hp = Math.max(0, w.hp - d.dmg); hitNote('ball', d.own, 'wall', w.id, d.dmg, d.x, w.y); broke = w.hp <= 0; if (broke) f.walls = f.walls.filter(o => o !== w); }
   else if (w && G.mirrors.includes(w)) { const gone = mirrorHurt(w, d.dmg, d); fxMirrorHit(d.x, w.y, gone); }   // a mirror it goes off on takes its damage too
   log('boom', {own: d.own, id: d.id, on, wall: f ? w.id : null, dmg: d.dmg, wallHp: f ? Math.ceil(w.hp) : null, broke, x: +d.x.toFixed(1), y: +d.y.toFixed(1)});
   netEv('m', f ? f.side : d.own, r1(d.x), r1(d.y), f ? (broke ? 2 : 1) : 0, f ? w.id : -1, d.dmg, on === 'end' ? 1 : 0);
@@ -3639,6 +3665,26 @@ function cardCooling(x, y, card, o) {   // which slot it's waiting in, and how l
 }
 function say(x, y, s, color, size = 16) {
   G.texts.push({x: clamp(x, 78, C.W - 78), y: clamp(y, 22, H - 22), s, color, size, t: 0, life: 0.95});
+}
+// The Sandbox shows what every hit does (the owner, 2026-12-14: to prepare for real games): its number pops up where it lands, in the
+// colour of the side that dealt it, and the last few hits are listed down the side (#sbHits): what hit what, for how much. A steady
+// burn (a laser's beam, a crawler eating a wall) adds up into one number while it lasts. Only there: in a match the numbers stay off
+// the screen (drawTexts). by, what: card keys (or 'p' / 'b' for a side's own health); own: whose by is; dmg: the hit's damage.
+const HITN = {spear: 'Star', ball: 'Bomb', wall: 'Wall', crawler: 'Crawler', hand: 'Hand', laser: 'Laser', mirror: 'Mirror', bear: 'Bear', battery: 'Battery', cell: 'Battery', cannon: 'Cannon', p: 'You', b: 'Bot'};
+const HITS = {list: [], keep: 5, glue: 0.5};
+const hitAmt = v => v >= 9.95 ? String(Math.round(v)) : String(Math.round(v * 10) / 10);
+function hitNote(by, own, what, id, dmg, x, y, x2) {   // x2: a hit on a robot (double damage)
+  if (!SB || !G || !(dmg > 0.05) || !HITN[by] || !HITN[what]) return;
+  const key = by + own + what + id, o = HITS.list.find(q => q.key === key && G.t - q.at < HITS.glue);
+  if (o) { o.dmg += dmg; o.at = G.t; o.txt.s = '−' + hitAmt(o.dmg); o.txt.t = Math.min(o.txt.t, 0.2); o.txt.life = 1.2; HITS.dirty = true; return; }
+  const txt = {x: clamp(x, 26, C.W - 26), y: clamp(y, 22, H - 22), s: '−' + hitAmt(dmg), color: (SIDE[own] || SIDE.p).text, size: 24, t: 0, life: 1.2, hit: 1};
+  G.texts.push(txt);
+  HITS.list.unshift({key, by, own, what, dmg, x2: !!x2, at: G.t, txt}); HITS.list.length = Math.min(HITS.list.length, HITS.keep);
+  HITS.dirty = true;
+}
+function hitsUI() {                // the list down the side of the Sandbox: newest on top, older ones fainter
+  const el = $('sbHits'), now = performance.now(); if (!el || !HITS.dirty || now - (HITS.drawn || 0) < 100) return; HITS.dirty = false; HITS.drawn = now;   // (a burn changes it every frame: ten times a second is enough)
+  el.innerHTML = HITS.list.map((q, i) => `<div class="hr ${q.own}" style="opacity:${(1 - i * 0.14).toFixed(2)}"><b>${HITN[q.by]}</b><i>›</i><b>${HITN[q.what]}</b><em>−${hitAmt(q.dmg)}${q.x2 ? '<small>×2</small>' : ''}</em></div>`).join('');
 }
 
 // ---------- bot skill ----------
@@ -4266,6 +4312,7 @@ function clash(d, q) {            // a thrown star or bomb d flies into q, the o
   if (d.hp == null) d.hp = d.dmg;
   if (q.hp == null) q.hp = q.dmg;
   q.hp = q.el === 'ball' ? 0 : Math.max(0, q.hp - d.dmg);
+  hitNote(d.el, d.own, q.el, q.id, d.dmg, x, y); hitNote(q.el, q.own, d.el, d.id, back, d.x, d.y);
   const gone = q.hp <= 0, through = gone && d.el !== 'ball' && d.hp - back >= 1;
   d.hp = through ? d.hp - back : 0;
   log('clash', {own: d.own, id: d.id, el: d.el, hit: q.id, hitEl: q.el, dmg: d.dmg, back, hitHp: Math.round(q.hp), gone, through, hp: Math.round(d.hp), x: +x.toFixed(1), y: +y.toFixed(1)});
@@ -4278,6 +4325,7 @@ function meet(d, q) {             // d, flying, meets q, the other side's star o
   if (q.hp == null) q.hp = q.dmg;
   q.hp = q.el === 'ball' ? 0 : Math.max(0, q.hp - d.dmg);
   d.hp = d.el === 'ball' ? 0 : Math.max(0, d.hp - q.dmg);
+  hitNote(d.el, d.own, q.el, q.id, d.dmg, q.x, q.y); hitNote(q.el, q.own, d.el, d.id, q.dmg, d.x, d.y);
   const qOn = q.hp >= 1, dOn = d.hp >= 1;
   if (!qOn) q.hp = 0;
   if (!dOn) d.hp = 0;
@@ -4291,7 +4339,7 @@ function goFx() { if (G.gate > 0) { say(C.W / 2, H * 0.62, 'Set up!', SIDE.p.tex
 function block(d, f, w) {         // a star meets one of f's walls: the wall takes its full damage. If that breaks it, the star loses the health the wall had left, and if it has any still it flies on (true)
   const x = d.x, dmg = d.dmg, had = w.hp;
   if (d.hp == null) d.hp = dmg;
-  w.hp = Math.max(0, w.hp - dmg);
+  w.hp = Math.max(0, w.hp - dmg); hitNote(d.el, d.own, 'wall', w.id, dmg, x, w.y);
   const broke = w.hp <= 0, through = broke && d.hp - had >= 1;   // walls show their health rounded up: a star gets through one only if it has more health than the wall shows
   d.hp = through ? d.hp - had : 0;
   if (broke) f.walls = f.walls.filter(o => o !== w);
@@ -4323,6 +4371,7 @@ function strike(d, f) { hurt(f, d.dmg, d.x, {own: d.own, id: d.id}, d); }   // a
 function hurt(f, dmg, x, o, d) {  // f takes dmg at x (from a star d, or a crawler): double if it reached their robot (onStand). Returns the damage done
   const direct = onStand(x);
   if (direct) dmg *= STAND.k;
+  hitNote(d ? d.el : o && o.by, o && o.own, f.side, '', dmg, x, barrierY(f) + (f.side === 'p' ? -26 : 26), direct);   // (the Sandbox shows it)
   f.hp = Math.max(0, f.hp - dmg);
   if (T.mode && !tMatch()) f.hp = Math.max(f.hp, 50);   // the lessons can't be lost or won
   log('hit', Object.assign({target: f.side, hp: f.hp, dmg, x: +x.toFixed(1), direct}, o));
@@ -4346,6 +4395,7 @@ function hurt(f, dmg, x, o, d) {  // f takes dmg at x (from a star d, or a crawl
 function fxHit(s, x, hp, dmg, star, beam, direct) {   // star: a Salt Ninja Star's impact (else a crawler's); beam: a laser burning into them, a few times a second (a light burn, no freeze); direct: on their robot
   const f = G[s], y = barrierY(f), back = s === 'p' ? -1 : 1;
   if (direct) fxRobot(s, x, beam);
+  else if (SB && s === 'b' && !beam && Math.abs(x - C.W / 2) < STAND.r * 4) dummyHit(x, 0.3 * (1 - Math.abs(x - C.W / 2) / (STAND.r * 4)) + 0.1, performance.now() / 1000);   // a hit on the end beside the dummy rocks it a little too
   if (beam && hp) {
     f.hurt = Math.max(f.hurt || 0, 0.2);
     ring(x, y, EL.laser.main, 4, 30, 0.25, 3);
@@ -4373,6 +4423,7 @@ function fxRobot(s, x, beam) {     // a hit on s's robot: it jolts back, its pla
   const R = ROBOT[s], now = performance.now() / 1000;
   if (beam && now - R.hit < 0.45) return;
   R.hit = now; R.big = beam ? 0.45 : 1;
+  if (SB && s === 'b') dummyHit(x, R.big, now);   // the Sandbox's test dummy: it rocks on its feet
   const y = standY(s);
   spawn({kind: 'robohit', x: C.W / 2, y, h: STAND.tall * 0.55, life: beam ? 0.3 : 0.5, size: beam ? 34 : 58});
   ring(C.W / 2, y, '#ffd23f', STAND.pr * 0.65, STAND.pr * 1.5, beam ? 0.3 : 0.5, beam ? 3 : 5);
@@ -5613,15 +5664,57 @@ function salt(k) {                 // an in-match recorded sound: a Salt Ninja S
 // The knockout (the owner's design, 2026-12-14): the hit that empties a side's health lands as a big impact (KOHIT; the world
 // stops on it for a beat, then goes on in slow motion), and KO.line s later the announcer calls it over the match's loudspeakers,
 // with the countdown's reverb (tools/announcer_pa.py): "Chain Reaction!", "Total Meltdown!" or "System Overload!", never the same
-// twice running. The match holds for KO.hold s, so the line is said before the results come.
-const KO = {hold: 2.5, slow: 0.3, line: 0.75, lines: ['ko1', 'ko2', 'ko3'], last: -1, at: -1e9};
+// twice running. The match holds for KO.hold s, so the line is said before the results come. Its words slam onto the screen in
+// the game's spray paint as it says them, as the countdown's do (koFx). Only in a real fight (ranked, or a duel: the club, or a
+// host's own arena): never in the lab's practice and training, nor the Sandbox (the owner, 2026-12-14). The impact plays everywhere.
+const KO = {hold: 2.5, slow: 0.3, line: 0.75, lines: ['ko1', 'ko2', 'ko3'], words: ['Chain Reaction!', 'Total Meltdown!', 'System Overload!'], last: -1, at: -1e9, art: {}, w: 0, font: false, said: null};
+const koSay = () => !SB && !T.mode && !!(RK || net.role);
 function koSnd() {                 // once for a knockout, even when both sides go down together
   const now = performance.now(); if (now - KO.at < 1500) return; KO.at = now;
+  let k = -1; KO.said = null;
+  if (koSay()) { k = Math.floor(Math.random() * (KO.lines.length - (KO.last < 0 ? 0 : 1))); if (KO.last >= 0 && k >= KO.last) k++; KO.last = k; KO.said = KO.words[k]; koFx(k); }
   if (muted || !AC) return;
   if (SMP.kohit.buf) smpPlay(SMP.kohit); else { sfx('ko'); smpLoad(SMP.kohit); }
-  let k = Math.floor(Math.random() * (KO.lines.length - (KO.last < 0 ? 0 : 1))); if (KO.last >= 0 && k >= KO.last) k++;
-  const L = SMP[KO.lines[k]]; KO.last = k;
+  if (k < 0) return;
+  const L = SMP[KO.lines[k]];
   if (L.buf) smpPlay(L, 1, KO.line); else smpLoad(L);
+}
+function koArt(k) {                // the line's words, painted to fit across the arena (again only if it changed size or the font has come since)
+  const box = $('count'), aw = box ? box.clientWidth : 0, font = !!(window.LFSpray && LFSpray.has());
+  if (!aw || !window.LFSpray) return null;
+  if (KO.w !== aw || KO.font !== font) { KO.art = {}; KO.w = aw; KO.font = font; }
+  if (KO.art[k]) return KO.art[k];
+  const px = Math.min(3, window.devicePixelRatio || 1) * 1.15, t = KO.words[k], paint = sz => LFSpray.paint(t, {size: sz, px, apart: true, seed: 31 + k * 17});
+  let c = paint(aw * 0.15); if (c.cssW > aw * 0.94) c = paint(aw * 0.15 * aw * 0.94 / c.cssW);   // as big as fits
+  for (const q of [c, c.splat]) { q.style.width = c.cssW + 'px'; q.style.setProperty('--cy', (c.cssH - 2 * c.cy).toFixed(1) + 'px'); }
+  c.dataset.ko = k;
+  return KO.art[k] = c;
+}
+function koFx(k) {                 // the line's words slam onto the screen as the announcer says them (KO.line s after the impact), then go before the results
+  const box = $('count'), w = koArt(k); if (!box || !w || PT.on) return;
+  const L = COUNT.land, end = 1.6, at = Math.max(0, KO.line - L), sp = w.splat, g0 = G;
+  setTimeout(() => {
+    if (G !== g0) return;          // (a new match already)
+    countClear(); box.append(sp, w);
+    if (!w.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) { for (const q of [sp, w]) q.style.opacity = 1; setTimeout(() => { sp.remove(); w.remove(); }, end * 1000); return; }
+    w.animate([                    // as the countdown's: huge and faint, rushing in, slammed flat as it lands, springing back, held, then gone
+      {transform: 'scale(3.4) rotate(-9deg)', opacity: 0, easing: 'cubic-bezier(.55,0,1,.55)'},
+      {transform: 'scale(2.8) rotate(-7deg)', opacity: 0.85, offset: 0.03, easing: 'cubic-bezier(.6,0,1,.6)'},
+      {transform: 'scale(.86,.76) rotate(2deg)', opacity: 1, offset: L / end, easing: 'ease-out'},
+      {transform: 'scale(1.1,1.08) rotate(-1.2deg)', offset: (L + 0.08) / end},
+      {transform: 'scale(.97) rotate(.3deg)', offset: (L + 0.16) / end},
+      {transform: 'scale(1) rotate(0deg)', opacity: 1, offset: 0.8, easing: 'ease-in'},
+      {transform: 'scale(1.12) rotate(-1deg)', opacity: 0}
+    ], {duration: end * 1000, fill: 'forwards'});
+    sp.animate([
+      {transform: 'scale(.15)', opacity: 0, offset: 0},
+      {transform: 'scale(.15)', opacity: 0, offset: (L - 0.01) / end, easing: 'cubic-bezier(.2,.9,.3,1.2)'},
+      {transform: 'scale(1.06)', opacity: 1, offset: (L + 0.09) / end},
+      {transform: 'scale(1)', opacity: 1, offset: (L + 0.2) / end},
+      {transform: 'scale(1.02)', opacity: 1, offset: 0.78},
+      {transform: 'scale(1.08)', opacity: 0}
+    ], {duration: end * 1000, fill: 'forwards'});
+  }, at * 1000);
 }
 // Something hitting a side's line (a star, a crawler, a bomb; a laser's steady burn has its own sound) breaks against it with
 // the owner's heavy hit (LINEHIT), pitched a little higher or lower each time, never close to the last, so a run of hits
@@ -5963,6 +6056,13 @@ function drawStand(s) {           // without the 3D arena: s's robot's platform,
   ctx.fillStyle = g; ellPath(x, y, r + 1.5, r + 1.5); ctx.fill(); ctx.strokeStyle = '#3b444d'; ctx.lineWidth = 1.4; ctx.stroke();
   ctx.strokeStyle = fl ? '#ffe27a' : col.main; ctx.lineWidth = 2.2 + 1.5 * fl; ellPath(x, y, r - 1, r - 1); ctx.stroke();
   ctx.globalAlpha = 0.55; ctx.lineWidth = 1.2; ellPath(x, y, r * 0.6, r * 0.6); ctx.stroke(); ctx.globalAlpha = 1;
+  if (SB && s === 'b') {           // the Sandbox's test dummy: a yellow crash-test head, rocking as it does in 3D (seen from above: its head swings off its feet)
+    const L = dummyTilt(performance.now() / 1000), hx = x + L.side * 26, hy = y - L.back * 26;
+    ctx.fillStyle = '#f2ae2e'; ctx.strokeStyle = '#7a4c0e'; ctx.lineWidth = 1; rrect(ctx, (x + hx) / 2 - 14, (y + hy) / 2 - 5, 28, 10, 5); ctx.fill(); ctx.stroke();
+    const d = ctx.createRadialGradient(hx - 2.5, hy - 2.5, 1, hx, hy, 9.5); d.addColorStop(0, '#ffe39a'); d.addColorStop(1, '#c97b12');
+    ctx.fillStyle = d; ellPath(hx, hy, 9, 9); ctx.fill(); ctx.strokeStyle = '#7a4c0e'; ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.restore(); return;
+  }
   ctx.fillStyle = '#f4f6f8'; ctx.strokeStyle = '#7d8a94'; ctx.lineWidth = 1; rrect(ctx, x - 14, y - 5, 28, 10, 5); ctx.fill(); ctx.stroke();   // its shoulders
   const v = ctx.createRadialGradient(x - 2.5, y - 2.5, 1, x, y, 9.5); v.addColorStop(0, '#a8e2ff'); v.addColorStop(1, s === 'p' ? '#1b5fa8' : '#4b2aa8');
   ctx.fillStyle = v; ellPath(x, y, 9, 9); ctx.fill(); ctx.strokeStyle = '#dfe6eb'; ctx.lineWidth = 1.6; ctx.stroke();   // the glass dome of its head
@@ -7139,13 +7239,21 @@ function drawInks() {
   }
   if (drawing) { if (drawing.grab) stroke(drawing.pts, SIDE[drawing.star && drawing.star.own || 'p'].main, 3, 0.35); else { clipHalf(!drawing.top); stroke(drawing.pts, SIDE[drawing.top ? 'b' : 'p'].main, 5, 1); ctx.restore(); } }
 }
-function drawTexts(at) {         // the words that pop up over the arena (Charged!, Thrown back!, −12…) are still kept in G.texts, which the tests read, but not drawn: the owner found them distracting. Only a duel's ending note (keep) shows
+function drawTexts(at) {         // the words that pop up over the arena (Charged!, Thrown back!, −12…) are still kept in G.texts, which the tests read, but not drawn: the owner found them distracting. Only a duel's ending note (keep) shows, and in the Sandbox each hit's damage (hitNote)
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
   for (const o of G.texts) {
-    if (!o.keep) continue;
+    const hit = o.hit && SB;
+    if (!o.keep && !hit) continue;
     if (at) at(o.x, o.y);
     const k = o.t / o.life;
     ctx.globalAlpha = k < 0.7 ? 1 : (1 - k) / 0.3;
+    if (hit) {                     // a hit's number: it pops up big, settles, and rises away as it fades
+      const u = Math.min(1, o.t / 0.16), y = o.y - Math.max(0, o.t - 0.35) * 26;
+      ctx.font = `900 ${Math.round(o.size * (1.55 - 0.55 * u))}px 'Barlow Condensed', system-ui, sans-serif`;
+      ctx.lineWidth = 6; ctx.strokeStyle = '#0b1a22'; ctx.strokeText(o.s, o.x, y);
+      ctx.fillStyle = o.color; ctx.fillText(o.s, o.x, y);
+      continue;
+    }
     ctx.font = `800 ${o.size}px 'Barlow Condensed', system-ui, sans-serif`;
     const y = o.y - k * 16;
     ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(255,255,255,.95)'; ctx.strokeText(o.s, o.x, y);
@@ -7155,6 +7263,7 @@ function drawTexts(at) {         // the words that pop up over the arena (Charge
 }
 function render() {
   roomTick();
+  if (SB) hitsUI();
   if (ar3()) return render3d();
   document.body.classList.remove('a3');
   if (tilted()) return renderTilt();
@@ -7528,12 +7637,12 @@ const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'climb', 'feed', 'chew', 'gnaw
 function arena3d() {              // fetch the 3D arena, once: the engine, then the models; it takes over as soon as they're ready
   if (A3.want) return; A3.want = true;
   const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = true; s.onload = ok; s.onerror = () => no(new Error('could not load ' + src)); document.head.appendChild(s); });
-  Promise.all([load('js/arena3d.js?v=23'), load('js/arena-models.js?v=7')].concat(MOD.want ? [load('js/arena-assets.js?v=1')] : []))
+  Promise.all([load('js/arena3d.js?v=24'), load('js/arena-models.js?v=7')].concat(MOD.want ? [load('js/arena-assets.js?v=1')] : []))
     .then(() => {
       A3.fl = document.createElement('canvas'); A3.fl.id = 'cv0'; A3.fl.g = A3.fl.getContext('2d'); arena.insertBefore(A3.fl, cv);   // under the models: the chamber and the floor, drawn in 2D
       A3.cv = document.createElement('canvas'); A3.cv.id = 'cv3'; arena.insertBefore(A3.cv, cv); return LFArena3D.start(A3.cv, window.LFArenaModels);
     })
-    .then(() => { A3.on = true; arenaLight(); robot3d(); setCam(); if (G) render(); modStart(); })
+    .then(() => { A3.on = true; arenaLight(); robot3d(); if (SB) dummy3d(); setCam(); if (G) render(); modStart(); })
     .catch(e => { A3.err = String(e && e.message || e); if (A3.cv) A3.cv.remove(); if (A3.fl) A3.fl.remove(); A3.cv = A3.fl = null; A3.on = false; document.body.classList.remove('a3'); setCam(); if (G) render(); });
 }
 const ar3 = () => A3.on && !!cam && cam.mode === 'tilt';
@@ -8069,12 +8178,51 @@ function robots3d(T) {             // each platform, and the robot on it (once t
   for (const s of ['b', 'p']) {
     const y = standY(s), R = ROBOT[s], fl = clamp(1 - (now - R.hit) / 0.35, 0, 1) * R.big;
     T.push({key: STANDKEY[s], m: 'dais', x: C.W / 2, y, s: STAND.pr / 20, col: rgb01(SIDE[s].main), flash: fl});
+    if (SB && s === 'b') { if (window.LFArena3D && LFArena3D.has('dummy')) T.push(dummyThing(y, now)); continue; }   // the Sandbox: a test dummy (its platform empty until it's in)
     if (!on) continue;
     const L = robotLook(s), P = robotPaint(s);
     let rim = P.rim;
     if (L.fx > 0.01 && EL[L.card]) { const c = rgb01(ACTRIM[L.card] || EL[L.card].main), k = Math.min(1, L.fx); rim = rim.map((v, i) => v + (c[i] * 1.15 - v) * k); }   // its rim lit in the card's colour on the gesture's beats
     T.push({key: ROBOKEY[s], m: 'bot', x: C.W / 2, y, z: 5 * STAND.pr / 20, yaw: s === 'p' ? 0 : Math.PI, s: STAND.tall / 50, bones: L.bones, glow: L.glow, flash: Math.max(L.flash, 0.12 * L.fx), tint: P.tint, suit: P.suit, rim});
   }
+}
+// ---------- the Sandbox's test dummy: in place of their robot ----------
+// The owner's Meshy "Josh the Lab Bot" (a crash-test robot, js/arena-dummy.js, fetched once the Sandbox is first opened). It never
+// moves on its own: no idle, no gestures. Each hit rocks it on its feet like a weighted punching dummy: it tips back from the hit
+// and sideways toward the side it was hit on, swings back past upright and settles, a spring that dies away (DUMMY.hz, DUMMY.tau).
+// Hits add up, so a flurry keeps it rocking. A hit also squashes it for a moment and lights it up a little.
+const DUMMY = {tip: 0.42, side: 0.36, twist: 0.3, hz: 1.45, tau: 0.6, hold: 3.5, sq: 0.07};   // radians for a full hit; how fast it rocks (Hz) and dies away (s)
+const DUMMYKEY = {}, DUMMYHITS = [];  // the hits still rocking it: {at (performance.now() seconds), k (how hard, 0-1), u (where across it: -1 its left to 1 its right, as you see it)}
+function dummyHit(x, k, now) {
+  const u = clamp((x - C.W / 2) / STAND.r, -1, 1) || (DUMMYHITS.length % 2 ? 0.6 : -0.6);   // dead centre: it rocks a little to one side or the other in turn
+  DUMMYHITS.push({at: now, k, u});
+  while (DUMMYHITS.length > 8 || (DUMMYHITS.length && now - DUMMYHITS[0].at > DUMMY.hold)) DUMMYHITS.shift();
+}
+function dummyTilt(now) {           // how it leans now: back (radians, away from you), side (+: toward your right), twist (+: its face turned toward your right), squash (0-1), flash
+  const D = DUMMY, w = 2 * Math.PI * D.hz, o = {back: 0, side: 0, twist: 0, squash: 0, flash: 0};
+  for (const h of DUMMYHITS) {
+    const t = now - h.at; if (t < 0 || t > D.hold) continue;
+    const e = Math.exp(-t / D.tau) * h.k;
+    o.back += D.tip * e * Math.sin(w * t);                        // tipped back at once, then rocking through upright
+    o.side += D.side * h.u * e * Math.sin(w * 0.82 * t + 0.5);   // a slower swing to the side it was hit on: its head draws an ellipse
+    o.twist += D.twist * h.u * e * Math.sin(w * 1.2 * t);
+    o.squash = Math.max(o.squash, h.k * Math.exp(-t / 0.09));
+    o.flash = Math.max(o.flash, h.k * Math.max(0, 1 - t / 0.18));
+  }
+  return o;
+}
+function dummyThing(y, now) {       // the dummy for the 3D arena this frame: on its platform, facing you, leaning about its feet
+  const L = dummyTilt(now), s = STAND.tall / 50, q = L.squash * DUMMY.sq, f = L.flash;
+  return {key: DUMMYKEY, m: 'dummy', x: C.W / 2, y, z: 5 * STAND.pr / 20, yaw: Math.PI + L.twist, pitch: L.back, roll: -L.side,
+    sc: [s * (1 + q * 0.6), s * (1 - q), s * (1 + q * 0.6)], glow: f > 0 ? [0.42 * f, 0.34 * f, 0.18 * f] : null};
+}
+function dummy3d() {                // the dummy's model into the 3D arena, once, the first time the Sandbox is open with the 3D arena on
+  if (A3.dummy || !A3.on || !window.LFArena3D || !LFArena3D.add) return;
+  A3.dummy = 'loading';
+  const s = document.createElement('script'); s.src = 'js/arena-dummy.js?v=1'; s.async = true;
+  s.onload = () => LFArena3D.add('dummy', window.LFArenaDummy.glb).then(() => { A3.dummy = 'in'; window.LFArenaDummy = null; if (G) render(); }, e => { A3.dummy = 'failed'; console.warn('dummy', e && e.message || e); });
+  s.onerror = () => { A3.dummy = 'failed'; };
+  document.head.appendChild(s);
 }
 // ---------- the DJ in the top right corner, and in the club a crowd on the stage ----------
 // The lab: his booth just left of their cooldown slots (the island hides the middle of the top, so it stays clear of it), a
@@ -8869,9 +9017,10 @@ function sandboxSkill(level) {      // slow or sharp, but it always tries every 
 }
 function sandbox(o = {}) {          // into the Sandbox: the board you left in it, just as it was (it waits while you're away), or a new one
   if (SB && scr === 'arena') return;
+  dummy3d();                        // their robot is a test dummy here (once the 3D arena is on)
   if (SB && !o.bot && !o.cd) { showScr('arena', o); sbUI(); return; }
-  const c = LFUI.sandbox.cfg, bot = o.bot || c.bot, cd = o.cd || c.cd;
-  arenaMode(null, {bot, cd, sk: sandboxSkill(bot)}, o);
+  const c = LFUI.sandbox.cfg, bot = o.bot || c.bot, cd = o.cd || c.cd, lv = o.lv || c.lv || 0;
+  arenaMode(null, {bot, cd, lv, sk: sandboxSkill(bot)}, o);
   G.bot.next = Math.max(G.bot.next, 1.2 + SB.sk.gap0 * 0.4);
   foeName('Bot'); sbUI();
 }
@@ -8880,11 +9029,18 @@ function sbUI() {                   // the top bar shows the Sandbox's choices
   for (const b of document.querySelectorAll('#sbBar [data-sbbot]')) b.setAttribute('aria-pressed', String(b.dataset.sbbot === SB.bot));
   const cb = $('sbCd'), t = {normal: 'Normal', fast: 'Fast', none: 'None'}[SB.cd];
   cb.querySelector('span').textContent = t; cb.classList.toggle('on', SB.cd !== 'normal'); cb.setAttribute('aria-label', 'Cooldowns: ' + t.toLowerCase());
+  const L = $('sbLvl'), lv = sbLv(), [lo, hi] = L.querySelectorAll('button');
+  L.querySelector('b').textContent = 'Lv ' + lv; lo.disabled = lv <= 1; hi.disabled = lv >= LFLevel.top;
 }
 function sbBot(v) {                 // the bot switched off, on, or between easy and hard, mid-play
   SB.bot = v; SB.sk = sandboxSkill(v); G.bot.sk = SB.sk; G.bot.pen = null;
   G.bot.next = G.t + 0.8 + SB.sk.gap0 * 0.4;   // a moment before it starts
   LFUI.sandbox.set('bot', v);
+}
+function sbLevel(v) {               // the bot's level (1 to the top), and so its health: full at once. Kept for next time
+  SB.lv = clamp(v | 0, 1, LFLevel.top);
+  G.b.max = G.b.hp = LFLevel.hp(SB.lv); hud();
+  LFUI.sandbox.set('lv', SB.lv); sbUI();
 }
 function sbCd(v) {                  // normal, fast or no cooldowns, at once: your slots already cooling are cut to match
   SB.cd = v;
@@ -10197,6 +10353,10 @@ $('homeB').addEventListener('click', async () => {
 });
 $('duelBack').addEventListener('click', () => { unlockAudio(); showScr(LFProgress.tutorialDone() ? 'social' : 'home'); });
 $('sbClear').addEventListener('click', () => { if (!SB || scr !== 'arena') return; unlockAudio(); buzz(8); reset(); });   // the Sandbox: a clean board, full health
+$('sbLvl').addEventListener('click', e => {   // the Sandbox bot's level: its health follows at once (full)
+  const b = e.target.closest('[data-lv]'); if (!b || !SB || scr !== 'arena') return;
+  unlockAudio(); buzz(6); sbLevel(sbLv() + +b.dataset.lv);
+});
 $('sbBar').addEventListener('click', e => {   // the Sandbox's bot and cooldowns
   const b = e.target.closest('[data-sbbot],#sbCd'); if (!b || !SB || scr !== 'arena') return;
   unlockAudio(); buzz(6);   // (the menu's tap sound plays)
@@ -10764,6 +10924,7 @@ window.LF = {
   CANNON: {SET: CANNONSET, LOCK: CANNONLOCK, POWER: CANNONPOWER, STEP: CANNONSTEP, LIT: CANNONLIT, RUSH: CANNONRUSH, UP: CANNONUP, PARTS: CANNONPARTS, HATCH: CANNONHATCH},
   DOWN: {OFF: CANNONOFF, SINK: CANNONSINK, SHUT: CANNONSHUT, GONE: CANNONGONE, PARTS: CANNONDOWN, SPUTTER: CANNONSPUTTER}, get downs() { return G.downs.map(d => Object.assign({id: d.c.id, own: d.own, x: d.x, y: d.y, yaw: d.yaw, beats: (d.beats || []).slice()}, downLook(d))); }, downLight: t => cannonDownLight(t),
   get countSnds() { return Object.fromEntries(['cbeep', 'chorn', 'ann3', 'ann2', 'ann1', 'ann0'].map(k => [k, {n: SMP[k].n, len: SMP[k].buf ? +SMP[k].buf.duration.toFixed(2) : 0}])); }, countArt: () => countArt(), COUNT,
+  koSaid: () => KO.said, hits: () => HITS.list.map(q => ({by: q.by, own: q.own, what: q.what, dmg: Math.round(q.dmg * 10) / 10, x2: q.x2, shown: q.txt.s})),   // the knockout line said last (null: none), the Sandbox's list of hits
   get koSnds() { return Object.fromEntries(['lhit', 'rhit', 'kohit', 'ko1', 'ko2', 'ko3'].map(k => { const S = SMP[k]; return [k, {n: S.n, len: S.buf ? +S.buf.duration.toFixed(2) : 0, rate: S.last ? S.last.s.playbackRate.value : null, at: S.at0}]; })); }, KO, LINEHITS, koSnd: () => koSnd(),   // the knockout's and the line's sounds (tests/knockout.test.mjs)
   get deploySnds() { return {n: SMP.deploy.n, at: SMP.deploy.at0, playing: DEPLOYSND.size, cut: SMP.deploy.cut, buf: SMP.deploy.buf}; }, things3d: () => things3d(), fxKinds: () => { const o = {}; for (let i = 0; i < FXQ.n; i++) { const k = FXQ.q[i * 16 + 8]; o[k] = (o[k] || 0) + 1; } return o; },   // this frame's particles of light, by kind (FXK)
    capAt: h => capAt(h), handRise: t => handRise(t), FORM, forming: d => forming(d), BALLUP, BALLPOP, BALLSNAP, ballUp, shotLook: d => shotLook(d), get ballSnds() { return {playing: BALLSND.length, cut: BALLSND.cut || 0}; }, BALLFULL, ROLLVOICE, BALLLINES, get ballRolls() { return {n: ROLLS.n || 0, playing: ROLLS.length, cut: ROLLS.cut || 0, off: ROLLS.off || 0, said: (ROLLS.said || []).slice(), bound: ROLLS.map(o => !!o.d), due: ROLLS.map(o => o.due), voice: ROLLS.map(o => o.v && {at: o.v.at, pan: o.v.pn ? +o.v.pn.pan.value.toFixed(3) : null, gain: +o.v.g.gain.value.toFixed(3), top: Math.round(o.v.lp.frequency.value), low: o.v.hp.frequency.value}), bounces: SMP.bounce.n, booms: SMP.bboom.n, boomIn: SMP.bboom.at0}; },
@@ -10789,7 +10950,8 @@ window.LF = {
   reset: (seed, gate) => { reset(seed); if (!gate) G.gate = 0; }, manual: on => { manual = on; }, bot: on => { botOn = on; },   // the checks start without the striped wall unless they ask for it
   gateCut,
   STAND, standY, onStand, robot: s => Object.assign({}, ROBOT[s], {on: robotOn(), y: standY(s), act: actInfo(s)}),   // each player's robot on its platform: double damage there
-  robotPose: s => window.LFAvatar && LFAvatar.ok ? robotPose(s) : null,   // ...its pose now ({p, base: without its gesture, fx})
+  robotPose: s => window.LFAvatar && LFAvatar.ok ? robotPose(s) : null,
+  dummy: () => ({state: A3.dummy || null, has: !!(window.LFArena3D && LFArena3D.has && LFArena3D.has('dummy')), hits: DUMMYHITS.length, last: DUMMYHITS.length ? Object.assign({}, DUMMYHITS[DUMMYHITS.length - 1]) : null, tilt: dummyTilt(performance.now() / 1000)}), dummyTilt, dummyThing,   // the Sandbox's test dummy   // ...its pose now ({p, base: without its gesture, fx})
   gapTo(o, x, y) { const q = G.cells.includes(o) ? PRINT.cell() : G.lasers.includes(o) ? PRINT.laser(...laserFace(o)) : PRINT.hand(o.own === 'p' ? -1 : 1); return capNear(x, y, [o.x + q[0], o.y + q[1], o.x + q[2], o.y + q[3], q[4]]).d - q[4]; },   // how far (x, y) is from a battery's, cannon's or hand's footprint, edge to it
   perf: {get on() { return PERF.on; }, set: perfSet, sum: perfSum, last: () => PERF.sg.map(a => +a[PERF.n % 240].toFixed(1))},   // frame times, for the tests
   step(sec, fps = 60) { const n = Math.round(sec * fps); for (let i = 0; i < n; i++) tick(1 / fps); laserSnd(); deploySnd(); rollSnd(); render(); slotUI(); },

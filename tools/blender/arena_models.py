@@ -22,6 +22,9 @@
 #              wig_s and wig_c (the idle wriggle: sin and cos of its phase) (json: wrist, where the game's stretchy arm joins it)
 #     bear     the Water Bearer, the floor point under it at the origin, facing -Z; its colour per vertex (body, muzzle, eyes) and
 #              _em, how much each vertex glows (the jelly; not its eyes)
+#   and in robot units (js/avatar.js's robot is 50 tall; the game scales both alike):
+#     dummy    the Sandbox's test dummy, the owner's Meshy "Josh the Lab Bot" (source_assets/dummy): the floor point under its feet
+#              at the origin, 50 tall, facing -Z; in its own paint (js/arena-dummy.js, by tools/arena3d/embed.mjs, not in every match)
 # Colour: the bomb keeps its paint, baked onto the smaller mesh (512 px); the cannon, battery and mirror keep theirs, shrunk, their
 # lights glowing (an emissive map); the ridge is repainted to look like the owner's picture of it (pebbled pale pink sandstone, the full
 # model's grooves baked in: stone_paint); the others are painted per vertex as their sprites were, with ambient occlusion baked in.
@@ -32,7 +35,7 @@ from mathutils import Vector, Matrix
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 SRC, OUT = argv[0], argv[1]
-WANT = argv[2:] or ['bomb', 'star', 'ridge', 'crawler', 'cannon', 'battery', 'mirror', 'hand', 'bear']
+WANT = argv[2:] or ['bomb', 'star', 'ridge', 'crawler', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'dummy']
 os.makedirs(OUT, exist_ok=True)
 
 
@@ -638,6 +641,22 @@ def bear():
     json.dump({"height": round(HT * UNIT, 3), "unit": round(UNIT, 4)}, open(os.path.join(OUT, 'bear.json'), 'w'))
     print("BEAR verts", len(loc), "unit", round(UNIT, 4), "height", round(HT * UNIT, 2))
     export(os.path.join(OUT, 'bear.glb'), ob)
+
+
+def dummy():
+    """The Sandbox's test dummy: a crash-test robot (yellow, hazard stripes, "Josh" taped on its face). It never moves on its own:
+    the game only tips it about its feet when it is hit (index.html: dummyTilt), so it needs no bones, just its feet at the origin."""
+    TALL = 50.0                                          # robot units, as js/avatar.js's robot
+    def place(co):
+        lo_, hi_ = co.min(0), co.max(0)
+        base = co[co[:, 2] < lo_[2] + 0.04 * (hi_[2] - lo_[2])]   # the soles of its feet
+        foot = Vector(((base[:, 0].min() + base[:, 0].max()) / 2, (base[:, 1].min() + base[:, 1].max()) / 2, lo_[2]))
+        k = TALL / (hi_[2] - lo_[2])
+        M = Matrix.Scale(k, 4) @ Matrix.Rotation(math.pi, 4, 'Z') @ Matrix.Translation(-foot)   # its face from -Y to +Y (glTF -Z)
+        return M, {"tall": TALL, "chest": round(0.55 * TALL, 2)}
+    ob, info = meshy(os.path.join(SRC, 'dummy', 'Meshy_AI_Josh_the_Lab_Bot_20261214_texture.blend'), place, 18000, 1024)
+    json.dump(info, open(os.path.join(OUT, 'dummy.json'), 'w'))
+    export(os.path.join(OUT, 'dummy.glb'), ob)
 
 
 for n in WANT:
