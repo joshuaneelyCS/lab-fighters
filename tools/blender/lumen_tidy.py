@@ -1,14 +1,19 @@
 # Tidies the Lumen Bot (the hazmat robot: the home screen's, every player's avatar, the DJ and the club's crowd) in the
-# mesh index.html carries (LUMENBOT): the helmet and its goggles made clean.
+# mesh index.html carries (LUMENBOT): the robot made again from Meshy's model at its full detail, the helmet and its
+# goggles made clean.
 #
-#   Blender -b --factory-startup --python tools/blender/lumen_tidy.py [-- <index.html> [<preview dir>]]
+#   Blender -b --factory-startup --python tools/blender/lumen_tidy.py [-- <index.html> [<lumen_bot.stl> [<preview dir>]]]
 #
 # Runs in the background (no window). Run it last, after tools/lumen_embed.py and tools/hand_rig.py: it reads the
-# robot they wrote and writes it back, marked meta.tidy, and will not run on a robot that is already tidy.
+# robot they wrote and writes it back, marked meta.tidy, and will not run on a robot that is already tidy. The STL is
+# Meshy's model, the one tools/blender/lumen_bot.py was given (by default source_assets/lumen_bot/lumen_bot.stl, which
+# git does not keep).
 #
-# Meshy's model has a noisy visor: the rim around the glass wanders in height and width, its edges are lumpy, the
-# helmet beside it has steps and teeth where the full-detail visor meets the decimated helmet, and the glass's edge
-# wobbles. Here
+# tools/blender/lumen_bot.py cuts the model down to a quarter of its triangles, which left the suit lumpy and blotchy,
+# its cuffs jagged and its collar's edge in spikes up into the helmet. So here the robot is the model itself, every
+# triangle, placed as lumen_bot.py places it; each vertex takes the skeleton's and the home groups' weights from the
+# robot's nearest point, so it moves just as it did. And the model's visor is noisy: the rim around the glass wanders
+# in height and width, its edges are lumpy and the glass's edge wobbles. Here
 #   helmet   every helmet vertex is put on a smooth shell (its radius a low-order polynomial of the direction from the
 #            head's centre, fitted to the helmet away from the goggles: the helmet's own shape, without its bumps)
 #   outline  the goggles' outline (where the rim rises off the glass) is two round ends joined by straight edges,
@@ -18,23 +23,30 @@
 #            rounded crest, a straight bevel down to a small step onto the helmet. Its width and crest height vary
 #            slowly round it, as the model's do (wider and taller at the ends); the glass is a smooth curved plate
 #   joins    the grid meets the glass and the helmet in even strips (the cut's edges are snapped onto clean lines)
-#   suit     left as it is: its cuffs, seams and folds are its own (even light smoothing wore the cuffs away), and so
-#            are its shading normals and AO
-# The helmet's shading normals are the smooth surfaces' own, so no facet shows. The glass and chrome paint and the
-# glass's own coordinates (for its depth and highlight in the game's shader) follow the new outline, and the head's AO
-# is baked again. New vertices take the skeleton and home-group weights of the head vertices they replace; the joints,
-# bones and matcaps are untouched.
+#   dome     the helmet's smooth dome is thinned to a quarter of its triangles: a smooth shell needs no more
+#   suit     the model's own, every triangle: its cuffs, seams and folds are its own (smoothing it, even edge-keeping
+#            smoothing, wore the cuffs away; thinning it streaked the shins and made the cuffs lumpy)
+# The helmet's shading normals are the smooth surfaces' own, so no facet shows; the suit's are its full mesh's. The glass
+# and chrome paint and the glass's own coordinates (for its depth and highlight in the game's shader) follow the new
+# outline, and the AO is baked again. The joints, bones and matcaps are untouched.
 import bpy, sys, os, re, json, math, base64, zlib
 import numpy as np
+from mathutils import Vector, Matrix
+from mathutils.bvhtree import BVHTree
 np.seterr(all="ignore")        # numpy on macOS warns about matmuls that come out fine
 
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 PAGE = argv[0] if argv else os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "index.html")
-PREVIEW = argv[1] if len(argv) > 1 else None
+STL = argv[1] if len(argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(PAGE)), "source_assets", "lumen_bot", "lumen_bot.stl")
+PREVIEW = argv[2] if len(argv) > 2 else None
+VISOR_AZ = -61.38              # the visor's azimuth in the STL, as tools/blender/lumen_bot.py turns it to face -Y
+if not os.path.exists(STL): sys.exit(f"no model at {STL}: give the path to Meshy's lumen_bot.stl (the one tools/blender/lumen_bot.py was given)")
 
 S_IN, FAR = -0.9, 0.6          # the band meshed again: from this far inside the wall line (on the glass) to this far past the rim
 SC = 0.26                      # the crest: this far out from the wall line
 NTAU = 220                     # the grid's columns round the goggles
+DOME = 0.75                    # the share of the helmet dome's triangles thinned away
+BACK = 0.04                    # where a cut edge steps back along the goggles by more than this, the cut widens there
 
 # ---------- small tools ----------
 def smoothstep(a, b, x):
@@ -186,6 +198,39 @@ def zip_loops(A, B, Pa, Pb):
         else: T.append((A[i % na], B[(j + 1) % nb], B[j % nb])); j += 1
     return np.array(T)
 
+def nearest_on(Pa, Ta, Pb):
+    """for each point of Pb, the nearest point on the triangles (Pa, Ta): that triangle's corners, the point's
+    barycentric weights in it, and how far it is"""
+    bvh = BVHTree.FromPolygons([tuple(p) for p in Pa], Ta.tolist())
+    fi, loc, dist = np.empty(len(Pb), int), np.empty((len(Pb), 3)), np.empty(len(Pb))
+    for i, p in enumerate(Pb):
+        l_, _, f_, d_ = bvh.find_nearest(Vector(p)); fi[i], loc[i], dist[i] = f_, l_, d_
+    e0, e1, e2 = Pa[Ta[fi, 1]] - Pa[Ta[fi, 0]], Pa[Ta[fi, 2]] - Pa[Ta[fi, 0]], loc - Pa[Ta[fi, 0]]
+    d00, d01, d11, d20, d21 = (e0 * e0).sum(1), (e0 * e1).sum(1), (e1 * e1).sum(1), (e2 * e0).sum(1), (e2 * e1).sum(1)
+    den = np.maximum(d00 * d11 - d01 * d01, 1e-12); bv = (d11 * d20 - d01 * d21) / den; bw = (d00 * d21 - d01 * d20) / den
+    bary = np.clip(np.c_[1 - bv - bw, bv, bw], 0, 1)
+    return Ta[fi], bary / bary.sum(1)[:, None], dist
+
+def carried(at, X):
+    """a per-vertex value (n or n x k) at the points nearest_on found, blended over their triangles"""
+    tri, bary = at[:2]; X = np.asarray(X, float); X1 = X[:, None] if X.ndim == 1 else X
+    out = (bary[:, :, None] * X1[tri]).sum(1); return out[:, 0] if X.ndim == 1 else out
+
+def carried_bones(at, b, w, nb, k):
+    """bones (n x m) and their weights (n x m) blended the same way: each point's k heaviest, packed as
+    tools/blender/lumen_bot.py packs them (the weights of all but the last; it gets what is left)"""
+    Wd = np.zeros((len(b), nb))
+    for j in range(b.shape[1]): np.add.at(Wd, (np.arange(len(b)), b[:, j]), w[:, j])
+    Wn = carried(at, Wd); fo = np.argsort(-Wn, axis=1)[:, :k]; fw = Wn[np.arange(len(Wn))[:, None], fo]
+    fw /= np.maximum(fw.sum(1, keepdims=True), 1e-9); w8 = np.clip(np.round(fw[:, :k - 1] * 255), 0, 255).astype(np.uint8)
+    if k == 3:                                     # rounding must leave the third its share (>= 0)
+        over = w8.astype(int).sum(1) > 255; w8[over, 1] = 255 - w8[over, 0]
+    return fo.astype(np.uint8), w8
+
+def unpack_w(w8):
+    """packed weights back to one per bone"""
+    w = w8 / 255; return np.c_[w, np.clip(1 - w.sum(1), 0, 1)]
+
 # ---------- the robot, as index.html carries it ----------
 html = open(PAGE, encoding='utf-8').read()
 mline = re.search(r'^const LUMENBOT = .*$', html, re.M); line = mline.group(0)
@@ -201,6 +246,24 @@ BONE5 = take('u1', n, 2); W5 = take('u1', n, 1); UV = take('i1', n, 2); BONE = t
 assert _o[0] == len(raw), 'LUMENBOT mesh is not the layout this reads'
 P = qi / 32767 * np.array(meta['q']['h']) + np.array(meta['q']['c'])
 print('LUMENBOT', n, 'verts', t, 'tris')
+n0, t0 = n, t
+
+# ---------- Meshy's whole model, every triangle: the robot above was cut down to a quarter of them, which left its suit
+# lumpy, its cuffs jagged and its collar ragged. It is placed as tools/blender/lumen_bot.py places it, and takes the
+# robot's skeleton and home-group weights and its glass paint (to find the goggles by), from the robot's nearest point ----------
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.wm.stl_import(filepath=STL)
+sme = bpy.context.selected_objects[0].data
+sme.transform(Matrix.Rotation(math.radians(-90 - VISOR_AZ), 4, 'Z'))
+co = np.array([v.co[:] for v in sme.vertices]); feet = co[co[:, 2] < 1.0]
+PS = co - np.array([(feet[:, 0].min() + feet[:, 0].max()) / 2, (feet[:, 1].min() + feet[:, 1].max()) / 2, co[:, 2].min()])
+TS = np.array([p.vertices[:] for p in sme.polygons]); assert TS.shape[1] == 3
+at = nearest_on(P, T, PS)
+print('the whole model: %d verts %d tris, the robot off it by %.3f (median) %.3f (99%%)' % (len(PS), len(TS), np.median(at[2]), np.percentile(at[2], 99)))
+BONE, WSK = carried_bones(at, BONE, unpack_w(WSK), len(meta['bones']), 3)
+BONE5, W5 = carried_bones(at, BONE5, unpack_w(W5), 5, 2)
+MAT = np.clip(np.round(carried(at, MAT)), 0, 255).astype(np.uint8); AO = np.round(carried(at, AO)).astype(np.uint8)
+P, T, n, t = PS, TS, len(PS), len(TS)
 
 # ---------- the head: where it is, the goggles' plane ----------
 glass0 = MAT[:, 0] / 255
@@ -299,9 +362,10 @@ drop = inband[T].any(1)
 def ccw(L):
     Pp = Q[L]; return L if (Pp[:, 0] * np.roll(Pp[:, 1], -1) - np.roll(Pp[:, 0], -1) * Pp[:, 1]).sum() > 0 else L[::-1]
 def backtracks(L):
-    """the vertices of a cut edge (counter-clockwise) that step back along the wall line, or do not move on along it"""
+    """the vertices of a cut edge (counter-clockwise) that step back along the wall line (by more than BACK)"""
     L = np.array(ccw(L)); dt = (np.roll(tau[L], -1) - tau[L] + W.n / 2) % W.n - W.n / 2
-    return set(L[dt < 0.2].tolist()) | set(np.roll(L, -1)[dt < 0.2].tolist())
+    b = dt * W.L / W.n < -BACK
+    return set(L[b].tolist()) | set(np.roll(L, -1)[b].tolist())
 for it in range(40):                               # until the hole has two clean edges (glass side, helmet side), each running
     loops, bad = boundary_loops(T[~drop])         # steadily round the goggles (where one doubles back, the cut widens there)
     loops.sort(key=len)
@@ -332,9 +396,11 @@ print('grid:', NTAU, 'x', NR)
 # snap the cut's edges onto clean lines, in order along the wall line, and zip them to the grid's first and last rows
 Li, Lo = np.array(ccw(l_in)), np.array(ccw(l_out))
 Qk = Q.copy()
-for Lp, outer in ((Li, False), (Lo, True)):
-    dt = (np.diff(tau[Lp]) + W.n / 2) % W.n - W.n / 2
-    tu = np.maximum.accumulate(tau[Lp][0] + np.r_[0, np.cumsum(dt)]) % W.n
+for Lp, outer in ((Li, False), (Lo, True)):            # (a step straight out from the line still moves on a little)
+    dt = (np.roll(tau[Lp], -1) - tau[Lp] + W.n / 2) % W.n - W.n / 2
+    ln = np.linalg.norm(np.roll(Q[Lp], -1, 0) - Q[Lp], axis=1) * W.n / W.L
+    adv = np.maximum(dt, 0.35 * ln); adv *= W.n / adv.sum()
+    tu = (tau[Lp][0] + np.r_[0, np.cumsum(adv)[:-1]]) % W.n
     Wp, Wn = W.at(tu)
     Qk[Lp] = Wp + (so_at(tu) + FAR if outer else np.full(len(Lp), S_IN))[:, None] * Wn
 Qg2 = Qg.reshape(NTAU, NR, 2)
@@ -376,7 +442,7 @@ for it in range(40):
 D2[near] = F.dirs(Q2[near]); P2 = place_kept()
 print('mesh:', N2, 'verts', len(T2), 'tris')
 
-# ---------- shading normals: the helmet's from its smooth surfaces, the neck's from the mesh, the suit's as they were ----------
+# ---------- shading normals: the helmet's from its smooth surfaces, the neck's and the suit's from the mesh ----------
 Nm = mesh_normals(P2, T2)
 NA = np.zeros((N2, 3)); e = 0.02
 g = grid2                                           # the rim: along and across the grid
@@ -396,7 +462,6 @@ NA /= np.maximum(np.linalg.norm(NA, axis=1), 1e-12)[:, None]
 NA *= np.where((NA * D2).sum(1) < 0, -1, 1)[:, None]
 NRM2 = np.where((wH2 >= 1)[:, None], NA, Nm)
 NRM2 /= np.linalg.norm(NRM2, axis=1)[:, None]
-suit = np.r_[wH[old_ids] == 0, np.zeros(ng, bool)]    # untouched: its normals and AO stay byte for byte
 
 # ---------- paint: the glass inside the wall, chrome from the wall to the top of the step ----------
 glass = np.where(zone2, 1 - smoothstep(-0.1, -0.02, s2), 0) * (wH2 >= 1)
@@ -434,26 +499,53 @@ ca = me.color_attributes.new("ao", 'FLOAT_COLOR', 'POINT'); me.color_attributes.
 bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); bpy.context.view_layer.objects.active = ob
 bpy.ops.object.bake(type='AO', target='VERTEX_COLORS')
 ao = np.array([ca.data[i].color[0] for i in range(N2)])
-print('AO on the head: mean %.2f (was %.2f)' % (ao[wH2 > 0].mean(), AO[wH > 0].mean() / 255))
+print('AO: mean %.2f, on the head %.2f (was %.2f, %.2f)' % (ao.mean(), ao[wH2 > 0].mean(), AO.mean() / 255, AO[wH > 0].mean() / 255))
 bpy.data.objects.remove(floor)
+
+# ---------- the helmet's dome thinned: a smooth shell needs far fewer triangles than Meshy's model gives it. The goggles,
+# their joins, the neck and the suit keep every one (thinned, the suit's cuffs and folds go lumpy and its shins streak) ----------
+dome = (wH2 > 0) & ~grid2 & ~glass_k
+hold = ~dome
+for it in range(3):                                    # and three rings of the dome round them
+    h_ = hold.copy(); h_[T2[hold[T2].any(1)].ravel()] = True; hold = h_
+nd = int((~hold[T2]).all(1).sum())
+me3 = bpy.data.meshes.new("thin"); me3.from_pydata(P2.tolist(), [], T2.tolist()); me3.update()
+ob3 = bpy.data.objects.new("thin", me3); sc.collection.objects.link(ob3)
+vg = ob3.vertex_groups.new(name="hold"); vg.add([int(i) for i in np.nonzero(hold)[0]], 1.0, 'REPLACE')
+bpy.ops.object.select_all(action='DESELECT'); ob3.select_set(True); bpy.context.view_layer.objects.active = ob3
+dec = ob3.modifiers.new("dec", 'DECIMATE'); dec.ratio = 1 - DOME * nd / len(T2); dec.use_collapse_triangulate = True
+dec.vertex_group = "hold"; dec.invert_vertex_group = True; dec.vertex_group_factor = 1000
+bpy.ops.object.modifier_apply(modifier="dec")
+P3 = np.array([v.co[:] for v in me3.vertices]); T3 = np.array([p.vertices[:] for p in me3.polygons])
+at3 = nearest_on(P2, T2, P3)
+still = {tuple(v) for v in np.round(P3, 3).tolist()}
+moved = sum(tuple(v) not in still for v in np.round(P2[hold], 3).tolist())   # held vertices the thinning took (none, normally)
+k3 = carried(at3, (dome & (wH2 >= 1)).astype(float))  # back onto the shell (the thinning moves them a hair)
+D3 = (P3 - hc) / np.linalg.norm(P3 - hc, axis=1)[:, None]
+P3 += k3[:, None] * (hc + D3 * S(D3)[:, None] - P3)
+N3 = carried(at3, NRM2); N3 /= np.linalg.norm(N3, axis=1)[:, None]
+B5_3, W5_3 = carried_bones(at3, BONE5[src], unpack_w(W5[src]), 5, 2)
+B_3, W_3 = carried_bones(at3, BONE[src], unpack_w(WSK[src]), len(meta['bones']), 3)
+glass3, chrome3, ao3, uv3 = carried(at3, glass), carried(at3, chrome), carried(at3, ao), carried(at3, uv)
+print('dome thinned: %d -> %d tris (the whole robot %d -> %d), held vertices moved %d' % (nd, nd - (len(T2) - len(T3)), len(T2), len(T3), moved))
 
 # ---------- write it back ----------
 f3 = lambda v: [round(float(x), 3) for x in v]
-lo, hi = P2.min(0), P2.max(0); qc, qh = np.array(f3((lo + hi) / 2)), np.array(f3((hi - lo) / 2 * 1.001))   # as meta stores them
+lo, hi = P3.min(0), P3.max(0); qc, qh = np.array(f3((lo + hi) / 2)), np.array(f3((hi - lo) / 2 * 1.001))   # as meta stores them
 u8 = lambda x: np.clip(np.round(np.asarray(x) * 255), 0, 255).astype(np.uint8)
-blob = (np.round((P2 - qc) / qh * 32767).astype('<i2').tobytes() + T2.astype('<u2').tobytes()
-        + np.where(suit[:, None], NRM[src], np.round(NRM2 * 127).astype(np.int8)).tobytes() + np.c_[u8(glass), u8(chrome)].tobytes()
-        + np.where(suit, AO[src, 0], u8(ao)).astype(np.uint8).tobytes()
-        + BONE5[src].tobytes() + W5[src].tobytes() + np.round(uv * 100).astype(np.int8).tobytes()
-        + BONE[src].tobytes() + WSK[src].tobytes())
-meta.update(verts=int(N2), tris=int(len(T2)), q={"c": f3(qc), "h": f3(qh)}, height=round(float(P2[:, 2].max()), 3), tidy=1)
+blob = (np.round((P3 - qc) / qh * 32767).astype('<i2').tobytes() + T3.astype('<u2').tobytes()
+        + np.round(N3 * 127).astype(np.int8).tobytes() + np.c_[u8(glass3), u8(chrome3)].tobytes() + u8(ao3).tobytes()
+        + B5_3.tobytes() + W5_3.tobytes() + np.clip(np.round(uv3 * 100), -127, 127).astype(np.int8).tobytes()
+        + B_3.tobytes() + W_3.tobytes())
+N2 = len(P3)
+meta.update(verts=int(N2), tris=int(len(T3)), q={"c": f3(qc), "h": f3(qh)}, height=round(float(P3[:, 2].max()), 3), tidy=1)
 mesh64 = base64.b64encode(zlib.compress(blob, 9)).decode()
 line2 = line[:i_meta] + json.dumps(meta, separators=(',', ':')) + line[meta_end:]
 line2 = re.sub(r"mesh: '[^']+'", lambda _: f"mesh: '{mesh64}'", line2, count=1)
 html = html[:mline.start()] + line2 + html[mline.end():]
 with open(PAGE + '.tmp', 'w', encoding='utf-8') as fh: fh.write(html)
 os.replace(PAGE + '.tmp', PAGE)
-print('LUMENBOT tidy: %d -> %d verts, %d -> %d tris, line %d -> %d KB' % (n, N2, t, len(T2), len(line) // 1024, len(line2) // 1024))
+print('LUMENBOT tidy: %d -> %d verts, %d -> %d tris, line %d -> %d KB' % (n0, N2, t0, len(T3), len(line) // 1024, len(line2) // 1024))
 
 # ---------- previews: the head, front and from above, for checking by eye ----------
 if PREVIEW:

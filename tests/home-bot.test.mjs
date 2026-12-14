@@ -59,7 +59,8 @@ const sample = (page, spots) => page.evaluate(spots => {
 const visorX = async page => { const xs = []; for (let x = 380; x <= 620; x += 4) xs.push([x, 670]); const c = await sample(page, xs); let w = 0, m = 0; c.forEach((p, i) => { const b = Math.max(0, p[2] - p[0] - 50) * (p[3] / 255); w += b; m += b * xs[i][0]; }); return m / w; };
 // spots well inside the painted robot's outline (painting px)
 const PAINTED = [[438, 626], [474, 626], [510, 626], [402, 662], [438, 662], [474, 662], [510, 662], [546, 662], [402, 698], [438, 698], [474, 698], [510, 698], [546, 698], [402, 734], [438, 734], [474, 734], [510, 734], [546, 734], [402, 770], [438, 770], [474, 770], [510, 770], [402, 806], [438, 806], [474, 806], [510, 806], [402, 842], [438, 842], [474, 842], [510, 842], [546, 842], [366, 878], [402, 878], [438, 878], [474, 878], [510, 878], [546, 878], [438, 914], [510, 914], [402, 950], [438, 950], [510, 950], [402, 986], [510, 986], [402, 1022]];
-const settle = async (page, aim, secs = 2.5) => { await page.evaluate(([a, s]) => { window.requestAnimationFrame = () => 0; HOMEBOT.look(a, 99); for (let t = 0; t < s; t += 1 / 60) HOMEBOT.step(1 / 60); }, [aim, secs]); };
+// (time stepped quietly, drawn once at the end: a long run of draws queues up behind the next page's load in headless Chrome)
+const settle = async (page, aim, secs = 2.5) => { await page.evaluate(([a, s]) => { window.requestAnimationFrame = () => 0; HOMEBOT.look(a, 99); for (let t = 0; t < s; t += 1 / 60) HOMEBOT.step(1 / 60, true); HOMEBOT.draw(); }, [aim, secs]); };
 
 // ---- 1. on a phone: it comes up over the painted robot and lives ----
 {
@@ -73,7 +74,7 @@ const settle = async (page, aim, secs = 2.5) => { await page.evaluate(([a, s]) =
     return { dx: Math.abs(c.left - (ox + 300 * s)), dy: Math.abs(c.top - (oy + 560 * s)), dw: Math.abs(c.width - 350 * s), dh: Math.abs(c.height - 500 * s) };
   });
   check('its canvas covers the painting\'s robot box exactly', Math.max(fit.dx, fit.dy, fit.dw, fit.dh) < 0.6, fit);
-  const f0 = s.frames; await sleep(600); const s1 = await S(page);
+  const f0 = s.frames; await sleep(1500); const s1 = await S(page);   // (headless Chrome draws on the CPU: give it time)
   check('it animates while the home page shows', s1.running && s1.frames > f0 + 15, { before: f0, after: s1.frames });
   // breathing: over one breath the chest rises and falls
   const br = await page.evaluate(async () => { const v = []; for (let i = 0; i < 24; i++) { v.push(HOMEBOT.state().pose.breath); await new Promise(r => setTimeout(r, 200)); } return v; });
@@ -98,7 +99,7 @@ const settle = async (page, aim, secs = 2.5) => { await page.evaluate(([a, s]) =
   const x1 = await visorX(page);
   check('the visor moves to your left as it turns', x1 < x0 - 8, { before: +x0.toFixed(1), after: +x1.toFixed(1) });
   // and on its own, now and then, it looks somewhere
-  const looks = await page.evaluate(() => { HOMEBOT.look([0, 0, 0], 0.01); const seen = new Set(); for (let t = 0; t < 40; t += 1 / 30) { HOMEBOT.step(1 / 30); const y = HOMEBOT.state().pose.yaw; seen.add(y < -0.25 ? 'left' : y > 0.25 ? 'right' : 'ahead'); } return [...seen]; });
+  const looks = await page.evaluate(() => { HOMEBOT.look([0, 0, 0], 0.01); const seen = new Set(); for (let t = 0; t < 40; t += 1 / 30) { HOMEBOT.step(1 / 30, true); const y = HOMEBOT.state().pose.yaw; seen.add(y < -0.25 ? 'left' : y > 0.25 ? 'right' : 'ahead'); } return [...seen]; });
   check('left to itself it looks round now and then', looks.length >= 2, looks);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'home-bot-phone.png') });
   // room for it: FIGHT starts below its feet, so it stands in the open
@@ -131,7 +132,7 @@ for (const vp of [{ width: 390, height: 844 }, { width: 375, height: 667 }]) {
   await page.evaluate(() => LF.showScr('build')); await sleep(500);
   const a = await S(page); await sleep(500); const b = await S(page);
   check('away from home it stops drawing', !b.running && b.frames === a.frames, { a: a.frames, b: b.frames });
-  await page.evaluate(() => LF.showScr('home')); await sleep(500);
+  await page.evaluate(() => LF.showScr('home')); await sleep(1200);
   const c = await S(page);
   check('back home it starts again', c.running && c.frames > b.frames + 10, { b: b.frames, c: c.frames });
   await page.evaluate(() => LF.showScr('arena')); await sleep(400);   // a battle hides the menu
