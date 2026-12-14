@@ -487,8 +487,8 @@ export function makeRoom(o = {}) {
     const uv = (x, y) => [x / rep, -y / rep];
     for (const [x0, x1, y0, y1] of [[X0, -K.side, Y0, Y1], [W + K.side, X1, Y0, Y1], [-K.side, W + K.side, Y0, -K.far], [-K.side, W + K.side, H + K.near, Y1]]) {
       const m = new Mesh(keep(floorQuad(x0, x1, y0, y1, 0, uv)), mat); m.receiveShadow = true; m.name = 'deck'; live.add(m);
-      if (glow) m.userData.moves = true;   // (a glowing deck keeps breathing in a battle too: drawn live, not in the room's still picture)
     }
+    if (glow) mat.userData.breathes = true;   // (rebuild marks what it is drawn with as moving, once merged)
   }
   function buildWalls() {
     const w = spec.walls; if (!w.col) return;
@@ -591,6 +591,8 @@ export function makeRoom(o = {}) {
     buildFloor(); buildCurb(); buildRailing(); buildDeck(); buildWalls();
     // the room's own parts that never move: one draw for each material (the curb's four boxes, the deck's four sides, the trims)
     merge(live, { keep, drop: x => x.geometry.dispose() });
+    // a glowing deck keeps breathing in a battle too: drawn live (one draw, its sides merged), not in the room's still picture
+    for (const x of live.children) if (x.material && x.material.userData && x.material.userData.breathes) x.userData.moves = true;
     buildDecals(); buildBanners(); placeProps(); buildLight();
     counts = count();
   }
