@@ -3626,7 +3626,8 @@ document.addEventListener('gesturestart', e => e.preventDefault());
 
 const tMatch = () => /^match/.test(T.step || '');   // a training match, not a lesson
 const LEARNT = {crawler: 'crawl', hand: 'hand', laser: 'laser', mirror: 'laser', battery: 'laser'};   // the training game that brings each card in (the Bouncy Bomb comes after training)
-const canUse = k => SB ? !!CARDS[k] : k === 'spear' || k === 'wall' || (T.mode ? !T.replay && !!LEARNT[k] && TUT.indexOf(T.step) >= TUT.indexOf(LEARNT[k]) : !!ob.own[k]);
+const friendly = () => !!net.role && (net.mode === 'link' || net.mode === 'friend');   // a duel with a friend (an invite link, or the Social tab): every card for both, whatever each has built (the owner, 2026-12-14: a friend opening the link on the website had only stars and walls)
+const canUse = k => SB || friendly() ? !!CARDS[k] : k === 'spear' || k === 'wall' || (T.mode ? !T.replay && !!LEARNT[k] && TUT.indexOf(T.step) >= TUT.indexOf(LEARNT[k]) : !!ob.own[k]);
 function release(pts) {          // the stroke is gone the moment the finger lifts: it becomes one construct, half of an X, or nothing
   if (G.phase !== 'play') return;
   const xp = G.xp.p;

@@ -186,6 +186,34 @@ const FULL = 250;
   await context.close();
 }
 
+// ---------- 3b. the laser lesson goes on to the mirror: zap the bot, then an M across their laser bounces it back ----------
+{
+  const { page, context, errors } = await open();
+  const r = await E(page, () => {
+    const y = LF.H * 0.72, seen = [];
+    const seg = pts => pts.flatMap((p, i, a) => i ? Array.from({ length: 8 }, (_, k) => ({ x: a[i - 1].x + (p.x - a[i - 1].x) * (k + 1) / 8, y: a[i - 1].y + (p.y - a[i - 1].y) * (k + 1) / 8 })) : [p]);
+    const M = (x, y, s = 60) => seg([{ x: x - s / 2, y: y + s / 3 }, { x: x - s / 4, y: y - s / 3 }, { x, y: y + s / 6 }, { x: x + s / 4, y: y - s / 3 }, { x: x + s / 2, y: y + s / 3 }]);
+    const note = () => { const c = TT.coach(); if (c && seen[seen.length - 1] !== c) seen.push(c); };
+    const run = (sec, f) => { for (let t = 0; t < sec; t += 1 / 30) { LF.step(1 / 30, 30); note(); if (f()) return true; } return false; };
+    LF.tutGo('laser');
+    LF.release(seg([{ x: 170, y: y + 38 }, { x: 230, y: y + 38 }, { x: 170, y: y + 83 }, { x: 230, y: y + 83 }]));   // Z
+    const cell = LF.G.cells.find(c => c.own === 'p');
+    LF.release(seg([{ x: cell.x - 10, y: cell.y - 70 }, { x: cell.x - 10, y: cell.y - 20 }, { x: cell.x + 40, y: cell.y - 20 }]));   // L inside its ring
+    const can = LF.G.lasers.find(c => c.own === 'p');
+    LF.flickStar(TT.flick({ x: can.x, y: can.y }, 0, -140));   // aimed up at the bot
+    const asked = run(14, () => LF.T.part === 'block' && /Draw an M/.test(TT.coach()));
+    const hint = LF.T.hint && LF.T.hint.kind, fc = LF.T.foeC;
+    if (fc) LF.release(M(fc.x, LF.H * 0.6));
+    const mirrors = LF.G.mirrors.filter(m => m.own === 'p').length;
+    const bounced = run(12, () => LF.T.part === 'counter');
+    return { asked, hint, mirrors, bounced, seen };
+  });
+  check('the laser lesson: once your laser zaps the bot, theirs charges and the guide says to draw an M (with its hint)', r.asked && r.hint === 'm' && r.seen.some(c => /Zapped/.test(c)), r);
+  check('an M across their line makes your Mirror, and it bounces their beam back (on to the counter)', r.mirrors === 1 && r.bounced && r.seen.some(c => /Bounced right back/.test(c)), r);
+  check('the laser lesson\'s mirror: no page errors', errors.length === 0, errors.join(' | '));
+  await context.close();
+}
+
 // ---------- 4. coins: a save from before training chests held coins gets the ones it opened, once ----------
 {
   const UP = { v: 8, step: 'upgrade', got: true, won: 1, opened: 1, chest: 0, old: false,

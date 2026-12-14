@@ -4,7 +4,7 @@ A one-thumb drawing duel for phones. Draw shapes to cast Glass, Metal and Acid: 
 
 **Play:** https://joshuaneelycs.github.io/lab-fighters/
 
-Play the bot, or open the **Social** tab: duel the players near you or your friends, or tap **Duel a friend** to make an invite link: whoever opens it plays you live, phone to phone (WebRTC via PeerJS).
+Play the bot, or open the **Social** tab: duel the players near you or your friends, or tap **Duel a friend** to make an invite link: whoever opens it plays you live, phone to phone (WebRTC via PeerJS). A duel with a friend (an invite link, or a challenge from the Social tab) gives both players every card, whatever each has built: the link opens the website, where a first-time visitor owns only stars and walls. Ranked matches still use the cards you have built.
 
 ## The iPhone app (TestFlight)
 
