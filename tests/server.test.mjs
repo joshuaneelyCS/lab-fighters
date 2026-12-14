@@ -21,7 +21,7 @@ function phone(cid = id()) {
       const have = got.find(f); if (have) { got.splice(got.indexOf(have), 1); return Promise.resolve(have); }
       return new Promise((res, rej) => { const w = {f, res: m => { got.splice(got.indexOf(m), 1); res(m); }}; waits.push(w); setTimeout(() => { if (waits.includes(w)) { waits.splice(waits.indexOf(w), 1); rej(new Error('timed out waiting for ' + (typeof t === 'string' ? t : 'a message'))); } }, ms); });
     },
-    hi: (extra = {}) => P.send(Object.assign({t: 'hi', cid, proto: 2}, extra)),   // proto: PROTO in server/src/index.js
+    hi: (extra = {}) => P.send(Object.assign({t: 'hi', cid, proto: 3}, extra)),   // proto: PROTO in server/src/index.js
     close: () => ws.close()
   };
   return P;
@@ -92,7 +92,7 @@ try {
 
   // 8. a different protocol version is refused
   const F = phone(); await F.ready; F.send({t: 'hi', cid: F.cid, proto: 99}); await F.wait('stat');
-  F.send({t: 'find', prof: prof('Old', 0)}); const er = await F.wait('err'); ok(er.e === 'proto' && er.proto === 2, 'protocol mismatch refused');   // the server's PROTO
+  F.send({t: 'find', prof: prof('Old', 0)}); const er = await F.wait('err'); ok(er.e === 'proto' && er.proto === 3, 'protocol mismatch refused');   // the server's PROTO
 
   // 9. a phone that drops and never comes back: the other one is told after the grace period
   const G1 = phone(), G2 = phone(); await Promise.all([G1.ready, G2.ready]);

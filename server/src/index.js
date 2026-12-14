@@ -11,6 +11,7 @@
 //                   {t:'find', prof}                    look for an opponent: prof {name, icon, rp, lab, levels, deck, cele, skin}
 //                   {t:'cancel'}                        stop looking (answered 'cancelled', or 'match' if one was already made)
 //                   {t:'p', p}                          during a match: its presence, passed to the other phone as it is
+//                                                       (the duel, and while a round gets ready the host's arena: index.html, "home and away")
 //                   {t:'bye'}                           the match is over for this phone (or it left)
 //                   {t:'me', card, friends, busy}       the Social tab: card {name, icon, lab, cele, skin}; friends: their codes; busy: in a battle
 //                                                       (cele: what their robot does if they win; phones without it get one the game picks;
@@ -27,7 +28,7 @@
 //                   {t:'reply', from, yes:false}        your challenge was turned down (or they started a battle)
 import {DurableObject} from 'cloudflare:workers';
 
-const PROTO = 2;             // only phones speaking the same version of the game's duel are paired
+const PROTO = 3;             // only phones speaking the same version of the game's duel are paired (3: the host's arena rides in its presence)
 const MAX_MSG = 8192;        // bytes; the game keeps a presence under 4 KiB
 const RATE = 90;             // messages a second a phone may send (the game sends 20 to 30)
 const GRACE = 15000;         // ms a dropped phone has to reconnect to its match before the other one wins

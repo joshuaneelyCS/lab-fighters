@@ -29,15 +29,15 @@ Battles can be fought in a room built in 3D from parts instead of the painted la
   - The rules and the catalogue are in `js/arena-kit.js`. Every config is checked there before it is built: nothing on the playfield, nothing tall behind your end, nothing hiding the board, lighting kept bright enough.
   - `tools/arena3d/room.mjs` builds the room into the battle's 3D scene (`tools/arena3d/arena3d.mjs`, built into `js/arena3d.js` by `node tools/arena3d/build.mjs`).
   - The playfield's floor is drawn once into the floor's picture, so nothing is uploaded to the GPU each frame.
-  - It replaces the lab only (practice, Sandbox, training); fights against someone else keep the painted club.
+  - It replaces the lab (practice, Sandbox, training). In a live duel (ranked against a real player, the Social tab, an invite link) both phones are in the **host's** home arena; a host with the modular arena off duels in the painted club, as before. Ranked matches against a bot stay in the club.
   - The camera, the board and the rules are unchanged, and a battle plays out identically in either room.
 - **Props are imported models.** Run `node tools/arena-kit/import.mjs <model.glb> --id <id> --fit height:<cm>`, then `node tools/arena-kit/pack.mjs`.
   - They live in `arena-assets/` and are packed into `js/arena-assets.js`, which loads only when the modular arena is on.
   - `tools/blender/arena_prep.py` shrinks any Meshy or Blender model for phones.
 - **The editor** is for developers only and is never in the app. Open `arena-editor/index.html` in a browser to build, check and save arenas, try models, and see the battle camera.
 - **Making assets:** everything a person or an AI tool needs (formats, axes, sizes, camera, budgets, Meshy and Blender steps, prompt templates) is in **ARENA_ASSET_GUIDE.md**.
-- **Online:** both players should see the host's arena (`LFArenaKit.forMatch`), but sending it needs a duel protocol change, which isn't done yet. Online fights are in the club anyway.
-- **Tests:** `node tests/modular-arena.test.mjs` (the rules, the import tools, a battle in it) and `node tests/arena-editor.test.mjs`.
+- **Online (home and away):** when a duel's first round gets ready, the host puts its arena in its presence, short (`LFArenaKit.wire`: only what differs from its theme). The guest builds it for the duel and says so, and the host takes it out again. The guest checks it again on arrival: anything wrong in it, or that its copy of the game doesn't have, is left out. The guest's own arena setting is untouched, and it is back in its own room after the duel. Duel protocol 3 (`PROTO` in `js/net/online.js` and `server/src/index.js`).
+- **Tests:** `node tests/modular-arena.test.mjs` (the rules, the import tools, a battle in it), `node tests/arena-editor.test.mjs`, and `node tests/arena-online.test.mjs` (two phones duelling in the host's arena; needs `npm run server:dev`).
 
 ## Playing people online
 

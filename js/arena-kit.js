@@ -23,6 +23,7 @@
 //   LFArenaKit.occludes(box, opts)       whether a box in the room hides any of the playfield from the battle camera
 //   LFArenaKit.home() / setHome(cfg)     the player's own arena; library(), save(cfg), remove(id): the editor's saved arenas
 //   LFArenaKit.forMatch({...})           which arena a battle is fought in: the host's
+//   LFArenaKit.wire(cfg) / wireKey(w)    the host's arena as it travels to the guest's phone (short), and a key for it
 (function () {
   const G = typeof globalThis !== 'undefined' ? globalThis : window;
   const FORMAT = 'lf-arena', VERSION = 1, ASSET_FORMAT = 'lf-arena-asset';
@@ -439,16 +440,47 @@
   // Each player has a home arena; a battle is fought in its host's. The arena is cosmetic and travels beside the battle, never in
   // it: the board, its rules and what the duel sends are the same in every arena. role: 'host' | 'guest' | null (no one else,
   // a bot or practice: your own arena); mine: your home arena; theirs: the host's, as they sent it (checked again here, since it
-  // came from another phone; anything wrong in it falls back to the classic lab rather than failing the battle).
+  // came from another phone: anything wrong in it, or that this copy of the game doesn't have, is left out; nothing usable at
+  // all, and it's the classic lab).
   function forMatch(o = {}) {
     const mine = o.mine || home();
     if (o.role !== 'guest') return validate(mine, o).config;
-    const v = o.theirs && validate(o.theirs, o);
-    return v && v.ok ? v.config : validate(preset('lab'), o).config;
+    const v = o.theirs && typeof o.theirs === 'object' && !Array.isArray(o.theirs) && validate(o.theirs, o);
+    return v && v.config ? v.config : validate(preset('lab'), o).config;
+  }
+  // The arena as it travels to the other phone (index.html sends it once, in the host's presence, while a duel's first round
+  // gets ready): only what differs from its theme, without the editor's handles or the defaults validate fills back in, and
+  // short enough to ride beside the duel itself (WIRE_MAX characters: a presence holds 4 KiB in all). An arena too big for that
+  // loses decals first, then banners, then props, from the last one added. The guest reads it with forMatch({role: 'guest'}).
+  const WIRE_MAX = 2800;
+  function wire(cfg, o = {}) {
+    const c = validate(cfg, o).config; if (!c) return null;
+    const T = validate(preset(c.theme), o).config, w = {id: c.id, name: c.name, theme: c.theme}, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    for (const k of ['floor', 'markings', 'deck', 'curb', 'walls', 'railing', 'lighting', 'audio']) if (!same(c[k], T[k])) w[k] = c[k];
+    const bare = p => { const q = Object.assign({}, p); delete q.id; return q; };
+    const lean = d => {               // a decal without what validate would put back anyway
+      const q = bare(d);
+      if (q.at && q.at[2] === 0) q.at = q.at.slice(0, 2);
+      if (q.from === 'far') delete q.from;
+      if (q.on === 'floor') delete q.on;
+      if (q.size === 60) delete q.size;
+      if (q.rot === 0) delete q.rot;
+      if (q.opacity === 0.85) delete q.opacity;
+      return q;
+    };
+    for (const [k, f] of [['props', bare], ['decals', lean], ['banners', bare]]) if (!same(c[k].map(bare), T[k].map(bare))) w[k] = c[k].map(f);
+    const max = o.max || WIRE_MAX;
+    for (const k of ['decals', 'banners', 'props']) while (JSON.stringify(w).length > max && w[k] && w[k].length) w[k].pop();
+    return JSON.stringify(w).length <= max ? w : {id: c.id, name: c.name, theme: c.theme};
+  }
+  function wireKey(w) {               // a short key for one arena on the wire: the guest says it has it by sending it back
+    let h = 5381; const s = JSON.stringify(w);
+    for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) >>> 0;
+    return h.toString(36);
   }
 
   const API = {FORMAT, VERSION, ASSET_FORMAT, WORLD, BUDGET, QUALITY, CATALOG, THEMES, SLOTS, KINDS,
     validate, resolve, validateAsset, at, fromBoard, occludes, propBox, sizeOf, camFor, slug, preset,
-    home, setHome, library, save, remove, duplicate, enabled, setEnabled, quality, setQuality, forMatch, KEYS};
+    home, setHome, library, save, remove, duplicate, enabled, setEnabled, quality, setQuality, forMatch, wire, wireKey, WIRE_MAX, KEYS};
   G.LFArenaKit = API;
 })();

@@ -1528,7 +1528,7 @@ function loadOb(o) {             // only known steps and sane counts, so a damag
 }
 // a live duel: the host's phone runs the game; the guest's phone sends what it draws and shows what the host sends back
 const net = {state: 'none', mode: null, room: null, user: null, up: false, me: null, others: [], names: {}, role: null, vs: null, foe: 'Lab Bot', asked: null, askN: 0, no: null, declined: {}, note: '',
-  r: 0, ack: 0, cseq: 0, out: [], evs: [], eseq: 0, seen: 0, foeInk: [], again: -1, since: 0, lastHost: 0, lastSend: 0, goneAt: 0, score: {w: 0, l: 0}, dirty: false, sure: 0, inv: null};
+  r: 0, ack: 0, cseq: 0, out: [], evs: [], eseq: 0, seen: 0, foeInk: [], again: -1, since: 0, lastHost: 0, lastSend: 0, goneAt: 0, score: {w: 0, l: 0}, dirty: false, sure: 0, inv: null, arOut: null, arIn: null};
 try {
   const s = LFSave.load();          // the whole save document: the game's parts below, the progression record kept by LFSave
   if (s.rec && typeof s.rec === 'object') rec = {w: cnt(s.rec.w), l: cnt(s.rec.l)};
@@ -4210,7 +4210,28 @@ const arr = v => Array.isArray(v) ? v : [];
 const mapY = (y, Hs, Hr) => Hr / 2 - (y - Hs / 2) * (Hr / 2 - C.base) / (Hs / 2 - C.base);   // the other phone's half, flipped onto yours
 const lfOf = p => { const o = p && p.presence && p.presence.lf; return o && typeof o === 'object' && o.v === 1 ? o : null; };
 function pres(patch) { try { if (net.room) net.room.presence(patch).catch(() => {}); } catch (err) {} }
-function lobbyPres() { pres({lf: {v: 1, st: net.role ? 'duel' : 'bot', ask: net.role ? net.vs : net.asked, n: net.askN, vs: net.vs, again: net.again, no: net.no, name: net.mode === 'link' ? myName : null}}); }
+function lobbyPres() { pres({lf: {v: 1, st: net.role ? 'duel' : 'bot', ask: net.role ? net.vs : net.asked, n: net.askN, vs: net.vs, again: net.again, no: net.no, name: net.mode === 'link' ? myName : null, ar: net.arIn}}); }
+// Home and away: a duel is fought in the host's home arena, on both phones (js/arena-kit.js, "home and away"). The host puts it in
+// its presence ('ar': {k, c}, LFArenaKit.wire: a few hundred characters) while a round gets ready and the guest doesn't have it
+// yet; the guest builds it for the duel and says so with its key (lf.ar), and the host takes it out again. It is only how the
+// room looks: the duel itself ('g') is the same in every arena. A host without one (the modular arena off) sends none: the club.
+function arWire() {                // host: your home arena as it goes to the guest (null: you have none on)
+  if (!MOD.want) return null;
+  const c = LFArenaKit.wire(MOD.at === 'home' && MOD.cfg ? MOD.cfg : LFArenaKit.home());
+  return c && {k: LFArenaKit.wireKey(c), c, on: false};
+}
+function arTick(l) {               // host: your arena in your presence while the guest still needs it
+  const o = net.arOut; if (!o) return;
+  const want = G.phase === 'wait' && !(l && l.ar === o.k);
+  if (want !== o.on) { o.on = want; pres({ar: want ? {k: o.k, c: o.c} : null}); }
+}
+function arTake(foe) {             // guest: the host's arena, when it comes: built for this duel (your own comes back after it)
+  const a = foe && foe.presence.ar;
+  if (!a || typeof a !== 'object' || typeof a.k !== 'string' || !/^[a-z0-9]{1,16}$/.test(a.k) || a.k === net.arIn) return;
+  if (!a.c || typeof a.c !== 'object' || Array.isArray(a.c) || JSON.stringify(a.c).length > 4000) return;
+  net.arIn = a.k; lobbyPres();
+  if (!MOD.away || MOD.away.k !== a.k) { MOD.away = {k: a.k, cfg: a.c}; modStart(); }
+}
 function netEv(type, side, ...a) {
   if (net.role !== 'host') return;
   net.evs.push({t: G.t, e: [++net.eseq, type, side === 'p' ? 0 : 1, ...a]});
@@ -4666,19 +4687,21 @@ function duelBtn() {
 function startDuel(p) {
   const now = performance.now();
   Object.assign(net, {role: net.me < p.peer ? 'host' : 'guest', vs: p.peer, asked: null, no: null, r: 1, foeLv: null, foeHp: 0, foeAu: null, ack: 0, cseq: 0, out: [], evs: [], eseq: 0, seen: 0, foeInk: [],
-    again: -1, since: now, lastHost: now, lastSend: 0, goneAt: 0, score: {w: 0, l: 0}, dirty: true, sure: 0});
+    again: -1, since: now, lastHost: now, lastSend: 0, goneAt: 0, score: {w: 0, l: 0}, dirty: true, sure: 0, arIn: null});
+  net.arOut = net.role === 'host' ? arWire() : null;
   T.mode = null; T.endAct = null; coach(null); $('app').classList.remove('tut'); SB = null; $('app').classList.remove('sb'); showScr('arena');
   setFoe(nameOf(p));
   $('lobby').hidden = true; $('invite').hidden = true; $('link').hidden = true;
   lobbyPres(); duelBtn();
   if (net.role === 'host') startRound(1); else { reset(); G.phase = 'wait'; duelBanner(true); }
+  arTick(lfOf(p));
 }
 function startRound(r) { net.r = r; net.evs = []; net.again = -1; reset(); G.phase = 'wait'; G.wait = 2.4; duelBanner(true); lobbyPres(); }
 function endDuel(msg) {
   if (!net.role) { if (net.mode === 'friend') return friendEnd(msg); return onlineDrop(); }   // (a friendly duel that never started)
   if (net.mode === 'online' && RK && RK.opp.live && G.phase !== 'over') return onlineSettle(msg === 'You left the duel' ? 'loss' : 'draw', msg);   // a ranked match cut short
-  Object.assign(net, {role: null, vs: null, asked: null, again: -1, foeInk: [], out: [], goneAt: 0, sure: 0, foeLv: null, foeHp: 0, foeAu: null});
-  pres({g: null}); lobbyPres();
+  Object.assign(net, {role: null, vs: null, asked: null, again: -1, foeInk: [], out: [], goneAt: 0, sure: 0, foeLv: null, foeHp: 0, foeAu: null, arOut: null, arIn: null});
+  pres({g: null, ar: null}); lobbyPres();
   setFoe(null); duelBanner(false); duelBtn();
   reset();
   if (msg) G.texts.push({x: C.W / 2, y: H * 0.68, s: msg, color: '#334155', size: 20, t: 0, life: 2.8, keep: 1});
@@ -4708,6 +4731,7 @@ function onRoom() {               // someone arrived, left or changed their pres
     else {
       net.goneAt = 0;
       if (l.ask !== net.me && l.vs !== net.me && now - net.since > 4000) return endDuel(net.foe + ' left the duel');
+      if (net.role === 'host') arTick(l); else arTake(foe);
       const g = foe.presence.g;
       if (g && typeof g === 'object' && g.vs === net.me) (net.role === 'host' ? hostIn : guestIn)(g);
       if (net.role === 'host' && G.phase === 'over' && net.again === net.r && l.again === net.r) startRound(net.r + 1);
@@ -6776,8 +6800,10 @@ for (const R of Object.values(ROOMS)) {
 }
 const CLUBFAR = [-94, 74];        // what the camera keeps in view past the far end in the club, just under its top row: the DJ's head, on the stage
 const roomFar = () => ARENA === ROOMS.club && !PT.on ? CLUBFAR : LFChamber.FAR;
-const roomWant = () => RK || net.role || net.mode === 'online' ? ROOMS.club : ROOMS.lab;   // against someone else: the club
+const roomWant = () => net.role ? (duelHere() ? ROOMS.lab : ROOMS.club)   // a duel: the host's arena (built here), else the club
+  : RK || net.mode === 'online' ? ROOMS.club : ROOMS.lab;   // against someone else: the club
 function roomTick() {              // each frame: into the room the board belongs in (a finished board stays where it was, under its results)
+  if (MOD.away && (net.role === 'host' || (net.role === 'guest' ? net.arIn && net.arIn !== MOD.away.k : !(G && G.phase === 'over')))) { MOD.away = null; modStart(); }   // a duel in someone else's arena is over: back to your own
   const R = roomWant();
   if (R === ARENA || (G && G.phase === 'over')) return;
   ARENA = R; modShow(); arenaLight(); chamberKey = '';
@@ -6945,11 +6971,12 @@ const A3 = {want: false, on: false, cv: null, fl: null, err: null, lit: null};  
 // Instead of a painted picture, the lab can be the player's home arena: its floor, railings, walls, lighting, props, decals and
 // banners each picked from the kit (the arena editor, arena-editor/, makes them). Off until it has been checked on the phone: the
 // painted rooms stay the default and the fallback (DEV → Arena, or ?arena=modular). It changes only how the room looks: the board,
-// the camera and everything the game does are the same. It stands in for the lab (practice, the Sandbox, training); the club,
-// where you meet someone else, stays painted for now (later: the host's home arena, LFArenaKit.forMatch).
+// the camera and everything the game does are the same. It stands in for the lab (practice, the Sandbox, training) and, in a
+// live duel, for the club: a duel is fought in the host's home arena, on both phones ("home and away", below); a host without
+// one (the modular arena off) duels in the painted club, as before.
 // The playfield's floor is drawn once by the 3D arena into a picture (LFArenaKit's floor material, markings and decals, lit by
 // the arena's light) and laid under the models in 2D like the painted floor was; the rest of the room stands in the 3D scene.
-const MOD = {want: LFArenaKit.enabled(), built: false, cfg: null, spec: null, err: null, floor: null, floorKey: '', busy: null};
+const MOD = {want: LFArenaKit.enabled(), built: false, cfg: null, spec: null, err: null, floor: null, floorKey: '', busy: null, again: false, at: null, away: null};   // at: 'home' | 'away' (what is built); away: {k, cfg}, the host's arena while you're its guest
 const loadJs = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = true; s.onload = ok; s.onerror = () => no(new Error('could not load ' + src)); document.head.appendChild(s); });
 const modOn = () => MOD.built && ar3() && !!window.LFArena3D && LFArena3D.room.on;   // the board is in the modular arena now
 function modShow() {               // the built room shown in the lab, put away anywhere else (its light with it)
@@ -6957,21 +6984,38 @@ function modShow() {               // the built room shown in the lab, put away 
   const want = ARENA === ROOMS.lab;
   if (LFArena3D.room.on !== want) { LFArena3D.room.show(want); A3.lit = null; MOD.floorKey = ''; }
 }
-function modStart() {              // the player's home arena into the 3D scene, if the modular arena is on
-  if (!MOD.want || !A3.on) return Promise.resolve(MOD);
-  return MOD.busy || (MOD.busy = (window.LFArenaAssets ? Promise.resolve() : loadJs('js/arena-assets.js?v=1')).then(() => modSet(LFArenaKit.home())).finally(() => { MOD.busy = null; }));
+const modCfg = () => MOD.away ? LFArenaKit.forMatch({role: 'guest', theirs: MOD.away.cfg}) : MOD.want ? LFArenaKit.home() : null;   // the arena this phone should be in now
+const modHere = () => MOD.built && ar3() && !!window.LFArena3D && !!LFArena3D.room;
+const duelHere = () => modHere() && (net.role === 'guest' ? MOD.at === 'away' && !!MOD.away && MOD.away.k === net.arIn : MOD.want && MOD.at === 'home');   // this duel's arena (the host's) is built here
+function modStart() {              // into the arena this phone should be in now (your home arena, or the host's while you're its guest; none: painted)
+  MOD.again = true;                // (asked again while one is building: that one first, then this)
+  if (MOD.busy) return MOD.busy;
+  const p = MOD.busy = Promise.resolve().then(async () => {   // (after MOD.busy is set, even when there's nothing to wait for)
+    while (MOD.again && A3.on) {
+      MOD.again = false;
+      if (!modCfg()) { if (MOD.built || MOD.at) modClear(); continue; }
+      if (!window.LFArenaAssets) await loadJs('js/arena-assets.js?v=1');
+      await modSet(modCfg(), MOD.away ? 'away' : 'home');
+    }
+  }).catch(e => { MOD.err = String(e && e.message || e); }).then(() => { if (MOD.busy === p) MOD.busy = null; return MOD; });
+  return p;
 }
-async function modSet(cfg) {       // build an arena config (checked first: anything wrong in it is left out) and move the lab into it
+async function modSet(cfg, at = 'home') {   // build an arena config (checked first: anything wrong in it is left out) and move the lab into it
   const v = LFArenaKit.validate(cfg);
-  MOD.cfg = v.config; MOD.spec = LFArenaKit.resolve(v.config); MOD.err = v.ok ? null : v.errors.join('; ');
+  MOD.cfg = v.config; MOD.spec = LFArenaKit.resolve(v.config); MOD.err = v.ok ? null : v.errors.join('; '); MOD.at = at;
   if (!A3.on || !window.LFArena3D || !LFArena3D.room) return MOD;
   try { await LFArena3D.room.set(MOD.spec, {W: C.W, H}); MOD.built = true; }
   catch (e) { MOD.built = false; MOD.err = String(e && e.message || e); console.warn('[arena] modular arena failed, the painted one stays:', MOD.err); }
   MOD.floorKey = ''; modShow(); A3.lit = null; arenaLight(); buildPtFloor(); chamberKey = ''; if (G) render();
   return MOD;
 }
-function modOff() {                // back to the painted rooms
-  MOD.want = false; MOD.built = false; MOD.floorKey = '';
+function modOff() {                // back to the painted rooms (a duel in someone else's arena stays in it until it's over)
+  MOD.want = false;
+  if (MOD.away) return modStart();
+  modClear();
+}
+function modClear() {              // no room built: the painted one shows
+  MOD.built = false; MOD.at = null; MOD.floorKey = '';
   if (window.LFArena3D && LFArena3D.room) LFArena3D.room.clear();
   A3.lit = null; arenaLight(); buildPtFloor(); chamberKey = ''; if (G) render();
 }
@@ -9820,8 +9864,9 @@ window.LF = {
   get cam() { return cam; }, get camMode() { return camMode; }, get pt() { return PT; }, get arenaPic() { return !!ARENA.img; }, get room() { return ARENA.name; }, clubLights: () => clubLights(),   // which room the board is in (lab, club) and the club's lights this frame
   arena3d: () => ({want: A3.want, on: A3.on, drawn: ar3(), err: A3.err, info: window.LFArena3D ? LFArena3D.info() : null}),   // the 3D arena, for the tests
   arenaKit: () => ({want: MOD.want, built: MOD.built, on: modOn(), err: MOD.err, id: MOD.cfg && MOD.cfg.id, cfg: MOD.cfg, floorKey: MOD.floorKey, floor: MOD.floor ? [MOD.floor.width, MOD.floor.height] : null,
-    room: window.LFArena3D && LFArena3D.room ? LFArena3D.room.info() : null}),   // the modular arena, for the tests
-  arenaSet: cfg => { MOD.want = true; return (window.LFArenaAssets ? Promise.resolve() : loadJs('js/arena-assets.js?v=1')).then(() => modSet(cfg)).then(() => LF.arenaKit()); }, arenaOff: () => modOff(),
+    room: window.LFArena3D && LFArena3D.room ? LFArena3D.room.info() : null, at: MOD.at, away: MOD.away && MOD.away.k, busy: !!MOD.busy, duel: duelHere(),
+    club: ARENA === ROOMS.club, arIn: net.arIn, arOut: net.arOut && {k: net.arOut.k, on: net.arOut.on}, sent: !!(net.room && net.room.peers().some(p => p.sameTab && p.presence.ar))}),   // the modular arena, for the tests
+  arenaSet: cfg => { MOD.want = true; return (window.LFArenaAssets ? Promise.resolve() : loadJs('js/arena-assets.js?v=1')).then(() => modSet(cfg, 'home')).then(() => LF.arenaKit()); }, arenaOff: () => modOff(),
   pixels(x, y, w, h) { render(); const k = document.createElement('canvas'); k.width = w; k.height = h; const g = k.getContext('2d');   // what's on screen there (device pixels): the floor, the 3D scene over it, the 2D canvas over that
     if (ar3() && A3.fl) g.drawImage(A3.fl, -x, -y); if (ar3() && A3.cv) g.drawImage(A3.cv, -x, -y); g.drawImage(cv, -x, -y); return Array.from(g.getImageData(0, 0, w, h).data); },
   craft, upgrade, maxCopies, upHave, goHome, openBuild, showScr, openSheet: openPanel, closeSheet: panelClose, openChest, awardChest, tutGo, tutStart, CHESTS, hintPaths, guide,
@@ -9848,8 +9893,8 @@ const HOST = {
   arena: {                         // the modular arena (js/ui/dev.js): on or off, which arena, how fine
     get on() { return MOD.want; }, get info() { return {built: MOD.built, on: modOn(), err: MOD.err, cfg: MOD.cfg}; },
     set(on) { LFArenaKit.setEnabled(on); if (!on) return modOff(); MOD.want = true; return A3.on ? modStart() : arena3d(); },
-    use(cfg) { LFArenaKit.setHome(cfg); LFArenaKit.setEnabled(true); MOD.want = true; return A3.on ? (window.LFArenaAssets ? Promise.resolve() : loadJs('js/arena-assets.js?v=1')).then(() => modSet(LFArenaKit.home())) : arena3d(); },
-    quality(q) { LFArenaKit.setQuality(q); return MOD.built ? modSet(MOD.cfg) : null; }
+    use(cfg) { LFArenaKit.setHome(cfg); LFArenaKit.setEnabled(true); MOD.want = true; return A3.on ? modStart() : arena3d(); },
+    quality(q) { LFArenaKit.setQuality(q); return MOD.built ? modSet(MOD.cfg, MOD.at) : null; }
   },
   pt: {                            // the camera playtest (js/ui/playtest.js): its arena, its camera and its drills
     hooks: PT, on: ptOn, off: () => goHome(), cam: ptCam, get camMode() { return camMode; }, get view() { return cam; },
