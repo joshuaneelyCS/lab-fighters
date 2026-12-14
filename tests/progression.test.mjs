@@ -297,8 +297,8 @@ async function resultsHome(page) {
   check('claiming a Large Specimen Case opens it: 75–125 coins and 30–50 elements (more if a blueprint was swapped), saved before the reveal plays', q.claimed['l1:250'] && q.cases.length === 0 && q.coins - c0 >= 75 && q.coins - c0 <= 125 && m1 - m0 >= 30 && m1 - m0 <= 50 + swap, `+${q.coins - c0} coins, +${m1 - m0} elements`);
   await page.evaluate(() => { LF.kit.K.hold = true; LF.kit.step(3.4); });
   await shot(page, 'p11-case-open');
-  const cl = await page.evaluate(() => { const c = document.querySelector('#kitLoot .loot.coin'); return c && { bag: !!c.querySelector('.coin-ic.bag .crbag'), spin: !!c.querySelector('.crspin'), q: c.querySelector('.q').textContent }; });
-  check('the case\'s credits come out as the backpack of credits, with how many', cl && cl.bag && !cl.spin && cl.q === '+' + (q.coins - c0), JSON.stringify(cl));
+  const cl = await page.evaluate(() => { const c = document.querySelector('#kitLoot .loot.coin'); return c && { bag: !!document.querySelector('#kit .crbag'), spin: !!c.querySelector('.crspin'), q: c.querySelector('.q').textContent }; });
+  check('the case\'s credits come out as the spinning credit (never the backpack), with how many', cl && !cl.bag && cl.spin && cl.q === '+' + (q.coins - c0), JSON.stringify(cl));
   await reload(page);
   const r = await pro(page);
   check('a reload mid-reveal opens nothing twice', r.coins === q.coins && r.cases.length === 0 && r.claimed['l1:250'] && (await page.evaluate(() => Object.values(LF.ob.mats).reduce((a, b) => a + b, 0))) === m1);
