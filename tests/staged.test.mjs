@@ -356,9 +356,10 @@ if (want(6)) {
     G = go(45);                    // in different lanes they fly by each other, and both hit
     LF.shoot('p', 100, H * 0.8); LF.shoot('b', 300, H * 0.2); done(G);
     o.lanes = { meet: meets(G).length, pHp: G.p.hp, bHp: G.b.hp };
-    G = go(46, true);              // behind the striped wall: both wait at it, each on its side, and meet once it drops
+    G = go(46, true);              // behind the striped wall: each breaks on it, on its own side, and they never meet
     const gate0 = G.gate; LF.shoot('p', 200, H * 0.8); LF.shoot('b', 200, H * 0.2); LF.step(2, 30);
-    const held = { gate: gate0 > 0 && G.gate > 0, meet: meets(G).length, flying: G.shots.filter(d => !d.staged).length };
+    const broke = G.log.filter(e => e.type === 'crack' && e.on === 'gate').map(e => [e.own, +(e.y - H / 2).toFixed(1)]);
+    const held = { gate: gate0 > 0 && G.gate > 0, meet: meets(G).length, flying: G.shots.filter(d => !d.staged).length, broke };
     G.gate = 0; done(G);
     o.gate = { held, meet: meets(G).length, pHp: G.p.hp, bHp: G.b.hp };
     return o;
@@ -368,8 +369,8 @@ if (want(6)) {
   check('your star against their thrown bomb: the bomb goes off, your star loses the bomb\'s full damage and flies on to hit them', r.bomb.meet === 1 && r.bomb.boom && r.bomb.hp === r.bomb.dmg - r.bomb.bomb && r.bomb.bHp === 250 - 2 * r.bomb.dmg && r.bomb.pHp === 250, r.bomb);
   check('two thrown bombs: both go off, nobody is hurt', r.bombs.meet === 1 && r.bombs.booms === 2 && r.bombs.pHp === 250 && r.bombs.bHp === 250, r.bombs);
   check('in different lanes they fly by each other, and both hit', r.lanes.meet === 0 && r.lanes.pHp === 200 && r.lanes.bHp === 200, r.lanes);
-  check('behind the striped wall both wait at it without meeting...', r.gate.held.gate && r.gate.held.meet === 0 && r.gate.held.flying === 2, r.gate.held);
-  check('...and meet once it drops', r.gate.meet === 1 && r.gate.pHp === 250 && r.gate.bHp === 250, r.gate);
+  check('behind the striped wall each breaks on it, on its own side...', r.gate.held.gate && r.gate.held.meet === 0 && r.gate.held.flying === 0 && r.gate.held.broke.length === 2 && r.gate.held.broke.some(([o, y]) => o === 'p' && y > 0) && r.gate.held.broke.some(([o, y]) => o === 'b' && y < 0), r.gate.held);
+  check('...so nothing is left to fly once it drops: no meeting, nobody hurt', r.gate.meet === 0 && r.gate.pHp === 250 && r.gate.bHp === 250, r.gate);
   check('no errors (in the air)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }

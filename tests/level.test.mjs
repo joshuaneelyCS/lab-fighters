@@ -157,7 +157,7 @@ async function labUpgrade(page, k) {
   await page.waitForFunction(() => LF.scr === 'arena' && LF.prog.RK && LF.G.phase === 'play', null, { timeout: 6000 });
   const rk = await page.evaluate(() => ({ lv: LF.prog.RK.opp.level, b: [LF.G.b.hp, LF.G.b.max], p: [LF.G.p.hp, LF.G.p.max], n: document.getElementById('hpBotN').textContent }));
   check('ranked: the bot is level 1 or 2 (yours is 2), with that level\'s health', [1, 2].includes(rk.lv) && rk.b[0] === rk.b[1] && rk.b[1] === 250 + 10 * (rk.lv - 1) && rk.n === String(rk.b[1]) && rk.p.join() === '260,260', rk);
-  check('the versus screen shows both levels and health', vs.length === 2 && vs.some(t => /Level 2 · 260/.test(t)) && vs.some(t => new RegExp(`Level ${rk.lv} · ${250 + 10 * (rk.lv - 1)}`).test(t)), vs);
+  check('the versus screen keeps to names and ratings: levels and health show in the arena', vs.length === 0, vs);
   await page.evaluate(() => LF.prog.hurt('b', 999));
   await page.waitForSelector('#res', { timeout: 8000 });
   check('no page errors (battle)', errors.length === 0, errors.join(' | '));

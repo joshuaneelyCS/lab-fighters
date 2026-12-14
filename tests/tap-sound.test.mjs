@@ -137,14 +137,14 @@ await sleep(850);
 check('...and the arena starting doesn\'t cut it short: still playing a second in', await page.evaluate(() => LF.sandOn), { playing: await page.evaluate(() => LF.sandOn) });
 await touch([await box('#nav [data-go="build"]')]); await sleep(400);   // the bottom bar stays over the Sandbox: its Lab tab goes back
 check('...and the Lab tab on the bottom bar, still there, goes back to the Lab', await page.evaluate(() => LF.scr) === 'build', { scr: await page.evaluate(() => LF.scr) });
-await touch([await box('#nav [data-go="home"]')]); f0 = await fights();
+await touch([await box('#nav [data-go="home"]')]); await sleep(400); f0 = await fights();   // let Home settle before pressing FIGHT
 await page.evaluate(() => { window.RUMBLES = []; window.LF_RUMBLE = ms => RUMBLES.push(ms); window.SFXS = []; const H = LF.H, s0 = H.sfx; H.sfx = (n, v) => { SFXS.push(n); return s0(n, v); }; });
 n0 = await taps(); let g0 = await page.evaluate(() => LF.gos);
 await touch([await box('#hub .hbattle')]);
 const press = await page.evaluate(() => ({ gos: LF.gos, rumbles: RUMBLES, sfx: SFXS.slice(), search: !!document.querySelector('#mm') }));
 check('the FIGHT button on Home plays its own sound instead, and starts the search', press.gos === g0 + 1 && await taps() === n0 && press.search, { ...press, before: g0, taps: [n0, await taps()] });
-check('...with a little buzz (a 120 ms hum of the Taptic Engine in the app)', press.rumbles.length === 1 && press.rumbles[0] === 120, press.rumbles);
-check('...and the scanner\'s first beep waits a beat, so the two don\'t sound together', !press.sfx.includes('scan'), press.sfx);
+check('...with a little buzz (a 120 ms hum of the Taptic Engine in the app)', press.rumbles[0] === 120 && press.rumbles.filter(ms => ms === 120).length === 1, press.rumbles);   // (the doors' 380 ms rumble may follow if the read comes late)
+check('...and the search makes no sounds of its own (no scanner beeps)', !press.sfx.some(n => /scan|found/.test(n)), press.sfx);
 await page.evaluate(() => document.querySelector('#mm [data-act="cancel"]').click());
 await page.waitForFunction(() => !document.querySelector('#mm'), null, { timeout: 3000 }); await sleep(200);
 n0 = await taps(); s0 = await shops();

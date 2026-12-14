@@ -1,8 +1,8 @@
 {
-  "name": "lab-fighters",
+  "name": "bad-chemistry",
   "private": true,
   "version": "1.0.0",
-  "description": "Lab Fighters: the web game, its iPhone app (Capacitor) and its matchmaking server (Cloudflare Worker)",
+  "description": "Bad Chemistry: the web game, its iPhone app (Capacitor) and its matchmaking server (Cloudflare Worker)",
   "type": "module",
   "scripts": {
     "web": "node tools/app/build-web.mjs",

@@ -18,7 +18,8 @@
 //                                       light: {lamp: [x, y, z up] where the window's light comes from (board units), board: [W, H]},
 //                                       mood: [r, g, b, k] or null: the club's lights, the colour the models are lit toward (k of the way),
 //                                       club: the club's stage lights or null (js/club.js's LFClub.rig: four spotlights, glows, a flash),
-//                                       blast: [x, y, z up, how bright, how far it reaches] or null: a bomb going off, its light on the models round it}
+//                                       blast: [x, y, z up, how bright, how far it reaches] or null: a bomb going off, its light on the models round it,
+//                                       still: true when the camera stands still (a battle): a modular room's still parts are drawn once (SNAP)}
 //   LFArena3D.lightMask(img)          the map of the sunny patches on the board's floor (white in full sun), once for each room
 //   LFArena3D.lab                     the lab's customizing screen: the room seen through a camera the player moves (showroom.mjs)
 //   thing: {key (anything, the same object each frame), m: model name, x, y, z, yaw (radians, clockwise seen from above, 0 = facing
@@ -47,7 +48,7 @@ import {
   ClampToEdgeWrapping, NeutralToneMapping, PCFShadowMap, DoubleSide, FrontSide, BackSide, BufferGeometry, BufferAttribute,
   MeshStandardMaterial, MeshPhysicalMaterial, CylinderGeometry, TorusGeometry, Group, BoxGeometry, SphereGeometry, ShaderChunk,
   ShaderMaterial, MeshDepthMaterial, ConeGeometry, Sprite, SpriteMaterial, CustomBlending, AddEquation, OneFactor, ZeroFactor, OneMinusSrcAlphaFactor, OrthographicCamera,
-  WebGLRenderTarget, DepthTexture, DepthFormat, UnsignedIntType, LessEqualCompare
+  WebGLRenderTarget, DepthTexture, DepthFormat, UnsignedIntType, LessEqualCompare, FramebufferTexture, RedFormat, AlwaysDepth, NoBlending
 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -96,7 +97,7 @@ function build() {
     sh.fragmentShader = SUNLIT + sh.fragmentShader.replace('opacity * ( 1.0 - getShadowMask() )', 'opacity * (0.8 + 1.1 * uLfK * lfSun(vLfW.xz)) * ( 1.0 - getShadowMask() )');
   };
   shade.material.customProgramCacheKey = () => 'shade|sunlit';
-  scene.add(floor, shade);
+  scene.add(floor, shade, snapMesh());
   hemi = new HemisphereLight(0xf2f7ff, 0x8a8078, 0.72); HEMI0 = hemi.color.clone();   // less flat fill and a stronger sun than the first look: each model's shape reads, its colour stays deep
   scene.add(hemi);
   blastL = new PointLight(0xffb066, 0, 150, 0); scene.add(blastL);   // (decay 0: falling off smoothly to nothing at its reach)
@@ -342,7 +343,7 @@ async function warmOne(name) {         // one model's shaders built and its pict
       else if (U.top) U.top.map = texFor(tiny, null);            // a hand's floor cap: its picture
       const mats = new Set();
       I.hold.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) mats.add(m); });
-      for (const m of mats) for (const k of ['map', 'emissiveMap', 'metalnessMap', 'roughnessMap', 'normalMap', 'aoMap', 'alphaMap']) if (m[k] && m[k].isTexture) R.initTexture(m[k]);
+      for (const m of mats) for (const k of ['map', 'emissiveMap', 'metalnessMap', 'roughnessMap', 'normalMap', 'bumpMap', 'aoMap', 'alphaMap']) if (m[k] && m[k].isTexture) R.initTexture(m[k]);
       const was = [...mats].map(m => m.transparent);
       for (const tr of [false, true]) {
         for (const m of mats) { m.transparent = tr; m.needsUpdate = true; }
@@ -454,6 +455,75 @@ function handPose(inst, p) {
 const POSE = { crawler: crawlerPose, bomb: bombPose, hand: handPose, cannon: cannonPose };
 
 // ---------------------------------------------------------------- things made here: the rubber hand's arm, socket and floor cap
+const HANDTEX = {};
+function handTex(k) {                 // the rubber hand's socket and cap pictures, painted once: colour, bumps (light = raised), roughness
+  if (HANDTEX[k]) return HANDTEX[k];
+  const n = 256, mk = () => { const c = document.createElement('canvas'); c.width = c.height = n; return c; };
+  const M = mk(), B = mk(), Rf = mk(), m = M.getContext('2d'), b = B.getContext('2d'), r = Rf.getContext('2d'), h = n / 2;
+  let sd = k.length * 7.31; const rnd = () => (sd = (sd * 9301 + 49297) % 233280) / 233280;
+  const grey = (g, v) => { const c = Math.round(v * 255); g.fillStyle = `rgb(${c},${c},${c})`; };
+  const ring = (g, R, w, style) => { g.strokeStyle = style; g.lineWidth = w; g.beginPath(); g.arc(h, h, R, 0, Math.PI * 2); g.stroke(); };
+  if (k === 'sockTop' || k === 'capUnder') {   // round, its middle the cap's middle (a cylinder's ends map the picture's circle on to it)
+    const steel = k === 'sockTop' ? [0.62, 0.64, 0.67] : [0.42, 0.45, 0.5];
+    m.fillStyle = `rgb(${steel.map(v => Math.round(v * 255)).join(',')})`; m.fillRect(0, 0, n, n); grey(b, 0.5); b.fillRect(0, 0, n, n); grey(r, 0.45); r.fillRect(0, 0, n, n);
+    for (let R = 4; R < h; R += 1.6) {        // turned on a lathe: fine rings, each a little lighter or darker, rougher or smoother
+      const v = rnd(); ring(m, R, 1.2, `rgba(${v > 0.5 ? '255,255,255' : '20,24,30'},${0.05 + 0.08 * rnd()})`); ring(r, R, 1.2, `rgba(${v > 0.5 ? '0,0,0' : '255,255,255'},${0.12 * rnd()})`);
+    }
+    if (k === 'sockTop') {
+      const hole = n * 0.235;                  // the hole the arm comes up through: dark, deep, a bright chamfer round its lip
+      const g = m.createRadialGradient(h, h, 0, h, h, hole); g.addColorStop(0, '#050506'); g.addColorStop(0.75, '#101114'); g.addColorStop(1, '#2b2e33');
+      m.fillStyle = g; m.beginPath(); m.arc(h, h, hole, 0, Math.PI * 2); m.fill(); ring(m, hole + 3, 3, 'rgba(235,240,245,.85)'); ring(m, hole + 6, 1.5, 'rgba(20,22,26,.6)');
+      grey(b, 0.15); b.beginPath(); b.arc(h, h, hole, 0, Math.PI * 2); b.fill(); ring(b, hole + 3, 3, 'rgb(200,200,200)');
+      grey(r, 0.9); r.beginPath(); r.arc(h, h, hole, 0, Math.PI * 2); r.fill(); ring(r, hole + 3, 3, 'rgb(40,40,40)');
+      ring(m, h * 0.86, 4, 'rgba(18,20,24,.45)'); ring(b, h * 0.86, 4, 'rgb(70,70,70)');   // a groove under the rim
+    } else {                                   // a hatch: a raised ring and four ribs from a hub, rivets round its edge, grime in the corners
+      for (const [R, w] of [[h * 0.92, 7], [h * 0.55, 6]]) { ring(m, R, w, 'rgba(255,255,255,.22)'); ring(m, R + w * 0.6, 2, 'rgba(10,12,16,.45)'); ring(b, R, w, 'rgb(225,225,225)'); ring(r, R, w, 'rgb(70,70,70)'); }
+      for (let i = 0; i < 4; i++) {
+        const a = i * Math.PI / 2 + Math.PI / 4, c = Math.cos(a), s2 = Math.sin(a);
+        for (const [g, st, w] of [[m, 'rgba(255,255,255,.2)', 9], [b, 'rgb(225,225,225)', 9], [r, 'rgb(70,70,70)', 9], [m, 'rgba(10,12,16,.35)', 2]]) {
+          g.strokeStyle = st; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(h + c * h * 0.18, h + s2 * h * 0.18); g.lineTo(h + c * h * 0.88, h + s2 * h * 0.88); g.stroke();
+        }
+      }
+      for (const [g, st] of [[m, 'rgba(255,255,255,.28)'], [b, 'rgb(235,235,235)'], [r, 'rgb(60,60,60)']]) { g.fillStyle = st; g.beginPath(); g.arc(h, h, h * 0.2, 0, Math.PI * 2); g.fill(); }
+      for (let i = 0; i < 4; i++) {            // grime settled between the ribs
+        const a = i * Math.PI / 2, gr = m.createRadialGradient(h + Math.cos(a) * h * 0.4, h + Math.sin(a) * h * 0.4, 0, h + Math.cos(a) * h * 0.4, h + Math.sin(a) * h * 0.4, h * 0.4);
+        gr.addColorStop(0, 'rgba(60,48,36,.22)'); gr.addColorStop(1, 'rgba(60,48,36,0)'); m.fillStyle = gr; m.fillRect(0, 0, n, n);
+      }
+    }
+    const nb = k === 'sockTop' ? 0 : 12, br = h * 0.8;   // rivets round the hatch's edge (the socket's bolts are real ones)
+    for (let i = 0; i < nb; i++) {
+      const a = i / nb * Math.PI * 2, x = h + Math.cos(a) * br, y = h + Math.sin(a) * br;
+      const g = m.createRadialGradient(x - 1.5, y - 1.5, 0, x, y, 5); g.addColorStop(0, '#f4f6f8'); g.addColorStop(0.6, '#9aa1a9'); g.addColorStop(1, '#3a3f45');
+      m.fillStyle = g; m.beginPath(); m.arc(x, y, 5, 0, Math.PI * 2); m.fill();
+      grey(b, 0.95); b.beginPath(); b.arc(x, y, 5, 0, Math.PI * 2); b.fill(); grey(r, 0.25); r.beginPath(); r.arc(x, y, 5, 0, Math.PI * 2); r.fill();
+    }
+    for (let i = 0; i < 18; i++) {             // scuffs
+      const R = h * (0.3 + 0.62 * rnd()), a = rnd() * 6.28, l = 0.15 + 0.4 * rnd();
+      m.strokeStyle = `rgba(255,255,255,${0.08 + 0.12 * rnd()})`; m.lineWidth = 1; m.beginPath(); m.arc(h, h, R, a, a + l); m.stroke();
+    }
+  } else if (k === 'sockSide') {               // knurled: fine upright ribs all round, a bright chamfer at its top edge, darker toward the floor
+    const g = m.createLinearGradient(0, 0, 0, n); g.addColorStop(0, '#9aa0a7'); g.addColorStop(0.12, '#e8ecef'); g.addColorStop(0.2, '#6d737a'); g.addColorStop(1, '#3c4147');
+    m.fillStyle = g; m.fillRect(0, 0, n, n); grey(b, 0.5); b.fillRect(0, 0, n, n); grey(r, 0.4); r.fillRect(0, 0, n, n);
+    for (let x = 0; x < n; x += 4) {
+      m.fillStyle = 'rgba(255,255,255,.16)'; m.fillRect(x, n * 0.22, 1.5, n * 0.7); m.fillStyle = 'rgba(0,0,0,.22)'; m.fillRect(x + 2, n * 0.22, 1.5, n * 0.7);
+      grey(b, 0.85); b.fillRect(x, n * 0.22, 2, n * 0.7); grey(b, 0.2); b.fillRect(x + 2, n * 0.22, 2, n * 0.7);
+    }
+    m.fillStyle = 'rgba(20,22,26,.5)'; m.fillRect(0, n * 0.92, n, n * 0.08); grey(b, 0.3); b.fillRect(0, n * 0.92, n, n * 0.08);
+  } else {                                      // capEdge: the floor's cut edge, round the cap: its tile on top, a line of grout, concrete with stones in it
+    m.fillStyle = '#b9b6b1'; m.fillRect(0, 0, n, n); grey(b, 0.5); b.fillRect(0, 0, n, n); grey(r, 0.85); r.fillRect(0, 0, n, n);
+    const tile = n * 0.3;
+    const tg = m.createLinearGradient(0, 0, 0, tile); tg.addColorStop(0, '#ffffff'); tg.addColorStop(1, '#dcdde3'); m.fillStyle = tg; m.fillRect(0, 0, n, tile);
+    grey(r, 0.2); r.fillRect(0, 0, n, tile); grey(b, 0.62); b.fillRect(0, 0, n, tile);
+    m.fillStyle = '#8d8a85'; m.fillRect(0, tile, n, n * 0.05); grey(b, 0.3); b.fillRect(0, tile, n, n * 0.05);
+    for (let i = 0; i < 520; i++) {           // the aggregate: little stones, light and dark, bumps of their own
+      const x = rnd() * n, y = tile + n * 0.06 + rnd() * (n - tile - n * 0.06), s2 = 1 + rnd() * 3.2, v = rnd();
+      m.fillStyle = v > 0.55 ? `rgba(225,222,216,${0.5 + 0.4 * rnd()})` : `rgba(96,92,86,${0.4 + 0.4 * rnd()})`; m.beginPath(); m.ellipse(x, y, s2, s2 * (0.6 + 0.4 * rnd()), rnd() * 3, 0, Math.PI * 2); m.fill();
+      grey(b, v > 0.55 ? 0.7 : 0.35); b.beginPath(); b.arc(x, y, s2 * 0.9, 0, Math.PI * 2); b.fill();
+    }
+  }
+  const tex = (cv, color) => { const t = new CanvasTexture(cv); t.colorSpace = color ? SRGBColorSpace : NoColorSpace; t.anisotropy = 4; return t; };
+  return HANDTEX[k] = { map: tex(M, true), bump: tex(B, false), rough: tex(Rf, false) };
+}
 const ARM_N = 20, ARM_M = 10;           // lengthwise and round
 const MADE = {
   arm: {
@@ -492,19 +562,26 @@ const MADE = {
     },
   },
   socket: {
-    make() {                        // a dark metal collar on the floor with a bright rim
-      const grp = new Group(), metal = new MeshStandardMaterial({ color: new Color().setRGB(0.23, 0.25, 0.29, SRGBColorSpace), metalness: 0.55, roughness: 0.42 });
-      const body = new Mesh(new CylinderGeometry(8.5, 10, 3.2, 28), metal); body.position.y = 1.6;
-      const rim = new Mesh(new TorusGeometry(8.2, 1.15, 10, 28), new MeshStandardMaterial({ color: new Color().setRGB(0.55, 0.58, 0.61, SRGBColorSpace), metalness: 0.7, roughness: 0.3 }));
+    make() {                        // a machined steel collar on the floor: its top turned on a lathe, a dark hole with a rubber seal round it and
+      // bolts round that, its side knurled, under a polished rim (pictures painted once, with bumps so they catch the light)
+      const grp = new Group(), top = handTex('sockTop'), side = handTex('sockSide');
+      const steel = (T, rough, extra) => new MeshStandardMaterial(Object.assign({ color: 0xffffff, map: T.map, bumpMap: T.bump, bumpScale: 1.2, roughnessMap: T.rough, metalness: 0.72, roughness: rough }, extra));
+      const body = new Mesh(new CylinderGeometry(8.5, 10, 3.2, 40), [steel(side, 1, {}), steel(top, 1, {}), new MeshStandardMaterial({ color: 0x2a2d31 })]); body.position.y = 1.6;
+      const rim = new Mesh(new TorusGeometry(8.2, 1.15, 12, 40), new MeshStandardMaterial({ color: new Color().setRGB(0.86, 0.88, 0.9, SRGBColorSpace), metalness: 0.95, roughness: 0.16 }));
       rim.rotation.x = Math.PI / 2; rim.position.y = 3.2;
-      for (const o of [body, rim]) { o.castShadow = o.receiveShadow = true; grp.add(o); }
+      const seal = new Mesh(new TorusGeometry(3.9, 0.55, 8, 32), new MeshStandardMaterial({ color: new Color().setRGB(0.09, 0.09, 0.1, SRGBColorSpace), roughness: 0.55, metalness: 0 }));
+      seal.rotation.x = Math.PI / 2; seal.position.y = 3.25;
+      const boltM = new MeshStandardMaterial({ color: new Color().setRGB(0.78, 0.8, 0.83, SRGBColorSpace), metalness: 0.9, roughness: 0.26 }), boltG = new CylinderGeometry(0.62, 0.62, 0.55, 6);
+      for (const o of [body, rim, seal]) { o.castShadow = o.receiveShadow = true; grp.add(o); }
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.26, b = new Mesh(boltG, boltM); b.position.set(Math.cos(a) * 5.75, 3.42, Math.sin(a) * 5.75); b.rotation.y = a; b.castShadow = true; grp.add(b); }
       return grp;
     },
   },
   cap: {
     make() {                        // a round of the floor, 10 across and 2.4 thick: its top the floor's own picture (given), its cut edge and underside bare
-      const edge = new MeshStandardMaterial({ color: new Color().setRGB(0.74, 0.77, 0.8, SRGBColorSpace), roughness: 0.85 });
-      const top = new MeshStandardMaterial({ roughness: 0.5 }), under = new MeshStandardMaterial({ color: new Color().setRGB(0.42, 0.45, 0.49, SRGBColorSpace), roughness: 0.9 });
+      const E = handTex('capEdge'), U = handTex('capUnder');   // its cut edge: the tile and the concrete under it; under it: a ribbed steel hatch
+      const edge = new MeshStandardMaterial({ map: E.map, bumpMap: E.bump, bumpScale: 1, roughnessMap: E.rough, roughness: 1, metalness: 0 });
+      const top = new MeshStandardMaterial({ roughness: 0.5 }), under = new MeshStandardMaterial({ map: U.map, bumpMap: U.bump, bumpScale: 1.4, roughnessMap: U.rough, roughness: 1, metalness: 0.65 });
       const m = new Mesh(new CylinderGeometry(10, 10, 2.4, 32), [edge, top, under]);   // (a cylinder's top lays its picture's across along its own z, and up along its x)
       m.castShadow = m.receiveShadow = true; m.userData = { top };
       return m;
@@ -608,7 +685,7 @@ MADE.gate = {
     };
     const face = onWall(new MeshStandardMaterial({ roughness: 0.92 })), top = onWall(new MeshStandardMaterial({ roughness: 0.6 }));
     top.polygonOffset = true; top.polygonOffsetFactor = -2; top.polygonOffsetUnits = -2;   // (sunk all the way, it lies on the floor's depth: it stays in front)
-    const side = onWall(new MeshStandardMaterial({ color: srgb(0.56, 0.55, 0.52), roughness: 0.92 })), dark = new MeshStandardMaterial({ color: srgb(0.2, 0.2, 0.21), roughness: 0.8 });
+    const side = onWall(new MeshStandardMaterial({ color: srgb(0.42, 0.43, 0.46), roughness: 0.92 })), dark = new MeshStandardMaterial({ color: srgb(0.2, 0.2, 0.21), roughness: 0.8 });
     const body = new Mesh(new BoxGeometry(1, 1, 1), [side, side, top, dark, face, face]); body.name = 'body';
     const steel = onWall(new MeshStandardMaterial({ color: srgb(0.3, 0.33, 0.36), metalness: 0.55, roughness: 0.38 }));
     const posts = [0, 1].map(() => new Mesh(new BoxGeometry(1, 1, 1), steel));
@@ -1319,10 +1396,67 @@ function roomShadows() {              // the room's shadows from where the light
   }
   RS.mat.value.copy(sun.shadow.matrix);
   const was = R.getRenderTarget(), au = R.shadowMap.autoUpdate, lv = ROOM.live.visible;
-  R.shadowMap.autoUpdate = false; ROOM.live.visible = true;
+  R.shadowMap.autoUpdate = false; ROOM.live.visible = true; snapUse(false);
   try { onlyCasters(() => { R.setRenderTarget(rsRT); R.clear(); R.render(scene, sun.shadow.camera); }, true); }
   finally { R.setRenderTarget(was); R.shadowMap.autoUpdate = au; ROOM.live.visible = lv; }
   RS.on.value = 1;
+}
+// The room's still parts as the battle camera sees them, drawn once: their colours (as the screen shows them, toned) and their depth.
+// Each frame lays the two back in one draw (SNAP.mesh), before the models, so a model still stands in front of or behind them as it
+// really is; the parts themselves (a few dozen draws, each lit and shadowed) aren't drawn again. Props that move stay live. What it
+// gives up: the models' shadows on the room's own surfaces (the shade catches them round the playfield's edges instead, as in the
+// painted rooms), and a see-through part (the railing's glass) in front of a model. Drawn again once the camera, the canvas, the light
+// or the room has changed and settled; only for the game's battles (frame.still), never the editor's.
+const SNAP = { tex: null, rt: null, mesh: null, key: new Float64Array(40).fill(NaN), prev: new Float64Array(40).fill(NaN), cur: new Float64Array(40), on: false, n: 0, hid: [], ok: true };
+function snapMesh() {
+  const g = new BufferGeometry(); g.setAttribute('position', new BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3));   // one triangle over the whole screen
+  const m = new ShaderMaterial({ uniforms: { uC: { value: null }, uD: { value: null } }, depthTest: true, depthWrite: true, depthFunc: AlwaysDepth, blending: NoBlending, toneMapped: false,
+    vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: 'uniform sampler2D uC; uniform sampler2D uD;\nvoid main() { ivec2 p = ivec2(gl_FragCoord.xy); gl_FragColor = texelFetch(uC, p, 0); gl_FragDepth = texelFetch(uD, p, 0).r; }' });
+  SNAP.mesh = new Mesh(g, m); SNAP.mesh.frustumCulled = false; SNAP.mesh.renderOrder = -1e9; SNAP.mesh.visible = false; SNAP.mesh.name = 'room:still';
+  return SNAP.mesh;
+}
+const snapMoves = o => { for (let p = o; p; p = p.parent) if (p.userData.moves) return true; return false; };
+function snapUse(on) {                // the picture in place of the still parts, or the parts themselves
+  if (SNAP.on === on) return;
+  SNAP.on = on; SNAP.mesh.visible = on;
+  if (on) { SNAP.hid = []; for (const o of ROOM.live.children) if (o.visible && !snapMoves(o)) { o.visible = false; SNAP.hid.push(o); } }
+  else { for (const o of SNAP.hid) o.visible = true; SNAP.hid = []; }
+}
+function snapFrame(still, w, h) {     // each frame: the picture in use when it is still the room as this frame sees it
+  if (!still || !roomOn || !SNAP.ok) return snapUse(false);
+  const k = SNAP.cur, P = sun.position, T = sun.target.position;
+  k.set(eye.projectionMatrix.elements, 0); k.set(eye.matrixWorldInverse.elements, 16);
+  k[32] = w; k[33] = h; k[34] = ROOM.version; k[35] = sun.castShadow ? 1 : 0; k[36] = P.x + 3 * P.y + 7 * P.z; k[37] = T.x + 3 * T.y + 7 * T.z; k[38] = sun.angle; k[39] = R.toneMappingExposure;
+  const same = (a, b) => { for (let i = 0; i < 40; i++) if (!(Math.abs(a[i] - b[i]) < 1e-6)) return false; return true; };
+  if (!same(k, SNAP.key)) {
+    const settled = same(k, SNAP.prev); SNAP.prev.set(k);
+    if (!settled) return snapUse(false);   // (still moving: the parts themselves until it settles)
+    try { snapTake(w, h); SNAP.key.set(k); }
+    catch (e) { SNAP.ok = false; console.warn('[arena] the room is drawn live:', e); return snapUse(false); }
+  }
+  snapUse(true);
+}
+function snapTake(w, h) {
+  if (!SNAP.tex || SNAP.tex.image.width !== w || SNAP.tex.image.height !== h) {
+    if (SNAP.tex) SNAP.tex.dispose(); if (SNAP.rt) SNAP.rt.dispose();
+    SNAP.tex = new FramebufferTexture(w, h);
+    SNAP.rt = new WebGLRenderTarget(w, h, { format: RedFormat, depthTexture: new DepthTexture(w, h, UnsignedIntType) });
+    SNAP.mesh.material.uniforms.uC.value = SNAP.tex; SNAP.mesh.material.uniforms.uD.value = SNAP.rt.depthTexture;
+  }
+  snapUse(false);
+  const was = scene.children.map(c => [c, c.visible]), moving = [], bl = blastL.intensity;
+  for (const c of scene.children) if (c !== ROOM.group && !c.isLight && c !== sun.target) c.visible = false;
+  ROOM.live.traverse(o => { if (o !== ROOM.live && o.visible && o.userData.moves) { moving.push(o); o.visible = false; } });
+  blastL.intensity = 0;
+  try {
+    R.setRenderTarget(null); R.render(scene, eye); R.copyFramebufferToTexture(SNAP.tex);   // (read at once: the frame itself draws over it next)
+    R.setRenderTarget(SNAP.rt); R.render(scene, eye);
+  } finally {
+    R.setRenderTarget(null); blastL.intensity = bl;
+    for (const [c, v] of was) c.visible = v; for (const o of moving) o.visible = true;
+  }
+  SNAP.n++;
 }
 function roomShow(on) {               // a room already built, shown (its light on the scene) or put away (the painted rooms' light back)
   if (!ROOM || !ROOM.spec) return;
@@ -1343,6 +1477,7 @@ function roomBake(o) {                // the playfield's floor (W x H board unit
   if (!roomOn) return null;
   const { W, H } = o, k = o.k || 2, w = Math.max(16, Math.round(W * k)), h = Math.max(16, Math.round(H * k));
   if (Math.abs(ROOM.H - H) > 0.01) ROOM.resize(H);
+  snapUse(false);                     // (all its parts in: the next frame puts its picture back)
   if (o.lamp) LIT.lamp.value.set(o.lamp[0], o.lamp[2], o.lamp[1]);
   LIT.board.value.set(W, H);
   lamp(roomRect(W, H));
@@ -1379,7 +1514,7 @@ function roomBake(o) {                // the playfield's floor (W x H board unit
 function roomInfo() {
   if (!ROOM) return null;
   return { on: roomOn, id: ROOM.spec && ROOM.spec.id, H: ROOM.H, stats: ROOM.stats(), errors: ROOM.errors.slice(), err: roomErr, made: ROOM.made.map(m => m.kind + ':' + (m.obj.name || '')),
-    shadows: { baked: rsCast.length, live: (() => { let n = 0; ROOM.live.traverse(o => { if (o.isMesh && o.castShadow) n++; }); return n; })(), map: RS.on.value === 1 },
+    shadows: { baked: rsCast.length, live: (() => { let n = 0; ROOM.live.traverse(o => { if (o.isMesh && o.castShadow) n++; }); return n; })(), map: RS.on.value === 1 }, still: { on: SNAP.on, drawn: SNAP.n, live: ROOM.live.children.filter(o => o.visible).length },
     light: roomOn ? { sun: +sun.intensity.toFixed(2), hemi: +hemi.intensity.toFixed(2), exposure: R.toneMappingExposure, sunK: LIT.k.value } : null };
 }
 
@@ -1405,6 +1540,8 @@ function draw(f) {
   floor.scale.set(fl.w, fl.h, 1); floor.position.set(fl.x + fl.w / 2, 0, fl.y + fl.h / 2);
   shade.scale.set(fl.w, fl.h, 1); shade.position.set(fl.x + fl.w / 2, 0.05, fl.y + fl.h / 2);
   if (roomOn) { const t = lastDraw / 1000, dt = roomT ? Math.min(0.1, t - roomT) : 0; roomT = t; ROOM.update(t, dt, h / 2); roomShadows(); }
+  if (roomOn) snapFrame(f.still, w, h); else snapUse(false);
+  if (SNAP.on) { const b = f.floor; shade.scale.set(b.w, b.h, 1); shade.position.set(b.x + b.w / 2, 0.05, b.y + b.h / 2); }   // (the models' shadows round the playfield's edges: the room's own surfaces no longer catch them)
   const stamp = (live.stamp = (live.stamp || 0) + 1);
   for (const t of f.things) {
     let I = live.get(t.key);
@@ -1465,4 +1602,5 @@ function info() {
 window.LFArena3D = { start, draw, project, info, size, tip, has, lightMask, parts, cannonParts: CANNON_PARTS, figure, fx: true, lab: LAB,
   room: { set: roomSet, show: roomShow, clear: roomClear, bake: roomBake, info: roomInfo, get on() { return roomOn; }, get built() { return !!(ROOM && ROOM.spec); }, get dbg() { return { ROOM, scene, hemi, sun, R, LIT }; } }, get ready() { return ready; }, get error() { return err; },
   get sunK() { return LIT.k.value; }, set sunK(k) { LIT.k.value = k; },   // how much the sunny patches brighten what's in them (0: not at all; the tests turn it off)
-  set shadows(on) { if (sun) sun.castShadow = !!on; }, get shadows() { return !!(sun && sun.castShadow); } };   // shadows: off only to test them
+  set shadows(on) { if (sun) sun.castShadow = !!on; }, get shadows() { return !!(sun && sun.castShadow); },   // shadows: off only to test them
+  set still(on) { SNAP.ok = !!on; }, get still() { return SNAP.ok; } };   // still: a modular room's still parts drawn once (off: drawn every frame, to compare)

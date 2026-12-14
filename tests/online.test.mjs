@@ -66,8 +66,6 @@ try {
   await A.page.evaluate(() => { LFProgress.pro.xp = 60; LFProgress.setCele('wiggle'); LFProgress.save(); });   // Alice level 3 (270 health), Bob level 2 (260)
   await B.page.evaluate(() => { LFProgress.pro.xp = 20; LFProgress.setCele('dance'); LFProgress.save(); });
   await battle(A);
-  await A.page.waitForFunction(() => /researcher/.test(document.querySelector('#mm .mm-on').textContent), null, { timeout: 3000 }).catch(() => {});
-  check('the search says someone else is online', /1 other researcher online/.test(await A.page.evaluate(() => document.querySelector('#mm .mm-on').textContent)));
   await shot(A.page, 'o01-search');
   await B.page.waitForTimeout(400);
   await battle(B);

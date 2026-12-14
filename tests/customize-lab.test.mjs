@@ -6,7 +6,8 @@
 //   2. in the game: My Lab on Home opens it in 3D (the battle's renderer, no second one); five tabs with a picture for every item;
 //      a setting, a floor, the top's finishes and a light go on and the room is rebuilt with them; the battle view is the battle's own
 //      camera; leaving unsaved asks first; SAVE makes it the lab you fight in; after a restart it is all still there, and a practice
-//      battle is built from it (platforms, DJ booth and speakers in its finishes) with the board and camera as before
+//      battle is built from it (platforms, DJ booth and speakers in its finishes, the lava still breathing in the room's still
+//      picture) with the board and camera as before
 // Chrome headless shell, no windows. Usage: node tests/customize-lab.test.mjs [path/to/index.html]
 import { createRequire } from 'module';
 import { pathToFileURL, fileURLToPath } from 'url';
@@ -183,6 +184,10 @@ try {
   await page.waitForTimeout(800);
   const fight = await page.evaluate(() => { const T = LF.things3d(); return { scr: LF.scr, on: LF.arenaKit().on, dais: T.filter(t => t.m === 'dais').map(t => t.fin && t.fin.id), desk: T.filter(t => t.m === 'djdesk').map(t => t.fin && t.fin.id), sp: T.filter(t => t.m === 'speaker').map(t => t.fin && t.fin.id) }; });
   check('in a practice battle in your lab: platforms, DJ booth and speakers in its finishes', fight.scr === 'arena' && fight.on && fight.dais.length === 2 && fight.dais.every(d => d === 'basalt-dais') && fight.desk[0] === 'gold' && fight.sp.length === 2 && fight.sp.every(x => x === 'chrome'), fight);
+  const glowAt = () => page.evaluate(() => { const r = LFArena3D.room.info(), live = LFArena3D.room.dbg.ROOM.live, d = live.children.filter(o => o.name === 'deck');
+    return { still: r.still, decks: d.filter(o => o.visible).length, k: d[0] && d[0].material.emissiveIntensity }; });
+  const g0 = await glowAt(); await page.waitForTimeout(1200); const g1 = await glowAt();
+  check('in a battle the room is drawn as its still picture, but the lava keeps breathing (drawn live)', g1.still && g1.still.on && g1.decks === 4 && Math.abs(g1.k - g0.k) > 1e-3, [g0, g1]);
   check('no errors on the page', errors.length === 0, errors.slice(0, 5));
 } catch (e) {
   check('the browser checks ran to the end', false, String(e && e.stack || e).slice(0, 900));
