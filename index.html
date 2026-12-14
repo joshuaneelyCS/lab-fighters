@@ -4951,11 +4951,11 @@ function laserSnd() {              // each frame: every laser cannon charging ha
       const me = smpPlay(S, 1, -at); if (!me) continue;
       o = {me, S, t0: now - at}; LASERSND.set(id, o);
     }
-    o.bt = c.bt || 0; o.dry = !!c.cut; seen.add(id);
+    o.bt = c.bt || 0; o.c = c; seen.add(id);
   }
   for (const [id, o] of LASERSND) if (!seen.has(id)) {
     LASERSND.delete(id); if (AC) fade(o, o.S === SMP.shot ? 0.08 : 0.03);   // a charge stops at once; a beam's sound dies with its glow
-    if (run && o.S === SMP.shot && (o.bt >= K.beam - 0.2 || o.dry) && SMP.down.buf) smpPlay(SMP.down);   // burnt out, or its battery ran dry: it powers down
+    if (run && o.S === SMP.shot && (o.bt >= K.beam - 0.2 || (o.c && o.c.cut)) && SMP.down.buf) smpPlay(SMP.down);   // burnt out, or its battery ran dry: it powers down
   }
 }
 function handSwing(T) { if (!muted && AC) smpPlay(SMP.swing, 1, (T == null ? HANDTHROW : T) - HANDTHROW); }   // what a rubber hand caught, swung round for T s and thrown: its throw whoosh as it lets go

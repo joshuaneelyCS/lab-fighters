@@ -1,7 +1,7 @@
 // Headless checks for the Laser Cannon's recorded sounds (made by tools/sound_embed.py): LASERCHARGE, the owner's "Laser Cannon
 // Charge", starts the moment a cannon is aimed, from its beginning, follows it through its charge and stops as it fires; then
 // LASERSHOT, the owner's "Laser Shooting", plays from the shot while the beam burns (CARDS.laser.beam, 3 s) and fades out with it,
-// and LASERDOWN powers it down as the beam burns out (not when the cannon is destroyed mid-shot).
+// and LASERDOWN powers it down as the beam burns out or its battery runs dry (not when the cannon is destroyed mid-shot).
 // A cannon destroyed or eaten fades its sound out; one held at full charge by the striped wall goes quiet and its shot sound
 // starts when it fires. Leaving the arena, or with sound off, nothing plays. In a duel each phone plays the other's cannon too.
 // Chrome's headless shell, no windows.
@@ -100,6 +100,13 @@ async function open(muted = false) {
   });
   check('destroyed while it fires: its shot sound fades out, and no power-down', cutShort.s0.st === 'fire' && cutShort.s0.firing === 1 && cutShort.s1.firing === 0 && cutShort.s1.downs === cutShort.s0.downs, cutShort);
   check('destroyed while charging: its sound fades out', zap.s0.playing === 1 && zap.s1.playing === 0 && zap.s1.cut === zap.s0.cut + 1, zap);
+  const dry = await E(() => {
+    FRESH(); const c = CANNON(); STEPS(0.2); LF.aim('p', 0, -1); LF.G.cells.forEach(b => { b.hp = 20; });   // a battery with less than a shot left
+    const s0 = SND(); STEPS(12, () => !LF.G.lasers.includes(c)); STEPS(0.05);
+    const end = LF.G.log.find(e => e.type === 'beamend');
+    return { s0, s1: SND(), cut: !!(end && end.cut), bt: Math.round(c.bt * 100) / 100, beam: LF.CARDS.laser.beam };
+  });
+  check('its battery runs dry mid-shot: the beam goes out early and powers down, once', dry.cut && dry.bt < dry.beam - 0.3 && dry.s1.firing === 0 && dry.s1.downs === dry.s0.downs + 1, dry);
 
   // ---------- 5. eaten by a crawler ----------
   const gnaw = await E(() => {
