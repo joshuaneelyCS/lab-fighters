@@ -680,6 +680,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/aux.css?v=1">
 <link rel="stylesheet" href="css/launch.css?v=1">
 <link rel="stylesheet" href="css/type.css?v=1">
+<link rel="stylesheet" href="css/present.css?v=1">
 </head>
 <body>
 <div id="boot" role="progressbar" aria-label="Loading Bad Chemistry" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
@@ -1393,19 +1394,21 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/core/ranked.js?v=1"></script>
 <script src="js/progress.js?v=2"></script>
 <script src="js/dances.js?v=1"></script>
-<script src="js/avatar.js?v=5"></script>
+<script src="js/avatar.js?v=6"></script>
+<script src="js/present-cards.js?v=1"></script>
+<script src="js/present.js?v=1"></script>
 <script src="js/ui/common.js?v=1"></script>
 <script src="js/ui/level.js?v=1"></script>
 <script src="js/ui/hub.js?v=2"></script>
 <script src="js/ui/launch.js?v=1"></script>
-<script src="js/ui/match.js?v=2"></script>
-<script src="js/ui/results.js?v=1"></script>
+<script src="js/ui/match.js?v=3"></script>
+<script src="js/ui/results.js?v=2"></script>
 <script src="js/ui/road.js?v=1"></script>
 <script src="js/ui/shop.js?v=1"></script>
 <script src="js/ui/sandbox.js?v=2"></script>
 <script src="js/ui/social.js?v=1"></script>
 <script src="js/ui/profile.js?v=1"></script>
-<script src="js/ui/dev.js?v=2"></script>
+<script src="js/ui/dev.js?v=3"></script>
 <script src="js/music.js?v=1" async onload="window.dispatchEvent(new Event('lf-music'))"></script>
 <script src="js/camera.js?v=1"></script>
 <script src="js/arena-kit.js?v=1"></script>
@@ -5836,6 +5839,18 @@ function sfx(n, v = 0) {
     }
     else if (n === 'found') [880, 1320, 1760].forEach((f, i) => tone('triangle', f, f, 0.14, 0.09, i * 0.08));
     else if (n === 'versus') { tone('sawtooth', 120, 50, 0.55, 0.12); hiss(0.55, 0.38, 5000, 260, 'lowpass', 0.8); tone('square', 220, 440, 0.12, 0.04, 0.05); }
+    // the match presentation's cues (js/present.js SOUNDS): a panel racing in, the panels slamming together, VS landing,
+    // VICTORY and DEFEAT, the freeze-frame, a thud (a fist on the floor), each reward popping in, the cut into the arena
+    else if (n === 'pxWhoosh') { swell(0.3, 0.26, 700 + v * 260, 5200, 0.9, 0, 0.22); tone('sawtooth', 90 + v * 20, 60, 0.18, 0.04); }
+    else if (n === 'pxSlam') { tone('sine', 110, 34, 0.55, 0.75); tone('square', 70, 40, 0.16, 0.09); hiss(0.35, 0.55, 2600, 140, 'lowpass', 0.8); tone('triangle', 1400, 300, 0.06, 0.08); }
+    else if (n === 'pxVs') { tone('sawtooth', 220, 880, 0.12, 0.05); [659, 988, 1319].forEach((f, i) => tone('square', f, f, 0.2, 0.03, 0.03 + i * 0.01)); hiss(0.5, 0.22, 6000, 1200, 'bandpass', 0.7, 0.02); }
+    else if (n === 'pxVictory') { tone('sine', 140, 50, 0.45, 0.5); hiss(0.3, 0.3, 3000, 300, 'lowpass', 0.8); [523, 659, 784, 1047, 1319].forEach((f, i) => tone('triangle', f, f, 0.3, 0.11, 0.06 + i * 0.07)); [1568, 2093].forEach((f, i) => tone('sine', f, f * 1.01, 0.5, 0.05, 0.4 + i * 0.05)); }
+    else if (n === 'pxDefeat') { tone('sine', 120, 60, 0.4, 0.3); [392, 370, 349, 262].forEach((f, i) => tone('triangle', f, f * 0.97, 0.32, 0.08, 0.05 + i * 0.16)); }
+    else if (n === 'pxDraw') { tone('sine', 120, 60, 0.35, 0.35); [523, 659, 523].forEach((f, i) => tone('triangle', f, f, 0.22, 0.08, 0.05 + i * 0.12)); }
+    else if (n === 'pxFreeze') { tone('sine', 90, 40, 0.3, 0.45); hiss(0.18, 0.4, 9000, 2500, 'highpass', 0.7); tone('square', 2400, 2400, 0.05, 0.03); }
+    else if (n === 'pxThud') { tone('sine', 85, 38, 0.3, 0.5); hiss(0.14, 0.3, 900, 120, 'lowpass', 0.9); }
+    else if (n === 'pxReward') { const f = 784 * Math.pow(1.19, Math.min(v, 6)); tone('triangle', f, f, 0.18, 0.1); tone('sine', f * 2, f * 2, 0.12, 0.04, 0.03); hiss(0.08, 0.08, 4000, 8000, 'highpass', 0.7); }
+    else if (n === 'pxToBattle') { swell(0.4, 0.3, 300, 6000, 1, 0, 0.35); tone('sine', 140, 45, 0.5, 0.5, 0.18); hiss(0.4, 0.3, 2000, 150, 'lowpass', 0.8, 0.2); }
     else if (n === 'promo') { [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone('triangle', f, f, 0.3, 0.11, i * 0.09)); hiss(0.8, 0.09, 5000, 9000, 'highpass', 0.7, 0.3); }
     else if (n === 'claim') [784, 1175, 1568].forEach((f, i) => tone('triangle', f, f, 0.16, 0.1, i * 0.06));
     else if (n === 'deny') { tone('square', 180, 120, 0.1, 0.045); tone('square', 140, 100, 0.12, 0.045, 0.1); }
@@ -10697,6 +10712,7 @@ LF.prog = {startRanked, practice, sandbox, get SB() { return SB; }, upCoins, get
 // What the progression screens (js/ui) and controller (js/progress.js) may use of the game.
 const HOST = {
   get ob() { return ob; }, CARDS, CRAFT, MATS, MAXLV, save, sfx, buzz, rumble, unlock: unlockAudio, toast,
+  smp: (k, rate = 1) => !muted && SMP[k] ? !!smpPlay(SMP[k], rate) : false,   // a recorded sound by its name in SMP (js/present.js: the VS impact)
   atile, cardIcon, hexCard: k => hexCard(k, stOf(k)), stOf, deckHTML, DECKMANY, canUp, prog, upHave, upCost, upCoins, stat,
   caseIcon: tier => CASEPICS[tier] ? CASEPICS[tier].icon : KITPIC.case[0], homePic: () => HOMEPIC, kitOn: () => KIT.on,
   reveal: (ch, o, done) => kitPlay(ch, o.sub, done, o),

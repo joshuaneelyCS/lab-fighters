@@ -123,6 +123,7 @@ window.LFProgress = (() => {
   // your robot's colours (LF_CONFIG.skins): everyone's, those whose lab you've reached, and any handed out (pro.skins)
   const skin = id => (CF().skins || []).find(s => s.id === id) || null;
   function hasSkin(id) { const s = skin(id), p = pro(); return !!s && (!s.lab || p.labMax >= s.lab || p.skins.includes(id)); }
+  function setLook(k, v) { if (['card', 'entrance', 'title'].includes(k) && typeof v === 'string') { pro().look = Object.assign({}, pro().look, {[k]: v.slice(0, 24)}); save(); } }   // (js/present.js checks the ids)
   function setSkin(id) { if (hasSkin(id)) { pro().skin = id; save(); return true; } return false; }
   function unlockSkin(id) { if (!skin(id) || hasSkin(id)) return false; pro().skins.push(id); save(); return true; }   // a skin won another way (a case, the shop)
   const skinsAt = n => (CF().skins || []).filter(s => s.lab === n);   // what reaching lab n unlocks
@@ -134,6 +135,6 @@ window.LFProgress = (() => {
     init, save, on: f => { subs.add(f); return () => subs.delete(f); }, emit,
     get pro() { return pro(); }, get host() { return H; },
     tutorialDone, finishTutorial, findRequest, startMatch, endMatch, upgradeCoins, coins, bucks, spend, level, maxHp, upgradeXp, gainXp,
-    labN, labMaxN, claim, openCase, grantCase, buy, grantPack, exchange, popPromo, takeNotice, takeWelcome, setIcon, setCele, hasSkin, setSkin, unlockSkin, skinsAt, songs, unlockSong, inv, dev
+    labN, labMaxN, claim, openCase, grantCase, buy, grantPack, exchange, popPromo, takeNotice, takeWelcome, setIcon, setCele, setLook, hasSkin, setSkin, unlockSkin, skinsAt, songs, unlockSong, inv, dev
   };
 })();

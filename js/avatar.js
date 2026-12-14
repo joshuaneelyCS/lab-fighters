@@ -256,6 +256,64 @@ window.LFAvatar = (() => {
     }
     return t < 0.3 ? hop(mix({}, p, EASE.out(t / 0.3)), t, 0.3) : p;
   }
+  // ---------- the match presentation's own moves (js/present.js): a third way into the versus screen, and three ways to lose ----------
+  // beckon: "come on then". Leaning back a little, the right hand out in front palm up, its fingers curling in and out,
+  // the left fist on its hip, the head cocked
+  const HIPFIST = both({o: 8.7, f: 1.0, u: 16.2, po: 1, pf: -0.15, pu: 0.3, wb: -0.55, wt: 0.3, fc: 0.3}, 'l');
+  function BECKON(t) {
+    const set = Object.assign({cb: -0.08, hb: -0.04, nb: -0.1, ns: 0.16, nt: -0.12, ct: 0.12, drop: 0.35, Fo: 1.3, Go: 1.0, Fy: 0.3, Gy: 0.25, glow: 0.3,
+      ro: 11.5, rf: 8.5, ru: 24, rpo: 1, rpf: -0.5, rpu: -0.8, rwt: -1.3, rwb: -0.35, rfc: -0.4, rth: 0.45}, HIPFIST);
+    const p = seq(t, [[0, {cb: 0.12, nb: 0.1}], [0.3, set, 'back']]);
+    const u = Math.max(0, t - 0.45), c = u % 0.9, curl = c < 0.5 ? S(c / 0.5 * PI) : 0;   // two quick curls, a beat, again
+    return hop(plus(p, {rfc: 1.05 * curl * Math.min(1, u * 4), rwb: 0.3 * curl, ns: 0.05 * S(t * 2.2), drop: 0.08 * S(t * 2.4), glow: 0.15 * curl}), t, 0.3);
+  }
+  // defeat: the knees go, it drops into a crouch with its hands on the floor and its head hung, then thumps the floor
+  // once with its right fist; after that it breathes hard and shakes its head slowly. LOSS.thump: when the fist lands
+  const KNEEL = Object.assign({drop: 3.9, hb: 0.22, cb: 0.3, nb: 0.36, ns: 0.06, Fo: 2.8, Go: 2.8, Ff: 0.6, Gf: -0.4, Fy: 0.6, Gy: 0.55, glow: 0.04},
+    both({o: 9.8, f: 8.6, u: 3.6, sp: 1, po: 1, pf: 0.3, pu: 0.4, wb: -0.5, fc: -0.15, th: 0.3}));
+  const LOSS = {thump: 1.62};
+  function KNEELMV(t) {
+    let p = seq(t, [[0, {}], [0.14, {drop: 0.9, cb: -0.18, nb: -0.25, lu: 17, ru: 17, lfc: -0.6, rfc: -0.6, glow: 0.5, Fo: KNEEL.Fo, Go: KNEEL.Go, Ff: KNEEL.Ff, Gf: KNEEL.Gf, Fy: KNEEL.Fy, Gy: KNEEL.Gy}, 'out'],   // the feet set apart in the jolt's hop
+      [0.5, Object.assign({}, KNEEL, {nb: 0.35, cb: 0.4}), 'in'], [0.75, KNEEL, 'back']]);
+    p = hop(p, t, 0.4, 1.4);
+    // the thump: the right fist up beside its head, then down hard onto the floor
+    const up = t < 1.05 ? 0 : t < 1.45 ? EASE.out((t - 1.05) / 0.4) : t < LOSS.thump ? 1 - EASE.in((t - 1.45) / (LOSS.thump - 1.45)) : 0;
+    const hit = t > LOSS.thump ? Math.exp(-(t - LOSS.thump) * 9) : 0;
+    p = plus(p, {ru: 13 * up, rf: -3.5 * up, ro: 1.2 * up, rfc: 0.6 * Math.max(up, hit > 0.05 ? 1 : 0), rwb: 0.5 * up, nb: -0.12 * up + 0.1 * hit, cb: -0.06 * up + 0.05 * hit, drop: 0.25 * hit, glow: 0.3 * hit});
+    if (t > 2) { const u = t - 2; p = plus(p, {cb: 0.04 * S(u * 3.4), drop: 0.12 * S(u * 3.4), nt: 0.22 * S(u * 1.3) * Math.min(1, u)}); }
+    return p;
+  }
+  // defeat: a jolt, then everything sags: head down, shoulders round, arms hanging; it sighs, shakes its head, and now and
+  // then lifts a foot to scuff at the floor
+  const SAG = {drop: 1.0, sy: -0.4, cb: 0.34, nb: 0.72, ns: 0.08, hb: 0.08, lo: 10.2, lf: 2.2, lu: 12.6, ro: 10.2, rf: 2.2, ru: 12.6, lpf: -0.6, rpf: -0.6,
+    lfc: -0.5, rfc: -0.5, lwb: 0.35, rwb: 0.35, lth: 0.2, rth: 0.2, glow: 0.02, Fy: 0.15, Gy: 0.15};
+  function SLUMP(t) {
+    let p = seq(t, [[0, {}], [0.12, {cb: -0.2, nb: -0.35, drop: 0.5, lu: 17, ru: 17, lo: 13, ro: 13, lfc: -0.7, rfc: -0.7, glow: 0.6}, 'out'], [0.9, SAG, 'io']]);
+    if (t > 0.9) {
+      const u = t - 0.9, c = u % 4.2;
+      const sh = c > 1.2 && c < 2.2 ? S((c - 1.2) * PI * 3) * S((c - 1.2) * PI) : 0;   // a slow "no"
+      const sc = c > 2.8 && c < 3.8 ? S((c - 2.8) * PI) : 0;                             // the scuff: lifted, swung back and forth, set down
+      p = plus(p, {cb: 0.05 * S(u * 1.6), drop: 0.1 * S(u * 1.6), nt: 0.28 * sh, ns: 0.05 * sh, Gu: 0.9 * sc, Gf: 1.2 * sc * S((c - 2.8) * PI * 2), sx: 0.25 * sc});
+    }
+    return p;
+  }
+  // defeat, played for laughs: both arms thrown up and out, palms up ("what?!"), a shake of the fists, then they drop and
+  // slap its thighs; the head shakes; every few seconds the arms flop up again, smaller
+  const WHY = Object.assign({nb: -0.32, cb: -0.12, drop: 0.3, glow: 0.45, Fo: 1.4, Go: 1.4, Fy: 0.3, Gy: 0.3}, both({o: 15.5, f: 3, u: 29, po: 1, pf: -0.2, pu: -0.4, wt: -1.1, wb: -0.3, fc: -0.7, th: 0.6}));
+  const FLOP = Object.assign({nb: 0.48, cb: 0.22, drop: 0.7, glow: 0.05, Fo: 1.4, Go: 1.4, Fy: 0.3, Gy: 0.3}, both({o: 11.5, f: 1.2, u: 13.4, po: 0.6, pf: -0.8, pu: 0, wb: 0.2, fc: -0.4, th: 0.2}));
+  function SHRUG(t) {
+    let p = seq(t, [[0, {}], [0.22, WHY, 'back'], [0.85, WHY], [1.1, FLOP, 'in']]);
+    p = hop(p, t, 0.25, 1.2);
+    if (t < 0.85 && t > 0.22) { const q = Math.min(1, (t - 0.22) * 6) * (1 - EASE.in((t - 0.22) / 0.63)); p = plus(p, {lu: 1.4 * S(t * 34) * q, ru: -1.4 * S(t * 34) * q, nt: 0.08 * S(t * 17) * q}); }
+    if (t > 1.1) {
+      const u = t - 1.1, c = u % 4.5, sh = c < 1.1 ? S(c * PI * 3.6) * S(c * PI / 1.1) : 0;
+      const fl = c > 3.1 && c < 4.0 ? S((c - 3.1) / 0.9 * PI) : 0;
+      p = plus(p, {nt: 0.3 * sh, ns: 0.04 * sh});
+      if (fl) p = mix(p, Object.assign({}, WHY, both({o: 13.5, f: 2.6, u: 22, po: 1, pf: -0.2, pu: -0.4, wt: -1.1, wb: -0.3, fc: -0.7, th: 0.6}), {nb: 0.1}), 0.65 * fl);
+      p = plus(p, {cb: 0.04 * S(u * 1.8), drop: 0.1 * S(u * 1.8)});
+    }
+    return p;
+  }
   const MOVES = {
     // standing, breathing, looking about a little, hands relaxed
     idle: t => ({drop: 0.12 * S(t * 1.6), cb: 0.02 * S(t * 1.6), nt: 0.12 * S(t * 0.5), ns: 0.04 * S(t * 0.37), lu: 14.5 + 0.2 * S(t * 1.6), ru: 14.5 + 0.2 * S(t * 1.6 + 0.4),
@@ -313,7 +371,12 @@ window.LFAvatar = (() => {
       if (t < 0.9) return {nb: 0.35 * sigh, cb: 0.1 * sigh, drop: 0.3 * sigh, lu: 14.5 - sigh, ru: 14.5 - sigh};
       const k = Math.min(1, (t - 0.9) / 0.3);
       return mix({}, Object.assign({nb: 0.08 + 0.05 * c, cb: 0.04, drop: 0.2 + 0.1 * c, glow: 0.12}, both({o: 1.7 + 2.4 * (1 - c), f: 8.2, u: 21.5, po: 1, pf: -0.35, pu: -1, fc: -0.65, th: 0.3, wb: -0.15, wt: -0.8, ws: 0.5})), EASE.out(k));   // palms together, thumbs up
-    }
+    },
+    // the match presentation's (js/present.js): beckoning on the versus screen; losing, on the results
+    beckon: t => BECKON(t),
+    kneel: t => KNEELMV(t),
+    slump: t => SLUMP(t),
+    shrug: t => SHRUG(t)
   };
   // dances from motion capture (js/dances.js, made by tools/dance_clip.py from Mixamo animations): played frame by frame
   // (between frames, in a straight line), eased in from rest with a hop, and looped: over its last 0.4 s it hops back into
@@ -662,6 +725,11 @@ void main() {
   c += uRim * pow(1.0 - clamp(n.z, 0.0, 1.0), 2.6) * (1.0 - g);
   gl_FragColor = vec4(mix(c, vec3(1.0), uFlash), 1.0);
 }`;
+  // the screens' own variant of the look (the 3D arena keeps FS as it is): uLit, how brightly it is lit (the loser on the
+  // results, under 1); uKey, a coloured key light from uKeyD (view space: KEYDIR, high on the left), as the winner's gold
+  const FSL = FS.replace('uniform float uFlash;', 'uniform float uFlash; uniform float uLit; uniform vec3 uKey; uniform vec3 uKeyD;')
+    .replace('gl_FragColor = vec4(mix(c, vec3(1.0), uFlash), 1.0);', 'c = c * uLit + uKey * pow(max(dot(n, uKeyD), 0.0), 2.5) * (1.0 - 0.6 * g); gl_FragColor = vec4(mix(c, vec3(1.0), uFlash), 1.0);');
+  const KEYDIR = nrm([-0.55, 0.62, 0.56]);
   // the floor: a pool of light (or a soft shadow) on z = 0, centre uC, radii uR
   const FVS = 'attribute vec2 aQ; uniform mat4 uV; uniform mat4 uPr; uniform vec3 uC; uniform vec2 uR; varying vec2 vT; void main() { vT = aQ; gl_Position = uPr * uV * vec4(uC.xy + aQ * uR, uC.z, 1.0); }';
   const FFS = 'precision mediump float; uniform vec4 uCol; uniform float uRing; varying vec2 vT; void main() { float d = length(vT); float a = uCol.a * pow(max(1.0 - d, 0.0), 1.6) + uRing * exp(-pow((d - 0.78) / 0.035, 2.0)); a = clamp(a, 0.0, 1.0); gl_FragColor = vec4(uCol.rgb * a, a); }';
@@ -699,8 +767,8 @@ void main() {
     };
     const ready = load().then(mesh => {
       if (dead) return false;
-      const bot = prog(VS, FS), flo = prog(FVS, FFS), msk = prog(MVS, MFS);
-      const U = {}; for (const k of ['uB', 'uV', 'uPr', 'uQc', 'uQh', 'uMc', 'uGlow', 'uTint', 'uTa', 'uRim', 'uFlash', 'uSuit', 'uSa', 'uFin']) U[k] = gl.getUniformLocation(bot, k);
+      const bot = prog(VS, FSL), flo = prog(FVS, FFS), msk = prog(MVS, MFS);
+      const U = {}; for (const k of ['uB', 'uV', 'uPr', 'uQc', 'uQh', 'uMc', 'uGlow', 'uTint', 'uTa', 'uRim', 'uFlash', 'uSuit', 'uSa', 'uFin', 'uLit', 'uKey', 'uKeyD']) U[k] = gl.getUniformLocation(bot, k);
       const FU = {}; for (const k of ['uV', 'uPr', 'uC', 'uR', 'uCol', 'uRing']) FU[k] = gl.getUniformLocation(flo, k);
       const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, mesh.buf, gl.STATIC_DRAW);
       const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
@@ -769,6 +837,7 @@ void main() {
           gl.uniform1f(R.U.uGlow, p.glow);
           gl.uniform3fv(R.U.uTint, fg.tint || [0, 0, 0]); gl.uniform1f(R.U.uTa, fg.tint ? 1 : 0);
           gl.uniform3fv(R.U.uRim, fg.rim || [0, 0, 0]); gl.uniform1f(R.U.uFlash, fg.flash || 0);
+          gl.uniform1f(R.U.uLit, fg.lit == null ? 1 : fg.lit); gl.uniform3fv(R.U.uKey, fg.key || [0, 0, 0]); gl.uniform3fv(R.U.uKeyD, fg.keyDir || KEYDIR);
           gl.uniform3fv(R.U.uSuit, fg.suit ? fg.suit.col : [1, 1, 1]); gl.uniform1f(R.U.uSa, fg.suit ? 1 : 0); gl.uniform1f(R.U.uFin, fg.suit ? fg.suit.fin : 0);
           gl.drawElements(gl.TRIANGLES, M.tris * 3, gl.UNSIGNED_SHORT, 0);
         }

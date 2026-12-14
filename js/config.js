@@ -112,7 +112,8 @@ window.LF_CONFIG = (() => {
     wait: [1, 3],             // seconds of "Finding Opponent..." before one turns up
     spread: 75,               // opponents within this many RP of you
     recent: 12,               // names not to meet again for this many matches
-    versus: 2.7,              // seconds on the versus screen (the two robots' close-ups, then VS)
+    versus: 4.4,              // seconds on the versus screen (js/present.js: the entrances, the panels slamming together, the
+                              // details, a hold, the cut into the arena); a tap goes straight in
     // the levels of an opponent's cards, against yours (picked at random from the lab's list). Never above yours: bots
     // win by playing better, never by bigger numbers
     levelDelta: {1: [-1, -1, 0, 0], 2: [-1, 0, 0, 0], 3: [-1, 0, 0], 4: [0], 5: [0]},
@@ -196,6 +197,11 @@ window.LF_CONFIG = (() => {
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityOdds, training},
     names, icons,
     // what your robot does when you win (js/avatar.js has the moves); pro.cele is yours, a bot picks one at random
+    // the versus and victory / defeat screens (js/present.js). Each player's Title Card (js/present-cards.js), entrance
+    // and title; these are the defaults for anyone who hasn't chosen (you, and online players whose phone sends none)
+    present: {defaults: {you: {card: 'furnace', entrance: 'guard'}, foe: {card: 'lab', entrance: 'point'}},
+      botCards: ['lab', 'club', 'toxic', 'reactor', 'frozen', 'space', 'comic', 'manga'],   // what bots wear
+      botEntrances: ['point', 'beckon', 'guard', 'flex']},
     celebrations: [{id: 'flex', name: 'Flex'}, {id: 'wiggle', name: 'Wiggle'}, {id: 'dance', name: 'Dance'}, {id: 'gangnam', name: 'Gangnam'}],
     // your robot's colour (js/avatar.js paints its suit; pro.skin is yours). Without lab: everyone has it. lab: n unlocks it
     // when you first reach that lab; any skin can also be handed out another way later (a case, the shop) into pro.skins.
