@@ -3,6 +3,11 @@
 #
 #   python3 tools/song_embed.py <track> --id bass-house --name "Bass House Extension" --bpm 128 --t0 0.43 --drop 8 --loop 16 56 [--q 6]
 #
+# The Sandbox's own music (not a record: SBMUS in index.html) goes in the same way, with its bass taken down (--af, an ffmpeg
+# filter chain applied before it is encoded), as the owner asked:
+#   python3 tools/song_embed.py "Lab Game Loop.m4a" --id lab-loop --name "Lab Game Loop" --bpm 102.52 --t0 0.04 --drop 3 --loop 3 19 \
+#     --af "highpass=f=30:p=2,bass=g=-5:f=120:t=s:w=0.7,treble=g=-2:f=7000:t=s:w=0.7"
+#
 # Any track ffmpeg reads (Suno's .m4a included) is decoded to 44.1 kHz stereo, then encoded as MP3 with lame (VBR quality --q):
 # the one format every browser, the iPhone and the headless test browser all decode.
 # The beat grid: bpm, and t0, the second bar 1 starts (find it from the drop: the first kick of the drop is a downbeat).
@@ -18,11 +23,11 @@ def main():
     ap.add_argument('track'); ap.add_argument('--id', required=True); ap.add_argument('--name', required=True)
     ap.add_argument('--bpm', type=float, required=True); ap.add_argument('--t0', type=float, required=True)
     ap.add_argument('--drop', type=int, required=True); ap.add_argument('--loop', type=int, nargs=2, required=True)
-    ap.add_argument('--q', type=int, default=6)
+    ap.add_argument('--q', type=int, default=6); ap.add_argument('--af', default=None)
     a = ap.parse_args()
     with tempfile.TemporaryDirectory() as d:
         wav, mp3 = os.path.join(d, 's.wav'), os.path.join(d, 's.mp3')
-        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', a.track, '-ar', '44100', '-ac', '2', wav], check=True)
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', a.track] + (['-af', a.af] if a.af else []) + ['-ar', '44100', '-ac', '2', wav], check=True)
         dur = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', wav], check=True, capture_output=True, text=True).stdout)
         subprocess.run(['lame', '--quiet', '-V', str(a.q), '-q', '2', wav, mp3], check=True)
         data = open(mp3, 'rb').read()
