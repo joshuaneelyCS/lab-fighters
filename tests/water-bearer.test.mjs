@@ -317,7 +317,7 @@ if (want(4)) {
   await fresh(t);
   const laser = await E(t.page, () => {
     const G = LF.G; LF.bear('b', 200, LF.H * 0.3); LF.battery('p', 245, LF.H * 0.78); G.p.slots = G.p.slots.map(() => null); LF.laser('p', 200, LF.H * 0.75); LF.aim('p', 0, -1); LF.step(LF.CARDS.laser.charge + LF.CARDS.laser.beam + 0.5);
-    return { bears: G.bears.length, zap: G.log.filter(e => e.type === 'zap').map(e => e.what), hp: G.b.hp, want: 250 - 2 * (LF.CARDS.laser.lv[0] - LF.CARDS.bear.hp[0]) };   // (into their robot: double)
+    return { bears: G.bears.length, zap: G.log.filter(e => e.type === 'zap').map(e => e.what), hp: G.b.hp, want: 250 - LF.STAND.k * Math.round(LF.CARDS.laser.lv[0] - LF.CARDS.bear.hp[0] / LF.CARDS.laser.cards) };   // (the beam burns cards at `cards` times its damage, so the bear soaks only that share of its health; the rest goes into their robot: double)
   });
   check('the Laser Cannon\'s beam boils a bear away, and what the bear didn\'t soak goes on to them', laser.bears === 0 && laser.zap.includes('bear') && laser.hp === laser.want, laser);
   check('no errors (stars, bombs, laser)', t.errors.length === 0, t.errors.join(' | '));

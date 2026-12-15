@@ -22,11 +22,25 @@ let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
 const browser = await chromium.launch({ executablePath: EXE, headless: true });
 
+// in the page: when the logo starts, and when the first of BAD is there (1% of it), frame by frame on the page's own clock. From
+// out here both are seen too late to time: the page is still busy loading, so the logo's start turns up 0.1-0.3 s after it happened
+function watchStart() {
+  const S = window.__start = { go: null, bad: null }, w = 150, h = 79, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d', { willReadFrequently: true });
+  const ink = e => { x.clearRect(0, 0, w, h); x.drawImage(e, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data; let k = 0; for (let i = 3; i < d.length; i += 4) if (d[i] > 128) k++; return k; };
+  new MutationObserver((_, o) => {
+    if (!document.querySelector('#boot .bt-logo.go')) return;
+    o.disconnect(); S.go = performance.now(); const all = ink(document.getElementById('btBadPic'));
+    const look = () => { const cv = document.getElementById('btBad'); if (!cv) return; if (ink(cv) > all * 0.01) S.bad = performance.now(); else requestAnimationFrame(look); };
+    look();
+  }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+}
 async function open(q, motion = true, viewport = { width: 390, height: 844 }) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: motion ? 'no-preference' : 'reduce' });
   const page = await context.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g/.test(m.text())) errors.push(m.text()); });
+  await page.addInitScript(watchStart);
   await page.goto(URL_ + q, { waitUntil: 'commit' });
   return { page, errors, close: () => context.close() };
 }
@@ -59,8 +73,8 @@ const painted = page => page.evaluate(() => {
   }
   const chem = await page.evaluate(() => { const i = document.getElementById('btChem'); return i ? +getComputedStyle(i).opacity : null; });
   check('CHEMISTRY is shown', chem === null || chem > 0.9, chem);
-  const first = seen.find(s => s.k > 0.01);
-  check('BAD starts once CHEMISTRY is in (~0.5 s)', first && first.t > 350 && first.t < 1100, first);
+  const start = await page.evaluate(() => window.__start), first = start.bad && Math.round(start.bad - start.go);   // ms after the logo starts
+  check('BAD starts once CHEMISTRY is in (~0.5 s)', first > 350 && first < 1100, { first });
   const mid = seen.filter(s => s.k > 0.05 && s.k < 0.9);
   check('BAD is sprayed on over a while, not all at once', mid.length >= 6 && mid.at(-1).t - mid[0].t > 500, { frames: mid.length, span: mid.length && mid.at(-1).t - mid[0].t });
   const drops = seen.map((s, i) => i ? seen[i - 1].k - s.k : 0);   // (the droplets flying round the nozzle come and go)

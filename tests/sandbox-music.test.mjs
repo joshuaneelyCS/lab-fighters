@@ -54,6 +54,8 @@ const A = E => E(() => { const a = LF.aux, ac = LF.ac; return { on: !!a.bus, id:
   await sleep(1500);                                       // (the menu music well under way)
   const sw = await E(() => { window.__mBus = LF.music.bus; const t = LF.ac.currentTime; showScr('sandbox'); return { t, swap: LF.music.swap }; });
   const on = await until(page, () => LF.aux.bus && LF.aux.id === 'lab-loop', 8000);
+  // how loud it is at 1, 2 and 4.5 s into the loop, by the audio clock from the loop's own start (it starts up to half a second after its bus turns up)
+  const fadeIn = E(ss => { const { bus, pass: { at } } = LF.aux; return Promise.all(ss.map(s => new Promise(done => { const look = () => { const t = LF.ac.currentTime - at; t >= s ? done({ t: +t.toFixed(2), g: +bus.gain.value.toFixed(3) }) : setTimeout(look, 10); }; look(); }))); }, [1, 2, 4.5]);
   const a0 = await A(E);
   check('into the Sandbox the menu music fades out quickly first', sw.swap <= 0.6 && await E(() => window.__mBus.gain.value) < 0.2, sw);
   check('…and the loop starts only once it has gone quiet (no overlap)', a0.pass && a0.pass.at >= sw.t + sw.swap, { t: sw.t, at: a0.pass && a0.pass.at });
@@ -65,15 +67,10 @@ const A = E => E(() => { const a = LF.aux, ac = LF.ac; return { on: !!a.bus, id:
   check('it starts from the top, its own soft opening', a0.pass && a0.pass.off === 0, a0.pass);
   const ban = await E(() => !document.getElementById('auxB').hidden);
   check('no "on Aux" banner in the Sandbox', !ban);
-  await sleep(900);
-  const g1 = (await A(E)).gain;
-  await sleep(1300);
-  const g2 = (await A(E)).gain;
-  await sleep(2300);
-  const g3 = (await A(E)).gain, vol = cfg.sb.vol;
-  check('the fade-in starts slow (under a third of its level ~1 s in)', g1 > 0 && g1 < vol * 0.3, { g1, vol });
-  check('…is about half-way at ~2 s', g2 > vol * 0.3 && g2 < vol * 0.8, { g2, vol });
-  check('…and settles at its quiet level by ~4.5 s', Math.abs(g3 - vol) < 0.005, { g3, vol });
+  const [g1, g2, g3] = await fadeIn, vol = cfg.sb.vol;
+  check('the fade-in starts slow (under a third of its level ~1 s in)', g1.g > 0 && g1.g < vol * 0.3, { g1, vol });
+  check('…is about half-way at ~2 s', g2.g > vol * 0.3 && g2.g < vol * 0.8, { g2, vol });
+  check('…and settles at its quiet level by ~4.5 s', Math.abs(g3.g - vol) < 0.005, { g3, vol });
 
   // away to another tab: a gentle fade out, the menu music back; the place kept
   const left = await E(() => { window.__sbBus = LF.aux.bus; const t = LF.ac.currentTime; showScr('home'); return { gone: LF.aux.bus === null, t }; });

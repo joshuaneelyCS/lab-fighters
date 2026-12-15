@@ -190,8 +190,9 @@ if (want(2)) {
   s = await state(t.page);
   const arena = await E(t.page, () => ({ phase: LF.G.phase, navShown: !!document.getElementById('nav').offsetParent }));
   check('Battle hides the bar (the battle owns the screen)', s.scr === 'arena' && !s.shell && !arena.navShown, { s, arena });
-  const hp0 = await E(t.page, () => { LF.manual(true); LF.bot(false); LF.step(3); LF.shoot('p', 200, LF.H * 0.8); LF.step(6); return LF.G.b.hp; });
-  check('battle still plays (a thrown star hurts the bot)', hp0 < 250, hp0);
+  const star = await E(t.page, () => { const G = LF.G; LF.manual(true); LF.bot(false); LF.step(G.gate + 0.5);   // (the start wall down first: a star thrown before then breaks on it)
+    LF.shoot('p', 200, LF.H * 0.8); LF.step(6); return { gate: G.gate, hp: G.b.hp, max: G.b.max, want: G.b.max - LF.STAND.k * LF.CARDS.spear.lv[G.p.lv.spear - 1] }; });   // (the bot's health goes by your level; up the middle, into its robot: double)
+  check('battle still plays (a thrown star hurts the bot)', star.gate === 0 && star.hp < star.max && star.hp === star.want, star);
   await E(t.page, () => { LF.manual(false); LF.bot(true); });
   const btns = await E(t.page, () => ['homeB', 'mute'].filter(id => { const b = document.getElementById(id); return b && b.offsetParent; }));
   check('a battle has no Home or Sound button: the arena has the whole screen', btns.length === 0, btns);
