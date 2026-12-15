@@ -15,7 +15,8 @@
 #   python3 tools/hand_rig.py            (needs numpy; Blender's own python has it.) Run again after
 #                                        tools/lumen_embed.py: re-embedding the robot drops the hands' bones.
 #                                        Then tools/blender/lumen_tidy.py, which makes the robot again at full
-#                                        detail (it carries these bones' weights over).
+#                                        detail (it carries these bones' weights over), and last of all
+#                                        node tools/rig/skin.mjs, which paints it to the skeleton in js/rig.js.
 import base64, json, os, re, sys, zlib
 import numpy as np
 np.seterr(all="ignore")        # numpy on macOS warns about matmuls that come out fine

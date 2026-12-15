@@ -93,12 +93,14 @@ window.LFPresent = (() => {
     gangnam: {freeze: 1.55, shot: [[0.05, 'heroWide'], [0.95, 'hero', 'snap']]},
     _: {freeze: 0.9, shot: [[0.05, 'heroWide'], [0.95, 'hero', 'snap']]}
   };
-  // a defeat: its move, the camera looking down on it, its beats (the kneel's fist on the floor: a thud and a shake)
+  // a defeat: its move, and the camera looking down on it; its beats (the kneel's fist on the floor: a thud and a shake) are the clip's own events
   const DEFEATS = {
-    kneel: {name: 'Kneel', move: 'kneel', shot: [[0.1, 'highWide'], [1.2, 'high', 'io']], beats: [{at: 1.62, cue: 'thud', shake: 6}]},
-    slump: {name: 'Slump', move: 'slump', shot: [[0.1, 'highWide'], [1.2, 'high', 'io']], beats: []},
-    shrug: {name: 'Why?!', move: 'shrug', shot: [[0.1, 'highWide'], [1.2, 'high', 'io']], beats: [{at: 0.22, cue: 'thud', shake: 2}]}
+    kneel: {name: 'Kneel', move: 'kneel', shot: [[0.1, 'highWide'], [1.2, 'high', 'io']]},
+    slump: {name: 'Slump', move: 'slump', shot: [[0.1, 'highWide'], [1.2, 'high', 'io']]},
+    shrug: {name: 'Why?!', move: 'shrug', shot: [[0.1, 'highWide'], [1.2, 'high', 'io']]}
   };
+  // a clip's events as this screen's beats: a sound that is one of its cues, and how hard the picture shakes at that moment
+  const beatsOf = move => { const ev = window.LFAnim ? LFAnim.events(move, -1, 4) : []; return ev.filter(e => e.kind === 'sound' && SOUNDS[e.id]).map(e => { const c = ev.find(x => x.kind === 'camera' && x.id === 'shake' && Math.abs(x.t - e.t) < 0.02); return {at: e.t, cue: e.id, shake: c ? c.data.k || 3 : 0}; }); };
   const TITLES = ['Researcher', 'Lab Rat', 'Mad Scientist', 'Acid Ace', 'Reactor Chief', 'Bond Breaker', 'Glass Cannon', 'Chain Reactor'];
   const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
   const pickBy = (list, seed) => list[hash(seed) % list.length];
@@ -400,9 +402,9 @@ window.LFPresent = (() => {
     const wt = t => draw || t < F0 ? t : t < F0 + RS.freezeFor ? F0 : t - RS.freezeFor;
     const dxOf = (k, t) => (k === 'top' ? -1.08 : 1.08) * slideIn(t, k === 'top' ? 0 : RS.botAt, RS.slide);
     const dyOf = (k, t) => { const s = k === 'top' ? -1 : 1, u = t - 0.36; return u < 0 ? 0 : -s * 0.008 * Math.exp(-u * 13) * Math.sin(u * 42); };
-    const knocks = [{at: 0.36, amp: 5, dur: 0.3}, {at: RS.word, amp: draw ? 4 : 10, dur: 0.38}];
+    const beats = draw ? [] : beatsOf(def.move), knocks = [{at: 0.36, amp: 5, dur: 0.3}, {at: RS.word, amp: draw ? 4 : 10, dur: 0.38}];
     if (!draw) knocks.push({at: F0, amp: 6, dur: 0.3});
-    for (const b of draw ? [] : def.beats || []) if (b.shake) knocks.push({at: b.at + 0.12, amp: b.shake, dur: 0.3});
+    for (const b of beats) if (b.shake) knocks.push({at: b.at + 0.12, amp: b.shake, dur: 0.3});
     const gold = [1, 0.78, 0.34];
     function frame(t) {
       const sh = reduced() ? {x: 0, y: 0, r: 0} : shakeAt(knocks, t);
@@ -442,7 +444,7 @@ window.LFPresent = (() => {
     if (!draw) {
       cues.push({at: F0, f: q => { el.classList.add('px-freeze'); cue('freeze', {quiet: q}); }});
       cues.push({at: F0 + RS.freezeFor, f: () => el.classList.remove('px-freeze')});
-      for (const b of def.beats || []) cues.push({at: b.at + 0.15, f: q => cue(b.cue, {quiet: q})});
+      for (const b of beats) cues.push({at: b.at + 0.15, f: q => cue(b.cue, {quiet: q})});
     }
     for (const c of o.cues || []) cues.push(c);
     const S = {el, len: Math.max(...cues.map(c => c.at)) + 0.2, still: Math.max(F0 + RS.freezeFor + 0.6, 2.4), cues, frame, scene, stage: null};

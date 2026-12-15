@@ -109,6 +109,13 @@ The lab is a room built in 3D from parts, for everyone. The painted lab shows on
   - `LFMyLab.snapshot()` and `restore()` carry the lab and what you own in one versioned document, for an account to keep later.
 - **Tests:** `node tests/customize-lab.test.mjs`.
 
+## The robots and how they move
+
+- Every robot in the game is one mesh on one skeleton, with joint limits, inverse kinematics and a body its hands stay out of (`js/rig.js`). Everything they do is a clip (`js/moves.js`) played by one animation system (`js/anim.js`).
+- **ANIMATION_GUIDE.md** covers the rig, adding a celebration or an emote, hand poses, events, motion capture, and changing the model.
+- **The animation lab** is for developers only and is never in the app. Open `animation-lab/index.html` in a browser to play, pose, inspect and check animations.
+- **Tests:** `node tests/rig.test.mjs`, `node tests/animation.test.mjs` (no browser, seconds), `node tests/animation-lab.test.mjs`, `node tests/avatar.test.mjs`.
+
 ## The versus and results screens
 
 - Before a ranked match, a comic-book versus screen. After it, a victory / defeat screen: the winner zooms in to a freeze-frame, the loser acts out a defeat, then the rewards count in.

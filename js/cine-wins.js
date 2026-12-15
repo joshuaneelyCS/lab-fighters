@@ -1,5 +1,5 @@
-// The victory cinematics (js/cine.js plays them; CINEMATICS_GUIDE.md explains every field). Each is data: its moves (written
-// here with LFAvatar.KIT and added with LFAvatar.addMove), its camera, its clocks, its backdrops, its effects and sounds.
+// The victory cinematics (js/cine.js plays them; CINEMATICS_GUIDE.md explains every field). Each is data: its moves (clips
+// on the one rig, as any other: ANIMATION_GUIDE.md), its camera, its clocks, its backdrops, its effects and sounds.
 // Built from what makes a fighting game's victory shots land (the guide's section 1): a moving camera close on the robot
 // during the action, one hit where the picture freezes into a comic panel with the name slammed on, then the pose held, alive.
 //
@@ -10,43 +10,33 @@
 //            with each cut, a windmill, a jump into a power stance
 //   chill    The Unbothered: checks its nails while the lab blows up behind it; one lazy thumbs up
 (() => {
-  if (!window.LFAvatar || !LFAvatar.KIT || !window.LFCine) return;
-  const A = LFAvatar, K = A.KIT, {seq, mix, plus, both, hop, walk, EASE} = K;
-  const S = Math.sin, C = Math.cos, PI = Math.PI;
-  const cl = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-  const breathe = (t, k = 1) => ({drop: 0.14 * k * S(t * 1.9), cb: 0.018 * k * S(t * 1.9), lu: 0.25 * k * S(t * 1.9), ru: 0.25 * k * S(t * 1.9 + 0.3)});
-  const HIP = side => both({o: 9.4, f: 0.6, u: 15.8, po: 1, pf: 0.15, pu: 0.1, wb: -0.55, wt: 0.3, fc: 0.3}, side);   // a fist on its hip
-  const W = (...p) => Object.assign({}, ...p);
-  const move = (id, f) => A.addMove(id, f);
+  if (!window.LFAnim) return;
+  const LFCine = window.LFCine || {add() {}, get: () => ({tracks: {fx: []}})};   // (tools/rig's checks run in Node, where there are only the moves)
+  // Their moves are clips like any other (ANIMATION_GUIDE.md): degrees, places [out, forward, up], seconds. A film's camera, sounds
+  // and effects are cut to their keys, so a key's time changes only together with the film's tracks and beats below.
+  const N = LFAnim, K = N.KIT, {clip, pose, EASE} = N, {gait, bump, pulse, beat, sstep, cl} = K, S = Math.sin, C = Math.cos, PI = Math.PI;
+  const also = (a, ...b) => b.reduce((o, x) => { for (const k in x) o[k] = x[k] && typeof x[k] === 'object' && !Array.isArray(x[k]) && typeof o[k] === 'object' ? Object.assign({}, o[k], x[k]) : x[k]; return o; }, Object.assign({}, a));   // a spec with some of its parts changed
+  const alive = (from, k = 1) => ['breathe', {k, from}];
+  const film = (id, def) => clip(id, Object.assign({tags: ['film']}, def));
 
   // ================================================================ The Showoff
   // a strut toward the camera: seven quick steps, shoulders rolling, arms swinging, leaning back, head bobbing on each step;
   // it ends standing where the next move starts (the walk's own distance taken off)
-  const STRUT = {T: 0.27, s: 5, n: 7, lift: 1.5};
-  const STRUT_END = walk(1e9, STRUT).y, STRUT_LEN = STRUT.T * STRUT.n;
-  move('showStrut', t => {
-    const w = walk(t, STRUT), fade = t < STRUT_LEN ? 1 : Math.max(0, 1 - (t - STRUT_LEN) / 0.3), sw = S(t / STRUT.T * PI) * fade, bob = Math.abs(S(t / STRUT.T * PI)) * fade;
-    return {y: w.y - STRUT_END, drop: w.drop + 0.25, Ff: w.Ff, Fu: w.Fu, Gf: w.Gf, Gu: w.Gu, Fo: 0.5, Go: 0.5, Fy: 0.15, Gy: 0.15,
-      ct: 0.2 * sw, ht: -0.1 * sw, cs: 0.04 * sw, sx: -0.45 * sw, cb: -0.07, nb: -0.04 + 0.07 * bob, nt: -0.14 * sw, ns: 0.05 * sw,
-      lo: 10.6, lf: -0.4 - 3.4 * sw, lu: 15 + 0.7 * bob, ro: 10.6, rf: -0.4 + 3.4 * sw, ru: 15 + 0.7 * bob, lpf: -1, rpf: -1, lfc: 0.3, rfc: 0.3, lth: 0.1, rth: 0.1, glow: 0.22};
-  });
+  const STRUT = {T: 0.27, s: 5, n: 7, lift: 1.7, swagger: 1.5, drop: 0.6}, STRUT_END = gait(1e9, STRUT).y;
+  film('showStrut', {name: 'Showoff: strut', len: 2.2, base: ['stand', {both: {at: [12.4, 0.8, 15.8], elbow: [0.7, -1, 0], hand: 'fist'}, torso: {bend: -7, puff: 0.4}, head: {nod: -4}, feet: {at: [0.3, 0], turn: 2}, visor: 0.25}], follow: {head: 0.05, wrists: 0.06},
+    add: t => {
+      const w = gait(t, STRUT), sw = w.lead, bob = Math.abs(w.side), o = {}; for (const k of ['Ff', 'Fu', 'Fp', 'Gf', 'Gu', 'Gp', 'drop', 'sx', 'hs', 'ht', 'cs', 'ct', 'nt']) o[k] = w[k];
+      return Object.assign(o, {y: w.y - STRUT_END, nb: 0.07 * bob, ns: 0.05 * w.side, lf: -3.6 * sw, rf: 3.6 * sw, lu: 0.8 * Math.abs(sw), ru: 0.8 * Math.abs(sw), lcu: 0.1 * Math.max(0, w.side), rcu: 0.1 * Math.max(0, -w.side)});
+    }});
   // the spin and the poses: a crouch, a hop that spins it right round (feet off the floor), landing pointing straight down
   // the lens, then the right arm shoots up, index to the sky, the left fist on its hip, its hip popped: the hero pose, held
-  const POINT = W({cb: -0.08, ct: 0.26, cs: -0.05, nt: -0.22, ns: 0.1, nb: -0.04, drop: 0.55, Fo: 1.5, Go: 1.2, Gf: 1.1, Fy: 0.3, Gy: 0.2, glow: 0.4},
-    {ro: 6, rf: 14, ru: 27.5, rpo: 1, rpf: -0.2, rpu: -1, rix: 1, rfc: 0.35, rth: 0.1}, HIP('l'));
-  const HERO = W({sx: 1.1, hs: -0.06, ht: 0.06, cb: -0.18, cs: 0.05, ct: 0.05, nb: -0.34, nt: 0.1, ns: -0.14, drop: 0.45, Fo: 0.8, Go: 2.0, Gf: 1.3, Gy: 0.42, Fy: 0.1, glow: 0.5},
-    {ro: 16, rf: 2, ru: 31.5, rpo: 1, rpf: 0, rpu: -1, rix: 1, rfc: 0.4, rth: 0.1, rwb: -0.4}, HIP('l'));   // (the arm out past the big head, so it reads)
-  const TUCK = W({drop: 0.7, cb: 0.1, nb: 0.1}, both({o: 4.6, f: 8, u: 23.5, po: 1, pf: 0, pu: -1.2, fc: 0.5}));
-  move('showHero', t => {
-    let p = seq(t, [[0, {drop: 0.25}], [0.12, W(TUCK, {drop: 1.7, cb: 0.18}), 'out'], [0.3, TUCK], [0.58, POINT, 'back'], [1.05, POINT], [1.32, HERO, 'back']]);
-    if (t > 0.12 && t < 0.58) {        // the spin, in the air
-      const u = (t - 0.12) / 0.46;
-      p = plus(p, {yaw: -PI * 2 * EASE.io(u), z: 4.8 * S(PI * u), Fu: 1.4 * S(PI * u), Gu: 1.4 * S(PI * u)});
-    } else if (t >= 0.58) p = plus(p, {yaw: -PI * 2});
-    if (t > 0.58 && t < 1.05) p = plus(p, {drop: 0.5 * Math.exp(-(t - 0.58) * 9), rf: 0.5 * S((t - 0.58) * 14) * Math.exp(-(t - 0.58) * 6)});
-    if (t > 1.32) p = plus(p, plus(breathe(t), {ru: 0.3 * S(t * 1.9), nt: 0.05 * S(t * 0.6)}));
-    return p;
-  });
+  const POINT = {hips: {drop: 1.1, turn: 14, fwd: 0.6, bend: 3}, torso: {bend: 3, turn: 20, lean: -4, puff: 0.3}, head: {turn: -31, tilt: 6, nod: -3}, right: {at: [4.2, 10.8, 27.0], elbow: [0.8, 0, -1], turn: 20, hand: 'point'}, left: 'hip', leftFoot: {at: [1.6, -0.8], turn: 14}, rightFoot: {at: [1.3, 1.8], turn: 4}, visor: 0.45};
+  const HERO = {hips: {drop: 1.0, shift: 1.5, lean: 8, turn: 4, bend: -2}, torso: {bend: -10, lean: -4, turn: 6, puff: 0.9}, head: {nod: -15, turn: -8, tilt: -6}, right: {at: [14.0, 1.8, 33.6], elbow: [1, -0.1, -0.7], turn: 5, hand: 'point'}, left: 'hip', leftFoot: {at: [1.0, 0], turn: 8}, rightFoot: {at: [2.4, 1.4], turn: 24}, visor: 0.55};   // (the arm out past the big head, so it reads)
+  const TUCKED = {hips: {drop: 0.8}, torso: {bend: 7}, head: {nod: 5}, both: {at: [4.6, 8.6, 23.4], elbow: [1, -0.1, -1], hand: 'fist'}, feet: {at: [1.0, 0], turn: 8}};
+  film('showHero', {name: 'Showoff: spin and pose', len: 4, hits: [1.18], base: 'stand', follow: {head: 0.05, wrists: 0.05},
+    keys: [[0, {hips: {drop: 0.8}, torso: {bend: -5}, both: {at: [12.4, 0.8, 15.8], hand: 'fist'}}], [0.12, also(TUCKED, {hips: {drop: 2.2, bend: 6}, torso: {bend: 12, turn: 16}}), 'out'], [0.3, TUCKED, 'io'], [0.6, POINT, 'back'], [1.0, POINT], [1.18, also(POINT, {hips: {drop: 2.2, turn: -4, fwd: 0.2, bend: 8}, torso: {bend: 14, turn: -6, lean: 0}, head: {turn: 0, nod: 8, tilt: 0}, right: {at: [10.8, 5.8, 19.6], elbow: [0.7, -0.8, -0.3], hand: 'point'}}), 'io'], [1.34, also(HERO, {hips: {drop: 0.2, shift: 1.2, lean: 6, turn: 4, bend: -4}, torso: {bend: -15, lean: -4, turn: 6, puff: 1}}), 'out'], [1.6, HERO, 'io'], [4, HERO]],
+    jumps: [[0.12, 0.46, 4.8, {spin: -1, crouch: 0, land: 1.0, tuck: 0.25}]], layers: [alive(1.5), ['sway', {k: 0.4, from: 1.6}]],
+    add: t => ({rf: 0.5 * S((t - 0.6) * 14) * (t > 0.6 ? Math.exp(-(t - 0.6) * 6) : 0)})});
 
   LFCine.add({id: 'showoff', name: 'The Showoff', short: 'Showoff', rarity: 'common', unlock: {starter: true}, desc: 'Struts in. Spins. Points. Poses.',
     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.6 5.5 6 .7-4.5 4.1 1.3 5.9L12 16.1 6.6 19l1.3-5.9-4.5-4.1 6-.7z"/></svg>',
@@ -80,33 +70,25 @@
 
   // ================================================================ The Experiment Gone Right
   // shaking a flask in front of its visor, its other hand under it; holds it up to peek
-  const FLASK = {ro: 2.2, rf: 8.6, ru: 22.4, rpo: 1, rpf: -0.3, rpu: -0.6, rfc: 0.55, rth: 0.3, rwb: -0.15};
-  const CUP = {lo: 3.6, lf: 7.8, lu: 19.4, lpo: 1, lpf: -0.3, lpu: -0.4, lfc: -0.25, lwt: -0.9};
-  const CROUCH = {drop: 1.0, Fo: 1.5, Go: 1.5, Fy: 0.25, Gy: 0.25, cb: 0.12, nb: 0.28, nt: 0.1};
-  move('labShake', t => {
-    let p = seq(t, [[0, W(CROUCH, FLASK, CUP)], [0.9, W(CROUCH, FLASK, CUP)], [1.2, W(CROUCH, {nb: 0.02, ns: 0.22, nt: 0.05, ru: 27.2, rf: 9.2, ro: 1.6}, FLASK, {ru: 27.2, rf: 9.2, ro: 1.6}, HIP('l')), 'io']]);
-    const shake = t < 0.95 ? 1 : Math.max(0, 1 - (t - 0.95) / 0.15);
-    return plus(p, {ru: 1.3 * S(t * 31) * shake, ro: 0.6 * S(t * 31 + 1) * shake, lu: 0.4 * S(t * 31) * shake, ns: 0.1 * S(t * 2.2), drop: 0.15 * Math.abs(S(t * 15.5)) * shake, glow: 0.2 + 0.1 * S(t * 9)});
-  });
+  const SQUAT = {hips: {drop: 1.8, bend: 4}, torso: {bend: 8}, feet: {at: [1.6, 0], turn: 14}};
+  const FLASK = {at: [3.0, 8.8, 24.6], elbow: [1, -0.1, -0.6], palm: 'in', hand: 'grip'}, UNDER = {at: [2.4, 8.4, 19.4], elbow: [1, 0, -0.2], palm: 'up', hand: 'cup'};
+  const SHAKING = also(SQUAT, {head: {nod: 8, turn: 5}, right: FLASK, left: UNDER, visor: 0.25}), PEEK = also(SQUAT, {torso: {bend: 2}, head: {nod: -4, tilt: 13, turn: -6}, right: {at: [4.6, 10.0, 28.4], elbow: [0.9, 0, -1], palm: 'in', hand: 'grip'}, left: 'hip', visor: 0.35});
+  film('labShake', {name: 'Eureka: the flask', len: 1.5, base: 'stand', follow: {head: 0.07},
+    keys: [[0, SHAKING], [0.9, SHAKING], [1.2, PEEK, 'io'], [1.5, PEEK]],
+    add: t => { const k = t < 0.95 ? 1 : Math.max(0, 1 - (t - 0.95) / 0.15), w = S(t * 31); return {ru: 1.2 * w * k, ro: 0.5 * S(t * 31 + 1) * k, lu: 0.35 * w * k, rwb: 0.14 * S(t * 31 - 0.7) * k, cs: 0.02 * w * k, ns: 0.08 * S(t * 2.2), drop: 0.16 * Math.abs(S(t * 15.5)) * k, glow: 0.1 * S(t * 9)}; }});
   // tossed over its shoulder, hands dusted off; then it goes off behind: a jump of fright, a look back, and a leap for joy, arms
   // up in a V (the freeze comes at the top of it), landing in a proud stance, fists on its hips
-  const THROWN = W(CROUCH, {ct: -0.35, cb: -0.05, nb: 0.0, nt: 0.18, drop: 0.6}, {ro: 9, rf: -5, ru: 33, rpo: 1, rpf: 0, rpu: -1, rfc: -0.6, rth: 0.4}, HIP('l'));
-  const DUST = W({drop: 0.4, cb: 0.06, nb: 0.18, ns: 0.08, Fo: 1.2, Go: 1.2, Fy: 0.25, Gy: 0.25}, both({o: 1.6, f: 8.2, u: 19.5, po: 1, pf: -0.4, pu: -0.6, fc: -0.5, wt: -0.4}));
-  const FRIGHT = W({drop: 0.9, cb: -0.1, nb: 0.2, glow: 0.95, Fo: 1.6, Go: 1.6, Fy: 0.3, Gy: 0.3}, both({o: 15, f: 3, u: 26, po: 1, pf: -0.2, pu: -0.4, fc: -0.75, th: 0.6, wt: -0.9}));
-  const LOOKBACK = W(FRIGHT, {nt: 0.95, ct: 0.3, nb: 0.05, glow: 0.6, drop: 1.4});
-  const LOAD = W({drop: 2.4, hb: 0.25, cb: 0.25, nb: 0.25, Fo: 1.5, Go: 1.5, Fy: 0.3, Gy: 0.3, glow: 0.5}, both({o: 11, f: -4, u: 12.5, po: 0.5, pf: -1, pu: 0, fc: 0.5}));
-  const VEE = W({drop: 0.2, cb: -0.2, nb: -0.32, glow: 1.0, Fo: 1.0, Go: 1.0, Fy: 0.2, Gy: 0.2}, both({o: 14, f: 1.5, u: 34, po: 1, pf: 0, pu: -0.6, fc: 0.55, th: 0.15}));
-  const PROUD = W({drop: 0.35, cb: -0.12, nb: -0.1, Fo: 1.8, Go: 1.8, Fy: 0.35, Gy: 0.35, glow: 0.45}, HIP('b'));
+  const THROWN = also(SQUAT, {hips: {drop: 1.0, turn: -12, lean: -4}, torso: {bend: -5, turn: -22, lean: -5}, head: {turn: 20, nod: -2}, right: {at: [12.6, -1.6, 34.0], elbow: [1, -0.2, -0.6], palm: 'back', hand: 'open'}, left: 'hip', visor: 0.35});
+  const DUSTING = also(SQUAT, {hips: {drop: 0.9, bend: 0}, torso: {bend: 6}, head: {nod: 10, tilt: 5}, both: {at: [2.6, 10.4, 21.4], elbow: [1, 0, -0.4], palm: 'in', knuckles: [0, 0.8, 0.5], reach: 8, hand: 'flat'}, visor: 0.25});
+  const FRIGHT = also(SQUAT, {hips: {drop: 1.2, bend: 0}, torso: {bend: -9}, head: {nod: 8}, both: {at: [15.8, 3.4, 26.6], elbow: [0.5, -0.5, -1], palm: 'fwd', shrug: 10, hand: 'spread'}, feet: {at: [1.8, 0], turn: 16}, visor: 0.95});
+  const LOOKBACK = also(FRIGHT, {hips: {drop: 1.8, turn: 12}, torso: {bend: -2, turn: 24}, head: {nod: -2, turn: 55}, visor: 0.65}), GATHERED = also(SQUAT, {hips: {drop: 3.6, bend: 16}, torso: {bend: 16}, head: {nod: 2}, both: {at: [11.6, -4.6, 17.8], elbow: [0.5, -1, 0], hand: 'fist'}, visor: 0.5});
+  const VEE = {hips: {drop: 0.2, bend: -2}, torso: {bend: -12, puff: 0.8}, head: {nod: -14}, both: 'vee', feet: {at: [1.2, 0], turn: 12}, visor: 1}, PROUD = {hips: {drop: 0.8}, torso: {bend: -8, puff: 0.9}, head: {nod: -7}, both: 'hip', feet: {at: [2.0, 0], turn: 14}, visor: 0.5};
   const ERUPT = 0.62;                  // (the eruption: 0.62 s into labToss)
-  move('labToss', t => {
-    let p = seq(t, [[0, W(CROUCH, FLASK, HIP('l'))], [0.1, W(CROUCH, {ct: 0.12}, FLASK, {ru: 21, rf: 6}, HIP('l')), 'io'], [0.22, THROWN, 'out'], [0.34, THROWN], [0.5, DUST, 'io'],
-      [ERUPT, DUST], [ERUPT + 0.12, FRIGHT, 'out'], [1.0, FRIGHT], [1.18, LOOKBACK, 'io'], [1.3, LOOKBACK], [1.45, LOAD, 'io'], [1.75, VEE, 'out'], [1.95, VEE], [2.2, W(VEE, {drop: 1.5}), 'in'], [2.55, PROUD, 'back']]);
-    if (t > 0.5 && t < ERUPT) p = plus(p, {lo: 1.2 * S(t * 40), ro: -1.2 * S(t * 40)});   // dusting its hands off
-    if (t > ERUPT && t < ERUPT + 0.3) { const u = (t - ERUPT) / 0.3; p = plus(p, {z: 2.4 * S(PI * u), Fu: 0.8 * S(PI * u), Gu: 0.8 * S(PI * u)}); }
-    if (t > 1.45 && t < 2.2) { const u = (t - 1.45) / 0.75; p = plus(p, {z: 8.5 * S(PI * u), Fu: 2.2 * S(PI * u), Gu: 2.2 * S(PI * u)}); }
-    if (t > 2.55) p = plus(p, plus(breathe(t), {nb: 0.04 * S(t * 3.2), glow: 0.1 * S(t * 2)}));
-    return p;
-  });
+  film('labToss', {name: 'Eureka: the toss', len: 4, base: 'stand', follow: {head: 0.05},
+    keys: [[0, PEEK], [0.1, also(PEEK, {torso: {turn: 8, bend: 8}, right: {at: [5.0, 9.4, 22], elbow: [0.9, -0.2, -0.8], hand: 'grip'}}), 'io'], [0.24, THROWN, 'out'], [0.36, THROWN], [0.5, DUSTING, 'io'], [ERUPT, DUSTING], [ERUPT + 0.12, FRIGHT, 'out'], [0.98, FRIGHT], [1.16, LOOKBACK, 'io'], [1.28, LOOKBACK], [1.47, GATHERED, 'io'],
+      [1.72, VEE, 'out'], [2.0, VEE], [2.2, also(VEE, {hips: {drop: 1.2, bend: 4}, torso: {bend: 4}, both: {at: [15.8, 3.4, 27], elbow: [0.7, -0.2, -1], hand: 'fist'}}), 'io'], [2.55, PROUD, 'io'], [4, PROUD]],
+    jumps: [[ERUPT, 0.3, 2.4, {crouch: 0, land: 1.0, tuck: 0.2}], [1.5, 0.7, 8.5, {crouch: 0, land: 2.2, tuck: 0.3}]], layers: [alive(2.6)],
+    add: t => ({lu: t > 0.5 && t < ERUPT ? 1.1 * S(t * 40) : 0, ru: t > 0.5 && t < ERUPT ? -1.1 * S(t * 40) : 0, nb: 0.04 * S(t * 3.2) * sstep(2.6, 3, t), glow: 0.1 * S(t * 2) * sstep(2.6, 3, t)})});
 
   LFCine.add({id: 'eureka', name: 'Experiment Gone Right', short: 'Eureka', rarity: 'rare', unlock: {level: 3}, desc: 'A flask, a toss, a towering eruption.',
     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6.2l-5.6 9.4A1.7 1.7 0 0 0 5.9 21h12.2a1.7 1.7 0 0 0 1.5-2.4L14 9.2V3"/><path d="M7.2 15.5h9.6"/></svg>',
@@ -141,34 +123,30 @@
 
   // ================================================================ The Punk
   const B = 60 / 150;                  // a beat at 150 bpm
-  const NECK = {lo: 15.5, lf: 6.5, lu: 21.5, lpo: 0.6, lpf: -0.6, lpu: -0.6, lfc: 0.5, lwt: -0.6, lwb: 0.3};
-  const STANCE = {Fo: 2.3, Go: 2.3, Fy: 0.35, Gy: 0.35, ct: 0.16};
+  const FRETS = {at: [12.8, 5.2, 23.0], elbow: [0.7, -0.6, -1], palm: 'up', knuckles: [0.2, 0.6, 0.6], hand: 'grip'}, STRUM = {at: [4.4, 7.4, 20.2], elbow: [1, -0.3, 0.2], palm: 'back', knuckles: [-1, 0.1, -0.5], hand: {fc: 0.2, ix: 0.3, th: 0.3}};
+  const STANCE = {hips: {drop: 2.2, bend: 2}, torso: {turn: 9, bend: 5}, left: FRETS, right: STRUM, feet: {at: [2.8, 0], turn: 18}, visor: 0.3};
   // air guitar: a wide stance, the left hand on the neck, the right strumming eighths, headbanging on every beat, knees pumping
-  move('punkRiff', t => {
-    const u = (t % B) / B, bang = Math.exp(-u * 6), e = (t % (B / 2)) / (B / 2), strum = 1 - EASE.out(e);
-    return W(STANCE, NECK, {drop: 1.25 + 0.55 * bang, cb: 0.12 + 0.12 * bang, nb: 0.1 + 0.36 * bang, hb: 0.05 * bang, ns: 0.06 * S(t * PI / B), glow: 0.25 + 0.4 * bang,
-      ro: 2.6, rf: 7.6, ru: 15.8 + 3.2 * strum, rpo: 1, rpf: -0.3, rpu: -0.5, rfc: 0.45, rth: 0.4, lu: NECK.lu + 0.6 * bang});
-  });
+  film('punkRiff', {name: 'Punk: riff', loop: true, len: B * 8, base: 'stand', follow: {head: 0.04, wrists: 0.03}, keys: [[0, STANCE], [B * 8, STANCE]],
+    add: t => {
+      const n = t / B, bang = beat(n % 1), down = Math.cos(n * PI * 4), side = S(n * PI);   // (down: its strumming hand, twice a beat)
+      return {drop: 0.8 * bang, cb: 0.16 * bang, nb: 0.1 + 0.3 * bang - 0.12 * (1 - bang), hb: 0.05 * bang, sx: 0.7 * side, hs: 0.05 * side, cs: -0.06 * side, ns: 0.06 * side, glow: 0.45 * bang, ru: 2.2 * down, ro: 0.8 * down, rwb: 0.25 * S(n * PI * 4), lu: 0.6 * bang, lo: 0.7 * S(n * PI * 0.5), Gp: 0.22 * Math.max(0, side), Fp: 0.22 * Math.max(0, -side)};
+    }});
   // the windmill: the strumming arm thrown round in big circles, head back on each downstroke
-  move('punkMill', t => {
-    const th = -PI / 2 - PI * 2 * t / (B * 2) * 2, k = cl(t / 0.12), bang = Math.exp(-((t % B) / B) * 6);
-    return W(STANCE, NECK, {drop: 1.3 + 0.4 * bang, cb: 0.04, nb: -0.2 + 0.25 * bang, ct: 0.22, glow: 0.4 + 0.5 * bang,
-      ro: lerp(2.6, 11.5, k), rf: lerp(7.6, 4 + 9 * C(th), k), ru: lerp(18, 24 + 11 * S(th), k), rpo: 1, rpf: 0, rpu: -0.5, rfc: 0.5});
-  });
-  const lerp = (a, b, k) => a + (b - a) * k;
+  film('punkMill', {name: 'Punk: windmill', loop: true, len: B * 2, base: 'stand', follow: {head: 0.05}, keys: [[0, also(STANCE, {torso: {turn: 12, bend: -2}, head: {nod: -10}, right: {at: [4.4, 8.4, 19.6], elbow: [0.5, -1, -0.3], turn: -10, hand: 'fist'}})], [B * 2, also(STANCE, {torso: {turn: 12, bend: -2}, head: {nod: -10}, right: {at: [4.4, 8.4, 19.6], elbow: [0.5, -1, -0.3], turn: -10, hand: 'fist'}})]],
+    add: (u, o, t) => {
+      const th = -PI / 2 - PI * 2 * t / (B * 2) * 2, k = sstep(0, 0.14, t), bang = beat((t / B) % 1);   // right round, in front of it and out past its helmet
+      return {ro: (13.0 + 0.8 * S(th) - 4.4) * k, rf: (1.6 + 5.0 * C(th) - 8.4) * k, ru: (25.4 + 6.6 * S(th) - 19.6) * k, rpo: 0.2 * k, cs: -0.07 * C(th) * k, ct: 0.1 * C(th) * k, drop: 0.6 * bang, nb: 0.26 * bang, glow: 0.2 + 0.5 * bang};
+    }});
   // the jump and the landing: a crouch, up with the fist raised and the knees tucked, down hard into a deep, wide power stance,
   // fist high, the other arm pointing at the floor, head down; then it snaps up (the freeze lands there), nodding on the beat
-  const POWER = W({drop: 2.7, Fo: 3.1, Go: 3.1, Fy: 0.5, Gy: 0.5, hb: 0.12, cb: 0.1, nb: 0.42, ct: 0.1, glow: 0.3},
-    {ro: 15.5, rf: 2.5, ru: 31.5, rpo: 1, rpf: 0, rpu: -1, rfc: 0.65, rth: 0.1, lo: 15, lf: 4, lu: 10, lpo: 1, lpf: -0.2, lpu: 0.5, lix: 1, lfc: 0.35});
-  const SNAP = W(POWER, {nb: -0.24, nt: -0.12, ns: 0.14, cb: -0.04, glow: 1.0});
-  move('punkLand', t => {
-    let p = seq(t, [[0, W(STANCE, NECK, {drop: 1.4})], [0.12, W(STANCE, {drop: 2.4, cb: 0.25, nb: 0.3}, both({o: 10, f: 3, u: 14, po: 1, pf: -0.5, pu: 0, fc: 0.5})), 'out'],
-      [0.32, W({drop: 0.8, Fo: 1.6, Go: 1.6, cb: -0.1, nb: -0.15}, {ro: 12, rf: 2.5, ru: 33.5, rpo: 1, rpf: 0, rpu: -0.5, rfc: 0.65}, both({o: 12, f: 2, u: 18, po: 1, pf: -0.4, pu: 0, fc: 0.4}, 'l')), 'out'],
-      [0.44, W(POWER, {drop: 3.3}), 'in'], [0.52, POWER, 'out'], [0.62, POWER], [0.7, SNAP, 'snap']]);
-    if (t > 0.12 && t < 0.44) { const u = (t - 0.12) / 0.32; p = plus(p, {z: 6.5 * S(PI * u), Fu: 2.2 * S(PI * u), Gu: 2.2 * S(PI * u)}); }
-    if (t > 0.7) { const u = ((t - 0.7) % B) / B, nod = Math.exp(-u * 6); p = plus(p, {nb: 0.12 * nod, ru: 0.8 * nod, drop: 0.25 * nod, glow: 0.3 * nod - 0.3}); }
-    return p;
-  });
+  const POWER = {hips: {drop: 4.2, bend: 8, turn: 6}, torso: {bend: 9, turn: 4, puff: 0.6}, head: {nod: 20}, right: {at: [14.2, 2.0, 33.2], elbow: [1, -0.1, -0.6], turn: 5, hand: 'tight'}, left: {at: [14.2, 4.0, 17.8], elbow: [1, -0.6, 0.2], turn: 20, hand: 'point'}, feet: {at: [3.4, 0], turn: 26}, visor: 0.3};
+  const SNAP = also(POWER, {torso: {bend: -5, turn: 4, puff: 1}, head: {nod: -13, turn: -7, tilt: 8}, visor: 0.95});
+  film('punkLand', {name: 'Punk: power stance', len: 4, hits: [0.46, 0.7], base: 'stand', follow: {head: 0.04},
+    keys: [[0, STANCE], [0.12, also(STANCE, {hips: {drop: 3.8, bend: 12}, torso: {bend: 16, turn: 0}, head: {nod: 8}, both: {at: [11.2, 1.6, 17.4], elbow: [0.6, -1, 0], hand: 'fist'}}), 'out'],
+      [0.3, {hips: {drop: 0.6}, torso: {bend: -7}, head: {nod: -9}, right: {at: [12.6, 2.4, 35], elbow: [1, 0, -0.5], hand: 'tight'}, left: {at: [13.4, 2, 21], elbow: [0.7, -0.6, -0.8], hand: 'fist'}, feet: {at: [2.4, 0], turn: 18}, visor: 0.5}, 'out'],
+      [0.46, also(POWER, {hips: {drop: 4.8, bend: 10}}), 'in'], [0.55, POWER, 'io'], [0.62, POWER], [0.72, SNAP, 'back'], [4, SNAP]],
+    jumps: [[0.12, 0.33, 6.5, {crouch: 0, land: 0.8, tuck: 0.35}]],
+    add: t => { if (t < 0.7) return {}; const k = sstep(0.95, 1.2, t), nod = beat(((t - 0.7) % B) / B) * k; return {nb: 0.12 * nod, ru: 0.8 * nod, drop: 0.3 * nod, cb: 0.03 * nod, glow: 0.3 * nod - 0.25 * k}; }});
 
   LFCine.add({id: 'punk', name: 'The Punk', short: 'Punk', rarity: 'epic', unlock: {level: 5, price: {coins: 1500}}, desc: 'Air guitar, hard cuts, a power stance.',
     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.2 2 4.5 13.6h6.6L10 22l9.5-12.4h-6.8z"/></svg>',
@@ -212,34 +190,22 @@
 
   // ================================================================ The Unbothered
   // weight on one leg, a fist on its hip, looking at its other glove's fingertips; blows on them, buffs them on its chest
-  const LEAN = {sx: -0.95, hs: 0.06, ht: 0.08, Fo: 1.3, Go: 0.7, Gy: 0.45, Gf: -0.3, Fy: 0.15, drop: 0.5};
-  const NAILS = {ro: 5, rf: 10.5, ru: 30, rpo: 1, rpf: -0.4, rpu: -1, rwb: 0.4, rwt: -1.7, rfc: 0.9, rth: 0.2};   // palm to its visor, fingers curled
-  const BUFF = {ro: -1.4, rf: 4.9, ru: 20.6, rpo: 1, rpf: -0.3, rpu: -0.6, rwb: 0.2, rfc: 0.85, rth: 0.2};
-  move('chillNails', t => {
-    const LOOK = {nb: 0.25, ns: -0.3, nt: 0.06};
-    let p = seq(t, [[0, W(LEAN, NAILS, HIP('l'), LOOK)], [0.9, W(LEAN, NAILS, HIP('l'), LOOK)],
-      [1.1, W(LEAN, NAILS, HIP('l'), {rf: 9, ru: 28, nb: 0.1, ns: -0.12}), 'io'], [1.3, W(LEAN, BUFF, HIP('l'), {nb: 0.3, ns: -0.05}), 'io'],
-      [1.85, W(LEAN, BUFF, HIP('l'), {nb: 0.3, ns: -0.05})], [2.05, W(LEAN, NAILS, HIP('l'), LOOK), 'io']]);
-    if (t > 1.3 && t < 1.85) p = plus(p, {ro: 1.3 * S(t * 16), ru: 0.5 * S(t * 32)});
-    return plus(p, plus(breathe(t, 0.8), {rwt: 0.2 * S(t * 1.4), rfc: 0.05 * S(t * 2.3)}));
-  });
+  const LEAN = {hips: {drop: 0.9, shift: -1.7, lean: -8, turn: 5}, torso: {lean: 6, bend: -2, turn: 4}, left: 'hip', leftFoot: {at: [1.6, 0.4], turn: 12}, rightFoot: {at: [0.4, -0.4], turn: 8}, visor: 0.16};
+  const NAILS = also(LEAN, {head: {nod: 8, tilt: -10, turn: -16}, right: {at: [7.6, 9.4, 27.0], elbow: [0.7, -0.2, -1], palm: 'back', knuckles: [-0.2, -0.1, 1], hand: {fc: 0.05, th: 0.2}}}), BLOW = also(LEAN, {torso: {lean: 3, bend: 5, turn: 2}, head: {nod: 4, tilt: -3, turn: -12}, right: {at: [5.4, 9.8, 27.2], elbow: [0.8, -0.2, -1], palm: 'back', knuckles: [-0.5, -0.1, 1], hand: {fc: 0.1, th: 0.2}}}), BUFF = also(LEAN, {head: {nod: 14, tilt: -4, turn: -8}, right: {at: [1.6, 7.4, 23.6], elbow: [1, 0, -0.5], palm: 'back', knuckles: [-1, 0, 0.2], hand: 'fist'}});
+  const SLACK = also(LEAN, {head: {tilt: 4}, right: {at: [11.6, 0.6, 15.2], hand: 'relaxed'}});
+  film('chillNails', {name: 'Unbothered: nails', len: 2.4, base: 'stand', follow: {head: 0.1}, layers: [['breathe', {k: 0.8}]],
+    keys: [[0, NAILS], [0.9, NAILS], [1.1, BLOW, 'io'], [1.2, BLOW], [1.36, BUFF, 'io'], [1.85, BUFF], [2.08, NAILS, 'io'], [2.4, NAILS]],
+    add: t => { const k = bump(t, 1.34, 0.56, 0.08); return {ro: 1.1 * S(t * 18) * k, ru: 0.3 * S(t * 36) * k, rws: 0.12 * S(t * 1.4), rfc: 0.12 * S(t * 2.3)}; }});
   // a stretch and a yawn (arms straight up, head back), and back to leaning
-  const STRETCH = W(LEAN, {cb: -0.16, nb: -0.38, drop: 0.15, sx: -0.4}, both({o: 12.5, f: 0.5, u: 34, po: 1, pf: 0, pu: -1, fc: 0.6, wb: -0.3}));
-  move('chillYawn', t => {
-    let p = seq(t, [[0, W(LEAN, NAILS, HIP('l'))], [0.45, STRETCH, 'io'], [0.75, STRETCH], [1.0, W(LEAN, HIP('l'), {ro: 10.8, rf: 0.2, ru: 15.2, rfc: -0.2}), 'io']]);
-    if (t > 0.45 && t < 0.75) p = plus(p, {lu: 0.5 * S(t * 60), ru: -0.5 * S(t * 60), nb: -0.05 * S(t * 9)});
-    return plus(p, breathe(t, 0.6));
-  });
+  const STRETCH = also(LEAN, {hips: {drop: 0.3, shift: -0.6, lean: -3, turn: 0}, torso: {bend: -12, lean: 4, puff: 0.8}, head: {nod: -17, tilt: 4}, left: {at: [13.0, 1.4, 34.2], elbow: [1, -0.1, -0.5], turn: 20, hand: 'fist'}, right: {at: [12.8, 0.8, 34.8], elbow: [1, -0.1, -0.5], turn: 20, hand: 'fist'}});
+  film('chillYawn', {name: 'Unbothered: yawn', len: 1.4, base: 'stand', follow: {head: 0.08, wrists: 0.08}, layers: [['breathe', {k: 0.6}]],
+    keys: [[0, NAILS], [0.45, STRETCH, 'io'], [0.75, STRETCH], [1.0, SLACK, 'io'], [1.4, SLACK]],
+    add: t => { const k = sstep(0.4, 0.5, t) * (1 - sstep(0.7, 0.8, t)); return {lu: 0.3 * S(t * 60) * k, ru: -0.3 * S(t * 60) * k, nb: -0.05 * Math.abs(S(t * 9)) * k}; }});
   // a lazy thumbs up at the camera (the freeze lands on it), held, lowered; then a lazy wave, and glances back at the fire
-  const THUMB = W(LEAN, {ro: 12, rf: 8, ru: 27, rpo: 1, rpf: -0.3, rpu: -1, rfc: 0.95, rth: 1, rwt: -1.4, ns: 0.1, nt: -0.1, nb: 0.02, cb: -0.05}, HIP('l'));   // (the wrist turned so the thumb stands up)
-  const WAVE = W(LEAN, {ro: 12, rf: 3.5, ru: 27.5, rpo: 1, rpf: -0.2, rpu: -0.6, rfc: -0.6, rth: 0.5, ns: 0.12, nb: 0.04}, HIP('l'));
-  const SLACK = W(LEAN, HIP('l'), {ro: 10.8, rf: 0.2, ru: 15.2, rfc: -0.2, ns: 0.06});
-  move('chillThumb', t => {
-    let p = seq(t, [[0, W(LEAN, HIP('l'), {ro: 10.8, rf: 0.2, ru: 15.2})], [0.28, THUMB, 'back'], [0.9, THUMB], [1.25, SLACK, 'io'], [1.5, WAVE, 'io'], [2.4, WAVE], [2.7, SLACK, 'io']]);
-    if (t > 1.5 && t < 2.4) p = plus(p, {rwb: 0.5 * S((t - 1.5) * PI * 2 * 1.6), rws: 0.2 * S((t - 1.5) * PI * 2 * 1.6)});
-    if (t > 2.7) { const c = (t - 2.7) % 4.5, g = c > 2.5 && c < 3.6 ? S((c - 2.5) / 1.1 * PI) : 0; p = plus(p, {nt: 0.75 * g, ct: 0.15 * g}); }
-    return plus(p, breathe(t, 0.7));
-  });
+  const THUMB = also(LEAN, {torso: {lean: 5, bend: -4, turn: 10}, head: {tilt: 6, turn: -8, nod: -1}, right: {at: [10.4, 8.8, 25.6], elbow: [0.9, -0.4, -1], palm: 'in', hand: 'thumb'}}), HIYA = also(LEAN, {head: {tilt: 7, nod: 1}, right: {at: [14.0, 3.8, 29.6], elbow: [1, -0.3, -0.9], palm: 'fwd', hand: 'open'}});   // (palm in, so the thumb stands up)
+  film('chillThumb', {name: 'Unbothered: thumbs up', loop: {from: 2.7}, len: 7.2, base: 'stand', follow: {head: 0.08}, layers: [['breathe', {k: 0.7}]],
+    keys: [[0, SLACK], [0.28, THUMB, 'back'], [0.9, THUMB], [1.25, SLACK, 'io'], [1.5, HIYA, 'io'], [2.4, HIYA], [2.7, SLACK, 'io'], [7.2, SLACK]],
+    add: t => { const w = bump(t, 1.45, 1.1, 0.15), c = t - 2.7, g = c > 2.5 && c < 3.6 ? S((c - 2.5) / 1.1 * PI) : 0, v = S((t - 1.5) * PI * 2 * 1.6); return {ro: 1.4 * v * w, rws: -0.25 * v * w, rwb: 0.1 * v * w, nt: 0.75 * g, ct: 0.15 * g}; }});
 
   LFCine.add({id: 'chill', name: 'The Unbothered', short: 'Unbothered', rarity: 'common', unlock: {starter: true}, desc: 'The lab explodes. It checks its nails.',
     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h20"/><path d="M4 9v2.4a3.6 3.6 0 0 0 7.2 0V9M12.8 9v2.4a3.6 3.6 0 0 0 7.2 0V9"/></svg>',

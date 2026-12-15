@@ -119,7 +119,7 @@ async function open(query = '') {
   check('casting again cuts in: the new gesture at once, blended from the old (no jump)', c.a1.k === 'mirror' && c.a1.prev === 'wall' && c.jump < 1.5, c);
   check('...not queued: the old one is gone after it, and it ends back at rest', c.a2.k === 'mirror' && !c.a3.live && c.rest, c);
   // a hit during a gesture still jolts it and does what it did; a knockout overrides it
-  const h = await E(() => {
+  const h = await E(async () => {
     const H = LF.H, o = {}, flying = () => LF.G.shots.find(d => d.own === 'p' && !d.staged);
     const shot = (card, x) => {   // a star straight at their robot; as it nears, their robot casts card off to the side
       TT.free(); const hp = LF.G.b.hp, w0 = LF.robot('b').hit; let cast = false, during = null;
@@ -134,7 +134,10 @@ async function open(query = '') {
     o.hit = Object.assign(shot('wall', 330), { star: LF.CARDS.spear.lv[0], k: LF.STAND.k });
     LF.step(3); LF.G.b.hp = 1;
     o.ko = shot('mirror', 80); LF.step(0.3);
-    Object.assign(o.ko, { phase: LF.G.phase, winner: LF.G.winner, after: TT.look('b'), mine: TT.look('p') });
+    Object.assign(o.ko, { phase: LF.G.phase, winner: LF.G.winner });
+    LF.robotPose('b'); LF.robotPose('p');   // (the knockout's poses start from whatever each was doing, over their first moment of real time)
+    await new Promise(r => setTimeout(r, 400));
+    Object.assign(o.ko, { after: TT.look('b'), mine: TT.look('p') });
     return o;
   });
   check('it is only how it looks: a star on their robot still does double damage while it acts (and it still jolts)', h.hit.cast && h.hit.during.live && h.hit.lost === h.hit.star * h.hit.k && h.hit.jolt, h.hit);

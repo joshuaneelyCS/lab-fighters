@@ -15,7 +15,7 @@ Between the knockout and the victory / defeat screen, the winner's victory cinem
 | `css/present.css` | Every layer's look and the one-shot animations (slash, slam, words, rewards). |
 | `js/ui/match.js` | Decides who is shown on the versus screen (`players()`), then calls `LFPresent.versus`. Tap to skip. |
 | `js/ui/results.js` | Decides what the result screen shows (winner, rewards, unlocks), then calls `LFPresent.result` and adds the reward cues to its clock. |
-| `js/avatar.js` | The robot renderer. New here: the `beckon`, `kneel`, `slump` and `shrug` moves, plus a key light and dimming for the stage (`lit`, `key`, `keyDir` on a figure). |
+| `js/avatar.js` | The robot renderer, with a key light and dimming for the stage (`lit`, `key`, `keyDir` on a figure). What the robots do is in `js/moves.js`, on the rig: ANIMATION_GUIDE.md. |
 
 Nothing in the presentation changes a save. Matchmaking, the match and the rewards are settled before it runs, so skipping
 it never loses anything.
@@ -98,13 +98,13 @@ All of these are in `js/present.js`:
   - `az`: how far round to the robot's left, in radians. It is mirrored for the robot on the left.
   - `el`: up (negative looks up from below). `fov`: degrees. `roll`: tilt.
 - **A shot** is a list of keys `[[seconds, preset (or a camera object), ease]]`. The eases are `io`, `out`, `out5`, `in`, `snap`, `back` and `lin`. After the last key the camera creeps slowly inward (`creep`).
-- **`ENTRANCES`:** the move (any `LFAvatar` move), when it starts (`at`) and its shot. Add one, and it can be picked.
+- **`ENTRANCES`:** the move (any clip in the library, `js/moves.js`), when it starts (`at`) and its shot. Add one, and it can be picked.
 - **`VICTORIES`:** one per celebration. `freeze` is the second to freeze on; `shot` is the zoom in.
 - **`DEFEATS`:** the move, its shot, and `beats` (a sound cue and a shake at a moment, like the kneel's thud).
 - **Timing:** `VS` sets the versus timeline and `RS` the result's. Where each robot stands is `FR` in each scene: `[x, y, height of its frame]` as fractions of the screen.
 - **The seam:** `SEAM` sets where it meets the left and right edges, and how wide the divider is. Keep the clip-paths of `.half.top` and `.half.bot` in `css/present.css` in step with it.
 - **Rewards:** each reward's moment is set in `js/ui/results.js` with `sc.at(seconds, f)`, after the winner's freeze.
-- **The new moves** (`beckon`, `kneel`, `slump`, `shrug`) are in `js/avatar.js` next to the others.
+- **The moves** (`beckon`, `kneel`, `slump`, `shrug` and the rest) are clips in `js/moves.js`. ANIMATION_GUIDE.md is how to add one. A defeat's thuds and shakes are its clip's own events.
 
 ## 4. Art and sound that would lift it further
 
