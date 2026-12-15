@@ -20,7 +20,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const browser = await chromium.launch({ executablePath: EXE, headless: true });
+const browser = await chromium.launch({ executablePath: EXE, headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 
 // a profile that has finished training, on the Battle page (the hub)
 async function open(viewport, opts = {}) {

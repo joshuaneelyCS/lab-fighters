@@ -45,7 +45,7 @@
 //   (x, y, yaw, s, k, col, fin) and phones (the headphones on a bot: its x, y, z, yaw, s, at: its head joint's 4x4 (LFRig.matrixOf), col, k).
 import {
   WebGLRenderer, Scene, Camera, Object3D, Box3, Mesh, PlaneGeometry, MeshBasicMaterial, ShadowMaterial, CanvasTexture,
-  SpotLight, PointLight, HemisphereLight, PMREMGenerator, DataTexture, Texture, Vector2, NoColorSpace, Matrix4, Vector3, Vector4, RepeatWrapping, Quaternion, Color, SRGBColorSpace, LinearFilter,
+  SpotLight, PointLight, HemisphereLight, PMREMGenerator, DataTexture, Texture, Vector2, NoColorSpace, Matrix4, Vector3, Vector4, RepeatWrapping, Quaternion, Color, SRGBColorSpace, LinearFilter, LinearMipmapLinearFilter,
   ClampToEdgeWrapping, NeutralToneMapping, PCFShadowMap, DoubleSide, FrontSide, BackSide, BufferGeometry, BufferAttribute,
   MeshStandardMaterial, MeshPhysicalMaterial, CylinderGeometry, TorusGeometry, Group, BoxGeometry, SphereGeometry, ShaderChunk,
   ShaderMaterial, MeshDepthMaterial, ConeGeometry, Sprite, SpriteMaterial, CustomBlending, AddEquation, OneFactor, ZeroFactor, OneMinusSrcAlphaFactor, OrthographicCamera,
@@ -1013,45 +1013,51 @@ MADE.dais = {
 };
 // The robot: js/avatar.js's mesh (LFAvatar.load: its vertices packed as the home robot's are), moved by the one character rig
 // (js/rig.js: a pose's palette, LFAvatar.bones, read by its own GLSL, LFRig.SKIN, handed over by figure()) and drawn with its own
-// look (LFAvatar.FS: matcaps, so it looks as it does on the versus screen and at home, in each player's colours). It casts a
+// look (LFAvatar.FS and its painted skin's sheets, so it looks as it does on the versus screen and at home, in each player's colours). It casts a
 // shadow like everything else (its depth drawn through the same skinning). Its own axes: z up, facing -y, 50 tall; turned here to face
 // up the board at yaw 0, as every model does.
-const BOT_VS = skin => /* glsl */`
-attribute vec3 aN; attribute vec2 aM; attribute float aO; attribute vec2 aU;
-varying vec3 vN; varying vec2 vM; varying float vO; varying vec2 vU;
+const BOT_VS = (skin, head, bone) => /* glsl */`
+attribute vec3 aN; attribute vec2 aU; attribute vec2 aT; attribute vec3 aG;
+varying vec3 vN; varying vec3 vG; varying vec2 vT; varying vec2 vU; varying vec3 vP; varying vec4 vH;
 ${skin}
 void main() {
   vec3 p = position, n = aN;
   lfSkin(p, n);
-  vM = aM; vO = aO; vU = aU * 1.27;
-  vN = normalize(normalMatrix * n);
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+  vT = aT; vU = aU * 1.27;
+  vN = normalize(normalMatrix * n); vG = normalMatrix * lfAlong(aG);
+  vec4 e = modelViewMatrix * vec4(p, 1.0);
+  vP = e.xyz; vH = vec4((modelViewMatrix * vec4(lfCarry(${bone}, vec3(${head.c.map(x => x.toFixed(4)).join(', ')})), 1.0)).xyz, ${head.r.toFixed(3)} * length(modelViewMatrix[0].xyz));
+  gl_Position = projectionMatrix * e;
 }`;
 const BOT_AXES = new Matrix4().set(-1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1);   // its x (its own left) to the scene's -x, its z up to y, its front (-y) up the board (-z)
 let FIG = null;
-function figure(F) {                 // F: {buf, off, verts, tris, q: {c, h}, skin: LFRig.SKIN, rest: a palette at rest, mc: an image, fs, head: {c, r}}: the robot's mesh as js/avatar.js unpacks it
+function figure(F) {                 // F: {buf, off, verts, tris, q: {c, h}, skin: LFRig.SKIN, rest: a palette at rest, pics: LFAvatar.sheets', fs, head: {c, r}, headBone}: the robot's mesh as js/avatar.js unpacks it
   if (FIG) return true;
   const n = F.verts, B = F.buf, o = F.off, q = F.q, P16 = new Int16Array(B, o.pos, n * 3), pos = new Float32Array(n * 3);
   for (let i = 0; i < n * 3; i++) pos[i] = q.c[i % 3] + Math.max(-1, P16[i] / 32767) * q.h[i % 3];
   const g = new BufferGeometry();
   g.setAttribute('position', new BufferAttribute(pos, 3));
   g.setAttribute('aN', new BufferAttribute(new Int8Array(B, o.nrm, n * 3), 3, true));
-  g.setAttribute('aM', new BufferAttribute(new Uint8Array(B, o.mat, n * 2), 2, true));
-  g.setAttribute('aO', new BufferAttribute(new Uint8Array(B, o.ao, n), 1, true));
+  g.setAttribute('aT', new BufferAttribute(new Uint16Array(B, o.at, n * 2), 2, true));
+  g.setAttribute('aG', new BufferAttribute(new Int8Array(B, o.tan, n * 3), 3, true));
   g.setAttribute('aB', new BufferAttribute(new Uint8Array(B, o.bone, n * 4), 4, false));
   g.setAttribute('aW', new BufferAttribute(new Uint8Array(B, o.w, n * 4), 4, true));
   g.setAttribute('aU', new BufferAttribute(new Int8Array(B, o.uv, n * 2), 2, true));
   g.setIndex(new BufferAttribute(new Uint16Array(B, o.idx, F.tris * 3), 1));
   g.computeBoundingSphere();
-  const mc = new Texture(F.mc); mc.flipY = false; mc.colorSpace = NoColorSpace; mc.minFilter = mc.magFilter = LinearFilter; mc.generateMipmaps = false; mc.needsUpdate = true;
-  FIG = { g, mc, fs: F.fs, skin: F.skin, rest: F.rest, vs: BOT_VS(F.skin), head: F.head || null };   // head: {c, r} its head, a ball (for the DJ's headphones)
+  const tex = {};
+  for (const k of ['col', 'nrm', 'orm', 'env']) {
+    const t = tex[k] = new Texture(F.pics[k]); t.flipY = false; t.colorSpace = NoColorSpace; t.magFilter = LinearFilter; t.minFilter = k === 'env' ? LinearFilter : LinearMipmapLinearFilter; t.generateMipmaps = k !== 'env'; t.needsUpdate = true;
+  }
+  const inside = s => s.replace(/\bvarying /g, 'centroid varying ');   // (its edges smoothed from samples inside each surface: js/avatar.js, context)
+  FIG = { g, tex, fs: inside(F.fs), skin: F.skin, rest: F.rest, vs: inside(BOT_VS(F.skin, F.head, F.headBone)), head: F.head || null };   // head: {c, r} its head, a ball (for the DJ's headphones)
   MADE.bot = BOT;
   if (ready) warmOne('bot');
   return true;
 }
 const BOT = {
   make() {
-    const U = { uB: { value: new Float32Array(FIG.rest) }, uMc: { value: FIG.mc }, uGlow: { value: 0.1 }, uTint: { value: new Vector3() }, uTa: { value: 0 },
+    const U = { uB: { value: new Float32Array(FIG.rest) }, uCol: { value: FIG.tex.col }, uNrm: { value: FIG.tex.nrm }, uOrm: { value: FIG.tex.orm }, uEnv: { value: FIG.tex.env }, uSoft: { value: 0.2 }, uLit: { value: 1 }, uKey: { value: new Vector3() }, uKeyD: { value: new Vector3(0, 0, 1) }, uGlow: { value: 0.1 }, uTint: { value: new Vector3() }, uTa: { value: 0 },
       uRim: { value: new Vector3() }, uFlash: { value: 0 }, uSuit: { value: new Vector3(1, 1, 1) }, uSa: { value: 0 }, uFin: { value: 0 } };
     const mesh = new Mesh(FIG.g, new ShaderMaterial({ uniforms: U, vertexShader: FIG.vs, fragmentShader: FIG.fs }));
     mesh.matrixAutoUpdate = false; mesh.matrix.copy(BOT_AXES);
