@@ -1,4 +1,4 @@
-// Headless checks for the Water Bearer: the W, walking where it is sent, puddles, climbing walls, neutralizing the other side's acid,
+// Headless checks for the Water Bearer: the W, walking where it is sent, puddles, climbing walls, walking round crawlers and through acid,
 // the star trade, a star cutting through crawlers, the laser, the bot, saves and the Lab, and a live duel between two headless phones.
 // Chrome headless shell, real touch events, no windows.
 // Usage: node tests/water-bearer.test.mjs [path/to/index.html] [screenshotDir]   (ONLY=2,3 runs just those sections; PLAYWRIGHT_CORE=… points at playwright-core)
@@ -198,7 +198,7 @@ if (want(2)) {
   await t.context.close();
 }
 
-// ---------- 3. crawlers it walks round, acid pools it washes away ----------
+// ---------- 3. crawlers it walks round, acid it walks through ----------
 if (want(3)) {
   const t = await arena(OWNED());
   await fresh(t);
@@ -237,28 +237,20 @@ if (want(3)) {
   });
   check('its puddles do a crawler no harm: it walks straight through them', pud.c === 'crawl' && pud.y >= 0.75 && pud.x === 100 && pud.wet && pud.n === 0, pud);
   await fresh(t);
-  const own = await E(t.page, () => {
-    const G = LF.G; LF.bear('p', 200, LF.H * 0.6); LF.send('p', 0, 1); LF.step(2.5);
-    G.acids.push({ id: 900, own: 'p', x: 200, y: LF.H * 0.7, sx: 200, sy: LF.H * 0.7, t: 0, fly: 0, zone: 7, r: 40, landed: true, crawl: true });
-    LF.step(0.5);
-    return { acids: G.acids.length, n: G.log.filter(e => e.type === 'neutralize').length };
+  const pool = await E(t.page, () => {   // each side's acid, in its way and then on its trail
+    return ['b', 'p'].map(own => {
+      LF.reset(7); const G = LF.G; G.wait = 0; G.phase = 'play'; G.gate = 0; LF.step(0.1);
+      const y = LF.H * 0.6, add = (id, y, r) => G.acids.push({ id, own, x: 200, y, sx: 200, sy: y, t: 0, fly: 0, zone: 7, r, landed: true, crawl: true });
+      LF.bear('p', 200, LF.H * 0.82); LF.send('p', 0, -1); const b = G.bears[0]; add(901, y, 40);
+      let t = 0, inIt = false; while (b.y > y - 60 && t < 6) { LF.step(1 / 30); t += 1 / 30; inIt = inIt || Math.hypot(b.x - 200, b.y - y) < 20; }
+      add(902, LF.H * 0.75, 30); LF.step(0.3);
+      const n = G.b.walls.length + G.p.walls.length; LF.cast('p', 'wall', 200, y); LF.step(0.1);
+      return { own, inIt, bear: b.st, x: b.x, left: G.acids.map(a => a.id), hp: b.hp === b.max, wall: G.b.walls.length + G.p.walls.length - n, neutral: G.log.filter(e => e.type === 'neutralize').length };
+    });
   });
-  check('your own acid is left alone', own.acids === 1 && own.n === 0, own);
-  await fresh(t);
-  const pool = await E(t.page, () => {
-    const G = LF.G, y = LF.H * 0.6;
-    G.acids.push({ id: 901, own: 'b', x: 200, y, sx: 200, sy: y, t: 0, fly: 0, zone: 7, r: 40, landed: true, crawl: true });
-    LF.bear('p', 200, LF.H * 0.82); LF.send('p', 0, -1); let t = 0;
-    while (G.acids.length && t < 6) { LF.step(1 / 30); t += 1 / 30; }
-    const first = G.log.filter(e => e.type === 'neutralize');
-    G.acids.push({ id: 902, own: 'b', x: 200, y: LF.H * 0.75, sx: 200, sy: LF.H * 0.75, t: 0, fly: 0, zone: 7, r: 30, landed: true, crawl: true });   // a new pool on its trail
-    LF.step(0.1);
-    const all = G.log.filter(e => e.type === 'neutralize');
-    return { first: first.map(e => [e.what, e.by]), all: all.map(e => [e.what, e.by]), acids: G.acids.length, t: +t.toFixed(2) };
-  });
-  check('a bear walking into their acid pool neutralizes it (walls can go there again)', pool.first.length === 1 && pool.first[0][0] === 'acid' && pool.first[0][1] !== 'puddle', pool);
-  check('...and its puddles neutralize a pool that lands on the trail', pool.all.length === 2 && pool.all[1].join() === 'acid,puddle' && pool.acids === 0, pool);
-  check('no errors (neutralizing)', t.errors.length === 0, t.errors.join(' | '));
+  check('it walks straight through acid, either side\'s, unharmed, and the acid stays', pool.every(q => q.inIt && q.bear === 'walk' && q.x === 200 && q.hp && q.left.includes(901) && !q.neutral), pool);
+  check('...its puddles leave acid alone too, and still no wall can stand in it', pool.every(q => q.left.includes(902) && q.wall === 0), pool);
+  check('no errors (crawlers and acid)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
 
@@ -377,7 +369,7 @@ if (want(5)) {
   await u.context.close();
 }
 
-// ---------- 6. the bot sends water at your acid ----------
+// ---------- 6. the bot wastes no water on your acid ----------
 if (want(6)) {
   const t = await arena(OWNED());
   const runs = [];
@@ -387,7 +379,7 @@ if (want(6)) {
       LF.crawl('p', 200, LF.H * 0.86);
       let t = 0; const c = LF.G.crawlers[0];
       while (t < 7 && c.st !== 'gone') { LF.step(1 / 30); t += 1 / 30; }
-      const L = LF.G.log; return { bear: L.filter(e => e.type === 'botcast' && e.kind === 'bear' && e.for !== 'acid').length, hunt: L.filter(e => e.type === 'botcast' && e.kind === 'hunt').length };
+      const L = LF.G.log; return { bear: L.filter(e => e.type === 'botcast' && e.kind === 'bear').length, hunt: L.filter(e => e.type === 'botcast' && e.kind === 'hunt').length };
     }, s));
   }
   check('the bot never sends a bear at your crawler (it would only walk round it): it hunts it with stars', runs.every(r => !r.bear) && runs.filter(r => r.hunt).length >= 3, runs.map(r => r.bear ? 'B' : r.hunt ? 'S' : '-').join(''));
@@ -398,10 +390,10 @@ if (want(6)) {
       const y = LF.H * 0.32; LF.G.acids.push({ id: 950, own: 'p', x: 150, y, sx: 150, sy: y, t: 0, fly: 0, zone: 7, r: 50, landed: true, crawl: true });
       LF.step(4);
       const L = LF.G.log;
-      return { bear: L.filter(e => e.type === 'botcast' && e.kind === 'bear' && e.for === 'acid').length, nz: L.filter(e => e.type === 'neutralize' && e.what === 'acid').length };
+      return L.filter(e => e.type === 'bear' && e.own === 'b').length;
     }, s));
   }
-  check('the bot puts water on your acid where its walls go (and it fizzes away)', acid.filter(r => r.bear).length >= 3 && acid.filter(r => r.bear).every(r => r.nz === 1), acid.map(r => r.bear + ':' + r.nz).join(' '));
+  check('the bot doesn\'t send water at your acid either', acid.every(n => !n), acid);
   const easy = await E(t.page, () => { LF.reset(2); LF.manual(true); LF.bot(true); LF.G.bot.sk = LFBotSkill.training(1); LF.G.wait = 0; LF.G.phase = 'play'; LF.crawl('p', 200, LF.H * 0.86); LF.step(6); return LF.G.log.filter(e => e.type === 'bear').length; });
   check('the gentlest bot (training game 1) never uses it', easy === 0, easy);
   const none = await E(t.page, () => { LF.reset(2); LF.G.bot.sk = null; LF.manual(true); LF.bot(true); LF.G.bot.deck.bear = false; LF.G.wait = 0; LF.G.phase = 'play'; LF.crawl('p', 200, LF.H * 0.86); LF.step(6); return LF.G.log.filter(e => e.type === 'bear').length; });
@@ -424,7 +416,7 @@ if (want(7)) {
   const bp = await E(t.page, () => ({ title: document.querySelector('#dpWrap h2,#dpWrap .dp-name,#dpName')?.textContent, rows: [...document.querySelectorAll('#dpFoot .dp-need li')].map(l => [l.dataset.m, l.querySelector('b').textContent, l.querySelector('small').textContent]), btn: document.getElementById('dpMake')?.textContent, dis: document.getElementById('dpMake')?.disabled,
     stats: [...document.querySelectorAll('.sg div')].map(d => d.innerText.replace(/\s+/g, ' ')), text: document.getElementById('dpWrap').innerText }));
   check('its panel: recipe H₂O (2 Hydrogen + 1 Oxygen) as have/need beside Craft Construct, ready to craft', JSON.stringify(bp.rows) === JSON.stringify([['H', `${H0}/2`, 'Hydrogen'], ['O', `${O0}/1`, 'Oxygen']]) && bp.btn === 'Craft Construct' && !bp.dis, bp);
-  check('its stats and blurb say what it does', /Puddles last/.test(bp.stats.join('|')) && /W/.test(bp.text) && /acid/i.test(bp.text), { stats: bp.stats, text: bp.text.slice(0, 400) });
+  check('its stats and blurb say what it does', /Puddles last/.test(bp.stats.join('|')) && /W/.test(bp.text) && /A star or bomb that hits it is spent on it/.test(bp.text), { stats: bp.stats, text: bp.text.slice(0, 400) });
   await shot(t, 'bear-panel-blueprint');
   await tap(t, '#dpMake'); await sleep(1500);
   const made = await E(t.page, () => ({ own: LF.ob.own.bear, H: LF.ob.mats.H, O: LF.ob.mats.O, saved: JSON.parse(localStorage.getItem('labfighters')).ob, cls: document.querySelector('.hcell[data-k="bear"]').className }));
