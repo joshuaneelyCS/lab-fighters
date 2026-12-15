@@ -110,6 +110,16 @@ The lab is a room built in 3D from parts, for everyone. The painted lab shows on
   - `LFMyLab.snapshot()` and `restore()` carry the lab and what you own in one versioned document, for an account to keep later.
 - **Tests:** `node tests/customize-lab.test.mjs`.
 
+## The Lab Assistant
+
+The owner's Meshy robot hovers beside the player's robot on Home and throws a hologram: LAB ASSISTANT, NEW FEATURES COMING SOON, and Events, News, Promotions and Updates. These are only names for now; nothing is behind them. It appears once training is done.
+
+- **Tap the robot** to fold the hologram away or open it again (kept in `lf_assistant`). Tap the panel and COMING SOON lights up.
+- **FIGHT**: the hologram folds and the robot darts off to the right before anything comes down over the player's robot. It flies back in when Home is free again. It watches for the search's layer (`#mm`) by itself, so nothing else has to call it.
+- **Code**: `js/ui/assistant.js`, `css/assistant.css`. Its face and the hologram's words are live; the words use the phone's own heavy type, as on the approved picture, not Drip, so they stay readable at that size.
+- **Art**: `media/assistant`, rendered in Blender by `tools/lab_assistant` (each script says how to run it) from `source_assets/lab_assistant`. It is in the home painting's perspective: a new painting means setting its camera in `scene.py` and `assistant.js`, and rendering again.
+- **Test**: `node tests/lab-assistant.test.mjs`.
+
 ## The robots and how they move
 
 - Every robot in the game is one mesh on one skeleton, with joint limits, inverse kinematics and a body its hands stay out of (`js/rig.js`). Everything they do is a clip (`js/moves.js`) played by one animation system (`js/anim.js`).
