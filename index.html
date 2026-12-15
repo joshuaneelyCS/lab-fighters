@@ -1410,7 +1410,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=5"></script>
+<script src="js/config.js?v=6"></script>
 <script src="js/spray.js?v=2"></script>
 <script>(function () {   // on a computer, the game is shown at the size of an iPhone 17 Pro Max (phone.html), as it plays on the phone; ?frame=0 opts out
   if (window.LF_APP || window.top !== window || navigator.webdriver || /[?&]frame=0/.test(location.search)) return;
@@ -1454,7 +1454,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/ui/dev.js?v=3"></script>
 <script src="js/music.js?v=1" async onload="window.dispatchEvent(new Event('lf-music'))"></script>
 <script src="js/camera.js?v=1"></script>
-<script src="js/arena-kit.js?v=2"></script>
+<script src="js/arena-kit.js?v=3"></script>
 <script src="js/core/mylab.js?v=1"></script>
 <script src="js/ui/customize.js?v=1"></script>
 <script src="js/club.js?v=2"></script>
@@ -4556,9 +4556,9 @@ function lobbyPres() { pres({lf: {v: 1, st: net.role ? 'duel' : 'bot', ask: net.
 // Home and away: a duel is fought in the host's home arena, on both phones (js/arena-kit.js, "home and away"). The host puts it in
 // its presence ('ar': {k, c}, LFArenaKit.wire: a few hundred characters) while a round gets ready and the guest doesn't have it
 // yet; the guest builds it for the duel and says so with its key (lf.ar), and the host takes it out again. It is only how the
-// room looks: the duel itself ('g') is the same in every arena. A host without one (the modular arena off) sends none: the club.
-function arWire() {                // host: your home arena as it goes to the guest (null: you have none on)
-  if (!MOD.want) return null;
+// room looks: the duel itself ('g') is the same in every arena. A host who hasn't made a lab their own (LFArenaKit.chosen) sends none: the club.
+function arWire() {                // host: your home arena as it goes to the guest (null: you haven't made one)
+  if (!MOD.want || !LFArenaKit.chosen()) return null;
   const c = LFArenaKit.wire(MOD.at === 'home' && MOD.cfg ? MOD.cfg : LFArenaKit.home());
   return c && {k: LFArenaKit.wireKey(c), c, on: false};
 }
@@ -7395,7 +7395,7 @@ function placeHp() {               // each side's health bar beside its robot, o
 // The light too: the 3D arena's one light shines from where the room's light comes from (pic.lamp: board units across, a share
 // of the board's length down, and up). In the lab that is the painted window, and the map of its sunny patches (ARENAPIC.light)
 // lights up what passes through them; in the club it is the lighting truss high over the stage.
-const ROOMS = {lab: {name: 'lab', pic: ARENAPIC, img: null, light: null, k: 0.3}, club: {name: 'club', pic: CLUBPIC, img: null, light: null, k: 0.12}};   // k: how much brighter the picture is drawn
+const ROOMS = {lab: {name: 'lab', pic: ARENAPIC, img: null, light: null, k: 0.3, edge: '#dde2e7'}, club: {name: 'club', pic: CLUBPIC, img: null, light: null, k: 0.12, edge: '#0b0820'}};   // k: how much brighter the picture is drawn; edge: the colour under it
 let ARENA = ROOMS.lab;             // the room the board is in
 const LAMP = {lamp: [0, 0, 0], board: [0, 0]};   // what the 3D arena is told of the light each frame (reused)
 for (const R of Object.values(ROOMS)) {
@@ -7457,14 +7457,21 @@ function chamberScene(q, c) {      // the room round the board through camera c,
   if (!ARENA.img) return LFChamber.scene(q, c, C.W, H);
   const im = ARENA.img, [fx, fy, fw, fh] = ARENA.pic.fl, sx = C.W / fw, sy = H / fh, h = q.canvas.height, step = 2;   // sx, sy: board units a picture pixel
   q.setTransform(1, 0, 0, 1, 0, 0); q.imageSmoothingQuality = 'high';
-  q.fillStyle = '#dde2e7'; q.fillRect(0, 0, q.canvas.width, h);
+  const w = q.canvas.width;
+  q.fillStyle = ARENA.edge; q.fillRect(0, 0, w, h);
   for (let y = 0; y < h; y += step) {   // a strip of screen rows at a time: the picture's rows under them, at their depth (as boardOnto lays the board)
     const ye = Math.min(h, y + step), b0 = c.rowAt(y / dpr), b1 = c.rowAt(ye / dpr), p0 = fy + b0 / sy, p1 = fy + b1 / sy;
     if (!(p1 > p0)) continue;
-    const a0 = Math.max(0, p0), a1 = Math.min(im.height, p1), k = c.scaleAt((b0 + b1) / 2) * dpr;
-    if (!(a1 > a0)) continue;
-    const t0 = y + (a0 - p0) / (p1 - p0) * (ye - y), t1 = y + (a1 - p0) / (p1 - p0) * (ye - y);
-    q.drawImage(im, 0, a0, im.width, a1 - a0, c.cx * dpr - (C.W / 2 + fx * sx) * k, t0, im.width * sx * k, t1 - t0);
+    // past the picture's own edges (the top corners of a tall phone, the top of a short one) its last row or column carries on: never a bare band
+    const a0 = clamp(p0, 0, im.height - 1), a1 = clamp(p1, a0 + 0.01, im.height), k = c.scaleAt((b0 + b1) / 2) * dpr;
+    const x0 = c.cx * dpr - (C.W / 2 + fx * sx) * k, x1 = x0 + im.width * sx * k;
+    q.drawImage(im, 0, a0, im.width, a1 - a0, x0, y, x1 - x0, ye - y);
+    if (x0 > 0) q.drawImage(im, 1, a0, 1, a1 - a0, 0, y, Math.ceil(x0) + 1, ye - y);
+    if (x1 < w) q.drawImage(im, im.width - 2, a0, 1, a1 - a0, Math.floor(x1) - 1, y, w - Math.floor(x1) + 1, ye - y);
+    if (x0 > 16 * dpr) for (const [a, b] of [[x0, 0], [x1, w]]) {   // a wide screen: it fades out into the dark past the walls
+      const g = q.createLinearGradient(a, 0, a + Math.sign(b - a) * Math.min(Math.abs(b - a), 60 * k), 0); g.addColorStop(0, ARENA.edge + '00'); g.addColorStop(1, ARENA.edge);
+      q.fillStyle = g; q.fillRect(Math.min(a, b), y, Math.abs(b - a), ye - y);
+    }
   }
   q.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
@@ -7603,11 +7610,11 @@ function ptCam(mode) {            // switch cameras at once, mid-shot or not: th
 const A3 = {want: false, on: false, cv: null, fl: null, err: null, lit: null};   // lit: the room whose light the 3D arena has
 // ---------- the modular arena: the room built in 3D from an arena config (js/arena-kit.js; tools/arena3d/room.mjs) ----------
 // Instead of a painted picture, the lab can be the player's home arena: its floor, railings, walls, lighting, props, decals and
-// banners each picked from the kit (the arena editor, arena-editor/, makes them). Off until it has been checked on the phone: the
-// painted rooms stay the default and the fallback (DEV → Arena, or ?arena=modular). It changes only how the room looks: the board,
+// banners each picked from the kit (My Lab and the arena editor, arena-editor/, make them). On for everyone; the painted rooms show
+// until it is built and if it can't be (DEV → Arena, or ?arena=painted, turns it off). It changes only how the room looks: the board,
 // the camera and everything the game does are the same. It stands in for the lab (practice, the Sandbox, training) and, in a
 // live duel, for the club: a duel is fought in the host's home arena, on both phones ("home and away", below); a host without
-// one (the modular arena off) duels in the painted club, as before.
+// one of their own duels in the club, which is still the painted picture, as is every ranked match against a bot.
 // The playfield's floor is drawn once by the 3D arena into a picture (LFArenaKit's floor material, markings and decals, lit by
 // the arena's light) and laid under the models in 2D like the painted floor was; the rest of the room stands in the 3D scene.
 const MOD = {want: LFArenaKit.enabled(), built: false, cfg: null, spec: null, err: null, floor: null, floorKey: '', busy: null, again: false, at: null, away: null, hold: false};   // at: 'home' | 'away' (what is built); away: {k, cfg}, the host's arena while you're its guest
@@ -7620,7 +7627,7 @@ function modShow() {               // the built room shown in the lab, put away 
 }
 const modCfg = () => MOD.away ? LFArenaKit.forMatch({role: 'guest', theirs: MOD.away.cfg}) : MOD.want ? LFArenaKit.home() : null;   // the arena this phone should be in now
 const modHere = () => MOD.built && ar3() && !!window.LFArena3D && !!LFArena3D.room;
-const duelHere = () => modHere() && (net.role === 'guest' ? MOD.at === 'away' && !!MOD.away && MOD.away.k === net.arIn : MOD.want && MOD.at === 'home');   // this duel's arena (the host's) is built here
+const duelHere = () => modHere() && (net.role === 'guest' ? MOD.at === 'away' && !!MOD.away && MOD.away.k === net.arIn : MOD.want && LFArenaKit.chosen() && MOD.at === 'home');   // this duel's arena (the host's) is built here
 function modStart() {              // into the arena this phone should be in now (your home arena, or the host's while you're its guest; none: painted)
   MOD.again = true;                // (asked again while one is building: that one first, then this)
   if (MOD.busy) return MOD.busy;

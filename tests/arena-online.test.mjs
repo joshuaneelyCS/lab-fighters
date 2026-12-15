@@ -1,7 +1,7 @@
 // Headless checks for home and away (index.html, "home and away"; js/arena-kit.js, wire and forMatch): a live duel is fought in
-// the host's home arena on both phones. Alice has the modular arena on with an arena of her own; Bob has it off. When Alice hosts,
+// the host's home arena on both phones. Alice has made a lab of her own; Bob hasn't (he has the classic lab). When Alice hosts,
 // both phones are in her arena: Bob's builds it for the duel from what her presence carries (once, then it's taken out again),
-// his own setting is untouched, and he is back in his own room afterwards. When Bob hosts, he has no arena: both are in the club.
+// his own setting is untouched, and he is back in his own room afterwards. When Bob hosts, he has none to share: both are in the club.
 // The duel itself plays as before. (The 3D arena is slow in headless Chrome, a few frames a second: hence the long waits.)
 // Needs the matchmaking server: npm run server:dev (ws://127.0.0.1:8799/ws).
 // Usage: node tests/arena-online.test.mjs [ws url] [screenshotDir]   (PLAYWRIGHT_CORE / CHROME_SHELL as in the other tests)
@@ -63,7 +63,7 @@ async function intoArena(P, ms = 15000) {
 }
 async function home(P) { await P.E(() => LFUI.results.skip()); await P.page.click('#res [data-act="home"]'); await P.page.waitForFunction(() => !document.getElementById('res') && LF.scr === 'home'); }
 const kit = P => P.E(() => { const k = LF.arenaKit(); return { want: k.want, built: k.built, on: k.on, at: k.at, away: k.away, duel: k.duel, club: k.club, room: LF.room, arIn: k.arIn, arOut: k.arOut, sent: k.sent,
-  role: LF.net.role, phase: LF.G.phase, cfg: k.cfg, props: k.room && k.room.stats ? k.room.stats.props : null, enabled: LFArenaKit.enabled(), home: localStorage.getItem('lf.arena.home'), err: k.err, busy: k.busy, a3: LF.arena3d(), assets: !!window.LFArenaAssets }; });
+  role: LF.net.role, phase: LF.G.phase, cfg: k.cfg, props: k.room && k.room.stats ? k.room.stats.props : null, enabled: LFArenaKit.enabled(), chosen: LFArenaKit.chosen(), home: localStorage.getItem('lf.arena.home'), err: k.err, busy: k.busy, a3: LF.arena3d(), assets: !!window.LFArenaAssets }; });
 const bare = c => { if (!c) return null; c = JSON.parse(JSON.stringify(c)); for (const k of ['props', 'decals', 'banners']) (c[k] || []).forEach(p => delete p.id); return JSON.stringify(c); };
 
 try {
@@ -87,7 +87,7 @@ try {
   check('...the same arena on both phones: her theme, floor, lighting, props, decals and banner', bare(a1.cfg) === bare(b1.cfg) && b1.cfg && b1.cfg.floor === 'hex-epoxy' && b1.cfg.lighting.preset === 'toxic-alert' && b1.props === a1.props && a1.props === 4,
     bare(a1.cfg) === bare(b1.cfg) ? { props: [a1.props, b1.props] } : { a: bare(a1.cfg), b: bare(b1.cfg) });
   check('the guest said it has it, and the host took it out of her presence again', b1.arIn && b1.arIn === (a1.arOut && a1.arOut.k) && a1.arOut.on === false && a1.sent === false, { arIn: b1.arIn, arOut: a1.arOut, sent: a1.sent });
-  check('the guest\'s own setting is untouched (modular arena still off, no home arena saved)', b1.want === false && b1.enabled === false && b1.home === null, { want: b1.want, enabled: b1.enabled, home: b1.home });
+  check('the guest\'s own setting is untouched (no lab of his own, none saved)', b1.chosen === false && b1.home === null, { want: b1.want, enabled: b1.enabled, home: b1.home });
   await shot(A, 'a01-host'); await shot(B, 'a02-guest');
   // the duel itself is the same: the guest's wall reaches the host, a hit on the guest shows on its phone
   const walls = await A.E(() => LF.G.b.walls.length);
@@ -102,9 +102,9 @@ try {
   check('under the results the guest\'s board stays in the host\'s arena', b1r.on && b1r.at === 'away', { on: b1r.on, at: b1r.at });
   await home(A); await home(B);
   await B.E(() => LF.prog.practice());
-  await B.page.waitForFunction(() => !LF.arenaKit().away && !LF.arenaKit().built && !LF.arenaKit().busy, null, { timeout: 10000 }).catch(() => {});
+  await B.page.waitForFunction(() => !LF.arenaKit().away && LF.arenaKit().at === 'home' && !LF.arenaKit().busy, null, { timeout: 15000 }).catch(() => {});
   const b2 = await kit(B);
-  check('afterwards the guest is back in its own room (the painted lab: its modular arena is off)', !b2.away && !b2.built && !b2.on && b2.room === 'lab', { away: b2.away, built: b2.built, on: b2.on, room: b2.room });
+  check('afterwards the guest is back in its own room (the classic lab)', !b2.away && b2.at === 'home' && b2.cfg && b2.cfg.id === 'lab' && b2.on && b2.room === 'lab', { away: b2.away, built: b2.built, on: b2.on, room: b2.room });
   await B.E(() => LF.goHome()); await B.page.waitForTimeout(300);
 
   // ---- 2. Bob hosts: he has no arena of his own, so both phones are in the club ----
@@ -115,7 +115,7 @@ try {
   await A.page.waitForTimeout(800);
   const a3 = await kit(A), b3 = await kit(B);
   check('this time Bob searched first and hosts', b3.role === 'host' && a3.role === 'guest', [a3.role, b3.role]);
-  check('a host without an arena sends none', !b3.arOut && !b3.sent && !a3.arIn, { arOut: b3.arOut, arIn: a3.arIn });
+  check('a host who hasn\'t made a lab his own sends none', !b3.arOut && !b3.sent && !a3.arIn, { arOut: b3.arOut, arIn: a3.arIn });
   check('...so both duel in the painted club, Alice\'s own arena put away meanwhile', a3.club && b3.club && !a3.duel && !a3.on && !b3.on, { a: [a3.club, a3.duel, a3.on], b: [b3.club, b3.on] });
   await shot(A, 'a03-club-guest');
   await B.E(() => LF.prog.hurt('b', 999));

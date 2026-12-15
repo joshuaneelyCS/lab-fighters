@@ -118,8 +118,8 @@ const st = () => page.evaluate(() => { const s = LFUI.customize.state(); delete 
 const idle = () => page.waitForFunction(() => !LFUI.customize.state().building, null, { timeout: 30000 });
 try {
   await load();
-  const before = await page.evaluate(() => ({ H: LF.prog.HOST.lab.H, W: LF.C.W, cam: LF.cam && [LF.cam.F, LF.cam.eye && LF.cam.eye.z].map(v => +(+v).toFixed(3)), modular: LFArenaKit.enabled() }));
-  check('Home has a My Lab button, and the painted rooms are still the default', !!(await page.$('.hub-lab')) && !before.modular);
+  const before = await page.evaluate(() => ({ H: LF.prog.HOST.lab.H, W: LF.C.W, cam: LF.cam && [LF.cam.F, LF.cam.eye && LF.cam.eye.z].map(v => +(+v).toFixed(3)), modular: LFArenaKit.enabled(), chosen: LFArenaKit.chosen() }));
+  check('Home has a My Lab button, and the lab is the modular one before anything is saved', !!(await page.$('.hub-lab')) && before.modular && !before.chosen);
   await page.click('.hub-lab');
   await page.waitForFunction(() => LFUI.customize.isOpen, null, { timeout: 60000 });
   await idle(); await page.waitForTimeout(1400);
@@ -160,7 +160,7 @@ try {
   await page.click('.sh [data-v="0"]'); await page.waitForTimeout(400);
   check('leaving with changes unsaved asks first (Stay keeps you in)', await page.evaluate(() => LFUI.customize.isOpen && LFUI.customize.state().dirty));
   await page.click('.ml-save'); await page.waitForTimeout(500);
-  const sv = await page.evaluate(() => ({ dirty: LFUI.customize.state().dirty, home: LFArenaKit.home(), on: LFArenaKit.enabled(), label: document.querySelector('.ml-save').textContent.trim() }));
+  const sv = await page.evaluate(() => ({ dirty: LFUI.customize.state().dirty, home: LFArenaKit.home(), on: LFArenaKit.enabled() && LFArenaKit.chosen(), label: document.querySelector('.ml-save').textContent.trim() }));
   check('SAVE: the lab you fight in from now on', !sv.dirty && sv.home.deck === 'lava-crust' && sv.home.top.dj === 'gold' && sv.on && sv.label === 'SAVED', [sv.home.deck, sv.label]);
   await page.click('[data-a="close"]');
   await page.waitForFunction(() => !LFUI.customize.isOpen, null, { timeout: 10000 }); await page.waitForTimeout(600);

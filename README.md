@@ -46,16 +46,16 @@ A card's **In action** page in the Lab plays two or three short clips of the car
 
 ## The modular 3D arena
 
-Battles can be fought in a room built in 3D from parts instead of the painted lab. It is **off by default** until it has been checked on the phone: turn it on with DEV → **Arena: modular** (pick an arena and a quality beside it), or `?arena=modular` in the address.
+The lab is a room built in 3D from parts, for everyone. The painted lab shows only until the room is built, or if it can't be. DEV → **Arena** turns it off and on (pick an arena and a quality beside it), and so does `?arena=painted` or `?arena=modular` in the address. The night club is still a painted picture.
 
 - **How it works.** An arena is a small JSON config: floor, markings, curb, railing, deck, walls, lighting, props, decals, banners, ambience. Themes are ready-made configs.
   - The rules and the catalogue are in `js/arena-kit.js`. Every config is checked there before it is built: nothing on the playfield, nothing tall behind your end, nothing hiding the board, lighting kept bright enough.
   - `tools/arena3d/room.mjs` builds the room into the battle's 3D scene (`tools/arena3d/arena3d.mjs`, built into `js/arena3d.js` by `node tools/arena3d/build.mjs`).
   - The playfield's floor is drawn once into the floor's picture, so nothing is uploaded to the GPU each frame.
-  - It replaces the lab (practice, Sandbox, training). In a live duel (ranked against a real player, the Social tab, an invite link) both phones are in the **host's** home arena; a host with the modular arena off duels in the painted club, as before. Ranked matches against a bot stay in the club.
+  - It replaces the lab (practice, Sandbox, training). In a live duel (ranked against a real player, the Social tab, an invite link) both phones are in the **host's** home arena if the host has made one (saved My Lab); otherwise in the painted club. Ranked matches against a bot stay in the club.
   - The camera, the board and the rules are unchanged, and a battle plays out identically in either room.
 - **Props are imported models.** Run `node tools/arena-kit/import.mjs <model.glb> --id <id> --fit height:<cm>`, then `node tools/arena-kit/pack.mjs`.
-  - They live in `arena-assets/` and are packed into `js/arena-assets.js`, which loads only when the modular arena is on.
+  - They live in `arena-assets/` and are packed into `js/arena-assets.js`, which loads with the 3D arena.
   - `tools/blender/arena_prep.py` shrinks any Meshy or Blender model for phones.
 - **The editor** is for developers only and is never in the app. Open `arena-editor/index.html` in a browser to build, check and save arenas, try models, and see the battle camera.
 - **Making assets:** everything a person or an AI tool needs (formats, axes, sizes, camera, budgets, Meshy and Blender steps, prompt templates) is in **ARENA_ASSET_GUIDE.md**.
@@ -92,7 +92,7 @@ Battles can be fought in a room built in 3D from parts instead of the painted la
 - **The lab:** `js/core/mylab.js` (`LFMyLab`) holds the draft (undo and redo) and saves it.
   - Locked items never reach the lab you fight in.
   - The saved lab is the arena kit's home arena, so battles and duels use it. In a live duel the other player is sent the top's finishes only when they differ from the theme's.
-  - Saving turns the modular arena on for battles (`LF_CONFIG.lab.inBattle`), and DEV can still turn it off.
+  - Saving also makes it the room your duels are fought in (`LF_CONFIG.lab.inBattle`, `LFArenaKit.chosen`), and DEV can still turn it off.
   - `LFMyLab.snapshot()` and `restore()` carry the lab and what you own in one versioned document, for an account to keep later.
 - **Tests:** `node tests/customize-lab.test.mjs`.
 
