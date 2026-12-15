@@ -259,6 +259,15 @@ async function shaken(page, E, room) {
   check('...and its animated beacons turning', s.stats.animated === 2, s.stats);
   const mv = await E(() => { LF.step(0.1); const sh = LFArena3D.room.info().shadows; let moving = 0; LFArena3D.room.dbg.ROOM.live.traverse(o => { if (o.userData.moves) moving++; }); return { sh, moving }; });
   check('...props that move keep casting their shadows live, the rest of the room once', mv.moving === 2 && mv.sh.live > 0 && mv.sh.baked > 0, mv);
+  // once the start wall has sunk: its tape on the middle line, or with the disco's lights the line of light (no yellow there)
+  const midline = l => E(l => LF.arenaSet(Object.assign(LFArenaKit.preset('lab'), { floor: 'concrete-pad', lights: l })).then(() => {
+    LF.G.gate = 0; LF.G.gdown = 5; LF.step(0.1); let yel = 0, neon = 0;
+    const f = document.getElementById('cv0'), k = f.width / f.clientWidth, n = 60;
+    for (let i = 0; i < n; i++) { const q = LF.cam.project(60 + i * 2, LF.H / 2), d = LF.pixels(Math.round(q.x * k) - 1, Math.round(q.y * k) - 1, 2, 2); if (d[0] > 170 && d[1] > 130 && d[2] < 110) yel++; if (d[2] > 170 && d[2] > d[1] + 25) neon++; }
+    return { built: LF.arenaKit().built, yel, neon };
+  }), l);
+  const my = await midline('yellow'), md = await midline('disco');
+  check('the start wall\'s tape stays on the middle line; with the disco lights the line of light is there instead', my.built && md.built && my.yel > 10 && my.neon === 0 && md.yel === 0 && md.neon > 25, [my, md]);
   const bad = await E(() => LF.arenaSet({ theme: 'lab', props: [{ asset: 'chem-drum', at: [200, 300], from: 'far' }, { asset: 'gas-cylinders', slot: 'side-l1' }] }).then(k => ({ built: k.built, err: k.err, props: LFArena3D.room.info().stats.props })));
   check('a config with a prop on the playfield builds without it, saying why', bad.built && /stands on the playfield/.test(bad.err) && bad.props === 1, bad);
   // the same arena, saved as this device's home: back after a reload

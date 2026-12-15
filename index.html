@@ -8399,6 +8399,7 @@ function gateLook() {             // the striped wall: how far up, its siren lig
 }
 function drawTape() {             // the hazard tape left on the floor where the striped wall stood: under it while it stands, and there the rest of the match once it drops (you throw over it)
   if (!G || !(G.gate > 0 || G.gdown != null)) return;
+  if (modOn() && MOD.spec.lights.mid) return;   // (with the disco's lights the line of light across the middle is there instead)
   if (!gateTape) gatePaint();
   const tw = C.gateT * GATE_TAPE;
   ctx.save(); ctx.globalAlpha = 0.96; ctx.drawImage(gateTape, 0, H / 2 - tw / 2, C.W, tw); ctx.restore();
