@@ -1,276 +1,194 @@
-// The FIGHT cinematic: pressing FIGHT on Home sends the camera rushing through the lab's doors (behind your robot, in the
-// painting) into a blinding light, and the matchmaking screen comes up out of that light. One continuous camera move:
-//   0–150 ms     FIGHT punches out and a shockwave rings off it, on a deep boom (sfx 'launch', under the button's own sound)
-//   150–1000 ms  the camera speeds up toward the doors. Everything on screen is a layer at its own distance, so the nearer
-//                it is (the bottom bar, FIGHT, the tubes, your robot) the faster it grows and flies out past
-//                the edges; the robot slides by on the left as the camera passes it. Speed streaks and a little blur sell it
-//   300–750 ms   the doors slide apart (the painted door itself, cut down the middle and clipped to the opening, so its halves slide into the frame)
-//                on a gold light that spills over the floor and walls and grows as the camera closes in, and smoke rolls
-//                out of the doorway round it, lit gold from behind, with rays of the light streaming through it
-//   750–1000 ms  through the doorway: the gold light fills the screen
-//   then         the light settles away and the battlefield beyond the doors is there, where the search goes on
-// The light, the smoke, the gold that fills the screen and the battlefield are rendered (js/ui/mystic.js, one WebGL
-// shader, on a canvas in the search screen over all of this); without WebGL the old CSS light does it, in gold.
-// Only transform, opacity and a little blur animate, as Web Animations, so the compositor runs them even while the page is
-// busy. play() returns {white, done, abort, rewind}: white resolves at the peak of the light (swap what's under it then), done
-// once the light has gone; abort() puts everything back at once, rewind() runs the camera back out to where it stood (Cancel).
-// The camera's path is cam(t): how far it has gone toward the doors' wall (0: where it stands, 1: the wall); a layer at
-// distance D then looks D / (D - cam) times its size.
+// FIGHT on Home: a glass tube drops out of the ceiling over your robot and onto its platform, seals it in, floats it up, and shoots
+// it down through the platform's open hatch; then it stands there, "Searching for opponent" in its glass, till one is found. No other screen: it all
+// happens in the lab you are standing in. js/ui/tube.js draws it; this file is the clock (seconds since the press):
+//   0      FIGHT goes in; the bars and buttons slide away
+//   .06    the tube's foot comes down into sight and jolts to a stop on its hoses: the robot looks up
+//   .44    it drops. .66 it slams down round the robot: the room shakes, steam bursts from under it, the hoses whip
+//   .74    sealed: a band of light runs down the glass, frost breathes over it and clears
+//   .98    the robot floats up off its feet and turns to you; 1.06 the hatch under it slides open and light pours up
+//   1.95   it is drawn up; 2.12 shot down the tube and through the hatch; its light runs away under the floor toward you
+//   2.42   the words rise in the glass. 2.75 all done: from here it waits
+// Everything in the picture is worked out from the clock alone (at(t)), so it can be held at any moment (seek: tests, stills) and
+// Cancel simply runs it backwards: the robot shoots back up, the tube lifts off it, Home is as it was. Only the hoses have a life
+// of their own (js/ui/tube.js: points with weight), stepped in real time whichever way the clock runs.
+//   LFUI.launch.init()          gets the tube ready in an idle moment on Home
+//   LFUI.launch.play({still, lost})   starts it; null if it can't play here. still: no drop, just the tube and its words, faded in;
+//     lost(): called if the phone takes the graphics away partway (Home is back as it was by then). It gives back:
+//     .up (a promise: did it come up?), .done (a promise: the robot is away), .rewind() (a promise), .found(), .rest(ms) (no more
+//     frames, and off the page after ms), .close() (Home as it was, at once), .seek(t), .t
 LFUI.add('launch', (() => {
-  const U = LFUI;
-  // the doorway in the home painting's pixels (HOMEPIC, 941×1672): its opening, how much its top corners are cut off across and
-  // down, where the camera aims. A new home painting needs these measured again.
-  const DOOR = {x0: 367.5, x1: 573.5, y0: 681, y1: 904.5, cut: [32, 31]}, AIM = [470.5, 796];
-  const GO = 150, END = 1000, DOORS = [300, 750], WHITE = [620, END], SETTLE = 700, TRAVEL = 0.86, STEP = 1000 / 60, REW = 1.7;
-  // the home's pieces and how far each stands from the camera (the doors' wall is 1): the nearer, the sooner it's past
-  const LAYERS = [['#nav', 0.5], ['#hub .hub-bot', 0.38], ['#resbar', 0.6], ['#hubNotice', 0.5]];
-  const ROBOT = 0.78, SWEEP = [1250, 440];   // the robot: its distance, and how far it slides by (screen px per unit of travel × parallax)
-  const clamp = v => v < 0 ? 0 : v > 1 ? 1 : v;
-  const cam = t => TRAVEL * clamp((t - GO) / (END - GO)) ** 1.7;   // still, then faster and faster
-  const near = (D, t) => { const m = cam(t); return m < D * 0.94 ? D / (D - m) : 1 / 0.06; };
-  const f3 = v => +v.toFixed(3);
-  const bez = (x1, y1, x2, y2) => x => {   // a CSS cubic-bezier easing, to follow the doors' own in the rendered light
-    let u = x; for (let i = 0; i < 6; i++) { const f = 3 * x1 * u * (1 - u) ** 2 + 3 * x2 * u * u * (1 - u) + u ** 3 - x, d = 3 * x1 * (1 - u) ** 2 + 6 * (x2 - x1) * u * (1 - u) + 3 * (1 - x2) * u * u; if (Math.abs(d) < 1e-6) break; u = clamp(u - f / d); }
-    return 3 * y1 * u * (1 - u) ** 2 + 3 * y2 * u * u * (1 - u) + u ** 3; };
-  const slide = bez(0.42, 0, 0.2, 1);
-  const opened = t => { const u = clamp((t - DOORS[0]) / (DOORS[1] - DOORS[0])); return u < 0.11 ? 0.05 * (u / 0.11) ** 2 : 0.05 + 0.97 * slide((u - 0.11) / 0.89); };
-  const smoke = t => clamp((t - DOORS[0] - 50) / (END - DOORS[0] - 50)) ** 0.75;   // the smoke rolls out once the doors crack
-  const flood = t => clamp((t - WHITE[0]) / (WHITE[1] - WHITE[0])) ** 2.4;
-  let cur = null, streakURL = '', backs = [];
+  const U = LFUI, A = window.LFAnim, TB = () => U.tube;
+  const T = {look: 0.06, stop: 0.34, drop: 0.44, slam: 0.66, seal: 0.74, lift: 0.98, open: 1.06, wind: 1.95, shot: 2.12, gone: 2.33, words: 2.42, end: 2.75};
+  const TOP = 126, PEEK = 82, HIGH = 6.2, BACK = 2.3;         // the tube out of sight, and peeking in; how high the robot floats; how much faster Cancel runs
+  const cl = v => v < 0 ? 0 : v > 1 ? 1 : v, S = Math.sin, X = Math.exp;
+  const ss = (a, b, t) => { const k = cl((t - a) / (b - a)); return k * k * (3 - 2 * k); };
+  const go = (a, b, t) => cl((t - a) / (b - a)), out3 = k => 1 - (1 - k) ** 3, mix = (a, b, k) => a + (b - a) * k;
+  const hump = (t, at, w) => X(-(((t - at) / w) ** 2)), ring = (t, at, d, f) => t < at ? 0 : X(-(t - at) * d) * S((t - at) * f);
+  let cur = null;
 
-  // can it play? Only from the Home page with its hub up, on screen, motion allowed
+  // the steam, worked out once: each puff's birth, where it starts, where it goes
+  const PUFFS = (() => {
+    let s = 11; const r = () => (s = s * 16807 % 2147483647) / 2147483647, L = [];
+    const round = (n, born, spread, o) => { for (let i = 0; i < n; i++) { const a = (i + r() * 0.8) / n * Math.PI * 2; L.push(Object.assign({born: born + r() * 0.05, a, spread: spread * (0.7 + r() * 0.6), life: 1.0 + r() * 0.7, seed: r() * 9, spin: r() * 6, turn: (r() - 0.5) * 1.6, r0: 23, z0: 1.5, rise: 5 + r() * 6, s0: 6, s1: 15 + r() * 6, k: 0.95}, o)); } };
+    round(26, T.slam - 0.01, 30, {});                                                              // out from under it as it lands
+    round(6, T.seal + 0.12, 15, {z0: 2.5, r0: 23.5, rise: 8, s0: 3.5, s1: 11, k: 0.75});                // its seals letting go of their air
+    round(8, T.seal + 0.2, 9, {z0: 65, r0: 25, rise: 2, s0: 3, s1: 10, k: 0.6});
+    round(14, T.gone - 0.08, 20, {rise: 6, s1: 16, k: 0.8});                                        // and as the robot is shot away
+    return L;
+  })();
+  function steam(t) {
+    const L = [];
+    for (const p of PUFFS) {
+      const age = t - p.born; if (age <= 0 || age >= p.life) continue;
+      const u = age / p.life, d = p.r0 + p.spread * (1 - X(-age * 4.2)), a = p.a;
+      L.push({x: S(a) * d, y: -Math.cos(a) * d * 0.9, z: p.z0 + p.rise * age, size: mix(p.s0, p.s1, out3(u)), a: p.k * ss(0, 0.06, u) * (1 - u) ** 1.6, seed: p.seed, age, spin: p.spin + p.turn * age});
+    }
+    return L.sort((a, b) => b.y - a.y);                         // (the far ones first)
+  }
+
+  // ---------- the whole thing at one moment ----------
+  const tubeZ = t => {
+    if (t < T.drop) return mix(TOP, PEEK, out3(go(T.look, T.stop, t))) - 2.6 * ring(t, T.stop - 0.06, 14, 34);
+    if (t < T.slam) return PEEK * (1 - go(T.drop, T.slam, t) ** 2.1);
+    const u = t - T.slam;                                       // it is heavy: one short hop, and down; another as it kicks
+    return (u < 0.13 ? 1.5 * S(u / 0.13 * Math.PI) : 0) + (t > T.gone - 0.06 && t < T.gone + 0.12 ? 1.1 * S((t - T.gone + 0.06) / 0.18 * Math.PI) : 0);
+  };
+  const botZ = t => {
+    const up = HIGH * ss(T.lift, T.wind - 0.1, t) + 0.5 * S((t - T.lift) * 3.1) * ss(T.lift + 0.2, T.lift + 0.7, t);
+    const high = up + 1.6 * out3(go(T.wind, T.shot, t));
+    return t < T.shot ? high : high - 84 * go(T.shot, T.gone, t) ** 2.1;
+  };
+  function pose(t, P0) {                                       // its moves are clips of js/moves.js (tube-...), one into the next
+    const a = t - 0.08; let p = a < 0 ? P0 : A.sample('tube-alarm', Math.min(a, 1.5)); if (a >= 0 && a < 0.16) p = A.blend(P0, p, ss(0, 0.16, a));
+    if (t > T.lift) p = A.mix(p, A.sample('tube-float', t - T.lift), ss(T.lift, T.lift + 0.5, t));
+    if (t > T.wind) p = A.mix(p, A.sample('tube-shoot', Math.min(t - T.wind, 0.6)), ss(T.wind, T.wind + 0.07, t));
+    return p;
+  }
+  // w: seconds it has been waiting (past the end); f: seconds since an opponent was found (or -1)
+  function at(t, P0, turn, still) {
+    const w = Math.max(0, t - T.end), z = still ? 0 : tubeZ(t), open = ss(T.open, T.open + 0.4, t), gone = t - T.gone, idle = ss(T.gone, T.gone + 0.6, t), beat = 0.5 + 0.5 * S(w * 2.1 - 1.57);
+    const shake = 7 * X(-Math.max(0, t - T.slam) * 9) * (t > T.slam) + 4.5 * X(-Math.max(0, t - T.gone + 0.05) * 9) * (t > T.gone - 0.05) + 0.9 * ss(T.wind, T.shot, t) * (t < T.gone);
+    const scan = (w % 2.8) / 1.25;                              // while it waits, a band of light climbs the glass now and then
+    const o = {
+      z, t, zoom: 1 + 0.045 * ss(0.3, 1.5, t) - 0.02 * ss(T.gone, T.end + 0.5, t) + 0.014 * X(-Math.max(0, t - T.slam) * 8) * (t > T.slam), dx: shake * S(t * 91), dy: shake * S(t * 73 + 1.3) * 0.8,
+      vig: 1 - 0.5 * ss(0, 0.5, t), dim: 0.55 * ss(0.4, 1.3, t) - 0.1 * idle,
+      open,
+      ring: 0.85 * X(-Math.max(0, t - T.slam) * 3) * (t > T.slam) + 0.9 * open * (1 - idle) + idle * (0.30 + 0.12 * beat),
+      pool: mix(0.28 * (1 - cl(z / 60)) + 0.10 * (t > T.slam), 0.80, open) * (1 - idle) + idle * (0.40 + 0.06 * beat),
+      amber: 1 + 0.5 * X(-Math.max(0, t - T.stop + 0.1) * 5) * (t > T.stop - 0.1) + 0.6 * X(-Math.max(0, t - T.slam) * 5) * (t > T.slam), cyan: 0.7 + 0.5 * ss(T.seal, T.seal + 0.3, t),
+      shaft: (open * 0.95 + 0.35 * ss(T.wind, T.shot, t)) * (1 - idle) + idle * (0.24 + 0.05 * beat) + 0.5 * hump(t, T.gone, 0.09), fall: mix(1.3, 2.6, idle),
+      frost: 0.10 + 0.62 * ss(T.slam, T.seal + 0.14, t) * (1 - ss(T.seal + 0.2, T.open + 0.55, t)) + 0.22 * ss(T.gone - 0.05, T.gone + 0.1, t) * (1 - ss(T.gone + 0.1, T.gone + 0.9, t)),
+      motes: open, flow: 0.34 * Math.max(0, Math.min(t, T.wind) - T.open) - 1.5 * Math.max(0, Math.min(t, T.gone) - T.wind) + 0.11 * Math.max(0, t - T.gone), rush: hump(t, T.shot + 0.1, 0.13),
+      way: 175 * cl(gone / 0.6) ** 0.8, wayA: gone > 0 ? 1.15 * ss(0, 0.05, gone) * (1 - cl(gone / 0.62)) : 0,
+      wordA: ss(T.words, T.words + 0.3, t), wordGo: out3(go(T.words, T.words + 0.42, t)),
+      flash: 0.45 * X(-Math.max(0, t - T.slam) * 10) * (t > T.slam) + 0.95 * X(-Math.max(0, t - T.gone + 0.07) * 8) * (t > T.gone - 0.07),
+      pulse: 0, pz: 0, warm: 0, word: 0, puffs: still ? null : steam(t), bot: null
+    };
+    if (t > T.seal && t < T.seal + 0.42) { o.pulse = 0.85; o.pz = mix(1.12, -0.12, go(T.seal, T.seal + 0.42, t)); }
+    else if (t > T.shot - 0.08 && t < T.gone + 0.05) { o.pulse = 1.25; o.pz = mix(1.15, -0.2, go(T.shot - 0.08, T.gone + 0.05, t)); }
+    else if (w > 0 && scan < 1) { o.pulse = 0.5 * S(scan * Math.PI); o.pz = mix(-0.1, 1.1, scan); }
+    if (!still && t < T.gone + 0.02) {
+      const k = ss(T.shot, T.gone, t);
+      o.bot = {pose: pose(t, P0), z: botZ(t), turn: mix(turn, 0.06, ss(T.lift, T.lift + 0.75, t)) + 0.05 * S((t - T.lift) * 1.7) * open, lit: 0.95 * open, stretch: 1 + 0.42 * k, up: 0};
+    }
+    return o;
+  }
+
+  // ---------- Home ----------
+  function init() {
+    if (navigator.webdriver) return;                           // (the tests that aren't about it: it is made when FIGHT is pressed)
+    const prime = () => { const pg = U.$('pgHome'); if (!pg || !pg.classList.contains('on')) { setTimeout(later, 4000); return; } if (TB() && TB().possible && !TB().ready) TB().prepare(); };
+    const later = () => (window.requestIdleCallback || (f => setTimeout(f, 600)))(prime, {timeout: 5000});
+    setTimeout(later, 1200);
+  }
+  // can it play? Only from the Home page with its hub up, on screen
   function can() {
     const pg = U.$('pgHome'), hub = U.$('hub');
-    return !U.reduce() && !!Element.prototype.animate && document.visibilityState === 'visible' && !!pg && pg.classList.contains('on') &&
-      !!hub && !hub.hidden && typeof HOMEBOT !== 'undefined' && !!HOMEBOT.geo && !!HOMEBOT.geo();
-  }
-  // a layer's keyframes, sampled from frame(t) every STEP ms from t0 to t1 and held either side
-  function track(list, el, t0, t1, frame) {
-    const kf = [];
-    for (let t = t0; ; t = Math.min(t1, t + STEP)) { kf.push(Object.assign({offset: (t - t0) / (t1 - t0)}, frame(t))); if (t >= t1) break; }
-    kf[kf.length - 1].offset = 1;
-    const a = el.animate(kf, {duration: t1 - t0, delay: t0, fill: 'both', easing: 'linear'});
-    list.push(a); return a;
-  }
-  function anim(list, el, kf, o) { const a = el.animate(kf, Object.assign({fill: 'both'}, o)); list.push(a); return a; }
-
-  // one half of the door, cut from the painting (im), with a dark seam down its inner edge. w×h canvas px; side -1 left, 1 right
-  function panel(cv, w, h, side, im) {
-    const g = cv.getContext('2d'), half = (DOOR.x1 - DOOR.x0) / 2, k = w / half;   // canvas px per painting px
-    g.drawImage(im, side < 0 ? DOOR.x0 : DOOR.x0 + half, DOOR.y0, half, DOOR.y1 - DOOR.y0, 0, 0, w, h);
-    if (side < 0) { g.translate(w, 0); g.scale(-1, 1); }   // (the seam at x = 0 for both)
-    const gr = g.createLinearGradient(0, 0, 14 * k, 0);
-    gr.addColorStop(0, '#04161c90'); gr.addColorStop(1, '#04161c00');
-    g.fillStyle = gr; g.fillRect(0, 0, 14 * k, h);
-    g.fillStyle = '#04161c'; g.fillRect(0, 0, 1.4 * k, h);
-    g.fillStyle = '#7fc4d055'; g.fillRect(1.4 * k, 0, 0.8 * k, h);   // the light on its edge
-  }
-  // speed streaks: thin lines flying out from the middle, drawn once (they only ever scale and fade)
-  function streaks() {
-    if (streakURL) return streakURL;
-    const n = 512, cv = document.createElement('canvas'); cv.width = cv.height = n;
-    const g = cv.getContext('2d'), R = n / 2;
-    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    g.translate(R, R); g.lineCap = 'round';
-    for (let i = 0; i < 110; i++) {
-      const a = rnd() * Math.PI * 2, r0 = R * (0.3 + rnd() * 0.32), r1 = Math.min(R * 0.98, r0 + R * (0.14 + rnd() * 0.38));
-      const c = Math.cos(a), s = Math.sin(a), gr = g.createLinearGradient(c * r0, s * r0, c * r1, s * r1), al = 0.25 + rnd() * 0.6;
-      gr.addColorStop(0, '#ffffff00'); gr.addColorStop(0.55, `rgba(255,228,168,${al.toFixed(2)})`); gr.addColorStop(1, '#ffffff00');
-      g.strokeStyle = gr; g.lineWidth = 0.8 + rnd() * 2.2;
-      g.beginPath(); g.moveTo(c * r0, s * r0); g.lineTo(c * r1, s * r1); g.stroke();
-    }
-    return (streakURL = cv.toDataURL('image/png'));
+    return !!TB() && TB().possible && !!A && document.visibilityState === 'visible' && !!pg && pg.classList.contains('on') && !!hub && !hub.hidden && typeof HOMEBOT !== 'undefined' && !!HOMEBOT.geo && !!HOMEBOT.geo();
   }
 
-  function play(o = {}) {               // o.gl: the search screen has the rendered light up (js/ui/mystic.js) for the doors to drive
-    if (cur) cur.abort();
-    for (const b of backs) if (b.live) { b.live = false; b.a.cancel(); b.el.style.transformOrigin = b.was; }   // a Cancel's camera move still running
-    backs = [];
-    const H = U.H, list = [], made = [], styled = [];
-    const pg = U.$('pgHome'), wrap = pg.querySelector('.hm-bg'), cv = U.$('hmBot'), bg = U.$('hmBg'), G = HOMEBOT.geo();
-    const wr = wrap.getBoundingClientRect();
-    const px = (x, y) => [G.ox + x * G.s, G.oy + y * G.s];   // painting px → .hm-bg px
-    const [fx, fy] = px(AIM[0], AIM[1]), FX = wr.left + fx, FY = wr.top + fy;   // the aim, in .hm-bg px and on screen
-    const W = innerWidth, Hh = innerHeight, diag = Math.hypot(W, Hh);
-    const origin = (el, x, y) => { styled.push([el, el.style.transformOrigin]); el.style.transformOrigin = `${f3(x)}px ${f3(y)}px`; };
-    const add = (parent, html, before) => { const e = U.el(html); parent.insertBefore(e, before || null); made.push(e); return e; };
-    // soft light is laid out small and scaled up (its keyframes multiply by the returned factor), so no layer needs a texture
-    // the size of the screen at three times its pixels: w×h (h 0: square) centred on x, y (top: its top centre there), at most px across
-    const small = (e, x, y, w, h, px, top) => { h = h || w; const q = Math.max(1, Math.max(w, h) / px), a = w / q, b = h / q;
-      Object.assign(e.style, {left: f3(x - a / 2) + 'px', top: f3(top ? y : y - b / 2) + 'px', width: f3(a) + 'px', height: f3(b) + 'px'}); return q; };
-    let timers = [], white = null, done = null, over = false, peaked = false;
-    const P = {white: new Promise(r => { white = r; }), done: new Promise(r => { done = r; })};
-    const M = U.mystic, gl = !!o.gl && !!M && M.live;
-    // the cinematic's clock: ms since the press, held still by seek(), running back by rewind()
-    const t0 = performance.now(); let held = null, rew = null;
-    const clock = () => held != null ? held : rew ? Math.max(0, rew.t - (performance.now() - rew.at) * REW) : performance.now() - t0;
+  function play(o = {}) {
+    if (!can()) return null;
+    if (cur) cur.close();
+    const still = !!o.still, pg = U.$('pgHome'), H = U.H, anims = [], timers = [];
+    let P0 = null, turn = 0.49, up = null, done = null, over = false, on = false, held = null, back = null, t0 = 0, last = 0, raf = 0, paced = 0, resting = false, hit = -1, stopped = false, was = -1;
+    const P = {up: new Promise(r => { up = r; }), done: new Promise(r => { done = r; })};
+    const now = () => performance.now() / 1000;
+    const clock = () => held != null ? held : back ? Math.max(0, back.t - (now() - back.at) * BACK) : on ? (now() - t0) + (still ? T.end : 0) : 0;
 
-    // ---- the overlay, under the search screen (which takes the taps from the press: only its Cancel answers) ----
-    const ov = add(document.body, `<div id="launch" aria-hidden="true"><i class="lw-ring"></i><i class="lw-ring"></i><i class="lw-flash"></i><i class="lw-streak"></i><i class="lw-streak"></i><i class="lw-glow"></i><i class="lw-white"></i></div>`);
-    const [ring1, ring2, flash, st1, st2, glow, wht] = ov.children;
-
-    // ---- 0–150 ms: FIGHT punches out ----
-    const btn = pg.querySelector('.hbattle');
-    if (btn) {
-      const b = btn.getBoundingClientRect(), cx = b.left + b.width / 2, cy = b.top + b.height / 2, d = b.width * 1.05;
-      for (const [e, sz] of [[ring1, d], [ring2, d * 0.9], [flash, d * 1.4]]) Object.assign(e.style, {left: f3(cx - sz / 2) + 'px', top: f3(cy - sz / 2) + 'px', width: f3(sz) + 'px', height: f3(sz) + 'px'});
-      anim(list, btn, [{transform: 'scale(1)', filter: 'brightness(1)'}, {transform: 'scale(1.16)', filter: 'brightness(1.55)', offset: 0.36}, {transform: 'scale(1.05)', filter: 'brightness(1.15)'}], {duration: GO, easing: 'ease-out'});
-      anim(list, ring1, [{transform: 'scale(.55)', opacity: 0.95}, {transform: 'scale(2.5)', opacity: 0}], {duration: 520, easing: 'cubic-bezier(.12,.7,.3,1)'});
-      anim(list, ring2, [{transform: 'scale(.5)', opacity: 0.8}, {transform: 'scale(2.1)', opacity: 0}], {duration: 460, delay: 70, easing: 'cubic-bezier(.12,.7,.3,1)'});
-      anim(list, flash, [{transform: 'scale(.5)', opacity: 0.9}, {transform: 'scale(1.5)', opacity: 0}], {duration: 300, easing: 'ease-out'});
+    // FIGHT goes in, and Home's bars and buttons slide away (the compositor's work; held to the clock when it runs back)
+    const slide = (sel, kf, at, ms) => { const e = document.querySelector(sel); if (!e || e.hidden) return; const a = e.animate(kf, {duration: ms, delay: at, fill: 'both', easing: 'cubic-bezier(.5,0,.8,.4)'}); if (!still) a.pause(); anims.push(a); };
+    const fade = [{opacity: 1}, {opacity: 0}];
+    if (still) for (const s of ['#nav', '#resbar', '#hub', '#botTap']) slide(s, fade, 0, 220);
+    else {
+      slide('#hub .hbattle', [{transform: 'none', filter: 'brightness(1)'}, {transform: 'scale(.9)', filter: 'brightness(1.5)', offset: 0.3}, {transform: 'scale(.94) translateY(30%)', filter: 'brightness(1)'}], 0, 300);
+      slide('#hub', [{opacity: 1}, {opacity: 1, offset: 0.35}, {opacity: 0}], 0, 280); slide('#botTap', fade, 0, 120);
+      slide('#nav', [{transform: 'none', opacity: 1}, {transform: 'translateY(150%)', opacity: 1, offset: 0.98}, {transform: 'translateY(150%)', opacity: 0}], 60, 300); slide('#resbar', [{transform: 'none', opacity: 1}, {transform: 'translateY(-130%)', opacity: 1}], 40, 280);
     }
+    // what is heard and felt, each once, as the clock passes it
+    const cues = still ? [] : [[T.look - 0.02, () => H.sfx('tubeDown')], [T.drop, () => H.sfx('tubeFall')], [T.slam, () => { H.sfx('tubeSlam'); H.rumble(220); }], [T.seal + 0.08, () => H.sfx('tubeSeal')],
+      [T.open, () => H.sfx('tubeLift')], [T.wind, () => H.sfx('tubeShot')], [T.shot + 0.06, () => H.rumble(300)]];
 
-    // ---- 150–1000 ms: the camera. The painting (and all that's drawn on it) is the far layer ----
-    origin(wrap, fx, fy);
-    track(list, wrap, GO, END, t => ({transform: `scale(${f3(near(1, t))})`}));
-    for (const [sel, D] of LAYERS) {
-      const el = document.querySelector(sel); if (!el || !el.getClientRects().length) continue;
-      const r = el.getBoundingClientRect();
-      origin(el, FX - r.left, FY - r.top);
-      // gone (and no longer drawn) once it has flown out past the edges
-      const out = t => { const k = near(D, t); return FX + (r.left - FX) * k > W || FX + (r.right - FX) * k < 0 || FY + (r.top - FY) * k > Hh || FY + (r.bottom - FY) * k < 0; };
-      track(list, el, GO, END, t => { const k = near(D, t); return {transform: `scale(${f3(k)})`, filter: `blur(${f3(Math.min(3.2, (k - 1) * 4.5))}px)`, opacity: out(t) ? 0 : 1}; });
+    function frame() {
+      raf = 0; if (over || !on) return;
+      const t = clock(), n = now(), dt = Math.min(0.1, Math.max(0, n - last)); last = n;
+      if (held == null && !back) for (const c of cues) if (was < c[0] && t >= c[0]) { if (t - c[0] < 0.3) try { c[1](); } catch (e) {} }
+      if (!TB().mounted) { const f = back && back.fin; close(); if (f) f(true); else if (o.lost) o.lost(); return; }
+      was = t; show(t, dt);
+      if (paced++ > 4) TB().pace(dt * 1000);
+      if (back && t <= 0) { const f = back.fin; close(); f(true); return; }
+      if (t >= T.end) done(true);
+      if (!resting && held == null) raf = requestAnimationFrame(frame);
     }
-    const tap = U.$('botTap'); if (tap && !tap.hidden) anim(list, tap, [{opacity: 1}, {opacity: 0}], {duration: 140, delay: GO});
-
-    // ---- your robot, nearer than the doors: they open behind it ----
-    const inPic = b => b.map((v, i) => i % 2 ? G.oy + v * G.s : G.ox + v * G.s);   // a box in the painting, in .hm-bg px
-    const box = inPic(G.box), body = inPic(G.stand), robot = !cv.hidden;   // its canvas (its reflection in the floor too), the robot itself, and whether it is up (not without WebGL)
-    if (robot) {
-      origin(cv, fx - box[0], fy - box[1]);
-      track(list, cv, GO, END, t => {
-        const kb = near(1, t), kr = near(ROBOT, t), par = cam(t) * (kr / ROBOT - kb), dx = -SWEEP[0] * par, dy = SWEEP[1] * par;   // on screen
-        const right = FX + dx + kr * (box[2] - fx), top = FY + dy + kr * (box[1] - fy);
-        return {transform: `translate(${f3(dx / kb)}px,${f3(dy / kb)}px) scale(${f3(kr / kb)})`, filter: `blur(${f3(Math.min(2.4, (kr / kb - 1) * 3))}px)`, opacity: right < 0 || top > Hh ? 0 : 1};
-      });
-    }
-
-    // ---- 300–750 ms: the doors slide apart on the light ----
-    const [dl, dt] = px(DOOR.x0, DOOR.y0), [dr, db] = px(DOOR.x1, DOOR.y1), dw = dr - dl, dh = db - dt, dpr = Math.min(devicePixelRatio || 1, 2);
-    const before = cv;                  // under the robot
-    const spill = add(wrap, '<i class="lc-spill"></i>', before), floor = add(wrap, '<i class="lc-floor"></i>', before), rays = gl ? null : add(wrap, '<i class="lc-rays"></i>', before);
-    const dcx = (dl + dr) / 2, dcy = dt + dh * 0.5;
-    const qs = small(spill, dcx, dcy, dw * 3.8, dh * 2.7, 200), qf = small(floor, dcx, db - 3, dw * 1.6, dh * 0.95, 120, true), qr = rays ? small(rays, dcx, dcy, Math.max(G.W, G.H) * 1.6, 0, 360) : 1;
-    if (gl) M.door(() => {              // the rendered light and smoke, following the doorway as the camera closes in on it
-      const t = clock(), k = near(1, t), at = (x, y) => [FX + (x - fx) * k, FY + (y - fy) * k];
-      let bot = null;
-      if (robot) {                      // your robot, in front of the doors: the smoke and the light stay behind it
-        const kb = near(1, t), kr = near(ROBOT, t), par = cam(t) * (kr / ROBOT - kb), ox = FX - SWEEP[0] * par, oy = FY + SWEEP[1] * par;
-        bot = [ox + kr * ((body[0] + body[2]) / 2 - fx), oy + kr * ((body[1] + body[3]) / 2 - fy), kr * (body[2] - body[0]) * 0.44, kr * (body[3] - body[1]) * 0.5];
+    function show(t, dt) {
+      for (const a of anims) if (!still || back) a.currentTime = Math.min(t * 1000, 600);
+      const s = at(t, P0, turn, still);
+      if (hit >= 0) {                                          // an opponent: the light in the glass turns to gold
+        const f = now() - hit; s.warm = ss(0, 0.16, f); s.word = f > 0.07 ? 1 : 0; s.wordA *= f < 0.07 ? 1 - f / 0.07 : ss(0.07, 0.15, f); s.wordGo = 1 + 0.05 * ring(f, 0.07, 9, 26);
+        s.flash += 0.85 * X(-f * 6); s.shaft += 0.7 * X(-f * 3) + 0.3; s.pool += 0.35; s.pulse = 1.1 * cl(1 - f / 0.45); s.pz = mix(-0.1, 1.15, cl(f / 0.4)); s.ring = 0.9;
       }
-      return {door: [...at(dl, dt), ...at(dr, db)], bot, open: opened(t), smoke: smoke(t), flood: flood(t)};
-    });
-    if (bg.naturalWidth) {
-      const door = add(wrap, `<div class="lc-door"><i class="lc-light"></i><b class="lc-pl"><canvas></canvas><i></i></b><b class="lc-pr"><canvas></canvas><i></i></b></div>`, rays || before);
-      Object.assign(door.style, {left: f3(dl) + 'px', top: f3(dt) + 'px', width: f3(dw) + 'px', height: f3(dh) + 'px', clipPath: `polygon(0 ${f3(DOOR.cut[1] * G.s)}px,${f3(DOOR.cut[0] * G.s)}px 0,calc(100% - ${f3(DOOR.cut[0] * G.s)}px) 0,100% ${f3(DOOR.cut[1] * G.s)}px,100% 100%,0 100%)`});
-      const [L, R] = door.querySelectorAll('b');
-      for (const [half, side] of [[L, -1], [R, 1]]) {
-        const c = half.firstChild; c.width = Math.max(1, Math.round(dw / 2 * dpr)); c.height = Math.max(1, Math.round(dh * dpr)); panel(c, c.width, c.height, side, bg);
-        const o = DOORS[1] - DOORS[0];
-        anim(list, half, [{transform: 'translateX(0)', easing: 'ease-in'}, {transform: `translateX(${side * 5}%)`, offset: 0.11, easing: 'cubic-bezier(.42,0,.2,1)'}, {transform: `translateX(${side * 102}%)`}], {duration: o, delay: DOORS[0]});   // a crack of light, then apart
-        anim(list, half.lastChild, [{opacity: 0}, {opacity: 1, offset: 0.2}, {opacity: 1}], {duration: o, delay: DOORS[0]});   // the light on its leading edge
+      TB().step(dt, s.z); TB().draw(s);
+    }
+    function begin(ok) {
+      if (over) return;
+      if (!ok || !TB().mount(pg, U.$('botTap'))) { up(false); done(false); close(); return; }
+      const g = HOMEBOT.geo(); P0 = (HOMEBOT.rig && HOMEBOT.rig()) || A.sample('idle', 0); turn = g ? g.turn : turn;
+      if (TB().at !== (still ? 0 : TOP)) TB().reset(still ? 0 : TOP);
+      on = true; t0 = last = now(); TB().canvas.classList.toggle('fade', still);
+      show(clock(), 0); HOMEBOT.hold(true); up(true);
+      raf = requestAnimationFrame(frame);
+      timers.push(setTimeout(() => done(true), (still ? 0.3 : T.end) * 1000 + 250));   // (a hidden page runs no frames)
+    }
+    // Home exactly as it was
+    function close() {
+      if (over) return; over = true; stopped = true; cancelAnimationFrame(raf); timers.forEach(clearTimeout);
+      for (const a of anims) a.cancel();
+      if (on) { HOMEBOT.hold(false); TB().unmount(); const tb = TB(); setTimeout(() => { if (!tb.mounted && tb.ready) tb.reset(TOP); }, 300); }   // (its hoses back at rest up there, ready for next time)
+      if (cur === me) cur = null; up(false); done(false);
+    }
+    function rewind() {                                        // Cancel: the clock runs back to the press
+      if (over) return Promise.resolve(false); if (back) return back.p;
+      if (!on || still || resting) {                           // (it isn't up yet, or nothing fell: just away)
+        if (on) TB().canvas.classList.add('away');
+        for (const a of anims) if (still) a.reverse();
+        return new Promise(r => setTimeout(() => { close(); r(true); }, on ? 200 : 0));
       }
-      anim(list, door, [{opacity: 0}, {opacity: 1}], {duration: 70, delay: DOORS[0] - 70});
+      let fin = null; const t = Math.min(clock(), T.end); held = null; back = {t, at: now(), p: new Promise(r => { fin = r; })}; back.fin = fin;
+      if (t > T.slam) H.sfx('tubeBack');
+      if (!raf) raf = requestAnimationFrame(frame);
+      timers.push(setTimeout(() => { if (!over) { close(); fin(true); } }, t / BACK * 1000 + 900));
+      return back.p;
     }
-    const lit = (e, kf) => anim(list, e, kf, {duration: END - DOORS[0], delay: DOORS[0], easing: 'ease-in'});
-    const sc = (q, k, ky = k) => `scale(${f3(q * k)},${f3(q * ky)})`;
-    lit(spill, [{opacity: 0, transform: sc(qs, 0.6)}, {opacity: 0.6, transform: sc(qs, 0.9), offset: 0.45}, {opacity: 1, transform: sc(qs, 1.15)}]);
-    lit(floor, [{opacity: 0, transform: sc(qf, 1, 0.5)}, {opacity: 0.75, transform: sc(qf, 1, 0.9), offset: 0.45}, {opacity: 0.95, transform: sc(qf, 1, 1.1)}]);
-    if (rays) lit(rays, [{opacity: 0, transform: `rotate(0deg) ${sc(qr, 0.8)}`}, {opacity: 0.55, transform: `rotate(4deg) ${sc(qr, 1)}`, offset: 0.45}, {opacity: 0.85, transform: `rotate(9deg) ${sc(qr, 1.2)}`}]);
-
-    // ---- the speed: streaks rushing out from the doors, a glow growing out of them, then the gold light (rendered, or this) ----
-    const q1 = small(st1, FX, FY, diag * 1.25, 0, 400), q2 = small(st2, FX, FY, diag * 1.7, 0, 400), qg = small(glow, FX, FY, diag * 0.9, 0, 300);
-    st1.style.backgroundImage = st2.style.backgroundImage = `url("${streaks()}")`; st2.style.rotate = '17deg';
-    anim(list, st1, [{opacity: 0, transform: sc(q1, 0.5)}, {opacity: 0.55, transform: sc(q1, 0.8), offset: 0.4}, {opacity: 0.9, transform: sc(q1, 1.35), offset: 0.8}, {opacity: 0, transform: sc(q1, 1.7)}], {duration: END - 260, delay: 260, easing: 'ease-in'});
-    anim(list, st2, [{opacity: 0, transform: sc(q2, 0.4)}, {opacity: 0.35, transform: sc(q2, 0.7), offset: 0.45}, {opacity: 0.7, transform: sc(q2, 1.2), offset: 0.82}, {opacity: 0, transform: sc(q2, 1.6)}], {duration: END - 340, delay: 340, easing: 'ease-in'});
-    anim(list, glow, [{opacity: 0, transform: sc(qg, 0.12)}, {opacity: 0.55, transform: sc(qg, 0.45), offset: 0.5}, {opacity: 1, transform: sc(qg, 1.6)}], {duration: END - 480, delay: 480, easing: 'cubic-bezier(.55,0,.85,.45)'});
-    if (!gl) anim(list, wht, [{opacity: 0}, {opacity: 1}], {duration: WHITE[1] - WHITE[0], delay: WHITE[0], easing: 'cubic-bezier(.6,0,.9,.55)'});
-
-    // ---- the sound and the buzz ----
-    H.sfx('launch');
-    timers.push(setTimeout(() => H.rumble(380), DOORS[0]));
-
-    // ---- the peak: everything under the light goes back as it was (the matchmaking screen covers it now), then the light settles ----
-    function restore() {
-      for (const a of list) try { a.cancel(); } catch (err) {}
-      list.length = 0;
-      for (const e of made) if (e !== ov) e.remove();
-      for (const [el, v] of styled) el.style.transformOrigin = v;
-      styled.length = 0;
-    }
-    function peak() {
-      if (over || peaked) return; peaked = true;
-      restore();
-      try { white(); } catch (err) { console.error(err); }
-      const fade = [];
-      if (!gl) fade.push(wht.animate([{opacity: 1}, {opacity: 0}], {duration: SETTLE, easing: 'cubic-bezier(.25,.55,.35,1)', fill: 'both'}));
-      fade.push(glow.animate([{opacity: 1, transform: sc(qg, 1.6)}, {opacity: 0, transform: sc(qg, 2.4)}], {duration: SETTLE * 1.25, easing: 'cubic-bezier(.3,.5,.4,1)', fill: 'both'}));
-      list.push(...fade);
-      Promise.all(fade.map(a => a.finished)).catch(() => {}).then(finish);
-      timers.push(setTimeout(finish, SETTLE * 1.25 + 400));   // (in case the page was hidden and the fades never ran)
-    }
-    function finish() {
-      if (over) return; over = true;
-      for (const t of timers) clearTimeout(t);
-      for (const a of list) try { a.cancel(); } catch (err) {}
-      ov.remove(); if (cur === me) cur = null; done({aborted: false});
-    }
-    timers.push(setTimeout(peak, END));
-    let backT = 0;
     const me = cur = {
-      white: P.white, done: P.done,
-      get peaked() { return peaked; },
-      abort() {                        // straight back to how it was, no light, no matchmaking screen
-        if (over) return; over = true;
-        for (const t of timers) clearTimeout(t);
-        cancelAnimationFrame(backT);
-        if (gl) M.door(null);
-        restore(); for (const a of list) try { a.cancel(); } catch (err) {}
-        ov.remove(); if (cur === me) cur = null;
-        white(); done({aborted: true});
-      },
-      rewind() {                       // Cancel before the light peaks: the camera runs back out of the doorway to where it stood
-        if (over || peaked) return Promise.resolve(false);
-        if (rew) return rew.p;
-        for (const tm of timers) clearTimeout(tm);
-        timers = []; held = null;
-        let fin = null; rew = {t: clock(), at: performance.now(), p: new Promise(r => { fin = r; })};
-        for (const a of list) a.pause();
-        const run = () => {            // every piece held at the clock's moment as it runs back
-          if (over) return;
-          const t = clock();
-          for (const a of list) a.currentTime = t;
-          if (t > 0) { backT = requestAnimationFrame(run); return; }
-          me.abort(); fin(true);
-        };
-        run();
-        timers.push(setTimeout(() => { if (!over) { me.abort(); fin(true); } }, rew.t / REW + 600));   // (a hidden page runs no frames)
-        return rew.p;
-      },
-      seek(t) {                        // for the tests and stills: hold the cinematic at t ms after the press
-        for (const tm of timers) clearTimeout(tm);
-        timers = []; held = t;
-        for (const a of list) { a.pause(); a.currentTime = t; }
-      },
-      get t() { return clock(); }
+      up: P.up, done: P.done, rewind, close, still,
+      found() { if (over || !on || hit >= 0) return; hit = now(); if (!raf && !resting) raf = requestAnimationFrame(frame); },
+      rest(ms) { resting = true; cancelAnimationFrame(raf); raf = 0; timers.push(setTimeout(() => { if (!over && on) TB().unmount(); }, ms)); },   // (under the versus: the last picture stays till its panels have closed over it, then its memory goes back)
+      seek(t) { if (!on) return; held = t; cancelAnimationFrame(raf); raf = 0; TB().reset(tubeZ(0)); for (let k = 0; k < t; k += 1 / 60) TB().step(1 / 60, still ? 0 : tubeZ(k)); show(t, 0); },   // (tests and stills: held at t, the hoses as they would be)
+      get t() { return clock(); }, get on() { return on; }, get backing() { return !!back; }
     };
+    if (TB().ready) begin(true);
+    else { let w = setTimeout(() => { w = 0; begin(false); }, 4000); TB().prepare().then(ok => { if (w) { clearTimeout(w); begin(ok); } }); }
     return me;
   }
-  function back() {                    // Cancel on the matchmaking screen: the camera backs out of the doorway to where it stood, as that screen fades
-    if ((cur && !cur.peaked) || !can()) return;
-    const pg = U.$('pgHome'), wrap = pg.querySelector('.hm-bg'), G = HOMEBOT.geo(), wr = wrap.getBoundingClientRect();
-    const fx = G.ox + AIM[0] * G.s, fy = G.oy + AIM[1] * G.s, FX = wr.left + fx, FY = wr.top + fy;
-    const go = (el, x, y, k, fade) => {
-      const b = {el, was: el.style.transformOrigin, live: true}; el.style.transformOrigin = `${f3(x)}px ${f3(y)}px`;
-      b.a = el.animate([{transform: `scale(${k})`, opacity: fade ? 0 : 1}, {transform: 'none', opacity: 1}], {duration: 520, easing: 'cubic-bezier(.2,.7,.3,1)'});
-      const end = () => { if (b.live) { b.live = false; el.style.transformOrigin = b.was; } }; b.a.finished.then(end, end);
-      backs.push(b);
-    };
-    go(wrap, fx, fy, 1.22, false);
-    for (const [sel] of LAYERS) {
-      const el = document.querySelector(sel); if (!el || !el.getClientRects().length) continue;
-      const r = el.getBoundingClientRect(); go(el, FX - r.left, FY - r.top, 1.35, true);
-    }
-  }
-  return {can, play, back, get playing() { return cur; }, AIM, DOOR};
+  return {init, can, play, T, at, get playing() { return cur; }};
 })());

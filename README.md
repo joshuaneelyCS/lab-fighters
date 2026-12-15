@@ -6,6 +6,21 @@ A one-thumb drawing duel for phones. Draw shapes to cast Glass, Metal and Acid: 
 
 Play the bot, or open the **Social** tab: duel the players near you or your friends, or tap **Duel a friend** to make an invite link: whoever opens it plays you live, phone to phone (WebRTC via PeerJS). A duel with a friend (an invite link, or a challenge from the Social tab) gives both players every card, whatever each has built: the link opens the website, where a first-time visitor owns only stars and walls. Ranked matches still use the cards you have built.
 
+## The FIGHT tube
+
+Pressing FIGHT on Home drops the owner's glass tube out of the ceiling onto the platform the robot stands on. It seals the robot in, floats it up and shoots it down through the platform's hatch, then stands there with "Searching for opponent" in its glass till one is found.
+
+- **What happens when:** `js/ui/launch.js`, worked out from one clock, so Cancel runs it backwards. The robot's moves are the `tube-` clips in `js/moves.js`.
+- **How it looks:** `js/ui/tube.js`, one WebGL2 canvas over the home painting. The glass, its light and the hoses are the game's own; the hoses are ropes with weight.
+- **The model:** `js/tube-model.js` holds only the machine head. The base stands in the home painting already (`tools/home_platform.py`). To rebuild it from the Meshy file (not in git):
+
+  ```
+  Blender -b --factory-startup --python tools/blender/fight_tube.py -- source_assets/fight_tube/stasis_chamber.blend <out folder>
+  python tools/tube_embed.py <out folder>
+  ```
+- **A new home painting** needs HOMEBOT's numbers in `index.html` measured again; the platform's size and the hatch are the constants at the top of `tube.js`.
+- **Test:** `node tests/fight-launch.test.mjs [folder for stills]`.
+
 ## The iPhone app (TestFlight)
 
 The app is the same game, full screen, in a native shell (Capacitor 9: `ios/`, `capacitor.config.json`). It carries a copy of the game and keeps it current by itself:

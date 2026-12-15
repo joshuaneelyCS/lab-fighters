@@ -51,7 +51,7 @@ finished picture. Without WebGL every layer but the robots is the same, and each
 - The backdrops are painted once into canvases.
 - The effects are a few CSS-animated elements, moved by the compositor.
 - Only the robots draw each frame.
-- A card's artwork loads while the search runs, after the FIGHT cinematic's light has peaked, never under the cinematic.
+- A card's artwork loads while the search runs, after the FIGHT tube has shot the robot away (js/ui/launch.js), never under it.
 
 **Online.** Your Title Card and entrance go out with your profile (`card`, `entrance`), and the server
 (`server/src/index.js`, deployed 2026-12-14) passes them to your opponent. An older app sends none, so it shows the

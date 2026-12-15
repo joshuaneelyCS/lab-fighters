@@ -135,8 +135,14 @@ When a chat adds one of these, it ticks it off here.
 | Credits Land | each credit landing in your balance | beep |
 | U-Bucks Land | U-Bucks arriving | silent (Claim plays) |
 | Level Up | your level goes up, or you're promoted in ranked | beep |
-| Search Scan (loop) | matchmaking searching (repeats every 1.3 s) | beep |
-| Opponent Found | a match is found | beep |
+| Tube Comes Down | FIGHT pressed: the big glass tube lowers into sight and jolts to a stop on its hoses (0.3 s) | beep |
+| Tube Falls | it lets go and drops (0.2 s: a rush of air) | beep |
+| Tube Slam | it slams down round your robot: a deep metal hit with a glass ring to it | beep |
+| Tube Seal | its clamps bite and the air hisses out of it (0.5 s) | beep |
+| Tube Lift | the floor opens, light pours up, your robot floats (0.9 s, rising) | beep |
+| Tube Shot | a short suck in (0.17 s), then THOOMP: it is shot down through the floor | beep |
+| Tube Back | Cancel: it all runs backwards (0.8 s) | beep |
+| Opponent Found | the light in the tube turns gold | beep |
 | ~~Versus Slam~~ | now split into the versus screen's own sounds: section 6 | |
 | Card Upgrade | you upgrade a card in the Lab | beep |
 | Card Create | you make a card for the first time | beep |

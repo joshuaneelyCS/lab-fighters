@@ -119,7 +119,7 @@ the library, so a clip with a fault can't go in unnoticed.
 
 | Field | What it is |
 |---|---|
-| `name`, `tags` | What the menus and the lab call it. Tags: `stand`, `versus`, `celebrate`, `lose`, `cast`, `match`, `move`, `club`, `film`. |
+| `name`, `tags` | What the menus and the lab call it. Tags: `stand`, `versus`, `celebrate`, `lose`, `cast`, `match`, `move`, `club`, `film`, `tube`. |
 | `len`, `loop` | Seconds. `loop: true` goes round all of it; `loop: {from: 0.6}` plays the first 0.6 s once and goes round the rest. |
 | `base` | The pose every key is laid on: a name from `LFAnim.POSES` (`rest`, `stand`, `ready`, `proud`) or a pose. |
 | `keys` | `[[seconds, pose, how to ease into it], ...]` |
