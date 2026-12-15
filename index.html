@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#eef2f3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@500;600&family=Sedgwick+Ave+Display&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@500;600&family=Sedgwick+Ave+Display&display=swap" media="print" onload="this.media='all'">   <!-- (print: a slow network must not hold back the first thing on screen) -->
 <style>
 /* VOICE  occasion: a fast arcade duel, loud in its effects, calm and readable in its frame
    IDEA   a clean white lab bench seen from above: one thumb stroke throws a spinning salt ninja star or raises a silica wall
@@ -671,6 +671,14 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 #home #hmS{color:#e2f6f9;text-shadow:0 1px 2px #000,0 0 12px #000a}
 #home .tip{color:#ffc596;text-shadow:0 1px 3px #000,0 0 10px #000a}
 #home .chip,#home .deck{color:var(--ink);text-shadow:none}
+/* the intro: the owner's ANYTH clip on black, before the loading screen (the script after <body>; tools/intro_clip.mjs).
+   The clip is the middle of a 2284 x 4060 picture, 1720 wide, so it sits where it would if that picture filled the screen */
+#intro{position:fixed;inset:0;z-index:1001;display:grid;place-items:center;overflow:hidden;background:#000;transition:opacity .35s ease}
+#intro.out{opacity:0;pointer-events:none}
+#intro video,#intro img{grid-area:1/1;display:block;width:min(75.3vw,42.36vh);height:auto;aspect-ratio:1032/432}
+#intro img{opacity:0;transition:opacity .18s linear}
+#intro.still img{opacity:1}
+#intro.still video{visibility:hidden}
 /* the loading screen: the user's poster, its glass tube filled as the game really loads */
 #boot{position:fixed;inset:0;z-index:1000;overflow:hidden;background:#0b3a44;transition:opacity .45s ease}
 #boot.out{opacity:0;pointer-events:none}
@@ -715,31 +723,119 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/cine.css?v=2">
 </head>
 <body>
+<script>(function () {   // on a computer, the game is shown at the size of an iPhone 17 Pro Max (phone.html), as it plays on the phone; ?frame=0 opts out
+  if (window.Capacitor || window.top !== window || navigator.webdriver || /[?&]frame=0/.test(location.search)) return;   // (Capacitor: the iPhone app)
+  if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;   // phones and tablets play it on their own screen
+  window.LF_MOVED = true;          // this page is on its way out: no intro here
+  location.replace('phone.html' + location.search + location.hash);
+})();</script>
+<div id="intro" aria-hidden="true"><img id="inStill" alt="" src="data:image/webp;base64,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"></div>
+<script>
+// The intro: the owner's ANYTH clip, the first thing you see when the game is opened; the loading screen comes up as it fades
+// (the game loads behind it meanwhile). Once each time the game is opened: not when the page only reloads (an update going in
+// while you're away). Its sound goes through Web Audio, as the game's does, so the phone's silent switch and the game's own
+// Sound switch count. A phone that won't play video by itself (Low Power Mode), or asks for less motion, gets its last picture.
+// Nothing here can hold the game up: every step has a time limit. done: the loading screen's turn. Under test automation: ?intro.
+window.LFIntro = (() => {
+  const CUT = 2.5, HIT = 1.42, VOL = 0.5;   // where the clip is cut (s), where its name lands (the still's sound starts there), how loud it is
+  const el = document.getElementById('intro'), wait = ms => new Promise(r => setTimeout(r, ms));
+  let finish, open, over = false, how = 'off', ac = null, buf = null, src = null, v = null;
+  const done = new Promise(r => { finish = r; }), opened = new Promise(r => { open = r; });
+  const api = {done, go: () => open(), get how() { return how; }, get sound() { return src ? ac.state : 'none'; }, get t() { return v ? v.currentTime : 0; }};
+  const patience = async n => { while (n--) await wait(100); };   // (short waits, so a moment when the phone is too busy loading the game to start the clip isn't held against it)
+  const store = (k, x) => { try { return x ? sessionStorage.setItem(k, x) : sessionStorage.getItem(k); } catch (err) { return null; } };
+  if (window.LF_MOVED || store('lf.intro') || (navigator.webdriver && !/[?&]intro\b/.test(location.search))) {
+    if (!window.LF_MOVED) store('lf.intro', '1');
+    el.remove(); finish(); return api;
+  }
+  function end(now) {              // the loading screen comes up through the fade
+    if (over) return; over = true;
+    document.removeEventListener('visibilitychange', away);
+    el.classList.add('out');
+    if (now && src) try { src.stop(); } catch (err) {}
+    setTimeout(finish, now ? 0 : 180);
+    setTimeout(() => { if (v) { v.removeAttribute('src'); v.load(); } el.remove(); }, now ? 0 : 400);   // (its memory goes back too)
+    setTimeout(() => { if (ac) ac.close().catch(() => {}); }, now ? 50 : 900);
+  }
+  const away = () => { if (document.hidden) end(true); };   // put away: it doesn't play on, or start again when you're back
+  setTimeout(end, 14000);
+
+  // its sound: from `at()` s into the clip, as soon as it is there to play
+  let quiet = matchMedia('(prefers-reduced-motion: reduce)').matches, hush = false;
+  try { hush = !!JSON.parse(localStorage.getItem('labfighters') || '{}').muted; } catch (err) {}   // (the save: js/core/save.js)
+  const heard = hush ? Promise.resolve() : (async () => {
+    const A = window.AudioContext || window.webkitAudioContext; ac = new A();
+    const data = await (await fetch('media/intro/anyth.mp3?v=7a779acd')).arrayBuffer();
+    buf = await ac.decodeAudioData(data);
+    if (ac.state !== 'running') await Promise.race([ac.resume(), wait(400)]);   // (a browser waits for a tap: then it plays without sound)
+  })().catch(() => {});
+  const sound = at => heard.then(() => {
+    if (over || !buf || ac.state !== 'running') return;
+    const g = ac.createGain(); g.gain.value = VOL; g.connect(ac.destination);
+    src = ac.createBufferSource(); src.buffer = buf; src.connect(g); src.start(0, Math.max(0, at()));
+  });
+
+  function still() {
+    if (over) return; how = 'still';
+    el.classList.add('still');
+    const t0 = performance.now(); sound(() => HIT + (performance.now() - t0) / 1000);
+    setTimeout(end, 1200);
+  }
+  (async () => {
+    // the app starts the page just before it puts it on screen; a page opened out of sight has no intro
+    if (document.hidden) await Promise.race([new Promise(r => document.addEventListener('visibilitychange', r, {once: true})), wait(2000)]);
+    if (document.hidden) { store('lf.intro', '1'); return end(true); }
+    document.addEventListener('visibilitychange', away);
+    // in the app, a copy of the game downloaded last time may be about to take this one's place (js/app/native.js): that one plays it
+    const C = window.Capacitor;
+    if (C && C.nativePromise && (C.PluginHeaders || []).some(h => h && h.name === 'WebUpdate')) {
+      const next = C.nativePromise('WebUpdate', 'info', {}).then(i => i && i.next && i.next !== i.running ? opened : 0, () => 0);
+      await Promise.race([next, wait(4000)]);
+    }
+    if (over) return;
+    store('lf.intro', '1');
+    if (quiet) return still();
+    v = document.createElement('video');
+    Object.assign(v, {muted: true, defaultMuted: true, playsInline: true, preload: 'auto', disableRemotePlayback: true, disablePictureInPicture: true});
+    v.setAttribute('webkit-playsinline', ''); v.src = 'media/intro/anyth.mp4?v=c17fe56a';
+    el.prepend(v);
+    await Promise.race([heard, wait(500)]);
+    try { await Promise.race([v.play(), patience(25).then(() => { throw 0; })]); } catch (err) { return still(); }
+    if (over) return; how = 'video';
+    sound(() => v.currentTime);
+    const t0 = performance.now();
+    (function tick() { if (over) return; if (v.currentTime >= CUT || v.ended || performance.now() - t0 > CUT * 1000 + 1500) return end(); requestAnimationFrame(tick); })();
+  })().catch(() => end(true));
+  return api;
+})();
+</script>
 <div id="boot" role="progressbar" aria-label="Loading Bad Chemistry" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
 <img id="btBlur" class="bt-blur" alt="">
 <div class="bt-art"><div class="bt-bar"><i id="btFill"></i></div>
 <script>
 // The loading screen. The bar never runs ahead of what has really arrived and been set up: each script below marks how much of the page is in,
-// then the game's pictures are decoded. It takes at least 1.5 s to fill, so the poster is seen; under test automation it gets out of the way at once.
+// then the game's pictures are decoded. It starts once the intro is over (what loaded behind it counts) and takes at least 1.5 s to fill, so the
+// poster is seen; under test automation it gets out of the way at once.
 window.LOAD = (() => {
-  const t0 = performance.now(), slow = !navigator.webdriver || /[?&]boot\b/.test(location.search), MIN = slow ? 1500 : 0;
+  const slow = !navigator.webdriver || /[?&]boot\b/.test(location.search), MIN = slow ? 1500 : 0, late = ms => LFIntro.done.then(() => new Promise(r => setTimeout(r, ms)));
+  let t0 = 0; LFIntro.done.then(() => { t0 = performance.now(); });   // 0: the intro is still on
   const el = document.getElementById('boot'), fill = document.getElementById('btFill');
   let want = 0.02, shown = 0, done = false, gone = false;
   const holds = [];                 // what the screen waits for once loaded (the title, sprayed on)
   const end = () => { if (gone) return; gone = true; el.classList.add('out'); setTimeout(() => el.remove(), 500); };
   function frame(now) {
     if (gone) return;
-    const cap = MIN ? Math.min(1, (now - t0) / MIN) : 1, to = Math.min(want, cap, done ? 1 : 0.97);
+    const cap = !t0 ? 0 : MIN ? Math.min(1, Math.max(0, now - t0) / MIN) : 1, to = Math.min(want, cap, done ? 1 : 0.97);
     shown += (to - shown) * 0.14; if (Math.abs(to - shown) < 0.002) shown = to;
     fill.style.clipPath = `inset(0 ${(100 - shown * 100).toFixed(2)}% 0 0 round 999px)`; el.setAttribute('aria-valuenow', Math.round(shown * 100));
     if (done && shown >= 1) { Promise.all(holds).then(() => setTimeout(end, 120)); return; }
     requestAnimationFrame(frame);
   }
   requestAnimationFrame(frame);
-  setTimeout(() => { want = 1; done = true; }, 15000);   // never stuck on the poster
+  late(15000).then(() => { want = 1; done = true; });   // never stuck on the poster
   return {
     mark(v) { want = Math.max(want, v); },
-    hold(p) { holds.push(Promise.race([p, new Promise(r => setTimeout(r, 6000))])); },   // never held past 6 s
+    hold(p) { holds.push(Promise.race([p, late(6000)])); },   // never held past 6 s
     pic() { const p = document.getElementById('btPic'); document.getElementById('btBlur').src = p.src; },
     ready(pics) {                 // the game is running: decode its pictures, then fill the rest of the bar
       if (!slow) { gone = true; el.remove(); return; }
@@ -822,7 +918,7 @@ window.LOAD = (() => {
     };
     requestAnimationFrame(frame);
   };
-  Promise.all([chem, pic].map(i => (i.decode ? i.decode() : Promise.resolve()).catch(() => {}))).then(go);
+  Promise.all([LFIntro.done, ...[chem, pic].map(i => (i.decode ? i.decode() : Promise.resolve()).catch(() => {}))]).then(go);
 })();
 </script>
 </div></div>
@@ -1412,11 +1508,6 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <!-- Progression: labs, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
 <script src="js/config.js?v=6"></script>
 <script src="js/spray.js?v=2"></script>
-<script>(function () {   // on a computer, the game is shown at the size of an iPhone 17 Pro Max (phone.html), as it plays on the phone; ?frame=0 opts out
-  if (window.LF_APP || window.top !== window || navigator.webdriver || /[?&]frame=0/.test(location.search)) return;
-  if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;   // phones and tablets play it on their own screen
-  location.replace('phone.html' + location.search + location.hash);
-})();</script>
 <script src="js/core/labs.js?v=1"></script>
 <script src="js/core/level.js?v=1"></script>
 <script src="js/core/rating.js?v=1"></script>

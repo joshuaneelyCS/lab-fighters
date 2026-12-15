@@ -15,7 +15,19 @@ The app is the same game, full screen, in a native shell (Capacitor 9: `ios/`, `
 - **App changes need a new TestFlight build:** anything in `ios/`, a new Capacitor plugin, `capacitor.config.json` or the icon. Run `npm run ios:ship`: it builds, signs and uploads with the App Store Connect API key in `~/.appstoreconnect/lab-fighters.json` (or the `ASC_*` environment variables; without either, the Apple account signed in to Xcode); testers get it from TestFlight a few minutes later. If a game change needs such a build, raise `runtime` in `tools/app/app.json` and `WebUpdateCore.swift` so older apps don't take it.
 - Needs Node 24 (`/opt/homebrew/opt/node@24/bin`, see `.nvmrc`) and `npm install` once.
 - In the app the developer tools are off: five quick taps in the top-left corner turn them on (and off).
-- `npm run ios:sync` copies the game into the native project, for running it from Xcode or the simulator. `node tools/app/make-icon.mjs` redraws the icon from `tools/app/icon-art.webp` (the owner's picture of the robot in headphones) and the launch image from the Salt Ninja Star card. A picture drawn as a rounded tile on white is fine: the white outside its corners is filled with the art around it, because iOS rounds the icon itself.
+- `npm run ios:sync` copies the game into the native project, for running it from Xcode or the simulator. `node tools/app/make-icon.mjs` redraws the icon from `tools/app/icon-art.webp` (the owner's picture of the robot in headphones). A picture drawn as a rounded tile on white is fine: the white outside its corners is filled with the art around it, because iOS rounds the icon itself.
+
+## The intro
+
+The game opens with the owner's ANYTH clip on black, and the loading screen comes up as it fades. The game loads behind it, so it costs about 2.8 seconds at most.
+
+- `#intro` and `LFIntro` in `index.html`, right after `<body>`. The clip is cut at 2.5 s (`CUT`) of the original 3.5.
+- It plays once each time the game is opened, not when the page reloads (an update going in while you're away). When an update is about to go in at the start, the copy being replaced waits on black and the new one plays it.
+- The picture is a video without sound; the sound goes through Web Audio, so the phone's silent switch and the game's Sound switch count. In a browser it's silent until the first tap.
+- A phone that won't play video by itself (Low Power Mode), or asks for less motion, gets the clip's last picture for a moment.
+- The app's launch screen is plain black (`LaunchScreen.storyboard`), so the intro is the first thing seen.
+- **Another clip:** `node tools/intro_clip.mjs <video.mp4>` cuts it down and puts it in (`media/intro/`, and the still in `index.html`).
+- **Tests:** `node tests/intro.test.mjs`. The other tests never see it: under automation it needs `?intro` in the address.
 
 ## The old name
 
