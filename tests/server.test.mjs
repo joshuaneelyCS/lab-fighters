@@ -26,7 +26,7 @@ function phone(cid = id()) {
   };
   return P;
 }
-const prof = (name, rp, cele, skin, card, entrance) => ({name, icon: 'flask', rp, lab: 1, levels: {spear: 2, wall: 1}, deck: {crawler: true}, cele, skin, card, entrance});
+const prof = (name, rp, cele, skin, card, entrance, vic) => ({name, icon: 'flask', rp, lab: 1, levels: {spear: 2, wall: 1}, deck: {crawler: true}, cele, skin, card, entrance, vic});
 
 try {
   // 1. two phones searching are paired; the one that waited longer hosts ('a')
@@ -34,10 +34,10 @@ try {
   await Promise.all([A.ready, B.ready]);
   A.hi(); B.hi();
   const sa = await A.wait('stat'); ok(sa.online >= 1, 'stat on hello');
-  A.send({t: 'find', prof: prof('Alice', 120, 'wiggle', 'gold', 'toxic', 'beckon')});
+  A.send({t: 'find', prof: prof('Alice', 120, 'wiggle', 'gold', 'toxic', 'beckon', 'punk')});
   await A.wait('queued');
   await sleep(50);
-  B.send({t: 'find', prof: prof('Bob', 140, '<b>Dance!</b>', 'red; drop', '../cards', 'x'.repeat(30))});
+  B.send({t: 'find', prof: prof('Bob', 140, '<b>Dance!</b>', 'red; drop', '../cards', 'x'.repeat(30), '../wins')});
   const [ma, mb] = await Promise.all([A.wait('match'), B.wait('match')]);
   ok(ma.me === 'a' && mb.me === 'b' && ma.peer === 'b' && mb.peer === 'a', 'sides: the first searcher is a');
   ok(ma.mid === mb.mid, 'same match id');
@@ -45,6 +45,7 @@ try {
   ok(mb.foe.cele === 'wiggle' && ma.foe.cele === '', 'a celebration id passes through; anything else is dropped');
   ok(mb.foe.skin === 'gold' && ma.foe.skin === '', 'a robot colour id passes through; anything else is dropped');
   ok(mb.foe.card === 'toxic' && mb.foe.entrance === 'beckon' && ma.foe.card === '' && ma.foe.entrance === '', 'a Title Card and entrance id pass through; anything else is dropped');
+  ok(mb.foe.vic === 'punk' && ma.foe.vic === '', 'the victory cinematic id (js/cine.js) passes through; anything else is dropped');
 
   // 2. presence is relayed as is, both ways
   A.send({t: 'p', p: {lf: {v: 1, ask: 'b'}, g: {ph: 'play', hp: [250, 240]}}});
