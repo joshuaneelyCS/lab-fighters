@@ -156,6 +156,7 @@
 .px-res .g.rp.down{color:#ffb3a1}
 .px-res .g.co{color:#9ad8ff}
 .px-res .g.ding{animation:pxDing .3s ease-out}
+.px-res .boxed{display:inline-block;contain:strict;white-space:nowrap}   /* a counting number, the size of its last value (js/ui/results.js) */
 @keyframes pxChip{from{opacity:0;transform:scale(.3) rotate(-8deg)}}
 @keyframes pxDing{50%{transform:scale(1.14)}}
 /* the big words: VICTORY over the winner, DEFEAT over the loser, DRAW on the seam */
