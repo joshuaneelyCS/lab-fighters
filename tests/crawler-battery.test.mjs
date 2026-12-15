@@ -230,8 +230,9 @@ if (want(4)) {
     await shot(guest, 'crawler-battery-guest');
     await guest.page.waitForFunction(() => LF.G.texts.some(x => x.s === 'Short circuit!'), null, { timeout: 6000 }).catch(() => {});
     const g3 = await E(guest.page, () => ({ text: LF.G.texts.map(x => x.s), hp: LF.G.p.hp, n: LF.G.crawlers.length }));
-    check('it reaches the guest\'s end and shorts out there: the guest sees it and takes the blast (double, into the guest\'s robot)', g3.text.includes('Short circuit!') && g3.hp === 250 - 120 && g3.n === 0, g3);
+    check('it reaches the guest\'s end and shorts out there: the guest sees it and takes the blast (double, into the guest\'s robot)', g3.text.includes('Short circuit!') && [0, 3, 6, 9].includes(250 - 120 - g3.hp) && g3.n === 0, g3);   // (its little acid there may have stung already)
     // one that hasn't eaten, broken by a star: its small burst and its acid, the same on both phones
+    for (const t of [host, guest]) await t.page.waitForFunction(() => !LF.G.acids.length, null, { timeout: 15000 });   // (the last one's acid gone first)
     await E(host.page, () => { const G = LF.G; G.p.slots = G.p.slots.map(() => null); LF.crawl('b', 120, LF.H * 0.4); LF.shoot('p', 120, LF.H * 0.7); });
     await host.page.waitForFunction(() => LF.G.acids.length, null, { timeout: 5000 }).catch(() => {});
     await guest.page.waitForFunction(() => LF.G.acids.length, null, { timeout: 2000 }).catch(() => {});

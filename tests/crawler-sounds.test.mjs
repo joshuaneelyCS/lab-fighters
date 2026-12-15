@@ -113,7 +113,7 @@ check('no page errors', A.errors.length === 0, A.errors.slice(0, 3));
   check('...and fuller than that, the big one', is(r.over, 1, 0, 1) && is(r.nearly, 1, 0, 1), [r.over, r.nearly]);
   check('a bomb kills a worn one: the same; one that only hurts it, none of them', is(r.bomb, 1, 1, 0) && r.hurt.left === 1 && !r.hurt.die && !r.hurt.pop && !r.hurt.mid && !r.hurt.full, [r.bomb, r.hurt]);
   check('a laser kills it: its dying sound, and no pop (it leaves no acid)', is(r.laser, 1, 0, 0), r.laser);
-  check('it bites, or eats a whole wall and blows up: nothing killed it, so no dying sound, but the big pop as it blows up', is(r.bite, 0, 0, 0) && is(r.eaten, 0, 0, 1), [r.bite, r.eaten]);
+  check('it reaches the far end empty and bursts, or eats a whole wall and blows up: nothing killed it, so no dying sound, only the small pop and the big one', is(r.bite, 0, 1, 0) && is(r.eaten, 0, 0, 1), [r.bite, r.eaten]);
   const S = await E(async () => ({ die: await LF.smpEnv('cdie', 0.01), pop: await LF.smpEnv('csac1', 0.01), mid: await LF.smpEnv('csac2', 0.01), full: await LF.smpEnv('csac3', 0.01) })), on = q => q.rms.findIndex(v => v > 0.03) * 0.01;
   check('they all start the moment it is hit', [S.die, S.pop, S.mid, S.full].every(q => on(q) >= 0 && on(q) < 0.06), [S.die, S.pop, S.mid, S.full].map(on));
   check('no errors (killed)', A.errors.length === 0, A.errors.join(' | '));
