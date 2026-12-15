@@ -3,9 +3,9 @@
 // both phones are in her arena: Bob's builds it for the duel from what her presence carries (once, then it's taken out again),
 // his own setting is untouched, and he is back in his own room afterwards. When Bob hosts, he has none to share: both are in the club.
 // The duel itself plays as before.
-// Headless Chrome draws the 3D in software, so a phone here can stand still for ten seconds at a time (the search screen opening, the
-// arena being built), longer than the game's 8 s search: the second phone's tap then came after the first had stopped looking, both
-// were given bots, and the live duel "never started". So the phones here search for longer, each wait is SLOW, and one says so at once if a bot turns up.
+// The phones are drawn by the GPU (still headless, no windows). Drawn in software, both building their arena at the same moment stand still
+// for longer than the 15 s the game gives the other phone to turn up. On a busy machine a phone can still stand still for longer than the
+// game's 8 s search, so the phones here search for longer, each wait is SLOW, and one says so at once if a bot turns up.
 // Needs the matchmaking server: npm run server:dev (ws://127.0.0.1:8799/ws).
 // Usage: node tests/arena-online.test.mjs [ws url] [screenshotDir]   (PLAYWRIGHT_CORE / CHROME_SHELL as in the other tests)
 import { createRequire } from 'module';
@@ -26,7 +26,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 
 let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
-const browser = await chromium.launch({ executablePath: EXE, headless: true });
+const browser = await chromium.launch({ executablePath: EXE, headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const allErrors = [];
 const shot = async (P, name) => { if (SHOTS) await P.page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 
