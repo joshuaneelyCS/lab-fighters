@@ -367,7 +367,7 @@ void main() { vec3 c = texture(uS, vT).rgb, b = texture(uB, vT).rgb * uBl; c = 1
 
   // ---------- the machinery ----------
   let cv = null, gl = null, G = null, R = null, hoses = null, zAt = 0, mounted = false, job = null, dead = false, err = null, scale = 2, slow = 0, frames = 0, tint = [0, 0, 0, 0];
-  const possible = () => typeof WebGL2RenderingContext !== 'undefined' && typeof DecompressionStream !== 'undefined' && typeof LUMENBOT !== 'undefined' && !!window.LFRig && !!window.LFAvatar && !dead;
+  const possible = () => typeof WebGL2RenderingContext !== 'undefined' && typeof DecompressionStream !== 'undefined' && !!window.LFRig && !!window.LFAvatar && LFAvatar.has && !dead;
   const script = src => window.LFTubeModel ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('tube: ' + src)); document.head.appendChild(s); });
   const picture = src => { const im = new Image(); im.src = src; return im.decode().then(() => im); };
   const inflate = async b => new Response(new Blob([Uint8Array.from(atob(b), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
@@ -438,16 +438,16 @@ void main() { vec3 c = texture(uS, vT).rgb, b = texture(uB, vT).rgb * uBl; c = 1
     }
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); R = null; G = null; job = null; mounted = false; cv.remove(); });   // (the phone took the graphics back: js/ui/launch.js sees it is off the page)
     await script('js/tube-model.js?v=1');
-    const M = window.LFTubeModel, LB = LUMENBOT;
-    const [mesh, bot, col, nrm, orm, home, mc] = await Promise.all([inflate(M.mesh), inflate(LB.mesh), picture(M.col), picture(M.nrm), picture(M.orm), picture(HOMEPIC), picture(LB.mc)]);
+    const M = window.LFTubeModel;
+    const [mesh, col, nrm, orm, home] = await Promise.all([inflate(M.mesh), picture(M.col), picture(M.nrm), picture(M.orm), picture(HOMEPIC)]);
     const said = []; for (const w of WORDS) said.push(await words(w));
-    // (the robot's look is the avatar's, js/avatar.js, in Home's light as HOMEBOT has it, with the light from under it; below the platform's top it is seen only through the open hatch)
-    const BV = `attribute vec3 aP; attribute vec3 aN; attribute vec2 aM; attribute float aO; attribute vec2 aU; uniform mat4 uV, uPr, uMo; uniform vec3 uQc, uQh; varying vec3 vN; varying vec2 vM; varying float vO; varying vec2 vU; varying vec3 vW; uniform float uUp;
-${LFRig.SKIN}
-void main() { vec3 p = uQc + aP * uQh, n = aN; lfSkin(p, n); vM = aM; vO = aO; vU = aU * 1.27; vN = (uV * uMo * vec4(n, 0.0)).xyz; vec4 w = uMo * vec4(p, 1.0); vW = w.xyz; w.z *= uUp; gl_Position = uPr * uV * w; }`;
-    const BF = LFAvatar.FS.replace('precision mediump float;', 'precision highp float;').replace('uniform float uFlash;', 'uniform float uFlash; uniform float uOpen, uUp, uShade, uVig; uniform vec3 uUnd; varying vec3 vW;').replace('vec3 n = normalize(vN);', `if (vW.z < 0.0) { vec2 q = vec2(0.0, -${D}.0) + (vW.xy + vec2(0.0, ${D}.0)) * ${EYE}.0 / (${EYE}.0 - vW.z); if (length(q) > ${RH} || abs(q.x) > uOpen * ${RH + 0.4}) discard; } vec3 n = normalize(vN);`)
-      .replace('gl_FragColor = vec4(mix(c, vec3(1.0), uFlash), 1.0);', 'c *= mix(vec3(1.0), vec3(0.92, 0.97, 1.0), pl); c += vec3(0.0, 0.34, 0.46) * clamp(0.42 - 0.75 * n.y, 0.0, 1.0) * exp(-max(vW.z, 0.0) / 7.5) * (1.0 - g) * mix(0.5, 1.0, vO); float und = pow(clamp(0.45 - n.y * 0.75, 0.0, 1.0), 2.2); c += uUnd * und * (0.35 + 0.65 * dot(c, vec3(0.33))) * (1.0 - 0.5 * g); if (uUp > 0.0) { float y = gl_FragCoord.y * uShade; c = mix(c, vec3(.0235, .1333, .1686), uVig * clamp((y - .58) / .22, 0.0, 1.0) * .549); } gl_FragColor = vec4(mix(c, vec3(1.0), uFlash), uUp < 0.0 ? 1.0 : 0.10 * und * length(uUnd) + uFlash * 0.4);');
-    const P = {bg: prog(QUAD, BG), metal: prog(MVS, MFS), turned: prog(TVS, TFS), hose: prog(RVS, RFS), back: prog(CVS, CBFS), glass: prog(CVS, CFFS), mote: prog(PVS, PFS), word: prog(WVS, WFS), puff: prog(SVS, SFS), down: prog(QUAD, DOWN), up: prog(QUAD, UP), last: prog(QUAD, LAST), bot: prog(BV, BF)};
+    // the robot: the avatar's (js/avatar.js), in Home's light as HOMEBOT has it, with the light from under it; below the platform's top it is
+    // seen only through the open hatch. Its alpha is how much it blooms (its mirror image's: that it is there)
+    const ROBOT = {uni: ['uOpen', 'uShade', 'uVig', 'uUnd', 'uSide'], decl: 'uniform float uOpen, uShade, uVig, uSide; uniform vec3 uUnd;',
+      first: `if (vW.z < 0.0) { vec2 q = vec2(0.0, -${D}.0) + (vW.xy + vec2(0.0, ${D}.0)) * ${EYE}.0 / (${EYE}.0 - vW.z); if (length(q) > ${RH} || abs(q.x) > uOpen * ${RH + 0.4}) discard; }`,
+      last: HOMEBOT.LIGHT + ` float und = pow(clamp(0.45 - g.y * 0.75, 0.0, 1.0), 2.2); c += uUnd * und * (0.35 + 0.65 * dot(c, vec3(0.33))) * (1.0 - 0.5 * glass);
+  if (uSide > 0.0) { float y = gl_FragCoord.y * uShade; c = mix(c, vec3(.0235, .1333, .1686), uVig * clamp((y - .58) / .22, 0.0, 1.0) * .549); al = 0.10 * und * length(uUnd) + uFlash * 0.4; }`};
+    const P = {bg: prog(QUAD, BG), metal: prog(MVS, MFS), turned: prog(TVS, TFS), hose: prog(RVS, RFS), back: prog(CVS, CBFS), glass: prog(CVS, CFFS), mote: prog(PVS, PFS), word: prog(WVS, WFS), puff: prog(SVS, SFS), down: prog(QUAD, DOWN), up: prog(QUAD, UP), last: prog(QUAD, LAST)};
     for (const k in P) check(P[k]);
     const q = buf(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1])), q2 = buf(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]));
     // the metal
@@ -472,10 +472,8 @@ void main() { vec3 p = uQc + aP * uQh, n = aN; lfSkin(p, n); vM = aM; vO = aO; v
     const cyl = grid(72, 1, (u, v) => [u * 2 * Math.PI, v]), rope = grid(300, 11, (u, v) => [u, v * 2 * Math.PI]), sheet = grid(16, 1, (u, v) => [u, v]);
     const seeds = []; let sd = 5; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 90; i++) seeds.push(rnd(), rnd(), rnd(), rnd()); const sb = buf(new Float32Array(seeds));
     const F2 = b => ({aQ: [b, 2, gl.FLOAT]});
-    // the robot
-    const BM = LB.meta, bn = BM.verts, bt = BM.tris; o = 0; const bo = {pos: take(bn * 6), idx: take(bt * 6), nrm: take(bn * 3), mat: take(bn * 2), ao: take(bn), uv: take(bn * 2), bone: take(bn * 4), w: take(bn * 4)}, bb = buf(bot);
-    const robot = {v: vao(P.bot, {aP: [bb, 3, gl.SHORT, true, 0, bo.pos], aN: [bb, 3, gl.BYTE, true, 0, bo.nrm], aM: [bb, 2, gl.UNSIGNED_BYTE, true, 0, bo.mat], aO: [bb, 1, gl.UNSIGNED_BYTE, true, 0, bo.ao], aB: [bb, 4, gl.UNSIGNED_BYTE, false, 0, bo.bone], aW: [bb, 4, gl.UNSIGNED_BYTE, true, 0, bo.w], aU: [bb, 2, gl.BYTE, true, 0, bo.uv]}, buf(new Uint16Array(bot.slice(bo.idx, bo.idx + bt * 6)), gl.ELEMENT_ARRAY_BUFFER)), n: bt * 3, M: BM};
-    const T = {pic: tex(home), col: tex(col, {flip: true}), nrm: tex(nrm, {flip: true}), orm: tex(orm, {flip: true}), mc: tex(mc, {mip: false}), noi: tex(noise(), {wrap: true}), say: said.map(s => tex(s, {flip: true, pre: true}))};
+    const robot = await LFAvatar.painter(gl, 1024, {more: ROBOT});
+    const T = {pic: tex(home), col: tex(col, {flip: true}), nrm: tex(nrm, {flip: true}), orm: tex(orm, {flip: true}), noi: tex(noise(), {wrap: true}), say: said.map(s => tex(s, {flip: true, pre: true}))};
     for (const s of said) s.width = s.height = 1;
     const VA = {};
     for (const k of ['bg', 'down', 'up', 'last']) VA[k] = vao(P[k], F2(q));
@@ -560,13 +558,12 @@ void main() { vec3 p = uQc + aP * uQh, n = aN; lfSkin(p, n); vM = aM; vO = aO; v
     const lit = () => { f3('uEye', 0, -D, EYE); f1('uPool', S.pool); f1('uWarm', S.warm); m4('uVP', vp); f1('uZ', S.z); f1('uMir', 1); f1('uCyan', S.cyan); f1('uAmber', S.amber); f1('uShaft', S.shaft); f1('uT', S.t); };
     const metal = mir => { use(P.metal); lit(); f1('uMir', mir); const c = window.LFTubeModel.meta; f3('uC', ...c.c); f3('uS', ...c.h); tx('uCol', T.col, 0); tx('uNrm', T.nrm, 1); tx('uOrm', T.orm, 2); gl.bindVertexArray(G.metal.v); gl.drawElements(gl.TRIANGLES, G.metal.n, gl.UNSIGNED_SHORT, 0); };
     const robot = up => {              // (up -1: its mirror image in the platform)
-      const o = S.bot, c = Math.cos(o.turn), s = Math.sin(o.turn), k = o.stretch || 1, j = 1 / Math.sqrt(k), U = G.robot, su = suit();
-      gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.frontFace(up < 0 ? gl.CW : gl.CCW);
-      use(P.bot); m4('uV', vw); m4('uPr', pr); m4('uMo', [c * j, s * j, 0, 0, -s * j, c * j, 0, 0, 0, 0, k, 0, 0, 0, o.z + (o.up || 0) * (1 - k), 1]); f3('uQc', ...U.M.q.c); f3('uQh', ...U.M.q.h); tx('uMc', T.mc, 0);
-      f1('uGlow', o.pose.glow == null ? 0.1 : o.pose.glow); f3('uTint', 0, 0, 0); f1('uTa', 0); f1('uFlash', o.flash || 0); f1('uUp', up); f1('uOpen', S.open); f1('uShade', 1 / h); f1('uVig', S.vig);
-      const G3 = S.warm ? [1, 0.74, 0.26] : [0.16, 0.92, 1], e = (o.lit || 0); f3('uRim', G3[0] * e * 0.45, G3[1] * e * 0.45, G3[2] * e * 0.45); f3('uUnd', G3[0] * e * 0.62, G3[1] * e * 0.62, G3[2] * e * 0.62);
-      const uc = su ? su.col : [1, 1, 1]; f3('uSuit', ...uc); f1('uSa', su ? 1 : 0); f1('uFin', su ? su.fin : 0);
-      gl.uniform4fv(cur.uB, LFRig.bones(o.pose)); gl.bindVertexArray(U.v); gl.drawElements(gl.TRIANGLES, U.n, gl.UNSIGNED_SHORT, 0); gl.frontFace(gl.CCW); gl.disable(gl.CULL_FACE);
+      const o = S.bot, c = Math.cos(o.turn), s = Math.sin(o.turn), k = o.stretch || 1, j = 1 / Math.sqrt(k), B = G.robot, e = o.lit || 0, L = S.warm ? [1, 0.74, 0.26] : [0.16, 0.92, 1];
+      gl.bindVertexArray(null); B.begin(pr, vw); cur = B.U;
+      f1('uOpen', S.open); f1('uShade', 1 / h); f1('uVig', S.vig); f1('uSide', up); f3('uUnd', ...L.map(v => v * e * 0.62));
+      B.figure({bones: LFRig.bones(o.pose), glow: o.pose.glow == null ? 0.1 : o.pose.glow, suit: suit(), flash: o.flash || 0, rim: L.map(v => v * e * 0.45), up,
+        at: [c * j, s * j, 0, 0, -s * j, c * j, 0, 0, 0, 0, k, 0, 0, 0, o.z + (o.up || 0) * (1 - k), 1]});
+      B.end(); gl.disable(gl.CULL_FACE);
     };
     const map = [X(geo.ox), Y(geo.oy), 1 / (geo.s * dpr * Z)];
     const stand = S.bot && S.bot.z < 40 && S.bot.z > -3 ? 1 : 0;        // it is over the platform: seen in it
