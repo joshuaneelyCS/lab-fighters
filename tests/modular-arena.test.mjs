@@ -172,6 +172,32 @@ let painted;
   check('turned off in DEV, it stays off after a reload', await E(() => !LFArenaKit.enabled() && !LF.arenaKit().want));
   await context.close();
 }
+// a hard hit shakes the whole screen as one piece: the floor never slides from under what stands round it, the screen's edges never
+// show, and touches and the board's length go by the screen at rest
+async function shaken(page, E, room) {
+  const r = await E(() => {
+    LF.reset(4242); LF.manual(true); LF.bot(false); LF.step(5);
+    const app = document.getElementById('app'), cv0 = document.getElementById('cv0'), cv = document.getElementById('cv'), g = cv0.getContext('2d'), w = cv0.width, h = cv0.height, rnd = Math.random;
+    const floor = () => { const d = g.getImageData(0, Math.round(h * 0.2), w, Math.round(h * 0.6)).data; let n = 5381; for (let i = 0; i < d.length; i += 4) n = (n * 33 + d[i] * 65536 + d[i + 1] * 256 + d[i + 2]) >>> 0; return n; };
+    const touch = () => { const ev = (t, x, y) => cv.dispatchEvent(new PointerEvent(t, { clientX: x, clientY: y, pointerId: 7, bubbles: true, cancelable: true, isPrimary: true })); ev('pointerdown', 150, 640); const p = LF.drawing && LF.drawing.pts[0]; ev('pointercancel', 150, 640); return p && [p.x, p.y]; };
+    const out = { moved: 0, same: true, bare: 0, off: 0 };
+    LF.G.shake = 0; LF.step(0); out.rest = app.style.transform; const f0 = floor(), t0 = touch();
+    for (const v of [0, 0.9999, 0.25, 0.8, 0.5]) {
+      Math.random = () => v; LF.G.shake = 7; LF.step(0);
+      const b = app.getBoundingClientRect(); out.moved = Math.max(out.moved, Math.abs((b.left + b.right) / 2 - innerWidth / 2));
+      out.bare = Math.max(out.bare, b.left, b.top, innerWidth - b.right, innerHeight - b.bottom);
+      const t = touch(); Math.random = rnd;
+      if (floor() !== f0) out.same = false;
+      out.off = Math.max(out.off, t && t0 ? Math.hypot(t[0] - t0[0], t[1] - t0[1]) : 99);
+    }
+    out.H = LF.H; return out;
+  });
+  const size = page.viewportSize(); await page.setViewportSize({ width: size.width - 20, height: size.height }); await page.waitForTimeout(300); await page.setViewportSize(size); await page.waitForTimeout(300);
+  const after = await E(() => { const H = LF.H; LF.G.shake = 0; LF.step(0); return { H, rest: document.getElementById('app').style.transform }; });
+  check(`${room}: a hard hit shakes the whole screen, its floor never moving on its own`, r.moved > 5 && r.same && r.rest === '' && after.rest === '', r);
+  check(`${room}: ...no edge of the screen is ever bare`, r.bare < 0.1, r.bare);
+  check(`${room}: ...and a touch or a resize in the middle of it lands as if it were still`, r.off < 0.1 && Math.abs(after.H - r.H) < 0.01, [r.off, r.H, after.H]);
+}
 {
   const { context, page, errors, E } = await open('?a3&arena=painted');
   await practice(page, E, false);
@@ -179,6 +205,7 @@ let painted;
   check('turned off, the painted lab: no modular arena', r.on && !r.kit.want && !r.kit.built, r.kit);
   painted = await E(BATTLE);
   check('(the painted lab runs the test battle)', painted.state.length > 1000 && !errors.length, errors);
+  await shaken(page, E, 'painted lab');
   await context.close();
 }
 {
@@ -222,6 +249,7 @@ let painted;
   const mine = await E(BATTLE);
   check('the board and the camera are exactly as in the painted lab', mine.H === painted.H && JSON.stringify(mine.cam) === JSON.stringify(painted.cam), [mine.H, painted.H, mine.cam, painted.cam]);
   check('a battle played the same way ends exactly the same way in either arena', mine.state === painted.state, mine.state === painted.state ? '' : 'state differs');
+  await shaken(page, E, 'modular lab');
   const before = await E(() => LF.arenaKit().floorKey);
   const s = await E(() => LF.arenaSet(Object.assign(LFArenaKit.preset('night-shift'), { floor: 'concrete-pad' })).then(k => { LF.step(0.2); return { k: { built: k.built, id: k.id, err: k.err, floorKey: k.floorKey }, light: LFArena3D.room.info().light, H: LF.H, stats: LFArena3D.room.info().stats }; }));
   check('another floor and lighting swap in, the floor\'s picture made again, the board unchanged', s.k.built && !s.k.err && s.k.id === 'night-shift' && s.k.floorKey !== before && /concrete-pad/.test(s.k.floorKey) && s.H === painted.H, s);

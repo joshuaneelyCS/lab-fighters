@@ -26,6 +26,7 @@ body{font:500 15px/1.3 'Drip','Knewave',Barlow,system-ui,-apple-system,sans-seri
 #app{--ol:#04141b;--txo:0 2px 0 var(--ol),1px 0 0 var(--ol),-1px 0 0 var(--ol),0 1px 0 var(--ol),0 -1px 0 var(--ol),1px 1px 0 var(--ol),-1px 1px 0 var(--ol),1px -1px 0 var(--ol),-1px -1px 0 var(--ol)}
 body:not(.pt) #app{display:block;position:relative;max-width:none;padding:0}
 body:not(.pt) #stage{position:absolute;inset:0}
+body.a3:not(.mcov) #app{will-change:transform}   /* a hit shakes the whole battle screen (shakeScreen): one layer, kept, so nothing is painted again as it starts */
 body:not(.pt) #arena{border-radius:0;box-shadow:none;background:#e1e8eb}
 body:not(.pt) #foeH{position:absolute;z-index:4;top:0;left:0;right:0;min-height:0;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none}
 body:not(.pt) #foeH button{pointer-events:auto}
@@ -1557,7 +1558,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 const $ = id => document.getElementById(id);
 $('hmBg').src = HOMEPIC;   // the lab behind the home screen
 HOMEBOT.start();            // and its robot, live
-const cv = $('cv'), stage = $('stage'), arena = $('arena');
+const cv = $('cv'), app = $('app'), stage = $('stage'), arena = $('arena');
 let ctx = cv.getContext('2d');   // the canvas's own context; the tilted camera points it at its board layer while the scene is drawn
 
 // All distances are arena units: the arena is always 400 wide, so gestures and timing match on every phone.
@@ -3471,7 +3472,7 @@ function boomLook(q) {            // a bomb going off (a 'boom' in G.fx), t s on
 function boomLight() {            // the brightest bomb going off: [x, y, z, how bright, how far its light reaches], for js/arena3d.js
   let best = null, bi = 0;
   for (const q of G.fx) if (q.kind === 'boom') { const i = boomLook(q).light; if (i > bi) { bi = i; best = q; } }
-  return best && bi > 0.02 ? [best.x + TSH.x, best.y + TSH.y, best.r * 2.4, bi, best.r * 17] : null;
+  return best && bi > 0.02 ? [best.x, best.y, best.r * 2.4, bi, best.r * 17] : null;
 }
 function boom3d(q) {              // a bomb going off, as light (fx3d): see fxBoom
   const t = q.t, u = t - BOOMAT, R = q.r, x = q.x, y = q.y, zc = R * 1.1;
@@ -3597,7 +3598,7 @@ function wallBurst(w) {           // a wall still rumbling under the floor is st
 
 // ---------- player input ----------
 function toL(e) {                  // a touch, in board units, through the camera that drew what's under it
-  const r = cv.getBoundingClientRect();
+  const r = restRect(cv);          // (a stroke drawn while the screen shakes stays as straight as the finger drew it)
   if (tilted()) return cam.unproject((e.clientX - r.left) * cam.cw / r.width, (e.clientY - r.top) * cam.ch / r.height);
   return {x: (e.clientX - r.left) * C.W / r.width, y: (e.clientY - r.top) * H / r.height};
 }
@@ -7381,7 +7382,25 @@ function drawTexts(at) {         // the words that pop up over the arena (Charge
   }
   ctx.globalAlpha = 1;
 }
+// A hit shakes the whole screen as one piece (#app: the room, the board, the health bars and your slots), never the floor alone: what
+// stands round it would stay put, and the space behind would show. It is drawn a touch larger while it shakes, by as much as it
+// can move, so the screen's own edges never show either. Touches and fit() go by where it all is at rest (restRect).
+const SHK = {on: false, x: 0, y: 0, kx: 1, ky: 1};   // how far the screen is moved now (CSS pixels), and how much larger it is drawn each way
+function shakeScreen(sh) {         // sh: how hard, in board units
+  if (reduce || !(sh > 0)) { if (SHK.on) { SHK.on = false; app.style.transform = ''; } return; }
+  const a = sh * arena.offsetWidth / C.W;
+  SHK.on = true;
+  SHK.x = (Math.random() * 2 - 1) * a; SHK.y = (Math.random() * 2 - 1) * a; SHK.kx = 1 + 2 * a / Math.max(1, app.offsetWidth); SHK.ky = 1 + 2 * a / Math.max(1, app.offsetHeight);
+  app.style.transform = `translate3d(${SHK.x.toFixed(2)}px,${SHK.y.toFixed(2)}px,0) scale(${SHK.kx.toFixed(4)},${SHK.ky.toFixed(4)})`;
+}
+function restRect(el) {            // where something on the battle screen is when it isn't shaking
+  const r = el.getBoundingClientRect(); if (!SHK.on) return r;
+  const ox = app.offsetLeft + app.offsetWidth / 2, oy = app.offsetTop + app.offsetHeight / 2, f = (v, o, d, k) => o + (v - d - o) / k;   // (it grows from its middle)
+  const left = f(r.left, ox, SHK.x, SHK.kx), top = f(r.top, oy, SHK.y, SHK.ky), width = r.width / SHK.kx, height = r.height / SHK.ky;
+  return {left, top, width, height, right: left + width, bottom: top + height};
+}
 function render() {
+  shakeScreen(G.shake);
   roomTick();
   if (SB) hitsUI();
   if (ar3()) return render3d();
@@ -7393,8 +7412,6 @@ function render() {
 function scene(board) {           // the whole arena in board units, onto ctx as it stands (board: only the board itself is filled)
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
   ctx.fillStyle = '#f7f9fa'; if (board) ctx.fillRect(0, 0, C.W, H); else ctx.fillRect(-20, -20, C.W + 40, H + 40);
-  const sh = reduce ? 0 : G.shake;
-  if (sh) ctx.translate((Math.random() * 2 - 1) * sh, (Math.random() * 2 - 1) * sh);
   const fl = PT.on && ptFloor ? ptFloor : floor;
   if (fl) ctx.drawImage(fl, 0, 0, C.W, H);
   drawCenter(); drawTape();
@@ -7443,9 +7460,8 @@ let camMode = 'tilt', cam = null, BL = null, chamberCv = null, chamberKey = '', 
 const tilted = () => camMode === 'tilt' && !!cam && cam.mode === 'tilt';
 const BM = {l: 30, r: 30, t: 72, b: 16};   // board units the board layer keeps round the board, for things standing at its edges
 const STARZ = 12;                 // tilted: how high a star flies over the floor, in board units (its shadow is where it is)
-const TSH = {x: 0, y: 0};          // tilted: this frame's shake, the same for the floor and what stands on it
 function stand(x, y, z = 0) {     // tilted: board units round (x, y) drawn upright at that spot, z up off the floor, at the scale of its depth
-  const p = cam.project(x + TSH.x, y + TSH.y, z), k = p.k * dpr;
+  const p = cam.project(x, y, z), k = p.k * dpr;
   ctx.setTransform(k, 0, 0, k, p.x * dpr - k * x, p.y * dpr - k * y);
 }
 function liftShadow(x, y, z, r, sq) {   // tilted: the shadow on the floor of something z up, cast down and to the right as the walls' are
@@ -7575,7 +7591,6 @@ function renderTilt() {
   const g = BL.g, main = ctx;
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, bw, bh);
   g.setTransform(r, 0, 0, r, BM.l * r, BM.t * r);
-  const sh = reduce ? 0 : G.shake; TSH.x = sh ? (Math.random() * 2 - 1) * sh : 0; TSH.y = sh ? (Math.random() * 2 - 1) * sh : 0;
   ctx = g;
   try { tiltFloor(); } finally { ctx = main; }
   const key = [cv.width, cv.height, H, c.F].join();
@@ -7624,17 +7639,16 @@ function boardStrips(h, c, r, bw, tol) {   // each strip as tall as it can be wh
   STRIPS.set(tol, {c, key, L});
   return L;
 }
-function baseFloor(shake) {        // the bare floor, in board units (the board layer): shaken by TSH (shake), as what lies on it is
+function baseFloor() {             // the bare floor, in board units (the board layer)
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
   ctx.fillStyle = '#f7f9fa'; ctx.fillRect(0, 0, C.W, H);
-  if (shake && (TSH.x || TSH.y)) ctx.translate(TSH.x, TSH.y);
   const fl = ptFloor || floor;
   if (fl) ctx.drawImage(fl, 0, 0, C.W, H);
   if (!ARENA.img && !modOn()) drawCenter();   // (the painted arena has its own centre line, and so does the modular one's floor)
 }
 function tiltFloor(base = true) {   // tilted: the floor (base: the 3D arena has it in the room's picture, roomPic) and what lies flat on it, in board units (the board layer)
   ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-  if (base) baseFloor(true); else if (TSH.x || TSH.y) ctx.translate(TSH.x, TSH.y);
+  if (base) baseFloor();
   drawTape();
   drawBarrier(G.b); drawBarrier(G.p);
   if (!ar3()) { drawStand('b'); drawStand('p'); }   // (in 3D they are models)
@@ -7807,7 +7821,6 @@ function render3d() {
   const g = BL.g, main = ctx;
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, bw, bh);
   g.setTransform(r, 0, 0, r, BM.l * r, BM.t * r);
-  const sh = reduce ? 0 : G.shake; TSH.x = sh ? (Math.random() * 2 - 1) * sh : 0; TSH.y = sh ? (Math.random() * 2 - 1) * sh : 0;
   const CL = clubLights(), still = camMode === 'tilt';   // tilted: the room and its floor are one picture (roomPic), drawn once for each camera
   const fl = A3.fl, q = fl.g;    // under the models (#cv0): that picture, then what lies on the floor (the board layer: only that) laid out as the camera sees it
   if (fl.width !== cv.width || fl.height !== cv.height) { fl.width = cv.width; fl.height = cv.height; }
@@ -7815,20 +7828,10 @@ function render3d() {
   ctx = g;
   try { tiltFloor(!still); floor3d(); } finally { ctx = main; }
   q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over';
-  if (still) {
-    let dx = 0, dy = 0;          // a jolt: the room and its floor with it (what lies on the floor and the models shake by TSH too)
-    if (TSH.x || TSH.y) { const a = c.project(C.W / 2, H / 2), b = c.project(C.W / 2 + TSH.x, H / 2 + TSH.y); dx = Math.round((b.x - a.x) * dpr); dy = Math.round((b.y - a.y) * dpr); }
-    q.drawImage(chamberCv, dx, dy);
-    if (dx || dy) {              // (the edges it left bare: the picture where it stood)
-      const w = fl.width, h = fl.height;
-      if (dx > 0) q.drawImage(chamberCv, 0, 0, dx, h, 0, 0, dx, h); else if (dx < 0) q.drawImage(chamberCv, w + dx, 0, -dx, h, w + dx, 0, -dx, h);
-      if (dy > 0) q.drawImage(chamberCv, 0, 0, w, dy, 0, 0, w, dy); else if (dy < 0) q.drawImage(chamberCv, 0, h + dy, w, -dy, 0, h + dy, w, -dy);
-    }
-  } else q.clearRect(0, 0, fl.width, fl.height);
+  if (still) q.drawImage(chamberCv, 0, 0); else q.clearRect(0, 0, fl.width, fl.height);
   boardOnto(q, c, r, bw);
   const P1 = PERF.on ? performance.now() : 0;
   const T = things3d();
-  for (const t of T) { t.x += TSH.x; t.y += TSH.y; if (t.pts) for (const p of t.pts) { p[0] += TSH.x; p[1] += TSH.y; } }
   document.body.classList.add('a3');
   const P2 = PERF.on ? performance.now() : 0;
   const L = modOn() ? MOD.spec.lighting.key.pos : ARENA.pic.lamp; LAMP.lamp[0] = L[0]; LAMP.lamp[1] = L[1] * H; LAMP.lamp[2] = L[2]; LAMP.board[0] = C.W; LAMP.board[1] = H;
@@ -7850,7 +7853,7 @@ function roomPic(c, r, bw, bh) {   // the 3D arena's room round the board and th
   const g = BL.g, main = ctx;    // the bare floor into the board layer, laid a row at a time (the finest: it is drawn once), then the layer cleared for what lies on it
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, bw, bh); g.setTransform(r, 0, 0, r, BM.l * r, BM.t * r);
   ctx = g;
-  try { baseFloor(false); } finally { ctx = main; }
+  try { baseFloor(); } finally { ctx = main; }
   q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over';
   boardOnto(q, c, r, bw, 0);
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, bw, bh); g.setTransform(r, 0, 0, r, BM.l * r, BM.t * r);
@@ -8538,7 +8541,7 @@ function over3d() {               // over the scene: what has no model yet, stoo
   for (const m of G.mirrors) {    // hurt: cracks across its glass, where the glass is seen; its level and health over it
     const L = mirrorLook(m), a = m.a || 0, ca = Math.cos(a), sa = Math.sin(a);
     if (m.max && m.hp < m.max && L.rise > 0.5) {
-      const q = F.mirror.glass.map(g => { const p = cam.project(m.x + g[0] * m.w * ca + TSH.x, m.y + g[0] * m.w * sa + TSH.y, g[1] * m.w * L.rise); return [p.x, p.y]; });
+      const q = F.mirror.glass.map(g => { const p = cam.project(m.x + g[0] * m.w * ca, m.y + g[0] * m.w * sa, g[1] * m.w * L.rise); return [p.x, p.y]; });
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.save(); mirrorCracks(m, q, 1 - m.hp / m.max, 0.36 * cam.project(m.x, m.y, 0).k); ctx.restore();
     }
     if (m.own === 'p' && L.pop >= 1 && CARDS.mirror.turn && !m.set) { at(m.x, m.y, 1); turnGrips(m.x, m.y, m.w, a, drawing && drawing.turn === m, L.t); }   // yours, where mirrors turn: its handles, over the model so it never hides them
@@ -8625,13 +8628,13 @@ const DROPS = new Map([   // a drop's colour says what it is: water, acid, somet
 function fq(kind, x, y, z, s, c, a, rot = 0, p0 = 0, p1 = 0, vx = 0, vy = 0, vz = 0, p2 = 0) {   // a particle of light (fx.mjs: one row of q)
   if (FXQ.n >= 1600 || !(a > 0.003) || !(s > 0)) return;
   const q = FXQ.q, o = FXQ.n++ * 16;
-  q[o] = x + TSH.x; q[o + 1] = y + TSH.y; q[o + 2] = z; q[o + 3] = s; q[o + 4] = c[0]; q[o + 5] = c[1]; q[o + 6] = c[2]; q[o + 7] = Math.min(a, 1.5);
+  q[o] = x; q[o + 1] = y; q[o + 2] = z; q[o + 3] = s; q[o + 4] = c[0]; q[o + 5] = c[1]; q[o + 6] = c[2]; q[o + 7] = Math.min(a, 1.5);
   q[o + 8] = kind; q[o + 9] = rot; q[o + 10] = p0; q[o + 11] = p1; q[o + 12] = vx; q[o + 13] = vy; q[o + 14] = vz; q[o + 15] = p2;
 }
 function flq(x, y, r, kind, w, ion = 0, zap = 0, seed = 0) {   // a blob of water (kind 0) or acid (1) on the floor
   if (FXL.n >= 1700 || r < 0.5 || w <= 0) return;
   const q = FXL.q, o = FXL.n++ * 8;
-  q[o] = x + TSH.x; q[o + 1] = y + TSH.y; q[o + 2] = r; q[o + 3] = kind; q[o + 4] = w; q[o + 5] = ion; q[o + 6] = zap; q[o + 7] = seed;
+  q[o] = x; q[o + 1] = y; q[o + 2] = r; q[o + 3] = kind; q[o + 4] = w; q[o + 5] = ion; q[o + 6] = zap; q[o + 7] = seed;
 }
 const fall = (q, h0, v0, g) => { const t = q.t; if (q.vz0 == null) q.vz0 = fr(v0 * 0.4, v0); const z = h0 + q.vz0 * t - 0.5 * g * t * t; return [Math.max(0.4, z), z > 0.4 ? q.vz0 - g * t : 0]; };   // a drop thrown up out of where it starts, falling back to the floor
 function form3d(d, t) {             // a salt star forming, in light: its crystals glittering in the air as the thrown star's do, then streaking
@@ -8667,9 +8670,9 @@ function rift3d(w) {               // the floor over a wall coming up, in light:
 }
 function fx3d() {                  // this frame's light, for js/arena3d.js
   FXQ.n = 0; FXL.n = 0;
-  const rb = [], bolts = [], t = G.t, F = FACTS(), sx = TSH.x, sy = TSH.y;
-  const zap = (x0, y0, z0, x1, y1, z1, w, c, a, fork) => bolts.push({a: [x0 + sx, y0 + sy, z0], b: [x1 + sx, y1 + sy, z1], w, c, a2: a, fork, seed: Math.random()});
-  const line = (k, pts, w, c, a, heat, seed) => { for (let i = 0; i < pts.length; i += 3) { pts[i] += sx; pts[i + 1] += sy; } rb.push({k, pts, w, c, a, heat, seed}); };
+  const rb = [], bolts = [], t = G.t, F = FACTS();
+  const zap = (x0, y0, z0, x1, y1, z1, w, c, a, fork) => bolts.push({a: [x0, y0, z0], b: [x1, y1, z1], w, c, a2: a, fork, seed: Math.random()});
+  const line = (k, pts, w, c, a, heat, seed) => rb.push({k, pts, w, c, a, heat, seed});
   // water a bear left (each puddle spreading as it lands and shrinking away as it dries; ionized; a shock just run through it), and acid
   for (const q of G.puds) {
     const d = pudDry(q), r = q.r * (0.55 + 0.45 * clamp(q.t / 0.25, 0, 1)) * d;
@@ -8830,6 +8833,7 @@ function fx3d() {                  // this frame's light, for js/arena3d.js
 // the camera's fit). The camera playtest (body.pt) keeps its bars round the arena, which is the board alone.
 let FIT = null;
 function fit() {
+  shakeScreen(0);                  // (measured at rest)
   const r = stage.getBoundingClientRect();
   let w = r.width, h = r.height, nH;
   if (w < 40 || h < 40) return;
@@ -8891,7 +8895,7 @@ function frame(now) {
   if (!manual && !paused && !holdSim && !(!net.role && scr !== 'arena')) tick(PT.on ? rdt * PT.slow : rdt);   // the bot waits while you're in the menus
   if (net.role) netTick(now);
   laserSnd(); deploySnd(); rollSnd(); auxTick();
-  if (scr === 'arena' && !(window.LFCine && LFCine.busy)) { render(); slotUI(); }   // (not under a victory cinematic: js/cine.js)
+  if (scr === 'arena' && !(window.LFCine && LFCine.busy)) { render(); slotUI(); } else shakeScreen(0);   // (not under a victory cinematic: js/cine.js)
   clockUI();
 }
 
@@ -11119,7 +11123,7 @@ window.LF = {
   gapTo(o, x, y) { const q = G.cells.includes(o) ? PRINT.cell() : G.lasers.includes(o) ? PRINT.laser(...laserFace(o)) : PRINT.hand(o.own === 'p' ? -1 : 1); return capNear(x, y, [o.x + q[0], o.y + q[1], o.x + q[2], o.y + q[3], q[4]]).d - q[4]; },   // how far (x, y) is from a battery's, cannon's or hand's footprint, edge to it
   perf: {get on() { return PERF.on; }, set: perfSet, sum: perfSum, last: () => PERF.sg.map(a => +a[PERF.n % 240].toFixed(1))},   // frame times, for the tests
   step(sec, fps = 60) { const n = Math.round(sec * fps); for (let i = 0; i < n; i++) tick(1 / fps); laserSnd(); deploySnd(); rollSnd(); render(); slotUI(); },
-  toScreen(x, y) { const r = cv.getBoundingClientRect(); if (tilted()) { const p = cam.project(x, y); return {x: r.left + p.x * r.width / cam.cw, y: r.top + p.y * r.height / cam.ch}; } return {x: r.left + x * r.width / C.W, y: r.top + y * r.height / H}; },
+  toScreen(x, y) { const r = restRect(cv); if (tilted()) { const p = cam.project(x, y); return {x: r.left + p.x * r.width / cam.cw, y: r.top + p.y * r.height / cam.ch}; } return {x: r.left + x * r.width / C.W, y: r.top + y * r.height / H}; },
   get cam() { return cam; }, get camMode() { return camMode; }, get pt() { return PT; }, get arenaPic() { return !!ARENA.img; }, get room() { return ARENA.name; }, clubLights: () => clubLights(),   // which room the board is in (lab, club) and the club's lights this frame
   arena3d: () => ({want: A3.want, on: A3.on, drawn: ar3(), err: A3.err, info: window.LFArena3D ? LFArena3D.info() : null}),   // the 3D arena, for the tests
   arenaKit: () => ({want: MOD.want, built: MOD.built, on: modOn(), err: MOD.err, id: MOD.cfg && MOD.cfg.id, cfg: MOD.cfg, floorKey: MOD.floorKey, floor: MOD.floor ? [MOD.floor.width, MOD.floor.height] : null,

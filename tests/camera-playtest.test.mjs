@@ -147,7 +147,7 @@ if (want(3)) {
       await E(t.page, ([d, c]) => { LFUI.playtest.pick(d); LF.pt && document.querySelector(`#ptCam [data-cam="${c}"]`).click(); }, [d, c]);
       await sleep(60);
       if (d === 'wall') await E(t.page, () => { const m = LFUI.playtest.D.marks; m[0].res = { x: 1, y: 1, dx: -12.3, dy: 7.7, off: 14.5, on: true, star: 'blocked' }; m[1].res = { x: 1, y: 1, dx: 3.1, dy: -24.4, off: 24.6, on: true, star: 'through' }; LFUI.playtest.act(); });   // the longest messages
-      sizes.push(await E(t.page, () => { const r = document.getElementById('arena').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height), +LF.H.toFixed(2)]; }));
+      sizes.push(await E(t.page, () => { const a = document.getElementById('arena'); return [a.offsetWidth, a.offsetHeight, +LF.H.toFixed(2)]; }));
     }
     const fit = await E(t.page, () => {
       const out = [];
