@@ -58,6 +58,7 @@ async function forgeThrough(t) {   // the new-card event Craft Construct opens o
 // an element with a 3D model (ATOMS) is drawn as its picture with its symbol on a chip; one without, as a tile with its atomic number
 const rect = (page, sel) => E(page, s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, cx: r.left + r.width / 2, cy: r.top + r.height / 2 }; }, sel);
 async function tap(t, sel) {   // like a player: scroll it into view first if something covers it or it's off screen
+  await settle(t.page);
   const r = await E(t.page, s => { const e = document.querySelector(s); if (!e) return null;
     const hit = () => { const r = e.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return h && (h === e || e.contains(h)); };
     let moved = false; if (!hit()) { e.scrollIntoView({ block: 'center', behavior: 'instant' }); moved = true; }
@@ -67,15 +68,31 @@ async function tap(t, sel) {   // like a player: scroll it into view first if so
   await t.page.touchscreen.tap(r.cx, r.cy);
 }
 async function swipe(t, x0, y0, x1, y1, ms = 220, steps = 12) {
+  await settle(t.page);
   const pt = (x, y) => [{ x, y, id: 1, radiusX: 4, radiusY: 4, force: 1 }];
   await t.cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: pt(x0, y0) });
   for (let i = 1; i <= steps; i++) { await sleep(ms / steps); await t.cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: pt(x0 + (x1 - x0) * i / steps, y0 + (y1 - y0) * i / steps) }); }
   await t.cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
 }
-const state = page => E(page, () => ({ scr: LF.scr, page: LF.page, shell: !document.getElementById('shell').hidden,
+// Headless Chrome draws the robot on Home in software and copies its picture back for every frame both pages are on: on a busy machine a
+// slide can stand still for seconds. So nothing here goes by the clock:
+// a page slide over, and the page that slid away put away (one that never is still fails the check that follows)
+const pgAnims = `document.getAnimations().filter(a => a.effect && a.effect.target && !a.effect.pseudoElement && /^pg/.test(a.effect.target.id))`;
+const settle = page => page.waitForFunction(`!document.querySelector('.pg.peek') && !${pgAnims}.some(a => a.playState === 'running')`, null, { timeout: 20000 }).catch(() => {});
+// two pages' slide, caught while it runs: where each is 90 ms in, and its timing
+const sliding = async (page, a, b) => {
+  const h = await page.waitForFunction(`(() => {
+    const an = ${pgAnims}, on = id => an.find(x => x.effect.target.id === id), two = ['${a}', '${b}'];
+    if (!two.every(on)) return null;
+    const at90 = id => { const x = on(id), t = x.currentTime; x.currentTime = 90; const m = new DOMMatrix(getComputedStyle(x.effect.target).transform).m41; x.currentTime = t; return Math.round(m); };
+    return { ${a}: at90('${a}'), ${b}: at90('${b}'), anim: an.map(x => ({ id: x.effect.target.id, d: x.effect.getTiming().duration, e: x.effect.getTiming().easing })) };
+  })()`, null, { timeout: 20000 }).catch(() => null);
+  return h ? h.jsonValue() : { anim: [] };
+};
+const state = async page => { await settle(page); return E(page, () => ({ scr: LF.scr, page: LF.page, shell: !document.getElementById('shell').hidden,
   navOn: [...document.querySelectorAll('.nv')].filter(b => b.classList.contains('on')).map(b => b.dataset.go),
   cur: document.querySelector('.nv[aria-current="page"]')?.dataset.go || null,
-  vis: ['pgSb', 'pgLab', 'pgHome', 'pgShop', 'pgSoc', 'pgDuel', 'pgRw'].filter(id => getComputedStyle(document.getElementById(id)).visibility === 'visible') }));
+  vis: ['pgSb', 'pgLab', 'pgHome', 'pgShop', 'pgSoc', 'pgDuel', 'pgRw'].filter(id => getComputedStyle(document.getElementById(id)).visibility === 'visible') })); };
 const shot = async (t, name) => { if (SHOTS) await t.page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 
 // ---------- 1. a first run still starts in the arena, with no menu bar ----------
@@ -122,11 +139,9 @@ if (want(2)) {
 
   const navR0 = await rect(t.page, '#nav');
   await tap(t, '.nv[data-go="build"]');
-  await sleep(90);
-  const mid = await E(t.page, () => ({ lab: new DOMMatrix(getComputedStyle(document.getElementById('pgLab')).transform).m41, home: new DOMMatrix(getComputedStyle(document.getElementById('pgHome')).transform).m41,
-    anim: document.getAnimations().filter(a => a.effect && a.effect.target && !a.effect.pseudoElement && /^pg/.test(a.effect.target.id)).map(a => ({ id: a.effect.target.id, d: a.effect.getTiming().duration, e: a.effect.getTiming().easing })) }));
+  const mid = await sliding(t.page, 'pgLab', 'pgHome');
   const navR1 = await rect(t.page, '#nav');
-  check('Home → Lab slides right (the Lab is to the left on the bar)', mid.lab < 0 && mid.home > 0, mid);
+  check('Home → Lab slides right (the Lab is to the left on the bar)', mid.pgLab < 0 && mid.pgHome > 0, mid);
   check('transition is ~280 ms with easing', mid.anim.length === 2 && mid.anim.every(a => a.d >= 250 && a.d <= 300 && /cubic-bezier/.test(a.e)), mid.anim);
   check('the bar stays put while the pages move', JSON.stringify(navR0) === JSON.stringify(navR1));
   await sleep(320);
@@ -134,9 +149,8 @@ if (want(2)) {
   check('Lab is current, Home slid away', s.scr === 'build' && s.cur === 'build' && s.vis.join() === 'pgLab', s);
   await tap(t, '.nv[data-go="social"]'); await sleep(400);
   await tap(t, '#socS [data-act="duel"]');
-  await sleep(90);
-  const mid2 = await E(t.page, () => ({ duel: new DOMMatrix(getComputedStyle(document.getElementById('pgDuel')).transform).m41, soc: new DOMMatrix(getComputedStyle(document.getElementById('pgSoc')).transform).m41 }));
-  check('Social → Duel a friend slides in from the right', mid2.duel > 0 && mid2.soc < 0, mid2);
+  const mid2 = await sliding(t.page, 'pgDuel', 'pgSoc');
+  check('Social → Duel a friend slides in from the right', mid2.pgDuel > 0 && mid2.pgSoc < 0, mid2);
   await sleep(1700);   // initNet waits ~1.5 s for Claude before using invite links
   s = await state(t.page);
   const duel = await E(t.page, () => ({ link: !document.getElementById('link').hidden, lobby: !document.getElementById('lobby').hidden, go: document.getElementById('lnGo').textContent, back: document.getElementById('lnX').hidden, text: document.getElementById('duelS').innerText }));
@@ -165,7 +179,6 @@ if (want(2)) {
   check('and its Lab tab brings you back to the Lab, every page back in place (the Sandbox\'s board kept for later)', s.scr === 'build' && s.vis.join() === 'pgLab' && await E(t.page, () => !!LF.prog.SB && !/\bsb[mo]\b/.test(document.getElementById('shell').className) && [...document.querySelectorAll('#pages > .pg')].every(p => p.style.transform === '' && !p.classList.contains('peek'))), s);
   await tap(t, '.nv[data-go="build"]'); await sleep(400);
   await swipe(t, 250, 420, 200, 425, 500); await sleep(400);
-  await t.page.waitForFunction(() => !document.getAnimations().some(a => a.playState === 'running' && /^pg/.test(a.effect?.target?.id || '')), null, { timeout: 2000 }).catch(() => {});   // headless draws the robot in software: the spring back can take a little longer
   s = await state(t.page);
   check('a short slow swipe springs back', s.scr === 'build' && s.vis.join() === 'pgLab', s);
   const spearCell = await rect(t.page, '.hcell[data-k="spear"]');
