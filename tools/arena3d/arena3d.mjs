@@ -18,7 +18,8 @@
 //                                       light: {lamp: [x, y, z up] where the window's light comes from (board units), board: [W, H]},
 //                                       mood: [r, g, b, k] or null: the club's lights, the colour the models are lit toward (k of the way),
 //                                       club: the club's stage lights or null (js/club.js's LFClub.rig: four spotlights, glows, a flash),
-//                                       blast: [x, y, z up, how bright, how far it reaches] or null: a bomb going off, its light on the models round it,
+//                                       blast: [x, y, z up, how bright, how far it reaches, [r, g, b]] or null: a bomb going off or an egg hatching, its light on
+//                                       the models round it (rgb: its colour, linear; a bomb's fire when left out),
 //                                       still: true when the camera stands still (a battle): a modular room's still parts are drawn once (SNAP)}
 //   LFArena3D.lightMask(img)          the map of the sunny patches on the board's floor (white in full sun), once for each room
 //   LFArena3D.lab                     the lab's customizing screen: the room seen through a camera the player moves (showroom.mjs)
@@ -44,7 +45,7 @@
 //   (x, y, yaw, s, k, col, fin) and phones (the headphones on a bot: its x, y, z, yaw, s and bones, head: its head bone's index, col, k).
 import {
   WebGLRenderer, Scene, Camera, Object3D, Box3, Mesh, PlaneGeometry, MeshBasicMaterial, ShadowMaterial, CanvasTexture,
-  SpotLight, PointLight, HemisphereLight, PMREMGenerator, DataTexture, Texture, Vector2, NoColorSpace, Matrix4, Vector3, Quaternion, Color, SRGBColorSpace, LinearFilter,
+  SpotLight, PointLight, HemisphereLight, PMREMGenerator, DataTexture, Texture, Vector2, NoColorSpace, Matrix4, Vector3, Vector4, RepeatWrapping, Quaternion, Color, SRGBColorSpace, LinearFilter,
   ClampToEdgeWrapping, NeutralToneMapping, PCFShadowMap, DoubleSide, FrontSide, BackSide, BufferGeometry, BufferAttribute,
   MeshStandardMaterial, MeshPhysicalMaterial, CylinderGeometry, TorusGeometry, Group, BoxGeometry, SphereGeometry, ShaderChunk,
   ShaderMaterial, MeshDepthMaterial, ConeGeometry, Sprite, SpriteMaterial, CustomBlending, AddEquation, OneFactor, ZeroFactor, OneMinusSrcAlphaFactor, OrthographicCamera,
@@ -187,6 +188,7 @@ function prepare(name, root) {        // a model as loaded: cast and catch shado
   for (const o of edged) o.add(outline(o.geometry, EDGE[name]));
   if (name === 'cannon') cannonCut(root);
   if (name === 'bomb') bombCut(root);
+  if (name === 'egg') eggCut(root);
   return { root, size: [size.x, size.y, size.z], top };
 }
 
@@ -299,6 +301,61 @@ function bombCut(root) {
     });
   }
 }
+// ---------------------------------------------------------------- the Acid Crawler's egg, hatching
+// Its shell (tools/blender/crawler_egg.py) comes as one mesh already broken along its cracks: each vertex says which piece it is in (_shard).
+// Here every piece is given its thickness: an inside, and the broken edge between the two. Standing, the shell is drawn whole, one mesh; from
+// the first big crack its pieces are drawn in its place, each on its own (eggPose), round a core of glowing acid (egg:core).
+const EGGT = 0.065;                   // how thick the shell is (the egg is 2 long)
+function eggCut(root) {
+  let mesh = null, goo = null; root.traverse(o => { if (o.isMesh) { if (o.geometry.attributes._shard) mesh = o; else goo = o; } });
+  if (!mesh) return;
+  const g = mesh.geometry, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, S = g.attributes._shard, ix = g.index, n = P.count;
+  let count = 0; for (let i = 0; i < n; i++) count = Math.max(count, Math.round(S.getX(i)) + 1);
+  const pos = [], nor = [], uv = [], ins = [], v = new Vector3(), w = new Vector3();
+  const put = (p, q, u, k) => { pos.push(p.x, p.y, p.z); nor.push(q.x, q.y, q.z); uv.push(u[0], u[1]); ins.push(k); return ins.length - 1; };
+  for (let i = 0; i < n; i++) put(v.fromBufferAttribute(P, i), w.fromBufferAttribute(N, i), [U.getX(i), U.getY(i)], 0);
+  for (let i = 0; i < n; i++) { w.fromBufferAttribute(N, i); put(v.fromBufferAttribute(P, i).addScaledVector(w, -EGGT), w.negate(), [U.getX(i), U.getY(i)], 1); }
+  const ids = new Map(), weld = [];   // the same point twice in a piece (the map's seam runs through it) is one point
+  for (let i = 0; i < n; i++) { const k = [S.getX(i), P.getX(i).toFixed(4), P.getY(i).toFixed(4), P.getZ(i).toFixed(4)].join(); if (!ids.has(k)) ids.set(k, i); weld.push(ids.get(k)); }
+  const tris = Array.from({ length: count }, () => []), edge = new Map();
+  for (let i = 0; i < ix.count; i += 3) {
+    const t = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)], k = Math.round(S.getX(t[0]));
+    tris[k].push(...t);
+    for (let j = 0; j < 3; j++) { const a = weld[t[j]], b = weld[t[(j + 1) % 3]], q = Math.min(a, b) + ':' + Math.max(a, b); if (edge.has(q)) edge.set(q, null); else edge.set(q, [t[j], t[(j + 1) % 3], k]); }
+  }
+  const outer = [].concat(...tris), A = new Vector3(), B = new Vector3(), C = new Vector3();
+  for (const T of tris) for (let i = 0, m = T.length; i < m; i += 3) T.push(T[i] + n, T[i + 2] + n, T[i + 1] + n);   // its inside, facing in
+  for (const e of edge.values()) {    // its broken edge: a strip from the outside to the inside wherever it meets another piece
+    if (!e) continue;
+    const [a, b, k] = e;
+    A.fromArray(pos, a * 3); B.fromArray(pos, b * 3); C.fromArray(pos, (a + n) * 3);
+    w.copy(C).sub(A).cross(v.copy(B).sub(A)).normalize();
+    const q = [a, b, b + n, a + n].map(i => put(v.fromArray(pos, i * 3), w, [uv[i * 2], uv[i * 2 + 1]], 0.5));
+    tris[k].push(q[0], q[2], q[1], q[0], q[3], q[2]);
+  }
+  const at = { position: new BufferAttribute(new Float32Array(pos), 3), normal: new BufferAttribute(new Float32Array(nor), 3), uv: new BufferAttribute(new Float32Array(uv), 2), _in: new BufferAttribute(new Float32Array(ins), 1) };
+  const geo = idx => { const q = new BufferGeometry(); for (const [a, b] of Object.entries(at)) q.setAttribute(a, b); q.setIndex(idx); return q; };   // the same vertices for them all (one copy on the GPU)
+  const add = (o, name, idx) => { const m = new Mesh(geo(idx), mesh.material); m.name = name; m.castShadow = m.receiveShadow = true; m.frustumCulled = false; o.add(m); return m; };
+  const body = new Object3D(), bits = new Group(); body.name = 'egg:body'; bits.name = 'egg:bits'; bits.visible = false;
+  add(body, 'egg:whole', outer); body.add(bits);
+  tris.forEach((T, k) => {
+    const mid = new Vector3(); for (let i = 0; i < T.length; i++) mid.add(v.fromArray(pos, T[i] * 3)); mid.divideScalar(T.length);
+    const b = new Object3D(), way = mid.clone().normalize(); b.name = 'egg:bit'; b.position.copy(mid);
+    add(b, 'egg:piece', T).position.copy(mid).negate();
+    // lying on the floor, its back up or its hollow up: how high its middle is then
+    const lie = s => { const q = new Quaternion().setFromUnitVectors(way, _v.set(0, s, 0)); let lo = 0; for (const i of T) lo = Math.min(lo, v.fromArray(pos, i * 3).sub(mid).applyQuaternion(q).y); return -lo; };
+    let r = 0; for (const i of T) r = Math.max(r, v.fromArray(pos, i * 3).distanceTo(mid));
+    b.userData = { k, mid: mid.toArray(), way: way.toArray(), dome: lie(1), bowl: lie(-1), r };
+    bits.add(b);
+  });
+  const core = add(bits, 'egg:core', outer); core.geometry = core.geometry.clone();   // the acid in it: the shell's own shape, smaller, all light
+  { const p = core.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * 0.84, p.getY(i) * 0.84, p.getZ(i) * 0.84); core.geometry.attributes._in.array.fill(2); }
+  core.castShadow = core.receiveShadow = false;
+  const low = a => { const s = Math.sin(a), c = Math.cos(a); let lo = 0, z = 0; for (let i = 0; i < n; i++) { const y = pos[i * 3 + 1] * c + pos[i * 3 + 2] * s; if (y < lo) { lo = y; z = -pos[i * 3 + 1] * s + pos[i * 3 + 2] * c; } } return [-lo, z]; };
+  body.userData = { low: Array.from({ length: 33 }, (_, i) => low(-i / 32 * Math.PI / 2)) };   // leaning back this far (0 to 90 degrees): how high its middle is over the floor, and where it touches it
+  const par = mesh.parent; par.remove(mesh); par.add(body);
+  if (goo) goo.name = 'egg:goo';
+}
 function instance(name, add = true) {   // a copy of a model of its own (its own materials, so it can be tinted or fade alone)
   if (MADE[name]) { const root = MADE[name].make(), hold = new Object3D(); litAll(root); hold.add(root); if (add) scene.add(hold); return { name, hold, root, mats: [], seen: 0, made: MADE[name] }; }
   const t = tpl[name]; if (!t) return null;
@@ -309,6 +366,7 @@ function instance(name, add = true) {   // a copy of a model of its own (its own
     m.onBeforeCompile = m0.onBeforeCompile; m.customProgramCacheKey = m0.customProgramCacheKey;   // (a clone loses its shader's changes: the crawler's seam, the jelly, the crystal)
     if (m0.userData.seam !== undefined || o.geometry.attributes._em) m.userData = { seam: { value: new Color(0, 0, 0) } };
     if (m0.userData.fill) m.userData.fill = { value: 0 };   // (the crawler's: how full it is, acid())
+    if (m0.userData.egg) m.userData.egg = eggUniforms();     // (the egg's: how bright inside, how far its cracks have run)
     lit(m);
     o.material = m; mats.push({ m, o, color: m.color.clone(), emissive: m.emissive ? m.emissive.clone() : null, ei: m.emissiveIntensity == null ? 1 : m.emissiveIntensity, tr: m.transparent, op: m.opacity });
   });
@@ -347,7 +405,7 @@ async function warmOne(name) {         // one model's shaders built and its pict
       const I = instance(name, false); if (!I) return;
       keep.push(I);
       const U = I.root.userData || {};
-      I.root.traverse(o => { if (o.name === 'bomb:burst') o.visible = true; });   // the bomb's pieces as it bursts: their shaders too
+      I.root.traverse(o => { if (o.name === 'bomb:burst' || o.name === 'egg:bits') o.visible = true; });   // the bomb's pieces as it bursts, the egg's as it hatches: their shaders too
       if (U.face) U.face.map = U.top.map = texFor(tiny, null);   // the striped gate: its pictures, as in a match
       else if (U.top) U.top.map = texFor(tiny, null);            // a hand's floor cap: its picture
       const mats = new Set();
@@ -557,6 +615,61 @@ function bombPose(inst, p, t) {
   }
 }
 
+// The egg: pose {lean: how far it leans back (its tip up the board; radians), spin: turned about its own length, rock: [over forward, over to the
+// right] (radians, about where it touches the floor), rise: how far up out of the floor it has come (0-1), glow: how bright the acid in it is, crack: how far its cracks have run from where it was struck
+// (0-2, all round it), gap: how far its pieces have come apart (0-1; over 0 its pieces are drawn, not the whole), flash: a crack's burst of light,
+// emb: how clearly what is inside shows against the light, out: s since it burst (or null), seed, cool: how far its pieces have cooled (0-1),
+// melt: how far they have melted away (0-1), goo: the slime it stands in, how far it has spread (0-1)}
+const EGGG = 24;                      // how fast its pieces fall (egg units a second a second)
+const _e1 = new Vector3(), _e2 = new Vector3(), _eq = new Quaternion(), _er = new Quaternion(), _et = new Quaternion(), _eF = new Vector3(), _em = new Matrix4();
+const rnd1 = (a, b) => { const x = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return x - Math.floor(x); };
+function eggPose(inst, p) {
+  let E = inst.egg;
+  if (!E) { const by = n => { let f = null; inst.root.traverse(o => { if (o.name === 'egg:' + n && !f) f = o; }); return f; }; E = inst.egg = { body: by('body'), whole: by('whole'), core: by('core'), goo: by('goo'), pieces: by('bits') }; E.bits = E.pieces.children.filter(o => o.name === 'egg:bit'); }
+  const out = p.out != null, seed = p.seed || 0, lean = p.lean || 0;
+  const L = E.body.userData.low, f = Math.min(31.999, lean / (Math.PI / 2) * 32), i = f | 0, u = f - i, up = L[i][0] + (L[i + 1][0] - L[i][0]) * u, foot = L[i][1] + (L[i + 1][1] - L[i][1]) * u;
+  // standing: leaning back on its slime, rocking about where it touches the floor
+  const Q = E.body.quaternion.setFromAxisAngle(_e1.set(1, 0, 0), -lean).multiply(_eq.setFromAxisAngle(_e1.set(0, 1, 0), p.spin || 0));
+  E.body.position.set(0, up - 0.05 - 1.9 * (1 - (p.rise == null ? 1 : p.rise)), 0);
+  const R = p.rock; if (R && (R[0] || R[1])) { _er.setFromEuler(_eu.set(-R[0], 0, -R[1])); E.body.position.sub(_e1.set(0, 0, foot)).applyQuaternion(_er).add(_e1); Q.premultiply(_er); }
+  E.whole.visible = !out && !(p.gap > 0); E.pieces.visible = !E.whole.visible; E.core.visible = !out;
+  if (E.goo) { const k = p.goo == null ? 1 : p.goo; E.goo.visible = k > 0.01; E.goo.scale.set(k, Math.max(0.01, k * k), k); }
+  const from = _eF.set(0, 0.62, 0.78).normalize().applyQuaternion(_et.copy(Q).invert());   // struck from inside, on the side toward the eye
+  for (const b of E.bits) {
+    const d = b.userData, k = d.k, way = _e1.fromArray(d.way);
+    const open = p.gap > 0 ? Math.min(1, Math.max(0, ((p.crack || 0) - 1.25 * way.distanceTo(from) + 0.5) / 0.5)) * p.gap : 0;   // the pieces the cracks have reached heave apart
+    b.position.fromArray(d.mid).addScaledVector(way, open * (0.1 + 0.07 * rnd1(k, seed + 1)));
+    b.quaternion.setFromAxisAngle(_e2.set(way.z, 0.3, -way.x).normalize(), open * 0.22 * (rnd1(k, seed + 2) - 0.5)); b.scale.setScalar(1);
+    if (!out) continue;
+    // burst: each piece flung out its own way, tumbling, down onto the floor, a bounce, and rocking still on its back or its hollow. The big ones at the
+    // foot only fall open. (Worked out in the arena's own space, then back into the egg's.)
+    const t = p.out, a = _e1.fromArray(d.way).applyQuaternion(Q), big = d.r > 0.62 ? 0.55 : 1, r1 = rnd1(k, seed + 3), r2 = rnd1(k, seed + 4), r3 = rnd1(k, seed + 5);
+    const flat = Math.hypot(a.x, a.z) || 1, an = Math.atan2(a.x, a.z) + (r3 - 0.5) * 0.7, far = big * (1.5 + 1.1 * r1) * (0.65 + 0.35 * flat), vy = (2.4 + 2.2 * Math.max(0, a.y) + 2 * r2) * big;
+    const P0 = _e2.copy(b.position).applyQuaternion(Q).add(E.body.position), bowl = r2 < 0.36, rest = bowl ? d.bowl : d.dome;
+    const tl = (vy + Math.sqrt(vy * vy + 2 * EGGG * Math.max(0.01, P0.y - rest))) / EGGG, vb = 0.26 * (EGGG * tl - vy), tb = 2 * vb / EGGG, tt = t - tl;
+    const y = tt < 0 ? P0.y + vy * t - EGGG / 2 * t * t : tt < tb ? rest + vb * tt - EGGG / 2 * tt * tt : rest;
+    const go = far * (1 - Math.exp(-8 * Math.min(t, tl + tb))) / (1 - Math.exp(-8 * (tl + tb)));   // (fast at first: clear of what leaps out)
+    const q0 = _eq.copy(Q).multiply(b.quaternion), tum = _er.setFromAxisAngle(_v.set(Math.cos(an), 0.35 * (r1 - 0.5), -Math.sin(an)).normalize(), Math.min(t, tl) * (5 + 7 * r3) * big).multiply(q0);
+    const lie = _et.setFromUnitVectors(a, _v.set(0, bowl ? -1 : 1, 0)).multiply(q0);
+    const s = Math.min(1, Math.max(0, (t - 0.55 * tl) / (0.45 * tl + 0.1))), e = s * s * (3 - 2 * s);
+    b.quaternion.copy(tum).slerp(lie, e);
+    if (tt > 0) { const j = 0.3 * Math.exp(-tt * 6) * Math.sin(tt * 26 + r1 * 6); b.quaternion.premultiply(_er.setFromAxisAngle(_v.set(Math.cos(an + 1), 0, -Math.sin(an + 1)), j)); }
+    const m = p.melt ? Math.min(1, Math.max(0, p.melt * 1.35 - 0.35 * r1)) : 0;
+    b.position.set(P0.x + Math.sin(an) * go, y - m * (rest * 1.6 + 0.12), P0.z + Math.cos(an) * go); b.scale.setScalar((1 - 0.16 * Math.min(1, t / 0.3)) * (1 - 0.35 * m));
+    d.at = [b.position.x, b.position.y, b.position.z, t > tl ? 1 : 0, m];
+    b.position.sub(E.body.position).applyQuaternion(_et.copy(Q).invert()); b.quaternion.premultiply(_et);   // (its place in the egg)
+  }
+  for (const q of inst.mats) {
+    const w = q.m.userData.egg; if (!w) continue;
+    w.uEgg.value.set(p.glow || 0, p.crack || 0, p.flash || 0, p.emb || 0); w.uEgg2.value.set(out ? 1 : 0, p.cool || 0, seed, p.gap || 0); w.uFrom.value.copy(from);
+  }
+}
+function bits(key) {                  // a burst egg's pieces as last drawn (board units: x, y, z up, whether it has landed, how far it has melted), for the game's light and the tests
+  const I = live.get(key); if (!I || !I.egg || !I.egg.pieces.visible) return null;
+  I.hold.updateMatrixWorld(true);
+  return I.egg.bits.map(b => { const a = b.userData.at; b.getWorldPosition(_tf); return [_tf.x, _tf.z, _tf.y, a ? a[3] : 0, a ? a[4] : 0]; });
+}
+
 // The Rubber Hand: pose {fist: 0-1 its fingers closed, spread: 0-1 splayed wide, ws, wc: the idle wriggle (sin and cos of its phase)}
 function handPose(inst, p) {
   const m = inst.morph; if (!m) return;
@@ -564,7 +677,7 @@ function handPose(inst, p) {
   w[d.fist] = p.fist || 0; w[d.spread] = p.spread || 0; w[d.wig_s] = p.ws || 0; w[d.wig_c] = p.wc || 0;
 }
 
-const POSE = { crawler: crawlerPose, bomb: bombPose, hand: handPose, cannon: cannonPose };
+const POSE = { crawler: crawlerPose, bomb: bombPose, hand: handPose, cannon: cannonPose, egg: eggPose };
 
 // ---------------------------------------------------------------- things made here: the rubber hand's arm, socket and floor cap
 const HANDTEX = {};
@@ -1260,6 +1373,69 @@ totalEmissiveRadiance += uSeam * lfM.r * pow(1.0 - lfNV, 2.0) * (0.25 + 0.75 * u
   p.customProgramCacheKey = () => 'acid';
   return p;
 }
+const eggUniforms = () => ({ uEgg: { value: new Vector4() }, uEgg2: { value: new Vector4() }, uFrom: { value: new Vector3(0, 1, 0) } });
+function eggshell(m) {                // the crawler's egg: a glossy shell like dark glass, the acid in it glowing through where it is thin, what is inside it a
+                                      // shadow curled against that light, stirring. Its cracks run out from where it is struck: a dark broken edge with
+                                      // light pouring through it and into the shell round it. Its insides are wet, pale and lit, hot from the acid, cooling
+                                      // once it has burst. Its emissive map is masks, not a colour: R hairline cracks, G how near a crack is, B how thin
+                                      // it is. (_in: 0 the outside, 0.5 the broken edge, 1 the inside, 2 the acid itself)
+  const p = new MeshPhysicalMaterial({ map: m.map, normalMap: m.normalMap, normalScale: new Vector2(0.55, 0.55), roughness: 0.42, metalness: 0, emissiveMap: m.emissiveMap, emissive: new Color(0, 0, 0), name: m.name,
+    clearcoat: 1, clearcoatRoughness: 0.14, envMapIntensity: 1.1 });
+  if (p.emissiveMap) p.emissiveMap.colorSpace = NoColorSpace;
+  for (const t of [p.map, p.normalMap, p.emissiveMap]) if (t) t.wrapS = RepeatWrapping;
+  p.userData.egg = eggUniforms();
+  p.onBeforeCompile = function (sh) {
+    Object.assign(sh.uniforms, this.userData.egg); sh.uniforms.uTime = TIME;
+    sh.vertexShader = 'attribute float _in;\nvarying float vIn; varying vec3 vEgg; varying vec3 vEggE;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+vIn = _in; vEgg = position; vEggE = (inverse(modelMatrix) * vec4(cameraPosition, 1.0)).xyz - position;`);
+    sh.fragmentShader = `uniform vec4 uEgg; uniform vec4 uEgg2; uniform vec3 uFrom; uniform float uTime;
+varying float vIn; varying vec3 vEgg; varying vec3 vEggE;
+float lfCap(vec3 p, vec3 a, vec3 b, float r) { vec3 q = p - a, d = b - a; return length(q - d * clamp(dot(q, d) / dot(d, d), 0.0, 1.0)) - r; }
+float lfMin(float a, float b, float k) { float h = clamp(0.5 + 0.5 * (b - a) / k, 0.0, 1.0); return mix(b, a, h) - k * h * (1.0 - h); }
+float lfCurl(vec3 p) {                // how far p is from the crawler curled up in there: its abdomen, body and head, its legs tucked round it, twitching
+  float t = uTime * 2.3 + uEgg2.z * 9.0, j = pow(max(0.0, sin(t * 1.9)), 6.0);
+  float d = length(p - vec3(0.02, -0.4, 0.0)) - 0.33;
+  d = lfMin(d, lfCap(p, vec3(0.1, -0.1, 0.02), vec3(0.06, 0.3, 0.0), 0.17), 0.1);
+  d = lfMin(d, length(p - vec3(-0.06 - 0.05 * j, 0.5, 0.0)) - 0.15, 0.09);
+  for (int i = 0; i < 3; i++) { float f = float(i), w = 0.07 * sin(t * (1.3 + 0.4 * f) + f * 2.0) + 0.1 * j;
+    vec3 k = vec3(0.46 + w * 0.3, 0.28 - 0.26 * f + w, 0.0);
+    for (int s = 0; s < 2; s++) { float g = s == 0 ? 1.0 : -1.0; vec3 q = vec3(p.x * g, p.yz); d = min(d, min(lfCap(q, vec3(0.1, 0.18 - 0.16 * f, 0.0), k, 0.05), lfCap(q, k, vec3(0.3, 0.02 - 0.24 * f + w, 0.0), 0.035))); } }
+  return d;
+}
+` + sh.fragmentShader
+      .replace('#include <map_fragment>', `#include <map_fragment>
+vec3 lfM = texture2D(emissiveMap, vEmissiveMapUv).rgb;
+float lfFar = distance(normalize(vEgg * vec3(1.3, 1.0, 1.3)), uFrom) * 1.25, lfRun = smoothstep(0.0, 0.3, uEgg.y - lfFar + 0.14 * (lfM.b - 0.5));   // how far open the cracks are here
+float lfWide = mix(0.97, 0.86, lfRun), lfLine = smoothstep(lfWide, min(1.0, lfWide + 0.06), lfM.g) * step(0.001, lfRun) * (1.0 - uEgg2.w), lfHair = lfM.r * smoothstep(0.2, 0.8, lfRun);
+float lfOut = 1.0 - smoothstep(0.1, 0.4, vIn), lfInside = smoothstep(0.6, 0.9, vIn) * (1.0 - step(1.5, vIn)), lfCore = step(1.5, vIn), lfRim = (1.0 - lfOut) * (1.0 - lfInside) * (1.0 - lfCore);
+vec3 lfE = normalize(vEggE), lfQ = vEgg - lfE * dot(vEgg, lfE);   // where the line of sight passes nearest its middle: there, seen flat on, the crawler's shadow, soft through the shell
+float lfCurlD = uEgg.w > 0.01 ? smoothstep(-0.05, 0.09, lfCurl(vec3(dot(lfQ, normalize(cross(vec3(0.0, 1.0, 0.0), lfE))), lfQ.y / max(0.5, length(cross(vec3(0.0, 1.0, 0.0), lfE))), 0.0))) : 1.0;
+diffuseColor.rgb *= mix(1.0, (0.85 - 0.5 * min(1.0, uEgg.x) * (1.0 - uEgg2.x)) * mix(1.0, 0.45 + 0.55 * lfCurlD, uEgg.w * (1.0 - uEgg2.x)), lfOut);   // (lit from within, its own paint gives way to the light coming through)
+diffuseColor.rgb *= 1.0 - 0.7 * lfOut * max(smoothstep(lfWide - 0.16, lfWide, lfM.g) * lfRun, lfHair);   // the shell dark along a crack
+float lfDeepIn = smoothstep(0.0, 0.75, lfM.g);               // an inside: deep wet green in its hollow, paler toward its broken edge
+diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.035, 0.17, 0.06), vec3(0.2, 0.42, 0.1), lfDeepIn) * (0.7 + 0.6 * lfM.b), lfInside);
+diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.7, 0.86, 0.46), lfRim);
+diffuseColor.rgb *= 1.0 - lfCore;`)
+      .replace('#include <emissivemap_fragment>', `
+float lfNV = max(dot(normalize(normal), normalize(vViewPosition)), 0.0);
+vec3 lfDeep = vec3(0.1, 0.62, 0.03), lfLime = vec3(0.42, 1.0, 0.06), lfHot = vec3(0.86, 1.0, 0.36);
+float lfBeat = 0.9 + 0.1 * sin(uTime * 7.0 + uEgg2.z * 5.0);
+float lfThru = uEgg.x * lfBeat * (0.4 + 0.6 * lfM.b) * (0.12 + 1.0 * lfNV * lfNV) * mix(1.0, lfCurlD, uEgg.w * 0.95);
+totalEmissiveRadiance = lfOut * (1.0 - uEgg2.x) * (mix(lfDeep, mix(lfLime, lfHot, 0.3), clamp(lfThru * 0.9, 0.0, 1.0)) * lfThru * 1.25
+  + lfLime * pow(lfM.g, 2.6) * lfRun * (0.5 * uEgg.x + 1.3 * uEgg.z)                                   // light soaking into the shell along a crack
+  + mix(lfLime, lfHot, 0.75) * (lfLine * (1.5 + 1.1 * uEgg.x + 2.0 * uEgg.z) + lfHair * (0.7 + uEgg.z)));
+totalEmissiveRadiance += (lfInside * (0.2 + 0.5 * lfM.b) + lfRim * 0.7) * mix(lfLime, lfHot, 0.25) * pow(1.0 - uEgg2.y, 1.6) * (0.45 + 0.9 * uEgg.x + uEgg.z);
+totalEmissiveRadiance += lfCore * mix(lfLime * 1.3, lfHot * 2.4, pow(lfNV, 1.5) * (0.6 + 0.4 * lfCurlD)) * (0.75 + 0.5 * uEgg.x + uEgg.z) * lfBeat;`);
+  };
+  p.customProgramCacheKey = () => 'eggshell';
+  return p;
+}
+function slime(m) {                   // what the egg stands in: wet green slime, light soaking through it where it is thin
+  const p = physical(m, { roughness: 0.16, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 1.3 });
+  p.color.setRGB(0.03, 0.26, 0.03);
+  p.emissive.setRGB(0.12, 0.5, 0.02); p.emissiveIntensity = 0.5;
+  return p;
+}
 // a dark outline round a model, the same width on screen whatever its size (its surface drawn again from inside, pushed out
 // sideways on screen), so a pale one stands out on a pale floor as in a cartoon: EDGE[name] = [r, g, b] (not for the skinned and
 // shape-changing crawler and hand)
@@ -1283,6 +1459,7 @@ const LOOK = {
   star: crystal,
   bear: m => Object.assign(m, { roughness: 0.06, envMapIntensity: 1.5 }),
   crawler: acid,
+  egg: m => m.name === 'goo' ? slime(m) : eggshell(m),
 };   // the colour each model's glowing parts glow
 
 // ---------------------------------------------------------------- the camera: js/camera.js's own
@@ -1668,7 +1845,7 @@ function draw(f) {
   if (f.mood) { const m = f.mood; _c.setRGB(m[0], m[1], m[2], SRGBColorSpace); hemi.color.copy(HEMI0).lerp(_c, m[3]); sun.color.copy(SUN0).lerp(_c, m[3] * 0.6); moodOn = true; }   // the club's lights on the models
   else if (moodOn) { hemi.color.copy(HEMI0); sun.color.copy(SUN0); moodOn = false; }
   clubSet(f.club, f.floor);
-  if (f.blast) { const b = f.blast; blastL.position.set(b[0], b[2], b[1]); blastL.intensity = b[3]; blastL.distance = b[4]; } else blastL.intensity = 0;
+  if (f.blast) { const b = f.blast; blastL.position.set(b[0], b[2], b[1]); blastL.intensity = b[3]; blastL.distance = b[4]; if (b[5]) blastL.color.setRGB(b[5][0], b[5][1], b[5][2]); else blastL.color.setHex(0xffb066); } else blastL.intensity = 0;
   lastDraw = performance.now();
   TIME.value = lastDraw / 1000;
   EDGE_RES.value.set(w, h, 0); EDGE_PX.value = 1.4 * (cvs.clientWidth ? w / cvs.clientWidth : 1);   // about 1.4 points wide
@@ -1793,7 +1970,7 @@ function info() {
     things: [...live.values()].map(I => I.name), fx: fxLast, fxHalf: FX ? FX.half : null, club: club.on ? club.spots.map(L => +L.intensity.toFixed(2)) : null, room: roomInfo() };   // (club: the stage lights' brightness, when they're on)
 }
 
-window.LFArena3D = { start, add, draw, project, info, size, tip, has, lightMask, parts, legs, portrait, rig: k => rigs[k] || null, cannonParts: CANNON_PARTS, figure, fx: true, lab: LAB,
+window.LFArena3D = { start, add, draw, project, info, size, tip, has, lightMask, parts, legs, bits, portrait, rig: k => rigs[k] || null, cannonParts: CANNON_PARTS, figure, fx: true, lab: LAB,
   room: { set: roomSet, show: roomShow, clear: roomClear, bake: roomBake, info: roomInfo, get on() { return roomOn; }, get built() { return !!(ROOM && ROOM.spec); }, get dbg() { return { ROOM, scene, hemi, sun, R, LIT }; } }, get ready() { return ready; }, get error() { return err; },
   get sunK() { return LIT.k.value; }, set sunK(k) { LIT.k.value = k; },   // how much the sunny patches brighten what's in them (0: not at all; the tests turn it off)
   set shadows(on) { if (sun) sun.castShadow = !!on; }, get shadows() { return !!(sun && sun.castShadow); },   // shadows: off only to test them

@@ -14,7 +14,7 @@ if (args.includes('--dummy')) {
   console.log('wrote', path.relative(root, out), fs.statSync(out).size, 'bytes: dummy', glb.length);
   process.exit(0);
 }
-const names = ['bomb', 'star', 'ridge', 'crawler', 'cannon', 'battery', 'mirror', 'hand', 'bear'];
+const names = ['bomb', 'star', 'ridge', 'crawler', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'egg'];
 const facts = ['cannon', 'battery', 'mirror', 'hand', 'bear'];   // the points the game needs on each (its <name>.json)
 const parts = names.map(n => `  ${n}: '${fs.readFileSync(path.join(dir, n + '.glb')).toString('base64')}'`);
 const rig = JSON.parse(fs.readFileSync(path.join(dir, 'crawler.json'), 'utf8'));

@@ -355,7 +355,7 @@ if (want(8)) {
   }
   const things = (d, act, secs) => E(t.page, ([d, act, secs]) => { LF.manual(true); LFUI.playtest.pick(d); if (act) LFUI.playtest.act(); LF.step(secs, 60); LF.step(0); return LF.arena3d().info.things.filter(m => m !== 'dais' && m !== 'bot').sort(); }, [d, act, secs]);   // (less the robots on their platforms, always there)
   const ric = await things('ric', true, 0.5), wall = await things('wall', true, 0.4), crawl = await things('crawl', false, 1);
-  check('each drill\'s things are its models: the ricochet\'s rock and bomb, the wall drill\'s stars, the crawlers', ric.join() === 'bomb,ridge' && wall.filter(m => m === 'star').length === 2 && crawl.join() === 'crawler,crawler', { ric, wall, crawl });
+  check('each drill\'s things are its models: the ricochet\'s rock and bomb, the wall drill\'s stars, the crawlers (just out of their eggs)', ric.join() === 'bomb,ridge' && wall.filter(m => m === 'star').length === 2 && crawl.filter(m => m !== 'egg').join() === 'crawler,crawler', { ric, wall, crawl });
   // real shadows: the window's light casts them straight away from where it comes from (ARENAPIC.lamp, off the left wall); with shadows off that floor is as bright as anywhere
   const sh = await E(t.page, () => {
     document.querySelector('#ptCam [data-cam="top"]').click();

@@ -26,7 +26,7 @@ import {
 } from 'three';
 
 export const QN = 16, LN = 8;
-export const Q = { ember: 1, crystal: 2, droplet: 3, acid: 4, steam: 5, bubble: 6, flare: 7, orb: 8, frost: 9, fire: 10, smoke: 11, dust: 12, pebble: 13,
+export const Q = { ember: 1, crystal: 2, droplet: 3, acid: 4, steam: 5, bubble: 6, flare: 7, orb: 8, frost: 9, fire: 10, smoke: 11, dust: 12, pebble: 13, mist: 14, flake: 15,
   ring: 20, field: 21, pool: 22, arc: 23, caustic: 24, ripple: 25, scorch: 26, rift: 27 };
 export const RIB = { beam: 0, bolt: 1, spill: 2, trail: 3 };
 
@@ -170,6 +170,25 @@ void main() {
     float lit = 1.12 * mix(1.05, face, rim) * (0.8 + 0.3 * lfN(p * 7.0 + sh * 9.0)) * (0.82 + 0.18 * dot(normalize(c + 1e-4), L2) * 0.5 + 0.09);
     float edgeDark = smoothstep(R - 0.22, R, rr) * 0.3;
     o = vec4(col * (lit - edgeDark) * inside * a, inside * a);
+  } else if (k < 14.5) {              // mist: a wispy breath of vapour the colour it is given, lit from within, curling as it rises (p0: how far through its
+                                      // life, p1: its seed, p2: how much light is in it)
+    float sd = vPar.y, tt = uTime * 0.6 + sd * 11.0;
+    vec2 q = c * 1.5 + vec2(sd * 4.3, sd * 2.1 - tt * 0.5);
+    float n = lfF(q + (vec2(lfF(q * 1.3 + tt), lfF(q * 1.1 - tt + 4.0)) - 0.4) * 1.7);
+    float body = (1.0 - smoothstep(0.1, 1.0, d + (n - 0.45) * 0.8)) * smoothstep(0.22, 0.6, n + 0.25 * (1.0 - d));
+    float ab = body * 0.6 * a;
+    o = vec4(col * (0.55 + 0.6 * n) * ab + col * body * vPar.z * a * 0.7, ab);
+  } else if (k < 15.5) {              // a flake of eggshell: a curved chip with a ragged edge, flipping over as it flies, its wet pale inside flashing
+                                      // between its coloured back (p0: its turn, p1: how fast it flips, p2: its shape)
+    float sh = vPar.z, flip = cos(vPar.x + uTime * vPar.y), tum = vPar.x * 2.0 + uTime * vPar.y * 0.4, cs = cos(tum), sn = sin(tum);
+    vec2 p = mat2(cs, -sn, sn, cs) * c; p.y = p.y / max(0.18, abs(flip)) + 0.3 * p.x * p.x * sign(flip);
+    float an = atan(p.y, p.x), rr = length(p);
+    float R = 0.68 / max(0.62, cos(mod(an + sh, 1.2566) - 0.6283)) * (0.86 + 0.14 * sin(an * 2.0 + sh * 7.0));   // a chip: straight broken sides, no two alike
+    float inside = 1.0 - smoothstep(R - 0.09, R, rr);
+    if (inside <= 0.001) discard;
+    float lit = 0.75 + 0.35 * p.y / R + 0.25 * abs(flip), gl = exp(-dot(p - vec2(-0.2, 0.25), p - vec2(-0.2, 0.25)) * 18.0);
+    vec3 b = flip > 0.0 ? col * lit : mix(col, vec3(0.8, 1.0, 0.5), 0.7) * (lit + 0.25);
+    o = vec4((b + vec3(1.0) * gl * 0.55) * inside * a, inside * a);
   } else if (k < 20.5) {              // a shockwave on the floor: a ring of light swelling out
     float w = max(vPar.y, 0.004), e = d - vPar.x;
     float band = e > 0.0 ? exp(-e / (w * 0.6)) : exp(e / (w * 2.4)), core = exp(-pow(e / (w * 0.35), 2.0));
@@ -197,7 +216,7 @@ void main() {
     o = vec4(acc * a, al * a);
   } else if (k < 22.5) {              // a pool of light on the floor
     float g = exp(-d * d * 4.5) * (1.0 - smoothstep(0.8, 1.0, d));
-    o = vec4(col * g * a, g * 0.38 * a);
+    o = vec4(col * g * a, g * (0.38 + vPar.x) * a);   // (p0: how much deeper it colours the floor)
   } else if (k < 23.5) {              // the time left on a pool of acid: a glowing band round it, running down clockwise from the top
     float th = atan(c.x, -c.y), u = fract(th / 6.2832 + 1.0), on = step(u, vPar.x);
     float w = max(vPar.z, 0.004), dd = abs(d - vPar.y), band = exp(-dd / w) * on, core = exp(-pow(dd / (w * 0.45), 2.0)) * on;

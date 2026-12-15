@@ -54,7 +54,7 @@ async function open(query = '', viewport = { width: 440, height: 876 }) {
   const n = r.n;
   check('each side\'s battery, laser cannon, mirror, water bear and rubber hand is a model in the scene', ['battery', 'cannon', 'mirror', 'bear', 'hand'].every(k => n[k] === 2), n);
   check('...a rubber hand with its stretchy arm and its socket, made in the scene', n.arm === 2 && n.socket === 2, n);
-  check('...beside the crawler and the bomb, as before', n.crawler === 1 && n.bomb === 1, n);
+  check('...beside the bomb and the crawler (still in its egg)', n.egg === 1 && n.bomb === 1, n);
   check('the models are all there: bomb, star, rock, crawler, battery, cannon, mirror, hand, bear', ['bomb', 'star', 'ridge', 'crawler', 'battery', 'cannon', 'mirror', 'hand', 'bear'].every(k => r.models.includes(k)), r.models);
   const m = await E(() => {       // they move: an aimed cannon turns to its aim, a hand's fingers wriggle, a crawler set to eat a hand rides on it
     const G = LF.G;
