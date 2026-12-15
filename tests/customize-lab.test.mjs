@@ -101,6 +101,34 @@ const SETS = Object.keys(K.CATALOG.settings);
   check('everything kept as one versioned document, for an account later', snap.format === 'lf-mylab-sync' && snap.v === 1 && ML.restore(snap) && K.home().deck === 'parquet' && CO.clean(globalThis.LFSave.pro.cosmetics).own['dj:chrome'], [snap.format, snap.v]);
   check('...and a document of any other kind is turned away', !ML.restore({ format: 'nope', home: {} }));
 }
+{
+  // painted floors (js/arena-floors.js): one picture of the whole playfield
+  globalThis.localStorage.removeItem(K.KEYS.home);
+  const n0 = CO.inCat('floors').length, warn = console.warn; console.warn = () => {};
+  K.addFloors([{ id: 'test-paint', name: 'Test Paint', desc: 'A test floor.', rarity: 'epic', col: '#7799aa', thumb: 'data:image/webp;base64,AAAA', v: 'abc' }, { id: 'marble', name: 'Not Marble' }, { id: 'Bad Id' }, null]);
+  console.warn = warn;
+  const F = K.CATALOG.floors['test-paint'], it = CO.item('floor:test-paint');
+  check('a painted floor joins the inventory with its own name, words, rarity and picture', it && CO.inCat('floors').length === n0 + 1 && it.name === 'Test Paint' && it.desc === 'A test floor.' && it.rarity === 'epic' && it.cat === 'floors' && F.thumb, it);
+  check('...its picture is fetched from its own script only when it is put on', F.layout.src === 'js/arena-floors/test-paint.js?v=abc' && !F.layout.img, F.layout);
+  check('...one with a bad id, or one of the game\'s own, is left out', K.CATALOG.floors.marble.name === 'Marble' && !K.CATALOG.floors['Bad Id']);
+  const E = ML.session(K.preset('lab'));
+  E.equip('floor:test-paint');
+  check('a painted floor goes on without lines, and the kit\'s splats and tags stay off it', E.cfg.floor === 'test-paint' && E.cfg.markings === 'none' && E.cfg.decals.length === 4 && K.resolve(E.cfg).decals.length === 0 && K.resolve(E.cfg).floor.layout.id === 'test-paint', [E.cfg.markings, K.resolve(E.cfg).decals.length]);
+  E.equip('markings:neon-lines');
+  check('...lines can be put back over it, and saving keeps them', E.cfg.markings === 'neon-lines' && E.out().markings === 'neon-lines');
+  E.undo(); E.equip('floor:hex-epoxy');
+  check('...back on a plain floor the lines and splats are back', E.cfg.markings === 'lab-hazard' && K.resolve(E.cfg).decals.length === 4, E.cfg.markings);
+  E.undo(); E.undo();
+  check('...and one undo takes the floor and its lines back together', E.cfg.floor === 'lab-tile' && E.cfg.markings === 'lab-hazard');
+  const w = K.wire(Object.assign(K.preset('lab'), { floor: 'test-paint', markings: 'none' })), there = K.forMatch({ role: 'guest', theirs: w });
+  delete K.CATALOG.floors['test-paint']; CO.stale();
+  const without = K.forMatch({ role: 'guest', theirs: w });
+  check('in a duel the guest is told which painted floor, not sent its picture; a copy of the game without it shows the lab\'s floor', JSON.stringify(w).length < 300 && there.floor === 'test-paint' && without.floor === 'lab-tile', [JSON.stringify(w), without.floor]);
+  // how the picture (twice as long as wide) covers boards of every length
+  const at = H => K.layoutFit(H), len = f => f[1] - f[0];
+  check('a phone about twice as long as it is wide shows the whole picture', [760, 800, 827, 860].every(H => len(at(H).u) === 1 && len(at(H).v) === 1 && Math.abs(at(H).stretch - 1) < 0.08), at(827));
+  check('a short board loses a little of both ends, a long one a little of both sides, evenly, never stretched over 8%', [533, 600, 900, 1000].every(H => { const f = at(H); return Math.abs(f.u[0] + f.u[1] - 1) < 1e-9 && Math.abs(f.v[0] + f.v[1] - 1) < 1e-9 && Math.abs(f.stretch - 1) <= 0.0801 && Math.abs((H / len(f.v)) / (400 / len(f.u)) / 2 - f.stretch) < 1e-6; }) && len(at(533).v) < 0.75 && len(at(1000).u) > 0.85, [at(533), at(1000)]);
+}
 
 // ---------- 2. in the game ----------
 const { chromium } = require('/Users/joshuaneely/Desktop/umigo-2.0/node_modules/playwright-core');
@@ -146,6 +174,31 @@ try {
   });
   check('the DJ booth and speakers take their finishes (in the room itself too)', eq.desk === 'gold' && eq.sp.length === 2 && eq.sp.every(x => x === 'chrome') && eq.gold && eq.chrome, eq);
   check('the platforms are the setting\'s, and the floor and lamps are on', eq.dais.length === 2 && eq.dais.every(x => x === 'basalt-dais') && eq.cfg.floor === 'marble' && eq.cfg.lighting.accent === '#ff4fd8', eq.dais);
+  // a painted floor: a picture with a different colour in each corner
+  const pt = await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 512; const g = c.getContext('2d');
+    [['#c04040', 0, 0], ['#40a050', 128, 0], ['#4060c0', 0, 256], ['#808080', 128, 256]].forEach(([q, x, y]) => { g.fillStyle = q; g.fillRect(x, y, 128, 256); });
+    const url = c.toDataURL('image/png');
+    LFArenaKit.addFloors([{ id: 'four', name: 'Four', rarity: 'rare', col: '#888888', thumb: url }, { id: 'gone', name: 'Gone', col: '#d0d0d0', thumb: url }]);
+    LFArenaKit.CATALOG.floors.four.layout.src = 'data:text/javascript,' + encodeURIComponent(`(window.LFFloorPics = window.LFFloorPics || {}).four = ${JSON.stringify(url)};`);   // (as js/arena-floors/<id>.js is)
+    LFUI.customize.setCat('floors');
+    const bakeAt = () => { const H = LF.prog.HOST.lab.H, R = LFArena3D.room, k0 = R.dbg.LIT.k.value; R.dbg.LIT.k.value = 0; const b = R.bake({ W: 400, H, k: 1 }).getContext('2d'); R.dbg.LIT.k.value = k0; R.dbg.ROOM.bake.visible = true;
+      return [[100, H * 0.3], [300, H * 0.3], [100, H * 0.7], [300, H * 0.7]].map(([x, y]) => [...b.getImageData(Math.round(x), Math.round(y), 1, 1).data].slice(0, 3)); };
+    const wait = async () => { for (let i = 0; i < 200 && LFUI.customize.state().building; i++) await new Promise(r => setTimeout(r, 50)); };
+    const card = !!document.querySelector('.ml-card[data-id="floor:four"]');
+    const was = JSON.stringify(LFUI.customize.E.cfg);
+    LFUI.customize.tapItem('lighting:lab-day'); LFUI.customize.tapItem('floor:four'); await wait();
+    const px = bakeAt(), painted = LFArena3D.room.info().painted, marks = LFUI.customize.E.cfg.markings, on = document.querySelector('.ml-card[data-id="floor:four"]').classList.contains('on');
+    LFUI.customize.tapItem('floor:gone'); await wait();
+    const miss = { painted: LFArena3D.room.info().painted, px: bakeAt(), err: LFUI.customize.state().err };
+    while (JSON.stringify(LFUI.customize.E.cfg) !== was && LFUI.customize.E.undo()); await wait();
+    LFUI.customize.setCat('lights');
+    return { card, px, painted, marks, on, miss, back: JSON.stringify(LFUI.customize.E.cfg) === was };
+  });
+  const near = (a, b, d = 34) => a.every((v, i) => Math.abs(v - b[i]) <= d);
+  check('a painted floor covers the whole playfield once, the right way up and round (its far end at the top)', pt.card && pt.on && pt.marks === 'none' && pt.painted && pt.painted[0] === 256 && near(pt.px[0], [192, 64, 64]) && near(pt.px[1], [64, 160, 80]) && near(pt.px[2], [64, 96, 192]) && near(pt.px[3], [128, 128, 128]), pt);
+  check('...in the Lab Day light a grey in it stays the grey it was drawn', near(pt.px[3], [128, 128, 128], 16), pt.px[3]);   // (the window's light falls off a little across the board)
+  check('...and a floor whose picture can\'t be had shows a plain floor of its colour, not a broken one', pt.miss.painted === null && !pt.miss.err && pt.miss.px[0][0] > 150 && near(pt.miss.px[0], pt.miss.px[3], 25) && pt.back, pt.miss);
   await page.click('[data-a="undo"]'); await idle();
   check('undo from the screen', await page.evaluate(() => !LFUI.customize.E.cfg.lighting.accent && !document.querySelector('.ml-card[data-id="accent:magenta"]').classList.contains('on')));
   await page.click('[data-a="redo"]'); await idle();

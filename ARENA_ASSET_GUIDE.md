@@ -15,6 +15,7 @@ An arena is a small JSON file that names those parts. A theme is a ready-made ar
 |---|---|---|
 | Models (props) | **`.glb`** (binary glTF 2.0), everything inside one file | `.gltf` with separate `.bin` or texture files is refused: export one `.glb`. |
 | Pictures (decals, banners) | `.png` (transparency), `.webp`, `.jpg` | Up to 1024×1024; 512×512 is plenty. |
+| Painted floors | `.png`, `.webp`, `.jpg`, 1:2 portrait | One picture of the whole playfield: section 20. |
 | Textures inside a `.glb` | PNG, JPEG or WebP (`EXT_texture_webp`) | WebP is smallest. |
 | Mesh compression | none, or meshopt (`EXT_meshopt_compression`, e.g. `gltfpack -cc`) | **Draco and KTX2/Basis are refused**: the game doesn't carry their decoders. |
 | Anything else (`.fbx`, `.obj`, `.blend`, `.stl`) | convert first | `tools/blender/arena_prep.py` reads `.blend`, `.fbx`, `.obj`, `.glb` and writes a ready `.glb`. STL has no colour: send GLB or .blend. |
@@ -384,3 +385,53 @@ Suitable for 3D modelling (Meshy Image-to-3D): simple silhouette, few thin parts
 Then:
 - Feed the prop picture to Meshy Image to 3D (section 16).
 - Or ask for the same prompt as a 512×512 transparent PNG for a decal (a "flat sticker / graffiti tag, top-down, transparent background") or a banner (a "flat sign, front view, [W:H] aspect").
+
+## 20. Painted floors (one picture of the whole playfield)
+
+A painted floor is a complete design for the playfield: one tall picture, not a pattern that repeats. It shows up by itself in My Lab → Floor.
+
+**The picture**
+
+| | |
+|---|---|
+| Shape | **1:2 portrait**: twice as long as it is wide |
+| Size | **1024×2048**. Bigger is shrunk to that (a battle shows no more); under 700 wide looks soft |
+| View | From straight above, flat. **Top of the picture = the far end**, bottom = your end |
+| Format | PNG, JPEG or WebP; the tool writes the WebP the game uses |
+
+- Every iPhone from the 13 mini to the 17 Pro Max shows the whole picture (the board is 805 to 827 long for 400 wide). A shorter phone (SE) loses about 7% at each end. It is never stretched more than 8% (`LFArenaKit.layoutFit`).
+- It is shown as it was drawn in the Lab Day light. Other lighting moods tint it with the rest of the room.
+- It goes on without the game's lines, drains, splats and tags. Players can put lines back from the same tab.
+
+**What the game draws over it**
+
+| Where | What |
+|---|---|
+| Middle of the top and bottom edges | A robot's platform: a circle 1/8 of the width across, reaching 6% in from the edge |
+| Top and bottom 5% | The health bars (left half) and each player's line, 22 units in |
+| The middle line | Striped tape, about 2% of the length |
+
+**Adding one**
+
+```bash
+node tools/arena-kit/import.mjs ~/Downloads/neon-court.png --kind floor --id neon-court --name "Neon Court" --desc "Glowing court lines." --rarity epic
+node tools/arena-kit/pack.mjs
+```
+
+- `import.mjs` fits it to 1:2 (it says if anything had to be cut off), shrinks it, and works out its average colour and the inventory's small picture. `--rarity` is common, rare, epic or legendary; `--desc` is at most six words.
+- `pack.mjs` writes `js/arena-floors.js` (the list, loaded at the start), `js/arena-floors/<id>.js` (each picture, loaded when that floor is put on) and the list's version in `index.html`. Commit them all with `arena-assets/floors/`.
+- To take one away, delete its two files from `arena-assets/floors/` and pack again. A lab that used it goes back to its theme's floor.
+- In a live duel the other phone is told the floor's id and loads it from its own copy of the game.
+
+**Prompt template**
+
+```
+One tall picture, 1:2 portrait, 1024x2048: the complete floor design of a game arena, seen from directly above, perfectly
+flat, no perspective. Theme: [THEME]. It is one finished layout that fills the picture edge to edge, not a repeating pattern:
+[BORDER], [PANELS OR LINES], and a large centrepiece in the middle: [CENTREPIECE].
+Two players face each other from the top and the bottom, so balance the two halves. Keep the top and bottom 6% simple, with
+nothing important in the middle of the top and bottom edges. No fine detail exactly on the horizontal middle line.
+Large, clear shapes, calm enough that small game pieces stand out on it. Avoid orange and purple as main colours.
+Polished, colourful mobile-game style, even lighting. No shadows, glare, vignette, walls, railings, objects, characters,
+text, logos, rounded corners, or margin around the floor.
+```

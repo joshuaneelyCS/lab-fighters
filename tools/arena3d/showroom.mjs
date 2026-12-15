@@ -180,6 +180,7 @@ export function makeShowroom(X) {
     const K = window.LFArenaKit; if (!K) return null;
     const part = kind === 'floor' ? K.CATALOG.floors[id] : kind === 'deck' ? K.CATALOG.decks[id] : kind === 'walls' ? K.CATALOG.walls[id] : null;
     if (!part || kind === 'walls' && !part.col) return null;
+    if (part.thumb) { THUMB.set(k, part.thumb); return part.thumb; }   // (a painted floor brings a small picture of itself)
     const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d');
     if (kind === 'walls') paintFloor(g, px, { gen: part.gen || 'wall', rep: 160, base: part.col, tint: part.tint || part.col, joint: part.seam, seam: part.seam, grain: 0.03 }, 'col', 3);
     else paintFloor(g, px, Object.assign({}, part.tex, { rep: part.tex.rep * 0.75 }), 'col', hash(id));   // a little closer than it lies, so its pattern reads in a small square

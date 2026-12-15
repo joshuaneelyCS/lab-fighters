@@ -237,6 +237,7 @@ LFUI.add('customize', (() => {
     const glow = (x, y, r, col, a = 1) => { const q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, col); q.addColorStop(1, col + '00'); g.globalAlpha = a; g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); g.globalAlpha = 1; };
     if (it.part === 'markings') {
       const m = CAT.markings[it.ref]; bg('#dfe3e8', '#c9ced6');
+      if (!m.ends && !m.center) return c.toDataURL('image/png');   // (no lines: the bare floor)
       if (m.ends === 'hazard') { g.save(); g.beginPath(); g.rect(0, 8, 128, 22); g.rect(0, 98, 128, 22); g.clip(); g.fillStyle = '#1d232b'; g.fillRect(0, 0, 128, 128); g.fillStyle = m.endCol; for (let x = -40; x < 170; x += 18) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 9, 0); g.lineTo(x - 119, 128); g.lineTo(x - 128, 128); g.fill(); } g.restore(); }
       else { g.fillStyle = m.endCol; g.fillRect(0, 18, 128, 4); g.fillRect(0, 106, 128, 4); }
       g.fillStyle = m.centerCol === '#ffffff' ? '#8a96a3' : m.centerCol; g.strokeStyle = g.fillStyle; g.lineWidth = 4;

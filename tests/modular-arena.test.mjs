@@ -14,6 +14,7 @@ import path from 'path';
 import os from 'os';
 import fs from 'fs';
 import vm from 'vm';
+import crypto from 'crypto';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -70,7 +71,7 @@ const K = globalThis.LFArenaKit, A = globalThis.LFArenaAssets.assets;
 
 // ---------- 2. the import tools ----------
 {
-  const { measure } = await import(pathToFileURL(path.join(ROOT, 'tools/arena-kit/import.mjs')).href);
+  const { measure, floorPicture } = await import(pathToFileURL(path.join(ROOT, 'tools/arena-kit/import.mjs')).href), { pack } = await import(pathToFileURL(path.join(ROOT, 'tools/arena-kit/pack.mjs')).href);
   const { readGLB, stats } = await import(pathToFileURL(path.join(ROOT, 'tools/arena-kit/glb.mjs')).href);
   const dir = path.join(ROOT, 'arena-assets/props'), bad = [];
   for (const j of fs.readdirSync(dir).filter(f => f.endsWith('.json'))) {
@@ -99,6 +100,21 @@ const K = globalThis.LFArenaKit, A = globalThis.LFArenaAssets.assets;
   check('a model is scaled to its fit (height 120 → 120 units tall)', Math.abs(tall[1] - 120) < 0.01, tall);
   const turned = measure(path.join(dir, 'gas-cylinders.glb'), { id: 'x', fit: { axis: 'height', size: 60 }, rotate: [0, 90, 0] }).meta.stats.size, flat = A['gas-cylinders'].stats.size;
   check('...and turned before it is measured (rotate 90° about up swaps width and depth)', Math.abs(turned[0] - flat[2]) < 0.05 && Math.abs(turned[2] - flat[0]) < 0.05, [turned, flat]);
+  // a painted floor: a picture of the whole playfield, fitted to 1:2 and shrunk to what a battle shows
+  const sharp = createRequire(path.join(process.env.LF_NODE_MODULES || path.join(os.homedir(), 'Desktop/umigo-2.0/node_modules'), 'x.js'))('sharp');
+  const art = async (w, h) => { const f = path.join(tmp, `art-${w}x${h}.png`); await sharp({ create: { width: w, height: h, channels: 3, background: '#6090b0' } }).png().toFile(f); return f; };
+  const floor = async (w, h) => { const p = await floorPicture(await art(w, h)), f = path.join(tmp, 'f.webp'); fs.writeFileSync(f, p.bytes); return { p, m: measure(f, { id: 'a-floor', kind: 'floor', name: 'A floor', col: p.col, thumb: p.thumb }) }; };
+  const big = await floor(2048, 4096), wide = await floor(1024, 1536);
+  check('a floor picture is shrunk to 1024x2048, with its colour and a small picture for the inventory', JSON.stringify(big.m.meta.stats.textures) === '[[1024,2048]]' && /^#[56][0-9a-f]9[0-9a-f][ab][0-9a-f]$/.test(big.p.col) && big.p.thumb.length < 8000 && !big.p.warnings.length, [big.m.meta.stats, big.p.col]);
+  check('...one that is too wide is cut evenly at the sides, saying so', JSON.stringify(wide.m.meta.stats.textures) === '[[768,1536]]' && /wider.*10% cut off each side/.test(wide.p.warnings.join()), [wide.m.meta.stats.textures, wide.p.warnings]);
+  const sq = await floor(1024, 1024).then(() => 'imported', e => e.message);
+  check('...and a square one is refused, saying what shape a floor is', /twice|2 times as long/.test(sq), sq);
+  const taken = await (async () => { try { const f = path.join(tmp, 'f.webp'); measure(f, { id: 'marble', kind: 'floor', name: 'x', col: '#ffffff', thumb: 'x' }); return 'imported'; } catch (e) { return e.message; } })();
+  check('...and it can\'t take the place of one of the game\'s own floors', /own floors/.test(taken), taken);
+  const page = fs.readFileSync(path.join(BASE, 'index.html'), 'utf8'), list = fs.readFileSync(path.join(BASE, 'js/arena-floors.js'), 'utf8'), P = pack();
+  const ids = [...list.matchAll(/"id":"([a-z0-9-]+)"/g)].map(m => m[1]);
+  check('the painted floors in the game are the ones in arena-assets/floors, each with its picture, and the page asks for this list', !P.errors.length && ids.join() === Object.keys(P.floors).join() && ids.every(id => fs.existsSync(path.join(BASE, 'js/arena-floors', id + '.js')))
+    && page.includes(`js/arena-floors.js?v=${crypto.createHash('sha256').update(list).digest('hex').slice(0, 10)}"`), ids);
   fs.rmSync(tmp, { recursive: true, force: true });
 }
 

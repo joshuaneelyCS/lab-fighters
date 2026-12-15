@@ -7,12 +7,18 @@
 //        [--pivot bottom-center|center|origin] [--offset 0,0,0] [--no-ground] [--anim clip:Spin|spin:1|bob:1:2|pulse:1|blink:2]
 //        [--node NodeName] [--tags lab,metal] [--slots bench,corner] [--source "Meshy"] [--dry]
 //   node tools/arena-kit/import.mjs <picture.png|.webp|.jpg> --id my-splat --kind decal|banner [--w 100 --h 30 (banners)]
+//   node tools/arena-kit/import.mjs <picture.png> --kind floor --id neon-court --name "Neon Court" [--desc "Few words."] [--rarity common|rare|epic|legendary]
+//        a painted floor: one picture of the whole playfield, seen from straight above, its far end at the top, twice as long as it
+//        is wide. It is fitted to that shape (stretched a little, the rest cut off evenly), shrunk to what a battle shows and
+//        written as WebP. Needs sharp, from the node_modules folder the 3D arena is built with (tools/arena3d/build.mjs).
 //   node tools/arena-kit/import.mjs --meta arena-assets/props/chem-drum.json [<new file>]   re-measure with the same metadata
 //   node tools/arena-kit/import.mjs --all                                                    re-measure everything in arena-assets/
 //
 // A model that is too heavy, needs a decoder the game doesn't carry (Draco, KTX2) or has separate texture files is refused,
 // with what to do about it. Shrink one first with Blender: tools/blender/arena_prep.py.
 import fs from 'node:fs';
+import os from 'node:os';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
@@ -62,11 +68,11 @@ export function measure(file, meta) {
     if (s.bones > K.BUDGET.asset.bones) throw new Error(`${s.bones} bones (at most ${K.BUDGET.asset.bones})`);
   } else if (['.png', '.webp', '.jpg', '.jpeg'].includes(ext)) {
     meta.kind = meta.kind || 'decal';
-    if (meta.kind === 'prop') throw new Error('a picture is a decal or a banner, not a prop');
+    if (meta.kind === 'prop') throw new Error('a picture is a decal, a banner or a floor, not a prop');
     const wh = imageSize(bytes);
     if (!wh) throw new Error('could not read the picture\'s size: is it really a PNG, WebP or JPEG?');
     meta.stats = { textures: [wh], bytes: bytes.length };
-    if (Math.max(...wh) > K.BUDGET.asset.tex) throw new Error(`${wh[0]}x${wh[1]} is over ${K.BUDGET.asset.tex}x${K.BUDGET.asset.tex}: make it smaller`);
+    if (meta.kind !== 'floor' && Math.max(...wh) > K.BUDGET.asset.tex) throw new Error(`${wh[0]}x${wh[1]} is over ${K.BUDGET.asset.tex}x${K.BUDGET.asset.tex}: make it smaller`);
     if (meta.kind === 'banner' && !(meta.w > 0)) { meta.w = 100; meta.h = +(100 * wh[1] / wh[0]).toFixed(1); }
   } else throw new Error(`${ext || 'no extension'}: the arena takes .glb models and .png, .webp or .jpg pictures`);
   meta.file = meta.id + (ext === '.gltf' ? '.glb' : ext === '.jpeg' ? '.jpg' : ext);
@@ -75,7 +81,31 @@ export function measure(file, meta) {
   return { meta, warnings: v.warnings };
 }
 
-const order = ['format', 'id', 'kind', 'name', 'file', 'source', 'tags', 'slots', 'fit', 'rotate', 'pivot', 'ground', 'offset', 'anim', 'w', 'h', 'notes', 'stats'];
+// A painted floor from a picture as it was drawn (any size, PNG, JPEG or WebP): {bytes: the WebP the game gets, col: its average
+// colour, thumb: the inventory's small picture, notes: what was done to it}. Throws if it isn't a floor's shape.
+export async function floorPicture(file) {
+  const K = kit(), L = K.LAYOUT, NM = process.env.LF_NODE_MODULES || path.join(os.homedir(), 'Desktop/umigo-2.0/node_modules');
+  let sharp; try { sharp = createRequire(path.join(NM, 'x.js'))('sharp'); } catch (e) { throw new Error(`a floor needs sharp to prepare its picture (not found in ${NM}; set LF_NODE_MODULES)`); }
+  const raw = await sharp(file).rotate().flatten({ background: '#808080' }).removeAlpha().toColourspace('srgb').png({ compressionLevel: 1 }).toBuffer({ resolveWithObject: true });
+  const w0 = raw.info.width, h0 = raw.info.height, r = h0 / w0, notes = [], warnings = [];
+  if (r < 1.4 || r > 3) throw new Error(`${w0}x${h0}: a floor is one tall picture, ${L.ratio} times as long as it is wide (${L.w}x${L.h})`);
+  // its shape: the part of it that fills 1:2, stretched a little
+  const f = K.cover(L.ratio, r), x = Math.round(f.u[0] * w0), y = Math.round(f.v[0] * h0), w = Math.round((f.u[1] - f.u[0]) * w0), h = Math.round((f.v[1] - f.v[0]) * h0);
+  if (w < w0 - 1) warnings.push(`${w0}x${h0} is wider than a floor for its length: ${((1 - w / w0) * 50).toFixed(0)}% cut off each side`);
+  if (h < h0 - 1) warnings.push(`${w0}x${h0} is longer than a floor for its width: ${((1 - h / h0) * 50).toFixed(0)}% cut off each end`);
+  const W = Math.min(L.w, Math.round(Math.min(w, h / L.ratio) / 2) * 2), H = W * L.ratio;
+  const pic = await sharp(raw.data).extract({ left: x, top: y, width: Math.min(w, w0 - x), height: Math.min(h, h0 - y) }).resize(W, H, { fit: 'fill', kernel: 'lanczos3' }).png({ compressionLevel: 1 }).toBuffer();
+  notes.push(`${w0}x${h0} -> ${W}x${H}`);
+  let bytes, q = 90;
+  do { bytes = await sharp(pic).webp({ quality: q, effort: 6, smartSubsample: true }).toBuffer(); q -= 6; } while (bytes.length > K.BUDGET.asset.bytes * 0.75 && q >= 60);
+  const px = await sharp(pic).resize(1, 1, { fit: 'fill', kernel: 'cubic' }).raw().toBuffer(), hex = '#' + [...px.subarray(0, 3)].map(v => v.toString(16).padStart(2, '0')).join('');
+  const thumb = 'data:image/webp;base64,' + (await sharp(pic).extract({ left: 0, top: Math.round((H - W) / 2), width: W, height: W }).resize(160, 160).webp({ quality: 72, effort: 6 }).toBuffer()).toString('base64');   // (its middle, square)
+  const g = await sharp(pic).resize(50, 100, { fit: 'fill' }).greyscale().raw().toBuffer(), mean = g.reduce((a, b) => a + b, 0) / g.length / 255;
+  if (mean < 0.22) warnings.push(`very dark (${(mean * 100).toFixed(0)}% bright): check the cards' ink and shadows still read on it`);
+  return { bytes, col: hex, thumb, notes, warnings };
+}
+
+const order = ['format', 'id', 'kind', 'name', 'desc', 'rarity', 'file', 'source', 'tags', 'slots', 'fit', 'rotate', 'pivot', 'ground', 'offset', 'anim', 'w', 'h', 'rough', 'metal', 'notes', 'stats', 'col', 'thumb'];
 const tidy = m => Object.fromEntries(Object.keys(m).sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99)).map(k => [k, m[k]]));
 const dirOf = kind => path.join(ASSETS, kind + 's');
 
@@ -117,7 +147,7 @@ function report(meta, warnings, to) {
   for (const w of warnings) console.log('  ! ' + w);
 }
 
-function main() {
+async function main() {
   const o = args(process.argv.slice(2));
   if (o.all) {
     let bad = 0;
@@ -147,12 +177,25 @@ function main() {
   if (o.w) meta.w = +o.w;
   if (o.h) meta.h = +o.h;
   if (o.notes) meta.notes = o.notes;
+  for (const k of ['desc', 'rarity']) if (o[k]) meta[k] = String(o[k]);
+  for (const k of ['rough', 'metal']) if (o[k]) meta[k] = +o[k];
+  let tmp = null;
   try {
+    let extra = [];
+    if (meta.kind === 'floor' && !(o.meta && !o._[0])) {   // (--meta alone: the picture is as it was) prepared first: what goes into the catalogue is the WebP the game gets
+      const p = await floorPicture(file);
+      tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lf-floor-')); file = path.join(tmp, meta.id + '.webp'); fs.writeFileSync(file, p.bytes);
+      meta.col = p.col; meta.thumb = p.thumb; extra = p.warnings;
+      if (!meta.rarity) meta.rarity = 'rare';
+      console.log(p.notes.join('; '));
+    }
     const r = measure(file, meta);
+    r.warnings.push(...extra);
     const to = o.dry ? null : write(file, r.meta);
     report(r.meta, r.warnings, to);
     if (!o.dry) console.log('now run: node tools/arena-kit/pack.mjs');
-  } catch (e) { console.error(`${meta.id}: not imported: ${e.message}`); process.exit(1); }
+  } catch (e) { console.error(`${meta.id}: not imported: ${e.message}`); process.exitCode = 1; }
+  finally { if (tmp) fs.rmSync(tmp, { recursive: true, force: true }); }
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) main();

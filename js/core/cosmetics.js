@@ -58,6 +58,7 @@
     'floor:marble': ['Polished white marble.', 'legendary'],
     'floor:concrete-pad': ['Poured concrete.', 'common'],
     'markings:lab-hazard': ['Hazard stripes, dashed middle.', 'common'],
+    'markings:none': ['Just the floor.', 'common'],
     'markings:clean': ['Plain lines.', 'common'],
     'markings:neon-lines': ['Cyan glow stripes.', 'rare'],
     'markings:toxic-lines': ['Acid-green stripes.', 'epic'],
@@ -109,13 +110,13 @@
     if (ALL) return;
     ALL = []; BY = new Map();
     const kit = K(), C = kit.CATALOG, starter = kit.validate(kit.preset('lab')).config;
-    const isStarter = (part, ref) => part === 'accent' ? ref === 'auto' : part === 'railing' ? ref === 'none' || ref === starter.railing.style
+    const isStarter = (part, ref) => part === 'accent' ? ref === 'auto' : part === 'railing' ? ref === 'none' || ref === starter.railing.style : part === 'markings' ? ref === 'none' || ref === starter.markings
       : part === 'lighting' ? ref === starter.lighting.preset : part === 'dj' || part === 'speakers' ? ref === starter.top[part]
       : part === 'setting' ? ref === 'underground' : starter[part] === ref;
     const add = (part, ref, o) => {
       const id = part + ':' + ref, d = DRESS[id] || [], st = isStarter(part, ref);
       ALL.push(Object.assign({
-        format: FORMAT, v: VERSION, id, part, ref, name: o.name || ref, desc: d[0] || '', rarity: d[1] || (st ? 'common' : 'rare'),
+        format: FORMAT, v: VERSION, id, part, ref, name: o.name || ref, desc: d[0] || o.desc || '', rarity: d[1] || (RARITY[o.rarity] ? o.rarity : st ? 'common' : 'rare'),
         cat: CATS.find(c => c.parts.includes(part)).id, group: GROUPS[part] || '', theme: o.theme || null, themeName: THEMEOF[o.theme] || null,
         thumb: {kind: part, ref},                           // how the inventory draws its picture
         asset: {kind: part, ref},                           // what it puts in the arena config
@@ -125,7 +126,7 @@
       BY.set(id, ALL[ALL.length - 1]);
     };
     for (const part of ['floor', 'markings', 'railing', 'curb', 'dj', 'speakers', 'lighting', 'setting']) {
-      for (const [ref, e] of Object.entries(C[TABLE[part]])) add(part, ref, {name: e.name, theme: e.theme,
+      for (const [ref, e] of Object.entries(C[TABLE[part]])) add(part, ref, {name: e.name, theme: e.theme, desc: e.desc, rarity: e.rarity,   // (a painted floor brings its own description and rarity)
         extra: part === 'lighting' ? {col: e.accent || null} : part === 'setting' ? {parts: {deck: e.deck, walls: e.walls, lighting: e.lighting, platform: e.platform}} : {}});
       if (part === 'lighting') for (const L of LAMPS) add('accent', L.ref, {name: L.name, extra: {col: L.col}});
     }
@@ -184,6 +185,6 @@
     return n;
   }
   const API = {FORMAT, VERSION, RARITY, SOURCES, CATS, GROUPS, LAMPS, items, item, byPart, inCat, owned, source, grant, isNew, seen, clean, devAll, register, unregister, extras,
-    bind(b) { bound = b; }, rebuild() { ALL = null; build(); }};
+    bind(b) { bound = b; }, rebuild() { ALL = null; build(); }, stale() { ALL = null; }};   // stale: the catalogue has changed (read again when next asked)
   G.LFCosmetics = API;
 })();

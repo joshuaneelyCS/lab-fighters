@@ -265,6 +265,26 @@ export function instance(T, o = {}) {
 
 // A picture (data: URL) as a texture, for imported decals and banners. loadImage first (the room waits for its pictures before it
 // builds, so the playfield's floor is never drawn into its picture without them); a picture not loaded yet still comes, late.
+// A painted floor's picture (LFArenaKit addFloors: {id, src or img}). src is a script that sets LFFloorPics[id] to the picture (a script,
+// not an image file, so it can be drawn in WebGL from file:// and in the app alike), fetched the first time the floor is put on. Only
+// the last few are kept, so trying on one floor after another doesn't fill the phone's memory. null: it can't be had (tried again next time).
+const FLOORPICS = new Map(), FLOORPICS_KEPT = 3;
+export function loadLayout(l) {
+  if (!l || typeof Image === 'undefined') return Promise.resolve(null);
+  const k = l.src || l.id + '|' + String(l.img).length + String(l.img).slice(-40);
+  let p = FLOORPICS.get(k);
+  if (p) { FLOORPICS.delete(k); FLOORPICS.set(k, p); return p; }
+  p = (l.img ? Promise.resolve(l.img) : new Promise((ok, no) => {
+    const s = document.createElement('script'); s.src = l.src; s.async = true;
+    s.onload = () => { const all = window.LFFloorPics || {}, v = all[l.id]; delete all[l.id]; s.remove(); v ? ok(v) : no(new Error(l.src + ' has no picture')); };
+    s.onerror = () => { s.remove(); no(new Error('could not load ' + l.src)); };
+    document.head.appendChild(s);
+  })).then(src => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = () => no(new Error(l.id + ': not a picture')); im.src = src; }))
+    .catch(e => { console.warn('[arena] floor:', String(e && e.message || e)); FLOORPICS.delete(k); return null; });
+  FLOORPICS.set(k, p);
+  for (const old of FLOORPICS.keys()) { if (FLOORPICS.size <= FLOORPICS_KEPT) break; FLOORPICS.delete(old); }
+  return p;
+}
 const READY = new Map(), LOADING = new Map();
 export function loadImage(src) {
   if (!LOADING.has(src)) LOADING.set(src, new Promise(res => {

@@ -44,6 +44,12 @@
         cfg.deck = S.deck; cfg.walls = S.walls; cfg.platform = S.platform; cfg.lighting = {preset: S.lighting};
         break;
       }
+      case 'floor': {                  // a painted floor is the whole design: it goes on without lines (they can be put on after it)
+        const F = K().CATALOG.floors, was = F[cfg.floor], now = F[ref]; cfg.floor = ref;
+        if (now && now.layout) cfg.markings = 'none';
+        else if (was && was.layout && cfg.markings === 'none') cfg.markings = K().validate(K().preset(cfg.theme || 'lab')).config.markings;
+        break;
+      }
       default: cfg[part] = ref;
     }
   }

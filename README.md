@@ -52,6 +52,7 @@ Battles can be fought in a room built in 3D from parts instead of the painted la
   - The camera, the board and the rules are unchanged, and a battle plays out identically in either room.
 - **Props are imported models.** Run `node tools/arena-kit/import.mjs <model.glb> --id <id> --fit height:<cm>`, then `node tools/arena-kit/pack.mjs`.
   - They live in `arena-assets/` and are packed into `js/arena-assets.js`, which loads only when the modular arena is on.
+- **Painted floors are pictures:** one 1:2 picture of the whole playfield each, imported with `--kind floor` and packed the same way. `js/arena-floors.js` lists them and each picture loads only when its floor is put on (ARENA_ASSET_GUIDE.md, section 20).
   - `tools/blender/arena_prep.py` shrinks any Meshy or Blender model for phones.
 - **The editor** is for developers only and is never in the app. Open `arena-editor/index.html` in a browser to build, check and save arenas, try models, and see the battle camera.
 - **Making assets:** everything a person or an AI tool needs (formats, axes, sizes, camera, budgets, Meshy and Blender steps, prompt templates) is in **ARENA_ASSET_GUIDE.md**.

@@ -24,6 +24,8 @@
 //   LFArenaKit.home() / setHome(cfg)     the player's own arena; library(), save(cfg), remove(id): the editor's saved arenas
 //   LFArenaKit.forMatch({...})           which arena a battle is fought in: the host's
 //   LFArenaKit.wire(cfg) / wireKey(w)    the host's arena as it travels to the guest's phone (short), and a key for it
+//   LFArenaKit.addFloors(list)           the painted floors (js/arena-floors.js): each one picture of the whole playfield
+//   LFArenaKit.layoutFit(H)              which part of such a picture a board H long shows
 (function () {
   const G = typeof globalThis !== 'undefined' ? globalThis : window;
   const FORMAT = 'lf-arena', VERSION = 1, ASSET_FORMAT = 'lf-arena-asset';
@@ -80,6 +82,31 @@
     'concrete-pad': {name: 'Concrete', theme: 'rooftop', rough: 0.8, metal: 0.02,
       tex: {gen: 'concrete', rep: 100, base: '#d3d0c9', tint: '#c9c6bf', joint: '#aeaba4', seam: '#98958e', grain: 0.07}}
   };
+  // A painted floor is one picture of the whole playfield (its far end at the top), not a pattern that repeats: the entry has a
+  // layout, {id, src (the script that holds the picture, fetched when the floor is put on) or img (the picture itself)}. Its tex is
+  // only what shows if the picture can't be had. The picture is the whole design, so the kit's own decals stay off it and it goes
+  // on without lines (js/core/mylab.js; they can be put back). They are added from js/arena-floors.js (tools/arena-kit/pack.mjs).
+  const LAYOUT = {ratio: 2, w: 1024, h: 2048, stretch: 0.08};   // how long it is for its width, in pixels; how far it may be stretched to fit a board
+  // How a picture `ratio` long for its width covers a space `want` long for its width: stretched a little (up to LAYOUT.stretch,
+  // too little to see), and what that leaves over is cut off evenly at both ends or both sides. {u, v: the part of it that shows
+  // (0-1 from the left, from the top), stretch}
+  function cover(want, ratio) {
+    const r = want / ratio, s = Math.max(1 - LAYOUT.stretch, Math.min(1 + LAYOUT.stretch, r)), k = r / s, c = f => [(1 - f) / 2, (1 + f) / 2];
+    return {u: c(Math.min(1, 1 / k)), v: c(Math.min(1, k)), stretch: s};
+  }
+  const layoutFit = H => cover(H / W, LAYOUT.ratio);
+  const HERE = (() => { try { return G.document.currentScript.src.replace(/[^/]*$/, ''); } catch (e) { return 'js/'; } })();   // where this file is: the pictures' scripts are beside it
+  // list: [{id, name, desc, rarity, col (its average colour), thumb (a small picture), v (a key for its contents), rough, metal, img}]
+  function addFloors(list) {
+    for (const m of Array.isArray(list) ? list : []) {
+      if (!m || slug(m.id) !== m.id || !m.id || FLOORS[m.id] && !FLOORS[m.id].layout) { if (G.console) G.console.warn('[arena] floor left out (its id is missing, not plain, or taken):', m && m.id); continue; }
+      const col = isHex(m.col) ? m.col : '#c5c2cd';
+      FLOORS[m.id] = {name: m.name || m.id, theme: null, rough: num(m.rough, 0.62), metal: num(m.metal, 0.02), desc: m.desc || 'A painted floor.', rarity: m.rarity || 'rare', thumb: m.thumb || null,
+        tex: {gen: 'concrete', rep: 100, base: col, tint: col, joint: col, seam: col, grain: 0.03},
+        layout: m.img ? {id: m.id, img: m.img} : {id: m.id, src: HERE + 'arena-floors/' + m.id + '.js?v=' + (m.v || 1)}};
+    }
+    if (G.LFCosmetics && G.LFCosmetics.stale) G.LFCosmetics.stale();   // (the inventory reads the catalogue again)
+  }
   // the floor outside the playfield (the deck the railings, the bench and the props stand on)
   const DECKS = {
     'lab-deck': {name: 'Lab Deck', theme: 'lab', rough: 0.7, metal: 0.02, tex: {gen: 'panels', rep: 160, base: '#a6afbc', tint: '#9ea7b5', joint: '#8a93a1', seam: '#77808d', grain: 0.04}},
@@ -146,6 +173,7 @@
   // what lies on the playfield's floor as part of its picture: the stripes at each end, the middle line, the drains
   const MARKINGS = {
     'lab-hazard': {name: 'Hazard Stripes', theme: 'lab', ends: 'hazard', endCol: '#f5a623', center: 'dashed', centerCol: '#fff3e0', drains: [[0.17, 0.22], [0.83, 0.78]]},
+    'none': {name: 'No Lines', theme: null, ends: null, center: null, drains: []},
     'clean': {name: 'Clean Floor', theme: null, ends: 'line', endCol: '#7a8592', center: 'line', centerCol: '#ffffff', drains: []},
     'neon-lines': {name: 'Neon Lines', theme: 'night-shift', ends: 'hazard', endCol: '#36e0ff', center: 'dashed', centerCol: '#9ef5ff', drains: [[0.17, 0.22], [0.83, 0.78]]},
     'toxic-lines': {name: 'Toxic Lines', theme: 'toxic', ends: 'hazard', endCol: '#7dff3a', center: 'dashed', centerCol: '#dcffc8', drains: [[0.17, 0.22], [0.83, 0.78]]}
@@ -458,14 +486,14 @@
       walls: Object.assign({id: c.walls}, WALLS[c.walls]), lighting: light, audio: c.audio, platform: Object.assign({id: c.platform}, PLATFORMS[c.platform]),
       top: {dj: Object.assign({id: c.top.dj}, BOOTHS[c.top.dj]), speakers: Object.assign({id: c.top.speakers}, BOOTHS[c.top.speakers])},
       props: c.props.filter(p => A[p.asset]).map(slotted).map(p => Object.assign({meta: A[p.asset]}, p)),
-      decals: c.decals.map(slotted).map(d => Object.assign({art: DECALS[d.decal] || {name: d.decal, art: 'image', img: A[d.decal] && A[d.decal].img}}, d)),
+      decals: c.decals.filter(d => !(FLOORS[c.floor].layout && d.on === 'floor')).map(slotted).map(d => Object.assign({art: DECALS[d.decal] || {name: d.decal, art: 'image', img: A[d.decal] && A[d.decal].img}}, d)),
       banners: c.banners.map(slotted).map(b => Object.assign({art: BANNERS[b.banner] || Object.assign({art: 'image', w: 100, h: 30}, A[b.banner] || {})}, b)),
       errors: v.errors, warnings: v.warnings
     };
   }
 
   // ---------------------------------------------------------------- imported assets: their metadata (written by tools/arena-kit/import.mjs)
-  const KINDS = ['prop', 'decal', 'banner'];
+  const KINDS = ['prop', 'decal', 'banner', 'floor'];
   function validateAsset(m) {
     const errors = [], warnings = [], B = BUDGET.asset;
     if (!m || typeof m !== 'object') return {ok: false, errors: ['asset metadata must be an object'], warnings};
@@ -494,6 +522,16 @@
       if (m.anim && m.anim.type && !['spin', 'bob', 'pulse', 'blink'].includes(m.anim.type)) errors.push('anim.type: spin, bob, pulse or blink');
     } else if (!m.img || !/^data:image\/(png|webp|jpeg);base64,/.test(m.img)) {
       if (!m.file || !/\.(png|webp|jpe?g)$/i.test(m.file)) errors.push(`file: a ${m.kind} is a .png, .webp or .jpg picture`);
+    }
+    if (m.kind === 'floor') {           // a whole playfield's picture: long and narrow, and light enough to download with the game
+      const t = m.stats && m.stats.textures && m.stats.textures[0], b = m.stats && m.stats.bytes;
+      if (FLOORS[m.id] && !FLOORS[m.id].layout) errors.push(`id: "${m.id}" is one of the game's own floors`);
+      if (t && Math.abs(t[1] / t[0] / LAYOUT.ratio - 1) > 0.01) errors.push(`stats.textures: ${t[0]}x${t[1]}: a floor is ${LAYOUT.ratio} times as long as it is wide`);
+      if (t && (t[0] > LAYOUT.w || t[1] > LAYOUT.h)) errors.push(`stats.textures: ${t[0]}x${t[1]} is over ${LAYOUT.w}x${LAYOUT.h} (more than a battle shows)`);
+      if (t && t[0] < 700) warnings.push(`stats.textures: only ${t[0]}x${t[1]}: it will look soft (${LAYOUT.w}x${LAYOUT.h} is sharp)`);
+      if (b > B.bytes) errors.push(`stats.bytes: ${(b / 1024) | 0} KB is over ${(B.bytes / 1024) | 0} KB`);
+      if (m.rarity && !['common', 'rare', 'epic', 'legendary'].includes(m.rarity)) errors.push('rarity: common, rare, epic or legendary');
+      if (!m.col || !m.thumb) errors.push('col, thumb: missing (import the picture again: node tools/arena-kit/import.mjs)');
     }
     return {ok: errors.length === 0, errors, warnings};
   }
@@ -566,7 +604,7 @@
   }
 
   const API = {FORMAT, VERSION, ASSET_FORMAT, WORLD, BUDGET, QUALITY, CATALOG, THEMES, SLOTS, KINDS,
-    validate, resolve, validateAsset, at, fromBoard, occludes, propBox, sizeOf, camFor, slug, preset,
+    addFloors, layoutFit, cover, LAYOUT, validate, resolve, validateAsset, at, fromBoard, occludes, propBox, sizeOf, camFor, slug, preset,
     home, setHome, library, save, remove, duplicate, enabled, setEnabled, quality, setQuality, forMatch, wire, wireKey, WIRE_MAX, KEYS};
   G.LFArenaKit = API;
 })();

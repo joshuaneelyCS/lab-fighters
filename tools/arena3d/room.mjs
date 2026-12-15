@@ -3,7 +3,7 @@
 //
 // Board units throughout (x across, y down the board toward your end, z up: the scene's x, z and y). The parts:
 //   floor     the playfield's own floor: a material (its picture drawn here, repeating every rep units, lined up with the middle
-//             line), the markings on it (the stripes at each end, the middle line, the drains) and the decals on it
+//             line) or a painted floor (one picture over the whole playfield: LFArenaKit addFloors), the markings on it (the stripes at each end, the middle line, the drains) and the decals on it
 //   curb      the steel lip round the playfield, lamps let into its top
 //   railing   glass panels or safety bars round it, on posts, with corner posts
 //   deck      the floor outside the playfield
@@ -23,7 +23,8 @@ import {
   NoColorSpace, RepeatWrapping, ClampToEdgeWrapping, LinearFilter, LinearMipmapLinearFilter, CustomBlending, AddEquation, OneFactor,
   ZeroFactor, DoubleSide, FrontSide, RGBAFormat, HalfFloatType, DataUtils
 } from 'three';
-import { load as loadAsset, instance as assetInstance, imageTexture, loadImage, merge } from './assets.mjs';
+import { load as loadAsset, instance as assetInstance, imageTexture, loadImage, loadLayout, merge } from './assets.mjs';
+import { POP } from './look.mjs';
 
 const D2R = Math.PI / 180;
 const ADDB = { blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor };   // light added onto what is under it
@@ -351,6 +352,15 @@ function rects(list, z) {               // flat rectangles [x0, x1, y0, y1] on t
   return g;
 }
 
+// A painted floor is shown as it was drawn: the Lab Day light brightens a surface by about 1 / PAINTED (measured on a row of greys, which
+// come out within a few levels of the picture's), so its picture is darkened by that first, and made less rich by as much as POP makes
+// everything richer. Other lighting moods then tint and dim it as they do the rest of the room.
+const PAINTED = 0.6;
+const asDrawn = sh => {
+  sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
+{ float pl = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = mix(vec3(pl), diffuseColor.rgb, ${(1 / POP).toFixed(4)}); }`);
+};
+
 // ---------------------------------------------------------------- the room
 export function makeRoom(o = {}) {
   const group = new Group(); group.name = 'room';
@@ -359,6 +369,7 @@ export function makeRoom(o = {}) {
   group.add(bake, live);
   const litFn = o.lit || (m => m);
   const templates = new Map();          // asset id + its metadata: the loaded model
+  let layoutPic = null, layoutTex = null; // a painted floor's picture, loaded (null: none, or it can't be had), and its texture
   let spec = null, W = 400, H = 800, Q = null, made = [], ticks = [], counts = null, glow = null, pool = null, errors = [], version = 0;
   const own = [];                         // geometries and materials to let go when the room is rebuilt (not the kept pictures)
   const keep = x => { own.push(x); return x; };
@@ -373,18 +384,28 @@ export function makeRoom(o = {}) {
   function clear() {
     for (const g of [bake, live]) while (g.children.length) g.remove(g.children[0]);
     for (const x of own.splice(0)) if (x.dispose) x.dispose();
-    made = []; ticks = []; glow = pool = null;
+    made = []; ticks = []; glow = pool = layoutTex = null;
   }
 
   // ------------------------------------------------ the playfield's floor, its markings, its decals (the bake group)
   function buildFloor() {
-    const f = spec.floor, { map, normal } = floorMaps(f, Q), rep = f.tex.rep;
-    const mat = std({ base: '#ffffff', rough: f.rough, metal: f.metal, env: f.env == null ? 0.38 : f.env }, { map, normalMap: normal });
-    if (normal) mat.normalScale.set(0.9, 0.9);
-    const uv = (x, y) => [x / rep, -(y - H / 2) / rep];   // seams on x = 0 and on the middle line
+    const f = spec.floor, env = f.env == null ? 0.38 : f.env;
+    let mat, uv;
+    if (f.layout && layoutPic) {            // painted: one picture over the whole playfield, its far end at the top
+      const t = layoutTex = keep(new CanvasTexture(layoutPic)), F = o.fit(H);
+      t.colorSpace = SRGBColorSpace; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 8;
+      mat = std({ base: '#ffffff', rough: f.rough, metal: f.metal, env }, { map: t, color: new Color(PAINTED, PAINTED, PAINTED), onBeforeCompile: asDrawn });
+      uv = (x, y) => [F.u[0] + (F.u[1] - F.u[0]) * x / W, 1 - (F.v[0] + (F.v[1] - F.v[0]) * y / H)];
+    } else {
+      const { map, normal } = floorMaps(f, Q), rep = f.tex.rep;
+      mat = std({ base: '#ffffff', rough: f.rough, metal: f.metal, env }, { map, normalMap: normal });
+      if (normal) mat.normalScale.set(0.9, 0.9);
+      uv = (x, y) => [x / rep, -(y - H / 2) / rep];   // seams on x = 0 and on the middle line
+    }
     const m = new Mesh(keep(floorQuad(0, W, 0, H, 0, uv)), mat); m.receiveShadow = true; m.name = 'floor'; bake.add(m);
     // the markings, drawn over the whole playfield at 2 px a unit
-    const mk = spec.markings, k = 2, cw = Math.round(W * k), chh = Math.round(H * k), c = cvs(cw, chh), g = c.getContext('2d');
+    const mk = spec.markings; if (!mk.ends && !mk.center && !(mk.drains || []).length) return;   // (no lines)
+    const k = 2, cw = Math.round(W * k), chh = Math.round(H * k), c = cvs(cw, chh), g = c.getContext('2d');
     g.scale(k, k);
     const band = 12;
     for (const [y0, top] of [[0, true], [H - band, false]]) {
@@ -615,7 +636,8 @@ export function makeRoom(o = {}) {
     get version() { return version; },   // how many times it has been built (its meshes are new each time)
     // spec: LFArenaKit.resolve's; o: {W, H, quality: LFArenaKit.QUALITY[...], assets: the pack's assets (id: {glb, ...})}
     async set(s, opt = {}) {
-      spec = s; W = opt.W || 400; H = opt.H || H; Q = opt.quality || Q || { shadows: true, glows: true, anim: true, tex: 1024, maxProps: 14, pools: true, normals: true };
+      const pic = s.floor.layout ? await loadLayout(s.floor.layout) : null;   // (first, so the floor and its picture always change together)
+      spec = s; layoutPic = pic; W = opt.W || 400; H = opt.H || H; Q = opt.quality || Q || { shadows: true, glows: true, anim: true, tex: 1024, maxProps: 14, pools: true, normals: true };
       await Promise.all([loadProps(opt.assets || {}), ...[...s.decals, ...s.banners].map(d => d.art && d.art.art === 'image' && d.art.img).filter(Boolean).map(loadImage)]);
       rebuild();
       return counts;
@@ -627,6 +649,8 @@ export function makeRoom(o = {}) {
       if (glow && half) glow.material.uniforms.uHalf.value = half;
     },
     stats() { return counts; },
+    get painted() { return layoutPic ? [layoutPic.naturalWidth, layoutPic.naturalHeight] : null; },   // a painted floor's picture, in pixels
+    rest() { if (layoutTex) layoutTex.dispose(); },   // in a battle the floor is drawn once: its picture needn't stay on the GPU (it goes up again if it's drawn again)
     lamps: () => lamps.slice(),
     dispose() { clear(); templates.clear(); },
     at
