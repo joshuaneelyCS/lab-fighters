@@ -250,9 +250,22 @@ void main() {
       gl.disable(gl.STENCIL_TEST);
       return true;
     }
-    function destroy() {
-      if (dead) return; dead = true; R = null;
-      try { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) {}
+    function destroy() {               // its pictures and pixels go now, while the context can still let them go: Safari never hands
+      if (dead) return; dead = true;   // back the buffers of a lost one, and every match makes two of these
+      try {
+        if (R) { for (const t of [R.mcT, ...R.tex.values()]) gl.deleteTexture(t); for (const b of [R.vb, R.ib, R.qb, R.mb]) gl.deleteBuffer(b); for (const p of [R.bot, R.flo, R.msk, R.gnd]) gl.deleteProgram(p); }
+        cv.width = cv.height = 1; gl.clear(gl.COLOR_BUFFER_BIT); gl.flush();
+      } catch (e) {}
+      R = null;
+      // the last picture shown is only let go once a new one is: so the canvas, one clear pixel now, stays on the page a few frames more
+      cv.removeAttribute('class'); cv.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;pointer-events:none'; cv.setAttribute('aria-hidden', 'true');
+      if (document.body) document.body.append(cv);
+      let n = 0; const k = setInterval(() => {
+        try { gl.clear(gl.COLOR_BUFFER_BIT); gl.flush(); } catch (e) {}
+        if (++n < 4) return;
+        clearInterval(k); cv.remove();
+        try { const x = gl.getExtension('WEBGL_lose_context'); if (x) x.loseContext(); } catch (e) {}
+      }, 40);
     }
     return {ready, draw, destroy, size, get error() { return err; }, get live() { return !!R && !dead; }, gl};
   }

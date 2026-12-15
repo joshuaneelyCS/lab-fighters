@@ -299,7 +299,7 @@ window.LFCine = (() => {
     // the winner's Title Card, painted big (it shifts as the camera moves), darker toward the floor
     stage(g, W, Hh, pal, R, o) {
       const card = window.LFCards ? LFCards.get(o.card) : null;
-      if (card) { try { const c = LFCards.paint(card, W, Hh, {focus: o.focus || [0.5, 0.4], seed: 3}); g.drawImage(c, 0, 0); } catch (e) { gradientBg(g, W, Hh, pal); } }
+      if (card) { try { const c = LFCards.paint(card, W, Hh, {focus: o.focus || [0.5, 0.4], seed: 3}); g.drawImage(c, 0, 0); c.width = c.height = 1; } catch (e) { gradientBg(g, W, Hh, pal); } }
       else gradientBg(g, W, Hh, pal);
       const v = g.createLinearGradient(0, Hh * 0.45, 0, Hh); v.addColorStop(0, '#0000'); v.addColorStop(1, pal.deep + 'e6');
       g.fillStyle = v; g.fillRect(0, 0, W, Hh);
@@ -741,6 +741,7 @@ window.LFCine = (() => {
     let st = null, raf = 0, t = 0, last = 0, on = true, ready = false, phase = 'prep', iCue = 0, done = false, ground = null, SJ = null, curBg = d.start || 'stage', bgFrom = null, bgAt = -9, bgHow = 'cut', lastSt = 0, holdAt = 0;
     const still = reduced();
     document.body.appendChild(el); live++;
+    if (!o.over) U.cover(el);          // (it hides everything from its first frame)
     if (o.over) el.classList.add('cn-over');
     audioOn();
     // every keyed moment that fires once (ui, sfx, fx, bg), in order
@@ -876,11 +877,21 @@ window.LFCine = (() => {
     function skip() { if (!ready) { o.fast = true; return; } if (phase === 'play') { audioOff(); audioOn(); jump(d.len, true); cue('pose', {}); } else if (phase === 'hold') finish('next'); }
     function finish(why) {
       if (done) return; done = true;
-      if (o.onDone) try { o.onDone(why); } catch (e) { console.error(e); }
-      el.classList.add('out'); setTimeout(stop, 320);
+      const on2 = () => { if (o.onDone) try { o.onDone(why); } catch (e) { console.error(e); } };
+      if (o.over) { on2(); el.classList.add('out'); setTimeout(stop, 320); return; }
+      // a quick fade to black, and the film's pictures let go before what comes next (the results) makes its own: the two
+      // together were the most the game ever held, and on the phone that could get it closed
+      el.classList.add('cn-cut');
+      setTimeout(() => { shut(); setTimeout(() => { on2(); el.classList.add('out'); setTimeout(stop, 320); }, 50); }, 140);
+    }
+    let shutD = false;
+    function shut() {                  // the film's pictures let go; the dark behind them stays
+      if (shutD) return; shutD = true;
+      on = false; cancelAnimationFrame(raf); raf = 0; audioOff(); if (st) st.destroy(); st = null;
+      U.drop(el); if (ground) ground.img.width = ground.img.height = 1; ground = null; stageEl.remove();
     }
     let gone = false;
-    function stop() { if (!gone) { gone = true; live = Math.max(0, live - 1); } on = false; cancelAnimationFrame(raf); raf = 0; audioOff(); if (st) st.destroy(); st = null; if (el.isConnected) el.remove(); if (!done) { done = true; if (o.onDone) try { o.onDone('stopped'); } catch (e) {} } }
+    function stop() { if (!gone) { gone = true; live = Math.max(0, live - 1); } shut(); U.uncover(el); if (el.isConnected) el.remove(); if (!done) { done = true; if (o.onDone) try { o.onDone('stopped'); } catch (e) {} } }
     el.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; skip(); });
     $('[data-act="skip"]').addEventListener('click', () => { if (!ready) { o.fast = true; } finish('skip'); });
     $('[data-act="next"]').addEventListener('click', () => finish('next'));

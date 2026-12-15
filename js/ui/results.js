@@ -43,6 +43,7 @@ LFUI.add('results', (() => {
       </div>`});
     const el = sc.el;
     document.body.appendChild(el);
+    U.cover(el, 300);                  // (once it has faded in)
     const C = {el, sc, counters: [], done: false, rec, unl};
     cur = C;
     const chip = el.querySelector('.bal .cchip');
@@ -108,9 +109,10 @@ LFUI.add('results', (() => {
     const C = cur; if (!C) return;
     cur = null;
     for (const c of C.counters) try { c.finish(); } catch (err) {}
-    C.sc.stop();
+    C.sc.stop(); U.uncover(C.el);
     U.hold(0); U.chips();
-    if (now) C.el.remove(); else { C.el.classList.add('out'); setTimeout(() => C.el.remove(), 300); }
+    const off = () => { C.el.remove(); U.drop(C.el); };
+    if (now) off(); else { C.el.classList.add('out'); setTimeout(off, 300); }
   }
   function leave(next) {               // off the results: any lab promotion's celebration first, then on
     skip(); close(true);
@@ -134,7 +136,7 @@ LFUI.add('results', (() => {
         </div>
         <div class="foot"><button class="pbtn orange" type="button" data-act="go" style="width:100%;min-height:58px;font-size:25px">ENTER LAB ${n}</button></div>
       </div></div>`);
-    document.body.appendChild(el);
+    document.body.appendChild(el); U.cover(el, 300);
     void el.offsetWidth; el.classList.add('open');
     H.sfx('scan'); H.buzz([30, 80, 30]);
     const ts = [setTimeout(() => H.sfx('versus'), 160), setTimeout(() => { H.sfx('promo'); U.confetti(); }, U.reduce() ? 0 : 1700)];
@@ -143,7 +145,7 @@ LFUI.add('results', (() => {
     el.querySelector('[data-act="go"]').addEventListener('click', () => {
       if (gone) return; gone = true; H.unlock();
       for (const t of ts) clearTimeout(t);
-      el.classList.add('out'); setTimeout(() => el.remove(), 300);
+      U.uncover(el); el.classList.add('out'); setTimeout(() => el.remove(), 300);
       U.refresh();
       if (done) done();
     });
