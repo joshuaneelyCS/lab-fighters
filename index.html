@@ -1661,9 +1661,10 @@ const CARDS = {
   // Bearer's water) is inside that radius it discharges: everything within reach of that water, on both sides, is destroyed, and the shock jumps on from each thing it destroys
   // to anything within chain of it. Silica Walls (and batteries) are never shocked and never carry it. A player whose end it reaches takes the charge it had left, whoever placed the battery: a discharge spends all of it.
   // radius: its charge radius; reach: how far the shock reaches out of the water; chain: how far it jumps from one thing it destroyed to the next
-  crawler: {name: 'Acid Crawler', short: 'Crawler', formula: 'HF', need: {H: 1, F: 1}, stat: 'Blast', lv: [60, 66, 72, 80], cd: 10, speed: 0.085, aim: 60, size: 11, climb: 0.45, feed: 2.4, radius: 62, zone: 7, spill: 0.25, bite: 10, boom: 60, stride: 12, look: 1.15, chew: 1.2, meal: 0.5, sip: 1},
+  crawler: {name: 'Acid Crawler', short: 'Crawler', formula: 'HF', need: {H: 1, F: 1}, stat: 'Blast', lv: [60, 66, 72, 80], cd: 10, speed: 0.085, aim: 60, size: 11, climb: 0.45, feed: 2.4, radius: 62, zone: 7, spill: 0.25, poison: 3, sting: 0.5, bite: 10, boom: 60, stride: 12, look: 1.15, chew: 1.2, meal: 0.5, sip: 1},
   // speed: arena heights a second; size: its hit radius; climb: seconds to get on top of a wall; feed: seconds to eat a whole wall (a wall's worth fills it up);
-  // radius: the acid a full one bursts into (a wall is 80 wide); zone: seconds no wall can stand in that acid; bite: damage when it reaches the far end empty; boom: when it gets there full
+  // radius: the acid a full one bursts into (a wall is 80 wide); zone: seconds no wall can stand in that acid; bite: damage when it bursts at the far end empty; boom: when it gets there full
+  // poison: what acid touching a player's end wall or robot does to them, every sting seconds, for as long as it lies there (poisonStep): anyone's acid, as it melts anyone's walls
   // spill: how much of a full one's acid it carries before it has eaten anything: broken by a star or bomb it always bursts into acid, as big as that and what it has eaten (acidOf)
   // stride: arena units it walks per cycle of its legs; look: how big it is drawn
   // sip: seconds to eat a Lithium Battery (either side's) in its path. It walks on charged: a walking battery with the eaten battery's charge radius and shock, which
@@ -3102,16 +3103,27 @@ function devour(c, w) {           // full: it explodes on top of the wall, the w
   if (T.mode && c.own === 'p') tutBurst(x);
   if (c.own === 'b' && (bk().combo >= 1 || rnd() < bk().combo)) { G.bot.lane = {x, until: G.t + K.zone - 0.6}; G.bot.next = Math.min(G.bot.next, G.t + 0.2); }   // the bot throws into the gap (if it knows that combo)
 }
-function arrive(c) {              // it reached the far end: an empty one bites; a fed one explodes, as hard as it is full
-  const K = CARDS.crawler, foe = c.own === 'p' ? G.b : G.p, ch = eatOf(c), y = barrierY(foe), fed = ch >= 0.05;
+function arrive(c) {              // it reached the far end: it bursts there, as hard as it is full, and leaves its acid by them (the owner, 2026-12-15), as big as what is in it, as anywhere it breaks (squash)
+  const K = CARDS.crawler, foe = c.own === 'p' ? G.b : G.p, ch = eatOf(c), am = acidOf(c), y = barrierY(foe), fed = ch >= 0.05;
   const dmg = c.volt ? c.boom || K.boom : fed ? Math.max(K.bite, Math.round((c.boom || K.boom) * ch)) : K.bite;   // a charged one shorts out into it, as hard as a full one explodes
+  const r = K.radius * (0.45 + 0.55 * am), ay = y + c.dir * -0.4 * r;   // (its acid runs back over the floor from their end, most of it on the board)
   c.st = 'gone';
-  log('arrive', {own: c.own, id: c.id, charge: r3(ch), dmg, x: +c.x.toFixed(1), volt: !!c.volt});
+  const a = {id: G.nid++, own: c.own, x: c.x, y: ay, sx: c.x, sy: ay, t: 0, fly: 0, zone: K.zone * am, r, landed: true, crawl: true};
+  G.acids.push(a); acidMelt(a);
+  log('arrive', {own: c.own, id: c.id, charge: r3(ch), dmg, x: +c.x.toFixed(1), volt: !!c.volt, zone: a.id});
   if (c.volt) { netEv('K', c.own, r1(c.x), r1(y)); fxShort(c.x, y, 'Short circuit!'); }
-  if (fed) { const r = K.radius * (0.45 + 0.55 * acidOf(c)); netEv('u', c.own, r1(c.x), r1(y), Math.round(r), 2); fxBurst(c.x, y, r, ''); }
-  else if (!c.volt) { netEv('a', c.own, r1(c.x), r1(y)); fxBite(c.x, y); }
+  netEv('u', c.own, r1(c.x), r1(ay), Math.round(r), 2); fxBurst(c.x, ay, r, '');
   hurt(foe, dmg, c.x, {own: c.own, id: c.id, by: 'crawler'});
   if (T.mode && c.own === 'p') tutArrive();
+}
+const inAcid = s => G.acids.find(a => acidLive(a) && (Math.abs(a.y - barrierY(G[s])) < a.r - 4 || Math.hypot(a.x - C.W / 2, a.y - standY(s)) < a.r + STAND.r - 4));   // the acid touching s: their end wall, anywhere along it, or their robot (its platform), a little way in
+function poisonStep(dt) {         // acid touching a player's end wall or their robot poisons them (the owner, 2026-12-15), a little at a time, until it fades (the host's phone decides). Two pools at once are no worse than one
+  const K = CARDS.crawler;
+  for (const f of [G.p, G.b]) {
+    const a = G.phase === 'play' && inAcid(f.side); if (!a) { f.sick = 0; continue; }
+    f.sick = (f.sick || 0) + dt;
+    if (f.sick >= K.sting - 1e-6) { f.sick -= K.sting; hurt(f, K.poison, a.x, {own: a.own, id: a.id, by: 'acid'}); }
+  }
 }
 function crawlTake(c, d, k = 1) {  // a star or bomb meets a crawler (a bomb only does its damage, and goes off: boom, the caller's) (the owner, 2026-12-15: "kind of like the walls"): the crawler takes the star's damage, k of it (a star only waiting there does half, as in clash). If that breaks it, the star loses the health the crawler had left, and if it has any still it goes on (true); if not, the star shatters on it and the crawler walks on, hurt
   const p = crawlPos(c), ball = d.el === 'ball', dmg = d.dmg * k, had = c.hp != null ? c.hp : hpAt('crawler', 1);
@@ -3986,7 +3998,7 @@ function say(x, y, s, color, size = 16) {
 // colour of the side that dealt it, and the last few hits are listed down the side (#sbHits): what hit what, for how much. A steady
 // burn (a laser's beam, a crawler eating a wall) adds up into one number while it lasts. Only there: in a match the numbers stay off
 // the screen (drawTexts). by, what: card keys (or 'p' / 'b' for a side's own health); own: whose by is; dmg: the hit's damage.
-const HITN = {spear: 'Star', ball: 'Bomb', wall: 'Wall', crawler: 'Crawler', hand: 'Hand', laser: 'Laser', mirror: 'Mirror', bear: 'Bear', battery: 'Battery', cell: 'Battery', cannon: 'Cannon', p: 'You', b: 'Bot'};
+const HITN = {spear: 'Star', ball: 'Bomb', wall: 'Wall', crawler: 'Crawler', acid: 'Acid', hand: 'Hand', laser: 'Laser', mirror: 'Mirror', bear: 'Bear', battery: 'Battery', cell: 'Battery', cannon: 'Cannon', p: 'You', b: 'Bot'};
 const HITS = {list: [], keep: 5, glue: 0.5};
 const hitAmt = v => v >= 9.95 ? String(Math.round(v)) : String(Math.round(v * 10) / 10);
 function hitNote(by, own, what, id, dmg, x, y, x2) {   // x2: a hit on a robot (double damage)
@@ -4432,6 +4444,7 @@ function update(dt, rdt) {
   }
   for (const a of G.acids) a.t += dt;   // a crawler's acid: a pool where no wall can stand until it fades
   G.acids = G.acids.filter(a => a.t < a.fly + a.zone);   // the moment it fades, walls can stand there again
+  if (live && net.role !== 'guest') poisonStep(dt);
   for (const m of G.melts) { m.t += dt; if (!m.crumbled && m.t >= meltAt(m)) { m.crumbled = true; fxMeltCrumble(m); } }
   G.melts = G.melts.filter(m => m.t < m.life);
   for (const c of G.crawlers) crawlStep(c, dt, live);
@@ -4668,15 +4681,15 @@ function wallBreak(w, push) {   // smashed: the ridge flies apart, away from the
 }
 function strike(d, f) { hurt(f, d.dmg, d.x, {own: d.own, id: d.id}, d); }   // a star got through to the far end
 function hurt(f, dmg, x, o, d) {  // f takes dmg at x (from a star d, or a crawler): double if it reached their robot (onStand). Returns the damage done
-  const direct = onStand(x);
+  const acid = !!o && o.by === 'acid', direct = !acid && onStand(x);   // (acid's poison is what it is: never doubled)
   if (direct) dmg *= STAND.k;
   hitNote(d ? d.el : o && o.by, o && o.own, f.side, '', dmg, x, barrierY(f) + (f.side === 'p' ? -26 : 26), direct);   // (the Sandbox shows it)
   f.hp = Math.max(0, f.hp - dmg);
   if (T.mode && !tMatch()) f.hp = Math.max(f.hp, 50);   // the lessons can't be lost or won
   log('hit', Object.assign({target: f.side, hp: f.hp, dmg, x: +x.toFixed(1), direct}, o));
   const star = !!d && d.el !== 'ball', beam = !!o && o.by === 'laser';
-  netEv('h', f.side, r1(x), f.hp, dmg, star ? 1 : beam ? 2 : 0, direct ? 1 : 0);   // (the last: on their robot. A phone from before the robots ignores it)
-  fxHit(f.side, x, f.hp, dmg, star, beam, direct);
+  netEv('h', f.side, r1(x), f.hp, dmg, star ? 1 : beam || acid ? 2 : 0, direct ? 1 : 0, acid ? 1 : 0);   // (the last two: on their robot; acid's poison. A phone from before them ignores them: it shows poison as a light burn)
+  fxHit(f.side, x, f.hp, dmg, star, beam, direct, acid);
   hud();
   if (T.mode && d) tutHit(d, f, dmg, direct);
   if (f.hp <= 0) {
@@ -4691,7 +4704,8 @@ function hurt(f, dmg, x, o, d) {  // f takes dmg at x (from a star d, or a crawl
   }
   return dmg;
 }
-function fxHit(s, x, hp, dmg, star, beam, direct) {   // star: a Salt Ninja Star's impact (else a crawler's); beam: a laser burning into them, a few times a second (a light burn, no freeze); direct: on their robot
+function fxHit(s, x, hp, dmg, star, beam, direct, acid) {   // star: a Salt Ninja Star's impact (else a crawler's); beam: a laser burning into them, a few times a second (a light burn, no freeze); direct: on their robot; acid: poison (fxPoison)
+  if (acid && hp) return fxPoison(s, x, dmg);
   const f = G[s], y = barrierY(f), back = s === 'p' ? -1 : 1;
   if (direct) fxRobot(s, x, beam);
   else if (SB && s === 'b' && !beam && Math.abs(x - C.W / 2) < STAND.r * 4) dummyHit(x, 0.3 * (1 - Math.abs(x - C.W / 2) / (STAND.r * 4)) + 0.1, performance.now() / 1000);   // a hit on the end beside the dummy rocks it a little too
@@ -4716,8 +4730,17 @@ function fxHit(s, x, hp, dmg, star, beam, direct) {   // star: a Salt Ninja Star
   }
   if (s === 'p') buzz(70);
 }
-const ROBOT = {p: {hit: -9, big: 0, ko: null}, b: {hit: -9, big: 0, ko: null}};   // each robot: when it was last hit (performance.now() seconds), how hard (0..1), when it went down
+const ROBOT = {p: {hit: -9, big: 0, ko: null, sick: -9}, b: {hit: -9, big: 0, ko: null, sick: -9}};   // each robot: when it was last hit (performance.now() seconds), how hard (0..1), when it went down, when acid last stung it
 const actInfo = s => { const q = G && G.acts && G.acts[s]; if (!q) return null; const len = window.LFAvatar && LFAvatar.actLen ? LFAvatar.actLen(q.k) : 0, u = G.t - q.at; return {k: q.k, card: q.c, u, len, live: u >= 0 && u < len, a: q.a, arm: q.arm, n: q.n, prev: q.prev && q.prev.k}; };   // (the tests')   // each robot: when it was last hit (performance.now() seconds), how hard (0..1), when it went down
+function fxPoison(s, x, dmg) {     // acid at x on s's end eats at them: it fizzes along their wall there, and their robot turns a sickly green (robots3d), bubbling if it stands in it
+  const y = barrierY(G[s]), back = s === 'p' ? -1 : 1, R = ROBOT[s], f = G[s], on = Math.abs(x - C.W / 2) < 60;
+  R.sick = performance.now() / 1000; f.hurt = Math.max(f.hurt || 0, 0.12);
+  for (let i = 0; i < 8; i++) spawn({kind: 'bubble', x: clamp(x + fr(-34, 34), 4, C.W - 4), y: y + back * fr(-3, 9), h: fr(1, 8), vx: fr(-5, 5), vy: fr(-18, -6), drag: 1.2, life: fr(0.45, 0.8), size: fr(1.8, 3.8)});
+  for (let i = 0; i < 5; i++) { const a = fr(0, 6.28), d = STAND.pr * fr(0.4, 1.05); if (on) spawn({kind: 'bubble', x: C.W / 2 + Math.cos(a) * d, y: standY(s) + Math.sin(a) * d, h: fr(2, 26), vx: fr(-5, 5), vy: fr(-18, -6), drag: 1.2, life: fr(0.45, 0.8), size: fr(1.6, 3.4)}); }
+  for (let i = 0; i < 4; i++) { const v = fr(20, 70); spawn({kind: 'drop', x: clamp(x + fr(-26, 26), 4, C.W - 4), y, h: fr(2, 10), vx: fr(-40, 40), vy: back * v, drag: 3, life: fr(0.25, 0.45), size: fr(1.2, 2.2)}); }
+  if (!SB) say(x + fr(-8, 8), y + back * 26, '−' + dmg, EL.acid.dark, 16);   // (the Sandbox counts it up itself: hitNote)
+  sfx('sting'); if (s === 'p') buzz(15);
+}
 function fxRobot(s, x, beam) {     // a hit on s's robot: it jolts back, its platform flashes, a gold burst at its chest (a laser's burn: a lighter jolt, now and then)
   const R = ROBOT[s], now = performance.now() / 1000;
   if (beam && now - R.hit < 0.45) return;
@@ -5082,7 +5105,7 @@ function playEv(e, Hs) {          // guest: the host's hits and casts, as effect
   else if (e[1] === 'b') fxBlock(s, X(3), Y(4), !!e[5], G[s].walls.find(o => o.id === 'h' + num(e[6], -1)), clamp(num(e[7], 50), 0, 999), e[5] === 2);
   else if (e[1] === 'h') {
     const hp = clamp(num(e[4], 0), 0, G[s].max || C.hp);
-    fxHit(s, X(3), hp, clamp(num(e[5], 50), 0, C.hp * STAND.k), e[6] === 1, e[6] === 2, e[7] === 1);
+    fxHit(s, X(3), hp, clamp(num(e[5], 50), 0, C.hp * STAND.k), e[6] === 1, e[6] === 2 && e[8] !== 1, e[7] === 1, e[8] === 1);
     if (hp <= 0 && !G.koFx) { G.koFx = true; drawing = null; fxKo(s, X(3)); }
   }
 }
@@ -6291,6 +6314,7 @@ function sfx(n, v = 0) {
     else if (n === 'crumble') { hiss(0.45, 0.18, 900, 180, 'lowpass', 0.7); tone('sine', 85, 50, 0.22, 0.12); }
     else if (n === 'hit') { tone('sine', 170, 45, 0.28, 0.5); hiss(0.2, 0.3, 1400, 200, 'lowpass', 0.7); }
     else if (n === 'fizz') hiss(0.7, 0.14, 6000, 3000, 'highpass', 0.7);
+    else if (n === 'sting') { hiss(0.32, 0.07, 5200, 2600, 'highpass', 0.7); tone('sine', 420, 210, 0.1, 0.035); }   // acid's poison: a small fizz
     else if (n === 'stage') { tone('triangle', 1800, 2500, 0.07, 0.06); tone('sine', 2700, 3300, 0.06, 0.04, 0.04); }   // salt crystals clicking into a star
     else if (n === 'crawl') { for (let i = 0; i < 3; i++) tone('square', 900 + i * 150, 1300, 0.035, 0.025, i * 0.05); hiss(0.15, 0.08, 3000, 1500, 'bandpass', 1.5); }
     else if (n === 'latch') tone('square', 520, 280, 0.06, 0.04);
@@ -8595,6 +8619,7 @@ function robotPose(s) {            // s's robot now: loose on its toes, bobbing 
   R.was = p;
   return {p, base, flash, fx, card: fx > 0 && G.acts[s] ? G.acts[s].c : null};
 }
+const sickOf = s => { const e = performance.now() / 1000 - ROBOT[s].sick; return e >= 0 && e < 1 ? (0.55 + 0.45 * Math.exp(-e * 7)) * (1 - clamp((e - CARDS.crawler.sting) / 0.45, 0, 1)) : 0; };   // how green acid has s's robot (0-1): brightest as it stings, gone soon after the last
 function robotLook(s) {
   const L = robotPose(s), p = L.p;
   return {bones: LFAvatar.bones(p), glow: p.glow == null ? LFAvatar.DEF.glow : p.glow, flash: L.flash, fx: L.fx, card: L.card};
@@ -8614,7 +8639,9 @@ function robots3d(T) {             // each platform, and the robot on it (once t
     const L = robotLook(s), P = robotPaint(s);
     let rim = P.rim;
     if (L.fx > 0.01 && EL[L.card]) { const c = rgb01(ACTRIM[L.card] || EL[L.card].main), k = Math.min(1, L.fx); rim = rim.map((v, i) => v + (c[i] * 1.15 - v) * k); }   // its rim lit in the card's colour on the gesture's beats
-    T.push({key: ROBOKEY[s], m: 'bot', x: C.W / 2, y, z: 5 * STAND.pr / 20, yaw: s === 'p' ? 0 : Math.PI, s: STAND.tall / 50, bones: L.bones, glow: L.glow, flash: Math.max(L.flash, 0.12 * L.fx), tint: P.tint, suit: P.suit, rim});
+    const ill = sickOf(s); let suit = P.suit;
+    if (ill > 0.01) { rim = rim.map((v, i) => v + ([0.5, 1.5, 0.12][i] - v) * ill); suit = {col: (suit ? suit.col : [1, 1, 1]).map((v, i) => v + ([0.4, 0.95, 0.16][i] - v) * 0.9 * ill), fin: suit ? suit.fin : 0}; }   // standing in acid: a sickly green
+    T.push({key: ROBOKEY[s], m: 'bot', x: C.W / 2, y, z: 5 * STAND.pr / 20, yaw: s === 'p' ? 0 : Math.PI, s: STAND.tall / 50, bones: L.bones, glow: L.glow, flash: Math.max(L.flash, 0.12 * L.fx), tint: P.tint, suit, rim});
   }
 }
 // ---------- the Sandbox's test dummy: in place of their robot ----------
@@ -10959,7 +10986,7 @@ const INFO = {
   spear: {desc: 'A spinning ninja star of salt crystal: your hardest shot. Draw ^ and it waits where you drew it; start a swipe on it to throw it any way you like. It has as much health as it does damage. A wall takes its full damage; if that breaks the wall, the star loses the health the wall had left and flies on while it has some, still hitting for its full damage. A player, a wall it can\u2019t break or the arena\u2019s edge shatters it. An Acid Crawler takes its damage the same way: one of the same level breaks and the star is spent, a higher one walks on hurt, and the star flies on through a weaker one. It shatters the other side\u2019s Mirror and flies on. It and a Water Bearer take each other out, and its salt turns all of that bear\u2019s water ionized; through the other side\u2019s water it ionizes all of it at once. A rubber hand can still catch it and throw it on.', cast: 'Draw ^, then flick'},
   ball: {desc: 'A grinning bomb of super-bouncy rubber, its fuse lit: a third of a star\u2019s damage, half its reload. It comes off walls and the arena\u2019s sides like a mirror, so you can bank it round cover; a bounce doesn\u2019t hurt a wall. Every hit takes a third of its health, and with none left it goes off, whatever it hit. It comes off your own end like any wall; at the far end it goes off and hurts the other player. A wall or an Acid Crawler it goes off on takes its damage. It knocks a Lithium Battery or a Laser Cannon back across the floor, and a Mirror flat for a moment. A rubber hand can catch it any time and it keeps the health it has left.', cast: 'Draw an O, then flick'},
   wall: {desc: 'A sandstone rampart that rumbles up out of the floor. It stays standing, blocking salt stars, until they break it. A star that breaks it loses the health the wall had left, and gets through if it has some to spare. Quartz doesn\u2019t conduct: swiped across a Water Bearer\u2019s trail, it cuts the water in two, so salt on the far side ionizes only up to the wall, and a battery\u2019s shock can\u2019t run through it.', cast: 'Swipe sideways'},
-  crawler: {desc: 'An acid beast that walks straight at the other side and eats the first wall it meets, its abdomen swelling with every bite. A whole wall\u2019s worth and it explodes, wall and all: its acid melts every other wall it touches and no wall can stand in it for 7 seconds. If the wall runs out first, it climbs down and walks on with what it ate. At the far end it bites, or explodes as hard as it is full. A Salt Ninja Star of its level breaks it and shatters doing it; a lower one only hurts it, and one waiting in its path does half. It always carries a little acid: broken, it bursts where it is, bigger the more it has eaten. That acid melts walls too. It and a Water Bearer walk round each other, and water does it no harm. A Rubber Hand catches it and throws it back, unless it\u2019s busy: then it eats the hand, half a wall\u2019s worth. And it eats a Lithium Battery in its path, either side\u2019s, and walks on charged: a battery on legs. Its charge radius walks with it, ionized water inside that radius discharges it just like a battery, and if it reaches the far end it shorts out into it, as hard as a full one explodes.', cast: 'Draw an X, then flick'},
+  crawler: {desc: 'An acid beast that walks straight at the other side and eats the first wall it meets, its abdomen swelling with every bite. A whole wall\u2019s worth and it explodes, wall and all: its acid melts every other wall it touches and no wall can stand in it for 7 seconds. If the wall runs out first, it climbs down and walks on with what it ate. At the far end it bursts, as hard as it is full, and leaves its acid there. Acid touching a player or their end poisons them until it fades. A Salt Ninja Star of its level breaks it and shatters doing it; a lower one only hurts it, and one waiting in its path does half. It always carries a little acid: broken, it bursts where it is, bigger the more it has eaten. That acid melts walls too. It and a Water Bearer walk round each other, and water does it no harm. A Rubber Hand catches it and throws it back, unless it\u2019s busy: then it eats the hand, half a wall\u2019s worth. And it eats a Lithium Battery in its path, either side\u2019s, and walks on charged: a battery on legs. Its charge radius walks with it, ionized water inside that radius discharges it just like a battery, and if it reaches the far end it shorts out into it, as hard as a full one explodes.', cast: 'Draw an X, then flick'},
   bear: {desc: `A cub of living water. Draw a W and it waits where you drew it; start a swipe on it to send it walking that way, any way you like. It climbs over any wall in its path, turns back off the arena\u2019s sides and leaves a trail of puddles that last ${CARDS.bear.pud} seconds (wider at higher levels). Water and acid do nothing to each other: it and an Acid Crawler walk round each other. A Salt Ninja Star or a bomb and a bear take each other out (a star\u2019s salt turns all its water ionized). It walks for ${CARDS.bear.life} seconds, or until it reaches an end.`, cast: 'Draw a W, then swipe to send it'},
   laser: {desc: `A cannon that charges for ${CARDS.laser.charge} seconds, then fires a beam across the arena that burns for ${CARDS.laser.beam} seconds, harder the longer it burns. Draw an L to set it down, then swipe from it to aim, any way you like: the aim locks, it starts charging, and only you see the line it will fire along. Set it down anywhere, but it charges only inside the ring of one of your batteries: with none round it, it waits. Each shot draws ${CARDS.laser.drain} charge from that battery, as it burns: if the battery runs dry the beam goes out early. Whatever is in its path soaks up its damage in turn: each wall, star, bomb, crawler or hand burns until it breaks, then the beam goes on to the next, and whatever is left hits whoever is at the end. Every Mirror in its path turns it, mirror after mirror, until it meets a side or an end, so aim it behind you into a turned mirror of yours to bank it at them from where they don\u2019t expect.`, cast: 'Draw an L, then swipe to aim'},
   mirror: {desc: 'A silvered mirror. Stand one across a charging laser\u2019s line and the beam bounces off it with all its damage: straight back at whoever fired it, or, if you drag an end to turn the mirror, off at its angle. Anything behind the mirror is safe. It turns every beam that meets it, and a beam goes on mirror to mirror until it meets a side or an end. Each beam wears it by half: the second shatters it. A Salt Ninja Star shatters it, and a Bouncy Bomb knocks it flat for a moment.', cast: 'Draw an M, drag to turn'},
@@ -11484,7 +11511,7 @@ window.LF = {
   bear: (s, x, y) => cast(G[s], 'bear', x, y), send: (s, ux, uy) => net.role === 'guest' && s === 'p' ? netSend(ux, uy, newestBear(G.p)) : sendBear(G[s], ux, uy), botW, bearRoute,
   reset: (seed, gate) => { reset(seed); if (!gate) G.gate = 0; }, manual: on => { manual = on; }, bot: on => { botOn = on; },   // the checks start without the striped wall unless they ask for it
   gateCut,
-  STAND, standY, onStand, robot: s => Object.assign({}, ROBOT[s], {on: robotOn(), y: standY(s), act: actInfo(s)}),   // each player's robot on its platform: double damage there
+  STAND, standY, onStand, inAcid: s => inAcid(s) || null, sickOf, robot: s => Object.assign({}, ROBOT[s], {on: robotOn(), y: standY(s), act: actInfo(s)}),   // each player's robot on its platform: double damage there
   robotPose: s => window.LFAvatar && LFAvatar.ok ? robotPose(s) : null,
   dummy: () => ({state: A3.dummy || null, has: !!(window.LFArena3D && LFArena3D.has && LFArena3D.has('dummy')), hits: DUMMYHITS.length, last: DUMMYHITS.length ? Object.assign({}, DUMMYHITS[DUMMYHITS.length - 1]) : null, tilt: dummyTilt(performance.now() / 1000)}), dummyTilt, dummyThing,   // the Sandbox's test dummy   // ...its pose now ({p, base: without its gesture, fx})
   gapTo(o, x, y) { const q = G.cells.includes(o) ? PRINT.cell() : G.lasers.includes(o) ? PRINT.laser(...laserFace(o)) : PRINT.hand(o.own === 'p' ? -1 : 1); return capNear(x, y, [o.x + q[0], o.y + q[1], o.x + q[2], o.y + q[3], q[4]]).d - q[4]; },   // how far (x, y) is from a battery's, cannon's or hand's footprint, edge to it

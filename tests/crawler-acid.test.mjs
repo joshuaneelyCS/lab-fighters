@@ -1,7 +1,8 @@
 // Headless checks for the acid an Acid Crawler always carries. Broken by a star or a bomb, one that has eaten nothing still bursts into a
 // little acid (CARDS.crawler.spill of a full one's), and the more it has eaten the bigger the pool, the longer it lasts and the bigger the
 // burst looks and shakes. The small pool is acid like any other: it melts walls it touches and none can stand in it until it fades. A laser
-// and a shock still leave none, and reaching the far end empty is still just a bite. No windows.
+// and a shock still leave none. Reaching the far end it bursts too, and leaves its acid there; acid touching a player's end wall or their robot,
+// anyone's acid, poisons that player a little at a time until it fades. No windows.
 // Usage: node tests/crawler-acid.test.mjs [path/to/index.html]
 import { createRequire } from 'module';
 import { fileURLToPath, pathToFileURL } from 'url';
@@ -67,11 +68,44 @@ check('no wall can stand in it until it fades, then one can', !stand.early && st
 const none = await E(() => {   // a laser beam, and reaching the end
   const o = {}, H = LF.H; let G = FRESH();
   LF.battery('p', 245, H * 0.78); G.p.slots = G.p.slots.map(() => null); LF.laser('p', 200, H * 0.75); LF.aim('p', 0, -1); LF.step(LF.CARDS.laser.charge - 0.5); LF.crawl('b', 200, H * 0.3); let t = 0; while (G.crawlers.length && t < 6) { LF.step(0.05); t += 0.05; } o.beam = { left: G.crawlers.length, acids: G.acids.length, how: G.log.filter(e => ['zap', 'pop'].includes(e.type)).map(e => e.type).join() };
-  G = FRESH(); LF.crawl('p', 100, H * 0.12); t = 0; const hp = G.b.hp; while (G.crawlers.length && t < 8) { LF.step(0.05); t += 0.05; } o.end = { acids: G.acids.length, hurt: hp - G.b.hp, dmg: (G.log.find(e => e.type === 'arrive') || {}).dmg };
+  G = FRESH(); LF.crawl('p', 100, H * 0.12); t = 0; const hp = G.b.hp; while (G.crawlers.length && t < 8) { LF.step(0.05); t += 0.05; } o.end = { acids: G.acids.length, r: G.acids[0] && G.acids[0].r, zone: G.acids[0] && G.acids[0].zone, hurt: hp - G.b.hp, dmg: (G.log.find(e => e.type === 'arrive') || {}).dmg };
   return o;
 });
 check('a laser still vaporizes it, with no acid left', none.beam.left === 0 && none.beam.acids === 0 && none.beam.how === 'zap', none.beam);
-check('reaching the far end empty, it still only bites', none.end.acids === 0 && none.end.dmg === K.bite && none.end.hurt === K.bite, none.end);
+check('reaching the far end empty, it does its 10 and leaves as little acid there as one that is broken', none.end.acids === 1 && none.end.dmg === K.bite && none.end.hurt === K.bite && Math.abs(none.end.r - e0.r) < 0.1 && Math.abs(none.end.zone - e0.zone) < 0.01, none.end);
+
+// ---------- acid at an end, and what it does to a player it touches ----------
+await E(() => {
+  window.END = (side, x, ch, secs = 9) => {   // one reaches the far end at x, ch full: what it does there, and what its acid does after
+    const G = FRESH(), H = LF.H, f = side === 'p' ? 'b' : 'p', o = {}; LF.crawl(side, x, side === 'p' ? H * 0.12 : H * 0.88); const c = G.crawlers[0]; c.charge = ch;
+    let t = 0; const hp = G[f].hp; while (G.crawlers.length && t < 8) { LF.step(1 / 60); t += 1 / 60; }
+    const a = G.acids[0]; o.burst = hp - G[f].hp; o.pool = a && { r: +a.r.toFixed(1), zone: +a.zone.toFixed(2), in: Math.round(Math.abs(a.y - LF.standY(f))), onBoard: a.y > 0 && a.y < H, x: a.x }; o.touch = !!LF.inAcid(f); o.mine = !!LF.inAcid(side);
+    const hp1 = G[f].hp, me = G[side].hp; let n = 0, was = hp1, gone = null; for (t = 0; t < secs; t += 1 / 60) { LF.step(1 / 60); if (G[f].hp !== was) { n++; was = G[f].hp; } if (!G.acids.length && gone == null) gone = G[f].hp; }
+    o.poison = hp1 - G[f].hp; o.n = n; o.after = gone - G[f].hp; o.me = me - G[side].hp; o.hits = G.log.filter(e => e.type === 'hit' && e.by === 'acid').map(e => e.dmg); o.direct = G.log.some(e => e.type === 'hit' && e.by === 'acid' && e.direct); return o;
+  };
+});
+const ends = await E(() => ({ full: END('p', 200, 0.99), mine: END('b', 190, 0.99), empty: END('p', 200, 0), aside: END('p', 60, 0.99), corner: END('b', 340, 0) }));
+for (const [k, who] of [['full', 'their'], ['mine', 'your']]) check(`a full one reaching ${who} end bursts, and leaves its acid there, against their wall and robot and mostly on the board`, ends[k].pool && ends[k].pool.r > K.radius * 0.95 && ends[k].pool.zone > K.zone * 0.95 && ends[k].touch && ends[k].pool.onBoard && ends[k].pool.in > 10, ends[k].pool);
+const ticks = z => Math.floor(z / K.sting);
+check('acid touching a player poisons them: a little at a time, until it fades, never doubled', [ends.full, ends.mine, ends.empty].every(o => o.n >= ticks(o.pool.zone) - 1 && o.n <= ticks(o.pool.zone) && o.poison === o.n * K.poison && o.hits.every(d => d === K.poison) && !o.direct && o.after === 0), [ends.full, ends.mine, ends.empty].map(o => [o.n, o.poison]));
+check('...and not the player at the other end', ends.full.me === 0 && !ends.full.mine, ends.full.me);
+check('an empty one\'s little acid poisons for a moment only', ends.empty.poison > 0 && ends.empty.poison < ends.full.poison / 3, [ends.empty.poison, ends.full.poison]);
+check('acid on their end wall, well off to the side of their robot, poisons them just as much', ends.aside.touch && Math.abs(ends.aside.poison - ends.full.poison) <= K.poison && !ends.aside.direct && ends.corner.touch && ends.corner.poison === ends.empty.poison, [ends.aside.poison, ends.corner.poison]);
+const odd = await E(() => {
+  const o = {}, H = LF.H, K = LF.CARDS.crawler, put = (own, s, off = 0) => LF.G.acids.push({ id: 9000 + LF.G.acids.length, own, x: off ? 70 : 200, y: LF.standY(s) - off, sx: 200, sy: 200, t: 0, fly: 0, zone: 2.1, r: 50, landed: true, crawl: true });
+  let G = FRESH(), hp = G.p.hp; put('p', 'p'); LF.step(3); o.own = hp - G.p.hp;                       // your own crawler's, broken by your robot
+  G = FRESH(); put('b', 'p'); put('p', 'p'); LF.step(3); o.two = hp - G.p.hp;                             // two at once
+  G = FRESH(); hp = G.p.hp; put('b', 'p', 60); LF.step(3); o.short = hp - G.p.hp; G = FRESH(); put('b', 'p', 30); LF.step(3); o.reach = hp - G.p.hp;   // a pool short of their wall, and one that reaches it
+  G = FRESH(); G.p.hp = 2; put('b', 'p'); LF.step(1); o.ko = { hp: G.p.hp, phase: G.phase, winner: G.winner }; LF.step(0.5); o.still = G.p.hp; return o;
+});
+await sleep(1200);   // (any green from before it gone)
+const sick = await E(() => { const G = FRESH(), before = [LF.sickOf('p'), LF.sickOf('b')]; G.acids.push({ id: 9100, own: 'b', x: 200, y: LF.standY('p'), sx: 200, sy: 200, t: 0, fly: 0, zone: 2.1, r: 50, landed: true, crawl: true }); LF.step(0.6); return { before, p: +LF.sickOf('p').toFixed(2), b: LF.sickOf('b') }; });
+await sleep(1200);
+const well = await E(() => LF.sickOf('p'));
+check('acid is acid: a player\'s own poisons them too, and two pools at once are no worse than one', odd.own > 0 && odd.two === odd.own, [odd.own, odd.two]);
+check('a pool poisons from the moment it reaches their wall, not before', odd.short === 0 && odd.reach > 0, [odd.short, odd.reach]);
+check('poison can knock a player out', odd.ko.hp === 0 && ['ko', 'over'].includes(odd.ko.phase) && odd.ko.winner === 'b' && odd.still === 0, odd.ko);
+check('the poisoned player\'s robot turns a sickly green, and only theirs; it wears off', sick.before.join() === '0,0' && sick.p > 0.2 && sick.b === 0 && well === 0, [sick, well]);
 check('no errors', errors.length === 0, errors.join(' | '));
 
 console.log(`\n${pass} passed, ${fail} failed`);

@@ -177,12 +177,13 @@ if (want(3)) {
     const G = LF.G, H = LF.H, hp0 = G.b.hp; LF.battery('p', 200, H * 0.8); LF.crawl('p', 200, H * 0.9);
     let t = 0; while (G.crawlers.length && t < 20) { LF.step(0.05); t += 0.05; }
     const hp1 = G.b.hp, ar = G.log.find(e => e.type === 'arrive'), text = G.texts.map(x => x.s);
+    LF.step(2.5); const hp2 = G.b.hp;   // (its acid by their robot gone)
     G.p.slots = G.p.slots.map(() => null); LF.crawl('p', 100, H * 0.9);   // an empty one, for comparison
     t = 0; while (G.crawlers.length && t < 20) { LF.step(0.05); t += 0.05; }
-    return { hit: hp0 - hp1, bite: hp1 - G.b.hp, ar, text, blast: LF.CARDS.crawler.lv[0] };
+    return { hit: hp0 - hp1, bite: hp2 - G.b.hp, ar, text, blast: LF.CARDS.crawler.lv[0] };
   });
   check('a charged crawler that reaches their end shorts out into it: a full crawler\'s blast (double: it walked up the middle, into their robot)', end.ar && end.ar.volt === true && end.hit === 2 * end.blast && end.text.includes('Short circuit!'), end);
-  check('...an empty one still only bites', end.bite === 10, { bite: end.bite });
+  check('...an empty one does only its 10', end.bite === 10, { bite: end.bite });
   await fresh(t);
   const cut = await E(t.page, () => {
     const G = LF.G, H = LF.H; LF.battery('b', 200, H * 0.3); LF.crawl('b', 200, H * 0.12);

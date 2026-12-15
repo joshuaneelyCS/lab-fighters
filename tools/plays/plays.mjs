@@ -63,7 +63,7 @@ export const PLAYS = [
   },
   // ---------- Acid Crawler ----------
   {
-    card: 'crawler', id: 'bite', title: 'Draw an X, flick it: it walks over and bites',
+    card: 'crawler', id: 'bite', title: 'Draw an X, flick it: it walks over and bursts',
     script: [['draw', 'crawler', 200, 520], ['wait', 0.35], ['throw', [[0, 0], [0, -80]]], ['wait', 1], ['until', G => saw(G, 'arrive'), 10, 2], ['wait', 1.1]],
     focus: G => { const y = crawlY(G); return y == null ? null : y - 30; },
     expect: G => saw(G, 'arrive', e => e.own === 'p') && saw(G, 'hit', e => e.target === 'b')
