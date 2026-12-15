@@ -2785,13 +2785,88 @@ function crawlPos(c) {            // where it is drawn: on the floor, climbing a
   const L = latchPt(c, w), k = c.st === 'climb' ? clamp(c.t / CARDS.crawler.climb, 0, 1) : 1, e = k * k * (3 - 2 * k);
   return {x: lerp(c.x, L.x, e), y: lerp(c.y, L.y, e), on: true};
 }
+// An Acid Crawler's meal as the 3D arena shows it (look only: what hits it, how long it takes and how full it gets go by crawlPos and crawlStep,
+// so both phones in a duel may show it a little differently). It climbs up onto the Silica Wall and works its way all round it, gnawing
+// as it goes: on each crunch of its eating sound (MUNCH) its jaws snap and what they close on is bitten out of the rock (w.bites: the rock is cut
+// there, tools/arena3d/stone.mjs, and it stands on what is left, crawler.mjs). It ends where the rules have it: in the middle, where it bursts, or on its way again.
+const MUNCH = [0.48, 0.67, 0.83, 0.94, 1.1, 1.24, 1.49, 1.77, 1.955, 2.095, 2.24, 2.385, 2.53, 2.665, 2.85, 3.03];   // the crunches in CRAWLEAT (s into it)
+const MEALS = new WeakMap(), BITTEN = [];   // each crawler's meal; the walls bitten lately (the other phone's word that one went doesn't say how it had been eaten)
+const bitten = w => w.id != null ? w : BITTEN.find(o => o.bg === G && Math.hypot(o.x1 - w.x1, o.y - w.y) < 4 && G.t - o.bt >= 0 && G.t - o.bt < 12) || w;   // (w: a wall, or only where one was)
+const MEALR = -4;                 // how far behind a wall's line the middle of its rock lies, for one coming from below
+// where its middle is and which way it faces as the meal goes on (s 0-1), as if it came from below: [s, along the wall, across it, turned (degrees)]: once round the rock
+const MEALWAY = [[0, null, 5, 0], [0.15, 4, -1, 45], [0.3, 9, -3, 88], [0.45, 8, -6, 138], [0.6, 0, -8, 205], [0.75, -8, -5, 268], [0.89, -8, -3, 315], [1, 0, -4, 360]];
+const MEALSHORT = [[0, null, 5, 0], [0.36, 6, -1, 50], [0.7, -5, -4, -25], [1, 0, -4, 0]], MEALBRIEF = [[0, null, 5, 0], [1, 0, -4, 0]];
+function mealStep(c, dt) {        // a crawler's meal goes on: what is left of it says how far along it is
+  let m = MEALS.get(c);
+  if (c.st !== 'climb' && c.st !== 'feed') { if (m && m.end == null) m.end = G.t; return; }
+  const w = wallById(c); if (!w) return;
+  const left = eatLeft(c), K = CARDS.crawler;
+  if (!m || m.w !== w || m.end != null) {
+    const r = c.dir < 0 ? 1 : -1, mid = (w.x1 + w.x2) / 2, u = (c.x - mid) * r, hx = c.go ? c.go[0] : c.ux || 0, hy = c.go ? c.go[1] : c.uy == null ? c.dir : c.uy, T = Math.max(0.05, left - Math.max(0, c.st === 'climb' ? K.climb - c.t : 0));
+    const full = 1 - (c.charge || 0) <= w.hp / w.max + 0.001, yaw = Math.atan2(hx * r, -hy * r), sg = Math.abs(u) > 3 ? Math.sign(u) : (c.seed || 0) % 2 < 1 ? 1 : -1;   // the near end first
+    m = {w, r, mid, u0: clamp(u, w.x1 + 10 - mid, w.x2 - 10 - mid), hub: clamp(0, u - 18, u + 18), from: [u, (c.y - w.y) * r + (r < 0 ? 2 * MEALR : 0), yaw], sg, T, full, yaw, way: T > 1.5 ? MEALWAY : T > 0.7 ? MEALSHORT : MEALBRIEF, tau: EATEND - left, n: 0, hit: -9, end: null, at: null};
+    while (m.n < MUNCH.length && MUNCH[m.n] < m.tau) m.n++;
+    MEALS.set(c, m);
+    if (!w.bites) w.bites = [];
+  }
+  const was = m.tau; m.tau += dt; m.tau += clamp(EATEND - left - m.tau, -0.6 * dt, 2 * dt);   // (smoothly, whatever else is wearing the wall away: two at once, or a star)
+  m.at = mealAt(c, m);
+  while (m.n < MUNCH.length && MUNCH[m.n] <= m.tau) { m.n++; m.hit = G.t; if (m.tau - was < 0.3) bite(c, m); }
+  if (m.full || w.hp / w.max < 0.3) w.sag = Math.max(w.sag || 0, 0.5 * clamp((m.s - 0.72) / 0.28, 0, 1) ** 2);   // the acid has the last of it slumping
+}
+function mealAt(c, m) {
+  const w = m.w, K = CARDS.crawler, s = m.s = 1 - (EATEND - m.tau) / m.T, W = m.way, P = (k, i) => {   // a point of its way
+    const q = W[k]; if (i === 3) return k === W.length - 1 && !m.full ? Math.round(q[3] * m.sg / 360) * 2 * Math.PI + m.yaw : q[3] * m.sg * DEG;
+    if (i === 2) return k === W.length - 1 && !m.full ? -9 : q[2];
+    return clamp(q[1] == null || k === W.length - 1 && !m.full ? m.u0 : k === W.length - 1 ? 0 : (W === MEALWAY ? m.hub : m.u0) + q[1] * m.sg, m.u0 - 26, m.u0 + 26);   // (never far from where a star would meet it)
+  };
+  const v = [0, 0, 0], at = clamp(s, 0, 1); let k = 0; while (k < W.length - 2 && at > W[k + 1][0]) k++;
+  const h = W[k + 1][0] - W[k][0], x = (at - W[k][0]) / h;
+  for (let i = 1; i < 4; i++) {   // smoothly through them all
+    const a = P(k, i), b = P(k + 1, i), slope = j => j <= 0 || j >= W.length - 1 ? 0 : (P(j + 1, i) - P(j - 1, i)) / (W[j + 1][0] - W[j - 1][0]), x2 = x * x, x3 = x2 * x;
+    v[i - 1] = a * (2 * x3 - 3 * x2 + 1) + b * (3 * x2 - 2 * x3) + slope(k) * h * (x3 - 2 * x2 + x) + slope(k + 1) * h * (x3 - x2);
+  }
+  if (s < 0) { const q = clamp(1 + s * m.T / K.climb, 0, 1), e = 1 - (1 - q) * (1 - q), F = m.from; v[0] = lerp(F[0], v[0], e); v[1] = lerp(F[1], v[1], e); v[2] = lerp(F[2], v[2], q * q * (3 - 2 * q)); }   // up its side
+  for (const o of G.crawlers) if (o !== c && o.wid === w.id && (o.st === 'climb' || o.st === 'feed')) {   // another is at it too: each keeps to its own end
+    const a = MEALS.get(o); if (!a || a.w !== w) continue;
+    const d = (a.u0 * a.r - m.u0 * m.r) * m.r, side = Math.abs(d) > 1 ? Math.sign(d) : +o.id > +c.id ? 1 : -1, line = m.u0 + d / 2 - side * 15; v[0] = side > 0 ? Math.min(v[0], line) : Math.max(v[0], line);
+  }
+  return {x: m.mid + v[0] * m.r, y: w.y + (m.r > 0 ? v[1] : 2 * MEALR - v[1]), yaw: v[2] + (m.r > 0 ? 0 : Math.PI)};
+}
+function mealJaws(m) {            // its jaws and how far its head is thrust in: open and drawn back, then snapping shut on the crunch, then grinding
+  const d = m.n < MUNCH.length ? MUNCH[m.n] - m.tau : 9, e = G.t - m.hit, go = clamp(1 - d / 0.13, 0, 1), k = Math.exp(-e / 0.075);
+  return {chew: go > 0 ? 0.5 * (1 - go) : Math.max(k, 0.35 + 0.3 * Math.sin(m.tau * 34)), lunge: Math.max(k, 0) - 0.4 * go * (1 - k), hit: k};
+}
+function bite(c, m) {             // its jaws close: a piece of the rock goes, where they are
+  const w = m.w, b = ar3() && window.LFArena3D && LFArena3D.seen ? LFArena3D.seen(c) : null, loud = MUNCH[m.n - 1] === 2.53 ? 1 : 0, rim = m.s < 0;
+  const x = b ? b.jaw[0] : m.at.x + Math.sin(m.at.yaw) * 17, y = b ? b.jaw[1] : m.at.y - Math.cos(m.at.yaw) * 17, h = b ? Math.max(2, b.jaw[2] - 4) : 16;
+  const e = !rim && Math.hypot((x - m.mid - m.hub * m.r) * 0.85, (y - w.y - MEALR) * 1.15) > 12;   // at its edges it bites right through; in the middle, where it stands, it only wears the rock down
+  const B = w.bites;
+  if (B.length >= 23) {           // as many as the rock can show (a second meal on it): the two nearest become one
+    let best = 1e9, i0 = 0, j0 = 1; B.forEach((a, i) => B.forEach((o, j) => { if (j > i) { const q = Math.hypot(a.x - o.x, a.y - o.y) + (a.e === o.e ? 0 : 30); if (q < best) { best = q; i0 = i; j0 = j; } } }));
+    const a = B[i0], o = B[j0]; o.r = Math.max(o.r, a.r) + best * 0.4; o.x = (a.x + o.x) / 2; o.y = (a.y + o.y) / 2; o.d = Math.max(a.d, o.d); o.t = Math.min(a.t, o.t); B.splice(i0, 1);
+  }
+  B.push({x: clamp(x, w.x1 - 2, w.x2 + 2) - m.mid, y: clamp(y - w.y, MEALR - 17, MEALR + 17), r: (rim ? 7 : 11) * fr(0.9, 1.12), d: e ? fr(0.5, 0.62) : 0.25, e, t: G.t});
+  w.bg = G; w.bt = G.t;
+  if (!BITTEN.includes(w)) { BITTEN.push(w); if (BITTEN.length > 8) BITTEN.shift(); }
+  if (!ar3()) return;
+  for (let i = 0; i < 4 + 4 * loud; i++) { const a = fr(0, 6.28), v = fr(18, 62) * (1 + 0.5 * loud); spawn({kind: 'clod', x: x + Math.cos(a) * 3, y: y + Math.sin(a) * 3, h, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 1.4, life: fr(0.45, 0.75), size: fr(1.4, 3.4), up: 95}); }
+  for (let i = 0; i < 3; i++) { const a = fr(0, 6.28), v = fr(14, 50); spawn({kind: 'drop', x, y, h, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 1.8, life: fr(0.35, 0.6), size: fr(1.2, 2.4)}); }
+  spawn({kind: 'dust', x, y, h: h * 0.6, vx: fr(-6, 6), vy: fr(-6, 6), drag: 2, life: fr(0.45, 0.7), size: fr(5, 8)});
+}
+const bitesOf = w => w.bites && w.bites.map(b => { const e = G.t - b.t, g = clamp(e / 0.13, 0, 1); const on = 1 - Math.exp(-Math.max(0, e) / 0.9); return [b.x, b.y, b.r * (0.55 + 0.45 * g) + (b.e ? 6 : 0) * on, g * (b.d + ((b.e ? 0.94 : 0.4) - b.d) * on), 0.95 * Math.exp(-Math.max(0, e) / 1.3)]; });   // a wall's bites now, for the 3D arena: [x, y from its middle, how wide, how deep, how wet]: a mouthful at first, then the acid in it eats on
+function crawlSeen(c) {           // how it looks (crawlLook), where the 3D arena has it: up on the rock it is eating
+  const L = crawlLook(c), m = MEALS.get(c), b = m && (m.end == null || G.t - m.end < 0.7) && LFArena3D.seen ? LFArena3D.seen(c) : null;
+  if (b) { L.p = {x: b.x, y: b.y, on: L.p.on}; L.z = b.z; L.yaw = b.yaw; L.jx = L.jy = 0; }
+  return L;
+}
 function crawlStep(c, dt, live) {
   if (c.st === 'gone') return;    // squashed, popped or burst: cleared away below
   const K = CARDS.crawler, foe = c.own === 'p' ? G.b : G.p;
-  c.t += dt; c.age += dt;
-  if (c.st === 'feed') {          // munching: bits of quartz fly off
+  c.t += dt; c.age += dt; mealStep(c, dt);
+  if (c.st === 'feed') {          // munching: bits of quartz fly off (in 3D, where its jaws close: bite)
     const w = wallById(c), L = w ? latchPt(c, w) : c;
-    if (Math.random() < dt * 10) spawn({kind: Math.random() < 0.6 ? 'clod' : 'drop', x: L.x + fr(-7, 7), y: L.y + fr(-3, 5), vx: fr(-55, 55), vy: fr(-30, 45), drag: 2.5, life: fr(0.35, 0.6), size: fr(1.6, 3.2), rot: fr(0, 6), vr: fr(-10, 10)});
+    if (!ar3() && Math.random() < dt * 10) spawn({kind: Math.random() < 0.6 ? 'clod' : 'drop', x: L.x + fr(-7, 7), y: L.y + fr(-3, 5), vx: fr(-55, 55), vy: fr(-30, 45), drag: 2.5, life: fr(0.35, 0.6), size: fr(1.6, 3.2), rot: fr(0, 6), vr: fr(-10, 10)});
     if ((c.chomp = (c.chomp || 0) - dt) <= 0) { c.chomp = 0.3; chomp(); }
   }
   if (c.st === 'chew') {          // munching rubber: orange bits fly off, and it fizzes
@@ -3604,14 +3679,16 @@ function dissolve(f, w, rising, eaten) {  // its collision goes at once; the qua
   netEv('d', f.side, r1(w.x1), r1(w.y), rising ? 1 : eaten ? 2 : 0);
 }
 function meltOf(w, own, rising, eaten) {  // the dissolving wall, drawn only: it blocks nothing
-  G.melts.push({x1: w.x1, x2: w.x2, y: w.y, own, t: eaten ? 0.22 : 0, life: rising ? 1.05 : 0.9, rising: !!rising, eaten: !!eaten, seed: w.seed == null ? fr(0, 9) : w.seed, crumbled: false});
+  const was = bitten(w);
+  G.melts.push({x1: w.x1, x2: w.x2, y: w.y, own, bites: was.bites && was.bites.length ? was.bites : null, sag: was.sag, t: eaten ? 0.22 : 0, life: rising ? 1.05 : 0.9, rising: !!rising, eaten: !!eaten, seed: was.seed == null ? fr(0, 9) : was.seed, crumbled: false});
   wallSndEnd((w.x1 + w.x2) / 2, w.y, rising ? 0.3 : 0);   // its coming-up sound dies away with it (raised into acid: as it crumbles)
   for (let i = 0; i < 8; i++) spawn({kind: 'bubble', x: fr(w.x1 + 4, w.x2 - 4), y: w.y + fr(-5, 5), vx: fr(-6, 6), vy: fr(-24, -8), drag: 1.2, life: fr(0.5, 0.9), size: fr(1.6, 3.2)});
   sfx('fizz');
 }
 const meltAt = m => (m.rising ? 0.16 : 0) + 0.32;   // when the clouded quartz starts to crumble
 function fxMeltCrumble(m) {
-  shatter(m.x1, m.x2, m.y, m.seed > 4.5, 'acid');
+  if (m.bites && ar3()) { for (let i = 0; i < 12; i++) spawn({kind: 'clod', x: fr(m.x1 + 3, m.x2 - 3), y: m.y + fr(-16, 9), vx: fr(-26, 26), vy: fr(-22, 22), drag: 1.5, life: fr(0.5, 0.85), size: fr(1.6, 4), up: 60}); }   // (3D: little is left of it)
+  else shatter(m.x1, m.x2, m.y, m.seed > 4.5, 'acid');
   for (let i = 0; i < 4; i++) burst('wall', fr(m.x1 + 6, m.x2 - 6), m.y, 4, 70);
   for (let i = 0; i < 6; i++) spawn({kind: 'dust', x: fr(m.x1, m.x2), y: m.y + fr(-4, 4), vx: fr(-20, 20), vy: fr(-16, 16), drag: 2, life: fr(0.6, 1), size: fr(8, 13)});
   if (!(m.eaten && SMP.ceat.buf)) sfx('crumble');   // (eaten: its eating sound ends in it crumbling)
@@ -4533,7 +4610,8 @@ function fxBlock(s, x, y, broke, w, dmg, through) {   // s: whose wall it was; t
 }
 function wallBreak(w, push) {   // smashed: the ridge flies apart, away from the star that broke it, in time with its sound (WALLBREAK)
   wallSndEnd((w.x1 + w.x2) / 2, w.y); salt('smash');
-  shatter(w.x1, w.x2, w.y, (w.seed || 0) > 4.5, 'break', push);
+  const was = bitten(w);
+  shatter(w.x1, w.x2, w.y, (w.seed || 0) > 4.5, 'break', push, ar3() && was.bites ? was.bites.filter(b => b.e) : null);
   for (let i = 0; i < 6; i++) burst('wall', fr(w.x1, w.x2), w.y + fr(-3, 3), 5, 150);
 }
 function strike(d, f) { hurt(f, d.dmg, d.x, {own: d.own, id: d.id}, d); }   // a star got through to the far end
@@ -6561,11 +6639,12 @@ function drawRidge(x1, x2, y, o) {  // the rock, with its cracks, wear, a hit's 
   else ctx.drawImage(sc, b.left + jx, b.foot - b.h * up, b.L, b.h * up);   // the pop: a little stretch, then it settles
   ctx.restore();
 }
-function shatter(x1, x2, y, mir, how, push = 0) {   // the ridge breaks into its pieces: 'break' (a star smashed it) or 'acid' (they slump where they stood)
+function shatter(x1, x2, y, mir, how, push = 0, bites = null) {   // the ridge breaks into its pieces: 'break' (a star smashed it) or 'acid' (they slump where they stood)
   const R = RG; if (!R.ok) return;
   const b = ridgeBox(x1, x2, y, R), s = b.L / R.W, top = b.foot - b.h, gy = b.foot - 3, mid = (x1 + x2) / 2;
   R.shards.forEach((q, i) => {
     const gx = b.left + (mir ? R.W - q.cx : q.cx) * s, z = Math.max(0, gy - (top + q.cy * s)), out = (gx - mid) / (b.L / 2);
+    if (bites && bites.some(q => Math.abs(gx - mid - q.x) < q.r && i % 3 !== 0)) return;   // (a crawler had that)
     const o = {kind: 'shard', set: R, i, mir, x: gx, y: gy, z, s, rot: 0, cloud: how === 'acid'};
     if (how === 'break') {         // flung up, each coming down on a thud in the sound (the low half of the rock, the heavy pieces, on the first); they lie there until its rubble settles
       const heavy = q.cy > R.H * 0.5, T = WALLLAND[heavy ? 0 : 1 + i % 2];
@@ -7927,7 +8006,7 @@ const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'climb', 'feed', 'chew', 'gnaw
 function arena3d() {              // fetch the 3D arena, once: the engine, then the models; it takes over as soon as they're ready
   if (A3.want) return; A3.want = true;
   const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = true; s.onload = ok; s.onerror = () => no(new Error('could not load ' + src)); document.head.appendChild(s); });
-  Promise.all([load('js/arena3d.js?v=29'), load('js/arena-models.js?v=8')].concat(MOD.want ? [load('js/arena-assets.js?v=1')] : []))
+  Promise.all([load('js/arena3d.js?v=30'), load('js/arena-models.js?v=8')].concat(MOD.want ? [load('js/arena-assets.js?v=1')] : []))
     .then(() => {
       A3.fl = document.createElement('canvas'); A3.fl.id = 'cv0'; A3.fl.g = A3.fl.getContext('2d'); arena.insertBefore(A3.fl, cv);   // under the models: the chamber and the floor, drawn in 2D
       A3.cv = document.createElement('canvas'); A3.cv.id = 'cv3'; arena.insertBefore(A3.cv, cv); return LFArena3D.start(A3.cv, window.LFArenaModels);
@@ -8008,14 +8087,20 @@ function roomPic(c, r, bw, bh) {   // the 3D arena's room round the board and th
   chamberKey = key;
 }
 function wallLook(w) {            // how a wall's rock stands now: risen, worn, flashing
-  const len = w.x2 - w.x1, k = clamp(w.hp / (w.max || 100), 0, 1), eat = wallEat(w), up = wallUp(w.age) * (1 - 0.45 * eat), hh = ridgeH(len), sh = wallShake(w.age);
+  const len = w.x2 - w.x1, k = clamp(w.hp / (w.max || 100), 0, 1), bit = ar3() && !!w.bites, eat = bit ? 0 : wallEat(w), up = wallUp(w.age) * (1 - 0.45 * eat), hh = ridgeH(len), sh = wallShake(w.age);   // (bit: in 3D it is eaten bite by bite, not all at once)
   const glow = w.age >= WALLCRACK ? 0.25 * (1 - clamp((w.age - WALLCRACK) / 0.45, 0, 1)) : 0;   // fresh from under the floor: a pale bloom
-  return {len, k, eat, up, glow, hh, top: hh * up, jx: sh ? Math.sin(w.age * 95 + w.seed * 7) * sh : eat ? Math.sin(G.t * 70 + w.seed) * 0.9 * eat : 0};
+  return {len, k, eat, bit, up, glow, hh, top: hh * up, jx: sh ? Math.sin(w.age * 95 + w.seed * 7) * sh : eat ? Math.sin(G.t * 70 + w.seed) * 0.9 * eat : 0};
 }
 function crawlLook(c) {           // where a crawler is in the scene and how it moves: walking, eating, swelling as it fills
   const K = CARDS.crawler, p = crawlPos(c), ch = eatOf(c), age = c.age, pre = ch > 0.7 ? (ch - 0.7) / 0.3 : 0;
   const eating = c.st === 'feed' || c.st === 'chew' || c.st === 'gnaw' || c.st === 'cell', goes = c.st === 'crawl' || aloft(c);   // its legs whirl in the air
   let z = 0;
+  const M = ar3() && (c.st === 'climb' || c.st === 'feed') ? MEALS.get(c) : null;
+  if (M && M.at) {                // up on a wall, in 3D: working its way round it (mealAt); the rock under it says how high (crawler.mjs)
+    const J = mealJaws(M);
+    return {p: {x: M.at.x, y: M.at.y, on: true}, z: 0, ch, pre, yaw: M.at.yaw, jx: pre ? Math.sin(age * 71) * 1.1 * pre : 0, jy: pre ? Math.cos(age * 83) * 0.7 * pre : 0,
+      pose: {walk: null, stride: K.stride / (K.look * 0.24), air: 0, seed: c.seed, chew: J.chew, lunge: J.lunge, nod: 0.3 + 0.1 * J.hit, yaw: 0.22 * Math.sin(M.tau * 5.3 + c.seed), roll: 0.1 * Math.sin(M.tau * 7.1 + c.seed) + 0.14 * J.hit * (M.n % 2 ? 1 : -1), swell: 1 + 0.85 * ch + (pre ? Math.sin(age * 34) * 0.05 * pre : 0)}};
+  }
   if (p.on) { const w = wallById(c); if (w) z = wallLook(w).top * 0.92 * (c.st === 'climb' ? clamp(c.t / K.climb, 0, 1) : 1); }
   else if (c.st === 'chew') z = HANDZ * 0.7 * clamp(c.t / 0.25, 0, 1);   // up on the rubber hand's arm it is eating
   else if (c.st === 'gnaw') z = 20 * clamp(c.t / 0.2, 0, 1);              // up on the laser cannon
@@ -8569,15 +8654,17 @@ function things3d() {             // the models in the scene this frame
     const L = wallLook(w), wear = Math.max(1 - L.k, L.eat * 0.9), fl = Math.min(1, w.flash * 3), gl = L.glow;
     T.push({key: w, m: 'ridge', x: (w.x1 + w.x2) / 2 + L.jx, y: w.y, z: -Math.max(0, 1 - L.up) * L.hh,
       sc: [(w.seed > 4.5 ? -1 : 1) * L.len * 1.08 / rs[0], L.hh * Math.max(1, L.up) / rs[1], L.len * 1.08 / rs[0]],   // scaled evenly: its flagstones stay square
-      tint: L.eat ? [0.42, 0.75, 0.33, 0.45 * L.eat] : wear > 0 ? [0.38, 0.28, 0.16, wear * 0.35] : null,
-      glow: fl || gl ? [fl + gl, fl + gl * 0.97, fl + gl * 0.91] : null, alpha: L.k < 0.2 ? 0.4 + L.k * 3 : 1});
+      bites: L.bit ? bitesOf(w) : null, melt: L.bit ? w.sag || 0 : 0,
+      tint: L.bit ? null : L.eat ? [0.42, 0.75, 0.33, 0.45 * L.eat] : wear > 0 ? [0.38, 0.28, 0.16, wear * 0.35] : null,
+      glow: fl || gl ? [fl + gl, fl + gl * 0.97, fl + gl * 0.91] : null, alpha: !L.bit && L.k < 0.2 ? 0.4 + L.k * 3 : 1});
   }
   for (const c of G.crawlers) {
     const h = hatchOf(c);
     if (!A3DRAWN.has(c.st) || (h && h.v == null)) continue;   // (still in its egg)
     const L = crawlLook(c), s = CARDS.crawler.look * 0.24;
     const volt = c.volt && glfx(), fl = volt ? 0.5 + 0.5 * Math.sin(c.age * 31) * Math.sin(c.age * 17.3) : 0;   // charged: its acid glows electric, flickering
-    T.push({key: c, m: 'crawler', x: L.p.x + L.jx, y: L.p.y + L.jy, z: L.z, yaw: L.yaw, s, sc: L.sc ? L.sc.map(k => k * s) : null, pose: L.pose,
+    L.pose.clock = G.t; L.pose.jit = [L.jx, L.jy];   // (the game's own time: its legs stand still when the game does)
+    T.push({key: c, m: 'crawler', x: L.p.x, y: L.p.y, z: L.z, yaw: L.yaw, s, sc: L.sc ? L.sc.map(k => k * s) : null, pose: L.pose,
       seam: 0.55 + 0.9 * L.ch + 1.5 * (L.wet || 0) + (L.pre ? 0.4 * Math.sin(c.age * 40) * L.pre : 0) + (volt ? 0.9 + 0.8 * fl : 0), seamCol: volt ? [0.45 + 0.45 * fl, 1, 0.7 + 0.3 * fl] : null});
   }
   for (const q of G.eggs) { const L = hatchLook(q); T.push({key: q, m: 'egg', x: q.x, y: q.y, yaw: q.yaw, sc: L.sc, pose: L.pose}); }
@@ -8605,6 +8692,11 @@ function things3d() {             // the models in the scene this frame
     const cp = capAt(h); if (cp && cp.s > 0) T.push({key: subKey(h, 'cap'), m: 'cap', x: cp.x, y: cp.y, z: cp.z, yaw: cp.yaw, pitch: cp.pitch, s: cp.s, top: capTop(h, cp.yaw), topKey: 1});   // the round of floor it popped off
   }
   for (const m of G.melts) {       // a dissolving Silica Wall: the quartz clouds over, then falls apart (its pieces are in G.fx then)
+    if (m.bites && ar3()) {        // it had been gnawed: what is left of it slumps into the acid
+      const e = clamp((m.t - (m.eaten ? 0.22 : 0)) / 0.42, 0, 1), len = m.x2 - m.x1, hh = ridgeH(len); if (e >= 1) continue;
+      T.push({key: m, m: 'ridge', x: (m.x1 + m.x2) / 2, y: m.y, z: 0, sc: [(m.seed > 4.5 ? -1 : 1) * len * 1.08 / rs[0], hh / rs[1], len * 1.08 / rs[0]], bites: bitesOf(m), melt: lerp(m.sag || 0, 1, e)});
+      continue;
+    }
     if (m.crumbled) continue;
     const t0 = m.rising ? 0.16 : 0, cloud = clamp((m.t - t0 * 0.5) / (meltAt(m) - t0 * 0.5), 0, 1), len = m.x2 - m.x1, hh = ridgeH(len);
     const up = m.rising ? meltUp(m.t) : m.eaten ? 0.55 : 1, jx = Math.sin(m.t * 80 + m.seed) * (m.rising ? 1.3 : 0.7 * cloud);
@@ -8723,11 +8815,12 @@ function over3d() {               // over the scene: what has no model yet, stoo
   }
   for (const w of G.b.walls.concat(G.p.walls)) {
     const L = wallLook(w), x = (w.x1 + w.x2) / 2;
-    at(x, w.y, Math.max(0, L.top)); tag(w, x, w.y - 12, 'wall', L.k, clamp(L.up * 1.6, 0, 1));   // its level and health, over it
+    const on = L.bit && G.crawlers.some(c => c.wid === w.id && (c.st === 'climb' || c.st === 'feed')) ? 1 : 0, dt = clamp(G.t - (w.tgT == null ? G.t : w.tgT), 0, 0.1); w.tgT = G.t; w.tg = (w.tg || 0) + (on - (w.tg || 0)) * (1 - Math.exp(-dt * 14));
+    at(x, w.y, Math.max(0, L.top) * (1 - w.tg)); tag(w, x, w.y - 12 + 48 * w.tg, 'wall', L.k, clamp(L.up * 1.6, 0, 1));   // its level and health, over it (under it, while a crawler is up there eating it)
   }
   for (const c of G.crawlers) {
     if (!A3DRAWN.has(c.st)) continue;
-    const L = crawlLook(c), p = L.p, age = c.age;
+    const L = crawlSeen(c), p = L.p, age = c.age;
     at(p.x, p.y, L.z + 8);
     if (!gl) {                    // (in 3D: its acid glows and its charge crackles as light, fx3d)
       if (c.volt) { const hot = clamp(1 - (G.t - (c.zt == null ? -9 : c.zt)) / 0.6, 0, 1); spr('battery', p.x, p.y, 50 + 50 * hot, 0.34 + 0.12 * Math.sin(age * 9) + 0.5 * hot); cellShape(p.x, p.y + 2, 0.62, SIDE[c.own] || SIDE.b); }   // the battery it ate, riding on its back, humming
@@ -8737,7 +8830,7 @@ function over3d() {               // over the scene: what has no model yet, stoo
     const h = hatchOf(c), hk = !h ? 0 : h.v == null ? 1 : 1 - clamp(h.v / 0.5, 0, 1);   // (standing back to make room for its egg)
     tag(c, p.x, p.y - 27 - 12 * hk * hk * (3 - 2 * hk), 'crawler', hpK(c), h ? clamp(h.t / 0.25, 0, 1) : 1);
     if (L.ch > 0) {               // how full it is: the ring fills, and at a whole wall's worth it explodes
-      ctx.save(); ctx.lineCap = 'round'; ctx.globalAlpha = 0.8; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 4.5; ctx.beginPath(); ctx.arc(p.x, p.y, 21, 0, 6.2832); ctx.stroke();
+      ctx.save(); ctx.lineCap = 'round'; ctx.globalAlpha = p.on ? 0.4 : 0.8; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = p.on ? 3.4 : 4.5; ctx.beginPath(); ctx.arc(p.x, p.y, 21, 0, 6.2832); ctx.stroke();   // (fainter up on a wall, so as not to hide it eating)
       ctx.globalAlpha = 0.95; ctx.strokeStyle = EL.acid.dark; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.arc(p.x, p.y, 21, -Math.PI / 2, -Math.PI / 2 + 6.2832 * L.ch); ctx.stroke(); ctx.restore();
     }
   }
@@ -8919,7 +9012,7 @@ function fx3d() {                  // this frame's light, for js/arena3d.js
   for (const q of G.eggs) hatch3d(q);
   for (const c of G.crawlers) {
     if (!A3DRAWN.has(c.st)) continue;
-    const L = crawlLook(c), p = L.p, v = voltOf(c), age = c.age;
+    const L = crawlSeen(c), p = L.p, v = voltOf(c), age = c.age;
     const bl = bellyAt(L);           // its glow is in its abdomen, behind it, which grows back as it fills
     if (L.ch > 0.04) fq(FXK.orb, bl.x, bl.y, bl.z, 15 * L.pose.swell, FXC.acid, 0.15 + 0.35 * L.ch);   // filling up with acid, it glows
     if (L.pre) fq(FXK.orb, bl.x, bl.y, bl.z, 24 * L.pose.swell, FXC.acid, L.pre * (0.35 + 0.35 * Math.sin(age * 40)));   // about to blow
@@ -11313,7 +11406,7 @@ window.LF = {
   koSaid: () => KO.said, hits: () => HITS.list.map(q => ({by: q.by, own: q.own, what: q.what, dmg: Math.round(q.dmg * 10) / 10, x2: q.x2, shown: q.txt.s})),   // the knockout line said last (null: none), the Sandbox's list of hits
   get koSnds() { return Object.fromEntries(['lhit', 'rhit', 'kohit', 'ko1', 'ko2', 'ko3'].map(k => { const S = SMP[k]; return [k, {n: S.n, len: S.buf ? +S.buf.duration.toFixed(2) : 0, rate: S.last ? S.last.s.playbackRate.value : null, at: S.at0}]; })); }, KO, LINEHITS, koSnd: () => koSnd(),   // the knockout's and the line's sounds (tests/knockout.test.mjs)
   get deploySnds() { return {n: SMP.deploy.n, at: SMP.deploy.at0, playing: DEPLOYSND.size, cut: SMP.deploy.cut, buf: SMP.deploy.buf}; }, things3d: () => things3d(), fxKinds: () => { const o = {}; for (let i = 0; i < FXQ.n; i++) { const k = FXQ.q[i * 16 + 8]; o[k] = (o[k] || 0) + 1; } return o; },   // this frame's particles of light, by kind (FXK)
-   capAt: h => capAt(h), handRise: t => handRise(t), FORM, forming: d => forming(d), CRAWLLOOP, CRAWLPAT, EATEND, eatLeft: c => eatLeft(c), get crawlSnds() { const a = [...CRAWLSND.values()], q = AC ? AC.currentTime : 0; return {walks: a.filter(o => o.walk).length, eats: a.filter(o => o.eat).map(o => +(q - o.eat.at).toFixed(3)), rate: a.filter(o => o.walk).map(o => o.walk.s.playbackRate.value), ears: a.map(o => o.ear), n: [SMP.cwalk.n, SMP.ceat.n], ate: CRAWLSND.ate || 0, off: CRAWLSND.off, put: CRAWLSND.put || 0}; },
+   capAt: h => capAt(h), handRise: t => handRise(t), FORM, forming: d => forming(d), CRAWLLOOP, CRAWLPAT, EATEND, eatLeft: c => eatLeft(c), MUNCH, mealOf: c => MEALS.get(c) || null, get crawlSnds() { const a = [...CRAWLSND.values()], q = AC ? AC.currentTime : 0; return {walks: a.filter(o => o.walk).length, eats: a.filter(o => o.eat).map(o => +(q - o.eat.at).toFixed(3)), rate: a.filter(o => o.walk).map(o => o.walk.s.playbackRate.value), ears: a.map(o => o.ear), n: [SMP.cwalk.n, SMP.ceat.n], ate: CRAWLSND.ate || 0, off: CRAWLSND.off, put: CRAWLSND.put || 0}; },
    HATCH, HATCHLAND, HATCHOVER, HATCHTICKS, hatchLook: q => hatchLook(q), hatchOf: c => hatchOf(c), crawlLook: c => crawlLook(c), get hatches() { return {n: SMP.hatch.n, at0: SMP.hatch.at0}; }, get crawlDies() { return {die: SMP.cdie.n, pop: SMP.csac1.n, mid: SMP.csac2.n, full: SMP.csac3.n}; },
    BALLUP, BALLPOP, BALLSNAP, ballUp, shotLook: d => shotLook(d), get ballSnds() { return {playing: BALLSND.length, cut: BALLSND.cut || 0}; }, BALLFULL, ROLLVOICE, BALLLINES, get ballRolls() { return {n: ROLLS.n || 0, playing: ROLLS.length, cut: ROLLS.cut || 0, off: ROLLS.off || 0, said: (ROLLS.said || []).slice(), bound: ROLLS.map(o => !!o.d), due: ROLLS.map(o => o.due), voice: ROLLS.map(o => o.v && {at: o.v.at, pan: o.v.pn ? +o.v.pn.pan.value.toFixed(3) : null, gain: +o.v.g.gain.value.toFixed(3), top: Math.round(o.v.lp.frequency.value), low: o.v.hp.frequency.value}), bounces: SMP.bounce.n, booms: SMP.bboom.n, boomIn: SMP.bboom.at0}; },
   BOOMAT, BOOMATK, BOOMLIFE, boomLook: q => boomLook(q),
