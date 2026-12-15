@@ -314,7 +314,7 @@ if (want(3)) {
     let t = 0; while (c.st === 'crawl' && t < 10) { LF.step(1 / 30); t += 1 / 30; }
     LF.step(0.3); LF.shoot('b', 200, H * 0.15, 0, 1);   // their own star down onto the crawler on their hand
     let k = 0; while (G.crawlers.length && k < 60) { LF.step(1 / 60); k++; }
-    const saved = { hands: G.hands.length, eat: G.hands[0] ? LF.handEat(G.hands[0]) : null, killed: G.log.some(e => e.type === 'intercept' || e.type === 'pop') };
+    const saved = { hands: G.hands.length, eat: G.hands[0] ? LF.handEat(G.hands[0]) : null, killed: G.log.some(e => e.type === 'pop') };
     h.hp = hp1; G.p.slots = G.p.slots.map(() => null); LF.step(0.5); LF.shoot('p', 200, H * 0.86, 0, -1);   // free to catch again
     let j = 0; while (!G.log.some(e => e.type === 'grab') && j < 300) { LF.step(1 / 60); j++; }
     return { saved, caught: G.log.some(e => e.type === 'grab') };

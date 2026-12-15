@@ -95,6 +95,31 @@ check('a wall with less left is eaten sooner, and its sound still ends with it; 
 check('its wall broken under it, or it killed as it eats: the crunching stops, with no crumble', e.taken.mid === 1 && e.taken.eats === 0 && e.taken.ate === 0 && e.killed.eats === 0 && e.killed.ate === 0, [e.taken, e.killed]);
 check('eating a battery it crunches too, and stops as it walks on', e.cell.cell.length === 1 && e.cell.after === 0 && e.cell.walks === 1 && e.cell.ate === 0, e.cell);
 check('no page errors', A.errors.length === 0, A.errors.slice(0, 3));
+// ---------- killed: its dying sound, and its sac over it ----------
+{
+  const r = await E(async () => {
+    const o = {}, H = LF.H, wait = ms => new Promise(r => setTimeout(r, ms));
+    const go = async f => { await wait(120); FRESH(); const a = LF.crawlDies; f(LF.G); await wait(60); const b = LF.crawlDies; return { die: b.die - a.die, pop: b.pop - a.pop, mid: b.mid - a.mid, full: b.full - a.full, left: LF.G.crawlers.filter(c => c.st !== 'gone').length }; };
+    const run = (until, max = 8) => { let t = 0; while (!until() && t < max) { LF.step(1 / 60); t += 1 / 60; } };
+    const hit = (ch, el = 'shoot') => go(G => { LF.crawl('b', 110, H * 0.32); const c = G.crawlers[0]; c.charge = ch; LF[el]('p', 110, H * 0.75, 0, -1); run(() => c.st === 'gone'); });
+    o.empty = await hit(0); o.third = await hit(0.33); o.more = await hit(0.4); o.two = await hit(0.66); o.over = await hit(0.72); o.nearly = await hit(0.95); o.bomb = await hit(0, 'ball');
+    o.water = await go(G => { LF.bear('p', 110, H * 0.5); LF.crawl('b', 110, H * 0.42); run(() => !G.crawlers.length); });
+    o.laser = await go(G => { LF.battery('p', 245, H * 0.78); G.p.slots = G.p.slots.map(() => null); LF.laser('p', 200, H * 0.75); LF.aim('p', 0, -1); LF.step(LF.CARDS.laser.charge - 0.5); LF.crawl('b', 200, H * 0.3); run(() => !G.crawlers.length); });
+    o.bite = await go(G => { LF.crawl('p', 100, H * 0.5); G.crawlers[0].y = H * 0.1; run(() => !G.crawlers.length); });
+    o.eaten = await go(G => { LF.cast('b', 'wall', 110, H * 0.3); LF.step(1); const w = G.b.walls[0]; LF.crawl('p', 110, H * 0.6); G.crawlers[0].y = w.y + 30; run(() => !G.crawlers.length, 10); });
+    return o;
+  }), is = (q, die, pop, full, mid = 0) => q.die === die && q.pop === pop && q.mid === mid && q.full === full && q.left === 0;
+  check('a star kills one that has eaten nothing: its dying sound, with the small pop over it', is(r.empty, 1, 1, 0), r.empty);
+  check('...the same up to a third full; from there to two thirds, the medium pop instead', is(r.third, 1, 1, 0) && is(r.more, 1, 0, 0, 1) && is(r.two, 1, 0, 0, 1), [r.third, r.more, r.two]);
+  check('...and fuller than that, the big one', is(r.over, 1, 0, 1) && is(r.nearly, 1, 0, 1), [r.over, r.nearly]);
+  check('a bomb kills it: the same', is(r.bomb, 1, 1, 0), r.bomb);
+  check('water or a laser kills it: its dying sound, and no pop (it leaves no acid)', is(r.water, 1, 0, 0) && is(r.laser, 1, 0, 0), [r.water, r.laser]);
+  check('it bites, or eats a whole wall and blows up: nothing killed it, so no dying sound, but the big pop as it blows up', is(r.bite, 0, 0, 0) && is(r.eaten, 0, 0, 1), [r.bite, r.eaten]);
+  const S = await E(async () => ({ die: await LF.smpEnv('cdie', 0.01), pop: await LF.smpEnv('csac1', 0.01), mid: await LF.smpEnv('csac2', 0.01), full: await LF.smpEnv('csac3', 0.01) })), on = q => q.rms.findIndex(v => v > 0.03) * 0.01;
+  check('they all start the moment it is hit', [S.die, S.pop, S.mid, S.full].every(q => on(q) >= 0 && on(q) < 0.06), [S.die, S.pop, S.mid, S.full].map(on));
+  check('no errors (killed)', A.errors.length === 0, A.errors.join(' | '));
+}
+
 await browser.close();
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

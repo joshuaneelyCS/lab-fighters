@@ -163,7 +163,7 @@ if (want(2)) {
     LF.cast('p', 'spear', 200, H * 0.75); const st = LF.stars('p')[0];
     LF.crawl('b', 200, H * 0.4); const c = G.crawlers[0];
     TT.until(() => c.st === 'gone', 12);
-    o.walkIn = { gone: c.st === 'gone', star: LF.stars('p').length, hp: G.p.hp, why: (G.log.find(e => e.type === 'intercept') || {}).shot === st.id };
+    o.walkIn = { gone: c.st === 'gone', star: LF.stars('p').length, hp: G.p.hp, why: (G.log.find(e => e.type === 'pop') || {}).shot === st.id };
     G = go(12);                    // a star set down right on their walking crawler: no throw needed
     LF.crawl('b', 150, H * 0.62); const c2 = G.crawlers[0]; LF.step(0.2, 30);
     LF.cast('p', 'spear', 150, c2.y + 13 + 2); LF.step(1 / 30, 30);

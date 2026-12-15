@@ -189,9 +189,9 @@ if (want(3)) {
     let t = 0; while (!G.crawlers.some(c => c.volt) && t < 8) { LF.step(0.05); t += 0.05; }
     const v = G.crawlers.some(c => c.volt);
     LF.shoot('p', 200, H * 0.8); t = 0; while (G.crawlers.length && t < 5) { LF.step(0.05); t += 0.05; }
-    return { v, gone: !G.crawlers.length, log: G.log.filter(e => ['intercept', 'discharge', 'shock'].includes(e.type)).map(e => e.type), hp: [G.p.hp, G.b.hp] };
+    return { v, gone: !G.crawlers.length, log: G.log.filter(e => ['pop', 'discharge', 'shock'].includes(e.type)).map(e => e.type), hp: [G.p.hp, G.b.hp] };
   });
-  check('a star cuts a charged crawler: it fizzles out, no shock', cut.v && cut.gone && cut.log.join() === 'intercept' && cut.hp[0] === 250 && cut.hp[1] === 250, cut);
+  check('a star cuts a charged crawler: it bursts and its battery fizzles out, no shock', cut.v && cut.gone && cut.log.join() === 'pop' && cut.hp[0] === 250 && cut.hp[1] === 250, cut);
   check('no errors (ends)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
@@ -230,6 +230,12 @@ if (want(4)) {
     await guest.page.waitForFunction(() => LF.G.texts.some(x => x.s === 'Short circuit!'), null, { timeout: 6000 }).catch(() => {});
     const g3 = await E(guest.page, () => ({ text: LF.G.texts.map(x => x.s), hp: LF.G.p.hp, n: LF.G.crawlers.length }));
     check('it reaches the guest\'s end and shorts out there: the guest sees it and takes the blast (double, into the guest\'s robot)', g3.text.includes('Short circuit!') && g3.hp === 250 - 120 && g3.n === 0, g3);
+    // one that hasn't eaten, broken by a star: its small burst and its acid, the same on both phones
+    await E(host.page, () => { const G = LF.G; G.p.slots = G.p.slots.map(() => null); LF.crawl('b', 120, LF.H * 0.4); LF.shoot('p', 120, LF.H * 0.7); });
+    await host.page.waitForFunction(() => LF.G.acids.length, null, { timeout: 5000 }).catch(() => {});
+    await guest.page.waitForFunction(() => LF.G.acids.length, null, { timeout: 2000 }).catch(() => {});
+    const [ha, ga] = await Promise.all([host, guest].map(t => E(t.page, () => ({ r: LF.G.acids.map(a => Math.round(a.r)), zone: LF.G.acids.map(a => +a.zone.toFixed(2)), text: LF.G.texts.map(x => x.s).includes('Popped!') }))));
+    check('an empty crawler broken by a star bursts small on both phones', ha.r.length === 1 && ha.r[0] < 40 && ha.r.join() === ga.r.join() && ha.zone.join() === ga.zone.join() && ha.text && ga.text, { ha, ga });
   }
   check('no errors on the host', host.errors.length === 0, host.errors.join(' | '));
   check('no errors on the guest', guest.errors.length === 0, guest.errors.join(' | '));

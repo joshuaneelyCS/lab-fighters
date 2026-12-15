@@ -76,10 +76,10 @@ export const PLAYS = [
     expect: G => saw(G, 'burst', e => e.own === 'p')
   },
   {
-    card: 'crawler', id: 'cut', title: 'Their star cuts straight through it',
+    card: 'crawler', id: 'cut', title: 'Their star breaks it: it bursts into acid',
     script: [['draw', 'crawler', 200, 440], ['wait', 0.5], ['foe', (G, LF) => LF.shoot('b', 200, 130, 0, 1)], ['until', G => !crawlY(G), 5], ['wait', 1]],
     focus: G => { const y = crawlY(G), d = mine(G, 'b'); return y == null ? null : d ? (y + d.y) / 2 : y - 40; },
-    expect: G => G.log.some(e => e.type === 'crawler' && e.own === 'p') && !G.crawlers.some(c => c.own === 'p' && c.st !== 'gone') && !saw(G, 'hit')
+    expect: G => G.log.some(e => e.type === 'crawler' && e.own === 'p') && saw(G, 'pop', e => e.own === 'p') && !saw(G, 'hit')
   },
   // ---------- Rubber Hand ----------
   {

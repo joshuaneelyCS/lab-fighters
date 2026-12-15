@@ -10,7 +10,7 @@ Export each one as a WAV with the name shown, into `~/Desktop/Lab Fighters Sound
 - **silent**: nothing plays yet.
 - **MP3**: a downloaded sound, not one you made.
 
-**Already yours:** Salt Ninja Star (summon, throw, impact), Silica Wall (deploy, break), Rubber Hand (deploy, swing/throw), Laser Cannon (deploy, charge, shooting), Acid Crawler (deploy, walk, eating), the Laboratory, Shop and Sandbox tabs, the FIGHT button with "Fight!", the countdown (3, 2, 1, FIGHT! with your beeps, horn and announcer), the knockout's three announcer lines, the hit on a robot (Opponent Player Hit), the menu music and the two match songs.
+**Already yours:** Salt Ninja Star (summon, throw, impact), Silica Wall (deploy, break), Rubber Hand (deploy, swing/throw), Laser Cannon (deploy, charge, shooting), Acid Crawler (deploy, walk, eating, dying, its sac blowing up at three sizes), the Laboratory, Shop and Sandbox tabs, the FIGHT button with "Fight!", the countdown (3, 2, 1, FIGHT! with your beeps, horn and announcer), the knockout's three announcer lines, the hit on a robot (Opponent Player Hit), the menu music and the two match songs.
 
 When a chat adds one of these, it ticks it off here.
 
@@ -37,9 +37,11 @@ When a chat adds one of these, it ticks it off here.
 | Acid Crawler Send | it's swiped off | beep |
 | Acid Crawler Latch | it grabs on to a wall, battery, hand or cannon | beep |
 | ~~Acid Crawler Chomp~~ ✓ | it eats: yours (`Crawler Eating Silica.wav`, 2026-12-15), crunching harder and harder, timed so a wall gives way right on your crumble. It crunches on batteries, hands and cannons too, without the crumble | yours |
-| Acid Crawler Burst | it's full and explodes into acid | beep |
+| ~~Acid Crawler Dying~~ ✓ | anything kills it (a star, bomb, laser, shock or water): yours (`Crawler Base Destroy .wav`, 2026-12-15), under its sac's pop | yours |
+| ~~Acid Crawler Sac Pop, small~~ ✓ | a star or bomb breaks it when it's up to a third full, and it always has a little acid in it: yours (2026-12-15), over its dying sound | yours |
+| ~~Acid Crawler Sac Pop, medium~~ ✓ | the same, from a third to two thirds full: yours (2026-12-15) | yours |
+| ~~Acid Crawler Sac Pop, full~~ ✓ | the same, from two thirds full, and when it has eaten a whole wall's worth and explodes: yours (2026-12-15) | yours |
 | Acid Crawler Bite | it reaches your end empty: a nip | beep |
-| Acid Crawler Squash | a star or bomb kills it | beep |
 | Acid Crawler Fizzle | it fizzles out | beep |
 | Acid Crawler Charged | it eats a battery and takes its charge | beep |
 | Acid Melt | a wall dissolves in acid | beep |

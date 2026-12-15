@@ -35,8 +35,12 @@
 #   python3 tools/sound_embed.py source_assets/sounds/ball-bounce.mp3 --name BALLBOUNCE --keep 1.3  --fade 0.6  --vol 0.45  #   and coming off things
 #   python3 tools/sound_embed.py source_assets/sounds/ball-boom.mp3   --name BALLBOOM   --keep 2.2  --fade 0.8  --vol 0.4   #   and going off
 #   python3 tools/sound_embed.py source_assets/sounds/crawler-deploy.wav --name CRAWLHATCH --keep 3.0 --fade 0.4 --vol 0.34 # the Acid Crawler hatching out of its egg
-#   python3 tools/sound_embed.py source_assets/sounds/crawler-walk.wav --name CRAWLWALK --loop 0.15 5.6 0.3 --squash --vol 0.2     # the Acid Crawler walking (it goes round)
+#   python3 tools/sound_embed.py source_assets/sounds/crawler-walk.wav --name CRAWLWALK --loop 0.15 5.6 0.3 --squash --vol 0.15    # the Acid Crawler walking (it goes round)
 #   python3 tools/sound_embed.py source_assets/sounds/crawler-eating-silica.wav --name CRAWLEAT --cut 1.2 --keep 4 --fade 0.2 --vol 0.5   # the Acid Crawler eating
+#   python3 tools/sound_embed.py source_assets/sounds/crawler-dying.wav --name CRAWLDIE --keep 1.25 --fade 0.3 --vol 0.45  # the Acid Crawler killed
+#   python3 tools/sound_embed.py source_assets/sounds/crawler-pop-small.mp3 --name SACPOP1 --keep 0.9 --fade 0.2 --vol 0.55  #   and its sac blowing up, up to a third full
+#   python3 tools/sound_embed.py source_assets/sounds/crawler-pop-medium.mp3 --name SACPOP2 --keep 1.8 --fade 0.7 --vol 0.42 #   and up to two thirds
+#   python3 tools/sound_embed.py source_assets/sounds/crawler-pop-full.mp3 --name SACPOP3 --keep 2.3 --fade 0.8 --vol 0.42    #   and fuller, or full and exploding
 #   python3 tools/sound_embed.py source_assets/sounds/line-break.mp3  --name LINEHIT    --keep 0.9  --fade 0.35 --vol 0.33  # anything hitting a side's line
 #   python3 tools/sound_embed.py source_assets/sounds/robot-hit.wav   --name ROBOTHIT   --keep 1.5  --fade 0.4  --vol 0.5   # a hit on a robot itself (double)
 #   python3 tools/sound_embed.py source_assets/sounds/ko-impact.mp3   --name KOHIT      --keep 1.9  --fade 0.6  --vol 0.62  # the knockout: a big impact,
@@ -76,6 +80,7 @@ WHAT = {'TAPSND': 'every tap and swipe that has no sound of its own', 'FIGHTSND'
         'BALLBOOM': "a Bouncy Bomb going off: on its third hit, at either end, on a crawler or bear (boom, fxBoom)",
         'CRAWLHATCH': "an Acid Crawler hatching: its egg ticks and cracks (HATCHTICKS), bursts HATCH s in, and it lands hissing HATCHLAND s in (hatchLook, hatchSnd); the owner's Crawler Deploy",
         'CRAWLWALK': "an Acid Crawler walking: its six feet pattering, going round CRAWLLOOP s at a time, in step with its legs (crawlSnd); the owner's Crawler Walk",
+        'CRAWLDIE': "an Acid Crawler killed, whatever by (crawlDie); the owner's Crawler Base Destroy", 'SACPOP1': "its sac blowing up no more than a third full (sacPop), over its dying sound; the owner's", 'SACPOP2': "its sac blowing up a third to two thirds full (sacPop); the owner's", 'SACPOP3': "its sac blowing up fuller than that, or full (sacPop); the owner's",
         'CRAWLEAT': "an Acid Crawler eating: crunching harder and harder, and the wall giving way EATEND s in (crawlSnd); the owner's Crawler Eating Silica",
         'LINEHIT': "anything hitting a side's line (a star, a crawler, a bomb; not a laser's burn), at a different pitch each time (lineSnd); the owner's heavy breaking hit",
         'ROBOTHIT': "a hit on a robot itself, for double damage (a star, a crawler, a bomb; not a laser's steady burn), in place of the line's break (robotSnd); the owner's Opponent Player Hit",
