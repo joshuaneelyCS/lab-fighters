@@ -187,11 +187,11 @@ if (want(3)) {
   const cut = await E(t.page, () => {
     const G = LF.G, H = LF.H; LF.battery('b', 200, H * 0.3); LF.crawl('b', 200, H * 0.12);
     let t = 0; while (!G.crawlers.some(c => c.volt) && t < 8) { LF.step(0.05); t += 0.05; }
-    const v = G.crawlers.some(c => c.volt);
+    const v = G.crawlers.some(c => c.volt); for (const c of G.crawlers) c.hp = 50;   // (worn, so one star breaks it)
     LF.shoot('p', 200, H * 0.8); t = 0; while (G.crawlers.length && t < 5) { LF.step(0.05); t += 0.05; }
     return { v, gone: !G.crawlers.length, log: G.log.filter(e => ['pop', 'discharge', 'shock'].includes(e.type)).map(e => e.type), hp: [G.p.hp, G.b.hp] };
   });
-  check('a star cuts a charged crawler: it bursts and its battery fizzles out, no shock', cut.v && cut.gone && cut.log.join() === 'pop' && cut.hp[0] === 250 && cut.hp[1] === 250, cut);
+  check('a star breaks a charged crawler: it bursts and its battery fizzles out, no shock', cut.v && cut.gone && cut.log.join() === 'pop' && cut.hp[0] === 250 && cut.hp[1] === 250, cut);
   check('no errors (ends)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }

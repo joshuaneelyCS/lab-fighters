@@ -281,27 +281,30 @@ if (want(4)) {
   check('their star takes out your walking bear the same way', walking.bears === 0 && walking.shots === 0 && walking.hp === walking.hp0 && walking.how.join() === '0', walking);
   await fresh(t);
   const cut = await E(t.page, () => {
-    const G = LF.G; LF.crawl('b', 200, LF.H * 0.32); const c = G.crawlers[0];
-    LF.shoot('p', 200, LF.H * 0.8); let t = 0, alive = null;
-    while (t < 4 && G.b.hp === 250) { LF.step(1 / 60); t += 1 / 60; if (c.st === 'gone' && alive == null) alive = G.shots.length; }
-    return { crawler: c.st, starAfterCut: alive, hp: G.b.hp, log: G.log.filter(e => /pop|hit/.test(e.type)).map(e => e.type) };
+    const G = LF.G, o = {}; LF.crawl('b', 200, LF.H * 0.32); let c = G.crawlers[0];
+    LF.shoot('p', 200, LF.H * 0.8); LF.step(4); o.first = { st: c.st, shots: G.shots.length, them: G.b.hp };   // the same level
+    G.b.slots = G.b.slots.map(() => null); LF.crawl('b', 200, LF.H * 0.32); c = G.crawlers[G.crawlers.length - 1]; c.hp = 25;   // a worn one
+    G.p.slots = G.p.slots.map(() => null); LF.shoot('p', 200, LF.H * 0.8); const d = G.shots[0]; let t = 0, alive = null;
+    while (t < 4 && G.b.hp === 250) { LF.step(1 / 60); t += 1 / 60; if (c.st === 'gone' && alive == null) { alive = G.shots.length; o.left = d.hp; } }
+    return { ...o, crawler: c.st, starAfterCut: alive, hp: G.b.hp, log: G.log.filter(e => /pop|hit/.test(e.type)).map(e => e.type) };
   });
   // (these fly up the middle, so what gets through hits their robot, for double)
-  check('a Salt Star cuts through a crawler without breaking and flies on into them', cut.crawler === 'gone' && cut.starAfterCut === 1 && cut.hp === 250 - 2 * 50 && cut.log.join() === 'pop,hit', cut);
+  check('a Salt Star takes out a crawler of its level, and is spent doing it', cut.first.st === 'gone' && cut.first.shots === 0 && cut.first.them === 250, cut.first);
+  check('...one into a worn crawler breaks it, loses the health it had left, and flies on into them', cut.crawler === 'gone' && cut.starAfterCut === 1 && cut.left === 25 && cut.hp === 250 - 2 * 50 && cut.log.join() === 'crawlhit,pop,crawlhit,pop,hit', cut);
   await fresh(t);
   const two = await E(t.page, () => {
-    const G = LF.G; LF.crawl('b', 200, LF.H * 0.25); G.b.slots = G.b.slots.map(() => null); LF.crawl('b', 205, LF.H * 0.4);
+    const G = LF.G; LF.crawl('b', 200, LF.H * 0.25); G.b.slots = G.b.slots.map(() => null); LF.crawl('b', 205, LF.H * 0.4); for (const c of G.crawlers) c.hp = 20;
     LF.shoot('p', 200, LF.H * 0.8); LF.step(4);
     return { crawlers: G.crawlers.filter(c => c.st !== 'gone').length, hp: G.b.hp, cuts: G.log.filter(e => e.type === 'pop').length };
   });
-  check('...even through two in a row', two.crawlers === 0 && two.cuts === 2 && two.hp === 150, two);
+  check('...even through two weak ones in a row', two.crawlers === 0 && two.cuts === 2 && two.hp === 150, two);
   await fresh(t);
   const fed = await E(t.page, () => {
-    const G = LF.G; LF.crawl('b', 200, LF.H * 0.32); G.crawlers[0].charge = 0.6;
+    const G = LF.G; LF.crawl('b', 200, LF.H * 0.32); G.crawlers[0].charge = 0.6; G.crawlers[0].hp = 25;
     LF.shoot('p', 200, LF.H * 0.8); LF.step(4);
     return { pop: G.log.filter(e => e.type === 'pop').length, acids: G.acids.length, hp: G.b.hp };
   });
-  check('a fed crawler still pops into acid, and the star still flies on through', fed.pop === 1 && fed.acids === 1 && fed.hp === 150, fed);
+  check('a fed crawler it breaks still pops into acid, and the star still flies on through', fed.pop === 1 && fed.acids === 1 && fed.hp === 150, fed);
   await fresh(t);
   const bomb = await E(t.page, () => {
     const G = LF.G; LF.crawl('b', 200, LF.H * 0.32); const c = G.crawlers[0];

@@ -37,7 +37,7 @@ await E(() => {
   window.FRESH = () => { LF.reset(4242, false); const G = LF.G; G.wait = 0; G.phase = 'play'; G.gate = 0; LF.step(0.1); return G; };
   window.BREAK = (ch, el = 'star', side = 'b') => {   // a crawler that has eaten ch of a wall, broken by the other side's star or bomb
     const G = FRESH(), foe = side === 'b' ? 'p' : 'b', y = LF.H * (side === 'b' ? 0.32 : 0.68);
-    LF.crawl(side, 110, y); const c = G.crawlers[0]; c.charge = ch;
+    LF.crawl(side, 110, y); const c = G.crawlers[0]; c.charge = ch; c.hp = 20;   // (worn, so one star breaks it)
     (el === 'ball' ? LF.ball : LF.shoot)(foe, 110, LF.H * (side === 'b' ? 0.75 : 0.25), 0, side === 'b' ? -1 : 1);
     let t = 0; while (c.st !== 'gone' && t < 4) { LF.step(1 / 120); t += 1 / 120; }
     const a = G.acids[0] || null, p = G.log.find(e => e.type === 'pop');
@@ -54,7 +54,7 @@ const [bomb, mine] = await E(() => [BREAK(0, 'ball'), BREAK(0, 'star', 'p')]);
 check('a bomb breaking an empty one leaves the same small pool', bomb.gone && bomb.n === 1 && bomb.r === e0.r && bomb.text.includes('Popped!'), bomb);
 check('yours do it too: their star, your acid', mine.gone && mine.n === 1 && mine.own === 'p' && mine.r === e0.r, mine);
 const wall = await E(() => {   // broken right by a wall, and well away from it
-  const go = y => { const G = FRESH(), H = LF.H; LF.cast('b', 'wall', 110, H * 0.3); LF.step(1.2); const w = G.b.walls[0], n = G.b.walls.length; LF.crawl('p', 110, w.y + y); const c = G.crawlers[0]; c.y = w.y + y;
+  const go = y => { const G = FRESH(), H = LF.H; LF.cast('b', 'wall', 110, H * 0.3); LF.step(1.2); const w = G.b.walls[0], n = G.b.walls.length; LF.crawl('p', 110, w.y + y); const c = G.crawlers[0]; c.y = w.y + y; c.hp = 20;
     LF.shoot('b', 110, w.y + y - 22, 0, 1); let t = 0; while (c.st !== 'gone' && t < 2) { LF.step(1 / 120); t += 1 / 120; } return { n, gone: c.st === 'gone', left: G.b.walls.length, melted: G.log.some(e => e.type === 'dissolve') }; };
   return { near: go(30), far: go(90) };
 });

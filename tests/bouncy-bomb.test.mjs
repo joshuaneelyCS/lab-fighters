@@ -98,7 +98,10 @@ if (want(1)) {
   check('straight at their end (onto their robot): it explodes there and hurts them double, no bounce', r.ev.join() === 'hit:b,boom:end' && r.them === 2 * r.dmg && r.me === 0 && r.gone, r);
   await fresh(t);
   r = await throwBomb(t, 200, 0.7, 0, 1);
-  check('back at your own end: it explodes there, harming no one', r.ev.join() === 'boom:home' && r.me === 0 && r.them === 0 && r.gone, r);
+  check('back at your own end: it bounces off it, unhurt but for a third of its health, and goes off at theirs', r.ev.join() === 'bounce:home,hit:b,boom:end' && r.me === 0 && r.them === 2 * r.dmg && r.thirds.join() === '3,2' && r.gone, r);
+  await fresh(t);
+  r = await throwBomb(t, 200, 0.7, 0, 1, { bnc: 0 });
+  check('...on its last hit it goes off there, harming no one', r.ev.join() === 'boom:home' && r.me === 0 && r.them === 0 && r.gone, r);
   await fresh(t);
   r = await throwBomb(t, 200, 0.75, 0.99, -0.14);
   check('off the sides: two bounces, and the third hit sets it off', r.ev.join() === 'bounce:edge,bounce:edge,boom:edge' && r.them === 0, r);
@@ -108,7 +111,7 @@ if (want(1)) {
   const w1 = await E(t.page, () => { LF.castWall('b', 'wall', 200, LF.H * 0.3); LF.step(1.2); return LF.G.b.walls[0].hp; });
   r = await throwBomb(t, 200, 0.8, 0, -1);
   const w1b = await E(t.page, () => LF.G.b.walls[0] && LF.G.b.walls[0].hp);
-  check('a bounce off their wall doesn\'t hurt it; home again, it explodes at your end', r.ev.join() === 'bounce:wall,boom:home' && w1b === w1 && r.me === 0, { r, w1, w1b });
+  check('a bounce off their wall doesn\'t hurt it; home again, it bounces off your end too, and goes off on the wall', r.ev.join() === 'bounce:wall,bounce:home,boom:wall' && w1b === w1 - r.dmg && r.me === 0, { r, w1, w1b });
   await fresh(t);
   await E(t.page, () => { LF.castWall('b', 'wall', 200, LF.H * 0.3); LF.step(1.2); });
   r = await throwBomb(t, 200, 0.8, 0, -1, { bnc: 0 });
@@ -142,7 +145,7 @@ if (want(2)) {
   const rt = await E(t.page, () => { const H = LF.H; return {
     up: LF.ballRoute(200, H * 0.8, 0, -1, 'p'), down: LF.ballRoute(200, H * 0.7, 0, 1, 'p'),
     bot: LF.ballRoute(200, H * 0.2, 0, 1, 'b') }; });
-  check('a straight path to their end is a hit; one to your own end is not', rt.up.to === 'end' && rt.up.n === 0 && rt.down.to === 'spent' && rt.bot.to === 'end', rt);
+  check('a straight path to their end is a hit; one to your own end comes back off it, a bounce spent', rt.up.to === 'end' && rt.up.n === 0 && rt.down.to === 'end' && rt.down.n === 1 && rt.bot.to === 'end', rt);
   const bank = await E(t.page, () => {   // the bot's bomb, with your wall straight in its way: it banks round it, two bounces at most
     LF.castWall('p', 'wall', 200, LF.H * 0.7); LF.step(1.2);
     const st = { own: 'b', x: 200, y: LF.H * 0.2 }, a = LF.bankAim(st);

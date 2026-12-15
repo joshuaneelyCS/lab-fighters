@@ -1,7 +1,7 @@
 // Headless checks for moves that wait where they were drawn: the Acid Crawler waits after its X until a flick sends it (any way within 60° of
 // straight at them, coming off the arena's sides; a flick back is refused), and anything still waiting meets what reaches it just as it would once
-// thrown or sent: their crawler walking into your waiting star dies, a star set down on their crawler kills it, a waiting bomb goes off, their water
-// bear takes your waiting star out, a thrown star cuts down a waiting crawler, a puddle does one no harm. A thrown star or bomb that meets the other
+// thrown or sent: their crawler and your waiting star hurt each other (the star does half its damage, standing still), a waiting bomb goes off, their water
+// bear takes your waiting star out, a thrown star does a waiting crawler its full damage, a puddle does one no harm. A thrown star or bomb that meets the other
 // side's waiting one hits it with all its damage and takes half of the waiting one's back; two thrown ones that meet in the air each take the
 // other's full damage. The bot sends its crawlers with a flick,
 // and a live duel carries all of it to the other phone. Chrome headless shell, no windows.
@@ -162,12 +162,16 @@ if (want(2)) {
     let G = go(11);                // their crawler walks into your waiting star
     LF.cast('p', 'spear', 200, H * 0.75); const st = LF.stars('p')[0];
     LF.crawl('b', 200, H * 0.4); const c = G.crawlers[0];
-    TT.until(() => c.st === 'gone', 12);
-    o.walkIn = { gone: c.st === 'gone', star: LF.stars('p').length, hp: G.p.hp, why: (G.log.find(e => e.type === 'pop') || {}).shot === st.id };
+    TT.until(() => !LF.stars('p').length, 12);
+    o.walkIn = { st: c.st, left: c.hp, max: c.max, star: LF.stars('p').length, by: (G.log.find(e => e.type === 'crawlhit') || {}).shot === st.id };
+    G = go(18);                    // ...and one already weak: it dies, and the star waits on with what it has left
+    LF.cast('p', 'spear', 200, H * 0.75); const st2 = LF.stars('p')[0]; LF.crawl('b', 200, H * 0.4); const c1 = G.crawlers[0]; c1.hp = 20;
+    TT.until(() => c1.st === 'gone', 12); LF.step(1, 30);
+    o.weak = { gone: c1.st === 'gone', star: LF.stars('p').length, starHp: st2.hp, hp: G.p.hp };
     G = go(12);                    // a star set down right on their walking crawler: no throw needed
     LF.crawl('b', 150, H * 0.62); const c2 = G.crawlers[0]; LF.step(0.2, 30);
     LF.cast('p', 'spear', 150, c2.y + 13 + 2); LF.step(1 / 30, 30);
-    o.setOn = { gone: c2.st === 'gone' || !G.crawlers.includes(c2), star: LF.stars('p').length };
+    o.setOn = { st: c2.st, left: c2.hp, star: LF.stars('p').length };
     G = go(13);                    // their crawler into your waiting bomb: it goes off
     LF.cast('p', 'ball', 220, H * 0.75); LF.crawl('b', 220, H * 0.45); const c3 = G.crawlers[0];
     TT.until(() => c3.st === 'gone', 12);
@@ -176,10 +180,11 @@ if (want(2)) {
     LF.cast('p', 'spear', 200, H * 0.75); LF.bear('b', 200, H * 0.35); LF.send('b', 0, 1); const b = G.bears[0];
     TT.until(() => b.st === 'gone' || !G.bears.includes(b), 12);
     o.bear = { gone: b.st === 'gone' || !G.bears.includes(b), stars: G.shots.length, how: (G.log.find(e => e.type === 'beargone') || {}).how };
-    G = go(15);                    // their thrown star cuts down your waiting crawler
+    G = go(15);                    // their thrown star and your waiting crawler, the same level: each takes the other out. A level 2 crawler stands it, hurt
     LF.crawl('p', 200, H * 0.8, null); const c4 = G.crawlers[0]; LF.shoot('b', 200, H * 0.3);
-    TT.until(() => c4.st === 'gone' || !G.crawlers.includes(c4), 8);
-    o.cut = { gone: c4.st === 'gone' || !G.crawlers.includes(c4), hp: G.p.hp };
+    TT.until(() => !G.shots.length, 8); o.cut = { gone: c4.st === 'gone' || !G.crawlers.includes(c4), hp: G.p.hp };
+    G = go(19); G.p.lv.crawler = 2; LF.crawl('p', 200, H * 0.8, null); const c6 = G.crawlers[0]; LF.shoot('b', 200, H * 0.3);
+    TT.until(() => !G.shots.length, 8); o.up = { st: c6.st, left: c6.hp, max: c6.max, hp: G.p.hp };
     G = go(16);                    // your waiting crawler set down in their puddle: no harm done
     G.puds.push({ x: 120, y: H * 0.8, own: 'b', t: 0, r: 16, seed: 1 });
     LF.crawl('p', 120, H * 0.8, null); const c5 = G.crawlers[0]; LF.step(1 / 30, 30);
@@ -189,11 +194,13 @@ if (want(2)) {
     o.own = { crawlers: G.crawlers.length, stars: LF.stars('p').length };
     return o;
   });
-  check('their crawler walking into your waiting star dies on it; the star waits on, and you take no bite', r.walkIn.gone && r.walkIn.star === 1 && r.walkIn.hp === 250 && r.walkIn.why, r.walkIn);
-  check('a star set down on their crawler kills it at once, without being thrown', r.setOn.gone && r.setOn.star === 1, r.setOn);
+  check('their crawler walking into your waiting star takes half its damage and walks on; the star is gone', r.walkIn.st === 'crawl' && r.walkIn.left === r.walkIn.max - 25 && r.walkIn.star === 0 && r.walkIn.by, r.walkIn);
+  check('...a weak one dies on it; the star waits on, worn by the health it had, and you take no bite', r.weak.gone && r.weak.star === 1 && r.weak.starHp === 30 && r.weak.hp === 250, r.weak);
+  check('a star set down on their crawler hurts it at once, without being thrown', r.setOn.st === 'crawl' && r.setOn.left === 25 && r.setOn.star === 0, r.setOn);
   check('their crawler walking into your waiting bomb sets it off, and both are gone', r.bomb.gone && r.bomb.balls === 0 && r.bomb.boom, r.bomb);
   check('their water bear walking into your waiting star: the two take each other out', r.bear.gone && r.bear.stars === 0 && r.bear.how === 0, r.bear);
-  check('a waiting crawler is cut down by their thrown star', r.cut.gone, r.cut);
+  check('a waiting crawler and their thrown star, the same level, take each other out', r.cut.gone && r.cut.hp === 250, r.cut);
+  check('...a crawler a level up stands it, hurt, and the star shatters', r.up.st === 'idle' && r.up.left === r.up.max - 50 && r.up.left > 0 && r.up.hp === 250, r.up);
   check('a waiting crawler set down in their puddle just waits there', !r.pud.gone && !r.pud.n, r.pud);
   check('your own waiting crawler and star leave each other be', r.own.crawlers === 1 && r.own.stars === 1, r.own);
   check('no errors (staged)', t.errors.length === 0, t.errors.join(' | '));
@@ -254,6 +261,10 @@ if (want(4)) {
     const g3 = await E(guest.page, () => { const c = LF.G.crawlers.find(o => o.own === 'b'); return c && { st: c.st, ux: +c.ux.toFixed(2), uy: +c.uy.toFixed(2) }; });
     check('...and the host\'s crawler shows on the guest\'s phone walking its way', g3 && g3.st === 'crawl' && g3.ux === -0.5 && g3.uy === 0.87, g3);
     await shot(guest, 'staged-duel-guest');
+    await E(host.page, () => { const c = LF.G.crawlers.find(o => o.own === 'p'); LF.G.b.slots = LF.G.b.slots.map(() => null); c.hp = c.max = 100; window.C0 = c; Object.assign(c, { x: 200, y: LF.H * 0.58, ux: 0, uy: -1 }); LF.shoot('b', 200, LF.H * 0.42, 0, 1); });   // the guest's star into the host's crawler
+    const seen = await guest.page.waitForFunction(() => { const c = LF.G.crawlers.find(o => o.own === 'b'); return c && c.hitT != null && c.hp < 60 && { hp: c.hp, st: c.st, text: LF.G.texts.map(x => x.s) }; }, null, { timeout: 4000, polling: 30 }).then(h => h.jsonValue(), () => null);
+    const h4 = await E(host.page, () => ({ hp: C0.hp, max: C0.max, st: C0.st }));
+    check('a star shatters on a stronger crawler: both phones show it hurt and walking on', h4.hp === h4.max - 50 && h4.st === 'crawl' && seen && seen.hp === 50 && seen.st === 'crawl' && seen.text.includes('\u221250'), { h4, seen });
   }
   check('no errors on the host', host.errors.length === 0, host.errors.join(' | '));
   check('no errors on the guest', guest.errors.length === 0, guest.errors.join(' | '));
