@@ -4388,6 +4388,7 @@ void main() {
     for (int i = 0; i < 3; i++) {
       float fi = float(i), ph = fract(uTime / per + fi / 3.0 + seed);
       float rr = R0 * (1.0 - pow(1.0 - ph, 2.0)), fade = smoothstep(0.0, 0.1, ph) * pow(1.0 - ph, 1.2);
+      if (abs(d - rr) > 0.14 + 0.12 * rr) continue;   // (nothing of this ring reaches here: most of the disc, most of the time. Worth it: three batteries' rings took as long to draw as the whole arena)
       float st = floor(uTime * 26.0 + fi * 7.0);
       float j = (lfN(vec2(ang * 4.0 + seed * 20.0 + fi * 3.0, st * 0.37)) - 0.5) * 0.16 + (lfN(vec2(ang * 11.0 - fi, st * 0.91 + 3.0)) - 0.5) * 0.07;
       float dd = abs(d - rr * (1.0 + j));

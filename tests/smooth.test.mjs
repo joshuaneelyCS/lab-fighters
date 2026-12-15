@@ -1,0 +1,96 @@
+// Headless checks for the habits that keep the game smooth (2026-12-15). Each of these once made the iPhone's web view paint the
+// whole screen, or every big letter on it, again and again, where this Chrome didn't mind at all; so they are checked by what the
+// page does, not by its frame rate:
+//   1. a transform switched on and off repaints everything under it (60 ms, at the start and end of every hit, and as the victory
+//      film snapped its photo): the battle's screen, the film's stage and the results' keep one that does nothing;
+//   2. an <animate> in an icon repaints every page that shows the icon, every frame (the Shop: 8 frames a second);
+//   3. textContent throws the text node away: numbers that change during play or count up change the node they have;
+//   4. the big names and words are pictures, painted once, with their text still there for the screen's reader.
+// Chrome headless shell, no windows.
+// Usage: node tests/smooth.test.mjs [path/to/index.html]   (PLAYWRIGHT_CORE=… points at playwright-core)
+import { createRequire } from 'module';
+import { pathToFileURL } from 'url';
+import path from 'path'; import os from 'os'; import fs from 'fs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = require(process.env.PLAYWRIGHT_CORE || path.join(os.homedir(), 'Desktop/umigo-2.0/node_modules/playwright-core'));
+const EXE = path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell');
+const FILE = path.resolve(process.argv[2] || new URL('../index.html', import.meta.url).pathname), URL_ = pathToFileURL(FILE).href;
+let pass = 0, fail = 0;
+const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail !== '' ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
+const KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery'], all = v => Object.fromEntries(KS.map(k => [k, v]));
+const SAVE = { rec: { w: 3, l: 1 }, muted: true, name: 'Josh', sv: 2, ob: { v: 9, step: 'done', got: true, won: 5, opened: 5, chest: 0, old: false, mats: {}, copies: all(0), lvl: all(1), own: all(1), bp: all(1) }, pro: { tutorial: true, tutorialPaid: true, labMax: 1, coins: 5000 } };
+
+// ---------- 2. nothing in the page's own drawings animates itself ----------
+const html = fs.readFileSync(FILE, 'utf8').replace(/base64,[A-Za-z0-9+/=]+/g, '');
+check('no icon in the page animates itself (<animate> repaints every page it is on, every frame)', !/<animate|<set\s/i.test(html));
+
+const browser = await chromium.launch({ executablePath: EXE, headless: true, args: ['--autoplay-policy=no-user-gesture-required', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
+const page = await context.newPage(), errors = [], E = (f, a) => page.evaluate(f, a);
+page.on('pageerror', e => errors.push(e.message));
+await page.addInitScript(s => {
+  localStorage.setItem('labfighters', JSON.stringify(s));
+  // every transform an element is given or loses, from the first
+  window.__tr = sel => { const e = typeof sel === 'string' ? document.querySelector(sel) : sel, seen = new Set(); const ob = new MutationObserver(() => seen.add(e.style.transform)); ob.observe(e, { attributes: true, attributeFilter: ['style'] }); return { seen, stop: () => { for (const m of ob.takeRecords()) seen.add(e.style.transform); ob.disconnect(); return [...seen]; } }; };
+}, SAVE);
+await page.goto(URL_ + '?av');
+await page.waitForFunction(() => window.LF && LF.G && LF.scr === 'home', null, { timeout: 20000 });
+
+// ---------- the credit's glint: on the resource bar, moved by the compositor alone ----------
+const gl = await E(() => { const c = document.querySelector('#resbar .tube.cr'), g = c && c.querySelector('.crg'); if (!g) return null; const an = document.getAnimations().filter(a => a.effect && g.contains(a.effect.target)); return { n: an.length, props: [...new Set(an.flatMap(a => a.effect.getKeyframes().flatMap(k => Object.keys(k).filter(p => !/offset|easing|composite/i.test(p)))))] }; });
+check('the credit in the resource bar still glints, by transforms only', gl && gl.n === 2 && gl.props.join() === 'transform', gl);
+
+// ---------- 1 and 3. a battle ----------
+await E(() => LF.prog.startRanked(LFMatchmaking.makeOpponent(LFProgress.findRequest())));
+await page.waitForFunction(() => LF.scr === 'arena', null, { timeout: 20000 });
+const b = await E(async () => {
+  LF.manual(true); LF.bot(false); LF.step(6.5); await new Promise(r => setTimeout(r, 400));
+  const app = document.getElementById('app'), rest = app.style.transform, w = window.__tr(app), wc = [];
+  const hud = new MutationObserver(L => { for (const m of L) if (m.type === 'childList' && [...m.addedNodes].some(n => n.nodeType === 3)) wc.push(m.target.id || m.target.className || m.target.parentNode.id); });
+  for (const id of ['hpTop', 'hpBot', 'slotsYou', 'slotsBot']) if (document.getElementById(id)) hud.observe(document.getElementById(id), { childList: true, subtree: true });
+  const G = LF.G; for (let i = 0; i < 3; i++) { G.shake = 6; G.b.hp -= 7; G.p.hp -= 3; for (let k = 0; k < 40; k++) { LF.step(1 / 60); await null; } }
+  // three cards cooling
+  const C = { ...G.p.slots[0] }; void C; G.p.slots = G.p.slots.map((o, i) => i < 3 ? { card: 'spear', t: 4 + i, dur: 8 } : o); LF.step(1 / 60); await new Promise(r => setTimeout(r, 30)); wc.length = 0;
+  for (let k = 0; k < 90; k++) { LF.step(1 / 60); if (k % 10 === 0) await new Promise(r => setTimeout(r, 0)); }
+  await new Promise(r => setTimeout(r, 30)); hud.disconnect();
+  return { rest, seen: w.stop(), wc, secs: [...document.querySelectorAll('#slotsYou .slot')].map(e => e.textContent) };
+});
+check('in a battle the screen rests on a transform that does nothing, and a hit never takes it away', /^translate3d\(0px, ?0px, ?0px\)$/.test(b.rest) && b.seen.length > 4 && !b.seen.includes(''), { rest: b.rest, n: b.seen.length });
+check('health and cooldowns change the text they have, never a new text node', b.wc.length === 0, b.wc.slice(0, 5));
+await E(() => { LF.manual(false); LF.goHome(); });
+await page.waitForFunction(() => LF.scr === 'home' && document.getElementById('app').style.transform === '', null, { timeout: 10000 }).then(() => check('...and back in the menus it has none', true), () => check('...and back in the menus it has none', false));
+
+// ---------- 1 and 4. the victory film ----------
+const f = await E(async () => {
+  const p = LFCine.play({ id: 'showoff', who: { name: 'Josh', card: 'furnace', skin: 'white' }, stay: true, manual: true });
+  if (!p) return { none: true };
+  for (let i = 0; i < 400 && !(p.ready && p.phase !== 'prep'); i++) await new Promise(r => setTimeout(r, 50));
+  const st = p.el.querySelector('.cn-stage'); p.step(1 / 60, 2); await null; const w = window.__tr(st);
+  for (let i = 0; i < 280; i++) { p.step(1 / 60); await null; }
+  const seen = w.stop(), n = p.el.querySelector('.px-name'), c = n.querySelector('canvas');
+  const out = { seen: seen.length, bare: seen.includes('') || seen.includes('none'), pic: !!c && c.width > 50, hid: getComputedStyle(n.querySelector('span')).visibility, text: n.textContent, label: n.getAttribute('aria-label'), wash: getComputedStyle(p.el.querySelector('.cn-wash')).display }; p.stop(); return out;
+});
+check('the film\'s stage keeps its transform through the shakes, the photo included', f.none || f.seen > 3 && !f.bare, f);
+check('...its name is a picture, painted before it plays, and still says the name', f.none || f.pic && f.hid === 'hidden' && f.text === 'Josh' && f.label === 'Josh', f);
+
+// ---------- 1, 3 and 4. the results ----------
+const r = await E(async () => {
+  const m = LFUI.results, t0 = performance.now();
+  const el = m.show({ result: 'win', opp: { name: 'Nova', icon: 'a1', rp: 100 }, rp: { before: 100, after: 130, delta: 30 }, coins: { earned: 60, promo: 0, after: 5060 }, promoted: [], reached: [], lab: 1 });
+  const st = el.querySelector('.px-stage'); while (!st.style.transform && performance.now() - t0 < 4000) await new Promise(q => requestAnimationFrame(q));
+  const w = window.__tr(st), rp = el.querySelector('[data-n="rp"]'), co = el.querySelector('[data-n="co"]'), nodes = [rp.firstChild, co.firstChild], vals = new Set();
+  while (performance.now() - t0 < 6500) { vals.add(rp.textContent); await new Promise(q => requestAnimationFrame(q)); }
+  const box = e => { const a = e.getBoundingClientRect(); return [a.width, a.height].map(Math.round); };
+  const seen = w.stop(), big = [...el.querySelectorAll('.px-name,.px-word')].map(e => ({ text: e.textContent, label: e.getAttribute('aria-label'), pic: !!e.querySelector('canvas'), hid: getComputedStyle(e.querySelector('span')).visibility }));
+  const out = { bare: seen.includes('') || seen.includes('none'), seen: seen.length, same: rp.firstChild === nodes[0] && co.firstChild === nodes[1], steps: vals.size, rp: rp.textContent, co: co.textContent, boxes: [box(rp), box(co)], fits: [rp, co].every(e => e.scrollWidth <= e.clientWidth + 1 && e.clientWidth > 20), bal: el.querySelector('.bal b').textContent, big };
+  m.close(true); return out;
+});
+check('the results\' stage keeps its transform through the knocks and the freeze', r.seen > 0 && !r.bare, [r.seen, r.bare]);
+check('...the rewards count up in the text they have, in boxes their last value fits', r.same && r.rp === '+30' && r.co === '+60' && r.fits && /5,?060/.test(r.bal), r);
+check('...both names, VICTORY and DEFEAT are pictures that still say what they are', r.big.length === 4 && r.big.every(q => q.pic && q.hid === 'hidden' && q.text && q.text === q.label), r.big);
+check('no errors', errors.length === 0, errors);
+await browser.close();
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

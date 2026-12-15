@@ -174,6 +174,7 @@ let painted;
 }
 // a hard hit shakes the whole screen as one piece: the floor never slides from under what stands round it, the screen's edges never
 // show, and touches and the board's length go by the screen at rest
+const STILL = 'translate3d(0px, 0px, 0px)';   // at rest the screen keeps a transform that does nothing (index.html, shakeScreen; tests/smooth.test.mjs)
 async function shaken(page, E, room) {
   const r = await E(() => {
     LF.reset(4242); LF.manual(true); LF.bot(false); LF.step(5);
@@ -194,7 +195,7 @@ async function shaken(page, E, room) {
   });
   const size = page.viewportSize(); await page.setViewportSize({ width: size.width - 20, height: size.height }); await page.waitForTimeout(300); await page.setViewportSize(size); await page.waitForTimeout(300);
   const after = await E(() => { const H = LF.H; LF.G.shake = 0; LF.step(0); return { H, rest: document.getElementById('app').style.transform }; });
-  check(`${room}: a hard hit shakes the whole screen, its floor never moving on its own`, r.moved > 5 && r.same && r.rest === '' && after.rest === '', r);
+  check(`${room}: a hard hit shakes the whole screen, its floor never moving on its own`, r.moved > 5 && r.same && r.rest === STILL && after.rest === STILL, r);
   check(`${room}: ...no edge of the screen is ever bare`, r.bare < 0.1, r.bare);
   check(`${room}: ...and a touch or a resize in the middle of it lands as if it were still`, r.off < 0.1 && Math.abs(after.H - r.H) < 0.01, [r.off, r.H, after.H]);
 }

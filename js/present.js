@@ -147,6 +147,41 @@ window.LFPresent = (() => {
 
   // ---------- the layers ----------
   // a player's name in the game's graffiti lettering (css/present.css .px-name), sized to its length
+  // The big lettering (names, VICTORY, DEFEAT) as pictures, painted once. Its letters are pictures themselves (the Drip font) and
+  // each shadow under them is all of them again, so as text a name took 40 ms to paint, and it was painted again whenever anything
+  // near it changed, the moment of the freeze-frame included. The text stays where it was, unseen: it holds the place, and what it
+  // says is the element's label. Called again (a new size, the font arriving) it paints them afresh.
+  function flat(root) {
+    for (const e of root.querySelectorAll('.px-name,.px-word')) try {
+      const name = e.classList.contains('px-name');
+      let t = e.querySelector(':scope>span'), c = e.querySelector(':scope>canvas');
+      if (c) c.remove();
+      if (!t) { t = document.createElement('span'); t.textContent = e.textContent; e.textContent = ''; e.appendChild(t); }
+      t.style.visibility = ''; t.style.position = 'relative';
+      const txt = t.textContent, s = getComputedStyle(t), fs = parseFloat(s.fontSize), w = t.offsetWidth, h = t.offsetHeight;
+      if (!txt.trim() || !w || t.scrollWidth > t.clientWidth + 1 && name) continue;   // (a name cut short with an ellipsis stays text)
+      const at = document.createElement('i'); at.style.cssText = 'display:inline-block;width:0;height:0';   // where the text starts, and its baseline
+      t.insertBefore(at, t.firstChild); const x = at.offsetLeft, y = at.offsetTop; at.remove();
+      const m = name ? 0 : Math.ceil(fs * 0.6), k = Math.min(3, devicePixelRatio || 1);   // (a name's box cuts it off at its edge; the words' drips and glow hang past theirs)
+      const cv = () => { const q = document.createElement('canvas'); q.width = Math.ceil((w + 2 * m) * k); q.height = Math.ceil((h + 2 * m) * k); return [q, q.getContext('2d')]; };
+      const [word, g] = cv(), sw = parseFloat(s.webkitTextStrokeWidth) || 0;
+      g.scale(k, k); g.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; if ('letterSpacing' in g) g.letterSpacing = s.letterSpacing === 'normal' ? '0px' : s.letterSpacing;
+      if (sw) { g.lineWidth = sw; g.lineJoin = 'round'; g.strokeStyle = s.webkitTextStrokeColor; g.strokeText(txt, m + x, m + y); }
+      g.fillStyle = s.color; g.fillText(txt, m + x, m + y);
+      const [pic, p] = cv();
+      const shadows = [...s.textShadow.matchAll(/([a-z]+\([^)]*\)) (-?[\d.]+)px (-?[\d.]+)px (-?[\d.]+)px/g)].reverse();   // (the first one listed lies on top)
+      for (const [, col, dx, dy, blur] of shadows) {
+        const [sh, q] = cv(); q.drawImage(word, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, sh.width, sh.height);
+        p.save(); if (+blur) { p.shadowColor = col; p.shadowBlur = blur * k; p.shadowOffsetX = sh.width * 2; p.drawImage(sh, dx * k - sh.width * 2, dy * k); } else p.drawImage(sh, dx * k, dy * k); p.restore();
+      }
+      p.drawImage(word, 0, 0);
+      pic.style.cssText = `position:absolute;left:${t.offsetLeft - m}px;top:${t.offsetTop - m}px;width:${pic.width / k}px;height:${pic.height / k}px;max-width:none;pointer-events:none`;
+      pic.setAttribute('aria-hidden', 'true'); t.style.visibility = 'hidden'; e.setAttribute('aria-label', txt); e.appendChild(pic);
+    } catch (err) { console.warn(err); }
+  }
+  const letters = (root, on) => { flat(root); if (document.fonts && document.fonts.ready) (window.LFSpray ? LFSpray.ready : Promise.resolve()).then(() => document.fonts.ready).then(() => { if (root.isConnected && (!on || on())) flat(root); }); };
+  // where a layer is drawn, set only when it changes and never taken away (gaining or losing a transform paints it all again)
+  const move = (e, tr) => { if (e._tr !== tr) { e.style.transform = tr; e._tr = tr; } };
   const nameTag = name => { const n = String(name || ''); return `<b class="px-name" style="--n:${Math.max(6, [...n].length)}"><span>${esc(n)}</span></b>`; };
   const lit = c => `--c-base:${c.pal.base};--c-deep:${c.pal.deep};--c-hi:${c.pal.hi};--c-ink:${c.pal.ink};--c-glow:${c.pal.glow}`;
   function panel(where, who, card) {
@@ -317,8 +352,8 @@ window.LFPresent = (() => {
     const knocks = [{at: VS.collide, amp: 11, dur: 0.42}, {at: VS.land, amp: 10, dur: 0.36}];
     function frame(t) {
       const sh = reduced() ? {x: 0, y: 0, r: 0} : shakeAt(knocks, t);
-      stageEl.style.transform = sh.x || sh.y ? `translate(${sh.x.toFixed(1)}px,${sh.y.toFixed(1)}px) rotate(${(sh.r * 57.3).toFixed(2)}deg)` : '';
-      for (const [k, e] of [['top', tops], ['bot', bots]]) e.style.transform = `translate(${(dxOf(k, t) * 100).toFixed(2)}%,${(dyOf(k, t) * 100).toFixed(2)}%)`;
+      move(stageEl, `translate3d(${sh.x.toFixed(1)}px,${sh.y.toFixed(1)}px,0px) rotate(${(sh.r * 57.3).toFixed(2)}deg)`);
+      for (const [k, e] of [['top', tops], ['bot', bots]]) move(e, `translate3d(${(dxOf(k, t) * 100).toFixed(2)}%,${(dyOf(k, t) * 100).toFixed(2)}%,0px)`);
     }
     function scene(t) {
       const W = st ? st.size()[0] : 1, Hh = st ? st.size()[1] : 1, sh = reduced() ? {r: 0} : shakeAt(knocks, t), views = [];
@@ -349,7 +384,7 @@ window.LFPresent = (() => {
     return {
       el, length: len, loadouts: {foe: lf, you: ly},
       start() {
-        setup();
+        setup(); letters(el);
         if (A) { st = A.stage(el.querySelector('.px-3d')); if (st) { el.classList.add('three'); S.stage = st; } }
         R = run(S); R.start();
         // the cut into the arena: VS.out s before the end (a preview just fades)
@@ -368,7 +403,7 @@ window.LFPresent = (() => {
       get t() { return R ? R.t : 0; }, get three() { return !!S.stage; }
     };
     function finish() { removeEventListener('resize', onResize); if (o.onDone) o.onDone(); }
-    function onResize() { setup(); if (R) R.redraw(); }
+    function onResize() { setup(); flat(el); if (R) R.redraw(); }
   }
 
   // ---------- the victory / defeat scene ----------
@@ -414,8 +449,8 @@ window.LFPresent = (() => {
     const gold = [1, 0.78, 0.34];
     function frame(t) {
       const sh = reduced() ? {x: 0, y: 0, r: 0} : shakeAt(knocks, t);
-      stageEl.style.transform = sh.x || sh.y ? `translate(${sh.x.toFixed(1)}px,${sh.y.toFixed(1)}px) rotate(${(sh.r * 57.3).toFixed(2)}deg)` : '';
-      for (const [k, e] of [['top', tops], ['bot', bots]]) e.style.transform = `translate(${(dxOf(k, t) * 100).toFixed(2)}%,${(dyOf(k, t) * 100).toFixed(2)}%)`;
+      move(stageEl, `translate3d(${sh.x.toFixed(1)}px,${sh.y.toFixed(1)}px,0px) rotate(${(sh.r * 57.3).toFixed(2)}deg)`);
+      for (const [k, e] of [['top', tops], ['bot', bots]]) move(e, `translate3d(${(dxOf(k, t) * 100).toFixed(2)}%,${(dyOf(k, t) * 100).toFixed(2)}%,0px)`);
     }
     function scene(t) {
       const [W, Hh] = st.size(), sh = reduced() ? {r: 0} : shakeAt(knocks, t), views = [];
@@ -459,13 +494,13 @@ window.LFPresent = (() => {
       divider(el.querySelector('.px-div'));
       paintPanels(el, [{where: 'top', card: lt.card, focus: boxFocus('top', FR.top[0], FR.top[1]), gold: !draw}, {where: 'bot', card: lb.card, focus: boxFocus('bot', FR.bot[0], FR.bot[1]), dim: draw ? 0 : 1}]);
     }
-    const onResize = () => { setup(); if (R) R.redraw(); };
+    const onResize = () => { setup(); flat(el); if (R) R.redraw(); };
     return {
       el, loadouts: {top: lt, bot: lb}, freezeAt: draw ? 0 : F0, freezeFor: draw ? 0 : RS.freezeFor,
       // another cue on the scene's clock (f(skipped): skipped is true when it fires as part of a skip or with reduced motion)
       at(t, f) { const c = {at: t, f}; S.len = Math.max(S.len, t + 0.2); if (R) R.add(c); else cues.push(c); return this; },
       start(o2 = {}) {
-        setup();
+        setup(); letters(el);
         if (A && !o2.noRobots) { st = A.stage(el.querySelector('.px-3d')); if (st) { el.classList.add('three'); S.stage = st; } }
         R = run(S); R.start();
         addEventListener('resize', onResize);
@@ -515,6 +550,6 @@ window.LFPresent = (() => {
     return el;
   }
 
-  return {versus, result, viewer, loadout, nameTag, cue, sound(name, f) { SOUNDS[name] = f; }, on(f) { ears.push(f); return () => { const i = ears.indexOf(f); if (i >= 0) ears.splice(i, 1); }; },
+  return {versus, result, viewer, loadout, nameTag, letters, cue, sound(name, f) { SOUNDS[name] = f; }, on(f) { ears.push(f); return () => { const i = ears.indexOf(f); if (i >= 0) ears.splice(i, 1); }; },
     CAMS, ENTRANCES, VICTORIES, DEFEATS, TITLES, SOUNDS, SEAM, shot, get speed() { return P.speed; }, set speed(v) { P.speed = Math.max(0.05, Math.min(2, +v || 1)); }};
 })();

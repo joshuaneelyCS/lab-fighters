@@ -10,10 +10,11 @@
 .cine .cn-dim{position:absolute;inset:0;background:#000;opacity:0}
 .cine .cn-back,.cine .cn-3d,.cine .cn-front{position:absolute;inset:0;width:100%;height:100%;display:block}
 .cine .cn-wash{position:absolute;inset:0;mix-blend-mode:screen;pointer-events:none}
+.cine .cn-wash.off{display:none}   /* most films have no wash: a blend costs a whole pass over the picture every frame, even an empty one */
 .cine .cn-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 
 /* ---- the freeze: the picture becomes a comic panel (halftone dots, a thick ink frame cut on a slant) ---- */
-.cine .cn-tone{position:absolute;inset:0;opacity:0;pointer-events:none;mix-blend-mode:multiply;
+.cine .cn-tone{position:absolute;inset:0;opacity:0;pointer-events:none;
   background:radial-gradient(circle at center,#0c0614 26%,transparent 28%) 0 0/9px 9px;
   -webkit-mask:radial-gradient(120% 80% at 70% 40%,transparent 38%,#000 92%);mask:radial-gradient(120% 80% at 70% 40%,transparent 38%,#000 92%)}
 .cine .cn-frame{position:absolute;inset:0;opacity:0;pointer-events:none;
@@ -60,7 +61,7 @@
 
 /* ---- the way out of it ---- */
 .cine .cn-skip{position:absolute;z-index:8;top:max(14px,calc(env(safe-area-inset-top) + 8px));right:max(14px,env(safe-area-inset-right));min-height:36px;padding:0 15px;border:2px solid #ffffff55;border-radius:99px;
-  background:#0c061488;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:#fff;font:800 15px/1 var(--text);letter-spacing:.14em;cursor:pointer}
+  background:#0c0614a6;color:#fff;font:800 15px/1 var(--text);letter-spacing:.14em;cursor:pointer}
 .cine.cn-hold .cn-skip{opacity:0;pointer-events:none;transition:opacity .2s}
 .cine .cn-next{position:absolute;z-index:8;left:50%;bottom:max(22px,calc(env(safe-area-inset-bottom) + 12px));width:min(72vw,300px);min-height:58px;font-size:27px;letter-spacing:.08em;
   transform:translate(-50%,140%);opacity:0;pointer-events:none}

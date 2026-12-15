@@ -20,6 +20,7 @@ window.LFUI = (() => {
   U.icon = id => LF_CONFIG.icons.find(i => i.id === id) || LF_CONFIG.icons[0];
   U.picon = (id, cls = '') => { const i = U.icon(id); return `<span class="picon ${cls}" style="--c:${i.c}" aria-hidden="true">${U.esc(i.id)}</span>`; };
   U.coinChip = (cls = '') => `<span class="cchip coin ${cls}" data-coin aria-label="Credits">${U.ic('coin')}<b>${U.fmt(LFProgress.coins())}</b></span>`;
+  U.crGlint = '<i class="crg" aria-hidden="true"><i></i></i>';   // the light that sweeps over the credit in the resource bar (css/progression.css .crg)
   // the owner's backpack of credits (tools/credit_bag_embed.py): the picture for a small amount (below LF_CONFIG.creditArt.bag)
   U.crBag = (cls = '') => `<span class="crbag ${cls}" aria-hidden="true"></span>`;
   U.isBag = n => n > 0 && n < ((LF_CONFIG.creditArt || {}).bag || Infinity);
@@ -28,13 +29,16 @@ window.LFUI = (() => {
   U.labVars = lab => `--lt:${lab.tint};--lg:${lab.glow}`;
   U.BUCKS = ['#ffffff', '#ece2ff', '#b99aff', '#8fe6ff'];    // the banknote's lavender and its holographic strip
   U.CREDIT = ['#ffffff', '#c8eeff', '#6cc6ff', '#b9a8ff'];   // the Cosmic Credit's sparkles: its silver, its opal's blues and violet
+  // puts text in an element by changing the text node it already has. textContent throws that node away for a new one, and the
+  // web view then paints everything on the page's layers again: 60 ms a frame while a number counted up on the results
+  U.setText = (el, txt) => { const n = el.firstChild; txt = String(txt); if (n && n.nodeType === 3 && !n.nextSibling) { if (n.data !== txt) n.data = txt; } else el.textContent = txt; };
   let held = 0, heldB = 0;               // while coins (or bucks) are flying, chips keep showing the old balance until they land
   U.hold = (n, b = 0) => { held = n; heldB = b; };
   U.chips = () => {                     // every coin and RP chip on screen shows the current balance
     const p = LFProgress.pro;
-    const put = (b, v) => { b.textContent = b.dataset.short ? U.short(v, +b.dataset.short) : U.fmt(v); };   // data-short: a tube with little room
+    const put = (b, v) => U.setText(b, b.dataset.short ? U.short(v, +b.dataset.short) : U.fmt(v));   // data-short: a tube with little room
     for (const b of document.querySelectorAll('[data-coin] b')) put(b, p.coins - held);
-    for (const b of document.querySelectorAll('[data-rp] b')) b.textContent = U.fmt(p.rp);
+    for (const b of document.querySelectorAll('[data-rp] b')) U.setText(b, U.fmt(p.rp));
     for (const b of document.querySelectorAll('[data-bucks] b')) put(b, p.bucks - heldB);
   };
   U.bump = el => { if (!el) return; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); };
@@ -47,10 +51,10 @@ window.LFUI = (() => {
   U.count = (el, a, b, ms, o = {}) => {
     const t0 = performance.now(), fmt = o.fmt || (v => (o.sign && v > 0 ? '+' : '') + U.fmt(v));
     let raf = 0, done = false, lastI = a;
-    const end = () => { if (done) return; done = true; cancelAnimationFrame(raf); el.textContent = fmt(b); if (o.done) o.done(); };
+    const end = () => { if (done) return; done = true; cancelAnimationFrame(raf); U.setText(el, fmt(b)); if (o.done) o.done(); };
     const step = now => {
       const k = Math.min(1, (now - t0) / Math.max(1, ms)), e = 1 - Math.pow(1 - k, 3), v = Math.round(a + (b - a) * e);
-      el.textContent = fmt(v);
+      U.setText(el, fmt(v));
       if (o.tick && v !== lastI) { lastI = v; o.tick(v); }
       if (k < 1) raf = requestAnimationFrame(step); else end();
     };
@@ -84,7 +88,7 @@ window.LFUI = (() => {
       a.onfinish = () => {
         c.remove(); live.delete(c); landed++;
         shown = Math.min(total, Math.round(share * landed));
-        if (b) b.textContent = U.fmt(base + shown);
+        if (b) U.setText(b, U.fmt(base + shown));
         U.bump(chip);
         U.burst(tx, ty, {n: 6, v0: 50, v1: 190, g: 160, life: 0.2, s0: 4, s1: 10, colors});
         if (U.H) U.H.sfx('coin', landed);
