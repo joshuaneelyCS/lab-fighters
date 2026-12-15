@@ -48,22 +48,25 @@ LFUI.add('results', (() => {
     cur = C;
     const chip = el.querySelector('.bal .cchip');
     U.hold(coins); U.chips();          // the balance shows what you had until the credits land
-    chip.querySelector('b').textContent = U.fmt(rec.coins.after - coins);
+    U.setText(chip.querySelector('b'), U.fmt(rec.coins.after - coins));
     // the rewards, one after another on the scene's clock (after the winner's freeze-frame, if it comes early);
     // q: skipped (or reduced motion), so straight to the end
     const fz = sc.freezeAt + sc.freezeFor, rA = !draw && sc.freezeAt < 2.2 ? Math.max(1.15, fz + 0.08) : 1.15;
     const rpEl = el.querySelector('[data-n="rp"]'), coEl = el.querySelector('[data-n="co"]');
     const fmtRp = v => (v > 0 ? '+' : v < 0 ? '\u2212' : '') + U.fmt(Math.abs(v));
+    // each counting number in a box of its final size (.boxed): one that grows as it counts lays the whole scene out again
+    const box = (e, txt) => { const was = e.textContent; U.setText(e, txt); e.style.cssText = ''; e.classList.remove('boxed'); const w = e.offsetWidth, h = e.offsetHeight; U.setText(e, was); if (w) { e.style.cssText = `width:${w + 1}px;height:${h}px`; e.classList.add('boxed'); } };
+    const boxes = () => { box(rpEl, fmtRp(d)); box(coEl, '+' + U.fmt(coins)); };
     const pop = (sel, i, q) => { const g = el.querySelector(sel); g.classList.add('on'); if (!q) LFPresent.cue('reward', {i}); return g; };
     const ding = g => { g.classList.remove('ding'); void g.offsetWidth; g.classList.add('ding'); };
     sc.at(rA, q => {
       const g = pop('.g.rp', 0, q);
-      if (q) { rpEl.textContent = fmtRp(d); return; }
+      if (q) { U.setText(rpEl, fmtRp(d)); return; }
       C.counters.push(U.count(rpEl, 0, d, 800, {fmt: fmtRp, tick: v => LFPresent.cue('count', {k: Math.abs(v / (d || 1))}), done: () => ding(g)}));
     });
     sc.at(rA + 0.85, q => {
       const g = pop('.g.co', 1, q);
-      if (q) { coEl.textContent = '+' + U.fmt(coins); U.hold(0); U.chips(); return; }
+      if (q) { U.setText(coEl, '+' + U.fmt(coins)); U.hold(0); U.chips(); return; }
       C.counters.push(U.count(coEl, 0, coins, 700, {fmt: v => '+' + U.fmt(v), done: () => ding(g)}));
       const r = g.getBoundingClientRect();
       C.counters.push(U.flyCoins({x: r.left + r.width / 2, y: r.top + r.height / 2}, chip, coins, {n: Math.min(12, Math.max(4, Math.round(coins / 10))), base: rec.coins.after - coins, done: () => { U.hold(0); }}));
@@ -78,6 +81,7 @@ LFUI.add('results', (() => {
     if (win) sc.at(fz, q => { if (!q) U.confetti(); });   // confetti as the freeze-frame lets go
     sc.at(rA + 1.7 + unl.length * 0.35, () => { C.done = true; });
     sc.start({noRobots: !!rec.abandoned});
+    boxes(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (cur === C) boxes(); });   // (again in the game's own letters, if they came late)
     el.addEventListener('pointerdown', e => { if (!e.target.closest('button')) skip(); });
     el.querySelector('[data-act="home"]').addEventListener('click', () => { H.unlock(); leave(() => H.goHome()); });
     try { el.querySelector('[data-act="home"]').focus({preventScroll: true}); } catch (err) {}

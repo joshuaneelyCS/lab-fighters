@@ -739,9 +739,11 @@ window.LFCine = (() => {
     };
     if (window.LFSpray && LFSpray.ready) LFSpray.ready.then(paintWord); else paintWord();
     let st = null, raf = 0, t = 0, last = 0, on = true, ready = false, phase = 'prep', iCue = 0, done = false, ground = null, SJ = null, curBg = d.start || 'stage', bgFrom = null, bgAt = -9, bgHow = 'cut', lastSt = 0, holdAt = 0;
-    const still = reduced();
+    const still = reduced(), washes = JSON.stringify([B.T.light, B.T.pulse]).includes('"wash"'); let drawn = true;
+    if (!washes) washEl.classList.add('off');
     document.body.appendChild(el); live++;
     if (!o.over) U.cover(el);          // (it hides everything from its first frame)
+    if (window.LFPresent && LFPresent.letters) LFPresent.letters(el);   // the name as a picture, painted before the film starts
     if (o.over) el.classList.add('cn-over');
     audioOn();
     // every keyed moment that fires once (ui, sfx, fx, bg), in order
@@ -813,11 +815,13 @@ window.LFCine = (() => {
         const op = String(vis); if (cv._op !== op) { cv.style.opacity = op; cv._op = op; }
       }
       const so = (e, k, v) => { if (e['_' + k] !== v) { e.style[k] = v; e['_' + k] = v; } };
-      so(flashEl, 'opacity', fl.toFixed(3)); so(dimEl, 'opacity', String(clamp(L.dim))); so(washEl, 'background', `rgba(${L.wash.slice(0, 3).map(v => Math.round(clamp(v) * 255)).join(',')},${clamp(L.wash[3] || 0).toFixed(3)})`);
-      so(stageEl, 'transform', sh.x || sh.y ? `translate(${(sh.x * 0.35).toFixed(1)}px,${(sh.y * 0.35).toFixed(1)}px)` : '');
+      so(flashEl, 'opacity', fl.toFixed(3)); so(dimEl, 'opacity', String(clamp(L.dim))); if (washes) so(washEl, 'background', `rgba(${L.wash.slice(0, 3).map(v => Math.round(clamp(v) * 255)).join(',')},${clamp(L.wash[3] || 0).toFixed(3)})`);
+      so(stageEl, 'transform', `translate3d(${(sh.x * 0.35).toFixed(1)}px,${(sh.y * 0.35).toFixed(1)}px,0px)`);   // (never taken away: gaining or losing a transform repaints the whole picture, just as the hit lands)
       // the particles and the props in the robot's hands
       const [w2, h2] = size(), pr = projector(Object.assign({}, cam, {fov: cam.fov}), w2, h2), cd = pr(J.chest);
-      gB.clearRect(0, 0, w2, h2); gF.clearRect(0, 0, w2, h2);
+      const busy = PT.L.length || (d.props || []).length;   // (left alone while there is nothing on them: a canvas drawn on, even with nothing, is sent to the screen again)
+      if (busy || drawn) { gB.clearRect(0, 0, w2, h2); gF.clearRect(0, 0, w2, h2); }
+      drawn = !!busy;
       if (!still) PT.draw(gB, gF, pr, w2, h2, cd ? cd[2] : 100);
       const sNow = B.story(t);
       for (const p of d.props || []) {

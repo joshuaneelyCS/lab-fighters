@@ -40,8 +40,7 @@
 .cchip.bucks svg{width:30px;height:24px}
 .crspin.coinfly{position:fixed;z-index:90;left:0;top:0;width:34px;margin:-16px 0 0 -17px;pointer-events:none;filter:drop-shadow(0 0 5px #7cd0ff) drop-shadow(0 2px 3px #0006)}
 
-/* ---------- credits: the Cosmic Credit (tools/blender/cosmic_credit.py). Its still icon (with a glint that sweeps over it)
-   is the i-coin symbol; its spin, --credit-spin, is --credit-n frames of half a turn in one row (tools/credit_embed.py).
+/* ---------- credits: the Cosmic Credit (tools/blender/cosmic_credit.py). Its still icon is the i-coin symbol; its spin, --credit-spin, is --credit-n frames of half a turn in one row (tools/credit_embed.py).
    .crspin spins on and on (--crs a half turn, --crd its delay); .crspin.rest spins once, then rests face on. ---------- */
 .crspin{position:relative;display:inline-block;overflow:hidden;aspect-ratio:var(--credit-ar);vertical-align:middle}
 .crspin::before{content:"";position:absolute;top:0;bottom:0;left:0;width:calc(var(--credit-n) * 100%);background:var(--credit-spin) 0 0/100% 100% no-repeat;animation:crSpin var(--crs,.6s) steps(var(--credit-n)) var(--crd,0s) infinite}
@@ -50,7 +49,18 @@
 @keyframes crRest{0%{transform:translateX(0)}28%{transform:translateX(-100%)}28.001%,100%{transform:translateX(0)}}
 .cchip.coin.bump svg{animation:crPing .5s ease-out}
 @keyframes crPing{30%{filter:drop-shadow(0 0 7px #8fdcff) brightness(1.35)}}
-@media (prefers-reduced-motion:reduce){.crspin::before{animation:none}.crfx{display:none}}
+/* the glint on the credit in the resource bar (U.crGlint): a light sweeps over it and a star twinkles on its corner every few
+   seconds. Both are layers of their own that only the compositor moves. They were once an animation inside the i-coin symbol,
+   and that painted every page with a credit icon on it again every frame: the Shop ran at 8 frames a second, the results at 14.
+   Never put an <animate> in an icon (tests/smooth.test.mjs). */
+.crg{position:absolute;left:-19px;top:50%;width:44px;aspect-ratio:228/206;margin-top:-19.9px;pointer-events:none}
+.crg>i{position:absolute;inset:0;overflow:hidden;clip-path:polygon(2.5% 50.4%,2.9% 48.2%,3.6% 46.4%,4.9% 43.6%,5.9% 41.6%,22.3% 9.3%,23.6% 7.1%,25.1% 5.6%,27.2% 4.7%,30.5% 4.3%,40.1% 3.8%,54.8% 3.1%,63.8% 2.7%,67.1% 2.6%,69.4% 3.3%,72.9% 5.3%,74.7% 6.4%,76.1% 7.6%,77.5% 9.6%,94.8% 42%,96.2% 44.6%,97% 46.5%,97.5% 48.4%,97.3% 51.2%,96.6% 53.3%,78.4% 89.4%,77.5% 91.2%,76.1% 93.2%,74.5% 94.5%,72.7% 95.3%,70.8% 95.6%,53.8% 96.5%,39.1% 97.2%,35.9% 97.3%,32.6% 97.4%,30.6% 96.8%,27.9% 95.2%,24.8% 93.2%,23.5% 91.9%,22.1% 89.6%,4.1% 56%,3% 53.7%,2.5% 51.7%)}
+.crg>i::before{content:"";position:absolute;left:0;top:-9.7%;width:36%;height:119.4%;background:linear-gradient(90deg,#fff0,#ffffffe6,#fff0);transform-origin:0 8.1%;transform:skewX(-22deg) translateX(-195%);animation:crGlint 4.2s linear infinite}
+.crg::after{content:"";position:absolute;left:50.8%;top:1.6%;width:34%;aspect-ratio:1;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-38.8 -38.8 77.6 77.6'%3E%3CradialGradient id='g'%3E%3Cstop stop-color='%23fff'/%3E%3Cstop offset='.25' stop-color='%23d8f3ff' stop-opacity='.8'/%3E%3Cstop offset='1' stop-color='%237cc8ff' stop-opacity='0'/%3E%3C/radialGradient%3E%3Ccircle r='29.1' fill='url(%23g)'/%3E%3Cpath d='M0-38.8Q0 0 38.8 0Q0 0 0 38.8Q0 0-38.8 0Q0 0 0-38.8Z' fill='%23fff'/%3E%3C/svg%3E") center/100% 100% no-repeat;transform:scale(0);animation:crStar 4.2s linear infinite}
+@keyframes crGlint{0%,62%{transform:skewX(-22deg) translateX(-195%)}80%,100%{transform:skewX(-22deg) translateX(347.6%)}}
+@keyframes crStar{0%,72%{transform:scale(0) rotate(0)}79%{transform:scale(1) rotate(27deg)}86%{transform:scale(.2) rotate(54deg)}90%,100%{transform:scale(0) rotate(70deg)}}
+#resbar:not(.on) .crg{display:none}
+@media (prefers-reduced-motion:reduce){.crspin::before{animation:none}.crg{display:none}}
 /* a backpack of credits: the picture for a small amount (U.crBag; the art is --credit-bag, from tools/credit_bag_embed.py).
    It takes the height its box gives it. */
 .crbag{position:relative;display:inline-block;height:100%;aspect-ratio:var(--credit-bag-ar);background:var(--credit-bag) center/contain no-repeat;vertical-align:middle}
