@@ -126,13 +126,13 @@ async function open(query = '', viewport = { width: 440, height: 876 }) {
     LF.step(2.5);
     const f0 = document.getElementById('cv0'), f3 = document.getElementById('cv3'), g = f0.getContext('2d'), P = LF.toScreen(60, H * 0.45), d = window.devicePixelRatio || 1;   // a plain tile, off the middle line and clear of the cards
     const px = Array.from(g.getImageData(Math.round(P.x * d), Math.round(P.y * d), 1, 1).data), i = LFArena3D.info();
-    const S = LF.toScreen(12, H * 0.06), splash = Array.from(g.getImageData(Math.round(S.x * d), Math.round(S.y * d), 1, 1).data);   // the painted arena's green splash, in the far left corner
-    return { more: i.programs - p0, floorPic: i.floorPic, under: !!(f0 && f3 && f0.compareDocumentPosition(f3) & Node.DOCUMENT_POSITION_FOLLOWING), size: [f0.width, f0.height, f3.width, f3.height], px, splash, pic: LF.arenaPic, live: i.live };
+    const S = LF.toScreen(12, H * 0.06), corner = Array.from(g.getImageData(Math.round(S.x * d), Math.round(S.y * d), 1, 1).data);   // a tile in the far left corner
+    return { more: i.programs - p0, floorPic: i.floorPic, under: !!(f0 && f3 && f0.compareDocumentPosition(f3) & Node.DOCUMENT_POSITION_FOLLOWING), size: [f0.width, f0.height, f3.width, f3.height], px, corner, pic: LF.arenaPic, painted: LFArena3D.room.info().painted, id: LF.arenaKit().cfg.floor, live: i.live };
   });
   check('a match with every card in it builds no new shaders, bar the odd shadow one (none of them is built mid-match)', r.more <= 1, r);
   check('the floor is drawn on its own 2D canvas under the 3D one, the same size, and the 3D floor has no picture to upload', r.under && !r.floorPic && r.size[0] === r.size[2] && r.size[1] === r.size[3], r);
   check('...and it shows the board: a light tile, as the floor is drawn', r.px[3] === 255 && r.px[0] > 170 && r.px[1] > 170 && r.px[2] > 170, r.px);
-  check('the floor is the owner\'s painted arena: its green splash is in the far left corner', r.pic && r.splash[1] > r.splash[0] + 25 && r.splash[1] > r.splash[2] + 25, { pic: r.pic, splash: r.splash });
+  check('the floor is the owner\'s lab tile picture, plain grey to its corners (no splats on it)', r.pic && r.id === 'lab-tile' && r.painted && r.painted[1] === r.painted[0] * 2 && Math.max(...r.corner.slice(0, 3)) - Math.min(...r.corner.slice(0, 3)) < 25 && r.corner[0] > 60, { pic: r.pic, id: r.id, painted: r.painted, corner: r.corner });
   const fp = await E(() => {       // the room and its bare floor: one picture, made once for the camera; each frame lays it, then what lies on the floor
     const g = document.getElementById('cv0').getContext('2d'), d0 = g.drawImage, seen = [];
     g.drawImage = function (...a) { seen[seen.length - 1].push(a[0]); return d0.apply(this, a); };

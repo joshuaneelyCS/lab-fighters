@@ -253,7 +253,7 @@ Anything that would get in the way of the game is refused: a prop on the playfie
 {
   "format": "lf-arena", "v": 1,
   "id": "josh-lab", "name": "Josh's Lab", "theme": "lab",
-  "floor": "hex-epoxy",                 // lab-tile | tread-steel | hex-epoxy
+  "floor": "concrete-pad",              // lab-tile | concrete-pad, or any painted floor (section 20)
   "markings": "lab-hazard",             // lab-hazard | clean | neon-lines
   "deck": "lab-deck",                   // lab-deck | dark-deck
   "curb": "steel-curb",                 // steel-curb | black-steel
@@ -439,7 +439,8 @@ node tools/arena-kit/pack.mjs
 
 - `import.mjs` fits it to 1:2 (it says if anything had to be cut off), shrinks it, and works out its average colour and the inventory's small picture. `--rarity` is common, rare, epic or legendary; `--desc` is at most six words.
 - `pack.mjs` writes `js/arena-floors.js` (the list, loaded at the start), `js/arena-floors/<id>.js` (each picture, loaded when that floor is put on) and the list's version in `index.html`. Commit them all with `arena-assets/floors/`.
-- To take one away, delete its two files from `arena-assets/floors/` and pack again. A lab that used it goes back to its theme's floor.
+- The game's own two floors, Lab Tile (`lab-tile`, the one every lab starts with) and Concrete (`concrete-pad`), are made the same way. Import a new picture with the same id to repaint one; don't take those two away.
+- To take another one away, delete its two files from `arena-assets/floors/` and pack again. A lab that used it goes back to its theme's floor.
 - In a live duel the other phone is told the floor's id and loads it from its own copy of the game.
 
 **Prompt template**

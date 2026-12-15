@@ -30,8 +30,8 @@ check('the editor opens on the home arena (the classic lab), built with no probl
 check('...its board as long as a battle\'s on the reference phone', Math.abs(r0.H - 827.35) < 0.2, r0.H);
 check('...within the draw budget', r0.st.calls <= 48, r0.st);
 
-const sw = await E(() => LFEditor.change(c => { c.floor = 'tread-steel'; c.lighting.preset = 'night-shift'; c.railing.style = 'bar-rail'; }).then(() => ({ id: LFEditor.room.spec.floor.id, light: LFEditor.room.spec.lighting.id, rail: LFEditor.room.spec.railing.id, e: LFEditor.validation.errors })));
-check('floor, lighting and railing swap', sw.id === 'tread-steel' && sw.light === 'night-shift' && sw.rail === 'bar-rail' && !sw.e.length, sw);
+const sw = await E(() => LFEditor.change(c => { c.floor = 'concrete-pad'; c.lighting.preset = 'night-shift'; c.railing.style = 'bar-rail'; }).then(() => ({ id: LFEditor.room.spec.floor.id, light: LFEditor.room.spec.lighting.id, rail: LFEditor.room.spec.railing.id, e: LFEditor.validation.errors })));
+check('floor, lighting and railing swap', sw.id === 'concrete-pad' && sw.light === 'night-shift' && sw.rail === 'bar-rail' && !sw.e.length, sw);
 
 const add = await E(() => LFEditor.addItem('prop', 'beacon-pole').then(it => ({ it, sel: LFEditor.S.sel, made: LFEditor.room.made.filter(m => m.kind === 'prop').length })));
 check('a prop is added on a free slot and selected', add.it.slot && add.sel && add.sel.id === add.it.id && add.made === 6, add);

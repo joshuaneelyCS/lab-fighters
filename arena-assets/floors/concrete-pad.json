@@ -1,0 +1,20 @@
+{
+  "format": "lf-arena-asset",
+  "id": "concrete-pad",
+  "kind": "floor",
+  "name": "Concrete",
+  "desc": "Poured concrete.",
+  "rarity": "common",
+  "file": "concrete-pad.webp",
+  "stats": {
+    "textures": [
+      [
+        888,
+        1776
+      ]
+    ],
+    "bytes": 230162
+  },
+  "col": "#4c4f60",
+  "thumb": "data:image/webp;base64,UklGRkoDAABXRUJQVlA4ID4DAABwHACdASqgAKAAPpVGnUylp6+rIlSagfASiWls9jA7gew75w/Gzb+q5bV2BQEBLoN7GkoTzxzWo/NTjwCXQg6JPzUNcfwtDWaQVAeSF0h3Ip1BArmpM6C6NOKgYv0LIQj9Tu/YD+x0S0wBINJMtbAC+94TwqFLnTEgX09nVgXxnIlyeOTMVFujNvNo4AMmCivtPfdeRKGmix060r2n6kv9MtigZXs6JIRsJWZE9z9YLvAWKXbDFan/oBniYutvQuXPK9xraHhZdDpZRREvYYEShQhfHhOUSQZbwFxlEOvjkFoAGvyqQIfAhYwViAD+717xqcP2qKKNbXayr/s0WZIeCEAuvDyv9IRqxNPZNdY4Rh3NEsbepmzVQ1zpQb2jEs6A7ynO3rxRmrNIoa8yORc88SXDuaH+K4MWhHZUveCycK0mJdJywy7WMhKnBUMkrLkXEfUvpGkDjDWmEEPiSbbSasHr/13yhkf8TeY6xkZtlSxIrROIMNluvHynnl3rm0eNVQXUKwgZ80PTHzNdzJ6SkNTv0XmKzjc+7nUUvqPMT7ky5tklQu0C7rXLoteOD76/0EHYTLYzsdx+ltnmVa5CTJwYIer1v/FiQp5fwTcGL9+RWJB1/EDXFRBTVWMSkYbc9vYkQz37NMexYSrGcgkgUGUq9fhqnGUeu+RPerDt+M6v3Ve4Ime2TbCRcGiHtqVhmAD9sZ6s6aEMzaSbgzBKLK6aYmzhsIJqAiEK85htxIW3B0i0BQEHw9BYU2lb38h7x+cujNNgsb4r9Uzu7g7AXVast75O9e9hzz4fMvgvUCPSWIblytr5fTYam1Dq3rnqm48UcTAx97X2Hur0DywyeuoLCUH1HZZaCx50XVD9UG6xD2GbCTJY1KP1+jk2kpJHVZdO7otVDeRWDQa8yNivSITJK38JE1RRMEEnDAqqPHBXnOl3ahDRdwisbONWfjQhsv8h6v1soXgCbR9l78dd87UIIXCTBF3NcnZ7w5slUFKR9CytpROHwsqbPmNJ+L5kBCd0HQ2dkbVdEeCKNRVR4iXuXQKFJwCU/bX1/Go3ltNNA1BWQXiqF4RR0xAhnUWdRoXXNlhQDiwQchAAAA=="
+}

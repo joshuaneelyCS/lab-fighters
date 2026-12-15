@@ -45,9 +45,8 @@
         break;
       }
       case 'floor': {                  // a painted floor is the whole design: it goes on without lines (they can be put on after it)
-        const F = K().CATALOG.floors, was = F[cfg.floor], now = F[ref]; cfg.floor = ref;
-        if (now && now.layout) cfg.markings = 'none';
-        else if (was && was.layout && cfg.markings === 'none') cfg.markings = K().validate(K().preset(cfg.theme || 'lab')).config.markings;
+        const F = K().CATALOG.floors[ref]; cfg.floor = ref;
+        if (F && F.layout) cfg.markings = 'none';
         break;
       }
       default: cfg[part] = ref;

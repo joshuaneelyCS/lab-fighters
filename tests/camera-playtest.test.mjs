@@ -266,6 +266,9 @@ if (want(5)) {
 // ---------- 6. what's drawn is where the board says it is ----------
 if (want(6)) {
   const t = await playtest();
+  // (with the hazard stripes and drains on: marks at known spots on the floor, which is plain without them)
+  await t.page.waitForFunction(() => LF.arenaKit().built && !LF.arenaKit().busy, null, { timeout: 60000 });
+  await E(t.page, () => LF.arenaSet(Object.assign(LFArenaKit.preset('lab'), { markings: 'lab-hazard' })).then(() => true));
   await E(t.page, () => { LF.manual(true); LFUI.playtest.pick('ric'); LFUI.playtest.act(); LF.step(1.4, 60); });
   for (const cam of ['top', 'tilt']) {
     await E(t.page, c => { document.querySelector(`#ptCam [data-cam="${c}"]`).click(); LF.step(0, 60); }, cam);
@@ -284,13 +287,13 @@ if (want(6)) {
       check('tilted: above the far end, the painted arena\'s far wall shows (its steel and glass, not the floor\'s light tiles)', face.dark < 160 && face.b > face.r && !(face.r > 240 && face.g > 240), { face, top: far });
     }
   }
-  // the tilt lays the painted floor where the camera puts the board: its two drains (at 18% across, 27% down and 83%, 75%) are drawn at those spots
+  // the tilt lays the painted floor where the camera puts the board: its two drains (at 17% across, 22% down and 83%, 78%: LFArenaKit's lab-hazard) are drawn at those spots
   const drains = await E(t.page, () => {
     const c = document.getElementById('cv'), k = c.width / c.getBoundingClientRect().width, H = LF.H, cam = LF.cam;
     const min = (x, y) => { const p = cam.project(x, y), d = LF.pixels(Math.round(p.x * k) - 3, Math.round(p.y * k) - 3, 7, 7); let m = 255; for (let i = 0; i < d.length; i += 4) m = Math.min(m, (d[i] + d[i + 1] + d[i + 2]) / 3); return Math.round(m); };
-    return { far: min(71, H * 0.266), farOff: min(71 + 26, H * 0.266), near: min(331, H * 0.747), nearOff: min(331 - 26, H * 0.747) };
+    return { far: min(68, H * 0.22), farOff: min(68 + 26, H * 0.22), near: min(332, H * 0.78), nearOff: min(332 - 26, H * 0.78) };
   });
-  check('tilted: the painted floor lies where the camera puts the board: each drain is drawn at its spot, and plain floor beside it', drains.far < 110 && drains.near < 110 && drains.farOff > 125 && drains.nearOff > 125, drains);
+  check('tilted: the painted floor lies where the camera puts the board: each drain is drawn at its spot, and plain floor beside it', drains.far < drains.farOff - 40 && drains.near < drains.nearOff - 40, drains);
   await E(t.page, () => { LFUI.playtest.pick('crawl'); LF.step(1.5, 60); });
   for (const cam of ['tilt', 'top']) {
     await E(t.page, c => { document.querySelector(`#ptCam [data-cam="${c}"]`).click(); LF.step(0, 60); }, cam);

@@ -51,11 +51,6 @@
   // what players read when they tap an item, and its rarity
   const DRESS = {
     'floor:lab-tile': ['Classic lab tiles.', 'common'],
-    'floor:tread-steel': ['Diamond-plate steel.', 'rare'],
-    'floor:hex-epoxy': ['Seamless hex epoxy.', 'epic'],
-    'floor:sand-tile': ['Warm sandstone tiles.', 'rare'],
-    'floor:frost-tread': ['Ice-blue tread plate.', 'epic'],
-    'floor:marble': ['Polished white marble.', 'legendary'],
     'floor:concrete-pad': ['Poured concrete.', 'common'],
     'markings:lab-hazard': ['Hazard stripes, dashed middle.', 'common'],
     'markings:none': ['Just the floor.', 'common'],
@@ -110,7 +105,7 @@
     if (ALL) return;
     ALL = []; BY = new Map();
     const kit = K(), C = kit.CATALOG, starter = kit.validate(kit.preset('lab')).config;
-    const isStarter = (part, ref) => part === 'accent' ? ref === 'auto' : part === 'railing' ? ref === 'none' || ref === starter.railing.style : part === 'markings' ? ref === 'none' || ref === starter.markings
+    const isStarter = (part, ref) => part === 'accent' ? ref === 'auto' : part === 'railing' ? ref === 'none' || ref === starter.railing.style : part === 'markings' ? ref === 'none' || ref === 'lab-hazard'
       : part === 'lighting' ? ref === starter.lighting.preset : part === 'dj' || part === 'speakers' ? ref === starter.top[part]
       : part === 'setting' ? ref === 'underground' : starter[part] === ref;
     const add = (part, ref, o) => {

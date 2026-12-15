@@ -27,7 +27,7 @@ const allErrors = [];
 const shot = async (P, name) => { if (SHOTS) await P.page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 
 // Alice's home arena: another theme, another floor and lighting, a prop moved and one added, a decal
-const ALICE = { format: 'lf-arena', v: 1, id: 'alice-lab', name: 'Alice lab', theme: 'night-shift', floor: 'hex-epoxy', lighting: { preset: 'toxic-alert' },
+const ALICE = { format: 'lf-arena', v: 1, id: 'alice-lab', name: 'Alice lab', theme: 'night-shift', floor: 'concrete-pad', lighting: { preset: 'toxic-alert' },
   props: [{ asset: 'lab-console', slot: 'bench-c', id: 'console' }, { asset: 'chem-drum', slot: 'corner-fl', id: 'drum' }, { asset: 'beacon-pole', slot: 'corner-fr' }, { asset: 'meshy-lab-kit', slot: 'bench-r' }],
   decals: [{ decal: 'radiation', at: [60, 80], size: 70 }], banners: [{ banner: 'neon-lab', slot: 'wall-c' }] };
 
@@ -84,7 +84,7 @@ try {
   check('Alice (searched first) hosts, Bob is the guest', a1.role === 'host' && b1.role === 'guest', [a1.role, b1.role]);
   check('the host duels in her own arena, not the club', a1.duel && a1.on && !a1.club && a1.room === 'lab' && a1.at === 'home', { duel: a1.duel, on: a1.on, club: a1.club, at: a1.at, err: a1.err });
   check('the guest duels in the host\'s arena too (built for the duel)', b1.duel && b1.on && !b1.club && b1.room === 'lab' && b1.at === 'away' && b1.built, { duel: b1.duel, on: b1.on, club: b1.club, at: b1.at, err: b1.err, away: b1.away, busy: b1.busy, a3: b1.a3 && b1.a3.on, assets: b1.assets });
-  check('...the same arena on both phones: her theme, floor, lighting, props, decals and banner', bare(a1.cfg) === bare(b1.cfg) && b1.cfg && b1.cfg.floor === 'hex-epoxy' && b1.cfg.lighting.preset === 'toxic-alert' && b1.props === a1.props && a1.props === 4,
+  check('...the same arena on both phones: her theme, floor, lighting, props, decals and banner', bare(a1.cfg) === bare(b1.cfg) && b1.cfg && b1.cfg.floor === 'concrete-pad' && b1.cfg.lighting.preset === 'toxic-alert' && b1.props === a1.props && a1.props === 4,
     bare(a1.cfg) === bare(b1.cfg) ? { props: [a1.props, b1.props] } : { a: bare(a1.cfg), b: bare(b1.cfg) });
   check('the guest said it has it, and the host took it out of her presence again', b1.arIn && b1.arIn === (a1.arOut && a1.arOut.k) && a1.arOut.on === false && a1.sent === false, { arIn: b1.arIn, arOut: a1.arOut, sent: a1.sent });
   check('the guest\'s own setting is untouched (no lab of his own, none saved)', b1.chosen === false && b1.home === null, { want: b1.want, enabled: b1.enabled, home: b1.home });

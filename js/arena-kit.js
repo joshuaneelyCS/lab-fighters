@@ -64,28 +64,20 @@
   // Every part is data: room.mjs knows how to build each kind (tex.gen: how its picture is drawn; a railing's style...), so a new
   // floor, railing colour or lighting mood is a new entry here, not new rendering code. Colours are sRGB hex. A part's theme
   // only says where it came from: any part goes with any other.
-  // A floor's picture repeats every `rep` board units, lined up with the playfield's middle line (seams fall on it).
+  // The floors are pictures (addFloors, below). These two are here as well so that there is always a floor to fall back on: the plain
+  // patterns under them show only if js/arena-floors.js isn't there. A pattern repeats every `rep` board units, lined up with the
+  // playfield's middle line (seams fall on it).
   const FLOORS = {
     'lab-tile': {name: 'Lab Tile', theme: 'lab', rough: 0.66, metal: 0.04,
       tex: {gen: 'tiles', rep: 100, base: '#c5c2cd', tint: '#bcb8c5', joint: '#d3cfd9', seam: '#76717f', bolt: '#847f8d', grain: 0.05}},
-    'tread-steel': {name: 'Tread Steel', theme: 'night-shift', rough: 0.42, metal: 0.55,
-      tex: {gen: 'tread', rep: 100, base: '#a3acb7', tint: '#8f99a6', joint: '#6f7884', seam: '#5b636e', bolt: '#c9d0d8', grain: 0.06}},
-    'hex-epoxy': {name: 'Hex Epoxy', theme: 'toxic', rough: 0.3, metal: 0.02,
-      tex: {gen: 'hex', rep: 100, base: '#dfe8e6', tint: '#cfdcd9', joint: '#9fb6b2', seam: '#7f9894', bolt: '#7f9894', grain: 0.04}},
-    // (the playfield's floor stays light whatever its theme: the ink, the marks and the cards are drawn on it)
-    'sand-tile': {name: 'Sandstone Tile', theme: null, rough: 0.72, metal: 0.02,
-      tex: {gen: 'tiles', rep: 100, base: '#d9ceb9', tint: '#cfc3ac', joint: '#e4dbca', seam: '#8a7e69', bolt: '#8f836e', grain: 0.06}},
-    'frost-tread': {name: 'Frost Tread', theme: null, rough: 0.36, metal: 0.5,
-      tex: {gen: 'tread', rep: 100, base: '#bcd4e3', tint: '#a9c4d6', joint: '#7f9db1', seam: '#5f7c91', bolt: '#e3eff7', grain: 0.05}},
-    'marble': {name: 'Marble', theme: 'mansion', rough: 0.22, metal: 0.02, env: 0.6,
-      tex: {gen: 'marble', rep: 100, base: '#ece8e2', tint: '#e2ddd5', joint: '#d2ccc2', seam: '#a59d90', vein: '#9c948a', grain: 0.02}},
     'concrete-pad': {name: 'Concrete', theme: 'rooftop', rough: 0.8, metal: 0.02,
       tex: {gen: 'concrete', rep: 100, base: '#d3d0c9', tint: '#c9c6bf', joint: '#aeaba4', seam: '#98958e', grain: 0.07}}
   };
   // A painted floor is one picture of the whole playfield (its far end at the top), not a pattern that repeats: the entry has a
   // layout, {id, src (the script that holds the picture, fetched when the floor is put on) or img (the picture itself)}. Its tex is
   // only what shows if the picture can't be had. The picture is the whole design, so the kit's own decals stay off it and it goes
-  // on without lines (js/core/mylab.js; they can be put back). They are added from js/arena-floors.js (tools/arena-kit/pack.mjs).
+  // on without lines (js/core/mylab.js; they can be put back). They are added from js/arena-floors.js (tools/arena-kit/pack.mjs); one
+  // with the id of a floor above takes its place.
   const LAYOUT = {ratio: 2, w: 1024, h: 2048, stretch: 0.08};   // how long it is for its width, in pixels; how far it may be stretched to fit a board
   // How a picture `ratio` long for its width covers a space `want` long for its width: stretched a little (up to LAYOUT.stretch,
   // too little to see), and what that leaves over is cut off evenly at both ends or both sides. {u, v: the part of it that shows
@@ -99,9 +91,9 @@
   // list: [{id, name, desc, rarity, col (its average colour), thumb (a small picture), v (a key for its contents), rough, metal, img}]
   function addFloors(list) {
     for (const m of Array.isArray(list) ? list : []) {
-      if (!m || slug(m.id) !== m.id || !m.id || FLOORS[m.id] && !FLOORS[m.id].layout) { if (G.console) G.console.warn('[arena] floor left out (its id is missing, not plain, or taken):', m && m.id); continue; }
-      const col = isHex(m.col) ? m.col : '#c5c2cd';
-      FLOORS[m.id] = {name: m.name || m.id, theme: null, rough: num(m.rough, 0.62), metal: num(m.metal, 0.02), desc: m.desc || 'A painted floor.', rarity: m.rarity || 'rare', thumb: m.thumb || null,
+      if (!m || slug(m.id) !== m.id || !m.id) { if (G.console) G.console.warn('[arena] floor left out (its id is missing or not plain):', m && m.id); continue; }
+      const col = isHex(m.col) ? m.col : '#c5c2cd', was = FLOORS[m.id];
+      FLOORS[m.id] = {name: m.name || m.id, theme: was ? was.theme : null, rough: num(m.rough, 0.62), metal: num(m.metal, 0.02), desc: m.desc || 'A painted floor.', rarity: m.rarity || 'rare', thumb: m.thumb || null,
         tex: {gen: 'concrete', rep: 100, base: col, tint: col, joint: col, seam: col, grain: 0.03},
         layout: m.img ? {id: m.id, img: m.img} : {id: m.id, src: HERE + 'arena-floors/' + m.id + '.js?v=' + (m.v || 1)}};
     }
@@ -260,19 +252,19 @@
 
   // themes: preset configs. Leaving a part out of a config takes its theme's.
   const THEMES = {
-    lab: {name: 'Classic Lab', floor: 'lab-tile', markings: 'lab-hazard', deck: 'lab-deck', curb: 'steel-curb', railing: {style: 'glass-rail'},
+    lab: {name: 'Classic Lab', floor: 'lab-tile', markings: 'none', deck: 'lab-deck', curb: 'steel-curb', railing: {style: 'glass-rail'},
       walls: 'lab-panels', lighting: {preset: 'lab-day'}, platform: 'lab-steel', top: {dj: 'black', speakers: 'black'}, audio: {music: null, ambience: 'lab-hum'},
       props: [{asset: 'bottle-rack', slot: 'bench-l'}, {asset: 'lab-console', slot: 'bench-c'}, {asset: 'chem-drum', slot: 'corner-fl'}, {asset: 'gas-cylinders', slot: 'side-r1'}, {asset: 'meshy-lab-kit', slot: 'bench-r'}],
       decals: [{decal: 'splat-green', on: 'floor', at: [26, 40], from: 'far', size: 70, rot: 20}, {decal: 'crown-purple', on: 'floor', at: [372, 46], from: 'far', size: 64, rot: -8},
         {decal: 'slashes-purple', on: 'floor', at: [34, -58], from: 'near', size: 66, rot: 0}, {decal: 'splat-green', on: 'floor', at: [372, -52], from: 'near', size: 76, rot: 140}],
       banners: [{banner: 'bad-chem-logo', slot: 'wall-c'}]},
-    'night-shift': {name: 'Night Shift', floor: 'tread-steel', markings: 'neon-lines', deck: 'dark-deck', curb: 'black-steel', railing: {style: 'bar-rail'},
+    'night-shift': {name: 'Night Shift', floor: 'concrete-pad', markings: 'neon-lines', deck: 'dark-deck', curb: 'black-steel', railing: {style: 'bar-rail'},
       walls: 'dark-panels', lighting: {preset: 'night-shift'}, platform: 'night-chrome', top: {dj: 'black', speakers: 'black'}, audio: {music: null, ambience: 'night-vent'},
       props: [{asset: 'lab-console', slot: 'bench-c'}, {asset: 'meshy-lab-kit', slot: 'bench-l'}, {asset: 'chem-drum', slot: 'corner-fr'}, {asset: 'beacon-pole', slot: 'corner-fl'},
         {asset: 'gas-cylinders', slot: 'side-l1'}, {asset: 'beacon-pole', slot: 'side-r2'}],
       decals: [{decal: 'arrow-orange', on: 'floor', at: [40, 60], from: 'far', size: 56, rot: 180}, {decal: 'splat-cyan', on: 'floor', at: [360, -60], from: 'near', size: 70, rot: 40}],
       banners: [{banner: 'neon-lab', slot: 'wall-c'}, {banner: 'no-acid', slot: 'rail-fc'}]},
-    toxic: {name: 'Toxic Lab', floor: 'hex-epoxy', markings: 'toxic-lines', deck: 'toxic-deck', curb: 'hazard-curb', railing: {style: 'neon-glass'},
+    toxic: {name: 'Toxic Lab', floor: 'concrete-pad', markings: 'toxic-lines', deck: 'toxic-deck', curb: 'hazard-curb', railing: {style: 'neon-glass'},
       walls: 'toxic-panels', lighting: {preset: 'toxic-alert'}, platform: 'toxic-dais', top: {dj: 'black', speakers: 'black'}, audio: {music: null, ambience: 'night-vent'},
       props: [{asset: 'chem-drum', slot: 'corner-fl'}, {asset: 'chem-drum', slot: 'corner-fr'}, {asset: 'bottle-rack', slot: 'bench-c'}, {asset: 'gas-cylinders', slot: 'side-l1'}, {asset: 'beacon-pole', slot: 'side-r2'}],
       decals: [{decal: 'radiation', on: 'floor', at: [42, 52], from: 'far', size: 58, rot: 0}, {decal: 'splat-green', on: 'floor', at: [360, -58], from: 'near', size: 72, rot: 60}],
@@ -525,7 +517,6 @@
     }
     if (m.kind === 'floor') {           // a whole playfield's picture: long and narrow, and light enough to download with the game
       const t = m.stats && m.stats.textures && m.stats.textures[0], b = m.stats && m.stats.bytes;
-      if (FLOORS[m.id] && !FLOORS[m.id].layout) errors.push(`id: "${m.id}" is one of the game's own floors`);
       if (t && Math.abs(t[1] / t[0] / LAYOUT.ratio - 1) > 0.01) errors.push(`stats.textures: ${t[0]}x${t[1]}: a floor is ${LAYOUT.ratio} times as long as it is wide`);
       if (t && (t[0] > LAYOUT.w || t[1] > LAYOUT.h)) errors.push(`stats.textures: ${t[0]}x${t[1]} is over ${LAYOUT.w}x${LAYOUT.h} (more than a battle shows)`);
       if (t && t[0] < 700) warnings.push(`stats.textures: only ${t[0]}x${t[1]}: it will look soft (${LAYOUT.w}x${LAYOUT.h} is sharp)`);
