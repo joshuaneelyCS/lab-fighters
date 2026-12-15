@@ -95,7 +95,7 @@
 /* the name: Drip (the game's lettering), a drop in the card's own colour, tilted; sized so
    a long name still fits (--n: its length) */
 .px .px-name{display:block;max-width:100%;font:400 clamp(30px,calc(min(88vw,430px) / (var(--n) * .58 + .5)),58px)/1.05 var(--spray);letter-spacing:.01em;white-space:nowrap;color:#fff;
-  -webkit-text-stroke:.13em var(--ink);paint-order:stroke fill;text-shadow:0 .055em 0 var(--c-base,#6a35e6),0 .1em 0 var(--c-base,#6a35e6),0 .14em 0 var(--ink),0 0 .6em color-mix(in srgb,var(--c-glow,#b58cff) 50%,transparent);
+  -webkit-text-stroke:.13em var(--ink);paint-order:stroke fill;text-shadow:0 .055em 0 var(--c-base,#6a35e6),0 .1em 0 var(--c-base,#6a35e6),0 .14em 0 var(--ink);   /* no glow: the box below cuts it off square, a tinted panel behind the name */
   transform:rotate(-5deg) skewX(-8deg);transform-origin:left bottom}
 .px .px-name>span{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;padding:.08em .16em .16em .06em;vertical-align:bottom}
 .px .who.bot .px-name{transform-origin:right bottom}

@@ -28,7 +28,7 @@
   display:grid;justify-items:start;gap:0;text-align:left;pointer-events:none}
 .cine .px-name{display:block;max-width:100%;font:400 clamp(34px,calc(min(90vw,440px) / (var(--n) * .58 + .5)),66px)/1.05 var(--spray);letter-spacing:.01em;white-space:nowrap;color:#fff;
   -webkit-text-stroke:.13em var(--ink);paint-order:stroke fill;
-  text-shadow:0 .055em 0 var(--c-base,#6a35e6),0 .1em 0 var(--c-base,#6a35e6),0 .14em 0 var(--ink),0 0 .6em color-mix(in srgb,var(--c-hi,#b58cff) 50%,transparent);
+  text-shadow:0 .055em 0 var(--c-base,#6a35e6),0 .1em 0 var(--c-base,#6a35e6),0 .14em 0 var(--ink);   /* no glow: the box below cuts it off square, a tinted panel behind the name */
   transform:rotate(-6deg) skewX(-9deg);transform-origin:left bottom;opacity:0}
 .cine .px-name>span{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;padding:.08em .16em .16em .06em;vertical-align:bottom}
 .cine .cn-word{display:block;min-height:1em;margin:0 0 -.12em .3em;font:400 clamp(30px,10vw,46px)/1 var(--spray);color:var(--c-hi,#ffd23a);

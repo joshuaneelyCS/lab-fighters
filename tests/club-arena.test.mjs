@@ -23,7 +23,7 @@ const ALL = { spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1, laser: 1, mirror:
 
 const browser = await chromium.launch({ executablePath: EXE, headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
 async function open(o = {}) {
-  const context = await browser.newContext({ viewport: { width: 440, height: 956 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  const context = await browser.newContext({ viewport: o.viewport || { width: 440, height: 956 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
   const page = await context.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -152,6 +152,23 @@ const room = E => E(() => ({ room: LF.room, club: document.body.classList.contai
   await E(() => LF.prog.practice());
   await until(page, () => LF.room === 'lab' && LF.arena3d().info.club === null, 10000);
   check('back in the lab the stage lights are off', await E(() => LF.arena3d().info.club === null));
+  check('no errors', errors.length === 0, errors.slice(0, 3));
+  await context.close();
+}
+
+// ---- 5. the picture reaches every edge of the screen (the top corners of a tall phone and the top of a short one were bare: pale bands) ----
+for (const [query, want] of [['?frame=0', 'club'], ['?frame=0&arena=painted', 'lab']]) for (const [w, h] of [[440, 956], [402, 874], [375, 667], [834, 1194]]) {
+  const { context, page, E, errors } = await open({ query, viewport: { width: w, height: h } });
+  if (want === 'club') await ranked(E); else await E(() => LF.prog.practice());
+  await page.waitForFunction(r => LF.room === r && LF.arenaPic, want, { timeout: 8000 }).catch(() => null);
+  await sleep(500);
+  const r = await E(() => {
+    const c = document.getElementById('cv'), g = c.getContext('2d'), W = c.width, H = c.height, bare = {top: 0, left: 0, right: 0, bottom: 0};
+    const count = (k, x, y, w, h) => { const d = g.getImageData(x, y, w, h).data; for (let i = 0; i < d.length; i += 4) if (d[i + 3] < 250 || (Math.abs(d[i] - 221) < 3 && Math.abs(d[i + 1] - 226) < 3 && Math.abs(d[i + 2] - 231) < 3)) bare[k]++; };
+    count('top', 0, 1, W, 1); count('bottom', 0, H - 2, W, 1); count('left', 1, 0, 1, H); count('right', W - 2, 0, 1, H);
+    return { bare, W, H };
+  });
+  check(`the ${want}'s picture fills the screen to every edge at ${w}×${h}`, want === 'club' ? Object.values(r.bare).every(n => n === 0) : r.bare.top < r.W / 4 && r.bare.bottom < r.W / 4, r);
   check('no errors', errors.length === 0, errors.slice(0, 3));
   await context.close();
 }

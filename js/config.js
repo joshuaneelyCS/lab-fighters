@@ -231,7 +231,7 @@ window.LF_CONFIG = (() => {
     ],
     // your own lab (the Customize Lab screen: js/ui/customize.js, js/core/mylab.js, js/core/cosmetics.js). devUnlockAll: every
     // item is yours to try (nothing is sold or won yet; turn it off once items are handed out). inBattle: saving your lab makes it
-    // the room your matches are fought in (the modular arena: the painted rooms stay for everyone who hasn't)
+    // the room your matches are fought in, your duels too (everyone who hasn't is in the classic lab, and duels in the club)
     lab: {devUnlockAll: true, inBattle: true},
     // developer tools: off unless the URL says ?dev=1 (remembered until ?dev=0), or the page is served from this computer
     dev: {param: 'dev', hosts: ['localhost', '127.0.0.1'], key: 'labfighters.dev'}

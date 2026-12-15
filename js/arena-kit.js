@@ -550,13 +550,14 @@
   function save(cfg) { const v = validate(cfg); if (!v.config) return v; const L = library().filter(c => c.id !== v.config.id); L.unshift(v.config); write(KEYS.lib, L.slice(0, 40)); return v; }
   function remove(id) { write(KEYS.lib, library().filter(c => c.id !== id)); }
   function duplicate(cfg, name) { const c = clone(cfg); c.name = name || (cfg.name + ' copy'); c.id = slug(c.name); return c; }
-  // whether battles use the modular arena: off until it has been checked on the phone (the painted rooms stay the default).
-  // ?arena=modular / ?arena=painted in the address turns it on or off for this page; the DEV sheet keeps the choice.
-  function enabled() {
-    try { const q = (G.location && G.location.search || '').match(/[?&]arena=(\w+)/); if (q) return q[1] === 'modular' || q[1] === 'on'; } catch (e) {}
-    return read(KEYS.on, false) === true;
-  }
-  const setEnabled = on => write(KEYS.on, on ? true : null);
+  // whether battles use the modular arena: on for everyone (since 2026-12-14); the painted rooms are what shows until it is
+  // built, or if it can't be. ?arena=modular / ?arena=painted in the address turns it on or off for this page; the DEV sheet
+  // keeps the choice.
+  const asked = () => { try { const q = (G.location && G.location.search || '').match(/[?&]arena=(\w+)/); return q ? q[1] === 'modular' || q[1] === 'on' : null; } catch (e) { return null; } };
+  function enabled() { const q = asked(); return q != null ? q : read(KEYS.on, true) !== false; }
+  // whether this lab is one the player made theirs (saved in My Lab, or picked in DEV): only then do their duels leave the club for it
+  function chosen() { const q = asked(); return q != null ? q : read(KEYS.on, null) === true; }
+  const setEnabled = on => write(KEYS.on, !!on);
   const quality = () => { const q = read(KEYS.quality, 'medium'); return QUALITY[q] ? q : 'medium'; };
   const setQuality = q => write(KEYS.quality, QUALITY[q] ? q : null);
 
@@ -605,6 +606,6 @@
 
   const API = {FORMAT, VERSION, ASSET_FORMAT, WORLD, BUDGET, QUALITY, CATALOG, THEMES, SLOTS, KINDS,
     addFloors, layoutFit, cover, LAYOUT, validate, resolve, validateAsset, at, fromBoard, occludes, propBox, sizeOf, camFor, slug, preset,
-    home, setHome, library, save, remove, duplicate, enabled, setEnabled, quality, setQuality, forMatch, wire, wireKey, WIRE_MAX, KEYS};
+    home, setHome, library, save, remove, duplicate, enabled, chosen, setEnabled, quality, setQuality, forMatch, wire, wireKey, WIRE_MAX, KEYS};
   G.LFArenaKit = API;
 })();

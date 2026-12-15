@@ -119,6 +119,25 @@ The importer scales each model so that one measurement equals `fit.size`: `"fit"
 
 For scale: the playfield is 400 wide, the bench top is 34 up, a robot stands about 54 tall, and cards on the board are about 30–50 across.
 
+### The night club (to be rebuilt from parts)
+
+The club is still one painted picture (`CLUBPIC` in `index.html`). These are the parts that replace it. The club's camera looks further back than the lab's: about **220 units past the far end** and 20 to 45 past each side, so its whole stage is on screen, up to about 120 tall.
+
+| Part | Width × height × depth (cm) | Notes |
+|---|---|---|
+| Lighting truss | 440 × 30 × 30 | one straight piece, without its lamps (the lamps move and shine) |
+| Stage spotlight | 25 × 30 × 25 | one; used four times |
+| Speaker stack | 60 × 110 × 45 | one; used at both ends of the stage |
+| DJ booth | 95 × 45 × 40 | without a DJ: the lab bot stands behind it |
+| Screen (the heartbeat monitor) | 110 × 45 × 10 | a plain dark screen: the game draws what it shows |
+| Stage back wall | 460 × 120 × 15 | or a flat picture of it |
+| Side rail with neon tubes | 110 × 30 × 12 | one section; repeated down both sides and across the ends |
+| Corner lamp block | 35 × 25 × 35 | one; used at all four corners |
+| Dance floor | a flat picture, straight from above | tileable square, or the whole floor (portrait, 400 wide to 700 long). No lights, shadows or props painted in |
+| Extras (flight cases, cables, signs) | up to 60 each way | optional |
+
+Neon and lamps should be parts with their own material, so the game can light them in time with the song.
+
 ## 8. Polygon and texture budgets
 
 These are checked by `tools/arena-kit/import.mjs`, the editor and the game. Over the hard limit, the asset is refused.
@@ -260,7 +279,7 @@ Anything that would get in the way of the game is refused: a prop on the playfie
 - The config travels beside the battle, never in it: the host sends it once, while the first round gets ready.
 - It is sent short (`LFArenaKit.wire`): only what differs from its theme, at most 2,800 characters. An arena bigger than that loses its last decals first, then banners, then props.
 - The guest checks it again on arrival. Anything wrong in it, or any asset the guest's copy of the game doesn't have, is left out.
-- A host with the modular arena off duels in the painted club. The guest's own home arena is never changed.
+- A host who hasn't saved a lab of their own duels in the painted club. The guest's own home arena is never changed.
 
 ## 14. Importing
 

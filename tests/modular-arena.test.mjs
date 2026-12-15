@@ -3,7 +3,7 @@
 //      the board length and camera match the game's; a host's arena goes to both players (and a broken one falls back); configs
 //      survive JSON; asset metadata is checked against the phone's budgets
 //   2. the import tools: every packed asset measures as its metadata says; a model the game can't read is refused with the reason
-//   3. in a battle: the painted rooms stay the default; with the modular arena on, the lab is built from the home config (props,
+//   3. in a battle: the modular lab is everyone's; turned off, the painted one; with it on, the lab is built from the home config (props,
 //      decals, banners, the Meshy model), within its draw budget, the board and camera exactly as before, and a battle played the
 //      same way ends the same way in either arena; floors and lighting swap (the floor's picture re-made), a saved home arena comes
 //      back after a reload, a bad config builds without its bad parts, and ranked rooms (the club) are untouched
@@ -163,9 +163,19 @@ const BATTLE = () => {
 let painted;
 {
   const { context, page, errors, E } = await open('?a3');
+  await practice(page, E, true);
+  const d = await E(() => ({ kit: LF.arenaKit(), on: LF.arena3d().on, chosen: LFArenaKit.chosen() }));
+  check('the modular lab is everyone\'s: the classic lab, built with nothing saved', d.on && d.kit.want && d.kit.built && d.kit.on && !d.kit.err && d.kit.id === 'lab', d.kit);
+  check('...but it isn\'t one they made, so their duels stay in the club', d.chosen === false);
+  await E(() => LFArenaKit.setEnabled(false)); await page.reload(); await page.waitForFunction(() => window.LF && window.LF.G);
+  check('turned off in DEV, it stays off after a reload', await E(() => !LFArenaKit.enabled() && !LF.arenaKit().want));
+  await context.close();
+}
+{
+  const { context, page, errors, E } = await open('?a3&arena=painted');
   await practice(page, E, false);
   const r = await E(() => ({ kit: LF.arenaKit(), on: LF.arena3d().on }));
-  check('the painted rooms stay the default: no modular arena unless it is turned on', r.on && !r.kit.want && !r.kit.built, r.kit);
+  check('turned off, the painted lab: no modular arena', r.on && !r.kit.want && !r.kit.built, r.kit);
   painted = await E(BATTLE);
   check('(the painted lab runs the test battle)', painted.state.length > 1000 && !errors.length, errors);
   await context.close();
