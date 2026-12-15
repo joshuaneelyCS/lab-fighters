@@ -2,7 +2,10 @@
 // the host's home arena on both phones. Alice has made a lab of her own; Bob hasn't (he has the classic lab). When Alice hosts,
 // both phones are in her arena: Bob's builds it for the duel from what her presence carries (once, then it's taken out again),
 // his own setting is untouched, and he is back in his own room afterwards. When Bob hosts, he has none to share: both are in the club.
-// The duel itself plays as before. (The 3D arena is slow in headless Chrome, a few frames a second: hence the long waits.)
+// The duel itself plays as before.
+// Headless Chrome draws the 3D in software, so a phone here can stand still for ten seconds at a time (the search screen opening, the
+// arena being built), longer than the game's 8 s search: the second phone's tap then came after the first had stopped looking, both
+// were given bots, and the live duel "never started". So the phones here search for longer, each wait is SLOW, and one says so at once if a bot turns up.
 // Needs the matchmaking server: npm run server:dev (ws://127.0.0.1:8799/ws).
 // Usage: node tests/arena-online.test.mjs [ws url] [screenshotDir]   (PLAYWRIGHT_CORE / CHROME_SHELL as in the other tests)
 import { createRequire } from 'module';
@@ -18,6 +21,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const URL_ = pathToFileURL(path.join(here, '..', 'index.html')).href + '?a3';
 const WS = process.argv[2] || 'ws://127.0.0.1:8799/ws';
 const SHOTS = process.argv[3] || null;
+const SLOW = 90000;   // ms: how long a step may take
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 
 let pass = 0, fail = 0;
@@ -46,20 +50,29 @@ async function phone(name, arena) {
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_CONNECTION_REFUSED|ERR_FAILED|WebSocket|net::|GPU stall/.test(m.text())) { errors.push(m.text()); allErrors.push(name + ': ' + m.text()); } });
   await page.goto(URL_);
   await page.waitForFunction(() => window.LF && window.LF.G && window.LFProgress && LFProgress.pro);
-  await page.evaluate(n => LF.prog.HOST.setName(n), name);
+  await page.evaluate(n => { LF.prog.HOST.setName(n); Object.assign(LF_CONFIG.online, { wait: 120, alone: 120, connect: 30 }); }, name);   // (the search's own length is tests/online.test.mjs's business)
   await page.evaluate(() => LF.prog.HOST.dev.skipTutorial());
   await page.waitForSelector('#tdone [data-act="go"]');
   await page.click('#tdone [data-act="go"]');
   await page.waitForFunction(() => !document.getElementById('tdone') && LF.scr === 'home');
+  await page.evaluate(() => LF.prog.practice());   // the 3D arena built once beforehand, so the duel's start isn't held up by it (the game gives the other phone 15 s to turn up)
+  await page.waitForFunction(() => LF.arenaKit().on && !LF.arenaKit().busy, null, { timeout: SLOW });
+  await page.evaluate(() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))));   // (drawn, too)
+  await page.evaluate(() => LF.goHome());
   return { page, context, errors, name, E: (fn, arg) => page.evaluate(fn, arg) };
 }
-const idle = P => P.page.waitForFunction(() => LF.scr === 'home' && !document.querySelector('.ov,.sh') && !LF.kit.K.on && !LFUI.match.busy, null, { timeout: 8000 });
-async function battle(P) { await idle(P); await P.page.click('#hub [data-act="battle"]'); await P.page.waitForSelector('#mm', { timeout: 12000 }); }   // (two phones rendering the search in software: a tap can take seconds)
-async function intoArena(P, ms = 15000) {
-  await P.page.waitForSelector('#vs', { timeout: ms });
-  await P.page.waitForTimeout(500);
-  await P.page.click('#vs').catch(() => {});
-  await P.page.waitForFunction(() => LF.scr === 'arena' && LF.prog.RK, null, { timeout: 6000 });
+const idle = P => P.page.waitForFunction(() => LF.scr === 'home' && !document.querySelector('.ov,.sh') && !LF.kit.K.on && !LFUI.match.busy, null, { timeout: SLOW });
+async function battle(P) { await idle(P); await P.page.click('#hub [data-act="battle"]'); await P.page.waitForSelector('#mm', { timeout: SLOW }); }
+async function intoDuel(...Ps) {     // both phones, once each has its versus screen: into the arena together, until round 1 is on
+  await Promise.all(Ps.map(P => P.page.waitForSelector('#vs', { timeout: SLOW })));
+  await Ps[0].page.waitForTimeout(500);
+  await Promise.all(Ps.map(async P => {
+    await P.page.click('#vs').catch(() => {});
+    await P.page.waitForFunction(() => LF.scr === 'arena' && LF.prog.RK, null, { timeout: SLOW });
+    if (!await P.E(() => LF.prog.RK.opp.live)) throw new Error(P.name + ' was given a bot: the phones never met in the search');
+    await P.page.waitForFunction(() => LF.net.role && LF.G.phase === 'play' || !LF.prog.RK, null, { timeout: SLOW });
+    if (!await P.E(() => LF.prog.RK)) throw new Error(P.name + ': the match was called off before round 1 (the other phone took over 15 s to turn up)');
+  }));
 }
 async function home(P) { await P.E(() => LFUI.results.skip()); await P.page.click('#res [data-act="home"]'); await P.page.waitForFunction(() => !document.getElementById('res') && LF.scr === 'home'); }
 const kit = P => P.E(() => { const k = LF.arenaKit(); return { want: k.want, built: k.built, on: k.on, at: k.at, away: k.away, duel: k.duel, club: k.club, room: LF.room, arIn: k.arIn, arOut: k.arOut, sent: k.sent,
@@ -68,15 +81,13 @@ const bare = c => { if (!c) return null; c = JSON.parse(JSON.stringify(c)); for 
 
 try {
   const A = await phone('Alice', ALICE), B = await phone('Bob', null);
-  await A.page.waitForFunction(() => LFOnline.up && LFOnline.stat.online >= 2, null, { timeout: 8000 });
-  await B.page.waitForFunction(() => LFOnline.up, null, { timeout: 8000 });
+  await A.page.waitForFunction(() => LFOnline.up && LFOnline.stat.online >= 2, null, { timeout: SLOW });
+  await B.page.waitForFunction(() => LFOnline.up, null, { timeout: SLOW });
   check('both phones speak the same duel protocol (3: the host\'s arena)', await A.E(() => LFOnline.PROTO) === 3 && await B.E(() => LFOnline.PROTO) === 3);
 
   // ---- 1. Alice hosts: both phones in her arena ----
   await battle(A); await B.page.waitForTimeout(400); await battle(B);
-  await Promise.all([intoArena(A), intoArena(B)]);
-  await A.page.waitForFunction(() => LF.net.role && LF.G.phase === 'play', null, { timeout: 120000 });
-  await B.page.waitForFunction(() => LF.net.role && LF.G.phase === 'play', null, { timeout: 120000 });
+  await intoDuel(A, B);
   await A.page.waitForFunction(() => LF.arenaKit().duel, null, { timeout: 60000 }).catch(() => {});
   await B.page.waitForFunction(() => LF.arenaKit().duel, null, { timeout: 60000 }).catch(() => {});
   await A.page.waitForTimeout(600);
@@ -109,9 +120,7 @@ try {
 
   // ---- 2. Bob hosts: he has no arena of his own, so both phones are in the club ----
   await battle(B); await A.page.waitForTimeout(400); await battle(A);
-  await Promise.all([intoArena(A), intoArena(B)]);
-  await A.page.waitForFunction(() => LF.net.role && LF.G.phase === 'play', null, { timeout: 120000 });
-  await B.page.waitForFunction(() => LF.net.role && LF.G.phase === 'play', null, { timeout: 120000 });
+  await intoDuel(A, B);
   await A.page.waitForTimeout(800);
   const a3 = await kit(A), b3 = await kit(B);
   check('this time Bob searched first and hosts', b3.role === 'host' && a3.role === 'guest', [a3.role, b3.role]);
