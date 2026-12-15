@@ -34,7 +34,11 @@ Every word in the game is set in **Drip**, the owner's drip alphabet: their pict
 
     <venv>/bin/python -I tools/drip_font.py source_assets/fonts/drip-alphabet.webp --css css/type.css --sheet /tmp/drip.png
 
-The sheet shows every glyph on its line. The letters keep the owner's colours whatever the text's CSS colour. Characters the alphabet lacks (`/ % ( ) #`) fall back to Knewave.
+The sheet shows every glyph on its line. `--words "VICTORY DEFEAT"` prints which letters of a word drip.
+
+**Only some letters drip.** The alphabet has a drip and a splatter on every letter, which looked stamped. So `tools/drip_letters.py` makes four versions of each: clean, splattered, dripping as painted, and with a longer or shorter drip. Rules inside the font pick one as a word is set, so it works in the page and on canvas with no code. About one letter in five drips, never two close together, and a word always looks the same. `ODDS`, `GAP`, `LONG` and `SEED` in `tools/drip_font.py` tune it.
+
+The letters keep the owner's colours whatever the text's CSS colour. Characters the alphabet lacks (`/ % ( ) #`) fall back to Knewave.
 
 ## The Lab's card clips
 
