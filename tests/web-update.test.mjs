@@ -1,9 +1,9 @@
 // The iPhone app's signed game updates, without a phone: tools/app/pack.mjs makes updates, and the app's own Swift
 // (ios/App/App/WebUpdateCore.swift, compiled here for the Mac with swiftc) has to accept the good ones and refuse every
 // tampered one. Then js/app/native.js in Chrome's headless shell, with a fake updater: it confirms the running copy,
-// asks with the copy's own time, and switches at launch, but never while a finger is tapping round the menus (a reload
-// mid-tap looks like a crash): then once the screen has been left alone a moment. tests/web-update-sim.test.mjs runs the
-// real app in a simulator.
+// asks with the copy's own time, and never switches in front of you (a reload just after opening the app made the game
+// load twice, and later looked like a crash): a copy downloaded last time goes in as the page starts, one downloaded now
+// when you leave the app from a menu. tests/web-update-sim.test.mjs runs the real app in a simulator.
 // Usage: node tests/web-update.test.mjs   (needs Xcode's swiftc; PLAYWRIGHT_CORE=… points at playwright-core)
 import { createRequire } from 'module';
 import { execFileSync } from 'child_process';
@@ -132,13 +132,19 @@ check('the old updater is gone from the app', !fs.readFileSync(path.join(ROOT, '
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || '/Users/joshuaneely/Desktop/umigo-2.0/node_modules/playwright-core');
 const EXE = path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell');
 const browser = await chromium.launch({ executablePath: EXE, headless: true });
-async function run(answer, taps = null) {
+async function run(answer, act = null) {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const errors = []; page.on('pageerror', e => errors.push(e.message));
+  await page.addInitScript(() => {     // a player past the first lessons: the game opens on its menus
+    if (localStorage.getItem('labfighters')) return;
+    const ob = { v: 5, step: 'done', got: true, won: 5, opened: 5, chest: 0, old: false, mats: { Na: 24, Cl: 16, Si: 6, O: 12, H: 20, F: 4, C: 10, Ag: 4 },
+      copies: { spear: 6, wall: 1, crawler: 2, hand: 2 }, lvl: { spear: 3, wall: 2, crawler: 2, hand: 1 }, own: { spear: 1, wall: 1, crawler: 1, hand: 1 }, bp: {} };
+    localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 1, coins: 500, claimed: { lab1: 1 } } }));
+  });
   await page.addInitScript(answer => {
     window.__calls = [];
     const call = (n, r, ms = 0) => o => { window.__calls.push([n, o || null, performance.now()]); return new Promise(ok => setTimeout(() => ok(r), ms)); };
-    const WebUpdate = { ready: call('ready', {}), check: call('check', answer, answer.delay || 0), apply: call('apply', undefined), info: call('info', {}) };
+    const WebUpdate = { ready: call('ready', {}), check: call('check', answer, answer.delay || 0), apply: call('apply', undefined), info: call('info', answer.info || { running: 'built-in', next: '' }) };
     window.LF_APP = { web: 'aaaaaaaaaaaa', time: 1700000000 };
     window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', PluginHeaders: [{ name: 'WebUpdate' }], Plugins: { WebUpdate } };
   }, answer);
@@ -146,30 +152,35 @@ async function run(answer, taps = null) {
   await page.addInitScript(src => document.addEventListener('DOMContentLoaded', () => (0, eval)(src), { once: true }),
     fs.readFileSync(path.join(ROOT, 'js/app/native.js'), 'utf8'));
   await page.goto(pathToFileURL(path.join(ROOT, 'index.html')).href);
-  let lastTap = null;
-  if (taps) {                         // a finger tapping round the menus every ms for dur ms, from the moment the page is up
-    const t0 = Date.now();
-    while (Date.now() - t0 < taps.dur) { lastTap = await page.evaluate(() => { document.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, isPrimary: true, pointerType: 'touch', clientX: 195, clientY: 800 })); return performance.now(); }); await page.waitForTimeout(taps.ms); }
-    await page.waitForTimeout(taps.after);
-  } else await page.waitForTimeout(1600);
+  await page.waitForTimeout(3000);    // open, and played a while: the launch check has long answered
+  const open = await page.evaluate(() => window.__calls.length);
+  const menu = await page.evaluate(() => !document.getElementById('shell').hidden);
+  if (act) { await page.evaluate(act); await page.waitForTimeout(400); }
   const calls = await page.evaluate(() => window.__calls);
   await page.close();
-  return { calls, errors, lastTap };
+  return { calls, errors, open, menu };
 }
-{ const { calls, errors } = await run({ status: 'ready', version: 'bbbbbbbbbbbb' });
+// leaving the app: the page is hidden (from a battle: the menus hidden first)
+const leave = () => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); };
+const leaveBattle = () => { document.getElementById('shell').hidden = true; Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); };
+{ const { calls, errors } = await run({ status: 'none', info: { running: 'aaaaaaaaaaaa', next: 'dddddddddddd' } });
   const names = calls.map(c => c[0]);
-  check('the game confirms the copy it started from', names[0] === 'ready', names);
+  check('a copy downloaded last time goes in as the page starts, before the game has loaded', names[0] === 'info' && names[1] === 'apply' && calls[1][1].version === 'dddddddddddd', names);
+  check('...and the copy on its way out neither confirms itself nor looks for updates', !names.includes('ready') && !names.includes('check'), names);
+  check('no page errors', !errors.length, errors); }
+{ const { calls, errors, open, menu } = await run({ status: 'ready', version: 'bbbbbbbbbbbb' }, leave);
+  check('(the game is open on its menus)', menu);
+  const names = calls.map(c => c[0]), at = calls.slice(0, open).map(c => c[0]);
+  check('the game confirms the copy it started from', names.includes('ready') && names.indexOf('ready') < names.indexOf('check'), names);
   check('it asks with its own time', calls.some(c => c[0] === 'check' && c[1].current === 1700000000));
-  check('a ready update switches in at launch', calls.some(c => c[0] === 'apply' && c[1].version === 'bbbbbbbbbbbb'), names);
+  check('an update found while the app is open never switches in front of you', at.includes('check') && !at.includes('apply'), at);
+  check('...it goes in when you leave the app from a menu', calls.slice(open).some(c => c[0] === 'apply' && c[1].version === 'bbbbbbbbbbbb'), names);
   check('no page errors', !errors.length, errors); }
-{ const { calls, errors, lastTap } = await run({ status: 'ready', version: 'cccccccccccc', delay: 900 }, { ms: 250, dur: 3500, after: 5200 });
-  const ap = calls.filter(c => c[0] === 'apply'), ck = calls.find(c => c[0] === 'check');
-  check('an update that arrives while a finger taps round the menus waits: nothing switches under the finger', ap.length === 1 && ap[0][2] > lastTap, { check: ck && Math.round(ck[2]), lastTap: Math.round(lastTap), apply: ap.map(c => Math.round(c[2])) });
-  check('...and switches in once the screen has been left alone a moment (4 to 5 s)', ap.length === 1 && ap[0][2] - lastTap > 3900 && ap[0][2] - lastTap < 5000, { after: ap[0] && Math.round(ap[0][2] - lastTap) });
-  check('no page errors', !errors.length, errors); }
-{ const { calls } = await run({ status: 'none' });
+{ const { calls } = await run({ status: 'ready', version: 'cccccccccccc' }, leaveBattle);
+  check('leaving the app from a battle: nothing switches (it waits for the next start)', calls.some(c => c[0] === 'check') && !calls.some(c => c[0] === 'apply'), calls.map(c => c[0])); }
+{ const { calls } = await run({ status: 'none' }, leave);
   check('no update: nothing switches', !calls.some(c => c[0] === 'apply'), calls.map(c => c[0])); }
-{ const { calls } = await run({ status: 'failed', error: 'badSignature' });
+{ const { calls } = await run({ status: 'failed', error: 'badSignature' }, leave);
   check('a refused update: nothing switches', !calls.some(c => c[0] === 'apply')); }
 await browser.close();
 

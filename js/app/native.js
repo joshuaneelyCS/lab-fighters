@@ -4,10 +4,10 @@
 // - updates: the app carries a copy of the game, and on launch and on coming back to it asks the app's own updater
 //   (ios/App/App/WebUpdatePlugin.swift) for a newer one published from main. The updater fetches it only from the one
 //   address built into the app, only if it is signed with the owner's key and made for this build's native code, and
-//   checks every byte before switching. It switches at launch, or when you come back to the app on a menu, but never
-//   under your finger: switching reloads the game, which mid-tap looks just like a crash, so once you have started
-//   tapping it waits until you've left the screen alone a moment (QUIET). Never mid-battle (then it waits for the next
-//   time you open the app). A copy that doesn't say it started (ready()) within 20 s is rolled back, and never tried again.
+//   checks every byte before switching. A newer copy is downloaded while you play, and never switched to in front of you
+//   (switching reloads the game: just after opening the app it loaded twice, and later it looked like a crash). It goes in
+//   when you leave the app from a menu, out of sight, or else the next time the app starts, before the game has shown
+//   anything. A copy that doesn't say it started (ready()) within 20 s is rolled back, and never tried again.
 (() => {
   const C = window.Capacitor, A = window.LF_APP || {};
   if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
@@ -51,35 +51,33 @@
   }, true);
 
   // ---------- updates ----------
-  const T0 = Date.now(), CHECK_EVERY = 60 * 1000, QUIET = 4000;
-  let checking = false, lastCheck = 0, ready = null, touched = 0, waitT = 0;
-  document.addEventListener('pointerdown', () => { touched = Date.now(); }, {capture: true, passive: true});
-  const still = () => !touched || Date.now() - touched > QUIET;   // not touched since it opened, or not for a moment
+  const CHECK_EVERY = 60 * 1000;
+  let checking = false, lastCheck = 0, ready = null, switching = false;
   const healthy = () => !!(window.LF && window.LFUI && document.getElementById('shell'));
   const onMenu = () => { const sh = document.getElementById('shell'); return !!sh && !sh.hidden && !document.querySelector('body > .ov'); };
   function toast(t) { try { window.LFUI.H.toast(t); } catch (err) {} }
   async function apply(version, why) {
+    switching = true;
     log('switching to', version, why);
     try { sessionStorage.setItem('lf.app.updated', version); } catch (err) {}
-    await Update.apply({version});              // reloads the page into the new copy
+    try { await Update.apply({version}); } catch (err) { switching = false; log('switch failed', err && err.message || err); }   // reloads the page into it
   }
-  function switchSoon(why) {         // the downloaded copy goes in now, or as soon as nobody is touching the menus
-    clearTimeout(waitT); waitT = 0;
-    if (!ready) return;
-    const early = Date.now() - T0 < 12000;
-    if (still() && (early || onMenu())) return void apply(ready, why).catch(e => log('switch failed', e));
-    if (!early && !onMenu()) return log('ready for the next menu', ready);   // in a battle: the next time the app comes back
-    waitT = setTimeout(() => switchSoon(why), 500);   // on a menu, a finger busy on it: once it has been still a moment
-  }
+  // a copy downloaded last time goes in right away: this page has barely started, nothing of the game is on screen yet
+  const started = Update && Update.info ? Update.info().then(i => {
+    if (i && i.next && i.next !== i.running && i.next !== A.web) apply(i.next, 'start');
+  }).catch(() => {}) : Promise.resolve();
+  // leaving the app from a menu: a downloaded copy goes in while you're away (never from a battle: then the next start)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden' && ready && !switching && onMenu() && !document.querySelector('.wait')) apply(ready, 'left the app');   // .wait: a purchase on its way
+  });
   async function check(why) {
-    if (!Update || checking) return;
-    if (ready) return switchSoon(why);
+    if (!Update || checking || switching || ready) return;
     checking = true; lastCheck = Date.now();
     try {
       const r = await Update.check({current: Number(A.time) || 0});
       if (r.status !== 'ready') return log('update:', r.status, r.version || '', r.error || '');
       ready = r.version;
-      switchSoon(why);
+      log('downloaded', ready, why, ': it goes in when you leave the app, or at the next start');
     } catch (err) { log('update check failed', err && err.message || err); }
     finally { checking = false; }
   }
@@ -87,12 +85,16 @@
 
   window.addEventListener('load', () => {
     log('game', A.web, 'from', new Date((A.time || 0) * 1000).toISOString());
+    started.then(loaded);
+  });
+  function loaded() {
+    if (switching) return;   // on its way to the copy downloaded last time: that one says it started
     if (Update) {
       if (healthy()) Update.ready().catch(() => {}); else log('the game did not start: not confirming this copy');
       let done = null; try { done = sessionStorage.getItem('lf.app.updated'); sessionStorage.removeItem('lf.app.updated'); } catch (err) {}
       if (done) setTimeout(() => toast('Updated to the latest version'), 900);
     }
     setTimeout(() => check('launch'), 600);
-    if (App) App.addListener('appStateChange', s => { if (s.isActive && (ready || Date.now() - lastCheck > CHECK_EVERY)) check('resume'); });
-  });
+    if (App) App.addListener('appStateChange', s => { if (s.isActive && Date.now() - lastCheck > CHECK_EVERY) check('resume'); });
+  }
 })();

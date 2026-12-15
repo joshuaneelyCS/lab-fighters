@@ -1,11 +1,12 @@
 // The real iPhone app's signed game updates, end to end, in an iOS simulator that runs in the background (its own
 // simulator, booted headless: no Simulator window). A Debug build of the app is pointed at a local https server and a
 // test key (Release builds can't be: only WebUpdateCore's address and key exist there), and has to:
-//   1. take a signed update of the real game, switch to it, and have the new copy confirm it started;
+//   1. take a signed update of the real game while it's open without switching in front of you, start the new copy the
+//      next time it opens (loading the game once), and have the new copy confirm it started;
 //   2. take a signed update that doesn't start, and go back to the copy that did within the trial;
 //   3. refuse an update signed with another key, downloading nothing.
 // Usage: node tests/web-update-sim.test.mjs [path/to/App.app]   (builds the Debug app for the simulator if no path)
-import { execFileSync } from 'child_process';
+import { execFileSync, spawn } from 'child_process';
 import https from 'https';
 import path from 'path';
 import os from 'os';
@@ -88,23 +89,43 @@ try {
   const snap = v => path.join(data, 'Library/NoCloud/ionic_built_snapshots', v);
   const until = async (f, ms) => { const t = Date.now(); while (Date.now() - t < ms) { if (f()) return true; await sleep(1000); } return f(); };
 
-  // 1. a good update
+  // the app opened, its console read for 15 s: how many times the game loaded, and which copy
+  async function openRead() {
+    try { sh('xcrun', ['simctl', 'terminate', udid, BUNDLE]); } catch (e) {}
+    let said = '';   // what the app prints (its console, through a terminal: printed straight away)
+    const con = spawn('xcrun', ['simctl', 'launch', '--console-pty', udid, BUNDLE], { env: Object.assign({}, process.env, env) });
+    con.stdout.on('data', d => said += d); con.stderr.on('data', d => said += d);
+    await sleep(15000);
+    con.kill();
+    return { loads: (said.match(/\[app\] game \S+/g) || []).map(l => l.split(' ').pop()), lines: said.split('\n').filter(l => /\[app\]|Loading app/.test(l)).slice(0, 8) };
+  }
+
+  // 1. a good update: downloaded while the game is open, never switched to in front of you; the next start runs it
   const v1 = makeUpdate(path.join(serveDir, '1'), 'good1', now + 100, keyFile);
   current = path.join(serveDir, '1');
   launch();
-  const took = await until(() => pref('lf.web.good') === v1, 90000);
+  const got = await until(() => pref('lf.web.next') === v1, 90000);
+  await sleep(3000);
+  check('an update is downloaded while the game is open, and not switched to', got && !pref('lf.web.good') && !pref('lf.web.trial'), { next: pref('lf.web.next'), good: pref('lf.web.good'), asked: log.slice(-3) });
+  check('it asked the update address, then downloaded the pack', log.includes('update.json') && log.includes(`web-${v1}.lfpack`), log);
+  check('the new copy is on the phone, whole', fs.existsSync(path.join(snap(v1), 'index.html')) && fs.existsSync(path.join(snap(v1), 'js/app/native.js')));
+  const o1 = await openRead();
+  const took = await until(() => pref('lf.web.good') === v1, 20000);
   if (!took || process.env.LF_SIM_DEBUG) {   // where the app keeps things, to see what went wrong
     console.log(sh('find', [path.join(data, 'Library'), '-maxdepth', '3', '-not', '-path', '*/ionic_built_snapshots/*/*']));
     for (const f of sh('find', [path.join(data, 'Library'), '-name', '*.plist', '-maxdepth', '3']).split('\n').filter(Boolean)) console.log(f, sh('plutil', ['-p', f]).slice(0, 800));
   }
-  check('the app takes a signed update and the new copy confirms it started', took, { good: pref('lf.web.good'), trial: pref('lf.web.trial'), asked: log.slice(-3) });
-  check('it asked the update address, then downloaded the pack', log.includes('update.json') && log.includes(`web-${v1}.lfpack`), log);
-  check('the new copy is on the phone, whole', fs.existsSync(path.join(snap(v1), 'index.html')) && fs.existsSync(path.join(snap(v1), 'js/app/native.js')));
+  check('the next time it opens, it starts the new copy and the new copy confirms it started', took, { good: pref('lf.web.good'), trial: pref('lf.web.trial') });
+  check('...loading the game once: the new copy, the old one never got as far as showing', o1.loads.length === 1 && o1.loads[0] === v1, o1);
+  const o2 = await openRead();
+  check('opening it again: the new copy, loaded once', o2.loads.length === 1 && o2.loads[0] === v1, o2);
 
   // 2. an update that doesn't start: back to v1 within the trial, and never tried again
   const v2 = makeUpdate(path.join(serveDir, '2'), 'broken2', now + 200, keyFile, true);
   current = path.join(serveDir, '2');
   launch();
+  await until(() => pref('lf.web.next') === v2, 60000);
+  launch();                                       // the next start tries it
   const backed = await until(() => (pref('lf.web.bad') || '').includes(v2), 60000);
   await sleep(4000);
   check('a copy that never starts is rolled back and remembered as bad', backed && pref('lf.web.good') === v1 && pref('lf.web.trial') === null, { bad: pref('lf.web.bad'), good: pref('lf.web.good') });
