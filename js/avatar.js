@@ -1,14 +1,17 @@
 // The player's avatar on screen: the hazmat robot of the home screen (LUMENBOT: the user's Meshy "Lumen Bot", made by
 // tools/blender/lumen_bot.py, painted to the rig by tools/rig/skin.mjs) drawn wherever it acts: the close-ups on the versus
 // screen, the results, the winners' films. This file only draws. What the body can do is the rig's (js/rig.js), what it does
-// is a clip (js/anim.js plays them, js/moves.js and js/cine-wins.js hold them): ANIMATION_GUIDE.md. Lit like the home robot
-// (its matcaps), with each player's visor colour and a rim light.
+// is a clip (js/anim.js plays them, js/moves.js and js/cine-wins.js hold them): ANIMATION_GUIDE.md. What it is made of (its
+// white coated suit, polished helmet, silver frame and glass) is its skin, js/bot-skin.js (BOTSKIN, made by tools/robot_skin.py); how
+// the light falls on it is FS below, the same on every screen, with each player's suit and goggles in their colours.
 //   LFAvatar.ok                  the mesh is here and this browser can unpack it (without it the screens look as before)
-//   LFAvatar.load()              unpacks the mesh once (a promise: {buf, off, mc}); stage() waits for it by itself
+//   LFAvatar.load()              unpacks the mesh once (a promise: {buf, off, verts, tris}); stage() waits for it by itself. mesh() is
+//                                the same without asking ok (the home robot's, which test browsers draw too: has); sheets(size) its skin's
+//   LFAvatar.painter(gl, size)   the robot on any WebGL canvas (a promise): {begin(proj, view), figure({bones, glow, suit, ...}), end()}
 //   LFAvatar.stage(canvas)       a renderer on that canvas: {draw(scene), ready, destroy()}; null without WebGL
 //   LFAvatar.pose(move, t)       a clip's pose t seconds in (LFAnim.sample)
 //   LFAvatar.CELEBRATIONS        what a winner can do, [{id, name}]; yours is LFProgress.pro.cele
-//   LFAvatar.suit(skinId)        a figure's suit for one of LF_CONFIG.skins (null: the robot's own white); LFAvatar.SUIT its shader
+//   LFAvatar.suit(skinId)        a figure's suit for one of LF_CONFIG.skins: {col, fin}, or null for the robot's own white
 //   LFAvatar.bones(pose), FS     a pose's palette (LFRig.bones; LFRig.SKIN reads it) and the robot's look, for the 3D arena
 //                                (js/arena3d.js), where each player's robot stands on its platform: the same mesh, rig and look
 //   LFAvatar.dj(since, e)        the DJ's pose, rocking out to the match's music (since: beats since its drop; e: how loud now)
@@ -27,88 +30,233 @@
 window.LFAvatar = (() => {
   const LB = typeof LUMENBOT !== 'undefined' ? LUMENBOT : null, M = LB && LB.meta, RG = window.LFRig, AN = window.LFAnim, MV = window.LFMoves || {};
   // (headless test browsers draw WebGL in software, slowly: there it waits for ?av, as the 3D arena waits for ?a3)
-  const ok = !!(M && M.layout === 2 && typeof DecompressionStream !== 'undefined') && !(navigator.webdriver && !/[?&]av\b/.test(location.search));
+  const ok = !!(M && M.layout === 2 && typeof BOTSKIN !== 'undefined' && BOTSKIN.meta.base === M.verts && typeof DecompressionStream !== 'undefined') && !(navigator.webdriver && !/[?&]av\b/.test(location.search));
   const {sub, add, sc, dot, cross, nrm} = RG.M, PI = Math.PI, full = RG.full, bones = RG.bones;
 
-  // ---------- the mesh ----------
-  let unpacked = null;
-  function load() {
-    if (!ok) return Promise.reject(new Error('avatar: no mesh'));
-    if (!unpacked) unpacked = (async () => {
-      const raw = Uint8Array.from(atob(LB.mesh), c => c.charCodeAt(0));
-      const buf = await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
-      const n = M.verts, t = M.tris; let o = 0;
-      const take = l => (o += l) - l;
-      const off = {pos: take(n * 6), idx: take(t * 6), nrm: take(n * 3), mat: take(n * 2), ao: take(n), uv: take(n * 2), bone: take(n * 4), w: take(n * 4)};
-      if (o !== buf.byteLength) throw new Error('avatar: mesh is ' + buf.byteLength + ' bytes, not ' + o);
-      const mc = new Image(); mc.src = LB.mc; await mc.decode();
-      return {buf, off, mc};
-    })();
-    return unpacked;
+  // ---------- the mesh, cut along its skin's charts (js/bot-skin.js: BOTSKIN, made by tools/robot_skin.py) ----------
+  const SK = typeof BOTSKIN !== 'undefined' ? BOTSKIN : null, has = !!(M && M.layout === 2 && SK && SK.meta.base === M.verts && typeof DecompressionStream !== 'undefined');
+  const inflate = async s => new Response(new Blob([Uint8Array.from(atob(s), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer();
+  // Which way the surface leans, finer than the mesh says (it keeps 127 steps, which shows as grain in a mirror like the goggles'
+  // glass): each point's is evened out with its neighbours' as far as that rounding allows. On the goggles' frame, whose edges turn
+  // in less than a pixel and broke up into dots, the light is let roll a hair onto its outer face; the flat wall inside, down to the glass,
+  // stays as it is, so it keeps its edge. No point moves: the shape is the model's
+  function leans(n, t, pos, idx, nrm, mat) {
+    const N0 = new Float32Array(n * 3), E = t * 3, W = new Float32Array(E), q = M.q.h, rim = new Uint8Array(n);
+    for (let i = 0; i < n * 3; i++) N0[i] = nrm[i] / 127;
+    for (let i = 0; i < n; i++) rim[i] = mat[i * 2 + 1] > 8 && mat[i * 2] < 128 ? 1 : 0;
+    const wall = new Uint8Array(n); for (let k = 0; k < E; k++) { const a = idx[k], b = idx[k % 3 === 2 ? k - 2 : k + 1]; if (rim[a] && mat[b * 2] > 127) wall[a] = 1; if (rim[b] && mat[a * 2] > 127) wall[b] = 1; }
+    for (let g = 0; g < 2; g++) { const was = rim.slice(); for (let k = 0; k < E; k++) { const a = idx[k], b = idx[k % 3 === 2 ? k - 2 : k + 1]; if (was[a] && mat[b * 2] < 8) rim[b] = 1; if (was[b] && mat[a * 2] < 8) rim[a] = 1; } }   // (and the helmet just round its foot)
+    for (let k = 0; k < E; k++) {
+      const a = idx[k] * 3, b = idx[k % 3 === 2 ? k - 2 : k + 1] * 3; let d = 0; for (let j = 0; j < 3; j++) { const e = (pos[a + j] - pos[b + j]) / 32767 * q[j]; d += e * e; }
+      W[k] = rim[a / 3] || rim[b / 3] ? Math.exp(-d / (2 * ROLL * ROLL)) : 1;
+    }
+    let A = N0.slice(), B = new Float32Array(n * 3);
+    for (let pass = 0; pass < 5; pass++) {
+      B.set(A);
+      for (let k = 0; k < E; k++) { const a = idx[k] * 3, b = idx[k % 3 === 2 ? k - 2 : k + 1] * 3, w = W[k]; for (let j = 0; j < 3; j++) { B[a + j] += A[b + j] * w; B[b + j] += A[a + j] * w; } }
+      for (let i = 0; i < n; i++) {
+        const o = i * 3, l = 1 / (Math.hypot(B[o], B[o + 1], B[o + 2]) || 1);
+        for (let j = 0; j < 3; j++) { const v = B[o + j] * l, c = N0[o + j]; B[o + j] = wall[i] ? c : !rim[i] ? Math.max(c - 0.005, Math.min(c + 0.005, v)) : pass < 3 ? v : A[o + j]; }
+      }
+      [A, B] = [B, A];
+    }
+    return Int16Array.from(A, v => Math.round(Math.max(-1, Math.min(1, v)) * 32767));
   }
+  const ROLL = 0.07;                   // how wide (model units)
+  let unpacked = null;
+  function mesh() {                    // {buf, off: where each part starts, verts, tris}: LUMENBOT's vertices, one for each chart it is on, with where that is and its tangent
+    if (!has) return Promise.reject(new Error('avatar: no mesh'));
+    return unpacked || (unpacked = (async () => {
+      const [a, b] = await Promise.all([inflate(LB.mesh), inflate(SK.mesh)]);
+      const n0 = M.verts, n = SK.meta.verts, t = SK.meta.tris, A = new Uint8Array(a), B = new Uint8Array(b), src = new Uint16Array(b, 0, n);
+      let o = 0; const take = l => (o += l) - l;
+      const old = {pos: take(n0 * 6), idx: take(M.tris * 6), nrm: take(n0 * 3), mat: take(n0 * 2), ao: take(n0), uv: take(n0 * 2), bone: take(n0 * 4), w: take(n0 * 4)};
+      if (o !== a.byteLength) throw new Error('avatar: mesh is ' + a.byteLength + ' bytes, not ' + o);
+      if (b.byteLength !== n * 2 + t * 6 + n * 4 + n * 3) throw new Error('avatar: skin is ' + b.byteLength + ' bytes');
+      o = 0;
+      const off = {pos: take(n * 6), idx: take(t * 6), at: take(n * 4), lean: take(n * 6), nrm: take(n * 3), uv: take(n * 2), bone: take(n * 4), w: take(n * 4), tan: take(n * 3)}, C = new Uint8Array(o);
+      for (const [k, l] of [['pos', 6], ['nrm', 3], ['uv', 2], ['bone', 4], ['w', 4]]) for (let i = 0, d = off[k]; i < n; i++) for (let j = 0, f = old[k] + src[i] * l; j < l; j++) C[d++] = A[f + j];
+      const fine = leans(n0, M.tris, new Int16Array(a, old.pos, n0 * 3), new Uint16Array(a, old.idx, M.tris * 3), new Int8Array(a, old.nrm, n0 * 3), A.subarray(old.mat, old.mat + n0 * 2)), to = new Int16Array(C.buffer, off.lean, n * 3);
+      for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) to[i * 3 + j] = fine[src[i] * 3 + j];
+      C.set(B.subarray(n * 2, n * 2 + t * 6), off.idx); C.set(B.subarray(n * 2 + t * 6, n * 6 + t * 6), off.at); C.set(B.subarray(n * 6 + t * 6), off.tan);
+      return {buf: C.buffer, off, verts: n, tris: t};
+    })());
+  }
+  // the skin's sheets as pictures for the GPU, no bigger than they need to be there (size: 1024, 512): a robot across the
+  // screen wants every pixel, one on its platform a quarter of them. Made anew for each canvas and let go once they are sent (free)
+  async function sheets(size) {
+    const out = {}, made = [];
+    for (const [k, want] of [['col', size], ['nrm', size], ['orm', size], ['env', 0]]) {
+      const im = new Image(); im.src = SK[k]; await im.decode(); out[k] = im;
+      if (want && want < im.width) {
+        const c = document.createElement('canvas'); c.width = c.height = im.width / 2; let from = im;                   // halved step by step: every pixel counts
+        for (let q = im.width / 2; ; q /= 2) { const d = q === im.width / 2 ? c : document.createElement('canvas'); d.width = d.height = q; const x = d.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(from, 0, 0, q, q); if (from !== im) from.width = from.height = 0; from = d; if (q <= want) break; }
+        out[k] = from; made.push(from);
+      }
+    }
+    out.free = () => { for (const c of made) c.width = c.height = 0; };
+    return out;
+  }
+  const load = () => ok ? mesh() : Promise.reject(new Error('avatar: no mesh'));
 
   // ---------- drawing ----------
+  const HEAD = RG.HEAD, v3 = a => 'vec3(' + a.map(x => (+x).toFixed(4)).join(', ') + ')';
   const VS = `
-attribute vec3 aP; attribute vec3 aN; attribute vec2 aM; attribute float aO; attribute vec2 aU;
-uniform mat4 uV; uniform mat4 uPr; uniform vec3 uQc; uniform vec3 uQh;
-varying vec3 vN; varying vec2 vM; varying float vO; varying vec2 vU;
+attribute vec3 aP; attribute vec3 aN; attribute vec2 aU; attribute vec2 aT; attribute vec3 aG;
+uniform mat4 uV; uniform mat4 uPr; uniform mat4 uMo; uniform vec3 uQc; uniform vec3 uQh; uniform float uUp;
+varying vec3 vN; varying vec3 vG; varying vec2 vT; varying vec2 vU; varying vec3 vP; varying vec4 vH; varying vec3 vW;
 ${RG.SKIN}
 void main() {
   vec3 p = uQc + aP * uQh, n = aN;
   lfSkin(p, n);
-  vM = aM; vO = aO; vU = aU * 1.27;
-  vN = (uV * vec4(n, 0.0)).xyz;
-  gl_Position = uPr * uV * vec4(p, 1.0);
+  vT = aT; vU = aU * 1.27;
+  mat4 m = uV * uMo; vec4 w = uMo * vec4(p, 1.0); vW = w.xyz;
+  vN = (m * vec4(n, 0.0)).xyz; vG = (m * vec4(lfAlong(aG), 0.0)).xyz;
+  vP = (uV * w).xyz; vH = vec4((m * vec4(lfCarry(${RG.IX.head}, ${v3(HEAD.c)}), 1.0)).xyz, ${HEAD.r.toFixed(3)});
+  w.z *= uUp; gl_Position = uPr * uV * w;   // uUp -1: its mirror image in the floor, lit as it is
 }`;
-  // the suit's colour (LF_CONFIG.skins; the home robot uses it too): its white plastic, m0 from the plastic's matcap,
-  // recoloured uSuit (uSa: 0 leaves it white) with a finish uFin: 0 plastic (the colour lit as the white was, its shine and
-  // the lab's coloured lights kept), 1 metal (the chrome's reflections m2, coloured), 2 glow (lit from inside at its edges,
-  // breathing with the visor's uGlow), 3 shimmer (metal whose colour turns with the surface). n: the view-space normal
-  const SUIT = `
-uniform vec3 uSuit; uniform float uSa; uniform float uFin;
-vec3 suit(vec3 m0, vec3 m2, vec3 n, float glow) {
-  if (uSa < 0.5) return m0;
-  float L = dot(m0, vec3(0.299, 0.587, 0.114)), C = dot(m2, vec3(0.299, 0.587, 0.114));
-  vec3 lights = m0 - vec3(L);
-  float edge = pow(1.0 - clamp(n.z, 0.0, 1.0), 2.0);
-  if (uFin > 2.5) {
-    vec3 hue = 0.5 + 0.5 * cos(6.2832 * (n.x * 0.32 - n.y * 0.22 + edge * 0.5 + vec3(0.0, 0.33, 0.67)));
-    return mix(uSuit, hue, 0.5) * (0.22 + C * 1.05) + vec3(pow(C, 6.0) * 0.7);
-  }
-  float lit = 0.12 + 0.95 * smoothstep(0.2, 1.0, L), shine = pow(max(L - 0.82, 0.0) / 0.18, 2.0) * 0.42;
-  if (uFin > 1.5) return uSuit * lit * 0.9 + lights * 0.5 + vec3(shine) + uSuit * edge * (1.0 + glow * 2.0);
-  if (uFin > 0.5) return uSuit * (0.2 + C * 1.1) + vec3(pow(C, 6.0) * 0.75);
-  return uSuit * lit + lights * 0.7 + vec3(shine);
-}`;
-  // the home robot's look (white plastic, chrome rim, the glass dome glowing from below), its suit coloured (SUIT), its
-  // glass recoloured for a player (uTint, uTa: how much), a rim of coloured light round its edge (uRim) and a white flash
+  // The robot's look, on every screen and in the 3D arena. Its skin's sheets say what each bit of it is (see tools/robot_skin.py); the
+  // light is the lab round it (uEnv), as sharp or as soft as each surface is rough, a window high on the left that the helmet
+  // throws a soft shadow from, and a clear coat over the painted parts.
+  //   uSuit, uSa, uFin  the suit's colour (LF_CONFIG.skins; uSa 0 leaves it white) and its finish: 0 plastic (paint and coated
+  //                     cloth in that colour), 1 metal, 2 glow (lit from inside at its edges, breathing with uGlow), 3 shimmer
+  //                     (metal whose colour turns with the surface). The goggles' frame stays silver
+  //   uTint, uTa        a player's colour for the goggles; uGlow how brightly the goggles breathe
+  //   uRim, uKey, uKeyD coloured light round its edge; a coloured light from uKeyD (the winner's gold); uLit how brightly it is
+  //                     lit (the loser's is under 1); uFlash white as it is hit; uSoft blurs its shine when it is small
+  const E = SK ? SK.meta.env : {w: 1, h: 1, levels: []}, at = i => { const [, x, y, s] = E.levels[i] || [0, 0, 0, 1]; return `vec4(${[(x + 1) / E.w, (y + 1) / E.h, (s - 2) / E.w, (s - 2) / E.h].map(q => q.toFixed(7)).join(', ')})`; };
   const FS = `
-precision mediump float;
-uniform sampler2D uMc; uniform float uGlow; uniform vec3 uTint; uniform float uTa; uniform vec3 uRim; uniform float uFlash;
-varying vec3 vN; varying vec2 vM; varying float vO; varying vec2 vU;
-vec3 mc(float i, vec2 uv) { return texture2D(uMc, vec2((i + uv.x) / 3.0, uv.y)).rgb; }
-${SUIT}
+precision highp float;
+uniform sampler2D uCol; uniform sampler2D uNrm; uniform sampler2D uOrm; uniform sampler2D uEnv;
+uniform float uGlow; uniform vec3 uTint; uniform float uTa; uniform vec3 uRim; uniform float uFlash;
+uniform vec3 uSuit; uniform float uSa; uniform float uFin; uniform float uLit; uniform vec3 uKey; uniform vec3 uKeyD; uniform float uSoft;
+varying vec3 vN; varying vec3 vG; varying vec2 vT; varying vec2 vU; varying vec3 vP; varying vec4 vH;
+vec3 lin(vec3 c) { return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
+vec3 envAt(vec3 d, vec4 r) {
+  d /= abs(d.x) + abs(d.y) + abs(d.z); float t = max(-d.z, 0.0);
+  vec2 q = d.xy + vec2(d.x >= 0.0 ? t : -t, d.y >= 0.0 ? t : -t); vec3 c = texture2D(uEnv, r.xy + (q * 0.5 + 0.5) * r.zw).rgb; return c * c * ${(SK ? SK.meta.envMax : 1).toFixed(1)};
+}
+vec3 shine(vec3 d, float r) {
+  if (r < 0.22) return mix(envAt(d, ${at(0)}), envAt(d, ${at(1)}), clamp((r - 0.07) / 0.15, 0.0, 1.0));
+  if (r < 0.42) return mix(envAt(d, ${at(1)}), envAt(d, ${at(2)}), (r - 0.22) / 0.20);
+  return mix(envAt(d, ${at(2)}), envAt(d, ${at(3)}), clamp((r - 0.42) / 0.28, 0.0, 1.0));
+}
+const vec3 SUN = vec3(-0.5846, 0.6600, 0.4714);
+/*MORE*/
 void main() {
-  vec3 n = normalize(vN);
-  vec2 uv = vec2(n.x * 0.48 + 0.5, 0.5 - n.y * 0.48);
-  float g = clamp(vM.x, 0.0, 1.0), r = clamp(vM.y, 0.0, 1.0), pl = max(1.0 - g - r, 0.0);
-  float k = length(vU), lift = smoothstep(0.15, -0.75, vU.y);
-  vec3 deep = mix(vec3(0.015, 0.07, 0.2), uTint * 0.16, uTa), lo = mix(vec3(0.05, 0.33, 0.55), uTint * 0.5, uTa), hi = mix(vec3(0.13, 0.52, 0.86), uTint * 1.05, uTa);
-  vec3 gc = mix(lo, hi * (1.0 + uGlow), lift);
-  gc = mix(gc, deep, smoothstep(0.5, 1.0, k) * 0.9 + smoothstep(0.25, 0.95, vU.y) * 0.45);
-  vec2 wq = (vU - vec2(-0.12, 0.56)) / vec2(0.36, 0.13);
-  gc += vec3(0.5, 0.8, 0.98) * 0.95 * (1.0 - smoothstep(0.55, 1.0, max(abs(wq.x), abs(wq.y))));
-  gc += vec3(0.75, 0.9, 1.0) * max(dot(mc(1.0, uv), vec3(0.5, 0.35, 0.15)) - 0.42, 0.0) * 2.2;
-  vec3 c = suit(mc(0.0, uv), mc(2.0, uv), n, uGlow) * pl + gc * g + mc(2.0, uv) * r;
-  c *= mix(1.0, vO, 0.7 * (1.0 - 0.6 * (g + r)));
-  c += uRim * pow(1.0 - clamp(n.z, 0.0, 1.0), 2.6) * (1.0 - g);
-  gl_FragColor = vec4(mix(c, vec3(1.0), uFlash), 1.0);
+  /*FIRST*/
+  vec3 g = normalize(vN), V = normalize(-vP), t = normalize(vG - g * dot(vG, g));
+  vec3 col = lin(texture2D(uCol, vT).rgb), nr = texture2D(uNrm, vT).rgb, orm = texture2D(uOrm, vT).rgb;
+  vec2 q = nr.xy * 2.0 - 1.0; vec3 n = normalize(t * q.x + cross(g, t) * ${(SK ? SK.meta.hand : 1).toFixed(1)} * q.y + g * sqrt(max(1.0 - dot(q, q), 0.05)));
+  float glass = smoothstep(0.35, 0.65, orm.b), suit = smoothstep(0.66, 0.90, nr.b), metal = 1.0 - smoothstep(0.12, 0.38, nr.b);
+  float ao = orm.r, r = clamp(orm.g, 0.05, 1.0), nv = clamp(dot(n, V), 0.02, 1.0), gv = clamp(dot(g, V), 0.02, 1.0), edge = pow(1.0 - gv, 2.0);
+  // the suit's own colour and finish
+  vec3 own = vec3(0.0); float coat = smoothstep(0.50, 0.30, r) * (1.0 - metal);
+  if (uSa > 0.5) {
+    vec3 s = lin(uSuit), w = col * 1.28;
+    if (uFin > 2.5) { vec3 hue = 0.5 + 0.5 * cos(6.2832 * (g.x * 0.32 - g.y * 0.22 + edge * 0.5 + vec3(0.0, 0.33, 0.67))); s = mix(s, hue * hue, 0.45) * 1.25; }
+    col = mix(col, w * s, suit);
+    if (uFin > 2.5 || (uFin > 0.5 && uFin < 1.5)) { metal = max(metal, suit * 0.92); r = mix(r, 0.16 + r * 0.42, suit); }
+    else if (uFin > 1.5) own = s * suit * (0.10 + edge * (0.9 + uGlow * 2.5)) * (0.4 + 0.6 * ao);
+  }
+  r = max(r, uSoft);
+#if defined(GL_OES_standard_derivatives) || __VERSION__ >= 300
+  vec3 dx = dFdx(n), dy = dFdy(n); r = sqrt(sqrt(min(r * r * r * r + (dot(dx, dx) + dot(dy, dy)) * 1.5, 1.0)));      // a curve too tight for the pixels it has scatters its light over them: no sparkling edges
+#endif
+  // the window's light, with the helmet's soft shadow on whatever is under it
+  vec3 hc = vH.xyz - vP; ao *= 1.0 - 0.6 * smoothstep(1.10, 1.0, length(hc) / vH.w) * smoothstep(0.0, 0.6, dot(normalize(hc), g));      // (the collar, tucked under the helmet)
+  float along = dot(hc, SUN), away = sqrt(max(dot(hc, hc) - along * along, 0.0)), pen = max(along * 0.34, 0.001);
+  float sun = mix(1.0, smoothstep(vH.w - pen, vH.w + pen, away), smoothstep(0.0, vH.w * 0.35, along)), nl = dot(n, SUN), lit = clamp(nl * 0.94 + 0.06, 0.0, 1.0) * sun;
+  vec3 base = col * (1.0 - metal) * (1.0 - glass);
+  vec3 amb = envAt(n, ${at(4)}), c = base * (amb * 0.78 * ao * mix(ao, 1.0, 0.5) + vec3(1.72, 1.67, 1.58) * lit * mix(1.0, ao, 0.6));
+  // its shine
+  vec3 R = reflect(-V, n), f0 = mix(vec3(0.045), col, metal); vec4 k = r * vec4(-1.0, -0.0275, -0.572, 0.022) + vec4(1.0, 0.0425, 1.04, -0.04);
+  float a4 = min(k.x * k.x, exp2(-9.28 * nv)) * k.x + k.y, so = clamp(pow(nv + ao, exp2(-12.0 * r - 1.0)) - 1.0 + ao, 0.0, 1.0);
+  float up = dot(hc, R), by = sqrt(max(dot(hc, hc) - up * up, 0.0)); so *= mix(1.0, 0.22 + 0.78 * smoothstep(vH.w * 0.80, vH.w * 1.12 + up * r, by), smoothstep(0.0, vH.w * 0.35, up) * smoothstep(vH.w * 1.04, vH.w * 1.25, length(hc)));      // (what would shine on it from behind the helmet doesn't)
+  vec3 sp = shine(R, r) * (f0 * (-1.04 * a4 + k.z) + vec3(1.04 * a4 + k.w)) * so;
+  c += sp * (1.0 - glass);
+  vec3 cn = normalize(mix(g, n, 0.55)), CR = reflect(-V, cn); float cf = (0.045 + 0.955 * pow(1.0 - clamp(dot(cn, V), 0.0, 1.0), 5.0)) * coat * (1.0 - glass);
+  c = c * (1.0 - cf) + shine(CR, max(0.09, uSoft)) * cf * so;
+  // the goggles: a dome of tinted glass over a dark visor that glows low down (it breathes: uGlow), the lab lying on it
+  if (glass > 0.0) {
+    vec2 w = vU - g.xy * vec2(0.16, 0.20); float kk = length(w), lift = smoothstep(0.35, -0.85, w.y), rim = smoothstep(0.80, 0.93, length(vU)) * smoothstep(1.0, 0.95, length(vU));
+    vec3 tl = lin(uTint), deep = mix(vec3(0.0012, 0.0065, 0.030), tl * 0.035, uTa), lo = mix(vec3(0.004, 0.075, 0.27), tl * 0.30, uTa), hi = mix(vec3(0.018, 0.30, 0.92), tl * 1.05, uTa);
+    vec3 in_ = mix(lo * 0.55, hi * (1.0 + uGlow * 1.6), lift * lift); in_ = mix(in_, deep, smoothstep(0.35, 1.05, kk) * 0.92 + smoothstep(0.0, 0.95, w.y) * 0.30);
+    in_ += hi * rim * (0.12 + 0.35 * lift);
+    vec3 GR = reflect(-V, g); float f = 0.055 + 0.945 * pow(1.0 - gv, 5.0);
+    c = mix(c, in_ * mix(0.12, 1.0, ao) + shine(GR, max(r, 0.05)) * (f + 0.035) * ao * ao, glass);
+  }
+  c += own;
+  c += uRim * uRim * 1.5 * pow(1.0 - gv, 2.4) * (1.0 - glass) * (0.15 + 0.85 * ao);
+  c = c * pow(uLit, 1.7) + uKey * uKey * 1.5 * pow(max(dot(n, uKeyD), 0.0), 2.5) * (1.0 - 0.6 * glass) * (0.4 + 0.6 * ao);
+  c *= 0.74; c = clamp(c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14), 0.0, 1.0);                                                          // as film takes it: the brightest parts ease off instead of burning out
+  c = max(1.055 * pow(c, vec3(0.4167)) - 0.055, 0.0);
+  float al = 1.0;
+  /*LAST*/
+  gl_FragColor = vec4(mix(c, vec3(1.0), uFlash), al);
 }`;
-  // the screens' own variant of the look (the 3D arena keeps FS as it is): uLit, how brightly it is lit (the loser on the
-  // results, under 1); uKey, a coloured key light from uKeyD (view space: KEYDIR, high on the left), as the winner's gold
-  const FSL = FS.replace('uniform float uFlash;', 'uniform float uFlash; uniform float uLit; uniform vec3 uKey; uniform vec3 uKeyD;')
-    .replace('gl_FragColor = vec4(mix(c, vec3(1.0), uFlash), 1.0);', 'c = c * uLit + uKey * pow(max(dot(n, uKeyD), 0.0), 2.5) * (1.0 - 0.6 * g); gl_FragColor = vec4(mix(c, vec3(1.0), uFlash), 1.0);');
-  const KEYDIR = nrm([-0.55, 0.62, 0.56]);
+  const KEYDIR = nrm([-0.55, 0.62, 0.56]), UNI = ['uB', 'uV', 'uPr', 'uQc', 'uQh', 'uCol', 'uNrm', 'uOrm', 'uEnv', 'uGlow', 'uTint', 'uTa', 'uRim', 'uFlash', 'uSuit', 'uSa', 'uFin', 'uLit', 'uKey', 'uKeyD', 'uSoft', 'uMo', 'uUp'], STILL = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  const program = (gl, vs, fs) => {
+    const p = gl.createProgram();
+    for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+      const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error('avatar: ' + gl.getShaderInfoLog(s));
+      gl.attachShader(p, s);
+    }
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error('avatar: ' + gl.getProgramInfoLog(p));
+    return p;
+  };
+  // a canvas to draw the robot on: WebGL 2 where there is one. Its edges are smoothed from samples kept inside each surface
+  // (centroid, below); WebGL 1 takes some from just past it, which puts stray dots along a thin edge (the goggles' frame)
+  const context = (cv, o) => { const q = {alpha: true, premultipliedAlpha: true, antialias: true, depth: true, ...o}; return cv.getContext('webgl2', q) || cv.getContext('webgl', q); };
+  // the robot on a WebGL canvas of anyone's (the stage below, the home screen's HOMEBOT), its sheets size pixels a side:
+  //   {begin(pr, vw): the camera (column-major 4x4s), figure({bones, glow, tint, suit, rim, flash, lit, key, keyDir, at, up}): one robot
+  //   (at: where it is put, a 4x4; up -1: its mirror image in the floor, z = 0), end(), free(): its pictures and buffers let go, U: where the shader's uniforms are}
+  // more: GLSL of a room's own, {decl, first, last, uni}: its uniforms (uni: their names), what goes before everything else, and what
+  // is done to the finished colour c (as seen, 0..1) and its alpha al. There: g the surface's lean (view space), suit, glass and
+  // metal what it is, ao how much light gets in, vW where it is (model units, as put)
+  async function painter(gl, size = 1024, {alive = () => true, more = {}} = {}) {
+    const FS1 = FS.replace('/*MORE*/', () => (more.decl || '') + '\nvarying vec3 vW;').replace('/*FIRST*/', () => more.first || '').replace('/*LAST*/', () => more.last || '');
+    const me = await mesh(); if (!alive()) return null;
+    const two = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
+    const pr = two ? program(gl, '#version 300 es\n#define attribute in\n#define varying centroid out\n' + VS, '#version 300 es\n#define varying centroid in\n#define texture2D texture\n#define gl_FragColor lfOut\n' + FS1.replace('precision highp float;', 'precision highp float; out vec4 lfOut;'))
+      : program(gl, VS, (gl.getExtension('OES_standard_derivatives') ? '#extension GL_OES_standard_derivatives : enable\n' : '') + FS1), U = {}; for (const k of UNI.concat(more.uni || [])) U[k] = gl.getUniformLocation(pr, k);
+    const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, me.buf, gl.STATIC_DRAW);
+    const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(me.buf, me.off.idx, me.tris * 3), gl.STATIC_DRAW);
+    const ATT = [['aP', 3, gl.SHORT, true, 'pos'], ['aN', 3, gl.SHORT, true, 'lean'], ['aU', 2, gl.BYTE, true, 'uv'], ['aT', 2, gl.UNSIGNED_SHORT, true, 'at'], ['aG', 3, gl.BYTE, true, 'tan'],
+      ['aB', 4, gl.UNSIGNED_BYTE, false, 'bone'], ['aW', 4, gl.UNSIGNED_BYTE, true, 'w']].map(([name, ...a]) => [gl.getAttribLocation(pr, name), ...a]);
+    const pics = await sheets(size); if (!alive()) { pics.free(); return null; }
+    const an = gl.getExtension('EXT_texture_filter_anisotropic') || gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
+    const tex = ['col', 'nrm', 'orm', 'env'].map(k => {
+      const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, pics[k]);
+      if (k !== 'env') { gl.generateMipmap(gl.TEXTURE_2D); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(4, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT))); }
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, k === 'env' ? gl.LINEAR : gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t;
+    });
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.BROWSER_DEFAULT_WEBGL); pics.free();
+    const c1 = (l, a, d) => gl.uniform3fv(l, a || d), Z = [0, 0, 0], W = [1, 1, 1];
+    return {U,
+      begin(proj, view) {
+        gl.useProgram(pr); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
+        gl.bindBuffer(gl.ARRAY_BUFFER, vb); for (const [l, sz, type, norm, key] of ATT) if (l >= 0) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, sz, type, norm, 0, me.off[key]); }
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+        tex.forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(U[['uCol', 'uNrm', 'uOrm', 'uEnv'][i]], i); }); gl.activeTexture(gl.TEXTURE0);
+        gl.uniformMatrix4fv(U.uPr, false, proj); gl.uniformMatrix4fv(U.uV, false, view); gl.uniform3fv(U.uQc, M.q.c); gl.uniform3fv(U.uQh, M.q.h); gl.uniform1f(U.uSoft, 0);
+      },
+      figure(f) {
+        gl.uniform4fv(U.uB, f.bones); gl.uniform1f(U.uGlow, f.glow || 0); c1(U.uTint, f.tint, Z); gl.uniform1f(U.uTa, f.tint ? 1 : 0); c1(U.uRim, f.rim, Z); gl.uniform1f(U.uFlash, f.flash || 0);
+        gl.uniform1f(U.uLit, f.lit == null ? 1 : f.lit); c1(U.uKey, f.key, Z); c1(U.uKeyD, f.keyDir, KEYDIR); c1(U.uSuit, f.suit && f.suit.col, W); gl.uniform1f(U.uSa, f.suit ? 1 : 0); gl.uniform1f(U.uFin, f.suit ? f.suit.fin : 0);
+        gl.uniformMatrix4fv(U.uMo, false, f.at || STILL); gl.uniform1f(U.uUp, f.up || 1);
+        if (f.up < 0) gl.frontFace(gl.CW);
+        gl.drawElements(gl.TRIANGLES, me.tris * 3, gl.UNSIGNED_SHORT, 0);
+        if (f.up < 0) gl.frontFace(gl.CCW);
+      },
+      end() { for (const [l] of ATT) if (l >= 0) gl.disableVertexAttribArray(l); },
+      free() { tex.forEach(t => gl.deleteTexture(t)); gl.deleteBuffer(vb); gl.deleteBuffer(ib); gl.deleteProgram(pr); }
+    };
+  }
   // the floor: a pool of light (or a soft shadow) on z = 0, centre uC, radii uR
   const FVS = 'attribute vec2 aQ; uniform mat4 uV; uniform mat4 uPr; uniform vec3 uC; uniform vec2 uR; varying vec2 vT; void main() { vT = aQ; gl_Position = uPr * uV * vec4(uC.xy + aQ * uR, uC.z, 1.0); }';
   const FFS = 'precision mediump float; uniform vec4 uCol; uniform float uRing; varying vec2 vT; void main() { float d = length(vT); float a = uCol.a * pow(max(1.0 - d, 0.0), 1.6) + uRing * exp(-pow((d - 0.78) / 0.035, 2.0)); a = clamp(a, 0.0, 1.0); gl_FragColor = vec4(uCol.rgb * a, a); }';
@@ -133,42 +281,20 @@ void main() {
 
   function stage(cv) {
     if (!ok) return null;
-    const gl = cv.getContext('webgl', {alpha: true, premultipliedAlpha: true, antialias: true, depth: true, stencil: true});
+    const gl = context(cv, {stencil: true});
     if (!gl) return null;
     let R = null, dead = false, err = null;
-    const prog = (vs, fs) => {
-      const p = gl.createProgram();
-      for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
-        const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
-        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error('avatar: ' + gl.getShaderInfoLog(s));
-        gl.attachShader(p, s);
-      }
-      gl.linkProgram(p);
-      if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error('avatar: ' + gl.getProgramInfoLog(p));
-      return p;
-    };
-    const ready = load().then(mesh => {
-      if (dead) return false;
-      const bot = prog(VS, FSL), flo = prog(FVS, FFS), msk = prog(MVS, MFS), gnd = prog(GVS, GFS);
-      const U = {}; for (const k of ['uB', 'uV', 'uPr', 'uQc', 'uQh', 'uMc', 'uGlow', 'uTint', 'uTa', 'uRim', 'uFlash', 'uSuit', 'uSa', 'uFin', 'uLit', 'uKey', 'uKeyD']) U[k] = gl.getUniformLocation(bot, k);
+    const ready = painter(gl, 1024, {alive: () => !dead}).then(bot => {
+      if (dead || !bot) return false;
+      const prog = (vs, fs) => program(gl, vs, fs), flo = prog(FVS, FFS), msk = prog(MVS, MFS), gnd = prog(GVS, GFS);
       const FU = {}; for (const k of ['uV', 'uPr', 'uC', 'uR', 'uCol', 'uRing']) FU[k] = gl.getUniformLocation(flo, k);
       const GU = {}; for (const k of ['uV', 'uPr', 'uC', 'uR', 'uT', 'uA', 'uFade', 'uTint']) GU[k] = gl.getUniformLocation(gnd, k);
-      const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, mesh.buf, gl.STATIC_DRAW);
-      const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
-      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(mesh.buf, mesh.off.idx, M.tris * 3), gl.STATIC_DRAW);
       const qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-      const mb = gl.createBuffer();
-      const ATT = [['aP', 3, gl.SHORT, true, 'pos'], ['aN', 3, gl.BYTE, true, 'nrm'], ['aM', 2, gl.UNSIGNED_BYTE, true, 'mat'], ['aO', 1, gl.UNSIGNED_BYTE, true, 'ao'],
-        ['aB', 4, gl.UNSIGNED_BYTE, false, 'bone'], ['aW', 4, gl.UNSIGNED_BYTE, true, 'w'], ['aU', 2, gl.BYTE, true, 'uv']].map(([name, ...a]) => [gl.getAttribLocation(bot, name), ...a]);
-      const fQ = gl.getAttribLocation(flo, 'aQ'), mQ = gl.getAttribLocation(msk, 'aQ'), gQ = gl.getAttribLocation(gnd, 'aQ');
-      const mcT = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, mcT);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, mesh.mc);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      R = {bot, flo, msk, gnd, U, FU, GU, vb, ib, qb, mb, ATT, fQ, mQ, gQ, mcT, off: mesh.off, tex: new Map()};
+      const mb = gl.createBuffer(), fQ = gl.getAttribLocation(flo, 'aQ'), mQ = gl.getAttribLocation(msk, 'aQ'), gQ = gl.getAttribLocation(gnd, 'aQ');
+      R = {bot, flo, msk, gnd, FU, GU, qb, mb, fQ, mQ, gQ, tex: new Map()};
       return true;
     }).catch(e => { err = e; console.warn(e.message || e); return false; });
-    const off = () => { for (const [l] of R.ATT) if (l >= 0) gl.disableVertexAttribArray(l); gl.disableVertexAttribArray(R.fQ); gl.disableVertexAttribArray(R.mQ); if (R.gQ >= 0) gl.disableVertexAttribArray(R.gQ); };
+    const off = () => { R.bot.end(); gl.disableVertexAttribArray(R.fQ); gl.disableVertexAttribArray(R.mQ); if (R.gQ >= 0) gl.disableVertexAttribArray(R.gQ); };
     function texOf(img) {               // a ground's picture on the GPU: sent once (never each frame), mipmapped when it can be
       let t = R.tex.get(img); if (t) return t;
       t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
@@ -228,24 +354,9 @@ void main() {
         for (const f of v.floor || []) quad(f.at[0], f.at[1], f.r, f.r, f.col, f.ring || 0);
         for (const fg of v.figs) if (fg.shadow !== false) { const p = full(fg.pose); quad(p.x, p.y, 15 / (1 + p.z * 0.04), 10 / (1 + p.z * 0.04), [0, 0, 0, 0.42 / (1 + p.z * 0.06)]); }
         // the figures
-        off(); gl.useProgram(R.bot); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
-        gl.clear(gl.DEPTH_BUFFER_BIT);
-        gl.bindBuffer(gl.ARRAY_BUFFER, R.vb);
-        for (const [l, sz, type, norm, key] of R.ATT) if (l >= 0) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, sz, type, norm, 0, R.off[key]); }
-        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, R.ib);
-        gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, R.mcT); gl.uniform1i(R.U.uMc, 0);
-        gl.uniformMatrix4fv(R.U.uPr, false, pr); gl.uniformMatrix4fv(R.U.uV, false, vw);
-        gl.uniform3fv(R.U.uQc, M.q.c); gl.uniform3fv(R.U.uQh, M.q.h);
-        for (const fg of v.figs) {
-          const p = full(fg.pose);
-          gl.uniform4fv(R.U.uB, bones(p));
-          gl.uniform1f(R.U.uGlow, p.glow);
-          gl.uniform3fv(R.U.uTint, fg.tint || [0, 0, 0]); gl.uniform1f(R.U.uTa, fg.tint ? 1 : 0);
-          gl.uniform3fv(R.U.uRim, fg.rim || [0, 0, 0]); gl.uniform1f(R.U.uFlash, fg.flash || 0);
-          gl.uniform1f(R.U.uLit, fg.lit == null ? 1 : fg.lit); gl.uniform3fv(R.U.uKey, fg.key || [0, 0, 0]); gl.uniform3fv(R.U.uKeyD, fg.keyDir || KEYDIR);
-          gl.uniform3fv(R.U.uSuit, fg.suit ? fg.suit.col : [1, 1, 1]); gl.uniform1f(R.U.uSa, fg.suit ? 1 : 0); gl.uniform1f(R.U.uFin, fg.suit ? fg.suit.fin : 0);
-          gl.drawElements(gl.TRIANGLES, M.tris * 3, gl.UNSIGNED_SHORT, 0);
-        }
+        off(); gl.clear(gl.DEPTH_BUFFER_BIT);
+        R.bot.begin(pr, vw);
+        for (const fg of v.figs) { const p = full(fg.pose); R.bot.figure({bones: bones(p), glow: p.glow, tint: fg.tint, suit: fg.suit, rim: fg.rim, flash: fg.flash, lit: fg.lit, key: fg.key, keyDir: fg.keyDir}); }
       });
       gl.disable(gl.STENCIL_TEST);
       return true;
@@ -253,7 +364,7 @@ void main() {
     function destroy() {               // its pictures and pixels go now, while the context can still let them go: Safari never hands
       if (dead) return; dead = true;   // back the buffers of a lost one, and every match makes two of these
       try {
-        if (R) { for (const t of [R.mcT, ...R.tex.values()]) gl.deleteTexture(t); for (const b of [R.vb, R.ib, R.qb, R.mb]) gl.deleteBuffer(b); for (const p of [R.bot, R.flo, R.msk, R.gnd]) gl.deleteProgram(p); }
+        if (R) { R.bot.free(); for (const t of R.tex.values()) gl.deleteTexture(t); for (const b of [R.qb, R.mb]) gl.deleteBuffer(b); for (const p of [R.flo, R.msk, R.gnd]) gl.deleteProgram(p); }
         cv.width = cv.height = 1; gl.clear(gl.COLOR_BUFFER_BIT); gl.flush();
       } catch (e) {}
       R = null;
@@ -320,7 +431,7 @@ void main() {
   // a move from outside (js/cine-wins.js): a clip, or just f(t), its pose t s in. Celebrations stay as LF_CONFIG lists them
   function addMove(id, f) { try { AN.clip(id, typeof f === 'function' ? {move: f, base: 'rest', len: 60} : f); } catch (e) { console.warn(e.message); } return AN.has(id); }
   const CELEBRATIONS = ((window.LF_CONFIG && LF_CONFIG.celebrations) || [{id: 'flex', name: 'Flex'}, {id: 'wiggle', name: 'Wiggle'}, {id: 'dance', name: 'Dance'}]).filter(c => AN.has(c.id));
-  return {ok, load, stage, pose: AN.sample, bones, joints, project, addMove, KIT: AN.KIT, has: id => CELEBRATIONS.some(c => c.id === id), hasMove: AN.has, dj: MV.dj, cheer: MV.cheer, act: MV.act, actLen: MV.actLen, blend: AN.mix, ACTS: MV.ACTS || [],
-    headBone: RG.IX.head, rgb, orbit, play, place, suit, SUIT, FS, CELEBRATIONS, get MOVES() { return AN.list().map(c => c.id); }, DEF: RG.DEF, EASE: AN.EASE,
+  return {ok, has, load, mesh, sheets, painter, context, stage, pose: AN.sample, bones, joints, project, addMove, KIT: AN.KIT, has: id => CELEBRATIONS.some(c => c.id === id), hasMove: AN.has, dj: MV.dj, cheer: MV.cheer, act: MV.act, actLen: MV.actLen, blend: AN.mix, ACTS: MV.ACTS || [],
+    headBone: RG.IX.head, rgb, orbit, play, place, suit, FS, CELEBRATIONS, get MOVES() { return AN.list().map(c => c.id); }, DEF: RG.DEF, EASE: AN.EASE,
     pick: () => CELEBRATIONS[Math.floor(Math.random() * CELEBRATIONS.length)].id};
 })();
