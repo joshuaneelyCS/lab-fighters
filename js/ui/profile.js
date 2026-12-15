@@ -9,7 +9,12 @@ LFUI.add('profile', (() => {
     flex: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20c1.5-4.5 4.5-7 9-7h3.5c1.5 0 2.5-1 2.5-2.5V8"/><path d="M15.5 8V6.5a2.5 2.5 0 0 1 5 0V8z"/><path d="M8.5 13.6c1.2-1.6 2.8-2.4 4.8-2.4"/></svg>',
     wiggle: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8.5c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/><path d="M3 15.5c2-3 4-3 6 0s4 3 6 0 4-3 6 0"/></svg>',
     dance: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5.5l11-2V16"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>',
-    gangnam: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5v8a5.5 5.5 0 0 0 11 0v-8"/><path d="M4.5 3.5h4M15.5 3.5h4"/><path d="M9.5 8.5v.01M14.5 8.5v.01M10.5 14v.01M13.5 14v.01"/></svg>'
+    gangnam: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5v8a5.5 5.5 0 0 0 11 0v-8"/><path d="M4.5 3.5h4M15.5 3.5h4"/><path d="M9.5 8.5v.01M14.5 8.5v.01M10.5 14v.01M13.5 14v.01"/></svg>',
+    fistpump: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21v-5.5L6.5 13V7.5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2V13L16 15.5V21"/><path d="M10.2 5.5v4M13.8 5.5v4M6.5 9.5h11"/><path d="M12 2.2v.6M4 4l.6.6M20 4l-.6.6"/></svg>',
+    leap: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14V3.5"/><path d="M7 8.5 12 3.5l5 5"/><path d="M5 20c2.3-1.6 4.6-1.6 7-1.6s4.7 0 7 1.6"/></svg>',
+    cheerup: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3"/><path d="M4 4l4.5 8.5h7L20 4"/><path d="M9 12.5V21M15 12.5V21"/></svg>',
+    wave: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12.5V6.7a1.5 1.5 0 0 1 3 0V11V5.2a1.5 1.5 0 0 1 3 0V11V6.7a1.5 1.5 0 0 1 3 0V14.5a6 6 0 0 1-11 3.3L4.2 14.6a1.5 1.5 0 0 1 2.5-1.7L8 14.5z"/><path d="M19.5 3.5a5 5 0 0 1 1.5 3.5"/></svg>',
+    crossed: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5.6" r="3.2"/><path d="M7.5 12.2C5 12.8 4 14.5 4 16.5c0 2 1.5 3 3.5 2.5l8.5-3"/><path d="M16.5 12.2c2.5.6 3.5 2.3 3.5 4.3 0 2-1.5 3-3.5 2.5l-3-1"/></svg>'
   };
   // the entrances' icons (LFPresent.ENTRANCES): a pointing hand, a shield, a beckoning double chevron, a flexed arm
   const ENT_IC = {

@@ -42,7 +42,7 @@
 //   board), s: board units per robot unit (it is 50 tall), bones: LFAvatar.bones(pose), glow (its visor), tint: [r, g, b] its
 //   visor's colour or null, suit: {col, fin} or null (LFAvatar.suit), rim: [r, g, b] the light round its edge, flash 0-1.
 //   The DJ in the top right corner (index.html places him): a djdesk (his booth: x, y, yaw, s as the bot's, sec, b, k, e, sc, col, wing, fin: see MADE.djdesk), a speaker
-//   (x, y, yaw, s, k, col, fin) and phones (the headphones on a bot: its x, y, z, yaw, s and bones, head: its head bone's index, col, k).
+//   (x, y, yaw, s, k, col, fin) and phones (the headphones on a bot: its x, y, z, yaw, s, at: its head joint's 4x4 (LFRig.matrixOf), col, k).
 import {
   WebGLRenderer, Scene, Camera, Object3D, Box3, Mesh, PlaneGeometry, MeshBasicMaterial, ShadowMaterial, CanvasTexture,
   SpotLight, PointLight, HemisphereLight, PMREMGenerator, DataTexture, Texture, Vector2, NoColorSpace, Matrix4, Vector3, Vector4, RepeatWrapping, Quaternion, Color, SRGBColorSpace, LinearFilter,
@@ -1011,25 +1011,25 @@ MADE.dais = {
     U.soft.color.setRGB(c[0], c[1], c[2], SRGBColorSpace); U.soft.opacity = 0.45 + 0.5 * f;
   },
 };
-// The robot: js/avatar.js's mesh (LFAvatar.load: its vertices packed as the home robot's are), moved by its own bones (LFAvatar.bones:
-// each bone's matrix takes its vertices from the rest pose to the pose, up to 3 bones a vertex) and drawn with its own look
-// (LFAvatar.FS: matcaps, so it looks as it does on the versus screen and at home, in each player's colours). It casts a shadow
-// like everything else (its depth drawn through the same bones). Its own axes: z up, facing -y, 50 tall; turned here to face
+// The robot: js/avatar.js's mesh (LFAvatar.load: its vertices packed as the home robot's are), moved by the one character rig
+// (js/rig.js: a pose's palette, LFAvatar.bones, read by its own GLSL, LFRig.SKIN, handed over by figure()) and drawn with its own
+// look (LFAvatar.FS: matcaps, so it looks as it does on the versus screen and at home, in each player's colours). It casts a
+// shadow like everything else (its depth drawn through the same skinning). Its own axes: z up, facing -y, 50 tall; turned here to face
 // up the board at yaw 0, as every model does.
-const BOT_VS = /* glsl */`
-uniform mat4 uB[NB];
-attribute vec3 aN; attribute vec2 aM; attribute float aO; attribute vec3 aB; attribute vec2 aW; attribute vec2 aU;
+const BOT_VS = skin => /* glsl */`
+attribute vec3 aN; attribute vec2 aM; attribute float aO; attribute vec2 aU;
 varying vec3 vN; varying vec2 vM; varying float vO; varying vec2 vU;
+${skin}
 void main() {
-  float w2 = max(1.0 - aW.x - aW.y, 0.0);
-  mat4 S = uB[int(aB.x + 0.5)] * aW.x + uB[int(aB.y + 0.5)] * aW.y + uB[int(aB.z + 0.5)] * w2;
+  vec3 p = position, n = aN;
+  lfSkin(p, n);
   vM = aM; vO = aO; vU = aU * 1.27;
-  vN = normalize(normalMatrix * (S * vec4(aN, 0.0)).xyz);
-  gl_Position = projectionMatrix * modelViewMatrix * (S * vec4(position, 1.0));
+  vN = normalize(normalMatrix * n);
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }`;
 const BOT_AXES = new Matrix4().set(-1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1);   // its x (its own left) to the scene's -x, its z up to y, its front (-y) up the board (-z)
 let FIG = null;
-function figure(F) {                 // F: {buf, off, verts, tris, q: {c, h}, nb, mc: an image, fs, head: {c, r}}: the robot's mesh as js/avatar.js unpacks it
+function figure(F) {                 // F: {buf, off, verts, tris, q: {c, h}, skin: LFRig.SKIN, rest: a palette at rest, mc: an image, fs, head: {c, r}}: the robot's mesh as js/avatar.js unpacks it
   if (FIG) return true;
   const n = F.verts, B = F.buf, o = F.off, q = F.q, P16 = new Int16Array(B, o.pos, n * 3), pos = new Float32Array(n * 3);
   for (let i = 0; i < n * 3; i++) pos[i] = q.c[i % 3] + Math.max(-1, P16[i] / 32767) * q.h[i % 3];
@@ -1038,32 +1038,30 @@ function figure(F) {                 // F: {buf, off, verts, tris, q: {c, h}, nb
   g.setAttribute('aN', new BufferAttribute(new Int8Array(B, o.nrm, n * 3), 3, true));
   g.setAttribute('aM', new BufferAttribute(new Uint8Array(B, o.mat, n * 2), 2, true));
   g.setAttribute('aO', new BufferAttribute(new Uint8Array(B, o.ao, n), 1, true));
-  g.setAttribute('aB', new BufferAttribute(new Uint8Array(B, o.bone, n * 3), 3, false));
-  g.setAttribute('aW', new BufferAttribute(new Uint8Array(B, o.w, n * 2), 2, true));
+  g.setAttribute('aB', new BufferAttribute(new Uint8Array(B, o.bone, n * 4), 4, false));
+  g.setAttribute('aW', new BufferAttribute(new Uint8Array(B, o.w, n * 4), 4, true));
   g.setAttribute('aU', new BufferAttribute(new Int8Array(B, o.uv, n * 2), 2, true));
   g.setIndex(new BufferAttribute(new Uint16Array(B, o.idx, F.tris * 3), 1));
   g.computeBoundingSphere();
   const mc = new Texture(F.mc); mc.flipY = false; mc.colorSpace = NoColorSpace; mc.minFilter = mc.magFilter = LinearFilter; mc.generateMipmaps = false; mc.needsUpdate = true;
-  FIG = { g, mc, fs: F.fs, nb: F.nb, vs: BOT_VS.replace('NB', String(F.nb)), head: F.head || null };   // head: {c, r} its head, a ball (for the DJ's headphones)
+  FIG = { g, mc, fs: F.fs, skin: F.skin, rest: F.rest, vs: BOT_VS(F.skin), head: F.head || null };   // head: {c, r} its head, a ball (for the DJ's headphones)
   MADE.bot = BOT;
   if (ready) warmOne('bot');
   return true;
 }
-const REST = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 const BOT = {
   make() {
-    const U = { uB: { value: new Float32Array(FIG.nb * 16) }, uMc: { value: FIG.mc }, uGlow: { value: 0.1 }, uTint: { value: new Vector3() }, uTa: { value: 0 },
+    const U = { uB: { value: new Float32Array(FIG.rest) }, uMc: { value: FIG.mc }, uGlow: { value: 0.1 }, uTint: { value: new Vector3() }, uTa: { value: 0 },
       uRim: { value: new Vector3() }, uFlash: { value: 0 }, uSuit: { value: new Vector3(1, 1, 1) }, uSa: { value: 0 }, uFin: { value: 0 } };
-    for (let i = 0; i < FIG.nb; i++) U.uB.value.set(REST, i * 16);
     const mesh = new Mesh(FIG.g, new ShaderMaterial({ uniforms: U, vertexShader: FIG.vs, fragmentShader: FIG.fs }));
     mesh.matrixAutoUpdate = false; mesh.matrix.copy(BOT_AXES);
     mesh.castShadow = true; mesh.receiveShadow = false; mesh.frustumCulled = false;
-    const dm = new MeshDepthMaterial();   // its shadow: its depth, through its bones
+    const dm = new MeshDepthMaterial();   // its shadow: its depth, through its joints
     dm.onBeforeCompile = sh => {
       sh.uniforms.uB = U.uB;
-      sh.vertexShader = `uniform mat4 uB[${FIG.nb}];\nattribute vec3 aB;\nattribute vec2 aW;\n` + sh.vertexShader.replace('#include <begin_vertex>', `
-  float lfW2 = max(1.0 - aW.x - aW.y, 0.0);
-  vec3 transformed = ((uB[int(aB.x + 0.5)] * aW.x + uB[int(aB.y + 0.5)] * aW.y + uB[int(aB.z + 0.5)] * lfW2) * vec4(position, 1.0)).xyz;`);
+      sh.vertexShader = `attribute vec3 aN;\n${FIG.skin}\n` + sh.vertexShader.replace('#include <begin_vertex>', `
+  vec3 transformed = position, lfN = aN;
+  lfSkin(transformed, lfN);`);
     };
     dm.customProgramCacheKey = () => 'lf-bot-depth';
     mesh.customDepthMaterial = dm;
@@ -1251,8 +1249,8 @@ MADE.speaker = {
   },
 };
 // The headphones: in the robot's own units and axes (x its left, y its back, z up), round its head (a ball FIG.head.r round
-// FIG.head.c), and carried by its head bone: t is the DJ as the bot is placed (x, y, z, yaw, s), bones his bones, head the index of his
-// head bone, col their lights' colour, k the kick.
+// FIG.head.c), and carried by its head joint: t is the DJ as the bot is placed (x, y, z, yaw, s), at his head joint's move from rest (a 4x4),
+// col their lights' colour, k the kick.
 const _hm = new Matrix4(), _hb = new Matrix4(), _hp = new Vector3(), _hq = new Quaternion(), _hs = new Vector3(), _up = new Vector3(0, 1, 0);
 MADE.phones = {
   make() {
@@ -1274,7 +1272,7 @@ MADE.phones = {
   },
   pose(I, t) {
     _hm.compose(_hp.set(t.x, t.z || 0, t.y), _hq.setFromAxisAngle(_up, -(t.yaw || 0)), _hs.setScalar(t.s || 1)).multiply(BOT_AXES);
-    if (t.bones && t.head != null) _hm.multiply(_hb.fromArray(t.bones, t.head * 16));
+    if (t.at) _hm.multiply(_hb.fromArray(t.at));
     I.hold.matrixAutoUpdate = false; I.hold.matrix.copy(_hm); I.hold.matrixWorldNeedsUpdate = true;
     neonCol(I.root.userData.ring, t.col || [1, 0.25, 0.8], 0.6 + 0.9 * (t.k || 0));
   },

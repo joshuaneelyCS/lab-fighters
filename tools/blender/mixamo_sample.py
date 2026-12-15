@@ -1,6 +1,6 @@
 # Samples a Mixamo animation (FBX, with or without a skin) into plain numbers: for every frame, where each main joint
 # is and how it is turned, in Blender's world (metres, Z up; Mixamo characters face -Y with their left hand on +X, as
-# the Lumen Bot does). tools/dance_clip.py turns these into one of the robot's moves (js/dances.js).
+# the Lumen Bot does). tools/rig/mocap.mjs turns these into one of the robot's clips (js/dances.js).
 #   /Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python tools/blender/mixamo_sample.py -- \
 #       source_assets/dances/gangnam.fbx /tmp/gangnam.json
 import bpy, json, sys

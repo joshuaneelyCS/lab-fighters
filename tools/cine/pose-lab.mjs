@@ -1,7 +1,7 @@
 // A pose, still, from three sides (front, three-quarters, side), rendered headless: for writing a victory cinematic's moves
-// (js/cine-wins.js) without a phone. Each argument is a pose (an expression with A = LFAvatar, K = A.KIT, M(id, t) = a move
-// t s in); one row each. CINEMATICS_GUIDE.md, section 5.
-// Usage: node tools/cine/pose-lab.mjs out.png "M('showHero', 2.5)" "Object.assign({ro: 12, ru: 27, rth: 1, rwt: -1.4}, K.hips)"
+// (js/cine-wins.js) without a phone. Each argument is a pose (an expression with P = LFAnim.pose, M(id, t) = a clip
+// t s in); one row each. ANIMATION_GUIDE.md; film strips: tools/rig/film.mjs.
+// Usage: node tools/cine/pose-lab.mjs out.png "M('showHero', 2.5)" "P({both: 'hip', head: {nod: -6}})"
 import { createRequire } from 'module';
 import { fileURLToPath, pathToFileURL } from 'url';
 import path from 'path'; import os from 'os';
@@ -19,7 +19,7 @@ await page.evaluate(async exprs => {
   document.body.innerHTML = ''; document.body.style.background = '#333';
   const cv = document.createElement('canvas'); cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%'; document.body.appendChild(cv);
   cv.width = innerWidth; cv.height = innerHeight;
-  const A = LFAvatar, K = A.KIT, M = (id, t) => A.pose(id, t), st = A.stage(cv); await st.ready;
+  const A = LFAvatar, P = LFAnim.pose, M = (id, t) => A.pose(id, t), st = A.stage(cv); await st.ready;
   const views = [];
   exprs.forEach((e, r) => {
     const pose = eval(e);   // (a pose written on the command line by whoever runs this)

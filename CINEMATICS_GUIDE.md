@@ -65,7 +65,7 @@ While a film is on screen (`LFCine.busy`) the arena under it isn't drawn, so the
 | Components | One beat each (`intro`, `impact`, `finale`, `whoosh`, `steps`, `boom`, `spray`, `groove`), laid out into the tracks, so a film says "an impact at 3.3 s" instead of thirty keys. Add your own with `LFCine.component(name, f)`. |
 | Tracks | Timed keys: `act` (moves, blended), `pos`, `cam`, `time`, `shake`, `zoom`, `light`, `pulse`, `flash`, `bg`, `fx`, `ui`, `sfx`. js/cine.js's header lists every field. |
 | Two clocks | Screen time runs the camera, the cuts and the sound; the **story clock** runs the robot and the particles. `time` keys change its speed (0: a freeze; 0.3: slow motion), so a freeze stops the robot and the paint in mid-air while the camera keeps drifting. |
-| Moves | Written with `LFAvatar.KIT` (seq, mix, plus, both, hop, walk...) and added with `LFAvatar.addMove(id, f)`. `walk()` keeps the boots planted while the body moves. Moves blend into each other over `blend` s. |
+| Moves | Clips on the character rig (`LFAnim.clip`, ANIMATION_GUIDE.md), in js/cine-wins.js. `LFAnim.KIT.gait()` keeps the boots planted while the body walks. Moves blend into each other over `blend` s. |
 | Camera | Each key: what it follows (a point or a part of the robot: `head`, `chest`, `handR`, `feet`...), how much height it sees (`h`), from where (`az`, `el`), lens (`fov`), tilt (`roll`), and where the robot sits on the screen (`cx`, `cy`). Eases include `whip`, `snap` and `cut`. After the last key it creeps in slowly. |
 | Framing guard | Every frame the head is kept below the top edge and the middle off the sides, on any screen shape: the picture moves, then widens. A key with `free: true` is left alone (a deliberate close-up). The lens is never inside the robot or under the floor. |
 | Lights | The robot's rim, key, key direction, how lit it is, its glow, the pool of light at its feet, a dim and a colour wash over the backdrop; colours by name from the winner's Title Card (`card`, `cardHot`, `gold`...). `pulse` flickers one (an alarm). |
@@ -94,12 +94,10 @@ it opens straight on the held pose, with no particles.
 
 ## 5. Making a new one
 
-1. **Write its moves** in js/cine-wins.js (or a file of your own loaded after it) with `LFAvatar.KIT` and `LFAvatar.addMove`.
-   The robot is 50 units tall, faces -Y, +X is its own left; hands are targets `o` (out), `f` (forward), `u` (up) with an elbow
-   pole; gloves have `wb ws wt` (wrist), `fc` (curl), `ix` (index), `th` (thumb). Its head is huge and its arms short: an arm
-   only reads above the shoulders if the hand goes out past the head (`o` 14-16), not straight up. A thumbs up needs the
-   wrist turned (`wt` about -1.4).
-2. **Check the poses** from three sides: `node tools/cine/pose-lab.mjs out.png "M('myMove', 1.2)"`.
+1. **Write its moves** in js/cine-wins.js (or a file of your own loaded after it) as clips: ANIMATION_GUIDE.md, section 3. Pose them in the
+   animation lab (`animation-lab/index.html`), and look them over with `node tools/rig/audit.mjs myMove`.
+2. **Check the poses** from three sides: `node tools/cine/pose-lab.mjs out.png "M('myMove', 1.2)"`, or as a film strip:
+   `node tools/rig/film.mjs myMove`.
 3. **Add the film**: `LFCine.add({id, name, short, rarity, unlock, price, icon, word, layers, ground, len, wait, props, tracks, beats})`.
    Start from one of the four. Put the action in 3-3.5 s, the impact near the end of it (`['impact', t, {freeze, style}]`), the
    `finale` at `len`, and keep the hold's pose alive.
@@ -127,7 +125,7 @@ Rarity is `common`, `rare`, `epic` or `legendary`. `unlock`: `{starter: true}` (
 
 ### Animation
 
-- **Motion-captured hero moves** for the robot (Mixamo or similar, retargeted with tools/dance_clip.py as the dances were): a
+- **Motion-captured hero moves** for the robot (Mixamo or similar, put on the rig with tools/rig/mocap.mjs as the dance was): a
   strut, a spin into a point, a guitar windmill, a stretch and yawn. The moves now are keyed by hand.
 - **A blink or visor light flicker** for the hold (the visor has no eyes; a light sweeping across it would read as alive).
 

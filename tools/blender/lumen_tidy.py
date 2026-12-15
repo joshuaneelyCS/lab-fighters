@@ -4,7 +4,7 @@
 #
 #   Blender -b --factory-startup --python tools/blender/lumen_tidy.py [-- <index.html> [<lumen_bot.stl> [<preview dir>]]]
 #
-# Runs in the background (no window). Run it last, after tools/lumen_embed.py and tools/hand_rig.py: it reads the
+# Runs in the background (no window). Run it after tools/lumen_embed.py and tools/hand_rig.py, and after it node tools/rig/skin.mjs: it reads the
 # robot they wrote and writes it back, marked meta.tidy, and will not run on a robot that is already tidy. The STL is
 # Meshy's model, the one tools/blender/lumen_bot.py was given (by default source_assets/lumen_bot/lumen_bot.stl, which
 # git does not keep).

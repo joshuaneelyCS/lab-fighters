@@ -23,6 +23,7 @@ The game opens with the owner's ANYTH clip on black, and the loading screen come
 
 - `#intro` and `LFIntro` in `index.html`, right after `<body>`. The clip is cut at 2.5 s (`CUT`) of the original 3.5.
 - It plays once each time the game is opened, not when the page reloads (an update going in while you're away). When an update is about to go in at the start, the copy being replaced waits on black and the new one plays it.
+- The game makes no sound of its own until the intro is over (`LFIntro.on`); its music is got ready meanwhile and comes up with the loading screen.
 - The picture is a video without sound; the sound goes through Web Audio, so the phone's silent switch and the game's Sound switch count. In a browser it's silent until the first tap.
 - A phone that won't play video by itself (Low Power Mode), or asks for less motion, gets the clip's last picture for a moment.
 - The app's launch screen is plain black (`LaunchScreen.storyboard`), so the intro is the first thing seen.
@@ -108,6 +109,13 @@ The lab is a room built in 3D from parts, for everyone. The painted lab shows on
   - Saving also makes it the room your duels are fought in (`LF_CONFIG.lab.inBattle`, `LFArenaKit.chosen`), and DEV can still turn it off.
   - `LFMyLab.snapshot()` and `restore()` carry the lab and what you own in one versioned document, for an account to keep later.
 - **Tests:** `node tests/customize-lab.test.mjs`.
+
+## The robots and how they move
+
+- Every robot in the game is one mesh on one skeleton, with joint limits, inverse kinematics and a body its hands stay out of (`js/rig.js`). Everything they do is a clip (`js/moves.js`) played by one animation system (`js/anim.js`).
+- **ANIMATION_GUIDE.md** covers the rig, adding a celebration or an emote, hand poses, events, motion capture, and changing the model.
+- **The animation lab** is for developers only and is never in the app. Open `animation-lab/index.html` in a browser to play, pose, inspect and check animations.
+- **Tests:** `node tests/rig.test.mjs`, `node tests/animation.test.mjs` (no browser, seconds), `node tests/animation-lab.test.mjs`, `node tests/avatar.test.mjs`.
 
 ## The versus and results screens
 

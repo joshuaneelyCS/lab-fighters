@@ -1,0 +1,436 @@
+// The animation library: what the hazmat robots do, as clips on the one rig (js/anim.js plays them, js/rig.js is the body they
+// move). Every robot shares them, whatever its skin. ANIMATION_GUIDE.md says how to add one; the animation lab
+// (animation-lab/index.html) plays them all. The winners' films keep theirs in js/cine-wins.js, motion capture in js/dances.js.
+// Angles in the specs are degrees, places [out, forward, up] in model units (the robot is 50 tall), times seconds.
+//   standing   idle, ready (on its platform in a match), crossed, walk
+//   versus     fists, point, beckon (js/present.js)
+//   winning    flex, wiggle, dance (and gangnam: js/dances.js), fistpump, leap (jump, as a celebration), cheerup, wave
+//   losing     clap (the other one's applause), kneel, slump, shrug; hit and down in a match
+//   LFMoves    act(base, kind, t, o): a card's casting gesture over a pose; dj(since, e), cheer(since, e, i): the club's
+(G => {
+  const A = G.LFAnim, {clip, pose, mix, plus, over, EASE, LAYERS} = A, {bump, pulse, beat, ring, quake, gait, sstep, cl, D2R} = A.KIT, PI = Math.PI, S = Math.sin;
+  const P = pose;
+
+  // ---------- standing ----------
+  clip('idle', {name: 'Idle', tags: ['stand'], loop: true, len: 12, base: 'stand', layers: ['breathe', 'sway', 'look'], follow: {head: 0.12},
+    add: t => { const w = S(t * PI / 3); return {lu: 0.25 * w, ru: -0.25 * w, lf: 0.35 * S(t * PI / 3 + 0.7), rf: -0.35 * S(t * PI / 3 + 0.7), lfc: 0.04 * S(t * PI / 2), rfc: 0.04 * S(t * PI / 2 + 1)}; }});
+
+  // on its platform in a match, waiting for the next move: loose and on its toes, bobbing at the knees, its weight rocking from foot
+  // to foot, glancing about; every eight seconds two quick hops, then its arms shaken out
+  clip('ready', {name: 'Ready', tags: ['stand', 'match'], loop: true, len: 8, base: ['ready', {both: {at: [12.0, 3.0, 17.6]}}], follow: {head: 0.09, wrists: 0.1},
+    jumps: [[4.4, 0.4, 1.7, {crouch: 0.8, land: 0.7, tuck: 0.1, pre: 0.16, post: 0.1}], [4.9, 0.4, 1.5, {crouch: 0, land: 1.1, tuck: 0.1, pre: 0.1}]],
+    add: t => {
+      const b = Math.abs(S(t * PI * 1.125)), w = S(t * PI / 4 * 1.25 * 2), on = 1 - sstep(4.15, 4.35, t) * (1 - sstep(5.6, 5.9, t)), sk = t > 6.1 && t < 7.3 ? S((t - 6.1) * PI * 2 * 5) * S((t - 6.1) / 1.2 * PI) : 0;
+      return {drop: -0.65 * b * on, sx: 0.95 * w * on, hs: 0.055 * w * on, cs: -0.09 * w * on, ct: 0.1 * S(t * PI / 4) * on, cb: 0.03 * b, nt: 0.3 * S(t * PI / 4) + 0.1 * S(t * PI * 0.75), ns: 0.04 * w,
+        lo: 0.5 * w + 0.5 * Math.abs(sk), ro: -0.5 * w + 0.5 * Math.abs(sk), lf: 0.8 * S(t * PI / 2), rf: 0.8 * S(t * PI / 2 + 1.5), lu: 0.7 * b * on + 1.3 * sk, ru: 0.7 * b * on - 1.3 * sk, lwb: 0.35 * sk, rwb: -0.35 * sk, lfc: -0.4 * Math.abs(sk), rfc: -0.4 * Math.abs(sk),
+        Fp: 0.1 * Math.max(0, -w) * on, Gp: 0.1 * Math.max(0, w) * on, glow: 0.05 * b};
+    }});
+
+  // arms folded: they wind out wide and wrap in, the right over the left; then it stands its ground: the weight on one leg, a nod, a
+  // slow look up and down at you, the fingers of the top hand tapping
+  const FOLD = {left: {on: 'crossed', hand: 'fist'}, right: {on: 'crossed', at: [-0.2, 10.0, 23.3]}};
+  clip('crossed', {name: 'Arms crossed', tags: ['stand', 'celebrate'], loop: {from: 1.2}, len: 7.2, base: {like: 'stand', feet: {at: [1.2, 0], turn: 6}}, layers: [['breathe', {k: 0.7}]], follow: {head: 0.1},
+    keys: [[0, {like: 'stand'}], [0.3, {torso: {bend: -5}, head: {nod: -6}, both: {at: [15.2, 4, 24], elbow: [0.7, -0.5, -1], palm: 'fwd', hand: 'open'}, hips: {drop: 0.9}}, 'out'],
+      [0.62, [FOLD, {hips: {drop: 1.1, bend: 3}, torso: {bend: 7}, head: {nod: 10}}], 'io'],
+      [0.95, [FOLD, {hips: {drop: 0.6, shift: 0.9, lean: 5}, torso: {bend: -6, lean: -5, turn: 7, puff: 0.5}, head: {nod: -8, tilt: 5, turn: -8}, visor: 0.3}], 'settle'],
+      [2.6, [FOLD, {hips: {drop: 0.6, shift: 0.9, lean: 5}, torso: {bend: -6, lean: -5, turn: 7, puff: 0.5}, head: {nod: -8, tilt: 5, turn: -8}, visor: 0.3}]],
+      [3.0, [FOLD, {hips: {drop: 0.7, shift: 0.9, lean: 5}, torso: {bend: -3, lean: -5, turn: 7, puff: 0.5}, head: {nod: 12, tilt: 2, turn: -4}, visor: 0.4}]],
+      [3.35, [FOLD, {hips: {drop: 0.6, shift: 0.9, lean: 5}, torso: {bend: -7, lean: -5, turn: 7, puff: 0.6}, head: {nod: -10, tilt: 5, turn: -6}, visor: 0.45}], 'back'],
+      [4.3, [FOLD, {hips: {drop: 0.6, shift: 0.7, lean: 4}, torso: {bend: -6, lean: -4, turn: 5, puff: 0.5}, head: {nod: -8, tilt: 4, turn: -6}, visor: 0.3}]],
+      [4.9, [FOLD, {hips: {drop: 0.6, shift: -0.9, lean: -5}, torso: {bend: -6, lean: 5, turn: -7, puff: 0.5}, head: {nod: -8, tilt: -5, turn: 8}, visor: 0.3}]],
+      [6.5, [FOLD, {hips: {drop: 0.6, shift: -0.9, lean: -5}, torso: {bend: -6, lean: 5, turn: -7, puff: 0.5}, head: {nod: -8, tilt: -5, turn: 8}, visor: 0.3}]],
+      [7.2, [FOLD, {hips: {drop: 0.6, shift: 0.9, lean: 5}, torso: {bend: -6, lean: -5, turn: 7, puff: 0.5}, head: {nod: -8, tilt: 5, turn: -8}, visor: 0.3}]]],
+    add: t => { const tap = t > 1.4 && t < 2.6 || t > 5 && t < 6.4 ? Math.max(0, S(t * PI * 5)) : 0; return {rfc: -0.3 * tap}; }});
+
+  // walking on the spot (a film or a screen moves it along: KIT.gait with n steps travels by itself)
+  clip('walk', {name: 'Walk', tags: ['stand', 'move'], loop: true, len: 0.96, travel: 13 / 0.96, base: 'stand', follow: {head: 0.07, arms: 0.1},
+    events: [[0.48, 'step', 'left'], [0.96, 'step', 'right']],
+    move: t => { const g = gait(t, {T: 0.48, s: 13, lift: 2.6, swagger: 1}), L = g.lead; return Object.assign(g, {lo: 11.6, ro: 11.6, lf: 0.8 - 5.0 * L, rf: 0.8 + 5.0 * L, lu: 16.2 + 1.4 * Math.abs(L), ru: 16.2 + 1.4 * Math.abs(L), lfc: 0.05, rfc: 0.05, lwt: 0.2, rwt: 0.2, cs: g.cs, glow: 0.14, Fo: -1.5, Go: -1.5, Fy: -0.16, Gy: -0.16, sx: g.sx * 1.9}); }});
+
+  // ---------- the versus screen ----------
+  // drops into a guard, fists up, bouncing on its toes, and now and then two quick jabs at you
+  const GUARD = {hips: {drop: 1.9, bend: 6, turn: -14, fwd: 0.4}, torso: {bend: 12, turn: -10}, head: {nod: 2, turn: 20}, both: {on: 'guard'}, left: {on: 'guard', at: [4.4, 10.2, 25.4]}, right: {on: 'guard', at: [5.6, 8.2, 24.4]},
+    leftFoot: {at: [1.3, 2.6], turn: 0}, rightFoot: {at: [1.3, -2.8], turn: 14, heel: 14}, visor: 0.35};
+  clip('fists', {hits: [2.1, 2.4], name: 'Guard up', tags: ['versus'], loop: {from: 0.5}, len: 4.5, base: 'stand', follow: {head: 0.06},
+    keys: [[0, {hips: {drop: 0.8}}], [0.14, {hips: {drop: 3.4, bend: 12}, torso: {bend: 20}, head: {nod: 16}, both: {at: [10.5, -2, 17.5], elbow: [0.5, -1, 0], hand: 'fist'}}, 'out'], [0.42, GUARD, 'back'], [4.5, GUARD]],
+    add: t => {
+      if (t < 0.42) return {};
+      const u = t - 0.5, b = Math.abs(S(u * PI * 2)), jb = bump(u, 1.55, 0.26, 0.08), jc = bump(u, 1.82, 0.34, 0.1);
+      return {drop: -0.7 * b, sx: 0.5 * S(u * PI), lu: 0.4 * b + 0.8 * jb, ru: 0.4 * b + 1.2 * jc, lf: 0.5 * S(u * PI * 2) + 1.6 * jb, rf: -0.5 * S(u * PI * 2) + 3.2 * jc, lo: 1.2 * jb, ro: 0.4 * jc, lwt: 0.9 * jb, rwt: 0.9 * jc, ct: -0.16 * jb + 0.42 * jc, ht: 0.22 * jc, nt: 0.14 * jb - 0.4 * jc, cb: 0.05 * (jb + jc), Gp: 0.2 * jc, glow: 0.35 * Math.max(jb, jc)};
+    }, events: [[0.42, 'sound', 'ready'], [2.1, 'sound', 'whoosh'], [2.4, 'sound', 'whoosh']]});
+
+  // a finger pointed straight at you: wound back over its shoulder, then thrown out, the body behind it; the other fist on its hip
+  const POINT = {hips: {drop: 0.9, turn: 16, fwd: 0.5, shift: -0.5, bend: 2}, torso: {turn: 20, bend: 4, lean: -4, puff: 0.3}, head: {turn: -32, nod: -2, tilt: 6}, right: {at: [4.2, 10.4, 26.8], elbow: [0.8, 0, -1], turn: 25, hand: 'point'}, left: 'hip',
+    leftFoot: {at: [1.2, -1.6], turn: 12}, rightFoot: {at: [1.0, 2.2], turn: -4}, visor: 0.35};
+  clip('point', {name: 'Point', tags: ['versus', 'celebrate'], loop: {from: 0.8}, len: 4.4, base: 'stand', follow: {head: 0.07},
+    keys: [[0, {}], [0.16, {hips: {drop: 1.5, turn: -14, shift: -0.6}, torso: {turn: -26, lean: -6, bend: -2}, head: {turn: 20}, right: {at: [12.0, 1.0, 28.0], elbow: [0.8, -0.6, -0.8], hand: 'point'}, left: {at: [9.6, 5.5, 20], hand: 'fist'}, rightFoot: {at: [1.0, 0]}}, 'out'],
+      [0.36, plusP(POINT, {right: {at: [4.0, 11.2, 27.2]}, torso: {turn: 27, bend: 8, lean: -4}}), 'in'], [0.75, POINT, 'settle'], [2.2, POINT], [2.5, plusP(POINT, {right: {at: [4.6, 9.0, 25.4]}, torso: {turn: 14, bend: 2, lean: -4}})], [2.68, plusP(POINT, {right: {at: [4.0, 11.0, 27.2]}, torso: {turn: 24, bend: 7, lean: -4}}), 'in'], [3.0, POINT, 'settle'], [4.4, POINT]],
+    add: t => ({ru: 0.25 * S(t * 2.9) * sstep(0.7, 1, t), drop: 0.12 * S(t * 2.1) * sstep(0.7, 1, t)}), events: [[0.34, 'sound', 'whoosh']]});
+
+  // "come on then": leaning back, a hand out palm up, the fingers curling in twice, a beat, again; the head cocked
+  const BECK = {hips: {drop: 0.7, shift: 0.8, lean: 5, turn: 8, fwd: 0.5}, torso: {bend: -8, lean: -7, turn: 12, puff: 0.3}, head: {nod: -6, tilt: 12, turn: -16}, right: {at: [6.6, 11.2, 23.6], elbow: [0.7, -0.3, -1], palm: 'up', hand: {fc: -0.55, th: 0.45}}, left: 'hip',
+    leftFoot: {at: [1.2, -0.6], turn: 10}, rightFoot: {at: [1.6, 1.6], turn: 12}, visor: 0.35};
+  clip('beckon', {name: 'Beckon', tags: ['versus'], loop: {from: 0.6}, len: 3.3, base: 'stand', follow: {head: 0.09},
+    keys: [[0, {}], [0.14, {hips: {drop: 1.5}, torso: {bend: 8}, right: {at: [9, 3, 19], hand: 'fist'}, head: {nod: 6}}, 'out'], [0.42, BECK, 'back'], [3.3, BECK]],
+    add: t => { const u = t - 0.6, c = u < 0 ? -1 : u % 1.35, k = Math.max(bump(c, 0.06, 0.36, 0.14), bump(c, 0.44, 0.36, 0.14)); return {rfc: 1.0 * k, rix: 0, rwb: 0.5 * k, rf: -1.2 * k, ru: 0.9 * k, nb: -0.07 * k, cb: -0.03 * k, sx: 0.12 * S(t * 2.2), glow: 0.2 * k}; }});
+
+  // ---------- winning ----------
+  // a spec with some of its parts changed
+  function plusP(a, b) { const o = Object.assign({}, a); for (const k in b) o[k] = typeof b[k] === 'object' && !Array.isArray(b[k]) && typeof o[k] === 'object' ? Object.assign({}, o[k], b[k]) : b[k]; return o; }
+
+  // Flex. It coils, arms swept down across itself, then bursts up into a double biceps: chest filled, hips under it. It admires the
+  // right arm, the weight rolling over that leg, then the left; drops, twists and throws a big one-arm flex with the other fist on its
+  // hip; then gathers everything into a most-muscular crunch, shaking with it, and opens back out
+  const DBL = {hips: {drop: 0.8, bend: -2}, torso: {bend: -9, puff: 0.8}, head: {nod: -5}, both: {on: 'flex'}, feet: {at: [2.4, 0], turn: 10}, visor: 0.4};
+  const ADMIRE = s => plusP(DBL, {hips: {drop: 1.2, shift: 1.5 * s, lean: 7 * s, bend: -2, turn: 6 * s}, torso: {bend: -5, lean: -9 * s, turn: 12 * s, puff: 0.8}, head: {nod: 6, turn: 38 * s, tilt: 8 * s}, [s > 0 ? 'left' : 'right']: {on: 'flex', at: [13.2, 1.4, 31.6]}, [s > 0 ? 'right' : 'left']: {on: 'flex', at: [13.6, 0.2, 29.6]}});
+  const ONEARM = {hips: {drop: 2.0, shift: -1.9, lean: -8, turn: -18}, torso: {bend: -6, lean: 14, turn: -16, puff: 0.8}, head: {nod: 4, turn: -26, tilt: -8}, right: {on: 'flex', at: [14.0, 1.6, 31.8]}, left: 'hip', leftFoot: {at: [4.2, 0.6], turn: 8}, rightFoot: {at: [2.4, 0], turn: 18}, visor: 0.45};
+  const CRAB = {hips: {drop: 2.8, bend: 8}, torso: {bend: 18, puff: 1}, head: {nod: -18}, both: {at: [3.0, 8.8, 22.6], elbow: [1, 0.3, 0.6], palm: 'back', knuckles: [-1, 0.1, -0.2], hand: 'tight', shrug: 16}, feet: {at: [2.8, 0], turn: 12}, visor: 0.6};
+  clip('flex', {name: 'Flex', tags: ['celebrate'], hits: [5.55], loop: {from: 0.75}, len: 7.2, base: 'stand', follow: {head: 0.1},
+    keys: [[0, {}], [0.28, {hips: {drop: 3.4, bend: 8}, torso: {bend: 14}, head: {nod: 12}, both: {at: [4.6, 9.2, 21.8], elbow: [1, 0.2, 0.2], palm: 'back', hand: 'fist'}, visor: 0.2}, 'io'],
+      [0.5, plusP(DBL, {hips: {drop: 0.2, bend: -5}, torso: {bend: -14, puff: 1}, both: {on: 'flex', at: [13.6, 0.4, 32.4]}}), 'back'], [0.75, DBL],
+      [1.15, ADMIRE(-1), 'back'], [1.95, ADMIRE(-1)], [2.4, ADMIRE(1), 'back'], [3.2, ADMIRE(1)],
+      [3.5, {hips: {drop: 3.4, bend: 12, turn: 12}, torso: {bend: 14, turn: 14}, head: {nod: 8}, both: {at: [4.0, 9.4, 21.8], elbow: [1, 0.1, 0.2], hand: 'fist'}, leftFoot: {at: [2.4, 0], turn: 10}, rightFoot: {at: [2.4, 0], turn: 18}, visor: 0.2}, 'io'],
+      [3.8, ONEARM, 'back'], [4.95, ONEARM],
+      [5.25, plusP(DBL, {hips: {drop: 0.4, bend: -6}, torso: {bend: -14, puff: 1}, head: {nod: -14}, both: {at: [15.8, 1.4, 28.5], elbow: [0.6, -0.4, -1], palm: 'fwd', hand: 'open'}})], [5.55, CRAB, 'in'], [6.55, CRAB], [6.95, plusP(DBL, {torso: {bend: -13, puff: 1}}), 'back'], [7.2, DBL]],
+    add: t => {   // the squeezes: a fist drawn in, the muscle swelling, the visor flaring, the knees giving a little; then the strain's tremble
+      const r = Math.max(bump(t, 1.25, 0.34), bump(t, 1.6, 0.34), bump(t, 4.0, 0.4), bump(t, 4.45, 0.45)), l = Math.max(bump(t, 2.5, 0.34), bump(t, 2.85, 0.34)), c = sstep(5.5, 5.62, t) * (1 - sstep(6.4, 6.6, t)), b = sstep(0.4, 0.55, t) * (1 - sstep(0.7, 0.95, t));
+      const R = Math.max(r, c, b), L = Math.max(l, c, b), q = 0.09 * c;
+      return {ro: -0.9 * r, ru: 0.9 * r, lo: -0.9 * l, lu: 0.9 * l, rwb: 0.25 * r, lwb: 0.25 * l, rmu: 0.45 + 0.75 * R, lmu: 0.45 + 0.75 * L, puff: 0.3 * Math.max(r, l), drop: 0.35 * Math.max(r, l), nb: 0.06 * Math.max(r, l), glow: 0.5 * Math.max(R, L), lf: quake(t, q, 71), rf: quake(t, q, 67), ns: quake(t, 0.02 * c, 59), cs: quake(t, 0.012 * c, 63)};
+    }, events: [[0.44, 'sound', 'flex'], [1.3, 'sound', 'squeeze'], [2.55, 'sound', 'squeeze'], [3.76, 'sound', 'flex'], [5.55, 'sound', 'flex'], [5.55, 'camera', 'shake', {k: 3}]]});
+
+  // Fist pump. "Yes!": the fist drawn back and down as it coils, driven up over its head off the toes, then hauled down twice, elbow
+  // and knee meeting, the whole body in each one; a last punch at the sky, held
+  const REACH = {hips: {drop: 0.2, shift: 0.7, lean: 5, turn: 8}, torso: {bend: -8, lean: 8, turn: 12, puff: 0.5}, head: {nod: -16, turn: -10, tilt: 2}, right: {at: [12.6, 2.4, 35.2], elbow: [1, 0, -0.5], turn: -10, hand: 'tight'}, left: {at: [10.2, 4.0, 20.4], elbow: [0.8, -1, 0], hand: 'fist'}, leftFoot: {at: [1.8, 0.4], turn: 8}, rightFoot: {at: [1.8, -0.8], turn: 14, heel: 22}, visor: 0.6};
+  const HAUL = {hips: {drop: 3.4, bend: 10, turn: -12, shift: -0.4}, torso: {bend: 22, lean: -9, turn: -18}, head: {nod: 4, turn: 10}, right: {at: [10.0, 7.4, 22.0], elbow: [0.7, -0.6, -1], turn: -60, bend: 20, hand: 'tight'}, left: {at: [10.4, 5.4, 20.2], elbow: [0.8, -1, 0], hand: 'fist'}, leftFoot: {at: [1.8, 0.4], turn: 8}, rightFoot: {at: [1.8, -0.8], turn: 14}, visor: 0.35};
+  clip('fistpump', {name: 'Fist pump', tags: ['celebrate'], loop: {from: 0.62}, len: 3.6, base: 'stand', follow: {head: 0.07},
+    keys: [[0, {}], [0.24, plusP(HAUL, {hips: {drop: 4.4, bend: 14, turn: -16, shift: -0.6}, right: {at: [12.4, 2.4, 18.8], elbow: [0.6, -1, 0], hand: 'tight', turn: 0, bend: 0}}), 'out'], [0.44, plusP(REACH, {right: {at: [12.4, 2.8, 36]}}), 'in'], [0.62, REACH, 'out'],
+      [0.84, HAUL, 'back'], [1.06, REACH, 'io'], [1.28, HAUL, 'back'], [1.5, REACH, 'io'], [1.72, HAUL, 'back'], [2.0, plusP(REACH, {right: {at: [12.4, 2.8, 36]}, hips: {drop: -0.2}}), 'io'], [2.3, REACH, 'settle'], [3.1, REACH], [3.6, REACH]],
+    jumps: [[1.86, 0.36, 3.2, {crouch: 0.6, land: 1.6, tuck: 0.2, pre: 0.12}]],
+    add: t => ({rmu: 0.5 + 0.5 * pulse(t, [0.84, 1.28, 1.72], 0.2), squash: -0.03 * pulse(t, [0.84, 1.28, 1.72], 0.09), glow: 0.5 * pulse(t, [0.46, 0.84, 1.28, 1.72, 2.05], 0.15), sx: 0.1 * S(t * 3)}),
+    events: [[0.4, 'sound', 'whoosh'], [0.84, 'sound', 'pump'], [1.28, 'sound', 'pump'], [1.72, 'sound', 'pump'], [2.22, 'sound', 'land'], [2.22, 'particles', 'dust']]});
+
+  // Jump. Down on its heels with the arms swept back, then off: arms thrown up, legs tucked, and a landing that goes through the
+  // knees, the arms and the head one after another
+  const LAUNCH = {hips: {drop: 0}, torso: {bend: -8, puff: 0.4}, head: {nod: -12}, both: {at: [13.6, 2.4, 33.6], elbow: [1, -0.1, -0.6], turn: 10, hand: 'open'}, feet: {at: [1.0, 0], turn: 6}, visor: 0.5};
+  const CROUCH = {hips: {drop: 4.2, bend: 20}, torso: {bend: 20}, head: {nod: -10}, both: {at: [11.6, -5.6, 19.2], elbow: [0.5, -1, 0.1], hand: 'flat'}, feet: {at: [1.0, 0], turn: 6}};
+  const OFF = [[0.36, CROUCH, 'io'], [0.54, LAUNCH, 'in'], [0.86, plusP(LAUNCH, {hips: {bend: 8}, torso: {bend: 6}, head: {nod: 2}, both: {at: [16.2, 2.6, 28.5], elbow: [0.7, -0.2, -1], turn: 10, hand: 'spread'}}), 'io'],
+    [1.06, {hips: {drop: 0.6, bend: 4}, torso: {bend: 4}, both: {at: [15.4, 4.0, 25.5], elbow: [0.7, -0.2, -1], hand: 'open'}, feet: {at: [1.0, 0], turn: 6}}, 'io'], [1.2, {hips: {drop: 2.6, bend: 14}, torso: {bend: 14}, head: {nod: 8}, both: {at: [12.4, 4.6, 18.6], elbow: [0.6, -1, 0.2], hand: 'open'}, feet: {at: [1.0, 0], turn: 6}}, 'out']];
+  const AIR = {jumps: [[0.5, 0.58, 10, {crouch: 0, land: 2.2, tuck: 0.45}]], events: [[0.5, 'sound', 'jump'], [1.08, 'sound', 'land'], [1.08, 'particles', 'dust'], [1.08, 'camera', 'shake', {k: 4}]]};
+  clip('jump', Object.assign({name: 'Jump', tags: ['move'], len: 2.1, base: 'stand', follow: {head: 0.07, wrists: 0.08},
+    keys: [[0, {}], ...OFF, [1.6, {hips: {drop: 0.1}, torso: {bend: -4, puff: 0.4}, head: {nod: -5}, both: {at: [11.6, 0.8, 16.4], hand: 'loose'}, feet: {at: [1.0, 0], turn: 6}}, 'io'], [2.1, {feet: {at: [1.0, 0], turn: 6}}, 'io']]}, AIR));
+  // ...as a celebration: it comes up out of the landing with its fists on its hips, chest out, looks round at everyone, and goes again
+  const PROUD = (s, o) => plusP({hips: {drop: 0.5, shift: 0.9 * s, lean: 5 * s}, torso: {bend: -9, lean: -5 * s, turn: 5 * s, puff: 0.7}, head: {nod: -8, turn: 20 * s, tilt: 5 * s}, both: 'hip', feet: {at: [1.0, 0], turn: 6}, visor: 0.45}, o || {});
+  clip('leap', Object.assign({name: 'Jump', tags: ['celebrate'], loop: {from: 0.36}, len: 3.9, base: 'stand', layers: [['breathe', {k: 0.6}]], follow: {head: 0.08, wrists: 0.08},
+    keys: [[0, {}], ...OFF, [1.62, PROUD(0), 'back'], [2.0, PROUD(1), 'io'], [2.6, PROUD(1)], [2.95, PROUD(-1), 'io'], [3.5, PROUD(-1)], [3.9, CROUCH, 'io']]}, AIR));
+
+  // Both arms up and jumping for joy: three bounces, punching the sky with both fists, the last with a full turn, then the V held
+  const VEE = {hips: {drop: 0.7, bend: -2}, torso: {bend: -9, puff: 0.7}, head: {nod: -10}, both: 'vee', feet: {at: [2.2, 0], turn: 10}, visor: 0.55}, GATHER = {hips: {drop: 1.8, bend: 8}, torso: {bend: 12}, head: {nod: 4}, both: {at: [7.2, 6.0, 22.4], elbow: [1, -0.4, -0.6], hand: 'fist'}, feet: {at: [2.2, 0], turn: 10}, visor: 0.3};
+  clip('cheerup', {name: 'Hooray', tags: ['celebrate'], loop: {from: 0.3}, len: 4.6, base: 'stand', follow: {head: 0.08},
+    keys: [[0, {}], [0.3, GATHER, 'out'], [0.52, VEE, 'out'], [0.86, GATHER, 'io'], [1.08, VEE, 'out'], [1.42, GATHER, 'io'], [1.62, {like: VEE, both: {at: [8.4, 6.4, 24.5], elbow: [1, 0, -0.8], hand: 'fist'}}, 'out'], [2.1, VEE, 'back'], [3.3, VEE], [3.75, plusP(VEE, {hips: {drop: 1.2, shift: 1.2, lean: 6}, torso: {bend: -8, lean: -10, puff: 0.7}, head: {tilt: 8, nod: -8}})], [4.2, plusP(VEE, {hips: {drop: 1.2, shift: -1.2, lean: -6}, torso: {bend: -8, lean: 10, puff: 0.7}, head: {tilt: -8, nod: -8}})], [4.6, GATHER, 'io']],
+    jumps: [[0.38, 0.4, 4.6, {crouch: 1.2, tuck: 0.25}], [0.94, 0.4, 4.6, {crouch: 0.4, tuck: 0.25}], [1.5, 0.6, 8.4, {crouch: 0.8, tuck: 0.3, spin: 1}]],
+    add: t => ({lu: 0.7 * Math.abs(S(t * PI * 3)) * sstep(2.1, 2.4, t) * (1 - sstep(3.2, 3.4, t)), ru: 0.7 * Math.abs(S(t * PI * 3)) * sstep(2.1, 2.4, t) * (1 - sstep(3.2, 3.4, t))}),
+    events: [[0.38, 'sound', 'jump'], [0.94, 'sound', 'jump'], [1.5, 'sound', 'jump'], [2.1, 'sound', 'land'], [2.1, 'particles', 'confetti']]});
+  
+  // a wave: the hand up beside its head, the forearm swinging from the elbow, the body leaning into it
+  const WAVE = {hips: {drop: 0.5, shift: 0.9, lean: 4}, torso: {lean: -8, turn: 6, puff: 0.2}, head: {tilt: 9, nod: -3}, right: {at: [14.0, 4.0, 32.6], elbow: [1, -0.1, -0.8], palm: 'fwd', hand: 'open'}, left: {at: [10.6, 0.4, 15.4], hand: 'relaxed'}, feet: {at: [0.8, 0], turn: 4}, visor: 0.35};
+  clip('wave', {name: 'Wave', tags: ['celebrate'], loop: {from: 0.5}, len: 2.5, base: 'stand', follow: {head: 0.1, 'rwb': 0.05},
+    keys: [[0, {}], [0.16, {hips: {drop: 1.2}, torso: {bend: 4}, right: {at: [10.5, 4, 17], hand: 'loose'}}, 'out'], [0.45, WAVE, 'back'], [2.5, WAVE]],
+    add: t => { const k = sstep(0.35, 0.5, t), w = S((t - 0.5) * PI * 4); return {ro: 1.9 * w * k, ru: -0.5 * Math.abs(w) * k, rws: -0.3 * S((t - 0.56) * PI * 4) * k, cs: 0.03 * w * k, ns: 0.03 * w * k}; }});
+
+  // Wiggle. A hop round to turn its back, into a wide squat with its hands on its knees and a look back over its shoulder; then its
+  // hips swing side to side, the one going out rising, with a pop at each end; after three swings it sticks a hip out, slaps its own
+  // seat and lets it ring
+  const SWAY = 1.8, SHAKE = 3 / SWAY, WIG = SHAKE + 0.75, WTURN = 2.85;
+  const WSET = {root: {}, hips: {drop: 4.6, bend: 30, fwd: -1.6}, torso: {bend: -14, turn: -22}, head: {turn: -62, nod: -4, tilt: -6}, both: {at: [10.2, 6.6, 13.8], with: 'floor', elbow: [1, -0.6, 0.2], turn: 70, bend: -20, hand: 'cup'}, feet: {at: [2.6, 0], turn: 20}, visor: 0.4};
+  clip('wiggle', {name: 'Wiggle', tags: ['celebrate'], loop: {from: 0.62}, len: 0.62 + WIG, base: 'stand',
+    keys: [[0, {}], [0.14, {hips: {drop: 1.6}, torso: {turn: -10}, both: {at: [11.6, 1, 18.5], hand: 'open'}}, 'out'], [0.3, {torso: {bend: -2, turn: 10}, both: {at: [14.5, 2.5, 27], elbow: [0.7, -0.4, -1], hand: 'open'}, feet: {at: [2.6, 0], turn: 20}, visor: 0.4}, 'io'], [0.62, WSET, 'back'], [0.62 + WIG, WSET]],
+    jumps: [[0.14, 0.3, 4.4, {spin: WTURN / (PI * 2), crouch: 0.8, land: 1.2, tuck: 0.15, pre: 0.12}]],
+    add: t => {
+      const u = t - 0.62; if (u < 0) return {};
+      let w = 0, sl = 0, off = 0;
+      if (u < SHAKE) { const c = S(u * PI * 2 * SWAY); w = Math.sign(c) * Math.pow(Math.abs(c), 0.7) * Math.min(1, u / 0.15 + 0.3); }
+      else { const v = u - SHAKE; off = EASE.io(cl(v / 0.14, 0, 1)) * (1 - EASE.io(cl((v - 0.42) / 0.3, 0, 1))); sl = bump(v, 0.16, 0.22, 0.07); w = -0.9 * EASE.out(Math.min(1, v / 0.14)) * (1 - EASE.io(cl((v - 0.35) / 0.4, 0, 1))) + 0.4 * ring(v, 0.23, 5.5, 0.13); }
+      const a = Math.abs(w);
+      return {sx: 2.0 * w, hs: -0.27 * w, ht: -0.06 * w, cs: 0.2 * w, ct: 0.05 * w, drop: 0.35 - 0.7 * a, ns: -0.04 * w, nb: 0.05 * S(u * PI * 4 * SWAY) * (off ? 0 : 1),
+        ro: (-1.2 - 1.4 * sl) * off + 3.4 * S(PI * off), rf: -15.2 * off + 2.0 * sl, ru: 1.2 * off, rsp: -off, rhp: off, rpf: -0.5 * off, rpu: -0.7 * off, rwt: -1.1 * off, rwb: 0.2 * off, rfc: -0.5 * off, glow: 0.35 * sl};
+    }, events: [[0.14, 'sound', 'jump'], [0.62 + SHAKE + 0.23, 'sound', 'slap']]});
+
+  // Dance: disco, 125 beats a minute, four bars round. Two bars of the point (up and out for two beats, the hips thrown the other way
+  // and the free heel up; then down across itself for two), a bar of rolling its forearms, the hips ticking side to side, then one
+  // more point up and a jump-spin with its arms drawn in
+  const BEAT = 0.48;
+  const DUP = pose({hips: {drop: 1.5, shift: 1.7, lean: 8, turn: 8}, torso: {bend: -6, lean: -11, turn: 8, puff: 0.4}, head: {turn: -24, nod: -13, tilt: 7}, right: {at: [15.8, 1.4, 31.8], elbow: [1, -0.2, -0.8], turn: 10, hand: 'point'}, left: {on: 'hip', at: [10.0, 1.2, 18.6]}, leftFoot: {at: [1.9, 0], turn: 10}, rightFoot: {at: [2.3, 0], turn: 14, heel: 24}, visor: 0.4});
+  const DDN = pose({hips: {drop: 2.8, shift: -1.6, lean: -7, turn: 6, bend: 6}, torso: {bend: 14, lean: 8, turn: 20}, head: {turn: 14, nod: 8}, right: {at: [1.4, 9.0, 20.2], elbow: [1, 0.1, -0.2], reach: 14, turn: 20, hand: 'point'}, left: {on: 'hip', at: [10.0, 1.2, 18.6]}, leftFoot: {at: [1.9, 0], turn: 10, heel: 22}, rightFoot: {at: [2.3, 0], turn: 14}, visor: 0.3});
+  const DROLL = pose({hips: {drop: 2.6, bend: 4}, torso: {bend: 10}, head: {nod: 2}, both: {at: [2.6, 8.8, 22.8], elbow: [1, 0.2, 0.3], palm: 'back', hand: 'fist'}, leftFoot: {at: [1.9, 0], turn: 10}, rightFoot: {at: [2.3, 0], turn: 14}, visor: 0.35});
+  const DSPIN = pose({hips: {drop: 1.2}, torso: {bend: 4}, head: {nod: -4}, both: {at: [4.4, 9.4, 25], elbow: [1, 0, -1], palm: 'in', hand: 'fist'}, leftFoot: {at: [1.9, 0], turn: 10}, rightFoot: {at: [2.3, 0], turn: 14}, visor: 0.5});
+  function dancePose(n, names) {                         // n beats into the sixteen
+    const on = (a, b, at, k = 0.34, e = EASE.out) => mix(a, b, e(cl((n - at) / k, 0, 1)), names), b = n % 1, hit = beat(b), bounce = Math.abs(Math.cos(n * PI));
+    let p;
+    if (n < 8) { const m = n % 4, first = n < 4; p = m < 2 ? on(first ? DUP : DDN, DUP, n - m) : on(DUP, DDN, n - m + 2); }
+    else if (n < 12) p = on(DDN, DROLL, 8, 0.6, EASE.io);
+    else if (n < 14) p = on(DROLL, DUP, 12);
+    else if (n < 15.4) p = on(DUP, DSPIN, 14, 0.5, EASE.io);
+    else p = on(DSPIN, DUP, 15.4, 0.6, EASE.io);
+    const roll = n > 8 && n < 12 ? sstep(8, 8.5, n) * (1 - sstep(11.7, 12, n)) : 0;
+    const point = n < 8 || n >= 12 && n < 14 ? 1 : 0;
+    p = plus(p, {drop: 0.9 * hit * (n < 14 ? 1 : 0) - 0.3 * bounce, squash: -0.02 * hit * (n < 14 ? 1 : 0), ru: 0.9 * hit * point * (n % 4 < 2 ? 1 : -0.6), nb: 0.07 * hit, glow: 0.35 * hit});
+    if (roll) { const th = n * PI * 3, w = Math.cos(n * PI), q = Math.sign(w) * Math.abs(w) ** 0.6; p = plus(p, {lf: 1.5 * Math.cos(th) * roll, lu: 1.9 * S(th) * roll, rf: -1.5 * Math.cos(th) * roll, ru: -1.9 * S(th) * roll, sx: 1.7 * q * roll, hs: 0.13 * q * roll, cs: -0.16 * q * roll, ct: 0.22 * S(n * PI / 2) * roll, nt: -0.12 * S(n * PI / 2) * roll, Fp: 0.3 * Math.max(0, -q) * roll, Gp: 0.3 * Math.max(0, q) * roll}); }
+    return p;
+  }
+  clip('dance', {name: 'Dance', tags: ['celebrate'], loop: true, len: BEAT * 16, base: 'stand', follow: {head: 0.07, wrists: 0.06}, travel: 0,
+    move: (u, o, t, names) => { const k = t < 0.36 ? t / 0.36 : 1, p = dancePose(u / BEAT, k < 1 ? null : names); return k < 1 ? A.blend(pose('stand'), p, EASE.back(k), 0.36) : p; },
+    jumps: [[BEAT * 14.35, 0.62, 5.6, {spin: 1, crouch: 1.2, land: 1.4, tuck: 0.2}]],
+    events: [0, 2, 4, 6, 12].map(b => [b * BEAT + 0.05, 'sound', 'snap']).concat([[BEAT * 14.35, 'sound', 'jump'], [BEAT * 14.35 + 0.62, 'sound', 'land']])});
+
+  // dances from motion capture
+  for (const id in G.LF_DANCES || {}) A.capture(id, G.LF_DANCES[id], {name: {gangnam: 'Gangnam'}[id] || id});
+
+  // ---------- losing ----------
+  // the other one's applause: a sigh, then it claps, fairly: flat hands meeting in front of its chest, a small nod
+  const CLAPS = 1.9, CLAP = {hips: {drop: 0.5}, torso: {bend: 5}, head: {nod: 6}, both: {at: [3.4, 9.0, 23.0], elbow: [0.9, -0.2, -0.9], palm: 'in', knuckles: [0, 0.8, 0.7], hand: 'flat'}, visor: 0.2};
+  clip('clap', {name: 'Applause', tags: ['lose', 'celebrate'], loop: {from: 1.3}, len: 1.3 + 12 / CLAPS, base: 'stand', follow: {head: 0.1}, layers: [['breathe', {k: 0.5}]],
+    keys: [[0, {}], [0.4, {hips: {drop: 1.0}, torso: {bend: 12}, head: {nod: 22}, both: {at: [10.8, 3.2, 15.8], hand: 'relaxed'}, visor: 0.08}, 'io'], [0.85, {hips: {drop: 0.4}, torso: {bend: 4, puff: 0.4}, head: {nod: 4}, both: {at: [10.8, 3, 16], hand: 'open'}}, 'io'], [1.2, CLAP, 'io'], [1.3 + 12 / CLAPS, CLAP]],
+    add: t => { const k = sstep(1.0, 1.3, t), c = 0.5 + 0.5 * Math.cos((t - 1.3) * PI * 2 * CLAPS), m = c ** 2.2; return {lo: (-1.95 * m + 2.2 * (1 - m)) * k, ro: (-1.95 * m + 2.2 * (1 - m)) * k, lf: -0.6 * (1 - m) * k, rf: -0.6 * (1 - m) * k, lu: 0.4 * m * k, ru: 0.4 * m * k, drop: 0.15 * m * k, nb: 0.05 * S(t * 1.6) * k, nt: 0.06 * S(t * 0.8) * k}; },
+    events: Array.from({length: 12}, (_, i) => [1.3 + i / CLAPS, 'sound', 'clap'])});
+
+  // Defeat: the legs go. A jolt, then it drops to its knees and falls forward onto its hands, its head hung; it raises a fist and
+  // thumps the floor (THUMP), and stays there, breathing hard, shaking its head
+  const THUMP = 1.62, KY = -7.2;
+  const DOWNK = {root: {y: KY}, hips: {drop: 9.3, bend: 29, fwd: 0.6}, torso: {bend: 37}, head: {nod: -2}, both: {at: [8.8, 8.9, 3.4], with: 'floor', elbow: [1, -0.7, 0.3], palm: 'down', knuckles: [0, 1, 0], hand: 'flat'}, feet: {at: [0.6, KY - 0.6], turn: -8, heel: 55}, visor: 0.06};
+  clip('kneel', {name: 'On its knees', tags: ['lose'], len: 8, loop: {from: 2.6}, base: 'stand', follow: {head: 0.08},
+    keys: [[0, {}], [0.14, {hips: {drop: 1.0, bend: -6}, torso: {bend: -14}, head: {nod: -20}, both: {at: [14.5, 2, 22], elbow: [0.6, -0.5, -1], hand: 'spread'}, feet: {at: [0.6, 0], turn: -2}, visor: 0.6}, 'out'],
+      [0.46, {root: {y: KY}, hips: {drop: 8.8, bend: 6}, torso: {bend: 4}, head: {nod: 12}, both: {at: [13.2, 2.8, 17], elbow: [0.7, -0.7, -0.6], hand: 'open'}, feet: {at: [0.6, KY - 0.6], turn: -8, heel: 55}, visor: 0.2}, 'in'],
+      [0.66, {like: 'stand', root: {y: KY}, hips: {drop: 9.5, bend: 14}, torso: {bend: 18}, head: {nod: 18}, both: {at: [11, 8.5, 9], with: 'floor', elbow: [1, -0.7, 0], palm: 'down', hand: 'flat'}, feet: {at: [0.6, KY - 0.6], turn: -8, heel: 55}, visor: 0.1}, 'io'],
+      [0.86, plusP(DOWNK, {torso: {bend: 42}, head: {nod: 8}}), 'out'], [1.06, DOWNK, 'io'],
+      [1.4, plusP(DOWNK, {hips: {drop: 9.0, bend: 18, fwd: 0.2, lean: -3}, torso: {bend: 18, turn: -14, lean: -6}, head: {nod: 2, turn: 6}, left: {at: [9.2, 7.2, 8.4], with: 'floor', elbow: [1, -0.7, 0.2], palm: 'down', hand: 'cup'}, right: {on: 'flex', at: [13.6, 3.4, 30.6]}, visor: 0.3}), 'io'],
+      [THUMP, plusP(DOWNK, {hips: {drop: 9.5, bend: 30, fwd: 0.9}, torso: {bend: 40, turn: 6}, head: {nod: 8}, right: {at: [7.8, 9.4, 2.9], with: 'floor', elbow: [1, -0.4, 0.4], palm: 'in', hand: 'tight'}, visor: 0.5}), 'in'],
+      [2.1, plusP(DOWNK, {right: {at: [7.8, 9.4, 3.0], with: 'floor', elbow: [1, -0.5, 0.4], palm: 'in', hand: 'tight'}}), 'settle'], [8, plusP(DOWNK, {right: {at: [7.8, 9.4, 3.0], with: 'floor', elbow: [1, -0.5, 0.4], palm: 'in', hand: 'tight'}})]],
+    add: t => { const k = sstep(2.0, 2.6, t), u = t - 2.6, b = S(u * PI * 2 / 1.8); return {cb: 0.05 * b * k, drop: 0.18 * b * k, puff: 0.25 * (0.5 + 0.5 * b) * k, nb: -0.05 * b * k, nt: 0.26 * S(u * PI * 2 / 2.7) * S(u * PI / 5.4) ** 2 * k, glow: 0.4 * pulse(t, [THUMP], 0.16)}; },
+    events: [[0.5, 'sound', 'knees'], [0.5, 'particles', 'dust'], [THUMP, 'sound', 'thud'], [THUMP, 'camera', 'shake', {k: 6}], [THUMP, 'particles', 'dust']]});
+
+  // Defeat: a jolt, then everything sags: shoulders round, arms hanging, head down; it sighs, shakes its head, and scuffs a foot
+  const SAG = {hips: {drop: 1.9, bend: 4, fwd: -0.6}, torso: {bend: 26}, head: {nod: 30, tilt: 4}, both: {at: [11.6, 4.4, 13.6], with: 'floor', elbow: [0.8, -0.8, -0.2], turn: 45, bend: 18, shrug: -6, hand: {fc: -0.2, th: 0.1}}, feet: {at: [0.3, 0], turn: 0}, visor: 0.04};
+  clip('slump', {name: 'Slump', tags: ['lose'], loop: {from: 1.2}, len: 5.4, base: 'stand', follow: {head: 0.14, arms: 0.1},
+    keys: [[0, {}], [0.13, {hips: {drop: 0.8}, torso: {bend: -12}, head: {nod: -18}, both: {at: [13.6, 2, 19], elbow: [0.6, -0.7, -0.8], hand: 'spread'}, visor: 0.6}, 'out'], [0.42, {hips: {drop: 0.4}, torso: {bend: -5, puff: 0.6}, head: {nod: -6}, both: {at: [12.4, 2.4, 18], elbow: [0.6, -0.8, -0.8], hand: 'open'}, visor: 0.3}], [1.1, plusP(SAG, {hips: {drop: 2.4, bend: 4, fwd: -0.6}, torso: {bend: 30}}), 'io'], [1.2, SAG], [5.4, SAG]],
+    add: t => {
+      const u = t - 1.2; if (u < 0) return {};
+      const b = S(u * PI * 2 / 2.1), sh = u > 0.7 && u < 2.0 ? S((u - 0.7) * PI * 2 / 0.65) * S((u - 0.7) / 1.3 * PI) : 0, sc = u > 2.6 && u < 3.8 ? S((u - 2.6) / 1.2 * PI) : 0;   // breath; a slow "no"; the scuff
+      return {cb: 0.05 * b, drop: 0.12 * b, puff: 0.2 * (1 - b) * 0.5, nt: 0.32 * sh, ns: 0.05 * sh, sx: 1.5 * sc, hs: 0.06 * sc, cs: -0.06 * sc, Gu: 0.35 * sc, Gf: 2.4 * sc * S((u - 2.6) / 1.2 * PI * 2), Gp: 0.5 * sc, lf: 0.3 * b, rf: 0.3 * b, lo: 1.2 * sc, ro: -0.6 * sc, ru: 1.2 * sc, lu: 0.6 * sc};
+    }});
+
+  // Defeat, for laughs: "what?!" Both arms thrown out, palms up, the shoulders up round its ears, a shake of them at you; then they
+  // drop, the head goes down and shakes; now and then the arms flop up again, smaller
+  const WHY = {hips: {drop: 0.5, fwd: 0.6}, torso: {bend: -10, puff: 0.5}, head: {nod: -14, tilt: 7}, both: {at: [15.0, 5.6, 26.4], elbow: [0.4, -0.5, -1], palm: 'up', shrug: 10, hand: 'spread'}, feet: {at: [1.2, 0], turn: 8}, visor: 0.5};
+  const FLOP = {hips: {drop: 1.3, bend: 3}, torso: {bend: 16}, head: {nod: 22}, both: {at: [11.8, 4.0, 15.8], elbow: [0.8, -0.8, 0], turn: 30, hand: 'relaxed'}, feet: {at: [1.2, 0], turn: 8}, visor: 0.06};
+  clip('shrug', {name: 'What?!', tags: ['lose'], loop: {from: 1.4}, len: 6.2, base: 'stand', follow: {head: 0.1, wrists: 0.08},
+    keys: [[0, {}], [0.1, {hips: {drop: 1.5}, torso: {bend: 10}, both: {at: [9.8, 6, 18.5], hand: 'loose'}}, 'out'], [0.3, WHY, 'back'], [0.95, WHY], [1.22, plusP(FLOP, {hips: {drop: 1.8, bend: 5}, torso: {bend: 20}}), 'in'], [1.4, FLOP, 'settle'], [4.0, FLOP], [4.3, plusP(WHY, {both: {at: [14.2, 5.4, 22.6], elbow: [0.4, -0.6, -1], palm: 'up', shrug: 8, hand: 'open'}, head: {nod: 2, tilt: -7}, torso: {bend: 2}, hips: {drop: 0.8, fwd: 0.2}, visor: 0.25}), 'io'], [4.7, plusP(WHY, {both: {at: [14.2, 5.4, 22.6], elbow: [0.4, -0.6, -1], palm: 'up', shrug: 8, hand: 'open'}, head: {nod: 2, tilt: -7}, torso: {bend: 2}, hips: {drop: 0.8, fwd: 0.2}, visor: 0.25})], [5.0, FLOP, 'in'], [6.2, FLOP]],
+    add: t => { const q = t > 0.3 && t < 0.95 ? 1 - EASE.in((t - 0.3) / 0.65) : 0, u = t - 1.4, sh = u > 0.4 && u < 1.8 ? S((u - 0.4) * PI * 2 / 0.56) * S((u - 0.4) / 1.4 * PI) : 0, b = S(Math.max(0, u) * PI * 2 / 2.4); return {lu: 1.2 * S(t * 34) * q, ru: 1.2 * S(t * 34 + 0.3) * q, nt: 0.07 * S(t * 17) * q + 0.34 * sh, ns: 0.05 * sh, cb: 0.035 * b, drop: 0.1 * b}; },
+    events: [[0.22, 'sound', 'thud'], [0.22, 'camera', 'shake', {k: 2}], [1.22, 'sound', 'slap']]});
+
+  // in a match: hit (a jolt back off its heels, arms flung, the visor flaring, then the knees catch it) and knocked out (its legs
+  // buckle under it: onto its knees, swaying, everything hanging, the visor going dark)
+  clip('hit', {name: 'Hit', tags: ['match', 'lose'], len: 0.9, fade: [0.05, 0.4], base: ['ready', {both: {at: [12.0, 3.0, 17.6]}}], follow: {head: 0.05, wrists: 0.07},
+    keys: [[0, {}], [0.07, {hips: {drop: 1.2, bend: -10, fwd: -2.0}, torso: {bend: -20, turn: -8}, head: {nod: -22, tilt: 6}, left: {at: [15.8, 4, 25], elbow: [0.5, -0.5, -1], hand: 'spread'}, right: {at: [15.4, 5, 22.6], elbow: [0.5, -0.5, -1], hand: 'spread'}, visor: 1}, 'out'],
+      [0.22, {hips: {drop: 2.8, bend: 6, fwd: -1.4}, torso: {bend: 12, turn: -4}, head: {nod: 8}, left: {at: [13.8, 5.6, 19.5], elbow: [0.6, -0.6, -0.8], hand: 'open'}, right: {at: [13.6, 5.6, 18.5], elbow: [0.6, -0.6, -0.8], hand: 'open'}, visor: 0.4}, 'io'], [0.9, {}, 'io']],
+    events: [[0, 'sound', 'hit'], [0, 'particles', 'spark']]});
+  const KO = {root: {y: -5}, hips: {drop: 9.4, bend: 8, fwd: 0}, torso: {bend: 26}, head: {nod: 28, tilt: 6}, both: {at: [12.9, 5.0, 7.8], with: 'floor', elbow: [0.8, -0.8, 0], turn: 40, shrug: -6, hand: 'relaxed'}, feet: {at: [0.8, -5.8], turn: -6, heel: 55}, visor: 0};
+  clip('down', {name: 'Knocked out', tags: ['match', 'lose'], loop: {from: 1.4}, len: 5.4, base: 'ready', follow: {head: 0.1},
+    keys: [[0, {}], [0.09, {hips: {drop: 0.8, bend: -10, fwd: -1.6}, torso: {bend: -20}, head: {nod: -24}, both: {at: [15, 3, 25], elbow: [0.5, -0.5, -1], hand: 'spread'}, visor: 0.9}, 'out'], [0.34, {root: {y: -1}, hips: {drop: 3.0, bend: 4, shift: 0.8}, torso: {bend: 8, lean: -8}, head: {nod: 10, tilt: 8}, both: {at: [13.4, 3, 19], elbow: [0.6, -0.8, -0.8], hand: 'open'}, feet: {at: [0.9, -1]}, visor: 0.3}, 'io'],
+      [0.66, plusP(KO, {hips: {drop: 9.0, bend: 4}, torso: {bend: 10}, head: {nod: 16}, both: {at: [12.6, 3.4, 13], with: 'floor', elbow: [0.8, -0.8, 0], turn: 40, hand: 'relaxed'}}), 'in'], [0.95, plusP(KO, {torso: {bend: 32}, head: {nod: 30, tilt: 6}}), 'out'], [1.4, KO, 'io'], [5.4, KO]],
+    add: t => { const k = sstep(0.9, 1.6, t), u = t - 1.4; return {sx: 0.6 * S(u * PI * 2 / 4) * k, cs: 0.05 * S(u * PI * 2 / 4 + 0.6) * k, ns: 0.05 * S(u * PI * 2 / 4 + 1) * k, cb: 0.03 * S(u * PI) * k}; },
+    events: [[0, 'sound', 'hit'], [0.66, 'sound', 'knees'], [0.66, 'particles', 'dust']]});
+
+  // ---------- casting: in a match, a robot on its platform acts out each card its player casts ----------
+  // Clips of their own ('cast-wall'...), laid by act() over whatever it was doing and eased in and out of it (fade). Written for the
+  // right hand: act mirrors them for the left (o.arm), and turns the body toward the card (o.a: how far round to its own left it is,
+  // radians, 0 straight ahead). fx: light on the gesture's beats (index.html lights its rim in the card's colour).
+  // Seen from above (your own robot, from behind), its arms only show past its helmet, so each gesture swings them wide.
+  // Each is timed to its card's arrival in index.html (those clocks are copied here, as the beats):
+  //   wall     squats and grips the floor as it rumbles, heaves up on the crack (WALLCRACK 0.55 s), its arms climbing a step on
+  //            each lurch (WALLLURCH) into a V as the wall sets (2.14 s)
+  //   mirror   traces the pane in the air with both hands, top, sides and bottom, and presents it
+  //   battery  flings its arms wide and claps: a spark, its hands crackling together, then thrown down at the battery
+  //   laser    slams both palms down as the hatch bangs open and the plinth slams (0.26 s), pressing on each part's lock, lifts
+  //            the turret up as it grinds (1.6-2.55 s), pulls the barrel out on its clicks, charges, and flings its arms out as it
+  //            powers up (CANNONPOWER 3.575 s), its visor pulsing on each step of the chime
+  //   hand     reaches down with the hand nearer it and heaves it up in strains as the rubber hand squeezes up (HANDRISE), shoots
+  //            it up high on the pop (HANDPOP 1.43 s) and waves
+  //   spear    a ninja's seal, hands pressed together, trembling as the salt gathers, flung apart as the star snaps together (0.68 s)
+  //   ball     bounces it twice with one hand, like a basketball, and cups it
+  //   crawler  beckons it up, three times, palm up
+  //   bear     scoops it up out of its splash with both hands, up onto its toes, and waves it on
+  //   throw    whips a star away, sidearm (a flick); lob: bowls a bomb, underarm; send: points a crawler, a bear or a cannon's
+  //            aim the way it goes (its arm on that side)
+  const seq = (t, ks) => { if (t <= ks[0][0]) return ks[0][1]; for (let i = 1; i < ks.length; i++) if (t <= ks[i][0]) return mix(ks[i - 1][1], ks[i][1], A.ease(ks[i][2] || 'io', (t - ks[i - 1][0]) / (ks[i][0] - ks[i - 1][0]))); return ks[ks.length - 1][1]; };
+  const C = spec => pose(['ready', spec]);               // a gesture's pose: the feet stay where 'ready' has them
+  const cast = (kind, def) => clip('cast-' + kind, Object.assign({name: 'Cast: ' + kind, tags: ['cast', 'match'], base: 'ready'}, def));
+  const REST = 'hip';                                    // what the other hand does: on its hip
+  {
+    const L = [1.06, 1.29, 1.63, 1.9, 2.02, 2.14];
+    const grip = C({hips: {drop: 5.2, bend: 22}, torso: {bend: 24}, head: {nod: -28}, both: {at: [10.8, 9.2, 11.4], with: 'floor', elbow: [1, -0.4, 0], palm: 'up', knuckles: [0, 1, -0.4], hand: 'cup'}, visor: 0.25});
+    const heave = C({hips: {drop: 1.4, bend: -2, fwd: 0.8}, torso: {bend: -8, puff: 0.5}, head: {nod: -14}, both: {at: [13.4, 7.2, 25.4], elbow: [0.8, -0.3, -1], palm: 'up', hand: 'cup'}, visor: 0.6});
+    const vee = C({hips: {drop: 0.4, bend: -4, fwd: 0.8}, torso: {bend: -14, puff: 0.9}, head: {nod: -18}, both: {at: [13.4, 2.6, 34.0], elbow: [1, -0.1, -0.6], palm: 'up', hand: 'open', shrug: 6}, visor: 0.85});
+    cast('wall', {len: 2.9, fade: [0.24, 0.4], follow: {head: 0.06}, jumps: [[0.55, 0.3, 1.4, {crouch: 0, land: 0.7, tuck: 0.1}]],
+      move: t => {
+        if (t < 0.55) { const g = t / 0.55; return plus(grip, {drop: 0.5 * g, lu: quake(t, 0.35 * g), ru: quake(t + 0.05, 0.35 * g), cs: quake(t, 0.02 * g, 37), rmu: 0.5 * g, lmu: 0.5 * g}); }
+        if (t < 0.7) return mix(plus(grip, {drop: 0.5}), heave, EASE.out((t - 0.55) / 0.15));
+        let k = 0; for (const b of L) k += EASE.out(cl((t - b) / 0.09, 0, 1));
+        const st = t < 2.14 ? 0.3 : 0; return plus(mix(heave, vee, k / L.length), {drop: 0.8 * pulse(t, L, 0.07), lu: quake(t, st), ru: quake(t + 0.03, st), rmu: 0.6, lmu: 0.6});
+      }, fx: t => Math.max(pulse(t, [0.55], 0.3), 0.45 * pulse(t, L.slice(0, -1), 0.12), 0.85 * pulse(t, [2.14], 0.3))});
+  }
+  {
+    const h = (o, f, u, k = 'flat') => ({at: [o, f, u], elbow: [1, -0.2, -0.8], palm: 'fwd', hand: k});
+    const top0 = C({hips: {drop: 0.2}, torso: {bend: -5}, head: {nod: -12}, both: h(4.6, 9.2, 28), visor: 0.35}), top1 = C({hips: {drop: 0.2}, torso: {bend: -6}, head: {nod: -12}, both: h(15.6, 4.6, 29.4), visor: 0.35});
+    const bot1 = C({hips: {drop: 3.4, bend: 4}, torso: {bend: 4}, head: {nod: -8}, both: h(14.4, 5.8, 19.6), visor: 0.35}), bot0 = C({hips: {drop: 3.4, bend: 4}, torso: {bend: 5}, head: {nod: -6}, both: h(4.6, 9.0, 21), visor: 0.35});
+    const show = C({hips: {drop: 1.4, bend: 2, fwd: 0.4}, torso: {bend: 4, puff: 0.3}, head: {nod: -12}, both: {at: [8.8, 10.2, 22.6], elbow: [0.9, -0.2, -1], palm: 'up', hand: 'open'}, visor: 0.6});
+    cast('mirror', {len: 1.3, fade: [0.08, 0.38], follow: {head: 0.05}, keys: [[0, top0], [0.06, top0], [0.27, top1, 'flow'], [0.44, bot1, 'flow'], [0.61, bot0, 'flow'], [0.84, show, 'back'], [1.3, show]], fx: t => Math.max(0.5 * pulse(t, [0.06], 0.15), pulse(t, [0.61], 0.3)), add: t => ({glow: 0.4 * pulse(t, [0.61], 0.25)})});
+  }
+  {
+    const wide = C({hips: {drop: 1.4}, torso: {bend: -10, puff: 0.6}, head: {nod: -8}, both: {at: [16.6, 3.0, 25.6], elbow: [0.4, -0.6, -1], palm: 'fwd', hand: 'spread'}, visor: 0.35});
+    const clap = C({hips: {drop: 2.4, bend: 4}, torso: {bend: 8}, head: {nod: -8}, both: {at: [1.45, 9.6, 23.0], elbow: [1, 0.1, -0.5], reach: 10, palm: 'in', knuckles: [0, 0.9, 0.5], hand: 'flat'}, visor: 0.4});
+    const zap = C({hips: {drop: 3.8, bend: 14}, torso: {bend: 18}, head: {nod: -18}, both: {at: [11.0, 8.6, 20.4], elbow: [0.9, -0.3, -0.4], palm: 'down', knuckles: [0, 1, -0.5], hand: 'spread'}, visor: 0.4});
+    cast('battery', {hits: [0.15, 0.62], len: 1.15, fade: [0.07, 0.35], keys: [[0, wide], [0.07, wide], [0.15, clap, 'in'], [0.55, clap], [0.7, zap, 'back'], [1.15, zap]],
+      add: t => { const live = t > 0.15 && t < 0.58 ? 1 : 0; return {drop: 0.9 * pulse(t, [0.15], 0.1) + 1.0 * pulse(t, [0.7], 0.12), lu: quake(t, 0.5 * live, 71), ru: quake(t, 0.5 * live, 67), lf: quake(t, 0.4 * live, 53), rf: quake(t, 0.4 * live, 59), cs: quake(t, 0.03 * live, 41), glow: live * 0.5 * Math.abs(S(t * 47))}; }, fx: t => Math.max(pulse(t, [0.15], 0.35), 0.7 * pulse(t, [0.7], 0.2))});
+  }
+  {
+    const LOCK = [0.68, 0.94, 1.42, 1.5], RAT = [2.665, 2.76, 2.88], STEP = [3.575, 3.705, 3.83, 3.96, 4.09];
+    const k0 = C({hips: {drop: 0.3}, torso: {bend: -10}, head: {nod: -14}, both: {at: [12.6, 5.0, 33], elbow: [1, -0.2, -0.6], palm: 'fwd', hand: 'flat'}, visor: 0.35});   // hands up...
+    const k1 = C({hips: {drop: 5.0, bend: 20}, torso: {bend: 22}, head: {nod: -26}, both: {at: [9.8, 9.8, 13.2], with: 'floor', elbow: [1, -0.3, 0.3], palm: 'down', knuckles: [0, 1, 0.2], hand: 'flat'}, visor: 0.45});   // ...slammed down, palms down
+    const k2 = C({hips: {drop: 4.6, bend: 18}, torso: {bend: 20}, head: {nod: -22}, both: {at: [10.0, 9.6, 13.0], with: 'floor', elbow: [1, -0.4, -0.2], palm: 'up', knuckles: [0, 1, 0], hand: 'cup'}, visor: 0.4});   // palms up under the turret
+    const k3 = C({hips: {drop: 1.2, bend: -2, fwd: 0.6}, torso: {bend: -10, puff: 0.6}, head: {nod: -16}, both: {at: [12.8, 6.4, 29.6], elbow: [0.9, -0.2, -1], palm: 'up', hand: 'cup'}, visor: 0.5});   // lifted it up
+    const k4 = C({hips: {drop: 2.0, bend: 3}, torso: {bend: 8}, head: {nod: -6}, both: {at: [5.0, 11.0, 23], elbow: [1, -0.2, -0.8], turn: 0, hand: 'tight'}, visor: 0.35});   // fists on the barrel
+    const k5 = C({hips: {drop: 3.2, bend: 4, fwd: -0.8}, torso: {bend: 4, puff: 0.5}, head: {nod: -6}, both: {at: [11.2, 1.6, 20.6], elbow: [0.6, -1, -0.2], turn: 0, hand: 'tight'}, visor: 0.35});   // pulled it out: fists at its sides
+    const k6 = C({hips: {drop: 0.8, bend: -4, fwd: 0.8}, torso: {bend: -15, puff: 1}, head: {nod: -18}, both: {at: [16.4, 3.0, 28.4], elbow: [0.5, -0.4, -1], palm: 'fwd', hand: 'spread'}, visor: 0.9});   // power!
+    cast('laser', {hits: [0.24, 2.57, 2.69, 2.78, 2.9], len: 4.6, fade: [0.05, 0.45], follow: {head: 0.05}, jumps: [[3.575, 0.3, 2, {crouch: 0, land: 0.8, tuck: 0.1}]],
+      keys: [[0, k0], [0.05, k0], [0.26, k1, 'in'], [1.5, k1], [1.64, k2], [2.5, k3], [2.62, k4, 'io'], [2.665, k4], [2.71, mix(k4, k5, 1 / 3), 'out'], [2.76, mix(k4, k5, 1 / 3)], [2.81, mix(k4, k5, 2 / 3), 'out'], [2.88, mix(k4, k5, 2 / 3)], [2.94, k5, 'out'], [3.5, plus(k5, {drop: 0.9})], [3.7, k6, 'back'], [4.6, k6]],
+      add: t => { const grind = t > 1.64 && t < 2.5 ? 0.35 : 0, ch = t > 2.94 && t < 3.575 ? (t - 2.94) / 0.635 : 0, q = grind + 0.45 * ch; return {drop: 0.8 * pulse(t, [0.26], 0.1) + (t < 1.62 ? 0.7 * pulse(t, LOCK, 0.08) : 0), lu: quake(t, q), ru: quake(t + 0.04, q), rmu: 0.5 * (ch + (grind ? 1 : 0)), lmu: 0.5 * (ch + (grind ? 1 : 0)), glow: 0.45 * ch + 0.5 * (t >= 3.575 ? pulse(t, STEP, 0.1) : 0)}; },
+      fx: t => Math.max(pulse(t, [0.26], 0.3), 0.35 * pulse(t, LOCK, 0.1), 0.45 * pulse(t, [2.55], 0.15), 0.3 * pulse(t, RAT, 0.06), pulse(t, [3.575], 0.3), 0.5 * pulse(t, STEP.slice(1), 0.12))});
+  }
+  {
+    const RISE = [[0.34, 0], [0.55, 0.12], [0.72, 0.2], [0.86, 0.42], [0.94, 0.37], [1, 0.52], [1.06, 0.49], [1.14, 0.68], [1.21, 0.65], [1.37, 0.9], [1.43, 1]];
+    const riseAt = t => { if (t <= RISE[0][0]) return 0; for (let i = 1; i < RISE.length; i++) if (t <= RISE[i][0]) { const [a, p] = RISE[i - 1], [b, q] = RISE[i]; return p + (q - p) * (t - a) / (b - a); } return 1; };
+    const low = C({hips: {drop: 4.4, bend: 14, lean: -6, shift: -0.6}, torso: {bend: 18, lean: -8}, head: {nod: -20}, right: {at: [13.6, 7.2, 12.4], with: 'floor', elbow: [1, -0.5, 0], palm: 'up', hand: 'cup'}, left: REST, visor: 0.25});
+    const high = C({hips: {drop: 1.4, shift: 0.4}, torso: {bend: -4, lean: -2}, head: {nod: -14}, right: {at: [14.2, 5.4, 27.4], elbow: [0.8, -0.3, -1], palm: 'up', hand: 'cup'}, left: REST, visor: 0.45});
+    const top = C({hips: {drop: 0.4, shift: 0.8, lean: 4}, torso: {bend: -10, lean: 4, puff: 0.5}, head: {nod: -18}, right: {at: [12.8, 2.6, 35.2], elbow: [1, -0.1, -0.6], palm: 'fwd', hand: 'spread'}, left: REST, visor: 0.6});
+    cast('hand', {len: 2.6, fade: [0.22, 0.4], follow: {head: 0.06}, jumps: [[1.43, 0.32, 2, {crouch: 0, land: 0.7, tuck: 0.1}]],
+      move: t => { if (t < 1.43) { const k = riseAt(t); return plus(mix(low, high, k), {ru: quake(t, t > 0.34 ? 0.4 : 0), rmu: 0.5}); } const k = EASE.back(cl((t - 1.43) / 0.14, 0, 1)), w = t > 1.62 ? S((t - 1.62) * 11) * cl((t - 1.62) / 0.12, 0, 1) : 0; return plus(mix(high, top, k), {ro: 1.7 * w, rws: -0.25 * w, cs: 0.05 * w, ns: -0.08 * w, glow: 0.4 * pulse(t, [1.43], 0.3)}); },
+      fx: t => Math.max(pulse(t, [1.43], 0.35), 0.25 * pulse(t, [0.34], 0.12))});
+  }
+  {
+    const F = 0.68, seal = C({hips: {drop: 2.6, bend: 4}, torso: {bend: 8}, head: {nod: 10}, both: {at: [1.45, 9.0, 24.0], elbow: [1, 0, -0.7], palm: 'in', knuckles: [0, 0.7, 0.8], hand: 'flat'}, visor: 0.3});   // head bowed over its hands
+    const burst = C({hips: {drop: 0.6, bend: -4, fwd: 0.6}, torso: {bend: -14, puff: 0.8}, head: {nod: -16}, both: {at: [17.0, 1.8, 26.4], elbow: [0.4, -0.6, -1], palm: 'fwd', hand: 'spread'}, visor: 0.9});
+    cast('spear', {hits: [0.7], len: 1.3, fade: [0.16, 0.35], follow: {head: 0.05}, jumps: [[F, 0.28, 1.4, {crouch: 0, land: 0.6, tuck: 0.1}]],
+      move: t => { const g = cl((t - 0.16) / (F - 0.16), 0, 1); return t < F ? plus(seal, {lu: quake(t, 0.35 * g), ru: quake(t + 0.02, 0.35 * g), drop: 0.9 * g, cb: 0.06 * g, glow: 0.3 * g}) : mix(plus(seal, {drop: 0.9}), burst, EASE.back(cl((t - F) / 0.13, 0, 1))); }, fx: [[F, 1, 0.35]]});
+  }
+  {
+    const D = [0.14, 0.42], b = {hips: {drop: 2.0, bend: 6}, torso: {bend: 10, lean: -4, turn: -8}, head: {nod: -12, turn: -6}, left: REST, visor: 0.3};
+    const hi = C(plusP(b, {right: {at: [12.6, 8.4, 24.4], elbow: [0.9, -0.4, -0.8], palm: 'down', hand: 'spread'}})), lo = C(plusP(b, {hips: {drop: 2.6, bend: 10}, torso: {bend: 16, lean: -6, turn: -8}, right: {at: [12.6, 7.4, 18.8], elbow: [0.9, -0.4, -0.3], palm: 'down', hand: 'flat'}}));
+    const cup = C({hips: {drop: 1.2}, torso: {bend: 4}, head: {nod: -6}, both: {at: [4.6, 10.6, 22.4], elbow: [1, -0.2, -0.8], palm: [-0.7, 0, 0.7], hand: 'cup'}, visor: 0.35});
+    cast('ball', {len: 1.1, fade: [0.08, 0.32], follow: {head: 0.05}, keys: [[0, hi], [0.14, lo, 'in'], [0.28, hi, 'out'], [0.42, lo, 'in'], [0.6, hi, 'out'], [0.8, cup, 'io'], [1.1, cup]], add: t => ({drop: 0.8 * pulse(t, D, 0.1), glow: 0.4 * pulse(t, D, 0.12)}), fx: t => 0.8 * pulse(t, D, 0.18)});
+  }
+  {
+    const B3 = [0.2, 0.5, 0.8], out = C({hips: {drop: 2.0, bend: 3}, torso: {bend: 6, turn: 10}, head: {nod: -8, tilt: 10}, right: {at: [11.2, 8.8, 22], elbow: [0.8, -0.3, -1], palm: 'up', hand: 'flat'}, left: REST, visor: 0.3});
+    const back = C({hips: {drop: 1.4, bend: -2}, torso: {bend: -9, turn: -4}, head: {nod: -14, tilt: 10}, right: {at: [10.4, 4.6, 26.4], elbow: [0.9, -0.5, -1], palm: 'back', knuckles: 'up', hand: 'cup'}, left: REST, visor: 0.5});
+    cast('crawler', {len: 1.25, fade: [0.12, 0.32], follow: {head: 0.06, wrists: 0.04}, move: t => { let k = 0; for (const c of B3) if (t >= c - 0.12 && t < c + 0.18) k = Math.max(k, S(PI * (t - c + 0.12) / 0.3)); return mix(out, back, k); }, fx: t => 0.5 * pulse(t, B3.map(c => c + 0.03), 0.15)});
+  }
+  {
+    const low = C({hips: {drop: 4.8, bend: 18}, torso: {bend: 22}, head: {nod: -22}, both: {at: [10.4, 9.4, 12.4], with: 'floor', elbow: [1, -0.4, 0], palm: 'up', knuckles: [0, 1, -0.2], hand: 'cup'}, visor: 0.3});
+    const up = C({hips: {drop: 0.4, bend: -4, fwd: 0.6}, torso: {bend: -13, puff: 0.8}, head: {nod: -18}, both: {at: [13.0, 3.6, 34.0], elbow: [1, -0.1, -0.6], palm: 'up', hand: 'open'}, visor: 0.7}), wav = C({hips: {drop: 1.6, bend: 2}, torso: {bend: 4}, head: {nod: -10}, both: {at: [11.2, 9.4, 27.4], elbow: [0.9, -0.2, -1], palm: 'up', hand: 'open'}, visor: 0.45});
+    cast('bear', {len: 1.55, fade: [0.12, 0.38], follow: {head: 0.06, wrists: 0.05}, jumps: [[0.32, 0.32, 1.6, {crouch: 0, land: 0.8, tuck: 0.1}]], keys: [[0, low], [0.15, low], [0.42, up, 'out'], [0.62, wav], [0.8, up], [0.98, wav], [1.15, up], [1.55, up]], fx: t => Math.max(pulse(t, [0.38], 0.3), 0.4 * pulse(t, [0.62, 0.98], 0.15))});
+  }
+  {                                                      // the right arm whips across from its own side, the whole body turning into it
+    const back = C({hips: {drop: 2.0, turn: -14, shift: -0.9}, torso: {bend: 2, turn: -38}, head: {turn: 42, nod: -6}, right: {at: [16.4, -0.6, 26.4], elbow: [0.5, -0.8, -0.5], palm: 'fwd', hand: 'grip'}, left: {at: [8.0, 9.4, 23.4], elbow: [0.9, -0.2, -1], hand: 'open'}, visor: 0.3});
+    const fwd = C({hips: {drop: 2.8, turn: 12, shift: 0.9, bend: 5}, torso: {bend: 10, turn: 28}, head: {turn: -30, nod: -12}, right: {at: [4.4, 11.4, 23.8], elbow: [0.9, 0, -0.9], palm: 'down', hand: 'flat'}, left: {at: [13.2, -1.4, 20], elbow: [0.6, -1, -0.2], hand: 'open'}, visor: 0.5});
+    const thru = plus(fwd, {ct: 0.16, cb: 0.06, ro: -2.4, rf: -1.2, ru: -1.6});   // and on through
+    cast('throw', {len: 0.75, fade: [0.04, 0.32], keys: [[0, back], [0.05, back], [0.16, fwd, 'in'], [0.3, thru, 'out'], [0.75, fwd]], fx: [[0.14, 0.6, 0.15]]});
+  }
+  {
+    const back = C({hips: {drop: 3.4, bend: 12, turn: -8}, torso: {bend: 14, turn: -18}, head: {nod: -20, turn: 20}, right: {at: [11.8, -5.8, 18.0], elbow: [0.5, -1, 0], palm: 'fwd', hand: 'cup'}, left: {at: [9.4, 9.0, 22.6], elbow: [0.9, -0.2, -1], hand: 'open'}, visor: 0.3});
+    const rel = C({hips: {drop: 2.6, bend: 6, turn: 4}, torso: {bend: 8, turn: 6}, head: {nod: -18, turn: -6}, right: {at: [9.4, 9.2, 20], elbow: [0.8, -0.4, -1], palm: 'up', hand: 'open'}, left: {at: [12.6, 0.6, 20], elbow: [0.6, -1, -0.2], hand: 'open'}, visor: 0.5});
+    const fwd = C({hips: {drop: 0.8, bend: -2, turn: 8}, torso: {bend: -7, turn: 12}, head: {nod: -16, turn: -14}, right: {at: [7.6, 9.2, 29.4], elbow: [0.9, 0, -1], palm: 'up', hand: 'open'}, left: {at: [12.6, 0, 19], elbow: [0.6, -1, -0.2], hand: 'open'}, visor: 0.5});
+    cast('lob', {len: 0.8, fade: [0.05, 0.32], jumps: [[0.17, 0.28, 1, {crouch: 0, land: 0.5, tuck: 0.1}]], keys: [[0, back], [0.05, back], [0.16, rel, 'in'], [0.26, fwd, 'out'], [0.8, fwd]], fx: [[0.17, 0.6, 0.15]]});
+  }
+  cast('send', {hits: [0.13], len: 0.9, fade: [0.05, 0.32], move: (t, o) => {   // pointing with the arm on the side it goes (what the chest's turn doesn't cover, the arm does)
+    const ph = Math.abs(o.a || 0) * 0.55, wind = C({hips: {drop: 1.4}, torso: {bend: -6, turn: -14}, head: {nod: -8, turn: 12}, right: {at: [12.4, 2.4, 28.6], elbow: [0.9, -0.5, -0.8], hand: 'point'}, left: {at: [10, 5.6, 20.5], elbow: [0.8, -0.8, -0.4], hand: 'fist'}, visor: 0.3});
+    const aim = C({hips: {drop: 2.2, bend: 4, fwd: 0.6}, torso: {bend: 7, turn: 10}, head: {nod: -12, turn: -10}, right: {at: [6.0 + 8.6 * S(ph), -2.3 + 12.8 * Math.cos(ph), 25.4], elbow: [0.8, 0, -1], turn: 30, hand: 'point'}, left: {at: [12.8, -0.6, 19.6], elbow: [0.6, -1, -0.2], hand: 'fist'}, visor: 0.55});
+    return seq(t, [[0, wind], [0.04, wind], [0.13, plus(aim, {cb: 0.05, ct: 0.08}), 'in'], [0.3, aim, 'settle']]);
+  }, fx: [[0.13, 0.6, 0.15]]});
+
+  const ACTS = ['wall', 'mirror', 'battery', 'laser', 'hand', 'spear', 'ball', 'crawler', 'bear', 'throw', 'lob', 'send'];
+  const actLen = k => A.len('cast-' + k);
+  function act(base, kind, t, o = {}) {
+    const id = 'cast-' + kind, d = A.get(id); if (!d || !(t >= 0) || t >= d.len) return base;
+    const left = o.arm !== 'r', a = cl(o.a || 0, -1.1, 1.1), w = Math.min(EASE.out(Math.min(1, t / d.fade[0])), EASE.io(Math.min(1, (d.len - t) / d.fade[1])));
+    const g = A.sample(id, t, {mirror: left, a}), fx = g.fx || 0; delete g.fx;
+    const p = mix(base, plus(g, {ht: 0.15 * a, ct: 0.45 * a, nt: 0.35 * a}), w);   // turned toward it
+    for (const k of ['x', 'y', 'yaw']) p[k] = base[k] || 0;   // it stays where it stands
+    p.fx = fx * w; return p;
+  }
+
+  // ---------- the club: the DJ and the crowd ----------
+  // The DJ in the top right corner of a match (index.html), rocking out behind his decks to the song: since, beats since its drop
+  // (negative in its intro; a beat is 1, a bar 4); e, how loud it is round now (0-1). Feet planted, knees bouncing down on every
+  // beat, head nodding, leaning over the decks; each two bars a move: both hands up for the drop, then hands on the decks (his
+  // left scratching the record, his right on the mixer), a fist pumped on every beat, a hand to his headphones, a hand waved
+  // over the crowd. In the intro, a hand on his headphones, cueing up. Hands on the decks are placed in the floor's frame (the
+  // decks don't bob with him): his table's top at 17, the records 20 up, 10.5 either side of him (arena3d's DESK). sc: how far
+  // his left hand has pushed its record (radians), for the booth.
+  const DJ_ORDER = ['mix', 'pump', 'mix', 'cup', 'mix', 'wave', 'pump', 'mix'];
+  const DECK = pose({left: {at: [9.0, 8.4, 20.2], with: 'floor', elbow: [1, -0.2, -0.3], palm: 'down', knuckles: [0.1, 1, -0.1], hand: {fc: -0.45, th: 0.3}}}), MIXER = pose({right: {at: [3.4, 9.0, 20.0], with: 'floor', elbow: [1, -0.1, -0.3], palm: 'down', knuckles: [-0.2, 1, -0.1], hand: {fc: -0.3, th: 0.2}}});
+  const DHYPE = pose({both: {at: [12.8, 4.6, 32.4], elbow: [1, -0.2, -0.6], palm: 'fwd', hand: 'spread'}}), DPUMP = pose({right: {at: [12.6, 4.4, 31.6], elbow: [1, -0.2, -0.6], turn: 0, hand: 'tight'}}), DWAVE = pose({right: {at: [13.2, 3.6, 33], elbow: [1, -0.1, -0.6], palm: 'fwd', hand: 'flat'}}), DCUP = pose({right: {on: 'cheek', at: [11.9, 2.4, 32.4]}});
+  function djHands(mode, b, E) {
+    const hit = beat(b - Math.floor(b));
+    switch (mode) {
+      case 'hype': return plus(DHYPE, {lu: 2.6 * hit * E, ru: 2.6 * hit * E, glow: 0.3 + 0.5 * hit, sc: 0});
+      case 'mix': { const s = S(b * PI * 4) * E; return plus(Object.assign({}, DECK, MIXER), {lf: 0.9 * s, ro: 0.8 * S(b * PI / 2), rfc: 0.15 * S(b * PI), sc: 0.55 * s}); }   // twice a beat
+      case 'pump': return plus(Object.assign({}, DECK, DPUMP), {ru: 3.4 * hit * E, rf: 0.8 * hit, rmu: 0.5 * hit, cs: 0.07 * hit, sc: 0});
+      case 'wave': return plus(Object.assign({}, DECK, DWAVE), {ro: 2.0 * S(b * PI / 2), rws: 0.3 * Math.cos(b * PI / 2), cs: 0.05 * S(b * PI / 2), sc: 0});
+      default: return plus(Object.assign({}, DECK, DCUP), {lf: 0.4 * S(b * PI), ns: -0.14, sc: 0});   // 'cup': a hand to his headphones
+    }
+  }
+  const DJBASE = pose({hips: {bend: 5}, torso: {bend: 9}, head: {nod: 4}, feet: {at: [1.3, 0], turn: 12}});
+  function dj(since, e = 0.8) {
+    const E = 0.35 + (0.1 + 0.55 * cl(e, 0, 1)) * sstep(-1, 0.1, since), down = 0.5 + 0.5 * Math.cos(since * PI * 2), sway = S(since * PI / 2), ph = since - Math.floor(since);
+    const base = plus(DJBASE, {drop: 0.7 + 1.5 * E * down, cb: 0.05 * E * down, nb: 0.17 * E * down, sx: 0.9 * E * sway, hs: 0.05 * sway, cs: -0.05 * sway, ct: 0.09 * S(since * PI / 4), nt: 0.08 * S(since * PI / 8)}); base.glow = 0.22 + 0.35 * E * Math.exp(-ph * 5);
+    const sec = Math.floor(since / 8), u = since - sec * 8, mode = s => s < 0 ? 'cup' : s === 0 ? 'hype' : DJ_ORDER[(s - 1) % DJ_ORDER.length];
+    const hands = s => { const h = djHands(mode(s), since, E), o = {}; for (const n in h) if (A.PART.arms.includes(n) || n === 'sc' || n === 'cs' || n === 'ns' || n === 'glow') o[n] = h[n]; return o; };
+    let h = hands(sec);
+    if (u > 7 && mode(sec + 1) !== mode(sec)) { const k = EASE.io(u - 7), n = hands(sec + 1), sc = h.sc + (n.sc - h.sc) * k; h = mix(h, n, k); h.sc = sc; }   // into the next move over the last beat
+    const p = Object.assign({}, base); for (const n in h) p[n] = n === 'cs' || n === 'ns' ? (p[n] || 0) + h[n] : n === 'glow' ? Math.max(p.glow, h.glow) : h[n];
+    return p;
+  }
+  clip('dj', {name: 'DJ', tags: ['club'], loop: {from: 8}, len: 40, move: t => { const p = dj(t * 2 - 8, 0.9); delete p.sc; return p; }});
+
+  // The crowd on the club's stage (index.html), going wild to the song behind the railing: since, beats since its drop (negative
+  // in its intro); e, how loud it is round now (0-1); i, which of them (each has its own order of moves and is a little off the
+  // beat from the next). In the intro they nod along, some clapping. On the drop they all jump with both arms up; then every two
+  // bars each moves on to its next: jumping with both fists high, one fist pumped on every beat, both arms swung side to side
+  // over their heads, clapping over their heads, bouncing hard with hands on hips. Knees always bounce on the beat.
+  const CHEER = ['jump', 'pump', 'wave', 'clap', 'pump', 'bounce', 'wave', 'jump'];
+  const CV = pose({both: {at: [13.2, 2.8, 33.0], elbow: [1, -0.1, -0.6], turn: 0, hand: 'fist'}}), CH = pose({both: 'hip'}), CP = pose({right: {at: [12.8, 4.2, 30.6], elbow: [1, -0.2, -0.7], turn: 0, hand: 'tight'}, left: 'hip'}), CW = pose({both: {at: [13.0, 3.0, 32.4], elbow: [1, -0.1, -0.6], palm: 'fwd', hand: 'open'}});
+  const CC = pose({both: {at: [4.4, 10.4, 26.6], elbow: [1, -0.1, -0.8], palm: 'in', knuckles: [0, 0.6, 1], hand: 'flat'}}), CN = pose({both: {at: [11.6, 3.2, 17.0], elbow: [0.8, -0.9, -0.2], hand: 'loose'}}), CPL = A.mirror(CP);
+  function cheerHands(mode, b, ph, E, i) {
+    const hit = beat(ph), air = S(PI * ph), side = i % 2 ? -1 : 1;
+    switch (mode) {
+      case 'jump': { const a = cl((ph - 0.14) / 0.72, 0, 1), up = 4 * a * (1 - a); return plus(CV, {z: 4.6 * E * up, drop: 2.0 * E * (1 - Math.min(1, up * 4)), lu: 1.2 * up, ru: 1.2 * up, Fp: 0.6 * Math.min(1, up * 1.3) * (1 - a), Gp: 0.6 * Math.min(1, up * 1.3) * (1 - a)}); }
+      case 'pump': return plus(side > 0 ? CP : CPL, {[side > 0 ? 'ru' : 'lu']: 4.0 * hit * E, cs: 0.05 * side * hit, sx: 0.7 * side * hit});
+      case 'wave': { const w = S(b * PI / 2 + i); return plus(CW, {lo: 2.2 * w, ro: -2.2 * w, lu: -1.0 * w, ru: 1.0 * w, cs: -0.16 * w, hs: 0.06 * w, sx: 1.2 * w}); }   // over two beats: both arms to one side, then the other
+      case 'clap': case 'nodclap': { const c = Math.max(0, Math.cos(ph * PI * 2)) ** 2, k = mode === 'clap' ? 0 : -5.2; return plus(CC, {lo: -2.95 * c + 1.6 * (1 - c), ro: -2.95 * c + 1.6 * (1 - c), lu: k + 0.8 * c, ru: k + 0.8 * c}); }   // the hands meet on the beat
+      case 'bounce': return plus(CH, {drop: 2.6 * E * (0.5 + 0.5 * Math.cos(ph * PI * 2)), nb: 0.2 * hit});
+      default: return plus(CN, {lf: 0.6 * S(b * PI), rf: -0.6 * S(b * PI)});   // 'nod': arms loose, just the head
+    }
+  }
+  function cheer(since, e = 0.8, i = 0) {
+    const E = 0.4 + (0.2 + 0.4 * cl(e, 0, 1)) * sstep(-1, 0.1, since), b = since - ((i * 0.37) % 1) * 0.16, ph = b - Math.floor(b), down = 0.5 + 0.5 * Math.cos(b * PI * 2), sway = S(b * PI / 2 + i * 1.7);
+    const base = {drop: 0.6 + 1.2 * E * down, cb: 0.04, nb: 0.16 * E * down - 0.12, sx: 0.9 * E * sway, hs: 0.05 * sway, cs: -0.06 * sway, ct: 0.16 * S(b * PI / 4 + i * 1.3), nt: 0.28 * S(b * PI / 8 + i * 2.1), ns: 0.05 * sway, Fo: 1.4, Go: 1.4, Fy: 0.2, Gy: 0.2, glow: 0.2 + 0.45 * E * Math.exp(-ph * 5)};
+    const sec = Math.floor(since / 8), u = since - sec * 8, mode = s => s < 0 ? (i % 2 ? 'nodclap' : 'nod') : s === 0 ? 'jump' : CHEER[(s + i * 3) % CHEER.length];
+    let h = cheerHands(mode(sec), b, ph, E, i);
+    if (u > 7 && mode(sec + 1) !== mode(sec)) h = mix(h, cheerHands(mode(sec + 1), b, ph, E, i), EASE.io(u - 7));   // into the next over the last beat
+    const o = Object.assign({}, base); for (const n in h) o[n] = ['cs', 'hs', 'sx', 'nb'].includes(n) ? (o[n] || 0) + h[n] : h[n];
+    if (h.drop != null) o.drop = Math.max(base.drop * 0.5, h.drop);   // (a jump's own crouch and lift)
+    return o;
+  }
+  clip('cheer', {name: 'Crowd', tags: ['club'], loop: {from: 6}, len: 38, move: (t, o) => cheer(t * 2 - 4, 0.9, o.i || 0)});
+
+  G.LFMoves = {ACTS, act, actLen, dj, cheer, LOSS: {thump: THUMP}};
+})(typeof window !== 'undefined' ? window : globalThis);

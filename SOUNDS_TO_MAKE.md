@@ -173,6 +173,11 @@ You can make these one by one, or as **one take timed to the whole reveal**. The
 | Celebration Wiggle | the winner wiggles | silent |
 | Celebration Dance | the winner dances | silent |
 | Celebration Gangnam | the winner does the Gangnam dance (your own music, not the song) | silent |
+| Celebration Fist Pump | the winner pumps its fist three times | silent |
+| Celebration Jump | the winner leaps, lands and stands proud | silent |
+| Celebration Hooray | the winner bounces with both fists up | silent |
+| Celebration Wave | the winner waves | silent |
+| Celebration Crossed | the winner folds its arms and nods | silent |
 
 ## 6. Versus and results screens
 

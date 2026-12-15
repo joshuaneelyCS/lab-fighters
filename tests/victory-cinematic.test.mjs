@@ -85,17 +85,18 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill'];
   // ---------- 3. the strut: one boot always planted (no sliding) ----------
   const strut = await E(() => {
     const dt = 1 / 120, sp = [];
-    let a = LFAvatar.joints(LFAvatar.pose('showStrut', 0.05));
+    // a boot rolls from its heel to its toes as it bears weight: it stands still where it touches, at its heel or its ball
+    const soles = t => { const S = LFRig.solve(LFAvatar.pose('showStrut', t)); return ['L', 'R'].map(s => ['heel', 'ball'].map(e => LFRig.place(S, 'foot' + s, LFRig.AT[s][e]))); };
+    let a = soles(0.05);
     for (let t = 0.05 + dt; t < 1.85; t += dt) {
-      const b = LFAvatar.joints(LFAvatar.pose('showStrut', t));
-      const vL = Math.hypot(b.footL[0] - a.footL[0], b.footL[1] - a.footL[1]) / dt, vR = Math.hypot(b.footR[0] - a.footR[0], b.footR[1] - a.footR[1]) / dt;
-      sp.push(Math.min(vL, vR)); a = b;
+      const b = soles(t);
+      sp.push(Math.min(...b.flatMap((f, i) => f.map((q, j) => q[2] < 0.6 ? Math.hypot(q[0] - a[i][j][0], q[1] - a[i][j][1]) / dt : 99)))); a = b;
     }
     const s = sp.slice().sort((x, y) => x - y);
     const end = LFAvatar.joints(LFAvatar.pose('showStrut', 2.2)).root, st = LFAvatar.joints(LFAvatar.pose('showStrut', 0)).root;
     return { p90: s[Math.floor(s.length * 0.9)], travel: Math.hypot(end[0] - st[0], end[1] - st[1]), endY: end[1] };
   });
-  check('the strut walks (over 14 units: a third of its height) with a boot on the floor at all times: the slower foot barely moves (90% of the time under 4 units/s)', strut.travel > 14 && strut.p90 < 4, strut);
+  check('the strut walks (over 14 units: a third of its height) with a boot on the floor at all times: what it stands on barely moves (90% of the time under 4 units/s)', strut.travel > 14 && strut.p90 < 4, strut);
   check('it ends where the next move starts (on its mark)', Math.abs(strut.endY) < 1.2, strut.endY);
 
   // ---------- 4. a film played: the card, the freeze, the hold, NEXT ----------
