@@ -19,6 +19,7 @@
 .cine .cn-frame{position:absolute;inset:0;opacity:0;pointer-events:none;
   background:linear-gradient(var(--ink),var(--ink)) top/100% 0 no-repeat,linear-gradient(var(--ink),var(--ink)) bottom/100% 0 no-repeat;
   box-shadow:inset 0 0 0 10px var(--ink),inset 0 0 0 14px #fff,inset 0 0 0 19px var(--ink)}
+.cine:not(.cn-frame-on) :is(.cn-tone,.cn-frame){visibility:hidden}   /* (not only clear: a clear one still keeps a screen-sized picture) */
 .cine.cn-frame-on .cn-tone{opacity:.32}
 .cine.cn-frame-on .cn-frame{opacity:1;animation:cnFrame .2s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes cnFrame{from{transform:scale(1.12);opacity:0}}
@@ -45,7 +46,7 @@
   background:radial-gradient(70% 45% at 50% 50%,#fff 0 55%,#f2ecf6 70%,#d9d0e2 100%)}
 .cine .cn-card.on{opacity:1}
 .cine.cn-in .cn-card.on{animation:cnCardIn .3s cubic-bezier(.6,0,.3,1) both}
-.cine .cn-card:not(.on){transition:opacity .12s ease-out}
+.cine .cn-card:not(.on){visibility:hidden;transition:opacity .12s ease-out,visibility 0s .12s}
 @keyframes cnCardIn{0%{clip-path:polygon(0 0,0 0,0 100%,0 100%)}100%{clip-path:polygon(0 0,150% 0,100% 100%,-50% 100%)}}
 .cine .cn-splat{position:absolute;left:50%;top:50%;width:min(96vw,520px);aspect-ratio:1;transform:translate(-50%,-50%) rotate(-8deg);border-radius:47% 53% 44% 56%/52% 45% 55% 48%;
   background:radial-gradient(circle at 50% 50%,#7bff3a 0 52%,transparent 53%),radial-gradient(circle at 82% 22%,#7bff3a 0 7%,transparent 7.5%),radial-gradient(circle at 14% 76%,#7bff3a 0 5%,transparent 5.5%),radial-gradient(circle at 88% 70%,#9b4dff 0 6%,transparent 6.5%),radial-gradient(circle at 20% 18%,#9b4dff 0 4%,transparent 4.5%);
@@ -67,6 +68,8 @@
 .cine.cn-next-on .cn-next{opacity:1;pointer-events:auto;transform:translate(-50%,0);transition:transform .32s cubic-bezier(.2,1.4,.4,1),opacity .2s}
 /* skipped: no entrance animations, everything simply there */
 .cine.cn-skip-on .px-name,.cine.cn-skip-on .cn-word,.cine.cn-skip-on .cn-frame{animation:none}
+.cine.cn-cut{pointer-events:none}
+.cine.cn-cut .cn-stage,.cine.cn-cut>button{opacity:0!important;transition:opacity .13s ease-in}
 .cine.out{animation:fadeOut .3s ease-in forwards;pointer-events:none}
 
 /* a preview from the profile: the same film, NEXT closes it */
