@@ -100,10 +100,10 @@ window.LFUI = (() => {
   };
 
   // sparkles: one canvas on top of everything while a burst is alive
-  const FX = {cv: null, ps: [], raf: 0, last: 0};
+  const FX = {cv: null, ps: [], raf: 0, last: 0}, fxDpr = () => Math.min(devicePixelRatio || 1, 2);
   function fxFrame(now) {
     const dt = Math.min(0.05, (now - FX.last) / 1000); FX.last = now;
-    const x = FX.cv.getContext('2d'), d = devicePixelRatio || 1;
+    const x = FX.cv.getContext('2d'), d = fxDpr();
     x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, innerWidth, innerHeight);
     x.globalCompositeOperation = 'lighter';
     for (const p of FX.ps) {
@@ -116,13 +116,13 @@ window.LFUI = (() => {
       x.restore();
     }
     FX.ps = FX.ps.filter(p => p.t < p.life);
-    if (FX.ps.length) FX.raf = requestAnimationFrame(fxFrame); else { FX.cv.remove(); FX.cv = null; }
+    if (FX.ps.length) FX.raf = requestAnimationFrame(fxFrame); else { FX.cv.remove(); FX.cv.width = FX.cv.height = 1; FX.cv = null; }
   }
   U.burst = (x, y, o = {}) => {
     if (U.reduce()) return;
     if (!FX.cv) {
       FX.cv = document.createElement('canvas'); FX.cv.className = 'fxcv';
-      const d = devicePixelRatio || 1; FX.cv.width = innerWidth * d; FX.cv.height = innerHeight * d;
+      const d = fxDpr(); FX.cv.width = innerWidth * d; FX.cv.height = innerHeight * d;
       document.body.appendChild(FX.cv); FX.last = performance.now(); FX.raf = requestAnimationFrame(fxFrame);
     }
     const cols = o.colors || ['#fff4c2', '#ffd56a', '#8ff3ff', '#ffffff'];
@@ -193,6 +193,19 @@ window.LFUI = (() => {
     const n = LFProgress.popPromo();
     if (n) LFUI.results.promo(n, () => U.afterMatch(next)); else next();
   };
+  // ---------- memory: iOS closes the game's page (it reloads to the loading screen) once its pictures pass 2 GB ----------
+  // a screen that's done with: its canvases let go at once. Taken off the page, Safari would keep their pixels until it next
+  // tidies up, so match after match they added up
+  U.drop = el => { if (!el) return; for (const c of el.querySelectorAll('canvas')) c.width = c.height = 1; };
+  // a scene that fills the screen (a victory film, the results): while one is up the arena under it is neither drawn nor
+  // kept as pictures (body.scov). o.after: ms until it hides everything (its own fade in)
+  const covers = new Set();
+  U.cover = (el, after = 0) => {
+    covers.add(el);
+    const on = () => { if (covers.has(el)) document.body.classList.add('scov'); };
+    if (after) setTimeout(on, after); else on();
+  };
+  U.uncover = el => { covers.delete(el); if (!covers.size) document.body.classList.remove('scov'); };
   const mods = [];
   U.add = (name, m) => { U[name] = m; mods.push(m); };
   U.page = n => { const m = {sandbox: U.sandbox, rewards: U.road, shop: U.shop, social: U.social}[n]; if (m) m.render(); };

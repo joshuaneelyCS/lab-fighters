@@ -121,8 +121,10 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill'];
   const order = await E(() => __cues.map(c => c[1]));
   const at = n => order.indexOf(n);
   check('the sounds come in order: the riser and reveal, footsteps, the whoosh, the impact with its stinger, then the pose', at('riser') === 0 && at('reveal') > 0 && at('step') > at('reveal') && at('whoosh') > at('step') && at('impact') > at('whoosh') && at('stinger') > at('impact') && at('pose') > at('stinger'), order.slice(0, 30));
+  // the film fades to black and lets its pictures go, then moves on (onDone), then leaves: waited for, as a busy computer is slow to draw what was stepped
+  const left = () => page.waitForFunction(() => window.__why && !document.getElementById('cine'), null, { timeout: 60000 }).catch(() => {});
   await E(() => __p.el.querySelector('[data-act="next"]').click());
-  await sleep(450);
+  await left();
   const done = await E(() => ({ why: window.__why, gone: !document.getElementById('cine') }));
   check('NEXT: on to whatever comes after (onDone), and the film is gone', done.why === 'next' && done.gone, done);
   check('and the arena is drawn again', await E(() => !LFCine.busy));
@@ -133,11 +135,11 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill'];
   const sk = await E(() => { __p.step(1 / 30, 20); const t0 = __p.t, n0 = __cues.length; __p.el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return { t0, t: __p.t, phase: __p.phase, name: __p.el.classList.contains('cn-name-on'), loud: __cues.slice(n0).filter(c => !c[2] && c[1] !== 'pose').map(c => c[1]) }; });
   check('a tap mid-film jumps to the held pose, its name on, without replaying every sound on the way', sk.phase === 'hold' && sk.t >= 4.5 && sk.name && sk.loud.length === 0, sk);
   await E(() => __p.el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
-  await sleep(400);
+  await left();
   check('a second tap goes on', await E(() => window.__why === 'next' && !document.getElementById('cine')));
   await E(() => { window.__why = null; window.__p = LFCine.play({ id: 'chill', who: { name: 'Josh' }, manual: true, onDone: w => { window.__why = w; } }); });
   await E(() => __p.el.querySelector('[data-act="skip"]').click());
-  await sleep(400);
+  await left();
   check('SKIP: straight on, even before it has started', await E(() => window.__why === 'skip' && !document.getElementById('cine')));
 
   // ---------- 6. every film plays through without an error, on its own clock ----------
@@ -147,7 +149,7 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill'];
       for (let i = 0; i < 400 && !p.ready; i++) await new Promise(r => setTimeout(r, 50));
       const d = LFCine.get(id); let maxParts = 0;
       for (let t = 0; t < d.len + d.wait + 0.3; t += 1 / 15) { p.step(1 / 15); maxParts = Math.max(maxParts, p.parts); }
-      await new Promise(r => setTimeout(r, 400));
+      for (let i = 0; i < 600 && !(why && !document.getElementById('cine')); i++) await new Promise(r => setTimeout(r, 100));
       return { why, maxParts, gone: !document.getElementById('cine') };
     }, id);
     check(`${id}: plays to the end and moves on by itself; its effects stay within the particle budget`, r.why === 'auto' && r.gone && r.maxParts > 0 && r.maxParts <= 520, r);

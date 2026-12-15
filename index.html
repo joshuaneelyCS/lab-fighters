@@ -26,7 +26,7 @@ body{font:500 15px/1.3 'Drip','Knewave',Barlow,system-ui,-apple-system,sans-seri
 #app{--ol:#04141b;--txo:0 2px 0 var(--ol),1px 0 0 var(--ol),-1px 0 0 var(--ol),0 1px 0 var(--ol),0 -1px 0 var(--ol),1px 1px 0 var(--ol),-1px 1px 0 var(--ol),1px -1px 0 var(--ol),-1px -1px 0 var(--ol)}
 body:not(.pt) #app{display:block;position:relative;max-width:none;padding:0}
 body:not(.pt) #stage{position:absolute;inset:0}
-body.a3:not(.mcov) #app{will-change:transform}   /* a hit shakes the whole battle screen (shakeScreen): one layer, kept, so nothing is painted again as it starts */
+body.a3:not(.mcov):not(.scov) #app{will-change:transform}   /* a hit shakes the whole battle screen (shakeScreen): one layer, kept, so nothing is painted again as it starts */
 body:not(.pt) #arena{border-radius:0;box-shadow:none;background:#e1e8eb}
 body:not(.pt) #foeH{position:absolute;z-index:4;top:0;left:0;right:0;min-height:0;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none}
 body:not(.pt) #foeH button{pointer-events:auto}
@@ -83,7 +83,7 @@ button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 body.tilt #arena{background:#e1e8eb;box-shadow:0 0 0 1px #c7d3d8,0 12px 30px #1c2a3122}
 #cv{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
 #cv0,#cv3{display:none;position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}body.a3 #cv0,body.a3 #cv3{display:block}body.a3 #cv{position:relative;z-index:1}
-body.mcov #cv,body.mcov #cv0,body.mcov #cv3,body.mcov .hpw{visibility:hidden}   /* under a solid menu: no layers for them (or for what overlaps them) */
+body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv,#cv0,#cv3){display:none}body.scov .hud{visibility:hidden}   /* under a solid menu: no layers for them (or for what overlaps them) */
 #clock{position:absolute;top:calc(100% + 5px);right:max(12px,env(safe-area-inset-right));display:flex;align-items:center;justify-content:center;min-width:64px;height:30px;padding:0 10px;border-radius:15px;background:linear-gradient(#1b3a46f0,#0c222bf0);box-shadow:0 0 0 2px var(--ol,#04141b),0 4px 10px #0007;color:#fff;font:800 21px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.04em;font-variant-numeric:tabular-nums;text-shadow:0 2px 0 var(--ol,#04141b)}
 #clock[hidden]{display:none}
 #clock.low{background:linear-gradient(#a8232b,#6d1218);animation:clk 1s steps(1) infinite}
@@ -719,9 +719,10 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/avatar.css?v=5">
 <link rel="stylesheet" href="css/aux.css?v=2">
 <link rel="stylesheet" href="css/launch.css?v=4">
+<link rel="stylesheet" href="css/assistant.css?v=1">
 <link rel="stylesheet" href="css/type.css?v=3">
-<link rel="stylesheet" href="css/present.css?v=4">
-<link rel="stylesheet" href="css/cine.css?v=2">
+<link rel="stylesheet" href="css/present.css?v=5">
+<link rel="stylesheet" href="css/cine.css?v=3">
 </head>
 <body>
 <script>(function () {   // on a computer, the game is shown at the size of an iPhone 17 Pro Max (phone.html), as it plays on the phone; ?frame=0 opts out
@@ -1553,7 +1554,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
 <script src="js/config.js?v=7"></script>
-<script src="js/spray.js?v=2"></script>
+<script src="js/spray.js?v=3"></script>
 <script src="js/core/labs.js?v=1"></script>
 <script src="js/core/level.js?v=1"></script>
 <script src="js/core/rating.js?v=1"></script>
@@ -1573,18 +1574,19 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/anim.js?v=1"></script>
 <script src="js/dances.js?v=3"></script>
 <script src="js/moves.js?v=2"></script>
-<script src="js/avatar.js?v=8"></script>
+<script src="js/avatar.js?v=9"></script>
 <script src="js/present-cards.js?v=4"></script>
-<script src="js/present.js?v=5"></script>
-<script src="js/cine.js?v=2"></script>
+<script src="js/present.js?v=6"></script>
+<script src="js/cine.js?v=3"></script>
 <script src="js/cine-wins.js?v=2"></script>
-<script src="js/ui/common.js?v=1"></script>
+<script src="js/ui/common.js?v=2"></script>
 <script src="js/ui/level.js?v=1"></script>
 <script src="js/ui/hub.js?v=3"></script>
+<script src="js/ui/assistant.js?v=1"></script>
 <script src="js/ui/mystic.js?v=1"></script>
 <script src="js/ui/launch.js?v=3"></script>
 <script src="js/ui/match.js?v=5"></script>
-<script src="js/ui/results.js?v=4"></script>
+<script src="js/ui/results.js?v=5"></script>
 <script src="js/ui/road.js?v=1"></script>
 <script src="js/ui/shop.js?v=1"></script>
 <script src="js/ui/sandbox.js?v=4"></script>
@@ -4324,7 +4326,7 @@ function countArt() {              // the four words, painted to fit the arena (
   const px = Math.min(3, window.devicePixelRatio || 1) * 1.15, art = {};   // (a little sharper than the screen: it lands a touch over its size)
   for (const [n, t, size] of [[3, '3', 0.72], [2, '2', 0.72], [1, '1', 0.72], [0, 'Fight!', 0.36]]) {
     let c = LFSpray.paint(t, {size: aw * size, px, apart: true, seed: 7 + n * 13});
-    if (c.tw > aw * 0.92) c = LFSpray.paint(t, {size: aw * size * aw * 0.92 / c.tw, px, apart: true, seed: 7 + n * 13});   // as big as fits
+    if (c.tw > aw * 0.92) { const a = c; c = LFSpray.paint(t, {size: aw * size * aw * 0.92 / a.tw, px, apart: true, seed: 7 + n * 13}); for (const q of [a, a.splat]) q.width = q.height = 1; }   // as big as fits (the first try's pixels let go)
     c.dataset.n = n;
     for (const q of [c, c.splat]) { q.style.width = c.cssW + 'px'; q.style.setProperty('--cy', (c.cssH - 2 * c.cy).toFixed(1) + 'px'); q.style.setProperty('--cx', ((aw - c.cssW) / 2).toFixed(1) + 'px'); }   // (its word in the middle of the screen, the drips hanging below)
     art[n] = c;
@@ -6024,7 +6026,7 @@ function koArt(k) {                // the line's words, painted to fit across th
   if (KO.w !== aw || KO.font !== font) { KO.art = {}; KO.w = aw; KO.font = font; }
   if (KO.art[k]) return KO.art[k];
   const px = Math.min(3, window.devicePixelRatio || 1) * 1.15, t = KO.words[k], paint = sz => LFSpray.paint(t, {size: sz, px, apart: true, seed: 31 + k * 17});
-  let c = paint(aw * 0.22); if (c.tw > aw * 0.92) c = paint(aw * 0.22 * aw * 0.92 / c.tw);   // as big as fits
+  let c = paint(aw * 0.22); if (c.tw > aw * 0.92) { const a = c; c = paint(aw * 0.22 * aw * 0.92 / a.tw); for (const q of [a, a.splat]) q.width = q.height = 1; }   // as big as fits (the first try's pixels let go)
   for (const q of [c, c.splat]) { q.style.width = c.cssW + 'px'; q.style.setProperty('--cy', (c.cssH - 2 * c.cy).toFixed(1) + 'px'); q.style.setProperty('--cx', ((aw - c.cssW) / 2).toFixed(1) + 'px'); }
   c.dataset.ko = k;
   return KO.art[k] = c;
@@ -6089,24 +6091,53 @@ function tapSoon() {                // the tap sound, unless what was tapped pla
   const at = performance.now();
   setTimeout(() => { if (sfxAt < at) smpPlay(SMP.tap, tapRate()); }, 40);
 }
-const TAP = {id: null, x: 0, y: 0, t: 0};
+// a tap that sounds always acts. When the finger slides a little as it taps (8 to 11 px, still a tap to the sound above), Safari on
+// the iPhone never sends the click, so a tab sounded and stayed where it was. So the bottom bar acts on the touch itself, and any other button is
+// pressed here if its click hasn't come in TAPWAIT ms; a click that comes after all is dropped, so nothing is ever pressed twice
+const TAP = {id: null, x: 0, y: 0, t: 0, glide: false}, TAPWAIT = 160, BTNS = 'button,[role="button"]';
+const ACT = {b: null, at: 0, done: false, quiet: false, t: 0, saved: 0};   // the button tapped last, until its click comes; done: pressed already; quiet: its sound waits for the click; saved: how many had to be pressed here
+const GLIDE = {el: null, at: -1e9};     // what scrolled last, and when
+addEventListener('scroll', e => { GLIDE.el = e.target; GLIDE.at = performance.now(); }, {capture: true, passive: true});
 addEventListener('pointerdown', e => {
+  clearTimeout(ACT.t); ACT.b = null; SW.ate = -1e9;   // (a new touch: whatever the last one was waiting for is over)
   if (!e.isPrimary || e.button > 0 || e.target === cv) { TAP.id = null; return; }
-  Object.assign(TAP, {id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now()});
+  const now = performance.now();
+  Object.assign(TAP, {id: e.pointerId, x: e.clientX, y: e.clientY, t: now, glide: e.pointerType === 'touch' && now - GLIDE.at < 90 && !!GLIDE.el && GLIDE.el.contains(e.target)});   // glide: this touch only stops a gliding list
 }, {capture: true, passive: true});
+function tapActs(e) {               // the tap just heard, on a touch screen: see that it does something
+  const b = e.pointerType === 'touch' && e.target.closest && e.target.closest(BTNS);
+  if (!b || b.disabled || b.closest('[inert]')) return;
+  Object.assign(ACT, {b, at: performance.now(), done: false, quiet: false});
+  const press = () => { ACT.done = true; b.click(); };
+  if (b.classList.contains('nv')) return press();
+  ACT.t = setTimeout(() => {
+    const u = document.elementFromPoint(e.clientX, e.clientY);
+    if (ACT.b === b && !ACT.done && b.isConnected && !b.disabled && !b.closest('[inert]') && u && u.closest(BTNS) === b) { ACT.saved++; press(); }
+  }, TAPWAIT);
+}
+addEventListener('click', e => {
+  if (!e.isTrusted || !e.detail || !ACT.b) return;   // (a key's click, or ours)
+  clearTimeout(ACT.t);
+  const late = ACT.done && performance.now() - ACT.at < 900, quiet = ACT.quiet; ACT.b = null;
+  if (late) { e.stopImmediatePropagation(); e.preventDefault(); } else if (quiet) tapSoon();
+}, true);
 addEventListener('pointermove', e => { if (e.pointerId === TAP.id && Math.hypot(e.clientX - TAP.x, e.clientY - TAP.y) > 12) TAP.id = null; }, {capture: true, passive: true});   // moved: a drag or a swipe, not a tap
 addEventListener('pointercancel', e => { if (e.pointerId === TAP.id) TAP.id = null; }, {capture: true, passive: true});   // the page took it over to scroll
 addEventListener('pointerup', e => {
   if (e.pointerId !== TAP.id) return;
   TAP.id = null;
   if (Math.hypot(e.clientX - TAP.x, e.clientY - TAP.y) > 12 || performance.now() - TAP.t >= 800) return;
+  if (TAP.glide) { Object.assign(ACT, {b: e.target, at: performance.now(), done: false, quiet: true}); return; }   // it stopped a gliding list, and that's all it does: no sound, unless a click comes after all
+  tapSound(e); tapActs(e);
+}, {capture: true, passive: true});
+function tapSound(e) {
   if (e.target.closest && e.target.closest('#nav .nv.battle')) { if (!muted) smpPlay(SMP.fight); return; }   // the Fight tab has its own sound
   if (e.target.closest && e.target.closest('#nav .nv[data-go="build"]')) { if (!muted) smpPlay(SMP.lab); return; }   // so does the Laboratory tab
   if (e.target.closest && e.target.closest('#nav .nv[data-go="shop"]') && !LOCKED('shop')) { if (!muted) smpPlay(SMP.shop); return; }   // and the Shop tab, once it's open to you (locked, it's the tap and its refusal)
   if (e.target.closest && e.target.closest('#nav .nv[data-go="sandbox"]') && !LOCKED('sandbox')) { if (!muted) smpPlay(SMP.sand); return; }   // and the Sandbox tab, the same way
   if (e.target.closest && e.target.closest('.hbattle')) { if (!muted) smpPlay(SMP.go); return; }   // and so does the FIGHT button on Home
   tapSoon();
-}, {capture: true, passive: true});
+}
 const SWP = {id: null, x: 0, y: 0, t: 0};
 addEventListener('touchstart', e => {
   const t = e.changedTouches[0];
@@ -7834,10 +7865,11 @@ function clubLights() {            // the club's light show this frame (js/club.
   if (ARENA !== ROOMS.club || !ARENA.img || !window.LFClub || PT.on || !ar3()) return null;   // 3D scene (its lights are real lights in it)
   return LFClub.state(G.aux ? G.aux.id : null, auxBeat(), performance.now() / 1000);
 }
+let EARS = 0;                      // how far the top of the screen is the phone's own (a notch, the island)
 function earsCheck() {             // a phone with the Dynamic Island (its safe area 55 points or more): the club's top row goes up beside the island
   const p = document.createElement('div'); p.style.cssText = 'position:fixed;top:0;left:0;width:1px;height:env(safe-area-inset-top);visibility:hidden;pointer-events:none';
-  document.body.appendChild(p); const t = p.offsetHeight; p.remove();
-  document.body.classList.toggle('ears', t >= 55);
+  document.body.appendChild(p); EARS = p.offsetHeight; p.remove();
+  document.body.classList.toggle('ears', EARS >= 55);
 }
 let NOSUN = null;                  // the club's map of sunny patches: none
 function arenaLight() {            // the room's map of sunny patches into the 3D arena, once both are ready
@@ -8683,14 +8715,15 @@ function dummy3d() {                // the dummy's model into the 3D arena, once
   document.head.appendChild(s);
 }
 // ---------- the DJ in the top right corner, and in the club a crowd on the stage ----------
-// The lab: his booth just left of their cooldown slots (the island hides the middle of the top, so it stays clear of it), a
-// speaker stack in the top left over the flask rack. The club: his booth where the painting's stood, in the corner of the stage
-// behind its railing (the painted speakers are the club's own), and the crowd beside him behind the railing, going wild.
+// Both stand in the middle of the space between the island and the right edge. The lab: above their cooldown slots (up), or just
+// left of them on a phone with no room up there (sb: the Sandbox, where his middle is between the island and the options button), and a speaker stack in the top left over the flask rack. The club: in the corner of
+// the stage behind its railing (the painted speakers are the club's own), and the crowd beside him behind the railing, going wild.
 // x: his middle; front: where his booth's front stands (board y; in the club a share of the board's length, as the stage
 // grows with the picture); s: robot units to board units; wing: how far the booth's desk reaches out past its decks.
 const DJKEY = {desk: {}, bot: {}, phones: {}, spL: {}, spR: {}};
-const DJ = {lab: {s: 1.65, x: 293, front: -40, yaw: Math.PI + 0.12, wing: 0},
-  club: {s: 1.5, x: 334, front: -0.083, yaw: Math.PI + 0.2, wing: 9}};
+const DJ = {lab: {s: 1.65, x: 293, front: -40, yaw: Math.PI + 0.12, wing: 0}, up: {s: 1.38, x: 345, front: -68, yaw: Math.PI + 0.12, wing: 0},
+  sb: {s: 1.65, x: 318, front: -40, yaw: Math.PI + 0.12, wing: 0},
+  club: {s: 1.5, x: 345, front: -0.083, yaw: Math.PI + 0.2, wing: 9}};
 // the crowd: where each stands (x; y a share of the board's length behind the far end), how big, which way it faces, its suit and visor
 const CROWD = [{x: 50, y: -0.118, s: 1.06, yaw: Math.PI - 0.25, suit: 'red', vis: '#36e0ff'}, {x: 92, y: -0.093, s: 1.1, yaw: Math.PI - 0.1, suit: 'toxic', vis: '#ff3cc8'},
   {x: 136, y: -0.121, s: 1.02, yaw: Math.PI + 0.05, suit: 'yellow', vis: '#7dff3a'}, {x: 180, y: -0.096, s: 1.08, yaw: Math.PI, suit: 'frost', vis: '#ffb13c'},
@@ -8698,7 +8731,7 @@ const CROWD = [{x: 50, y: -0.118, s: 1.06, yaw: Math.PI - 0.25, suit: 'red', vis
 const CROWDKEY = CROWD.map(() => ({}));
 function dj3d(T, fin) {                 // he plays whatever is on (auxBeat): the booth's records and lights, the speakers' cones, his moves, all on the music
   if (!ARENA.img || !LFArena3D.has('djdesk') || PT.on) return;   // (not in the camera playtest's drills)
-  const club = ARENA === ROOMS.club, D = club ? DJ.club : DJ.lab, s = D.s, B = auxBeat();
+  const club = ARENA === ROOMS.club, D = club ? DJ.club : SB ? DJ.sb : EARS >= 40 ? DJ.up : DJ.lab, s = D.s, B = auxBeat();
   const front = club ? D.front * H : D.front, dy = front - 6.35 * s, by = dy - 12.85 * s;
   let bones = null, glow = 0.3, sc = 0;
   if (robotOn()) {
@@ -9287,7 +9320,7 @@ function frame(now) {
   if (!manual && !paused && !holdSim && !(!net.role && scr !== 'arena')) tick(PT.on ? rdt * PT.slow : rdt);   // the bot waits while you're in the menus
   if (net.role) netTick(now);
   laserSnd(); deploySnd(); rollSnd(); crawlSnd(); auxTick();
-  if (scr === 'arena' && !(window.LFCine && LFCine.busy)) { render(); slotUI(); } else shakeScreen(0);   // (not under a victory cinematic: js/cine.js)
+  if (scr === 'arena' && !document.body.classList.contains('scov')) { render(); slotUI(); } else shakeScreen(0);   // (not under a scene that fills the screen, a victory film or the results: LFUI.cover)
   clockUI();
 }
 

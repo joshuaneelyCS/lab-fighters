@@ -46,7 +46,7 @@
 .px.three .px-3d{display:block}
 
 /* ---- the divider: black, jagged, with a hard shadow; it slashes across when the panels meet ---- */
-.px .px-div{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;filter:drop-shadow(0 5px 0 #0008);clip-path:inset(0 100% 0 0)}
+.px .px-div{position:absolute;left:0;top:38%;width:100%;height:24%;overflow:visible;pointer-events:none;filter:drop-shadow(0 5px 0 #0008);clip-path:inset(0 100% 0 0)}
 .px .px-div-ink{fill:var(--ink)}
 .px .px-div-hi{fill:none;stroke:#ffffff26;stroke-width:1.5}
 .px.px-hit-on .px-div,.px.px-div-on .px-div{clip-path:inset(0 0 0 0);animation:pxSlash .16s cubic-bezier(.5,0,.75,0) both}
@@ -54,11 +54,11 @@
 
 /* ---- the impact strokes from where the panels meet, and the flash ---- */
 .px .px-fg{position:absolute;inset:0;pointer-events:none}
-.px .px-hit{position:absolute;left:50%;top:50.5%;width:min(130vw,620px);aspect-ratio:1;translate:-50% -50%;opacity:0}
+.px .px-hit{position:absolute;left:50%;top:50.5%;width:min(130vw,620px);aspect-ratio:1;translate:-50% -50%;opacity:0;visibility:hidden}   /* (hidden, not only clear, once it's over: a clear one still keeps a screen-sized picture) */
 .px .px-hit .k{fill:var(--ink)}
 .px .px-hit .w{fill:#fff}
 .px.px-hit-on .px-hit{animation:pxStrokes .5s .06s cubic-bezier(.15,.7,.3,1) both}
-@keyframes pxStrokes{0%{opacity:1;transform:scale(.25) rotate(-6deg)}55%{opacity:1}100%{opacity:0;transform:scale(1.15) rotate(3deg)}}
+@keyframes pxStrokes{0%{opacity:1;visibility:visible;transform:scale(.25) rotate(-6deg)}55%{opacity:1}99%{visibility:visible}100%{opacity:0;visibility:hidden;transform:scale(1.15) rotate(3deg)}}
 .px .px-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 .px.px-vs-land .px-flash{animation:pxFlashVs .26s ease-out both}
 .px-res.px-word-on .px-flash{animation:pxFlash .3s ease-out both}
@@ -173,9 +173,10 @@
 /* the freeze: a splash panel. Everything in the winner's panel holds, the halftone bursts in, an ink frame closes round it */
 .px .px-splash{position:absolute;left:0;right:0;top:0;height:58%;opacity:0;background:radial-gradient(circle,var(--ink) 34%,transparent 37%) 0 0/9px 9px;-webkit-mask:radial-gradient(60% 55% at 66% 48%,transparent 40%,#000 100%);mask:radial-gradient(60% 55% at 66% 48%,transparent 40%,#000 100%);clip-path:polygon(0 0,100% 0,100% 84%,0 100%)}
 .px .px-frame{position:absolute;left:0;right:0;top:0;height:58%;opacity:0;box-shadow:inset 0 0 0 10px var(--ink),inset 0 0 0 13px #fff;clip-path:polygon(0 0,100% 0,100% 84%,0 100%)}
-.px-res.px-freeze .px-splash{opacity:.42;transition:opacity .06s}
-.px-res.px-freeze .px-frame{opacity:1;transition:opacity .04s}
-.px-res .px-splash,.px-res .px-frame{transition:opacity .25s}
+.px .px-splash,.px .px-frame{visibility:hidden}
+.px-res.px-freeze .px-splash{opacity:.42;visibility:visible;transition:opacity .06s}
+.px-res.px-freeze .px-frame{opacity:1;visibility:visible;transition:opacity .04s}
+.px-res .px-splash,.px-res .px-frame{transition:opacity .25s,visibility 0s .25s}
 .px-res.px-freeze .half.top .pfx i,.px-res.px-freeze .half.top .px-lines,.px-res.px-freeze .half.top .px-glow{animation-play-state:paused}
 /* the robots' stand-ins without WebGL */
 .px-res .fig{position:absolute;z-index:1;display:none;place-items:center;pointer-events:none}

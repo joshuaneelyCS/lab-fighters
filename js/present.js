@@ -153,9 +153,11 @@ window.LFPresent = (() => {
     return `<div class="half ${where} ${who.side}" data-card="${card.id}" style="${lit(card)}"><div class="px-box">
       <canvas class="px-bg" aria-hidden="true"></canvas><div class="px-glow"></div><canvas class="px-lines" aria-hidden="true"></canvas>${window.LFCards ? LFCards.fx(card) : ''}</div></div>`;
   }
-  // the divider: a black band along the seam with torn, jagged edges, drawn for the screen's own size
+  // the divider: a black band along the seam with torn, jagged edges, drawn for the screen's own size (its svg is only the
+  // strip the seam crosses, DIV of the height: css/present.css .px-div)
+  const DIV = [0.38, 0.24];
   function divider(svg) {
-    const W = svg.clientWidth || innerWidth, Hh = svg.clientHeight || innerHeight, R = rnd(7), w = SEAM.w * Hh;
+    const W = svg.clientWidth || innerWidth, Hh = svg.parentNode.clientHeight || innerHeight, R = rnd(7), w = SEAM.w * Hh;
     const y = x => seamAt(x / W) * Hh, pts = [];
     const edge = side => {             // along the band's edge: small zigzags, now and then a big tear
       const out = [];
@@ -168,7 +170,7 @@ window.LFPresent = (() => {
     const top = edge(-1), bot = edge(1).reverse();
     for (const p of top.concat(bot)) pts.push(p.map(v => v.toFixed(1)).join(','));
     const hi = edge(-1).map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + (p[1] + 2.5).toFixed(1)).join('');
-    svg.setAttribute('viewBox', `0 0 ${W} ${Hh}`);
+    svg.setAttribute('viewBox', `0 ${Hh * DIV[0]} ${W} ${Hh * DIV[1]}`);
     svg.innerHTML = `<polygon class="px-div-ink" points="${pts.join(' ')}"/><path class="px-div-hi" d="${hi}"/>`;
   }
   function rnd(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
@@ -200,9 +202,9 @@ window.LFPresent = (() => {
     for (const q of list) {
       const half = el.querySelector('.half.' + q.where), card = LFCards.get(q.card), bg = half.querySelector('.px-bg'), ln = half.querySelector('.px-lines');
       const src = LFCards.paint(card, Math.round(W), Math.round(Hh), {focus: q.focus, dim: q.dim || 0, seed: q.where === 'top' ? 1 : 2});
-      bg.width = src.width; bg.height = src.height; bg.getContext('2d').drawImage(src, 0, 0);
+      bg.width = src.width; bg.height = src.height; bg.getContext('2d').drawImage(src, 0, 0); src.width = src.height = 1;
       const L = LFCards.lines(card, Math.round(W * 0.6), Math.round(Hh * 0.6), {focus: q.focus, gold: q.gold});
-      ln.width = L.width; ln.height = L.height; ln.getContext('2d').drawImage(L, 0, 0);
+      ln.width = L.width; ln.height = L.height; ln.getContext('2d').drawImage(L, 0, 0); L.width = L.height = 1;
       half.style.setProperty('--fx', (q.focus[0] * 100).toFixed(1) + '%'); half.style.setProperty('--fy', (q.focus[1] * 100).toFixed(1) + '%');
     }
   }
@@ -364,7 +366,7 @@ window.LFPresent = (() => {
         setTimeout(finish, VS.out * 1000);
       },
       skip() { if (R) R.skip(); },
-      stop() { el.classList.add('px-gone'); clearTimeout(outT); ended = true; if (R) R.stop(); removeEventListener('resize', onResize); },
+      stop() { el.classList.add('px-gone'); clearTimeout(outT); ended = true; if (R) R.stop(); setTimeout(() => U.drop(el), 320); removeEventListener('resize', onResize); },   // (its pictures go once it has faded away)
       get t() { return R ? R.t : 0; }, get three() { return !!S.stage; }
     };
     function finish() { removeEventListener('resize', onResize); if (o.onDone) o.onDone(); }
