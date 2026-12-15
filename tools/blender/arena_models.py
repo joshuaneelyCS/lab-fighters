@@ -1,6 +1,6 @@
 # The 3D arena's models: each card's own Meshy model, made small enough to draw live (js/arena-models.js, by tools/arena3d/embed.mjs).
 #
-#   Blender -b --factory-startup --python tools/blender/arena_models.py -- <source_assets dir> <out dir> [bomb star ridge crawler cannon battery mirror hand bear]
+#   Blender -b --factory-startup --python tools/blender/arena_models.py -- <source_assets dir> <out dir> [bomb star ridge crawler egg cannon battery mirror hand bear]
 #
 # Runs in the background (no window). Writes <out dir>/<name>.glb for each model asked for (all of them when none is named).
 # Every model follows the same rules, so the arena can stand any of them on its floor the same way (glTF axes, as three.js reads them):
@@ -12,6 +12,8 @@
 #     crawler  the Acid Crawler, the owner's Meshy model (acid_crawler/emerald_venom_spider.blend) straightened and rigged by
 #              tools/blender/acid_crawler.py: in its rig's own units (game: 0.276 board
 #              units each), its feet on the floor under the origin, each part on a bone the game poses (crawlerPose), json: its rig
+#     egg      the egg the crawler hatches out of, made by tools/blender/crawler_egg.py: the shell, 2 long, its middle at the origin, its
+#              tip up, broken into pieces along its cracks (_shard), its emissive map masks; and the slime it stands in
 #   and these in board units, each as big as its card's picture drew it (the picture's pixels per model unit times the game's
 #   board units per picture pixel), with a <name>.json of the points the game needs:
 #     cannon   the Laser Cannon, the floor point under its plinth at the origin, its barrel toward -Z (json: muzzle)
@@ -35,7 +37,7 @@ from mathutils import Vector, Matrix
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 SRC, OUT = argv[0], argv[1]
-WANT = argv[2:] or ['bomb', 'star', 'ridge', 'crawler', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'dummy']
+WANT = argv[2:] or ['bomb', 'star', 'ridge', 'crawler', 'egg', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'dummy']
 os.makedirs(OUT, exist_ok=True)
 
 
@@ -394,6 +396,12 @@ def crawler():   # made by tools/blender/acid_crawler.py from the Meshy model, i
     here = os.path.dirname(os.path.abspath(__file__))
     subprocess.run([bpy.app.binary_path, '-b', '--factory-startup', '--python', os.path.join(here, 'acid_crawler.py'), '--', OUT,
                     '--src', os.path.join(SRC, 'acid_crawler/emerald_venom_spider.blend')], check=True)
+
+
+def egg():       # made by tools/blender/crawler_egg.py, in a Blender run of its own
+    import subprocess
+    here = os.path.dirname(os.path.abspath(__file__))
+    subprocess.run([bpy.app.binary_path, '-b', '--factory-startup', '--python', os.path.join(here, 'crawler_egg.py'), '--', OUT], check=True)
 
 
 # ---------------------------------------------------------------- the Meshy models in their own paint: cannon, battery, mirror

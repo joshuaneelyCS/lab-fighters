@@ -53,8 +53,8 @@ const walk = await A.E(FRESH0 => new Promise(ok => {
     const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;
     LF.step(Math.max(dt, 0.004));
     const L = LFArena3D.legs(c);
-    if (L && c.st === 'crawl') out.push(L);
-    if (++n < 150 && c.st !== 'gone') requestAnimationFrame(f); else ok(out);
+    if (L && c.st === 'crawl' && !LF.hatchOf(c)) out.push(L);   // (once it has hatched: it leaps out of its egg)
+    if (++n < 240 && c.st !== 'gone') requestAnimationFrame(f); else ok(out);
   };
   requestAnimationFrame(f);
 }), `(${FRESH})(s)`);

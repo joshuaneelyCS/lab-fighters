@@ -34,6 +34,9 @@
 #   python3 tools/sound_embed.py source_assets/sounds/ball-line-4.wav --name BALLLINE4  --keep 1.2  --fade 0.12 --vol 0.24  #   Bomb Rolling + Voice Lines),
 #   python3 tools/sound_embed.py source_assets/sounds/ball-bounce.mp3 --name BALLBOUNCE --keep 1.3  --fade 0.6  --vol 0.45  #   and coming off things
 #   python3 tools/sound_embed.py source_assets/sounds/ball-boom.mp3   --name BALLBOOM   --keep 2.2  --fade 0.8  --vol 0.4   #   and going off
+#   python3 tools/sound_embed.py source_assets/sounds/crawler-deploy.wav --name CRAWLHATCH --keep 3.0 --fade 0.4 --vol 0.34 # the Acid Crawler hatching out of its egg
+#   python3 tools/sound_embed.py source_assets/sounds/crawler-walk.wav --name CRAWLWALK --loop 0.15 5.6 0.3 --squash --vol 0.2     # the Acid Crawler walking (it goes round)
+#   python3 tools/sound_embed.py source_assets/sounds/crawler-eating-silica.wav --name CRAWLEAT --cut 1.2 --keep 4 --fade 0.2 --vol 0.5   # the Acid Crawler eating
 #   python3 tools/sound_embed.py source_assets/sounds/line-break.mp3  --name LINEHIT    --keep 0.9  --fade 0.35 --vol 0.33  # anything hitting a side's line
 #   python3 tools/sound_embed.py source_assets/sounds/robot-hit.wav   --name ROBOTHIT   --keep 1.5  --fade 0.4  --vol 0.5   # a hit on a robot itself (double)
 #   python3 tools/sound_embed.py source_assets/sounds/ko-impact.mp3   --name KOHIT      --keep 1.9  --fade 0.6  --vol 0.62  # the knockout: a big impact,
@@ -71,18 +74,36 @@ WHAT = {'TAPSND': 'every tap and swipe that has no sound of its own', 'FIGHTSND'
         'BALLLINE3': "a Bouncy Bomb's voice line, ROLLVOICE s after its flick: boom, boom!", 'BALLLINE4': "a Bouncy Bomb's voice line, ROLLVOICE s after its flick: uh oh!",
         'BALLBOUNCE': "a Bouncy Bomb coming off a wall, a side or anything else (fxRebound)",
         'BALLBOOM': "a Bouncy Bomb going off: on its third hit, at either end, on a crawler or bear (boom, fxBoom)",
+        'CRAWLHATCH': "an Acid Crawler hatching: its egg ticks and cracks (HATCHTICKS), bursts HATCH s in, and it lands hissing HATCHLAND s in (hatchLook, hatchSnd); the owner's Crawler Deploy",
+        'CRAWLWALK': "an Acid Crawler walking: its six feet pattering, going round CRAWLLOOP s at a time, in step with its legs (crawlSnd); the owner's Crawler Walk",
+        'CRAWLEAT': "an Acid Crawler eating: crunching harder and harder, and the wall giving way EATEND s in (crawlSnd); the owner's Crawler Eating Silica",
         'LINEHIT': "anything hitting a side's line (a star, a crawler, a bomb; not a laser's burn), at a different pitch each time (lineSnd); the owner's heavy breaking hit",
         'ROBOTHIT': "a hit on a robot itself, for double damage (a star, a crawler, a bomb; not a laser's steady burn), in place of the line's break (robotSnd); the owner's Opponent Player Hit",
         'KOHIT': "the knockout: a big impact as the last hit lands, with the slow motion (koSnd)",
         'KOLINE1': 'the announcer over the loudspeakers at a knockout, KO.line s after the impact: "Chain Reaction!" (tools/announcer_pa.py)',
         'KOLINE2': 'the announcer at a knockout: "Total Meltdown!"', 'KOLINE3': 'the announcer at a knockout: "System Overload!"'}
 
+LOOPTAIL = 0.15
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('src'); ap.add_argument('--name', required=True, choices=sorted(WHAT))
     ap.add_argument('--keep', type=float, default=1.0); ap.add_argument('--fade', type=float, default=0.15); ap.add_argument('--vol', type=float, default=0.3)
-    a = ap.parse_args()
-    trim = f"silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.004,atrim=0:{a.keep},afade=t=out:st={a.keep - a.fade}:d={a.fade}"
+    ap.add_argument('--cut', type=float, default=0.0)      # leave out this much of its start (s; the silence trimmed first otherwise)
+    ap.add_argument('--squash', action='store_true')       # bring its sharpest clicks down toward the rest
+    ap.add_argument('--loop', type=float, nargs=3, metavar=('FROM', 'TO', 'FADE'))   # a sound that goes round: FROM to TO, what follows TO faded into its start, so the join isn't heard.
+    a = ap.parse_args()                                    # (TO - FROM s long, then LOOPTAIL s of its start again, so a decoder's padding never falls in the loop)
+    squash = 'acompressor=threshold=-26dB:ratio=3.5:attack=0.5:release=40:knee=4' if a.squash else 'anull'
+    tmp = None
+    if a.loop:
+        A, B, X = a.loop; tmp = tempfile.NamedTemporaryFile(suffix='.wav')
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', a.src, '-filter_complex',
+                        f'[0:a]{squash},asplit[p][q];[p]atrim={B}:{B + X},asetpts=PTS-STARTPTS[o];[q]atrim={A}:{B},asetpts=PTS-STARTPTS[i];'
+                        f'[o][i]acrossfade=d={X}:c1=qsin:c2=qsin,asplit[b][c];[c]atrim=0:{LOOPTAIL},asetpts=PTS-STARTPTS[t];[b][t]concat=n=2:v=0:a=1',
+                        '-c:a', 'pcm_f32le', tmp.name], check=True)
+        a.src = tmp.name
+    start = f'atrim={a.cut},asetpts=PTS-STARTPTS' if a.cut else 'silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.004'
+    trim = 'anull' if a.loop else f"{squash},{start},atrim=0:{a.keep},afade=t=out:st={a.keep - a.fade}:d={a.fade}"
     info = subprocess.run(['ffmpeg', '-hide_banner', '-i', a.src, '-af', trim + ',volumedetect', '-f', 'null', '-'], capture_output=True, text=True).stderr
     gain = -0.5 - float(re.search(r'max_volume: (-?[\d.]+) dB', info).group(1))
     with tempfile.TemporaryDirectory() as d:

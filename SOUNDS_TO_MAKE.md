@@ -10,7 +10,7 @@ Export each one as a WAV with the name shown, into `~/Desktop/Lab Fighters Sound
 - **silent**: nothing plays yet.
 - **MP3**: a downloaded sound, not one you made.
 
-**Already yours:** Salt Ninja Star (summon, throw, impact), Silica Wall (deploy, break), Rubber Hand (deploy, swing/throw), Laser Cannon (deploy, charge, shooting), the Laboratory, Shop and Sandbox tabs, the FIGHT button with "Fight!", the countdown (3, 2, 1, FIGHT! with your beeps, horn and announcer), the knockout's three announcer lines, the hit on a robot (Opponent Player Hit), the menu music and the two match songs.
+**Already yours:** Salt Ninja Star (summon, throw, impact), Silica Wall (deploy, break), Rubber Hand (deploy, swing/throw), Laser Cannon (deploy, charge, shooting), Acid Crawler (deploy, walk, eating), the Laboratory, Shop and Sandbox tabs, the FIGHT button with "Fight!", the countdown (3, 2, 1, FIGHT! with your beeps, horn and announcer), the knockout's three announcer lines, the hit on a robot (Opponent Player Hit), the menu music and the two match songs.
 
 When a chat adds one of these, it ticks it off here.
 
@@ -29,14 +29,14 @@ When a chat adds one of these, it ticks it off here.
 | Bouncy Bomb Dud | it runs out of bounce, thuds and stops | beep |
 | Knock Over | a bomb knocks a battery or cannon over (a mirror rings instead) | beep |
 
-### Acid Crawler (none of yours yet)
+### Acid Crawler
 
 | Export as | Plays when | Now |
 |---|---|---|
-| Acid Crawler Deploy | it wriggles up out of a puddle of acid | beep |
+| ~~Acid Crawler Deploy~~ ✓ | it hatches out of an egg in time with yours (`Crawler Deploy.wav`, 2026-12-15): the egg cracks on its ticks, bursts 1.03 s in, and the crawler lands on the splat at 1.2 s, hissing | yours |
 | Acid Crawler Send | it's swiped off | beep |
 | Acid Crawler Latch | it grabs on to a wall, battery, hand or cannon | beep |
-| Acid Crawler Chomp | each bite while it eats (about 4 a second, so very short) | beep |
+| ~~Acid Crawler Chomp~~ ✓ | it eats: yours (`Crawler Eating Silica.wav`, 2026-12-15), crunching harder and harder, timed so a wall gives way right on your crumble. It crunches on batteries, hands and cannons too, without the crumble | yours |
 | Acid Crawler Burst | it's full and explodes into acid | beep |
 | Acid Crawler Bite | it reaches your end empty: a nip | beep |
 | Acid Crawler Squash | a star or bomb kills it | beep |
@@ -44,7 +44,7 @@ When a chat adds one of these, it ticks it off here.
 | Acid Crawler Charged | it eats a battery and takes its charge | beep |
 | Acid Melt | a wall dissolves in acid | beep |
 | Acid Melt Crumble | the melted wall collapses | beep |
-| Acid Crawler Walk (loop) | while it walks | silent |
+| ~~Acid Crawler Walk (loop)~~ ✓ | while it walks: yours (`Crawler Walk.wav`, 2026-12-15), going round without a seam, in step with its legs, from where it is on the board | yours |
 
 ### Mirror (none of yours yet)
 
@@ -244,4 +244,4 @@ film cuts fast. Original sounds only: nothing sampled from other games.
 
 **Count:** 124 sounds: 109 replace a beep or MP3 and 15 are new (section 7 adds 26, all replacing code placeholders). Your new cards also need their sounds, in the same pattern: Deploy, Throw or Action, Impact or Break.
 
-**Where to start:** the four cards with none of yours (Crawler, Mirror, Water Bearer, Battery), then Victory, Defeat, KO and Go. You hear those in every match.
+**Where to start:** the three cards with none of yours (Mirror, Water Bearer, Battery), then Victory, Defeat, KO and Go. You hear those in every match.
