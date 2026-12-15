@@ -25,11 +25,11 @@ class GameViewController: CAPBridgeViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        let lab = UIColor(red: 0xee / 255, green: 0xf2 / 255, blue: 0xf3 / 255, alpha: 1)
-        view.backgroundColor = lab
+        let dark = UIColor.black   // as the launch screen, and the intro the game opens with (index.html, #intro): one black into the next
+        view.backgroundColor = dark
         webView?.isOpaque = false
-        webView?.backgroundColor = lab
-        webView?.scrollView.backgroundColor = lab
+        webView?.backgroundColor = dark
+        webView?.scrollView.backgroundColor = dark
         webView?.scrollView.bounces = false
         webView?.scrollView.contentInsetAdjustmentBehavior = .never
     }

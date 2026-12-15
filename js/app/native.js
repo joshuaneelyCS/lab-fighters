@@ -60,11 +60,13 @@
     switching = true;
     log('switching to', version, why);
     try { sessionStorage.setItem('lf.app.updated', version); } catch (err) {}
-    try { await Update.apply({version}); } catch (err) { switching = false; log('switch failed', err && err.message || err); }   // reloads the page into it
+    try { await Update.apply({version}); } catch (err) { switching = false; intro(); log('switch failed', err && err.message || err); }   // reloads the page into it
   }
   // a copy downloaded last time goes in right away: this page has barely started, nothing of the game is on screen yet
+  // (the intro, index.html LFIntro, waits on black for this: the copy that stays plays it)
+  const intro = () => { if (window.LFIntro) LFIntro.go(); };
   const started = Update && Update.info ? Update.info().then(i => {
-    if (i && i.next && i.next !== i.running && i.next !== A.web) apply(i.next, 'start');
+    if (i && i.next && i.next !== i.running && i.next !== A.web) apply(i.next, 'start'); else intro();
   }).catch(() => {}) : Promise.resolve();
   // leaving the app from a menu: a downloaded copy goes in while you're away (never from a battle: then the next start)
   document.addEventListener('visibilitychange', () => {
@@ -92,7 +94,7 @@
     if (Update) {
       if (healthy()) Update.ready().catch(() => {}); else log('the game did not start: not confirming this copy');
       let done = null; try { done = sessionStorage.getItem('lf.app.updated'); sessionStorage.removeItem('lf.app.updated'); } catch (err) {}
-      if (done) setTimeout(() => toast('Updated to the latest version'), 900);
+      if (done) (window.LFIntro ? LFIntro.done : Promise.resolve()).then(() => setTimeout(() => toast('Updated to the latest version'), 900));
     }
     setTimeout(() => check('launch'), 600);
     if (App) App.addListener('appStateChange', s => { if (s.isActive && Date.now() - lastCheck > CHECK_EVERY) check('resume'); });
