@@ -149,11 +149,11 @@ export const PLAYS = [
     expect: G => saw(G, 'send', e => e.own === 'p') && (bearOf(G) || { y: 0 }).y < 260 && G.puds.length > 10
   },
   {
-    card: 'bear', id: 'acid', title: 'Its water stops an Acid Crawler',
-    setup: (G, LF) => { LF.crawl('b', 200, 160); LF.step(0.5); },
-    script: [['draw', 'bear', 200, 610], ['wait', 0.35], ['throw', [[0, 0], [0, -80]]], ['wait', 0.8], ['until', G => saw(G, 'neutralize'), 9, 2], ['wait', 1.2]],
-    focus: G => { const b = bearOf(G), y = crawlY(G, 'b'); return b && y != null ? (b.y + y) / 2 : b ? b.y - 40 : null; },
-    expect: G => saw(G, 'neutralize', e => e.what === 'crawler')
+    card: 'bear', id: 'acid', title: 'Its water washes their acid away',
+    setup: (G, LF) => { LF.crawl('b', 200, 330); G.crawlers[0].charge = 0.9; LF.shoot('p', 200, 365, 0, -1); LF.step(0.6); G.shots = []; },
+    script: [['draw', 'bear', 200, 560], ['wait', 0.35], ['throw', [[0, 0], [0, -80]]], ['wait', 0.8], ['until', G => saw(G, 'neutralize'), 9, 2], ['wait', 1.2]],
+    focus: G => { const b = bearOf(G), a = G.acids[0]; return b && a ? (b.y + a.y) / 2 : b ? b.y - 40 : null; },
+    expect: G => saw(G, 'neutralize', e => e.what === 'acid')
   },
   // ---------- Lithium Battery ----------
   {

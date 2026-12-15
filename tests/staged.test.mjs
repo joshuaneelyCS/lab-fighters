@@ -1,7 +1,7 @@
 // Headless checks for moves that wait where they were drawn: the Acid Crawler waits after its X until a flick sends it (any way within 60° of
 // straight at them, coming off the arena's sides; a flick back is refused), and anything still waiting meets what reaches it just as it would once
 // thrown or sent: their crawler walking into your waiting star dies, a star set down on their crawler kills it, a waiting bomb goes off, their water
-// bear takes your waiting star out, a thrown star cuts down a waiting crawler, a puddle neutralizes one. A thrown star or bomb that meets the other
+// bear takes your waiting star out, a thrown star cuts down a waiting crawler, a puddle does one no harm. A thrown star or bomb that meets the other
 // side's waiting one hits it with all its damage and takes half of the waiting one's back; two thrown ones that meet in the air each take the
 // other's full damage. The bot sends its crawlers with a flick,
 // and a live duel carries all of it to the other phone. Chrome headless shell, no windows.
@@ -180,7 +180,7 @@ if (want(2)) {
     LF.crawl('p', 200, H * 0.8, null); const c4 = G.crawlers[0]; LF.shoot('b', 200, H * 0.3);
     TT.until(() => c4.st === 'gone' || !G.crawlers.includes(c4), 8);
     o.cut = { gone: c4.st === 'gone' || !G.crawlers.includes(c4), hp: G.p.hp };
-    G = go(16);                    // your waiting crawler set down in their puddle: neutralized
+    G = go(16);                    // your waiting crawler set down in their puddle: no harm done
     G.puds.push({ x: 120, y: H * 0.8, own: 'b', t: 0, r: 16, seed: 1 });
     LF.crawl('p', 120, H * 0.8, null); const c5 = G.crawlers[0]; LF.step(1 / 30, 30);
     o.pud = { gone: c5.st === 'gone' || !G.crawlers.includes(c5), n: G.log.some(e => e.type === 'neutralize' && e.what === 'crawler') };
@@ -194,7 +194,7 @@ if (want(2)) {
   check('their crawler walking into your waiting bomb sets it off, and both are gone', r.bomb.gone && r.bomb.balls === 0 && r.bomb.boom, r.bomb);
   check('their water bear walking into your waiting star: the two take each other out', r.bear.gone && r.bear.stars === 0 && r.bear.how === 0, r.bear);
   check('a waiting crawler is cut down by their thrown star', r.cut.gone, r.cut);
-  check('a waiting crawler set down in their puddle is neutralized', r.pud.gone && r.pud.n, r.pud);
+  check('a waiting crawler set down in their puddle just waits there', !r.pud.gone && !r.pud.n, r.pud);
   check('your own waiting crawler and star leave each other be', r.own.crawlers === 1 && r.own.stars === 1, r.own);
   check('no errors (staged)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();

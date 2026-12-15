@@ -37,7 +37,7 @@ When a chat adds one of these, it ticks it off here.
 | Acid Crawler Send | it's swiped off | beep |
 | Acid Crawler Latch | it grabs on to a wall, battery, hand or cannon | beep |
 | ~~Acid Crawler Chomp~~ ✓ | it eats: yours (`Crawler Eating Silica.wav`, 2026-12-15), crunching harder and harder, timed so a wall gives way right on your crumble. It crunches on batteries, hands and cannons too, without the crumble | yours |
-| ~~Acid Crawler Dying~~ ✓ | anything kills it (a star, bomb, laser, shock or water): yours (`Crawler Base Destroy .wav`, 2026-12-15), under its sac's pop | yours |
+| ~~Acid Crawler Dying~~ ✓ | anything kills it (a star, bomb, laser or shock): yours (`Crawler Base Destroy .wav`, 2026-12-15), under its sac's pop | yours |
 | ~~Acid Crawler Sac Pop, small~~ ✓ | a star or bomb breaks it when it's up to a third full, and it always has a little acid in it: yours (2026-12-15), over its dying sound | yours |
 | ~~Acid Crawler Sac Pop, medium~~ ✓ | the same, from a third to two thirds full: yours (2026-12-15) | yours |
 | ~~Acid Crawler Sac Pop, full~~ ✓ | the same, from two thirds full, and when it has eaten a whole wall's worth and explodes: yours (2026-12-15) | yours |

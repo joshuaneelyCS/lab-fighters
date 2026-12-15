@@ -1,7 +1,7 @@
 // Headless checks for the acid an Acid Crawler always carries. Broken by a star or a bomb, one that has eaten nothing still bursts into a
 // little acid (CARDS.crawler.spill of a full one's), and the more it has eaten the bigger the pool, the longer it lasts and the bigger the
-// burst looks and shakes. The small pool is acid like any other: it melts walls it touches and none can stand in it until it fades. Water,
-// a laser and a shock still leave none, and reaching the far end empty is still just a bite. No windows.
+// burst looks and shakes. The small pool is acid like any other: it melts walls it touches and none can stand in it until it fades. A laser
+// and a shock still leave none, and reaching the far end empty is still just a bite. No windows.
 // Usage: node tests/crawler-acid.test.mjs [path/to/index.html]
 import { createRequire } from 'module';
 import { fileURLToPath, pathToFileURL } from 'url';
@@ -64,13 +64,13 @@ const stand = await E(() => {
   const early = at(); LF.step(a.zone + 0.1); return { early, faded: G.acids.length === 0, later: at() };
 });
 check('no wall can stand in it until it fades, then one can', !stand.early && stand.faded && stand.later, stand);
-const none = await E(() => {   // water, a laser beam and reaching the end
+const none = await E(() => {   // a laser beam, and reaching the end
   const o = {}, H = LF.H; let G = FRESH();
-  LF.bear('p', 110, H * 0.5); LF.crawl('b', 110, H * 0.42); let t = 0; while (G.crawlers.length && t < 6) { LF.step(0.05); t += 0.05; } o.water = { acids: G.acids.length, how: G.log.filter(e => ['neutralize', 'pop'].includes(e.type)).map(e => e.type).join() };
+  LF.battery('p', 245, H * 0.78); G.p.slots = G.p.slots.map(() => null); LF.laser('p', 200, H * 0.75); LF.aim('p', 0, -1); LF.step(LF.CARDS.laser.charge - 0.5); LF.crawl('b', 200, H * 0.3); let t = 0; while (G.crawlers.length && t < 6) { LF.step(0.05); t += 0.05; } o.beam = { left: G.crawlers.length, acids: G.acids.length, how: G.log.filter(e => ['zap', 'pop'].includes(e.type)).map(e => e.type).join() };
   G = FRESH(); LF.crawl('p', 100, H * 0.12); t = 0; const hp = G.b.hp; while (G.crawlers.length && t < 8) { LF.step(0.05); t += 0.05; } o.end = { acids: G.acids.length, hurt: hp - G.b.hp, dmg: (G.log.find(e => e.type === 'arrive') || {}).dmg };
   return o;
 });
-check('water still neutralizes it, with no acid left', none.water.acids === 0 && none.water.how === 'neutralize', none.water);
+check('a laser still vaporizes it, with no acid left', none.beam.left === 0 && none.beam.acids === 0 && none.beam.how === 'zap', none.beam);
 check('reaching the far end empty, it still only bites', none.end.acids === 0 && none.end.dmg === K.bite && none.end.hurt === K.bite, none.end);
 check('no errors', errors.length === 0, errors.join(' | '));
 

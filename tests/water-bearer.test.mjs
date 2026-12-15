@@ -198,51 +198,52 @@ if (want(2)) {
   await t.context.close();
 }
 
-// ---------- 3. neutralizing acid: crawlers and acid pools, by the bear and by its puddles ----------
+// ---------- 3. crawlers it walks round, acid pools it washes away ----------
 if (want(3)) {
   const t = await arena(OWNED());
   await fresh(t);
-  const head = await E(t.page, () => {
-    const G = LF.G; LF.crawl('b', 200, LF.H * 0.3); LF.bear('p', 200, LF.H * 0.75); LF.send('p', 0, -1);
-    const c = G.crawlers[0], b = G.bears[0]; let t = 0;
-    while (c.st !== 'gone' && t < 8) { LF.step(1 / 30); t += 1 / 30; }
-    const n = G.log.filter(e => e.type === 'neutralize');
-    return { gone: c.st === 'gone', n, bear: b.st, hp: G.p.hp, acids: G.acids.length, bursts: G.log.filter(e => /burst|pop|arrive/.test(e.type)).length };
+  await E(t.page, () => {   // a bear and a crawler until one is gone or secs pass: how near they came (the bear's edge, nose to tail, to the crawler's middle), and how far each got
+    window.PASSBY = (set, secs = 8) => {
+      const G = LF.G; set(G); const c = G.crawlers[0], b = G.bears[0]; let t = 0, gap = 1e9, jump = 0;
+      while (t < secs && c.st !== 'gone' && b.st !== 'gone') {
+        const at = [c.x, c.y, b.x, b.y]; LF.step(1 / 60); t += 1 / 60; if (c.st === 'gone' || b.st === 'gone') break;
+        const p = LF.crawlPos(c), dx = p.x - b.x, dy = p.y - b.y, n = b.st === 'walk' ? [b.ux, b.uy] : [0, 1], k = Math.max(-8, Math.min(8, dx * n[0] + dy * n[1]));
+        gap = Math.min(gap, Math.hypot(dx - n[0] * k, dy - n[1] * k) - 12); jump = Math.max(jump, Math.hypot(c.x - at[0], c.y - at[1]), Math.hypot(b.x - at[2], b.y - at[3]));
+      }
+      return { c: c.st, b: b.st, cx: Math.round(c.x), bx: Math.round(b.x), cy: +(c.y / LF.H).toFixed(2), by: +(b.y / LF.H).toFixed(2), gap: +gap.toFixed(1), jump: +jump.toFixed(2), ate: c.charge, hurt: G.log.filter(e => /neutralize|pop|beargone/.test(e.type)).map(e => e.type), bit: G.log.some(e => e.type === 'arrive') };
+    };
   });
-  check('a bear walking into their crawler neutralizes it, and walks on', head.gone && head.n.length === 1 && head.n[0].what === 'crawler' && typeof head.n[0].by === 'number' && head.bear === 'walk', head);
-  check('...no explosion, no acid, no bite', head.acids === 0 && head.bursts === 0 && head.hp === 250, head);
+  const by = await E(t.page, () => [200, 22, 384].map(x => { LF.reset(7); LF.G.wait = 0; LF.G.phase = 'play'; LF.G.gate = 0; return PASSBY(() => { LF.crawl('b', x, LF.H * 0.3); LF.bear('p', x, LF.H * 0.75); LF.send('p', 0, -1); }); }));
+  check('a bear and their crawler meeting head on, in the middle or at either side of the arena, do each other no harm: both walk on', by.every(q => !q.hurt.length && q.cy > 0.9 && q.by < 0.2 && q.b === 'walk'), by);
+  check('...round each other, never through (and neither leaps)', by.every(q => q.gap > 9 && q.gap < 16 && q.jump < 2.5), by.map(q => [q.gap, q.jump]));
   await fresh(t);
-  const full = await E(t.page, () => {
-    const G = LF.G; LF.crawl('b', 200, LF.H * 0.3); const c = G.crawlers[0]; c.charge = 0.8;
-    LF.bear('p', 200, LF.H * 0.75); LF.send('p', 0, -1); let t = 0;
-    while (c.st !== 'gone' && t < 8) { LF.step(1 / 30); t += 1 / 30; }
-    return { gone: c.st === 'gone', n: G.log.filter(e => e.type === 'neutralize'), acids: G.acids.length, bursts: G.log.filter(e => /burst|pop|arrive/.test(e.type)).length };
-  });
-  check('however full it was, a crawler just fizzes away (no blast, no acid)', full.gone && full.n.length === 1 && full.n[0].charge === 0.8 && full.acids === 0 && full.bursts === 0, full);
+  const full = await E(t.page, () => PASSBY(G => { LF.crawl('b', 200, LF.H * 0.3); G.crawlers[0].charge = 0.8; LF.bear('p', 200, LF.H * 0.75); LF.send('p', 0, -1); }, 5));
+  check('one full of acid passes it just the same, and keeps what it has eaten', full.c === 'crawl' && full.b === 'walk' && full.ate === 0.8 && !full.hurt.length, full);
   await fresh(t);
-  const idle = await E(t.page, () => {
-    const G = LF.G; LF.bear('p', 200, LF.H * 0.7); LF.crawl('b', 200, LF.H * 0.4); const c = G.crawlers[0]; let t = 0;
-    while (c.st !== 'gone' && t < 8) { LF.step(1 / 30); t += 1 / 30; }
-    return { gone: c.st === 'gone', bear: G.bears[0] && G.bears[0].st, by: G.log.filter(e => e.type === 'neutralize').map(e => e.by) };
-  });
-  check('a waiting bear neutralizes a crawler that walks into it', idle.gone && idle.bear === 'idle' && idle.by.length === 1, idle);
+  const idle = await E(t.page, () => PASSBY(() => { LF.bear('p', 200, LF.H * 0.7); LF.crawl('b', 200, LF.H * 0.4); }));
+  check('a crawler walks round a waiting bear, which stays put', idle.bit && idle.b === 'idle' && idle.bx === 200 && idle.gap > 9 && !idle.hurt.length, idle);
+  await fresh(t);
+  const wait = await E(t.page, () => PASSBY(() => { LF.cast('b', 'crawler', 200, LF.H * 0.35); LF.bear('p', 200, LF.H * 0.7); LF.send('p', 0, -1); }, 7));
+  check('...and a bear round a waiting crawler', wait.c === 'idle' && wait.cx === 200 && wait.by < 0.25 && wait.gap > 8 && !wait.hurt.length, wait);
+  await fresh(t);
+  const pals = await E(t.page, () => PASSBY(() => { LF.crawl('p', 200, LF.H * 0.6); LF.bear('b', 200, LF.H * 0.3); LF.G.bears[0].own = 'p'; LF.send('p', 0, 1); }, 4));
+  check('your own two go round each other too', pals.c === 'crawl' && pals.b === 'walk' && pals.cy < 0.35 && pals.by > 0.5 && pals.gap > 9 && !pals.hurt.length, pals);
   await fresh(t);
   const pud = await E(t.page, () => {
     const G = LF.G; LF.bear('p', 40, LF.H * 0.62); LF.send('p', 1, 0); LF.step(1.2);
-    LF.crawl('b', 100, LF.H * 0.42); const c = G.crawlers[0], b = G.bears[0]; let t = 0;
-    while (c.st !== 'gone' && c.y < LF.H * 0.7 && t < 8) { LF.step(1 / 30); t += 1 / 30; }
-    const n = G.log.filter(e => e.type === 'neutralize');
-    return { gone: c.st === 'gone', by: n.map(e => e.by), y: n[0] && +(n[0].y / LF.H).toFixed(3), bearX: +b.x.toFixed(0) };
+    LF.crawl('b', 100, LF.H * 0.42); const c = G.crawlers[0]; let t = 0, wet = false;
+    while (c.st !== 'gone' && c.y < LF.H * 0.75 && t < 8) { LF.step(1 / 30); t += 1 / 30; wet = wet || G.puds.some(q => Math.hypot(q.x - c.x, q.y - c.y) < q.r); }
+    return { c: c.st, y: +(c.y / LF.H).toFixed(2), x: c.x, wet, n: G.log.filter(e => e.type === 'neutralize').length };
   });
-  check('its puddle trail neutralizes a crawler that walks through it', pud.gone && pud.by.join() === 'puddle' && Math.abs(pud.y - 0.62) < 0.03 && pud.bearX > 160, pud);
+  check('its puddles do a crawler no harm: it walks straight through them', pud.c === 'crawl' && pud.y >= 0.75 && pud.x === 100 && pud.wet && pud.n === 0, pud);
   await fresh(t);
   const own = await E(t.page, () => {
-    const G = LF.G; LF.crawl('p', 200, LF.H * 0.85); LF.bear('p', 200, LF.H * 0.6); LF.send('p', 0, 1); LF.step(2.5);
-    G.acids.push({ id: 900, own: 'p', x: 120, y: LF.H * 0.55, sx: 120, sy: LF.H * 0.55, t: 0, fly: 0, zone: 7, r: 40, landed: true, crawl: true });
+    const G = LF.G; LF.bear('p', 200, LF.H * 0.6); LF.send('p', 0, 1); LF.step(2.5);
+    G.acids.push({ id: 900, own: 'p', x: 200, y: LF.H * 0.7, sx: 200, sy: LF.H * 0.7, t: 0, fly: 0, zone: 7, r: 40, landed: true, crawl: true });
     LF.step(0.5);
-    return { crawler: G.crawlers.filter(c => c.st !== 'gone').length, acids: G.acids.length, n: G.log.filter(e => e.type === 'neutralize').length };
+    return { acids: G.acids.length, n: G.log.filter(e => e.type === 'neutralize').length };
   });
-  check('your own crawlers and acid are left alone', own.crawler === 1 && own.acids === 1 && own.n === 0, own);
+  check('your own acid is left alone', own.acids === 1 && own.n === 0, own);
   await fresh(t);
   const pool = await E(t.page, () => {
     const G = LF.G, y = LF.H * 0.6;
@@ -383,15 +384,10 @@ if (want(6)) {
       LF.crawl('p', 200, LF.H * 0.86);
       let t = 0; const c = LF.G.crawlers[0];
       while (t < 7 && c.st !== 'gone') { LF.step(1 / 30); t += 1 / 30; }
-      const L = LF.G.log;
-      return { bear: L.filter(e => e.type === 'botcast' && e.kind === 'bear').length, cast: L.filter(e => e.type === 'bear' && e.own === 'b').length, sent: L.filter(e => e.type === 'send' && e.own === 'b').length,
-        nz: L.filter(e => e.type === 'neutralize' && e.own === 'p').length, miss: L.filter(e => e.type === 'botmiss').map(e => e.bad), hunt: L.filter(e => e.type === 'botcast' && e.kind === 'hunt').length };
+      const L = LF.G.log; return { bear: L.filter(e => e.type === 'botcast' && e.kind === 'bear' && e.for !== 'acid').length, hunt: L.filter(e => e.type === 'botcast' && e.kind === 'hunt').length };
     }, s));
   }
-  const tried = runs.filter(r => r.bear), done = runs.filter(r => r.nz);
-  check('the bot answers your crawler with a bear some of the time', tried.length >= 3 && tried.length <= 11, runs.map(r => r.bear ? 'B' : r.hunt ? 'S' : '-').join(''));
-  check('...its W always reads and it sends the bear off', tried.every(r => r.cast === 1 && r.sent === 1 && !r.miss.length), tried);
-  check('...and the bear catches the crawler most of the time', done.length >= Math.ceil(tried.length * 0.6), { tried: tried.length, neutralized: runs.filter(r => r.nz).length });
+  check('the bot never sends a bear at your crawler (it would only walk round it): it hunts it with stars', runs.every(r => !r.bear) && runs.filter(r => r.hunt).length >= 3, runs.map(r => r.bear ? 'B' : r.hunt ? 'S' : '-').join(''));
   const acid = [];
   for (let s = 1; s <= 10; s++) {
     acid.push(await E(t.page, s => {
@@ -487,13 +483,14 @@ if (want(8)) {
     await sleep(600);
     const sync = await Promise.all([E(host.page, () => { const b = LF.G.bears[0]; return b && { x: b.x, y: b.y / LF.H }; }), E(guest.page, () => { const b = LF.G.bears[0]; return b && { x: b.x, y: b.y / LF.H, puds: LF.G.puds.length }; })]);
     check('both phones agree where it is', sync[0] && sync[1] && Math.abs(sync[0].x - sync[1].x) < 14 && Math.abs((1 - sync[0].y) - sync[1].y) < 0.04 && sync[1].puds > 0, sync);
-    // the host's crawler walks into the guest's bear: neutralized on both
+    // the host's crawler meets the guest's bear: they go round each other, on both phones
     await E(host.page, () => { const b = LF.G.bears[0]; LF.crawl('p', b.x + b.ux * 60, LF.H * 0.6); });
     await sleep(2500);
-    const h3 = await E(host.page, () => ({ cw: LF.G.crawlers.length, n: LF.G.log.filter(e => e.type === 'neutralize').map(e => [e.what, e.own]) }));
-    const g3 = await E(guest.page, () => ({ cw: LF.G.crawlers.length, txt: LF.G.texts.map(x => x.s) }));
-    check('the host\'s crawler meets the guest\'s bear: neutralized on the host…', h3.cw === 0 && h3.n.length === 1 && h3.n[0].join() === 'crawler,p', h3);
-    check('…and gone on the guest\'s phone too', g3.cw === 0, g3);
+    const h3 = await E(host.page, () => ({ cw: LF.G.crawlers.filter(c => c.st === 'crawl').map(c => [c.x, c.y / LF.H]), b: LF.G.bears.map(b => b.st), n: LF.G.log.filter(e => e.type === 'neutralize').length }));
+    const g3 = await E(guest.page, () => ({ cw: LF.G.crawlers.filter(c => c.st === 'crawl').map(c => [c.x, 1 - c.y / LF.H]), b: LF.G.bears.map(b => b.st) }));
+    check('the host\'s crawler meets the guest\'s bear: neither is harmed on the host…', h3.cw.length === 1 && h3.b.join() === 'walk' && h3.n === 0, h3);
+    check('…and both walk on, in the same places, on the guest\'s phone', g3.cw.length === 1 && g3.b.join() === 'walk' && Math.abs(g3.cw[0][0] - h3.cw[0][0]) < 14 && Math.abs(g3.cw[0][1] - h3.cw[0][1]) < 0.05, g3);
+    await E(host.page, () => { LF.G.crawlers = []; });
     // the host's star takes out the guest's bear
     await E(host.page, () => {   // led, like a player would: where the star meets it on its way
       const b = LF.G.bears[0]; if (!b) return; const sx = clamp(b.x, 30, 370), sy = LF.H * 0.8, v = LF.C.shotSpeed * LF.H, bv = LF.CARDS.bear.speed * LF.H;

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Bad Chemistry</title>
-<meta name="claude:search" content="A one-thumb lab duel for phones on a white laboratory floor: draw ^ to make a Salt Ninja Star, a spinning three-bladed star of salt crystal (NaCl), then flick it at your opponent; draw an X for an Acid Crawler that eats a wall; swipe sideways to raise a Silica Wall (SiO2) that blocks stars until it breaks; draw a W for a Water Bearer (H2O), a cub of living water you swipe to send walking over walls, leaving puddles that neutralize acid; Every cast holds one of three shared cooldown slots. A short tutorial ends in a first chest of elements (sodium, chlorine, silicon, oxygen); craft card copies from them and spend copies to upgrade card levels in the Lab. Duel a bot, or a friend live from another phone. Arcade gesture-casting game, mobile canvas prototype.">
+<meta name="claude:search" content="A one-thumb lab duel for phones on a white laboratory floor: draw ^ to make a Salt Ninja Star, a spinning three-bladed star of salt crystal (NaCl), then flick it at your opponent; draw an X for an Acid Crawler that eats a wall; swipe sideways to raise a Silica Wall (SiO2) that blocks stars until it breaks; draw a W for a Water Bearer (H2O), a cub of living water you swipe to send walking over walls, leaving puddles that wash acid away; Every cast holds one of three shared cooldown slots. A short tutorial ends in a first chest of elements (sodium, chlorine, silicon, oxygen); craft card copies from them and spend copies to upgrade card levels in the Lab. Duel a bot, or a friend live from another phone. Arcade gesture-casting game, mobile canvas prototype.">
 <meta name="theme-color" content="#eef2f3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1515,7 +1515,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/core/store.js?v=1"></script>
 <script src="js/net/online.js?v=3"></script>
 <script src="js/core/friends.js?v=1"></script>
-<script src="js/plays.js?v=1"></script>
+<script src="js/plays.js?v=2"></script>
 <script src="js/core/ranked.js?v=3"></script>
 <script src="js/progress.js?v=4"></script>
 <script src="js/anim.js?v=1"></script>
@@ -1600,7 +1600,7 @@ const CARDS = {
   // it turns every beam that meets it, as often as one does (a silvered mirror)
   bear: {name: 'Water Bearer', short: 'Bearer', formula: 'H₂O', need: {H: 2, O: 1}, stat: 'Trail', lv: [10, 11, 12, 13], rarity: 'Standard', cd: 9, speed: 0.075, size: 13, life: 14, climb: 0.55, drip: 8, wet: 10, look: 0.34, pud: 12},
   // a cub of living water: the W sets it down and a swipe from it sends it walking, any way at all. It climbs over any wall, turns back off the arena's sides and leaves a trail
-  // of puddles. It and its puddles neutralize the other side's acid on touch: an Acid Crawler (however full) or a pool of its acid. A Salt Ninja Star or a bomb and a bear take each other out.
+  // of puddles. It and its puddles wash away a pool of the other side's acid on touch. It and an Acid Crawler do nothing to each other: they walk round each other (walkers), and a crawler walks through its puddles. A Salt Ninja Star or a bomb and a bear take each other out.
   // lv: a puddle's radius; pud: seconds a puddle lasts (it dries up over its last one and a half); speed: arena heights a second; size: its hit radius; life: seconds it walks before it soaks into the floor; climb: its speed on top of a wall, as a share;
   // drip: arena units it walks between puddles; wet: a level 1 puddle's radius (for its path preview); look: how big it is drawn (arena units per sheet pixel)
   battery: {name: 'Lithium Battery', short: 'Battery', formula: 'LiC₆', need: {Li: 1, C: 6}, stat: 'Charge', lv: [150, 165, 180, 200], rarity: 'Standard', cd: 12, radius: 70, reach: 24, chain: 52},
@@ -1968,6 +1968,7 @@ const PRINT = {                   // each thing's footprint round its spot as it
   bear: (ux, uy) => [ux * 8, uy * 8, -ux * 8, -uy * 8, 12],      // nose to tail, the way it faces
   mirror: (a, w) => { const ux = Math.cos(a) * w / 2, uy = Math.sin(a) * w / 2; return [-ux, -uy, ux, uy, Math.max(8, 0.2 * w)]; },   // its face, and its feet before and behind it
 };
+const PASS = {bear: 15, crawler: 20};   // how wide a Water Bearer (round its nose-to-tail line) and an Acid Crawler (legs and all) are to each other as they pass (walkers): each meets the other as far off as it is met
 const laserFace = c => c.st === 'charge' || c.st === 'fire' ? [c.ux, c.uy] : [0, c.own === 'p' ? -1 : 1];
 const bearFace = b => b.st === 'walk' ? [b.ux, b.uy] : [0, 1];   // waiting, it faces you
 function footprints() {           // [x1, y1, x2, y2, r] for each thing standing on the floor
@@ -2226,6 +2227,10 @@ function posts(o, crawler) {      // what something walking steps round as it wo
   for (const h of G.hands) if (!h.gone && !(crawler && h.own !== o.own)) add(h.x, h.y, PRINT.hand(h.own === 'p' ? -1 : 1));
   return out;
 }
+function walkers(o) {             // a Water Bearer and an Acid Crawler, either side's, are solid to each other: neither hurts the other, each walks round the other's footprint (as posts). [.., .., .., .., r, the way it is walking, or null: it isn't]
+  if (o.kind === 'crawler') return G.bears.filter(b => b.st !== 'gone' && !aloft(b)).map(b => { const q = PRINT.bear(...bearFace(b)); return [b.x + q[0], b.y + q[1], b.x + q[2], b.y + q[3], PASS.bear, b.st === 'walk' ? [b.ux, b.uy] : null]; });
+  return G.crawlers.filter(c => c.st !== 'gone' && !aloft(c)).map(c => { const p = crawlPos(c); return [p.x, p.y, p.x, p.y, PASS.crawler, c.st === 'crawl' ? [c.ux || 0, c.uy == null ? c.dir : c.uy] : null]; });
+}
 function capNear(x, y, p) {       // the nearest point to (x, y) on a footprint's middle line, how far, and the way out from it
   const dx = p[2] - p[0], dy = p[3] - p[1], L = dx * dx + dy * dy, t = L ? clamp(((x - p[0]) * dx + (y - p[1]) * dy) / L, 0, 1) : 0, px = p[0] + dx * t, py = p[1] + dy * t, ex = x - px, ey = y - py, d = Math.hypot(ex, ey);
   return {d, px, py, nx: d ? ex / d : 0, ny: d ? ey / d : -1};
@@ -2246,12 +2251,13 @@ function aroundPosts(x, y, ux, uy, r, v, o, ps) {   // one step for something wa
   };
   const room = sd => { const k = Math.sign(-tx * sd * uy + ty * sd * ux) || 1, px = c.px - uy * k * need; return px >= r && px <= C.W - r; };   // where it would pass, that way, is inside the arena
   let sd = o.ps || Math.sign(tx * ux + ty * uy) || Math.sign(tx * (C.W / 2 - c.px)) || 1;   // the way it leans; head on: round the side toward the middle
-  if (!o.ps && !room(sd) && room(-sd)) sd = -sd;   // no room that way (the arena's side): the other
+  const meet = hit[5] && hit[5][0] * ux + hit[5][1] * uy < 0;   // it is walking toward this one, and going round it too: each keeps to the side it is on, so they part
+  if (!o.ps && !meet && !room(sd) && room(-sd)) sd = -sd;   // no room that way (the arena's side): the other
   o.ps = sd;
   const q = step(sd);
   return {x: clamp(q.x, r, C.W - r), y: q.y, round: true};
 }
-// ---------- Water Bearer: a cub of living water that walks where it is sent, over walls, leaving puddles; it and its puddles neutralize the other side's acid ----------
+// ---------- Water Bearer: a cub of living water that walks where it is sent, over walls, leaving puddles; it and its puddles wash the other side's acid off the floor. Acid Crawlers it just walks round ----------
 function waterBear(f, x, y) {     // the W sets it down where it was drawn: it waits there until a swipe from it sends it walking
   const [lo, hi] = half(f);
   x = clamp(x, 18, C.W - 18); y = clamp(y, lo + 12, hi - 8);
@@ -2290,7 +2296,7 @@ function bearStep(b, dt, live) {  // it walks on (up and over walls, off the sid
     let v = K.speed * H * dt * (w ? K.climb : 1);
     const g = gateCut(b.own, b.y, b.uy * v, K.size * 0.6);
     if (g < 1) { v *= g; b.t -= dt * (1 - g); }   // at the striped wall it waits (its walk not counted) until the wall drops
-    const q = goRound(b.x, b.y, b.ux, b.uy, K.size * 0.8, v, b, posts(b));   // round any mirror, battery, cannon or hand in its way
+    const q = goRound(b.x, b.y, b.ux, b.uy, K.size * 0.8, v, b, posts(b).concat(walkers(b)));   // round any mirror, battery, cannon, hand or crawler in its way
     b.go = q.round && v > 0 ? [(q.x - b.x) / v, (q.y - b.y) / v] : null;   // the way it is actually stepping (drawn facing it)
     b.x = q.x; b.y = q.y; b.walk += v;
     if (b.x < K.size && b.ux < 0 || b.x > C.W - K.size && b.ux > 0) { b.ux = -b.ux; b.x = clamp(b.x, K.size, C.W - K.size); }   // the arena's side: it turns back
@@ -2299,33 +2305,25 @@ function bearStep(b, dt, live) {  // it walks on (up and over walls, off the sid
   b.lift += ((w ? ridgeLift(w) : 0) - b.lift) * Math.min(1, dt * 12);   // up onto a wall and down the other side (drawn only)
   if (net.role === 'guest' || !live) return;
   if (b.st === 'walk') { const h = catchIn(b); if (h) return grabWalker(b, h); }   // into a rubber hand's reach (either side's): caught and thrown on
-  for (const c of G.crawlers) {   // the other side's crawler, walking or on a wall: neutralized
-    if (c.own === b.own || c.st === 'gone' || aloft(c)) continue;
-    const p = crawlPos(c);
-    if (Math.hypot(p.x - b.x, p.y - (b.y - b.lift)) <= K.size + CARDS.crawler.size) neutralize(c, 'crawler', b);
-  }
-  for (const a of G.acids) if (a.own !== b.own && !a.gone && acidLive(a) && Math.hypot(a.x - b.x, a.y - b.y) <= a.r + K.size * 0.5) neutralize(a, 'acid', b);   // a pool of their acid
+  for (const a of G.acids) if (a.own !== b.own && !a.gone && acidLive(a) && Math.hypot(a.x - b.x, a.y - b.y) <= a.r + K.size * 0.5) neutralize(a, b);   // a pool of their acid
   if (b.st !== 'walk') return;
   if (b.y < C.base + 6 || b.y > H - C.base - 6) return bearGone(b, 1);   // it walked into an end: it melts into the trail it made
   if (b.t >= K.life) bearGone(b, 2);   // it has walked as far as it can: it soaks into the floor
 }
-function wetStep(dt, live) {      // the puddles dry up after a while (on each phone: a guest's are its own); on the host, the other side's crawlers that walk into one and acid pools one reaches are neutralized
+function wetStep(dt, live) {      // the puddles dry up after a while (on each phone: a guest's are its own); on the host, the other side's acid pools one reaches are neutralized
   for (const q of G.puds) q.t += dt;
   if (G.puds.some(q => q.t >= CARDS.bear.pud)) G.puds = G.puds.filter(q => q.t < CARDS.bear.pud);
   if (net.role === 'guest' || !live) return;
   for (const q of G.puds) {
-    for (const c of G.crawlers) if ((c.st === 'crawl' || c.st === 'idle') && c.own !== q.own && Math.hypot(c.x - q.x, c.y - q.y) <= q.r + CARDS.crawler.size * 0.5) neutralize(c, 'crawler', q);
-    for (const a of G.acids) if (a.own !== q.own && !a.gone && acidLive(a) && Math.hypot(a.x - q.x, a.y - q.y) <= a.r + q.r * 0.4) neutralize(a, 'acid', q);
+    for (const a of G.acids) if (a.own !== q.own && !a.gone && acidLive(a) && Math.hypot(a.x - q.x, a.y - q.y) <= a.r + q.r * 0.4) neutralize(a, q);
   }
 }
-function neutralize(o, kind, by) {   // water meets the other side's acid: it fizzes away to nothing, however full a crawler was
-  if (o.gone || o.st === 'gone') return;
-  let x = o.x, y = o.y, r = 20;
-  if (kind === 'crawler') { const p = crawlPos(o); x = p.x; y = p.y; o.st = 'gone'; }
-  else { o.gone = true; r = o.r; G.acids = G.acids.filter(a => a !== o); }   // the pool is gone: walls can stand there again
-  log('neutralize', {what: kind, own: o.own, id: o.id, by: by.kind === 'bear' ? by.id : 'puddle', charge: kind === 'crawler' ? r3(eatOf(o)) : undefined, x: +x.toFixed(1), y: +y.toFixed(1)});
-  netEv('r', o.own, r1(x), r1(y), kind === 'crawler' ? 0 : 1, Math.round(r));
-  fxNeutral(x, y, r, kind);
+function neutralize(a, by) {      // water meets a pool of the other side's acid: it fizzes away to nothing, and walls can stand there again
+  if (a.gone) return;
+  a.gone = true; G.acids = G.acids.filter(o => o !== a);
+  log('neutralize', {what: 'acid', own: a.own, id: a.id, by: by.kind === 'bear' ? by.id : 'puddle', x: +a.x.toFixed(1), y: +a.y.toFixed(1)});
+  netEv('r', a.own, r1(a.x), r1(a.y), 1, Math.round(a.r));
+  fxNeutral(a.x, a.y, a.r, 'acid');
 }
 function bearGone(b, how, d) {    // how: 0 a star (or bomb) took it out, and went with it; 1 it walked into an end; 2 it walked as far as it can. Its water splashes down where it was
   b.st = 'gone';
@@ -2831,7 +2829,7 @@ function crawlStep(c, dt, live) {
   if (net.role === 'guest') {     // the host's phone decides what it meets
     if (c.st === 'held') swingGo(c, dt);
     if (c.st === 'crawl') {
-      const ux = c.ux || 0, uy = c.uy == null ? c.dir : c.uy, v = K.speed * H * dt * gateCut(c.own, c.y, uy * K.speed * H * dt, K.size), q = goRound(c.x, c.y, ux, uy, K.size * 0.8, v, c, posts(c, true));
+      const ux = c.ux || 0, uy = c.uy == null ? c.dir : c.uy, v = K.speed * H * dt * gateCut(c.own, c.y, uy * K.speed * H * dt, K.size), q = goRound(c.x, c.y, ux, uy, K.size * 0.8, v, c, posts(c, true).concat(walkers(c)));
       c.go = q.round && v > 0 ? [(q.x - c.x) / v, (q.y - c.y) / v] : null;
       if (q.round) { c.x = q.x; c.y = q.y; c.walk = (c.walk || 0) + v; } else crawlMove(c, v);
     }
@@ -2844,9 +2842,9 @@ function crawlStep(c, dt, live) {
     const ux = c.ux || 0, uy = c.uy == null ? c.dir : c.uy, v = K.speed * H * dt * gateCut(c.own, c.y, uy * K.speed * H * dt, K.size), ex = ux * v, ey = uy * v;
     const hk = catchIn(c); if (hk) return grabWalker(c, hk);   // into a rubber hand's reach (either side's): caught and thrown on
     if (!v) return;               // the striped wall: it waits against it until it drops
-    const rd = goRound(c.x, c.y, ux, uy, K.size * 0.8, v, c, posts(c, true));
+    const rd = goRound(c.x, c.y, ux, uy, K.size * 0.8, v, c, posts(c, true).concat(walkers(c)));
     c.go = rd.round ? [(rd.x - c.x) / v, (rd.y - c.y) / v] : null;   // the way it is actually stepping (drawn facing it)
-    if (rd.round) { c.x = rd.x; c.y = rd.y; c.walk = (c.walk || 0) + v; return; }   // a mirror (or its own side's battery, cannon or hand) across its way: it isn't food, so it steps round it
+    if (rd.round) { c.x = rd.x; c.y = rd.y; c.walk = (c.walk || 0) + v; return; }   // a mirror (or a bear, or its own side's battery, cannon or hand) across its way: it isn't food, so it steps round it
     let tt = Infinity, hw = null;
     const into = (x0, y0, x1, y1) => { const q = sweepBox(c.x, c.y, ex, ey, x0, y0, x1, y1); return q ? q.t : Infinity; };   // the moment its path enters that box
     for (const w of foe.walls) {  // the first of the other side's walls in its path
@@ -3394,7 +3392,7 @@ function fxBear(x, y, s) {        // a splash, and a cub of water stands up out 
   for (let i = 0; i < 12; i++) { const a = fr(0, 6.28), v = fr(40, 120); spawn({kind: 'drop', col: i % 3 ? EL.bear.main : '#bfe6ff', x, y: y - 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, drag: 3.5, life: fr(0.3, 0.55), size: fr(1.4, 2.8)}); }
   sfx('splash');
 }
-function fxNeutral(x, y, r, what) {   // water meets acid: a hiss of steam, and nothing left of it
+function fxNeutral(x, y, r, what) {   // water meets acid: a hiss of steam, and nothing left of it (what: 'acid'; 'crawler' only from an older host's phone, where water still killed them)
   ring(x, y, '#ffffff', 4, Math.max(26, r * 1.1), 0.45, 4); ring(x, y, EL.bear.main, 3, Math.max(18, r * 0.8), 0.4, 2.5);
   for (let i = 0; i < (what === 'acid' ? 14 : 8); i++) { const a = fr(0, 6.28), d = fr(0, r * 0.7); spawn({kind: 'steam', x: x + Math.cos(a) * d, y: y + Math.sin(a) * d * 0.8, vx: fr(-12, 12), vy: fr(-40, -14), drag: 1.4, life: fr(0.6, 1.1), size: fr(5, 10)}); }
   for (let i = 0; i < 8; i++) { const a = fr(0, 6.28), v = fr(30, 90); spawn({kind: 'drop', col: i % 2 ? EL.bear.main : EL.acid.main, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 4, life: fr(0.25, 0.45), size: fr(1.2, 2.2)}); }
@@ -3979,12 +3977,6 @@ function botBear(x0, y0, tg, j = 30) {   // a W on its half near (x0, y0), then 
   return place(botW(s), x, y).concat([{flick: tg, bear: true, dur: rr(0.14, 0.2), wait: rr(0.15, 0.3)}]);
 }
 const crawlAt = (c, t) => { const v = CARDS.crawler.speed * H * t; return {x: clamp(c.x + (c.ux || 0) * v, 0, C.W), y: c.y + (c.uy == null ? c.dir : c.uy) * v}; };   // where a walking crawler will be in t s
-function meetAt(q, c) {           // where a bear sent from q meets a crawler on its way (or on the wall it is eating)
-  if (c.st !== 'crawl') { const p = crawlPos(c); return {x: p.x, y: p.y}; }
-  const v = CARDS.bear.speed * H;
-  let t = 0; for (let i = 0; i < 5; i++) { const m = crawlAt(c, t); t = Math.hypot(m.x - q.x, m.y - q.y) / v; }
-  return crawlAt(c, t);
-}
 function laserAim(c) {            // where to aim its cannon: at your end, round your mirrors, past as little of your walls as it can (they soak the beam up)
   const opts = [], hw = CARDS.laser.width / 2;
   for (let a = -40; a <= 40; a += 4) {
@@ -4073,15 +4065,13 @@ function bot(dt) {
     log('botcast', {kind: 'mirror', x: +x.toFixed(1), for: c.id});
     return;
   }
-  for (const c of G.crawlers) {   // a crawler coming at it: cut it down with a star, or send water at it
+  for (const c of G.crawlers) {   // a crawler coming at it: cut it down with a star
     const hk = c.st === 'crawl' ? 'walk' : 'eat';   // once while it walks, again once it is eating
     if (c.own !== 'p' || c.st === 'idle' || aloft(c) || c.hunted === hk || G.t < (c.seen || 0) || set) continue;   // it hunts one once it is sent (not while a hand has it)
-    const wb = bearReady(b, free) && c.st === 'crawl' && c.y - 70 > C.base + 40;   // room to set a bear down in its path
-    if (!wb && !st && B.deck.spear === false) continue;   // no stars (a Sandbox bot without them): only water would do
-    if (!wb && !st && cooling(b, 'spear') && K.hunt > 0) continue;   // its star is cooling: look again once it's ready
+    if (!st && B.deck.spear === false) continue;   // no stars (a Sandbox bot without them): nothing to cut it down with
+    if (!st && cooling(b, 'spear') && K.hunt > 0) continue;   // its star is cooling: look again once it's ready
     c.hunted = hk;
     if (!(K.hunt > 0) || rnd() > K.hunt || (!st && !free)) continue;
-    if (wb && (!st || rnd() < bearSkill(K))) { botPen(botBear(c.x, c.y - rr(60, 90), q => meetAt(q, c), 12)); log('botcast', {kind: 'bear', for: c.id}); return; }
     const tg = q => lead(q, c);
     if (st) botPen([{flick: tg, dur: rr(0.12, 0.18), wait: 0.05}], 0.05);
     else { const s = rr(0.11, 0.14) * C.W, x = clamp(c.x + rr(-40, 40), s * 0.6 + 4, C.W - s * 0.6 - 4), y = rr(H * 0.22, H / 2 - s * 0.6 - 14); botPen(botThrow(x, y, s, tg)); }
@@ -4322,7 +4312,7 @@ function update(dt, rdt) {
   for (const m of G.melts) { m.t += dt; if (!m.crumbled && m.t >= meltAt(m)) { m.crumbled = true; fxMeltCrumble(m); } }
   G.melts = G.melts.filter(m => m.t < m.life);
   for (const c of G.crawlers) crawlStep(c, dt, live);
-  for (const b of G.bears) bearStep(b, dt, live);   // after the crawlers move: water that meets their acid neutralizes it
+  for (const b of G.bears) bearStep(b, dt, live);   // water that meets their acid neutralizes it
   wetStep(dt, live);
   if (net.role !== 'guest') knockStep(dt);   // what a bomb knocked slides to a stop
   for (const c of G.lasers.slice()) laserStep(c, dt, live);   // before the stars move: a beam takes them where they are
@@ -6030,7 +6020,7 @@ function crawlVoice(S, at, o, rate = 1) {   // one of its sounds, from where it 
   const end = me.s.onended; me.s.onended = () => { end(); if (pn) pn.disconnect(); };
   me.pn = pn; me.g.gain.value = S.d.vol * o.ear[1]; return me;
 }
-// Killed, by anything (a star, a bomb, a laser, a shock, water): its dying sound (CRAWLDIE, the owner's Crawler Base Destroy). If its sac blows up, that
+// Killed, by anything (a star, a bomb, a laser, a shock): its dying sound (CRAWLDIE, the owner's Crawler Base Destroy). If its sac blows up, that
 // is heard over the top, by how full it was (SACS: up to what fill, which of the owner's three). Full, it blows itself up: just the sac.
 const SACS = [[1 / 3, 'csac1'], [2 / 3, 'csac2'], [1, 'csac3']];
 function crawlDie(x, y) {
@@ -10824,8 +10814,8 @@ const INFO = {
   spear: {desc: 'A spinning ninja star of salt crystal: your hardest shot. Draw ^ and it waits where you drew it; start a swipe on it to throw it any way you like. It has as much health as it does damage. A wall takes its full damage; if that breaks the wall, the star loses the health the wall had left and flies on while it has some, still hitting for its full damage. A player, a wall it can\u2019t break or the arena\u2019s edge shatters it. An Acid Crawler it cuts straight through, and flies on. It shatters the other side\u2019s Mirror and flies on. It and a Water Bearer take each other out, and its salt turns all of that bear\u2019s water ionized; through the other side\u2019s water it ionizes all of it at once. A rubber hand can still catch it and throw it on.', cast: 'Draw ^, then flick'},
   ball: {desc: 'A grinning bomb of super-bouncy rubber, its fuse lit: a third of a star\u2019s damage, half its reload. It comes off walls and the arena\u2019s sides like a mirror, so you can bank it round cover; a bounce doesn\u2019t hurt a wall. Every hit takes a third of its health, and with none left it goes off, whatever it hit; so does either end: at the far end it hurts the other player, at your own it goes off harmlessly. A wall it goes off on takes its damage. It knocks a Lithium Battery or a Laser Cannon back across the floor, and a Mirror flat for a moment. A rubber hand can catch it any time and it keeps the health it has left.', cast: 'Draw an O, then flick'},
   wall: {desc: 'A sandstone rampart that rumbles up out of the floor. It stays standing, blocking salt stars, until they break it. A star that breaks it loses the health the wall had left, and gets through if it has some to spare. Quartz doesn\u2019t conduct: swiped across a Water Bearer\u2019s trail, it cuts the water in two, so salt on the far side ionizes only up to the wall, and a battery\u2019s shock can\u2019t run through it.', cast: 'Swipe sideways'},
-  crawler: {desc: 'An acid beast that walks straight at the other side and eats the first wall it meets, its abdomen swelling with every bite. A whole wall\u2019s worth and it explodes, wall and all: its acid melts every other wall it touches and no wall can stand in it for 7 seconds. If the wall runs out first, it climbs down and walks on with what it ate. At the far end it bites, or explodes as hard as it is full. It always carries a little acid: a Salt Ninja Star cuts straight through it, and it bursts where it is, bigger the more it has eaten. That acid melts walls too. Water from a Water Bearer neutralizes it, however full it is. A Rubber Hand catches it and throws it back, unless it\u2019s busy: then it eats the hand, half a wall\u2019s worth. And it eats a Lithium Battery in its path, either side\u2019s, and walks on charged: a battery on legs. Its charge radius walks with it, ionized water inside that radius discharges it just like a battery, and if it reaches the far end it shorts out into it, as hard as a full one explodes.', cast: 'Draw an X, then flick'},
-  bear: {desc: `A cub of living water. Draw a W and it waits where you drew it; start a swipe on it to send it walking that way, any way you like. It climbs over any wall in its path, turns back off the arena\u2019s sides and leaves a trail of puddles that last ${CARDS.bear.pud} seconds (wider at higher levels). It and its puddles neutralize the other side\u2019s acid on touch: an Acid Crawler fizzles away however full it is, and a pool of acid is gone, so walls can stand there again. A Salt Ninja Star or a bomb and a bear take each other out (a star\u2019s salt turns all its water ionized). It walks for ${CARDS.bear.life} seconds, or until it reaches an end.`, cast: 'Draw a W, then swipe to send it'},
+  crawler: {desc: 'An acid beast that walks straight at the other side and eats the first wall it meets, its abdomen swelling with every bite. A whole wall\u2019s worth and it explodes, wall and all: its acid melts every other wall it touches and no wall can stand in it for 7 seconds. If the wall runs out first, it climbs down and walks on with what it ate. At the far end it bites, or explodes as hard as it is full. It always carries a little acid: a Salt Ninja Star cuts straight through it, and it bursts where it is, bigger the more it has eaten. That acid melts walls too. It and a Water Bearer walk round each other, and water does it no harm. A Rubber Hand catches it and throws it back, unless it\u2019s busy: then it eats the hand, half a wall\u2019s worth. And it eats a Lithium Battery in its path, either side\u2019s, and walks on charged: a battery on legs. Its charge radius walks with it, ionized water inside that radius discharges it just like a battery, and if it reaches the far end it shorts out into it, as hard as a full one explodes.', cast: 'Draw an X, then flick'},
+  bear: {desc: `A cub of living water. Draw a W and it waits where you drew it; start a swipe on it to send it walking that way, any way you like. It climbs over any wall in its path, turns back off the arena\u2019s sides and leaves a trail of puddles that last ${CARDS.bear.pud} seconds (wider at higher levels). It and its puddles wash away any pool of the other side\u2019s acid they touch, so walls can stand there again. It and an Acid Crawler do nothing to each other: they walk round each other. A Salt Ninja Star or a bomb and a bear take each other out (a star\u2019s salt turns all its water ionized). It walks for ${CARDS.bear.life} seconds, or until it reaches an end.`, cast: 'Draw a W, then swipe to send it'},
   laser: {desc: `A cannon that charges for ${CARDS.laser.charge} seconds, then fires a beam across the arena that burns for ${CARDS.laser.beam} seconds, harder the longer it burns. Draw an L to set it down, then swipe from it to aim, any way you like: the aim locks, it starts charging, and only you see the line it will fire along. Set it down anywhere, but it charges only inside the ring of one of your batteries: with none round it, it waits. Each shot draws ${CARDS.laser.drain} charge from that battery, as it burns: if the battery runs dry the beam goes out early. Whatever is in its path soaks up its damage in turn: each wall, star, bomb, crawler or hand burns until it breaks, then the beam goes on to the next, and whatever is left hits whoever is at the end. Every Mirror in its path turns it, mirror after mirror, until it meets a side or an end, so aim it behind you into a turned mirror of yours to bank it at them from where they don\u2019t expect.`, cast: 'Draw an L, then swipe to aim'},
   mirror: {desc: 'A silvered mirror. Stand one across a charging laser\u2019s line and the beam bounces off it with all its damage: straight back at whoever fired it, or, if you drag an end to turn the mirror, off at its angle. Anything behind the mirror is safe. It turns every beam that meets it, and a beam goes on mirror to mirror until it meets a side or an end. Each beam wears it by half: the second shatters it. A Salt Ninja Star shatters it, and a Bouncy Bomb knocks it flat for a moment.', cast: 'Draw an M, drag to turn'},
   battery: {desc: `A cell of lithium tucked into graphite. Draw a Z and it stays where you drew it, its charge radius drawn round it, until its charge runs out: ${CARDS.battery.lv[0]} at first (more at higher levels), shown as its health. Each Laser Cannon shot fired by it drains ${CARDS.laser.drain}, and a Salt Ninja Star or a Bouncy Bomb that hits it drains its damage. On its own it does nothing: it needs ionized water. Send a Water Bearer walking, then throw a Salt Ninja Star along its trail: a star that flies ${C.dissolve} seconds through its own side\u2019s water dissolves, and all the water joined to it, and the bear that made it, turns ionized (it sparkles). The other side\u2019s water ionizes the moment a star touches it, and so does all of a bear\u2019s water when a star takes the bear out. The moment ionized water is inside a battery’s radius, the battery discharges: everything within reach of that water, on both sides, is destroyed, and the shock jumps on from each thing it destroys to anything close to it. Silica Walls never take it and never carry it, and a wall across the water cuts it: salt ionizes only up to the wall, and the shock stops there. If it reaches a player’s end they take all the charge the battery had left, and that player can be you. A discharge empties it, so it’s gone. An Acid Crawler that walks into a battery, yours or theirs, eats it and carries what charge it had left on: a walking battery, until it discharges.`, cast: 'Draw a Z'},
@@ -10893,7 +10883,7 @@ const BLURB = {                                          // one line each, for t
   ball: 'Banks off walls and sides, each hit a third of its health, and blows up with none left or at either end: a third of a star’s damage, half the reload.',
   laser: 'Charges, then burns a beam that hits harder the longer it burns. Each shot drains its battery. What\u2019s in its way soaks it up, one thing at a time.',
   mirror: 'Stand it across a laser’s line and the beam bounces straight back at whoever fired it.',
-  bear: 'Walks wherever you swipe it, over walls, leaving puddles that last 12 seconds. Water neutralizes the other side’s acid and crawlers.',
+  bear: 'Walks wherever you swipe it, over walls, leaving puddles that last 12 seconds. Water washes the other side’s acid off the floor.',
   battery: 'Holds charge: laser shots by it and stars or bombs that hit it drain it, and it\u2019s gone when empty. When ionized water touches its radius it shocks everything near that water with all it has left, chaining on. Walls never conduct. A crawler can eat it and carry the charge.'
 };
 // An element with a model (ATOMS) is drawn as the model wherever it shows: its picture in place of the tile (with its symbol on a
