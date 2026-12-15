@@ -5,13 +5,15 @@
 //   floor     the playfield's own floor: a material (its picture drawn here, repeating every rep units, lined up with the middle
 //             line) or a painted floor (one picture over the whole playfield: LFArenaKit addFloors), the markings on it (the stripes at each end, the middle line, the drains) and the decals on it
 //   curb      the steel lip round the playfield, lamps let into its top
-//   railing   glass panels or safety bars round it, on posts, with corner posts
+//   railing   the walls round it: glass panels or bars, on posts, with corner posts
+//   lights    the light tubes along the walls' foot, the corner lamps, the line across the middle and the lamps overhead, and all of it
+//             shining in the playfield's floor (FLOORLIT), by how glossy that is
 //   deck      the floor outside the playfield
 //   walls     the back wall beyond the far end and the lab bench in front of it (the far zone's props sit on it)
 //   props     imported models (assets.mjs), on slots or anywhere outside the playfield
 //   decals    pictures on the playfield, the deck or the wall; banners: signs on the wall or the far railing's glass
 //   glows     the lamps' glow (one draw for all of them) and pools: the light they throw on the floor, worked out once into a
-//             picture (the lamps never move): on the playfield it lies in the bake group, round it in the live one
+//             picture (the lamps never move): the playfield's floor looks it up itself, round it it lies in the live group
 // Two groups: bake (the playfield's floor and what lies on it) and live (all the rest). In a battle the bake group is never drawn
 // live: arena3d.mjs draws it once, from straight above, into the floor's picture, which the game then draws in 2D under the
 // models with the ink and marks on it (no per-frame upload to the GPU). In the editor both are drawn live.
@@ -311,27 +313,44 @@ const GLOW_V = `attribute vec3 color; attribute float size; varying vec3 vC; uni
 void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vC = color; gl_Position = projectionMatrix * mv; gl_PointSize = size * projectionMatrix[1][1] * uHalf / max(1.0, -mv.z); }`;
 const GLOW_F = `varying vec3 vC; uniform float uK;
 void main() { vec2 d = gl_PointCoord * 2.0 - 1.0; float r = dot(d, d); if (r > 1.0) discard; float a = exp(-r * 4.2) * (1.0 - r); gl_FragColor = vec4(vC * a * uK, 0.0); }`;
-// the light the lamps throw on the floor: each lamp a soft round of its colour. The lamps never move, so it is worked out once, here,
+// a light tube's glow: a flat card lying on it, light added round its length (vT: board units from its middle, along and across; its
+// half length and reach), tight against the tube and spreading softly
+const TUBE_V = `attribute vec3 color; attribute vec4 tube; varying vec3 vC; varying vec4 vT;
+void main() { vC = color; vT = tube; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const TUBE_F = `varying vec3 vC; varying vec4 vT; uniform float uK;
+void main() { float d = length(vec2(max(0.0, abs(vT.x) - vT.z), vT.y)), r = d / vT.w; if (r > 1.0) discard;
+  float a = (0.95 * exp(-d * d * 0.12) + 0.5 * exp(-d * 0.3)) * (1.0 - r * r); gl_FragColor = vec4(vC * a * uK, 0.0); }`;
+// list: [x, y, z, colour, half its length, its way (0 across the board, 1 down it), how far its glow reaches]: one geometry
+function tubeGlows(list) {
+  const P = [], C = [], T = [], I = [];
+  list.forEach(([x, y, z, col, hl, down, R], k) => {
+    const c = lin(col);
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const u = a * (hl + R), v = b * R; P.push(x + (down ? v : u), z, y + (down ? u : v)); C.push(...c); T.push(u, v, hl, R); }
+    I.push(k * 4, k * 4 + 1, k * 4 + 2, k * 4, k * 4 + 2, k * 4 + 3);
+  });
+  const g = new BufferGeometry();
+  g.setAttribute('position', new BufferAttribute(new Float32Array(P), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(C), 3)); g.setAttribute('tube', new BufferAttribute(new Float32Array(T), 4)); g.setIndex(I);
+  return g;
+}
+// the light the lamps throw on the floor: each lamp a soft round of its colour (a tube: a soft band along it). The lamps never move, so it is worked out once, here,
 // into a picture of the room's floor (poolMap, POOL_STEP board units a pixel), and drawn by looking it up: one look a pixel, not
 // one sum over every lamp (which, over the whole screen every frame, was half of what the room cost a phone to draw)
 const POOL_STEP = 2;
 const POOL_V = `varying vec2 vF; void main() { vec4 w = modelMatrix * vec4(position, 1.0); vF = w.xz; gl_Position = projectionMatrix * viewMatrix * w; }`;
-// (on the playfield itself they are kept to a third, so nothing on it is harder to see)
-const POOL_F = `uniform sampler2D uL; uniform vec4 uR; uniform vec4 uB; varying vec2 vF;
-void main() { vec3 e = texture2D(uL, (vF - uR.xy) / uR.zw).rgb;
-  vec2 o = max(uB.xy - vF, vF - uB.zw); float inside = 1.0 - smoothstep(-6.0, 0.0, max(o.x, o.y));
-  gl_FragColor = vec4(e * mix(1.0, 0.35, inside), 0.0); }`;
-// the pools' light over rect {x, y, w, h} (board units): each lamp [x, y, z, colour, reach] a round of its colour, k strong, fading
-// to nothing at its reach; where they overlap they add up, and the sum is toned so it never burns white
+// (on the playfield itself the floor's own material looks them up: FLOORLIT)
+const POOL_F = `uniform sampler2D uL; uniform vec4 uR; varying vec2 vF;
+void main() { vec3 e = texture2D(uL, (vF - uR.xy) / uR.zw).rgb; gl_FragColor = vec4(e * (0.3 + 0.5 * e), 0.0); }`;   // (its edges kept deep in colour)
+// the pools' light over rect {x, y, w, h} (board units): each lamp [x, y, z, colour, reach, glow, half its size across, down] a round of its
+// colour (or a band round its length), k strong, fading to nothing at its reach; where they overlap they add up, and the sum is toned so it never burns white
 function poolMap(lamps, k, rect) {
   const nx = Math.ceil(rect.w / POOL_STEP), ny = Math.ceil(rect.h / POOL_STEP), e = new Float32Array(nx * ny * 3);
-  for (const [lx, ly, , col, R] of lamps) {
-    const c = lin(col), i0 = Math.max(0, Math.floor((lx - R - rect.x) / POOL_STEP)), i1 = Math.min(nx - 1, Math.ceil((lx + R - rect.x) / POOL_STEP));
-    const j0 = Math.max(0, Math.floor((ly - R - rect.y) / POOL_STEP)), j1 = Math.min(ny - 1, Math.ceil((ly + R - rect.y) / POOL_STEP));
+  for (const [lx, ly, , col, R, , hx = 0, hy = 0] of lamps) {
+    const c = lin(col), i0 = Math.max(0, Math.floor((lx - hx - R - rect.x) / POOL_STEP)), i1 = Math.min(nx - 1, Math.ceil((lx + hx + R - rect.x) / POOL_STEP));
+    const j0 = Math.max(0, Math.floor((ly - hy - R - rect.y) / POOL_STEP)), j1 = Math.min(ny - 1, Math.ceil((ly + hy + R - rect.y) / POOL_STEP));
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
-      const dx = (rect.x + (i + 0.5) * POOL_STEP - lx) / R, dy = (rect.y + (j + 0.5) * POOL_STEP - ly) / R, r = dx * dx + dy * dy;
+      const dx = Math.max(0, Math.abs(rect.x + (i + 0.5) * POOL_STEP - lx) - hx) / R, dy = Math.max(0, Math.abs(rect.y + (j + 0.5) * POOL_STEP - ly) - hy) / R, r = dx * dx + dy * dy;
       if (r >= 1) continue;
-      const f = (1 - r) * (1 - r) * k, at = (j * nx + i) * 3;
+      const q = 1 - Math.sqrt(r), f = (0.45 * (1 - r) * (1 - r) + 0.55 * q * q * q) * k, at = (j * nx + i) * 3;
       e[at] += c[0] * f; e[at + 1] += c[1] * f; e[at + 2] += c[2] * f;
     }
   }
@@ -361,16 +380,92 @@ const asDrawn = sh => {
 { float pl = dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722)); diffuseColor.rgb = mix(vec3(pl), diffuseColor.rgb, ${(1 / POP).toFixed(4)}); }`);
 };
 
+// The lights on the playfield (LFArenaKit's LIGHTS): none of it is in a floor's picture, it is worked out here from where the lights
+// are, so the same floor goes with any lights. Each lamp overhead is a short tube hung over the board, seen again in the floor as
+// in any polished one: brightest where the floor, taken as a mirror, would show it to the eye, spread round there by how rough the
+// floor is (a tight core and a wide soft one), drawn out down the board along the tube. So it slides over the floor as the eye moves,
+// as a shine does. What the floor's picture shows breaks it up: its pale worn patches shine more, its pits and cracks less. The tubes
+// along the walls come from the pools' picture (poolMap). Both light the floor's own colour a little too.
+// EYE: where it is seen from (the scene's axes): the camera's place each frame, the battle's own when the floor is drawn from
+// straight above into its picture (arena3d.mjs: roomBake).
+export const EYE = { value: new Vector3(200, 1700, 560) };
+const OVER = 10, LAMPZ = 320;           // how many lamps overhead there may be, and how high they hang
+const FLOORLIT = /* glsl */`
+uniform vec3 uLfEye; uniform sampler2D uLfPool; uniform vec4 uLfPoolR; uniform vec3 uLfWash; uniform vec4 uLfFl;   // uLfFl: gloss, the floor's average paleness, its length, how strongly the pools light it
+uniform int uLfN; uniform vec3 uLfA[${OVER}]; uniform vec3 uLfB[${OVER}]; uniform vec3 uLfC[${OVER}]; uniform vec4 uLfS[${OVER}];   // each lamp: its two ends, its colour, how tight its core and its halo are, how strong its halo is and how much it lights the floor
+float lfHash(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float lfNoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(lfHash(i), lfHash(i + vec2(1.0, 0.0)), f.x), mix(lfHash(i + vec2(0.0, 1.0)), lfHash(i + vec2(1.0, 1.0)), f.x), f.y); }
+vec2 lfMirror(vec3 l) { return uLfEye.xz + (l.xz - uLfEye.xz) * (uLfEye.y / (uLfEye.y + l.y)); }   // where in the floor the eye sees l
+vec3 lfFloor(vec3 alb, vec3 p) {
+  float pale = clamp(dot(alb, vec3(0.2126, 0.7152, 0.0722)) / uLfFl.y, 0.0, 2.2);          // 1: as pale as the floor is on average
+  float grainy = 0.6 + 0.8 * (0.4 * lfNoise(p.xz * vec2(0.24, 0.03)) + 0.35 * lfNoise(p.xz * vec2(0.06, 0.045) + 7.0) + 0.25 * lfNoise(p.xz * vec2(0.9, 0.22)));   // trowelled: streaks that run down the board, worn unevenly
+  float shine = mix(0.2, 1.0, smoothstep(0.5, 1.05, pale)) * (0.6 + 0.45 * pale) * grainy;
+  vec3 pool = texture2D(uLfPool, (p.xz - uLfPoolR.xy) / uLfPoolR.zw).rgb;
+  vec3 spec = pool * shine * 0.16, diff = uLfWash + pool * uLfFl.w;
+  vec3 v = normalize(uLfEye - p);
+  for (int i = 0; i < ${OVER}; i++) {
+    if (i >= uLfN) break;
+    vec2 a = lfMirror(uLfA[i]), ab = lfMirror(uLfB[i]) - a;
+    float t = clamp(dot(p.xz - a, ab) / max(dot(ab, ab), 0.001), 0.0, 1.0);
+    vec3 h = normalize(normalize(mix(uLfA[i], uLfB[i], t) - p) + v);
+    float q = dot(h.xz, h.xz) / max(0.02, h.y * h.y), fade = 1.0 - t;
+    float core = exp(-q * uLfS[i].x * (1.0 - 0.6 * t)) * mix(0.1, 1.0, fade * fade), halo = exp(-q * uLfS[i].y) * mix(0.4, 1.0, fade);
+    core *= (1.0 - 0.45 * uLfS[i].z) * shine;
+    float big = max(uLfC[i].r, max(uLfC[i].g, uLfC[i].b));
+    spec += uLfC[i] * (core + halo * uLfS[i].z * 0.4 * mix(1.0, shine, 0.7)) + vec3(0.22 * big * big * core * core);   // (its very middle nearly white)
+    diff += uLfC[i] * halo * uLfS[i].w;
+  }
+  return alb * diff + spec * uLfFl.x;
+}
+`;
+const LIGHTEN = /* glsl */`{
+  vec2 o = min(vLfW.xz, vec2(400.0, uLfFl.z) - vLfW.xz);      // a little darker right against the walls, where less light gets in
+  gl_FragColor.rgb = (gl_FragColor.rgb + lfFloor(diffuseColor.rgb, vLfW)) * (1.0 - 0.42 * exp(-max(0.0, min(o.x, o.y)) / 5.0));
+}
+#include <tonemapping_fragment>`;
+// a material lying on the playfield, lit by them. u: the uniforms (makeRoom: lights); painted: shown as it was drawn
+const floorLit = (u, painted) => ({
+  onBeforeCompile: sh => {
+    if (painted) asDrawn(sh);
+    Object.assign(sh.uniforms, u);
+    sh.fragmentShader = sh.fragmentShader.replace('void main() {', FLOORLIT + 'void main() {').replace('#include <tonemapping_fragment>', LIGHTEN);
+  },
+  customProgramCacheKey: () => 'floorlit|' + !!painted
+});
+
 // ---------------------------------------------------------------- the room
 export function makeRoom(o = {}) {
   const group = new Group(); group.name = 'room';
   const bake = new Group(); bake.name = 'room:bake';
   const live = new Group(); live.name = 'room:live';
   group.add(bake, live);
-  const litFn = o.lit || (m => m);
+  // how much of the room's light reaches past the walls (a lighting's room: 1, all of it; the disco leaves the room in the dark): on every
+  // material of the room, what shines by itself left as it is
+  const DIM = { value: 1 }, dimmed = new WeakSet();
+  const dim = m => {
+    if (!m || !m.isMeshStandardMaterial || dimmed.has(m)) return m;
+    dimmed.add(m);
+    const prev = m.onBeforeCompile, key = m.customProgramCacheKey();
+    m.onBeforeCompile = (sh, r) => {
+      prev.call(m, sh, r); sh.uniforms.uLfDim = DIM; sh.uniforms.uLfDimH = U.uLfFl;
+      sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'uniform float uLfDim; uniform vec4 uLfDimH;\nvoid main() {').replace('#include <opaque_fragment>', `{
+  vec2 o = max(-vLfW.xz, vLfW.xz - vec2(400.0, uLfDimH.z));      // how far past the playfield
+  outgoingLight = totalEmissiveRadiance + (outgoingLight - totalEmissiveRadiance) * mix(1.0, uLfDim, smoothstep(11.0, 17.0, max(o.x, o.y)));
+}
+#include <opaque_fragment>`);
+    };
+    m.customProgramCacheKey = () => key + '|dim';
+    return m;
+  };
+  const litFn = m => (o.lit || (x => x))(dim(m));
   const templates = new Map();          // asset id + its metadata: the loaded model
   let layoutPic = null, layoutTex = null; // a painted floor's picture, loaded (null: none, or it can't be had), and its texture
   let spec = null, W = 400, H = 800, Q = null, made = [], ticks = [], counts = null, glow = null, pool = null, errors = [], version = 0;
+  // the playfield's lights as its materials read them (FLOORLIT): set with each room (setLights)
+  const none = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); none.needsUpdate = true;
+  const V3 = () => Array.from({ length: OVER }, () => new Vector3());
+  const U = { uLfEye: EYE, uLfPool: { value: none }, uLfPoolR: { value: new Vector4(0, 0, 1, 1) }, uLfWash: { value: new Vector3() }, uLfFl: { value: new Vector4(0.3, 0.1, 800, 1) }, uLfN: { value: 0 },
+    uLfA: { value: V3() }, uLfB: { value: V3() }, uLfC: { value: V3() }, uLfS: { value: Array.from({ length: OVER }, () => new Vector4()) } };
   const own = [];                         // geometries and materials to let go when the room is rebuilt (not the kept pictures)
   const keep = x => { own.push(x); return x; };
   // env: how much of the room's reflections it shows (floors less, so they don't wash out: the scene's reflections are tuned for the
@@ -384,7 +479,7 @@ export function makeRoom(o = {}) {
   function clear() {
     for (const g of [bake, live]) while (g.children.length) g.remove(g.children[0]);
     for (const x of own.splice(0)) if (x.dispose) x.dispose();
-    made = []; ticks = []; glow = pool = layoutTex = null;
+    made = []; ticks = []; glow = pool = layoutTex = null; U.uLfPool.value = none;
   }
 
   // ------------------------------------------------ the playfield's floor, its markings, its decals (the bake group)
@@ -394,11 +489,11 @@ export function makeRoom(o = {}) {
     if (f.layout && layoutPic) {            // painted: one picture over the whole playfield, its far end at the top
       const t = layoutTex = keep(new CanvasTexture(layoutPic)), F = o.fit(H);
       t.colorSpace = SRGBColorSpace; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 8;
-      mat = std({ base: '#ffffff', rough: f.rough, metal: f.metal, env }, { map: t, color: new Color(PAINTED, PAINTED, PAINTED), onBeforeCompile: asDrawn });
+      mat = std({ base: '#ffffff', rough: f.rough, metal: f.metal, env }, Object.assign({ map: t, color: new Color(PAINTED, PAINTED, PAINTED) }, floorLit(U, true)));
       uv = (x, y) => [F.u[0] + (F.u[1] - F.u[0]) * x / W, 1 - (F.v[0] + (F.v[1] - F.v[0]) * y / H)];
     } else {
       const { map, normal } = floorMaps(f, Q), rep = f.tex.rep;
-      mat = std({ base: '#ffffff', rough: f.rough, metal: f.metal, env }, { map, normalMap: normal });
+      mat = std({ base: '#ffffff', rough: f.rough, metal: f.metal, env }, Object.assign({ map, normalMap: normal }, floorLit(U)));
       if (normal) mat.normalScale.set(0.9, 0.9);
       uv = (x, y) => [x / rep, -(y - H / 2) / rep];   // seams on x = 0 and on the middle line
     }
@@ -429,7 +524,7 @@ export function makeRoom(o = {}) {
       g.fillStyle = '#2b323b'; for (let i = -3; i <= 3; i++) { const w = Math.sqrt(Math.max(0, (r - 3.5) ** 2 - (i * 2.6) ** 2)); g.fillRect(x - w, y + i * 2.6 - 0.8, w * 2, 1.6); }
     }
     const mt = new CanvasTexture(c); mt.colorSpace = SRGBColorSpace; mt.anisotropy = 8; keep(mt);
-    const mm = std({ base: '#ffffff', rough: f.rough, metal: f.metal * 0.5, env: f.env == null ? 0.38 : f.env }, { map: mt, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+    const mm = std({ base: '#ffffff', rough: f.rough, metal: f.metal * 0.5, env: f.env == null ? 0.38 : f.env }, Object.assign({ map: mt, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }, floorLit(U)));
     const marks = new Mesh(keep(floorQuad(0, W, 0, H, 0.05, (x, y) => [x / W, 1 - y / H])), mm); marks.receiveShadow = true; marks.renderOrder = 1; marks.name = 'markings'; bake.add(marks);
   }
   function decalMesh(d, i) {
@@ -441,15 +536,16 @@ export function makeRoom(o = {}) {
     const [x, y, z] = at(d);
     const vertical = d.on === 'wall';
     const g = keep(new PlaneGeometry(s, s));
-    const m = new Mesh(g, std({ base: '#ffffff', rough: 0.7, metal: 0 }, { map, transparent: true, opacity: d.opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 - i * 0.01, polygonOffsetUnits: -2 }));
+    const m = new Mesh(g, std({ base: '#ffffff', rough: 0.7, metal: 0 }, Object.assign({ map, transparent: true, opacity: d.opacity, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2 - i * 0.01, polygonOffsetUnits: -2 }, d.on === 'floor' ? floorLit(U) : {})));
     if (vertical) { m.position.set(x, z || 60, y + 0.3); m.rotation.set(0, -(d.yaw || 0) * D2R, -d.rot * D2R); }
     else { m.position.set(x, 0.08 + i * 0.002, y); m.rotation.set(-Math.PI / 2, 0, -d.rot * D2R); }
     m.receiveShadow = true; m.renderOrder = 2; m.name = 'decal:' + d.decal;
     return m;
   }
 
-  // ------------------------------------------------ the curb, the railing, their lamps
-  const lamps = [];                       // [x, y, z, colour, how far its light reaches, glow size]
+  // ------------------------------------------------ the curb, the walls on it, their lights
+  const lamps = [];                       // [x, y, z, colour, how far its light reaches, glow size, half its length across, down the board]
+  const tubes = [], midTubes = [];        // the light tubes' glows along the walls, and those of the line across the middle (tubeGlows)
   function buildCurb() {
     const c = spec.curb, K = WORLD().curb, top = std({ col: c.top, rough: c.rough, metal: c.metal }), side = std(c);
     const mats = [side, side, top, side, side, side];   // (a box's top is its third face)
@@ -457,8 +553,12 @@ export function makeRoom(o = {}) {
     for (const p of parts) { const m = boxAt(...p, mats); m.name = 'curb'; add(live, m); }
   }
   function buildRailing() {
-    const r = spec.railing, K = WORLD().curb, L = spec.lighting, acc = L.accent || r.accent, strip = r.strip;
-    const posts = [], corners = [], glass = [], bars = [], sideLamps = [], endLamps = [];
+    const r = spec.railing, K = WORLD().curb, L = spec.lighting, N = spec.lights, acc = N.corner, hue = i => N.tubes[i % N.tubes.length], lit = {};
+    const posts = [], corners = [], glass = [], bars = [];
+    const tube = (x, y, z, col, len, down) => {   // a light tube let into the curb's top, its glow and the light it throws
+      (lit[col] = lit[col] || []).push([x, y, z + 0.6, down ? 3 : len, 1.2, down ? len : 3]);
+      tubes.push([x, y, z + 1.3, col, len / 2, down, 15]); lamps.push([x, y, z + 1, col, 78, 0, down ? 0 : len / 2, down ? len / 2 : 0]);
+    };
     const h = r.h, z0 = K.h, px = -K.side + 4, qx = W + K.side - 4, fy = -K.far + 4, ny = H + K.near - 4;
     const n = Math.max(2, Math.round((H + K.far + K.near) / r.spacing)), step = (ny - fy) / n;
     for (let i = 1; i < n; i++) { const y = fy + i * step; posts.push([px, y, z0 + (h + 3) / 2, 4.5, h + 3, 4.5], [qx, y, z0 + (h + 3) / 2, 4.5, h + 3, 4.5]); }
@@ -471,18 +571,17 @@ export function makeRoom(o = {}) {
     for (let i = 0; i < ys.length - 1; i++) {
       const [my, len] = span(ys[i], ys[i + 1]);
       for (const x of [px, qx]) { glass.push([x, my, z0 + 1 + (h - 2) / 2, 1.2, h - 2, len - 4.5]); bars.push([x, my, z0 + h * 0.5, 1.4, 1.4, len], [x, my, z0 + h, 2.2, 2.2, len]); }
-      for (const x of [-K.side + 9.5, W + K.side - 9.5]) { sideLamps.push([x, my, K.h + 0.4, 2.2, 0.8, Math.min(26, len * 0.45)]); lamps.push([x, my, K.h + 1, acc, 36, 20]); }
+      for (const x of [-K.side + 9.5, W + K.side - 9.5]) tube(x, my, K.h, hue(i), len * N.fill, 1);
     }
     for (let i = 0; i < xs.length - 1; i++) {
       const [mx, len] = span(xs[i], xs[i + 1]);
       glass.push([mx, fy, z0 + 1 + (h - 2) / 2, len - 4.5, h - 2, 1.2]); bars.push([mx, fy, z0 + h * 0.5, len, 1.4, 1.4], [mx, fy, z0 + h, len, 2.2, 2.2]);
       glass.push([mx, ny, K.hNear + 1 + (h * 0.7 - 2) / 2, len - 4.5, h * 0.7 - 2, 1.2]); bars.push([mx, ny, K.hNear + h * 0.35, len, 1.4, 1.4], [mx, ny, K.hNear + h * 0.7, len, 2.2, 2.2]);
-      endLamps.push([mx, -K.far + 9, K.h + 0.4, len * 0.55, 0.8, 2.2], [mx, H + K.near - 9, K.hNear + 0.4, len * 0.55, 0.8, 2.2]);
-      lamps.push([mx, -K.far + 9, K.h + 1, strip, 40, 18], [mx, H + K.near - 9, K.hNear + 1, strip, 40, 18]);
+      tube(mx, -K.far + 9, K.h, hue(i), len * N.fill, 0); tube(mx, H + K.near - 9, K.hNear, hue(i), len * N.fill, 0);
     }
     for (const [x, y, , , hh] of corners) lamps.push([x + (x < W / 2 ? 5 : -5), y + (y < H / 2 ? 5 : -5), (y < H / 2 ? z0 : K.hNear) + hh * 0.72, acc, 30, 26]);
     const unit = keep(new BoxGeometry(1, 1, 1));
-    if (r.style !== 'none') {
+    {
       const pm = std({ col: r.post, rough: 0.35, metal: r.style === 'bars' ? 0.3 : 0.7 });
       add(live, instanced(unit, pm, posts)).name = 'rail:posts';
       add(live, instanced(unit, pm, corners)).name = 'rail:corners';
@@ -495,8 +594,19 @@ export function makeRoom(o = {}) {
         add(live, instanced(unit, pm, caps)).name = 'rail:caps';
       } else if (r.style === 'bars') add(live, instanced(unit, pm, bars)).name = 'rail:bars';
     }
-    add(live, instanced(unit, lamp(acc, 1.5 * Math.max(0.6, L.glow)), sideLamps), false).name = 'curb:lamps';
-    add(live, instanced(unit, lamp(strip, 1.4 * Math.max(0.6, L.glow)), endLamps), false).name = 'curb:strips';
+    for (const [col, list] of Object.entries(lit)) add(live, instanced(unit, lamp(mix(col, '#ffffff', 0.42), 1.25), list), false).name = 'curb:lights';   // (a tube's middle is nearly white: its colour is in the glow round it)
+    // the line of light across the middle: let into the floor, so it is part of the floor's picture; a lamp on the wall at each end
+    if (N.mid) {
+      const n = N.mid.length, w = W / n, y = H / 2, col = { b: N.tubes[0], p: N.tubes[1 % N.tubes.length] };
+      [...N.mid].forEach((c, i) => {
+        const x = (i + 0.5) * w, hl = w / 2 - 0.9;
+        midTubes.push([x, y, 0.3, col[c], hl, 0, 13]); lamps.push([x, y, 1, mix(col[c], '#000000', 0.35), 34, 0, hl, 0]);
+        const m = new Mesh(keep(rects([[x - hl, x + hl, y - 0.85, y + 0.85]], 0.25)), lamp(mix(col[c], '#ffffff', 0.5), 1.15)); m.renderOrder = 3; m.name = 'mid:line'; bake.add(m);
+      });
+      const dark = std({ col: '#1b2029', rough: 0.4, metal: 0.6 }), end = hue(1);
+      for (const x of [-5, W + 5]) { add(live, boxAt(x - 5, x + 5, y - 10, y + 10, K.h, K.h + 5, dark)).name = 'mid:end'; tubes.push([x, y, K.h + 6.2, end, 5.5, 1, 15]); }
+      add(live, instanced(unit, lamp(mix(end, '#ffffff', 0.42), 1.25), [-5, W + 5].map(x => [x, y, K.h + 5.3, 3, 1.2, 12])), false).name = 'curb:lights';
+    }
   }
 
   // ------------------------------------------------ the deck, the back wall, the bench
@@ -583,22 +693,42 @@ export function makeRoom(o = {}) {
   }
 
   // ------------------------------------------------ the lamps' glow and the light they throw
+  function setLights() {                  // the lamps overhead, placed so that a battle sees each one where LIGHTS has it, and the floor they shine in
+    const N = spec.lights, f = spec.floor, c = o.cam && o.cam(H), E = c ? c.eye : { x: W / 2, y: H * 0.7, z: 1700 };
+    const up = (E.z + LAMPZ) / E.z, tight = w => { const t = w * 0.5 * (1 / LAMPZ + 1 / E.z); return 1 / (t * t); };
+    const hang = (v, x, y) => v.set(E.x + (x * W - E.x) * up, LAMPZ, E.y + (y * H - E.y) * up);
+    const over = N.over.slice(0, OVER);
+    over.forEach((l, i) => {
+      hang(U.uLfA.value[i], l.at[0], l.at[1]); hang(U.uLfB.value[i], l.at[0], l.at[1] + l.len);
+      const q = lin(l.col); U.uLfC.value[i].set(q[0] * l.k, q[1] * l.k, q[2] * l.k); U.uLfS.value[i].set(tight(l.w), tight(l.halo), l.soft, l.lit / Math.max(0.05, l.k));
+    });
+    U.uLfN.value = over.length;
+    DIM.value = spec.lighting.room == null ? 1 : spec.lighting.room;
+    const w = N.wash ? lin(N.wash[0]) : [0, 0, 0], k = N.wash ? N.wash[1] : 0; U.uLfWash.value.set(w[0] * k, w[1] * k, w[2] * k);
+    const b = lin(f.tex.base), pale = (b[0] * 0.2126 + b[1] * 0.7152 + b[2] * 0.0722) * (f.layout && layoutPic ? PAINTED : 1);   // (a painted floor's base is its average colour)
+    U.uLfFl.value.set(f.gloss == null ? 0.3 : f.gloss, Math.max(0.004, pale), H, 1.0);
+  }
   function buildLight() {
     const L = spec.lighting;
+    setLights();
     if (Q.glows && lamps.length) {
       const g = keep(new BufferGeometry()), P = [], C = [], S = [];
-      for (const [x, y, z, col, , size] of lamps) { P.push(x, z, y); const c = lin(col); C.push(c[0], c[1], c[2]); S.push(size); }
+      for (const [x, y, z, col, , size] of lamps.filter(l => l[5])) { P.push(x, z, y); const c = lin(col); C.push(c[0], c[1], c[2]); S.push(size); }
       g.setAttribute('position', new BufferAttribute(new Float32Array(P), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(C), 3)); g.setAttribute('size', new BufferAttribute(new Float32Array(S), 1));
       glow = new Points(g, keep(new ShaderMaterial(Object.assign({ uniforms: { uHalf: { value: 500 }, uK: { value: L.glow } }, vertexShader: GLOW_V, fragmentShader: GLOW_F, transparent: true, depthWrite: false }, ADDB))));
       glow.frustumCulled = false; glow.renderOrder = 6; glow.name = 'glows'; live.add(glow);
+      for (const [g, list] of [[live, tubes], [bake, midTubes]]) if (list.length) {
+        const m = new Mesh(keep(tubeGlows(list)), keep(new ShaderMaterial(Object.assign({ uniforms: { uK: { value: L.glow } }, vertexShader: TUBE_V, fragmentShader: TUBE_F, transparent: true, depthWrite: false, side: DoubleSide }, ADDB))));
+        m.frustumCulled = false; m.renderOrder = 5; m.name = 'glows:tubes'; g.add(m);
+      }
     }
     if (Q.pools && L.pools > 0 && lamps.length) {
       const K = WORLD().curb, X0 = -K.side - 120, X1 = W + K.side + 120, Y0 = WORLD().wallY, Y1 = H + K.near + 120;
       const m = poolMap(lamps, L.pools, { x: X0, y: Y0, w: X1 - X0, h: Y1 - Y0 }); keep(m.tex);
-      const u = { uL: { value: m.tex }, uR: { value: new Vector4(X0, Y0, m.size[0], m.size[1]) }, uB: { value: new Vector4(0, 0, W, H) } };
+      const u = { uL: { value: m.tex }, uR: { value: new Vector4(X0, Y0, m.size[0], m.size[1]) } };
+      U.uLfPool.value = m.tex; U.uLfPoolR.value.copy(u.uR.value);   // (on the playfield: in its floor, and so in the floor's picture)
       const mat = keep(new ShaderMaterial(Object.assign({ uniforms: u, vertexShader: POOL_V, fragmentShader: POOL_F, transparent: true, depthWrite: false }, ADDB)));
-      // on the playfield: in the floor's picture (drawn once); round it: live, a frame with the playfield left out
-      const field = new Mesh(keep(rects([[0, W, 0, H]], 0.2)), mat); field.frustumCulled = false; field.renderOrder = 4; field.name = 'pools:field'; bake.add(field);
+      // round it: live, a frame with the playfield left out
       pool = new Mesh(keep(rects([[X0, 0, Y0, Y1], [W, X1, Y0, Y1], [0, W, Y0, 0], [0, W, H, Y1]], 0.2)), mat);
       pool.frustumCulled = false; pool.renderOrder = 4; pool.name = 'pools'; live.add(pool);
     }
@@ -608,7 +738,7 @@ export function makeRoom(o = {}) {
   const at = p => { const a = p.at || [0, 0, 0], f = p.from || 'far'; return [a[0], f === 'near' ? H + a[1] : f === 'mid' ? H / 2 + a[1] : a[1], a[2] || 0]; };
 
   function rebuild() {
-    clear(); lamps.length = 0; version++;
+    clear(); lamps.length = tubes.length = midTubes.length = 0; version++;
     buildFloor(); buildCurb(); buildRailing(); buildDeck(); buildWalls();
     // the room's own parts that never move: one draw for each material (the curb's four boxes, the deck's four sides, the trims)
     merge(live, { keep, drop: x => x.geometry.dispose() });

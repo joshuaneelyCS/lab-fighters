@@ -61,7 +61,7 @@ A card's **In action** page in the Lab plays two or three short clips of the car
 
 The lab is a room built in 3D from parts, for everyone. The painted lab shows only until the room is built, or if it can't be. DEV → **Arena** turns it off and on (pick an arena and a quality beside it), and so does `?arena=painted` or `?arena=modular` in the address. The night club is still a painted picture.
 
-- **How it works.** An arena is a small JSON config: floor, markings, curb, railing, deck, walls, lighting, props, decals, banners, ambience. Themes are ready-made configs.
+- **How it works.** An arena is a small JSON config: floor, markings, curb, railing, its lights, deck, walls, lighting, props, decals, banners, ambience. Themes are ready-made configs.
   - The rules and the catalogue are in `js/arena-kit.js`. Every config is checked there before it is built: nothing on the playfield, nothing tall behind your end, nothing hiding the board, lighting kept bright enough.
   - `tools/arena3d/room.mjs` builds the room into the battle's 3D scene (`tools/arena3d/arena3d.mjs`, built into `js/arena3d.js` by `node tools/arena3d/build.mjs`).
   - The playfield's floor is drawn once into the floor's picture, so nothing is uploaded to the GPU each frame.
@@ -84,9 +84,9 @@ The lab is a room built in 3D from parts, for everyone. The painted lab shows on
   - Drag to orbit, two fingers to pan and pinch. The eye button shows the lab through the battle's own camera.
   - The drawer has five tabs, each for something you see in a match:
     - **Floor:** the floor and its lines.
-    - **Walls:** the railing and the edge round the board.
+    - **Walls:** the wall round the board (Glass or Bars) and, apart from it, its lights (Yellow or Disco). The lights shine in the floor, as strongly as its `gloss` says; nothing is painted into a floor's picture.
     - **Top:** the DJ booth's and the speakers' finishes.
-    - **Lights:** the mood and the lamps' colour.
+    - **Mood:** the light over the whole lab.
     - **Setting:** where the arena is: Underground Lab, Night Shift, Toxic Lab, Rooftop, Crystal Cave, Mansion, Lava Lake.
   - A tap puts an item on. A setting puts on the room round the arena (its ground and walls), its light and its platforms together.
   - Undo and redo. Nothing changes until SAVE, and leaving with changes asks first.

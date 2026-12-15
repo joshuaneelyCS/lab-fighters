@@ -1,5 +1,5 @@
 // The modular arena kit: what an arena is made of, as data. An arena is no longer one painted picture but a config that names
-// its parts (floor, the playfield's edge, railings, walls, the floor outside, lighting, the robots' platforms, props, decals, banners, sounds), each
+// its parts (floor, the playfield's edge, the walls round it and the lights on them, the room's walls, the floor outside, lighting, the robots' platforms, props, decals, banners, sounds), each
 // one picked from the catalogue below or from the imported assets (js/arena-assets.js). A theme is only a preset config: any
 // part can be swapped for one from another theme, and every part follows the same rules (units, palette, lighting), so they
 // mix without clashing.
@@ -67,10 +67,11 @@
   // The floors are pictures (addFloors, below). These two are here as well so that there is always a floor to fall back on: the plain
   // patterns under them show only if js/arena-floors.js isn't there. A pattern repeats every `rep` board units, lined up with the
   // playfield's middle line (seams fall on it).
+  // gloss: how strongly the lights shine in it (0 matt, 1 polished; LIGHTS, below).
   const FLOORS = {
-    'lab-tile': {name: 'Lab Tile', theme: 'lab', rough: 0.66, metal: 0.04,
+    'lab-tile': {name: 'Lab Tile', theme: 'lab', rough: 0.66, metal: 0.04, gloss: 0.3,
       tex: {gen: 'tiles', rep: 100, base: '#c5c2cd', tint: '#bcb8c5', joint: '#d3cfd9', seam: '#76717f', bolt: '#847f8d', grain: 0.05}},
-    'concrete-pad': {name: 'Concrete', theme: 'rooftop', rough: 0.8, metal: 0.02,
+    'concrete-pad': {name: 'Concrete', theme: 'rooftop', rough: 0.8, metal: 0.02, gloss: 0.9,
       tex: {gen: 'concrete', rep: 100, base: '#d3d0c9', tint: '#c9c6bf', joint: '#aeaba4', seam: '#98958e', grain: 0.07}}
   };
   // A painted floor is one picture of the whole playfield (its far end at the top), not a pattern that repeats: the entry has a
@@ -88,12 +89,12 @@
   }
   const layoutFit = H => cover(H / W, LAYOUT.ratio);
   const HERE = (() => { try { return G.document.currentScript.src.replace(/[^/]*$/, ''); } catch (e) { return 'js/'; } })();   // where this file is: the pictures' scripts are beside it
-  // list: [{id, name, desc, rarity, col (its average colour), thumb (a small picture), v (a key for its contents), rough, metal, img}]
+  // list: [{id, name, desc, rarity, col (its average colour), thumb (a small picture), v (a key for its contents), rough, metal, gloss, img}]
   function addFloors(list) {
     for (const m of Array.isArray(list) ? list : []) {
       if (!m || slug(m.id) !== m.id || !m.id) { if (G.console) G.console.warn('[arena] floor left out (its id is missing or not plain):', m && m.id); continue; }
       const col = isHex(m.col) ? m.col : '#c5c2cd', was = FLOORS[m.id];
-      FLOORS[m.id] = {name: m.name || m.id, theme: was ? was.theme : null, rough: num(m.rough, 0.62), metal: num(m.metal, 0.02), desc: m.desc || 'A painted floor.', rarity: m.rarity || 'rare', thumb: m.thumb || null,
+      FLOORS[m.id] = {name: m.name || m.id, theme: was ? was.theme : null, rough: num(m.rough, 0.62), metal: num(m.metal, 0.02), desc: m.desc || 'A painted floor.', rarity: m.rarity || 'rare', gloss: Math.max(0, Math.min(1, num(m.gloss, 0.3))), thumb: m.thumb || null,
         tex: {gen: 'concrete', rep: 100, base: col, tint: col, joint: col, seam: col, grain: 0.03},
         layout: m.img ? {id: m.id, img: m.img} : {id: m.id, src: HERE + 'arena-floors/' + m.id + '.js?v=' + (m.v || 1)}};
     }
@@ -118,15 +119,38 @@
     'brass-curb': {name: 'Brass Curb', theme: 'mansion', col: '#b08a3e', rough: 0.3, metal: 0.85, top: '#5a3a22'},
     'stone-curb': {name: 'Stone Curb', theme: 'cave', col: '#6c6157', rough: 0.85, metal: 0.02, top: '#4d443c'}
   };
-  // railings round the playfield, on the curb: glass panels between posts, or metal bars. accent: the lamps along the sides;
-  // strip: the light strips at each end
+  // the walls round the playfield, on the curb: glass panels between posts, or metal bars. The lights on them are a part of their own
+  // (LIGHTS, below), so any wall goes with any lights
   const RAILINGS = {
-    'glass-rail': {name: 'Glass Rail', theme: 'lab', style: 'glass', h: 30, post: '#4b5560', glass: '#bfe6ff', glassA: 0.22, spacing: 110, accent: '#ffa630', strip: '#cdeeff'},
-    'bar-rail': {name: 'Safety Bars', theme: 'night-shift', style: 'bars', h: 26, post: '#d8a92a', glass: '#000000', glassA: 0, spacing: 90, accent: '#36e0ff', strip: '#36e0ff'},
-    'neon-glass': {name: 'Neon Glass', theme: 'toxic', style: 'glass', h: 30, post: '#2b382c', glass: '#b8ffd2', glassA: 0.2, spacing: 110, accent: '#7dff3a', strip: '#c9ffd9'},
-    'brass-bars': {name: 'Brass Rail', theme: 'mansion', style: 'bars', h: 26, post: '#c69a45', glass: '#000000', glassA: 0, spacing: 100, accent: '#ffc46b', strip: '#ffe1a8'},
-    'ember-glass': {name: 'Ember Glass', theme: 'lava', style: 'glass', h: 30, post: '#2a1d1b', glass: '#ffb27a', glassA: 0.2, spacing: 110, accent: '#ff6a1a', strip: '#ffc79a'},
-    'none': {name: 'No Railing', theme: null, style: 'none', h: 0, spacing: 100, accent: '#ffa630', strip: '#cdeeff'}
+    'glass-rail': {name: 'Glass', theme: 'lab', style: 'glass', h: 30, post: '#3a424d', glass: '#bfe6ff', glassA: 0.2, spacing: 110},
+    'bar-rail': {name: 'Bars', theme: 'lab', style: 'bars', h: 26, post: '#343b46', glass: '#000000', glassA: 0, spacing: 110}
+  };
+  // walls there used to be (until 2026-12-15), and the one a lab saved with them has now
+  const RAILWAS = {'neon-glass': 'glass-rail', 'ember-glass': 'glass-rail', 'brass-bars': 'bar-rail', none: 'glass-rail'};
+  // the lights: the tubes along the foot of the walls, the lamps on their corners and the ones that hang over the arena, and all of it
+  // seen again in the floor (room.mjs: floorLit): how much of it depends on how glossy the floor is. None of it is in a floor's picture.
+  //   tubes    their colours, in turn along each wall; fill: how much of the space between two posts a tube takes
+  //   corner   the corner lamps' colour; glow, pools: how bright the lamps glow and how strongly they light the floor round them
+  //            (a lighting mood's own are used where they are stronger)
+  //   mid      a line of light across the middle: its colours along it, from the left (null: none)
+  //   wash     the colour all of it together leaves over the whole floor, and how strong (null: none)
+  //   over     the lamps overhead, by where a battle sees each one shine in the floor: at [x across, y down the board: shares of it],
+  //            len: how far down the board its shine runs, w: how wide (board units), halo: how far it spreads (board units),
+  //            k: how bright, soft: how much of it is spread, lit: how much it lights the floor itself as well
+  //   house    what is left of the room's own light with these on: key, hemi, env: shares of the mood's; room: how much of it still
+  //            reaches past the walls (the arena stands in the light, the room round it in the dark); sun: false: no sunny
+  //            patches; sky, keyCol, void: [colour, how far toward it] (null: as the mood has it)
+  const BLUE = '#1f8bff', PINK = '#d42bff', ROSE = '#ea2be0', SKY = '#2498ff', AMBER = '#ffac1f', GOLD = '#ffcb2e';
+  const LIGHTS = {
+    yellow: {name: 'Yellow', theme: 'lab', tubes: [GOLD], fill: 0.8, corner: GOLD, glow: 0.95, pools: 0.36, mid: null, wash: null, house: null,
+      over: [[0.25, 0.04], [0.75, 0.04], [0.25, 0.56], [0.75, 0.56]].map(at => ({at, len: 0.18, w: 14, halo: 52, col: '#ffd977', k: 0.42, soft: 0.35, lit: 0.35}))},
+    disco: {name: 'Disco', theme: null, tubes: [BLUE, PINK], fill: 0.8, corner: AMBER, glow: 1.2, pools: 0.55, mid: 'ppbpbpppbpppbpp', wash: ['#ac92dc', 1.2],
+      house: {key: 0.62, hemi: 0.75, env: 0.75, room: 0.1, sun: false, sky: ['#a79aff', 0.4], keyCol: ['#dcd2ff', 0.5], void: ['#0a0714', 0.9]},
+      over: [{at: [0.335, 0.035], len: 0.15, w: 14, halo: 44, col: SKY, k: 0.85, soft: 0.35, lit: 1}, {at: [0.795, 0.035], len: 0.16, w: 14, halo: 64, col: ROSE, k: 1.05, soft: 0.5, lit: 1.3},
+        {at: [0.13, 0.05], len: 0.22, w: 34, halo: 60, col: ROSE, k: 0.2, soft: 0.8, lit: 1.2}, {at: [0.14, 0.59], len: 0.15, w: 20, halo: 58, col: ROSE, k: 0.36, soft: 0.6, lit: 1.3},
+        {at: [0.82, 0.57], len: 0.14, w: 11, halo: 50, col: SKY, k: 0.45, soft: 0.45, lit: 1.1}, {at: [0.1, 0.92], len: 0.08, w: 20, halo: 48, col: ROSE, k: 0.32, soft: 0.6, lit: 1.2},
+        {at: [0.93, 0.84], len: 0.1, w: 26, halo: 56, col: PINK, k: 0.2, soft: 0.7, lit: 1.1}, {at: [0.22, 0.95], len: 0.04, w: 24, halo: 46, col: BLUE, k: 0.12, soft: 0.7, lit: 0.9},
+        {at: [0.42, 0.28], len: 0.12, w: 40, halo: 90, col: BLUE, k: 0.05, soft: 1, lit: 0.6}, {at: [0.72, 0.74], len: 0.1, w: 40, halo: 90, col: BLUE, k: 0.05, soft: 1, lit: 0.6}]}
   };
   // the room round it all: the back wall beyond the far end (with the lab bench in front of it) and the walls at the sides.
   // gen: how its picture is drawn ('wall' panels by default, 'rock', 'wainscot', 'concrete'), tint: its second colour; trim: the
@@ -144,8 +168,8 @@
   // lighting moods. key: the one light that casts shadows (pos: [x across, a share of the board's length down, z up], like the
   // painted arenas' lamp), hemi: the sky and ground fill, env: how much the room's reflections show, exposure: the camera's,
   // sun: the sunny patches a window lets onto the floor (mask: how they are drawn; k: how much brighter they are), void: the colour
-  // past the end of the room, glow: how bright the lamps' glow is, pools: the light they throw on the floor, accent: the lamps'
-  // colour if the mood sets its own (else the railing's)
+  // past the end of the room, glow: how bright the lamps' glow is, pools: the light they throw on the floor (LIGHTS may have more), accent:
+  // the colour that goes with it (its picture in the inventory)
   const LIGHTING = {
     'lab-day': {name: 'Lab Day', theme: 'lab', key: {col: '#fff6ea', k: 2.3, pos: [-200, 0.38, 650]}, hemi: {sky: '#f2f7ff', ground: '#8a8078', k: 0.72},
       env: 0.85, exposure: 1.1, sun: {mask: 'window-left', k: 0.7}, void: '#cfd6de', glow: 0.4, pools: 0.12},
@@ -252,32 +276,33 @@
 
   // themes: preset configs. Leaving a part out of a config takes its theme's.
   const THEMES = {
-    lab: {name: 'Classic Lab', floor: 'lab-tile', markings: 'none', deck: 'lab-deck', curb: 'steel-curb', railing: {style: 'glass-rail'},
+    lab: {name: 'Classic Lab', floor: 'lab-tile', markings: 'none', deck: 'lab-deck', curb: 'black-steel', railing: {style: 'glass-rail'}, lights: 'yellow',
       walls: 'lab-panels', lighting: {preset: 'lab-day'}, platform: 'lab-steel', top: {dj: 'black', speakers: 'black'}, audio: {music: null, ambience: 'lab-hum'},
       props: [{asset: 'bottle-rack', slot: 'bench-l'}, {asset: 'lab-console', slot: 'bench-c'}, {asset: 'chem-drum', slot: 'corner-fl'}, {asset: 'gas-cylinders', slot: 'side-r1'}, {asset: 'meshy-lab-kit', slot: 'bench-r'}],
       decals: [{decal: 'splat-green', on: 'floor', at: [26, 40], from: 'far', size: 70, rot: 20}, {decal: 'crown-purple', on: 'floor', at: [372, 46], from: 'far', size: 64, rot: -8},
         {decal: 'slashes-purple', on: 'floor', at: [34, -58], from: 'near', size: 66, rot: 0}, {decal: 'splat-green', on: 'floor', at: [372, -52], from: 'near', size: 76, rot: 140}],
       banners: [{banner: 'bad-chem-logo', slot: 'wall-c'}]},
-    'night-shift': {name: 'Night Shift', floor: 'concrete-pad', markings: 'neon-lines', deck: 'dark-deck', curb: 'black-steel', railing: {style: 'bar-rail'},
+    'night-shift': {name: 'Night Shift', floor: 'concrete-pad', markings: 'neon-lines', deck: 'dark-deck', curb: 'black-steel', railing: {style: 'bar-rail'}, lights: 'disco',
       walls: 'dark-panels', lighting: {preset: 'night-shift'}, platform: 'night-chrome', top: {dj: 'black', speakers: 'black'}, audio: {music: null, ambience: 'night-vent'},
       props: [{asset: 'lab-console', slot: 'bench-c'}, {asset: 'meshy-lab-kit', slot: 'bench-l'}, {asset: 'chem-drum', slot: 'corner-fr'}, {asset: 'beacon-pole', slot: 'corner-fl'},
         {asset: 'gas-cylinders', slot: 'side-l1'}, {asset: 'beacon-pole', slot: 'side-r2'}],
       decals: [{decal: 'arrow-orange', on: 'floor', at: [40, 60], from: 'far', size: 56, rot: 180}, {decal: 'splat-cyan', on: 'floor', at: [360, -60], from: 'near', size: 70, rot: 40}],
       banners: [{banner: 'neon-lab', slot: 'wall-c'}, {banner: 'no-acid', slot: 'rail-fc'}]},
-    toxic: {name: 'Toxic Lab', floor: 'concrete-pad', markings: 'toxic-lines', deck: 'toxic-deck', curb: 'hazard-curb', railing: {style: 'neon-glass'},
+    toxic: {name: 'Toxic Lab', floor: 'concrete-pad', markings: 'toxic-lines', deck: 'toxic-deck', curb: 'hazard-curb', railing: {style: 'glass-rail'}, lights: 'yellow',
       walls: 'toxic-panels', lighting: {preset: 'toxic-alert'}, platform: 'toxic-dais', top: {dj: 'black', speakers: 'black'}, audio: {music: null, ambience: 'night-vent'},
       props: [{asset: 'chem-drum', slot: 'corner-fl'}, {asset: 'chem-drum', slot: 'corner-fr'}, {asset: 'bottle-rack', slot: 'bench-c'}, {asset: 'gas-cylinders', slot: 'side-l1'}, {asset: 'beacon-pole', slot: 'side-r2'}],
       decals: [{decal: 'radiation', on: 'floor', at: [42, 52], from: 'far', size: 58, rot: 0}, {decal: 'splat-green', on: 'floor', at: [360, -58], from: 'near', size: 72, rot: 60}],
       banners: [{banner: 'neon-toxic', slot: 'wall-c'}, {banner: 'high-voltage', slot: 'rail-fc'}]}
   };
 
-  const CATALOG = {floors: FLOORS, decks: DECKS, curbs: CURBS, railings: RAILINGS, walls: WALLS, lighting: LIGHTING, markings: MARKINGS, decals: DECALS, banners: BANNERS, ambience: AMBIENCE,
+  const CATALOG = {floors: FLOORS, decks: DECKS, curbs: CURBS, railings: RAILINGS, lights: LIGHTS, walls: WALLS, lighting: LIGHTING, markings: MARKINGS, decals: DECALS, banners: BANNERS, ambience: AMBIENCE,
     platforms: PLATFORMS, booths: BOOTHS, settings: SETTINGS, slots: SLOTS, themes: THEMES};
 
   // ---------------------------------------------------------------- helpers
   const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const isHex = s => typeof s === 'string' && /^#[0-9a-f]{6}$/i.test(s);
+  const mixHex = (a, b, k) => '#' + [1, 3, 5].map(i => Math.round(parseInt(a.substr(i, 2), 16) * (1 - k) + parseInt(b.substr(i, 2), 16) * k).toString(16).padStart(2, '0')).join('');
   const slug = s => String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48);
   const clone = o => JSON.parse(JSON.stringify(o));
   const FROMS = ['far', 'near', 'mid'];
@@ -356,11 +381,12 @@
       out.top = {};
       for (const k of ['dj', 'speakers']) { if (BOOTHS[t[k]]) out.top[k] = t[k]; else { errors.push(`top.${k}: no such finish "${t[k]}"`); out.top[k] = T.top[k]; } }
     }
-    { // the railing: a style, and the lamps' colour along the sides
+    out.lights = pick('lights', LIGHTS);
+    { // the wall round the playfield: a style
       const r = Object.assign({}, T.railing, typeof cfg.railing === 'string' ? {style: cfg.railing} : cfg.railing || {});
+      if (RAILWAS[r.style]) r.style = RAILWAS[r.style];
       if (!RAILINGS[r.style]) { errors.push(`railing.style: no such railing "${r.style}"`); r.style = T.railing.style; }
       out.railing = {style: r.style};
-      if (r.accent != null) { if (isHex(r.accent)) out.railing.accent = r.accent.toLowerCase(); else warnings.push(`railing.accent: "${r.accent}" is not a #rrggbb colour; dropped`); }
     }
     { // lighting: a mood, and a few trims kept within the range where every card still reads
       const l = Object.assign({}, T.lighting, typeof cfg.lighting === 'string' ? {preset: cfg.lighting} : cfg.lighting || {});
@@ -368,7 +394,6 @@
       out.lighting = {preset: l.preset};
       if (l.k != null) { const k = clamp(num(l.k, 1), 0.85, 1.15); if (k !== l.k) warnings.push(`lighting.k: kept to ${k} (0.85-1.15, so the cards stay easy to see)`); out.lighting.k = k; }
       if (l.tint != null) { if (isHex(l.tint)) out.lighting.tint = l.tint.toLowerCase(); else warnings.push('lighting.tint: not a #rrggbb colour; dropped'); }
-      if (l.accent != null) { if (isHex(l.accent)) out.lighting.accent = l.accent.toLowerCase(); else warnings.push('lighting.accent: not a #rrggbb colour; dropped'); }
     }
     { // sounds: what the arena plays (cosmetic: the match's own music is still the DJ's)
       const a = Object.assign({}, T.audio, cfg.audio || {});
@@ -468,13 +493,19 @@
     const light = clone(L); light.id = c.lighting.preset;
     light.key.k = clamp(L.key.k * k, 1.4, 3.2); light.hemi.k = clamp(L.hemi.k * k, 0.45, 1.2);   // never too dark to read the cards
     if (c.lighting.tint) light.tint = c.lighting.tint;
-    light.accent = c.lighting.accent || L.accent || c.railing.accent || rail.accent;
-    if (c.railing.accent) rail.accent = c.railing.accent;
+    const Lt = Object.assign({id: c.lights}, clone(LIGHTS[c.lights])), h = Lt.house;
+    light.glow = Math.max(light.glow, Lt.glow); light.pools = Math.max(light.pools, Lt.pools);
+    if (h) {                           // the room's own light turned down for them (never past where the cards read)
+      const to = (col, t) => (t ? mixHex(col, t[0], t[1]) : col);
+      light.key.k = Math.max(1.4, light.key.k * h.key); light.hemi.k = Math.max(0.45, light.hemi.k * h.hemi); light.env *= h.env;
+      light.hemi.sky = to(light.hemi.sky, h.sky); light.key.col = to(light.key.col, h.keyCol); light.void = to(light.void, h.void); light.room = h.room == null ? 1 : h.room;
+      if (h.sun === false) light.sun = null;
+    }
     const slotted = p => p.slot ? Object.assign({at: SLOTS[p.slot].at.slice(), from: SLOTS[p.slot].from, yaw: SLOTS[p.slot].face}, p) : p;
     return {
       id: c.id, name: c.name, theme: c.theme, key: JSON.stringify(c),
       floor: Object.assign({id: c.floor}, FLOORS[c.floor]), markings: Object.assign({id: c.markings}, MARKINGS[c.markings]),
-      deck: Object.assign({id: c.deck}, DECKS[c.deck]), curb: Object.assign({id: c.curb}, CURBS[c.curb]), railing: rail,
+      deck: Object.assign({id: c.deck}, DECKS[c.deck]), curb: Object.assign({id: c.curb}, CURBS[c.curb]), railing: rail, lights: Lt,
       walls: Object.assign({id: c.walls}, WALLS[c.walls]), lighting: light, audio: c.audio, platform: Object.assign({id: c.platform}, PLATFORMS[c.platform]),
       top: {dj: Object.assign({id: c.top.dj}, BOOTHS[c.top.dj]), speakers: Object.assign({id: c.top.speakers}, BOOTHS[c.top.speakers])},
       props: c.props.filter(p => A[p.asset]).map(slotted).map(p => Object.assign({meta: A[p.asset]}, p)),
@@ -535,7 +566,8 @@
   const read = (k, d) => { try { const s = store(); const v = s && s.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } };
   const write = (k, v) => { try { const s = store(); if (s) { v == null ? s.removeItem(k) : s.setItem(k, JSON.stringify(v)); } return true; } catch (e) { return false; } };
   const preset = name => Object.assign({format: FORMAT, v: VERSION, id: slug(name), name: THEMES[name].name, theme: name});
-  function home() { const h = read(KEYS.home, null), v = h && validate(h); return v && v.config ? v.config : validate(preset('lab')).config; }
+  // (a lab saved before the walls' lights were a part of their own, 2026-12-15, had an edge picked for it too: the wall's own now)
+  function home() { const h = read(KEYS.home, null); if (h && typeof h === 'object' && h.lights == null) delete h.curb; const v = h && validate(h); return v && v.config ? v.config : validate(preset('lab')).config; }
   function setHome(cfg) { const v = validate(cfg); if (v.config) write(KEYS.home, v.config); return v; }
   function library() { const L = read(KEYS.lib, []); return Array.isArray(L) ? L.filter(c => c && c.id) : []; }
   function save(cfg) { const v = validate(cfg); if (!v.config) return v; const L = library().filter(c => c.id !== v.config.id); L.unshift(v.config); write(KEYS.lib, L.slice(0, 40)); return v; }
@@ -572,7 +604,7 @@
   function wire(cfg, o = {}) {
     const c = validate(cfg, o).config; if (!c) return null;
     const T = validate(preset(c.theme), o).config, w = {id: c.id, name: c.name, theme: c.theme}, same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-    for (const k of ['floor', 'markings', 'deck', 'curb', 'walls', 'railing', 'lighting', 'platform', 'top', 'audio']) if (!same(c[k], T[k])) w[k] = c[k];
+    for (const k of ['floor', 'markings', 'deck', 'curb', 'walls', 'railing', 'lights', 'lighting', 'platform', 'top', 'audio']) if (!same(c[k], T[k])) w[k] = c[k];
     const bare = p => { const q = Object.assign({}, p); delete q.id; return q; };
     const lean = d => {               // a decal without what validate would put back anyway
       const q = bare(d);

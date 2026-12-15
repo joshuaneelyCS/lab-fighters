@@ -218,11 +218,13 @@ async function shaken(page, E, room) {
   check('...its playfield floor drawn once into the floor\'s picture (no per-frame upload)', Array.isArray(r.k.floor) && r.k.floor[0] > 400, r.k.floor);
   // what a frame costs: the lamps' pools and the room's own shadows are drawn once, not every frame
   const cost = await E(() => {
-    const d = LFArena3D.room.dbg, ROOM = d.ROOM, pool = ROOM.live.getObjectByName('pools'), field = ROOM.bake.getObjectByName('pools:field');
+    const d = LFArena3D.room.dbg, ROOM = d.ROOM, pool = ROOM.live.getObjectByName('pools'), fm = ROOM.bake.getObjectByName('floor').material, sh = { uniforms: {}, vertexShader: 'void main() {', fragmentShader: 'void main() { #include <tonemapping_fragment>' };
+    fm.onBeforeCompile(sh);   // (the floor's own material looks the same picture up)
+    const field = !!(sh.uniforms.uLfPool && pool && sh.uniforms.uLfPool.value === pool.material.uniforms.uL.value);
     const u = pool && pool.material.uniforms, p = pool && pool.geometry.attributes.position.array, H = ROOM.H;
     let covers = false;   // does the live frame of pools reach over the playfield anywhere (its rectangles' corners, board x/y)?
     if (p) for (let k = 0; k < p.length; k += 12) { const xs = [p[k], p[k + 3]], ys = [p[k + 2], p[k + 8]]; if (Math.min(...xs) < 399 && Math.max(...xs) > 1 && Math.min(...ys) < H - 1 && Math.max(...ys) > 1) covers = true; }
-    return { pool: !!pool, field: !!field, looked: !!(u && u.uL && u.uL.value && !u.uP), covers, shadows: LFArena3D.room.info().shadows };
+    return { pool: !!pool, field, looked: !!(u && u.uL && u.uL.value && !u.uP), covers, shadows: LFArena3D.room.info().shadows };
   });
   check('...the lamps\' pools worked out once into a picture: on the playfield in the floor\'s picture, round it a frame that leaves the playfield out', cost.pool && cost.field && cost.looked && !cost.covers, cost);
   check('...the room\'s parts cast their shadows once into a map of their own, none into the light\'s shadow map each frame', cost.shadows.baked >= 10 && cost.shadows.live === 0 && cost.shadows.map, cost.shadows);

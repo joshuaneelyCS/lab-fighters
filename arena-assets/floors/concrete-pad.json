@@ -6,6 +6,7 @@
   "desc": "Poured concrete.",
   "rarity": "common",
   "file": "concrete-pad.webp",
+  "gloss": 0.9,
   "stats": {
     "textures": [
       [

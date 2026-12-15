@@ -63,7 +63,7 @@ function main() {
   fs.writeFileSync(OUT, body);
   console.log(`-> js/arena-assets.js (${(body.length / 1024).toFixed(0)} KB)`);
   const made = '// Made by tools/arena-kit/pack.mjs from arena-assets/floors/: do not edit (import with tools/arena-kit/import.mjs, then pack again).\n';
-  const list = fl.map(f => ({ id: f.meta.id, name: f.meta.name, desc: f.meta.desc, rarity: f.meta.rarity, rough: f.meta.rough, metal: f.meta.metal, col: f.meta.col, v: f.v, thumb: f.meta.thumb }));
+  const list = fl.map(f => ({ id: f.meta.id, name: f.meta.name, desc: f.meta.desc, rarity: f.meta.rarity, rough: f.meta.rough, metal: f.meta.metal, gloss: f.meta.gloss, col: f.meta.col, v: f.v, thumb: f.meta.thumb }));
   const fbody = made + `LFArenaKit.addFloors([${list.map(m => '\n  ' + JSON.stringify(m)).join(',')}${list.length ? '\n' : ''}]);\n`;
   fs.writeFileSync(FLOORS, fbody);
   fs.rmSync(PICS, { recursive: true, force: true });

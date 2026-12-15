@@ -1,8 +1,8 @@
 // The player's own laboratory: the lab they fight in at home (the modular arena's home config, js/arena-kit.js) and the draft the
 // customizing screen (js/ui/customize.js) changes. Nothing here draws.
 //
-// A player changes only what a match shows: the floor and its lines, the railing and the edge round it, the DJ booth and the
-// speakers at the top, the light, and the setting (where the arena is: the room round it, its light and the platforms, put on
+// A player changes only what a match shows: the floor and its lines, the walls round it and the lights on them, the DJ booth and the
+// speakers at the top, the room's light, and the setting (where the arena is: the room round it, its light and the platforms, put on
 // together). The rest of the config (its theme's props, decals and signs) is kept as it is. A change is made to a draft (a
 // session): it can be undone and redone, and nothing reaches the lab you fight in until it is saved (commit).
 //
@@ -21,13 +21,11 @@
 
   // ---------------------------------------------------------------- a config's parts, as items
   // (the setting first: putting one on sets the light and the platforms too, which the parts after it may change again)
-  const PARTS = ['setting', 'floor', 'markings', 'railing', 'curb', 'dj', 'speakers', 'lighting', 'accent'];
-  const LAMPCOL = () => Object.fromEntries(C().LAMPS.filter(l => l.col).map(l => [l.col, l.ref]));
+  const PARTS = ['setting', 'floor', 'markings', 'railing', 'lights', 'dj', 'speakers', 'lighting'];
   function partRef(cfg, part) {        // the catalogue id a config has for a part (null: none of the catalogue's)
     switch (part) {
       case 'railing': return cfg.railing && cfg.railing.style;
       case 'lighting': return cfg.lighting && cfg.lighting.preset;
-      case 'accent': { const a = cfg.lighting && cfg.lighting.accent; return a ? LAMPCOL()[a.toLowerCase()] || null : 'auto'; }
       case 'dj': case 'speakers': return cfg.top && cfg.top[part];
       case 'setting': { const S = K().CATALOG.settings; return Object.keys(S).find(id => S[id].deck === cfg.deck && S[id].walls === cfg.walls) || null; }
       default: return cfg[part];
@@ -37,9 +35,8 @@
     switch (part) {
       case 'railing': cfg.railing = Object.assign({}, cfg.railing, {style: ref}); break;
       case 'lighting': cfg.lighting = Object.assign({}, cfg.lighting, {preset: ref}); break;
-      case 'accent': { const L = C().LAMPS.find(l => l.ref === ref); cfg.lighting = Object.assign({}, cfg.lighting); if (L && L.col) cfg.lighting.accent = L.col; else delete cfg.lighting.accent; break; }
       case 'dj': case 'speakers': cfg.top = Object.assign({}, cfg.top, {[part]: ref}); break;
-      case 'setting': {                // the room round the arena, its light (in the mood's own colours) and the platforms
+      case 'setting': {                // the room round the arena, its light and the platforms (the walls' lights stay as they are)
         const S = K().CATALOG.settings[ref]; if (!S) break;
         cfg.deck = S.deck; cfg.walls = S.walls; cfg.platform = S.platform; cfg.lighting = {preset: S.lighting};
         break;
@@ -59,9 +56,8 @@
     for (const part of PARTS) {
       const ref = partRef(c, part);
       if (part === 'setting' && ref === null) continue;
-      if (part === 'accent' && ref === null) { delete c.lighting.accent; continue; }   // (a colour no lamp item has)
       const it = CO.byPart(part, ref);
-      if (!it || !CO.owned(it.id)) setPart(c, part, part === 'accent' ? 'auto' : part === 'setting' ? 'underground' : partRef(S, part));
+      if (!it || !CO.owned(it.id)) setPart(c, part, part === 'setting' ? 'underground' : partRef(S, part));
     }
     return c;
   }
