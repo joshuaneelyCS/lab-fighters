@@ -174,8 +174,8 @@ if (want(2)) {
     o.setOn = { st: c2.st, left: c2.hp, star: LF.stars('p').length };
     G = go(13);                    // their crawler into your waiting bomb: it goes off
     LF.cast('p', 'ball', 220, H * 0.75); LF.crawl('b', 220, H * 0.45); const c3 = G.crawlers[0];
-    TT.until(() => c3.st === 'gone', 12);
-    o.bomb = { gone: c3.st === 'gone', balls: G.shots.length, boom: G.log.some(e => e.type === 'boom' && e.on === 'crawler') };
+    TT.until(() => !G.shots.length, 12);
+    o.bomb = { st: c3.st, lost: c3.max - c3.hp, balls: G.shots.length, boom: G.log.some(e => e.type === 'boom' && e.on === 'crawler') };
     G = go(14);                    // their water bear walks into your waiting star: both go
     LF.cast('p', 'spear', 200, H * 0.75); LF.bear('b', 200, H * 0.35); LF.send('b', 0, 1); const b = G.bears[0];
     TT.until(() => b.st === 'gone' || !G.bears.includes(b), 12);
@@ -197,7 +197,7 @@ if (want(2)) {
   check('their crawler walking into your waiting star takes half its damage and walks on; the star is gone', r.walkIn.st === 'crawl' && r.walkIn.left === r.walkIn.max - 25 && r.walkIn.star === 0 && r.walkIn.by, r.walkIn);
   check('...a weak one dies on it; the star waits on, worn by the health it had, and you take no bite', r.weak.gone && r.weak.star === 1 && r.weak.starHp === 30 && r.weak.hp === 250, r.weak);
   check('a star set down on their crawler hurts it at once, without being thrown', r.setOn.st === 'crawl' && r.setOn.left === 25 && r.setOn.star === 0, r.setOn);
-  check('their crawler walking into your waiting bomb sets it off, and both are gone', r.bomb.gone && r.bomb.balls === 0 && r.bomb.boom, r.bomb);
+  check('their crawler walking into your waiting bomb sets it off, takes half its damage, and walks on', r.bomb.st === 'crawl' && r.bomb.lost === 10 && r.bomb.balls === 0 && r.bomb.boom, r.bomb);
   check('their water bear walking into your waiting star: the two take each other out', r.bear.gone && r.bear.stars === 0 && r.bear.how === 0, r.bear);
   check('a waiting crawler and their thrown star, the same level, take each other out', r.cut.gone && r.cut.hp === 250, r.cut);
   check('...a crawler a level up stands it, hurt, and the star shatters', r.up.st === 'idle' && r.up.left === r.up.max - 50 && r.up.left > 0 && r.up.hp === 250, r.up);
@@ -265,6 +265,10 @@ if (want(4)) {
     const seen = await guest.page.waitForFunction(() => { const c = LF.G.crawlers.find(o => o.own === 'b'); return c && c.hitT != null && c.hp < 60 && { hp: c.hp, st: c.st, text: LF.G.texts.map(x => x.s) }; }, null, { timeout: 4000, polling: 30 }).then(h => h.jsonValue(), () => null);
     const h4 = await E(host.page, () => ({ hp: C0.hp, max: C0.max, st: C0.st }));
     check('a star shatters on a stronger crawler: both phones show it hurt and walking on', h4.hp === h4.max - 50 && h4.st === 'crawl' && seen && seen.hp === 50 && seen.st === 'crawl' && seen.text.includes('\u221250'), { h4, seen });
+    await E(host.page, () => { Object.assign(C0, { x: 200, y: LF.H * 0.58, ux: 0, uy: -1 }); LF.G.b.slots = LF.G.b.slots.map(() => null); LF.ball('b', 200, LF.H * 0.42, 0, 1); });   // and the guest's bomb
+    const seenB = await guest.page.waitForFunction(() => { const c = LF.G.crawlers.find(o => o.own === 'b'); const text = LF.G.texts.map(x => x.s); return c && c.hp < 50 && text.includes('\u221220') && { hp: c.hp, st: c.st, booms: LF.G.fx.filter(q => q.kind === 'boom').length, text }; }, null, { timeout: 4000, polling: 30 }).then(h => h.jsonValue()).catch(() => null);
+    const h5 = await E(host.page, () => ({ hp: C0.hp, st: C0.st, on: LF.G.log.filter(e => e.type === 'boom').map(e => e.on).join() }));
+    check('a bomb goes off on a crawler for its damage: both phones show the blast, and it hurt and walking on', h5.hp === 30 && h5.st === 'crawl' && h5.on === 'crawler' && seenB && seenB.hp === 30 && seenB.st === 'crawl', { h5, seenB });
   }
   check('no errors on the host', host.errors.length === 0, host.errors.join(' | '));
   check('no errors on the guest', guest.errors.length === 0, guest.errors.join(' | '));

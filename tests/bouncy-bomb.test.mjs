@@ -133,7 +133,11 @@ if (want(1)) {
   await fresh(t);
   const cr = await E(t.page, () => { LF.crawl('b', 200, LF.H * 0.3); LF.step(0.3); return LF.G.crawlers.length; });
   r = await throwBomb(t, 200, 0.8, 0, -1);
-  check('it explodes on a crawler, which goes with it', cr === 1 && r.ev.join() === 'boom:crawler' && await E(t.page, () => LF.G.crawlers.every(c => c.st === 'gone')), r);
+  const c1 = await E(t.page, () => { const c = LF.G.crawlers[0]; return c && { st: c.st, hp: c.hp, max: c.max }; });
+  check('it explodes on a crawler, which takes its damage and walks on', cr === 1 && r.ev.join() === 'boom:crawler' && c1 && c1.st === 'crawl' && c1.hp === c1.max - r.dmg && r.gone, { r, c1 });
+  await E(t.page, () => { LF.G.crawlers[0].hp = 15; LF.G.crawlers[0].y = LF.H * 0.3; LF.G.p.slots = LF.G.p.slots.map(() => null); });
+  r = await throwBomb(t, 200, 0.8, 0, -1);
+  check('...one with less health than that breaks, and bursts', r.ev.join() === 'boom:crawler' && await E(t.page, () => LF.G.crawlers.every(c => c.st === 'gone') && LF.G.log.some(e => e.type === 'pop')), r);
   check('no page errors (rules)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }

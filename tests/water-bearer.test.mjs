@@ -309,9 +309,9 @@ if (want(4)) {
   const bomb = await E(t.page, () => {
     const G = LF.G; LF.crawl('b', 200, LF.H * 0.32); const c = G.crawlers[0];
     LF.ball('p', 200, LF.H * 0.8); LF.step(4);
-    return { crawler: c.st, balls: G.shots.filter(d => d.el === 'ball').length, hp: G.b.hp };
+    return { crawler: c.st, left: c.hp, balls: G.shots.filter(d => d.el === 'ball').length, hp: G.b.hp };
   });
-  check('a Bouncy Bomb is still spent on a crawler', bomb.crawler === 'gone' && bomb.balls === 0 && bomb.hp === 250, bomb);
+  check('a Bouncy Bomb is still spent on a crawler', bomb.crawler === 'crawl' && bomb.balls === 0 && bomb.hp === 250, bomb);
   await fresh(t);
   const bombBear = await E(t.page, () => {
     const G = LF.G; LF.bear('b', 200, LF.H * 0.3); LF.ball('p', 200, LF.H * 0.8); LF.step(4);
