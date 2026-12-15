@@ -75,7 +75,7 @@ add({id: 'volcano', name: 'Volcano Lab', short: 'Volcano',
   - `ink`: outlines and halftone. `glow`: the light behind the robot.
   - `rim`: the robot's rim light, `[r, g, b]` from 0 to 1.
 - **`art`:** optional.
-  - `src`: a file under `media/` (the app bundle copies `media/`), a `data:` URL, or `builtin:lab` (the home painting with its robot removed).
+  - `src`: a file under `media/` (the app bundle copies `media/`), a `data:` URL, or `builtin:lab` (the painting of the lab with its tubes, benches and robot arm).
   - `crop`: the part of the picture to use, `[x0, y0, x1, y1]` as fractions. `flip`: mirror it.
   - `color`: 0 keeps the art's own colours; 1 recolours it fully to `tone`. `light`: the contrast pass.
   - Missing art falls back to the painted layers alone.
