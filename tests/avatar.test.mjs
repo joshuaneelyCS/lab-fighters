@@ -95,6 +95,7 @@ async function done(page) {
 }
 // the robots' boxes on each screen (fractions of the screen), clear of the names
 const VS_BOX = { top: [0.6, 0.12, 0.92, 0.42], bot: [0.1, 0.62, 0.45, 0.92] };
+const CELES = ['flex', 'wiggle', 'dance', 'gangnam', 'fistpump', 'leap', 'cheerup', 'wave', 'crossed'];   // LF_CONFIG.celebrations, in order
 const RES_BOX = { top: [0.45, 0.12, 0.85, 0.42], bot: [0.1, 0.66, 0.48, 0.85] };
 
 // ---- 1. the robot itself: its skeleton and every move ----
@@ -156,7 +157,9 @@ const RES_BOX = { top: [0.45, 0.12, 0.85, 0.42], bot: [0.1, 0.66, 0.48, 0.85] };
   check('the standard skeleton (js/rig.js): pelvis, spine, chest, neck, head; collar bones, shoulders, arms, cuffs and gloves with fingers; hips, legs, feet and toes',
     m.bones.length === 37 && ['pelvis', 'spine', 'chest', 'neck', 'head', ...['clav', 'shoulder', 'upper', 'fore', 'cuff', 'hand', 'fing', 'ftip', 'index', 'itip', 'thumb', 'hip', 'thigh', 'shin', 'foot', 'toe'].flatMap(b => [b + 'L', b + 'R'])].every(b => m.bones.includes(b)), m.bones.join());
   check('the fingers move: opened out to clap, a finger straight out to point on the versus screen, tight fists in a guard (the model\'s own hands are half closed)', m.glove.clap > 70 && m.glove.point > 130 && m.glove.fists < 60, m.glove);
-  check('four celebrations to choose from: Flex, Wiggle, Dance, Gangnam', m.cele.join() === 'flex,wiggle,dance,gangnam', m.cele.join());
+  check('nine celebrations to choose from', m.cele.join() === CELES.join(), m.cele.join());
+  const cel = await page.evaluate(() => LFAvatar.CELEBRATIONS.map(c => { const d = LFAnim.get(c.id), v = LFPresent.VICTORIES[c.id]; return { id: c.id, loop: !!d.loop, tag: d.tags.includes('celebrate'), freeze: v ? v.freeze : -1, len: d.len }; }));
+  check('...each one a clip that goes on for as long as the results stay up, with its own shot and a moment of it to freeze on', cel.every(c => c.loop && c.tag && c.freeze > 0.5 && c.freeze < c.len), cel);
   check('the moves: the celebrations, the versus intro moves and the applause', ['flex', 'wiggle', 'dance', 'gangnam', 'clap', 'fists', 'point', 'idle'].every(k => m.moves[k]), Object.keys(m.moves).join());
   check('every move is finite all the way through', Object.values(m.moves).every(v => v.finite));
   check('its middle on the model\'s, every joint is within a step of where the model was made with it', m.restOff < 3.2, m.restOff.toFixed(3));
@@ -175,7 +178,7 @@ const RES_BOX = { top: [0.45, 0.12, 0.85, 0.42], bot: [0.1, 0.66, 0.48, 0.85] };
   check('...it steps sideways, and stays near its spot', m.moves.gangnam.sway > 3 && m.moves.gangnam.sway < 12, gm.sway);
   check('...no pops anywhere, the loop included (no hand or foot jumps in one 1/60 s step), and its feet stay planted', gn.jump < 1 && gn.skate < 1, gn);
   const opps = await page.evaluate(() => Array.from({ length: 30 }, () => LFMatchmaking.makeOpponent(LFProgress.findRequest()).cele));
-  check('AI opponents come with a celebration of their own', opps.every(c => ['flex', 'wiggle', 'dance', 'gangnam'].includes(c)) && new Set(opps).size > 1, [...new Set(opps)].join());
+  check('AI opponents come with a celebration of their own', opps.every(c => CELES.includes(c)) && new Set(opps).size > 1, [...new Set(opps)].join());
   check('no page errors (the robot)', errors.length === 0, errors.join(' | '));
   await context.close();
 }
@@ -246,6 +249,12 @@ const RES_BOX = { top: [0.45, 0.12, 0.85, 0.42], bot: [0.1, 0.66, 0.48, 0.85] };
   check('a Gangnam winner dances on top, never still', gmv > 1.5 && gw[0] > 0.04, { moving: gmv, white: gw });
   await shot(page, 'av7-results-gangnam');
   check('Done goes home (Gangnam)', await done(page));
+  await results(page, { result: 'win', cele: 'leap' });
+  await page.waitForSelector('#res'); await sleep(2500);
+  const lmv = []; for (let i = 0; i < 3; i++) lmv.push(await change(page, RES_BOX.top, 500));
+  check('a Jump winner goes on jumping on top', Math.max(...lmv) > 1.5, lmv);
+  await shot(page, 'av8-results-leap');
+  check('Done goes home (Jump)', await done(page));
   check('no page errors (in motion)', errors.length === 0, errors.join(' | '));
   await context.close();
 }
@@ -257,14 +266,16 @@ const RES_BOX = { top: [0.45, 0.12, 0.85, 0.42], bot: [0.1, 0.66, 0.48, 0.85] };
   await page.evaluate(() => LFUI.profile.open());
   await page.waitForSelector('.pf-cele'); await page.evaluate(() => document.querySelector('.pf-cele').scrollIntoView({ block: 'center' })); await sleep(900);
   const pk = await page.evaluate(() => ({ btns: [...document.querySelectorAll('.pf-cele [data-cele]')].map(b => b.textContent.trim() + ':' + b.getAttribute('aria-checked')), role: document.querySelector('.pf-cele .pf-cl').getAttribute('role'), box: (r => [r.left / innerWidth, r.top / innerHeight, r.right / innerWidth, r.bottom / innerHeight])(document.querySelector('.pf-cele .pf-av').getBoundingClientRect()) }));
-  check('the profile lists Flex, Wiggle, Dance and Gangnam, Flex chosen', pk.btns.join() === 'Flex:true,Wiggle:false,Dance:false,Gangnam:false' && pk.role === 'radiogroup', pk.btns.join());
+  check('the profile lists all nine, Flex chosen', pk.btns.join() === 'Flex:true,Wiggle:false,Dance:false,Gangnam:false,Fist pump:false,Jump:false,Hooray:false,Wave:false,Crossed:false' && pk.role === 'radiogroup', pk.btns.join());
+  const fit = await page.evaluate(() => [...document.querySelectorAll('.pf-cele [data-cele]')].map(b => { const s = b.querySelector('span'), r = document.createRange(); r.selectNodeContents(s); return { id: b.dataset.cele, icon: !!b.querySelector('svg'), lines: r.getClientRects().length, over: Math.round(r.getBoundingClientRect().width - b.clientWidth) }; }));
+  check('...each with an icon and its name on one line inside its button', fit.every(f => f.icon && f.lines === 1 && f.over <= 0), fit);
   const b = pk.box, mid = [b[0] + (b[2] - b[0]) * 0.3, b[1] + (b[3] - b[1]) * 0.15, b[0] + (b[2] - b[0]) * 0.7, b[1] + (b[3] - b[1]) * 0.9];
   const pw = await white(page, [mid]);
   check('...with your robot doing it', pw[0] > 0.05, pw);
   await shot(page, 'av5-profile');
   await page.click('.pf-cele [data-cele="wiggle"]');
   const after = await page.evaluate(() => ({ cele: LFProgress.pro.cele, checked: [...document.querySelectorAll('.pf-cele [data-cele]')].map(b => b.getAttribute('aria-checked')).join() }));
-  check('tapping Wiggle chooses it', after.cele === 'wiggle' && after.checked === 'false,true,false,false', after);
+  check('tapping Wiggle chooses it', after.cele === 'wiggle' && after.checked === CELES.map(c => c === 'wiggle').join(), after);
   await page.reload(); await page.waitForFunction(() => window.LF && window.LFProgress);
   check('...and it is saved', await page.evaluate(() => LFProgress.pro.cele) === 'wiggle');
   await page.evaluate(() => { LFProgress.pro.cele = 'moonwalk'; LFProgress.save(); });

@@ -4,7 +4,7 @@
 // Angles in the specs are degrees, places [out, forward, up] in model units (the robot is 50 tall), times seconds.
 //   standing   idle, ready (on its platform in a match), crossed, walk
 //   versus     fists, point, beckon (js/present.js)
-//   winning    flex, wiggle, dance (and gangnam: js/dances.js), fistpump, jump, cheerup, wave
+//   winning    flex, wiggle, dance (and gangnam: js/dances.js), fistpump, leap (jump, as a celebration), cheerup, wave
 //   losing     clap (the other one's applause), kneel, slump, shrug; hit and down in a match
 //   LFMoves    act(base, kind, t, o): a card's casting gesture over a pose; dj(since, e), cheer(since, e, i): the club's
 (G => {
@@ -112,11 +112,16 @@
   // Jump. Down on its heels with the arms swept back, then off: arms thrown up, legs tucked, and a landing that goes through the
   // knees, the arms and the head one after another
   const LAUNCH = {hips: {drop: 0}, torso: {bend: -8, puff: 0.4}, head: {nod: -12}, both: {at: [13.6, 2.4, 33.6], elbow: [1, -0.1, -0.6], turn: 10, hand: 'open'}, feet: {at: [1.0, 0], turn: 6}, visor: 0.5};
-  clip('jump', {name: 'Jump', tags: ['move', 'celebrate'], len: 2.1, base: 'stand', follow: {head: 0.07, wrists: 0.08},
-    keys: [[0, {}], [0.36, {hips: {drop: 4.2, bend: 20}, torso: {bend: 20}, head: {nod: -10}, both: {at: [11.6, -5.6, 19.2], elbow: [0.5, -1, 0.1], hand: 'flat'}, feet: {at: [1.0, 0], turn: 6}}, 'io'], [0.54, LAUNCH, 'in'], [0.86, plusP(LAUNCH, {hips: {bend: 8}, torso: {bend: 6}, head: {nod: 2}, both: {at: [16.2, 2.6, 28.5], elbow: [0.7, -0.2, -1], turn: 10, hand: 'spread'}}), 'io'],
-      [1.06, {hips: {drop: 0.6, bend: 4}, torso: {bend: 4}, both: {at: [15.4, 4.0, 25.5], elbow: [0.7, -0.2, -1], hand: 'open'}, feet: {at: [1.0, 0], turn: 6}}, 'io'], [1.2, {hips: {drop: 2.6, bend: 14}, torso: {bend: 14}, head: {nod: 8}, both: {at: [12.4, 4.6, 18.6], elbow: [0.6, -1, 0.2], hand: 'open'}, feet: {at: [1.0, 0], turn: 6}}, 'out'],
-      [1.6, {hips: {drop: 0.1}, torso: {bend: -4, puff: 0.4}, head: {nod: -5}, both: {at: [11.6, 0.8, 16.4], hand: 'loose'}, feet: {at: [1.0, 0], turn: 6}}, 'io'], [2.1, {feet: {at: [1.0, 0], turn: 6}}, 'io']],
-    jumps: [[0.5, 0.58, 10, {crouch: 0, land: 2.2, tuck: 0.45}]], events: [[0.5, 'sound', 'jump'], [1.08, 'sound', 'land'], [1.08, 'particles', 'dust'], [1.08, 'camera', 'shake', {k: 4}]]});
+  const CROUCH = {hips: {drop: 4.2, bend: 20}, torso: {bend: 20}, head: {nod: -10}, both: {at: [11.6, -5.6, 19.2], elbow: [0.5, -1, 0.1], hand: 'flat'}, feet: {at: [1.0, 0], turn: 6}};
+  const OFF = [[0.36, CROUCH, 'io'], [0.54, LAUNCH, 'in'], [0.86, plusP(LAUNCH, {hips: {bend: 8}, torso: {bend: 6}, head: {nod: 2}, both: {at: [16.2, 2.6, 28.5], elbow: [0.7, -0.2, -1], turn: 10, hand: 'spread'}}), 'io'],
+    [1.06, {hips: {drop: 0.6, bend: 4}, torso: {bend: 4}, both: {at: [15.4, 4.0, 25.5], elbow: [0.7, -0.2, -1], hand: 'open'}, feet: {at: [1.0, 0], turn: 6}}, 'io'], [1.2, {hips: {drop: 2.6, bend: 14}, torso: {bend: 14}, head: {nod: 8}, both: {at: [12.4, 4.6, 18.6], elbow: [0.6, -1, 0.2], hand: 'open'}, feet: {at: [1.0, 0], turn: 6}}, 'out']];
+  const AIR = {jumps: [[0.5, 0.58, 10, {crouch: 0, land: 2.2, tuck: 0.45}]], events: [[0.5, 'sound', 'jump'], [1.08, 'sound', 'land'], [1.08, 'particles', 'dust'], [1.08, 'camera', 'shake', {k: 4}]]};
+  clip('jump', Object.assign({name: 'Jump', tags: ['move'], len: 2.1, base: 'stand', follow: {head: 0.07, wrists: 0.08},
+    keys: [[0, {}], ...OFF, [1.6, {hips: {drop: 0.1}, torso: {bend: -4, puff: 0.4}, head: {nod: -5}, both: {at: [11.6, 0.8, 16.4], hand: 'loose'}, feet: {at: [1.0, 0], turn: 6}}, 'io'], [2.1, {feet: {at: [1.0, 0], turn: 6}}, 'io']]}, AIR));
+  // ...as a celebration: it comes up out of the landing with its fists on its hips, chest out, looks round at everyone, and goes again
+  const PROUD = (s, o) => plusP({hips: {drop: 0.5, shift: 0.9 * s, lean: 5 * s}, torso: {bend: -9, lean: -5 * s, turn: 5 * s, puff: 0.7}, head: {nod: -8, turn: 20 * s, tilt: 5 * s}, both: 'hip', feet: {at: [1.0, 0], turn: 6}, visor: 0.45}, o || {});
+  clip('leap', Object.assign({name: 'Jump', tags: ['celebrate'], loop: {from: 0.36}, len: 3.9, base: 'stand', layers: [['breathe', {k: 0.6}]], follow: {head: 0.08, wrists: 0.08},
+    keys: [[0, {}], ...OFF, [1.62, PROUD(0), 'back'], [2.0, PROUD(1), 'io'], [2.6, PROUD(1)], [2.95, PROUD(-1), 'io'], [3.5, PROUD(-1)], [3.9, CROUCH, 'io']]}, AIR));
 
   // Both arms up and jumping for joy: three bounces, punching the sky with both fists, the last with a full turn, then the V held
   const VEE = {hips: {drop: 0.7, bend: -2}, torso: {bend: -9, puff: 0.7}, head: {nod: -10}, both: 'vee', feet: {at: [2.2, 0], turn: 10}, visor: 0.55}, GATHER = {hips: {drop: 1.8, bend: 8}, torso: {bend: 12}, head: {nod: 4}, both: {at: [7.2, 6.0, 22.4], elbow: [1, -0.4, -0.6], hand: 'fist'}, feet: {at: [2.2, 0], turn: 10}, visor: 0.3};

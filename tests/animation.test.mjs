@@ -66,7 +66,7 @@ const PARTS = S => ({ head: R.place(S, 'head', R.HEAD.c), hips: S.x[0], handL: S
 {
   const said = [], p = A.player(); p.on('sound', e => said.push(e.id)).on('*', () => {}); p.play('t-keys'); for (let i = 0; i < 60; i++) p.update(1 / 60);
   check('a player tells its listeners of each event as it passes', said.join() === 'thud');
-  const ids = ['idle', 'ready', 'crossed', 'walk', 'fists', 'point', 'flex', 'fistpump', 'jump', 'cheerup', 'wave', 'wiggle', 'dance', 'gangnam', 'clap', 'slump', 'shrug', 'hit'], bad = []; let n = 0, fastest = 0, deep = 0, where = '';
+  const ids = ['idle', 'ready', 'crossed', 'walk', 'fists', 'point', 'flex', 'fistpump', 'jump', 'leap', 'cheerup', 'wave', 'wiggle', 'dance', 'gangnam', 'clap', 'slump', 'shrug', 'hit'], bad = []; let n = 0, fastest = 0, deep = 0, where = '';
   ids.forEach((a, i) => ids.forEach((b, j) => {
     if (a === b) return; n++; const q = A.player(), at = 0.7 + ((i * 7 + j * 13) % 10) / 10 * Math.max(0.3, A.len(a) - 1); q.play(a, { at }); q.update(1 / 60); q.play(b); let was = null; const V = [];
     for (let k = 0; k < 26; k++) { const S = R.solve(q.update(1 / 60)), x = PARTS(S); for (const s of ['L', 'R']) { const c = R.place(S, 'head', R.HEAD.c), by = R.HEAD.r + 1.6 - len(sub(S.hand[s].at, c)); if (by > deep) { deep = by; where = a + ' > ' + b; } } if (was) { const v = {}; for (const m in x) { v[m] = len(sub(x[m], was[m])); if (v[m] > fastest) fastest = v[m]; } V.push(v); } was = x; }
@@ -78,7 +78,7 @@ const PARTS = S => ({ head: R.place(S, 'head', R.HEAD.c), hips: S.x[0], handL: S
 
 // ---------- 5. the library ----------
 {
-  const want = { idle: 'stand', walk: 'move', jump: 'move', flex: 'celebrate', dance: 'celebrate', wiggle: 'celebrate', gangnam: 'celebrate', fistpump: 'celebrate', cheerup: 'celebrate', wave: 'celebrate', crossed: 'stand', point: 'versus', kneel: 'lose', slump: 'lose', shrug: 'lose', clap: 'lose', hit: 'match', down: 'match' };
+  const want = { idle: 'stand', walk: 'move', jump: 'move', flex: 'celebrate', dance: 'celebrate', wiggle: 'celebrate', gangnam: 'celebrate', fistpump: 'celebrate', leap: 'celebrate', cheerup: 'celebrate', wave: 'celebrate', crossed: 'stand', point: 'versus', kneel: 'lose', slump: 'lose', shrug: 'lose', clap: 'lose', hit: 'match', down: 'match' };
   check('the moves asked for are all there: idle, walk, jump, flex, dances, fist pump, defeat, crossed arms, pointing, celebrations', Object.entries(want).every(([id, tag]) => A.has(id) && A.get(id).tags.includes(tag)));
   // what each clip may have wrong with it: nothing, but for these, each looked at by eye (captured dancing; a fall; the first twentieth of a film's shot)
   const KNOWN = { gangnam: { reach: 3.5, clip: 3.2, limit: 0.7 }, kneel: { balance: 2.6 }, punkLand: { clip: 3.1 } }, list = A.list().filter(c => !c.id.startsWith('t-')), wrong = []; let slid = 0, who = '';

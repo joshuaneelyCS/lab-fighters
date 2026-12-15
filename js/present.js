@@ -55,6 +55,7 @@ window.LFPresent = (() => {
     heroWide: {at: [0, 0, 28], h: 112, az: 0.62, el: 0.12, fov: 34},             // the winner, far off (the zoom starts here)
     hero: {at: [0, 0, 25], h: 62, az: 0.22, el: -0.2, fov: 36},                  // the winner from low down: heroic
     punch: {at: [0, 0, 27], h: 53, az: 0.2, el: -0.22, fov: 36},                 // ...pushed in on the freeze
+    heroHigh: {at: [-1.5, 0, 14], h: 70, az: 0.16, el: -0.14, fov: 36},           // ...standing higher in the frame: a move whose hands would be behind the big word
     heroBack: {at: [0, 0, 21], h: 64, az: -0.28, el: -0.04, fov: 34},            // the wiggle (its back to us), from its other side
     highWide: {at: [0, 0, 18], h: 90, az: 0.5, el: 0.5, fov: 30},                // the loser, from high and far
     high: {at: [0, 0, 19], h: 56, az: 0.5, el: 0.24, fov: 30},                   // ...settled: looking down on it a little, from its side
@@ -91,6 +92,11 @@ window.LFPresent = (() => {
     wiggle: {freeze: 2.38, shot: [[0.05, 'heroWide'], [0.95, 'heroBack', 'snap']]},
     dance: {freeze: 0.6, shot: [[0.05, 'heroWide'], [0.95, 'hero', 'snap']]},
     gangnam: {freeze: 1.55, shot: [[0.05, 'heroWide'], [0.95, 'hero', 'snap']]},
+    fistpump: {freeze: 1.06, shot: [[0.05, 'heroWide'], [0.95, 'hero', 'snap']]},
+    leap: {freeze: 0.8, shot: [[0.05, 'heroWide'], [0.85, 'hero', 'snap']]},
+    cheerup: {freeze: 1.12, shot: [[0.05, 'heroWide'], [0.95, 'hero', 'snap']]},
+    wave: {freeze: 0.88, shot: [[0.05, 'heroWide'], [0.95, {at: [-4, 0, 21], h: 64, az: 0.16, el: -0.18, fov: 36}, 'snap']]},
+    crossed: {freeze: 1.0, shot: [[0.05, 'heroWide'], [0.95, 'heroHigh', 'snap']]},
     _: {freeze: 0.9, shot: [[0.05, 'heroWide'], [0.95, 'hero', 'snap']]}
   };
   // a defeat: its move, and the camera looking down on it; its beats (the kneel's fist on the floor: a thud and a shake) are the clip's own events
