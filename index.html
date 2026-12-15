@@ -5936,8 +5936,8 @@ function tapSoon() {                // the tap sound, unless what was tapped pla
   const at = performance.now();
   setTimeout(() => { if (sfxAt < at) smpPlay(SMP.tap, tapRate()); }, 40);
 }
-// a tap that sounds always acts. After some taps Safari never sends the click (the page was still gliding, or something showed up as
-// the finger landed), so a tab sounded and stayed where it was. So the bottom bar acts on the touch itself, and any other button is
+// a tap that sounds always acts. When the finger slides a little as it taps (8 to 11 px, still a tap to the sound above), Safari on
+// the iPhone never sends the click, so a tab sounded and stayed where it was. So the bottom bar acts on the touch itself, and any other button is
 // pressed here if its click hasn't come in TAPWAIT ms; a click that comes after all is dropped, so nothing is ever pressed twice
 const TAP = {id: null, x: 0, y: 0, t: 0, glide: false}, TAPWAIT = 160, BTNS = 'button,[role="button"]';
 const ACT = {b: null, at: 0, done: false, quiet: false, t: 0, saved: 0};   // the button tapped last, until its click comes; done: pressed already; quiet: its sound waits for the click; saved: how many had to be pressed here

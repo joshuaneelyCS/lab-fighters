@@ -1,6 +1,6 @@
 // Headless checks that a tap which sounds always does something (TAP, ACT and tapActs in index.html). On the iPhone, Safari
-// leaves out the click after some taps, so a tab sounded and stayed where it was: here the touch arrives without its click, as
-// there. The bottom bar acts on the touch itself, any other button is pressed a moment later, nothing is pressed twice, and a
+// sends no click when the finger slid a little as it tapped (8 to 11 px), so a tab sounded and stayed where it was: here the
+// touch arrives without its click, as there. The bottom bar acts on the touch itself, any other button is pressed a moment later, nothing is pressed twice, and a
 // touch that only stops a gliding list neither sounds nor presses. Chrome's headless shell, no windows.
 import { createRequire } from 'module';
 import { fileURLToPath, pathToFileURL } from 'url';
