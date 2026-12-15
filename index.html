@@ -8062,7 +8062,7 @@ const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'climb', 'feed', 'chew', 'gnaw
 function arena3d() {              // fetch the 3D arena, once: the engine, then the models; it takes over as soon as they're ready
   if (A3.want) return; A3.want = true;
   const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = true; s.onload = ok; s.onerror = () => no(new Error('could not load ' + src)); document.head.appendChild(s); });
-  Promise.all([load('js/arena3d.js?v=32'), load('js/arena-models.js?v=8')].concat(MOD.want ? [load('js/arena-assets.js?v=1')] : []))
+  Promise.all([load('js/arena3d.js?v=33'), load('js/arena-models.js?v=8')].concat(MOD.want ? [load('js/arena-assets.js?v=1')] : []))
     .then(() => {
       A3.fl = document.createElement('canvas'); A3.fl.id = 'cv0'; A3.fl.g = A3.fl.getContext('2d'); arena.insertBefore(A3.fl, cv);   // under the models: the chamber and the floor, drawn in 2D
       A3.cv = document.createElement('canvas'); A3.cv.id = 'cv3'; arena.insertBefore(A3.cv, cv); return LFArena3D.start(A3.cv, window.LFArenaModels);
