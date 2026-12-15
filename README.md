@@ -23,6 +23,7 @@ The game opens with the owner's ANYTH clip on black, and the loading screen come
 
 - `#intro` and `LFIntro` in `index.html`, right after `<body>`. The clip is cut at 2.5 s (`CUT`) of the original 3.5.
 - It plays once each time the game is opened, not when the page reloads (an update going in while you're away). When an update is about to go in at the start, the copy being replaced waits on black and the new one plays it.
+- The game makes no sound of its own until the intro is over (`LFIntro.on`); its music is got ready meanwhile and comes up with the loading screen.
 - The picture is a video without sound; the sound goes through Web Audio, so the phone's silent switch and the game's Sound switch count. In a browser it's silent until the first tap.
 - A phone that won't play video by itself (Low Power Mode), or asks for less motion, gets the clip's last picture for a moment.
 - The app's launch screen is plain black (`LaunchScreen.storyboard`), so the intro is the first thing seen.

@@ -2,7 +2,7 @@
 // to every edge, cut at 2.5 s; the loading screen comes up right after it and starts its title and its bar only then. It
 // plays once each time the game is opened, not on a reload; leaving ends it; less motion, or a phone that won't play video
 // by itself, gets its last picture instead; a clip that can't load never holds the game up; the game's Sound switch counts.
-// In the app it waits for an update about to go in. Served over http (its sound is fetched).
+// In the app it waits for an update about to go in, and the game's own sound waits for it. Served over http (its sound is fetched).
 // Chrome's headless shell, no windows. Usage: node tests/intro.test.mjs [screenshotDir]
 //   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
 import { createRequire } from 'module';
@@ -149,7 +149,39 @@ for (const [name, o] of [['less motion', { motion: false }], ['Low Power Mode', 
   await close();
 }
 
-// 7. under automation without ?intro there is none (the other tests)
+// 7. in the app (sound plays without a tap): the game makes no sound until the intro is over, then its music comes up with the
+// loading screen. Listened to: how loud the game's own sound is, frame by frame. A new player's first lesson is there behind the
+// intro, so it must be quiet too
+const DONE = { v: 8, step: 'done', got: true, won: 5, opened: 5, chest: 0, old: false, mats: { Na: 4, Cl: 4, Si: 2, O: 4, H: 4, F: 2, C: 4, Ag: 2 }, copies: {}, lvl: { spear: 1, wall: 1 }, own: { spear: 1, wall: 1 }, bp: {} };
+function listen() {
+  window.LF_APP = { web: 'test' };
+  const heard = window.HEARD = [], ears = new Map(), connect = AudioNode.prototype.connect;
+  AudioNode.prototype.connect = function (to, ...a) {
+    if (to === this.context.destination && !(this instanceof AnalyserNode)) { const e = this.context.createAnalyser(); e.fftSize = 2048; connect.call(this, e); ears.set(this.context, e); }
+    return connect.call(this, to, ...a);
+  };
+  const d = new Float32Array(2048), loud = e => { e.getFloatTimeDomainData(d); return Math.sqrt(d.reduce((s, v) => s + v * v, 0) / d.length); };
+  const loop = () => {
+    const g = window.LF && LF.ac, i = document.getElementById('intro');
+    const boot = document.getElementById('boot');
+    if (window.LFIntro) heard.push({ at: Math.round(performance.now()), fade: !i || i.classList.contains('out'), boot: !!boot && !boot.classList.contains('out'), game: g && ears.has(g) ? loud(ears.get(g)) : 0, run: !!g && g.state === 'running', buf: !!(g && LF.music.buf), bus: !!(g && LF.music.bus), aux: !!(window.LF && LF.aux && LF.aux.bus), scr: window.LF && LF.scr });
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+for (const [name, init] of [['a player', `localStorage.setItem('labfighters', ${JSON.stringify(JSON.stringify({ rec: { w: 3, l: 1 }, muted: false, name: '', ob: DONE, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 1, coins: 500, claimed: { lab1: 1 } } }))});`], ['a new player', '']]) {
+  const { page, errors, close } = await open('?boot&intro', { init: `${init}(${listen})();` });
+  await over(page);
+  const up = await page.waitForFunction(() => HEARD.some(h => h.fade && h.game > 0.001), null, { timeout: 15000 }).then(() => true, () => false);
+  await page.waitForTimeout(1600);
+  const h = await page.evaluate(() => HEARD), during = h.filter(r => !r.fade), fade = h.find(r => r.fade), first = h.find(r => r.game > 0.001), max = Math.max(0, ...during.map(r => r.game));
+  check(`in the app, ${name}: the game is silent all through the intro`, during.length > 5 && max === 0 && !during.some(r => r.bus || r.aux), { frames: during.length, running: during.filter(r => r.run).length, loudest: max, scr: during.at(-1).scr });
+  check(`...and its music comes up once the loading screen does`, up && first.at >= fade.at, first && { after: first.at - fade.at, boot: first.boot, ready: during.some(r => r.buf), scr: first.scr, loudest: +Math.max(...h.map(r => r.game)).toFixed(3) });
+  check(`...no errors`, errors.length === 0, errors);
+  await close();
+}
+
+// 8. under automation without ?intro there is none (the other tests)
 {
   const { page, close } = await open('');
   await page.waitForFunction(() => window.LF && LF.G, null, { timeout: 20000 });
