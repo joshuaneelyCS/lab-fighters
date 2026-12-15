@@ -218,11 +218,13 @@ async function shaken(page, E, room) {
   check('...its playfield floor drawn once into the floor\'s picture (no per-frame upload)', Array.isArray(r.k.floor) && r.k.floor[0] > 400, r.k.floor);
   // what a frame costs: the lamps' pools and the room's own shadows are drawn once, not every frame
   const cost = await E(() => {
-    const d = LFArena3D.room.dbg, ROOM = d.ROOM, pool = ROOM.live.getObjectByName('pools'), field = ROOM.bake.getObjectByName('pools:field');
+    const d = LFArena3D.room.dbg, ROOM = d.ROOM, pool = ROOM.live.getObjectByName('pools'), fm = ROOM.bake.getObjectByName('floor').material, sh = { uniforms: {}, vertexShader: 'void main() {', fragmentShader: 'void main() { #include <tonemapping_fragment>' };
+    fm.onBeforeCompile(sh);   // (the floor's own material looks the same picture up)
+    const field = !!(sh.uniforms.uLfPool && pool && sh.uniforms.uLfPool.value === pool.material.uniforms.uL.value);
     const u = pool && pool.material.uniforms, p = pool && pool.geometry.attributes.position.array, H = ROOM.H;
     let covers = false;   // does the live frame of pools reach over the playfield anywhere (its rectangles' corners, board x/y)?
     if (p) for (let k = 0; k < p.length; k += 12) { const xs = [p[k], p[k + 3]], ys = [p[k + 2], p[k + 8]]; if (Math.min(...xs) < 399 && Math.max(...xs) > 1 && Math.min(...ys) < H - 1 && Math.max(...ys) > 1) covers = true; }
-    return { pool: !!pool, field: !!field, looked: !!(u && u.uL && u.uL.value && !u.uP), covers, shadows: LFArena3D.room.info().shadows };
+    return { pool: !!pool, field, looked: !!(u && u.uL && u.uL.value && !u.uP), covers, shadows: LFArena3D.room.info().shadows };
   });
   check('...the lamps\' pools worked out once into a picture: on the playfield in the floor\'s picture, round it a frame that leaves the playfield out', cost.pool && cost.field && cost.looked && !cost.covers, cost);
   check('...the room\'s parts cast their shadows once into a map of their own, none into the light\'s shadow map each frame', cost.shadows.baked >= 10 && cost.shadows.live === 0 && cost.shadows.map, cost.shadows);
@@ -257,6 +259,15 @@ async function shaken(page, E, room) {
   check('...and its animated beacons turning', s.stats.animated === 2, s.stats);
   const mv = await E(() => { LF.step(0.1); const sh = LFArena3D.room.info().shadows; let moving = 0; LFArena3D.room.dbg.ROOM.live.traverse(o => { if (o.userData.moves) moving++; }); return { sh, moving }; });
   check('...props that move keep casting their shadows live, the rest of the room once', mv.moving === 2 && mv.sh.live > 0 && mv.sh.baked > 0, mv);
+  // once the start wall has sunk: its tape on the middle line, or with the disco's lights the line of light (no yellow there)
+  const midline = l => E(l => LF.arenaSet(Object.assign(LFArenaKit.preset('lab'), { floor: 'concrete-pad', lights: l })).then(() => {
+    LF.G.gate = 0; LF.G.gdown = 5; LF.step(0.1); let yel = 0, neon = 0;
+    const f = document.getElementById('cv0'), k = f.width / f.clientWidth, n = 60;
+    for (let i = 0; i < n; i++) { const q = LF.cam.project(60 + i * 2, LF.H / 2), d = LF.pixels(Math.round(q.x * k) - 1, Math.round(q.y * k) - 1, 2, 2); if (d[0] > 170 && d[1] > 130 && d[2] < 110) yel++; if (d[2] > 170 && d[2] > d[1] + 25) neon++; }
+    return { built: LF.arenaKit().built, yel, neon };
+  }), l);
+  const my = await midline('yellow'), md = await midline('disco');
+  check('the start wall\'s tape stays on the middle line; with the disco lights the line of light is there instead', my.built && md.built && my.yel > 10 && my.neon === 0 && md.yel === 0 && md.neon > 25, [my, md]);
   const bad = await E(() => LF.arenaSet({ theme: 'lab', props: [{ asset: 'chem-drum', at: [200, 300], from: 'far' }, { asset: 'gas-cylinders', slot: 'side-l1' }] }).then(k => ({ built: k.built, err: k.err, props: LFArena3D.room.info().stats.props })));
   check('a config with a prop on the playfield builds without it, saying why', bad.built && /stands on the playfield/.test(bad.err) && bad.props === 1, bad);
   // the same arena, saved as this device's home: back after a reload

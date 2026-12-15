@@ -4,7 +4,7 @@
 //   150–1000 ms  the camera speeds up toward the doors. Everything on screen is a layer at its own distance, so the nearer
 //                it is (the bottom bar, FIGHT, the tubes, your robot) the faster it grows and flies out past
 //                the edges; the robot slides by on the left as the camera passes it. Speed streaks and a little blur sell it
-//   300–750 ms   the doors slide apart (drawn over the painted ones and clipped to the opening, so they slide into the frame)
+//   300–750 ms   the doors slide apart (the painted door itself, cut down the middle and clipped to the opening, so its halves slide into the frame)
 //                on a gold light that spills over the floor and walls and grows as the camera closes in, and smoke rolls
 //                out of the doorway round it, lit gold from behind, with rays of the light streaming through it
 //   750–1000 ms  through the doorway: the gold light fills the screen
@@ -18,9 +18,9 @@
 // distance D then looks D / (D - cam) times its size.
 LFUI.add('launch', (() => {
   const U = LFUI;
-  // the doorway in the home painting's pixels (HOMEPIC, 941×1672): its opening, the height of its arch, where the camera aims.
-  // A new home painting needs these measured again.
-  const DOOR = {x0: 343.5, x1: 605.5, y0: 610, y1: 985, arch: 55}, AIM = [474.5, 802];
+  // the doorway in the home painting's pixels (HOMEPIC, 941×1672): its opening, how much its top corners are cut off across and
+  // down, where the camera aims. A new home painting needs these measured again.
+  const DOOR = {x0: 367.5, x1: 573.5, y0: 681, y1: 904.5, cut: [32, 31]}, AIM = [470.5, 796];
   const GO = 150, END = 1000, DOORS = [300, 750], WHITE = [620, END], SETTLE = 700, TRAVEL = 0.86, STEP = 1000 / 60, REW = 1.7;
   // the home's pieces and how far each stands from the camera (the doors' wall is 1): the nearer, the sooner it's past
   const LAYERS = [['#nav', 0.5], ['#hub .hub-bot', 0.38], ['#resbar', 0.6], ['#hubNotice', 0.5]];
@@ -36,16 +36,8 @@ LFUI.add('launch', (() => {
   const opened = t => { const u = clamp((t - DOORS[0]) / (DOORS[1] - DOORS[0])); return u < 0.11 ? 0.05 * (u / 0.11) ** 2 : 0.05 + 0.97 * slide((u - 0.11) / 0.89); };
   const smoke = t => clamp((t - DOORS[0] - 50) / (END - DOORS[0] - 50)) ** 0.75;   // the smoke rolls out once the doors crack
   const flood = t => clamp((t - WHITE[0]) / (WHITE[1] - WHITE[0])) ** 2.4;
-  let cur = null, patchPic = null, streakURL = '', backs = [];
+  let cur = null, streakURL = '', backs = [];
 
-  function init() {                    // the painting without its robot, decoded ahead of time so the first press doesn't wait for it
-    const prime = () => {
-      if (patchPic || typeof HOMEBOT === 'undefined' || !HOMEBOT.patch) return;
-      const im = new Image(); im.src = HOMEBOT.patch();
-      im.decode().then(() => { patchPic = im; }, () => {});
-    };
-    (window.requestIdleCallback || (f => setTimeout(f, 1500)))(prime, {timeout: 4000});
-  }
   // can it play? Only from the Home page with its hub up, on screen, motion allowed
   function can() {
     const pg = U.$('pgHome'), hub = U.$('hub');
@@ -62,33 +54,16 @@ LFUI.add('launch', (() => {
   }
   function anim(list, el, kf, o) { const a = el.animate(kf, Object.assign({fill: 'both'}, o)); list.push(a); return a; }
 
-  // one half of the doors, drawn to match the painted ones: dark teal steel, a raised panel with chamfered corners, the seam
-  // down its inner edge and the orange lamp's warmth on its outer edge. w×h canvas px; side -1 left, 1 right (the seam at x=0)
-  function panel(cv, w, h, side) {
-    const g = cv.getContext('2d'), k = w / ((DOOR.x1 - DOOR.x0) / 2);   // canvas px per painting px
-    g.save();
-    if (side < 0) { g.translate(w, 0); g.scale(-1, 1); }   // drawn as the right half, mirrored for the left
-    let gr = g.createLinearGradient(0, 0, 0, h);
-    gr.addColorStop(0, '#356575'); gr.addColorStop(0.45, '#2c5a69'); gr.addColorStop(1, '#1d4552');
-    g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    gr = g.createLinearGradient(0, 0, w, 0);   // a touch darker at the seam and at the frame
-    gr.addColorStop(0, '#0a222b55'); gr.addColorStop(0.12, '#0a222b00'); gr.addColorStop(0.85, '#0a222b00'); gr.addColorStop(1, '#0a222b66');
-    g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    const warm = g.createRadialGradient(w, 150 * k, 0, w, 150 * k, 70 * k);   // the orange lamp beside the frame
-    warm.addColorStop(0, '#c98a4c70'); warm.addColorStop(1, '#c98a4c00');
-    g.fillStyle = warm; g.fillRect(0, 0, w, h);
-    const P = [[14, 56], [96, 56], [112.5, 83], [112.5, 187], [97.5, 210], [97.5, 347], [14, 347]].map(([x, y]) => [x * k, y * k]);
-    const path = (dx, dy) => { g.beginPath(); P.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x + dx, y + dy)); g.closePath(); };
-    path(0, 0); g.fillStyle = '#ffffff0a'; g.fill();   // the raised panel catches a little more light
-    g.lineJoin = 'round';
-    path(1.2 * k, 1.2 * k); g.strokeStyle = '#0c2a34cc'; g.lineWidth = 1.6 * k; g.stroke();   // its groove
-    path(0, 0); g.strokeStyle = '#6f9aa866'; g.lineWidth = 1 * k; g.stroke();                 // and the lit edge of it
-    g.fillStyle = '#081d25'; g.fillRect(0, 0, 2.2 * k, h);       // the seam
-    g.fillStyle = '#7fb0be55'; g.fillRect(2.2 * k, 0, 0.9 * k, h);
-    g.fillStyle = '#081d25aa'; g.fillRect(w - 1.6 * k, 0, 1.6 * k, h);   // the gap at the frame
-    g.fillStyle = '#0b2530'; g.fillRect(0, h - 14 * k, w, 14 * k);       // the threshold
-    g.fillStyle = '#6f9aa855'; g.fillRect(0, h - 14 * k, w, 1 * k);
-    g.restore();
+  // one half of the door, cut from the painting (im), with a dark seam down its inner edge. w×h canvas px; side -1 left, 1 right
+  function panel(cv, w, h, side, im) {
+    const g = cv.getContext('2d'), half = (DOOR.x1 - DOOR.x0) / 2, k = w / half;   // canvas px per painting px
+    g.drawImage(im, side < 0 ? DOOR.x0 : DOOR.x0 + half, DOOR.y0, half, DOOR.y1 - DOOR.y0, 0, 0, w, h);
+    if (side < 0) { g.translate(w, 0); g.scale(-1, 1); }   // (the seam at x = 0 for both)
+    const gr = g.createLinearGradient(0, 0, 14 * k, 0);
+    gr.addColorStop(0, '#04161c90'); gr.addColorStop(1, '#04161c00');
+    g.fillStyle = gr; g.fillRect(0, 0, 14 * k, h);
+    g.fillStyle = '#04161c'; g.fillRect(0, 0, 1.4 * k, h);
+    g.fillStyle = '#7fc4d055'; g.fillRect(1.4 * k, 0, 0.8 * k, h);   // the light on its edge
   }
   // speed streaks: thin lines flying out from the middle, drawn once (they only ever scale and fade)
   function streaks() {
@@ -112,7 +87,7 @@ LFUI.add('launch', (() => {
     for (const b of backs) if (b.live) { b.live = false; b.a.cancel(); b.el.style.transformOrigin = b.was; }   // a Cancel's camera move still running
     backs = [];
     const H = U.H, list = [], made = [], styled = [];
-    const pg = U.$('pgHome'), wrap = pg.querySelector('.hm-bg'), cv = U.$('hmBot'), G = HOMEBOT.geo();
+    const pg = U.$('pgHome'), wrap = pg.querySelector('.hm-bg'), cv = U.$('hmBot'), bg = U.$('hmBg'), G = HOMEBOT.geo();
     const wr = wrap.getBoundingClientRect();
     const px = (x, y) => [G.ox + x * G.s, G.oy + y * G.s];   // painting px → .hm-bg px
     const [fx, fy] = px(AIM[0], AIM[1]), FX = wr.left + fx, FY = wr.top + fy;   // the aim, in .hm-bg px and on screen
@@ -158,12 +133,10 @@ LFUI.add('launch', (() => {
     }
     const tap = U.$('botTap'); if (tap && !tap.hidden) anim(list, tap, [{opacity: 1}, {opacity: 0}], {duration: 140, delay: GO});
 
-    // ---- your robot, nearer than the doors: drawn alone over the painting without it, so the doors can open behind it ----
-    const box = G.box.map((v, i) => i % 2 ? G.oy + v * G.s : G.ox + v * G.s);   // its canvas, in .hm-bg px
-    const alone = !!patchPic && !cv.hidden && HOMEBOT.bare(true);
-    if (alone) {
-      const pt = patchPic; pt.className = 'lc-patch'; pt.alt = ''; wrap.insertBefore(pt, cv); made.push(pt);   // (decoded already: no wait for it)
-      Object.assign(pt.style, {left: f3(box[0]) + 'px', top: f3(box[1]) + 'px', width: f3(box[2] - box[0]) + 'px', height: f3(box[3] - box[1]) + 'px'});
+    // ---- your robot, nearer than the doors: they open behind it ----
+    const inPic = b => b.map((v, i) => i % 2 ? G.oy + v * G.s : G.ox + v * G.s);   // a box in the painting, in .hm-bg px
+    const box = inPic(G.box), body = inPic(G.stand), robot = !cv.hidden;   // its canvas (its reflection in the floor too), the robot itself, and whether it is up (not without WebGL)
+    if (robot) {
       origin(cv, fx - box[0], fy - box[1]);
       track(list, cv, GO, END, t => {
         const kb = near(1, t), kr = near(ROBOT, t), par = cam(t) * (kr / ROBOT - kb), dx = -SWEEP[0] * par, dy = SWEEP[1] * par;   // on screen
@@ -174,25 +147,25 @@ LFUI.add('launch', (() => {
 
     // ---- 300–750 ms: the doors slide apart on the light ----
     const [dl, dt] = px(DOOR.x0, DOOR.y0), [dr, db] = px(DOOR.x1, DOOR.y1), dw = dr - dl, dh = db - dt, dpr = Math.min(devicePixelRatio || 1, 2);
-    const before = alone ? cv : null;   // under the robot
+    const before = cv;                  // under the robot
     const spill = add(wrap, '<i class="lc-spill"></i>', before), floor = add(wrap, '<i class="lc-floor"></i>', before), rays = gl ? null : add(wrap, '<i class="lc-rays"></i>', before);
     const dcx = (dl + dr) / 2, dcy = dt + dh * 0.5;
     const qs = small(spill, dcx, dcy, dw * 3.8, dh * 2.7, 200), qf = small(floor, dcx, db - 3, dw * 1.6, dh * 0.95, 120, true), qr = rays ? small(rays, dcx, dcy, Math.max(G.W, G.H) * 1.6, 0, 360) : 1;
     if (gl) M.door(() => {              // the rendered light and smoke, following the doorway as the camera closes in on it
       const t = clock(), k = near(1, t), at = (x, y) => [FX + (x - fx) * k, FY + (y - fy) * k];
       let bot = null;
-      if (alone) {                      // your robot, in front of the doors: the smoke and the light stay behind it
+      if (robot) {                      // your robot, in front of the doors: the smoke and the light stay behind it
         const kb = near(1, t), kr = near(ROBOT, t), par = cam(t) * (kr / ROBOT - kb), ox = FX - SWEEP[0] * par, oy = FY + SWEEP[1] * par;
-        bot = [ox + kr * ((box[0] + box[2]) / 2 - fx), oy + kr * ((box[1] + box[3]) / 2 - fy), kr * (box[2] - box[0]) * 0.44, kr * (box[3] - box[1]) * 0.5];
+        bot = [ox + kr * ((body[0] + body[2]) / 2 - fx), oy + kr * ((body[1] + body[3]) / 2 - fy), kr * (body[2] - body[0]) * 0.44, kr * (body[3] - body[1]) * 0.5];
       }
       return {door: [...at(dl, dt), ...at(dr, db)], bot, open: opened(t), smoke: smoke(t), flood: flood(t)};
     });
-    if (alone) {                       // (with the robot painted into the doors, they stay shut: only their light shows)
+    if (bg.naturalWidth) {
       const door = add(wrap, `<div class="lc-door"><i class="lc-light"></i><b class="lc-pl"><canvas></canvas><i></i></b><b class="lc-pr"><canvas></canvas><i></i></b></div>`, rays || before);
-      Object.assign(door.style, {left: f3(dl) + 'px', top: f3(dt) + 'px', width: f3(dw) + 'px', height: f3(dh) + 'px', borderRadius: `50% 50% 0 0 / ${f3(DOOR.arch / (DOOR.y1 - DOOR.y0) * 100)}% ${f3(DOOR.arch / (DOOR.y1 - DOOR.y0) * 100)}% 0 0`});
+      Object.assign(door.style, {left: f3(dl) + 'px', top: f3(dt) + 'px', width: f3(dw) + 'px', height: f3(dh) + 'px', clipPath: `polygon(0 ${f3(DOOR.cut[1] * G.s)}px,${f3(DOOR.cut[0] * G.s)}px 0,calc(100% - ${f3(DOOR.cut[0] * G.s)}px) 0,100% ${f3(DOOR.cut[1] * G.s)}px,100% 100%,0 100%)`});
       const [L, R] = door.querySelectorAll('b');
       for (const [half, side] of [[L, -1], [R, 1]]) {
-        const c = half.firstChild; c.width = Math.max(1, Math.round(dw / 2 * dpr)); c.height = Math.max(1, Math.round(dh * dpr)); panel(c, c.width, c.height, side);
+        const c = half.firstChild; c.width = Math.max(1, Math.round(dw / 2 * dpr)); c.height = Math.max(1, Math.round(dh * dpr)); panel(c, c.width, c.height, side, bg);
         const o = DOORS[1] - DOORS[0];
         anim(list, half, [{transform: 'translateX(0)', easing: 'ease-in'}, {transform: `translateX(${side * 5}%)`, offset: 0.11, easing: 'cubic-bezier(.42,0,.2,1)'}, {transform: `translateX(${side * 102}%)`}], {duration: o, delay: DOORS[0]});   // a crack of light, then apart
         anim(list, half.lastChild, [{opacity: 0}, {opacity: 1, offset: 0.2}, {opacity: 1}], {duration: o, delay: DOORS[0]});   // the light on its leading edge
@@ -224,7 +197,6 @@ LFUI.add('launch', (() => {
       for (const e of made) if (e !== ov) e.remove();
       for (const [el, v] of styled) el.style.transformOrigin = v;
       styled.length = 0;
-      if (alone) HOMEBOT.bare(false);
     }
     function peak() {
       if (over || peaked) return; peaked = true;
@@ -300,5 +272,5 @@ LFUI.add('launch', (() => {
       const r = el.getBoundingClientRect(); go(el, FX - r.left, FY - r.top, 1.35, true);
     }
   }
-  return {init, can, play, back, get playing() { return cur; }, AIM, DOOR};
+  return {can, play, back, get playing() { return cur; }, AIM, DOOR};
 })());

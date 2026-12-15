@@ -105,7 +105,7 @@ export async function floorPicture(file) {
   return { bytes, col: hex, thumb, notes, warnings };
 }
 
-const order = ['format', 'id', 'kind', 'name', 'desc', 'rarity', 'file', 'source', 'tags', 'slots', 'fit', 'rotate', 'pivot', 'ground', 'offset', 'anim', 'w', 'h', 'rough', 'metal', 'notes', 'stats', 'col', 'thumb'];
+const order = ['format', 'id', 'kind', 'name', 'desc', 'rarity', 'file', 'source', 'tags', 'slots', 'fit', 'rotate', 'pivot', 'ground', 'offset', 'anim', 'w', 'h', 'rough', 'metal', 'gloss', 'notes', 'stats', 'col', 'thumb'];
 const tidy = m => Object.fromEntries(Object.keys(m).sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99)).map(k => [k, m[k]]));
 const dirOf = kind => path.join(ASSETS, kind + 's');
 
@@ -178,7 +178,7 @@ async function main() {
   if (o.h) meta.h = +o.h;
   if (o.notes) meta.notes = o.notes;
   for (const k of ['desc', 'rarity']) if (o[k]) meta[k] = String(o[k]);
-  for (const k of ['rough', 'metal']) if (o[k]) meta[k] = +o[k];
+  for (const k of ['rough', 'metal', 'gloss']) if (o[k]) meta[k] = +o[k];
   let tmp = null;
   try {
     let extra = [];

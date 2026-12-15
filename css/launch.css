@@ -11,8 +11,7 @@
 #launch .lw-glow{border-radius:50%;background:radial-gradient(closest-side,#fffaf0 0,#fff4dc 20%,#ffe2a6e0 40%,#ffbf5ca0 60%,#f0962e40 80%,#f0962e00)}
 #launch .lw-white{inset:0;background:radial-gradient(90% 70% at 50% 50%,#fffaf0 0,#ffe7b8 55%,#ffcf80 100%)}
 
-/* in the painting: the painting without its robot (the live robot is drawn alone over it meanwhile), the doors and their light */
-.hm-bg .lc-patch{position:absolute;display:block;object-fit:fill;pointer-events:none}
+/* in the painting, behind the robot: the doors and their light */
 .hm-bg .lc-door{position:absolute;overflow:hidden;opacity:0;isolation:isolate}
 .lc-door .lc-light{position:absolute;inset:0;background:radial-gradient(60% 50% at 50% 56%,#fff4dc 0,#ffdc94 20%,#ffb847 48%,#f39424 76%,#d9700f 100%)}
 .lc-door b{position:absolute;top:0;bottom:0;width:50%;will-change:transform}

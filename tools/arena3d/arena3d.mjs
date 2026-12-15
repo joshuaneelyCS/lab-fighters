@@ -58,7 +58,7 @@ import { makeFx } from './fx.mjs';
 import { makeCrawler, aboutM } from './crawler.mjs';
 import { makeGround, stone, stoneShadow, stoneShape, stoneTop, freshEat, setEat } from './stone.mjs';
 import { LIT, SUNLIT, WORLD_VERT, lit, litAll, aimCamera, RIG } from './look.mjs';
-import { makeRoom, applyLighting } from './room.mjs';
+import { makeRoom, applyLighting, EYE } from './room.mjs';
 import { makeShowroom } from './showroom.mjs';
 
 // The window's light and its sunny patches (LIT, lit), the colour after toning (POP) and the battle camera (aimCamera) live in
@@ -115,7 +115,7 @@ function build() {
   scene.environment = env; scene.environmentIntensity = 0.85;   // and brighter reflections: glossy things shine
   FX = makeFx(R, scene, eye, LIT.lamp, TIME);   // the light effects: beams, lightning, liquids, a battery's charge, the particles
   clubBuild();
-  ROOM = makeRoom({ lit: m => shadeRoom(lit(m)), env: () => scene.environment, fit: h => LFArenaKit.layoutFit(h), world: () => Object.assign({ animated: window.LFArenaKit ? LFArenaKit.BUDGET.animated : 8 }, window.LFArenaKit && LFArenaKit.WORLD) });
+  ROOM = makeRoom({ lit: m => shadeRoom(lit(m)), env: () => scene.environment, fit: h => LFArenaKit.layoutFit(h), cam: h => LFArenaKit.camFor(h), world: () => Object.assign({ animated: window.LFArenaKit ? LFArenaKit.BUDGET.animated : 8 }, window.LFArenaKit && LFArenaKit.WORLD) });
   ROOM.group.visible = false; ROOM.bake.visible = false;   // (the playfield's floor is drawn into the floor's picture, never live: roomBake)
   scene.add(ROOM.group);
 }
@@ -1683,6 +1683,8 @@ function roomBake(o) {                // the playfield's floor (W x H board unit
   bakeCam = bakeCam || new OrthographicCamera(-1, 1, 1, -1, 1, 3000);
   Object.assign(bakeCam, { left: -W / 2, right: W / 2, top: H / 2, bottom: -H / 2 }); bakeCam.updateProjectionMatrix();
   bakeCam.position.set(W / 2, 1500, H / 2); bakeCam.up.set(0, 0, -1); bakeCam.lookAt(W / 2, 0, H / 2); bakeCam.updateMatrixWorld();   // (its top row is the far end)
+  // drawn from straight above, but its shine is what the battle's camera sees (o.eye: where that is, [x, y, z] board units)
+  const E = o.eye || (c => c && [c.eye.x, c.eye.y, c.eye.z])(window.LFArenaKit && LFArenaKit.camFor(H)); if (E) EYE.value.set(E[0], E[2], E[1]);
   roomShadows();
   const was = scene.children.map(c => [c, c.visible]);
   for (const c of scene.children) if (c !== ROOM.group && !c.isLight && c !== sun.target) c.visible = false;
@@ -1724,6 +1726,7 @@ function draw(f) {
   const cvs = R.domElement;
   if (cvs.width !== w || cvs.height !== h) R.setSize(w, h, false);
   if (f.aim) f.aim(eye); else aim(f.cam);
+  EYE.value.setFromMatrixPosition(eye.matrixWorld);   // (what shines in a modular floor depends on where it is seen from)
   if (f.light) { const l = f.light; LIT.lamp.value.set(l.lamp[0], l.lamp[2], l.lamp[1]); LIT.board.value.set(l.board[0], l.board[1]); }
   if (roomOn && f.light) { const b = f.light.board; if (Math.abs(ROOM.H - b[1]) > 0.01) ROOM.resize(b[1]); }
   lamp(roomOn && f.light ? roomRect(f.light.board[0], f.light.board[1]) : f.floor);
