@@ -2,11 +2,11 @@
   "appId": "com.joshuaneely.labfighters",
   "appName": "Bad Chemistry",
   "webDir": "dist/app",
-  "backgroundColor": "#eef2f3",
+  "backgroundColor": "#000000",
   "ios": {
     "contentInset": "never",
     "scrollEnabled": false,
-    "backgroundColor": "#eef2f3",
+    "backgroundColor": "#000000",
     "allowsLinkPreview": false,
     "preferredContentMode": "mobile",
     "limitsNavigationsToAppBoundDomains": false
