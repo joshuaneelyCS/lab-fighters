@@ -135,6 +135,16 @@ The owner's Meshy robot hovers beside the player's robot on Home and throws a ho
 - **Art**: `media/assistant`, rendered in Blender by `tools/lab_assistant` (each script says how to run it) from `source_assets/lab_assistant`. It is in the home painting's perspective: a new painting means setting its camera in `scene.py` and `assistant.js`, and rendering again.
 - **Test**: `node tests/lab-assistant.test.mjs`.
 
+## The Bad Pass
+
+The game's battle pass is called the Bad Pass. On Home a long rubber arm comes down out of the top left corner, dips under My Lab, humps up and drops into its hand, which holds the gold pass up beside the Lab Assistant. It is a button. **There is no pass behind it yet:** a tap thrusts it at you and the words cut into the gold turn to COMING SOON. `open()` in `js/ui/pass.js` is where its screen goes. It appears once training is done.
+
+- **Idle**: it sways, drums its fingers and turns the pass to the light. The arm is bent afresh each frame along a chain of springs, so whatever the hand does runs back along it. Its path is `PATH` in `tools/bad_pass/bake.py`; where the pass sits and how big it is are `AT` and `SIZE` in `js/ui/pass.js`.
+- **FIGHT**: it is snapped back off the screen before the tube comes down, and stretches in again when Home is free. It stays away while Home shows a notice. It watches for both by itself, so nothing else has to call it.
+- **Code**: `js/ui/pass.js`, `css/pass.css`. It is live WebGL on its own small canvas. `js/pass-model.js` (the hand, the pass's face and the light) is made by the tools below and fetched the first time Home is the player's.
+- **Art**: the owner's Meshy model, `source_assets/bad_pass/golden-grip-badge.blend`. `sh tools/bad_pass/make.sh source_assets/bad_pass` makes `js/pass-model.js` from it, headless. It straightens the pass, rebuilds its base in line with its crown, joins the loop to a real arm and cuts the words into the gold (`engrave.py`, where they are set). The words are a picture of plain heavy lettering, not Drip.
+- **Test**: `node tests/bad-pass.test.mjs`.
+
 ## The robots and how they move
 
 - Every robot in the game is one mesh on one skeleton, with joint limits, inverse kinematics and a body its hands stay out of (`js/rig.js`). Everything they do is a clip (`js/moves.js`) played by one animation system (`js/anim.js`).
