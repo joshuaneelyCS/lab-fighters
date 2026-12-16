@@ -13,7 +13,8 @@
 .ml-veil{position:absolute;inset:0;z-index:9;display:grid;place-items:center;pointer-events:none;background:radial-gradient(120% 70% at 50% 40%,#0f3a49 0,#06141b 70%);opacity:1;transition:opacity .55s ease-out .1s}
 .ml.on .ml-veil{opacity:0}
 .ml.out .ml-veil{opacity:1;transition:opacity .2s ease-in}
-.ml.in:not(.on) .ml-veil{animation:mlVeil .25s ease-out}
+.ml.gone{opacity:0;transition:opacity .22s ease-out;pointer-events:none}   /* back in the Sandbox: the veil lifts off it */
+.ml.in:not(.on):not(.out) .ml-veil{animation:mlVeil .25s ease-out}
 @keyframes mlVeil{from{opacity:0}}
 .ml-spin{width:46px;height:46px;border-radius:50%;border:4px solid #5fe7ff33;border-top-color:var(--cy);opacity:0;animation:mlSpin .8s linear infinite}
 .ml.loading .ml-spin{opacity:1;transition:opacity .2s .25s}
@@ -30,15 +31,14 @@
 .ml-b:disabled{opacity:.38}
 .ml-b .mi{filter:drop-shadow(0 1.5px 0 #04141bcc)}
 
-/* the top bar: close, MY LAB, SAVE */
+/* the top bar: close, MY LAB, DONE */
 .ml-top{position:absolute;z-index:4;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left));background:linear-gradient(#06141bcc,#06141b00)}
 .ml-title{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:center;height:46px;overflow:hidden;white-space:nowrap;font:800 22px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;text-shadow:var(--txo)}
-.ml-save{flex:none;min-width:112px;min-height:46px;height:46px;padding:0 14px;border-radius:15px;font-size:20px;gap:5px}
-.ml-save .mi{width:19px;height:19px;stroke-width:3}
-.ml-save.saved{filter:saturate(.35) brightness(.92)}
-.ml-save.dirty{animation:mlGlow 1.6s ease-in-out infinite}
+.ml-done{flex:none;min-width:112px;min-height:46px;height:46px;padding:0 14px;border-radius:15px;font-size:20px;gap:5px}
+.ml-done .mi{width:19px;height:19px;stroke-width:3}
+.ml-done.dirty{animation:mlGlow 1.6s ease-in-out infinite}
 @keyframes mlGlow{50%{box-shadow:0 0 0 2.5px var(--ol),inset 0 -4px 0 #0e5f28,0 5px 0 2px #04141bcc,0 0 22px 4px #3ccb6c99}}
-.ml-save.ml-pop,.ml-card.ml-pop{animation:mlPop .42s cubic-bezier(.2,1.6,.4,1)}
+.ml-card.ml-pop{animation:mlPop .42s cubic-bezier(.2,1.6,.4,1)}
 @keyframes mlPop{40%{transform:scale(1.12)}}
 
 /* the right side: battle view, recenter */
@@ -96,10 +96,4 @@
 .ml-card.locked .ml-th img{filter:grayscale(1) brightness(.6)}
 .ml-new{position:absolute;top:5px;left:5px;padding:2px 5px;border-radius:6px;background:#ff3b52;font:800 10px/1 'Drip','Knewave',Barlow,system-ui,sans-serif;font-style:normal;letter-spacing:.08em;box-shadow:0 0 0 1.5px #04141b}
 
-/* Home's way in: a glass tile on the left, under the Bad Pass and across from the spray-can arm (js/ui/station.js). No backdrop blur: live canvases move behind it, and iPhones would blur them again every frame */
-.hub-lab{position:absolute;left:max(14px,env(safe-area-inset-left));top:calc(var(--la-bot,36%) + 46px);display:grid;justify-items:center;gap:4px;width:74px;padding:9px 0 8px;border-radius:18px;background:linear-gradient(#2f7f95b8,#0b2a36c4);box-shadow:inset 0 0 0 1.5px #8ff3ff73,inset 0 1px 0 #ffffff80,0 0 0 2px #04141bb3,0 4px 0 1px #04141b99,0 10px 22px #0007,0 0 18px #5fe7ff33;animation:hubLab 3.2s ease-in-out infinite}
-.hub-lab:active{transform:translateY(2px)}
-.hub-lab svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 6px #5fe7ffaa) drop-shadow(0 1.5px 0 #04141b)}
-.hub-lab span{font:800 12px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;text-shadow:0 1.5px 0 #04141b,1px 0 0 #04141b,-1px 0 0 #04141b}
-@keyframes hubLab{50%{box-shadow:inset 0 0 0 1.5px #8ff3ffb3,inset 0 1px 0 #ffffff80,0 0 0 2px #04141bb3,0 4px 0 1px #04141b99,0 10px 22px #0007,0 0 26px #5fe7ff66}}
-@media (prefers-reduced-motion:reduce){.hub-lab,.ml-save.dirty{animation:none}}
+@media (prefers-reduced-motion:reduce){.ml-done.dirty{animation:none}}

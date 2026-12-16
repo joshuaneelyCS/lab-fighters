@@ -47,7 +47,7 @@ const look = page => page.evaluate(() => {
   return { gold: gold / n, rubber: rubber / n, clear: clear / n, edge, sum };
 });
 
-// ---- 1. on Home: the arm and the pass, under My Lab ----
+// ---- 1. on Home: the arm and the pass ----
 {
   const { context, page, errors } = await open({ width: 390, height: 844 });
   const s = await S(page); check('it is on Home', s.here && s.shown && s.ready && !s.away, s);
@@ -134,8 +134,7 @@ for (const [w, h] of [[320, 568], [375, 667], [360, 840], [390, 844], [402, 874]
   const { context, page, errors } = await open({ width: w, height: h });
   const r = await page.evaluate(() => {
     document.getElementById('botGift').hidden = false; const R = q => document.querySelector(q).getBoundingClientRect(), m = R('#passHand button'), cover = q => { const b = R(q), x = Math.min(m.right, b.right) - Math.max(m.left, b.left), y = Math.min(m.bottom, b.bottom) - Math.max(m.top, b.top); return x > 0 && y > 0 ? Math.min(x, y) : 0; };
-    const L = R('.hub-lab'), hits = q => { const b = R(q); return L.left < b.right && b.left < L.right && L.top < b.bottom && b.top < L.bottom; };
-    return { left: m.left, gap: R('.la-tap').left - m.right, lab: ['.la-tap', '.la-plane', '.hbattle', '#resbar .hub-res', '#nav', '#botTap', '#botGift'].filter(hits), labIn: L.left >= 0 && L.right <= innerWidth, over: ['.hub-lab', '.la-tap', '.la-plane', '.hbattle', '#resbar .hub-res', '#nav', '#botTap'].map(q => [q, +cover(q).toFixed(1)]).filter(a => a[1] > (a[0] === '#botTap' ? 8 : 0)) };   // (on the smallest phone its corner may touch the robot's, which is far bigger)
+    return { left: m.left, gap: R('.la-tap').left - m.right, over: ['.la-tap', '.la-plane', '.hbattle', '#resbar .hub-res', '#nav', '#botTap'].map(q => [q, +cover(q).toFixed(1)]).filter(a => a[1] > (a[0] === '#botTap' ? 8 : 0)) };   // (on the smallest phone its corner may touch the robot's, which is far bigger)
   });
   // shot in from the side, thrust at you and swung about, none of it is cut off by the edge of its picture (but at the screen's edge, where the arm comes in)
   const cut = await page.evaluate(() => {
@@ -145,7 +144,6 @@ for (const [w, h] of [[320, 568], [375, 667], [360, 840], [390, 844], [402, 874]
   });
   check(`${w}x${h}: shot in and swung about, none of it is cut off`, cut === 0, cut + ' px');
   check(`${w}x${h}: on the screen, over no other button, clear of the assistant`, r.left >= 0 && r.gap > 8 && !r.over.length && !errors.length, { ...r, errors });
-  check(`${w}x${h}: My Lab is on the screen too, over nothing else`, r.labIn && !r.lab.length, r.lab);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `home-${w}.png`) });
   await context.close();
 }

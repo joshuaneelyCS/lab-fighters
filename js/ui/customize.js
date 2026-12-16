@@ -1,9 +1,10 @@
-// Customize Lab: your own laboratory in 3D, to make it yours. It opens from Home (the My Lab button) over everything: the lab you
+// Customize Lab: your own laboratory in 3D, to make it yours. It opens from the Sandbox (its Edit Lab button) over everything: the lab you
 // fight in, built by the battle's own room builder and renderer (tools/arena3d/showroom.mjs, through LFArena3D.lab), with your
 // robot and theirs on their platforms and the DJ at the far end. One finger turns round it, two move and zoom, and the eye shows
 // it through the battle's own camera. The drawer at the bottom holds only what a match shows, in five tabs: the floor, the walls
 // (glass or bars, and the lights on them), the top (the DJ booth and speakers), the mood (the room's own light), and the setting (where the arena is). A tap puts an item on;
-// every change can be undone, and none reaches the lab you fight in until you SAVE it. What you own and how it is kept:
+// every change can be undone. DONE puts the changes on the lab you fight in and goes straight back to the Sandbox, its board as you
+// left it, to try them; the X goes back without them. What you own and how it is kept:
 // js/core/cosmetics.js, js/core/mylab.js. Few words: pictures, a name, an action.
 LFUI.add('customize', (() => {
   const U = LFUI;
@@ -45,7 +46,7 @@ LFUI.add('customize', (() => {
       <div class="ml-top">
         <button class="ml-b" type="button" data-a="close" aria-label="Close">${ic('x')}</button>
         <b class="ml-title">My Lab</b>
-        <button class="pbtn green ml-save" type="button" data-a="save"><span>SAVE</span></button>
+        <button class="pbtn green ml-done" type="button" data-a="done">${ic('check')}<span>DONE</span></button>
       </div>
       <div class="ml-side ml-left">
         <button class="ml-b" type="button" data-a="undo" aria-label="Undo">${ic('undo')}</button>
@@ -75,7 +76,7 @@ LFUI.add('customize', (() => {
     if (b.dataset.id) { tapItem(b.dataset.id); return; }
     const a = b.dataset.a;
     if (a === 'close') close();
-    else if (a === 'save') save();
+    else if (a === 'done') done();
     else if (a === 'undo') { if (E.undo()) { sfx('tick'); buzz(6); } }
     else if (a === 'redo') { if (E.redo()) { sfx('tick'); buzz(6); } }
     else if (a === 'view') toggleView();
@@ -89,10 +90,11 @@ LFUI.add('customize', (() => {
     S.busy = true; S.err = null;
     el.hidden = false; el.className = 'ml loading'; void el.offsetWidth; el.classList.add('in');
     sfx('stage'); buzz(10);
+    U.H.lab.enter();                   // (the Sandbox's board waits)
     let ok = false;
     try { ok = await U.H.lab.ready(); } catch (e) { S.err = String(e && e.message || e); }
     if (!ok || !window.LFArena3D || !LFArena3D.lab) {
-      S.busy = false; el.hidden = true; el.className = 'ml';
+      S.busy = false; el.hidden = true; el.className = 'ml'; U.H.lab.leave();
       U.H.toast('Your lab needs 3D to open here'); return;
     }
     lab = LFArena3D.lab;
@@ -110,10 +112,10 @@ LFUI.add('customize', (() => {
     } catch (e) {
       S.err = String(e && e.message || e); console.warn('[lab] could not open:', S.err);
       try { lab.close(); } catch (er) {} U.H.lab.hold(false); U.H.lab.done();
-      S.busy = false; el.hidden = true; el.className = 'ml'; U.H.toast('Your lab could not open'); return;
+      S.busy = false; el.hidden = true; el.className = 'ml'; U.H.lab.leave(); U.H.toast('Your lab could not open'); return;
     }
     S.open = true; S.busy = false;
-    U.$('shell').hidden = true;        // (Home's robot sleeps while it's hidden)
+    U.$('shell').hidden = true;        // (the bottom bar, under this screen)
     insets(); lab.home(1250);
     el.classList.remove('loading'); el.classList.add('on');
     setCat(S.cat, false); refresh();
@@ -125,14 +127,17 @@ LFUI.add('customize', (() => {
       if (!ok || !S.open) return;
     }
     S.closing = true; tip('');
-    el.classList.remove('on'); el.classList.add('out');
-    sfx('tick');
-    await new Promise(r => setTimeout(r, U.reduce() ? 0 : 220));
+    el.classList.remove('on'); el.classList.add('out', 'loading');
+    if (!force) sfx('tick');
+    await wait(220);
     try { await (S.building || Promise.resolve()); } catch (e) {}
-    lab.close(); U.H.lab.hold(false); U.H.lab.done();
+    lab.close(); U.H.lab.hold(false);
+    try { await U.H.lab.done(); } catch (e) {}   // the Sandbox's room built first, so the veil lifts on the lab as it is now
+    U.H.lab.leave();
+    el.classList.add('gone'); await wait(240);
     S.open = false; S.closing = false; el.hidden = true; el.className = 'ml';
-    U.H.page('home');
   }
+  const wait = ms => new Promise(r => setTimeout(r, U.reduce() ? 0 : ms));
   function insets() {                // the camera keeps what it looks at in the middle of what the bars leave
     const top = $('.ml-top'), dr = $('.ml-dr');   // (their size as laid out: they may still be sliding in)
     const t = top.offsetTop + top.offsetHeight, h = dr.offsetHeight;
@@ -157,10 +162,7 @@ LFUI.add('customize', (() => {
   function refresh() {
     if (!el || !E) return;
     $('[data-a="undo"]').disabled = !E.canUndo(); $('[data-a="redo"]').disabled = !E.canRedo();
-    const dirty = E.dirty(), sv = $('.ml-save');
-    sv.classList.toggle('dirty', dirty); sv.classList.toggle('saved', !dirty);
-    sv.innerHTML = dirty ? '<span>SAVE</span>' : `${ic('check')}<span>SAVED</span>`;
-    sv.setAttribute('aria-label', dirty ? 'Save your lab' : 'Saved');
+    $('.ml-done').classList.toggle('dirty', E.dirty());
     cards();
   }
 
@@ -320,24 +322,20 @@ LFUI.add('customize', (() => {
     insets();
   }
 
-  // ---------------------------------------------------------------- saving
-  async function save() {
-    if (S.saving || !E) return;
-    S.saving = true;
-    try {
-      const cfg = M().commit(E.out());
+  // ---------------------------------------------------------------- done: kept, and back to the Sandbox to try it
+  function done() {
+    if (!S.open || S.closing) return;
+    if (E.dirty()) {                   // (nothing changed: nothing kept, so a lab you never touched isn't taken for one of your own)
+      E.saved(M().commit(E.out()));
       U.H.lab.battle();                // the lab you fight in from now on
-      E.saved(cfg);
       sfx('claim'); buzz(24);
-      const b = $('.ml-save').getBoundingClientRect();
-      U.burst(b.left + b.width / 2, b.top + b.height / 2, {n: 26, v0: 120, v1: 420, g: 520, life: 0.6, colors: ['#7dfca6', '#ffffff', '#8ff3ff', '#ffd56a']});
-      $('.ml-save').classList.remove('ml-pop'); void $('.ml-save').offsetWidth; $('.ml-save').classList.add('ml-pop');
-    } finally { S.saving = false; }
+    } else { sfx('tick'); buzz(8); }
+    return close(true);
   }
 
   addEventListener('resize', () => { if (S.open) requestAnimationFrame(insets); });
   return {
-    open, close, save,
+    open, close, done,
     get isOpen() { return S.open; }, get busy() { return S.busy; },
     // for the tests: the draft, what the screen is doing, and its pieces
     get E() { return E; }, get lab() { return lab; }, tapItem, setCat, toggleView,

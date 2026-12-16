@@ -408,7 +408,7 @@ Then:
 
 ## 20. Painted floors (one picture of the whole playfield)
 
-A painted floor is a complete design for the playfield: one tall picture, not a pattern that repeats. It shows up by itself in My Lab → Floor.
+A painted floor is a complete design for the playfield: one tall picture, not a pattern that repeats. It shows up by itself in the Sandbox's Edit Lab → Floor.
 
 **The picture**
 
