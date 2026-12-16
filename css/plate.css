@@ -19,7 +19,7 @@
 .hp-glass text{font-family:-apple-system,'SF Pro Display',system-ui,'Helvetica Neue',Arial,sans-serif;font-weight:900;font-style:italic;fill:#fff;stroke:#0b0524;stroke-opacity:.62;stroke-linejoin:round;paint-order:stroke}
 .hp-name{stroke-width:2.2px;letter-spacing:-.01em}
 .hp-lv{font-size:13px;stroke-width:1.4px}
-.hp-rp,.hp-xp{font-size:11.6px;stroke-width:1.5px}
+.hp-xp{font-size:11.6px;stroke-width:1.5px}
 .lvbar.hp-bar{margin:0;border-radius:99px;background:none;overflow:visible}
 .hp-bar i{min-width:calc(var(--u)*4.4);background:linear-gradient(#ff9dfb,#f02bf2 42%,#b312e0);box-shadow:0 0 calc(var(--u)*5) #f02bf2a6}
 .hp-bar.none i{display:none}
