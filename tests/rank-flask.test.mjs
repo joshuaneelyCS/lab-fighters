@@ -1,0 +1,117 @@
+// Headless checks for the rank flask on Home (js/ui/ranktube.js): the glass flask under your rank, as full as you are far through your
+// chapter and in its colour; the even column it stands in (js/ui/rank.js) on every phone; what it does when your rank moves; and where a
+// tap goes. Chrome's headless shell, no windows. Usage: node tests/rank-flask.test.mjs [screenshotDir]
+//   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
+import { createRequire } from 'module';
+import { fileURLToPath, pathToFileURL } from 'url';
+import path from 'path';
+import os from 'os';
+import fs from 'fs';
+
+const require = createRequire(import.meta.url);
+const PW = process.env.PLAYWRIGHT_CORE || path.join(os.homedir(), 'Desktop/umigo-2.0/node_modules/playwright-core');
+const { chromium } = require(PW);
+const EXE = process.env.CHROME_SHELL || path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell');
+const here = path.dirname(fileURLToPath(import.meta.url));
+const URL_ = pathToFileURL(path.join(here, '..', 'index.html')).href;
+const SHOTS = process.argv[2] || null;
+if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+
+let pass = 0, fail = 0;
+const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const browser = await chromium.launch({ executablePath: EXE, headless: true, args: ['--allow-file-access-from-files', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });   // (on the GPU, so that FIGHT's tube runs)
+
+async function open(width, height, inset = 0, rp = 0, opts = {}) {     // inset: the phone's own bar or notch, at the top
+  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: opts.still ? 'reduce' : 'no-preference' });
+  const page = await context.newPage(), errors = [], cdp = await context.newCDPSession(page), bottom = inset > 30 ? 34 : 0;
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: inset, topMax: inset, bottom, bottomMax: bottom } });
+  page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (/Rank flask/.test(m.text())) errors.push(m.text()); });
+  await page.goto(URL_);
+  await page.waitForFunction(() => window.LF && window.LF.G && typeof HOMEBOT !== 'undefined');
+  await page.evaluate(rp => { LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); const p = LFProgress.pro; p.rp = rp; p.labMax = LFLabs.of(rp).n; LF.goHome(); document.querySelectorAll('.ov').forEach(e => e.remove()); }, rp);
+  await page.waitForFunction(() => { const s = LFUI.pass.state(); return s.ready && s.shown && !s.away && Math.abs(s.slide) < 0.03; }, null, { timeout: 15000 });
+  await settle(page); return { context, page, errors };
+}
+const settle = page => page.waitForFunction(() => { const s = LFUI.ranktube.state(); return s.ready && s.shown && !s.gone && !s.legs && Math.abs(s.x) < 0.2; }, null, { timeout: 15000 });
+const state = page => page.evaluate(() => LFUI.ranktube.state());
+const setRp = (page, n) => page.evaluate(n => { const p = LFProgress.pro; p.rp = n; p.labMax = Math.max(p.labMax, LFLabs.of(n).n); LFUI.refresh(); }, n);
+const hex = c => '#' + c.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join('');
+// what is really on the canvas: the glass's and the liquid's own pixels, down the flask's middle and across it
+const look = page => page.evaluate(() => {
+  const T = LFUI.ranktube, cv = document.querySelector('#rankTube canvas'), o = document.createElement('canvas'), x = o.getContext('2d', { willReadFrequently: true }), s = T.state();
+  T.step(0); o.width = cv.width; o.height = cv.height; x.drawImage(cv, 0, 0); const d = x.getImageData(0, 0, o.width, o.height).data, at = (i, j) => { const k = (j * o.width + i) * 4; return [d[k], d[k + 1], d[k + 2], d[k + 3]]; };
+  const u = o.width / 3.9, row = y => Math.round((y + 1.5) * u), avg = y => { const a = [0, 0, 0, 0]; let n = 0; for (let j = row(y) - 4; j <= row(y) + 4; j++) for (let i = Math.round(o.width / 2 - 0.35 * u); i < o.width / 2 - 0.05 * u; i++) { at(i, j).forEach((v, k) => { a[k] += v; }); n++; } return a.map(v => Math.round(v / n)); };
+  return { over: avg(1.1), under: avg(s.long - 0.15), corner: at(2, 2)[3], size: [cv.width, cv.height], css: cv.clientWidth };
+});
+
+// ---- 1. what it shows ----
+{
+  const { context, page, errors } = await open(393, 852, 59, 190);
+  let s = await state(page), g = await look(page);
+  check('it is as full as you are far through the chapter', Math.abs(s.level - 190 / 300) < 0.001, s.level);
+  check('in the first chapter: violet', hex(s.color) === '#b02bff' && g.under[2] > 150 && g.under[0] > g.under[1] * 1.6, g.under);
+  check('above the liquid you see the room through the glass', g.over[3] === 255 && g.over[2] < 130 && g.over[0] < 80, g.over);
+  check('round the flask its canvas is clear', g.corner === 0);
+  check('it is drawn at the screen\'s full sharpness', Math.abs(g.size[0] / g.css - 2) < 0.04, [g.size[0], g.css]);
+  check('its button says what it is', await page.evaluate(() => document.querySelector('#rankTube button').getAttribute('aria-label')) === 'Chapter 1, 63% of the way. Your progress');
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'flask-1.png') });
+  // a win, a loss
+  await setRp(page, 240); await sleep(250); s = await state(page); check('your rank goes up: it rises', s.legs > 0 && s.level > 0.63 && s.level < 0.8, s.level);
+  await settle(page); s = await state(page); check('to where you are now', Math.abs(s.level - 0.8) < 0.001, s.level);
+  await setRp(page, 210); await settle(page); s = await state(page); check('and down again after a loss', Math.abs(s.level - 0.7) < 0.001, s.level);
+  // the next chapter
+  await setRp(page, 340); let full = 0, dry = 1, after = 0; for (let i = 0; i < 80; i++) { s = await state(page); if (!after) full = Math.max(full, s.level); if (full > 0.99) { after = 1; dry = Math.min(dry, s.level); } if (!s.legs) break; await sleep(60); }
+  check('the next chapter: it fills to the top, empties, and starts again', full > 0.99 && dry < 0.06 && Math.abs(s.level - 0.1) < 0.001, [full, dry, s.level]);
+  check('in the new chapter\'s colour', hex(s.color) === await page.evaluate(() => LFLabs.byN(2).liquid), hex(s.color));
+  // every chapter
+  const cols = await page.evaluate(() => LF_CONFIG.labs.map(l => l.liquid)); check('every chapter has a colour of its own', cols.every(c => /^#[0-9a-f]{6}$/.test(c)) && new Set(cols).size === cols.length, cols);
+  for (const [n, rp] of [[2, 600], [3, 1100], [4, 1700], [5, 2600]]) { await page.evaluate(rp => { const p = LFProgress.pro; p.rp = rp; p.labMax = LFLabs.of(rp).n; LFUI.refresh(); }, rp); await settle(page); const v = await look(page), c = cols[n - 1], w = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), top = w.indexOf(Math.max(...w)), low = w.indexOf(Math.min(...w)); s = await state(page); check(`chapter ${n}: the liquid is ${c}`, hex(s.color) === c && v.under[top] >= Math.max(...v.under.slice(0, 3)) - 12 && v.under[low] <= Math.min(...v.under.slice(0, 3)) + 12, v.under); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `flask-${n}.png`) }); }
+  check('the last chapter done: full', s.level === 1);
+  check('no errors', !errors.length, errors.slice(0, 3)); await context.close();
+}
+// ---- 2. a tap, and stepping aside ----
+{
+  const { context, page, errors } = await open(393, 852, 59, 120);
+  const mid = await page.evaluate(() => { const r = document.querySelector('#rankTube button').getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2; return { x, y, w: r.width, h: r.height, top: document.elementFromPoint(x, y).closest('#rankTube') !== null }; });
+  check('it can be tapped, and is big enough to', mid.top && mid.w >= 44 && mid.h >= 88, mid);
+  await page.touchscreen.tap(mid.x, mid.y); await sleep(1100);
+  check('a tap opens your progression (the Rewards road, until the new screen is in)', await page.evaluate(() => document.getElementById('pgRewards') ? document.getElementById('pgRewards').classList.contains('on') : !document.getElementById('pgHome').classList.contains('on')));
+  let f = (await state(page)).frames; await sleep(400); check('off Home it draws nothing', (await state(page)).frames === f);
+  await page.evaluate(() => LF.goHome()); await settle(page); check('back on Home it is there', (await state(page)).running);
+  await page.evaluate(() => { window.__open = 0; LFUI.chapters = { open() { window.__open++; } }; LFUI.ranktube.open(); }); await sleep(400); check('the progression screen (LFUI.chapters), once it is there, is what it opens', await page.evaluate(() => window.__open === 1));
+  // a notice
+  await page.evaluate(() => { LFProgress.pro.notice = 'Left unfinished.'; LFUI.hub.render(); }); await sleep(1000); check('a notice on Home has the space first', !(await state(page)).shown);
+  await page.evaluate(() => document.getElementById('hubNotice').click()); await settle(page); check('and then it is back', (await state(page)).shown);
+  // FIGHT
+  await page.evaluate(() => LFUI.tube.prepare()); await sleep(400);
+  await page.evaluate(() => { LFMatchmaking.find = () => ({ promise: new Promise(() => {}), cancel() {} }); document.querySelector('.hbattle').click(); }); await sleep(1000);
+  let s = await state(page); check('FIGHT: it has slid away, and its memory is given back', !s.shown && !s.running && await page.evaluate(() => document.querySelector('#rankTube canvas').width === 1), s);
+  await page.evaluate(() => document.querySelector('#mm [data-act="cancel"]').click()); await settle(page); check('cancelled: it is back, as full as it was', Math.abs((await state(page)).level - 0.4) < 0.001);
+  // the picture card gives up its context
+  await page.evaluate(() => { const c = document.querySelector('#rankTube canvas'), x = c.getContext('webgl').getExtension('WEBGL_lose_context'); x.loseContext(); setTimeout(() => x.restoreContext(), 300); }); await sleep(900); await settle(page); check('its picture lost and given back: it draws again', (await look(page)).under[2] > 150);
+  check('no errors', !errors.length, errors.slice(0, 3)); await context.close();
+}
+// ---- 3. less motion ----
+{
+  const { context, page, errors } = await open(393, 852, 59, 150, { still: true }); const s = await state(page);
+  check('less motion: it stands still, as full as it should be', !s.running && Math.abs(s.level - 0.5) < 0.001 && s.x === 0 && (await look(page)).under[2] > 150, s); check('no errors', !errors.length, errors.slice(0, 3)); await context.close();
+}
+// ---- 4. the column, on every phone ----
+for (const [w, h, inset] of [[320, 568, 0], [360, 640, 0], [360, 780, 32], [375, 667, 20], [375, 812, 50], [390, 844, 47], [393, 852, 59], [402, 874, 62], [420, 912, 68], [430, 932, 59], [440, 956, 62], [390, 664, 0], [820, 1180, 24]]) {
+  const { context, page, errors } = await open(w, h, inset, 190), at = `${w}x${h}`;
+  const m = await page.evaluate(() => {
+    const R = q => { const r = document.querySelector(q).getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; }, g = HOMEBOT.geo(), c = LFUI.rank.column(g), f = R('.hub-rank'), pg = R('#pgHome'), cv = document.querySelector('#passHand canvas'), o = document.createElement('canvas'), x = o.getContext('2d', { willReadFrequently: true });
+    // where the hand under the pass really ends, at rest; and how near the flask your robot ever comes
+    const bot = document.getElementById('hmBot'); let near = 1e9;
+    for (const aim of [[-1.05, 0, -0.12], [0.55, 0, 0.12], [0, 0, 0]]) { HOMEBOT.look(aim, 99); for (let i = 0; i < 120; i++) { HOMEBOT.step(1 / 60, true); if (i % 12) continue; HOMEBOT.draw(); const b = bot.getBoundingClientRect(), k = bot.width / b.width, t = Math.max(0, Math.round((c.top - b.top) * k)), e = Math.min(bot.height, Math.round((g.oy + 985 * g.s - b.top) * k)); if (e <= t) continue; o.width = bot.width; o.height = e - t; x.drawImage(bot, 0, -t); const d = x.getImageData(0, 0, o.width, o.height).data; for (let j = 0; j < o.height; j += 3) for (let i = 0; i < o.width; i++) if (d[(j * o.width + i) * 4 + 3] > 120) { near = Math.min(near, b.left + i / k - (c.x + pg.l + 1.11 * c.r)); break; } } }
+    return { a: f.t - pg.t - LFUI.pass.foot(), b: c.top - (f.b - pg.t), c: R('.hbattle').t - pg.t - c.bottom, off: c.x + pg.l - (f.l + f.r) / 2, left: c.x - 1.11 * c.r, r: c.r, long: (c.bottom - c.top) / c.r, face: ((f.t + f.b) / 2 - pg.t - g.oy) / g.s, near };
+  });
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `flask-${at}.png`) });
+  const gaps = [m.a, m.b, m.c]; check(`${at}: the pass, your rank, the flask and FIGHT stand evenly, one under the other`, Math.max(...gaps) - Math.min(...gaps) < 2 && Math.min(...gaps) >= 9 && Math.abs(m.off) < 0.6, { gaps: gaps.map(v => +v.toFixed(1)), off: +m.off.toFixed(2) });
+  check(`${at}: it is on the screen, long enough to read, and clear of your robot`, m.left > 8 && m.long > 5.2 && m.near > 8 && m.face > 598 && m.face < 800 && !errors.length, { ...m, errors: errors[0] });
+  await context.close();
+}
+await browser.close();
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

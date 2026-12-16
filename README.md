@@ -146,8 +146,17 @@ A projector on the left wall throws a sheet of neon glass between the top bar an
 Under the Bad Pass, beside your robot's face, a neon frame holds your rank (`pro.rp`), the number ranked matches move. It is only shown, not a button.
 
 - **Art**: the frame is the owner's picture with its number taken out (`tools/rank_frame.py`, into `media/home/rank.webp`). The numerals are that picture's too, not Drip: 1, 9, 4, 8 and the comma are traced from it, and the other digits are drawn to match (`GLYPH` in `js/ui/rank.js`).
-- **Place**: `place()` in `js/ui/rank.js`, in the painting's px, so it stays beside the head on every phone. It is part of `#hub`, so it leaves for FIGHT and Customize, and a notice takes its space.
+- **Place**: `column()` in `js/ui/rank.js`. Its right edge stays just short of the robot's head, and down the page the Bad Pass, your rank, the rank flask and FIGHT stand with the same gap between each, on every phone. It is part of `#hub`, so it leaves for FIGHT and Customize, and a notice takes its space.
 - **Test**: `node tests/home-rank.test.mjs [folder for pictures]`.
+
+## The rank flask on Home
+
+Under your rank floats a glass flask of your chapter's liquid. How full it is, is how far you are through the chapter (the labs of `LF_CONFIG.labs`); each chapter's colour is its `liquid` there. When your rank moves, it rises or falls; reach the next chapter and it fills to the top, flashes, empties, and starts again in the new colour. A tap opens your progression screen: `LFUI.chapters.open()` once that is in the game, the Rewards road until then.
+
+- **Code**: `js/ui/ranktube.js`, `css/ranktube.css`. All but the cap is worked out in one shader on a small WebGL canvas: the glass bends the painting behind it and reflects the lab's lamps, and the liquid has a surface, currents, bubbles, and a weight that swings as the flask moves. It draws every other frame at rest, and nothing off Home.
+- **Art**: the cap, `media/ranktube/cap.webp`, modelled after the owner's Meshy "Cyan Calibration Tube" by `tools/rank_tube/metal.py` (Blender, headless), packed by `tools/rank_tube/pack.py`. No hinges, on the owner's word: it floats.
+- **Stepping aside**: it slides off to the left for FIGHT, Customize and a notice, as the Bad Pass does.
+- **Test**: `node tests/rank-flask.test.mjs [folder for pictures]`.
 
 ## The Lab Assistant
 

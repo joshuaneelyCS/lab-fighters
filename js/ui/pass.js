@@ -227,13 +227,18 @@ void main() {
     ox = 1.12 * u; cw = ox + 1.02 * u; ch = oy + 1.35 * u; edge = -9;                // (room below for how far it bounces as it drops in)
     return size(x - ox, 0);
   }
-  function place() {                                                // on Home: left of the Lab Assistant, where the painting says: clear of it, of the screen's edge and of the bar along the top
+  function spot() {                                                 // on Home: left of the Lab Assistant, where the painting says: clear of it, of the screen's edge and of the bar along the top
+    const g = typeof HOMEBOT !== 'undefined' && HOMEBOT.geo ? HOMEBOT.geo() : null, pg = page('home'); if (!g) return null;
+    let k = SIZE * g.s, x = g.ox + AT[0] * g.s, y = g.oy + AT[1] * g.s;
+    const la = document.getElementById('labAst'), tap = la && la.querySelector('.la-tap'), wall = tap ? parseFloat(la.style.left) + parseFloat(tap.style.left) - 0.14 * k : NaN;   // (a narrow screen moves the assistant in)
+    const right = Math.min(x + 0.8 * k, wall || 1e4); k = Math.min(k, right / (0.8 + LEFT)); x = right - 0.8 * k;
+    const bar = U.$('resbar'), r = bar && bar.getBoundingClientRect(); if (r && r.height) y = Math.max(y, r.bottom - pg.getBoundingClientRect().top + 2 + HUMP * k);
+    return {k, x, y};
+  }
+  let stood = null; const foot = () => { const s = here && at === 'home' && stood || spot(); return s ? s.y + 0.51 * s.k : null; };   // how far down Home it reaches: your rank and the rank flask are spaced from there (js/ui/rank.js)
+  function place() {
     if (at === 'pass') return placeUp();
-    const g = typeof HOMEBOT !== 'undefined' && HOMEBOT.geo ? HOMEBOT.geo() : null; if (!g) return false;
-    u = SIZE * g.s; ox = g.ox + AT[0] * g.s; oy = g.oy + AT[1] * g.s;
-    const la = document.getElementById('labAst'), tap = la && la.querySelector('.la-tap'), wall = tap ? parseFloat(la.style.left) + parseFloat(tap.style.left) - 0.14 * u : NaN;   // (a narrow screen moves the assistant in)
-    const right = Math.min(ox + 0.8 * u, wall || 1e4); u = Math.min(u, right / (0.8 + LEFT)); ox = right - 0.8 * u;
-    const bar = U.$('resbar'), r = bar && bar.getBoundingClientRect(); if (r && r.height) oy = Math.max(oy, r.bottom - el.parentNode.getBoundingClientRect().top + 2 + HUMP * u);
+    const s = spot(); if (!s) return false; u = s.k; ox = s.x; oy = s.y; const was = stood; stood = s; if (here && !(was && Math.abs(was.y - s.y) + Math.abs(was.k - s.k) < 0.3)) requestAnimationFrame(() => { if (U.rank) U.rank.moved(); });
     const top = oy - TOP * u; edge = -ox / u; cw = ox + RIGHT * u; ch = (TOP + LOW) * u; oy = TOP * u;
     return size(0, top);
   }
@@ -308,7 +313,7 @@ void main() {
     document.addEventListener('visibilitychange', wake);
     sync();
   }
-  return {init, refresh: sync, open, leave, unlocked, count,
+  return {init, refresh: sync, open, leave, unlocked, count, foot,
     // for the tests: what it is doing, and time stepped by hand
     state: () => ({at, here, away, waiting, ready: !!R, shown: !!el && !el.hidden, running: !!raf, frames, unit: u, slide: H.slide.x, lift: H.z.x, turn: H.yaw.x, size: H.size.x, words: S.to, fingers: F.map(f => f.x)}),
     step(dt) { step(dt); draw(); }, act: {drum, shine, show}, arrive, pause() { cancelAnimationFrame(raf); raf = -1; }, resume() { raf = 0; wake(); }};

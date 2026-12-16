@@ -28,12 +28,24 @@ LFUI.add('rank', (() => {
     return `<svg viewBox="-4 -6 ${w} 450" style="aspect-ratio:${w}/450" aria-hidden="true"><defs><linearGradient id="rankGold" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="${H}"><stop stop-color="#fecd20"/><stop offset="1" stop-color="#fbb702"/></linearGradient></defs><g fill="url(#rankGold)" fill-rule="evenodd" transform="matrix(1 0 ${-LEAN} 1 ${over.toFixed(2)} 0)">${d}</g></svg>`;
   }
   const html = n => `<div class="hub-rank" role="img" aria-label="Your rank: ${U.fmt(n)}">${num(n)}</div>`;
-  // where it goes, in Home's painting: its right edge just short of your robot's head, its middle level with the visor and clear of
-  // the hand above. On a narrow phone it takes what there is between the head and the screen's edge
-  const RIGHT = 346, MID = 664, WIDE = 240, SHAPE = 560 / 179, MARGIN = 10;   // the painting's px, but for MARGIN (the screen's)
-  function place(box, g, off) {        // g: HOMEBOT.geo(); off: how far in from the page's edge the hub starts
-    const r = g.ox + RIGHT * g.s, w = Math.min(Math.max(136, WIDE * g.s), r - MARGIN), h = w / SHAPE;
-    Object.assign(box.style, {left: (r - w - off).toFixed(1) + 'px', top: (g.oy + MID * g.s - h / 2).toFixed(1) + 'px', width: w.toFixed(1) + 'px', height: h.toFixed(1) + 'px'});
+  // where it goes: its right edge just short of your robot's head, as the painting has it, and down Home's left side in one even
+  // column with what is over and under it: the Bad Pass, your rank, the rank flask (js/ui/ranktube.js), with the same gap between
+  // each, and the flask centred on your rank. On a narrow phone it takes what there is between the head and the screen's edge
+  const RIGHT = 346, WIDE = 240, SHAPE = 560 / 179, MARGIN = 10;     // the painting's px, but for MARGIN (the screen's)
+  const FACE = [622, 690], SPACE = [12, 80], TALL = [8, 9], GLASS = 49;   // how high and low its middle may be (beside the face); the gap, at least (the screen's px) and at most; the flask's height, as a rule and at most (in radii), and its radius
+  function column(g) {                 // g: HOMEBOT.geo(). In Home's px: {rank: {x, y, w, h}, x: the flask's middle, top, bottom, r: its radius, gap}
+    const pg = U.$('pgHome'), f = pg.querySelector('.hbattle'), foot = U.pass && U.pass.foot(); if (!f || foot == null) return null;
+    const right = g.ox + RIGHT * g.s, w = Math.min(Math.max(136, WIDE * g.s), right - MARGIN), h = w / SHAPE, r = Math.min(Math.max(GLASS * g.s, 19), 46);
+    const floor = f.getBoundingClientRect().top - pg.getBoundingClientRect().top, room = floor - foot - h;
+    let gap = Math.min(Math.max((room - TALL[0] * r) / 3, SPACE[0]), SPACE[1] * g.s); const y = Math.min(Math.max(foot + gap, g.oy + FACE[0] * g.s - h / 2), g.oy + FACE[1] * g.s - h / 2);
+    gap = Math.max(gap, y - foot);    // (kept down beside the face: then the rest stand as far apart as that)
+    const top = y + h + gap, bottom = Math.min(floor - gap, top + TALL[1] * r);
+    return {rank: {x: right - w, y, w, h}, x: right - w / 2, top, bottom, r, gap};
   }
-  return {num, html, place};
+  function place(box, g, off) {        // off: how far in from the page's edge the hub starts
+    const c = column(g); if (!c) return; const b = c.rank;
+    Object.assign(box.style, {left: (b.x - off).toFixed(1) + 'px', top: b.y.toFixed(1) + 'px', width: b.w.toFixed(1) + 'px', height: b.h.toFixed(1) + 'px'});
+  }
+  function moved() { U.hub.fit(); U.ranktube.moved(); }               // the Bad Pass has found its place: the two under it, again
+  return {num, html, place, column, moved};
 })());

@@ -9,17 +9,18 @@ window.LF_CONFIG = (() => {
   // min: the rank it starts at (and, once reached, the floor you can't drop below). art: the home picture ('home' is the
   // current lab painting; later labs reuse it until they have their own, in the lab's colour if home.tint is on). arena: the battle floor (null: the
   // standard white lab bench). cards / elements: what first appears in this lab (all of today's cards are Lab 1's).
+  // liquid: what the rank flask on Home is filled with in it (js/ui/ranktube.js), and the progression screen's pipette.
   const labs = [
-    {n: 1, name: 'Foundation Laboratory', min: 0, tint: '#0fb2d8', glow: '#56e4f6', art: 'home', arena: null,
+    {n: 1, name: 'Foundation Laboratory', min: 0, tint: '#0fb2d8', glow: '#56e4f6', liquid: '#b02bff', art: 'home', arena: null,
       cards: ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery'], elements: ['Na', 'Cl', 'Si', 'O', 'H', 'F', 'C', 'Ag', 'Li'],
       blurb: 'Salt, silica and acid: the basics of battle chemistry.'},
-    {n: 2, name: 'Molecular Laboratory', min: 300, tint: '#1fbf8f', glow: '#7af5c9', art: 'home', arena: null, cards: [], elements: [],
+    {n: 2, name: 'Molecular Laboratory', min: 300, tint: '#1fbf8f', glow: '#7af5c9', liquid: '#2fe36b', art: 'home', arena: null, cards: [], elements: [],
       blurb: 'Bonds get stronger and opponents start to read your walls.'},
-    {n: 3, name: 'Cryogenic Laboratory', min: 700, tint: '#5aa9ff', glow: '#a9d6ff', art: 'home', arena: null, cards: [], elements: [],
+    {n: 3, name: 'Cryogenic Laboratory', min: 700, tint: '#5aa9ff', glow: '#a9d6ff', liquid: '#1fb6ff', art: 'home', arena: null, cards: [], elements: [],
       blurb: 'Cold, precise and fast. Every mistake is punished.'},
-    {n: 4, name: 'Electromagnetic Laboratory', min: 1200, tint: '#f0b429', glow: '#ffe08a', art: 'home', arena: null, cards: [], elements: [],
+    {n: 4, name: 'Electromagnetic Laboratory', min: 1200, tint: '#f0b429', glow: '#ffe08a', liquid: '#ff9a1f', art: 'home', arena: null, cards: [], elements: [],
       blurb: 'Charged fields and expert opponents who counter on sight.'},
-    {n: 5, name: 'Quantum Laboratory', min: 1800, tint: '#a66bff', glow: '#d6b8ff', art: 'home', arena: null, cards: [], elements: [],
+    {n: 5, name: 'Quantum Laboratory', min: 1800, tint: '#a66bff', glow: '#d6b8ff', liquid: '#ff2f6d', art: 'home', arena: null, cards: [], elements: [],
       blurb: 'The frontier. Only master researchers get clearance.'}
   ];
 
