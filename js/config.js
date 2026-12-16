@@ -134,6 +134,19 @@ window.LF_CONFIG = (() => {
   };
 
   // ---------- matchmaking ----------
+  // The progression screen (js/ui/exhibits.js), a PROTOTYPE: these numbers are made up and nothing reads your own. rating: how far the
+  // pipette is filled, on a scale of 0 to top, marked every step. cases: the glass cases, from the bottom of the screen up. exhibit: what
+  // plays in it, by its name in EXHIBITS (tools/arena3d/cases/index.mjs, which says how to make one); without one it stands empty, with
+  // one pedestal turning or two. tag: what's sprayed on its back wall (TAGS in tools/arena3d/cases/paint.mjs).
+  const exhibits = {
+    rating: 64, top: 120, step: 10,
+    cases: [
+      {id: 'chain', name: 'Chain Reaction', exhibit: 'catch', tag: 'skull'},
+      {id: 'ricochet', name: 'Ricochet', pedestals: 'two', tag: 'anarchy'},
+      {id: 'voltage', name: 'High Voltage', pedestals: 'one', tag: 'bolt'}
+    ]
+  };
+
   const matchmaking = {
     wait: [1, 3],             // seconds of "Finding Opponent..." before one turns up
     spread: 75,               // opponents within this many rank points of you
@@ -219,7 +232,7 @@ window.LF_CONFIG = (() => {
 
   return {
     save: {key: 'labfighters', version: 2, history: 20, settled: 60},
-    labs, home, rating, coins, upgradeCoins, upgradeCoinsInTraining, player, cases, bundles, milestones, shop, packs, exchange, creditArt, pass, matchmaking, online,
+    labs, home, rating, coins, upgradeCoins, upgradeCoinsInTraining, player, cases, bundles, milestones, shop, packs, exchange, creditArt, pass, exhibits, matchmaking, online,
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityOdds, training},
     names, icons,
     // what your robot does when you win (clips in js/moves.js; its shot: VICTORIES in js/present.js; its icon: js/ui/profile.js); pro.cele is yours, a bot picks one at random

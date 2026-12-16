@@ -151,7 +151,7 @@ Under the Bad Pass, beside your robot's face, a neon frame holds your rank (`pro
 
 ## The rank flask on Home
 
-Under your rank floats a glass flask of your chapter's liquid. How full it is, is how far you are through the chapter (the labs of `LF_CONFIG.labs`); each chapter's colour is its `liquid` there. When your rank moves, it rises or falls; reach the next chapter and it fills to the top, flashes, empties, and starts again in the new colour. A tap opens your progression screen: `LFUI.exhibits.open()` once that is in the game, the Rewards road until then.
+Under your rank floats a glass flask of your chapter's liquid. How full it is, is how far you are through the chapter (the labs of `LF_CONFIG.labs`); each chapter's colour is its `liquid` there. When your rank moves, it rises or falls; reach the next chapter and it fills to the top, flashes, empties, and starts again in the new colour. A tap opens your progression screen: `LFUI.exhibits.open()`, for now the prototype below (The progression cases).
 
 - **Code**: `js/ui/ranktube.js`, `css/ranktube.css`. All but the cap is worked out in one shader on a small WebGL canvas: the glass bends the painting behind it and reflects the lab's lamps, and the liquid has a surface, currents, bubbles, and a weight that swings as the flask moves. It draws every other frame at rest, and nothing off Home.
 - **Art**: the cap, `media/ranktube/cap.webp`, modelled after the owner's Meshy "Cyan Calibration Tube" by `tools/rank_tube/metal.py` (Blender, headless), packed by `tools/rank_tube/pack.py`. No hinges, on the owner's word: it floats.
@@ -185,6 +185,24 @@ The hand:
 - **Code**: `js/ui/pass.js`, `css/pass.css`. It is live WebGL on its own small canvas. `js/pass-model.js` (the hand, the pass's face and the light) is made by the tools below and fetched the first time Home is the player's.
 - **Art**: the owner's Meshy model, `source_assets/bad_pass/golden-grip-badge.blend`. `sh tools/bad_pass/make.sh source_assets/bad_pass` makes `js/pass-model.js` from it, headless. It straightens the pass, rebuilds its base in line with its crown, tucks the side of the hand in behind it (`OLD` and `NEW` in `bake.py`; the model's was a ring that ran into the little finger), gives it a real arm and cuts the words into the gold (`engrave.py`; they are set in `pack.py`: BAD PASS, and UNLOCKED for a moment when it's bought). The words are a picture of plain heavy lettering, not Drip.
 - **Tests**: `node tests/bad-pass.test.mjs` (the hand on Home), `node tests/bad-pass-screen.test.mjs` (the rules and the screen).
+
+## The progression cases (a prototype)
+
+A look at a progression screen: three glass specimen cases in one column, Chain Reaction at the bottom, then Ricochet and High Voltage, with one long glass pipette up the side of them all, violet up to your rating. The numbers are made up (a rating of 64, whatever your rank) and nothing in the game depends on it.
+
+- **To open it**: tap the rank flask on Home (`js/ui/ranktube.js`), or DEV → **Progression cases**. On the website, `?dev=1&exhibits` in the address opens it at once. In the iPhone app, five quick taps in the top left corner turn DEV on (and off again).
+- **What it does**: it opens at the bottom. The first time after the game is started, the liquid rises to the rating and settles; after that it is already up. In Chain Reaction the Rubber Hand plays catch with the Bouncy Bomb off the inside of the glass, in a loop of 4 seconds. The other two stand empty, their pedestals turning and a light passing over the glass. A case whose glass is off the screen stands still.
+- **The numbers and the cases**: `LF_CONFIG.exhibits` (`js/config.js`): the rating, the scale, and each case's name, what plays in it and what is sprayed on its back wall.
+- **The page**: `js/ui/exhibits.js`, `css/exhibits.css`: the header, the column, the names, the scale, how the liquid rises. The lettering is the reference picture's clean sans, not the drip alphabet.
+- **The 3D**: `tools/arena3d/cases/`, built into `js/arena3d.js` by `node tools/arena3d/build.mjs`. `index.mjs` draws all of it on one canvas as tall as the column, which scrolls with the page. `case.mjs` is a case, `pipette.mjs` the pipette, `paint.mjs` the steel, the lab behind and the spray tags.
+- **A new exhibit for a case**:
+  1. Write a file like `catch.mjs`: a function that returns `{group, loop, at(t), drop()}`, with everything in it placed from `t`, the seconds into its loop.
+  2. Name it in `EXHIBITS` in `index.mjs`.
+  3. Put that name on the case in `LF_CONFIG.exhibits`.
+  4. Run the build, and raise the `?v=` on `js/arena3d.js` and `js/config.js` in `index.html`.
+- **The models**: the bomb is the battle's own. The hand is the owner's same Meshy Rubber Hand, cut finer so each finger can bend (`js/case-hand.js`, made by `tools/blender/case_hand.py`, which says how to run it).
+- **Shadows** in the cases are compared in the shader (`index.mjs`): WebKit drew the hand dull, all in shadow, with three's usual kind.
+- **Tests**: `node tests/exhibits.test.mjs`.
 
 ## Customize: the robot arms on Home
 
