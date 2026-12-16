@@ -17,7 +17,7 @@
 # the first time).
 #
 #   ~/nova-brain/.venv-voicelab/bin/python -I tools/arena_floor_embed.py [lab|club] [source.webp] [index.html] [straightened.png] [light.png]
-import base64, io, json, os, re, sys
+import base64, io, json, math, os, re, sys
 from PIL import Image, ImageDraw, ImageFilter
 
 here = os.path.dirname(os.path.abspath(__file__))
@@ -25,8 +25,11 @@ args = sys.argv[1:]
 ROOM = args.pop(0) if args and args[0] in ('lab', 'club') else 'lab'
 # measured on each painting: its size; the floor's top (far) and bottom (near) edges, the walls' inner faces there, and the
 # painted centre line; the name it goes into the page as
+disc = lambda x, y, r: [(x + r * math.cos(i * math.pi / 18), y + r * math.sin(i * math.pi / 18)) for i in range(36)]
 ROOMS = {
-    'lab': dict(file='lab-arena.webp', size=(851, 1848), YT=288, XLT=56, XRT=794, YB=1640, XLB=38, XRB=812, YM=925, name='ARENAPIC', what="the owner's painted arena"),
+    'lab': dict(file='lab-arena.webp', size=(851, 1848), YT=288, XLT=56, XRT=794, YB=1640, XLB=38, XRB=812, YM=925, name='ARENAPIC', what="the owner's painted arena",
+                # the two round drain covers painted in its tiles, in straightened pixels: painted out (the owner, 2026-12-16)
+                erase=[disc(207, 782, 37), disc(711, 1429, 38)], grain=0.12),   # (smooth tiles: hardly any grain)
     # the club: the stripes' outer edges (the far one's top, the near one's bottom, where the lamp ledge covers it) and the walls'
     # neon panels' inner faces; the neon centre line. Its light: the lighting truss over the stage, high over the far end
     'club': dict(file='club-arena.webp', size=(920, 2000), YT=287, XLT=59, XRT=860, YB=1808, XLB=10, XRB=910, YM=997.5, name='CLUBPIC', what="the owner's painted club arena",
@@ -107,9 +110,9 @@ def patch(img, moves):
         k = np.clip(np.minimum(np.arange(w), w - 1 - np.arange(w)) / 10, 0, 1)[None, :, None] * np.clip(np.arange(h) / 8, 0, 1)[:, None, None]   # (its top too)
         a[ty:ty + y1 - y0, tx:tx + w] = src * k + a[ty:ty + y1 - y0, tx:tx + w] * (1 - k)
     return Image.fromarray(a.clip(0, 255).astype(np.uint8))
-def erase(img, polys):
+def erase(img, polys, rough=1):
     # what is under each polygon, painted out: the colours round its edge drawn smoothly across it (a membrane, solved coarse
-    # to fine), with a fine grain over it, so it reads as more of the same stage floor
+    # to fine), with a fine grain over it (rough: how much of it), so it reads as more of the same floor
     import numpy as np
     from scipy import ndimage
     a = np.asarray(img, dtype=np.float32)
@@ -130,13 +133,13 @@ def erase(img, polys):
         fill = np.where(K[..., None], np.asarray(Image.fromarray(small.clip(0, 255).astype(np.uint8)).resize((K.shape[1], K.shape[0]), Image.BICUBIC), dtype=np.float32), A)
     rng = np.random.default_rng(7)     # a concrete grain over it
     grain = ndimage.gaussian_filter(rng.normal(0, 1, K.shape), 0.8) * 9 + ndimage.gaussian_filter(rng.normal(0, 1, K.shape), 4) * 14
-    fill = fill * (1 + grain[..., None] / 255)
+    fill = fill * (1 + rough * grain[..., None] / 255)
     soft = ndimage.gaussian_filter(K.astype(np.float32), 3)[..., None]
     A = A * (1 - soft) + fill * soft
     a[y0:y1, x0:x1] = A
     return Image.fromarray(a.clip(0, 255).astype(np.uint8))
 if R.get('patch'): out = patch(out, R['patch'])
-if R.get('erase'): out = erase(out, R['erase'])
+if R.get('erase'): out = erase(out, R['erase'], R.get('grain', 1))
 
 buf = io.BytesIO()
 out.save(buf, 'WEBP', quality=84, method=6)

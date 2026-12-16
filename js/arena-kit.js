@@ -186,13 +186,14 @@
     'ember': {name: 'Lava Glow', theme: 'lava', key: {col: '#ffd6b0', k: 2.05, pos: [150, 0.25, 720]}, hemi: {sky: '#ffcfae', ground: '#6a2412', k: 0.62},
       env: 0.6, exposure: 1.05, sun: null, void: '#1a0603', glow: 1.2, pools: 0.7, accent: '#ff6a1a'}
   };
-  // what lies on the playfield's floor as part of its picture: the stripes at each end, the middle line, the drains
+  // what lies on the playfield's floor as part of its picture: the stripes at each end, the middle line, and round
+  // drain covers where drains says, [across, down] (none today: the owner had them taken out, 2026-12-16)
   const MARKINGS = {
-    'lab-hazard': {name: 'Hazard Stripes', theme: 'lab', ends: 'hazard', endCol: '#f5a623', center: 'dashed', centerCol: '#fff3e0', drains: [[0.17, 0.22], [0.83, 0.78]]},
+    'lab-hazard': {name: 'Hazard Stripes', theme: 'lab', ends: 'hazard', endCol: '#f5a623', center: 'dashed', centerCol: '#fff3e0', drains: []},
     'none': {name: 'No Lines', theme: null, ends: null, center: null, drains: []},
     'clean': {name: 'Clean Floor', theme: null, ends: 'line', endCol: '#7a8592', center: 'line', centerCol: '#ffffff', drains: []},
-    'neon-lines': {name: 'Neon Lines', theme: 'night-shift', ends: 'hazard', endCol: '#36e0ff', center: 'dashed', centerCol: '#9ef5ff', drains: [[0.17, 0.22], [0.83, 0.78]]},
-    'toxic-lines': {name: 'Toxic Lines', theme: 'toxic', ends: 'hazard', endCol: '#7dff3a', center: 'dashed', centerCol: '#dcffc8', drains: [[0.17, 0.22], [0.83, 0.78]]}
+    'neon-lines': {name: 'Neon Lines', theme: 'night-shift', ends: 'hazard', endCol: '#36e0ff', center: 'dashed', centerCol: '#9ef5ff', drains: []},
+    'toxic-lines': {name: 'Toxic Lines', theme: 'toxic', ends: 'hazard', endCol: '#7dff3a', center: 'dashed', centerCol: '#dcffc8', drains: []}
   };
   // decals: flat pictures on the floor (the playfield's or the deck's) or a wall. art: how room.mjs draws it (or an imported
   // picture: kind 'decal' in js/arena-assets.js)

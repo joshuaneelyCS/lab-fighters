@@ -46,7 +46,7 @@ window.LFProgress = (() => {
   // ---------- coins ----------
   function upgradeCoins(lv) {           // coins to take a card from level lv to lv + 1 (free while training only if upgradeCoinsInTraining is off)
     if (!pro().tutorial && !CF().upgradeCoinsInTraining) return 0;
-    return CF().upgradeCoins[lv - 1] || 0;
+    return LFLevel.onward(CF().upgradeCoins, CF().upgradeCoinsStep, lv - 1);
   }
   const coins = () => pro().coins;
   const bucks = () => pro().bucks;      // Universal Bucks, the premium currency

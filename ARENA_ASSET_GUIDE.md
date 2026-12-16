@@ -421,7 +421,7 @@ A painted floor is a complete design for the playfield: one tall picture, not a 
 
 - Every iPhone from the 13 mini to the 17 Pro Max shows the whole picture (the board is 805 to 827 long for 400 wide). A shorter phone (SE) loses about 7% at each end. It is never stretched more than 8% (`LFArenaKit.layoutFit`).
 - It is shown as it was drawn in the Lab Day light. Other lighting moods tint it with the rest of the room.
-- It goes on without the game's lines, drains, splats and tags. Players can put lines back from the same tab.
+- It goes on without the game's lines, splats and tags. Players can put lines back from the same tab.
 
 **What the game draws over it**
 
