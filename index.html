@@ -731,6 +731,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/pass.css?v=2">
 <link rel="stylesheet" href="css/badpass.css?v=2">
 <link rel="stylesheet" href="css/assistant.css?v=1">
+<link rel="stylesheet" href="css/plate.css?v=1">
 <link rel="stylesheet" href="css/type.css?v=3">
 <link rel="stylesheet" href="css/present.css?v=7">
 <link rel="stylesheet" href="css/cine.css?v=4">
@@ -1532,8 +1533,9 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/cine-wins.js?v=2"></script>
 <script src="js/ui/common.js?v=4"></script>
 <script src="js/ui/level.js?v=1"></script>
-<script src="js/ui/hub.js?v=10"></script>
-<script src="js/ui/assistant.js?v=4"></script>
+<script src="js/ui/hub.js?v=11"></script>
+<script src="js/ui/assistant.js?v=5"></script>
+<script src="js/ui/plate.js?v=1"></script>
 <script src="js/ui/badpass.js?v=2"></script>
 <script src="js/ui/pass.js?v=6"></script>
 <script src="js/ui/tube.js?v=3"></script>
@@ -1554,7 +1556,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/ui/customize.js?v=4"></script>
 <script src="js/ui/station-rig.js?v=1"></script>
 <script src="js/ui/station-gl.js?v=2"></script>
-<script src="js/ui/station.js?v=3"></script>
+<script src="js/ui/station.js?v=4"></script>
 <script src="js/club.js?v=2"></script>
 <script src="js/ui/chamber.js?v=1"></script>
 <script src="js/ui/playtest.js?v=2"></script>
@@ -9396,7 +9398,7 @@ function navUI() {
   botTapUI(gifts);
   const rb = $('resbar'), bar = scr === 'build' || scr === 'shop' || scr === 'home' && !$('hub').hidden;   // your level, credits and U-Bucks stay pinned over Home, the Lab and the Shop
   if (bar && LFUI.hub) LFUI.hub.bar();
-  rb.classList.toggle('on', bar); rb.inert = !bar;
+  rb.classList.toggle('on', bar); rb.classList.toggle('home', scr === 'home'); rb.inert = !bar;   // (on Home your name plate says your level: css/plate.css)
 }
 for (const b of document.querySelectorAll('.nv')) b.addEventListener('click', () => {
   unlockAudio(); buzz(8);

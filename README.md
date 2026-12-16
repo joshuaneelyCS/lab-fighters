@@ -131,6 +131,15 @@ Home shows the lab painting exactly as it was painted, in every lab. `home` in `
 
 - **Test**: `node tests/home-plain.test.mjs [folder for pictures]` compares the screen with the painting, pixel by pixel.
 
+## Your name plate on Home
+
+A projector on the left wall throws a sheet of neon glass between the top bar and the Bad Pass, with your name, level, XP toward the next level and Research Points on it. It is see-through: the room and the Bad Pass's arm show behind it. A tap opens your profile.
+
+- **Code**: `js/ui/plate.js`, `css/plate.css`. It takes the space that is there and moves nothing: it hangs just under the top bar, and is made a little smaller when its right end would reach the Lab Assistant's hologram (`LFUI.assistant.corner()`). It goes away for FIGHT, Customize and a notice on Home. The words are live text, the same type as the Lab Assistant's hologram; a long name is made smaller, never cut.
+- **The level**: the account level (XP from card upgrades, `js/core/level.js`). On Home the top bar's level badge is hidden because the plate says it; it is there over the Lab and the Shop.
+- **Art**: `media/plate`. The projector is a 3D model made and rendered by `tools/home_plate/projector.py` (Blender, headless); the glass and the beam are drawn by the shader in `tools/home_plate/plate.mjs`, which packs all three. The badge and the track are part of the glass, so moving them means changing both the shader and the places in `plate.js`.
+- **Test**: `node tests/home-plate.test.mjs [folder for pictures]` (12 screens, names up to the longest).
+
 ## The Lab Assistant
 
 The owner's Meshy robot hovers beside the player's robot on Home and throws a hologram: LAB ASSISTANT, NEW FEATURES COMING SOON, and Events, News, Promotions and Updates. These are only names for now; nothing is behind them. It appears once training is done.

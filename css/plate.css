@@ -1,0 +1,32 @@
+/* Your name plate on Home (js/ui/plate.js, which places all of it; --u is one of its units). Above the Bad Pass's hand, whose arm you
+   see through it; it lets every touch through but the one on its glass. */
+#homePlate{position:absolute;z-index:3;left:0;top:0;width:0;height:0;pointer-events:none}
+#homePlate[hidden]{display:none}
+#homePlate>*,.hp-glass>*{position:absolute;display:block;max-width:none}
+.hp-beam>img,.hp-glass>img,.hp-glass>svg{position:absolute;left:0;top:0;width:100%;height:100%;display:block;max-width:none}
+.hp-dev,.hp-beam,.hp-glass{will-change:transform}
+/* the light is alive: it breathes, and dips now and then */
+.hp-beam>img{animation:hpBeam 5.2s linear infinite}
+@keyframes hpBeam{0%,100%{opacity:.94}22%{opacity:1}47%{opacity:.86}48.2%{opacity:.62}49.4%{opacity:.96}50.6%{opacity:.8}52%{opacity:1}78%{opacity:.88}}
+/* a soft bar of light crosses the glass */
+.hp-sheen{left:calc(var(--u)*58);top:calc(var(--u)*24.4);width:calc(var(--u)*198);height:calc(var(--u)*59.6);overflow:hidden;pointer-events:none}
+.hp-sheen>i{position:absolute;left:0;top:0;height:100%;width:30%;background:linear-gradient(105deg,#b9a6ff00 18%,#b9c8ff38 46%,#e2f4ff4d 52%,#8fe9ff00 80%);opacity:0;will-change:transform;animation:hpSheen 8s linear infinite}
+@keyframes hpSheen{0%,62%{transform:translateX(-100%);opacity:0}66%{opacity:1}78%{opacity:1}84%,100%{transform:translateX(330%);opacity:0}}
+/* the words: the Lab Assistant's type (its hologram is the same light), each edged so it reads over the arm */
+.hp-glass text{font-family:-apple-system,'SF Pro Display',system-ui,'Helvetica Neue',Arial,sans-serif;font-weight:900;font-style:italic;fill:#fff;stroke:#0b0524;stroke-opacity:.62;stroke-linejoin:round;paint-order:stroke}
+.hp-name{stroke-width:2.2px;letter-spacing:-.01em}
+.hp-lv{font-size:13px;stroke-width:1.4px}
+.hp-rp,.hp-xp{font-size:11.6px;stroke-width:1.5px}
+.lvbar.hp-bar{margin:0;border-radius:99px;background:none;overflow:visible}
+.hp-bar i{min-width:calc(var(--u)*4.4);background:linear-gradient(#ff9dfb,#f02bf2 42%,#b312e0);box-shadow:0 0 calc(var(--u)*5) #f02bf2a6}
+.hp-bar.none i{display:none}
+.hp-tap{left:calc(var(--u)*46);top:calc(var(--u)*23);width:calc(var(--u)*248);height:calc(var(--u)*63);margin:0;padding:0;border:0;background:none;clip-path:polygon(2% 0,96% 4%,100% 22%,85% 100%,3% 100%);pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.hp-tap:active{background:#8ff3ff26}
+.hp-tap:focus-visible{outline:2px solid #8ff3ff;outline-offset:-3px}
+#homePlate:not(.on) .hp-tap{pointer-events:none}
+/* the plate says your level on Home, so the bar's badge is away there (it is back over the Lab and the Shop) */
+#resbar .tube.lv{transition:transform .12s,opacity .2s}
+#resbar.home .tube.lv{opacity:0;visibility:hidden;transition:opacity .16s,visibility 0s .16s}
+/* asleep with its page */
+.pg-home:not(.on):not(.peek) #homePlate *{animation:none!important}
+@media (prefers-reduced-motion:reduce){#homePlate *{animation:none!important}}
