@@ -49,8 +49,9 @@ window.LFAccount = (() => {
   // ---------- the game as it travels ----------
   const pro = () => LFSave.pro;
   const blank = () => !pro().tutorial && !pro().stats.matches;        // still in training: nothing here to keep
+  const along = () => { const o = {}; for (const k of ALONG) o[k] = get(k); return o; };
   function pack() {
-    const keys = {}; for (const k of ALONG) keys[k] = get(k);
+    const keys = along();
     return {format: 'lf-account', v: 1, t: Date.now(), level: LFProgress.level().level, cid: LFOnline.id, save: LFSave.doc(), keys};
   }
   function hash(s) {                  // a fingerprint (cyrb53): for telling saves apart, not for secrets
@@ -64,6 +65,9 @@ window.LFAccount = (() => {
     p.friends = (p.friends || []).map(f => f.code);
     return hash(JSON.stringify([s.rec, s.name, s.ob, p, d.keys]));
   }
+  // the save as it was left last time, read before the game has touched it (this file loads first): a new version of the game may
+  // change a save by itself when it starts (a card it opens, say), and that isn't playing. Not with a match left unfinished: that one counts
+  const left = (() => { try { const s = JSON.parse(get(LF_CONFIG.save.key) || 'null'); return s && s.pro && !s.pro.live ? print({save: s, keys: along()}) : ''; } catch (err) { return ''; } })();
   // what a save says about itself, for choosing between two
   function sum(d, t) {
     const p = d.save.pro || {};
@@ -71,7 +75,7 @@ window.LFAccount = (() => {
   }
 
   // ---------- keeping the two in step ----------
-  const calm = () => blank() || !LFUI.busy() && !LFUI.H.busy() && !['arena', 'lab'].includes(LFUI.H.scr);   // on a menu with nothing going on
+  const calm = () => blank() || !LFUI.busy() && !LFUI.H.busy() && !(LFUI.station && LFUI.station.busy) && !['arena', 'lab'].includes(LFUI.H.scr);   // on a menu with nothing going on
   function plan(ms = SOON, most = MOST) {
     if (!base() || !started) return;
     const now = performance.now(); if (!timer) first = now;
@@ -119,7 +123,7 @@ window.LFAccount = (() => {
     const key = await chain.get();
     if (key) {
       const r = await call('load', {key});
-      if (r.ok) { st = {key, id: r.id, apple: r.apple, rev: 0, print: '', sent: []}; write(); if (r.doc) { if (blank()) take(r); else clash(r); return false; } return true; }
+      if (r.ok) { st = {key, id: r.id, apple: r.apple, rev: 0, print: '', sent: []}; write(); if (r.doc) { if (blank()) await take(r); else await clash(r); return false; } return true; }
       if (r.status !== 401) throw new Error(r.e);
       await chain.drop();
     }
@@ -224,7 +228,8 @@ window.LFAccount = (() => {
   function start(o = {}) {            // once the game is up
     choose = o.choose || null; started = true; read();
     let owed = []; try { owed = JSON.parse(get(OWED) || '[]'); } catch (err) {}
-    if (st && st.fresh) { delete st.fresh; st.print = print(pack()); write(); }
+    if (st && (st.fresh || left && left === st.print)) { delete st.fresh; st.print = print(pack()); write(); }
+    if (st) chain.put(st.key);         // (an account from before the app had its Keychain part: kept there from now on)
     for (const b of Array.isArray(owed) ? owed : []) if (Array.isArray(b)) LFProgress.grantPack(b[1], b[0]);   // bought in the game that wasn't chosen
     set(OWED, null);
     if (!base()) return;

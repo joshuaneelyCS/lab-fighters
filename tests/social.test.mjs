@@ -34,7 +34,7 @@ async function phone(name, { net = 'home', trained = true, query = '' } = {}) {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', e => { errors.push(e.message); allErrors.push(name + ': ' + e.message); });
-  page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_CONNECTION_REFUSED|ERR_FAILED|net::|WebSocket/.test(m.text())) { errors.push(m.text()); allErrors.push(name + ': ' + m.text()); } });
+  page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_CONNECTION_REFUSED|ERR_FAILED|net::|WebSocket|status of 409/.test(m.text())) { errors.push(m.text()); allErrors.push(name + ': ' + m.text()); } });   // (409: the account has a newer save; js/net/account.js)
   await page.goto(URL_ + query);
   await page.waitForFunction(() => window.LF && window.LF.G && window.LFProgress && LFProgress.pro);
   await page.evaluate(n => LF.prog.HOST.setName(n), name);

@@ -37,23 +37,24 @@ const shot = async (P, name) => { if (SHOTS) { await P.page.waitForTimeout(450);
 // a phone. o.save: what is on it before the game first opens; o.app: the iPhone app, {chain: {key}, apple: who is signed in to the phone}
 async function phone(o = {}) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
-  if (o.app) {
+  const native = async app => {
     await context.exposeBinding('__native', async (s, what, a) => {
-      if (what === 'key') return { key: o.app.chain.key || null };
-      if (what === 'keep') { o.app.chain.key = a.key; return {}; }
-      if (what === 'forget') { delete o.app.chain.key; return {}; }
-      return o.app.apple ? { status: 'ok', jwt: await token(o.app.apple, a.nonce) } : { status: 'cancelled' };
+      if (what === 'key') return { key: app.chain.key || null };
+      if (what === 'keep') { app.chain.key = a.key; return {}; }
+      if (what === 'forget') { delete app.chain.key; return {}; }
+      return app.apple ? { status: 'ok', jwt: await token(app.apple, a.nonce) } : { status: 'cancelled' };
     });
     await context.addInitScript(() => {
       const f = k => a => window.__native(k, a || {});
       window.Capacitor = { isNativePlatform: () => true, PluginHeaders: [{ name: 'Account' }], Plugins: { Account: { key: f('key'), keep: f('keep'), forget: f('forget'), apple: f('apple') } }, registerPlugin: () => null };
     });
-  }
+  };
+  if (o.app) await native(o.app);
   await context.addInitScript(([u, save]) => { if (localStorage.getItem('lf.online.url') == null) { localStorage.setItem('lf.online.url', u); if (save) localStorage.setItem('labfighters', save); } }, [o.url || WS, o.save || null]);
   const page = await context.newPage();
   page.on('pageerror', e => errors.push((e.stack || e.message).slice(0, 400)));
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_|WebSocket|status of/.test(m.text())) errors.push(m.text()); });
-  const P = { page, context, app: o.app };
+  const P = { page, context, app: o.app, native };
   await page.goto(URL_); await up(P);
   return P;
 }
@@ -138,6 +139,15 @@ try {
   await reloads(A, () => A.page.evaluate(() => LFAccount.sync({ look: true }))); await saved(A);
   check('and the first phone follows', JSON.stringify(await game(A)) === JSON.stringify(await game(B)), [await game(A), await game(B)]);
 
+  // a new version of the game that changes the save by itself when it starts hasn't been played on
+  await A.page.evaluate(() => LFProgress.dev.addCoins(21)); await push(A);
+  await B.context.addInitScript(() => { if (sessionStorage.getItem('upd') !== '1') return; sessionStorage.setItem('upd', '2'); let v;
+    Object.defineProperty(window, 'LFProgress', { configurable: true, get: () => v, set(x) { const init = x.init; x.init = h => { init(h); x.pro.skins.push('gold'); x.pro.xp += 5; x.save(); window.__upd = true; }; v = x; } }); });
+  await B.page.evaluate(() => sessionStorage.setItem('upd', '1')); const cA = (await game(A)).coins;
+  B.page.reload().catch(() => {}); await B.page.waitForFunction(c => window.LF && LF.G && window.LFProgress && LFProgress.pro && (LFProgress.pro.coins === c || document.querySelector('.ac-two')), cA, { timeout: 20000 }).catch(() => {});
+  check('an update that changes the save by itself: no question, the newer game comes', await B.page.evaluate(() => sessionStorage.getItem('upd')) === '2' && (await game(B)).coins === cA && !await B.page.$('.ac-two'), [cA, (await game(B)).coins]);
+  await saved(B);
+
   // ---- 5. no connection; an answer that got lost ----
   await A.context.setOffline(true); await A.page.evaluate(async () => { LFProgress.dev.addCoins(11); await LFAccount.sync(); });
   check('no connection: the game goes on', (await info(A)).state === 'offline' && (await game(A)).coins === (await game(B)).coins + 11);
@@ -168,6 +178,12 @@ try {
   const gi = await game(I); await I.context.close();
   const I2 = await phone({ app: { chain } });
   check('deleted and installed again: the game is back, with nothing asked', await I2.page.waitForFunction(() => window.LF && LF.prog && LF.prog.HOST.name === 'Iris' && LF.scr === 'home', null, { timeout: 15000 }).then(() => true, () => false) && JSON.stringify(await game(I2)) === JSON.stringify(gi), [gi, await game(I2)]);
+
+  // an account from before the app had its Keychain part (the game updates by itself, the app from TestFlight): kept there from the first start on
+  const L = await phone(); await trained(L, 'Lena'); await saved(L); const kl = await key(L), lc = {};
+  await L.native({ chain: lc }); await L.page.reload(); await up(L); await L.page.waitForTimeout(500);
+  check('the app updated later: the account it has goes into the Keychain', lc.key === kl && await key(L) === kl, [lc, kl]);
+  await call('delete', { key: kl });
 
   // ---- 9. Sign in with Apple ----
   I2.app = { chain };
