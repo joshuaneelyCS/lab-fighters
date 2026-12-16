@@ -8,6 +8,12 @@
 LFUI.add('match', (() => {
   const U = LFUI, H = () => U.H;
   let busy = false, job = null, ov = null, scene = null, away = false, early = null;
+  // while it waits, the owner's chime, again every CHIME s until it's over; then their Opponent Found, and the versus GAP s after it,
+  // its cards' swoosh already on the way (it takes most of that to build up: js/present.js)
+  const CHIME = 5, GAP = 0.76;
+  let chime = null, chimeT = 0;
+  const hush = () => { clearTimeout(chimeT); if (chime) H().hush(chime, 0.1); chime = null; };
+  const wait = () => { hush(); chime = document.hidden ? null : H().play('wait'); chimeT = setTimeout(wait, CHIME * 1000); };
   const off = (el, ms = 300) => { if (el) { el.classList.add('out'); setTimeout(() => el.remove(), ms); } };
   function start(o = {}) {
     if (busy || U.busy()) return false;   // one search at a time: presses while the tube falls or the search runs do nothing
@@ -23,7 +29,7 @@ LFUI.add('match', (() => {
     me.querySelector('[data-act="cancel"]').addEventListener('click', () => { if (performance.now() - born > 400) cancel(); });   // (a double tap on FIGHT isn't a Cancel)
     scene = null;
     if (o.cine && U.launch) try { scene = U.launch.play({still: U.reduce(), lost: () => bare()}); } catch (err) { console.error(err); }
-    const sc = scene, sent = () => { if (ov !== me || away) return; away = true; artwork(); const opp = early; early = null; if (opp && job === mine) found(opp); };
+    const sc = scene, sent = () => { if (ov !== me || away) return; away = true; artwork(); const opp = early; early = null; if (opp && job === mine) found(opp); else if (job === mine) wait(); };
     const bare = () => { if (ov !== me || me.classList.contains('back')) return; scene = null; me.classList.add('plain', 'in'); sent(); };   // no tube: the layer says it itself
     if (sc) { sc.up.then(ok => { if (!ok) bare(); }); sc.done.then(ok => { if (ok) sent(); }); } else bare();
     mine.promise.then(opp => { if (job !== mine) return; if (away) return found(opp); early = opp; me.querySelector('[data-act="cancel"]').disabled = true; },
@@ -38,7 +44,7 @@ LFUI.add('match', (() => {
   }
   function cancel(o = {}) {            // nothing was started, so nothing is lost. o.quick: without the toast (a failed search has its own)
     if (!busy || !ov || ov.classList.contains('back')) return;
-    if (job) job.cancel();
+    if (job) job.cancel(); hush();
     const me = ov, sc = scene;
     job = null; early = null; scene = null;
     me.classList.add('back'); me.querySelector('[data-act="cancel"]').disabled = true;
@@ -51,10 +57,10 @@ LFUI.add('match', (() => {
     job = null;
     ov.querySelector('.mm-w').textContent = 'Opponent found!';
     ov.querySelector('[data-act="cancel"]').disabled = true;
-    ov.classList.add('found'); H().buzz(25);
-    if (scene) { scene.found(); H().sfx('tubeFound'); }   // the light in the glass turns to gold
+    ov.classList.add('found'); H().buzz(25); hush(); H().play('found'); LFPresent.swoosh(GAP);
+    if (scene) scene.found();          // the light in the glass turns to gold
     if (window.LFCards && opp.card) LFCards.ready([opp.card]);
-    setTimeout(() => versus(opp), 620);
+    setTimeout(() => versus(opp), GAP * 1000);
   }
   // The versus screen: js/present.js (LFPresent.versus) stages it. Each player as it shows them: their details, their
   // constructs, and their presentation choices (Title Card, entrance, victory move); a bot's come from js/core/matchmaking.js

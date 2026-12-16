@@ -71,7 +71,7 @@ LFUI.add('gift', (() => {
   // ---------- Home ----------
   function open() {                                               // it squashes under your finger and springs up, and Rewards opens
     if (!here || gone || going) return;
-    U.H.unlock(); U.H.buzz(10); U.H.sfx('stage'); if (reduce()) return U.H.page('rewards');
+    U.H.unlock(); U.H.buzz(10); if (reduce()) return U.H.page('rewards');
     going = true; stop(); hop(1.15); setTimeout(() => { going = false; if (ready()) U.H.page('rewards'); next(); }, 190);
   }
   function count(n) {                                             // what is waiting (index.html's navUI says)

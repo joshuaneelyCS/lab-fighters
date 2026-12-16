@@ -38,6 +38,7 @@ async function open(opts = {}) {
   await E(page, () => {
     LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); LF.goHome(); document.querySelectorAll('.ov').forEach(e => e.remove());
     window.SFX = []; const H = LFUI.H, s0 = H.sfx; H.sfx = (n, v) => { SFX.push(n); return s0(n, v); };
+    const p0 = H.play, a0 = H.armSnd; H.play = (k, o) => { SFX.push(k); return p0(k, o); }; H.armSnd = (z, v) => { SFX.push('arm:' + z); return a0(z, v); };   // the recorded ones
   });
   await page.waitForFunction(() => HOMEBOT.state().shown, null, { timeout: 8000 }).catch(() => {});
   if (opts.ready !== false && !opts.noGL) { await E(page, () => LFUI.station.ready(true)); await page.waitForFunction(() => LFUI.station.state().out > 0.97, null, { timeout: 6000 }).catch(() => {}); }
@@ -47,7 +48,7 @@ const st = page => E(page, () => LFUI.station.state());
 const box = (page, sel) => E(page, s => { const e = document.querySelector(s); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; }, sel);
 async function tap(page, sel) { const b = await box(page, sel); if (!b) throw new Error('nothing to tap: ' + sel); await page.touchscreen.tap(b.l + b.w / 2, b.t + b.h / 2); }
 const until = (page, fn, arg, ms = 6000) => page.waitForFunction(fn, arg, { timeout: ms }).then(() => true, () => false);
-const opened = page => until(page, () => { const s = LFUI.station.state(); return s.open && s.t > 2; });
+const opened = page => until(page, () => { const s = LFUI.station.state(); return s.open && s.t > 2.6; });
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 // the average colour on screen in a small box (css px, its middle)
 async function look(page, x, y, w = 10, h = 10) {
@@ -74,9 +75,10 @@ const reddest = c => c[0] > 1.5 * c[1] && c[0] > 1.5 * c[2], whitish = c => Math
   const s0 = await st(p);
   check('a tap opens it: the arm pulls back first', s0.open && s0.want === 0 && s0.t < 0.2, { open: s0.open, t: s0.t, out: s0.out });
   check('in', await opened(p));
-  const s1 = await st(p), snd = await E(p, () => SFX.filter(n => /^st/.test(n)));
+  const s1 = await st(p), snd = await E(p, () => SFX.slice());
   check('the pods are up, the arms are out, the spray arm is gone', s1.up > 0.98 && Math.abs(s1.rise) < 0.5 && s1.out < 0.1, { up: s1.up, rise: s1.rise, out: s1.out });
-  check('it sounds like it: pulled back, the floor, the pods, the arms, locked', ['stRetract', 'stHatch', 'stRise', 'stArms', 'stLock'].every((n, i, L) => snd.indexOf(n) >= 0 && (!i || snd.indexOf(n) > snd.indexOf(L[i - 1]))), snd);
+  check('it sounds like it: the can pressed, the two hands rising, the panel going up, the can shaken', ['canin', 'armsup', 'pnup', 'shake'].every((n, i, L) => snd.indexOf(n) >= 0 && (!i || snd.indexOf(n) > snd.indexOf(L[i - 1]))), snd);
+  check('...with none of the old code-made ones', !snd.some(n => /^st[A-Z]/.test(n)), snd);
   const ui = await E(p, () => ({ tabs: [...document.querySelectorAll('.st-tab')].map(e => e.dataset.tab), items: document.querySelectorAll('.st-it').length, small: [...document.querySelectorAll('#station button')].filter(e => !e.hidden).map(e => e.getBoundingClientRect()).filter(r => r.width < 43 || r.height < 43).length,
     low: document.querySelector('.st-dr').getBoundingClientRect().bottom, nav: +getComputedStyle(document.querySelector('#nav')).opacity, held: HOMEBOT.state().held, robot: !!document.querySelector('#labAst.on') }));
   check('the panel has the profile\'s choices and a song', ui.tabs.join() === 'colour,dance,music,card,entrance,victory' && ui.items >= 6, ui);
@@ -100,7 +102,8 @@ const reddest = c => c[0] > 1.5 * c[1] && c[0] > 1.5 * c[2], whitish = c => Math
   await until(p, () => !LFUI.station.state().move); await sleep(400);
   const red = await look(p, ...at.chest); await shot(p, '5-red');
   check('and it stands there in the new colour', reddest(red), { white, red });
-  check('it hissed, then shone', await E(p, () => SFX.indexOf('stSpray') >= 0 && SFX.lastIndexOf('stShine') > SFX.indexOf('stSpray')));
+  const ps = await E(p, () => SFX.slice(SFX.lastIndexOf('shake')));
+  check('the can shaken, the platform turning, the spray, then the chime', ['shake', 'spin', 'spray', 'chime'].every((n, i, L) => ps.indexOf(n) >= 0 && (!i || ps.indexOf(n) > ps.indexOf(L[i - 1]))), ps);
 
   // ---------- 3. changing your mind in the middle of it, and a locked one ----------
   await tap(p, '.st-it[data-id="blue"]'); await sleep(900); await E(p, () => LFUI.station.tap('colour', 'green')); await sleep(200);
@@ -119,7 +122,7 @@ const reddest = c => c[0] > 1.5 * c[1] && c[0] > 1.5 * c[2], whitish = c => Math
   await shot(p, '6-music');
   await tap(p, '[data-tab="card"]'); await sleep(350); s = await st(p);
   check('leaving the music stops it', !s.song && await E(p, () => !document.querySelector('#station.playing')));
-  const card = await E(p, () => LFCards.list()[1].id); await tap(p, `.st-it[data-id="${card}"]`); await sleep(1100); s = await st(p);
+  const card = await E(p, () => LFCards.list()[1].id); await tap(p, `.st-it[data-id="${card}"]`); await sleep(1400); s = await st(p);
   check('a Title Card: the arms raise it behind the robot', s.card === card && s.cardZ > -2 && await E(p, c => LFProgress.pro.look.card === c, card), { card: s.card, z: s.cardZ });
   await shot(p, '7-card');
   await tap(p, '[data-tab="entrance"]'); await sleep(350); await tap(p, '.st-it[data-id="point"]'); await sleep(120); s = await st(p);

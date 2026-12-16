@@ -96,7 +96,7 @@ const chips = page => page.evaluate(() => ({ on: [...document.querySelectorAll('
   await sleep(700);
   await shot(page, 'pr2-versus');
   const mid = await page.evaluate(() => ({ cues: __cues.map(c => c[0]), info: document.querySelectorAll('#vs .who.in').length, three: document.getElementById('vs').classList.contains('three') }));
-  check('versus: two entrances, the collision, then VS', mid.cues.join() === 'entrance,entrance,collide,vs', mid.cues.join());
+  check('versus: both cards in at once, the collision, then VS', mid.cues.join() === 'entrance,collide,vs', mid.cues.join());
   check('...each player\'s details in, the robots drawn', mid.info === 2 && mid.three, mid);
   await page.mouse.click(200, 400);
   await page.waitForFunction(() => !document.getElementById('vs'), null, { timeout: 3000 }).catch(() => {});

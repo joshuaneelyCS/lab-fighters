@@ -239,7 +239,7 @@ void main() {
   // ---------- the button ----------
   const opens = () => U.exhibits.open();                            // the progression screen (js/ui/exhibits.js)
   function open() {
-    if (!here || gone || going) return; U.H.unlock(); U.H.buzz(10); U.H.sfx('stage');
+    if (!here || gone || going) return; U.H.unlock(); U.H.buzz(10);
     if (reduce()) return opens();
     going = true; M.size.v += 0.9; M.turn.v += 0.55; M.tilt.v += 2.4; S.stir = 1; S.flash = Math.max(S.flash, 0.45);
     after(170, () => { going = false; if (ready()) opens(); });

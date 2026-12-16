@@ -4,10 +4,12 @@
 //   0      FIGHT goes in; the bars and buttons slide away
 //   .06    the tube's foot comes down into sight and jolts to a stop on its hoses: the robot looks up
 //   .44    it drops. .66 it slams down round the robot: the room shakes, steam bursts from under it, the hoses whip
-//   .74    sealed: a band of light runs down the glass, frost breathes over it and clears
-//   .98    the robot floats up off its feet and turns to you; 1.06 the hatch under it slides open and light pours up
-//   1.95   it is drawn up; 2.12 shot down the tube and through the hatch; its light runs away under the floor toward you
-//   2.42   the words rise in the glass. 2.75 all done: from here it waits
+//   1.08   its first lock bites: a band of light runs down the glass, frost breathes over it and clears. 1.24 the second
+//   1.32   the robot floats up off its feet and turns to you; 1.40 the hatch under it slides open and light pours up, brighter as it charges
+//   2.62   it is drawn up; 2.79 shot down the tube and through the hatch; its light runs away under the floor toward you
+//   3.09   the words rise in the glass. 3.42 all done: from here it waits
+// It is timed to the owner's two recordings (index.html SMP: tfall, tshoot): the tube's fall starts on the slam, its two locks
+// TUBELOCKS s into it; the charge starts so that its blast, TUBEBLAST s in, is the shot.
 // Everything in the picture is worked out from the clock alone (at(t)), so it can be held at any moment (seek: tests, stills) and
 // Cancel simply runs it backwards: the robot shoots back up, the tube lifts off it, Home is as it was. Only the hoses have a life
 // of their own (js/ui/tube.js: points with weight), stepped in real time whichever way the clock runs.
@@ -18,8 +20,9 @@
 //     frames, and off the page after ms), .close() (Home as it was, at once), .seek(t), .t
 LFUI.add('launch', (() => {
   const U = LFUI, A = window.LFAnim, TB = () => U.tube;
-  const T = {look: 0.06, stop: 0.34, drop: 0.44, slam: 0.66, seal: 0.74, lift: 0.98, open: 1.06, wind: 1.95, shot: 2.12, gone: 2.33, words: 2.42, end: 2.75};
-  const TOP = 126, PEEK = 82, HIGH = 6.2, BACK = 2.3;         // the tube out of sight, and peeking in; how high the robot floats; how much faster Cancel runs
+  const T = {look: 0.06, stop: 0.34, drop: 0.44, slam: 0.66, seal: 1.08, lock: 1.24, lift: 1.32, open: 1.40, wind: 2.62, shot: 2.79, gone: 3.00, words: 3.09, end: 3.42};
+  const TUBELOCKS = [0.44, 0.60], TUBEBLAST = 1.83;           // (T.seal and T.lock are T.slam and these, less the 0.02 s its slam takes to hit)
+  const TOP = 126, PEEK = 82, HIGH = 6.2, BACK = 2.8;         // the tube out of sight, and peeking in; how high the robot floats; how much faster Cancel runs
   const cl = v => v < 0 ? 0 : v > 1 ? 1 : v, S = Math.sin, X = Math.exp;
   const ss = (a, b, t) => { const k = cl((t - a) / (b - a)); return k * k * (3 - 2 * k); };
   const go = (a, b, t) => cl((t - a) / (b - a)), out3 = k => 1 - (1 - k) ** 3, mix = (a, b, k) => a + (b - a) * k;
@@ -32,7 +35,7 @@ LFUI.add('launch', (() => {
     const round = (n, born, spread, o) => { for (let i = 0; i < n; i++) { const a = (i + r() * 0.8) / n * Math.PI * 2; L.push(Object.assign({born: born + r() * 0.05, a, spread: spread * (0.7 + r() * 0.6), life: 1.0 + r() * 0.7, seed: r() * 9, spin: r() * 6, turn: (r() - 0.5) * 1.6, r0: 23, z0: 1.5, rise: 5 + r() * 6, s0: 6, s1: 15 + r() * 6, k: 0.95}, o)); } };
     round(26, T.slam - 0.01, 30, {});                                                              // out from under it as it lands
     round(6, T.seal + 0.12, 15, {z0: 2.5, r0: 23.5, rise: 8, s0: 3.5, s1: 11, k: 0.75});                // its seals letting go of their air
-    round(8, T.seal + 0.2, 9, {z0: 65, r0: 25, rise: 2, s0: 3, s1: 10, k: 0.6});
+    round(8, T.lock + 0.04, 9, {z0: 65, r0: 25, rise: 2, s0: 3, s1: 10, k: 0.6});
     round(14, T.gone - 0.08, 20, {rise: 6, s1: 16, k: 0.8});                                        // and as the robot is shot away
     return L;
   })();
@@ -67,7 +70,7 @@ LFUI.add('launch', (() => {
   // w: seconds it has been waiting (past the end); f: seconds since an opponent was found (or -1)
   function at(t, P0, turn, still) {
     const w = Math.max(0, t - T.end), z = still ? 0 : tubeZ(t), open = ss(T.open, T.open + 0.4, t), gone = t - T.gone, idle = ss(T.gone, T.gone + 0.6, t), beat = 0.5 + 0.5 * S(w * 2.1 - 1.57);
-    const shake = 7 * X(-Math.max(0, t - T.slam) * 9) * (t > T.slam) + 4.5 * X(-Math.max(0, t - T.gone + 0.05) * 9) * (t > T.gone - 0.05) + 0.9 * ss(T.wind, T.shot, t) * (t < T.gone);
+    const shake = 7 * X(-Math.max(0, t - T.slam) * 9) * (t > T.slam) + 4.5 * X(-Math.max(0, t - T.gone + 0.05) * 9) * (t > T.gone - 0.05) + (1.8 * X(-Math.max(0, t - T.seal) * 14) * (t > T.seal) + 2.2 * X(-Math.max(0, t - T.lock) * 14) * (t > T.lock)) + 1.1 * ss(T.open + 0.3, T.shot, t) ** 2 * (t < T.gone);
     const scan = (w % 2.8) / 1.25;                              // while it waits, a band of light climbs the glass now and then
     const o = {
       z, t, zoom: 1 + 0.045 * ss(0.3, 1.5, t) - 0.02 * ss(T.gone, T.end + 0.5, t) + 0.014 * X(-Math.max(0, t - T.slam) * 8) * (t > T.slam), dx: shake * S(t * 91), dy: shake * S(t * 73 + 1.3) * 0.8,
@@ -75,8 +78,8 @@ LFUI.add('launch', (() => {
       open,
       ring: 0.85 * X(-Math.max(0, t - T.slam) * 3) * (t > T.slam) + 0.9 * open * (1 - idle) + idle * (0.30 + 0.12 * beat),
       pool: mix(0.28 * (1 - cl(z / 60)) + 0.10 * (t > T.slam), 0.80, open) * (1 - idle) + idle * (0.40 + 0.06 * beat),
-      amber: 1 + 0.5 * X(-Math.max(0, t - T.stop + 0.1) * 5) * (t > T.stop - 0.1) + 0.6 * X(-Math.max(0, t - T.slam) * 5) * (t > T.slam), cyan: 0.7 + 0.5 * ss(T.seal, T.seal + 0.3, t),
-      shaft: (open * 0.95 + 0.35 * ss(T.wind, T.shot, t)) * (1 - idle) + idle * (0.24 + 0.05 * beat) + 0.5 * hump(t, T.gone, 0.09), fall: mix(1.3, 2.6, idle),
+      amber: 1 + 0.5 * X(-Math.max(0, t - T.stop + 0.1) * 5) * (t > T.stop - 0.1) + 0.6 * X(-Math.max(0, t - T.slam) * 5) * (t > T.slam) + 0.6 * X(-Math.max(0, t - T.lock) * 6) * (t > T.lock), cyan: 0.7 + 0.5 * ss(T.seal, T.seal + 0.3, t),
+      shaft: (open * 0.75 + 0.55 * ss(T.open, T.shot, t)) * (1 - idle) + idle * (0.24 + 0.05 * beat) + 0.5 * hump(t, T.gone, 0.09), fall: mix(1.3, 2.6, idle),
       frost: 0.10 + 0.62 * ss(T.slam, T.seal + 0.14, t) * (1 - ss(T.seal + 0.2, T.open + 0.55, t)) + 0.22 * ss(T.gone - 0.05, T.gone + 0.1, t) * (1 - ss(T.gone + 0.1, T.gone + 0.9, t)),
       motes: open, flow: 0.34 * Math.max(0, Math.min(t, T.wind) - T.open) - 1.5 * Math.max(0, Math.min(t, T.gone) - T.wind) + 0.11 * Math.max(0, t - T.gone), rush: hump(t, T.shot + 0.1, 0.13),
       way: 175 * cl(gone / 0.6) ** 0.8, wayA: gone > 0 ? 1.15 * ss(0, 0.05, gone) * (1 - cl(gone / 0.62)) : 0,
@@ -126,8 +129,8 @@ LFUI.add('launch', (() => {
       slide('#nav', [{transform: 'none', opacity: 1}, {transform: 'translateY(150%)', opacity: 1, offset: 0.98}, {transform: 'translateY(150%)', opacity: 0}], 60, 300); slide('#resbar', [{transform: 'none', opacity: 1}, {transform: 'translateY(-130%)', opacity: 1}], 40, 280);
     }
     // what is heard and felt, each once, as the clock passes it
-    const cues = still ? [] : [[T.look - 0.02, () => H.sfx('tubeDown')], [T.drop, () => H.sfx('tubeFall')], [T.slam, () => { H.sfx('tubeSlam'); H.rumble(220); }], [T.seal + 0.08, () => H.sfx('tubeSeal')],
-      [T.open, () => H.sfx('tubeLift')], [T.wind, () => H.sfx('tubeShot')], [T.shot + 0.06, () => H.rumble(300)]];
+    const heard = [], play = (k, at) => () => { const q = H.play(k, {at: clock() > at ? at - clock() : 0}); if (q) heard.push(q); };   // (a late frame: it starts that far in, so its beats stay on the picture's)
+    const cues = still ? [] : [[T.slam - 0.02, play('tfall', T.slam - 0.02)], [T.slam, () => H.rumble(220)], [T.shot - TUBEBLAST, play('tshoot', T.shot - TUBEBLAST)], [T.lock, () => H.rumble(60)], [T.shot + 0.06, () => H.rumble(300)]];
 
     function frame() {
       raf = 0; if (over || !on) return;
@@ -174,6 +177,7 @@ LFUI.add('launch', (() => {
         return new Promise(r => setTimeout(() => { close(); r(true); }, on ? 200 : 0));
       }
       let fin = null; const t = Math.min(clock(), T.end); held = null; back = {t, at: now(), p: new Promise(r => { fin = r; })}; back.fin = fin;
+      for (const q of heard) H.hush(q, 0.05);
       if (t > T.slam) H.sfx('tubeBack');
       if (!raf) raf = requestAnimationFrame(frame);
       timers.push(setTimeout(() => { if (!over) { close(); fin(true); } }, t / BACK * 1000 + 900));
@@ -190,5 +194,5 @@ LFUI.add('launch', (() => {
     else { let w = setTimeout(() => { w = 0; begin(false); }, 4000); TB().prepare().then(ok => { if (w) { clearTimeout(w); begin(ok); } }); }
     return me;
   }
-  return {init, can, play, T, at, get playing() { return cur; }};
+  return {init, can, play, T, TUBELOCKS, TUBEBLAST, at, get playing() { return cur; }};
 })());

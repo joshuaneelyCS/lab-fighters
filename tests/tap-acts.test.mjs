@@ -70,10 +70,10 @@ await E(() => { tst.style.display = ''; });
 // ---------- 3. gliding lists ----------
 const glide = await E(async () => {
   LF.goHome(); document.querySelector('#nav [data-go="build"]').click(); await new Promise(r => setTimeout(r, 500));
-  const p = document.getElementById('paneCards'), b = p.querySelector('button'), h = [0, 0], t0 = LF.taps; b.addEventListener('click', e => { h[0]++; e.stopImmediatePropagation(); }, true);
-  p.dispatchEvent(new Event('scroll')); touchOnly(b); await new Promise(r => setTimeout(r, 320)); h[1] = LF.taps - t0;
-  const still = [h[0], LF.taps]; await new Promise(r => setTimeout(r, 200)); touchOnly(b); await new Promise(r => setTimeout(r, 320));
-  return { gliding: { pressed: still[0], sounds: h[1] }, settled: { pressed: h[0] - still[0], sounds: LF.taps - still[1] } };
+  const p = document.getElementById('paneCards'), b = p.querySelector('button'), h = [0, 0], heard = () => Object.values(LF.smpN).reduce((a, n) => a + n, 0), t0 = heard(); b.addEventListener('click', e => { h[0]++; e.stopImmediatePropagation(); }, true);
+  p.dispatchEvent(new Event('scroll')); touchOnly(b); await new Promise(r => setTimeout(r, 320)); h[1] = heard() - t0;
+  const still = [h[0], heard()]; await new Promise(r => setTimeout(r, 200)); touchOnly(b); await new Promise(r => setTimeout(r, 320));
+  return { gliding: { pressed: still[0], sounds: h[1] }, settled: { pressed: h[0] - still[0], sounds: heard() - still[1] } };
 });
 check('a touch that stops a gliding list neither sounds nor presses; once it is still, it does both', glide.gliding.pressed === 0 && glide.gliding.sounds === 0 && glide.settled.pressed === 1 && glide.settled.sounds === 1, glide);
 

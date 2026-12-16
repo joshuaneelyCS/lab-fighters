@@ -6,6 +6,7 @@
 //   LFAnim.sample(id, t, o)      its pose t seconds in (a flat pose: LFRig.DEF's numbers). Pure: the same t always gives the same pose,
 //                                so a film, a replay or a test can jump about in it. o: {mirror, arm, a, k, ...} options the clip reads
 //   LFAnim.events(id, a, b)      the clip's events between a (not included) and b (included) seconds in, loops counted: [{t, kind, id, data}]
+//   LFAnim.landings(id, a, b)    ...and its landings, out of its jumps: [{t, high}] (high: how high it was)
 //   LFAnim.pose(spec)            a pose written the readable way (degrees, body parts, named hands and places) as a flat pose
 //   LFAnim.HANDS, SPOTS          the hand shapes (fist, open, point...) and the places a hand can be put (hip, knee, guard, cheek...)
 //   LFAnim.mix(a, b, k)          between two poses: hands swing in arcs about the shoulder. blend(a, b, k): the same from one move to
@@ -292,6 +293,12 @@
     }
     return out.sort((x, y) => x.t - y.t);
   }
+  function landings(id, a, b) {
+    const d = CLIPS[id], out = []; if (!d || !d.jumps || b <= a) return out;
+    const span = d.len - d.from;
+    for (const [at, dur, high] of d.jumps) for (let t = at + dur; t <= b; t += span) { if (t > a) out.push({t, high}); if (!d.loop || at + dur < d.from || !(span > 0)) break; }
+    return out.sort((x, y) => x.t - y.t);
+  }
   // a gesture over another pose: clip id t s in, laid over base, eased in and out of it (def.fade: [in, out] s; def.part: the parts it takes)
   function gesture(base, id, t, o = {}) {
     const d = CLIPS[id]; if (!d || !(t >= 0) || t >= d.len) return base;
@@ -390,7 +397,7 @@
   }
 
   const has = id => !!CLIPS[id];
-  G.LFAnim = {clip, capture, sample, events, gesture, chain, get: id => CLIPS[id], has, list: tag => Object.values(CLIPS).filter(c => !tag || c.tags.includes(tag)), len: id => has(id) ? CLIPS[id].len : 0,
+  G.LFAnim = {clip, capture, sample, events, landings, gesture, chain, get: id => CLIPS[id], has, list: tag => Object.values(CLIPS).filter(c => !tag || c.tags.includes(tag)), len: id => has(id) ? CLIPS[id].len : 0,
     pose, define, POSES, HANDS, SPOTS, EASE, ease, mix, blend, round, plus, over, only, mirror, follow, LAYERS, layer: (id, f) => { LAYERS[id] = f; }, PART, parts, player, audit,
     KIT: {bump, pulse, beat, ring, quake, gait, sstep, cl, along: (keys, t, base) => along(keysOf(keys, pose(base || 'stand'), 'keys'), t), jump: jumpInto, EASE, D2R}};
 })(typeof window !== 'undefined' ? window : globalThis);
