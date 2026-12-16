@@ -60,7 +60,8 @@
 .bp-bot{display:block;flex:none;background:center/contain no-repeat}
 .bpc.sk{height:88px;margin-top:10px}
 .bpc.sk{gap:3px}
-.bpc.sk .bp-bot{width:82px;height:96px;margin:-12px -4px 0 -12px;align-self:flex-end;background-position:50% 100%;border-radius:0 0 14px 14px}
+.bpc.sk .bp-bot{position:absolute;left:2px;bottom:0;width:min(84px,54%);height:98px;background-position:50% 100%;border-radius:0 0 14px 14px}
+.bpc.sk .tx{margin-left:46%}
 .bpc.sk b{font-size:18px}
 .bpc.sk .cl{padding:6px 8px 5px;font-size:16px}
 /* the Bad lane as it opens */
@@ -79,7 +80,7 @@
 .bp-new.live canvas{display:block}.bp-new.live .bp-bot{display:none}
 .bpsh h2{text-align:center}
 @media (max-width:374px){.bpc{gap:5px;padding:0 6px}.bpc .rwic:has(>img){width:56px;height:54px}}
-@media (max-width:350px){.bpc{gap:4px;padding:0 5px;height:68px}.bpc .rwic{width:44px;height:44px}.bpc .rwic:has(>img){width:48px;height:46px;margin:0 -2px}.bpc b{font-size:19px}.bpc .cl{font-size:15px;padding:5px 7px 4px}.bpc.sk .bp-bot{width:72px;height:80px}.bpc.sk b{font-size:16px}}
+@media (max-width:350px){.bpc{gap:4px;padding:0 5px;height:68px}.bpc .rwic{width:44px;height:44px}.bpc .rwic:has(>img){width:48px;height:46px;margin:0 -2px}.bpc b{font-size:19px}.bpc .cl{font-size:15px;padding:5px 7px 4px}.bpc.sk .cl{font-size:14px;padding:5px 6px 4px}.bpc.sk b{font-size:16px}}
 @media (max-height:600px){.bp-buy{height:50px;font-size:24px}.bp-buy .pr{font-size:22px}.bp-buy .pr .ico{width:38px;height:30px}}
 @media (prefers-reduced-motion:reduce){.bpc.no,.bp-road.just .bpc.b{animation:none}}
 

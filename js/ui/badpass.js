@@ -50,16 +50,15 @@ LFUI.add('badpass', (() => {
     el.querySelector('.bp-head').innerHTML = html.top; el.querySelector('.bp-bar').innerHTML = html.bar; body.innerHTML = html.body; el.querySelector('.bp-foot').innerHTML = html.buy;
     U.chips();
     if (top != null) body.scrollTop = top;
-    requestAnimationFrame(() => {      // the line down the middle: full to your tier, and as far towards the next as your points
-      const R = [...body.querySelectorAll('.bpr')], me = R[a.tier - 1], nx = R[a.tier]; if (!me) return;
-      const mid = r => r.offsetTop + r.offsetHeight / 2, y0 = mid(R[0]), ln = body.querySelector('.ln');
-      ln.style.top = y0 + 'px'; ln.style.height = mid(R[R.length - 1]) - y0 + 'px';
-      ln.firstChild.style.height = mid(me) - y0 + (nx ? (mid(nx) - mid(me)) * a.into / a.need : 0) + 'px';
-      if (top == null) {               // your tier in the middle of what can be seen of the list: above the gold button, or the bar
-        const foot = el.querySelector('.bp-buy') || U.$('nav'), see = foot.getBoundingClientRect().top - body.getBoundingClientRect().top;
-        body.scrollTop = a.tier < 3 ? 0 : mid(me) - see / 2;
-      }
-    });
+    // the line down the middle: full to your tier, and as far towards the next as your points
+    const R = [...body.querySelectorAll('.bpr')], me = R[a.tier - 1], nx = R[a.tier]; if (!me) return;
+    const mid = r => r.offsetTop + r.offsetHeight / 2, y0 = mid(R[0]), ln = body.querySelector('.ln');
+    ln.style.top = y0 + 'px'; ln.style.height = mid(R[R.length - 1]) - y0 + 'px';
+    ln.firstChild.style.height = mid(me) - y0 + (nx ? (mid(nx) - mid(me)) * a.into / a.need : 0) + 'px';
+    if (top == null) {               // your tier in the middle of what can be seen of the list: above the gold button, or the bar
+      const foot = el.querySelector('.bp-buy') || U.$('nav'), see = foot.getBoundingClientRect().top - body.getBoundingClientRect().top;
+      body.scrollTop = a.tier < 3 ? 0 : mid(me) - see / 2;
+    }
   }
   const rowOf = (lane, n) => body && body.querySelector(`[data-lane="${lane}"][data-n="${n}"]`);
 

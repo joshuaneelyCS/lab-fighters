@@ -63,14 +63,14 @@ try {
   const S = await page.evaluate(() => {
     const C = LF_CONFIG.skins, fresh = LFSave.fresh(), cl = o => LFSave.clean(Object.assign(LFSave.fresh(), o));
     return {
-      n: C.length, ids: C.map(s => s.id), first: C[0].id, free: C.filter(s => !s.lab).length, labs: C.filter(s => s.lab).map(s => s.lab),
+      n: C.length, ids: C.map(s => s.id), first: C[0].id, free: C.filter(s => !s.lab && !s.pass).length, won: C.filter(s => s.pass).map(s => s.id), labs: C.filter(s => s.lab).map(s => s.lab),
       fresh: [fresh.skin, fresh.skins.length],
       keepFree: cl({skin: 'red'}).skin, dropUnknown: cl({skin: 'plaid'}).skin, dropLocked: cl({skin: 'gold', labMax: 1}).skin,
       keepByLab: cl({skin: 'gold', labMax: 4, rp: 1200}).skin, keepGiven: cl({skin: 'gold', skins: ['gold', 'gold', 'nope']}),
       suits: [LFAvatar.suit('classic'), LFAvatar.suit('red'), LFAvatar.suit('gold'), LFAvatar.suit('toxic'), LFAvatar.suit('quantum'), LFAvatar.suit('nope')]
     };
   });
-  check('ten colours: six for everyone, one for each lab after the first', S.n === 10 && S.free === 6 && S.labs.join() === '2,3,4,5', S.ids);
+  check('thirteen colours: six for everyone, one for each lab after the first, three on the Bad Pass', S.n === 13 && S.free === 6 && S.labs.join() === '2,3,4,5' && S.won.join() === 'rubber,splat,chrome', S.ids);
   check('a new save wears the robot\'s own white', S.fresh[0] === 'classic' && S.fresh[1] === 0 && S.first === 'classic');
   check('the save keeps a colour you have and drops one you don\'t', S.keepFree === 'red' && S.dropUnknown === 'classic' && S.dropLocked === 'classic' && S.keepByLab === 'gold', S);
   check('a colour handed out (pro.skins) is kept, once, and unknown ones go', S.keepGiven.skin === 'gold' && S.keepGiven.skins.join() === 'gold', S.keepGiven);
@@ -86,7 +86,7 @@ try {
     p.skins = []; out.at = LFProgress.skinsAt(4).map(s => s.id).join();
     return out;
   });
-  check('at Lab 1 only the six free colours are yours', P.lab1 === '1111110000', P.lab1);
+  check('at Lab 1 only the six free colours are yours', P.lab1 === '1111110000000', P.lab1);
   check('a locked colour can\'t be worn; a free one can', P.lockedSet === false && P.after === 'classic' && P.freeSet === true && P.now === 'green', P);
   check('a colour can be handed out once (for cases or the shop later)', P.unlock === true && P.again === false && P.hasFrost, P);
   check('reaching Lab 4 unlocks Gold', P.at === 'gold', P.at);
@@ -98,10 +98,10 @@ try {
   const box = await page.$('.pf-cele'); await box.scrollIntoViewIfNeeded(); await sleep(300);
   const pick = await page.evaluate(() => {
     const b = [...document.querySelectorAll('.pf-sk [data-skin]')];
-    return {n: b.length, locked: b.filter(x => x.classList.contains('lk')).map(x => x.querySelector('.lkn').textContent).join(),
+    return {n: b.length, locked: b.filter(x => x.classList.contains('lk')).map(x => x.querySelector('.lkn').textContent || (x.querySelector('.lkn.ps use') ? 'pass' : '?')).join(),
       checked: b.filter(x => x.getAttribute('aria-checked') === 'true').map(x => x.dataset.skin).join()};
   });
-  check('the profile shows every colour, the locked ones with the lab that unlocks them', pick.n === 10 && pick.locked === '2,3,4,5' && pick.checked === 'classic', pick);
+  check('the profile shows every colour, the locked ones with the lab that unlocks them or the Bad Pass', pick.n === 13 && pick.locked === '2,3,4,5,pass,pass,pass' && pick.checked === 'classic', pick);
   const avBox = async () => { const r = await page.evaluate(() => { const c = document.querySelector('.pf-av').getBoundingClientRect(); return [c.left / innerWidth, c.top / innerHeight, c.right / innerWidth, c.bottom / innerHeight]; }); return r; };
   const before = (await share([await avBox()], 'red'))[0];
   await page.click('[data-skin="red"]'); await sleep(500);
@@ -114,6 +114,10 @@ try {
   const goldNow = (await share([await avBox()], 'gold'))[0];
   check('a locked colour is tried on, not saved, and says where it unlocks', tryOn[0] === 'red' && /Gold unlocks at Lab 4/.test(tryOn[1]) && tryOn[2] && tryOn[3] === 'true' && goldNow > 0.04, {tryOn, goldNow});
   await shot(page, 'skins-profile-try-gold');
+  await page.click('[data-skin="splat"]'); await sleep(300);
+  const onPass = await page.evaluate(() => [LFProgress.pro.skin, document.getElementById('toast').textContent]);
+  check('one of the Bad Pass\'s says so', onPass[0] === 'red' && /Splat is on the Bad Pass/.test(onPass[1]), onPass);
+  await shot(page, 'skins-profile-try-splat');
   await page.evaluate(() => document.querySelectorAll('.sh').forEach(e => e.remove()));
   await sleep(300);
 
