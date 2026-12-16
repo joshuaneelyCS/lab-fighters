@@ -20,16 +20,11 @@ LFUI.add('station', (() => {
   // ---------- the pictures on the buttons ----------
   const I = (p, x = '') => `<svg viewBox="0 0 24 24" aria-hidden="true"${x}>${p}</svg>`;
   const IC = {
-    colour: I('<path d="M8 9.5h7a1.6 1.6 0 0 1 1.6 1.6V20a1.6 1.6 0 0 1-1.6 1.6H8A1.6 1.6 0 0 1 6.4 20v-8.900A1.600 1.600 0 0 1 8 9.500z"/><path d="M8.600 9.400 9.600 6.500h3.800l1 2.900M10.200 6.300V3.700h2.600v2.600"/><path d="M15.800 3.200h.01M18.600 2v.01M18.600 4.600v.01M21 3.300v.01" stroke-width="2.600"/>'),
-    dance: I('<circle cx="13.200" cy="4.300" r="2.200"/><path d="M5 6.500l4.300 2.600 4.200-.2 3.300-3.200"/><path d="M11.400 9l-.6 5.200-3.600 2.300L6 21.500M10.800 14.200l4.400 2.200.8 5.100"/>'),
-    music: I('<path d="M9 18V5.500l11-2V16"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'),
-    card: I('<rect x="4" y="3" width="16" height="18" rx="2.500"/><path d="M4.500 16.500 10 11l4 4 2.200-2.200 3.500 3.500"/><circle cx="15.300" cy="7.800" r="1.500"/>'),
-    entrance: I('<path d="M13.500 2.500 5.500 13.500h5.500l-1 8 8.500-11.500H13z"/>'),
-    victory: I('<path d="M7.500 3.500h9v5.200a4.500 4.500 0 0 1-9 0z"/><path d="M7.500 5H4c0 3 1.300 4.800 3.800 5.200M16.500 5H20c0 3-1.300 4.800-3.800 5.200"/><path d="M12 13.300V17M8.200 20.500h7.600M9.500 20.500c0-2 1-3.500 2.500-3.500s2.500 1.500 2.500 3.500"/>'),
     shuffle: I('<path d="M3 7h3.200c1.800 0 3 .8 4 2.500l3 5c1 1.700 2.200 2.500 4 2.500H21"/><path d="M3 17h3.200c1.300 0 2.300-.5 3.100-1.500M14 8.500C14.800 7.500 15.800 7 17.200 7H21"/><path d="M18.500 4.500 21 7l-2.500 2.500M18.500 14.500 21 17l-2.500 2.500"/>'),
     play: I('<path d="M7.500 4.500v15l12-7.500z" fill="currentColor"/>'), ok: I('<path d="m5 12.500 4.500 4.500L19 7"/>')
   };
-  const ICONS = () => U.profile.ICONS || {CELE: {}, ENT: {}}, look = () => U.profile.look ? U.profile.look() : {card: 'lab', entrance: 'guard'};
+  const bluish = col => { const [r, g, b] = rgb(col); return b > .6 && b - r > .25; };   // (a robot that would be lost on the blue behind it)
+  const look = () => U.profile.look ? U.profile.look() : {card: 'lab', entrance: 'guard'};
   const skins = () => LF_CONFIG.skins || [], skinOf = id => skins().find(s => s.id === id) || skins()[0], songOf = id => (LF_CONFIG.songs || []).find(s => s.id === id) || null;
   const TABS = [
     {id: 'colour', name: 'Colour', has: () => skins().length > 0},
@@ -39,6 +34,23 @@ LFUI.add('station', (() => {
     {id: 'entrance', name: 'Entrance', has: () => !!(window.LFPresent && LFPresent.ENTRANCES)},
     {id: 'victory', name: 'Victory', has: () => !!(window.LFCine && LFCine.can() && LFCine.list().length)}
   ];
+
+  // ---------- your robot, in the panel's pictures ----------
+  // Each tile shows the robot itself, drawn by the station's own graphics (station-gl.js: portraits): a colour on its head and shoulders,
+  // and a dance, an entrance or a film as you'd do it, in your colour. A new one needs nothing: it is taken at its strongest moment
+  // (LFPresent.VICTORIES' freeze, or FREEZE here), and the camera frames whatever the body does.
+  const FREEZE = {point: 1.1, fists: 1.2, beckon: 1.0, flex: .92}, FILMPOSE = {showoff: ['point', 1.1], eureka: ['cheerup', 1.12], punk: ['fists', 2.2], chill: ['crossed', 1.6]}, PICS = new Map(), PW = 80, PH = 76, PLAIN = {willReadFrequently: true};   // (PLAIN: painted with the page around it, not a graphics layer for every tile)
+  function portrait(kind, id, skin) {                  // {pose, suit, cam}: what to draw for this tile
+    const AV = LFAvatar, mine = AV.suit(skin);
+    if (kind === 'colour') return {pose: AV.pose('flex', .02), suit: AV.suit(id), lit: 1.12, rim: [.2, .3, .4], cam: AV.orbit([0, -2, 37.5], 33, .36, .05, 26)};
+    const ent = kind === 'entrance' || kind === 'card' ? LFPresent.ENTRANCES[kind === 'card' ? 'guard' : id] : null, v = kind === 'dance' ? LFPresent.VICTORIES[id] : null;
+    const [mv, at] = ent ? [ent.move, FREEZE[ent.move] || 1.1] : kind === 'victory' ? FILMPOSE[id] || ['cheerup', 1.12] : [id, v ? v.freeze : FREEZE[id] || .9], pose = AV.pose(mv, at); return {pose, suit: mine, cam: frame(pose, ent ? .34 : .26)};
+  }
+  function frame(pose, az) {                           // the camera that holds all of it: the head, the gloves and the boots
+    const J = LFAvatar.joints(pose), lo = [1e9, 1e9], hi = [-1e9, -1e9], c = Math.cos(az), n = Math.sin(az);
+    for (const [k, rr] of [['head', LFRig.HEAD.r], ['handL', 4.5], ['handR', 4.5], ['footL', 7], ['footR', 7], ['chest', 8]]) { const q = J[k], x = q[0] * c + q[1] * n; lo[0] = Math.min(lo[0], x - rr); hi[0] = Math.max(hi[0], x + rr); lo[1] = Math.min(lo[1], q[2] - (k[0] === 'f' ? 2.5 : rr)); hi[1] = Math.max(hi[1], q[2] + rr); }
+    const x = (lo[0] + hi[0]) / 2; return LFAvatar.orbit([x * c, x * n, (lo[1] + hi[1]) / 2], Math.max(hi[1] - lo[1], (hi[0] - lo[0]) * PH / PW) * 1.03, az, .03, 28);
+  }
 
   // ================================================================ the arm on Home
   // It reaches in once Home is yours (the Lab Assistant keeps the same hours), hangs there like something alive, gives its can a
@@ -135,28 +147,43 @@ LFUI.add('station', (() => {
 
     // ---------- the panel ----------
     const el = U.el(`<div class="stn" id="station" role="dialog" aria-label="Customize your robot"><div class="st-dr">
-      <div class="st-tabs" role="tablist">${list.map(x => `<button type="button" role="tab" class="st-tab" data-tab="${x.id}" aria-selected="false">${IC[x.id]}<i>${x.name}</i></button>`).join('')}</div>
+      <div class="st-tabs" role="tablist">${list.map(x => `<button type="button" role="tab" class="st-tab t-${x.id}" data-tab="${x.id}" aria-selected="false" aria-label="${x.name}"><span class="st-tk"></span><i>${x.name}</i></button>`).join('')}</div>
       <div class="st-items" role="radiogroup"></div>
-      <div class="st-foot"><button type="button" class="st-play" data-play hidden>${IC.play}<span>Watch</span></button><button type="button" class="st-done" data-done>${IC.ok}<span>Done</span></button></div></div></div>`);
+      <div class="st-foot"><button type="button" class="st-play" data-play hidden>${IC.play}<span>Watch</span></button><button type="button" class="st-done" data-done>${IC.ok}<span>Done</span></button></div><span class="st-sh" aria-hidden="true"></span></div></div>`);
     document.body.appendChild(el); const items = el.querySelector('.st-items'), play = el.querySelector('[data-play]');
-    const tile = (o) => `<button type="button" role="${o.multi ? 'checkbox' : 'radio'}" class="st-it ${o.cls || ''}${o.lock ? ' lk' : ''}" data-kind="${o.kind}" data-id="${o.id}" aria-checked="${!!o.on}" aria-label="${U.esc(o.name)}${o.lock ? ', ' + U.esc(o.lock) : ''}"${o.css ? ` style="${o.css}"` : ''}><span class="st-pic">${o.pic}</span><b>${U.esc(o.short || o.name)}</b>${o.lock ? `<span class="st-lk">${U.ic('lock')}${o.lockN ? `<em>${o.lockN}</em>` : ''}</span>` : ''}<span class="st-ok" aria-hidden="true">${IC.ok}</span></button>`;
+    const tile = (o) => `<button type="button" role="${o.multi ? 'checkbox' : 'radio'}" class="st-it ${o.cls || ''}${o.lock ? ' lk' : ''}" data-kind="${o.kind}" data-id="${o.id}" aria-checked="${!!o.on}" aria-label="${U.esc(o.name)}${o.lock ? ', ' + U.esc(o.lock) : ''}"${o.css ? ` style="${o.css}"` : ''}><span class="st-pic">${o.pic || ''}</span><b>${U.esc(o.short || o.name)}</b>${o.lock ? `<span class="st-lk">${o.lockN ? `<em>${o.lockN}</em>` : ''}</span>` : ''}<span class="st-ok" aria-hidden="true">${IC.ok}</span></button>`;
     const FILL = {
-      colour: () => skins().map(s => { const own = LFProgress.hasSkin(s.id); return tile({kind: 'colour', id: s.id, name: s.name, on: P.skin === s.id, cls: 'c f-' + (s.finish || 'plastic'), css: `--sk:${s.col}`, pic: '<i></i>', lock: own ? '' : s.pass ? 'won on the Bad Pass' : `unlocks at Lab ${s.lab}`, lockN: own ? '' : s.pass ? U.ic('pass') : s.lab}); }),
-      dance: () => LFAvatar.CELEBRATIONS.map(c => tile({kind: 'dance', id: c.id, name: c.name, on: P.cele === c.id, pic: ICONS().CELE[c.id] || IC.dance})),
-      music: () => [tile({kind: 'music', id: '', name: 'Shuffle', on: !P.song, pic: IC.shuffle})].concat(LFProgress.songs().map(id => { const s = songOf(id); return tile({kind: 'music', id, name: s.name, on: P.song === id, cls: 'm', css: `--sk:${s.col}`, pic: '<i class="st-disc"></i>'}); })),
-      card: () => LFCards.list().map(c => tile({kind: 'card', id: c.id, name: c.name, short: c.short, on: look().card === c.id, cls: 'k', css: `--sk:${c.pal.base}`, pic: '<canvas aria-hidden="true"></canvas>'})),
-      entrance: () => Object.entries(LFPresent.ENTRANCES).map(([id, e]) => tile({kind: 'entrance', id, name: e.name, on: look().entrance === id, pic: ICONS().ENT[id] || IC.entrance})),
-      victory: () => { const on = LFCine.worn(); return LFCine.list().map(d => { const lk = LFCine.lock(d.id); return tile({kind: 'victory', id: d.id, name: d.name, short: d.short, on: on.includes(d.id), multi: true, cls: 'r-' + d.rarity, pic: d.icon || IC.victory, lock: lk ? (lk === 'level' ? `unlocks at level ${(d.unlock || {}).level}` : lk === 'shop' ? 'in the shop soon' : 'locked') : '', lockN: lk === 'level' ? (d.unlock || {}).level : ''}); }); }
+      colour: () => skins().map(s => { const own = LFProgress.hasSkin(s.id); return tile({kind: 'colour', id: s.id, name: s.name, on: P.skin === s.id, cls: 'c f-' + (s.finish || 'plastic') + (bluish(s.col) ? ' bl' : ''), lock: own ? '' : s.pass ? 'won on the Bad Pass' : `unlocks at Lab ${s.lab}`, lockN: own ? '' : s.pass ? U.ic('pass') : 'Lab ' + s.lab}); }),
+      dance: () => LFAvatar.CELEBRATIONS.map(c => tile({kind: 'dance', id: c.id, name: c.name, on: P.cele === c.id, cls: 'd'})),
+      music: () => [tile({kind: 'music', id: '', name: 'Shuffle', on: !P.song, cls: 'm sf', pic: '<span class="st-mix"></span>' + IC.shuffle})].concat(LFProgress.songs().map(id => { const s = songOf(id); return tile({kind: 'music', id, name: s.name, short: s.short, on: P.song === id, cls: 'm', css: `--sk:${s.col}`, pic: '<i class="st-disc"></i><i class="st-slv"></i>'}); })),
+      card: () => LFCards.list().map(c => tile({kind: 'card', id: c.id, name: c.name, short: c.short, on: look().card === c.id, cls: 'k', css: `--sk:${c.pal.base}`, pic: '<canvas class="st-art" aria-hidden="true"></canvas>'})),
+      entrance: () => Object.entries(LFPresent.ENTRANCES).map(([id, e]) => tile({kind: 'entrance', id, name: e.name, on: look().entrance === id, cls: 'e'})),
+      victory: () => { const on = LFCine.worn(); return LFCine.list().map(d => { const lk = LFCine.lock(d.id); return tile({kind: 'victory', id: d.id, name: d.name, short: d.short, on: on.includes(d.id), multi: true, cls: 'v r-' + d.rarity, lock: lk ? (lk === 'level' ? `unlocks at level ${(d.unlock || {}).level}` : lk === 'shop' ? 'in the shop soon' : 'locked') : '', lockN: lk === 'level' ? 'Lvl ' + (d.unlock || {}).level : ''}); }); }
     };
+    // the robot into each tile that is waiting for it: those seen before at once, the rest drawn together
+    async function bots() {
+      if (!ready || over) return; const want = []; if (PICS.of !== P.skin) { for (const k of [...PICS.keys()]) if (!k.startsWith('colour')) PICS.delete(k); PICS.of = P.skin; }   // (only the colour you're in is kept)
+      for (const b of items.querySelectorAll('.st-it:not(.m)')) {
+        const {kind, id} = b.dataset, key = kind === 'colour' ? kind + id : kind === 'card' ? 'card' + P.skin : kind + id + P.skin, pic = b.querySelector('.st-pic'); if (pic.querySelector('.st-bot')) continue;
+        if (PICS.has(key)) put(pic, PICS.get(key)); else want.push({key, kind, id, pic});
+      }
+      const L = want.filter((q, i) => want.findIndex(o => o.key === q.key) === i); if (!L.length) return; const k = Math.min(2.5, Math.max(1, devicePixelRatio || 1));
+      const got = await GL().portraits(L.map(q => portrait(q.kind, q.id, P.skin)), Math.round(PW * k), Math.round(PH * k)); if (!got) return;
+      L.forEach((q, i) => PICS.set(q.key, got[i])); if (!over) for (const q of want) if (q.pic.isConnected) put(q.pic, PICS.get(q.key), true);
+    }
+    function put(pic, src, fade) { const c = document.createElement('canvas'); c.className = 'st-bot' + (fade && t >= T.panel ? ' in' : ''); c.width = src.width; c.height = src.height; c.getContext('2d', PLAIN).drawImage(src, 0, 0); pic.querySelector('.st-bot') || pic.appendChild(c); }
+    function names() {                                         // a long name is set a little smaller, to stay on its plate
+      const L = [...items.querySelectorAll('.st-it b')].map(b => [b, b.scrollWidth, b.clientWidth]); for (const [b, w, room] of L) if (w > room) b.style.fontSize = Math.max(8, Math.floor(12.5 * room / w * 10) / 10 - .2) + 'px';
+    }
     function thumbs() {                                       // the Title Cards' little pictures (again once their artwork is in)
-      const dpr = Math.min(2, devicePixelRatio || 1), paint = () => { for (const b of items.querySelectorAll('.st-it.k')) { const c = b.querySelector('canvas'), w = 84, h = 70, src = LFCards.paint(LFCards.get(b.dataset.id), w * dpr, h * dpr, {focus: [.5, .55]}); c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0); } };
+      const dpr = Math.min(2, devicePixelRatio || 1), paint = () => { for (const b of items.querySelectorAll('.st-it.k')) { const c = b.querySelector('.st-art'), w = PW, h = PH, src = LFCards.paint(LFCards.get(b.dataset.id), w * dpr, h * dpr, {focus: [.5, .55]}); c.width = src.width; c.height = src.height; c.getContext('2d', PLAIN).drawImage(src, 0, 0); } };
       paint(); const ids = LFCards.list().map(c => c.id); if (!LFCards.loaded(ids)) LFCards.ready(ids).then(() => { if (!over && tabNow === 'card') paint(); });
     }
     function show(id, quiet) {
       if (tabNow === id || !list.some(x => x.id === id)) return; const was = tabNow; tabNow = id;
       for (const b of el.querySelectorAll('.st-tab')) b.setAttribute('aria-selected', String(b.dataset.tab === id));
       items.setAttribute('aria-label', TABS.find(x => x.id === id).name); items.setAttribute('role', id === 'victory' ? 'group' : 'radiogroup');
-      items.innerHTML = FILL[id]().join(''); items.scrollLeft = 0; items.classList.remove('in'); void items.offsetWidth; items.classList.add('in');
+      items.innerHTML = FILL[id]().join(''); items.scrollLeft = 0; names(); bots(); items.classList.remove('in'); void items.offsetWidth; items.classList.add('in');
       const on = items.querySelector('[aria-checked="true"]'); if (on) items.scrollLeft = Math.max(0, on.offsetLeft - items.clientWidth / 2 + on.offsetWidth / 2);
       play.hidden = id !== 'victory';
       if (was === 'music') song(null); if (was === 'card') dropCard(); if (was) move(null);
@@ -406,7 +433,7 @@ LFUI.add('station', (() => {
     document.body.classList.add('st-on'); others();
     H.unlock(); H.play('canin', {own: true}); H.buzz(12); M.want = 0; M.pressTo = 0; btn.disabled = true; HOMEBOT.look([.42, .02, 0], 1.1);
     show(tab && list.some(x => x.id === tab) ? tab : list[0].id, true);
-    if (!ready) { const t0 = performance.now(); GL().prepare().then(ok => { if (over) return; if (!ok) return drop(); ready = true; run(); }); setTimeout(() => { if (!ready && !over && performance.now() - t0 > 7900) drop(); }, 8000); }
+    if (!ready) { const t0 = performance.now(); GL().prepare().then(ok => { if (over) return; if (!ok) return drop(); ready = true; bots(); run(); }); setTimeout(() => { if (!ready && !over && performance.now() - t0 > 7900) drop(); }, 8000); }
     run(); return true;
   }
 
