@@ -215,7 +215,7 @@ void main() {
   function hide() { stop(); here = false; gone = true; going = false; el.hidden = true; cancelAnimationFrame(raf); raf = 0; cv.width = cv.height = 1; cw = 0; if (legs.length) { const l = legs[legs.length - 1]; S.level = l.to; S.col = now().col; legs = []; } }   // (its canvas's memory goes back)
 
   // ---------- the button ----------
-  const opens = () => { const c = U.chapters; if (c && c.open) c.open(); else U.H.page('rewards'); };   // the progression screen (until it is in the game: the Rewards road)
+  const opens = () => { const c = U.exhibits; if (c && c.open) c.open(); else U.H.page('rewards'); };   // the progression screen (until it is in the game: the Rewards road)
   function open() {
     if (!here || gone || going) return; U.H.unlock(); U.H.buzz(10); U.H.sfx('stage');
     if (reduce()) return opens();

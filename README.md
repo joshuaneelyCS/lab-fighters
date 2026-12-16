@@ -151,7 +151,7 @@ Under the Bad Pass, beside your robot's face, a neon frame holds your rank (`pro
 
 ## The rank flask on Home
 
-Under your rank floats a glass flask of your chapter's liquid. How full it is, is how far you are through the chapter (the labs of `LF_CONFIG.labs`); each chapter's colour is its `liquid` there. When your rank moves, it rises or falls; reach the next chapter and it fills to the top, flashes, empties, and starts again in the new colour. A tap opens your progression screen: `LFUI.chapters.open()` once that is in the game, the Rewards road until then.
+Under your rank floats a glass flask of your chapter's liquid. How full it is, is how far you are through the chapter (the labs of `LF_CONFIG.labs`); each chapter's colour is its `liquid` there. When your rank moves, it rises or falls; reach the next chapter and it fills to the top, flashes, empties, and starts again in the new colour. A tap opens your progression screen: `LFUI.exhibits.open()` once that is in the game, the Rewards road until then.
 
 - **Code**: `js/ui/ranktube.js`, `css/ranktube.css`. All but the cap is worked out in one shader on a small WebGL canvas: the glass bends the painting behind it and reflects the lab's lamps, and the liquid has a surface, currents, bubbles, and a weight that swings as the flask moves. It draws every other frame at rest, and nothing off Home.
 - **Art**: the cap, `media/ranktube/cap.webp`, modelled after the owner's Meshy "Cyan Calibration Tube" by `tools/rank_tube/metal.py` (Blender, headless), packed by `tools/rank_tube/pack.py`. No hinges, on the owner's word: it floats.

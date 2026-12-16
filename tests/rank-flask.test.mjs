@@ -75,11 +75,11 @@ const look = page => page.evaluate(() => {
   const { context, page, errors } = await open(393, 852, 59, 120);
   const mid = await page.evaluate(() => { const r = document.querySelector('#rankTube button').getBoundingClientRect(), x = (r.left + r.right) / 2, y = (r.top + r.bottom) / 2; return { x, y, w: r.width, h: r.height, top: document.elementFromPoint(x, y).closest('#rankTube') !== null }; });
   check('it can be tapped, and is big enough to', mid.top && mid.w >= 44 && mid.h >= 88, mid);
-  await page.touchscreen.tap(mid.x, mid.y); await sleep(1100);
+  await page.evaluate(() => { LFUI.exhibits = null; }); await page.touchscreen.tap(mid.x, mid.y); await sleep(1100);   // (as it is until the progression screen is in)
   check('a tap opens your progression (the Rewards road, until the new screen is in)', await page.evaluate(() => document.getElementById('pgRewards') ? document.getElementById('pgRewards').classList.contains('on') : !document.getElementById('pgHome').classList.contains('on')));
   let f = (await state(page)).frames; await sleep(400); check('off Home it draws nothing', (await state(page)).frames === f);
   await page.evaluate(() => LF.goHome()); await settle(page); check('back on Home it is there', (await state(page)).running);
-  await page.evaluate(() => { window.__open = 0; LFUI.chapters = { open() { window.__open++; } }; LFUI.ranktube.open(); }); await sleep(400); check('the progression screen (LFUI.chapters), once it is there, is what it opens', await page.evaluate(() => window.__open === 1));
+  await page.evaluate(() => { window.__open = 0; LFUI.exhibits = { open() { window.__open++; } }; LFUI.ranktube.open(); }); await sleep(400); check('the progression screen (LFUI.exhibits), once it is there, is what it opens', await page.evaluate(() => window.__open === 1));
   // a notice
   await page.evaluate(() => { LFProgress.pro.notice = 'Left unfinished.'; LFUI.hub.render(); }); await sleep(1000); check('a notice on Home has the space first', !(await state(page)).shown);
   await page.evaluate(() => document.getElementById('hubNotice').click()); await settle(page); check('and then it is back', (await state(page)).shown);
