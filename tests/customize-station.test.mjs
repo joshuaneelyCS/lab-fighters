@@ -1,0 +1,220 @@
+// Headless checks for Customize on Home (js/ui/station.js, station-gl.js, station-rig.js): the spray-can arm reaches in from the right
+// and is a real button; tapped, it pulls back, the two robot arms come up behind the platform and the panel slides up; every pick is
+// kept at once and the hands act it out (a colour is sprayed on, and the old paint is gone when the cloud clears); Done runs it all
+// backwards. Chrome's headless shell (on the GPU, no windows), real touch taps.
+// Usage: node tests/customize-station.test.mjs [screenshotDir]
+//   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
+import { createRequire } from 'module';
+import { fileURLToPath, pathToFileURL } from 'url';
+import path from 'path';
+import os from 'os';
+import fs from 'fs';
+
+const require = createRequire(import.meta.url);
+const PW = process.env.PLAYWRIGHT_CORE || path.join(os.homedir(), 'Desktop/umigo-2.0/node_modules/playwright-core');
+const { chromium } = require(PW);
+const EXE = process.env.CHROME_SHELL || path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell');
+const here = path.dirname(fileURLToPath(import.meta.url));
+const URL_ = pathToFileURL(path.join(here, '..', 'index.html')).href;
+const SHOTS = process.argv[2] || null;
+if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+
+let pass = 0, fail = 0;
+const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail !== '' ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const browser = await chromium.launch({ executablePath: EXE, headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+const E = (page, fn, arg) => page.evaluate(fn, arg);
+
+async function open(opts = {}) {
+  const context = await browser.newContext({ viewport: { width: opts.w || 390, height: opts.h || 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: opts.reduce ? 'reduce' : 'no-preference' });
+  await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
+  const page = await context.newPage();
+  if (opts.noGL) await page.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...a) { return k === 'webgl2' ? null : g.call(this, k, ...a); }; });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED|net::|WebSocket/.test(m.text())) errors.push(m.text()); });
+  await page.goto(URL_ + '?av=1' + (opts.auto ? '&station=1' : ''));
+  await page.waitForFunction(() => window.LF && window.LF.G && typeof HOMEBOT !== 'undefined' && window.LFUI && LFUI.station);
+  await E(page, () => {
+    LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); LF.goHome(); document.querySelectorAll('.ov').forEach(e => e.remove());
+    window.SFX = []; const H = LFUI.H, s0 = H.sfx; H.sfx = (n, v) => { SFX.push(n); return s0(n, v); };
+  });
+  await page.waitForFunction(() => HOMEBOT.state().shown, null, { timeout: 8000 }).catch(() => {});
+  if (opts.ready !== false && !opts.noGL) { await E(page, () => LFUI.station.ready(true)); await page.waitForFunction(() => LFUI.station.state().out > 0.97, null, { timeout: 6000 }).catch(() => {}); }
+  return { context, page, errors };
+}
+const st = page => E(page, () => LFUI.station.state());
+const box = (page, sel) => E(page, s => { const e = document.querySelector(s); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; }, sel);
+async function tap(page, sel) { const b = await box(page, sel); if (!b) throw new Error('nothing to tap: ' + sel); await page.touchscreen.tap(b.l + b.w / 2, b.t + b.h / 2); }
+const until = (page, fn, arg, ms = 6000) => page.waitForFunction(fn, arg, { timeout: ms }).then(() => true, () => false);
+const opened = page => until(page, () => { const s = LFUI.station.state(); return s.open && s.t > 2; });
+const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
+// the average colour on screen in a small box (css px, its middle)
+async function look(page, x, y, w = 10, h = 10) {
+  const png = await page.screenshot({ clip: { x: x - w / 2, y: y - h / 2, width: w, height: h } });
+  return E(page, async b64 => { const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode(); const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data, n = d.length / 4, o = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) o[k] += d[i + k] / n; return o.map(Math.round); }, png.toString('base64'));
+}
+const reddest = c => c[0] > 1.5 * c[1] && c[0] > 1.5 * c[2], whitish = c => Math.min(...c) > 110 && Math.max(...c) - Math.min(...c) < 60;
+
+// ---------- 1. the arm on Home, and the way in ----------
+{
+  const t = await open({ auto: true, ready: false }), p = t.page;
+  check('the arm reaches in by itself a moment after Home shows', await until(p, () => LFUI.station.state().out > 0.97, null, 12000), await st(p));
+  const b = await box(p, '#stArm'), f = await box(p, '#hub .hbattle'), a = await box(p, '#labAst');
+  check('it is a real button at the right edge, big enough for a thumb', b && b.w >= 44 && b.h >= 44 && b.r >= 389, b);
+  check('taps on the can reach it, and the robot keeps its own', await E(p, ([x, y]) => { const at = (x, y) => document.elementFromPoint(x, y), r = document.getElementById('botTap').getBoundingClientRect(); return at(x, y).id === 'stArm' && at(innerWidth - 4, y).id === 'stArm' && at(r.left + r.width * .4, r.top + r.height * .6).id === 'botTap'; }, [b.l + b.w * .25, b.t + b.h * .5]));
+  check('it keeps its distance from the robot', b.l >= (await box(p, '#botTap')).r + 4, { arm: b.l, robot: (await box(p, '#botTap')).r });
+  check('clear of every other button on Home', await E(p, () => { const a = document.getElementById('stArm').getBoundingClientRect(); return ['.hub-lab', '#passHand button', '#labAst .la-tap', '#labAst .la-go'].map(q => document.querySelector(q)).filter(Boolean).every(e => { const r = e.getBoundingClientRect(); return r.right <= a.left || r.left >= a.right || r.bottom <= a.top || r.top >= a.bottom; }); }));
+  check('clear of FIGHT', b.b <= f.t + 2, { arm: b, fight: f });
+  check('its canvas is only as big as the arm', await E(p, () => { const s = LFUI.stationGL.state(); return s.mode === 'arm' && s.size[0] * s.size[1] < 700 * 1300; }), await E(p, () => LFUI.stationGL.state().size));
+  check('what the station needs is made ready in an idle moment', await until(p, () => LFUI.stationGL.ready, null, 15000));
+  await shot(p, '1-home');
+  await tap(p, '#stArm'); await sleep(120);
+  const s0 = await st(p);
+  check('a tap opens it: the arm pulls back first', s0.open && s0.want === 0 && s0.t < 0.2, { open: s0.open, t: s0.t, out: s0.out });
+  check('in', await opened(p));
+  const s1 = await st(p), snd = await E(p, () => SFX.filter(n => /^st/.test(n)));
+  check('the pods are up, the arms are out, the spray arm is gone', s1.up > 0.98 && Math.abs(s1.rise) < 0.5 && s1.out < 0.1, { up: s1.up, rise: s1.rise, out: s1.out });
+  check('it sounds like it: pulled back, the floor, the pods, the arms, locked', ['stRetract', 'stHatch', 'stRise', 'stArms', 'stLock'].every((n, i, L) => snd.indexOf(n) >= 0 && (!i || snd.indexOf(n) > snd.indexOf(L[i - 1]))), snd);
+  const ui = await E(p, () => ({ tabs: [...document.querySelectorAll('.st-tab')].map(e => e.dataset.tab), items: document.querySelectorAll('.st-it').length, small: [...document.querySelectorAll('#station button')].filter(e => !e.hidden).map(e => e.getBoundingClientRect()).filter(r => r.width < 43 || r.height < 43).length,
+    low: document.querySelector('.st-dr').getBoundingClientRect().bottom, nav: +getComputedStyle(document.querySelector('#nav')).opacity, held: HOMEBOT.state().held, robot: !!document.querySelector('#labAst.on') }));
+  check('the panel has the profile\'s choices and a song', ui.tabs.join() === 'colour,dance,music,card,entrance,victory' && ui.items >= 6, ui);
+  check('every button in it is a thumb wide and it stands on the screen\'s foot', ui.small === 0 && Math.abs(ui.low - 844) < 2);
+  check('Home\'s bars have slid away', ui.nav < 0.02);
+  check('the Bad Pass\'s hand and the Lab Assistant are out of the way', await E(p, () => { const h = document.getElementById('passHand'); return (!h || h.hidden) && !document.querySelector('#labAst.on'); }));
+  await shot(p, '2-open');
+
+  // ---------- 2. a colour ----------
+  const at = await E(p, () => { const c = { zoom: LFUI.station.state().zoom, dx: 0, dy: LFUI.station.state().dy, px: .5, py: .5 }, w = q => LFUI.stationGL.where(c, q); return { chest: w([0, -5, 19]), crown: w([0, -8, 46]) }; });
+  const white = await look(p, ...at.chest);
+  await tap(p, '.st-it[data-id="red"]'); await sleep(40);
+  check('the colour is kept the moment it is tapped', await E(p, () => LFProgress.pro.skin === 'red' && LFProgress.hasSkin('red') && document.querySelector('.st-it[data-id="red"]').getAttribute('aria-checked') === 'true'));
+  await until(p, () => LFUI.station.state().age > 0.4);
+  const early = await look(p, ...at.chest), s2 = await st(p);
+  check('the robot is still in its old paint as the can comes up', whitish(white) && whitish(early) && s2.act === 'spray' && s2.painting, { white, early });
+  await until(p, () => LFUI.station.state().age > 1.1); const s3 = await st(p); await shot(p, '3-spray');
+  check('the cloud builds as the can works down it', s3.puffs > 50 && s3.front < 50 && s3.front > -11, { puffs: s3.puffs, front: s3.front });
+  await until(p, () => LFUI.station.state().age > 1.95); await shot(p, '4-cloud');
+  check('the spray settles', await until(p, () => { const s = LFUI.station.state(); return !s.act && !s.painting && s.puffs < 8; }));
+  await until(p, () => !LFUI.station.state().move); await sleep(400);
+  const red = await look(p, ...at.chest); await shot(p, '5-red');
+  check('and it stands there in the new colour', reddest(red), { white, red });
+  check('it hissed, then shone', await E(p, () => SFX.indexOf('stSpray') >= 0 && SFX.lastIndexOf('stShine') > SFX.indexOf('stSpray')));
+
+  // ---------- 3. changing your mind in the middle of it, and a locked one ----------
+  await tap(p, '.st-it[data-id="blue"]'); await sleep(900); await E(p, () => LFUI.station.tap('colour', 'green')); await sleep(200);
+  check('another colour halfway through takes over', (await st(p)).act === 'spray' && await E(p, () => LFProgress.pro.skin === 'green'));
+  check('and that one is what it ends in', await until(p, () => { const s = LFUI.station.state(); return s.skin === 'green' && !s.painting && !s.act; }, null, 9000), await st(p));
+  const no = await E(p, () => { const r = LFUI.station.tap('colour', 'gold'); return { r, act: LFUI.station.state().act, skin: LFProgress.pro.skin, snd: SFX.slice(-4) }; });
+  check('a colour you have not earned stays locked: the hand says no', no.r === false && no.act === 'no' && no.skin === 'green' && no.snd.includes('deny'), no);
+  const onPass = await E(p, () => LF_CONFIG.skins.filter(s => s.pass).map(s => { const b = document.querySelector(`.st-it[data-id="${s.id}"]`); return b.classList.contains('lk') && !!b.querySelector('.st-lk em .ico') && /Bad Pass/.test(b.getAttribute('aria-label')); }));
+  check('the colours on the Bad Pass show it as their lock', onPass.length === 3 && onPass.every(Boolean), onPass);
+
+  // ---------- 4. the other choices ----------
+  await tap(p, '[data-tab="dance"]'); await sleep(350); const d = await E(p, () => LFAvatar.CELEBRATIONS[2].id); await tap(p, `.st-it[data-id="${d}"]`); await sleep(120);
+  let s = await st(p); check('a dance: the robot does it, the hand snaps along', s.move === d && s.act === 'snap' && await E(p, d => LFProgress.pro.cele === d, d), { move: s.move, act: s.act });
+  await tap(p, '[data-tab="music"]'); await sleep(350); const song = await E(p, () => LFProgress.songs()[0]); await tap(p, `.st-it[data-id="${song}"]`); await sleep(250);
+  s = await st(p); check('a song: it plays, and is yours in matches', s.song === song && s.act === 'deck' && await E(p, id => LFProgress.pro.song === id && JSON.parse(JSON.stringify(LFProgress.pro)).song === id, song), { song: s.song, act: s.act });
+  await shot(p, '6-music');
+  await tap(p, '[data-tab="card"]'); await sleep(350); s = await st(p);
+  check('leaving the music stops it', !s.song && await E(p, () => !document.querySelector('#station.playing')));
+  const card = await E(p, () => LFCards.list()[1].id); await tap(p, `.st-it[data-id="${card}"]`); await sleep(1100); s = await st(p);
+  check('a Title Card: the arms raise it behind the robot', s.card === card && s.cardZ > -2 && await E(p, c => LFProgress.pro.look.card === c, card), { card: s.card, z: s.cardZ });
+  await shot(p, '7-card');
+  await tap(p, '[data-tab="entrance"]'); await sleep(350); await tap(p, '.st-it[data-id="point"]'); await sleep(120); s = await st(p);
+  check('an entrance: the robot makes it', s.act === 'intro' && !!s.move && await E(p, () => LFProgress.pro.look.entrance === 'point'), { act: s.act, move: s.move });
+  await tap(p, '[data-tab="victory"]'); await sleep(350); const v = await E(p, () => { const on = LFCine.worn(), x = LFCine.list().find(d => !LFCine.lock(d.id) && !on.includes(d.id)); return x && x.id; });
+  if (v) { await tap(p, `.st-it[data-id="${v}"]`); await sleep(120); s = await st(p); check('a victory: worn, and cheered', s.act === 'cheer' && await E(p, v => LFCine.worn().includes(v), v), { act: s.act, worn: await E(p, () => LFCine.worn()) }); }
+  check('and it can be watched', await E(p, () => !document.querySelector('[data-play]').hidden));
+  await tap(p, '[data-play]'); await sleep(900);
+  const f1 = await E(p, () => ({ film: !!document.querySelector('.cine, #cine, [class*=cine]'), n: LFUI.stationGL.state().frames })); await sleep(400); const f2 = await E(p, () => LFUI.stationGL.state().frames);
+  check('the film plays over it, and the station draws nothing meanwhile', f1.film && f2 - f1.n <= 1, { f1, f2 });
+  await E(p, () => { const x = document.querySelector('#cine [data-act], #cine button, .cine button'); if (LFCine.stop) LFCine.stop(); else if (x) x.click(); });
+  check('then it carries on', await until(p, n => LFUI.stationGL.state().frames > n + 5, f2, 12000));
+
+  // ---------- 5. Done ----------
+  await tap(p, '[data-done]'); await sleep(100);
+  check('Done folds it all away', (await st(p)).leaving >= 0);
+  check('and Home is back', await until(p, () => !LFUI.station.busy && !document.getElementById('station') && !document.body.classList.contains('st-on')));
+  await sleep(700);
+  const h = await E(p, () => ({ nav: +getComputedStyle(document.querySelector('#nav')).opacity, anims: ['#nav', '#hub', '#resbar', '#botTap'].reduce((n, q) => n + document.querySelector(q).getAnimations().length, 0), held: HOMEBOT.state().held, run: HOMEBOT.state().running }));
+  check('its bars are back, the robot is live', h.nav > 0.98 && h.anims === 0 && !h.held && h.run, h);
+  check('and the spray arm reaches in again', await until(p, () => LFUI.station.state().out > 0.97));
+  check('and the Bad Pass\'s hand', await until(p, () => !LFUI.pass || LFUI.pass.state().here && !LFUI.pass.state().away));
+  const gift = await E(p, () => { const g = document.querySelector('.bt-gift'); if (!g) return null; const was = g.hidden; g.hidden = false; const r = g.getBoundingClientRect(), a = document.getElementById('stArm').getBoundingClientRect(); const o = { l: r.left, r: r.right, b: r.bottom, top: a.top, arm: a.left }; window.giftWas = was; return o; });
+  await shot(p, '8b-gift'); await E(p, () => { const g = document.querySelector('.bt-gift'); if (g) g.hidden = window.giftWas; });
+  check('a waiting gift\'s badge is clear of the arm and on the screen', !gift || (gift.r <= gift.arm || gift.b <= gift.top + 2) && gift.r < 386, gift);
+  await shot(p, '8-back');
+  check('no errors', t.errors.length === 0, t.errors);
+
+  // ---------- 6. the profile, FIGHT, another page ----------
+  await E(p, () => LFUI.profile.open()); await sleep(500);
+  check('the profile opens it too', !!(await box(p, '.pf-st')));
+  await E(p, () => document.querySelector('.pf-st').scrollIntoView({ block: 'center' })); await sleep(200); await tap(p, '.pf-st'); check('from its Customize button', await opened(p));
+  await E(p, () => LFUI.station.close()); await until(p, () => !LFUI.station.busy); await until(p, () => LFUI.station.state().out > 0.97);
+  await E(p, () => { LFMatchmaking.use({ kind: 'test', find() { let no; return { promise: new Promise((_, j) => { no = j; }), cancel() { no(Object.assign(new Error('cancelled'), { cancelled: true })); return true; } }; } }); });
+  await tap(p, '#hub .hbattle'); await sleep(900);
+  check('FIGHT sends it back out of the way, and its memory goes to the match', await E(p, () => { const s = LFUI.station.state(), g = LFUI.stationGL.state(); return s.want === 0 && s.out < 0.1 && !g.buffers; }), await E(p, () => [LFUI.station.state(), LFUI.stationGL.state()]));
+  check('it can\'t be opened during a search', await E(p, () => LFUI.station.open() === false));
+  await sleep(2200); await tap(p, '#mm [data-act="cancel"]');
+  check('cancelled, it comes back', await until(p, () => LFUI.station.state().out > 0.97, null, 12000), await st(p));
+  await E(p, () => document.querySelector('#nav .nv[data-go="shop"]').click()); await sleep(900);
+  check('on another tab it is not there', await E(p, () => { const b = document.getElementById('stArm'); return b.disabled; }));
+  await E(p, () => LF.goHome()); check('back on Home, it is', await until(p, () => LFUI.station.state().out > 0.97 && !document.getElementById('stArm').disabled, null, 8000), await st(p));
+
+  // ---------- 7. the graphics taken away, as iPhones do ----------
+  await E(p, () => LFUI.station.open()); await opened(p);
+  await E(p, () => { const c = document.getElementById('stationGl'); c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext(); });
+  check('the graphics taken away: Home at once, nothing stuck', await until(p, () => !LFUI.station.busy && !document.getElementById('station') && !document.body.classList.contains('st-on') && !HOMEBOT.state().held));
+  check('and the arm is made again', await until(p, () => LFUI.station.state().out > 0.97 && LFUI.station.can(), null, 12000), await st(p));
+  check('no errors', t.errors.length === 0, t.errors);
+  await t.context.close();
+}
+
+// ---------- 8. a match started from under it ----------
+{
+  const t = await open(), p = t.page;
+  await E(p, () => LFUI.station.open('card')); await opened(p); await sleep(700);
+  check('opened on a tab, it starts there', (await st(p)).tab === 'card' && (await st(p)).cardZ > -10, await st(p));
+  await E(p, () => LF.prog.practice()).catch(() => {}); await E(p, () => { if (LFUI.station.busy) document.getElementById('shell').hidden = true; });
+  check('a match takes the screen: it is gone at once', await until(p, () => !LFUI.station.busy && !document.getElementById('station') && !document.getElementById('stationGl')?.isConnected));
+  check('with its memory', await E(p, () => !LFUI.stationGL.state().buffers), await E(p, () => LFUI.stationGL.state()));
+  check('no errors', t.errors.length === 0, t.errors); await t.context.close();
+}
+// ---------- 9. your song in a match ----------
+{
+  const t = await open({ ready: false }), p = t.page;
+  const r = await E(p, () => { const L = LFProgress.songs(), out = {}; for (const id of L) { LFProgress.setSong(id); out[id] = Array.from({ length: 12 }, () => LFUI.H.song.mine()).every(x => x === id); } LFProgress.setSong('not-a-song'); const bad = LFProgress.pro.song; LFProgress.setSong(''); return { out, bad, any: L.includes(LFUI.H.song.mine()) }; });
+  check('the song you pick is the one you bring to a match, and Shuffle brings any', Object.values(r.out).every(Boolean) && r.any && r.bad !== 'not-a-song', r);
+  await t.context.close();
+}
+// ---------- 10. less motion ----------
+{
+  const t = await open({ reduce: true }), p = t.page;
+  await tap(p, '#stArm'); check('with less motion it is simply there', await until(p, () => { const s = LFUI.station.state(); return s.open && s.up === 1 && s.rise === 0; }, null, 1500), await st(p));
+  check('panel and all', await until(p, () => { const e = document.querySelector('#station.on [data-done]'); return e && e.getBoundingClientRect().bottom < innerHeight; }, null, 1500));
+  await tap(p, '.st-it[data-id="red"]'); await sleep(900); const s = await st(p); await shot(p, '9-calm');
+  check('and the new colour just fades in, no cloud', s.puffs === 0 && s.skin === 'red' && !s.painting, s);
+  await E(p, () => LFUI.station.close()); check('and simply gone', await until(p, () => !LFUI.station.busy, null, 1500));
+  check('no errors', t.errors.length === 0, t.errors); await t.context.close();
+}
+// ---------- 11. a phone that can't draw it ----------
+{
+  const t = await open({ noGL: true, auto: true }), p = t.page; await sleep(2500);
+  check('no WebGL2: no arm, and no dead button', await E(p, () => { const b = document.getElementById('stArm'); return !b || b.hidden; }));
+  await E(p, () => LFUI.profile.open()); await sleep(500);
+  check('and the profile still has its own choices', await E(p, () => !document.querySelector('.pf-st') && document.querySelectorAll('.pf-sk [data-skin]').length > 3));
+  check('no errors', t.errors.length === 0, t.errors); await t.context.close();
+}
+// ---------- 12. small screens ----------
+for (const [w, h] of [[320, 568], [375, 667], [430, 932]]) {
+  const t = await open({ w, h }), p = t.page;
+  await tap(p, '#stArm'); await opened(p);
+  const r = await E(p, () => { const s = LFUI.station.state(), c = { zoom: s.zoom, dx: 0, dy: s.dy, px: .5, py: .5 }, d = document.querySelector('.st-dr').getBoundingClientRect(), G = LFUI.stationGL; return { top: G.where(c, [0, 0, 53])[1], foot: G.where(c, [0, -29, -10])[1], panel: d.top, done: document.querySelector('[data-done]').getBoundingClientRect().bottom }; });
+  check(`${w}×${h}: the robot stands whole above the panel, and Done is on the screen`, r.top > 8 && r.foot < r.panel + 14 && r.done <= h, r);
+  await shot(p, `10-${w}`); check('no errors', t.errors.length === 0, t.errors); await t.context.close();
+}
+await browser.close();
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

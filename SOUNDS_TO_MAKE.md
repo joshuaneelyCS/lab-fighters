@@ -253,8 +253,27 @@ film cuts fast. Original sounds only: nothing sampled from other games.
 | Lazy Whistle | it whistles while checking its nails | three idle whistled notes | beep |
 | Yawn | it stretches | a robot's lazy yawn (a filtered, descending vocal-like tone) | beep |
 
+## 8. Customize: the robot arms on Home
+
+Times are from the tap, or from the pick.
+
+| Export as | Plays when | What it should sound like | Now |
+|---|---|---|---|
+| Arm Retract | the spray-can arm is tapped and pulls back off the screen | a quick servo whine falling away, a clunk as it stows; 0.4 s | beep |
+| Floor Hatch | the floor opens behind the platform, and shuts again after | a heavy metal lock letting go, a puff of steam; 0.5 s | beep |
+| Pods Rise | the two pods come up (0.14 s after the floor opens) | a hydraulic lift, ratcheting; 0.5 s | beep |
+| Arms Unfold | the two robot arms unfold out of them (0.58 s after) | two big servos winding up together, rising; 0.6 s | beep |
+| Arms Lock | they stop, ready (1.28 s after) | two solid clunks close together, satisfying | beep |
+| Arms Fold | Done: they fold away | Arms Unfold backwards, shorter; 0.5 s | beep |
+| Servo | a hand moves to do something | a tiny robot-joint whirr, 0.12 s; 3 or 4 variations | beep |
+| Can Rattle | the hand shakes its can | a spray can shaken, the ball inside; 0.4 s | beep |
+| Spray | the robot is sprayed (0.44 s after the pick) | a long spray-paint hiss, 1.45 s, steady, a little closer as it goes down | beep |
+| Paint Shine | the cloud clears and the new colour is there | a bright, glossy sparkle | beep |
+| Card Rise | a Title Card comes up behind the robot | a big panel sliding up and locking; 0.4 s | beep |
+| Customize Done | the Done button | two quick happy notes | beep |
+
 ---
 
-**Count:** 124 sounds: 109 replace a beep or MP3 and 15 are new (section 7 adds 26, all replacing code placeholders). Your new cards also need their sounds, in the same pattern: Deploy, Throw or Action, Impact or Break.
+**Count:** 136 sounds: 121 replace a beep or MP3 and 15 are new (sections 7 and 8 add 38, all replacing code placeholders). Your new cards also need their sounds, in the same pattern: Deploy, Throw or Action, Impact or Break.
 
 **Where to start:** the three cards with none of yours (Mirror, Water Bearer, Battery), then Victory, Defeat, KO and Go. You hear those in every match.

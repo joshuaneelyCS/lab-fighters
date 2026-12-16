@@ -714,11 +714,12 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/level.css?v=3">
 <link rel="stylesheet" href="css/playtest.css?v=2">
 <link rel="stylesheet" href="css/social.css?v=2">
-<link rel="stylesheet" href="css/customize.css?v=3">
+<link rel="stylesheet" href="css/customize.css?v=4">
 <link rel="stylesheet" href="css/look.css?v=2">
 <link rel="stylesheet" href="css/avatar.css?v=6">
 <link rel="stylesheet" href="css/aux.css?v=2">
 <link rel="stylesheet" href="css/launch.css?v=5">
+<link rel="stylesheet" href="css/station.css?v=2">
 <link rel="stylesheet" href="css/pass.css?v=2">
 <link rel="stylesheet" href="css/badpass.css?v=1">
 <link rel="stylesheet" href="css/assistant.css?v=1">
@@ -1499,7 +1500,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/core/rating.js?v=1"></script>
 <script src="js/core/cosmetics.js?v=5"></script>
 <script src="js/core/pass.js?v=1"></script>
-<script src="js/core/save.js?v=6"></script>
+<script src="js/core/save.js?v=7"></script>
 <script src="js/core/inventory.js?v=1"></script>
 <script src="js/core/milestones.js?v=1"></script>
 <script src="js/core/rewards.js?v=1"></script>
@@ -1510,7 +1511,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/core/friends.js?v=1"></script>
 <script src="js/plays.js?v=4"></script>
 <script src="js/core/ranked.js?v=4"></script>
-<script src="js/progress.js?v=5"></script>
+<script src="js/progress.js?v=6"></script>
 <script src="js/anim.js?v=1"></script>
 <script src="js/dances.js?v=3"></script>
 <script src="js/moves.js?v=3"></script>
@@ -1522,10 +1523,10 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/cine-wins.js?v=2"></script>
 <script src="js/ui/common.js?v=4"></script>
 <script src="js/ui/level.js?v=1"></script>
-<script src="js/ui/hub.js?v=6"></script>
-<script src="js/ui/assistant.js?v=2"></script>
+<script src="js/ui/hub.js?v=7"></script>
+<script src="js/ui/assistant.js?v=3"></script>
 <script src="js/ui/badpass.js?v=1"></script>
-<script src="js/ui/pass.js?v=3"></script>
+<script src="js/ui/pass.js?v=4"></script>
 <script src="js/ui/tube.js?v=2"></script>
 <script src="js/ui/launch.js?v=4"></script>
 <script src="js/ui/match.js?v=6"></script>
@@ -1534,7 +1535,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/ui/shop.js?v=1"></script>
 <script src="js/ui/sandbox.js?v=4"></script>
 <script src="js/ui/social.js?v=1"></script>
-<script src="js/ui/profile.js?v=5"></script>
+<script src="js/ui/profile.js?v=6"></script>
 <script src="js/ui/dev.js?v=4"></script>
 <script src="js/music.js?v=1" async onload="window.dispatchEvent(new Event('lf-music'))"></script>
 <script src="js/camera.js?v=1"></script>
@@ -1542,6 +1543,9 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/arena-floors.js?v=1127e8e5cb"></script>
 <script src="js/core/mylab.js?v=4"></script>
 <script src="js/ui/customize.js?v=3"></script>
+<script src="js/ui/station-rig.js?v=1"></script>
+<script src="js/ui/station-gl.js?v=1"></script>
+<script src="js/ui/station.js?v=2"></script>
 <script src="js/club.js?v=2"></script>
 <script src="js/ui/chamber.js?v=1"></script>
 <script src="js/ui/playtest.js?v=2"></script>
@@ -5648,8 +5652,8 @@ function musicStop(fade) {
 }
 function musicSync() {             // play it exactly when it should be playing
   if (!AC) return;
-  const want = !muted && AC.state === 'running' && !document.hidden && scr !== 'arena';
-  if (!want && MUSIC.bus) musicStop(document.hidden ? 0.25 : scr === 'arena' && SB ? MUSIC.swap : MUSIC.fadeOut);   // (gone first, so what comes next waits for it)
+  const want = !muted && AC.state === 'running' && !document.hidden && scr !== 'arena' && !AUX.demo;   // (AUX.demo: a song being tried out on Home)
+  if (!want && MUSIC.bus) musicStop(document.hidden ? 0.25 : scr === 'arena' && SB || AUX.demo ? MUSIC.swap : MUSIC.fadeOut);   // (gone first, so what comes next waits for it)
   auxTick();                       // (and the match's music, AUX)
   if (!want) return;
   if (!MUSIC.buf) { musicLoad(); return; }
@@ -5713,11 +5717,12 @@ const songOf = id => window.LF_SONGS && LF_SONGS[id] || null;
 const barT = (S, n) => S.t0 + (n - 1) * 240 / S.bpm;   // the second bar n starts
 const everyones = () => SONGS().filter(g => g.starter).map(g => g.id);
 const mySongs = () => window.LFProgress && LFProgress.pro ? LFProgress.songs() : everyones();
+const myPick = () => { const L = mySongs(), id = window.LFProgress && LFProgress.pro ? LFProgress.pro.song : ''; return id && L.includes(id) && songCfg(id) ? id : pickOf(L); };   // the song you chose for your matches (Customize, Music), or any of yours
 const pickOf = list => { const ok = list.filter(songCfg); return ok.length ? ok[Math.random() * ok.length | 0] : null; };
 function auxNew() {               // a new board: who's on Aux, and what they play (a guest plays its own until the host says)
   const match = G.gate > 0, b = $('auxB');
   clearTimeout(AUX.ban); b.hidden = true; b.classList.remove('in', 'out');   // (the last board's banner, gone)
-  G.myAu = pickOf(mySongs());
+  G.myAu = myPick();
   if (SB) { G.aux = {who: 'p', id: SBMUS.id, match: false, sb: true}; return; }   // the Sandbox's own music
   SBMUS.pos = 0;                   // (another board: the next Sandbox is a fresh one, its music from the top)
   if (net.role === 'guest') { G.aux = G.myAu ? {who: 'p', id: G.myAu, match: false, guess: true} : null; return; }
@@ -5768,12 +5773,12 @@ function songEnv(buf, S) {        // how loud it is every eighth of a beat, 0-1 
 }
 function auxStart(id, S, buf) {   // from where the match is: its drop on "Go!"
   const t = musicAt(), g = AUX.bus = AC.createGain(), xf = 60 / S.bpm * AUX.xf, drop = barT(S, S.drop), A = barT(S, S.loop[0]), B = barT(S, S.loop[1]);
-  const sb = !!G.aux.sb, v = sb ? SBMUS.vol : AUX.vol;
+  const sb = !AUX.demo && !!G.aux.sb, v = sb ? SBMUS.vol : AUX.vol;
   g.gain.value = 0; g.connect(master); g.gain.setValueAtTime(0, t);
   if (sb) for (const k of [0.25, 0.5, 0.75, 1]) g.gain.linearRampToValueAtTime(v * Math.sin(k * Math.PI / 2) ** 2, t + k * SBMUS.fadeIn);   // slow to start, gentle to arrive
   else g.gain.linearRampToValueAtTime(v, t + AUX.fadeIn);
   Object.assign(AUX, {g: G, id, buf, next: null, sb, at: t});
-  let off = sb ? SBMUS.pos : (G.gate > 0 ? drop - G.gate : G.gdown != null ? drop + G.gdown : 0) + (t - AC.currentTime);   // (a match's song where the match will be when it starts)
+  let off = sb ? SBMUS.pos : AUX.demo ? drop : (G.gate > 0 ? drop - G.gate : G.gdown != null ? drop + G.gdown : 0) + (t - AC.currentTime);   // (a match's song where the match will be when it starts)
   while (off > B - xf) off -= B - A;
   auxPass(t + Math.max(0, -off), Math.max(0, off), S, true);
 }
@@ -5802,11 +5807,11 @@ function auxStop(fade) {
   setTimeout(() => g.disconnect(), (fade + 0.3) * 1000);
 }
 function auxTick() {              // each frame (and whenever the sound changes): the banner once a match is on, and the song exactly when it should play
-  const a = scr === 'arena' && G ? G.aux : null;
+  const a = scr === 'arena' ? G && G.aux : AUX.demo;
   if (a && a.match && G.phase === 'play' && AUX.shown !== G) { AUX.shown = G; auxBanner(); }
   if (!AC) return;
-  const want = !!a && !muted && AC.state === 'running' && !document.hidden && G.phase !== 'wait';
-  if (!want) { if (AUX.bus) auxStop(document.hidden ? 0.25 : AUX.sb ? SBMUS.fadeOut : AUX.fadeOut); return; }
+  const want = !!a && !muted && AC.state === 'running' && !document.hidden && (a.demo || G.phase !== 'wait');
+  if (!want) { if (AUX.bus) auxStop(document.hidden ? 0.25 : AUX.sb ? SBMUS.fadeOut : scr === 'arena' ? AUX.fadeOut : 0.5); return; }
   if (AUX.bad[a.id]) { const alt = everyones().find(x => !AUX.bad[x]); if (!alt) return; a.id = alt; }
   if (AUX.bus && (AUX.g !== G && !(AUX.sb && a.sb) || AUX.id !== a.id)) auxStop(0.4);   // a new board (a rematch; not the Sandbox's Clear), or the host chose another song
   if (AUX.bus) { AUX.g = G; return; }
@@ -5816,8 +5821,13 @@ function auxTick() {              // each frame (and whenever the sound changes)
   if (LFIntro.on) return;          // (a new player's first lesson is already there behind the intro)
   auxStart(a.id, S, AUX.bufs[a.id]);
 }
+function songDemo(id) {           // a song tried out on Home (js/ui/station.js), from its drop, the menu music out of its way; null: no more of it
+  if ((AUX.demo ? AUX.demo.id : null) === (id || null)) return;
+  AUX.demo = id && songCfg(id) ? {who: 'p', id, match: false, demo: true} : null;
+  musicSync(); if (!AUX.demo) AUX.bufs = {};   // (decoded, it is tens of megabytes)
+}
 function auxBeat() {              // where the music is, for the DJ: sec (into the song), since (beats since its drop), k (its kick now), e (how loud round now), col (the song's colour)
-  const id = G && G.aux ? G.aux.id : null, S = id && songOf(id), c = songCfg(id), col = rgb01(c && c.col || '#ff3cc8');
+  const on = AUX.demo || G && G.aux, id = on ? on.id : null, S = id && songOf(id), c = songCfg(id), col = rgb01(c && c.col || '#ff3cc8');
   if (AUX.bus && AUX.pass && S && AUX.id === id && AUX.env[id]) {
     const now = AC.currentTime - (AC.outputLatency || AC.baseLatency || 0);   // what you hear now
     if (AUX.next && now >= AUX.next.at) { AUX.pass = AUX.next; AUX.next = null; }
@@ -6345,6 +6355,20 @@ function sfx(n, v = 0) {
     else if (n === 'tubeShot') { swell(0.17, 0.3, 1600, 500, 1.3, 0, 0.03); tone('sine', 200, 520, 0.17, 0.12); tone('sine', 640, 52, 0.3, 0.5, 0.18); tone('triangle', 320, 40, 0.34, 0.2, 0.18); hiss(0.42, 0.55, 5200, 240, 'bandpass', 0.8, 0.18); tone('sine', 78, 32, 0.7, 0.55, 0.36); swell(0.12, 0.2, 2400, 700, 0.8, 0.4, 0.6); }
     else if (n === 'tubeBack') { swell(0.26, 0.4, 260, 3600, 0.9, 0, 0.16); tone('sine', 60, 420, 0.28, 0.3); tone('sine', 110, 40, 0.3, 0.35, 0.5); swell(0.3, 0.22, 900, 300, 1, 0.62, 0.3); }
     else if (n === 'tubeFound') { tone('sine', 110, 55, 0.5, 0.35); [587, 880, 1175, 1760].forEach((f, i) => tone('triangle', f, f, 0.42, 0.085, i * 0.06)); hiss(0.5, 0.12, 4200, 9000, 'highpass', 0.7, 0.05); }
+    // Customize (js/ui/station.js), all stand-ins: the arm on Home pulled back; the floor opening; the pods coming up; the arms unfolding, and
+    // locking; a small move of one; the can shaken (v: how hard); spraying (v: seconds); out of the cloud, new; the card coming up; the arms folding away; done
+    else if (n === 'stRetract') { tone('sawtooth', 190, 70, 0.3, 0.05); swell(0.3, 0.2, 1400, 380, 1.4, 0, 0.16); tone('square', 120, 60, 0.07, 0.08, 0.34); hiss(0.1, 0.24, 2400, 600, 'bandpass', 1.5, 0.34); }
+    else if (n === 'stHatch') { tone('sine', 70, 42, 0.34, 0.34); tone('square', 84, 52, 0.1, 0.07); hiss(0.5, 0.2, 5200, 1800, 'bandpass', 0.8, 0.05); hiss(0.1, 0.26, 1800, 500, 'bandpass', 1.4); }
+    else if (n === 'stRise') { tone('sawtooth', 58, 98, 0.5, 0.06); tone('square', 29, 49, 0.5, 0.05); for (let i = 0; i < 7; i++) tone('square', 900 - i * 40, 420, 0.025, 0.03, 0.05 + i * 0.058); hiss(0.5, 0.2, 900, 2600, 'bandpass', 1, 0.04); }
+    else if (n === 'stArms') { tone('sawtooth', 110, 330, 0.55, 0.04); tone('triangle', 220, 660, 0.55, 0.05); swell(0.5, 0.16, 500, 2400, 1.8, 0, 0.16); tone('square', 160, 80, 0.08, 0.05, 0.5); }
+    else if (n === 'stLock') { for (const d of [0, 0.07]) { tone('square', 210, 80, 0.07, 0.08, d); hiss(0.08, 0.28, 3000, 700, 'bandpass', 1.8, d); } tone('sine', 96, 48, 0.24, 0.3, 0.05); }
+    else if (n === 'stServo') { const f = 300 + Math.random() * 90; tone('sawtooth', f, f * 1.5, 0.12, 0.018 + 0.014 * v); tone('triangle', f * 2, f * 2.8, 0.12, 0.016); hiss(0.03, 0.08 * v, 2600, 1400, 'bandpass', 2.5, 0.12); }
+    else if (n === 'stRattle') { for (let i = 0; i < 6; i++) { const d = i * 0.066, f = 1900 + (i % 2) * 500; tone('square', f, f * 0.8, 0.022, 0.035 * v, d); hiss(0.026, 0.22 * v, 4200, 2400, 'bandpass', 2.4, d); } }
+    else if (n === 'stSpray') { const d = v || 1.4; swell(d, 0.36, 7600, 5200, 0.8, 0, 0.06); swell(d, 0.13, 2600, 1800, 1.2, 0.02, 0.1); hiss(0.05, 0.2, 5200, 3000, 'bandpass', 1.2); }
+    else if (n === 'stShine') { [1047, 1319, 1568, 2093].forEach((f, i) => tone('triangle', f, f, 0.34, 0.06, i * 0.05)); hiss(0.4, 0.07, 5200, 9500, 'highpass', 0.7, 0.04); }
+    else if (n === 'stCard') { swell(0.34, 0.22, 320, 1500, 1.3, 0, 0.2); tone('sawtooth', 90, 170, 0.34, 0.04); tone('square', 180, 90, 0.07, 0.07, 0.36); hiss(0.09, 0.22, 2200, 700, 'bandpass', 1.6, 0.36); }
+    else if (n === 'stFold') { tone('sawtooth', 300, 92, 0.5, 0.04); tone('triangle', 560, 190, 0.5, 0.045); swell(0.5, 0.15, 2200, 420, 1.6, 0, 0.12); }
+    else if (n === 'stDone') { tone('triangle', 660, 990, 0.1, 0.08); tone('triangle', 990, 1320, 0.14, 0.07, 0.08); }
     else if (n === 'found') [880, 1320, 1760].forEach((f, i) => tone('triangle', f, f, 0.14, 0.09, i * 0.08));
     else if (n === 'versus') { tone('sawtooth', 120, 50, 0.55, 0.12); hiss(0.55, 0.38, 5000, 260, 'lowpass', 0.8); tone('square', 220, 440, 0.12, 0.04, 0.05); }
     // the match presentation's cues (js/present.js SOUNDS): a panel racing in, the panels slamming together, VS landing,
@@ -9393,7 +9417,7 @@ function duelUI() {                 // the Duel page: an invite link off Claude,
 // swiping sideways between the pages: only a clearly sideways drag, never one that starts on a text field or while a panel is open
 const SW = {id: null, pg: null, x0: 0, y0: 0, t0: 0, on: false, dead: false, to: null, dx: 0, ate: -1e9};   // pg: the page it started on; ate: when a swipe last ended (long ago at first, so taps right after loading count)
 $('pages').addEventListener('pointerdown', e => {
-  if (scr === 'arena' || !NAVS.includes(scr) || P.k || SW.id != null || !e.isPrimary || e.button > 0 || e.target.closest('select,#lnUrl') || e.target.closest('input,textarea') && e.target === document.activeElement) return;
+  if (scr === 'arena' || !NAVS.includes(scr) || P.k || document.body.classList.contains('st-on') || SW.id != null || !e.isPrimary || e.button > 0 || e.target.closest('select,#lnUrl') || e.target.closest('input,textarea') && e.target === document.activeElement) return;
   Object.assign(SW, {id: e.pointerId, pg: scr, x0: e.clientX, y0: e.clientY, t0: performance.now(), on: false, dead: false, to: null, dx: 0});
 });
 addEventListener('pointermove', e => {
@@ -11528,6 +11552,7 @@ LF.prog = {startRanked, practice, sandbox, get SB() { return SB; }, upCoins, get
 const HOST = {
   get ob() { return ob; }, CARDS, CRAFT, MATS, MAXLV, save, sfx, buzz, rumble, unlock: unlockAudio, toast,
   smp: (k, rate = 1) => !muted && SMP[k] ? !!smpPlay(SMP[k], rate) : false,   // a recorded sound by its name in SMP (js/present.js: the VS impact)
+  song: {demo: songDemo, beat: () => auxBeat(), mine: () => myPick()},                                                                            // a song tried out (js/ui/station.js), and where its beat is
   audio: () => !muted && AC && AC.state === 'running' && master && nbuf ? {ac: AC, out: master, noise: nbuf} : null,   // the sound graph for the victory cinematics' own sounds (js/cine.js)
   atile, cardIcon, hexCard: k => hexCard(k, stOf(k)), stOf, deckHTML, DECKMANY, canUp, prog, upHave, upCost, upCoins, stat,
   caseIcon: tier => CASEPICS[tier] ? CASEPICS[tier].icon : KITPIC.case[0], homePic: () => HOMEPIC, kitOn: () => KIT.on,
