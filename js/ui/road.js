@@ -1,4 +1,4 @@
-// Rewards: the research road, every milestone from Lab 1 up through the labs, and where you are on it. Each milestone
+// Rewards: the research road, every milestone from the first lab clearance up, by the Chemical X it takes, and where you are on it. Each milestone
 // is just its item, and a Claim button once you've reached it: no descriptions. Claiming pays out at once (a case opens
 // straight away). Over it stands the daily gift (js/ui/daily.js). You get here from the present on Home, or by tapping your
 // robot there; cases bought in the Shop wait at the top.
@@ -22,20 +22,20 @@ LFUI.add('road', (() => {
     const s = stateCls(m, p), q = qty(m.reward), say = s === 'ready' ? 'ready to claim' : s === 'claimed' ? 'claimed' : 'not reached yet';
     const end = s === 'ready' ? `<button class="pbtn sm orange" type="button" data-claim="${m.id}">Claim</button>`
       : `<span class="st">${U.ic(s === 'claimed' ? 'check' : 'lock')}</span>`;
-    return `<div class="rnode ${s}" data-m="${m.id}" role="listitem" aria-label="${U.esc(LFMilestones.describe(m.reward).title)} at Rank ${m.rp}, ${say}"><span class="rp">${U.fmt(m.rp)}</span><span class="dot"></span>` +
+    return `<div class="rnode ${s}" data-m="${m.id}" role="listitem" aria-label="${U.esc(LFMilestones.describe(m.reward).title)} at ${m.rp} Chemical X, ${say}"><span class="rp">${U.fmt(m.rp)}</span><span class="dot"></span>` +
       `<span class="box"><span class="itm">${U.rwIcon(m.reward)}${q ? `<b>${q}</b>` : ''}</span>${end}</span></div>`;
   }
-  function labHTML(L, p) {             // a lab's door on the road: its number and its promotion coins
+  function labHTML(L, p) {             // a clearance's door on the road: its number and its promotion coins
     const open = p.labMax >= L.n;
-    return `<div class="rlab${open ? '' : ' locked'}" style="${U.labVars(L)}" data-lab="${L.n}" role="listitem" aria-label="Lab ${L.n}, ${U.esc(L.name)}, at Rank ${L.min}">` +
-      `<span class="ln">LAB <b>${L.n}</b></span>${L.n > 1 ? `<span class="lc">${U.ic('coin')}<b>${LF_CONFIG.coins.promotion}</b></span>` : ''}<span class="lr">${U.ic(open ? 'check' : 'lock')}${U.fmt(L.min)}</span></div>`;
+    return `<div class="rlab${open ? '' : ' locked'}" style="${U.labVars(L)}" data-lab="${L.n}" role="listitem" aria-label="Clearance ${L.n}, ${U.esc(L.name)}, at ${L.min} Chemical X">` +
+      `<span class="ln">CLEARANCE <b>${L.n}</b></span>${L.n > 1 ? `<span class="lc">${U.ic('coin')}<b>${LF_CONFIG.coins.promotion}</b></span>` : ''}<span class="lr">${U.ic(open ? 'check' : 'lock')}${U.fmt(L.min)}</span></div>`;
   }
   function render(keep) {              // keep: stay where you were scrolled (after a claim); otherwise open at where you are
     if (!el) return;
     const p = LFProgress.pro, ms = LFMilestones.all().slice().reverse(), parts = [];
     let you = false;
     for (const m of ms) {               // highest first: you scroll up the road as you climb
-      if (!you && m.rp <= p.rp) { you = true; parts.push(`<div class="you-mk" id="youMk"><span class="pill">${U.picon(p.icon)}You · ${U.fmt(p.rp)}</span></div>`); }
+      if (!you && m.rp <= p.rp) { you = true; parts.push(`<div class="you-mk" id="youMk"><span class="pill">${U.picon(p.icon)}You${U.drops(p.rp)}</span></div>`); }
       parts.push(m.kind === 'lab' ? labHTML(LFLabs.byN(m.lab), p) : nodeHTML(m, p));
     }
     const shelf = p.cases.length ? `<div class="shelf" aria-label="Cases to open">${p.cases.map(c => `<button class="cs" type="button" data-case="${c.id}" aria-label="Open your ${U.esc(LF_CONFIG.cases[c.tier].name)}"><span class="rwic">${U.caseImg(c.tier)}</span><span class="pbtn sm cyan">Open</span></button>`).join('')}</div>` : '';

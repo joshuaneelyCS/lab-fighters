@@ -158,7 +158,7 @@ const FULL = 250;
   await context.close();
 }
 
-// ---------- 3. games 3 and 4: the hand lesson takes only a U; the laser lesson a Z, then an L inside its ring ----------
+// ---------- 3. the later cards' lessons: the hand lesson takes only a U; the laser lesson a Z, then an L inside its ring ----------
 {
   const { page, context, errors } = await open();
   const r = await E(page, () => {
@@ -182,7 +182,7 @@ const FULL = 250;
   check('the hand lesson: a ^ makes no star, a U makes the hand', r.h0.stars === 0 && /Draw a U for a hand/.test(r.h0.coach) && r.h1 === 1, r);
   check('the laser lesson starts with the battery: no wall, no hand, no cannon yet; a Z makes the battery', r.zOk && r.l0.walls === 0 && /Draw a Z for a battery/.test(r.l0.coach) && r.l1 === 0 && r.lz.lasers === 0 && r.lb.cells === 1 && /an L inside its ring/.test(r.lb.coach), r);
   check('an L far from the battery makes no cannon (and spends no slot); one inside its ring does', r.lf.lasers === 0 && r.lf.slots === 0 && /inside your battery's ring/.test(r.lf.coach) && r.l2 === 1, r);
-  check('games 3 and 4: no page errors', errors.length === 0, errors.join(' | '));
+  check('the later lessons: no page errors', errors.length === 0, errors.join(' | '));
   await context.close();
 }
 
@@ -243,13 +243,12 @@ const FULL = 250;
   const fresh = async () => { await page.evaluate(() => { localStorage.clear(); }); await page.reload(); await page.waitForFunction(() => window.LF && window.LF.G); };
   const ORDERS = [
     [1, ['u:spear', 'c:crawler'], 'crawl', 'Start game 2'], [1, ['c:crawler', 'u:spear'], 'crawl', 'Start game 2'], [1, ['c:crawler', 'u:spear', 'u:wall'], 'crawl', 'Start game 2'],
-    [2, ['u:crawler', 'c:hand'], 'hand', 'Start game 3'], [2, ['c:hand', 'u:crawler'], 'hand', 'Start game 3'],
-    [3, ['c:laser', 'u:spear', 'c:battery', 'c:mirror'], 'laser', 'Start game 4'], [3, ['c:mirror', 'c:battery', 'c:laser', 'u:spear'], 'laser', 'Start game 4']
+    [2, [], 'done', 'Fight'], [2, ['u:crawler', 'u:spear'], 'done', 'Fight']   // the second chest is training's last
   ];
   for (const [n, acts, les, go] of ORDERS) {
     await fresh();
     const r = await stage(n, acts);
-    check(`after chest ${n}: ${acts.join(', ')} → ${les} (${go})`, r.ok.every(Boolean) && !r.seen.includes('done') && r.seen.at(-1) === les && r.go === go, r);
+    check(`after chest ${n}: ${acts.join(', ')} → ${les} (${go})`, r.ok.every(Boolean) && (les === 'done' || !r.seen.includes('done')) && r.seen.at(-1) === les && r.go === go, r);
   }
   check('the Lab in any order: no page errors', errors.length === 0, errors.join(' | '));
   await context.close();
@@ -267,6 +266,40 @@ for (const [what, mats, want] of [['a card still to upgrade', { Si: 2, O: 4 }, '
     check('...and the upgrade leads on to game 2\'s lesson', b.ok && b.step === 'crawl', b);
   }
   check(`stuck save (${what}): no page errors`, errors.length === 0, errors.join(' | '));
+  await context.close();
+}
+
+// ---------- 7. the later cards: no card before its clearance, then its lesson from the Lab, once ----------
+{
+  const { page, context, errors } = await open();
+  const a = await E(page, () => { LFUI.H.dev.skipTutorial(); document.querySelectorAll('.ov').forEach(e => e.remove());
+    return { step: LF.ob.step, own: Object.keys(LF.ob.own).filter(k => LF.ob.own[k]).sort().join(), bp: Object.keys(LF.ob.bp).filter(k => LF.ob.bp[k] && !LF.ob.own[k]), learn: LF.toLearn('hand') }; });
+  check('training leaves you with its three cards and no others', a.step === 'done' && a.own === 'crawler,spear,wall' && !a.bp.length && !a.learn, a);
+  const b = await E(page, () => { LFProgress.dev.addRp(300); const o = LF.ob, got = ['hand', 'ball'].map(k => o.bp[k]), ok = [LF.toLearn('hand'), LF.craft('hand'), LF.toLearn('hand'), LF.craft('ball'), LF.toLearn('ball')]; return { got, ok, laser: o.bp.laser }; });
+  check('Clearance 2: the Rubber Hand and the Bouncy Bomb, with the atoms to make them; the hand has a lesson once it is made', b.got.every(Boolean) && b.ok[0] === null && b.ok[1] && b.ok[2] === 'hand' && b.ok[3] && b.ok[4] === null && !b.laser, b);
+  await E(page, () => { document.querySelectorAll('.ov').forEach(e => e.remove()); LF.openSheet('hand'); }); await page.waitForTimeout(500);
+  const c = await E(page, () => { const l = document.getElementById('dpLearn'); if (!l) return null; l.click(); return { mode: LF.T.mode, step: LF.T.step, coach: TT.coach() }; });
+  check('its panel has Learn: the hand lesson starts', c && c.mode === 'tut' && c.step === "hand" && /Draw a U/.test(c.coach), c);
+  const d = await E(page, () => { const won = [LF.ob.won, LF.ob.opened]; LF.tutGo('match3'); const les = LF.ob.les.hand; LF.prog.hurt('b', 999); TT.until(() => !document.getElementById('over').hidden, 4);
+    const t = document.getElementById('over').textContent; document.getElementById('rematch').click(); return { les, t, scr: LF.scr, step: LF.ob.step, same: LF.ob.won === won[0] && LF.ob.opened === won[1], learn: LF.toLearn('hand') }; });
+  check('the lesson, then a match: learnt once, no chest, and Home again', d.les === 1 && /Lesson complete/.test(d.t) && d.scr === 'home' && d.step === 'done' && d.same && d.learn === null, d);
+  await E(page, () => { LFProgress.save(); }); await page.reload(); await page.waitForFunction(() => window.LF && window.LF.G);
+  const e = await E(page, () => ({ les: LF.ob.les, own: LF.ob.own.hand && LF.ob.own.ball, lab: LFProgress.pro.labMax }));
+  check('...and all of it is still so after a reload', e.les.hand === 1 && !e.les.laser && e.own && e.lab === 2, e);
+  check('the later cards: no page errors', errors.length === 0, errors.join(' | '));
+  await context.close();
+}
+
+// ---------- 8. saves from the five-game training: past its second chest you are done, and what you had is yours ----------
+for (const [what, o, cards, les] of [
+  ['in game 4', { step: 'laser', won: 3, opened: 3, own: { spear: 1, wall: 1, crawler: 1, hand: 1, laser: 1, mirror: 1, battery: 1 } }, 'battery,crawler,hand,laser,mirror,spear,wall', 'hand'],
+  ['in game 3', { step: 'hand', won: 2, opened: 2, own: { spear: 1, wall: 1, crawler: 1, hand: 1 } }, 'crawler,hand,spear,wall', ''],
+  ['finished', { step: 'done', won: 5, opened: 5, own: { spear: 1, wall: 1, crawler: 1, hand: 1, laser: 1, mirror: 1, battery: 1, ball: 1, bear: 1 } }, 'ball,battery,bear,crawler,hand,laser,mirror,spear,wall', 'hand,laser']]) {
+  const OLD = Object.assign({ v: 9, got: true, chest: 0, cp: o.opened, old: false, mats: { Na: 1, Cl: 1, Si: 1, O: 1, H: 1, F: 1, C: 1, Ag: 1, Li: 1 }, lvl: { spear: 2, wall: 1, hand: 2 }, bp: Object.fromEntries(Object.keys(o.own).map(k => [k, 1])) }, o);
+  const { page, context, errors } = await open(OLD);
+  const a = await E(page, () => ({ step: LF.ob.step, done: LFProgress.tutorialDone(), own: Object.keys(LF.ob.own).filter(k => LF.ob.own[k]).sort().join(), les: Object.keys(LF.ob.les).sort().join(), lvl: LF.ob.lvl.hand, lab: LFProgress.pro.labMax }));
+  check(`an old save, ${what}: training done, every card kept, lessons it had finished aren't asked again`, a.step === 'done' && a.done && a.own === cards && a.les === les && a.lvl === 2 && a.lab === 1, a);
+  check(`an old save, ${what}: no page errors`, errors.length === 0, errors.join(' | '));
   await context.close();
 }
 

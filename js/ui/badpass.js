@@ -1,6 +1,6 @@
 // The Bad Pass's own screen, opened from the gold pass on Home. From the top: the key art (the three robots only this pass gives, in
 // front of its vault), and over it the pass in its rubber hand (js/ui/pass.js, the same one as on Home, in .bp-hero) with the green
-// button that unlocks it; your tier and how full it is of Chemical X, the liquid of your rank flask, in your chapter's colour; then
+// button that unlocks it; your tier and how full it is of Chemical X, the liquid of your flask on Home, in your lab clearance's colour; then
 // every tier on the walls of its two lanes, the free reward in its niche on the left, the Bad one on the gold side, and between
 // them one glass tube that fills from flask to flask as far as you are. Under your tier, a gold line with what filling it costs
 // in U-Bucks. At the foot, the next big tier, whichever way you scroll; a tap takes you there. Pictures and numbers, no descriptions.
@@ -144,7 +144,7 @@ LFUI.add('badpass', (() => {
     const n = {}, K = LF_CONFIG.cases;
     for (const t of list) if (t && t.case) n[t.case] = (n[t.case] || 0) + 1;
     const L = Object.keys(K).filter(k => n[k]); if (!L.length) return '';
-    const ids = ['cards', 'atoms', 'coins', 'fresh', 'bucks'], all = U.caseIn('advanced'), cell = (k, id) => { const x = U.caseIn(k).find(i => i.id === id); return x ? `${x.q}${x.n ? `<small>${x.n}</small>` : ''}` : '–'; };
+    const ids = ['cards', 'atoms', 'coins', 'bucks'], all = U.caseIn('advanced'), cell = (k, id) => { const x = U.caseIn(k).find(i => i.id === id); return x ? `${x.q}${x.n ? `<small>${x.n}</small>` : ''}` : '–'; };
     return `<p class="bp-cap" aria-hidden="true">Case odds</p><div class="bp-ow"><table class="bp-odds" aria-label="Case odds"><thead><tr><td></td>${ids.map(id => { const x = all.find(i => i.id === id); return `<th scope="col">${x.ic}<span>${x.name}</span></th>`; }).join('')}</tr></thead><tbody>${L.map(k =>
       `<tr data-case="${k}"><th scope="row" aria-label="${n[k]} × ${U.esc(K[k].name)}">${U.caseImg(k)}<i>×${n[k]}</i></th>${ids.map(id => `<td>${cell(k, id)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   }

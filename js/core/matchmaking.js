@@ -18,14 +18,14 @@ window.LFMatchmaking = (() => {
     for (let i = 0; i < 60; i++) { const n = makeName(); if (!recent.includes(n)) return n; }
     return 'Researcher' + (100 + Math.floor(Math.random() * 900));
   }
-  // req: {rp, recent, levels: your card levels, maxLv, matches: ranked matches played, level: your level, personality?, skillRp?}
+  // req: {rp, recent, own: the cards you have, levels: your card levels, maxLv, matches: ranked matches played, level: your level, personality?, skillRp?}
   function makeOpponent(req) {
     const rp = Math.max(0, Math.round(req.rp + (Math.random() * 2 - 1) * M().spread));
     const labN = LFLabs.of(req.rp).n;
     const personality = req.personality || LFBotSkill.pickPersonality();
     const skillRp = req.skillRp != null ? req.skillRp : req.rp;   // how well it plays follows your rating
     const P = LF_CONFIG.difficulty.personalities[personality] || {deck: {}};
-    const have = new Set(LFLabs.list().filter(l => l.n <= labN).flatMap(l => l.cards));   // cards that exist up to your lab
+    const have = new Set(LFLabs.list().filter(l => l.n <= labN).flatMap(l => l.cards).concat(req.own || []));   // cards your clearance has opened, and any more you have
     const deck = {};
     for (const k of ['crawler', 'hand', 'ball', 'laser', 'mirror', 'bear']) deck[k] = have.has(k) && Math.random() < Math.min(0.97, M().extras[labN] * (P.deck[k] || 1));
     if (deck.laser && !deck.mirror && Math.random() < 0.5) deck.mirror = true;   // the two arrive together

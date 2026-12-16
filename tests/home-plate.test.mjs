@@ -1,5 +1,5 @@
 // Headless checks for your name plate on Home (js/ui/plate.js): the projector and its sheet of neon glass between the bar along the
-// top and the Bad Pass, see-through, with your real name, level and Research Points (RP), your rank left to its own frame; clear of everything on every phone, names
+// top and the Bad Pass, see-through, with your real name, level and Research Points (RP), your lab clearance left to the flask; clear of everything on every phone, names
 // up to the longest; nothing else on Home moves for it; it makes way for FIGHT and the station; as much room over it as under it;
 // its live light and the glitch (js/ui/plate-light.js); and the credits and U-Bucks, half of the bar each. Chrome's headless shell.
 // Usage: node tests/home-plate.test.mjs [screenshotDir]
@@ -52,7 +52,7 @@ const mean = (page, png) => E(page, async b => { const i = new Image(); i.src = 
 {
   const { context, page, errors } = await open();
   const w = await words(page);
-  check('your name, level and Research Points, as they are, and not your rank', w.name === 'SynthZed' && w.lv === 'LVL 3' && !/rank|140/i.test(w.all) && w.xp === '20/60 RP' && Math.abs(w.k - 1 / 3) < .001, w);
+  check('your name, level and Research Points, as they are, and not your clearance', w.name === 'SynthZed' && w.lv === 'LVL 3' && !/rank|clearance|140/i.test(w.all) && w.xp === '20/60 RP' && Math.abs(w.k - 1 / 3) < .001, w);
   check('the level is the one in your profile and over the Lab', await E(page, () => document.querySelector('#resbar [data-lv]').textContent === '3' && LFProgress.level().level === 3));
   await shot(page, 'home');
   await E(page, () => { LFUI.H.setName('<b>&"Zed'); LFProgress.pro.xp = 200; LFProgress.pro.rp = 1234; LFUI.refresh(); });

@@ -2,7 +2,7 @@
 // and RP, your credits, your U-Bucks with a + into the Shop; credits open it too), your robot in the middle, and a FIGHT button
 // on the floor between its feet and the bar. (Your lab is changed from the Sandbox: its Edit Lab button, js/ui/customize.js.)
 // Your name, level and progress hang over your robot on a projected plate of glass (js/ui/plate.js).
-// Beside it, under the Bad Pass, a clamp on the wall holds the rank flask, as full as you are far through your chapter (js/ui/ranktube.js).
+// Beside it, under the Bad Pass, a clamp on the wall holds your flask of Chemical X, as full as you are far toward your next lab clearance (js/ui/ranktube.js).
 // The tubes are a bar of their own (#resbar) that stays pinned at the top over Home, the Lab and the Shop; the level tube opens
 // your profile (on Home the name plate does, and the level tube is away). Your rewards open from the present on the floor (js/ui/gift.js, which counts those waiting) and from your robot (#botTap). Practice and
 // Duel a friend are on the Social tab (js/ui/social.js). Few words: pictures and numbers say it.
@@ -45,7 +45,7 @@ LFUI.add('hub', (() => {
       <div class="hub-res-sp" aria-hidden="true"></div>
       <div class="hub-mid"></div>
       <div class="hub-bot">
-        <button class="hbattle" type="button" data-act="battle" aria-label="Fight: find a ranked opponent"><span>FIGHT</span></button>
+        <button class="hbattle" type="button" data-act="battle" aria-label="Fight: find an opponent"><span>FIGHT</span></button>
       </div>`;
     bar();
     if (LFProgress.takeWelcome()) setTimeout(() => LFUI.results.welcome(), 60);

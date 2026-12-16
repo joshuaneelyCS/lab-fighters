@@ -90,7 +90,7 @@ The lab is a room built in 3D from parts, for everyone. The painted lab shows on
 - **Painted floors are pictures:** one 1:2 picture of the whole playfield each, imported with `--kind floor` and packed the same way. `js/arena-floors.js` lists them and each picture loads only when its floor is put on (ARENA_ASSET_GUIDE.md, section 20).
 - **The editor** is for developers only and is never in the app. Open `arena-editor/index.html` in a browser to build, check and save arenas, try models, and see the battle camera.
 - **Making assets:** everything a person or an AI tool needs (formats, axes, sizes, camera, budgets, Meshy and Blender steps, prompt templates) is in **ARENA_ASSET_GUIDE.md**.
-- **Online (home and away):** a battle against someone else is fought in the arena of whoever has the **higher Rank**, and the other player is **on Aux** (their song plays). Equal Ranks: the higher level, then the phone that hosts. It is the same in ranked matches, friend duels, invite links and ranked bot matches. Both phones work it out from the ranks in their presence (`atHome` in `index.html`), whichever of them hosts; with an older app that sends no rank, it's the host's. While the first round gets ready, the player at home puts their arena in their presence, short (`LFArenaKit.wire`: only what differs from its theme). The other phone builds it for the duel and says so, and it is taken out again. It is checked again on arrival: anything wrong in it, or that this copy of the game doesn't have, is left out. The visitor's own arena setting is untouched, and they are back in their own room after the duel. Someone who hasn't saved a lab of their own has the club. Duel protocol 3 (`PROTO` in `js/net/online.js` and `server/src/index.js`).
+- **Online (home and away):** a battle against someone else is fought in the arena of whoever has the **most Chemical X**, and the other player is **on Aux** (their song plays). The same amount: the higher level, then the phone that hosts. It is the same in ranked matches, friend duels, invite links and ranked bot matches. Both phones work it out from the ranks in their presence (`atHome` in `index.html`), whichever of them hosts; with an older app that sends no rank, it's the host's. While the first round gets ready, the player at home puts their arena in their presence, short (`LFArenaKit.wire`: only what differs from its theme). The other phone builds it for the duel and says so, and it is taken out again. It is checked again on arrival: anything wrong in it, or that this copy of the game doesn't have, is left out. The visitor's own arena setting is untouched, and they are back in their own room after the duel. Someone who hasn't saved a lab of their own has the club. Duel protocol 3 (`PROTO` in `js/net/online.js` and `server/src/index.js`).
 - **Tests:** `node tests/modular-arena.test.mjs` (the rules, the import tools, a battle in it), `node tests/arena-editor.test.mjs`, and `node tests/arena-online.test.mjs` (two phones duelling in the host's arena; needs `npm run server:dev`).
 
 ### Customize Lab (players)
@@ -129,13 +129,13 @@ The lab is a room built in 3D from parts, for everyone. The painted lab shows on
 
 ## Home's picture
 
-Home shows the lab painting exactly as it was painted, in every lab. `home` in `js/config.js` has two layers that can go over it, both off: `tint` (the colour of the lab you have reached, from Lab 2 up) and `shade` (a dark top and bottom). The FIGHT tube and the Customize arms draw the same room, so they follow both settings; the picture on the "clearance granted" screen follows `tint`.
+Home shows the lab painting exactly as it was painted, whatever your lab clearance. `home` in `js/config.js` has two layers that can go over it, both off: `tint` (your clearance's colour, from Clearance 2 up) and `shade` (a dark top and bottom). The FIGHT tube and the Customize arms draw the same room, so they follow both settings; the picture on the new clearance screen follows `tint`.
 
 - **Test**: `node tests/home-plain.test.mjs [folder for pictures]` compares the screen with the painting, pixel by pixel.
 
 ## Your name plate on Home
 
-A projector on the left wall throws a sheet of neon glass between the top bar and the Bad Pass, with your name, level and Research Points (RP) toward the next level on it. (Your rank isn't on it.) It is see-through: the room and the Bad Pass's arm show behind it. A tap opens your profile.
+A projector on the left wall throws a sheet of neon glass between the top bar and the Bad Pass, with your name, level and Research Points (RP) toward the next level on it. (Your lab clearance isn't: that's the flask.) It is see-through: the room and the Bad Pass's arm show behind it. A tap opens your profile.
 
 - **Code**: `js/ui/plate.js`, `css/plate.css`. It takes the space that is there and moves nothing: it hangs midway between the top bar and the fingers of the Bad Pass's hand (`LFUI.pass.top()`), and is made a little smaller when its right end would reach the Lab Assistant's hologram (`LFUI.assistant.corner()`). It goes away for FIGHT and Customize. The words are live text, the same type as the Lab Assistant's hologram; a long name is made smaller, never cut.
 - **The level**: the account level (RP from card upgrades, `js/core/level.js`; saved as `pro.xp`). On Home the top bar's level badge is hidden because the plate says it; it is there over the Lab and the Shop.
@@ -144,20 +144,31 @@ A projector on the left wall throws a sheet of neon glass between the top bar an
 - **Art**: `media/plate`. The projector is a 3D model made and rendered by `tools/home_plate/projector.py` (Blender, headless); the glass and the beam are drawn by the shader in `tools/home_plate/plate.mjs`, which packs all three. The badge and the track are part of the glass, so moving them means changing both the shader and the places in `plate.js`.
 - **Test**: `node tests/home-plate.test.mjs [folder for pictures]` (12 screens, names up to the longest).
 
-## Your rank's frame (off Home for now)
+## Lab clearances
 
-A neon frame that holds your rank (`pro.rp`), the number ranked matches move. It stood on Home, under the Bad Pass, until the owner took it off to find it another place (2026-12-15), so nothing shows it at the moment.
+What you win from other players is **Chemical X**, shown in droplets (a win is 30, `LF_CONFIG.rating`), and it raises your **Lab Clearance**. Each clearance opens cards. There is no rank any more: wherever a player's standing is shown it is their clearance. Your **level** is something else: it comes from Research Points (RP) for what you do with your cards, and sets your health (250, and 15 more each level: `LF_CONFIG.player`).
 
-- **To put it somewhere**: `LFUI.rank.html(n)` (`js/ui/rank.js`) is all of it. Give `.hub-rank` a place, a width, and a height of 179/560 of that.
-- **Art**: the frame is the owner's picture with its number taken out (`tools/rank_frame.py`, into `media/home/rank.webp`). The numerals are that picture's too, not Drip: 1, 9, 4, 8 and the comma are traced from it, and the other digits are drawn to match (`GLYPH` in `js/ui/rank.js`).
-- **Test**: `node tests/home-rank.test.mjs [folder for pictures]`.
+| Clearance | Chemical X | Cards |
+| --- | --- | --- |
+| 1 Foundation | 0 | Salt Ninja Star, Silica Wall, Acid Crawler (training gives them) |
+| 2 Chain Reaction | 300 | Rubber Hand, Bouncy Bomb |
+| 3 Ricochet | 700 | Lithium Battery, Laser Cannon, Mirror |
+| 4 High Voltage | 1200 | Water Bearer |
+| 5 Quantum | 1800 | none yet |
 
-## The rank flask on Home
+- **To change it**: `labs` in `js/config.js`: each clearance's name, what it takes (`min`), its cards, the elements it brings and its colour. A new card goes on one of them, and the Lab, the cases, the bots and the screens follow.
+- **Reaching one** gives each of its cards' blueprints, and the atoms to make the first of it (`LFInventory.open`, through `openCards` in `js/progress.js`). A clearance is never lost, and a card you already have stays yours whatever your clearance: players from before 2026-12-16 keep theirs.
+- **Before that**, a card in the Lab says which clearance opens it. Cases hold no blueprints, and a shop kit goes on sale with the first of its cards (`for`).
+- **Lessons**: training is two games, the star, wall and curve, then the crawler. The hand, and the battery, laser and mirror together, have a lesson of their own: once you have made the cards, their panel in the Lab has a Learn button (`LESSONS` in `index.html`).
+- **In the save**, Chemical X is still `pro.rp` and the clearance reached `pro.labMax` (and RP is `pro.xp`), so older saves and the matchmaking server carry on as they were.
+- **Tests**: `node tests/core.test.mjs` (the rules), `tests/tutorial.test.mjs` (training, the lessons, older saves), `tests/progression.test.mjs` (winning your way to one).
 
-Under the Bad Pass, a clamp on an arm out of the left wall holds a glass flask of your chapter's liquid. How full it is, is how far you are through the chapter (the labs of `LF_CONFIG.labs`); each chapter's colour is its `liquid` there. When your rank moves, it rises or falls; reach the next chapter and it fills to the top, flashes, empties, and starts again in the new colour. A tap opens your progression screen: `LFUI.exhibits.open()`, for now the prototype below (The progression cases).
+## Your flask of Chemical X on Home
+
+Under the Bad Pass, a clamp on an arm out of the left wall holds a glass flask of Chemical X. How full it is, is how far you are toward your next lab clearance; each clearance's colour is its `liquid` in `LF_CONFIG.labs`. When your Chemical X moves, it rises or falls; reach the next clearance and it fills to the top, flashes, empties, and starts again in the new colour. A tap opens your clearances (`LFUI.exhibits.open()`, below: The clearances screen).
 
 - **Code**: `js/ui/ranktube.js`, `css/ranktube.css`. All but the cap and the clamp is worked out in one shader on a small WebGL canvas: the glass bends the painting behind it and reflects the lab's lamps, and the liquid has a surface, currents, bubbles, and a weight. The flask swings a little in its clamp, and the liquid with it. It draws every other frame at rest, and nothing off Home.
-- **Place**: `spot()` there. The cap's top is where the top of your rank's frame was, level with your robot's face. Its size is `GLASS` (with `THIN`, the least and the most it may be); its button never gets thinner than 46 px.
+- **Place**: `spot()` there. The cap's top is level with your robot's face. Its size is `GLASS` (with `THIN`, the least and the most it may be); its button never gets thinner than 46 px.
 - **Art**: the cap (after the owner's Meshy "Cyan Calibration Tube") and the clamp, `media/ranktube`, both modelled by `tools/rank_tube/metal.py` (Blender, headless) and packed by `tools/rank_tube/pack.py`. The lights on them are white in the pictures: the game gives them the liquid's colour.
 - **Stepping aside**: the arm draws it back into the wall for FIGHT and Customize.
 - **Test**: `node tests/rank-flask.test.mjs [folder for pictures]`.
@@ -215,7 +226,7 @@ The owner's Meshy robot hovers beside the player's robot on Home and throws a ho
 
 The game's battle pass is called the Bad Pass. On Home a long rubber arm comes down out of the top left corner, dips, humps up and drops into its hand, which holds the gold pass up beside the Lab Assistant. It is a button: a tap thrusts it at you and opens the pass's own screen, where the same hand comes down from the top. A number on its corner counts the rewards waiting. It appears once training is done.
 
-- **The pass**: 30 tiers, each with a free reward and a Bad one. It runs on **Chemical X**, the liquid in your rank flask: what a ranked win puts in the flask (30, `LF_CONFIG.rating.win`) goes into the pass too, and 50 of it fill a tier. A loss takes some out of the flask, never out of the pass. You start on tier 1. The liquid is always your chapter's colour, as in the flask.
+- **The pass**: 30 tiers, each with a free reward and a Bad one. It runs on **Chemical X**, the liquid in your flask on Home: what a win against a player puts in the flask (30, `LF_CONFIG.rating.win`) goes into the pass too, and 50 of it fill a tier. A loss takes some out of the flask, never out of the pass. You start on tier 1. The liquid is always your lab clearance's colour, as in the flask.
 - **U-Bucks** do two things on it. They unlock the Bad lane (300), which then counts for the tiers you already passed too; and they fill the tier you are on (30 for a whole one, less the fuller it is): the green button on the gold line under your tier. Both ask first, and list the odds of every case you would be paying for, from `LF_CONFIG.cases` (the App Store asks for that). Rewards are credits, U-Bucks, atoms, specimen cases, and three robot colours found nowhere else (Rubber, Splat, Chrome).
 - **The numbers** are all in `LF_CONFIG.pass` (`js/config.js`), the liquid's name in `LF_CONFIG.chemical`. They are first guesses. Change its `id` for a new pass, and everyone starts again at tier 1; nothing ends by itself.
 - **Rules**: `js/core/pass.js` (the record is `pro.pass`; one from before Chemical X keeps its tier), through `LFProgress.claimPass`, `buyPass` and `fillPass`, which save before anything is shown. `LFRanked.settle` fills it, once per match, and the results screen shows it.
@@ -231,14 +242,14 @@ The hand:
 - **Art**: the owner's Meshy model, `source_assets/bad_pass/golden-grip-badge.blend`. `sh tools/bad_pass/make.sh source_assets/bad_pass` makes `js/pass-model.js` from it, headless. It straightens the pass, rebuilds its base in line with its crown, tucks the side of the hand in behind it (`OLD` and `NEW` in `bake.py`; the model's was a ring that ran into the little finger), gives it a real arm and cuts the words into the gold (`engrave.py`; they are set in `pack.py`: BAD PASS, and UNLOCKED for a moment when it's bought). The words are a picture of plain heavy lettering, not Drip.
 - **Tests**: `node tests/bad-pass.test.mjs` (the hand on Home), `node tests/bad-pass-screen.test.mjs` (the rules and the screen).
 
-## The progression cases (a prototype)
+## The clearances screen
 
-A look at a progression screen: three glass specimen cases in one column, Chain Reaction at the bottom, then Ricochet and High Voltage, with one long glass pipette up the side of them all, full up to your rating. Its liquid is your chapter's colour, the rank flask's own (`liquid` in `LF_CONFIG.labs`): violet in the first. The rating is made up (64, whatever your rank) and nothing in the game depends on it.
+Three glass specimen cases in one column, one for each clearance to come: Chain Reaction at the bottom, then Ricochet and High Voltage. Each says its clearance, whether you have it, and the cards it opens. One long glass pipette goes up the side of them all, full of your Chemical X, in your clearance's colour. Level with the top of a case, that clearance is yours; between two of them the scale is even.
 
-- **To open it**: tap the rank flask on Home (`js/ui/ranktube.js`), or DEV → **Progression cases**. On the website, `?dev=1&exhibits` in the address opens it at once. In the iPhone app, five quick taps in the top left corner turn DEV on (and off again).
-- **What it does**: it opens at the bottom. The first time after the game is started, the liquid rises to the rating and settles; after that it is already up. In Chain Reaction the Rubber Hand plays catch with the Bouncy Bomb off the inside of the glass, in a loop of 4 seconds. The other two stand empty, their pedestals turning and a light passing over the glass. A case whose glass is off the screen stands still.
-- **The numbers and the cases**: `LF_CONFIG.exhibits` (`js/config.js`): the rating, the scale, and each case's name, what plays in it and what is sprayed on its back wall.
-- **The page**: `js/ui/exhibits.js`, `css/exhibits.css`: the header, the column, the names, the scale, how the liquid rises. The lettering is the reference picture's clean sans, not the drip alphabet.
+- **To open it**: tap the flask on Home (`js/ui/ranktube.js`), or DEV → **Clearances**. On the website, `?dev=1&exhibits` in the address opens it at once. In the iPhone app, five quick taps in the top left corner turn DEV on (and off again).
+- **What it does**: it opens with your next clearance in view. The liquid rises to what you have from where you last saw it (from nothing, the first time after the game is started) and settles. Past the last case it stands at its top, and the number goes on. In Chain Reaction the Rubber Hand plays catch with the Bouncy Bomb off the inside of the glass, in a loop of 4 seconds. The other two wait for their exhibits, their pedestals turning and a light passing over the glass. A case whose glass is off the screen stands still.
+- **The cases**: `LF_CONFIG.exhibits` (`js/config.js`): which clearance each is, what plays in it and what is sprayed on its back wall, and how often the scale is marked. Names, amounts and cards are in `LF_CONFIG.labs`.
+- **The page**: `js/ui/exhibits.js`, `css/exhibits.css`: the header, the column, the names and cards, the scale, how the liquid rises. The lettering is the reference picture's clean sans, not the drip alphabet.
 - **The 3D**: `tools/arena3d/cases/`, built into `js/arena3d.js` by `node tools/arena3d/build.mjs`. `index.mjs` draws all of it on one canvas as tall as the column, which scrolls with the page. `case.mjs` is a case, `pipette.mjs` the pipette, `paint.mjs` the steel, the lab behind and the spray tags.
 - **A new exhibit for a case**:
   1. Write a file like `catch.mjs`: a function that returns `{group, loop, at(t), drop()}`, with everything in it placed from `t`, the seconds into its loop.

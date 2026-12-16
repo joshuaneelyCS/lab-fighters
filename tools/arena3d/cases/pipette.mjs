@@ -1,11 +1,11 @@
-// The glass pipette up the side of the progression cases: one long tube, round at its foot and open at its lip, your chapter's
+// The glass pipette up the side of the progression cases: one long tube, round at its foot and open at its lip, your lab clearance's
 // liquid glowing in it up to your rating (the colour is the one the rank flask on Home has). Drawn by one shader on one flat piece, worked out as a real tube seen from straight in front: how far
 // round the glass each point is gives its reflections and its bright edges, how deep the liquid is there its colour. Units: the tube's
 // own radius (x -1 to 1 across it, y up from its foot).
 import { Mesh, PlaneGeometry, ShaderMaterial, Scene, OrthographicCamera, CustomBlending, OneFactor, OneMinusSrcAlphaFactor, AddEquation, Vector3, Vector4 } from 'three';
 
 // The liquid's shades, as the reference picture has them in violet: V() writes one into the shader, and shades() turns them all to
-// another liquid's hue, as much paler or darker as it is than the violet. So the first chapter is the picture's own.
+// another liquid's hue, as much paler or darker as it is than the violet. So the first clearance is the picture's own.
 const VIOLET = '#b02bff', SHADES = [], V = (...c) => `uV[${SHADES.push(c) - 1}]`;
 const hsv = c => { const a = Math.max(...c), d = a - Math.min(...c), [r, g, b] = c; return [d ? ((a === r ? (g - b) / d : a === g ? 2 + (b - r) / d : 4 + (r - g) / d) + 6) % 6 : 0, a ? d / a : 0, a]; };
 const rgb = (h, s, v) => [5, 3, 1].map(n => { const k = (n + h) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)); });

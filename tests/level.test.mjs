@@ -77,12 +77,12 @@ async function labUpgrade(page, k) {
     bot1: Array.from({ length: 50 }, () => LFLevel.botLevel(1))
   }));
   check('levels: 20 RP for level 2, 60 for 3, 120 for 4', JSON.stringify(r.lv) === '[1,1,2,2,3,3,4]', r.lv);
-  check('health: 250 at level 1, +10 a level', JSON.stringify(r.hp) === '[250,260,270,320]', r.hp);
+  check('health: 250 at level 1, +15 a level', JSON.stringify(r.hp) === '[250,265,280,355]', r.hp);
   check('an upgrade earns more RP the higher the level it reaches, with no end to it', JSON.stringify(r.up) === '[10,20,40,70,110,160,220,290]', r.up);
   check('and costs more coins, with no end to it', JSON.stringify(r.coins) === '[50,100,200,350,550,800,1100,1450]', r.coins);
   check('a card at level 4 is worth 70 RP, at level 2 10, at level 1 nothing', r.cards === 80, r.cards);
   check('past the table, each level needs 50 more RP', JSON.stringify(r.past) === '[300,350,400]', r.past);
-  check('the top level stops the climb', r.top.level === 30 && r.top.max && r.top.k === 1 && r.maxHp === 540, r.top);
+  check('the top level stops the climb', r.top.level === 30 && r.top.max && r.top.k === 1 && r.maxHp === 685, r.top);
   check('the bar: halfway through level 2', Math.abs(r.k - 0.25) < 1e-9, r.k);
   check('every card at level 4 reaches level 8', r.allCards === 8, r.allCards);
   check('a ranked bot\'s level is yours or one below, never above', r.bot.every(x => x === 5 || x === 4) && r.bot.includes(4) && r.bot.includes(5) && r.bot1.every(x => x === 1));
@@ -122,7 +122,7 @@ async function labUpgrade(page, k) {
   await sleep(500);
   await shot(page, 'l02-level-up');
   const up = await page.evaluate(() => ({ text: document.querySelector('.lvrib').textContent.replace(/\s+/g, ' ').trim(), xp: LFProgress.pro.xp, lv: LFProgress.level().level, hp: LFProgress.maxHp() }));
-  check('a second: level 2, and the banner shows the health it adds', up.xp === 20 && up.lv === 2 && up.hp === 260 && /Level 2!/.test(up.text) && /250 → 260/.test(up.text), up);
+  check('a second: level 2, and the banner shows the health it adds', up.xp === 20 && up.lv === 2 && up.hp === 265 && /Level 2!/.test(up.text) && /250 → 265/.test(up.text), up);
   await page.evaluate(() => { LF.closeSheet(); document.querySelectorAll('.lvrib').forEach(e => e.remove()); });
   const b = await labUpgrade(page, 'spear');   // level 2 → 3: 20 RP
   const p3 = await page.evaluate(() => LFProgress.pro.xp);
@@ -137,7 +137,7 @@ async function labUpgrade(page, k) {
   await page.waitForSelector('.sh .pf-lv');
   await shot(page, 'l03-profile');
   const pf = await page.evaluate(() => document.querySelector('.sh .pf-lv').textContent.replace(/\s+/g, ' ').trim() + ' | ' + document.querySelector('.sh .pf-lv-how').textContent);
-  check('your profile: level, RP to the next, and health now and next', /Level 2/.test(pf) && /20 \/ 40 RP to level 3/.test(pf) && /260/.test(pf) && /270 at level 3/.test(pf) && /Upgrade cards/.test(pf), pf);
+  check('your profile: level, RP to the next, and health now and next', /Level 2/.test(pf) && /20 \/ 40 RP to level 3/.test(pf) && /265/.test(pf) && /280 at level 3/.test(pf) && /Upgrade cards/.test(pf), pf);
   await page.evaluate(() => document.querySelector('.sh .x').click());
   await sleep(300);
   check('no page errors (upgrades)', errors.length === 0, errors.join(' | '));
@@ -147,16 +147,16 @@ async function labUpgrade(page, k) {
   await page.waitForFunction(() => LF.scr === 'arena');
   await sleep(200);
   const pr = await page.evaluate(() => ({ p: [LF.G.p.hp, LF.G.p.max], b: [LF.G.b.hp, LF.G.b.max], n: document.getElementById('hpYouN').textContent, aria: document.getElementById('hpYou').getAttribute('aria-valuemax') }));
-  check('practice: you start a battle with your level\'s health (260), and so does the practice bot', pr.p.join() === '260,260' && pr.b.join() === '260,260' && pr.n === '260' && pr.aria === '260', pr);
+  check('practice: you start a battle with your level\'s health (265), and so does the practice bot', pr.p.join() === '265,265' && pr.b.join() === '265,265' && pr.n === '265' && pr.aria === '265', pr);
   await page.evaluate(() => LF.prog.hurt('p', 65));
   const bar = await page.evaluate(() => ({ hp: LF.G.p.hp, w: document.querySelector('#hpYou i').style.width }));
-  check('a hit takes from it, and the bar is measured against 260', bar.hp === 195 && Math.abs(parseFloat(bar.w) - 75) < 0.01, bar);
+  check('a hit takes from it, and the bar is measured against 265', bar.hp === 200 && Math.abs(parseFloat(bar.w) - 100 * 200 / 265) < 0.01, bar);
   // the Sandbox refills to your full health
   await page.evaluate(() => LF.prog.sandbox({ bot: 'off' }));
   await sleep(200);
   await page.evaluate(() => LF.prog.hurt('p', 999));
   const sb = await page.evaluate(() => [LF.G.p.hp, LF.G.p.max]);
-  check('the Sandbox refills you to your full health', sb.join() === '260,260', sb);
+  check('the Sandbox refills you to your full health', sb.join() === '265,265', sb);
   // ranked: the bot brings a level at or just below yours
   await page.evaluate(() => LF.goHome());   // (out of the Sandbox)
   await page.waitForFunction(() => LF.scr === 'home' && !document.querySelector('.ov,.sh') && !LF.kit.K.on && !LFUI.match.busy);
@@ -168,7 +168,7 @@ async function labUpgrade(page, k) {
   await page.click('#vs');
   await page.waitForFunction(() => LF.scr === 'arena' && LF.prog.RK && LF.G.phase === 'play', null, { timeout: 6000 });
   const rk = await page.evaluate(() => ({ lv: LF.prog.RK.opp.level, b: [LF.G.b.hp, LF.G.b.max], p: [LF.G.p.hp, LF.G.p.max], n: document.getElementById('hpBotN').textContent }));
-  check('ranked: the bot is level 1 or 2 (yours is 2), with that level\'s health', [1, 2].includes(rk.lv) && rk.b[0] === rk.b[1] && rk.b[1] === 250 + 10 * (rk.lv - 1) && rk.n === String(rk.b[1]) && rk.p.join() === '260,260', rk);
+  check('ranked: the bot is level 1 or 2 (yours is 2), with that level\'s health', [1, 2].includes(rk.lv) && rk.b[0] === rk.b[1] && rk.b[1] === 250 + 15 * (rk.lv - 1) && rk.n === String(rk.b[1]) && rk.p.join() === '265,265', rk);
   check('the versus screen keeps to names and ratings: levels and health show in the arena', vs.length === 0, vs);
   await page.evaluate(() => LF.prog.hurt('b', 999));
   await page.waitForSelector('#res', { timeout: 8000 });
@@ -203,7 +203,7 @@ async function labUpgrade(page, k) {
   await page.evaluate(() => LF.tutGo('match'));
   await sleep(200);
   const t = await page.evaluate(() => ({ mode: LF.T.mode, p: LF.G.p.max, b: LF.G.b.max }));
-  check('training: you have your level\'s health (270), its bots the standard 250', t.mode === 'tut' && t.p === 270 && t.b === 250, t);
+  check('training: you have your level\'s health (280), its bots the standard 250', t.mode === 'tut' && t.p === 280 && t.b === 250, t);
   check('no page errors (training)', errors.length === 0, errors.join(' | '));
   await context.close();
 }
@@ -216,7 +216,7 @@ async function labUpgrade(page, k) {
   await page.click('.dev [data-a="xp"]');
   await sleep(200);
   const d = await page.evaluate(() => ({ xp: LFProgress.pro.xp, lv: LFProgress.level().level, st: document.getElementById('devSt').textContent, rib: !!document.querySelector('.lvrib.up') }));
-  check('dev: +50 RP, a level up and its banner; the status line shows level and health', /level 1 \(0 RP, 250 health\)/.test(st0) && d.xp === 50 && d.lv === 2 && d.rib && /level 2 \(50 RP, 260 health\)/.test(d.st), { st0, d });
+  check('dev: +50 RP, a level up and its banner; the status line shows level and health', /level 1 \(0 RP, 250 health\)/.test(st0) && d.xp === 50 && d.lv === 2 && d.rib && /level 2 \(50 RP, 265 health\)/.test(d.st), { st0, d });
   check('no page errors (dev)', errors.length === 0, errors.join(' | '));
   await context.close();
 }

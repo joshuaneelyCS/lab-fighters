@@ -1,40 +1,42 @@
 // Bad Chemistry: every balancing number for progression in one place.
-// Two numbers, as players see them. RANK (pro.rp in the save and on the server): won and lost in ranked matches, opens labs.
-// RESEARCH POINTS, RP (pro.xp): earned by upgrading cards, never lost, raise your level. The saved names are older than the
-// words on screen and stay as they are, so nobody's progress is lost and older apps can still play newer ones.
-// Labs, rank, Research Points, coins, specimen cases, milestones, the shop, matchmaking and bot difficulty all read from here,
+// Two separate things, as players see them.
+// LAB CLEARANCE: how far you are, and which cards you have opened. CHEMICAL X (pro.rp in the save and on the server), counted in
+// droplets, is won in matches against people and opens the next clearance. Nothing on screen says "rank" (the owner, 2026-12-16).
+// LEVEL: Research Points, RP (pro.xp), earned by upgrading cards and never lost, raise it, and it sets your health. The saved names
+// are older than the words on screen and stay as they are, so nobody's progress is lost and older apps can still play newer ones.
+// Clearances, Research Points, coins, specimen cases, milestones, the shop, matchmaking and bot difficulty all read from here,
 // so balancing never means hunting through the game code. Loaded before the game itself (a plain script: no build step).
 window.LF_CONFIG = (() => {
-  // ---------- laboratories: the rank ladder ----------
-  // min: the rank it starts at (and, once reached, the floor you can't drop below). art: the home picture ('home' is the
-  // current lab painting; later labs reuse it until they have their own, in the lab's colour if home.tint is on). arena: the battle floor (null: the
-  // standard white lab bench). cards / elements: what first appears in this lab (all of today's cards are Lab 1's).
-  // liquid: what the rank flask on Home is filled with in it (js/ui/ranktube.js), and the progression screen's pipette.
+  // ---------- lab clearances ----------
+  // min: the Chemical X it opens at (and, once open, the floor you can't drop below). cards: what it opens: their blueprints and the
+  // atoms for a first one of each, the moment you reach it (LFInventory.open); anything you already have stays yours. Training teaches
+  // the first clearance's. elements: the atoms that turn up in rewards from then on (those of cards you have always do).
+  // art: the home picture ('home' is the current lab painting; later ones reuse it until they have their own, in the clearance's
+  // colour if home.tint is on). arena: the battle floor (null: the standard white lab bench).
+  // liquid: the colour of your Chemical X in it: the flask on Home (js/ui/ranktube.js), the clearances screen and every droplet.
   const labs = [
-    {n: 1, name: 'Foundation Laboratory', min: 0, tint: '#0fb2d8', glow: '#56e4f6', liquid: '#b02bff', art: 'home', arena: null,
-      cards: ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery'], elements: ['Na', 'Cl', 'Si', 'O', 'H', 'F', 'C', 'Ag', 'Li'],
-      blurb: 'Salt, silica and acid: the basics of battle chemistry.'},
-    {n: 2, name: 'Molecular Laboratory', min: 300, tint: '#1fbf8f', glow: '#7af5c9', liquid: '#2fe36b', art: 'home', arena: null, cards: [], elements: [],
-      blurb: 'Bonds get stronger and opponents start to read your walls.'},
-    {n: 3, name: 'Cryogenic Laboratory', min: 700, tint: '#5aa9ff', glow: '#a9d6ff', liquid: '#1fb6ff', art: 'home', arena: null, cards: [], elements: [],
-      blurb: 'Cold, precise and fast. Every mistake is punished.'},
-    {n: 4, name: 'Electromagnetic Laboratory', min: 1200, tint: '#f0b429', glow: '#ffe08a', liquid: '#ff9a1f', art: 'home', arena: null, cards: [], elements: [],
-      blurb: 'Charged fields and expert opponents who counter on sight.'},
-    {n: 5, name: 'Quantum Laboratory', min: 1800, tint: '#a66bff', glow: '#d6b8ff', liquid: '#ff2f6d', art: 'home', arena: null, cards: [], elements: [],
-      blurb: 'The frontier. Only master researchers get clearance.'}
+    {n: 1, name: 'Foundation', min: 0, tint: '#0fb2d8', glow: '#56e4f6', liquid: '#b02bff', art: 'home', arena: null,
+      cards: ['spear', 'wall', 'crawler'], elements: ['Na', 'Cl', 'Si', 'O', 'H', 'F']},
+    {n: 2, name: 'Chain Reaction', min: 300, tint: '#1fbf8f', glow: '#7af5c9', liquid: '#2fe36b', art: 'home', arena: null,
+      cards: ['hand', 'ball'], elements: ['C']},
+    {n: 3, name: 'Ricochet', min: 700, tint: '#5aa9ff', glow: '#a9d6ff', liquid: '#1fb6ff', art: 'home', arena: null,
+      cards: ['battery', 'laser', 'mirror'], elements: ['Li', 'Ag']},   // (together: a cannon fires off a battery, and its beam bounces off mirrors)
+    {n: 4, name: 'High Voltage', min: 1200, tint: '#f0b429', glow: '#ffe08a', liquid: '#ff9a1f', art: 'home', arena: null,
+      cards: ['bear'], elements: []},   // (its water is what sets a battery off)
+    {n: 5, name: 'Quantum', min: 1800, tint: '#a66bff', glow: '#d6b8ff', liquid: '#ff2f6d', art: 'home', arena: null, cards: [], elements: []}
   ];
 
   // ---------- Home's picture ----------
-  // Both off: every lab shows the painting exactly as it was painted. tint: washes it in the colour of the lab you have
-  // reached (Lab 2 up). shade: darkens its top and bottom. The FIGHT tube, the Customize arms and the picture on the
+  // Both off: every clearance shows the painting exactly as it was painted. tint: washes it in the colour of the one you have
+  // reached (from the second up). shade: darkens its top and bottom. The FIGHT tube, the Customize arms and the picture on the
   // "clearance granted" screen follow these too.
   const home = {tint: false, shade: false};
 
-  // ---------- rank (pro.rp): what a ranked match is worth ----------
+  // ---------- Chemical X (pro.rp): what a match is worth ----------
   const rating = {
     win: 30, loss: -15, draw: 0,
-    beginnerMatches: 5, beginnerWin: 30, beginnerLoss: -5,   // the first five ranked matches cost less to lose
-    floorAtLab: true,                                         // once you reach a lab you can't drop below its minimum
+    beginnerMatches: 5, beginnerWin: 30, beginnerLoss: -5,   // the first five matches cost less to lose
+    floorAtLab: true,                                         // a clearance, once open, is never lost: you can't drop below its minimum
     abandonIsLoss: true                                       // a ranked match left unfinished (leaving, closing the page) counts as a defeat
   };
 
@@ -55,27 +57,27 @@ window.LF_CONFIG = (() => {
     levelXp: [20, 40, 60, 80, 100, 130, 160, 200, 250, 300], // RP from level n to n+1 (index 0: 1→2); past the end, each level needs
     levelXpStep: 50,                                         // this much more than the one before
     maxLevel: 30,
-    hp: 250, hpPerLevel: 10,                                 // health at level 1, and how much each level adds
+    hp: 250, hpPerLevel: 15,                                 // health at level 1, and how much each level adds (the owner, 2026-12-16: a little more than 10, matches were over too quickly)
     levelDelta: [0, 0, -1]                                   // a ranked bot's level against yours, picked at random
   };
 
   // ---------- specimen cases ----------
   // A case holds credits, construct cards and some atoms. coins, cards and elements (its atoms) are ranges [min, max]; kinds: how
-  // many different constructs its cards are for. fresh: the chance that one of them is a construct you don't have yet, which makes it
-  // yours (1: guaranteed while there is one to find). bucks: the rare chance (p) of some U-Bucks, and how many [min, max].
+  // many different constructs its cards are for, all of them yours already: your lab clearance is what opens new ones, so no case holds
+  // or promises one. bucks: the rare chance (p) of some U-Bucks, and how many [min, max].
   // Cards and atoms both upgrade a construct: its own cards are spent first, and atoms stand in for the missing ones, a recipe each.
   // Each tier is its own case: small the briefcase, large the toolbox, advanced the crate (the biggest, with the most in it).
   // scale: how big its case is drawn when it opens, against the briefcase.
   const cases = {
-    small: {name: 'Small Specimen Case', short: 'Small Case', coins: [25, 50], cards: [2, 4], kinds: 2, elements: [4, 8], fresh: 0, bucks: {p: 0.04, n: [3, 8]}, scale: 1, tint: '#9fe8ff'},
-    large: {name: 'Large Specimen Case', short: 'Large Case', coins: [75, 125], cards: [6, 9], kinds: 3, elements: [12, 18], fresh: 0.35, bucks: {p: 0.1, n: [8, 20]}, scale: 1.1, tint: '#ffd88a'},
-    advanced: {name: 'Advanced Specimen Case', short: 'Advanced Case', coins: [150, 250], cards: [12, 18], kinds: 4, elements: [24, 36], fresh: 1, bucks: {p: 0.25, n: [15, 40]}, scale: 1.2, tint: '#d6b8ff'}
+    small: {name: 'Small Specimen Case', short: 'Small Case', coins: [25, 50], cards: [2, 4], kinds: 2, elements: [4, 8], bucks: {p: 0.04, n: [3, 8]}, scale: 1, tint: '#9fe8ff'},
+    large: {name: 'Large Specimen Case', short: 'Large Case', coins: [75, 125], cards: [6, 9], kinds: 3, elements: [12, 18], bucks: {p: 0.1, n: [8, 20]}, scale: 1.1, tint: '#ffd88a'},
+    advanced: {name: 'Advanced Specimen Case', short: 'Advanced Case', coins: [150, 250], cards: [12, 18], kinds: 4, elements: [24, 36], bucks: {p: 0.25, n: [15, 40]}, scale: 1.2, tint: '#d6b8ff'}
   };
   const cardCoins = 10;                                       // a case that has no construct to give cards of (cards have no top level, so there always is one today): credits instead, this many for each card
   const bundles = {elements: 20, big: 32, small: 10};         // element bundles: how many elements each holds (small: the daily gift's)
 
-  // ---------- the research road: milestones in each lab ----------
-  // [rp, reward]. Rewards: {coins: n}, {case: tier}, {bundle: 'elements' | 'big'}. Each lab's last step (reaching the next lab)
+  // ---------- the research road: milestones in each clearance ----------
+  // [Chemical X, reward]. Rewards: {coins: n}, {case: tier}, {bundle: 'elements' | 'big'}. Each one's last step (reaching the next clearance)
   // is added for you: the promotion itself, with coins.promotion. A milestone, once reached, stays claimable even if you drop below it.
   const milestones = {
     1: [[50, {coins: 50}], [100, {case: 'small'}], [150, {bundle: 'elements'}], [200, {coins: 100}], [250, {case: 'large'}]],
@@ -86,14 +88,15 @@ window.LF_CONFIG = (() => {
   };
 
   // ---------- the shop: atom kits and specimen cases for coins ----------
-  // light: the colour of the light it stands in (media/shop/t3-*: c cyan, v violet, a amber, g green)
+  // light: the colour of the light it stands in (media/shop/t3-*: c cyan, v violet, a amber, g green). for: the constructs it is for: it
+  // goes on sale with the first of them your clearance opens
   const shop = [
-    {id: 'kit-salt', name: 'Salt Kit', price: 40, mats: {Na: 4, Cl: 4}, light: 'a'},
-    {id: 'kit-silica', name: 'Silica Kit', price: 45, mats: {Si: 3, O: 6}, light: 'c'},
-    {id: 'kit-acid', name: 'Acid Kit', price: 45, mats: {H: 4, F: 4}, light: 'g'},
-    {id: 'kit-polymer', name: 'Polymer Kit', price: 80, mats: {C: 9, H: 14}, light: 'v'},
-    {id: 'kit-optics', name: 'Optics Kit', price: 60, mats: {C: 3, O: 6, Ag: 3}, light: 'c'},
-    {id: 'kit-lithium', name: 'Lithium Kit', price: 85, mats: {Li: 3, C: 18}, light: 'a'},
+    {id: 'kit-salt', name: 'Salt Kit', price: 40, mats: {Na: 4, Cl: 4}, light: 'a', for: ['spear']},
+    {id: 'kit-silica', name: 'Silica Kit', price: 45, mats: {Si: 3, O: 6}, light: 'c', for: ['wall']},
+    {id: 'kit-acid', name: 'Acid Kit', price: 45, mats: {H: 4, F: 4}, light: 'g', for: ['crawler']},
+    {id: 'kit-polymer', name: 'Polymer Kit', price: 80, mats: {C: 9, H: 14}, light: 'v', for: ['hand', 'ball']},
+    {id: 'kit-optics', name: 'Optics Kit', price: 60, mats: {C: 3, O: 6, Ag: 3}, light: 'c', for: ['laser', 'mirror']},
+    {id: 'kit-lithium', name: 'Lithium Kit', price: 85, mats: {Li: 3, C: 18}, light: 'a', for: ['battery']},
     {id: 'case-small', name: 'Small Specimen Case', price: 120, case: 'small'},
     {id: 'case-large', name: 'Large Specimen Case', price: 320, case: 'large'}
   ];
@@ -137,7 +140,7 @@ window.LF_CONFIG = (() => {
   const creditArt = {bag: 500};
 
   // ---------- the Bad Pass (the battle pass): js/core/pass.js, its screen js/ui/badpass.js ----------
-  // It runs on the liquid in your rank flask (chemical.name): whatever a ranked match adds to the flask (rating.win) goes into the
+  // It runs on the liquid in your flask on Home (chemical.name): whatever a match adds to the flask (rating.win) goes into the
   // pass too. Losing takes some out of the flask, never out of the pass. need: how much of it fills a tier (you start on tier 1).
   // price: U-Bucks to unlock the Bad lane. fill: U-Bucks to fill a whole tier yourself; one partly full costs that much less.
   // tiers: [the free reward, the Bad one] from tier 1. Rewards: {coins}, {bucks}, {bundle}, {case: tier} as on the road, and
@@ -161,30 +164,31 @@ window.LF_CONFIG = (() => {
   // (the row on the Rewards page is made for seven). Gifts: {coins}, {bucks}, {bundle} and {case: tier}, as on the Bad Pass.
   const daily = {gifts: [{coins: 20}, {bundle: 'small'}, {coins: 30}, {bundle: 'small'}, {coins: 40}, {bundle: 'elements'}, {case: 'small'}]};
 
-  // ---------- matchmaking ----------
-  // The progression screen (js/ui/exhibits.js), a PROTOTYPE: these numbers are made up and nothing reads your own. rating: how far the
-  // pipette is filled, on a scale of 0 to top, marked every step. cases: the glass cases, from the bottom of the screen up. exhibit: what
-  // plays in it, by its name in EXHIBITS (tools/arena3d/cases/index.mjs, which says how to make one); without one it stands empty, with
-  // one pedestal turning or two. tag: what's sprayed on its back wall (TAGS in tools/arena3d/cases/paint.mjs).
+  // ---------- the clearances screen: js/ui/exhibits.js ----------
+  // Your Chemical X in one long pipette, past a glass case for each clearance to come. step: how often its scale is marked. cases: from
+  // the bottom of the screen up, in the order of their clearances (lab: which one; its name, its cards and what it takes are in labs).
+  // exhibit: what plays in it, by its name in EXHIBITS (tools/arena3d/cases/index.mjs, which says how to make one); without one it stands
+  // empty, with one pedestal turning or two. tag: what's sprayed on its back wall (TAGS in tools/arena3d/cases/paint.mjs).
   const exhibits = {
-    rating: 64, top: 120, step: 10,
+    step: 100,
     cases: [
-      {id: 'chain', name: 'Chain Reaction', exhibit: 'catch', tag: 'skull'},
-      {id: 'ricochet', name: 'Ricochet', pedestals: 'two', tag: 'anarchy'},
-      {id: 'voltage', name: 'High Voltage', pedestals: 'one', tag: 'bolt'}
+      {id: 'chain', lab: 2, exhibit: 'catch', tag: 'skull'},
+      {id: 'ricochet', lab: 3, pedestals: 'two', tag: 'anarchy'},
+      {id: 'voltage', lab: 4, pedestals: 'one', tag: 'bolt'}
     ]
   };
 
+  // ---------- matchmaking ----------
   const matchmaking = {
     wait: [1, 3],             // seconds of "Finding Opponent..." before one turns up
-    spread: 75,               // opponents within this many rank points of you
+    spread: 75,               // opponents within this many droplets of Chemical X of you
     recent: 12,               // names not to meet again for this many matches
     versus: 4.4,              // seconds on the versus screen (js/present.js: the entrances, the panels slamming together, the
                               // details, a hold, the cut into the arena); a tap goes straight in
     // the levels of an opponent's cards, against yours (picked at random from the lab's list). Never above yours: bots
     // win by playing better, never by bigger numbers
     levelDelta: {1: [-1, -1, 0, 0], 2: [-1, 0, 0, 0], 3: [-1, 0, 0], 4: [0], 5: [0]},
-    // the chance an opponent brings each card beyond the Salt Ninja Star and the Silica Wall, by lab
+    // the chance an opponent brings each card beyond the Salt Ninja Star and the Silica Wall, by clearance (of those your clearance has opened, or you have)
     extras: {1: 0.45, 2: 0.6, 3: 0.75, 4: 0.85, 5: 0.95}
   };
 
@@ -218,9 +222,9 @@ window.LF_CONFIG = (() => {
     {rp: 1200, tier: 'Expert', s: sk([0.3, 0.52, 1.1, 0.58, 9, 9, 0.93, 0.26, 3, 1.4, 2.7, 0.16, 0.015, 0.68, 0.78, 0.37, 0.24, 0.32, 1, 0.15, 0.34, 0.85, 1, 0])},
     {rp: 1800, tier: 'Master', s: sk([0.24, 0.42, 1.0, 0.66, 7, 6, 0.97, 0.3, 3, 1.2, 2.4, 0.12, 0.005, 0.78, 0.88, 0.4, 0.26, 0.34, 1, 0.17, 0.4, 1, 1, 0])}
   ];
-  // the tier names by rank, as shown (the numbers above blend smoothly between their anchors, so difficulty never jumps)
+  // the tier names by Chemical X, as shown (the numbers above blend smoothly between their anchors, so difficulty never jumps)
   const tiers = [[0, 'Very Easy'], [100, 'Easy'], [200, 'Easy to Moderate'], [300, 'Moderate'], [500, 'Moderate to Advanced'], [700, 'Advanced'], [1200, 'Expert'], [1800, 'Master']];
-  // the first few ranked matches are gentler still: multipliers on the blended numbers
+  // the first few matches are gentler still: multipliers on the blended numbers
   const newcomer = {matches: 3, block: 0.6, gap: 1.2, react: 1.25, aimErr: 1.25};
 
   // personalities: multipliers (×) and additions (+) on the numbers above
@@ -237,14 +241,14 @@ window.LF_CONFIG = (() => {
   };
   const personalityOdds = {aggressive: 1, defensive: 1, balanced: 1.3, combo: 0.8, chaotic: 0.7};
 
-  // the five training games: each a little more capable than the last. firstMove: seconds before it starts.
+  // the bot in training's two games (1, 2), then in the practice match after a later card's lesson (3: the Rubber Hand's, 4: the
+  // Laser's). firstMove: seconds before it starts.
   //                       react0 react1 pen  block wallE aimE lane guard walls gap0 gap1 think fumb hunt mirr crawl hand ball bCool laser curve combo keep odd
   const training = {
     1: Object.assign(sk([1.7, 2.4, 2.3, 0.05, 44, 70, 0, 0, 0, 5.8, 7.6, 0.8, 0.28, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), {firstMove: 3.2}),
     2: Object.assign(sk([1.5, 2.1, 2.1, 0.08, 40, 60, 0.1, 0.35, 3, 5.2, 7.0, 0.7, 0.24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), {firstMove: 2.8}),   // loves walls: your crawlers eat them
     3: Object.assign(sk([1.3, 1.9, 1.95, 0.1, 36, 52, 0.2, 0.1, 1, 4.6, 6.4, 0.65, 0.2, 0.05, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), {firstMove: 2.6}),
-    4: Object.assign(sk([1.2, 1.7, 1.85, 0.12, 32, 46, 0.25, 0.3, 3, 4.4, 6.0, 0.6, 0.18, 0.05, 0.05, 0, 0, 0, 0, 0.3, 0, 0, 0, 0]), {firstMove: 2.4}),   // fires lasers, for your mirrors; walls for your lasers
-    5: Object.assign(sk([0.95, 1.4, 1.7, 0.2, 26, 36, 0.4, 0.12, 2, 3.6, 5.2, 0.5, 0.13, 0.15, 0.15, 0.1, 0.05, 0.12, 0.45, 0.15, 0, 0.1, 0, 0]), {firstMove: 2.2})   // the final test: a fair first opponent
+    4: Object.assign(sk([1.2, 1.7, 1.85, 0.12, 32, 46, 0.25, 0.3, 3, 4.4, 6.0, 0.6, 0.18, 0.05, 0.05, 0, 0, 0, 0, 0.3, 0, 0, 0, 0]), {firstMove: 2.4})   // fires lasers, for your mirrors; walls for your lasers
   };
 
   // ---------- opponents' names and everyone's profile icons ----------
@@ -276,7 +280,7 @@ window.LF_CONFIG = (() => {
     // on: whether they play at all; onLoss: whether you see the winner's when you lose (theirs, as their phone picked it)
     cine: {on: true, onLoss: true},
     // your robot's colour (js/avatar.js paints its suit; pro.skin is yours). Without lab: everyone has it. lab: n unlocks it
-    // when you first reach that lab; pass: won on the Bad Pass. Any skin can also be handed out another way (a case, the shop) into pro.skins.
+    // when you first reach that clearance; pass: won on the Bad Pass. Any skin can also be handed out another way (a case, the shop) into pro.skins.
     // finish: plastic (the default), metal (the chrome's reflections, coloured), glow (lit from inside at its edges),
     // shimmer (its colour turns as it moves). The first is the robot as it was made: white.
     skins: [

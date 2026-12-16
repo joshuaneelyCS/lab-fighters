@@ -1,7 +1,7 @@
 /* The Bad Pass's own screen (js/ui/badpass.js). Its pictures are rendered in Blender, into media/badpass (tools/bad_pass/screen.py): the
    key art, one tile of the wall behind the tiers (row.webp: the free lane's niche, the tube's channel, the Bad lane's carpet between its
    gold rails), the bar, the glass, the slime buttons, the padlock and the robots. Where things are on that tile, in % of its width:
-   the niche's middle 15.4, the tube 36, the carpet's middle 71.8. --liq is Chemical X: your chapter's colour, set by the screen.
+   the niche's middle 15.4, the tube 36, the carpet's middle 71.8. --liq is Chemical X: your lab clearance's colour, set by the screen.
    The bottom bar is away while this is open (#shell.passm). The hand and its pass (#passHand) are js/ui/pass.js's */
 .pg-pass{--gold:linear-gradient(#fff6c2,#ffd445 46%,#f7ae14 54%,#d98606);--slime:linear-gradient(#d9ff6b,#a5f522 45%,#6fdc12 56%,#4bb80c);--ink2:#1a0a2e;background:linear-gradient(#2a1449,#190d31 42%,#0d0820)}
 #nav{transition:transform .26s cubic-bezier(.3,.7,.3,1),visibility 0s}

@@ -29,12 +29,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   check('every colour marked as the pass\'s is on it, once', LF_CONFIG.skins.filter(s => s.pass).every(s => C.tiers.flat().filter(r => r.skin === s.id).length === 1));
   const back = C.tiers.flat().reduce((n, r) => n + (r.bucks || 0), 0);
   check('it never gives back the U-Bucks it costs', back < C.price, `${back} of ${C.price}`);
-  // the odds shown before you unlock it are the ones cases are really drawn with (a new player, with a construct left to find)
+  // the odds shown before you unlock it are the ones cases are really drawn with (a new player; no construct they don't have in any: lab clearances open those)
   for (const k of ['small', 'large', 'advanced']) {
     const K = LF_CONFIG.cases[k], N = 6000, sum = o => Object.values(o).reduce((a, b) => a + b, 0), is = (v, r) => v >= r[0] && v <= r[1];
     const bag = { mats: { Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0 }, bp: {}, own: { spear: 1, wall: 1 }, lvl: {}, cards: { spear: { need: { Na: 1, Cl: 1 } }, wall: { need: { Si: 1, O: 2 } }, crawler: { need: { H: 1, F: 1 } } }, craft: ['spear', 'wall', 'crawler'] }; let bk = 0, nw = 0, ok = true;
-    for (let i = 0; i < N; i++) { const g = LFRewards.rollCase(k, bag, 5, 'odds:' + i); ok = ok && is(g.coins, K.coins) && is(sum(g.mats), K.elements) && is(sum(g.cards), K.cards) && (!g.bucks || is(g.bucks, K.bucks.n)); if (g.bucks) bk++; if (g.fresh.length) nw++; }
-    check(`${k} cases really give what the odds say`, ok && Math.abs(bk / N - K.bucks.p) < 0.025 && Math.abs(nw / N - K.fresh) < 0.025, { bucks: (bk / N).toFixed(3), of: K.bucks.p, fresh: (nw / N).toFixed(3), from: K.fresh });
+    for (let i = 0; i < N; i++) { const g = LFRewards.rollCase(k, bag, 5, 'odds:' + i); ok = ok && is(g.coins, K.coins) && is(sum(g.mats), K.elements) && is(sum(g.cards), K.cards) && (!g.bucks || is(g.bucks, K.bucks.n)); if (g.bucks) bk++; if (Object.keys(g.cards).some(c => !bag.own[c])) nw++; }
+    check(`${k} cases really give what the odds say`, ok && Math.abs(bk / N - K.bucks.p) < 0.025 && nw === 0, { bucks: (bk / N).toFixed(3), of: K.bucks.p, new: nw });
   }
   const p = LFSave.fresh();
   check('you start on tier 1, its free reward ready, the Bad lane shut', P.at(p).tier === 1 && P.ready(p) === 1 && P.stateOf(p, 'f', 1) === 'ready' && P.stateOf(p, 'b', 1) === 'shut' && P.stateOf(p, 'f', 2) === 'locked', P.at(p));
@@ -99,7 +99,7 @@ const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('labfi
   check('all 30 tiers, both lanes; the free ones you reached are ready, the Bad ones shut', s.rows === 30 && s.cells === 60 && s.ready === 'f1,f2,f3,f4,f5' && s.shut === 5, s);
   const lk = await page.evaluate(() => [...document.querySelectorAll('.bpc')].map(e => [e.dataset.lane, !!e.querySelector('.lk')]));
   check('a padlock on every Bad reward, none on the free ones', lk.every(([l, k]) => k === (l === 'b')), lk.filter(([l, k]) => k !== (l === 'b')));
-  check('your tier and how full it is of Chemical X, in your chapter\'s colour, and the tube filled that far', s.or === '5' && s.bar === '20/50' && s.name === 'Chemical X' && s.liq[0].trim() === s.liq[1] && Math.abs(s.fill - (s.y[1] + (s.y[2] - s.y[1]) * 0.4)) < 2, s);
+  check('your tier and how full it is of Chemical X, in your clearance\'s colour, and the tube filled that far', s.or === '5' && s.bar === '20/50' && s.name === 'Chemical X' && s.liq[0].trim() === s.liq[1] && Math.abs(s.fill - (s.y[1] + (s.y[2] - s.y[1]) * 0.4)) < 2, s);
   check('few words: only its liquid, Claim, Upgrade! and the colours\' names', s.words.every(w => ['bad', 'pass', 'chemical', 'claim', 'upgrade!', 'rubber', 'splat', 'chrome'].includes(w.toLowerCase())), [...new Set(s.words)]);
   check('it has the whole screen: the bottom bar is off it, and the resource bar is Home\'s', s.nav === 'hiddentrue' && !s.bars, s.nav);
   const pics = await page.evaluate(async () => { const l = new Set([...document.querySelectorAll('#bpS img')].map(i => i.src)); for (const sh of document.styleSheets) { let R = []; try { R = [...sh.cssRules]; } catch (e) {} for (const c of R) for (const m of (c.cssText || '').matchAll(/url\("([^"]*badpass\/[^"]+)"\)/g)) l.add(new URL(m[1], sh.href).href); } return Promise.all([...l].map(u => new Promise(ok => { const i = new Image(); i.onload = () => ok([u.split('/').pop(), i.naturalWidth > 0]); i.onerror = () => ok([u.split('/').pop(), false]); i.src = u; }))); });
@@ -127,9 +127,9 @@ const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('labfi
   check('a Bad one asks to unlock the pass; Not now changes nothing', await page.evaluate(() => { const s = document.querySelector('.sh'), ok = /Unlock the Bad Pass/.test(s.textContent) && /300/.test(s.textContent); s.querySelector('[data-v="0"]').click(); return ok; }) && !(await pro(page)).pass.own);
   await sleep(350); const hit = await tap(page, '[data-buy]'); await sleep(350);
   const od = await page.evaluate(() => { const K = LF_CONFIG.cases, r = a => `${a[0]}–${a[1]}`, n = {}; for (const t of LF_CONFIG.pass.tiers) if (t[1].case) n[t[1].case] = (n[t[1].case] || 0) + 1;
-    const want = Object.keys(n).sort().map(k => [k, '×' + n[k], r(K[k].cards), r(K[k].elements), r(K[k].coins), K[k].fresh ? Math.round(K[k].fresh * 100) + '%' : '–', Math.round(K[k].bucks.p * 100) + '%' + r(K[k].bucks.n)].join(' '));
+    const want = Object.keys(n).sort().map(k => [k, '×' + n[k], r(K[k].cards), r(K[k].elements), r(K[k].coins), Math.round(K[k].bucks.p * 100) + '%' + r(K[k].bucks.n)].join(' '));
     return { want, n: document.querySelectorAll('.sh .bp-trio img').length, got: [...document.querySelectorAll('.sh .bp-odds tbody tr')].map(t => [t.dataset.case, ...[...t.children].map(c => c.textContent)].join(' ')).sort(), heads: [...document.querySelectorAll('.bp-odds thead th > span:last-child')].map(e => e.textContent).join() }; });
-  check('before you pay: the odds of every kind of case in the Bad lane, as they are drawn', od.want.length === 3 && od.n === 3 && od.want.join('|') === od.got.join('|') && od.heads === 'Cards,Atoms,Credits,New card,U-Bucks', od);
+  check('before you pay: the odds of every kind of case in the Bad lane, as they are drawn', od.want.length === 3 && od.n === 3 && od.want.join('|') === od.got.join('|') && od.heads === 'Cards,Atoms,Credits,U-Bucks', od);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'odds.png') });
   const b0 = (await pro(page)).bucks; await tap(page, '.sh [data-v="1"]'); await sleep(900);
   const u = await pro(page), w = await page.evaluate(() => ({ ...LFUI.pass.state(), buy: !!document.querySelector('[data-buy]'), ready: document.querySelectorAll('.bpc.b.ready').length }));
@@ -186,7 +186,7 @@ const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('labfi
   const { context, page, errors } = await open({ width: 390, height: 844 }, { xp: 30, q: '?av' });
   await page.evaluate(() => { const o = LFMatchmaking.makeOpponent(LFProgress.findRequest()), id = LFProgress.startMatch(o); LFUI.results.show(LFProgress.endMatch(id, 'win')); }); await sleep(6500);
   const r = await page.evaluate(() => { const g = document.querySelector('.px-res .g.pa'), R = e => e.getBoundingClientRect(), a = [...document.querySelectorAll('.px-res .gain .g')].map(R); return { txt: g.textContent.trim(), on: g.classList.contains('on'), row: a.every(b => Math.abs(b.top - a[0].top) < 2), fits: a.every(b => b.left >= 0 && b.right <= innerWidth), unl: document.querySelector('.px-res .unl').textContent }; });
-  check('after a match: what went into the pass, beside your rank and the credits, and the tier it reached', r.txt === '+30' && r.on && r.row && r.fits && /Bad Pass tier 2/.test(r.unl) && !errors.length, { ...r, errors });
+  check('after a match: what went into the pass, beside your Chemical X and the credits, and the tier it reached', r.txt === '+30' && r.on && r.row && r.fits && /Bad Pass tier 2/.test(r.unl) && !errors.length, { ...r, errors });
   await context.close();
 }
 // ---------- 5. every screen ----------

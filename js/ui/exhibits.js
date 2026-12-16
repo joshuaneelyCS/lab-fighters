@@ -1,38 +1,42 @@
-// The progression screen, as a PROTOTYPE with mock numbers (LF_CONFIG.exhibits): three glass specimen cases in one column, the first at
-// the bottom, and one long glass pipette up the side of all of them, full of your chapter's liquid up to your rating. Opens from the rank flask on Home
-// (js/ui/ranktube.js), from DEV → Progression cases, or with ?dev=1&exhibits in the address. Nothing is saved and nothing in the game depends on it.
-// This file is the page: the fixed header, the scrolling column, the names, the scale and how the liquid rises. The cases, what is in
-// them and the pipette are 3D (LFArena3D.cases: tools/arena3d/cases/), drawn on one canvas as tall as the column that scrolls with it.
+// Your lab clearances (LF_CONFIG.labs, LF_CONFIG.exhibits): a glass specimen case for each one to come, in one column, the next at the
+// bottom, with the cards it opens; and one long glass pipette up the side of all of them, full of Chemical X as high as you have got.
+// Level with the top of a case, that clearance is yours. Opens from the flask on Home (js/ui/ranktube.js), from DEV → Clearances, or with
+// ?dev=1&exhibits in the address. It only shows what you have: nothing is saved here.
+// This file is the page: the fixed header, the scrolling column, the names and cards, the scale and how the liquid rises. The cases,
+// what is in them and the pipette are 3D (LFArena3D.cases: tools/arena3d/cases/), on one canvas as tall as the column that scrolls with it.
 LFUI.add('exhibits', (() => {
   const U = LFUI, C = () => LF_CONFIG.exhibits, RISE = 1.9, WAIT = 0.35;   // s the liquid takes to rise, and before it starts
-  let S = null, risen = false;                                          // S: the screen while it's open; risen: the liquid has come up once (again only when the game is next started)
+  let S = null, shown = 0;                                              // S: the screen while it's open; shown: the Chemical X it last stood at (it sets off from there: from nothing when the game has just started)
   const now = () => performance.now();
-  const liquid = () => LFLabs.of(LFProgress.pro.rp).liquid || '#b02bff';  // your chapter's colour, as the rank flask on Home has it (LF_CONFIG.labs)
+  const liquid = () => LFLabs.of(LFProgress.pro.rp).liquid || '#b02bff';  // your clearance's colour, as the flask on Home has it (LF_CONFIG.labs)
   const toward = (h, to, k) => 'rgb(' + [1, 3, 5].map((i, n) => Math.round(parseInt(h.slice(i, i + 2), 16) * (1 - k) + to[n] * k)) + ')';
 
   // ---------- the liquid ----------
-  // where it stands t seconds after it set off (0 to 1 is empty to your rating): up with a push, a little past, and bobbing until it's still
+  // where it stands t seconds after it set off (0 to 1 is from where it was to what you have): up with a push, a little past, and bobbing until it's still
   function rise(t) {
     if (t <= 0) return {k: 0, tilt: 0, busy: 0};
-    const u = Math.min(1, t / RISE), m = 0.55, q = Math.max(0, t - RISE), w = 9.2, A = m / RISE / w;   // (it passes your rating as fast as the bob begins)
+    const u = Math.min(1, t / RISE), m = 0.55, q = Math.max(0, t - RISE), w = 9.2, A = m / RISE / w;   // (it passes what you have as fast as the bob begins)
     const k = t < RISE ? u * u * (3 - 2 * u) + m * u * u * (u - 1) : 1 + A * Math.exp(-2.5 * q) * Math.sin(w * q);
     const slosh = Math.min(1, t / 0.5) * Math.exp(-1.5 * q);
     return {k, tilt: 0.2 * slosh * Math.sin(7.4 * t), busy: t < RISE ? Math.min(1, t * 3) : Math.exp(-1.3 * q)};
   }
 
   // ---------- the page ----------
-  const FLASK = `<svg viewBox="0 0 70 78" aria-hidden="true"><path d="M17 49.500Q25 44 35 49T54 48.500L62 65Q66 73 58 73H12Q4 73 8 65Z" fill="var(--liq)"/><g fill="var(--liq2)"><circle cx="31" cy="40" r="2.200"/><circle cx="38" cy="33" r="3.100"/><circle cx="36" cy="58" r="2.400"/></g><path d="M23 4H47M27 5V28L7.500 64Q3 74 13 74H57Q67 74 62.500 64L43 28V5" fill="none" stroke="#f3f7f7" stroke-width="4.600" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   function html() {
-    const c = C(), marks = []; for (let v = c.step; v < c.top; v += c.step) marks.push(`<span class="xb-tick" data-v="${v}">${v}</span>`);
-    return `<div class="xb" tabindex="-1" role="dialog" aria-modal="true" aria-label="Progression">
+    const c = C(), mine = LFProgress.pro.rp, have = LFProgress.pro.labMax, at = LFLabs.byN(have), doors = c.cases.map(k => LFLabs.byN(k.lab).min), marks = [];
+    for (let v = c.step; v <= doors[doors.length - 1]; v += c.step) if (!doors.includes(v)) marks.push(v);
+    const mark = (v, cls = '') => `<span class="xb-tick${cls}${v > 999 ? ' wide' : ''}" data-v="${v}">${v}</span>`;
+    const clr = k => { const L = LFLabs.byN(k.lab), open = have >= L.n;        // a clearance: open or not, and the cards that come with it
+      return `<div class="xb-clr${open ? ' open' : L.n > have + 1 ? ' far' : ''}" data-lab="${L.n}" role="group" aria-label="Clearance ${L.n}, ${open ? 'open' : `at ${L.min} Chemical X`}: ${L.cards.map(q => U.esc(U.H.CARDS[q].name)).join(', ')}"><b>${U.ic(open ? 'check' : 'lock')}Clearance ${L.n}</b><span>${L.cards.map(q => U.H.cardIcon(q)).join('')}</span></div>`; };
+    return `<div class="xb" tabindex="-1" role="dialog" aria-modal="true" aria-label="Lab clearances">
       <canvas class="xb-lab" aria-hidden="true"></canvas>
       <header class="xb-top"><button class="xb-back" type="button" data-a="back" aria-label="Back"><svg aria-hidden="true"><use href="#i-arr"/></svg></button>
-        <img class="xb-logo" src="${LOGO}" alt="Bad Chemistry"><i class="xb-bar"></i><h1>Progression</h1>
-        <span class="xb-rate" aria-label="Rating ${c.rating}">${FLASK}<span><b>${c.rating}</b><small>Rating</small></span></span></header>
+        <img class="xb-logo" src="${LOGO}" alt="Bad Chemistry"><i class="xb-bar"></i><h1>Clearance ${at.n}</h1>
+        <span class="xb-rate" aria-label="${mine} Chemical X">${U.ic('drop')}<span><b>${mine}</b><small>Chemical X</small></span></span></header>
       <div class="xb-view"><div class="xb-page">
         <canvas class="xb-gl" aria-hidden="true"></canvas>
-        ${c.cases.map(k => `<h2 class="xb-name" data-id="${k.id}">${U.esc(k.name)}</h2>`).join('')}
-        <div class="xb-scale" aria-hidden="true">${marks.join('')}</div>
+        ${c.cases.map(k => `<h2 class="xb-name" data-id="${k.id}">${U.esc(LFLabs.byN(k.lab).name)}</h2>${clr(k)}`).join('')}
+        <div class="xb-scale" aria-hidden="true">${marks.map(v => mark(v)).join('')}${doors.filter((v, i) => i < doors.length - 1 || mine < v).map(v => mark(v, ' door')).join('')}</div>
         <div class="xb-now" aria-hidden="true"><svg viewBox="0 0 122 64"><path d="M56 3H108Q117 3 117 12V44Q117 53 108 53H56Q47 53 47 44V41L9 57L47 23V12Q47 3 56 3Z" fill="#12061a" stroke="#f0188f" stroke-width="4" stroke-linejoin="round"/><circle cx="8" cy="57" r="6.500" fill="#fff"/></svg><b>0</b></div>
       </div></div>
       <span class="xb-spin" aria-hidden="true"></span><p class="xb-sad" hidden>No 3D here</p></div>`;
@@ -45,7 +49,12 @@ LFUI.add('exhibits', (() => {
       all = n * ch + (n - 1) * gap, H = Math.max(V, top + all + low), y0 = H - low - all;
     const L = {w: Math.ceil(W * 0.93), h: H, W, V, cw, ch, cases: c.cases.map((_, i) => ({x: W * 0.02, y: y0 + (n - 1 - i) * (ch + gap), w: cw, h: ch})), tube: {x: W * 0.785, y: y0, w: W * 0.091, h: all}};
     const r = L.tube.w / 2, foot = y0 + all; L.z0 = foot - 2.3 * r; L.z1 = y0 + 1.1 * r;      // nothing, just over its round foot; the top of the scale, just under its lip
-    L.at = value => L.z0 + (L.z1 - L.z0) * value / c.top; L.up = value => (foot - L.at(value)) / L.tube.h;
+    // the scale: nothing at the foot, and what each clearance takes level with the top of its case. Between two of them it is even
+    const pts = [[0, L.z0], ...c.cases.map((k, i) => [LFLabs.byN(k.lab).min, i < n - 1 ? L.cases[i].y - gap / 2 : L.z1])], leg = (v, j) => { let i = 1; while (i < pts.length - 1 && (j ? v < pts[i][1] : v > pts[i][0])) i++; return [pts[i - 1], pts[i]]; };
+    L.top = pts[pts.length - 1][0];
+    L.at = v => { const [a, b] = leg(v, 0); return a[1] + (b[1] - a[1]) * (v - a[0]) / (b[0] - a[0]); };   // an amount → how far down the page
+    L.of = y => { const [a, b] = leg(y, 1); return a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]); };   // and back
+    L.up = v => (foot - L.at(v)) / L.tube.h;
     return L;
   }
   function fit(keep) {                  // keep: stay as far from the bottom as you were
@@ -53,20 +62,22 @@ LFUI.add('exhibits', (() => {
     S.el.style.setProperty('--u', (L.W / 100).toFixed(4) + 'px'); S.el.style.setProperty('--h', Math.min(L.W / 100, (L.W - 66) / 86).toFixed(4) + 'px'); page.style.height = L.h + 'px';
     S.gl.style.width = L.w + 'px'; S.gl.style.height = L.h + 'px';
     page.querySelectorAll('.xb-name').forEach((e, i) => { const b = L.cases[i]; e.style.cssText = `left:${b.x + b.w * 0.122}px;width:${b.w * 0.6}px;top:${b.y + b.h - b.w * 0.0915}px;font-size:${b.w * 0.0665}px`; });
+    page.querySelectorAll('.xb-clr').forEach((e, i) => { const b = L.cases[i]; e.style.cssText = `left:${b.x + b.w * 0.135}px;top:${b.y + b.w * 0.155}px;--k:${b.w / 100}px`; });
     for (const e of page.querySelectorAll('.xb-tick')) e.style.top = L.at(+e.dataset.v) + 'px';
     S.now.style.left = L.tube.x + L.tube.w * 0.955 + 'px';
-    v.scrollTop = from == null ? L.h : L.h - from;
+    const next = C().cases.findIndex(k => k.lab > LFProgress.pro.labMax), b = L.cases[next < 0 ? L.cases.length - 1 : next];   // it opens with your next clearance in the middle (the first is at the bottom)
+    v.scrollTop = from == null ? b.y + b.h / 2 - L.V / 2 : L.h - from;
     if (S.st) { S.st.layout(L); S.due = true; }
   }
 
   // ---------- each frame ----------
   function frame(t) {
     if (!S) return; S.raf = 0; if (S.over || !S.st || document.hidden) return;
-    const c = C(), L = S.L, v = S.view, calm = U.reduce(), top = v.scrollTop;
+    const L = S.L, v = S.view, calm = U.reduce(), top = v.scrollTop;
     if (top !== S.top) { S.top = top; S.moved = t; }
-    const q = calm || S.rise == null && risen ? {k: 1, tilt: 0, busy: 0} : rise(S.rise == null ? 0 : (t - S.rise) / 1000), val = c.rating * q.k, y = L.at(val);
+    const q = calm || S.from === S.to ? {k: 1, tilt: 0, busy: 0} : rise(S.rise == null ? 0 : (t - S.rise) / 1000), y0 = L.at(S.from), y = y0 + (L.at(S.to) - y0) * q.k, val = L.of(y);
     if (!calm && q.k === 1) { q.tilt = 0.035 * Math.sin(t / 1300); }            // at rest it still breathes
-    if (S.y !== y) { S.y = y; S.now.style.transform = `translate3d(0,${y.toFixed(2)}px,0)`; U.setText(S.num, String(Math.min(c.rating, Math.round(val)))); }
+    if (S.y !== y) { S.y = y; S.now.style.transform = `translate3d(0,${y.toFixed(2)}px,0)`; const n = q.k >= 1 ? S.mine : Math.round(val * (S.mine > L.top ? S.mine / L.top : 1)); U.setText(S.num, String(S.to >= S.from ? Math.min(S.mine, n) : Math.max(S.mine, n))); S.now.classList.toggle('wide', n > 999); }
     const going = S.touch || t - S.moved < 450;                                 // while you drag, what is about to come on is ready before it does
     if (!calm || going || S.due) { S.due = false; S.st.draw({now: t, top, bottom: top + L.V, spare: going ? L.V * 0.45 : 0, level: L.up(val), tilt: q.tilt, busy: q.busy, hold: calm}); }
     S.level = val; S.raf = requestAnimationFrame(frame);
@@ -83,7 +94,7 @@ LFUI.add('exhibits', (() => {
     me.st = st; st.layout(me.L); await st.ready(); if (S !== me || me.over) return;
     const cv = me.gl; cv.addEventListener('webglcontextlost', () => { if (me.gl === cv && !me.over) lost(); });
     me.due = true; me.moved = now(); wake();
-    requestAnimationFrame(() => requestAnimationFrame(() => { if (me.over) return; me.el.classList.add('on'); if (!risen) { me.rise = now() + WAIT * 1000; risen = true; } }));
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (me.over) return; me.el.classList.add('on'); if (me.rise == null) { me.rise = now() + WAIT * 1000; shown = me.to; } }));
   }
   function lost() {                     // the phone took the graphics away (the app was put aside): all of it made again, on a fresh canvas, once you can see it
     const me = S, cv = document.createElement('canvas'); cancelAnimationFrame(me.raf); me.raf = 0; const st = me.st; me.st = null; if (st) st.close();
@@ -95,8 +106,8 @@ LFUI.add('exhibits', (() => {
     if (S) return; const el = U.el(html()), $ = q => el.querySelector(q), probe = U.el('<i style="position:absolute;visibility:hidden;padding-bottom:env(safe-area-inset-bottom,0px)"></i>');
     el.append(probe); document.body.appendChild(el);
     S = {el, view: $('.xb-view'), page: $('.xb-page'), gl: $('.xb-gl'), now: $('.xb-now'), num: $('.xb-now b'), st: null, raf: 0, rise: null, top: -1, moved: 0, touch: false, due: true, y: null, level: 0, over: false, safe: () => parseFloat(getComputedStyle(probe).paddingBottom) || 0};
-    const me = S, v = S.view; me.liquid = liquid(); el.style.setProperty('--liq', toward(me.liquid, [10, 0, 30], 0.24)); el.style.setProperty('--liq2', toward(me.liquid, [255, 255, 255], 0.38));
-    fit();
+    const me = S, v = S.view; me.mine = LFProgress.pro.rp; me.liquid = liquid(); el.style.setProperty('--liq', toward(me.liquid, [10, 0, 30], 0.24)); el.style.setProperty('--liq2', toward(me.liquid, [255, 255, 255], 0.38));
+    fit(); me.to = Math.min(me.mine, me.L.top); me.from = Math.min(shown, me.L.top);   // (past the last case it stands at its top)
     el.addEventListener('click', e => { if (e.target.closest('[data-a="back"]')) { U.H.unlock(); U.H.buzz(6); close(); } });
     for (const n of ['touchstart', 'wheel', 'pointerdown']) v.addEventListener(n, e => { me.moved = now(); if (n === 'touchstart') me.touch = true; }, {passive: true});
     for (const n of ['touchend', 'touchcancel']) v.addEventListener(n, e => { if (!e.touches.length) { me.touch = false; me.moved = now(); } }, {passive: true});

@@ -1,6 +1,6 @@
 // Your name plate on Home: a projector on the left wall throws a sheet of neon glass between the bar along the top and the Bad
-// Pass, with your name, your level and the Research Points toward the next one on it. (Your rank isn't on it, nor on
-// Home for now: js/ui/rank.js.) You see the room, and the Bad Pass's arm, through it; it moves nothing of theirs, and hangs midway between the bar and the hand's fingers. (On Home it says your level, so the bar's own level badge is away there: css.)
+// Pass, with your name, your level and the Research Points toward the next one on it. (Your lab
+// clearance isn't on it: that's the flask, js/ui/ranktube.js.) You see the room, and the Bad Pass's arm, through it; it moves nothing of theirs, and hangs midway between the bar and the hand's fingers. (On Home it says your level, so the bar's own level badge is away there: css.)
 //   Tap it          your profile.
 //   FIGHT, the station (js/ui/station.js)   the light goes out and the projector slides back into the wall, until Home is yours again.
 // The pictures are made by tools/home_plate, into media/plate: the projector (a 3D model), its beam, and the glass. The words are live.

@@ -116,7 +116,7 @@ for (const vp of [{ width: 390, height: 844 }, { width: 375, height: 667 }]) {
   check(`${vp.width}x${vp.height}: a won chest never waits on Home (its reveal opens), and no words or cards cover the robot`, !r.crate && r.reveal && r.words.length === 0, r);
   await page.evaluate(() => LF.kit.close()); await sleep(600);
   // after the chest: the button stands on the floor, between the platform and the menu (on the shortest phones there is no floor there: it stands over the platform's front, clear of the boots)
-  await page.evaluate(() => { LF.ob.step = 'make'; LF.goHome(); }); await sleep(300);
+  await page.evaluate(() => { LF.ob.step = 'upgrade'; LF.goHome(); }); await sleep(300);
   const b = await page.evaluate(() => { const y = paintY(1226, 1080), g = document.getElementById('hmGo').getBoundingClientRect(), row = document.getElementById('hmRow'), n = document.getElementById('nav').getBoundingClientRect();
     const bot = row.hidden ? g.bottom : row.getBoundingClientRect().bottom; return { foot: y[0], boots: y[1], top: g.top, bot, nav: n.top, mid: (g.top + bot) / 2, floor: (y[0] + n.top) / 2, cx: (g.left + g.right) / 2, vw: innerWidth }; });
   check(`${vp.width}x${vp.height}: the button is on the floor between the platform and the menu`, b.top > b.boots && b.bot < b.nav - 20 && (vp.height < 700 || b.top > b.foot - 4) && Math.abs(b.cx - b.vw / 2) < 2, b);

@@ -1,5 +1,5 @@
-// Ranked matches: starting one, and settling it exactly once. A settlement records rank and coins, your
-// statistics and history, the same Chemical X into the Bad Pass, any lab you were promoted to (its reward paid once) and the milestones you reached.
+// Ranked matches: starting one, and settling it exactly once. A settlement records Chemical X and coins, your
+// statistics and history, the same Chemical X into the Bad Pass, any clearance you reached (its reward paid once) and the milestones you reached.
 // The caller saves straight after; settling the same match again just returns what it gave the first time.
 window.LFRanked = (() => {
   const slim = o => ({id: o.id, name: o.name, icon: o.icon, rp: o.rp, lab: o.lab, personality: o.personality, tier: o.tier, ai: !!o.ai, cele: o.cele, skin: o.skin, card: o.card, entrance: o.entrance, vic: o.vic});
@@ -32,7 +32,7 @@ window.LFRanked = (() => {
     pro.last = rec;
     return rec;
   }
-  function promote(pro) {              // every lab your rank has crossed into (normally one): its floor, and its reward, once
+  function promote(pro) {              // every clearance your Chemical X has crossed into (normally one): its floor, and its reward, once
     const promoted = [];
     let promoCoins = 0;
     for (let n = pro.labMax + 1; n <= LFLabs.of(pro.rp).n; n++) {

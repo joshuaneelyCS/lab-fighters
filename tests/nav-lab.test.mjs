@@ -362,30 +362,29 @@ if (want(3)) {
   await t.context.close();
 }
 
-// ---------- 4. locked constructs, and manufacturing during the training ----------
+// ---------- 4. locked constructs say their clearance; a card made after training has its lesson ----------
 if (want(4)) {
   const t = await open(MID(), { width: 375, height: 667 });
+  check('a save from partway through the old, longer training: its end is celebrated, once', await E(t.page, () => LFProgress.tutorialDone() && !!document.getElementById('tdone')));
+  await tap(t, '#tdone [data-act="go"]'); await t.page.waitForFunction(() => !document.getElementById('tdone')); await sleep(300);
   await tap(t, '.nv[data-go="build"]'); await sleep(400);
   const lk = await E(t.page, () => ({ st: Object.fromEntries([...document.querySelectorAll('#cardsL .hcell[data-k]')].map(c => [c.dataset.k, c.className.replace('hcell ', '')])),
     lock: !!document.querySelector('.hcell[data-k="laser"] .hx-lk svg'), lbl: document.querySelector('.hcell[data-k="laser"] .hb').textContent, dark: getComputedStyle(document.querySelector('.hcell[data-k="laser"] .hx-face')).filter,
     note: document.getElementById('bdN').hidden ? '' : document.getElementById('bdN').textContent }));
   check('three ownership states side by side', lk.st.spear.includes('s-own') && lk.st.hand.includes('s-bp') && lk.st.laser.includes('s-lock') && lk.st.ball.includes('s-lock'), lk.st);
-  check('locked: darkened art with its silhouette still showing, centred padlock, Locked label', lk.lock && lk.lbl === 'Locked' && (v => v > 0.25 && v < 0.5)(+(/brightness\(([\d.]+)/.exec(lk.dark) || [])[1]), lk);
-  check('the guide points at the blueprint to manufacture', /Rubber Hand/.test(lk.note) && lk.st.hand.includes('guide'), lk.note);
+  check('locked: darkened art with its silhouette still showing, centred padlock, and the clearance that opens it', lk.lock && lk.lbl === 'Clearance 3' && (v => v > 0.25 && v < 0.5)(+(/brightness\(([\d.]+)/.exec(lk.dark) || [])[1]), lk);
   await shot(t, '06-lab-states');
   await tap(t, '.hcell[data-k="laser"] .hex'); await sleep(450);
   const lp = await E(t.page, () => ({ lv: document.getElementById('dpLv').textContent, foot: document.getElementById('dpFoot').innerText, steps: [...document.querySelectorAll('.steps li')].map(l => [l.className, l.innerText.replace(/\s+/g, ' ')]), btns: [...document.querySelectorAll('#dpSc button, #dpFoot button')].length, stats: document.querySelectorAll('.sg').length }));
-  check('locked panel says where its blueprint comes from', lp.lv === 'Locked' && /Win training game 3 for its blueprint/.test(lp.foot) && lp.steps.length === 0, lp);
+  check('locked panel says which clearance opens it, and the Chemical X it takes', lp.lv === 'Locked' && /Opens at Clearance 3\s*700/.test(lp.foot) && lp.steps.length === 0, lp);
   check('locked panel has nothing to craft', lp.btns === 0, lp);
   await shot(t, '07-panel-locked');
   await tap(t, '#dpX'); await sleep(450);
   await tap(t, '.hcell[data-k="hand"] .hex'); await sleep(450);
-  check('the guided blueprint\'s button pulses', await E(t.page, () => document.getElementById('dpMake').classList.contains('pulse')));
   await tap(t, '#dpMake'); await forgeThrough(t);
-  const hd = await E(t.page, () => ({ own: LF.ob.own.hand, step: LF.ob.step, toast: document.getElementById('toast').textContent, homeDot: !document.getElementById('nvHome').hidden }));
-  check('manufacturing the Rubber Hand moves training on to game 3', hd.own === 1 && hd.step === 'hand' && /Training game 3/.test(hd.toast) && hd.homeDot, hd);
-  await tap(t, '.nv[data-go="home"]'); await sleep(400);
-  check('Home now offers game 3', await E(t.page, () => document.getElementById('hmGo').textContent) === 'Start game 3');
+  const hd = await E(t.page, () => ({ own: LF.ob.own.hand, step: LF.ob.step, learn: (document.getElementById('dpLearn') || {}).textContent, up: !!document.getElementById('dpUp') }));
+  check('the Rubber Hand made: its panel offers its lesson, beside Upgrade', hd.own === 1 && hd.step === 'done' && hd.learn === 'Learn' && hd.up, hd);
+  await shot(t, '07b-panel-learn');
   check('no errors (locked / training)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }

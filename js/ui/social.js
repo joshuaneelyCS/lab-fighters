@@ -104,7 +104,7 @@ LFUI.add('social', (() => {
     const mine = out && out.code === c.code, on = o.on !== false;
     const duel = !on ? '' : `<button class="key ${mine || c.busy ? 'grey' : 'orange'}" type="button" data-ask="${c.code}"${c.busy && !mine ? ' disabled' : ''}>${mine ? 'Cancel' : c.busy ? 'Busy' : 'Duel'}</button>`;
     const add = o.add && !F().get(c.code) ? `<button class="key blue sq" type="button" data-add="${c.code}" aria-label="Add ${U.esc(c.name)} as a friend">${U.ic('plus')}</button>` : '';
-    const nm = `${bot(c)}<span class="nm"><b>${U.esc(c.name || F().show(c.code))}</b><small>${on ? `<i class="dot${c.busy ? ' busy' : ''}"></i>` : ''}${c.lab ? 'Lab ' + c.lab : c.name ? F().show(c.code) : 'Not seen yet'}</small></span>`;
+    const nm = `${bot(c)}<span class="nm"><b>${U.esc(c.name || F().show(c.code))}</b><small>${on ? `<i class="dot${c.busy ? ' busy' : ''}"></i>` : ''}${c.lab ? 'Clearance ' + c.lab : c.name ? F().show(c.code) : 'Not seen yet'}</small></span>`;
     return `<li class="prow${on ? '' : ' off'}${mine ? ' wait' : ''}">${o.fr ? `<button class="who" type="button" data-fr="${c.code}">${nm}</button>` : `<span class="who">${nm}</span>`}${add}${duel}</li>`;
   }
   // where the players near you show up on the radar: eight places round you, each keeps theirs while they're there

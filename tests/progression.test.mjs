@@ -80,9 +80,9 @@ async function resultsHome(page) {
   check('no coins before training is done', st.coins === 0);
   check('the dev menu is hidden in production', !st.dev);
   await page.evaluate(() => { LF.tutGo('match'); });
-  const sk = await page.evaluate(() => ({ g1: LF.prog.bk(), g5: LFBotSkill.training(5), std: LF.prog.SK0 }));
+  const sk = await page.evaluate(() => ({ g1: LF.prog.bk(), g5: LFBotSkill.training(4), std: LF.prog.SK0 }));
   check('training game 1 plays with the gentlest bot', sk.g1.react0 >= sk.g5.react0 && sk.g1.block < sk.g5.block && sk.g1.pen > sk.g5.pen, `react ${sk.g1.react0} vs ${sk.g5.react0}, block ${sk.g1.block} vs ${sk.g5.block}`);
-  check('the final training game is still easier than the standard bot', sk.g5.react0 >= sk.std.react0 && sk.g5.block <= sk.std.block);
+  check('the last lesson\'s match is still easier than the standard bot', sk.g5.react0 >= sk.std.react0 && sk.g5.block <= sk.std.block);
   // the shell: the Sandbox and the Shop are locked during training (and Rewards, which open from the robot)
   await page.evaluate(() => LF.goHome());
   await page.waitForTimeout(200);
@@ -95,12 +95,12 @@ async function resultsHome(page) {
   check('a locked section says why and stays shut', (await page.evaluate(() => LF.scr)) === 'home' && /Finish training/.test(await toastText(page)));
   check('the training home shows (not the hub) while training', await page.evaluate(() => !document.getElementById('home').hidden && document.getElementById('hub').hidden));
   // the last training chest, opened the real way
-  await page.evaluate(() => { const o = LF.ob; for (let i = o.won + 1; i <= 5; i++) LF.awardChest(i); for (let i = 0; i < 4; i++) LF.openChest(); for (const k of LF.prog.HOST.CRAFT) { o.own[k] = 1; o.bp[k] = 1; } LF.goHome(); });
+  await page.evaluate(() => { const o = LF.ob; for (let i = o.won + 1; i < LF.CHESTS.length; i++) LF.awardChest(i); LF.openChest(); o.own.crawler = 1; LF.goHome(); });
   await page.waitForTimeout(200);
   // a won chest is never left waiting on Home: its reveal opens by itself
   await page.waitForFunction(() => LF.kit.K.on && LF.kit.K.ready, null, { timeout: 5000 });
   const mid = await pro(page);
-  check('opening the last chest finishes training (saved before the reveal plays)', mid.tutorial && mid.coins === 100 + 500 && mid.rp === 0 && mid.labMax === 1, JSON.stringify({ t: mid.tutorial, c: mid.coins, rp: mid.rp, lab: mid.labMax }));
+  check('opening the last chest finishes training (saved before the reveal plays)', mid.tutorial && mid.coins === 100 + 300 && mid.rp === 0 && mid.labMax === 1, JSON.stringify({ t: mid.tutorial, c: mid.coins, rp: mid.rp, lab: mid.labMax }));
   await page.evaluate(() => { LF.kit.skip(); });
   await page.waitForTimeout(400);
   await page.waitForFunction(() => !document.getElementById('kitGo').hidden, null, { timeout: 6000 }).catch(() => {});
@@ -117,7 +117,7 @@ async function resultsHome(page) {
   check('Sandbox and Shop unlocked (no padlocks left), and the robot opens Rewards', await page.evaluate(() => ![...document.querySelectorAll('.nv')].some(b => b.classList.contains('lk') || b.querySelector('.lkb')?.getBoundingClientRect().width) && !document.getElementById('botTap').hidden));
   await reload(page);
   const again = await pro(page);
-  check('after a reload: no second training reward, no second celebration', again.coins === 600 && !(await page.evaluate(() => !!document.getElementById('tdone'))) && (await page.evaluate(() => LF.scr)) === 'home');
+  check('after a reload: no second training reward, no second celebration', again.coins === 400 && !(await page.evaluate(() => !!document.getElementById('tdone'))) && (await page.evaluate(() => LF.scr)) === 'home');
   check('training never repeats', await page.evaluate(() => LF.T.mode !== 'tut' && LF.scr === 'home'));
   check('no page errors (training)', errors.length === 0, errors.join(' | '));
   await context.close();
@@ -140,8 +140,8 @@ async function resultsHome(page) {
   // the opponent
   await page.click('#hub [data-act="battle"]');
   await page.waitForSelector('#vs', { timeout: 6000 });
-  const opp = await page.evaluate(() => { const v = document.getElementById('vs'), s = v.querySelector('.who.top small'); return { ai: !!v.querySelector('.aitag'), rp: +((s ? s.textContent : '').match(/Rank ([\d,]+)/) || [])[1]?.replace(/,/g, '') }; });   // its own line: read with the name, a name ending in digits ran into the number
-  check('the versus screen names an AI opponent near your rating', opp.ai && Math.abs(opp.rp - 0) <= 75, JSON.stringify(opp));
+  const opp = await page.evaluate(() => { const v = document.getElementById('vs'), s = v.querySelector('.who.top small'); return { ai: !!v.querySelector('.aitag'), clr: s ? s.childNodes[0].textContent.trim() : '' }; });
+  check('the versus screen names an AI opponent and its lab clearance', opp.ai && opp.clr === 'Clearance 1', JSON.stringify(opp));
   await shot(page, 'p04-versus');
   await page.waitForTimeout(600); await page.click('#vs');
   await page.waitForFunction(() => LF.scr === 'arena' && LF.prog.RK && LF.G.phase === 'play', null, { timeout: 6000 });
@@ -213,35 +213,43 @@ async function resultsHome(page) {
   await context.close();
 }
 
-// ---- 3. promotion to Lab 2, and its floor ----
+// ---- 3. Clearance 2: its cards, and its floor ----
 {
   const { page, context, errors } = await open(PHONE, '', { motion: true });
   await graduate(page);
   await page.evaluate(() => { const p = LFProgress.pro; p.rp = 290; p.best = 290; p.stats.matches = 9; LFProgress.save(); LF.goHome(); });
   await intoRanked(page); await finish(page, 'win');
   let p = await pro(page);
-  check('crossing 300 RP: Lab 2, +150 coins on top of the win', p.rp === 320 && p.labMax === 2 && p.coins === 100 + 30 + 150, `rp ${p.rp} lab ${p.labMax} coins ${p.coins}`);
+  check('crossing 300 droplets: Clearance 2, +150 credits on top of the win', p.rp === 320 && p.labMax === 2 && p.coins === 100 + 30 + 150, `rp ${p.rp} lab ${p.labMax} coins ${p.coins}`);
   await page.waitForTimeout(2600);
   await shot(page, 'p08-results-promotion');
   await page.evaluate(() => LFUI.results.skip());
+  await page.waitForTimeout(300);
+  const unl = await page.evaluate(() => [...document.querySelectorAll('#res .unl .u')].map(e => [e.textContent, e.querySelectorAll('.card-ic').length]));
+  check('the results say so, with the new cards', unl.some(u => /Clearance 2/.test(u[0]) && /Chain Reaction/.test(u[0])) && unl.some(u => /New cards/.test(u[0]) && u[1] === 2), unl);
   await page.click('#res [data-act="home"]');
   await page.waitForSelector('#promo', { timeout: 4000 });
   await page.waitForTimeout(1600);
   await shot(page, 'p09-clearance');
-  check('the clearance celebration names Lab 2', await page.evaluate(() => /LAB 2/.test(document.getElementById('promo').textContent) && /Molecular/i.test(document.getElementById('promo').textContent)));
+  const pm = await page.evaluate(() => { const e = document.getElementById('promo'); return { t: e.textContent.replace(/\s+/g, ' '), no: e.querySelector('#prNo').textContent, cards: [...e.querySelectorAll('.cd b')].map(b => b.textContent).join() }; });
+  check('the celebration: Lab Clearance 2, Chain Reaction, and the cards it opens', /LAB CLEARANCE/.test(pm.t) && pm.no === '2' && /Chain Reaction/i.test(pm.t) && pm.cards === 'Rubber Hand,Bouncy Bomb', pm);
   await page.click('#promo [data-act="go"]');
-  await page.waitForFunction(() => !document.getElementById('promo'));
-  check('Home keeps its plain picture in Lab 2: no tint (tests/home-plain)', await page.evaluate(() => { const c = document.getElementById('pgHome').classList; return LFLabs.progress(LFProgress.pro.rp).lab.n === 2 && !c.contains('tint') && !c.contains('shade'); }));
+  await page.waitForFunction(() => !document.getElementById('promo') && LF.scr === 'build', null, { timeout: 5000 }).catch(() => {});
+  const lab = await page.evaluate(() => ({ scr: LF.scr, hand: document.querySelector('.hcell[data-k="hand"]').className, bomb: document.querySelector('.hcell[data-k="ball"]').className, laser: document.querySelector('.hcell[data-k="laser"]').textContent.trim(), bear: document.querySelector('.hcell[data-k="bear"]').textContent.trim() }));
+  check('...which leads to the Lab: both blueprints ready to make, the later cards say which clearance opens them', lab.scr === 'build' && /s-bp/.test(lab.hand) && /s-bp/.test(lab.bomb) && /Clearance 3/.test(lab.laser) && /Clearance 4/.test(lab.bear), lab);
+  check('...with the atoms to make them', await page.evaluate(() => LF.craft('hand') && LF.craft('ball')));
+  await page.evaluate(() => LF.goHome()); await page.waitForTimeout(300);
+  check('Home keeps its plain picture at Clearance 2: no tint (tests/home-plain)', await page.evaluate(() => { const c = document.getElementById('pgHome').classList; return LFLabs.progress(LFProgress.pro.rp).lab.n === 2 && !c.contains('tint') && !c.contains('shade'); }));
   await reload(page);
   p = await pro(page);
   check('promotion pays once, even after a reload', p.coins === 280 && !(await page.evaluate(() => !!document.getElementById('promo'))));
   await intoRanked(page); await finish(page, 'loss');
   p = await pro(page);
-  check('a loss can\'t drop you below Lab 2\'s floor', p.rp === 305, 'rp ' + p.rp);
+  check('a loss can\'t take Clearance 2 away', p.rp === 305, 'rp ' + p.rp);
   await resultsHome(page);
   await intoRanked(page); await finish(page, 'loss');
   p = await pro(page);
-  check('held at 300 RP', p.rp === 300 && p.labMax === 2, 'rp ' + p.rp);
+  check('held at 300 droplets', p.rp === 300 && p.labMax === 2, 'rp ' + p.rp);
   await resultsHome(page);
   check('no page errors (promotion)', errors.length === 0, errors.join(' | '));
   await context.close();
@@ -261,13 +269,13 @@ async function resultsHome(page) {
   await page.waitForTimeout(400);
   await shot(page, 'p10-road');
   const states = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.rnode')].map(b => [b.dataset.m, b.className.replace('rnode ', '')])));
-  check('the road: reached rewards claimable, higher labs locked', states['l1:50'] === 'ready' && states['l1:250'] === 'ready' && states['l2:350'] === 'locked', JSON.stringify(states).slice(0, 200));
+  check('the road: reached rewards claimable, later clearances locked', states['l1:50'] === 'ready' && states['l1:250'] === 'ready' && states['l2:350'] === 'locked', JSON.stringify(states).slice(0, 200));
   const badge = await page.evaluate(() => [...document.querySelectorAll('.rnode .st')].map(e => { const r = e.getBoundingClientRect(), n = e.closest('.rnode').getBoundingClientRect(); return getComputedStyle(e).position === 'static' && r.left > n.left + n.width / 2 && r.right <= n.right; }));
   check('each lock or tick stands at the right end of its reward', badge.length > 3 && badge.every(Boolean), badge.filter(x => !x).length + ' out of place of ' + badge.length);
   const { words, claims } = await page.evaluate(() => ({ words: document.getElementById('road').innerText, claims: document.querySelectorAll('#rwS .rnode.ready [data-claim]').length }));
-  check('each reward is just its item: no descriptions', !/credits for|elements,|Specimen|chance|blueprint|to go|Claimed|clearance/i.test(words) && claims === gift.ready, words.replace(/\s+/g, ' ').slice(0, 160));
+  check('each reward is just its item: no descriptions', !/credits for|elements,|Specimen|chance|blueprint|to go|Claimed|rank/i.test(words) && claims === gift.ready, words.replace(/\s+/g, ' ').slice(0, 160));
   const you = await page.evaluate(() => { const m = document.getElementById('youMk'), b = document.getElementById('rwB').getBoundingClientRect(), r = m.getBoundingClientRect(); return { text: m.textContent, inView: r.top >= b.top && r.bottom <= b.bottom }; });
-  check('it opens showing where you are', /You · 260/.test(you.text) && you.inView, JSON.stringify(you));
+  check('it opens showing where you are', /You260/.test(you.text) && you.inView, JSON.stringify(you));
   const bags = await page.evaluate(() => { const art = el => { const s = getComputedStyle(el); return el.getBoundingClientRect().height > 20 && /^url\(/.test(s.backgroundImage); }; const n = [...document.querySelectorAll('#road .rnode')], cr = n.filter(b => LFMilestones.byId(b.dataset.m).reward.coins); return { cr: cr.length, bag: cr.filter(b => b.querySelector('.rwic .crbag') && art(b.querySelector('.crbag'))).length, other: n.length - cr.length, otherBag: n.filter(b => !LFMilestones.byId(b.dataset.m).reward.coins && b.querySelector('.crbag')).length }; });
   check('every credits reward on the road is the backpack of credits, drawn; nothing else is', bags.cr >= 5 && bags.bag === bags.cr && bags.otherBag === 0, JSON.stringify(bags));
   // claim 50 coins: one tap, no sheet

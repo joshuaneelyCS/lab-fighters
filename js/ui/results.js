@@ -1,8 +1,8 @@
 // After a ranked match: the victory / defeat scene (js/present.js, LFPresent.result) stages it: the winner's panel on top,
 // zooming in on their victory move to a freeze-frame, the loser's below acting out their defeat (a draw: both applauding).
-// Then what the match gave you counts up, one reward at a time (your rank, the credits, flying to your balance, then the same Chemical X into the Bad Pass),
+// Then what the match gave you counts up, one reward at a time (Chemical X, the credits, flying to your balance, then the same Chemical X into the Bad Pass),
 // and anything it unlocked arrives over the Done button, which goes home. Everything was already saved when the match was
-// settled; this only shows it, so a tap skips to the end with every reward shown. Also the lab promotion ("Clearance
+// settled; this only shows it, so a tap skips to the end with every reward shown. Also a new lab clearance ("Clearance
 // granted") and the end of training.
 LFUI.add('results', (() => {
   const U = LFUI;
@@ -11,7 +11,8 @@ LFUI.add('results', (() => {
   // what the match unlocked, as rows over the Done button
   function unlocks(rec) {
     const out = [];
-    for (const n of rec.promoted) out.push(`<div class="u">${U.ic('lab')}<span><b>Lab ${n} clearance</b>${U.esc(LFLabs.byN(n).name)} · +${LF_CONFIG.coins.promotion} credits</span></div>`);
+    for (const n of rec.promoted) out.push(`<div class="u">${U.ic('lab')}<span><b>Clearance ${n}</b>${U.esc(LFLabs.byN(n).name)} · +${LF_CONFIG.coins.promotion} credits</span></div>`);
+    if (rec.cards && rec.cards.length) out.push(`<div class="u cds"><span class="ucs">${rec.cards.map(k => U.H.cardIcon(k)).join('')}</span><span><b>${rec.cards.length > 1 ? 'New cards' : 'New card'}</b></span></div>`);
     for (const n of rec.promoted) for (const sk of LFProgress.skinsAt(n)) out.push(`<div class="u"><span class="rwic skw" style="--sk:${sk.col}"></span><span><b>New colour: ${U.esc(sk.name)}</b>Pick it on your profile.</span></div>`);
     if (rec.pass && rec.pass.to > rec.pass.from) out.push(`<div class="u ps"><span class="rwic">${U.ic('pass')}</span><span><b>Bad Pass tier ${rec.pass.to}</b></span></div>`);
     for (const id of rec.reached) { const m = LFMilestones.byId(id), dd = LFMilestones.describe(m.reward); out.push(`<div class="u">${U.rwIcon(m.reward)}<span><b>${U.esc(dd.title)}</b>Tap your robot to claim it.</span></div>`); }
@@ -32,7 +33,7 @@ LFUI.add('results', (() => {
     const H = U.H, res = rec.result, win = res === 'win', loss = res === 'loss', draw = !win && !loss;
     const d = rec.rp.delta, coins = rec.coins.earned + rec.coins.promo, unl = unlocks(rec), pp = rec.pass ? rec.pass.gained : 0, rU = pp ? 0.45 : 0;   // rU: what went into the Bad Pass comes in before the unlocks
     const {mine, theirs} = players(rec, o);
-    const gain = `<span class="gain"><span class="g rp${d < 0 ? ' down' : ''}" aria-label="Rank" style="--liq:${LFLabs.of(LFProgress.pro.rp).liquid}">${U.ic('chemx')}<span data-n="rp">0</span></span><span class="g co" aria-label="Credits">${U.ic('coin')}<span data-n="co">0</span></span>${pp ? `<span class="g pa" aria-label="Into the Bad Pass">${U.ic('pass')}<span>+${pp}</span></span>` : ''}</span>`;
+    const gain = `<span class="gain"><span class="g rp${d < 0 ? ' down' : ''}" aria-label="Chemical X">${U.ic('drop')}<span data-n="rp">0</span></span><span class="g co" aria-label="Credits">${U.ic('coin')}<span data-n="co">0</span></span>${pp ? `<span class="g pa" aria-label="Into the Bad Pass">${U.ic('pass')}<span>+${pp}</span></span>` : ''}</span>`;
     const [T, B] = loss ? [theirs, mine] : win ? [mine, theirs] : [theirs, mine];   // the winner on top; a draw keeps the versus order
     T.body = body(T, T === mine ? gain : ''); B.body = body(B, B === mine ? gain : '');
     const sc = LFPresent.result({result: res, top: T, bot: B,
@@ -125,22 +126,21 @@ LFUI.add('results', (() => {
     U.afterMatch(next);
   }
 
-  // ---------- Clearance granted: reaching a new lab ----------
+  // ---------- Clearance granted: a new lab clearance, and the cards it opened for you (none: you had them already, or it has none yet) ----------
   function promo(n, done, o = {}) {
-    const H = U.H, L = LFLabs.byN(n);
+    const H = U.H, L = LFLabs.byN(n), cards = L.cards.filter(k => o.preview || H.stOf(k) === 'bp');
     const el = U.el(`<div class="ov in${LF_CONFIG.home.tint ? ' tint' : ''}" id="promo" role="dialog" aria-modal="true" aria-labelledby="prNo" style="${U.labVars(L)}">
       <div class="grid"></div>
       <div class="door l"></div><div class="door r"></div><div class="stamp" aria-hidden="true">CLEARANCE GRANTED</div><div class="scanl"></div>
       <div class="wrap">
         <div class="plab">
-          <span class="cl">CLEARANCE GRANTED</span>
-          <span class="no" id="prNo">LAB ${n}</span>
+          <span class="cl">LAB CLEARANCE</span>
+          <span class="no" id="prNo" aria-label="Lab clearance ${n}">${n}</span>
           <span class="nm">${U.esc(L.name)}</span>
-          <span class="art"><img src="${H.homePic()}" alt=""></span>
-          <p class="bl">${U.esc(L.blurb)}</p>
-          <span class="gets"><span>${U.ic('coin')}+${LF_CONFIG.coins.promotion} credits</span><span>${U.ic('rp')}You can't drop below Rank ${U.fmt(L.min)} now</span>${o.preview ? '<span>Preview only: nothing was changed</span>' : ''}</span>
+          ${cards.length ? `<div class="cds">${cards.map(k => `<span class="cd">${H.cardIcon(k)}<b>${U.esc(H.CARDS[k].name)}</b></span>`).join('')}</div>` : `<span class="art"><img src="${H.homePic()}" alt=""></span>`}
+          <span class="gets"><span>${U.ic('coin')}+${LF_CONFIG.coins.promotion} credits</span>${o.preview ? '<span>Preview only: nothing was changed</span>' : ''}</span>
         </div>
-        <div class="foot"><button class="pbtn orange" type="button" data-act="go" style="width:100%;min-height:58px;font-size:25px">ENTER LAB ${n}</button></div>
+        <div class="foot"><button class="pbtn orange" type="button" data-act="go" style="width:100%;min-height:58px;font-size:25px">${cards.length > 1 ? 'GET YOUR CARDS' : cards.length ? 'GET YOUR CARD' : 'CONTINUE'}</button></div>
       </div></div>`);
     document.body.appendChild(el); U.cover(el, 300);
     void el.offsetWidth; el.classList.add('open');
@@ -154,11 +154,12 @@ LFUI.add('results', (() => {
       U.uncover(el); el.classList.add('out'); setTimeout(() => el.remove(), 300);
       U.refresh();
       if (done) done();
+      if (cards.length && !o.preview) setTimeout(() => { if (H.scr === 'home' && ![...document.querySelectorAll('#promo')].some(e => e !== el)) H.page('build'); }, U.reduce() ? 0 : 320);   // to the Lab, where their blueprints wait
     });
     return el;
   }
 
-  // ---------- training complete: Lab 1, your first coins, and the progression unlocked ----------
+  // ---------- training complete: your first clearance, your first coins, and the progression unlocked ----------
   function welcome(done) {
     const H = U.H, L = LFLabs.byN(1);
     if (document.getElementById('tdone')) return;
@@ -170,8 +171,8 @@ LFUI.add('results', (() => {
           <h1 id="tdH">You're a researcher!</h1>
           <div class="gl">
             <div>${U.ic('coin')}<span><b>+${LF_CONFIG.coins.tutorial} credits</b>Spend them on upgrades and in the shop</span></div>
-            <div><span style="color:${L.tint}">${U.ic('lab')}</span><span><b>Lab 1 unlocked</b>${U.esc(L.name)}</span></div>
-            <div><span style="color:#8ff3ff">${U.ic('rp')}</span><span><b>Rank: 0</b>Win ranked battles to climb to Lab 2 at Rank ${LFLabs.byN(2).min}</span></div>
+            <div><span style="color:${L.tint}">${U.ic('lab')}</span><span><b>Lab clearance 1</b>${U.esc(L.name)}</span></div>
+            <div>${U.ic('drop')}<span><b>Chemical X: 0</b>Win battles. ${LFLabs.byN(2).min} opens Clearance 2 and its cards</span></div>
             <div><span style="color:#ffd56a">${U.ic('gift')}</span><span><b>Rewards, Sandbox and Shop unlocked</b>Open the present for rewards</span></div>
           </div>
         </div>

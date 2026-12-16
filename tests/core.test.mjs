@@ -70,7 +70,7 @@ ok(r3.case && r3.case.tier === 'small' && P.cases.length === 1, 'small case onto
 const P2 = LFSave.fresh(); P2.best = 260; P2.rp = 120;
 eq(LFMilestones.stateOf(LFMilestones.byId('l1:250'), P2), 'ready', 'reached milestone stays claimable after a drop');
 
-// cases: construct cards first, atoms to go with them, credits; ranges, and which constructs may come up
+// cases: construct cards first, atoms to go with them, credits; ranges, opened once
 const coinsB = P.coins, opened = LFRewards.openCase(P, inv, r3.case.id, 2);
 ok(opened.coins >= 25 && opened.coins <= 50, 'small case coins in range');
 ok(LFRewards.count(opened) >= 4 && LFRewards.count(opened) <= 8, 'small case atoms in range');
@@ -84,14 +84,9 @@ eq(LFRewards.openCase(P, inv, r3.case.id, 2), null, 'a case opens only once');
     if (!(inR(g.coins, c.coins) && inR(LFRewards.cardCount(g), c.cards) && inR(LFRewards.count(g), c.elements) && Object.keys(g.cards).length <= c.kinds && !g.bp.length)) bad.push(tier + JSON.stringify(g));
   }
   ok(!bad.length, 'every case holds cards, atoms and credits within what it says ' + (bad[0] || ''));
-  // one construct you don't have yet can come up now and then in a large case, and always in an advanced one
-  const none = Object.assign({}, inv, {own: {spear: 1, wall: 1}}), F = (t, n = 400) => Array.from({length: n}, (_, i) => LFRewards.rollCase(t, none, 3, 'f' + i));
-  const L = F('large'), A = F('advanced', 60), S = F('small', 200), share = L.filter(g => g.fresh.length).length / L.length;
-  ok(!S.some(g => g.fresh.length), 'a small case only holds constructs you have');
-  ok(share > K.large.fresh - 0.08 && share < K.large.fresh + 0.08 && L.every(g => g.fresh.length <= 1), `a large case has a new construct in ${(share * 100).toFixed(0)}% of cases, about ${K.large.fresh * 100}%`);
-  ok(A.every(g => g.fresh.length === 1), 'an advanced case always has one');
-  const full = Object.assign({}, inv, {own: Object.fromEntries(LF_CONFIG.labs.flatMap(l => l.cards || []).concat(['spear', 'wall'], inv.craft).map(k => [k, 1]))});
-  ok(!LFRewards.rollCase('advanced', full, 5, 's').fresh.length, 'with every construct yours, nothing is new');
+  // clearances open new constructs, so no case holds one, whatever its tier and however far you are
+  const none = Object.assign({}, inv, {own: {spear: 1, wall: 1}});
+  ok(['small', 'large', 'advanced'].every(t => Array.from({length: 200}, (_, i) => LFRewards.rollCase(t, none, 5, 'f' + i)).every(g => Object.keys(g.cards).every(k => none.own[k]))), 'a case only holds cards of constructs you have');
   // granting: cards are counted per construct; a new one is yours from then on
   const J = LFSave.fresh(), mine = JSON.parse(JSON.stringify(Object.assign({}, none, {spare: {}})));
   LFRewards.grant(J, mine, {coins: 0, cards: {spear: 3, hand: 2}, mats: {}, bp: []});
@@ -165,6 +160,22 @@ ok(true, 'matchmaking loop');
 const job = LFMatchmaking.find({rp: 0, recent: [], levels: {}, maxLv: 4, matches: 0});
 ok(job.cancel(), 'cancel works'); job.promise.catch(e => ok(e.cancelled, 'cancel rejects with cancelled'));
 
+// lab clearances open the cards: each card belongs to one, its blueprint and the atoms to make it come once, and an older player keeps what they had
+{
+  const all = LF_CONFIG.labs.flatMap(l => l.cards), need = {spear: {Na: 1}, wall: {Si: 1}, crawler: {H: 3, F: 3}, hand: {C: 5, H: 8}, ball: {C: 4, H: 6}, battery: {Li: 1, C: 6}, laser: {C: 1, O: 2}, mirror: {Ag: 1}, bear: {H: 2, O: 1}};
+  eq(all.slice().sort().join(), Object.keys(need).sort().join(), 'every card is opened by exactly one clearance');
+  ok(all.every(k => LFLabs.withCard(k).cards.includes(k)) && LFLabs.withCard('nothing') === null, 'withCard finds it');
+  const bag = (own = {}) => ({mats: {Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0, Li: 0}, bp: {}, own: Object.assign({spear: 1, wall: 1, crawler: 1}, own), craft: all, cards: Object.fromEntries(all.map(k => [k, {need: need[k]}]))});
+  const a = bag(); eq(LFInventory.open(a, 1), [], 'the first clearance: nothing beyond training\'s cards');
+  eq(LFInventory.open(a, 2), ['hand', 'ball'], 'the second opens two'); eq([a.bp.hand, a.bp.ball, a.mats.C, a.mats.H, !!a.own.hand], [1, 1, 9, 14, false], '...their blueprints and atoms, for you to make');
+  eq([LFInventory.open(a, 2), a.mats.C], [[], 9], '...once');
+  eq(LFInventory.open(a, 4), ['battery', 'laser', 'mirror', 'bear'], 'two clearances at a time open all of theirs');
+  const b = bag({hand: 1, laser: 1}); eq([LFInventory.open(b, 2), b.mats.C], [['ball'], 4], 'a card you already had is not given again');
+  const roll = LFInventory.rollElements(600, bag({laser: 1, mirror: 1}), 1, LFInventory.rng('x')); ok(roll.Ag > 0 && roll.C > 0 && !roll.Li, 'elements: the atoms of cards you have, though their clearance is to come; none of those you don\'t');
+  const foe = (rp, own) => { const s = new Set(); for (let i = 0; i < 400; i++) { const d = LFMatchmaking.makeOpponent({rp, own, recent: [], levels: {}, maxLv: 4, matches: 30}).deck; for (const k in d) if (d[k]) s.add(k); } return [...s].sort().join(); };
+  eq(foe(0, []), 'crawler', 'an opponent at Clearance 1 brings nothing you can\'t have'); eq(foe(350, []), 'ball,crawler,hand', '...at Clearance 2, its cards too'); eq(foe(0, ['bear']), 'bear,crawler', '...and any more that you have');
+}
+
 // bot skill: rises with RP, personalities, training gets harder, no damage or health knobs
 const lo = LFBotSkill.forPlayer(0, 'balanced', 99), hi = LFBotSkill.forPlayer(1900, 'balanced', 99);
 ok(lo.react0 > hi.react0 && lo.block < hi.block && lo.gap0 > hi.gap0 && lo.fumble > hi.fumble, 'difficulty rises with RP');
@@ -174,7 +185,7 @@ ok(mid(50, 'block') > mid(0, 'block') && mid(50, 'block') < mid(100, 'block'), '
 ok(LFBotSkill.forPlayer(0, 'balanced', 0).block < lo.block, 'first ranked matches are gentler');
 ok(LFBotSkill.forPlayer(400, 'aggressive', 99).gap0 < LFBotSkill.forPlayer(400, 'defensive', 99).gap0, 'aggressive attacks more often');
 ok(LFBotSkill.forPlayer(400, 'chaotic', 99).odd > 0, 'chaotic plays odd moves');
-const tr = [1, 2, 3, 4, 5].map(LFBotSkill.training);
+const tr = [1, 2, 3, 4].map(LFBotSkill.training);
 ok(tr.every((t, i) => !i || t.react0 < tr[i - 1].react0 && t.gap0 < tr[i - 1].gap0), 'training gets a little harder each game');
 ok(!Object.keys(hi).some(k => /dmg|damage|hp|health|cool(?!$)|cd/i.test(k) && k !== 'ballCool'), 'no damage, health or cooldown knobs');
 

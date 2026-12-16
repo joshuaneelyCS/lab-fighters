@@ -2,7 +2,7 @@
 // on one canvas as tall as the page, so they scroll with it as any picture does. Only what is on the screen is drawn, and only its clock runs.
 //
 //   const st = await LFArena3D.cases({canvas, hand: LFCaseHand, models: LFArenaModels, cases: [{id, exhibit, tag, ...}], liquid, pixels})
-//     liquid: its colour, '#rrggbb' (a chapter's, from LF_CONFIG.labs)
+//     liquid: its colour, '#rrggbb' (a lab clearance's, from LF_CONFIG.labs)
 //   st.layout({w, h, cases: [{x, y, w, h}, ...], tube: {x, y, w, h}})   the page (CSS px), and where each thing is on it
 //   st.draw({now, top, bottom, spare, level, tilt, busy})               the part of the page in view; the liquid (0-1 up the tube, its slosh)
 //   st.close()
