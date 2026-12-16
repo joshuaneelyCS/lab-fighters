@@ -263,6 +263,8 @@ async function resultsHome(page) {
   await shot(page, 'p10-road');
   const states = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.rnode')].map(b => [b.dataset.m, b.className.replace('rnode ', '')])));
   check('the road: reached rewards claimable, higher labs locked', states['l1:50'] === 'ready' && states['l1:250'] === 'ready' && states['l2:350'] === 'locked', JSON.stringify(states).slice(0, 200));
+  const badge = await page.evaluate(() => [...document.querySelectorAll('.rnode .st')].map(e => { const r = e.getBoundingClientRect(), n = e.closest('.rnode').getBoundingClientRect(); return getComputedStyle(e).position === 'static' && r.left > n.left + n.width / 2 && r.right <= n.right; }));
+  check('each lock or tick stands at the right end of its reward', badge.length > 3 && badge.every(Boolean), badge.filter(x => !x).length + ' out of place of ' + badge.length);
   const { words, claims } = await page.evaluate(() => ({ words: document.getElementById('road').innerText, claims: document.querySelectorAll('#rwS .rnode.ready [data-claim]').length }));
   check('each reward is just its item: no descriptions', !/credits for|elements,|Specimen|chance|blueprint|to go|Claimed|clearance/i.test(words) && claims === gift.ready, words.replace(/\s+/g, ' ').slice(0, 160));
   const you = await page.evaluate(() => { const m = document.getElementById('youMk'), b = document.getElementById('rwB').getBoundingClientRect(), r = m.getBoundingClientRect(); return { text: m.textContent, inView: r.top >= b.top && r.bottom <= b.bottom }; });
