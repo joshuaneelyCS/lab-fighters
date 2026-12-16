@@ -71,6 +71,9 @@ try {
   await battle(A);
   await shot(A.page, 'o01-search');
   check('a phone on a menu is told someone is looking for a fight', await B.page.waitForFunction(() => /looking for a fight/.test(document.getElementById('toast').textContent) && document.getElementById('toast').classList.contains('on'), null, { timeout: 5000 }).then(() => true, () => false));
+  const late = await phone('Cora');      // (she opens the app with Alice already searching: the word has to wait for the opening to end)
+  check('...and so is one that opens the app in the middle of the search', await late.page.waitForFunction(() => /looking for a fight/.test(document.getElementById('toast').textContent), null, { timeout: 12000 }).then(() => true, () => false));
+  await late.context.close();
   await battle(B);
   const [vsA, vsB] = await Promise.all([intoArena(A), intoArena(B)]);
   check('the versus screens name the real player, tagged LIVE', /Bob/.test(vsA) && /Alice/.test(vsB) && /Rank [\d,]+ LIVE/.test(vsA) && !/Rank [\d,]+ AI/.test(vsA), vsA.slice(0, 120));

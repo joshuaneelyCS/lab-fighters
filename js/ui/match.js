@@ -123,15 +123,22 @@ LFUI.add('match', (() => {
     busy = true; versus(LFMatchmaking.makeOpponent(LFProgress.findRequest()), Object.assign({preview: true}, o));
     return true;
   }
-  // someone else has started searching: a word about it to anyone on a menu, so the two of them meet
+  // someone else is searching: a word about it to anyone on a menu, so the two of them meet. Busy just then (the opening, a
+  // match, a present)? It keeps for as long as they go on searching, and comes once you're free
   function init() {
     const O = window.LFOnline; if (!O) return;
-    let were = 0, last = -1e9;         // (calm: the server's last count may still have had this phone's own search in it)
+    let were = 0, due = false, last = -1e9, t = 0;   // (calm: the server's last count may still have had this phone's own search in it)
+    const free = () => O.up && performance.now() >= calm && !document.hidden && !U.busy() && !H().busy() && H().scr !== 'arena' && H().scr !== 'lab' && performance.now() - last >= 60000;
+    const tell = () => {
+      clearTimeout(t); if (!due) return;
+      if (busy || !free()) { t = setTimeout(tell, 1000); return; }
+      due = false; last = performance.now(); H().toast('Someone’s looking for a fight!', 4000); H().buzz(12);
+    };
     O.onStat(s => {
-      const n = busy ? 0 : s.searching, up = n > 0 && !were; were = n;
-      if (!up || performance.now() < calm || document.hidden || U.busy() || H().busy() || H().scr === 'arena' || H().scr === 'lab' || performance.now() - last < 60000) return;
-      last = performance.now(); H().toast('Someone’s looking for a fight!', 4000); H().buzz(12);
+      const n = busy ? 0 : s.searching; if (!n) due = false; else if (!were) due = true;
+      were = n; tell();
     });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) calm = Math.max(calm, performance.now() + 3000); });   // (back in the app: the count may be an old one)
   }
   return {init, start, cancel, preview, players, get busy() { return busy; }, get scene() { return cur; }};
 })());
