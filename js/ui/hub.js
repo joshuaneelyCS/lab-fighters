@@ -1,6 +1,6 @@
 // The Battle page once training is done, laid out like a game's home: three resource tubes along the top (your level
 // and XP, your credits, your U-Bucks with a + into the Shop; credits open it too), your robot in the middle, and a FIGHT button
-// on the floor between its feet and the bar, and My Lab (your lab, to customize: js/ui/customize.js) under the tubes on the left.
+// on the floor between its feet and the bar. (Your lab is changed from the Sandbox: its Edit Lab button, js/ui/customize.js.)
 // Over your robot, on the ceiling's ring of light: your name and your level, in line with its platform (.hub-id; fit() sizes the name).
 // The tubes are a bar of their own (#resbar) that stays pinned at the top over Home, the Lab and the Shop; the level tube opens
 // your profile. Your rewards open from your robot (#botTap, which shows a gift over its head when some are waiting). Practice and
@@ -18,7 +18,6 @@ LFUI.add('hub', (() => {
       else if (a === 'rewards') U.H.page('rewards');
       else if (a === 'shop') { U.H.page('shop'); requestAnimationFrame(() => U.shop.focus(b.dataset.to)); }   // a currency's tube: straight to where it's sold
       else if (a === 'battle') LFUI.match.start({quiet: true, cine: true});   // the glass tube drops over your robot and shoots it down through the floor (js/ui/launch.js)
-      else if (a === 'mylab') LFUI.customize.open();   // your lab, to make your own (js/ui/customize.js)
       else if (a === 'notice') { notice = null; render(); }
     };
     el.addEventListener('click', act); U.$('resbar').addEventListener('click', act);
@@ -39,24 +38,27 @@ LFUI.add('hub', (() => {
         </div>`;
     U.chips();                         // a balance still flying in shows what it was until it lands
   }
-  // your name and level, centred over the platform wherever the painting puts it. The name is as big as fits beside My Lab, the same
-  // either side of that middle, so a long one is smaller and never cut or moved over; its level is always the smaller of the two.
-  // In a squat window (a browser's, on a small phone: never the app's) the Lab Assistant comes up beside it: it keeps clear of the
-  // hologram, and goes when the robot's antenna needs its place
-  const BIG = 28, WIDE = 220, GAP = 9;                               // the name's size, the widest it may be, and its least distance from My Lab (px)
+  // your name and level, centred over the platform wherever the painting puts it, right under the tubes. The name is as big as fits
+  // there between the Bad Pass's arm (LFUI.pass.side says how far over it comes) and the Lab Assistant's hologram, the same either side
+  // of that middle: a long name is smaller, never cut or moved over, and its level is always the smaller of the two. In a window too
+  // squat for both (a browser's, on a small phone: never the app's) it goes when the assistant's antenna needs its place. A notice has
+  // the space first
+  const BIG = 28, SMALL = 8, WIDE = 210, GAP = 7;                     // the name's size at most and at least, the widest it may be, and how far it keeps from what is beside it (px)
   const HOLO = [612, 267, 332];                                     // the hologram's left and top and the antenna's tip, in the painting's px (js/ui/assistant.js)
   function fit() {
     const id = el && el.querySelector('.hub-id'), W = el ? el.clientWidth : 0; if (!id || !W) return;
-    const g = typeof HOMEBOT !== 'undefined' && HOMEBOT.geo ? HOMEBOT.geo() : null, lab = el.querySelector('.hub-lab'), name = id.firstElementChild, lv = id.lastElementChild;
-    const mid = g ? g.ox + g.feet[0] * g.s - el.offsetLeft : W / 2, top = id.offsetTop; let side = Math.min(mid - lab.offsetLeft - lab.offsetWidth, W - 14 - mid) - GAP, room = true;
-    if (g) {
-      const y = Math.max(g.oy + HOLO[1] * g.s, top - 8);             // (the assistant keeps that far below the tubes)
-      if (y < top + name.offsetHeight) side = Math.min(side, g.ox + HOLO[0] * g.s - el.offsetLeft - mid - 6);
-      room = y + (HOLO[2] - HOLO[1]) * g.s >= top + id.offsetHeight;
-    }
-    id.style.left = mid.toFixed(1) + 'px'; id.style.visibility = room ? '' : 'hidden'; name.style.fontSize = BIG + 'px'; lv.style.fontSize = '';
-    const w = name.offsetWidth, size = BIG * Math.min(1, Math.min(WIDE, 2 * side) / w); if (size === BIG) return;
-    name.style.fontSize = size.toFixed(2) + 'px'; if (size < 19) lv.style.fontSize = Math.max(10.5, size * 0.78).toFixed(2) + 'px';
+    const g = typeof HOMEBOT !== 'undefined' && HOMEBOT.geo ? HOMEBOT.geo() : null, name = id.firstElementChild, lv = id.lastElementChild, off = el.offsetLeft;
+    const mid = g ? g.ox + g.feet[0] * g.s - off : W / 2, top = id.offsetTop, holo = g ? Math.max(g.oy + HOLO[1] * g.s, top - 4) : 1e4;   // (the assistant keeps that far below the tubes)
+    const arm = y => U.pass && U.pass.side ? U.pass.side(y) - off : -1e4;
+    const room = y => Math.min(WIDE / 2, mid - arm(y + 2) - GAP, y < holo ? 1e4 : g.ox + HOLO[0] * g.s - off - mid - GAP);   // either side of the middle, for letters that end at y
+    name.style.fontSize = BIG + 'px'; const half = name.offsetWidth / 2 / BIG; let f = BIG;
+    while (f > SMALL && half * f > room(top + 0.85 * f)) f -= 0.25;
+    name.style.fontSize = f + 'px'; id.style.left = mid.toFixed(1) + 'px';
+    let l = Math.min(15, Math.max(10.5, f * 0.78)); lv.style.fontSize = l + 'px'; lv.style.setProperty('--ln', '0px');
+    const end = top + id.offsetHeight - 2, side = room(end), words = lv.offsetWidth / 2 - 8, ln = Math.min(24, side - words - 8);          // its lines of light take what is left beside it, and go if that is nothing
+    if (words > side) lv.style.fontSize = Math.max(9, l * side / words).toFixed(2) + 'px';
+    lv.style.setProperty('--ln', ln >= 8 ? ln.toFixed(1) + 'px' : '0px'); lv.classList.toggle('bare', ln < 8);
+    id.style.visibility = !g || holo + (HOLO[2] - HOLO[1]) * g.s >= end ? '' : 'hidden';
   }
   function render() {
     if (!el) return;
@@ -65,9 +67,8 @@ LFUI.add('hub', (() => {
     const pg = U.$('pgHome'); pg.style.setProperty('--lt', lab.tint); pg.style.setProperty('--lg', lab.glow); pg.classList.toggle('tint', lab.n > 1);
     el.innerHTML = `
       <div class="hub-res-sp" aria-hidden="true"></div>
-      <div class="hub-id"><b dir="auto">${U.esc(U.H.name || 'Researcher')}</b><span>Level <i data-lv>${LFProgress.level().level}</i></span></div>
+      ${notice ? '' : `<div class="hub-id"><b dir="auto">${U.esc(U.H.name || 'Researcher')}</b><span><em>Level <i data-lv>${LFProgress.level().level}</i></em></span></div>`}
       <div class="hub-mid">
-        <button class="hub-lab" type="button" data-act="mylab" aria-label="Customize your lab"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="15" height="6" rx="2"/><path d="M18 6h2.5v5.5H11v3"/><rect x="9" y="14.5" width="4" height="7" rx="1.3"/></svg><span>My Lab</span></button>
         ${notice ? `<p id="hubNotice" data-act="notice" role="status">${U.esc(notice)}</p>` : ''}
       </div>
       <div class="hub-bot">
@@ -77,5 +78,5 @@ LFUI.add('hub', (() => {
     if (LFProgress.takeWelcome()) setTimeout(() => LFUI.results.welcome(), 60);
     else U.afterMatch(() => {});
   }
-  return {init, render, bar, refresh() { if (el && !el.hidden) render(); else bar(); }};
+  return {init, render, bar, fit, refresh() { if (el && !el.hidden) render(); else bar(); }};
 })());

@@ -3,9 +3,11 @@
 //      room, light and platforms together), the DJ booth's and speakers' finishes (checked, resolved, sent to the other player),
 //      ownership (starter items, grants, a damaged record can't hand anything out, locked items never reach the lab you fight in),
 //      the draft (undo, redo, reset), saving, and that a lab saved before the top finishes existed still reads
-//   2. in the game: My Lab on Home opens it in 3D (the battle's renderer, no second one); five tabs with a picture for every item;
+//   2. in the game, on a portrait phone: Edit Lab on the Sandbox opens it in 3D (the battle's renderer, no second one) with the Sandbox's
+//      arena in it, its board waiting as you left it; five tabs with a picture for every item;
 //      a setting, a floor, the top's finishes and a light go on and the room is rebuilt with them; the battle view is the battle's own
-//      camera; leaving unsaved asks first; SAVE makes it the lab you fight in; after a restart it is all still there, and a practice
+//      camera; leaving without Done asks first and changes nothing; DONE makes it the lab you fight in and goes straight back to the
+//      Sandbox, its floor drawn anew and its board as it was; after a restart it is all still there, and a practice
 //      battle is built from it (platforms, DJ booth and speakers in its finishes, the lava still breathing in the room's still
 //      picture) with the board and camera as before
 // Chrome headless shell, no windows. Usage: node tests/customize-lab.test.mjs [path/to/index.html]
@@ -158,19 +160,35 @@ page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if 
 await page.addInitScript(() => { if (!localStorage.getItem('labfighters')) localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', sv: 2,
   ob: { v: 7, step: 'done', got: true, won: 5, opened: 6, chest: 0, old: false, mats: {}, copies: {}, lvl: {}, own: { spear: 1, wall: 1 }, bp: { spear: 1, wall: 1 } }, pro: { tutorial: true, tutorialPaid: true, labMax: 1, coins: 5000 } })); });
 const URL_ = pathToFileURL(FILE).href + '?a3';
-const load = async () => { await page.goto(URL_); await page.waitForFunction(() => window.LF && window.LF.G && document.querySelector('.hub-lab')); await page.waitForTimeout(500); };
+const load = async () => { await page.goto(URL_); await page.waitForFunction(() => window.LF && window.LF.G && document.querySelector('#hub .hbattle')); await page.waitForTimeout(500); };
+const sandbox = async () => { await page.tap('.nv[data-go="sandbox"]'); await page.waitForFunction(() => LF.scr === 'arena' && LF.arenaKit().on && !LF.arenaKit().busy, null, { timeout: 60000 }); await page.waitForTimeout(600); };
+const editLab = async () => { await page.tap('#sbEdit'); await page.waitForFunction(() => LFUI.customize.isOpen, null, { timeout: 60000 }); };
+const gone = () => page.waitForFunction(() => !LFUI.customize.isOpen && document.getElementById('myLab').hidden, null, { timeout: 60000 });
+const board = () => page.evaluate(() => ({ scr: LF.scr, sb: !!LF.prog.SB, t: LF.G.t, wall: LF.G.p.walls.map(w => w.id), hp: [LF.G.p.hp, LF.G.b.hp] }));
+// the Sandbox's floor as it is on the screen: the middle of its near half (the board is empty there)
+const floorPx = async () => { const at = await page.evaluate(() => LF.toScreen(200, LF.prog.HOST.lab.H * 0.62)), png = (await page.screenshot({ clip: { x: at.x - 12, y: at.y - 12, width: 24, height: 24 } })).toString('base64');
+  return page.evaluate(async src => { const i = new Image(); i.src = 'data:image/png;base64,' + src; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data, s = [0, 0, 0]; for (let k = 0; k < d.length; k += 4) for (let j = 0; j < 3; j++) s[j] += d[k + j]; return s.map(v => Math.round(v / (d.length / 4))); }, png); };
 const st = () => page.evaluate(() => { const s = LFUI.customize.state(); delete s.cfg; return s; });
 const idle = () => page.waitForFunction(() => !LFUI.customize.state().building, null, { timeout: 30000 });
 try {
   await load();
   const before = await page.evaluate(() => ({ H: LF.prog.HOST.lab.H, W: LF.C.W, cam: LF.cam && [LF.cam.F, LF.cam.eye && LF.cam.eye.z].map(v => +(+v).toFixed(3)), modular: LFArenaKit.enabled(), chosen: LFArenaKit.chosen() }));
-  check('Home has a My Lab button, and the lab is the modular one before anything is saved', !!(await page.$('.hub-lab')) && before.modular && !before.chosen);
-  await page.click('.hub-lab');
-  await page.waitForFunction(() => LFUI.customize.isOpen, null, { timeout: 60000 });
-  await idle(); await page.waitForTimeout(1400);
+  check('Home has no My Lab button; the lab is the modular one before anything is saved', !(await page.evaluate(() => /my lab/i.test(document.getElementById('pgHome').textContent))) && before.modular && !before.chosen);
+  await page.evaluate(() => LFUI.sandbox.set('bot', 'off'));   // (nothing thrown, so the board stays as it is set up)
+  await sandbox();
+  const sb = await page.evaluate(() => { const R = q => document.querySelector(q).getBoundingClientRect(), e = R('#sbEdit'), g = R('#sbOpt'), hp = R('#hpwBot'), T = LF.things3d(), dj = T.find(t => t.m === 'djdesk'), sp = T.filter(t => t.m === 'speaker'), px = (t, dx) => LF.cam.project(t.x + dx * t.s, t.y, 0).x;
+    const hit = document.elementFromPoint(e.left + e.width / 2, e.top + e.height / 2); return { text: document.getElementById('sbEdit').textContent.trim(), w: e.width, h: e.height, left: e.left, right: innerWidth - e.right, row: Math.abs(e.top + e.height / 2 - g.top - g.height / 2), gear: g.left - e.right, over: hp.top - e.bottom, tap: !!hit && !!hit.closest('#sbEdit'), dj: px(dj, -10) - e.right, sp: e.left - Math.max(...sp.map(t => px(t, 6))) }; });
+  check('the Sandbox has an Edit Lab button in its top bar, level with the options: big enough for a thumb, on nothing (not on the DJ, the speakers or the health bar)', sb.text === 'Edit Lab' && sb.w >= 88 && sb.h >= 44 && sb.row < 1 && sb.left > 0 && sb.gear > 0 && sb.over >= 0 && sb.tap && sb.dj > -4 && sb.sp > 0, sb);
+  await page.evaluate(() => { LF.prog.HOST.pt.cast('p', 'wall', 120, LF.prog.HOST.lab.H * 0.8); }); await page.waitForTimeout(1200);
+  const was = await board(), px0 = await floorPx();
+  await editLab(); await idle(); await page.waitForTimeout(1400);
+  const on = await board(), cfg0 = await page.evaluate(() => ({ draft: LFUI.customize.E.cfg, arena: LF.arenaKit().cfg }));
+  await page.waitForTimeout(700); const on2 = await board();
+  check('one tap on it opens the arena the Sandbox is in, its board waiting meanwhile', JSON.stringify(cfg0.draft) === JSON.stringify(cfg0.arena) && on.scr !== 'arena' && on.sb && was.wall.length === 1 && on.wall[0] === was.wall[0] && on2.t === on.t, [was, on, on2.t]);
   const o = await page.evaluate(() => ({ shell: document.getElementById('shell').hidden, cv: !!document.querySelector('#myLab .ml-view canvas#cv3'), tabs: [...document.querySelectorAll('.ml-tab')].map(t => t.textContent.trim()),
     cards: document.querySelectorAll('.ml-card').length, info: LFUI.customize.lab.info(), title: document.querySelector('.ml-title').textContent }));
-  check('it opens over Home (hidden), drawing with the battle\'s own 3D canvas', o.shell && o.cv && o.info.open && o.info.frames > 0, o.info);
+  check('it opens over the menus (hidden), drawing with the battle\'s own 3D canvas', o.shell && o.cv && o.info.open && o.info.frames > 0, o.info);
   check('five tabs (Floor, Walls, Top, Mood, Setting) and the first one\'s items', JSON.stringify(o.tabs) === '["Floor","Walls","Top","Mood","Setting"]' && o.cards >= 5, [o.tabs, o.cards]);
   for (const c of ['walls', 'top', 'mood', 'setting', 'floors']) { await page.click(`.ml-tab[data-cat="${c}"]`); await page.waitForTimeout(150); }
   await page.waitForFunction(() => LFUI.customize.state().thumbs >= LFCosmetics.items().length, null, { timeout: 60000 }).catch(() => {});
@@ -249,24 +267,39 @@ try {
   await page.click('[data-a="close"]'); await page.waitForSelector('.sh [data-v="0"]');
   await page.click('.sh [data-v="0"]'); await page.waitForTimeout(400);
   check('leaving with changes unsaved asks first (Stay keeps you in)', await page.evaluate(() => LFUI.customize.isOpen && LFUI.customize.state().dirty));
-  await page.click('.ml-save'); await page.waitForTimeout(500);
-  const sv = await page.evaluate(() => ({ dirty: LFUI.customize.state().dirty, home: LFArenaKit.home(), on: LFArenaKit.enabled() && LFArenaKit.chosen(), label: document.querySelector('.ml-save').textContent.trim() }));
-  check('SAVE: the lab you fight in from now on', !sv.dirty && sv.home.deck === 'lava-crust' && sv.home.top.dj === 'gold' && sv.on && sv.label === 'SAVED', [sv.home.deck, sv.label]);
-  await page.click('[data-a="close"]');
-  await page.waitForFunction(() => !LFUI.customize.isOpen, null, { timeout: 10000 }); await page.waitForTimeout(600);
-  const back = await page.evaluate(() => ({ shell: document.getElementById('shell').hidden, page: LF.page, cv: !!document.getElementById('cv3') && !document.getElementById('cv3').closest('#myLab') }));
-  check('closing goes back to Home; the 3D canvas goes back to the battle', !back.shell && back.page === 'home' && back.cv, back);
-  await page.waitForFunction(() => LF.arenaKit().built && !LF.arenaKit().busy, null, { timeout: 30000 });
+  const dn = await page.evaluate(() => { const b = document.querySelector('.ml-done'), r = b.getBoundingClientRect(); return { label: b.textContent.trim(), w: r.width, h: r.height, right: innerWidth - r.right, top: r.top }; });
+  check('a clear DONE button, at the top right', dn.label === 'DONE' && dn.w >= 88 && dn.h >= 44 && dn.right > 0 && dn.right < 30 && dn.top >= 0 && dn.top < 60, dn);
+  const back = async () => Object.assign(await board(), await page.evaluate(() => ({ shell: document.getElementById('shell').hidden, page: LF.page, nav: document.querySelector('.nv.on').dataset.go, cv: !!document.getElementById('cv3') && !document.getElementById('cv3').closest('#myLab'), kit: LF.arenaKit().cfg, built: LF.arenaKit().on && !LF.arenaKit().busy, home: LFArenaKit.home(), own: LFArenaKit.enabled() && LFArenaKit.chosen() })));
+  // the X: back without the changes
+  await page.tap('[data-a="close"]'); await page.waitForSelector('.sh [data-v="1"]'); await page.waitForTimeout(400); await page.tap('.sh [data-v="1"]'); await gone();
+  const x = await back(), pxX = await floorPx();
+  check('leaving without Done goes back to the Sandbox with its arena as it was, nothing saved', x.scr === 'arena' && x.sb && x.kit.deck === cfg0.arena.deck && x.kit.floor === 'lab-tile' && x.built && !x.own && near(px0, pxX, 12), [x.kit.deck, x.own, px0, pxX]);
+  // Done with nothing changed: back, and it isn't taken for a lab of your own
+  await editLab(); await idle(); await page.waitForTimeout(500); await page.tap('.ml-done'); await gone();
+  const same = await back();
+  check('Done with nothing changed just goes back', same.scr === 'arena' && same.sb && !same.own && same.built, [same.scr, same.own]);
+  // two taps: Edit Lab, a change, Done
+  await editLab(); await idle();
+  await page.evaluate(() => { for (const i of ['setting:lava', 'floor:concrete-pad', 'railing:bar-rail', 'lights:disco', 'dj:gold', 'speakers:chrome']) LFUI.customize.tapItem(i); }); await idle(); await page.waitForTimeout(400);
+  await page.tap('.ml-done'); await gone();
+  const sv = await back(), px1 = await floorPx();
+  check('DONE: straight back in the Sandbox, the 3D canvas and the bottom bar with it', sv.scr === 'arena' && sv.sb && !sv.shell && sv.nav === 'sandbox' && sv.page === 'sandbox' && sv.cv, [sv.scr, sv.page, sv.nav, sv.cv]);
+  check('...its arena the one you made, built before it shows, and the lab you fight in from now on', sv.built && sv.kit.deck === 'lava-crust' && sv.kit.floor === 'concrete-pad' && sv.home.deck === 'lava-crust' && sv.home.top.dj === 'gold' && sv.own, [sv.kit.deck, sv.kit.floor, sv.home.deck]);
+  check('...you see it: the floor on the screen has gone from the light tile to the dark concrete', px0[0] - px1[0] > 40 && px0[1] - px1[1] > 40, [px0, px1]);
+  await page.waitForTimeout(900); const go = await board();
+  check('...and the board is as you left it, playing on', go.wall[0] === was.wall[0] && go.t > on.t && go.t < on.t + 60, [was.t, on.t, go.t, go.wall]);
+  await page.evaluate(() => { LF.prog.HOST.pt.cast('p', 'wall', 280, LF.prog.HOST.lab.H * 0.7); }); await page.waitForTimeout(500);
+  check('...you can make things in it at once', (await board()).wall.length === 2);
   // a restart
   await load();
   await page.waitForFunction(() => LF.arenaKit().built, null, { timeout: 60000 });
   const after = await page.evaluate(() => ({ H: LF.prog.HOST.lab.H, W: LF.C.W, cam: LF.cam && [LF.cam.F, LF.cam.eye && LF.cam.eye.z].map(v => +(+v).toFixed(3)), kit: LF.arenaKit() }));
   check('after a restart: your lab is built for battle', after.kit.cfg.deck === 'lava-crust' && after.kit.cfg.top.dj === 'gold' && after.kit.cfg.floor === 'concrete-pad' && after.kit.cfg.railing.style === 'bar-rail' && after.kit.cfg.lights === 'disco', after.kit.cfg && after.kit.cfg.deck);
   check('the board and the battle camera are exactly as before', after.H === before.H && after.W === before.W && JSON.stringify(after.cam) === JSON.stringify(before.cam), [before, after.H, after.cam]);
-  await page.click('.hub-lab'); await page.waitForFunction(() => LFUI.customize.isOpen, null, { timeout: 60000 }); await idle();
+  await sandbox(); await editLab(); await idle();
   const re = await page.evaluate(() => ({ deck: LFUI.customize.E.cfg.deck, dirty: LFUI.customize.state().dirty, on: !!document.querySelector('.ml-card.on') }));
-  check('...and Customize Lab opens on it, nothing to save', re.deck === 'lava-crust' && !re.dirty && re.on, re);
-  await page.evaluate(() => LFUI.customize.close(true)); await page.waitForFunction(() => !LFUI.customize.isOpen);
+  check('...and Edit Lab opens on it, nothing changed', re.deck === 'lava-crust' && !re.dirty && re.on, re);
+  await page.tap('.ml-done'); await gone(); await page.evaluate(() => LF.prog.HOST.goHome());
   // a practice battle in your lab
   await page.evaluate(() => LF.prog.practice && LF.prog.practice());
   await page.waitForFunction(() => LF.scr === 'arena', null, { timeout: 20000 }).catch(() => {});

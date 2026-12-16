@@ -40,6 +40,8 @@
 .pf-cele .pf-sk button.lk::before{content:"";position:absolute;inset:0;border-radius:50%;background:#04141b99}
 .pf-cele .pf-sk button.lk .ico{position:relative;width:20px;height:20px;color:#fff;filter:drop-shadow(0 1.5px 0 #04141b)}
 .pf-cele .pf-sk .lkn{position:absolute;right:-6px;bottom:-5px;display:grid;place-items:center;min-width:20px;height:20px;padding:0 3px;border-radius:7px;background:linear-gradient(var(--lg),var(--lt));box-shadow:0 0 0 2px #04141b;color:#fff;font:800 13px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;text-shadow:0 1.5px 0 #04141b}
+.pf-cele .pf-sk button.lk .lkn.ps{right:-9px;padding:0;background:none;box-shadow:none}
+.pf-cele .pf-sk button.lk .lkn.ps .ico{width:30px;height:21px;filter:none}
 .pf-cele .pf-sk button.lk.pv{box-shadow:0 0 0 2px #04141b,0 0 0 5px #ffffff80,0 0 0 7px #04141b,0 5px 0 #04141b}
 .pf-cele .pf-sk button.lk.pv::before{background:#04141b40}
 /* a colour unlocked by a new lab, on the results */

@@ -1,6 +1,6 @@
 // After a ranked match: the victory / defeat scene (js/present.js, LFPresent.result) stages it: the winner's panel on top,
 // zooming in on their victory move to a freeze-frame, the loser's below acting out their defeat (a draw: both applauding).
-// Then what the match gave you counts up, one reward at a time (Research Points, then the credits, flying to your balance),
+// Then what the match gave you counts up, one reward at a time (Research Points, the credits, flying to your balance, then points on the Bad Pass),
 // and anything it unlocked arrives over the Done button, which goes home. Everything was already saved when the match was
 // settled; this only shows it, so a tap skips to the end with every reward shown. Also the lab promotion ("Clearance
 // granted") and the end of training.
@@ -13,6 +13,7 @@ LFUI.add('results', (() => {
     const out = [];
     for (const n of rec.promoted) out.push(`<div class="u">${U.ic('lab')}<span><b>Lab ${n} clearance</b>${U.esc(LFLabs.byN(n).name)} · +${LF_CONFIG.coins.promotion} credits</span></div>`);
     for (const n of rec.promoted) for (const sk of LFProgress.skinsAt(n)) out.push(`<div class="u"><span class="rwic skw" style="--sk:${sk.col}"></span><span><b>New colour: ${U.esc(sk.name)}</b>Pick it on your profile.</span></div>`);
+    if (rec.pass && rec.pass.to > rec.pass.from) out.push(`<div class="u ps"><span class="rwic">${U.ic('pass')}</span><span><b>Bad Pass tier ${rec.pass.to}</b></span></div>`);
     for (const id of rec.reached) { const m = LFMilestones.byId(id), dd = LFMilestones.describe(m.reward); out.push(`<div class="u">${U.rwIcon(m.reward)}<span><b>${U.esc(dd.title)}</b>Tap your robot to claim it.</span></div>`); }
     return out;
   }
@@ -29,9 +30,9 @@ LFUI.add('results', (() => {
   function show(rec, o = {}) {
     if (cur) close(true);
     const H = U.H, res = rec.result, win = res === 'win', loss = res === 'loss', draw = !win && !loss;
-    const d = rec.rp.delta, coins = rec.coins.earned + rec.coins.promo, unl = unlocks(rec);
+    const d = rec.rp.delta, coins = rec.coins.earned + rec.coins.promo, unl = unlocks(rec), pp = rec.pass ? rec.pass.gained : 0, rU = pp ? 0.45 : 0;   // rU: the Bad Pass's points come in before the unlocks
     const {mine, theirs} = players(rec, o);
-    const gain = `<span class="gain"><span class="g rp${d < 0 ? ' down' : ''}" aria-label="Research Points">${U.ic('rp')}<span data-n="rp">0</span></span><span class="g co" aria-label="Credits">${U.ic('coin')}<span data-n="co">0</span></span></span>`;
+    const gain = `<span class="gain"><span class="g rp${d < 0 ? ' down' : ''}" aria-label="Research Points">${U.ic('rp')}<span data-n="rp">0</span></span><span class="g co" aria-label="Credits">${U.ic('coin')}<span data-n="co">0</span></span>${pp ? `<span class="g pa" aria-label="Bad Pass points">${U.ic('pass')}<span>+${pp}</span></span>` : ''}</span>`;
     const [T, B] = loss ? [theirs, mine] : win ? [mine, theirs] : [theirs, mine];   // the winner on top; a draw keeps the versus order
     T.body = body(T, T === mine ? gain : ''); B.body = body(B, B === mine ? gain : '');
     const sc = LFPresent.result({result: res, top: T, bot: B,
@@ -71,15 +72,16 @@ LFUI.add('results', (() => {
       const r = g.getBoundingClientRect();
       C.counters.push(U.flyCoins({x: r.left + r.width / 2, y: r.top + r.height / 2}, chip, coins, {n: Math.min(12, Math.max(4, Math.round(coins / 10))), base: rec.coins.after - coins, done: () => { U.hold(0); }}));
     });
+    if (pp) sc.at(rA + 1.55, q => { pop('.g.pa', 2, q); });
     const unlEl = el.querySelector('.unl');
-    unl.forEach((h, i) => sc.at(rA + 1.6 + i * 0.35, q => {
+    unl.forEach((h, i) => sc.at(rA + 1.6 + rU + i * 0.35, q => {
       unlEl.insertAdjacentHTML('beforeend', h);
       if (q) return;
       H.sfx('claim'); const r = unlEl.lastElementChild.getBoundingClientRect(); U.burst(r.left + 30, r.top + r.height / 2, {n: 22});
       sc.redraw();
     }));
     if (win) sc.at(fz, q => { if (!q) U.confetti(); });   // confetti as the freeze-frame lets go
-    sc.at(rA + 1.7 + unl.length * 0.35, () => { C.done = true; });
+    sc.at(rA + 1.7 + rU + unl.length * 0.35, () => { C.done = true; });
     sc.start({noRobots: !!rec.abandoned});
     boxes(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (cur === C) boxes(); });   // (again in the game's own letters, if they came late)
     el.addEventListener('pointerdown', e => { if (!e.target.closest('button')) skip(); });

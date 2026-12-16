@@ -101,6 +101,9 @@ window.LFProgress = (() => {
     save();
     return {item: it, coins: it.coins, bucks: it.bucks};
   }
+  // the Bad Pass (js/core/pass.js): a tier's reward, lane 'f' (free) or 'b' (Bad), and its Bad lane for U-Bucks
+  function claimPass(lane, n) { const out = LFPass.claim(pro(), inv(), lane, n, labMaxN()); if (out) save(); return out; }
+  function buyPass() { const ok = pro().tutorial && LFPass.buy(pro()); if (ok) save(); return ok; }
   function popPromo() { const n = pro().promo.shift(); if (n) save(); return n || null; }
   function takeNotice() { const n = pro().notice; if (n) { pro().notice = null; save(); } return n; }
   function takeWelcome() { const w = pro().welcome; if (w) { pro().welcome = false; save(); } return w; }
@@ -115,14 +118,16 @@ window.LFProgress = (() => {
     addCoins(n) { pro().coins = Math.max(0, pro().coins + n); save(); },
     addBucks(n) { pro().bucks = Math.max(0, pro().bucks + n); save(); },
     addXp(n) { const r = gainXp(Math.max(0, n)); if (n < 0) pro().xp = Math.max(0, pro().xp + n); save(); return r; },
+    addPass(n) { const r = pro().pass; r.xp = Math.max(0, r.xp + n); pro().pass = LFPass.clean(r); save(); },
+    resetPass() { pro().pass = LFPass.fresh(); save(); },
     resetTutorialFlag() { pro().tutorial = false; save(); }
   };
   // ---------- profile ----------
   function setIcon(id) { if (CF().icons.some(i => i.id === id)) { pro().icon = id; save(); } }
   function setCele(id) { if ((CF().celebrations || []).some(c => c.id === id)) { pro().cele = id; save(); } }
-  // your robot's colours (LF_CONFIG.skins): everyone's, those whose lab you've reached, and any handed out (pro.skins)
+  // your robot's colours (LF_CONFIG.skins): everyone's, those whose lab you've reached, and any won (pro.skins: the Bad Pass)
   const skin = id => (CF().skins || []).find(s => s.id === id) || null;
-  function hasSkin(id) { const s = skin(id), p = pro(); return !!s && (!s.lab || p.labMax >= s.lab || p.skins.includes(id)); }
+  function hasSkin(id) { const s = skin(id), p = pro(); return !!s && (!s.lab && !s.pass || s.lab && p.labMax >= s.lab || p.skins.includes(id)); }
   function setLook(k, v) {             // (js/present.js and js/cine.js check the ids)
     if (k === 'wins' && Array.isArray(v)) { pro().look = Object.assign({}, pro().look, {wins: v.filter(x => typeof x === 'string').slice(0, 12)}); save(); return; }
     if (['card', 'entrance', 'title'].includes(k) && typeof v === 'string') { pro().look = Object.assign({}, pro().look, {[k]: v.slice(0, 24)}); save(); }
@@ -134,10 +139,11 @@ window.LFProgress = (() => {
   const song = id => (CF().songs || []).find(g => g.id === id) || null;
   const songs = () => (CF().songs || []).filter(g => g.starter || pro().songs.includes(g.id)).map(g => g.id);
   function unlockSong(id) { const g = song(id); if (!g || g.starter || pro().songs.includes(id)) return false; pro().songs.push(id); save(); return true; }   // a song won (a case, a reward)
+  function setSong(id) { if (id && !songs().includes(id)) return false; pro().song = id || ''; save(); return true; }   // the one of yours that plays ('': any of them)
   return {
     init, save, on: f => { subs.add(f); return () => subs.delete(f); }, emit,
     get pro() { return pro(); }, get host() { return H; },
     tutorialDone, finishTutorial, findRequest, startMatch, endMatch, upgradeCoins, coins, bucks, spend, level, maxHp, upgradeXp, gainXp,
-    labN, labMaxN, claim, openCase, grantCase, buy, grantPack, exchange, popPromo, takeNotice, takeWelcome, setIcon, setCele, setLook, hasSkin, setSkin, unlockSkin, skinsAt, songs, unlockSong, inv, dev
+    labN, labMaxN, claim, openCase, grantCase, buy, grantPack, exchange, claimPass, buyPass, popPromo, takeNotice, takeWelcome, setIcon, setCele, setLook, hasSkin, setSkin, unlockSkin, skinsAt, songs, setSong, unlockSong, inv, dev
   };
 })();

@@ -212,7 +212,7 @@ window.LFUI = (() => {
   U.uncover = el => { covers.delete(el); if (!covers.size) document.body.classList.remove('scov'); };
   const mods = [];
   U.add = (name, m) => { U[name] = m; mods.push(m); };
-  U.page = n => { const m = {sandbox: U.sandbox, rewards: U.road, shop: U.shop, social: U.social}[n]; if (m) m.render(); };
+  U.page = n => { const m = {sandbox: U.sandbox, rewards: U.road, pass: U.badpass, shop: U.shop, social: U.social}[n]; if (m) m.render(); };
   U.init = H => { U.H = H; for (const m of mods) if (m.init) m.init(H); LFProgress.on(() => U.chips()); };
   U.refresh = () => { U.chips(); for (const m of mods) if (m.refresh) try { m.refresh(); } catch (err) { console.error(err); } };
   return U;

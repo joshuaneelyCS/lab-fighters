@@ -107,6 +107,22 @@ window.LF_CONFIG = (() => {
   // road reward, and the shop's cheapest offer); from `bag` up, a pile of credits until the bigger amounts get art of their own
   const creditArt = {bag: 500};
 
+  // ---------- the Bad Pass (the battle pass): js/core/pass.js, its screen js/ui/badpass.js ----------
+  // points: what a ranked match earns towards it; need: points for a tier (you start on tier 1). price: U-Bucks to unlock the
+  // Bad lane. tiers: [the free reward, the Bad one] from tier 1. Rewards: {coins}, {bucks}, {bundle}, {case: tier} as on the
+  // road, and {skin: id}, a robot colour. id: change it for a new pass, and everyone starts again at tier 1.
+  const pass = {
+    id: 1, price: 300, need: 100, points: {win: 50, draw: 30, loss: 20},
+    tiers: [
+      [{coins: 30}, {skin: 'rubber'}], [{bundle: 'elements'}, {coins: 75}], [{coins: 30}, {case: 'small'}], [{case: 'small'}, {bundle: 'big'}], [{coins: 50}, {bucks: 20}],
+      [{bundle: 'elements'}, {coins: 100}], [{coins: 40}, {case: 'large'}], [{bucks: 5}, {bundle: 'big'}], [{bundle: 'elements'}, {coins: 100}], [{case: 'large'}, {skin: 'splat'}],
+      [{coins: 40}, {case: 'small'}], [{bundle: 'elements'}, {coins: 100}], [{coins: 40}, {bundle: 'big'}], [{case: 'small'}, {bucks: 25}], [{bucks: 5}, {case: 'large'}],
+      [{coins: 50}, {coins: 125}], [{bundle: 'elements'}, {bundle: 'big'}], [{coins: 50}, {case: 'small'}], [{case: 'small'}, {coins: 125}], [{case: 'large'}, {case: 'advanced'}],
+      [{coins: 50}, {bucks: 25}], [{bundle: 'big'}, {case: 'large'}], [{coins: 60}, {coins: 150}], [{case: 'small'}, {bundle: 'big'}], [{bucks: 10}, {case: 'large'}],
+      [{coins: 60}, {coins: 150}], [{bundle: 'big'}, {case: 'large'}], [{coins: 75}, {bucks: 30}], [{case: 'large'}, {case: 'advanced'}], [{case: 'advanced'}, {skin: 'chrome'}]
+    ]
+  };
+
   // ---------- matchmaking ----------
   const matchmaking = {
     wait: [1, 3],             // seconds of "Finding Opponent..." before one turns up
@@ -193,7 +209,7 @@ window.LF_CONFIG = (() => {
 
   return {
     save: {key: 'labfighters', version: 2, history: 20, settled: 60},
-    labs, rating, coins, upgradeCoins, upgradeCoinsInTraining, player, cases, bundles, milestones, shop, packs, exchange, creditArt, matchmaking, online,
+    labs, rating, coins, upgradeCoins, upgradeCoinsInTraining, player, cases, bundles, milestones, shop, packs, exchange, creditArt, pass, matchmaking, online,
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityOdds, training},
     names, icons,
     // what your robot does when you win (clips in js/moves.js; its shot: VICTORIES in js/present.js; its icon: js/ui/profile.js); pro.cele is yours, a bot picks one at random
@@ -208,7 +224,7 @@ window.LF_CONFIG = (() => {
     // on: whether they play at all; onLoss: whether you see the winner's when you lose (theirs, as their phone picked it)
     cine: {on: true, onLoss: true},
     // your robot's colour (js/avatar.js paints its suit; pro.skin is yours). Without lab: everyone has it. lab: n unlocks it
-    // when you first reach that lab; any skin can also be handed out another way later (a case, the shop) into pro.skins.
+    // when you first reach that lab; pass: won on the Bad Pass. Any skin can also be handed out another way (a case, the shop) into pro.skins.
     // finish: plastic (the default), metal (the chrome's reflections, coloured), glow (lit from inside at its edges),
     // shimmer (its colour turns as it moves). The first is the robot as it was made: white.
     skins: [
@@ -221,7 +237,10 @@ window.LF_CONFIG = (() => {
       {id: 'toxic', name: 'Toxic', col: '#7dff2e', finish: 'glow', lab: 2},
       {id: 'frost', name: 'Frost', col: '#6cbcff', finish: 'metal', lab: 3},
       {id: 'gold', name: 'Gold', col: '#ffbf3a', finish: 'metal', lab: 4},
-      {id: 'quantum', name: 'Quantum', col: '#9b5cff', finish: 'shimmer', lab: 5}
+      {id: 'quantum', name: 'Quantum', col: '#9b5cff', finish: 'shimmer', lab: 5},
+      {id: 'rubber', name: 'Rubber', col: '#ff5f22', pass: true},
+      {id: 'splat', name: 'Splat', col: '#ff2a96', finish: 'glow', pass: true},
+      {id: 'chrome', name: 'Chrome', col: '#dfe9f2', finish: 'metal', pass: true}
     ],
     // the match music: in every match one player is picked at random to be "on Aux", and a song from their records plays
     // through it (js/songs/<id>.js holds each, made by tools/song_embed.py). starter: everyone has it; any other is won

@@ -216,7 +216,7 @@ LFUI.add('assistant', (() => {
   }
 
   // ---------- Home ----------
-  const ready = () => { const h = U.$('hub'); return !!h && !h.hidden && LFProgress.tutorialDone() && !document.getElementById('mm') && !U.$('shell').hidden && U.$('pgHome').classList.contains('on'); };
+  const ready = () => { const h = U.$('hub'); return !!h && !h.hidden && LFProgress.tutorialDone() && !document.getElementById('mm') && !(U.station && U.station.busy) && !U.$('shell').hidden && U.$('pgHome').classList.contains('on'); };
   function load() {
     const get = n => new Promise((ok, no) => { const i = new Image(); i.onload = () => (i.decode ? i.decode().then(() => ok(i), () => ok(i)) : ok(i)); i.onerror = no; i.src = `media/assistant/${n}.webp?v=1`; });
     return loading || (loading = Promise.all([get('robot'), get('flame'), get('holo'), get('light')]).then(([robot, flame]) => {
@@ -225,7 +225,7 @@ LFUI.add('assistant', (() => {
   }
   function sync() {                                               // Home is yours: it's here. A search is on, or a match: it isn't
     if (!el) return;
-    if (document.getElementById('mm')) return leave();
+    if (document.getElementById('mm') || U.station && U.station.busy) return leave();   // (or your robot is being customized)
     if (U.$('shell').hidden || !LFProgress.tutorialDone() || U.$('hub').hidden) { if (here) { stop(); gone = true; here = false; busyFly = false; el.hidden = true; } return; }
     if (ready()) {
       if (gone && here) { stop(); here = false; }

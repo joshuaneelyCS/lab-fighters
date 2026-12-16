@@ -80,7 +80,7 @@ The lab is a room built in 3D from parts, for everyone. The painted lab shows on
   - The rules and the catalogue are in `js/arena-kit.js`. Every config is checked there before it is built: nothing on the playfield, nothing tall behind your end, nothing hiding the board, lighting kept bright enough.
   - `tools/arena3d/room.mjs` builds the room into the battle's 3D scene (`tools/arena3d/arena3d.mjs`, built into `js/arena3d.js` by `node tools/arena3d/build.mjs`).
   - The playfield's floor is drawn once into the floor's picture, so nothing is uploaded to the GPU each frame.
-  - It replaces the lab (practice, Sandbox, training). In a live duel (ranked against a real player, the Social tab, an invite link) both phones are in the **host's** home arena if the host has made one (saved My Lab); otherwise in the painted club. Ranked matches against a bot stay in the club.
+  - It replaces the lab (practice, Sandbox, training). In a live duel (ranked against a real player, the Social tab, an invite link) both phones are in the **host's** home arena if the host has made one (changed it with Edit Lab); otherwise in the painted club. Ranked matches against a bot stay in the club.
   - The camera, the board and the rules are unchanged, and a battle plays out identically in either room.
 - **Props are imported models.** Run `node tools/arena-kit/import.mjs <model.glb> --id <id> --fit height:<cm>`, then `node tools/arena-kit/pack.mjs`.
   - They live in `arena-assets/` and are packed into `js/arena-assets.js`, which loads with the 3D arena.
@@ -93,7 +93,7 @@ The lab is a room built in 3D from parts, for everyone. The painted lab shows on
 
 ### Customize Lab (players)
 
-**My Lab** on Home opens the player's own lab in 3D. It changes only what a match shows. It is built on the modular arena, not on the editor: the same catalogue, rules and renderer, and the same 3D canvas as battles (the battle stops drawing while it is open).
+**Edit Lab** in the Sandbox's top bar opens the arena you are in, the player's own lab, in 3D. **Done** keeps the changes and goes straight back to the Sandbox, its board as you left it, to try them. It is the only way in. It changes only what a match shows. It is built on the modular arena, not on the editor: the same catalogue, rules and renderer, and the same 3D canvas as battles (the battle stops drawing while it is open).
 
 - **Screen:** `js/ui/customize.js` and `css/customize.css`.
   - Drag to orbit, two fingers to pan and pinch. The eye button shows the lab through the battle's own camera.
@@ -104,7 +104,7 @@ The lab is a room built in 3D from parts, for everyone. The painted lab shows on
     - **Mood:** the light over the whole lab.
     - **Setting:** where the arena is: Underground Lab, Night Shift, Toxic Lab, Rooftop, Crystal Cave, Mansion, Lava Lake.
   - A tap puts an item on. A setting puts on the room round the arena (its ground and walls), its light and its platforms together.
-  - Undo and redo. Nothing changes until SAVE, and leaving with changes asks first.
+  - Undo and redo. Nothing is kept until DONE. The X goes back to the Sandbox without the changes, and asks first if there are any.
   - Props, decals and signs aren't on this screen (a match hardly shows them). The theme's stay as they are.
 - **The 3D view:** `tools/arena3d/showroom.mjs` (`LFArena3D.lab`) has the orbit camera and the floor and wall pictures.
 - **What it builds:** settings and the booth finishes are data in `js/arena-kit.js`:
@@ -121,13 +121,17 @@ The lab is a room built in 3D from parts, for everyone. The painted lab shows on
 - **The lab:** `js/core/mylab.js` (`LFMyLab`) holds the draft (undo and redo) and saves it.
   - Locked items never reach the lab you fight in.
   - The saved lab is the arena kit's home arena, so battles and duels use it. In a live duel the other player is sent the top's finishes only when they differ from the theme's.
-  - Saving also makes it the room your duels are fought in (`LF_CONFIG.lab.inBattle`, `LFArenaKit.chosen`), and DEV can still turn it off.
+  - Done (with something changed) also makes it the room your duels are fought in (`LF_CONFIG.lab.inBattle`, `LFArenaKit.chosen`), and DEV can still turn it off.
   - `LFMyLab.snapshot()` and `restore()` carry the lab and what you own in one versioned document, for an account to keep later.
 - **Tests:** `node tests/customize-lab.test.mjs`.
 
 ## Your name and level on Home
 
-Over the robot on Home, on the ceiling's ring of light, stand your name and your level. The level is the account level (XP from card upgrades, `js/core/level.js`), the same number as the badge in the bar; Research Points don't change it. `js/ui/hub.js` draws it (`.hub-id`) and `fit()` places it: centred on the platform wherever the painting puts that, the name as big as fits beside My Lab, so a long one is smaller and never cut. It is part of `#hub`, so it leaves with the rest of Home for FIGHT. In a browser window too squat for it (Safari on an iPhone SE) it makes way for the Lab Assistant; the app is never that short. Test: `node tests/home-name.test.mjs`. A new home painting, or moving the Lab Assistant, means checking `HOLO` there.
+Over the robot on Home, right under the tubes, stand your name and your level. The level is the account level (XP from card upgrades, `js/core/level.js`), the same number as the badge in the bar; Research Points don't change it.
+
+- **Place and size**: `fit()` in `js/ui/hub.js` centres both lines on the platform, wherever the painting puts that, and makes the name as big as fits between the Bad Pass's arm and the Lab Assistant's hologram. A long name is smaller, never cut or moved over. The arm's outline, swaying, is `SIDE` in `js/ui/pass.js`; the hologram's place is `HOLO` in `hub.js`. A change to the arm's `PATH`, or to where the assistant stands, means measuring those again.
+- **Who has the space first**: it is part of `#hub`, so it leaves with the rest of Home for FIGHT and Customize. A notice on Home takes its place. In a browser window too squat for it (Safari on an iPhone SE) it makes way for the Lab Assistant; the app is never that short.
+- **Test**: `node tests/home-name.test.mjs [folder for pictures]` (14 screens, names up to the longest).
 
 ## The Lab Assistant
 
@@ -141,13 +145,35 @@ The owner's Meshy robot hovers beside the player's robot on Home and throws a ho
 
 ## The Bad Pass
 
-The game's battle pass is called the Bad Pass. On Home a long rubber arm comes down out of the top left corner, dips under My Lab, humps up and drops into its hand, which holds the gold pass up beside the Lab Assistant. It is a button. **There is no pass behind it yet:** a tap thrusts it at you and the words cut into the gold turn to COMING SOON. `open()` in `js/ui/pass.js` is where its screen goes. It appears once training is done.
+The game's battle pass is called the Bad Pass. On Home a long rubber arm comes down out of the top left corner, dips, humps up and drops into its hand, which holds the gold pass up beside the Lab Assistant. It is a button: a tap thrusts it at you and opens the pass's own screen, where the same hand comes down from the top. A number on its corner counts the rewards waiting. It appears once training is done.
+
+- **The pass**: 30 tiers, each with a free reward and a Bad one. Ranked matches earn points (win 50, draw 30, loss 20; none for a match you leave), and 100 points are a tier. You start on tier 1. The Bad lane is unlocked with U-Bucks, and then counts for the tiers you already passed too. Rewards are credits, U-Bucks, elements, specimen cases, and three robot colours found nowhere else (Rubber, Splat, Chrome).
+- **The numbers** are all in `LF_CONFIG.pass` (`js/config.js`): the price, the points, what each tier gives. They are first guesses. Change its `id` for a new pass, and everyone starts again at tier 1; nothing ends by itself.
+- **Rules**: `js/core/pass.js` (the record is `pro.pass`), through `LFProgress.claimPass` and `buyPass`, which save before anything is shown. `LFRanked.settle` hands out the points, once per match, and the results screen shows them.
+- **Screen**: `js/ui/badpass.js`, `css/badpass.css`. The robots on it are pictures made by `node tools/bad_pass/skins.mjs`: run it again after changing a colour with `pass: true` in `LF_CONFIG.skins`.
+- **Developer tools**: +50 points, +5 tiers and Reset pass are on the DEV sheet.
+
+The hand:
 
 - **Idle**: it sways, drums its fingers and turns the pass to the light. The arm is bent afresh each frame along a chain of springs, so whatever the hand does runs back along it. Its path is `PATH` in `tools/bad_pass/bake.py`; where the pass sits and how big it is are `AT` and `SIZE` in `js/ui/pass.js`.
 - **FIGHT**: it is snapped back off the screen before the tube comes down, and stretches in again when Home is free. It stays away while Home shows a notice. It watches for both by itself, so nothing else has to call it.
 - **Code**: `js/ui/pass.js`, `css/pass.css`. It is live WebGL on its own small canvas. `js/pass-model.js` (the hand, the pass's face and the light) is made by the tools below and fetched the first time Home is the player's.
-- **Art**: the owner's Meshy model, `source_assets/bad_pass/golden-grip-badge.blend`. `sh tools/bad_pass/make.sh source_assets/bad_pass` makes `js/pass-model.js` from it, headless. It straightens the pass, rebuilds its base in line with its crown, joins the loop to a real arm and cuts the words into the gold (`engrave.py`, where they are set). The words are a picture of plain heavy lettering, not Drip.
-- **Test**: `node tests/bad-pass.test.mjs`.
+- **Art**: the owner's Meshy model, `source_assets/bad_pass/golden-grip-badge.blend`. `sh tools/bad_pass/make.sh source_assets/bad_pass` makes `js/pass-model.js` from it, headless. It straightens the pass, rebuilds its base in line with its crown, tucks the side of the hand in behind it (`OLD` and `NEW` in `bake.py`; the model's was a ring that ran into the little finger), gives it a real arm and cuts the words into the gold (`engrave.py`; they are set in `pack.py`: BAD PASS, and UNLOCKED for a moment when it's bought). The words are a picture of plain heavy lettering, not Drip.
+- **Tests**: `node tests/bad-pass.test.mjs` (the hand on Home), `node tests/bad-pass-screen.test.mjs` (the rules and the screen).
+
+## Customize: the robot arms on Home
+
+A robot arm holding a spray can reaches in from the right of Home. It is a button. Tapped, it pulls back out, the floor opens behind the platform, two pods come up and two robot arms unfold out of them, behind the player. Then the panel slides up: **Colour, Dance, Music, Card, Entrance, Victory**. These are the choices the profile used to hold, plus the song you bring to your matches. Picks are kept the moment they are tapped, and the hands act each one out. Done runs it all backwards.
+
+- **A colour**: the right hand holds a silver can, which takes the colour you picked. It sprays the robot from head to foot as it turns, the cloud covers it, and when it settles the new paint is there. Half old, half new is one robot drawn twice, cut along an uneven, wet edge (`front` in `js/ui/station-gl.js`). Picking another colour halfway through starts again with that one.
+- **The others**: the left hand snaps along to a dance, both arms move to a song (which plays, from its drop), they raise the Title Card behind the robot, and cheer a victory. A locked colour gets a wagging finger. What each does is in `ACTS` in `js/ui/station.js`; when things happen on the way in is `T`, and the spray's timing is `DUR`.
+- **Your song**: `LFProgress.setSong(id)`, kept as `song` in the profile; empty is Shuffle, any of yours. `myPick()` in `index.html` brings it to a match.
+- **Who steps aside**: the Lab Assistant and the Bad Pass's hand leave while it is open (`LFUI.station.busy`). FIGHT, a search, a match or another tab sends the arm away, and the graphics memory goes to the match.
+- **The profile** has one Customize button that opens it. A phone that can't draw it (no WebGL2) has no arm, and its profile keeps the old lists.
+- **Code**: `js/ui/station.js` (what happens), `js/ui/station-rig.js` (the arms' joints, hands and inverse kinematics), `js/ui/station-gl.js` (the drawing, WebGL2), `css/station.css`. The models load by themselves in idle moments on Home. Shadows are compared in the shader on purpose: some Apple graphics have no comparing sampler and draw everything in shadow.
+- **Art**: the owner's three Meshy models, in `source_assets/customize_station/`. `tools/blender/customize_station.py` (headless) takes them apart along their own seams, rigs and bakes them; `tools/station_embed.py` packs them into `js/station-arm.js` and `js/station-model.js`.
+- **Sounds** are stand-ins made in code, all named `st…`; the list is in SOUNDS_TO_MAKE.md, section 8.
+- **Test**: `node tests/customize-station.test.mjs [folder for pictures]`.
 
 ## The robots and how they move
 

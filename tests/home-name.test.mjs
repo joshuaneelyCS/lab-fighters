@@ -33,7 +33,7 @@ async function open(width, height, inset = 0, opts = {}) {            // inset: 
   await page.evaluate(() => { LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); LF.goHome(); document.querySelectorAll('.ov').forEach(e => e.remove()); });
   await page.waitForFunction(() => { const s = LFUI.pass.state(); return s.ready && s.shown && !s.away && Math.abs(s.slide) < 0.03; }, null, { timeout: 15000 });
   await page.waitForFunction(() => document.querySelector('#labAst.open') && !document.getElementById('labAst').hidden, null, { timeout: 15000 });
-  await sleep(900);                                                   // (the hologram has opened to its full size)
+  await page.evaluate(() => LFUI.station.ready(false)); await sleep(1500);   // (the spray-can arm is in, and the hologram has opened to its full size)
   return { context, page, errors };
 }
 const rename = (page, n) => page.evaluate(n => { LFUI.H.setName(n); LFUI.refresh(); }, n);
@@ -41,18 +41,17 @@ const rename = (page, n) => page.evaluate(n => { LFUI.H.setName(n); LFUI.refresh
 const look = page => page.evaluate(() => {
   const R = e => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; };
   const id = document.querySelector('.hub-id'), [b, s] = id.children, g = HOMEBOT.geo(), name = R(b), lv = R(s), fs = parseFloat(getComputedStyle(b).fontSize);
-  name.t = (name.t + name.b) / 2 - fs * 0.45; name.b = name.t + fs * 0.95;     // (the letters and their drips, not the line's fixed height)
-  const mid = document.getElementById('pgHome').getBoundingClientRect().left + g.ox + g.feet[0] * g.s, over = [];
+    const mid = document.getElementById('pgHome').getBoundingClientRect().left + g.ox + g.feet[0] * g.s, over = [];
   document.getElementById('botGift').hidden = false;
-  for (const q of ['#resbar .hub-res', '.hub-lab', '.la-plane', '.la-tap', '#passHand button', '#botTap', '#botGift']) for (const [n, a] of [['name', name], ['level', lv]]) {
+  for (const q of ['#resbar .hub-res', '#stArm', '.la-plane', '.la-tap', '#passHand button', '#botTap', '#botGift']) for (const [n, a] of [['name', name], ['level', lv]]) {
     const o = R(document.querySelector(q)), x = Math.min(a.r, o.r) - Math.max(a.l, o.l), y = Math.min(a.b, o.b) - Math.max(a.t, o.t); if (x > 0 && y > 0) over.push([n, q, +Math.min(x, y).toFixed(1)]);
   }
-  return { shown: getComputedStyle(id).visibility === 'visible', text: b.textContent, level: s.textContent, size: fs, lvSize: parseFloat(getComputedStyle(s).fontSize), offName: (name.l + name.r) / 2 - mid, offLevel: (lv.l + lv.r) / 2 - mid, left: name.l, right: name.r, wide: innerWidth, cut: b.scrollWidth > b.clientWidth + 1, over };
+  return { shown: getComputedStyle(id).visibility === 'visible', text: b.textContent, level: s.textContent, size: fs, lvSize: parseFloat(getComputedStyle(s).fontSize), offName: (name.l + name.r) / 2 - mid, offLevel: (lv.l + lv.r) / 2 - mid, left: name.l, right: name.r, wide: innerWidth, cut: b.scrollWidth > b.clientWidth + 1, space: (() => { const t = s.querySelector('em').firstChild, r = document.createRange(); r.setStart(t, 5); r.setEnd(t, 6); return r.getBoundingClientRect().width; })(), over };
 });
 // the Bad Pass's arm sways: how many of its pixels ever come behind the two lines in a minute of it
 const arm = page => page.evaluate(() => {
   const P = LFUI.pass, c = document.querySelector('#passHand canvas'), k = c.width / c.clientWidth, o = document.createElement('canvas'), x = o.getContext('2d', { willReadFrequently: true }), at = c.getBoundingClientRect(); o.width = c.width; o.height = c.height; let n = 0;
-  const boxes = [...document.querySelector('.hub-id').children].map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top + (e.tagName === 'B' ? 4 : 0), r.width, r.height - (e.tagName === 'B' ? 4 : 0)]; })
+  const boxes = [...document.querySelector('.hub-id').children].map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height * 0.87]; })                   // (its letters and their drips: the line is a little taller)
     .map(([l, t, w, h]) => [(l - at.left) * k, (t - at.top) * k, w * k, h * k].map(Math.round)).filter(b => b[1] + b[3] > 0);
   P.pause(); for (let i = 0; i < 3000; i++) { P.step(1 / 50); if (i % 15) continue; x.clearRect(0, 0, o.width, o.height); x.drawImage(c, 0, 0); for (const b of boxes) { const d = x.getImageData(...b).data; for (let j = 3; j < d.length; j += 4) if (d[j] > 40) n++; } } P.resume();
   return n;
@@ -83,8 +82,8 @@ const arm = page => page.evaluate(() => {
 {
   const { context, page, errors } = await open(393, 852, 59);
   await page.evaluate(() => { LFProgress.pro.notice = 'Your last ranked match against Nova was left unfinished, so it counted as a defeat.'; LFUI.hub.render(); }); await sleep(100);
-  const nt = await page.evaluate(() => [document.querySelector('.hub-id').getBoundingClientRect().bottom, document.getElementById('hubNotice').getBoundingClientRect().top]);
-  check('a notice on Home sits below it', nt[0] <= nt[1], nt); await page.evaluate(() => document.getElementById('hubNotice').click());
+  check('a notice on Home has the space first', await page.evaluate(() => !!document.getElementById('hubNotice') && !document.querySelector('.hub-id')));
+  await page.evaluate(() => document.getElementById('hubNotice').click()); await sleep(1200); const rd = await look(page); check('read and tapped away: it is back', rd.shown && rd.text === 'Researcher' && !rd.over.length, rd);
   await page.evaluate(() => LFUI.tube.prepare()); await sleep(400);
   await page.evaluate(() => { LFMatchmaking.find = () => ({ promise: new Promise(() => {}), cancel() {} }); document.querySelector('.hbattle').click(); }); await sleep(1200);
   const gone = await page.evaluate(() => { let o = 1; for (let e = document.querySelector('.hub-id'); e; e = e.parentElement) o *= +getComputedStyle(e).opacity; return o; });
@@ -102,7 +101,7 @@ for (const [w, h, inset] of [[320, 568, 0], [360, 640, 0], [360, 780, 32], [375,
   const { context, page, errors } = await open(w, h, inset), at = `${w}x${h}${inset ? ' (' + inset + ' px notch)' : ''}`, bad = [], sizes = []; let sway = 0;
   for (const n of NAMES) {
     await rename(page, n); const s = await look(page); sizes.push(+s.size.toFixed(1));
-    if (s.text !== n || !s.shown || s.cut || s.over.length || Math.abs(s.offName) > 1 || Math.abs(s.offLevel) > 1 || s.left < 0 || s.right > s.wide) bad.push(s);
+    if (s.text !== n || !s.shown || s.space < 2 || s.cut || s.over.length || Math.abs(s.offName) > 1 || Math.abs(s.offLevel) > 1 || s.left < 0 || s.right > s.wide) bad.push(s);
     if (s.size > 13 && s.lvSize >= s.size) bad.push({ n, level: s.lvSize, name: s.size });
     if (n === 'Kai' || n === 'MaximumMolecules') { sway += await arm(page); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `home-${w}x${h}-${inset}-${n}.png`) }); }
   }
