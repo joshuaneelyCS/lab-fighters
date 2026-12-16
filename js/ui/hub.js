@@ -1,10 +1,10 @@
 // The Battle page once training is done, laid out like a game's home: three resource tubes along the top (your level
 // and XP, your credits, your U-Bucks with a + into the Shop; credits open it too), your robot in the middle, and a FIGHT button
 // on the floor between its feet and the bar. (Your lab is changed from the Sandbox: its Edit Lab button, js/ui/customize.js.)
-// Beside your robot's face, under the Bad Pass: your rank in its neon frame (.hub-rank, js/ui/rank.js). Nothing else for now: the rest of
-// the space is kept clear for new ideas.
+// Your name, level and progress hang over your robot on a projected plate of glass (js/ui/plate.js).
+// Beside its face, under the Bad Pass: your rank in its neon frame (.hub-rank, js/ui/rank.js).
 // The tubes are a bar of their own (#resbar) that stays pinned at the top over Home, the Lab and the Shop; the level tube opens
-// your profile. Your rewards open from your robot (#botTap, which shows a gift over its head when some are waiting). Practice and
+// your profile (on Home the name plate does, and the level tube is away). Your rewards open from your robot (#botTap, which shows a gift over its head when some are waiting). Practice and
 // Duel a friend are on the Social tab (js/ui/social.js). Few words: pictures and numbers say it.
 LFUI.add('hub', (() => {
   const U = LFUI;

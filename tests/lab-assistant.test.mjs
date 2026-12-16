@@ -96,7 +96,7 @@ const shown = page => page.waitForFunction(() => { const s = LFUI.assistant.stat
   check('cancelled: it flies back in and opens its hologram', await shown(page), await S(page));
   // Cancel straight after the press: it turns round
   await page.evaluate(() => { document.querySelector('.hbattle').click(); }); await sleep(80);
-  await page.evaluate(() => document.querySelector('#mm [data-act="cancel"]').click());
+  await page.evaluate(() => LFUI.match.cancel());
   check('cancelled at once: it ends up back too', await shown(page), await S(page));
 
   // ---- a notice on Home has the space first ----

@@ -1,5 +1,5 @@
 /* FIGHT (js/ui/launch.js, js/ui/match.js): the tube's own picture over the home painting (js/ui/tube.js renders it, everything in
-   it included), and the search's clear layer over the page, with its Cancel. */
+   it included), and the search's clear layer over the page, with its CANCEL. */
 #fightTube{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 #fightTube.fade{animation:fadeIn .3s ease-out both}                     /* (less motion: no drop, it is simply there) */
 #fightTube.away{opacity:0;transition:opacity .18s}
@@ -12,13 +12,14 @@
 #mm.plain{background:radial-gradient(90% 60% at 50% 46%,#14505eee 0,#0a2c37f5 50%,#04161dfa 100%)}
 #mm.plain .mm-h{opacity:1}
 #mm.plain.found .mm-h{--sp-c:#ffe6ae;filter:drop-shadow(0 0 .5em #ffb54a99)}
-/* Cancel: small, there from the press */
-#mm .mm-x{position:absolute;left:50%;bottom:calc(max(14px,env(safe-area-inset-bottom)) + 22px);min-height:44px;margin-left:-64px;width:128px;padding:0;border:0;border-radius:999px;
-  font:800 15px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#eafcff;background:linear-gradient(#ffffff2e,#ffffff0f 48%,#0a2c3766);background-color:#0a2c3780;
-  box-shadow:inset 0 1px 0 #ffffff80,inset 0 -8px 14px #5fe7ff24,0 6px 18px #0008;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
-  animation:mmX .28s .34s cubic-bezier(.2,.8,.3,1) both;transition:transform .1s}
-#mm .mm-x:active{transform:scale(.94)}
-@keyframes mmX{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+/* CANCEL: the owner's red button (--cancel-art, in index.html from tools/fight_button_embed.mjs), a little smaller than FIGHT and
+   right where it was (--fy: its middle, --fw: its width, from js/ui/match.js): it fades up just as FIGHT fades, as if it had been behind it */
+#mm .mm-x{--cw:calc(var(--fw,min(240px,64vw)) * .86);position:absolute;left:50%;top:var(--fy,calc(100% - env(safe-area-inset-bottom) - 128px));width:var(--cw);aspect-ratio:var(--cancel-ar,630/250);
+  margin:calc(var(--cw) / (var(--cancel-ar,630/250)) / -2) 0 0 calc(var(--cw) / -2);padding:0;border:0;background:none;font-size:0;color:transparent;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  animation:mmX .3s .1s both}
+#mm .mm-x::before{content:"";position:absolute;inset:0;background:var(--cancel-art) center/100% 100% no-repeat;transition:transform .1s,filter .1s}
+#mm .mm-x:active::before{transform:translateY(4px) scale(.97);filter:brightness(.9)}
+@keyframes mmX{0%{opacity:0;transform:scale(.92)}60%{opacity:1;transform:scale(1.04)}100%{opacity:1;transform:none}}
 #mm .mm-x:disabled{animation:mmXOut .2s ease-in both;pointer-events:none}
 @keyframes mmXOut{from{opacity:1}to{opacity:0}}
 @media (prefers-reduced-motion:reduce){#mm .mm-x{animation:none}#mm .mm-x:disabled{animation:none;opacity:0}}

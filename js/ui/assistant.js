@@ -61,13 +61,18 @@ LFUI.add('assistant', (() => {
     n.style.transform = `matrix(${[...m, ex - m[0] * ax - m[2] * ay, ey - m[1] * ax - m[3] * ay].map(v => +v.toFixed(5)).join(',')})`;
   }
   const note = () => document.getElementById('hubNotice');        // a notice on Home (js/ui/hub.js) has the space first: the hologram stays folded till it's read
-  function place() {
-    const g = typeof HOMEBOT !== 'undefined' && HOMEBOT.geo ? HOMEBOT.geo() : null; if (!g || !el) return false;
-    k = g.s / KU;
-    let x = g.ox - U0 * k, y = g.oy;
+  function spot() {
+    const g = typeof HOMEBOT !== 'undefined' && HOMEBOT.geo ? HOMEBOT.geo() : null; if (!g || !el) return null;
+    const k = g.s / KU; let x = g.ox - U0 * k, y = g.oy;
     // on a narrow or a short screen it moves in, to stay clear of the edge and of the bar along the top
     const rb = U.$('resbar'), r = rb && rb.getBoundingClientRect(), pg = el.parentNode.getBoundingClientRect(), top = (r && r.height ? r.bottom - pg.top : 60) + 4;
     x -= Math.max(0, x + HOLO.quad[2][0] * k - (g.W - 5)); y += Math.max(0, top - (y + HOLO.quad[1][1] * k));
+    return {k, x, y, pg};
+  }
+  const corner = () => { const p = spot(); return p && [p.x + HOLO.quad[0][0] * p.k, p.y + HOLO.quad[0][1] * p.k]; };   // the hologram's near corner, in the page's px: your name plate (js/ui/plate.js) keeps clear of it
+  function place() {
+    const p = spot(); if (!p) return false;
+    k = p.k; let {x, y, pg} = p;
     const n = note(); if (n) y += Math.max(0, n.getBoundingClientRect().bottom - pg.top + 3 - (y + TAP[1] * k));   // (a notice on Home: it waits just below it)
     const box = (n, b, o = [0, 0]) => Object.assign(n.style, {left: (b[0] * k - o[0]).toFixed(2) + 'px', top: (b[1] * k - o[1]).toFixed(2) + 'px', width: ((b[2] - b[0]) * k).toFixed(2) + 'px', height: ((b[3] - b[1]) * k).toFixed(2) + 'px'});
     el.style.left = x.toFixed(2) + 'px'; el.style.top = y.toFixed(2) + 'px';
@@ -264,7 +269,7 @@ LFUI.add('assistant', (() => {
     document.addEventListener('visibilitychange', wake);
     sync();
   }
-  return {init, refresh: sync, leave, toggle,
+  return {init, refresh: sync, leave, toggle, corner,
     // for the tests: what it is doing, and time stepped by hand
     state: () => ({here, gone, open, shown: !!el && !el.hidden, ready: !!pic, running: !!raf, frames, unit: k, yaw: S.yaw, wow: S.wow, shut: S.shut, out: !!el && el.classList.contains('open')}),
     step(dt) { step(dt); if (k) { pose(); draw(); } }, look(yaw, hold = 9) { S.aim = yaw; S.look = hold; }, blink(v) { S.blink = v; }};

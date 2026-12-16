@@ -95,8 +95,9 @@ async function labUpgrade(page, k) {
 {
   const { page, context, errors } = await open();
   await graduate(page);
-  const hub0 = await page.evaluate(() => ({ badge: (document.querySelector('#resbar .pfbtn [data-lv]') || {}).textContent, bar: !!document.querySelector('#resbar .pfbtn [data-lvbar]'), label: document.querySelector('#resbar .pfbtn').getAttribute('aria-label') }));
-  check('the Battle page shows your level on your profile button, with an XP bar', hub0.badge === '1' && hub0.bar && /level 1/.test(hub0.label), hub0);
+  await page.waitForFunction(() => LFUI.plate.state().shown);
+  const hub0 = await page.evaluate(() => ({ badge: (document.querySelector('#homePlate [data-lv]') || {}).textContent, bar: !!document.querySelector('#homePlate [data-lvbar]'), label: document.querySelector('.hp-tap').getAttribute('aria-label') }));
+  check('Home shows your level on your name plate, with an XP bar', hub0.badge === '1' && hub0.bar && /level 1/.test(hub0.label), hub0);
   await shot(page, 'l01-hub');
   const a = await labUpgrade(page, 'spear');
   check('the Lab says what an upgrade earns', /\+10 XP/.test(a.why), a.why);
@@ -121,7 +122,7 @@ async function labUpgrade(page, k) {
   // your profile
   await page.evaluate(() => LF.goHome());
   await page.waitForFunction(() => LF.scr === 'home' && !document.querySelector('.ov,.sh'));
-  await page.click('#resbar [data-act="profile"]');
+  await page.click('.hp-tap');   // (your name plate: js/ui/plate.js)
   await page.waitForSelector('.sh .pf-lv');
   await shot(page, 'l03-profile');
   const pf = await page.evaluate(() => document.querySelector('.sh .pf-lv').textContent.replace(/\s+/g, ' ').trim() + ' | ' + document.querySelector('.sh .pf-lv-how').textContent);
