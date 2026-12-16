@@ -99,14 +99,17 @@ LFUI.add('station', (() => {
   }
   function prime() { if (wait || GL().ready) return; wait = setTimeout(() => idle(() => { wait = 0; if (home() && !cur && !covered()) GL().prepare().then(ok => { if (ok && !cur && GL().mounted) { try { GL().warm(Object.assign({}, GL().STATE, first())); } catch (e) {} if (!cur) armDraw(); } }); }), 3500); }
   const first = () => { const a = RG().arm(), R = {}; arms0(a, R); return {bot: {pose: HOMEBOT.rig(), turn: 0.49, suit: null, old: null, front: 20}, arms: {m: [a.bones(0), a.bones(0)], clip: 0}, can: {m: new Float32Array(RG().can(a).m), col: [1, 1, 1], metal: 0}, pod: {up: 1, open: 1, gear: 0, hole: 1, amber: 1}, puffs: new Float32Array(12), n: 1}; };
-  const arms0 = a => { a.aim(REST.r); a.snap(); a.bones(0); };
+  const arms0 = a => { a.aim(restR()); a.snap(); a.bones(0); };
 
   // ================================================================ the station
-  // The arms' places. w: where the wrist goes, f: where the fingers point, p: where the palm faces; all for the right arm, the left one mirrors it
-  const REST = {r: {w: [28, 23, 38.5], f: [-.25, -.95, 0], p: [-1, .1, 0], c: 'can', yaw: 0, k: 8}, l: {w: [27.5, 24.5, 41], f: [-.35, -.9, -.2], p: [-.75, .2, -.6], c: 'rest', yaw: 0, k: 8}};
-  const STOW = {j: [0, -.62, -1.92], f: [.05, -.3, -1], p: [-1, .1, 0], k: 8};   // folded up, to fit through its pod: the forearm down along the beam
-  const off = (a, o) => Object.assign({}, a, o, o.d ? {w: a.w.map((v, i) => v + o.d[i]), d: undefined} : {});
-  const ARMSLOCK = 1.88, PANELLATCH = 0.88;                   // how far into their recordings the arms lock, and the panel latches (css/station.css: the panel takes that long)
+  // The arms' places, all for the right arm (the left one mirrors it). w: where the wrist goes, or at: where its palm is; f: where the fingers point, p: where the palm faces, c: how the fingers bend.
+  // The right hand holds the can, so it's told where that is: at, up (its top) and dir (where it sprays)
+  const CAN = o => RG().hold(Object.assign({yaw: 0}, o)), PALM = o => RG().put(Object.assign({yaw: 0}, o), RG().PALM), EDGE = o => RG().put(Object.assign({yaw: 0}, o), RG().PADS);
+  const add = (a, b) => a.map((v, i) => v + b[i]);
+  const restR = (d = [0, 0, 0], o = {}) => CAN(Object.assign({at: add([23.5, 16, 41], d), up: [-.20 + d[0] * .03, -.10, 1], dir: [-.60, -.80, 0], k: 17, d: .8}, o));
+  const restL = (d = [0, 0, 0], o = {}) => PALM(Object.assign({at: add([24.5, 18.5, 42.5], d), f: [-.68, -.34, -.38 + d[2] * .03], p: [-.28, .62, -.70], c: 'rest', k: 17, d: .8}, o));
+  const STOW = {j: [0, -.62, -1.92], f: [.05, -.3, -1], p: [-1, .1, 0], k: 26, d: 1, drag: 0};   // folded up, to fit through its pod: the forearm down along the beam
+  const ARMSLOCK = 1.88, PANELLATCH = 0.88, CARDUP = .72;                   // how far into their recordings the arms lock, the panel latches (css/station.css: the panel takes that long), and the backdrop thuds into place
   const T = {hole: 0, pod: 0.14, flap: 0.5, arm: 0.72, unfold: 1.28, panel: ARMSLOCK - PANELLATCH, lock: ARMSLOCK, show: 2.1, end: 2.5};   // the way in, in seconds from the floor opening
   const OUT = 1.15;                                           // the way out
   let cur = null;
@@ -127,8 +130,8 @@ LFUI.add('station', (() => {
     const R = RG().arm(), L = RG().arm(); R.aim(STOW); L.aim(Object.assign({}, STOW, {c: 'fist'})); R.aim({c: 'can'}); R.snap(); L.snap();
     const P = LFProgress.pro, suitOf = id => LFAvatar.suit(id);
     const B = {turn: HOMEBOT.geo().turn, spin: 0, skin: P.skin, old: undefined, front: 60, wet: 0, flash: 0, mv: null, was: null};
-    const C = {col: canCol(P.skin), to: canCol(P.skin), metal: metal(P.skin), shake: -9, spray: 0};
-    const E = {ring: 0, ringc: [.16, .92, 1], ringTo: null, stain: null, glow: null, card: null, cardZ: -60, cardTo: -60, gear: 0, gearV: 0, jolt: 0, dim: 0};
+    const C = {col: canCol(P.skin), to: canCol(P.skin), metal: metal(P.skin), spray: 0};
+    const E = {ring: 0, ringc: [.16, .92, 1], ringTo: null, stain: null, glow: null, card: null, cardZ: -60, cardTo: -60, cardAt: 0, gear: 0, gearV: 0, jolt: 0, dim: 0};
     const fx = [], vb = new Float32Array(12 * 420); let act = null, dy = 0, zoom = 1, fid = rnd(4, 7), noted = {};
     function canCol(id) { const s = skinOf(id); return id === 'classic' ? [.93, .95, .96] : rgb(s.col); }
     function metal(id) { return skinOf(id).finish === 'metal' ? 1 : 0; }
@@ -230,28 +233,44 @@ LFUI.add('station', (() => {
     }
 
     // ---------- what the arms do ----------
-    // each act: from its age (s), where both arms should be; ends says when the arms go back to rest. cue(name, at, f) does f once, as the act passes at
+    // each act: from its age (s), where both arms should be (one it doesn't mention rests); in: how long they take to swing into it; ends says when they go back to rest. cue(name, at, f) does f once, as the act passes at
+    const up2 = (a, b, t) => back(go(a, b, t)), wave = (a, hz) => S(a * hz * TAU);
     const ACTS = {
-      hello: {ends: .8, f: (a) => ({l: off(REST.l, {d: [0, -2, 2 * hump(a, .25, .2)], c: a < .4 ? 'wide' : 'rest'}), r: off(REST.r, {d: [0, -1, 3 * hump(a, .25, .18)]})})},
-      thumb: {ends: 1.15, f: a => ({l: {w: [29, 14, 34 + 2 * back(go(.05, .4, a))], f: [-.25, -.95, .12], p: [-1, .1, 0], c: 'thumb', yaw: -.3, k: 12}})},
-      no: {ends: 1.1, f: a => ({l: {w: [30.5, 9, 32], f: [.02 + .42 * S(a * 17) * (1 - ss(.75, 1.05, a)), -.3, 1], p: [-.25, -1, -.2], c: 'point', yaw: -.3, k: 14}, r: off(REST.r, {d: [1.5, 1, -2]})})},
-      snap: {ends: 1e9, f: a => { const b = a / .48, k = b % 1, up = hump(k, .12, .14) + hump(k, 1.12, .14); return {
-        l: {w: [29, 20, 38 + 3.4 * up], f: [-.5, -.8, .35], p: [-.7, -.2, -.7], c: k > .02 && k < .42 ? 'fist' : 'pinch', yaw: 0, k: 15}, r: off(REST.r, {d: [0, 0, 2.6 * hump((b + .5) % 1, .5, .16)], k: 15})}; }, beat: .48},
-      deck: {ends: 1e9, f: a => { const m = beat(), b = (m.since % 1 + 1) % 1, up = hump(b, .06, .2) + hump(b, 1.06, .2), side = S(m.since * Math.PI * .5); return {                 // the song: raising the roof, the can shaken to it
-        l: {w: [28.5 + side, 18, 36.5 + 4.6 * up], f: [-.62, -.62, .3], p: [.25, .3, 1], c: 'flat', yaw: 0, k: 17}, r: off(REST.r, {d: [side * 1.2, -1, 4.6 * up - 1], k: 17})}; }},
-      card: {ends: 1.2, f: a => { const z = E.cardZ; return a < .34 ? {l: {w: [26, 25, 16], f: [-.3, .5, -.8], p: [-.6, -.5, -.2], c: 'wide', yaw: 0, k: 15}, r: {w: [27, 25, 15], f: [-.35, .3, -.8], p: [-.8, -.3, 0], c: 'can', yaw: 0, k: 15}}
-        : {l: {w: [25, 25, mix(14, 41, cl((z + 60) / 60))], f: [-.5, .55, .6], p: [-.5, -.6, .2], c: 'hold', yaw: 0, k: 20}, r: {w: [26, 24.500, mix(14, 40, cl((z + 60) / 60))], f: [-.4, .3, .7], p: [-.9, -.2, 0], c: 'can', yaw: 0, k: 20}}; }},
-      intro: {ends: 1.9, f: a => ({l: {w: [29, 14, 34], f: [-.9, -.4, .12], p: [-.2, .4, -.9], c: a > .9 ? 'fist' : 'point', yaw: -.3, k: 13}, r: off(REST.r, {d: [1, 0, 4 * back(go(.8, 1.1, a)) * (a > .8)]})})},
-      cheer: {ends: 2.3, f: a => { const u = Math.abs(S(a * 8.2)); return {l: {w: [29, 20, 41 + 4 * u], f: [-.2, -.5, .85], p: [-.4, -.85, -.3], c: 'fist', yaw: 0, k: 15}, r: off(REST.r, {d: [1, 0, 3 + 4 * u], k: 15})}; }},
-      shake: {ends: .85, f: a => ({r: off(REST.r, {d: [0, -2, 2 + 3 * S(a * 40) * ss(0, .12, a) * (1 - ss(.55, .8, a))], k: 24})})},
-      drum: {ends: 1.3, f: a => { const h = RG().HANDS.rest, c = RG().flat(h); for (let f = 0; f < 4; f++) c[f * 3] += .55 * Math.max(0, S(a * 13 - f * .9)) * ss(0, .1, a) * (1 - ss(1, 1.25, a)); return {l: off(REST.l, {d: [0, -1, 1], c})}; }},
-      crack: {ends: 1.1, f: a => ({l: off(REST.l, {d: [-1, -3, 1], c: a < .5 ? 'fist' : 'wide', k: 11})})},
-      spray: {f: sprayF}
+      hello: {in: .22, ends: .75, f: a => ({l: restL([0, -2, 2.5], {c: a < .42 ? 'wide' : 'open', f: [-.62, -.30, .30]}), r: restR([.5, -2, 2.5], {up: [.12, -.10, 1]})})},
+      // a thumb up: the fist drawn back a touch, then held out, the thumb last
+      thumb: {in: .2, ends: 1.2, f: a => ({l: {at: add([23, 12, 35], [1.5 * (1 - ss(.10, .26, a)), 0, -3 * (1 - up2(.12, .42, a))]), f: [-.55, -.80, .08], p: [-.82, .55, 0], c: a < .16 ? 'fist' : 'thumb', k: 22, d: .72}, r: restR([1, 0, .8 * up2(.12, .42, a)])})},
+      // no, no: one finger up, wagging from the wrist; the other hand keeps its can to itself
+      no: {in: .2, ends: 1.15, f: a => { const w = S((a - .16) * 16.5) * ss(.14, .24, a) * (1 - ss(.85, 1.08, a)); return {l: {at: [25 - 1.2 * w, 11, 36], f: [.10, -.12, 1], p: [.10, -1, -.10], c: 'point', k: 22, x: {d: [0, 0, 0], r: [0, -.36 * w, 0]}}, r: restR([3.5, 4, -3], {up: [.30, .10, 1]})}; }},
+      // snapping along: cocked as the beat comes, and on it the finger is off, the wrist dropping with it
+      snap: {in: .26, ends: 1e9, beat: .48, f: a => { const b = a / .48, k = (b % 1 + 1) % 1, hit = Math.exp(-k * 4) * (1 - ss(.6, .9, k)), cock = ss(.50, .90, k), sway = S(b * Math.PI * .5); return {
+        l: {at: [25 + 1.2 * sway, 11 - 2.5 * hit, 36.5 + 4 * cock - 3 * hit], f: [-.06 - .50 * hit, -.08 - .42 * hit, 1 - .45 * hit], p: [.60 - .15 * hit, -.80, -.20 * hit], c: k < .5 ? 'snap' : 'cock', k: 32, d: .7},
+        r: restR([1.2 * sway, -1, 1.6 * Math.abs(S(b * Math.PI))], {up: [-.20 + .24 * sway, -.10, 1], k: 26})}; }},
+      // a song: the can is its shaker, the free hand rides the beat, and every other two bars it throws the horns up
+      deck: {in: .3, ends: 1e9, f: a => { const m = beat(), b = (m.since % 1 + 1) % 1, hit = Math.exp(-b * 4.2) * (b > 0) , lift = ss(.45, .95, b), side = S(m.since * Math.PI * .5), horns = m.on && m.since >= 8 && Math.floor(m.since / 8) % 2 === 1; return {
+        l: horns ? {at: [23.2 + 1.2 * side, 12, 36 + 5 * lift - 2.5 * hit], f: [-.10 - .18 * side, -.10, 1], p: [-.18, -1, 0], c: 'horns', k: 28, d: .74}
+          : {at: [24.5 + 1.2 * side, 14, 39.5 + 3.5 * lift - 2 * hit], f: [-.75, -.30, .50 * lift - .55 * hit], p: [-.40, .30, -.85], c: 'open', k: 28, d: .7},
+        r: restR([1.6 * side, -2, 4.6 * lift - 2.4 * hit], {up: [-.12 + .30 * side, -.10, 1], k: 28, d: .74})}; }},
+      // the Title Card: down for it, its corner caught as it comes up, and hauled the rest of the way till it locks; then let go
+      card: {in: .3, ends: 1.5, f: a => { const z = E.cardZ, c = a < .36 ? -60 : z, pull = Math.max(-20, c), shut = c > -25 && a < 1.2, free = ss(1.2, 1.42, a); return {
+        l: EDGE({at: [24.5 + 2.5 * free, 30.2 - 4 * free - (shut ? 0 : 1.4), pull + 46], f: [-.82, .23, .52], p: [-.07, .86, -.50], c: shut ? 'edge' : a < 1.1 ? 'wide' : 'open', yaw: 0, k: 30, d: .95, drag: .3}),
+        r: CAN({at: [24.5, 15, 26 + 15 * cl((pull + 20) / 20)], up: [.05 - .25 * cl((pull + 20) / 20), -.12, 1], dir: [-.60, -.80, 0], yaw: 0, k: 24, d: .8})}; }},
+      // an entrance: both hands drawn in, then swept open on you: here they are!
+      intro: {in: .18, ends: 1.95, f: a => { const o = up2(.16, .52, a), s = ss(.14, .4, a), h = wave(a, .8) * .5 * ss(.6, .9, a); return {
+        l: {at: [mix(25, 27, s), mix(14, 9, s), mix(37, 34, o) + h], f: [mix(-.10, -.92, s), mix(-.20, -.30, s), mix(1, .15, s)], p: [mix(-.6, .10, s), mix(-.8, -.30, s), mix(0, .95, s)], c: a < .2 ? 'fist' : 'open', k: 23, d: .74},
+        r: restR([mix(2, .5, s), -3, mix(-5, 4, o) + h], {up: [mix(.25, -.32, o), -.10, 1], k: 23, d: .74})}; }},
+      // a victory: the fist pumped three times, the can held high and let off, then the hand flung open
+      cheer: {in: .2, ends: 2.3, f: a => { const n = a * 2.65, b = n % 1, on = 1 - ss(1.2, 1.4, a), u = Math.sin(Math.PI * Math.min(1, b * 1.15)) ** 1.3 * on, w = wave(a, 5) * ss(1.45, 1.6, a) * (1 - ss(1.95, 2.2, a)); return {
+        l: on > .4 ? {at: [23.5, 12, 33 + 9 * u], f: [-.10, -.12, 1], p: [.55, -.83, 0], c: 'fist', k: 27, d: .74} : {at: [24, 11, 41], f: [.10, -.12, 1], p: [-.15, -1, 0], c: 'wide', k: 24, d: .7, x: {d: [0, 0, 0], r: [0, .20 * w, 0]}},
+        r: restR([1.5, -3, 1 + 7 * (on > .4 ? u : 1)], {up: [.04, -.05, 1], k: 26, d: .76, c: a > .2 && a < 1.7 ? 'press' : 'can'})}; }},
+      shake: {in: .2, ends: .95, f: a => { const e = ss(.08, .2, a) * (1 - ss(.7, .88, a)), w = S((a - .08) * 37) * e; return {r: restR([.5, -2, 1.5], {up: [-.05, -.10, 1], x: {d: [.5 * w, 0, 2.5 * w], r: [0, .16 * w, 0]}})}; }},
+      drum: {in: .25, ends: 1.4, f: a => { const c = RG().flat(RG().HANDS.open), e = ss(.1, .25, a) * (1 - ss(1.1, 1.35, a)); for (let f = 0; f < 4; f++) { const v = Math.max(0, S(a * 12 - f * .85)) * e; c[f * 3] += .62 * v; c[f * 3 + 1] += .35 * v; } return {l: restL([0, -1.5, .5], {c, f: [-.80, -.30, -.12]})}; }},
+      crack: {in: .25, ends: 1.35, f: a => ({l: restL([-1, -4, a < .62 ? -1.5 : 2], {c: a < .62 ? 'fist' : a < 1.05 ? 'wide' : 'open', f: [-.60, -.40, a < .62 ? .25 : .60], p: [-.35, .55, -.60], k: 20, d: .7})})},
+      spray: {in: .24, f: sprayF}
     };
     const beat = () => { const b = H.song && E.song ? H.song.beat() : null; return b || {since: since * 2, k: .7 * Math.exp(-((since * 2) % 1) * 5), on: false}; };
     const SERVO = {hello: ['small'], thumb: ['mid'], no: ['mid', .8], snap: ['mid'], deck: ['mid'], card: ['big'], intro: ['big'], cheer: ['big'], drum: ['small', .6], crack: ['small', .6]};   // how big a move of the arms each is, and how loud
     const servo = (size, vol = 1) => H.armSnd(size, vol);
-    function begin(kind, id) { if (kind !== 'spray' && act && act.kind === 'spray' && act.a < act.len - .25 && kind !== 'card') { act.then = [kind, id]; return; } act = {kind, id, a: 0, did: {}}; aid++; if (SERVO[kind]) servo(...SERVO[kind]); if (kind === 'shake') rattle(.7, .6); fid = rnd(5, 9); }
+    function begin(kind, id) { if (kind !== 'spray' && act && act.kind === 'spray' && act.a < act.len - .25 && kind !== 'card') { act.then = [kind, id]; return; } act = {kind, id, a: 0, did: {}, n: ++aid}; if (SERVO[kind]) servo(...SERVO[kind]); if (kind === 'shake') rattle(.7, .6); fid = rnd(5, 9); }
     const cue = (n, at, f) => { if (act && act.a >= at && !act.did[n]) { act.did[n] = true; f(); } };
 
     // ---- the spraying: the can shaken; the paint going on from the helmet to the boots as the platform turns the robot round; the cloud; and out of it, the new one ----
@@ -264,16 +283,24 @@ LFUI.add('station', (() => {
       B.skin = id; C.to = canCol(id); C.metal = metal(id); B.front = 64;
       if (still) { B.old = undefined; C.col = C.to; H.play('chime'); return; }
       begin('spray', id); act.pre = quick ? .16 : DUR.pre; act.on = DUR.on; act.len = act.pre + DUR.on + DUR.settle; act.from = B.spin; act.turnTo = B.spin + TAU * (quick ? 1 : 1); act.em = 0; move(null); B.wet = 0;
-      paintHush(); if (quick) servo('mid'); else { paintSnd.push(rattle(DUR.pre)); C.shake = since; }
+      paintHush(); if (quick) servo('mid'); else paintSnd.push(rattle(DUR.pre));
     }
+    // the can is shaken, then comes round in front and works down you: it's always pointed at where the paint is going on, its strokes
+    // swinging across you, the finger down on its button. The free hand gives you the spin, keeps well out of the cloud, and has its thumb up for the one who comes out
+    const square = (up, d) => { const k = up[0] * d[0] + up[1] * d[1] + up[2] * d[2]; return up.map((v, i) => v - d[i] * k); }, toward = (a, b) => { const d = b.map((v, i) => v - a[i]), l = Math.hypot(...d); return d.map(v => v / l); };
     function sprayF(a) {
-      const p = act.pre, u = go(p, p + act.on, a), on = a >= p && u < 1, z = mix(1, 0, ss(0, 1, u)), sw = S((a - p) * 15.5);   // z: 1 at the helmet, 0 at the boots; sw: the wrist's strokes
-      const r = a < p ? {w: [30, 8, 37 + 3.2 * S(a * 44) * ss(.02, .1, a) * (1 - ss(p - .12, p, a))], f: [-.4, -.9, .05], p: [-1, .1, 0], c: 'can', yaw: -.9, k: 18}
-        : u < 1 ? {w: [30.5 - 1.2 * S(u * Math.PI), 1 + 2.4 * sw, mix(20.5, 35.5, z)], f: [-.42 + .12 * sw, -.9, mix(-.30, .14, z)], p: [-1, .28 + .18 * sw, mix(-.42, -.02, z)], c: 'press', yaw: -1.1, k: 17}
-        : off(REST.r, {d: [1.5, -3, 1], k: 9});
-      const q = since * 7, l = a < p + act.on * .96 ? {w: [25 + 1.6 * S(q), 18 + 1.6 * Math.cos(q), 45], f: [-.75, -.15, -.65], p: [.1, .9, -.4], c: 'point', yaw: 0, k: 13}
-        : {w: [29, 13, 34 + 2.4 * back(go(p + act.on, p + act.on + .4, a))], f: [-.25, -.95, .12], p: [-1, .1, 0], c: a > p + act.on + .22 ? 'thumb' : 'fist', yaw: -.3, k: 12};
-      return {r, l};
+      const p = act.pre, u = go(p, p + act.on, a), sw = S((a - p) * 13.5), end = a - p - act.on; let r, l;
+      if (a < p - .10) { const e = ss(.04, .14, a) * (1 - ss(p - .22, p - .12, a)), w = S(a * 37) * e; r = restR([1.5, -5, 0], {up: [-.02, -.10, 1], k: 24, x: {d: [.5 * w, 0, 2.6 * w], r: [0, .18 * w, 0]}}); }
+      else if (end < .02) {                                   // (its middle goes down with the paint, a little behind it, and swings with the wrist)
+        const h = mix(41, 17, ss(0, 1, u)), at = [25 - 1.2 * S(u * Math.PI), 5 + 2.2 * sw, h], to = act.to = [0, -2 + 5.5 * sw, cl(B.front + 3, 5, 46)], dir = toward([at[0], at[1], at[2] + 8], [to[0], to[1] - 1.5, Math.max(to[2], at[2] - 1)]);
+        r = CAN({at, dir, up: square([0, -.06 + .10 * sw, 1], dir), c: u > 0 && u < 1 ? 'press' : 'can', k: 25, d: .88, drag: .35});
+      } else r = restR([1.5 - 1.5 * ss(.3, .7, end), -2, 2.5 * hump(end, .42, .2)], {up: [mix(.42, -.20, ss(.22, .62, end)), -.10, 1], k: 18, d: .78});   // (off the button, and its nose up with a flourish)
+      const n = since * 5, fling = ss(p - .12, p + .26, a);
+      if (a < p - .12) l = PALM({at: [22, 15, 30], f: [-.75, -.55, .30], p: [-.60, .70, -.10], c: 'open', k: 22});                                     // a hand at your shoulder, from behind
+      else if (a < p + .34) l = PALM({at: [21.5 + 4 * S(fling * Math.PI), mix(15, -7, fling), 30 + 2 * fling], f: [-.60 - .3 * (1 - fling), mix(-.30, -.85, fling), .12], p: [mix(-.5, -.85, fling), mix(.8, -.25, fling), 0], c: fling < .5 ? 'open' : 'wide', k: 24, d: .8});   // ... and round it goes
+      else if (end < .02) l = PALM({at: [27 + .7 * S(n), 13, 37 + Math.cos(n * .8)], f: [-.22, -.30, .95], p: [-.95, -.25, -.20], c: 'wide', k: 14, d: .85});   // (out of the cloud, palm to it)
+      else l = ACTS.thumb.f(Math.max(0, end - .12)).l;
+      return {r, l, seg: a < p - .12 ? 0 : a < p + .34 ? 1 : end < .02 ? 2 : 3, rseg: a < p - .10 ? 0 : end < .02 ? 1 : 2};
     }
     const wide = h => mix(mix(13, 7, ss(1, 15, h)), mix(12.5, 4.5, ss(38, 49, h)), ss(17, 30, h));   // how far out the cloud stands at a height: out over the platform, in at the waist, round the head
     function paint(dt) {                                      // each frame of it: the paint and the cloud
@@ -288,7 +315,7 @@ LFUI.add('station', (() => {
       if (u > 0 && u < 1 && can0) {
         a.em += dt * 120;
         for (; a.em > 0; a.em--) {                            // out of the nozzle: fast, fine, spreading
-          const n = can0.nozzle, core = Math.random() < .55, w = core ? 2.2 : 6, aim = [-n[0] + rnd(-w, w), -n[1] - 2 + rnd(-w, w), cl(B.front + 3, 5, 46) - n[2] + rnd(-w, w)], d = Math.hypot(...aim), v = core ? rnd(96, 124) : rnd(60, 90), k = rnd(0, .02);
+          const n = can0.nozzle, core = Math.random() < .55, w = core ? 2.2 : 6, g = act.to || [0, -2, cl(B.front + 3, 5, 46)], aim = [g[0] - n[0] + rnd(-w, w), g[1] - n[1] + rnd(-w, w), g[2] - n[2] + rnd(-w, w)], d = Math.hypot(...aim), v = core ? rnd(96, 124) : rnd(60, 90), k = rnd(0, .02);
           puff({x: n[0] + aim[0] / d * v * k, y: n[1] + aim[1] / d * v * k, z: n[2] + aim[2] / d * v * k, vx: aim[0] / d * v, vy: aim[1] / d * v, vz: aim[2] / d * v, drag: core ? 1.8 : 3, s0: core ? .45 : .7, s1: core ? rnd(3, 4.6) : rnd(5, 8.5), life: core ? rnd(.2, .28) : rnd(.32, .5), a: core ? .95 : .55, c: pale, fadeIn: .02});
         }
         a.em2 = (a.em2 || 0) + dt * (70 + 90 * ss(.6, .85, u));
@@ -304,24 +331,29 @@ LFUI.add('station', (() => {
     }
     let can0 = null;
 
+    const doing = {r: 'rest', l: 'rest'}, turnTo = (A, side, key, s) => { if (doing[side] !== key) { doing[side] = key; A.go(s); } };
     function aims(dt) {
       since += dt; const bob = [.5 * S(since * 1.1), .35 * S(since * .9 + 1), .65 * S(since * 1.35 + .6)], bo2 = [.5 * S(since * .97 + 2), .3 * S(since * 1.2), .7 * S(since * 1.2 + 3)];
-      let r = off(REST.r, {d: bob}), l = off(REST.l, {d: bo2});
+      let r = null, l = null, sr = 0, sl = 0;
       if (act) {
-        act.a += dt; const X = ACTS[act.kind], o = X.f(act.a) || {}; if (o.r) r = o.r; if (o.l) l = o.l;
+        act.a += dt; const X = ACTS[act.kind], o = X.f(act.a) || {}; r = o.r; l = o.l && !o.l.w ? PALM(o.l) : o.l; sr = o.rseg || 0; sl = o.seg || 0;
+        const key = act.kind + ':' + act.n, ms = X.in || .3;                                 // (a new move, or the next part of this one: they ease over to it)
+        turnTo(R, 'r', r ? key + sr : 'rest', r ? (sr ? .24 : ms) : .4); turnTo(L, 'l', l ? key + sl : 'rest', l ? (sl ? .22 : ms) : .4);
         if (act.kind === 'spray') paint(dt); else if (act.kind === 'card') cardWork();
         else if (act.kind === 'cheer') { cue('pop', .3, () => { for (const c of [[1, .8, .25], [.35, .9, 1], [1, .35, .7]]) sparks(rnd(-12, 12), 4, 54, 12, c, 40); H.sfx('stShine'); }); }
         else if (act.kind === 'intro') cue('in', .02, () => { steam(0, 0, 14, {r: 17, z: 1, a: .42}); E.ring = 1.2; });
-        else if (act.kind === 'shake') cue('r', .02, () => { C.shake = since; });
         else if (act.kind === 'no') { HOMEBOT.look([.2, .02, 0], .6); }
+        else if (act.kind === 'snap') { const b = Math.floor(act.a / .48); if (b !== act.b && act.a > .3) { act.b = b; E.ring = Math.max(E.ring, .8); } }   // (the platform answers each snap)
         if (act && X.ends && act.a > X.ends) { if (['thumb', 'no', 'intro', 'cheer'].includes(act.kind)) servo('small', .7); act = null; }   // (back to where they rest)
       } else if (t > T.end && leaving < 0 && !still && (fid -= dt) <= 0) begin(['shake', 'drum', 'crack'][Math.floor(Math.random() * 3)]);
-      return {r, l};
+      if (!act) { turnTo(R, 'r', 'rest', .46); turnTo(L, 'l', 'rest', .5); }
+      if (!l) { const c = RG().flat(RG().HANDS.rest); if (!still) for (let f = 0; f < 4; f++) c[f * 3] += .07 * S(since * 1.25 - f * .55); l = restL(bo2, {c}); }   // (at rest it breathes: the hand drifts, a ripple goes through its fingers)
+      return {r: r || restR(bob), l};
     }
     function cardWork() {                                     // down for it, and up it comes
       cue('old', 0, dropCard);
       cue('paint', .2, () => { const c = LFCards.get(act.id), W = Math.round(512 * 1.02), draw = () => { if (!over) GL().setCard(LFCards.paint(c, W, 512, {focus: [.5, .52]}), rgb6(c.pal.rim)); }; draw(); E.card = act.id; const id = act.id; if (!LFCards.loaded([id])) LFCards.ready([id]).then(() => { if (!over && E.card === id) draw(); }); });
-      cue('up', .36, () => { E.cardZ = -60; E.cardTo = 0; H.play('bgup'); steam(0, 32, 10, {r: 14, a: .35}); HOMEBOT.look([-.9, .05, .04], .9); });
+      cue('up', .36, () => { E.cardZ = -60; E.cardTo = 0; E.cardAt = since; H.play('bgup'); steam(0, 32, 10, {r: 14, a: .35}); HOMEBOT.look([-.9, .05, .04], .9); });
     }
     const rgb6 = v => typeof v === 'string' ? rgb(v) : v;
 
@@ -333,7 +365,7 @@ LFUI.add('station', (() => {
       if (over) return;
       HOMEBOT.step(dt, true);
       if (t < 0) {                                            // the arm is on its way out; the floor opens once it's clear and everything is ready
-        armStep(dt); if (M.out < .1 && ready) { t = still ? T.end : 0; HOMEBOT.hold(true); if (still) { R.aim(REST.r); L.aim(REST.l); R.snap(); L.snap(); el.classList.add('on'); H.play('armsup', {at: .04 - ARMSLOCK}); if (tabNow === 'card') begin('card', look().card); } }
+        armStep(dt); if (M.out < .1 && ready) { t = still ? T.end : 0; HOMEBOT.hold(true); if (still) { R.aim(restR()); L.aim(restL()); R.snap(); L.snap(); el.classList.add('on'); H.play('armsup', {at: .04 - ARMSLOCK}); if (tabNow === 'card') begin('card', look().card); } }
         if (t < 0) return;
       }
       const tw = t; t += dt; if (leaving >= 0) leaving += dt;
@@ -344,9 +376,13 @@ LFUI.add('station', (() => {
       at('panel', T.panel, () => { el.classList.add('on'); inSnd.push(H.play('pnup')); }); at('lock', T.lock, () => { H.rumble(60); E.jolt = 1; }); at('you', T.show - .1, () => HOMEBOT.look([-.4875, .03, 0], 1.6)); at('show', T.show, () => { if (tabNow === 'card') return begin('card', look().card); if (act) return; begin('shake'); });
       // the arms: what they should be doing, then their joints
       const w = aims(dt);
-      if (leaving < 0 && t < T.show) { const k = t < T.unfold ? 0 : 1; if (!k) { R.aim(STOW); R.aim({c: 'can'}); L.aim(STOW); L.aim({c: 'fist'}); } else { R.aim(Object.assign({}, REST.r, {k: 9, d: .74})); L.aim(Object.assign({}, REST.l, {k: 8.4, d: .74, c: t < T.show - .12 ? 'wide' : 'rest'})); } }
-      else if (leaving >= 0) { R.aim(Object.assign({}, STOW, {k: 12, d: 1})); R.aim({c: 'can'}); L.aim(Object.assign({}, STOW, {k: 12, d: 1, c: 'fist'})); }
-      else { R.aim(Object.assign({d: .84}, w.r)); L.aim(Object.assign({d: .84}, w.l)); }
+      if (leaving < 0 && t < T.show) {                        // (they unfold in time to lock as their sound does, the left a moment behind; its fingers flex as it gets there)
+        const g = (A, n, at) => { if (t >= at && !noted[n]) { noted[n] = 1; A.go(ARMSLOCK - at); } return t >= at; };
+        R.aim(Object.assign(g(R, 'ur', T.unfold) ? restR([0, 0, 0], {drag: .5}) : Object.assign({}, STOW), {k: 26, d: .62, c: 'can'}));
+        L.aim(Object.assign(g(L, 'ul', T.unfold + .06) ? restL([0, 0, 0], {drag: .5}) : Object.assign({}, STOW), {k: 26, d: .62, c: t < T.unfold + .2 ? 'fist' : t < T.show - .1 ? 'wide' : 'rest'}));
+      }
+      else if (leaving >= 0) { if (!noted.fold) { noted.fold = 1; R.go(.32); L.go(.32); } R.aim(Object.assign({}, STOW, {c: 'can'})); L.aim(Object.assign({}, STOW, {c: 'fist'})); }
+      else { R.aim(w.r); L.aim(w.l); }
       R.step(dt); L.step(dt);
       E.rise = leaving >= 0 ? -56 * ss(.22, .78, leaving) : still ? 0 : -56 * (1 - out3(go(T.arm, T.arm + .76, t)));
       // the pods
@@ -360,13 +396,13 @@ LFUI.add('station', (() => {
       const rc = E.ringTo || [.16, .92, 1]; E.ringc = E.ringc.map((v, i) => v + (rc[i] - v) * Math.min(1, dt * 6));
       feet(); if (B.mv && since > B.mv.till) move(null);
       const face = leaving < 0 && B.mv ? .1 : HOMEBOT.geo().turn; B.turn += (face - B.turn) * Math.min(1, dt * 5);
-      E.cardZ += (E.cardTo - E.cardZ) * Math.min(1, dt * (E.cardTo < -1 ? 9 : 5.4)); 
+      if (E.cardTo < -1) E.cardZ += (E.cardTo - E.cardZ) * Math.min(1, dt * 9); else { const u = since - E.cardAt, k = cl((u - .06) / (CARDUP - .06)), q = u - CARDUP; E.cardZ = -60 * (1 - k * k * k * (k * (6 * k - 15) + 10)) + (q > 0 ? .9 * S(q * 30) * Math.exp(-q * 13) : 0); } 
       // the camera
       if (!frameTo) frameTo = aimDy(); const k = still ? 1 : leaving >= 0 ? 1 - ss(.15, .95, D) : ss(.12, 1.6, t); E.k = k; zoom = mix(1, frameTo.zoom, k); dy = frameTo.dy * k;
       if (leaving >= OUT || still && leaving >= 0) finish();
     }
     function scene(dt) {
-      const m = [R.bones(E.rise), L.bones(E.rise)], sh = cl(1 - (since - C.shake) / .5) * S(since * 52); can0 = RG().can(R, {u: RG().GRIP.u + .012 * sh}); const n = air(dt), sp = B.spin % TAU;
+      const m = [R.bones(E.rise), L.bones(E.rise)]; can0 = RG().can(R); const n = air(dt), sp = B.spin % TAU;
       const pose = botPose(), j = E.jolt * 3;
       return {cam: {zoom, dx: j * S(since * 70), dy: dy + j * S(since * 83 + 1), px: .5, py: .5}, vig: 1 - .35 * E.k, dim: .42 * E.k, ring: Math.max(0, E.ring), ringc: E.ringc, spin: sp, stain: E.stain, glow: E.glow,
         pod: {up: E.up, open: E.open, gear: E.gear, hole: E.hole, amber: .85 + .25 * S(since * 3) + E.jolt}, arms: t >= T.arm - .02 || still ? {m, clip: E.rise < -.4 ? .55 : -9.9} : null, can: {m: new Float32Array(can0.m), col: lin(C.col), metal: C.metal}, card: E.card && E.cardZ > -59 ? {z: E.cardZ, a: 1} : null,
@@ -402,7 +438,7 @@ LFUI.add('station', (() => {
     const fit = () => { frameTo = null; }; addEventListener('resize', fit);
 
     const me = cur = {drop, close, run, step: dt => { for (let k = dt; k > 1e-6 && !over; k -= 1 / 60) { const h = Math.min(k, 1 / 60); step(h); if (!over && t >= 0) { last = h; const s = k - h > 1e-6; if (s) air(h); } } if (!over) draw(0); },
-      pick, show, hand: held, state: () => ({t, leaving, tab: tabNow, act: act && act.kind, age: act && act.a, move: B.mv && B.mv.id, skin: B.skin, painting: B.old !== undefined, front: B.front, puffs: fx.length, song: E.song, card: E.card, cardZ: E.cardZ, can: C.to, up: E.up, rise: E.rise, zoom, dy, wrist: [R.w, L.w], spin: B.spin})};
+      pick, show, hand: held, state: () => ({t, leaving, tab: tabNow, act: act && act.kind, age: act && act.a, move: B.mv && B.mv.id, skin: B.skin, painting: B.old !== undefined, front: B.front, puffs: fx.length, song: E.song, card: E.card, cardZ: E.cardZ, can: C.to, up: E.up, rise: E.rise, zoom, dy, wrist: [R.w, L.w], spin: B.spin, nozzle: act && act.to && can0 ? {at: can0.nozzle, dir: can0.dir, to: act.to} : null})};
     document.body.classList.add('st-on'); others();
     H.unlock(); H.play('canin', {own: true}); H.buzz(12); M.want = 0; M.pressTo = 0; btn.disabled = true; HOMEBOT.look([.42, .02, 0], 1.1);
     show(tab && list.some(x => x.id === tab) ? tab : list[0].id, true);

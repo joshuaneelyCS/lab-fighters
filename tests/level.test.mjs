@@ -67,7 +67,7 @@ async function labUpgrade(page, k) {
   const r = await page.evaluate(() => ({
     lv: [0, 19, 20, 59, 60, 119, 120].map(x => LFLevel.of(x).level),
     hp: [1, 2, 3, 8].map(LFLevel.hp),
-    up: [2, 3, 4, 5].map(LFLevel.forUpgrade),
+    up: [2, 3, 4, 5, 6, 7, 8, 9].map(LFLevel.forUpgrade), coins: [1, 2, 3, 4, 5, 6, 7, 8].map(LFProgress.upgradeCoins),
     cards: LFLevel.fromCards({ spear: 4, wall: 2, crawler: 1 }),
     past: [LFLevel.need(10), LFLevel.need(11), LFLevel.need(12)],
     top: LFLevel.of(1e7), maxHp: LFLevel.maxHp(),
@@ -78,13 +78,24 @@ async function labUpgrade(page, k) {
   }));
   check('levels: 20 RP for level 2, 60 for 3, 120 for 4', JSON.stringify(r.lv) === '[1,1,2,2,3,3,4]', r.lv);
   check('health: 250 at level 1, +10 a level', JSON.stringify(r.hp) === '[250,260,270,320]', r.hp);
-  check('an upgrade earns more RP the higher the level it reaches', JSON.stringify(r.up) === '[10,20,40,70]', r.up);
+  check('an upgrade earns more RP the higher the level it reaches, with no end to it', JSON.stringify(r.up) === '[10,20,40,70,110,160,220,290]', r.up);
+  check('and costs more coins, with no end to it', JSON.stringify(r.coins) === '[50,100,200,350,550,800,1100,1450]', r.coins);
   check('a card at level 4 is worth 70 RP, at level 2 10, at level 1 nothing', r.cards === 80, r.cards);
   check('past the table, each level needs 50 more RP', JSON.stringify(r.past) === '[300,350,400]', r.past);
   check('the top level stops the climb', r.top.level === 30 && r.top.max && r.top.k === 1 && r.maxHp === 540, r.top);
   check('the bar: halfway through level 2', Math.abs(r.k - 0.25) < 1e-9, r.k);
-  check('every card at level 4 today reaches level 8', r.allCards === 8, r.allCards);
+  check('every card at level 4 reaches level 8', r.allCards === 8, r.allCards);
   check('a ranked bot\'s level is yours or one below, never above', r.bot.every(x => x === 5 || x === 4) && r.bot.includes(4) && r.bot.includes(5) && r.bot1.every(x => x === 1));
+  const up = await page.evaluate(() => {
+    const C = LF.CARDS, at = (k, n) => C[k].lv[n - 1], L = [1, 2, 3, 4, 5, 8, 12, 30, 60];
+    return { star: [4, 5, 6, 12].map(n => at('spear', n)), wall: at('wall', 12), sizes: ['mirror', 'hand', 'bear'].map(k => [at(k, 5), at(k, 12), at(k, 60)]),
+      even: L.every(n => C.crawler.hp[n - 1] === at('spear', n)), stands: L.every(n => C.mirror.hp[n - 1] > at('spear', n)), grows: Object.keys(C).every(k => [4, 5, 11, 29].every(n => C[k].lv[n] > C[k].lv[n - 1] || C[k].hp && C[k].hp[n] > C[k].hp[n - 1])),
+      bot: LFMatchmaking.makeOpponent(Object.assign(LFProgress.findRequest(), { levels: { spear: 12 } })).levels.spear };
+  });
+  check('cards have no top level: past 4 each level adds what the last one did, and every one adds something', JSON.stringify(up.star) === '[66,72,78,114]' && up.wall === 310 && up.grows, up);
+  check('...a size stops growing before it fills the arena', JSON.stringify(up.sizes) === '[[98,120,120],[62,70,70],[14,16,16]]', up.sizes);
+  check('...a crawler still matches a star of its level, and a mirror still stands one', up.even && up.stands, up);
+  check('...and ranked bots keep up', up.bot === 12 || up.bot === 11, up.bot);
   const fresh = await page.evaluate(() => ({ xp: LFProgress.pro.xp, lv: LFProgress.level().level, max: LF.G.p.max, hp: LF.G.p.hp }));
   check('a new player: 0 RP, level 1, 250 health', fresh.xp === 0 && fresh.lv === 1 && fresh.max === 250 && fresh.hp === 250, fresh);
   check('no page errors (rules)', errors.length === 0, errors.join(' | '));

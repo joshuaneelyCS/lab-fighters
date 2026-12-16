@@ -319,11 +319,11 @@ if (want(3)) {
   await sleep(100);
   const up = await E(t.page, () => ({ lv: LF.ob.lvl.spear, na: LF.ob.mats.Na, cl: LF.ob.mats.Cl, coins: LFProgress.coins(), saved: JSON.parse(localStorage.labfighters), text: document.getElementById('dpLv').textContent, pop: document.querySelector('#dpArt .pop')?.textContent, glow: document.getElementById('dpArt').classList.contains('lvup') }));
   check('upgrade: its 10 copies\' atoms stream into the card', flying >= 2, flying);
-  check('it spends 10 Na, 10 Cl and 200 coins: level 4 (max), glow and level pop, all saved', up.lv === 4 && up.na === 10 && up.cl === 12 && up.coins === 4800 && up.saved.ob.lvl.spear === 4 && up.saved.ob.mats.Na === 10 && up.saved.pro.coins === 4800 && !('copies' in up.saved.ob) && up.text === 'Level 4' && up.pop === 'Level 4!' && up.glow, { ...up, saved: undefined });
+  check('it spends 10 Na, 10 Cl and 200 coins: level 4, glow and level pop, all saved', up.lv === 4 && up.na === 10 && up.cl === 12 && up.coins === 4800 && up.saved.ob.lvl.spear === 4 && up.saved.ob.mats.Na === 10 && up.saved.pro.coins === 4800 && !('copies' in up.saved.ob) && up.text === 'Level 4' && up.pop === 'Level 4!' && up.glow, { ...up, saved: undefined });
   pan = await panelInfo(t.page);
-  check('at max level: "Card is at Max Level", no Upgrade, no progress bar, stats without gains', pan.foot === 'Card is at Max Level' && !pan.up && !pan.bar && pan.stats[0] === 'Damage 66' && pan.short.length === 0 && pan.over.every(o => o <= 0), pan);
+  check('no top level: level 4 goes on to 5 for 20 copies and 350 coins, its gain in green', pan.up && pan.up.t === 'Upgrade 350' && pan.up.off && pan.bar && pan.bar.t === '10/20' && /Needs 10 more Na and 8 more Cl/.test(pan.foot) && /^Damage 66 ?\+6$/.test(pan.stats[0]) && pan.over.every(o => o <= 0), pan);
   await sleep(900);
-  await shot(t, '03d-panel-max');
+  await shot(t, '03d-panel-level-4');
 
   // close: back into its place
   await tap(t, '#dpX'); await sleep(60);
@@ -331,7 +331,7 @@ if (want(3)) {
   await sleep(400);
   sp = await cardOf(t.page, 'spear');
   const cl2 = await E(t.page, () => ({ hidden: document.getElementById('dpWrap').hidden, lifted: document.querySelectorAll('.hcell.lifted').length }));
-  check('closing flies the card back into the honeycomb, now Lv 4 with a gold Max bar', cl.closing === 'closing' && cl.clone === 1 && cl2.hidden && cl2.lifted === 0 && sp.lv === 'Lv 4' && /max/.test(sp.cls) && sp.t === 'Max' && sp.atoms.length === 0, { cl, cl2, sp });
+  check('closing flies the card back into the honeycomb, now Lv 4 with no Max bar', cl.closing === 'closing' && cl.clone === 1 && cl2.hidden && cl2.lifted === 0 && sp.lv === 'Lv 4' && !/max/.test(sp.cls) && sp.t === null && sp.atoms.length === 0, { cl, cl2, sp });
 
   // atoms are shared: upgrading the Rubber Hand spends Hydrogen, and the crawler's copies shrink with it
   await tap(t, '.hcell[data-k="hand"] .hex'); await sleep(450);

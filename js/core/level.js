@@ -21,11 +21,13 @@ window.LFLevel = (() => {
   // health at a level
   const hp = lv => P().hp + P().hpPerLevel * (Math.max(1, Math.min(top(), lv | 0 || 1)) - 1);
   const maxHp = () => hp(top());
-  // RP for upgrading a card to level lv
-  function forUpgrade(lv) {
-    const a = P().upgradeXp;
-    return a[Math.max(0, Math.min(a.length - 1, (lv | 0) - 2))] || 0;
+  // entry i of a list that goes on past its end: climbing as it was, each rise step bigger than the one before
+  function onward(a, step, i) {
+    const n = a.length - 1, k = i - n;
+    return k <= 0 ? a[Math.max(0, i)] || 0 : a[n] + k * (a[n] - a[n - 1]) + step * k * (k + 1) / 2;
   }
+  // RP for upgrading a card to level lv
+  const forUpgrade = lv => onward(P().upgradeXp, P().upgradeXpStep, (lv | 0) - 2);
   // every upgrade cards at these levels have had: the RP they're worth (an older save gets its RP back from this)
   function fromCards(lvl) {
     let n = 0;
@@ -37,5 +39,5 @@ window.LFLevel = (() => {
     const d = P().levelDelta || [0];
     return Math.max(1, Math.min(top(), (yours | 0 || 1) + d[Math.floor(Math.random() * d.length)]));
   }
-  return {of, need, hp, maxHp, forUpgrade, fromCards, botLevel, get top() { return top(); }};
+  return {of, need, hp, maxHp, onward, forUpgrade, fromCards, botLevel, get top() { return top(); }};
 })();

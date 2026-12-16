@@ -67,7 +67,7 @@
 #   python3 tools/sound_embed.py source_assets/sounds/backdrop-down.mp3 --name DROPDOWN --keep 1.45 --fade 0.3 --vol 0.49   #    and let down
 #   python3 tools/sound_embed.py source_assets/sounds/panel-up.mp3 --name PANELUP --keep 1.2 --fade 0.06 --vol 0.45   # the Customize panel sliding up (it latches PANELLATCH s in),
 #   python3 tools/sound_embed.py source_assets/sounds/panel-down.mp3 --name PANELDOWN --keep 1.5 --fade 0.3 --vol 0.21   #    and down
-#   python3 tools/sound_embed.py source_assets/sounds/lab-card.wav --name LABCARD --keep 0.26 --fade 0.06 --vol 1.2   # a construct card in the Laboratory
+#   python3 tools/sound_embed.py source_assets/sounds/lab-card.wav --name LABCARD --keep 0.26 --fade 0.06 --vol 0.8   # a construct card in the Laboratory
 #   python3 tools/sound_embed.py source_assets/sounds/bad-pass.mp3 --name PASSPRESS --keep 1.15 --fade 0.3 --vol 0.76   # the Bad Pass on Home
 #   python3 tools/sound_embed.py source_assets/sounds/flying-robot-1.mp3 --name BOTTAP1 --keep 0.45 --fade 0.08 --vol 0.4   # the Lab Assistant on Home: one of three
 #   python3 tools/sound_embed.py source_assets/sounds/flying-robot-2.mp3 --name BOTTAP2 --keep 0.85 --fade 0.2 --vol 0.47

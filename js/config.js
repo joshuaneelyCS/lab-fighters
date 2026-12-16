@@ -40,8 +40,9 @@ window.LF_CONFIG = (() => {
 
   // ---------- coins ----------
   const coins = {tutorial: 100, win: 30, loss: 10, draw: 15, promotion: 150};
-  // coins to upgrade a card from level n to n+1 (index 0: 1→2). Cards top out at level 4 today; the last two are ready for later.
-  const upgradeCoins = [50, 100, 200, 350, 550];
+  // coins to upgrade a card from level n to n+1 (index 0: 1→2). Cards have no top level: past the end of the list the price goes
+  // on climbing as it was, each rise upgradeCoinsStep bigger than the one before (800, 1100, 1450...).
+  const upgradeCoins = [50, 100, 200, 350, 550], upgradeCoinsStep = 50;
   const upgradeCoinsInTraining = true;                       // training's upgrades cost coins too: each training chest holds coins to pay for them
 
   // ---------- your level: Research Points (RP on screen, pro.xp in the save) from upgrading cards, and the health it gives you ----------
@@ -49,7 +50,8 @@ window.LF_CONFIG = (() => {
   // every battle. Everyone starts at level 1. Ranked bots bring a level at or just below yours (never above); a real
   // player online brings their own. js/core/level.js turns these numbers into levels and health.
   const player = {
-    upgradeXp: [10, 20, 40, 70, 110],                        // RP for a card upgrade, by the level it reaches (index 0: reaching level 2)
+    upgradeXp: [10, 20, 40, 70, 110],                        // RP for a card upgrade, by the level it reaches (index 0: reaching level 2); past the
+    upgradeXpStep: 10,                                       // end it goes on climbing, each rise this much bigger than the one before (160, 220, 290...)
     levelXp: [20, 40, 60, 80, 100, 130, 160, 200, 250, 300], // RP from level n to n+1 (index 0: 1→2); past the end, each level needs
     levelXpStep: 50,                                         // this much more than the one before
     maxLevel: 30,
@@ -242,7 +244,7 @@ window.LF_CONFIG = (() => {
 
   return {
     save: {key: 'labfighters', version: 2, history: 20, settled: 60},
-    labs, home, rating, coins, upgradeCoins, upgradeCoinsInTraining, player, cases, bundles, milestones, shop, packs, exchange, creditArt, chemical, pass, daily, exhibits, matchmaking, online,
+    labs, home, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, bundles, milestones, shop, packs, exchange, creditArt, chemical, pass, daily, exhibits, matchmaking, online,
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityOdds, training},
     names, icons,
     // what your robot does when you win (clips in js/moves.js; its shot: VICTORIES in js/present.js; its icon: js/ui/profile.js); pro.cele is yours, a bot picks one at random
