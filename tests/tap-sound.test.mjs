@@ -157,12 +157,15 @@ const shop = await box('#nav [data-go="shop"]');
 await page.mouse.click(shop.x, shop.y); await sleep(150);
 check('...and on the Shop tab, its own sound once', await shops() === s0 + 1 && await taps() === n1 && await page.evaluate(() => LF.scr) === 'shop', { shops: [s0, await shops()], taps: [n1, await taps()] });
 n0 = await taps();
-await touch([{ x: 60, y: 78 }]);   // the Shop's subtitle
+await page.evaluate(() => document.querySelector('#shopDeals h2').scrollIntoView({ block: 'center' })); await sleep(150);
+const quiet = await box('#shopDeals h2');
+await touch([{ x: quiet.x, y: quiet.y }]);   // a heading in the Shop
 n1 = await tapsBy(n0 + 1);
 check('a tap on the screen away from any button plays the soft tap', n1 === n0 + 1, { before: n0, after: n1 });
 await page.evaluate(() => LF.showScr('shop')); await sleep(400);
-const notes = []; n0 = await taps();
-for (let i = 0; i < 8; i++) { await touch([{ x: 60 + i * 8, y: 78 }]); await tapsBy(n0 + i + 1); notes.push(await page.evaluate(() => LF.tapNote)); }   // the Shop's title: nothing to press
+await page.evaluate(() => document.querySelector('#shopDeals h2').scrollIntoView({ block: 'center' })); await sleep(150);
+const head = await box('#shopDeals h2'), notes = []; n0 = await taps();
+for (let i = 0; i < 8; i++) { await touch([{ x: head.x - 28 + i * 8, y: head.y }]); await tapsBy(n0 + i + 1); notes.push(await page.evaluate(() => LF.tapNote)); }   // a heading in the Shop: nothing to press
 check('each tap is a different pitch from the one before', await taps() === n0 + 8 && notes.every((v, i) => i === 0 || v !== notes[i - 1]) && new Set(notes).size >= 3, { notes, taps: (await taps()) - n0 });
 await page.evaluate(() => LF.showScr('home')); await sleep(400);
 n0 = await taps();

@@ -1,0 +1,91 @@
+/* Bad Chemistry: what the Shop and the Social tab are built of (js/ui/shop.js, js/ui/social.js). Steel, light and glossy keys, all
+   rendered in Blender (tools/shop/art.py → media/shop, media/social); this sheet only places the pictures and the words on them.
+   .stl: the page: the wall behind, its own lights down both sides, scrolling under the tubes at the top
+   .bm: a lit sign over a section · .tl: a lit niche with a foot for its price (.t3 three to a row, .t2 two, .t1 the whole width)
+   .key: a glossy key (blue: credits, violet: U-Bucks, green: money or free, orange: go, grey: not now) · .shsh: the sheets */
+/* .stx: anything else made of these pieces (the challenge bar, the Duel page) */
+.stx{--wd:'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;--one:0 2px 0 var(--ol)}
+.stl{--wd:'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;--one:0 2px 0 var(--ol);
+  gap:0;grid-template-rows:minmax(0,1fr);color:#fff;-webkit-user-select:none;user-select:none}
+#shell .pscr.stl{max-width:none;padding:0}
+.stl .pbody{margin:0;padding:0 0 calc(var(--navsp) + 8px);background:#050b2c}
+.stl .wl{position:relative;max-width:520px;margin:0 auto;padding-bottom:20px;background:url(../media/shop/wall.webp?v=1) 50% 0/100% auto repeat-y}
+.pg:has(>.stl)::before{display:none}
+.stl .hid{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* the top of the screen: what scrolls up goes into the dark under your level and your money */
+.stl::after{content:"";position:absolute;z-index:3;left:0;right:0;top:0;height:calc(max(14px,env(safe-area-inset-top)) + 58px);background:linear-gradient(#050823f2 0,#050823d9 55%,#05082300);pointer-events:none}
+
+/* ---------- a lit sign ---------- */
+:where(.stl,.shsh,.stx) .bm{position:relative;display:grid;place-items:center;height:auto;aspect-ratio:1206/192;margin:0;background:url(../media/shop/beam-c.webp?v=1) center/100% 100%;color:#fff;font:800 clamp(22px,6.5vw,29px)/1 var(--wd);letter-spacing:.02em;white-space:nowrap;text-shadow:var(--one)}
+:where(.stl,.shsh,.stx) .bm.v{background-image:url(../media/shop/beam-v.webp?v=1)}:where(.stl,.shsh,.stx) .bm.a{background-image:url(../media/shop/beam-a.webp?v=1)}
+
+/* ---------- a glossy key ---------- */
+:where(.stl,.shsh,.stx) .key{--kh:44px;position:relative;display:inline-flex;align-items:center;justify-content:center;gap:4px;height:var(--kh);min-width:0;margin:0;padding:0 calc(var(--kh)*.3) calc(var(--kh)*.1);border:0 solid transparent;background:none;
+  border-image:url(../media/shop/key-blue.webp?v=1) 0 66 fill/0 calc(var(--kh)*.5);color:#fff;font:800 calc(var(--kh)*.49)/1 var(--wd);font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 1.5px 0 var(--ol);
+  cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:where(.stl,.shsh,.stx) .key.violet{border-image-source:url(../media/shop/key-violet.webp?v=1)}:where(.stl,.shsh,.stx) .key.green{border-image-source:url(../media/shop/key-green.webp?v=1)}
+:where(.stl,.shsh,.stx) .key.orange{border-image-source:url(../media/shop/key-orange.webp?v=1)}:where(.stl,.shsh,.stx) .key.grey{border-image-source:url(../media/shop/key-grey.webp?v=1)}
+:where(.stl,.shsh,.stx) .key .ico{flex:none;width:calc(var(--kh)*.56);height:calc(var(--kh)*.52);filter:drop-shadow(0 1.5px 0 #04141b99)}
+:where(.stl,.shsh,.stx) .key .ico.bk{width:calc(var(--kh)*.78);height:calc(var(--kh)*.6)}
+:where(.stl,.shsh,.stx) button.key:active{transform:translateY(2px) scale(.98)}
+:where(.stl,.shsh,.stx) button.key:disabled{opacity:.55;cursor:default}
+/* the light that runs over the ones that matter: a strip that slides, never a gradient that repaints */
+:where(.stl,.shsh,.stx) .key .gl{position:absolute;inset:9% 4% 24%;overflow:hidden;border-radius:calc(var(--kh)*.28);pointer-events:none}
+:where(.stl,.shsh,.stx) .key .gl::before{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:24%;background:linear-gradient(90deg,#fff0,#ffffffa6,#fff0);transform:translateX(-170%) skewX(-18deg);animation:stlGl 4.2s ease-in-out infinite}
+@keyframes stlGl{0%,62%{transform:translateX(-170%) skewX(-18deg)}86%,100%{transform:translateX(560%) skewX(-18deg)}}
+
+/* ---------- a lit niche: what stands in it (.nw), and its foot (.ft) ---------- */
+:where(.stl,.shsh,.stx) .g3,:where(.stl,.shsh,.stx) .g2{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0 12px}
+:where(.stl,.shsh,.stx) .g2{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+:where(.stl,.shsh,.stx) .tl{position:relative;display:block;width:100%;margin:0;padding:0;border:0;background:center/100% 100% no-repeat;color:#fff;text-align:center;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .11s}
+:where(.stl,.shsh,.stx) .tl:active{transform:scale(.965)}
+:where(.stl,.shsh,.stx) .t3{aspect-ratio:120/176}:where(.stl,.shsh,.stx) .t2{aspect-ratio:183/206}:where(.stl,.shsh,.stx) .t1{aspect-ratio:374/190}
+:where(.stl,.shsh,.stx) .t3.c{background-image:url(../media/shop/t3-c.webp?v=1)}:where(.stl,.shsh,.stx) .t3.v{background-image:url(../media/shop/t3-v.webp?v=1)}:where(.stl,.shsh,.stx) .t3.a{background-image:url(../media/shop/t3-a.webp?v=1)}:where(.stl,.shsh,.stx) .t3.g{background-image:url(../media/shop/t3-g.webp?v=1)}
+:where(.stl,.shsh,.stx) .t2.c{background-image:url(../media/shop/t2-c.webp?v=1)}:where(.stl,.shsh,.stx) .t2.v{background-image:url(../media/shop/t2-v.webp?v=1)}:where(.stl,.shsh,.stx) .t2.a{background-image:url(../media/shop/t2-a.webp?v=1)}:where(.stl,.shsh,.stx) .t2.g{background-image:url(../media/shop/t2-g.webp?v=1)}
+:where(.stl,.shsh,.stx) .t1.g{background-image:url(../media/shop/t1-g.webp?v=1)}
+:where(.stl,.shsh,.stx) .tl .nw{position:absolute;left:7.5%;right:7.5%;top:5.5%;bottom:31%;display:block}
+:where(.stl,.shsh,.stx) .tl .ft{position:absolute;left:5%;right:5%;bottom:2.6%;height:23.5%;display:grid;place-items:center}
+:where(.stl,.shsh,.stx) .t2 .nw{left:5.5%;right:5.5%}:where(.stl,.shsh,.stx) .t1 .nw{left:3%;right:3%;top:7%;bottom:35%}:where(.stl,.shsh,.stx) .t1 .ft{left:4%;right:4%;height:27%;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+:where(.stl,.shsh,.stx) .t3 .key{--kh:clamp(32px,9.4vw,42px);width:100%}:where(.stl,.shsh,.stx) .t2 .key{--kh:clamp(40px,11.4vw,50px);width:88%}:where(.stl,.shsh,.stx) .t1 .key{--kh:clamp(44px,12vw,52px);min-width:132px}
+:where(.stl,.shsh,.stx) .tl .gs,:where(.stl,.shsh,.stx) .sa .gs{position:absolute;left:14%;right:14%;bottom:1%;height:16%;border-radius:50%;background:radial-gradient(closest-side,#020716e0,#02071600);pointer-events:none}   /* the shadow it stands in */
+:where(.stl,.shsh,.stx) .tl .nm{display:block;overflow:hidden;font:800 clamp(14px,4vw,18px)/1.1 var(--wd);white-space:nowrap;text-overflow:ellipsis;text-shadow:var(--one)}
+:where(.stl,.shsh,.stx) .n{font:800 24px/1 var(--wd);font-variant-numeric:tabular-nums;text-shadow:0 2px 0 var(--ol),0 0 8px #020716}
+:where(.stl,.shsh,.stx) .poor .key b{filter:brightness(.72) sepia(1) saturate(7) hue-rotate(-48deg) brightness(1.12)}   /* (the letters carry their own colours: this turns them red) */
+
+/* ---------- progress toward a construct's next level: its own cards, what atoms stand in for (violet), what you are about to add (bright) ---------- */
+:where(.stl,.shsh,.stx) .pbr{position:relative;display:block;height:17px;overflow:hidden;border-radius:6px;background:#050a20;box-shadow:0 0 0 1.5px var(--ol),0 0 0 2.5px #ffffff30}
+:where(.stl,.shsh,.stx) .pbr i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#a8e4ff,#3e9ff2 48%,#1f6fd6)}
+:where(.stl,.shsh,.stx) .pbr i.ad{background:linear-gradient(#f6ffd0,#a9f53a 48%,#5fcb14)}
+:where(.stl,.shsh,.stx) .pbr.up i{background:linear-gradient(#e4ffb0,#8eea3c 48%,#43b512)}
+:where(.stl,.shsh,.stx) .pbr b{position:absolute;inset:0;display:grid;place-items:center;font:800 13px/1 var(--wd);font-variant-numeric:tabular-nums;text-shadow:0 1px 0 var(--ol)}
+
+/* ---------- the sheets: what it is, standing in the light; what is in it; a key to say yes ---------- */
+.sh.shsh{background:#040720d9}
+.sh.shsh .card{--wd:'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;--one:0 2px 0 var(--ol);display:grid;gap:13px;width:min(400px,calc(100% - 26px));padding:0 0 18px;overflow:visible;overflow-y:auto;scrollbar-width:none;border-radius:24px;color:#fff;background:linear-gradient(#1b2d8e,#121f6b 46%,#0b1349);
+  box-shadow:0 0 0 2px var(--ol),0 0 0 5px #4d66c9,0 0 0 7px var(--ol),0 14px 0 4px #04081f99,0 26px 60px 8px #000b}
+.shsh .card::-webkit-scrollbar{display:none}
+.sh.shsh h2{margin:0;padding:0 16px;color:#fff;font:800 29px/1.04 var(--wd);text-align:center;text-shadow:var(--one)}
+:where(.stl,.shsh,.stx) .sa{position:relative;display:block;aspect-ratio:330/178;margin:-1px;border-radius:24px 24px 0 0;background:url(../media/shop/ts-c.webp?v=1) center/100% 100%}
+:where(.stl,.shsh,.stx) .sa.v{background-image:url(../media/shop/ts-v.webp?v=1)}:where(.stl,.shsh,.stx) .sa.a{background-image:url(../media/shop/ts-a.webp?v=1)}:where(.stl,.shsh,.stx) .sa.g{background-image:url(../media/shop/ts-g.webp?v=1)}
+:where(.stl,.shsh,.stx) .sa .st{position:absolute;inset:8% 6% 9%;display:grid;place-items:center}
+:where(.stl,.shsh,.stx) .sa .n{position:absolute;right:7%;bottom:11%;font-size:40px}
+.shsh .x{z-index:3}
+:where(.stl,.shsh,.stx) .si{display:flex;justify-content:center;gap:6px;margin:0;padding:0 12px;list-style:none}
+:where(.stl,.shsh,.stx) .si li{flex:1 1 0;display:grid;justify-items:center;gap:5px;min-width:0;max-width:96px;padding:8px 2px 7px;border-radius:13px;background:linear-gradient(#0a1247,#101c62);box-shadow:inset 0 2px 5px #02061dcc,inset 0 -1px 0 #ffffff2e}
+:where(.stl,.shsh,.stx) .si .ic{display:grid;place-items:center;height:32px}
+:where(.stl,.shsh,.stx) .si .ic .atile{width:30px;font-size:11px}:where(.stl,.shsh,.stx) .si .ic .ico{width:32px;height:30px}:where(.stl,.shsh,.stx) .si .ic .ico.bk{width:40px}
+:where(.stl,.shsh,.stx) .si b{font:800 18px/1 var(--wd);white-space:nowrap;text-shadow:0 1.5px 0 var(--ol)}
+:where(.stl,.shsh,.stx) .si small{font:800 11.5px/1 var(--wd);color:#b8c8ff;white-space:nowrap}
+u.pc{margin:0 1px;font:800 .86em/1 'Barlow Condensed','Arial Narrow',system-ui,sans-serif;text-decoration:none}   /* (the game's letters have no % or $ of their own) */
+.cdi{position:relative;display:inline-block;width:28px;aspect-ratio:1/1.1547}
+:where(.stl,.shsh,.stx) .ka2{display:grid;grid-template-columns:1fr 1.25fr;gap:8px;padding:0 14px}
+:where(.stl,.shsh,.stx) .ka2 .key{--kh:54px;width:100%}:where(.stl,.shsh,.stx) .ka2 .key.grey{font-size:21px}
+:where(.stl,.shsh,.stx) .ka2.one{grid-template-columns:1fr}
+
+/* ---------- what you just got, all of it at once: up in front of you, then off to the Lab ---------- */
+.gain{position:fixed;z-index:70;inset:0;display:flex;align-items:center;justify-content:center;gap:14px;pointer-events:none}
+.gain .gb{position:absolute;inset:0;background:radial-gradient(circle,#060b33f5 20%,#050823b8 70%)}
+.gain .gi{position:relative;display:grid;justify-items:center;gap:8px;will-change:transform}
+.gain .gi>span{position:relative;display:block}.gain .atile{width:64px;font-size:20px}.gain .cdi{width:104px}
+.gain b{color:#fff;font:800 30px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;text-shadow:0 2.5px 0 #04141b}
+@media (prefers-reduced-motion:reduce){:where(.stl,.shsh,.stx) .key .gl{display:none}:where(.stl,.shsh,.stx) .tl{transition:none}}

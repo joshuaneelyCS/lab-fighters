@@ -29,12 +29,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   check('every colour marked as the pass\'s is on it, once', LF_CONFIG.skins.filter(s => s.pass).every(s => C.tiers.flat().filter(r => r.skin === s.id).length === 1));
   const back = C.tiers.flat().reduce((n, r) => n + (r.bucks || 0), 0);
   check('it never gives back the U-Bucks it costs', back < C.price, `${back} of ${C.price}`);
-  // the odds shown before you unlock it are the ones cases are really drawn with (a new player, with blueprints left to find)
+  // the odds shown before you unlock it are the ones cases are really drawn with (a new player, with a construct left to find)
   for (const k of ['small', 'large', 'advanced']) {
-    const K = LF_CONFIG.cases[k], N = 6000, bag = { mats: { Na: 0, Cl: 0, Si: 0, O: 0 }, bp: {}, own: {}, cards: { a: { need: { Na: 1 } } }, craft: ['a'] }, left = LFInventory.bpLeft; LFInventory.bpLeft = () => ['a']; let bk = 0, bp = 0, ok = true;
-    for (let i = 0; i < N; i++) { const g = LFRewards.rollCase(k, bag, 1, 'odds:' + i), n = Object.values(g.mats).reduce((a, b) => a + b, 0), is = (v, r) => v >= r[0] && v <= r[1]; ok = ok && is(g.coins, K.coins) && is(n, K.elements) && (!g.bucks || is(g.bucks, K.bucks.n)); if (g.bucks) bk++; bp += g.bp.length; }
-    LFInventory.bpLeft = left;
-    check(`${k} cases really give what the odds say`, ok && Math.abs(bk / N - K.bucks.p) < 0.025 && Math.abs(bp / N - K.bp) < 0.025, { bucks: (bk / N).toFixed(3), of: K.bucks.p, blueprint: (bp / N).toFixed(3), from: K.bp });
+    const K = LF_CONFIG.cases[k], N = 6000, sum = o => Object.values(o).reduce((a, b) => a + b, 0), is = (v, r) => v >= r[0] && v <= r[1];
+    const bag = { mats: { Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0 }, bp: {}, own: { spear: 1, wall: 1 }, lvl: {}, cards: { spear: { need: { Na: 1, Cl: 1 } }, wall: { need: { Si: 1, O: 2 } }, crawler: { need: { H: 1, F: 1 } } }, craft: ['spear', 'wall', 'crawler'] }; let bk = 0, nw = 0, ok = true;
+    for (let i = 0; i < N; i++) { const g = LFRewards.rollCase(k, bag, 5, 'odds:' + i); ok = ok && is(g.coins, K.coins) && is(sum(g.mats), K.elements) && is(sum(g.cards), K.cards) && (!g.bucks || is(g.bucks, K.bucks.n)); if (g.bucks) bk++; if (g.fresh.length) nw++; }
+    check(`${k} cases really give what the odds say`, ok && Math.abs(bk / N - K.bucks.p) < 0.025 && Math.abs(nw / N - K.fresh) < 0.025, { bucks: (bk / N).toFixed(3), of: K.bucks.p, fresh: (nw / N).toFixed(3), from: K.fresh });
   }
   const p = LFSave.fresh();
   check('you start on tier 1, its free reward ready, the Bad lane shut', P.at(p).tier === 1 && P.ready(p) === 1 && P.stateOf(p, 'f', 1) === 'ready' && P.stateOf(p, 'b', 1) === 'shut' && P.stateOf(p, 'f', 2) === 'locked', P.at(p));
@@ -127,9 +127,9 @@ const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('labfi
   check('a Bad one asks to unlock the pass; Not now changes nothing', await page.evaluate(() => { const s = document.querySelector('.sh'), ok = /Unlock the Bad Pass/.test(s.textContent) && /300/.test(s.textContent); s.querySelector('[data-v="0"]').click(); return ok; }) && !(await pro(page)).pass.own);
   await sleep(350); const hit = await tap(page, '[data-buy]'); await sleep(350);
   const od = await page.evaluate(() => { const K = LF_CONFIG.cases, r = a => `${a[0]}–${a[1]}`, n = {}; for (const t of LF_CONFIG.pass.tiers) if (t[1].case) n[t[1].case] = (n[t[1].case] || 0) + 1;
-    const want = Object.keys(n).sort().map(k => [k, '×' + n[k], r(K[k].coins), r(K[k].elements), K[k].bp ? Math.round(K[k].bp * 100) + '%' : '–', Math.round(K[k].bucks.p * 100) + '%' + r(K[k].bucks.n)].join(' '));
+    const want = Object.keys(n).sort().map(k => [k, '×' + n[k], r(K[k].cards), r(K[k].elements), r(K[k].coins), K[k].fresh ? Math.round(K[k].fresh * 100) + '%' : '–', Math.round(K[k].bucks.p * 100) + '%' + r(K[k].bucks.n)].join(' '));
     return { want, n: document.querySelectorAll('.sh .bp-trio img').length, got: [...document.querySelectorAll('.sh .bp-odds tbody tr')].map(t => [t.dataset.case, ...[...t.children].map(c => c.textContent)].join(' ')).sort(), heads: [...document.querySelectorAll('.bp-odds thead th > span:last-child')].map(e => e.textContent).join() }; });
-  check('before you pay: the odds of every kind of case in the Bad lane, as they are drawn', od.want.length === 3 && od.n === 3 && od.want.join('|') === od.got.join('|') && od.heads === 'Credits,Elements,Blueprint,U-Bucks', od);
+  check('before you pay: the odds of every kind of case in the Bad lane, as they are drawn', od.want.length === 3 && od.n === 3 && od.want.join('|') === od.got.join('|') && od.heads === 'Cards,Atoms,Credits,New card,U-Bucks', od);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'odds.png') });
   const b0 = (await pro(page)).bucks; await tap(page, '.sh [data-v="1"]'); await sleep(900);
   const u = await pro(page), w = await page.evaluate(() => ({ ...LFUI.pass.state(), buy: !!document.querySelector('[data-buy]'), ready: document.querySelectorAll('.bpc.b.ready').length }));

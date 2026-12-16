@@ -166,7 +166,7 @@ window.LFUI = (() => {
   });
 
   // what a reward looks like: credits (a backpack of them), a specimen case (each tier its own case: the briefcase, the
-  // toolbox, the crate), an element bundle or a lab
+  // toolbox, the crate), a kit of atoms or a lab
   U.caseImg = tier => {
     return `<img src="${U.H ? U.H.caseIcon(tier) : ''}" alt="" style="filter:drop-shadow(0 3px 6px #0007)">`;
   };
@@ -181,12 +181,41 @@ window.LFUI = (() => {
     return `<span class="rwic">${U.ic('coin')}</span>`;
   };
   U.matsLine = mats => Object.entries(mats || {}).filter(([, q]) => q > 0).map(([m, q]) => `${q} ${U.H.MATS[m] || m}`).join(', ');
+  U.cash = s => U.esc(s).replace(/(&[#\w]+;)|[^\d.,\s]+/g, (m, e) => e || `<u class="pc">${m}</u>`);   // a price as the App Store gives it: what isn't a number is in plain letters
+  // a glossy key's face (css/steel.css): its colour, what it says; and a price: in credits, in U-Bucks
+  U.key = (tone, html, cls = '') => `<span class="key ${tone} ${cls}">${html}</span>`;
+  U.price = (kind, n) => `${U.ic(kind === 'bucks' ? 'bucks' : 'coin', kind === 'bucks' ? 'bk' : '')}<b>${U.fmt(n)}</b>`;
+  U.cdi = (k, st) => `<span class="cdi">${st ? U.H.hexCard(k).replace(/st-\w+/, 'st-' + st) : U.H.hexCard(k)}</span>`;   // a construct's card, small
+  const pc = p => `${Math.round(p * 100)}<u class="pc">%</u>`, span = a => `${a[0]}–${a[1]}`;
+  // what a case holds, straight from LF_CONFIG.cases (which the cases are drawn from): [{id, ic, q, name}]. The App Store asks for the
+  // chances to be shown before anything drawn at random is paid for: every sheet that sells a case shows these
+  U.caseIn = tier => {
+    const c = LF_CONFIG.cases[tier];
+    return [{id: 'cards', ic: U.cdi('spear', 'own'), q: span(c.cards), name: 'Cards'}, {id: 'atoms', ic: U.H.atile('Na'), q: span(c.elements), name: 'Atoms'}, {id: 'coins', ic: U.ic('coin'), q: span(c.coins), name: 'Credits'}]
+      .concat(c.fresh ? [{id: 'fresh', ic: U.cdi('laser', 'bp'), q: pc(c.fresh), name: 'New card'}] : [], c.bucks ? [{id: 'bucks', ic: U.ic('bucks', 'bk'), q: pc(c.bucks.p), n: span(c.bucks.n), name: 'U-Bucks'}] : []);
+  };
+  U.caseInside = tier => `<ul class="si" aria-label="Every case holds">${U.caseIn(tier).map(i => `<li data-in="${i.id}" aria-label="${i.q.replace(/<[^>]+>/g, '')}${i.n ? ' chance of ' + i.n : ''} ${i.name}"><span class="ic">${i.ic}</span><b>${i.q}</b><small>${i.n ? '+' + i.n : i.name}</small></li>`).join('')}</ul>`;
+  // what you just got, all of it together: out of where you tapped, up in front of you, then off to the Laboratory (or sel).
+  // items: [{ic: html, n}], at: {x, y}
+  U.gain = (items, at, sel) => {
+    const to = document.querySelector(sel || '#nav .nv[data-go="build"]'); if (U.reduce() || !items.length) return;
+    const el = U.el(`<div class="gain" aria-hidden="true"><i class="gb"></i>${items.map(i => `<span class="gi"><span>${i.ic}</span><b>×${i.n}</b></span>`).join('')}</div>`), R = e => { const r = e.getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; };
+    document.body.appendChild(el);
+    const T = 1500, end = to ? R(to) : {x: innerWidth / 2, y: innerHeight}, w = innerWidth - 30, all = [...el.querySelectorAll('.gi')], tot = all.reduce((a, e) => a + e.offsetWidth + 14, 0), z = Math.min(1, w / tot);
+    el.querySelector('.gb').animate([{opacity: 0}, {opacity: 1, offset: 0.16}, {opacity: 1, offset: 0.66}, {opacity: 0, offset: 0.86}, {opacity: 0}], {duration: T, fill: 'both'});
+    if (z < 1) el.style.gap = 14 * z + 'px';
+    all.forEach((e, i) => {
+      const c = R(e), p = at || c, m = (a, k) => `translate(${(a.x - c.x).toFixed(1)}px,${(a.y - c.y).toFixed(1)}px) scale(${k})`, sq = `translate(${((innerWidth / 2 - c.x) * (1 - z)).toFixed(1)}px,0) scale(${z.toFixed(3)})`;
+      e.animate([{transform: m(p, 0.15), opacity: 0, easing: 'cubic-bezier(.16,.9,.3,1.25)'}, {opacity: 1, offset: 0.08}, {transform: sq, opacity: 1, offset: 0.28}, {transform: sq, opacity: 1, offset: 0.64, easing: 'cubic-bezier(.6,-.1,.8,.5)'}, {transform: m(end, 0.16), opacity: 1, offset: 0.97}, {transform: m(end, 0.1), opacity: 0}], {duration: T + i * 45, fill: 'both'});
+    });
+    setTimeout(() => { if (to) to.animate([{transform: 'none'}, {transform: 'scale(1.1)', offset: 0.35}, {transform: 'none'}], {duration: 300, easing: 'ease-out'}); U.H.sfx('tick'); }, T * 0.97);
+    setTimeout(() => el.remove(), T + all.length * 45 + 60);
+  };
   // open a specimen case from your shelf: saved first, then the reveal; done() once you've collected it
   U.openCase = (caseId, done) => {
     const got = LFProgress.openCase(caseId);
     if (!got) { if (done) done(); return null; }
-    const K = LF_CONFIG.cases[got.case.tier], n = LFRewards.count(got), extra = [got.bp.length ? 'a new blueprint' : '', got.bucks ? `${got.bucks} U-Bucks` : ''].filter(Boolean);
-    U.H.reveal({mats: got.mats, bp: got.bp, coins: got.coins, bucks: got.bucks}, {title: K.name, sub: `${got.coins} credits and ${n} elements${extra.length ? `, and ${extra.join(' and ')}!` : '.'}`, tier: got.case.tier}, () => { U.refresh(); if (done) done(got); });
+    U.H.reveal(got, {title: LF_CONFIG.cases[got.case.tier].name, tier: got.case.tier}, () => { U.refresh(); if (done) done(got); });
     return got;
   };
   // anything full-screen already up (an overlay, a case opening): celebrations wait their turn

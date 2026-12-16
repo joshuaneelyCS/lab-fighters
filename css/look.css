@@ -138,4 +138,3 @@ html,body{background:#081f2a}
 .sp .price{box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #ffffff8a,inset 0 -3px 0 #23339e,0 3px 0 2px #04141bb3}
 .sp .price.bk{box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #ffffff8a,inset 0 -3px 0 #40228f,0 3px 0 2px #04141bb3}
 .sp .poor .price,.sp .cx.poor .price.bk{background:linear-gradient(#eef3f5,#cfdbe0);box-shadow:0 0 0 2px #04141b66,inset 0 1.5px 0 #fff,inset 0 -3px 0 #aebfc6}
-.pk-buy{box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #ffffff66,inset 0 -3px 0 #0e5f28,0 3px 0 2px #04141bb3}

@@ -54,7 +54,7 @@ LFUI.add('road', (() => {
       }
     });
   }
-  function claim(id, btn) {             // paid at once: credits fly to your balance, elements and cases open in the reveal
+  function claim(id, btn) {             // paid at once: credits fly to your balance, atoms and cases open in the reveal
     const H = U.H, out = LFProgress.claim(id);
     if (!out) { H.sfx('deny'); return render(true); }
     H.sfx('claim'); H.buzz([15, 30, 15]);
@@ -67,7 +67,7 @@ LFUI.add('road', (() => {
       H.navUI(); if (U.reduce()) { U.hold(0); U.chips(); }
     } else if (rw.bundle) {
       render(true); H.navUI();
-      H.reveal({mats: out.got.mats, bp: [], coins: 0}, {title: LFMilestones.describe(rw).title, sub: `${LFRewards.count(out.got)} elements`}, () => { U.refresh(); H.navUI(); });
+      H.reveal({mats: out.got.mats, bp: [], coins: 0}, {title: LFMilestones.describe(rw).title}, () => { U.refresh(); H.navUI(); });
     } else if (rw.case) {
       render(true); openCase(out.case.id);
     }

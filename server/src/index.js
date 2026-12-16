@@ -23,7 +23,7 @@
 //                   {t:'match', mid, me, peer, foe, resumed?, duel?}   me/peer: 'a' or 'b' ('a', who waited longer or asked, hosts); duel: a friendly one
 //                   {t:'p', p} {t:'away'} {t:'back'} {t:'gone', why: 'left' | 'lost' | 'ended'}
 //                   {t:'you', code}                     your friend code, after 'hi'
-//                   {t:'soc', near, friends, fans}      people: {code, name, icon, lab, busy}; near you, friends online (who have you too), and those who have you but you don't
+//                   {t:'soc', near, friends, fans}      people: {code, name, icon, lab, skin, busy}; near you, friends online (who have you too), and those who have you but you don't
 //                   {t:'asked', from} {t:'unasked', from}   a challenge for you (from: their card), or taken back (from: their code)
 //                   {t:'reply', from, yes:false}        your challenge was turned down (or they started a battle)
 import {DurableObject} from 'cloudflare:workers';
@@ -290,7 +290,7 @@ export class Lobby extends DurableObject {
     return -1;
   }
   busy(a) { return a.st === 'match' || a.st === 'search' || !!a.busy; }
-  card(a) { return {code: a.code, name: a.card.name, icon: a.card.icon, lab: a.card.lab, busy: this.busy(a)}; }
+  card(a) { return {code: a.code, name: a.card.name, icon: a.card.icon, lab: a.card.lab, skin: a.card.skin, busy: this.busy(a)}; }
   mutual(a, b) { return (a.friends || []).includes(b.code) && (b.friends || []).includes(a.code); }   // friends both ways (someone you removed isn't)
   social() {                        // each phone's lists, sent when they change (at most every SOC_MS)
     if (this.socT) return;

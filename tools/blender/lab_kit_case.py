@@ -1,6 +1,6 @@
 # Renders the Lab Kit loot case (the Meshy "Lab Kit" briefcase) into the sprites the game's crate reveal uses.
 #
-#   Blender -b --factory-startup --python tools/blender/lab_kit_case.py -- <lab_kit.stl> <out dir> [preview]
+#   Blender -b --factory-startup --python tools/blender/lab_kit_case.py -- <lab_kit.stl> <out dir> [preview|model]
 #
 # Runs in the background (no window). It cuts the case in two along the seam groove (the front shell becomes the lid,
 # hinged where the two halves meet at the bottom of the seam, so it falls open toward you and the halves stay joined
@@ -16,7 +16,8 @@ from mathutils import Vector, Matrix
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 STL, OUT = argv[0], argv[1]
-PREVIEW = len(argv) > 2 and argv[2] == "preview"
+MODE = argv[2] if len(argv) > 2 else ""
+PREVIEW = MODE == "preview"
 os.makedirs(OUT, exist_ok=True)
 
 SEAM_Y = 0.0          # the groove between the halves (source units: the case is 55.5 wide, 50 tall with its handle)
@@ -269,6 +270,12 @@ body.parent = root
 lid.parent = pivot
 lid.matrix_parent_inverse = Matrix.Translation(-hinge)
 print("HINGE", tuple(round(v, 4) for v in hinge))
+if MODE == "model":              # the case itself, closed, for tools/blender/case_glb.py (the 3D case that opens) and tools/shop/art.py
+    bpy.ops.file.pack_all()
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.path.join(OUT, "briefcase" + ".blend")), compress=True)
+    print("SAVED", OUT); sys.exit(0)
+
+
 
 # ---------- camera, lights, render ----------
 sc = bpy.context.scene

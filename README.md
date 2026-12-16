@@ -180,6 +180,27 @@ One gift a day, in a row at the top of Rewards. Today's is still wrapped: tap it
 - **Code**: `js/ui/daily.js`, `css/daily.css`; the page is `js/ui/road.js`. DEV > Bad Pass > "Next daily gift" skips the wait.
 - **Test**: `node tests/daily-gift.test.mjs [folder for pictures]`, and the rules in `node tests/core.test.mjs`.
 
+## The Shop
+
+Open once training is done. From the top: the offer (the Large Case Bundle), the **Daily Deals**, the cases, atoms, credits, U-Bucks, and the **Market**, whose shelves are taped off until there is something to sell on them: arenas, skins, dances, songs, backgrounds and arena props.
+
+- **Cards and atoms.** An upgrade takes a number of that construct's own cards, and credits. Atoms are wild cards: one whole recipe of a construct's atoms (an NaCl for the Salt Ninja Star) stands in for one of its cards, for any construct that uses them. Its own cards are always spent first, and atoms fill in what is missing (`js/core/inventory.js`). Training still crafts from blueprints.
+- **Cases** give construct cards, some atoms and credits, sometimes a construct you don't have yet, and rarely U-Bucks: `LF_CONFIG.cases` in `js/config.js`, rolled by `js/core/rewards.js`. Every sheet that sells one lists what it can hold and the odds (the App Store asks for that). All the numbers are first guesses.
+- **Daily Deals**: six, new at midnight on the phone's own clock, each sold once. The first is free (a dot on the Shop's button says so); then cards for constructs you own, and a case at a lower price. `LF_CONFIG.deals`, `js/core/deals.js`, saved as `pro.deals`.
+- **A Market shelf**: `LF_CONFIG.market`, its picture `media/shop/p-<id>.webp`.
+- **Screen**: `js/ui/shop.js`, `css/shop.css`, on the steel it shares with the Social tab, `css/steel.css` (tiles, keys, headings, sheets). Its class names only count inside `.stl` (a page), `.shsh` (a sheet) or `.stx` (anything else made of it).
+- **Its pictures** (`media/shop`, `media/social`) are rendered in Blender, headless, never drawn: `tools/shop/art.py` makes them and `tools/shop/pack.py` packs them; each says how to run it. To use a picture of your own instead, save it over the one there and raise its `?v=` in `js/ui/shop.js`.
+- **Test**: `node tests/shop-store.test.mjs`, and the rules in `node tests/core.test.mjs`.
+
+## Opening a case
+
+The case stands on a platform in the lab at night, in 3D and lit: the briefcase (small), the toolbox (large) or the crate (advanced). It drops in, strains, and bursts open; then what it held comes up in beats: the credits, **every atom together**, each construct's cards with how far they take it to its next level, and last whatever is new or rare. A tap skips to the next beat. At the end everything stands together over Collect.
+
+- **The film** is in `index.html` (`KIT`, `KT`, `KQ`, `kitBeats`): every moment follows from the seconds since it began, so it is smooth whatever the phone's frame rate, and the tests step through it.
+- **The 3D** is `tools/arena3d/kit.mjs`, built into `js/arena3d.js`. Its models are `js/case-models.js` (about 4 MB, fetched the first time a case may be opened): `tools/blender/case_glb.py` bakes each one from the owner's Meshy model, and `node tools/arena3d/embed.mjs <folder> --cases` packs them.
+- **With no 3D**, or if it doesn't come in time, the same film plays from pictures.
+- **Test**: `node tests/chest-reveal.test.mjs [folder for pictures]`, both ways.
+
 ## The Lab Assistant
 
 The owner's Meshy robot hovers beside the player's robot on Home and throws a hologram: LAB ASSISTANT, NEW FEATURES COMING SOON, and Events, News, Promotions and Updates. These are only names for now; nothing is behind them. It appears once training is done.
@@ -195,7 +216,7 @@ The owner's Meshy robot hovers beside the player's robot on Home and throws a ho
 The game's battle pass is called the Bad Pass. On Home a long rubber arm comes down out of the top left corner, dips, humps up and drops into its hand, which holds the gold pass up beside the Lab Assistant. It is a button: a tap thrusts it at you and opens the pass's own screen, where the same hand comes down from the top. A number on its corner counts the rewards waiting. It appears once training is done.
 
 - **The pass**: 30 tiers, each with a free reward and a Bad one. It runs on **Chemical X**, the liquid in your rank flask: what a ranked win puts in the flask (30, `LF_CONFIG.rating.win`) goes into the pass too, and 50 of it fill a tier. A loss takes some out of the flask, never out of the pass. You start on tier 1. The liquid is always your chapter's colour, as in the flask.
-- **U-Bucks** do two things on it. They unlock the Bad lane (300), which then counts for the tiers you already passed too; and they fill the tier you are on (30 for a whole one, less the fuller it is): the green button on the gold line under your tier. Both ask first, and list the odds of every case you would be paying for, from `LF_CONFIG.cases` (the App Store asks for that). Rewards are credits, U-Bucks, elements, specimen cases, and three robot colours found nowhere else (Rubber, Splat, Chrome).
+- **U-Bucks** do two things on it. They unlock the Bad lane (300), which then counts for the tiers you already passed too; and they fill the tier you are on (30 for a whole one, less the fuller it is): the green button on the gold line under your tier. Both ask first, and list the odds of every case you would be paying for, from `LF_CONFIG.cases` (the App Store asks for that). Rewards are credits, U-Bucks, atoms, specimen cases, and three robot colours found nowhere else (Rubber, Splat, Chrome).
 - **The numbers** are all in `LF_CONFIG.pass` (`js/config.js`), the liquid's name in `LF_CONFIG.chemical`. They are first guesses. Change its `id` for a new pass, and everyone starts again at tier 1; nothing ends by itself.
 - **Rules**: `js/core/pass.js` (the record is `pro.pass`; one from before Chemical X keeps its tier), through `LFProgress.claimPass`, `buyPass` and `fillPass`, which save before anything is shown. `LFRanked.settle` fills it, once per match, and the results screen shows it.
 - **Screen**: `js/ui/badpass.js`, `css/badpass.css`. It has the whole screen: the bottom bar slides away while it is open (`#shell.passm`). The foot looks ahead to the next big tier (every `LF_CONFIG.pass.big`).
@@ -271,9 +292,9 @@ A robot arm holding a spray can reaches in from the right of Home. It is a butto
 
 ### The Social tab
 
-The fifth tab on the bar (`js/ui/social.js`), open once training is done. It holds **Duel a friend** (the invite link) and **Practice**, which used to sit under Battle, and two lists from the matchmaking server:
+The fifth tab on the bar (`js/ui/social.js`, `css/social.css`, on the Shop's steel), open once training is done. At the top is your lab pass: your robot in its colour, your name and your friend code (tap to share it). Under it are **Duel a friend** (the invite link) and **Practice**, then two lists from the matchmaking server:
 
-- **Quick duel**: the players near you who have the game open. Near means the same network (the server compares a hash of the address: the phones on one Wi-Fi share it) or within 25 km by Cloudflare's rough IP location. Nobody's address or location is sent to other phones; they only see a name, an icon and a lab.
+- **Quick duel**: the players near you who have the game open. Near means the same network (the server compares a hash of the address: the phones on one Wi-Fi share it) or within 25 km by Cloudflare's rough IP location. Nobody's address or location is sent to other phones; they only see a name, an icon, a lab and a robot's colour. Until there is somebody, a radar sweeps for them.
 - **Friends**: added by friend code (shown at the top, with Share), by an add-me link (`?friend=CODE`), or with **+** next to someone nearby. Whoever you add gets you back automatically the next time you're both online; someone you remove isn't added back. Friends are online, and can challenge each other, only while both have each other. They're kept in the save (`pro.friends`, `js/core/friends.js`).
 - **Duel** next to a player sends a challenge; it shows as a banner on their phone wherever they are, unless they're in a battle. Accepted, it's a friendly live duel through the server (rounds and rematches as in a link duel, nothing ranked; the one who asked hosts).
 - A friend code is made from the phone's own random id (`lf.online.id`) by hashing, on the server and on the phone alike, so nobody can claim someone else's.

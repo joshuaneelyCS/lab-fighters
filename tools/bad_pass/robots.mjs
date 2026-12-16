@@ -1,5 +1,5 @@
 // The robots in the Bad Pass screen's art: the game's own robot, in poses of its own (js/moves.js), for Blender (tools/bad_pass/screen.py).
-//   node tools/bad_pass/robots.mjs <out dir>      (headless; PLAYWRIGHT_CORE, CHROME_SHELL as in the tests)
+//   node tools/bad_pass/robots.mjs <out dir> [name=move@seconds ...]      (other poses, for other screens' art: tools/shop/art.py)      (headless; PLAYWRIGHT_CORE, CHROME_SHELL as in the tests)
 // Writes <name>.bin (its points, leans, places on the skin's sheets, then its triangles), robots.json (how many) and the skin's sheets.
 import { createRequire } from 'module';
 import { fileURLToPath, pathToFileURL } from 'url';
@@ -9,7 +9,7 @@ import fs from 'fs';
 const require = createRequire(import.meta.url), root = path.join(path.dirname(fileURLToPath(import.meta.url)), '../..'), out = process.argv[2];
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || path.join(os.homedir(), 'Desktop/umigo-2.0/node_modules/playwright-core'));
 const EXE = process.env.CHROME_SHELL || path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell');
-const WHO = { chrome: ['crossed', 1.7], splat: ['punkMill', 1.0], rubber: ['leap', 1.0], chromeFlex: ['flex', 0.4], rubberUp: ['cheerup', 1.0], splatPoint: ['point', 1.0] };   // [a move, when in it]
+const WHO = process.argv[3] ? Object.fromEntries(process.argv.slice(3).map(a => { const [, n, m, t] = /^(\w+)=([\w-]+)@([\d.]+)$/.exec(a); return [n, [m, +t]]; })) : { chrome: ['crossed', 1.7], splat: ['punkMill', 1.0], rubber: ['leap', 1.0], chromeFlex: ['flex', 0.4], rubberUp: ['cheerup', 1.0], splatPoint: ['point', 1.0] };   // [a move, when in it]
 const b = await chromium.launch({ executablePath: EXE, headless: true }), p = await b.newPage();
 await p.goto(pathToFileURL(path.join(root, 'index.html')).href + '?av'); await p.waitForFunction(() => window.LF && window.LF.G && window.LFAvatar);
 const r = await p.evaluate(async WHO => {

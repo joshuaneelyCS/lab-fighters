@@ -3,6 +3,8 @@
 //
 //   node tools/arena3d/embed.mjs [models dir]          (default: ~/lab-fighters/source_assets/arena)
 //   node tools/arena3d/embed.mjs [models dir] --dummy  only js/arena-dummy.js: the Sandbox's test dummy, which only the Sandbox loads
+//   node tools/arena3d/embed.mjs <dir> --cases     only js/case-models.js: the specimen cases that open on screen (tools/blender/case_glb.py) and the
+//                                                  room they open in (tools/shop/art.py room, packed): briefcase.glb, toolbox.glb, crate.glb and room*.webp in <dir>
 import os from 'os'; import path from 'path'; import fs from 'fs';
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../..');
 const args = process.argv.slice(2), dir = args.find(a => !a.startsWith('--')) || path.join(os.homedir(), 'lab-fighters/source_assets/arena');
@@ -13,6 +15,12 @@ if (args.includes('--dummy')) {
     `window.LFArenaDummy = {glb: '${glb.toString('base64')}', facts: ${JSON.stringify(facts)}};\n`);
   console.log('wrote', path.relative(root, out), fs.statSync(out).size, 'bytes: dummy', glb.length);
   process.exit(0);
+}
+if (args.includes('--cases')) {
+  const b = f => fs.readFileSync(f).toString('base64'), pic = n => 'data:image/webp;base64,' + b(path.join(dir, n + '.webp')), T = { small: 'briefcase', large: 'toolbox', advanced: 'crate' }, out = path.join(root, 'js/case-models.js');
+  fs.writeFileSync(out, `// The specimen cases that open on screen, and the room they open in (LFArena3D.kit: tools/arena3d/kit.mjs), packed by tools/arena3d/embed.mjs --cases. Don't edit: rebuild.\n` +
+    `window.LFCaseModels = ${JSON.stringify({ ...Object.fromEntries(Object.entries(T).map(([k, n]) => [k, b(path.join(dir, n + '.glb'))])), room: pic('room'), lit: Object.fromEntries(Object.keys(T).map(k => [k, pic('room-' + k)])) })};\n`);
+  console.log('wrote', path.relative(root, out), fs.statSync(out).size, 'bytes'); process.exit(0);
 }
 const names = ['bomb', 'star', 'ridge', 'crawler', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'egg'];
 const facts = ['cannon', 'battery', 'mirror', 'hand', 'bear'];   // the points the game needs on each (its <name>.json)

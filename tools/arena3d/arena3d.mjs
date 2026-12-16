@@ -61,6 +61,7 @@ import { LIT, SUNLIT, WORLD_VERT, lit, litAll, aimCamera, RIG } from './look.mjs
 import { makeRoom, applyLighting, EYE } from './room.mjs';
 import { makeShowroom } from './showroom.mjs';
 import { casesStage, backdrop } from './cases/index.mjs';
+import { kitStage } from './kit.mjs';
 
 // The window's light and its sunny patches (LIT, lit), the colour after toning (POP) and the battle camera (aimCamera) live in
 // look.mjs, shared with the arena editor so both see an arena alike.
@@ -1875,7 +1876,8 @@ function info() {
 // the progression screen's glass cases (cases/index.mjs): a canvas and a renderer of their own, the same rubber and the same models as here
 const CASES = casesStage({ b64, rubber: () => rubber(new MeshStandardMaterial({ vertexColors: true, roughness: 0.34 })) });
 
-window.LFArena3D = { cases: CASES, labPicture: backdrop, start, add, draw, project, info, size, tip, has, lightMask, parts, legs, seen, ground: (x, y) => GROUND.at(x, y), bits, portrait, rig: k => rigs[k] || null, cannonParts: CANNON_PARTS, figure, fx: true, lab: LAB,
+window.LFArena3D = { cases: CASES, kit: kitStage({ b64 }),   // (kit: a case opening, kit.mjs)
+  labPicture: backdrop, start, add, draw, project, info, size, tip, has, lightMask, parts, legs, seen, ground: (x, y) => GROUND.at(x, y), bits, portrait, rig: k => rigs[k] || null, cannonParts: CANNON_PARTS, figure, fx: true, lab: LAB,
   room: { set: roomSet, show: roomShow, clear: roomClear, bake: roomBake, info: roomInfo, get on() { return roomOn; }, get built() { return !!(ROOM && ROOM.spec); }, get dbg() { return { ROOM, scene, hemi, sun, R, LIT }; } }, get ready() { return ready; }, get error() { return err; },
   get sunK() { return LIT.k.value; }, set sunK(k) { LIT.k.value = k; },   // how much the sunny patches brighten what's in them (0: not at all; the tests turn it off)
   set shadows(on) { if (sun) sun.castShadow = !!on; }, get shadows() { return !!(sun && sun.castShadow); },   // shadows: off only to test them

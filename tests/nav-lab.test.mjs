@@ -217,7 +217,7 @@ if (want(2)) {
 }
 
 // ---------- 3. the Lab: honeycomb, each card's atoms and copies bar, the one-screen panel, upgrading with atoms ----------
-// atoms are copies: a card's copies are the whole recipes your atoms make, and an upgrade spends 2, 4 or 10 of them and coins
+// an upgrade takes 2, 4 or 10 of the construct's own cards and credits; atoms are wild cards: a whole recipe stands in for a card that is missing
 const LAB = () => ({ v: 8, step: 'done', got: true, won: 5, opened: 5, chest: 0, old: false,
   mats: { Na: 20, Cl: 3, Si: 6, O: 13, H: 24, F: 6, C: 14, Ag: 4, Li: 2 },
   lvl: { spear: 3, wall: 2, crawler: 2, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1 },
@@ -292,10 +292,10 @@ if (want(3)) {
   check('top right: the big name, "Level 3" under it, then Rarity and Type side by side', pan.name === 'Salt Ninja Star' && pan.nameR.l > pan.art.r && pan.lv === 'Level 3' && pan.lvR.t >= pan.nameR.b - 2 && JSON.stringify(pan.chips) === '["RARITY Standard","TYPE Projectile"]' && Math.abs(pan.chipR[0].t - pan.chipR[1].t) < 1 && pan.chipR[0].r <= pan.chipR[1].l && pan.chipR[0].t >= pan.lvR.b - 1, pan);
   check('a red ✕ at the panel\'s top right', pan.x.r > pan.box.r - 20 && pan.x.t < pan.box.t + 10 && /224, 40, 58/.test(pan.xBg), pan.x);
   check('the middle: a framed pager of two pages, on the construct in action (its recorded plays, or its sketch)', JSON.stringify(pan.pages) === '["In action","Statistics"]' && pan.dots.join() === 'true,false' && pan.shown === 0 && pan.cast === 'Draw ^, then flick' && (pan.clip || pan.anims >= 2) && pan.frame.t > pan.art.b && pan.frame.b < pan.footR.t + 1, pan);
-  check('the bottom: Upgrade with its coin cost, greyed, and the atoms it\'s short of', pan.up && pan.up.t === 'Upgrade 200' && pan.up.off && /Needs 7 more Cl/.test(pan.foot) && pan.footR.b <= pan.box.b && !pan.qty, pan);
+  check('the bottom: Upgrade with its coin cost, greyed, and what it\'s short of: cards, or the atoms that stand in for them', pan.up && pan.up.t === 'Upgrade 200' && pan.up.off && /7 more cards or Cl 7/.test(pan.foot) && pan.footR.b <= pan.box.b && !pan.qty, pan);
   const starH = pan.hero.h;
   await tap(t, '#dpUp'); await sleep(120);
-  check('tapping Upgrade while short says what\'s missing and changes nothing', await E(t.page, () => LF.ob.lvl.spear === 3 && LFProgress.coins() === 5000 && LF.ob.mats.Na === 20 && /Needs 7 more Cl/.test(document.getElementById('toast').textContent)));
+  check('tapping Upgrade while short says what\'s missing and changes nothing', await E(t.page, () => LF.ob.lvl.spear === 3 && LFProgress.coins() === 5000 && LF.ob.mats.Na === 20 && /Needs 7 more cards, or 7 Cl/.test(document.getElementById('toast').textContent)));
   await shot(t, '03-panel-owned');
   // swipe the pager to the statistics, tap the dot for the atoms
   const pr = await rect(t.page, '#dpSc');
@@ -321,7 +321,7 @@ if (want(3)) {
   check('upgrade: its 10 copies\' atoms stream into the card', flying >= 2, flying);
   check('it spends 10 Na, 10 Cl and 200 coins: level 4, glow and level pop, all saved', up.lv === 4 && up.na === 10 && up.cl === 12 && up.coins === 4800 && up.saved.ob.lvl.spear === 4 && up.saved.ob.mats.Na === 10 && up.saved.pro.coins === 4800 && !('copies' in up.saved.ob) && up.text === 'Level 4' && up.pop === 'Level 4!' && up.glow, { ...up, saved: undefined });
   pan = await panelInfo(t.page);
-  check('no top level: level 4 goes on to 5 for 20 copies and 350 coins, its gain in green', pan.up && pan.up.t === 'Upgrade 350' && pan.up.off && pan.bar && pan.bar.t === '10/20' && /Needs 10 more Na and 8 more Cl/.test(pan.foot) && /^Damage 66 ?\+6$/.test(pan.stats[0]) && pan.over.every(o => o <= 0), pan);
+  check('no top level: level 4 goes on to 5 for 20 copies and 350 coins, its gain in green', pan.up && pan.up.t === 'Upgrade 350' && pan.up.off && pan.bar && pan.bar.t === '10/20' && /10 more cards or Na 10 Cl 8/.test(pan.foot) && /^Damage 66 ?\+6$/.test(pan.stats[0]) && pan.over.every(o => o <= 0), pan);
   await sleep(900);
   await shot(t, '03d-panel-level-4');
 
@@ -354,7 +354,7 @@ if (want(3)) {
   check('Craft Construct: the new card is made over the Lab (its blueprint lifted out of the panel), and is yours at once', mk.forge && mk.card && mk.art && mk.own === 1 && mk.mats.join() === '0,2' && /s-own/.test(mk.cell), mk);
   await forgeThrough(t);
   const mk2 = await panelInfo(t.page);
-  check('…then the panel turns into the owned view (Level 1, copies 0/2, Upgrade 50 and the atoms short)', mk2.lv === 'Level 1' && mk2.bar && mk2.bar.t === '0/2' && mk2.up && mk2.up.t === 'Upgrade 50' && mk2.up.off && /Needs 8 more C and 10 more H/.test(mk2.foot) && !mk2.qty, mk2);
+  check('…then the panel turns into the owned view (Level 1, cards 0/2, Upgrade 50 and what is short)', mk2.lv === 'Level 1' && mk2.bar && mk2.bar.t === '0/2' && mk2.up && mk2.up.t === 'Upgrade 50' && mk2.up.off && /2 more cards or C 8 H 10/.test(mk2.foot) && !mk2.qty, mk2);
   await shot(t, '04b-panel-made');
   await tap(t, '.nv[data-go="build"]'); await sleep(400);
   check('tapping the Lab button again closes the panel', await E(t.page, () => document.getElementById('dpWrap').hidden && !LF.panel.k));
@@ -397,7 +397,7 @@ if (want(5)) {
   await t.page.waitForFunction(() => LF.kit.K.ready, null, { timeout: 5000 });
   for (let i = 0; i < 14 && !(await E(t.page, () => LF.kit.K.shown)); i++) { await t.page.touchscreen.tap(195, 300); await sleep(350); }   // like a player: a tap per reward
   await t.page.waitForFunction(() => LF.kit.K.shown, null, { timeout: 15000 });
-  check('the chest reveal hands out every reward, then Collect', await E(t.page, () => !document.getElementById('kitGo').hidden && LF.kit.K.seq.done.length === document.querySelectorAll('#kitLoot .loot').length));
+  check('the chest reveal hands out every reward, then Collect', await E(t.page, () => !document.getElementById('kitGo').hidden && [...document.querySelectorAll('#kitLoot .loot')].every(e => e.classList.contains('on'))));
   await tap(t, '#kitGo');
   await t.page.waitForFunction(() => document.getElementById('kit').hidden, null, { timeout: 3000 }); await sleep(300);
   const c = await E(t.page, () => ({ step: LF.ob.step, go: document.getElementById('hmGo').textContent, dot: !document.getElementById('nvLab').hidden, loot: !document.getElementById('loot').hidden, coins: LFProgress.coins() }));

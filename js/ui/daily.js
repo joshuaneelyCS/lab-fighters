@@ -55,7 +55,7 @@ LFUI.add('daily', (() => {
       const bk = !rw.coins, v = rw.coins || rw.bucks, chip = document.querySelector(`#rwS [data-${bk ? 'bucks' : 'coin'}]`);
       if (!chip || U.reduce()) return quiet();
       U.flyCoins(at, chip, v, {n: bk ? 5 : 8, bucks: bk, base: (bk ? LFProgress.bucks() : LFProgress.coins()) - v, done: quiet});
-    } else if (rw.bundle) H.reveal({mats: out.got.mats, bp: [], coins: 0}, {title: 'Daily gift', sub: `${LFRewards.count(out.got)} elements`}, () => { U.refresh(); H.navUI(); });
+    } else if (rw.bundle) H.reveal({mats: out.got.mats, bp: [], coins: 0}, {title: 'Daily gift'}, () => { U.refresh(); H.navUI(); });
     else if (out.case) U.road.openCase(out.case.id);
   }
 

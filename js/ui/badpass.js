@@ -101,7 +101,7 @@ LFUI.add('badpass', (() => {
     if (lane === 'b' && !P().at(LFProgress.pro).own) return buy();
     U.H.sfx('deny'); b.classList.remove('no'); void b.offsetWidth; b.classList.add('no');   // not there yet: it shakes its head
   }
-  function claim(lane, n) {             // paid at once, then shown: credits and bucks fly to your balance, elements and cases open in the reveal
+  function claim(lane, n) {             // paid at once, then shown: credits and bucks fly to your balance, atoms and cases open in the reveal
     const H = U.H, out = LFProgress.claimPass(lane, n);
     if (!out) { H.sfx('deny'); return render(true); }
     H.sfx('claim'); H.buzz([15, 30, 15]);
@@ -115,7 +115,7 @@ LFUI.add('badpass', (() => {
       if (U.reduce()) { U.hold(0); U.chips(); }
     } else {
       render(true);
-      if (rw.bundle) H.reveal({mats: out.got.mats, bp: [], coins: 0}, {title: LFMilestones.describe(rw).title, sub: `${LFRewards.count(out.got)} elements`}, () => { U.refresh(); H.navUI(); });
+      if (rw.bundle) H.reveal({mats: out.got.mats, bp: [], coins: 0}, {title: LFMilestones.describe(rw).title}, () => { U.refresh(); H.navUI(); });
       else if (rw.case) U.openCase(out.case.id, () => { render(true); H.navUI(); });
       else if (rw.skin) fresh(out.skin);
     }
@@ -141,13 +141,12 @@ LFUI.add('badpass', (() => {
   // What cases can hold, and how likely: shown before any U-Bucks are spent, or bought, on one (the App Store asks for that wherever
   // what you pay for is drawn at random). Straight from LF_CONFIG.cases, which the cases themselves are drawn from. list: the rewards paid for
   function odds(list) {
-    const n = {}, K = LF_CONFIG.cases, r = a => `${a[0]}–${a[1]}`, pc = p => `${Math.round(p * 100)}<u>%</u>`;   // (u: the game's letters have no % of their own)
+    const n = {}, K = LF_CONFIG.cases;
     for (const t of list) if (t && t.case) n[t.case] = (n[t.case] || 0) + 1;
     const L = Object.keys(K).filter(k => n[k]); if (!L.length) return '';
-    const head = [[U.ic('coin'), 'Credits'], [U.H.atile('Na'), 'Elements'], [U.ic('bp'), 'Blueprint'], [U.ic('bucks'), 'U-Bucks']];
-    return `<p class="bp-cap" aria-hidden="true">Case odds</p><div class="bp-ow"><table class="bp-odds" aria-label="Case odds"><thead><tr><td></td>${head.map(([i, t]) => `<th scope="col">${i}<span>${t}</span></th>`).join('')}</tr></thead><tbody>${L.map(k => { const c = K[k];
-      return `<tr data-case="${k}"><th scope="row" aria-label="${n[k]} × ${U.esc(c.name)}">${U.caseImg(k)}<i>×${n[k]}</i></th><td>${r(c.coins)}</td><td>${r(c.elements)}</td><td>${c.bp ? pc(c.bp) : '–'}</td><td>${c.bucks ? `${pc(c.bucks.p)}<small>${r(c.bucks.n)}</small>` : '–'}</td></tr>`; }).join('')}</tbody></table></div>
-      <p class="bp-fine">No blueprint left? Elements instead.</p>`;
+    const ids = ['cards', 'atoms', 'coins', 'fresh', 'bucks'], all = U.caseIn('advanced'), cell = (k, id) => { const x = U.caseIn(k).find(i => i.id === id); return x ? `${x.q}${x.n ? `<small>${x.n}</small>` : ''}` : '–'; };
+    return `<p class="bp-cap" aria-hidden="true">Case odds</p><div class="bp-ow"><table class="bp-odds" aria-label="Case odds"><thead><tr><td></td>${ids.map(id => { const x = all.find(i => i.id === id); return `<th scope="col">${x.ic}<span>${x.name}</span></th>`; }).join('')}</tr></thead><tbody>${L.map(k =>
+      `<tr data-case="${k}"><th scope="row" aria-label="${n[k]} × ${U.esc(K[k].name)}">${U.caseImg(k)}<i>×${n[k]}</i></th>${ids.map(id => `<td>${cell(k, id)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
   const ask = (cls, html, price, name) => new Promise(res => {                // a gold offer: what you get, the green button with its price (Get U-Bucks, if you are short), the odds
     const short = LFProgress.bucks() < price;
@@ -160,7 +159,7 @@ LFUI.add('badpass', (() => {
     if (P().at(LFProgress.pro).own) return;
     const L = C().tiers.map(t => t[1]), sum = f => L.reduce((n, r) => n + (f(r) || 0), 0), B = LF_CONFIG.bundles, bots = L.filter(r => r.skin).map(r => r.skin);
     const tile = (ic, n, name) => `<span role="img" aria-label="${n} ${name}">${ic}<b class="q">${n}</b></span>`;
-    const all = `<div class="bp-all">${tile(U.rwIcon({case: 'advanced'}), '×' + sum(r => r.case ? 1 : 0), 'specimen cases')}${tile(U.rwIcon({coins: 1}), U.fmt(sum(r => r.coins)), 'credits')}${tile(`<span class="rwic bk">${U.ic('bucks')}</span>`, U.fmt(sum(r => r.bucks)), 'U-Bucks')}${tile(U.rwIcon({bundle: 'big'}), '×' + sum(r => r.bundle ? B[r.bundle] || B.elements : 0), 'elements')}</div>`;
+    const all = `<div class="bp-all">${tile(U.rwIcon({case: 'advanced'}), '×' + sum(r => r.case ? 1 : 0), 'specimen cases')}${tile(U.rwIcon({coins: 1}), U.fmt(sum(r => r.coins)), 'credits')}${tile(`<span class="rwic bk">${U.ic('bucks')}</span>`, U.fmt(sum(r => r.bucks)), 'U-Bucks')}${tile(U.rwIcon({bundle: 'big'}), '×' + sum(r => r.bundle ? B[r.bundle] || B.elements : 0), 'atoms')}</div>`;
     const [x, y, z] = [bots[1], bots[2], bots[0]];                               // (the one that is yours at once stands in front)
     if (!await offer('all', `<div class="bp-trio" aria-hidden="true"><i class="rays"></i>${[x, z, y].filter(Boolean).map(b => `<img src="${pic('bot-' + b)}" alt="">`).join('')}</div><h2>Unlock the Bad Pass</h2>${all}${odds(L)}`, C().price, 'Unlock the Bad Pass')) return;
     if (!LFProgress.buyPass()) { U.H.sfx('deny'); return render(true); }

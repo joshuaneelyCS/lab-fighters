@@ -44,7 +44,7 @@ LFUI.add('dev', (() => {
       <div class="r"><input id="devRp" type="number" value="100" aria-label="Rank amount"><button class="pbtn cyan" data-a="rp+">Add</button><button class="pbtn glass" data-a="rp-">Remove</button><button class="pbtn glass" data-a="rp30">+30</button><button class="pbtn glass" data-a="rp300">+300</button></div>
       <div class="r"><select id="devLab" aria-label="Lab">${LFLabs.list().map(l => `<option value="${l.n}">Lab ${l.n} · ${l.name}</option>`).join('')}</select><button class="pbtn cyan" data-a="lab">Change lab</button><button class="pbtn glass" data-a="promo">Test promotion</button></div>
       <h3>Inventory</h3>
-      <div class="r"><button class="pbtn glass" data-a="c100">+100 credits</button><button class="pbtn glass" data-a="c1000">+1000 credits</button><button class="pbtn glass" data-a="b10">+10 bucks</button><button class="pbtn glass" data-a="b100">+100 bucks</button><button class="pbtn glass" data-a="els">+20 each element</button><button class="pbtn glass" data-a="cards">Unlock all cards</button><button class="pbtn glass" data-a="xp">+50 RP</button></div>
+      <div class="r"><button class="pbtn glass" data-a="c100">+100 credits</button><button class="pbtn glass" data-a="c1000">+1000 credits</button><button class="pbtn glass" data-a="b10">+10 bucks</button><button class="pbtn glass" data-a="b100">+100 bucks</button><button class="pbtn glass" data-a="els">+20 each atom</button><button class="pbtn glass" data-a="cds">+5 of each card</button><button class="pbtn glass" data-a="cards">Unlock all cards</button><button class="pbtn glass" data-a="xp">+50 RP</button></div>
       <div class="r">${Object.keys(LF_CONFIG.cases).map(t => `<button class="pbtn glass" data-a="case:${t}">+ ${LF_CONFIG.cases[t].short}</button>`).join('')}</div>
       <h3>Bad Pass</h3>
       <div class="r"><button class="pbtn glass" data-a="bp50">+30 Chemical X</button><button class="pbtn glass" data-a="bp500">+5 tiers</button><button class="pbtn glass" data-a="bp0">Reset pass</button><button class="pbtn glass" data-a="nextday">Next daily gift</button></div>
@@ -74,7 +74,7 @@ LFUI.add('dev', (() => {
       const b = e.target.closest('[data-a]'); if (!b) return;
       const a = b.dataset.a, n = Math.abs(+s.el.querySelector('#devRp').value || 0);
       H.sfx('tick');
-      if (a === 'reset') { if (await U.confirm({title: 'Reset all progression?', text: 'Wipes this browser\'s save: training, cards, elements, credits, rank, RP and history. The page reloads.', yes: 'Reset', tone: 'orange'})) { s.close(); H.wipe(); } return; }
+      if (a === 'reset') { if (await U.confirm({title: 'Reset all progression?', text: 'Wipes this browser\'s save: training, cards, atoms, credits, rank, RP and history. The page reloads.', yes: 'Reset', tone: 'orange'})) { s.close(); H.wipe(); } return; }
       if (a === 'replay') { s.close(); H.dev.replayTutorial(); return; }
       if (a === 'camtest') { s.close(); LFUI.playtest.open(); return; }
       if (a === 'exhibits') { s.close(); LFUI.exhibits.open(); return; }   // the progression screen, a prototype (js/ui/exhibits.js)
@@ -91,6 +91,7 @@ LFUI.add('dev', (() => {
       else if (a === 'bp0') LFProgress.dev.resetPass();
       else if (a === 'nextday') LFProgress.dev.nextDay();
       else if (a === 'els') H.dev.addElements(20);
+      else if (a === 'cds') H.dev.addCards(5);
       else if (a === 'cards') H.dev.unlockCards();
       else if (a === 'xp') { const lv0 = LFProgress.level().level; LFProgress.dev.addXp(50); LFUI.level.gained(50, lv0); }
       else if (a.startsWith('case:')) LFProgress.grantCase(a.slice(5), 'dev');

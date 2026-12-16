@@ -6,7 +6,7 @@ window.LFProgress = (() => {
   const subs = new Set();
   const CF = () => LF_CONFIG;
   const pro = () => LFSave.pro;
-  const inv = () => ({mats: H.ob.mats, bp: H.ob.bp, own: H.ob.own, cards: H.CARDS, craft: H.CRAFT});
+  const inv = () => ({mats: H.ob.mats, spare: H.ob.cards, lvl: H.ob.lvl, max: H.MAXLV, bp: H.ob.bp, own: H.ob.own, cards: H.CARDS, craft: H.CRAFT});
   function save() { pro().deck = H.CRAFT.filter(k => H.ob.own[k]); H.save(); emit(); }
   const emit = () => { for (const f of subs) try { f(); } catch (err) { console.error(err); } };
 
@@ -77,6 +77,10 @@ window.LFProgress = (() => {
     save();
     return out;
   }
+  // the Market's daily deals (js/core/deals.js): today's list, {deal, gone} each; and taking one
+  function deals() { if (LFDeals.today(pro(), inv(), labMaxN())) save(); const r = pro().deals; return r.list.map((deal, i) => ({deal, gone: r.got.includes(i)})); }
+  const dealFree = () => pro().tutorial && deals().some(d => !d.deal.price && !d.gone);
+  function takeDeal(i) { const out = pro().tutorial ? LFDeals.take(pro(), inv(), i, labMaxN()) : null; if (out) save(); return out; }
   // a bundle bought with real money (js/core/store.js): handed out and saved once per App Store transaction, before
   // the App Store is told it's done. A transaction already handed out gives nothing again ({dup: true}).
   function grantPack(packId, tx) {
@@ -122,7 +126,7 @@ window.LFProgress = (() => {
     addBucks(n) { pro().bucks = Math.max(0, pro().bucks + n); save(); },
     addXp(n) { const r = gainXp(Math.max(0, n)); if (n < 0) pro().xp = Math.max(0, pro().xp + n); save(); return r; },
     addPass(n) { const r = pro().pass; r.xp = Math.max(0, r.xp + n); pro().pass = LFPass.clean(r); save(); },
-    nextDay() { const r = pro().daily; r.last = Math.min(r.last, LFDaily.day() - 1); save(); },   // as if it were tomorrow: the next daily gift waits
+    nextDay() { const r = pro().daily; r.last = Math.min(r.last, LFDaily.day() - 1); pro().deals.day = 0; save(); },   // as if it were tomorrow: the next daily gift waits, and new deals
     resetPass() { pro().pass = LFPass.fresh(); save(); },
     resetTutorialFlag() { pro().tutorial = false; save(); }
   };
@@ -148,6 +152,6 @@ window.LFProgress = (() => {
     init, save, on: f => { subs.add(f); return () => subs.delete(f); }, emit,
     get pro() { return pro(); }, get host() { return H; },
     tutorialDone, finishTutorial, findRequest, startMatch, endMatch, upgradeCoins, coins, bucks, spend, level, maxHp, upgradeXp, gainXp,
-    labN, labMaxN, claim, openCase, grantCase, buy, grantPack, exchange, claimPass, buyPass, fillPass, dailyReady, claimDaily, popPromo, takeWelcome, setIcon, setCele, setLook, hasSkin, setSkin, unlockSkin, skinsAt, songs, setSong, unlockSong, inv, dev
+    labN, labMaxN, claim, openCase, grantCase, buy, deals, dealFree, takeDeal, grantPack, exchange, claimPass, buyPass, fillPass, dailyReady, claimDaily, popPromo, takeWelcome, setIcon, setCele, setLook, hasSkin, setSkin, unlockSkin, skinsAt, songs, setSong, unlockSong, inv, dev
   };
 })();

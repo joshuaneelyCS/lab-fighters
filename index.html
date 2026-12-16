@@ -259,39 +259,57 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 /* graffiti numbers: the FIGHT button's spray-paint lettering, white with a thick black outline and a hard shadow */
 .gfx{font-family:'Drip','Sedgwick Ave Display','Barlow Condensed',system-ui,sans-serif;font-weight:400;font-style:normal;line-height:1;letter-spacing:.04em;color:#fff;-webkit-text-stroke:.14em #07060b;paint-order:stroke fill;text-shadow:0 .09em 0 #07060b,0 .12em .3em #0009;white-space:nowrap}
 /* centre stage: one reward at a time, big, over the open case (placed by kitSeqStep: each part centred on its point) */
-#kitStage{position:absolute;inset:0;z-index:1;pointer-events:none;perspective:900px}
-.kst{position:absolute;left:0;top:0;width:0;height:0}
-.kst-pic,.kst-q,.kst-nm{position:absolute;left:0;top:0;display:block;will-change:transform}
-.kst-pic{display:grid;place-items:center}
-.kst-pic .ab{position:absolute;inset:0}
-.kst-pic .ab .atom{width:100%;height:100%;font-size:calc(var(--P) * .36)}
-.kst-pic.kp-coin .crspin{width:100%;--crs:1.1s;filter:drop-shadow(0 0 10px #6cc6ff) drop-shadow(0 6px 10px #0009)}
-.kst-pic.kp-bucks .ico{width:100%;height:80%;filter:drop-shadow(0 0 12px #c4a2ff) drop-shadow(0 6px 10px #0009)}
-.kst-pic.kp-bp{transform-style:preserve-3d}
-.kst-pic.kp-bp .hx{filter:drop-shadow(0 0 2px #dff8ff)}
+#kitStage{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+#kitGl{z-index:0}
+#kit.d3 #kitCv,#kit.d3 #kitFx{display:none}
+.kst,.kst>*,.kat,.kst-mini{position:absolute;left:0;top:0}
+.kst>*,.kat{will-change:transform,opacity;backface-visibility:visible}
+.kst-pic,.kat-in{display:grid;place-items:center}
+.kst-pic>.hx,.kst-pic>.crspin{width:100%}
+.kst-pic.kp-bucks .ico{width:100%;height:100%}
+.kst-q,.kst-nm,.kst-bar,.kat b{width:0;height:0;display:grid;place-items:center;opacity:0}
+.kst-q>span{font-size:var(--qz);transform:rotate(-4deg)}
+.kst-nm{font:800 var(--nz)/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.03em;color:#fff;white-space:nowrap;text-align:center}
+.kst-nm small{display:block;margin-top:5px;font-size:.72em;letter-spacing:.1em;color:#9fd2ff}
+.kst-bar b{position:relative;font:800 calc(var(--nz) * .74)/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.04em;color:#fff}
+.kst-bar::before,.kst-bar::after,.kst-bar i{content:"";position:absolute;left:calc(var(--P) * -.5);top:calc(var(--nz) * -.62);width:var(--P);height:calc(var(--nz) * 1.24);border-radius:99px}
+.kst-bar::before{background:#0a1040;box-shadow:0 0 0 2.5px var(--ol),0 4px 0 2px #0007,inset 0 3px 5px #000a}
+.kst-bar i{background:linear-gradient(#8fd0ff,#2f8bff 48%,#1d62e4);box-shadow:inset 0 2px 0 #ffffff80;transform:scaleX(0);transform-origin:0 50%;border-radius:8px}
+.kst-bar{--clip:99px}
+.kst-bar::after{box-shadow:inset 0 0 0 1.5px #ffffff2e}
+.kst-bar.ok i{background:linear-gradient(#d5ff7a,#7be01f 48%,#46b30b)}
+.kst-new{position:absolute;right:-9%;top:2%;transform:rotate(12deg);font-size:calc(var(--P,90px) * .2);font-style:normal;line-height:1}
+.kst-new .gfx{display:block;padding:.12em .3em .06em;border-radius:.4em;background:linear-gradient(#ffd75e,#ff9d1c);box-shadow:0 0 0 2.5px var(--ol),0 3px 0 2.5px #0006,inset 0 2px 0 #fff9}
+.kat{width:var(--az);height:var(--az);margin:calc(var(--az) * -.5) 0 0 calc(var(--az) * -.5)}
+.kat-in,.kat-in .ab{position:absolute;inset:0}
+.kat-in .ab .atom{width:100%;height:100%;font-size:calc(var(--az) * .36)}
+.kat b{position:absolute;left:50%;top:104%;font-size:calc(var(--az) * .34)}
+.kst-mini{width:30px;margin:-15px 0 0 -15px;will-change:transform,opacity}.kst-mini .crspin{width:100%}
 :is(.kst-pic,.fg-card) .hx.shine::after{content:"";position:absolute;left:0;right:0;top:-14%;height:14%;background:linear-gradient(#c8f8ff00,#e9fdffcc 70%,#fff);box-shadow:0 0 24px #7ff0ff;animation:scan .9s cubic-bezier(.45,0,.6,1) forwards}
-.kst-mini{position:absolute;left:0;top:0;width:30px;margin:-15px 0 0 -15px;--crs:.5s;filter:drop-shadow(0 0 6px #7cd0ff)}
-.kst-q{font-size:var(--qz);opacity:0}
-.kst-nm{display:grid;justify-items:center;gap:2px;opacity:0;font:800 var(--nz)/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.03em;color:#fff;text-shadow:0 2px 0 #000a,0 0 12px #000c;white-space:nowrap}
-.kst-nm small{font:700 calc(var(--nz) * .7)/1 'Drip','Knewave',Barlow,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#9fd2ff;text-shadow:0 1px 2px #000b,0 0 10px #2f7fe8aa}
-/* how many are still in the case: a graffiti number by its lid, no badge round it */
-#kitLeft{position:absolute;z-index:1;left:0;top:0;font-size:38px;pointer-events:none;transform-origin:50% 60%}
-#kitLeft[hidden]{display:none}
-/* while the rewards come out they collect in a small tray along the top; once all are out it grows into the summary */
+#kitLeft span{display:block}
+#kitLeft[hidden]{display:none!important}
+#kitLeft{position:absolute;z-index:4;left:0;top:0;min-width:44px;padding:9px 6px 5px;border-radius:14px;font-size:27px;text-align:center;pointer-events:none;transform-origin:50% 60%;background:linear-gradient(#8f6bff,#5b34e0);box-shadow:0 0 0 3px var(--ol),0 5px 0 2px #0007,inset 0 2px 0 #ffffff80}
 #kit.stage #kitHead{display:none}
-#kit.stage #kitLoot{align-self:start;align-content:start;gap:6px 2px;max-width:400px;margin:0 auto}
-#kit.stage #kitLoot .loot{width:54px;gap:0;padding:0}
-#kit.stage #kitLoot .loot b,#kit.stage #kitLoot .loot.bp .q{display:none}
-#kit.stage #kitLoot .drop .spot{width:38px;height:38px;margin-bottom:4px}
-#kit.stage #kitLoot .loot .q{font-size:18px}
-#kit.stage #kitLoot .loot.coin .coin-ic{width:38px;height:38px}
-#kit.stage #kitLoot .loot.coin .crspin{width:40px}
-#kit.stage #kitLoot .loot.bucks .bk-ic{width:46px;height:38px}
-#kit.stage #kitLoot .loot.bucks .bk-ic .ico{width:48px;height:38px}
-#kit.stage #kitLoot .loot.bp .card-ic{width:40px;height:46px}
-#kitLoot .loot .q.gfx{font-size:26px;text-shadow:0 .09em 0 #07060b,0 0 .4em color-mix(in srgb,var(--c,#3fd0ff) 70%,transparent)}
-#kitLoot.many .loot .q.gfx{font-size:20px}
-#kitLoot.sum .loot b,#kitLoot.sum .loot.bp .q{animation:kitFade .35s .3s backwards}
+#kit.stage #kitLoot{visibility:hidden}
+#kit.stage #kitLoot *{visibility:hidden!important;animation:none!important}
+#kitLoot{gap:16px 10px;margin-bottom:38vh}
+#kitLoot .kbr{flex:0 0 100%;height:0}
+#kitLoot .loot{width:min(104px,calc((100vw - 76px) / var(--nc,4)));gap:6px;align-content:start;text-shadow:none}
+#kitLoot .loot .q.gfx{font-size:27px}
+#kitLoot .kcd{position:relative;display:block;width:88%;aspect-ratio:100/115.47;--P:92px}
+#kitLoot .loot.drop{width:min(64px,calc((100vw - 68px) / 5))}
+#kitLoot .loot.drop .spot{position:relative;width:54px;height:54px;margin:0}
+#kitLoot .loot.drop .spot .ab{position:absolute;inset:0}
+#kitLoot .loot.drop .q.gfx{font-size:21px}
+#kitLoot:is(*,.many) :is(.loot.coin,.loot.bucks):is(.loot,.many *){display:flex;align-items:center;justify-content:center;width:auto;gap:8px;padding:0 10px}
+#kitLoot .loot.coin .coin-ic,#kitLoot .loot.bucks .bk-ic{display:grid;place-items:center;width:46px;height:46px}
+#kitLoot .loot.coin .crspin{width:46px;filter:none}
+#kitLoot .loot.bucks .bk-ic .ico{width:52px;height:44px;filter:none}
+#kitLoot .loot.bp .q{font:800 14px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.02em;color:#9fd2ff}
+#kitLoot.many{gap:9px 8px}
+#kitLoot.many .loot.loot:is(.cd,.bp){width:min(86px,calc((min(100vw,408px) - 60px) / var(--nc,4)))}
+#kitLoot.many .kcd{width:80%}
+#kitLoot.many .loot.drop .spot{width:44px;height:44px}
 /* a new card, made: the blueprint and its atoms come together in the light (forgePlay) */
 #forge{position:fixed;inset:0;z-index:41;overflow:hidden;color:#fff;text-align:center;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 #forge[hidden]{display:none}
@@ -527,6 +545,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 /* under the card: its level, and its copies (the recipes your atoms make) toward the next level, green with an arrow once it is enough */
 .dp-prog{position:relative;width:100%;height:20px;border-radius:6px;background:#1a2333;box-shadow:inset 0 0 0 1.5px #0c121c,0 1px 0 #ffffff26;overflow:hidden;font:800 14px/20px 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;text-align:center}
 .dp-prog i{position:absolute;inset:2px auto 2px 2px;max-width:calc(100% - 4px);border-radius:4px;background:linear-gradient(#7fd6ff,#2f8fe0);transition:width .55s cubic-bezier(.2,.8,.2,1)}
+.dp-prog i.at{left:0;border-radius:0 4px 4px 0;background:linear-gradient(#cfa8ff,#7d45ea)}
 .dp-prog.ready i{background:linear-gradient(#a5f37a,#3cb520)}
 .dp-prog span{position:relative;text-shadow:0 1.5px 0 #0c121c,1px 0 0 #0c121c,-1px 0 0 #0c121c}
 .dp-prog svg{position:absolute;left:-2px;top:-5px;width:24px;height:28px;color:#fff;padding:3px;border-radius:6px;background:linear-gradient(#a5f37a,#2f9e18);box-shadow:0 0 0 1.5px #0c3a06;stroke-width:3}
@@ -612,6 +631,10 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 .dp-act svg.stroke polyline{fill:none;stroke:#f2640f;stroke-width:5;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px #ff9a52)}
 .dp-act .beam.back{filter:hue-rotate(50deg) saturate(1.4)}
 .dp-why.go{color:#a5f37a;font-weight:800}
+.dp-ats{display:inline-flex;gap:7px;margin:0 2px 0 7px;vertical-align:middle}
+.dp-ats i{display:inline-flex;align-items:center;gap:3px;font-style:normal}
+.dp-ats .atile{width:24px}
+.dp-ats b{font:800 15px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;color:#d5c4ff}
 .dp-st{container-type:size}
 @media (max-height:620px){   /* a short screen: a smaller construct, card and gaps, so the pager keeps its room */
   #dp{--hero:clamp(52px,11vh,72px)}
@@ -712,18 +735,19 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 @media (prefers-reduced-motion:reduce){.bt-logo.go,.bt-logo.go #btChem,.bt-logo.go::before{animation:none}}
 </style>
 <link rel="stylesheet" href="css/progression.css?v=11">
-<link rel="stylesheet" href="css/shop.css?v=2">
+<link rel="stylesheet" href="css/steel.css?v=1">
+<link rel="stylesheet" href="css/shop.css?v=3">
 <link rel="stylesheet" href="css/level.css?v=4">
 <link rel="stylesheet" href="css/playtest.css?v=2">
-<link rel="stylesheet" href="css/social.css?v=2">
+<link rel="stylesheet" href="css/social.css?v=3">
 <link rel="stylesheet" href="css/customize.css?v=5">
-<link rel="stylesheet" href="css/look.css?v=2">
+<link rel="stylesheet" href="css/look.css?v=3">
 <link rel="stylesheet" href="css/avatar.css?v=6">
 <link rel="stylesheet" href="css/aux.css?v=2">
 <link rel="stylesheet" href="css/launch.css?v=7">
 <link rel="stylesheet" href="css/station.css?v=5">
 <link rel="stylesheet" href="css/pass.css?v=2">
-<link rel="stylesheet" href="css/badpass.css?v=3">
+<link rel="stylesheet" href="css/badpass.css?v=4">
 <link rel="stylesheet" href="css/exhibits.css?v=1">
 <link rel="stylesheet" href="css/assistant.css?v=1">
 <link rel="stylesheet" href="css/plate.css?v=3">
@@ -1085,7 +1109,7 @@ window.LOAD = (() => {
     <div class="pg pg-pass" id="pgPass"><section class="pscr" id="bpS" aria-label="Bad Pass"></section></div>
     <div class="pg pg-shop" id="pgShop"><section class="pscr" id="shopS" aria-label="Shop"></section></div>
     <div class="pg pg-soc" id="pgSoc"><section class="pscr" id="socS" aria-label="Social"></section></div>
-    <div class="pg pg-duel" id="pgDuel">
+    <div class="pg pg-duel stx" id="pgDuel">
       <button class="pbtn glass sm" id="duelBack" type="button"><svg class="ico" aria-hidden="true" style="transform:scaleX(-1)"><use href="#i-arr"/></svg>Social</button>
       <section id="duelS" class="scr" aria-label="Duel a friend">
         <div class="duel-box">
@@ -1100,7 +1124,7 @@ window.LOAD = (() => {
         <div id="link" class="sheet" role="dialog" aria-labelledby="lnT" hidden>
           <div>
             <p class="ttl" id="lnT">Duel a friend</p>
-            <p class="sub" id="lnS">Send them a link; the duel starts when they open it</p>
+            <p class="sub" id="lnS">The duel starts when they open your link</p>
             <label class="field" id="lnF"><span>Your name</span><input id="lnName" maxlength="16" autocomplete="nickname" enterkeyhint="go" spellcheck="false"></label>
             <div id="lnBox" hidden><div id="lnUrl"></div><div class="row"><button id="lnShare" class="btn" type="button">Share link</button><button id="lnCopy" class="btn ghost" type="button">Copy</button></div></div>
             <p class="note" id="lnN" aria-live="polite"></p>
@@ -1133,7 +1157,7 @@ window.LOAD = (() => {
     <button class="nv" type="button" data-go="sandbox"><b class="nvbeam" aria-hidden="true"></b><b class="nvcard"><b class="nvglass" aria-hidden="true"><b class="nvsheen"></b></b><svg class="nvst" aria-hidden="true"><use href="#n-sandbox"/></svg><b class="nvcan" aria-hidden="true"><b class="nvcs"></b></b><span>Sandbox</span><svg class="lkb" aria-hidden="true" hidden><use href="#i-lock"/></svg></b></button>
     <button class="nv" type="button" data-go="build"><b class="nvbeam" aria-hidden="true"></b><b class="nvcard"><b class="nvglass" aria-hidden="true"><b class="nvsheen"></b></b><svg aria-hidden="true"><use href="#n-lab"/></svg><span>Laboratory</span><i id="nvLab" hidden></i></b></button>
     <button class="nv battle" type="button" data-go="home"><b class="nvbeam" aria-hidden="true"></b><b class="nvcard"><b class="nvglass" aria-hidden="true"><b class="nvsheen"></b></b><svg aria-hidden="true"><use href="#n-fight"/></svg><span>Fight</span><i id="nvHome" hidden></i></b></button>
-    <button class="nv" type="button" data-go="shop"><b class="nvbeam" aria-hidden="true"></b><b class="nvcard"><b class="nvglass" aria-hidden="true"><b class="nvsheen"></b></b><svg aria-hidden="true"><use href="#n-shop"/></svg><span>Shop</span><svg class="lkb" aria-hidden="true" hidden><use href="#i-lock"/></svg></b></button>
+    <button class="nv" type="button" data-go="shop"><b class="nvbeam" aria-hidden="true"></b><b class="nvcard"><b class="nvglass" aria-hidden="true"><b class="nvsheen"></b></b><svg aria-hidden="true"><use href="#n-shop"/></svg><span>Shop</span><i id="nvShop" hidden></i><svg class="lkb" aria-hidden="true" hidden><use href="#i-lock"/></svg></b></button>
     <button class="nv" type="button" data-go="social"><b class="nvbeam" aria-hidden="true"></b><b class="nvcard"><b class="nvglass" aria-hidden="true"><b class="nvsheen"></b></b><svg aria-hidden="true"><use href="#n-social"/></svg><span>Social</span><svg class="lkb" aria-hidden="true" hidden><use href="#i-lock"/></svg></b></button>
   </nav>
   <div id="toast" role="status" aria-live="polite"></div>
@@ -1503,7 +1527,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=18"></script>
+<script src="js/config.js?v=19"></script>
 <script src="js/spray.js?v=3"></script>
 <script src="js/core/labs.js?v=1"></script>
 <script src="js/core/level.js?v=3"></script>
@@ -1511,18 +1535,19 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/core/cosmetics.js?v=5"></script>
 <script src="js/core/pass.js?v=2"></script>
 <script src="js/core/daily.js?v=1"></script>
-<script src="js/core/save.js?v=10"></script>
-<script src="js/core/inventory.js?v=1"></script>
-<script src="js/core/milestones.js?v=2"></script>
-<script src="js/core/rewards.js?v=1"></script>
+<script src="js/core/save.js?v=11"></script>
+<script src="js/core/inventory.js?v=2"></script>
+<script src="js/core/milestones.js?v=3"></script>
+<script src="js/core/rewards.js?v=2"></script>
+<script src="js/core/deals.js?v=1"></script>
 <script src="js/core/botskill.js?v=2"></script>
 <script src="js/core/matchmaking.js?v=4"></script>
 <script src="js/core/store.js?v=1"></script>
 <script src="js/net/online.js?v=4"></script>
-<script src="js/core/friends.js?v=1"></script>
+<script src="js/core/friends.js?v=2"></script>
 <script src="js/plays.js?v=4"></script>
 <script src="js/core/ranked.js?v=6"></script>
-<script src="js/progress.js?v=11"></script>
+<script src="js/progress.js?v=12"></script>
 <script src="js/anim.js?v=2"></script>
 <script src="js/dances.js?v=3"></script>
 <script src="js/moves.js?v=3"></script>
@@ -1532,14 +1557,14 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/present.js?v=9"></script>
 <script src="js/cine.js?v=5"></script>
 <script src="js/cine-wins.js?v=2"></script>
-<script src="js/ui/common.js?v=5"></script>
+<script src="js/ui/common.js?v=6"></script>
 <script src="js/ui/level.js?v=2"></script>
 <script src="js/ui/rank.js?v=4"></script>
 <script src="js/ui/hub.js?v=17"></script>
 <script src="js/ui/assistant.js?v=6"></script>
 <script src="js/ui/plate-light.js?v=1"></script>
 <script src="js/ui/plate.js?v=5"></script>
-<script src="js/ui/badpass.js?v=3"></script>
+<script src="js/ui/badpass.js?v=4"></script>
 <script src="js/ui/pass.js?v=12"></script>
 <script src="js/ui/ranktube.js?v=6"></script>
 <script src="js/ui/exhibits.js?v=2"></script>
@@ -1548,13 +1573,13 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/ui/launch.js?v=5"></script>
 <script src="js/ui/match.js?v=10"></script>
 <script src="js/ui/results.js?v=11"></script>
-<script src="js/ui/road.js?v=3"></script>
-<script src="js/ui/daily.js?v=2"></script>
-<script src="js/ui/shop.js?v=1"></script>
+<script src="js/ui/road.js?v=4"></script>
+<script src="js/ui/daily.js?v=3"></script>
+<script src="js/ui/shop.js?v=2"></script>
 <script src="js/ui/sandbox.js?v=4"></script>
-<script src="js/ui/social.js?v=1"></script>
+<script src="js/ui/social.js?v=2"></script>
 <script src="js/ui/profile.js?v=7"></script>
-<script src="js/ui/dev.js?v=8"></script>
+<script src="js/ui/dev.js?v=9"></script>
 <script src="js/music.js?v=1" async onload="window.dispatchEvent(new Event('lf-music'))"></script>
 <script src="js/camera.js?v=1"></script>
 <script src="js/arena-kit.js?v=8"></script>
@@ -1704,7 +1729,7 @@ let H = 640, S = 1, dpr = 1, floor = null, G = null, manual = false, botOn = tru
 let SB = null;                                          // the Sandbox's settings ({bot, cd, sk}: sandbox()) while its board is kept, in it or away on another tab; null once another battle takes the arena
 let rec = {w: 0, l: 0}, muted = false, myName = '';
 // your profile: where you are in the first run, the chest, materials (a card's copies are its atoms), levels and cards (saved in localStorage)
-const ob0 = () => ({v: 9, step: 'spear', got: false, won: 0, opened: 0, chest: 0, mats: {Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0, Li: 0}, lvl: {spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1}, own: {spear: 1, wall: 1, crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0, battery: 0}, bp: {crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0, battery: 0}, old: false, cp: 0});   // cp: the training chests whose coins are paid
+const ob0 = () => ({v: 9, step: 'spear', got: false, won: 0, opened: 0, chest: 0, mats: {Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0, Li: 0}, lvl: {spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1}, own: {spear: 1, wall: 1, crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0, battery: 0}, bp: {crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0, battery: 0}, cards: Object.fromEntries(CRAFT.map(k => [k, 0])), old: false, cp: 0});   // cards: your spare cards of each construct, toward its next level (from cases and deals; still v 9, so an older app can read the save); cp: the training chests whose coins are paid
 let ob = ob0(), scr = 'arena';
 const T = {mode: null, step: null, clock: 0, hint: null, hintT: 0, after: null, lane: null, botNext: 0, fire: 0, slow: 1, idle: 0, quiet: 0, hold: 0, endAct: null, thrown: false, replay: false};
 const STEPS = ['spear', 'curve', 'wall', 'match', 'chest', 'upgrade', 'create', 'crawl', 'match2', 'make', 'hand', 'match3', 'makeL', 'laser', 'match4', 'match5', 'done'];
@@ -1748,7 +1773,8 @@ function loadOb(o) {             // only known steps and sane counts, so a damag
   if (o.v < 9 && n.opened >= 3 && n.opened < CHESTS.length - 1) { n.mats.Li += 1; n.mats.C += 6; }   // game 3's chest now holds the battery that powers the laser: a save that opened it before gets its atoms, once (its blueprint comes below)   // ...and the Lithium Battery's (its blueprint comes with the chest, below)
   for (const k in n.bp) n.bp[k] = CHESTS.some((c, i) => c && i <= n.opened && [].concat(c.bp || []).includes(k)) ? 1 : 0;   // a blueprint comes with its chest, and a card needs its blueprint
   if (ball) n.bp.ball = 1;   // a ball made in v34's training stays yours
-  for (const k in n.bp) if (!n.bp[k]) { n.own[k] = 0; copies[k] = 0; n.lvl[k] = 1; }
+  if (o.cards && typeof o.cards === 'object') for (const k in n.cards) { n.cards[k] = cnt(o.cards[k]); }
+  for (const k in n.bp) if (!n.bp[k]) { n.own[k] = 0; copies[k] = 0; n.lvl[k] = 1; n.cards[k] = 0; }
   if (o.v < 8) for (const k in copies) for (const m in CARDS[k].need) n.mats[m] = cnt(n.mats[m] + copies[k] * CARDS[k].need[m]);   // a card's copies are its atoms now: each crafted copy turns back into its recipe
   n.got = n.won > 0; n.chest = n.won - n.opened;
   n.cp = o.cp != null ? clamp(cnt(o.cp), 0, n.opened) : n.step === 'done' ? n.opened : 0;   // before chests held coins: the ones already opened pay out now, unless training is over
@@ -5477,7 +5503,7 @@ const linkUrl = () => ((window.LF_APP && LF_APP.site) || location.origin + locat
 function linkSheet() {             // invite (or join) screen
   const joining = !!joinCode && !LK.host, waiting = LK.host && LK.state === 'waiting';
   $('lnT').textContent = joining ? 'You’re invited to a duel' : 'Duel a friend';
-  $('lnS').textContent = joining ? 'Type your name and join' : waiting ? 'The duel starts when they open it' : 'Send a link; the duel starts when they open it';
+  $('lnS').textContent = joining ? 'Type your name and join' : waiting ? 'The duel starts when they open it' : 'The duel starts when they open your link';
   if (!$('lnName').value) $('lnName').value = myName;
   $('lnF').hidden = waiting;
   $('lnBox').hidden = !waiting;
@@ -8174,7 +8200,7 @@ function modFloor() {              // the playfield's floor as the modular arena
 const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'climb', 'feed', 'chew', 'gnaw', 'held', 'fly']);   // the crawler states it is seen in (a model in each)
 let engine = null;
 function engine3d() {              // the 3D engine and its models (window.LFArena3D, LFArenaModels): fetched once, for whoever asks first (the arena, the progression cases); asked again if it couldn't be
-  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=36'), loadJs('js/arena-models.js?v=8')]).catch(e => { engine = null; throw e; }));
+  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=37'), loadJs('js/arena-models.js?v=8')]).catch(e => { engine = null; throw e; }));
 }
 function arena3d() {              // fetch the 3D arena, once: the engine, then the models; it takes over as soon as they're ready
   if (A3.want) return; A3.want = true;
@@ -9470,6 +9496,7 @@ function navUI() {
   const gifts = rewardsWaiting();
   hl.classList.remove('drag'); if (i >= 0) hl.style.setProperty('--x', i);
   $('nvLab').hidden = !labAlert(); $('nvHome').hidden = !(ob.chest > 0 || TUT.includes(ob.step) || gifts && at !== 'home');
+  $('nvShop').hidden = at === 'shop' || !LFProgress.dealFree();   // today's free deal, not taken yet
   botTapUI(gifts);
   const rb = $('resbar'), bar = scr === 'build' || scr === 'shop' || scr === 'home' && !$('hub').hidden;   // your level, credits and U-Bucks stay pinned over Home, the Lab and the Shop
   if (bar && LFUI.hub) LFUI.hub.bar();
@@ -10094,22 +10121,6 @@ function renderHome() {
   $('hmRec').hidden = st !== 'done'; $('hmRec').textContent = rec.w + ' W · ' + rec.l + ' L';
   if (st === 'chest' && scr === 'home') openCase();
 }
-function lootUI(a, anim, bp, L = $('loot')) {
-  L.innerHTML = '';
-  L.classList.toggle('many', Object.keys(MATS).filter(k => a[k] || !anim && ['Na', 'Cl', 'Si', 'O'].includes(k)).length + [].concat(bp || []).length > 6);
-  Object.keys(MATS).filter(k => a[k] || !anim && ['Na', 'Cl', 'Si', 'O'].includes(k)).forEach((k, i) => {
-    const d = document.createElement('div');
-    d.className = 'loot drop at-' + k + (anim ? ' in' : ''); d.style.animationDelay = (i * 0.18) + 's'; d.dataset.k = k;   // the atom itself on its shadow, how many (in graffiti numbers), and its name
-    d.innerHTML = `<span class="spot"><i class="ash"></i>${atomBall(k)}</span><span class="q gfx">×${a[k] || 0}</span><b>${MATS[k]}</b>`;
-    L.appendChild(d);
-  });
-  for (const k of [].concat(bp || [])) {   // a blueprint for a new card (or two)
-    const d = document.createElement('div');
-    d.className = 'loot bp' + (anim ? ' in' : ''); d.style.animationDelay = (L.children.length * 0.18) + 's'; d.dataset.k = k;
-    d.innerHTML = `${cardIcon(k)}<b>${CARDS[k].name}</b><span class="q">Blueprint</span>`;
-    L.appendChild(d);
-  }
-}
 function openChest() {              // saved before any animation plays; the chest's number, or 0
   if (ob.opened >= ob.won) return 0;
   const n = ++ob.opened, ch = CHESTS[n];
@@ -10128,13 +10139,12 @@ function payChests() {             // each opened training chest's coins, paid o
   return c;
 }
 // ---------- the chest reveal ----------
-// The chest is the Meshy "Lab Kit" briefcase (KITPIC: rendered closed, then its lid falling open in six steps, each with a
-// glow-only twin that is added on top as brightly as the moment needs). A specimen case opens as its own case: the
-// briefcase (small), the toolbox (large) or the crate (advanced, the biggest), the last two from CASEPICS, their lids
-// swinging up and back (kitUse picks the tier's pictures and numbers). Tap the chest and the lab goes dark, light rays
-// and sparkles come up, the case drops in huge, slams down and wobbles, rattles as light leaks from its seams, then bursts
-// open and the loot flies out of it one card at a time. KT: seconds into the reveal. The case's pose comes from the time
-// alone (kitPose), so a tap can skip ahead to the burst, and the tests can step it frame by frame.
+// The case stands on a platform in the lab at night, in 3D (LFArena3D.kit: tools/arena3d/kit.mjs, its models in js/case-models.js): the
+// briefcase (small), the toolbox (large) or the crate (advanced). It drops in, lands and settles, strains as light leaks from its seams,
+// and bursts open, lighting the room; then what it held comes up out of it, beat by beat (KQ, kitBeats). The camera comes closer while it
+// strains and draws back as it opens. Everything follows from KIT.t, seconds in (KT, kit3Pose), so a tap can skip ahead and the tests can
+// step it. With no 3D (none on this device, or it doesn't come in time) the same film plays from pictures: KITPIC and CASEPICS, the case
+// rendered shut and with its lid opening in six steps, each with a glow-only twin.
 const KT = {rays: 0.12, drop: 0.62, land: 1.0, ant: 1.95, pop: 2.7, out: 3.05};
 let KM = KITMETA, KW = KM.right[0] - KM.left[0], KH = KM.floor[1] - KM.top[1];   // the case being opened (kitUse): its numbers, its width and height in the renders
 const KE = {out3: u => 1 - (1 - u) ** 3, inOut: u => u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2, back: u => 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2};
@@ -10148,7 +10158,7 @@ const KIT = {on: false, ready: false, hold: false, t: 0, last: 0, raf: 0, dpr: 1
   $('crate').style.aspectRatio = w + ' / ' + h;
 }
 function kitInit() {               // the sprites (sparkles, rays, the light beam) once, and the briefcase's pictures
-  if (KIT.wait) return KIT.wait;
+  if (KIT.wait) return;
   const cv = (w, h = w) => Object.assign(document.createElement('canvas'), {width: w, height: h});
   const star = rgb => {
     const c = cv(64), x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
@@ -10158,13 +10168,13 @@ function kitInit() {               // the sprites (sparkles, rays, the light bea
     x.closePath(); x.fill();
     const h = x.createRadialGradient(32, 32, 0, 32, 32, 13); h.addColorStop(0, `rgba(${rgb},.85)`); h.addColorStop(1, `rgba(${rgb},0)`);
     x.globalCompositeOperation = 'lighter'; x.fillStyle = h; x.fillRect(0, 0, 64, 64);
-    return c;
+    c.sp = ['star', rgb]; return c;   // (sp: what the 3D stage draws in its place)
   };
   const dot = (rgb, a) => {
     const c = cv(64), x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
     g.addColorStop(0, `rgba(${rgb},${a})`); g.addColorStop(0.45, `rgba(${rgb},${a * 0.45})`); g.addColorStop(1, `rgba(${rgb},0)`);
     x.fillStyle = g; x.fillRect(0, 0, 64, 64);
-    return c;
+    c.sp = ['puff', rgb]; return c;
   };
   const half = (src, to) => {      // halve and halve again, then a box blur: a soft bloom without canvas filters (Safari has none)
     let c = src, s = src.width || KM.w;
@@ -10196,8 +10206,8 @@ function kitInit() {               // the sprites (sparkles, rays, the light bea
     x.fillStyle = g; x.fillRect(0, 0, 256, 256);
     return c;
   };
-  const bokeh = rgb => glow([[0, rgb, 0.3], [0.7, rgb, 0.36], [0.87, rgb, 0.44], [0.96, rgb, 0.12], [1, rgb, 0]]);   // an out-of-focus light: a disc, brighter at its rim
-  const spark = rgb => glow([[0, '255,255,255', 1], [0.14, rgb, 0.95], [0.4, rgb, 0.28], [1, rgb, 0]]);
+  const bokeh = rgb => Object.assign(glow([[0, rgb, 0.3], [0.7, rgb, 0.36], [0.87, rgb, 0.44], [0.96, rgb, 0.12], [1, rgb, 0]]), {sp: ['bokeh', rgb]});   // an out-of-focus light: a disc, brighter at its rim
+  const spark = rgb => Object.assign(glow([[0, '255,255,255', 1], [0.14, rgb, 0.95], [0.4, rgb, 0.28], [1, rgb, 0]]), {sp: ['spark', rgb]});
   const flare = () => {            // the lens streak of the burst: a thin line of light, widest in the middle
     const c = cv(512, 64), x = c.getContext('2d'), h = x.createLinearGradient(0, 0, 512, 0), v = x.createLinearGradient(0, 0, 0, 64);
     h.addColorStop(0, 'rgba(120,240,240,0)'); h.addColorStop(0.3, 'rgba(160,246,240,.35)'); h.addColorStop(0.5, 'rgba(255,252,240,1)'); h.addColorStop(0.7, 'rgba(160,246,240,.35)'); h.addColorStop(1, 'rgba(120,240,240,0)');
@@ -10222,8 +10232,7 @@ function kitInit() {               // the sprites (sparkles, rays, the light bea
     ring: glow([[0, '255,236,190', 0], [0.7, '255,236,190', 0], [0.86, '255,244,214', 0.75], [0.93, '150,246,240', 0.25], [1, '150,246,240', 0]]),
     bokeh: [bokeh('255,206,128'), bokeh('255,244,222'), bokeh('112,236,232')], sparks: [spark('255,198,104'), spark('255,240,210'), spark('96,240,236')]};
   KIT.half = half; KIT.mk = {glow, shafts, spark, bokeh}; KIT.tints = {};
-  KIT.wait = kitSet('small');
-  return KIT.wait;
+  KIT.wait = true;
 }
 const kitKey = tier => CASEPICS[tier] ? tier : 'small';
 function kitSet(key) {             // a case's pictures, decoded, and two blurs of each glow for bloom: loaded the first time it opens
@@ -10232,27 +10241,108 @@ function kitSet(key) {             // a case's pictures, decoded, and two blurs 
   const load = src => new Promise(ok => { const i = new Image(); i.onload = i.onerror = () => ok(i); i.src = src; });
   return KIT.sets[key] = Promise.all([...P.case, ...P.glow].map(load)).then(a => {
     const n = P.case.length, glow = a.slice(n);
-    return {meta: P.meta, img: a.slice(0, n), glow, bloom: glow.map(g => [KIT.half(g, 104), KIT.half(g, 52)]), lidTop: kitTop(a[n - 1], P.meta)};
+    return {meta: P.meta, img: a.slice(0, n), glow, bloom: glow.map(g => [KIT.half(g, 104), KIT.half(g, 52)])};
   });
 }
-function kitTop(im, M) {           // the top edge of the open case in its render (frame pixels): the first row with something in it
-  try {
-    const z = 208, c = Object.assign(document.createElement('canvas'), {width: z, height: z}), x = c.getContext('2d', {willReadFrequently: true});
-    x.drawImage(im, 0, 0, z, z); const d = x.getImageData(0, 0, z, z).data;
-    for (let r = 0; r < z; r++) for (let q = 0; q < z; q++) if (d[(r * z + q) * 4 + 3] > 40) return r / z * M.h;
-  } catch (err) {}
-  return M.top[1];
+// ---------- the stage in 3D ----------
+const K3 = {st: null, wait: null, off: false, bye: 0, light: {small: '143,230,255', large: '255,200,96', advanced: '215,155,255'}, open: {small: 90, large: 106, advanced: 106}};
+const kit3Can = () => !K3.off && (!navigator.webdriver || /[?&]a3\b/.test(location.search)) && !!window.WebGL2RenderingContext;
+const caseModels = () => K3.models || (K3.models = loadJs('js/case-models.js?v=1').catch(e => { K3.models = null; throw e; }));
+function kitWarm() { if (kit3Can()) Promise.all([engine3d(), caseModels()]).catch(() => {}); }   // what an opening needs, fetched before one is opened (the Shop, Rewards and the Bad Pass ask)
+function kit3Open() {              // the stage: made for the first opening, kept a while after the last one
+  clearTimeout(K3.bye);
+  return K3.wait || (K3.wait = Promise.all([engine3d(), caseModels()]).then(() => {
+    K3.cv = document.createElement('canvas'); K3.cv.id = 'kitGl'; $('kit').insertBefore(K3.cv, $('kitCv'));
+    K3.cv.addEventListener('webglcontextlost', () => { if (K3.st) kit3Drop(); K3.off = true; });
+    return LFArena3D.kit({canvas: K3.cv, models: window.LFCaseModels});
+  }).then(st => K3.st = st).catch(e => { K3.off = true; K3.wait = null; if (K3.cv) K3.cv.remove(); console.warn('case in 3D', e && e.message || e); throw e; }));
 }
-function kitUse(tier) {            // the reveal opens this tier's case (nothing is drawn until its pictures are in)
-  const key = kitKey(tier);
-  for (const k in KIT.sets) if (k !== key && k !== 'small') delete KIT.sets[k];   // only one big case's pictures held at a time
-  KIT.tier = key; KIT.ready = false;
-  return kitSet(key).then(S => {
-    if (KIT.tier !== key) return;  // another reveal began meanwhile
+function kit3Drop() { if (K3.st) try { K3.st.close(); } catch (e) {} if (K3.cv) K3.cv.remove(); K3.st = K3.wait = K3.cv = null; }
+function kitUse(tier) {            // the reveal opens this tier's case (nothing is drawn, and no time passes, until it is there)
+  const key = kitKey(tier), me = KIT.turn = (KIT.turn || 0) + 1, mine = () => KIT.turn === me;
+  KIT.tier = key; KIT.ready = false; KIT.st = null; $('kit').classList.remove('d3');
+  const flat = () => kitSet(key).then(S => {
+    if (!mine()) return;           // another reveal began meanwhile
     KM = S.meta; KW = KM.right[0] - KM.left[0]; KH = KM.floor[1] - KM.top[1];
-    KIT.img = S.img; KIT.glow = S.glow; KIT.bloom = S.bloom; KIT.lidTop = S.lidTop;
+    KIT.img = S.img; KIT.glow = S.glow; KIT.bloom = S.bloom;
     KIT.L = kitLay(); KIT.pose = kitPose(KIT.t, KIT.L); KIT.ready = true;
   });
+  for (const k in KIT.sets) if (k !== key) delete KIT.sets[k];   // only one case's pictures held at a time
+  if (!kit3Can()) return flat();
+  const late = new Promise((_, no) => setTimeout(() => no(new Error('late')), navigator.webdriver ? 60000 : 6000));
+  return Promise.race([kit3Open().then(st => st.use(key)), late]).then(() => {
+    if (!mine()) return;
+    KIT.st = K3.st; $('kit').classList.add('d3'); KIT.L = kitLay(); kitSize(); KIT.pose = kit3Pose(KIT.t); KIT.ready = true; KIT.last = performance.now();
+  }).catch(() => mine() ? flat() : null);
+}
+const kSm = u => { u = clamp(u, 0, 1); return u * u * u * (u * (u * 6 - 15) + 10); };   // from rest to rest, with no jolt at either end
+const kRGB = (() => { const m = new Map(); return s => m.get(s) || (m.set(s, s.split(',').map(v => v / 255)), m.get(s)); })();
+const kitKick = () => { let q = 0; for (const t0 of KIT.kicks) { const x = KIT.t - t0; if (x >= 0 && x < 0.8) q += Math.exp(-9 * x) * Math.cos(22 * x); } return q; };   // each thing that comes out kicks the case
+function kit3Pose(t) {             // the camera and the case at time t
+  const turn = 0.36, c = {x: 0, lift: 0, yaw: turn, roll: 0, pitch: 0, sx: 1, sy: 1, lid: 0, a: t >= KT.drop ? 1 : 0}, d = t - KT.land, e = t - KT.pop, a = clamp((t - KT.ant) / (KT.pop - KT.ant), 0, 1), still = reduce;
+  let zoom = lerp(1.1, 1.2, kSm(t / KT.ant)), up = -0.055;
+  if (t >= KT.ant) zoom += 0.13 * a * a * (3 - 2 * a);
+  if (e >= 0) {                    // out again as it opens, and down, to leave the room above it for what comes out
+    const u = kSm(e / 1.25), tall = KIT.tier === 'advanced', v = KIT.shown && KIT.tEnd != null ? kSm((t - KIT.tEnd) / 0.8) : 0; zoom = lerp(1.33 + (still ? 0 : 0.05 * Math.exp(-7 * e) * Math.sin(26 * e)), tall ? 1.04 : 1, u); up = lerp(-0.055, tall ? 0.115 : 0.08, u);
+    zoom = lerp(zoom, 1.1, v); up = lerp(up, 0.145, v);   // all out: lower still, under the summary
+  }
+  if (t >= KT.drop && d < 0) {     // falling, faster and faster
+    const u = (t - KT.drop) / (KT.land - KT.drop); if (still) c.a = u; else { c.lift = 7.5 * (1 - u * u); c.yaw = turn - 0.8 * (1 - u); c.roll = 0.10 * (1 - u); c.sy = 1 + 0.07 * u; c.sx = 1 - 0.035 * u; }
+  } else if (d >= 0 && !still) {   // landed: squashed, a small hop, and settling
+    const hop = 0.24, h = clamp((d - 0.07) / hop, 0, 1), q = 0.13 * Math.exp(-11 * d) * Math.cos(24 * d) + (d > 0.07 + hop ? 0.04 * Math.exp(-12 * (d - 0.07 - hop)) * Math.cos(26 * (d - 0.07 - hop)) : 0);
+    c.sy = 1 - q; c.sx = 1 + 0.45 * q; c.lift = 0.16 * 4 * h * (1 - h); c.roll = 0.05 * Math.exp(-4.2 * d) * Math.sin(17 * d); c.yaw = turn + 0.045 * (1 - Math.exp(-2 * d)) * Math.sin(0.9 * d);
+    if (a > 0 && e < 0) {          // straining: a shiver that grows, its lid lifting off its seal and back
+      const k = a * a; c.roll += 0.030 * k * Math.sin(57 * t); c.yaw += 0.035 * k * Math.sin(43 * t + 1); c.lift += 0.035 * k * Math.abs(Math.sin(31 * t)); c.lid = 4.5 * k * (0.5 + 0.5 * Math.sin(47 * t)); const sw = 0.05 * k - 0.11 * kSm((a - 0.86) / 0.14); c.sy *= 1 + sw; c.sx *= 1 + 0.06 * k; }
+    if (e >= 0) { const h2 = clamp(e / 0.34, 0, 1), k = 0.16 * Math.exp(-7.5 * e) * Math.cos(19 * e) - 0.045 * kitKick(); c.sy = 1 + k; c.sx = 1 - 0.5 * k; c.lift = 0.34 * 4 * h2 * (1 - h2); c.roll = 0.03 * Math.exp(-5 * e) * Math.sin(20 * e); }
+  }
+  if (e >= 0) {                    // the lid: thrown open. The briefcase's falls on the platform and bounces; the others' swings back past its end and settles
+    const O = K3.open[KIT.tier]; c.lid = still ? O * kSm(e / 0.4) : KIT.tier === 'small' ? (e < 0.26 ? O * (e / 0.26) ** 1.7 : O - 13 * Math.exp(-6.5 * (e - 0.26)) * Math.abs(Math.sin(11 * (e - 0.26)))) : O * (1 - Math.exp(-8.5 * e) * (Math.cos(11 * e) + 0.77 * Math.sin(11 * e)));
+  }
+  const sh = {x: 0, y: 0}; if (!still) for (const k of KIT.shakes) { const q = t - k.t; if (q >= 0 && q < 1.2) { const m = k.a * 0.6 * Math.exp(-k.k * q); sh.x += m * Math.sin(q * 71 + k.t); sh.y += m * Math.cos(q * 53 + k.t); } }
+  KIT.st.pose({zoom, up, x: sh.x, y: sh.y, case: c});
+  return {t, a: c.a, lid: c.lid, lift: c.lift, zoom, up, frame: c.lid > 60 ? 6 : c.lid > 5 ? 2 : 0, y: KIT.st.at('foot').y, x: KIT.st.at('foot').x, rot: c.roll, k: 1};
+}
+// where things are on the screen, whichever way it is drawn
+const kitMouth = () => KIT.st ? KIT.st.at('mouth') : kitPt(KM.mouth[0], KM.mouth[1]);
+const kitMid = () => { if (KIT.st) return KIT.st.at('mid'); const p = KIT.pose; return {x: p.x, y: p.y - KH * KIT.L.s * p.k * 0.55}; };
+const kitWide = () => KIT.st ? KIT.st.w : KW * KIT.L.s * KIT.pose.k;
+const KINK = {a: 0, rot: 0, add: 1, hot: 1, c: null};
+function kit3Put(over, name, x, y, w, h, a, c, rot = 0, hot = 1, add = 1) { KINK.a = a; KINK.c = c; KINK.rot = rot; KINK.hot = hot; KINK.add = add; KIT.st.put(over, name, x, y, w, h, KINK); }
+function kit3Part(q) {
+  const u = q.age / q.life, z = q.sz * (q.grow ? 1 + q.grow * u : 0.55 + 0.45 * Math.sin(Math.PI * u)), S = q.img.sp || (q.img.sp = ['spark', '255,226,168']), over = !(S[0] === 'bokeh' && !q.front) && !q.dust;
+  const a = (q.dust ? Math.sin(Math.PI * u) * 0.5 : Math.sin(Math.PI * u) ** 0.6) * (q.a ?? 1), c = kRGB(S[1]);
+  if (q.streak) { const v = Math.hypot(q.vx, q.vy), len = clamp(v * 0.045, z, z * 9); kit3Put(over, 'spark', q.x, q.y, len, z * 0.64, a, c, Math.atan2(q.vy, q.vx)); }
+  else kit3Put(over, S[0], q.x, q.y, z, z, a, c, q.rot || 0);
+}
+function kit3Draw() {              // this moment, lit
+  const st = KIT.st, t = KIT.t, L = KIT.L, p = KIT.pose, e = t - KT.pop, d = t - KT.land, a = e >= 0 ? 1 : clamp((t - KT.ant) / (KT.pop - KT.ant), 0, 1), c = kRGB(K3.light[KIT.tier]), w = kitWide(), m = st.at('mouth'), mid = st.at('mid'), foot = st.at('foot'), kick = Math.max(0, kitKick());
+  const boost = e >= 0 ? Math.exp(-2.6 * e) : 0, glow = e >= 0 ? 0.52 + 0.06 * Math.sin(2.1 * t) + 0.5 * boost + 0.22 * kick : 0.34 * a * a * (0.8 + 0.2 * Math.sin(47 * t)), W = L.W, H = L.H, white = [1, 0.98, 0.93], on = clamp(t / 0.6, 0, 1);
+  // behind the case: the light in the air, the rays
+  const lx = KIT.lc ? KIT.lc.x : mid.x, ly = KIT.lc ? KIT.lc.y : mid.y, R = Math.max(W, 340) * (0.95 + 0.25 * boost);
+  if (e >= 0) { kit3Put(false, 'halo', lx, ly, 2.1 * R, 2.1 * R, (0.3 + 0.25 * boost) * (KIT.shown ? 0.8 : 1), c); kit3Put(false, 'rays', lx, ly, 2.3 * R, 2.3 * R, 0.5 + 0.5 * boost, c, KIT.spin * 0.5); kit3Put(false, 'rays', lx, ly, 2.7 * R, 2.7 * R, 0.26 + 0.4 * boost, white, 2 - KIT.spin * 0.34); }
+  else if (a > 0) kit3Put(false, 'rays', mid.x, mid.y, w * 3 * a, w * 3 * a, 0.75 * a * a, c, KIT.spin * 0.6);
+  // its shadow on the platform, there while it falls
+  if (p.a > 0) { const k = clamp(1 - p.lift / 5, 0, 1); kit3Put(false, 'soft', foot.x, st.at('foot').y + p.lift * st.unit * 0.97 - 2, w * 1.5 * (1.25 - 0.25 * k), w * 0.36 * (1.25 - 0.25 * k), 0.95 * k * k, [0, 0, 0], 0, 0, 0); }
+  for (const q of KIT.parts) kit3Part(q);
+  if (d > 0 && d < 0.7 && !reduce) { const u = d / 0.7, r = w * (0.9 + 1.5 * KE.out3(u)); kit3Put(false, 'ring', foot.x, foot.y, r, r * 0.26, (1 - u) ** 1.5 * 0.9, c); }   // the landing, running out over the platform
+  if (a > 0 && e < 0) {            // light leaking from the seams
+    const k = a * a * (0.75 + 0.25 * Math.sin(47 * t)); kit3Put(true, 'flare', m.x, m.y, w * (1.1 + 0.7 * a), w * 0.16, k * 0.9, c); kit3Put(true, 'core', m.x, m.y, w * 1.5 * a, w * 0.8 * a, 0.55 * k, c);
+  }
+  if (e >= 0) {                    // the open case: a blaze in its mouth, a column of light up out of it, the burst
+    const open = clamp(e / 0.1, 0, 1), bh = m.y + 30; kit3Put(true, 'core', m.x, m.y - w * 0.04, w * (1.02 + 0.8 * boost), w * (0.5 + 0.7 * boost), (0.5 + 0.5 * boost + 0.3 * kick) * open, c);
+    kit3Put(true, 'beam', m.x, m.y - bh / 2 + 6, w * (1.35 + 0.6 * boost), bh, (0.20 + 0.04 * Math.sin(1.7 * t) + 0.5 * boost + 0.16 * kick) * open * (KIT.shown ? 0.7 : 1), c, 0, 0.35);
+    if (e < 1) { kit3Put(true, 'flare', m.x, m.y, W * (1.5 + 0.9 * KE.out3(Math.min(1, 2.2 * e))), w * 0.5, Math.exp(-3.4 * e) * open, white); if (!reduce) { const u = e / 1, r = w * (0.5 + 3.4 * KE.out3(u)); kit3Put(true, 'ring', m.x, m.y, r, r, (1 - u) ** 1.7 * 0.8, c); } }
+  }
+  if (KIT.G) for (const it of KIT.seq.fly) kit3Stage(it, t);
+  let fl = 0; for (const f of KIT.flashes) { const q = t - f.t; if (q >= 0) fl += f.a * Math.exp(-f.k * q); }
+  if (fl > 0.01) kit3Put(true, 'core', W / 2, m.y, 4.4 * Math.max(W, H * 0.6), 4.4 * Math.max(W, H * 0.6), Math.min(1, reduce ? fl * 0.25 : fl), [0.86, 0.92, 1]);
+  st.draw({lit: Math.min(1, glow), seams: e < 0 ? 1 + 2.6 * a * a : 0.62 + 1.2 * boost + 0.2 * kick, open: clamp(e / 0.1, 0, 1), inside: e >= 0 ? 0.55 + 2.4 * boost + 0.8 * kick : 0.9 * a * a, color: c, dim: kSm(on)});
+}
+function kit3Stage(it, t) {        // behind a reward on its way up, or standing there: its own light
+  const k = it.lit; if (!(k > 0.01)) return; const c = kRGB(it.rgb), P = KIT.G.P * (it.kind === 'atoms' ? 1.5 : 1) * (it.big ? 1.2 : 1), x = it.lx, y = it.ly, s = Math.max(0.35, it.s || 1);
+  kit3Put(true, 'halo', x, y, 3.1 * P * s, 3.1 * P * s, 0.85 * k, c); kit3Put(true, 'rays', x, y, 3.5 * P * s, 3.5 * P * s, 0.95 * k, c, t * 0.3 + it.i);
+  if (it.big) kit3Put(true, 'rays', x, y, 4.1 * P * s, 4.1 * P * s, 0.75 * k, [1, 0.9, 0.66], -t * 0.4);
+  const e = it.tl != null ? t - it.tl : -1; if (e >= 0 && e < 0.6 && !reduce) { const u = e / 0.6, r = P * (0.8 + 3 * KE.out3(u)); kit3Put(true, 'ring', x, y, r, r, (1 - u) ** 1.6 * 0.9, c); }
 }
 function kitLay() {                // where things go: the case in the middle (with room around it), then lower and smaller once the loot is out
   // A bigger tier's case is drawn bigger: LF_CONFIG.cases[tier].scale times the briefcase's size. Each case's renders frame it
@@ -10311,7 +10401,7 @@ function sparkBurst(list, n, x, y, o = {}) {   // n sparks (or motes, or dust) f
   }
 }
 function kitAmbient() {            // the air round the light: out-of-focus motes drifting up, sparks rising, a glint now and then; drawn in toward the case while it strains
-  const L = KIT.L, p = KIT.pose, s = L.s * p.k, cx = p.x, cy = p.y - KH * s * 0.55, R = Math.max(KW * L.s, Math.min(L.W, L.H) * 0.6), S = KIT.spr;
+  const L = KIT.L, {x: cx, y: cy} = kitMid(), R = Math.max(kitWide(), Math.min(L.W, L.H) * 0.6), S = KIT.spr;
   const a = fr(0, 6.283), r = R * fr(0.2, 0.95), x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.8, suck = KIT.t > KT.ant && KIT.t < KT.pop, k = Math.random(), c = Math.random() < 0.5 ? 0 : Math.random() < 0.6 ? 1 : 2;
   const q = {x, y, vx: fr(-14, 14), vy: fr(-46, -10), g: -6, dr: 0.3, age: 0, life: fr(0.8, 1.6), sz: fr(6, 16), rot: null, spin: 0, img: S.sparks[c], a: 1};
   if (k < 0.45 && !suck) Object.assign(q, {vx: fr(-10, 10), vy: fr(-26, -6), g: -2, life: fr(2, 3.6), sz: fr(8, 30) * (Math.random() < 0.12 ? 2 : 1), img: S.bokeh[c], a: fr(0.2, 0.6), front: Math.random() < 0.18});
@@ -10320,31 +10410,28 @@ function kitAmbient() {            // the air round the light: out-of-focus mote
   KIT.parts.push(q);
 }
 function kitLand() {               // the slam: dust along the floor, sparks, a ring of light, the screen shakes
-  const L = KIT.L, w = KW * L.s;
+  const w = kitWide(), f = KIT.st ? KIT.st.at('foot') : {x: KIT.L.x, y: KIT.L.y};
   sfx('kitSlam'); buzz(60);
-  KIT.shakes.push({t: KIT.t, a: 15, k: 8}); KIT.flashes.push({t: KIT.t, a: 0.28, k: 9});
-  for (const a of [Math.PI + 0.12, -0.12]) kitBurst(14, L.x + Math.cos(a) * w * 0.3, L.y - 4, {a, spread: 0.35, v0: 180, v1: 520, g: -30, dr: 3.4, l0: 0.5, l1: 0.95, s0: 30, s1: 64, ry: 4, dust: true, img: KIT.spr.dust, grow: 1.3});
-  kitBurst(24, L.x, L.y - 10, {spread: 1.25, v0: 260, v1: 640, g: 1100, l0: 0.35, l1: 0.75, s0: 8, s1: 18, rx: w * 0.4});
+  KIT.shakes.push({t: KIT.t, a: 15, k: 8}); KIT.flashes.push({t: KIT.t, a: KIT.st ? 0.12 : 0.28, k: 9});
+  for (const a of [Math.PI + 0.12, -0.12]) kitBurst(14, f.x + Math.cos(a) * w * 0.3, f.y - 4, {a, spread: 0.35, v0: 180, v1: 520, g: -30, dr: 3.4, l0: 0.5, l1: 0.95, s0: 30, s1: 64, ry: 4, dust: true, img: KIT.spr.dust, grow: 1.3});
+  kitBurst(24, f.x, f.y - 10, {spread: 1.25, v0: 260, v1: 640, g: 1100, l0: 0.35, l1: 0.75, s0: 8, s1: 18, rx: w * 0.4});
 }
 function kitPop() {                // the burst of light out of the opening case
-  const m = kitPt(KM.mouth[0], KM.mouth[1]), w = KW * KIT.L.s;
+  const m = kitMouth(), w = kitWide();
   sfx('kitPop'); buzz([25, 40, 90]);
-  KIT.shakes.push({t: KIT.t, a: 11, k: 7}); KIT.flashes.push({t: KIT.t, a: 0.85, k: 7.5});
+  KIT.shakes.push({t: KIT.t, a: 11, k: 7}); KIT.flashes.push({t: KIT.t, a: KIT.st ? 0.6 : 0.85, k: 7.5});
   kitBurst(30, m.x, m.y, {spread: 1.2, v0: 300, v1: 1000, g: 620, dr: 1.2, l0: 0.7, l1: 1.6, s0: 12, s1: 28, rx: w * 0.25, ry: 30});   // a few glints among the sparks
   for (const img of KIT.spr.sparks) kitBurst(22, m.x, m.y, {spread: 1.25, v0: 280, v1: 950, g: 560, dr: 1.2, l0: 0.7, l1: 1.6, s0: 8, s1: 20, img, rx: w * 0.25, ry: 30});
   for (const img of KIT.spr.sparks) kitBurst(16, m.x, m.y, {spread: Math.PI, v0: 520, v1: 1400, g: 160, dr: 2.8, l0: 0.3, l1: 0.75, s0: 7, s1: 13, img, streak: true, rx: w * 0.15, ry: 12});   // sparks streaking out
   for (const img of KIT.spr.bokeh) kitBurst(6, m.x, m.y, {spread: Math.PI, v0: 60, v1: 260, g: -30, dr: 1.6, l0: 1.2, l1: 2.2, s0: 24, s1: 70, img, alpha: 0.55});   // and a puff of soft light
 }
-// The loot, one reward at a time, centre stage. Each flies up out of the open case through its beam of light to the middle
-// of the screen, big (an atom rolling as it comes, a blueprint turning over), and lands in a pop of light in its own colour:
-// a ring going out, sparks, a halo and slow rays behind it. Its amount counts up under it in big graffiti numbers (white with
-// a thick black outline: the FIGHT button's lettering), which slam down once they get there, with its name under them.
-// It holds a beat (a new blueprint or U-Bucks for longer), then shrinks away into its place in the tray along the top as the
-// next one flies out. A tap brings the one coming in at once; a tap once it is in sends it on, its count finished, and
-// brings the next. Once all are out the tray grows into the summary under the title, each reward gliding from its place in
-// the tray to its place there. KQ: seconds. All of it follows from KIT.t (kitSeqStep), so the tests can step it frame by frame.
-const KQ = {rise: 0.5, count: 0.62, hold: 0.62, holdBig: 1.35, exit: 0.44};
-const KLIGHT = {Na: '255,226,170', Cl: '120,236,96', Si: '80,232,255', O: '90,168,255', H: '255,242,176', F: '210,244,70', C: '190,212,240', Ag: '226,234,246', Li: '255,92,124', coin: '108,198,255', bucks: '200,160,255', bp: '111,220,255'};
+// What was in it comes up out of the open case in beats (kitBeats), one at a time: the credits; every atom together, so you see them all at
+// once; each construct's cards, with how far they take it toward its next level; then what is new or rare, last. Each flies up through the
+// beam to the middle of the screen, big, and lands in a pop of light in its own colour, its amount under it; it holds a beat and goes as
+// the next comes up. A tap brings the one coming in at once; a tap once it is in sends it on. When all are out they come back together as
+// the summary, under the title. KQ: seconds. All of it follows from KIT.t (kitSeqStep).
+const KQ = {rise: 0.56, count: 0.5, hold: 0.55, holdCard: 0.85, holdAtoms: 1.05, holdBig: 1.5, exit: 0.3, gap: 0.04};
+const KLIGHT = {Na: '255,226,170', Cl: '120,236,96', Si: '80,232,255', O: '90,168,255', H: '255,242,176', F: '210,244,70', C: '190,212,240', Ag: '226,234,246', Li: '255,92,124', coin: '108,198,255', bucks: '200,160,255', bp: '111,220,255', atoms: '120,214,255', card: '150,176,255', fresh: '255,206,96'};
 function kitTint(rgb) {            // the light in a reward's own colour (a halo, rays, a ring, sparks), made once per colour
   if (KIT.tints[rgb]) return KIT.tints[rgb];
   const M = KIT.mk; let h = 7;
@@ -10352,168 +10439,159 @@ function kitTint(rgb) {            // the light in a reward's own colour (a halo
   return KIT.tints[rgb] = {halo: M.glow([[0, '255,255,255', 0.85], [0.12, rgb, 0.62], [0.4, rgb, 0.2], [1, rgb, 0]]), shafts: M.shafts(14, h, rgb),
     ring: M.glow([[0, rgb, 0], [0.68, rgb, 0], [0.85, '255,255,255', 0.8], [0.93, rgb, 0.4], [1, rgb, 0]]), spark: M.spark(rgb)};
 }
-function kitGeo() {                // the stage: between the tray along the top and the open case's lid, sized to the room there
-  const L = KIT.L, S = KIT.seq, top = Math.max(S.trayB || 0, L.H * 0.1) + 12;
-  const lid = L.y2 + ((KIT.lidTop ?? KM.top[1]) - KM.floor[1]) * L.s * L.k2, band = Math.max(150, lid + 16 - top);   // (the reward may hang over the top of the beam a little)
-  const P = clamp(band * 0.46, 72, Math.min(160, L.W * 0.42)), qz = clamp(P * 0.44, 36, 66), nz = clamp(P * 0.15, 17, 23);
-  const qy = P * 0.56 + qz * 0.5 + 4, ny = qy + qz * 0.55 + nz * 0.75, gh = P / 2 + ny + nz * 1.5, y0 = top + Math.max(0, (band - gh) * 0.42);   // under the picture: its amount, then its name
-  return {x: L.W / 2, y: y0 + P / 2, P, qy, qz, ny, nz};
+function kitGeo() {                // the stage: over the open case, sized to the room there
+  const L = KIT.L, top = Math.max(L.H * 0.075, 46), foot = L.H * (KIT.st ? 0.555 : 0.56), band = Math.max(190, foot - top);
+  const P = clamp(band * 0.45, 92, Math.min(190, L.W * 0.46)), qz = clamp(P * 0.33, 32, 58), nz = clamp(P * 0.13, 16, 23);
+  const qy = P * 0.6 + qz * 0.5, ny = qy + qz * 0.58 + nz * 0.95, by = ny + nz * 1.75, gh = P * 0.58 + by + nz * 0.7;   // under the picture: its amount, its name, and a card's way to its next level
+  return {x: L.W / 2, y: top + Math.max(0, (band - gh) * 0.5) + P * 0.58, P, qy, qz, ny, nz, by, W: L.W, band, top};
 }
-function kitSeqStart() {           // the first reward: called at the burst's end (or sooner, on a tap)
+function kitSpots(n, g) {          // where n atoms stand, together, round the stage's middle: rows of up to four
+  const rows = n <= 3 ? [n] : n === 4 ? [2, 2] : n <= 6 ? [3, n - 3] : n <= 8 ? [4, n - 4] : [3, 3, n - 6], cols = Math.max(...rows), cw = Math.min(g.W * 0.94 / cols, g.band * 0.86 / rows.length / 1.24, g.P * 0.92), ch = cw * 1.24, out = [];
+  rows.forEach((k, r) => { for (let i = 0; i < k; i++) out.push({x: (i - (k - 1) / 2) * cw, y: (r - (rows.length - 1) / 2) * ch - cw * 0.16 + g.P * 0.22, z: cw * 0.82}); });
+  return {out, cw, low: (rows.length / 2) * ch + g.P * 0.22};
+}
+const KNEW = '<em class="kst-new"><span class="gfx">New!</span></em>';
+function kitStageEl(it) {          // a beat's picture on the stage, its amount, its name; a card's way to its next level
+  const box = $('kitStage'), root = document.createElement('div'); root.className = 'kst k-' + it.kind;
+  if (it.kind === 'atoms') {
+    root.innerHTML = it.list.map(([k, n]) => `<span class="kat"><span class="kat-in">${atomBall(k)}</span><b><span class="gfx">×${n}</span></b></span>`).join('') + `<span class="kst-nm"><span>${it.n} Atoms</span></span>`;
+    box.appendChild(root); return {root, ats: [...root.querySelectorAll('.kat')].map(e => ({e, p: e.firstElementChild, q: e.lastElementChild, sp: (Math.random() < 0.5 ? -1 : 1) * fr(200, 420), on: false})), nm: root.lastElementChild};
+  }
+  const pic = it.kind === 'coin' ? '<span class="crspin"></span>' : it.kind === 'bucks' ? LFUI.ic('bucks') : hexCard(it.k, it.kind === 'bp' ? 'bp' : 'own');
+  const name = it.kind === 'coin' ? 'Credits' : it.kind === 'bucks' ? 'U-Bucks' : CARDS[it.k].name, bar = it.way ? `<span class="kst-bar${it.way.ok ? ' ok' : ''}"><i></i><b>${it.way.top ? 'MAX' : `${it.way.have}/${it.way.need}`}</b></span>` : '';
+  root.innerHTML = `<span class="kst-pic kp-${it.kind}">${pic}${it.fresh ? KNEW : ''}</span><b class="kst-q"><span class="gfx"></span></b><span class="kst-nm"><span>${name}</span>${it.kind === 'bp' ? '<small>Blueprint</small>' : ''}</span>${bar}`;
+  box.appendChild(root);
+  return {root, p: root.children[0], q: root.children[1], qt: root.children[1].firstElementChild, nm: root.children[2], bar: root.children[3] || null, fill: root.querySelector('.kst-bar i')};
+}
+function kitSeqStart() {           // the first beat: called at the burst's end (or sooner, on a tap)
   const S = KIT.seq;
   if (S.started) return;
   S.started = true; $('kitSkip').textContent = 'Tap for the next';
-  S.trayB = Math.max(0, ...[...$('kitLoot').children].map(c => c.getBoundingClientRect().bottom));   // the tray's bottom edge (its rewards are laid out, unseen)
   kitNext();
 }
-function kitStageEl(it) {          // the reward's big twin on the stage: its picture, its amount and its name
-  const k = it.c.dataset.k, b = it.c.querySelector('b'), box = $('kitStage'), root = document.createElement('div');
-  const pic = it.kind === 'atom' ? atomBall(k) : it.kind === 'coin' ? '<span class="crspin"></span>' : it.kind === 'bucks' ? LFUI.ic('bucks') : hexCard(k, 'bp');
-  root.className = 'kst';
-  root.innerHTML = `<span class="kst-pic kp-${it.kind}">${pic}</span><b class="kst-q"><span class="gfx"></span></b><span class="kst-nm">${b ? b.textContent : ''}${it.kind === 'bp' ? '<small>Blueprint</small>' : ''}</span>`;
-  box.appendChild(root);
-  const [p, q, nm] = root.children;
-  return {root, p, q, qt: q.firstElementChild, nm, ab: p.querySelector('.ab')};
-}
-function kitNext() {               // the next reward out of the case, up onto the stage
+function kitNext() {               // the next beat, up out of the case
   const S = KIT.seq, it = S.q.shift();
   if (!it) return;
-  const c = it.c, q = c.querySelector('.q'), t = KIT.t;
-  const kind = c.classList.contains('drop') ? 'atom' : c.classList.contains('coin') ? 'coin' : c.classList.contains('bucks') ? 'bucks' : 'bp';
-  const m = kind !== 'bp' && q ? /([+×])(\d+)/.exec(q.textContent) : null, n = m ? +m[2] : 0;
-  Object.assign(it, {kind, k: c.dataset.k, n, sign: m ? m[1] : '', shown: -1, punched: false, landed: false, home: false, to: null, P: 0,
-    t0: t, ta: t + (reduce ? 0.2 : KQ.rise), cd: n > 1 && !reduce ? Math.min(KQ.count, 0.22 + n * 0.025) : 0, spin: (Math.random() < 0.5 ? -1 : 1) * 540, sway: fr(-1, 1)});
-  it.hEnd = it.ta + it.cd + (it.bp ? KQ.holdBig : KQ.hold);
-  it.rgb = KLIGHT[it.k] || KLIGHT[kind] || '255,226,168'; it.tint = kitTint(it.rgb);
-  Object.assign(it, kitStageEl(it));
-  S.cur = it; S.fly.push(it); S.outT = t;
+  const t = KIT.t, many = it.kind === 'atoms' ? it.list.length : 1;
+  Object.assign(it, {shown: -1, punched: false, landed: false, home: false, P: 0, lit: 0, s: 1, t0: t, ta: t + (reduce ? 0.2 : KQ.rise + (many - 1) * KQ.gap), cd: it.kind !== 'atoms' && it.n > 1 && !reduce ? Math.min(KQ.count, 0.2 + it.n * 0.03) : 0, sway: fr(-1, 1)});
+  it.hEnd = it.ta + it.cd + (it.big ? KQ.holdBig : it.kind === 'atoms' ? KQ.holdAtoms : it.kind === 'card' ? KQ.holdCard : KQ.hold);
+  it.rgb = KLIGHT[it.big && it.kind === 'card' ? 'fresh' : it.kind]; it.tint = kitTint(it.rgb);
+  const m = kitMouth(); it.lx = m.x; it.ly = m.y; Object.assign(it, kitStageEl(it));
+  S.cur = it; S.fly.push(it); KIT.kicks.push(t); if (KIT.kicks.length > 4) KIT.kicks.shift();
   sfx('kitOut'); buzz(6);
-  const mo = kitPt(KM.mouth[0], KM.mouth[1]);
-  kitBurst(reduce ? 4 : 16, mo.x, mo.y, {spread: 0.6, v0: 240, v1: 620, g: 520, l0: 0.3, l1: 0.7, s0: 8, s1: 20, img: it.tint.spark});
+  kitBurst(reduce ? 4 : it.big ? 34 : 20, m.x, m.y, {spread: 0.7, v0: 260, v1: 760, g: 560, l0: 0.35, l1: 0.85, s0: 8, s1: 22, img: it.tint.spark});
 }
-function kitArrive(it) {           // a reward lands on the stage: a pop of light in its own colour, sparks flying off it
-  const g = KIT.G, x = g.x + (it.dx || 0), y = g.y + (it.dy || 0);
+function kitArrive(it) {           // a beat lands on the stage: a pop of light in its own colour, sparks flying off it
+  const g = KIT.G, x = it.lx, y = it.ly, r = it.kind === 'atoms' ? g.W * 0.34 : g.P * 0.2;
   it.landed = true; it.tl = KIT.t;
-  kitBurst(it.bp ? 40 : 24, x, y, {spread: Math.PI, v0: 160, v1: it.bp ? 640 : 460, g: 140, dr: 1.6, l0: 0.4, l1: 1, s0: 9, s1: it.bp ? 26 : 20, img: it.tint.spark, rx: g.P * 0.2, ry: g.P * 0.2});
-  kitBurst(it.bp ? 18 : 9, x, y, {spread: Math.PI, v0: 520, v1: 1150, g: 120, dr: 2.6, l0: 0.25, l1: 0.6, s0: 6, s1: 12, streak: true, img: it.tint.spark});
-  KIT.flashes.push({t: KIT.t, a: it.bp ? 0.32 : 0.12, k: 9});
-  if (it.bp) { sfx('kitNew'); buzz([20, 40, 30]); KIT.shakes.push({t: KIT.t, a: 5, k: 9}); } else { sfx('kitItem', it.i); buzz(12); }
+  kitBurst(it.big ? 46 : 26, x, y, {spread: Math.PI, v0: 160, v1: it.big ? 680 : 480, g: 140, dr: 1.6, l0: 0.4, l1: 1, s0: 9, s1: it.big ? 26 : 20, img: it.tint.spark, rx: r, ry: g.P * 0.2});
+  kitBurst(it.big ? 20 : 10, x, y, {spread: Math.PI, v0: 520, v1: 1150, g: 120, dr: 2.6, l0: 0.25, l1: 0.6, s0: 6, s1: 12, streak: true, img: it.tint.spark});
+  KIT.flashes.push({t: KIT.t, a: it.big ? 0.3 : 0.09, k: 8});
+  if (it.big) { sfx('kitNew'); buzz([20, 40, 30]); KIT.shakes.push({t: KIT.t, a: 5, k: 9}); } else { sfx('kitItem', it.i); buzz(12); }
   if (it.kind === 'coin') kitCoins(g);
-  const hx = it.p.querySelector('.hx'); if (hx && !reduce) hx.classList.add('shine');   // a blueprint: a band of light runs down it
-  if (it.n <= 1) kitPunch(it);
+  if (it.kind === 'atoms' || it.n <= 1) kitPunch(it);
 }
-function kitCoins(g) {             // credits: a shower of small spinning credits off the big one, falling away
+function kitCoins(g) {             // credits: a shower of small credits off the big one, turning as they fall away
   if (reduce) return;
   const box = $('kitStage');
-  for (let i = 0; i < 10; i++) {
-    const e = document.createElement('span'); e.className = 'crspin kst-mini'; e.style.setProperty('--crd', -fr(0, 0.5).toFixed(2) + 's'); box.appendChild(e);
-    const a = -Math.PI / 2 + fr(-1.3, 1.3), v = fr(0.55, 1) * g.P * 1.25, dx = Math.cos(a) * v, dy = Math.sin(a) * v, s = fr(0.6, 1.05);
-    const an = e.animate([{transform: `translate(${g.x}px,${g.y}px) scale(.3)`, opacity: 1}, {transform: `translate(${g.x + dx}px,${g.y + dy}px) scale(${s})`, opacity: 1, offset: 0.42},
-      {transform: `translate(${g.x + dx * 1.35}px,${g.y + dy * 0.5 + g.P * 1.1}px) scale(${s * 0.8})`, opacity: 0}], {duration: fr(800, 1100), easing: 'cubic-bezier(.2,.7,.45,1)'});
+  for (let i = 0; i < 9; i++) {
+    const e = document.createElement('span'); e.className = 'kst-mini'; e.innerHTML = '<span class="crspin rest"></span>'; box.appendChild(e);
+    const a = -Math.PI / 2 + fr(-1.3, 1.3), v = fr(0.6, 1.05) * g.P * 1.25, dx = Math.cos(a) * v, dy = Math.sin(a) * v, s = fr(0.6, 1.05), y = fr(360, 900) * (i % 2 ? 1 : -1);
+    const an = e.animate([{transform: `translate3d(${g.x}px,${g.y}px,0) scale(.3) rotateY(0deg)`, opacity: 1, easing: 'cubic-bezier(.15,.7,.4,1)'}, {transform: `translate3d(${g.x + dx}px,${g.y + dy}px,0) scale(${s}) rotateY(${y * 0.6}deg)`, opacity: 1, offset: 0.45, easing: 'cubic-bezier(.5,0,.9,.6)'},
+      {transform: `translate3d(${g.x + dx * 1.35}px,${g.y + dy * 0.4 + g.P * 1.4}px,0) scale(${s * 0.8}) rotateY(${y}deg)`, opacity: 0}], {duration: fr(900, 1250)});
     KIT.anims.push(an); an.onfinish = () => e.remove();
   }
 }
 function kitPunch(it) {            // its amount is all there: the number slams down, a chime a step higher than the last, sparks off it
   if (it.punched) return;
   it.punched = true; it.tp = KIT.t;
-  it.qt.textContent = it.kind === 'bp' ? 'NEW!' : it.sign + it.n;
+  if (it.kind === 'atoms') { it.ats.forEach((a, i) => { a.on = true; a.q.style.opacity = 1; if (!reduce) KIT.anims.push(a.q.firstElementChild.animate([{transform: 'scale(1.8)', opacity: 0}, {transform: 'scale(.9)', opacity: 1, offset: 0.55}, {transform: 'scale(1)', opacity: 1}], {duration: 300, delay: i * 26, easing: 'ease-out', fill: 'both'})); }); sfx('kitItem', it.i + 2); buzz(10); return; }
+  it.qt.textContent = it.kind === 'bp' || it.fresh && it.n <= 1 ? (it.kind === 'bp' ? 'New!' : '×1') : it.sign + it.n;
+  if (it.fill) { const w = it.way, put = k => `scaleX(${clamp(k, 0.0001, 1).toFixed(4)})`; it.fill.style.transform = put(w.have / w.need); if (!reduce) KIT.anims.push(it.fill.animate([{transform: put(w.was / w.need)}, {transform: put(w.have / w.need)}], {duration: 520, delay: 60, easing: 'cubic-bezier(.3,.0,.2,1)', fill: 'backwards'})); }
   if (reduce) return;
   KIT.anims.push(it.qt.animate([{transform: 'scale(1.9) rotate(-10deg)', opacity: 0.4}, {transform: 'scale(.88) rotate(-2deg)', opacity: 1, offset: 0.5}, {transform: 'scale(1.06) rotate(-5deg)', offset: 0.75}, {transform: 'rotate(-4deg)'}], {duration: 420, easing: 'ease-out', fill: 'forwards'}));
   const g = KIT.G || kitGeo(), y = g.y + g.qy;
-  kitBurst(it.n > 1 || it.kind === 'bp' ? 18 : 8, g.x, y, {spread: Math.PI, v0: 120, v1: 380, g: 160, l0: 0.3, l1: 0.7, s0: 7, s1: 16, front: true, rx: g.qz * 0.9, ry: g.qz * 0.25, img: it.tint.spark});
+  kitBurst(it.n > 1 || it.big ? 18 : 8, g.x, y, {spread: Math.PI, v0: 120, v1: 380, g: 160, l0: 0.3, l1: 0.7, s0: 7, s1: 16, front: true, rx: g.qz * 0.9, ry: g.qz * 0.25, img: it.tint.spark});
   if (it.n > 1) { sfx('kitItem', it.i + 2); buzz(10); }
 }
-function kitSlotPic(it) {          // where its picture goes in the tray, and how big it is there
-  const e = it.c.querySelector('.spot,.coin-ic,.bk-ic,.card-ic') || it.c, r = e.getBoundingClientRect();
-  return {x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width || 40};
-}
-function kitItemStep(it, t, g, mo) {   // one reward on its way: up out of the case, landed and counting, holding, then off to the tray
-  const k = t - it.t0, P = g.P, w = it.kind === 'bucks' ? P * 1.25 : P, h = it.kind === 'bp' ? P * 1.1547 : it.kind === 'bucks' ? P * 0.8 : P;
+const kPut = (e, x, y, s, rot = 0, ry = 0) => { e.style.transform = `translate3d(${x.toFixed(2)}px,${y.toFixed(2)}px,0) scale(${s.toFixed(4)})${rot ? ` rotate(${rot.toFixed(2)}deg)` : ''}${ry ? ` rotateY(${ry.toFixed(2)}deg)` : ''}`; };
+function kitRise(u) { const e = KE.out3(u), b = 1 + 2.2 * (u - 1) ** 3 + 1.2 * (u - 1) ** 2; return {e, b, s: lerp(0.12, 1, 1 - (1 - Math.min(1, u * 1.1)) ** 2.4)}; }   // up out of the case: how far along, up (a little past, and back), and how big
+function kitItemStep(it, t, g, mo) {   // one beat on its way: up out of the case, landed and counting, holding, then off
+  const k = t - it.t0, P = g.P, out = t >= it.hEnd ? clamp((t - it.hEnd) / (reduce ? 0.12 : KQ.exit), 0, 1) : 0, gone = 1 - out, oe = out * out * (1.6 * out - 0.6);   // (off: a small dip first, then up and away)
   if (it.P !== P) {                // the stage's size: set when it changes (a turned phone)
-    it.P = P; Object.assign(it.p.style, {width: w + 'px', height: h + 'px', marginLeft: -w / 2 + 'px', marginTop: -h / 2 + 'px'});
-    it.root.style.setProperty('--P', P + 'px'); it.root.style.setProperty('--qz', g.qz + 'px'); it.root.style.setProperty('--nz', g.nz + 'px');
-    it.q.style.top = g.qy + 'px'; it.nm.style.top = g.ny + 'px';
+    it.P = P; it.root.style.cssText = `--P:${P.toFixed(1)}px;--qz:${g.qz.toFixed(1)}px;--nz:${g.nz.toFixed(1)}px`;
+    if (it.kind === 'atoms') { const o = kitSpots(it.list.length, g); it.spots = o.out; it.low = o.low; it.root.style.setProperty('--az', it.spots[0].z.toFixed(1) + 'px'); }
+    else { const w = it.kind === 'bucks' ? P * 1.2 : it.kind === 'coin' ? P * 0.94 : P, h = it.kind === 'coin' ? w : it.kind === 'bucks' ? P * 0.8 : P * 1.1547; Object.assign(it.p.style, {width: w + 'px', height: h + 'px', marginLeft: -w / 2 + 'px', marginTop: -h / 2 + 'px'}); }
   }
-  it.root.style.transform = `translate(${g.x.toFixed(1)}px,${g.y.toFixed(1)}px)`;
-  let dx = 0, dy = 0, s = 1, rot = 0, ry = 0, op = 1, qa = 0, qy = 12, na = 0;
-  if (t < it.ta) {                 // flying up out of the case, growing as it comes, past full size
-    const u = reduce ? 1 : k / KQ.rise;
-    if (reduce) op = clamp(k / 0.2, 0, 1);
-    else {
-      const e = KE.out3(u), b = KE.back(u);
-      dx = (mo.x - g.x) * (1 - e) + it.sway * 24 * Math.sin(Math.PI * u); dy = (mo.y - g.y) * (1 - b);
-      s = lerp(0.22, 1.12, KE.out3(Math.min(1, u * 1.15))); op = clamp(u * 4, 0, 1);
-      if (it.kind === 'bp') ry = 540 * (1 - e); else if (it.kind !== 'atom') rot = 22 * it.sway * (1 - e);
-    }
+  if (!it.landed && t >= it.ta) { it.lx = g.x; it.ly = g.y; kitArrive(it); }
+  const e = t - it.ta, words = clamp((e - 0.05) / 0.16, 0, 1) * (1 - clamp(out * 2.2, 0, 1)), wy = 12 * (1 - KE.out3(clamp((e - 0.05) / 0.22, 0, 1))) - 16 * out;
+  it.lit = clamp((e + 0.2) / 0.28, 0, 1) * gone * gone;
+  if (it.kind === 'atoms') {
+    let cx = 0, cy = 0; const n = it.ats.length;
+    it.ats.forEach((a, i) => {
+      const s0 = it.spots[i], u = reduce ? 1 : clamp((k - i * KQ.gap) / KQ.rise, 0, 1), r = kitRise(u), q = Math.max(0, k - i * KQ.gap - KQ.rise), tx = g.x + s0.x, ty = g.y + s0.y, fl = reduce ? 0 : 3.5 * Math.sin(q * 2.1 + i) * (1 - Math.exp(-2.5 * q));
+      const o2 = clamp(out * 1.35 - i / n * 0.35, 0, 1), x = lerp(mo.x, tx, r.e) + s0.x * 0.25 * Math.sin(Math.PI * u), y = lerp(mo.y, ty, r.b) + fl - 120 * o2 * o2, s = r.s * (reduce ? 1 : 1 + 0.12 * Math.exp(-7 * q) * Math.sin(17 * q)) * (1 - 0.45 * o2);
+      a.e.style.opacity = (reduce ? clamp(k / 0.2, 0, 1) : clamp(u * 5, 0, 1)) * (1 - o2 * o2); kPut(a.e, x, y, s); a.p.style.transform = `rotate(${(a.sp * (1 - KE.out3(clamp(k / (KQ.rise + 0.45), 0, 1)))).toFixed(2)}deg)`;
+      cx += x / n; cy += y / n;
+    });
+    it.lx = cx; it.ly = cy; it.s = 1;
+    it.nm.style.opacity = words; kPut(it.nm, g.x, g.y + it.low + g.nz * 0.9 + wy, 1);
   } else {
-    if (!it.landed) kitArrive(it);
-    const e = t - it.ta;
-    if (!reduce) { s = 1 + 0.12 * Math.exp(-e * 7) * Math.cos(e * 17); dy = -5 * Math.sin(e * 2.3) * (1 - Math.exp(-e * 3)); }   // a spring, then floating
-    qa = clamp((e - 0.03) / 0.12, 0, 1); qy = 12 * (1 - KE.out3(qa)); na = clamp((e - 0.14) / 0.2, 0, 1);
-    if (it.n > 1 && !it.punched) {   // counting up, ticking higher as it goes
-      const v = Math.max(1, Math.round(it.n * KE.out3(clamp((e - 0.05) / it.cd, 0, 1)))), S = KIT.seq;
+    const u = reduce ? 1 : clamp(k / KQ.rise, 0, 1), r = kitRise(u), q = Math.max(0, e), card = it.kind === 'card' || it.kind === 'bp';
+    const fl = reduce ? 0 : -5 * Math.sin(q * 2.1) * (1 - Math.exp(-3 * q)), x = lerp(mo.x, g.x, r.e) + it.sway * 26 * Math.sin(Math.PI * u), y = lerp(mo.y, g.y, r.b) + fl - 150 * oe, s = r.s * (reduce ? 1 : 1 + 0.11 * Math.exp(-7 * q) * Math.sin(17 * q)) * (1 - 0.4 * out * out);
+    it.p.style.opacity = (reduce ? clamp(k / 0.2, 0, 1) : clamp(u * 5, 0, 1)) * (1 - out * out);
+    kPut(it.p, x, y, s, card ? 0 : 18 * it.sway * (1 - r.e), card && !reduce ? (it.big ? 720 : 360) * (1 - KE.out3(clamp(k / (KQ.rise + (it.big ? 0.3 : 0.12)), 0, 1))) + 7 * Math.sin(q * 1.6) * (1 - Math.exp(-2 * q)) : 0);
+    it.lx = x; it.ly = y; it.s = s;
+    if (it.landed && it.n > 1 && !it.punched) {   // counting up, ticking higher as it goes: at most eight steps, so it never stutters
+      const f = KE.out3(clamp((e - 0.03) / it.cd, 0, 1)), v = f >= 1 ? it.n : Math.max(1, Math.round(it.n * Math.floor(f * 8) / 8)), S = KIT.seq;
       if (v !== it.shown) { it.shown = v; setText(it.qt, it.sign + v); if (v < it.n && t - (S.tick || 0) > 0.045) { S.tick = t; sfx('kitCount', v / it.n); } }
-      if (v >= it.n) kitPunch(it);
+      if (f >= 1) kitPunch(it);
     }
-    if (t >= it.hEnd) {             // off to its place in the tray, shrinking along an arc; its words fade up and away
-      const u = reduce ? 1 : clamp((t - it.hEnd) / KQ.exit, 0, 1), f = KE.inOut(u);
-      if (!it.to) it.to = kitSlotPic(it);
-      dx = lerp(dx, it.to.x - g.x, f); dy = lerp(dy, it.to.y - g.y, f) - 46 * Math.sin(Math.PI * u); s = lerp(s, it.to.w / w, f);
-      const fade = 1 - clamp(u * 2.6, 0, 1); qa *= fade; na *= fade; qy -= 20 * u;
-      if (u >= 1) it.home = true;
-    }
+    it.q.style.opacity = words; kPut(it.q, g.x, g.y + g.qy + wy, 1); it.nm.style.opacity = words; kPut(it.nm, g.x, g.y + g.ny + wy * 0.7, 1);
+    if (it.bar) { it.bar.style.opacity = words; kPut(it.bar, g.x, g.y + g.by + wy * 0.5, 1); }
   }
-  if (it.ab) rot += atomTurn(it.ab, it.k, it.spin * (1 - KE.out3(clamp(k / (KQ.rise + 0.5), 0, 1))));   // rolling as it flies, slowing to a stop upright
-  it.dx = dx; it.dy = dy; it.s = s;
-  it.p.style.opacity = op;
-  it.p.style.transform = `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(${s.toFixed(3)}) rotate(${rot.toFixed(1)}deg)${ry ? ` rotateY(${ry.toFixed(1)}deg)` : ''}`;
-  it.q.style.opacity = qa; it.q.style.transform = `translate(-50%,-50%) translateY(${qy.toFixed(1)}px)`;
-  it.nm.style.opacity = na; it.nm.style.transform = `translate(-50%,-50%) translateY(${(qy * 0.6).toFixed(1)}px)`;
+  if (out >= 1) it.home = true;
 }
-function kitHome(it) {             // in its place in the tray: it pops in there, and its twin on the stage goes
-  const S = KIT.seq, to = it.to || kitSlotPic(it);
-  S.done.push(it); it.tHome = KIT.t; it.root.remove();
-  it.c.classList.add('on');
-  if (!reduce) KIT.anims.push(it.c.animate([{transform: 'scale(.45)'}, {transform: 'scale(1.2)', offset: 0.55}, {transform: 'none'}], {duration: 320, easing: 'ease-out'}));
-  kitBurst(reduce ? 3 : 12, to.x, to.y, {spread: Math.PI, v0: 50, v1: 210, g: 100, l0: 0.25, l1: 0.6, s0: 6, s1: 14, front: true, rx: 8, ry: 8, img: it.tint.spark});
-  sfx('kitDock');
-}
-function kitSeqStep() {            // each frame: where every reward on its way is, the counting, and what comes next
+function kitHome(it) { KIT.seq.done.push(it); it.tHome = KIT.t; it.root.remove(); for (const c of it.cs) c.classList.add('on'); }   // gone from the stage: it waits for the summary
+function kitSeqStep() {            // each frame: where every beat on its way is, the counting, and what comes next
   const S = KIT.seq, t = KIT.t;
   if (!S.started) return;
-  const g = KIT.G = kitGeo(), mo = kitPt(KM.mouth[0], KM.mouth[1]);
+  const g = KIT.G = kitGeo(), mo = kitMouth();
   for (const it of S.fly) kitItemStep(it, t, g, mo);
   for (const it of S.fly) if (it.home) kitHome(it);
   S.fly = S.fly.filter(o => !o.home);
-  KIT.fly = reduce ? [] : S.fly.filter(o => t < o.ta || t >= o.hEnd).map(o => [o.p, o.tint.spark]);   // sparkle trails while they fly
-  if (S.cur && t >= S.cur.hEnd) { S.cur = null; S.nextAt = t; }   // its beat is over: the next one flies out as this one goes to the tray
-  if (!S.cur && S.nextAt != null && t >= S.nextAt) { S.nextAt = null; kitNext(); }
+  KIT.fly = reduce ? [] : S.fly.filter(o => t < o.ta);   // sparkle trails while they fly
+  if (S.cur && t >= S.cur.hEnd) { S.cur = null; S.nextAt = t + (reduce ? 0 : 0.05); }   // its beat is over: the next one comes up as this one goes
+  if (!S.cur && S.q.length && S.nextAt != null && t >= S.nextAt) { S.nextAt = null; kitNext(); }
   if (!S.cur && !S.q.length && !S.fly.length && !KIT.shown) kitEnd();
 }
-function kitLeftStep() {           // how many rewards are still in the case: a graffiti number by its lid, ticking down as each comes out
+function kitLeftStep() {           // how many beats are still in the case: a number by it, ticking down as each comes out
   const e = $('kitLeft'), t = KIT.t, n = KIT.seq.q.length, on = KIT.ready && t > KT.pop + 0.3 && n > 0 && !KIT.shown;
   if (e.hidden === on) e.hidden = !on;
   if (!on) return;
-  if (e.textContent !== String(n)) {
-    const was = e.textContent; e.textContent = n;
-    if (was && !reduce) KIT.anims.push(e.animate([{scale: 1.8}, {scale: 0.9, offset: 0.6}, {scale: 1}], {duration: 320, easing: 'ease-out'}));
+  const b = e.firstElementChild;
+  if (b.textContent !== String(n)) {
+    const was = b.textContent; b.textContent = n;
+    if (was && !reduce) KIT.anims.push(b.animate([{transform: 'scale(1.7)'}, {transform: 'scale(.9)', offset: 0.6}, {transform: 'none'}], {duration: 320, easing: 'ease-out'}));
   }
-  const s = KIT.L.s * KIT.pose.k, m = kitPt(KM.mouth[0], KM.mouth[1]), z = Math.min(1, KE.back(clamp((t - KT.pop - 0.3) / 0.3, 0, 1)));
-  const fz = clamp(KW * s * 0.2, 40, 56); e.style.fontSize = fz + 'px';
-  e.style.transform = `translate(${(m.x + KW * s * 0.5 + fz * 0.15).toFixed(1)}px,${(m.y - fz * 0.2).toFixed(1)}px) translate(-50%,-50%) rotate(-8deg) scale(${z.toFixed(3)})`;
+  const w = kitWide(), m = kitMouth(), z = Math.min(1, KE.back(clamp((t - KT.pop - 0.3) / 0.3, 0, 1)));
+  e.style.transform = `translate3d(${Math.min(m.x + w * 0.5 + 26, KIT.L.W - 36).toFixed(1)}px,${(m.y + (KIT.st ? w * 0.12 : -10)).toFixed(1)}px,0) translate(-50%,-50%) rotate(-8deg) scale(${z.toFixed(3)})`;
 }
-function kitEnd() {                // all out: the tray grows into the summary under the title, and the button to take it
+function kitEnd() {                // all out: everything comes back up out of the case into its place in the summary, under the title, and the button to take it
   KIT.shown = true; KIT.tEnd = KIT.t;
-  const L = $('kitLoot'), cs = [...L.children], a = cs.map(c => c.getBoundingClientRect());
-  $('kitT').textContent = KIT.title[0]; $('kitS').textContent = KIT.title[1];
+  const L = $('kitLoot'), cs = [...L.children].filter(c => c.classList.contains('loot')), m = kitMouth();
+  $('kitT').textContent = KIT.title[0]; $('kitS').textContent = KIT.title[1]; $('kitS').hidden = !KIT.title[1];
+  for (const c of cs) c.classList.add('on');
   $('kit').classList.remove('stage'); L.classList.add('sum');
   $('kitHead').classList.add('in'); $('kitSkip').hidden = true; $('kitLeft').hidden = true;
   const g = $('kitGo'); g.hidden = false; g.focus({preventScroll: true});
-  if (!reduce) cs.forEach((c, i) => {   // each from its place in the tray to its place in the summary
-    const b = c.getBoundingClientRect(); if (!b.width) return;
-    KIT.anims.push(c.animate([{transformOrigin: '0 0', transform: `translate(${(a[i].left - b.left).toFixed(1)}px,${(a[i].top - b.top).toFixed(1)}px) scale(${(a[i].width / b.width).toFixed(3)})`}, {transformOrigin: '0 0', transform: 'none'}],
-      {duration: 560, delay: i * 22, easing: 'cubic-bezier(.22,1.15,.36,1)', fill: 'backwards'}));
+  const rs = cs.map(c => c.getBoundingClientRect()); if (rs.length) KIT.sumY = (Math.min(...rs.map(r => r.top)) + Math.max(...rs.map(r => r.bottom))) / 2;
+  if (!reduce) cs.forEach((c, i) => {
+    const b = rs[i]; if (!b.width) return; const dx = m.x - b.left - b.width / 2, dy = m.y - b.top - b.height / 2;
+    KIT.anims.push(c.animate([{transform: `translate3d(${dx.toFixed(1)}px,${dy.toFixed(1)}px,0) scale(.15)`, opacity: 0, easing: 'cubic-bezier(.16,.8,.3,1)'}, {opacity: 1, offset: 0.2}, {transform: `translate3d(0,${(-b.height * 0.1).toFixed(1)}px,0) scale(1.1)`, offset: 0.72, easing: 'cubic-bezier(.4,0,.3,1)'}, {transform: 'none', opacity: 1}],
+      {duration: 620, delay: 60 + i * 42, fill: 'backwards'}));
   });
+  KIT.kicks.push(KIT.t); kitBurst(reduce ? 6 : 40, m.x, m.y, {spread: 0.9, v0: 300, v1: 980, g: 520, dr: 1.2, l0: 0.5, l1: 1.3, s0: 8, s1: 22});
   sfx('win');
 }
 function kitSkip() {               // a tap: straight to the burst; then the reward coming lands at once, and once it is in, it goes on (its count done) as the next comes out
@@ -10525,13 +10603,14 @@ function kitSkip() {               // a tap: straight to the burst; then the rew
   const it = S.cur;
   if (!it) { if (S.nextAt != null) { S.nextAt = null; kitNext(); } return; }
   if (t < it.ta) { const d = it.ta - t; it.t0 -= d; it.ta = t; it.hEnd -= d; return; }   // still flying up: it is in now
-  kitPunch(it); it.hEnd = Math.min(it.hEnd, t);   // in: its count done, and on its way to the tray
-  S.cur = null; kitNext();
+  kitPunch(it); it.hEnd = Math.min(it.hEnd, t);   // in: its count done, and on its way
+  S.cur = null; if (S.q.length) kitNext();
 }
 function kitSize() {
   const d = Math.min(2, devicePixelRatio || 1), w = Math.round(innerWidth * d), h = Math.round(innerHeight * d);
   KIT.dpr = d;
-  for (const c of [$('kitCv'), $('kitFx')]) if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  if (KIT.st) KIT.st.size(innerWidth, innerHeight, d);
+  for (const c of [$('kitCv'), $('kitFx')]) { const a = KIT.st || !KIT.ready ? 1 : w, b = KIT.st || !KIT.ready ? 1 : h; if (c.width !== a || c.height !== b) { c.width = a; c.height = b; } }
 }
 function kitUpdate(dt) {
   const t = KIT.t;
@@ -10541,13 +10620,11 @@ function kitUpdate(dt) {
     for (; KIT.spawn >= 1; KIT.spawn--) kitAmbient();
   }
   KIT.parts = sparkStep(KIT.parts, dt);
-  for (const [c, img] of KIT.fly) if (Math.random() < 0.8) {   // a trail of sparkles behind each reward in flight, in its colour
-    const r = c.getBoundingClientRect();
-    kitBurst(1, r.left + r.width / 2, r.top + r.height / 2, {v0: 10, v1: 60, g: 40, l0: 0.3, l1: 0.6, s0: 8, s1: 18, img: Math.random() < 0.6 ? img : undefined});
-  }
-  const L = KIT.L, p = KIT.pose, S = KIT.seq, lc = KIT.lc;   // where the big light is: over the case, then behind the reward on the stage, then behind the summary
-  let tx = p.x, ty = p.y - KH * L.s * p.k * 0.55;
-  if (KIT.shown) { const r = [...$('kitLoot').children].map(c => c.getBoundingClientRect()).filter(r => r.width); if (r.length) { const t0 = Math.min(...r.map(q => q.top)), b0 = Math.max(...r.map(q => q.bottom)); ty = (t0 + b0) / 2; tx = L.W / 2; } }
+  for (const it of KIT.fly) if (Math.random() < 0.8)   // a trail of sparkles behind each reward in flight, in its colour
+    kitBurst(1, it.lx, it.ly, {v0: 10, v1: 60, g: 40, l0: 0.3, l1: 0.6, s0: 8, s1: 18, rx: 12, ry: 12, img: Math.random() < 0.6 ? it.tint.spark : undefined});
+  const L = KIT.L, S = KIT.seq, lc = KIT.lc;   // where the big light is: over the case, then behind the reward on the stage, then behind the summary
+  let {x: tx, y: ty} = kitMid();
+  if (KIT.shown) { tx = L.W / 2; ty = KIT.sumY || L.H * 0.4; }
   else if (S.started && KIT.G) { tx = KIT.G.x; ty = KIT.G.y; }
   if (!lc) KIT.lc = {x: tx, y: ty};
   else { const f = 1 - Math.exp(-dt * (S.started ? 5 : 30)); lc.x += (tx - lc.x) * f; lc.y += (ty - lc.y) * f; }
@@ -10562,20 +10639,21 @@ function sparkStep(list, dt) {     // sparks on their way: drag, gravity, spin; 
 }
 function kitTick(dt) {
   KIT.t += dt;
-  KIT.L = kitLay(); KIT.pose = kitPose(KIT.t, KIT.L);
+  KIT.L = kitLay(); KIT.pose = KIT.st ? kit3Pose(KIT.t) : kitPose(KIT.t, KIT.L);
   for (const e of KIT.ev) if (!e.done && KIT.t >= e.t) { e.done = true; e.f(); }
   kitSeqStep();
   kitUpdate(dt);
   kitLeftStep();
 }
 function kitDraw() {
+  if (KIT.st) { if (KIT.ready) kit3Draw(); return; }
   const L = KIT.L = kitLay(), t = KIT.t, p = KIT.pose = kitPose(t, L), d = KIT.dpr, S = KIT.spr;
   const B = $('kitCv').getContext('2d'), F = $('kitFx').getContext('2d');
   for (const x of [B, F]) { x.setTransform(d, 0, 0, d, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, L.W, L.H); }
   if (!KIT.ready) return;
-  // the lab goes dark around a teal glow
+  // the lab at night
   const bg = B.createRadialGradient(L.W / 2, L.H * 0.45, 0, L.W / 2, L.H * 0.45, Math.hypot(L.W, L.H) * 0.6);
-  bg.addColorStop(0, '#1f6470'); bg.addColorStop(0.45, '#0d3440'); bg.addColorStop(1, '#03121a');
+  bg.addColorStop(0, '#3a2c96'); bg.addColorStop(0.45, '#141a58'); bg.addColorStop(1, '#040820');
   B.globalAlpha = KE.inOut(clamp(t / 0.5, 0, 1)); B.fillStyle = bg; B.fillRect(0, 0, L.W, L.H);
   let ox = 0, oy = 0;
   if (!reduce) for (const k of KIT.shakes) { const q = t - k.t; if (q >= 0 && q < 1.2) { const e = k.a * Math.exp(-k.k * q); ox += e * Math.sin(q * 83 + k.t); oy += e * Math.cos(q * 61 + k.t); } }
@@ -10640,15 +10718,13 @@ function kitDraw() {
   if (fl > 0.01) { F.setTransform(d, 0, 0, d, 0, 0); F.globalCompositeOperation = 'lighter'; F.globalAlpha = Math.min(1, reduce ? fl * 0.3 : fl); F.fillStyle = '#fff4dc'; F.fillRect(0, 0, L.W, L.H); }
 }
 function kitStageLight(B, it, g, t) {   // behind a reward on the stage: a halo and slow rays in its colour, a ring going out as it lands; fading as it goes
-  const T = it.tint, x = g.x + (it.dx || 0), y = g.y + (it.dy || 0), P = g.P * Math.max(0.3, it.s || 1);
-  const a = clamp((t - it.ta + 0.22) / 0.26, 0, 1) * (1 - clamp((t - it.hEnd) / (KQ.exit * 0.7), 0, 1));
-  if (a <= 0.01) return;
-  const big = it.bp ? 1.3 : 1, h = P * 1.25 * big * (1 + 0.04 * Math.sin(t * 2.2)), r = P * 1.45 * big;
+  const T = it.tint, x = it.lx, y = it.ly, P = g.P * Math.max(0.3, it.s || 1) * (it.kind === 'atoms' ? 1.4 : 1), a = it.lit;
+  if (!(a > 0.01)) return;
+  const big = it.big ? 1.3 : 1, h = P * 1.25 * big, r = P * 1.45 * big;
   B.globalCompositeOperation = 'lighter';
   B.globalAlpha = 0.8 * a; B.drawImage(T.halo, x - h, y - h, 2 * h, 2 * h);
   B.save(); B.translate(x, y); B.rotate(t * 0.32 + it.i);
   B.globalAlpha = 0.85 * a; B.drawImage(T.shafts, -r, -r, 2 * r, 2 * r);
-  if (it.bp) { B.rotate(-t * 0.7); B.globalAlpha = 0.6 * a; B.drawImage(KIT.spr.shaftsA, -r * 1.15, -r * 1.15, 2.3 * r, 2.3 * r); }   // a prize: warm rays as well, turning the other way
   B.restore();
   const e = it.tl != null ? t - it.tl : -1;
   if (e >= 0 && e < 0.55 && !reduce) { const u = e / 0.55, rr = P * (0.35 + 1.5 * KE.out3(u)); B.globalAlpha = (1 - u) ** 1.5 * 0.9; B.drawImage(T.ring, x - rr, y - rr, 2 * rr, 2 * rr); }
@@ -10676,37 +10752,51 @@ function kitStep(sec, fps = 60) {  // tests: run the reveal forward by sec, fram
   for (let i = 0, n = Math.round(sec * fps); i < n; i++) kitTick(1 / fps);
   kitDraw();
 }
-function kitPlay(ch, sub, done, o = {}) {  // the reveal of chest ch ({mats, bp, coins?}); done() once its loot is collected. o: {title, tier}
+// What came out, in the order it is shown (beats), each with its tiles in the summary (L). ch: {mats: {O: 4}, cards: {spear: 3}, fresh: ['laser']
+// (cards of constructs you didn't have), bp: 'hand' or [...] (training's blueprints), coins, bucks}
+function kitBeats(ch, L) {
+  const B = [], bps = [].concat(ch.bp || []), fresh = ch.fresh || [], cards = Object.entries(ch.cards || {}).filter(c => c[1] > 0 && CARDS[c[0]]).sort((a, b) => a[1] - b[1]), atoms = Object.keys(MATS).filter(k => ch.mats && ch.mats[k]).map(k => [k, ch.mats[k]]);
+  const says = k => k === 'coin' ? 'Credits' : k === 'bucks' ? 'U-Bucks' : MATS[k] || CARDS[k].name, tile = (cls, k, html) => `<div class="loot ${cls}" data-k="${k}" title="${says(k)}">${html}</div>`, way = (k, n) => { const top = ob.lvl[k] >= MAXLV, have = top ? 1 : upHave(k), need = top ? 1 : upCost(k); return {top, have, need, was: top ? 1 : Math.max(0, have - n), ok: !top && have >= need}; };
+  const cardTile = (k, n, isNew) => tile('cd' + (isNew ? ' new' : ''), k, `<span class="kcd">${hexCard(k, 'own')}${isNew ? KNEW : ''}</span><span class="q gfx">×${n}</span>`);
+  const old = cards.filter(c => !fresh.includes(c[0])), neu = cards.filter(c => fresh.includes(c[0])), top = [], low = [];
+  if (ch.coins) { B.push({kind: 'coin', k: 'coin', n: ch.coins, sign: '+'}); low.push(tile('coin', 'coin', `<span class="coin-ic"><span class="crspin rest"></span></span><span class="q gfx">+${ch.coins}</span>`)); }
+  if (atoms.length) B.push({kind: 'atoms', k: 'atoms', list: atoms, n: atoms.reduce((s, a) => s + a[1], 0), sign: '×'});
+  for (const [k, n] of old) { B.push({kind: 'card', k, n, sign: '×', way: way(k, n)}); top.push(cardTile(k, n)); }
+  for (const k of bps) { B.push({kind: 'bp', k, n: 1, sign: '', big: true}); top.push(tile('bp', k, `<span class="kcd">${hexCard(k, 'bp')}</span><span class="q">Blueprint</span>`)); }
+  for (const [k, n] of neu) { B.push({kind: 'card', k, n, sign: '×', fresh: true, big: true}); top.push(cardTile(k, n, true)); }
+  if (ch.bucks) { B.push({kind: 'bucks', k: 'bucks', n: ch.bucks, sign: '+', big: true}); low.push(tile('bucks rare', 'bucks', `<span class="bk-ic">${LFUI.ic('bucks')}</span><span class="q gfx">+${ch.bucks}</span>`)); }
+  const br = '<i class="kbr" aria-hidden="true"></i>', at = atoms.map(([k, n]) => tile('drop at-' + k, k, `<span class="spot">${atomBall(k)}</span><span class="q gfx">×${n}</span>`));
+  L.innerHTML = [top, at, low].filter(a => a.length).map(a => a.join('')).join(br);
+  L.classList.toggle('many', L.querySelectorAll('.loot').length > 9); L.style.setProperty('--nc', top.length <= 5 ? top.length || 1 : 4);
+  const find = k => [...L.querySelectorAll('.loot')].find(c => c.dataset.k === k && !c.taken && (c.taken = true));
+  return B.map((b, i) => Object.assign(b, {i, cs: (b.kind === 'atoms' ? atoms.map(a => a[0]) : [b.k]).map(find).filter(Boolean)}));
+}
+function kitPlay(ch, sub, done, o = {}) {  // the reveal of what a case held (ch, as kitBeats has it); done() once it is collected. o: {title, tier}
   kitInit();
   const L = $('kitLoot');
-  Object.assign(KIT, {on: true, t: 0, last: performance.now(), parts: [], shakes: [], flashes: [], fly: [], news: [], anims: [], done,
-    title: [o.title || 'Chest opened!', sub], shown: false, closing: false, spawn: 0, spin: 0, lc: null, G: null});
-  $('kitStage').innerHTML = ''; $('kitLeft').hidden = true; $('kitLeft').textContent = '';
-  $('kit').classList.add('stage'); L.classList.remove('sum');
-  lootUI(ch.mats, true, ch.bp, L);
-  if (ch.coins) { L.insertAdjacentHTML('afterbegin', `<div class="loot coin in" data-k="coin"><span class="coin-ic"><span class="crspin rest"></span><i class="tw"></i><i class="tw"></i><i class="tw"></i></span><span class="q gfx">+${ch.coins}</span><b>Credits</b></div>`); L.classList.toggle('many', L.children.length > 6); }   // the spinning credit itself, whatever the amount (the backpack is for the shop and the road)
-  if (ch.bucks) { L.insertAdjacentHTML('beforeend', `<div class="loot bucks rare in" data-k="bucks"><span class="bk-ic">${LFUI.ic('bucks')}<i class="tw"></i><i class="tw"></i><i class="tw"></i></span><span class="q gfx">+${ch.bucks}</span><b>U-Bucks</b></div>`); L.classList.toggle('many', L.children.length > 6); }   // rare: out last, lit like a new blueprint
-  kitUse(o.tier);                  // each tier of specimen case is its own case: briefcase, toolbox, crate
-  const cards = [...L.children];
-  for (const c of cards) c.classList.remove('in');
+  Object.assign(KIT, {on: true, t: 0, last: performance.now(), parts: [], shakes: [], flashes: [], kicks: [], fly: [], news: [], anims: [], done,
+    title: [o.title || 'Chest opened!', sub || ''], shown: false, closing: false, spawn: 0, spin: 0, lc: null, G: null, tEnd: null, sumY: 0});
+  $('kitStage').innerHTML = ''; $('kitLeft').hidden = true; $('kitLeft').innerHTML = '<span></span>';
+  $('kit').classList.add('stage'); L.classList.remove('sum', 'many');
+  KIT.seq = {q: kitBeats(ch, L), cur: null, fly: [], done: [], started: false, tick: 0, nextAt: null};
   KIT.ev = [{t: 0.08, f: () => sfx('kitRise')}, {t: KT.drop, f: () => sfx('kitFall')}, {t: KT.land, f: kitLand}, {t: KT.ant, f: () => sfx('kitCharge')}];
   [0, 0.16, 0.3, 0.42, 0.52, 0.6, 0.66].forEach((q, i) => KIT.ev.push({t: KT.ant + q, f: () => sfx('kitClick', i)}));   // the latches rattling, faster and faster
-  KIT.ev.push({t: KT.pop, f: kitPop});
-  KIT.seq = {q: cards.map((c, i) => ({c, i, bp: c.classList.contains('bp') || c.classList.contains('rare'), drop: c.classList.contains('drop')})), many: cards.length > 6, cur: null, fly: [], done: [], started: false, tick: 0, nextAt: null};   // the elements, then the blueprints last
-  KIT.ev.push({t: KT.out, f: kitSeqStart});
+  KIT.ev.push({t: KT.pop, f: kitPop}, {t: KT.out, f: kitSeqStart});
   $('kitT').textContent = $('kitS').textContent = ''; $('kitHead').classList.remove('in'); $('kitGo').hidden = true; $('kitSkip').hidden = false; $('kitSkip').textContent = 'Tap to skip';
   const k = $('kit'); k.classList.remove('out'); k.hidden = false;
-  KIT.L = kitLay(); KIT.pose = kitPose(0, KIT.L); kitSize();
+  KIT.L = kitLay(); KIT.pose = kitPose(0, KIT.L);
+  kitUse(o.tier); kitSize();       // each tier of specimen case is its own case: briefcase, toolbox, crate
   cancelAnimationFrame(KIT.raf); KIT.raf = requestAnimationFrame(kitFrame);
 }
 function kitClose() {
   if (!KIT.on || KIT.closing) return;
   KIT.closing = true; $('kit').classList.add('out');
   setTimeout(() => {
-    cancelAnimationFrame(KIT.raf); KIT.on = false; KIT.closing = false;
+    cancelAnimationFrame(KIT.raf); KIT.on = false; KIT.closing = false; KIT.ready = false; KIT.turn++;
     for (const a of KIT.anims) try { a.cancel(); } catch (err) {}
-    Object.assign(KIT, {parts: [], fly: [], news: [], anims: [], seq: {q: [], fly: [], done: [], started: false}, G: null, lc: null});
-    $('kit').hidden = true; $('kit').classList.remove('out', 'stage'); $('kitLoot').innerHTML = ''; $('kitLoot').classList.remove('sum'); $('kitStage').innerHTML = ''; $('kitLeft').hidden = true;
+    Object.assign(KIT, {parts: [], fly: [], news: [], anims: [], kicks: [], seq: {q: [], fly: [], done: [], started: false}, G: null, lc: null});
+    $('kit').hidden = true; $('kit').classList.remove('out', 'stage', 'd3'); $('kitLoot').innerHTML = ''; $('kitLoot').classList.remove('sum'); $('kitStage').innerHTML = ''; $('kitLeft').hidden = true;
+    if (KIT.st) KIT.st.rest(); KIT.st = null; kitSize(); clearTimeout(K3.bye); K3.bye = setTimeout(() => { if (!KIT.on) kit3Drop(); }, 25000);   // the next case, if there is one, opens at once; then its memory goes
     const d = KIT.done; KIT.done = null; if (d) d();
   }, 360);
 }
@@ -10880,7 +10970,7 @@ function forgeDraw() {
   for (const x of [B, F]) { x.setTransform(d, 0, 0, d, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, L.W, L.H); }
   const out = FG.closing ? clamp((t - FG.tcl) / FT.back, 0, 1) : 0, vis = KE.inOut(clamp(t / 0.35, 0, 1)) * (1 - out);
   const bg = B.createRadialGradient(L.cx, L.cy, 0, L.cx, L.cy, Math.hypot(L.W, L.H) * 0.6);   // the lab goes dark round a teal glow, as for a case
-  bg.addColorStop(0, '#1f6470'); bg.addColorStop(0.45, '#0d3440'); bg.addColorStop(1, '#03121a');
+  bg.addColorStop(0, '#3a2c96'); bg.addColorStop(0.45, '#141a58'); bg.addColorStop(1, '#040820');
   B.globalAlpha = vis; B.fillStyle = bg; B.fillRect(0, 0, L.W, L.H);
   let ox = 0, oy = 0;
   if (!reduce) for (const k of FG.shakes) { const q = t - k.t; if (q >= 0 && q < 1.2) { const e = k.a * Math.exp(-k.k * q); ox += e * Math.sin(q * 83 + k.t); oy += e * Math.cos(q * 61 + k.t); } }
@@ -10973,8 +11063,8 @@ function openCase() {               // a won chest goes straight to its reveal, 
   if (KIT.on || ob.step !== 'chest') return;
   const n = openChest(); if (!n) return;
   navUI();
-  const ch = CHESTS[n], sub = ['', 'Elements to craft cards from, and a blueprint for a new card!', 'Carbon and Hydrogen, and the Rubber Hand blueprint!', 'Carbon, Oxygen and Silver, and two blueprints: the Laser Cannon and the Mirror!', 'Elements to upgrade your cards before the final test!', 'Plenty of elements to level up with, and a bonus: the Rubber Ball blueprint!'][n];
-  kitPlay(ch, sub, () => {          // back on the home screen: just the way on (what the chest held was shown in the case, and isn't listed again; another chest won opens next)
+  const ch = CHESTS[n];
+  kitPlay(ch, '', () => {          // back on the home screen: just the way on (what the chest held was shown in the case, and isn't listed again; another chest won opens next)
     if (scr !== 'home') return;
     renderHome(); navUI();
   });
@@ -11202,7 +11292,8 @@ const hasMats = (k, keep = {}) => Object.keys(CARDS[k].need).every(m => ob.mats[
 const canCraft = k => !ob.own[k] && !!ob.bp[k] && hasMats(k);   // manufacturing a card: its blueprint and one recipe of atoms
 const upCost = k => ob.lvl[k] < MAXLV ? upNeed(ob.lvl[k]) : 0;
 const upCoins = k => ob.lvl[k] < MAXLV ? LFProgress.upgradeCoins(ob.lvl[k]) : 0;   // coins for the next level (none while training)
-const upHave = k => ob.own[k] && ob.lvl[k] < MAXLV ? maxCopies(k) : 0;   // copies toward the next level: the recipes your atoms make
+const upHave = k => ob.own[k] && ob.lvl[k] < MAXLV ? ob.cards[k] + maxCopies(k) : 0;   // toward the next level: its own cards, and the ones your atoms stand in for (a recipe each)
+const upFromAtoms = (k, n = upCost(k)) => Math.max(0, n - ob.cards[k]);   // how many of those n the atoms pay for: the cards go first
 const canUp = k => !!ob.own[k] && ob.lvl[k] < MAXLV && upHave(k) >= upCost(k) && LFProgress.coins() >= upCoins(k);
 const prog = k => ob.lvl[k] >= MAXLV ? 1 : Math.min(1, upHave(k) / upCost(k));   // toward the next level, 0..1
 function maxCopies(k) {             // the copies your atoms make: whole recipes, leaving what a blueprint still needs
@@ -11271,10 +11362,13 @@ function needHTML(k) {             // beside Craft Construct: each atom the card
     `<li data-m="${m}" class="${ob.mats[m] < q ? 'short' : 'ok'}" aria-label="${MATS[m]}: you have ${ob.mats[m]}, it takes ${q}">${atile(m)}<span><b><i>${ob.mats[m]}</i>/${q}</b><small>${MATS[m]}</small></span></li>`).join('') + '</ul>';
 }
 const shortOf = k => Object.entries(CARDS[k].need).filter(([m, q]) => ob.mats[m] < q).map(([m, q]) => `${q - ob.mats[m]} more ${MATS[m]}`).join(' and ');
-function upWhy(k) {                 // why it can't be upgraded yet: the atoms short (counting what a blueprint is waiting on), else the coins
-  const cost = upCost(k), keep = saving(), need = CARDS[k].need;
-  const short = Object.keys(need).map(m => [m, need[m] * cost - (ob.mats[m] - (keep[m] || 0))]).filter(([, n]) => n > 0);
-  return short.length ? `Needs ${short.map(([m, n]) => `${n} more ${m}`).join(' and ')}` : `${upCoins(k) - LFProgress.coins()} more credits needed`;
+function upShort(k) {               // the atoms still missing for the cards it's short of (leaving what a blueprint is waiting on): [[m, n]]
+  const cost = upFromAtoms(k), keep = saving(), need = CARDS[k].need;
+  return Object.keys(need).map(m => [m, need[m] * cost - (ob.mats[m] - (keep[m] || 0))]).filter(([, n]) => n > 0);
+}
+function upWhy(k) {                 // why it can't be upgraded yet: the cards short, or the atoms that would stand in for them; else the coins
+  const short = upShort(k), n = upCost(k) - upHave(k);
+  return short.length ? `Needs ${n} more card${n > 1 ? 's' : ''}, or ${short.map(([m, n]) => `${n} ${m}`).join(' and ')}` : `${upCoins(k) - LFProgress.coins()} more credits needed`;
 }
 function sprite(k, away) {          // the construct as it looks in battle: a frame of its sheet, the star's picture, or its drawing
   const bg = (src, w, h, x, y) => `background-image:url(${src});background-size:${w * 100}% ${h * 100}%;background-position:${w > 1 ? x / (w - 1) * 100 : 0}% ${h > 1 ? y / (h - 1) * 100 : 0}%`;
@@ -11385,12 +11479,13 @@ function footHTML(k) {              // the bottom of the panel: what you can do 
   if (st === 'lock') { const n = CHESTS.findIndex(c => c && [].concat(c.bp || []).includes(k)); return `<p class="dp-why">${n > 0 ? `Win training game ${n} for its blueprint.` : 'Its blueprint isn’t out yet.'}</p>`; }
   if (st === 'bp') return `${needHTML(k)}<button id="dpMake" class="dp-go make" type="button">Craft Construct</button>`;
   if (lv >= MAXLV) return '<p class="dp-max">Card is at Max Level</p>';
-  const uc = upCoins(k), ok = canUp(k), why = upWhy(k);
-  return `<p class="dp-why${ok ? ' go' : ''}">${ok ? `Level ${lv + 1} is ready!` : why} <span class="dp-xp">+${LFProgress.upgradeXp(lv + 1)} RP</span></p><button id="dpUp" class="dp-go up${ok ? ' ready' : ' off'}" type="button" aria-disabled="${!ok}">Upgrade<small>${uc ? `<svg aria-hidden="true"><use href="#i-coin"/></svg>${uc}` : 'Free'}</small></button>`;
+  const uc = upCoins(k), ok = canUp(k), short = upShort(k), miss = upCost(k) - upHave(k), fill = ok ? upFromAtoms(k) : 0, ats = (a, cls) => `<span class="dp-ats ${cls}">${a.map(([m, n]) => `<i>${atile(m)}<b>${n}</b></i>`).join('')}</span>`;   // the atoms that stand in for cards: what an upgrade would use, or what is still missing
+  const why = ok ? `Level ${lv + 1} is ready!${fill ? ats(Object.entries(CARDS[k].need).map(([m, q]) => [m, q * fill]), 'use') : ''}` : short.length ? `${miss} more card${miss > 1 ? 's' : ''} or${ats(short, 'lack')}` : upWhy(k);
+  return `<p class="dp-why${ok ? ' go' : ''}">${why} <span class="dp-xp">+${LFProgress.upgradeXp(lv + 1)} RP</span></p><button id="dpUp" class="dp-go up${ok ? ' ready' : ' off'}" type="button" aria-disabled="${!ok}">Upgrade<small>${uc ? `<svg aria-hidden="true"><use href="#i-coin"/></svg>${uc}` : 'Free'}</small></button>`;
 }
-function barHTML(k) {               // under the card: progress to the next level, green with an arrow once it is enough
-  const have = upHave(k), cost = upCost(k), ok = have >= cost;
-  return [`<i style="width:${(Math.min(1, have / cost) * 100).toFixed(1)}%"></i>${ok ? '<svg aria-hidden="true"><use href="#i-up"/></svg>' : ''}<span id="dpCp">${have}/${cost}</span>`, ok];
+function barHTML(k) {               // under the card: progress to the next level, its own cards and then (in violet) what your atoms stand in for; green with an arrow once it is enough
+  const have = upHave(k), cost = upCost(k), ok = have >= cost, own = Math.min(1, ob.cards[k] / cost);
+  return [`<i style="width:${(Math.min(1, have / cost) * 100).toFixed(1)}%"></i>${!ok && have > ob.cards[k] ? `<i class="at" style="left:${(own * 100).toFixed(1)}%;width:${((have / cost - own) * 100).toFixed(1)}%"></i>` : ''}${ok ? '<svg aria-hidden="true"><use href="#i-up"/></svg>' : ''}<span id="dpCp">${have}/${cost}</span>`, ok];
 }
 function renderPanel(o = {}) {
   const k = P.k; if (!k) return;
@@ -11494,7 +11589,7 @@ function flyAtoms(toks, n) {        // atoms streaming from the recipe into the 
   setTimeout(() => { if (P.k) fxArt('absorb', ''); }, Math.min(700, 330 + i * 55));
 }
 function tokens() {                 // the recipe's atoms: beside Craft Construct, or else rising out of the card's bar
-  const k = P.k, vis = [...$('dpFoot').querySelectorAll('.dp-need .atile')].map(t => [t, t.getBoundingClientRect()]);
+  const k = P.k, vis = [...$('dpFoot').querySelectorAll('.dp-need .atile,.dp-ats.use .atile')].map(t => [t, t.getBoundingClientRect()]);
   if (vis.length || !k) return vis;
   const b = ($('dpBar').hidden ? $('dpArt') : $('dpBar')).getBoundingClientRect(), ms = Object.keys(CARDS[k].need), z = 30;
   return ms.map((m, i) => { const t = document.createElement('div'); t.innerHTML = atile(m); return [t.firstElementChild, {left: b.left + b.width * (i + 1) / (ms.length + 1) - z / 2, top: b.bottom - z, width: z, height: z}]; });
@@ -11506,8 +11601,8 @@ function barFrom(was) {             // the progress bar grows (or drains) from w
 function doUpgrade() {
   const k = P.k; if (!k || P.busy || ob.lvl[k] >= MAXLV) return;
   if (!canUp(k)) { toast(upWhy(k)); buzz(8); return; }   // the button stays where it is: tapping it says what's missing
-  const st0 = ob.step, toks = tokens(), n = upCost(k), mats = Object.assign({}, ob.mats), lv0 = LFProgress.level().level; if (!upgrade(k)) return;
-  flyAtoms(toks, n); sfx('up'); buzz([20, 40, 30]);   // the copies' atoms stream into the card
+  const st0 = ob.step, n = upFromAtoms(k), toks = n ? tokens() : [], mats = Object.assign({}, ob.mats), lv0 = LFProgress.level().level; if (!upgrade(k)) return;
+  if (n) flyAtoms(toks, n); else setTimeout(() => { if (P.k) fxArt('absorb', ''); }, 120); sfx('up'); buzz([20, 40, 30]);   // the atoms it took stream into the card (none, when its own cards were enough)
   renderPanel({keepArt: true}); barFrom(1);
   fxArt('lvup', 'gold', `Level ${ob.lvl[k]}!`);
   LFUI.level.gained(LFProgress.upgradeXp(ob.lvl[k]), lv0);   // the RP it earned toward your level (and a new level's health)
@@ -11562,10 +11657,11 @@ function craft(k) {                 // manufactures a card from its blueprint: s
   const mk = MAKE[ob.step]; if (mk && mk[1].every(q => ob.own[q])) ob.step = mk[2];   // all of this step's new cards made: on to their lesson
   save(); return true;
 }
-function upgrade(k) {               // spends the next level's copies (that many recipes of its atoms) and its coins, and raises the level, in one save
+function upgrade(k) {               // spends the next level's cards (its own first, then a recipe of atoms for each one missing) and its coins, and raises the level, in one save
   if (!CARDS[k] || !canUp(k)) return false;
   const uc = upCoins(k); if (uc && !LFProgress.spend(uc)) return false;
-  const n = upCost(k); for (const m in CARDS[k].need) ob.mats[m] -= CARDS[k].need[m] * n;
+  const n = upFromAtoms(k); ob.cards[k] -= upCost(k) - n;
+  for (const m in CARDS[k].need) ob.mats[m] -= CARDS[k].need[m] * n;
   ob.lvl[k]++;
   LFProgress.gainXp(LFProgress.upgradeXp(ob.lvl[k]));   // RP toward your level (js/core/level.js), saved with the rest
   if (ob.step === 'upgrade') ob.step = !ob.bp.crawler ? 'done' : ob.own.crawler ? MAKE.create[2] : 'create';   // next: the blueprint, or its lesson if the card is already made
@@ -11637,7 +11733,7 @@ window.LF = {
   sbmus: SBMUS,                                // the Sandbox's own music (tests)
 };
 LF.forge = {get F() { return FG; }, FT, play: forgePlay, step: forgeStep, skip: forgeSkip, close: forgeClose};
-LF.kit = {get K() { return KIT; }, get M() { return KM; }, KT, play: kitPlay, step: kitStep, skip: kitSkip, close: kitClose, pose: t => kitPose(t, kitLay())};
+LF.kit = {get K() { return KIT; }, get M() { return KM; }, get three() { return K3; }, warm: kitWarm, KT, play: kitPlay, step: kitStep, skip: kitSkip, close: kitClose, pose: t => kitPose(t, kitLay())};
 LF.prog = {startRanked, practice, sandbox, get SB() { return SB; }, upCoins, get HOST() { return HOST; }, get RK() { return RK; }, bk, SK0, hurt: (s, dmg) => hurt(G[s], dmg, C.W / 4, {own: s === 'p' ? 'b' : 'p'})};   // (beside the robot's platform: just dmg)
 
 // What the progression screens (js/ui) and controller (js/progress.js) may use of the game.
@@ -11649,7 +11745,7 @@ const HOST = {
   audio: () => !muted && AC && AC.state === 'running' && master && nbuf ? {ac: AC, out: master, noise: nbuf} : null,   // the sound graph for the victory cinematics' own sounds (js/cine.js)
   atile, cardIcon, hexCard: k => hexCard(k, stOf(k)), stOf, deckHTML, DECKMANY, canUp, prog, upHave, upCost, upCoins, stat,
   caseIcon: tier => CASEPICS[tier] ? CASEPICS[tier].icon : KITPIC.case[0], homePic: () => HOMEPIC, kitOn: () => KIT.on,
-  reveal: (ch, o, done) => kitPlay(ch, o.sub, done, o),
+  reveal: (ch, o, done) => kitPlay(ch, o.sub, done, o), warmCase: kitWarm,
   startRanked, practice, sandbox, page: n => showScr(n), goHome, renderHome, navUI,
   friendly: (room, foe) => startFriendly(room, foe), busy: socBusy, site: () => (window.LF_APP && LF_APP.site) || location.origin + location.pathname,
   openCard(k) { showScr('build'); setTimeout(() => { if (scr === 'build') openPanel(k); }, reduce ? 0 : 320); },
@@ -11705,6 +11801,7 @@ const HOST = {
     },
     replayTutorial() { ob = ob0(); LFProgress.dev.resetTutorialFlag(); save(); tutStart(); },   // from the very start (its coins aren't paid twice)
     addElements(n) { for (const m in MATS) ob.mats[m] += n; save(); },
+    addCards(n) { for (const k of CRAFT) if (ob.own[k]) ob.cards[k] += n; save(); },
     unlockCards() { for (const k of CRAFT) { ob.bp[k] = 1; ob.own[k] = 1; } save(); }
   }
 };

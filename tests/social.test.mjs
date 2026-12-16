@@ -71,7 +71,7 @@ try {
   const hub = await O.page.evaluate(() => ({ practice: !!document.querySelector('#hub [data-act="practice"]'), duel: !!document.querySelector('#hub [data-act="duel"]'), battle: !!document.querySelector('#hub [data-act="battle"]') }));
   check('the Battle page keeps BATTLE but no longer Practice or Duel a friend', hub.battle && !hub.practice && !hub.duel, hub);
   await social(O);
-  const so = await O.page.evaluate(() => ({ cur: document.querySelector('.nv[aria-current="page"]')?.dataset.go, acts: [...document.querySelectorAll('#socS .soc-acts .pbtn')].map(b => b.textContent.trim()),
+  const so = await O.page.evaluate(() => ({ cur: document.querySelector('.nv[aria-current="page"]')?.dataset.go, acts: [...document.querySelectorAll('#socS .soc-acts [data-act]')].map(b => b.textContent.trim()),
     quick: document.querySelector('#socS .soc-near h2').textContent, empty: document.querySelector('#socS .soc-near .empty')?.textContent, add: !!document.querySelector('#socS [data-act="add"]'),
     hl: getComputedStyle(document.getElementById('nvHl')).getPropertyValue('--x').trim(), navW: [...document.querySelectorAll('.nv')].map(b => Math.round(b.getBoundingClientRect().width)),
     fit: [...document.querySelectorAll('.nv span')].every(s => s.scrollWidth <= s.parentNode.clientWidth) }));
@@ -97,6 +97,13 @@ try {
   await A.page.waitForFunction(() => document.querySelectorAll('#socS .soc-near .prow').length >= 1, null, { timeout: 6000 }).catch(() => {});
   const na = await rows(A, '.soc-near');
   check('Alice sees Bob nearby, ready to duel, and not Cara', na.length === 1 && na[0].name === 'Bob' && na[0].btn === 'Duel', na);
+  // everyone near you shows as their own robot, in its colour
+  const red = await B.page.evaluate(() => { const ok = LFProgress.setSkin('red'); LFUI.refresh(); return LFProgress.pro.skin; });
+  await A.page.waitForFunction(() => [...document.querySelectorAll('#socS .soc-near .prow .who img')].some(i => /bot-red\.webp/.test(i.src) && i.complete && i.naturalWidth > 0), null, { timeout: 5000 }).catch(() => {});
+  const looks = await A.page.evaluate(() => [...document.querySelectorAll('#socS .soc-near .prow .who img')].map(i => [i.src.split('/').pop(), i.complete && i.naturalWidth > 0]));
+  check('Bob picks red, and Alice sees a red robot', red === 'red' && looks.length === 1 && /^bot-red\.webp/.test(looks[0][0]) && looks[0][1], looks);
+  const bad = await A.page.evaluate(() => { const b = document.querySelector('#socS .pbody'), out = []; if (b.scrollWidth > b.clientWidth + 1) out.push('sideways'); for (const e of document.querySelectorAll('#socS h2,#socS .key,#socS .nm b')) if (e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).textOverflow !== 'ellipsis') out.push(e.textContent.trim()); return out; });
+  check('no word on the page is cut off', !bad.length, bad);
   await C.page.waitForFunction(() => /Nobody nearby/.test(document.querySelector('#socS .soc-near').textContent), null, { timeout: 4000 }).catch(() => {});
   check('Cara, on another network far away, has nobody nearby', /Nobody nearby/.test(await C.page.evaluate(() => document.querySelector('#socS .soc-near').textContent)));
   const [ca, cb, cc] = [await code(A), await code(B), await code(C)];

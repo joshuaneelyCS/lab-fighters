@@ -284,18 +284,20 @@ async function resultsHome(page) {
   await page.click('[data-claim="l1:150"]');
   await page.waitForFunction(() => LF.kit.K.on, null, { timeout: 4000 });
   const mats1 = await page.evaluate(() => Object.values(LF.ob.mats).reduce((a, b) => a + b, 0));
-  check('an element bundle adds 20 elements', mats1 - mats0 === 20, `${mats0} → ${mats1}`);
+  check('a bundle adds 20 atoms', mats1 - mats0 === 20, `${mats0} → ${mats1}`);
   await page.evaluate(() => LF.kit.skip());
   await page.waitForFunction(() => !document.getElementById('kitGo').hidden, null, { timeout: 6000 }).catch(() => {});
   await page.click('#kitGo'); await page.waitForTimeout(500);
   // a case: claiming it opens it straight away
+  const owned = () => page.evaluate(() => Object.values(LF.ob.cards).reduce((a, b) => a + b, 0) + Object.values(LF.ob.own).filter(Boolean).length);   // (a new construct's first card is the construct itself)
+  const s0 = await owned();
   const c0 = (await pro(page)).coins, m0 = await page.evaluate(() => Object.values(LF.ob.mats).reduce((a, b) => a + b, 0));
   await page.click('[data-claim="l1:250"]');
   await page.waitForFunction(() => LF.kit.K.on, null, { timeout: 4000 });
   q = await pro(page);
+  const s1 = await owned();
   const m1 = await page.evaluate(() => Object.values(LF.ob.mats).reduce((a, b) => a + b, 0));
-  const swap = await page.evaluate(() => LF_CONFIG.cases.large.bpSwap);   // a blueprint it can't give (you have them all) comes as extra elements
-  check('claiming a Large Specimen Case opens it: 75–125 coins and 30–50 elements (more if a blueprint was swapped), saved before the reveal plays', q.claimed['l1:250'] && q.cases.length === 0 && q.coins - c0 >= 75 && q.coins - c0 <= 125 && m1 - m0 >= 30 && m1 - m0 <= 50 + swap, `+${q.coins - c0} coins, +${m1 - m0} elements`);
+  check('claiming a Large Specimen Case opens it: 75–125 credits, 6–9 cards and 12–18 atoms, saved before the reveal plays', q.claimed['l1:250'] && q.cases.length === 0 && q.coins - c0 >= 75 && q.coins - c0 <= 125 && m1 - m0 >= 12 && m1 - m0 <= 18 && s1 - s0 >= 6 && s1 - s0 <= 9, `+${q.coins - c0} credits, +${s1 - s0} cards, +${m1 - m0} atoms`);
   await page.evaluate(() => { LF.kit.K.hold = true; LF.kit.step(3.4); });
   await shot(page, 'p11-case-open');
   const cl = await page.evaluate(() => { const c = document.querySelector('#kitLoot .loot.coin'); return c && { bag: !!document.querySelector('#kit .crbag'), spin: !!c.querySelector('.crspin'), q: c.querySelector('.q').textContent }; });
@@ -317,7 +319,7 @@ async function resultsHome(page) {
   await page.click('#rwS [data-back]'); await page.waitForTimeout(400);
   check('the back button returns to Battle', await page.evaluate(() => LF.scr === 'home'));
   // coin upgrades
-  await page.evaluate(() => { LF.ob.mats.Na = 5; LF.ob.mats.Cl = 5; LF.ob.lvl.spear = 1; LFProgress.pro.coins = 40; LFProgress.save(); });   // 5 Na + 5 Cl: 5 copies of the star
+  await page.evaluate(() => { LF.ob.mats.Na = 5; LF.ob.mats.Cl = 5; LF.ob.lvl.spear = 1; LF.ob.cards.spear = 1; LFProgress.pro.coins = 40; LFProgress.save(); });   // one star card, and atoms that can stand in for five more
   const up = await page.evaluate(() => ({ cost: LF.prog.upCoins('spear'), can: LF.prog.HOST.canUp('spear') }));
   check('upgrading Lv 1 → 2 costs 50 coins; with 40 you can\'t', up.cost === 50 && !up.can, JSON.stringify(up));
   await page.evaluate(() => { LFProgress.pro.coins = 60; LFProgress.save(); LF.showScr('build'); LF.openSheet('spear'); });
@@ -325,8 +327,8 @@ async function resultsHome(page) {
   await shot(page, 'p13-upgrade');
   check('the upgrade button shows its coin cost', await page.evaluate(() => /50/.test((document.querySelector('#dpUp small') || {}).textContent || '')));
   const did = await page.evaluate(() => LF.upgrade('spear'));
-  const u = await page.evaluate(() => ({ lv: LF.ob.lvl.spear, na: LF.ob.mats.Na, cl: LF.ob.mats.Cl, copies: LF.upHave('spear'), coins: LFProgress.pro.coins }));
-  check('upgrading spends the coins and two copies\' atoms (2 Na + 2 Cl)', did && u.lv === 2 && u.na === 3 && u.cl === 3 && u.copies === 3 && u.coins === 10, JSON.stringify(u));
+  const u = await page.evaluate(() => ({ lv: LF.ob.lvl.spear, na: LF.ob.mats.Na, cl: LF.ob.mats.Cl, cards: LF.ob.cards.spear, coins: LFProgress.pro.coins }));
+  check('upgrading spends the credits, the one card, and atoms for the card that was missing (1 Na + 1 Cl)', did && u.lv === 2 && u.na === 4 && u.cl === 4 && u.cards === 0 && u.coins === 10, JSON.stringify(u));
   await page.evaluate(() => LF.closeSheet && LF.closeSheet());
   // the Sandbox: a ready arena with every card, and no knockouts
   await page.evaluate(() => LF.showScr('sandbox'));

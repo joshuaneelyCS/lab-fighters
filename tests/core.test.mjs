@@ -6,7 +6,7 @@ import path from 'path';
 const require = createRequire(import.meta.url), root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const mem = {}; globalThis.window = globalThis;
 globalThis.localStorage = {getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; }};
-for (const f of ['config', 'core/labs', 'core/level', 'core/rating', 'core/daily', 'core/save', 'core/inventory', 'core/milestones', 'core/rewards', 'core/botskill', 'core/matchmaking', 'core/ranked']) require(path.join(root, 'js', f + '.js'));
+for (const f of ['config', 'core/labs', 'core/level', 'core/rating', 'core/daily', 'core/save', 'core/inventory', 'core/milestones', 'core/rewards', 'core/deals', 'core/botskill', 'core/matchmaking', 'core/ranked']) require(path.join(root, 'js', f + '.js'));
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m}: got ${JSON.stringify(a)}, want ${JSON.stringify(b)}`);
@@ -70,20 +70,33 @@ ok(r3.case && r3.case.tier === 'small' && P.cases.length === 1, 'small case onto
 const P2 = LFSave.fresh(); P2.best = 260; P2.rp = 120;
 eq(LFMilestones.stateOf(LFMilestones.byId('l1:250'), P2), 'ready', 'reached milestone stays claimable after a drop');
 
-// cases: ranges, no duplicates, blueprint rules
+// cases: construct cards first, atoms to go with them, credits; ranges, and which constructs may come up
 const coinsB = P.coins, opened = LFRewards.openCase(P, inv, r3.case.id, 2);
 ok(opened.coins >= 25 && opened.coins <= 50, 'small case coins in range');
-ok(LFRewards.count(opened) >= 10 && LFRewards.count(opened) <= 20, 'small case elements in range');
+ok(LFRewards.count(opened) >= 4 && LFRewards.count(opened) <= 8, 'small case atoms in range');
+ok(LFRewards.cardCount(opened) >= 2 && LFRewards.cardCount(opened) <= 4 && Object.keys(opened.cards).length <= 2, 'small case: 2–4 cards, of at most two constructs');
 eq([P.coins - coinsB, P.cases.length], [opened.coins, 0], 'case paid out and removed');
 eq(LFRewards.openCase(P, inv, r3.case.id, 2), null, 'a case opens only once');
-for (let i = 0; i < 200; i++) {
-  const g = LFRewards.rollCase('large', inv, 1, 'seed' + i), n = LFRewards.count(g);
-  if (!(g.coins >= 75 && g.coins <= 125 && n >= 30 && n <= 50 + 12)) { ok(false, 'large case out of range ' + JSON.stringify(g)); break; }
+{
+  const K = LF_CONFIG.cases, inR = (n, [a, b]) => n >= a && n <= b, bad = [];
+  for (const tier of ['small', 'large', 'advanced']) for (let i = 0; i < 300; i++) {
+    const g = LFRewards.rollCase(tier, inv, 1, 'seed' + i), c = K[tier];
+    if (!(inR(g.coins, c.coins) && inR(LFRewards.cardCount(g), c.cards) && inR(LFRewards.count(g), c.elements) && Object.keys(g.cards).length <= c.kinds && !g.bp.length)) bad.push(tier + JSON.stringify(g));
+  }
+  ok(!bad.length, 'every case holds cards, atoms and credits within what it says ' + (bad[0] || ''));
+  // one construct you don't have yet can come up now and then in a large case, and always in an advanced one
+  const none = Object.assign({}, inv, {own: {spear: 1, wall: 1}}), F = (t, n = 400) => Array.from({length: n}, (_, i) => LFRewards.rollCase(t, none, 3, 'f' + i));
+  const L = F('large'), A = F('advanced', 60), S = F('small', 200), share = L.filter(g => g.fresh.length).length / L.length;
+  ok(!S.some(g => g.fresh.length), 'a small case only holds constructs you have');
+  ok(share > K.large.fresh - 0.08 && share < K.large.fresh + 0.08 && L.every(g => g.fresh.length <= 1), `a large case has a new construct in ${(share * 100).toFixed(0)}% of cases, about ${K.large.fresh * 100}%`);
+  ok(A.every(g => g.fresh.length === 1), 'an advanced case always has one');
+  const full = Object.assign({}, inv, {own: Object.fromEntries(LF_CONFIG.labs.flatMap(l => l.cards || []).concat(['spear', 'wall'], inv.craft).map(k => [k, 1]))});
+  ok(!LFRewards.rollCase('advanced', full, 5, 's').fresh.length, 'with every construct yours, nothing is new');
+  // granting: cards are counted per construct; a new one is yours from then on
+  const J = LFSave.fresh(), mine = JSON.parse(JSON.stringify(Object.assign({}, none, {spare: {}})));
+  LFRewards.grant(J, mine, {coins: 0, cards: {spear: 3, hand: 2}, mats: {}, bp: []});
+  eq([mine.spare.spear, mine.spare.hand, !!mine.own.hand], [3, 1, true], 'cards go to their own construct; the first of a new one makes it yours');
 }
-ok(LFRewards.rollCase('advanced', inv, 1, 's').bp.length === 1, 'advanced case: a guaranteed blueprint when one is left');
-const invAll = Object.assign({}, inv, {bp: Object.fromEntries(inv.craft.map(k => [k, 1]))});
-const adv = LFRewards.rollCase('advanced', invAll, 1, 's');
-ok(adv.bp.length === 0 && LFRewards.count(adv) >= 60 + 25, 'advanced case: elements instead when no blueprint is left');
 eq(JSON.stringify(LFRewards.rollCase('large', inv, 1, 'same')), JSON.stringify(LFRewards.rollCase('large', inv, 1, 'same')), 'same case, same contents');
 // U-Bucks in cases: rare, in range, and rolled last, so the rest of every case is what it would have been without them
 for (const [tier, lo, hi] of [['small', 0.025, 0.055], ['large', 0.08, 0.12], ['advanced', 0.22, 0.28]]) {
@@ -95,11 +108,34 @@ for (const [tier, lo, hi] of [['small', 0.025, 0.055], ['large', 0.08, 0.12], ['
   const K = LF_CONFIG.cases.large, keep = K.bucks, strip = g => JSON.stringify(Object.assign({}, g, {bucks: undefined}));
   const withB = Array.from({length: 300}, (_, i) => LFRewards.rollCase('large', inv, 1, 'b' + i)); K.bucks = null;
   const without = Array.from({length: 300}, (_, i) => LFRewards.rollCase('large', inv, 1, 'b' + i)); K.bucks = keep;
-  ok(withB.every((g, i) => strip(g) === strip(without[i])) && withB.some(g => g.bucks), 'bucks are rolled last: the credits, elements and blueprints of a case are unchanged');
+  ok(withB.every((g, i) => strip(g) === strip(without[i])) && withB.some(g => g.bucks), 'bucks are rolled last: the credits, cards and atoms of a case are unchanged');
   const Pb = LFSave.fresh(); K.bucks = {p: 1, n: [9, 9]};
   const cb = LFRewards.addCase(Pb, 'large', 't'), gb = LFRewards.openCase(Pb, inv, cb.id, 1); K.bucks = keep;
   eq([gb.bucks, Pb.bucks, Pb.opened[0].bucks], [9, 9, 9], 'bucks out of a case go into your balance and its history');
   ok(LFMilestones.describe({case: 'small'}).lines.includes('A 4% chance of 3–8 U-Bucks'), 'a case says its chance of bucks (the odds shown before buying)');
+}
+
+// daily deals: one free and the rest for credits, each once; the same all day, new ones at midnight
+{
+  const at = (d, h) => new Date(2027, 2, d, h), D = LFSave.fresh(), I = JSON.parse(JSON.stringify(Object.assign({}, inv, {spare: {}, own: {spear: 1, wall: 1, crawler: 1, hand: 1, laser: 1}}))), C = LF_CONFIG.deals;
+  D.tutorial = true; D.coins = 1000;
+  ok(LFDeals.today(D, I, 1, at(3, 9)) && !LFDeals.today(D, I, 1, at(3, 23)), 'today\'s deals are made once, and stay all day');
+  const list = JSON.parse(JSON.stringify(D.deals.list)), cards = list.filter(d => d.cards);
+  eq([list.filter(d => !d.price).length, list[0].price, cards.length, list.at(-1).case], [1, 0, C.cards.length, C.last.case], 'one free, the cards, and a case at the end');
+  eq(cards.map(d => Object.values(d.cards)[0]), C.cards, 'as many of each card as the settings say');
+  ok(new Set(cards.map(d => Object.keys(d.cards)[0])).size === cards.length && cards.every(d => I.own[Object.keys(d.cards)[0]]), 'a different construct in each, all of them yours');
+  ok(list.filter(d => d.was).every(d => d.price < d.was), 'a discount is a discount');
+  ok(LFDeals.free(D), 'the free one waits');
+  const f = LFDeals.take(D, I, 0, 1, at(3, 10)); ok(f && D.coins >= 1000 && !LFDeals.free(D), 'the free one costs nothing');
+  eq(LFDeals.take(D, I, 0, 1, at(3, 11)), null, 'and can be had once');
+  const c0 = D.coins, k = Object.keys(list[1].cards)[0], b = LFDeals.take(D, I, 1, 1, at(3, 12));
+  eq([c0 - D.coins, I.spare[k], !!b], [list[1].price, C.cards[0], true], 'a card costs its price and goes to its construct');
+  D.coins = 3; eq([LFDeals.take(D, I, 2, 1, at(3, 12)), D.coins], [null, 3], 'without the credits, nothing happens');
+  D.coins = 1000; const n = D.cases.length, o = LFDeals.take(D, I, list.length - 1, 1, at(3, 13)); ok(o && o.case && D.cases.length === n + 1, 'the case goes onto your shelf');
+  ok(LFDeals.left(at(3, 23)) === 3600e3, 'the time left runs to midnight');
+  eq(LFDeals.take(D, I, 2, 1, at(4, 0)), null, 'yesterday\'s deal can\'t be bought after midnight');
+  ok(LFDeals.free(D) && D.deals.got.length === 0 && JSON.stringify(D.deals.list) !== JSON.stringify(list), 'a new day: new deals, a new free one');
+  eq([LFDeals.clean({day: 1, list: [{price: 0, case: 'mega'}]}).list.length, LFDeals.clean('x').list.length, LFDeals.clean({day: 2, list: [{coins: 1e9, price: -5}], got: [0, 7, 0]})].map(x => JSON.stringify(x)), ['0', '0', '{"day":2,"list":[{"price":0,"coins":999}],"got":[0]}'], 'a damaged record of deals hands out nothing extra');
 }
 
 // persistence: one write, read back the same
@@ -168,7 +204,7 @@ setTimeout(() => { // ---------- the daily gift (js/core/daily.js) ----------
   eq(seen, Array.from({length: 15}, (_, i) => G[i % 7]), 'the gifts come in order, and a missed day skips none');
   eq(p.cases.filter(c => c.src === 'daily').length, 2, 'two weeks: two cases onto the shelf');
   const a = you(), b = LFSave.clean(JSON.parse(JSON.stringify(a))); a.daily.n = b.daily.n = 1;
-  eq(D.claim(a, inv, 1, at(2027, 0, 1)).got, D.claim(b, inv, 1, at(2027, 0, 1)).got, 'the same gift holds the same elements, however often it is asked for');
+  eq(D.claim(a, inv, 1, at(2027, 0, 1)).got, D.claim(b, inv, 1, at(2027, 0, 1)).got, 'the same gift holds the same atoms, however often it is asked for');
   // a phone whose date was wrong
   const f = you(); D.claim(f, inv, 1, at(2031, 5, 1)); const now = at(2026, 11, 15, 12);
   ok(!D.ready(f, now) && D.mend(f, now) && !D.ready(f, now) && D.ready(f, at(2026, 11, 16)), 'a date set years ahead and back: no second gift today, and the next is tomorrow\'s');

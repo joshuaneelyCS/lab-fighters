@@ -67,30 +67,22 @@ const toastText = page => E(page, () => { const t = document.getElementById('toa
 const toShop = async page => { await E(page, () => LF.showScr('shop')); await sleep(500); };
 const PRODUCTS = [{ id: 'com.joshuaneely.labfighters.cases.small3', price: '4,49 €', title: 'Small Case Bundle' }, { id: 'com.joshuaneely.labfighters.cases.large2', price: '5,49 €', title: 'Large Case Bundle' }];
 
-// every picture sits above its card's name, and no card's name, line or price runs into another; the bundles counter is whole
+// every tile holds its picture, its words and its price, whole: nothing cut off, nothing over anything else; and the sections, in order
 async function layout(page) {
   return E(page, () => {
     const out = [], R = e => e.getBoundingClientRect(), body = document.querySelector('#shopS .pbody');
-    for (const card of document.querySelectorAll('#shopS .pk, #shopS .sc, #shopS .kt')) {
-      card.scrollIntoView({ block: 'center' });
-      const b = R(card.querySelector('b')), sm = R(card.querySelector('small')), pr = R(card.querySelector('.pk-buy, .price')), c = R(card);
-      const id = card.dataset.item || card.dataset.pack;
-      for (const img of card.querySelectorAll('img, .atile')) { const r = R(img); if (r.bottom > b.top + 2) out.push(`${id}: picture ends ${Math.round(r.bottom - b.top)}px into the name`); }
-      if (b.bottom > sm.top + 1) out.push(`${id}: name runs into its line`);
-      if (sm.bottom > pr.top + 1) out.push(`${id}: line runs into the price`);
-      if (pr.bottom > c.bottom + 1 || b.right > c.right + 1 || sm.right > c.right + 1) out.push(`${id}: text spills out of the card`);
+    const text = e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); };
+    const tiles = [...document.querySelectorAll('#shopS .tl, #shopS .mk, #shopS .ho')];
+    for (const c of tiles) {
+      c.scrollIntoView({ block: 'center' });
+      const r = R(c), id = c.dataset.item || c.dataset.pack || c.dataset.cx || c.dataset.deal || c.dataset.soon, key = c.querySelector('.key');
+      for (const n of c.querySelectorAll('.nm,.n,h2')) { const t = text(n); if (n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).overflow === 'hidden') out.push(`${id}: "${n.textContent}" is cut short`); if (t.left < r.left - 1 || t.right > r.right + 1) out.push(`${id}: "${n.textContent}" sticks out`); if (key && t.bottom > R(key).top + 2 && t.top < R(key).bottom && t.right > R(key).left + 1 && t.left < R(key).right) out.push(`${id}: "${n.textContent}" runs into the price`); }
+      if (key) { const k = R(key), t = text(key); if (k.left < r.left - 1 || k.right > r.right + 1 || k.bottom > r.bottom + 2) out.push(`${id}: its key spills out`); if (t.left < k.left - 1 || t.right > k.right + 1) out.push(`${id}: "${key.textContent}" doesn't fit its key`); }
+      for (const p of c.querySelectorAll('.nw img, .nw .atile')) { const t = R(p); if (t.left < r.left - 4 || t.right > r.right + 4) out.push(`${id}: its picture sticks out`); }
     }
-    for (const card of document.querySelectorAll('#shopS .cx, #shopS .bkp')) {   // credits for bucks, bucks for money: picture, amount, price, in that order
-      card.scrollIntoView({ block: 'center' });
-      const c = R(card), b = R(card.querySelector('b')), pr = R(card.querySelector('.price, .pk-buy')), id = card.dataset.cx || card.dataset.pack;
-      for (const pl of card.querySelectorAll('.pl')) { const r = R(pl); if (r.bottom > b.top + 2) out.push(`${id}: picture runs into the amount`); if (r.left < c.left - 2 || r.right > c.right + 2) out.push(`${id}: picture cut off at the side`); }
-      if (b.bottom > pr.top + 1) out.push(`${id}: amount runs into the price`);
-      if (pr.bottom > c.bottom + 1 || pr.right > c.right + 1) out.push(`${id}: price spills out of the card`);
-    }
-    const sv = document.querySelector('#shopS .sv');
-    if (sv && R(sv).height < 300) out.push(`the bundles counter is only ${Math.round(R(sv).height)}px tall`);
+    if (body.scrollWidth > body.clientWidth + 1) out.push('the page scrolls sideways');
     body.scrollTop = 0;
-    return out;
+    return { out, n: tiles.length, heads: [...document.querySelectorAll('#shopS h2.bm')].map(h => h.textContent), imgs: [...document.querySelectorAll('#shopS img')].filter(i => i.complete && !i.naturalWidth).map(i => i.src) };
   });
 }
 
@@ -99,7 +91,8 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   const t = await open({ viewport: vp, query: '?dev=1' });
   await toShop(t.page);
   const bad = await layout(t.page);
-  check(`${vp.width}×${vp.height}: case pictures never cover the words; nothing overlaps`, bad.length === 0, bad.join('; '));
+  check(`${vp.width}×${vp.height}: every tile's picture, words and price are whole, and nothing overlaps`, bad.out.length === 0 && bad.n > 25 && !bad.imgs.length, { out: bad.out, n: bad.n, imgs: bad.imgs });
+  if (vp.width === 390) check('the Shop, from the top: the offer, the daily deals, cases, atoms, credits, U-Bucks, and the Market', bad.heads.join() === 'Daily Deals,Cases,Atoms,Credits,U-Bucks,Market', bad.heads);
   await shot(t.page, `shop-${vp.width}`);
   check(`${vp.width}×${vp.height}: no errors`, t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
@@ -114,7 +107,7 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   const p0 = await pro(t.page);
   await t.page.click('[data-pack="pack-large2"]');
   await sleep(250);
-  check('website: tapping a bundle says where to buy it, and opens nothing', /iPhone app/.test(await toastText(t.page)) && !(await E(t.page, () => !!document.querySelector('.sh'))) && (await pro(t.page)).cases.length === p0.cases.length);
+  check('website: tapping a bundle says where to buy it, and opens nothing', /Sold in the iPhone app/.test(await toastText(t.page)) && !(await E(t.page, () => !!document.querySelector('.sh'))) && (await pro(t.page)).cases.length === p0.cases.length);
   // coin items still work as before
   await t.page.click('[data-item="kit-salt"]');
   await t.page.waitForSelector('.sh [data-v="1"]');
@@ -123,12 +116,12 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   check('website: a Salt Kit still costs 40 coins', (await pro(t.page)).coins === 220);
   await t.page.click('[data-item="case-small"]');
   await t.page.waitForSelector('.sh [data-v="1"]');
-  const odds = await E(t.page, () => [...document.querySelectorAll('.sh .ps-odds li')].map(l => l.textContent));
-  check('a case\'s sheet lists what every case holds before you buy', odds.join('|') === '25–50 credits|10–20 elements|A 4% chance of 3–8 U-Bucks', odds);
+  const odds = await E(t.page, () => Object.fromEntries([...document.querySelectorAll('.sh .si li')].map(l => [l.dataset.in, [...l.querySelectorAll('b,small')].map(x => x.textContent).join(' ')])));
+  check('a case\'s sheet shows what every case holds, and the odds, before you buy', JSON.stringify(odds) === JSON.stringify({ cards: '2–4 Cards', atoms: '4–8 Atoms', coins: '25–50 Credits', bucks: '4% +3–8' }), odds);
   await t.page.click('.sh [data-v="1"]');
   await sleep(400);
   const q = await pro(t.page);
-  check('buying a Small Case for coins: 120 coins, one case on the shelf, and the "open now?" sheet', q.coins === 100 && q.cases.length === 1 && q.cases[0].src === 'shop' && /on your shelf/.test(await E(t.page, () => (document.querySelector('.sh h2') || {}).textContent || '')));
+  check('buying a Small Case for coins: 120 coins, one case on the shelf, and the "open now?" sheet', q.coins === 100 && q.cases.length === 1 && q.cases[0].src === 'shop' && (await E(t.page, () => [...document.querySelectorAll('.sh h2,.sh .ka2 .key')].map(e => e.textContent).join())) === 'Small Specimen Case,Later,Open');
   await E(t.page, () => { const b = document.querySelector('.sh [data-v="0"]'); if (b) b.click(); });
   await sleep(300);
   await E(t.page, () => { LFProgress.pro.coins = 10; LFProgress.save(); LFUI.refresh(); });
@@ -144,14 +137,14 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   const t = await open({ query: '?dev=1' });
   await toShop(t.page);
   const lab = await E(t.page, () => [...document.querySelectorAll('#shopS .pk-buy')].map(b => b.textContent.trim()));
-  check('dev tools: bundles and bucks packs show the config prices', lab.join() === '$3.99,$4.99,$0.99,$4.99,$9.99', lab);
+  check('dev tools: bundles and bucks packs show the config prices', lab.join() === '$4.99,$3.99,$0.99,$4.99,$9.99', lab);
   await t.page.click('[data-pack="pack-large2"]');
   await t.page.waitForSelector('.sh [data-v="1"]');
-  const sh = await E(t.page, () => ({ h: document.querySelector('.sh h2').textContent, odds: [...document.querySelectorAll('.sh .ps-odds li')].map(l => l.textContent), buy: document.querySelector('.sh [data-v="1"]').textContent }));
-  check('the bundle\'s sheet: its name, the odds of every case, and its price', sh.h === 'Large Case Bundle' && sh.odds.length === 4 && /35% chance of a new blueprint/.test(sh.odds[2]) && /10% chance of 8–20 U-Bucks/.test(sh.odds[3]) && /\$4\.99/.test(sh.buy), sh);
+  const sh = await E(t.page, () => ({ h: document.querySelector('.sh h2').textContent, odds: Object.fromEntries([...document.querySelectorAll('.sh .si li')].map(l => [l.dataset.in, [...l.querySelectorAll('b,small')].map(x => x.textContent).join(' ')])), buy: document.querySelector('.sh [data-v="1"]').textContent }));
+  check('the bundle\'s sheet: its name, the odds of every case, and its price', sh.h === 'Large Case Bundle' && sh.odds.cards === '6–9 Cards' && sh.odds.fresh === '35% New card' && sh.odds.bucks === '10% +8–20' && /\$4\.99/.test(sh.buy), sh);
   await shot(t.page, 'sheet-bundle');
   await t.page.click('.sh [data-v="1"]');
-  await t.page.waitForFunction(() => /on your shelf/.test((document.querySelector('.sh h2') || {}).textContent || ''), null, { timeout: 4000 });
+  await t.page.waitForFunction(() => (document.querySelector('.sh h2') || {}).textContent === '2 Large Cases', null, { timeout: 4000 });
   const q = await pro(t.page);
   check('dev tools: buying the Large Case Bundle puts 2 Large cases on the shelf; coins untouched', q.cases.length === 2 && q.cases.every(c => c.tier === 'large' && c.src === 'store') && q.coins === 260 && q.iap.length === 1, { cases: q.cases, coins: q.coins, iap: q.iap });
   await shot(t.page, 'bundle-bought');
@@ -167,7 +160,7 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   const t = await open({ store: { products: PRODUCTS } });
   await toShop(t.page);
   const lab = await E(t.page, () => [...document.querySelectorAll('#shopS .pk-buy')].map(b => b.textContent.trim()));
-  check('app: prices come from the App Store, in the player\'s currency; packs it doesn\'t sell yet say Soon', lab.join() === '4,49 €,5,49 €,Soon,Soon,Soon', lab);
+  check('app: prices come from the App Store, in the player\'s currency; packs it doesn\'t sell yet say Soon', lab.join() === '5,49 €,4,49 €,Soon,Soon,Soon', lab);
   const calls = await E(t.page, () => __store.calls.map(c => c[0]));
   check('app: at start it asks for prices and for unfinished purchases', calls.includes('products') && calls.includes('pending'), calls);
   await t.page.click('[data-pack="pack-small3"]');
@@ -268,8 +261,8 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   check('the + on the Battle page\'s bucks tube opens the Shop at the bucks', at.scr === 'shop' && at.top >= 0 && at.top < at.h * 0.75, at);
   const lab = await E(t.page, () => [...document.querySelectorAll('#shopS .bkp .pk-buy')].map(b => b.textContent.trim()));
   check('app: bucks packs show the App Store\'s prices', lab.join() === '1,09 €,5,49 €,10,99 €', lab);
-  const art = await E(t.page, () => LF_CONFIG.exchange.map(o => { const c = document.querySelector(`[data-cx="${o.id}"] .cx-art`); return c.querySelector('.crbag') ? 'bag' : c.querySelectorAll('.pl').length + ' coins'; }));
-  check('credits offers: the cheapest is the backpack of credits, the bigger ones piles of credits', art.join() === 'bag,3 coins,5 coins', art);
+  const art = await E(t.page, () => LF_CONFIG.exchange.map(o => { const c = document.querySelector(`[data-cx="${o.id}"] .nw`), i = c.querySelector('img'); return c.querySelector('.crbag') ? 'bag' : i ? i.src.match(/([\w-]+)\.webp/)[1] : '?'; }));
+  check('credits offers: the cheapest is the backpack of credits, the bigger ones piles of credits', art.join() === 'bag,cr-m,cr-l', art);
   await t.page.click('[data-cx="cr-100"]'); await sleep(300);
   check('without bucks, a credits offer says how many more you need and sells nothing', /50 more U-Bucks/.test(await toastText(t.page)) && (await pro(t.page)).coins === 260 && !(await E(t.page, () => !!document.querySelector('.sh'))));
   await t.page.click('[data-pack="pack-bucks-m"]');
@@ -294,6 +287,45 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   await E(t.page, () => __store.listeners.purchase({ tx: '8001', product: 'com.joshuaneely.labfighters.bucks.small' })); await sleep(400);
   check('app: bucks bought outside the Shop (a parent approved) arrive with a message', (await pro(t.page)).bucks === 85 && /60 U-Bucks/.test(await toastText(t.page)));
   check('bucks: no errors', t.errors.length === 0, t.errors.join(' | '));
+  await t.context.close();
+}
+
+// ---------- 9. the daily deals, the dot on the Shop's button, and the Market's shelves ----------
+{
+  const t = await open({ coins: 100 });
+  await E(t.page, () => LF.showScr('home')); await sleep(400);
+  const dot = () => E(t.page, () => !document.getElementById('nvShop').hidden);
+  check('a free deal waiting puts a dot on the Shop\'s button', await dot());
+  await toShop(t.page);
+  const deals = () => E(t.page, () => [...document.querySelectorAll('#shopDeals [data-deal]')].map(b => ({ gone: b.classList.contains('gone'), price: b.querySelector('.key')?.textContent.trim() })));
+  const d0 = await deals();
+  check('six deals: the first free, the rest for credits', d0.length === 6 && d0[0].price === 'Free' && d0.slice(1).every(d => /^\d+$/.test(d.price)) && !d0.some(d => d.gone), d0);
+  check('the clock says when new ones come', /^(\d+h )?\d+m$|^\d+s$/.test(await E(t.page, () => document.querySelector('[data-left]').textContent)));
+  const got = () => E(t.page, () => ({ coins: LFProgress.pro.coins, atoms: Object.values(LF.ob.mats).reduce((a, b) => a + b, 0), cards: Object.assign({}, LF.ob.cards) }));
+  const g0 = await got();
+  await t.page.click('[data-deal="0"]'); await sleep(500);
+  const all = await E(t.page, () => [...document.querySelectorAll('.gain .gi')].filter(e => +getComputedStyle(e).opacity > 0.9).length);
+  await sleep(2200);
+  const g1 = await got(), kinds = await E(t.page, () => LFProgress.pro.deals.list[0].coins ? 0 : 1);
+  check('the free deal is yours in one tap, atoms all at once, and is then ticked off', (g1.coins > g0.coins || g1.atoms > g0.atoms) && (!kinds || all >= 2) && (await deals())[0].gone, { g0: [g0.coins, g0.atoms], g1: [g1.coins, g1.atoms], all });
+  check('taken twice, it gives nothing more', await E(t.page, () => { document.querySelector('[data-deal="0"]').click(); return LFProgress.takeDeal(0) === null; }));
+  const d1 = await E(t.page, () => { const d = LFProgress.pro.deals.list[1], k = Object.keys(d.cards)[0]; return { k, n: d.cards[k], price: d.price }; });
+  await t.page.click('[data-deal="1"]'); await t.page.waitForSelector('.sh [data-v="1"]');
+  await t.page.click('.sh [data-v="1"]'); await sleep(2600);
+  const g2 = await got();
+  check('a card costs its price, and lands on its own construct', g2.coins === g1.coins - d1.price && g2.cards[d1.k] === (g1.cards[d1.k] || 0) + d1.n && (await deals())[1].gone, { d1, was: g1.cards[d1.k], now: g2.cards[d1.k] });
+  await E(t.page, () => { LFProgress.pro.coins = 5; LFProgress.save(); LFUI.refresh(); });
+  await t.page.click('[data-deal="2"]'); await sleep(250);
+  check('without the credits it says how many more', /\d+ more credits needed/.test(await toastText(t.page)) && (await got()).coins === 5 && !(await E(t.page, () => !!document.querySelector('.sh'))));
+  const ids = await E(t.page, () => [...document.querySelectorAll('#shopMarket [data-soon]')].map(b => [b.dataset.soon, /coming soon/.test(b.getAttribute('aria-label'))]));
+  check('the Market\'s shelves for what comes later, each marked', ids.length >= 6 && ids.every(x => x[1]) && ['arenas', 'skins', 'dances', 'songs', 'backgrounds', 'assets'].every(k => ids.some(x => x[0] === k)), ids);
+  const p0 = JSON.stringify(await pro(t.page)); await t.page.click('[data-soon="skins"]'); await sleep(300);
+  check('tapping one sells nothing', JSON.stringify(await pro(t.page)) === p0 && !(await E(t.page, () => !!document.querySelector('.sh'))));
+  await E(t.page, () => LF.showScr('home')); await sleep(400);
+  check('the dot is gone once the free deal is taken', !(await dot()));
+  await t.page.reload(); await t.page.waitForFunction(() => window.LF && window.LF.G && LFProgress.pro);
+  check('what was taken stays taken after a reload', await E(t.page, () => LFProgress.deals().filter(d => d.gone).length === 2));
+  check('deals: no errors', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
 

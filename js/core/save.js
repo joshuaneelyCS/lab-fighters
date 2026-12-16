@@ -38,6 +38,7 @@ window.LFSave = (() => {
       song: '',                                  // the one that plays when you're on Aux ('': any of yours)
       pass: window.LFPass ? LFPass.fresh() : null,  // the Bad Pass: the Chemical X in it, whether its Bad lane is yours, what you claimed (js/core/pass.js)
       daily: window.LFDaily ? LFDaily.fresh() : null,  // the daily gift: how many you've opened, and the day of the last (js/core/daily.js)
+      deals: window.LFDeals ? LFDeals.fresh() : null,  // the Market's daily deals: today's, and which you've had (js/core/deals.js)
       cosmetics: {v: 1, own: {}}                 // lab items you own beyond the starter ones (js/core/cosmetics.js)
     };
   }
@@ -73,7 +74,7 @@ window.LFSave = (() => {
     n.iap = Array.isArray(o.iap) ? o.iap.filter(x => typeof x === 'string' && /^[\w.:-]{1,40}$/.test(x)).slice(-200) : [];
     const code = c => typeof c === 'string' && /^[2-9A-HJ-NP-Z]{8}$/.test(c);
     n.friends = Array.isArray(o.friends) ? o.friends.filter(f => f && code(f.code)).filter((f, i, a) => a.findIndex(g => g.code === f.code) === i)
-      .map(f => ({code: f.code, name: str(f.name, 16), icon: LF_CONFIG.icons.some(i => i.id === f.icon) ? f.icon : '', lab: int(f.lab, 0, 99), t: int(f.t)})).slice(0, 100) : [];
+      .map(f => ({code: f.code, name: str(f.name, 16), icon: LF_CONFIG.icons.some(i => i.id === f.icon) ? f.icon : '', lab: int(f.lab, 0, 99), skin: LF_CONFIG.skins.some(x => x.id === f.skin) ? f.skin : '', t: int(f.t)})).slice(0, 100) : [];
     n.unfriended = Array.isArray(o.unfriended) ? o.unfriended.filter(code).slice(-100) : [];
     if ((LF_CONFIG.celebrations || []).some(c => c.id === o.cele)) n.cele = o.cele;
     const L = o.look && typeof o.look === 'object' ? o.look : {}, id = v => typeof v === 'string' && /^[a-z0-9-]{1,24}$/.test(v) ? v : '';
@@ -88,6 +89,7 @@ window.LFSave = (() => {
     if (SG.some(g => g.id === o.song && (g.starter || n.songs.includes(g.id)))) n.song = o.song;
     if (window.LFPass) n.pass = LFPass.clean(o.pass);
     if (window.LFDaily) n.daily = LFDaily.clean(o.daily);
+    if (window.LFDeals) n.deals = LFDeals.clean(o.deals);
     if (window.LFCosmetics) n.cosmetics = LFCosmetics.clean(o.cosmetics);
     n.welcome = !!o.welcome; n.bought = int(o.bought);
     return n;

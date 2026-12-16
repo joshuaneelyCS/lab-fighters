@@ -177,7 +177,7 @@
 .bp-new.live canvas{display:block}.bp-new.live .bp-bot{display:none}
 /* what cases can hold, before any U-Bucks are spent on one */
 .bp-ow{order:2;padding:8px 8px 4px;border-radius:14px;background:#12072db3;box-shadow:inset 0 0 0 1.5px #ffffff26}
-.bp-odds{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;color:#fff;text-align:center;font:800 15px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.bp-odds{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;color:#fff;text-align:center;font:800 14px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .bpsh .bp-fine{order:3;margin-top:-6px;text-align:center;font-size:12px;line-height:1.2;color:#cdbcf2}
 .bpsh .bp-cap{order:2;margin-bottom:-6px;text-align:center;font:800 13px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.08em;color:#cdbcf2}   /* (not a caption, and the table in a box of its own: WebKit gets a table's height wrong in a grid) */
 .bp-odds th,.bp-odds td{padding:0;font:inherit;vertical-align:middle;white-space:nowrap}
@@ -185,7 +185,9 @@
 .bp-odds thead .ico,.bp-odds thead .atile{display:block;margin:0 auto 3px}
 .bp-odds thead .ico{width:22px;height:22px}
 .bp-odds thead .atile{width:22px;height:22px;font-size:8px}
-.bp-odds thead span{font-size:11px}
+.bp-odds thead .cdi{display:block;width:21px;margin:0 auto 2px}.bp-odds thead .ico.bk{width:27px}
+.bp-odds tr>:first-child{width:17%}
+.bp-odds thead th>span:last-child{font-size:10.5px}
 .bp-odds tbody th,.bp-odds tbody td{height:42px;border-top:1.5px solid #ffffff21}
 .bp-odds tbody th{position:relative}
 .bp-odds tbody img{display:block;width:40px;height:36px;margin:0 auto;object-fit:contain}
@@ -194,7 +196,8 @@
 .bp-odds small{display:block;margin-top:3px;font-size:12px;color:#ffe08a}
 /* ---------- other sizes ---------- */
 @media (max-width:374px){#bpS{--rh:124px}.bp-buy{font-size:23px;width:168px}.bp-buy .cr{width:30px;height:24px}.bp-x em{font-size:14.5px}.bpc.f .rwic{width:64px;height:62px}.bpc .cl{width:88px;height:46px;font-size:18px}.bp-all .q{font-size:18px}}
-@media (max-width:350px){.bp-buy{font-size:19px;width:142px;height:80px;margin-bottom:-6px}.bp-buy .cr{width:25px;height:20px}.bp-cash .cchip{min-width:50px;font-size:15px}.bp-cash{gap:6px}.bp-head{gap:8px}.bpof .card{padding:13px 12px 14px}.bpof h2{font-size:26px}.bp-no{font-size:18px}.bp-go{font-size:24px}.bp-ow{padding:6px 4px 3px}.bp-odds{font-size:13px}.bp-odds thead span{font-size:9.5px}.bp-odds small{font-size:11px}}
+@media (max-width:374px){.bp-odds{font-size:12.6px}.bp-odds thead th>span:last-child{font-size:9.6px}}
+@media (max-width:350px){.bp-buy{font-size:19px;width:142px;height:80px;margin-bottom:-6px}.bp-buy .cr{width:25px;height:20px}.bp-cash .cchip{min-width:50px;font-size:15px}.bp-cash{gap:6px}.bp-head{gap:8px}.bpof .card{padding:13px 12px 14px}.bpof h2{font-size:26px}.bp-no{font-size:18px}.bp-go{font-size:24px}.bp-ow{padding:6px 4px 3px}.bp-odds{font-size:12px}.bp-odds thead th>span:last-child{font-size:9px}.bp-odds small{font-size:11px}}
 @media (max-height:700px){#bpS{--rh:120px;--bar:70px;--ft:78px}.bp-buy{height:80px}.bp-next .bp-bot{height:72px}.bp-next .rwic{width:62px;height:58px}.bp-next>.or{transform:translate(-50%,-50%) scale(.84)}.bpof .card{gap:10px}.bp-odds tbody th,.bp-odds tbody td{height:36px}.bp-odds tbody img{height:31px}}
 @media (max-height:600px){.bp-trio{height:84px}.bpof .card{gap:8px;padding:10px 12px 12px}.bp-all .rwic{width:42px;height:36px}.bp-go,.bp-no{height:48px}.bp-odds thead th{height:32px}.bp-odds tbody th,.bp-odds tbody td{height:32px}}
 @media (prefers-reduced-motion:reduce){.bp-buy,.bp-buy .gl::before,.bp-top .tw,.bpc.no,.bp-road.just .bpc.b,.bpr>.or.pop{animation:none}.bp-road .ln i,#nav,#shell.passm #nav{transition:none}}

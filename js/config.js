@@ -60,16 +60,18 @@ window.LF_CONFIG = (() => {
   };
 
   // ---------- specimen cases ----------
-  // coins and elements are ranges [min, max]; bp: the chance of a blueprint you don't have yet (1: guaranteed when one exists);
-  // bpSwap: elements added instead when it would have held a blueprint and none is left to give.
-  // bucks: the rare chance (p) of some Universal Bucks inside, and how many [min, max].
+  // A case holds credits, construct cards and some atoms. coins, cards and elements (its atoms) are ranges [min, max]; kinds: how
+  // many different constructs its cards are for. fresh: the chance that one of them is a construct you don't have yet, which makes it
+  // yours (1: guaranteed while there is one to find). bucks: the rare chance (p) of some U-Bucks, and how many [min, max].
+  // Cards and atoms both upgrade a construct: its own cards are spent first, and atoms stand in for the missing ones, a recipe each.
   // Each tier is its own case: small the briefcase, large the toolbox, advanced the crate (the biggest, with the most in it).
   // scale: how big its case is drawn when it opens, against the briefcase.
   const cases = {
-    small: {name: 'Small Specimen Case', short: 'Small Case', coins: [25, 50], elements: [10, 20], bp: 0, bpSwap: 0, bucks: {p: 0.04, n: [3, 8]}, scale: 1, tint: '#9fe8ff'},
-    large: {name: 'Large Specimen Case', short: 'Large Case', coins: [75, 125], elements: [30, 50], bp: 0.35, bpSwap: 12, bucks: {p: 0.1, n: [8, 20]}, scale: 1.1, tint: '#ffd88a'},
-    advanced: {name: 'Advanced Specimen Case', short: 'Advanced Case', coins: [150, 250], elements: [60, 100], bp: 1, bpSwap: 25, bucks: {p: 0.25, n: [15, 40]}, scale: 1.2, tint: '#d6b8ff'}
+    small: {name: 'Small Specimen Case', short: 'Small Case', coins: [25, 50], cards: [2, 4], kinds: 2, elements: [4, 8], fresh: 0, bucks: {p: 0.04, n: [3, 8]}, scale: 1, tint: '#9fe8ff'},
+    large: {name: 'Large Specimen Case', short: 'Large Case', coins: [75, 125], cards: [6, 9], kinds: 3, elements: [12, 18], fresh: 0.35, bucks: {p: 0.1, n: [8, 20]}, scale: 1.1, tint: '#ffd88a'},
+    advanced: {name: 'Advanced Specimen Case', short: 'Advanced Case', coins: [150, 250], cards: [12, 18], kinds: 4, elements: [24, 36], fresh: 1, bucks: {p: 0.25, n: [15, 40]}, scale: 1.2, tint: '#d6b8ff'}
   };
+  const cardCoins = 10;                                       // a case that has no construct to give cards of (cards have no top level, so there always is one today): credits instead, this many for each card
   const bundles = {elements: 20, big: 32, small: 10};         // element bundles: how many elements each holds (small: the daily gift's)
 
   // ---------- the research road: milestones in each lab ----------
@@ -83,40 +85,55 @@ window.LF_CONFIG = (() => {
     5: [[1900, {coins: 150}], [2000, {case: 'large'}], [2100, {bundle: 'big'}], [2200, {case: 'advanced'}], [2300, {coins: 250}], [2400, {case: 'advanced'}]]
   };
 
-  // ---------- the shop: element kits and specimen cases for coins ----------
-  // tint: the colour of the kit's card (its main element's colour)
+  // ---------- the shop: atom kits and specimen cases for coins ----------
+  // light: the colour of the light it stands in (media/shop/t3-*: c cyan, v violet, a amber, g green)
   const shop = [
-    {id: 'kit-salt', name: 'Salt Kit', note: 'Salt Ninja Star copies', price: 40, mats: {Na: 4, Cl: 4}, tint: '#e39b16'},
-    {id: 'kit-silica', name: 'Silica Kit', note: 'Silica Wall copies', price: 45, mats: {Si: 3, O: 6}, tint: '#1aa3bb'},
-    {id: 'kit-acid', name: 'Acid Kit', note: 'Acid Crawler copies', price: 45, mats: {H: 4, F: 4}, tint: '#a89a12'},
-    {id: 'kit-polymer', name: 'Polymer Kit', note: 'Rubber Hand and Bouncy Bomb copies', price: 80, mats: {C: 9, H: 14}, tint: '#5b7cfa'},
-    {id: 'kit-optics', name: 'Optics Kit', note: 'Laser Cannon and Mirror copies', price: 60, mats: {C: 3, O: 6, Ag: 3}, tint: '#8796a6'},
-    {id: 'kit-lithium', name: 'Lithium Kit', note: 'Lithium Battery copies', price: 85, mats: {Li: 3, C: 18}, tint: '#c81e4a'},
-    {id: 'case-small', name: 'Small Specimen Case', note: '25–50 credits and 10–20 elements', price: 120, case: 'small'},
-    {id: 'case-large', name: 'Large Specimen Case', note: '75–125 credits, 30–50 elements, maybe a blueprint', price: 320, case: 'large'}
+    {id: 'kit-salt', name: 'Salt Kit', price: 40, mats: {Na: 4, Cl: 4}, light: 'a'},
+    {id: 'kit-silica', name: 'Silica Kit', price: 45, mats: {Si: 3, O: 6}, light: 'c'},
+    {id: 'kit-acid', name: 'Acid Kit', price: 45, mats: {H: 4, F: 4}, light: 'g'},
+    {id: 'kit-polymer', name: 'Polymer Kit', price: 80, mats: {C: 9, H: 14}, light: 'v'},
+    {id: 'kit-optics', name: 'Optics Kit', price: 60, mats: {C: 3, O: 6, Ag: 3}, light: 'c'},
+    {id: 'kit-lithium', name: 'Lithium Kit', price: 85, mats: {Li: 3, C: 18}, light: 'a'},
+    {id: 'case-small', name: 'Small Specimen Case', price: 120, case: 'small'},
+    {id: 'case-large', name: 'Large Specimen Case', price: 320, case: 'large'}
+  ];
+  // ---------- daily deals: js/core/deals.js, at the top of the Market ----------
+  // Six a day, new at midnight, each sold once. The first is free. Then construct cards for credits (cards: how many in each; card:
+  // what one costs, less off), for constructs you have that still go up, and last a specimen case at a lower price.
+  const deals = {
+    free: [{coins: 15}, {bundle: 'small'}, {coins: 25}, {bundle: 'small'}],   // one of these, at random
+    cards: [1, 2, 3, 5], card: 18, off: [0, 0, 0.1, 0.2],
+    last: {case: 'small', price: 90}
+  };
+  // ---------- the rest of the Market: coming later ----------
+  // Placeholders for now, each with its picture (media/shop). Give one `open: 'page'` once there's something to sell in it.
+  const market = [
+    {id: 'arenas', name: 'Arenas'}, {id: 'skins', name: 'Skins'}, {id: 'dances', name: 'Dances'},
+    {id: 'songs', name: 'Songs'}, {id: 'backgrounds', name: 'Backgrounds'}, {id: 'assets', name: 'Arena Props'}
   ];
   // ---------- bundles for real money: in the iPhone app, through the App Store ----------
   // product: the App Store product id (a consumable with this exact id in App Store Connect; ids can never be reused).
   // price: shown only until the App Store answers with the real price in the player's own currency, and in dev tools.
   // What one purchase gives: cases {tier: how many} (onto the shelf), and optionally mats {element: n}, coins and bucks.
-  // tag: a ribbon on the card. js/core/store.js sells them; LFProgress.grantPack hands them out, once per purchase.
+  // tag: a ribbon on the card. hero: the offer at the top of the Shop, with its key art (media/shop/hero). pic: its picture (media/shop).
+  // js/core/store.js sells them; LFProgress.grantPack hands them out, once per purchase.
   const packs = [
     {id: 'pack-small3', product: 'com.joshuaneely.labfighters.cases.small3', name: 'Small Case Bundle', cases: {small: 3}, price: '$3.99'},
-    {id: 'pack-large2', product: 'com.joshuaneely.labfighters.cases.large2', name: 'Large Case Bundle', cases: {large: 2}, price: '$4.99', tag: 'Best value'},
+    {id: 'pack-large2', product: 'com.joshuaneely.labfighters.cases.large2', name: 'Large Case Bundle', cases: {large: 2}, price: '$4.99', tag: 'Best value', hero: true},
     // Universal Bucks. The ids name a size, not an amount, so the amounts can change without a new product.
-    {id: 'pack-bucks-s', product: 'com.joshuaneely.labfighters.bucks.small', name: 'Wad of Bucks', bucks: 60, price: '$0.99'},
-    {id: 'pack-bucks-m', product: 'com.joshuaneely.labfighters.bucks.medium', name: 'Stack of Bucks', bucks: 325, price: '$4.99', tag: 'Popular'},
-    {id: 'pack-bucks-l', product: 'com.joshuaneely.labfighters.bucks.large', name: 'Vault of Bucks', bucks: 700, price: '$9.99', tag: 'Best value'}
+    {id: 'pack-bucks-s', product: 'com.joshuaneely.labfighters.bucks.small', name: 'Wad of Bucks', bucks: 60, price: '$0.99', pic: 'bk-s'},
+    {id: 'pack-bucks-m', product: 'com.joshuaneely.labfighters.bucks.medium', name: 'Stack of Bucks', bucks: 325, price: '$4.99', tag: 'Popular', pic: 'bk-m'},
+    {id: 'pack-bucks-l', product: 'com.joshuaneely.labfighters.bucks.large', name: 'Vault of Bucks', bucks: 700, price: '$9.99', tag: 'Best value', pic: 'bk-l'}
   ];
   // ---------- Universal Bucks buy credits (never the other way round) ----------
   // coins: the credits you get; bucks: what they cost. Bucks come from the packs above and, rarely, from specimen cases.
   const exchange = [
     {id: 'cr-100', coins: 100, bucks: 50},
-    {id: 'cr-550', coins: 550, bucks: 250},
-    {id: 'cr-1200', coins: 1200, bucks: 500, tag: 'Best value'}
+    {id: 'cr-550', coins: 550, bucks: 250, pic: 'cr-m'},
+    {id: 'cr-1200', coins: 1200, bucks: 500, tag: 'Best value', pic: 'cr-l'}
   ];
   // the picture for an amount of credits: below `bag`, the owner's backpack of credits (the smallest amount: every case and
-  // road reward, and the shop's cheapest offer); from `bag` up, a pile of credits until the bigger amounts get art of their own
+  // road reward, and the shop's cheapest offer); from `bag` up, its own picture (pic, above)
   const creditArt = {bag: 500};
 
   // ---------- the Bad Pass (the battle pass): js/core/pass.js, its screen js/ui/badpass.js ----------
@@ -244,7 +261,7 @@ window.LF_CONFIG = (() => {
 
   return {
     save: {key: 'labfighters', version: 2, history: 20, settled: 60},
-    labs, home, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, bundles, milestones, shop, packs, exchange, creditArt, chemical, pass, daily, exhibits, matchmaking, online,
+    labs, home, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, cardCoins, bundles, milestones, shop, deals, market, packs, exchange, creditArt, chemical, pass, daily, exhibits, matchmaking, online,
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityOdds, training},
     names, icons,
     // what your robot does when you win (clips in js/moves.js; its shot: VICTORIES in js/present.js; its icon: js/ui/profile.js); pro.cele is yours, a bot picks one at random
