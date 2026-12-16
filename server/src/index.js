@@ -27,6 +27,7 @@
 //                   {t:'asked', from} {t:'unasked', from}   a challenge for you (from: their card), or taken back (from: their code)
 //                   {t:'reply', from, yes:false}        your challenge was turned down (or they started a battle)
 import {DurableObject} from 'cloudflare:workers';
+import {accounts} from './accounts.js';
 
 const PROTO = 3;             // only phones speaking the same version of the game's duel are paired (3: the host's arena rides in its presence)
 const MAX_MSG = 8192;        // bytes; the game keeps a presence under 4 KiB
@@ -76,6 +77,10 @@ export default {
       h.set('x-lf-net', w.net); h.set('x-lf-geo', w.geo ? w.geo.join(',') : '');
       h.set('x-lf-quiet', env.LF_TEST === '1' ? url.searchParams.get('quiet') || '' : '');   // (the tests don't wait a minute)
       return lobby().fetch(new Request(req, {headers: h}));
+    }
+    if (url.pathname.startsWith('/account/')) {   // players' accounts and their saved games (accounts.js)
+      try { return await accounts(req, env, url, (await whereFrom(req, env, url)).net); }
+      catch (err) { console.error('account', url.pathname, err && err.stack || err); return Response.json({ok: false, e: 'server'}, {status: 500, headers: CORS}); }
     }
     if (url.pathname === '/stat') return lobby().fetch(new Request(url.origin + '/stat'));
     return new Response('Bad Chemistry matchmaking. Games connect a WebSocket to /ws.\n', {headers: {'content-type': 'text/plain; charset=utf-8', ...CORS}});

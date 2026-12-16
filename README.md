@@ -282,6 +282,20 @@ A robot arm holding a spray can reaches in from the right of Home. It is a butto
 - **PRESENTATION_GUIDE.md** covers how it works, adding cards, cameras and timing, the art and sounds still to make, and previewing it from the DEV sheet.
 - **Tests:** `node tests/present.test.mjs`, and `node tests/avatar.test.mjs` for the robots on both screens.
 
+## Accounts and saved games
+
+Every player's game is kept on the phone first, as always, and in an account on the server as well, so it survives a lost phone or a deleted app. Nobody is asked to sign up: once training is done the phone makes an account by itself, and every change reaches it a few seconds later. With no connection the game plays on and catches up later.
+
+- **Getting a game back.** The iPhone app keeps the account's key in the Keychain, which outlives the app: installed again, it finds its game by itself. On another phone: **Sign in with Apple** (in the app), or a code from the phone that has the game (profile, **Account**, **Move to another phone**; good once, for 10 minutes). A new player's first lesson has **Have an account?** for this.
+- **Two phones** take turns by themselves. If both were played on without hearing of each other, the player picks one (**Which game?**). The other is kept on the server, and what was bought with real money in it goes into the one they keep (`pro.buys`).
+- **What goes along:** the whole save (`js/core/save.js`), the lab they built, and the random id their friend code is made from. The Sound switch and the Sandbox's settings stay with the phone.
+- **What is stored:** the save, and a hash of Apple's id for the player if they used it. Never an e-mail address, a real name or a location. **Delete account** removes all of it. An account no phone and no Apple ID can reach any more is deleted by itself.
+- **Not checked:** the server keeps what the phone says. Rank and balances are only as honest as the phone they come from.
+- **Where it is:** `js/net/account.js` (keeping the two in step), `js/ui/account.js` and `css/account.css` (the screens), `ios/App/App/AccountPlugin.swift` (Keychain and Sign in with Apple; the app needs the capability in `App.entitlements`), `server/src/accounts.js` (the requests, listed at its top). A copy of the app from before the plugin has everything but the Keychain and Apple.
+- **The database** is Cloudflare D1, `bad-chemistry`. Its tables are in `server/migrations/`; a change to them is a new numbered file there. `npm run server:deploy` applies new ones before it deploys. `npm run server:players` lists the latest 50 players. The table `history` holds up to 12 older copies of each save (one a day, and any a player chose against), for putting one back by hand.
+- **Before the App Store:** deleting an account should also tell Apple to forget the sign-in (its token revocation, which needs a Sign in with Apple key), and the app needs a privacy policy and its privacy answers in App Store Connect.
+- **Tests:** `node tests/account-server.test.mjs` (the server) and `node tests/account.test.mjs` (headless phones), against `npm run server:dev`. They play Apple's part with a key of their own, which only the local server accepts.
+
 ## Playing people online
 
 **FIGHT** looks for another player who is searching right now, and goes on looking until it finds one. A bot never takes their place unasked: after 4 seconds with nobody else online, 10 with someone, or at once with no connection, a **Play a bot** button comes in under CANCEL, and the search goes on until it's tapped (`LF_CONFIG.online`). A dropped connection reconnects and searches again; with the app put away, the search stands aside until it's back. Anyone on a menu when someone starts searching is told so. A match against a real player is a ranked match like any other, played live: the phone that searched first runs it, as in an invite-link duel, and both phones settle it. If they leave or drop for good, you win; if you leave, it's a defeat; if they're gone before it starts, nothing counts.

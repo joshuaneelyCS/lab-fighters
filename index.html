@@ -754,6 +754,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/ranktube.css?v=1">
 <link rel="stylesheet" href="css/gift.css?v=2">
 <link rel="stylesheet" href="css/daily.css?v=1">
+<link rel="stylesheet" href="css/account.css?v=1">
 <link rel="stylesheet" href="css/type.css?v=3">
 <link rel="stylesheet" href="css/present.css?v=7">
 <link rel="stylesheet" href="css/cine.css?v=4">
@@ -1535,7 +1536,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/core/cosmetics.js?v=5"></script>
 <script src="js/core/pass.js?v=2"></script>
 <script src="js/core/daily.js?v=1"></script>
-<script src="js/core/save.js?v=11"></script>
+<script src="js/core/save.js?v=12"></script>
 <script src="js/core/inventory.js?v=2"></script>
 <script src="js/core/milestones.js?v=3"></script>
 <script src="js/core/rewards.js?v=2"></script>
@@ -1543,11 +1544,12 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/core/botskill.js?v=2"></script>
 <script src="js/core/matchmaking.js?v=4"></script>
 <script src="js/core/store.js?v=1"></script>
-<script src="js/net/online.js?v=4"></script>
+<script src="js/net/online.js?v=5"></script>
 <script src="js/core/friends.js?v=2"></script>
+<script src="js/net/account.js?v=1"></script>
 <script src="js/plays.js?v=4"></script>
 <script src="js/core/ranked.js?v=6"></script>
-<script src="js/progress.js?v=12"></script>
+<script src="js/progress.js?v=13"></script>
 <script src="js/anim.js?v=2"></script>
 <script src="js/dances.js?v=3"></script>
 <script src="js/moves.js?v=3"></script>
@@ -1578,7 +1580,8 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/ui/shop.js?v=2"></script>
 <script src="js/ui/sandbox.js?v=4"></script>
 <script src="js/ui/social.js?v=2"></script>
-<script src="js/ui/profile.js?v=7"></script>
+<script src="js/ui/profile.js?v=8"></script>
+<script src="js/ui/account.js?v=1"></script>
 <script src="js/ui/dev.js?v=9"></script>
 <script src="js/music.js?v=1" async onload="window.dispatchEvent(new Event('lf-music'))"></script>
 <script src="js/camera.js?v=1"></script>
@@ -11791,7 +11794,8 @@ const HOST = {
     get G() { return G; }, get H() { return H; }, C, CARDS, reset: seed => { reset(seed); $('banner').classList.remove('go'); },
     cast: (s, card, x, y) => cast(G[s], card, x, y), launch: (s, ux, uy) => launch(G[s], ux, uy), send: (s, ux, uy) => sendCrawler(G[s], ux, uy), say, ring, sfx
   },
-  wipe() { LFSave.wipe(); location.reload(); },
+  get lesson() { return T.mode === 'tut' && !T.replay ? T.step : null; },   // the training lesson you're in (js/ui/account.js)
+  wipe() { const go = () => { LFSave.wipe(); LFSave.hold(); location.reload(); }; if (window.LFAccount && LFAccount.can) LFAccount.leave().then(go, go); else go(); },
   dev: {
     skipTutorial() {               // as if every training game were won and every card made
       for (let i = ob.opened + 1; i < CHESTS.length; i++) { const ch = CHESTS[i]; for (const k in ch.mats) ob.mats[k] += ch.mats[k]; for (const k of [].concat(ch.bp || [])) ob.bp[k] = 1; }
@@ -11815,6 +11819,7 @@ function start(data) {
   requestAnimationFrame(t => { last = t; frame(t); });
   initNet(); boot();
   if (window.LFOnline) LFOnline.start();   // Battle looks for real players online (when js/config.js names a server)
+  if (window.LFAccount) LFAccount.start({choose: LFUI.account.choose});   // your game, kept in your account as well (js/net/account.js)
   if (window.LF_APP) unlockAudio();   // the iPhone app may play sound before any tap: the menu music starts as it opens
   LOAD.ready([STARPIC, WALLPIC, CRAWLPIC, HANDPIC, BALLPIC, LASERPIC, MIRRORPIC, BEARPIC, BATTERYPIC, BOMB, HANDS, BEARS, CANNON, CELLPIC, HOMEPIC, BUGPIC]);   // the loading bar's last stretch
 }

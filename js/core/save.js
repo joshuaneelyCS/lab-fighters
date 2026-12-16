@@ -2,13 +2,15 @@
 //   sv   the document's version (1: the game before progression; 2: with the progression record) — see migrate()
 //   rec, muted, name, ob   the game's own parts (session record, sound, your name, the training run and your cards and elements)
 //   pro  the progression record (below), kept here and only changed through the progression modules
-// Nothing in here touches the screen, so account-based cloud saves can later replace localStorage behind the same calls.
+// Nothing in here touches the screen. js/net/account.js keeps a copy of the same document (doc) in the player's account, and puts
+// the account's in its place (replace) when the game comes to another phone.
 window.LFSave = (() => {
   const C = () => LF_CONFIG.save;
   const int = (v, lo = 0, hi = 1e9) => Math.max(lo, Math.min(hi, Math.floor(+v || 0)));
   const str = (v, n = 40) => typeof v === 'string' ? v.slice(0, n) : '';
   const rid = n => Array.from({length: n}, () => '0123456789abcdefghijklmnopqrstuvwxyz'[Math.random() * 36 | 0]).join('');
-  let pro = null, gameParts = null, raw = {}, migrated = false, okStore = true;
+  let pro = null, gameParts = null, raw = {}, migrated = false, okStore = true, held = false;
+  const subs = new Set();
 
   function fresh() {
     return {
@@ -28,6 +30,7 @@ window.LFSave = (() => {
       recent: [],                                // opponents' names met lately
       deck: [], bought: 0,
       iap: [],                                   // App Store purchases already handed out (their transaction ids), so none is paid twice
+      buys: [],                                  // and what each of them was, [transaction, pack]: if a player keeps another copy of their game, these go into it
       welcome: false,                            // the training-complete celebration is still to be shown
       friends: [], unfriended: [],               // the Social tab (js/core/friends.js): your friends; codes you removed
       cele: 'flex',                              // what your robot does when you win (LF_CONFIG.celebrations)
@@ -72,6 +75,7 @@ window.LFSave = (() => {
     n.recent = Array.isArray(o.recent) ? o.recent.filter(x => typeof x === 'string').slice(-LF_CONFIG.matchmaking.recent) : [];
     n.deck = Array.isArray(o.deck) ? o.deck.filter(x => typeof x === 'string').slice(0, 12) : [];
     n.iap = Array.isArray(o.iap) ? o.iap.filter(x => typeof x === 'string' && /^[\w.:-]{1,40}$/.test(x)).slice(-200) : [];
+    n.buys = Array.isArray(o.buys) ? o.buys.filter(b => Array.isArray(b) && n.iap.includes(b[0]) && typeof b[1] === 'string').map(b => [b[0], str(b[1], 24)]).slice(-200) : [];
     const code = c => typeof c === 'string' && /^[2-9A-HJ-NP-Z]{8}$/.test(c);
     n.friends = Array.isArray(o.friends) ? o.friends.filter(f => f && code(f.code)).filter((f, i, a) => a.findIndex(g => g.code === f.code) === i)
       .map(f => ({code: f.code, name: str(f.name, 16), icon: LF_CONFIG.icons.some(i => i.id === f.icon) ? f.icon : '', lab: int(f.lab, 0, 99), skin: LF_CONFIG.skins.some(x => x.id === f.skin) ? f.skin : '', t: int(f.t)})).slice(0, 100) : [];
@@ -103,14 +107,17 @@ window.LFSave = (() => {
     return raw;
   }
   const bind = fn => { gameParts = fn; };   // the game hands over a function that returns its parts
+  const doc = () => JSON.parse(JSON.stringify(Object.assign({}, gameParts ? gameParts() : {}, {sv: C().version, pro})));   // the whole document, as it is now
   function persist() {                 // everything, in one write
-    if (!pro) return false;
+    if (!pro || held) return false;
     try {
-      const doc = Object.assign({}, gameParts ? gameParts() : {}, {sv: C().version, pro});
-      localStorage.setItem(C().key, JSON.stringify(doc));
-      return true;
+      localStorage.setItem(C().key, JSON.stringify(Object.assign({}, gameParts ? gameParts() : {}, {sv: C().version, pro})));
     } catch (err) { okStore = false; return false; }
+    for (const f of subs) try { f(); } catch (err) { console.error(err); }
+    return true;
   }
+  // another document in this one's place. The page has to start again to play it: until it has, nothing more is written
+  function replace(d) { try { localStorage.setItem(C().key, JSON.stringify(d)); held = true; return true; } catch (err) { return false; } }
   function wipe() { try { localStorage.removeItem(C().key); } catch (err) {} pro = fresh(); raw = {}; }
-  return {load, bind, persist, wipe, fresh, clean, get pro() { return pro; }, set pro(v) { pro = clean(v); }, get migrated() { return migrated; }, get ok() { return okStore; }, get raw() { return raw; }};
+  return {load, bind, doc, persist, replace, hold() { held = true; }, on: f => { subs.add(f); return () => subs.delete(f); }, wipe, fresh, clean, get pro() { return pro; }, set pro(v) { pro = clean(v); }, get migrated() { return migrated; }, get ok() { return okStore; }, get raw() { return raw; }};
 })();

@@ -2,7 +2,7 @@
 // celebration: what it does when you win; js/avatar.js, shown live), your versus look (Title Card: the backdrop behind your
 // robot, js/present-cards.js; entrance: its move as the versus screen comes in; the robot shows both, and VS plays the
 // screen), your victory cinematics (js/cine.js: the ones you wear; each win plays one of them at random; WIN plays one), the
-// sound switch, and recent matches.
+// sound switch, your account (js/ui/account.js), and recent matches.
 LFUI.add('profile', (() => {
   const U = LFUI;
   const CELE_IC = {
@@ -161,6 +161,7 @@ LFUI.add('profile', (() => {
       </div>
       ${robotHtml()}
       <button type="button" class="pf-snd" data-act="snd" aria-pressed="${!H.muted}"><span>Sound</span><i aria-hidden="true"></i></button>
+      ${LFUI.account ? LFUI.account.row() : ''}
       <h3 style="margin:4px 0 0;font:800 13px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)">Recent ranked battles</h3>
       <div class="hist">${hist || '<div class="none">No ranked battles yet. Tap FIGHT to find an opponent.</div>'}</div>`, {onClose: commit});
     const cb = s.el.querySelector('.pf-cele'); if (cb) robotPick(cb);
@@ -177,6 +178,7 @@ LFUI.add('profile', (() => {
       H.setMuted(!on); b.setAttribute('aria-pressed', String(on));
       if (on) H.sfx('tick');
     });
+    if (LFUI.account) LFUI.account.wire(s.el);
     const grid = s.el.querySelector('.icons');
     s.el.querySelector('[data-act="icon"]').addEventListener('click', () => { grid.hidden = !grid.hidden; H.sfx('tick'); });
     grid.addEventListener('click', e => {

@@ -89,6 +89,7 @@ window.LFProgress = (() => {
     if (!it || !/^[\w.:-]{1,40}$/.test(tx)) return null;
     if (p.iap.includes(tx)) return {item: it, dup: true, cases: []};
     p.iap.push(tx); if (p.iap.length > 200) p.iap.splice(0, p.iap.length - 200);
+    p.buys.push([tx, it.id]); if (p.buys.length > 200) p.buys.splice(0, p.buys.length - 200);
     const out = {item: it, cases: []};
     for (const [tier, n] of Object.entries(it.cases || {})) if (CF().cases[tier]) for (let i = 0; i < n; i++) out.cases.push(LFRewards.addCase(p, tier, 'store'));
     if (it.mats) { LFRewards.grant(p, inv(), {coins: 0, mats: it.mats, bp: []}); out.mats = it.mats; }

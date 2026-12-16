@@ -295,6 +295,7 @@ window.LFOnline = (() => {
   }
   return {
     start, connect, PROTO, OnlineService, profileOf, social: Social,
+    get url() { return CF().url || null; },   // the server's address (js/net/account.js asks the same one)
     get stat() { return stat; }, get up() { return up; }, get room() { return room; }, get id() { return clientId(); },
     onStat(f) { statL.push(f); return () => { const i = statL.indexOf(f); if (i >= 0) statL.splice(i, 1); }; }
   };

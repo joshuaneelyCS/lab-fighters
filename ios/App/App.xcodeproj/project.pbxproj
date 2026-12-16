@@ -20,6 +20,7 @@
 		5A7E0F01C0DE5701ABCD0001 /* StorePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7E0F01C0DE5701ABCD0002 /* StorePlugin.swift */; };
 		5A7E0F01C0DE5701ABCD0003 /* WebUpdateCore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7E0F01C0DE5701ABCD0004 /* WebUpdateCore.swift */; };
 		5A7E0F01C0DE5701ABCD0005 /* WebUpdatePlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7E0F01C0DE5701ABCD0006 /* WebUpdatePlugin.swift */; };
+		5A7E0F01C0DE5701ABCD0007 /* AccountPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A7E0F01C0DE5701ABCD0008 /* AccountPlugin.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -37,6 +38,8 @@
 		5A7E0F01C0DE5701ABCD0002 /* StorePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StorePlugin.swift; sourceTree = "<group>"; };
 		5A7E0F01C0DE5701ABCD0004 /* WebUpdateCore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebUpdateCore.swift; sourceTree = "<group>"; };
 		5A7E0F01C0DE5701ABCD0006 /* WebUpdatePlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebUpdatePlugin.swift; sourceTree = "<group>"; };
+		5A7E0F01C0DE5701ABCD0008 /* AccountPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountPlugin.swift; sourceTree = "<group>"; };
+		5A7E0F01C0DE5701ABCD0009 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -78,6 +81,8 @@
 				5A7E0F01C0DE5701ABCD0002 /* StorePlugin.swift */,
 				5A7E0F01C0DE5701ABCD0004 /* WebUpdateCore.swift */,
 				5A7E0F01C0DE5701ABCD0006 /* WebUpdatePlugin.swift */,
+				5A7E0F01C0DE5701ABCD0008 /* AccountPlugin.swift */,
+				5A7E0F01C0DE5701ABCD0009 /* App.entitlements */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
 				504EC3131FED79650016851F /* Info.plist */,
@@ -174,6 +179,7 @@
 				5A7E0F01C0DE5701ABCD0001 /* StorePlugin.swift in Sources */,
 				5A7E0F01C0DE5701ABCD0003 /* WebUpdateCore.swift in Sources */,
 				5A7E0F01C0DE5701ABCD0005 /* WebUpdatePlugin.swift in Sources */,
+				5A7E0F01C0DE5701ABCD0007 /* AccountPlugin.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -303,6 +309,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = CAM8XG27L4;
 				CURRENT_PROJECT_VERSION = 1;
@@ -326,6 +333,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = CAM8XG27L4;
 				CURRENT_PROJECT_VERSION = 1;
