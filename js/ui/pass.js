@@ -262,7 +262,7 @@ void main() {
     const turning = here; here = true; away = going = false; stop(); count(); el.hidden = false; btn.disabled = false;
     if (!place()) { here = false; away = true; el.hidden = true; return; }
     if (!turning) { rest(); S.next = 2.2; if (!reduce()) arrive(); } else say(0);
-    H.slide.to = 0; H.slide.k = 78; H.slide.c = 12.5; if (!reduce()) after(620, shine); draw(); wake();
+    H.slide.to = 0; H.slide.k = 78; H.slide.c = 12.5; if (!reduce()) after(620, shine); draw(); wake(); warm();
   }
   function leave() {                                                // snapped back by its own elastic
     if (!here || away) return;
@@ -271,6 +271,8 @@ void main() {
     after(95, () => { H.slide.to = edge - 2.6; H.slide.k = 62; H.slide.c = 1.5; H.roll.v += 5; H.yaw.v -= 3; });
     after(700, () => { if (away) hide(); }); wake();
   }
+  let warmed = false;
+  function warm() { if (warmed || at !== 'home') return; warmed = true; setTimeout(() => { if (U.badpass) U.badpass.warm(); }, 1500); }   // the screen's pictures, so that it opens whole
   function hide() { stop(); here = false; away = true; going = false; el.hidden = true; cancelAnimationFrame(raf); raf = 0; cv.width = cv.height = 1; }   // (its canvas's memory goes back)
 
   // ---------- the button ----------

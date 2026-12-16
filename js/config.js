@@ -118,11 +118,15 @@ window.LF_CONFIG = (() => {
   const creditArt = {bag: 500};
 
   // ---------- the Bad Pass (the battle pass): js/core/pass.js, its screen js/ui/badpass.js ----------
-  // points: what a ranked match earns towards it; need: points for a tier (you start on tier 1). price: U-Bucks to unlock the
-  // Bad lane. tiers: [the free reward, the Bad one] from tier 1. Rewards: {coins}, {bucks}, {bundle}, {case: tier} as on the
-  // road, and {skin: id}, a robot colour. id: change it for a new pass, and everyone starts again at tier 1.
+  // It runs on the liquid in your rank flask (chemical.name): whatever a ranked match adds to the flask (rating.win) goes into the
+  // pass too. Losing takes some out of the flask, never out of the pass. need: how much of it fills a tier (you start on tier 1).
+  // price: U-Bucks to unlock the Bad lane. fill: U-Bucks to fill a whole tier yourself; one partly full costs that much less.
+  // tiers: [the free reward, the Bad one] from tier 1. Rewards: {coins}, {bucks}, {bundle}, {case: tier} as on the road, and
+  // {skin: id}, a robot colour. big: every so many tiers is a big one, which the foot of the screen looks ahead to. id: change it
+  // for a new pass, and everyone starts again at tier 1.
+  const chemical = {name: 'Chemical X'};
   const pass = {
-    id: 1, price: 300, need: 100, points: {win: 50, draw: 30, loss: 20},
+    id: 1, price: 300, need: 50, fill: 30, big: 10,
     tiers: [
       [{coins: 30}, {skin: 'rubber'}], [{bundle: 'elements'}, {coins: 75}], [{coins: 30}, {case: 'small'}], [{case: 'small'}, {bundle: 'big'}], [{coins: 50}, {bucks: 20}],
       [{bundle: 'elements'}, {coins: 100}], [{coins: 40}, {case: 'large'}], [{bucks: 5}, {bundle: 'big'}], [{bundle: 'elements'}, {coins: 100}], [{case: 'large'}, {skin: 'splat'}],
@@ -237,7 +241,7 @@ window.LF_CONFIG = (() => {
 
   return {
     save: {key: 'labfighters', version: 2, history: 20, settled: 60},
-    labs, home, rating, coins, upgradeCoins, upgradeCoinsInTraining, player, cases, bundles, milestones, shop, packs, exchange, creditArt, pass, daily, exhibits, matchmaking, online,
+    labs, home, rating, coins, upgradeCoins, upgradeCoinsInTraining, player, cases, bundles, milestones, shop, packs, exchange, creditArt, chemical, pass, daily, exhibits, matchmaking, online,
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityOdds, training},
     names, icons,
     // what your robot does when you win (clips in js/moves.js; its shot: VICTORIES in js/present.js; its icon: js/ui/profile.js); pro.cele is yours, a bot picks one at random

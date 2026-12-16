@@ -36,7 +36,7 @@ window.LFSave = (() => {
       skins: [],                                 // colours unlocked some other way than by reaching their lab
       songs: [],                                 // match songs won (LF_CONFIG.songs that aren't everyone's)
       song: '',                                  // the one that plays when you're on Aux ('': any of yours)
-      pass: window.LFPass ? LFPass.fresh() : null,  // the Bad Pass: your points, whether its Bad lane is yours, what you claimed (js/core/pass.js)
+      pass: window.LFPass ? LFPass.fresh() : null,  // the Bad Pass: the Chemical X in it, whether its Bad lane is yours, what you claimed (js/core/pass.js)
       daily: window.LFDaily ? LFDaily.fresh() : null,  // the daily gift: how many you've opened, and the day of the last (js/core/daily.js)
       cosmetics: {v: 1, own: {}}                 // lab items you own beyond the starter ones (js/core/cosmetics.js)
     };

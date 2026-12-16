@@ -102,11 +102,12 @@ window.LFProgress = (() => {
     save();
     return {item: it, coins: it.coins, bucks: it.bucks};
   }
-  // the Bad Pass (js/core/pass.js): a tier's reward, lane 'f' (free) or 'b' (Bad), and its Bad lane for U-Bucks
+  // the Bad Pass (js/core/pass.js): a tier's reward, lane 'f' (free) or 'b' (Bad), and for U-Bucks its Bad lane or the rest of the tier you are on
   function claimPass(lane, n) { const out = LFPass.claim(pro(), inv(), lane, n, labMaxN()); if (out) save(); return out; }
   // the daily gift (js/core/daily.js): the present on Home, once training is done
   const dailyReady = () => pro().tutorial && LFDaily.ready(pro());
   function claimDaily() { const out = pro().tutorial ? LFDaily.claim(pro(), inv(), labMaxN()) : null; if (out) save(); return out; }
+  function fillPass() { const out = pro().tutorial ? LFPass.fill(pro()) : null; if (out) save(); return out; }
   function buyPass() { const ok = pro().tutorial && LFPass.buy(pro()); if (ok) save(); return ok; }
   function popPromo() { const n = pro().promo.shift(); if (n) save(); return n || null; }
   function takeNotice() { const n = pro().notice; if (n) { pro().notice = null; save(); } return n; }
@@ -149,6 +150,6 @@ window.LFProgress = (() => {
     init, save, on: f => { subs.add(f); return () => subs.delete(f); }, emit,
     get pro() { return pro(); }, get host() { return H; },
     tutorialDone, finishTutorial, findRequest, startMatch, endMatch, upgradeCoins, coins, bucks, spend, level, maxHp, upgradeXp, gainXp,
-    labN, labMaxN, claim, openCase, grantCase, buy, grantPack, exchange, claimPass, buyPass, dailyReady, claimDaily, popPromo, takeNotice, takeWelcome, setIcon, setCele, setLook, hasSkin, setSkin, unlockSkin, skinsAt, songs, setSong, unlockSong, inv, dev
+    labN, labMaxN, claim, openCase, grantCase, buy, grantPack, exchange, claimPass, buyPass, fillPass, dailyReady, claimDaily, popPromo, takeNotice, takeWelcome, setIcon, setCele, setLook, hasSkin, setSkin, unlockSkin, skinsAt, songs, setSong, unlockSong, inv, dev
   };
 })();

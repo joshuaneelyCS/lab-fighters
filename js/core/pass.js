@@ -1,17 +1,19 @@
 // The Bad Pass, the game's battle pass: how far you are, what each tier gives, and handing it out, once each.
-// Ranked matches earn points; every LF_CONFIG.pass.need of them is a tier. A tier holds two rewards: one in the free lane
-// and one in the Bad lane, which is yours once you unlock the pass with U-Bucks (tiers you passed before that count too).
-// The record is pro.pass {id, xp, own, got: {'f1': 1, 'b1': 1, ...}}; a new pass (another LF_CONFIG.pass.id) starts it afresh.
+// It fills with Chemical X, the liquid of your rank flask: what a ranked match adds there goes in here too, and never comes out
+// again. Every LF_CONFIG.pass.need of it is a tier, and U-Bucks fill the tier you are on (skip). A tier holds two rewards: one in
+// the free lane and one in the Bad lane, which is yours once you unlock the pass with U-Bucks (tiers you passed before count too).
+// The record is pro.pass {id, v, xp: how much has gone in, own, got: {'f1': 1, 'b1': 1, ...}}; a new pass (another
+// LF_CONFIG.pass.id) starts it afresh. v 2: xp is Chemical X; before that it was points, 100 to a tier (clean() turns them over).
 // Nothing here touches the screen or saves: LFProgress does that, and the screen is js/ui/badpass.js.
 window.LFPass = (() => {
   const C = () => LF_CONFIG.pass, LANES = {f: 0, b: 1};
   const top = () => C().tiers.length;
-  const fresh = () => ({id: C().id, xp: 0, own: false, got: {}});
+  const fresh = () => ({id: C().id, v: 2, xp: 0, own: false, got: {}});
   const cap = () => (top() - 1) * C().need;                  // tier 1 is yours from the start, so the last one is this many points away
   function clean(o) {                 // a record from the save: only this pass's, and only what it could hold
     const n = fresh();
     if (!o || typeof o !== 'object' || o.id !== n.id) return n;
-    n.xp = Math.max(0, Math.min(cap(), Math.floor(+o.xp || 0))); n.own = o.own === true;
+    n.xp = Math.max(0, Math.min(cap(), Math.floor((+o.xp || 0) * (o.v >= 2 ? 1 : C().need / 100)))); n.own = o.own === true;   // (the same tier, as far into it)
     const at = 1 + Math.floor(n.xp / C().need);
     for (const k in o.got && typeof o.got === 'object' ? o.got : {}) { const m = /^([fb])([1-9]\d?)$/.exec(k); if (m && +m[2] <= at && (m[1] === 'f' || n.own)) n.got[k] = 1; }
     return n;
@@ -33,9 +35,9 @@ window.LFPass = (() => {
     for (let n = 1; n <= t; n++) for (const l in LANES) if (reward(l, n) && stateOf(pro, l, n) === 'ready') k++;
     return k;
   }
-  function earn(pro, result) {        // a ranked match's points. {gained, from, to: the tier before and after}
+  function earn(pro, n) {             // what a ranked match put in your flask (nothing, if it took some out). {gained, from, to: the tier before and after}
     const r = rec(pro), from = at(pro).tier, was = r.xp;
-    r.xp = Math.min(cap(), r.xp + (C().points[result] || 0));
+    r.xp = Math.min(cap(), r.xp + Math.max(0, Math.floor(+n || 0)));
     return {gained: r.xp - was, from, to: at(pro).tier};
   }
   function buy(pro) {                 // the Bad lane, for U-Bucks
@@ -43,6 +45,13 @@ window.LFPass = (() => {
     if (r.own || pro.bucks < C().price) return false;
     pro.bucks -= C().price; r.own = true;
     return true;
+  }
+  function fillCost(pro) { const a = at(pro); return a.max ? 0 : Math.ceil(C().fill * (a.need - a.into) / a.need); }   // U-Bucks for what the tier you are on still lacks
+  function fill(pro) {                // fills it, and you are on the next. {cost, from, to}, or null
+    const r = rec(pro), from = at(pro), cost = fillCost(pro);
+    if (from.max || pro.bucks < cost) return null;
+    pro.bucks -= cost; r.xp += from.need - from.into;
+    return {cost, from: from.tier, to: at(pro).tier};
   }
   function claim(pro, inv, lane, n, labN) {   // {reward, got, case, skin}, or null when it isn't there to claim
     const rw = reward(lane, n), k = lane + n;
@@ -56,5 +65,5 @@ window.LFPass = (() => {
     rec(pro).got[k] = 1;
     return out;
   }
-  return {fresh, clean, at, reward, stateOf, ready, earn, buy, claim};
+  return {fresh, clean, at, reward, stateOf, ready, earn, buy, fillCost, fill, claim};
 })();

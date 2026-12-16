@@ -1,5 +1,5 @@
 // Ranked matches: starting one, and settling it exactly once. A settlement records rank and coins, your
-// statistics and history, points on the Bad Pass, any lab you were promoted to (its reward paid once) and the milestones you reached.
+// statistics and history, the same Chemical X into the Bad Pass, any lab you were promoted to (its reward paid once) and the milestones you reached.
 // The caller saves straight after; settling the same match again just returns what it gave the first time.
 window.LFRanked = (() => {
   const slim = o => ({id: o.id, name: o.name, icon: o.icon, rp: o.rp, lab: o.lab, personality: o.personality, tier: o.tier, ai: !!o.ai, cele: o.cele, skin: o.skin, card: o.card, entrance: o.entrance, vic: o.vic});
@@ -20,7 +20,7 @@ window.LFRanked = (() => {
     if (result === 'win') { S.wins++; S.streak++; S.bestStreak = Math.max(S.bestStreak, S.streak); }
     else { if (result === 'loss') S.losses++; else S.draws++; S.streak = 0; }
     const {promoted, promoCoins} = promote(pro);
-    const pass = window.LFPass ? LFPass.earn(pro, o.abandoned ? '' : result) : null;   // points on the Bad Pass (none for a match you left)
+    const pass = window.LFPass ? LFPass.earn(pro, o.abandoned ? 0 : r.delta) : null;   // what it put in your flask goes into the Bad Pass too
     const reached = LFMilestones.all().filter(m => m.kind === 'step' && m.rp > best0 && m.rp <= pro.best).map(m => m.id);
     const rec = {id, t: Date.now(), result, abandoned: !!o.abandoned, opp,
       rp: {before: r.before, after: r.after, delta: r.delta, base: r.base, floor: r.floor, beginner: r.beginner, floored: r.floored},

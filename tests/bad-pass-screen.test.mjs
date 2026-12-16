@@ -39,9 +39,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const p = LFSave.fresh();
   check('you start on tier 1, its free reward ready, the Bad lane shut', P.at(p).tier === 1 && P.ready(p) === 1 && P.stateOf(p, 'f', 1) === 'ready' && P.stateOf(p, 'b', 1) === 'shut' && P.stateOf(p, 'f', 2) === 'locked', P.at(p));
   const r1 = LFRanked.settle(p, 'm-a', 'win'), r2 = LFRanked.settle(p, 'm-a', 'win');
-  check('a ranked win earns its points, once', r1.pass.gained === C.points.win && p.pass.xp === C.points.win && r2 === r1, r1.pass);
-  LFRanked.settle(p, 'm-b', 'loss'); LFRanked.settle(p, 'm-c', 'draw');
-  check('a loss and a draw earn theirs, and a tier is reached', p.pass.xp === C.points.win + C.points.loss + C.points.draw && P.at(p).tier === 1 + Math.floor(p.pass.xp / C.need), P.at(p));
+  const W = LF_CONFIG.rating.win;
+  check('a ranked win puts into the pass what it puts into your flask, once', r1.pass.gained === W && r1.rp.delta === W && p.pass.xp === W && r2 === r1, [r1.pass, r1.rp]);
+  const lost = LFRanked.settle(p, 'm-b', 'loss');
+  check('a loss takes some out of the flask, never out of the pass', lost.rp.delta < 0 && lost.pass.gained === 0 && p.pass.xp === W, [lost.pass, lost.rp]);
+  LFRanked.settle(p, 'm-c', 'win'); check('and the next win reaches a tier', p.pass.xp === 2 * W && P.at(p).tier === 1 + Math.floor(2 * W / C.need) && P.at(p).tier === 2, P.at(p));
   const was = p.pass.xp, left = LFRanked.settle(p, 'm-d', 'loss', { abandoned: true });
   check('a match you left earns nothing', p.pass.xp === was && left.pass.gained === 0, left.pass);
   const coins = p.coins, out = P.claim(p, inv, 'f', 1, 1);
@@ -53,9 +55,17 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   check('its first reward is a robot colour, yours to keep', p.skins.includes(C.tiers[0][1].skin) && LFSave.clean(JSON.parse(JSON.stringify(p))).skins.includes(C.tiers[0][1].skin));
   p.pass.xp = 1e9; const all = LFSave.clean(JSON.parse(JSON.stringify(p))); let n = 0;
   for (let t = 1; t <= 30; t++) for (const l of ['f', 'b']) if (P.claim(all, inv, l, t, 1)) n++;
-  check('at the last tier all that is left can be claimed, and no more points are earned', P.at(all).max && n === 58 && P.ready(all) === 0 && P.earn(all, 'win').gained === 0, n);
-  const bad = LFSave.clean(Object.assign(LFSave.fresh(), { skin: 'chrome', pass: { id: C.id, xp: 150, own: false, got: { f1: 1, f2: 1, f3: 1, b1: 1, zz: 1 } } }));
-  check('a damaged save keeps only what it could hold, and wears no colour it has not won', bad.pass.xp === 150 && Object.keys(bad.pass.got).join() === 'f1,f2' && bad.skin === 'classic', bad.pass);
+  all.bucks = 999; check('at the last tier all that is left can be claimed, and it is full: no more goes in, nor can be bought', P.at(all).max && n === 58 && P.ready(all) === 0 && P.earn(all, W).gained === 0 && P.fillCost(all) === 0 && P.fill(all) === null && all.bucks === 999, n);
+  // filling a tier for U-Bucks
+  const f = LFSave.fresh(), whole = P.fillCost(f); P.earn(f, 20); const part = P.fillCost(f);
+  check('a tier partly full costs that much less to fill', whole === C.fill && part === Math.ceil(C.fill * (C.need - 20) / C.need) && part < whole, { whole, part });
+  f.bucks = part - 1; const no = P.fill(f), still = P.at(f).tier; f.bucks = part + 7; const yes = P.fill(f);
+  check('U-Bucks fill it to the brim: the next tier, nothing left over, and not a buck less', no === null && still === 1 && yes && yes.to === 2 && yes.cost === part && f.bucks === 7 && P.at(f).tier === 2 && P.at(f).into === 0, { yes, at: P.at(f), bucks: f.bucks });
+  check('what filling it all would cost is more than the Bad lane itself', C.fill * (C.tiers.length - 1) > C.price, C.fill * (C.tiers.length - 1));
+  let kept = true; for (const xp of [0, 60, 150, 1234, 2850]) { const o = LFSave.clean(Object.assign(LFSave.fresh(), { pass: { id: C.id, xp, own: true, got: { f1: 1 } } })), a = P.at(o), t = 1 + Math.floor(xp / 100); if (a.tier !== t || Math.abs(a.into / C.need - (xp % 100) / 100) > 0.021 || !o.pass.own || !o.pass.got.f1 || LFSave.clean(JSON.parse(JSON.stringify(o))).pass.xp !== o.pass.xp) kept = false; }
+  check('a pass from before Chemical X keeps its tier, how far into it, and what is claimed, once', kept);
+  const bad = LFSave.clean(Object.assign(LFSave.fresh(), { skin: 'chrome', pass: { id: C.id, v: 2, xp: 75, own: false, got: { f1: 1, f2: 1, f3: 1, b1: 1, zz: 1 } } }));
+  check('a damaged save keeps only what it could hold, and wears no colour it has not won', bad.pass.xp === 75 && Object.keys(bad.pass.got).join() === 'f1,f2' && bad.skin === 'classic', bad.pass);
   const old = LFSave.clean({ pass: { id: C.id + 7, xp: 900, own: true, got: { f1: 1 } } }), none = LFSave.clean({ rp: 10 });
   check('another pass starts afresh, and a save from before the pass has one', old.pass.xp === 0 && !old.pass.own && !Object.keys(old.pass.got).length && none.pass.id === C.id);
 }
@@ -78,20 +88,22 @@ const into = async page => { await tap(page, '#passHand button'); await page.wai
 const pro = page => page.evaluate(() => JSON.parse(JSON.stringify(LFProgress.pro)));
 const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('labfighters')).pro);
 {
-  const { context, page, errors } = await open({ width: 393, height: 852 }, { xp: 440, bucks: 400 });
+  const { context, page, errors } = await open({ width: 393, height: 852 }, { xp: 220, bucks: 400 });
   const b = await page.evaluate(() => { const n = document.querySelector('#passHand .ph-n'), r = n.getBoundingClientRect(), p = document.querySelector('#passHand button').getBoundingClientRect(); return { n: n.textContent, hid: n.hidden, on: r.left > p.left + p.width * 0.7 && r.right < p.right + 14 && r.top > p.top - 14 && r.bottom < p.top + p.height * 0.5, left: r.left }; });
   check('on Home the pass counts what waits, on its corner', b.n === '5' && !b.hid && b.on, b);
   await page.evaluate(() => { LFUI.pass.pause(); for (let i = 0; i < 25; i++) LFUI.pass.step(1 / 60); }); const l2 = await page.evaluate(() => { const l = document.querySelector('#passHand .ph-n').getBoundingClientRect().left; LFUI.pass.resume(); return l; });
   check('and the number rides along as it sways', Math.abs(l2 - b.left) > 0.05, [b.left, l2]);
   await into(page);
   const s = await page.evaluate(() => ({ rows: document.querySelectorAll('.bpr').length, cells: document.querySelectorAll('.bpc').length, ready: [...document.querySelectorAll('.bpc.ready')].map(e => e.dataset.lane + e.dataset.n).join(), shut: document.querySelectorAll('.bpc.b.shut').length, bar: document.querySelector('.bp-fill').textContent, or: document.querySelector('.bp-bar .or').textContent,
-    words: document.querySelector('#bpS').innerText.split(/\s+/).filter(w => /[a-z]{3}/i.test(w)), fill: document.querySelector('.ln i').offsetHeight, y: ['4', '5', '6'].map(n => { const r = document.querySelector(`.bpr[data-t="${n}"]`); return r.offsetTop + r.offsetHeight / 2; }), y1: (r => r.offsetTop + r.offsetHeight / 2)(document.querySelector('.bpr')), nav: document.querySelector('.nv.on').dataset.go, bars: document.getElementById('resbar').classList.contains('on') }));
+    words: document.querySelector('#bpS').innerText.split(/\s+/).filter(w => /[a-z]{3}/i.test(w)), fill: document.querySelector('.ln i').offsetHeight, liq: [getComputedStyle(document.querySelector('#bpS')).getPropertyValue('--liq'), LFLabs.of(LFProgress.pro.rp).liquid], name: document.querySelector('.bp-x em').textContent, y: ['4', '5', '6'].map(n => { const r = document.querySelector(`.bpr[data-t="${n}"]`); return r.offsetTop + r.offsetHeight / 2; }), nav: (n => getComputedStyle(n).visibility + (n.getBoundingClientRect().top >= innerHeight))(document.getElementById('nav')), bars: document.getElementById('resbar').classList.contains('on') }));
   check('all 30 tiers, both lanes; the free ones you reached are ready, the Bad ones shut', s.rows === 30 && s.cells === 60 && s.ready === 'f1,f2,f3,f4,f5' && s.shut === 5, s);
-  const bd = await page.evaluate(() => { const off = (c, q) => { const a = document.querySelector(c).getBoundingClientRect(), b = document.querySelector(`${c} ${q}`).getBoundingClientRect(); return [Math.round(b.right - a.right), Math.round(b.top - a.top)]; }; return [off('.bpc.f.locked', '.st'), off('.bpc.b.locked', '.st')]; });
-  check('each lock sits on the top right corner of its reward', bd.every(([x, y]) => x >= 0 && x <= 8 && y <= 0 && y >= -8), bd);
-  check('your tier and its points, and the line filled that far', s.or === '5' && s.bar === '40/100' && s.fill + s.y1 > s.y[1] && s.fill + s.y1 < s.y[2], s);
-  check('few words: only the lanes, Claim, Unlock and the colours\' names', s.words.every(w => ['free', 'bad', 'pass', 'claim', 'unlock', 'rubber', 'splat', 'chrome'].includes(w.toLowerCase())), [...new Set(s.words)]);
-  check('Battle stays lit below, and the resource bar is Home\'s', s.nav === 'home' && !s.bars);
+  const lk = await page.evaluate(() => [...document.querySelectorAll('.bpc')].map(e => [e.dataset.lane, !!e.querySelector('.lk')]));
+  check('a padlock on every Bad reward, none on the free ones', lk.every(([l, k]) => k === (l === 'b')), lk.filter(([l, k]) => k !== (l === 'b')));
+  check('your tier and how full it is of Chemical X, in your chapter\'s colour, and the tube filled that far', s.or === '5' && s.bar === '20/50' && s.name === 'Chemical X' && s.liq[0].trim() === s.liq[1] && Math.abs(s.fill - (s.y[1] + (s.y[2] - s.y[1]) * 0.4)) < 2, s);
+  check('few words: only its liquid, Claim, Upgrade! and the colours\' names', s.words.every(w => ['bad', 'pass', 'chemical', 'claim', 'upgrade!', 'rubber', 'splat', 'chrome'].includes(w.toLowerCase())), [...new Set(s.words)]);
+  check('it has the whole screen: the bottom bar is off it, and the resource bar is Home\'s', s.nav === 'hiddentrue' && !s.bars, s.nav);
+  const pics = await page.evaluate(async () => { const l = new Set([...document.querySelectorAll('#bpS img')].map(i => i.src)); for (const sh of document.styleSheets) { let R = []; try { R = [...sh.cssRules]; } catch (e) {} for (const c of R) for (const m of (c.cssText || '').matchAll(/url\("([^"]*badpass\/[^"]+)"\)/g)) l.add(new URL(m[1], sh.href).href); } return Promise.all([...l].map(u => new Promise(ok => { const i = new Image(); i.onload = () => ok([u.split('/').pop(), i.naturalWidth > 0]); i.onerror = () => ok([u.split('/').pop(), false]); i.src = u; }))); });
+  check('every picture of it is there', pics.length >= 11 && pics.every(p => p[1]), pics);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'pass.png') });
 
   // ---- claiming ----
@@ -101,7 +113,7 @@ const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('labfi
   check('the cell is marked as claimed', await page.evaluate(() => document.querySelector('.bpc.f[data-n="1"]').classList.contains('claimed')));
   await sleep(1700); check('the credits land in your balance', await page.evaluate(() => +document.querySelector('.bp-cash [data-coin] b').textContent) === p0.coins + 30);
   await tap(page, '.bpc.f[data-n="1"]'); await sleep(60); check('tapped again, it gives nothing more', (await pro(page)).coins === p0.coins + 30);
-  await tap(page, '.bpc.f[data-n="4"]'); await sleep(500);
+  await page.evaluate(() => LFUI.badpass.go(4)); await sleep(120); await tap(page, '.bpc.f[data-n="4"]'); await sleep(500);
   const cs = await page.evaluate(() => ({ kit: LF.kit.K.on, cases: LFProgress.pro.cases.length, opened: LFProgress.pro.opened.length }));
   check('a case opens straight away', cs.kit && cs.cases === 0 && cs.opened === 1, cs);
   for (let i = 0; i < 40 && await page.evaluate(() => LF.kit.K.on); i++) { await page.evaluate(() => { const b = [...document.querySelectorAll('#kit button')].find(b => b.offsetWidth); if (b) b.click(); else document.getElementById('kit').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); }); await sleep(250); }
@@ -116,15 +128,35 @@ const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('labfi
   await sleep(350); const hit = await tap(page, '[data-buy]'); await sleep(350);
   const od = await page.evaluate(() => { const K = LF_CONFIG.cases, r = a => `${a[0]}–${a[1]}`, n = {}; for (const t of LF_CONFIG.pass.tiers) if (t[1].case) n[t[1].case] = (n[t[1].case] || 0) + 1;
     const want = Object.keys(n).sort().map(k => [k, '×' + n[k], r(K[k].coins), r(K[k].elements), K[k].bp ? Math.round(K[k].bp * 100) + '%' : '–', Math.round(K[k].bucks.p * 100) + '%' + r(K[k].bucks.n)].join(' '));
-    return { want, got: [...document.querySelectorAll('.sh .bp-odds tbody tr')].map(t => [t.dataset.case, ...[...t.children].map(c => c.textContent)].join(' ')).sort(), heads: [...document.querySelectorAll('.bp-odds thead th > span:last-child')].map(e => e.textContent).join() }; });
-  check('before you pay: the odds of every kind of case in the Bad lane, as they are drawn', od.want.length === 3 && od.want.join('|') === od.got.join('|') && od.heads === 'Credits,Elements,Blueprint,U-Bucks', od);
+    return { want, n: document.querySelectorAll('.sh .bp-trio img').length, got: [...document.querySelectorAll('.sh .bp-odds tbody tr')].map(t => [t.dataset.case, ...[...t.children].map(c => c.textContent)].join(' ')).sort(), heads: [...document.querySelectorAll('.bp-odds thead th > span:last-child')].map(e => e.textContent).join() }; });
+  check('before you pay: the odds of every kind of case in the Bad lane, as they are drawn', od.want.length === 3 && od.n === 3 && od.want.join('|') === od.got.join('|') && od.heads === 'Credits,Elements,Blueprint,U-Bucks', od);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'odds.png') });
   const b0 = (await pro(page)).bucks; await tap(page, '.sh [data-v="1"]'); await sleep(900);
   const u = await pro(page), w = await page.evaluate(() => ({ ...LFUI.pass.state(), buy: !!document.querySelector('[data-buy]'), ready: document.querySelectorAll('.bpc.b.ready').length }));
-  check('the gold button unlocks it for its price', hit && u.pass.own && u.bucks === b0 - 300 && (await saved(page)).pass.own, { hit, own: u.pass.own, bucks: u.bucks });
+  check('the green button unlocks it for its price', hit && u.pass.own && u.bucks === b0 - 300 && (await saved(page)).pass.own, { hit, own: u.pass.own, bucks: u.bucks });
   check('the gold says UNLOCKED, the button is gone and the Bad ones are ready', w.words === 1 && !w.buy && w.ready === 5, w);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'unlocked.png') });
-  await sleep(3000); check('then it is the Bad Pass again', (await page.evaluate(() => LFUI.pass.state().words)) === 0);
+  // ---- the next tier, for U-Bucks ----
+  await page.evaluate(() => LFUI.badpass.render()); await sleep(200); const q0 = await pro(page), at0 = await page.evaluate(() => LFPass.at(LFProgress.pro));
+  const line = await page.evaluate(() => { const b = document.querySelector('[data-fill]'), r = b.closest('.bpr'), g = document.querySelector('.bp-line').getBoundingClientRect(), me = document.querySelector('.bpr.at').getBoundingClientRect(); return { n: document.querySelectorAll('[data-fill]').length, t: +r.dataset.t, cost: +b.textContent, want: LFPass.fillCost(LFProgress.pro), gap: Math.round(g.top - me.bottom) }; });
+  check('under your tier, a line with what filling it costs', line.n === 1 && line.t === at0.tier + 1 && line.cost === line.want && line.cost === 18 && Math.abs(line.gap) <= 1, line);
+  const hitF = await tap(page, '[data-fill]'); await sleep(400);
+  const ask = await page.evaluate(() => { const s = document.querySelector('.sh'); return { t: s.querySelector('h2').textContent, price: s.querySelector('[data-v="1"]').textContent, two: [...s.querySelectorAll('.bp-two [role=img]')].map(e => e.getAttribute('aria-label')), odds: !!s.querySelector('.bp-odds') }; });
+  const T6 = await page.evaluate(() => LF_CONFIG.pass.tiers[5].map(t => !!t.case));
+  check('a tap shows the tier and both its rewards first, and the odds of a case in it', hitF && ask.t === 'Tier 6' && ask.price === '18' && ask.two.length === 2 && ask.odds === T6.some(Boolean), { ...ask, T6 });
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'fill.png') });
+  await tap(page, '.sh [data-v="0"]'); await sleep(300); const q1 = await pro(page); check('Not now costs nothing', q1.bucks === q0.bucks && q1.pass.xp === q0.pass.xp);
+  await tap(page, '[data-fill]'); await sleep(400); await tap(page, '.sh [data-v="1"]'); await sleep(1500);
+  const q2 = await saved(page), v = await page.evaluate(() => ({ or: document.querySelector('.bp-bar .or').textContent, bar: document.querySelector('.bp-fill').textContent, ready: document.querySelectorAll('.bpr[data-t="6"] .bpc.ready').length, cost: +document.querySelector('[data-fill]').textContent, fill: document.querySelector('.ln i').offsetHeight, y: (r => r.offsetTop + r.offsetHeight / 2)(document.querySelector('.bpr[data-t="6"]')) }));
+  check('the green button fills the tier: paid, saved, both its rewards ready, the tube up to it', q2.bucks === q0.bucks - 18 && q2.pass.xp === 250 && v.or === '6' && v.bar === '0/50' && v.ready === 2 && v.cost === 30 && Math.abs(v.fill - v.y) < 2, { v, bucks: q2.bucks });
+  // ---- the foot looks ahead ----
+  const foot = await page.evaluate(async () => { const b = document.getElementById('bpB'), f = document.querySelector('.bp-next'), out = []; for (const t of [0, 9, 19, 29]) { LFUI.badpass.go(t + 1); await new Promise(r => setTimeout(r, 120)); out.push(f.hidden ? 0 : +f.querySelector('.or').textContent); } return out; });
+  check('the foot shows the next big tier past what you can see, and goes at the end', foot.join() === '10,20,30,0', foot);
+  await page.evaluate(() => { document.getElementById('bpB').scrollTop = 0; }); await sleep(120); await tap(page, '.bp-next'); await sleep(900);
+  check('a tap on it takes you there', await page.evaluate(() => { const r = document.querySelector('.bpr[data-t="10"]').getBoundingClientRect(), b = document.getElementById('bpB').getBoundingClientRect(), f = document.querySelector('.bp-next').getBoundingClientRect(); return r.top >= b.top - 1 && r.bottom <= f.top + 1; }));
+  await page.evaluate(() => { document.getElementById('bpB').scrollTop = 0; });
+
+  await sleep(2400); check('then it is the Bad Pass again', (await page.evaluate(() => LFUI.pass.state().words)) === 0);
   await tap(page, '.bpc.b[data-n="1"]'); await sleep(500); await tap(page, '.sh [data-v="1"]'); await sleep(400);
   const k = await pro(page); check('a colour is won and worn', k.skins.includes('rubber') && k.skin === 'rubber' && !(await page.evaluate(() => !!document.querySelector('.sh'))), [k.skins, k.skin]);
 
@@ -137,7 +169,7 @@ const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('labfi
   await page.evaluate(() => LF.prog.HOST.page('home')); check('and Home has its hand', await page.waitForFunction(() => { const s = LFUI.pass.state(); return s.at === 'home' && s.shown && Math.abs(s.slide) < 0.05; }, null, { timeout: 5000 }).then(() => true, () => false));
   check('no errors', !errors.length, errors);
   await page.reload(); await page.waitForFunction(() => window.LF && window.LF.G); const re = await pro(page);
-  check('it is all still there after a restart', re.pass.own && re.pass.xp === 440 && re.pass.got.b1 === 1 && re.skin === 'rubber', re.pass);
+  check('it is all still there after a restart', re.pass.own && re.pass.xp === 250 && re.pass.got.b1 === 1 && re.skin === 'rubber', re.pass);
   await context.close();
 }
 // ---------- 3. not enough bucks: the Shop's U-Bucks ----------
@@ -151,36 +183,39 @@ const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('labfi
 }
 // ---------- 4. the results say what a match earned ----------
 {
-  const { context, page, errors } = await open({ width: 390, height: 844 }, { xp: 60, q: '?av' });
+  const { context, page, errors } = await open({ width: 390, height: 844 }, { xp: 30, q: '?av' });
   await page.evaluate(() => { const o = LFMatchmaking.makeOpponent(LFProgress.findRequest()), id = LFProgress.startMatch(o); LFUI.results.show(LFProgress.endMatch(id, 'win')); }); await sleep(6500);
   const r = await page.evaluate(() => { const g = document.querySelector('.px-res .g.pa'), R = e => e.getBoundingClientRect(), a = [...document.querySelectorAll('.px-res .gain .g')].map(R); return { txt: g.textContent.trim(), on: g.classList.contains('on'), row: a.every(b => Math.abs(b.top - a[0].top) < 2), fits: a.every(b => b.left >= 0 && b.right <= innerWidth), unl: document.querySelector('.px-res .unl').textContent }; });
-  check('after a match: its points, beside the RP and the credits, and the tier it reached', r.txt === '+50' && r.on && r.row && r.fits && /Bad Pass tier 2/.test(r.unl) && !errors.length, { ...r, errors });
+  check('after a match: what went into the pass, beside your rank and the credits, and the tier it reached', r.txt === '+30' && r.on && r.row && r.fits && /Bad Pass tier 2/.test(r.unl) && !errors.length, { ...r, errors });
   await context.close();
 }
 // ---------- 5. every screen ----------
 for (const [w, h] of [[320, 568], [375, 667], [360, 840], [393, 852], [440, 956], [768, 1024]]) {
-  const { context, page, errors } = await open({ width: w, height: h }, { xp: 940 });
+  const { context, page, errors } = await open({ width: w, height: h }, { xp: 420, bucks: 500 });   // on tier 9: the next is the first big one, a case and a robot
   await into(page);
   const r = await page.evaluate(() => {
     const R = q => document.querySelector(q).getBoundingClientRect(), hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom, P = LFUI.pass, c = document.querySelector('#passHand canvas');
     const u = P.state().unit, b = R('#passHand button'), x = b.left + 0.82 * u, y = b.top + 0.5 * u, gold = { left: x - 0.77 * u, right: x + 0.77 * u, top: y - 0.36 * u, bottom: y + 0.36 * u };   // the pass itself
-    const cells = [...document.querySelectorAll('.bpc')].filter(e => { const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }), out = cells.filter(e => { const r = e.getBoundingClientRect(), t = e.querySelector('.tx').getBoundingClientRect(), i = e.firstElementChild.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth || i.left < r.left - 1 || t.width && t.right > r.right - 3; });
+    const cells = [...document.querySelectorAll('.bpc')].filter(e => { const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; }), out = cells.filter(e => { const r = e.getBoundingClientRect(), q = e.querySelector('.q'), t = q && q.getBoundingClientRect(), i = e.firstElementChild.getBoundingClientRect(); return r.left < 0 || r.right > innerWidth || i.left < r.left - 1 || i.right > r.right + 1 || t && (t.left < r.left || t.right > r.right); });
     const at = R('.bpr.at'), body = R('#bpB'); let cut = 0;
     P.pause(); P.arrive(); const o = document.createElement('canvas'); o.width = c.width; o.height = c.height; const g = o.getContext('2d', { willReadFrequently: true });
     for (let i = 0; i < 110; i++) { if (i === 70) P.unlocked(); P.step(1 / 60); if (i % 3) continue; g.clearRect(0, 0, o.width, o.height); g.drawImage(c, 0, 0); for (const q of [[0, 0, 1, o.height], [o.width - 1, 0, 1, o.height], [0, o.height - 1, o.width, 1]]) { const d = g.getImageData(...q).data; for (let k = 3; k < d.length; k += 4) if (d[k] > 20) cut++; } }
     P.resume();
-    return { pass: Math.round(1.53 * u), back: hit(gold, R('.rw-back')), cash: ['.bp-cash [data-coin]', '.bp-cash [data-bucks]'].filter(q => hit(gold, R(q))).length, cashIn: R('.bp-cash').right <= innerWidth, bar: gold.bottom < R('.bp-bar').top, out: out.length, at: at.top > body.top && at.bottom < R('.bp-buy').top, rows: ((R('#nav').top - body.top) / 83).toFixed(1), buy: R('.bp-buy').bottom <= R('#nav').top + 2, cut };
+    return { pass: Math.round(1.53 * u), back: hit(gold, R('.rw-back')), cash: ['.bp-cash [data-coin]', '.bp-cash [data-bucks]'].filter(q => hit(gold, R(q))).length, cashIn: R('.bp-cash').right <= innerWidth, bar: gold.bottom < R('.bp-bar').top, out: out.length, at: at.bottom > body.top + at.height * 0.6 && at.bottom < R('.bp-next').top, next: R('.bpr.at + .bpr').bottom <= R('.bp-next').top + 1, rows: ((R('.bp-next').top - body.top) / at.height).toFixed(1), buy: R('.bp-buy').right <= innerWidth && document.querySelector('.bp-buy b').getBoundingClientRect().right < R('.bp-buy').right - 8 && document.querySelector('.bp-x em').scrollWidth <= document.querySelector('.bp-x').clientWidth + 2, cut };
   });
-  check(`${w}x${h}: the pass is clear of the buttons and the bar, your tier in sight, nothing cut off`, !r.back && !r.cash && r.cashIn && r.bar && !r.out && r.at && r.buy && !r.cut && !errors.length, { ...r, errors });
+  check(`${w}x${h}: the pass is clear of the buttons and the bar, your tier and the next in sight, nothing cut off`, !r.back && !r.cash && r.cashIn && r.bar && !r.out && r.at && r.next && r.buy && !r.cut && !errors.length, { ...r, errors });
   if (SHOTS) { await sleep(1500); await page.screenshot({ path: path.join(SHOTS, `pass-${w}.png`) }); }
   await page.evaluate(() => { LFUI.badpass.buy(); }); await sleep(450);
   const o = await page.evaluate(() => { const R = e => e.getBoundingClientRect(), c = document.querySelector('.sh .card'), b = document.querySelector('.sh [data-v="1"]'), T = R(document.querySelector('.bp-odds')), over = [...document.querySelectorAll('.bp-odds tbody td,.bp-odds thead span')].filter(e => { const g = document.createRange(); g.selectNodeContents(e); const r = g.getBoundingClientRect(), p = R(e.closest('td,th')); return r.width > p.width + 1; }).length; return { scrolls: c.scrollHeight > c.clientHeight + 1, seen: R(b).bottom <= innerHeight && R(c).top >= 0, in: T.left >= 0 && T.right <= innerWidth, over, btn: b.scrollWidth <= b.clientWidth + 1 }; });
   check(`${w}x${h}: the odds and both buttons fit without scrolling`, !o.scrolls && o.seen && o.in && !o.over && o.btn, o);
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `buy-${w}.png`) });
+  await page.evaluate(() => document.querySelector('.sh [data-v="0"]').click()); await sleep(300); await page.evaluate(() => { LFUI.badpass.fill(); }); await sleep(400);
+  check(`${w}x${h}: so does the next tier's`, await page.evaluate(() => { const c = document.querySelector('.sh .card'), R = c.getBoundingClientRect(); return c.scrollHeight <= c.clientHeight + 1 && R.top >= 0 && R.bottom <= innerHeight && !!document.querySelector('.sh .bp-odds'); }));
   await context.close();
 }
 // ---------- 6. less motion ----------
 {
-  const { context, page, errors } = await open({ width: 390, height: 844 }, { reduce: true, xp: 100, bucks: 300 });
+  const { context, page, errors } = await open({ width: 390, height: 844 }, { reduce: true, xp: 50, bucks: 300 });
   await tap(page, '#passHand button'); await sleep(400); const a = await page.evaluate(() => LFUI.pass.state()); await sleep(300); const b = await page.evaluate(() => LFUI.pass.state());
   check('less motion: the screen is there at once, the hand in it, still', a.at === 'pass' && a.shown && !a.running && a.frames === b.frames, a);
   await tap(page, '.bpc.f[data-n="1"]'); await sleep(80); check('a claim still pays and shows the balance', await page.evaluate(() => +document.querySelector('.bp-cash [data-coin] b').textContent === LFProgress.coins() && !!LFProgress.pro.pass.got.f1) && !errors.length, errors);

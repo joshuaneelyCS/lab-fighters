@@ -1,6 +1,6 @@
 // After a ranked match: the victory / defeat scene (js/present.js, LFPresent.result) stages it: the winner's panel on top,
 // zooming in on their victory move to a freeze-frame, the loser's below acting out their defeat (a draw: both applauding).
-// Then what the match gave you counts up, one reward at a time (your rank, the credits, flying to your balance, then points on the Bad Pass),
+// Then what the match gave you counts up, one reward at a time (your rank, the credits, flying to your balance, then the same Chemical X into the Bad Pass),
 // and anything it unlocked arrives over the Done button, which goes home. Everything was already saved when the match was
 // settled; this only shows it, so a tap skips to the end with every reward shown. Also the lab promotion ("Clearance
 // granted") and the end of training.
@@ -30,9 +30,9 @@ LFUI.add('results', (() => {
   function show(rec, o = {}) {
     if (cur) close(true);
     const H = U.H, res = rec.result, win = res === 'win', loss = res === 'loss', draw = !win && !loss;
-    const d = rec.rp.delta, coins = rec.coins.earned + rec.coins.promo, unl = unlocks(rec), pp = rec.pass ? rec.pass.gained : 0, rU = pp ? 0.45 : 0;   // rU: the Bad Pass's points come in before the unlocks
+    const d = rec.rp.delta, coins = rec.coins.earned + rec.coins.promo, unl = unlocks(rec), pp = rec.pass ? rec.pass.gained : 0, rU = pp ? 0.45 : 0;   // rU: what went into the Bad Pass comes in before the unlocks
     const {mine, theirs} = players(rec, o);
-    const gain = `<span class="gain"><span class="g rp${d < 0 ? ' down' : ''}" aria-label="Rank">${U.ic('rp')}<span data-n="rp">0</span></span><span class="g co" aria-label="Credits">${U.ic('coin')}<span data-n="co">0</span></span>${pp ? `<span class="g pa" aria-label="Bad Pass points">${U.ic('pass')}<span>+${pp}</span></span>` : ''}</span>`;
+    const gain = `<span class="gain"><span class="g rp${d < 0 ? ' down' : ''}" aria-label="Rank" style="--liq:${LFLabs.of(LFProgress.pro.rp).liquid}">${U.ic('chemx')}<span data-n="rp">0</span></span><span class="g co" aria-label="Credits">${U.ic('coin')}<span data-n="co">0</span></span>${pp ? `<span class="g pa" aria-label="Into the Bad Pass">${U.ic('pass')}<span>+${pp}</span></span>` : ''}</span>`;
     const [T, B] = loss ? [theirs, mine] : win ? [mine, theirs] : [theirs, mine];   // the winner on top; a draw keeps the versus order
     T.body = body(T, T === mine ? gain : ''); B.body = body(B, B === mine ? gain : '');
     const sc = LFPresent.result({result: res, top: T, bot: B,
