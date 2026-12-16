@@ -1,7 +1,7 @@
-/* The present on Home (js/ui/gift.js, which places all of it). Above the hub, and what it does to the floor below it; it lets every
-   touch through but its own button's. */
+/* The present on Home (js/ui/gift.js, which places all of it). It stands behind the hub, so FIGHT is in front of its corner; it lets
+   every touch through but its own button's. */
 #homeGift,#homeGiftFloor{position:absolute;pointer-events:none}
-#homeGift{z-index:2}
+#homeGift{z-index:1}
 #homeGiftFloor{z-index:1;display:block;max-width:none}
 #homeGift[hidden],#homeGiftFloor[hidden]{display:none}
 #homeGift img{position:absolute;inset:0;width:100%;height:100%;display:block;max-width:none}

@@ -46,10 +46,10 @@ for (const size of [[320, 568], [375, 667], [360, 780], [390, 844], [402, 874], 
     const R = q => document.querySelector(q).getBoundingClientRect(), b = R('#homeGift button'), n = R('.hg-n');
     const over = q => { const e = document.querySelector(q); if (!e || e.hidden) return 0; const a = e.getBoundingClientRect(), x = Math.min(a.right, b.right) - Math.max(a.left, b.left), y = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top); return x > 0 && y > 0 ? Math.round(x * y) : 0; };
     const f = R('.hbattle'), at = (x, y) => { const e = document.elementFromPoint(x, y); return !!e && !!e.closest('#homeGift'); };
-    return { w: b.width, h: b.height, right: innerWidth - b.right, low: b.bottom / innerHeight, side: b.left + b.width / 2 > innerWidth / 2 + 60, fight: over('.hbattle') / (f.width * f.height), over: ['#stArm', '#nav', '#botTap', '.la-tap', '.la-plane'].map(q => [q, over(q)]).filter(a => a[1]), mid: at(b.left + b.width / 2, b.top + b.height / 2), badge: n.width > 20 && n.bottom < f.top + 2 };
+    return { w: b.width, h: b.height, right: innerWidth - b.right, low: b.bottom / innerHeight, side: b.left + b.width / 2 > innerWidth / 2 + 60, fight: over('.hbattle') / (f.width * f.height), over: ['#stArm', '#nav', '#botTap', '.la-tap', '.la-plane'].map(q => [q, over(q)]).filter(a => a[1]), mid: at(b.left + b.width / 2, b.top + b.height / 2), behind: !over('.hbattle') || !!document.elementFromPoint((f.right + b.left) / 2, (f.top + b.bottom) / 2)?.closest('.hbattle'), badge: n.width > 20 && n.bottom < f.top + 2 };
   });
   check(`${size.join('x')}: at the bottom right, on the screen, big enough to tap`, r.w >= 70 && r.h >= 70 && r.right >= 4 && r.low > 0.6 && r.side && r.mid && r.badge, r);
-  check('...over no other button (only FIGHT\'s very corner)', !r.over.length && r.fight < 0.03, { over: r.over, fight: +r.fight.toFixed(3) });
+  check('...over no other button, and FIGHT is in front of its corner', !r.over.length && r.fight < 0.03 && r.behind, { over: r.over, fight: +r.fight.toFixed(3) });
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `gift-${size[0]}.png`) });
   if (errors.length) check('no errors', false, errors.slice(0, 2));
   await context.close();

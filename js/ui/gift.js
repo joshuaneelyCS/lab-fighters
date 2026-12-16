@@ -90,8 +90,8 @@ LFUI.add('gift', (() => {
   function init() {
     const pg = U.$('pgHome'); if (!pg) return;
     el = U.el(`<div id="homeGift" hidden><div class="hg-body"><img data-src="media/gift/present.webp?v=1" alt="" aria-hidden="true"><b class="hg-n" aria-hidden="true" hidden></b></div><button type="button" aria-label="Rewards"></button></div>`);
-    floor = U.el('<img id="homeGiftFloor" data-src="media/gift/floor.webp?v=1" alt="" aria-hidden="true" hidden>');          // (under the hub: its reflection falls on the floor, not on FIGHT)
-    pg.insertBefore(floor, U.$('botTap')); pg.appendChild(el); body = el.querySelector('.hg-body'); btn = el.querySelector('button'); num = el.querySelector('.hg-n');
+    floor = U.el('<img id="homeGiftFloor" data-src="media/gift/floor.webp?v=1" alt="" aria-hidden="true" hidden>');          // (both lie under the hub: FIGHT is in front of it)
+    pg.insertBefore(floor, U.$('botTap')); pg.insertBefore(el, U.$('hub')); body = el.querySelector('.hg-body'); btn = el.querySelector('button'); num = el.querySelector('.hg-n');
     btn.addEventListener('click', open); count(waiting);
     new ResizeObserver(() => requestAnimationFrame(() => { if (here) place(); })).observe(pg);      // (after FIGHT has found its own place)
     const eyes = new MutationObserver(sync);
