@@ -51,7 +51,7 @@ async function phone(o = {}) {
   }
   await context.addInitScript(([u, save]) => { if (localStorage.getItem('lf.online.url') == null) { localStorage.setItem('lf.online.url', u); if (save) localStorage.setItem('labfighters', save); } }, [o.url || WS, o.save || null]);
   const page = await context.newPage();
-  page.on('pageerror', e => errors.push(e.message));
+  page.on('pageerror', e => errors.push((e.stack || e.message).slice(0, 400)));
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_|WebSocket|status of/.test(m.text())) errors.push(m.text()); });
   const P = { page, context, app: o.app };
   await page.goto(URL_); await up(P);
@@ -63,7 +63,7 @@ async function trained(P, name) {     // past training, with a name
   await P.page.click('#tdone [data-act="go"]'); await P.page.waitForFunction(() => !document.querySelector('.ov,.sh') && LF.scr === 'home');
 }
 const info = P => P.page.evaluate(() => LFAccount.info);
-const saved = (P, ms = 15000) => P.page.waitForFunction(() => LFAccount.info.state === 'saved' && (LFAccount.blank || LFAccount.print(LFAccount.pack()) === JSON.parse(localStorage.getItem('lf.account')).print), null, { timeout: ms }).then(() => true, () => false);
+const saved = (P, ms = 15000) => P.page.waitForFunction(() => window.LF && LF.prog && window.LFAccount && LFAccount.info.state === 'saved' && (LFAccount.blank || LFAccount.print(LFAccount.pack()) === JSON.parse(localStorage.getItem('lf.account')).print), null, { timeout: ms }).then(() => true, () => false);
 const push = async P => { await P.page.evaluate(() => LFAccount.sync({ look: true })); return saved(P); };
 const key = P => P.page.evaluate(() => JSON.parse(localStorage.getItem('lf.account') || '{}').key || null);
 const game = P => P.page.evaluate(() => ({ name: LF.prog.HOST.name, coins: LFProgress.pro.coins, bucks: LFProgress.pro.bucks, rp: LFProgress.pro.rp, xp: LFProgress.pro.xp, cases: LFProgress.pro.cases.length, mats: JSON.stringify(LF.prog.HOST.ob.mats), home: localStorage.getItem('lf.arena.home'), cid: LFOnline.id, friends: LFFriends.codes().join(), trained: LFProgress.tutorialDone() }));
@@ -167,13 +167,13 @@ try {
   check('the app keeps the key in the Keychain', !!chain.key && chain.key === await key(I));
   const gi = await game(I); await I.context.close();
   const I2 = await phone({ app: { chain } });
-  check('deleted and installed again: the game is back, with nothing asked', await I2.page.waitForFunction(() => LF.prog.HOST.name === 'Iris' && LF.scr === 'home', null, { timeout: 15000 }).then(() => true, () => false) && JSON.stringify(await game(I2)) === JSON.stringify(gi), [gi, await game(I2)]);
+  check('deleted and installed again: the game is back, with nothing asked', await I2.page.waitForFunction(() => window.LF && LF.prog && LF.prog.HOST.name === 'Iris' && LF.scr === 'home', null, { timeout: 15000 }).then(() => true, () => false) && JSON.stringify(await game(I2)) === JSON.stringify(gi), [gi, await game(I2)]);
 
   // ---- 9. Sign in with Apple ----
   I2.app = { chain };
   await saved(I2); await open(I2); await shot(I2, 'apple'); await I2.page.click('.ac-apple'); await I2.page.waitForTimeout(500);
   check('thought better of it: nothing happens', !(await info(I2)).apple && !!await I2.page.$('.ac-apple')); await I2.page.click('.sh .x'); await I2.context.close();
-  const I3 = await phone({ app: { chain, apple: me } }); await I3.page.waitForFunction(() => LF.prog.HOST.name === 'Iris', null, { timeout: 15000 }); await saved(I3);
+  const I3 = await phone({ app: { chain, apple: me } }); await I3.page.waitForFunction(() => window.LF && LF.prog && LF.prog.HOST.name === 'Iris', null, { timeout: 15000 }); await saved(I3);
   await open(I3); await I3.page.click('.ac-apple'); check('signed in with Apple', await I3.page.waitForFunction(() => LFAccount.info.apple, null, { timeout: 8000 }).then(() => true, () => false));
   const N = await phone({ app: { chain: {}, apple: me } });
   await N.page.waitForFunction(() => !document.getElementById('acIn').hidden); await N.page.click('#acIn'); await shot(N, 'apple-new');
