@@ -116,6 +116,7 @@ try {
   A.me([D.code], true);
   ok((await B.wait('unasked')).from === A.code, 'starting a battle takes the challenge back');
   A.me([D.code], false);
+  await B.soc(m => m.near.some(c => c.code === A.code && !c.busy));   // (the two phones' messages can cross: once the lobby knows she's free)
   B.send({t: 'ask', to: A.code}); await A.wait('asked');
   A.send({t: 'find', prof: {name: 'Alice'}}); await A.wait('queued');
   const nb = await B.wait('reply'); ok(nb.from === A.code && nb.yes === false, 'a ranked search turns down challenges waiting for you');
