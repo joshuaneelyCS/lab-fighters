@@ -174,6 +174,25 @@ try {
   check('results: the winner (you) in your colour on top, their Toxic below', rR.red > rW.red + 0.04 && rW.green > 0.01 && rR.green > 0.01, {white: rW, red: rR});
   check('results: reaching Lab 2 says Toxic is yours', rR.unl.some(t => /New colour: Toxic/.test(t)), rR.unl);
 
+  // ---------- a coloured light on it: the suit keeps its own colour (the winner's gold once turned a black suit gold, the Eureka film's green turned it green) ----------
+  // (the lights as the screens have them: gold on the results, green from behind in Eureka's eruption, pink in The Punk)
+  const lit = await page.evaluate(async () => {
+    const A = LFAvatar, cv = document.createElement('canvas'); cv.style.cssText = 'position:fixed;left:0;top:0;width:200px;height:300px;z-index:-1'; document.body.appendChild(cv);
+    const st = A.stage(cv), out = {}; await st.ready; st.size();
+    const c2 = document.createElement('canvas'); c2.width = cv.width; c2.height = cv.height; const x = c2.getContext('2d', {willReadFrequently: true});
+    for (const skin of ['black', 'classic', 'blue']) for (const [name, key, rim, keyDir] of [['none'], ['gold', [1, 0.78, 0.34], [1, 0.55, 0.2]], ['green', [0.5, 1.5, 0.3], [0.6, 1.6, 0.35], [0, 0.55, -0.83]], ['pink', [0.7, 0.2, 0.6], [1.4, 0.25, 1.1]]]) {
+      st.draw({views: [{cam: A.orbit([0, 2, 24], 60, -0.28, 0.13, 28), figs: [{pose: A.pose('flex', 1.2), suit: A.suit(skin), key, rim, keyDir}]}]});
+      x.clearRect(0, 0, c2.width, c2.height); x.drawImage(cv, 0, 0);
+      const d = x.getImageData(0, 0, c2.width, c2.height).data, ch = [[], [], []];
+      for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 250) for (let k = 0; k < 3; k++) ch[k].push(d[i + k]);
+      out[skin + '-' + name] = ch.map(v => v.sort((p, q) => p - q)[v.length >> 1]);   // (the middle one: the thin line of light round its edge is meant to be there)
+    }
+    st.destroy(); cv.remove(); return out;
+  });
+  const far = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+  check('a black suit stays black in a gold light, a green one and a pink one', lit['black-none'][0] > 0 && ['gold', 'green', 'pink'].every(k => far(lit['black-' + k], lit['black-none']) < 35), lit);
+  check('a blue suit stays blue in a gold light; a white one still takes its gold', lit['blue-gold'][2] > lit['blue-gold'][0] * 1.5 && lit['classic-gold'][0] - lit['classic-gold'][2] > lit['classic-none'][0] - lit['classic-none'][2] + 8, lit);
+
   // ---------- online: your colour goes with your profile ----------
   const on = await page.evaluate(() => LFOnline.profileOf({rp: 0}).skin);
   check('your colour goes online with your profile', on === 'red', on);
