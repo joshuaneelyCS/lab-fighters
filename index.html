@@ -720,7 +720,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/look.css?v=2">
 <link rel="stylesheet" href="css/avatar.css?v=6">
 <link rel="stylesheet" href="css/aux.css?v=2">
-<link rel="stylesheet" href="css/launch.css?v=6">
+<link rel="stylesheet" href="css/launch.css?v=7">
 <link rel="stylesheet" href="css/station.css?v=3">
 <link rel="stylesheet" href="css/pass.css?v=2">
 <link rel="stylesheet" href="css/badpass.css?v=3">
@@ -1503,7 +1503,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=15"></script>
+<script src="js/config.js?v=16"></script>
 <script src="js/spray.js?v=3"></script>
 <script src="js/core/labs.js?v=1"></script>
 <script src="js/core/level.js?v=2"></script>
@@ -1518,7 +1518,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/core/botskill.js?v=2"></script>
 <script src="js/core/matchmaking.js?v=3"></script>
 <script src="js/core/store.js?v=1"></script>
-<script src="js/net/online.js?v=3"></script>
+<script src="js/net/online.js?v=4"></script>
 <script src="js/core/friends.js?v=1"></script>
 <script src="js/plays.js?v=4"></script>
 <script src="js/core/ranked.js?v=6"></script>
@@ -1546,7 +1546,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/ui/gift.js?v=3"></script>
 <script src="js/ui/tube.js?v=3"></script>
 <script src="js/ui/launch.js?v=4"></script>
-<script src="js/ui/match.js?v=7"></script>
+<script src="js/ui/match.js?v=8"></script>
 <script src="js/ui/results.js?v=11"></script>
 <script src="js/ui/road.js?v=3"></script>
 <script src="js/ui/daily.js?v=1"></script>
@@ -1762,7 +1762,7 @@ function loadOb(o) {             // only known steps and sane counts, so a damag
 }
 // a live duel: the host's phone runs the game; the guest's phone sends what it draws and shows what the host sends back
 const net = {state: 'none', mode: null, room: null, user: null, up: false, me: null, others: [], names: {}, role: null, vs: null, foe: 'Lab Bot', asked: null, askN: 0, no: null, declined: {}, note: '',
-  r: 0, ack: 0, cseq: 0, out: [], evs: [], eseq: 0, seen: 0, foeInk: [], again: -1, since: 0, lastHost: 0, lastSend: 0, goneAt: 0, score: {w: 0, l: 0}, dirty: false, sure: 0, inv: null, arOut: null, arIn: null};
+  r: 0, ack: 0, cseq: 0, out: [], evs: [], eseq: 0, seen: 0, foeInk: [], again: -1, since: 0, lastHost: 0, lastSend: 0, goneAt: 0, score: {w: 0, l: 0}, dirty: false, sure: 0, inv: null, arOut: null, arIn: null, home: true};   // home: this duel is in your arena (and they're on Aux); away, it's in theirs (and you are)
 try {
   const s = LFSave.load();          // the whole save document: the game's parts below, the progression record kept by LFSave
   if (s.rec && typeof s.rec === 'object') rec = {w: cnt(s.rec.w), l: cnt(s.rec.l)};
@@ -4817,22 +4817,29 @@ const arr = v => Array.isArray(v) ? v : [];
 const mapY = (y, Hs, Hr) => Hr / 2 - (y - Hs / 2) * (Hr / 2 - C.base) / (Hs / 2 - C.base);   // the other phone's half, flipped onto yours
 const lfOf = p => { const o = p && p.presence && p.presence.lf; return o && typeof o === 'object' && o.v === 1 ? o : null; };
 function pres(patch) { try { if (net.room) net.room.presence(patch).catch(() => {}); } catch (err) {} }
-function lobbyPres() { pres({lf: {v: 1, st: net.role ? 'duel' : 'bot', ask: net.role ? net.vs : net.asked, n: net.askN, vs: net.vs, again: net.again, no: net.no, name: net.mode === 'link' ? myName : null, ar: net.arIn}}); }
-// Home and away: a duel is fought in the host's home arena, on both phones (js/arena-kit.js, "home and away"). The host puts it in
-// its presence ('ar': {k, c}, LFArenaKit.wire: a few hundred characters) while a round gets ready and the guest doesn't have it
-// yet; the guest builds it for the duel and says so with its key (lf.ar), and the host takes it out again. It is only how the
-// room looks: the duel itself ('g') is the same in every arena. A host who hasn't made a lab their own (LFArenaKit.chosen) sends none: the club.
-function arWire() {                // host: your home arena as it goes to the guest (null: you haven't made one)
+function lobbyPres() { pres({lf: {v: 1, st: net.role ? 'duel' : 'bot', ask: net.role ? net.vs : net.asked, n: net.askN, vs: net.vs, again: net.again, no: net.no, name: net.mode === 'link' ? myName : null, ar: net.arIn, rk: LFSave.pro ? LFProgress.pro.rp : 0, lv: myLevel()}}); }
+// Home and away: a battle against someone else is fought in the arena of whoever has the higher Rank, and the other one is on Aux
+// (their song plays: auxNew). Rank level, the higher level; that level too, the host. Both phones work it out from the two ranks
+// in their presence (lf.rk, lf.lv), so they agree whichever of them hosts; with an older phone that says no rank it's the host's,
+// as that phone has it. Whoever is at home puts their arena in their presence ('ar': {k, c}, LFArenaKit.wire: a few hundred characters)
+// while a round gets ready and the other phone doesn't have it yet; that one builds it for the duel and says so with its key (lf.ar),
+// and it's taken out again. It is only how the room looks: the duel itself ('g') is the same in every arena. Someone who hasn't
+// made a lab their own (LFArenaKit.chosen) sends none: the club. A ranked match against a bot goes by the same rule (RK.home).
+function atHome(me, foe, host) {   // me, foe: each phone's lf
+  if (!foe || typeof foe.rk !== 'number' || !me || typeof me.rk !== 'number') return host;
+  return me.rk !== foe.rk ? me.rk > foe.rk : num(me.lv) !== num(foe.lv) ? num(me.lv) > num(foe.lv) : host;
+}
+function arWire() {                // at home: your arena as it goes to the other phone (null: you haven't made one)
   if (!MOD.want || !LFArenaKit.chosen()) return null;
   const c = LFArenaKit.wire(MOD.at === 'home' && MOD.cfg ? MOD.cfg : LFArenaKit.home());
   return c && {k: LFArenaKit.wireKey(c), c, on: false};
 }
-function arTick(l) {               // host: your arena in your presence while the guest still needs it
+function arTick(l) {               // at home: your arena in your presence while the other phone still needs it
   const o = net.arOut; if (!o) return;
   const want = G.phase === 'wait' && !(l && l.ar === o.k);
   if (want !== o.on) { o.on = want; pres({ar: want ? {k: o.k, c: o.c} : null}); }
 }
-function arTake(foe) {             // guest: the host's arena, when it comes: built for this duel (your own comes back after it)
+function arTake(foe) {             // away: their arena, when it comes: built for this duel (your own comes back after it)
   const a = foe && foe.presence.ar;
   if (!a || typeof a !== 'object' || typeof a.k !== 'string' || !/^[a-z0-9]{1,16}$/.test(a.k) || a.k === net.arIn) return;
   if (!a.c || typeof a.c !== 'object' || Array.isArray(a.c) || JSON.stringify(a.c).length > 4000) return;
@@ -5285,7 +5292,7 @@ const banner0 = $('banner').innerHTML;
 function duelBanner(on) {
   const b = $('banner');
   if (!on) { b.innerHTML = banner0; return; }
-  b.querySelector('small').textContent = net.mode === 'online' ? 'Ranked · online' : 'Live duel'; b.querySelector('strong').textContent = 'You vs ' + net.foe; b.querySelector('em').textContent = 'Get ready…';
+  b.querySelector('small').textContent = net.mode === 'online' ? 'Ranked · online' : 'Live duel'; b.querySelector('strong').textContent = 'You vs ' + net.foe; b.querySelector('em').textContent = net.role ? (net.home ? 'Your arena' : net.foe + '’s arena') : 'Get ready…';
 }
 function duelBtn() {
   const b = $('duel'), sure = net.role && performance.now() - net.sure < 3000;
@@ -5298,19 +5305,21 @@ function startDuel(p) {
   const now = performance.now();
   Object.assign(net, {role: net.me < p.peer ? 'host' : 'guest', vs: p.peer, asked: null, no: null, r: 1, foeLv: null, foeHp: 0, foeAu: null, ack: 0, cseq: 0, out: [], evs: [], eseq: 0, seen: 0, foeInk: [],
     again: -1, since: now, lastHost: now, lastSend: 0, goneAt: 0, score: {w: 0, l: 0}, dirty: true, sure: 0, arIn: null});
-  net.arOut = net.role === 'host' ? arWire() : null;
+  const mine = net.room.peers().find(q => q.sameTab);
+  net.home = atHome(lfOf(mine), lfOf(p), net.role === 'host');   // whose arena it is in, and so who is on Aux
+  net.arOut = net.home ? arWire() : null;
   T.mode = null; T.endAct = null; coach(null); $('app').classList.remove('tut'); SB = null; $('app').classList.remove('sb'); showScr('arena');
   setFoe(nameOf(p));
   $('lobby').hidden = true; $('invite').hidden = true; $('link').hidden = true;
   lobbyPres(); duelBtn();
   if (net.role === 'host') startRound(1); else { reset(); G.phase = 'wait'; duelBanner(true); }
-  arTick(lfOf(p));
+  if (net.home) arTick(lfOf(p)); else arTake(p);
 }
 function startRound(r) { net.r = r; net.evs = []; net.again = -1; reset(); G.phase = 'wait'; G.wait = 2.4; duelBanner(true); lobbyPres(); }
 function endDuel(msg) {
   if (!net.role) { if (net.mode === 'friend') return friendEnd(msg); return onlineDrop(); }   // (a friendly duel that never started)
   if (net.mode === 'online' && RK && RK.opp.live && G.phase !== 'over') return onlineSettle(msg === 'You left the duel' ? 'loss' : 'draw', msg);   // a ranked match cut short
-  Object.assign(net, {role: null, vs: null, asked: null, again: -1, foeInk: [], out: [], goneAt: 0, sure: 0, foeLv: null, foeHp: 0, foeAu: null, arOut: null, arIn: null});
+  Object.assign(net, {role: null, vs: null, asked: null, again: -1, foeInk: [], out: [], goneAt: 0, sure: 0, foeLv: null, foeHp: 0, foeAu: null, arOut: null, arIn: null, home: true});
   pres({g: null, ar: null}); lobbyPres();
   setFoe(null); duelBanner(false); duelBtn();
   reset();
@@ -5341,7 +5350,7 @@ function onRoom() {               // someone arrived, left or changed their pres
     else {
       net.goneAt = 0;
       if (l.ask !== net.me && l.vs !== net.me && now - net.since > 4000) return endDuel(net.foe + ' left the duel');
-      if (net.role === 'host') arTick(l); else arTake(foe);
+      if (net.home) arTick(l); else arTake(foe);
       const g = foe.presence.g;
       if (g && typeof g === 'object' && g.vs === net.me) (net.role === 'host' ? hostIn : guestIn)(g);
       if (net.role === 'host' && G.phase === 'over' && net.again === net.r && l.again === net.r) startRound(net.r + 1);
@@ -5712,14 +5721,15 @@ function audioRebuild() {          // a fresh AudioContext in place of a stuck o
   unlockAudio();                   // in the app it plays at once; in a browser, from the next tap
 }
 // ---------- the match music: whoever is on Aux, and the DJ who plays it ----------
-// In every match one of the two players is picked at random to be "on Aux" (G.aux: who, and one of their records, LFProgress.songs();
-// a bot's are everyone's records). A banner says so as the match starts, and the DJ up past the far wall plays that song through
+// In every match one of the two players is "on Aux" (G.aux: who, and one of their records, LFProgress.songs(); a bot's are everyone's
+// records). Against someone else it is whoever is away: the higher Rank has the arena, the other one the music (atHome). In practice
+// it's picked at random. A banner says so as the match starts, and the DJ up past the far wall plays that song through
 // the match (dj3d). Its file (js/songs/<id>.js) loads in the background when it's wanted, and only the song being played is kept
 // decoded. It is timed so its drop lands just as the striped wall drops ("Go!"); a match that outlasts it crossfades, over a beat,
 // from the end of its loop back into it (LF_SONGS[id].loop: two bars at the same place in their phrase, so the swap isn't heard). A
 // board without the wall (the lessons) is yours, from the top, with no banner. Quiet under the sound effects, as the
 // menu music is; off with the sound; it fades out when you leave the arena or put the app away, and coming back it picks up where
-// the match is (by the wall's drop on the match's own clock). In a duel the host picks and tells the other phone (its 'au': [1 when
+// the match is (by the wall's drop on the match's own clock). In a duel the host tells the other phone (its 'au': [1 when
 // the host is on Aux, the song]); the guest tells the host which of its records it would play (its own 'au').
 const AUX = {vol: 0.34, fadeIn: 0.3, fadeOut: 1.1, xf: 1, bufs: {}, env: {}, ask: {}, loading: null, bad: {}, bus: null, srcs: [], timer: 0, g: null, id: null, pass: null, next: null, shown: null, ban: 0, sb: false, at: 0};
 // The Sandbox has music of its own, the owner's "Lab Game Loop" (js/songs/lab-loop.js, its bass taken down: tools/song_embed.py --af).
@@ -5743,8 +5753,8 @@ function auxNew() {               // a new board: who's on Aux, and what they pl
   G.myAu = myPick();
   if (SB) { G.aux = {who: 'p', id: SBMUS.id, match: false, sb: true}; return; }   // the Sandbox's own music
   SBMUS.pos = 0;                   // (another board: the next Sandbox is a fresh one, its music from the top)
-  if (net.role === 'guest') { G.aux = G.myAu ? {who: 'p', id: G.myAu, match: false, guess: true} : null; return; }
-  const who = match && Math.random() < 0.5 ? 'b' : 'p';
+  if (net.role === 'guest') { G.aux = G.myAu && !net.home ? {who: 'p', id: G.myAu, match: false, guess: true} : null; return; }
+  const who = !match ? 'p' : net.role ? (net.home ? 'b' : 'p') : RK ? (RK.home ? 'b' : 'p') : Math.random() < 0.5 ? 'b' : 'p';
   G.aux = {who, id: who === 'p' ? G.myAu : net.role && songCfg(net.foeAu) ? net.foeAu : pickOf(everyones()), match};
   if (!G.aux.id) G.aux = null;
 }
@@ -7847,10 +7857,10 @@ for (const R of Object.values(ROOMS)) {
 }
 const CLUBFAR = [-94, 74];        // what the camera keeps in view past the far end in the club, just under its top row: the DJ's head, on the stage
 const roomFar = () => ARENA === ROOMS.club && !PT.on ? CLUBFAR : LFChamber.FAR;
-const roomWant = () => net.role ? (duelHere() ? ROOMS.lab : ROOMS.club)   // a duel: the host's arena (built here), else the club
-  : RK || net.mode === 'online' ? ROOMS.club : ROOMS.lab;   // against someone else: the club
+const roomWant = () => net.role ? (duelHere() ? ROOMS.lab : ROOMS.club)   // a duel: the arena of whoever is at home (built here), else the club
+  : RK || net.mode === 'online' ? (RK && RK.home && homeHere() ? ROOMS.lab : ROOMS.club) : ROOMS.lab;   // against a ranked bot: yours if you outrank it, else the club
 function roomTick() {              // each frame: into the room the board belongs in (a finished board stays where it was, under its results)
-  if (MOD.away && (net.role === 'host' || (net.role === 'guest' ? net.arIn && net.arIn !== MOD.away.k : !(G && G.phase === 'over')))) { MOD.away = null; modStart(); }   // a duel in someone else's arena is over: back to your own
+  if (MOD.away && (net.role ? net.home || net.arIn && net.arIn !== MOD.away.k : !(G && G.phase === 'over'))) { MOD.away = null; modStart(); }   // a duel in someone else's arena is over: back to your own
   const R = roomWant();
   if (R === ARENA || (G && G.phase === 'over')) return;
   ARENA = R; modShow(); arenaLight(); chamberKey = '';
@@ -8050,11 +8060,11 @@ const A3 = {want: false, on: false, cv: null, fl: null, err: null, lit: null};  
 // banners each picked from the kit (My Lab and the arena editor, arena-editor/, make them). On for everyone; the painted rooms show
 // until it is built and if it can't be (DEV → Arena, or ?arena=painted, turns it off). It changes only how the room looks: the board,
 // the camera and everything the game does are the same. It stands in for the lab (practice, the Sandbox, training) and, in a
-// live duel, for the club: a duel is fought in the host's home arena, on both phones ("home and away", below); a host without
-// one of their own duels in the club, which is still the painted picture, as is every ranked match against a bot.
+// battle against someone else, for the club: it is fought in the higher Rank's home arena, on both phones ("home and away", below); one without
+// one of their own has the club, which is still the painted picture.
 // The playfield's floor is drawn once by the 3D arena into a picture (LFArenaKit's floor material, markings and decals, lit by
 // the arena's light) and laid under the models in 2D like the painted floor was; the rest of the room stands in the 3D scene.
-const MOD = {want: LFArenaKit.enabled(), built: false, cfg: null, spec: null, err: null, floor: null, floorKey: '', busy: null, again: false, at: null, away: null, hold: false};   // at: 'home' | 'away' (what is built); away: {k, cfg}, the host's arena while you're its guest
+const MOD = {want: LFArenaKit.enabled(), built: false, cfg: null, spec: null, err: null, floor: null, floorKey: '', busy: null, again: false, at: null, away: null, hold: false};   // at: 'home' | 'away' (what is built); away: {k, cfg}, their arena while you're in it
 const loadJs = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = true; s.onload = ok; s.onerror = () => no(new Error('could not load ' + src)); document.head.appendChild(s); });
 const modOn = () => MOD.built && ar3() && !!window.LFArena3D && LFArena3D.room.on;   // the board is in the modular arena now
 function modShow() {               // the built room shown in the lab, put away anywhere else (its light with it)
@@ -8064,8 +8074,9 @@ function modShow() {               // the built room shown in the lab, put away 
 }
 const modCfg = () => MOD.away ? LFArenaKit.forMatch({role: 'guest', theirs: MOD.away.cfg}) : MOD.want ? LFArenaKit.home() : null;   // the arena this phone should be in now
 const modHere = () => MOD.built && ar3() && !!window.LFArena3D && !!LFArena3D.room;
-const duelHere = () => modHere() && (net.role === 'guest' ? MOD.at === 'away' && !!MOD.away && MOD.away.k === net.arIn : MOD.want && LFArenaKit.chosen() && MOD.at === 'home');   // this duel's arena (the host's) is built here
-function modStart() {              // into the arena this phone should be in now (your home arena, or the host's while you're its guest; none: painted)
+const homeHere = () => modHere() && MOD.want && LFArenaKit.chosen() && MOD.at === 'home';   // the lab you made your own is built here
+const duelHere = () => net.home ? homeHere() : modHere() && MOD.at === 'away' && !!MOD.away && MOD.away.k === net.arIn;   // this duel's arena (yours at home, else theirs) is built here
+function modStart() {              // into the arena this phone should be in now (your home arena, or theirs while you're away in it; none: painted)
   MOD.again = true;                // (asked again while one is building: that one first, then this)
   if (MOD.busy) return MOD.busy;
   if (MOD.hold) return Promise.resolve(MOD);   // (the Customize Lab screen has the room: built again as it closes)
@@ -9495,13 +9506,14 @@ function later(sec, fn) { T.after = {t: T.clock + sec, fn}; }
 let RK = null, PR = null, holdSim = false;   // the ranked match being played {id, opp}; practice's bot skill; the game held while a dialog asks
 function startRanked(opp) {         // the versus screen is done: into the arena against this opponent (the match starts now)
   arenaMode(null);
-  const id = LFProgress.startMatch(opp);
-  RK = {id, opp};
+  const id = LFProgress.startMatch(opp), me = LFProgress.pro.rp;
+  RK = {id, opp, home: me !== opp.rp ? me > opp.rp : myLevel() >= (opp.level || 1)};   // home: the arena is yours if you outrank them, and the Aux theirs; if not, the other way round (atHome: a live duel works it out with the other phone)
   $('foeTag').textContent = opp.live ? 'LIVE' : 'AI';
   if (opp.live) return startOnline(opp);
   G.bot.deck = Object.assign({crawler: false, hand: false, ball: false, laser: false, mirror: false, bear: false, battery: false}, opp.deck);
   G.b.lv = Object.assign({}, G.b.lv, opp.levels); G.bot.sk = opp.skill;
   G.b.max = G.b.hp = foeHp();   // its level's health
+  auxNew();                        // (and who's on Aux, now that it's known who this is)
   G.bot.next = Math.max(G.bot.next, 1.2 + opp.skill.gap0 * 0.4);
   foeName(opp.name); $('foeTag').hidden = false; $('foeRp').hidden = false; $('foeRp').textContent = 'Rank ' + opp.rp;
   hud(); slotUI(true);

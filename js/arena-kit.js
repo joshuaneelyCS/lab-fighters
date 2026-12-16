@@ -23,7 +23,7 @@
 //   LFArenaKit.occludes(box, opts)       whether a box in the room hides any of the playfield from the battle camera
 //   LFArenaKit.home() / setHome(cfg)     the player's own arena; library(), save(cfg), remove(id): the editor's saved arenas
 //   LFArenaKit.forMatch({...})           which arena a battle is fought in: the host's
-//   LFArenaKit.wire(cfg) / wireKey(w)    the host's arena as it travels to the guest's phone (short), and a key for it
+//   LFArenaKit.wire(cfg) / wireKey(w)    a home arena as it travels to the other phone (short), and a key for it
 //   LFArenaKit.addFloors(list)           the painted floors (js/arena-floors.js): each one picture of the whole playfield
 //   LFArenaKit.layoutFit(H)              which part of such a picture a board H long shows
 (function () {
@@ -585,9 +585,9 @@
   const setQuality = q => write(KEYS.quality, QUALITY[q] ? q : null);
 
   // ---------------------------------------------------------------- home and away
-  // Each player has a home arena; a battle is fought in its host's. The arena is cosmetic and travels beside the battle, never in
-  // it: the board, its rules and what the duel sends are the same in every arena. role: 'host' | 'guest' | null (no one else,
-  // a bot or practice: your own arena); mine: your home arena; theirs: the host's, as they sent it (checked again here, since it
+  // Each player has a home arena; a battle is fought in the higher Rank's (index.html, atHome). The arena is cosmetic and travels beside
+  // the battle, never in it: the board, its rules and what the duel sends are the same in every arena. role: 'guest' (away, in
+  // theirs) | 'host' | null (your own arena); mine: your home arena; theirs: the other player's, as they sent it (checked again here, since it
   // came from another phone: anything wrong in it, or that this copy of the game doesn't have, is left out; nothing usable at
   // all, and it's the classic lab).
   function forMatch(o = {}) {

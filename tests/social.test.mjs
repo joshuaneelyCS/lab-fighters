@@ -104,6 +104,7 @@ try {
   await shot(A, 's02-quick-duel');
 
   // ---- 3. Alice challenges Bob; Bob accepts: a friendly live duel ----
+  await B.page.evaluate(() => { LFProgress.pro.rp = 180; });   // (he outranks her)
   await tap(A, '#socS .soc-near [data-ask]');
   await B.page.waitForSelector('#askIn:not([hidden])', { timeout: 4000 });
   check('Bob gets Alice\'s challenge as a banner', /Alice/.test(await B.page.evaluate(() => document.querySelector('#askIn .who').textContent)));
@@ -119,6 +120,8 @@ try {
   await B.page.waitForFunction(() => LF.G.phase === 'play', null, { timeout: 8000 });
   await B.page.evaluate(() => LF.cast('p', 'wall', 195, 600));
   await A.page.waitForFunction(n => LF.G.b.walls.length > n, walls, { timeout: 4000 }).then(() => check('Bob\'s wall reaches Alice\'s board', true), () => check('Bob\'s wall reaches Alice\'s board', false));
+  const hm = P => P.page.evaluate(() => ({ home: LF.net.home, aux: LF.G.aux && LF.G.aux.who, id: LF.G.aux && LF.G.aux.id })), [ma, mb] = [await hm(A), await hm(B)];
+  check('Bob outranks her: it is in his arena though she hosts, and she is on Aux', !ma.home && mb.home && ma.aux === 'p' && mb.aux === 'b' && ma.id === mb.id, [ma, mb]);
   await shot(A, 's04-duel');
   const rp0 = await A.page.evaluate(() => [LFProgress.pro.rp, LFProgress.pro.stats.matches]);
   await A.page.evaluate(() => LF.prog.hurt('b', 999));

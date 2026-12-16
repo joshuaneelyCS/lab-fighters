@@ -276,11 +276,11 @@ Anything that would get in the way of the game is refused: a prop on the playfie
 }
 ```
 
-**Online (home and away):** in a live duel both players see the **host's** home arena.
-- The config travels beside the battle, never in it: the host sends it once, while the first round gets ready.
+**Online (home and away):** in a battle against someone else both players see the home arena of whoever has the **higher Rank** (the other one is on Aux).
+- The config travels beside the battle, never in it: the player at home sends it once, while the first round gets ready.
 - It is sent short (`LFArenaKit.wire`): only what differs from its theme, at most 2,800 characters. An arena bigger than that loses its last decals first, then banners, then props.
-- The guest checks it again on arrival. Anything wrong in it, or any asset the guest's copy of the game doesn't have, is left out.
-- A host who hasn't saved a lab of their own duels in the painted club. The guest's own home arena is never changed.
+- The other phone checks it again on arrival. Anything wrong in it, or any asset its copy of the game doesn't have, is left out.
+- A higher Rank who hasn't saved a lab of their own has the painted club. The visitor's own home arena is never changed.
 
 ## 14. Importing
 
