@@ -80,7 +80,7 @@ The lab is a room built in 3D from parts, for everyone. The painted lab shows on
   - The rules and the catalogue are in `js/arena-kit.js`. Every config is checked there before it is built: nothing on the playfield, nothing tall behind your end, nothing hiding the board, lighting kept bright enough.
   - `tools/arena3d/room.mjs` builds the room into the battle's 3D scene (`tools/arena3d/arena3d.mjs`, built into `js/arena3d.js` by `node tools/arena3d/build.mjs`).
   - The playfield's floor is drawn once into the floor's picture, so nothing is uploaded to the GPU each frame.
-  - It replaces the lab (practice, Sandbox, training). In a live duel (ranked against a real player, the Social tab, an invite link) both phones are in the **host's** home arena if the host has made one (saved My Lab); otherwise in the painted club. Ranked matches against a bot stay in the club.
+  - It replaces the lab (practice, Sandbox, training). In a live duel (ranked against a real player, the Social tab, an invite link) both phones are in the **host's** home arena if the host has made one (changed it with Edit Lab); otherwise in the painted club. Ranked matches against a bot stay in the club.
   - The camera, the board and the rules are unchanged, and a battle plays out identically in either room.
 - **Props are imported models.** Run `node tools/arena-kit/import.mjs <model.glb> --id <id> --fit height:<cm>`, then `node tools/arena-kit/pack.mjs`.
   - They live in `arena-assets/` and are packed into `js/arena-assets.js`, which loads with the 3D arena.
@@ -93,7 +93,7 @@ The lab is a room built in 3D from parts, for everyone. The painted lab shows on
 
 ### Customize Lab (players)
 
-**My Lab** on Home opens the player's own lab in 3D. It changes only what a match shows. It is built on the modular arena, not on the editor: the same catalogue, rules and renderer, and the same 3D canvas as battles (the battle stops drawing while it is open).
+**Edit Lab** in the Sandbox's top bar opens the arena you are in, the player's own lab, in 3D. **Done** keeps the changes and goes straight back to the Sandbox, its board as you left it, to try them. It is the only way in. It changes only what a match shows. It is built on the modular arena, not on the editor: the same catalogue, rules and renderer, and the same 3D canvas as battles (the battle stops drawing while it is open).
 
 - **Screen:** `js/ui/customize.js` and `css/customize.css`.
   - Drag to orbit, two fingers to pan and pinch. The eye button shows the lab through the battle's own camera.
@@ -104,7 +104,7 @@ The lab is a room built in 3D from parts, for everyone. The painted lab shows on
     - **Mood:** the light over the whole lab.
     - **Setting:** where the arena is: Underground Lab, Night Shift, Toxic Lab, Rooftop, Crystal Cave, Mansion, Lava Lake.
   - A tap puts an item on. A setting puts on the room round the arena (its ground and walls), its light and its platforms together.
-  - Undo and redo. Nothing changes until SAVE, and leaving with changes asks first.
+  - Undo and redo. Nothing is kept until DONE. The X goes back to the Sandbox without the changes, and asks first if there are any.
   - Props, decals and signs aren't on this screen (a match hardly shows them). The theme's stay as they are.
 - **The 3D view:** `tools/arena3d/showroom.mjs` (`LFArena3D.lab`) has the orbit camera and the floor and wall pictures.
 - **What it builds:** settings and the booth finishes are data in `js/arena-kit.js`:
@@ -121,7 +121,7 @@ The lab is a room built in 3D from parts, for everyone. The painted lab shows on
 - **The lab:** `js/core/mylab.js` (`LFMyLab`) holds the draft (undo and redo) and saves it.
   - Locked items never reach the lab you fight in.
   - The saved lab is the arena kit's home arena, so battles and duels use it. In a live duel the other player is sent the top's finishes only when they differ from the theme's.
-  - Saving also makes it the room your duels are fought in (`LF_CONFIG.lab.inBattle`, `LFArenaKit.chosen`), and DEV can still turn it off.
+  - Done (with something changed) also makes it the room your duels are fought in (`LF_CONFIG.lab.inBattle`, `LFArenaKit.chosen`), and DEV can still turn it off.
   - `LFMyLab.snapshot()` and `restore()` carry the lab and what you own in one versioned document, for an account to keep later.
 - **Tests:** `node tests/customize-lab.test.mjs`.
 
