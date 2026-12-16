@@ -78,9 +78,31 @@
 .bp-new canvas{position:absolute;inset:0;width:100%;height:100%;display:none}
 .bp-new .bp-bot{position:relative;width:210px;height:210px;align-self:end}
 .bp-new.live canvas{display:block}.bp-new.live .bp-bot{display:none}
-.bpsh h2{text-align:center}
+.bpsh h2{text-align:center;padding-right:0}
+/* what the cases in the Bad lane can hold, before you unlock it */
+.bp-cost{display:flex;align-items:center;justify-content:center;gap:6px}
+.sh .bp-cost{margin:-6px 0 0;font:800 28px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;color:var(--ink)}
+.bp-cost .ico{width:50px;height:38px}
+.bp-odds{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;padding:9px 8px 7px;border-radius:16px;background:linear-gradient(#43246b,#2a1449);box-shadow:0 0 0 2.5px var(--ol),inset 0 0 0 1.5px #ffcb3d;color:#fff;text-align:center;font:800 17px/1.05 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.bp-odds caption{padding:0 0 7px;font:800 13px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.bp-odds th,.bp-odds td{padding:0;font:inherit;vertical-align:middle;white-space:nowrap}
+.bp-odds thead th{height:46px}
+.bp-odds thead .ico,.bp-odds thead .atile{display:block;margin:0 auto 4px}
+.bp-odds thead .ico{width:26px;height:26px}
+.bp-odds thead .atile{width:26px;height:26px;font-size:9px}
+.bp-odds thead span{font-size:11px}
+.bp-odds tbody th,.bp-odds tbody td{height:52px;border-top:1.5px solid #ffffff21}
+.bp-odds tbody th{position:relative}
+.bp-odds tbody img{display:block;width:46px;height:44px;margin:0 auto;object-fit:contain}
+.bp-odds u{margin-left:1px;font:800 .92em/1 'Barlow Condensed','Arial Narrow',system-ui,sans-serif;text-decoration:none}
+.bpsh .acts .pbtn{padding:0 8px;white-space:nowrap}
+.bp-odds tbody i{position:absolute;left:calc(50% + 8px);bottom:3px;font-style:normal;font-size:15px;text-shadow:0 1.5px 0 var(--ol),1.2px 0 0 var(--ol),-1.2px 0 0 var(--ol),0 -1.2px 0 var(--ol)}
+.bp-odds small{display:block;margin-top:3px;font-size:13px;color:#ffe08a}
+.sh .bp-fine{text-align:center;font-size:13px;line-height:1.2}
 @media (max-width:374px){.bpc{gap:5px;padding:0 6px}.bpc .rwic:has(>img){width:56px;height:54px}}
 @media (max-width:350px){.bpc{gap:4px;padding:0 5px;height:68px}.bpc .rwic{width:44px;height:44px}.bpc .rwic:has(>img){width:48px;height:46px;margin:0 -2px}.bpc b{font-size:19px}.bpc .cl{font-size:15px;padding:5px 7px 4px}.bpc.sk .cl{font-size:14px;padding:5px 6px 4px}.bpc.sk b{font-size:16px}}
+@media (max-width:350px){.bpsh .acts .pbtn{font-size:19px}.bp-odds{padding:7px 4px 5px;font-size:14px}.bp-odds thead span{font-size:9.5px}.bp-odds small{font-size:11.5px}}
+@media (max-height:700px){.bp-odds tbody th,.bp-odds tbody td{height:46px}.bp-odds tbody img{height:38px}}
 @media (max-height:600px){.bp-buy{height:50px;font-size:24px}.bp-buy .pr{font-size:22px}.bp-buy .pr .ico{width:38px;height:30px}}
 @media (prefers-reduced-motion:reduce){.bpc.no,.bp-road.just .bpc.b{animation:none}}
 

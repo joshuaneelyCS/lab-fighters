@@ -29,6 +29,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   check('every colour marked as the pass\'s is on it, once', LF_CONFIG.skins.filter(s => s.pass).every(s => C.tiers.flat().filter(r => r.skin === s.id).length === 1));
   const back = C.tiers.flat().reduce((n, r) => n + (r.bucks || 0), 0);
   check('it never gives back the U-Bucks it costs', back < C.price, `${back} of ${C.price}`);
+  // the odds shown before you unlock it are the ones cases are really drawn with (a new player, with blueprints left to find)
+  for (const k of ['small', 'large', 'advanced']) {
+    const K = LF_CONFIG.cases[k], N = 6000, bag = { mats: { Na: 0, Cl: 0, Si: 0, O: 0 }, bp: {}, own: {}, cards: { a: { need: { Na: 1 } } }, craft: ['a'] }, left = LFInventory.bpLeft; LFInventory.bpLeft = () => ['a']; let bk = 0, bp = 0, ok = true;
+    for (let i = 0; i < N; i++) { const g = LFRewards.rollCase(k, bag, 1, 'odds:' + i), n = Object.values(g.mats).reduce((a, b) => a + b, 0), is = (v, r) => v >= r[0] && v <= r[1]; ok = ok && is(g.coins, K.coins) && is(n, K.elements) && (!g.bucks || is(g.bucks, K.bucks.n)); if (g.bucks) bk++; bp += g.bp.length; }
+    LFInventory.bpLeft = left;
+    check(`${k} cases really give what the odds say`, ok && Math.abs(bk / N - K.bucks.p) < 0.025 && Math.abs(bp / N - K.bp) < 0.025, { bucks: (bk / N).toFixed(3), of: K.bucks.p, blueprint: (bp / N).toFixed(3), from: K.bp });
+  }
   const p = LFSave.fresh();
   check('you start on tier 1, its free reward ready, the Bad lane shut', P.at(p).tier === 1 && P.ready(p) === 1 && P.stateOf(p, 'f', 1) === 'ready' && P.stateOf(p, 'b', 1) === 'shut' && P.stateOf(p, 'f', 2) === 'locked', P.at(p));
   const r1 = LFRanked.settle(p, 'm-a', 'win'), r2 = LFRanked.settle(p, 'm-a', 'win');
@@ -106,7 +113,13 @@ const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('labfi
   await page.evaluate(() => { document.querySelector('#bpB').scrollTop = 0; });
   await tap(page, '.bpc.b[data-n="2"]'); await sleep(350);
   check('a Bad one asks to unlock the pass; Not now changes nothing', await page.evaluate(() => { const s = document.querySelector('.sh'), ok = /Unlock the Bad Pass/.test(s.textContent) && /300/.test(s.textContent); s.querySelector('[data-v="0"]').click(); return ok; }) && !(await pro(page)).pass.own);
-  await sleep(350); const hit = await tap(page, '[data-buy]'); await sleep(350); const b0 = (await pro(page)).bucks; await tap(page, '.sh [data-v="1"]'); await sleep(900);
+  await sleep(350); const hit = await tap(page, '[data-buy]'); await sleep(350);
+  const od = await page.evaluate(() => { const K = LF_CONFIG.cases, r = a => `${a[0]}–${a[1]}`, n = {}; for (const t of LF_CONFIG.pass.tiers) if (t[1].case) n[t[1].case] = (n[t[1].case] || 0) + 1;
+    const want = Object.keys(n).sort().map(k => [k, '×' + n[k], r(K[k].coins), r(K[k].elements), K[k].bp ? Math.round(K[k].bp * 100) + '%' : '–', Math.round(K[k].bucks.p * 100) + '%' + r(K[k].bucks.n)].join(' '));
+    return { want, got: [...document.querySelectorAll('.sh .bp-odds tbody tr')].map(t => [t.dataset.case, ...[...t.children].map(c => c.textContent)].join(' ')).sort(), heads: [...document.querySelectorAll('.bp-odds thead th > span:last-child')].map(e => e.textContent).join() }; });
+  check('before you pay: the odds of every kind of case in the Bad lane, as they are drawn', od.want.length === 3 && od.want.join('|') === od.got.join('|') && od.heads === 'Credits,Elements,Blueprint,U-Bucks', od);
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'odds.png') });
+  const b0 = (await pro(page)).bucks; await tap(page, '.sh [data-v="1"]'); await sleep(900);
   const u = await pro(page), w = await page.evaluate(() => ({ ...LFUI.pass.state(), buy: !!document.querySelector('[data-buy]'), ready: document.querySelectorAll('.bpc.b.ready').length }));
   check('the gold button unlocks it for its price', hit && u.pass.own && u.bucks === b0 - 300 && (await saved(page)).pass.own, { hit, own: u.pass.own, bucks: u.bucks });
   check('the gold says UNLOCKED, the button is gone and the Bad ones are ready', w.words === 1 && !w.buy && w.ready === 5, w);
@@ -130,7 +143,9 @@ const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('labfi
 // ---------- 3. not enough bucks: the Shop's U-Bucks ----------
 {
   const { context, page, errors } = await open({ width: 390, height: 844 }, { bucks: 10 });
-  await into(page); await tap(page, '[data-buy]'); await sleep(900);
+  await into(page); await tap(page, '[data-buy]'); await sleep(350);
+  check('short of bucks, you see the odds before you are sent to buy any', await page.evaluate(() => LF.scr === 'pass' && !!document.querySelector('.sh .bp-odds') && document.querySelector('.sh [data-v="1"]').textContent === 'Get U-Bucks'));
+  await tap(page, '.sh [data-v="1"]'); await sleep(900);
   check('without the bucks it takes you to where they are sold, and nothing is bought', await page.evaluate(() => { const r = document.getElementById('shopBucks').getBoundingClientRect(); return LF.scr === 'shop' && r.top < innerHeight && !LFProgress.pro.pass.own && LFProgress.bucks() === 10; }) && !errors.length, errors);
   await context.close();
 }
@@ -158,6 +173,9 @@ for (const [w, h] of [[320, 568], [375, 667], [360, 840], [393, 852], [440, 956]
   });
   check(`${w}x${h}: the pass is clear of the buttons and the bar, your tier in sight, nothing cut off`, !r.back && !r.cash && r.cashIn && r.bar && !r.out && r.at && r.buy && !r.cut && !errors.length, { ...r, errors });
   if (SHOTS) { await sleep(1500); await page.screenshot({ path: path.join(SHOTS, `pass-${w}.png`) }); }
+  await page.evaluate(() => { LFUI.badpass.buy(); }); await sleep(450);
+  const o = await page.evaluate(() => { const R = e => e.getBoundingClientRect(), c = document.querySelector('.sh .card'), b = document.querySelector('.sh [data-v="1"]'), T = R(document.querySelector('.bp-odds')), over = [...document.querySelectorAll('.bp-odds tbody td,.bp-odds thead span')].filter(e => { const g = document.createRange(); g.selectNodeContents(e); const r = g.getBoundingClientRect(), p = R(e.closest('td,th')); return r.width > p.width + 1; }).length; return { scrolls: c.scrollHeight > c.clientHeight + 1, seen: R(b).bottom <= innerHeight && R(c).top >= 0, in: T.left >= 0 && T.right <= innerWidth, over, btn: b.scrollWidth <= b.clientWidth + 1 }; });
+  check(`${w}x${h}: the odds and both buttons fit without scrolling`, !o.scrolls && o.seen && o.in && !o.over && o.btn, o);
   await context.close();
 }
 // ---------- 6. less motion ----------
