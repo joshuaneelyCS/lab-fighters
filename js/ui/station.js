@@ -128,7 +128,7 @@ LFUI.add('station', (() => {
     function metal(id) { return skinOf(id).finish === 'metal' ? 1 : 0; }
 
     // ---------- the panel ----------
-    const el = U.el(`<div class="st" id="station" role="dialog" aria-label="Customize your robot"><div class="st-dr">
+    const el = U.el(`<div class="stn" id="station" role="dialog" aria-label="Customize your robot"><div class="st-dr">
       <div class="st-tabs" role="tablist">${list.map(x => `<button type="button" role="tab" class="st-tab" data-tab="${x.id}" aria-selected="false">${IC[x.id]}<i>${x.name}</i></button>`).join('')}</div>
       <div class="st-items" role="radiogroup"></div>
       <div class="st-foot"><button type="button" class="st-play" data-play hidden>${IC.play}<span>Watch</span></button><button type="button" class="st-done" data-done>${IC.ok}<span>Done</span></button></div></div></div>`);

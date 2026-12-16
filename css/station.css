@@ -7,15 +7,16 @@
 #stArm:focus-visible{outline:3px solid #fff;outline-offset:-6px;border-radius:22px}
 body.st-on #nav,body.st-on #resbar,body.st-on #hub,body.st-on #botTap,body.st-on #labAst,body.st-on #stArm{pointer-events:none}
 
-.st{--ol:#04141b;--cy:#5fe7ff;--sat:env(safe-area-inset-top,0px);--txo:0 1.5px 0 var(--ol),1px 0 0 var(--ol),-1px 0 0 var(--ol),0 -1px 0 var(--ol);
+/* (.stn, not .st: that one is the badge on the Rewards road, on the Bad Pass and on the DEV sheet) */
+.stn{--ol:#04141b;--cy:#5fe7ff;--sat:env(safe-area-inset-top,0px);--txo:0 1.5px 0 var(--ol),1px 0 0 var(--ol),-1px 0 0 var(--ol),0 -1px 0 var(--ol);
   position:fixed;z-index:58;left:0;right:0;bottom:0;color:#fff;font:600 15px/1.2 'Drip','Knewave',Barlow,system-ui,sans-serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
-.st button{margin:0;border:0;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.st svg{fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+.stn button{margin:0;border:0;color:inherit;font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.stn svg{fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
 .st-dr{position:relative;padding:10px 0 max(12px,env(safe-area-inset-bottom));border-radius:26px 26px 0 0;background:linear-gradient(#15404f,#0a222d 46%,#06161e);box-shadow:inset 0 2px 0 #9df1ff73,inset 0 14px 26px #5fe7ff1c,0 0 0 2.5px var(--ol),0 -12px 34px #0009;
   transform:translateY(112%);transition:transform .46s cubic-bezier(.18,1.12,.32,1)}
 .st-dr::after{content:"";position:absolute;left:0;right:0;top:100%;height:60px;background:#06161e}   /* (its little bounce shows nothing under it) */
-.st.on .st-dr{transform:none}
-.st.out .st-dr{transform:translateY(112%);transition:transform .26s cubic-bezier(.6,0,.9,.5)}
+.stn.on .st-dr{transform:none}
+.stn.out .st-dr{transform:translateY(112%);transition:transform .26s cubic-bezier(.6,0,.9,.5)}
 
 .st-tabs{display:flex;gap:5px;padding:0 max(9px,env(safe-area-inset-right)) 0 max(9px,env(safe-area-inset-left));max-width:560px;margin:0 auto}
 .st-tab{flex:1 1 0;min-width:0;display:grid;justify-items:center;gap:4px;padding:8px 0 7px;border-radius:15px;background:#ffffff0d;box-shadow:inset 0 0 0 1.5px #ffffff1c;color:#9fd2e0;transition:background .15s,color .15s,transform .1s}
@@ -55,8 +56,8 @@ body.st-on #nav,body.st-on #resbar,body.st-on #hub,body.st-on #botTap,body.st-on
 /* a song: its record, turning while it plays */
 .st-disc{position:relative;width:56px;height:56px;border-radius:50%;background:radial-gradient(circle,#fff 0 4%,#04141b 4.5% 7%,var(--sk) 7.5% 33%,#04141b 34% 37%,#0000 37.5%),repeating-radial-gradient(circle,#1b242c 0 1.5px,#0b1116 1.5px 3px);box-shadow:0 0 0 2px var(--ol),0 4px 0 #04141b80}
 .st-disc::after{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(#fff0 0 8%,#ffffff47 14%,#fff0 20% 58%,#ffffff47 64%,#fff0 70%)}
-.st.playing .st-it[aria-checked="true"] .st-disc{animation:stSpin 1.8s linear infinite}
-.st.playing .st-it[aria-checked="true"] .st-disc::after{animation:stSpin 1.8s linear infinite reverse}   /* (the light on it stays where it is) */
+.stn.playing .st-it[aria-checked="true"] .st-disc{animation:stSpin 1.8s linear infinite}
+.stn.playing .st-it[aria-checked="true"] .st-disc::after{animation:stSpin 1.8s linear infinite reverse}   /* (the light on it stays where it is) */
 @keyframes stSpin{to{transform:rotate(1turn)}}
 /* how rare a victory is */
 .st-it.r-rare .st-pic{background:radial-gradient(80% 90% at 50% 30%,#4b9dff,#173e78 90%)}
@@ -71,12 +72,12 @@ body.st-on #nav,body.st-on #resbar,body.st-on #hub,body.st-on #botTap,body.st-on
 
 .st-foot{display:flex;justify-content:center;gap:12px;padding:4px 16px 2px}
 .st-done,.st-play{display:flex;align-items:center;justify-content:center;gap:8px;height:52px;border-radius:17px;font:800 22px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.02em;text-shadow:var(--txo);transition:transform .1s}
-.st .st-done{width:min(230px,56vw);background:linear-gradient(#63e68a,#23ab53);box-shadow:inset 0 2px 0 #c9ffd8,inset 0 -5px 0 #14743a,0 0 0 2.5px var(--ol),0 5px 0 2px #04141bb3}
-.st .st-play{padding:0 18px;background:linear-gradient(#ffd54a,#ff9f1c);box-shadow:inset 0 2px 0 #fff3c4,inset 0 -5px 0 #c96a00,0 0 0 2.5px var(--ol),0 5px 0 2px #04141bb3}
-.st .st-play[hidden]{display:none}
+.stn .st-done{width:min(230px,56vw);background:linear-gradient(#63e68a,#23ab53);box-shadow:inset 0 2px 0 #c9ffd8,inset 0 -5px 0 #14743a,0 0 0 2.5px var(--ol),0 5px 0 2px #04141bb3}
+.stn .st-play{padding:0 18px;background:linear-gradient(#ffd54a,#ff9f1c);box-shadow:inset 0 2px 0 #fff3c4,inset 0 -5px 0 #c96a00,0 0 0 2.5px var(--ol),0 5px 0 2px #04141bb3}
+.stn .st-play[hidden]{display:none}
 .st-done svg,.st-play svg{width:24px;height:24px;stroke-width:3.4;filter:drop-shadow(0 1.5px 0 var(--ol))}
 .st-done:active,.st-play:active{transform:translateY(3px)}
-.st button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.stn button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 
 /* Your profile's way in, where the station works */
 .pf-st{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;height:54px;margin:12px 0 6px;border:0;border-radius:17px;cursor:pointer;color:#fff;font:800 22px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;text-shadow:0 1.5px 0 #04141b,1px 0 0 #04141b,-1px 0 0 #04141b;
@@ -85,4 +86,4 @@ body.st-on #nav,body.st-on #resbar,body.st-on #hub,body.st-on #botTap,body.st-on
 .pf-st svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1.5px 0 #04141b)}
 
 @media (max-height:720px){.st-items{min-height:104px;margin-top:0;padding-bottom:8px}.st-it{grid-template-rows:60px auto;width:78px}.st-pic,.st-lk{height:60px}.st-it.c i{width:43px;height:43px}.st-disc{width:48px;height:48px}.st-done,.st-play{height:46px}.st-tab{padding:6px 0 5px}}
-@media (prefers-reduced-motion:reduce){.st-dr,.st.out .st-dr{transform:none;opacity:0;transition:opacity .2s}.st.on .st-dr{opacity:1}.st-items.in .st-it,.st-it.hit,.st-disc{animation:none!important}}
+@media (prefers-reduced-motion:reduce){.st-dr,.stn.out .st-dr{transform:none;opacity:0;transition:opacity .2s}.stn.on .st-dr{opacity:1}.st-items.in .st-it,.st-it.hit,.st-disc{animation:none!important}}
