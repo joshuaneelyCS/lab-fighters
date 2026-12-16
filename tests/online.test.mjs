@@ -71,7 +71,7 @@ try {
   await B.page.waitForTimeout(400);
   await battle(B);
   const [vsA, vsB] = await Promise.all([intoArena(A), intoArena(B)]);
-  check('the versus screens name the real player, tagged LIVE', /Bob/.test(vsA) && /Alice/.test(vsB) && /RP LIVE/.test(vsA) && !/RP AI/.test(vsA), vsA.slice(0, 120));
+  check('the versus screens name the real player, tagged LIVE', /Bob/.test(vsA) && /Alice/.test(vsB) && /Rank [\d,]+ LIVE/.test(vsA) && !/Rank [\d,]+ AI/.test(vsA), vsA.slice(0, 120));
   await A.page.waitForFunction(() => LF.net.role && LF.G.phase === 'play', null, { timeout: 8000 });
   await B.page.waitForFunction(() => LF.net.role && LF.G.phase === 'play', null, { timeout: 8000 });
   const sa = await state(A), sb = await state(B);
@@ -130,7 +130,7 @@ try {
   await battle(A);
   const vs3 = await intoArena(A, 12000);
   const s3 = await state(A);
-  check('alone: a bot opponent, tagged AI', s3.rk && s3.rk.ai && !s3.rk.live && /RP AI/.test(vs3) && s3.tag === 'AI', JSON.stringify([s3.rk, s3.tag, vs3.slice(0, 60)]));
+  check('alone: a bot opponent, tagged AI', s3.rk && s3.rk.ai && !s3.rk.live && /Rank [\d,]+ AI/.test(vs3) && s3.tag === 'AI', JSON.stringify([s3.rk, s3.tag, vs3.slice(0, 60)]));
   check('alone: the bot comes quickly', Date.now() - t0 < 9000, (Date.now() - t0) + ' ms');
   await A.page.evaluate(() => LF.prog.hurt('b', 999));
   await A.page.waitForSelector('#res', { timeout: 8000 });
@@ -141,7 +141,7 @@ try {
   const C = await phone('Cara', 'ws://127.0.0.1:9/ws');
   await battle(C);
   const vs4 = await intoArena(C, 12000);
-  check('no server: a bot opponent', (await state(C)).rk.ai && /RP AI/.test(vs4), vs4.slice(0, 60));
+  check('no server: a bot opponent', (await state(C)).rk.ai && /Rank [\d,]+ AI/.test(vs4), vs4.slice(0, 60));
   await C.context.close();
 } catch (err) { fail++; console.log('FAIL', err.stack || err.message); }
 

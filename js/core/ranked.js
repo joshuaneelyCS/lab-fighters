@@ -1,4 +1,4 @@
-// Ranked matches: starting one, and settling it exactly once. A settlement records Research Points and coins, your
+// Ranked matches: starting one, and settling it exactly once. A settlement records rank and coins, your
 // statistics and history, points on the Bad Pass, any lab you were promoted to (its reward paid once) and the milestones you reached.
 // The caller saves straight after; settling the same match again just returns what it gave the first time.
 window.LFRanked = (() => {
@@ -32,7 +32,7 @@ window.LFRanked = (() => {
     pro.last = rec;
     return rec;
   }
-  function promote(pro) {              // every lab your RP has crossed into (normally one): its floor, and its reward, once
+  function promote(pro) {              // every lab your rank has crossed into (normally one): its floor, and its reward, once
     const promoted = [];
     let promoCoins = 0;
     for (let n = pro.labMax + 1; n <= LFLabs.of(pro.rp).n; n++) {

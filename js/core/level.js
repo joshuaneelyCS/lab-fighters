@@ -1,11 +1,11 @@
-// Your level. Upgrading cards earns XP, XP raises your level, and your level sets your health in battle
-// (LF_CONFIG.player holds every number). Pure rules: nothing here saves or touches the screen. The XP itself lives in the
+// Your level. Upgrading cards earns Research Points (RP on screen, xp in the code and the save), RP raises your level, and your level sets your health in battle
+// (LF_CONFIG.player holds every number). Pure rules: nothing here saves or touches the screen. The RP itself lives in the
 // progression record (LFSave.pro.xp) and changes only through LFProgress.
 window.LFLevel = (() => {
   const P = () => LF_CONFIG.player;
   const int = v => Math.max(0, Math.floor(+v || 0));
   const top = () => Math.max(1, P().maxLevel | 0);
-  // XP to go from level n to n + 1
+  // RP to go from level n to n + 1
   function need(n) {
     const a = P().levelXp;
     return n <= a.length ? a[n - 1] : a[a.length - 1] + P().levelXpStep * (n - a.length);
@@ -21,12 +21,12 @@ window.LFLevel = (() => {
   // health at a level
   const hp = lv => P().hp + P().hpPerLevel * (Math.max(1, Math.min(top(), lv | 0 || 1)) - 1);
   const maxHp = () => hp(top());
-  // XP for upgrading a card to level lv
+  // RP for upgrading a card to level lv
   function forUpgrade(lv) {
     const a = P().upgradeXp;
     return a[Math.max(0, Math.min(a.length - 1, (lv | 0) - 2))] || 0;
   }
-  // every upgrade cards at these levels have had: the XP they're worth (an older save gets its XP back from this)
+  // every upgrade cards at these levels have had: the RP they're worth (an older save gets its RP back from this)
   function fromCards(lvl) {
     let n = 0;
     for (const k in lvl || {}) for (let l = 2; l <= (lvl[k] | 0); l++) n += forUpgrade(l);

@@ -1,5 +1,5 @@
 // Milestones: the steps of the research road. Each lab's own rewards (from the config), and reaching each lab (its
-// promotion, paid by the ranked settlement). A milestone reached once stays claimable, even after your RP drops, and
+// promotion, paid by the ranked settlement). A milestone reached once stays claimable, even after your rank drops, and
 // is claimed only once.
 window.LFMilestones = (() => {
   const CF = () => LF_CONFIG;
@@ -25,7 +25,7 @@ window.LFMilestones = (() => {
     const C = CF();
     if (reward.lab) {
       const L = LFLabs.byN(reward.lab);
-      return {title: `Lab ${reward.lab}: ${L.name}`, kind: 'lab', lines: reward.coins ? [`Clearance for Lab ${reward.lab}`, `${reward.coins} credits`, `You can't drop below ${L.min} RP once you're in`] : [`Clearance for Lab ${reward.lab}`]};
+      return {title: `Lab ${reward.lab}: ${L.name}`, kind: 'lab', lines: reward.coins ? [`Clearance for Lab ${reward.lab}`, `${reward.coins} credits`, `You can't drop below Rank ${L.min} once you're in`] : [`Clearance for Lab ${reward.lab}`]};
     }
     if (reward.coins) return {title: `${reward.coins} credits`, kind: 'coins', lines: [`${reward.coins} credits for upgrades and the shop`]};
     if (reward.bundle) { const n = C.bundles[reward.bundle] || C.bundles.elements; return {title: reward.bundle === 'big' ? 'Large element bundle' : 'Element bundle', kind: 'bundle', lines: [`${n} elements, mostly for the cards you have`]}; }

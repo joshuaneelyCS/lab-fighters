@@ -1,9 +1,12 @@
 // Bad Chemistry: every balancing number for progression in one place.
-// Labs, Research Points, coins, specimen cases, milestones, the shop, matchmaking and bot difficulty all read from here,
+// Two numbers, as players see them. RANK (pro.rp in the save and on the server): won and lost in ranked matches, opens labs.
+// RESEARCH POINTS, RP (pro.xp): earned by upgrading cards, never lost, raise your level. The saved names are older than the
+// words on screen and stay as they are, so nobody's progress is lost and older apps can still play newer ones.
+// Labs, rank, Research Points, coins, specimen cases, milestones, the shop, matchmaking and bot difficulty all read from here,
 // so balancing never means hunting through the game code. Loaded before the game itself (a plain script: no build step).
 window.LF_CONFIG = (() => {
-  // ---------- laboratories: the RP ladder ----------
-  // min: the RP it starts at (and, once reached, the floor you can't drop below). art: the home picture ('home' is the
+  // ---------- laboratories: the rank ladder ----------
+  // min: the rank it starts at (and, once reached, the floor you can't drop below). art: the home picture ('home' is the
   // current lab painting; later labs reuse it until they have their own, in the lab's colour if home.tint is on). arena: the battle floor (null: the
   // standard white lab bench). cards / elements: what first appears in this lab (all of today's cards are Lab 1's).
   const labs = [
@@ -26,7 +29,7 @@ window.LF_CONFIG = (() => {
   // "clearance granted" screen follow these too.
   const home = {tint: false, shade: false};
 
-  // ---------- Research Points ----------
+  // ---------- rank (pro.rp): what a ranked match is worth ----------
   const rating = {
     win: 30, loss: -15, draw: 0,
     beginnerMatches: 5, beginnerWin: 30, beginnerLoss: -5,   // the first five ranked matches cost less to lose
@@ -40,13 +43,13 @@ window.LF_CONFIG = (() => {
   const upgradeCoins = [50, 100, 200, 350, 550];
   const upgradeCoinsInTraining = true;                       // training's upgrades cost coins too: each training chest holds coins to pay for them
 
-  // ---------- your level: XP from upgrading cards, and the health it gives you ----------
-  // Every card upgrade earns XP (more for the higher levels); enough XP raises your level, and each level adds health in
+  // ---------- your level: Research Points (RP on screen, pro.xp in the save) from upgrading cards, and the health it gives you ----------
+  // Every card upgrade earns RP (more for the higher levels); enough RP raises your level, and each level adds health in
   // every battle. Everyone starts at level 1. Ranked bots bring a level at or just below yours (never above); a real
   // player online brings their own. js/core/level.js turns these numbers into levels and health.
   const player = {
-    upgradeXp: [10, 20, 40, 70, 110],                        // XP for a card upgrade, by the level it reaches (index 0: reaching level 2)
-    levelXp: [20, 40, 60, 80, 100, 130, 160, 200, 250, 300], // XP from level n to n+1 (index 0: 1→2); past the end, each level needs
+    upgradeXp: [10, 20, 40, 70, 110],                        // RP for a card upgrade, by the level it reaches (index 0: reaching level 2)
+    levelXp: [20, 40, 60, 80, 100, 130, 160, 200, 250, 300], // RP from level n to n+1 (index 0: 1→2); past the end, each level needs
     levelXpStep: 50,                                         // this much more than the one before
     maxLevel: 30,
     hp: 250, hpPerLevel: 10,                                 // health at level 1, and how much each level adds
@@ -132,7 +135,7 @@ window.LF_CONFIG = (() => {
   // ---------- matchmaking ----------
   const matchmaking = {
     wait: [1, 3],             // seconds of "Finding Opponent..." before one turns up
-    spread: 75,               // opponents within this many RP of you
+    spread: 75,               // opponents within this many rank points of you
     recent: 12,               // names not to meet again for this many matches
     versus: 4.4,              // seconds on the versus screen (js/present.js: the entrances, the panels slamming together, the
                               // details, a hold, the cut into the arena); a tap goes straight in
@@ -172,7 +175,7 @@ window.LF_CONFIG = (() => {
     {rp: 1200, tier: 'Expert', s: sk([0.3, 0.52, 1.1, 0.58, 9, 9, 0.93, 0.26, 3, 1.4, 2.7, 0.16, 0.015, 0.68, 0.78, 0.37, 0.24, 0.32, 1, 0.15, 0.34, 0.85, 1, 0])},
     {rp: 1800, tier: 'Master', s: sk([0.24, 0.42, 1.0, 0.66, 7, 6, 0.97, 0.3, 3, 1.2, 2.4, 0.12, 0.005, 0.78, 0.88, 0.4, 0.26, 0.34, 1, 0.17, 0.4, 1, 1, 0])}
   ];
-  // the tier names by RP, as shown (the numbers above blend smoothly between their anchors, so difficulty never jumps)
+  // the tier names by rank, as shown (the numbers above blend smoothly between their anchors, so difficulty never jumps)
   const tiers = [[0, 'Very Easy'], [100, 'Easy'], [200, 'Easy to Moderate'], [300, 'Moderate'], [500, 'Moderate to Advanced'], [700, 'Advanced'], [1200, 'Expert'], [1800, 'Master']];
   // the first few ranked matches are gentler still: multipliers on the blended numbers
   const newcomer = {matches: 3, block: 0.6, gap: 1.2, react: 1.25, aimErr: 1.25};

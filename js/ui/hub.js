@@ -1,5 +1,5 @@
 // The Battle page once training is done, laid out like a game's home: three resource tubes along the top (your level
-// and XP, your credits, your U-Bucks with a + into the Shop; credits open it too), your robot in the middle, and a FIGHT button
+// and RP, your credits, your U-Bucks with a + into the Shop; credits open it too), your robot in the middle, and a FIGHT button
 // on the floor between its feet and the bar. (Your lab is changed from the Sandbox: its Edit Lab button, js/ui/customize.js.)
 // Your name, level and progress hang over your robot on a projected plate of glass (js/ui/plate.js).
 // The tubes are a bar of their own (#resbar) that stays pinned at the top over Home, the Lab and the Shop; the level tube opens

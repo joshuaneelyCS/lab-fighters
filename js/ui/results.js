@@ -1,6 +1,6 @@
 // After a ranked match: the victory / defeat scene (js/present.js, LFPresent.result) stages it: the winner's panel on top,
 // zooming in on their victory move to a freeze-frame, the loser's below acting out their defeat (a draw: both applauding).
-// Then what the match gave you counts up, one reward at a time (Research Points, the credits, flying to your balance, then points on the Bad Pass),
+// Then what the match gave you counts up, one reward at a time (your rank, the credits, flying to your balance, then points on the Bad Pass),
 // and anything it unlocked arrives over the Done button, which goes home. Everything was already saved when the match was
 // settled; this only shows it, so a tap skips to the end with every reward shown. Also the lab promotion ("Clearance
 // granted") and the end of training.
@@ -32,7 +32,7 @@ LFUI.add('results', (() => {
     const H = U.H, res = rec.result, win = res === 'win', loss = res === 'loss', draw = !win && !loss;
     const d = rec.rp.delta, coins = rec.coins.earned + rec.coins.promo, unl = unlocks(rec), pp = rec.pass ? rec.pass.gained : 0, rU = pp ? 0.45 : 0;   // rU: the Bad Pass's points come in before the unlocks
     const {mine, theirs} = players(rec, o);
-    const gain = `<span class="gain"><span class="g rp${d < 0 ? ' down' : ''}" aria-label="Research Points">${U.ic('rp')}<span data-n="rp">0</span></span><span class="g co" aria-label="Credits">${U.ic('coin')}<span data-n="co">0</span></span>${pp ? `<span class="g pa" aria-label="Bad Pass points">${U.ic('pass')}<span>+${pp}</span></span>` : ''}</span>`;
+    const gain = `<span class="gain"><span class="g rp${d < 0 ? ' down' : ''}" aria-label="Rank">${U.ic('rp')}<span data-n="rp">0</span></span><span class="g co" aria-label="Credits">${U.ic('coin')}<span data-n="co">0</span></span>${pp ? `<span class="g pa" aria-label="Bad Pass points">${U.ic('pass')}<span>+${pp}</span></span>` : ''}</span>`;
     const [T, B] = loss ? [theirs, mine] : win ? [mine, theirs] : [theirs, mine];   // the winner on top; a draw keeps the versus order
     T.body = body(T, T === mine ? gain : ''); B.body = body(B, B === mine ? gain : '');
     const sc = LFPresent.result({result: res, top: T, bot: B,
@@ -138,7 +138,7 @@ LFUI.add('results', (() => {
           <span class="nm">${U.esc(L.name)}</span>
           <span class="art"><img src="${H.homePic()}" alt=""></span>
           <p class="bl">${U.esc(L.blurb)}</p>
-          <span class="gets"><span>${U.ic('coin')}+${LF_CONFIG.coins.promotion} credits</span><span>${U.ic('rp')}You can't drop below ${U.fmt(L.min)} RP now</span>${o.preview ? '<span>Preview only: nothing was changed</span>' : ''}</span>
+          <span class="gets"><span>${U.ic('coin')}+${LF_CONFIG.coins.promotion} credits</span><span>${U.ic('rp')}You can't drop below Rank ${U.fmt(L.min)} now</span>${o.preview ? '<span>Preview only: nothing was changed</span>' : ''}</span>
         </div>
         <div class="foot"><button class="pbtn orange" type="button" data-act="go" style="width:100%;min-height:58px;font-size:25px">ENTER LAB ${n}</button></div>
       </div></div>`);
@@ -171,7 +171,7 @@ LFUI.add('results', (() => {
           <div class="gl">
             <div>${U.ic('coin')}<span><b>+${LF_CONFIG.coins.tutorial} credits</b>Spend them on upgrades and in the shop</span></div>
             <div><span style="color:${L.tint}">${U.ic('lab')}</span><span><b>Lab 1 unlocked</b>${U.esc(L.name)}</span></div>
-            <div><span style="color:#8ff3ff">${U.ic('rp')}</span><span><b>Research Points: 0</b>Win ranked battles to climb to Lab 2 at ${LFLabs.byN(2).min} RP</span></div>
+            <div><span style="color:#8ff3ff">${U.ic('rp')}</span><span><b>Rank: 0</b>Win ranked battles to climb to Lab 2 at Rank ${LFLabs.byN(2).min}</span></div>
             <div><span style="color:#ffd56a">${U.ic('gift')}</span><span><b>Rewards, Sandbox and Shop unlocked</b>Tap your robot for rewards</span></div>
           </div>
         </div>

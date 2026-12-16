@@ -1,5 +1,5 @@
 // Headless checks for your name plate on Home (js/ui/plate.js): the projector and its sheet of neon glass between the bar along the
-// top and the Bad Pass, see-through, with your real name, level, XP and Research Points; clear of everything on every phone, names
+// top and the Bad Pass, see-through, with your real name, level, Research Points (RP) and rank; clear of everything on every phone, names
 // up to the longest; nothing else on Home moves for it; it makes way for FIGHT, the station and notices. Chrome's headless shell.
 // Usage: node tests/home-plate.test.mjs [screenshotDir]
 //   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
@@ -51,12 +51,12 @@ const mean = (page, png) => E(page, async b => { const i = new Image(); i.src = 
 {
   const { context, page, errors } = await open();
   const w = await words(page);
-  check('your name, level, Research Points and XP, as they are', w.name === 'SynthZed' && w.lv === 'LVL 3' && w.rp === '140 RP' && w.xp === '20/60 XP' && Math.abs(w.k - 1 / 3) < .001, w);
+  check('your name, level, rank and Research Points, as they are', w.name === 'SynthZed' && w.lv === 'LVL 3' && w.rp === 'RANK 140' && w.xp === '20/60 RP' && Math.abs(w.k - 1 / 3) < .001, w);
   check('the level is the one in your profile and over the Lab', await E(page, () => document.querySelector('#resbar [data-lv]').textContent === '3' && LFProgress.level().level === 3));
   await shot(page, 'home');
   await E(page, () => { LFUI.H.setName('<b>&"Zed'); LFProgress.pro.xp = 200; LFProgress.pro.rp = 1234; LFUI.refresh(); });
   const n = await words(page);
-  check('it follows a new name, XP and RP; a name is only ever text', n.name === '<b>&"Zed' && n.lv === 'LVL 5' && n.rp === '1,234 RP' && n.xp === '0/100 XP' && await E(page, () => !document.querySelector('#homePlate b') && getComputedStyle(document.querySelector('.hp-bar i')).display === 'none'), n);
+  check('it follows a new name, rank and RP; a name is only ever text', n.name === '<b>&"Zed' && n.lv === 'LVL 5' && n.rp === 'RANK 1,234' && n.xp === '0/100 RP' && await E(page, () => !document.querySelector('#homePlate b') && getComputedStyle(document.querySelector('.hp-bar i')).display === 'none'), n);
   await E(page, () => { LFUI.H.setName(''); LFProgress.pro.xp = 1e6; LFUI.refresh(); });
   const m = await words(page); check('at the top level it says MAX, the track full; no name yet: Researcher', m.name === 'Researcher' && m.xp === 'MAX' && m.k === 1, m);
   await E(page, () => { LFUI.H.setName('SynthZed'); LFProgress.pro.xp = 80; LFUI.refresh(); });

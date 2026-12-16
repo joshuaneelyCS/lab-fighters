@@ -20,12 +20,12 @@ LFUI.add('road', (() => {
     const s = stateCls(m, p), q = qty(m.reward), say = s === 'ready' ? 'ready to claim' : s === 'claimed' ? 'claimed' : 'not reached yet';
     const end = s === 'ready' ? `<button class="pbtn sm orange" type="button" data-claim="${m.id}">Claim</button>`
       : `<span class="st">${U.ic(s === 'claimed' ? 'check' : 'lock')}</span>`;
-    return `<div class="rnode ${s}" data-m="${m.id}" role="listitem" aria-label="${U.esc(LFMilestones.describe(m.reward).title)} at ${m.rp} RP, ${say}"><span class="rp">${U.fmt(m.rp)}</span><span class="dot"></span>` +
+    return `<div class="rnode ${s}" data-m="${m.id}" role="listitem" aria-label="${U.esc(LFMilestones.describe(m.reward).title)} at Rank ${m.rp}, ${say}"><span class="rp">${U.fmt(m.rp)}</span><span class="dot"></span>` +
       `<span class="box"><span class="itm">${U.rwIcon(m.reward)}${q ? `<b>${q}</b>` : ''}</span>${end}</span></div>`;
   }
   function labHTML(L, p) {             // a lab's door on the road: its number and its promotion coins
     const open = p.labMax >= L.n;
-    return `<div class="rlab${open ? '' : ' locked'}" style="${U.labVars(L)}" data-lab="${L.n}" role="listitem" aria-label="Lab ${L.n}, ${U.esc(L.name)}, at ${L.min} RP">` +
+    return `<div class="rlab${open ? '' : ' locked'}" style="${U.labVars(L)}" data-lab="${L.n}" role="listitem" aria-label="Lab ${L.n}, ${U.esc(L.name)}, at Rank ${L.min}">` +
       `<span class="ln">LAB <b>${L.n}</b></span>${L.n > 1 ? `<span class="lc">${U.ic('coin')}<b>${LF_CONFIG.coins.promotion}</b></span>` : ''}<span class="lr">${U.ic(open ? 'check' : 'lock')}${U.fmt(L.min)}</span></div>`;
   }
   function render(keep) {              // keep: stay where you were scrolled (after a claim); otherwise open at where you are

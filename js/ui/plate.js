@@ -1,5 +1,5 @@
 // Your name plate on Home: a projector on the left wall throws a sheet of neon glass between the bar along the top and the Bad
-// Pass, with your name, your level, the XP toward the next one and your Research Points on it. You see the room, and the Bad Pass's
+// Pass, with your name, your level, the Research Points toward the next one and your rank on it. You see the room, and the Bad Pass's
 // arm, through it; it moves nothing of theirs. (On Home it says your level, so the bar's own level badge is away there: css.)
 //   Tap it          your profile.
 //   A notice        while Home shows one (#hubNotice), it has the space: the plate is folded away.
@@ -31,7 +31,7 @@ LFUI.add('plate', (() => {
   function words() {
     if (!el || el.hidden) return;
     const L = LFProgress.level(), b = el.querySelector('.hp-bar'), n = svg.querySelector('.hp-name'), name = U.H.name || 'Researcher';
-    text('.hp-name', name); text('[data-lv]', String(L.level)); text('.hp-rp', `${U.fmt(LFProgress.pro.rp)} RP`); text('.hp-xp', L.max ? 'MAX' : `${U.fmt(L.into)}/${U.fmt(L.span)} XP`);
+    text('.hp-name', name); text('[data-lv]', String(L.level)); text('.hp-rp', `RANK ${U.fmt(LFProgress.pro.rp)}`); text('.hp-xp', L.max ? 'MAX' : `${U.fmt(L.into)}/${U.fmt(L.span)} RP`);
     b.style.setProperty('--k', L.k.toFixed(4)); b.classList.toggle('none', !(L.k > 0));
     el.querySelector('.hp-tap').setAttribute('aria-label', `${name}, level ${L.level}. Your profile`);
     // a long name: a little closer together first, then smaller; never cut

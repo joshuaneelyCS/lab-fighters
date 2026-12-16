@@ -149,11 +149,11 @@ LFUI.add('profile', (() => {
   function open() {
     const H = U.H, p = LFProgress.pro, S = p.stats, lab = LFLabs.byN(LFLabs.of(p.rp).n), pct = S.matches ? Math.round(S.wins / S.matches * 100) : 0;
     const own = H.CRAFT.filter(k => H.ob.own[k]).length;
-    const hist = p.history.slice(0, 10).map(h => `<div class="h ${h.res}"><span class="r">${h.res === 'win' ? 'Win' : h.res === 'loss' ? 'Loss' : 'Draw'}</span><span class="o">${U.esc(h.opp)}${h.ai ? ' <span class="aitag">AI</span>' : ''}<small>${U.fmt(h.oppRp)} RP · ${U.timeAgo(h.t)}${h.ab ? ' · left early' : ''}</small></span><span class="d">${h.d > 0 ? '+' : h.d < 0 ? '−' : '±'}${Math.abs(h.d)}</span></div>`).join('');
+    const hist = p.history.slice(0, 10).map(h => `<div class="h ${h.res}"><span class="r">${h.res === 'win' ? 'Win' : h.res === 'loss' ? 'Loss' : 'Draw'}</span><span class="o">${U.esc(h.opp)}${h.ai ? ' <span class="aitag">AI</span>' : ''}<small>Rank ${U.fmt(h.oppRp)} · ${U.timeAgo(h.t)}${h.ab ? ' · left early' : ''}</small></span><span class="d">${h.d > 0 ? '+' : h.d < 0 ? '−' : '±'}${Math.abs(h.d)}</span></div>`).join('');
     const s = U.sheet(`<div class="pf-top"><button type="button" data-act="icon" aria-label="Change your icon" style="padding:0;border:0;background:none;cursor:pointer">${U.picon(p.icon, 'lg')}</button>
         <div class="pf-name"><label for="pfName">Researcher name</label><input id="pfName" maxlength="16" autocomplete="nickname" spellcheck="false" enterkeyhint="done" value="${U.esc(H.name)}" placeholder="Researcher"></div></div>
       <div class="icons" hidden>${LF_CONFIG.icons.map(i => `<button type="button" data-icon="${i.id}" aria-label="Icon ${i.id}" aria-pressed="${i.id === p.icon}">${U.picon(i.id)}</button>`).join('')}</div>
-      <div class="pf-lab" style="${U.labVars(lab)}"><span><small>Lab ${lab.n}</small><b>${U.esc(lab.name)}</b></span><span class="rp"><b>${U.fmt(p.rp)} RP</b><small>Best ${U.fmt(p.best)} RP</small></span></div>
+      <div class="pf-lab" style="${U.labVars(lab)}"><span><small>Lab ${lab.n}</small><b>${U.esc(lab.name)}</b></span><span class="rp"><b>Rank ${U.fmt(p.rp)}</b><small>Best ${U.fmt(p.best)}</small></span></div>
       ${LFUI.level.card()}
       <div class="stats">
         <div><b>${S.matches}</b><span>Battles</span></div><div><b>${S.wins}</b><span>Wins</span></div><div><b>${S.losses}</b><span>Losses</span></div><div><b>${pct}%</b><span>Win rate</span></div>

@@ -26,7 +26,7 @@ window.LFProgress = (() => {
   }
   // ---------- training ----------
   const tutorialDone = () => pro().tutorial;
-  function finishTutorial() {           // once: Lab 1, 0 RP and 100 coins
+  function finishTutorial() {           // once: Lab 1, rank 0 and 100 coins
     const p = pro();
     if (p.tutorial) return false;
     p.tutorial = true; p.welcome = true; p.rp = 0; p.best = Math.max(p.best, 0); p.labMax = Math.max(1, p.labMax);
@@ -50,10 +50,10 @@ window.LFProgress = (() => {
   const coins = () => pro().coins;
   const bucks = () => pro().bucks;      // Universal Bucks, the premium currency
   function spend(n) { if (n < 0 || pro().coins < n) return false; pro().coins -= n; return true; }   // the caller saves
-  // ---------- your level (js/core/level.js): card upgrades earn XP, and each level adds health ----------
+  // ---------- your level (js/core/level.js): card upgrades earn RP (pro.xp), and each level adds health ----------
   const level = () => LFLevel.of(pro().xp);
   const maxHp = () => LFLevel.hp(level().level);
-  function upgradeXp(lv) { return LFLevel.forUpgrade(lv); }   // XP for taking a card to level lv
+  function upgradeXp(lv) { return LFLevel.forUpgrade(lv); }   // RP for taking a card to level lv
   function gainXp(n) {                  // the caller saves. {xp: gained, from, to: levels before and after, hp: health now}
     const p = pro(), was = level().level;
     n = Math.max(0, Math.floor(+n || 0));

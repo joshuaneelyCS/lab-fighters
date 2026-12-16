@@ -322,7 +322,7 @@ window.LFPresent = (() => {
     // marked AI or LIVE); --n, the name's length, sizes the lettering to fit
     const info = (where, w, card) => `<div class="who ${where}" style="${lit(card)}">${U.picon(w.icon, 'lg px-big')}
       ${nameTag(w.name)}
-      <small class="px-rp">${U.fmt(w.rp)} RP${w.side === 'foe' ? ' ' + (w.ai ? '<span class="aitag" title="A computer opponent">AI</span>' : '<span class="aitag live" title="A real player, online now">LIVE</span>') : ''}</small></div>`;
+      <small class="px-rp">Rank ${U.fmt(w.rp)}${w.side === 'foe' ? ' ' + (w.ai ? '<span class="aitag" title="A computer opponent">AI</span>' : '<span class="aitag live" title="A real player, online now">LIVE</span>') : ''}</small></div>`;
     const cf = LFCards.get(lf.card), cy = LFCards.get(ly.card);
     const el = U.el(`<div class="ov in px px-vsx" id="vs" role="dialog" aria-modal="true" aria-label="${esc(foe.name)} versus you">
       <div class="px-stage">

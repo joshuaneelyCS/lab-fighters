@@ -1,4 +1,4 @@
-// Research Points: what a ranked result is worth. Pure functions: no saving, no screens.
+// Rank (pro.rp): what a ranked result is worth. Pure functions: no saving, no screens.
 window.LFRating = (() => {
   // result: 'win' | 'loss' | 'draw'; p: {rp, labMax, matches} before this match (matches: ranked matches already played)
   function change(result, p) {

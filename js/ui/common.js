@@ -1,4 +1,4 @@
-// Shared pieces for the progression screens: credit and RP chips, counting numbers, credits that spin and fly to your balance,
+// Shared pieces for the progression screens: credit and rank chips, counting numbers, credits that spin and fly to your balance,
 // sparkle bursts, bottom sheets and a confirm dialog. Each screen module adds itself to LFUI.
 window.LFUI = (() => {
   const U = {H: null};
@@ -25,7 +25,7 @@ window.LFUI = (() => {
   U.crBag = (cls = '') => `<span class="crbag ${cls}" aria-hidden="true"></span>`;
   U.isBag = n => n > 0 && n < ((LF_CONFIG.creditArt || {}).bag || Infinity);
   U.bucksChip = (cls = '') => `<span class="cchip bucks ${cls}" data-bucks aria-label="U-Bucks">${U.ic('bucks')}<b>${U.fmt(LFProgress.bucks())}</b></span>`;
-  U.rpChip = (cls = '') => `<span class="cchip rp ${cls}" data-rp aria-label="Research Points">${U.ic('rp')}<b>${U.fmt(LFProgress.pro.rp)}</b></span>`;
+  U.rpChip = (cls = '') => `<span class="cchip rp ${cls}" data-rp aria-label="Rank">${U.ic('rp')}<b>${U.fmt(LFProgress.pro.rp)}</b></span>`;
   U.labVars = lab => `--lt:${lab.tint};--lg:${lab.glow}`;
   U.BUCKS = ['#ffffff', '#ece2ff', '#b99aff', '#8fe6ff'];    // the banknote's lavender and its holographic strip
   U.CREDIT = ['#ffffff', '#c8eeff', '#6cc6ff', '#b9a8ff'];   // the Cosmic Credit's sparkles: its silver, its opal's blues and violet
@@ -34,7 +34,7 @@ window.LFUI = (() => {
   U.setText = (el, txt) => { const n = el.firstChild; txt = String(txt); if (n && n.nodeType === 3 && !n.nextSibling) { if (n.data !== txt) n.data = txt; } else el.textContent = txt; };
   let held = 0, heldB = 0;               // while coins (or bucks) are flying, chips keep showing the old balance until they land
   U.hold = (n, b = 0) => { held = n; heldB = b; };
-  U.chips = () => {                     // every coin and RP chip on screen shows the current balance
+  U.chips = () => {                     // every coin and rank chip on screen shows the current balance
     const p = LFProgress.pro;
     const put = (b, v) => U.setText(b, b.dataset.short ? U.short(v, +b.dataset.short) : U.fmt(v));   // data-short: a tube with little room
     for (const b of document.querySelectorAll('[data-coin] b')) put(b, p.coins - held);

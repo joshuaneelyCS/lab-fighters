@@ -3,7 +3,7 @@
    that press down. Every word is in Drip, the owner's drip alphabet (css/type.css). */
 :root{--gold:#f5b938;--gold-d:#b9781a;--rp:#0fb2d8;--glass:#f8fcfdeb;--glass-dk:#0d2a35d9}
 
-/* ---------- shared bits: credits, RP, profile icons, chips ---------- */
+/* ---------- shared bits: credits, rank, profile icons, chips ---------- */
 .ico{width:1em;height:1em;flex:none;vertical-align:-.12em}
 .cchip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px 0 6px;border-radius:999px;background:#ffffffd9;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 #fff,0 0 0 1px #1c2a3114,0 6px 16px #0a28371a;font:800 19px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
 .cchip svg{width:24px;height:24px}
@@ -200,7 +200,7 @@
 .tube-plus{flex:none;display:grid;place-items:center;width:23px;height:23px;border-radius:8px;background:linear-gradient(#80f290,#25b24c 55%,#178a37);box-shadow:0 0 0 1.5px var(--ol),inset 0 1.5px 0 #ffffffb8,inset 0 -2px 0 #0f6a2a}
 .tube-plus .ico{width:15px;height:15px;color:#fff;filter:drop-shadow(0 1px 0 #0b4d1f)}
 .tube.lv{padding:0 5px 0 30px}
-/* your level: a round badge of the same glass, lit from inside with the XP bar's cyan (--hn-orb) */
+/* your level: a round badge of the same glass, lit from inside with the level bar's cyan (--hn-orb) */
 .lvorb{position:absolute;left:-19px;top:50%;width:44px;height:44px;margin-top:-23px;display:grid;place-items:center;padding-bottom:1px;font:800 22px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
 .lvorb::before{content:"";position:absolute;z-index:-1;inset:-16px;background:var(--hn-orb) 0 0/100% 100%;pointer-events:none}
 .tube-in{position:relative;flex:1;align-self:stretch;display:grid;place-items:center}

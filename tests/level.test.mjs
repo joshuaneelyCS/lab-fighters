@@ -1,5 +1,5 @@
-// Headless checks for your level: card upgrades earn XP, XP raises your level, your level sets your health in battle
-// (yours, and a ranked bot's at or just below it), older saves get XP for the upgrades they already made, and the level
+// Headless checks for your level: card upgrades earn RP, RP raises your level, your level sets your health in battle
+// (yours, and a ranked bot's at or just below it), older saves get RP for the upgrades they already made, and the level
 // shows on the Battle page, in your profile, on the versus screen and in a banner after each upgrade.
 // Chrome's headless shell, no windows. Usage: node tests/level.test.mjs [screenshotDir]
 //   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
@@ -76,34 +76,34 @@ async function labUpgrade(page, k) {
     bot: Array.from({ length: 200 }, () => LFLevel.botLevel(5)),
     bot1: Array.from({ length: 50 }, () => LFLevel.botLevel(1))
   }));
-  check('levels: 20 XP for level 2, 60 for 3, 120 for 4', JSON.stringify(r.lv) === '[1,1,2,2,3,3,4]', r.lv);
+  check('levels: 20 RP for level 2, 60 for 3, 120 for 4', JSON.stringify(r.lv) === '[1,1,2,2,3,3,4]', r.lv);
   check('health: 250 at level 1, +10 a level', JSON.stringify(r.hp) === '[250,260,270,320]', r.hp);
-  check('an upgrade earns more XP the higher the level it reaches', JSON.stringify(r.up) === '[10,20,40,70]', r.up);
-  check('a card at level 4 is worth 70 XP, at level 2 10, at level 1 nothing', r.cards === 80, r.cards);
-  check('past the table, each level needs 50 more XP', JSON.stringify(r.past) === '[300,350,400]', r.past);
+  check('an upgrade earns more RP the higher the level it reaches', JSON.stringify(r.up) === '[10,20,40,70]', r.up);
+  check('a card at level 4 is worth 70 RP, at level 2 10, at level 1 nothing', r.cards === 80, r.cards);
+  check('past the table, each level needs 50 more RP', JSON.stringify(r.past) === '[300,350,400]', r.past);
   check('the top level stops the climb', r.top.level === 30 && r.top.max && r.top.k === 1 && r.maxHp === 540, r.top);
   check('the bar: halfway through level 2', Math.abs(r.k - 0.25) < 1e-9, r.k);
   check('every card at level 4 today reaches level 8', r.allCards === 8, r.allCards);
   check('a ranked bot\'s level is yours or one below, never above', r.bot.every(x => x === 5 || x === 4) && r.bot.includes(4) && r.bot.includes(5) && r.bot1.every(x => x === 1));
   const fresh = await page.evaluate(() => ({ xp: LFProgress.pro.xp, lv: LFProgress.level().level, max: LF.G.p.max, hp: LF.G.p.hp }));
-  check('a new player: 0 XP, level 1, 250 health', fresh.xp === 0 && fresh.lv === 1 && fresh.max === 250 && fresh.hp === 250, fresh);
+  check('a new player: 0 RP, level 1, 250 health', fresh.xp === 0 && fresh.lv === 1 && fresh.max === 250 && fresh.hp === 250, fresh);
   check('no page errors (rules)', errors.length === 0, errors.join(' | '));
   await context.close();
 }
 
-// ---- 2. upgrading cards in the Lab earns XP, and a level ----
+// ---- 2. upgrading cards in the Lab earns RP, and a level ----
 {
   const { page, context, errors } = await open();
   await graduate(page);
   await page.waitForFunction(() => LFUI.plate.state().shown);
   const hub0 = await page.evaluate(() => ({ badge: (document.querySelector('#homePlate [data-lv]') || {}).textContent, bar: !!document.querySelector('#homePlate [data-lvbar]'), label: document.querySelector('.hp-tap').getAttribute('aria-label') }));
-  check('Home shows your level on your name plate, with an XP bar', hub0.badge === '1' && hub0.bar && /level 1/.test(hub0.label), hub0);
+  check('Home shows your level on your name plate, with an RP bar', hub0.badge === '1' && hub0.bar && /level 1/.test(hub0.label), hub0);
   await shot(page, 'l01-hub');
   const a = await labUpgrade(page, 'spear');
-  check('the Lab says what an upgrade earns', /\+10 XP/.test(a.why), a.why);
+  check('the Lab says what an upgrade earns', /\+10 RP/.test(a.why), a.why);
   const p1 = await page.evaluate(() => ({ xp: LFProgress.pro.xp, lv: LFProgress.level().level }));
-  check('a first upgrade (to level 2): +10 XP, still level 1', p1.xp === 10 && p1.lv === 1, p1);
-  check('...and a banner says so, letting taps through', /\+10 XP/.test(a.rib.text) && /10 \/ 20 XP to level 2/.test(a.rib.text) && !a.rib.up && a.rib.taps === 'none', a.rib);
+  check('a first upgrade (to level 2): +10 RP, still level 1', p1.xp === 10 && p1.lv === 1, p1);
+  check('...and a banner says so, letting taps through', /\+10 RP/.test(a.rib.text) && /10 \/ 20 RP to level 2/.test(a.rib.text) && !a.rib.up && a.rib.taps === 'none', a.rib);
   await page.evaluate(() => { LF.ob.mats.Si += 24; LF.ob.mats.O += 48; LFProgress.pro.coins += 500; LFProgress.save(); LF.showScr('build'); LF.openSheet('wall'); });
   await page.waitForSelector('#dpUp.ready');
   await page.click('#dpUp');
@@ -113,12 +113,12 @@ async function labUpgrade(page, k) {
   const up = await page.evaluate(() => ({ text: document.querySelector('.lvrib').textContent.replace(/\s+/g, ' ').trim(), xp: LFProgress.pro.xp, lv: LFProgress.level().level, hp: LFProgress.maxHp() }));
   check('a second: level 2, and the banner shows the health it adds', up.xp === 20 && up.lv === 2 && up.hp === 260 && /Level 2!/.test(up.text) && /250 → 260/.test(up.text), up);
   await page.evaluate(() => { LF.closeSheet(); document.querySelectorAll('.lvrib').forEach(e => e.remove()); });
-  const b = await labUpgrade(page, 'spear');   // level 2 → 3: 20 XP
+  const b = await labUpgrade(page, 'spear');   // level 2 → 3: 20 RP
   const p3 = await page.evaluate(() => LFProgress.pro.xp);
-  check('higher upgrades earn more: level 3 is +20 XP', p3 === 40 && /\+20 XP/.test(b.rib.text), { xp: p3, rib: b.rib.text });
+  check('higher upgrades earn more: level 3 is +20 RP', p3 === 40 && /\+20 RP/.test(b.rib.text), { xp: p3, rib: b.rib.text });
   await reload(page);
   const again = await page.evaluate(() => ({ xp: LFProgress.pro.xp, lv: LFProgress.level().level }));
-  check('XP and level are saved', again.xp === 40 && again.lv === 2, again);
+  check('RP and level are saved', again.xp === 40 && again.lv === 2, again);
   // your profile
   await page.evaluate(() => LF.goHome());
   await page.waitForFunction(() => LF.scr === 'home' && !document.querySelector('.ov,.sh'));
@@ -126,7 +126,7 @@ async function labUpgrade(page, k) {
   await page.waitForSelector('.sh .pf-lv');
   await shot(page, 'l03-profile');
   const pf = await page.evaluate(() => document.querySelector('.sh .pf-lv').textContent.replace(/\s+/g, ' ').trim() + ' | ' + document.querySelector('.sh .pf-lv-how').textContent);
-  check('your profile: level, XP to the next, and health now and next', /Level 2/.test(pf) && /20 \/ 40 XP to level 3/.test(pf) && /260/.test(pf) && /270 at level 3/.test(pf) && /Upgrade cards/.test(pf), pf);
+  check('your profile: level, RP to the next, and health now and next', /Level 2/.test(pf) && /20 \/ 40 RP to level 3/.test(pf) && /260/.test(pf) && /270 at level 3/.test(pf) && /Upgrade cards/.test(pf), pf);
   await page.evaluate(() => document.querySelector('.sh .x').click());
   await sleep(300);
   check('no page errors (upgrades)', errors.length === 0, errors.join(' | '));
@@ -169,7 +169,7 @@ async function labUpgrade(page, k) {
 {
   const { page, context, errors } = await open();
   await graduate(page);
-  // a save from before levels: cards already upgraded, no XP field
+  // a save from before levels: cards already upgraded, no RP field
   await page.evaluate(() => {
     const doc = JSON.parse(localStorage.getItem(LF_CONFIG.save.key));
     delete doc.pro.xp; doc.ob.lvl.spear = 4; doc.ob.lvl.wall = 3; doc.ob.lvl.crawler = 2;
@@ -177,8 +177,8 @@ async function labUpgrade(page, k) {
   });
   await reload(page);
   const old = await page.evaluate(() => ({ xp: LFProgress.pro.xp, lv: LFProgress.level().level, saved: JSON.parse(localStorage.getItem(LF_CONFIG.save.key)).pro.xp }));
-  check('an older save gets XP for the upgrades it already made (70 + 30 + 10)', old.xp === 110 && old.lv === 3 && old.saved === 110, old);
-  // XP never drops below what your cards are worth, and never counts twice
+  check('an older save gets RP for the upgrades it already made (70 + 30 + 10)', old.xp === 110 && old.lv === 3 && old.saved === 110, old);
+  // RP never drops below what your cards are worth, and never counts twice
   await reload(page);
   check('...once: a reload doesn\'t add it again', (await page.evaluate(() => LFProgress.pro.xp)) === 110);
   check('no page errors (older save)', errors.length === 0, errors.join(' | '));
@@ -205,7 +205,7 @@ async function labUpgrade(page, k) {
   await page.click('.dev [data-a="xp"]');
   await sleep(200);
   const d = await page.evaluate(() => ({ xp: LFProgress.pro.xp, lv: LFProgress.level().level, st: document.getElementById('devSt').textContent, rib: !!document.querySelector('.lvrib.up') }));
-  check('dev: +50 XP, a level up and its banner; the status line shows level and health', /level 1 \(0 XP, 250 health\)/.test(st0) && d.xp === 50 && d.lv === 2 && d.rib && /level 2 \(50 XP, 260 health\)/.test(d.st), { st0, d });
+  check('dev: +50 RP, a level up and its banner; the status line shows level and health', /level 1 \(0 RP, 250 health\)/.test(st0) && d.xp === 50 && d.lv === 2 && d.rib && /level 2 \(50 RP, 260 health\)/.test(d.st), { st0, d });
   check('no page errors (dev)', errors.length === 0, errors.join(' | '));
   await context.close();
 }
