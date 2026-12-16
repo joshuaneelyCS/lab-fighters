@@ -1,6 +1,6 @@
 // Headless checks for your name plate on Home (js/ui/plate.js): the projector and its sheet of neon glass between the bar along the
 // top and the Bad Pass, see-through, with your real name, level and Research Points (RP), your rank left to its own frame; clear of everything on every phone, names
-// up to the longest; nothing else on Home moves for it; it makes way for FIGHT, the station and notices; as much room over it as under it;
+// up to the longest; nothing else on Home moves for it; it makes way for FIGHT and the station; as much room over it as under it;
 // its live light and the glitch (js/ui/plate-light.js); and the credits and U-Bucks, half of the bar each. Chrome's headless shell.
 // Usage: node tests/home-plate.test.mjs [screenshotDir]
 //   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
@@ -99,11 +99,6 @@ const mean = (page, png) => E(page, async b => { const i = new Image(); i.src = 
   await context.close();
 }
 {
-  const { context, page } = await open();
-  const bar = await E(page, () => { const s = LFProgress.takeNotice; LFProgress.takeNotice = () => { LFProgress.takeNotice = s; return 'A match was left unfinished'; }; LFUI.hub.render(); return !!document.getElementById('hubNotice'); });
-  check('a notice on Home has the space first', bar && await until(page, () => !LFUI.plate.state().shown, null, 1500));
-  await page.click('#hubNotice'); check('once it is read, the plate is back', await up(page));
-  await context.close();
   // ---------- its live light, and the glitch ----------
   {
     const { context, page, errors } = await open(), L = f => E(page, f), S = () => L(() => LFUI.plate.light.state());

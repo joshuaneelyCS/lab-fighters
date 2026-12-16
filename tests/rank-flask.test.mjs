@@ -82,9 +82,6 @@ const look = page => page.evaluate(() => {
   check('and your progression screen opens', await page.evaluate(() => LFUI.exhibits.on && !!document.querySelector('.xb')));
   let f = (await state(page)).frames; await sleep(400); check('off Home it draws nothing', (await state(page)).frames === f);
   await page.evaluate(() => document.querySelector('.xb-back').click()); await settle(page); check('back on Home it is there', (await state(page)).running && await page.evaluate(() => !LFUI.exhibits.on));
-  // a notice
-  await page.evaluate(() => { LFProgress.pro.notice = 'Left unfinished.'; LFUI.hub.render(); }); await sleep(1000); check('a notice on Home has the space first', !(await state(page)).shown);
-  await page.evaluate(() => document.getElementById('hubNotice').click()); await settle(page); check('and then it is back', (await state(page)).shown);
   // FIGHT
   await page.evaluate(() => LFUI.tube.prepare()); await sleep(400);
   await page.evaluate(() => { LFMatchmaking.find = () => ({ promise: new Promise(() => {}), cancel() {} }); document.querySelector('.hbattle').click(); }); await sleep(1000);

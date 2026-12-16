@@ -137,7 +137,7 @@ Home shows the lab painting exactly as it was painted, in every lab. `home` in `
 
 A projector on the left wall throws a sheet of neon glass between the top bar and the Bad Pass, with your name, level and Research Points (RP) toward the next level on it. (Your rank isn't on it.) It is see-through: the room and the Bad Pass's arm show behind it. A tap opens your profile.
 
-- **Code**: `js/ui/plate.js`, `css/plate.css`. It takes the space that is there and moves nothing: it hangs midway between the top bar and the fingers of the Bad Pass's hand (`LFUI.pass.top()`), and is made a little smaller when its right end would reach the Lab Assistant's hologram (`LFUI.assistant.corner()`). It goes away for FIGHT, Customize and a notice on Home. The words are live text, the same type as the Lab Assistant's hologram; a long name is made smaller, never cut.
+- **Code**: `js/ui/plate.js`, `css/plate.css`. It takes the space that is there and moves nothing: it hangs midway between the top bar and the fingers of the Bad Pass's hand (`LFUI.pass.top()`), and is made a little smaller when its right end would reach the Lab Assistant's hologram (`LFUI.assistant.corner()`). It goes away for FIGHT and Customize. The words are live text, the same type as the Lab Assistant's hologram; a long name is made smaller, never cut.
 - **The level**: the account level (RP from card upgrades, `js/core/level.js`; saved as `pro.xp`). On Home the top bar's level badge is hidden because the plate says it; it is there over the Lab and the Shop.
 - **Its light**: `js/ui/plate-light.js`, one small WebGL canvas. From the projector's lens: a smoky beam in moving shafts, the lens's bloom and flare, dust, a sheet of light that sweeps, and pulses that run along the glass's edges. Every 8 to 17 seconds the projection glitches: the glass and its words, drawn from a picture of them, tear, split into colours, drop out and lock on again, in under a second. It rests when Home is not on screen. With reduced motion, or without WebGL2, the still beam in `media/plate` is shown and nothing glitches.
 - **The top bar on Home**: with the level badge away, the credits and the U-Bucks have half of the screen each (`#resbar.home` in `css/progression.css`).
@@ -159,7 +159,7 @@ Under the Bad Pass, a clamp on an arm out of the left wall holds a glass flask o
 - **Code**: `js/ui/ranktube.js`, `css/ranktube.css`. All but the cap and the clamp is worked out in one shader on a small WebGL canvas: the glass bends the painting behind it and reflects the lab's lamps, and the liquid has a surface, currents, bubbles, and a weight. The flask swings a little in its clamp, and the liquid with it. It draws every other frame at rest, and nothing off Home.
 - **Place**: `spot()` there. The cap's top is where the top of your rank's frame was, level with your robot's face. Its size is `GLASS` (with `THIN`, the least and the most it may be); its button never gets thinner than 46 px.
 - **Art**: the cap (after the owner's Meshy "Cyan Calibration Tube") and the clamp, `media/ranktube`, both modelled by `tools/rank_tube/metal.py` (Blender, headless) and packed by `tools/rank_tube/pack.py`. The lights on them are white in the pictures: the game gives them the liquid's colour.
-- **Stepping aside**: the arm draws it back into the wall for FIGHT, Customize and a notice.
+- **Stepping aside**: the arm draws it back into the wall for FIGHT and Customize.
 - **Test**: `node tests/rank-flask.test.mjs [folder for pictures]`.
 
 ## The present on Home
@@ -205,7 +205,7 @@ The game's battle pass is called the Bad Pass. On Home a long rubber arm comes d
 The hand:
 
 - **Idle**: it sways, drums its fingers and turns the pass to the light. The arm is bent afresh each frame along a chain of springs, so whatever the hand does runs back along it. Its path is `PATH` in `tools/bad_pass/bake.py`; where the pass sits and how big it is are `AT` and `SIZE` in `js/ui/pass.js`.
-- **FIGHT**: it is snapped back off the screen before the tube comes down, and stretches in again when Home is free. It stays away while Home shows a notice. It watches for both by itself, so nothing else has to call it.
+- **FIGHT**: it is snapped back off the screen before the tube comes down, and stretches in again when Home is free. It watches for that by itself, so nothing else has to call it.
 - **Code**: `js/ui/pass.js`, `css/pass.css`. It is live WebGL on its own small canvas. `js/pass-model.js` (the hand, the pass's face and the light) is made by the tools below and fetched the first time Home is the player's.
 - **Art**: the owner's Meshy model, `source_assets/bad_pass/golden-grip-badge.blend`. `sh tools/bad_pass/make.sh source_assets/bad_pass` makes `js/pass-model.js` from it, headless. It straightens the pass, rebuilds its base in line with its crown, tucks the side of the hand in behind it (`OLD` and `NEW` in `bake.py`; the model's was a ring that ran into the little finger), gives it a real arm and cuts the words into the gold (`engrave.py`; they are set in `pack.py`: BAD PASS, and UNLOCKED for a moment when it's bought). The words are a picture of plain heavy lettering, not Drip.
 - **Tests**: `node tests/bad-pass.test.mjs` (the hand on Home), `node tests/bad-pass-screen.test.mjs` (the rules and the screen).

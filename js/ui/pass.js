@@ -8,7 +8,6 @@
 //   FIGHT           it lets itself be snapped back off the screen before the tube comes down, and stretches in again when Home is yours.
 //                   It watches for the search's layer (#mm) itself, as the Lab Assistant does (js/ui/assistant.js).
 //   Customize       the same: out of the way while the robot's arms are up (js/ui/station.js).
-//   A notice        while Home shows one (#hubNotice), which needs the room, the hand stays away.
 // Units ("u"): the model's own. x right, y away from you, z up, from the middle of the plaque, which is 1.53 u wide.
 LFUI.add('pass', (() => {
   const U = LFUI;
@@ -291,14 +290,14 @@ void main() {
   }
   function say(i) { if (S.to === i && S.from === i) return; S.from = S.to; S.to = i; if (reduce()) { S.from = i; draw(); return; } shine(); S.wipe = S.shine; }
 
-  const ready = () => { const h = U.$('hub'); return !!h && !h.hidden && LFProgress.tutorialDone() && !document.getElementById('mm') && !document.getElementById('hubNotice') && !(U.station && U.station.busy) && !U.$('shell').hidden && is('home', 'on'); };
+  const ready = () => { const h = U.$('hub'); return !!h && !h.hidden && LFProgress.tutorialDone() && !document.getElementById('mm') && !(U.station && U.station.busy) && !U.$('shell').hidden && is('home', 'on'); };
   function sync() {
     if (!el) return;
     if (U.$('shell').hidden || !LFProgress.tutorialDone() || U.$('hub').hidden) { if (here) hide(); return; }
     const want = is('pass', 'on') ? 'pass' : is('home', 'on') ? 'home' : at;
     if (want !== at && !is(at, 'peek')) { if (here) hide(); at = want; page(at).appendChild(el); }   // the page it was on has slid away: over to the other
     if (at === 'pass') { if (is('pass', 'on')) come(); return wake(); }
-    if (document.getElementById('mm') || document.getElementById('hubNotice') || U.station && U.station.busy) return leave();
+    if (document.getElementById('mm') || U.station && U.station.busy) return leave();
     if (ready()) come();
     if (here) count();
     wake();

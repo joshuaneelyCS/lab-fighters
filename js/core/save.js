@@ -26,7 +26,7 @@ window.LFSave = (() => {
       settled: [], last: null,                   // match ids already paid out (never twice), and the last settlement for the results screen
       live: null,                                // the ranked match being played (a page closed mid-match settles it later)
       recent: [],                                // opponents' names met lately
-      deck: [], bought: 0, notice: null,
+      deck: [], bought: 0,
       iap: [],                                   // App Store purchases already handed out (their transaction ids), so none is paid twice
       welcome: false,                            // the training-complete celebration is still to be shown
       friends: [], unfriended: [],               // the Social tab (js/core/friends.js): your friends; codes you removed
@@ -89,7 +89,7 @@ window.LFSave = (() => {
     if (window.LFPass) n.pass = LFPass.clean(o.pass);
     if (window.LFDaily) n.daily = LFDaily.clean(o.daily);
     if (window.LFCosmetics) n.cosmetics = LFCosmetics.clean(o.cosmetics);
-    n.welcome = !!o.welcome; n.bought = int(o.bought); n.notice = typeof o.notice === 'string' ? o.notice.slice(0, 200) : null;
+    n.welcome = !!o.welcome; n.bought = int(o.bought);
     return n;
   }
   // reads the document; the game takes its own parts from what this returns

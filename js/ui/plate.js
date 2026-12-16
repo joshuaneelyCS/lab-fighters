@@ -2,7 +2,6 @@
 // Pass, with your name, your level and the Research Points toward the next one on it. (Your rank isn't on it, nor on
 // Home for now: js/ui/rank.js.) You see the room, and the Bad Pass's arm, through it; it moves nothing of theirs, and hangs midway between the bar and the hand's fingers. (On Home it says your level, so the bar's own level badge is away there: css.)
 //   Tap it          your profile.
-//   A notice        while Home shows one (#hubNotice), it has the space: the plate is folded away.
 //   FIGHT, the station (js/ui/station.js)   the light goes out and the projector slides back into the wall, until Home is yours again.
 // The pictures are made by tools/home_plate, into media/plate: the projector (a 3D model), its beam, and the glass. The words are live.
 // So is the light from the projector, and the glitch that runs through the whole projection now and then: js/ui/plate-light.js.
@@ -15,7 +14,6 @@ LFUI.add('plate', (() => {
   const NAME = [63, 27.6, 21, 130], BAR = [66.1, 36.4, 247.9, 40.8];   // the name: where it starts, its baseline, its size, the room it has; what fills the track
 
   let el = null, dev, beam, glass, svg, k = 0, loading = null, pic = false, here = false, gone = false, first = true, anims = [], timers = [], lit = null, inked = '', inking = 0;
-  const note = () => document.getElementById('hubNotice');
   const text = (q, s) => { const n = svg.querySelector(q); if (n.textContent !== s) n.textContent = s; };
 
   // ---------- its place and its words ----------
@@ -98,11 +96,11 @@ LFUI.add('plate', (() => {
     play(glass, [{transform: 'none', opacity: 1}, {transform: 'scale(1,.04)', opacity: 1, offset: 0.55}, SHUT], 150, {easing: 'ease-in'}); play(beam, [{transform: 'none', opacity: 1}, DARK], 90, {delay: 110, easing: 'ease-in'});
     play(dev, [{transform: 'none'}, AWAY], 170, {delay: 150, easing: 'cubic-bezier(.5,0,.9,.6)'}); after(330, end);
   }
-  const ready = () => { const h = U.$('hub'); return !!h && !h.hidden && LFProgress.tutorialDone() && !document.getElementById('mm') && !note() && !(U.station && U.station.busy) && !U.$('shell').hidden && U.$('pgHome').classList.contains('on'); };
+  const ready = () => { const h = U.$('hub'); return !!h && !h.hidden && LFProgress.tutorialDone() && !document.getElementById('mm') && !(U.station && U.station.busy) && !U.$('shell').hidden && U.$('pgHome').classList.contains('on'); };
   function sync() {
     if (!el) return;
     if (U.$('shell').hidden || !LFProgress.tutorialDone() || U.$('hub').hidden) { if (here) { stop(); if (lit) lit.stop(); here = gone = false; el.hidden = true; el.classList.remove('on'); } return; }
-    if (document.getElementById('mm') || note() || U.station && U.station.busy) return leave();
+    if (document.getElementById('mm') || U.station && U.station.busy) return leave();
     if (ready()) come();
     words(); if (lit) lit.wake();
   }
