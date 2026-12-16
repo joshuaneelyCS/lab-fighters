@@ -134,7 +134,7 @@ Home shows the lab painting exactly as it was painted, in every lab. `home` in `
 
 ## Your name plate on Home
 
-A projector on the left wall throws a sheet of neon glass between the top bar and the Bad Pass, with your name, level, Research Points (RP) toward the next level and rank on it. It is see-through: the room and the Bad Pass's arm show behind it. A tap opens your profile.
+A projector on the left wall throws a sheet of neon glass between the top bar and the Bad Pass, with your name, level and Research Points (RP) toward the next level on it. (Your rank has its own frame, below.) It is see-through: the room and the Bad Pass's arm show behind it. A tap opens your profile.
 
 - **Code**: `js/ui/plate.js`, `css/plate.css`. It takes the space that is there and moves nothing: it hangs midway between the top bar and the fingers of the Bad Pass's hand (`LFUI.pass.top()`), and is made a little smaller when its right end would reach the Lab Assistant's hologram (`LFUI.assistant.corner()`). It goes away for FIGHT, Customize and a notice on Home. The words are live text, the same type as the Lab Assistant's hologram; a long name is made smaller, never cut.
 - **The level**: the account level (RP from card upgrades, `js/core/level.js`; saved as `pro.xp`). On Home the top bar's level badge is hidden because the plate says it; it is there over the Lab and the Shop.

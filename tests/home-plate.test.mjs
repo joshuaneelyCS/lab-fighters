@@ -1,5 +1,5 @@
 // Headless checks for your name plate on Home (js/ui/plate.js): the projector and its sheet of neon glass between the bar along the
-// top and the Bad Pass, see-through, with your real name, level, Research Points (RP) and rank; clear of everything on every phone, names
+// top and the Bad Pass, see-through, with your real name, level and Research Points (RP), your rank left to its own frame; clear of everything on every phone, names
 // up to the longest; nothing else on Home moves for it; it makes way for FIGHT, the station and notices; as much room over it as under it;
 // its live light and the glitch (js/ui/plate-light.js); and the credits and U-Bucks, half of the bar each. Chrome's headless shell.
 // Usage: node tests/home-plate.test.mjs [screenshotDir]
@@ -36,14 +36,14 @@ async function open(w = 393, h = 852, top = 59, o = {}) {
   await up(page); return { context, page, errors };
 }
 const up = page => until(page, () => { const s = LFUI.plate.state(), p = LFUI.pass.state(); return s.shown && !s.gone && !s.moving && p.shown && !p.away && Math.abs(p.slide) < .03 && !!document.querySelector('#labAst.open'); }, null, 15000);
-const words = page => E(page, () => { const t = q => document.querySelector(q).textContent; return { name: t('.hp-name'), lv: t('.hp-lv'), rp: t('.hp-rp'), xp: t('.hp-xp'), k: +getComputedStyle(document.querySelector('.hp-bar')).getPropertyValue('--k') }; });
+const words = page => E(page, () => { const t = q => document.querySelector(q).textContent; return { name: t('.hp-name'), lv: t('.hp-lv'), all: document.querySelector('.hp-glass svg').textContent, xp: t('.hp-xp'), k: +getComputedStyle(document.querySelector('.hp-bar')).getPropertyValue('--k') }; });
 // where everything is. The glass's outline is checked as it is drawn: its own corners (tools/home_plate/plate.mjs)
 const where = page => E(page, () => {
   const R = q => { const e = document.querySelector(q); if (!e) return null; const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; }, u = LFUI.plate.state().unit, o = document.getElementById('homePlate').getBoundingClientRect();
   const at = ([x, y]) => [o.left + x * u, o.top + y * u], poly = [[52, 1.6], [284, 4.4], [294.4, 15.4], [258.2, 62.4], [54, 63.4]].map(at), c = LFUI.assistant.corner(), pg = document.getElementById('pgHome').getBoundingClientRect();
   const holo = [c[0] + pg.left, c[1] + pg.top], right = y => { const [a, b] = [poly[2], poly[3]], k = Math.max(0, Math.min(1, (y - a[1]) / (b[1] - a[1]))); return a[0] + (b[0] - a[0]) * k; };   // the slanted end at a height
   return { u, W: innerWidth, poly, foot: poly[4][1], top: poly[0][1], bar: R('#resbar .tube.cr'), half: (([a, b, c, d]) => ({ gap: (b.r + c.l) / 2 - innerWidth / 2, size: (b.r - a.l) - (d.r - c.l), side: a.l - (innerWidth - d.r) }))(['.cr .ico', '.cr', '.bk .ico', '.bk'].map(q => R('#resbar .tube' + q))), hand: LFUI.pass.top() + pg.top, pass: R('#passHand button'), joy: R('.la-tap'), atJoy: right(R('.la-tap').t), gap: holo[1] > poly[4][1] ? 99 : holo[0] - right(holo[1]),
-    texts: ['.hp-name', '.hp-lv', '.hp-rp', '.hp-xp'].map(R), bot: R('#botTap'), tap: R('.hp-tap'), f: +document.querySelector('.hp-name').getAttribute('font-size') * u };
+    texts: ['.hp-name', '.hp-lv', '.hp-xp'].map(R), bot: R('#botTap'), tap: R('.hp-tap'), f: +document.querySelector('.hp-name').getAttribute('font-size') * u };
 });
 const px = (page, clip) => page.screenshot({ clip });
 const mean = (page, png) => E(page, async b => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, c.width, c.height).data, o = [0, 0, 0]; for (let j = 0; j < d.length; j += 4) for (let k = 0; k < 3; k++) o[k] += d[j + k] / (d.length / 4); return o.map(Math.round); }, png.toString('base64'));
@@ -52,12 +52,12 @@ const mean = (page, png) => E(page, async b => { const i = new Image(); i.src = 
 {
   const { context, page, errors } = await open();
   const w = await words(page);
-  check('your name, level, rank and Research Points, as they are', w.name === 'SynthZed' && w.lv === 'LVL 3' && w.rp === 'RANK 140' && w.xp === '20/60 RP' && Math.abs(w.k - 1 / 3) < .001, w);
+  check('your name, level and Research Points, as they are, and not your rank: that has its own frame', w.name === 'SynthZed' && w.lv === 'LVL 3' && !/rank|140/i.test(w.all) && await E(page, () => document.querySelector('.hub-rank').getAttribute('aria-label') === 'Your rank: 140') && w.xp === '20/60 RP' && Math.abs(w.k - 1 / 3) < .001, w);
   check('the level is the one in your profile and over the Lab', await E(page, () => document.querySelector('#resbar [data-lv]').textContent === '3' && LFProgress.level().level === 3));
   await shot(page, 'home');
   await E(page, () => { LFUI.H.setName('<b>&"Zed'); LFProgress.pro.xp = 200; LFProgress.pro.rp = 1234; LFUI.refresh(); });
   const n = await words(page);
-  check('it follows a new name, rank and RP; a name is only ever text', n.name === '<b>&"Zed' && n.lv === 'LVL 5' && n.rp === 'RANK 1,234' && n.xp === '0/100 RP' && await E(page, () => !document.querySelector('#homePlate b') && getComputedStyle(document.querySelector('.hp-bar i')).display === 'none'), n);
+  check('it follows a new name and RP; a name is only ever text', n.name === '<b>&"Zed' && n.lv === 'LVL 5' && n.xp === '0/100 RP' && await E(page, () => !document.querySelector('#homePlate b') && getComputedStyle(document.querySelector('.hp-bar i')).display === 'none'), n);
   await E(page, () => { LFUI.H.setName(''); LFProgress.pro.xp = 1e6; LFUI.refresh(); });
   const m = await words(page); check('at the top level it says MAX, the track full; no name yet: Researcher', m.name === 'Researcher' && m.xp === 'MAX' && m.k === 1, m);
   await E(page, () => { LFUI.H.setName('SynthZed'); LFProgress.pro.xp = 80; LFUI.refresh(); });
@@ -131,8 +131,8 @@ const NAMES = ['Kai', 'Professor Quarks', 'MaximumMolecules', 'WWWWWWWWWWWWWWWW'
 for (const [w, h, top] of [[320, 568, 0], [360, 640, 0], [360, 780, 32], [375, 667, 20], [375, 812, 50], [390, 664, 0], [390, 844, 47], [393, 852, 59], [402, 874, 62], [420, 912, 68], [440, 956, 62], [768, 1024, 24]]) {
   const { context, page, errors } = await open(w, h, top); const bad = [], fs_ = []; let g = null;
   for (const n of NAMES) {
-    await E(page, n => { LFUI.H.setName(n); LFProgress.pro.xp = 1500; LFProgress.pro.rp = 12345; LFUI.refresh(); }, n); g = await where(page); const [nm, lv, rp, xp] = g.texts; fs_.push(+g.f.toFixed(1));
-    if (nm.r > lv.l - 4 * g.u || nm.l < g.poly[0][0]) bad.push([n, 'name', nm, lv]); if (rp.r > xp.l - 10) bad.push([n, 'stats']); if (xp.r > g.poly[3][0]) bad.push([n, 'xp']);
+    await E(page, n => { LFUI.H.setName(n); LFProgress.pro.xp = 1500; LFProgress.pro.rp = 12345; LFUI.refresh(); }, n); g = await where(page); const [nm, lv, xp] = g.texts; fs_.push(+g.f.toFixed(1));
+    if (nm.r > lv.l - 4 * g.u || nm.l < g.poly[0][0]) bad.push([n, 'name', nm, lv]); if (xp.l < g.poly[0][0]) bad.push([n, 'stats']); if (xp.r > g.poly[3][0]) bad.push([n, 'xp']);
   }
   if (w === 393 || w === 320) await shot(page, `home-${w}`);
   check(`${w}x${h}: the credits and the U-Bucks have half of the bar each`, Math.abs(g.half.gap) <= 1 && Math.abs(g.half.size) <= 2 && Math.abs(g.half.side) <= 2, g.half);

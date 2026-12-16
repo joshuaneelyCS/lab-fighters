@@ -1,6 +1,6 @@
 // Your name plate on Home: a projector on the left wall throws a sheet of neon glass between the bar along the top and the Bad
-// Pass, with your name, your level, the Research Points toward the next one and your rank on it. You see the room, and the Bad Pass's
-// arm, through it; it moves nothing of theirs, and hangs midway between the bar and the hand's fingers. (On Home it says your level, so the bar's own level badge is away there: css.)
+// Pass, with your name, your level and the Research Points toward the next one on it. (Your rank has a frame of its own, under the Bad
+// Pass: js/ui/rank.js.) You see the room, and the Bad Pass's arm, through it; it moves nothing of theirs, and hangs midway between the bar and the hand's fingers. (On Home it says your level, so the bar's own level badge is away there: css.)
 //   Tap it          your profile.
 //   A notice        while Home shows one (#hubNotice), it has the space: the plate is folded away.
 //   FIGHT, the station (js/ui/station.js)   the light goes out and the projector slides back into the wall, until Home is yours again.
@@ -36,7 +36,7 @@ LFUI.add('plate', (() => {
   function words() {
     if (!el || el.hidden) return;
     const L = LFProgress.level(), b = el.querySelector('.hp-bar'), n = svg.querySelector('.hp-name'), name = U.H.name || 'Researcher';
-    text('.hp-name', name); text('[data-lv]', String(L.level)); text('.hp-rp', `RANK ${U.fmt(LFProgress.pro.rp)}`); text('.hp-xp', L.max ? 'MAX' : `${U.fmt(L.into)}/${U.fmt(L.span)} RP`);
+    text('.hp-name', name); text('[data-lv]', String(L.level)); text('.hp-xp', L.max ? 'MAX' : `${U.fmt(L.into)}/${U.fmt(L.span)} RP`);
     b.style.setProperty('--k', L.k.toFixed(4)); b.classList.toggle('none', !(L.k > 0));
     el.querySelector('.hp-tap').setAttribute('aria-label', `${name}, level ${L.level}. Your profile`);
     // a long name: a little closer together first, then smaller; never cut
@@ -118,7 +118,7 @@ LFUI.add('plate', (() => {
         <svg viewBox="${x} ${y} ${X - x} ${Y - y}" aria-hidden="true">
           <text class="hp-name" x="${NAME[0]}" y="${NAME[1]}" font-size="${NAME[2]}"></text>
           <text class="hp-lv" x="229" y="23.7" text-anchor="middle">LVL <tspan data-lv></tspan></text>
-          <text class="hp-rp" x="65" y="56.6"></text><text class="hp-xp" x="248.4" y="56.6" text-anchor="end"></text>
+          <text class="hp-xp" x="248.4" y="56.6" text-anchor="end"></text>
         </svg>
         <button class="hp-tap" type="button"></button>
       </div></div>`);
