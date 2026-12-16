@@ -155,6 +155,14 @@
 .px-res .g.rp{color:#8ff3ff}
 .px-res .g.rp.down{color:#ffb3a1}
 .px-res .g.co{color:#9ad8ff}
+.px-res .g.pa{color:#ffd75a}
+.px-res .gain:has(.pa){gap:6px}
+.px-res .gain:has(.pa) .g{padding:4px 10px 4px 6px;font-size:23px}
+.px-res .gain:has(.pa) .g svg{width:22px;height:22px}
+.px-res .gain .g.pa svg{width:31px;height:22px}
+.px-res .unl .u.ps{padding:7px 12px}
+.px-res .unl .u.ps .rwic{width:44px;height:31px}
+.px-res .unl .u.ps .ico{width:44px;height:31px}
 .px-res .g.ding{animation:pxDing .3s ease-out}
 .px-res .boxed{display:inline-block;contain:strict;white-space:nowrap}   /* a counting number, the size of its last value (js/ui/results.js) */
 @keyframes pxChip{from{opacity:0;transform:scale(.3) rotate(-8deg)}}

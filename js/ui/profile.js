@@ -25,9 +25,9 @@ LFUI.add('profile', (() => {
   };
   // a colour's swatch: yours to pick, or locked with the lab that unlocks it
   function swatch(s, cur) {
-    const own = LFProgress.hasSkin(s.id), L = s.lab ? LFLabs.byN(s.lab) : null;
-    return `<button type="button" role="radio" data-skin="${s.id}" aria-checked="${s.id === cur}" aria-label="${U.esc(s.name)}${own ? '' : ', unlocks at Lab ' + s.lab}"
-      class="f-${s.finish || 'plastic'}${own ? '' : ' lk'}" style="--sk:${s.col}">${own ? '' : `${U.ic('lock')}<span class="lkn" style="${U.labVars(L)}">${s.lab}</span>`}</button>`;
+    const own = LFProgress.hasSkin(s.id), L = s.lab ? LFLabs.byN(s.lab) : null;   // (pass: won on the Bad Pass)
+    return `<button type="button" role="radio" data-skin="${s.id}" aria-checked="${s.id === cur}" aria-label="${U.esc(s.name)}${own ? '' : s.pass ? ', won on the Bad Pass' : ', unlocks at Lab ' + s.lab}"
+      class="f-${s.finish || 'plastic'}${own ? '' : ' lk'}" style="--sk:${s.col}">${own ? '' : `${U.ic('lock')}${s.pass ? `<span class="lkn ps">${U.ic('pass')}</span>` : `<span class="lkn" style="${U.labVars(L)}">${s.lab}</span>`}`}</button>`;
   }
   // your versus look: the card and entrance you wear ('' in the save: the default, LF_CONFIG.present.defaults.you)
   const look = () => { const L = LFProgress.pro.look || {}, d = ((LF_CONFIG.present || {}).defaults || {}).you || {};
@@ -141,7 +141,7 @@ LFUI.add('profile', (() => {
         U.H.sfx('tick'); U.H.buzz(6);
         for (const x of box.querySelectorAll('[data-skin]')) x.setAttribute('aria-checked', String(x === b));
         if (typeof HOMEBOT !== 'undefined') HOMEBOT.draw();
-      } else { U.H.sfx('deny'); U.H.toast(`${s.name} unlocks at Lab ${s.lab}`); }
+      } else { U.H.sfx('deny'); U.H.toast(s.pass ? `${s.name} is on the Bad Pass` : `${s.name} unlocks at Lab ${s.lab}`); }
       sk = id; skAt = run.t; run.redraw();
     });
   }

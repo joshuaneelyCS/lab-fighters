@@ -42,7 +42,7 @@ for i,nme in enumerate(('ball_rubber','ball_metal')):
     a=np.asarray(Image.open(O+nme+'.png').convert('RGBA')); yy,xx=np.mgrid[0:256,0:256]; r=np.hypot(xx-127.5,yy-127.5); j=edt(r>124.5,return_distances=False,return_indices=True); balls.paste(Image.fromarray(a[j[0],j[1]][...,:3]),(i*256,0))
 from engrave import cut
 IMPACT='/System/Library/Fonts/Supplemental/Impact.ttf'
-words=Image.fromarray(np.concatenate([cut('BAD PASS',IMPACT,0,wide=.90,bev=8,squash=1.06,track=.045),cut('COMING SOON',IMPACT,0,wide=.94,bev=7,squash=1.06,track=.04)],0))
+words=Image.fromarray(np.concatenate([cut('BAD PASS',IMPACT,0,wide=.90,bev=8,squash=1.06,track=.045),cut('UNLOCKED',IMPACT,0,wide=.90,bev=8,squash=1.06,track=.045)],0))
 def uri(im,fmt,**k):
     b=io.BytesIO(); im.save(b,fmt,**k); print(fmt,im.size,len(b.getvalue())//1024,'KB'); return f'data:image/{fmt.lower()};base64,'+base64.b64encode(b.getvalue()).decode()
 T=dict(paint=uri(paint,'WEBP',quality=90,method=6),form=uri(Image.fromarray(nt),'JPEG',quality=84,subsampling=0),balls=uri(balls,'WEBP',quality=94,method=6),words=uri(words,'JPEG',quality=88,subsampling=0))

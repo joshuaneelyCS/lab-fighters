@@ -1,7 +1,7 @@
-// The Bad Pass (the game's battle pass) on Home: a long rubber arm comes down out of the top left corner, dips, humps up and
-// drops into its hand, which holds the gold pass up to you. It is a button. There is no pass behind it yet: for now a tap pushes it at you and its words, which are
-// cut into the gold, turn to COMING SOON.
-// When the pass has a screen of its own, open() is where it goes.
+// The Bad Pass's gold pass, in its rubber hand. On Home a long rubber arm comes down out of the top left corner, dips, humps up and
+// drops into its hand, which holds the pass up to you: a button. A tap pushes it at you and opens the pass's own screen
+// (js/ui/badpass.js), where the same hand comes down from the top and holds it there. A number on its corner, on Home, counts the
+// rewards waiting. Its words are cut into the gold: BAD PASS, and UNLOCKED for a moment when you buy it (say()).
 //   It is live (its own small WebGL canvas), from the owner's Meshy model (tools/bad_pass, js/pass-model.js): the fingers, the
 //   loop and the thumb are the model's; the arm is a tube bent afresh each frame along a chain of springs, so it sways, lags and
 //   wobbles as rubber would; the plaque is a slab with the model's face on it.
@@ -73,7 +73,9 @@ void main() {
 }`;
 
   let el = null, cv, btn, R = null, loading = null, raf = 0, last = 0, t = 0, frames = 0;
-  let here = false, away = true, u = 80, ox = 0, oy = 0, cw = 0, ch = 0, edge = -1.5, asked = 0; const timers = new Set();
+  let here = false, away = true, u = 80, ox = 0, oy = 0, cw = 0, ch = 0, edge = -1.5, asked = 0, going = false, num = null, waiting = 0; const timers = new Set();
+  let at = 'home';                                                  // whose page it is on: 'home', or 'pass' (its own screen)
+  const HOST = {home: 'pgHome', pass: 'pgPass'}, page = k => U.$(HOST[k]), is = (k, c) => !!page(k) && page(k).classList.contains(c);
   const sin = Math.sin, cos = Math.cos, rnd = (a, b) => a + Math.random() * (b - a), reduce = () => U.reduce();
   // everything that moves is a weight on a spring: [where it is, how fast, where it wants to be, stiffness, drag]
   const sp = (k, c, x = 0) => ({x, v: 0, to: x, k, c});
@@ -138,10 +140,11 @@ void main() {
     return [...X, 0, ...Y, 0, ...Z, 0, H.slide.x + H.x.x, -(k - 1) * 1.2, H.z.x, 1];
   }
   function tube(m) {                                                // the arm, bent along its points: the first are in the hand, the last past the edge of the screen
-    const path = R.path, n = path.length, P = [], V = R.tv;
-    const e = edge - 0.12, dip = n - 4, bend = (path[dip][0] + e) / 2;   // (from its dip it rises to the edge of the screen, however far that is)
+    const path = R.path, n = path.length, P = [], V = R.tv, up = at === 'pass';
+    const e = edge - 0.12, dip = up ? n : n - 4, bend = up ? 0 : (path[dip][0] + e) / 2;   // (from its dip it rises to the edge of the screen, however far that is)
     for (let i = 0; i < n; i++) {
       let [x, y, z, r] = path[i]; if (i > dip) x = bend - (i - dip - 1) * (bend - e);
+      if (up && i > 6) { const k = i - 6; x = path[6][0] - 0.05 * k + 0.06 * sin(k * 0.9); z = path[6][2] + 0.22 * k; }   // (on its own screen it comes straight down from the top)
       const h = HOLD[i], q = arm[i], hx = m[0] * x + m[4] * y + m[8] * z + m[12], hy = m[1] * x + m[5] * y + m[9] * z + m[13], hz = m[2] * x + m[6] * y + m[10] * z + m[14];
       P.push([hx * h + (x + q.x) * (1 - h), hy * h + y * (1 - h), hz * h + (z + q.z) * (1 - h), r]);
     }
@@ -172,6 +175,10 @@ void main() {
     if (!R || !cw || R.gl.isContextLost()) return;
     const m = hold(), n = 3, f = 12, A = (f + n) / (f - n), B = -2 * f * n / (f - n), sx = 2 * u * D / cw, sz = 2 * u * D / ch, qx = 2 * ox / cw - 1, qz = 1 - 2 * oy / ch;
     tube(m); R.draw([sx, 0, 0, 0, qx, qz, A, 1, 0, sz, 0, 0, qx * D, qz * D, A * D + B, D], m); frames++;
+    if (waiting && at === 'home') {                                 // the number rides on the pass's top right corner
+      const [X, Y, Z] = [0, 1, 2].map(k => m[k] * 0.70 - m[4 + k] * 0.1 + m[8 + k] * 0.31 + m[12 + k]), q = u * D / (D + Y);
+      num.style.transform = `translate(${(ox + X * q).toFixed(1)}px,${(oy - Z * q).toFixed(1)}px) translate(-50%,-50%)`;
+    }
   }
 
   // ---------- how it moves ----------
@@ -185,7 +192,7 @@ void main() {
     if (!away && (S.next -= dt) <= 0) { S.next = rnd(4.2, 7.5); act(); }
     H.x.to = 0.022 * sin(t * 0.83 + 1); H.z.to = 0.034 * sin(t * 1.55) + 0.010 * sin(t * 2.7 + 2);
     H.yaw.to = 0.085 * sin(t * 0.92) ; H.pitch.to = 0.04 * sin(t * 1.21 + 0.7) + (S.down ? -0.10 : 0); H.roll.to = 0.030 * sin(t * 1.55 - 0.9); H.size.to = S.down ? 0.93 : 1;
-    H.lx.to = -0.016 * sin(t * 1.55 - 1.1) - 0.10 * H.slide.v * 0.2; H.lz.to = -0.022 * sin(t * 1.55 - 0.8) - 0.12 * H.z.v;
+    H.lx.to = -0.016 * sin(t * 1.55 - 1.1) - 0.10 * H.slide.v * 0.2; H.lz.to = -0.022 * sin(t * 1.55 - 0.8) - Math.min(Math.max(0.12 * H.z.v, -0.07), 0.07);
     for (const k in H) go(H[k], dt); for (const f of F) { go(f, dt); if (f.x < 0) { f.x = 0; f.v = 0; } }
     if (S.bright) { S.shine += dt * 2.6; if (S.shine > 1.5) S.bright = 0; }
     if (S.from !== S.to) { S.wipe = S.shine; if (!S.bright) { S.from = S.to; S.wipe = 9; } }
@@ -197,7 +204,7 @@ void main() {
     for (const a of arm) { a.x += a.vx * dt; a.z += a.vz * dt; }
   }
   function step(dt) { const n = Math.max(1, Math.ceil(dt / 0.006)); for (let i = 0; i < n; i++) move(dt / n); }
-  const shown = () => here && !document.hidden && !U.$('shell').hidden && /\b(on|peek)\b/.test(U.$('pgHome').className);
+  const shown = () => here && !document.hidden && !U.$('shell').hidden && (is(at, 'on') || is(at, 'peek'));
   function frame(now) {
     raf = 0; if (!R || !shown()) return;
     step(Math.min(Math.max(now - last, 0) / 1000, 0.05)); last = now; draw();      // (after a long wait a frame's time can be from before it was asked for)
@@ -207,30 +214,43 @@ void main() {
   function wake() { if (raf || !R || !shown()) return; if (reduce()) { draw(); return; } last = performance.now(); raf = requestAnimationFrame(frame); }
 
   // ---------- where it is ----------
-  function place() {                                                // left of the Lab Assistant, where the painting says: clear of it, of the screen's edge and of the bar along the top
+  function size(left, top) {                                        // its canvas, at left, top on the page, cw by ch; its button over the pass
+    const k = Math.min(devicePixelRatio || 1, 3), w = Math.round(cw * k), h = Math.round(ch * k);
+    el.style.left = left.toFixed(2) + 'px'; el.style.top = top.toFixed(2) + 'px'; cv.style.width = cw.toFixed(2) + 'px'; cv.style.height = ch.toFixed(2) + 'px'; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+    Object.assign(btn.style, {left: (ox - 0.82 * u).toFixed(1) + 'px', top: (oy - 0.5 * u).toFixed(1) + 'px', width: (1.62 * u).toFixed(1) + 'px', height: (1.04 * u).toFixed(1) + 'px'});
+    return true;
+  }
+  function placeUp() {                                              // on its own screen: in the space the screen keeps for it (.bp-hero), from the top of the page down
+    const box = page('pass').querySelector('.bp-hero'), r = box && box.getBoundingClientRect(), p = page('pass').getBoundingClientRect(); if (!r || !r.width || !r.height) return false;
+    u = Math.min(r.width / 1.80, r.height / 1.10); const x = r.left - p.left + r.width / 2 + 0.05 * u; oy = r.top - p.top + r.height / 2 - 0.02 * u;
+    ox = 1.12 * u; cw = ox + 1.02 * u; ch = oy + 1.35 * u; edge = -9;                // (room below for how far it bounces as it drops in)
+    return size(x - ox, 0);
+  }
+  function place() {                                                // on Home: left of the Lab Assistant, where the painting says: clear of it, of the screen's edge and of the bar along the top
+    if (at === 'pass') return placeUp();
     const g = typeof HOMEBOT !== 'undefined' && HOMEBOT.geo ? HOMEBOT.geo() : null; if (!g) return false;
     u = SIZE * g.s; ox = g.ox + AT[0] * g.s; oy = g.oy + AT[1] * g.s;
     const la = document.getElementById('labAst'), tap = la && la.querySelector('.la-tap'), wall = tap ? parseFloat(la.style.left) + parseFloat(tap.style.left) - 0.14 * u : NaN;   // (a narrow screen moves the assistant in)
     const right = Math.min(ox + 0.8 * u, wall || 1e4); u = Math.min(u, right / (0.8 + LEFT)); ox = right - 0.8 * u;
     const bar = U.$('resbar'), r = bar && bar.getBoundingClientRect(); if (r && r.height) oy = Math.max(oy, r.bottom - el.parentNode.getBoundingClientRect().top + 2 + HUMP * u);
     const top = oy - TOP * u; edge = -ox / u; cw = ox + RIGHT * u; ch = (TOP + LOW) * u; oy = TOP * u;
-    const k = Math.min(devicePixelRatio || 1, 3), w = Math.round(cw * k), h = Math.round(ch * k);
-    el.style.top = top.toFixed(2) + 'px'; cv.style.width = cw.toFixed(2) + 'px'; cv.style.height = ch.toFixed(2) + 'px'; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-    Object.assign(btn.style, {left: (ox - 0.82 * u).toFixed(1) + 'px', top: (oy - 0.5 * u).toFixed(1) + 'px', width: (1.62 * u).toFixed(1) + 'px', height: (1.04 * u).toFixed(1) + 'px'});
-    return true;
+    return size(0, top);
   }
   const after = (ms, f) => { const i = setTimeout(() => { timers.delete(i); f(); }, ms); timers.add(i); };
   const stop = () => { timers.forEach(clearTimeout); timers.clear(); for (const f of F) f.to = 0; H.thumb.to = 0; };
   function rest() { for (const k in H) { H[k].x = H[k].to = k === 'size' ? 1 : 0; H[k].v = 0; } arm = R.path.map(() => ({x: 0, z: 0, vx: 0, vz: 0})); S.from = S.to = 0; S.wipe = 9; S.bright = 0; S.down = false; }
   function load() {                                                 // the model is fetched the first time Home is yours
-    return loading || (loading = (window.PASSMODEL ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/pass-model.js?v=2'; s.async = true; s.onload = ok; s.onerror = no; document.head.appendChild(s); }))
+    return loading || (loading = (window.PASSMODEL ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/pass-model.js?v=3'; s.async = true; s.onload = ok; s.onerror = no; document.head.appendChild(s); }))
       .then(() => renderer(window.PASSMODEL)).then(r => { R = r; }).catch(e => { loading = null; asked++; here = false; if (el) el.hidden = true; console.warn('Bad Pass: ' + (e && e.message || 'its model did not load')); }));
   }
-  function arrive() { H.slide.x = edge - 1.35; H.slide.v = 3; for (const a of arm) a.x = H.slide.x; H.roll.x = -0.25; }
+  function arrive() {
+    if (at === 'pass') { const z = oy / u + 0.75; H.z.x = z; H.z.v = -4; H.roll.x = 0.2; for (const [i, a] of arm.entries()) a.z = HOLD[i] * z; return; }   // dropped in from above
+    H.slide.x = edge - 1.35; H.slide.v = 3; for (const a of arm) a.x = H.slide.x; H.roll.x = -0.25;
+  }
   function come() {                                                 // the arm shoots in from the side and stretches past before it settles
     if (here && !away) return;
     if (!R) { if (asked < 2) load().then(() => { if (R) sync(); }); return; }
-    const turning = here; here = true; away = false; stop(); el.hidden = false; btn.disabled = false;
+    const turning = here; here = true; away = going = false; stop(); count(); el.hidden = false; btn.disabled = false;
     if (!place()) { here = false; away = true; el.hidden = true; return; }
     if (!turning) { rest(); S.next = 2.2; if (!reduce()) arrive(); } else say(0);
     H.slide.to = 0; H.slide.k = 78; H.slide.c = 12.5; if (!reduce()) after(620, shine); draw(); wake();
@@ -242,42 +262,53 @@ void main() {
     after(95, () => { H.slide.to = edge - 2.6; H.slide.k = 62; H.slide.c = 1.5; H.roll.v += 5; H.yaw.v -= 3; });
     after(700, () => { if (away) hide(); }); wake();
   }
-  function hide() { stop(); here = false; away = true; el.hidden = true; cancelAnimationFrame(raf); raf = 0; cv.width = cv.height = 1; }   // (its canvas's memory goes back)
+  function hide() { stop(); here = false; away = true; going = false; el.hidden = true; cancelAnimationFrame(raf); raf = 0; cv.width = cv.height = 1; }   // (its canvas's memory goes back)
 
   // ---------- the button ----------
-  function open() {                                                 // nothing behind it yet: it comes at you, and says so
-    if (!here || away) return;
+  function open() {                                                 // on Home: it comes at you, then its screen opens. On that screen: it just plays
+    if (!here || away || going) return;
     if (U.H) { U.H.unlock(); U.H.buzz(10); }
-    stop(); H.size.v += 3.6; H.roll.v += 1.6; H.yaw.v -= 1.2; H.z.v += 0.5; H.lx.v -= 1.4; S.next = 5; drum(); say(1); after(2100, () => say(0));
-    if (reduce()) draw();
+    stop(); thrust(); if (at === 'pass') { S.next = 5; drum(); shine(); if (reduce()) draw(); return; }
+    going = true; U.H.sfx('stage'); if (reduce()) return U.H.page('pass');
+    after(170, () => { going = false; if (ready()) U.H.page('pass'); });
+  }
+  function thrust() { H.size.v += 3.6; H.roll.v += 1.6; H.yaw.v -= 1.2; H.z.v += 0.5; H.lx.v -= 1.4; }
+  function unlocked() { if (!here || away) return; stop(); thrust(); S.next = 6; drum(); say(1); after(2600, () => say(0)); if (reduce()) draw(); }   // bought: the gold says so
+  function count() {                                                // what waits to be claimed
+    waiting = LFPass.ready(LFProgress.pro); num.hidden = !waiting || at !== 'home'; U.setText(num, waiting > 9 ? '9+' : waiting);
+    btn.setAttribute('aria-label', waiting && at === 'home' ? `Bad Pass: ${waiting} to claim` : 'Bad Pass');
   }
   function say(i) { if (S.to === i && S.from === i) return; S.from = S.to; S.to = i; if (reduce()) { S.from = i; draw(); return; } shine(); S.wipe = S.shine; }
 
-  const ready = () => { const h = U.$('hub'); return !!h && !h.hidden && LFProgress.tutorialDone() && !document.getElementById('mm') && !document.getElementById('hubNotice') && !U.$('shell').hidden && U.$('pgHome').classList.contains('on'); };
+  const ready = () => { const h = U.$('hub'); return !!h && !h.hidden && LFProgress.tutorialDone() && !document.getElementById('mm') && !document.getElementById('hubNotice') && !U.$('shell').hidden && is('home', 'on'); };
   function sync() {
     if (!el) return;
     if (U.$('shell').hidden || !LFProgress.tutorialDone() || U.$('hub').hidden) { if (here) hide(); return; }
+    const want = is('pass', 'on') ? 'pass' : is('home', 'on') ? 'home' : at;
+    if (want !== at && !is(at, 'peek')) { if (here) hide(); at = want; page(at).appendChild(el); }   // the page it was on has slid away: over to the other
+    if (at === 'pass') { if (is('pass', 'on')) come(); return wake(); }
     if (document.getElementById('mm') || document.getElementById('hubNotice')) return leave();
     if (ready()) come();
+    if (here) count();
     wake();
   }
   function init() {
     const pg = U.$('pgHome'); if (!pg || typeof DecompressionStream === 'undefined') return;
-    el = U.el('<div id="passHand" hidden><canvas aria-hidden="true"></canvas><button type="button" aria-label="Bad Pass: coming soon"></button></div>'); pg.appendChild(el);
-    cv = el.querySelector('canvas'); btn = el.querySelector('button');
+    el = U.el('<div id="passHand" hidden><canvas aria-hidden="true"></canvas><button type="button" aria-label="Bad Pass"></button><b class="ph-n" aria-hidden="true" hidden></b></div>'); pg.appendChild(el);
+    cv = el.querySelector('canvas'); btn = el.querySelector('button'); num = el.querySelector('.ph-n');
     btn.addEventListener('click', open);
     const down = v => () => { S.down = v; }; btn.addEventListener('pointerdown', down(true)); for (const e of ['pointerup', 'pointercancel', 'pointerleave']) btn.addEventListener(e, down(false));
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); R = null; loading = null; if (here) hide(); });
     cv.addEventListener('webglcontextrestored', sync);
     new ResizeObserver(() => { if (here && place()) draw(); }).observe(pg);
     const eyes = new MutationObserver(sync);
-    eyes.observe(pg, {attributes: true, attributeFilter: ['class']}); eyes.observe(U.$('shell'), {attributes: true, attributeFilter: ['hidden']}); eyes.observe(U.$('hub'), {attributes: true, attributeFilter: ['hidden'], childList: true});
+    for (const k in HOST) if (page(k)) eyes.observe(page(k), {attributes: true, attributeFilter: ['class']}); eyes.observe(U.$('shell'), {attributes: true, attributeFilter: ['hidden']}); eyes.observe(U.$('hub'), {attributes: true, attributeFilter: ['hidden'], childList: true});
     new MutationObserver(l => { if (l.some(m => [...m.addedNodes, ...m.removedNodes].some(n => n.id === 'mm'))) sync(); }).observe(document.body, {childList: true});
     document.addEventListener('visibilitychange', wake);
     sync();
   }
-  return {init, refresh: sync, open, leave,
+  return {init, refresh: sync, open, leave, unlocked, count,
     // for the tests: what it is doing, and time stepped by hand
-    state: () => ({here, away, ready: !!R, shown: !!el && !el.hidden, running: !!raf, frames, unit: u, slide: H.slide.x, lift: H.z.x, turn: H.yaw.x, size: H.size.x, words: S.to, fingers: F.map(f => f.x)}),
+    state: () => ({at, here, away, waiting, ready: !!R, shown: !!el && !el.hidden, running: !!raf, frames, unit: u, slide: H.slide.x, lift: H.z.x, turn: H.yaw.x, size: H.size.x, words: S.to, fingers: F.map(f => f.x)}),
     step(dt) { step(dt); draw(); }, act: {drum, shine, show}, arrive, pause() { cancelAnimationFrame(raf); raf = -1; }, resume() { raf = 0; wake(); }};
 })());

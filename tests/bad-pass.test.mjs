@@ -1,4 +1,5 @@
 // Headless checks for the Bad Pass on Home (js/ui/pass.js): the rubber arm from the left edge and the gold pass in its hand.
+// Its own screen: tests/bad-pass-screen.test.mjs.
 // Chrome's headless shell, no windows.
 // Usage: node tests/bad-pass.test.mjs [screenshotDir]
 //   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
@@ -90,12 +91,14 @@ const look = page => page.evaluate(() => {
   const odd = await page.evaluate(async () => { const P = LFUI.pass, real = window.requestAnimationFrame; P.pause(); window.requestAnimationFrame = f => real(() => f(performance.now() - 2000)); P.resume(); await new Promise(r => setTimeout(r, 120)); window.requestAnimationFrame = real; return P.state(); });
   check('a frame with an old time does not fling it about', odd.running && Math.abs(odd.lift) < 0.2 && Math.abs(odd.turn) < 0.6 && Math.abs(odd.size - 1) < 0.2, odd);
 
-  // ---- 3. the tap: COMING SOON, for now ----
-  await tap(page); await sleep(150); const w = await S(page); check('tapped, it comes at you and its words change', w.words === 1 && w.size > 1.02, w);
-  await sleep(1000); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'tapped.png') });
-  await sleep(2300); const back = await S(page); check('then it is the Bad Pass again, and Home is still there', back.words === 0 && back.shown && await page.evaluate(() => document.getElementById('pgHome').classList.contains('on')), back);
-  for (let i = 0; i < 6; i++) { await tap(page); await sleep(70); }
-  await sleep(3600); const many = await S(page); check('tapped over and over, it settles', many.words === 0 && Math.abs(many.size - 1) < 0.05 && Math.abs(many.slide) < 0.05, many);
+  // ---- 3. the tap: it comes at you, its screen opens (tests/bad-pass-screen.test.mjs), and it is back when you are ----
+  await tap(page); await sleep(90); const w = await S(page); check('tapped, it comes at you first', w.size > 1.02 && w.at === 'home', w);
+  check('then its own screen opens', await page.waitForFunction(() => LF.scr === 'pass' && LFUI.pass.state().at === 'pass', null, { timeout: 3000 }).then(() => true, () => false), await S(page));
+  await page.evaluate(() => document.querySelector('#bpS [data-back]').click());
+  check('and back on Home the arm stretches in again', await page.waitForFunction(() => LF.scr === 'home' && LFUI.pass.state().at === 'home', null, { timeout: 3000 }).then(() => shown(page), () => false), await S(page));
+  for (let i = 0; i < 4; i++) { await tap(page); await sleep(40); }
+  await sleep(900); check('tapped over and over, it opens once', await page.evaluate(() => LF.scr) === 'pass');
+  await page.evaluate(() => { LF.goHome(); }); await shown(page);
 
   // ---- 4. FIGHT: out of the way, and back ----
   await page.evaluate(() => { LFMatchmaking.find = () => ({ promise: new Promise(() => {}), cancel() {} }); });
@@ -140,7 +143,7 @@ for (const [w, h] of [[320, 568], [375, 667], [360, 840], [390, 844], [402, 874]
   // shot in from the side, thrust at you and swung about, none of it is cut off by the edge of its picture (but at the screen's edge, where the arm comes in)
   const cut = await page.evaluate(() => {
     const P = LFUI.pass, c = document.querySelector('#passHand canvas'), o = document.createElement('canvas'), x = o.getContext('2d', { willReadFrequently: true }); let n = 0; o.width = c.width; o.height = c.height; P.pause(); P.arrive();
-    for (let i = 0; i < 130; i++) { if (i === 80) { P.open(); P.act.show(); } P.step(1 / 60); x.clearRect(0, 0, o.width, o.height); x.drawImage(c, 0, 0); for (const r of [[o.width - 1, 0, 1, o.height], [0, o.height - 1, o.width, 1], [0, 0, o.width, 1]]) { const d = x.getImageData(...r).data; for (let k = 3; k < d.length; k += 4) if (d[k] > 20) n++; } }
+    for (let i = 0; i < 130; i++) { if (i === 80) { P.unlocked(); P.act.show(); } P.step(1 / 60); x.clearRect(0, 0, o.width, o.height); x.drawImage(c, 0, 0); for (const r of [[o.width - 1, 0, 1, o.height], [0, o.height - 1, o.width, 1], [0, 0, o.width, 1]]) { const d = x.getImageData(...r).data; for (let k = 3; k < d.length; k += 4) if (d[k] > 20) n++; } }
     P.resume(); return n;
   });
   check(`${w}x${h}: shot in and swung about, none of it is cut off`, cut === 0, cut + ' px');
@@ -154,11 +157,8 @@ for (const [w, h] of [[320, 568], [375, 667], [360, 840], [390, 844], [402, 874]
   const { context, page, errors } = await open({ width: 390, height: 844 }, { reduce: true });
   const a = await S(page); await sleep(400); const b = await S(page);
   check('less motion: it is there, and keeps still', a.shown && !a.running && a.frames === b.frames && a.frames > 0 && !errors.length, a);
-  // (held still, only its words can change the picture)
-  const pic = () => page.evaluate(() => new Promise(ok => { const c = document.querySelector('#passHand canvas'); LFUI.pass.step(0); ok(c.toDataURL()); }));
-  const p0 = await pic(), p1 = await pic(); await tap(page); await sleep(100); const c = await S(page), p2 = await pic();
-  check('less motion: a tap still says COMING SOON, and the gold shows it', c.words === 1 && p0 === p1 && p2 !== p0, { words: c.words, still: p0 === p1, changed: p2 !== p0 });
-  await sleep(2300); check('and then the Bad Pass again, as it was', (await S(page)).words === 0 && await pic() === p0);
+  await tap(page); await sleep(250); const c = await S(page);
+  check('less motion: a tap opens its screen at once, the hand there and still', c.at === 'pass' && c.shown && !c.running && await page.evaluate(() => LF.scr) === 'pass', c);
   await context.close();
 }
 // ---- 8. while you are still training, it isn't there, nor fetched ----

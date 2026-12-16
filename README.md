@@ -137,13 +137,21 @@ The owner's Meshy robot hovers beside the player's robot on Home and throws a ho
 
 ## The Bad Pass
 
-The game's battle pass is called the Bad Pass. On Home a long rubber arm comes down out of the top left corner, dips, humps up and drops into its hand, which holds the gold pass up beside the Lab Assistant. It is a button. **There is no pass behind it yet:** a tap thrusts it at you and the words cut into the gold turn to COMING SOON. `open()` in `js/ui/pass.js` is where its screen goes. It appears once training is done.
+The game's battle pass is called the Bad Pass. On Home a long rubber arm comes down out of the top left corner, dips, humps up and drops into its hand, which holds the gold pass up beside the Lab Assistant. It is a button: a tap thrusts it at you and opens the pass's own screen, where the same hand comes down from the top. A number on its corner counts the rewards waiting. It appears once training is done.
+
+- **The pass**: 30 tiers, each with a free reward and a Bad one. Ranked matches earn points (win 50, draw 30, loss 20; none for a match you leave), and 100 points are a tier. You start on tier 1. The Bad lane is unlocked with U-Bucks, and then counts for the tiers you already passed too. Rewards are credits, U-Bucks, elements, specimen cases, and three robot colours found nowhere else (Rubber, Splat, Chrome).
+- **The numbers** are all in `LF_CONFIG.pass` (`js/config.js`): the price, the points, what each tier gives. They are first guesses. Change its `id` for a new pass, and everyone starts again at tier 1; nothing ends by itself.
+- **Rules**: `js/core/pass.js` (the record is `pro.pass`), through `LFProgress.claimPass` and `buyPass`, which save before anything is shown. `LFRanked.settle` hands out the points, once per match, and the results screen shows them.
+- **Screen**: `js/ui/badpass.js`, `css/badpass.css`. The robots on it are pictures made by `node tools/bad_pass/skins.mjs`: run it again after changing a colour with `pass: true` in `LF_CONFIG.skins`.
+- **Developer tools**: +50 points, +5 tiers and Reset pass are on the DEV sheet.
+
+The hand:
 
 - **Idle**: it sways, drums its fingers and turns the pass to the light. The arm is bent afresh each frame along a chain of springs, so whatever the hand does runs back along it. Its path is `PATH` in `tools/bad_pass/bake.py`; where the pass sits and how big it is are `AT` and `SIZE` in `js/ui/pass.js`.
 - **FIGHT**: it is snapped back off the screen before the tube comes down, and stretches in again when Home is free. It stays away while Home shows a notice. It watches for both by itself, so nothing else has to call it.
 - **Code**: `js/ui/pass.js`, `css/pass.css`. It is live WebGL on its own small canvas. `js/pass-model.js` (the hand, the pass's face and the light) is made by the tools below and fetched the first time Home is the player's.
-- **Art**: the owner's Meshy model, `source_assets/bad_pass/golden-grip-badge.blend`. `sh tools/bad_pass/make.sh source_assets/bad_pass` makes `js/pass-model.js` from it, headless. It straightens the pass, rebuilds its base in line with its crown, tucks the side of the hand in behind it (`OLD` and `NEW` in `bake.py`; the model's was a ring that ran into the little finger), gives it a real arm and cuts the words into the gold (`engrave.py`, where they are set). The words are a picture of plain heavy lettering, not Drip.
-- **Test**: `node tests/bad-pass.test.mjs`.
+- **Art**: the owner's Meshy model, `source_assets/bad_pass/golden-grip-badge.blend`. `sh tools/bad_pass/make.sh source_assets/bad_pass` makes `js/pass-model.js` from it, headless. It straightens the pass, rebuilds its base in line with its crown, tucks the side of the hand in behind it (`OLD` and `NEW` in `bake.py`; the model's was a ring that ran into the little finger), gives it a real arm and cuts the words into the gold (`engrave.py`; they are set in `pack.py`: BAD PASS, and UNLOCKED for a moment when it's bought). The words are a picture of plain heavy lettering, not Drip.
+- **Tests**: `node tests/bad-pass.test.mjs` (the hand on Home), `node tests/bad-pass-screen.test.mjs` (the rules and the screen).
 
 ## The robots and how they move
 

@@ -1,0 +1,60 @@
+// The Bad Pass, the game's battle pass: how far you are, what each tier gives, and handing it out, once each.
+// Ranked matches earn points; every LF_CONFIG.pass.need of them is a tier. A tier holds two rewards: one in the free lane
+// and one in the Bad lane, which is yours once you unlock the pass with U-Bucks (tiers you passed before that count too).
+// The record is pro.pass {id, xp, own, got: {'f1': 1, 'b1': 1, ...}}; a new pass (another LF_CONFIG.pass.id) starts it afresh.
+// Nothing here touches the screen or saves: LFProgress does that, and the screen is js/ui/badpass.js.
+window.LFPass = (() => {
+  const C = () => LF_CONFIG.pass, LANES = {f: 0, b: 1};
+  const top = () => C().tiers.length;
+  const fresh = () => ({id: C().id, xp: 0, own: false, got: {}});
+  const cap = () => (top() - 1) * C().need;                  // tier 1 is yours from the start, so the last one is this many points away
+  function clean(o) {                 // a record from the save: only this pass's, and only what it could hold
+    const n = fresh();
+    if (!o || typeof o !== 'object' || o.id !== n.id) return n;
+    n.xp = Math.max(0, Math.min(cap(), Math.floor(+o.xp || 0))); n.own = o.own === true;
+    const at = 1 + Math.floor(n.xp / C().need);
+    for (const k in o.got && typeof o.got === 'object' ? o.got : {}) { const m = /^([fb])([1-9]\d?)$/.exec(k); if (m && +m[2] <= at && (m[1] === 'f' || n.own)) n.got[k] = 1; }
+    return n;
+  }
+  const rec = pro => pro.pass && pro.pass.id === C().id ? pro.pass : (pro.pass = fresh());
+  function at(pro) {                  // {tier, into: points into it, need, max: at the last one, own}
+    const r = rec(pro), need = C().need, tier = Math.min(top(), 1 + Math.floor(r.xp / need)), max = tier >= top();
+    return {tier, into: max ? need : r.xp - (tier - 1) * need, need, max, top: top(), own: r.own};
+  }
+  const reward = (lane, n) => (C().tiers[n - 1] || [])[LANES[lane]] || null;
+  function stateOf(pro, lane, n) {    // 'claimed' | 'ready' | 'shut' (reached, but the Bad lane isn't yours) | 'locked' (not reached)
+    const r = rec(pro);
+    if (r.got[lane + n]) return 'claimed';
+    if (at(pro).tier < n) return 'locked';
+    return lane === 'b' && !r.own ? 'shut' : 'ready';
+  }
+  function ready(pro) {               // how many rewards wait to be claimed
+    let k = 0; const t = at(pro).tier;
+    for (let n = 1; n <= t; n++) for (const l in LANES) if (reward(l, n) && stateOf(pro, l, n) === 'ready') k++;
+    return k;
+  }
+  function earn(pro, result) {        // a ranked match's points. {gained, from, to: the tier before and after}
+    const r = rec(pro), from = at(pro).tier, was = r.xp;
+    r.xp = Math.min(cap(), r.xp + (C().points[result] || 0));
+    return {gained: r.xp - was, from, to: at(pro).tier};
+  }
+  function buy(pro) {                 // the Bad lane, for U-Bucks
+    const r = rec(pro);
+    if (r.own || pro.bucks < C().price) return false;
+    pro.bucks -= C().price; r.own = true;
+    return true;
+  }
+  function claim(pro, inv, lane, n, labN) {   // {reward, got, case, skin}, or null when it isn't there to claim
+    const rw = reward(lane, n), k = lane + n;
+    if (!rw || stateOf(pro, lane, n) !== 'ready') return null;
+    const I = LFInventory, out = {reward: rw, lane, n};
+    if (rw.coins || rw.bucks) out.got = {coins: rw.coins || 0, bucks: rw.bucks || 0, mats: {}, bp: []};
+    else if (rw.bundle) out.got = {coins: 0, mats: I.rollElements(LF_CONFIG.bundles[rw.bundle] || LF_CONFIG.bundles.elements, inv, labN, I.rng(pro.id + ':pass' + C().id + ':' + k)), bp: []};
+    else if (rw.case) out.case = LFRewards.addCase(pro, rw.case, 'pass:' + k);
+    else if (rw.skin) { out.skin = (LF_CONFIG.skins || []).find(s => s.id === rw.skin) || null; if (out.skin && !pro.skins.includes(rw.skin)) pro.skins.push(rw.skin); }
+    if (out.got) I.grant(pro, inv, out.got);
+    rec(pro).got[k] = 1;
+    return out;
+  }
+  return {fresh, clean, at, reward, stateOf, ready, earn, buy, claim};
+})();
