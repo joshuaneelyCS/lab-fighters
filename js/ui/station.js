@@ -104,7 +104,7 @@ LFUI.add('station', (() => {
   const T = {hole: 0, pod: 0.14, flap: 0.46, arm: 0.58, panel: 0.98, show: 1.5, end: 1.95};   // the way in, in seconds from the floor opening
   const OUT = 1.15;                                           // the way out
   let cur = null;
-  const others = () => { for (const m of [U.assistant, U.pass, U.plate, U.gift]) if (m && m.refresh) m.refresh(); };   // the Lab Assistant, the Bad Pass's hand, your name plate and the present: out of the way while it's open, and back
+  const others = () => { for (const m of [U.assistant, U.pass, U.ranktube, U.plate, U.gift]) if (m && m.refresh) m.refresh(); };   // the Lab Assistant, the Bad Pass's hand, the rank flask's arm, your name plate and the present: out of the way while it's open, and back
 
   function slide(on) {                                        // Home's bars and buttons out of the way, and back
     const L = [], put = (sel, kf, ms, d = 0) => { const e = document.querySelector(sel); if (e && !e.hidden) L.push(e.animate(calm() ? [{opacity: 1}, {opacity: 0}] : kf, {duration: ms, delay: d, fill: 'both', easing: 'cubic-bezier(.5,0,.7,.35)'})); };

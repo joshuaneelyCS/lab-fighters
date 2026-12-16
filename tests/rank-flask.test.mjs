@@ -90,6 +90,11 @@ const look = page => page.evaluate(() => {
   await page.evaluate(() => { LFMatchmaking.find = () => ({ promise: new Promise(() => {}), cancel() {} }); document.querySelector('.hbattle').click(); }); await sleep(1000);
   let s = await state(page); check('FIGHT: it has slid away, and its memory is given back', !s.shown && !s.running && await page.evaluate(() => document.querySelector('#rankTube canvas').width === 1), s);
   await page.evaluate(() => document.querySelector('#mm [data-act="cancel"]').click()); await settle(page); check('cancelled: it is back, as full as it was', Math.abs((await state(page)).level - 0.4) < 0.001);
+  // Customize: the arm draws it back into the wall, and holds it out again after
+  await page.evaluate(() => LFUI.station.ready(true)); await page.waitForFunction(() => LFUI.station.state().out > 0.97, null, { timeout: 8000 });
+  await page.evaluate(() => document.getElementById('stArm').click()); await page.waitForFunction(() => { const s = LFUI.station.state(); return s.open && s.t > 2; }, null, { timeout: 15000 });
+  s = await state(page); check('Customize: the arm has drawn it into the wall', !s.shown && !s.running, s); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'flask-customize.png') });
+  await page.evaluate(() => document.querySelector('#station [data-a="done"], #station .st-done').click()); await settle(page); check('and holds it out again when you are done', (await state(page)).shown);
   // the picture card gives up its context
   await page.evaluate(() => { const c = document.querySelector('#rankTube canvas'), x = c.getContext('webgl').getExtension('WEBGL_lose_context'); x.loseContext(); setTimeout(() => x.restoreContext(), 300); }); await sleep(900); await settle(page); check('its picture lost and given back: it draws again', (await look(page)).under[2] > 150);
   check('no errors', !errors.length, errors.slice(0, 3)); await context.close();
