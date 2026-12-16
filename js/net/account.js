@@ -21,7 +21,7 @@ window.LFAccount = (() => {
   const log = (...a) => { try { if (LF_CONFIG.online.debug) console.log('[account]', ...a); } catch (err) {} };
   const get = k => { try { return localStorage.getItem(k); } catch (err) { return null; } };
   const set = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (err) {} };
-  const base = () => { const u = window.LFOnline && LFOnline.url; return u ? u.replace(/^ws/, 'http').replace(/\/ws$/, '') + '/account/' : null; };
+  const base = () => { const u = window.LFOnline && LFOnline.url; return u ? u.replace(/^ws/, 'http').replace(/\/ws(\?.*)?$/, '') + '/account/' : null; };
   let st = null, state = 'none', running = null, timer = 0, first = 0, lookT = -1e9, choosing = false, fails = 0, choose = null, started = false;
   const subs = new Set(), tell = () => { for (const f of subs) try { f(); } catch (err) { console.error(err); } };
   const read = () => { try { const s = JSON.parse(get(KEY) || 'null'); st = s && typeof s.key === 'string' ? Object.assign({rev: 0, print: '', sent: []}, s) : null; } catch (err) { st = null; } return st; };
