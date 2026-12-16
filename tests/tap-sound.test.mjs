@@ -199,7 +199,22 @@ const during = async f => { const a = await played(); await f(); await sleep(350
   await page.evaluate(() => LF.showScr('build')); await sleep(400);
   const p = await during(async () => touch([await box('#cardsL button.hex')]));
   check('a construct card in the Lab plays its own sound, and nothing else', JSON.stringify(p) === '{"lcard":1}', p);
-  await page.evaluate(() => document.querySelectorAll('.sheet .x,[data-act="close"]').forEach(b => b.click())); await sleep(400);
+  const shut = () => page.evaluate(() => document.getElementById('dpX').click());   // the card's page, opened by the tap
+  await shut(); await sleep(400);
+  // what the audio engine is really given for each card: how fast it plays (its pitch) and how loud
+  await page.evaluate(() => {
+    const buf = LF.sounds().lcard, to = new WeakMap(), c0 = AudioNode.prototype.connect, s0 = AudioBufferSourceNode.prototype.start; window.CARDS_HEARD = [];
+    AudioNode.prototype.connect = function (n, ...r) { to.set(this, n); return c0.call(this, n, ...r); };
+    AudioBufferSourceNode.prototype.start = function (...r) { if (this.buffer === buf) CARDS_HEARD.push({ rate: +this.playbackRate.value.toFixed(3), vol: +to.get(this).gain.value.toFixed(2) }); return s0.apply(this, r); };
+  });
+  const hexes = await page.locator('#cardsL button.hex').count();
+  for (let i = 0; i < 8; i++) {
+    const b = page.locator('#cardsL button.hex').nth(i % Math.min(hexes, 3)); await b.scrollIntoViewIfNeeded(); const r = await b.boundingBox();
+    await touch([{ x: r.x + r.width / 2, y: r.y + r.height / 2 }]); await sleep(250); await shut(); await sleep(400);
+  }
+  const heard = await page.evaluate(() => CARDS_HEARD), rates = heard.map(h => h.rate);
+  check('each card tapped is at another pitch from the one before, several in a run', heard.length === 8 && rates.every((v, i) => i === 0 || v !== rates[i - 1]) && new Set(rates).size >= 3, rates);
+  check('...and quieter than the 1.2 it was', heard.length > 0 && heard.every(h => h.vol === 0.8), heard.map(h => h.vol));
   await page.evaluate(() => { LF.showScr('home'); }); await sleep(700);
   const fly = [];
   for (let i = 0; i < 6; i++) { const q = await during(async () => touch([await box('#labAst .la-tap')])); fly.push(Object.keys(q).join('+')); await sleep(500); }
