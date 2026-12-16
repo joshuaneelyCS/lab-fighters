@@ -1,7 +1,8 @@
 // The progression screen's 3D (js/ui/exhibits.js lays the page out and scrolls it): three glass specimen cases and the pipette beside them, all
 // on one canvas as tall as the page, so they scroll with it as any picture does. Only what is on the screen is drawn, and only its clock runs.
 //
-//   const st = await LFArena3D.cases({canvas, hand: LFCaseHand, models: LFArenaModels, cases: [{id, exhibit, tag, ...}], pixels})
+//   const st = await LFArena3D.cases({canvas, hand: LFCaseHand, models: LFArenaModels, cases: [{id, exhibit, tag, ...}], liquid, pixels})
+//     liquid: its colour, '#rrggbb' (a chapter's, from LF_CONFIG.labs)
 //   st.layout({w, h, cases: [{x, y, w, h}, ...], tube: {x, y, w, h}})   the page (CSS px), and where each thing is on it
 //   st.draw({now, top, bottom, spare, level, tilt, busy})               the part of the page in view; the liquid (0-1 up the tube, its slosh)
 //   st.close()
@@ -41,7 +42,7 @@ export function casesStage({ rubber, b64 }) {
     const R = new WebGLRenderer({ canvas: o.canvas, alpha: true, antialias: false, depth: false, stencil: false, premultipliedAlpha: true, powerPreference: 'high-performance' });
     R.setPixelRatio(1); R.outputColorSpace = SRGBColorSpace; R.toneMapping = NeutralToneMapping; R.toneMappingExposure = 1.08; R.setClearColor(0, 0); R.autoClear = false;
     R.shadowMap.enabled = true; R.shadowMap.type = BasicShadowMap;   // (its own soft kind, above)
-    let dead = false, rt = null, L = null, K = 1, frames = 0, calls = 0; const env = surroundings(R), pip = makePipette();
+    let dead = false, rt = null, L = null, K = 1, frames = 0, calls = 0; const env = surroundings(R), pip = makePipette(o.liquid);
     const skin = Object.assign(rubber(), { emissiveIntensity: 0.07, clearcoatRoughness: 0.09, roughness: 0.4, envMapIntensity: 1 }), gltf = await new GLTFLoader().parseAsync(b64(o.models.bomb), '');
     const units = o.cases.map((c, i) => ({ c, i, t: 0, box: null, stage: null, ex: null, on: false, drawn: 0 }));
     // a case's picture is drawn off to one side, smooth-edged, then laid on the page's canvas, toned as the battle's models are (their

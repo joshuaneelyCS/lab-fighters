@@ -148,6 +148,23 @@ for (const [width, height, inset] of [[375, 812, 50], [393, 852, 59], [402, 874,
   const q = await t.page.evaluate(() => { const R = q => document.querySelector(q).getBoundingClientRect(), i = LFUI.exhibits.info; return { head: R('.xb-top').bottom, back: R('.xb-back').top, name: R('.xb-name:nth-of-type(3)').top, foot: innerHeight - (R('.xb-gl').top + i.layout.cases[0].y + i.layout.cases[0].h), hv: i.gl.cases[2].t }; });
   check(`iPhone ${width} × ${height}: two whole cases, High Voltage's name over them, clear of the notch and the home bar`, q.back >= inset && q.name > q.head + 4 && q.name < q.head + 40 && q.foot >= 20 && q.hv === 0, q); await t.context.close();
 }
+{   // the liquid is your chapter's own colour, the one the rank flask on Home has
+  const t = await game({ width: 390, height: 763 }, { reduce: true }), hues = [];
+  for (const lab of await t.page.evaluate(() => LFLabs.list().map(l => ({ n: l.n, rp: l.min + 20, liquid: l.liquid })))) {
+    await t.page.evaluate(rp => { LFProgress.pro.rp = rp; LFUI.ranktube.refresh(); LFUI.exhibits.open(); }, lab.rp); await ready(t.page); await sleep(150);
+    const at = await t.page.evaluate(() => { const r = document.querySelector('.xb-gl').getBoundingClientRect(), b = LFUI.exhibits.info.layout.tube; return { x: r.left + b.x + b.w * 0.25, y: r.top + b.y + b.h - 260, width: b.w * 0.5, height: 160 }; });
+    const png = (await t.page.screenshot({ clip: at })).toString('base64');
+    hues.push(await t.page.evaluate(async ([png, liquid]) => {
+      const im = new Image(); im.src = 'data:image/png;base64,' + png; await im.decode(); const c = document.createElement('canvas'); c.width = c.height = 1; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, 1, 1);
+      const hue = ([r, g, b]) => { const a = Math.max(r, g, b), d = a - Math.min(r, g, b) || 1; return 60 * ((a === r ? (g - b) / d : a === g ? 2 + (b - r) / d : 4 + (r - g) / d) + 6) % 360; }, hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
+      const seen = hue([...x.getImageData(0, 0, 1, 1).data]), flask = LFUI.ranktube.state().color, icon = hue(getComputedStyle(document.querySelector('.xb-rate path')).fill.match(/[\d.]+/g).map(Number)), off = h => Math.round(Math.abs((h - hue(hex(liquid)) + 540) % 360 - 180));
+      return { liquid, pipette: off(seen), icon: off(icon), flask: flask ? off(hue(flask)) : null };
+    }, [png, lab.liquid]));
+    await t.page.evaluate(() => LFUI.exhibits.close()); await sleep(120);
+  }
+  check('the liquid is the colour of your chapter, as the rank flask on Home has it, and so is the little flask by the rating', hues.length === 5 && hues.every(h => h.pipette < 14 && h.icon < 14 && h.flask === 0), hues);
+  check('no errors in any chapter', !t.errors.length, t.errors); await t.context.close();
+}
 {
   const t = await game({ width: 390, height: 763 }, { q: '?dev=1&exhibits', reduce: true }); await ready(t.page); await sleep(500); const a = await info(t.page); await sleep(800); const b = await info(t.page);
   check('with less motion it stands still: full, the bomb in the hand', Math.abs(a.level - 64) < 1e-6 && b.cases.every(c => c.t === 0) && b.frames - a.frames < 3, { a: a.frames, b: b.frames });

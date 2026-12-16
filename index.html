@@ -1538,7 +1538,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/ui/badpass.js?v=2"></script>
 <script src="js/ui/pass.js?v=9"></script>
 <script src="js/ui/ranktube.js?v=3"></script>
-<script src="js/ui/exhibits.js?v=1"></script>
+<script src="js/ui/exhibits.js?v=2"></script>
 <script src="js/ui/gift.js?v=1"></script>
 <script src="js/ui/tube.js?v=3"></script>
 <script src="js/ui/launch.js?v=4"></script>
@@ -8105,7 +8105,7 @@ function modFloor() {              // the playfield's floor as the modular arena
 const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'climb', 'feed', 'chew', 'gnaw', 'held', 'fly']);   // the crawler states it is seen in (a model in each)
 let engine = null;
 function engine3d() {              // the 3D engine and its models (window.LFArena3D, LFArenaModels): fetched once, for whoever asks first (the arena, the progression cases); asked again if it couldn't be
-  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=34'), loadJs('js/arena-models.js?v=8')]).catch(e => { engine = null; throw e; }));
+  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=35'), loadJs('js/arena-models.js?v=8')]).catch(e => { engine = null; throw e; }));
 }
 function arena3d() {              // fetch the 3D arena, once: the engine, then the models; it takes over as soon as they're ready
   if (A3.want) return; A3.want = true;

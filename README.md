@@ -200,7 +200,7 @@ The hand:
 
 ## The progression cases (a prototype)
 
-A look at a progression screen: three glass specimen cases in one column, Chain Reaction at the bottom, then Ricochet and High Voltage, with one long glass pipette up the side of them all, violet up to your rating. The numbers are made up (a rating of 64, whatever your rank) and nothing in the game depends on it.
+A look at a progression screen: three glass specimen cases in one column, Chain Reaction at the bottom, then Ricochet and High Voltage, with one long glass pipette up the side of them all, full up to your rating. Its liquid is your chapter's colour, the rank flask's own (`liquid` in `LF_CONFIG.labs`): violet in the first. The rating is made up (64, whatever your rank) and nothing in the game depends on it.
 
 - **To open it**: tap the rank flask on Home (`js/ui/ranktube.js`), or DEV → **Progression cases**. On the website, `?dev=1&exhibits` in the address opens it at once. In the iPhone app, five quick taps in the top left corner turn DEV on (and off again).
 - **What it does**: it opens at the bottom. The first time after the game is started, the liquid rises to the rating and settles; after that it is already up. In Chain Reaction the Rubber Hand plays catch with the Bouncy Bomb off the inside of the glass, in a loop of 4 seconds. The other two stand empty, their pedestals turning and a light passing over the glass. A case whose glass is off the screen stands still.
