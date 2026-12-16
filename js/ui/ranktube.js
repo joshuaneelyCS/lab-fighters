@@ -6,7 +6,7 @@
 //   is worked out for every pixel: it bends the painting behind it, reflects the lab's lamps, and is thick at its round bottom. The
 //   liquid has a surface you see from above, as the painting's camera sees everything. The flask swings a little in its clamp, and the
 //   liquid with it.
-//   FIGHT, Customize, a notice     the arm draws it back into the wall, and holds it out again when Home is yours.
+//   FIGHT, Customize     the arm draws it back into the wall, and holds it out again when Home is yours.
 // Units: 1 = the glass's radius. x from its axis, y down from where the glass starts, under the cap.
 LFUI.add('ranktube', (() => {
   const U = LFUI;
@@ -244,11 +244,11 @@ void main() {
     going = true; M.size.v += 0.9; M.turn.v += 0.55; M.tilt.v += 2.4; S.stir = 1; S.flash = Math.max(S.flash, 0.45);
     after(170, () => { going = false; if (ready()) opens(); });
   }
-  const ready = () => { const h = U.$('hub'); return !!h && !h.hidden && LFProgress.tutorialDone() && !document.getElementById('mm') && !document.getElementById('hubNotice') && !(U.station && U.station.busy) && !U.$('shell').hidden && U.$('pgHome').classList.contains('on'); };
+  const ready = () => { const h = U.$('hub'); return !!h && !h.hidden && LFProgress.tutorialDone() && !document.getElementById('mm') && !(U.station && U.station.busy) && !U.$('shell').hidden && U.$('pgHome').classList.contains('on'); };
   function sync() {
     if (!el || !btn) return;
     if (U.$('shell').hidden || !LFProgress.tutorialDone() || U.$('hub').hidden) { if (here) hide(); return; }
-    if (document.getElementById('mm') || document.getElementById('hubNotice') || U.station && U.station.busy) return leave();
+    if (document.getElementById('mm') || U.station && U.station.busy) return leave();
     if (ready()) { come(); if (here && !gone) fill(); }
     wake();
   }

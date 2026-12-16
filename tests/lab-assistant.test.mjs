@@ -99,14 +99,6 @@ const shown = page => page.waitForFunction(() => { const s = LFUI.assistant.stat
   await page.evaluate(() => LFUI.match.cancel());
   check('cancelled at once: it ends up back too', await shown(page), await S(page));
 
-  // ---- a notice on Home has the space first ----
-  await page.evaluate(() => { LFProgress.pro.notice = 'Your last ranked match against Nova was left unfinished, so it counted as a defeat.'; LFUI.hub.render(); }); await sleep(500);
-  const nt = await page.evaluate(() => { const n = document.getElementById('hubNotice').getBoundingClientRect(), b = document.querySelector('.la-tap').getBoundingClientRect(); return { out: LFUI.assistant.state().out, gap: b.top - n.bottom }; });
-  check('a notice on Home: the hologram folds and the robot waits below it', !nt.out && nt.gap >= -1, nt);
-  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'notice.png') });
-  await page.evaluate(() => document.getElementById('hubNotice').click());
-  check('read and tapped away: the hologram opens again', await shown(page), await S(page));
-
   // ---- 4. other pages, a battle ----
   await page.evaluate(() => document.querySelector('.nv[data-go="shop"]').click()); await sleep(700);
   const a = await S(page); await sleep(300); const b = await S(page);

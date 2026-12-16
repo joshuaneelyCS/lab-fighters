@@ -194,13 +194,13 @@ async function resultsHome(page) {
   p = await pro(page);
   check('...and plays to its end: a loss', p.stats.losses === 4 && !p.last.abandoned, JSON.stringify(p.last && { r: p.last.result, a: p.last.abandoned }));
   await resultsHome(page);
-  // closing the page mid-match: a defeat, settled on the next visit, with a note
+  // closing the page mid-match: a defeat, settled on the next visit, with nothing said on Home (tests/home-after-leaving.test.mjs)
   await intoRanked(page);
   const before = (await pro(page)).stats.losses;
   await reload(page);
   p = await pro(page);
   check('a match abandoned by closing the page is settled as a defeat next time', p.stats.losses === before + 1 && !p.live, `losses ${p.stats.losses}`);
-  check('and the hub says so', await page.evaluate(() => !!document.getElementById('hubNotice')));
+  check('and Home has no message about it', await page.evaluate(() => !/unfinished|defeat/i.test(document.getElementById('hub').textContent)));
   // practice: no rating change
   const pre = await pro(page);
   await page.click('.nv[data-go="social"]'); await page.waitForTimeout(400); await page.click('#socS [data-act="practice"]');
