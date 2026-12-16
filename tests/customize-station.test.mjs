@@ -150,7 +150,10 @@ const reddest = c => c[0] > 1.5 * c[1] && c[0] > 1.5 * c[2], whitish = c => Math
   check('an entrance: the robot makes it', s.act === 'intro' && !!s.move && await E(p, () => LFProgress.pro.look.entrance === 'point'), { act: s.act, move: s.move });
   await tap(p, '[data-tab="victory"]'); await sleep(350); const v = await E(p, () => { const on = LFCine.worn(), x = LFCine.list().find(d => !LFCine.lock(d.id) && !on.includes(d.id)); return x && x.id; });
   if (v) { await tap(p, `.st-it[data-id="${v}"]`); await sleep(120); s = await st(p); check('a victory: worn, and cheered', s.act === 'cheer' && await E(p, v => LFCine.worn().includes(v), v), { act: s.act, worn: await E(p, () => LFCine.worn()) }); }
-  const long = []; for (const x of ['colour', 'dance', 'music', 'card', 'entrance', 'victory']) { await tap(p, `[data-tab="${x}"]`); await sleep(200); long.push(...await E(p, () => [...document.querySelectorAll('.st-it b')].filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.textContent))); }
+  // (every card in its row, one after the other, with nothing of another screen's on it: the Social tab's radar once threw the blue ones up over the rest)
+  const rowed = () => { const T = [...document.querySelectorAll('.st-it')]; return T.filter((e, k) => { const b = getComputedStyle(e, '::before'), s = getComputedStyle(e); return e.offsetTop !== T[0].offsetTop || e.offsetWidth !== T[0].offsetWidth || k > 0 && e.offsetLeft < T[k - 1].offsetLeft + T[k - 1].offsetWidth || s.translate !== 'none' || b.backgroundImage !== 'none' || b.boxShadow !== 'none' || b.top !== '0px' || b.left !== '0px'; }).map(e => e.dataset.kind + ' ' + e.dataset.id); };
+  const long = [], astray = []; for (const x of ['colour', 'dance', 'music', 'card', 'entrance', 'victory']) { await tap(p, `[data-tab="${x}"]`); await sleep(200); astray.push(...await E(p, rowed)); long.push(...await E(p, () => [...document.querySelectorAll('.st-it b')].filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.textContent))); }
+  check('every card on every tab stands in its row, beside the next', !astray.length, astray);
   check('every name fits on its plate', long.length === 0, long);
   check('and it can be watched', await E(p, () => !document.querySelector('[data-play]').hidden));
   await tap(p, '[data-play]'); await sleep(900);

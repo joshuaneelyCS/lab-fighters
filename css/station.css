@@ -69,8 +69,8 @@ body.st-on #nav,body.st-on #resbar,body.st-on #hub,body.st-on #botTap,body.st-on
 .st-items .st-it:nth-child(2){animation-delay:.03s}.st-items .st-it:nth-child(3){animation-delay:.06s}.st-items .st-it:nth-child(4){animation-delay:.09s}.st-items .st-it:nth-child(n+5){animation-delay:.12s}
 @keyframes stIn{from{transform:translateY(20px) scale(.92);opacity:0}}
 
-/* a colour: the robot wearing it, on blue; a blue one on gold */
-.st-it.c.bl .st-pic{--a:#fff3b0;--b:#ffac2b;--c:#a34a08}
+/* a colour: the robot wearing it, on blue; a blue one on gold. (Its class says st-: the Social tab's radar has a .bl of its own, which once threw these tiles out of their row) */
+.st-it.c.st-warm .st-pic{--a:#fff3b0;--b:#ffac2b;--c:#a34a08}
 /* a dance: the club's light. An entrance: the versus screen's. A victory: by how rare it is */
 .st-it.d .st-pic{--a:#ff9cf3;--b:#b02fe0;--c:#42107c}
 .st-it.e .st-pic{--a:#e6ff6a;--b:#5fb512;--c:#1c4a12}
