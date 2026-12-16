@@ -31,9 +31,14 @@ window.LFClub = (() => {
     // (it loops 65 -> 17)
     'bass-battle': {look: 'beams', pal: ['#7dff3a', '#36e0ff', '#ff3cc8', '#d8ff3a'], cues: [[1, 'intro'], [4, 'build'], [8, 'drop'], [17, 'groove'], [25, 'fill'],
       [26, 'groove'], [33, 'peak'], [49, 'break'], [52, 'build'], [53, 'drop'], [57, 'peak'], [67, 'break']]},
+    // Concrete Veil, 145 bpm: an intro without drums, its highs rising from bar 5, the drop at 9, the bass out at 24 and 40, new
+    // stretches from 25, 41 and 49, the bass gone at 55 and the drums at 57 (a long breakdown), climbing from 61, all back in at 67,
+    // louder from 73, a breath at 79, its loudest at 81-88 (it loops 89 -> 33)
+    'concrete-veil': {look: 'sweep', pal: ['#ffa52e', '#e9f1ff', '#ff5a36', '#5b7bff'], cues: [[1, 'intro'], [5, 'build'], [9, 'drop'], [17, 'groove'], [24, 'fill'],
+      [25, 'peak'], [33, 'groove'], [40, 'fill'], [41, 'drop'], [49, 'peak'], [55, 'break'], [61, 'build'], [67, 'drop'], [73, 'peak'], [79, 'fill'], [81, 'drop'], [85, 'peak'], [89, 'break']]},
     def: {look: 'sweep', pal: ['#ff3cc8', '#3c8bff', '#b04dff', '#36e0ff'], cues: null}
   };
-  const SONG = {'bass-house': {bpm: 128, drop: 8}, 'bass-battle': {bpm: 130, drop: 8}};
+  const SONG = {'bass-house': {bpm: 128, drop: 8}, 'bass-battle': {bpm: 130, drop: 8}, 'concrete-veil': {bpm: 145.01, drop: 9}};
   for (const k in SHOWS) SHOWS[k].rgb = SHOWS[k].pal.map(hex);
   // how each part of a song lights the room: lit, how bright it all is; beam, how wide the beams swing (0-1) and how fast (bars a
   // swing); pump, how hard the kick shows; strobe, how hard the whole room flashes on the beat; chase, how the colours change
