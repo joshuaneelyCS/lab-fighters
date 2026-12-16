@@ -1,5 +1,5 @@
 // The present on Home: the owner's Meshy model standing on the floor at the bottom right, in front of the platform. It is the way to
-// what is waiting for you: a tap opens your Rewards (rewards to claim, cases to open), and a number on it counts them.
+// what is waiting for you: a tap opens your Rewards (today's gift, js/ui/daily.js; rewards to claim, cases to open), and a number on it counts them.
 //   Something waiting   it hops now and then, to be opened. Nothing: it only rocks a little, once in a while.
 //   FIGHT, Customize    it jumps off the right of the screen before anything comes down over your robot, and drops back in when Home is
 //                       yours again. It watches for the search's layer (#mm) itself, so js/ui/match.js needs to know nothing about it.

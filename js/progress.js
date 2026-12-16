@@ -21,6 +21,7 @@ window.LFProgress = (() => {
       LFRanked.settle(p, p.live.id, 'loss', {abandoned: true});
       p.notice = `Your last ranked match against ${p.last && p.last.opp ? p.last.opp.name : 'your opponent'} was left unfinished, so it counted as a defeat.`;
     } else if (p.live) p.live = null;
+    LFDaily.mend(p);
     p.xp = Math.max(p.xp, LFLevel.fromCards(H.ob.lvl));   // upgrades made before levels existed still count
     save();
   }
@@ -103,6 +104,9 @@ window.LFProgress = (() => {
   }
   // the Bad Pass (js/core/pass.js): a tier's reward, lane 'f' (free) or 'b' (Bad), and its Bad lane for U-Bucks
   function claimPass(lane, n) { const out = LFPass.claim(pro(), inv(), lane, n, labMaxN()); if (out) save(); return out; }
+  // the daily gift (js/core/daily.js): the present on Home, once training is done
+  const dailyReady = () => pro().tutorial && LFDaily.ready(pro());
+  function claimDaily() { const out = pro().tutorial ? LFDaily.claim(pro(), inv(), labMaxN()) : null; if (out) save(); return out; }
   function buyPass() { const ok = pro().tutorial && LFPass.buy(pro()); if (ok) save(); return ok; }
   function popPromo() { const n = pro().promo.shift(); if (n) save(); return n || null; }
   function takeNotice() { const n = pro().notice; if (n) { pro().notice = null; save(); } return n; }
@@ -119,6 +123,7 @@ window.LFProgress = (() => {
     addBucks(n) { pro().bucks = Math.max(0, pro().bucks + n); save(); },
     addXp(n) { const r = gainXp(Math.max(0, n)); if (n < 0) pro().xp = Math.max(0, pro().xp + n); save(); return r; },
     addPass(n) { const r = pro().pass; r.xp = Math.max(0, r.xp + n); pro().pass = LFPass.clean(r); save(); },
+    nextDay() { const r = pro().daily; r.last = Math.min(r.last, LFDaily.day() - 1); save(); },   // as if it were tomorrow: the next daily gift waits
     resetPass() { pro().pass = LFPass.fresh(); save(); },
     resetTutorialFlag() { pro().tutorial = false; save(); }
   };
@@ -144,6 +149,6 @@ window.LFProgress = (() => {
     init, save, on: f => { subs.add(f); return () => subs.delete(f); }, emit,
     get pro() { return pro(); }, get host() { return H; },
     tutorialDone, finishTutorial, findRequest, startMatch, endMatch, upgradeCoins, coins, bucks, spend, level, maxHp, upgradeXp, gainXp,
-    labN, labMaxN, claim, openCase, grantCase, buy, grantPack, exchange, claimPass, buyPass, popPromo, takeNotice, takeWelcome, setIcon, setCele, setLook, hasSkin, setSkin, unlockSkin, skinsAt, songs, setSong, unlockSong, inv, dev
+    labN, labMaxN, claim, openCase, grantCase, buy, grantPack, exchange, claimPass, buyPass, dailyReady, claimDaily, popPromo, takeNotice, takeWelcome, setIcon, setCele, setLook, hasSkin, setSkin, unlockSkin, skinsAt, songs, setSong, unlockSong, inv, dev
   };
 })();

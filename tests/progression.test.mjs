@@ -254,8 +254,8 @@ async function resultsHome(page) {
   await page.evaluate(() => { const p = LFProgress.pro; p.rp = 260; p.best = 260; LFProgress.save(); LF.goHome(); });
   await page.waitForTimeout(200);
   await page.waitForFunction(() => LFUI.gift.state().shown && !LFUI.gift.state().moving);
-  const gift = await page.evaluate(() => ({ shown: !document.querySelector('#homeGift .hg-n').hidden, n: document.querySelector('#homeGift .hg-n').textContent, ready: LFMilestones.ready(LFProgress.pro).length }));
-  check('the present on the floor counts the rewards waiting', gift.shown && +gift.n === gift.ready && gift.ready >= 3, JSON.stringify(gift));
+  const gift = await page.evaluate(() => ({ shown: !document.querySelector('#homeGift .hg-n').hidden, n: document.querySelector('#homeGift .hg-n').textContent, ready: LFMilestones.ready(LFProgress.pro).length, daily: +LFProgress.dailyReady() }));
+  check('the present on the floor counts the rewards waiting, today\'s gift too', gift.shown && gift.daily === 1 && +gift.n === gift.ready + 1 && gift.ready >= 3, JSON.stringify(gift));
   await page.evaluate(() => document.querySelector('#homeGift button').click());
   await page.waitForFunction(() => LF.scr === 'rewards');
   await page.waitForTimeout(400);
@@ -306,7 +306,7 @@ async function resultsHome(page) {
   // a case bought in the Shop waits at the top of Rewards
   await page.evaluate(() => { LFProgress.grantCase('small', 'shop'); LF.goHome(); });
   await page.waitForTimeout(300);
-  check('a case waiting counts on the present too', await page.evaluate(() => !document.querySelector('#homeGift .hg-n').hidden && +document.querySelector('#homeGift .hg-n').textContent === LFMilestones.ready(LFProgress.pro).length + 1));
+  check('a case waiting counts on the present too', await page.evaluate(() => !document.querySelector('#homeGift .hg-n').hidden && +document.querySelector('#homeGift .hg-n').textContent === LFMilestones.ready(LFProgress.pro).length + 1 + LFProgress.dailyReady()));
   await page.click('#botTap'); await page.waitForTimeout(400);
   await page.click('.cs[data-case]');
   await page.waitForFunction(() => LF.kit.K.on, null, { timeout: 4000 });

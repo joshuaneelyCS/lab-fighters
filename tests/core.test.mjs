@@ -6,7 +6,7 @@ import path from 'path';
 const require = createRequire(import.meta.url), root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const mem = {}; globalThis.window = globalThis;
 globalThis.localStorage = {getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; }};
-for (const f of ['config', 'core/labs', 'core/level', 'core/rating', 'core/save', 'core/inventory', 'core/milestones', 'core/rewards', 'core/botskill', 'core/matchmaking', 'core/ranked']) require(path.join(root, 'js', f + '.js'));
+for (const f of ['config', 'core/labs', 'core/level', 'core/rating', 'core/daily', 'core/save', 'core/inventory', 'core/milestones', 'core/rewards', 'core/botskill', 'core/matchmaking', 'core/ranked']) require(path.join(root, 'js', f + '.js'));
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m}: got ${JSON.stringify(a)}, want ${JSON.stringify(b)}`);
@@ -142,4 +142,44 @@ const tr = [1, 2, 3, 4, 5].map(LFBotSkill.training);
 ok(tr.every((t, i) => !i || t.react0 < tr[i - 1].react0 && t.gap0 < tr[i - 1].gap0), 'training gets a little harder each game');
 ok(!Object.keys(hi).some(k => /dmg|damage|hp|health|cool(?!$)|cd/i.test(k) && k !== 'ballCool'), 'no damage, health or cooldown knobs');
 
-setTimeout(() => { console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0); }, 30);
+setTimeout(() => { // ---------- the daily gift (js/core/daily.js) ----------
+{
+  const D = LFDaily, G = LF_CONFIG.daily.gifts, zone = process.env.TZ, at = (...a) => new Date(...a), you = () => Object.assign(LFSave.fresh(), {tutorial: true});
+  ok(G.length === 7 && G.every(g => g.coins > 0 || g.bucks > 0 || LF_CONFIG.bundles[g.bundle] || LF_CONFIG.cases[g.case]), 'seven gifts, each something that can be given');
+  for (const tz of ['America/Phoenix', 'America/New_York', 'Pacific/Auckland', 'Asia/Kolkata', 'UTC']) {
+    process.env.TZ = tz;
+    const p = you(), t0 = at(2026, 11, 15, 0, 5), c0 = p.coins;
+    ok(D.ready(p, t0), tz + ': the first is there at once');
+    const a = D.claim(p, inv, 1, t0); eq([a.reward, a.i, p.coins - c0], [G[0], 0, G[0].coins], tz + ': it pays the first gift');
+    ok(D.claim(p, inv, 1, at(2026, 11, 15, 23, 59, 59)) === null && p.daily.n === 1, tz + ': one a day, up to the last second');
+    eq(D.next(p, at(2026, 11, 15, 13, 20)).getTime(), at(2026, 11, 16).getTime(), tz + ': the next is there at midnight');
+    ok(D.ready(p, at(2026, 11, 16, 0, 0, 0)), tz + ': and it is');
+    // the days the clocks change: one gift each, and midnight is still midnight
+    for (const [m, d] of [[2, 8], [10, 1], [3, 5], [8, 27]]) {
+      const q = you(); let n = 0; for (let h = 0; h < 72; h++) if (D.claim(q, inv, 1, new Date(at(2026, m, d - 1).getTime() + h * 36e5 + 6e4))) n++;
+      ok(n === 3 || n === 4 && D.day(new Date(at(2026, m, d - 1).getTime() + 71 * 36e5 + 6e4)) - D.day(at(2026, m, d - 1)) === 3, `${tz} ${m + 1}/${d}: one gift for each date (${n})`);
+      const e = you(); D.claim(e, inv, 1, at(2026, m, d, 0, 30)); eq(D.next(e, at(2026, m, d, 12)).getTime(), at(2026, m, d + 1).getTime(), `${tz} ${m + 1}/${d}: the next at midnight`);
+    }
+  }
+  process.env.TZ = 'America/New_York';
+  // the row: in order, round and round; missed days cost nothing
+  const p = you(), seen = []; let d = 1;
+  for (let i = 0; i < 15; i++) { seen.push(D.claim(p, inv, 1, at(2027, 0, d, 9)).reward); d += i % 3 === 0 ? 5 : 1; }
+  eq(seen, Array.from({length: 15}, (_, i) => G[i % 7]), 'the gifts come in order, and a missed day skips none');
+  eq(p.cases.filter(c => c.src === 'daily').length, 2, 'two weeks: two cases onto the shelf');
+  const a = you(), b = LFSave.clean(JSON.parse(JSON.stringify(a))); a.daily.n = b.daily.n = 1;
+  eq(D.claim(a, inv, 1, at(2027, 0, 1)).got, D.claim(b, inv, 1, at(2027, 0, 1)).got, 'the same gift holds the same elements, however often it is asked for');
+  // a phone whose date was wrong
+  const f = you(); D.claim(f, inv, 1, at(2031, 5, 1)); const now = at(2026, 11, 15, 12);
+  ok(!D.ready(f, now) && D.mend(f, now) && !D.ready(f, now) && D.ready(f, at(2026, 11, 16)), 'a date set years ahead and back: no second gift today, and the next is tomorrow\'s');
+  ok(!D.mend(f, now) && !D.mend(you(), now), 'nothing to mend otherwise');
+  // flying west over the date line: yesterday again, and no second gift for a date already opened
+  const w = you(); process.env.TZ = 'Pacific/Auckland'; const t = Date.UTC(2026, 11, 15, 20); D.claim(w, inv, 1, new Date(t)); process.env.TZ = 'Pacific/Honolulu'; const u = new Date(t + 36e5);
+  ok(!D.ready(w, u) && !D.mend(w, u), 'west over the date line: that date\'s gift is already open');
+  const nx = D.next(w, u); ok(D.ready(w, nx) && !D.ready(w, new Date(nx - 1)), 'and the next is there exactly when it says');
+  if (zone === undefined) delete process.env.TZ; else process.env.TZ = zone;
+  // the save
+  eq([LFSave.clean({daily: {n: 9, last: 20437}}).daily, LFSave.clean({}).daily, LFSave.clean({daily: 'x'}).daily, LFSave.clean({daily: {n: -4, last: 'y', extra: 1}}).daily], [{n: 9, last: 20437}, {n: 0, last: 0}, {n: 0, last: 0}, {n: 0, last: 0}], 'saved, and damaged records cleaned');
+}
+
+console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0); }, 30);

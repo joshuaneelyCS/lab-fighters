@@ -58,8 +58,8 @@ for (const size of [[320, 568], [375, 667], [360, 780], [390, 844], [402, 874], 
 // ---- 2. the count, the hops, the tap ----
 {
   const { context, page, errors } = await open({ rp: 260 });
-  const a = await page.evaluate(() => ({ n: document.querySelector('.hg-n').textContent, hid: document.querySelector('.hg-n').hidden, ready: LFMilestones.ready(LFProgress.pro).length + LFProgress.pro.cases.length, label: document.querySelector('#homeGift button').getAttribute('aria-label') }));
-  check('a number on it counts what waits', !a.hid && +a.n === a.ready && a.ready >= 3 && a.label === `Rewards: ${a.ready} waiting`, a);
+  const a = await page.evaluate(() => ({ n: document.querySelector('.hg-n').textContent, hid: document.querySelector('.hg-n').hidden, ready: LFMilestones.ready(LFProgress.pro).length + LFProgress.pro.cases.length + (LFProgress.dailyReady() ? 1 : 0), daily: LFProgress.dailyReady(), label: document.querySelector('#homeGift button').getAttribute('aria-label') }));
+  check('a number on it counts what waits', !a.hid && +a.n === a.ready && a.ready >= 3 && a.daily && a.label === `Rewards: ${a.ready} waiting`, a);
   check('the old bubble over the robot\'s head is gone', await page.evaluate(() => !document.querySelector('.bt-gift')));
   const h0 = (await S(page)).hops; check('something waiting: it hops by itself', await until(page, n => LFUI.gift.state().hops > 0, 8000), { before: h0 });
   if (SHOTS) for (let i = 0; i < 8; i++) { await page.evaluate(t => { for (const q of ['.hg-body', '#homeGiftFloor']) for (const x of document.querySelector(q).getAnimations()) { x.pause(); x.currentTime = t; } }, i * 100); await page.screenshot({ path: path.join(SHOTS, `hop-${i}.png`), clip: { x: 262, y: 470, width: 140, height: 230 } }); }
@@ -70,7 +70,7 @@ for (const size of [[320, 568], [375, 667], [360, 780], [390, 844], [402, 874], 
   await sleep(500); const s = await S(page); check('nothing of it runs on another page', !s.due, s);
   await page.evaluate(() => LF.goHome()); await sleep(600);
   const c = await S(page); check('back on Home it is simply there', c.here && !c.gone && c.shown, c);
-  await page.evaluate(() => { for (const m of LFMilestones.ready(LFProgress.pro)) LFProgress.claim(m.id); LFProgress.pro.cases = []; LFProgress.save(); LF.goHome(); }); await sleep(300);
+  await page.evaluate(() => { for (const m of LFMilestones.ready(LFProgress.pro)) LFProgress.claim(m.id); LFProgress.claimDaily(); LFProgress.pro.cases = []; LFProgress.save(); LF.goHome(); }); await sleep(300);
   const e = await page.evaluate(() => ({ n: document.querySelector('.hg-n').hidden, left: LFMilestones.ready(LFProgress.pro).length, s: LFUI.gift.state() }));
   check('all claimed: no number', e.left === 0 && e.n && e.s.waiting === 0 && e.s.shown, e);
   check('no errors', !errors.length, errors.slice(0, 3)); await context.close();

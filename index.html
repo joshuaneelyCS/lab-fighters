@@ -728,6 +728,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/plate.css?v=3">
 <link rel="stylesheet" href="css/ranktube.css?v=1">
 <link rel="stylesheet" href="css/gift.css?v=2">
+<link rel="stylesheet" href="css/daily.css?v=1">
 <link rel="stylesheet" href="css/type.css?v=3">
 <link rel="stylesheet" href="css/present.css?v=7">
 <link rel="stylesheet" href="css/cine.css?v=4">
@@ -1500,14 +1501,15 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=12"></script>
+<script src="js/config.js?v=13"></script>
 <script src="js/spray.js?v=3"></script>
 <script src="js/core/labs.js?v=1"></script>
 <script src="js/core/level.js?v=2"></script>
 <script src="js/core/rating.js?v=2"></script>
 <script src="js/core/cosmetics.js?v=5"></script>
 <script src="js/core/pass.js?v=1"></script>
-<script src="js/core/save.js?v=7"></script>
+<script src="js/core/daily.js?v=1"></script>
+<script src="js/core/save.js?v=8"></script>
 <script src="js/core/inventory.js?v=1"></script>
 <script src="js/core/milestones.js?v=2"></script>
 <script src="js/core/rewards.js?v=1"></script>
@@ -1518,7 +1520,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/core/friends.js?v=1"></script>
 <script src="js/plays.js?v=4"></script>
 <script src="js/core/ranked.js?v=5"></script>
-<script src="js/progress.js?v=7"></script>
+<script src="js/progress.js?v=8"></script>
 <script src="js/anim.js?v=1"></script>
 <script src="js/dances.js?v=3"></script>
 <script src="js/moves.js?v=3"></script>
@@ -1539,17 +1541,18 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/ui/pass.js?v=9"></script>
 <script src="js/ui/ranktube.js?v=3"></script>
 <script src="js/ui/exhibits.js?v=2"></script>
-<script src="js/ui/gift.js?v=2"></script>
+<script src="js/ui/gift.js?v=3"></script>
 <script src="js/ui/tube.js?v=3"></script>
 <script src="js/ui/launch.js?v=4"></script>
 <script src="js/ui/match.js?v=7"></script>
 <script src="js/ui/results.js?v=10"></script>
-<script src="js/ui/road.js?v=2"></script>
+<script src="js/ui/road.js?v=3"></script>
+<script src="js/ui/daily.js?v=1"></script>
 <script src="js/ui/shop.js?v=1"></script>
 <script src="js/ui/sandbox.js?v=4"></script>
 <script src="js/ui/social.js?v=1"></script>
 <script src="js/ui/profile.js?v=7"></script>
-<script src="js/ui/dev.js?v=6"></script>
+<script src="js/ui/dev.js?v=7"></script>
 <script src="js/music.js?v=1" async onload="window.dispatchEvent(new Event('lf-music'))"></script>
 <script src="js/camera.js?v=1"></script>
 <script src="js/arena-kit.js?v=6"></script>
@@ -9378,7 +9381,7 @@ function pageTo(n, dir, fromX) {    // 280 ms, eased out; after a swipe it carri
   b.onfinish = () => { pgA = []; if (pgNow !== old) PG[old].classList.remove('peek'); if (pgNow !== 'sandbox') sh.classList.remove('sbo'); };
 }
 const labAlert = () => CRAFT.some(k => canUp(k) || !ob.own[k] && canCraft(k));   // an upgrade or a new construct waiting in the Lab
-const rewardsWaiting = () => LOCKED('rewards') ? 0 : LFMilestones.ready(LFProgress.pro).length + LFProgress.pro.cases.length;   // rewards to claim and cases to open
+const rewardsWaiting = () => LOCKED('rewards') ? 0 : LFMilestones.ready(LFProgress.pro).length + LFProgress.pro.cases.length + (LFProgress.dailyReady() ? 1 : 0);   // rewards to claim, cases to open and today's gift
 function botTapUI(n) {              // your robot on the Battle page opens Rewards (once training is done), and so does the present beside it, which counts what waits there (js/ui/gift.js)
   const b = $('botTap'), on = LFProgress.tutorialDone();
   b.hidden = !on; if (LFUI.gift) LFUI.gift.count(on ? n : 0);

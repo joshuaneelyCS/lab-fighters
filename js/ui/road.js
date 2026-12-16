@@ -1,15 +1,17 @@
 // Rewards: the research road, every milestone from Lab 1 up through the labs, and where you are on it. Each milestone
 // is just its item, and a Claim button once you've reached it: no descriptions. Claiming pays out at once (a case opens
-// straight away). You get here by tapping your robot on the Battle page; cases bought in the Shop wait at the top.
+// straight away). Over it stands the daily gift (js/ui/daily.js). You get here from the present on Home, or by tapping your
+// robot there; cases bought in the Shop wait at the top.
 LFUI.add('road', (() => {
   const U = LFUI;
   let el = null, body = null, keepTop = null;
   function init() {
     el = U.$('rwS'); body = null;
     el.addEventListener('click', e => {
-      const b = e.target.closest('[data-claim],[data-case],[data-back]'); if (!b) return;
+      const b = e.target.closest('[data-claim],[data-case],[data-back],[data-daily]'); if (!b) return;
       U.H.unlock(); U.H.buzz(6);
       if (b.dataset.back != null) return U.H.page('home');
+      if (b.dataset.daily != null) return U.daily.claim();
       if (b.dataset.case) return openCase(b.dataset.case);
       claim(b.dataset.claim, b);
     });
@@ -38,7 +40,7 @@ LFUI.add('road', (() => {
     }
     const shelf = p.cases.length ? `<div class="shelf" aria-label="Cases to open">${p.cases.map(c => `<button class="cs" type="button" data-case="${c.id}" aria-label="Open your ${U.esc(LF_CONFIG.cases[c.tier].name)}"><span class="rwic">${U.caseImg(c.tier)}</span><span class="pbtn sm cyan">Open</span></button>`).join('')}</div>` : '';
     const top = !keep ? null : body && body.clientHeight ? body.scrollTop : keepTop;   // (while a case opens over it the page may be hidden: then the last place you scrolled to)
-    el.innerHTML = `<div class="phead rw-head"><button class="rw-back" type="button" data-back aria-label="Back to Battle">${U.ic('arr')}</button><h1>Rewards</h1>${U.coinChip()}</div>
+    el.innerHTML = `<div class="phead rw-head"><button class="rw-back" type="button" data-back aria-label="Back to Battle">${U.ic('arr')}</button><h1>Rewards</h1>${U.coinChip()}</div>${U.daily.html()}
       <div class="pbody" id="rwB">${shelf}<div class="road" id="road" role="list"><span class="fill"></span>${parts.join('')}</div></div>`;
     body = U.$('rwB'); U.chips();
     body.addEventListener('scroll', () => { if (body.clientHeight) keepTop = body.scrollTop; }, {passive: true});
@@ -46,7 +48,10 @@ LFUI.add('road', (() => {
     requestAnimationFrame(() => {      // the line fills up to where you are
       const road = U.$('road'), mk = U.$('youMk'); if (!road || !mk) return;
       road.querySelector('.fill').style.height = Math.max(0, road.clientHeight - mk.offsetTop) + 'px';
-      if (top == null) body.scrollTop = Math.max(0, mk.offsetTop - body.clientHeight * 0.55);
+      if (top == null) {               // you, halfway down what can be seen of the road (the bar at the bottom covers its foot)
+        const y = body.getBoundingClientRect().top, see = U.$('nav').getBoundingClientRect().top - y;
+        body.scrollTop = Math.max(0, body.scrollTop + mk.getBoundingClientRect().top - y - (see > 120 ? see : body.clientHeight) * 0.5);
+      }
     });
   }
   function claim(id, btn) {             // paid at once: credits fly to your balance, elements and cases open in the reveal

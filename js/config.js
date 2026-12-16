@@ -68,7 +68,7 @@ window.LF_CONFIG = (() => {
     large: {name: 'Large Specimen Case', short: 'Large Case', coins: [75, 125], elements: [30, 50], bp: 0.35, bpSwap: 12, bucks: {p: 0.1, n: [8, 20]}, scale: 1.1, tint: '#ffd88a'},
     advanced: {name: 'Advanced Specimen Case', short: 'Advanced Case', coins: [150, 250], elements: [60, 100], bp: 1, bpSwap: 25, bucks: {p: 0.25, n: [15, 40]}, scale: 1.2, tint: '#d6b8ff'}
   };
-  const bundles = {elements: 20, big: 32};                    // element bundles on the road: how many elements each holds
+  const bundles = {elements: 20, big: 32, small: 10};         // element bundles: how many elements each holds (small: the daily gift's)
 
   // ---------- the research road: milestones in each lab ----------
   // [rp, reward]. Rewards: {coins: n}, {case: tier}, {bundle: 'elements' | 'big'}. Each lab's last step (reaching the next lab)
@@ -132,6 +132,11 @@ window.LF_CONFIG = (() => {
       [{coins: 60}, {coins: 150}], [{bundle: 'big'}, {case: 'large'}], [{coins: 75}, {bucks: 30}], [{case: 'large'}, {case: 'advanced'}], [{case: 'advanced'}, {skin: 'chrome'}]
     ]
   };
+
+  // ---------- the daily gift: the present on Home. js/core/daily.js, shown by js/ui/daily.js ----------
+  // One gift a day, in this order, then from the start again. A missed day costs nothing: the next one waits. As many as you like
+  // (the row on the Rewards page is made for seven). Gifts: {coins}, {bucks}, {bundle} and {case: tier}, as on the Bad Pass.
+  const daily = {gifts: [{coins: 20}, {bundle: 'small'}, {coins: 30}, {bundle: 'small'}, {coins: 40}, {bundle: 'elements'}, {case: 'small'}]};
 
   // ---------- matchmaking ----------
   // The progression screen (js/ui/exhibits.js), a PROTOTYPE: these numbers are made up and nothing reads your own. rating: how far the
@@ -232,7 +237,7 @@ window.LF_CONFIG = (() => {
 
   return {
     save: {key: 'labfighters', version: 2, history: 20, settled: 60},
-    labs, home, rating, coins, upgradeCoins, upgradeCoinsInTraining, player, cases, bundles, milestones, shop, packs, exchange, creditArt, pass, exhibits, matchmaking, online,
+    labs, home, rating, coins, upgradeCoins, upgradeCoinsInTraining, player, cases, bundles, milestones, shop, packs, exchange, creditArt, pass, daily, exhibits, matchmaking, online,
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityOdds, training},
     names, icons,
     // what your robot does when you win (clips in js/moves.js; its shot: VICTORIES in js/present.js; its icon: js/ui/profile.js); pro.cele is yours, a bot picks one at random

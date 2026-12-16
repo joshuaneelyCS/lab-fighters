@@ -47,7 +47,7 @@ LFUI.add('dev', (() => {
       <div class="r"><button class="pbtn glass" data-a="c100">+100 credits</button><button class="pbtn glass" data-a="c1000">+1000 credits</button><button class="pbtn glass" data-a="b10">+10 bucks</button><button class="pbtn glass" data-a="b100">+100 bucks</button><button class="pbtn glass" data-a="els">+20 each element</button><button class="pbtn glass" data-a="cards">Unlock all cards</button><button class="pbtn glass" data-a="xp">+50 RP</button></div>
       <div class="r">${Object.keys(LF_CONFIG.cases).map(t => `<button class="pbtn glass" data-a="case:${t}">+ ${LF_CONFIG.cases[t].short}</button>`).join('')}</div>
       <h3>Bad Pass</h3>
-      <div class="r"><button class="pbtn glass" data-a="bp50">+50 points</button><button class="pbtn glass" data-a="bp500">+5 tiers</button><button class="pbtn glass" data-a="bp0">Reset pass</button></div>
+      <div class="r"><button class="pbtn glass" data-a="bp50">+50 points</button><button class="pbtn glass" data-a="bp500">+5 tiers</button><button class="pbtn glass" data-a="bp0">Reset pass</button><button class="pbtn glass" data-a="nextday">Next daily gift</button></div>
       <h3>Opponents</h3>
       <div class="r"><select id="devTier" aria-label="Bot difficulty"><option value="">Difficulty: by your rank</option>${tiers.map(([rp, n]) => `<option value="${rp}"${pick.skillRp === rp ? ' selected' : ''}>${n} (Rank ${rp})</option>`).join('')}</select>
         <select id="devPers" aria-label="Bot personality"><option value="">Personality: random</option>${pers.map(k => `<option value="${k}"${pick.personality === k ? ' selected' : ''}>${LF_CONFIG.difficulty.personalities[k].label}</option>`).join('')}</select></div>
@@ -89,6 +89,7 @@ LFUI.add('dev', (() => {
       else if (a === 'b10' || a === 'b100') LFProgress.dev.addBucks(a === 'b10' ? 10 : 100);
       else if (a === 'bp50' || a === 'bp500') LFProgress.dev.addPass(a === 'bp50' ? 50 : 500);
       else if (a === 'bp0') LFProgress.dev.resetPass();
+      else if (a === 'nextday') LFProgress.dev.nextDay();
       else if (a === 'els') H.dev.addElements(20);
       else if (a === 'cards') H.dev.unlockCards();
       else if (a === 'xp') { const lv0 = LFProgress.level().level; LFProgress.dev.addXp(50); LFUI.level.gained(50, lv0); }
