@@ -280,7 +280,7 @@ void main() {
     if (!here || away || going) return;
     if (U.H) { U.H.unlock(); U.H.buzz(10); }
     stop(); thrust(); if (at === 'pass') { S.next = 5; drum(); shine(); if (reduce()) draw(); return; }
-    going = true; U.H.sfx('stage'); if (reduce()) return U.H.page('pass');
+    going = true; if (reduce()) return U.H.page('pass');
     after(170, () => { going = false; if (ready()) U.H.page('pass'); });
   }
   function thrust() { H.size.v += 3.6; H.roll.v += 1.6; H.yaw.v -= 1.2; H.z.v += 0.5; H.lx.v -= 1.4; }

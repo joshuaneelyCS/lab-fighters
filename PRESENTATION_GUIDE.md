@@ -30,7 +30,7 @@ it never loses anything.
 
 **The versus screen.**
 
-- **Phase A (0–1.2 s):** each panel races in from its side, a streaked dark gap between them. Each camera starts on the visor and snaps back into the entrance pose.
+- **Phase A (0–1.2 s):** both panels race in at once, each from its side, under one swoosh, a streaked dark gap between them. Each camera starts on the visor and snaps back into the entrance pose.
 - **Phase B (1.18 s):** the panels slam shut with a spring, the divider slashes across, impact strokes fly out, the screen shakes. At 1.24 s VS comes at the screen huge, hangs there, and slams down onto the seam at 1.58 s: a flash, a shake, and its purple paint splatters out from behind it.
 - **Phase C (1.42 s on):** each player's name slides in, in the game's lettering (Drip, the owner's drip alphabet, with a drop in their card's colour), and their rating under it (the opponent's marked AI or LIVE). Nothing else: no icons, levels or constructs.
 - **Into the arena:** the picture holds until 0.42 s before the end (`LF_CONFIG.matchmaking.versus`, 4.4 s), then the ink wipe and logo cut to the arena.
@@ -133,11 +133,12 @@ Export these as WAVs into `~/Desktop/Lab Fighters Sounds/Lab Fighters Sound Lab/
 listed in `SOUNDS_TO_MAKE.md`, section 6). Each one replaces a code-made placeholder through `LFPresent.SOUNDS`: one
 line each, or `LFPresent.sound(name, fn)`.
 
+The versus screen's own are the owner's recordings already (15 December 2026): the two cards' swoosh, which builds for 0.67 s and so
+is started early, as the opponent is found (`LFPresent.swoosh`), the sides slamming together, and VS with the knockout's thud under it.
+
 | Export as | Cue | Plays when | Length |
 |---|---|---|---|
-| Panel Whoosh | `entrance` | each panel races in (twice on the versus screen, 0.12 s apart) | about 0.4 s, the peak 0.15 s in |
-| Panels Slam | `collide` | the panels slam together, with a shake | about 0.6 s, a hard hit at 0 |
-| VS Impact | `vs` | VS lands on the seam, 0.4 s after the panels slam | about 1 s: a hit, then a ring-out |
+| Panel Whoosh | `entrance` | each panel races in on the results screens | about 0.4 s, the peak 0.15 s in |
 | Victory Reveal | `victory` | VICTORY slams in over your robot (if they won, the Slam plays instead) | about 1.5 s, a sting |
 | Defeat Reveal | `defeat` | DEFEAT drops in over your robot (if they lost, the Thud plays instead) | about 1.2 s, funny-sad, not crushing |
 | Draw Reveal | `draw` | DRAW lands on the seam | about 1 s |

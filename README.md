@@ -11,6 +11,7 @@ Play the bot, or open the **Social** tab: duel the players near you or your frie
 Pressing FIGHT on Home drops the owner's glass tube out of the ceiling onto the platform the robot stands on. It seals the robot in, floats it up and shoots it down through the platform's hatch, then stands there with "Searching for opponent" in its glass till one is found.
 
 - **What happens when:** `js/ui/launch.js`, worked out from one clock, so Cancel runs it backwards. The robot's moves are the `tube-` clips in `js/moves.js`.
+- **Its sounds:** two of the owner's recordings. The clock (`T` in `launch.js`) is set so the slam, the two locks and the shot land on them. `node tests/sound-beats.test.mjs` measures that, and the versus screen's too.
 - **How it looks:** `js/ui/tube.js`, one WebGL2 canvas over the home painting. The glass, its light and the hoses are the game's own; the hoses are ropes with weight.
 - **The model:** `js/tube-model.js` holds only the machine head. The base stands in the home painting already (`tools/home_platform.py`). To rebuild it from the Meshy file (not in git):
 
@@ -238,7 +239,7 @@ A robot arm holding a spray can reaches in from the right of Home. It is a butto
 - **The profile** has one Customize button that opens it. A phone that can't draw it (no WebGL2) has no arm, and its profile keeps the old lists.
 - **Code**: `js/ui/station.js` (what happens), `js/ui/station-rig.js` (the arms' joints, hands and inverse kinematics), `js/ui/station-gl.js` (the drawing, WebGL2), `css/station.css`. The models load by themselves in idle moments on Home. Shadows are compared in the shader on purpose: some Apple graphics have no comparing sampler and draw everything in shadow.
 - **Art**: the owner's three Meshy models, in `source_assets/customize_station/`. `tools/blender/customize_station.py` (headless) takes them apart along their own seams, rigs and bakes them; `tools/station_embed.py` packs them into `js/station-arm.js` and `js/station-model.js`.
-- **Sounds** are stand-ins made in code, all named `st…`; the list is in SOUNDS_TO_MAKE.md, section 8.
+- **Sounds** are the owner's recordings (15 December 2026), played by name with `LFUI.H.play` and `LFUI.H.armSnd`; the way in (`T`) and the spray are timed to them. Only the sparks on a Victory pick (`stShine`) are still made in code.
 - **Test**: `node tests/customize-station.test.mjs [folder for pictures]`.
 
 ## The robots and how they move

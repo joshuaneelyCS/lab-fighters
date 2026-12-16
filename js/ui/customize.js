@@ -89,7 +89,7 @@ LFUI.add('customize', (() => {
     if (!el) build();
     S.busy = true; S.err = null;
     el.hidden = false; el.className = 'ml loading'; void el.offsetWidth; el.classList.add('in');
-    sfx('stage'); buzz(10);
+    buzz(10);
     U.H.lab.enter();                   // (the Sandbox's board waits)
     let ok = false;
     try { ok = await U.H.lab.ready(); } catch (e) { S.err = String(e && e.message || e); }
@@ -174,7 +174,7 @@ LFUI.add('customize', (() => {
     $('.ml-cn').textContent = CO().CATS.find(x => x.id === cat).name;
     items();
     if (user) {
-      sfx('tick'); buzz(5);
+      buzz(5);                         // (its sound: BTNSND in index.html)
       const f = FRAME[cat]; if (f && S.view === 'orbit') lab.fly(Object.assign(lab.firstView(), f(H())), 700);
     }
   }
@@ -294,7 +294,7 @@ LFUI.add('customize', (() => {
     if (!CO().owned(id)) { deny('Locked'); info(it); return; }
     const was = E.equipped(id), r = E.equip(id);
     if (!r.ok) { deny(r.why); return; }
-    if (!was) { sfx(it.part === 'setting' ? 'craft' : 'tick'); buzz(it.part === 'setting' ? 14 : 8); pop(id); }
+    if (!was) { sfx('tick'); buzz(it.part === 'setting' ? 14 : 8); pop(id); }
     info(it);
   }
   function pop(id) { const b = el.querySelector(`.ml-card[data-id="${CSS.escape(id)}"]`); if (b) { b.classList.remove('ml-pop'); void b.offsetWidth; b.classList.add('ml-pop'); } }
@@ -315,7 +315,7 @@ LFUI.add('customize', (() => {
     if (S.view === 'orbit') {
       tip('');
       S.view = 'battle'; lab.view('battle', U.H.lab.cam); el.classList.add('battle');
-      $('.ml-bv').hidden = false; sfx('versus'); buzz(10);
+      $('.ml-bv').hidden = false; sfx('tick'); buzz(10);
     } else {
       S.view = 'orbit'; lab.view('orbit'); el.classList.remove('battle'); $('.ml-bv').hidden = true; sfx('tick');
     }
