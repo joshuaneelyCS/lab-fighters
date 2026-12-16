@@ -200,10 +200,10 @@ void main() {
   // ---------- where it is ----------
   // Down Home's left side, under the Bad Pass: the cap's top is where the top of your rank's frame was (on the owner's word: level with
   // your robot's face), and it stands where the middle of that was. WIDE, TALL: the frame's size, at most and at least; SHAPE: its shape
-  const RIGHT = 346, WIDE = [136, 240], SHAPE = 560 / 179, MARGIN = 10, FACE = [622, 690], SPACE = [12, 80], LONG = 8, GLASS = 49;   // (the painting's px, but for 136, 12 and MARGIN, the screen's; the flask's height in radii)
+  const RIGHT = 346, WIDE = [136, 240], SHAPE = 560 / 179, MARGIN = 10, FACE = [622, 690], SPACE = [12, 80], LONG = 8, GLASS = 35, THIN = [13.5, 33];   // (the painting's px, but for 136, 12, MARGIN and THIN, the screen's; LONG: the flask's height in radii; GLASS: its radius, THIN: at least and at most. Its size is these two)
   function spot(g) {                  // g: HOMEBOT.geo(). In Home's px: the flask's middle, its top and bottom, its radius
     const pg = U.$('pgHome'), f = pg.querySelector('.hbattle'), foot = U.pass && U.pass.foot(); if (!f || foot == null) return null;
-    const right = g.ox + RIGHT * g.s, w = Math.min(Math.max(WIDE[0], WIDE[1] * g.s), right - MARGIN), h = w / SHAPE, r = clamp(GLASS * g.s, 19, 46);
+    const right = g.ox + RIGHT * g.s, w = Math.min(Math.max(WIDE[0], WIDE[1] * g.s), right - MARGIN), h = w / SHAPE, r = clamp(GLASS * g.s, ...THIN);
     const floor = f.getBoundingClientRect().top - pg.getBoundingClientRect().top, gap = clamp((floor - foot - h - LONG * r) / 3, SPACE[0], SPACE[1] * g.s);
     const top = clamp(foot + gap, g.oy + FACE[0] * g.s - h / 2, g.oy + FACE[1] * g.s - h / 2);
     return {x: right - w / 2, top, bottom: Math.min(floor - SPACE[0], top + LONG * r), r};
@@ -214,7 +214,8 @@ void main() {
     cw = (SIDE - X0) * r; ch = (L + OVER + UNDER) * r; far = -cw;
     const k = Math.min(devicePixelRatio || 1, 3), w = Math.round(cw * k), h = Math.round(ch * k); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     Object.assign(el.style, {left: (-PAST * r).toFixed(2) + 'px', top: (top - OVER * r).toFixed(2) + 'px', width: cw.toFixed(2) + 'px', height: ch.toFixed(2) + 'px', transformOrigin: `${(PAST * r).toFixed(1)}px ${((OVER + PIN) * r).toFixed(1)}px`});
-    Object.assign(btn.style, {left: ((-X0 - 1.35) * r).toFixed(1) + 'px', right: ((SIDE - 1.35) * r).toFixed(1) + 'px', top: ((OVER - 1.2) * r).toFixed(1) + 'px', bottom: ((UNDER - 1.2) * r).toFixed(1) + 'px'});
+    const b = Math.max(1.35 * r, 23);                                  // (half the button's width: never too thin for a finger)
+    Object.assign(btn.style, {left: (-X0 * r - b).toFixed(1) + 'px', right: (SIDE * r - b).toFixed(1) + 'px', top: ((OVER - 1.2) * r).toFixed(1) + 'px', bottom: ((UNDER - 1.2) * r).toFixed(1) + 'px'});
     behind(g, c.x, top); const y0 = (top - g.oy) / g.s; map.t = [Math.max((y0 - EYE[0]) / EYE[1], 0.02), r / g.s / EYE[1]];
     return true;
   }

@@ -108,16 +108,17 @@ const look = page => page.evaluate(() => {
 for (const [w, h, inset] of [[320, 568, 0], [360, 640, 0], [360, 780, 32], [375, 667, 20], [375, 812, 50], [390, 844, 47], [393, 852, 59], [402, 874, 62], [420, 912, 68], [430, 932, 59], [440, 956, 62], [390, 664, 0], [820, 1180, 24]]) {
   const { context, page, errors } = await open(w, h, inset, 190), at = `${w}x${h}`;
   const m = await page.evaluate(() => {
-    const R = q => { const r = document.querySelector(q).getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; }, g = HOMEBOT.geo(), c = LFUI.ranktube.spot(g), pg = R('#pgHome'), cv = document.querySelector('#passHand canvas'), o = document.createElement('canvas'), x = o.getContext('2d', { willReadFrequently: true });
+    const pg0 = document.getElementById('pgHome').getBoundingClientRect(), R = q => { const r = document.querySelector(q).getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; }, g = HOMEBOT.geo(), c = LFUI.ranktube.spot(g), pg = R('#pgHome'), cv = document.querySelector('#passHand canvas'), o = document.createElement('canvas'), x = o.getContext('2d', { willReadFrequently: true });
     // where the hand under the pass really ends, at rest; and how near the flask your robot ever comes
     const bot = document.getElementById('hmBot'), band = [c.top + 1.2 * c.r, c.top + 2.3 * c.r]; let near = 1e9;      // (band: where the clamp is, which reaches further than the glass)
     for (const aim of [[-1.05, 0, -0.12], [0.55, 0, 0.12], [0, 0, 0]]) { HOMEBOT.look(aim, 99); for (let i = 0; i < 120; i++) { HOMEBOT.step(1 / 60, true); if (i % 12) continue; HOMEBOT.draw(); const b = bot.getBoundingClientRect(), k = bot.width / b.width, t = Math.max(0, Math.round((c.top - b.top) * k)), e = Math.min(bot.height, Math.round((g.oy + 985 * g.s - b.top) * k)); if (e <= t) continue; o.width = bot.width; o.height = e - t; x.drawImage(bot, 0, -t); const d = x.getImageData(0, 0, o.width, o.height).data; for (let j = 0; j < o.height; j += 3) for (let i = 0; i < o.width; i++) if (d[(j * o.width + i) * 4 + 3] > 120) { const y = b.top - pg.t + (t + j) / k; near = Math.min(near, b.left + i / k - (c.x + pg.l + (y > band[0] && y < band[1] ? 1.93 : 1.11) * c.r)); break; } } }
     const p = R('#passHand button'), s = LFUI.ranktube.state(), el = R('#rankTube');
-    return { over: c.top - LFUI.pass.foot(), under: R('.hbattle').t - pg.t - c.bottom, pass: c.x + pg.l > p.l && c.x + pg.l < p.r, left: c.x - 1.11 * c.r, r: c.r, long: (c.bottom - c.top) / c.r, face: (c.top - pg.t - g.oy) / g.s, axis: Math.abs(el.l + s.axis - pg.l - c.x), near };
+    return { over: c.top - LFUI.pass.foot(), under: R('.hbattle').t - pg.t - c.bottom, tap: R('#rankTube button'), tall: (c.bottom - c.top) / pg0.height, pass: c.x + pg.l > p.l && c.x + pg.l < p.r, left: c.x - 1.11 * c.r, r: c.r, long: (c.bottom - c.top) / c.r, face: (c.top - pg.t - g.oy) / g.s, axis: Math.abs(el.l + s.axis - pg.l - c.x), near };
   });
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `flask-${at}.png`) });
   check(`${at}: it hangs under the Bad Pass, its top level with your robot\'s face, and well over FIGHT`, m.over >= 9 && m.under >= 12 && m.pass && m.face > 560 && m.face < 660 && m.axis < 1, m);
   check(`${at}: it is on the screen, its whole length, and neither it nor its clamp meets your robot`, m.left > 8 && Math.abs(m.long - 8) < 0.01 && m.near > 4 && !errors.length, { ...m, errors: errors[0] });
+  check(`${at}: it is small beside your robot, and still wide enough for a finger`, m.tall > 0.1 && m.tall < 0.24 && m.tap.r - m.tap.l >= 44 && m.tap.b - m.tap.t >= 88, [m.tall, m.tap.r - m.tap.l, m.tap.b - m.tap.t]);
   await context.close();
 }
 await browser.close();

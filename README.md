@@ -156,7 +156,7 @@ A neon frame that holds your rank (`pro.rp`), the number ranked matches move. It
 Under the Bad Pass, a clamp on an arm out of the left wall holds a glass flask of your chapter's liquid. How full it is, is how far you are through the chapter (the labs of `LF_CONFIG.labs`); each chapter's colour is its `liquid` there. When your rank moves, it rises or falls; reach the next chapter and it fills to the top, flashes, empties, and starts again in the new colour. A tap opens your progression screen: `LFUI.exhibits.open()`, for now the prototype below (The progression cases).
 
 - **Code**: `js/ui/ranktube.js`, `css/ranktube.css`. All but the cap and the clamp is worked out in one shader on a small WebGL canvas: the glass bends the painting behind it and reflects the lab's lamps, and the liquid has a surface, currents, bubbles, and a weight. The flask swings a little in its clamp, and the liquid with it. It draws every other frame at rest, and nothing off Home.
-- **Place**: `spot()` there. The cap's top is where the top of your rank's frame was, level with your robot's face.
+- **Place**: `spot()` there. The cap's top is where the top of your rank's frame was, level with your robot's face. Its size is `GLASS` (with `THIN`, the least and the most it may be); its button never gets thinner than 46 px.
 - **Art**: the cap (after the owner's Meshy "Cyan Calibration Tube") and the clamp, `media/ranktube`, both modelled by `tools/rank_tube/metal.py` (Blender, headless) and packed by `tools/rank_tube/pack.py`. The lights on them are white in the pictures: the game gives them the liquid's colour.
 - **Stepping aside**: the arm draws it back into the wall for FIGHT, Customize and a notice.
 - **Test**: `node tests/rank-flask.test.mjs [folder for pictures]`.
