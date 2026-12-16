@@ -633,7 +633,7 @@ window.LFCine = (() => {
     yawn: () => { syn.tone('sawtooth', 320, 180, 0.8, 0.03); syn.noise(0.8, 0.05, 900, 500, 'bandpass', 3); },
     riser: o => syn.noise(o.len || 0.8, 0.2, 300, 6000, 'bandpass', 1, 0, (o.len || 0.8) * 0.9),
     rumble: () => syn.noise(1.2, 0.3, 300, 60, 'lowpass', 0.7, 0, 0.2),
-    next: () => { const h = HOST(); if (h) h.sfx('tick'); }
+    next: () => { const h = HOST(); if (h) h.sfx('notch'); }
   };
   const ears = [];
   function cue(name, o = {}) {

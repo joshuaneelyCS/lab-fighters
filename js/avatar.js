@@ -187,8 +187,11 @@ void main() {
     c = mix(c, in_ * mix(0.12, 1.0, ao) + shine(GR, max(r, 0.05)) * (f + 0.035) * ao * ao, glass);
   }
   c += own;
-  c += uRim * uRim * 1.5 * pow(1.0 - gv, 2.4) * (1.0 - glass) * (0.15 + 0.85 * ao);
-  c = c * pow(uLit, 1.7) + uKey * uKey * 1.5 * pow(max(dot(n, uKeyD), 0.0), 2.5) * (1.0 - 0.6 * glass) * (0.4 + 0.6 * ao);
+  // the coloured lights on it. A surface gives them back in its own colour, a white suit all of it (added as they come, the winner's
+  // gold turned a black suit gold and the Eureka film's green turned it green); right at its edge any surface is a mirror: a thin line of the light itself
+  vec3 back = mix(min(col * 1.28, 1.0), vec3(1.0), glass);
+  c += uRim * uRim * 1.5 * mix(back, vec3(1.0), pow(1.0 - gv, 3.0)) * pow(1.0 - gv, 2.4) * (1.0 - glass) * (0.15 + 0.85 * ao);
+  c = c * pow(uLit, 1.7) + uKey * uKey * 1.5 * back * pow(max(dot(n, uKeyD), 0.0), 2.5) * (1.0 - 0.6 * glass) * (0.4 + 0.6 * ao);
   c *= 0.74; c = clamp(c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14), 0.0, 1.0);                                                          // as film takes it: the brightest parts ease off instead of burning out
   c = max(1.055 * pow(c, vec3(0.4167)) - 0.055, 0.0);
   float al = 1.0;

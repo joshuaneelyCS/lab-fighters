@@ -34,7 +34,7 @@ LFUI.add('daily', (() => {
     if (!out) { H.sfx('deny'); return draw(); }
     busy = true; was = false;
     U.hold(rw.coins || 0, rw.bucks || 0); U.chips();              // your balance shows the old number until it lands
-    H.sfx('stage'); H.buzz(12);
+    H.buzz(12);
     const b = row() && row().querySelector('[data-daily]'), p = b && b.querySelector('.dg-p');
     if (!p || U.reduce()) return land(out);
     b.classList.add('go'); b.disabled = true;

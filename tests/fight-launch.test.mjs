@@ -39,6 +39,7 @@ async function open(opts = {}) {
   await page.evaluate(() => {
     LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); LF.goHome(); document.querySelectorAll('.ov').forEach(e => e.remove());
     window.SFX = []; const H = LFUI.H, s0 = H.sfx; H.sfx = (n, v) => { SFX.push(n); return s0(n, v); };   // every sound asked for
+    const p0 = H.play; H.play = (k, o) => { SFX.push(k); return p0(k, o); };
     const mm = window.__mm = { n: 0, cancelled: 0, res: null, rej: null };
     mm.answer = opp => mm.res && mm.res(opp || LFMatchmaking.makeOpponent(LFProgress.findRequest()));
     mm.fail = () => mm.rej && mm.rej(new Error('server down'));
@@ -99,14 +100,14 @@ const seek = async (page, t) => { await E(page, t => LFUI.launch.playing.seek(t)
   const reach = await E(t.page, () => { const at = LFUI.launch.at, P = LFAnim.sample('idle', 0), T = LFUI.launch.T; let out = 0, top = 0; for (let t = T.slam - 0.05; t < T.gone; t += 0.02) { const s = at(t, P, 0.49, false).bot; if (!s) continue; const W = LFRig.solve(s.pose); for (const k of ['L', 'R']) out = Math.max(out, Math.hypot(W.hand[k].at[0], W.hand[k].at[1])); top = Math.max(top, 50 + s.z); } return { out: +out.toFixed(1), top: +top.toFixed(1) }; });
   check('it stays inside the glass, hands and helmet', reach.out < 19.5 && reach.top < 61, reach);
   await sleep(500);
-  const at = {}; for (const ms of [0.5, 1.7, 3]) { await seek(t.page, ms); at[ms] = await scene(t.page); at[ms].glass = await look(t.page, 195, 345, 130, 110); }
+  const at = {}; for (const ms of [0.5, 2.2, 3.7]) { await seek(t.page, ms); at[ms] = await scene(t.page); at[ms].glass = await look(t.page, 195, 345, 130, 110); }
   check('Home\'s bars and buttons have slid away', at[0.5].ui.length === 0, at[0.5].ui);
   const X = at[0.5].cancel;
   check('CANCEL is there from the press on, right where FIGHT was and a little smaller', X.op > 0.95 && !X.off && X.h >= 44 && Math.abs(X.x - F.x) < 1.5 && Math.abs(X.y - F.y) < 1.5 && X.w < F.w * 0.92 && X.w > F.w * 0.8, { F, X });
   const red = await look(t.page, X.x - X.w * 0.4, X.y, 12, 12);
   check('...drawn with its red art', red.rgb[0] > 200 && red.rgb[1] < 70 && red.rgb[2] < 70, red.rgb);
-  check('waiting, the glass holds bright words', at[3].glass.white > 0.05 && at[3].glass.white < 0.5, at[3].glass);
-  if (SHOTS) for (const s of [0, 0.2, 0.36, 0.5, 0.62, 0.7, 0.9, 1.2, 1.7, 2.1, 2.22, 2.32, 2.5, 3.2]) { await seek(t.page, s); await t.page.screenshot({ path: path.join(SHOTS, `fight-${s.toFixed(2)}.png`) }); }
+  check('waiting, the glass holds bright words', at[3.7].glass.white > 0.05 && at[3.7].glass.white < 0.5, at[3.7].glass);
+  if (SHOTS) for (const s of [0, 0.2, 0.36, 0.5, 0.62, 0.7, 0.9, 1.1, 1.3, 1.7, 2.2, 2.6, 2.75, 2.89, 2.99, 3.2, 3.9]) { await seek(t.page, s); await t.page.screenshot({ path: path.join(SHOTS, `fight-${s.toFixed(2)}.png`) }); }
   const h = await E(t.page, () => { const L = LFUI.launch.playing, mid = () => LFUI.tube.hoses().map(q => { const i = 33; return [q.p[i], q.p[i + 1], q.p[i + 2], Math.max(...Array.from({ length: 21 }, (_, k) => Math.hypot(q.p[k * 3 + 3] - q.p[k * 3], q.p[k * 3 + 4] - q.p[k * 3 + 1], q.p[k * 3 + 5] - q.p[k * 3 + 2]) / (q.len / 21))) ]; });
     const o = {}; for (const t of [0.6, 0.8, 1.0, 4]) { L.seek(t); o[t] = mid(); } return o; });
   const moved = (a, b) => Math.max(...h[a].map((p, i) => Math.hypot(p[0] - h[b][i][0], p[1] - h[b][i][1], p[2] - h[b][i][2])));
@@ -125,7 +126,7 @@ const seek = async (page, t) => { await E(page, t => LFUI.launch.playing.seek(t)
   check('found at once: no versus while the tube is still at work, and Cancel goes', !a.vs && a.playing && a.cancel.off && a.cancel.op < 0.05 && !/found/.test(a.mm), { vs: a.vs, mm: a.mm, cancel: a.cancel });
   await t.page.waitForFunction(() => document.querySelector('#mm.found'), null, { timeout: 5000 }); await sleep(330);
   const b = await scene(t.page), g = await look(t.page, 195, 440, 120, 60);
-  check('once the robot is away: "Opponent found!", the light in the glass gold', b.t >= 2.7 && b.head === 'Opponent found!' && g.rgb[0] > g.rgb[2] + 25, { t: b.t, head: b.head, glass: g.rgb });
+  check('once the robot is away: "Opponent found!", the light in the glass gold', b.t >= 3.4 && b.head === 'Opponent found!' && g.rgb[0] > g.rgb[2] + 25, { t: b.t, head: b.head, glass: g.rgb });
   if (SHOTS) await t.page.screenshot({ path: path.join(SHOTS, 'found.png') });
   await t.page.waitForFunction(() => !!document.getElementById('vs'), null, { timeout: 4000 }).catch(() => {});
   const c = await scene(t.page);
@@ -143,15 +144,15 @@ const seek = async (page, t) => { await E(page, t => LFUI.launch.playing.seek(t)
 // ---------- 3. still searching, in real time; its sounds; Cancel runs it all back ----------
 {
   const t = await open();
-  await tapFight(t.page); await sleep(3400);
+  await tapFight(t.page); await sleep(4100);
   const a = await scene(t.page), kids = await E(t.page, () => [...document.getElementById('mm').children].map(e => e.className.split(' ')[0]));
   check('it stays right there, searching: no other screen, only Cancel over it', a.busy && a.onPage && a.t > 3 && !a.vs && a.headOp === 0 && kids.join() === 'mm-h,mm-x', { t: a.t, kids });
   check('a screen reader is told the same', a.head === 'Searching for opponent', a.head);
-  const s = await E(t.page, () => SFX.filter(n => /^tube|scan|found|launch/.test(n)));
-  check('each of its sounds plays once, in order', s.join() === 'tubeDown,tubeFall,tubeSlam,tubeSeal,tubeLift,tubeShot', s);
+  const s = await E(t.page, () => SFX.filter(n => /^(t[fs]|tube|wait|found|scan|launch)/.test(n)));
+  check('the tube falls, charges and shoots, and the waiting chime starts: each once, in order', s.join() === 'tfall,tshoot,wait', s);
   await tapCancel(t.page); await sleep(250);
   const b = await scene(t.page);
-  check('Cancel: the search is called off at once and the clock runs back', await E(t.page, () => __mm.cancelled) === 1 && b.playing && b.t < 2.75, { t: b.t });
+  check('Cancel: the search is called off at once and the clock runs back', await E(t.page, () => __mm.cancelled) === 1 && b.playing && b.t < 3.42, { t: b.t });
   await t.page.waitForFunction(() => !LFUI.match.busy, null, { timeout: 4000 }); await sleep(80);
   const c = await scene(t.page), toast = await E(t.page, () => document.getElementById('toast').textContent);
   check('...then Home exactly as it was, its memory given back', home(c), c);
@@ -197,7 +198,7 @@ const seek = async (page, t) => { await E(page, t => LFUI.launch.playing.seek(t)
 {
   const t = await open({ reduce: true });
   await tapFight(t.page); await sleep(500);
-  const a = await scene(t.page), g = await look(t.page, 195, 345, 130, 110), s = await E(t.page, () => SFX.filter(n => /^tube/.test(n)));
+  const a = await scene(t.page), g = await look(t.page, 195, 345, 130, 110), s = await E(t.page, () => SFX.filter(n => /^(t[fs]|tube)/.test(n)));
   check('with reduced motion nothing falls: the tube stands there with its words', a.onPage && a.t >= 2.75 && a.ui.length === 0 && g.white > 0.05 && s.length === 0, { t: a.t, ui: a.ui, g, s });
   await tapCancel(t.page); await t.page.waitForFunction(() => !LFUI.match.busy, null, { timeout: 3000 }); await sleep(80);
   const b = await scene(t.page); check('...and Cancel fades it away', !b.onPage && !b.busy && b.anims === 0 && b.ui.length === 3, b);

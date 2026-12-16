@@ -124,10 +124,16 @@ window.LFPresent = (() => {
   // ---------- sound cues ----------
   // each is played through the game's own sounds (index.html: sfx, and smp for the recorded ones); swap any with sound()
   const H = () => UI() && UI().H;
+  // The versus cards' swoosh is the owner's: it builds for SWOOSHAT s, so it starts that long before the cards are at their quickest
+  // (RUSH s into their slide). swoosh(s): the versus screen will start in s seconds (js/ui/match.js, as the opponent is found);
+  // a versus nobody announced starts it partway in
+  const SWOOSHAT = 0.67, RUSH = 0.12;
+  let coming = 0;
+  function swoosh(s = 0) { const h = H(), at = s + RUSH - SWOOSHAT; if (!h) return; h.play('swoosh', {at, rise: at < 0 ? 0.06 : 0}); coming = performance.now() + s * 1000 + 1500; }
   const SOUNDS = {
-    entrance: (h, o) => h.sfx('pxWhoosh', o.i || 0),
-    collide: h => { h.sfx('pxSlam'); h.buzz([24, 40, 30]); },
-    vs: h => { h.sfx('pxVs'); if (h.smp) h.smp('kohit', 1.12); },
+    entrance: (h, o) => { if (!o.both) return h.sfx('pxWhoosh', o.i || 0); if (performance.now() > coming) swoosh(); coming = 0; },   // (both: the versus screen's two cards, together)
+    collide: h => { h.play('collide'); h.buzz([24, 40, 30]); },
+    vs: h => { h.smp('kohit', 1.12); h.play('vs'); },                    // the thud (the knockout's impact), and the owner's VS over it
     victory: (h, o) => h.sfx(o.you === false ? 'pxSlam' : 'pxVictory'),   // the fanfare is for your own win; theirs just lands
     defeat: (h, o) => h.sfx(o.you === false ? 'pxThud' : 'pxDefeat'),
     draw: h => h.sfx('pxDraw'),
@@ -308,13 +314,13 @@ window.LFPresent = (() => {
   }
 
   // ---------- the versus scene ----------
-  // Phase A: each panel races in from its side (theirs from the left, yours from the right), a gap of dark between them,
+  // Phase A: both panels race in at once, each from its side (theirs from the left, yours from the right), a gap of dark between them,
   // each camera tight on the robot's visor, then pulling back into its entrance pose. Phase B: the panels slam together
   // with impact strokes and the divider slashes across; then VS comes at the screen huge, hangs there a moment, and slams
   // down onto the seam (land): a flash, a shake, and its paint splatters out from behind it. Phase C: each player's
   // details slide in under the robots; the finished picture holds; then an ink wipe with the logo cuts to the arena.
   // (land - vs: keep in step with pxVsIn in css/present.css, which slams it down 0.34 s in)
-  const VS = {slide: 0.3, botAt: 0.12, gap: 0.05, collide: 1.18, vs: 1.24, land: 1.58, infoTop: 1.68, infoBot: 1.82, out: 0.42};
+  const VS = {slide: 0.42, gap: 0.05, collide: 1.18, vs: 1.24, land: 1.58, infoTop: 1.68, infoBot: 1.82, out: 0.42};
   function versus(o) {
     const U = UI(), foe = o.foe, you = o.you, lf = loadout(foe), ly = loadout(you);
     const len = Math.max(3.2, o.length || 4.4);
@@ -343,7 +349,7 @@ window.LFPresent = (() => {
     let st = null;
     const ent = {top: ENTRANCES[lf.entrance], bot: ENTRANCES[ly.entrance]};
     const FR = {top: [0.7, 0.305, 0.45], bot: [0.3, 0.8, 0.44]};   // where each robot stands, and how much of the height its frame takes
-    const cfg = {top: {who: foe, card: cf, side: 1, t0: 0}, bot: {who: you, card: cy, side: -1, t0: VS.botAt}};
+    const cfg = {top: {who: foe, card: cf, side: 1, t0: 0}, bot: {who: you, card: cy, side: -1, t0: 0}};
     const dxOf = (k, t) => (k === 'top' ? -1.08 : 1.08) * slideIn(t, cfg[k].t0, VS.slide);
     // Phase A leaves a gap between the panels; at the collision they slam shut, overshoot and settle
     const dyOf = (k, t) => {
@@ -370,8 +376,7 @@ window.LFPresent = (() => {
       return {views};
     }
     const cues = [
-      {at: 0, f: q => cue('entrance', {i: 0, quiet: q})},
-      {at: VS.botAt, f: q => cue('entrance', {i: 1, quiet: q})},
+      {at: 0, f: q => cue('entrance', {both: true, quiet: q})},
       {at: VS.collide, f: q => { el.classList.add('px-hit-on'); cue('collide', {quiet: q}); }},
       {at: VS.vs, f: () => el.classList.add('px-vs-on')},
       {at: VS.land, f: q => { el.classList.add('px-vs-land'); cue('vs', {quiet: q}); }},
@@ -553,6 +558,6 @@ window.LFPresent = (() => {
     return el;
   }
 
-  return {versus, result, viewer, loadout, nameTag, letters, cue, sound(name, f) { SOUNDS[name] = f; }, on(f) { ears.push(f); return () => { const i = ears.indexOf(f); if (i >= 0) ears.splice(i, 1); }; },
+  return {versus, result, swoosh, viewer, loadout, nameTag, letters, cue, sound(name, f) { SOUNDS[name] = f; }, on(f) { ears.push(f); return () => { const i = ears.indexOf(f); if (i >= 0) ears.splice(i, 1); }; },
     CAMS, ENTRANCES, VICTORIES, DEFEATS, TITLES, SOUNDS, SEAM, shot, get speed() { return P.speed; }, set speed(v) { P.speed = Math.max(0.05, Math.min(2, +v || 1)); }};
 })();
