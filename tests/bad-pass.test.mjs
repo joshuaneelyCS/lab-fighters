@@ -36,7 +36,6 @@ async function open(viewport, opts = {}) {
   return { context, page, errors };
 }
 const S = page => page.evaluate(() => LFUI.pass.state());
-const gone = page => page.waitForFunction(() => !LFUI.pass.state().shown, null, { timeout: 4000 }).then(() => true, () => false);
 const shown = page => page.waitForFunction(() => { const s = LFUI.pass.state(); return s.ready && s.shown && !s.away && Math.abs(s.slide) < 0.03; }, null, { timeout: 15000 }).then(() => true, () => false);
 const tap = page => page.evaluate(() => { const r = document.querySelector('#passHand button').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }).then(([x, y]) => page.touchscreen.tap(x, y));
 // what is in its picture, read straight after it is drawn
@@ -112,12 +111,6 @@ const look = page => page.evaluate(() => {
   await page.evaluate(() => document.querySelector('.hbattle').click()); await sleep(80);
   await page.evaluate(() => LFUI.match.cancel()); await sleep(900);
   check('cancelled at once: it ends up back too', await shown(page), await S(page));
-
-  // ---- a notice on Home has the space first ----
-  await page.evaluate(() => { LFProgress.pro.notice = 'Your last ranked match against Nova was left unfinished, so it counted as a defeat.'; LFUI.hub.render(); });
-  check('a notice on Home: it stays away', await gone(page), await S(page));
-  await page.evaluate(() => document.getElementById('hubNotice').click());
-  check('read and tapped away: it is back', await shown(page), await S(page));
 
   // ---- 5. other pages, a battle ----
   await page.evaluate(() => document.querySelector('.nv[data-go="shop"]').click()); await sleep(700);

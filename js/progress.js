@@ -17,9 +17,8 @@ window.LFProgress = (() => {
       p.tutorial = true; p.welcome = true;
       if (!p.tutorialPaid) { p.tutorialPaid = true; p.coins += CF().coins.tutorial; }
     }
-    if (p.live && CF().rating.abandonIsLoss) {         // a ranked match was left unfinished: it counts as a defeat
+    if (p.live && CF().rating.abandonIsLoss) {         // a ranked match was left unfinished: it counts as a defeat (quietly: Home says nothing about it)
       LFRanked.settle(p, p.live.id, 'loss', {abandoned: true});
-      p.notice = `Your last ranked match against ${p.last && p.last.opp ? p.last.opp.name : 'your opponent'} was left unfinished, so it counted as a defeat.`;
     } else if (p.live) p.live = null;
     LFDaily.mend(p);
     p.xp = Math.max(p.xp, LFLevel.fromCards(H.ob.lvl));   // upgrades made before levels existed still count
@@ -110,7 +109,6 @@ window.LFProgress = (() => {
   function fillPass() { const out = pro().tutorial ? LFPass.fill(pro()) : null; if (out) save(); return out; }
   function buyPass() { const ok = pro().tutorial && LFPass.buy(pro()); if (ok) save(); return ok; }
   function popPromo() { const n = pro().promo.shift(); if (n) save(); return n || null; }
-  function takeNotice() { const n = pro().notice; if (n) { pro().notice = null; save(); } return n; }
   function takeWelcome() { const w = pro().welcome; if (w) { pro().welcome = false; save(); } return w; }
   // ---------- developer tools (the dev menu only) ----------
   const dev = {
@@ -150,6 +148,6 @@ window.LFProgress = (() => {
     init, save, on: f => { subs.add(f); return () => subs.delete(f); }, emit,
     get pro() { return pro(); }, get host() { return H; },
     tutorialDone, finishTutorial, findRequest, startMatch, endMatch, upgradeCoins, coins, bucks, spend, level, maxHp, upgradeXp, gainXp,
-    labN, labMaxN, claim, openCase, grantCase, buy, grantPack, exchange, claimPass, buyPass, fillPass, dailyReady, claimDaily, popPromo, takeNotice, takeWelcome, setIcon, setCele, setLook, hasSkin, setSkin, unlockSkin, skinsAt, songs, setSong, unlockSong, inv, dev
+    labN, labMaxN, claim, openCase, grantCase, buy, grantPack, exchange, claimPass, buyPass, fillPass, dailyReady, claimDaily, popPromo, takeWelcome, setIcon, setCele, setLook, hasSkin, setSkin, unlockSkin, skinsAt, songs, setSong, unlockSong, inv, dev
   };
 })();

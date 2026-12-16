@@ -8,7 +8,7 @@
 // Duel a friend are on the Social tab (js/ui/social.js). Few words: pictures and numbers say it.
 LFUI.add('hub', (() => {
   const U = LFUI;
-  let el = null, notice = null, was = '';
+  let el = null, was = '';
   function init() {
     el = U.$('hub');
     const act = e => {
@@ -19,7 +19,6 @@ LFUI.add('hub', (() => {
       else if (a === 'rewards') U.H.page('rewards');
       else if (a === 'shop') { U.H.page('shop'); requestAnimationFrame(() => U.shop.focus(b.dataset.to)); }   // a currency's tube: straight to where it's sold
       else if (a === 'battle') LFUI.match.start({quiet: true, cine: true});   // the glass tube drops over your robot and shoots it down through the floor (js/ui/launch.js)
-      else if (a === 'notice') { notice = null; render(); }
     };
     el.addEventListener('click', act); U.$('resbar').addEventListener('click', act);
   }
@@ -41,13 +40,10 @@ LFUI.add('hub', (() => {
   function render() {
     if (!el) return;
     const lab = LFLabs.progress(LFProgress.pro.rp).lab;
-    const n = LFProgress.takeNotice(); if (n) notice = n;
     const pg = U.$('pgHome'); pg.style.setProperty('--lt', lab.tint); pg.style.setProperty('--lg', lab.glow); pg.classList.toggle('tint', LF_CONFIG.home.tint && lab.n > 1);
     el.innerHTML = `
       <div class="hub-res-sp" aria-hidden="true"></div>
-      <div class="hub-mid">
-        ${notice ? `<p id="hubNotice" data-act="notice" role="status">${U.esc(notice)}</p>` : ''}
-      </div>
+      <div class="hub-mid"></div>
       <div class="hub-bot">
         <button class="hbattle" type="button" data-act="battle" aria-label="Fight: find a ranked opponent"><span>FIGHT</span></button>
       </div>`;

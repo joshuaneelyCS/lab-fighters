@@ -2,7 +2,6 @@
 // what's coming. Its place is kept for later: Events, News, Promotions and Updates are only names for now, with nothing behind them.
 //   Tap the robot   it's pleased to see you, and folds the hologram away (or opens it again); it remembers which.
 //   Tap the panel   COMING SOON lights up.
-//   A notice        while Home shows one (#hubNotice), the hologram stays folded and the robot waits below it.
 //   FIGHT           the hologram folds and it darts out of the way, off the right of the screen, before anything comes down over
 //                   your robot; it flies back in when Home is yours again. It watches for the search's layer (#mm) itself,
 //                   so js/ui/match.js and js/ui/launch.js need to know nothing about it.
@@ -60,20 +59,18 @@ LFUI.add('assistant', (() => {
     const ex = X + a * (x - cx) + c * (y - cy), ey = Y + b * (x - cx) + d * (y - cy);
     n.style.transform = `matrix(${[...m, ex - m[0] * ax - m[2] * ay, ey - m[1] * ax - m[3] * ay].map(v => +v.toFixed(5)).join(',')})`;
   }
-  const note = () => document.getElementById('hubNotice');        // a notice on Home (js/ui/hub.js) has the space first: the hologram stays folded till it's read
   function spot() {
     const g = typeof HOMEBOT !== 'undefined' && HOMEBOT.geo ? HOMEBOT.geo() : null; if (!g || !el) return null;
     const k = g.s / KU; let x = g.ox - U0 * k, y = g.oy;
     // on a narrow or a short screen it moves in, to stay clear of the edge and of the bar along the top
     const rb = U.$('resbar'), r = rb && rb.getBoundingClientRect(), pg = el.parentNode.getBoundingClientRect(), top = (r && r.height ? r.bottom - pg.top : 60) + 4;
     x -= Math.max(0, x + HOLO.quad[2][0] * k - (g.W - 5)); y += Math.max(0, top - (y + HOLO.quad[1][1] * k));
-    return {k, x, y, pg};
+    return {k, x, y};
   }
   const corner = () => { const p = spot(); return p && [p.x + HOLO.quad[0][0] * p.k, p.y + HOLO.quad[0][1] * p.k]; };   // the hologram's near corner, in the page's px: your name plate (js/ui/plate.js) keeps clear of it
   function place() {
     const p = spot(); if (!p) return false;
-    k = p.k; let {x, y, pg} = p;
-    const n = note(); if (n) y += Math.max(0, n.getBoundingClientRect().bottom - pg.top + 3 - (y + TAP[1] * k));   // (a notice on Home: it waits just below it)
+    k = p.k; const {x, y} = p;
     const box = (n, b, o = [0, 0]) => Object.assign(n.style, {left: (b[0] * k - o[0]).toFixed(2) + 'px', top: (b[1] * k - o[1]).toFixed(2) + 'px', width: ((b[2] - b[0]) * k).toFixed(2) + 'px', height: ((b[3] - b[1]) * k).toFixed(2) + 'px'});
     el.style.left = x.toFixed(2) + 'px'; el.style.top = y.toFixed(2) + 'px';
     box(light, LIGHT.box); box(holo, HOLO.box); box(cv, CV); box(tap, TAP);
@@ -143,7 +140,7 @@ LFUI.add('assistant', (() => {
     if ((S.hop -= dt) <= 0) { S.hop = seen ? rnd(16, 26) : rnd(7, 10); if (!anims.length) hop(60); }
     S.va += (-95 * S.air - 9 * S.va) * dt; S.air += S.va * dt; S.pushTo = clamp(S.va / 60, 0, 1) + (busyFly ? 1 : 0);
   }
-  let seen = false, busyFly = false, noted = false;
+  let seen = false, busyFly = false;
   const hop = v => { S.va += v; };
   function pose() {                                               // it hovers, and its hologram with it, a moment behind
     const z = k * 4, a = Math.sin(t * 1.75), b = Math.sin(t * 1.75 - 0.55);
@@ -183,12 +180,12 @@ LFUI.add('assistant', (() => {
     here = true; gone = false; stop(); el.hidden = false;
     if (!place()) { here = false; el.hidden = true; return; }
     if (!pic) { el.hidden = true; load().then(() => { if (here && !gone) { here = false; come(); } }); return; }
-    noted = !!note(); S.yaw = REST; S.vy = 0; S.air = S.va = 0; holoUI(false); draw(); pose();
+    S.yaw = REST; S.vy = 0; S.air = S.va = 0; holoUI(false); draw(); pose();
     light.classList.remove('gone');
-    if (reduce()) { if (open && !note()) holoUI(true); return wake(); }
+    if (reduce()) { if (open) holoUI(true); return wake(); }
     const z = k * 4; busyFly = true; S.aim = 4; S.look = 0.8; S.wow = S.wowTo = 0;
     play(fly, [{transform: `translate3d(${260 * z}px,${-64 * z}px,0) rotate(20deg)`, easing: 'cubic-bezier(.2,.65,.35,1)'}, {transform: `translate3d(${-11 * z}px,${4 * z}px,0) rotate(-9deg)`, offset: 0.7, easing: 'ease-in-out'}, {transform: 'none'}], first ? 900 : 720, 'linear', {done: () => { busyFly = false; }});
-    after(first ? 560 : 430, () => { busyFly = false; if (open && !note()) unfold(); });
+    after(first ? 560 : 430, () => { busyFly = false; if (open) unfold(); });
     first = false; wake();
   }
   function leave() {                                              // out of the way, now: the hologram snaps shut and it darts off to the right
@@ -234,7 +231,7 @@ LFUI.add('assistant', (() => {
     if (U.$('shell').hidden || !LFProgress.tutorialDone() || U.$('hub').hidden) { if (here) { stop(); gone = true; here = false; busyFly = false; el.hidden = true; } return; }
     if (ready()) {
       if (gone && here) { stop(); here = false; }
-      if (!here) come(); else if (noted !== !!note()) { noted = !!note(); place(); draw(); if (!busyFly && pic) { if (noted) fold(); else if (open && !el.classList.contains('open')) unfold(); } }
+      if (!here) come();
     }
     wake();
   }
