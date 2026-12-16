@@ -68,6 +68,7 @@ LFUI.add('assistant', (() => {
     // on a narrow or a short screen it moves in, to stay clear of the edge and of the bar along the top
     const rb = U.$('resbar'), r = rb && rb.getBoundingClientRect(), pg = el.parentNode.getBoundingClientRect(), top = (r && r.height ? r.bottom - pg.top : 60) + 4;
     x -= Math.max(0, x + HOLO.quad[2][0] * k - (g.W - 5)); y += Math.max(0, top - (y + HOLO.quad[1][1] * k));
+    el.parentNode.style.setProperty('--la-bot', (y + HOLO.quad[2][1] * k).toFixed(1) + 'px');   // My Lab stands under the hologram, and under the gift over your robot's head (css/customize.css .hub-lab)
     const n = note(); if (n) y += Math.max(0, n.getBoundingClientRect().bottom - pg.top + 3 - (y + TAP[1] * k));   // (a notice on Home: it waits just below it)
     const box = (n, b, o = [0, 0]) => Object.assign(n.style, {left: (b[0] * k - o[0]).toFixed(2) + 'px', top: (b[1] * k - o[1]).toFixed(2) + 'px', width: ((b[2] - b[0]) * k).toFixed(2) + 'px', height: ((b[3] - b[1]) * k).toFixed(2) + 'px'});
     el.style.left = x.toFixed(2) + 'px'; el.style.top = y.toFixed(2) + 'px';

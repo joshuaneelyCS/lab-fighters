@@ -14,6 +14,28 @@ n=len(me.vertices); co=np.empty(n*3,np.float32); me.vertices.foreach_get('co',co
 x,z=co[:,0],co[:,2]; line=-.111+(x+.65)*(-.48); w=np.clip((x+.70)/.05,0,1)*np.clip((-.40-x)/.05,0,1)*((z<.05)&(z>line))
 co[:,2]=z-(z-line)*.85*w
 me.vertices.foreach_set('co',co.ravel()); me.update()
+# the side of the hand: the model's ran from the thumb round the left and into the little finger, a ring. It is bent back instead, so
+# it goes in behind the plaque, and cut off there. OLD, NEW: the line down its middle, from below the plaque's corner (round C0)
+OLD=np.array([(-.55,.050,-.442),(-.624,.057,-.415),(-.684,.062,-.377),(-.740,.063,-.345),(-.794,.066,-.315),(-.848,.069,-.280),(-.898,.072,-.234),(-.963,.077,-.188),(-1.011,.077,-.118),(-1.034,.078,-.030),(-1.028,.078,.058),(-.994,.077,.135),(-.947,.076,.201),(-.889,.075,.256),(-.827,.075,.299),(-.765,.075,.334),(-.698,.073,.361),(-.627,.073,.377),(-.550,.073,.378),(-.43,.073,.378)])
+NEW=np.array([(-.55,.050,-.442),(-.624,.057,-.415),(-.684,.063,-.377),(-.738,.070,-.335),(-.785,.085,-.285),(-.820,.115,-.225),(-.838,.160,-.155),(-.832,.205,-.085),(-.800,.238,-.020),(-.748,.252,.035),(-.685,.256,.075),(-.615,.256,.095),(-.540,.256,.10)])
+def line(P,k=600):                    # even steps along a smooth line through P: places, which way it runs, and a frame carried along it untwisted
+    Q=np.vstack([2*P[0]-P[1],P,2*P[-1]-P[-2]]); R=np.concatenate([[.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t**3) for t in np.linspace(0,1,40,endpoint=False)] for a,b,c,d in zip(Q,Q[1:],Q[2:],Q[3:])]+[P[-1:]])
+    L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(R,axis=0),axis=1))]; u=np.linspace(0,L[-1],k); R=np.stack([np.interp(u,L,R[:,i]) for i in range(3)],1)
+    T=np.gradient(R,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True); N=np.empty_like(T); m=np.array([0,1.,0])
+    for i in range(k): m=m-T[i]*m.dot(T[i]); m/=np.linalg.norm(m); N[i]=m
+    return u,R,T,N,np.cross(T,N)
+uo,Ro,To,No,Bo=line(OLD); un,Rn,Tn,Nn,Bn=line(NEW)
+p=co-np.array(C0,np.float32); from mathutils.kdtree import KDTree
+kd=KDTree(len(Ro))
+for i,r in enumerate(Ro): kd.insert(r,i)
+kd.balance(); gone=np.zeros(n,bool)
+for j in np.flatnonzero((p[:,0]<-.55)|((p[:,0]<-.43)&(p[:,2]>.2))):
+    i=kd.find(p[j])[1]; s=uo[i]
+    if s>un[-1]: gone[j]=True; continue
+    d=p[j]-Ro[i]; k=int(round(s/un[-1]*(len(un)-1))); p[j]=Rn[k]+Tn[k]*d.dot(To[i])+Nn[k]*d.dot(No[i])+Bn[k]*d.dot(Bo[i])
+co=p+np.array(C0,np.float32); me.vertices.foreach_set('co',co.astype(np.float32).ravel())
+bm=bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table(); bmesh.ops.delete(bm,geom=[bm.verts[j] for j in np.flatnonzero(gone)],context='VERTS'); bm.to_mesh(me); bm.free(); me.update()
+for q in me.polygons: q.use_smooth=True
 # ---- the plaque ----
 PX=lambda x,y:((x-1000)/1000,(550-y)/1000)
 out=[(555,152),(712,152),(728,177),(1642,177),(1658,152),(1815,152),(1951,283),(1951,715),(1815,858),(555,858),(419,715),(419,283)]
@@ -49,7 +71,7 @@ def mat(name,paint,norm=None,orm=None,rough=.3,metal=.6):
     return m
 pm.materials.append(mat('face','p_paint.png','p_norm.png','p_orm.png')); pm.materials.append(mat('walls','side.png'))
 # ---- the hose ----
-PATH=[(-.46,.085,.385,.07),(-.36,.095,.372,.088),(-.215,.125,.358,.097),(-.035,.16,.345,.1),(.155,.19,.355,.102),(.341,.205,.469,.103),(.385,.207,.69,.104),(.369,.21,.917,.106),(.268,.188,1.114,.107),(.052,.166,1.093,.108),(-.118,.144,.942,.109),(-.296,.122,.801,.111),(-.515,.1,.745,.112),(-.815,.06,.885,.115),(-1.115,.02,1.285,.12),(-1.415,0,1.665,.124)]   # from the loop, behind the fingers, up over the pass, a dip under My Lab, off by the corner (js/ui/pass.js: HOLD, RINGS)
+PATH=[(-.13,.262,.10,.085),(-.155,.235,.23,.092),(-.12,.19,.325,.097),(-.01,.165,.35,.1),(.155,.19,.355,.102),(.341,.205,.469,.103),(.385,.207,.69,.104),(.369,.21,.917,.106),(.268,.188,1.114,.107),(.052,.166,1.093,.108),(-.118,.144,.942,.109),(-.296,.122,.801,.111),(-.515,.1,.745,.112),(-.815,.06,.885,.115),(-1.115,.02,1.285,.12),(-1.415,0,1.665,.124)]   # from behind the plaque, up behind the fingers, over the pass, a dip, off by the corner (js/ui/pass.js: HOLD, RINGS)
 def hose(P,name='hose',rings=160,seg=32):
     P=np.array(P); pts=[]
     for i in range(len(P)-1):

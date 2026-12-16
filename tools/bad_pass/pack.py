@@ -10,7 +10,7 @@ fing=Z>.22
 for i,(a,b) in enumerate(((-.30,-.06),(-.06,.185),(.185,.43),(.43,.70))):
     m=fing&(X>=a)&(X<b); part[m]=i+1; w[m]=ss(.045,-.05,Y[m])
 m=(Z<0)&(X>.10); part[m]=5; w[m]=ss(.14,.40,X[m])
-m=(X<-.56); part[m]=6; w[m]=ss(-.56,-.9,X[m])
+m=(X<-.42)&(Z<.3); part[m]=6; w[m]=ss(-.42,-.70,X[m])*ss(-.38,-.20,Z[m])
 # its creases are finer than a pixel of the phone: their slopes are evened out a little, or they would sparkle
 import scipy.sparse as sps
 E=np.concatenate([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]); E=np.concatenate([E,E[:,::-1]]); G=sps.csr_matrix((np.ones(len(E)),(E[:,0],E[:,1])),shape=(len(V),)*2); G.data[:]=1; G=sps.diags(1/np.maximum(G.sum(1).A1 if hasattr(G.sum(1),'A1') else np.asarray(G.sum(1)).ravel(),1))@G

@@ -63,8 +63,15 @@ const look = page => page.evaluate(() => {
     return { edge: top(1), dip: top(mid - 0.68 * u), hump: top(mid - 0.02 * u), past: top(mid + 0.5 * u) };   // how far down the first of it is, in the hand's own unit
   });
   check('it curves: in by the top corner, a dip, up over the pass, and no further out than the hand', arm.edge < arm.dip - 0.2 && arm.hump < arm.dip - 0.2 && arm.past > arm.dip, arm);
+  // left of the little finger there is only the pass: the side of the hand goes in behind it, it doesn't run round into the finger
+  const join = await page.evaluate(() => {
+    const P = LFUI.pass, c = document.querySelector('#passHand canvas'), b = document.querySelector('#passHand button').getBoundingClientRect(), k = c.width / c.clientWidth, u = P.state().unit, o = document.createElement('canvas'); P.step(0.001);
+    o.width = c.width; o.height = c.height; const x = o.getContext('2d'); x.drawImage(c, 0, 0); const d = x.getImageData(Math.round((b.left) * k), Math.round((1.62 - 0.47) * u * k), Math.round(0.26 * u * k), Math.round(0.32 * u * k)).data; let n = 0;
+    for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 128 && d[i] > 130 && d[i + 1] < 0.55 * d[i] && d[i + 2] < 0.4 * d[i]) n++; return n / (d.length / 4);
+  });
+  check('the side of the hand goes in behind the pass, not round into the little finger', join < 0.02, join);
   const at = await page.evaluate(() => { const g = HOMEBOT.geo(), r = document.querySelector('#passHand button').getBoundingClientRect(), p = document.getElementById('pgHome').getBoundingClientRect(); return { x: ((r.left + r.right) / 2 - p.left - g.ox) / g.s, y: ((r.top + r.bottom) / 2 - p.top - g.oy) / g.s }; });
-  check('it is held at its place in the painting', Math.abs(at.x - 294) < 12 && at.y > 450 && at.y < 530, at);
+  check('it is held at its place in the painting', Math.abs(at.x - 268) < 12 && at.y > 425 && at.y < 460, at);
   const b = await page.evaluate(() => { const e = document.querySelector('#passHand button'), r = e.getBoundingClientRect(), u = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { name: e.getAttribute('aria-label'), w: r.width, h: r.height, mine: u === e }; });
   check('it is a button, big enough for a thumb, with a name', /Bad Pass/.test(b.name) && b.w > 80 && b.h > 44 && b.mine, b);
 
@@ -127,7 +134,8 @@ for (const [w, h] of [[320, 568], [375, 667], [360, 840], [390, 844], [402, 874]
   const { context, page, errors } = await open({ width: w, height: h });
   const r = await page.evaluate(() => {
     document.getElementById('botGift').hidden = false; const R = q => document.querySelector(q).getBoundingClientRect(), m = R('#passHand button'), cover = q => { const b = R(q), x = Math.min(m.right, b.right) - Math.max(m.left, b.left), y = Math.min(m.bottom, b.bottom) - Math.max(m.top, b.top); return x > 0 && y > 0 ? Math.min(x, y) : 0; };
-    return { left: m.left, over: ['.hub-lab', '.la-tap', '.la-plane', '.hbattle', '#resbar .hub-res', '#nav', '#botTap'].map(q => [q, +cover(q).toFixed(1)]).filter(a => a[1] > (a[0] === '#botTap' ? 8 : 0)) };   // (on the smallest phone its corner may touch the robot's, which is far bigger)
+    const L = R('.hub-lab'), hits = q => { const b = R(q); return L.left < b.right && b.left < L.right && L.top < b.bottom && b.top < L.bottom; };
+    return { left: m.left, gap: R('.la-tap').left - m.right, lab: ['.la-tap', '.la-plane', '.hbattle', '#resbar .hub-res', '#nav', '#botTap', '#botGift'].filter(hits), labIn: L.left >= 0 && L.right <= innerWidth, over: ['.hub-lab', '.la-tap', '.la-plane', '.hbattle', '#resbar .hub-res', '#nav', '#botTap'].map(q => [q, +cover(q).toFixed(1)]).filter(a => a[1] > (a[0] === '#botTap' ? 8 : 0)) };   // (on the smallest phone its corner may touch the robot's, which is far bigger)
   });
   // shot in from the side, thrust at you and swung about, none of it is cut off by the edge of its picture (but at the screen's edge, where the arm comes in)
   const cut = await page.evaluate(() => {
@@ -136,7 +144,8 @@ for (const [w, h] of [[320, 568], [375, 667], [360, 840], [390, 844], [402, 874]
     P.resume(); return n;
   });
   check(`${w}x${h}: shot in and swung about, none of it is cut off`, cut === 0, cut + ' px');
-  check(`${w}x${h}: on the screen, over no other button`, r.left >= 0 && !r.over.length && !errors.length, { ...r, errors });
+  check(`${w}x${h}: on the screen, over no other button, clear of the assistant`, r.left >= 0 && r.gap > 8 && !r.over.length && !errors.length, { ...r, errors });
+  check(`${w}x${h}: My Lab is on the screen too, over nothing else`, r.labIn && !r.lab.length, r.lab);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `home-${w}.png`) });
   await context.close();
 }

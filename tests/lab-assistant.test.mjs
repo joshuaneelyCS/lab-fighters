@@ -123,7 +123,7 @@ const shown = page => page.waitForFunction(() => { const s = LFUI.assistant.stat
 // ---- 5. every screen: on the screen, clear of the top bar and the edge ----
 for (const [w, h] of [[320, 568], [375, 667], [360, 840], [402, 874], [440, 956], [768, 1024]]) {
   const { context, page, errors } = await open({ width: w, height: h });
-  const r = await page.evaluate(() => { const R = q => document.querySelector(q).getBoundingClientRect(), p = R('.la-plane'), b = R('.la-tap'), bar = R('#resbar .hub-res'), lab = R('.hub-lab'); return { right: innerWidth - p.right, top: Math.min(p.top, b.top) - bar.bottom, lab: b.left - lab.right > 0 || b.top - lab.bottom > 0, left: b.left, row: document.querySelector('.la-go').getBoundingClientRect().height }; });
+  const r = await page.evaluate(() => { const R = q => document.querySelector(q).getBoundingClientRect(), p = R('.la-plane'), b = R('.la-tap'), bar = R('#resbar .hub-res'), lab = R('.hub-lab'); return { right: innerWidth - p.right, top: Math.min(p.top, b.top) - bar.bottom, lab: lab.top - Math.max(p.bottom, b.top) > 0, left: b.left, row: document.querySelector('.la-go').getBoundingClientRect().height }; });
   check(`${w}x${h}: on the screen and clear of the top bar and My Lab`, r.right >= 2 && r.top >= 0 && r.lab && r.left > 0 && !errors.length, { ...r, errors });
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `home-${w}.png`) });
   await context.close();

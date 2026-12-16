@@ -1,4 +1,4 @@
-// The Bad Pass (the game's battle pass) on Home: a long rubber arm comes down out of the top left corner, dips under My Lab, humps up and
+// The Bad Pass (the game's battle pass) on Home: a long rubber arm comes down out of the top left corner, dips, humps up and
 // drops into its hand, which holds the gold pass up to you. It is a button. There is no pass behind it yet: for now a tap pushes it at you and its words, which are
 // cut into the gold, turn to COMING SOON.
 // When the pass has a screen of its own, open() is where it goes.
@@ -11,9 +11,9 @@
 // Units ("u"): the model's own. x right, y away from you, z up, from the middle of the plaque, which is 1.53 u wide.
 LFUI.add('pass', (() => {
   const U = LFUI;
-  const AT = [295, 469], SIZE = 180;                                // the plaque's middle in Home's painting, and one u there, in the painting's px
+  const AT = [269, 437], SIZE = 180;                                // the plaque's middle in Home's painting, and one u there, in the painting's px
   const TOP = 1.62, LOW = 0.74, RIGHT = 1.02, D = 7;                 // how far the picture runs round the middle; the camera's distance
-  const DIP = 0.87;                                                 // how high the arm is where it dips under My Lab
+  const HUMP = 1.27, LEFT = 1.0;                                    // how high the arm's hump stands, and how far left the hand reaches
   const YAW = -0.23, PITCH = 0.05, ROLL = 0.045;                     // how it is held: its right side turned a little to you
   const HOLD = [1, 1, 1, 1, 1, 1, 0.98, 0.91, 0.78, 0.6, 0.42, 0.26, 0.14, 0.06, 0.02, 0];   // how much of the hand's own movement each point of the arm has
   const RINGS = [3, 3, 4, 7, 9, 9, 9, 9, 9, 9, 9, 8, 8, 9, 6], SEG = 18;       // the tube: rings from each point to the next (closest where it bends), and round it
@@ -73,7 +73,7 @@ void main() {
 }`;
 
   let el = null, cv, btn, R = null, loading = null, raf = 0, last = 0, t = 0, frames = 0;
-  let here = false, away = true, u = 80, ox = 0, oy = 0, cw = 0, ch = 0, edge = -1.5, tile = -1, asked = 0; const timers = new Set();
+  let here = false, away = true, u = 80, ox = 0, oy = 0, cw = 0, ch = 0, edge = -1.5, asked = 0; const timers = new Set();
   const sin = Math.sin, cos = Math.cos, rnd = (a, b) => a + Math.random() * (b - a), reduce = () => U.reduce();
   // everything that moves is a weight on a spring: [where it is, how fast, where it wants to be, stiffness, drag]
   const sp = (k, c, x = 0) => ({x, v: 0, to: x, k, c});
@@ -139,7 +139,7 @@ void main() {
   }
   function tube(m) {                                                // the arm, bent along its points: the first are in the hand, the last past the edge of the screen
     const path = R.path, n = path.length, P = [], V = R.tv;
-    const e = edge - 0.12, dip = n - 4, bend = Math.min(tile, (path[dip][0] + e) / 2);   // (it leaves the screen past My Lab's corner, so it rises there)
+    const e = edge - 0.12, dip = n - 4, bend = (path[dip][0] + e) / 2;   // (from its dip it rises to the edge of the screen, however far that is)
     for (let i = 0; i < n; i++) {
       let [x, y, z, r] = path[i]; if (i > dip) x = bend - (i - dip - 1) * (bend - e);
       const h = HOLD[i], q = arm[i], hx = m[0] * x + m[4] * y + m[8] * z + m[12], hy = m[1] * x + m[5] * y + m[9] * z + m[13], hz = m[2] * x + m[6] * y + m[10] * z + m[14];
@@ -207,17 +207,13 @@ void main() {
   function wake() { if (raf || !R || !shown()) return; if (reduce()) { draw(); return; } last = performance.now(); raf = requestAnimationFrame(frame); }
 
   // ---------- where it is ----------
-  function place() {                                                // beside the Lab Assistant, under My Lab: where the painting says, lower if My Lab needs the room
+  function place() {                                                // left of the Lab Assistant, where the painting says: clear of it, of the screen's edge and of the bar along the top
     const g = typeof HOMEBOT !== 'undefined' && HOMEBOT.geo ? HOMEBOT.geo() : null; if (!g) return false;
     u = SIZE * g.s; ox = g.ox + AT[0] * g.s; oy = g.oy + AT[1] * g.s;
-    const la = document.getElementById('labAst'), tap = la && la.querySelector('.la-tap'), wall = tap ? parseFloat(la.style.left) + parseFloat(tap.style.left) - 3 : NaN;   // (a narrow screen moves the assistant in)
-    const right = Math.min(ox + 0.8 * u, wall || 1e4); u = Math.min(u, right / 1.91); ox = right - 0.8 * u;
-    const lab = document.querySelector('.hub-lab'), pg = el.parentNode.getBoundingClientRect(), r = lab && lab.getBoundingClientRect(); const me = U.$('botTap').getBoundingClientRect();
-    if (r && r.height) {
-      const low = r.bottom - pg.top + 4, room = me.height ? me.top - pg.top + 6 - low : 1e4;       // (a short screen: a little smaller, so it stays off the robot)
-      u = Math.min(u, Math.max(room / (DIP + 0.54), u * 0.86)); oy = Math.max(oy, low + DIP * u);
-    }
-    const top = oy - TOP * u; edge = -ox / u; tile = r && r.height ? (r.left - pg.left - ox) / u + 0.05 : 0; cw = ox + RIGHT * u; ch = (TOP + LOW) * u; oy = TOP * u;
+    const la = document.getElementById('labAst'), tap = la && la.querySelector('.la-tap'), wall = tap ? parseFloat(la.style.left) + parseFloat(tap.style.left) - 0.14 * u : NaN;   // (a narrow screen moves the assistant in)
+    const right = Math.min(ox + 0.8 * u, wall || 1e4); u = Math.min(u, right / (0.8 + LEFT)); ox = right - 0.8 * u;
+    const bar = U.$('resbar'), r = bar && bar.getBoundingClientRect(); if (r && r.height) oy = Math.max(oy, r.bottom - el.parentNode.getBoundingClientRect().top + 2 + HUMP * u);
+    const top = oy - TOP * u; edge = -ox / u; cw = ox + RIGHT * u; ch = (TOP + LOW) * u; oy = TOP * u;
     const k = Math.min(devicePixelRatio || 1, 3), w = Math.round(cw * k), h = Math.round(ch * k);
     el.style.top = top.toFixed(2) + 'px'; cv.style.width = cw.toFixed(2) + 'px'; cv.style.height = ch.toFixed(2) + 'px'; if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     Object.assign(btn.style, {left: (ox - 0.82 * u).toFixed(1) + 'px', top: (oy - 0.5 * u).toFixed(1) + 'px', width: (1.62 * u).toFixed(1) + 'px', height: (1.04 * u).toFixed(1) + 'px'});
@@ -227,7 +223,7 @@ void main() {
   const stop = () => { timers.forEach(clearTimeout); timers.clear(); for (const f of F) f.to = 0; H.thumb.to = 0; };
   function rest() { for (const k in H) { H[k].x = H[k].to = k === 'size' ? 1 : 0; H[k].v = 0; } arm = R.path.map(() => ({x: 0, z: 0, vx: 0, vz: 0})); S.from = S.to = 0; S.wipe = 9; S.bright = 0; S.down = false; }
   function load() {                                                 // the model is fetched the first time Home is yours
-    return loading || (loading = (window.PASSMODEL ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/pass-model.js?v=1'; s.async = true; s.onload = ok; s.onerror = no; document.head.appendChild(s); }))
+    return loading || (loading = (window.PASSMODEL ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'js/pass-model.js?v=2'; s.async = true; s.onload = ok; s.onerror = no; document.head.appendChild(s); }))
       .then(() => renderer(window.PASSMODEL)).then(r => { R = r; }).catch(e => { loading = null; asked++; here = false; if (el) el.hidden = true; console.warn('Bad Pass: ' + (e && e.message || 'its model did not load')); }));
   }
   function arrive() { H.slide.x = edge - 1.35; H.slide.v = 3; for (const a of arm) a.x = H.slide.x; H.roll.x = -0.25; }
