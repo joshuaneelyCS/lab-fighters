@@ -39,17 +39,21 @@ LFUI.add('station', (() => {
   // Each tile shows the robot itself, drawn by the station's own graphics (station-gl.js: portraits): a colour on its head and shoulders,
   // and a dance, an entrance or a film as you'd do it, in your colour. A new one needs nothing: it is taken at its strongest moment
   // (LFPresent.VICTORIES' freeze, or FREEZE here), and the camera frames whatever the body does.
-  const FREEZE = {point: 1.1, fists: 1.2, beckon: 1.0, flex: .92}, FILMPOSE = {showoff: ['point', 1.1], eureka: ['cheerup', 1.12], punk: ['fists', 2.2], chill: ['crossed', 1.6]}, PICS = new Map(), PW = 80, PH = 76, PLAIN = {willReadFrequently: true};   // (PLAIN: painted with the page around it, not a graphics layer for every tile)
+  const FREEZE = {point: 1.1, fists: 1.2, beckon: 1.0, flex: .92}, FILMPOSE = {showoff: ['point', 1.1], eureka: ['cheerup', 1.12], punk: ['fists', 2.2], chill: ['crossed', 1.6]}, PICS = new Map(), PW = 80, PH = 73, PLAIN = {willReadFrequently: true};   // (PLAIN: painted with the page around it, not a graphics layer for every tile)
   function portrait(kind, id, skin) {                  // {pose, suit, cam}: what to draw for this tile
     const AV = LFAvatar, mine = AV.suit(skin);
     if (kind === 'colour') return {pose: AV.pose('flex', .02), suit: AV.suit(id), lit: 1.12, rim: [.2, .3, .4], cam: AV.orbit([0, -2, 37.5], 33, .36, .05, 26)};
     const ent = kind === 'entrance' || kind === 'card' ? LFPresent.ENTRANCES[kind === 'card' ? 'guard' : id] : null, v = kind === 'dance' ? LFPresent.VICTORIES[id] : null;
-    const [mv, at] = ent ? [ent.move, FREEZE[ent.move] || 1.1] : kind === 'victory' ? FILMPOSE[id] || ['cheerup', 1.12] : [id, v ? v.freeze : FREEZE[id] || .9], pose = AV.pose(mv, at); return {pose, suit: mine, cam: frame(pose, ent ? .34 : .26)};
+    const [mv, at] = ent ? [ent.move, FREEZE[ent.move] || 1.1] : kind === 'victory' ? FILMPOSE[id] || ['cheerup', 1.12] : [id, v ? v.freeze : FREEZE[id] || .9], pose = AV.pose(mv, at); return {pose, suit: mine, lit: 1.12, rim: [.26, .38, .48], cam: frame(pose, ent ? .34 : .26)};
   }
-  function frame(pose, az) {                           // the camera that holds all of it: the head, the gloves and the boots
-    const J = LFAvatar.joints(pose), lo = [1e9, 1e9], hi = [-1e9, -1e9], c = Math.cos(az), n = Math.sin(az);
-    for (const [k, rr] of [['head', LFRig.HEAD.r], ['handL', 4.5], ['handR', 4.5], ['footL', 7], ['footR', 7], ['chest', 8]]) { const q = J[k], x = q[0] * c + q[1] * n; lo[0] = Math.min(lo[0], x - rr); hi[0] = Math.max(hi[0], x + rr); lo[1] = Math.min(lo[1], q[2] - (k[0] === 'f' ? 2.5 : rr)); hi[1] = Math.max(hi[1], q[2] + rr); }
-    const x = (lo[0] + hi[0]) / 2; return LFAvatar.orbit([x * c, x * n, (lo[1] + hi[1]) / 2], Math.max(hi[1] - lo[1], (hi[0] - lo[0]) * PH / PW) * 1.03, az, .03, 28);
+  function frame(pose, az) {                           // the camera that holds all of it, the head, the gloves and the boots, from where you see its face
+    const J = LFAvatar.joints(pose), to = Math.atan2(J.visor[0] - J.head[0], J.head[1] - J.visor[1]); az = to - cl(to - az, -.6, .6);
+    const c = Math.cos(az), n = Math.sin(az), Q = [['head', LFRig.HEAD.r], ['handL', 4.5], ['handR', 4.5], ['footL', 8], ['footR', 8], ['chest', 8]].map(([k, r]) => { const q = J[k]; return {x: q[0] * c + q[1] * n, z: q[2], y: q[0] * n - q[1] * c + (k[0] === 'f' ? 6.5 : 0), r, b: k[0] === 'f' ? 3.5 : r}; });   // (across, up, towards you, a boot by its toes; b: how far it goes down)
+    let x = 0, z = 25, h = 60; for (let i = 0; i < 4; i++) {    // (what's nearer is bigger, and the middle and the size depend on each other: a few rounds settle it)
+      const D = h / (2 * Math.tan(28 * Math.PI / 360)), lo = [1e9, 1e9], hi = [-1e9, -1e9]; for (const q of Q) { const k = D / (D - q.y); lo[0] = Math.min(lo[0], (q.x - q.r - x) * k); hi[0] = Math.max(hi[0], (q.x + q.r - x) * k); lo[1] = Math.min(lo[1], (q.z - q.b - z) * k); hi[1] = Math.max(hi[1], (q.z + q.r - z) * k); }
+      x += (lo[0] + hi[0]) / 2; z += (lo[1] + hi[1]) / 2; h = Math.max(hi[1] - lo[1], (hi[0] - lo[0]) * PH / PW) * 1.07;
+    }
+    return LFAvatar.orbit([x * c, x * n, z], h, az, .03, 28);
   }
 
   // ================================================================ the arm on Home
@@ -170,7 +174,7 @@ LFUI.add('station', (() => {
         const {kind, id} = b.dataset, key = kind === 'colour' ? kind + id : kind === 'card' ? 'card' + P.skin : kind + id + P.skin, pic = b.querySelector('.st-pic'); if (pic.querySelector('.st-bot')) continue;
         if (PICS.has(key)) put(pic, PICS.get(key)); else want.push({key, kind, id, pic});
       }
-      const L = want.filter((q, i) => want.findIndex(o => o.key === q.key) === i); if (!L.length) return; const k = Math.min(2.5, Math.max(1, devicePixelRatio || 1));
+      const L = want.filter((q, i) => want.findIndex(o => o.key === q.key) === i); if (!L.length) return; const k = Math.min(3, Math.max(1, devicePixelRatio || 1));
       const got = await GL().portraits(L.map(q => portrait(q.kind, q.id, P.skin)), Math.round(PW * k), Math.round(PH * k)); if (!got) return;
       L.forEach((q, i) => PICS.set(q.key, got[i])); if (!over) for (const q of want) if (q.pic.isConnected) put(q.pic, PICS.get(q.key), true);
     }
@@ -179,7 +183,7 @@ LFUI.add('station', (() => {
       const L = [...items.querySelectorAll('.st-it b')].map(b => [b, b.scrollWidth, b.clientWidth]); for (const [b, w, room] of L) if (w > room) b.style.fontSize = Math.max(8, Math.floor(12.5 * room / w * 10) / 10 - .2) + 'px';
     }
     function thumbs() {                                       // the Title Cards' little pictures (again once their artwork is in)
-      const dpr = Math.min(2, devicePixelRatio || 1), paint = () => { for (const b of items.querySelectorAll('.st-it.k')) { const c = b.querySelector('.st-art'), w = PW, h = PH, src = LFCards.paint(LFCards.get(b.dataset.id), w * dpr, h * dpr, {focus: [.5, .55]}); c.width = src.width; c.height = src.height; c.getContext('2d', PLAIN).drawImage(src, 0, 0); } };
+      const dpr = Math.min(2, devicePixelRatio || 1), paint = () => { for (const b of items.querySelectorAll('.st-it.k')) { const c = b.querySelector('.st-art'), w = PW, h = PH, src = LFCards.paint(LFCards.get(b.dataset.id), w * dpr, h * dpr, {focus: [.5, .55], ink: false}); c.width = src.width; c.height = src.height; c.getContext('2d', PLAIN).drawImage(src, 0, 0); } };
       paint(); const ids = LFCards.list().map(c => c.id); if (!LFCards.loaded(ids)) LFCards.ready(ids).then(() => { if (!over && tabNow === 'card') paint(); });
     }
     function show(id, quiet) {
@@ -201,7 +205,7 @@ LFUI.add('station', (() => {
       const no = msg => { H.sfx('deny'); H.buzz(20); H.toast(msg); begin('no'); return false; };
       if (kind === 'colour') {
         const s = skinOf(id); if (!LFProgress.hasSkin(id)) return no(s.pass ? `${s.name} is on the Bad Pass` : `${s.name} unlocks at Clearance ${s.lab}`);
-        if (id === P.skin && !(act && act.kind === 'spray')) { H.sfx('tick'); begin('thumb'); return true; }
+        if (id === P.skin) { H.sfx('tick'); if (!(act && act.kind === 'spray')) begin('thumb'); return true; }   // (it's yours, or going on already)
         LFProgress.setSkin(id); tick(id); H.buzz(8); spray(id); return true;
       }
       H.buzz(6);
@@ -297,11 +301,13 @@ LFUI.add('station', (() => {
     const beat = () => { const b = H.song && E.song ? H.song.beat() : null; return b || {since: since * 2, k: .7 * Math.exp(-((since * 2) % 1) * 5), on: false}; };
     const SERVO = {hello: ['small'], thumb: ['mid'], no: ['mid', .8], snap: ['mid'], deck: ['mid'], card: ['big'], intro: ['big'], cheer: ['big'], drum: ['small', .6], crack: ['small', .6]};   // how big a move of the arms each is, and how loud
     const servo = (size, vol = 1) => H.armSnd(size, vol);
-    function begin(kind, id) { if (kind !== 'spray' && act && act.kind === 'spray' && act.a < act.len - .25 && kind !== 'card') { act.then = [kind, id]; return; } act = {kind, id, a: 0, did: {}, n: ++aid}; if (SERVO[kind]) servo(...SERVO[kind]); if (kind === 'shake') rattle(.7, .6); fid = rnd(5, 9); }
+    function begin(kind, id) { if (kind !== 'spray' && act && act.kind === 'spray' && act.a < act.len - .25 && kind !== 'card') { act.then = [kind, id]; return; } if (act && act.kind === 'spray' && kind !== 'spray') dry(); act = {kind, id, a: 0, did: {}, n: ++aid}; if (SERVO[kind]) servo(...SERVO[kind]); if (kind === 'shake') rattle(.7, .6); fid = rnd(5, 9); }
+    function dry() { if (act.a < act.pre + act.on) paintHush(); B.old = undefined; B.wet = .12; E.glow = E.stain = null; C.spray = 0; }   // a spraying cut short: the new colour's on, and the cloud's gone
     const cue = (n, at, f) => { if (act && act.a >= at && !act.did[n]) { act.did[n] = true; f(); } };
 
     // ---- the spraying: the can shaken; the paint going on from the helmet to the boots as the platform turns the robot round; the cloud; and out of it, the new one ----
     const DUR = {pre: .62, on: 1.45, settle: 1.15};           // (pre: four shakes of the can)
+    const facing = a => TAU * Math.ceil((a + Math.PI) / TAU);   // where a turn from here ends: facing you, half a turn on at least. (However often a colour is tapped, it never stops anywhere else)
     let paintSnd = []; const inSnd = [], paintHush = () => { for (const q of paintSnd) H.hush(q, .04); paintSnd = []; };
     function spray(id) {
       const a = act && act.kind === 'spray' && act.a < act.pre + act.on ? act : null, quick = !!a;
@@ -309,7 +315,7 @@ LFUI.add('station', (() => {
       else B.old = suitOf(B.skin);
       B.skin = id; C.to = canCol(id); C.metal = metal(id); B.front = 64;
       if (still) { B.old = undefined; C.col = C.to; H.play('chime'); return; }
-      begin('spray', id); act.pre = quick ? .16 : DUR.pre; act.on = DUR.on; act.len = act.pre + DUR.on + DUR.settle; act.from = B.spin; act.turnTo = B.spin + TAU * (quick ? 1 : 1); act.em = 0; move(null); B.wet = 0;
+      begin('spray', id); act.pre = quick ? .16 : DUR.pre; act.on = DUR.on; act.len = act.pre + DUR.on + DUR.settle; act.from = B.spin; act.turnTo = facing(B.spin); act.em = 0; move(null); B.wet = 0;
       paintHush(); if (quick) servo('mid'); else paintSnd.push(rattle(DUR.pre));
     }
     // the can is shaken, then comes round in front and works down you: it's always pointed at where the paint is going on, its strokes
@@ -403,6 +409,7 @@ LFUI.add('station', (() => {
       at('panel', T.panel, () => { el.classList.add('on'); inSnd.push(H.play('pnup')); }); at('lock', T.lock, () => { H.rumble(60); E.jolt = 1; }); at('you', T.show - .1, () => HOMEBOT.look([-.4875, .03, 0], 1.6)); at('show', T.show, () => { if (tabNow === 'card') return begin('card', look().card); if (act) return; begin('shake'); });
       // the arms: what they should be doing, then their joints
       const w = aims(dt);
+      if (!(act && act.kind === 'spray')) { const u = TAU * Math.round(B.spin / TAU); B.spin += (u - B.spin) * Math.min(1, dt * 7); if (Math.abs(u - B.spin) < .002) B.spin = 0; }   // (a turn cut short: round to you)
       if (leaving < 0 && t < T.show) {                        // (they unfold in time to lock as their sound does, the left a moment behind; its fingers flex as it gets there)
         const g = (A, n, at) => { if (t >= at && !noted[n]) { noted[n] = 1; A.go(ARMSLOCK - at); } return t >= at; };
         R.aim(Object.assign(g(R, 'ur', T.unfold) ? restR([0, 0, 0], {drag: .5}) : Object.assign({}, STOW), {k: 26, d: .62, c: 'can'}));
