@@ -133,6 +133,14 @@ Over the robot on Home, right under the tubes, stand your name and your level. T
 - **Who has the space first**: it is part of `#hub`, so it leaves with the rest of Home for FIGHT and Customize. A notice on Home takes its place. In a browser window too squat for it (Safari on an iPhone SE) it makes way for the Lab Assistant; the app is never that short.
 - **Test**: `node tests/home-name.test.mjs [folder for pictures]` (14 screens, names up to the longest).
 
+## Your rank on Home
+
+Under the Bad Pass, beside your robot's face, a neon frame holds your rank: your Research Points (`pro.rp`), the number ranked matches move. It is only shown, not a button.
+
+- **Art**: the frame is the owner's picture with its number taken out (`tools/rank_frame.py`, into `media/home/rank.webp`). The numerals are that picture's too, not Drip: 1, 9, 4, 8 and the comma are traced from it, and the other digits are drawn to match (`GLYPH` in `js/ui/rank.js`).
+- **Place**: `place()` in `js/ui/rank.js`, in the painting's px, so it stays beside the head on every phone. It is part of `#hub`, so it leaves for FIGHT and Customize, and a notice takes its space.
+- **Test**: `node tests/home-rank.test.mjs [folder for pictures]`.
+
 ## The Lab Assistant
 
 The owner's Meshy robot hovers beside the player's robot on Home and throws a hologram: LAB ASSISTANT, NEW FEATURES COMING SOON, and Events, News, Promotions and Updates. These are only names for now; nothing is behind them. It appears once training is done.

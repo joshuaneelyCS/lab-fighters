@@ -2,6 +2,7 @@
 // and XP, your credits, your U-Bucks with a + into the Shop; credits open it too), your robot in the middle, and a FIGHT button
 // on the floor between its feet and the bar. (Your lab is changed from the Sandbox: its Edit Lab button, js/ui/customize.js.)
 // Over your robot, on the ceiling's ring of light: your name and your level, in line with its platform (.hub-id; fit() sizes the name).
+// Beside its face, under the Bad Pass: your rank, in its neon frame (.hub-rank, js/ui/rank.js).
 // The tubes are a bar of their own (#resbar) that stays pinned at the top over Home, the Lab and the Shop; the level tube opens
 // your profile. Your rewards open from your robot (#botTap, which shows a gift over its head when some are waiting). Practice and
 // Duel a friend are on the Social tab (js/ui/social.js). Few words: pictures and numbers say it.
@@ -59,6 +60,7 @@ LFUI.add('hub', (() => {
     if (words > side) lv.style.fontSize = Math.max(9, l * side / words).toFixed(2) + 'px';
     lv.style.setProperty('--ln', ln >= 8 ? ln.toFixed(1) + 'px' : '0px'); lv.classList.toggle('bare', ln < 8);
     id.style.visibility = !g || holo + (HOLO[2] - HOLO[1]) * g.s >= end ? '' : 'hidden';
+    const rank = el.querySelector('.hub-rank'); rank.hidden = !g; if (g) U.rank.place(rank, g, off);
   }
   function render() {
     if (!el) return;
@@ -67,7 +69,7 @@ LFUI.add('hub', (() => {
     const pg = U.$('pgHome'); pg.style.setProperty('--lt', lab.tint); pg.style.setProperty('--lg', lab.glow); pg.classList.toggle('tint', lab.n > 1);
     el.innerHTML = `
       <div class="hub-res-sp" aria-hidden="true"></div>
-      ${notice ? '' : `<div class="hub-id"><b dir="auto">${U.esc(U.H.name || 'Researcher')}</b><span><em>Level <i data-lv>${LFProgress.level().level}</i></em></span></div>`}
+      ${notice ? '' : `<div class="hub-id"><b dir="auto">${U.esc(U.H.name || 'Researcher')}</b><span><em>Level <i data-lv>${LFProgress.level().level}</i></em></span></div>${U.rank.html(LFProgress.pro.rp)}`}
       <div class="hub-mid">
         ${notice ? `<p id="hubNotice" data-act="notice" role="status">${U.esc(notice)}</p>` : ''}
       </div>
