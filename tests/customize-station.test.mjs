@@ -142,9 +142,7 @@ const reddest = c => c[0] > 1.5 * c[1] && c[0] > 1.5 * c[2], whitish = c => Math
   check('its bars are back, the robot is live', h.nav > 0.98 && h.anims === 0 && !h.held && h.run, h);
   check('and the spray arm reaches in again', await until(p, () => LFUI.station.state().out > 0.97));
   check('and the Bad Pass\'s hand', await until(p, () => !LFUI.pass || LFUI.pass.state().here && !LFUI.pass.state().away));
-  const gift = await E(p, () => { const g = document.querySelector('.bt-gift'); if (!g) return null; const was = g.hidden; g.hidden = false; const r = g.getBoundingClientRect(), a = document.getElementById('stArm').getBoundingClientRect(); const o = { l: r.left, r: r.right, b: r.bottom, top: a.top, arm: a.left }; window.giftWas = was; return o; });
-  await shot(p, '8b-gift'); await E(p, () => { const g = document.querySelector('.bt-gift'); if (g) g.hidden = window.giftWas; });
-  check('a waiting gift\'s badge is clear of the arm and on the screen', !gift || (gift.r <= gift.arm || gift.b <= gift.top + 2) && gift.r < 386, gift);
+  check('and the present drops back in', await until(p, () => !LFUI.gift || LFUI.gift.state().here && !LFUI.gift.state().gone));
   await shot(p, '8-back');
   check('no errors', t.errors.length === 0, t.errors);
 

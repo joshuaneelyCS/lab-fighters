@@ -247,18 +247,16 @@ async function resultsHome(page) {
   await context.close();
 }
 
-// ---- 4. Rewards (from the robot), specimen cases, coin upgrades, the Sandbox, the profile ----
+// ---- 4. Rewards (from the present, and from the robot), specimen cases, coin upgrades, the Sandbox, the profile ----
 {
   const { page, context, errors } = await open();
   await graduate(page);
   await page.evaluate(() => { const p = LFProgress.pro; p.rp = 260; p.best = 260; LFProgress.save(); LF.goHome(); });
   await page.waitForTimeout(200);
-  const gift = await page.evaluate(() => ({ shown: !document.getElementById('botGift').hidden, n: document.getElementById('botGiftN').textContent, ready: LFMilestones.ready(LFProgress.pro).length }));
-  check('a gift over the robot counts the rewards waiting', gift.shown && +gift.n === gift.ready && gift.ready >= 3, JSON.stringify(gift));
-  // the bubble sits up and to the right of the robot, outside its tap area: tapping the bubble itself opens Rewards too
-  const hit = await page.evaluate(() => { const r = document.getElementById('botGift').getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return e ? (e.closest('#botGift') ? 'gift' : e.id || e.tagName) : null; });
-  check('the gift bubble takes the tap itself', hit === 'gift', hit);
-  await page.click('#botGift');
+  await page.waitForFunction(() => LFUI.gift.state().shown && !LFUI.gift.state().moving);
+  const gift = await page.evaluate(() => ({ shown: !document.querySelector('#homeGift .hg-n').hidden, n: document.querySelector('#homeGift .hg-n').textContent, ready: LFMilestones.ready(LFProgress.pro).length }));
+  check('the present on the floor counts the rewards waiting', gift.shown && +gift.n === gift.ready && gift.ready >= 3, JSON.stringify(gift));
+  await page.evaluate(() => document.querySelector('#homeGift button').click());
   await page.waitForFunction(() => LF.scr === 'rewards');
   await page.waitForTimeout(400);
   await shot(page, 'p10-road');
@@ -308,7 +306,7 @@ async function resultsHome(page) {
   // a case bought in the Shop waits at the top of Rewards
   await page.evaluate(() => { LFProgress.grantCase('small', 'shop'); LF.goHome(); });
   await page.waitForTimeout(300);
-  check('a case waiting counts on the robot too', await page.evaluate(() => !document.getElementById('botGift').hidden && +document.getElementById('botGiftN').textContent === LFMilestones.ready(LFProgress.pro).length + 1));
+  check('a case waiting counts on the present too', await page.evaluate(() => !document.querySelector('#homeGift .hg-n').hidden && +document.querySelector('#homeGift .hg-n').textContent === LFMilestones.ready(LFProgress.pro).length + 1));
   await page.click('#botTap'); await page.waitForTimeout(400);
   await page.click('.cs[data-case]');
   await page.waitForFunction(() => LF.kit.K.on, null, { timeout: 4000 });

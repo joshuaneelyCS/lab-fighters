@@ -137,7 +137,7 @@ const look = page => page.evaluate(() => {
 for (const [w, h] of [[320, 568], [375, 667], [360, 840], [390, 844], [402, 874], [440, 956], [768, 1024]]) {
   const { context, page, errors } = await open({ width: w, height: h });
   const r = await page.evaluate(() => {
-    document.getElementById('botGift').hidden = false; const R = q => document.querySelector(q).getBoundingClientRect(), m = R('#passHand button'), cover = q => { const b = R(q), x = Math.min(m.right, b.right) - Math.max(m.left, b.left), y = Math.min(m.bottom, b.bottom) - Math.max(m.top, b.top); return x > 0 && y > 0 ? Math.min(x, y) : 0; };
+    const R = q => document.querySelector(q).getBoundingClientRect(), m = R('#passHand button'), cover = q => { const b = R(q), x = Math.min(m.right, b.right) - Math.max(m.left, b.left), y = Math.min(m.bottom, b.bottom) - Math.max(m.top, b.top); return x > 0 && y > 0 ? Math.min(x, y) : 0; };
     return { left: m.left, gap: R('.la-tap').left - m.right, over: ['.la-tap', '.la-plane', '.hbattle', '#resbar .hub-res', '#nav', '#botTap'].map(q => [q, +cover(q).toFixed(1)]).filter(a => a[1] > (a[0] === '#botTap' ? 8 : 0)) };   // (on the smallest phone its corner may touch the robot's, which is far bigger)
   });
   // shot in from the side, thrust at you and swung about, none of it is cut off by the edge of its picture (but at the screen's edge, where the arm comes in)
