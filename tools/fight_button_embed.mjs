@@ -1,8 +1,9 @@
-// The FIGHT button on Home (the hub's .hbattle): puts the user's purple graffiti button art into the game. The button is
-// cut out of the white round it, trimmed to its outline and written into index.html as <style id="fightArt"> with
-// --fight-art (the picture) and --fight-ar (its shape), which css/progression.css draws (replacing the block there, or
-// after <style id="creditArt"> the first time). Runs in Chrome's headless shell, no windows.
-// Usage: node tools/fight_button_embed.mjs [source.webp]   (default source_assets/fight/fight-button.webp)
+// The FIGHT button on Home (the hub's .hbattle) and the CANCEL button that takes its place while the search runs (#mm .mm-x):
+// puts the user's graffiti button art into the game, purple and red. The button is cut out of the white round it, trimmed to
+// its outline and written into index.html as <style id="fightArt"> with --fight-art (the picture) and --fight-ar (its shape),
+// which css/progression.css draws, or as <style id="cancelArt"> with --cancel-art and --cancel-ar, for css/launch.css
+// (replacing the block there, or after the one before it the first time). Runs in Chrome's headless shell, no windows.
+// Usage: node tools/fight_button_embed.mjs [fight|cancel] [source.webp]   (default fight, source_assets/fight/<it>-button.webp)
 //   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
 import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
@@ -15,9 +16,10 @@ const PW = process.env.PLAYWRIGHT_CORE || path.join(os.homedir(), 'Desktop/umigo
 const { chromium } = require(PW);
 const EXE = process.env.CHROME_SHELL || path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell');
 const here = path.dirname(fileURLToPath(import.meta.url)), root = path.join(here, '..');
-const SRC = process.argv[2] || path.join(root, 'source_assets/fight/fight-button.webp');
+const args = process.argv.slice(2), KIND = args[0] === 'fight' || args[0] === 'cancel' ? args.shift() : 'fight';
+const SRC = args[0] || path.join(root, `source_assets/fight/${KIND}-button.webp`);
 const HTML = path.join(root, 'index.html');
-const SIZE = 720;   // the picture's width in pixels: Home draws the button about 240 px wide, so this is sharp at 3x
+const SIZE = KIND === 'cancel' ? 630 : 720;   // the picture's width in pixels: Home draws FIGHT about 240 px wide and CANCEL 206, so this is sharp at 3x
 
 const browser = await chromium.launch({ executablePath: EXE, headless: true });
 const page = await (await browser.newContext()).newPage();
@@ -60,14 +62,13 @@ const out = await page.evaluate(async ([src, SIZE]) => {
 }, ['data:image/webp;base64,' + fs.readFileSync(SRC).toString('base64'), SIZE]);
 await browser.close();
 
-const sty = `<style id="fightArt">:root{--fight-art:url(${out.url});--fight-ar:${out.w}/${out.h}}</style>`;
+const ID = KIND + 'Art', AFTER = KIND === 'cancel' ? 'fightArt' : 'creditArt';   // (the first time: after the credit's spin sheet; after FIGHT)
+const sty = `<style id="${ID}">:root{--${KIND}-art:url(${out.url});--${KIND}-ar:${out.w}/${out.h}}</style>`;
 let html = fs.readFileSync(HTML, 'utf8');
-const old = html.match(/<style id="fightArt">[^]*?<\/style>/);
-if (old) html = html.replace(old[0], () => sty);
-else {                                   // first time: after the credit's spin sheet
-  const at = html.indexOf('<style id="creditArt">'), end = html.indexOf('</style>', at) + '</style>'.length;
-  if (at < 0) throw new Error('no creditArt style to put it after');
-  html = html.slice(0, end) + '\n' + sty + html.slice(end);
-}
+const block = id => { const at = html.indexOf(`<style id="${id}">`); return at < 0 ? null : [at, html.indexOf('</style>', at) + '</style>'.length]; };
+const old = block(ID), prev = block(AFTER);
+if (old) html = html.slice(0, old[0]) + sty + html.slice(old[1]);
+else if (prev) html = html.slice(0, prev[1]) + '\n' + sty + html.slice(prev[1]);
+else throw new Error(`no ${AFTER} style to put it after`);
 fs.writeFileSync(HTML, html);
-console.log(`fightArt: ${out.w}x${out.h}, ${Math.round(out.url.length / 1024)} KB as text (button found at ${out.box.join(',')} in ${out.src.join('x')})`);
+console.log(`${ID}: ${out.w}x${out.h}, ${Math.round(out.url.length / 1024)} KB as text (button found at ${out.box.join(',')} in ${out.src.join('x')})`);

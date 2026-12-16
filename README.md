@@ -19,6 +19,7 @@ Pressing FIGHT on Home drops the owner's glass tube out of the ceiling onto the 
   python tools/tube_embed.py <out folder>
   ```
 - **A new home painting** needs HOMEBOT's numbers in `index.html` measured again; the platform's size and the hatch are the constants at the top of `tube.js`.
+- **The buttons:** FIGHT, and the red CANCEL that takes its exact place while it searches, are the owner's pictures. `node tools/fight_button_embed.mjs [fight|cancel] [picture]` cuts one out of its white and puts it in `index.html`.
 - **Test:** `node tests/fight-launch.test.mjs [folder for stills]`.
 
 ## The iPhone app (TestFlight)
@@ -139,6 +140,14 @@ A projector on the left wall throws a sheet of neon glass between the top bar an
 - **The level**: the account level (RP from card upgrades, `js/core/level.js`; saved as `pro.xp`). On Home the top bar's level badge is hidden because the plate says it; it is there over the Lab and the Shop.
 - **Art**: `media/plate`. The projector is a 3D model made and rendered by `tools/home_plate/projector.py` (Blender, headless); the glass and the beam are drawn by the shader in `tools/home_plate/plate.mjs`, which packs all three. The badge and the track are part of the glass, so moving them means changing both the shader and the places in `plate.js`.
 - **Test**: `node tests/home-plate.test.mjs [folder for pictures]` (12 screens, names up to the longest).
+
+## Your rank on Home
+
+Under the Bad Pass, beside your robot's face, a neon frame holds your rank (`pro.rp`), the number ranked matches move. It is only shown, not a button.
+
+- **Art**: the frame is the owner's picture with its number taken out (`tools/rank_frame.py`, into `media/home/rank.webp`). The numerals are that picture's too, not Drip: 1, 9, 4, 8 and the comma are traced from it, and the other digits are drawn to match (`GLYPH` in `js/ui/rank.js`).
+- **Place**: `place()` in `js/ui/rank.js`, in the painting's px, so it stays beside the head on every phone. It is part of `#hub`, so it leaves for FIGHT and Customize, and a notice takes its space.
+- **Test**: `node tests/home-rank.test.mjs [folder for pictures]`.
 
 ## The Lab Assistant
 

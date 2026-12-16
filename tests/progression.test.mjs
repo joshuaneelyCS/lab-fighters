@@ -132,6 +132,7 @@ async function resultsHome(page) {
   await page.click('#hub [data-act="battle"]');
   await page.waitForSelector('#mm');
   await shot(page, 'p03-matchmaking');
+  await page.waitForTimeout(450);   // (it sits out the first 0.4 s: a double tap on FIGHT is not a Cancel)
   await page.click('#mm [data-act="cancel"]');
   await page.waitForTimeout(3500);
   let p = await pro(page);
