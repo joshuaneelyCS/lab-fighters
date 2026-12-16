@@ -1,5 +1,6 @@
 // Headless checks for the intro (index.html, #intro, LFIntro): the owner's ANYTH clip is the first thing on screen, on black
-// to every edge, cut at 2.5 s; the loading screen comes up right after it and starts its title and its bar only then. It
+// to every edge, its last words in the middle, up until 4.5 s (the chime has died away, and a quiet moment); the loading
+// screen comes up right after it and starts its title and its bar only then. It
 // plays once each time the game is opened, not on a reload; leaving ends it; less motion, or a phone that won't play video
 // by itself, gets its last picture instead; a clip that can't load never holds the game up; the game's Sound switch counts.
 // In the app it waits for an update about to go in, and the game's own sound waits for it. Served over http (its sound is fetched).
@@ -62,6 +63,19 @@ async function open(q, { motion = true, viewport = { width: 440, height: 956 }, 
 const over = (page, ms = 30000) => page.waitForFunction(() => window.LFIntro && !document.getElementById('intro'), null, { timeout: ms, polling: 50 }).then(() => true, () => false);
 const loaded = page => page.waitForFunction(() => window.LF && LF.G && !document.getElementById('boot'), null, { timeout: 30000 }).then(() => true, () => false);
 
+// where the light is on the screen, from a picture of it: the edges of the intro's words
+async function words(page, file) {
+  const png = (await page.screenshot(file ? { path: file } : {})).toString('base64');
+  return page.evaluate(async src => {
+    const i = new Image(); i.src = src; await i.decode();
+    const c = document.createElement('canvas'), w = c.width = i.width, h = c.height = i.height, x = c.getContext('2d'); x.drawImage(i, 0, 0);
+    const d = x.getImageData(0, 0, w, h).data, r = [w, h, 0, 0];
+    for (let k = 0; k < d.length; k += 4) if (d[k] > 90) { const a = k / 4 % w, b = Math.floor(k / 4 / w); r[0] = Math.min(r[0], a); r[1] = Math.min(r[1], b); r[2] = Math.max(r[2], a + 1); r[3] = Math.max(r[3], b + 1); }
+    return r;
+  }, 'data:image/png;base64,' + png);
+}
+const middle = (r, w, h) => [r[2] - r[0] > w * 0.4 && Math.abs(r[0] + r[2] - w) <= 3 && Math.abs(r[1] + r[3] - h) <= 3, { words: r, off: [(r[0] + r[2] - w) / 2, (r[1] + r[3] - h) / 2] }];
+
 // 1. the clip first, then the loading screen
 {
   const { page, errors, close } = await open('?boot&intro');
@@ -71,14 +85,16 @@ const loaded = page => page.waitForFunction(() => window.LF && LF.G && !document
     top: document.elementFromPoint(5, 5).closest('#intro') !== null, muted: document.querySelector('#intro video').muted }; });
   check('black to every edge, over everything', g.i.join() === '0,0,440,956' && g.bg === 'rgb(0, 0, 0)' && g.top, g);
   check('the clip is in the middle, as wide as in the video (75% of the screen)', Math.abs(g.v[2] / 440 - 0.753) < 0.005 && Math.abs(g.v[0] + g.v[2] / 2 - 220) < 1 && Math.abs(g.v[1] + g.v[3] / 2 - 478) < 1, g.v);
-  await page.waitForFunction(() => LFIntro.t > 2.1 || !document.querySelector('#intro video'), null, { timeout: 8000 });
-  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'intro-2.png') });
+  await page.waitForFunction(() => LFIntro.t > 3.2 || !document.querySelector('#intro video'), null, { timeout: 8000 });
+  check('its last words are in the middle of the screen', ...middle(await words(page, SHOTS && path.join(SHOTS, 'intro-2.png')), 440, 956));
+  page.heard = await page.evaluate(async () => { const c = new OfflineAudioContext(1, 1, 44100); return (await c.decodeAudioData(await (await fetch(performance.getEntriesByType('resource').find(r => /anyth\.mp3/.test(r.name)).name)).arrayBuffer())).duration; });
   check('the intro goes by itself', await over(page));
   if (SHOTS) { await page.waitForTimeout(500); await page.screenshot({ path: path.join(SHOTS, 'intro-3.png') }); }
   check('then the loading screen goes, and the game is there', await loaded(page));
   const w = await page.evaluate(() => WATCH), on = w.rows.filter(r => !r.out), play = on.filter(r => r.t > 0), first = w.rows[0];
   check('it is on screen from the first frame', first.intro === 1, first);
-  check('played as video, cut at about 2.5 s', play.length > 5 && play.at(-1).t >= 2.3 && play.at(-1).t <= 2.8, play.at(-1));
+  check('played as video, with room to breathe: up until about 4.5 s', play.length > 5 && play.at(-1).t >= 4.3 && play.at(-1).t <= 4.75, play.at(-1));
+  check('its sound is over well before it goes', page.heard > 3 && page.heard < 3.7, page.heard);
   check('the title and the bar wait for it', on.every(r => !r.go && r.bar === 0), on.filter(r => r.go || r.bar).slice(0, 2));
   const fade = w.rows.find(r => r.out), go = w.rows.find(r => r.go);
   check('the loading screen\'s title starts as it fades', fade && go && go.at - fade.at >= 100 && go.at - fade.at < 900, { fade: fade && fade.at, go: go && go.at });
@@ -107,7 +123,7 @@ for (const [name, o] of [['less motion', { motion: false }], ['Low Power Mode', 
   const { page, errors, close } = await open('?boot&intro', o);
   const seen = await page.waitForFunction(() => { const i = document.querySelector('#intro.still img'); return i && i.naturalWidth === 1032 && +getComputedStyle(i).opacity > 0.9; }, null, { timeout: 15000 }).then(() => true, () => false);
   check(`${name}: its last picture is shown`, seen);
-  if (SHOTS && name === 'less motion') await page.screenshot({ path: path.join(SHOTS, 'intro-still.png') });
+  check(`${name}: ...in the middle of the screen`, ...middle(await words(page, SHOTS && name === 'less motion' && path.join(SHOTS, 'intro-still.png')), 440, 956));
   check(`${name}: then the game loads`, await over(page) && await loaded(page));
   const au = await page.evaluate(() => WATCH.audio);
   if (name !== 'no clip') check(`${name}: the sound starts where the name lands`, au.length && Math.abs(au[0].off - 1.42) < 0.4, au);

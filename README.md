@@ -35,15 +35,15 @@ The app is the same game, full screen, in a native shell (Capacitor 9: `ios/`, `
 
 ## The intro
 
-The game opens with the owner's ANYTH clip on black, and the loading screen comes up as it fades. The game loads behind it, so it costs about 2.8 seconds at most.
+The game opens with the owner's ANYTH clip on black, and the loading screen comes up as it fades. The game loads behind it, so it costs about 4.8 seconds at most.
 
-- `#intro` and `LFIntro` in `index.html`, right after `<body>`. The clip is cut at 2.5 s (`CUT`) of the original 3.5.
+- `#intro` and `LFIntro` in `index.html`, right after `<body>`. It gives way to the loading screen at 4.5 s (`CUT`): the chime dies away whole, then the name has a quiet moment (the original is 3.5 s; its last picture holds). The owner asked for that breathing room.
 - It plays once each time the game is opened, not when the page reloads (an update going in while you're away). When an update is about to go in at the start, the copy being replaced waits on black and the new one plays it.
 - The game makes no sound of its own until the intro is over (`LFIntro.on`); its music is got ready meanwhile and comes up with the loading screen.
 - The picture is a video without sound; the sound goes through Web Audio, so the phone's silent switch and the game's Sound switch count. In a browser it's silent until the first tap.
-- A phone that won't play video by itself (Low Power Mode), or asks for less motion, gets the clip's last picture for a moment.
+- A phone that won't play video by itself (Low Power Mode), or asks for less motion, gets the clip's last picture instead, for as long as the name is up in the video.
 - The app's launch screen is plain black (`LaunchScreen.storyboard`), so the intro is the first thing seen.
-- **Another clip:** `node tools/intro_clip.mjs <video.mp4>` cuts it down and puts it in (`media/intro/`, and the still in `index.html`).
+- **Another clip:** `node tools/intro_clip.mjs <video.mp4>` cuts it down and puts it in (`media/intro/`, and the still in `index.html`). It also centres the last words, which sit low in the original (`WORDS`).
 - **Tests:** `node tests/intro.test.mjs`. The other tests never see it: under automation it needs `?intro` in the address.
 
 ## The old name

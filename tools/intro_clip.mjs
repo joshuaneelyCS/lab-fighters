@@ -3,7 +3,10 @@
 // sound, played through Web Audio so the phone's silent switch counts) and, inside index.html, a small still of the last
 // frame (shown instead when a phone won't play video by itself, or asks for less motion).
 // Needs ffmpeg, and Chrome's headless shell for the still. Usage: node tools/intro_clip.mjs <video.mp4>
-// The numbers: LEN, how much of the video is kept (s); BOX, the part that isn't black, centred, in the video's own pixels.
+// The numbers: LEN, how long the clip is (s): past the video's own end its last picture holds, so the name has time to breathe;
+// BOX, the part that isn't black, centred, in the video's own pixels; WORDS, the last picture's words: they sit low in the video
+// (the second line hangs under the middle), so from `at` (s, its black frame between the pictures and the words) the cut-out moves
+// by x, y to put the two lines together in the middle of the screen.
 // For another video, change them here, and in index.html the picture's width (#intro video, img) and the times (LFIntro).
 import { createRequire } from 'module';
 import { execFileSync } from 'child_process';
@@ -12,13 +15,14 @@ import path from 'path';
 import os from 'os';
 import fs from 'fs';
 
-const SRC = process.argv[2], LEN = 2.75, BOX = { w: 1720, h: 720, x: 282, y: 1670 }, OUT = { w: 1032, h: 432 };
+const SRC = process.argv[2], LEN = 4.75, BOX = { w: 1720, h: 720, x: 282, y: 1670 }, WORDS = { at: 1.45, x: 4, y: 58 }, OUT = { w: 1032, h: 432 };
 if (!SRC) { console.error('Usage: node tools/intro_clip.mjs <video.mp4>'); process.exit(1); }
 const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..'), dir = path.join(root, 'media/intro');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'lf-intro-')), ff = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a], { stdio: 'inherit' });
 fs.mkdirSync(dir, { recursive: true });
 const mp4 = path.join(dir, 'anyth.mp4'), mp3 = path.join(dir, 'anyth.mp3'), png = path.join(tmp, 'still.png');
-ff('-i', SRC, '-t', String(LEN), '-an', '-vf', `crop=${BOX.w}:${BOX.h}:${BOX.x}:${BOX.y},scale=${OUT.w}:${OUT.h}:flags=lanczos`, '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'veryslow', '-crf', '21',
+const step = k => `if(lt(t,${WORDS.at}),${BOX[k]},${BOX[k] + WORDS[k]})`;
+ff('-i', SRC, '-t', String(LEN), '-an', '-vf', `crop=${BOX.w}:${BOX.h}:'${step('x')}':'${step('y')}',tpad=stop=-1:stop_mode=clone,scale=${OUT.w}:${OUT.h}:flags=lanczos`, '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'veryslow', '-crf', '21',
   '-pix_fmt', 'yuv420p', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-colorspace', 'bt709', '-movflags', '+faststart', mp4);
 ff('-i', SRC, '-t', String(LEN), '-vn', '-af', `afade=t=out:st=${LEN - 0.2}:d=0.2`, '-c:a', 'libmp3lame', '-b:a', '128k', mp3);
 ff('-ss', String(LEN - 0.05), '-i', mp4, '-frames:v', '1', png);
