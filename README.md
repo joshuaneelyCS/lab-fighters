@@ -125,13 +125,11 @@ The lab is a room built in 3D from parts, for everyone. The painted lab shows on
   - `LFMyLab.snapshot()` and `restore()` carry the lab and what you own in one versioned document, for an account to keep later.
 - **Tests:** `node tests/customize-lab.test.mjs`.
 
-## Your name and level on Home
+## Home's picture
 
-Over the robot on Home, right under the tubes, stand your name and your level. The level is the account level (XP from card upgrades, `js/core/level.js`), the same number as the badge in the bar; Research Points don't change it.
+Home shows the lab painting exactly as it was painted, in every lab. `home` in `js/config.js` has two layers that can go over it, both off: `tint` (the colour of the lab you have reached, from Lab 2 up) and `shade` (a dark top and bottom). The FIGHT tube and the Customize arms draw the same room, so they follow both settings; the picture on the "clearance granted" screen follows `tint`.
 
-- **Place and size**: `fit()` in `js/ui/hub.js` centres both lines on the platform, wherever the painting puts that, and makes the name as big as fits between the Bad Pass's arm and the Lab Assistant's hologram. A long name is smaller, never cut or moved over. The arm's outline, swaying, is `SIDE` in `js/ui/pass.js`; the hologram's place is `HOLO` in `hub.js`. A change to the arm's `PATH`, or to where the assistant stands, means measuring those again.
-- **Who has the space first**: it is part of `#hub`, so it leaves with the rest of Home for FIGHT and Customize. A notice on Home takes its place. In a browser window too squat for it (Safari on an iPhone SE) it makes way for the Lab Assistant; the app is never that short.
-- **Test**: `node tests/home-name.test.mjs [folder for pictures]` (14 screens, names up to the longest).
+- **Test**: `node tests/home-plain.test.mjs [folder for pictures]` compares the screen with the painting, pixel by pixel.
 
 ## The Lab Assistant
 

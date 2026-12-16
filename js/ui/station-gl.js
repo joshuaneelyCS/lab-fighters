@@ -20,7 +20,7 @@ LFUI.add('stationGL', (() => {
     can: null,                    // the can in the right hand: {m: 4x4, col: [r, g, b], metal}
     arm: null,                    // the arm on Home: {m: Float32Array of 3 4x4s}
     card: null,                   // the backdrop: {z, a}
-    vig: 1, dim: 0, ring: 0, ringc: [0.16, 0.92, 1],   // the painting's dark top and bottom; the room darkened; the platform's ring brighter, and its colour
+    vig: 1, dim: 0, ring: 0, ringc: [0.16, 0.92, 1],   // the painting's dark top and bottom (if Home has it: LF_CONFIG.home.shade); the room darkened; the platform's ring brighter, and its colour
     spin: 0,                      // the middle of the platform, turned (the robot's turntable)
     stain: null,                  // paint on the platform: [r, g, b, a]
     glow: null,                   // light the cloud of paint throws: [r, g, b, a]
@@ -189,7 +189,7 @@ float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); r
   float w_ = max(uWet, uPart > 0. ? .9 * exp(-edge_ * .5) : 0.) * suit; c = mix(c, uWetC * (.55 + .45 * lit), w_ * .18) + w_ * pow(1. - gv, 2.) * .30 + w_ * smoothstep(.93, .99, dot(reflect(-V, g), normalize(vec3(-.45, .72, .55)))) * .75;`});
 
   // ---------- the machinery ----------
-  let cv = null, gl = null, G = null, K = null, R = null, A = null, mode = null, mounted = false, jobA = null, jobF = null, dead = false, err = null, frames = 0, scale = 2, slow = 0, tint = [0, 0, 0, 0], going = 0;
+  let cv = null, gl = null, G = null, K = null, R = null, A = null, mode = null, mounted = false, jobA = null, jobF = null, dead = false, err = null, frames = 0, scale = 2, slow = 0, tint = [0, 0, 0, 0], dusk = 0, going = 0;
   const possible = () => typeof WebGL2RenderingContext !== 'undefined' && typeof DecompressionStream !== 'undefined' && !!window.LFRig && !!window.LFAvatar && LFAvatar.has && typeof BOTSKIN !== 'undefined' && !dead;
   const script = (src, have) => have() ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('station: ' + src)); document.head.appendChild(s); });
   const picture = src => { const im = new Image(); im.src = src; return im.decode().then(() => im); };
@@ -303,7 +303,7 @@ float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); r
   function drop() { if (!R) return; for (const b of R.rb) gl.deleteRenderbuffer(b); gl.deleteFramebuffer(R.ms); for (const t of [R.one, R.dep, R.ref, R.bot, ...R.bloom]) { gl.deleteTexture(t.t); gl.deleteFramebuffer(t.f); } R = null; }
   function mount(host, before) {
     if (!A || lost()) return false; clearInterval(going); going = 0; cv.id = 'stationGl'; cv.className = ''; if (!mounted || cv.parentNode !== host) { cv.style.cssText = ''; host.insertBefore(cv, before || null); }
-    const h = /^#([0-9a-f]{6})$/i.exec(getComputedStyle(host).getPropertyValue('--lt').trim()), n = h ? parseInt(h[1], 16) : 0; tint = h && host.classList.contains('tint') ? [(n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255, 0.38] : [0, 0, 0, 0];
+    const h = /^#([0-9a-f]{6})$/i.exec(getComputedStyle(host).getPropertyValue('--lt').trim()), n = h ? parseInt(h[1], 16) : 0; tint = h && host.classList.contains('tint') ? [(n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255, 0.38] : [0, 0, 0, 0]; dusk = host.classList.contains('shade') ? 1 : 0;
     mounted = true; return true;
   }
   // off the page: one clear pixel of it stays a few frames more, so Safari lets the last picture go (as js/ui/tube.js)
@@ -394,7 +394,7 @@ float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); r
     // the room
     gl.bindFramebuffer(gl.FRAMEBUFFER, R.ms); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.DEPTH_TEST);
     use(P.bg); gl.bindVertexArray(G.quad); tx('uPic', G.pic, 0); tx('uRef', R.ref.t, 1); tx('uBot', R.bot.t, 2); tx('uNoi', G.noi, 3); tx('uSm', G.sm, 4); m4('uLP', G.LP); f1('uShK', shk); f2('uRes', w, h); f2('uPicS', ...G.picS); f3('uMap', ...C.map); f4('uCam', C.u0, C.v0, C.kD, EYE); f1('uPx', C.px);
-    f1('uVig', S.vig); f1('uDim', S.dim); f1('uRing', S.ring); f3('uRingC', ...S.ringc); f1('uSpin', S.spin); f1('uHole', S.pod.hole); f1('uAmber', S.pod.amber); f1('uRefA', refl ? Math.min(1, S.pod.up * 2) : 0); f4('uStain', ...(S.stain || [0, 0, 0, 0])); f4('uGlow', ...glow); f2('uRim', ...geo.ring); f3('uFeet', C.X(geo.ox + geo.feet[0] * geo.s), C.feet, geo.s * dpr * S.cam.zoom); f1('uStand', B ? Math.max(0, 1 - (B.z || 0) / 7) : 0);
+    f1('uVig', S.vig * dusk); f1('uDim', S.dim); f1('uRing', S.ring); f3('uRingC', ...S.ringc); f1('uSpin', S.spin); f1('uHole', S.pod.hole); f1('uAmber', S.pod.amber); f1('uRefA', refl ? Math.min(1, S.pod.up * 2) : 0); f4('uStain', ...(S.stain || [0, 0, 0, 0])); f4('uGlow', ...glow); f2('uRim', ...geo.ring); f3('uFeet', C.X(geo.ox + geo.feet[0] * geo.s), C.feet, geo.s * dpr * S.cam.zoom); f1('uStand', B ? Math.max(0, 1 - (B.z || 0) / 7) : 0);
     if (B) { const c = Math.cos(B.turn), s = Math.sin(B.turn); gl.uniform4fv(cur.uSole, geo.soles.flatMap(([x, y, a]) => [x * c - y * s, x * s + y * c, Math.cos(a + B.turn), Math.sin(a + B.turn)])); }
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.enable(gl.DEPTH_TEST);
     gl.colorMask(false, false, false, false); use(P.dep); m4('uVP', C.vp); gl.bindVertexArray(G.plat); gl.drawElements(gl.TRIANGLES, G.platN, gl.UNSIGNED_SHORT, 0); gl.colorMask(true, true, true, true);
