@@ -5,7 +5,7 @@
 // Beside its face, under the Bad Pass: your rank in its neon frame (.hub-rank, js/ui/rank.js). Under that floats the rank
 // flask, as full as you are far through your chapter (js/ui/ranktube.js).
 // The tubes are a bar of their own (#resbar) that stays pinned at the top over Home, the Lab and the Shop; the level tube opens
-// your profile (on Home the name plate does, and the level tube is away). Your rewards open from your robot (#botTap, which shows a gift over its head when some are waiting). Practice and
+// your profile (on Home the name plate does, and the level tube is away). Your rewards open from the present on the floor (js/ui/gift.js, which counts those waiting) and from your robot (#botTap). Practice and
 // Duel a friend are on the Social tab (js/ui/social.js). Few words: pictures and numbers say it.
 LFUI.add('hub', (() => {
   const U = LFUI;

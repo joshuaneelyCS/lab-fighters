@@ -172,7 +172,7 @@ LFUI.add('results', (() => {
             <div>${U.ic('coin')}<span><b>+${LF_CONFIG.coins.tutorial} credits</b>Spend them on upgrades and in the shop</span></div>
             <div><span style="color:${L.tint}">${U.ic('lab')}</span><span><b>Lab 1 unlocked</b>${U.esc(L.name)}</span></div>
             <div><span style="color:#8ff3ff">${U.ic('rp')}</span><span><b>Rank: 0</b>Win ranked battles to climb to Lab 2 at Rank ${LFLabs.byN(2).min}</span></div>
-            <div><span style="color:#ffd56a">${U.ic('gift')}</span><span><b>Rewards, Sandbox and Shop unlocked</b>Tap your robot for rewards</span></div>
+            <div><span style="color:#ffd56a">${U.ic('gift')}</span><span><b>Rewards, Sandbox and Shop unlocked</b>Open the present for rewards</span></div>
           </div>
         </div>
         <div class="foot"><button class="pbtn orange" type="button" data-act="go">ENTER THE LAB</button></div>

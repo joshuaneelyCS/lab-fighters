@@ -160,6 +160,15 @@ Under your rank floats a glass flask of your chapter's liquid. How full it is, i
 - **Stepping aside**: it slides off to the left for FIGHT, Customize and a notice, as the Bad Pass does.
 - **Test**: `node tests/rank-flask.test.mjs [folder for pictures]`.
 
+## The present on Home
+
+The owner's Meshy present stands on the floor at the bottom right, in front of the platform. A tap opens Rewards, and a number on it counts the rewards to claim and the cases to open (it replaced the bubble over the robot's head; the robot still opens Rewards too). While something waits it hops now and then. There are no daily rewards yet: this is where they will be. It appears once training is done.
+
+- **FIGHT and Customize**: it jumps off the right of the screen first, and drops back in when Home is free. It watches for both by itself.
+- **Code**: `js/ui/gift.js`, `css/gift.css`. It stands by FIGHT's corner, as big as the room there allows (`place()`).
+- **Art**: `media/gift`, two pictures: the present, and its shadow, light and reflection on the floor. `tools/gift/present.py` renders them (Blender, headless) by the home painting's camera, and `tools/gift/pack.py` packs them. The model came as an STL, which has no colours, so its paint is in `PALS` there; a .blend or .glb with its own paint can be given instead and is used as it is.
+- **Test**: `node tests/home-gift.test.mjs [folder for pictures]`.
+
 ## The Lab Assistant
 
 The owner's Meshy robot hovers beside the player's robot on Home and throws a hologram: LAB ASSISTANT, NEW FEATURES COMING SOON, and Events, News, Promotions and Updates. These are only names for now; nothing is behind them. It appears once training is done.

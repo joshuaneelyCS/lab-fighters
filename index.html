@@ -668,13 +668,6 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 #botTap:active{background:radial-gradient(closest-side,#8ff3ff2e,#8ff3ff00)}
 #pgHome:has(#hub:not([hidden])) #hub{pointer-events:none}
 #hub button,#hub [data-act]{pointer-events:auto}
-.bt-gift{position:absolute;top:-9%;left:90%;display:inline-flex;align-items:center;gap:4px;height:36px;padding:0 11px 0 9px;border-radius:13px;background:linear-gradient(#ffb06e,#f66a12 55%,#e5560a);color:#fff;font:800 21px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;text-shadow:0 2px 0 #6b2300,1px 0 0 #6b2300,-1px 0 0 #6b2300,0 -1px 0 #6b2300;box-shadow:0 0 0 2.5px #04141b,inset 0 1.5px 0 #ffe0c4,inset 0 -3px 0 #b33b02,0 4px 0 1.5px #04141bb3,0 10px 22px #f25a0a66;transform-origin:20% 100%;animation:giftBob 1.8s ease-in-out infinite;cursor:pointer}   /* (it sits outside the robot, up and to the right, but it is part of #botTap: tapping it opens Rewards too) */
-.bt-gift[hidden]{display:none}
-.bt-gift svg{width:20px;height:20px;filter:drop-shadow(0 1.5px 0 #6b2300)}
-.bt-gift::before{content:"";position:absolute;left:9px;bottom:-12px;border:8.5px solid transparent;border-top:10.5px solid #04141b;border-bottom:0}
-.bt-gift::after{content:"";position:absolute;left:12px;bottom:-8px;border:5.5px solid transparent;border-top:7.5px solid #e5560a;border-bottom:0}
-@keyframes giftBob{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-6px) rotate(3deg)}}
-@media (prefers-reduced-motion:reduce){.bt-gift{animation:none}}
 .pg-home.shade .hm-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(#06222be0 0,#06222b8c 20%,#06222b00 42%,#06222b00 66%,#06222b99 100%)}
 #home .brand,#home h1{color:#fff;text-shadow:0 2px 0 #06222b,0 4px 18px #000a}
 #home #hmS{color:#e2f6f9;text-shadow:0 1px 2px #000,0 0 12px #000a}
@@ -734,6 +727,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/assistant.css?v=1">
 <link rel="stylesheet" href="css/plate.css?v=2">
 <link rel="stylesheet" href="css/ranktube.css?v=1">
+<link rel="stylesheet" href="css/gift.css?v=1">
 <link rel="stylesheet" href="css/type.css?v=3">
 <link rel="stylesheet" href="css/present.css?v=7">
 <link rel="stylesheet" href="css/cine.css?v=4">
@@ -1061,7 +1055,7 @@ window.LOAD = (() => {
     </div>
     <div class="pg pg-home" id="pgHome">
       <div class="hm-bg" aria-hidden="true"><img id="hmBg" alt=""><canvas id="hmBot" hidden></canvas></div>
-      <button id="botTap" type="button" aria-label="Your rewards" hidden><span class="bt-gift" id="botGift" hidden><svg aria-hidden="true"><use href="#i-gift"/></svg><b id="botGiftN"></b></span></button>
+      <button id="botTap" type="button" aria-label="Your rewards" hidden></button>
       <section id="home" class="scr" aria-label="Bad Chemistry home">
       <div class="hm-top"><div class="brand">Bad <i>Chemistry</i></div><span class="chip" id="hmRec" hidden></span></div>
       <div class="hm-mid">
@@ -1545,10 +1539,11 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/ui/pass.js?v=8"></script>
 <script src="js/ui/ranktube.js?v=2"></script>
 <script src="js/ui/exhibits.js?v=1"></script>
+<script src="js/ui/gift.js?v=1"></script>
 <script src="js/ui/tube.js?v=3"></script>
 <script src="js/ui/launch.js?v=4"></script>
 <script src="js/ui/match.js?v=7"></script>
-<script src="js/ui/results.js?v=9"></script>
+<script src="js/ui/results.js?v=10"></script>
 <script src="js/ui/road.js?v=2"></script>
 <script src="js/ui/shop.js?v=1"></script>
 <script src="js/ui/sandbox.js?v=4"></script>
@@ -1563,7 +1558,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/ui/customize.js?v=4"></script>
 <script src="js/ui/station-rig.js?v=1"></script>
 <script src="js/ui/station-gl.js?v=2"></script>
-<script src="js/ui/station.js?v=4"></script>
+<script src="js/ui/station.js?v=5"></script>
 <script src="js/club.js?v=2"></script>
 <script src="js/ui/chamber.js?v=1"></script>
 <script src="js/ui/playtest.js?v=2"></script>
@@ -9384,9 +9379,9 @@ function pageTo(n, dir, fromX) {    // 280 ms, eased out; after a swipe it carri
 }
 const labAlert = () => CRAFT.some(k => canUp(k) || !ob.own[k] && canCraft(k));   // an upgrade or a new construct waiting in the Lab
 const rewardsWaiting = () => LOCKED('rewards') ? 0 : LFMilestones.ready(LFProgress.pro).length + LFProgress.pro.cases.length;   // rewards to claim and cases to open
-function botTapUI(n) {              // your robot on the Battle page opens Rewards (once training is done); a gift over its head counts what waits there
+function botTapUI(n) {              // your robot on the Battle page opens Rewards (once training is done), and so does the present beside it, which counts what waits there (js/ui/gift.js)
   const b = $('botTap'), on = LFProgress.tutorialDone();
-  b.hidden = !on; $('botGift').hidden = !on || !n; $('botGiftN').textContent = n > 9 ? '9+' : n;
+  b.hidden = !on; if (LFUI.gift) LFUI.gift.count(on ? n : 0);
   b.setAttribute('aria-label', n ? `Your rewards: ${n} waiting` : 'Your rewards');
 }
 $('botTap').addEventListener('click', () => {
