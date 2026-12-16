@@ -145,6 +145,20 @@ The game's battle pass is called the Bad Pass. On Home a long rubber arm comes d
 - **Art**: the owner's Meshy model, `source_assets/bad_pass/golden-grip-badge.blend`. `sh tools/bad_pass/make.sh source_assets/bad_pass` makes `js/pass-model.js` from it, headless. It straightens the pass, rebuilds its base in line with its crown, tucks the side of the hand in behind it (`OLD` and `NEW` in `bake.py`; the model's was a ring that ran into the little finger), gives it a real arm and cuts the words into the gold (`engrave.py`, where they are set). The words are a picture of plain heavy lettering, not Drip.
 - **Test**: `node tests/bad-pass.test.mjs`.
 
+## Customize: the robot arms on Home
+
+A robot arm holding a spray can reaches in from the right of Home. It is a button. Tapped, it pulls back out, the floor opens behind the platform, two pods come up and two robot arms unfold out of them, behind the player. Then the panel slides up: **Colour, Dance, Music, Card, Entrance, Victory**. These are the choices the profile used to hold, plus the song you bring to your matches. Picks are kept the moment they are tapped, and the hands act each one out. Done runs it all backwards.
+
+- **A colour**: the right hand holds a silver can, which takes the colour you picked. It sprays the robot from head to foot as it turns, the cloud covers it, and when it settles the new paint is there. Half old, half new is one robot drawn twice, cut along an uneven, wet edge (`front` in `js/ui/station-gl.js`). Picking another colour halfway through starts again with that one.
+- **The others**: the left hand snaps along to a dance, both arms move to a song (which plays, from its drop), they raise the Title Card behind the robot, and cheer a victory. A locked colour gets a wagging finger. What each does is in `ACTS` in `js/ui/station.js`; when things happen on the way in is `T`, and the spray's timing is `DUR`.
+- **Your song**: `LFProgress.setSong(id)`, kept as `song` in the profile; empty is Shuffle, any of yours. `myPick()` in `index.html` brings it to a match.
+- **Who steps aside**: the Lab Assistant and the Bad Pass's hand leave while it is open (`LFUI.station.busy`). FIGHT, a search, a match or another tab sends the arm away, and the graphics memory goes to the match.
+- **The profile** has one Customize button that opens it. A phone that can't draw it (no WebGL2) has no arm, and its profile keeps the old lists.
+- **Code**: `js/ui/station.js` (what happens), `js/ui/station-rig.js` (the arms' joints, hands and inverse kinematics), `js/ui/station-gl.js` (the drawing, WebGL2), `css/station.css`. The models load by themselves in idle moments on Home. Shadows are compared in the shader on purpose: some Apple graphics have no comparing sampler and draw everything in shadow.
+- **Art**: the owner's three Meshy models, in `source_assets/customize_station/`. `tools/blender/customize_station.py` (headless) takes them apart along their own seams, rigs and bakes them; `tools/station_embed.py` packs them into `js/station-arm.js` and `js/station-model.js`.
+- **Sounds** are stand-ins made in code, all named `st…`; the list is in SOUNDS_TO_MAKE.md, section 8.
+- **Test**: `node tests/customize-station.test.mjs [folder for pictures]`.
+
 ## The robots and how they move
 
 - Every robot in the game is one mesh on one skeleton, with joint limits, inverse kinematics and a body its hands stay out of (`js/rig.js`). Everything they do is a clip (`js/moves.js`) played by one animation system (`js/anim.js`).

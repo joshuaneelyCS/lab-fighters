@@ -7,6 +7,7 @@
 //   wobbles as rubber would; the plaque is a slab with the model's face on it.
 //   FIGHT           it lets itself be snapped back off the screen before the tube comes down, and stretches in again when Home is yours.
 //                   It watches for the search's layer (#mm) itself, as the Lab Assistant does (js/ui/assistant.js).
+//   Customize       the same: out of the way while the robot's arms are up (js/ui/station.js).
 //   A notice        while Home shows one (#hubNotice), which needs the room, the hand stays away.
 // Units ("u"): the model's own. x right, y away from you, z up, from the middle of the plaque, which is 1.53 u wide.
 LFUI.add('pass', (() => {
@@ -253,11 +254,11 @@ void main() {
   }
   function say(i) { if (S.to === i && S.from === i) return; S.from = S.to; S.to = i; if (reduce()) { S.from = i; draw(); return; } shine(); S.wipe = S.shine; }
 
-  const ready = () => { const h = U.$('hub'); return !!h && !h.hidden && LFProgress.tutorialDone() && !document.getElementById('mm') && !document.getElementById('hubNotice') && !U.$('shell').hidden && U.$('pgHome').classList.contains('on'); };
+  const ready = () => { const h = U.$('hub'); return !!h && !h.hidden && LFProgress.tutorialDone() && !document.getElementById('mm') && !document.getElementById('hubNotice') && !(U.station && U.station.busy) && !U.$('shell').hidden && U.$('pgHome').classList.contains('on'); };
   function sync() {
     if (!el) return;
     if (U.$('shell').hidden || !LFProgress.tutorialDone() || U.$('hub').hidden) { if (here) hide(); return; }
-    if (document.getElementById('mm') || document.getElementById('hubNotice')) return leave();
+    if (document.getElementById('mm') || document.getElementById('hubNotice') || U.station && U.station.busy) return leave();
     if (ready()) come();
     wake();
   }

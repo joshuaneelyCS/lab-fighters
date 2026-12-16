@@ -1,6 +1,6 @@
 // The Battle page once training is done, laid out like a game's home: three resource tubes along the top (your level
 // and XP, your credits, your U-Bucks with a + into the Shop; credits open it too), your robot in the middle, and a FIGHT button
-// on the floor between its feet and the bar, and My Lab (your lab, to customize: js/ui/customize.js) on the right, under the Lab Assistant's hologram.
+// on the floor between its feet and the bar, and My Lab (your lab, to customize: js/ui/customize.js) on the left, under the Bad Pass, across from the spray-can arm (js/ui/station.js).
 // Nothing else for now: the space is kept clear for new ideas.
 // The tubes are a bar of their own (#resbar) that stays pinned at the top over Home, the Lab and the Shop; the level tube opens
 // your profile. Your rewards open from your robot (#botTap, which shows a gift over its head when some are waiting). Practice and

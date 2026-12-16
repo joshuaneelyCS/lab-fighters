@@ -35,6 +35,7 @@ window.LFSave = (() => {
       look: {card: '', entrance: '', title: '', wins: []},  // the versus and results screens (js/present.js): your Title Card, entrance and title ('': the default); wins: the victory cinematics you wear (js/cine.js)
       skins: [],                                 // colours unlocked some other way than by reaching their lab
       songs: [],                                 // match songs won (LF_CONFIG.songs that aren't everyone's)
+      song: '',                                  // the one that plays when you're on Aux ('': any of yours)
       cosmetics: {v: 1, own: {}}                 // lab items you own beyond the starter ones (js/core/cosmetics.js)
     };
   }
@@ -82,6 +83,7 @@ window.LFSave = (() => {
     if (sk && (!sk.lab || n.labMax >= sk.lab || n.skins.includes(sk.id))) n.skin = sk.id;
     const SG = LF_CONFIG.songs || [];
     n.songs = Array.isArray(o.songs) ? o.songs.filter((x, i, a) => SG.some(g => g.id === x && !g.starter) && a.indexOf(x) === i) : [];
+    if (SG.some(g => g.id === o.song && (g.starter || n.songs.includes(g.id)))) n.song = o.song;
     if (window.LFCosmetics) n.cosmetics = LFCosmetics.clean(o.cosmetics);
     n.welcome = !!o.welcome; n.bought = int(o.bought); n.notice = typeof o.notice === 'string' ? o.notice.slice(0, 200) : null;
     return n;

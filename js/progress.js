@@ -134,10 +134,11 @@ window.LFProgress = (() => {
   const song = id => (CF().songs || []).find(g => g.id === id) || null;
   const songs = () => (CF().songs || []).filter(g => g.starter || pro().songs.includes(g.id)).map(g => g.id);
   function unlockSong(id) { const g = song(id); if (!g || g.starter || pro().songs.includes(id)) return false; pro().songs.push(id); save(); return true; }   // a song won (a case, a reward)
+  function setSong(id) { if (id && !songs().includes(id)) return false; pro().song = id || ''; save(); return true; }   // the one of yours that plays ('': any of them)
   return {
     init, save, on: f => { subs.add(f); return () => subs.delete(f); }, emit,
     get pro() { return pro(); }, get host() { return H; },
     tutorialDone, finishTutorial, findRequest, startMatch, endMatch, upgradeCoins, coins, bucks, spend, level, maxHp, upgradeXp, gainXp,
-    labN, labMaxN, claim, openCase, grantCase, buy, grantPack, exchange, popPromo, takeNotice, takeWelcome, setIcon, setCele, setLook, hasSkin, setSkin, unlockSkin, skinsAt, songs, unlockSong, inv, dev
+    labN, labMaxN, claim, openCase, grantCase, buy, grantPack, exchange, popPromo, takeNotice, takeWelcome, setIcon, setCele, setLook, hasSkin, setSkin, unlockSkin, skinsAt, songs, setSong, unlockSong, inv, dev
   };
 })();
