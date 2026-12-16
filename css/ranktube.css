@@ -1,0 +1,6 @@
+/* The rank flask on Home (js/ui/ranktube.js, which places and draws it): its canvas, and the button over the glass. */
+#rankTube{position:absolute;z-index:2;pointer-events:none;will-change:transform}
+#rankTube[hidden]{display:none}
+#rankTube canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#rankTube button{position:absolute;margin:0;padding:0;border:0;border-radius:999px;background:none;pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#rankTube button:focus-visible{outline:2px solid #8ff3ff;outline-offset:2px}
