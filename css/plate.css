@@ -8,6 +8,9 @@
 /* the light is alive: it breathes, and dips now and then */
 .hp-beam>img{animation:hpBeam 5.2s linear infinite}
 @keyframes hpBeam{0%,100%{opacity:.94}22%{opacity:1}47%{opacity:.86}48.2%{opacity:.62}49.4%{opacity:.96}50.6%{opacity:.8}52%{opacity:1}78%{opacity:.88}}
+/* with its live light on, that still picture is not needed (js/ui/plate-light.js: the beam, the lens, the dust, the glitch) */
+#homePlate.lit .hp-beam{display:none}
+.hp-light{pointer-events:none}
 /* a soft bar of light crosses the glass */
 .hp-sheen{left:calc(var(--u)*58);top:calc(var(--u)*24.4);width:calc(var(--u)*198);height:calc(var(--u)*59.6);overflow:hidden;pointer-events:none}
 .hp-sheen>i{position:absolute;left:0;top:0;height:100%;width:30%;background:linear-gradient(105deg,#b9a6ff00 18%,#b9c8ff38 46%,#e2f4ff4d 52%,#8fe9ff00 80%);opacity:0;will-change:transform;animation:hpSheen 8s linear infinite}
@@ -24,9 +27,6 @@
 .hp-tap:active{background:#8ff3ff26}
 .hp-tap:focus-visible{outline:2px solid #8ff3ff;outline-offset:-3px}
 #homePlate:not(.on) .hp-tap{pointer-events:none}
-/* the plate says your level on Home, so the bar's badge is away there (it is back over the Lab and the Shop) */
-#resbar .tube.lv{transition:transform .12s,opacity .2s}
-#resbar.home .tube.lv{opacity:0;visibility:hidden;transition:opacity .16s,visibility 0s .16s}
 /* asleep with its page */
 .pg-home:not(.on):not(.peek) #homePlate *{animation:none!important}
 @media (prefers-reduced-motion:reduce){#homePlate *{animation:none!important}}
