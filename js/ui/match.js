@@ -1,6 +1,6 @@
 // Finding an opponent, without leaving Home: FIGHT drops a glass tube over your robot and shoots it down through the floor
 // (js/ui/launch.js), and the tube stands there with "Searching for opponent" in its glass till one is found. This file is the
-// search: a clear layer over Home that takes the taps, with a small Cancel on it from the press (cancel any time: nothing is
+// search: a clear layer over Home that takes the taps, with the red CANCEL on it right where FIGHT was (cancel any time: nothing is
 // lost, and it all runs backwards). The search starts on the press; an opponent found before the robot is away waits for it.
 // Where the tube can't be drawn (no WebGL2) or Home isn't up, the layer is a plain one that says the same words itself.
 // Then the versus screen (js/present.js): each panel races in, each camera in tight on a robot's visor pulls back into its
@@ -16,9 +16,11 @@ LFUI.add('match', (() => {
       <h2 class="mm-h sp sp-flat" id="mmT"><span class="mm-w">Searching for opponent</span></h2>
       <button class="mm-x" type="button" data-act="cancel">Cancel</button>
     </div>`);
+    const hb = document.querySelector('#hub .hbattle'), at = hb && hb.offsetParent;   // where FIGHT sits (its box, not its pressed-in look): CANCEL takes its place
+    if (at) { ov.style.setProperty('--fy', at.getBoundingClientRect().top + hb.offsetTop + hb.offsetHeight / 2 + 'px'); ov.style.setProperty('--fw', hb.offsetWidth + 'px'); }
     document.body.appendChild(ov);
-    const me = ov, mine = job = LFMatchmaking.find(LFProgress.findRequest());   // the search starts now, while the tube falls
-    me.querySelector('[data-act="cancel"]').addEventListener('click', () => cancel());
+    const born = performance.now(), me = ov, mine = job = LFMatchmaking.find(LFProgress.findRequest());   // the search starts now, while the tube falls
+    me.querySelector('[data-act="cancel"]').addEventListener('click', () => { if (performance.now() - born > 400) cancel(); });   // (a double tap on FIGHT isn't a Cancel)
     scene = null;
     if (o.cine && U.launch) try { scene = U.launch.play({still: U.reduce(), lost: () => bare()}); } catch (err) { console.error(err); }
     const sc = scene, sent = () => { if (ov !== me || away) return; away = true; artwork(); const opp = early; early = null; if (opp && job === mine) found(opp); };

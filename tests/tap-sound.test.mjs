@@ -145,7 +145,7 @@ const press = await page.evaluate(() => ({ gos: LF.gos, rumbles: RUMBLES, sfx: S
 check('the FIGHT button on Home plays its own sound instead, and starts the search', press.gos === g0 + 1 && await taps() === n0 && press.search, { ...press, before: g0, taps: [n0, await taps()] });
 check('...with a little buzz (a 120 ms hum of the Taptic Engine in the app)', press.rumbles[0] === 120 && press.rumbles.filter(ms => ms === 120).length === 1, press.rumbles);   // (the doors' 380 ms rumble may follow if the read comes late)
 check('...and the search makes no sounds of its own (no scanner beeps)', !press.sfx.some(n => /scan|found/.test(n)), press.sfx);
-await page.evaluate(() => document.querySelector('#mm [data-act="cancel"]').click());
+await sleep(450); await page.evaluate(() => document.querySelector('#mm [data-act="cancel"]').click());   // (it sits out the first 0.4 s: a double tap on FIGHT is not a Cancel)
 await page.waitForFunction(() => !document.querySelector('#mm'), null, { timeout: 3000 }); await sleep(200);
 n0 = await taps(); s0 = await shops();
 const social = await box('#nav [data-go="social"]');

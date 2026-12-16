@@ -19,6 +19,7 @@ Pressing FIGHT on Home drops the owner's glass tube out of the ceiling onto the 
   python tools/tube_embed.py <out folder>
   ```
 - **A new home painting** needs HOMEBOT's numbers in `index.html` measured again; the platform's size and the hatch are the constants at the top of `tube.js`.
+- **The buttons:** FIGHT, and the red CANCEL that takes its exact place while it searches, are the owner's pictures. `node tools/fight_button_embed.mjs [fight|cancel] [picture]` cuts one out of its white and puts it in `index.html`.
 - **Test:** `node tests/fight-launch.test.mjs [folder for stills]`.
 
 ## The iPhone app (TestFlight)

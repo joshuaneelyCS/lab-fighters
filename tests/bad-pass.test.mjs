@@ -106,10 +106,11 @@ const look = page => page.evaluate(() => {
   check('FIGHT: it has snapped back before the tube comes down', ms < 800, Math.round(ms) + ' ms');
   const g1 = await page.evaluate(() => { const c = document.querySelector('#passHand canvas'); return { ...LFUI.pass.state(), px: c.width * c.height }; });
   check('and nothing of it runs or is kept meanwhile', !g1.running && !g1.shown && g1.px <= 1, g1);
+  await sleep(450);   // (CANCEL sits out the first 0.4 s: a double tap on FIGHT is not a Cancel)
   await page.evaluate(() => document.querySelector('#mm [data-act="cancel"]').click());
   check('cancelled: the arm stretches in again', await shown(page), await S(page));
   await page.evaluate(() => document.querySelector('.hbattle').click()); await sleep(80);
-  await page.evaluate(() => document.querySelector('#mm [data-act="cancel"]').click()); await sleep(900);
+  await page.evaluate(() => LFUI.match.cancel()); await sleep(900);
   check('cancelled at once: it ends up back too', await shown(page), await S(page));
 
   // ---- a notice on Home has the space first ----

@@ -1,6 +1,6 @@
 // Headless checks for FIGHT (js/ui/launch.js, js/ui/match.js, js/ui/tube.js): the glass tube drops over the robot on Home and onto
 // its platform, seals it in, floats it up and shoots it down through the platform's open hatch, and the search goes on right there, its words in the glass, with a
-// small Cancel from the press on that runs it all backwards. Chrome's headless shell (on the GPU, no windows), real touch taps.
+// CANCEL right where FIGHT was, from the press on, that runs it all backwards. Chrome's headless shell (on the GPU, no windows), real touch taps.
 // The matchmaking service is a stand-in the test controls, so nothing goes online.
 // Usage: node tests/fight-launch.test.mjs [screenshotDir]   (stills go there, held at moments through it)
 //   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
@@ -65,7 +65,7 @@ const scene = page => E(page, () => {
   const ui = { nav: box('#nav'), fight: box('#hub .hbattle'), res: box('#resbar') }, x = document.querySelector('#mm .mm-x'), P = LFUI.launch.playing, T = LFUI.tube.state(), head = document.querySelector('#mm h2');
   return { ui: Object.entries(ui).filter(([, b]) => seen(b)).map(([k]) => k), playing: !!P, t: P ? +P.t.toFixed(2) : null, tube: T, onPage: !!document.querySelector('#pgHome > #fightTube'), robot: HOMEBOT.state().running,
     mm: document.getElementById('mm') ? document.getElementById('mm').className : null, head: head && head.textContent, headOp: head && +getComputedStyle(head).opacity,
-    cancel: x ? { op: +getComputedStyle(x).opacity, off: x.disabled, h: Math.round(x.getBoundingClientRect().height), w: Math.round(x.getBoundingClientRect().width) } : null,
+    cancel: x ? { op: +getComputedStyle(x).opacity, off: x.disabled, h: Math.round(x.getBoundingClientRect().height), w: Math.round(x.getBoundingClientRect().width), x: x.getBoundingClientRect().left + x.offsetWidth / 2, y: x.getBoundingClientRect().top + x.offsetHeight / 2 } : null,
     anims: ['#nav', '#hub', '#resbar', '#hub .hbattle'].reduce((n, s) => n + document.querySelector(s).getAnimations().length, 0), busy: LFUI.match.busy, n: __mm.n, vs: !!document.getElementById('vs') };
 });
 const home = s => !s.busy && s.mm === null && !s.playing && !s.onPage && s.anims === 0 && s.ui.length === 3 && s.robot && !s.tube.buffers;
@@ -80,7 +80,7 @@ const seek = async (page, t) => { await E(page, t => LFUI.launch.playing.seek(t)
 // ---------- 1. the press, held at moments through it ----------
 {
   const t = await open();
-  const before = await look(t.page, 195, 420, 120, 190);
+  const before = await look(t.page, 195, 420, 120, 190), F = (await scene(t.page)).ui.length === 3 && await E(t.page, () => { const b = document.querySelector('.hbattle').getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, w: b.width, h: b.height }; });
   check('the tube can play from Home and is ready ahead of the press', await E(t.page, () => LFUI.launch.can() && LFUI.tube.ready));
   await tapFight(t.page); await sleep(60);
   const s0 = await scene(t.page);
@@ -101,7 +101,10 @@ const seek = async (page, t) => { await E(page, t => LFUI.launch.playing.seek(t)
   await sleep(500);
   const at = {}; for (const ms of [0.5, 1.7, 3]) { await seek(t.page, ms); at[ms] = await scene(t.page); at[ms].glass = await look(t.page, 195, 345, 130, 110); }
   check('Home\'s bars and buttons have slid away', at[0.5].ui.length === 0, at[0.5].ui);
-  check('a small Cancel is there from the press on', at[0.5].cancel.op > 0.95 && !at[0.5].cancel.off && at[0.5].cancel.h >= 44 && at[0.5].cancel.w <= 140, at[0.5].cancel);
+  const X = at[0.5].cancel;
+  check('CANCEL is there from the press on, right where FIGHT was and a little smaller', X.op > 0.95 && !X.off && X.h >= 44 && Math.abs(X.x - F.x) < 1.5 && Math.abs(X.y - F.y) < 1.5 && X.w < F.w * 0.92 && X.w > F.w * 0.8, { F, X });
+  const red = await look(t.page, X.x - X.w * 0.4, X.y, 12, 12);
+  check('...drawn with its red art', red.rgb[0] > 200 && red.rgb[1] < 70 && red.rgb[2] < 70, red.rgb);
   check('waiting, the glass holds bright words', at[3].glass.white > 0.05 && at[3].glass.white < 0.5, at[3].glass);
   if (SHOTS) for (const s of [0, 0.2, 0.36, 0.5, 0.62, 0.7, 0.9, 1.2, 1.7, 2.1, 2.22, 2.32, 2.5, 3.2]) { await seek(t.page, s); await t.page.screenshot({ path: path.join(SHOTS, `fight-${s.toFixed(2)}.png`) }); }
   const h = await E(t.page, () => { const L = LFUI.launch.playing, mid = () => LFUI.tube.hoses().map(q => { const i = 33; return [q.p[i], q.p[i + 1], q.p[i + 2], Math.max(...Array.from({ length: 21 }, (_, k) => Math.hypot(q.p[k * 3 + 3] - q.p[k * 3], q.p[k * 3 + 4] - q.p[k * 3 + 1], q.p[k * 3 + 5] - q.p[k * 3 + 2]) / (q.len / 21))) ]; });
@@ -153,7 +156,10 @@ const seek = async (page, t) => { await E(page, t => LFUI.launch.playing.seek(t)
   const c = await scene(t.page), toast = await E(t.page, () => document.getElementById('toast').textContent);
   check('...then Home exactly as it was, its memory given back', home(c), c);
   check('...saying so', /Search cancelled/.test(toast), toast);
-  await tapFight(t.page); await sleep(500); await tapCancel(t.page); await sleep(60);
+  await tapFight(t.page); await sleep(120); await tapCancel(t.page); await sleep(150);
+  const dbl = await scene(t.page);
+  check('a double tap on FIGHT is not a Cancel', dbl.busy && dbl.n === 2 && !/back/.test(dbl.mm) && await E(t.page, () => __mm.cancelled) === 1, { n: dbl.n, mm: dbl.mm });
+  await sleep(230); await tapCancel(t.page); await sleep(60);
   await t.page.waitForFunction(() => !LFUI.match.busy, null, { timeout: 4000 }); await sleep(80);
   const d = await scene(t.page);
   check('FIGHT works again, and Cancel as it falls puts Home back too', home(d) && d.n === 2, d);
