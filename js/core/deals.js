@@ -25,7 +25,7 @@ window.LFDeals = (() => {
   }
   function roll(seed, inv, labN) {
     const r = I.rng(seed), D = C(), out = [Object.assign({price: 0}, D.free[Math.floor(r() * D.free.length)])];
-    const kinds = Object.keys(I.rollCards(D.cards.length, D.cards.length, inv, labN, r));   // a different construct in each, while there are enough
+    const kinds = Object.keys(I.rollCards(D.cards.length, D.cards.length, inv, r));   // a different construct in each, while there are enough
     if (kinds.length) D.cards.forEach((n, i) => {
       const was = n * D.card, price = Math.round(was * (1 - (D.off[i] || 0)));
       out.push(Object.assign({cards: {[kinds[i % kinds.length]]: n}, price}, price < was ? {was} : {}));

@@ -1,4 +1,4 @@
-// Bot difficulty: how well a bot plays, from the player's rank and the bot's personality.
+// Bot difficulty: how well a bot plays, from the player's Chemical X and the bot's personality.
 // It only ever changes how the bot plays (how fast it notices, how accurately it draws and aims, what it knows to do),
 // never its damage, health or cooldowns: those are the same rules as yours.
 window.LFBotSkill = (() => {

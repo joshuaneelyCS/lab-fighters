@@ -33,32 +33,32 @@ LFUI.add('dev', (() => {
     const s = U.sheet(`<h2>Developer tools</h2>
       <div class="st" id="devSt"></div>
       <h3>Playtests</h3>
-      <div class="r"><button class="pbtn orange" data-a="exhibits">Progression cases</button><button class="pbtn cyan" data-a="camtest">Camera: overhead vs 15° tilt</button><button class="pbtn glass" data-a="perf">Frame times: ${H.perf.on ? 'on' : 'off'}</button></div>
+      <div class="r"><button class="pbtn orange" data-a="exhibits">Clearances</button><button class="pbtn cyan" data-a="camtest">Camera: overhead vs 15° tilt</button><button class="pbtn glass" data-a="perf">Frame times: ${H.perf.on ? 'on' : 'off'}</button></div>
       <h3>Arena</h3>
       <div class="r"><button class="pbtn glass" data-a="arena">Arena: ${H.arena.on ? 'modular' : 'painted'}</button>
         <select id="devArena" aria-label="Arena">${Object.entries(LFArenaKit.THEMES).map(([id, t]) => `<option value="theme:${id}">${t.name}</option>`).join('')}${LFArenaKit.library().map(c => `<option value="lib:${c.id}">${c.name}</option>`).join('')}</select><button class="pbtn cyan" data-a="arenaUse">Use</button>
         <select id="devArenaQ" aria-label="Arena quality">${Object.keys(LFArenaKit.QUALITY).map(q => `<option value="${q}"${q === LFArenaKit.quality() ? ' selected' : ''}>${q}</option>`).join('')}</select></div>
       <h3>Progression</h3>
       <div class="r"><button class="pbtn glass" data-a="reset">Reset progression</button><button class="pbtn glass" data-a="replay">Replay tutorial</button><button class="pbtn glass" data-a="skip">Skip tutorial</button></div>
-      <h3>Rank</h3>
-      <div class="r"><input id="devRp" type="number" value="100" aria-label="Rank amount"><button class="pbtn cyan" data-a="rp+">Add</button><button class="pbtn glass" data-a="rp-">Remove</button><button class="pbtn glass" data-a="rp30">+30</button><button class="pbtn glass" data-a="rp300">+300</button></div>
-      <div class="r"><select id="devLab" aria-label="Lab">${LFLabs.list().map(l => `<option value="${l.n}">Lab ${l.n} · ${l.name}</option>`).join('')}</select><button class="pbtn cyan" data-a="lab">Change lab</button><button class="pbtn glass" data-a="promo">Test promotion</button></div>
+      <h3>Chemical X</h3>
+      <div class="r"><input id="devRp" type="number" value="100" aria-label="Chemical X amount"><button class="pbtn cyan" data-a="rp+">Add</button><button class="pbtn glass" data-a="rp-">Remove</button><button class="pbtn glass" data-a="rp30">+30</button><button class="pbtn glass" data-a="rp300">+300</button></div>
+      <div class="r"><select id="devLab" aria-label="Clearance">${LFLabs.list().map(l => `<option value="${l.n}">Clearance ${l.n} · ${l.name}</option>`).join('')}</select><button class="pbtn cyan" data-a="lab">Set clearance</button><button class="pbtn glass" data-a="promo">Test promotion screen</button></div>
       <h3>Inventory</h3>
       <div class="r"><button class="pbtn glass" data-a="c100">+100 credits</button><button class="pbtn glass" data-a="c1000">+1000 credits</button><button class="pbtn glass" data-a="b10">+10 bucks</button><button class="pbtn glass" data-a="b100">+100 bucks</button><button class="pbtn glass" data-a="els">+20 each atom</button><button class="pbtn glass" data-a="cds">+5 of each card</button><button class="pbtn glass" data-a="cards">Unlock all cards</button><button class="pbtn glass" data-a="xp">+50 RP</button></div>
       <div class="r">${Object.keys(LF_CONFIG.cases).map(t => `<button class="pbtn glass" data-a="case:${t}">+ ${LF_CONFIG.cases[t].short}</button>`).join('')}</div>
       <h3>Bad Pass</h3>
       <div class="r"><button class="pbtn glass" data-a="bp50">+30 Chemical X</button><button class="pbtn glass" data-a="bp500">+5 tiers</button><button class="pbtn glass" data-a="bp0">Reset pass</button><button class="pbtn glass" data-a="nextday">Next daily gift</button></div>
       <h3>Opponents</h3>
-      <div class="r"><select id="devTier" aria-label="Bot difficulty"><option value="">Difficulty: by your rank</option>${tiers.map(([rp, n]) => `<option value="${rp}"${pick.skillRp === rp ? ' selected' : ''}>${n} (Rank ${rp})</option>`).join('')}</select>
+      <div class="r"><select id="devTier" aria-label="Bot difficulty"><option value="">Difficulty: by your Chemical X</option>${tiers.map(([rp, n]) => `<option value="${rp}"${pick.skillRp === rp ? ' selected' : ''}>${n} (${rp})</option>`).join('')}</select>
         <select id="devPers" aria-label="Bot personality"><option value="">Personality: random</option>${pers.map(k => `<option value="${k}"${pick.personality === k ? ' selected' : ''}>${LF_CONFIG.difficulty.personalities[k].label}</option>`).join('')}</select></div>
       <h3>Match presentation (nothing saved)</h3>
       <div class="r">${pxSel('youCard', 'Your card', cards)}${pxSel('foeCard', 'Their card', cards)}</div>
       <div class="r">${pxSel('youIn', 'Your entrance', ins)}${pxSel('foeIn', 'Their entrance', ins)}</div>
       <div class="r">${pxSel('win', 'Victory', wins)}${pxSel('lose', 'Defeat', loses)}${pxSel('speed', 'Speed', [['1', '1×'], ['0.5', '½×'], ['0.25', '¼×'], ['0.1', '⅒×']], true)}</div>
       <div class="r"><button class="pbtn cyan" data-a="vs">Versus intro</button><button class="pbtn green" data-a="cel:win">Victory</button><button class="pbtn orange" data-a="cel:loss">Defeat</button><button class="pbtn glass" data-a="cel:draw">Draw</button><button class="pbtn glass" data-a="cel:left">Left early</button><button class="pbtn glass" data-a="cams">Cameras</button></div>
-      <h3>Simulate a ranked result</h3>
+      <h3>Simulate a match result</h3>
       <div class="r"><button class="pbtn green" data-a="sim:win">Win</button><button class="pbtn orange" data-a="sim:loss">Loss</button><button class="pbtn glass" data-a="sim:draw">Draw</button></div>`, {cls: 'dev'});
-    const st = () => { const q = LFProgress.pro; s.el.querySelector('#devSt').textContent = `Rank ${q.rp} · best ${q.best} · lab ${LFLabs.of(q.rp).n} (max ${q.labMax}) · credits ${q.coins} · bucks ${q.bucks} · level ${LFProgress.level().level} (${q.xp} RP, ${LFProgress.maxHp()} health)\nmatches ${q.stats.matches} (${q.stats.wins}W ${q.stats.losses}L ${q.stats.draws}D) · cases ${q.cases.length} · tutorial ${q.tutorial ? 'done' : H.ob.step}\nbot: ${pick.skillRp == null ? LFBotSkill.tierOf(q.rp) : LFBotSkill.tierOf(pick.skillRp)}, ${pick.personality || 'random'}`; };
+    const st = () => { const q = LFProgress.pro; s.el.querySelector('#devSt').textContent = `Chemical X ${q.rp} · best ${q.best} · clearance ${LFLabs.of(q.rp).n} (open ${q.labMax}) · credits ${q.coins} · bucks ${q.bucks} · level ${LFProgress.level().level} (${q.xp} RP, ${LFProgress.maxHp()} health)\nmatches ${q.stats.matches} (${q.stats.wins}W ${q.stats.losses}L ${q.stats.draws}D) · cases ${q.cases.length} · tutorial ${q.tutorial ? 'done' : H.ob.step}\nbot: ${pick.skillRp == null ? LFBotSkill.tierOf(q.rp) : LFBotSkill.tierOf(pick.skillRp)}, ${pick.personality || 'random'}`; };
     st();
     s.el.querySelector('#devLab').value = String(LFLabs.of(p.rp).n);
     s.el.querySelector('#devTier').addEventListener('change', e => { pick.skillRp = e.target.value === '' ? null : +e.target.value; keep(); st(); });
@@ -74,10 +74,10 @@ LFUI.add('dev', (() => {
       const b = e.target.closest('[data-a]'); if (!b) return;
       const a = b.dataset.a, n = Math.abs(+s.el.querySelector('#devRp').value || 0);
       H.sfx('tick');
-      if (a === 'reset') { if (await U.confirm({title: 'Reset all progression?', text: 'Wipes this browser\'s save: training, cards, atoms, credits, rank, RP and history. The page reloads.', yes: 'Reset', tone: 'orange'})) { s.close(); H.wipe(); } return; }
+      if (a === 'reset') { if (await U.confirm({title: 'Reset all progression?', text: 'Wipes this browser\'s save: training, cards, atoms, credits, Chemical X, RP and history. The page reloads.', yes: 'Reset', tone: 'orange'})) { s.close(); H.wipe(); } return; }
       if (a === 'replay') { s.close(); H.dev.replayTutorial(); return; }
       if (a === 'camtest') { s.close(); LFUI.playtest.open(); return; }
-      if (a === 'exhibits') { s.close(); LFUI.exhibits.open(); return; }   // the progression screen, a prototype (js/ui/exhibits.js)
+      if (a === 'exhibits') { s.close(); LFUI.exhibits.open(); return; }   // your lab clearances (js/ui/exhibits.js)
       if (a === 'arena') { const on = !H.arena.on; H.arena.set(on); b.textContent = `Arena: ${on ? 'modular' : 'painted'}`; return; }
       if (a === 'arenaUse') { const v = sel.value, cfg = v.startsWith('lib:') ? LFArenaKit.library().find(c => 'lib:' + c.id === v) : LFArenaKit.preset(v.slice(6)); if (cfg) H.arena.use(cfg); s.el.querySelector('[data-a="arena"]').textContent = 'Arena: modular'; return; }
       if (a === 'perf') { H.perf.set(!H.perf.on); b.textContent = `Frame times: ${H.perf.on ? 'on' : 'off'}`; return; }   // a readout in the corner of every match

@@ -13,7 +13,7 @@ window.LFProgress = (() => {
   function init(host) {
     H = host;
     const p = pro();
-    if (H.ob.step === 'done' && !p.tutorial) {          // finished training before progression existed: straight into Lab 1
+    if (H.ob.step === 'done' && !p.tutorial) {          // finished training before progression existed, or by the longer training there used to be
       p.tutorial = true; p.welcome = true;
       if (!p.tutorialPaid) { p.tutorialPaid = true; p.coins += CF().coins.tutorial; }
     }
@@ -22,26 +22,31 @@ window.LFProgress = (() => {
     } else if (p.live) p.live = null;
     LFDaily.mend(p);
     p.xp = Math.max(p.xp, LFLevel.fromCards(H.ob.lvl));   // upgrades made before levels existed still count
+    openCards();                       // (a clearance you already have may have been given a new card)
     save();
   }
   // ---------- training ----------
   const tutorialDone = () => pro().tutorial;
-  function finishTutorial() {           // once: Lab 1, rank 0 and 100 coins
+  function finishTutorial() {           // once: the first clearance, no Chemical X yet and 100 coins
     const p = pro();
     if (p.tutorial) return false;
     p.tutorial = true; p.welcome = true; p.rp = 0; p.best = Math.max(p.best, 0); p.labMax = Math.max(1, p.labMax);
     if (!p.tutorialPaid) { p.tutorialPaid = true; p.coins += CF().coins.tutorial; }
-    save();
+    openCards(); save();
     return true;
   }
+  // ---------- lab clearances ----------
+  // the cards your clearances have opened: any you don't have yet get their blueprint and their first atoms (the caller saves)
+  const openCards = () => pro().tutorial ? LFInventory.open(inv(), pro().labMax) : [];
+  const kitOpen = it => !it.for || it.for.some(k => H.ob.own[k] || H.ob.bp[k]);   // a shop kit goes on sale with the first of its cards
   // ---------- ranked ----------
   function findRequest(o = {}) {
     const p = pro(), d = H.devPick ? H.devPick() : {};
-    return {rp: p.rp, recent: p.recent, levels: Object.assign({}, H.ob.lvl), maxLv: H.MAXLV, matches: p.stats.matches, level: level().level,
+    return {rp: p.rp, recent: p.recent, own: H.CRAFT.filter(k => H.ob.own[k]), levels: Object.assign({}, H.ob.lvl), maxLv: H.MAXLV, matches: p.stats.matches, level: level().level,
       personality: o.personality || d.personality || null, skillRp: o.skillRp != null ? o.skillRp : d.skillRp != null ? d.skillRp : null};
   }
   function startMatch(opp) { const id = LFRanked.begin(pro(), opp); save(); return id; }
-  function endMatch(id, result, o = {}) { const rec = LFRanked.settle(pro(), id, result, o); save(); return rec; }
+  function endMatch(id, result, o = {}) { const rec = LFRanked.settle(pro(), id, result, o), opened = openCards(); if (rec && opened.length) rec.cards = opened; save(); return rec; }   // cards: what a clearance it reached opened
   // ---------- coins ----------
   function upgradeCoins(lv) {           // coins to take a card from level lv to lv + 1 (free while training only if upgradeCoinsInTraining is off)
     if (!pro().tutorial && !CF().upgradeCoinsInTraining) return 0;
@@ -69,7 +74,7 @@ window.LFProgress = (() => {
   function grantCase(tier, src) { const c = LFRewards.addCase(pro(), tier, src); save(); return c; }
   function buy(itemId) {                // the shop's coin items (bundles for real money: grantPack)
     const it = CF().shop.find(s => s.id === itemId);
-    if (!it || !pro().tutorial || pro().coins < it.price) return null;
+    if (!it || !pro().tutorial || pro().coins < it.price || !kitOpen(it)) return null;
     pro().coins -= it.price; pro().bought++;
     let out = {item: it};
     if (it.mats) { LFRewards.grant(pro(), inv(), {coins: 0, mats: it.mats, bp: []}); out.mats = it.mats; }
@@ -116,12 +121,12 @@ window.LFProgress = (() => {
   function takeWelcome() { const w = pro().welcome; if (w) { pro().welcome = false; save(); } return w; }
   // ---------- developer tools (the dev menu only) ----------
   const dev = {
-    addRp(n) {                          // straight onto your rating (down to 0, ignoring floors); crossing into a lab promotes you as a win would
+    addRp(n) {                          // straight onto your Chemical X (down to 0, ignoring floors); crossing into a clearance promotes you as a win would
       const p = pro(); p.rp = Math.max(0, p.rp + n); p.best = Math.max(p.best, p.rp);
       if (n < 0) p.labMax = Math.min(p.labMax, Math.max(1, LFLabs.of(p.rp).n));
-      const r = LFRanked.promote(p); save(); return r;
+      const r = LFRanked.promote(p); openCards(); save(); return r;
     },
-    setLab(n) { const p = pro(), L = LFLabs.byN(n); p.rp = L.min; p.best = Math.max(p.best, p.rp); p.labMax = Math.min(p.labMax, n); const r = LFRanked.promote(p); p.labMax = n; save(); return r; },
+    setLab(n) { const p = pro(), L = LFLabs.byN(n); p.rp = L.min; p.best = Math.max(p.best, p.rp); p.labMax = Math.min(p.labMax, n); const r = LFRanked.promote(p); p.labMax = n; openCards(); save(); return r; },
     addCoins(n) { pro().coins = Math.max(0, pro().coins + n); save(); },
     addBucks(n) { pro().bucks = Math.max(0, pro().bucks + n); save(); },
     addXp(n) { const r = gainXp(Math.max(0, n)); if (n < 0) pro().xp = Math.max(0, pro().xp + n); save(); return r; },
@@ -133,7 +138,7 @@ window.LFProgress = (() => {
   // ---------- profile ----------
   function setIcon(id) { if (CF().icons.some(i => i.id === id)) { pro().icon = id; save(); } }
   function setCele(id) { if ((CF().celebrations || []).some(c => c.id === id)) { pro().cele = id; save(); } }
-  // your robot's colours (LF_CONFIG.skins): everyone's, those whose lab you've reached, and any won (pro.skins: the Bad Pass)
+  // your robot's colours (LF_CONFIG.skins): everyone's, those whose clearance you've reached, and any won (pro.skins: the Bad Pass)
   const skin = id => (CF().skins || []).find(s => s.id === id) || null;
   function hasSkin(id) { const s = skin(id), p = pro(); return !!s && (!s.lab && !s.pass || s.lab && p.labMax >= s.lab || p.skins.includes(id)); }
   function setLook(k, v) {             // (js/present.js and js/cine.js check the ids)
@@ -142,7 +147,7 @@ window.LFProgress = (() => {
   }
   function setSkin(id) { if (hasSkin(id)) { pro().skin = id; save(); return true; } return false; }
   function unlockSkin(id) { if (!skin(id) || hasSkin(id)) return false; pro().skins.push(id); save(); return true; }   // a skin won another way (a case, the shop)
-  const skinsAt = n => (CF().skins || []).filter(s => s.lab === n);   // what reaching lab n unlocks
+  const skinsAt = n => (CF().skins || []).filter(s => s.lab === n);   // what reaching clearance n unlocks
   // your records (LF_CONFIG.songs): everyone's, and any won (pro.songs). When you're on Aux in a match, one of these plays
   const song = id => (CF().songs || []).find(g => g.id === id) || null;
   const songs = () => (CF().songs || []).filter(g => g.starter || pro().songs.includes(g.id)).map(g => g.id);
@@ -151,7 +156,7 @@ window.LFProgress = (() => {
   return {
     init, save, on: f => { subs.add(f); return () => subs.delete(f); }, emit,
     get pro() { return pro(); }, get host() { return H; },
-    tutorialDone, finishTutorial, findRequest, startMatch, endMatch, upgradeCoins, coins, bucks, spend, level, maxHp, upgradeXp, gainXp,
+    tutorialDone, finishTutorial, openCards, kitOpen, findRequest, startMatch, endMatch, upgradeCoins, coins, bucks, spend, level, maxHp, upgradeXp, gainXp,
     labN, labMaxN, claim, openCase, grantCase, buy, deals, dealFree, takeDeal, grantPack, exchange, claimPass, buyPass, fillPass, dailyReady, claimDaily, popPromo, takeWelcome, setIcon, setCele, setLook, hasSkin, setSkin, unlockSkin, skinsAt, songs, setSong, unlockSong, inv, dev
   };
 })();

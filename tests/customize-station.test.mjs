@@ -101,7 +101,7 @@ const reddest = c => c[0] > 1.5 * c[1] && c[0] > 1.5 * c[2], whitish = c => Math
   check('the panel swings up on its hinge and locks .88 s in, as its sound latches', Math.abs(flip.lock - .88) < .02, flip);
   check('then it stands still, sharp and with nothing over it', await until(p, () => getComputedStyle(document.querySelector('.st-dr')).transform === 'none' && getComputedStyle(document.querySelector('.st-sh')).visibility === 'hidden', null, 3000));
   const c1 = await pics(); check('every colour shows the robot wearing it', c1.length === 13 && c1.every(c => c && c.full > .25 && c.full < .8) && c1.find(c => c.id === 'red').rgb[0] > c1.find(c => c.id === 'red').rgb[2] + 20 && c1.find(c => c.id === 'blue').rgb[2] > c1.find(c => c.id === 'blue').rgb[0] + 40, c1);
-  check('what opens a locked one is on it', await E(p, () => /lab 2/i.test(document.querySelector('.st-it[data-id="toxic"] .st-lk em').textContent)));
+  check('what opens a locked one is on it', await E(p, () => /clr 2/i.test(document.querySelector('.st-it[data-id="toxic"] .st-lk em').textContent)));
   check('its art is laid over a border with a colour (Safari leaves out a picture on a clear one)', await E(p, () => ['.st-dr', '.st-tab', '.st-it', '.st-done'].every(q => { const s = getComputedStyle(document.querySelector(q), '::before'); return /station\//.test(s.borderImageSource) && !/rgba\(.*, 0\)|transparent/.test(s.borderTopColor); })));
 
   // ---------- 2. a colour ----------

@@ -66,7 +66,7 @@ try {
   const A = await phone('Alice'), B = await phone('Bob');
   await A.page.waitForFunction(() => LFOnline.up && LFOnline.stat.online >= 2, null, { timeout: 5000 });
   check('both phones are online, each sees the other', await A.page.evaluate(() => LFOnline.stat.online) >= 2);
-  await A.page.evaluate(() => { LFProgress.pro.xp = 60; LFProgress.setCele('wiggle'); LFProgress.setLook('card', 'toxic'); LFProgress.setLook('entrance', 'beckon'); if (window.LFCine) LFCine.wear(['punk']); LFProgress.save(); });   // Alice level 3 (270 health), Bob level 2 (260); her wins play the Punk
+  await A.page.evaluate(() => { LFProgress.pro.xp = 60; LFProgress.setCele('wiggle'); LFProgress.setLook('card', 'toxic'); LFProgress.setLook('entrance', 'beckon'); if (window.LFCine) LFCine.wear(['punk']); LFProgress.save(); });   // Alice level 3 (280 health), Bob level 2 (265); her wins play the Punk
   await B.page.evaluate(() => { LFProgress.pro.xp = 20; LFProgress.setCele('dance'); LFProgress.setLook('card', 'space'); LFProgress.save(); });
   await battle(A);
   await shot(A.page, 'o01-search');
@@ -76,7 +76,7 @@ try {
   await late.context.close();
   await battle(B);
   const [vsA, vsB] = await Promise.all([intoArena(A), intoArena(B)]);
-  check('the versus screens name the real player, tagged LIVE', /Bob/.test(vsA) && /Alice/.test(vsB) && /Rank [\d,]+ LIVE/.test(vsA) && !/Rank [\d,]+ AI/.test(vsA), vsA.slice(0, 120));
+  check('the versus screens name the real player, tagged LIVE', /Bob/.test(vsA) && /Alice/.test(vsB) && /Clearance \d LIVE/.test(vsA) && !/Clearance \d AI/.test(vsA), vsA.slice(0, 120));
   await A.page.waitForFunction(() => LF.net.role && LF.G.phase === 'play', null, { timeout: 8000 });
   await B.page.waitForFunction(() => LF.net.role && LF.G.phase === 'play', null, { timeout: 8000 });
   const sa = await state(A), sb = await state(B);
@@ -91,14 +91,14 @@ try {
   check('the arena names them, tagged LIVE', sa.foeN === 'Bob' && sb.foeN === 'Alice' && sa.tag === 'LIVE' && sa.tagShown, JSON.stringify([sa.foeN, sb.foeN, sa.tag]));
   await shot(A.page, 'o02-arena-host'); await shot(B.page, 'o03-arena-guest');
   // each phone brings its own level's health, and both phones agree on both
-  await A.page.waitForFunction(() => LF.G.b.max === 260, null, { timeout: 4000 }).catch(() => {});
-  await B.page.waitForFunction(() => LF.G.b.max === 270 && LF.G.p.max === 260, null, { timeout: 4000 }).catch(() => {});
+  await A.page.waitForFunction(() => LF.G.b.max === 265, null, { timeout: 4000 }).catch(() => {});
+  await B.page.waitForFunction(() => LF.G.b.max === 280 && LF.G.p.max === 265, null, { timeout: 4000 }).catch(() => {});
   const hpOf = P => P.page.evaluate(() => [LF.G.p.max, LF.G.b.max, LF.G.p.hp, LF.G.b.hp, document.getElementById('hpYouN').textContent, document.getElementById('hpBotN').textContent].join());
   const [ha, hb] = [await hpOf(A), await hpOf(B)];
-  check('each player brings their own level\'s health (Alice 270, Bob 260), on both phones', ha === '270,260,270,260,270,260' && hb === '260,270,260,270,260,270', JSON.stringify([ha, hb]));
+  check('each player brings their own level\'s health (Alice 280, Bob 265), on both phones', ha === '280,265,280,265,280,265' && hb === '265,280,265,280,265,280', JSON.stringify([ha, hb]));
   await A.page.evaluate(() => LF.prog.hurt('b', 30));
-  await B.page.waitForFunction(() => LF.G.p.hp === 230 && document.querySelector('#hpYou i').style.width.startsWith('88.4'), null, { timeout: 4000 })
-    .then(() => check('a hit on the guest shows on its phone against its own health (230 of 260)', true), async () => check('a hit on the guest shows on its phone against its own health (230 of 260)', false, await hpOf(B)));
+  await B.page.waitForFunction(() => LF.G.p.hp === 235 && document.querySelector('#hpYou i').style.width.startsWith('88.6'), null, { timeout: 4000 })
+    .then(() => check('a hit on the guest shows on its phone against its own health (235 of 265)', true), async () => check('a hit on the guest shows on its phone against its own health (235 of 265)', false, await hpOf(B)));
 
   // the guest casts a wall: it shows on the host's board
   const before = await A.page.evaluate(() => LF.G.b.walls.length);
@@ -183,7 +183,7 @@ try {
   await A.page.click('#mm [data-act="bot"]');
   const vs5 = await intoArena(A, 12000);
   const s5 = await state(A);
-  check('asked for: a bot opponent, tagged AI', s5.rk && s5.rk.ai && !s5.rk.live && /Rank [\d,]+ AI/.test(vs5) && s5.tag === 'AI', JSON.stringify([s5.rk, s5.tag, vs5.slice(0, 60)]));
+  check('asked for: a bot opponent, tagged AI', s5.rk && s5.rk.ai && !s5.rk.live && /Clearance \d AI/.test(vs5) && s5.tag === 'AI', JSON.stringify([s5.rk, s5.tag, vs5.slice(0, 60)]));
   check('...and the search is over on the server too', await searching(0));
   await A.page.evaluate(() => LF.prog.hurt('b', 999));
   await A.page.waitForSelector('#res', { timeout: 8000 });
@@ -199,7 +199,7 @@ try {
   check('no server: it says there is no connection', await C.page.evaluate(() => document.querySelector('#mm .mm-b small').textContent) === 'No connection');
   await C.page.click('#mm [data-act="bot"]');
   const vs6 = await intoArena(C, 12000);
-  check('no server: a bot opponent', (await state(C)).rk.ai && /Rank [\d,]+ AI/.test(vs6), vs6.slice(0, 60));
+  check('no server: a bot opponent', (await state(C)).rk.ai && /Clearance \d AI/.test(vs6), vs6.slice(0, 60));
   await C.context.close();
 } catch (err) { fail++; console.log('FAIL', err.stack || err.message); }
 

@@ -1,7 +1,7 @@
-// The rank flask on Home: a glass flask under the Bad Pass, held by a clamp on an arm out of the left wall, filled with your chapter's own liquid. How full it
-// is, is how far you are through the chapter (LFLabs.progress: the labs of LF_CONFIG.labs, each with its `liquid` colour). Win and
-// it rises; reach the next chapter and it fills to the top, flashes, and starts again in the new colour. A tap opens your
-// progression screen.
+// Your flask of Chemical X on Home: a glass flask under the Bad Pass, held by a clamp on an arm out of the left wall. How full it is,
+// is how far you are toward your next lab clearance (LFLabs.progress: LF_CONFIG.labs, each with its `liquid` colour). Win and it
+// rises; reach the next clearance and it fills to the top, flashes, and starts again in the new colour. A tap opens your
+// clearances (js/ui/exhibits.js).
 //   It is live (its own small WebGL canvas, with two pictures in it: the cap and the clamp, media/ranktube, tools/rank_tube). The glass
 //   is worked out for every pixel: it bends the painting behind it, reflects the lab's lamps, and is thick at its round bottom. The
 //   liquid has a surface you see from above, as the painting's camera sees everything. The flask swings a little in its clamp, and the
@@ -126,12 +126,12 @@ void main() {
   const spring = (k, c, x = 0) => ({x, v: 0, to: x, k, c}), go = (s, dt) => { s.v += (s.k * (s.to - s.x) - s.c * s.v) * dt; s.x += s.v * dt; };
   const M = {x: spring(80, 17), turn: spring(120, 3.4), size: spring(230, 15, 1), tilt: spring(150, 4.2)};   // how far out the arm is (CSS px), how the flask hangs in the clamp, the size of it all; the liquid's slant
   const S = {level: 0, stir: 0, flash: 0, col: null, down: false};   // what it shows: how full (0..1), how choppy, a flash, its colour
-  let shown = null, legs = [];                                      // the chapter and how far, as last shown; what it has still to do to get there: [{to, ms, col, flash}]
+  let shown = null, legs = [];                                      // the clearance and how far, as last shown; what it has still to do to get there: [{to, ms, col, flash}]
   const reduce = () => U.reduce(), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
   // ---------- its colour ----------
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255), mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
-  const now = () => { const q = LFLabs.progress(LFProgress.pro.rp); return {n: q.lab.n, k: q.k, col: rgb(q.lab.liquid || '#b02bff')}; };
+  const now = () => { const q = LFLabs.progress(LFProgress.pro.rp); return {n: q.lab.n, k: q.k, last: !q.next, col: rgb(q.lab.liquid || '#b02bff')}; };
 
   // ---------- the picture ----------
   const pic = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
@@ -189,16 +189,16 @@ void main() {
   // ---------- what it shows ----------
   function fill() {                                                 // to where you are now, from what it last showed
     const p = now(); if (shown && shown.n === p.n && shown.k === p.k) return;
-    const was = shown; shown = p; btn.setAttribute('aria-label', `Chapter ${p.n}, ${Math.round(p.k * 100)}% of the way. Your progress`);
+    const was = shown; shown = p; btn.setAttribute('aria-label', `Lab clearance ${p.n}, ${p.last ? 'the highest' : Math.round(p.k * 100) + '% of the way to the next'}`);
     if (reduce()) { legs = []; S.level = p.k; S.col = p.col; return draw(); }
     const ms = (a, b) => 500 + 1300 * Math.abs(a - b);
     if (!was) { S.level = 0; S.col = p.col; legs = [{to: 0, ms: 420}, {to: p.k, ms: ms(0, p.k)}]; }
-    else if (p.n > was.n) legs = [{to: 1, ms: ms(S.level, 1)}, {to: 1, ms: 260, flash: true}, {to: 0, ms: 620, col: p.col}, {to: p.k, ms: ms(0, p.k)}];   // the next chapter: full, a flash, and its own liquid from the bottom
+    else if (p.n > was.n) legs = [{to: 1, ms: ms(S.level, 1)}, {to: 1, ms: 260, flash: true}, {to: 0, ms: 620, col: p.col}, {to: p.k, ms: ms(0, p.k)}];   // the next clearance: full, a flash, and its own liquid from the bottom
     else legs = [{to: p.k, ms: ms(S.level, p.k), col: p.n === was.n ? null : p.col}];
   }
 
   // ---------- where it is ----------
-  // Down Home's left side, under the Bad Pass: the cap's top is where the top of your rank's frame was (on the owner's word: level with
+  // Down Home's left side, under the Bad Pass: the cap's top is where the neon rank frame's top once was (on the owner's word: level with
   // your robot's face), and it stands where the middle of that was. WIDE, TALL: the frame's size, at most and at least; SHAPE: its shape
   const RIGHT = 346, WIDE = [136, 240], SHAPE = 560 / 179, MARGIN = 10, FACE = [622, 690], SPACE = [12, 80], LONG = 8, GLASS = 35, THIN = [13.5, 33];   // (the painting's px, but for 136, 12, MARGIN and THIN, the screen's; LONG: the flask's height in radii; GLASS: its radius, THIN: at least and at most. Its size is these two)
   function spot(g) {                  // g: HOMEBOT.geo(). In Home's px: the flask's middle, its top and bottom, its radius
@@ -221,7 +221,7 @@ void main() {
   }
   const after = (ms, f) => { const i = setTimeout(() => { timers.delete(i); f(); }, ms); timers.add(i); };
   const stop = () => { timers.forEach(clearTimeout); timers.clear(); };
-  const load = () => loading || (loading = Promise.all([renderer(), (i => i && i.decode ? i.decode().catch(() => {}) : 0)(document.getElementById('hmBg'))]).then(([g]) => { G = g; }).catch(e => { loading = null; here = false; if (el) el.hidden = true; btn = null; console.warn('Rank flask: ' + (e && e.message || 'its picture did not load')); }));
+  const load = () => loading || (loading = Promise.all([renderer(), (i => i && i.decode ? i.decode().catch(() => {}) : 0)(document.getElementById('hmBg'))]).then(([g]) => { G = g; }).catch(e => { loading = null; here = false; if (el) el.hidden = true; btn = null; console.warn('Chemical X flask: ' + (e && e.message || 'its picture did not load')); }));
   function come() {
     if (here && !gone) return; if (!btn) return;
     if (!G) { load().then(() => { if (G) sync(); }); return; }
@@ -266,6 +266,6 @@ void main() {
   }
   return {init, refresh: sync, open, leave, moved() { if (here && place()) draw(); },
     // for the tests: what it is doing, and time stepped by hand
-    state: () => ({here, gone, ready: !!G, shown: !!el && !el.hidden, running: !!raf, frames, level: S.level, color: S.col && S.col.slice(), legs: legs.length, chapter: shown && shown.n, x: M.x.x, tilt: M.tilt.x, turn: M.turn.x, r, long: L, axis: -X0 * r}),
+    state: () => ({here, gone, ready: !!G, shown: !!el && !el.hidden, running: !!raf, frames, level: S.level, color: S.col && S.col.slice(), legs: legs.length, lab: shown && shown.n, x: M.x.x, tilt: M.tilt.x, turn: M.turn.x, r, long: L, axis: -X0 * r}),
     step(dt) { step(dt); draw(); }, place, spot, set(o) { Object.assign(S, o); draw(); }, pause() { cancelAnimationFrame(raf); raf = -1; }, resume() { raf = 0; wake(); }};
 })());

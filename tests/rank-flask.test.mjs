@@ -1,5 +1,5 @@
-// Headless checks for the rank flask on Home (js/ui/ranktube.js): the glass flask under the Bad Pass, as full as you are far through your
-// chapter and in its colour; the clamp that holds it, and its place on every phone; what it does when your rank moves; and where a tap goes. Chrome's headless shell, no windows. Usage: node tests/rank-flask.test.mjs [screenshotDir]
+// Headless checks for your flask of Chemical X on Home (js/ui/ranktube.js): the glass flask under the Bad Pass, as full as you are far toward your
+// next lab clearance and in your clearance's colour; the clamp that holds it, and its place on every phone; what it does when your Chemical X moves; and where a tap goes. Chrome's headless shell, no windows. Usage: node tests/rank-flask.test.mjs [screenshotDir]
 //   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
 import { createRequire } from 'module';
 import { fileURLToPath, pathToFileURL } from 'url';
@@ -25,7 +25,7 @@ async function open(width, height, inset = 0, rp = 0, opts = {}) {     // inset:
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: opts.still ? 'reduce' : 'no-preference' });
   const page = await context.newPage(), errors = [], cdp = await context.newCDPSession(page), bottom = inset > 30 ? 34 : 0;
   await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: inset, topMax: inset, bottom, bottomMax: bottom } });
-  page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (/Rank flask/.test(m.text())) errors.push(m.text()); });
+  page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (/Chemical X flask/.test(m.text())) errors.push(m.text()); });
   await page.goto(URL_);
   await page.waitForFunction(() => window.LF && window.LF.G && typeof HOMEBOT !== 'undefined');
   await page.evaluate(rp => { LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); const p = LFProgress.pro; p.rp = rp; p.labMax = LFLabs.of(rp).n; LF.goHome(); document.querySelectorAll('.ov').forEach(e => e.remove()); }, rp);
@@ -49,26 +49,26 @@ const look = page => page.evaluate(() => {
 {
   const { context, page, errors } = await open(393, 852, 59, 190);
   let s = await state(page), g = await look(page);
-  check('it is as full as you are far through the chapter', Math.abs(s.level - 190 / 300) < 0.001, s.level);
-  check('in the first chapter: violet', hex(s.color) === '#b02bff' && g.under[2] > 150 && g.under[0] > g.under[1] * 1.6, g.under);
+  check('it is as full as you are far toward the next clearance', Math.abs(s.level - 190 / 300) < 0.001, s.level);
+  check('at the first clearance: violet', hex(s.color) === '#b02bff' && g.under[2] > 150 && g.under[0] > g.under[1] * 1.6, g.under);
   check('above the liquid you see the room through the glass', g.over[3] === 255 && g.over[2] < 130 && g.over[0] < 80, g.over);
   check('round the flask its canvas is clear', g.corner === 0 && g.clamp[1] < 60, [g.corner, g.clamp]);
   check('a clamp holds it, on an arm that reaches to the screen\'s edge', g.arm === 255 && g.clamp[0] === 255, [g.arm, g.clamp]);
   check('it is drawn at the screen\'s full sharpness', Math.abs(g.size[0] / g.css - 2) < 0.04, [g.size[0], g.css]);
-  check('its button says what it is', await page.evaluate(() => document.querySelector('#rankTube button').getAttribute('aria-label')) === 'Chapter 1, 63% of the way. Your progress');
+  check('its button says what it is', await page.evaluate(() => document.querySelector('#rankTube button').getAttribute('aria-label')) === 'Lab clearance 1, 63% of the way to the next');
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'flask-1.png') });
   // a win, a loss
-  await setRp(page, 240); await sleep(250); s = await state(page); check('your rank goes up: it rises', s.legs > 0 && s.level > 0.63 && s.level < 0.8, s.level);
+  await setRp(page, 240); await sleep(250); s = await state(page); check('your Chemical X goes up: it rises', s.legs > 0 && s.level > 0.63 && s.level < 0.8, s.level);
   await settle(page); s = await state(page); check('to where you are now', Math.abs(s.level - 0.8) < 0.001, s.level);
   await setRp(page, 210); await settle(page); s = await state(page); check('and down again after a loss', Math.abs(s.level - 0.7) < 0.001, s.level);
-  // the next chapter
+  // the next clearance
   await setRp(page, 340); let full = 0, dry = 1, after = 0; for (let i = 0; i < 80; i++) { s = await state(page); if (!after) full = Math.max(full, s.level); if (full > 0.99) { after = 1; dry = Math.min(dry, s.level); } if (!s.legs) break; await sleep(60); }
-  check('the next chapter: it fills to the top, empties, and starts again', full > 0.99 && dry < 0.06 && Math.abs(s.level - 0.1) < 0.001, [full, dry, s.level]);
-  check('in the new chapter\'s colour', hex(s.color) === await page.evaluate(() => LFLabs.byN(2).liquid), hex(s.color));
-  // every chapter
-  const cols = await page.evaluate(() => LF_CONFIG.labs.map(l => l.liquid)); check('every chapter has a colour of its own', cols.every(c => /^#[0-9a-f]{6}$/.test(c)) && new Set(cols).size === cols.length, cols);
+  check('the next clearance: it fills to the top, empties, and starts again', full > 0.99 && dry < 0.06 && Math.abs(s.level - 0.1) < 0.001, [full, dry, s.level]);
+  check('in the new clearance\'s colour', hex(s.color) === await page.evaluate(() => LFLabs.byN(2).liquid), hex(s.color));
+  // every clearance
+  const cols = await page.evaluate(() => LF_CONFIG.labs.map(l => l.liquid)); check('every clearance has a colour of its own', cols.every(c => /^#[0-9a-f]{6}$/.test(c)) && new Set(cols).size === cols.length, cols);
   for (const [n, rp] of [[2, 600], [3, 1100], [4, 1700], [5, 2600]]) { await page.evaluate(rp => { const p = LFProgress.pro; p.rp = rp; p.labMax = LFLabs.of(rp).n; LFUI.refresh(); }, rp); await settle(page); const v = await look(page), c = cols[n - 1], w = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), top = w.indexOf(Math.max(...w)), low = w.indexOf(Math.min(...w)); s = await state(page); check(`chapter ${n}: the liquid is ${c}`, hex(s.color) === c && v.under[top] >= Math.max(...v.under.slice(0, 3)) - 12 && v.under[low] <= Math.min(...v.under.slice(0, 3)) + 12, v.under); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `flask-${n}.png`) }); }
-  check('the last chapter done: full', s.level === 1);
+  check('the last clearance: full', s.level === 1);
   check('no errors', !errors.length, errors.slice(0, 3)); await context.close();
 }
 // ---- 2. a tap, and stepping aside ----

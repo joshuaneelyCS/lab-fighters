@@ -141,7 +141,7 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   await t.page.click('[data-pack="pack-large2"]');
   await t.page.waitForSelector('.sh [data-v="1"]');
   const sh = await E(t.page, () => ({ h: document.querySelector('.sh h2').textContent, odds: Object.fromEntries([...document.querySelectorAll('.sh .si li')].map(l => [l.dataset.in, [...l.querySelectorAll('b,small')].map(x => x.textContent).join(' ')])), buy: document.querySelector('.sh [data-v="1"]').textContent }));
-  check('the bundle\'s sheet: its name, the odds of every case, and its price', sh.h === 'Large Case Bundle' && sh.odds.cards === '6–9 Cards' && sh.odds.fresh === '35% New card' && sh.odds.bucks === '10% +8–20' && /\$4\.99/.test(sh.buy), sh);
+  check('the bundle\'s sheet: its name, the odds of every case, and its price', sh.h === 'Large Case Bundle' && sh.odds.cards === '6–9 Cards' && !('fresh' in sh.odds) && sh.odds.bucks === '10% +8–20' && /\$4\.99/.test(sh.buy), sh);
   await shot(t.page, 'sheet-bundle');
   await t.page.click('.sh [data-v="1"]');
   await t.page.waitForFunction(() => (document.querySelector('.sh h2') || {}).textContent === '2 Large Cases', null, { timeout: 4000 });

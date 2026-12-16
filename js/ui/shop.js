@@ -75,8 +75,9 @@ LFUI.add('shop', (() => {
     },
     atoms() {
       const c = P().coins;
-      return `<h2 class="bm c">Atoms</h2><div class="g3">${C.shop.filter(i => i.mats).map(it => `<button class="kt tl t3 ${it.light || 'c'}${c < it.price ? ' poor' : ''}" type="button" data-item="${it.id}" aria-label="${U.esc(it.name)}: ${U.esc(U.matsLine(it.mats))}, ${it.price} credits">
-          <span class="nw">${atoms(it.mats)}<b class="nm">${U.esc(it.name)}</b></span><span class="ft">${U.key('blue', U.price('coins', it.price), 'price')}</span></button>`).join('')}</div>`;
+      return `<h2 class="bm c">Atoms</h2><div class="g3">${C.shop.filter(i => i.mats).map(it => { const n = opensAt(it), shut = !LFProgress.kitOpen(it);   // shut: no construct it is for is open yet
+        return `<button class="kt tl t3 ${it.light || 'c'}${shut ? ' shut' : c < it.price ? ' poor' : ''}" type="button" data-item="${it.id}" aria-label="${U.esc(it.name)}: ${U.esc(U.matsLine(it.mats))}, ${shut ? 'opens at Clearance ' + n : it.price + ' credits'}">
+          <span class="nw">${atoms(it.mats)}<b class="nm">${U.esc(it.name)}</b></span><span class="ft">${shut ? U.key('grey', `${U.ic('lock')}<b>Clr ${n}</b>`, 'price') : U.key('blue', U.price('coins', it.price), 'price')}</span></button>`; }).join('')}</div>`;
     },
     credits() {
       const b = P().bucks;
@@ -100,6 +101,7 @@ LFUI.add('shop', (() => {
     }
     for (const k in DRAW) { const h = DRAW[k](); if (h === was[k]) continue; const first = was[k] == null; was[k] = h; const s = el.querySelector('.s-' + k); s.innerHTML = h; if (first) watch(s); }
   }
+  const opensAt = it => Math.min(...it.for.map(k => (LFLabs.withCard(k) || {n: 99}).n));   // the clearance a kit goes on sale at
   // the first time a shelf comes into view, what is on it steps into the light, one after the other
   let eye = null;
   function watch(s) {
@@ -158,6 +160,7 @@ LFUI.add('shop', (() => {
 
   async function ask(id) {
     const H = U.H, it = C.shop.find(s => s.id === id); if (!it) return;
+    if (!LFProgress.kitOpen(it)) { H.sfx('deny'); H.buzz(30); H.toast(`${it.name} opens at Clearance ${opensAt(it)}`); return; }
     if (P().coins < it.price) return poor(it.price - P().coins);
     const ups = it.mats ? Object.keys(H.CARDS).filter(k => Object.keys(H.CARDS[k].need).every(m => it.mats[m])) : [];   // the constructs these atoms go into
     const yes = await sheet(it.case ? {light: TINT[it.case], art: stand(caseImg(it.case)), title: it.name, body: U.caseInside(it.case), yes: U.price('coins', it.price)}

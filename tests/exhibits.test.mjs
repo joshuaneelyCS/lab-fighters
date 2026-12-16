@@ -1,6 +1,7 @@
-// Headless checks for the progression cases, a prototype (js/ui/exhibits.js, LF_CONFIG.exhibits; their 3D: tools/arena3d/cases/):
-// it opens from DEV at the bottom, the liquid rises to the rating and settles, the hand plays catch loop after loop, dragging over the
-// cases scrolls them with the pipette, what is off the screen stands still, and Back leaves nothing behind.
+// Headless checks for your lab clearances (js/ui/exhibits.js, LF_CONFIG.labs and .exhibits; their 3D: tools/arena3d/cases/):
+// it opens from the flask on Home and from DEV with your next clearance in view, the liquid rises to your Chemical X and settles, each
+// case says its clearance and shows its cards, the hand plays catch loop after loop, dragging over the cases scrolls them with the
+// pipette, what is off the screen stands still, and Back leaves nothing behind.
 // Chrome's headless shell with the GPU on, no windows. Usage: node tests/exhibits.test.mjs [screenshotDir]
 //   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
 import { createRequire } from 'module';
@@ -26,7 +27,7 @@ async function game(viewport, o = {}) {
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (/exhibits/.test(m.text()) || m.type() === 'error' && !/fonts\.g/.test(m.text())) errors.push(m.text()); });
   await page.goto(URL_ + (o.q == null ? '?dev=1' : o.q)); await page.waitForFunction(() => window.LF && window.LF.G && window.LFUI && LFUI.H);
-  await page.evaluate(() => { LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); if (!LFUI.exhibits.on) LF.goHome(); document.querySelectorAll('.ov').forEach(e => e.remove()); });
+  await page.evaluate(() => { LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); LFProgress.pro.rp = LFProgress.pro.best = 160; if (!LFUI.exhibits.on) LF.goHome(); document.querySelectorAll('.ov').forEach(e => e.remove()); });
   return { context, page, errors, cdp };
 }
 const ready = page => page.waitForFunction(() => LFUI.exhibits.info && LFUI.exhibits.info.ready, null, { timeout: 30000 });
@@ -48,23 +49,27 @@ const colour = (page, x, y) => page.evaluate(([x, y]) => { const i = LFUI.exhibi
   await page.evaluate(() => { window.LV = []; const f = now => { const i = LFUI.exhibits.info; if (i && i.ready) { const s = document.querySelector('.xb-now').style.transform.match(/,\s*([\d.]+)px,/); LV.push([now, i.level, s ? +s[1] : 0, +document.querySelector('.xb-now b').textContent]); } requestAnimationFrame(f); }; requestAnimationFrame(f); });
   await page.tap('[data-a="exhibits"]'); await ready(page);
   const a = await info(page), v = await box(page, '.xb-view'), L = a.L;
-  check('DEV → Progression cases opens it, at the bottom', Math.abs(a.scroll + L.V - L.h) < 1 && L.h > L.V + 200, { scroll: a.scroll, see: L.V, of: L.h });
+  check('DEV → Clearances opens it, your next one (the first) at the bottom', Math.abs(a.scroll + L.V - L.h) < 1 && L.h > L.V + 200, { scroll: a.scroll, see: L.V, of: L.h });
   const names = await page.evaluate(() => [...document.querySelectorAll('.xb-name')].map(e => [e.textContent, e.getBoundingClientRect().top]));
   check('Chain Reaction, Ricochet, High Voltage, from the bottom up', names.map(n => n[0]).join() === 'Chain Reaction,Ricochet,High Voltage' && names[0][1] > names[1][1] && names[1][1] > names[2][1], names);
   const c0 = L.cases[0]; check('Chain Reaction is all in view', c0.y >= a.scroll && c0.y + c0.h <= a.scroll + L.V);
   check('the cases stand straight above each other, the pipette beside every one of them', L.cases.every(c => c.x === c0.x && c.w === c0.w && L.tube.x > c.x + c.w && L.tube.y <= c.y && L.tube.y + L.tube.h >= c.y + c.h) && L.cases[0].y - L.cases[1].y - c0.h < 12);
   const back = await box(page, '.xb-back'); check('the way back is at hand: top left, over 44 px', back.x < 40 && back.y < 70 && back.w >= 44 && back.h >= 44, back);
   await sleep(4600);
-  const lv = await page.evaluate(() => LV), up = lv.filter(p => p[1] < 63), most = Math.max(...lv.map(p => p[1])), end = lv.slice(-20);
+  const lv = await page.evaluate(() => LV), up = lv.filter(p => p[1] < 157), most = Math.max(...lv.map(p => p[1])), end = lv.slice(-20);
   check('the liquid starts at nothing and rises without a step back', lv[0][1] < 1 && up.length > 40 && up.every((p, i) => !i || p[1] >= up[i - 1][1] - 1e-6), { first: lv[0][1], frames: up.length });
-  check('it goes a little past 64, then settles there', most > 64.6 && most < 68 && end.every(p => Math.abs(p[1] - 64) < 0.05 && p[3] === 64), { most: most.toFixed(2), end: end[0][1].toFixed(3) });
+  check('it goes a little past 160, then settles there', most > 161 && most < 176 && end.every(p => Math.abs(p[1] - 160) < 0.15 && p[3] === 160), { most: most.toFixed(2), end: end[0][1].toFixed(3) });
   const big = lv.reduce((m, p, i) => i ? Math.max(m, Math.abs(p[1] - lv[i - 1][1]) / Math.max(1, p[0] - lv[i - 1][0])) : 0, 0);
-  check('never faster than liquid', big < 0.09, big.toFixed(3) + ' a ms');
-  const x = L.tube.x + L.tube.w / 2, y = await page.evaluate(() => { const L = LFUI.exhibits.info.layout; return [L.at(64), L.at(10), L.at(100)]; });
+  check('never faster than liquid', big < 0.25, big.toFixed(3) + ' a ms');
+  const x = L.tube.x + L.tube.w / 2, y = await page.evaluate(() => { const L = LFUI.exhibits.info.layout; return [L.at(160), L.at(100), L.at(300)]; });
   const under = await colour(page, x, y[0] + 30), over = await colour(page, x, y[0] - 30);
   check('violet under the surface, clear glass over it', under[2] > 150 && under[0] > 70 && under[1] < 90 && over[3] < 190 && over[0] < 120, { under, over });
   const tick = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.xb-tick')].map(e => [e.dataset.v, parseFloat(e.style.top)])));
-  check('the callout stands where 64 is on the scale', Math.abs(end[19][2] - (tick[60] + (tick[70] - tick[60]) * 0.4)) < 1.5, [end[19][2], tick[60], tick[70]]);
+  check('the callout stands where 160 is on the scale', Math.abs(end[19][2] - (tick[100] + (tick[200] - tick[100]) * 0.6)) < 1.5, [end[19][2], tick[100], tick[200]]);
+  const labs = await page.evaluate(() => ({ labs: LFLabs.list().map(l => [l.n, l.min, l.cards]), names: Object.fromEntries(Object.entries(LF.CARDS || LFUI.H.CARDS).map(([k, c]) => [k, c.name])), doors: [...document.querySelectorAll('.xb-tick.door')].map(e => +e.textContent), clr: [...document.querySelectorAll('.xb-clr')].map(e => { const r = e.getBoundingClientRect(); return { t: e.querySelector('b').textContent, aria: e.getAttribute('aria-label'), cards: e.querySelectorAll('.card-ic').length, open: e.classList.contains('open'), far: e.classList.contains('far'), x: r.left, r: r.right }; }), head: document.querySelector('.xb-top h1').textContent, rate: document.querySelector('.xb-rate').getAttribute('aria-label') }));
+  check('each clearance\'s mark is level with the top of its case, the one before it at its foot', labs.doors.join() === '300,700,1200' && L.cases.every((c, i) => Math.abs(tick[labs.doors[i]] - c.y) < (i === 2 ? L.tube.w : 12)), [labs.doors, labs.doors.map(d => tick[d]), L.cases.map(c => c.y)]);
+  check('each case says its clearance and shows the cards it opens', labs.clr.every((c, i) => c.t === `Clearance ${i + 2}` && c.cards === labs.labs[i + 1][2].length && labs.labs[i + 1][2].every(k => c.aria.includes(labs.names[k])) && c.x > c0.x && c.r < c0.x + c0.w * 0.6), labs.clr);
+  check('none is open yet, the later ones dimmed; the header says where you are', labs.clr.every((c, i) => !c.open && c.far === i > 0) && labs.head === 'Clearance 1' && labs.rate === '160 Chemical X', [labs.head, labs.rate]);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'bottom.png') });
 
   // ---- the loop, as it runs ----
@@ -122,7 +127,7 @@ const colour = (page, x, y) => page.evaluate(([x, y]) => { const i = LFUI.exhibi
   // ---- the graphics taken away, as a phone does ----
   await page.evaluate(() => { const c = document.querySelector('.xb-gl'); c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext(); });
   await page.waitForFunction(() => !LFUI.exhibits.info.stage, null, { timeout: 4000 }).catch(() => {}); await ready(page); await page.waitForFunction(() => { const i = LFUI.exhibits.info; return i.gl && i.gl.frames > 5; }, null, { timeout: 20000 }); const s6 = await info(page);
-  check('if the phone takes its graphics away, it makes them again where you were', s6.frames > 5 && Math.abs(s6.scroll - s5.scroll) < 2 && s6.cases[0].on && Math.abs(s6.level - 64) < 0.1, { scroll: [s5.scroll, s6.scroll], level: s6.level });
+  check('if the phone takes its graphics away, it makes them again where you were', s6.frames > 5 && Math.abs(s6.scroll - s5.scroll) < 2 && s6.cases[0].on && Math.abs(s6.level - 160) < 0.2, { scroll: [s5.scroll, s6.scroll], level: s6.level });
 
   // ---- out, and in again ----
   const under2 = await page.evaluate(() => ({ shell: document.getElementById('shell').hidden, cov: document.body.classList.contains('scov') })); check('what is under it rests meanwhile', under2.shell && under2.cov, under2);
@@ -130,7 +135,7 @@ const colour = (page, x, y) => page.evaluate(([x, y]) => { const i = LFUI.exhibi
   const out = await page.evaluate(() => ({ el: !!document.querySelector('.xb'), on: LFUI.exhibits.on, w: CV.width, shell: document.getElementById('shell').hidden, cov: document.body.classList.contains('scov'), scr: LF.scr, lost: (CV.getContext('webgl2') || { isContextLost: () => true }).isContextLost(), n: document.querySelectorAll('script[src^="js/arena3d.js"]').length }));
   check('Back goes home and leaves nothing behind', !out.el && !out.on && out.w <= 1 && out.lost && !out.shell && !out.cov && out.scr === 'home', out);
   await page.evaluate(() => { LV.length = 0; LFUI.exhibits.open(); }); await ready(page); await sleep(300); const l2 = await page.evaluate(() => LV.map(p => p[1]));
-  check('opened again, the liquid is already up', l2.length > 5 && l2.every(x => Math.abs(x - 64) < 0.01), l2.slice(0, 3));
+  check('opened again, the liquid is already up', l2.length > 5 && l2.every(x => Math.abs(x - 160) < 0.01), l2.slice(0, 3));
   await page.keyboard.press('Escape'); await sleep(400); check('Escape leaves too', await page.evaluate(() => !LFUI.exhibits.on));
   check('the 3D engine was fetched once', await page.evaluate(() => document.querySelectorAll('script[src^="js/arena3d.js"]').length === 1 && document.querySelectorAll('script[src^="js/arena-models.js"]').length === 1));
   check('no errors', !errors.length, errors); await t.context.close();
@@ -148,32 +153,35 @@ for (const [width, height, inset] of [[375, 812, 50], [393, 852, 59], [402, 874,
   const q = await t.page.evaluate(() => { const R = q => document.querySelector(q).getBoundingClientRect(), i = LFUI.exhibits.info; return { head: R('.xb-top').bottom, back: R('.xb-back').top, name: R('.xb-name:nth-of-type(3)').top, foot: innerHeight - (R('.xb-gl').top + i.layout.cases[0].y + i.layout.cases[0].h), hv: i.gl.cases[2].t }; });
   check(`iPhone ${width} × ${height}: two whole cases, High Voltage's name over them, clear of the notch and the home bar`, q.back >= inset && q.name > q.head + 4 && q.name < q.head + 40 && q.foot >= 20 && q.hv === 0, q); await t.context.close();
 }
-{   // the liquid is your chapter's own colour, the one the rank flask on Home has
-  const t = await game({ width: 390, height: 763 }, { reduce: true }), hues = [];
+{   // the liquid is your clearance's own colour, the one the flask on Home has; each is open once you have it, and your next is in the middle
+  const t = await game({ width: 390, height: 763 }, { reduce: true }), hues = [], open = [];
   for (const lab of await t.page.evaluate(() => LFLabs.list().map(l => ({ n: l.n, rp: l.min + 20, liquid: l.liquid })))) {
-    await t.page.evaluate(rp => { LFProgress.pro.rp = rp; LFUI.ranktube.refresh(); LFUI.exhibits.open(); }, lab.rp); await ready(t.page); await sleep(150);
-    const at = await t.page.evaluate(() => { const r = document.querySelector('.xb-gl').getBoundingClientRect(), b = LFUI.exhibits.info.layout.tube; return { x: r.left + b.x + b.w * 0.25, y: r.top + b.y + b.h - 260, width: b.w * 0.5, height: 160 }; });
+    await t.page.evaluate(rp => { LFProgress.pro.rp = rp; LFProgress.pro.labMax = LFLabs.of(rp).n; LFUI.ranktube.refresh(); LFUI.exhibits.open(); }, lab.rp); await ready(t.page); await sleep(150);
+    const st = await t.page.evaluate(() => { const i = LFUI.exhibits.info, L = i.layout, q = [...document.querySelectorAll('.xb-clr')], n = q.findIndex(e => !e.classList.contains('open')), b = L.cases[n < 0 ? 2 : n]; return { open: q.filter(e => e.classList.contains('open')).length, head: document.querySelector('.xb-top h1').textContent, seen: b.y + b.h * 0.2 >= i.scroll && b.y + b.h <= i.scroll + L.V + 1, num: +document.querySelector('.xb-now b').textContent, level: i.level }; });
+    const want = lab.rp; open.push(st.open === Math.min(3, lab.n - 1) && st.head === `Clearance ${lab.n}` && st.seen && st.num === want && Math.abs(st.level - Math.min(want, 1200)) < 0.5 || [lab.n, st]);
+    const at = await t.page.evaluate(() => { const r = document.querySelector('.xb-gl').getBoundingClientRect(), b = LFUI.exhibits.info.layout.tube; return { x: r.left + b.x + b.w * 0.25, y: Math.max(r.top + LFUI.exhibits.info.layout.at(LFUI.exhibits.info.level) + 12, 130), width: b.w * 0.5, height: 30 }; });
     const png = (await t.page.screenshot({ clip: at })).toString('base64');
     hues.push(await t.page.evaluate(async ([png, liquid]) => {
       const im = new Image(); im.src = 'data:image/png;base64,' + png; await im.decode(); const c = document.createElement('canvas'); c.width = c.height = 1; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, 1, 1);
       const hue = ([r, g, b]) => { const a = Math.max(r, g, b), d = a - Math.min(r, g, b) || 1; return 60 * ((a === r ? (g - b) / d : a === g ? 2 + (b - r) / d : 4 + (r - g) / d) + 6) % 360; }, hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-      const seen = hue([...x.getImageData(0, 0, 1, 1).data]), flask = LFUI.ranktube.state().color, icon = hue(getComputedStyle(document.querySelector('.xb-rate path')).fill.match(/[\d.]+/g).map(Number)), off = h => Math.round(Math.abs((h - hue(hex(liquid)) + 540) % 360 - 180));
+      const seen = hue([...x.getImageData(0, 0, 1, 1).data]), flask = LFUI.ranktube.state().color, icon = hue(getComputedStyle(document.querySelector('.xb-rate svg')).getPropertyValue('--liq').match(/[\d.]+/g).map(Number)), off = h => Math.round(Math.abs((h - hue(hex(liquid)) + 540) % 360 - 180));
       return { liquid, pipette: off(seen), icon: off(icon), flask: flask ? off(hue(flask)) : null };
     }, [png, lab.liquid]));
     await t.page.evaluate(() => LFUI.exhibits.close()); await sleep(120);
   }
-  check('the liquid is the colour of your chapter, as the rank flask on Home has it, and so is the little flask by the rating', hues.length === 5 && hues.every(h => h.pipette < 14 && h.icon < 14 && h.flask === 0), hues);
-  check('no errors in any chapter', !t.errors.length, t.errors); await t.context.close();
+  check('every clearance you have is open, your next one in view, and the number is yours (past the last case it stands at its top)', open.length === 5 && open.every(o => o === true), open);
+  check('the liquid is the colour of your clearance, as the flask on Home has it, and so is the droplet by the number', hues.length === 5 && hues.every(h => h.pipette < 14 && h.icon < 14 && h.flask === 0), hues);
+  check('no errors at any clearance', !t.errors.length, t.errors); await t.context.close();
 }
 {
-  const t = await game({ width: 390, height: 763 }, { q: '?dev=1&exhibits', reduce: true }); await ready(t.page); await sleep(500); const a = await info(t.page); await sleep(800); const b = await info(t.page);
-  check('with less motion it stands still: full, the bomb in the hand', Math.abs(a.level - 64) < 1e-6 && b.cases.every(c => c.t === 0) && b.frames - a.frames < 3, { a: a.frames, b: b.frames });
+  const t = await game({ width: 390, height: 763 }, { reduce: true }); await t.page.evaluate(() => LFUI.exhibits.open()); await ready(t.page); await sleep(500); const a = await info(t.page); await sleep(800); const b = await info(t.page);
+  check('with less motion it stands still: full, the bomb in the hand', Math.abs(a.level - 160) < 1e-6 && b.cases.every(c => c.t === 0) && b.frames - a.frames < 3, { a: a.frames, b: b.frames });
   await drag(t, 150, 400, 600); const c = await info(t.page); check('and still scrolls', c.scroll < b.scroll - 100 && c.frames > b.frames, [b.scroll, c.scroll]); check('no errors with less motion', !t.errors.length, t.errors); await t.context.close();
 }
 {
   const t = await game({ width: 390, height: 763 }, { q: '?dev=0&exhibits' }); await sleep(800); check('without DEV the address does not open it', await t.page.evaluate(() => !LFUI.exhibits.on && !document.getElementById('devBtn')));
-  const here = () => t.page.waitForFunction(() => { const s = LFUI.ranktube.state(); return s.ready && s.shown && !s.gone && Math.abs(s.x) < 2; }, null, { timeout: 20000 });   // the rank flask, on Home
-  await here(); const fl = await box(t.page, '#rankTube button'); await t.page.touchscreen.tap(fl.x + fl.w / 2, fl.y + fl.h / 2); await ready(t.page); await sleep(350); check('the rank flask on Home opens it', await t.page.evaluate(() => LFUI.exhibits.on && document.getElementById('shell').hidden));
+  const here = () => t.page.waitForFunction(() => { const s = LFUI.ranktube.state(); return s.ready && s.shown && !s.gone && Math.abs(s.x) < 2; }, null, { timeout: 20000 });   // the flask, on Home
+  await here(); const fl = await box(t.page, '#rankTube button'); await t.page.touchscreen.tap(fl.x + fl.w / 2, fl.y + fl.h / 2); await ready(t.page); await sleep(350); check('the flask on Home opens it', await t.page.evaluate(() => LFUI.exhibits.on && document.getElementById('shell').hidden));
   await t.page.tap('.xb-back'); await sleep(500); await here(); check('and Back is Home again, the flask in its place', await t.page.evaluate(() => !LFUI.exhibits.on && LF.scr === 'home')); check('no errors that way either', !t.errors.length, t.errors); await t.context.close();
 }
 await browser.close();

@@ -203,6 +203,7 @@
 .px-res .note{margin:0;font:600 14px/1.35 'Drip','Knewave',Barlow,system-ui,sans-serif;color:#e6f1f5;text-shadow:0 1px 0 #0008}
 .px-res .unl{display:grid;gap:8px}
 .px-res .unl .u{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:linear-gradient(90deg,#0c0614e6,#0c0614b3);box-shadow:0 0 0 2px var(--ink),inset 0 0 0 1.5px #ffd23a66;text-align:left;font:600 14px/1.25 'Drip','Knewave',Barlow,system-ui,sans-serif;color:#ffe9cc;animation:pxUnl .4s cubic-bezier(.2,1.3,.4,1) both}
+.px-res .unl .ucs{display:flex;gap:4px}.px-res .unl .ucs .card-ic{width:32px;height:37px}
 .px-res .unl .u b{display:block;font:800 18px/1.05 var(--text);color:#fff}
 @keyframes pxUnl{from{transform:translateY(14px) scale(.96);opacity:0}}
 

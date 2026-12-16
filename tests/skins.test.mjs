@@ -86,10 +86,10 @@ try {
     p.skins = []; out.at = LFProgress.skinsAt(4).map(s => s.id).join();
     return out;
   });
-  check('at Lab 1 only the six free colours are yours', P.lab1 === '1111110000000', P.lab1);
+  check('at Clearance 1 only the six free colours are yours', P.lab1 === '1111110000000', P.lab1);
   check('a locked colour can\'t be worn; a free one can', P.lockedSet === false && P.after === 'classic' && P.freeSet === true && P.now === 'green', P);
   check('a colour can be handed out once (for cases or the shop later)', P.unlock === true && P.again === false && P.hasFrost, P);
-  check('reaching Lab 4 unlocks Gold', P.at === 'gold', P.at);
+  check('reaching Clearance 4 unlocks Gold', P.at === 'gold', P.at);
 
   // ---------- the profile: picking a colour, trying on a locked one ----------
   await page.evaluate(() => { LFProgress.setSkin('classic'); LFProgress.setLook('card', 'frozen'); LFUI.profile.open(); });   // (a blue Title Card behind the robot: no red but the robot's)
@@ -112,7 +112,7 @@ try {
   await page.click('[data-skin="gold"]'); await sleep(500);
   const tryOn = await page.evaluate(() => [LFProgress.pro.skin, document.getElementById('toast').textContent, document.querySelector('[data-skin="gold"]').classList.contains('pv'), document.querySelector('[data-skin="red"]').getAttribute('aria-checked')]);
   const goldNow = (await share([await avBox()], 'gold'))[0];
-  check('a locked colour is tried on, not saved, and says where it unlocks', tryOn[0] === 'red' && /Gold unlocks at Lab 4/.test(tryOn[1]) && tryOn[2] && tryOn[3] === 'true' && goldNow > 0.04, {tryOn, goldNow});
+  check('a locked colour is tried on, not saved, and says where it unlocks', tryOn[0] === 'red' && /Gold unlocks at Clearance 4/.test(tryOn[1]) && tryOn[2] && tryOn[3] === 'true' && goldNow > 0.04, {tryOn, goldNow});
   await shot(page, 'skins-profile-try-gold');
   await page.click('[data-skin="splat"]'); await sleep(300);
   const onPass = await page.evaluate(() => [LFProgress.pro.skin, document.getElementById('toast').textContent]);
@@ -172,7 +172,7 @@ try {
   };
   const rW = await results('classic'), rR = await results('red');
   check('results: the winner (you) in your colour on top, their Toxic below', rR.red > rW.red + 0.04 && rW.green > 0.01 && rR.green > 0.01, {white: rW, red: rR});
-  check('results: reaching Lab 2 says Toxic is yours', rR.unl.some(t => /New colour: Toxic/.test(t)), rR.unl);
+  check('results: reaching Clearance 2 says Toxic is yours', rR.unl.some(t => /New colour: Toxic/.test(t)), rR.unl);
 
   // ---------- a coloured light on it: the suit keeps its own colour (the winner's gold once turned a black suit gold, the Eureka film's green turned it green) ----------
   // (the lights as the screens have them: gold on the results, green from behind in Eureka's eruption, pink in The Punk)

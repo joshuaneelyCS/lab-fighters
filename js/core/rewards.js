@@ -4,9 +4,8 @@
 window.LFRewards = (() => {
   const CF = () => LF_CONFIG, I = LFInventory, M = LFMilestones;
   function rollCase(tier, inv, labN, seed) {   // a case's contents come from its id: the same case always holds the same thing
-    const K = CF().cases[tier], r = I.rng(seed), got = {coins: I.between(r, K.coins), cards: {}, mats: {}, bp: [], fresh: []}, n = I.between(r, K.cards);
-    got.cards = I.rollCards(n, K.kinds, inv, labN, r, K.fresh);
-    got.fresh = Object.keys(got.cards).filter(k => !inv.own[k]);   // constructs that are new to you
+    const K = CF().cases[tier], r = I.rng(seed), got = {coins: I.between(r, K.coins), cards: {}, mats: {}, bp: []}, n = I.between(r, K.cards);
+    got.cards = I.rollCards(n, K.kinds, inv, r);
     if (!I.cardCount(got)) got.coins += n * CF().cardCoins;        // every construct is at the top level: credits instead
     got.mats = I.rollElements(I.between(r, K.elements), inv, labN, r);
     if (K.bucks && r() < K.bucks.p) got.bucks = I.between(r, K.bucks.n);   // rarely, Universal Bucks
@@ -38,5 +37,5 @@ window.LFRewards = (() => {
     pro.opened = pro.opened.slice(0, 20);
     return Object.assign({case: c}, got);
   }
-  return Object.assign({}, M, {rollElements: I.rollElements, grant: I.grant, count: I.count, cardCount: I.cardCount, bpLeft: I.bpLeft, rng: I.rng, rollCase, addCase, claim, openCase});
+  return Object.assign({}, M, {rollElements: I.rollElements, grant: I.grant, count: I.count, cardCount: I.cardCount, rng: I.rng, rollCase, addCase, claim, openCase});
 })();

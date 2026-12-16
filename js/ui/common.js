@@ -25,7 +25,9 @@ window.LFUI = (() => {
   U.crBag = (cls = '') => `<span class="crbag ${cls}" aria-hidden="true"></span>`;
   U.isBag = n => n > 0 && n < ((LF_CONFIG.creditArt || {}).bag || Infinity);
   U.bucksChip = (cls = '') => `<span class="cchip bucks ${cls}" data-bucks aria-label="U-Bucks">${U.ic('bucks')}<b>${U.fmt(LFProgress.bucks())}</b></span>`;
-  U.rpChip = (cls = '') => `<span class="cchip rp ${cls}" data-rp aria-label="Rank">${U.ic('rp')}<b>${U.fmt(LFProgress.pro.rp)}</b></span>`;
+  // your lab clearance, by name, from an amount of Chemical X (yours, or an opponent's); and that amount as it is always shown: in droplets
+  U.clearance = rp => 'Clearance ' + LFLabs.of(rp).n;
+  U.drops = n => `<span class="drops">${U.ic('drop')}<b>${U.fmt(n)}</b></span>`;
   U.labVars = lab => `--lt:${lab.tint};--lg:${lab.glow}`;
   U.BUCKS = ['#ffffff', '#ece2ff', '#b99aff', '#8fe6ff'];    // the banknote's lavender and its holographic strip
   U.CREDIT = ['#ffffff', '#c8eeff', '#6cc6ff', '#b9a8ff'];   // the Cosmic Credit's sparkles: its silver, its opal's blues and violet
@@ -34,11 +36,11 @@ window.LFUI = (() => {
   U.setText = (el, txt) => { const n = el.firstChild; txt = String(txt); if (n && n.nodeType === 3 && !n.nextSibling) { if (n.data !== txt) n.data = txt; } else el.textContent = txt; };
   let held = 0, heldB = 0;               // while coins (or bucks) are flying, chips keep showing the old balance until they land
   U.hold = (n, b = 0) => { held = n; heldB = b; };
-  U.chips = () => {                     // every coin and rank chip on screen shows the current balance
-    const p = LFProgress.pro;
+  U.chips = () => {                     // every coin and bucks chip on screen shows the current balance, and every droplet is your clearance's colour
+    const p = LFProgress.pro, liq = LFLabs.of(p.rp).liquid, root = document.documentElement.style;
+    if (root.getPropertyValue('--liq') !== liq) root.setProperty('--liq', liq);
     const put = (b, v) => U.setText(b, b.dataset.short ? U.short(v, +b.dataset.short) : U.fmt(v));   // data-short: a tube with little room
     for (const b of document.querySelectorAll('[data-coin] b')) put(b, p.coins - held);
-    for (const b of document.querySelectorAll('[data-rp] b')) U.setText(b, U.fmt(p.rp));
     for (const b of document.querySelectorAll('[data-bucks] b')) put(b, p.bucks - heldB);
   };
   U.bump = el => { if (!el) return; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); };
@@ -192,7 +194,7 @@ window.LFUI = (() => {
   U.caseIn = tier => {
     const c = LF_CONFIG.cases[tier];
     return [{id: 'cards', ic: U.cdi('spear', 'own'), q: span(c.cards), name: 'Cards'}, {id: 'atoms', ic: U.H.atile('Na'), q: span(c.elements), name: 'Atoms'}, {id: 'coins', ic: U.ic('coin'), q: span(c.coins), name: 'Credits'}]
-      .concat(c.fresh ? [{id: 'fresh', ic: U.cdi('laser', 'bp'), q: pc(c.fresh), name: 'New card'}] : [], c.bucks ? [{id: 'bucks', ic: U.ic('bucks', 'bk'), q: pc(c.bucks.p), n: span(c.bucks.n), name: 'U-Bucks'}] : []);
+      .concat(c.bucks ? [{id: 'bucks', ic: U.ic('bucks', 'bk'), q: pc(c.bucks.p), n: span(c.bucks.n), name: 'U-Bucks'}] : []);
   };
   U.caseInside = tier => `<ul class="si" aria-label="Every case holds">${U.caseIn(tier).map(i => `<li data-in="${i.id}" aria-label="${i.q.replace(/<[^>]+>/g, '')}${i.n ? ' chance of ' + i.n : ''} ${i.name}"><span class="ic">${i.ic}</span><b>${i.q}</b><small>${i.n ? '+' + i.n : i.name}</small></li>`).join('')}</ul>`;
   // what you just got, all of it together: out of where you tapped, up in front of you, then off to the Laboratory (or sel).

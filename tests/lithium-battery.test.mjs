@@ -136,9 +136,9 @@ if (want(1)) {
 // ---------- 2. the save, the Lab and the shop ----------
 if (want(2)) {
   const t = await open(V6_DONE());
-  const s = await E(t.page, () => ({ bp: LF.ob.bp.battery, own: LF.ob.own.battery, Li: LF.ob.mats.Li, C: LF.ob.mats.C, v: LF.ob.v, chest: LF.CHESTS[LF.CHESTS.length - 1], ch3: LF.CHESTS[3] }));
+  const s = await E(t.page, () => ({ bp: LF.ob.bp.battery, own: LF.ob.own.battery, Li: LF.ob.mats.Li, C: LF.ob.mats.C, v: LF.ob.v, with: LFLabs.withCard('battery').cards }));
   check('past training (a save from before): the battery\'s blueprint, and once 2 Lithium + 12 Carbon to make it', s.bp === 1 && s.own === 0 && s.Li === 2 && s.C === 22, s);
-  check('the battery\'s blueprint comes in game 3\'s chest (with the laser it powers); the final chest holds Lithium for its copies', [].concat(s.ch3.bp).includes('battery') && !s.chest.bp.includes('battery') && s.chest.mats.Li === 2, { ch3: s.ch3, chest: s.chest });
+  check('the battery\'s blueprint comes with the clearance that opens the laser it powers', s.with.includes('laser'), s.with);
   await E(t.page, () => LF.prog.HOST.save());
   await t.page.reload(); await t.page.waitForFunction(() => window.LF && window.LF.G); await sleep(200);
   const s2 = await E(t.page, () => ({ bp: LF.ob.bp.battery, Li: LF.ob.mats.Li, C: LF.ob.mats.C }));
@@ -164,7 +164,7 @@ if (want(2)) {
   await t.context.close();
   const m = await open(V6_MID());
   const mid = await E(m.page, () => ({ bp: LF.ob.bp.battery, Li: LF.ob.mats.Li }));
-  check('still in training: no battery yet (it comes in the final chest)', mid.bp === 0 && mid.Li === 0, mid);
+  check('a save from two games into the old training: no battery yet (Clearance 3 opens it)', mid.bp === 0 && mid.Li === 0, mid);
   await m.context.close();
 }
 

@@ -156,7 +156,7 @@ LFUI.add('station', (() => {
     document.body.appendChild(el); const items = el.querySelector('.st-items'), play = el.querySelector('[data-play]');
     const tile = (o) => `<button type="button" role="${o.multi ? 'checkbox' : 'radio'}" class="st-it ${o.cls || ''}${o.lock ? ' lk' : ''}" data-kind="${o.kind}" data-id="${o.id}" aria-checked="${!!o.on}" aria-label="${U.esc(o.name)}${o.lock ? ', ' + U.esc(o.lock) : ''}"${o.css ? ` style="${o.css}"` : ''}><span class="st-pic">${o.pic || ''}</span><b>${U.esc(o.short || o.name)}</b>${o.lock ? `<span class="st-lk">${o.lockN ? `<em>${o.lockN}</em>` : ''}</span>` : ''}<span class="st-ok" aria-hidden="true">${IC.ok}</span></button>`;
     const FILL = {
-      colour: () => skins().map(s => { const own = LFProgress.hasSkin(s.id); return tile({kind: 'colour', id: s.id, name: s.name, on: P.skin === s.id, cls: 'c f-' + (s.finish || 'plastic') + (bluish(s.col) ? ' bl' : ''), lock: own ? '' : s.pass ? 'won on the Bad Pass' : `unlocks at Lab ${s.lab}`, lockN: own ? '' : s.pass ? U.ic('pass') : 'Lab ' + s.lab}); }),
+      colour: () => skins().map(s => { const own = LFProgress.hasSkin(s.id); return tile({kind: 'colour', id: s.id, name: s.name, on: P.skin === s.id, cls: 'c f-' + (s.finish || 'plastic') + (bluish(s.col) ? ' bl' : ''), lock: own ? '' : s.pass ? 'won on the Bad Pass' : `unlocks at Clearance ${s.lab}`, lockN: own ? '' : s.pass ? U.ic('pass') : 'Clr ' + s.lab}); }),
       dance: () => LFAvatar.CELEBRATIONS.map(c => tile({kind: 'dance', id: c.id, name: c.name, on: P.cele === c.id, cls: 'd'})),
       music: () => [tile({kind: 'music', id: '', name: 'Shuffle', on: !P.song, cls: 'm sf', pic: '<span class="st-mix"></span>' + IC.shuffle})].concat(LFProgress.songs().map(id => { const s = songOf(id); return tile({kind: 'music', id, name: s.name, short: s.short, on: P.song === id, cls: 'm', css: `--sk:${s.col}`, pic: '<i class="st-disc"></i><i class="st-slv"></i>'}); })),
       card: () => LFCards.list().map(c => tile({kind: 'card', id: c.id, name: c.name, short: c.short, on: look().card === c.id, cls: 'k', css: `--sk:${c.pal.base}`, pic: '<canvas class="st-art" aria-hidden="true"></canvas>'})),
@@ -200,7 +200,7 @@ LFUI.add('station', (() => {
       if (b && !still) { b.classList.remove('hit'); void b.offsetWidth; b.classList.add('hit'); }
       const no = msg => { H.sfx('deny'); H.buzz(20); H.toast(msg); begin('no'); return false; };
       if (kind === 'colour') {
-        const s = skinOf(id); if (!LFProgress.hasSkin(id)) return no(s.pass ? `${s.name} is on the Bad Pass` : `${s.name} unlocks at Lab ${s.lab}`);
+        const s = skinOf(id); if (!LFProgress.hasSkin(id)) return no(s.pass ? `${s.name} is on the Bad Pass` : `${s.name} unlocks at Clearance ${s.lab}`);
         if (id === P.skin && !(act && act.kind === 'spray')) { H.sfx('tick'); begin('thumb'); return true; }
         LFProgress.setSkin(id); tick(id); H.buzz(8); spray(id); return true;
       }

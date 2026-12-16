@@ -324,11 +324,11 @@ window.LFPresent = (() => {
   function versus(o) {
     const U = UI(), foe = o.foe, you = o.you, lf = loadout(foe), ly = loadout(you);
     const len = Math.max(3.2, o.length || 4.4);
-    // each player's details: their name in the game's graffiti lettering and their rating, nothing else (the opponent's
+    // each player's details: their name in the game's graffiti lettering and their lab clearance, nothing else (the opponent's
     // marked AI or LIVE); --n, the name's length, sizes the lettering to fit
     const info = (where, w, card) => `<div class="who ${where}" style="${lit(card)}">${U.picon(w.icon, 'lg px-big')}
       ${nameTag(w.name)}
-      <small class="px-rp">Rank ${U.fmt(w.rp)}${w.side === 'foe' ? ' ' + (w.ai ? '<span class="aitag" title="A computer opponent">AI</span>' : '<span class="aitag live" title="A real player, online now">LIVE</span>') : ''}</small></div>`;
+      <small class="px-rp">${U.clearance(w.rp)}${w.side === 'foe' ? ' ' + (w.ai ? '<span class="aitag" title="A computer opponent">AI</span>' : '<span class="aitag live" title="A real player, online now">LIVE</span>') : ''}</small></div>`;
     const cf = LFCards.get(lf.card), cy = LFCards.get(ly.card);
     const el = U.el(`<div class="ov in px px-vsx" id="vs" role="dialog" aria-modal="true" aria-label="${esc(foe.name)} versus you">
       <div class="px-stage">

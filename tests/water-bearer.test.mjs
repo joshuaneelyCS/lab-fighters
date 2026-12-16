@@ -434,9 +434,9 @@ if (want(7)) {
 
   t = await open(V5_MID());
   const mid = await E(t.page, () => ({ v: LF.ob.v, bp: LF.ob.bp.bear, H: LF.ob.mats.H, O: LF.ob.mats.O }));
-  check('a v5 save partway through training: no gift, blueprint still in the last chest', mid.v === 9 && !mid.bp && mid.H === 10 && mid.O === 4, mid);
-  const ch = await E(t.page, () => { const c = LF.CHESTS[LF.CHESTS.length - 1]; return { bp: c.bp, H: c.mats.H, O: c.mats.O }; });
-  check('the last training chest holds the Water Bearer\'s blueprint', ch.bp.includes('bear') && ch.bp.includes('ball'), ch);
+  check('a v5 save partway through the old training: no gift, no blueprint yet', mid.v === 9 && !mid.bp && mid.H === 10 && mid.O === 4, mid);
+  const ch = await E(t.page, () => { LFProgress.dev.setLab(4); return { n: LFLabs.withCard('bear').n, bp: LF.ob.bp.bear, H: LF.ob.mats.H, O: LF.ob.mats.O }; });
+  check('Clearance 4 opens the Water Bearer', ch.n === 4 && ch.bp === 1, ch);
   await t.context.close();
 }
 

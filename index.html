@@ -492,7 +492,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 .hb .hbar.go{--p:1;flex:none;min-width:1.7em;padding:0 3px}   /* green: it can be upgraded now */
 .hb.bp{max-width:94%;padding-inline:7px;letter-spacing:.02em;font-size:max(10px,calc(var(--cw) * .102));background:#0e5a96d9;box-shadow:inset 0 0 0 1px #9fe6ff66,0 3px 10px #0005}
 .hb.bp.ready{box-shadow:inset 0 0 0 1.5px #9ff0ff,0 0 14px #56e4f6aa;animation:ready 1.6s ease-in-out infinite}
-.hb.lk{max-width:80%;background:#0b1218d1;color:#c9d6de}
+.hb.lk{max-width:none;background:#0b1218d1;color:#c9d6de}.hb.lk b{font-size:.8em;white-space:nowrap}
 @keyframes ready{50%{filter:brightness(1.3)}}
 .hcell.guide{animation:guide 1.4s ease-in-out infinite}
 @keyframes guide{50%{filter:drop-shadow(0 0 4px #ff8a45) drop-shadow(0 0 14px #f2640fcc)}}
@@ -635,6 +635,8 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 .dp-ats i{display:inline-flex;align-items:center;gap:3px;font-style:normal}
 .dp-ats .atile{width:24px}
 .dp-ats b{font:800 15px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;color:#d5c4ff}
+.dp-why.dp-clr{width:100%;text-align:center}
+.dp-clr span{display:inline-flex;align-items:center;gap:4px;margin-left:10px;font-size:18px;color:#fff;vertical-align:-3px}.dp-clr svg{width:17px;height:21px}
 .dp-st{container-type:size}
 @media (max-height:620px){   /* a short screen: a smaller construct, card and gaps, so the pager keeps its room */
   #dp{--hero:clamp(52px,11vh,72px)}
@@ -734,9 +736,9 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 @keyframes btShake{0%,100%{transform:none}25%{transform:translate(-6px,4px)}50%{transform:translate(5px,-4px)}75%{transform:translate(-3px,2px)}}
 @media (prefers-reduced-motion:reduce){.bt-logo.go,.bt-logo.go #btChem,.bt-logo.go::before{animation:none}}
 </style>
-<link rel="stylesheet" href="css/progression.css?v=11">
+<link rel="stylesheet" href="css/progression.css?v=12">
 <link rel="stylesheet" href="css/steel.css?v=1">
-<link rel="stylesheet" href="css/shop.css?v=3">
+<link rel="stylesheet" href="css/shop.css?v=4">
 <link rel="stylesheet" href="css/level.css?v=4">
 <link rel="stylesheet" href="css/playtest.css?v=2">
 <link rel="stylesheet" href="css/social.css?v=3">
@@ -747,15 +749,15 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/launch.css?v=7">
 <link rel="stylesheet" href="css/station.css?v=5">
 <link rel="stylesheet" href="css/pass.css?v=2">
-<link rel="stylesheet" href="css/badpass.css?v=4">
-<link rel="stylesheet" href="css/exhibits.css?v=1">
+<link rel="stylesheet" href="css/badpass.css?v=5">
+<link rel="stylesheet" href="css/exhibits.css?v=2">
 <link rel="stylesheet" href="css/assistant.css?v=1">
 <link rel="stylesheet" href="css/plate.css?v=3">
 <link rel="stylesheet" href="css/ranktube.css?v=1">
 <link rel="stylesheet" href="css/gift.css?v=2">
 <link rel="stylesheet" href="css/daily.css?v=1">
 <link rel="stylesheet" href="css/type.css?v=3">
-<link rel="stylesheet" href="css/present.css?v=7">
+<link rel="stylesheet" href="css/present.css?v=8">
 <link rel="stylesheet" href="css/cine.css?v=4">
 </head>
 <body>
@@ -1006,6 +1008,7 @@ window.LOAD = (() => {
     <linearGradient id="gd-blue" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8cc8ff"/><stop offset="1" stop-color="#2468e8"/></linearGradient>
     <linearGradient id="gd-teal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9af3ff"/><stop offset="1" stop-color="#18a3cf"/></linearGradient>
   </defs>
+  <symbol id="i-drop" viewBox="3 0.500 18 23"><path d="M12 2.200C12 2.200 4.600 10.400 4.600 15a7.400 7.200 0 0 0 14.800 0C19.400 10.400 12 2.200 12 2.200z" fill="var(--liq,#b02bff)" stroke="#04141b" stroke-width="2" stroke-linejoin="round"/><path d="M9.500 13l5 5.200M14.500 13l-5 5.200" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M8 11.500c.6-1.500 1.500-2.900 2.500-4.300" stroke="#fff" stroke-opacity=".75" stroke-width="1.400" stroke-linecap="round" fill="none"/></symbol>
   <symbol id="i-chemx" viewBox="3.400 1 17.200 22"><path d="M9 2.500h6v4.800a7.600 7.600 0 1 1-6 0z" fill="#e9f7ff" stroke="#04141b" stroke-width="2" stroke-linejoin="round"/><path d="M6.100 12.700c2-.900 3.900.900 5.900.200s3.900-1.100 5.900-.200a6.100 6.100 0 1 1-11.800 0z" fill="var(--liq,#b02bff)"/><path d="M9.700 12.600l4.600 4.800M14.300 12.600l-4.600 4.800" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M8 2.500h8" stroke="#04141b" stroke-width="2.600" stroke-linecap="round"/></symbol>
   <symbol id="i-pass" viewBox="0 0 34 24"><defs><linearGradient id="gPass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff2a8"/><stop offset=".45" stop-color="#ffc81f"/><stop offset="1" stop-color="#c97a06"/></linearGradient></defs><path d="M7 2h20l5 5v10l-5 5H7l-5-5V7z" fill="url(#gPass)" stroke="#04141b" stroke-width="2" stroke-linejoin="round"/><path d="M8.5 5h17L29 8.5v7L25.5 19h-17L5 15.5v-7z" fill="none" stroke="#7a4300" stroke-width="1.2" opacity=".7"/><path d="M11 15.8 10 8.8l3.7 2.8L17 7.2l3.3 4.4L24 8.8l-1 7z" fill="#2a1436"/><path d="M5.5 8.6 8.6 5.5h4.2L6 12.4z" fill="#ff1f8f"/></symbol>
   <symbol id="i-trophy" viewBox="0 0 24 24"><g stroke="#4a2800" stroke-width="1.1" stroke-linejoin="round"><path d="M6 5H3.2v1.9c0 2.6 1.9 4.6 4.4 4.8M18 5h2.8v1.9c0 2.6-1.9 4.6-4.4 4.8" fill="none" stroke="#4a2800" stroke-width="3.2" stroke-linecap="round"/><path d="M6 5H3.2v1.9c0 2.6 1.9 4.6 4.4 4.8M18 5h2.8v1.9c0 2.6-1.9 4.6-4.4 4.8" fill="none" stroke="#f6bd2c" stroke-width="1.4" stroke-linecap="round"/><path d="M10.4 13.4h3.2l.6 3.8H9.8z" fill="url(#gd-goldd)"/><path d="M7.4 17.1h9.2a1.2 1.2 0 0 1 1.2 1.2v2.9H6.2v-2.9a1.2 1.2 0 0 1 1.2-1.2z" fill="url(#gd-goldd)"/><path d="M5.4 2.6h13.2v4.2c0 4.1-2.8 7.3-6.6 7.3S5.4 10.9 5.4 6.8z" fill="url(#gd-gold)"/></g><path d="M12 4.6l1 2 2.2.3-1.6 1.5.4 2.2-2-1.05-2 1.05.4-2.2-1.6-1.5 2.2-.3z" fill="#fff7d6" stroke="#c98a0e" stroke-width=".5" stroke-linejoin="round"/><path d="M7.5 4.2v2.4c0 1.9.7 3.4 1.8 4.4" fill="none" stroke="#fffbe6" stroke-width="1.2" stroke-linecap="round" opacity=".85"/><path d="M8.2 18.6h7.6" stroke="#ffe08a" stroke-width=".9" stroke-linecap="round"/></symbol>
@@ -1527,59 +1530,58 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=19"></script>
+<script src="js/config.js?v=20"></script>
 <script src="js/spray.js?v=3"></script>
-<script src="js/core/labs.js?v=1"></script>
+<script src="js/core/labs.js?v=2"></script>
 <script src="js/core/level.js?v=3"></script>
-<script src="js/core/rating.js?v=2"></script>
+<script src="js/core/rating.js?v=3"></script>
 <script src="js/core/cosmetics.js?v=5"></script>
 <script src="js/core/pass.js?v=2"></script>
 <script src="js/core/daily.js?v=1"></script>
 <script src="js/core/save.js?v=11"></script>
-<script src="js/core/inventory.js?v=2"></script>
-<script src="js/core/milestones.js?v=3"></script>
-<script src="js/core/rewards.js?v=2"></script>
-<script src="js/core/deals.js?v=1"></script>
-<script src="js/core/botskill.js?v=2"></script>
-<script src="js/core/matchmaking.js?v=4"></script>
+<script src="js/core/inventory.js?v=3"></script>
+<script src="js/core/milestones.js?v=4"></script>
+<script src="js/core/rewards.js?v=3"></script>
+<script src="js/core/deals.js?v=2"></script>
+<script src="js/core/botskill.js?v=3"></script>
+<script src="js/core/matchmaking.js?v=5"></script>
 <script src="js/core/store.js?v=1"></script>
 <script src="js/net/online.js?v=4"></script>
 <script src="js/core/friends.js?v=2"></script>
 <script src="js/plays.js?v=4"></script>
-<script src="js/core/ranked.js?v=6"></script>
-<script src="js/progress.js?v=12"></script>
+<script src="js/core/ranked.js?v=7"></script>
+<script src="js/progress.js?v=13"></script>
 <script src="js/anim.js?v=2"></script>
 <script src="js/dances.js?v=3"></script>
 <script src="js/moves.js?v=3"></script>
 <script src="js/bot-skin.js?v=1"></script>
 <script src="js/avatar.js?v=12"></script>
 <script src="js/present-cards.js?v=4"></script>
-<script src="js/present.js?v=9"></script>
+<script src="js/present.js?v=10"></script>
 <script src="js/cine.js?v=5"></script>
 <script src="js/cine-wins.js?v=2"></script>
-<script src="js/ui/common.js?v=6"></script>
+<script src="js/ui/common.js?v=7"></script>
 <script src="js/ui/level.js?v=2"></script>
-<script src="js/ui/rank.js?v=4"></script>
-<script src="js/ui/hub.js?v=17"></script>
+<script src="js/ui/hub.js?v=18"></script>
 <script src="js/ui/assistant.js?v=6"></script>
 <script src="js/ui/plate-light.js?v=1"></script>
-<script src="js/ui/plate.js?v=5"></script>
-<script src="js/ui/badpass.js?v=4"></script>
+<script src="js/ui/plate.js?v=6"></script>
+<script src="js/ui/badpass.js?v=5"></script>
 <script src="js/ui/pass.js?v=12"></script>
-<script src="js/ui/ranktube.js?v=6"></script>
-<script src="js/ui/exhibits.js?v=2"></script>
+<script src="js/ui/ranktube.js?v=7"></script>
+<script src="js/ui/exhibits.js?v=3"></script>
 <script src="js/ui/gift.js?v=4"></script>
 <script src="js/ui/tube.js?v=3"></script>
 <script src="js/ui/launch.js?v=5"></script>
 <script src="js/ui/match.js?v=10"></script>
-<script src="js/ui/results.js?v=11"></script>
-<script src="js/ui/road.js?v=4"></script>
+<script src="js/ui/results.js?v=12"></script>
+<script src="js/ui/road.js?v=5"></script>
 <script src="js/ui/daily.js?v=3"></script>
-<script src="js/ui/shop.js?v=2"></script>
+<script src="js/ui/shop.js?v=3"></script>
 <script src="js/ui/sandbox.js?v=4"></script>
-<script src="js/ui/social.js?v=2"></script>
-<script src="js/ui/profile.js?v=7"></script>
-<script src="js/ui/dev.js?v=9"></script>
+<script src="js/ui/social.js?v=3"></script>
+<script src="js/ui/profile.js?v=8"></script>
+<script src="js/ui/dev.js?v=10"></script>
 <script src="js/music.js?v=1" async onload="window.dispatchEvent(new Event('lf-music'))"></script>
 <script src="js/camera.js?v=1"></script>
 <script src="js/arena-kit.js?v=8"></script>
@@ -1588,7 +1590,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/ui/customize.js?v=5"></script>
 <script src="js/ui/station-rig.js?v=2"></script>
 <script src="js/ui/station-gl.js?v=3"></script>
-<script src="js/ui/station.js?v=9"></script>
+<script src="js/ui/station.js?v=10"></script>
 <script src="js/club.js?v=3"></script>
 <script src="js/ui/chamber.js?v=2"></script>
 <script src="js/ui/playtest.js?v=2"></script>
@@ -1686,11 +1688,14 @@ const upNeed = lv => UPGRADE[lv - 1] || 10 * (lv - 2);   // ...and from level lv
 const MATS = {Na: 'Sodium', Cl: 'Chlorine', Si: 'Silicon', O: 'Oxygen', H: 'Hydrogen', F: 'Fluorine', C: 'Carbon', Ag: 'Silver', Li: 'Lithium'};
 const CHESTS = [null,             // one for each training game: elements, coins to upgrade with, and a blueprint for the next card
   {mats: {Na: 2, Cl: 2, Si: 2, O: 4, H: 1, F: 1}, bp: 'crawler', coins: 100},   // game 1: two star and two wall copies, and the coins for both upgrades (50 each); just enough to create the Acid Crawler
-  {mats: {Na: 4, Cl: 4, Si: 4, O: 8, H: 10, F: 2, C: 5}, bp: 'hand', coins: 100},   // game 2: the Rubber Hand (5 C + 8 H), and two crawler copies for its first upgrade
-  {mats: {Na: 4, Cl: 4, Si: 4, O: 10, H: 8, F: 2, C: 12, Ag: 1, Li: 1}, bp: ['laser', 'mirror', 'battery'], coins: 100},   // game 3: the Lithium Battery (1 Li + 6 C) that powers the Laser Cannon (1 C + 2 O), the Mirror (1 Ag), and a hand copy (5 C + 8 H)
-  {mats: {Na: 6, Cl: 6, Si: 6, O: 12, H: 10, F: 4, C: 6, Ag: 3}, bp: null, coins: 200},   // game 4: copies of everything, to upgrade before the final test
-  {mats: {Na: 6, Cl: 6, Si: 6, O: 13, H: 22, F: 4, C: 22, Ag: 4, Li: 2}, bp: ['ball', 'bear']}];   // game 5, the final test: plenty to level up with (battery copies too: 2 of 1 Li + 6 C), and two bonus cards (4 C + 6 H, 2 H + 1 O)
-const AFTER = [null, 'upgrade', 'make', 'makeL', 'match5', 'done'];   // where the guide goes once each chest is open
+  {mats: {Na: 6, Cl: 6, Si: 6, O: 12, H: 4, F: 4}, bp: null, coins: 200}];      // game 2, the last: copies of all three to level up with. Every other card comes with its lab clearance (LF_CONFIG.labs)
+const LAST = CHESTS.length - 1;                          // training's last game, and its chest
+// Until 2026-12-16 training was five games long and gave out every card: what its later chests held, for a save from then (loadOb). What it gave stays yours.
+const WAS = [null, {bp: 'crawler'}, {bp: 'hand'},
+  {mats: {Na: 4, Cl: 4, Si: 4, O: 10, H: 8, F: 2, C: 12, Ag: 1, Li: 1}, bp: ['laser', 'mirror', 'battery'], coins: 100},
+  {mats: {Na: 6, Cl: 6, Si: 6, O: 12, H: 10, F: 4, C: 6, Ag: 3}, bp: null, coins: 200},
+  {mats: {Na: 6, Cl: 6, Si: 6, O: 13, H: 22, F: 4, C: 22, Ag: 4, Li: 2}, bp: ['ball', 'bear']}], WASLAST = WAS.length - 1;
+const AFTER = [null, 'upgrade', 'done'];                 // where the guide goes once each chest is open
 const EL = {                                             // how each construct looks
   spear: {main: '#4f7db3', dark: '#2a4d78', rgb: '79,125,179', name: 'Salt Ninja Star'},   // the 'spear' card: a spinning ninja star of salt crystal
   wall: {main: '#a8844f', dark: '#6b5332', rgb: '168,132,79', name: 'Silica Wall'},
@@ -1729,15 +1734,17 @@ let H = 640, S = 1, dpr = 1, floor = null, G = null, manual = false, botOn = tru
 let SB = null;                                          // the Sandbox's settings ({bot, cd, sk}: sandbox()) while its board is kept, in it or away on another tab; null once another battle takes the arena
 let rec = {w: 0, l: 0}, muted = false, myName = '';
 // your profile: where you are in the first run, the chest, materials (a card's copies are its atoms), levels and cards (saved in localStorage)
-const ob0 = () => ({v: 9, step: 'spear', got: false, won: 0, opened: 0, chest: 0, mats: {Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0, Li: 0}, lvl: {spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1}, own: {spear: 1, wall: 1, crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0, battery: 0}, bp: {crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0, battery: 0}, cards: Object.fromEntries(CRAFT.map(k => [k, 0])), old: false, cp: 0});   // cards: your spare cards of each construct, toward its next level (from cases and deals; still v 9, so an older app can read the save); cp: the training chests whose coins are paid
+const ob0 = () => ({v: 9, step: 'spear', got: false, won: 0, opened: 0, chest: 0, mats: {Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0, Li: 0}, lvl: {spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1}, own: {spear: 1, wall: 1, crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0, battery: 0}, bp: {crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0, battery: 0}, cards: Object.fromEntries(CRAFT.map(k => [k, 0])), old: false, cp: 0, clr: 1, les: {}});   // cards: your spare cards of each construct, toward its next level (from cases and deals; still v 9, so an older app can read the save); cp: the training chests whose coins are paid; clr: saved since clearances open the cards; les: the later cards' lessons you've finished
 let ob = ob0(), scr = 'arena';
 const T = {mode: null, step: null, clock: 0, hint: null, hintT: 0, after: null, lane: null, botNext: 0, fire: 0, slow: 1, idle: 0, quiet: 0, hold: 0, endAct: null, thrown: false, replay: false};
-const STEPS = ['spear', 'curve', 'wall', 'match', 'chest', 'upgrade', 'create', 'crawl', 'match2', 'make', 'hand', 'match3', 'makeL', 'laser', 'match4', 'match5', 'done'];
-const PART = {spear: 0, curve: 0, wall: 0, match: 0, upgrade: 1, create: 1, crawl: 1, match2: 1, make: 2, hand: 2, match3: 2, makeL: 3, laser: 3, match4: 3, match5: 4, done: 5};   // how many chests are open by that step
+const STEPS = ['spear', 'curve', 'wall', 'match', 'chest', 'upgrade', 'create', 'crawl', 'match2', 'done'];
+const PART = {spear: 0, curve: 0, wall: 0, match: 0, upgrade: 1, create: 1, crawl: 1, match2: 1, done: LAST};   // how many chests are open by that step
 // each new card in turn: [the step that sends you to the Lab to create it, the cards it makes, their lesson, that lesson's training match]
-const MAKES = [['create', ['crawler'], 'crawl', 'match2'], ['make', ['hand'], 'hand', 'match3'], ['makeL', ['battery', 'laser', 'mirror'], 'laser', 'match4']];
+const MAKES = [['create', ['crawler'], 'crawl', 'match2']];
 const MAKE = Object.fromEntries(MAKES.map(m => [m[0], m]));
-const LESSON_N = {crawler: 2, hand: 3, laser: 4, mirror: 4, battery: 4};   // the training game that teaches each new card
+const LESSON_N = {crawler: 2};                           // the training game that teaches each new card
+// the cards that come with later clearances and have a lesson of their own: played from the Lab once its cards are made (lesson), then a practice match
+const LESSONS = {hand: ['hand'], laser: ['battery', 'laser', 'mirror']};
 const cnt = v => Math.max(0, Math.min(9999, Math.floor(+v || 0)));
 function loadOb(o) {             // only known steps and sane counts, so a damaged save can't hand out extra materials
   const n = ob0();
@@ -1757,28 +1764,38 @@ function loadOb(o) {             // only known steps and sane counts, so a damag
     n.won = o.got ? 1 : 0; n.opened = o.got && !o.chest ? 1 : 0;
     if (n.opened) { n.mats.H += 1; n.mats.F += 1; }
   } else {
-    n.won = clamp(cnt(o.won), 0, o.v === 3 ? 3 : CHESTS.length - 1); n.opened = clamp(cnt(o.opened), 0, n.won);
+    n.won = clamp(cnt(o.won), 0, o.v === 3 ? 3 : WASLAST); n.opened = clamp(cnt(o.opened), 0, n.won);
     for (const k of ['crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery']) n.own[k] = o.own && o.own[k] ? 1 : 0;
-    if (o.v === 3 && n.opened >= 3) { n.won = n.opened = CHESTS.length - 1; n.step = 'done'; for (const k of ['ball', 'laser', 'mirror']) n.own[k] = 1; }   // finished the old three-lesson training, when these were starter cards: still finished, still yours
+    if (o.v === 3 && n.opened >= 3) { n.won = n.opened = WASLAST; n.step = 'done'; for (const k of ['ball', 'laser', 'mirror']) n.own[k] = 1; }   // finished the old three-lesson training, when these were starter cards: still finished, still yours
     if (o.v === 4) {             // v34's training had a Rubber Ball game before the laser's. The chests match up to the hand's; the laser is game 4 now, then the final test
       const op = n.opened; ball = op >= 3;
-      if (op >= 5) { n.won = n.opened = CHESTS.length - 1; n.step = 'done'; }
-      else if (op === 4) { n.opened = 3; n.won = n.won >= 5 ? 4 : 3; if (n.step === 'match5') n.step = 'match4'; }
+      if (op >= 5) { n.won = n.opened = WASLAST; n.step = 'done'; }
+      else if (op === 4) { n.opened = 3; n.won = n.won >= 5 ? 4 : 3; }
       else if (op === 3) { n.opened = 2; n.won = 3; }   // its ball chest is open: the laser's chest comes next
       else n.won = Math.min(n.won, 3);
     }
   }
-  if (o.v < 6 && n.opened >= CHESTS.length - 1) { n.mats.H += 2; n.mats.O += 1; }   // the final chest now also holds the Water Bearer's atoms: a save that opened it before gets them, once
-  if (o.v < 7 && n.opened >= CHESTS.length - 1) { n.mats.Li += 2; n.mats.C += 12; }
-  if (o.v < 9 && n.opened >= 3 && n.opened < CHESTS.length - 1) { n.mats.Li += 1; n.mats.C += 6; }   // game 3's chest now holds the battery that powers the laser: a save that opened it before gets its atoms, once (its blueprint comes below)   // ...and the Lithium Battery's (its blueprint comes with the chest, below)
-  for (const k in n.bp) n.bp[k] = CHESTS.some((c, i) => c && i <= n.opened && [].concat(c.bp || []).includes(k)) ? 1 : 0;   // a blueprint comes with its chest, and a card needs its blueprint
-  if (ball) n.bp.ball = 1;   // a ball made in v34's training stays yours
+  if (o.v < 6 && n.opened >= WASLAST) { n.mats.H += 2; n.mats.O += 1; }   // the final chest now also holds the Water Bearer's atoms: a save that opened it before gets them, once
+  if (o.v < 7 && n.opened >= WASLAST) { n.mats.Li += 2; n.mats.C += 12; }
+  if (o.v < 9 && n.opened >= 3 && n.opened < WASLAST) { n.mats.Li += 1; n.mats.C += 6; }   // game 3's chest now holds the battery that powers the laser: a save that opened it before gets its atoms, once (its blueprint comes below)   // ...and the Lithium Battery's (its blueprint comes with the chest, below)
+  if (o.clr) {                   // blueprints come with the first chest and then with your clearances (LFProgress.openCards), and a card needs its blueprint
+    for (const k in n.bp) n.bp[k] = o.bp && o.bp[k] ? 1 : 0;
+    n.bp.crawler = n.opened ? 1 : 0;
+    if (n.opened >= LAST) n.won = n.opened;
+    for (const k in LESSONS) if (o.les && o.les[k]) n.les[k] = 1;
+  } else {                       // from the five-game training: each chest it had opened gave its blueprints, and past the second, training is done now (one still waiting there is opened here)
+    if (n.opened >= 3) n.les.hand = 1; if (n.opened >= 4) n.les.laser = 1;
+    while (n.opened >= LAST && n.opened < n.won) { const c = WAS[++n.opened]; for (const m in c.mats) n.mats[m] += c.mats[m]; }
+    for (const k in n.bp) n.bp[k] = WAS.some((c, i) => c && i <= n.opened && [].concat(c.bp || []).includes(k)) ? 1 : 0;
+    if (ball) n.bp.ball = 1;   // a ball made in v34's training stays yours
+  }
   if (o.cards && typeof o.cards === 'object') for (const k in n.cards) { n.cards[k] = cnt(o.cards[k]); }
   for (const k in n.bp) if (!n.bp[k]) { n.own[k] = 0; copies[k] = 0; n.lvl[k] = 1; n.cards[k] = 0; }
   if (o.v < 8) for (const k in copies) for (const m in CARDS[k].need) n.mats[m] = cnt(n.mats[m] + copies[k] * CARDS[k].need[m]);   // a card's copies are its atoms now: each crafted copy turns back into its recipe
   n.got = n.won > 0; n.chest = n.won - n.opened;
   n.cp = o.cp != null ? clamp(cnt(o.cp), 0, n.opened) : n.step === 'done' ? n.opened : 0;   // before chests held coins: the ones already opened pay out now, unless training is over
   if (n.chest) n.step = 'chest';  // an earned chest is never lost...
+  else if (n.opened >= LAST) n.step = 'done';
   else if (PART[n.step] !== n.opened) n.step = AFTER[n.opened] || 'match';   // ...or handed out twice
   if (o.v === 2 && n.opened && !n.chest) n.step = 'create';
   if (n.step === 'upgrade' && !['spear', 'wall'].some(k => n.lvl[k] < MAXLV && Object.keys(CARDS[k].need).every(m => n.mats[m] >= CARDS[k].need[m] * upNeed(n.lvl[k]))))
@@ -3928,9 +3945,9 @@ document.addEventListener('touchmove', e => { if (!canScroll(e.target)) e.preven
 document.addEventListener('gesturestart', e => e.preventDefault());
 
 const tMatch = () => /^match/.test(T.step || '');   // a training match, not a lesson
-const LEARNT = {crawler: 'crawl', hand: 'hand', laser: 'laser', mirror: 'laser', battery: 'laser'};   // the training game that brings each card in (the Bouncy Bomb comes after training)
+const LEARNT = {crawler: 'crawl', hand: 'hand', laser: 'laser', mirror: 'laser', battery: 'laser'};   // the lesson that teaches each card (the Bouncy Bomb and the Water Bearer have none)
 const friendly = () => !!net.role && (net.mode === 'link' || net.mode === 'friend');   // a duel with a friend (an invite link, or the Social tab): every card for both, whatever each has built (the owner, 2026-12-14: a friend opening the link on the website had only stars and walls)
-const canUse = k => SB || friendly() ? !!CARDS[k] : k === 'spear' || k === 'wall' || (T.mode ? !T.replay && !!LEARNT[k] && TUT.indexOf(T.step) >= TUT.indexOf(LEARNT[k]) : !!ob.own[k]);
+const canUse = k => SB || friendly() ? !!CARDS[k] : k === 'spear' || k === 'wall' || (T.mode ? (!T.replay || !!T.lesson) && !!LEARNT[k] && TUT.indexOf(T.step) >= TUT.indexOf(LEARNT[k]) : !!ob.own[k]);
 function release(pts) {          // the stroke is gone the moment the finger lifts: it becomes one construct, half of an X, or nothing
   if (G.phase !== 'play') return;
   const xp = G.xp.p;
@@ -4848,7 +4865,7 @@ const mapY = (y, Hs, Hr) => Hr / 2 - (y - Hs / 2) * (Hr / 2 - C.base) / (Hs / 2 
 const lfOf = p => { const o = p && p.presence && p.presence.lf; return o && typeof o === 'object' && o.v === 1 ? o : null; };
 function pres(patch) { try { if (net.room) net.room.presence(patch).catch(() => {}); } catch (err) {} }
 function lobbyPres() { pres({lf: {v: 1, st: net.role ? 'duel' : 'bot', ask: net.role ? net.vs : net.asked, n: net.askN, vs: net.vs, again: net.again, no: net.no, name: net.mode === 'link' ? myName : null, ar: net.arIn, rk: LFSave.pro ? LFProgress.pro.rp : 0, lv: myLevel()}}); }
-// Home and away: a battle against someone else is fought in the arena of whoever has the higher Rank, and the other one is on Aux
+// Home and away: a battle against someone else is fought in the arena of whoever has the most Chemical X (pro.rp), and the other one is on Aux
 // (their song plays: auxNew). Rank level, the higher level; that level too, the host. Both phones work it out from the two ranks
 // in their presence (lf.rk, lf.lv), so they agree whichever of them hosts; with an older phone that says no rank it's the host's,
 // as that phone has it. Whoever is at home puts their arena in their presence ('ar': {k, c}, LFArenaKit.wire: a few hundred characters)
@@ -5322,7 +5339,7 @@ const banner0 = $('banner').innerHTML;
 function duelBanner(on) {
   const b = $('banner');
   if (!on) { b.innerHTML = banner0; return; }
-  b.querySelector('small').textContent = net.mode === 'online' ? 'Ranked · online' : 'Live duel'; b.querySelector('strong').textContent = 'You vs ' + net.foe; b.querySelector('em').textContent = net.role ? (net.home ? 'Your arena' : net.foe + '’s arena') : 'Get ready…';
+  b.querySelector('small').textContent = net.mode === 'online' ? 'Online match' : 'Live duel'; b.querySelector('strong').textContent = 'You vs ' + net.foe; b.querySelector('em').textContent = net.role ? (net.home ? 'Your arena' : net.foe + '’s arena') : 'Get ready…';
 }
 function duelBtn() {
   const b = $('duel'), sure = net.role && performance.now() - net.sure < 3000;
@@ -9415,7 +9432,7 @@ function frame(now) {
 
 // ---------- first run: two lessons, a beginner match, the first chest, crafting and a first upgrade ----------
 // Progress is saved as it goes (ob in localStorage), so a restart resumes the flow and never hands out the chest twice.
-const TUT = ['spear', 'curve', 'wall', 'match', 'crawl', 'match2', 'hand', 'match3', 'laser', 'match4', 'match5'], TUT1 = ['spear', 'curve', 'wall', 'match'];   // all the lessons; the first three start by themselves
+const TUT = ['spear', 'curve', 'wall', 'match', 'crawl', 'match2', 'hand', 'match3', 'laser', 'match4'], TUT1 = ['spear', 'curve', 'wall', 'match'];   // all the lessons in the order they come, the hand's and the laser's after training (LESSONS); the first three start by themselves
 // The main menu: the Sandbox, Lab, Battle, Shop and Social pages side by side under one bottom bar that never moves. Battles hide all of it.
 const NAVS = ['sandbox', 'build', 'home', 'shop', 'social'], PAGES = NAVS.concat('duel', 'rewards', 'pass');   // left to right, as on the bar (Duel opens from Social, Rewards from tapping your robot on Battle, the Bad Pass from its gold pass there)
 const PG = {sandbox: $('pgSb'), build: $('pgLab'), home: $('pgHome'), shop: $('pgShop'), social: $('pgSoc'), duel: $('pgDuel'), rewards: $('pgRw'), pass: $('pgPass')};
@@ -9595,7 +9612,7 @@ function startRanked(opp) {         // the versus screen is done: into the arena
   G.b.max = G.b.hp = foeHp();   // its level's health
   auxNew();                        // (and who's on Aux, now that it's known who this is)
   G.bot.next = Math.max(G.bot.next, 1.2 + opp.skill.gap0 * 0.4);
-  foeName(opp.name); $('foeTag').hidden = false; $('foeRp').hidden = false; $('foeRp').textContent = 'Rank ' + opp.rp;
+  foeName(opp.name); $('foeTag').hidden = false; $('foeRp').hidden = false; $('foeRp').textContent = LFUI.clearance(opp.rp);
   hud(); slotUI(true);
 }
 // A ranked match against a real player (js/net/online.js found one searching): a live duel in the server's room, the
@@ -9609,7 +9626,7 @@ function startOnline(opp) {
   room.onConnection(c => { if (net.room === room) net.up = c; });
   room.onPeers(onRoom);
   room.onGone(why => { if (net.room === room) onlineGone(why); });
-  setFoe(opp.name); $('foeTag').hidden = false; $('foeRp').hidden = false; $('foeRp').textContent = 'Rank ' + opp.rp;
+  setFoe(opp.name); $('foeTag').hidden = false; $('foeRp').hidden = false; $('foeRp').textContent = LFUI.clearance(opp.rp);
   G.phase = 'wait'; duelBanner(true);   // the board waits for the other phone (no bot meanwhile)
   lobbyPres();
   setTimeout(() => { if (net.room === room && !net.role) onlineGone('lost'); }, 15000);   // they never turned up
@@ -9663,7 +9680,7 @@ function friendEnd(msg) {           // a friendly duel is over: out of its room 
 }
 const socBusy = () => !LFProgress.tutorialDone() || T.mode === 'tut' || !!RK || !!net.role || net.mode === 'online' || net.mode === 'friend' || !!(LFUI.match && LFUI.match.busy) || KIT.on || !!document.querySelector('.ov');   // can't take a challenge now (.ov: a search, a versus screen, results)
 function practice() {               // a friendly battle: no rank, no coins
-  const sk = LFProgress.tutorialDone() ? LFBotSkill.forPlayer(LFProgress.pro.rp, 'balanced', 99) : LFBotSkill.training(Math.min(5, ob.opened + 1));
+  const sk = LFProgress.tutorialDone() ? LFBotSkill.forPlayer(LFProgress.pro.rp, 'balanced', 99) : LFBotSkill.training(Math.min(LAST, ob.opened + 1));
   arenaMode(null);
   PR = sk; G.bot.sk = sk; G.bot.next = Math.max(G.bot.next, 1.2 + sk.gap0 * 0.4);
   foeName('Practice Bot');
@@ -9729,7 +9746,7 @@ function arenaMode(mode, sb = null, go = {}) {   // into the arena: null for a n
   sbMenu(false);
   RK = null; PR = null; SB = sb; $('foeTag').hidden = true; $('foeRp').hidden = true;
   $('app').classList.toggle('sb', !!sb);
-  Object.assign(T, {mode, step: null, clock: 0, hint: null, hintT: 0, after: null, lane: null, idle: 0, quiet: 0, hold: 0, endAct: null, slow: 1, fire: 0, botNext: 0, thrown: false, replay: false, gap: null, sent: false, handUp: null, flung: 0, mine: false, part: null, foeC: null, used: {}, nudge: 0, clr: 0, toldLock: false, freeze: false, tried: false});
+  Object.assign(T, {mode, step: null, clock: 0, hint: null, hintT: 0, after: null, lane: null, idle: 0, quiet: 0, hold: 0, endAct: null, slow: 1, fire: 0, botNext: 0, thrown: false, replay: false, gap: null, sent: false, handUp: null, flung: 0, mine: false, part: null, foeC: null, used: {}, nudge: 0, clr: 0, toldLock: false, freeze: false, tried: false, lesson: null});
   showScr('arena', go);
   reset(); coach(null);
   $('app').classList.toggle('tut', !!mode);
@@ -9738,9 +9755,13 @@ function arenaMode(mode, sb = null, go = {}) {   // into the arena: null for a n
 }
 
 // the lessons: throw a spear, block one with a wall, then win a short beginner match
-const TRAIN_N = {match: 1, match2: 2, match3: 3, match4: 4, match5: 5};   // the training game each match step is
+const TRAIN_N = {match: 1, match2: 2, match3: 3, match4: 4};   // how good the bot is in each (js/config.js: difficulty.training): training's two games, then the matches after the hand's and the laser's lessons
 function tutStart(replay) { arenaMode('tut'); T.replay = !!replay; tutGo(!replay && TUT.includes(ob.step) ? ob.step : 'spear'); }
+const lessonOf = k => { const st = LEARNT[k]; return LESSONS[st] && LFProgress.tutorialDone() && LESSONS[st].every(q => ob.own[q]) ? st : null; };   // the lesson a card of yours can have now (the laser's takes all three of its cards)
+const toLearn = k => { const st = lessonOf(k); return st && !ob.les[st] ? st : null; };   // ...and you haven't finished
+function lesson(st) { arenaMode('tut'); T.replay = true; T.lesson = st; tutGo(st); }       // a later card's lesson, then its practice match: no chest, nothing lost
 function tutGo(step, fresh) {      // fresh: a retried match starts over at full health. Otherwise health carries on: training never refills it
+  if (T.lesson && step.startsWith('match') && !ob.les[T.lesson]) { ob.les[T.lesson] = 1; save(); }   // its lesson is done (the match after it is practice)
   T.step = step; T.lane = null; T.fire = 0; T.after = null; T.thrown = false;
   if (!T.replay && TUT.includes(ob.step) && ob.step !== step) { ob.step = step; save(); }
   Object.assign(T, {gap: null, sent: false, handUp: null, flung: 0, mine: false, part: null, foeC: null, foeM: null, back: null, used: {}, nudge: 9, clr: 0, freeze: false, tried: false});
@@ -9749,7 +9770,7 @@ function tutGo(step, fresh) {      // fresh: a retried match starts over at full
     reset(); hint(null); coach(null);
     if (hp) { G.p.hp = hp[0]; G.b.hp = hp[1]; hud(); }
     G.bot.sk = LFBotSkill.training(TRAIN_N[step] || 1); G.bot.next = G.bot.sk.firstMove;   // game 1 is very easy; each one a little more capable (js/config.js: difficulty.training)
-    const msg = {match: 'Game 1: win with stars and walls', match2: 'Game 2: crawlers eat their walls', match3: 'Game 3: catch their stars with your hand', match4: 'Game 4: lasers burn through walls', match5: 'Final test: use everything you\'ve learned!'}[step];
+    const msg = {match: 'Game 1: win with stars and walls', match2: 'Game 2: crawlers eat their walls', match3: 'Now a match: catch their stars', match4: 'Now a match: burn through their walls'}[step];
     later(1.9, () => { coach(msg); later(3.2, () => coach(null)); });
     return;
   }
@@ -9843,7 +9864,7 @@ function tutTick(dt) {
   if (G.phase === 'play' && !tMatch()) G.b.slots = slots0();   // the training bot never waits on a slot
   if (G.phase === 'play' && tMatch()) trainNudge();
 }
-function trainNudge() {             // training games: a warning when their laser charges, and in the final test a nudge toward any card not tried yet
+function trainNudge() {             // training games: a warning when their laser charges
   if (T.clr && T.clock >= T.clr) { T.clr = 0; coach(null); hint(null); }
   const foe = G.lasers.find(c => c.own === 'b' && c.st === 'charge' && !c.warned);
   if (foe) {
@@ -9851,13 +9872,6 @@ function trainNudge() {             // training games: a warning when their lase
     coach('Their laser! Draw an M across its line', 'warn'); hint('m', clamp(x, 0.2 * C.W, 0.8 * C.W), 0.68, 0.18 * C.W);
     T.clr = T.clock + 4.5; T.nudge = Math.max(T.nudge, T.clock + 7); return;
   }
-  if (T.step !== 'match5' || T.clr || T.clock < T.nudge) return;
-  T.nudge = T.clock + 11;
-  const k = ['crawler', 'hand', 'laser'].find(q => !T.used[q]);   // the mirror gets its turn when their laser comes
-  if (!k) return;
-  if (k === 'laser' && !G.cells.some(c => c.own === 'p')) { coach('Try a Z, then an L inside its ring: a Laser\u2019s beam burns through walls'); hint('z', C.W / 2, 0.8, 0.14 * C.W); T.clr = T.clock + 4; return; }
-  coach({crawler: 'Try an X: an Acid Crawler eats their walls', hand: 'Try a U: a Rubber Hand catches their stars', laser: 'Try an L by your battery: a Laser burns through walls'}[k]);
-  if (k === 'laser') tutLHint(); else hint({crawler: 'x', hand: 'u'}[k], C.W / 2, 0.76, 0.15 * C.W); T.clr = T.clock + 4;
 }
 function tutAllow() {               // a lesson: the one move it is teaching right now (null in a training match: anything learnt so far)
   const s = T.step;
@@ -10006,11 +10020,11 @@ function tutOver() {
   const n = +T.step.slice(5) || 1, again = T.step;
   if (G.winner === 'p') {
     if (!T.replay) awardChest(n);
-    overCard('You win!', T.replay ? 'Lessons replayed.' : n === 1 ? 'Your first chest is waiting, with your next card inside.' : n === CHESTS.length - 1 ? 'Training complete! Your last training chest is waiting.' : n === CHESTS.length - 2 ? 'A chest is waiting. Next: the final test.' : `Game ${n} won. A chest is waiting, with your next card inside.`, T.replay ? 'Home' : 'Open your chest', goHome, 'win');
+    overCard('You win!', T.lesson ? 'Lesson complete.' : T.replay ? 'Lessons replayed.' : n === LAST ? 'Training complete! Your last training chest is waiting.' : 'Your first chest is waiting, with your next card inside.', T.replay ? 'Home' : 'Open your chest', goHome, 'win');
   } else overCard('So close', 'The training bot took this one. Have another go.', 'Retry match', () => { $('over').hidden = true; tutGo(again, true); }, 'lose');
 }
 function awardChest(n = 1) {        // saved the moment you win, before anything else can happen
-  if (ob.won >= n || n > CHESTS.length - 1) return false;
+  if (ob.won >= n || n > LAST) return false;
   ob.won = n; ob.got = true; ob.chest = ob.won - ob.opened; ob.step = 'chest'; ob.old = false; save();
   log('chest', {n});
   return true;
@@ -10073,16 +10087,9 @@ const HOME = {
   chest: ['Chest earned!', 'Tap the chest to open it.', ''],
   upgrade: ['Atoms ready', 'Your atoms are your cards\' copies: spend them, and your chest\'s credits, in the Lab to upgrade a card.', 'Upgrade cards'],
   create: ['A blueprint!', 'Your chest held the Acid Crawler blueprint. Create the card in the Lab from 1 Hydrogen and 1 Fluorine.', 'Create the card'],
-  crawl: ['Game 2 of 5: the Acid Crawler', 'Walls in your way? Draw an X for an Acid Crawler, then flick it at one to eat it.', 'Start game 2'],
-  match2: ['Game 2 of 5: the Acid Crawler', 'Win the match to earn your next chest.', 'Continue game 2'],
-  make: ['Rubber Hand blueprint', 'Create the Rubber Hand in the Lab: 5 Carbon and 8 Hydrogen.', 'Create the card'],
-  hand: ['Game 3 of 5: the Rubber Hand', 'Draw a U: it catches stars and throws them back, faster.', 'Start game 3'],
-  match3: ['Game 3 of 5: the Rubber Hand', 'Win the match to earn your next chest.', 'Continue game 3'],
-  makeL: ['Battery, Laser and Mirror blueprints', 'Create the Lithium Battery (1 Lithium + 6 Carbon), the Laser Cannon (1 Carbon + 2 Oxygen) and the Mirror (1 Silver) in the Lab.', 'Create the cards'],
-  laser: ['Game 4 of 5: Battery, Laser and Mirror', 'Draw a Z for a Lithium Battery. Draw an L inside its ring for a Laser Cannon: its beam burns through what\u2019s in its way. Draw an M for a Mirror: it bounces their laser back.', 'Start game 4'],
-  match4: ['Game 4 of 5: Battery, Laser and Mirror', 'Win the match to earn your next chest.', 'Continue game 4'],
-  match5: ['Game 5 of 5: the final test', 'Use everything you\'ve learned: stars, walls, crawlers, hands, batteries, lasers and mirrors. Win to finish training.', 'Start the final test'],
-  done: ['Ready to fight?', 'Throw salt stars, bank bouncy bombs, send crawlers at their walls, catch shots with a rubber hand, and fire lasers from your batteries (watch for mirrors).', 'Fight']
+  crawl: ['Game 2 of 2: the Acid Crawler', 'Walls in your way? Draw an X for an Acid Crawler, then flick it at one to eat it.', 'Start game 2'],
+  match2: ['Game 2 of 2: the Acid Crawler', 'Win the match to finish training.', 'Continue game 2'],
+  done: ['Ready to fight?', 'Throw salt stars, raise walls and send crawlers.', 'Fight']
 };
 const cardIcon = (card, cls = '') => `<span class="card-ic ${card} ${cls}">${hexFace(card)}</span>`;   // a tiny copy of the card's hexagon face
 function goHome() {
@@ -10099,13 +10106,13 @@ function goHome() {
 }
 function chestHome(n) {            // the waiting chest: which match won it
   if (n <= 1) return ['Match won!', 'You earned your first chest. Tap it to open it.', ''];
-  if (n >= CHESTS.length - 1) return ['Training complete!', 'Your last training chest. Tap it to open it.', ''];
+  if (n >= LAST) return ['Training complete!', 'Your last training chest. Tap it to open it.', ''];
   return [`Game ${n} won!`, 'You earned a chest. Tap it to open it.', ''];
 }
 const DECKMANY = CRAFT.length > 5;   // two to a row once they no longer fit one to a row
 function deckHTML() {               // your cards, each with its level, its stat and how to make it (on Home during training)
   const how = {spear: 'draw ^, flick', wall: 'swipe', crawler: 'draw an X', hand: 'draw a U', ball: 'draw an O, flick', laser: 'draw an L, aim', mirror: 'draw an M', bear: 'draw a W, aim', battery: 'draw a Z'}, many = DECKMANY;
-  return CRAFT.map(k => `<div class="dcard${ob.own[k] ? '' : ' off'}">${cardIcon(k)}<div><b>${many ? CARDS[k].name.replace('Salt Ninja Star', 'Ninja Star') : CARDS[k].name}</b><small>${ob.own[k] ? `Lv ${ob.lvl[k]} · ${CARDS[k].stat} ${stat(k, ob.lvl[k])}${many ? '<br>' : ' · '}${how[k]}` : ob.bp[k] ? 'Blueprint found · create it in the Lab' : 'Its blueprint is in a chest'}</small></div></div>`).join('');
+  return CRAFT.map(k => `<div class="dcard${ob.own[k] ? '' : ' off'}">${cardIcon(k)}<div><b>${many ? CARDS[k].name.replace('Salt Ninja Star', 'Ninja Star') : CARDS[k].name}</b><small>${ob.own[k] ? `Lv ${ob.lvl[k]} · ${CARDS[k].stat} ${stat(k, ob.lvl[k])}${many ? '<br>' : ' · '}${how[k]}` : ob.bp[k] ? 'Blueprint found · create it in the Lab' : 'Locked'}</small></div></div>`).join('');
 }
 function renderHome() {
   const done = LFProgress.tutorialDone();
@@ -10134,7 +10141,7 @@ function openChest() {              // saved before any animation plays; the che
 }
 function payChests() {             // each opened training chest's coins, paid once: when it opens (or, for a save from before chests held coins, when it loads)
   let c = 0;
-  while (ob.cp < ob.opened) c += (CHESTS[++ob.cp] || {}).coins || 0;
+  while (ob.cp < ob.opened) { const n = ++ob.cp; c += (CHESTS[n] || WAS[n] || {}).coins || 0; }
   if (c && LFSave.pro) LFSave.pro.coins += c;
   return c;
 }
@@ -11080,7 +11087,7 @@ $('homeB').addEventListener('click', async () => {
   if (RK && (G.phase === 'ko' || G.phase === 'time')) return;   // the knockout (or time) is in: its results are a moment away
   if (RK && G.phase === 'play') {   // leaving a ranked match is a defeat: ask first (the game waits)
     holdSim = !RK.opp.live;         // (a live match can't wait: the other player is still playing)
-    const yes = await LFUI.confirm({title: 'Leave this ranked match?', text: 'Leaving counts as a defeat.', yes: 'Leave match', no: 'Keep playing', tone: 'orange'});
+    const yes = await LFUI.confirm({title: 'Leave this match?', text: 'Leaving counts as a defeat.', yes: 'Leave match', no: 'Keep playing', tone: 'orange'});
     holdSim = false;
     if (!yes || !RK || G.phase !== 'play') return;
     if (RK.opp.live) return onlineSettle('loss');
@@ -11238,7 +11245,7 @@ const ART = {spear: STARPIC, wall: WALLPIC, crawler: CRAWLPIC, hand: HANDPIC, ba
 const hexFace = k => ART[k] ? `<img class="hx-pic" src="${ART[k]}" alt="">` : `${hexSVG(k)}<span class="hx-art">${CARDS[k] ? cardArt(k) : ''}</span>`;   // art only: no names on the cards
 // The Lab: every construct in one honeycomb, locked, blueprint or built. Tapping one opens its panel: everything to discover,
 // manufacture, inspect, copy and upgrade it is there, so there is no separate crafting list.
-const ORDER = ['spear', 'wall', 'crawler', 'hand', 'laser', 'mirror', 'ball', 'bear', 'battery'];   // the order you come by them
+const ORDER = LF_CONFIG.labs.flatMap(l => l.cards);       // the order you come by them: clearance by clearance (three, two, three, one: a row each)
 const ANUM = {H: 1, Li: 3, C: 6, O: 8, F: 9, Na: 11, Si: 14, Cl: 17, Ag: 47};          // atomic numbers, for the square atom tiles
 const BLURB = {                                          // one line each, for the panel (INFO has the long versions)
   spear: 'A spinning star of salt crystal. Draw it, then flick it any way you like; it hurts walls and crawlers, and flies on through one it breaks.',
@@ -11311,12 +11318,14 @@ function guide() {                  // during the first run: the construct the g
   const nx = nextMove(); if (!nx) return null;
   return nx[0] === 'up' ? {k: nx[1], act: 'up', note: `Your atoms make enough ${CARDS[nx[1]].name} copies to upgrade it. Tap it.`} : {k: nx[1], act: 'make', note: `Tap the ${CARDS[nx[1]].name} to manufacture it from its blueprint.`};
 }
+const clrOf = k => { const L = LFLabs.withCard(k); return L && L.n > 1 ? L.n : 0; };   // the clearance that opens a card (0: training does)
+const lockOf = k => clrOf(k) ? `Clearance ${clrOf(k)}` : 'Locked';
 function cellHTML(k) {              // one hexagon: the art, its state, and a badge along the bottom: its level (a green arrow once
   const st = stOf(k), cd = CARDS[k], lv = ob.lvl[k], max = lv >= MAXLV, up = canUp(k), mk = st === 'bp' && canCraft(k);   // it can be upgraded), or Blueprint
   const tag = max ? '<i class="hbar max"><em>Max</em></i>' : up ? '<i class="hbar ok go"><svg aria-hidden="true"><use href="#i-up"/></svg></i>' : '';
   const badge = st === 'own' ? `<span class="hb own${up ? ' ready' : ''}${max ? ' max' : ''}"><span class="hr"><b>Lv ${lv}</b>${tag}</span></span>`
-    : st === 'bp' ? `<span class="hb bp${mk ? ' ready' : ''}"><b><svg><use href="#i-bp"/></svg>Blueprint</b></span>` : '<span class="hb lk"><b>Locked</b></span>';
-  const say = st === 'own' ? `level ${lv}${max ? ', max level' : ''}${up ? ', upgrade available' : ''}` : st === 'bp' ? `blueprint${mk ? ', ready to manufacture' : ''}` : 'locked';
+    : st === 'bp' ? `<span class="hb bp${mk ? ' ready' : ''}"><b><svg><use href="#i-bp"/></svg>Blueprint</b></span>` : `<span class="hb lk"><b>${lockOf(k)}</b></span>`;
+  const say = st === 'own' ? `level ${lv}${max ? ', max level' : ''}${up ? ', upgrade available' : ''}` : st === 'bp' ? `blueprint${mk ? ', ready to manufacture' : ''}` : clrOf(k) ? `opens at Clearance ${clrOf(k)}` : 'locked';
   return `<div class="hcell s-${st}" data-k="${k}"><button class="hex" type="button" data-k="${k}" aria-label="${cd.name}: ${say}">${hexCard(k, st)}</button>${badge}</div>`;
 }
 function cardsUI() {
@@ -11476,12 +11485,13 @@ function pagesHTML(k) {             // the pager's two pages (what a card takes 
 }
 function footHTML(k) {              // the bottom of the panel: what you can do with it now
   const st = stOf(k), lv = ob.lvl[k];
-  if (st === 'lock') { const n = CHESTS.findIndex(c => c && [].concat(c.bp || []).includes(k)); return `<p class="dp-why">${n > 0 ? `Win training game ${n} for its blueprint.` : 'Its blueprint isn’t out yet.'}</p>`; }
+  if (st === 'lock') { const n = CHESTS.findIndex(c => c && [].concat(c.bp || []).includes(k)); return `<p class="dp-why dp-clr">${n > 0 ? `Win training game ${n} for its blueprint.` : clrOf(k) ? `Opens at Clearance ${clrOf(k)}<span><svg aria-hidden="true"><use href="#i-drop"/></svg>${LFUI.fmt(LFLabs.byN(clrOf(k)).min)}</span>` : 'Its blueprint isn’t out yet.'}</p>`; }
   if (st === 'bp') return `${needHTML(k)}<button id="dpMake" class="dp-go make" type="button">Craft Construct</button>`;
-  if (lv >= MAXLV) return '<p class="dp-max">Card is at Max Level</p>';
+  const learn = toLearn(k) ? '<button id="dpLearn" class="dp-go make pulse" type="button">Learn</button>' : '';   // its lesson, until you've finished it
+  if (lv >= MAXLV) return learn || '<p class="dp-max">Card is at Max Level</p>';
   const uc = upCoins(k), ok = canUp(k), short = upShort(k), miss = upCost(k) - upHave(k), fill = ok ? upFromAtoms(k) : 0, ats = (a, cls) => `<span class="dp-ats ${cls}">${a.map(([m, n]) => `<i>${atile(m)}<b>${n}</b></i>`).join('')}</span>`;   // the atoms that stand in for cards: what an upgrade would use, or what is still missing
   const why = ok ? `Level ${lv + 1} is ready!${fill ? ats(Object.entries(CARDS[k].need).map(([m, q]) => [m, q * fill]), 'use') : ''}` : short.length ? `${miss} more card${miss > 1 ? 's' : ''} or${ats(short, 'lack')}` : upWhy(k);
-  return `<p class="dp-why${ok ? ' go' : ''}">${why} <span class="dp-xp">+${LFProgress.upgradeXp(lv + 1)} RP</span></p><button id="dpUp" class="dp-go up${ok ? ' ready' : ' off'}" type="button" aria-disabled="${!ok}">Upgrade<small>${uc ? `<svg aria-hidden="true"><use href="#i-coin"/></svg>${uc}` : 'Free'}</small></button>`;
+  return `${learn || `<p class="dp-why${ok ? ' go' : ''}">${why} <span class="dp-xp">+${LFProgress.upgradeXp(lv + 1)} RP</span></p>`}<button id="dpUp" class="dp-go up${ok ? ' ready' : ' off'}" type="button" aria-disabled="${!ok}">Upgrade<small>${uc ? `<svg aria-hidden="true"><use href="#i-coin"/></svg>${uc}` : 'Free'}</small></button>`;
 }
 function barHTML(k) {               // under the card: progress to the next level, its own cards and then (in violet) what your atoms stand in for; green with an arrow once it is enough
   const have = upHave(k), cost = upCost(k), ok = have >= cost, own = Math.min(1, ob.cards[k] / cost);
@@ -11630,7 +11640,7 @@ function doMake() {                 // the first one: atoms in, the blueprint di
     if (P.k !== k) return;
     if (!art.querySelector('.hx.st-own')) renderPanel();
     fxArt('made', '');
-    const mk = MAKE[st0], nb = mk && mk[1].find(q => !ob.own[q]);
+    const mk = MAKE[st0], nb = (mk ? mk[1] : LESSONS[LEARNT[k]] || []).find(q => !ob.own[q] && ob.bp[q]);   // the next of this step's cards, or of those that come with it
     toast(nb ? `Now manufacture the ${CARDS[nb].name}.` : ob.step === 'upgrade' ? 'Next: upgrade a card.' : TUT.includes(ob.step) && LESSON_N[k] ? `Training game ${LESSON_N[k]} teaches the ${CARDS[k].name}. Head Home to play it.` : `The ${CARDS[k].name} is ready for battle.`, 3200);
   });
 }
@@ -11645,7 +11655,7 @@ $('dp').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.disabled || !P.k || b.id === 'dpX') return;
   unlockAudio();
   if (b.dataset.pg) { sfx('tick'); buzz(5); return dpPage(+b.dataset.pg); }
-  if (b.id === 'dpUp') doUpgrade(); else if (b.id === 'dpMake') doMake();
+  if (b.id === 'dpUp') doUpgrade(); else if (b.id === 'dpMake') doMake(); else if (b.id === 'dpLearn' && toLearn(P.k)) lesson(toLearn(P.k));
 });
 $('dpX').addEventListener('click', () => panelClose());
 $('dpDim').addEventListener('click', () => panelClose());
@@ -11725,7 +11735,7 @@ window.LF = {
   arenaSet: cfg => { MOD.want = true; return (window.LFArenaAssets ? Promise.resolve() : loadJs('js/arena-assets.js?v=1')).then(() => modSet(cfg, 'home')).then(() => LF.arenaKit()); }, arenaOff: () => modOff(),
   pixels(x, y, w, h) { render(); const k = document.createElement('canvas'); k.width = w; k.height = h; const g = k.getContext('2d');   // what's on screen there (device pixels): the floor, the 3D scene over it, the 2D canvas over that
     if (ar3() && A3.fl) g.drawImage(A3.fl, -x, -y); if (ar3() && A3.cv) g.drawImage(A3.cv, -x, -y); g.drawImage(cv, -x, -y); return Array.from(g.getImageData(0, 0, w, h).data); },
-  craft, upgrade, maxCopies, upHave, goHome, openBuild, showScr, openSheet: openPanel, closeSheet: panelClose, openChest, awardChest, tutGo, tutStart, CHESTS, hintPaths, guide,
+  craft, upgrade, maxCopies, upHave, goHome, openBuild, showScr, openSheet: openPanel, closeSheet: panelClose, openChest, awardChest, tutGo, tutStart, lesson, lessonOf, toLearn, LESSONS, CHESTS, hintPaths, guide,
   get panel() { return {k: P.k, busy: P.busy}; }, get page() { return pgNow; },
   get drawing() { return drawing; }, get net() { return net; }, get ob() { return ob; }, get T() { return T; }, get scr() { return scr; }, get link() { return LK; }, onRoom: () => onRoom(), endDuel: m => endDuel(m),
   music: MUSIC, get ac() { return AC; },
@@ -11793,10 +11803,9 @@ const HOST = {
   },
   wipe() { LFSave.wipe(); location.reload(); },
   dev: {
-    skipTutorial() {               // as if every training game were won and every card made
-      for (let i = ob.opened + 1; i < CHESTS.length; i++) { const ch = CHESTS[i]; for (const k in ch.mats) ob.mats[k] += ch.mats[k]; for (const k of [].concat(ch.bp || [])) ob.bp[k] = 1; }
-      for (const k of CRAFT) { ob.bp[k] = 1; ob.own[k] = 1; }
-      Object.assign(ob, {won: CHESTS.length - 1, opened: CHESTS.length - 1, cp: CHESTS.length - 1, chest: 0, got: true, step: 'done', old: false});   // (no chest coins: only training's own reward)
+    skipTutorial() {               // as if both training games were won and their card made
+      for (let i = ob.opened + 1; i < CHESTS.length; i++) { const ch = CHESTS[i]; for (const k in ch.mats) ob.mats[k] += ch.mats[k]; for (const k of [].concat(ch.bp || [])) ob.bp[k] = ob.own[k] = 1; }
+      Object.assign(ob, {won: LAST, opened: LAST, cp: LAST, chest: 0, got: true, step: 'done', old: false});   // (no chest coins: only training's own reward)
       LFProgress.finishTutorial(); save(); goHome();
     },
     replayTutorial() { ob = ob0(); LFProgress.dev.resetTutorialFlag(); save(); tutStart(); },   // from the very start (its coins aren't paid twice)

@@ -96,5 +96,8 @@
 
 /* the Shop's loops run only while it's on screen */
 .pg-shop:not(.on):not(.peek) *,.pg-shop:not(.on):not(.peek) *::before,.pg-shop:not(.on):not(.peek) *::after{animation:none!important}
+/* atoms for constructs no clearance of yours has opened yet */
+:where(.stl,.shsh,.stx) .kt.shut .nw{filter:grayscale(.8) brightness(.62)}
+:where(.stl,.shsh,.stx) .kt.shut .key svg{width:15px;height:17px;margin-right:3px}
 @media (max-height:620px){:where(.stl,.shsh,.stx) .sa{aspect-ratio:330/140}:where(.stl,.shsh,.stx) .sa .st>.cs{height:150px}.shsh .card{gap:9px}}
 @media (prefers-reduced-motion:reduce){:where(.stl,.shsh,.stx) .ho-l,:where(.stl,.shsh,.stx) .ho .mo{animation:none}:where(.stl,.shsh,.stx) .ho .mo{opacity:.6}}

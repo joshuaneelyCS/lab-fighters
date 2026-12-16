@@ -14,7 +14,8 @@ window.LFInventory = (() => {
   const labCards = labN => new Set(CF().labs.filter(l => l.n <= labN).flatMap(l => l.cards));
   const labElements = labN => [...new Set(CF().labs.filter(l => l.n <= labN).flatMap(l => l.elements))];
   function rollElements(n, inv, labN, r) {   // n elements, weighted toward the recipes of cards you have (or have blueprints for)
-    const els = labElements(labN).filter(m => m in inv.mats), w = {}, out = {};
+    const mine = inv.craft.filter(k => inv.own[k] || inv.bp[k]).flatMap(k => Object.keys(inv.cards[k].need));   // (a card from before clearances opened them still gets its atoms)
+    const els = [...new Set(labElements(labN).concat(mine))].filter(m => m in inv.mats), w = {}, out = {};
     if (!els.length) return out;
     for (const m of els) w[m] = 0.6;
     for (const k of inv.craft) if (inv.own[k] || inv.bp[k]) for (const m in inv.cards[k].need) if (m in w) w[m] += inv.cards[k].need[m];
@@ -26,11 +27,10 @@ window.LFInventory = (() => {
     }
     return out;
   }
-  // n cards of up to `kinds` different constructs: yours that still go up (the ones nearest the top a little less often), and, if
-  // fresh comes up, one you don't have yet. Every kind gets at least one. {} when there is nothing left to give cards for
-  function rollCards(n, kinds, inv, labN, r, fresh = 0) {
+  // n cards of up to `kinds` different constructs: yours that still go up (the ones nearest the top a little less often). Never one you
+  // don't have: clearances open those. Every kind gets at least one. {} when there is nothing left to give cards for
+  function rollCards(n, kinds, inv, r) {
     const out = {}, lv = k => (inv.lvl && inv.lvl[k]) || 1, pool = inv.craft.filter(k => inv.own[k] && lv(k) < (inv.max || 4)), pick = [];
-    if (fresh > 0 && r() < fresh) { const left = inv.craft.filter(k => !inv.own[k] && labCards(labN).has(k)); if (left.length) pick.push(left[Math.floor(r() * left.length)]); }
     while (pool.length && pick.length < Math.min(kinds, n)) {
       const w = pool.map(k => 1 / lv(k)), tot = w.reduce((a, b) => a + b, 0); let x = r() * tot, i = 0;
       while (i < pool.length - 1 && x >= w[i]) x -= w[i++];
@@ -38,11 +38,14 @@ window.LFInventory = (() => {
     }
     if (!pick.length) return out;
     for (const k of pick) out[k] = 1;
-    const more = pick.filter(k => inv.own[k]);             // the rest go to constructs you have: a new one comes as one card
-    for (let i = pick.length; i < n; i++) { const k = (more.length ? more : pick)[Math.floor(r() * (more.length || pick.length))]; out[k]++; }
+    for (let i = pick.length; i < n; i++) out[pick[Math.floor(r() * pick.length)]]++;
     return out;
   }
-  const bpLeft = (inv, labN) => inv.craft.filter(k => !inv.bp[k] && !inv.own[k] && labCards(labN).has(k));   // blueprints still to find
+  function open(inv, labN) {           // the cards your clearances open: each one's blueprint, once, and the atoms to make the first of it. Returns the new ones
+    const open = labCards(labN), out = inv.craft.filter(k => open.has(k) && !inv.own[k] && !inv.bp[k]);
+    for (const k of out) { inv.bp[k] = 1; for (const m in inv.cards[k].need) inv.mats[m] = (inv.mats[m] || 0) + inv.cards[k].need[m]; }
+    return out;
+  }
   function grant(pro, inv, got) {      // coins, Universal Bucks, construct cards, atoms and blueprints into what you own
     pro.coins += got.coins || 0;
     if (got.bucks > 0) pro.bucks = Math.min(9999999, (pro.bucks || 0) + got.bucks);
@@ -56,5 +59,5 @@ window.LFInventory = (() => {
   }
   const sum = o => Object.values(o || {}).reduce((a, b) => a + b, 0);
   const count = got => sum(got && got.mats), cardCount = got => sum(got && got.cards);
-  return {rng, between, labCards, labElements, rollElements, rollCards, bpLeft, grant, count, cardCount};
+  return {rng, between, labCards, labElements, rollElements, rollCards, open, grant, count, cardCount};
 })();
