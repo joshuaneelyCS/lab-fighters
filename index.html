@@ -730,6 +730,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/station.css?v=3">
 <link rel="stylesheet" href="css/pass.css?v=2">
 <link rel="stylesheet" href="css/badpass.css?v=2">
+<link rel="stylesheet" href="css/exhibits.css?v=1">
 <link rel="stylesheet" href="css/assistant.css?v=1">
 <link rel="stylesheet" href="css/plate.css?v=1">
 <link rel="stylesheet" href="css/type.css?v=3">
@@ -1504,7 +1505,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=9"></script>
+<script src="js/config.js?v=10"></script>
 <script src="js/spray.js?v=3"></script>
 <script src="js/core/labs.js?v=1"></script>
 <script src="js/core/level.js?v=1"></script>
@@ -1539,6 +1540,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/ui/plate.js?v=1"></script>
 <script src="js/ui/badpass.js?v=2"></script>
 <script src="js/ui/pass.js?v=6"></script>
+<script src="js/ui/exhibits.js?v=1"></script>
 <script src="js/ui/tube.js?v=3"></script>
 <script src="js/ui/launch.js?v=4"></script>
 <script src="js/ui/match.js?v=7"></script>
@@ -1548,7 +1550,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/ui/sandbox.js?v=4"></script>
 <script src="js/ui/social.js?v=1"></script>
 <script src="js/ui/profile.js?v=6"></script>
-<script src="js/ui/dev.js?v=4"></script>
+<script src="js/ui/dev.js?v=5"></script>
 <script src="js/music.js?v=1" async onload="window.dispatchEvent(new Event('lf-music'))"></script>
 <script src="js/camera.js?v=1"></script>
 <script src="js/arena-kit.js?v=6"></script>
@@ -8102,10 +8104,13 @@ function modFloor() {              // the playfield's floor as the modular arena
   return MOD.floor;
 }
 const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'climb', 'feed', 'chew', 'gnaw', 'held', 'fly']);   // the crawler states it is seen in (a model in each)
+let engine = null;
+function engine3d() {              // the 3D engine and its models (window.LFArena3D, LFArenaModels): fetched once, for whoever asks first (the arena, the progression cases); asked again if it couldn't be
+  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=34'), loadJs('js/arena-models.js?v=8')]).catch(e => { engine = null; throw e; }));
+}
 function arena3d() {              // fetch the 3D arena, once: the engine, then the models; it takes over as soon as they're ready
   if (A3.want) return; A3.want = true;
-  const load = src => new Promise((ok, no) => { const s = document.createElement('script'); s.src = src; s.async = true; s.onload = ok; s.onerror = () => no(new Error('could not load ' + src)); document.head.appendChild(s); });
-  Promise.all([load('js/arena3d.js?v=33'), load('js/arena-models.js?v=8')].concat(MOD.want ? [load('js/arena-assets.js?v=1')] : []))
+  Promise.all([engine3d()].concat(MOD.want ? [loadJs('js/arena-assets.js?v=1')] : []))
     .then(() => {
       A3.fl = document.createElement('canvas'); A3.fl.id = 'cv0'; A3.fl.g = A3.fl.getContext('2d'); arena.insertBefore(A3.fl, cv);   // under the models: the chamber and the floor, drawn in 2D
       A3.cv = document.createElement('canvas'); A3.cv.id = 'cv3'; arena.insertBefore(A3.cv, cv); return LFArena3D.start(A3.cv, window.LFArenaModels);
@@ -11578,6 +11583,7 @@ const HOST = {
   openCard(k) { showScr('build'); setTimeout(() => { if (scr === 'build') openPanel(k); }, reduce ? 0 : 320); },
   get scr() { return scr; }, get name() { return myName; }, setName(n) { myName = String(n || '').slice(0, 16); save(); }, get muted() { return muted; }, setMuted,
   devPick: () => LFUI.dev ? LFUI.dev.pick() : {},
+  load: src => loadJs(src), engine3d,          // the 3D engine and its models, fetched once (js/ui/exhibits.js: the progression cases)
   perf: {get on() { return PERF.on; }, set: perfSet, sum: perfSum},   // frame times (js/ui/dev.js)
   lab: {                           // the Customize Lab screen (js/ui/customize.js): the 3D arena it borrows, this phone's board and battle camera
     enter() { sbMenu(false); scr = 'lab'; drawing = null; musicSync(); },   // out of the Sandbox: its board waits, just as when you're on another tab

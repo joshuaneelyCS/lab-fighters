@@ -33,7 +33,7 @@ LFUI.add('dev', (() => {
     const s = U.sheet(`<h2>Developer tools</h2>
       <div class="st" id="devSt"></div>
       <h3>Playtests</h3>
-      <div class="r"><button class="pbtn cyan" data-a="camtest">Camera: overhead vs 15° tilt</button><button class="pbtn glass" data-a="perf">Frame times: ${H.perf.on ? 'on' : 'off'}</button></div>
+      <div class="r"><button class="pbtn orange" data-a="exhibits">Progression cases</button><button class="pbtn cyan" data-a="camtest">Camera: overhead vs 15° tilt</button><button class="pbtn glass" data-a="perf">Frame times: ${H.perf.on ? 'on' : 'off'}</button></div>
       <h3>Arena</h3>
       <div class="r"><button class="pbtn glass" data-a="arena">Arena: ${H.arena.on ? 'modular' : 'painted'}</button>
         <select id="devArena" aria-label="Arena">${Object.entries(LFArenaKit.THEMES).map(([id, t]) => `<option value="theme:${id}">${t.name}</option>`).join('')}${LFArenaKit.library().map(c => `<option value="lib:${c.id}">${c.name}</option>`).join('')}</select><button class="pbtn cyan" data-a="arenaUse">Use</button>
@@ -77,6 +77,7 @@ LFUI.add('dev', (() => {
       if (a === 'reset') { if (await U.confirm({title: 'Reset all progression?', text: 'Wipes this browser\'s save: training, cards, elements, credits, RP and history. The page reloads.', yes: 'Reset', tone: 'orange'})) { s.close(); H.wipe(); } return; }
       if (a === 'replay') { s.close(); H.dev.replayTutorial(); return; }
       if (a === 'camtest') { s.close(); LFUI.playtest.open(); return; }
+      if (a === 'exhibits') { s.close(); LFUI.exhibits.open(); return; }   // the progression screen, a prototype (js/ui/exhibits.js)
       if (a === 'arena') { const on = !H.arena.on; H.arena.set(on); b.textContent = `Arena: ${on ? 'modular' : 'painted'}`; return; }
       if (a === 'arenaUse') { const v = sel.value, cfg = v.startsWith('lib:') ? LFArenaKit.library().find(c => 'lib:' + c.id === v) : LFArenaKit.preset(v.slice(6)); if (cfg) H.arena.use(cfg); s.el.querySelector('[data-a="arena"]').textContent = 'Arena: modular'; return; }
       if (a === 'perf') { H.perf.set(!H.perf.on); b.textContent = `Frame times: ${H.perf.on ? 'on' : 'off'}`; return; }   // a readout in the corner of every match
