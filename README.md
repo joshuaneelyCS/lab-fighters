@@ -134,7 +134,7 @@ Home shows the lab painting exactly as it was painted, in every lab. `home` in `
 
 ## Your name plate on Home
 
-A projector on the left wall throws a sheet of neon glass between the top bar and the Bad Pass, with your name, level and Research Points (RP) toward the next level on it. (Your rank has its own frame, below.) It is see-through: the room and the Bad Pass's arm show behind it. A tap opens your profile.
+A projector on the left wall throws a sheet of neon glass between the top bar and the Bad Pass, with your name, level and Research Points (RP) toward the next level on it. (Your rank isn't on it.) It is see-through: the room and the Bad Pass's arm show behind it. A tap opens your profile.
 
 - **Code**: `js/ui/plate.js`, `css/plate.css`. It takes the space that is there and moves nothing: it hangs midway between the top bar and the fingers of the Bad Pass's hand (`LFUI.pass.top()`), and is made a little smaller when its right end would reach the Lab Assistant's hologram (`LFUI.assistant.corner()`). It goes away for FIGHT, Customize and a notice on Home. The words are live text, the same type as the Lab Assistant's hologram; a long name is made smaller, never cut.
 - **The level**: the account level (RP from card upgrades, `js/core/level.js`; saved as `pro.xp`). On Home the top bar's level badge is hidden because the plate says it; it is there over the Lab and the Shop.
@@ -143,21 +143,22 @@ A projector on the left wall throws a sheet of neon glass between the top bar an
 - **Art**: `media/plate`. The projector is a 3D model made and rendered by `tools/home_plate/projector.py` (Blender, headless); the glass and the beam are drawn by the shader in `tools/home_plate/plate.mjs`, which packs all three. The badge and the track are part of the glass, so moving them means changing both the shader and the places in `plate.js`.
 - **Test**: `node tests/home-plate.test.mjs [folder for pictures]` (12 screens, names up to the longest).
 
-## Your rank on Home
+## Your rank's frame (off Home for now)
 
-Under the Bad Pass, beside your robot's face, a neon frame holds your rank (`pro.rp`), the number ranked matches move. It is only shown, not a button.
+A neon frame that holds your rank (`pro.rp`), the number ranked matches move. It stood on Home, under the Bad Pass, until the owner took it off to find it another place (2026-12-15), so nothing shows it at the moment.
 
+- **To put it somewhere**: `LFUI.rank.html(n)` (`js/ui/rank.js`) is all of it. Give `.hub-rank` a place, a width, and a height of 179/560 of that.
 - **Art**: the frame is the owner's picture with its number taken out (`tools/rank_frame.py`, into `media/home/rank.webp`). The numerals are that picture's too, not Drip: 1, 9, 4, 8 and the comma are traced from it, and the other digits are drawn to match (`GLYPH` in `js/ui/rank.js`).
-- **Place**: `column()` in `js/ui/rank.js`. Its right edge stays just short of the robot's head, and down the page the Bad Pass, your rank, the rank flask and FIGHT stand with the same gap between each, on every phone. It is part of `#hub`, so it leaves for FIGHT and Customize, and a notice takes its space.
 - **Test**: `node tests/home-rank.test.mjs [folder for pictures]`.
 
 ## The rank flask on Home
 
-Under your rank floats a glass flask of your chapter's liquid. How full it is, is how far you are through the chapter (the labs of `LF_CONFIG.labs`); each chapter's colour is its `liquid` there. When your rank moves, it rises or falls; reach the next chapter and it fills to the top, flashes, empties, and starts again in the new colour. A tap opens your progression screen: `LFUI.exhibits.open()`, for now the prototype below (The progression cases).
+Under the Bad Pass, a clamp on an arm out of the left wall holds a glass flask of your chapter's liquid. How full it is, is how far you are through the chapter (the labs of `LF_CONFIG.labs`); each chapter's colour is its `liquid` there. When your rank moves, it rises or falls; reach the next chapter and it fills to the top, flashes, empties, and starts again in the new colour. A tap opens your progression screen: `LFUI.exhibits.open()`, for now the prototype below (The progression cases).
 
-- **Code**: `js/ui/ranktube.js`, `css/ranktube.css`. All but the cap is worked out in one shader on a small WebGL canvas: the glass bends the painting behind it and reflects the lab's lamps, and the liquid has a surface, currents, bubbles, and a weight that swings as the flask moves. It draws every other frame at rest, and nothing off Home.
-- **Art**: the cap, `media/ranktube/cap.webp`, modelled after the owner's Meshy "Cyan Calibration Tube" by `tools/rank_tube/metal.py` (Blender, headless), packed by `tools/rank_tube/pack.py`. No hinges, on the owner's word: it floats.
-- **Stepping aside**: it slides off to the left for FIGHT, Customize and a notice, as the Bad Pass does.
+- **Code**: `js/ui/ranktube.js`, `css/ranktube.css`. All but the cap and the clamp is worked out in one shader on a small WebGL canvas: the glass bends the painting behind it and reflects the lab's lamps, and the liquid has a surface, currents, bubbles, and a weight. The flask swings a little in its clamp, and the liquid with it. It draws every other frame at rest, and nothing off Home.
+- **Place**: `spot()` there. The cap's top is where the top of your rank's frame was, level with your robot's face.
+- **Art**: the cap (after the owner's Meshy "Cyan Calibration Tube") and the clamp, `media/ranktube`, both modelled by `tools/rank_tube/metal.py` (Blender, headless) and packed by `tools/rank_tube/pack.py`. The lights on them are white in the pictures: the game gives them the liquid's colour.
+- **Stepping aside**: the arm draws it back into the wall for FIGHT, Customize and a notice.
 - **Test**: `node tests/rank-flask.test.mjs [folder for pictures]`.
 
 ## The present on Home

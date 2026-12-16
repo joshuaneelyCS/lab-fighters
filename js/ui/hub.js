@@ -2,8 +2,7 @@
 // and RP, your credits, your U-Bucks with a + into the Shop; credits open it too), your robot in the middle, and a FIGHT button
 // on the floor between its feet and the bar. (Your lab is changed from the Sandbox: its Edit Lab button, js/ui/customize.js.)
 // Your name, level and progress hang over your robot on a projected plate of glass (js/ui/plate.js).
-// Beside its face, under the Bad Pass: your rank in its neon frame (.hub-rank, js/ui/rank.js). Under that floats the rank
-// flask, as full as you are far through your chapter (js/ui/ranktube.js).
+// Beside it, under the Bad Pass, a clamp on the wall holds the rank flask, as full as you are far through your chapter (js/ui/ranktube.js).
 // The tubes are a bar of their own (#resbar) that stays pinned at the top over Home, the Lab and the Shop; the level tube opens
 // your profile (on Home the name plate does, and the level tube is away). Your rewards open from the present on the floor (js/ui/gift.js, which counts those waiting) and from your robot (#botTap). Practice and
 // Duel a friend are on the Social tab (js/ui/social.js). Few words: pictures and numbers say it.
@@ -23,7 +22,6 @@ LFUI.add('hub', (() => {
       else if (a === 'notice') { notice = null; render(); }
     };
     el.addEventListener('click', act); U.$('resbar').addEventListener('click', act);
-    new ResizeObserver(fit).observe(el);                              // (also when Home first shows: until then there is nothing to measure)
   }
   function bar() {                    // the resource tubes, pinned over Home, the Lab and the Shop while the pages slide under them (index.html's navUI shows and hides them)
     const rb = U.$('resbar'); if (!rb) return;
@@ -40,9 +38,6 @@ LFUI.add('hub', (() => {
     if (html !== was) rb.innerHTML = was = html;      // (drawn again only when it says something new: its tubes slide between Home's places and the other pages')
     U.chips();                         // a balance still flying in shows what it was until it lands
   }
-  function fit() {                    // your rank goes where the painting puts your robot's head
-    const r = el && el.querySelector('.hub-rank'), g = r && el.clientWidth && HOMEBOT.geo(); if (g) U.rank.place(r, g, el.offsetLeft);
-  }
   function render() {
     if (!el) return;
     const lab = LFLabs.progress(LFProgress.pro.rp).lab;
@@ -50,16 +45,15 @@ LFUI.add('hub', (() => {
     const pg = U.$('pgHome'); pg.style.setProperty('--lt', lab.tint); pg.style.setProperty('--lg', lab.glow); pg.classList.toggle('tint', LF_CONFIG.home.tint && lab.n > 1);
     el.innerHTML = `
       <div class="hub-res-sp" aria-hidden="true"></div>
-      ${notice ? '' : U.rank.html(LFProgress.pro.rp)}
       <div class="hub-mid">
         ${notice ? `<p id="hubNotice" data-act="notice" role="status">${U.esc(notice)}</p>` : ''}
       </div>
       <div class="hub-bot">
         <button class="hbattle" type="button" data-act="battle" aria-label="Fight: find a ranked opponent"><span>FIGHT</span></button>
       </div>`;
-    fit(); bar();
+    bar();
     if (LFProgress.takeWelcome()) setTimeout(() => LFUI.results.welcome(), 60);
     else U.afterMatch(() => {});
   }
-  return {init, render, bar, fit, refresh() { if (el && !el.hidden) render(); else bar(); }};
+  return {init, render, bar, refresh() { if (el && !el.hidden) render(); else bar(); }};
 })());

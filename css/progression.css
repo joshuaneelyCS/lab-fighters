@@ -214,7 +214,7 @@
 :is(#hub,#resbar) .tube .lvbar i{min-width:6px;border-radius:6px;background:linear-gradient(#bff9ff,#3ec9ef 50%,#0f92c3);box-shadow:inset 0 1.5px 0 #ffffffb8,inset 0 -2px 0 #0b6f99}
 .tube-in b{position:relative;font:800 14px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.03em;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
 .hub-mid{display:grid;align-content:start;justify-items:center;min-height:0}
-/* your rank, under the Bad Pass and beside your robot's face (js/ui/rank.js places it): the owner's neon frame, and a little of its light on the room */
+/* your rank (js/ui/rank.js; nothing shows it for now): the owner's neon frame, and a little of its light on the room */
 .hub-rank{position:absolute;display:grid;place-items:center;background:url(../media/home/rank.webp?v=1) center/100% 100% no-repeat;pointer-events:none}
 .hub-rank::before{content:"";position:absolute;z-index:-1;inset:-34% -13%;background:radial-gradient(closest-side,#8a3dff5c,#8a3dff00);pointer-events:none}
 .hub-rank svg{display:block;height:44.6%;width:auto}

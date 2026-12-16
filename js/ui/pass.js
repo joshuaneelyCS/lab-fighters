@@ -237,11 +237,11 @@ void main() {
     return {k, x, y};
   }
   let stood = null; const stands = () => here && at === 'home' && stood || spot();      // (where it was put, or would be)
-  const foot = () => { const s = stands(); return s ? s.y + 0.51 * s.k : null; };   // how far down Home it reaches: your rank and the rank flask are spaced from there (js/ui/rank.js)
+  const foot = () => { const s = stands(); return s ? s.y + 0.51 * s.k : null; };   // how far down Home it reaches: the rank flask hangs from there down (js/ui/ranktube.js)
   const top = () => { const s = stands(); return s ? s.y - KNUCKLES * s.k : null; };   // and the top of its fingers: your name plate (js/ui/plate.js) hangs midway between them and the bar
   function place() {
     if (at === 'pass') return placeUp();
-    const s = spot(); if (!s) return false; u = s.k; ox = s.x; oy = s.y; const was = stood; stood = s; if (here && !(was && Math.abs(was.y - s.y) + Math.abs(was.k - s.k) < 0.3)) requestAnimationFrame(() => { if (U.rank) U.rank.moved(); if (U.plate) U.plate.settle(); });
+    const s = spot(); if (!s) return false; u = s.k; ox = s.x; oy = s.y; const was = stood; stood = s; if (here && !(was && Math.abs(was.y - s.y) + Math.abs(was.k - s.k) < 0.3)) requestAnimationFrame(() => { if (U.ranktube) U.ranktube.moved(); if (U.plate) U.plate.settle(); });
     const top = oy - TOP * u; edge = -ox / u; cw = ox + RIGHT * u; ch = (TOP + LOW) * u; oy = TOP * u;
     return size(0, top);
   }

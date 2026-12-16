@@ -1,24 +1,27 @@
-// The rank flask on Home: a glass flask floating under your rank (js/ui/rank.js), filled with your chapter's own liquid. How full it
+// The rank flask on Home: a glass flask under the Bad Pass, held by a clamp on an arm out of the left wall, filled with your chapter's own liquid. How full it
 // is, is how far you are through the chapter (LFLabs.progress: the labs of LF_CONFIG.labs, each with its `liquid` colour). Win and
 // it rises; reach the next chapter and it fills to the top, flashes, and starts again in the new colour. A tap opens your
 // progression screen.
-//   It is live (its own small WebGL canvas, one picture in it: the cap, media/ranktube/cap.webp, tools/rank_tube). The glass is worked
-//   out for every pixel: it bends the painting behind it, reflects the lab's lamps, and is thick at its round bottom. The liquid has a
-//   surface you see from above, as the painting's camera sees everything, and it swings when the flask moves.
-//   FIGHT, Customize, a notice     it slides off to the left, as the Bad Pass does, and is back when Home is yours.
+//   It is live (its own small WebGL canvas, with two pictures in it: the cap and the clamp, media/ranktube, tools/rank_tube). The glass
+//   is worked out for every pixel: it bends the painting behind it, reflects the lab's lamps, and is thick at its round bottom. The
+//   liquid has a surface you see from above, as the painting's camera sees everything. The flask swings a little in its clamp, and the
+//   liquid with it.
+//   FIGHT, Customize, a notice     the arm draws it back into the wall, and holds it out again when Home is yours.
 // Units: 1 = the glass's radius. x from its axis, y down from where the glass starts, under the cap.
 LFUI.add('ranktube', (() => {
   const U = LFUI;
-  const R = 44, CAP = [-58, -56, 116, 68];                          // the glass's radius and the cap's picture (left, top, size), in the painting's px (tools/rank_tube/metal.py)
-  const LID = 49.2, ROUND = 0.94, SIDE = 1.95, OVER = 1.5, UNDER = 1.95;         // how high the cap stands over the glass (the painting's px); how deep the round bottom is; how far the canvas runs past the glass: to each side, over where it starts, and past its bottom's middle
-  const FULL = 0.62, DRY = 0.30, MARKS = 20;                        // where the surface is when full (from the top) and when empty (past the round bottom's middle: there is always a little in it); the marks up its side
+  const R = 44, CAP = [-58, -56, 116, 68], CLAMP = [-240, 0, 332, 60];   // the glass's radius and the cap's and the clamp's pictures (left, top, size), in the painting's px (tools/rank_tube/metal.py: WIN)
+  const LID = 49.2, ROUND = 0.94, SIDE = 1.95, OVER = 1.5, UNDER = 1.95, PAST = 0.4;   // how high the cap stands over the glass (the painting's px); how deep the round bottom is; how far the canvas runs: to the right of the axis, over where the glass starts, past its bottom's middle, and past the screen's left edge
+  const PIN = 29 / R, GRIP = 1.1;                                    // the middle of the clamp, which the flask swings on, and its lower edge
+  const FULL = 1.36, DRY = 0.30, MARKS = 20;                        // where the surface is when full (from the top) and when empty (past the round bottom's middle: there is always a little in it); the marks up its side
   const EYE = [583.6, 2024];                                        // the painting's camera: its horizon, and how far off things are (in the painting's px)
   const VS = 'attribute vec2 aQ; uniform vec4 uBox; varying vec2 vP; void main() { vP = uBox.xy + vec2(aQ.x, 1.0 - aQ.y) * uBox.zw; gl_Position = vec4(aQ * 2.0 - 1.0, 0.0, 1.0); }';
   const FS = `
 precision highp float;
 varying vec2 vP;
-uniform sampler2D uPic, uCap;
-uniform vec4 uMap, uCapBox;            // where the painting and the cap's picture lie
+uniform sampler2D uPic, uCap, uClamp;
+uniform vec4 uMap, uCapBox, uClampBox; // where the painting, the cap's picture and the clamp's lie
+uniform vec2 uTurn;                    // how far the flask has swung in its clamp (cos, sin)
 uniform vec3 uA, uB, uC;               // the liquid: in its depths, its own colour, where it is brightest
 uniform vec2 uT;                       // how steeply the camera looks down, at y 0 and for each 1 down
 uniform float uPx, uL, uLevel, uTilt, uStir, uTime, uFlash, uPic1;   // a pixel; the round bottom's middle; the surface, its slant and its chop; a flash; is the painting there?
@@ -41,7 +44,7 @@ vec2 bubbles(vec2 p, float n, float up, float seed, float many) {
 }
 vec3 room(vec2 p) { return mix(vec3(0.03, 0.11, 0.20), texture2D(uPic, uMap.xy + p * uMap.zw).rgb, uPic1); }
 void main() {
-  vec2 p = vP; float t = uT.x + uT.y * p.y;                          // (a line of sight at height p.y on the axis is at p.y + w * t, w beyond it)
+  vec2 p = vec2(0.0, ${PIN.toFixed(4)}) + mat2(uTurn.x, -uTurn.y, uTurn.y, uTurn.x) * (vP - vec2(0.0, ${PIN.toFixed(4)})); float t = uT.x + uT.y * p.y;                          // (a line of sight at height p.y on the axis is at p.y + w * t, w beyond it)
   float low = max(p.y - uL, 0.0) / RB; vec2 q = vec2(p.x, low); float rr = length(q), sd = rr - 1.0, in0 = clamp(0.5 - sd / uPx, 0.0, 1.0) * step(-0.12, p.y);
   float wet = smoothstep(uLevel - 0.7, uLevel + 0.5, p.y), pulse = 1.0 + 0.06 * sin(uTime * 1.9) + uFlash * 1.2;
   // its light on the air round it
@@ -95,7 +98,7 @@ void main() {
     h += F * (vec3(0.16, 0.72, 1.0) * 1.35 * band(abs(az), 2.55, 0.30, 0.30) + vec3(0.30, 0.45, 0.62));            // the wall's cyan, round its edges
     h += vec3(0.90, 0.97, 1.0) * 0.80 * band(rr, 0.735, 0.030, 0.060) * smoothstep(0.34, 0.06, abs(atan(low, -q.x) - 0.80)) * step(0.001, low);             // a glint low on its round
     g = 1.0 - (1.0 - min(g, 1.0)) * (1.0 - min(h, 1.0));
-    g *= 1.0 - 0.45 * exp(-max(p.y + 0.02, 0.0) * 7.0);                // the cap's shadow
+    g *= (1.0 - 0.45 * exp(-max(p.y + 0.02, 0.0) * 7.0)) * (1.0 - 0.62 * exp(-max(vP.y - ${GRIP.toFixed(2)}, 0.0) * 6.5));   // the cap's shadow, and the clamp's
     c = mix(c, g, in0); a = mix(a, 1.0, in0);
   }
   // ---- the cap, with the flask's light on it
@@ -107,14 +110,21 @@ void main() {
     z += uB * 0.30 * exp(-abs(p.y + 0.32) * 5.5) * (1.0 - lit.r) * (0.4 + m.r);                                      // the ring's light on the metal either side
     c = mix(c, min(z, 1.0), m.a); a = mix(a, 1.0, m.a);
   }
+  // ---- the clamp, in front of the glass. (It stands still, and past its picture's left edge the arm just goes on)
+  k = (vP - uClampBox.xy) / uClampBox.zw;
+  if (k.x < 0.998 && k.y > 0.0 && k.y < 1.0) {
+    k.x = max(k.x, 0.002); vec4 m = texture2D(uClamp, vec2(k.x * 0.5, k.y)); vec3 lit = texture2D(uClamp, vec2(0.5 + k.x * 0.5, k.y)).rgb;
+    vec3 z = m.rgb * 1.12 + mix(uB, uC, 0.45) * lit.r * (1.0 + 0.5 * uFlash) + uB * lit.g * (0.45 + 2.0 * exp(-max(uLevel - ${GRIP.toFixed(2)}, 0.0) * 0.7)) * pulse;
+    c = mix(c, min(z, 1.0), m.a); a = mix(a, 1.0, m.a);
+  }
   c += uB * 0.16 * pulse * exp(-abs(p.y + 0.32) * 4.5) * smoothstep(1.5, 1.0, abs(p.x)) * step(0.001, a);              // and its glow in front of it all
   gl_FragColor = vec4(min(c, vec3(max(a, 0.0001))), a);
 }`;
 
   let el = null, cv, btn, G = null, loading = null, raf = 0, last = 0, t = 3, frames = 0, odd = false;
-  let here = false, gone = true, going = false, r = 22, L = 7, cw = 0, ch = 0, map = null, far = -200; const timers = new Set();
+  let here = false, gone = true, going = false, r = 22, L = 7, X0 = -3, cw = 0, ch = 0, map = null, far = -200; const timers = new Set();
   const spring = (k, c, x = 0) => ({x, v: 0, to: x, k, c}), go = (s, dt) => { s.v += (s.k * (s.to - s.x) - s.c * s.v) * dt; s.x += s.v * dt; };
-  const M = {x: spring(95, 13), y: spring(60, 9), turn: spring(70, 7), size: spring(230, 15, 1), tilt: spring(150, 4.2)};   // the flask's place (CSS px), its lean, its size; the liquid's slant
+  const M = {x: spring(80, 17), turn: spring(120, 3.4), size: spring(230, 15, 1), tilt: spring(150, 4.2)};   // how far out the arm is (CSS px), how the flask hangs in the clamp, the size of it all; the liquid's slant
   const S = {level: 0, stir: 0, flash: 0, col: null, down: false};   // what it shows: how full (0..1), how choppy, a flash, its colour
   let shown = null, legs = [];                                      // the chapter and how far, as last shown; what it has still to do to get there: [{to, ms, col, flash}]
   const reduce = () => U.reduce(), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
@@ -126,14 +136,14 @@ void main() {
   // ---------- the picture ----------
   const pic = src => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
   async function renderer() {
-    const cap = await pic('media/ranktube/cap.webp?v=1'), gl = cv.getContext('webgl', {alpha: true, antialias: false, depth: false, premultipliedAlpha: true}); if (!gl) throw new Error('no WebGL');
+    const [cap, clamp] = await Promise.all(['cap.webp?v=2', 'clamp.webp?v=1'].map(f => pic('media/ranktube/' + f))), gl = cv.getContext('webgl', {alpha: true, antialias: false, depth: false, premultipliedAlpha: true}); if (!gl) throw new Error('no WebGL');
     const p = gl.createProgram();
     for (const [type, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
-    gl.linkProgram(p); gl.useProgram(p); const at = {}; for (const n of ['uBox', 'uPic', 'uCap', 'uMap', 'uCapBox', 'uA', 'uB', 'uC', 'uT', 'uPx', 'uL', 'uLevel', 'uTilt', 'uStir', 'uTime', 'uFlash', 'uPic1']) at[n] = gl.getUniformLocation(p, n);
+    gl.linkProgram(p); gl.useProgram(p); const at = {}; for (const n of ['uBox', 'uPic', 'uCap', 'uClamp', 'uMap', 'uCapBox', 'uClampBox', 'uTurn', 'uA', 'uB', 'uC', 'uT', 'uPx', 'uL', 'uLevel', 'uTilt', 'uStir', 'uTime', 'uFlash', 'uPic1']) at[n] = gl.getUniformLocation(p, n);
     gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW); const q = gl.getAttribLocation(p, 'aQ'); gl.enableVertexAttribArray(q); gl.vertexAttribPointer(q, 2, gl.FLOAT, false, 0, 0);
     const tex = i => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); for (const k of ['TEXTURE_WRAP_S', 'TEXTURE_WRAP_T']) gl.texParameteri(gl.TEXTURE_2D, gl[k], gl.CLAMP_TO_EDGE); for (const k of ['TEXTURE_MIN_FILTER', 'TEXTURE_MAG_FILTER']) gl.texParameteri(gl.TEXTURE_2D, gl[k], gl.LINEAR); };
     const put = im => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, im);
-    tex(0); tex(1); put(cap); gl.uniform1i(at.uPic, 0); gl.uniform1i(at.uCap, 1); gl.uniform4f(at.uCapBox, ...CAP.map(v => v / R));
+    tex(0); tex(1); put(cap); tex(2); put(clamp); ['uPic', 'uCap', 'uClamp'].forEach((n, i) => gl.uniform1i(at[n], i)); gl.uniform4f(at.uCapBox, ...CAP.map(v => v / R)); gl.uniform4f(at.uClampBox, ...CLAMP.map(v => v / R));
     return {gl, at, back(im) { gl.activeTexture(gl.TEXTURE0); put(im); }};
   }
   function behind(g, x, y) {                                        // the bit of the painting that is behind it, for the glass to bend: kept a little bigger than the flask
@@ -146,18 +156,19 @@ void main() {
     if (!G || !cw || G.gl.isContextLost()) return;
     const {gl, at} = G, B = S.col || now().col, y = L + DRY + (FULL - L - DRY) * S.level;
     gl.viewport(0, 0, cv.width, cv.height);
-    gl.uniform4f(at.uBox, -SIDE, -OVER, 2 * SIDE, L + OVER + UNDER); gl.uniform4f(at.uMap, ...map.v); gl.uniform1f(at.uPic1, map.on); gl.uniform2f(at.uT, ...map.t);
+    gl.uniform4f(at.uBox, X0, -OVER, SIDE - X0, L + OVER + UNDER); const a = clamp(M.turn.x, -0.07, 0.07); gl.uniform2f(at.uTurn, Math.cos(a), Math.sin(a)); gl.uniform4f(at.uMap, ...map.v); gl.uniform1f(at.uPic1, map.on); gl.uniform2f(at.uT, ...map.t);
     gl.uniform3f(at.uA, ...mix(B, [0.02, 0.0, 0.10], 0.74)); gl.uniform3f(at.uB, ...B); gl.uniform3f(at.uC, ...mix(B, [1, 0.93, 1], 0.52));
-    gl.uniform1f(at.uPx, 2 * SIDE / cv.width); gl.uniform1f(at.uL, L); gl.uniform1f(at.uLevel, y); gl.uniform1f(at.uTilt, clamp(M.tilt.x, -0.42, 0.42)); gl.uniform1f(at.uStir, clamp(S.stir, 0, 1)); gl.uniform1f(at.uTime, t % 600); gl.uniform1f(at.uFlash, S.flash);
+    gl.uniform1f(at.uPx, (SIDE - X0) / cv.width); gl.uniform1f(at.uL, L); gl.uniform1f(at.uLevel, y); gl.uniform1f(at.uTilt, clamp(M.tilt.x, -0.42, 0.42)); gl.uniform1f(at.uStir, clamp(S.stir, 0, 1)); gl.uniform1f(at.uTime, t % 600); gl.uniform1f(at.uFlash, S.flash);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); frames++;
-    el.style.transform = `translate3d(${M.x.x.toFixed(2)}px,${M.y.x.toFixed(2)}px,0) rotate(${M.turn.x.toFixed(4)}rad) scale(${M.size.x.toFixed(4)})`;
+    el.style.transform = `translate3d(${M.x.x.toFixed(2)}px,0,0) scale(${M.size.x.toFixed(4)})`;
   }
 
   // ---------- how it moves ----------
   function move(dt) {
     t += dt; const v0 = M.x.v;
-    M.y.to = 0.075 * r * Math.sin(t * 1.15); M.turn.to = 0.010 * Math.sin(t * 0.83) + clamp(M.x.v * 0.00022, -0.16, 0.16); M.size.to = S.down ? 0.94 : 1;
-    for (const k of ['x', 'y', 'turn', 'size']) go(M[k], dt);
+    M.turn.to = 0.007 * Math.sin(t * 0.9); M.size.to = S.down ? 0.97 : 1;
+    for (const k of ['x', 'turn', 'size']) go(M[k], dt);
+    M.turn.v += (M.x.v - v0) / r * 0.022;                             // the arm moves, and the flask hangs back
     M.tilt.v += (M.x.v - v0) / r * 0.42; go(M.tilt, dt);              // pushed one way, the liquid piles up on the other side
     S.stir += (Math.min(Math.abs(M.tilt.v) * 0.10, 0.6) - S.stir) * Math.min(1, dt * 2.2); S.flash = Math.max(0, S.flash - dt * 1.6);
     const g = legs[0]; if (!g) return;
@@ -187,13 +198,23 @@ void main() {
   }
 
   // ---------- where it is ----------
+  // Down Home's left side, under the Bad Pass: the cap's top is where the top of your rank's frame was (on the owner's word: level with
+  // your robot's face), and it stands where the middle of that was. WIDE, TALL: the frame's size, at most and at least; SHAPE: its shape
+  const RIGHT = 346, WIDE = [136, 240], SHAPE = 560 / 179, MARGIN = 10, FACE = [622, 690], SPACE = [12, 80], LONG = 8, GLASS = 49;   // (the painting's px, but for 136, 12 and MARGIN, the screen's; the flask's height in radii)
+  function spot(g) {                  // g: HOMEBOT.geo(). In Home's px: the flask's middle, its top and bottom, its radius
+    const pg = U.$('pgHome'), f = pg.querySelector('.hbattle'), foot = U.pass && U.pass.foot(); if (!f || foot == null) return null;
+    const right = g.ox + RIGHT * g.s, w = Math.min(Math.max(WIDE[0], WIDE[1] * g.s), right - MARGIN), h = w / SHAPE, r = clamp(GLASS * g.s, 19, 46);
+    const floor = f.getBoundingClientRect().top - pg.getBoundingClientRect().top, gap = clamp((floor - foot - h - LONG * r) / 3, SPACE[0], SPACE[1] * g.s);
+    const top = clamp(foot + gap, g.oy + FACE[0] * g.s - h / 2, g.oy + FACE[1] * g.s - h / 2);
+    return {x: right - w / 2, top, bottom: Math.min(floor - SPACE[0], top + LONG * r), r};
+  }
   function place() {
-    const g = typeof HOMEBOT !== 'undefined' && HOMEBOT.geo ? HOMEBOT.geo() : null, c = g && U.rank && U.rank.column && U.rank.column(g); if (!c) return false;
-    r = c.r; const top = c.top + LID / R * r, end = c.bottom - ROUND * r; L = Math.max((end - top) / r, 2.2);   // (the cap's top, and the round bottom's lowest point)
-    cw = 2 * SIDE * r; ch = (L + OVER + UNDER) * r; far = -(c.x + cw);
+    const g = typeof HOMEBOT !== 'undefined' && HOMEBOT.geo ? HOMEBOT.geo() : null, c = g && spot(g); if (!c) return false;
+    r = c.r; X0 = -c.x / r - PAST; const top = c.top + LID / R * r, end = c.bottom - ROUND * r; L = Math.max((end - top) / r, 2.2);   // (the cap's top, and the round bottom's lowest point)
+    cw = (SIDE - X0) * r; ch = (L + OVER + UNDER) * r; far = -cw;
     const k = Math.min(devicePixelRatio || 1, 3), w = Math.round(cw * k), h = Math.round(ch * k); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
-    Object.assign(el.style, {left: (c.x - cw / 2).toFixed(2) + 'px', top: (top - OVER * r).toFixed(2) + 'px', width: cw.toFixed(2) + 'px', height: ch.toFixed(2) + 'px'});
-    Object.assign(btn.style, {left: ((SIDE - 1.35) * r).toFixed(1) + 'px', right: ((SIDE - 1.35) * r).toFixed(1) + 'px', top: (0.1 * r).toFixed(1) + 'px', bottom: ((UNDER - 1.2) * r).toFixed(1) + 'px'});
+    Object.assign(el.style, {left: (-PAST * r).toFixed(2) + 'px', top: (top - OVER * r).toFixed(2) + 'px', width: cw.toFixed(2) + 'px', height: ch.toFixed(2) + 'px', transformOrigin: `${(PAST * r).toFixed(1)}px ${((OVER + PIN) * r).toFixed(1)}px`});
+    Object.assign(btn.style, {left: ((-X0 - 1.35) * r).toFixed(1) + 'px', right: ((SIDE - 1.35) * r).toFixed(1) + 'px', top: ((OVER - 1.2) * r).toFixed(1) + 'px', bottom: ((UNDER - 1.2) * r).toFixed(1) + 'px'});
     behind(g, c.x, top); const y0 = (top - g.oy) / g.s; map.t = [Math.max((y0 - EYE[0]) / EYE[1], 0.02), r / g.s / EYE[1]];
     return true;
   }
@@ -206,7 +227,7 @@ void main() {
     const turning = here; here = true; gone = going = false; stop(); el.hidden = false; btn.disabled = false;
     if (!place()) { here = false; gone = true; el.hidden = true; return; }
     if (!turning) { for (const k in M) { M[k].x = k === 'size' ? 1 : 0; M[k].v = 0; } S.down = false; S.stir = 0; if (!reduce()) M.x.x = far; }
-    M.x.to = 0; M.x.k = 95; M.x.c = 13; fill(); draw(); wake();
+    M.x.to = 0; M.x.k = 80; M.x.c = 17; fill(); draw(); wake();
   }
   function leave() {
     if (!here || gone) return; gone = true; btn.disabled = true; stop(); if (reduce() || !seen()) return hide();
@@ -215,11 +236,11 @@ void main() {
   function hide() { stop(); here = false; gone = true; going = false; el.hidden = true; cancelAnimationFrame(raf); raf = 0; cv.width = cv.height = 1; cw = 0; if (legs.length) { const l = legs[legs.length - 1]; S.level = l.to; S.col = now().col; legs = []; } }   // (its canvas's memory goes back)
 
   // ---------- the button ----------
-  const opens = () => { const c = U.exhibits; if (c && c.open) c.open(); else U.H.page('rewards'); };   // the progression screen (until it is in the game: the Rewards road)
+  const opens = () => U.exhibits.open();                            // the progression screen (js/ui/exhibits.js)
   function open() {
     if (!here || gone || going) return; U.H.unlock(); U.H.buzz(10); U.H.sfx('stage');
     if (reduce()) return opens();
-    going = true; M.size.v += 2.6; M.turn.v += 0.5; M.tilt.v += 2.4; S.stir = 1; S.flash = Math.max(S.flash, 0.45);
+    going = true; M.size.v += 0.9; M.turn.v += 0.55; M.tilt.v += 2.4; S.stir = 1; S.flash = Math.max(S.flash, 0.45);
     after(170, () => { going = false; if (ready()) opens(); });
   }
   const ready = () => { const h = U.$('hub'); return !!h && !h.hidden && LFProgress.tutorialDone() && !document.getElementById('mm') && !document.getElementById('hubNotice') && !(U.station && U.station.busy) && !U.$('shell').hidden && U.$('pgHome').classList.contains('on'); };
@@ -244,6 +265,6 @@ void main() {
   }
   return {init, refresh: sync, open, leave, moved() { if (here && place()) draw(); },
     // for the tests: what it is doing, and time stepped by hand
-    state: () => ({here, gone, ready: !!G, shown: !!el && !el.hidden, running: !!raf, frames, level: S.level, color: S.col && S.col.slice(), legs: legs.length, chapter: shown && shown.n, x: M.x.x, tilt: M.tilt.x, r, long: L}),
-    step(dt) { step(dt); draw(); }, place, set(o) { Object.assign(S, o); draw(); }, pause() { cancelAnimationFrame(raf); raf = -1; }, resume() { raf = 0; wake(); }};
+    state: () => ({here, gone, ready: !!G, shown: !!el && !el.hidden, running: !!raf, frames, level: S.level, color: S.col && S.col.slice(), legs: legs.length, chapter: shown && shown.n, x: M.x.x, tilt: M.tilt.x, turn: M.turn.x, r, long: L, axis: -X0 * r}),
+    step(dt) { step(dt); draw(); }, place, spot, set(o) { Object.assign(S, o); draw(); }, pause() { cancelAnimationFrame(raf); raf = -1; }, resume() { raf = 0; wake(); }};
 })());

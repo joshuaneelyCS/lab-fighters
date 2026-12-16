@@ -52,7 +52,7 @@ const mean = (page, png) => E(page, async b => { const i = new Image(); i.src = 
 {
   const { context, page, errors } = await open();
   const w = await words(page);
-  check('your name, level and Research Points, as they are, and not your rank: that has its own frame', w.name === 'SynthZed' && w.lv === 'LVL 3' && !/rank|140/i.test(w.all) && await E(page, () => document.querySelector('.hub-rank').getAttribute('aria-label') === 'Your rank: 140') && w.xp === '20/60 RP' && Math.abs(w.k - 1 / 3) < .001, w);
+  check('your name, level and Research Points, as they are, and not your rank', w.name === 'SynthZed' && w.lv === 'LVL 3' && !/rank|140/i.test(w.all) && w.xp === '20/60 RP' && Math.abs(w.k - 1 / 3) < .001, w);
   check('the level is the one in your profile and over the Lab', await E(page, () => document.querySelector('#resbar [data-lv]').textContent === '3' && LFProgress.level().level === 3));
   await shot(page, 'home');
   await E(page, () => { LFUI.H.setName('<b>&"Zed'); LFProgress.pro.xp = 200; LFProgress.pro.rp = 1234; LFUI.refresh(); });
