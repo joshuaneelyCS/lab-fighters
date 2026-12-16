@@ -4,7 +4,7 @@
 window.LF_CONFIG = (() => {
   // ---------- laboratories: the RP ladder ----------
   // min: the RP it starts at (and, once reached, the floor you can't drop below). art: the home picture ('home' is the
-  // current lab painting; later labs reuse it, tinted, until they have their own). arena: the battle floor (null: the
+  // current lab painting; later labs reuse it until they have their own, in the lab's colour if home.tint is on). arena: the battle floor (null: the
   // standard white lab bench). cards / elements: what first appears in this lab (all of today's cards are Lab 1's).
   const labs = [
     {n: 1, name: 'Foundation Laboratory', min: 0, tint: '#0fb2d8', glow: '#56e4f6', art: 'home', arena: null,
@@ -19,6 +19,12 @@ window.LF_CONFIG = (() => {
     {n: 5, name: 'Quantum Laboratory', min: 1800, tint: '#a66bff', glow: '#d6b8ff', art: 'home', arena: null, cards: [], elements: [],
       blurb: 'The frontier. Only master researchers get clearance.'}
   ];
+
+  // ---------- Home's picture ----------
+  // Both off: every lab shows the painting exactly as it was painted. tint: washes it in the colour of the lab you have
+  // reached (Lab 2 up). shade: darkens its top and bottom. The FIGHT tube, the Customize arms and the picture on the
+  // "clearance granted" screen follow these too.
+  const home = {tint: false, shade: false};
 
   // ---------- Research Points ----------
   const rating = {
@@ -209,7 +215,7 @@ window.LF_CONFIG = (() => {
 
   return {
     save: {key: 'labfighters', version: 2, history: 20, settled: 60},
-    labs, rating, coins, upgradeCoins, upgradeCoinsInTraining, player, cases, bundles, milestones, shop, packs, exchange, creditArt, pass, matchmaking, online,
+    labs, home, rating, coins, upgradeCoins, upgradeCoinsInTraining, player, cases, bundles, milestones, shop, packs, exchange, creditArt, pass, matchmaking, online,
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityOdds, training},
     names, icons,
     // what your robot does when you win (clips in js/moves.js; its shot: VICTORIES in js/present.js; its icon: js/ui/profile.js); pro.cele is yours, a bot picks one at random

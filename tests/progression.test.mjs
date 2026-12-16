@@ -230,7 +230,7 @@ async function resultsHome(page) {
   check('the clearance celebration names Lab 2', await page.evaluate(() => /LAB 2/.test(document.getElementById('promo').textContent) && /Molecular/i.test(document.getElementById('promo').textContent)));
   await page.click('#promo [data-act="go"]');
   await page.waitForFunction(() => !document.getElementById('promo'));
-  check('Home takes on Lab 2\'s tint', await page.evaluate(() => { const pg = document.getElementById('pgHome'), lab = LFLabs.progress(LFProgress.pro.rp).lab; return lab.n === 2 && pg.classList.contains('tint') && pg.style.getPropertyValue('--lt') === lab.tint; }));
+  check('Home keeps its plain picture in Lab 2: no tint (tests/home-plain)', await page.evaluate(() => { const c = document.getElementById('pgHome').classList; return LFLabs.progress(LFProgress.pro.rp).lab.n === 2 && !c.contains('tint') && !c.contains('shade'); }));
   await reload(page);
   p = await pro(page);
   check('promotion pays once, even after a reload', p.coins === 280 && !(await page.evaluate(() => !!document.getElementById('promo'))));

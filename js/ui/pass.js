@@ -15,7 +15,6 @@ LFUI.add('pass', (() => {
   const AT = [269, 437], SIZE = 180;                                // the plaque's middle in Home's painting, and one u there, in the painting's px
   const TOP = 1.62, LOW = 0.74, RIGHT = 1.02, D = 7;                 // how far the picture runs round the middle; the camera's distance
   const HUMP = 1.27, LEFT = 1.0;                                    // how high the arm's hump stands, and how far left the hand reaches
-  const SIDE = [[1.28, 0.03], [1.25, 0.09], [1.2, 0.21], [1.15, 0.255], [1.1, 0.285], [1, 0.33], [0.85, 0.375], [0.6, 0.385]];   // [how high, how far right the arm ever comes there, swaying]: Home's name and level keep clear of it (js/ui/hub.js)
   const YAW = -0.23, PITCH = 0.05, ROLL = 0.045;                     // how it is held: its right side turned a little to you
   const HOLD = [1, 1, 1, 1, 1, 1, 0.98, 0.91, 0.78, 0.6, 0.42, 0.26, 0.14, 0.06, 0.02, 0];   // how much of the hand's own movement each point of the arm has
   const RINGS = [3, 3, 4, 7, 9, 9, 9, 9, 9, 9, 9, 8, 8, 9, 6], SEG = 18;       // the tube: rings from each point to the next (closest where it bends), and round it
@@ -228,26 +227,15 @@ void main() {
     ox = 1.12 * u; cw = ox + 1.02 * u; ch = oy + 1.35 * u; edge = -9;                // (room below for how far it bounces as it drops in)
     return size(x - ox, 0);
   }
-  function spot() {                                                 // on Home: left of the Lab Assistant, where the painting says: clear of it, of the screen's edge and of the bar along the top
-    const g = typeof HOMEBOT !== 'undefined' && HOMEBOT.geo ? HOMEBOT.geo() : null; if (!g || !el) return null;
-    let u = SIZE * g.s, x = g.ox + AT[0] * g.s, y = g.oy + AT[1] * g.s;
-    const la = document.getElementById('labAst'), tap = la && la.querySelector('.la-tap'), wall = tap ? parseFloat(la.style.left) + parseFloat(tap.style.left) - 0.14 * u : NaN;   // (a narrow screen moves the assistant in)
-    const right = Math.min(x + 0.8 * u, wall || 1e4); u = Math.min(u, right / (0.8 + LEFT)); x = right - 0.8 * u;
-    const bar = U.$('resbar'), r = bar && bar.getBoundingClientRect(); if (r && r.height) y = Math.max(y, r.bottom - page('home').getBoundingClientRect().top + 2 + HUMP * u);
-    return {u, x, y};
-  }
-  function place() {
+  function place() {                                                // on Home: left of the Lab Assistant, where the painting says: clear of it, of the screen's edge and of the bar along the top
     if (at === 'pass') return placeUp();
-    const p = spot(); if (!p) return false;
-    u = p.u; ox = p.x; oy = p.y;
+    const g = typeof HOMEBOT !== 'undefined' && HOMEBOT.geo ? HOMEBOT.geo() : null; if (!g) return false;
+    u = SIZE * g.s; ox = g.ox + AT[0] * g.s; oy = g.oy + AT[1] * g.s;
+    const la = document.getElementById('labAst'), tap = la && la.querySelector('.la-tap'), wall = tap ? parseFloat(la.style.left) + parseFloat(tap.style.left) - 0.14 * u : NaN;   // (a narrow screen moves the assistant in)
+    const right = Math.min(ox + 0.8 * u, wall || 1e4); u = Math.min(u, right / (0.8 + LEFT)); ox = right - 0.8 * u;
+    const bar = U.$('resbar'), r = bar && bar.getBoundingClientRect(); if (r && r.height) oy = Math.max(oy, r.bottom - el.parentNode.getBoundingClientRect().top + 2 + HUMP * u);
     const top = oy - TOP * u; edge = -ox / u; cw = ox + RIGHT * u; ch = (TOP + LOW) * u; oy = TOP * u;
-    size(0, top); if (U.hub && U.hub.fit) U.hub.fit();
-    return true;
-  }
-  function side(y) {                                                // how far right the arm ever comes on Home, at the height y of the page and above it (both in its px): -Infinity over the arm
-    const p = spot(), z = p ? (p.y - y) / p.u : 9; if (z >= SIDE[0][0]) return -Infinity;
-    let i = 1; while (i < SIDE.length - 1 && SIDE[i][0] > z) i++;
-    const [a, b] = [SIDE[i - 1], SIDE[i]], k = Math.min(1, (a[0] - z) / (a[0] - b[0])); return p.x + (a[1] + (b[1] - a[1]) * k) * p.u;
+    return size(0, top);
   }
   const after = (ms, f) => { const i = setTimeout(() => { timers.delete(i); f(); }, ms); timers.add(i); };
   const stop = () => { timers.forEach(clearTimeout); timers.clear(); for (const f of F) f.to = 0; H.thumb.to = 0; };
@@ -320,7 +308,7 @@ void main() {
     document.addEventListener('visibilitychange', wake);
     sync();
   }
-  return {init, refresh: sync, open, leave, unlocked, count, side,
+  return {init, refresh: sync, open, leave, unlocked, count,
     // for the tests: what it is doing, and time stepped by hand
     state: () => ({at, here, away, waiting, ready: !!R, shown: !!el && !el.hidden, running: !!raf, frames, unit: u, slide: H.slide.x, lift: H.z.x, turn: H.yaw.x, size: H.size.x, words: S.to, fingers: F.map(f => f.x)}),
     step(dt) { step(dt); draw(); }, act: {drum, shine, show}, arrive, pause() { cancelAnimationFrame(raf); raf = -1; }, resume() { raf = 0; wake(); }};

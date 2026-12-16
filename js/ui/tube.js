@@ -30,7 +30,7 @@ LFUI.add('tube', (() => {
     z: 0, tube: 1,              // the tube: how high off the floor; whether it's there
     bot: null,                  // the robot: {pose, z, turn, stretch, lit} or null
     zoom: 1, dx: 0, dy: 0,      // the camera: closer, and shaken (CSS px)
-    vig: 1, dim: 0,             // the home's dark top and bottom (1: as Home has it); the room round the tube darkened
+    vig: 1, dim: 0,             // the home's dark top and bottom (1: as Home has it, if it has it: LF_CONFIG.home.shade); the room round the tube darkened
     ring: 0, pool: 0,           // the platform's painted ring of light brighter; the tube's light on the room
     open: 0,                    // the hatch: 0 shut, 1 its halves slid right away
     amber: 1, cyan: 1,          // its own lamps
@@ -366,7 +366,7 @@ void main() { vec3 c = texture(uS, vT).rgb, b = texture(uB, vT).rgb * uBl; c = 1
   }
 
   // ---------- the machinery ----------
-  let cv = null, gl = null, G = null, R = null, hoses = null, zAt = 0, mounted = false, job = null, dead = false, err = null, scale = 2, slow = 0, frames = 0, tint = [0, 0, 0, 0];
+  let cv = null, gl = null, G = null, R = null, hoses = null, zAt = 0, mounted = false, job = null, dead = false, err = null, scale = 2, slow = 0, frames = 0, tint = [0, 0, 0, 0], shade = 0;
   const possible = () => typeof WebGL2RenderingContext !== 'undefined' && typeof DecompressionStream !== 'undefined' && !!window.LFRig && !!window.LFAvatar && LFAvatar.has && !dead;
   const script = src => window.LFTubeModel ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('tube: ' + src)); document.head.appendChild(s); });
   const picture = src => { const im = new Image(); im.src = src; return im.decode().then(() => im); };
@@ -518,7 +518,7 @@ void main() { vec3 c = texture(uS, vT).rgb, b = texture(uB, vT).rgb * uBl; c = 1
   function mount(host, before) {
     if (!G || gl.isContextLost()) return false;
     const h = /^#([0-9a-f]{6})$/i.exec(getComputedStyle(host).getPropertyValue('--lt').trim()), n = h ? parseInt(h[1], 16) : 0;
-    tint = h && host.classList.contains('tint') ? [(n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255, 0.38] : [0, 0, 0, 0];
+    tint = h && host.classList.contains('tint') ? [(n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255, 0.38] : [0, 0, 0, 0]; shade = host.classList.contains('shade') ? 1 : 0;
     clearInterval(going); going = 0; cv.id = 'fightTube'; cv.style.cssText = '';
     host.insertBefore(cv, before || null); mounted = true; slow = 0; return true;
   }
@@ -560,7 +560,7 @@ void main() { vec3 c = texture(uS, vT).rgb, b = texture(uB, vT).rgb * uBl; c = 1
     const robot = up => {              // (up -1: its mirror image in the platform)
       const o = S.bot, c = Math.cos(o.turn), s = Math.sin(o.turn), k = o.stretch || 1, j = 1 / Math.sqrt(k), B = G.robot, e = o.lit || 0, L = S.warm ? [1, 0.74, 0.26] : [0.16, 0.92, 1];
       gl.bindVertexArray(null); B.begin(pr, vw); cur = B.U;
-      f1('uOpen', S.open); f1('uShade', 1 / h); f1('uVig', S.vig); f1('uSide', up); f3('uUnd', ...L.map(v => v * e * 0.62));
+      f1('uOpen', S.open); f1('uShade', 1 / h); f1('uVig', S.vig * shade); f1('uSide', up); f3('uUnd', ...L.map(v => v * e * 0.62));
       B.figure({bones: LFRig.bones(o.pose), glow: o.pose.glow == null ? 0.1 : o.pose.glow, suit: suit(), flash: o.flash || 0, rim: L.map(v => v * e * 0.45), up,
         at: [c * j, s * j, 0, 0, -s * j, c * j, 0, 0, 0, 0, k, 0, 0, 0, o.z + (o.up || 0) * (1 - k), 1]});
       B.end(); gl.disable(gl.CULL_FACE);
@@ -580,7 +580,7 @@ void main() { vec3 c = texture(uS, vT).rgb, b = texture(uB, vT).rgb * uBl; c = 1
     // the room
     gl.bindFramebuffer(gl.FRAMEBUFFER, R.ms); gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.DEPTH_TEST);
     use(P.bg); gl.bindVertexArray(G.VA.bg); tx('uPic', T.pic, 0); tx('uRef', R.ref.t, 1); tx('uBot', R.bot.t, 2); f2('uRes', w, h); f2('uPicS', ...G.pic); f3('uMap', ...map); f4('uCam', u0, v0, kD, EYE); f1('uPx', px);
-    f1('uVig', S.vig); f1('uDim', S.dim); f1('uRing', S.ring); f1('uPool', S.pool); f1('uWarm', S.warm); f1('uRefA', near * near); f1('uFlash', S.flash); f2('uSh', S.tube ? (0.42 - 0.20 * near) * Math.max(0, 1 - S.z / 130) : 0, 0.06 + Math.min(0.9, S.z / 90)); f2('uWay', S.way, S.wayA);
+    f1('uVig', S.vig * shade); f1('uDim', S.dim); f1('uRing', S.ring); f1('uPool', S.pool); f1('uWarm', S.warm); f1('uRefA', near * near); f1('uFlash', S.flash); f2('uSh', S.tube ? (0.42 - 0.20 * near) * Math.max(0, 1 - S.z / 130) : 0, 0.06 + Math.min(0.9, S.z / 90)); f2('uWay', S.way, S.wayA);
     f1('uOpen', S.open); f1('uShaft', S.shaft); f2('uRim', ...geo.ring); f3('uFeet', X(geo.ox + geo.feet[0] * geo.s), feet, geo.s * dpr * Z); f1('uStand', stand ? Math.max(0, 1 - S.bot.z / 7) : 0);
     if (stand) { const e = S.bot.turn, c = Math.cos(e), s = Math.sin(e); gl.uniform4fv(cur.uSole, geo.soles.flatMap(([x, y, a]) => [x * c - y * s, x * s + y * c, Math.cos(a + e), Math.sin(a + e)])); }
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

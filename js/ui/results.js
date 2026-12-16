@@ -128,7 +128,7 @@ LFUI.add('results', (() => {
   // ---------- Clearance granted: reaching a new lab ----------
   function promo(n, done, o = {}) {
     const H = U.H, L = LFLabs.byN(n);
-    const el = U.el(`<div class="ov in" id="promo" role="dialog" aria-modal="true" aria-labelledby="prNo" style="${U.labVars(L)}">
+    const el = U.el(`<div class="ov in${LF_CONFIG.home.tint ? ' tint' : ''}" id="promo" role="dialog" aria-modal="true" aria-labelledby="prNo" style="${U.labVars(L)}">
       <div class="grid"></div>
       <div class="door l"></div><div class="door r"></div><div class="stamp" aria-hidden="true">CLEARANCE GRANTED</div><div class="scanl"></div>
       <div class="wrap">
