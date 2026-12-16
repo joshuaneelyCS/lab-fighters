@@ -107,12 +107,28 @@ LFUI.add('badpass', (() => {
   }
 
   // ---------- the Bad lane ----------
+  // What the lane's cases can hold, and how likely: shown before any U-Bucks are spent, or bought, on it (the App Store asks for
+  // that wherever what you pay for is drawn at random). Straight from LF_CONFIG.cases, which the cases themselves are drawn from.
+  function odds() {
+    const n = {}, K = LF_CONFIG.cases, r = a => `${a[0]}–${a[1]}`, pc = p => `${Math.round(p * 100)}<u>%</u>`;   // (u: the game's letters have no % of their own)
+    for (const t of C().tiers) { const c = t[1] && t[1].case; if (c) n[c] = (n[c] || 0) + 1; }
+    const L = Object.keys(K).filter(k => n[k]); if (!L.length) return '';
+    const head = [[U.ic('coin'), 'Credits'], [U.H.atile('Na'), 'Elements'], [U.ic('bp'), 'Blueprint'], [U.ic('bucks'), 'U-Bucks']];
+    return `<table class="bp-odds"><caption>Case odds</caption><thead><tr><td></td>${head.map(([i, t]) => `<th scope="col">${i}<span>${t}</span></th>`).join('')}</tr></thead><tbody>${L.map(k => { const c = K[k];
+      return `<tr data-case="${k}"><th scope="row" aria-label="${n[k]} × ${U.esc(c.name)}">${U.caseImg(k)}<i>×${n[k]}</i></th><td>${r(c.coins)}</td><td>${r(c.elements)}</td><td>${c.bp ? pc(c.bp) : '–'}</td><td>${c.bucks ? `${pc(c.bucks.p)}<small>${r(c.bucks.n)}</small>` : '–'}</td></tr>`; }).join('')}</tbody></table>
+      <p class="bp-fine">No blueprint left? Elements instead.</p>`;
+  }
+  const ask = short => new Promise(res => {
+    const s = U.sheet(`<h2>Unlock the Bad Pass?</h2><p class="bp-cost" aria-label="${C().price} U-Bucks">${U.ic('bucks')}${U.fmt(C().price)}</p>${odds()}
+      <div class="acts two"><button class="pbtn glass" type="button" data-v="0">Not now</button><button class="pbtn orange" type="button" data-v="1">${short ? 'Get U-Bucks' : 'Unlock'}</button></div>`, {mid: true, x: false, cls: 'bpsh', onClose: v => res(!!v)});
+    for (const b of s.el.querySelectorAll('[data-v]')) b.addEventListener('click', () => s.close(b.dataset.v === '1'));
+  });
   async function buy() {
     if (asking || P().at(LFProgress.pro).own) return;
-    if (LFProgress.bucks() < C().price) { U.H.sfx('deny'); U.H.toast('Not enough U-Bucks'); return shop(); }
-    asking = true;
-    const yes = await U.confirm({title: 'Unlock the Bad Pass?', text: `${U.fmt(C().price)} U-Bucks`, yes: 'Unlock', no: 'Not now'}); asking = false;
+    const short = LFProgress.bucks() < C().price; asking = true;
+    const yes = await ask(short); asking = false;
     if (!yes) return;
+    if (short) return shop();
     if (!LFProgress.buyPass()) { U.H.sfx('deny'); return render(true); }
     U.H.sfx('promo'); U.H.buzz([30, 60, 30, 60, 50]);
     render(true); U.H.navUI(); U.confetti(); U.pass.unlocked();
