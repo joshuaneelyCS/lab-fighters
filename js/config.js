@@ -172,10 +172,11 @@ window.LF_CONFIG = (() => {
   };
 
   // ---------- playing people online ----------
-  // Battle looks for a real player first (js/net/online.js), then plays a bot. url: the matchmaking server (server/, a
-  // Cloudflare Worker); null: bots only. wait: seconds to look when someone else has the game open; alone: when nobody
-  // else does (someone may still open it and tap Battle meanwhile). connect: seconds allowed to reach the server.
-  const online = {url: 'wss://lab-fighters.lab-fighters.workers.dev/ws', wait: 8, alone: 2, connect: 2.5, debug: false};
+  // FIGHT looks for a real player (js/net/online.js) until it finds one. url: the matchmaking server (server/, a Cloudflare
+  // Worker); null: bots only. A bot is only ever offered, never sent in by itself: after wait seconds of looking when someone
+  // else has the game open, after alone seconds when nobody does, and at once when the server can't be reached within
+  // connect seconds. The search goes on until the player takes it.
+  const online = {url: 'wss://lab-fighters.lab-fighters.workers.dev/ws', wait: 10, alone: 4, connect: 2.5, debug: false};
 
   // ---------- bot difficulty ----------
   // Bots obey the same rules as you: same cards, cooldowns, damage and health. Only how well they play changes:

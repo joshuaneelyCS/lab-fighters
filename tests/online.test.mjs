@@ -1,6 +1,7 @@
 // Headless checks for playing people online (js/net/online.js and the game's online ranked match): two phones that tap
-// Battle together are matched and play each other live; the match settles on both; leaving hands the other a win; alone,
-// or with no server, Battle still finds a bot. Needs the matchmaking server: npm run server:dev (ws://127.0.0.1:8799/ws).
+// FIGHT are matched and play each other live; the match settles on both; leaving hands the other a win. The search is a real one:
+// alone it goes on looking (through a lost connection, and standing aside while the app is put away) and a bot comes only when
+// asked for; a phone on a menu hears that someone is looking; an opponent gone before the start costs nothing. Needs the matchmaking server: npm run server:dev (ws://127.0.0.1:8799/ws).
 // Usage: node tests/online.test.mjs [ws url] [screenshotDir]   (PLAYWRIGHT_CORE / CHROME_SHELL as in the other tests)
 import { createRequire } from 'module';
 import { pathToFileURL, fileURLToPath } from 'url';
@@ -28,6 +29,7 @@ async function phone(name, url = WS, setup = {}) {
   await context.addInitScript(([u, s]) => {
     localStorage.setItem('lf.online.url', u);
     window.__lfSetup = s;
+    const WS0 = window.WebSocket; window.__ws = []; window.WebSocket = class extends WS0 { constructor(...a) { super(...a); window.__ws.push(this); } };   // (its connections, to cut one)
   }, [url, setup]);
   const page = await context.newPage();
   const errors = [];
@@ -68,7 +70,7 @@ try {
   await B.page.evaluate(() => { LFProgress.pro.xp = 20; LFProgress.setCele('dance'); LFProgress.setLook('card', 'space'); LFProgress.save(); });
   await battle(A);
   await shot(A.page, 'o01-search');
-  await B.page.waitForTimeout(400);
+  check('a phone on a menu is told someone is looking for a fight', await B.page.waitForFunction(() => /looking for a fight/.test(document.getElementById('toast').textContent) && document.getElementById('toast').classList.contains('on'), null, { timeout: 5000 }).then(() => true, () => false));
   await battle(B);
   const [vsA, vsB] = await Promise.all([intoArena(A), intoArena(B)]);
   check('the versus screens name the real player, tagged LIVE', /Bob/.test(vsA) && /Alice/.test(vsB) && /Rank [\d,]+ LIVE/.test(vsA) && !/Rank [\d,]+ AI/.test(vsA), vsA.slice(0, 120));
@@ -115,6 +117,15 @@ try {
   await A.page.waitForFunction(() => LF.G.phase === 'play' && LF.net.role, null, { timeout: 8000 });
   await B.page.waitForFunction(() => LF.G.phase === 'play' && LF.net.role, null, { timeout: 8000 });
   check('this time Bob searched first and hosts', (await state(B)).role === 'host' && (await state(A)).role === 'guest');
+  // each phone's connection drops for a moment in turn: the match goes on
+  for (const [P, O] of [[B, A], [A, B]]) {
+    await P.page.evaluate(() => window.__ws[window.__ws.length - 1].close());
+    await P.page.waitForFunction(() => !LFOnline.up, null, { timeout: 3000, polling: 20 }).catch(() => {});
+    await P.page.waitForFunction(() => LFOnline.up && LFOnline.room && !LFOnline.room.over, null, { timeout: 6000 }).catch(() => {});
+    const w = await O.page.evaluate(() => LF.G.b.walls.length);
+    await P.page.evaluate(() => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.cast('p', 'wall', 120 + Math.random() * 150, 600); });
+    check(`${P.name}'s connection drops mid-match and comes back: the match goes on`, await O.page.waitForFunction(n => LF.net.role && LF.G.phase === 'play' && LF.G.b.walls.length > n, w, { timeout: 6000 }).then(() => true, () => false), JSON.stringify(await state(O)));
+  }
   await B.page.click('#duel');      // in a live match the Leave button takes Home's place: tap, then tap again to be sure
   await B.page.waitForFunction(() => /Sure/.test(document.getElementById('duel').textContent), null, { timeout: 2000 });
   await B.page.click('#duel');
@@ -123,25 +134,69 @@ try {
   check('leaving: a defeat for Bob, a win for Alice', lb2.res === 'loss' && lb2.ab && la2.res === 'win', JSON.stringify([la2, lb2]));
   await home(A); await home(B);
 
-  // ---- 3. alone: Battle still finds a bot (after a short look) ----
+  // ---- 3. Bob searches alone while Alice is on Home; he leaves the app and comes back; his connection drops;
+  //      he is still looking all the while, and Alice finds him ----
+  const searching = n => A.page.waitForFunction(n => LFOnline.stat.searching === n, n, { timeout: 6000 }).then(() => true, () => false);
+  await searching(0); await idle(A.page);
+  await battle(B);
+  const away = (P, off) => P.page.evaluate(off => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => off }); document.dispatchEvent(new Event('visibilitychange')); }, off);
+  await away(B, true);
+  check('the app put away: nobody can be matched with a phone that isn\'t there', await searching(0));
+  await away(B, false);
+  check('...and back: still searching', await searching(1));
+  await B.page.evaluate(() => { const s = window.__ws[window.__ws.length - 1]; s.close(); });
+  await B.page.waitForFunction(() => !LFOnline.up, null, { timeout: 3000 }).catch(() => {});
+  check('the connection lost mid-search: it comes back by itself and the search goes on', await B.page.waitForFunction(() => LFOnline.up && document.querySelector('#mm:not(.found)'), null, { timeout: 6000 }).then(() => searching(1), () => false));
+  await battle(A);
+  const [vs3a] = await Promise.all([intoArena(A), intoArena(B)]);
+  check('then the next phone to search finds it, live', /Bob/.test(vs3a) && (await state(A)).rk.live, vs3a.slice(0, 60));
+  await A.page.waitForFunction(() => LF.G.phase === 'play' && LF.net.role, null, { timeout: 8000 });
+  await B.page.waitForFunction(() => LF.G.phase === 'play' && LF.net.role, null, { timeout: 8000 });
+  await B.page.evaluate(() => LF.prog.hurt('p', 999));   // (he searched first, so he hosts)
+  await Promise.all([A.page.waitForSelector('#res', { timeout: 10000 }), B.page.waitForSelector('#res', { timeout: 10000 })]);
+  await home(A); await home(B);
+
+  // ---- 4. matched, but the other phone is gone before the match starts: no match, nothing lost ----
+  const n0 = await A.page.evaluate(() => [LFProgress.pro.stats.matches, LFProgress.pro.rp].join());
+  await battle(B); await B.page.waitForTimeout(300); await battle(A);
+  await Promise.all([A.page.waitForSelector('#vs', { timeout: 15000 }), B.page.waitForSelector('#vs', { timeout: 15000 })]);
+  await B.page.evaluate(() => LFOnline.room.close());
+  await A.page.waitForFunction(() => !document.getElementById('vs'), null, { timeout: 15000 }).catch(() => {});
+  const g4 = await A.page.evaluate(() => ({ scr: LF.scr, rk: !!LF.prog.RK, busy: LFUI.match.busy, n: [LFProgress.pro.stats.matches, LFProgress.pro.rp].join(), toast: document.getElementById('toast').textContent }));
+  check('an opponent gone before the start: back on Home, no match played, nothing lost', g4.scr === 'home' && !g4.rk && !g4.busy && g4.n === n0 && /Bob left/.test(g4.toast), JSON.stringify([g4, n0]));
+
+  // ---- 5. alone: it goes on searching, and a bot comes only when asked for ----
   await B.context.close();
   await A.page.waitForFunction(() => LFOnline.stat.online === 1, null, { timeout: 5000 }).catch(() => {});
-  const t0 = Date.now();
   await battle(A);
-  const vs3 = await intoArena(A, 12000);
-  const s3 = await state(A);
-  check('alone: a bot opponent, tagged AI', s3.rk && s3.rk.ai && !s3.rk.live && /Rank [\d,]+ AI/.test(vs3) && s3.tag === 'AI', JSON.stringify([s3.rk, s3.tag, vs3.slice(0, 60)]));
-  check('alone: the bot comes quickly', Date.now() - t0 < 9000, (Date.now() - t0) + ' ms');
+  await A.page.waitForTimeout(1500);
+  check('alone: no bot is offered at first', await A.page.evaluate(() => !document.querySelector('#mm .mm-b')));
+  await A.page.waitForSelector('#mm .mm-b', { timeout: 8000 });
+  const of5 = await A.page.evaluate(() => ({ t: document.querySelector('#mm .mm-b small').textContent, b: document.querySelector('#mm .mm-b button').getBoundingClientRect().toJSON(), x: document.querySelector('#mm .mm-x').getBoundingClientRect().toJSON(), h: innerHeight }));
+  check('alone: it says so, and offers a bot under CANCEL', of5.t === 'Nobody else online' && of5.b.top > of5.x.bottom && of5.b.bottom < of5.h - 8 && of5.b.height >= 44, JSON.stringify(of5));
+  await shot(A.page, 'o05-offer');
+  await A.page.waitForTimeout(6000);
+  check('...and goes on searching: no bot unasked', await A.page.evaluate(() => !!document.querySelector('#mm:not(.found)') && !document.getElementById('vs')) && await searching(1));
+  await A.page.click('#mm [data-act="bot"]');
+  const vs5 = await intoArena(A, 12000);
+  const s5 = await state(A);
+  check('asked for: a bot opponent, tagged AI', s5.rk && s5.rk.ai && !s5.rk.live && /Rank [\d,]+ AI/.test(vs5) && s5.tag === 'AI', JSON.stringify([s5.rk, s5.tag, vs5.slice(0, 60)]));
+  check('...and the search is over on the server too', await searching(0));
   await A.page.evaluate(() => LF.prog.hurt('b', 999));
   await A.page.waitForSelector('#res', { timeout: 8000 });
   await home(A);
+  await battle(A); await A.page.waitForTimeout(600); await A.page.click('#mm .mm-x');
+  check('CANCEL takes the search off the server', await searching(0) && await A.page.waitForFunction(() => !LFUI.match.busy, null, { timeout: 4000 }).then(() => true, () => false));
   await A.context.close();
 
-  // ---- 4. no server at all: still a bot ----
+  // ---- 6. no server at all: it says so, and a bot is there for the asking ----
   const C = await phone('Cara', 'ws://127.0.0.1:9/ws');
   await battle(C);
-  const vs4 = await intoArena(C, 12000);
-  check('no server: a bot opponent', (await state(C)).rk.ai && /Rank [\d,]+ AI/.test(vs4), vs4.slice(0, 60));
+  await C.page.waitForSelector('#mm .mm-b', { timeout: 8000 });
+  check('no server: it says there is no connection', await C.page.evaluate(() => document.querySelector('#mm .mm-b small').textContent) === 'No connection');
+  await C.page.click('#mm [data-act="bot"]');
+  const vs6 = await intoArena(C, 12000);
+  check('no server: a bot opponent', (await state(C)).rk.ai && /Rank [\d,]+ AI/.test(vs6), vs6.slice(0, 60));
   await C.context.close();
 } catch (err) { fail++; console.log('FAIL', err.stack || err.message); }
 

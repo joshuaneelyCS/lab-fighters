@@ -277,12 +277,12 @@ async function shaken(page, E, room) {
   await practice(page, E, true);
   const h = await E(() => ({ id: LF.arenaKit().id, preset: LF.arenaKit().cfg.lighting.preset, built: LF.arenaKit().built }));
   check('a saved home arena comes back after a reload', h.built && h.id === 'josh-lab' && h.preset === 'toxic-alert', h);
-  // ranked rooms stay the painted club
+  // a ranked bot that outranks you: the painted club (one you outrank is fought in your own arena: tests/arena-online.test.mjs)
   await E(() => LF.goHome()); await page.waitForTimeout(300);
-  await E(() => LF.prog.startRanked(LFMatchmaking.makeOpponent(LFProgress.findRequest())));
+  await E(() => LF.prog.startRanked(Object.assign(LFMatchmaking.makeOpponent(LFProgress.findRequest()), { rp: LFProgress.pro.rp + 50 })));
   await page.waitForFunction(() => LF.room === 'club' && LF.arenaPic, null, { timeout: 10000 }).catch(() => null);
   const club = await E(() => ({ room: LF.room, on: LF.arenaKit().on, shown: LFArena3D.room.on }));
-  check('ranked against a bot is in the club: the modular room is put away, the painted club stays', club.room === 'club' && club.on === false && club.shown === false, club);
+  check('ranked against a bot that outranks you is in the club: the modular room is put away, the painted club stays', club.room === 'club' && club.on === false && club.shown === false, club);
   await E(() => LF.goHome()); await page.waitForTimeout(300);
   await E(() => LF.prog.practice());
   await page.waitForFunction(() => LF.room === 'lab' && LF.arenaKit().on, null, { timeout: 10000 }).catch(() => null);

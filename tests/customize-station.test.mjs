@@ -9,6 +9,7 @@ import { fileURLToPath, pathToFileURL } from 'url';
 import path from 'path';
 import os from 'os';
 import fs from 'fs';
+import { load, touch } from '../tools/station_grip.mjs';
 
 const require = createRequire(import.meta.url);
 const PW = process.env.PLAYWRIGHT_CORE || path.join(os.homedir(), 'Desktop/umigo-2.0/node_modules/playwright-core');
@@ -58,6 +59,14 @@ async function look(page, x, y, w = 10, h = 10) {
 }
 const reddest = c => c[0] > 1.5 * c[1] && c[0] > 1.5 * c[2], whitish = c => Math.min(...c) > 110 && Math.max(...c) - Math.min(...c) < 60;
 
+// ---------- 0. the hand really holds the can: measured on the models (tools/station_grip.mjs; a unit is about two cans long) ----------
+{
+  const M = load(), G = {can: touch(M, M.R.HANDS.can), press: touch(M, M.R.HANDS.press)}, all = g => [g.palm, ...g.first, ...g.middle, ...g.ring, ...g.little, ...g.thumb];
+  check('no part of the hand goes into the can', [G.can, G.press].every(g => all(g).every(v => v > -.006)), G.can);
+  check('it lies in the palm, three fingers closed round it, the thumb on the other side', [G.can, G.press].every(g => Math.abs(g.palm) < .006 && ['middle', 'ring', 'little'].every(f => g[f].every(v => v < .008)) && g.thumb[1] < .006), G.press);
+  check('the first finger rests over the button, and pressing is on it', G.press.button.off < .008 && G.press.button.press > .8 && G.can.button.off > .012 && G.can.button.off < .03, [G.can.button, G.press.button]);
+}
+
 // ---------- 1. the arm on Home, and the way in ----------
 {
   const t = await open({ auto: true, ready: false }), p = t.page;
@@ -75,7 +84,7 @@ const reddest = c => c[0] > 1.5 * c[1] && c[0] > 1.5 * c[2], whitish = c => Math
   const s0 = await st(p);
   check('a tap opens it: the arm pulls back first', s0.open && s0.want === 0 && s0.t < 0.2, { open: s0.open, t: s0.t, out: s0.out });
   check('in', await opened(p));
-  const s1 = await st(p), snd = await E(p, () => SFX.slice());
+  const s1 = await st(p), snd = await E(p, () => SFX.slice(Math.max(0, SFX.indexOf('canin'))));   // (from the tap on: the arm on Home gives its can a shake now and then)
   check('the pods are up, the arms are out, the spray arm is gone', s1.up > 0.98 && Math.abs(s1.rise) < 0.5 && s1.out < 0.1, { up: s1.up, rise: s1.rise, out: s1.out });
   check('it sounds like it: the can pressed, the two hands rising, the panel going up, the can shaken', ['canin', 'armsup', 'pnup', 'shake'].every((n, i, L) => snd.indexOf(n) >= 0 && (!i || snd.indexOf(n) > snd.indexOf(L[i - 1]))), snd);
   check('...with none of the old code-made ones', !snd.some(n => /^st[A-Z]/.test(n)), snd);
@@ -98,6 +107,7 @@ const reddest = c => c[0] > 1.5 * c[1] && c[0] > 1.5 * c[2], whitish = c => Math
   // ---------- 2. a colour ----------
   const at = await E(p, () => { const c = { zoom: LFUI.station.state().zoom, dx: 0, dy: LFUI.station.state().dy, px: .5, py: .5 }, w = q => LFUI.stationGL.where(c, q); return { chest: w([0, -5, 19]), crown: w([0, -8, 46]) }; });
   const white = await look(p, ...at.chest);
+  await E(p, () => { window.AIM = []; const look = () => { const s = LFUI.station.state(), n = s.nozzle; if (n && s.act === 'spray' && s.puffs > 5 && s.front < 56 && s.front > -8) { const d = n.to.map((v, i) => v - n.at[i]), l = Math.hypot(...d); AIM.push({ off: Math.acos(Math.min(1, d.reduce((t, v, i) => t + v / l * n.dir[i], 0))), to: n.to[2], far: l }); } if (AIM.length < 900) requestAnimationFrame(look); }; look(); });
   await tap(p, '.st-it[data-id="red"]'); await sleep(40);
   check('the colour is kept the moment it is tapped', await E(p, () => LFProgress.pro.skin === 'red' && LFProgress.hasSkin('red') && document.querySelector('.st-it[data-id="red"]').getAttribute('aria-checked') === 'true'));
   await until(p, () => LFUI.station.state().age > 0.4);
@@ -106,6 +116,7 @@ const reddest = c => c[0] > 1.5 * c[1] && c[0] > 1.5 * c[2], whitish = c => Math
   await until(p, () => LFUI.station.state().age > 1.1); const s3 = await st(p); await shot(p, '3-spray');
   check('the cloud builds as the can works down it', s3.puffs > 50 && s3.front < 50 && s3.front > -11, { puffs: s3.puffs, front: s3.front });
   await until(p, () => LFUI.station.state().age > 1.95); await shot(p, '4-cloud');
+  const aim = await E(p, () => AIM.slice()); check('the can is pointed at where its paint goes on, all the way down', aim.length > 20 && Math.max(...aim.map(a => a.off)) < .6 && aim.some(a => a.to > 40) && aim.some(a => a.to < 10), { seen: aim.length, worst: Math.max(...aim.map(a => a.off)) });
   check('the spray settles', await until(p, () => { const s = LFUI.station.state(); return !s.act && !s.painting && s.puffs < 8; }));
   await until(p, () => !LFUI.station.state().move); await sleep(400);
   const red = await look(p, ...at.chest); await shot(p, '5-red');
