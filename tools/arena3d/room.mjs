@@ -22,7 +22,7 @@
 import {
   Group, Mesh, Points, Vector4, BoxGeometry, CylinderGeometry, BufferGeometry, BufferAttribute, PlaneGeometry, InstancedMesh, Matrix4, Vector3,
   Quaternion, Euler, Color, MeshStandardMaterial, MeshBasicMaterial, ShaderMaterial, CanvasTexture, DataTexture, SRGBColorSpace,
-  NoColorSpace, RepeatWrapping, ClampToEdgeWrapping, LinearFilter, LinearMipmapLinearFilter, CustomBlending, AddEquation, OneFactor,
+  NoColorSpace, RepeatWrapping, ClampToEdgeWrapping, LinearFilter, LinearMipmapLinearFilter, CustomBlending, AddEquation, OneFactor, OneMinusSrcAlphaFactor,
   ZeroFactor, DoubleSide, FrontSide, RGBAFormat, HalfFloatType, DataUtils
 } from 'three';
 import { load as loadAsset, instance as assetInstance, imageTexture, loadImage, loadLayout, merge } from './assets.mjs';
@@ -433,6 +433,53 @@ const floorLit = (u, painted) => ({
   customProgramCacheKey: () => 'floorlit|' + !!painted
 });
 
+// The railing's glass: a clear pane with a polished edge. What makes glass read as glass is worked out for each point of it: how much it
+// mirrors by how flat the eye meets it (Fresnel: the side walls, seen almost edge on, far more than the far one), the light tube at
+// its foot seen again in it where a mirror would show it, a soft sheen across it, and its cut top edge: sea green, bright along both
+// corners, carrying some of the tube's light up through the pane. Each pane knows its own tube by its colour (the instance's).
+const GLASS_T = 2.4;                    // how thick a pane is
+const GLASS_V = /* glsl */`
+varying vec3 vW; varying vec3 vN; varying vec3 vP; varying vec3 vS; varying vec3 vT;
+void main() {
+  vS = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz)); vP = position * vS; vN = normal; vT = instanceColor;
+  vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;
+}`;
+const GLASS_F = /* glsl */`
+uniform vec3 uCol, uSky; uniform vec4 uG;   // uG: how strongly the room lights it, how bright its tubes are, how far in front of it they lie, how much of its length they take
+varying vec3 vW; varying vec3 vN; varying vec3 vP; varying vec3 vS; varying vec3 vT;
+vec3 shown(vec3 c) {
+#ifdef TONE_MAPPING
+  c = toneMapping(c);
+#endif
+  return linearToOutputTexel(vec4(c, 1.0)).rgb;
+}
+void main() {
+  bool side = vS.z > vS.x;                  // a side wall's pane runs down the board, an end wall's across it
+  float u = side ? vP.z : vP.x, len = side ? vS.z : vS.x, h = vP.y + 0.5 * vS.y, up = h / vS.y, where = side ? vW.z : vW.x;
+  vec3 tube = mix(vT, vec3(1.0), 0.2) * uG.y;
+  float on = 1.0 - smoothstep(0.0, 9.0, abs(u) - 0.5 * uG.w * len);   // 1 over the tube, less past its ends
+  if (vN.y > 0.5 || abs(side ? vN.z : vN.x) > 0.5) {                 // its cut edges
+    float a = abs(side ? vP.x : vP.z) / (side ? vS.x : vS.z) * 2.0, rim = smoothstep(0.5, 0.95, a);
+    float run = 0.5 + 0.5 * sin(where * 0.045 + 1.3) * sin(where * 0.017);   // the room's lights slide along it
+    vec3 c = mix(uCol * (0.55 + 0.35 * run), uSky * (0.75 + 0.45 * run), rim * 0.85) * uG.x + tube * on * mix(0.12, 0.07, rim);
+    gl_FragColor = vec4(shown(c) * 0.94, 0.94);
+    return;
+  }
+  vec3 v = normalize(cameraPosition - vW), r = reflect(-v, vN);
+  float f = 0.04 + 0.96 * pow(1.0 - clamp(dot(vN, v), 0.0, 1.0), 5.0);
+  // the tube at its foot, where the pane mirrors it: the ray off the pane, followed down to the tube's height
+  float t = (h + 0.4) / max(0.05, -r.y), off = abs(side ? r.x : r.z) * t - uG.z, along = max(0.0, abs(u + (side ? r.z : r.x) * t) - 0.5 * uG.w * len);
+  float q = off * off + along * along;
+  vec3 mir = tube * (1.5 * exp(-q / 1.6) + 0.2 * exp(-q / 20.0));
+  // a soft sheen: the room's bright side in it, in slanted bands, each pane a little different
+  float b = where + h * (side ? 1.1 : 1.5), sheen = smoothstep(0.35, 1.0, sin(b * 0.058 + 0.6)) * 0.75 + smoothstep(0.8, 1.0, sin(b * 0.21 + 2.0)) * 0.35;
+  vec3 spec = mir * min(1.0, 0.25 + 1.6 * f) + uSky * uG.x * (f * 0.1 + sheen * (0.07 + 0.2 * f)) * (0.35 + 0.65 * up);
+  // what it holds back of what is behind it: a little sea green, more where it is met flat, along its foot and by the posts
+  float frame = exp(-h / 1.6) + exp(-(0.5 * len - abs(u)) / 1.4);
+  float body = clamp(0.13 + 0.3 * f + 0.22 * frame, 0.0, 0.7);
+  gl_FragColor = vec4(shown(uCol * (0.5 + 0.2 * up) * uG.x) * body + shown(spec), body);
+}`;
+
 // ---------------------------------------------------------------- the room
 export function makeRoom(o = {}) {
   const group = new Group(); group.name = 'room';
@@ -554,7 +601,7 @@ export function makeRoom(o = {}) {
   }
   function buildRailing() {
     const r = spec.railing, K = WORLD().curb, L = spec.lighting, N = spec.lights, acc = N.corner, hue = i => N.tubes[i % N.tubes.length], lit = {};
-    const posts = [], corners = [], glass = [], bars = [];
+    const posts = [], corners = [], glass = [], panes = [], bars = [];   // (panes: the colour of the tube at each pane's foot)
     const tube = (x, y, z, col, len, down) => {   // a light tube let into the curb's top, its glow and the light it throws
       (lit[col] = lit[col] || []).push([x, y, z + 0.6, down ? 3 : len, 1.2, down ? len : 3]);
       tubes.push([x, y, z + 1.3, col, len / 2, down, 15]); lamps.push([x, y, z + 1, col, 78, 0, down ? 0 : len / 2, down ? len / 2 : 0]);
@@ -570,13 +617,13 @@ export function makeRoom(o = {}) {
     const span = (a, b) => [(a + b) / 2, Math.abs(b - a)];
     for (let i = 0; i < ys.length - 1; i++) {
       const [my, len] = span(ys[i], ys[i + 1]);
-      for (const x of [px, qx]) { glass.push([x, my, z0 + 1 + (h - 2) / 2, 1.2, h - 2, len - 4.5]); bars.push([x, my, z0 + h * 0.5, 1.4, 1.4, len], [x, my, z0 + h, 2.2, 2.2, len]); }
+      for (const x of [px, qx]) { glass.push([x, my, z0 + h / 2, GLASS_T, h, len - 4.5]); panes.push(hue(i)); bars.push([x, my, z0 + h * 0.5, 1.4, 1.4, len], [x, my, z0 + h, 2.2, 2.2, len]); }
       for (const x of [-K.side + 9.5, W + K.side - 9.5]) tube(x, my, K.h, hue(i), len * N.fill, 1);
     }
     for (let i = 0; i < xs.length - 1; i++) {
       const [mx, len] = span(xs[i], xs[i + 1]);
-      glass.push([mx, fy, z0 + 1 + (h - 2) / 2, len - 4.5, h - 2, 1.2]); bars.push([mx, fy, z0 + h * 0.5, len, 1.4, 1.4], [mx, fy, z0 + h, len, 2.2, 2.2]);
-      glass.push([mx, ny, K.hNear + 1 + (h * 0.7 - 2) / 2, len - 4.5, h * 0.7 - 2, 1.2]); bars.push([mx, ny, K.hNear + h * 0.35, len, 1.4, 1.4], [mx, ny, K.hNear + h * 0.7, len, 2.2, 2.2]);
+      glass.push([mx, fy, z0 + h / 2, len - 4.5, h, GLASS_T]); panes.push(hue(i)); bars.push([mx, fy, z0 + h * 0.5, len, 1.4, 1.4], [mx, fy, z0 + h, len, 2.2, 2.2]);
+      glass.push([mx, ny, K.hNear + h * 0.35, len - 4.5, h * 0.7, GLASS_T]); panes.push(hue(i)); bars.push([mx, ny, K.hNear + h * 0.35, len, 1.4, 1.4], [mx, ny, K.hNear + h * 0.7, len, 2.2, 2.2]);
       tube(mx, -K.far + 9, K.h, hue(i), len * N.fill, 0); tube(mx, H + K.near - 9, K.hNear, hue(i), len * N.fill, 0);
     }
     for (const [x, y, , , hh] of corners) lamps.push([x + (x < W / 2 ? 5 : -5), y + (y < H / 2 ? 5 : -5), (y < H / 2 ? z0 : K.hNear) + hh * 0.72, acc, 30, 26]);
@@ -588,10 +635,12 @@ export function makeRoom(o = {}) {
       const lampsOn = corners.map(([x, y, z, , hh]) => [x + (x < W / 2 ? 4.6 : -4.6), y + (y < H / 2 ? 4.6 : -4.6), z + hh * 0.22, 1.2, hh * 0.3, 1.2]);
       add(live, instanced(unit, lamp(acc, 1.6 * Math.max(0.6, L.glow)), lampsOn), false).name = 'rail:corner-lamps';
       if (r.style === 'glass') {
-        const gm = keep(new MeshStandardMaterial({ color: srgb(r.glass), roughness: 0.05, metalness: 0, transparent: true, opacity: r.glassA, depthWrite: false, side: DoubleSide }));
-        const gi = instanced(unit, gm, glass); gi.renderOrder = 3; gi.name = 'rail:glass'; live.add(gi);
-        const caps = glass.map(b => [b[0], b[1], b[2] + b[4] / 2 + 0.9, Math.max(b[3], 1.8), 1.8, Math.max(b[5], 1.8)]);
-        add(live, instanced(unit, pm, caps)).name = 'rail:caps';
+        const day = Math.min(1.15, (L.key.k + L.hemi.k) / 3);   // (as bright as the room: Lab Day 1)
+        const gm = keep(new ShaderMaterial({ uniforms: { uCol: { value: srgb(r.glass) }, uSky: { value: srgb(L.hemi.sky) }, uG: { value: new Vector4(day, 0.75 + 0.35 * L.glow, 5.4, N.fill) } },
+          vertexShader: GLASS_V, fragmentShader: GLASS_F, transparent: true, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: ZeroFactor, blendDstAlpha: OneFactor }));
+        const gi = instanced(unit, gm, glass); panes.forEach((c, i) => gi.setColorAt(i, srgb(c))); gi.renderOrder = 3; gi.name = 'rail:glass'; live.add(gi);
+        const line = glass.map(b => [b[0], b[1], b[2] + b[4] / 2 - 0.9, b[3], 1.8, b[5]]);   // the cut edge holds light back: never seen itself, only the thin shadow it throws
+        add(live, instanced(unit, keep(new MeshBasicMaterial({ colorWrite: false, depthWrite: false })), line)).name = 'rail:glass-shadow';
       } else if (r.style === 'bars') add(live, instanced(unit, pm, bars)).name = 'rail:bars';
     }
     for (const [col, list] of Object.entries(lit)) add(live, instanced(unit, lamp(mix(col, '#ffffff', 0.42), 1.25), list), false).name = 'curb:lights';   // (a tube's middle is nearly white: its colour is in the glow round it)

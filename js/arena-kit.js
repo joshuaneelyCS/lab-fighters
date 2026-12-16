@@ -122,7 +122,7 @@
   // the walls round the playfield, on the curb: glass panels between posts, or metal bars. The lights on them are a part of their own
   // (LIGHTS, below), so any wall goes with any lights
   const RAILINGS = {
-    'glass-rail': {name: 'Glass', theme: 'lab', style: 'glass', h: 30, post: '#3a424d', glass: '#bfe6ff', glassA: 0.2, spacing: 110},
+    'glass-rail': {name: 'Glass', theme: 'lab', style: 'glass', h: 30, post: '#3a424d', glass: '#58cdb6', glassA: 0.2, spacing: 110},
     'bar-rail': {name: 'Bars', theme: 'lab', style: 'bars', h: 26, post: '#343b46', glass: '#000000', glassA: 0, spacing: 110}
   };
   // walls there used to be (until 2026-12-15), and the one a lab saved with them has now
