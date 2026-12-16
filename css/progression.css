@@ -188,7 +188,13 @@
 #pgLab .scr,#pgShop .pscr{padding-top:calc(max(14px,env(safe-area-inset-top)) + 46px)}
 /* the capsules: the bottom bar's glass (tools/holo_nav.mjs: --hn-pill, stretched by its middle so its rounded ends keep their
    shape), each one's picture hanging off its left end, bigger than it */
-.hub-res{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.04fr) minmax(0,1.14fr);gap:25px;padding:4px 0 0 18px}
+.hub-res{display:flex;gap:25px;padding:4px 0 0 18px}
+.hub-res>.tube{flex:1 1 0;min-width:0;transition:transform .12s,flex-grow .26s cubic-bezier(.3,.7,.2,1),padding .26s cubic-bezier(.3,.7,.2,1),margin .26s cubic-bezier(.3,.7,.2,1),opacity .18s}
+.hub-res>.tube.lv{flex-grow:.46}.hub-res>.tube.cr{flex-grow:.66}.hub-res>.tube.bk{flex-grow:.81}
+/* on Home your name plate says your level (css/plate.css), so the credits and the U-Bucks have the bar: half of the screen each, icon and all */
+#resbar.home .hub-res>.tube.lv{flex-grow:0;padding-left:0;padding-right:0;margin-right:-25px;opacity:0;visibility:hidden;pointer-events:none}
+#resbar.home .hub-res>:is(.tube.cr,.tube.bk){flex-grow:1}
+#resbar.home .hub-res>.tube.cr{margin:0 4px 0 2px}#resbar.home .hub-res>.tube.bk{margin-left:5px}
 .tube{position:relative;isolation:isolate;display:flex;align-items:center;gap:6px;height:32px;padding:0 4px 0 28px;border-radius:11px;background:none;transition:transform .12s}
 .tube::before{content:"";position:absolute;z-index:-1;inset:-16px;border:0 solid transparent;border-width:0 30px;border-image:var(--hn-pill) 0 22.73% fill/0 30px stretch;pointer-events:none}   /* its 16 px margin holds the glass's halo; 30 of its 132 px each end stay unstretched */
 .tube:active{transform:scale(.96)}

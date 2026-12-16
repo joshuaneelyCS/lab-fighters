@@ -14,6 +14,7 @@ LFUI.add('pass', (() => {
   const U = LFUI;
   const AT = [269, 437], SIZE = 180;                                // the plaque's middle in Home's painting, and one u there, in the painting's px
   const TOP = 1.62, LOW = 0.74, RIGHT = 1.02, D = 7;                 // how far the picture runs round the middle; the camera's distance
+  const KNUCKLES = 0.45;                                             // how high its fingers stand, over the pass
   const HUMP = 1.27, LEFT = 1.0;                                    // how high the arm's hump stands, and how far left the hand reaches
   const YAW = -0.23, PITCH = 0.05, ROLL = 0.045;                     // how it is held: its right side turned a little to you
   const HOLD = [1, 1, 1, 1, 1, 1, 0.98, 0.91, 0.78, 0.6, 0.42, 0.26, 0.14, 0.06, 0.02, 0];   // how much of the hand's own movement each point of the arm has
@@ -235,10 +236,12 @@ void main() {
     const bar = U.$('resbar'), r = bar && bar.getBoundingClientRect(); if (r && r.height) y = Math.max(y, r.bottom - pg.getBoundingClientRect().top + 2 + HUMP * k);
     return {k, x, y};
   }
-  let stood = null; const foot = () => { const s = here && at === 'home' && stood || spot(); return s ? s.y + 0.51 * s.k : null; };   // how far down Home it reaches: your rank and the rank flask are spaced from there (js/ui/rank.js)
+  let stood = null; const stands = () => here && at === 'home' && stood || spot();      // (where it was put, or would be)
+  const foot = () => { const s = stands(); return s ? s.y + 0.51 * s.k : null; };   // how far down Home it reaches: your rank and the rank flask are spaced from there (js/ui/rank.js)
+  const top = () => { const s = stands(); return s ? s.y - KNUCKLES * s.k : null; };   // and the top of its fingers: your name plate (js/ui/plate.js) hangs midway between them and the bar
   function place() {
     if (at === 'pass') return placeUp();
-    const s = spot(); if (!s) return false; u = s.k; ox = s.x; oy = s.y; const was = stood; stood = s; if (here && !(was && Math.abs(was.y - s.y) + Math.abs(was.k - s.k) < 0.3)) requestAnimationFrame(() => { if (U.rank) U.rank.moved(); });
+    const s = spot(); if (!s) return false; u = s.k; ox = s.x; oy = s.y; const was = stood; stood = s; if (here && !(was && Math.abs(was.y - s.y) + Math.abs(was.k - s.k) < 0.3)) requestAnimationFrame(() => { if (U.rank) U.rank.moved(); if (U.plate) U.plate.settle(); });
     const top = oy - TOP * u; edge = -ox / u; cw = ox + RIGHT * u; ch = (TOP + LOW) * u; oy = TOP * u;
     return size(0, top);
   }
@@ -313,7 +316,7 @@ void main() {
     document.addEventListener('visibilitychange', wake);
     sync();
   }
-  return {init, refresh: sync, open, leave, unlocked, count, foot,
+  return {init, refresh: sync, open, leave, unlocked, count, foot, top,
     // for the tests: what it is doing, and time stepped by hand
     state: () => ({at, here, away, waiting, ready: !!R, shown: !!el && !el.hidden, running: !!raf, frames, unit: u, slide: H.slide.x, lift: H.z.x, turn: H.yaw.x, size: H.size.x, words: S.to, fingers: F.map(f => f.x)}),
     step(dt) { step(dt); draw(); }, act: {drum, shine, show}, arrive, pause() { cancelAnimationFrame(raf); raf = -1; }, resume() { raf = 0; wake(); }};

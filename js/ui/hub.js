@@ -9,7 +9,7 @@
 // Duel a friend are on the Social tab (js/ui/social.js). Few words: pictures and numbers say it.
 LFUI.add('hub', (() => {
   const U = LFUI;
-  let el = null, notice = null;
+  let el = null, notice = null, was = '';
   function init() {
     el = U.$('hub');
     const act = e => {
@@ -28,7 +28,7 @@ LFUI.add('hub', (() => {
   function bar() {                    // the resource tubes, pinned over Home, the Lab and the Shop while the pages slide under them (index.html's navUI shows and hides them)
     const rb = U.$('resbar'); if (!rb) return;
     const L = LFProgress.level(), xp = L.max ? 'MAX' : `${U.fmt(L.into)}/${U.fmt(L.span)}`;   // inside the level tube; past 7 characters the bar alone says it
-    rb.innerHTML = `
+    const html = `
         <div class="hub-res">
           <button class="tube lv pfbtn" type="button" data-act="profile" aria-label="Your profile, level ${L.level}">
             <span class="lvorb" data-lv aria-hidden="true">${L.level}</span>
@@ -37,6 +37,7 @@ LFUI.add('hub', (() => {
           <button class="tube cr" type="button" data-act="shop" data-to="credits" data-coin aria-label="Credits: ${U.fmt(LFProgress.coins())}. Open the Shop">${U.ic('coin')}${U.crGlint}<b data-short="6">${U.short(LFProgress.coins(), 6)}</b></button>
           <button class="tube bk" type="button" data-act="shop" data-to="bucks" data-bucks aria-label="U-Bucks: ${U.fmt(LFProgress.bucks())}. Open the Shop">${U.ic('bucks')}<b data-short="5">${U.short(LFProgress.bucks(), 5)}</b><span class="tube-plus" aria-hidden="true">${U.ic('plus')}</span></button>
         </div>`;
+    if (html !== was) rb.innerHTML = was = html;      // (drawn again only when it says something new: its tubes slide between Home's places and the other pages')
     U.chips();                         // a balance still flying in shows what it was until it lands
   }
   function fit() {                    // your rank goes where the painting puts your robot's head
