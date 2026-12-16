@@ -95,6 +95,14 @@ const reddest = c => c[0] > 1.5 * c[1] && c[0] > 1.5 * c[2], whitish = c => Math
   check('Home\'s bars have slid away', ui.nav < 0.02);
   check('the Bad Pass\'s hand and the Lab Assistant are out of the way', await E(p, () => { const h = document.getElementById('passHand'); return (!h || h.hidden) && !document.querySelector('#labAst.on'); }));
   await shot(p, '2-open');
+  // the console: it swings up on its hinge and locks as its sound latches, then stands still with nothing over it; your robot is in every picture
+  const pics = () => E(p, () => [...document.querySelectorAll('.st-it')].map(b => { const c = b.querySelector('.st-bot'); if (!c) return null; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0, r = 0, g = 0, bl = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { n++; r += d[i]; g += d[i + 1]; bl += d[i + 2]; } return { id: b.dataset.id, full: +(n / (d.length / 4)).toFixed(2), rgb: [r, g, bl].map(v => Math.round(v / n)) }; }));
+  const css = fs.readFileSync(new URL('../css/station.css', import.meta.url), 'utf8'), flip = { lock: +(/@keyframes stFlip\{.*?(\d+)%\{transform:rotateX\(0\)/.exec(css) || [])[1] / 100 * await E(p, () => parseFloat(getComputedStyle(document.querySelector('.st-dr')).animationDuration)) };
+  check('the panel swings up on its hinge and locks .88 s in, as its sound latches', Math.abs(flip.lock - .88) < .02, flip);
+  check('then it stands still, sharp and with nothing over it', await until(p, () => getComputedStyle(document.querySelector('.st-dr')).transform === 'none' && getComputedStyle(document.querySelector('.st-sh')).visibility === 'hidden', null, 3000));
+  const c1 = await pics(); check('every colour shows the robot wearing it', c1.length === 13 && c1.every(c => c && c.full > .25 && c.full < .8) && c1.find(c => c.id === 'red').rgb[0] > c1.find(c => c.id === 'red').rgb[2] + 20 && c1.find(c => c.id === 'blue').rgb[2] > c1.find(c => c.id === 'blue').rgb[0] + 40, c1);
+  check('what opens a locked one is on it', await E(p, () => /lab 2/i.test(document.querySelector('.st-it[data-id="toxic"] .st-lk em').textContent)));
+  check('its art is laid over a border with a colour (Safari leaves out a picture on a clear one)', await E(p, () => ['.st-dr', '.st-tab', '.st-it', '.st-done'].every(q => { const s = getComputedStyle(document.querySelector(q), '::before'); return /station\//.test(s.borderImageSource) && !/rgba\(.*, 0\)|transparent/.test(s.borderTopColor); })));
 
   // ---------- 2. a colour ----------
   const at = await E(p, () => { const c = { zoom: LFUI.station.state().zoom, dx: 0, dy: LFUI.station.state().dy, px: .5, py: .5 }, w = q => LFUI.stationGL.where(c, q); return { chest: w([0, -5, 19]), crown: w([0, -8, 46]) }; });
@@ -127,6 +135,8 @@ const reddest = c => c[0] > 1.5 * c[1] && c[0] > 1.5 * c[2], whitish = c => Math
 
   // ---------- 4. the other choices ----------
   await tap(p, '[data-tab="dance"]'); await sleep(350); const d = await E(p, () => LFAvatar.CELEBRATIONS[2].id); await tap(p, `.st-it[data-id="${d}"]`); await sleep(120);
+  await until(p, () => document.querySelectorAll('.st-bot').length === LFAvatar.CELEBRATIONS.length, null, 5000); const c2 = await pics();
+  check('every dance shows your robot at it, in your colour (green now)', c2.every(c => c && c.full > .12 && c.rgb[1] > c.rgb[0] + 20 && c.rgb[1] > c.rgb[2]) && new Set(c2.map(c => c.full + c.rgb.join())).size > 5, c2);
   let s = await st(p); check('a dance: the robot does it, the hand snaps along', s.move === d && s.act === 'snap' && await E(p, d => LFProgress.pro.cele === d, d), { move: s.move, act: s.act });
   await tap(p, '[data-tab="music"]'); await sleep(350); const song = await E(p, () => LFProgress.songs()[0]); await tap(p, `.st-it[data-id="${song}"]`); await sleep(250);
   s = await st(p); check('a song: it plays, and is yours in matches', s.song === song && s.act === 'deck' && await E(p, id => LFProgress.pro.song === id && JSON.parse(JSON.stringify(LFProgress.pro)).song === id, song), { song: s.song, act: s.act });
@@ -140,6 +150,8 @@ const reddest = c => c[0] > 1.5 * c[1] && c[0] > 1.5 * c[2], whitish = c => Math
   check('an entrance: the robot makes it', s.act === 'intro' && !!s.move && await E(p, () => LFProgress.pro.look.entrance === 'point'), { act: s.act, move: s.move });
   await tap(p, '[data-tab="victory"]'); await sleep(350); const v = await E(p, () => { const on = LFCine.worn(), x = LFCine.list().find(d => !LFCine.lock(d.id) && !on.includes(d.id)); return x && x.id; });
   if (v) { await tap(p, `.st-it[data-id="${v}"]`); await sleep(120); s = await st(p); check('a victory: worn, and cheered', s.act === 'cheer' && await E(p, v => LFCine.worn().includes(v), v), { act: s.act, worn: await E(p, () => LFCine.worn()) }); }
+  const long = []; for (const x of ['colour', 'dance', 'music', 'card', 'entrance', 'victory']) { await tap(p, `[data-tab="${x}"]`); await sleep(200); long.push(...await E(p, () => [...document.querySelectorAll('.st-it b')].filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.textContent))); }
+  check('every name fits on its plate', long.length === 0, long);
   check('and it can be watched', await E(p, () => !document.querySelector('[data-play]').hidden));
   await tap(p, '[data-play]'); await sleep(900);
   const f1 = await E(p, () => ({ film: !!document.querySelector('.cine, #cine, [class*=cine]'), n: LFUI.stationGL.state().frames })); await sleep(400); const f2 = await E(p, () => LFUI.stationGL.state().frames);

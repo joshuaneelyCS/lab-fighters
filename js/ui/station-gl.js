@@ -414,12 +414,35 @@ float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); r
     gl.bindVertexArray(null); frames++; return true;
   }
   // a first picture, tiny and unseen: the driver has made everything it needs before the arm is tapped
+  // your robot's portraits, for the panel's tiles: each of list ({pose, suit, cam: LFAvatar.orbit's, rim, lit}) in a picture w x h px, drawn
+  // side by side by the very robot on the platform, off screen, and read back without holding up a frame. Gives a canvas for each, or null
+  function portraits(list, w, h) {
+    if (!G || lost() || !list.length) return Promise.resolve(null);
+    const n = Math.min(list.length, Math.max(1, Math.floor(1600 / w))), W = n * w, Hh = Math.ceil(list.length / n) * h, M = ms(W, Hh), f = gl.createFramebuffer(), c = rbuf(gl.RGBA8, W, Hh), Q = G.robot, AV = LFAvatar;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, M.f); gl.viewport(0, 0, W, Hh); gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST);
+    list.forEach((v, i) => {
+      const x = i % n * w, y = Math.floor(i / n) * h, k = v.cam; gl.scissor(x, Hh - y - h, w, h); gl.bindVertexArray(null);
+      Q.begin(AV.persp(W, Hh, [x, y, w, h], k.fov || 30, 8, 900), AV.look(k.eye, k.at, k.roll || 0)); cur = Q.U; gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, G.sm); gl.uniform1i(cur.uSm, 6); m4('uLP', G.LP); f1('uShK', 0); f1('uSide', 0); f3('uWetC', 1, 1, 1); f1('uPart', 0); f1('uFront', 0); f1('uWet', 0);
+      const p = v.pose; Q.figure({bones: LFRig.bones(p), glow: p.glow == null ? .1 : p.glow, suit: v.suit, lit: v.lit || 1.32, rim: v.rim || [.55, .8, 1], key: v.key, keyDir: v.keyDir}); Q.end();
+    });
+    gl.disable(gl.SCISSOR_TEST); gl.disable(gl.CULL_FACE);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, c); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, M.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, f); gl.blitFramebuffer(0, 0, W, Hh, 0, 0, W, Hh, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    const pb = gl.createBuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pb); gl.bufferData(gl.PIXEL_PACK_BUFFER, W * Hh * 4, gl.STREAM_READ); gl.readPixels(0, 0, W, Hh, gl.RGBA, gl.UNSIGNED_BYTE, 0); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    const at = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); gl.deleteFramebuffer(f); gl.deleteFramebuffer(M.f); for (const b of [c, ...M.rb]) gl.deleteRenderbuffer(b);
+    return new Promise(res => { const t0 = performance.now(); (function poll() {
+      if (lost()) return res(null); const s = gl.clientWaitSync(at, 0, 0); if (s === gl.TIMEOUT_EXPIRED && performance.now() - t0 < 1500) return setTimeout(poll, 8);
+      const d = new Uint8Array(W * Hh * 4); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pb); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, d); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.deleteBuffer(pb); gl.deleteSync(at);
+      res(list.map((v, i) => { const cv = document.createElement('canvas'), g = (cv.width = w, cv.height = h, cv.getContext('2d')), im = g.createImageData(w, h), o = im.data, x = i % n * w, y = Math.floor(i / n) * h;
+        for (let r = 0; r < h; r++) { let q = ((Hh - 1 - y - r) * W + x) * 4, z = r * w * 4; for (let j = 0; j < w; j++, q += 4, z += 4) { const a = d[q + 3]; if (!a) continue; const m = 255 / a; o[z] = d[q] * m; o[z + 1] = d[q + 1] * m; o[z + 2] = d[q + 2] * m; o[z + 3] = a; } }
+        g.putImageData(im, 0, 0); return cv; }));
+    })(); });
+  }
   function warm(S) { if (!G || lost() || mode === 'full') return; const was = mounted, m = mode, c = cv.style.cssText, w = cv.width, h = cv.height; mounted = true; mode = 'full'; try { draw(S, true); } finally { drop(); mounted = was; mode = null; cv.style.cssText = c; cv.width = w; cv.height = h; } }
   // called once a frame with how long it took: too slow for a while, and it draws at fewer pixels
   function pace(ms) { slow = ms > 24 ? slow + (ms > 90 ? 3 : 1) : Math.max(0, slow - 0.5); if (slow > 14 && scale > 1.2) { scale = Math.max(1.2, scale - 0.3); slow = 0; } }
   const where = (c, p) => { const geo = HOMEBOT.geo(); if (!geo) return null; const C = camera(geo, 1, Object.assign({}, CALM, c), geo.W, geo.H), dep = p[1] + D; return [C.u0 + p[0] * C.kD / dep, C.v0 + (EYE - p[2]) * C.kD / dep, C.kD / dep]; };   // where a place is seen, in CSS px, and how big a unit is there
 
-  return {prepareArm, prepare, mount, unmount, drawArm, draw, setCard, rest, letGo, warm, pace, where, BOX, POD, STATE, FZ,
+  return {prepareArm, prepare, mount, unmount, drawArm, draw, setCard, rest, letGo, portraits, warm, pace, where, BOX, POD, STATE, FZ,
     get possible() { return possible(); }, get armReady() { return !!A && !lost(); }, get ready() { return !!G && !lost(); }, get mounted() { return mounted; }, get canvas() { return cv; }, meta: k => k === 'spray' ? A && A.arm.meta : G && G[k].meta,
     state: () => ({arm: !!A, ready: !!G, mounted, mode, frames, scale, size: cv ? [cv.width, cv.height] : null, err: err && String(err.message || err), buffers: !!R || !!K})};
 })());
