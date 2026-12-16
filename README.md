@@ -125,6 +125,10 @@ The lab is a room built in 3D from parts, for everyone. The painted lab shows on
   - `LFMyLab.snapshot()` and `restore()` carry the lab and what you own in one versioned document, for an account to keep later.
 - **Tests:** `node tests/customize-lab.test.mjs`.
 
+## Your name and level on Home
+
+Over the robot on Home, on the ceiling's ring of light, stand your name and your level. The level is the account level (XP from card upgrades, `js/core/level.js`), the same number as the badge in the bar; Research Points don't change it. `js/ui/hub.js` draws it (`.hub-id`) and `fit()` places it: centred on the platform wherever the painting puts that, the name as big as fits beside My Lab, so a long one is smaller and never cut. It is part of `#hub`, so it leaves with the rest of Home for FIGHT. In a browser window too squat for it (Safari on an iPhone SE) it makes way for the Lab Assistant; the app is never that short. Test: `node tests/home-name.test.mjs`. A new home painting, or moving the Lab Assistant, means checking `HOLO` there.
+
 ## The Lab Assistant
 
 The owner's Meshy robot hovers beside the player's robot on Home and throws a hologram: LAB ASSISTANT, NEW FEATURES COMING SOON, and Events, News, Promotions and Updates. These are only names for now; nothing is behind them. It appears once training is done.

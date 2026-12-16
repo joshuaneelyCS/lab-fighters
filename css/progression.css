@@ -208,6 +208,15 @@
 :is(#hub,#resbar) .tube .lvbar i{min-width:6px;border-radius:6px;background:linear-gradient(#bff9ff,#3ec9ef 50%,#0f92c3);box-shadow:inset 0 1.5px 0 #ffffffb8,inset 0 -2px 0 #0b6f99}
 .tube-in b{position:relative;font:800 14px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.03em;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
 .hub-mid{display:grid;align-content:start;justify-items:center;min-height:0}
+/* your name and level over your robot (js/ui/hub.js: fit() centres them on its platform and sizes the name): the name wide, close under
+   the tubes; the level narrow below it, where the Bad Pass's arm and the Lab Assistant's hologram come in from the sides */
+.hub-id{position:absolute;top:calc(max(12px,env(safe-area-inset-top)) + 48px);left:50%;width:max-content;transform:translateX(-50%);display:grid;justify-items:center;white-space:nowrap;pointer-events:none}
+.hub-id::before{content:"";position:absolute;z-index:-1;inset:-18px -40px -16px;background:radial-gradient(closest-side,#04141bc7,#04141b80 50%,#04141b00);pointer-events:none}
+.hub-id b{display:block;font:400 28px/28px var(--spray);letter-spacing:.01em;text-shadow:0 .07em 0 var(--ol),0 0 .45em #5fe7ff80}
+.hub-id span{display:flex;align-items:center;gap:8px;font:400 clamp(13px,3.8vw,15px)/15px var(--spray);letter-spacing:.09em;text-shadow:0 1.5px 0 var(--ol)}
+.hub-id i{margin-left:-.02em;font-style:normal;letter-spacing:0}
+.hub-id span::before,.hub-id span::after{content:"";width:clamp(9px,calc(16vw - 47px),24px);height:2px;border-radius:2px;background:linear-gradient(90deg,#8ff3ff00,#8ff3ff 70%,#e6fdff);box-shadow:0 0 0 1px #04141b59,0 0 7px #5fe7ffa6;-webkit-mask:linear-gradient(90deg,#0000,#000 45%);mask:linear-gradient(90deg,#0000,#000 45%)}
+.hub-id span::after{transform:scaleX(-1)}
 #hubNotice{max-width:min(420px,100%);margin:0;padding:10px 14px;border-radius:14px;background:linear-gradient(#3b200e,#26130a);box-shadow:0 0 0 2px var(--ol),inset 0 1px 0 #ffffff2e,inset 0 0 0 1.5px #f2640f80,0 4px 0 1px #04141b99,0 10px 20px #0007;font:600 14px/1.3 'Drip','Knewave',Barlow,system-ui,sans-serif;color:#ffe2cc;text-align:center;cursor:pointer}
 #hubNotice[hidden]{display:none}
 /* FIGHT, alone on the floor between the robot's feet and the bar */
