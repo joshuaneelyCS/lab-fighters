@@ -204,6 +204,18 @@ Everything stands on one dark concrete floor with a magenta light behind it, aft
 - **Screen**: `js/ui/shop.js`, `css/shop.css` (its look is `.dusk`, on the page and on its sheets), on the bones it shares with the Social tab, `css/steel.css` (keys, headings, sheets). Those class names only count inside `.stl` (a page), `.shsh` (a sheet) or `.stx` (anything else made of it).
 - **Credits** are the owner's heavy rose gold bar (the code and the save call them `coins`). `tools/blender/credit_plate.py` makes the bar from the owner's model (its header says how) and renders the icon and the spin, which `tools/credit_embed.py` puts in the page; the Shop's and the Bad Pass's pictures use the same bar.
 - **Platinum Credits** are the premium currency (in December 2026 they were U-Bucks, then Stars). Their name is in one place, `LF_CONFIG.premium`. The code, the save and the App Store's product ids still call them `bucks`, so balances carried over. They are the credit's own bar in white platinum: `tools/blender/credit_plate.py` renders both, `tools/credit_embed.py` puts them in the page (`#i-coin`, `#i-bucks`, and their spins), and `tools/shop/art.py`, `tools/shop/nav_case.py` and `tools/bad_pass/screen.py` use the same models.
+- **The Platinum Credits packs** are six lines in `LF_CONFIG.packs` (`js/config.js`), each with its App Store product, name, amount (`bucks`), US price and picture together. They are consumables:
+
+  | Pack | Amount | US price | Product id | Picture (`media/shop`, 360 × 420, see-through) |
+  | --- | --- | --- | --- | --- |
+  | Stack | 100 | $0.99 | `com.joshuaneely.labfighters.bucks.small` | `pc-stack.webp` |
+  | Sample Rack | 350 | $2.99 | `com.joshuaneely.labfighters.bucks.smallplus` | `pc-rack.webp` |
+  | Specimen Tray | 650 | $4.99 | `com.joshuaneely.labfighters.bucks.medium` | `pc-tray.webp` |
+  | Containment Case | 1,400 | $9.99 | `com.joshuaneely.labfighters.bucks.large` | `pc-case.webp` |
+  | Cargo Pallet | 3,000 | $19.99 | `com.joshuaneely.labfighters.bucks.xlarge` | `pc-pallet.webp` |
+  | Lab Vault | 8,000 | $49.99 | `com.joshuaneely.labfighters.bucks.xxlarge` | `pc-vault.webp` |
+
+  The price on the key is always the App Store's own, in the player's currency; the config's is for developer tools. They stand three to a row, two where the screen is narrower than 360 or the prices are long. A pack the App Store doesn't sell says Soon. `js/core/store.js` sells one thing at a time and hands each transaction out once (`LFProgress.grantPack`, `pro.iap`), however often and by whichever way the App Store delivers it. StoreKit checks the signature on the phone; no server of ours checks a purchase. Their pictures are `tools/shop/packs.py` (the vault's bars really fall: a physics simulation), then `floor_pack.py`.
 - **Its pictures** (`media/shop`) are rendered in Blender, headless, never drawn: `tools/shop/floor.py` makes them (each thing alone, plus what it does to the floor) and `tools/shop/floor_pack.py` puts them together with the owner's concrete; the Social tab's are `tools/shop/art.py` and `pack.py`. Each says how to run it. To use a picture of your own instead, save it over the one there and raise `PV` in `js/ui/shop.js` (or its `?v=` in `css/shop.css`).
 - **Test**: `node tests/shop-store.test.mjs`, and the rules in `node tests/core.test.mjs`.
 
