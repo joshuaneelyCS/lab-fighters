@@ -93,6 +93,7 @@ html,body{background:#081f2a}
 .rnode.upcoming .box,.rnode.locked .box{background:linear-gradient(#335866,#22414e 55%,#1a3540);box-shadow:0 0 0 2.5px var(--ol),inset 0 1.5px 0 #ffffff33,inset 0 -3px 0 #0006,0 5px 0 2px #04141bb3,0 12px 22px #0007}
 .rnode.upcoming .itm b,.rnode.locked .itm b{color:#e3f3f7;text-shadow:var(--txo)}
 .rnode.locked .itm{filter:grayscale(.55) brightness(.85)}
+.rnode.locked .itm{contain:paint;padding:18px;margin:-18px}   /* its bounds, with room for its shadows: without them the iPhone works the filter out over far more than the item (0.5 s each time Rewards opened) */
 .rnode.upcoming .st,.rnode.locked .st{background:linear-gradient(#0a222c,#12323e);color:#9cc4cf;box-shadow:inset 0 2px 3px #000b,0 0 0 2px var(--ol)}
 .rlab{box-shadow:0 0 0 2.5px var(--ol),inset 0 2px 0 #ffffff5c,inset 0 -4px 0 #0004,0 5px 0 2px #04141bb3,0 14px 26px #0008}
 .rlab .ln,.rlab .lc,.rlab .lr{text-shadow:var(--txo)}
