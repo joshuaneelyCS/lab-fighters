@@ -442,7 +442,7 @@ void main() { vec3 c = texture(uS, vT).rgb, b = texture(uB, vT).rgb * uBl; c = 1
     const said = []; for (const w of WORDS) said.push(words(w));
     // the robot: the avatar's (js/avatar.js), in Home's light as HOMEBOT has it, with the light from under it; below the platform's top it is
     // seen only through the open hatch. Its alpha is how much it blooms (its mirror image's: that it is there)
-    const ROBOT = {uni: ['uOpen', 'uShade', 'uVig', 'uUnd', 'uSide'], decl: 'uniform float uOpen, uShade, uVig, uSide; uniform vec3 uUnd;',
+    const ROBOT = {solid: true, uni: ['uOpen', 'uShade', 'uVig', 'uUnd', 'uSide'], decl: 'uniform float uOpen, uShade, uVig, uSide; uniform vec3 uUnd;',
       first: `if (vW.z < 0.0) { vec2 q = vec2(0.0, -${D}.0) + (vW.xy + vec2(0.0, ${D}.0)) * ${EYE}.0 / (${EYE}.0 - vW.z); if (length(q) > ${RH} || abs(q.x) > uOpen * ${RH + 0.4}) discard; }`,
       last: HOMEBOT.LIGHT + ` float und = pow(clamp(0.45 - g.y * 0.75, 0.0, 1.0), 2.2); c += uUnd * und * (0.35 + 0.65 * dot(c, vec3(0.33))) * (1.0 - 0.5 * glass);
   if (uSide > 0.0) { float y = gl_FragCoord.y * uShade; c = mix(c, vec3(.0235, .1333, .1686), uVig * clamp((y - .58) / .22, 0.0, 1.0) * .549); al = 0.10 * und * length(uUnd) + uFlash * 0.4; }`};
@@ -471,7 +471,7 @@ void main() { vec3 c = texture(uS, vT).rgb, b = texture(uB, vT).rgb * uBl; c = 1
     const cyl = grid(72, 1, (u, v) => [u * 2 * Math.PI, v]), rope = grid(300, 11, (u, v) => [u, v * 2 * Math.PI]), sheet = grid(16, 1, (u, v) => [u, v]);
     const seeds = []; let sd = 5; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 90; i++) seeds.push(rnd(), rnd(), rnd(), rnd()); const sb = buf(new Float32Array(seeds));
     const F2 = b => ({aQ: [b, 2, gl.FLOAT]});
-    const robot = await LFAvatar.painter(gl, 1024, {more: ROBOT});
+    const robot = await LFAvatar.painter(gl, 1024, {more: ROBOT}); await robot.dressed(suit()).catch(() => {});
     const T = {pic: tex(home), col: tex(col, {flip: true}), nrm: tex(nrm, {flip: true}), orm: tex(orm, {flip: true}), noi: tex(noise(), {wrap: true}), say: said.map(s => tex(s, {flip: true, pre: true}))};
     for (const s of said) s.width = s.height = 1;
     const VA = {};

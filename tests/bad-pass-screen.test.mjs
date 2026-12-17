@@ -100,7 +100,7 @@ const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('labfi
   const lk = await page.evaluate(() => [...document.querySelectorAll('.bpc')].map(e => [e.dataset.lane, !!e.querySelector('.lk')]));
   check('a padlock on every Bad reward, none on the free ones', lk.every(([l, k]) => k === (l === 'b')), lk.filter(([l, k]) => k !== (l === 'b')));
   check('your tier and how full it is of Chemical X, in your clearance\'s colour, and the tube filled that far', s.or === '5' && s.bar === '20/50' && s.name === 'Chemical X' && s.liq[0].trim() === s.liq[1] && Math.abs(s.fill - (s.y[1] + (s.y[2] - s.y[1]) * 0.4)) < 2, s);
-  check('few words: only its liquid, Claim, Upgrade! and the colours\' names', s.words.every(w => ['bad', 'pass', 'chemical', 'claim', 'upgrade!', 'rubber', 'splat', 'chrome'].includes(w.toLowerCase())), [...new Set(s.words)]);
+  check('few words: only its liquid, Claim, Upgrade! and the colours\' names', s.words.every(w => ['bad', 'pass', 'chemical', 'claim', 'upgrade!', 'rubber', 'splat', 'chrome', 'graffiti'].includes(w.toLowerCase())), [...new Set(s.words)]);
   check('it has the whole screen: the bottom bar is off it, and the resource bar is Home\'s', s.nav === 'hiddentrue' && !s.bars, s.nav);
   const pics = await page.evaluate(async () => { const l = new Set([...document.querySelectorAll('#bpS img')].map(i => i.src)); for (const sh of document.styleSheets) { let R = []; try { R = [...sh.cssRules]; } catch (e) {} for (const c of R) for (const m of (c.cssText || '').matchAll(/url\("([^"]*badpass\/[^"]+)"\)/g)) l.add(new URL(m[1], sh.href).href); } return Promise.all([...l].map(u => new Promise(ok => { const i = new Image(); i.onload = () => ok([u.split('/').pop(), i.naturalWidth > 0]); i.onerror = () => ok([u.split('/').pop(), false]); i.src = u; }))); });
   check('every picture of it is there', pics.length >= 11 && pics.every(p => p[1]), pics);
@@ -129,7 +129,7 @@ const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('labfi
   const od = await page.evaluate(() => { const K = LF_CONFIG.cases, r = a => `${a[0]}–${a[1]}`, n = {}; for (const t of LF_CONFIG.pass.tiers) if (t[1].case) n[t[1].case] = (n[t[1].case] || 0) + 1;
     const want = Object.keys(n).sort().map(k => [k, '×' + n[k], r(K[k].cards), r(K[k].elements), r(K[k].coins), Math.round(K[k].bucks.p * 100) + '%' + r(K[k].bucks.n)].join(' '));
     return { want, n: document.querySelectorAll('.sh .bp-trio img').length, got: [...document.querySelectorAll('.sh .bp-odds tbody tr')].map(t => [t.dataset.case, ...[...t.children].map(c => c.textContent)].join(' ')).sort(), heads: [...document.querySelectorAll('.bp-odds thead th > span:last-child')].map(e => e.textContent).join() }; });
-  check('before you pay: the odds of every kind of case in the Bad lane, as they are drawn', od.want.length === 3 && od.n === 3 && od.want.join('|') === od.got.join('|') && od.heads === 'Cards,Atoms,Credits,Platinum', od);
+  check('before you pay: the odds of every kind of case in the Bad lane, as they are drawn', od.want.length === 3 && od.n === 4 && od.want.join('|') === od.got.join('|') && od.heads === 'Cards,Atoms,Credits,Platinum', od);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'odds.png') });
   const b0 = (await pro(page)).bucks; await tap(page, '.sh [data-v="1"]'); await sleep(900);
   const u = await pro(page), w = await page.evaluate(() => ({ ...LFUI.pass.state(), buy: !!document.querySelector('[data-buy]'), ready: document.querySelectorAll('.bpc.b.ready').length }));
