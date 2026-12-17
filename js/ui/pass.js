@@ -7,6 +7,7 @@
 //   wobbles as rubber would; the plaque is a slab with the model's face on it.
 //   FIGHT           it lets itself be snapped back off the screen before the tube comes down, and stretches in again when Home is yours.
 //                   It watches for the search's layer (#mm) itself, as the Lab Assistant does (js/ui/assistant.js).
+//   Chemical X      what a match adds to it goes in under it, when you are back on Home (js/ui/passfill.js).
 //   Customize       the same: out of the way while the robot's arms are up (js/ui/station.js).
 // Units ("u"): the model's own. x right, y away from you, z up, from the middle of the plaque, which is 1.53 u wide.
 LFUI.add('pass', (() => {
@@ -283,7 +284,7 @@ void main() {
   function thrust() { H.size.v += 3.6; H.roll.v += 1.6; H.yaw.v -= 1.2; H.z.v += 0.5; H.lx.v -= 1.4; }
   function unlocked() { if (!here || away) return; stop(); thrust(); S.next = 6; drum(); say(1); after(2600, () => say(0)); if (reduce()) draw(); }   // bought: the gold says so
   function count() {                                                // what waits to be claimed
-    waiting = LFPass.ready(LFProgress.pro); num.hidden = !waiting || at !== 'home'; U.setText(num, waiting > 9 ? '9+' : waiting);
+    waiting = Math.max(0, LFPass.ready(LFProgress.pro) - (U.passfill ? U.passfill.held() : 0)); num.hidden = !waiting || at !== 'home'; U.setText(num, waiting > 9 ? '9+' : waiting);
     btn.setAttribute('aria-label', waiting && at === 'home' ? `Bad Pass: ${waiting} to claim` : 'Bad Pass');
   }
   function say(i) { if (S.to === i && S.from === i) return; S.from = S.to; S.to = i; if (reduce()) { S.from = i; draw(); return; } shine(); S.wipe = S.shine; }
@@ -315,7 +316,8 @@ void main() {
     document.addEventListener('visibilitychange', wake);
     sync();
   }
-  return {init, refresh: sync, open, leave, unlocked, count, foot,
+  function cheer(k) { if (!here || away || reduce()) return; S.next = 5; if (k) { stop(); thrust(); drum(); shine(); } else { H.z.v += 0.35; H.roll.v -= 0.5; } wake(); }   // Chemical X goes into it (js/ui/passfill.js): a nudge, and a shake as it reaches a tier (k)
+  return {init, refresh: sync, open, leave, unlocked, count, foot, cheer, spot: stands,
     // for the tests: what it is doing, and time stepped by hand
     state: () => ({at, here, away, waiting, ready: !!R, shown: !!el && !el.hidden, running: !!raf, frames, unit: u, slide: H.slide.x, lift: H.z.x, turn: H.yaw.x, size: H.size.x, words: S.to, fingers: F.map(f => f.x)}),
     step(dt) { step(dt); draw(); }, act: {drum, shine, show}, arrive, pause() { cancelAnimationFrame(raf); raf = -1; }, resume() { raf = 0; wake(); }};

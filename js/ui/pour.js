@@ -166,6 +166,7 @@ void main() { float k = vC.x;
     cue('land', S.flow0 + S.drop, () => { F.pour(S.ms); F.stream(1); S.run = true; });                    // it reaches the flask: from here it fills
     cue('dry', S.end, () => drops(3, S.lip[0], S.lip[1], 26, 10));
     cue('last', S.end + S.drop, () => F.stream(0));
+    cue('pass', S.end + T.gone - .36, () => { if (U.passfill) U.passfill.go({x: S.w.x, y: S.w.y}); });
     cue('shut', S.end + .42, () => F.lid(false)); cue('lid', S.end + T.shut, () => { H.sfx('cxShut'); H.buzz(12); });
     S.flow = io(at(t, S.flow0, S.flow0 + .22)) * (1 - .55 * io(at(t, S.end - .30, S.end))) * (1 + .05 * Math.sin(t * 27)); const q = F.color(); if (q && S.run) S.col = q;       // (past a clearance the flask starts again in the next one's colour, and so does this)
     if (S.run && t < S.end + S.drop && Math.random() < dt * 34) drops(1, P.M.x + rnd(-.5, .5) * P.M.r, P.M.y - 1, 70, 190);
@@ -177,11 +178,12 @@ void main() { float k = vC.x;
     const dt = Math.min(.05, Math.max(0, (now - S.last) / 1000)); S.last = now; if (!fits()) return stop(!S.run); step(dt); if (S.t > S.end + T.gone) return stop(); draw();
   }
   const home = () => U.H.scr === 'home' && !U.$('shell').hidden && !document.getElementById('mm');
-  const fits = () => home() && U.$('pgHome').classList.contains('on') && !U.busy() && !(U.exhibits && U.exhibits.on) && !(U.station && U.station.busy);   // Home is yours, with nothing over it
+  const fits = () => performance.now() >= held && home() && U.$('pgHome').classList.contains('on') && !U.busy() && !(U.exhibits && U.exhibits.on) && !(U.station && U.station.busy);   // Home is yours, with nothing over it, and not only passed through (held: FIGHT AGAIN)
   function stop(keep) {                                                // done, or called off: the flask is where you are, and everything goes back. keep: it had not begun to pour, so all of it waits
-    const s = S, F = U.ranktube; S = null; if (!keep) due = null; if (s) { cancelAnimationFrame(s.raf); s.n.remove(); } if (F.stream) { F.stream(0); F.lid(false); } letGo(); U.hub.count(keep ? due.from : null); if (!keep) after(); else if (home()) return go(); F.refresh();
+    const s = S, F = U.ranktube; S = null; if (!keep) due = null; if (s) { cancelAnimationFrame(s.raf); s.n.remove(); } if (F.stream) { F.stream(0); F.lid(false); } letGo(); U.hub.count(keep ? due.from : null); if (!keep) passes(after); else if (home()) return go(); F.refresh();
   }
   const after = () => { if (home() && U.$('pgHome').classList.contains('on') && !U.busy()) U.afterMatch(U.openLeft); };      // (a new clearance is granted once it is full)
+  const passes = f => U.passfill ? U.passfill.go(null, f) : f();      // the same Chemical X goes into the Bad Pass, as the barrel leaves (js/ui/passfill.js)
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
   function begin() {
     const P = place(); if (!P) return stop(); const pg = U.$('pgHome'), cv = G.cv, [x, y, w, h] = P.box, px = Math.min(devicePixelRatio || 1, 2), r = pg.getBoundingClientRect();
@@ -193,16 +195,16 @@ void main() { float k = vC.x;
   }
   // The flask hangs there: once nothing is over Home, it starts. Not within a few seconds (something else came up): the flask just rises. Off to a match: it all waits
   function go() {
-    if (!due || S || waits) return; const t0 = Math.max(performance.now(), held); waits = true; if (due.to <= due.from || U.reduce() || tries > 1) { waits = false; return stop(); }
+    if (S || waits) return; if (!due) { if (fits()) passes(after); return; } const t0 = Math.max(performance.now(), held); waits = true; if (due.to <= due.from || U.reduce() || tries > 1) { waits = false; return stop(); }
     const wait = () => {
       if (!due || S) { waits = false; return; } if (!home()) { waits = false; letGo(); return; } if (!G) load().catch(() => {});
       if (G && performance.now() >= held && fits() && U.ranktube.settled()) { waits = false; return begin(); } if (performance.now() - t0 > 6000 || tries > 1) { waits = false; return stop(); } setTimeout(wait, 60);
     }; wait();
   }
   function add(rec) {                                                  // (its own net: three matches in a row are one pour)
-    const a = due ? due.from : rec.rp.before; due = {from: a, get to() { return CX(); }}; const up = due.to > due.from && !U.reduce() && tries < 2; U.hub.count(up ? due.from : null); if (up) load().catch(() => {});
+    if (U.passfill) U.passfill.add(rec); const a = due ? due.from : rec.rp.before; due = {from: a, get to() { return CX(); }}; const up = due.to > due.from && !U.reduce() && tries < 2; U.hub.count(up ? due.from : null); if (up) load().catch(() => {});
   }
-  return {add, go, stop, load, hold(ms) { held = performance.now() + ms; }, get due() { return due && due.to > due.from && !U.reduce() ? due : null; }, get on() { return !!S; },
+  return {add, go, stop, load, fits, hold(ms) { held = performance.now() + ms; }, get due() { return due && due.to > due.from && !U.reduce() ? due : null; }, get on() { return !!S; },
     // for the tests: a moment of it, drawn and standing still
     at(t) { if (!S) return null; cancelAnimationFrame(S.raf); while (S.t < t - 1e-6) step(Math.min(1 / 60, t - S.t)); draw(); return {t: S.t, end: S.end, lip: S.lip, mouth: S.P.M, box: S.P.box, w: {x: S.w.x, y: S.w.y, s: S.w.s, q: S.w.q}, text: S.n.textContent}; }, state: () => S && {t: S.t, end: S.end, flow0: S.flow0, frames: S.frames, did: Object.keys(S.did), box: S.P.box, mouth: S.P.M, num: S.num}, T};
 })());

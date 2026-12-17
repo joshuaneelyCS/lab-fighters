@@ -175,6 +175,9 @@ It isn't a person, and these are what most often go wrong:
 - In front, a hand at the middle needs `forward` of 8.5 or more to clear the chest; nothing reaches past about 11.
 - The boots are 14 long and turned out. Steps and stances under 1 unit don't read.
 - Turn palms with `palm`, not by guessing `turn`.
+- **Kneeling** is the knees on the floor, never a deep crouch leaning forward. Lay `...SHINS` (in `js/moves.js`) into the key: it puts both
+  shins down with the boots rolled over behind. The hips ride on the knees, so `drop` goes with `fwd` (8.6 at 4.4, 8.9 at 4, 9.5 at 3.2).
+  `tests/animation.test.mjs` measures the mesh: the knees touch the floor, and the head stays near them.
 
 ### Making it feel good
 

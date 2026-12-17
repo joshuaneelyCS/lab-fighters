@@ -63,7 +63,7 @@ LFUI.add('daily', (() => {
   function claim() {
     if (busy) return;
     const H = U.H, out = LFProgress.claimDaily(), rw = out && out.reward;
-    if (!out) { H.sfx('deny'); return draw(); }
+    H.sfx('tick'); if (!out) return draw();
     busy = true; was = false;
     U.hold(rw.coins || 0, rw.bucks || 0); U.chips();              // your balance shows the old number until it lands
     H.buzz(12);
@@ -80,7 +80,7 @@ LFUI.add('daily', (() => {
     const quiet = () => { U.hold(0); U.chips(); };
     if (!r) { quiet(); H.navUI(); U.openLeft(); return; }         // you closed the box meanwhile: it's yours already (and a case opens over Home)
     const at = {x: r.left + r.width / 2, y: r.top + r.height / 2};
-    H.sfx('claim'); H.buzz([15, 30, 15]);
+    H.buzz([15, 30, 15]);
     U.burst(at.x, at.y, {n: 46, v0: 120, v1: 520, g: 620, confetti: true, colors: PAPER});
     draw(); H.navUI();
     if (!U.reduce()) {                                            // the tick stamped on it, and the arrow to the next one lit
