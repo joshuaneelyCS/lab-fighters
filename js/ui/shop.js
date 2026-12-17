@@ -4,7 +4,7 @@
 // picture and a strip of tape over it (LF_CONFIG.market). Tapping anything opens its sheet: what it is, what is in it, its price.
 // focus('bucks' | 'credits') scrolls to those two.
 LFUI.add('shop', (() => {
-  const U = LFUI, pic = n => `media/shop/${n}.webp?v=${n.startsWith('bk-') ? 2 : 1}`, P = () => LFProgress.pro, C = LF_CONFIG;
+  const U = LFUI, pic = n => `media/shop/${n}.webp?v=${/^(bk-|cr-|hero)/.test(n) ? 2 : 1}`, P = () => LFProgress.pro, C = LF_CONFIG;
   let el = null;
 
   function init() {
@@ -32,7 +32,7 @@ LFUI.add('shop', (() => {
   const img = (src, cls) => `<img class="${cls}" src="${src}" alt="" draggable="false" decoding="async">`;
   const caseImg = (tier, cls = 'cs') => img(U.H ? U.H.caseIcon(tier) : '', cls);   // each tier its own case: the briefcase, the toolbox, the crate
   const fan = (tier, n, cls = '') => { const k = Math.min(n, 3); return `<span class="fan n${k} ${cls}">${Array.from({length: k}, (_, i) => caseImg(tier, 'cs f' + i)).join('')}</span>`; };   // a few of the same, one in front
-  const money = it => it.pic ? img(pic(it.pic), 'mny') : U.crBag('mny');           // credits or Stars by the pile: the owner's backpack for a small amount
+  const money = it => img(pic(it.pic), 'mny');           // credits or Stars by the pile
   const atoms = (mats, cls = '') => `<span class="ats n${Object.keys(mats).length} ${cls}">${Object.entries(mats).map(([m, n]) => `<span>${U.H.atile(m)}<b>${n}</b></span>`).join('')}</span>`;
   const shadow = '<i class="gs"></i>', glint = '<i class="gl"></i>', name = k => U.H.CARDS[k].name;
   const priceLabel = (st, pr) => ({ok: pr, loading: '···', web: 'In the app', old: 'Update app'}[st] || 'Soon');
@@ -60,7 +60,7 @@ LFUI.add('shop', (() => {
       const c = P().coins;
       return `<h2 class="bm c">Daily Deals</h2><p class="tm" aria-label="New deals in">${U.ic('clock')}<b data-left>${ago()}</b></p><div class="g3">${LFProgress.deals().map(({deal: d, gone}, i) => {
         const k = d.cards && Object.keys(d.cards)[0], n = k ? d.cards[k] : d.bundle ? C.bundles[d.bundle] : d.coins || 1, free = !d.price;
-        const art = k ? `<span class="dl-c">${U.H.hexCard(k).replace(/st-\w+/, 'st-own')}</span>` : d.case ? shadow + caseImg(d.case) : d.bundle ? atoms({Na: '', Cl: '', O: ''}) : shadow + U.crBag('mny');
+        const art = k ? `<span class="dl-c">${U.H.hexCard(k).replace(/st-\w+/, 'st-own')}</span>` : d.case ? shadow + caseImg(d.case) : d.bundle ? atoms({Na: '', Cl: '', O: ''}) : shadow + img(pic('cr-s'), 'mny');
         const what = k ? `${n} ${name(k)} card${n > 1 ? 's' : ''}` : d.case ? C.cases[d.case].name : d.bundle ? `${n} atoms` : `${n} credits`;
         const off = d.was ? Math.round((1 - d.price / d.was) * 100) : 0;
         return `<button class="dl tl t3 ${free ? 'g' : d.case ? 'v' : 'c'}${gone ? ' gone' : c < d.price ? ' poor' : ''}" type="button" data-deal="${i}"${gone ? ' disabled' : ''} aria-label="${what}: ${gone ? 'bought' : free ? 'free' : d.price + ' credits'}">
@@ -137,7 +137,7 @@ LFUI.add('shop', (() => {
   }
   const stand = (html, n) => `<span class="st">${html}</span>${n ? `<b class="n">${n}</b>` : ''}`;
   const poor = n => { const H = U.H; H.sfx('deny'); H.buzz(30); H.toast(`${U.fmt(n)} more credits needed`); };
-  const gold = at => { if (at) U.burst(at.x, at.y, {n: 22, colors: ['#ffffff', '#bfe9ff', '#8fd0ff', '#d9b8ff']}); };
+  const gold = at => { if (at) U.burst(at.x, at.y, {n: 22, colors: U.CREDIT}); };
 
   async function askDeal(i) {
     const H = U.H, x = LFProgress.deals()[i]; if (!x || x.gone) return;

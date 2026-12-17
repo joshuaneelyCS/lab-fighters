@@ -172,7 +172,8 @@ def hero():                                                                     
     for x, y in ((-1.75, -1.9), (1.8, -1.2)): inside((x, y, 1.6), '#ffcf6a', 46)
     robot('cheer', '#f2f6f7', 'plastic', (-2.9, 2.2, 1.5), 16, 0.104); robot('crossed', '#9b5cff', 'metal', (2.95, 2.4, 1.3), -18, 0.104)
     glb('star', (-0.62, -2.6, 4.15), 1.2, 20, (40, 12)); glb('bomb', (0.95, -1.8, 4.2), 1.15, 25, (10, 12)); glb('battery', (-0.35, -0.6, 5.5), 1.5, 24, (14, -18)); glb('bear', (0.12, -3.2, 2.75), 1.0, 14, (0, 6)); glb('crawler', (1.1, -0.2, 6.3), 1.5, -24, (30, -12))
-    for at, s, t in [((-2.75, -3.2, 3.9), 0.56, (30, 40, 10)), ((3.5, -2.8, 3.5), 0.54, (-20, 10, 40)), ((-4.35, 1.4, 7.5), 0.74, (40, 20, 30)), ((4.5, 1.6, 7.6), 0.74, (-30, 20, 20)), ((-2.0, 3.6, 8.4), 0.6, (40, 10, 30)), ((2.4, 3.6, 8.5), 0.6, (10, 50, 0)), ((-4.5, -2.6, 2.9), 0.6, (10, -30, 20)), ((4.45, -2.6, 2.6), 0.6, (10, 40, 0))]: credit(Vector(at), s, t)
+    for at, s, t in [((-2.75, -3.2, 3.9), 0.56, (30, 40, 10)), ((3.5, -2.8, 3.5), 0.54, (-20, 10, 40)), ((-4.35, 1.4, 7.5), 0.74, (40, 20, 30)), ((4.5, 1.6, 7.6), 0.74, (-30, 20, 20)), ((-2.0, 3.6, 8.4), 0.6, (40, 10, 30)), ((2.4, 3.6, 8.5), 0.6, (10, 50, 0)), ((-4.5, -2.6, 2.9), 0.6, (10, -30, 20)), ((4.45, -2.6, 2.6), 0.6, (10, 40, 0))]: credit(Vector(at), s * 1.45, t)
+    shine((-5, -12, 13), (0, 0, 6), (9, 3), '#fff4ee', 2600); shine((6, -12, 4), (0, 0, 6), (5, 5), '#ffe0d6', 1100)
     area((-6, -8, 9), (-1, 0, 2.5), 5, '#f2f6ff', 900); area((6, -9, 4), (1, 0, 2), 5, '#b9a0ff', 380); area((-8, 4, 5), (-2, 1, 3), (2, 6), CYAN, 1100); area((8, 4, 6), (2, 1, 3), (2, 6), PINK, 1100); area((0, 5.5, 9.5), (0, 0, 2), 5, VIOLET, 900)
     camera((0, -16.5, 4.6), (0, 0, 4.05), 1206, 1080, fov=31, focus=16.6, fstop=1.6); shoot('hero')
 def poster(name, w=183, h=150): camera_ = sc.camera; sc.render.resolution_x = round(w * 3 * SCALE); sc.render.resolution_y = round(h * 3 * SCALE); shoot(name)
@@ -245,29 +246,20 @@ def p_assets():                                                                 
     for o in b: o.parent = e
     e.location = (2.45, 1.0, 0); e.rotation_euler = (0, 0, math.radians(-20)); e.scale = (1.3,) * 3; keylights(0.9, LIME, AMBER)
     camera((0, -14, 3.4), (0, 0, 1.9), 549, 450, fov=26, focus=14, fstop=2); poster('p-assets')
-# ---------- what money looks like by the pile: the owner's Cosmic Credits and the owner's Stars, dropped in a heap ----------
-def heap(r, h, size, seed=3):                                                          # credits lying down the sides of a heap r wide and h high, a few more on the floor round it
-    random.seed(seed); out = []
-    def lay(at, n, spin): out.append(Matrix.Translation(at) @ Vector(n).normalized().to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Rotation(spin, 4, 'Z') @ Matrix.Rotation(math.radians(-90), 4, 'X'))
-    L = max(2, round(h / (size * 0.17)))
-    for k in range(L):
-        z = h * k / L + size * 0.09; q = r * (1 - k / L); m = max(1, round(2 * math.pi * q / (size * 0.72)))
-        for i in range(m):
-            a = 2 * math.pi * (i + (k % 2) * 0.5 + rnd(-0.18, 0.18)) / m; d = q * rnd(0.92, 1.05); lay((math.cos(a) * d, math.sin(a) * d * 0.85, z), (math.cos(a) * h * 0.62 + rnd(-0.16, 0.16) * r, math.sin(a) * h * 0.62 + rnd(-0.16, 0.16) * r, r), rnd(0, 6.28))
-    lay((0, 0, h + size * 0.10), (0.16, -0.42, 1), 0.5)
-    for i in range(round(r * 4)): a = rnd(math.pi * 1.04, math.pi * 1.96) if i % 3 else rnd(-0.3, 0.3) + (math.pi if i % 2 else 0); d = r * rnd(1.35, 1.6); lay((math.cos(a) * d * 1.05, math.sin(a) * d * 0.9, size * 0.085), (rnd(-0.03, 0.03), rnd(-0.03, 0.03), 1), rnd(0, 6.28))
-    return out
-def coins(ms, size):
-    global CR
-    if not CR: CR = credits()
-    src, mid, big, thin = CR; up = {0: Matrix.Rotation(math.radians(90), 4, 'Z'), 1: Matrix.Identity(4), 2: Matrix.Rotation(math.radians(90), 4, 'X')}[thin]
-    for m in ms:
-        for s in src: o = s.copy(); sc.collection.objects.link(o); o.matrix_world = m @ Matrix.Scale(size / big, 4) @ up @ Matrix.Translation(-mid) @ s.matrix_world
-def moneylight(): night(1.5, '#0a1030'); area((-3, -8, 9), (0, 0, 0.6), 3, '#ffffff', 1500); area((5, -9, 3), (0, 0, 0.8), 4, '#dcd2ff', 420); area((-5, 4, 4), (0, 0, 0.8), (2, 5), CYAN, 700); area((5, 4, 4), (0, 0, 0.8), (2, 5), PINK, 420)
+# ---------- what money looks like by the pile: the owner's credits, stacked like the metal they are, and the owner's Stars ----------
+def bars(x, y, n, w=1.9, turn=0, z=0.0, seed=1):                                       # n of them lying on each other, none quite straight
+    q = random.Random(seed); t = w * 0.083
+    for i in range(n): credit(None, w, m=Matrix.Translation((x + q.uniform(-0.035, 0.035) * w, y + q.uniform(-0.03, 0.03) * w, z + t * (i + 0.5))) @ Matrix.Rotation(math.radians(turn + q.uniform(-5, 5)), 4, 'Z') @ Matrix.Rotation(math.radians(-90), 4, 'X'))
+    return z + t * n
+def barlight():                                                                        # rose gold wants soft white light over it and a rose one low in front, or the bars' sides go black; and few bounces between them, or it all turns red
+    sc.cycles.glossy_bounces = 2; studio('#fff4f2', '#1a0f22', 1.45, '#b08c98', '#6a4450', '#ffeee8'); area((-2, -7, 8), (0, 0, 0.6), (7, 1.6), '#fff8f2', 620); area((0, -12, -3), (0, 0, 0.8), (9, 3), '#ffe4de', 520); area((-5, 4, 4), (0, 0, 0.8), (2, 5), CYAN, 160); area((5, 4, 4), (0, 0, 0.8), (2, 5), PINK, 160)
+def moneylight(): sc.cycles.glossy_bounces = 4; night(1.5, '#0a1030'); area((-3, -8, 9), (0, 0, 0.6), 3, '#ffffff', 1500); area((5, -9, 3), (0, 0, 0.8), 4, '#dcd2ff', 420); area((-5, 4, 4), (0, 0, 0.8), (2, 5), CYAN, 700); area((5, 4, 4), (0, 0, 0.8), (2, 5), PINK, 420)
 def clearall(): [bpy.data.objects.remove(o) for o in list(sc.objects)]
 def piles():
     cam = lambda z, s, h=300: camera((0, -20, 8.6), (0, 0, z), 330, h, ortho=s)
-    for name, r, h, size, s, z in (('cr-m', 0.72, 0.52, 1.1, 3.9, 0.35), ('cr-l', 1.35, 1.35, 1.0, 5.3, 0.65)): moneylight(); coins(heap(r, h, size), size); cam(z, s); shoot(name, True); clearall()
+    barlight(); bars(0.22, 0.75, 4, 2.0, -12, seed=2); credit((-0.22, -0.35, 0.50), 1.95, (-27, 8, -6)); cam(0.45, 3.0); shoot('cr-s', True); clearall()
+    barlight(); bars(-0.86, 0.75, 5, 2.0, 8, seed=2); bars(0.90, 0.95, 7, 2.0, -10, seed=4); credit((0.10, -0.45, 0.64), 2.2, (-25, 6, -6)); cam(0.55, 3.95); shoot('cr-m', True); clearall()
+    barlight(); bars(-1.10, 0.95, 6, 2.0, 6, seed=2); bars(1.10, 1.0, 7, 2.0, -8, seed=5); h = bars(-0.02, 1.75, 9, 2.0, 2, seed=8); bars(-1.50, -0.5, 2, 2.0, 15, seed=3); bars(1.50, -0.45, 3, 2.0, -14, seed=6); credit((0.02, -0.85, 0.62), 2.3, (-26, -5, 5)); credit((0.05, 1.4, h + 0.42), 1.9, (-18, 7, -7)); cam(0.92, 5.2); shoot('cr-l', True); clearall()
     moneylight(); star((-0.92, 0.5, 0.80), 1.7, (-12, -16, 14)); star((0.98, 0.55, 0.86), 1.75, (-10, 17, -16)); star((0, -0.55, 0.98), 2.1, (-16, 2, 0)); cam(0.95, 3.7); shoot('bk-s', True); clearall()
     moneylight()
     for x, y, z, t in ((-1.38, 0.3, 0.74, (-20, -14, 16)), (1.38, 0.3, 0.74, (-20, 15, -16)), (0, 0.7, 0.95, (-14, 0, 0)), (-0.70, 0.75, 1.50, (-12, -12, 10)), (0.72, 0.75, 1.54, (-12, 14, -10)), (0.0, 0.95, 2.25, (-8, 3, 0)), (-0.64, -0.5, 0.66, (-26, 9, 8)), (0.66, -0.5, 0.66, (-26, -10, -8)), (0.02, -0.1, 1.34, (-18, -4, 0))): star((x, y, z), 1.6, t)

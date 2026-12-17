@@ -131,13 +131,10 @@ window.LF_CONFIG = (() => {
   // ---------- Stars buy credits (never the other way round) ----------
   // coins: the credits you get; bucks: the Stars they cost. Stars come from the packs above and, rarely, from specimen cases.
   const exchange = [
-    {id: 'cr-100', coins: 100, bucks: 50},
+    {id: 'cr-100', coins: 100, bucks: 50, pic: 'cr-s'},
     {id: 'cr-550', coins: 550, bucks: 250, pic: 'cr-m'},
     {id: 'cr-1200', coins: 1200, bucks: 500, tag: 'Best value', pic: 'cr-l'}
   ];
-  // the picture for an amount of credits: below `bag`, the owner's backpack of credits (the smallest amount: every case and
-  // road reward, and the shop's cheapest offer); from `bag` up, its own picture (pic, above)
-  const creditArt = {bag: 500};
 
   // ---------- the Bad Pass (the battle pass): js/core/pass.js, its screen js/ui/badpass.js ----------
   // It runs on the liquid in your flask on Home (chemical.name): whatever a match adds to the flask (rating.win) goes into the
@@ -266,7 +263,7 @@ window.LF_CONFIG = (() => {
 
   return {
     save: {key: 'labfighters', version: 2, history: 20, settled: 60},
-    labs, home, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, cardCoins, bundles, milestones, shop, deals, market, packs, exchange, creditArt, chemical, pass, daily, exhibits, matchmaking, online,
+    labs, home, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, cardCoins, bundles, milestones, shop, deals, market, packs, exchange, chemical, pass, daily, exhibits, matchmaking, online,
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityOdds, training},
     names, icons,
     // what your robot does when you win (clips in js/moves.js; its shot: VICTORIES in js/present.js; its icon: js/ui/profile.js); pro.cele is yours, a bot picks one at random

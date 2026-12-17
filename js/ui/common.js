@@ -21,16 +21,13 @@ window.LFUI = (() => {
   U.picon = (id, cls = '') => { const i = U.icon(id); return `<span class="picon ${cls}" style="--c:${i.c}" aria-hidden="true">${U.esc(i.id)}</span>`; };
   U.coinChip = (cls = '') => `<span class="cchip coin ${cls}" data-coin aria-label="Credits">${U.ic('coin')}<b>${U.fmt(LFProgress.coins())}</b></span>`;
   U.crGlint = '<i class="crg" aria-hidden="true"><i></i></i>';   // the light that sweeps over the credit in the resource bar (css/progression.css .crg)
-  // the owner's backpack of credits (tools/credit_bag_embed.py): the picture for a small amount (below LF_CONFIG.creditArt.bag)
-  U.crBag = (cls = '') => `<span class="crbag ${cls}" aria-hidden="true"></span>`;
-  U.isBag = n => n > 0 && n < ((LF_CONFIG.creditArt || {}).bag || Infinity);
   U.bucksChip = (cls = '') => `<span class="cchip bucks ${cls}" data-bucks aria-label="Stars">${U.ic('bucks')}<b>${U.fmt(LFProgress.bucks())}</b></span>`;
   // your lab clearance, by name, from an amount of Chemical X (yours, or an opponent's); and that amount as it is always shown: in droplets
   U.clearance = rp => 'Clearance ' + LFLabs.of(rp).n;
   U.drops = n => `<span class="drops">${U.ic('drop')}<b>${U.fmt(n)}</b></span>`;
   U.labVars = lab => `--lt:${lab.tint};--lg:${lab.glow}`;
   U.BUCKS = ['#ffffff', '#ffe0a8', '#ff8a8a', '#ff3b45'];    // a Star's sparkles: its reds, and the lightning in it
-  U.CREDIT = ['#ffffff', '#c8eeff', '#6cc6ff', '#b9a8ff'];   // the Cosmic Credit's sparkles: its silver, its opal's blues and violet
+  U.CREDIT = ['#ffffff', '#ffe9de', '#ffbfa3', '#f2957a'];   // a credit's sparkles: its rose gold, and the light on it
   // puts text in an element by changing the text node it already has. textContent throws that node away for a new one, and the
   // web view then paints everything on the page's layers again: 60 ms a frame while a number counted up on the results
   U.setText = (el, txt) => { const n = el.firstChild; txt = String(txt); if (n && n.nodeType === 3 && !n.nextSibling) { if (n.data !== txt) n.data = txt; } else el.textContent = txt; };
@@ -167,14 +164,14 @@ window.LFUI = (() => {
     for (const b of s.el.querySelectorAll('[data-v]')) b.addEventListener('click', () => s.close(b.dataset.v === '1'));
   });
 
-  // what a reward looks like: credits (a backpack of them), a specimen case (each tier its own case: the briefcase, the
+  // what a reward looks like: credits, a specimen case (each tier its own case: the briefcase, the
   // toolbox, the crate), a kit of atoms or a lab
   U.caseImg = tier => {
     return `<img src="${U.H ? U.H.caseIcon(tier) : ''}" alt="" style="filter:drop-shadow(0 3px 6px #0007)">`;
   };
   U.rwIcon = (reward, got) => {
     if (reward.case) return `<span class="rwic">${U.caseImg(reward.case)}</span>`;
-    if (reward.coins && !reward.lab) return `<span class="rwic">${U.isBag(reward.coins) ? U.crBag() : U.ic('coin')}</span>`;
+    if (reward.coins && !reward.lab) return `<span class="rwic">${U.ic('coin')}</span>`;
     if (reward.bundle) {
       const ms = got && got.mats ? Object.keys(got.mats).slice(0, 4) : ['Na', 'Cl', 'Si', 'O'];
       return `<span class="rwic atoms">${ms.map(m => U.H.atile(m)).join('')}</span>`;
@@ -186,7 +183,7 @@ window.LFUI = (() => {
   U.cash = s => U.esc(s).replace(/(&[#\w]+;)|[^\d.,\s]+/g, (m, e) => e || `<u class="pc">${m}</u>`);   // a price as the App Store gives it: what isn't a number is in plain letters
   // a glossy key's face (css/steel.css): its colour, what it says; and a price: in credits, in Stars
   U.key = (tone, html, cls = '') => `<span class="key ${tone} ${cls}">${html}</span>`;
-  U.price = (kind, n) => `${U.ic(kind === 'bucks' ? 'bucks' : 'coin', kind === 'bucks' ? 'bk' : '')}<b>${U.fmt(n)}</b>`;
+  U.price = (kind, n) => `${U.ic(kind === 'bucks' ? 'bucks' : 'coin', kind === 'bucks' ? 'bk' : 'cr')}<b>${U.fmt(n)}</b>`;
   U.cdi = (k, st) => `<span class="cdi">${st ? U.H.hexCard(k).replace(/st-\w+/, 'st-' + st) : U.H.hexCard(k)}</span>`;   // a construct's card, small
   const pc = p => `${Math.round(p * 100)}<u class="pc">%</u>`, span = a => `${a[0]}–${a[1]}`;
   // what a case holds, straight from LF_CONFIG.cases (which the cases are drawn from): [{id, ic, q, name}]. The App Store asks for the

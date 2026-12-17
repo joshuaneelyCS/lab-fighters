@@ -261,8 +261,8 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   check('the + on the Battle page\'s bucks tube opens the Shop at the bucks', at.scr === 'shop' && at.top >= 0 && at.top < at.h * 0.75, at);
   const lab = await E(t.page, () => [...document.querySelectorAll('#shopS .bkp .pk-buy')].map(b => b.textContent.trim()));
   check('app: bucks packs show the App Store\'s prices', lab.join() === '1,09 €,5,49 €,10,99 €', lab);
-  const art = await E(t.page, () => LF_CONFIG.exchange.map(o => { const c = document.querySelector(`[data-cx="${o.id}"] .nw`), i = c.querySelector('img'); return c.querySelector('.crbag') ? 'bag' : i ? i.src.match(/([\w-]+)\.webp/)[1] : '?'; }));
-  check('credits offers: the cheapest is the backpack of credits, the bigger ones piles of credits', art.join() === 'bag,cr-m,cr-l', art);
+  const art = await E(t.page, () => LF_CONFIG.exchange.map(o => { const c = document.querySelector(`[data-cx="${o.id}"] .nw`), i = c.querySelector('img'); return i && i.naturalWidth > 0 ? i.src.match(/([\w-]+)\.webp/)[1] : '?'; }));
+  check('credits offers: a bigger pile of credits for each, every picture loaded', art.join() === 'cr-s,cr-m,cr-l', art);
   await t.page.click('[data-cx="cr-100"]'); await sleep(300);
   check('without bucks, a credits offer says how many more you need and sells nothing', /50 more Stars/.test(await toastText(t.page)) && (await pro(t.page)).coins === 260 && !(await E(t.page, () => !!document.querySelector('.sh'))));
   await t.page.click('[data-pack="pack-bucks-m"]');
@@ -300,7 +300,7 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   const deals = () => E(t.page, () => [...document.querySelectorAll('#shopDeals [data-deal]')].map(b => ({ gone: b.classList.contains('gone'), price: b.querySelector('.key')?.textContent.trim() })));
   const d0 = await deals();
   check('six deals: the first free, the rest for credits', d0.length === 6 && d0[0].price === 'Free' && d0.slice(1).every(d => /^\d+$/.test(d.price)) && !d0.some(d => d.gone), d0);
-  check('the clock says when new ones come', /^(\d+h )?\d+m$|^\d+s$/.test(await E(t.page, () => document.querySelector('[data-left]').textContent)));
+  check('the clock says when new ones come', /^(\d+h )?\d+m$|^(\d+m )?\d+s$/.test(await E(t.page, () => document.querySelector('[data-left]').textContent)));
   const got = () => E(t.page, () => ({ coins: LFProgress.pro.coins, atoms: Object.values(LF.ob.mats).reduce((a, b) => a + b, 0), cards: Object.assign({}, LF.ob.cards) }));
   const g0 = await got();
   await t.page.click('[data-deal="0"]'); await sleep(500);

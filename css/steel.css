@@ -26,6 +26,7 @@
 :where(.stl,.shsh,.stx) .key.violet{border-image-source:url(../media/shop/key-violet.webp?v=1)}:where(.stl,.shsh,.stx) .key.green{border-image-source:url(../media/shop/key-green.webp?v=1)}
 :where(.stl,.shsh,.stx) .key.orange{border-image-source:url(../media/shop/key-orange.webp?v=1)}:where(.stl,.shsh,.stx) .key.grey{border-image-source:url(../media/shop/key-grey.webp?v=1)}
 :where(.stl,.shsh,.stx) .key .ico{flex:none;width:calc(var(--kh)*.56);height:calc(var(--kh)*.52);filter:drop-shadow(0 1.5px 0 #04141b99)}
+:where(.stl,.shsh,.stx) .key .ico.cr{width:calc(var(--kh)*.74);height:calc(var(--kh)*.74);margin:calc(var(--kh)*-.1) 0}
 :where(.stl,.shsh,.stx) .key .ico.bk{width:calc(var(--kh)*.78);height:calc(var(--kh)*.6)}
 :where(.stl,.shsh,.stx) button.key:active{transform:translateY(2px) scale(.98)}
 :where(.stl,.shsh,.stx) button.key:disabled{opacity:.55;cursor:default}

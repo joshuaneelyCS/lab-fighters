@@ -121,18 +121,16 @@ def robot(who, col, fin, at, turn=0, size=0.1, lean=(0, 0)):
     me.materials.append(suit(who, col, fin)); o = bpy.data.objects.new(who, me); sc.collection.objects.link(o); o.scale = (size,) * 3; o.location = at; o.rotation_euler = (math.radians(lean[0]), math.radians(lean[1]), math.radians(turn)); return o
 
 # ---------- money in the air ----------
-def credits():                                                                        # the owner's Cosmic Credit, one unit across
-    with bpy.data.libraries.load(os.path.join(SRC, 'credit/cosmic_credit.blend')) as (a, b): b.objects = list(a.objects)
-    ms = [o for o in b.objects if o and o.type == 'MESH']; em = bpy.data.objects.new('credit', None); lo, hi = Vector((1e9,) * 3), Vector((-1e9,) * 3)
-    for o in ms:
-        for c in o.bound_box: p = o.matrix_world @ Vector(c); lo = Vector(map(min, lo, p)); hi = Vector(map(max, hi, p))
-    print('credit', lo, hi, [o.name for o in ms]); return ms, (lo + hi) / 2, max(hi - lo), min(range(3), key=lambda i: (hi - lo)[i])
+def credits():                                                                        # the owner's credit, a rose gold bar one unit across, its face to you (tools/blender/credit_plate.py)
+    with bpy.data.libraries.load(os.path.join(SRC, 'credit/credit_plate.blend')) as (a, b): b.objects = ['credit']
+    return b.objects[0]
+def LIT(): return bpy.data.collections.get('lit') or bpy.data.collections.new('lit')
+def shine(at, to, size, col, power): area(at, to, size, col, power).light_linking.receiver_collection = LIT()      # a light that falls on the credits alone: polished metal in a dark room needs something bright to reflect
 CR = None
-def credit(at, size, turn):
+def credit(at, size, turn=(0, 0, 0), m=None):                                         # one of them, size across; or placed by a matrix
     global CR
     if not CR: CR = credits()
-    ms, mid, big, thin = CR; up = {0: Matrix.Rotation(math.radians(90), 4, 'Z'), 1: Matrix.Identity(4), 2: Matrix.Rotation(math.radians(90), 4, 'X')}[thin]   # its face to you
-    for s in ms: o = s.copy(); sc.collection.objects.link(o); o.matrix_world = Matrix.Translation(at) @ Euler([math.radians(t) for t in turn]).to_matrix().to_4x4() @ Matrix.Scale(size / big, 4) @ up @ Matrix.Translation(-mid) @ s.matrix_world
+    o = bpy.data.objects.new('credit', CR.data); sc.collection.objects.link(o); LIT().objects.link(o); o.matrix_world = (m or Matrix.Translation(at) @ Euler([math.radians(t) for t in turn]).to_matrix().to_4x4()) @ Matrix.Scale(size, 4); return o
 ST = None
 def star(at, w, turn=(0, 0, 0), m=None):                                              # a Star, the owner's picture swollen into a solid one (tools/star_embed.py), w across, its face to you; or placed by a matrix
     global ST
@@ -172,7 +170,8 @@ def hero():
     robot('splat', '#ff2a96', 'splat', (0.52, 2.1, 1.35), -22)
     robot('rubber', '#ff5f22', 'rubber', (-2.62, 2.4, 1.15), 20, lean=(0, -10))
     # what flies out of it
-    for at, s, t in [((-3.15, -2.4, 1.75), 0.62, (20, 30, 25)), ((0.62, -2.4, 1.75), 0.66, (-25, -20, -35)), ((-4.3, 4.6, 7.1), 0.8, (30, 40, 10)), ((1.5, 4.6, 7.0), 0.85, (-20, 10, 40)), ((4.6, 5.0, 6.3), 0.8, (40, 20, 30)), ((2.7, 5.6, 5.6), 0.62, (10, 60, 0)), ((5.3, 3.0, 2.2), 0.8, (-30, 20, 20)), ((-0.9, 5.2, 8.0), 0.66, (70, 10, 30)), ((3.1, 4.2, 1.8), 0.7, (25, -35, 10))]: credit(Vector(at), s, t)
+    for at, s, t in [((-3.15, -2.4, 1.75), 0.62, (20, 30, 25)), ((0.62, -2.4, 1.75), 0.66, (-25, -20, -35)), ((-4.3, 4.6, 7.1), 0.8, (30, 40, 10)), ((1.5, 4.6, 7.0), 0.85, (-20, 10, 40)), ((4.6, 5.0, 6.3), 0.8, (40, 20, 30)), ((2.7, 5.6, 5.6), 0.62, (10, 60, 0)), ((5.3, 3.0, 2.2), 0.8, (-30, 20, 20)), ((-0.9, 5.2, 8.0), 0.66, (70, 10, 30)), ((3.1, 4.2, 1.8), 0.7, (25, -35, 10))]: credit(Vector(at), s * 1.45, t)
+    shine((-5, -10, 12), (0, 2, 5), (9, 3), '#fff4ee', 2200); shine((6, -10, 3), (0, 2, 5), (5, 5), '#ffe0d6', 900)
     for at, w, t in [((2.3, 4.0, 4.7), 1.15, (-12, -24, -30)), ((3.7, 4.4, 7.7), 1.25, (14, 30, 20)), ((-2.9, 5.0, 7.9), 1.2, (0, -12, 24)), ((5.5, 4.6, 4.4), 1.1, (10, 24, -25))]: star(at, w, t)
     pink, lime = mat('pink', '#ff1f8f', 0.0, 0.10, coat=1.0, emit='#ff1f8f', power=0.15), mat('lime', '#a6f01a', 0.0, 0.10, coat=1.0, emit='#a6f01a', power=0.2)
     for k in range(70):

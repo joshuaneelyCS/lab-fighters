@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-# Puts the Cosmic Credit (the game's currency) into index.html, from what tools/blender/cosmic_credit.py wrote:
+# Puts the credit (the game's currency, the owner's rose gold bar) into index.html, from what tools/blender/credit_plate.py wrote:
 #   - the i-coin icon: the credit at rest (SVG, so every U.ic('coin') and <use href="#i-coin"> shows it). Keep it still: an
 #     <animate> in it repaints every page that shows it, every frame. The glint over it is .crg in css/progression.css, cut
 #     to the credit's outline (meta.json's), so a new shape means new points there;
@@ -28,6 +28,6 @@ if '<style id="creditArt">' in s:
     s = re.sub(r'<style id="creditArt">.*?</style>', lambda _: style, s, count=1, flags=re.S)
 else:   # just before the icon sprite
     at = s.index('<svg width="0" height="0" style="position:absolute" aria-hidden="true">')
-    s = s[:at] + '<!-- the Cosmic Credit\'s spin (tools/credit_embed.py) -->\n' + style + '\n' + s[at:]
+    s = s[:at] + '<!-- the credit\'s spin (tools/credit_embed.py) -->\n' + style + '\n' + s[at:]
 open(PAGE, 'w', encoding='utf-8').write(s)
 print(f'i-coin {W}x{H}; spin {meta["n"]} x {meta["fw"]}x{meta["fh"]}; {len(sym) + len(style)} chars')
