@@ -4,7 +4,9 @@
 //   1. take a signed update of the real game while it's open without switching in front of you, start the new copy the
 //      next time it opens (loading the game once), and have the new copy confirm it started;
 //   2. take a signed update that doesn't start, and go back to the copy that did within the trial;
-//   3. refuse an update signed with another key, downloading nothing.
+//   3. refuse an update signed with another key, downloading nothing;
+//   4. start a good update after the app was closed, or frozen by iOS, just as you left it (2026-12-17: the copy was
+//      switched to on the way out, and blocked for good on the owner's phone).
 // Usage: node tests/web-update-sim.test.mjs [path/to/App.app]   (builds the Debug app for the simulator if no path)
 import { execFileSync, spawn } from 'child_process';
 import https from 'https';
@@ -29,6 +31,15 @@ if (!APP) {
   sh('xcodebuild', ['-project', path.join(ROOT, 'ios/App/App.xcodeproj'), '-scheme', 'App', '-configuration', 'Debug', '-destination', 'generic/platform=iOS Simulator',
     '-derivedDataPath', dd, 'CODE_SIGNING_ALLOWED=NO', 'build', '-quiet'], { maxBuffer: 64 << 20 });
   APP = path.join(dd, 'Build/Products/Debug-iphonesimulator/App.app');
+}
+
+// its own copy of the app, with a player past the first lessons (the game opens on its menus, where switching is allowed)
+{
+  const mine = path.join(TMP, 'App.app'), page = path.join(mine, 'public/index.html');
+  fs.cpSync(APP, mine, { recursive: true }); APP = mine;
+  const html = fs.readFileSync(page, 'utf8'), at = html.indexOf('<script>window.LF_APP=');
+  fs.writeFileSync(page, html.slice(0, at) + `<script>if(!localStorage.getItem('labfighters'))localStorage.setItem('labfighters',JSON.stringify({rec:{w:3,l:1},muted:true,name:'',ob:{v:5,step:'done',got:true,won:5,opened:5,chest:0,old:false,mats:{Na:24,Cl:16,Si:6,O:12,H:20,F:4,C:10,Ag:4},copies:{spear:6,wall:1,crawler:2,hand:2},lvl:{spear:3,wall:2,crawler:2,hand:1},own:{spear:1,wall:1,crawler:1,hand:1},bp:{}},sv:2,pro:{tutorial:true,tutorialPaid:true,labMax:1,coins:260,claimed:{lab1:1}}}));</script>\n` + html.slice(at));
+  sh('codesign', ['-f', '-s', '-', mine]);
 }
 
 // ---------- updates to serve, signed with a test key ----------
@@ -142,6 +153,25 @@ try {
   await until(() => log.slice(before).includes('update.json'), 30000);
   await sleep(6000);
   check('an update signed with another key is refused: its pack is never even downloaded', log.slice(before).includes('update.json') && !log.slice(before).includes(`web-${v3}.lfpack`) && !fs.existsSync(snap(v3)) && pref('lf.web.good') === v1, log.slice(before));
+
+  // 4. leaving the app with an update waiting, and the app closed (swiped away) or frozen right then: the copy isn't blamed
+  const pid = () => +(sh('xcrun', ['simctl', 'spawn', udid, 'launchctl', 'list']).split('\n').find(l => l.includes('UIKitApplication:' + BUNDLE)) || '').split(/\s+/)[0];
+  for (const [n, how] of [[4, 'closed'], [5, 'frozen for 25 s']]) {
+    const v = makeUpdate(path.join(serveDir, String(n)), 'good' + n, now + n * 100, keyFile);
+    current = path.join(serveDir, String(n));
+    launch();
+    await until(() => pref('lf.web.next') === v, 60000);
+    await sleep(4000);
+    const p = pid();
+    sh('xcrun', ['simctl', 'launch', udid, 'com.apple.Preferences']);   // another app in front
+    await sleep(1200);
+    process.kill(p, how === 'closed' ? 'SIGKILL' : 'SIGSTOP');
+    if (how !== 'closed') { await sleep(25000); process.kill(p, 'SIGCONT'); await sleep(4000); }
+    const still = pref('lf.web.next') === v;
+    launch();
+    const ok = await until(() => pref('lf.web.good') === v, 30000);
+    check(`${how} as you leave: the update still waits, starts the next time, and isn't blocked`, still && ok && !(pref('lf.web.bad') || '').includes(v), { waited: still, good: pref('lf.web.good'), bad: pref('lf.web.bad') });
+  }
 } catch (e) {
   check('the simulator run finished', false, String(e.stderr || e.message).slice(0, 600));
 } finally {
