@@ -178,7 +178,7 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill'];
 
   // ---------- 8. the profile: the Victory row, wearing one, WIN plays one over it ----------
   await E(() => { LF_CONFIG.lab.devUnlockAll = true; LFCine.wear(['showoff']); });
-  await page.click('.hp-tap', { timeout: 8000 }).catch(async () => { await E(() => LFUI.profile && LFUI.profile.open ? LFUI.profile.open() : null); });
+  await page.click('#homeName .nm-n', { timeout: 8000 }).catch(async () => { await E(() => LFUI.profile && LFUI.profile.open ? LFUI.profile.open() : null); });
   await page.waitForSelector('.pf-vi', { timeout: 6000 }).catch(() => {});
   const pf = await E(() => { const v = document.querySelector('.pf-vi'); return v && { n: v.querySelectorAll('[data-vic]').length, on: [...v.querySelectorAll('[aria-checked="true"]')].map(b => b.dataset.vic), win: !!document.querySelector('[data-act="win"]'), words: v.textContent.trim().split(/\s+/).length }; });
   check('the profile has a Victory row: the four, a word each, the worn one lit, and WIN on the robot\'s stage', pf && pf.n === 4 && pf.on.join() === 'showoff' && pf.win && pf.words <= 5, pf);
