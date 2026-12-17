@@ -15,8 +15,9 @@
 .donekey:active:not(:disabled){transform:translateY(3px) scale(.97);filter:brightness(.92)}
 .donekey:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .donekey.ml-done{width:138px;min-width:0;height:46px;border-radius:8%/24%}
-.donekey.ml-done.dirty{animation:dnBeat 1.6s ease-in-out infinite}
-@keyframes dnBeat{50%{transform:scale(1.06)}}
+.donekey.ml-done.dirty{position:relative;animation:none}   /* something to keep: light breathes round it (it stays still under a finger) */
+.donekey.ml-done.dirty::before{content:"";position:absolute;inset:3px;border-radius:8%/24%;box-shadow:0 0 16px 5px #9dff2bcc;animation:dnBeat 1.6s ease-in-out infinite;pointer-events:none}
+@keyframes dnBeat{0%,100%{opacity:.25}50%{opacity:1}}
 .px-res .low .donekey{width:min(240px,64vw);margin:0 auto}
 
 /* ---------- keys: the Shop's glossy caps (violet: the way on · lime: go · dark: not now), each with its middle behind it so no line shows at
@@ -196,4 +197,4 @@
 .lvrib.up{background:linear-gradient(120deg,#6b4310,#2a1a47 46%,#170e2b);box-shadow:inset 0 0 0 2px #ffd56a,0 0 0 3px #07030f,0 14px 34px #000b,0 0 46px -4px #ffb52e99}
 
 @media (max-height:700px){.pf-hero{height:188px}.pf-hero img{width:142px;height:142px}.acsh .pf-hero{height:160px}#tdone .gl div{height:92px}}
-@media (prefers-reduced-motion:reduce){.donekey.ml-done.dirty{animation:none}.donekey{transition:none}}
+@media (prefers-reduced-motion:reduce){.donekey.ml-done.dirty::before{animation:none}.donekey{transition:none}}
