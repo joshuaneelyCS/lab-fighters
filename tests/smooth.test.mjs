@@ -54,16 +54,18 @@ const pg = await E(async () => {
   const out = { n: P.length, rest: P.every(p => nil.test(getComputedStyle(p).transform) && getComputedStyle(p).willChange === 'transform') };
   const on = () => document.querySelector('#pages .pg.on');
   LF.showScr('shop'); await wait(100); await still(); const was = on(); let taps = 0; was.addEventListener('click', () => taps++);
-  LF.showScr('build'); await wait(60); const mid = { peek: was.classList.contains('peek'), inert: was.inert }; was.querySelector('button, a, div').click(); await still();
+  LF.showScr('build');
+  const slide = [...P].flatMap(p => p.getAnimations()); for (const a of slide) { a.pause(); a.currentTime = 100; }   // held part way, so a busy Mac can't be late for it
+  await wait(60); const mid = { peek: was.classList.contains('peek'), inert: was.inert, sliding: slide.length }; was.querySelector('button, a, div').click(); for (const a of slide) a.play(); await still();
   out.leaving = { mid, taps, after: was.inert, peek: was.classList.contains('peek'), now: on().inert };
   // quickly on, before the slide is over: the one left behind is out of reach all the same
-  LF.showScr('shop'); await wait(100); await still(); const A = on(); LF.showScr('build'); await wait(50); const B = on(); LF.showScr('social'); await wait(50); LF.showScr('home'); await wait(100); await still();
+  LF.showScr('shop'); await wait(100); await still(); const A = on(); LF.showScr('build'); const B = on(); LF.showScr('social'); LF.showScr('home'); await wait(100); await still();
   out.quick = { A: A.inert, B: B.inert, others: [...document.querySelectorAll('#pages .pg')].every(p => p.inert !== p.classList.contains('on')) };
   LF.showScr('rewards'); await wait(900); const it = [...document.querySelectorAll('.rnode.locked .itm')]; out.itm = it.length && it.every(e => /paint/.test(getComputedStyle(e).contain) && parseFloat(getComputedStyle(e).paddingLeft) >= 12);
   LF.goHome(); await wait(400); return out;
 });
 check('every page rests on a transform that does nothing, on a layer of its own', pg.n >= 4 && pg.rest, [pg.n, pg.rest]);
-check('a page sliding away goes inert only when it is out of sight, and takes no taps on the way', pg.leaving.mid.peek && !pg.leaving.mid.inert && !pg.leaving.taps && pg.leaving.after && !pg.leaving.peek && !pg.leaving.now, pg.leaving);
+check('a page sliding away goes inert only when it is out of sight, and takes no taps on the way', pg.leaving.mid.sliding >= 2 && pg.leaving.mid.peek && !pg.leaving.mid.inert && !pg.leaving.taps && pg.leaving.after && !pg.leaving.peek && !pg.leaving.now, pg.leaving);
 check('...also when you are off again before it is gone', pg.quick.A && pg.quick.B && pg.quick.others, pg.quick);
 check('a locked reward\'s filter keeps to its own box, with room for its shadow', pg.itm === true, pg.itm);
 
