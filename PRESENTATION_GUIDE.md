@@ -107,7 +107,7 @@ All of these are in `js/present.js`:
 |---|---|---|
 | The black concrete floor | in `js/present-cards.js` (`CONCRETE`), from `source_assets/results/concrete.webp` | the owner's |
 | FIGHT AGAIN, OKAY | `media/present/again.webp`, `okay.webp`, from `source_assets/results/buttons.webp` | the owner's |
-| Chemical X | `media/present/chem-x.webp` | **a stand-in.** The owner is making it: a tall vial, about 2:5, transparent, 384 px high or more. Save it over this file |
+| Chemical X | `media/present/chem-x.webp` | the owner's barrel, rendered by `tools/chemx` |
 | Credits | `media/present/credits.webp` | a stack of credits with nothing behind it (the Shop's own stands on its floor) |
 | The specimen case | the game's own three (`LFUI.caseImg`) | the owner's models |
 

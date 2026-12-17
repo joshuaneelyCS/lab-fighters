@@ -2,13 +2,13 @@
 // opponent on the bottom one, the winner celebrating, the loser acting out their defeat (a draw: both applauding). Beside your robot, under
 // your name, is what the match gave you, one thing after another: the credits, the Chemical X (counting up), and a specimen case
 // if that Chemical X reached one. Then the credits fall, with all their weight, and fly into their pile. Nothing else is said here (the
-// owner, 2026-12-17): what else it unlocked waits on Home. Two buttons, the owner's art: FIGHT AGAIN goes Home and straight into the next search, OKAY goes Home. Everything
+// owner, 2026-12-17): what else it unlocked waits on Home. Two buttons, the owner's art: FIGHT AGAIN goes Home and straight into the next search, OKAY goes Home, where a barrel pours the Chemical X into your flask (js/ui/pour.js). Everything
 // was already saved when the match was settled; this only shows it, so a tap skips to the end with every reward shown. Also a new lab
 // clearance ("Clearance granted") and the end of training.
 LFUI.add('results', (() => {
   const U = LFUI;
-  let cur = null;                      // the results on screen: {el, sc (the scene), counters, done, rec}
-  const PIC = {co: 'media/present/credits.webp', rp: 'media/present/chem-x.webp', again: 'media/present/again.webp', okay: 'media/present/okay.webp'};   // (chem-x: a stand-in; the owner's own picture of it takes its place, same file)
+  let cur = null, fed = null;          // the results on screen: {el, sc (the scene), counters, done, rec}; the last match given to the flask
+  const PIC = {co: 'media/present/credits.webp', rp: 'media/present/chem-x.webp', again: 'media/present/again.webp', okay: 'media/present/okay.webp'};   // (chem-x: the owner's barrel, tools/chemx)
   const TIERS = Object.keys(LF_CONFIG.cases), stepOf = id => LFMilestones.byId(id).reward;
   const casesOf = rec => rec.reached.map(id => stepOf(id).case).filter(Boolean);
   // the players as the scene shows them (the same as on the versus screen: js/ui/match.js), o: changes for a preview
@@ -20,7 +20,7 @@ LFUI.add('results', (() => {
   }
   // o (developer tools): {you, foe} changes to each player (victory, defeat, card...), preview: nothing about the save shown
   function show(rec, o = {}) {
-    if (cur) close(true);
+    if (cur) close(true); if (!o.preview && rec.id !== fed && U.pour) { fed = rec.id; U.pour.add(rec); }
     const H = U.H, d = rec.rp.delta, coins = rec.coins.earned + rec.coins.promo, cases = casesOf(rec), top = cases.slice().sort((a, b) => TIERS.indexOf(b) - TIERS.indexOf(a))[0];
     const {mine, theirs} = players(rec, o), g = (cls, label, pic, num) => `<span class="g ${cls}" aria-label="${label}"><span class="pic">${pic}</span>${num}</span>`;
     mine.body = `<span class="px-gain">${g('co', 'Credits', `<img src="${PIC.co}" alt="">`, '<b data-n="co">0</b>')}${g('rp' + (d < 0 ? ' down' : ''), 'Chemical X', `<img src="${PIC.rp}" alt="">`, '<b data-n="rp">0</b>')}${top ? g('ch', 'Specimen case', U.caseImg(top), `<b>\u00d7${cases.length}</b>`) : ''}</span>`;
@@ -67,21 +67,21 @@ LFUI.add('results', (() => {
     sc.start({noRobots: !!rec.abandoned});
     boxes();
     el.addEventListener('pointerdown', e => { if (!e.target.closest('button')) skip(true); });
-    el.querySelector('[data-act="home"]').addEventListener('click', () => { H.unlock(); leave(() => H.goHome()); });
+    el.querySelector('[data-act="home"]').addEventListener('click', () => { H.unlock(); leave(() => H.goHome(), true); });
     // FIGHT AGAIN: Home, and FIGHT there, as if you had pressed it. New cards come first: then it only goes Home, to them
-    el.querySelector('[data-act="again"]').addEventListener('click', () => { H.unlock(); H.rumble(120); const fresh = rec.cards && rec.cards.length; leave(() => { H.goHome(); if (!fresh) refight(); }); });
+    el.querySelector('[data-act="again"]').addEventListener('click', () => { H.unlock(); H.rumble(120); const fresh = rec.cards && rec.cards.length; leave(() => { if (!fresh && U.pour) U.pour.hold(5000); H.goHome(); if (!fresh) refight(); }, fresh); });
     el.classList.add('px-tap'); el.addEventListener('keydown', () => el.classList.remove('px-tap'));   // (no ring round OKAY till a key is used: Safari shows it otherwise)
     try { el.querySelector('[data-act="home"]').focus({preventScroll: true, focusVisible: false}); } catch (err) {}
     return el;
   }
   // FIGHT as soon as Home stands there ready (its button in place, nothing over it); not if something else has come up by then
   function refight() {
-    const H = U.H, t0 = performance.now();
+    const H = U.H, t0 = performance.now(), hold = ms => U.pour && U.pour.hold(ms);
     const go = () => {
-      if (H.scr !== 'home' || cur) return;
+      if (H.scr !== 'home' || cur) return hold(0);
       const b = document.querySelector('#hub .hbattle');
-      if (b && b.offsetParent && !U.busy()) U.match.start({quiet: true, cine: true});
-      else if (performance.now() - t0 < 4000) setTimeout(go, 60);
+      if (b && b.offsetParent && !U.busy()) { U.match.start({quiet: true, cine: true}); hold(0); }
+      else if (performance.now() - t0 < 4000) setTimeout(go, 60); else hold(0);
     };
     requestAnimationFrame(() => requestAnimationFrame(go));
   }
@@ -115,14 +115,14 @@ LFUI.add('results', (() => {
     const off = () => { C.el.remove(); U.drop(C.el); };
     if (now) off(); else { C.el.classList.add('out'); setTimeout(off, 300); }
   }
-  function leave(next) {               // off the results: any lab promotion's celebration first, then on
+  function leave(next, home) {         // off the results: any lab promotion's celebration first, then on. home: Home it is, and there what you won is poured into the flask before a clearance is granted (js/ui/hub.js)
     skip(); close(true);
-    U.afterMatch(next);
+    if (home && U.pour && U.pour.due) next(); else U.afterMatch(next);
   }
 
   // ---------- Clearance granted: a new lab clearance, and the cards it opened for you (none: you had them already, or it has none yet) ----------
   function promo(n, done, o = {}) {
-    const H = U.H, L = LFLabs.byN(n), cards = L.cards.filter(k => o.preview || H.stOf(k) === 'bp');
+    const H = U.H, L = LFLabs.byN(n), cards = U.secret(L) ? [] : L.cards.filter(k => o.preview || H.stOf(k) === 'bp');
     const el = U.el(`<div class="ov in${LF_CONFIG.home.tint ? ' tint' : ''}" id="promo" role="dialog" aria-modal="true" aria-labelledby="prNo" style="${U.labVars(L)}">
       <div class="grid"></div>
       <div class="door l"></div><div class="door r"></div><div class="stamp" aria-hidden="true">CLEARANCE GRANTED</div><div class="scanl"></div>
@@ -131,7 +131,7 @@ LFUI.add('results', (() => {
           <span class="cl">LAB CLEARANCE</span>
           <span class="no" id="prNo" aria-label="Lab clearance ${n}">${n}</span>
           <span class="nm">${U.esc(L.name)}</span>
-          ${cards.length ? `<div class="cds">${cards.map(k => `<span class="cd">${H.cardIcon(k)}<b>${U.esc(H.CARDS[k].name)}</b></span>`).join('')}</div>` : `<span class="art"><img src="${H.homePic()}" alt=""></span>`}
+          ${U.secret(L) ? `<div class="cds"><span class="cd">${U.secretCard}</span></div>` : cards.length ? `<div class="cds">${cards.map(k => `<span class="cd">${H.cardIcon(k)}<b>${U.esc(H.CARDS[k].name)}</b></span>`).join('')}</div>` : `<span class="art"><img src="${H.homePic()}" alt=""></span>`}
           <span class="gets"><span>${U.ic('coin')}+${LF_CONFIG.coins.promotion} credits</span>${o.preview ? '<span>Preview only: nothing was changed</span>' : ''}</span>
         </div>
         <div class="foot"><button class="pbtn orange" type="button" data-act="go" style="width:100%;min-height:58px;font-size:25px">${cards.length > 1 ? 'GET YOUR CARDS' : cards.length ? 'GET YOUR CARD' : 'CONTINUE'}</button></div>

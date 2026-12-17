@@ -1,7 +1,7 @@
 // Bad Chemistry: every balancing number for progression in one place.
 // Two separate things, as players see them.
-// LAB CLEARANCE: how far you are, and which cards you have opened. CHEMICAL X (pro.rp in the save and on the server), counted in
-// droplets, is won in matches against people and opens the next clearance. Nothing on screen says "rank" (the owner, 2026-12-16).
+// LAB CLEARANCE: how far you are, and which cards you have opened. CHEMICAL X (pro.rp in the save and on the server) comes in
+// barrels: won in matches against people, poured into the flask on Home, it opens the next clearance, up to the last: Construct X. Nothing on screen says "rank" (the owner, 2026-12-16).
 // LEVEL: Research Points, RP (pro.xp), earned by upgrading cards and never lost, raise it, and it sets your health. The saved names
 // are older than the words on screen and stay as they are, so nobody's progress is lost and older apps can still play newer ones.
 // Clearances, Research Points, coins, specimen cases, milestones, the shop, matchmaking and bot difficulty all read from here,
@@ -14,7 +14,9 @@ window.LF_CONFIG = (() => {
   // the first clearance's. elements: the atoms that turn up in rewards from then on (those of cards you have always do).
   // art: the home picture ('home' is the current lab painting; later ones reuse it until they have their own, in the clearance's
   // colour if home.tint is on). arena: the battle floor (null: the standard white lab bench).
-  // liquid: the colour of your Chemical X in it: the flask on Home (js/ui/ranktube.js), the clearances screen and every droplet.
+  // liquid: the colour of your Chemical X in it: the flask on Home (js/ui/ranktube.js), the clearances screen and what is poured.
+  // mystery: what it opens is kept a secret: a ? wherever its cards would be shown, until you are there (U.prize in js/ui/common.js). Its
+  // card goes in `cards` once there is one; whoever has reached it by then gets it the next time they play. (The numbers from 6 up, and their names, are first guesses.)
   const labs = [
     {n: 1, name: 'Foundation', min: 0, tint: '#0fb2d8', glow: '#56e4f6', liquid: '#b02bff', art: 'home', arena: null,
       cards: ['spear', 'wall', 'crawler'], elements: ['Na', 'Cl', 'Si', 'O', 'H', 'F']},
@@ -24,7 +26,12 @@ window.LF_CONFIG = (() => {
       cards: ['battery', 'laser', 'mirror'], elements: ['Li', 'Ag']},   // (together: a cannon fires off a battery, and its beam bounces off mirrors)
     {n: 4, name: 'High Voltage', min: 1200, tint: '#f0b429', glow: '#ffe08a', liquid: '#ff9a1f', art: 'home', arena: null,
       cards: ['bear'], elements: []},   // (its water is what sets a battery off)
-    {n: 5, name: 'Quantum', min: 1800, tint: '#a66bff', glow: '#d6b8ff', liquid: '#ff2f6d', art: 'home', arena: null, cards: [], elements: []}
+    {n: 5, name: 'Quantum', min: 1800, tint: '#a66bff', glow: '#d6b8ff', liquid: '#ff2f6d', art: 'home', arena: null, cards: [], elements: []},
+    {n: 6, name: 'Volatile', min: 2500, tint: '#9fc21a', glow: '#dcff7a', liquid: '#c4f51a', art: 'home', arena: null, cards: [], elements: []},
+    {n: 7, name: 'Critical Mass', min: 3200, tint: '#12b8a6', glow: '#84fff0', liquid: '#17f2d2', art: 'home', arena: null, cards: [], elements: []},
+    {n: 8, name: 'Meltdown', min: 4000, tint: '#e2452a', glow: '#ffb09c', liquid: '#ff3d1a', art: 'home', arena: null, cards: [], elements: []},
+    {n: 9, name: 'Singularity', min: 5000, tint: '#5560ff', glow: '#b9c0ff', liquid: '#4a52ff', art: 'home', arena: null, cards: [], elements: []},
+    {n: 10, name: 'Construct X', min: 6000, tint: '#8f96b8', glow: '#ffffff', liquid: '#eef1ff', art: 'home', arena: null, cards: [], elements: [], mystery: true}
   ];
 
   // ---------- Home's picture ----------
@@ -84,7 +91,11 @@ window.LF_CONFIG = (() => {
     2: [[350, {coins: 60}], [400, {case: 'small'}], [450, {bundle: 'elements'}], [500, {coins: 100}], [550, {case: 'large'}], [600, {bundle: 'big'}], [650, {case: 'large'}]],
     3: [[775, {coins: 80}], [850, {case: 'small'}], [925, {bundle: 'big'}], [1000, {coins: 120}], [1075, {case: 'large'}], [1150, {case: 'advanced'}]],
     4: [[1275, {coins: 100}], [1350, {case: 'large'}], [1450, {bundle: 'big'}], [1550, {coins: 150}], [1650, {case: 'large'}], [1750, {case: 'advanced'}]],
-    5: [[1900, {coins: 150}], [2000, {case: 'large'}], [2100, {bundle: 'big'}], [2200, {case: 'advanced'}], [2300, {coins: 250}], [2400, {case: 'advanced'}]]
+    5: [[1900, {coins: 150}], [2000, {case: 'large'}], [2100, {bundle: 'big'}], [2200, {case: 'advanced'}], [2300, {coins: 250}], [2400, {case: 'advanced'}]],
+    6: [[2600, {coins: 150}], [2725, {case: 'large'}], [2850, {bundle: 'big'}], [2975, {coins: 250}], [3100, {case: 'advanced'}]],
+    7: [[3325, {coins: 200}], [3450, {case: 'large'}], [3600, {bundle: 'big'}], [3750, {coins: 300}], [3900, {case: 'advanced'}]],
+    8: [[4150, {coins: 250}], [4300, {case: 'large'}], [4500, {bundle: 'big'}], [4700, {coins: 350}], [4850, {case: 'advanced'}]],
+    9: [[5150, {coins: 300}], [5300, {case: 'large'}], [5500, {case: 'advanced'}], [5700, {coins: 400}], [5850, {case: 'advanced'}]]
   };
 
   // ---------- the shop: atom kits for credits, specimen cases for Platinum Credits only (the owner, 2026-12-17) ----------
@@ -175,25 +186,30 @@ window.LF_CONFIG = (() => {
       {id: 'chain', lab: 2, exhibit: 'catch', tag: 'skull', tagAt: [17, 0.6]},
       {id: 'ricochet', lab: 3, pedestals: 'two', tag: 'anarchy'},
       {id: 'voltage', lab: 4, pedestals: 'one', tag: 'bolt'},
-      {id: 'quantum', lab: 5, pedestals: 'two', tag: 'skull'}
+      {id: 'quantum', lab: 5, pedestals: 'two', tag: 'skull'},
+      {id: 'volatile', lab: 6, pedestals: 'one', tag: 'trefoil'},
+      {id: 'critical', lab: 7, pedestals: 'two', tag: 'anarchy'},
+      {id: 'meltdown', lab: 8, pedestals: 'one', tag: 'bolt'},
+      {id: 'singularity', lab: 9, pedestals: 'two', tag: 'eye'},
+      {id: 'x', lab: 10, exhibit: 'mystery', tag: 'x', tagAt: [30, 0.8]}
     ]
   };
 
   // ---------- matchmaking ----------
   const matchmaking = {
     wait: [1, 3],             // seconds of "Finding Opponent..." before one turns up
-    spread: 75,               // opponents within this many droplets of Chemical X of you
+    spread: 75,               // opponents within this much Chemical X of you
     recent: 12,               // names not to meet again for this many matches
     versus: 4.4,              // seconds on the versus screen (js/present.js: the entrances, the panels slamming together, the
                               // details, a hold, the cut into the arena); a tap goes straight in
     // a bot's level, by its own clearance (never by yours: the owner, 2026-12-17): [as the clearance opens, as the next one does]. It
     // climbs from one to the other with the bot's Chemical X, give or take botLevelVary (picked at random), and never leaves the
-    // two. In the last clearance it gets to the second number at botLevelTop droplets. They are what a player who wins about half the
+    // two. In the last clearance it gets to the second number at botLevelTop of Chemical X. They are what a player who wins about half the
     // time, claims the rewards and spends the credits on upgrades would have by then: change them when the rewards or the prices
     // change. A bot's cards have the upgrades that level takes (LFLevel.botCards).
-    botLevels: {1: [1, 4], 2: [4, 7], 3: [7, 9], 4: [9, 11], 5: [11, 14]}, botLevelTop: 2700, botLevelVary: [-1, 0, 0, 1],
+    botLevels: {1: [1, 4], 2: [4, 7], 3: [7, 9], 4: [9, 11], 5: [11, 13], 6: [13, 15], 7: [15, 17], 8: [17, 19], 9: [19, 22], 10: [22, 24]}, botLevelTop: 7200, botLevelVary: [-1, 0, 0, 1],
     // the chance an opponent brings each card beyond the Salt Ninja Star and the Silica Wall, by clearance (of those your clearance has opened, or you have)
-    extras: {1: 0.45, 2: 0.6, 3: 0.75, 4: 0.85, 5: 0.95}
+    extras: {1: 0.45, 2: 0.6, 3: 0.75, 4: 0.85, 5: 0.95}   // (past the last one here: the same)
   };
 
   // ---------- playing people online ----------

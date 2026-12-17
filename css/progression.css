@@ -7,10 +7,13 @@
 .ico{width:1em;height:1em;flex:none;vertical-align:-.12em}
 .cchip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px 0 6px;border-radius:999px;background:#ffffffd9;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 #fff,0 0 0 1px #1c2a3114,0 6px 16px #0a28371a;font:800 19px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
 .cchip svg{width:24px;height:24px}
-/* an amount of Chemical X, in droplets: the drop (--liq: your clearance's colour) and the number */
-.cchip.rp svg{width:17px;height:21px}
-.drops{display:inline-flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums}
-.drops svg{flex:none;width:.86em;height:1.06em}
+/* an amount of Chemical X: its barrel and the number */
+.card-ic.secret svg{display:block;width:100%;height:100%}
+.card-ic.secret path{fill:#fff;stroke:#04141b;stroke-width:5;stroke-linejoin:round}
+.card-ic.secret path+path{fill:#0b0a14;stroke:none}
+.card-ic.secret text{fill:#fff;font:800 66px/1 'Barlow Condensed',system-ui,sans-serif}   /* what a clearance keeps secret (Construct X) */
+.chemx{display:inline-flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums}
+.chemx svg{flex:none;width:.86em;height:1.26em;margin-block:-.1em}
 .cchip.bump{animation:bump .5s cubic-bezier(.2,1.6,.4,1)}
 .cchip.dark{background:#0b2630b3;color:#fff;box-shadow:inset 0 1px 0 #ffffff2e,0 0 0 1px #56e4f63d,0 6px 16px #0006}
 .picon{--c:#e39b16;position:relative;flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:linear-gradient(150deg,#fff 8%,color-mix(in srgb,var(--c) 26%,#fff));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 75%,#fff),inset 0 -4px 0 color-mix(in srgb,var(--c) 25%,transparent),0 4px 12px color-mix(in srgb,var(--c) 30%,transparent);color:color-mix(in srgb,var(--c) 80%,#000);font:800 21px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif}
@@ -217,7 +220,7 @@
 #homeName .nm-n{flex:0 1 auto;min-width:0;padding-right:8px}
 #homeName .nm-n span{flex:none}   /* (as wide as its letters: what js/ui/hub.js fits) */
 #homeName .nm-x{flex:none;gap:3px;padding:0 6px;font-size:20px;font-variant-numeric:tabular-nums}
-.nm-x .ico{width:19px;height:24px;margin-top:-2px;filter:drop-shadow(0 2px 0 #04141bcc)}
+.nm-x .ico{width:18px;height:27px;margin-block:-3px -2px;filter:drop-shadow(0 2px 0 #04141bcc)}
 @media (min-width:600px){#homeName{padding-right:170px}}   /* (a tablet: clear of the Lab Assistant's hologram) */
 .hub-mid{display:grid;align-content:start;justify-items:center;min-height:0}
 /* FIGHT, alone on the floor between the robot's feet and the bar */

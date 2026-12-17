@@ -22,11 +22,14 @@ window.LFUI = (() => {
   U.coinChip = (cls = '') => `<span class="cchip coin ${cls}" data-coin aria-label="Credits">${U.ic('coin')}<b>${U.fmt(LFProgress.coins())}</b></span>`;
   U.crGlint = '<i class="crg" aria-hidden="true"><i></i></i>';   // the light that sweeps over the credit in the resource bar (css/progression.css .crg)
   U.bucksChip = (cls = '') => `<span class="cchip bucks ${cls}" data-bucks aria-label="${LF_CONFIG.premium}">${U.ic('bucks')}<b>${U.fmt(LFProgress.bucks())}</b></span>`;
-  // your lab clearance, by name, from an amount of Chemical X (yours, or an opponent's); and that amount as it is always shown: in droplets
+  // your lab clearance, by name, from an amount of Chemical X (yours, or an opponent's); and that amount as it is always shown: by its barrel
   U.clearance = rp => 'Clearance ' + LFLabs.of(rp).n;
   // a robot's picture from the chest up (media/social), in a player's colour: yours, if none is given
   U.bust = id => { const s = id || LFProgress.pro.skin; return LF_CONFIG.skins.some(x => x.id === s) ? s : 'classic'; };
-  U.drops = n => `<span class="drops">${U.ic('drop')}<b>${U.fmt(n)}</b></span>`;
+  U.chemx = n => `<span class="chemx">${U.ic('chemx')}<b>${U.fmt(n)}</b></span>`;
+  // what a clearance opens is a secret (mystery in LF_CONFIG.labs: Construct X) until you are there, and for as long as there is no card for it: a ? in its place
+  U.secret = lab => !!lab.mystery && (LFProgress.pro.labMax < lab.n || !lab.cards.length);
+  U.secretCard = '<span class="card-ic secret"><svg viewBox="0 0 100 112" aria-hidden="true"><path d="M50 4 95 30v52L50 108 5 82V30z"/><path d="M50 12 88 34v44L50 100 12 78V34z"/><text x="50" y="80" text-anchor="middle">?</text></svg></span>';
   U.labVars = lab => `--lt:${lab.tint};--lg:${lab.glow}`;
   U.BUCKS = ['#ffffff', '#e6eeff', '#ffc2ea', '#d9ccff'];    // a Platinum Credit's sparkles: white, ice, and the pink and violet its facets catch
   U.CREDIT = ['#ffffff', '#ffe9de', '#ffbfa3', '#f2957a'];   // a credit's sparkles: its rose gold, and the light on it
@@ -35,7 +38,7 @@ window.LFUI = (() => {
   U.setText = (el, txt) => { const n = el.firstChild; txt = String(txt); if (n && n.nodeType === 3 && !n.nextSibling) { if (n.data !== txt) n.data = txt; } else el.textContent = txt; };
   let held = 0, heldB = 0;               // while coins (or bucks) are flying, chips keep showing the old balance until they land
   U.hold = (n, b = 0) => { held = n; heldB = b; };
-  U.chips = () => {                     // every coin and bucks chip on screen shows the current balance, and every droplet is your clearance's colour
+  U.chips = () => {                     // every coin and bucks chip on screen shows the current balance, and Chemical X is your clearance's colour (--liq)
     const p = LFProgress.pro, liq = LFLabs.of(p.rp).liquid, root = document.documentElement.style;
     if (root.getPropertyValue('--liq') !== liq) root.setProperty('--liq', liq);
     const put = (b, v) => U.setText(b, b.dataset.short ? U.short(v, +b.dataset.short) : U.fmt(v));   // data-short: a tube with little room

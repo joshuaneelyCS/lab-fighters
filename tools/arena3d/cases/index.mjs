@@ -1,4 +1,4 @@
-// The progression screen's 3D (js/ui/exhibits.js lays the page out and scrolls it): three glass specimen cases and the pipette beside them, all
+// The progression screen's 3D (js/ui/exhibits.js lays the page out and scrolls it): a glass specimen case for each clearance and the pipette beside them, all
 // on one canvas as tall as the page, so they scroll with it as any picture does. Only what is on the screen is drawn, and only its clock runs.
 //
 //   const st = await LFArena3D.cases({canvas, hand: LFCaseHand, models: LFArenaModels, cases: [{id, exhibit, tag, ...}], liquid, pixels})
@@ -17,9 +17,10 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { makeCase, dropKit, WIDE, PAD, GLASS } from './case.mjs';
 import { makePipette } from './pipette.mjs';
 import { makeCatch } from './catch.mjs';
+import { makeMystery } from './mystery.mjs';
 import { lab } from './paint.mjs';
 
-export const EXHIBITS = { catch: makeCatch };
+export const EXHIBITS = { catch: makeCatch, mystery: makeMystery };
 const EMPTY = { one: [{ x: 0, z: -26, r: 26, h: 6.6 }], two: [{ x: -22, z: -26, r: 18.5, h: 6 }, { x: 22, z: -26, r: 17, h: 6 }] };   // an empty case's pedestals
 
 // Soft shadows, compared here in the shader: WebKit can take the graphics card's own comparing (three's usual soft shadows) to say that
@@ -54,7 +55,7 @@ export function casesStage({ rubber, b64 }) {
 
     function furnish(U, tall) {        // the case built (again, when the page's shape changes), its exhibit put in it
       const c = U.c, make = EXHIBITS[c.exhibit]; if (U.stage) { if (U.ex) U.ex.drop(); U.stage.drop(); }
-      U.stage = makeCase(env, { tall, tag: c.tag, tagAt: c.tagAt, seed: U.i + 2, dim: make ? 1 : c.dim == null ? 0.72 : c.dim, shadows: !!make, pedestals: make ? make.pedestals || EMPTY.one : EMPTY[c.pedestals] || EMPTY.one });
+      U.stage = makeCase(env, { tall, tag: c.tag, tagAt: c.tagAt, seed: U.i + 2, dim: make ? 1 : c.dim == null ? 0.72 : c.dim, shadows: !!make && make.shadows !== false, pedestals: make ? make.pedestals || EMPTY.one : EMPTY[c.pedestals] || EMPTY.one });
       U.ex = make ? make({ floor: U.stage.floor, roof: U.stage.roof, wall: GLASS, wide: WIDE, rubber: skin, hand: o.hand, bomb: gltf, struck: U.stage.struck }) : null;
       if (U.ex) U.stage.group.add(U.ex.group);
     }

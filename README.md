@@ -143,7 +143,7 @@ Home shows the lab painting exactly as it was painted, whatever your lab clearan
 
 ## The top of Home
 
-The bar along the top is the same over Home, the Lab and the Shop: your level with the Research Points (RP) toward the next one, your credits, your Platinum Credits. Under it, at the top left, are your name and, next to it, your Chemical X in its droplet (in your clearance's colour, as the flask's liquid is). A tap on your level or your name opens your profile; on the droplet, your lab clearances.
+The bar along the top is the same over Home, the Lab and the Shop: your level with the Research Points (RP) toward the next one, your credits, your Platinum Credits. Under it, at the top left, are your name and, next to it, your Chemical X by its barrel. A tap on your level or your name opens your profile; on the barrel, your lab clearances.
 
 - **Code**: `js/ui/hub.js` (`#resbar`, `#homeName`), `css/progression.css`. A long name is set smaller, never cut. Both make way for FIGHT (`js/ui/launch.js`) and Customize (`js/ui/station.js`).
 - **The level**: the account level (RP from card upgrades, `js/core/level.js`; saved as `pro.xp`).
@@ -162,7 +162,7 @@ The first time the game opens, Dr. Sky slides in on Home and says what this worl
 
 ## Lab clearances
 
-What you win from other players is **Chemical X**, shown in droplets (a win is 30, `LF_CONFIG.rating`), and it raises your **Lab Clearance**. Each clearance opens cards. There is no rank any more: wherever a player's standing is shown it is their clearance. Your **level** is something else: it comes from Research Points (RP) for what you do with your cards, and sets your health (250, and 15 more each level: `LF_CONFIG.player`).
+What you win from other players is **Chemical X** (a win is 30, `LF_CONFIG.rating`), and it raises your **Lab Clearance**. Clearances open cards, and the last of the ten opens **Construct X**, a secret. Wherever Chemical X is shown, its picture is the owner's barrel (below). There is no rank any more: wherever a player's standing is shown it is their clearance. Your **level** is something else: it comes from Research Points (RP) for what you do with your cards, and sets your health (250, and 15 more each level: `LF_CONFIG.player`).
 
 | Clearance | Chemical X | Cards |
 | --- | --- | --- |
@@ -171,6 +171,15 @@ What you win from other players is **Chemical X**, shown in droplets (a win is 3
 | 3 Ricochet | 700 | Lithium Battery, Laser Cannon, Mirror |
 | 4 High Voltage | 1200 | Water Bearer |
 | 5 Quantum | 1800 | none yet |
+| 6 Volatile | 2500 | none yet |
+| 7 Critical Mass | 3200 | none yet |
+| 8 Meltdown | 4000 | none yet |
+| 9 Singularity | 5000 | none yet |
+| 10 Construct X | 6000 | a secret: there is no card for it yet |
+
+The names, amounts, colours and rewards from 6 up are first guesses, made 2026-12-17.
+
+- **Construct X** has `mystery: true`: a ? stands wherever its card would be shown (the flask, the clearances screen, "Clearance granted") until you are there, and for as long as there is no card for it (`LFUI.secret`, `js/ui/common.js`). Once the construct exists, put its card in that clearance's `cards`: whoever has reached it by then gets it the next time they play. The Lab shows every card there is with the clearance that opens it, so it needs a ? of its own then.
 
 - **To change it**: `labs` in `js/config.js`: each clearance's name, what it takes (`min`), its cards, the elements it brings and its colour. A new card goes on one of them, and the Lab, the cases, the bots and the screens follow.
 - **Reaching one** gives each of its cards' blueprints, and the atoms to make the first of it (`LFInventory.open`, through `openCards` in `js/progress.js`). A clearance is never lost, and a card you already have stays yours whatever your clearance: players from before 2026-12-16 keep theirs.
@@ -189,7 +198,20 @@ Beside the glass is your next reward, with a ring round the flask at the height 
 - **Place**: `spot()` there. The cap's top is level with your robot's face. Its size is `GLASS` (with `THIN`, the least and the most it may be); its button never gets thinner than 46 px.
 - **Art**: the cap (after the owner's Meshy "Cyan Calibration Tube") and the clamp, `media/ranktube`, both modelled by `tools/rank_tube/metal.py` (Blender, headless) and packed by `tools/rank_tube/pack.py`. The lights on them are white in the pictures: the game gives them the liquid's colour.
 - **Stepping aside**: the arm draws it back into the wall for FIGHT and Customize.
+- **Its cap** flips open on a hinge at the left, and a stream falls through the glass, when what you won is poured in (next).
 - **Test**: `node tests/rank-flask.test.mjs [folder for pictures]`.
+
+## What you won, poured in
+
+Back on Home after a match, or after three or four with FIGHT AGAIN, a barrel of Chemical X comes up in the middle of the room with how much you won under it. It floats over to the flask, the flask's cap flips open, the barrel's lid pops off, and it pours all of it in: the flask rises as the stream lands, and your number at the top left counts up. Reach a clearance and the flask flashes and goes on in the new colour; "Clearance granted" comes after the pour.
+
+- **What is poured** is what your matches came to since the flask last moved. Nothing won (or less than nothing): no barrel, the flask just drops.
+- **It never holds you up**: taps go through it. FIGHT, or leaving Home, calls it off. If it had not begun to pour, all of it waits for the next time you are Home; if it had, it is all in. Everything was saved when the match was.
+- **Code**: `js/ui/pour.js`, `css/pour.css`. Its timing is `T` at the top. `LFUI.pour.add(rec)` takes a settled match (`js/ui/results.js`), and the flask calls `LFUI.pour.go()` once it hangs there. The flask's side of it (the cap, the stream in the glass, the wait) is in `js/ui/ranktube.js`.
+- **The barrel** is the owner's Meshy model (`source_assets/chemx/x_barrel.blend`, not in git), drawn live on one WebGL canvas that is there only while it pours. `tools/chemx/barrel.py` (Blender, headless) renders its pictures, cuts the lid off and makes the light model; `tools/chemx/pack.py` puts them in the game: the icon (`#i-chemx` in `index.html`), the results' picture (`media/present/chem-x.webp`), and the model (`js/chemx-model.js`, `media/chemx`).
+- **Less motion**, no WebGL, or its pictures missing: the flask just fills.
+- **Sounds**: `cxIn`, `cxFly`, `cxCap`, `cxPop`, `cxPour` and `cxShut` in `sfx()` are stand-ins made in code (SOUNDS_TO_MAKE.md).
+- **Test**: `node tests/pour.test.mjs [folder for pictures]`.
 
 ## The present on Home
 
@@ -287,15 +309,15 @@ The hand:
 
 ## The clearances screen
 
-Four glass specimen cases in one column, one for each clearance to come: Chain Reaction at the bottom, then Ricochet, High Voltage and Quantum. Each says its clearance, whether you have it, and the cards it opens. One long glass pipette goes up the side of them all, full of your Chemical X, in your clearance's colour. Level with the top of a case, that clearance is yours; between two of them the scale is even.
+Nine glass specimen cases in one column, one for each clearance to come, from Chain Reaction at the bottom to Construct X at the top. Each says its clearance, whether you have it, and the cards it opens. One long glass pipette goes up the side of them all, full of your Chemical X, in your clearance's colour. Level with the top of a case, that clearance is yours; between two of them the scale is even.
 
 Every reward your Chemical X earns stands at its mark on the scale, just its item: ticked once you have it, with Claim on it when you have reached it, the next one outlined. Claimed, credits fall into your balance, and atoms and cases open on the spot. Cases you haven't opened yet wait at the foot. What the rewards are: `LF_CONFIG.labs` and `js/core/milestones.js`.
 
 - **To open it**: tap the flask on Home (`js/ui/ranktube.js`), or DEV → **Clearances**. On the website, `?dev=1&exhibits` in the address opens it at once. In the iPhone app, five quick taps in the top left corner turn DEV on (and off again).
-- **What it does**: it opens where you are, or at the lowest reward you can claim. The liquid rises to what you have from where you last saw it (from nothing, the first time after the game is started) and settles. Past the last case it stands at its top, and the number goes on. In Chain Reaction the Rubber Hand plays catch with the Bouncy Bomb off the inside of the glass, in a loop of 4 seconds. The others wait for their exhibits, their pedestals turning and a light passing over the glass. A case whose glass is off the screen stands still.
+- **What it does**: it opens where you are, or at the lowest reward you can claim. The liquid rises to what you have from where you last saw it (from nothing, the first time after the game is started) and settles. Past the last case it stands at its top, and the number goes on. In Chain Reaction the Rubber Hand plays catch with the Bouncy Bomb off the inside of the glass, in a loop of 4 seconds. In Construct X a mass of black liquid hangs in the air and never keeps a shape (`mystery.mjs`). The others wait for their exhibits, their pedestals turning and a light passing over the glass. A case whose glass is off the screen stands still.
 - **The cases**: `LF_CONFIG.exhibits` (`js/config.js`): which clearance each is, what plays in it and what is sprayed on its back wall, and how often the scale is marked. Names, amounts and cards are in `LF_CONFIG.labs`.
 - **The page**: `js/ui/exhibits.js`, `css/exhibits.css`: the header, the column, the names and cards, the scale, how the liquid rises. The lettering is the reference picture's clean sans, not the drip alphabet.
-- **The 3D**: `tools/arena3d/cases/`, built into `js/arena3d.js` by `node tools/arena3d/build.mjs`. `index.mjs` draws all of it on one canvas as tall as the column, which scrolls with the page. `case.mjs` is a case, `pipette.mjs` the pipette, `paint.mjs` the steel, the lab behind and the spray tags.
+- **The 3D**: `tools/arena3d/cases/`, built into `js/arena3d.js` by `node tools/arena3d/build.mjs`. `index.mjs` draws all of it on one canvas as tall as the column, which scrolls with the page (never over 8192 px: the taller the column, the less sharp it is drawn). `case.mjs` is a case, `pipette.mjs` the pipette, `paint.mjs` the steel, the lab behind and the spray tags.
 - **A new exhibit for a case**:
   1. Write a file like `catch.mjs`: a function that returns `{group, loop, at(t), drop()}`, with everything in it placed from `t`, the seconds into its loop.
   2. Name it in `EXHIBITS` in `index.mjs`.

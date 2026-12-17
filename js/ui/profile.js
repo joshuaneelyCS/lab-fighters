@@ -154,7 +154,7 @@ LFUI.add('profile', (() => {
     const s = U.sheet(`<div class="pf-hero"><img src="media/social/bot-${U.bust()}.webp?v=2" alt="" draggable="false"><button type="button" class="pf-ic" data-act="icon" aria-label="Change your icon">${U.picon(p.icon, 'lg')}</button>
         <div class="pf-name"><input id="pfName" aria-label="Researcher name" maxlength="16" autocomplete="nickname" spellcheck="false" enterkeyhint="done" value="${U.esc(H.name)}" placeholder="Researcher"><svg aria-hidden="true"><use href="#i-edit"/></svg></div></div>
       <div class="icons" hidden>${LF_CONFIG.icons.map(i => `<button type="button" data-icon="${i.id}" aria-label="Icon ${i.id}" aria-pressed="${i.id === p.icon}">${U.picon(i.id)}</button>`).join('')}</div>
-      <div class="pf-lab" style="${U.labVars(lab)}"><span><small>Clearance ${lab.n}</small><b>${U.esc(lab.name)}</b></span><span class="rp" aria-label="${U.fmt(p.rp)} Chemical X">${U.drops(p.rp)}<small>Best ${U.fmt(p.best)}</small></span></div>
+      <div class="pf-lab" style="${U.labVars(lab)}"><span><small>Clearance ${lab.n}</small><b>${U.esc(lab.name)}</b></span><span class="rp" aria-label="${U.fmt(p.rp)} Chemical X">${U.chemx(p.rp)}<small>Best ${U.fmt(p.best)}</small></span></div>
       ${LFUI.level.card()}
       <div class="stats">
         <div><b>${S.matches}</b><span>Battles</span></div><div><b>${S.wins}</b><span>Wins</span></div><div><b>${S.losses}</b><span>Losses</span></div><div><b>${pct}%</b><span>Win rate</span></div>
