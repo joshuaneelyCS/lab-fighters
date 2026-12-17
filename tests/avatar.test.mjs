@@ -235,6 +235,7 @@ const RES_BOX = { top: [0.55, 0.13, 0.97, 0.43], bot: [0.06, 0.53, 0.44, 0.81] }
 // ---- 3. in motion: the winner keeps celebrating until you go on ----
 {
   const { page, context, errors } = await open({ motion: true });
+  await page.evaluate(() => { LFUI.credits.off = true; });   // (the credits that rain over the robots: tests/credits-fall.test.mjs)
   await results(page, { result: 'win', cele: 'flex' });
   await page.waitForSelector('#res'); await sleep(2500);
   const moving = await change(page, RES_BOX.top, 450);

@@ -8,7 +8,7 @@
 LFUI.add('results', (() => {
   const U = LFUI;
   let cur = null;                      // the results on screen: {el, sc (the scene), counters, done, rec}
-  const PIC = {co: 'media/shop/cr-s.webp', rp: 'media/present/chem-x.webp', again: 'media/present/again.webp', okay: 'media/present/okay.webp'};   // (chem-x: a stand-in; the owner's own picture of it takes its place, same file)
+  const PIC = {co: 'media/present/credits.webp', rp: 'media/present/chem-x.webp', again: 'media/present/again.webp', okay: 'media/present/okay.webp'};   // (chem-x: a stand-in; the owner's own picture of it takes its place, same file)
   const TIERS = Object.keys(LF_CONFIG.cases), stepOf = id => LFMilestones.byId(id).reward;
   const casesOf = rec => rec.reached.map(id => stepOf(id).case).filter(Boolean);
   // what else the match unlocked, a line each over the buttons (a specimen case is up among the rewards)
