@@ -313,7 +313,7 @@
       if (why && (tw > lt[1] || tw < lt[0])) note('limit', 'hip' + sd, Math.abs(tw) - lt[1], `the ${sd === 'L' ? 'left' : 'right'} thigh is twisted ${Math.round(tw / D2R)}°`);
       q[iH] = qm(R.uq, qa(L.t, -tw)); x[iH] = At; q[iT] = R.uq; x[iT] = At;
       q[iS] = R.sq; x[iS] = add(At, qr(R.uq, L.a)); q[iF] = R.fq; x[iF] = R.C;
-      const room = Math.asin(cl((Math.max(0, F.off[2]) + Math.max(0, p.z)) / 4.3, 0, 1)), tb = F.air > 0.5 ? 0 : Math.max(0, F.pitchUsed - room);   // a raised heel bends at the ball: the toes never go through the floor
+      const room = Math.asin(cl((Math.max(0, F.off[2]) + Math.max(0, p.z)) / 4.3, 0, 1)), tb = F.air > 0.5 ? 0 : Math.max(0, F.pitchUsed - room) * (1 - sstep(1.65, 2.3, F.pitchUsed));   // a raised heel bends at the ball: the toes never go through the floor (a boot rolled right over, kneeling, lies on its instep, its toes straight)
       q[iO] = tb ? qm(R.fq, qa(L.pitch, -tb)) : R.fq; x[iO] = add(x[iF], qr(R.fq, sub(REST[iO], A.ankle)));
       S.foot[sd] = {at: R.C, bend: R.b, pitch: F.pitchUsed, over: R.over, planted: F.pl * (1 - F.air) * (p.z < 0.05 ? 1 : 0)};
     }
