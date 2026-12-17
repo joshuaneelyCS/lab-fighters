@@ -36,7 +36,7 @@ window.LFMatchmaking = (() => {
       personality, tier: LFBotSkill.tierOf(skillRp), skill: LFBotSkill.forPlayer(skillRp, personality, req.matches),
       deck, levels, level: LFLevel.botLevel(req.level), ai: true,   // level: its health, at or just below yours
       cele: pick(LF_CONFIG.celebrations || [{id: 'flex'}]).id,     // what it does if it wins
-      card: pick((LF_CONFIG.present && LF_CONFIG.present.botCards) || ['lab']),            // its Title Card (js/present-cards.js) and how it
+      card: pick((LF_CONFIG.present && LF_CONFIG.present.botCards) || ['concrete']),            // its Title Card (js/present-cards.js) and how it
       entrance: pick((LF_CONFIG.present && LF_CONFIG.present.botEntrances) || ['point']),  // enters on the versus screen (js/present.js)
       skin: pick((LF_CONFIG.skins || [{id: 'classic'}]).filter(s => !s.pass && (!s.lab || s.lab <= LFLabs.of(rp).n))).id   // its robot's colour: any it could have (the Bad Pass's are players' only)
     };
