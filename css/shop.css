@@ -76,7 +76,7 @@
 .dusk .bkp .nm:not(.amt){margin:-10px 0 7px}
 .dusk .bay.r3 .bkp .nm.xs{font-size:clamp(11px,3.05vw,14px);line-height:1.66;letter-spacing:-.01em}
 .dusk .bkp.lp .key{font-size:calc(var(--kh)*.38)}                       /* (a long price: 4.499,00 kr) */
-.dusk .tl:disabled{cursor:default}.dusk .tl:disabled:not(.wait) .key{opacity:.5}
+.dusk .tl:disabled{cursor:default}.dusk .tl:disabled:not(.pk-wait) .key{opacity:.5}
 
 /* ---------- the offer at the top: its key art the whole width, going down into the page ---------- */
 .dusk .ho{position:relative;display:block;width:100%;margin:0;padding:0 0 16px;border:0;background:none;color:#fff;text-align:left;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -102,10 +102,10 @@
 .dusk .mk .nm{position:absolute;z-index:1;left:12px;right:8px;bottom:10px;font:800 clamp(18px,5.3vw,24px)/1.05 var(--wd);text-align:left;white-space:nowrap;text-shadow:0 2px 0 var(--ol)}
 .dusk .mk .ico{position:absolute;z-index:1;right:10px;top:10px;width:22px;height:22px;color:#efe2ff;opacity:.85;filter:drop-shadow(0 2px 3px #000a)}
 
-/* ---------- waiting for the App Store ---------- */
-.dusk .wait{pointer-events:none}
-.dusk .wait .pk-buy>*{visibility:hidden}
-.dusk .wait .pk-buy::after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;border:3px solid #fff;border-right-color:transparent;animation:shSpin .8s linear infinite}
+/* ---------- waiting for the App Store (a pack alone: a friend who has yet to answer waits too, on the Social tab, and you can still cancel) ---------- */
+.dusk .pk-wait{pointer-events:none}
+.dusk .pk-wait .pk-buy>*{visibility:hidden}
+.dusk .pk-wait .pk-buy::after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;border:3px solid #fff;border-right-color:transparent;animation:shSpin .8s linear infinite}
 @keyframes shSpin{to{transform:rotate(360deg)}}
 
 /* ---------- its sheets: the thing on the same floor, closer ---------- */
