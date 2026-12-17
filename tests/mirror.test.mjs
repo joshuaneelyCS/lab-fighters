@@ -365,7 +365,7 @@ if (want(7)) {
 // ---------- 5. the lesson: their mirror bounces your laser back; yours on its way back turns it away ----------
 if (want(5)) {
   const t = await open();   // a first visit: training
-  await E(t.page, () => { LF.manual(true); LF.tutGo('laser'); LF.step(0.2); });
+  await E(t.page, () => { LF.tutStart(); LF.manual(true); LF.tutGo('laser'); LF.step(0.2); });
   const st = s => E(t.page, s => { if (s) LF.step(s); const T = LF.T; return { part: T.part, coach: document.getElementById('coach') ? document.getElementById('coach').textContent : '', foeM: !!T.foeM, mirrors: LF.G.mirrors.map(m => m.own), lasers: LF.G.lasers.map(c => c.own + ':' + c.st), step: T.step }; }, s);
   // fire, then bounce theirs back
   await E(t.page, () => { const H = LF.H; LF.laserB('p', 200, H * 0.76); LF.aim('p', 0, -1); LF.step(LF.CARDS.laser.charge + LF.CARDS.laser.beam + 0.5); });

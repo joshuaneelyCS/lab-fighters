@@ -107,7 +107,7 @@ const FULL = 250;
     const btn = document.getElementById('rematch').textContent; document.getElementById('rematch').click();
     return { btn, step: LF.T.step, hp: [LF.G.p.hp, LF.G.b.hp] };
   });
-  check('a lost match, retried, starts over at full health', r.btn === 'Retry match' && r.step === 'match' && r.hp[0] === FULL && r.hp[1] === FULL, r);
+  check('a lost match, retried, starts over at full health', r.btn === 'Try again' && r.step === 'match' && r.hp[0] === FULL && r.hp[1] === FULL, r);
   check('lessons: no page errors', errors.length === 0, errors.join(' | '));
   await context.close();
 }

@@ -105,11 +105,13 @@ const state = async page => { await settle(page); return E(page, () => ({ scr: L
   vis: ['pgSb', 'pgLab', 'pgHome', 'pgShop', 'pgSoc', 'pgDuel', 'pgRw'].filter(id => getComputedStyle(document.getElementById(id)).visibility === 'visible') })); };
 const shot = async (t, name) => { if (SHOTS) await t.page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 
-// ---------- 1. a first run still starts in the arena, with no menu bar ----------
+// ---------- 1. a first run starts on Home, with the menu bar; the arena comes with FIGHT, without it ----------
 if (want(1)) {
   const t = await open(null);
   const s = await state(t.page);
-  check('first run opens the training in the arena, nav hidden', s.scr === 'arena' && !s.shell, s);
+  check('first run opens on Home, the bar showing', s.scr === 'home' && s.shell && s.cur === 'home', s);
+  await E(t.page, () => LF.tutStart()); const a = await state(t.page);
+  check('the training\'s arena hides the bar', a.scr === 'arena' && !a.shell, a);
   check('no errors on a first run', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }

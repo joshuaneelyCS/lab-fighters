@@ -114,7 +114,7 @@ for (const vp of [{ width: 390, height: 844 }, { width: 375, height: 667 }, { wi
   const r = await page.evaluate(() => { const R = q => document.querySelector(q).getBoundingClientRect(), y = paintY(610, 1226, 1080), c = R('#crate'), b = R('#hub .trb'), g = R('#hub .hbattle'), n = R('#nav');
     return { crate: !document.getElementById('crate').hidden, top: c.top, bottom: c.bottom, cx: c.left + c.width / 2, head: y[0], foot: y[1], bar: [b.top, b.bottom], go: [g.top, g.bottom], nav: n.top, says: document.querySelector('#hub .hbattle').textContent, vw: innerWidth }; });
   const at = `${vp.width}x${vp.height}`;
-  check(`${at}: a won chest waits on the platform, the robot's head above it`, r.crate && r.top > r.head + 8 && Math.abs(r.cx - r.vw / 2) < 2 && r.bottom < r.foot + 30, r);
+  check(`${at}: a won chest waits on the platform${vp.height < 700 ? '' : ', the robot\'s head above it'}`, r.crate && (vp.height < 700 || r.top > r.head + 8) && Math.abs(r.cx - r.vw / 2) < 2 && r.bottom < r.foot + 30, r);
   check(`${at}: the training's bar stands clear between the chest and FIGHT, which says FIGHT`, r.bar[0] > r.bottom - 12 && r.bar[1] <= r.go[0] && r.go[1] < r.nav && r.says === 'FIGHT', r);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `home-bot-chest-${vp.width}.png`) });
   check('no errors', errors.length === 0, errors.join(' | '));

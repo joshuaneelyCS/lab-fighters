@@ -200,7 +200,7 @@ async function labUpgrade(page, k) {
   const { page, context, errors } = await open();
   await page.evaluate(() => { LFProgress.pro.xp = 60; LFProgress.save(); });
   await reload(page);
-  await page.evaluate(() => LF.tutGo('match'));
+  await page.evaluate(() => { LF.tutStart(); LF.tutGo('match'); });
   await sleep(200);
   const t = await page.evaluate(() => ({ mode: LF.T.mode, p: LF.G.p.max, b: LF.G.b.max }));
   check('training: you have your level\'s health (280), its bots the standard 250', t.mode === 'tut' && t.p === 280 && t.b === 250, t);
