@@ -367,6 +367,7 @@ if (want(4)) {
   const t = await open(MID(), { width: 375, height: 667 });
   check('a save from partway through the old, longer training: its end is celebrated, once', await E(t.page, () => LFProgress.tutorialDone() && !!document.getElementById('tdone')));
   await tap(t, '#tdone [data-act="go"]'); await t.page.waitForFunction(() => !document.getElementById('tdone')); await sleep(300);
+  await t.page.waitForFunction(() => !LFUI.credits.cur, null, { timeout: 20000 }); await sleep(300);   // its credits fall first: until they are in, a tap only hurries them
   await tap(t, '.nv[data-go="build"]'); await sleep(400);
   const lk = await E(t.page, () => ({ st: Object.fromEntries([...document.querySelectorAll('#cardsL .hcell[data-k]')].map(c => [c.dataset.k, c.className.replace('hcell ', '')])),
     lock: !!document.querySelector('.hcell[data-k="laser"] .hx-lk svg'), lbl: document.querySelector('.hcell[data-k="laser"] .hb').textContent, dark: getComputedStyle(document.querySelector('.hcell[data-k="laser"] .hx-face')).filter,
