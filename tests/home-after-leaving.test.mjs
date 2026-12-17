@@ -1,5 +1,5 @@
 // Headless check for coming back to the game after leaving a ranked match halfway: Home is whole, as on any other day. The Bad Pass's hand, the
-// rank flask, your name plate and the Lab Assistant's hologram are all there at once, with no message in their place. (The match still counts as a
+// rank flask, your name and the Lab Assistant's hologram are all there at once, with no message in their place. (The match still counts as a
 // defeat: tests/progression.test.mjs.) Chrome's headless shell, no windows. Usage: node tests/home-after-leaving.test.mjs [screenshotDir]
 //   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
 import { createRequire } from 'module';
@@ -28,8 +28,8 @@ async function visit() {                                          // open the ga
   await page.goto(URL_); await page.waitForFunction(() => window.LF && window.LF.G && window.LFProgress && LFProgress.pro && typeof HOMEBOT !== 'undefined');
   return page;
 }
-const things = page => page.evaluate(() => { const U = LFUI, f = U.ranktube.state(), h = U.pass.state(); return { hand: h.shown && !h.away, flask: f.shown && !f.gone, plate: U.plate.state().shown, hologram: U.assistant.state().out, message: !!document.getElementById('hubNotice') }; });
-const whole = t => t.hand && t.flask && t.plate && t.hologram;
+const things = page => page.evaluate(() => { const U = LFUI, f = U.ranktube.state(), h = U.pass.state(); return { hand: h.shown && !h.away, flask: f.shown && !f.gone, name: !!(n => n && n.getBoundingClientRect().width)(document.querySelector('#homeName .nm-n')), hologram: U.assistant.state().out, message: !!document.getElementById('hubNotice') }; });
+const whole = t => t.hand && t.flask && t.name && t.hologram;
 async function settled(page, ms = 12000) { const end = Date.now() + ms; let t; do { t = await things(page); if (whole(t)) return t; await page.waitForTimeout(200); } while (Date.now() < end); return t; }
 async function fight(page) {                                      // FIGHT, and into the arena
   await page.waitForFunction(() => LF.scr === 'home' && !document.querySelector('.ov,.sh') && !LFUI.match.busy);
@@ -42,7 +42,7 @@ async function fight(page) {                                      // FIGHT, and 
 let page = await visit();
 await page.evaluate(() => LF.prog.HOST.dev.skipTutorial()); await page.waitForSelector('#tdone [data-act="go"]');
 await page.evaluate(() => document.querySelector('#tdone [data-act="go"]').click()); await page.waitForFunction(() => !document.getElementById('tdone') && LF.scr === 'home');
-let t = await settled(page); check('Home, before: the hand, the flask, the plate and the hologram are there', whole(t), t);
+let t = await settled(page); check('Home, before: the hand, the flask, your name and the hologram are there', whole(t), t);
 if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'before.png') });
 
 // a match is started, and the game closed straight away; then it is opened again
@@ -51,7 +51,7 @@ const was = await page.evaluate(() => ({ live: !!LFProgress.pro.live, losses: LF
 await page.close();
 page = await visit();
 t = await settled(page);
-if (SHOTS) { await page.waitForTimeout(2000); await page.screenshot({ path: path.join(SHOTS, 'after.png') }); }   // (once the plate and the hologram have unfolded)
+if (SHOTS) { await page.waitForTimeout(2000); await page.screenshot({ path: path.join(SHOTS, 'after.png') }); }   // (once the hologram has unfolded)
 check('a match left halfway, then back: all of Home is there', was.live && whole(t), t);
 check('and no message', !t.message && !/unfinished/.test(await page.evaluate(() => document.getElementById('pgHome').innerText)));
 check('the match still counts, once', await page.evaluate(n => LFProgress.pro.stats.losses === n + 1 && !LFProgress.pro.live, was.losses));

@@ -187,12 +187,8 @@
 /* the capsules: the bottom bar's glass (tools/holo_nav.mjs: --hn-pill, stretched by its middle so its rounded ends keep their
    shape), each one's picture hanging off its left end, bigger than it */
 .hub-res{display:flex;gap:17px;padding:4px 0 0 18px}
-.hub-res>.tube{flex:1 1 0;min-width:0;transition:transform .12s,flex-grow .26s cubic-bezier(.3,.7,.2,1),padding .26s cubic-bezier(.3,.7,.2,1),margin .26s cubic-bezier(.3,.7,.2,1),opacity .18s}
+.hub-res>.tube{flex:1 1 0;min-width:0;transition:transform .12s}
 .hub-res>.tube.lv{flex-grow:.46}.hub-res>.tube.cr{flex-grow:.66}.hub-res>.tube.bk{flex-grow:.81}
-/* on Home your name plate says your level (css/plate.css), so the credits and the Platinum Credits have the bar: half of the screen each, icon and all */
-#resbar.home .hub-res>.tube.lv{flex-grow:0;padding-left:0;padding-right:0;margin-right:-17px;opacity:0;visibility:hidden;pointer-events:none}
-#resbar.home .hub-res>:is(.tube.cr,.tube.bk){flex-grow:1}
-#resbar.home .hub-res>.tube.cr{margin:0 4px 0 -7px}#resbar.home .hub-res>.tube.bk{margin-left:5px;padding-left:43px}
 .tube{position:relative;isolation:isolate;display:flex;align-items:center;gap:6px;height:32px;padding:0 4px 0 28px;border-radius:11px;background:none;transition:transform .12s}
 .tube::before{content:"";position:absolute;z-index:-1;inset:-16px;border:0 solid transparent;border-width:0 30px;border-image:var(--hn-pill) 0 22.73% fill/0 30px stretch;pointer-events:none}   /* its 16 px margin holds the glass's halo; 30 of its 132 px each end stay unstretched */
 .tube:active{transform:scale(.96)}
@@ -202,7 +198,7 @@
 .tube:is(.cr,.bk) b{flex:1;padding-right:2px;text-align:right;font:800 20px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
 .tube.cr{padding-right:9px}
 .tube.bk>.ico{filter:drop-shadow(0 2px 0 #04141bcc) drop-shadow(0 0 6px #ffd0ef66)}
-@media (max-width:359px){.tube:is(.cr,.bk){--crw:34px;--crx:-10px;gap:3px;padding-left:25px}.tube.cr{padding-right:5px}#resbar.home .hub-res>.tube.bk{padding-left:26px}#resbar:not(.home) .tube:is(.cr,.bk) b{font-size:17px}.cchip:is(.coin,.bucks) svg{width:28px;height:15px}}
+@media (max-width:359px){.tube:is(.cr,.bk){--crw:34px;--crx:-10px;gap:3px;padding-left:25px}.tube.cr{padding-right:5px}#resbar .tube:is(.cr,.bk) b{font-size:17px}.cchip:is(.coin,.bucks) svg{width:28px;height:15px}}
 .tube-plus{flex:none;display:grid;place-items:center;width:23px;height:23px;border-radius:8px;background:linear-gradient(#80f290,#25b24c 55%,#178a37);box-shadow:0 0 0 1.5px var(--ol),inset 0 1.5px 0 #ffffffb8,inset 0 -2px 0 #0f6a2a}
 .tube-plus .ico{width:15px;height:15px;color:#fff;filter:drop-shadow(0 1px 0 #0b4d1f)}
 .tube.lv{padding:0 5px 0 30px}
@@ -213,6 +209,16 @@
 :is(#hub,#resbar) .tube .lvbar{position:absolute;inset:5px 0;width:auto;height:auto;margin:0;border-radius:6px;background:#ffffff0f;box-shadow:inset 0 1px 2px #000b}
 :is(#hub,#resbar) .tube .lvbar i{min-width:6px;border-radius:6px;background:linear-gradient(#bff9ff,#3ec9ef 50%,#0f92c3);box-shadow:inset 0 1.5px 0 #ffffffb8,inset 0 -2px 0 #0b6f99}
 .tube-in b{position:relative;font:800 14px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.03em;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
+/* your name on Home, under the bar where the Lab has its title, and your Chemical X next to it */
+#homeName{--ol:#04141b;--txo:0 2px 0 var(--ol),1px 0 0 var(--ol),-1px 0 0 var(--ol),0 1px 0 var(--ol),0 -1px 0 var(--ol),1px 1px 0 var(--ol),-1px 1px 0 var(--ol),1px -1px 0 var(--ol),-1px -1px 0 var(--ol);position:absolute;z-index:3;left:0;right:0;top:calc(max(12px,env(safe-area-inset-top)) + 37px);max-width:560px;margin:0 auto;padding:0 max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));display:flex;align-items:center;color:#fff;pointer-events:none}
+#hub[hidden]~#homeName{display:none}
+#homeName button{display:flex;align-items:center;height:42px;margin:0;padding:0;border:0;background:none;color:#fff;font:800 24px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;text-shadow:var(--txo);white-space:nowrap;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .12s}
+#homeName button:active{transform:scale(.96)}
+#homeName .nm-n{flex:0 1 auto;min-width:0;padding-right:8px}
+#homeName .nm-n span{flex:none}   /* (as wide as its letters: what js/ui/hub.js fits) */
+#homeName .nm-x{flex:none;gap:3px;padding:0 6px;font-size:20px;font-variant-numeric:tabular-nums}
+.nm-x .ico{width:19px;height:24px;margin-top:-2px;filter:drop-shadow(0 2px 0 #04141bcc)}
+@media (min-width:600px){#homeName{padding-right:170px}}   /* (a tablet: clear of the Lab Assistant's hologram) */
 .hub-mid{display:grid;align-content:start;justify-items:center;min-height:0}
 /* FIGHT, alone on the floor between the robot's feet and the bar */
 .hub-bot{position:absolute;left:0;right:0;top:min(calc(var(--feet, 62%) + 10px), calc(100% - var(--navsp) - 110px));bottom:var(--navsp);display:grid;align-content:center;justify-items:center;gap:15px;pointer-events:none}   /* on the floor, centred between the robot's platform and the bar */
