@@ -76,12 +76,14 @@ window.LFStore = (() => {
   // the answer to a purchase got lost, but an event says it went through: then it did
   async function through() { const t = late.shift(), out = t && await deliver(t.product, String(t.tx), 'buy'); return out ? {status: 'ok', out} : null; }
   // buy one: resolves {status: 'ok', out} | 'cancelled' | 'pending' (waiting for a parent's approval) | 'unavailable' | 'failed'
-  async function buy(id) {
+  // lead: ms before the App Store's sheet is called up, so what was pressed is heard first (the sheet silences the game as it comes)
+  async function buy(id, lead = 0) {
     const p = pack(id), m = mode();
     if (!p) return {status: 'unavailable'};
     if (st.buying) return {status: 'busy'};
     st.buying = p.product; emit('buying', id);
     try {
+      if (lead) await sleep(lead);
       if (m === 'dev') { await sleep(500); return {status: 'ok', out: await deliver(p.product, 'dev-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), 'buy')}; }
       if (m !== 'app') return {status: m};
       const r = await S.buy({id: p.product});

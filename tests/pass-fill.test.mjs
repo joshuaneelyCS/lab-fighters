@@ -61,7 +61,24 @@ const badge = page => page.evaluate(() => { const b = document.querySelector('#p
   await play(page, 'win'); await until(page, () => LFUI.passfill.on); await page.evaluate(() => LFUI.H.page('shop')); check('leaving Home calls it off at once, and nothing of it waits', await until(page, () => !LFUI.passfill.on && !document.getElementById('passFill') && !LFUI.passfill.due, 4000)); check('...with the badge right', await badge(page) === await page.evaluate(() => LFPass.ready(LFProgress.pro)));
   check('no errors', !errors.length, errors); await context.close();
 }
-// ---- 3. less motion ----
+// ---- 3. won, lost as much again, and FIGHT AGAIN: Home is only passed through, so it waits ----
+{
+  const { context, page, errors } = await open(393, 852, 190, 30);
+  await page.evaluate(() => { window.__bars = 0; new MutationObserver(L => L.forEach(m => m.addedNodes.forEach(n => { if (n.id === 'passFill') window.__bars++; }))).observe(document.getElementById('pgHome'), { childList: true, subtree: true });
+    let rec; for (const r of ['win', ...Array(8).fill('loss')]) { const id = LFProgress.startMatch({ name: 'Nova', rp: 100, ai: true }) || LFProgress.pro.live.id; rec = LFProgress.endMatch(id, r); LFUI.pour.add(rec); } LFUI.results.show(rec); });
+  await page.waitForTimeout(2500); await page.evaluate(() => document.querySelector('#res [data-act="again"]').click()); const gone = await until(page, () => document.getElementById('mm')); await page.waitForTimeout(700);
+  const w = await page.evaluate(() => ({ bars: window.__bars, due: LFUI.passfill.due, barrel: !!LFUI.pour.due })); check('FIGHT AGAIN after losing it all again: no bar on the way to the search, and it still waits', gone && !w.bars && w.due && !w.barrel, w);
+  await page.evaluate(() => { LFUI.match.cancel(); }); await until(page, () => !document.getElementById('mm') && LF.scr === 'home'); await page.evaluate(() => { LF.goHome(); LFUI.refresh(); });
+  check('...and it fills once Home is yours', await until(page, () => LFUI.passfill.on) && await page.evaluate(() => LFUI.passfill.state().xp === 30 && LFProgress.pro.pass.xp === 60)); check('no errors', !errors.length, errors); await context.close();
+}
+// ---- 4. a new clearance is granted after it, never over it ----
+{
+  const { context, page, errors } = await open(393, 852, 270, 30), promo = () => page.evaluate(() => /CLEARANCE GRANTED/.test([...document.querySelectorAll('.ov')].map(e => e.textContent).join()));
+  await play(page, 'win', 'win'); await until(page, () => LFUI.passfill.on && !LFUI.pour.on, 25000); await page.evaluate(() => LFUI.refresh());
+  check('Home drawn again in the middle of it: nothing comes up over it', !await promo() && await page.evaluate(() => LFUI.passfill.on)); await until(page, () => !LFUI.passfill.on);
+  check('...and the new clearance is granted once it is in', await until(page, () => /CLEARANCE GRANTED/.test([...document.querySelectorAll('.ov')].map(e => e.textContent).join()), 5000)); check('no errors', !errors.length, errors); await context.close();
+}
+// ---- 5. less motion ----
 {
   const { context, page, errors } = await open(393, 852, 190, 30, { still: true }); await play(page, 'win'); await page.waitForTimeout(800);
   check('less motion: no bar, the badge counts it at once', await page.evaluate(() => !LFUI.passfill.on && !LFUI.passfill.due) && await badge(page) === await page.evaluate(() => LFPass.ready(LFProgress.pro))); check('no errors', !errors.length, errors); await context.close();

@@ -178,7 +178,7 @@ void main() { float k = vC.x;
     const dt = Math.min(.05, Math.max(0, (now - S.last) / 1000)); S.last = now; if (!fits()) return stop(!S.run); step(dt); if (S.t > S.end + T.gone) return stop(); draw();
   }
   const home = () => U.H.scr === 'home' && !U.$('shell').hidden && !document.getElementById('mm');
-  const fits = () => home() && U.$('pgHome').classList.contains('on') && !U.busy() && !(U.exhibits && U.exhibits.on) && !(U.station && U.station.busy);   // Home is yours, with nothing over it
+  const fits = () => performance.now() >= held && home() && U.$('pgHome').classList.contains('on') && !U.busy() && !(U.exhibits && U.exhibits.on) && !(U.station && U.station.busy);   // Home is yours, with nothing over it, and not only passed through (held: FIGHT AGAIN)
   function stop(keep) {                                                // done, or called off: the flask is where you are, and everything goes back. keep: it had not begun to pour, so all of it waits
     const s = S, F = U.ranktube; S = null; if (!keep) due = null; if (s) { cancelAnimationFrame(s.raf); s.n.remove(); } if (F.stream) { F.stream(0); F.lid(false); } letGo(); U.hub.count(keep ? due.from : null); if (!keep) passes(after); else if (home()) return go(); F.refresh();
   }
@@ -195,7 +195,7 @@ void main() { float k = vC.x;
   }
   // The flask hangs there: once nothing is over Home, it starts. Not within a few seconds (something else came up): the flask just rises. Off to a match: it all waits
   function go() {
-    if (S || waits) return; if (!due) return passes(() => {}); const t0 = Math.max(performance.now(), held); waits = true; if (due.to <= due.from || U.reduce() || tries > 1) { waits = false; return stop(); }
+    if (S || waits) return; if (!due) { if (fits()) passes(after); return; } const t0 = Math.max(performance.now(), held); waits = true; if (due.to <= due.from || U.reduce() || tries > 1) { waits = false; return stop(); }
     const wait = () => {
       if (!due || S) { waits = false; return; } if (!home()) { waits = false; letGo(); return; } if (!G) load().catch(() => {});
       if (G && performance.now() >= held && fits() && U.ranktube.settled()) { waits = false; return begin(); } if (performance.now() - t0 > 6000 || tries > 1) { waits = false; return stop(); } setTimeout(wait, 60);
