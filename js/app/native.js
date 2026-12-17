@@ -6,8 +6,10 @@
 //   address built into the app, only if it is signed with the owner's key and made for this build's native code, and
 //   checks every byte before switching. A newer copy is downloaded while you play, and never switched to in front of you
 //   (switching reloads the game: just after opening the app it loaded twice, and later it looked like a crash). It goes in
-//   when you leave the app from a menu, out of sight, or else the next time the app starts, before the game has shown
-//   anything. A copy that doesn't say it started (ready()) within 20 s is rolled back, and never tried again.
+//   the next time the app starts, before the game has shown anything, or when you come back to a menu after a good while
+//   away (AWAY), which looks the same. Never as you leave: a copy that doesn't say it started (ready()) within 20 s is
+//   rolled back and never tried again, and an app that is swiped away or put to sleep by iOS in those seconds can't say
+//   so. That blocked a good version on the owner's phone (2026-12-17).
 (() => {
   const C = window.Capacitor, A = window.LF_APP || {};
   if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
@@ -51,8 +53,8 @@
   }, true);
 
   // ---------- updates ----------
-  const CHECK_EVERY = 60 * 1000;
-  let checking = false, lastCheck = 0, ready = null, switching = false;
+  const CHECK_EVERY = 60 * 1000, AWAY = 10 * 60 * 1000;
+  let checking = false, lastCheck = 0, ready = null, switching = false, left = 0, confirmed = false;
   const healthy = () => !!(window.LF && window.LFUI && document.getElementById('shell'));
   const onMenu = () => { const sh = document.getElementById('shell'); return !!sh && !sh.hidden && !document.querySelector('body > .ov'); };
   function toast(t) { try { window.LFUI.H.toast(t); } catch (err) {} }
@@ -68,10 +70,20 @@
   const started = Update && Update.info ? Update.info().then(i => {
     if (i && i.next && i.next !== i.running && i.next !== A.web) apply(i.next, 'start'); else intro();
   }).catch(() => {}) : Promise.resolve();
-  // leaving the app from a menu: a downloaded copy goes in while you're away (never from a battle: then the next start)
+  // back on a menu after a good while away: a downloaded copy goes in now, with the app open to see it start (never in a
+  // battle: then the next start)
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden' && ready && !switching && onMenu() && !document.querySelector('.wait')) apply(ready, 'left the app');   // .wait: a purchase on its way
+    if (document.visibilityState === 'hidden') { left = Date.now(); return; }
+    const away = left ? Date.now() - left : 0; left = 0;
+    if (away >= AWAY && ready && !switching && onMenu() && !document.querySelector('.wait')) apply(ready, 'back after ' + Math.round(away / 60000) + ' min');   // .wait: a purchase on its way
   });
+  // this copy says it started as soon as the game is up, not once every picture is in: until then, closing the app counts against it
+  function sayStarted() {
+    if (confirmed || switching || !Update || !healthy()) return;   // (switching: the next copy is already the one on trial, and only it may speak for itself)
+    confirmed = true;
+    Update.ready().catch(() => {});
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => started.then(sayStarted)); else started.then(sayStarted);
   async function check(why) {
     if (!Update || checking || switching || ready) return;
     checking = true; lastCheck = Date.now();
@@ -79,7 +91,7 @@
       const r = await Update.check({current: Number(A.time) || 0});
       if (r.status !== 'ready') return log('update:', r.status, r.version || '', r.error || '');
       ready = r.version;
-      log('downloaded', ready, why, ': it goes in when you leave the app, or at the next start');
+      log('downloaded', ready, why, ': it goes in at the next start, or when you come back after a while');
     } catch (err) { log('update check failed', err && err.message || err); }
     finally { checking = false; }
   }
@@ -92,7 +104,7 @@
   function loaded() {
     if (switching) return;   // on its way to the copy downloaded last time: that one says it started
     if (Update) {
-      if (healthy()) Update.ready().catch(() => {}); else log('the game did not start: not confirming this copy');
+      sayStarted(); if (!confirmed) log('the game did not start: not confirming this copy');
       let done = null; try { done = sessionStorage.getItem('lf.app.updated'); sessionStorage.removeItem('lf.app.updated'); } catch (err) {}
       if (done) (window.LFIntro ? LFIntro.done : Promise.resolve()).then(() => setTimeout(() => toast('Updated to the latest version'), 900));
     }

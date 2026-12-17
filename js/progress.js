@@ -72,10 +72,11 @@ window.LFProgress = (() => {
   function claim(id) { const out = LFRewards.claim(pro(), inv(), id, labMaxN()); if (out) save(); return out; }
   function openCase(caseId) { const got = LFRewards.openCase(pro(), inv(), caseId, labMaxN()); if (got) save(); return got; }
   function grantCase(tier, src) { const c = LFRewards.addCase(pro(), tier, src); save(); return c; }
-  function buy(itemId) {                // the shop's coin items (bundles for real money: grantPack)
+  function buy(itemId) {                // the shop's kits for credits and its cases for Platinum Credits (bundles for real money: grantPack)
     const it = CF().shop.find(s => s.id === itemId);
-    if (!it || !pro().tutorial || pro().coins < it.price || !kitOpen(it)) return null;
-    pro().coins -= it.price; pro().bought++;
+    const purse = it && it.pay === 'bucks' ? 'bucks' : 'coins';
+    if (!it || !pro().tutorial || pro()[purse] < it.price || !kitOpen(it)) return null;
+    pro()[purse] -= it.price; pro().bought++;
     let out = {item: it};
     if (it.mats) { LFRewards.grant(pro(), inv(), {coins: 0, mats: it.mats, bp: []}); out.mats = it.mats; }
     if (it.case) out.case = LFRewards.addCase(pro(), it.case, 'shop');

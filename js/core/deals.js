@@ -2,7 +2,8 @@
 // once. New ones at midnight where you are.
 // The record is pro.deals {day: the day they are for (LFDaily.day), list: today's deals, got: the places in the list already taken}.
 // The list is kept, not worked out again: upgrading a construct halfway through the day doesn't change what is on offer.
-// A deal: {coins | bundle | cards: {construct: how many} | case: tier}, price (0: free), was (its price before the discount).
+// A deal: {coins | bundle | cards: {construct: how many}}, price in credits (0: free), was (its price before the discount). Never a
+// case: those take Platinum Credits (a day's record from before 2026-12-17 that still holds one is made again).
 // Nothing here touches the screen or saves: LFProgress does that, and js/ui/shop.js shows it. Every `now` is for tests.
 window.LFDeals = (() => {
   const C = () => LF_CONFIG.deals, I = LFInventory, int = (v, hi = 1e7) => Math.max(0, Math.min(hi, Math.floor(+v || 0)));
@@ -14,7 +15,6 @@ window.LFDeals = (() => {
       if (!d || typeof d !== 'object') return fresh();
       const e = {price: int(d.price)}; if (d.was) e.was = int(d.was);
       if (d.cards && typeof d.cards === 'object') { const k = Object.keys(d.cards)[0]; if (!/^[a-z]{2,16}$/.test(k || '')) return fresh(); e.cards = {[k]: int(d.cards[k], 99)}; }
-      else if (LF_CONFIG.cases[d.case]) e.case = d.case;
       else if (LF_CONFIG.bundles[d.bundle]) e.bundle = d.bundle;
       else if (d.coins > 0) e.coins = int(d.coins, 999);
       else return fresh();
@@ -30,7 +30,6 @@ window.LFDeals = (() => {
       const was = n * D.card, price = Math.round(was * (1 - (D.off[i] || 0)));
       out.push(Object.assign({cards: {[kinds[i % kinds.length]]: n}, price}, price < was ? {was} : {}));
     });
-    if (D.last) { const it = LF_CONFIG.shop.find(s => s.case === D.last.case); out.push(Object.assign({case: D.last.case, price: D.last.price}, it && it.price > D.last.price ? {was: it.price} : {})); }
     return out;
   }
   // today's deals, made the first time they are asked for; true when they are new (the caller saves). A record from a day still to come
@@ -42,7 +41,7 @@ window.LFDeals = (() => {
     return true;
   }
   const left = (now = new Date()) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1) - now;   // ms until the next ones
-  function take(pro, inv, i, labN, now) {   // {deal, i, got, case}, or null: gone, not enough credits, or no longer today's
+  function take(pro, inv, i, labN, now) {   // {deal, i, got}, or null: gone, not enough credits, or no longer today's
     if (today(pro, inv, labN, now)) return null;
     const r = pro.deals, d = r.list[i];
     if (!d || r.got.includes(i) || pro.coins < d.price) return null;
@@ -51,7 +50,6 @@ window.LFDeals = (() => {
     if (d.cards) out.got = {coins: 0, cards: d.cards, mats: {}, bp: []};
     else if (d.coins) out.got = {coins: d.coins, mats: {}, bp: []};
     else if (d.bundle) out.got = {coins: 0, mats: I.rollElements(LF_CONFIG.bundles[d.bundle], inv, labN, I.rng(`${pro.id}:deal${r.day}:${i}`)), bp: []};
-    else if (d.case) out.case = LFRewards.addCase(pro, d.case, 'deal');
     if (out.got) I.grant(pro, inv, out.got);
     return out;
   }
