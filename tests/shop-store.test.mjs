@@ -28,14 +28,14 @@ const OB = { v: 5, step: 'done', got: true, won: 5, opened: 5, chest: 0, old: fa
   bp: { crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1 } };
 
 // store: undefined (the website), 'old' (the app without the plugin), or the fake App Store's setup
-async function open({ viewport = { width: 390, height: 844 }, query = '', store, coins = 260 } = {}) {
+async function open({ viewport = { width: 390, height: 844 }, query = '', store, coins = 260, bucks = 0 } = {}) {
   const context = await browser.newContext({ viewport, deviceScaleFactor: 2, isMobile: viewport.width < 700, hasTouch: true });
   await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
-  await page.addInitScript(([ob, coins]) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 1, coins, claimed: { lab1: 1 } } })); } }, [OB, coins]);
+  await page.addInitScript(([ob, coins, bucks]) => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 1, coins, bucks, claimed: { lab1: 1 } } })); } }, [OB, coins, bucks]);
   if (store) await page.addInitScript(cfg => {
     // the fake App Store. Its setup survives reloads (sessionStorage), like a real App Store's unfinished purchases do
     const S = window.__store = { calls: [], finished: [], listeners: {}, n: 1000 };
@@ -76,13 +76,13 @@ async function layout(page) {
     for (const c of tiles) {
       c.scrollIntoView({ block: 'center' });
       const r = R(c), id = c.dataset.item || c.dataset.pack || c.dataset.cx || c.dataset.deal || c.dataset.soon, key = c.querySelector('.key');
-      for (const n of c.querySelectorAll('.nm,.n,h2')) { const t = text(n); if (n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).overflow === 'hidden') out.push(`${id}: "${n.textContent}" is cut short`); if (t.left < r.left - 1 || t.right > r.right + 1) out.push(`${id}: "${n.textContent}" sticks out`); if (key && t.bottom > R(key).top + 2 && t.top < R(key).bottom && t.right > R(key).left + 1 && t.left < R(key).right) out.push(`${id}: "${n.textContent}" runs into the price`); }
+      for (const n of c.querySelectorAll('.nm,.n,.qs b,.ho-n b')) { const t = text(n); if (n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).overflow === 'hidden') out.push(`${id}: "${n.textContent}" is cut short`); if (t.left < r.left - 1 || t.right > r.right + 1) out.push(`${id}: "${n.textContent}" sticks out`); if (key && t.bottom > R(key).top + 2 && t.top < R(key).bottom && t.right > R(key).left + 1 && t.left < R(key).right) out.push(`${id}: "${n.textContent}" runs into the price`); }
       if (key) { const k = R(key), t = text(key); if (k.left < r.left - 1 || k.right > r.right + 1 || k.bottom > r.bottom + 2) out.push(`${id}: its key spills out`); if (t.left < k.left - 1 || t.right > k.right + 1) out.push(`${id}: "${key.textContent}" doesn't fit its key`); }
-      for (const p of c.querySelectorAll('.nw img, .nw .atile')) { const t = R(p); if (t.left < r.left - 4 || t.right > r.right + 4) out.push(`${id}: its picture sticks out`); }
+      for (const p of c.querySelectorAll('.pic')) { const t = R(p); if (t.left < r.left - 4 || t.right > r.right + 4) out.push(`${id}: its picture sticks out`); }
     }
     if (body.scrollWidth > body.clientWidth + 1) out.push('the page scrolls sideways');
     body.scrollTop = 0;
-    return { out, n: tiles.length, heads: [...document.querySelectorAll('#shopS h2.bm')].map(h => h.textContent), imgs: [...document.querySelectorAll('#shopS img')].filter(i => i.complete && !i.naturalWidth).map(i => i.src) };
+    return { out, n: tiles.length, heads: [...document.querySelectorAll('#shopS .sech h2')].map(h => h.textContent), imgs: [...document.querySelectorAll('#shopS img')].filter(i => i.complete && !i.naturalWidth).map(i => i.src) };
   });
 }
 
@@ -91,7 +91,7 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   const t = await open({ viewport: vp, query: '?dev=1' });
   await toShop(t.page);
   const bad = await layout(t.page);
-  check(`${vp.width}×${vp.height}: every tile's picture, words and price are whole, and nothing overlaps`, bad.out.length === 0 && bad.n > 25 && !bad.imgs.length, { out: bad.out, n: bad.n, imgs: bad.imgs });
+  check(`${vp.width}×${vp.height}: every tile's picture, words and price are whole, and nothing overlaps`, bad.out.length === 0 && bad.n === 28 && !bad.imgs.length, { out: bad.out, n: bad.n, imgs: bad.imgs });
   if (vp.width === 390) check('the Shop, from the top: the offer, the daily deals, cases, atoms, credits, Platinum Credits, and the Market', bad.heads.join() === 'Daily Deals,Cases,Atoms,Credits,Platinum Credits,Market', bad.heads);
   await shot(t.page, `shop-${vp.width}`);
   check(`${vp.width}×${vp.height}: no errors`, t.errors.length === 0, t.errors.join(' | '));
@@ -100,7 +100,7 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
 
 // ---------- 2. the website: bundles shown, but sold only in the app ----------
 {
-  const t = await open();
+  const t = await open({ bucks: 100 });
   await toShop(t.page);
   const lab = await E(t.page, () => [...document.querySelectorAll('#shopS .pk-buy')].map(b => b.textContent.trim()));
   check('website: every bundle and bucks pack says "In the app"', lab.length === 5 && lab.every(s => s === 'In the app'), lab);
@@ -121,9 +121,15 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   await t.page.click('.sh [data-v="1"]');
   await sleep(400);
   const q = await pro(t.page);
-  check('buying a Small Case for coins: 120 coins, one case on the shelf, and the "open now?" sheet', q.coins === 100 && q.cases.length === 1 && q.cases[0].src === 'shop' && (await E(t.page, () => [...document.querySelectorAll('.sh h2,.sh .ka2 .key')].map(e => e.textContent).join())) === 'Small Specimen Case,Later,Open');
+  check('a Small Case costs 90 Platinum Credits and no credits: one case on the shelf, and the "open now?" sheet', q.bucks === 10 && q.coins === 220 && q.cases.length === 1 && q.cases[0].src === 'shop' && (await E(t.page, () => [...document.querySelectorAll('.sh h2,.sh .ka2 .key')].map(e => e.textContent).join())) === 'Small Specimen Case,Later,Open');
   await E(t.page, () => { const b = document.querySelector('.sh [data-v="0"]'); if (b) b.click(); });
   await sleep(300);
+  await E(t.page, () => { LFProgress.pro.coins = 99999; LFProgress.save(); LFUI.refresh(); });
+  await t.page.click('[data-item="case-large"]');
+  await sleep(700);
+  const no = await pro(t.page), at = await E(t.page, () => { const b = document.querySelector('#shopBucks').getBoundingClientRect(); return b.top > 0 && b.top < innerHeight / 2; });
+  check('a case can\'t be had for credits, however many you have: it says how many Platinum Credits are missing, and goes to them', no.cases.length === 1 && no.coins === 99999 && no.bucks === 10 && /170 more Platinum Credits needed/.test(await toastText(t.page)) && at && !(await E(t.page, () => !!document.querySelector('.sh'))), { toast: await toastText(t.page), at });
+  check('every case in the Shop is priced in Platinum Credits or money; the daily deals hold none', await E(t.page, () => [...document.querySelectorAll('#shopS .s-cases .key')].every(k => !k.querySelector('.cr')) && LFProgress.deals().every(d => !d.deal.case)));
   await E(t.page, () => { LFProgress.pro.coins = 10; LFProgress.save(); LFUI.refresh(); });
   await t.page.click('[data-item="kit-polymer"]');
   await sleep(250);
@@ -261,7 +267,7 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   check('the + on the Battle page\'s bucks tube opens the Shop at the bucks', at.scr === 'shop' && at.top >= 0 && at.top < at.h * 0.75, at);
   const lab = await E(t.page, () => [...document.querySelectorAll('#shopS .bkp .pk-buy')].map(b => b.textContent.trim()));
   check('app: bucks packs show the App Store\'s prices', lab.join() === '1,09 €,5,49 €,10,99 €', lab);
-  const art = await E(t.page, () => LF_CONFIG.exchange.map(o => { const c = document.querySelector(`[data-cx="${o.id}"] .nw`), i = c.querySelector('img'); return i && i.naturalWidth > 0 ? i.src.match(/([\w-]+)\.webp/)[1] : '?'; }));
+  const art = await E(t.page, () => LF_CONFIG.exchange.map(o => { const i = document.querySelector(`[data-cx="${o.id}"] .pic`); return i && i.naturalWidth > 0 ? i.src.match(/([\w-]+)\.webp/)[1] : '?'; }));
   check('credits offers: a bigger pile of credits for each, every picture loaded', art.join() === 'cr-s,cr-m,cr-l', art);
   await t.page.click('[data-cx="cr-100"]'); await sleep(300);
   check('without bucks, a credits offer says how many more you need and sells nothing', /50 more Platinum Credits/.test(await toastText(t.page)) && (await pro(t.page)).coins === 260 && !(await E(t.page, () => !!document.querySelector('.sh'))));

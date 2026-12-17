@@ -1,5 +1,5 @@
-# The Shop's and the Social tab's art (js/ui/shop.js, js/ui/social.js), made in Blender and never drawn by hand: the wall both pages
-# stand on, the steel they are built of, the key art, the posters, the buttons.
+# The Social tab's art (js/ui/social.js), made in Blender and never drawn by hand: the wall it stands on, the steel it is built of, the
+# posters, the buttons. The Shop's things are tools/shop/floor.py's, which uses what is made here (the Market's posters, p_*, too).
 #   Blender -b --factory-startup -P tools/shop/art.py -- <source_assets/shop/robots> <out dir> <what> [samples] [scale]
 #   what: one of the names at the bottom of this file (or several, with commas)
 #   source_assets/shop/robots: tools/bad_pass/robots.mjs, with the poses named in POSES below
@@ -84,12 +84,12 @@ def beam():
     night(1.0); suns(1.0); S1, S2, D = STEEL(); W2 = 402 / K; H2 = 64 / K
     box((-W2, W2), (0.0, 0.6), (-0.36, 0.42), S1, 0.06); box((-W2, W2), (-0.05, 0.5), (0.30, 0.44), S2, 0.04); box((-W2, W2), (-0.05, 0.5), (-0.40, -0.27), S2, 0.04)
     for s in (-1, 1): stripes((min(s * 2.9, s * 5.2), max(s * 2.9, s * 5.2)), (-0.17, 0.21), -0.02, 8, 0.8 * s); [bolt(s * x, 0.02, 0.085, S2, -0.06) for x in (2.72,)]
-    for tag, c in (('c', CYAN), ('v', VIOLET), ('a', AMBER)):
+    for tag, c in (('c', CYAN), ('v', VIOLET)):
         p = rrect(0, 0.0, 2.62, 0.66, 0.30); made = [prism(p, (-0.34, 0.3), S2, 0.09, 4), ring(rrect(0, 0, 2.52, 0.56, 0.24), rrect(0, 0, 2.45, 0.49, 0.2), (-0.375, -0.2), glow('n' + c, c, 6), 0), prism(rrect(0, 0, 2.43, 0.47, 0.19), (-0.352, -0.2), D, 0.01)]
         l = area((0, -1.6, 0.9), (0, -0.2, 0), (4.6, 0.3), c, 30); flat(402, 64, (0, 0), 3); shoot('beam-' + tag, True)
         for o in made + [l]: bpy.data.objects.remove(o)
 
-# ---------- the niches things are sold from ----------
+# ---------- the niche at the top of a sheet ----------
 def niche(w, h, name, c, floor=True, foot=0.0):                                        # w by h px; foot: px at the bottom left for a button
     a, b = w / 2 / K, h / 2 / K; S1, S2, D = STEEL(); made = []; keep = set(bpy.data.objects); R = 0.30; t = 0.15; fz = -b + foot / K
     back = metal('back' + c, '#151f48', 0.4, 0.38, 0.5)
@@ -106,13 +106,9 @@ def niche(w, h, name, c, floor=True, foot=0.0):                                 
         for z in (-b + 0.15, b - 0.15): bolt(x, z, 0.045, S2, -0.17)
     flat(w, h, (0, 0), 3); shoot(name, True)
     for o in set(bpy.data.objects) - keep: bpy.data.objects.remove(o)
-def niches():
+def wides():                                                                           # at the top of a sheet
     night(1.0); suns(0.8)
-    for tag, c in (('c', CYAN), ('v', VIOLET), ('a', '#ffb020'), ('g', LIME)): niche(120, 176, 't3-' + tag, c, foot=44); niche(183, 206, 't2-' + tag, c, foot=52)
-    niche(183, 150, 'tw-v', VIOLET, floor=False)
-def wides():                                                                           # across the whole page (the second bundle), and at the top of a product's sheet
-    night(1.0); suns(0.8); niche(374, 190, 't1-g', LIME, foot=56)
-    for tag, c in (('c', CYAN), ('v', VIOLET), ('a', '#ffb020'), ('g', LIME)): niche(330, 178, 'ts-' + tag, c)
+    for tag, c in (('c', CYAN), ('v', VIOLET), ('g', LIME)): niche(330, 178, 'ts-' + tag, c)
 
 def dome(pts, y, h, m, n=14):                                                          # a soft key: an outline swelling toward you by h
     cx, cz = sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts); ix = max(abs(p[0] - cx) for p in pts); iz = max(abs(p[1] - cz) for p in pts); d = min(ix, iz); bm = bmesh.new(); rows = []
@@ -134,20 +130,6 @@ def keys():
         flat(120, 44, (0, 0), 4); shoot('key-' + name, True)
         for o in made: bpy.data.objects.remove(o)
 
-# ---------- a strip of hazard tape, for what isn't here yet ----------
-def tape():
-    night(1.0); suns(1.1); Y, B = mat('tY', '#ffb60a', 0.0, 0.36, coat=0.5, grain=0.01), mat('tB', '#0d0e15', 0.0, 0.4, coat=0.5); a = 2.35; h = 0.30; n = 60
-    def strip(x0, x1, m, zz, dy, off=lambda x, z: 0.0):
-        bm = bmesh.new(); r = []
-        for i in range(n + 1):
-            x = x0 + (x1 - x0) * i / n; y = -0.05 + 0.035 * math.sin(x * 4.1) + 0.02 * math.sin(x * 9.7 + 1) + dy; r.append([bm.verts.new((x + off(x, z), y, z + 0.012 * math.sin(x * 3))) for z in zz])
-        for p, q in zip(r, r[1:]): bm.faces.new((p[0], q[0], q[1], p[1]))
-        return obj(bm, 'tape', m, 3)
-    strip(-a, a, Y, (-h, h), 0); 
-    for z0, z1 in ((h - 0.10, h - 0.005), (-h + 0.005, -h + 0.10)):
-        for i in range(24): x = -a + 0.02 + i * 2 * a / 24; strip(x, x + a / 24 * 1.0, B, (z0, z1), -0.004, lambda x, z: 0.08 * (z - z0) / (z1 - z0))
-    flat(196, 32, (0, 0), 3); shoot('tape', True)
-
 # ---------- scenes ----------
 def floor(col='#0d1230', rough=0.12, y=(-30, 30)): return box((-40, 40), y, (-0.5, 0), mat('floor', col, 0.3, rough, coat=0.6, grain=0.01), 0)
 def stage(at, r, h, c=CYAN, st=14):                                                    # a round platform with a ring of light and hazard blocks, as on Home
@@ -166,16 +148,6 @@ def bay(c=VIOLET, y=8.0, z=4.4, r=3.4, wall_='#1b2a66', seam_='#4a2cff', light=N
     nt.links.new(tc.outputs['Object'], sp.inputs[0]); nt.links.new(sp.outputs[0], ln.inputs[0]); nt.links.new(ln.outputs['Value'], dv.inputs[0]); nt.links.new(dv.outputs[0], rp.inputs[0]); nt.links.new(rp.outputs[0], e.inputs[0]); e.inputs[1].default_value = hot
     q = rp.color_ramp.elements; A_, B_, C_ = light or ('#ffffff', c, '#12063a'); q[0].color = (*lin(A_), 1); q[1].color = (*lin(C_), 1); u = q.new(0.42); u.color = (*lin(B_), 1); lathe([(0.001, y + 1.2), (r + 0.1, y + 1.2), (r + 0.1, y + 1.25)], m, 120, (0, 0, z), 'Y')
 def inside(at, col='#ffc24a', power=260, size=0.9): area(at, (at[0], at[1] - 0.4, at[2] + 5), size, col, power, 150)
-def hero():                                                                            # the offer at the top of the Shop: two Large Cases, open, and what comes out of them
-    night(1.0, '#0c1238'); floor(); bay(VIOLET, light=('#fff3ff', '#b44bff', '#1b0a5c'), hot=2.4); stage((0, 1.2, 0), 4.6, 0.75)
-    case('toolbox', (-1.78, -2.6, 0.75), 4.6, 12, 70); case('toolbox', (1.86, -1.9, 0.75), 4.6, -14, 70)
-    for x, y in ((-1.75, -1.9), (1.8, -1.2)): inside((x, y, 1.6), '#ffcf6a', 46)
-    robot('cheer', '#f2f6f7', 'plastic', (-2.9, 2.2, 1.5), 16, 0.104); robot('crossed', '#9b5cff', 'metal', (2.95, 2.4, 1.3), -18, 0.104)
-    glb('star', (-0.62, -2.6, 4.15), 1.2, 20, (40, 12)); glb('bomb', (0.95, -1.8, 4.2), 1.15, 25, (10, 12)); glb('battery', (-0.35, -0.6, 5.5), 1.5, 24, (14, -18)); glb('bear', (0.12, -3.2, 2.75), 1.0, 14, (0, 6)); glb('crawler', (1.1, -0.2, 6.3), 1.5, -24, (30, -12))
-    for at, s, t in [((-2.75, -3.2, 3.9), 0.56, (30, 40, 10)), ((3.5, -2.8, 3.5), 0.54, (-20, 10, 40)), ((-4.35, 1.4, 7.5), 0.74, (40, 20, 30)), ((4.5, 1.6, 7.6), 0.74, (-30, 20, 20)), ((-2.0, 3.6, 8.4), 0.6, (40, 10, 30)), ((2.4, 3.6, 8.5), 0.6, (10, 50, 0)), ((-4.5, -2.6, 2.9), 0.6, (10, -30, 20)), ((4.45, -2.6, 2.6), 0.6, (10, 40, 0))]: credit(Vector(at), s * 1.45, t)
-    shine((-5, -12, 13), (0, 0, 6), (9, 3), '#fff4ee', 2600); shine((6, -12, 4), (0, 0, 6), (5, 5), '#ffe0d6', 1100)
-    area((-6, -8, 9), (-1, 0, 2.5), 5, '#f2f6ff', 900); area((6, -9, 4), (1, 0, 2), 5, '#b9a0ff', 380); area((-8, 4, 5), (-2, 1, 3), (2, 6), CYAN, 1100); area((8, 4, 6), (2, 1, 3), (2, 6), PINK, 1100); area((0, 5.5, 9.5), (0, 0, 2), 5, VIOLET, 900)
-    camera((0, -16.5, 4.6), (0, 0, 4.05), 1206, 1080, fov=31, focus=16.6, fstop=1.6); shoot('hero')
 def poster(name, w=183, h=150): camera_ = sc.camera; sc.render.resolution_x = round(w * 3 * SCALE); sc.render.resolution_y = round(h * 3 * SCALE); shoot(name)
 def keylights(k=1.0, l=CYAN, r=PINK): area((-5, -8, 8), (0, 0, 2.4), 4, '#f2f6ff', 700 * k); area((6, -8, 3), (0, 0, 2), 5, '#c9b8ff', 240 * k); area((-6, 4, 5), (0, 0, 3), (2, 6), l, 900 * k); area((6, 4, 5), (0, 0, 3), (2, 6), r, 900 * k)
 def p_skins():
@@ -251,22 +223,6 @@ def bars(x, y, n, w=1.9, turn=0, z=0.0, seed=1, kind='credit'):                 
     q = random.Random(seed); t = w * 0.083
     for i in range(n): credit(None, w, m=Matrix.Translation((x + q.uniform(-0.035, 0.035) * w, y + q.uniform(-0.03, 0.03) * w, z + t * (i + 0.5))) @ Matrix.Rotation(math.radians(turn + q.uniform(-5, 5)), 4, 'Z') @ Matrix.Rotation(math.radians(-90), 4, 'X'), kind=kind)
     return z + t * n
-def barlight():                                                                        # rose gold wants soft white light over it and a rose one low in front, or the bars' sides go black; and few bounces between them, or it all turns red
-    sc.cycles.glossy_bounces = 2; studio('#fff4f2', '#1a0f22', 1.45, '#b08c98', '#6a4450', '#ffeee8'); area((-2, -7, 8), (0, 0, 0.6), (7, 1.6), '#fff8f2', 620); area((0, -12, -3), (0, 0, 0.8), (9, 3), '#ffe4de', 520); area((-5, 4, 4), (0, 0, 0.8), (2, 5), CYAN, 160); area((5, 4, 4), (0, 0, 0.8), (2, 5), PINK, 160)
-def ice():                                                                             # platinum: white light, a darker room so its facets break it up, and pink and violet for some of them to catch
-    sc.cycles.glossy_bounces = 3; studio('#eef2ff', '#12142a', 0.8, '#565e7a', '#2c3350', '#ffffff'); area((-2, -7, 8), (0, 0, 0.6), (7, 1.6), '#fbfcff', 330); area((0, -12, -3), (0, 0, 0.8), (9, 3), '#e6ebff', 170); area((-5, 4, 4), (0, 0, 0.8), (2, 5), '#bfe4ff', 260)
-    shine((-5, -7, 3), (0, 0, 0.8), (2, 3), '#ff5cb4', 260); shine((6, -6, 4), (0, 0, 0.8), (2, 3), '#ff74c4', 240); shine((4, 3, 5), (0, 0, 0.8), (2, 5), '#9a7bff', 240)
-def clearall(): [bpy.data.objects.remove(o) for o in list(sc.objects)]
-def piles():
-    cam = lambda z, s, h=300: camera((0, -20, 8.6), (0, 0, z), 330, h, ortho=s)
-    barlight(); bars(0.22, 0.75, 4, 2.0, -12, seed=2); credit((-0.22, -0.35, 0.50), 1.95, (-27, 8, -6)); cam(0.45, 3.0); shoot('cr-s', True); clearall()
-    barlight(); bars(-0.86, 0.75, 5, 2.0, 8, seed=2); bars(0.90, 0.95, 7, 2.0, -10, seed=4); credit((0.10, -0.45, 0.64), 2.2, (-25, 6, -6)); cam(0.55, 3.95); shoot('cr-m', True); clearall()
-    barlight(); bars(-1.10, 0.95, 6, 2.0, 6, seed=2); bars(1.10, 1.0, 7, 2.0, -8, seed=5); h = bars(-0.02, 1.75, 9, 2.0, 2, seed=8); bars(-1.50, -0.5, 2, 2.0, 15, seed=3); bars(1.50, -0.45, 3, 2.0, -14, seed=6); credit((0.02, -0.85, 0.62), 2.3, (-26, -5, 5)); credit((0.05, 1.4, h + 0.42), 1.9, (-18, 7, -7)); cam(0.92, 5.2); shoot('cr-l', True); clearall()
-    P = 'platinum'; ice(); bars(0.22, 0.75, 4, 2.0, -12, seed=12, kind=P); platinum((-0.22, -0.35, 0.50), 1.95, (-27, 8, -6)); cam(0.45, 3.0); shoot('bk-s', True); clearall()
-    ice(); bars(-0.95, 0.9, 6, 2.0, 8, seed=12, kind=P); h = bars(0.95, 1.0, 8, 2.0, -10, seed=14, kind=P); platinum((0.92, 0.9, h + 0.42), 1.8, (-16, -9, 8)); platinum((-0.05, -0.45, 0.62), 2.25, (-25, 6, -6)); cam(0.85, 4.3); shoot('bk-m', True); clearall()
-    ice(); case('toolbox', (0, 0.9, 0), 6.2, 0, 76)
-    for x, y, z, t, w in ((-0.95, 0.95, 2.35, (-14, -8, 24), 2.2), (0.95, 0.95, 2.4, (-14, 10, -22), 2.2), (0, 0.45, 2.0, (-20, -5, 4), 2.5)): platinum((x, y, z), w, t)
-    bars(-1.55, -1.5, 3, 2.1, 14, seed=13, kind=P); bars(1.6, -1.5, 4, 2.1, -13, seed=16, kind=P); platinum((-0.02, -2.05, 0.55), 2.2, (-28, 6, -5)); cam(1.6, 5.9); shoot('bk-l', True)
 def spark(a, b, m, n=9, w=0.05, amp=0.35, seed=1):                                      # a bolt of electricity between two points
     q = random.Random(seed); cu = bpy.data.curves.new('z', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = w; cu.bevel_resolution = 3; sp = cu.splines.new('POLY'); sp.points.add(n); a, b = Vector(a), Vector(b)
     for i, p in enumerate(sp.points): t = i / n; v = a.lerp(b, t) + Vector((q.uniform(-1, 1), q.uniform(-0.4, 0.4), q.uniform(-1, 1))) * amp * math.sin(math.pi * t); p.co = (*v, 1); p.radius = 1 - 0.5 * abs(t - 0.5)

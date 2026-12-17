@@ -88,26 +88,25 @@ window.LF_CONFIG = (() => {
     5: [[1900, {coins: 150}], [2000, {case: 'large'}], [2100, {bundle: 'big'}], [2200, {case: 'advanced'}], [2300, {coins: 250}], [2400, {case: 'advanced'}]]
   };
 
-  // ---------- the shop: atom kits and specimen cases for coins ----------
-  // light: the colour of the light it stands in (media/shop/t3-*: c cyan, v violet, a amber, g green). for: the constructs it is for: it
+  // ---------- the shop: atom kits for credits, specimen cases for Platinum Credits only (the owner, 2026-12-17) ----------
+  // price: in credits, or with pay: 'bucks' in Platinum Credits. pic: a kit's picture (media/shop/a-*). for: the constructs it is for: it
   // goes on sale with the first of them your clearance opens
   const shop = [
-    {id: 'kit-salt', name: 'Salt Kit', price: 40, mats: {Na: 4, Cl: 4}, light: 'a', for: ['spear']},
-    {id: 'kit-silica', name: 'Silica Kit', price: 45, mats: {Si: 3, O: 6}, light: 'c', for: ['wall']},
-    {id: 'kit-acid', name: 'Acid Kit', price: 45, mats: {H: 4, F: 4}, light: 'g', for: ['crawler']},
-    {id: 'kit-polymer', name: 'Polymer Kit', price: 80, mats: {C: 9, H: 14}, light: 'v', for: ['hand', 'ball']},
-    {id: 'kit-optics', name: 'Optics Kit', price: 60, mats: {C: 3, O: 6, Ag: 3}, light: 'c', for: ['laser', 'mirror']},
-    {id: 'kit-lithium', name: 'Lithium Kit', price: 85, mats: {Li: 3, C: 18}, light: 'a', for: ['battery']},
-    {id: 'case-small', name: 'Small Specimen Case', price: 120, case: 'small'},
-    {id: 'case-large', name: 'Large Specimen Case', price: 320, case: 'large'}
+    {id: 'kit-salt', name: 'Salt Kit', price: 40, mats: {Na: 4, Cl: 4}, pic: 'a-salt', for: ['spear']},
+    {id: 'kit-silica', name: 'Silica Kit', price: 45, mats: {Si: 3, O: 6}, pic: 'a-silica', for: ['wall']},
+    {id: 'kit-acid', name: 'Acid Kit', price: 45, mats: {H: 4, F: 4}, pic: 'a-acid', for: ['crawler']},
+    {id: 'kit-polymer', name: 'Polymer Kit', price: 80, mats: {C: 9, H: 14}, pic: 'a-polymer', for: ['hand', 'ball']},
+    {id: 'kit-optics', name: 'Optics Kit', price: 60, mats: {C: 3, O: 6, Ag: 3}, pic: 'a-optics', for: ['laser', 'mirror']},
+    {id: 'kit-lithium', name: 'Lithium Kit', price: 85, mats: {Li: 3, C: 18}, pic: 'a-lithium', for: ['battery']},
+    {id: 'case-small', name: 'Small Specimen Case', price: 90, pay: 'bucks', case: 'small'},
+    {id: 'case-large', name: 'Large Specimen Case', price: 180, pay: 'bucks', case: 'large'}
   ];
   // ---------- daily deals: js/core/deals.js, at the top of the Market ----------
   // Six a day, new at midnight, each sold once. The first is free. Then construct cards for credits (cards: how many in each; card:
-  // what one costs, less off), for constructs you have that still go up, and last a specimen case at a lower price.
+  // what one costs, less off), for constructs you have that still go up. Never a case: those take Platinum Credits.
   const deals = {
     free: [{coins: 15}, {bundle: 'small'}, {coins: 25}, {bundle: 'small'}],   // one of these, at random
-    cards: [1, 2, 3, 5], card: 18, off: [0, 0, 0.1, 0.2],
-    last: {case: 'small', price: 90}
+    cards: [1, 2, 2, 3, 5], card: 18, off: [0, 0, 0, 0.1, 0.2]
   };
   // ---------- the rest of the Market: coming later ----------
   // Placeholders for now, each with its picture (media/shop). Give one `open: 'page'` once there's something to sell in it.
