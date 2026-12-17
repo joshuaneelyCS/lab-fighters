@@ -174,6 +174,7 @@ let painted;
 }
 // a hard hit shakes the whole screen as one piece: the floor never slides from under what stands round it, the screen's edges never
 // show, and touches and the board's length go by the screen at rest
+const STILL = 'translate3d(0px, 0px, 0px)';   // at rest the screen keeps a transform that does nothing (index.html, shakeScreen; tests/smooth.test.mjs)
 async function shaken(page, E, room) {
   const r = await E(() => {
     LF.reset(4242); LF.manual(true); LF.bot(false); LF.step(5);
@@ -194,7 +195,7 @@ async function shaken(page, E, room) {
   });
   const size = page.viewportSize(); await page.setViewportSize({ width: size.width - 20, height: size.height }); await page.waitForTimeout(300); await page.setViewportSize(size); await page.waitForTimeout(300);
   const after = await E(() => { const H = LF.H; LF.G.shake = 0; LF.step(0); return { H, rest: document.getElementById('app').style.transform }; });
-  check(`${room}: a hard hit shakes the whole screen, its floor never moving on its own`, r.moved > 5 && r.same && r.rest === '' && after.rest === '', r);
+  check(`${room}: a hard hit shakes the whole screen, its floor never moving on its own`, r.moved > 5 && r.same && r.rest === STILL && after.rest === STILL, r);
   check(`${room}: ...no edge of the screen is ever bare`, r.bare < 0.1, r.bare);
   check(`${room}: ...and a touch or a resize in the middle of it lands as if it were still`, r.off < 0.1 && Math.abs(after.H - r.H) < 0.01, [r.off, r.H, after.H]);
 }
@@ -218,11 +219,13 @@ async function shaken(page, E, room) {
   check('...its playfield floor drawn once into the floor\'s picture (no per-frame upload)', Array.isArray(r.k.floor) && r.k.floor[0] > 400, r.k.floor);
   // what a frame costs: the lamps' pools and the room's own shadows are drawn once, not every frame
   const cost = await E(() => {
-    const d = LFArena3D.room.dbg, ROOM = d.ROOM, pool = ROOM.live.getObjectByName('pools'), field = ROOM.bake.getObjectByName('pools:field');
+    const d = LFArena3D.room.dbg, ROOM = d.ROOM, pool = ROOM.live.getObjectByName('pools'), fm = ROOM.bake.getObjectByName('floor').material, sh = { uniforms: {}, vertexShader: 'void main() {', fragmentShader: 'void main() { #include <tonemapping_fragment>' };
+    fm.onBeforeCompile(sh);   // (the floor's own material looks the same picture up)
+    const field = !!(sh.uniforms.uLfPool && pool && sh.uniforms.uLfPool.value === pool.material.uniforms.uL.value);
     const u = pool && pool.material.uniforms, p = pool && pool.geometry.attributes.position.array, H = ROOM.H;
     let covers = false;   // does the live frame of pools reach over the playfield anywhere (its rectangles' corners, board x/y)?
     if (p) for (let k = 0; k < p.length; k += 12) { const xs = [p[k], p[k + 3]], ys = [p[k + 2], p[k + 8]]; if (Math.min(...xs) < 399 && Math.max(...xs) > 1 && Math.min(...ys) < H - 1 && Math.max(...ys) > 1) covers = true; }
-    return { pool: !!pool, field: !!field, looked: !!(u && u.uL && u.uL.value && !u.uP), covers, shadows: LFArena3D.room.info().shadows };
+    return { pool: !!pool, field, looked: !!(u && u.uL && u.uL.value && !u.uP), covers, shadows: LFArena3D.room.info().shadows };
   });
   check('...the lamps\' pools worked out once into a picture: on the playfield in the floor\'s picture, round it a frame that leaves the playfield out', cost.pool && cost.field && cost.looked && !cost.covers, cost);
   check('...the room\'s parts cast their shadows once into a map of their own, none into the light\'s shadow map each frame', cost.shadows.baked >= 10 && cost.shadows.live === 0 && cost.shadows.map, cost.shadows);
@@ -257,6 +260,15 @@ async function shaken(page, E, room) {
   check('...and its animated beacons turning', s.stats.animated === 2, s.stats);
   const mv = await E(() => { LF.step(0.1); const sh = LFArena3D.room.info().shadows; let moving = 0; LFArena3D.room.dbg.ROOM.live.traverse(o => { if (o.userData.moves) moving++; }); return { sh, moving }; });
   check('...props that move keep casting their shadows live, the rest of the room once', mv.moving === 2 && mv.sh.live > 0 && mv.sh.baked > 0, mv);
+  // once the start wall has sunk: its tape on the middle line, or with the disco's lights the line of light (no yellow there)
+  const midline = l => E(l => LF.arenaSet(Object.assign(LFArenaKit.preset('lab'), { floor: 'concrete-pad', lights: l })).then(() => {
+    LF.G.gate = 0; LF.G.gdown = 5; LF.step(0.1); let yel = 0, neon = 0;
+    const f = document.getElementById('cv0'), k = f.width / f.clientWidth, n = 60;
+    for (let i = 0; i < n; i++) { const q = LF.cam.project(60 + i * 2, LF.H / 2), d = LF.pixels(Math.round(q.x * k) - 1, Math.round(q.y * k) - 1, 2, 2); if (d[0] > 170 && d[1] > 130 && d[2] < 110) yel++; if (d[2] > 170 && d[2] > d[1] + 25) neon++; }
+    return { built: LF.arenaKit().built, yel, neon };
+  }), l);
+  const my = await midline('yellow'), md = await midline('disco');
+  check('the start wall\'s tape stays on the middle line; with the disco lights the line of light is there instead', my.built && md.built && my.yel > 10 && my.neon === 0 && md.yel === 0 && md.neon > 25, [my, md]);
   const bad = await E(() => LF.arenaSet({ theme: 'lab', props: [{ asset: 'chem-drum', at: [200, 300], from: 'far' }, { asset: 'gas-cylinders', slot: 'side-l1' }] }).then(k => ({ built: k.built, err: k.err, props: LFArena3D.room.info().stats.props })));
   check('a config with a prop on the playfield builds without it, saying why', bad.built && /stands on the playfield/.test(bad.err) && bad.props === 1, bad);
   // the same arena, saved as this device's home: back after a reload
@@ -265,12 +277,12 @@ async function shaken(page, E, room) {
   await practice(page, E, true);
   const h = await E(() => ({ id: LF.arenaKit().id, preset: LF.arenaKit().cfg.lighting.preset, built: LF.arenaKit().built }));
   check('a saved home arena comes back after a reload', h.built && h.id === 'josh-lab' && h.preset === 'toxic-alert', h);
-  // ranked rooms stay the painted club
+  // a ranked bot that outranks you: the painted club (one you outrank is fought in your own arena: tests/arena-online.test.mjs)
   await E(() => LF.goHome()); await page.waitForTimeout(300);
-  await E(() => LF.prog.startRanked(LFMatchmaking.makeOpponent(LFProgress.findRequest())));
+  await E(() => LF.prog.startRanked(Object.assign(LFMatchmaking.makeOpponent(LFProgress.findRequest()), { rp: LFProgress.pro.rp + 50 })));
   await page.waitForFunction(() => LF.room === 'club' && LF.arenaPic, null, { timeout: 10000 }).catch(() => null);
   const club = await E(() => ({ room: LF.room, on: LF.arenaKit().on, shown: LFArena3D.room.on }));
-  check('ranked against a bot is in the club: the modular room is put away, the painted club stays', club.room === 'club' && club.on === false && club.shown === false, club);
+  check('ranked against a bot that outranks you is in the club: the modular room is put away, the painted club stays', club.room === 'club' && club.on === false && club.shown === false, club);
   await E(() => LF.goHome()); await page.waitForTimeout(300);
   await E(() => LF.prog.practice());
   await page.waitForFunction(() => LF.room === 'lab' && LF.arenaKit().on, null, { timeout: 10000 }).catch(() => null);

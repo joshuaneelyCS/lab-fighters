@@ -119,7 +119,7 @@ the library, so a clip with a fault can't go in unnoticed.
 
 | Field | What it is |
 |---|---|
-| `name`, `tags` | What the menus and the lab call it. Tags: `stand`, `versus`, `celebrate`, `lose`, `cast`, `match`, `move`, `club`, `film`. |
+| `name`, `tags` | What the menus and the lab call it. Tags: `stand`, `versus`, `celebrate`, `lose`, `cast`, `match`, `move`, `club`, `film`, `tube`. |
 | `len`, `loop` | Seconds. `loop: true` goes round all of it; `loop: {from: 0.6}` plays the first 0.6 s once and goes round the rest. |
 | `base` | The pose every key is laid on: a name from `LFAnim.POSES` (`rest`, `stand`, `ready`, `proud`) or a pose. |
 | `keys` | `[[seconds, pose, how to ease into it], ...]` |
@@ -280,4 +280,7 @@ than the old system did, and the same time on the GPU. Nothing is uploaded per f
   `tools/blender/lumen_tidy.py`), then **last** `node tools/rig/skin.mjs`, which paints it to this skeleton and refreshes the lab's copy.
 - **Another character** of about this shape can use the same clips: give it the same joint names in the same places relative to its
   body, and paint it with `skin.mjs`.
+- **Its look** (white suit, polished helmet, silver frame, glass) is `js/bot-skin.js`, painted by `tools/robot_skin.py`, lit by `FS` in `js/avatar.js`.
+  A new mesh needs it made again: `tools/rig/dump.mjs`, `tools/blender/robot_unwrap.py`, `tools/robot_skin.py` (its header has the lines). New weights don't.
+  Materials only: the suit's design stays plain.
 - After any of these, run the three tests, and bump the `?v=` on the scripts in `index.html`.

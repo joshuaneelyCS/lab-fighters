@@ -3,18 +3,19 @@
    that press down. Every word is in Drip, the owner's drip alphabet (css/type.css). */
 :root{--gold:#f5b938;--gold-d:#b9781a;--rp:#0fb2d8;--glass:#f8fcfdeb;--glass-dk:#0d2a35d9}
 
-/* ---------- shared bits: credits, RP, profile icons, chips ---------- */
+/* ---------- shared bits: credits, rank, profile icons, chips ---------- */
 .ico{width:1em;height:1em;flex:none;vertical-align:-.12em}
 .cchip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px 0 6px;border-radius:999px;background:#ffffffd9;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 1px 0 #fff,0 0 0 1px #1c2a3114,0 6px 16px #0a28371a;font:800 19px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--ink);white-space:nowrap}
 .cchip svg{width:24px;height:24px}
-.cchip.rp svg{color:var(--rp)}
+/* an amount of Chemical X, in droplets: the drop (--liq: your clearance's colour) and the number */
+.cchip.rp svg{width:17px;height:21px}
+.drops{display:inline-flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums}
+.drops svg{flex:none;width:.86em;height:1.06em}
 .cchip.bump{animation:bump .5s cubic-bezier(.2,1.6,.4,1)}
 .cchip.dark{background:#0b2630b3;color:#fff;box-shadow:inset 0 1px 0 #ffffff2e,0 0 0 1px #56e4f63d,0 6px 16px #0006}
 .picon{--c:#e39b16;position:relative;flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:linear-gradient(150deg,#fff 8%,color-mix(in srgb,var(--c) 26%,#fff));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 75%,#fff),inset 0 -4px 0 color-mix(in srgb,var(--c) 25%,transparent),0 4px 12px color-mix(in srgb,var(--c) 30%,transparent);color:color-mix(in srgb,var(--c) 80%,#000);font:800 21px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif}
 .picon.lg{width:84px;height:84px;border-radius:26px;font-size:40px}
 .picon.sm{width:30px;height:30px;border-radius:10px;font-size:15px}
-.aitag{display:inline-flex;align-items:center;height:17px;padding:0 6px;border-radius:6px;background:#1c2a3114;color:#5d6e76;font:800 11px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.1em;vertical-align:2px}
-.aitag.dk{background:#ffffff26;color:#cfe6ee}
 .pbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 20px;border:0;border-radius:16px;font:800 21px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.03em;cursor:pointer;touch-action:manipulation;transition:transform .12s,filter .2s,box-shadow .12s}
 .pbtn:active:not(:disabled){transform:translateY(3px)}
 .pbtn:disabled{cursor:default;filter:grayscale(.8);opacity:.55}
@@ -40,8 +41,7 @@
 .cchip.bucks svg{width:30px;height:24px}
 .crspin.coinfly{position:fixed;z-index:90;left:0;top:0;width:34px;margin:-16px 0 0 -17px;pointer-events:none;filter:drop-shadow(0 0 5px #7cd0ff) drop-shadow(0 2px 3px #0006)}
 
-/* ---------- credits: the Cosmic Credit (tools/blender/cosmic_credit.py). Its still icon (with a glint that sweeps over it)
-   is the i-coin symbol; its spin, --credit-spin, is --credit-n frames of half a turn in one row (tools/credit_embed.py).
+/* ---------- credits: the Cosmic Credit (tools/blender/cosmic_credit.py). Its still icon is the i-coin symbol; its spin, --credit-spin, is --credit-n frames of half a turn in one row (tools/credit_embed.py).
    .crspin spins on and on (--crs a half turn, --crd its delay); .crspin.rest spins once, then rests face on. ---------- */
 .crspin{position:relative;display:inline-block;overflow:hidden;aspect-ratio:var(--credit-ar);vertical-align:middle}
 .crspin::before{content:"";position:absolute;top:0;bottom:0;left:0;width:calc(var(--credit-n) * 100%);background:var(--credit-spin) 0 0/100% 100% no-repeat;animation:crSpin var(--crs,.6s) steps(var(--credit-n)) var(--crd,0s) infinite}
@@ -50,7 +50,18 @@
 @keyframes crRest{0%{transform:translateX(0)}28%{transform:translateX(-100%)}28.001%,100%{transform:translateX(0)}}
 .cchip.coin.bump svg{animation:crPing .5s ease-out}
 @keyframes crPing{30%{filter:drop-shadow(0 0 7px #8fdcff) brightness(1.35)}}
-@media (prefers-reduced-motion:reduce){.crspin::before{animation:none}.crfx{display:none}}
+/* the glint on the credit in the resource bar (U.crGlint): a light sweeps over it and a star twinkles on its corner every few
+   seconds. Both are layers of their own that only the compositor moves. They were once an animation inside the i-coin symbol,
+   and that painted every page with a credit icon on it again every frame: the Shop ran at 8 frames a second, the results at 14.
+   Never put an <animate> in an icon (tests/smooth.test.mjs). */
+.crg{position:absolute;left:-19px;top:50%;width:44px;aspect-ratio:228/206;margin-top:-19.9px;pointer-events:none}
+.crg>i{position:absolute;inset:0;overflow:hidden;clip-path:polygon(2.5% 50.4%,2.9% 48.2%,3.6% 46.4%,4.9% 43.6%,5.9% 41.6%,22.3% 9.3%,23.6% 7.1%,25.1% 5.6%,27.2% 4.7%,30.5% 4.3%,40.1% 3.8%,54.8% 3.1%,63.8% 2.7%,67.1% 2.6%,69.4% 3.3%,72.9% 5.3%,74.7% 6.4%,76.1% 7.6%,77.5% 9.6%,94.8% 42%,96.2% 44.6%,97% 46.5%,97.5% 48.4%,97.3% 51.2%,96.6% 53.3%,78.4% 89.4%,77.5% 91.2%,76.1% 93.2%,74.5% 94.5%,72.7% 95.3%,70.8% 95.6%,53.8% 96.5%,39.1% 97.2%,35.9% 97.3%,32.6% 97.4%,30.6% 96.8%,27.9% 95.2%,24.8% 93.2%,23.5% 91.9%,22.1% 89.6%,4.1% 56%,3% 53.7%,2.5% 51.7%)}
+.crg>i::before{content:"";position:absolute;left:0;top:-9.7%;width:36%;height:119.4%;background:linear-gradient(90deg,#fff0,#ffffffe6,#fff0);transform-origin:0 8.1%;transform:skewX(-22deg) translateX(-195%);animation:crGlint 4.2s linear infinite}
+.crg::after{content:"";position:absolute;left:50.8%;top:1.6%;width:34%;aspect-ratio:1;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-38.8 -38.8 77.6 77.6'%3E%3CradialGradient id='g'%3E%3Cstop stop-color='%23fff'/%3E%3Cstop offset='.25' stop-color='%23d8f3ff' stop-opacity='.8'/%3E%3Cstop offset='1' stop-color='%237cc8ff' stop-opacity='0'/%3E%3C/radialGradient%3E%3Ccircle r='29.1' fill='url(%23g)'/%3E%3Cpath d='M0-38.8Q0 0 38.8 0Q0 0 0 38.8Q0 0-38.8 0Q0 0 0-38.8Z' fill='%23fff'/%3E%3C/svg%3E") center/100% 100% no-repeat;transform:scale(0);animation:crStar 4.2s linear infinite}
+@keyframes crGlint{0%,62%{transform:skewX(-22deg) translateX(-195%)}80%,100%{transform:skewX(-22deg) translateX(347.6%)}}
+@keyframes crStar{0%,72%{transform:scale(0) rotate(0)}79%{transform:scale(1) rotate(27deg)}86%{transform:scale(.2) rotate(54deg)}90%,100%{transform:scale(0) rotate(70deg)}}
+#resbar:not(.on) .crg{display:none}
+@media (prefers-reduced-motion:reduce){.crspin::before{animation:none}.crg{display:none}}
 /* a backpack of credits: the picture for a small amount (U.crBag; the art is --credit-bag, from tools/credit_bag_embed.py).
    It takes the height its box gives it. */
 .crbag{position:relative;display:inline-block;height:100%;aspect-ratio:var(--credit-bag-ar);background:var(--credit-bag) center/contain no-repeat;vertical-align:middle}
@@ -178,7 +189,13 @@
 #pgLab .scr,#pgShop .pscr{padding-top:calc(max(14px,env(safe-area-inset-top)) + 46px)}
 /* the capsules: the bottom bar's glass (tools/holo_nav.mjs: --hn-pill, stretched by its middle so its rounded ends keep their
    shape), each one's picture hanging off its left end, bigger than it */
-.hub-res{display:grid;grid-template-columns:minmax(0,.82fr) minmax(0,1.04fr) minmax(0,1.14fr);gap:25px;padding:4px 0 0 18px}
+.hub-res{display:flex;gap:25px;padding:4px 0 0 18px}
+.hub-res>.tube{flex:1 1 0;min-width:0;transition:transform .12s,flex-grow .26s cubic-bezier(.3,.7,.2,1),padding .26s cubic-bezier(.3,.7,.2,1),margin .26s cubic-bezier(.3,.7,.2,1),opacity .18s}
+.hub-res>.tube.lv{flex-grow:.46}.hub-res>.tube.cr{flex-grow:.66}.hub-res>.tube.bk{flex-grow:.81}
+/* on Home your name plate says your level (css/plate.css), so the credits and the U-Bucks have the bar: half of the screen each, icon and all */
+#resbar.home .hub-res>.tube.lv{flex-grow:0;padding-left:0;padding-right:0;margin-right:-25px;opacity:0;visibility:hidden;pointer-events:none}
+#resbar.home .hub-res>:is(.tube.cr,.tube.bk){flex-grow:1}
+#resbar.home .hub-res>.tube.cr{margin:0 4px 0 2px}#resbar.home .hub-res>.tube.bk{margin-left:5px}
 .tube{position:relative;isolation:isolate;display:flex;align-items:center;gap:6px;height:32px;padding:0 4px 0 28px;border-radius:11px;background:none;transition:transform .12s}
 .tube::before{content:"";position:absolute;z-index:-1;inset:-16px;border:0 solid transparent;border-width:0 30px;border-image:var(--hn-pill) 0 22.73% fill/0 30px stretch;pointer-events:none}   /* its 16 px margin holds the glass's halo; 30 of its 132 px each end stay unstretched */
 .tube:active{transform:scale(.96)}
@@ -190,7 +207,7 @@
 .tube-plus{flex:none;display:grid;place-items:center;width:23px;height:23px;border-radius:8px;background:linear-gradient(#80f290,#25b24c 55%,#178a37);box-shadow:0 0 0 1.5px var(--ol),inset 0 1.5px 0 #ffffffb8,inset 0 -2px 0 #0f6a2a}
 .tube-plus .ico{width:15px;height:15px;color:#fff;filter:drop-shadow(0 1px 0 #0b4d1f)}
 .tube.lv{padding:0 5px 0 30px}
-/* your level: a round badge of the same glass, lit from inside with the XP bar's cyan (--hn-orb) */
+/* your level: a round badge of the same glass, lit from inside with the level bar's cyan (--hn-orb) */
 .lvorb{position:absolute;left:-19px;top:50%;width:44px;height:44px;margin-top:-23px;display:grid;place-items:center;padding-bottom:1px;font:800 22px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
 .lvorb::before{content:"";position:absolute;z-index:-1;inset:-16px;background:var(--hn-orb) 0 0/100% 100%;pointer-events:none}
 .tube-in{position:relative;flex:1;align-self:stretch;display:grid;place-items:center}
@@ -198,10 +215,8 @@
 :is(#hub,#resbar) .tube .lvbar i{min-width:6px;border-radius:6px;background:linear-gradient(#bff9ff,#3ec9ef 50%,#0f92c3);box-shadow:inset 0 1.5px 0 #ffffffb8,inset 0 -2px 0 #0b6f99}
 .tube-in b{position:relative;font:800 14px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.03em;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
 .hub-mid{display:grid;align-content:start;justify-items:center;min-height:0}
-#hubNotice{max-width:min(420px,100%);margin:0;padding:10px 14px;border-radius:14px;background:linear-gradient(#3b200e,#26130a);box-shadow:0 0 0 2px var(--ol),inset 0 1px 0 #ffffff2e,inset 0 0 0 1.5px #f2640f80,0 4px 0 1px #04141b99,0 10px 20px #0007;font:600 14px/1.3 'Drip','Knewave',Barlow,system-ui,sans-serif;color:#ffe2cc;text-align:center;cursor:pointer}
-#hubNotice[hidden]{display:none}
 /* FIGHT, alone on the floor between the robot's feet and the bar */
-.hub-bot{position:absolute;left:0;right:0;top:min(calc(var(--feet, 62%) + 10px), calc(100% - var(--navsp) - 110px));bottom:var(--navsp);display:grid;align-content:center;justify-items:center;gap:15px;pointer-events:none}   /* on the floor, centred between the robot's feet and the bar */
+.hub-bot{position:absolute;left:0;right:0;top:min(calc(var(--feet, 62%) + 10px), calc(100% - var(--navsp) - 110px));bottom:var(--navsp);display:grid;align-content:center;justify-items:center;gap:15px;pointer-events:none}   /* on the floor, centred between the robot's platform and the bar */
 .hub-bot>*{pointer-events:auto}
 /* FIGHT: the user's purple graffiti button (--fight-art, in index.html from tools/fight_button_embed.mjs), a purple glow behind it, the shine sweeping over just the button; it presses down */
 .hbattle{position:relative;isolation:isolate;display:block;width:min(240px,64vw);height:auto;aspect-ratio:var(--fight-ar,720/286);padding:0;border:0;border-radius:0;background:none;box-shadow:none;transition:transform .1s,filter .1s;-webkit-tap-highlight-color:transparent}
@@ -264,10 +279,13 @@
 #promo .plab .cl{font:800 16px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.3em;color:#6bff9e}
 #promo .plab .no{font:800 clamp(72px,24vw,120px)/.9 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.04em;color:#fff;text-shadow:0 0 30px var(--lg,#8ff3ff),0 6px 0 #0006}
 #promo .plab .nm{font:800 clamp(22px,7vw,32px)/1.05 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--lg,#8ff3ff)}
-#promo .plab .bl{max-width:340px;margin:0;font:600 15px/1.35 'Drip','Knewave',Barlow,system-ui,sans-serif;color:#cfe6ee}
+#promo .cds{display:flex;flex-wrap:wrap;justify-content:center;gap:10px 8px;margin:8px 0 6px}   /* the cards it opens */
+#promo .cd{display:grid;justify-items:center;gap:8px;width:min(106px,27.5vw)}
+#promo .cd .card-ic{width:min(90px,23.5vw);height:min(104px,27.1vw);filter:drop-shadow(0 8px 12px #000b) drop-shadow(0 0 12px color-mix(in srgb,var(--lg,#8ff3ff) 45%,transparent))}
+#promo .cd b{font:800 15px/1.1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;text-align:center;color:#fff}
 #promo .art{position:relative;width:min(340px,84vw);aspect-ratio:16/9;border-radius:20px;overflow:hidden;box-shadow:0 0 0 2px color-mix(in srgb,var(--lt) 70%,#fff),0 0 40px color-mix(in srgb,var(--lt) 60%,transparent),0 14px 30px #000a}
 #promo .art img{width:100%;height:100%;object-fit:cover}
-#promo .art::after{content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--lt) 40%,transparent);mix-blend-mode:color}
+#promo.tint .art::after{content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--lt) 40%,transparent);mix-blend-mode:color}
 #promo .gets{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 #promo .gets span{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:14px;background:#ffffff14;box-shadow:inset 0 0 0 1px #ffffff26;font:700 14px/1.2 'Drip','Knewave',Barlow,system-ui,sans-serif;color:#e6fbff}
 #promo .gets svg{width:20px;height:20px}
@@ -328,7 +346,7 @@
 .pf-lab{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-radius:18px;background:linear-gradient(135deg,color-mix(in srgb,var(--lt,#0fb2d8) 18%,#fff),#fff);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lt,#0fb2d8) 40%,#fff)}
 .pf-lab b{display:block;font:800 22px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif}
 .pf-lab small{font:700 13px/1 'Drip','Knewave',Barlow,system-ui,sans-serif;color:var(--dim)}
-.pf-lab .rp{flex:none;text-align:right;white-space:nowrap}
+.pf-lab .rp{flex:none;display:grid;justify-items:end;gap:4px;white-space:nowrap}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .stats div{display:grid;justify-items:center;gap:4px;padding:10px 4px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1px #1c2a3112}
 .stats b{font:800 24px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
@@ -409,9 +427,7 @@
 /* ---------- foe plate in a ranked match ---------- */
 .name:has(#foeN){display:flex;align-items:center;min-width:0}
 #foeN{overflow:hidden;text-overflow:ellipsis;min-width:0}
-#foeTag,#foeRp{flex:none}
-#foeTag{margin-left:6px}
-#foeTag[hidden]{display:none}
+#foeRp{flex:none}
 #foeRp{font:700 12.5px/1 'Drip','Knewave',Barlow,system-ui,sans-serif;color:var(--dim);margin-left:6px}
 #foeRp[hidden]{display:none}
 @media (max-width:440px){#foeRp{display:none}}
@@ -473,5 +489,3 @@
 }
 
 /* playing people online: the LIVE tag on a real opponent, and who's online while searching */
-.aitag.live{background:#22c55e2e;color:#15803d}
-.aitag.dk.live{background:#22c55e40;color:#bbf7d0}

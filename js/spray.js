@@ -76,7 +76,7 @@ window.LFSpray = (() => {
     const [hc, hg] = canvas(W, H, px);   // the hard shadow: the word's shape in ink, a little below it
     hg.font = font; hg.fillText(text, x0, y0 + drop);
     hg.setTransform(1, 0, 0, 1, 0, 0); hg.globalCompositeOperation = 'source-in'; hg.fillStyle = ink; hg.fillRect(0, 0, hc.width, hc.height);
-    g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(hc, 0, 0); g.scale(px, px);
+    g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(hc, 0, 0); g.scale(px, px); hc.width = hc.height = 1;   // (its pixels go now, not when Safari next tidies up)
     g.font = font; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; g.fillText(text, x0, y0);   // the owner's letters
     return Object.assign(cv, {cssW: W, cssH: H, tw, cx: x0 - left + tw / 2, cy: y0 - size * CAP / 2, splat: sc, fontOk: has()});
   }

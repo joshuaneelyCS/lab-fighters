@@ -1,5 +1,5 @@
 // Headless checks for the Acid Crawler's model (the owner's Meshy model, rigged by tools/blender/acid_crawler.py) and how it moves (crawlerPose
-// in tools/arena3d/arena3d.mjs).
+// in tools/arena3d/crawler.mjs; its walk's smoothness and its meal on a wall: tests/crawler-eating.test.mjs).
 // In the 3D arena, walking: each foot stays where it was put down until it lifts (no sliding), every leg reaches its foot (the claw's tip
 // on it: legs never come apart from the body), and at least three feet are on the floor at any moment (it walks on alternating tripods).
 // Filling with acid: it glows brighter the fuller it is, and its abdomen grows. Its

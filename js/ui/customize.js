@@ -1,9 +1,10 @@
-// Customize Lab: your own laboratory in 3D, to make it yours. It opens from Home (the My Lab button) over everything: the lab you
+// Customize Lab: your own laboratory in 3D, to make it yours. It opens from the Sandbox (its Edit Lab button) over everything: the lab you
 // fight in, built by the battle's own room builder and renderer (tools/arena3d/showroom.mjs, through LFArena3D.lab), with your
 // robot and theirs on their platforms and the DJ at the far end. One finger turns round it, two move and zoom, and the eye shows
 // it through the battle's own camera. The drawer at the bottom holds only what a match shows, in five tabs: the floor, the walls
-// (railing and edge), the top (the DJ booth and speakers), the lights, and the setting (where the arena is). A tap puts an item on;
-// every change can be undone, and none reaches the lab you fight in until you SAVE it. What you own and how it is kept:
+// (glass or bars, and the lights on them), the top (the DJ booth and speakers), the mood (the room's own light), and the setting (where the arena is). A tap puts an item on;
+// every change can be undone. DONE puts the changes on the lab you fight in and goes straight back to the Sandbox, its board as you
+// left it, to try them; the X goes back without them. What you own and how it is kept:
 // js/core/cosmetics.js, js/core/mylab.js. Few words: pictures, a name, an action.
 LFUI.add('customize', (() => {
   const U = LFUI;
@@ -13,7 +14,7 @@ LFUI.add('customize', (() => {
     floors: P('M3 18l4-11h10l4 11z') + P('M9 7l-1.6 11M15 7l1.6 11M5 12.5h14'),
     walls: P('M3 9h18M3 14h18M5 6v13M12 6v13M19 6v13'),
     top: '<rect x="3" y="11" width="18" height="9" rx="1.5"/><ellipse cx="8" cy="8" rx="3.6" ry="1.6"/><ellipse cx="16" cy="8" rx="3.6" ry="1.6"/>' + P('M6 15.5h12'),
-    lights: P('M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z'),
+    mood: '<circle cx="12" cy="12" r="4"/>' + P('M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M18.7 5.3l-1.8 1.8M7.1 16.9l-1.8 1.8'),
     setting: P('M2 20l6.5-10 4 6 3-4.5L22 20z') + '<circle cx="17" cy="6" r="2.2"/>',
     x: P('M6 6l12 12M18 6L6 18'), undo: P('M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11'), redo: P('M15 14l5-5-5-5M20 9H9.5a5.5 5.5 0 0 0 0 11H13'),
     eye: P('M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z') + '<circle cx="12" cy="12" r="3"/>',
@@ -27,7 +28,7 @@ LFUI.add('customize', (() => {
     floors: H => ({tx: 200, tz: H * 0.52, th: 0.32, ph: 0.8}),
     walls: H => ({tx: 200, tz: H * 0.3, th: -0.55, ph: 0.98, d: 1150}),
     top: H => ({tx: 190, tz: -20, th: 0.12, ph: 1.02, d: 760}),
-    lights: H => ({tx: 200, tz: H * 0.45, th: 0.2, ph: 0.9}),
+    mood: H => ({tx: 200, tz: H * 0.45, th: 0.2, ph: 0.9}),
     setting: H => ({tx: 200, tz: H * 0.42, th: 0.55, ph: 1.1, d: 2100})
   };
   const S = {open: false, busy: false, closing: false, cat: 'floors', view: 'orbit', building: null, again: false, spec: null, tipT: 0, thumbQ: [], thumbBusy: false, err: null};
@@ -45,7 +46,7 @@ LFUI.add('customize', (() => {
       <div class="ml-top">
         <button class="ml-b" type="button" data-a="close" aria-label="Close">${ic('x')}</button>
         <b class="ml-title">My Lab</b>
-        <button class="pbtn green ml-save" type="button" data-a="save"><span>SAVE</span></button>
+        <button class="pbtn green ml-done" type="button" data-a="done">${ic('check')}<span>DONE</span></button>
       </div>
       <div class="ml-side ml-left">
         <button class="ml-b" type="button" data-a="undo" aria-label="Undo">${ic('undo')}</button>
@@ -75,7 +76,7 @@ LFUI.add('customize', (() => {
     if (b.dataset.id) { tapItem(b.dataset.id); return; }
     const a = b.dataset.a;
     if (a === 'close') close();
-    else if (a === 'save') save();
+    else if (a === 'done') done();
     else if (a === 'undo') { if (E.undo()) { sfx('tick'); buzz(6); } }
     else if (a === 'redo') { if (E.redo()) { sfx('tick'); buzz(6); } }
     else if (a === 'view') toggleView();
@@ -88,11 +89,12 @@ LFUI.add('customize', (() => {
     if (!el) build();
     S.busy = true; S.err = null;
     el.hidden = false; el.className = 'ml loading'; void el.offsetWidth; el.classList.add('in');
-    sfx('stage'); buzz(10);
+    buzz(10);
+    U.H.lab.enter();                   // (the Sandbox's board waits)
     let ok = false;
     try { ok = await U.H.lab.ready(); } catch (e) { S.err = String(e && e.message || e); }
     if (!ok || !window.LFArena3D || !LFArena3D.lab) {
-      S.busy = false; el.hidden = true; el.className = 'ml';
+      S.busy = false; el.hidden = true; el.className = 'ml'; U.H.lab.leave();
       U.H.toast('Your lab needs 3D to open here'); return;
     }
     lab = LFArena3D.lab;
@@ -110,10 +112,10 @@ LFUI.add('customize', (() => {
     } catch (e) {
       S.err = String(e && e.message || e); console.warn('[lab] could not open:', S.err);
       try { lab.close(); } catch (er) {} U.H.lab.hold(false); U.H.lab.done();
-      S.busy = false; el.hidden = true; el.className = 'ml'; U.H.toast('Your lab could not open'); return;
+      S.busy = false; el.hidden = true; el.className = 'ml'; U.H.lab.leave(); U.H.toast('Your lab could not open'); return;
     }
     S.open = true; S.busy = false;
-    U.$('shell').hidden = true;        // (Home's robot sleeps while it's hidden)
+    U.$('shell').hidden = true;        // (the bottom bar, under this screen)
     insets(); lab.home(1250);
     el.classList.remove('loading'); el.classList.add('on');
     setCat(S.cat, false); refresh();
@@ -125,14 +127,17 @@ LFUI.add('customize', (() => {
       if (!ok || !S.open) return;
     }
     S.closing = true; tip('');
-    el.classList.remove('on'); el.classList.add('out');
-    sfx('tick');
-    await new Promise(r => setTimeout(r, U.reduce() ? 0 : 220));
+    el.classList.remove('on'); el.classList.add('out', 'loading');
+    if (!force) sfx('tick');
+    await wait(220);
     try { await (S.building || Promise.resolve()); } catch (e) {}
-    lab.close(); U.H.lab.hold(false); U.H.lab.done();
+    lab.close(); U.H.lab.hold(false);
+    try { await U.H.lab.done(); } catch (e) {}   // the Sandbox's room built first, so the veil lifts on the lab as it is now
+    U.H.lab.leave();
+    el.classList.add('gone'); await wait(240);
     S.open = false; S.closing = false; el.hidden = true; el.className = 'ml';
-    U.H.page('home');
   }
+  const wait = ms => new Promise(r => setTimeout(r, U.reduce() ? 0 : ms));
   function insets() {                // the camera keeps what it looks at in the middle of what the bars leave
     const top = $('.ml-top'), dr = $('.ml-dr');   // (their size as laid out: they may still be sliding in)
     const t = top.offsetTop + top.offsetHeight, h = dr.offsetHeight;
@@ -157,10 +162,7 @@ LFUI.add('customize', (() => {
   function refresh() {
     if (!el || !E) return;
     $('[data-a="undo"]').disabled = !E.canUndo(); $('[data-a="redo"]').disabled = !E.canRedo();
-    const dirty = E.dirty(), sv = $('.ml-save');
-    sv.classList.toggle('dirty', dirty); sv.classList.toggle('saved', !dirty);
-    sv.innerHTML = dirty ? '<span>SAVE</span>' : `${ic('check')}<span>SAVED</span>`;
-    sv.setAttribute('aria-label', dirty ? 'Save your lab' : 'Saved');
+    $('.ml-done').classList.toggle('dirty', E.dirty());
     cards();
   }
 
@@ -172,7 +174,7 @@ LFUI.add('customize', (() => {
     $('.ml-cn').textContent = CO().CATS.find(x => x.id === cat).name;
     items();
     if (user) {
-      sfx('tick'); buzz(5);
+      buzz(5);                         // (its sound: BTNSND in index.html)
       const f = FRAME[cat]; if (f && S.view === 'orbit') lab.fly(Object.assign(lab.firstView(), f(H())), 700);
     }
   }
@@ -244,28 +246,28 @@ LFUI.add('customize', (() => {
       if (m.center === 'dashed') { g.setLineDash([12, 9]); g.beginPath(); g.moveTo(0, 64); g.lineTo(128, 64); g.stroke(); g.setLineDash([]); } else { g.fillRect(0, 62, 128, 4); }
       if (/neon|toxic/.test(it.ref)) glow(64, 64, 60, m.endCol, 0.25);
     } else if (it.part === 'railing') {
-      const r = CAT.railings[it.ref]; bg('#1b3340', '#0c1c24');
-      g.fillStyle = '#3a4652'; g.fillRect(0, 96, 128, 12);
-      if (r.style === 'none') { g.strokeStyle = '#ffffff40'; g.lineWidth = 3; g.setLineDash([7, 6]); g.strokeRect(14, 44, 100, 50); g.setLineDash([]); }
-      else {
-        if (r.style === 'glass') { g.fillStyle = r.glass; g.globalAlpha = 0.35; g.fillRect(10, 40, 108, 56); g.globalAlpha = 1; g.fillStyle = '#ffffff55'; g.fillRect(16, 44, 4, 48); }
-        else { g.fillStyle = r.post; for (const y of [46, 66]) g.fillRect(8, y, 112, 6); }
-        g.fillStyle = r.post; for (const x of [8, 60, 112]) g.fillRect(x, 34, 8, 66);
-        for (const x of [12, 64, 116]) { glow(x, 34, 16, r.accent, 0.9); g.fillStyle = r.accent; g.beginPath(); g.arc(x, 34, 4, 0, 7); g.fill(); }
-      }
-    } else if (it.part === 'curb') {
-      const q = CAT.curbs[it.ref]; bg('#cfd4da', '#a9b0b9');
-      g.fillStyle = q.top; g.fillRect(0, 50, 128, 14); g.fillStyle = q.col; g.fillRect(0, 64, 128, 30);
-      g.fillStyle = '#ffffff30'; g.fillRect(0, 64, 128, 3); g.fillStyle = '#0003'; g.fillRect(0, 94, 128, 8);
-      if (it.ref === 'hazard-curb') { g.save(); g.beginPath(); g.rect(0, 64, 128, 30); g.clip(); g.fillStyle = '#1d232b'; for (let x = -40; x < 170; x += 20) { g.beginPath(); g.moveTo(x, 64); g.lineTo(x + 10, 64); g.lineTo(x - 20, 94); g.lineTo(x - 30, 94); g.fill(); } g.restore(); }
+      const r = CAT.railings[it.ref]; bg('#5d7c8c', '#2b4450');
+      if (r.style === 'glass') { g.fillStyle = r.glass; g.globalAlpha = 0.42; g.fillRect(10, 34, 108, 62); g.globalAlpha = 1; g.fillStyle = '#ffffff66'; for (const x of [20, 74]) { g.beginPath(); g.moveTo(x + 14, 38); g.lineTo(x + 24, 38); g.lineTo(x + 6, 94); g.lineTo(x - 4, 94); g.fill(); } g.fillStyle = mixc(r.post, '#ffffff', 0.2); g.fillRect(6, 30, 116, 5); }
+      else for (const y of [32, 53, 74]) { g.fillStyle = r.post; g.fillRect(4, y, 120, 8); g.fillStyle = '#ffffff3a'; g.fillRect(4, y, 120, 2); }
+      for (const x of [6, 59, 112]) { g.fillStyle = r.post; g.fillRect(x, 24, 10, 76); g.fillStyle = '#ffffff30'; g.fillRect(x, 24, 2.5, 76); }
+      g.fillStyle = '#1f242b'; g.fillRect(0, 96, 128, 14); g.fillStyle = '#ffffff22'; g.fillRect(0, 96, 128, 2);
     } else if (it.part === 'lighting') {
       const L = CAT.lighting[it.ref]; bg(L.hemi.sky, L.hemi.ground);
       glow(84, 36, 56, L.key.col, 0.95); g.fillStyle = L.void; g.globalAlpha = 0.55; g.fillRect(0, 96, 128, 32); g.globalAlpha = 1;
       if (L.accent) glow(30, 98, 30, L.accent, 0.8);
-    } else if (it.part === 'accent') {
-      bg('#13242d', '#07131a');
-      if (!it.col) { const cs = ['#ffa630', '#36e0ff', '#7dff3a', '#ff4fd8']; cs.forEach((col, i) => { glow(40 + (i % 2) * 48, 44 + (i >> 1) * 42, 30, col, 0.85); }); }
-      else { glow(64, 64, 56, it.col, 1); g.fillStyle = '#fff'; g.beginPath(); g.arc(64, 64, 9, 0, 7); g.fill(); }
+    } else if (it.part === 'lights') {   // the tubes at the foot of a wall, shining in the floor in front of it
+      const n = CAT.lights[it.ref].tubes, at = [n[0], n[1 % n.length]];
+      bg('#141922', '#2b2d3c'); g.fillStyle = '#0c0f15'; g.fillRect(0, 34, 128, 20);
+      at.forEach((col, i) => {
+        const x = 6 + i * 61, w = 55;
+        g.save(); g.globalCompositeOperation = 'lighter';   // (soft edges from strips laid over each other: Safari's canvas has no blur)
+        for (let j = 0; j < 9; j++) {
+          const e = j * 2.6, q = g.createLinearGradient(0, 50, 0, 124 - e); q.addColorStop(0, col); q.addColorStop(1, col + '00');
+          g.globalAlpha = 0.11; g.fillStyle = q; g.fillRect(x + e, 50, w - 2 * e, 74 - e);
+          g.globalAlpha = 0.16; g.fillStyle = col; g.fillRect(x - 4 + j / 2, 34 + j, w + 8 - j, 20 - 2 * j);
+        }
+        g.restore(); g.fillStyle = mixc(col, '#ffffff', 0.55); g.fillRect(x, 41, w, 6);
+      });
     } else if (it.part === 'dj' || it.part === 'speakers') {   // the booth or a speaker in its finish
       const f = CAT.booths[it.ref]; bg('#1b2f3a', '#09161d'); glow(64, 40, 60, '#ff4fd8', 0.22);
       const metal = (x, y, w, h, col) => { const q = g.createLinearGradient(x, y, x + w, y + h); q.addColorStop(0, mixc(col, '#ffffff', f.metal * 0.45)); q.addColorStop(0.5, col); q.addColorStop(1, mixc(col, '#000000', 0.35)); g.fillStyle = q; g.fillRect(x, y, w, h); };
@@ -292,7 +294,7 @@ LFUI.add('customize', (() => {
     if (!CO().owned(id)) { deny('Locked'); info(it); return; }
     const was = E.equipped(id), r = E.equip(id);
     if (!r.ok) { deny(r.why); return; }
-    if (!was) { sfx(it.part === 'setting' ? 'craft' : 'tick'); buzz(it.part === 'setting' ? 14 : 8); pop(id); }
+    if (!was) { sfx('tick'); buzz(it.part === 'setting' ? 14 : 8); pop(id); }
     info(it);
   }
   function pop(id) { const b = el.querySelector(`.ml-card[data-id="${CSS.escape(id)}"]`); if (b) { b.classList.remove('ml-pop'); void b.offsetWidth; b.classList.add('ml-pop'); } }
@@ -313,31 +315,27 @@ LFUI.add('customize', (() => {
     if (S.view === 'orbit') {
       tip('');
       S.view = 'battle'; lab.view('battle', U.H.lab.cam); el.classList.add('battle');
-      $('.ml-bv').hidden = false; sfx('versus'); buzz(10);
+      $('.ml-bv').hidden = false; sfx('tick'); buzz(10);
     } else {
       S.view = 'orbit'; lab.view('orbit'); el.classList.remove('battle'); $('.ml-bv').hidden = true; sfx('tick');
     }
     insets();
   }
 
-  // ---------------------------------------------------------------- saving
-  async function save() {
-    if (S.saving || !E) return;
-    S.saving = true;
-    try {
-      const cfg = M().commit(E.out());
+  // ---------------------------------------------------------------- done: kept, and back to the Sandbox to try it
+  function done() {
+    if (!S.open || S.closing) return;
+    if (E.dirty()) {                   // (nothing changed: nothing kept, so a lab you never touched isn't taken for one of your own)
+      E.saved(M().commit(E.out()));
       U.H.lab.battle();                // the lab you fight in from now on
-      E.saved(cfg);
       sfx('claim'); buzz(24);
-      const b = $('.ml-save').getBoundingClientRect();
-      U.burst(b.left + b.width / 2, b.top + b.height / 2, {n: 26, v0: 120, v1: 420, g: 520, life: 0.6, colors: ['#7dfca6', '#ffffff', '#8ff3ff', '#ffd56a']});
-      $('.ml-save').classList.remove('ml-pop'); void $('.ml-save').offsetWidth; $('.ml-save').classList.add('ml-pop');
-    } finally { S.saving = false; }
+    } else { sfx('tick'); buzz(8); }
+    return close(true);
   }
 
   addEventListener('resize', () => { if (S.open) requestAnimationFrame(insets); });
   return {
-    open, close, save,
+    open, close, done,
     get isOpen() { return S.open; }, get busy() { return S.busy; },
     // for the tests: the draft, what the screen is doing, and its pieces
     get E() { return E; }, get lab() { return lab; }, tapItem, setCat, toggleView,

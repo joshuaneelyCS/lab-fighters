@@ -54,8 +54,8 @@ async function tap(t, sel) {   // like a player: scroll it into view first if so
 }
 const shot = async (t, name) => { if (SHOTS) await t.page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 async function toBlueprint(t) {   // the Lab, the Bouncy Bomb's blueprint open in its panel
-  await tap(t, '.nv[data-go="build"]'); await sleep(400);
-  await tap(t, '.hcell[data-k="ball"] .hex'); await sleep(500);
+  await tap(t, '.nv[data-go="build"]'); await t.page.waitForFunction(() => LF.scr === 'build', null, { timeout: 8000 }); await sleep(400);
+  await tap(t, '.hcell[data-k="ball"] .hex'); await t.page.waitForSelector('#dpArt .hx', { timeout: 8000 }); await sleep(500);
   return E(t.page, () => { const R = e => { const r = e.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width }; };
     return { art: R(document.querySelector('#dpArt .hx')), toks: [...document.querySelectorAll('#dpFoot .dp-need li')].map(l => [l.dataset.m, R(l.querySelector('.atom,.apic,i,span') || l)]), lv: document.getElementById('dpLv').textContent }; });
 }

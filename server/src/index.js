@@ -23,15 +23,17 @@
 //                   {t:'match', mid, me, peer, foe, resumed?, duel?}   me/peer: 'a' or 'b' ('a', who waited longer or asked, hosts); duel: a friendly one
 //                   {t:'p', p} {t:'away'} {t:'back'} {t:'gone', why: 'left' | 'lost' | 'ended'}
 //                   {t:'you', code}                     your friend code, after 'hi'
-//                   {t:'soc', near, friends, fans}      people: {code, name, icon, lab, busy}; near you, friends online (who have you too), and those who have you but you don't
+//                   {t:'soc', near, friends, fans}      people: {code, name, icon, lab, skin, busy}; near you, friends online (who have you too), and those who have you but you don't
 //                   {t:'asked', from} {t:'unasked', from}   a challenge for you (from: their card), or taken back (from: their code)
 //                   {t:'reply', from, yes:false}        your challenge was turned down (or they started a battle)
 import {DurableObject} from 'cloudflare:workers';
+import {accounts} from './accounts.js';
 
 const PROTO = 3;             // only phones speaking the same version of the game's duel are paired (3: the host's arena rides in its presence)
 const MAX_MSG = 8192;        // bytes; the game keeps a presence under 4 KiB
 const RATE = 90;             // messages a second a phone may send (the game sends 20 to 30)
 const GRACE = 15000;         // ms a dropped phone has to reconnect to its match before the other one wins
+const QUIET = 65000;         // ms without a word (phones ping every 25 s) after which a phone is taken to be gone, though its connection never closed
 const NEAR_KM = 25;          // two phones this close by Cloudflare's IP location count as near each other (the same network always does)
 const NEAR_MAX = 12;         // players near you shown at once, nearest first
 const FRIENDS_MAX = 100;     // codes a phone may list as friends
@@ -73,7 +75,12 @@ export default {
       if ((req.headers.get('Upgrade') || '').toLowerCase() !== 'websocket') return new Response('Expected a WebSocket', {status: 426, headers: CORS});
       const w = await whereFrom(req, env, url), h = new Headers(req.headers);
       h.set('x-lf-net', w.net); h.set('x-lf-geo', w.geo ? w.geo.join(',') : '');
+      h.set('x-lf-quiet', env.LF_TEST === '1' ? url.searchParams.get('quiet') || '' : '');   // (the tests don't wait a minute)
       return lobby().fetch(new Request(req, {headers: h}));
+    }
+    if (url.pathname.startsWith('/account/')) {   // players' accounts and their saved games (accounts.js)
+      try { return await accounts(req, env, url, (await whereFrom(req, env, url)).net); }
+      catch (err) { console.error('account', url.pathname, err && err.stack || err); return Response.json({ok: false, e: 'server'}, {status: 500, headers: CORS}); }
     }
     if (url.pathname === '/stat') return lobby().fetch(new Request(url.origin + '/stat'));
     return new Response('Bad Chemistry matchmaking. Games connect a WebSocket to /ws.\n', {headers: {'content-type': 'text/plain; charset=utf-8', ...CORS}});
@@ -113,6 +120,12 @@ export class Lobby extends DurableObject {
   att(ws) { try { return ws.deserializeAttachment() || {}; } catch (err) { return {}; } }
   put(ws, a) { ws.serializeAttachment(a); }
   open() { return this.ctx.getWebSockets().filter(ws => ws.readyState === 1); }
+  // is this phone still there? One that lost its signal, or was put away, can look connected for minutes: the last we heard is
+  // its last ping (answered without waking the lobby), its search, or its hello
+  there(ws, a) {
+    let p = 0; try { p = +this.ctx.getWebSocketAutoResponseTimestamp(ws) || 0; } catch (err) {}
+    return Date.now() - Math.max(p, a.since || 0, a.t || 0) < (a.quiet || QUIET);
+  }
   send(ws, m) { try { ws.send(typeof m === 'string' ? m : JSON.stringify(m)); } catch (err) {} }
 
   async fetch(req) {
@@ -120,14 +133,15 @@ export class Lobby extends DurableObject {
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
     const net = String(req.headers.get('x-lf-net') || '').slice(0, 24), g = String(req.headers.get('x-lf-geo') || '').split(',').map(Number);
-    this.put(server, {st: 'new', t: Date.now(), net, geo: g.length === 2 && g.every(Number.isFinite) ? g : null});
+    const quiet = int(req.headers.get('x-lf-quiet') || QUIET, 100, QUIET, QUIET);
+    this.put(server, Object.assign({st: 'new', t: Date.now(), net, geo: g.length === 2 && g.every(Number.isFinite) ? g : null}, quiet === QUIET ? {} : {quiet}));
     return new Response(null, {status: 101, webSocket: client});
   }
 
   counts() {
     const seen = new Set(); let online = 0, searching = 0, playing = 0;
     for (const ws of this.open()) {
-      const a = this.att(ws); if (!a.cid || seen.has(a.cid)) continue;
+      const a = this.att(ws); if (!a.cid || seen.has(a.cid) || a.st !== 'match' && !this.there(ws, a)) continue;
       seen.add(a.cid); online++;
       if (a.st === 'search') searching++; else if (a.st === 'match') playing++;
     }
@@ -218,11 +232,12 @@ export class Lobby extends DurableObject {
     if (a.st === 'match') return;
     this.dropAsks(ws, a);
     Object.assign(a, {st: 'search', since: Date.now(), prof: profile(m.prof)});
-    // the phone that has waited longest (never yourself on another screen)
+    // the phone that has waited longest (never yourself on another screen, nor one that has gone quiet)
     let best = null, ba = null;
     for (const o of this.open()) {
       if (o === ws) continue;
       const oa = this.att(o);
+      if (oa.st === 'search' && !this.there(o, oa)) { this.put(o, idle(oa)); try { o.close(1001, 'quiet'); } catch (err) {} continue; }   // (if it is there after all, it reconnects and searches again)
       if (oa.st === 'search' && oa.proto === PROTO && oa.cid !== a.cid && (!ba || oa.since < ba.since)) { best = o; ba = oa; }
     }
     if (!best) { this.put(ws, a); this.send(ws, {t: 'queued'}); return this.bump(); }
@@ -280,7 +295,7 @@ export class Lobby extends DurableObject {
     return -1;
   }
   busy(a) { return a.st === 'match' || a.st === 'search' || !!a.busy; }
-  card(a) { return {code: a.code, name: a.card.name, icon: a.card.icon, lab: a.card.lab, busy: this.busy(a)}; }
+  card(a) { return {code: a.code, name: a.card.name, icon: a.card.icon, lab: a.card.lab, skin: a.card.skin, busy: this.busy(a)}; }
   mutual(a, b) { return (a.friends || []).includes(b.code) && (b.friends || []).includes(a.code); }   // friends both ways (someone you removed isn't)
   social() {                        // each phone's lists, sent when they change (at most every SOC_MS)
     if (this.socT) return;

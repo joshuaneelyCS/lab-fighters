@@ -1,6 +1,6 @@
 // The lab's cosmetic inventory: every customization item a player can put in their laboratory, what it is, and whether they
-// own it. Only what a match shows: the floor and its lines, the railing and edge round it, the DJ booth and speakers at the top,
-// the light, and the setting (where the arena is: underground, on a rooftop, in a cave...). An item is a part from the modular
+// own it. Only what a match shows: the floor and its lines, the walls round it and the lights on them, the DJ booth and speakers at the top,
+// the room's light, and the setting (where the arena is: underground, on a rooftop, in a cave...). An item is a part from the modular
 // arena's catalogue (js/arena-kit.js), dressed for players: a name, a description, a category, a rarity, a picture and how it is
 // unlocked. Nothing here draws or builds (js/core/mylab.js and js/arena-kit.js do); it runs in Node too, for the tests and later a server.
 //
@@ -30,24 +30,14 @@
   // the inventory's tabs, in order: only what a match shows. parts: what kind of thing each holds (its rows)
   const CATS = [
     {id: 'floors', name: 'Floor', short: 'Floor', parts: ['floor', 'markings']},
-    {id: 'walls', name: 'Walls', short: 'Walls', parts: ['railing', 'curb']},
+    {id: 'walls', name: 'Walls', short: 'Walls', parts: ['railing', 'lights']},
     {id: 'top', name: 'Top', short: 'Top', parts: ['dj', 'speakers']},
-    {id: 'lights', name: 'Lights', short: 'Lights', parts: ['lighting', 'accent']},
+    {id: 'mood', name: 'Mood', short: 'Mood', parts: ['lighting']},
     {id: 'setting', name: 'Setting', short: 'Setting', parts: ['setting']}
   ];
-  const GROUPS = {floor: 'Floor', markings: 'Lines', railing: 'Railing', curb: 'Edge', dj: 'DJ booth', speakers: 'Speakers', lighting: 'Mood', accent: 'Lamps', setting: ''};
+  const GROUPS = {floor: 'Floor', markings: 'Lines', railing: 'Walls', lights: 'Lights', dj: 'DJ booth', speakers: 'Speakers', lighting: 'Mood', setting: ''};
   // which catalogue table each part comes from
-  const TABLE = {floor: 'floors', markings: 'markings', railing: 'railings', curb: 'curbs', dj: 'booths', speakers: 'booths', lighting: 'lighting', setting: 'settings'};
-  // the lamps' colour (the railing's lamps, the curb's lights and the glow round them): a lighting trim (lighting.accent). auto: the mood's own
-  const LAMPS = [
-    {ref: 'auto', name: 'Mood Colour', col: null},
-    {ref: 'amber', name: 'Amber', col: '#ffa630'},
-    {ref: 'ice', name: 'Ice', col: '#6fe8ff'},
-    {ref: 'toxic', name: 'Toxic', col: '#7dff3a'},
-    {ref: 'magenta', name: 'Magenta', col: '#ff4fd8'},
-    {ref: 'violet', name: 'Violet', col: '#9a5cff'},
-    {ref: 'alarm', name: 'Alarm Red', col: '#ff3b3b'}
-  ];
+  const TABLE = {floor: 'floors', markings: 'markings', railing: 'railings', lights: 'lights', dj: 'booths', speakers: 'booths', lighting: 'lighting', setting: 'settings'};
   // what players read when they tap an item, and its rarity
   const DRESS = {
     'floor:lab-tile': ['Classic lab tiles.', 'common'],
@@ -58,16 +48,9 @@
     'markings:neon-lines': ['Cyan glow stripes.', 'rare'],
     'markings:toxic-lines': ['Acid-green stripes.', 'epic'],
     'railing:glass-rail': ['Safety glass on steel posts.', 'common'],
-    'railing:bar-rail': ['Yellow safety bars.', 'rare'],
-    'railing:neon-glass': ['Green glass, toxic lamps.', 'epic'],
-    'railing:brass-bars': ['Brass bars, warm lamps.', 'epic'],
-    'railing:ember-glass': ['Smoked glass, ember lamps.', 'legendary'],
-    'railing:none': ['Nothing in the way.', 'common'],
-    'curb:steel-curb': ['Brushed steel.', 'common'],
-    'curb:black-steel': ['Blackened steel.', 'rare'],
-    'curb:hazard-curb': ['Hazard yellow.', 'epic'],
-    'curb:brass-curb': ['Polished brass.', 'epic'],
-    'curb:stone-curb': ['Carved stone.', 'rare'],
+    'railing:bar-rail': ['Dark steel bars.', 'common'],
+    'lights:yellow': ['Warm yellow lights.', 'common'],
+    'lights:disco': ['Blue and pink neon.', 'epic'],
     'dj:black': ['The house booth.', 'common'], 'speakers:black': ['The house speakers.', 'common'],
     'dj:chrome': ['Mirror chrome.', 'rare'], 'speakers:chrome': ['Mirror chrome.', 'rare'],
     'dj:hazard': ['Hazard yellow.', 'rare'], 'speakers:hazard': ['Hazard yellow.', 'rare'],
@@ -81,13 +64,6 @@
     'lighting:crystal': ['Cold crystal glow.', 'epic'],
     'lighting:toxic-alert': ['Green alert glow.', 'epic'],
     'lighting:ember': ['Red-hot lava light.', 'legendary'],
-    'accent:auto': ['The mood\'s own colour.', 'common'],
-    'accent:amber': ['Warm amber lamps.', 'common'],
-    'accent:ice': ['Cold blue lamps.', 'rare'],
-    'accent:toxic': ['Radioactive green lamps.', 'rare'],
-    'accent:magenta': ['Hot pink lamps.', 'epic'],
-    'accent:violet': ['Deep violet lamps.', 'epic'],
-    'accent:alarm': ['Red alarm lamps.', 'legendary'],
     'setting:underground': ['A lab deep underground.', 'common'],
     'setting:night-lab': ['The lab after dark.', 'rare'],
     'setting:toxic-lab': ['The containment wing.', 'epic'],
@@ -105,7 +81,7 @@
     if (ALL) return;
     ALL = []; BY = new Map();
     const kit = K(), C = kit.CATALOG, starter = kit.validate(kit.preset('lab')).config;
-    const isStarter = (part, ref) => part === 'accent' ? ref === 'auto' : part === 'railing' ? ref === 'none' || ref === starter.railing.style : part === 'markings' ? ref === 'none' || ref === 'lab-hazard'
+    const isStarter = (part, ref) => part === 'railing' ? ref === starter.railing.style : part === 'markings' ? ref === 'none' || ref === 'lab-hazard'
       : part === 'lighting' ? ref === starter.lighting.preset : part === 'dj' || part === 'speakers' ? ref === starter.top[part]
       : part === 'setting' ? ref === 'underground' : starter[part] === ref;
     const add = (part, ref, o) => {
@@ -120,13 +96,12 @@
       }, o.extra || {}));
       BY.set(id, ALL[ALL.length - 1]);
     };
-    for (const part of ['floor', 'markings', 'railing', 'curb', 'dj', 'speakers', 'lighting', 'setting']) {
+    for (const part of ['floor', 'markings', 'railing', 'lights', 'dj', 'speakers', 'lighting', 'setting']) {
       for (const [ref, e] of Object.entries(C[TABLE[part]])) add(part, ref, {name: e.name, theme: e.theme, desc: e.desc, rarity: e.rarity,   // (a painted floor brings its own description and rarity)
         extra: part === 'lighting' ? {col: e.accent || null} : part === 'setting' ? {parts: {deck: e.deck, walls: e.walls, lighting: e.lighting, platform: e.platform}} : {}});
-      if (part === 'lighting') for (const L of LAMPS) add('accent', L.ref, {name: L.name, extra: {col: L.col}});
     }
     // the order within a tab: by row, then the starter first, then by rarity, then by name
-    const PORD = {floor: 0, markings: 1, railing: 0, curb: 1, dj: 0, speakers: 1, lighting: 0, accent: 1};
+    const PORD = {floor: 0, markings: 1, railing: 0, lights: 1, dj: 0, speakers: 1, lighting: 0};
     ALL.sort((a, b) => (PORD[a.part] || 0) - (PORD[b.part] || 0) || (b.unlock.starter ? 1 : 0) - (a.unlock.starter ? 1 : 0) || RARITY[a.rarity].rank - RARITY[b.rarity].rank || a.name.localeCompare(b.name));
   }
   const items = () => { build(); return ALL.slice(); };
@@ -179,7 +154,7 @@
     }
     return n;
   }
-  const API = {FORMAT, VERSION, RARITY, SOURCES, CATS, GROUPS, LAMPS, items, item, byPart, inCat, owned, source, grant, isNew, seen, clean, devAll, register, unregister, extras,
+  const API = {FORMAT, VERSION, RARITY, SOURCES, CATS, GROUPS, items, item, byPart, inCat, owned, source, grant, isNew, seen, clean, devAll, register, unregister, extras,
     bind(b) { bound = b; }, rebuild() { ALL = null; build(); }, stale() { ALL = null; }};   // stale: the catalogue has changed (read again when next asked)
   G.LFCosmetics = API;
 })();

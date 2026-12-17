@@ -1,5 +1,5 @@
 // The matchmaking server against its protocol (server/src/index.js): pairing, relaying, cancelling, leaving, a dropped
-// phone coming back, and a phone that never does. Runs against a local server: npm run server:dev, then
+// phone coming back, a phone that never does, and one that went quiet. Runs against a local server: npm run server:dev, then
 // node tests/server.test.mjs [ws://127.0.0.1:8799/ws]   (or point it at the deployed one)
 import WebSocket from 'ws';
 
@@ -9,8 +9,8 @@ const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } }
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const id = () => Math.random().toString(36).slice(2, 12) + Math.random().toString(36).slice(2, 8);
 
-function phone(cid = id()) {
-  const ws = new WebSocket(URL), got = [], waits = [];
+function phone(cid = id(), q = '') {
+  const ws = new WebSocket(URL + q), got = [], waits = [];
   ws.on('message', d => { const s = String(d), m = s === 'pong' ? {t: 'pong'} : JSON.parse(s); got.push(m); for (const w of waits.slice()) if (w.f(m)) { waits.splice(waits.indexOf(w), 1); w.res(m); } });
   const P = {
     ws, cid, got,
@@ -105,6 +105,21 @@ try {
   G2.close();
   await G1.wait('away');
   const lost = await G1.wait('gone', 20000); ok(lost.why === 'lost', 'gone: lost after the grace period');
+
+  // 10. a phone that went quiet while searching (no signal, its connection never closed) is nobody's opponent; one that still
+  //     pings is. (Only a local server takes ?quiet=; the real wait is a minute. Skipped against the deployed one.)
+  if (/127\.0\.0\.1|localhost/.test(URL)) {
+    const Q = phone(id(), '?quiet=700'), R1 = phone(id(), '?quiet=700'); await Promise.all([Q.ready, R1.ready]);
+    Q.hi(); await Q.wait('stat'); Q.send({t: 'find', prof: prof('Quiet', 0)}); await Q.wait('queued');
+    await sleep(1000);
+    const n = (await (await fetch(URL.replace(/^ws/, 'http').replace('/ws', '/stat'))).json()).searching; ok(n === 0, 'a quiet phone is not counted as searching');
+    R1.hi(); await R1.wait('stat'); R1.send({t: 'find', prof: prof('Rae', 0)}); await R1.wait('queued'); ok(true, 'a quiet phone is nobody\'s opponent');
+    ok(!Q.got.some(m => m.t === 'match'), '...and hears of no match');
+    for (let i = 0; i < 4; i++) { R1.send('ping'); await sleep(300); }
+    const T = phone(); await T.ready; T.hi(); await T.wait('stat'); T.send({t: 'find', prof: prof('Tom', 0)});
+    const mt = await T.wait('match'); ok(mt.foe.name === 'Rae', 'a searching phone that still pings is found');
+    for (const P of [Q, R1, T]) P.close();
+  }
 
   for (const P of [A, B2, E1, E2, F, G1]) P.close();
 } catch (err) { fail++; console.log('FAIL', err.message); }

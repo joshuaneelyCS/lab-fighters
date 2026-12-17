@@ -6,7 +6,7 @@ import path from 'path';
 const require = createRequire(import.meta.url), root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const mem = {}; globalThis.window = globalThis;
 globalThis.localStorage = {getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; }};
-for (const f of ['config', 'core/labs', 'core/level', 'core/rating', 'core/save', 'core/inventory', 'core/milestones', 'core/rewards', 'core/botskill', 'core/matchmaking', 'core/ranked']) require(path.join(root, 'js', f + '.js'));
+for (const f of ['config', 'core/labs', 'core/level', 'core/rating', 'core/daily', 'core/save', 'core/inventory', 'core/milestones', 'core/rewards', 'core/deals', 'core/botskill', 'core/matchmaking', 'core/ranked']) require(path.join(root, 'js', f + '.js'));
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m}: got ${JSON.stringify(a)}, want ${JSON.stringify(b)}`);
@@ -70,20 +70,28 @@ ok(r3.case && r3.case.tier === 'small' && P.cases.length === 1, 'small case onto
 const P2 = LFSave.fresh(); P2.best = 260; P2.rp = 120;
 eq(LFMilestones.stateOf(LFMilestones.byId('l1:250'), P2), 'ready', 'reached milestone stays claimable after a drop');
 
-// cases: ranges, no duplicates, blueprint rules
+// cases: construct cards first, atoms to go with them, credits; ranges, opened once
 const coinsB = P.coins, opened = LFRewards.openCase(P, inv, r3.case.id, 2);
 ok(opened.coins >= 25 && opened.coins <= 50, 'small case coins in range');
-ok(LFRewards.count(opened) >= 10 && LFRewards.count(opened) <= 20, 'small case elements in range');
+ok(LFRewards.count(opened) >= 4 && LFRewards.count(opened) <= 8, 'small case atoms in range');
+ok(LFRewards.cardCount(opened) >= 2 && LFRewards.cardCount(opened) <= 4 && Object.keys(opened.cards).length <= 2, 'small case: 2–4 cards, of at most two constructs');
 eq([P.coins - coinsB, P.cases.length], [opened.coins, 0], 'case paid out and removed');
 eq(LFRewards.openCase(P, inv, r3.case.id, 2), null, 'a case opens only once');
-for (let i = 0; i < 200; i++) {
-  const g = LFRewards.rollCase('large', inv, 1, 'seed' + i), n = LFRewards.count(g);
-  if (!(g.coins >= 75 && g.coins <= 125 && n >= 30 && n <= 50 + 12)) { ok(false, 'large case out of range ' + JSON.stringify(g)); break; }
+{
+  const K = LF_CONFIG.cases, inR = (n, [a, b]) => n >= a && n <= b, bad = [];
+  for (const tier of ['small', 'large', 'advanced']) for (let i = 0; i < 300; i++) {
+    const g = LFRewards.rollCase(tier, inv, 1, 'seed' + i), c = K[tier];
+    if (!(inR(g.coins, c.coins) && inR(LFRewards.cardCount(g), c.cards) && inR(LFRewards.count(g), c.elements) && Object.keys(g.cards).length <= c.kinds && !g.bp.length)) bad.push(tier + JSON.stringify(g));
+  }
+  ok(!bad.length, 'every case holds cards, atoms and credits within what it says ' + (bad[0] || ''));
+  // clearances open new constructs, so no case holds one, whatever its tier and however far you are
+  const none = Object.assign({}, inv, {own: {spear: 1, wall: 1}});
+  ok(['small', 'large', 'advanced'].every(t => Array.from({length: 200}, (_, i) => LFRewards.rollCase(t, none, 5, 'f' + i)).every(g => Object.keys(g.cards).every(k => none.own[k]))), 'a case only holds cards of constructs you have');
+  // granting: cards are counted per construct; a new one is yours from then on
+  const J = LFSave.fresh(), mine = JSON.parse(JSON.stringify(Object.assign({}, none, {spare: {}})));
+  LFRewards.grant(J, mine, {coins: 0, cards: {spear: 3, hand: 2}, mats: {}, bp: []});
+  eq([mine.spare.spear, mine.spare.hand, !!mine.own.hand], [3, 1, true], 'cards go to their own construct; the first of a new one makes it yours');
 }
-ok(LFRewards.rollCase('advanced', inv, 1, 's').bp.length === 1, 'advanced case: a guaranteed blueprint when one is left');
-const invAll = Object.assign({}, inv, {bp: Object.fromEntries(inv.craft.map(k => [k, 1]))});
-const adv = LFRewards.rollCase('advanced', invAll, 1, 's');
-ok(adv.bp.length === 0 && LFRewards.count(adv) >= 60 + 25, 'advanced case: elements instead when no blueprint is left');
 eq(JSON.stringify(LFRewards.rollCase('large', inv, 1, 'same')), JSON.stringify(LFRewards.rollCase('large', inv, 1, 'same')), 'same case, same contents');
 // U-Bucks in cases: rare, in range, and rolled last, so the rest of every case is what it would have been without them
 for (const [tier, lo, hi] of [['small', 0.025, 0.055], ['large', 0.08, 0.12], ['advanced', 0.22, 0.28]]) {
@@ -95,11 +103,34 @@ for (const [tier, lo, hi] of [['small', 0.025, 0.055], ['large', 0.08, 0.12], ['
   const K = LF_CONFIG.cases.large, keep = K.bucks, strip = g => JSON.stringify(Object.assign({}, g, {bucks: undefined}));
   const withB = Array.from({length: 300}, (_, i) => LFRewards.rollCase('large', inv, 1, 'b' + i)); K.bucks = null;
   const without = Array.from({length: 300}, (_, i) => LFRewards.rollCase('large', inv, 1, 'b' + i)); K.bucks = keep;
-  ok(withB.every((g, i) => strip(g) === strip(without[i])) && withB.some(g => g.bucks), 'bucks are rolled last: the credits, elements and blueprints of a case are unchanged');
+  ok(withB.every((g, i) => strip(g) === strip(without[i])) && withB.some(g => g.bucks), 'bucks are rolled last: the credits, cards and atoms of a case are unchanged');
   const Pb = LFSave.fresh(); K.bucks = {p: 1, n: [9, 9]};
   const cb = LFRewards.addCase(Pb, 'large', 't'), gb = LFRewards.openCase(Pb, inv, cb.id, 1); K.bucks = keep;
   eq([gb.bucks, Pb.bucks, Pb.opened[0].bucks], [9, 9, 9], 'bucks out of a case go into your balance and its history');
   ok(LFMilestones.describe({case: 'small'}).lines.includes('A 4% chance of 3–8 U-Bucks'), 'a case says its chance of bucks (the odds shown before buying)');
+}
+
+// daily deals: one free and the rest for credits, each once; the same all day, new ones at midnight
+{
+  const at = (d, h) => new Date(2027, 2, d, h), D = LFSave.fresh(), I = JSON.parse(JSON.stringify(Object.assign({}, inv, {spare: {}, own: {spear: 1, wall: 1, crawler: 1, hand: 1, laser: 1}}))), C = LF_CONFIG.deals;
+  D.tutorial = true; D.coins = 1000;
+  ok(LFDeals.today(D, I, 1, at(3, 9)) && !LFDeals.today(D, I, 1, at(3, 23)), 'today\'s deals are made once, and stay all day');
+  const list = JSON.parse(JSON.stringify(D.deals.list)), cards = list.filter(d => d.cards);
+  eq([list.filter(d => !d.price).length, list[0].price, cards.length, list.at(-1).case], [1, 0, C.cards.length, C.last.case], 'one free, the cards, and a case at the end');
+  eq(cards.map(d => Object.values(d.cards)[0]), C.cards, 'as many of each card as the settings say');
+  ok(new Set(cards.map(d => Object.keys(d.cards)[0])).size === cards.length && cards.every(d => I.own[Object.keys(d.cards)[0]]), 'a different construct in each, all of them yours');
+  ok(list.filter(d => d.was).every(d => d.price < d.was), 'a discount is a discount');
+  ok(LFDeals.free(D), 'the free one waits');
+  const f = LFDeals.take(D, I, 0, 1, at(3, 10)); ok(f && D.coins >= 1000 && !LFDeals.free(D), 'the free one costs nothing');
+  eq(LFDeals.take(D, I, 0, 1, at(3, 11)), null, 'and can be had once');
+  const c0 = D.coins, k = Object.keys(list[1].cards)[0], b = LFDeals.take(D, I, 1, 1, at(3, 12));
+  eq([c0 - D.coins, I.spare[k], !!b], [list[1].price, C.cards[0], true], 'a card costs its price and goes to its construct');
+  D.coins = 3; eq([LFDeals.take(D, I, 2, 1, at(3, 12)), D.coins], [null, 3], 'without the credits, nothing happens');
+  D.coins = 1000; const n = D.cases.length, o = LFDeals.take(D, I, list.length - 1, 1, at(3, 13)); ok(o && o.case && D.cases.length === n + 1, 'the case goes onto your shelf');
+  ok(LFDeals.left(at(3, 23)) === 3600e3, 'the time left runs to midnight');
+  eq(LFDeals.take(D, I, 2, 1, at(4, 0)), null, 'yesterday\'s deal can\'t be bought after midnight');
+  ok(LFDeals.free(D) && D.deals.got.length === 0 && JSON.stringify(D.deals.list) !== JSON.stringify(list), 'a new day: new deals, a new free one');
+  eq([LFDeals.clean({day: 1, list: [{price: 0, case: 'mega'}]}).list.length, LFDeals.clean('x').list.length, LFDeals.clean({day: 2, list: [{coins: 1e9, price: -5}], got: [0, 7, 0]})].map(x => JSON.stringify(x)), ['0', '0', '{"day":2,"list":[{"price":0,"coins":999}],"got":[0]}'], 'a damaged record of deals hands out nothing extra');
 }
 
 // persistence: one write, read back the same
@@ -129,6 +160,22 @@ ok(true, 'matchmaking loop');
 const job = LFMatchmaking.find({rp: 0, recent: [], levels: {}, maxLv: 4, matches: 0});
 ok(job.cancel(), 'cancel works'); job.promise.catch(e => ok(e.cancelled, 'cancel rejects with cancelled'));
 
+// lab clearances open the cards: each card belongs to one, its blueprint and the atoms to make it come once, and an older player keeps what they had
+{
+  const all = LF_CONFIG.labs.flatMap(l => l.cards), need = {spear: {Na: 1}, wall: {Si: 1}, crawler: {H: 3, F: 3}, hand: {C: 5, H: 8}, ball: {C: 4, H: 6}, battery: {Li: 1, C: 6}, laser: {C: 1, O: 2}, mirror: {Ag: 1}, bear: {H: 2, O: 1}};
+  eq(all.slice().sort().join(), Object.keys(need).sort().join(), 'every card is opened by exactly one clearance');
+  ok(all.every(k => LFLabs.withCard(k).cards.includes(k)) && LFLabs.withCard('nothing') === null, 'withCard finds it');
+  const bag = (own = {}) => ({mats: {Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0, Li: 0}, bp: {}, own: Object.assign({spear: 1, wall: 1, crawler: 1}, own), craft: all, cards: Object.fromEntries(all.map(k => [k, {need: need[k]}]))});
+  const a = bag(); eq(LFInventory.open(a, 1), [], 'the first clearance: nothing beyond training\'s cards');
+  eq(LFInventory.open(a, 2), ['hand', 'ball'], 'the second opens two'); eq([a.bp.hand, a.bp.ball, a.mats.C, a.mats.H, !!a.own.hand], [1, 1, 9, 14, false], '...their blueprints and atoms, for you to make');
+  eq([LFInventory.open(a, 2), a.mats.C], [[], 9], '...once');
+  eq(LFInventory.open(a, 4), ['battery', 'laser', 'mirror', 'bear'], 'two clearances at a time open all of theirs');
+  const b = bag({hand: 1, laser: 1}); eq([LFInventory.open(b, 2), b.mats.C], [['ball'], 4], 'a card you already had is not given again');
+  const roll = LFInventory.rollElements(600, bag({laser: 1, mirror: 1}), 1, LFInventory.rng('x')); ok(roll.Ag > 0 && roll.C > 0 && !roll.Li, 'elements: the atoms of cards you have, though their clearance is to come; none of those you don\'t');
+  const foe = (rp, own) => { const s = new Set(); for (let i = 0; i < 400; i++) { const d = LFMatchmaking.makeOpponent({rp, own, recent: [], levels: {}, maxLv: 4, matches: 30}).deck; for (const k in d) if (d[k]) s.add(k); } return [...s].sort().join(); };
+  eq(foe(0, []), 'crawler', 'an opponent at Clearance 1 brings nothing you can\'t have'); eq(foe(350, []), 'ball,crawler,hand', '...at Clearance 2, its cards too'); eq(foe(0, ['bear']), 'bear,crawler', '...and any more that you have');
+}
+
 // bot skill: rises with RP, personalities, training gets harder, no damage or health knobs
 const lo = LFBotSkill.forPlayer(0, 'balanced', 99), hi = LFBotSkill.forPlayer(1900, 'balanced', 99);
 ok(lo.react0 > hi.react0 && lo.block < hi.block && lo.gap0 > hi.gap0 && lo.fumble > hi.fumble, 'difficulty rises with RP');
@@ -138,8 +185,48 @@ ok(mid(50, 'block') > mid(0, 'block') && mid(50, 'block') < mid(100, 'block'), '
 ok(LFBotSkill.forPlayer(0, 'balanced', 0).block < lo.block, 'first ranked matches are gentler');
 ok(LFBotSkill.forPlayer(400, 'aggressive', 99).gap0 < LFBotSkill.forPlayer(400, 'defensive', 99).gap0, 'aggressive attacks more often');
 ok(LFBotSkill.forPlayer(400, 'chaotic', 99).odd > 0, 'chaotic plays odd moves');
-const tr = [1, 2, 3, 4, 5].map(LFBotSkill.training);
+const tr = [1, 2, 3, 4].map(LFBotSkill.training);
 ok(tr.every((t, i) => !i || t.react0 < tr[i - 1].react0 && t.gap0 < tr[i - 1].gap0), 'training gets a little harder each game');
 ok(!Object.keys(hi).some(k => /dmg|damage|hp|health|cool(?!$)|cd/i.test(k) && k !== 'ballCool'), 'no damage, health or cooldown knobs');
 
-setTimeout(() => { console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0); }, 30);
+setTimeout(() => { // ---------- the daily gift (js/core/daily.js) ----------
+{
+  const D = LFDaily, G = LF_CONFIG.daily.gifts, zone = process.env.TZ, at = (...a) => new Date(...a), you = () => Object.assign(LFSave.fresh(), {tutorial: true});
+  ok(G.length === 7 && G.every(g => g.coins > 0 || g.bucks > 0 || LF_CONFIG.bundles[g.bundle] || LF_CONFIG.cases[g.case]), 'seven gifts, each something that can be given');
+  for (const tz of ['America/Phoenix', 'America/New_York', 'Pacific/Auckland', 'Asia/Kolkata', 'UTC']) {
+    process.env.TZ = tz;
+    const p = you(), t0 = at(2026, 11, 15, 0, 5), c0 = p.coins;
+    ok(D.ready(p, t0), tz + ': the first is there at once');
+    const a = D.claim(p, inv, 1, t0); eq([a.reward, a.i, p.coins - c0], [G[0], 0, G[0].coins], tz + ': it pays the first gift');
+    ok(D.claim(p, inv, 1, at(2026, 11, 15, 23, 59, 59)) === null && p.daily.n === 1, tz + ': one a day, up to the last second');
+    eq(D.next(p, at(2026, 11, 15, 13, 20)).getTime(), at(2026, 11, 16).getTime(), tz + ': the next is there at midnight');
+    ok(D.ready(p, at(2026, 11, 16, 0, 0, 0)), tz + ': and it is');
+    // the days the clocks change: one gift each, and midnight is still midnight
+    for (const [m, d] of [[2, 8], [10, 1], [3, 5], [8, 27]]) {
+      const q = you(); let n = 0; for (let h = 0; h < 72; h++) if (D.claim(q, inv, 1, new Date(at(2026, m, d - 1).getTime() + h * 36e5 + 6e4))) n++;
+      ok(n === 3 || n === 4 && D.day(new Date(at(2026, m, d - 1).getTime() + 71 * 36e5 + 6e4)) - D.day(at(2026, m, d - 1)) === 3, `${tz} ${m + 1}/${d}: one gift for each date (${n})`);
+      const e = you(); D.claim(e, inv, 1, at(2026, m, d, 0, 30)); eq(D.next(e, at(2026, m, d, 12)).getTime(), at(2026, m, d + 1).getTime(), `${tz} ${m + 1}/${d}: the next at midnight`);
+    }
+  }
+  process.env.TZ = 'America/New_York';
+  // the row: in order, round and round; missed days cost nothing
+  const p = you(), seen = []; let d = 1;
+  for (let i = 0; i < 15; i++) { seen.push(D.claim(p, inv, 1, at(2027, 0, d, 9)).reward); d += i % 3 === 0 ? 5 : 1; }
+  eq(seen, Array.from({length: 15}, (_, i) => G[i % 7]), 'the gifts come in order, and a missed day skips none');
+  eq(p.cases.filter(c => c.src === 'daily').length, 2, 'two weeks: two cases onto the shelf');
+  const a = you(), b = LFSave.clean(JSON.parse(JSON.stringify(a))); a.daily.n = b.daily.n = 1;
+  eq(D.claim(a, inv, 1, at(2027, 0, 1)).got, D.claim(b, inv, 1, at(2027, 0, 1)).got, 'the same gift holds the same atoms, however often it is asked for');
+  // a phone whose date was wrong
+  const f = you(); D.claim(f, inv, 1, at(2031, 5, 1)); const now = at(2026, 11, 15, 12);
+  ok(!D.ready(f, now) && D.mend(f, now) && !D.ready(f, now) && D.ready(f, at(2026, 11, 16)), 'a date set years ahead and back: no second gift today, and the next is tomorrow\'s');
+  ok(!D.mend(f, now) && !D.mend(you(), now), 'nothing to mend otherwise');
+  // flying west over the date line: yesterday again, and no second gift for a date already opened
+  const w = you(); process.env.TZ = 'Pacific/Auckland'; const t = Date.UTC(2026, 11, 15, 20); D.claim(w, inv, 1, new Date(t)); process.env.TZ = 'Pacific/Honolulu'; const u = new Date(t + 36e5);
+  ok(!D.ready(w, u) && !D.mend(w, u), 'west over the date line: that date\'s gift is already open');
+  const nx = D.next(w, u); ok(D.ready(w, nx) && !D.ready(w, new Date(nx - 1)), 'and the next is there exactly when it says');
+  if (zone === undefined) delete process.env.TZ; else process.env.TZ = zone;
+  // the save
+  eq([LFSave.clean({daily: {n: 9, last: 20437}}).daily, LFSave.clean({}).daily, LFSave.clean({daily: 'x'}).daily, LFSave.clean({daily: {n: -4, last: 'y', extra: 1}}).daily], [{n: 9, last: 20437}, {n: 0, last: 0}, {n: 0, last: 0}, {n: 0, last: 0}], 'saved, and damaged records cleaned');
+}
+
+console.log(`${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0); }, 30);

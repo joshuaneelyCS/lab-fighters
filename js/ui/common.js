@@ -1,4 +1,4 @@
-// Shared pieces for the progression screens: credit and RP chips, counting numbers, credits that spin and fly to your balance,
+// Shared pieces for the progression screens: credit and rank chips, counting numbers, credits that spin and fly to your balance,
 // sparkle bursts, bottom sheets and a confirm dialog. Each screen module adds itself to LFUI.
 window.LFUI = (() => {
   const U = {H: null};
@@ -20,21 +20,27 @@ window.LFUI = (() => {
   U.icon = id => LF_CONFIG.icons.find(i => i.id === id) || LF_CONFIG.icons[0];
   U.picon = (id, cls = '') => { const i = U.icon(id); return `<span class="picon ${cls}" style="--c:${i.c}" aria-hidden="true">${U.esc(i.id)}</span>`; };
   U.coinChip = (cls = '') => `<span class="cchip coin ${cls}" data-coin aria-label="Credits">${U.ic('coin')}<b>${U.fmt(LFProgress.coins())}</b></span>`;
+  U.crGlint = '<i class="crg" aria-hidden="true"><i></i></i>';   // the light that sweeps over the credit in the resource bar (css/progression.css .crg)
   // the owner's backpack of credits (tools/credit_bag_embed.py): the picture for a small amount (below LF_CONFIG.creditArt.bag)
   U.crBag = (cls = '') => `<span class="crbag ${cls}" aria-hidden="true"></span>`;
   U.isBag = n => n > 0 && n < ((LF_CONFIG.creditArt || {}).bag || Infinity);
   U.bucksChip = (cls = '') => `<span class="cchip bucks ${cls}" data-bucks aria-label="U-Bucks">${U.ic('bucks')}<b>${U.fmt(LFProgress.bucks())}</b></span>`;
-  U.rpChip = (cls = '') => `<span class="cchip rp ${cls}" data-rp aria-label="Research Points">${U.ic('rp')}<b>${U.fmt(LFProgress.pro.rp)}</b></span>`;
+  // your lab clearance, by name, from an amount of Chemical X (yours, or an opponent's); and that amount as it is always shown: in droplets
+  U.clearance = rp => 'Clearance ' + LFLabs.of(rp).n;
+  U.drops = n => `<span class="drops">${U.ic('drop')}<b>${U.fmt(n)}</b></span>`;
   U.labVars = lab => `--lt:${lab.tint};--lg:${lab.glow}`;
   U.BUCKS = ['#ffffff', '#ece2ff', '#b99aff', '#8fe6ff'];    // the banknote's lavender and its holographic strip
   U.CREDIT = ['#ffffff', '#c8eeff', '#6cc6ff', '#b9a8ff'];   // the Cosmic Credit's sparkles: its silver, its opal's blues and violet
+  // puts text in an element by changing the text node it already has. textContent throws that node away for a new one, and the
+  // web view then paints everything on the page's layers again: 60 ms a frame while a number counted up on the results
+  U.setText = (el, txt) => { const n = el.firstChild; txt = String(txt); if (n && n.nodeType === 3 && !n.nextSibling) { if (n.data !== txt) n.data = txt; } else el.textContent = txt; };
   let held = 0, heldB = 0;               // while coins (or bucks) are flying, chips keep showing the old balance until they land
   U.hold = (n, b = 0) => { held = n; heldB = b; };
-  U.chips = () => {                     // every coin and RP chip on screen shows the current balance
-    const p = LFProgress.pro;
-    const put = (b, v) => { b.textContent = b.dataset.short ? U.short(v, +b.dataset.short) : U.fmt(v); };   // data-short: a tube with little room
+  U.chips = () => {                     // every coin and bucks chip on screen shows the current balance, and every droplet is your clearance's colour
+    const p = LFProgress.pro, liq = LFLabs.of(p.rp).liquid, root = document.documentElement.style;
+    if (root.getPropertyValue('--liq') !== liq) root.setProperty('--liq', liq);
+    const put = (b, v) => U.setText(b, b.dataset.short ? U.short(v, +b.dataset.short) : U.fmt(v));   // data-short: a tube with little room
     for (const b of document.querySelectorAll('[data-coin] b')) put(b, p.coins - held);
-    for (const b of document.querySelectorAll('[data-rp] b')) b.textContent = U.fmt(p.rp);
     for (const b of document.querySelectorAll('[data-bucks] b')) put(b, p.bucks - heldB);
   };
   U.bump = el => { if (!el) return; el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); };
@@ -47,10 +53,10 @@ window.LFUI = (() => {
   U.count = (el, a, b, ms, o = {}) => {
     const t0 = performance.now(), fmt = o.fmt || (v => (o.sign && v > 0 ? '+' : '') + U.fmt(v));
     let raf = 0, done = false, lastI = a;
-    const end = () => { if (done) return; done = true; cancelAnimationFrame(raf); el.textContent = fmt(b); if (o.done) o.done(); };
+    const end = () => { if (done) return; done = true; cancelAnimationFrame(raf); U.setText(el, fmt(b)); if (o.done) o.done(); };
     const step = now => {
       const k = Math.min(1, (now - t0) / Math.max(1, ms)), e = 1 - Math.pow(1 - k, 3), v = Math.round(a + (b - a) * e);
-      el.textContent = fmt(v);
+      U.setText(el, fmt(v));
       if (o.tick && v !== lastI) { lastI = v; o.tick(v); }
       if (k < 1) raf = requestAnimationFrame(step); else end();
     };
@@ -84,7 +90,7 @@ window.LFUI = (() => {
       a.onfinish = () => {
         c.remove(); live.delete(c); landed++;
         shown = Math.min(total, Math.round(share * landed));
-        if (b) b.textContent = U.fmt(base + shown);
+        if (b) U.setText(b, U.fmt(base + shown));
         U.bump(chip);
         U.burst(tx, ty, {n: 6, v0: 50, v1: 190, g: 160, life: 0.2, s0: 4, s1: 10, colors});
         if (U.H) U.H.sfx('coin', landed);
@@ -100,10 +106,10 @@ window.LFUI = (() => {
   };
 
   // sparkles: one canvas on top of everything while a burst is alive
-  const FX = {cv: null, ps: [], raf: 0, last: 0};
+  const FX = {cv: null, ps: [], raf: 0, last: 0}, fxDpr = () => Math.min(devicePixelRatio || 1, 2);
   function fxFrame(now) {
     const dt = Math.min(0.05, (now - FX.last) / 1000); FX.last = now;
-    const x = FX.cv.getContext('2d'), d = devicePixelRatio || 1;
+    const x = FX.cv.getContext('2d'), d = fxDpr();
     x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, innerWidth, innerHeight);
     x.globalCompositeOperation = 'lighter';
     for (const p of FX.ps) {
@@ -116,13 +122,13 @@ window.LFUI = (() => {
       x.restore();
     }
     FX.ps = FX.ps.filter(p => p.t < p.life);
-    if (FX.ps.length) FX.raf = requestAnimationFrame(fxFrame); else { FX.cv.remove(); FX.cv = null; }
+    if (FX.ps.length) FX.raf = requestAnimationFrame(fxFrame); else { FX.cv.remove(); FX.cv.width = FX.cv.height = 1; FX.cv = null; }
   }
   U.burst = (x, y, o = {}) => {
     if (U.reduce()) return;
     if (!FX.cv) {
       FX.cv = document.createElement('canvas'); FX.cv.className = 'fxcv';
-      const d = devicePixelRatio || 1; FX.cv.width = innerWidth * d; FX.cv.height = innerHeight * d;
+      const d = fxDpr(); FX.cv.width = innerWidth * d; FX.cv.height = innerHeight * d;
       document.body.appendChild(FX.cv); FX.last = performance.now(); FX.raf = requestAnimationFrame(fxFrame);
     }
     const cols = o.colors || ['#fff4c2', '#ffd56a', '#8ff3ff', '#ffffff'];
@@ -162,7 +168,7 @@ window.LFUI = (() => {
   });
 
   // what a reward looks like: credits (a backpack of them), a specimen case (each tier its own case: the briefcase, the
-  // toolbox, the crate), an element bundle or a lab
+  // toolbox, the crate), a kit of atoms or a lab
   U.caseImg = tier => {
     return `<img src="${U.H ? U.H.caseIcon(tier) : ''}" alt="" style="filter:drop-shadow(0 3px 6px #0007)">`;
   };
@@ -177,12 +183,41 @@ window.LFUI = (() => {
     return `<span class="rwic">${U.ic('coin')}</span>`;
   };
   U.matsLine = mats => Object.entries(mats || {}).filter(([, q]) => q > 0).map(([m, q]) => `${q} ${U.H.MATS[m] || m}`).join(', ');
+  U.cash = s => U.esc(s).replace(/(&[#\w]+;)|[^\d.,\s]+/g, (m, e) => e || `<u class="pc">${m}</u>`);   // a price as the App Store gives it: what isn't a number is in plain letters
+  // a glossy key's face (css/steel.css): its colour, what it says; and a price: in credits, in U-Bucks
+  U.key = (tone, html, cls = '') => `<span class="key ${tone} ${cls}">${html}</span>`;
+  U.price = (kind, n) => `${U.ic(kind === 'bucks' ? 'bucks' : 'coin', kind === 'bucks' ? 'bk' : '')}<b>${U.fmt(n)}</b>`;
+  U.cdi = (k, st) => `<span class="cdi">${st ? U.H.hexCard(k).replace(/st-\w+/, 'st-' + st) : U.H.hexCard(k)}</span>`;   // a construct's card, small
+  const pc = p => `${Math.round(p * 100)}<u class="pc">%</u>`, span = a => `${a[0]}–${a[1]}`;
+  // what a case holds, straight from LF_CONFIG.cases (which the cases are drawn from): [{id, ic, q, name}]. The App Store asks for the
+  // chances to be shown before anything drawn at random is paid for: every sheet that sells a case shows these
+  U.caseIn = tier => {
+    const c = LF_CONFIG.cases[tier];
+    return [{id: 'cards', ic: U.cdi('spear', 'own'), q: span(c.cards), name: 'Cards'}, {id: 'atoms', ic: U.H.atile('Na'), q: span(c.elements), name: 'Atoms'}, {id: 'coins', ic: U.ic('coin'), q: span(c.coins), name: 'Credits'}]
+      .concat(c.bucks ? [{id: 'bucks', ic: U.ic('bucks', 'bk'), q: pc(c.bucks.p), n: span(c.bucks.n), name: 'U-Bucks'}] : []);
+  };
+  U.caseInside = tier => `<ul class="si" aria-label="Every case holds">${U.caseIn(tier).map(i => `<li data-in="${i.id}" aria-label="${i.q.replace(/<[^>]+>/g, '')}${i.n ? ' chance of ' + i.n : ''} ${i.name}"><span class="ic">${i.ic}</span><b>${i.q}</b><small>${i.n ? '+' + i.n : i.name}</small></li>`).join('')}</ul>`;
+  // what you just got, all of it together: out of where you tapped, up in front of you, then off to the Laboratory (or sel).
+  // items: [{ic: html, n}], at: {x, y}
+  U.gain = (items, at, sel) => {
+    const to = document.querySelector(sel || '#nav .nv[data-go="build"]'); if (U.reduce() || !items.length) return;
+    const el = U.el(`<div class="gain" aria-hidden="true"><i class="gb"></i>${items.map(i => `<span class="gi"><span>${i.ic}</span><b>×${i.n}</b></span>`).join('')}</div>`), R = e => { const r = e.getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; };
+    document.body.appendChild(el);
+    const T = 1500, end = to ? R(to) : {x: innerWidth / 2, y: innerHeight}, w = innerWidth - 30, all = [...el.querySelectorAll('.gi')], tot = all.reduce((a, e) => a + e.offsetWidth + 14, 0), z = Math.min(1, w / tot);
+    el.querySelector('.gb').animate([{opacity: 0}, {opacity: 1, offset: 0.16}, {opacity: 1, offset: 0.66}, {opacity: 0, offset: 0.86}, {opacity: 0}], {duration: T, fill: 'both'});
+    if (z < 1) el.style.gap = 14 * z + 'px';
+    all.forEach((e, i) => {
+      const c = R(e), p = at || c, m = (a, k) => `translate(${(a.x - c.x).toFixed(1)}px,${(a.y - c.y).toFixed(1)}px) scale(${k})`, sq = `translate(${((innerWidth / 2 - c.x) * (1 - z)).toFixed(1)}px,0) scale(${z.toFixed(3)})`;
+      e.animate([{transform: m(p, 0.15), opacity: 0, easing: 'cubic-bezier(.16,.9,.3,1.25)'}, {opacity: 1, offset: 0.08}, {transform: sq, opacity: 1, offset: 0.28}, {transform: sq, opacity: 1, offset: 0.64, easing: 'cubic-bezier(.6,-.1,.8,.5)'}, {transform: m(end, 0.16), opacity: 1, offset: 0.97}, {transform: m(end, 0.1), opacity: 0}], {duration: T + i * 45, fill: 'both'});
+    });
+    setTimeout(() => { if (to) to.animate([{transform: 'none'}, {transform: 'scale(1.1)', offset: 0.35}, {transform: 'none'}], {duration: 300, easing: 'ease-out'}); U.H.sfx('tick'); }, T * 0.97);
+    setTimeout(() => el.remove(), T + all.length * 45 + 60);
+  };
   // open a specimen case from your shelf: saved first, then the reveal; done() once you've collected it
   U.openCase = (caseId, done) => {
     const got = LFProgress.openCase(caseId);
     if (!got) { if (done) done(); return null; }
-    const K = LF_CONFIG.cases[got.case.tier], n = LFRewards.count(got), extra = [got.bp.length ? 'a new blueprint' : '', got.bucks ? `${got.bucks} U-Bucks` : ''].filter(Boolean);
-    U.H.reveal({mats: got.mats, bp: got.bp, coins: got.coins, bucks: got.bucks}, {title: K.name, sub: `${got.coins} credits and ${n} elements${extra.length ? `, and ${extra.join(' and ')}!` : '.'}`, tier: got.case.tier}, () => { U.refresh(); if (done) done(got); });
+    U.H.reveal(got, {title: LF_CONFIG.cases[got.case.tier].name, tier: got.case.tier}, () => { U.refresh(); if (done) done(got); });
     return got;
   };
   // anything full-screen already up (an overlay, a case opening): celebrations wait their turn
@@ -193,9 +228,22 @@ window.LFUI = (() => {
     const n = LFProgress.popPromo();
     if (n) LFUI.results.promo(n, () => U.afterMatch(next)); else next();
   };
+  // ---------- memory: iOS closes the game's page (it reloads to the loading screen) once its pictures pass 2 GB ----------
+  // a screen that's done with: its canvases let go at once. Taken off the page, Safari would keep their pixels until it next
+  // tidies up, so match after match they added up
+  U.drop = el => { if (!el) return; for (const c of el.querySelectorAll('canvas')) c.width = c.height = 1; };
+  // a scene that fills the screen (a victory film, the results): while one is up the arena under it is neither drawn nor
+  // kept as pictures (body.scov). o.after: ms until it hides everything (its own fade in)
+  const covers = new Set();
+  U.cover = (el, after = 0) => {
+    covers.add(el);
+    const on = () => { if (covers.has(el)) document.body.classList.add('scov'); };
+    if (after) setTimeout(on, after); else on();
+  };
+  U.uncover = el => { covers.delete(el); if (!covers.size) document.body.classList.remove('scov'); };
   const mods = [];
   U.add = (name, m) => { U[name] = m; mods.push(m); };
-  U.page = n => { const m = {sandbox: U.sandbox, rewards: U.road, shop: U.shop, social: U.social}[n]; if (m) m.render(); };
+  U.page = n => { const m = {sandbox: U.sandbox, rewards: U.road, pass: U.badpass, shop: U.shop, social: U.social}[n]; if (m) m.render(); };
   U.init = H => { U.H = H; for (const m of mods) if (m.init) m.init(H); LFProgress.on(() => U.chips()); };
   U.refresh = () => { U.chips(); for (const m of mods) if (m.refresh) try { m.refresh(); } catch (err) { console.error(err); } };
   return U;

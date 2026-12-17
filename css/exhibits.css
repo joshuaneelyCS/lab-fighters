@@ -1,0 +1,59 @@
+/* Your lab clearances (js/ui/exhibits.js): the reference picture's flat dark-teal lab, its plain white lettering and a little magenta.
+   --u is a hundredth of the column's width, set by the page, so all of it keeps the picture's proportions on every phone; --h
+   is the same for the header, a little less where the back button leaves it less room.
+   Its letters are the picture's clean sans, not the game's drip alphabet. */
+.xb{--mg:#f0188f;--sans:'Barlow','Avenir Next','Helvetica Neue',system-ui,sans-serif;--u:4px;--h:4px;position:fixed;inset:0;z-index:96;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr);justify-items:center;
+  background:linear-gradient(#0a2c2b,#072022 55%,#041517);color:#f3f7f7;font:600 15px/1 var(--sans);-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;animation:xbIn .22s ease-out}
+.xb.out{opacity:0;transition:opacity .19s ease-in;pointer-events:none}
+@keyframes xbIn{from{opacity:0}}
+.xb-lab{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .4s}
+.xb.on .xb-lab{opacity:.8}
+/* the header: always there, the way back first under your thumb */
+.xb-top{position:relative;z-index:2;box-sizing:border-box;width:100%;display:flex;align-items:center;justify-content:center;gap:calc(var(--h)*2.3);padding:calc(env(safe-area-inset-top,0px) + 8px) max(10px,env(safe-area-inset-right)) 8px max(10px,env(safe-area-inset-left));
+  background:linear-gradient(#041213,#051b1b);box-shadow:0 1px 0 #1c4a48,0 6px 14px #000a}
+.xb-back{flex:none;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:1.5px solid #4d6b6c;border-radius:12px;background:linear-gradient(#2b3a3f,#131d20);box-shadow:inset 0 1px 0 #ffffff40,0 2px 0 #0009;color:#fff;cursor:pointer;touch-action:manipulation}
+.xb-back:active{transform:translateY(1px);background:linear-gradient(#1c282c,#10181b)}
+.xb-back:focus-visible{outline:2px solid var(--mg);outline-offset:2px}
+.xb:focus,.xb-back:focus:not(:focus-visible){outline:0}
+.xb-back svg{width:23px;height:23px;transform:scaleX(-1)}
+.xb-logo{flex:none;width:calc(var(--h)*26);height:auto;display:block}
+.xb-bar{flex:none;width:1.5px;height:calc(var(--h)*5);background:#8fa5a6}
+.xb h1{margin:0;font:600 calc(var(--h)*4.05)/1 var(--sans);letter-spacing:.015em;text-transform:uppercase;color:#f3f7f7}
+.xb-rate{flex:none;display:flex;align-items:center;gap:calc(var(--h)*1.5);margin-left:calc(var(--h)*.6)}
+.xb-rate svg{width:calc(var(--h)*5.2);height:calc(var(--h)*6.6)}
+.xb-rate span{display:grid;justify-items:center;gap:calc(var(--h)*.5)}
+.xb-rate b{font:700 calc(var(--h)*5.4)/.86 var(--sans);font-variant-numeric:tabular-nums}
+.xb-rate small{font:600 calc(var(--h)*2.2)/1 var(--sans);letter-spacing:.02em;white-space:nowrap;text-transform:uppercase}
+/* the column */
+.xb-view{position:relative;width:100%;max-width:560px;min-height:0;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;scrollbar-width:none}
+.xb-view::-webkit-scrollbar{display:none}
+.xb-page{position:relative;overflow:hidden}
+.xb-gl{position:absolute;left:0;top:0;display:block;pointer-events:none;opacity:0;transition:opacity .35s ease-out}
+.xb.on .xb-gl{opacity:1}
+.xb-name{position:absolute;margin:0;transform:translateY(-50%);font-family:'Avenir Next','Montserrat','Barlow',system-ui,sans-serif;font-weight:800;line-height:1;letter-spacing:.005em;white-space:nowrap;text-transform:uppercase;color:#f6f8f8;pointer-events:none;opacity:0;transition:opacity .35s ease-out}
+/* a clearance, in its case's top left corner: open or not, and the cards it gives (--k: a hundredth of the case's width) */
+.xb-clr{position:absolute;display:grid;justify-items:start;gap:calc(var(--k)*2.4);pointer-events:none;opacity:0;transition:opacity .35s ease-out}
+.xb-clr b{display:inline-flex;align-items:center;gap:calc(var(--k)*1.5);font:700 calc(var(--k)*5)/1 var(--sans);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;color:#f6f8f8;text-shadow:0 1px 3px #000c}
+.xb-clr b svg{width:calc(var(--k)*5.2);height:calc(var(--k)*5.2);color:#9fb9ba}
+.xb-clr.open b svg{color:#7ffcb0}
+.xb-clr span{display:flex;gap:calc(var(--k)*1.2)}
+.xb-clr .card-ic{flex:none;display:block;width:calc(var(--k)*11.4);height:calc(var(--k)*13.15);margin:0;filter:drop-shadow(0 2px 3px #0009)}
+.xb-clr.far span{filter:brightness(.62) saturate(.75)}
+.xb-scale,.xb-now{opacity:0;transition:opacity .35s ease-out;pointer-events:none}
+.xb.on :is(.xb-name,.xb-clr,.xb-scale,.xb-now){opacity:1}
+.xb-tick{position:absolute;left:calc(var(--u)*92);transform:translateY(-50%);font:500 calc(var(--u)*3.25)/1 var(--sans);font-variant-numeric:tabular-nums;letter-spacing:.01em;color:#e8eeee}
+.xb-tick::before{content:"";position:absolute;right:calc(100% + var(--u)*1.2);top:50%;width:calc(var(--u)*2.5);height:2px;margin-top:-1px;border-radius:1px;background:#e8eeee}
+.xb-tick.wide{font-size:calc(var(--u)*2.95)}
+.xb-tick.door{font-weight:800;color:#fff}                                   /* what a clearance takes: level with the top of its case */
+.xb-tick.door::before{background:var(--mg);width:calc(var(--u)*4.2);height:3px;margin-top:-1.5px}
+.xb-now{position:absolute;top:0;width:calc(var(--u)*12.2);will-change:transform}
+.xb-now svg{position:absolute;left:0;top:0;width:100%;height:auto;display:block;transform:translate(-6.600%,-89%)}
+.xb-now b{position:absolute;left:calc(var(--u)*3.9);top:calc(var(--u)*-4.150);width:calc(var(--u)*7);text-align:center;font:700 calc(var(--u)*3.75)/1 var(--sans);font-variant-numeric:tabular-nums;color:#fff;transform:translateY(-25%)}
+.xb-now.wide b{font-size:calc(var(--u)*3)}
+/* while it's fetched, and if it can't be */
+.xb-spin{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px;border-radius:50%;border:3.5px solid #7ffcf033;border-top-color:#7ffcf0;animation:xbSpin .8s linear infinite,xbIn .3s .35s both}
+.xb.on .xb-spin{display:none}
+@keyframes xbSpin{to{transform:rotate(1turn)}}
+.xb-sad{position:absolute;left:0;right:0;top:50%;margin:0;text-align:center;font:600 17px/1.3 var(--sans);color:#b9cccb}
+.xb-sad[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.xb,.xb.out,.xb *{animation:none;transition:none}}

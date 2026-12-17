@@ -299,7 +299,7 @@ window.LFCine = (() => {
     // the winner's Title Card, painted big (it shifts as the camera moves), darker toward the floor
     stage(g, W, Hh, pal, R, o) {
       const card = window.LFCards ? LFCards.get(o.card) : null;
-      if (card) { try { const c = LFCards.paint(card, W, Hh, {focus: o.focus || [0.5, 0.4], seed: 3}); g.drawImage(c, 0, 0); } catch (e) { gradientBg(g, W, Hh, pal); } }
+      if (card) { try { const c = LFCards.paint(card, W, Hh, {focus: o.focus || [0.5, 0.4], seed: 3}); g.drawImage(c, 0, 0); c.width = c.height = 1; } catch (e) { gradientBg(g, W, Hh, pal); } }
       else gradientBg(g, W, Hh, pal);
       const v = g.createLinearGradient(0, Hh * 0.45, 0, Hh); v.addColorStop(0, '#0000'); v.addColorStop(1, pal.deep + 'e6');
       g.fillStyle = v; g.fillRect(0, 0, W, Hh);
@@ -633,7 +633,7 @@ window.LFCine = (() => {
     yawn: () => { syn.tone('sawtooth', 320, 180, 0.8, 0.03); syn.noise(0.8, 0.05, 900, 500, 'bandpass', 3); },
     riser: o => syn.noise(o.len || 0.8, 0.2, 300, 6000, 'bandpass', 1, 0, (o.len || 0.8) * 0.9),
     rumble: () => syn.noise(1.2, 0.3, 300, 60, 'lowpass', 0.7, 0, 0.2),
-    next: () => { const h = HOST(); if (h) h.sfx('tick'); }
+    next: () => { const h = HOST(); if (h) h.sfx('notch'); }
   };
   const ears = [];
   function cue(name, o = {}) {
@@ -739,8 +739,11 @@ window.LFCine = (() => {
     };
     if (window.LFSpray && LFSpray.ready) LFSpray.ready.then(paintWord); else paintWord();
     let st = null, raf = 0, t = 0, last = 0, on = true, ready = false, phase = 'prep', iCue = 0, done = false, ground = null, SJ = null, curBg = d.start || 'stage', bgFrom = null, bgAt = -9, bgHow = 'cut', lastSt = 0, holdAt = 0;
-    const still = reduced();
+    const still = reduced(), washes = JSON.stringify([B.T.light, B.T.pulse]).includes('"wash"'); let drawn = true;
+    if (!washes) washEl.classList.add('off');
     document.body.appendChild(el); live++;
+    if (!o.over) U.cover(el);          // (it hides everything from its first frame)
+    if (window.LFPresent && LFPresent.letters) LFPresent.letters(el);   // the name as a picture, painted before the film starts
     if (o.over) el.classList.add('cn-over');
     audioOn();
     // every keyed moment that fires once (ui, sfx, fx, bg), in order
@@ -812,11 +815,13 @@ window.LFCine = (() => {
         const op = String(vis); if (cv._op !== op) { cv.style.opacity = op; cv._op = op; }
       }
       const so = (e, k, v) => { if (e['_' + k] !== v) { e.style[k] = v; e['_' + k] = v; } };
-      so(flashEl, 'opacity', fl.toFixed(3)); so(dimEl, 'opacity', String(clamp(L.dim))); so(washEl, 'background', `rgba(${L.wash.slice(0, 3).map(v => Math.round(clamp(v) * 255)).join(',')},${clamp(L.wash[3] || 0).toFixed(3)})`);
-      so(stageEl, 'transform', sh.x || sh.y ? `translate(${(sh.x * 0.35).toFixed(1)}px,${(sh.y * 0.35).toFixed(1)}px)` : '');
+      so(flashEl, 'opacity', fl.toFixed(3)); so(dimEl, 'opacity', String(clamp(L.dim))); if (washes) so(washEl, 'background', `rgba(${L.wash.slice(0, 3).map(v => Math.round(clamp(v) * 255)).join(',')},${clamp(L.wash[3] || 0).toFixed(3)})`);
+      so(stageEl, 'transform', `translate3d(${(sh.x * 0.35).toFixed(1)}px,${(sh.y * 0.35).toFixed(1)}px,0px)`);   // (never taken away: gaining or losing a transform repaints the whole picture, just as the hit lands)
       // the particles and the props in the robot's hands
       const [w2, h2] = size(), pr = projector(Object.assign({}, cam, {fov: cam.fov}), w2, h2), cd = pr(J.chest);
-      gB.clearRect(0, 0, w2, h2); gF.clearRect(0, 0, w2, h2);
+      const busy = PT.L.length || (d.props || []).length;   // (left alone while there is nothing on them: a canvas drawn on, even with nothing, is sent to the screen again)
+      if (busy || drawn) { gB.clearRect(0, 0, w2, h2); gF.clearRect(0, 0, w2, h2); }
+      drawn = !!busy;
       if (!still) PT.draw(gB, gF, pr, w2, h2, cd ? cd[2] : 100);
       const sNow = B.story(t);
       for (const p of d.props || []) {
@@ -876,11 +881,21 @@ window.LFCine = (() => {
     function skip() { if (!ready) { o.fast = true; return; } if (phase === 'play') { audioOff(); audioOn(); jump(d.len, true); cue('pose', {}); } else if (phase === 'hold') finish('next'); }
     function finish(why) {
       if (done) return; done = true;
-      if (o.onDone) try { o.onDone(why); } catch (e) { console.error(e); }
-      el.classList.add('out'); setTimeout(stop, 320);
+      const on2 = () => { if (o.onDone) try { o.onDone(why); } catch (e) { console.error(e); } };
+      if (o.over) { on2(); el.classList.add('out'); setTimeout(stop, 320); return; }
+      // a quick fade to black, and the film's pictures let go before what comes next (the results) makes its own: the two
+      // together were the most the game ever held, and on the phone that could get it closed
+      el.classList.add('cn-cut');
+      setTimeout(() => { shut(); setTimeout(() => { on2(); el.classList.add('out'); setTimeout(stop, 320); }, 50); }, 140);
+    }
+    let shutD = false;
+    function shut() {                  // the film's pictures let go; the dark behind them stays
+      if (shutD) return; shutD = true;
+      on = false; cancelAnimationFrame(raf); raf = 0; audioOff(); if (st) st.destroy(); st = null;
+      U.drop(el); if (ground) ground.img.width = ground.img.height = 1; ground = null; stageEl.remove();
     }
     let gone = false;
-    function stop() { if (!gone) { gone = true; live = Math.max(0, live - 1); } on = false; cancelAnimationFrame(raf); raf = 0; audioOff(); if (st) st.destroy(); st = null; if (el.isConnected) el.remove(); if (!done) { done = true; if (o.onDone) try { o.onDone('stopped'); } catch (e) {} } }
+    function stop() { if (!gone) { gone = true; live = Math.max(0, live - 1); } shut(); U.uncover(el); if (el.isConnected) el.remove(); if (!done) { done = true; if (o.onDone) try { o.onDone('stopped'); } catch (e) {} } }
     el.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; skip(); });
     $('[data-act="skip"]').addEventListener('click', () => { if (!ready) { o.fast = true; } finish('skip'); });
     $('[data-act="next"]').addEventListener('click', () => finish('next'));

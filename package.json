@@ -8,8 +8,9 @@
     "web": "node tools/app/build-web.mjs",
     "ios:sync": "node tools/app/build-web.mjs && cap sync ios",
     "ios:ship": "node tools/app/ship-ios.mjs",
-    "server:dev": "wrangler dev --config server/wrangler.jsonc --var LF_TEST:1",
-    "server:deploy": "wrangler deploy --config server/wrangler.jsonc",
+    "server:dev": "wrangler d1 migrations apply bad-chemistry --local --config server/wrangler.jsonc && wrangler dev --config server/wrangler.jsonc --var LF_TEST:1",
+    "server:deploy": "wrangler d1 migrations apply bad-chemistry --remote --config server/wrangler.jsonc && wrangler deploy --config server/wrangler.jsonc",
+    "server:players": "wrangler d1 execute bad-chemistry --remote --config server/wrangler.jsonc --command \"SELECT name, level, rp, coins, bucks, matches, wins, apple IS NOT NULL AS apple, date(seen/1000,'unixepoch') AS seen FROM accounts ORDER BY accounts.seen DESC LIMIT 50\"",
     "test:online": "node tests/online.test.mjs && node tests/social-server.test.mjs && node tests/social.test.mjs",
     "plays": "node tools/plays/record.mjs"
   },

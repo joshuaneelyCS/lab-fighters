@@ -1,5 +1,5 @@
 // Headless checks for the tap sounds (TAPSND, FIGHTSND, LABSND, SHOPSND, SANDSND and GOSND, made by tools/sound_embed.py): a tap on the menus plays the tap
-// sound as the finger lifts, at a different pitch each time, and so does a swipe; the Fight, Laboratory, Shop and Sandbox tabs play their own sounds instead (a locked Shop or Sandbox only its refusal), the
+// sound as the finger lifts, at a different pitch each time, and so does a swipe; a button plays the button click (CLICKSND); the Fight, Laboratory, Shop and Sandbox tabs play their own sounds instead (a locked Shop or Sandbox only its refusal), the
 // FIGHT button on Home its own too (with a short buzz, and the scanner's first beep waiting a beat), and a
 // button with a sound of its own plays only that. A slow drag, a long press, the battle's drawing area and sound turned off
 // stay silent. Chrome's headless shell, no windows.
@@ -33,7 +33,7 @@ await page.addInitScript(ob => { if (!sessionStorage.getItem('seeded')) { sessio
 await page.goto(URL_);
 await page.waitForFunction(() => window.LF && window.LF.G && window.LF.scr === 'home', null, { timeout: 15000 });
 await sleep(300);
-const taps = () => page.evaluate(() => LF.taps);
+const taps = () => page.evaluate(() => LF.taps), clicks = () => page.evaluate(() => LF.clicks), played = () => page.evaluate(() => LF.smpN);   // the soft tap (nothing pressed), the button click, and every recording's count
 const box = async sel => { const b = await page.locator(sel).first().boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
 const touch = async (pts, holdMs = 0) => {   // a real finger: down at the first point, through the rest, up at the last
   const cdp = await context.newCDPSession(page), at = p => ({ touchPoints: [{ x: p.x, y: p.y, id: 1 }] });
@@ -54,6 +54,7 @@ const flick = async pts => {
 // The tap count once it reaches n: the sound starts on a 40 ms timer, which a busy computer can hold up past a fixed wait.
 // Read a moment later, so a second (wrong) one shows too.
 const tapsBy = async n => { await page.waitForFunction(n => LF.taps >= n, n, { timeout: 2000 }).catch(() => {}); await sleep(150); return taps(); };
+const clicksBy = async n => { await page.waitForFunction(n => LF.clicks >= n, n, { timeout: 2000 }).catch(() => {}); await sleep(150); return clicks(); };
 
 // ---------- 1. the sounds themselves ----------
 // The page decodes them at the rate the computer's speakers run at, and that changes: a Bluetooth headset in a call runs at
@@ -91,10 +92,10 @@ for (const k of ['tap', 'fight', 'lab', 'shop', 'sand', 'go']) check(`${k}: star
 
 // ---------- 2. taps that play it ----------
 const fights = () => page.evaluate(() => LF.fights);
-let n0 = await taps();
-await touch([await box('#nav [data-go="social"]')]);   // Social
-let n1 = await tapsBy(n0 + 1);
-check('a finger tapping a menu tab plays it once', n1 === n0 + 1, { before: n0, after: n1, scr: await page.evaluate(() => LF.scr) });
+let n0 = await taps(), c0 = await clicks();
+await touch([await box('#nav [data-go="social"]')]);   // Social: a tab with no sound of its own
+let c1 = await clicksBy(c0 + 1), n1 = await taps();
+check('a button with no sound of its own plays the button click once, not the soft tap', c1 === c0 + 1 && n1 === n0, { clicks: [c0, c1], taps: [n0, n1], scr: await page.evaluate(() => LF.scr) });
 n0 = await taps(); let f0 = await fights();
 await touch([await box('#nav [data-go="home"]')]);
 check('the Fight tab plays its own sound instead', await fights() === f0 + 1 && await taps() === n0 && await page.evaluate(() => LF.scr) === 'home', { taps: [n0, await taps()], fights: [f0, await fights()] });
@@ -145,36 +146,88 @@ const press = await page.evaluate(() => ({ gos: LF.gos, rumbles: RUMBLES, sfx: S
 check('the FIGHT button on Home plays its own sound instead, and starts the search', press.gos === g0 + 1 && await taps() === n0 && press.search, { ...press, before: g0, taps: [n0, await taps()] });
 check('...with a little buzz (a 120 ms hum of the Taptic Engine in the app)', press.rumbles[0] === 120 && press.rumbles.filter(ms => ms === 120).length === 1, press.rumbles);   // (the doors' 380 ms rumble may follow if the read comes late)
 check('...and the search makes no sounds of its own (no scanner beeps)', !press.sfx.some(n => /scan|found/.test(n)), press.sfx);
-await page.evaluate(() => document.querySelector('#mm [data-act="cancel"]').click());
+await sleep(450); await page.evaluate(() => document.querySelector('#mm [data-act="cancel"]').click());   // (it sits out the first 0.4 s: a double tap on FIGHT is not a Cancel)
 await page.waitForFunction(() => !document.querySelector('#mm'), null, { timeout: 3000 }); await sleep(200);
-n0 = await taps(); s0 = await shops();
+n0 = await taps(); c0 = await clicks(); s0 = await shops();
 const social = await box('#nav [data-go="social"]');
 await page.mouse.click(social.x, social.y);
-n1 = await tapsBy(n0 + 1);
-check('a mouse click on a button plays it once', n1 === n0 + 1, { before: n0, after: n1 });
+c1 = await clicksBy(c0 + 1); n1 = await taps();
+check('a mouse click on a button plays the click once', c1 === c0 + 1 && n1 === n0, { clicks: [c0, c1], taps: [n0, n1] });
 const shop = await box('#nav [data-go="shop"]');
 await page.mouse.click(shop.x, shop.y); await sleep(150);
 check('...and on the Shop tab, its own sound once', await shops() === s0 + 1 && await taps() === n1 && await page.evaluate(() => LF.scr) === 'shop', { shops: [s0, await shops()], taps: [n1, await taps()] });
 n0 = await taps();
-await touch([{ x: 60, y: 78 }]);   // the Shop's subtitle
+await page.evaluate(() => document.querySelector('#shopDeals h2').scrollIntoView({ block: 'center' })); await sleep(150);
+const quiet = await box('#shopDeals h2');
+await touch([{ x: quiet.x, y: quiet.y }]);   // a heading in the Shop
 n1 = await tapsBy(n0 + 1);
-check('a tap on the screen away from any button plays it too', n1 === n0 + 1, { before: n0, after: n1 });
+check('a tap on the screen away from any button plays the soft tap', n1 === n0 + 1, { before: n0, after: n1 });
 await page.evaluate(() => LF.showScr('shop')); await sleep(400);
-const notes = []; n0 = await taps();
-for (let i = 0; i < 8; i++) { await touch([{ x: 60 + i * 8, y: 45 }]); await tapsBy(n0 + i + 1); notes.push(await page.evaluate(() => LF.tapNote)); }   // the Shop's title: nothing to press
+await page.evaluate(() => document.querySelector('#shopDeals h2').scrollIntoView({ block: 'center' })); await sleep(150);
+const head = await box('#shopDeals h2'), notes = []; n0 = await taps();
+for (let i = 0; i < 8; i++) { await touch([{ x: head.x - 28 + i * 8, y: head.y }]); await tapsBy(n0 + i + 1); notes.push(await page.evaluate(() => LF.tapNote)); }   // a heading in the Shop: nothing to press
 check('each tap is a different pitch from the one before', await taps() === n0 + 8 && notes.every((v, i) => i === 0 || v !== notes[i - 1]) && new Set(notes).size >= 3, { notes, taps: (await taps()) - n0 });
 await page.evaluate(() => LF.showScr('home')); await sleep(400);
 n0 = await taps();
 await flick([{ x: 300, y: 420 }, { x: 270, y: 420 }, { x: 230, y: 420 }, { x: 180, y: 422 }, { x: 120, y: 424 }]);
 n1 = await tapsBy(n0 + 1);
-check('a swipe across the pages plays it once', n1 === n0 + 1, { before: n0, after: n1, scr: await page.evaluate(() => LF.scr) });
+check('a swipe across the pages plays the soft tap once', n1 === n0 + 1, { before: n0, after: n1, scr: await page.evaluate(() => LF.scr) });
 await page.evaluate(() => { LF.showScr('shop'); LFProgress.pro.coins = 0; LFUI.shop.render(); document.querySelector('#shopS [data-item="kit-salt"]').scrollIntoView({ block: 'center' }); });
 await sleep(400);
 n0 = await taps();
 await touch([await box('#shopS [data-item="kit-salt"]')]);
 check('a button with a sound of its own plays only that (a kit you can\'t afford: its "no")', await taps() === n0 && /more credits/.test(await page.evaluate(() => document.getElementById('toast').textContent)), { before: n0, after: await taps() });
 
+// ---------- the December 15 batch: every recording decodes, and each button plays its own ----------
+const B15 = { click: 'CLICKSND', tab: 'TABSEL', lcard: 'LABCARD', pass: 'PASSPRESS', fly1: 'BOTTAP1', fly2: 'BOTTAP2', fly3: 'BOTTAP3', canin: 'CANPRESS', armsup: 'ARMSUP', armsdn: 'ARMSDOWN', pnup: 'PANELUP', pndn: 'PANELDOWN', bgup: 'DROPUP', bgdn: 'DROPDOWN',
+  armb: 'ARMBASE', armm: 'ARMMID', armq: 'ARMQUICK', arms: 'ARMSHORT', arma: 'ARMSMALL', shake: 'CANSHAKE', spray: 'SPRAYSND', spin: 'SPINSND', chime: 'PAINTDONE', land: 'ROBOTLAND', tfall: 'TUBEFALL', tshoot: 'TUBESHOOT', wait: 'WAITCHIME', found: 'FOUNDSND', swoosh: 'SWOOSH', collide: 'COLLIDE', vs: 'VSSND' };
+{
+  const src = fs.readFileSync(fileURLToPath(URL_), 'utf8'), mp3 = Object.fromEntries(Object.entries(B15).map(([k, v]) => [k, (src.match(new RegExp(`const ${v} = \\{vol: [\\d.]+, src: '(data:audio/mpeg;base64,[^']+)'`)) || [])[1]]));
+  const r = await page.evaluate(async mp3 => {
+    const o = {};
+    for (const [k, src] of Object.entries(mp3)) {
+      const b = atob(src.slice(src.indexOf(',') + 1)), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
+      const a = await new OfflineAudioContext(2, 1, 48000).decodeAudioData(u.buffer); let pk = 0, tail = 0;
+      for (let c = 0; c < a.numberOfChannels; c++) { const d = a.getChannelData(c); for (let i = 0; i < d.length; i++) pk = Math.max(pk, Math.abs(d[i])); for (let i = d.length - 240; i < d.length; i++) tail = Math.max(tail, Math.abs(d[i])); }
+      o[k] = { dur: +a.duration.toFixed(2), pk: +pk.toFixed(2), tail: +tail.toFixed(3), live: !!LF.sounds()[k] };
+    }
+    return o;
+  }, mp3);
+  const bad = Object.entries(r).filter(([, v]) => !(v.live && v.pk > 0.5 && v.tail < 0.02 && v.dur > 0.05));
+  check('all 31 of the December 15 recordings are in the page, decoded, at full level and ending in silence', Object.keys(r).length === 31 && !bad.length, bad.length ? Object.fromEntries(bad) : Object.fromEntries(Object.entries(r).map(([k, v]) => [k, v.dur])));
+}
+const plus = (a, b) => Object.fromEntries(Object.keys(b).filter(k => b[k] !== a[k]).map(k => [k, b[k] - a[k]]));   // what played between two counts
+const during = async f => { const a = await played(); await f(); await sleep(350); return plus(a, await played()); };
+{
+  await page.evaluate(() => LF.showScr('build')); await sleep(400);
+  const p = await during(async () => touch([await box('#cardsL button.hex')]));
+  check('a construct card in the Lab plays its own sound, and nothing else', JSON.stringify(p) === '{"lcard":1}', p);
+  const shut = () => page.evaluate(() => document.getElementById('dpX').click());   // the card's page, opened by the tap
+  await shut(); await sleep(400);
+  // what the audio engine is really given for each card: how fast it plays (its pitch) and how loud
+  await page.evaluate(() => {
+    const buf = LF.sounds().lcard, to = new WeakMap(), c0 = AudioNode.prototype.connect, s0 = AudioBufferSourceNode.prototype.start; window.CARDS_HEARD = [];
+    AudioNode.prototype.connect = function (n, ...r) { to.set(this, n); return c0.call(this, n, ...r); };
+    AudioBufferSourceNode.prototype.start = function (...r) { if (this.buffer === buf) CARDS_HEARD.push({ rate: +this.playbackRate.value.toFixed(3), vol: +to.get(this).gain.value.toFixed(2) }); return s0.apply(this, r); };
+  });
+  const hexes = await page.locator('#cardsL button.hex').count();
+  for (let i = 0; i < 8; i++) {
+    const b = page.locator('#cardsL button.hex').nth(i % Math.min(hexes, 3)); await b.scrollIntoViewIfNeeded(); const r = await b.boundingBox();
+    await touch([{ x: r.x + r.width / 2, y: r.y + r.height / 2 }]); await sleep(250); await shut(); await sleep(400);
+  }
+  const heard = await page.evaluate(() => CARDS_HEARD), rates = heard.map(h => h.rate);
+  check('each card tapped is at another pitch from the one before, several in a run', heard.length === 8 && rates.every((v, i) => i === 0 || v !== rates[i - 1]) && new Set(rates).size >= 3, rates);
+  check('...and quieter than the 1.2 it was', heard.length > 0 && heard.every(h => h.vol === 0.8), heard.map(h => h.vol));
+  await page.evaluate(() => { LF.showScr('home'); }); await sleep(700);
+  const fly = [];
+  for (let i = 0; i < 6; i++) { const q = await during(async () => touch([await box('#labAst .la-tap')])); fly.push(Object.keys(q).join('+')); await sleep(500); }
+  check('the flying robot plays one of its three each time, never the same twice running', fly.every((k, i) => /^fly[123]$/.test(k) && k !== fly[i - 1]) && new Set(fly).size >= 2, fly);
+  const bp = await during(async () => touch([await box('#passHand button')]));
+  check('the Bad Pass plays its own sound, and nothing else', JSON.stringify(bp) === '{"pass":1}', bp);
+}
+
 // ---------- 3. touches that don't ----------
+await page.reload(); await page.waitForFunction(() => window.LF && window.LF.G && window.LF.scr === 'home', null, { timeout: 15000 }); await sleep(300);
 await page.evaluate(() => { if (LF.scr !== 'home') document.querySelector('#nav [data-go="home"]').click(); });
 await sleep(400);
 n0 = await taps();
@@ -206,11 +259,11 @@ await page.evaluate(() => { LFUI.profile.open(); });
 await sleep(600);
 await page.evaluate(() => document.querySelector('.pf-snd').scrollIntoView({ block: 'center' }));
 await sleep(300);
-n0 = await taps();
+c0 = await clicks();
 await touch([await box('.pf-snd')]);
-n1 = await tapsBy(n0 + 1);
+c1 = await clicksBy(c0 + 1);
 const off = await page.evaluate(() => ({ saved: JSON.parse(localStorage.getItem('labfighters')).muted, pressed: document.querySelector('.pf-snd').getAttribute('aria-pressed') }));
-check('the profile\'s Sound switch turns sound off (its own tap still heard)', n1 === n0 + 1 && off.saved === true && off.pressed === 'false', { before: n0, after: n1, off });
+check('the profile\'s Sound switch turns sound off (its own click still heard)', c1 === c0 + 1 && off.saved === true && off.pressed === 'false', { before: c0, after: c1, off });
 n0 = await taps();
 await touch([{ x: 60, y: 300 }]);
 await flick([{ x: 300, y: 420 }, { x: 240, y: 420 }, { x: 160, y: 422 }]);   // quick, so it's silent for being off, not for being slow

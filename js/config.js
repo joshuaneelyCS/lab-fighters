@@ -1,67 +1,83 @@
 // Bad Chemistry: every balancing number for progression in one place.
-// Labs, Research Points, coins, specimen cases, milestones, the shop, matchmaking and bot difficulty all read from here,
+// Two separate things, as players see them.
+// LAB CLEARANCE: how far you are, and which cards you have opened. CHEMICAL X (pro.rp in the save and on the server), counted in
+// droplets, is won in matches against people and opens the next clearance. Nothing on screen says "rank" (the owner, 2026-12-16).
+// LEVEL: Research Points, RP (pro.xp), earned by upgrading cards and never lost, raise it, and it sets your health. The saved names
+// are older than the words on screen and stay as they are, so nobody's progress is lost and older apps can still play newer ones.
+// Clearances, Research Points, coins, specimen cases, milestones, the shop, matchmaking and bot difficulty all read from here,
 // so balancing never means hunting through the game code. Loaded before the game itself (a plain script: no build step).
 window.LF_CONFIG = (() => {
-  // ---------- laboratories: the RP ladder ----------
-  // min: the RP it starts at (and, once reached, the floor you can't drop below). art: the home picture ('home' is the
-  // current lab painting; later labs reuse it, tinted, until they have their own). arena: the battle floor (null: the
-  // standard white lab bench). cards / elements: what first appears in this lab (all of today's cards are Lab 1's).
+  // ---------- lab clearances ----------
+  // min: the Chemical X it opens at (and, once open, the floor you can't drop below). cards: what it opens: their blueprints and the
+  // atoms for a first one of each, the moment you reach it (LFInventory.open); anything you already have stays yours. Training teaches
+  // the first clearance's. elements: the atoms that turn up in rewards from then on (those of cards you have always do).
+  // art: the home picture ('home' is the current lab painting; later ones reuse it until they have their own, in the clearance's
+  // colour if home.tint is on). arena: the battle floor (null: the standard white lab bench).
+  // liquid: the colour of your Chemical X in it: the flask on Home (js/ui/ranktube.js), the clearances screen and every droplet.
   const labs = [
-    {n: 1, name: 'Foundation Laboratory', min: 0, tint: '#0fb2d8', glow: '#56e4f6', art: 'home', arena: null,
-      cards: ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery'], elements: ['Na', 'Cl', 'Si', 'O', 'H', 'F', 'C', 'Ag', 'Li'],
-      blurb: 'Salt, silica and acid: the basics of battle chemistry.'},
-    {n: 2, name: 'Molecular Laboratory', min: 300, tint: '#1fbf8f', glow: '#7af5c9', art: 'home', arena: null, cards: [], elements: [],
-      blurb: 'Bonds get stronger and opponents start to read your walls.'},
-    {n: 3, name: 'Cryogenic Laboratory', min: 700, tint: '#5aa9ff', glow: '#a9d6ff', art: 'home', arena: null, cards: [], elements: [],
-      blurb: 'Cold, precise and fast. Every mistake is punished.'},
-    {n: 4, name: 'Electromagnetic Laboratory', min: 1200, tint: '#f0b429', glow: '#ffe08a', art: 'home', arena: null, cards: [], elements: [],
-      blurb: 'Charged fields and expert opponents who counter on sight.'},
-    {n: 5, name: 'Quantum Laboratory', min: 1800, tint: '#a66bff', glow: '#d6b8ff', art: 'home', arena: null, cards: [], elements: [],
-      blurb: 'The frontier. Only master researchers get clearance.'}
+    {n: 1, name: 'Foundation', min: 0, tint: '#0fb2d8', glow: '#56e4f6', liquid: '#b02bff', art: 'home', arena: null,
+      cards: ['spear', 'wall', 'crawler'], elements: ['Na', 'Cl', 'Si', 'O', 'H', 'F']},
+    {n: 2, name: 'Chain Reaction', min: 300, tint: '#1fbf8f', glow: '#7af5c9', liquid: '#2fe36b', art: 'home', arena: null,
+      cards: ['hand', 'ball'], elements: ['C']},
+    {n: 3, name: 'Ricochet', min: 700, tint: '#5aa9ff', glow: '#a9d6ff', liquid: '#1fb6ff', art: 'home', arena: null,
+      cards: ['battery', 'laser', 'mirror'], elements: ['Li', 'Ag']},   // (together: a cannon fires off a battery, and its beam bounces off mirrors)
+    {n: 4, name: 'High Voltage', min: 1200, tint: '#f0b429', glow: '#ffe08a', liquid: '#ff9a1f', art: 'home', arena: null,
+      cards: ['bear'], elements: []},   // (its water is what sets a battery off)
+    {n: 5, name: 'Quantum', min: 1800, tint: '#a66bff', glow: '#d6b8ff', liquid: '#ff2f6d', art: 'home', arena: null, cards: [], elements: []}
   ];
 
-  // ---------- Research Points ----------
+  // ---------- Home's picture ----------
+  // Both off: every clearance shows the painting exactly as it was painted. tint: washes it in the colour of the one you have
+  // reached (from the second up). shade: darkens its top and bottom. The FIGHT tube, the Customize arms and the picture on the
+  // "clearance granted" screen follow these too.
+  const home = {tint: false, shade: false};
+
+  // ---------- Chemical X (pro.rp): what a match is worth ----------
   const rating = {
     win: 30, loss: -15, draw: 0,
-    beginnerMatches: 5, beginnerWin: 30, beginnerLoss: -5,   // the first five ranked matches cost less to lose
-    floorAtLab: true,                                         // once you reach a lab you can't drop below its minimum
+    beginnerMatches: 5, beginnerWin: 30, beginnerLoss: -5,   // the first five matches cost less to lose
+    floorAtLab: true,                                         // a clearance, once open, is never lost: you can't drop below its minimum
     abandonIsLoss: true                                       // a ranked match left unfinished (leaving, closing the page) counts as a defeat
   };
 
   // ---------- coins ----------
   const coins = {tutorial: 100, win: 30, loss: 10, draw: 15, promotion: 150};
-  // coins to upgrade a card from level n to n+1 (index 0: 1→2). Cards top out at level 4 today; the last two are ready for later.
-  const upgradeCoins = [50, 100, 200, 350, 550];
+  // coins to upgrade a card from level n to n+1 (index 0: 1→2). Cards have no top level: past the end of the list the price goes
+  // on climbing as it was, each rise upgradeCoinsStep bigger than the one before (800, 1100, 1450...).
+  const upgradeCoins = [50, 100, 200, 350, 550], upgradeCoinsStep = 50;
   const upgradeCoinsInTraining = true;                       // training's upgrades cost coins too: each training chest holds coins to pay for them
 
-  // ---------- your level: XP from upgrading cards, and the health it gives you ----------
-  // Every card upgrade earns XP (more for the higher levels); enough XP raises your level, and each level adds health in
+  // ---------- your level: Research Points (RP on screen, pro.xp in the save) from upgrading cards, and the health it gives you ----------
+  // Every card upgrade earns RP (more for the higher levels); enough RP raises your level, and each level adds health in
   // every battle. Everyone starts at level 1. Ranked bots bring a level at or just below yours (never above); a real
   // player online brings their own. js/core/level.js turns these numbers into levels and health.
   const player = {
-    upgradeXp: [10, 20, 40, 70, 110],                        // XP for a card upgrade, by the level it reaches (index 0: reaching level 2)
-    levelXp: [20, 40, 60, 80, 100, 130, 160, 200, 250, 300], // XP from level n to n+1 (index 0: 1→2); past the end, each level needs
+    upgradeXp: [10, 20, 40, 70, 110],                        // RP for a card upgrade, by the level it reaches (index 0: reaching level 2); past the
+    upgradeXpStep: 10,                                       // end it goes on climbing, each rise this much bigger than the one before (160, 220, 290...)
+    levelXp: [20, 40, 60, 80, 100, 130, 160, 200, 250, 300], // RP from level n to n+1 (index 0: 1→2); past the end, each level needs
     levelXpStep: 50,                                         // this much more than the one before
     maxLevel: 30,
-    hp: 250, hpPerLevel: 10,                                 // health at level 1, and how much each level adds
+    hp: 250, hpPerLevel: 15,                                 // health at level 1, and how much each level adds (the owner, 2026-12-16: a little more than 10, matches were over too quickly)
     levelDelta: [0, 0, -1]                                   // a ranked bot's level against yours, picked at random
   };
 
   // ---------- specimen cases ----------
-  // coins and elements are ranges [min, max]; bp: the chance of a blueprint you don't have yet (1: guaranteed when one exists);
-  // bpSwap: elements added instead when it would have held a blueprint and none is left to give.
-  // bucks: the rare chance (p) of some Universal Bucks inside, and how many [min, max].
+  // A case holds credits, construct cards and some atoms. coins, cards and elements (its atoms) are ranges [min, max]; kinds: how
+  // many different constructs its cards are for, all of them yours already: your lab clearance is what opens new ones, so no case holds
+  // or promises one. bucks: the rare chance (p) of some U-Bucks, and how many [min, max].
+  // Cards and atoms both upgrade a construct: its own cards are spent first, and atoms stand in for the missing ones, a recipe each.
   // Each tier is its own case: small the briefcase, large the toolbox, advanced the crate (the biggest, with the most in it).
   // scale: how big its case is drawn when it opens, against the briefcase.
   const cases = {
-    small: {name: 'Small Specimen Case', short: 'Small Case', coins: [25, 50], elements: [10, 20], bp: 0, bpSwap: 0, bucks: {p: 0.04, n: [3, 8]}, scale: 1, tint: '#9fe8ff'},
-    large: {name: 'Large Specimen Case', short: 'Large Case', coins: [75, 125], elements: [30, 50], bp: 0.35, bpSwap: 12, bucks: {p: 0.1, n: [8, 20]}, scale: 1.1, tint: '#ffd88a'},
-    advanced: {name: 'Advanced Specimen Case', short: 'Advanced Case', coins: [150, 250], elements: [60, 100], bp: 1, bpSwap: 25, bucks: {p: 0.25, n: [15, 40]}, scale: 1.2, tint: '#d6b8ff'}
+    small: {name: 'Small Specimen Case', short: 'Small Case', coins: [25, 50], cards: [2, 4], kinds: 2, elements: [4, 8], bucks: {p: 0.04, n: [3, 8]}, scale: 1, tint: '#9fe8ff'},
+    large: {name: 'Large Specimen Case', short: 'Large Case', coins: [75, 125], cards: [6, 9], kinds: 3, elements: [12, 18], bucks: {p: 0.1, n: [8, 20]}, scale: 1.1, tint: '#ffd88a'},
+    advanced: {name: 'Advanced Specimen Case', short: 'Advanced Case', coins: [150, 250], cards: [12, 18], kinds: 4, elements: [24, 36], bucks: {p: 0.25, n: [15, 40]}, scale: 1.2, tint: '#d6b8ff'}
   };
-  const bundles = {elements: 20, big: 32};                    // element bundles on the road: how many elements each holds
+  const cardCoins = 10;                                       // a case that has no construct to give cards of (cards have no top level, so there always is one today): credits instead, this many for each card
+  const bundles = {elements: 20, big: 32, small: 10};         // element bundles: how many elements each holds (small: the daily gift's)
 
-  // ---------- the research road: milestones in each lab ----------
-  // [rp, reward]. Rewards: {coins: n}, {case: tier}, {bundle: 'elements' | 'big'}. Each lab's last step (reaching the next lab)
+  // ---------- the research road: milestones in each clearance ----------
+  // [Chemical X, reward]. Rewards: {coins: n}, {case: tier}, {bundle: 'elements' | 'big'}. Each one's last step (reaching the next clearance)
   // is added for you: the promotion itself, with coins.promotion. A milestone, once reached, stays claimable even if you drop below it.
   const milestones = {
     1: [[50, {coins: 50}], [100, {case: 'small'}], [150, {bundle: 'elements'}], [200, {coins: 100}], [250, {case: 'large'}]],
@@ -71,61 +87,117 @@ window.LF_CONFIG = (() => {
     5: [[1900, {coins: 150}], [2000, {case: 'large'}], [2100, {bundle: 'big'}], [2200, {case: 'advanced'}], [2300, {coins: 250}], [2400, {case: 'advanced'}]]
   };
 
-  // ---------- the shop: element kits and specimen cases for coins ----------
-  // tint: the colour of the kit's card (its main element's colour)
+  // ---------- the shop: atom kits and specimen cases for coins ----------
+  // light: the colour of the light it stands in (media/shop/t3-*: c cyan, v violet, a amber, g green). for: the constructs it is for: it
+  // goes on sale with the first of them your clearance opens
   const shop = [
-    {id: 'kit-salt', name: 'Salt Kit', note: 'Salt Ninja Star copies', price: 40, mats: {Na: 4, Cl: 4}, tint: '#e39b16'},
-    {id: 'kit-silica', name: 'Silica Kit', note: 'Silica Wall copies', price: 45, mats: {Si: 3, O: 6}, tint: '#1aa3bb'},
-    {id: 'kit-acid', name: 'Acid Kit', note: 'Acid Crawler copies', price: 45, mats: {H: 4, F: 4}, tint: '#a89a12'},
-    {id: 'kit-polymer', name: 'Polymer Kit', note: 'Rubber Hand and Bouncy Bomb copies', price: 80, mats: {C: 9, H: 14}, tint: '#5b7cfa'},
-    {id: 'kit-optics', name: 'Optics Kit', note: 'Laser Cannon and Mirror copies', price: 60, mats: {C: 3, O: 6, Ag: 3}, tint: '#8796a6'},
-    {id: 'kit-lithium', name: 'Lithium Kit', note: 'Lithium Battery copies', price: 85, mats: {Li: 3, C: 18}, tint: '#c81e4a'},
-    {id: 'case-small', name: 'Small Specimen Case', note: '25–50 credits and 10–20 elements', price: 120, case: 'small'},
-    {id: 'case-large', name: 'Large Specimen Case', note: '75–125 credits, 30–50 elements, maybe a blueprint', price: 320, case: 'large'}
+    {id: 'kit-salt', name: 'Salt Kit', price: 40, mats: {Na: 4, Cl: 4}, light: 'a', for: ['spear']},
+    {id: 'kit-silica', name: 'Silica Kit', price: 45, mats: {Si: 3, O: 6}, light: 'c', for: ['wall']},
+    {id: 'kit-acid', name: 'Acid Kit', price: 45, mats: {H: 4, F: 4}, light: 'g', for: ['crawler']},
+    {id: 'kit-polymer', name: 'Polymer Kit', price: 80, mats: {C: 9, H: 14}, light: 'v', for: ['hand', 'ball']},
+    {id: 'kit-optics', name: 'Optics Kit', price: 60, mats: {C: 3, O: 6, Ag: 3}, light: 'c', for: ['laser', 'mirror']},
+    {id: 'kit-lithium', name: 'Lithium Kit', price: 85, mats: {Li: 3, C: 18}, light: 'a', for: ['battery']},
+    {id: 'case-small', name: 'Small Specimen Case', price: 120, case: 'small'},
+    {id: 'case-large', name: 'Large Specimen Case', price: 320, case: 'large'}
+  ];
+  // ---------- daily deals: js/core/deals.js, at the top of the Market ----------
+  // Six a day, new at midnight, each sold once. The first is free. Then construct cards for credits (cards: how many in each; card:
+  // what one costs, less off), for constructs you have that still go up, and last a specimen case at a lower price.
+  const deals = {
+    free: [{coins: 15}, {bundle: 'small'}, {coins: 25}, {bundle: 'small'}],   // one of these, at random
+    cards: [1, 2, 3, 5], card: 18, off: [0, 0, 0.1, 0.2],
+    last: {case: 'small', price: 90}
+  };
+  // ---------- the rest of the Market: coming later ----------
+  // Placeholders for now, each with its picture (media/shop). Give one `open: 'page'` once there's something to sell in it.
+  const market = [
+    {id: 'arenas', name: 'Arenas'}, {id: 'skins', name: 'Skins'}, {id: 'dances', name: 'Dances'},
+    {id: 'songs', name: 'Songs'}, {id: 'backgrounds', name: 'Backgrounds'}, {id: 'assets', name: 'Arena Props'}
   ];
   // ---------- bundles for real money: in the iPhone app, through the App Store ----------
   // product: the App Store product id (a consumable with this exact id in App Store Connect; ids can never be reused).
   // price: shown only until the App Store answers with the real price in the player's own currency, and in dev tools.
   // What one purchase gives: cases {tier: how many} (onto the shelf), and optionally mats {element: n}, coins and bucks.
-  // tag: a ribbon on the card. js/core/store.js sells them; LFProgress.grantPack hands them out, once per purchase.
+  // tag: a ribbon on the card. hero: the offer at the top of the Shop, with its key art (media/shop/hero). pic: its picture (media/shop).
+  // js/core/store.js sells them; LFProgress.grantPack hands them out, once per purchase.
   const packs = [
     {id: 'pack-small3', product: 'com.joshuaneely.labfighters.cases.small3', name: 'Small Case Bundle', cases: {small: 3}, price: '$3.99'},
-    {id: 'pack-large2', product: 'com.joshuaneely.labfighters.cases.large2', name: 'Large Case Bundle', cases: {large: 2}, price: '$4.99', tag: 'Best value'},
+    {id: 'pack-large2', product: 'com.joshuaneely.labfighters.cases.large2', name: 'Large Case Bundle', cases: {large: 2}, price: '$4.99', tag: 'Best value', hero: true},
     // Universal Bucks. The ids name a size, not an amount, so the amounts can change without a new product.
-    {id: 'pack-bucks-s', product: 'com.joshuaneely.labfighters.bucks.small', name: 'Wad of Bucks', bucks: 60, price: '$0.99'},
-    {id: 'pack-bucks-m', product: 'com.joshuaneely.labfighters.bucks.medium', name: 'Stack of Bucks', bucks: 325, price: '$4.99', tag: 'Popular'},
-    {id: 'pack-bucks-l', product: 'com.joshuaneely.labfighters.bucks.large', name: 'Vault of Bucks', bucks: 700, price: '$9.99', tag: 'Best value'}
+    {id: 'pack-bucks-s', product: 'com.joshuaneely.labfighters.bucks.small', name: 'Wad of Bucks', bucks: 60, price: '$0.99', pic: 'bk-s'},
+    {id: 'pack-bucks-m', product: 'com.joshuaneely.labfighters.bucks.medium', name: 'Stack of Bucks', bucks: 325, price: '$4.99', tag: 'Popular', pic: 'bk-m'},
+    {id: 'pack-bucks-l', product: 'com.joshuaneely.labfighters.bucks.large', name: 'Vault of Bucks', bucks: 700, price: '$9.99', tag: 'Best value', pic: 'bk-l'}
   ];
   // ---------- Universal Bucks buy credits (never the other way round) ----------
   // coins: the credits you get; bucks: what they cost. Bucks come from the packs above and, rarely, from specimen cases.
   const exchange = [
     {id: 'cr-100', coins: 100, bucks: 50},
-    {id: 'cr-550', coins: 550, bucks: 250},
-    {id: 'cr-1200', coins: 1200, bucks: 500, tag: 'Best value'}
+    {id: 'cr-550', coins: 550, bucks: 250, pic: 'cr-m'},
+    {id: 'cr-1200', coins: 1200, bucks: 500, tag: 'Best value', pic: 'cr-l'}
   ];
   // the picture for an amount of credits: below `bag`, the owner's backpack of credits (the smallest amount: every case and
-  // road reward, and the shop's cheapest offer); from `bag` up, a pile of credits until the bigger amounts get art of their own
+  // road reward, and the shop's cheapest offer); from `bag` up, its own picture (pic, above)
   const creditArt = {bag: 500};
+
+  // ---------- the Bad Pass (the battle pass): js/core/pass.js, its screen js/ui/badpass.js ----------
+  // It runs on the liquid in your flask on Home (chemical.name): whatever a match adds to the flask (rating.win) goes into the
+  // pass too. Losing takes some out of the flask, never out of the pass. need: how much of it fills a tier (you start on tier 1).
+  // price: U-Bucks to unlock the Bad lane. fill: U-Bucks to fill a whole tier yourself; one partly full costs that much less.
+  // tiers: [the free reward, the Bad one] from tier 1. Rewards: {coins}, {bucks}, {bundle}, {case: tier} as on the road, and
+  // {skin: id}, a robot colour. big: every so many tiers is a big one, which the foot of the screen looks ahead to. id: change it
+  // for a new pass, and everyone starts again at tier 1.
+  const chemical = {name: 'Chemical X'};
+  const pass = {
+    id: 1, price: 300, need: 50, fill: 30, big: 10,
+    tiers: [
+      [{coins: 30}, {skin: 'rubber'}], [{bundle: 'elements'}, {coins: 75}], [{coins: 30}, {case: 'small'}], [{case: 'small'}, {bundle: 'big'}], [{coins: 50}, {bucks: 20}],
+      [{bundle: 'elements'}, {coins: 100}], [{coins: 40}, {case: 'large'}], [{bucks: 5}, {bundle: 'big'}], [{bundle: 'elements'}, {coins: 100}], [{case: 'large'}, {skin: 'splat'}],
+      [{coins: 40}, {case: 'small'}], [{bundle: 'elements'}, {coins: 100}], [{coins: 40}, {bundle: 'big'}], [{case: 'small'}, {bucks: 25}], [{bucks: 5}, {case: 'large'}],
+      [{coins: 50}, {coins: 125}], [{bundle: 'elements'}, {bundle: 'big'}], [{coins: 50}, {case: 'small'}], [{case: 'small'}, {coins: 125}], [{case: 'large'}, {case: 'advanced'}],
+      [{coins: 50}, {bucks: 25}], [{bundle: 'big'}, {case: 'large'}], [{coins: 60}, {coins: 150}], [{case: 'small'}, {bundle: 'big'}], [{bucks: 10}, {case: 'large'}],
+      [{coins: 60}, {coins: 150}], [{bundle: 'big'}, {case: 'large'}], [{coins: 75}, {bucks: 30}], [{case: 'large'}, {case: 'advanced'}], [{case: 'advanced'}, {skin: 'chrome'}]
+    ]
+  };
+
+  // ---------- the daily gift: the present on Home. js/core/daily.js, shown by js/ui/daily.js ----------
+  // One gift a day, in this order, then from the start again. A missed day costs nothing: the next one waits. As many as you like
+  // (the row on the Rewards page is made for seven). Gifts: {coins}, {bucks}, {bundle} and {case: tier}, as on the Bad Pass.
+  const daily = {gifts: [{coins: 20}, {bundle: 'small'}, {coins: 30}, {bundle: 'small'}, {coins: 40}, {bundle: 'elements'}, {case: 'small'}]};
+
+  // ---------- the clearances screen: js/ui/exhibits.js ----------
+  // Your Chemical X in one long pipette, past a glass case for each clearance to come. step: how often its scale is marked. cases: from
+  // the bottom of the screen up, in the order of their clearances (lab: which one; its name, its cards and what it takes are in labs).
+  // exhibit: what plays in it, by its name in EXHIBITS (tools/arena3d/cases/index.mjs, which says how to make one); without one it stands
+  // empty, with one pedestal turning or two. tag: what's sprayed on its back wall (TAGS in tools/arena3d/cases/paint.mjs).
+  const exhibits = {
+    step: 100,
+    cases: [
+      {id: 'chain', lab: 2, exhibit: 'catch', tag: 'skull'},
+      {id: 'ricochet', lab: 3, pedestals: 'two', tag: 'anarchy'},
+      {id: 'voltage', lab: 4, pedestals: 'one', tag: 'bolt'}
+    ]
+  };
 
   // ---------- matchmaking ----------
   const matchmaking = {
     wait: [1, 3],             // seconds of "Finding Opponent..." before one turns up
-    spread: 75,               // opponents within this many RP of you
+    spread: 75,               // opponents within this many droplets of Chemical X of you
     recent: 12,               // names not to meet again for this many matches
     versus: 4.4,              // seconds on the versus screen (js/present.js: the entrances, the panels slamming together, the
                               // details, a hold, the cut into the arena); a tap goes straight in
     // the levels of an opponent's cards, against yours (picked at random from the lab's list). Never above yours: bots
     // win by playing better, never by bigger numbers
     levelDelta: {1: [-1, -1, 0, 0], 2: [-1, 0, 0, 0], 3: [-1, 0, 0], 4: [0], 5: [0]},
-    // the chance an opponent brings each card beyond the Salt Ninja Star and the Silica Wall, by lab
+    // the chance an opponent brings each card beyond the Salt Ninja Star and the Silica Wall, by clearance (of those your clearance has opened, or you have)
     extras: {1: 0.45, 2: 0.6, 3: 0.75, 4: 0.85, 5: 0.95}
   };
 
   // ---------- playing people online ----------
-  // Battle looks for a real player first (js/net/online.js), then plays a bot. url: the matchmaking server (server/, a
-  // Cloudflare Worker); null: bots only. wait: seconds to look when someone else has the game open; alone: when nobody
-  // else does (someone may still open it and tap Battle meanwhile). connect: seconds allowed to reach the server.
-  const online = {url: 'wss://lab-fighters.lab-fighters.workers.dev/ws', wait: 8, alone: 2, connect: 2.5, debug: false};
+  // FIGHT looks for a real player (js/net/online.js). url: the matchmaking server (server/, a Cloudflare Worker); null:
+  // bots only. Nobody found? A bot steps in by itself, and nothing says it is one: after wait seconds when someone else has the
+  // game open (they are told you're looking, and may be about to join), after alone seconds when nobody does or the server
+  // can't be reached. Both [from, to], another number every time.
+  const online = {url: 'wss://lab-fighters.lab-fighters.workers.dev/ws', wait: [7, 10], alone: [4, 6], debug: false};
 
   // ---------- bot difficulty ----------
   // Bots obey the same rules as you: same cards, cooldowns, damage and health. Only how well they play changes:
@@ -151,9 +223,9 @@ window.LF_CONFIG = (() => {
     {rp: 1200, tier: 'Expert', s: sk([0.3, 0.52, 1.1, 0.58, 9, 9, 0.93, 0.26, 3, 1.4, 2.7, 0.16, 0.015, 0.68, 0.78, 0.37, 0.24, 0.32, 1, 0.15, 0.34, 0.85, 1, 0])},
     {rp: 1800, tier: 'Master', s: sk([0.24, 0.42, 1.0, 0.66, 7, 6, 0.97, 0.3, 3, 1.2, 2.4, 0.12, 0.005, 0.78, 0.88, 0.4, 0.26, 0.34, 1, 0.17, 0.4, 1, 1, 0])}
   ];
-  // the tier names by RP, as shown (the numbers above blend smoothly between their anchors, so difficulty never jumps)
+  // the tier names by Chemical X, as shown (the numbers above blend smoothly between their anchors, so difficulty never jumps)
   const tiers = [[0, 'Very Easy'], [100, 'Easy'], [200, 'Easy to Moderate'], [300, 'Moderate'], [500, 'Moderate to Advanced'], [700, 'Advanced'], [1200, 'Expert'], [1800, 'Master']];
-  // the first few ranked matches are gentler still: multipliers on the blended numbers
+  // the first few matches are gentler still: multipliers on the blended numbers
   const newcomer = {matches: 3, block: 0.6, gap: 1.2, react: 1.25, aimErr: 1.25};
 
   // personalities: multipliers (×) and additions (+) on the numbers above
@@ -170,14 +242,14 @@ window.LF_CONFIG = (() => {
   };
   const personalityOdds = {aggressive: 1, defensive: 1, balanced: 1.3, combo: 0.8, chaotic: 0.7};
 
-  // the five training games: each a little more capable than the last. firstMove: seconds before it starts.
+  // the bot in training's two games (1, 2), then in the practice match after a later card's lesson (3: the Rubber Hand's, 4: the
+  // Laser's). firstMove: seconds before it starts.
   //                       react0 react1 pen  block wallE aimE lane guard walls gap0 gap1 think fumb hunt mirr crawl hand ball bCool laser curve combo keep odd
   const training = {
     1: Object.assign(sk([1.7, 2.4, 2.3, 0.05, 44, 70, 0, 0, 0, 5.8, 7.6, 0.8, 0.28, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), {firstMove: 3.2}),
     2: Object.assign(sk([1.5, 2.1, 2.1, 0.08, 40, 60, 0.1, 0.35, 3, 5.2, 7.0, 0.7, 0.24, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), {firstMove: 2.8}),   // loves walls: your crawlers eat them
     3: Object.assign(sk([1.3, 1.9, 1.95, 0.1, 36, 52, 0.2, 0.1, 1, 4.6, 6.4, 0.65, 0.2, 0.05, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), {firstMove: 2.6}),
-    4: Object.assign(sk([1.2, 1.7, 1.85, 0.12, 32, 46, 0.25, 0.3, 3, 4.4, 6.0, 0.6, 0.18, 0.05, 0.05, 0, 0, 0, 0, 0.3, 0, 0, 0, 0]), {firstMove: 2.4}),   // fires lasers, for your mirrors; walls for your lasers
-    5: Object.assign(sk([0.95, 1.4, 1.7, 0.2, 26, 36, 0.4, 0.12, 2, 3.6, 5.2, 0.5, 0.13, 0.15, 0.15, 0.1, 0.05, 0.12, 0.45, 0.15, 0, 0.1, 0, 0]), {firstMove: 2.2})   // the final test: a fair first opponent
+    4: Object.assign(sk([1.2, 1.7, 1.85, 0.12, 32, 46, 0.25, 0.3, 3, 4.4, 6.0, 0.6, 0.18, 0.05, 0.05, 0, 0, 0, 0, 0.3, 0, 0, 0, 0]), {firstMove: 2.4})   // fires lasers, for your mirrors; walls for your lasers
   };
 
   // ---------- opponents' names and everyone's profile icons ----------
@@ -194,7 +266,7 @@ window.LF_CONFIG = (() => {
 
   return {
     save: {key: 'labfighters', version: 2, history: 20, settled: 60},
-    labs, rating, coins, upgradeCoins, upgradeCoinsInTraining, player, cases, bundles, milestones, shop, packs, exchange, creditArt, matchmaking, online,
+    labs, home, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, cardCoins, bundles, milestones, shop, deals, market, packs, exchange, creditArt, chemical, pass, daily, exhibits, matchmaking, online,
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityOdds, training},
     names, icons,
     // what your robot does when you win (clips in js/moves.js; its shot: VICTORIES in js/present.js; its icon: js/ui/profile.js); pro.cele is yours, a bot picks one at random
@@ -209,7 +281,7 @@ window.LF_CONFIG = (() => {
     // on: whether they play at all; onLoss: whether you see the winner's when you lose (theirs, as their phone picked it)
     cine: {on: true, onLoss: true},
     // your robot's colour (js/avatar.js paints its suit; pro.skin is yours). Without lab: everyone has it. lab: n unlocks it
-    // when you first reach that lab; any skin can also be handed out another way later (a case, the shop) into pro.skins.
+    // when you first reach that clearance; pass: won on the Bad Pass. Any skin can also be handed out another way (a case, the shop) into pro.skins.
     // finish: plastic (the default), metal (the chrome's reflections, coloured), glow (lit from inside at its edges),
     // shimmer (its colour turns as it moves). The first is the robot as it was made: white.
     skins: [
@@ -222,14 +294,18 @@ window.LF_CONFIG = (() => {
       {id: 'toxic', name: 'Toxic', col: '#7dff2e', finish: 'glow', lab: 2},
       {id: 'frost', name: 'Frost', col: '#6cbcff', finish: 'metal', lab: 3},
       {id: 'gold', name: 'Gold', col: '#ffbf3a', finish: 'metal', lab: 4},
-      {id: 'quantum', name: 'Quantum', col: '#9b5cff', finish: 'shimmer', lab: 5}
+      {id: 'quantum', name: 'Quantum', col: '#9b5cff', finish: 'shimmer', lab: 5},
+      {id: 'rubber', name: 'Rubber', col: '#ff5f22', pass: true},
+      {id: 'splat', name: 'Splat', col: '#ff2a96', finish: 'glow', pass: true},
+      {id: 'chrome', name: 'Chrome', col: '#dfe9f2', finish: 'metal', pass: true}
     ],
     // the match music: in every match one player is picked at random to be "on Aux", and a song from their records plays
     // through it (js/songs/<id>.js holds each, made by tools/song_embed.py). starter: everyone has it; any other is won
     // (LFProgress.unlockSong, into pro.songs: a case, a reward). The DJ in the arena plays them.
     songs: [
-      {id: 'bass-house', name: 'Bass House Extension', col: '#ff3cc8', starter: true},
-      {id: 'bass-battle', name: 'Bass Battle Hook', col: '#7dff3a', starter: true}
+      {id: 'bass-house', name: 'Bass House Extension', short: 'Bass House', col: '#ff3cc8', starter: true},
+      {id: 'bass-battle', name: 'Bass Battle Hook', short: 'Bass Battle', col: '#7dff3a', starter: true},
+      {id: 'concrete-veil', name: 'Concrete Veil', col: '#ffa52e', starter: true}
     ],
     // your own lab (the Customize Lab screen: js/ui/customize.js, js/core/mylab.js, js/core/cosmetics.js). devUnlockAll: every
     // item is yours to try (nothing is sold or won yet; turn it off once items are handed out). inBattle: saving your lab makes it

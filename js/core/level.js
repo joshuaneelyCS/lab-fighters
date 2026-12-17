@@ -1,11 +1,11 @@
-// Your level. Upgrading cards earns XP, XP raises your level, and your level sets your health in battle
-// (LF_CONFIG.player holds every number). Pure rules: nothing here saves or touches the screen. The XP itself lives in the
+// Your level. Upgrading cards earns Research Points (RP on screen, xp in the code and the save), RP raises your level, and your level sets your health in battle
+// (LF_CONFIG.player holds every number). Pure rules: nothing here saves or touches the screen. The RP itself lives in the
 // progression record (LFSave.pro.xp) and changes only through LFProgress.
 window.LFLevel = (() => {
   const P = () => LF_CONFIG.player;
   const int = v => Math.max(0, Math.floor(+v || 0));
   const top = () => Math.max(1, P().maxLevel | 0);
-  // XP to go from level n to n + 1
+  // RP to go from level n to n + 1
   function need(n) {
     const a = P().levelXp;
     return n <= a.length ? a[n - 1] : a[a.length - 1] + P().levelXpStep * (n - a.length);
@@ -21,12 +21,14 @@ window.LFLevel = (() => {
   // health at a level
   const hp = lv => P().hp + P().hpPerLevel * (Math.max(1, Math.min(top(), lv | 0 || 1)) - 1);
   const maxHp = () => hp(top());
-  // XP for upgrading a card to level lv
-  function forUpgrade(lv) {
-    const a = P().upgradeXp;
-    return a[Math.max(0, Math.min(a.length - 1, (lv | 0) - 2))] || 0;
+  // entry i of a list that goes on past its end: climbing as it was, each rise step bigger than the one before
+  function onward(a, step, i) {
+    const n = a.length - 1, k = i - n;
+    return k <= 0 ? a[Math.max(0, i)] || 0 : a[n] + k * (a[n] - a[n - 1]) + step * k * (k + 1) / 2;
   }
-  // every upgrade cards at these levels have had: the XP they're worth (an older save gets its XP back from this)
+  // RP for upgrading a card to level lv
+  const forUpgrade = lv => onward(P().upgradeXp, P().upgradeXpStep, (lv | 0) - 2);
+  // every upgrade cards at these levels have had: the RP they're worth (an older save gets its RP back from this)
   function fromCards(lvl) {
     let n = 0;
     for (const k in lvl || {}) for (let l = 2; l <= (lvl[k] | 0); l++) n += forUpgrade(l);
@@ -37,5 +39,5 @@ window.LFLevel = (() => {
     const d = P().levelDelta || [0];
     return Math.max(1, Math.min(top(), (yours | 0 || 1) + d[Math.floor(Math.random() * d.length)]));
   }
-  return {of, need, hp, maxHp, forUpgrade, fromCards, botLevel, get top() { return top(); }};
+  return {of, need, hp, maxHp, onward, forUpgrade, fromCards, botLevel, get top() { return top(); }};
 })();

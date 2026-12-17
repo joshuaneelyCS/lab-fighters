@@ -6,6 +6,7 @@
 //   versus     fists, point, beckon (js/present.js)
 //   winning    flex, wiggle, dance (and gangnam: js/dances.js), fistpump, leap (jump, as a celebration), cheerup, wave
 //   losing     clap (the other one's applause), kneel, slump, shrug; hit and down in a match
+//   FIGHT      tube-alarm, tube-float, tube-shoot: the tube comes down, and takes it away (js/ui/launch.js)
 //   LFMoves    act(base, kind, t, o): a card's casting gesture over a pose; dj(since, e), cheer(since, e, i): the club's
 (G => {
   const A = G.LFAnim, {clip, pose, mix, plus, over, EASE, LAYERS} = A, {bump, pulse, beat, ring, quake, gait, sstep, cl, D2R} = A.KIT, PI = Math.PI, S = Math.sin;
@@ -239,6 +240,27 @@
       [0.66, plusP(KO, {hips: {drop: 9.0, bend: 4}, torso: {bend: 10}, head: {nod: 16}, both: {at: [12.6, 3.4, 13], with: 'floor', elbow: [0.8, -0.8, 0], turn: 40, hand: 'relaxed'}}), 'in'], [0.95, plusP(KO, {torso: {bend: 32}, head: {nod: 30, tilt: 6}}), 'out'], [1.4, KO, 'io'], [5.4, KO]],
     add: t => { const k = sstep(0.9, 1.6, t), u = t - 1.4; return {sx: 0.6 * S(u * PI * 2 / 4) * k, cs: 0.05 * S(u * PI * 2 / 4 + 0.6) * k, ns: 0.05 * S(u * PI * 2 / 4 + 1) * k, cb: 0.03 * S(u * PI) * k}; },
     events: [[0, 'sound', 'hit'], [0.66, 'sound', 'knees'], [0.66, 'particles', 'dust']]});
+
+  // ---------- in the FIGHT tube (js/ui/launch.js puts it there, lifts it and drops it: here it only acts, round its own spot) ----------
+  //   tube-alarm   it looks up, throws its arms over its helmet, takes the slam in its knees (TUBE.slam), then peeks out left and right
+  //   tube-float   hanging in the light, weightless: limbs drifting, each in its own time
+  //   tube-shoot   drawn up into a ball (TUBE.wind), then pulled down by the feet, its arms trailing up over it
+  // Its arms stay inside the glass (19.5 from its middle).
+  const ADRIFT = {hips: {drop: 0.6, bend: 5}, torso: {bend: -5, puff: 0.3}, head: {nod: -5}, left: {at: [13.0, 4.6, 24.4], elbow: [0.7, -0.6, -0.6], palm: 'down', hand: 'open'}, right: {at: [13.2, 3.4, 22.4], elbow: [0.7, -0.6, -0.6], palm: 'down', hand: 'open'},
+    leftFoot: {at: [0.2, 0.6, 2.2], heel: 16, turn: 4}, rightFoot: {at: [0.3, -1.6, 1.4], heel: 34, turn: 6}, visor: 0.5};
+  clip('tube-alarm', {name: 'Tube: look out', tags: ['tube'], len: 1.5, base: 'stand', follow: {head: 0.04}, hits: [0.6],
+    keys: [[0, {}], [0.2, {hips: {drop: 0.5, bend: -4}, torso: {bend: -10}, head: {nod: -22}, both: {at: [13.4, 4, 19.5], elbow: [0.6, -0.8, -0.8], palm: 'fwd', hand: 'spread'}, visor: 0.9}, 'out'],
+      [0.42, {hips: {drop: 2.6, bend: 4}, torso: {bend: 2}, head: {nod: -16}, both: {at: [13.6, 5.4, 32.5], elbow: [1, 0, -0.5], palm: 'up', hand: 'spread'}, visor: 0.9}, 'io'],
+      [0.58, {hips: {drop: 4.6, bend: 10}, torso: {bend: 16}, head: {nod: 14}, both: {at: [13.2, 6, 30.5], elbow: [1, 0, -0.5], palm: 'up', hand: 'spread'}, visor: 0.2}, 'in'],
+      [0.8, {hips: {drop: 3.0, bend: 7}, torso: {bend: 10}, head: {nod: 4}, both: {at: [13.2, 6.2, 27.5], elbow: [0.9, -0.2, -0.8], palm: 'fwd', hand: 'open'}, visor: 0.3}, 'settle'],
+      [1.06, {hips: {drop: 1.4, bend: 4}, torso: {bend: 4, turn: 8}, head: {nod: -4, turn: 24}, both: {at: [13.4, 5.0, 22.5], elbow: [0.7, -0.6, -0.7], palm: 'down', hand: 'open'}, visor: 0.5}, 'io'],
+      [1.5, {hips: {drop: 0.8, bend: 2}, torso: {bend: 1, turn: -6}, head: {nod: 8, turn: -16}, both: {at: [13.2, 4.2, 21], elbow: [0.7, -0.6, -0.7], palm: 'down', hand: 'open'}, visor: 0.5}, 'io']]});
+  clip('tube-float', {name: 'Tube: afloat', tags: ['tube'], loop: true, len: 4.8, base: ADRIFT, follow: {head: 0.12, wrists: 0.12},
+    add: t => { const w = t * PI * 2 / 4.8; return {lf: 0.7 * S(w), rf: 0.7 * S(w + 1.9), lu: 1.1 * S(w + 0.4), ru: 1.1 * S(w + 2.6), Ff: 0.7 * S(w + 1), Gf: 0.8 * S(w + 3.4), Fu: 0.5 * S(w + 0.2), Gu: 0.5 * S(w + 2), hs: 0.05 * S(w), cs: -0.07 * S(w + 0.5), ct: 0.08 * S(w + 1.2), nt: 0.16 * S(w + 2), ns: 0.05 * S(w + 0.8), nb: 0.04 * S(w * 2)}; }});
+  const ARROW = {root: {z: 3}, hips: {drop: 0, bend: -3}, torso: {bend: -8}, head: {nod: -22}, both: {at: [12.8, 2.4, 35.5], elbow: [1, 0, -0.2], palm: 'fwd', hand: 'spread'}, feet: {at: [-4.2, 0, -1], heel: 30, turn: -10}, visor: 1};
+  clip('tube-shoot', {name: 'Tube: whoosh', tags: ['tube'], len: 0.6, base: ADRIFT, hits: [0.26],
+    keys: [[0, {}], [0.17, {hips: {drop: 1.6, bend: 9}, torso: {bend: 11}, head: {nod: 10}, both: {at: [12.2, 7.2, 22.5], elbow: [0.9, -0.5, -0.6], palm: 'down', hand: 'fist'}, leftFoot: {at: [0.2, 1.4, 3.8], heel: 20}, rightFoot: {at: [0.2, 1.0, 3.2], heel: 24}, visor: 0.8}, 'out'],
+      [0.28, ARROW, 'in'], [0.6, ARROW]]});
 
   // ---------- casting: in a match, a robot on its platform acts out each card its player casts ----------
   // Clips of their own ('cast-wall'...), laid by act() over whatever it was doing and eased in and out of it (fade). Written for the

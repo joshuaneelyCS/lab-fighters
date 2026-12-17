@@ -1,5 +1,5 @@
-// Your level on screen (js/core/level.js holds the rules): a badge with the number and a slim XP bar on the Battle
-// page's profile button, a block in your profile, and, after each card upgrade, the XP it earned in a banner at the top.
+// Your level on screen (js/core/level.js holds the rules): a badge with the number and a slim bar of Research Points (RP: pro.xp in the save) on the Battle
+// page's profile button, a block in your profile, and, after each card upgrade, the RP it earned in a banner at the top.
 // Reaching a level gets a bigger banner with the health it adds. Nothing here blocks play: the banner lets taps through
 // and goes by itself.
 LFUI.add('level', (() => {
@@ -12,12 +12,12 @@ LFUI.add('level', (() => {
     const L = LFProgress.level();
     return `<span class="lvb ${cls}" data-lv aria-hidden="true">${L.level}</span>`;
   }
-  // a slim bar: the XP into this level, toward the next
+  // a slim bar: the RP into this level, toward the next
   function bar(cls = '', L = LFProgress.level()) {
-    return `<span class="lvbar ${cls}" data-lvbar style="--k:${L.k.toFixed(4)}" role="progressbar" aria-label="${L.max ? 'Top level' : `XP toward level ${L.level + 1}`}" aria-valuemin="0" aria-valuemax="${L.span || 1}" aria-valuenow="${L.max ? L.span || 1 : L.into}"><i></i></span>`;
+    return `<span class="lvbar ${cls}" data-lvbar style="--k:${L.k.toFixed(4)}" role="progressbar" aria-label="${L.max ? 'Top level' : `Research Points toward level ${L.level + 1}`}" aria-valuemin="0" aria-valuemax="${L.span || 1}" aria-valuenow="${L.max ? L.span || 1 : L.into}"><i></i></span>`;
   }
-  const xpLine = L => L.max ? 'Top level reached' : `${U.fmt(L.into)} / ${U.fmt(L.span)} XP to level ${L.level + 1}`;
-  // your profile's block: level, XP to the next, and your health in battle
+  const xpLine = L => L.max ? 'Top level reached' : `${U.fmt(L.into)} / ${U.fmt(L.span)} RP to level ${L.level + 1}`;
+  // your profile's block: level, RP to the next, and your health in battle
   function card() {
     const L = LFProgress.level(), nx = nextHp(L);
     return `<div class="pf-lv" data-lvcard>
@@ -25,7 +25,7 @@ LFUI.add('level', (() => {
         <span class="pf-lv-mid"><b>Level ${L.level}</b>${bar('lg', L)}<small>${xpLine(L)}</small></span>
         <span class="pf-lv-hp">${heart}<b>${LFLevel.hp(L.level)}</b><small>Health${nx ? `<br>${nx} at level ${L.level + 1}` : ''}</small></span>
       </div>
-      <p class="pf-lv-how">Upgrade cards in the Lab to earn XP. Every level adds ${LF_CONFIG.player.hpPerLevel} health in every battle.</p>`;
+      <p class="pf-lv-how">Upgrade cards to earn Research Points (RP). Each level adds ${LF_CONFIG.player.hpPerLevel} health.</p>`;
   }
   // every badge and bar on screen shows your level now
   function refresh() {
@@ -33,7 +33,7 @@ LFUI.add('level', (() => {
     for (const b of document.querySelectorAll('[data-lv]')) b.textContent = L.level;
     for (const b of document.querySelectorAll('[data-lvbar]')) { b.style.setProperty('--k', L.k.toFixed(4)); b.setAttribute('aria-valuemax', L.span || 1); b.setAttribute('aria-valuenow', L.max ? L.span || 1 : L.into); }
   }
-  // after a card upgrade: the XP it earned, from level `before`; past a level, that level and its health
+  // after a card upgrade: the RP it earned, from level `before`; past a level, that level and its health
   function gained(xp, before) {
     const H = U.H, L = LFProgress.level(), up = L.level > before;
     if (!xp && !up) return;
@@ -42,7 +42,7 @@ LFUI.add('level', (() => {
     const was = up ? 0 : Math.max(0, (L.into - xp) / (L.span || 1));   // the bar fills from where it was
     rib = U.el(`<div class="lvrib${up ? ' up' : ''}" role="status" aria-live="polite">
         <span class="lvb big" aria-hidden="true">${L.level}</span>
-        <span class="tx"><b>${up ? `Level ${L.level}!` : `+${xp} XP`}</b><small>${up ? `${heart}Health ${LFLevel.hp(before)} → ${LFLevel.hp(L.level)}` : xpLine(L)}</small>
+        <span class="tx"><b>${up ? `Level ${L.level}!` : `+${xp} RP`}</b><small>${up ? `${heart}Health ${LFLevel.hp(before)} → ${LFLevel.hp(L.level)}` : xpLine(L)}</small>
         ${bar('', Object.assign({}, L, {k: was}))}</span>
       </div>`);
     document.body.appendChild(rib);

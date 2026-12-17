@@ -38,13 +38,6 @@ window.LFChamber = (() => {
       for (let x = -20; x < W + 20; x += 16) { f.beginPath(); f.moveTo(x, y + 9); f.lineTo(x + 8, y + 9); f.lineTo(x + 17, y); f.lineTo(x + 9, y); f.closePath(); f.fill(); }
       f.restore();
     }
-    for (const [x, y] of [[W * 0.18, c * 0.52], [W * 0.82, c + (H - c) * 0.48]]) {   // floor drains
-      f.fillStyle = '#e4eaed'; f.beginPath(); f.arc(x, y, 13, 0, 6.2832); f.fill();
-      f.strokeStyle = '#c3ced4'; f.lineWidth = 1.5; f.stroke();
-      f.strokeStyle = '#b8c4ca'; f.lineWidth = 2; f.beginPath();
-      for (let i = -2; i <= 2; i++) { f.moveTo(x - 8, y + i * 4); f.lineTo(x + 8, y + i * 4); }
-      f.stroke();
-    }
     const A = 26;                                                            // the recess: the floor darkens toward the walls round it
     for (const [x0, y0, x1, y1, rx, ry, rw, rh] of [[0, 0, A, 0, 0, 0, A, H], [W, 0, W - A, 0, W - A, 0, A, H], [0, 0, 0, A, 0, 0, W, A], [0, H, 0, H - A, 0, H - A, W, A]]) {
       g = f.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, 'rgba(28,42,49,.15)'); g.addColorStop(0.35, 'rgba(28,42,49,.05)'); g.addColorStop(1, 'rgba(28,42,49,0)');

@@ -10,7 +10,7 @@ Export each one as a WAV with the name shown, into `~/Desktop/Lab Fighters Sound
 - **silent**: nothing plays yet.
 - **MP3**: a downloaded sound, not one you made.
 
-**Already yours:** Salt Ninja Star (summon, throw, impact), Silica Wall (deploy, break), Rubber Hand (deploy, swing/throw), Laser Cannon (deploy, charge, shooting), Acid Crawler (deploy, walk, eating, dying, its sac blowing up at three sizes), the Laboratory, Shop and Sandbox tabs, the FIGHT button with "Fight!", the countdown (3, 2, 1, FIGHT! with your beeps, horn and announcer), the knockout's three announcer lines, the hit on a robot (Opponent Player Hit), the menu music and the two match songs.
+**Already yours:** Salt Ninja Star (summon, throw, impact), Silica Wall (deploy, break), Rubber Hand (deploy, swing/throw), Laser Cannon (deploy, charge, shooting), Acid Crawler (deploy, walk, eating, dying, its sac blowing up at three sizes), the Laboratory, Shop and Sandbox tabs, the FIGHT button with "Fight!", the countdown (3, 2, 1, FIGHT! with your beeps, horn and announcer), the knockout's three announcer lines, the hit on a robot (Opponent Player Hit), the menu music and the two match songs. Since 15 December: every plain button's click, the Lab's cards, the Bad Pass, the flying robot, all of Customize, the FIGHT tube, the search and the versus screen.
 
 When a chat adds one of these, it ticks it off here.
 
@@ -126,23 +126,32 @@ When a chat adds one of these, it ticks it off here.
 
 | Export as | Plays when | Now |
 |---|---|---|
-| Social Nav Bar Click | the Social tab, the only tab without its own sound | the plain tap |
+| Social Nav Bar Click | the Social tab, the only tab without its own sound | your button click |
 | Fight Nav Bar Click | the Fight tab | MP3 |
-| Tap | every other tap and swipe (the game plays it at 5 pitches) | MP3 |
+| ~~Button Click~~ ✓ | every button with no sound of its own: yours (`General Button Click Sound`, 2026-12-15), a hair higher or lower each time | yours |
+| Tap | swipes, and taps that aren't on a button (the game plays it at 5 pitches) | MP3 |
+| ~~Tab Select~~ ✓ | the tabs along the top of a panel (Customize, Edit Lab): yours (2026-12-15) | yours |
+| ~~Construct Card~~ ✓ | a card tapped in the Lab: yours (2026-12-15) | yours |
+| ~~Bad Pass~~ ✓ | the Bad Pass tapped on Home: yours (2026-12-15) | yours |
+| ~~Flying Robot~~ ✓ | the Lab Assistant tapped: one of your three at random (2026-12-15), never the same twice running | yours |
 | Locked | a locked tab or colour, or not enough credits | beep |
-| Select Tick | small picks (colour, icon, celebration, page turn) and counting up on results | beep |
+| ~~Select Tick~~ ✓ | small picks (icon, celebration, page turn): your button click now (2026-12-15). Counting up on results has its own beep: section 6 | yours |
 | Claim | a reward claimed, a purchase done, a friend added, an unlock on results | beep |
 | Credits Land | each credit landing in your balance | beep |
 | U-Bucks Land | U-Bucks arriving | silent (Claim plays) |
 | Level Up | your level goes up, or you're promoted in ranked | beep |
-| Search Scan (loop) | matchmaking searching (repeats every 1.3 s) | beep |
-| Opponent Found | a match is found | beep |
+| Tube Comes Down | FIGHT pressed: the big glass tube lowers into sight and jolts to a stop on its hoses (0.3 s) | silent (your FIGHT punch covers it) |
+| ~~Tube Falling~~ ✓ | it slams down round your robot and locks: yours (2026-12-15). Its boom is the slam, and its two clanks, 0.44 and 0.60 s in, are the two locks | yours |
+| ~~Tube Transporting~~ ✓ | the floor opens, the light charges up and your robot is shot down through it: yours (2026-12-15). The charge is timed so its blast, 1.83 s in, is the shot | yours |
+| ~~Waiting Chime~~ ✓ | while it searches, every 5 s: yours (2026-12-15) | yours |
+| Tube Back | Cancel: it all runs backwards (0.8 s) | beep |
+| ~~Opponent Found~~ ✓ | the light in the tube turns gold: yours (2026-12-15) | yours |
 | ~~Versus Slam~~ | now split into the versus screen's own sounds: section 6 | |
 | Card Upgrade | you upgrade a card in the Lab | beep |
 | Card Create | you make a card for the first time | beep |
 | Blueprint Unlocked | the new card is yours | beep |
 | Elements Added | you buy elements in the Shop | beep |
-| Invite | a duel invite arrives (also plays when you tap your robot on Home) | beep |
+| Invite | a duel invite arrives | beep |
 
 ---
 
@@ -188,9 +197,9 @@ in `LFPresent.SOUNDS`, timed to the picture.
 
 | Export as | Plays when | Now |
 |---|---|---|
-| Panel Whoosh | each player's panel races in (twice, 0.12 s apart) | beep |
-| Panels Slam | the two panels slam together and the screen shakes | beep |
-| VS Impact | VS lands on the seam (it comes in huge, then slams down), 0.4 s after the panels slam | beep + the KO hit, higher |
+| ~~Panel Whoosh~~ ✓ | both players' cards race in together: yours (`Player Cards Swoosh`, 2026-12-15), one swoosh for the two, started early so its loudest is as they rush in. The results screens' panels still whoosh in code | yours |
+| ~~Panels Slam~~ ✓ | the two sides slam together and the screen shakes: yours (2026-12-15) | yours |
+| ~~VS Impact~~ ✓ | VS lands on the seam: the knockout's thud and yours (2026-12-15) together | yours |
 | Victory Reveal | VICTORY slams in over your robot | beep |
 | Defeat Reveal | DEFEAT drops in over your robot (funny-sad, not crushing) | beep |
 | Draw Reveal | DRAW lands between the two panels | beep |
@@ -247,8 +256,27 @@ film cuts fast. Original sounds only: nothing sampled from other games.
 | Lazy Whistle | it whistles while checking its nails | three idle whistled notes | beep |
 | Yawn | it stretches | a robot's lazy yawn (a filtered, descending vocal-like tone) | beep |
 
+## 8. Customize: the robot arms on Home
+
+Times are from the tap, or from the pick.
+
+| Export as | Plays when | What it should sound like | Now |
+|---|---|---|---|
+| ~~Arm Retract~~ ✓ | the spray-can arm is tapped and pulls back off the screen: yours (2026-12-15) | | yours |
+| ~~Arms Rise~~ ✓ | the floor opens, the two arms come up, unfold and lock, ready: yours, one take (2026-12-15); they lock on its clunk, 1.88 s in | | yours |
+| ~~Arms Power Down~~ ✓ | Done: they fold away: yours (2026-12-15) | | yours |
+| ~~Panel Up, Panel Down~~ ✓ | the panel of choices slides up and away: yours (2026-12-15) | | yours |
+| ~~Arm Movement~~ ✓ | a hand or arm moves to do something: your five (base, medium, short, quick, small; 2026-12-15), picked by how big the move is, never the same twice running | | yours |
+| ~~Can Shake~~ ✓ | the hand shakes its can, in time with the shakes in yours (2026-12-15), and softly when the arm on Home shakes its own | | yours |
+| ~~Spray~~ ✓ | the robot is sprayed: yours, with your platform spinning under it (2026-12-15) | | yours |
+| ~~Painting Done~~ ✓ | the cloud clears and the new colour is there: yours (2026-12-15) | | yours |
+| ~~Robot Landing~~ ✓ | it lands from a jump (a new colour, a dance): yours (2026-12-15), softer for a small hop | | yours |
+| Sparks | sparks round the robot on a Victory pick | a bright, glossy sparkle | beep |
+| ~~Backdrop Up, Backdrop Down~~ ✓ | a Title Card comes up behind the robot, and goes away again: yours (2026-12-15) | | yours |
+| ~~Customize Done~~ | no sound of its own now: your button click, then the arms powering down | | |
+
 ---
 
-**Count:** 124 sounds: 109 replace a beep or MP3 and 15 are new (section 7 adds 26, all replacing code placeholders). Your new cards also need their sounds, in the same pattern: Deploy, Throw or Action, Impact or Break.
+**Count:** 113 sounds left to make: 94 replace a beep or MP3 and 19 are new. Your new cards also need their sounds, in the same pattern: Deploy, Throw or Action, Impact or Break.
 
-**Where to start:** the three cards with none of yours (Mirror, Water Bearer, Battery), then Victory, Defeat, KO and Go. You hear those in every match.
+**Where to start:** the three cards with none of yours (Mirror, Water Bearer, Battery), then Victory and Defeat. You hear those in every match.

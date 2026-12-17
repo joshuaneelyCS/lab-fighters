@@ -1,7 +1,7 @@
 # Puts a recorded sound into index.html as one line, const <NAME> = {vol, src}, beside the others before the sound code
 # (`// ---------- sound ----------`). The game has these:
 #
-#   python3 tools/sound_embed.py source_assets/sounds/tap.mp3   --name TAPSND   --keep 1.0  --vol 0.3   # every tap and swipe
+#   python3 tools/sound_embed.py source_assets/sounds/tap.mp3   --name TAPSND   --keep 1.0  --vol 0.3   # every swipe, and taps that aren't on a button
 #   python3 tools/sound_embed.py source_assets/sounds/fight.mp3 --name FIGHTSND --keep 1.25 --vol 0.4   # the Fight tab
 #   python3 tools/sound_embed.py source_assets/sounds/lab-tab.wav --name LABSND --keep 1.7 --fade 0.3 --vol 0.4   # the Laboratory tab
 #   python3 tools/sound_embed.py source_assets/sounds/shop-tab.wav --name SHOPSND --keep 1.5 --fade 0.3 --vol 0.4   # the Shop tab
@@ -47,6 +47,38 @@
 #   python3 tools/sound_embed.py source_assets/sounds/ko-1.wav        --name KOLINE1    --keep 2.65 --fade 0.7  --vol 0.51  #   then one of the announcer's
 #   python3 tools/sound_embed.py source_assets/sounds/ko-2.wav        --name KOLINE2    --keep 2.8  --fade 0.7  --vol 0.75  #   three lines over the loudspeakers
 #   python3 tools/sound_embed.py source_assets/sounds/ko-3.wav        --name KOLINE3    --keep 3.0  --fade 0.7  --vol 0.67  #   (tools/announcer_pa.py ... 1,2,3 ko-)
+# (the owner's batch of 15 December 2026: the menus, Customize, the FIGHT tube and the versus screen)
+#   python3 tools/sound_embed.py source_assets/sounds/button-click.mp3 --name CLICKSND --keep 0.35 --fade 0.1 --vol 1.1   # every button without a sound of its own
+#   python3 tools/sound_embed.py source_assets/sounds/can-pressed.wav --name CANPRESS --keep 1.2 --fade 0.15 --vol 1.2   # the spray-can arm on Home pressed, as it pulls back
+#   python3 tools/sound_embed.py source_assets/sounds/arms-rise.wav --name ARMSUP --keep 3.4 --fade 0.8 --vol 0.62   # the two robot arms coming up behind the robot (they lock ARMSLOCK s in)
+#   python3 tools/sound_embed.py source_assets/sounds/arms-down.wav --name ARMSDOWN --keep 2.9 --fade 0.2 --vol 0.45   #    and powering down (the floor shuts on its second thump)
+#   python3 tools/sound_embed.py source_assets/sounds/arm-base.mp3 --name ARMBASE --keep 0.9 --fade 0.1 --vol 0.17   # one of the arms moving: the five are picked from by how big the move is (armSnd)
+#   python3 tools/sound_embed.py source_assets/sounds/arm-medium.mp3 --name ARMMID --keep 0.66 --fade 0.1 --vol 0.17
+#   python3 tools/sound_embed.py source_assets/sounds/arm-quick.mp3 --name ARMQUICK --keep 0.44 --fade 0.06 --vol 0.27
+#   python3 tools/sound_embed.py source_assets/sounds/arm-short.mp3 --name ARMSHORT --keep 0.44 --fade 0.06 --vol 0.15
+#   python3 tools/sound_embed.py source_assets/sounds/arm-small.mp3 --name ARMSMALL --keep 0.34 --fade 0.06 --vol 0.32
+#   python3 tools/sound_embed.py source_assets/sounds/can-shake.wav --name CANSHAKE --keep 1.5 --fade 0.3 --vol 0.8   # the spray can shaken
+#   python3 tools/sound_embed.py source_assets/sounds/spray-paint.mp3 --name SPRAYSND --keep 1.84 --fade 0.06 --vol 0.21   # the robot sprayed,
+#   python3 tools/sound_embed.py source_assets/sounds/platform-spin.mp3 --name SPINSND --squash --keep 1.9 --fade 0.06 --vol 0.33   #    on its platform, which turns,
+#   python3 tools/sound_embed.py source_assets/sounds/paint-done.mp3 --name PAINTDONE --keep 0.95 --fade 0.2 --vol 0.54   #    and the new colour there
+#   python3 tools/sound_embed.py source_assets/sounds/robot-landing.mp3 --name ROBOTLAND --squash --keep 0.3 --fade 0.1 --vol 0.65   # the robot landing as it jumps about (Customize)
+#   python3 tools/sound_embed.py source_assets/sounds/tab-select.mp3 --name TABSEL --keep 0.32 --fade 0.08 --vol 1.1   # the tabs at the top of a panel
+#   python3 tools/sound_embed.py source_assets/sounds/backdrop-up.mp3 --name DROPUP --keep 1.55 --fade 0.3 --vol 0.56   # the backdrop raised behind the robot,
+#   python3 tools/sound_embed.py source_assets/sounds/backdrop-down.mp3 --name DROPDOWN --keep 1.45 --fade 0.3 --vol 0.49   #    and let down
+#   python3 tools/sound_embed.py source_assets/sounds/panel-up.mp3 --name PANELUP --keep 1.2 --fade 0.06 --vol 0.45   # the Customize panel sliding up (it latches PANELLATCH s in),
+#   python3 tools/sound_embed.py source_assets/sounds/panel-down.mp3 --name PANELDOWN --keep 1.5 --fade 0.3 --vol 0.21   #    and down
+#   python3 tools/sound_embed.py source_assets/sounds/lab-card.wav --name LABCARD --keep 0.26 --fade 0.06 --vol 0.8   # a construct card in the Laboratory
+#   python3 tools/sound_embed.py source_assets/sounds/bad-pass.mp3 --name PASSPRESS --keep 1.15 --fade 0.3 --vol 0.76   # the Bad Pass on Home
+#   python3 tools/sound_embed.py source_assets/sounds/flying-robot-1.mp3 --name BOTTAP1 --keep 0.45 --fade 0.08 --vol 0.4   # the Lab Assistant on Home: one of three
+#   python3 tools/sound_embed.py source_assets/sounds/flying-robot-2.mp3 --name BOTTAP2 --keep 0.85 --fade 0.2 --vol 0.47
+#   python3 tools/sound_embed.py source_assets/sounds/flying-robot-3.mp3 --name BOTTAP3 --keep 0.48 --fade 0.05 --vol 0.36
+#   python3 tools/sound_embed.py source_assets/sounds/tube-falls.wav --name TUBEFALL --keep 4.4 --fade 1.4 --vol 0.61   # the FIGHT tube landing round the robot, and its two locks
+#   python3 tools/sound_embed.py source_assets/sounds/tube-shoots.wav --name TUBESHOOT --keep 4.7 --fade 1.2 --vol 0.58   #    charging, and shooting it down the hole (TUBEBLAST s in)
+#   python3 tools/sound_embed.py source_assets/sounds/waiting-chime.mp3 --name WAITCHIME --keep 3.9 --fade 0.6 --vol 0.25   # waiting for an opponent (round and round, match.js)
+#   python3 tools/sound_embed.py source_assets/sounds/opponent-found.mp3 --name FOUNDSND --keep 1.6 --fade 0.4 --vol 0.48   # one found
+#   python3 tools/sound_embed.py source_assets/sounds/cards-swoosh.mp3 --name SWOOSH --keep 3.0 --fade 1.0 --vol 0.52   # the versus screen: both cards racing in (loudest SWOOSHAT s in),
+#   python3 tools/sound_embed.py source_assets/sounds/fighters-collide.mp3 --name COLLIDE --keep 1.95 --fade 0.4 --vol 0.66   #    slamming together,
+#   python3 tools/sound_embed.py source_assets/sounds/vs.mp3 --name VSSND --keep 3.0 --fade 1.0 --vol 0.72   #    and VS slamming down (with the knockout's impact)
 #
 # ffmpeg cuts the silence before the sound (so it plays the moment you tap), keeps its first --keep seconds, fades the last
 # --fade of them to nothing, raises its peak to just under full scale and encodes it as MP3 (44.1 kHz stereo, 128 kbit/s): the
@@ -57,7 +89,7 @@ import argparse, base64, os, re, subprocess, tempfile
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')
 PAGE = os.path.join(ROOT, 'index.html')
 MARK = '// ---------- sound ----------'
-WHAT = {'TAPSND': 'every tap and swipe that has no sound of its own', 'FIGHTSND': "the Fight tab's sound", 'LABSND': "the Laboratory tab's sound", 'SHOPSND': "the Shop tab's sound", 'SANDSND': "the Sandbox tab's sound", 'GOSND': "the FIGHT button's sound, on Home",
+WHAT = {'TAPSND': "every swipe, and every tap that isn't on a button", 'FIGHTSND': "the Fight tab's sound", 'LABSND': "the Laboratory tab's sound", 'SHOPSND': "the Shop tab's sound", 'SANDSND': "the Sandbox tab's sound", 'GOSND': "the FIGHT button's sound, on Home",
         'SALTSUMMON': 'a Salt Ninja Star forming out of the air', 'SALTTHROW': 'a Salt Ninja Star thrown', 'SALTHIT': 'a Salt Ninja Star hitting something',
         'HANDUP': "a Rubber Hand coming up: its floor cap pops off, it squeezes through the hole and pops out (HANDPOP s in)", 'HANDCATCH': 'a Rubber Hand catching a star or a bomb',
         'HANDSWING': 'a Rubber Hand swinging what it caught round and throwing it (its throw HANDTHROW s in)',
@@ -86,7 +118,38 @@ WHAT = {'TAPSND': 'every tap and swipe that has no sound of its own', 'FIGHTSND'
         'ROBOTHIT': "a hit on a robot itself, for double damage (a star, a crawler, a bomb; not a laser's steady burn), in place of the line's break (robotSnd); the owner's Opponent Player Hit",
         'KOHIT': "the knockout: a big impact as the last hit lands, with the slow motion (koSnd)",
         'KOLINE1': 'the announcer over the loudspeakers at a knockout, KO.line s after the impact: "Chain Reaction!" (tools/announcer_pa.py)',
-        'KOLINE2': 'the announcer at a knockout: "Total Meltdown!"', 'KOLINE3': 'the announcer at a knockout: "System Overload!"'}
+        'KOLINE2': 'the announcer at a knockout: "Total Meltdown!"', 'KOLINE3': 'the announcer at a knockout: "System Overload!"',
+        "CLICKSND": "every button that has no sound of its own (tapSound); the owner's General Button Click",
+        "CANPRESS": "the spray-can arm on Home pressed: it pulls back off the screen (js/ui/station.js); the owner's Spray Can Main Menu Clicked",
+        "ARMSUP": "the two robot arms coming up behind the robot: the floor opens, they ratchet up, and lock ARMSLOCK s in; the owner's Two Hands Rise",
+        "ARMSDOWN": "the two robot arms powering down and folding away, the floor shutting 1 s in; the owner's Two Hands Powering Down",
+        "ARMBASE": "a robot arm making a big move (armSnd); the owner's Base Arm Movement",
+        "ARMMID": "a robot arm moving (armSnd); the owner's Medium Arm Movement",
+        "ARMQUICK": "a robot arm moving quickly (armSnd); the owner's Quick Mechanical Arm Movement",
+        "ARMSHORT": "a robot arm making a short move (armSnd); the owner's Short Arm Movement",
+        "ARMSMALL": "a robot arm shifting a little (armSnd); the owner's Arm Small Adjustment",
+        "CANSHAKE": "the spray can shaken, whichever arm holds it; the owner's Shaking Spray Can",
+        "SPRAYSND": "the robot sprayed in its new colour; the owner's Painting Character With Spray Paint",
+        "SPINSND": "the platform turning the robot round while it is sprayed; the owner's Platform Spinning",
+        "PAINTDONE": "out of the cloud, the new colour; the owner's Painting Done Chime",
+        "ROBOTLAND": "the robot landing from a jump in Customize; the owner's Character Footstep Landing",
+        "TABSEL": "the tabs along the top of a panel: Customize's and the lab editor's; the owner's Tab Selection",
+        "DROPUP": "the backdrop raised behind the robot in Customize (your Title Card); the owner's Entrance Backdrop Opening",
+        "DROPDOWN": "that backdrop let down; the owner's Entrance Backdrop Closing",
+        "PANELUP": "the Customize panel sliding up, latching as it gets there; the owner's Panel Going Up",
+        "PANELDOWN": "the Customize panel sliding away; the owner's Panel Going Down",
+        "LABCARD": "a construct card in the Laboratory pressed; the owner's Construct Card Pressed",
+        "PASSPRESS": "the Bad Pass on Home pressed; the owner's",
+        "BOTTAP1": "the Lab Assistant on Home pressed, one of three at random (Flying Robot Pressed); the owner's",
+        "BOTTAP2": "the Lab Assistant pressed, another",
+        "BOTTAP3": "the Lab Assistant pressed, another",
+        "TUBEFALL": "the FIGHT tube landing round the robot: the slam at once, then its two locks TUBELOCKS s in (js/ui/launch.js is timed to it); the owner's Transport Tube Falls",
+        "TUBESHOOT": "the FIGHT tube charging up, and shooting the robot down the hole TUBEBLAST s in; the owner's Transport Tube Charges",
+        "WAITCHIME": "waiting for an opponent, again and again until one is found (js/ui/match.js); the owner's Waiting For Opponent Chime",
+        "FOUNDSND": "an opponent found; the owner's Opponent Found",
+        "SWOOSH": "the versus screen's two cards racing in together, at its loudest SWOOSHAT s in (js/present.js); the owner's Player Cards Swoosh",
+        "COLLIDE": "the two cards slamming together; the owner's Fighters Collide",
+        "VSSND": "VS slamming down, with the knockout's impact under it; the owner's VS Sound"}
 
 LOOPTAIL = 0.15
 

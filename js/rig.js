@@ -423,6 +423,7 @@
   const SKIN = `
 uniform vec4 uB[${SIZE}];
 attribute vec4 aB; attribute vec4 aW;
+vec4 lfQ; vec3 lfK;                     // after lfSkin: how this vertex was turned, and the whole figure's squash (for its tangent: lfAlong)
 vec3 lfTurn(vec4 q, vec3 v) { return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
 vec3 lfMove(vec4 q, vec4 d) { return 2.0 * (q.w * d.xyz - d.w * q.xyz + cross(q.xyz, d.xyz)); }
 void lfBone(float b, float w, vec4 q0, vec3 p, inout vec4 qr, inout vec4 qd, inout vec3 pl) {
@@ -437,11 +438,16 @@ void lfSkin(inout vec3 p, inout vec3 n) {
   p += n * (m.x * (lfIs(aB, ${IX.spine}.0) * 0.8 + lfIs(aB, ${IX.chest}.0)) + m.y * lfIs(aB, ${IX.upperL}.0) + m.z * lfIs(aB, ${IX.upperR}.0));
   vec4 q0 = uB[int(aB.x + 0.5) * 2], qr = vec4(0.0), qd = vec4(0.0); vec3 pl = vec3(0.0);
   lfBone(aB.x, aW.x, q0, p, qr, qd, pl); lfBone(aB.y, aW.y, q0, p, qr, qd, pl); lfBone(aB.z, aW.z, q0, p, qr, qd, pl); lfBone(aB.w, aW.w, q0, p, qr, qd, pl);
-  float l = 1.0 / length(qr); qr *= l; qd *= l;
+  float l = 1.0 / length(qr); qr *= l; qd *= l; lfQ = qr;
   p = mix(lfTurn(qr, p) + lfMove(qr, qd), pl, ${CREASE.toFixed(2)});
   n = lfTurn(qr, n);
   float s = 1.0 + m.w; vec3 k = vec3(1.0 / sqrt(s), 1.0 / sqrt(s), s);
-  p = at.xyz + (p - at.xyz) * k; n /= k;
+  p = at.xyz + (p - at.xyz) * k; n /= k; lfK = k;
+}
+vec3 lfAlong(vec3 t) { return lfTurn(lfQ, t) * lfK; }
+vec3 lfCarry(int j, vec3 p) {           // a rest-pose point carried along by joint j (the helmet's middle, for the shadow it casts)
+  vec4 m = uB[${NB * 2}], at = uB[${NB * 2 + 1}]; p = lfTurn(uB[j * 2], p) + lfMove(uB[j * 2], uB[j * 2 + 1]);
+  float s = 1.0 + m.w; return at.xyz + (p - at.xyz) * vec3(1.0 / sqrt(s), 1.0 / sqrt(s), s);
 }`;
   // the same in JavaScript, a vertex at a time (the tests and the tools measure the skinned mesh with it): v a rest-pose point, its
   // joints bi and their weights w

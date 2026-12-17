@@ -12,5 +12,14 @@
   },
   "migrations": [
     {"tag": "v1", "new_sqlite_classes": ["Lobby"]}
+  ],
+  // players' accounts and their saved games (src/accounts.js); its tables are in migrations/, put in place by npm run server:deploy
+  "d1_databases": [
+    {"binding": "DB", "database_name": "bad-chemistry", "database_id": "9dbecd82-0621-4a48-a12f-fa9644571ae8", "migrations_dir": "migrations"}
+  ],
+  // at most this many requests a minute: DOOR from one network (new accounts, codes, Sign in with Apple), DESK from one account
+  "ratelimits": [
+    {"name": "DOOR", "namespace_id": "4101", "simple": {"limit": 20, "period": 60}},
+    {"name": "DESK", "namespace_id": "4102", "simple": {"limit": 60, "period": 60}}
   ]
 }

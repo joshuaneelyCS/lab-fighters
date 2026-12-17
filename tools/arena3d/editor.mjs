@@ -17,7 +17,7 @@ import {
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { TransformControls } from 'three/examples/jsm/controls/TransformControls.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { makeRoom, applyLighting } from './room.mjs';
+import { makeRoom, applyLighting, EYE } from './room.mjs';
 import { LIT, lit, RIG, aimCamera } from './look.mjs';
 import { load as loadAsset } from './assets.mjs';
 import { readGLB, stats as glbStats, problems as glbProblems, fitted, imageSize } from '../arena-kit/glb.mjs';
@@ -60,7 +60,7 @@ function build3d() {
   sun.shadow.camera.near = 100; sun.shadow.camera.far = 3000; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6; sun.shadow.radius = 2.5;
   scene.add(sun, sun.target);
   LIT.mask.value = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); LIT.mask.value.needsUpdate = true;
-  room = makeRoom({ lit, env: () => scene.environment, fit: h => K.layoutFit(h), world: () => Object.assign({ animated: K.BUDGET.animated }, K.WORLD) });
+  room = makeRoom({ lit, env: () => scene.environment, fit: h => K.layoutFit(h), cam: h => K.camFor(h), world: () => Object.assign({ animated: K.BUDGET.animated }, K.WORLD) });
   scene.add(room.group);
   orbitCam = new PerspectiveCamera(38, 1, 5, 8000);
   battleCam = new PerspectiveCamera(30, 1, 5, 8000); battleCam.matrixAutoUpdate = false; battleCam.matrixWorldAutoUpdate = false;
@@ -402,12 +402,12 @@ function ui() {
   options($('markings'), entries(K.CATALOG.markings), c.markings);
   options($('deck'), entries(K.CATALOG.decks), c.deck);
   options($('curb'), entries(K.CATALOG.curbs), c.curb);
-  options($('railing'), entries(K.CATALOG.railings), c.railing.style);
+  options($('railing'), entries(K.CATALOG.railings), c.railing.style); options($('lights'), entries(K.CATALOG.lights), c.lights);
   options($('walls'), entries(K.CATALOG.walls), c.walls);
   options($('lighting'), entries(K.CATALOG.lighting), c.lighting.preset);
   options($('ambience'), entries(K.CATALOG.ambience), c.audio.ambience);
   $('lightK').value = c.lighting.k || 1; $('lightKv').textContent = (+(c.lighting.k || 1)).toFixed(2);
-  for (const [id, v] of [['railAccent', c.railing.accent], ['lightTint', c.lighting.tint], ['lightAccent', c.lighting.accent]]) { $(id).value = v || '#ffffff'; $(id).dataset.set = v ? '1' : ''; $(id + 'X').disabled = !v; }
+  for (const [id, v] of [['lightTint', c.lighting.tint]]) { $(id).value = v || '#ffffff'; $(id).dataset.set = v ? '1' : ''; $(id + 'X').disabled = !v; }
   options($('addProp'), Object.values(A).filter(a => a.kind === 'prop').map(a => [a.id, (a.name || a.id) + (S.pack[a.id] ? '' : ' (here only)')]));
   options($('addDecal'), [...entries(K.CATALOG.decals), ...Object.values(A).filter(a => a.kind === 'decal').map(a => [a.id, (a.name || a.id) + (S.pack[a.id] ? '' : ' (here only)')])]);
   options($('addBanner'), [...entries(K.CATALOG.banners), ...Object.values(A).filter(a => a.kind === 'banner').map(a => [a.id, (a.name || a.id) + (S.pack[a.id] ? '' : ' (here only)')])]);
@@ -529,13 +529,13 @@ function wire() {
   set('theme', (c, v) => { c.theme = v; });
   $('resetTheme').onclick = () => setCfg(Object.assign(K.preset(S.cfg.theme), { name: S.cfg.name, id: S.cfg.id }));
   set('name', (c, v) => { c.name = v; });
-  for (const k of ['floor', 'markings', 'deck', 'curb', 'walls']) set(k, (c, v) => { c[k] = v; });
+  for (const k of ['floor', 'markings', 'deck', 'curb', 'walls', 'lights']) set(k, (c, v) => { c[k] = v; });
   set('railing', (c, v) => { c.railing.style = v; });
   set('lighting', (c, v) => { c.lighting.preset = v; });
   set('ambience', (c, v) => { c.audio.ambience = v; });
   $('lightK').addEventListener('input', e => { $('lightKv').textContent = (+e.target.value).toFixed(2); });
   set('lightK', (c, v) => { c.lighting.k = +v; if (Math.abs(c.lighting.k - 1) < 0.001) delete c.lighting.k; });
-  for (const [id, path] of [['railAccent', ['railing', 'accent']], ['lightTint', ['lighting', 'tint']], ['lightAccent', ['lighting', 'accent']]]) {
+  for (const [id, path] of [['lightTint', ['lighting', 'tint']]]) {
     set(id, (c, v) => { c[path[0]][path[1]] = v; });
     $(id + 'X').onclick = () => change(c => { delete c[path[0]][path[1]]; });
   }
@@ -581,6 +581,7 @@ function frame(now) {
   if (S.mode === 'orbit') orbit.update();
   room.update((now - t0) / 1000, dt, R.domElement.height / 2);
   if (selBox.visible && gizmo.object) { const b = new Box3().setFromObject(gizmo.object); if (!b.isEmpty()) { b.getCenter(selBox.position); b.getSize(selBox.scale).addScalar(2); } }
+  EYE.value.setFromMatrixPosition(cam().matrixWorld);   // (the floor's shine)
   R.render(scene, cam());
   requestAnimationFrame(frame);
 }
@@ -605,6 +606,6 @@ window.LFEditor = {
   moveSel(x, y, z) { const o = objOf(S.sel); return placeAt(x, y, z == null ? (o ? o.position.y : 0) : z); },
   config: () => K.validate(S.cfg, { assets: assets() }).config, pick: (sx, sy) => pick({ clientX: sx, clientY: sy }),
   look(eye, at) { orbitCam.position.set(eye[0], eye[2], eye[1]); orbit.target.set(at[0], at[2], at[1]); orbit.update(); },   // board coordinates
-  shot: () => { R.render(scene, cam()); return R.domElement.toDataURL('image/png'); }
+  shot: () => { EYE.value.setFromMatrixPosition(cam().matrixWorld); R.render(scene, cam()); return R.domElement.toDataURL('image/png'); }
 };
 start().catch(e => { console.error('[editor]', e); $('errs').textContent = 'The editor failed to start: ' + (e && e.message || e); });

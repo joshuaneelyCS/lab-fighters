@@ -6,6 +6,7 @@
   "desc": "Classic lab tiles.",
   "rarity": "common",
   "file": "lab-tile.webp",
+  "gloss": 0.3,
   "stats": {
     "textures": [
       [

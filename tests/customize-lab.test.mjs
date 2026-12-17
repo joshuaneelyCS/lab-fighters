@@ -3,9 +3,11 @@
 //      room, light and platforms together), the DJ booth's and speakers' finishes (checked, resolved, sent to the other player),
 //      ownership (starter items, grants, a damaged record can't hand anything out, locked items never reach the lab you fight in),
 //      the draft (undo, redo, reset), saving, and that a lab saved before the top finishes existed still reads
-//   2. in the game: My Lab on Home opens it in 3D (the battle's renderer, no second one); five tabs with a picture for every item;
+//   2. in the game, on a portrait phone: Edit Lab on the Sandbox opens it in 3D (the battle's renderer, no second one) with the Sandbox's
+//      arena in it, its board waiting as you left it; five tabs with a picture for every item;
 //      a setting, a floor, the top's finishes and a light go on and the room is rebuilt with them; the battle view is the battle's own
-//      camera; leaving unsaved asks first; SAVE makes it the lab you fight in; after a restart it is all still there, and a practice
+//      camera; leaving without Done asks first and changes nothing; DONE makes it the lab you fight in and goes straight back to the
+//      Sandbox, its floor drawn anew and its board as it was; after a restart it is all still there, and a practice
 //      battle is built from it (platforms, DJ booth and speakers in its finishes, the lava still breathing in the room's still
 //      picture) with the board and camera as before
 // Chrome headless shell, no windows. Usage: node tests/customize-lab.test.mjs [path/to/index.html]
@@ -32,7 +34,8 @@ const K = globalThis.LFArenaKit, CO = globalThis.LFCosmetics, ML = globalThis.LF
 const SETS = Object.keys(K.CATALOG.settings);
 {
   const all = CO.items(), cats = CO.CATS.map(c => [c.id, CO.inCat(c.id).length]);
-  check('five tabs (floor, walls, top, lights, setting), each with items to pick', JSON.stringify(CO.CATS.map(c => c.id)) === '["floors","walls","top","lights","setting"]' && cats.every(([, n]) => n >= 5), cats);
+  check('five tabs (floor, walls, top, mood, setting), each with items to pick', JSON.stringify(CO.CATS.map(c => c.id)) === '["floors","walls","top","mood","setting"]' && cats.every(([, n]) => n >= 4), cats);
+  check('the walls tab: two walls (glass, bars), and apart from them two lights (yellow, disco); no edges or lamp colours', JSON.stringify(CO.inCat('walls').map(i => i.id)) === '["railing:glass-rail","railing:bar-rail","lights:yellow","lights:disco"]' && !all.some(i => i.part === 'curb' || i.part === 'accent'), CO.inCat('walls').map(i => i.id));
   check('every item has an id, name, few-word description, rarity, picture, asset, unlock rule and (no) price', all.every(i => i.id && i.name && i.desc && i.desc.split(' ').length <= 6 && CO.RARITY[i.rarity] && i.thumb && i.asset && i.unlock && i.price === null),
     all.filter(i => !(i.id && i.name && i.desc && i.desc.split(' ').length <= 6)).map(i => i.id));
   check('ids are unique; nothing placed (props, decals, signs) is in it', new Set(all.map(i => i.id)).size === all.length && !all.some(i => ['prop', 'decal', 'banner', 'ambience', 'deck', 'walls', 'platform'].includes(i.part)), all.length);
@@ -62,7 +65,7 @@ const SETS = Object.keys(K.CATALOG.settings);
   // ownership
   globalThis.LF_CONFIG = { lab: { devUnlockAll: false } };
   const own = { v: 1, own: {} }; CO.bind({ get: () => own, save: () => {} });
-  check('without the test unlock: the Classic Lab\'s items are yours, others locked', CO.owned('floor:lab-tile') && CO.owned('setting:underground') && CO.owned('dj:black') && !CO.owned('floor:concrete-pad') && CO.owned('markings:lab-hazard') && !CO.owned('setting:lava') && !CO.owned('dj:gold'));
+  check('without the test unlock: the Classic Lab\'s items are yours, others locked', CO.owned('floor:lab-tile') && CO.owned('setting:underground') && CO.owned('dj:black') && !CO.owned('floor:concrete-pad') && CO.owned('markings:lab-hazard') && CO.owned('railing:glass-rail') && CO.owned('lights:yellow') && !CO.owned('setting:lava') && !CO.owned('dj:gold'));
   check('an item handed out (a case, the shop...) is yours, and new until seen', CO.grant('setting:cave', 'case') && CO.owned('setting:cave') && CO.isNew('setting:cave') && CO.seen('setting:cave') && !CO.isNew('setting:cave') && !CO.grant('setting:cave', 'case'));
   const bad = CO.clean({ own: { 'floor:concrete-pad': { s: 'hack' }, 'not an id': { s: 'case' }, 'floor:lab-tile': { s: 'starter' }, 'dj:gold': { s: 'season', t: 5, n: 1 } } });
   check('a damaged or edited record can\'t hand anything out', JSON.stringify(bad) === '{"v":1,"own":{"dj:gold":{"s":"season","t":5,"n":1}}}', bad);
@@ -77,15 +80,15 @@ const SETS = Object.keys(K.CATALOG.settings);
 }
 {
   const E = ML.session(K.home());
-  check('a fresh draft is the lab you have, unchanged', !E.dirty() && !E.canUndo() && E.equipped('floor:lab-tile') && E.equipped('accent:auto') && E.equipped('setting:underground') && E.equipped('dj:black'));
-  E.equip('accent:magenta'); E.equip('setting:mansion');
-  check('a setting puts on its room, light and platforms together (the lamps back to the mood\'s own)', E.cfg.deck === 'parquet' && E.cfg.walls === 'mansion-wall' && E.cfg.lighting.preset === 'chandelier' && !E.cfg.lighting.accent && E.cfg.platform === 'brass-dais' && E.equipped('setting:mansion') && E.equipped('accent:auto') && !E.equipped('setting:underground'), E.cfg.lighting);
-  E.equip('floor:concrete-pad'); E.equip('railing:brass-bars'); E.equip('curb:brass-curb'); E.equip('dj:gold'); E.equip('speakers:walnut'); E.equip('lighting:daylight'); E.equip('accent:ice');
-  check('each part goes on, one of each kind, and the setting stays', E.cfg.floor === 'concrete-pad' && E.cfg.railing.style === 'brass-bars' && E.cfg.curb === 'brass-curb' && E.cfg.top.dj === 'gold' && E.cfg.top.speakers === 'walnut' && E.cfg.lighting.preset === 'daylight' && E.cfg.lighting.accent === '#6fe8ff' && E.equipped('setting:mansion') && E.dirty());
+  check('a fresh draft is the lab you have, unchanged', !E.dirty() && !E.canUndo() && E.equipped('floor:lab-tile') && E.equipped('railing:glass-rail') && E.equipped('lights:yellow') && E.equipped('setting:underground') && E.equipped('dj:black'));
+  E.equip('lights:disco'); E.equip('setting:mansion');
+  check('a setting puts on its room, light and platforms together (the lights on the walls left as they are)', E.cfg.deck === 'parquet' && E.cfg.walls === 'mansion-wall' && E.cfg.lighting.preset === 'chandelier' && E.cfg.platform === 'brass-dais' && E.equipped('setting:mansion') && E.equipped('lights:disco') && !E.equipped('setting:underground'), E.cfg);
+  E.equip('floor:concrete-pad'); E.equip('railing:bar-rail'); E.equip('lights:yellow'); E.equip('dj:gold'); E.equip('lighting:daylight'); E.equip('speakers:walnut'); E.equip('lights:disco');
+  check('each part goes on, one of each kind, and the setting stays', E.cfg.floor === 'concrete-pad' && E.cfg.railing.style === 'bar-rail' && E.cfg.lights === 'disco' && E.cfg.top.dj === 'gold' && E.cfg.top.speakers === 'walnut' && E.cfg.lighting.preset === 'daylight' && E.equipped('setting:mansion') && E.dirty());
   E.undo(); E.undo(); E.undo();
-  check('undo takes changes back in turn', E.cfg.top.speakers === 'black' && E.cfg.lighting.preset === 'chandelier' && E.cfg.top.dj === 'gold' && E.canRedo());
+  check('undo takes changes back in turn', E.cfg.lights === 'yellow' && E.cfg.top.speakers === 'black' && E.cfg.lighting.preset === 'chandelier' && E.cfg.top.dj === 'gold' && E.canRedo());
   E.redo();
-  check('...and redo puts them back', E.cfg.top.speakers === 'walnut' && E.cfg.lighting.preset === 'chandelier');
+  check('...and redo puts them back', E.cfg.lighting.preset === 'daylight' && E.cfg.top.speakers === 'black');
   const n = E.past.length; E.equip('dj:gold');
   check('putting on what is on already changes nothing (no extra undo step)', E.past.length === n);
   E.reset('lab');
@@ -100,6 +103,24 @@ const SETS = Object.keys(K.CATALOG.settings);
   localStorage.removeItem(K.HOME_KEY || 'lf.arena.home'); globalThis.LFSave.pro.cosmetics = { v: 1, own: {} };
   check('everything kept as one versioned document, for an account later', snap.format === 'lf-mylab-sync' && snap.v === 1 && ML.restore(snap) && K.home().deck === 'parquet' && CO.clean(globalThis.LFSave.pro.cosmetics).own['dj:chrome'], [snap.format, snap.v]);
   check('...and a document of any other kind is turned away', !ML.restore({ format: 'nope', home: {} }));
+}
+{
+  // the walls and the lights on them: two parts, each its own
+  const R = c => K.resolve(K.validate(c).config), was = s => K.validate(Object.assign(K.preset('lab'), { railing: { style: s, accent: '#ff8a3d' } }));
+  check('walls that are gone become the nearest of the two there are', ['neon-glass', 'ember-glass', 'none'].every(s => was(s).ok && was(s).config.railing.style === 'glass-rail') && was('brass-bars').config.railing.style === 'bar-rail' && JSON.stringify(was('glass-rail').config.railing) === '{"style":"glass-rail"}', was('none').errors);
+  const y = R(K.preset('lab')), d = R(Object.assign(K.preset('lab'), { lights: 'disco' })), b = R(Object.assign(K.preset('lab'), { lights: 'disco', railing: { style: 'bar-rail' } }));
+  check('yellow or disco (blue and pink) lights go with either wall', y.lights.id === 'yellow' && y.lights.tubes.length === 1 && d.lights.id === 'disco' && d.lights.tubes.length === 2 && d.railing.id === 'glass-rail' && b.lights.id === 'disco' && b.railing.id === 'bar-rail', [y.lights.id, d.lights.tubes, b.railing.id]);
+  check('the disco turns the room down and runs a line of light across the middle; yellow leaves the room as it is', d.lighting.room < 0.5 && !!d.lights.mid && (y.lighting.room == null || y.lighting.room === 1) && !y.lights.mid, [d.lighting.room, y.lighting.room]);
+  const bad = K.validate(Object.assign(K.preset('lab'), { lights: 'lasers' }));
+  check('lights that don\'t exist are an error, and the theme\'s are kept', !bad.ok && bad.config.lights === 'yellow', bad.errors);
+  const old = K.validate(K.preset('lab')).config; delete old.lights; old.curb = 'brass-curb'; old.railing = { style: 'neon-glass' };
+  localStorage.setItem(K.KEYS.home, JSON.stringify(old));
+  const h = K.home();
+  check('a lab saved before this comes back with glass walls, yellow lights and the one edge there is now', h.railing.style === 'glass-rail' && h.lights === 'yellow' && h.curb === K.validate(K.preset('lab')).config.curb, [h.railing, h.lights, h.curb]);
+  localStorage.removeItem(K.KEYS.home);
+  const w = K.wire(d.lights && K.validate(Object.assign(K.preset('lab'), { lights: 'disco' })).config);
+  check('in a duel the other player is told the lights when they differ from the theme\'s', w.lights === 'disco' && K.forMatch({ role: 'guest', theirs: w }).lights === 'disco' && K.wire(K.validate(K.preset('lab')).config).lights === undefined, w);
+  check('the concrete is the glossy floor; a painted floor without a word on it is a little glossy', K.CATALOG.floors['concrete-pad'].gloss >= 0.8 && K.CATALOG.floors['lab-tile'].gloss < 0.5, [K.CATALOG.floors['concrete-pad'].gloss, K.CATALOG.floors['lab-tile'].gloss]);
 }
 {
   // painted floors (js/arena-floors.js): one picture of the whole playfield
@@ -139,21 +160,37 @@ page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if 
 await page.addInitScript(() => { if (!localStorage.getItem('labfighters')) localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', sv: 2,
   ob: { v: 7, step: 'done', got: true, won: 5, opened: 6, chest: 0, old: false, mats: {}, copies: {}, lvl: {}, own: { spear: 1, wall: 1 }, bp: { spear: 1, wall: 1 } }, pro: { tutorial: true, tutorialPaid: true, labMax: 1, coins: 5000 } })); });
 const URL_ = pathToFileURL(FILE).href + '?a3';
-const load = async () => { await page.goto(URL_); await page.waitForFunction(() => window.LF && window.LF.G && document.querySelector('.hub-lab')); await page.waitForTimeout(500); };
+const load = async () => { await page.goto(URL_); await page.waitForFunction(() => window.LF && window.LF.G && document.querySelector('#hub .hbattle')); await page.waitForTimeout(500); };
+const sandbox = async () => { await page.tap('.nv[data-go="sandbox"]'); await page.waitForFunction(() => LF.scr === 'arena' && LF.arenaKit().on && !LF.arenaKit().busy, null, { timeout: 60000 }); await page.waitForTimeout(600); };
+const editLab = async () => { await page.tap('#sbEdit'); await page.waitForFunction(() => LFUI.customize.isOpen, null, { timeout: 60000 }); };
+const gone = () => page.waitForFunction(() => !LFUI.customize.isOpen && document.getElementById('myLab').hidden, null, { timeout: 60000 });
+const board = () => page.evaluate(() => ({ scr: LF.scr, sb: !!LF.prog.SB, t: LF.G.t, wall: LF.G.p.walls.map(w => w.id), hp: [LF.G.p.hp, LF.G.b.hp] }));
+// the Sandbox's floor as it is on the screen: the middle of its near half (the board is empty there)
+const floorPx = async () => { const at = await page.evaluate(() => LF.toScreen(200, LF.prog.HOST.lab.H * 0.62)), png = (await page.screenshot({ clip: { x: at.x - 12, y: at.y - 12, width: 24, height: 24 } })).toString('base64');
+  return page.evaluate(async src => { const i = new Image(); i.src = 'data:image/png;base64,' + src; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data, s = [0, 0, 0]; for (let k = 0; k < d.length; k += 4) for (let j = 0; j < 3; j++) s[j] += d[k + j]; return s.map(v => Math.round(v / (d.length / 4))); }, png); };
 const st = () => page.evaluate(() => { const s = LFUI.customize.state(); delete s.cfg; return s; });
 const idle = () => page.waitForFunction(() => !LFUI.customize.state().building, null, { timeout: 30000 });
 try {
   await load();
   const before = await page.evaluate(() => ({ H: LF.prog.HOST.lab.H, W: LF.C.W, cam: LF.cam && [LF.cam.F, LF.cam.eye && LF.cam.eye.z].map(v => +(+v).toFixed(3)), modular: LFArenaKit.enabled(), chosen: LFArenaKit.chosen() }));
-  check('Home has a My Lab button, and the lab is the modular one before anything is saved', !!(await page.$('.hub-lab')) && before.modular && !before.chosen);
-  await page.click('.hub-lab');
-  await page.waitForFunction(() => LFUI.customize.isOpen, null, { timeout: 60000 });
-  await idle(); await page.waitForTimeout(1400);
+  check('Home has no My Lab button; the lab is the modular one before anything is saved', !(await page.evaluate(() => /my lab/i.test(document.getElementById('pgHome').textContent))) && before.modular && !before.chosen);
+  await page.evaluate(() => LFUI.sandbox.set('bot', 'off'));   // (nothing thrown, so the board stays as it is set up)
+  await sandbox();
+  const sb = await page.evaluate(() => { const R = q => document.querySelector(q).getBoundingClientRect(), e = R('#sbEdit'), g = R('#sbOpt'), hp = R('#hpwBot'), T = LF.things3d(), dj = T.find(t => t.m === 'djdesk'), sp = T.filter(t => t.m === 'speaker'), px = (t, dx) => LF.cam.project(t.x + dx * t.s, t.y, 0).x;
+    const hit = document.elementFromPoint(e.left + e.width / 2, e.top + e.height / 2); return { text: document.getElementById('sbEdit').textContent.trim(), w: e.width, h: e.height, left: e.left, right: innerWidth - e.right, row: Math.abs(e.top + e.height / 2 - g.top - g.height / 2), gear: g.left - e.right, over: hp.top - e.bottom, tap: !!hit && !!hit.closest('#sbEdit'), dj: px(dj, -10) - e.right, sp: e.left - Math.max(...sp.map(t => px(t, 6))) }; });
+  check('the Sandbox has an Edit Lab button in its top bar, level with the options: big enough for a thumb, on nothing (not on the DJ, the speakers or the health bar)', sb.text === 'Edit Lab' && sb.w >= 88 && sb.h >= 44 && sb.row < 1 && sb.left > 0 && sb.gear > 0 && sb.over >= 0 && sb.tap && sb.dj > -4 && sb.sp > 0, sb);
+  await page.evaluate(() => { LF.prog.HOST.pt.cast('p', 'wall', 120, LF.prog.HOST.lab.H * 0.8); }); await page.waitForTimeout(1200);
+  const was = await board(), px0 = await floorPx();
+  await editLab(); await idle(); await page.waitForTimeout(1400);
+  const on = await board(), cfg0 = await page.evaluate(() => ({ draft: LFUI.customize.E.cfg, arena: LF.arenaKit().cfg }));
+  await page.waitForTimeout(700); const on2 = await board();
+  check('one tap on it opens the arena the Sandbox is in, its board waiting meanwhile', JSON.stringify(cfg0.draft) === JSON.stringify(cfg0.arena) && on.scr !== 'arena' && on.sb && was.wall.length === 1 && on.wall[0] === was.wall[0] && on2.t === on.t, [was, on, on2.t]);
   const o = await page.evaluate(() => ({ shell: document.getElementById('shell').hidden, cv: !!document.querySelector('#myLab .ml-view canvas#cv3'), tabs: [...document.querySelectorAll('.ml-tab')].map(t => t.textContent.trim()),
     cards: document.querySelectorAll('.ml-card').length, info: LFUI.customize.lab.info(), title: document.querySelector('.ml-title').textContent }));
-  check('it opens over Home (hidden), drawing with the battle\'s own 3D canvas', o.shell && o.cv && o.info.open && o.info.frames > 0, o.info);
-  check('five tabs (Floor, Walls, Top, Lights, Setting) and the first one\'s items', JSON.stringify(o.tabs) === '["Floor","Walls","Top","Lights","Setting"]' && o.cards >= 5, [o.tabs, o.cards]);
-  for (const c of ['walls', 'top', 'lights', 'setting', 'floors']) { await page.click(`.ml-tab[data-cat="${c}"]`); await page.waitForTimeout(150); }
+  check('it opens over the menus (hidden), drawing with the battle\'s own 3D canvas', o.shell && o.cv && o.info.open && o.info.frames > 0, o.info);
+  check('five tabs (Floor, Walls, Top, Mood, Setting) and the first one\'s items', JSON.stringify(o.tabs) === '["Floor","Walls","Top","Mood","Setting"]' && o.cards >= 5, [o.tabs, o.cards]);
+  for (const c of ['walls', 'top', 'mood', 'setting', 'floors']) { await page.click(`.ml-tab[data-cat="${c}"]`); await page.waitForTimeout(150); }
   await page.waitForFunction(() => LFUI.customize.state().thumbs >= LFCosmetics.items().length, null, { timeout: 60000 }).catch(() => {});
   const th = await page.evaluate(() => ({ n: LFUI.customize.state().thumbs, all: LFCosmetics.items().length, imgs: document.querySelectorAll('.ml-card img').length, cards: document.querySelectorAll('.ml-card').length }));
   check('every item gets a picture', th.n === th.all && th.imgs === th.cards, th);
@@ -163,7 +200,7 @@ try {
   check('a setting goes on: the room is rebuilt as a lava lake, its card marked', lv.cfg.deck === 'lava-crust' && lv.spec && lv.spec[0] === 'lava-crust' && lv.spec[1] === 'basalt-wall' && lv.spec[2] === 'ember' && lv.on, lv.spec);
   await page.click('.ml-tab[data-cat="top"]'); await page.click('.ml-card[data-id="dj:gold"]'); await page.click('.ml-card[data-id="speakers:chrome"]');
   await page.click('.ml-tab[data-cat="floors"]'); await page.click('.ml-card[data-id="floor:concrete-pad"]');
-  await page.click('.ml-tab[data-cat="lights"]'); await page.click('.ml-card[data-id="accent:magenta"]');
+  await page.click('.ml-tab[data-cat="walls"]'); await page.click('.ml-card[data-id="railing:bar-rail"]'); await page.click('.ml-card[data-id="lights:disco"]');
   await idle(); await page.waitForTimeout(400);
   const eq = await page.evaluate(() => {
     const T = LF.prog.HOST.lab.things(LFArenaKit.resolve(LFUI.customize.E.cfg)), desk = T.find(t => t.m === 'djdesk'), sp = T.filter(t => t.m === 'speaker'), dais = T.filter(t => t.m === 'dais');
@@ -171,7 +208,27 @@ try {
     return { cfg: LFUI.customize.E.cfg, desk: desk && desk.fin && desk.fin.id, sp: sp.map(t => t.fin && t.fin.id), dais: dais.map(t => t.fin && t.fin.id), gold: cols.has('#8a6524'), chrome: cols.has('#aeb7c2') };
   });
   check('the DJ booth and speakers take their finishes (in the room itself too)', eq.desk === 'gold' && eq.sp.length === 2 && eq.sp.every(x => x === 'chrome') && eq.gold && eq.chrome, eq);
-  check('the platforms are the setting\'s, and the floor and lamps are on', eq.dais.length === 2 && eq.dais.every(x => x === 'basalt-dais') && eq.cfg.floor === 'concrete-pad' && eq.cfg.lighting.accent === '#ff4fd8', eq.dais);
+  check('the platforms are the setting\'s, and the floor, the walls and their lights are on', eq.dais.length === 2 && eq.dais.every(x => x === 'basalt-dais') && eq.cfg.floor === 'concrete-pad' && eq.cfg.railing.style === 'bar-rail' && eq.cfg.lights === 'disco', eq.dais);
+  // the lights shine in the floor: the same spot under a lamp, yellow and disco, on concrete and on the matter tile
+  const shine = await page.evaluate(async () => {
+    const wait = async () => { for (let i = 0; i < 200 && LFUI.customize.state().building; i++) await new Promise(r => setTimeout(r, 50)); };
+    const was = JSON.stringify(LFUI.customize.E.cfg), H = LF.prog.HOST.lab.H, R = LFArena3D.room, out = {};
+    LFUI.customize.tapItem('lighting:night-shift');
+    const at = (g, x, y) => { const d = g.getImageData(x - 6, y - 6, 12, 12).data, s = [0, 0, 0]; for (let i = 0; i < d.length; i += 4) for (let k = 0; k < 3; k++) s[k] += d[i + k] / 144; return s.map(Math.round); };
+    for (const f of ['concrete-pad', 'lab-tile']) for (const l of ['yellow', 'disco']) {
+      LFUI.customize.tapItem('floor:' + f); LFUI.customize.tapItem('lights:' + l); await wait();
+      const cv = R.bake({ W: 400, H, k: 1 }), g = cv.getContext('2d'); R.dbg.ROOM.bake.visible = true;
+      const mid = Math.round(H / 2);
+      out[f + ' ' + l] = { lamp: at(g, l === 'yellow' ? 300 : 320, Math.round(H * 0.09)), plain: at(g, 200, Math.round(H * 0.3)), mid: at(g, 200, mid) };
+      if (l === 'disco') out.line = !!R.dbg.ROOM.bake.getObjectByName('mid:line'); else out.noline = !R.dbg.ROOM.bake.getObjectByName('mid:line');
+    }
+    while (JSON.stringify(LFUI.customize.E.cfg) !== was && LFUI.customize.E.undo()); await wait();
+    return { out, back: JSON.stringify(LFUI.customize.E.cfg) === was };
+  });
+  const O = shine.out, sum = c => c[0] + c[1] + c[2], lift = k => sum(O[k].lamp) - sum(O[k].plain);
+  check('the yellow lights shine yellow in the concrete, the disco\'s pink', O['concrete-pad yellow'].lamp[0] > O['concrete-pad yellow'].lamp[2] + 25 && O['concrete-pad disco'].lamp[0] > O['concrete-pad disco'].lamp[1] + 60 && O['concrete-pad disco'].lamp[2] > O['concrete-pad disco'].lamp[1] + 60 && shine.back, O);
+  check('...stronger than in the tile, which is less glossy', lift('concrete-pad disco') > lift('lab-tile disco') * 1.3 && lift('concrete-pad yellow') > lift('lab-tile yellow') * 1.3, ['concrete-pad disco', 'lab-tile disco', 'concrete-pad yellow', 'lab-tile yellow'].map(k => [k, lift(k)]));
+  check('...and only the disco has the line of light across the middle', O.line && O.noline, [O.line, O.noline]);
   // a painted floor: a picture with a different colour in each corner
   const pt = await page.evaluate(async () => {
     const c = document.createElement('canvas'); c.width = 256; c.height = 512; const g = c.getContext('2d');
@@ -185,12 +242,12 @@ try {
     const wait = async () => { for (let i = 0; i < 200 && LFUI.customize.state().building; i++) await new Promise(r => setTimeout(r, 50)); };
     const card = !!document.querySelector('.ml-card[data-id="floor:four"]');
     const was = JSON.stringify(LFUI.customize.E.cfg);
-    LFUI.customize.tapItem('lighting:lab-day'); LFUI.customize.tapItem('floor:four'); await wait();
+    LFUI.customize.tapItem('lighting:lab-day'); LFUI.customize.tapItem('lights:yellow'); LFUI.customize.tapItem('floor:four'); await wait();
     const px = bakeAt(), painted = LFArena3D.room.info().painted, marks = LFUI.customize.E.cfg.markings, on = document.querySelector('.ml-card[data-id="floor:four"]').classList.contains('on');
     LFUI.customize.tapItem('floor:gone'); await wait();
     const miss = { painted: LFArena3D.room.info().painted, px: bakeAt(), err: LFUI.customize.state().err };
     while (JSON.stringify(LFUI.customize.E.cfg) !== was && LFUI.customize.E.undo()); await wait();
-    LFUI.customize.setCat('lights');
+    LFUI.customize.setCat('walls');
     return { card, px, painted, marks, on, miss, back: JSON.stringify(LFUI.customize.E.cfg) === was };
   });
   const near = (a, b, d = 34) => a.every((v, i) => Math.abs(v - b[i]) <= d);
@@ -198,7 +255,7 @@ try {
   check('...in the Lab Day light a grey in it stays the grey it was drawn', near(pt.px[3], [128, 128, 128], 16), pt.px[3]);   // (the window's light falls off a little across the board)
   check('...and a floor whose picture can\'t be had shows a plain floor of its colour, not a broken one', pt.miss.painted === null && !pt.miss.err && pt.miss.px[0][0] > 150 && near(pt.miss.px[0], pt.miss.px[3], 25) && pt.back, pt.miss);
   await page.click('[data-a="undo"]'); await idle();
-  check('undo from the screen', await page.evaluate(() => !LFUI.customize.E.cfg.lighting.accent && !document.querySelector('.ml-card[data-id="accent:magenta"]').classList.contains('on')));
+  check('undo from the screen', await page.evaluate(() => LFUI.customize.E.cfg.lights === 'yellow' && !document.querySelector('.ml-card[data-id="lights:disco"]').classList.contains('on')));
   await page.click('[data-a="redo"]'); await idle();
   // the battle's own view
   await page.click('.ml-side [data-a="view"]'); await page.waitForTimeout(1400);
@@ -210,24 +267,39 @@ try {
   await page.click('[data-a="close"]'); await page.waitForSelector('.sh [data-v="0"]');
   await page.click('.sh [data-v="0"]'); await page.waitForTimeout(400);
   check('leaving with changes unsaved asks first (Stay keeps you in)', await page.evaluate(() => LFUI.customize.isOpen && LFUI.customize.state().dirty));
-  await page.click('.ml-save'); await page.waitForTimeout(500);
-  const sv = await page.evaluate(() => ({ dirty: LFUI.customize.state().dirty, home: LFArenaKit.home(), on: LFArenaKit.enabled() && LFArenaKit.chosen(), label: document.querySelector('.ml-save').textContent.trim() }));
-  check('SAVE: the lab you fight in from now on', !sv.dirty && sv.home.deck === 'lava-crust' && sv.home.top.dj === 'gold' && sv.on && sv.label === 'SAVED', [sv.home.deck, sv.label]);
-  await page.click('[data-a="close"]');
-  await page.waitForFunction(() => !LFUI.customize.isOpen, null, { timeout: 10000 }); await page.waitForTimeout(600);
-  const back = await page.evaluate(() => ({ shell: document.getElementById('shell').hidden, page: LF.page, cv: !!document.getElementById('cv3') && !document.getElementById('cv3').closest('#myLab') }));
-  check('closing goes back to Home; the 3D canvas goes back to the battle', !back.shell && back.page === 'home' && back.cv, back);
-  await page.waitForFunction(() => LF.arenaKit().built && !LF.arenaKit().busy, null, { timeout: 30000 });
+  const dn = await page.evaluate(() => { const b = document.querySelector('.ml-done'), r = b.getBoundingClientRect(); return { label: b.textContent.trim(), w: r.width, h: r.height, right: innerWidth - r.right, top: r.top }; });
+  check('a clear DONE button, at the top right', dn.label === 'DONE' && dn.w >= 88 && dn.h >= 44 && dn.right > 0 && dn.right < 30 && dn.top >= 0 && dn.top < 60, dn);
+  const back = async () => Object.assign(await board(), await page.evaluate(() => ({ shell: document.getElementById('shell').hidden, page: LF.page, nav: document.querySelector('.nv.on').dataset.go, cv: !!document.getElementById('cv3') && !document.getElementById('cv3').closest('#myLab'), kit: LF.arenaKit().cfg, built: LF.arenaKit().on && !LF.arenaKit().busy, home: LFArenaKit.home(), own: LFArenaKit.enabled() && LFArenaKit.chosen() })));
+  // the X: back without the changes
+  await page.tap('[data-a="close"]'); await page.waitForSelector('.sh [data-v="1"]'); await page.waitForTimeout(400); await page.tap('.sh [data-v="1"]'); await gone();
+  const x = await back(), pxX = await floorPx();
+  check('leaving without Done goes back to the Sandbox with its arena as it was, nothing saved', x.scr === 'arena' && x.sb && x.kit.deck === cfg0.arena.deck && x.kit.floor === 'lab-tile' && x.built && !x.own && near(px0, pxX, 12), [x.kit.deck, x.own, px0, pxX]);
+  // Done with nothing changed: back, and it isn't taken for a lab of your own
+  await editLab(); await idle(); await page.waitForTimeout(500); await page.tap('.ml-done'); await gone();
+  const same = await back();
+  check('Done with nothing changed just goes back', same.scr === 'arena' && same.sb && !same.own && same.built, [same.scr, same.own]);
+  // two taps: Edit Lab, a change, Done
+  await editLab(); await idle();
+  await page.evaluate(() => { for (const i of ['setting:lava', 'floor:concrete-pad', 'railing:bar-rail', 'lights:disco', 'dj:gold', 'speakers:chrome']) LFUI.customize.tapItem(i); }); await idle(); await page.waitForTimeout(400);
+  await page.tap('.ml-done'); await gone();
+  const sv = await back(), px1 = await floorPx();
+  check('DONE: straight back in the Sandbox, the 3D canvas and the bottom bar with it', sv.scr === 'arena' && sv.sb && !sv.shell && sv.nav === 'sandbox' && sv.page === 'sandbox' && sv.cv, [sv.scr, sv.page, sv.nav, sv.cv]);
+  check('...its arena the one you made, built before it shows, and the lab you fight in from now on', sv.built && sv.kit.deck === 'lava-crust' && sv.kit.floor === 'concrete-pad' && sv.home.deck === 'lava-crust' && sv.home.top.dj === 'gold' && sv.own, [sv.kit.deck, sv.kit.floor, sv.home.deck]);
+  check('...you see it: the floor on the screen has gone from the light tile to the dark concrete', px0[0] - px1[0] > 40 && px0[1] - px1[1] > 40, [px0, px1]);
+  await page.waitForTimeout(900); const go = await board();
+  check('...and the board is as you left it, playing on', go.wall[0] === was.wall[0] && go.t > on.t && go.t < on.t + 60, [was.t, on.t, go.t, go.wall]);
+  await page.evaluate(() => { LF.prog.HOST.pt.cast('p', 'wall', 280, LF.prog.HOST.lab.H * 0.7); }); await page.waitForTimeout(500);
+  check('...you can make things in it at once', (await board()).wall.length === 2);
   // a restart
   await load();
   await page.waitForFunction(() => LF.arenaKit().built, null, { timeout: 60000 });
   const after = await page.evaluate(() => ({ H: LF.prog.HOST.lab.H, W: LF.C.W, cam: LF.cam && [LF.cam.F, LF.cam.eye && LF.cam.eye.z].map(v => +(+v).toFixed(3)), kit: LF.arenaKit() }));
-  check('after a restart: your lab is built for battle', after.kit.cfg.deck === 'lava-crust' && after.kit.cfg.top.dj === 'gold' && after.kit.cfg.floor === 'concrete-pad', after.kit.cfg && after.kit.cfg.deck);
+  check('after a restart: your lab is built for battle', after.kit.cfg.deck === 'lava-crust' && after.kit.cfg.top.dj === 'gold' && after.kit.cfg.floor === 'concrete-pad' && after.kit.cfg.railing.style === 'bar-rail' && after.kit.cfg.lights === 'disco', after.kit.cfg && after.kit.cfg.deck);
   check('the board and the battle camera are exactly as before', after.H === before.H && after.W === before.W && JSON.stringify(after.cam) === JSON.stringify(before.cam), [before, after.H, after.cam]);
-  await page.click('.hub-lab'); await page.waitForFunction(() => LFUI.customize.isOpen, null, { timeout: 60000 }); await idle();
+  await sandbox(); await editLab(); await idle();
   const re = await page.evaluate(() => ({ deck: LFUI.customize.E.cfg.deck, dirty: LFUI.customize.state().dirty, on: !!document.querySelector('.ml-card.on') }));
-  check('...and Customize Lab opens on it, nothing to save', re.deck === 'lava-crust' && !re.dirty && re.on, re);
-  await page.evaluate(() => LFUI.customize.close(true)); await page.waitForFunction(() => !LFUI.customize.isOpen);
+  check('...and Edit Lab opens on it, nothing changed', re.deck === 'lava-crust' && !re.dirty && re.on, re);
+  await page.tap('.ml-done'); await gone(); await page.evaluate(() => LF.prog.HOST.goHome());
   // a practice battle in your lab
   await page.evaluate(() => LF.prog.practice && LF.prog.practice());
   await page.waitForFunction(() => LF.scr === 'arena', null, { timeout: 20000 }).catch(() => {});

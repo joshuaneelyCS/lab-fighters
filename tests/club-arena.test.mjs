@@ -44,11 +44,13 @@ const room = E => E(() => ({ room: LF.room, club: document.body.classList.contai
 {
   const { context, E, errors } = await open();
   const r = await E(() => {
-    const at = (id, bar, on = true) => { const since = (bar - 8) * 4 + 0.1;   /* both songs drop at bar 8 */ return LFClub.state(id, { on, sec: 0, since, k: 0.5, e: 0.6, col: [255, 60, 200] }, 0); };
+    const at = (id, bar, on = true) => { const since = (bar - (id === 'concrete-veil' ? 9 : 8)) * 4 + 0.1;   /* the bar each song drops at */ return LFClub.state(id, { on, sec: 0, since, k: 0.5, e: 0.6, col: [255, 60, 200] }, 0); };
     const part = (id, bar, on) => at(id, bar, on).part;
     return {
       house: [part('bass-house', 2), part('bass-house', 6), part('bass-house', 8), part('bass-house', 20), part('bass-house', 36), part('bass-house', 40), part('bass-house', 50)],
       battle: [part('bass-battle', 2), part('bass-battle', 5), part('bass-battle', 8), part('bass-battle', 20), part('bass-battle', 50), part('bass-battle', 58)],
+      veil: [2, 6, 9, 20, 24, 30, 57, 63, 67, 75, 79, 81].map(b => part('concrete-veil', b)),
+      shows: LF_CONFIG.songs.every(s => LFClub.SHOWS[s.id] && LFClub.SHOWS[s.id].cues),
       looks: [LFClub.SHOWS['bass-house'].look, LFClub.SHOWS['bass-battle'].look],
       off: part('bass-house', 36, false),                         // a beat that isn't the song playing: no parts, just a groove
       build: [at('bass-house', 5).lit, at('bass-house', 7.9).lit],  // the riser fills the room with light
@@ -62,6 +64,8 @@ const room = E => E(() => ({ room: LF.room, club: document.body.classList.contai
   });
   check('Bass House: intro, build, drop, groove, the break, the second drop, the peak', r.house.join() === 'intro,build,drop,groove,brk,drop,peak', r.house);
   check('Bass Battle: intro, build, drop, groove, the break, the peak', r.battle.join() === 'intro,build,drop,groove,brk,peak', r.battle);
+  check('Concrete Veil: intro, build, drop, groove, a fill, the peak, the long break, the build, back in, the peak, a breath, the last drop', r.veil.join() === 'intro,build,drop,groove,fill,peak,brk,build,drop,peak,fill,drop', r.veil);
+  check('every song in the game has a show of its own', r.shows);
   check('each song has its own look (wide sweeping spotlights, narrow beams)', r.looks.join() === 'sweep,beams', r.looks);
   check('four spotlights hang on the painted truss, high up, their beams landing on the board', r.rig.n === 4 && r.rig.high && r.rig.onTruss, r.rig);
   check('Bass Battle\'s beams are narrower than Bass House\'s spotlights', r.rig.narrow < r.rig.wide, r.rig);

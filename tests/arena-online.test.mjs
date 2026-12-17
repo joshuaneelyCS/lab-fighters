@@ -1,11 +1,12 @@
-// Headless checks for home and away (index.html, "home and away"; js/arena-kit.js, wire and forMatch): a live duel is fought in
-// the host's home arena on both phones. Alice has made a lab of her own; Bob hasn't (he has the classic lab). When Alice hosts,
-// both phones are in her arena: Bob's builds it for the duel from what her presence carries (once, then it's taken out again),
-// his own setting is untouched, and he is back in his own room afterwards. When Bob hosts, he has none to share: both are in the club.
-// The duel itself plays as before.
-// Headless Chrome draws the 3D in software, so a phone here can stand still for ten seconds at a time (the search screen opening, the
-// arena being built), longer than the game's 8 s search: the second phone's tap then came after the first had stopped looking, both
-// were given bots, and the live duel "never started". So the phones here search for longer, each wait is SLOW, and one says so at once if a bot turns up.
+// Headless checks for home and away (index.html, "home and away"; js/arena-kit.js, wire and forMatch): a battle against someone
+// else is fought in the higher Rank's home arena, on both phones, whichever of them hosts, and the other player is on Aux. Alice
+// has made a lab of her own; Bob hasn't (he has the classic lab). While Alice outranks him, both phones are in her arena: Bob's builds
+// it for the duel from what her presence carries (once, then it's taken out again), his own setting is untouched, and he is back in
+// his own room afterwards. When Bob outranks her, he has none to share: both are in the club, and she is on Aux. The duel itself
+// plays as before. A ranked match against a bot goes by the same rule.
+// The phones are drawn by the GPU (still headless, no windows). Drawn in software, both building their arena at the same moment stand still
+// for longer than the 15 s the game gives the other phone to turn up. On a busy machine a phone can still stand still for longer than the
+// game's 8 s search, so the phones here search for longer, each wait is SLOW, and one says so at once if a bot turns up.
 // Needs the matchmaking server: npm run server:dev (ws://127.0.0.1:8799/ws).
 // Usage: node tests/arena-online.test.mjs [ws url] [screenshotDir]   (PLAYWRIGHT_CORE / CHROME_SHELL as in the other tests)
 import { createRequire } from 'module';
@@ -26,7 +27,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 
 let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
-const browser = await chromium.launch({ executablePath: EXE, headless: true });
+const browser = await chromium.launch({ executablePath: EXE, headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
 const allErrors = [];
 const shot = async (P, name) => { if (SHOTS) await P.page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 
@@ -76,7 +77,8 @@ async function intoDuel(...Ps) {     // both phones, once each has its versus sc
 }
 async function home(P) { await P.E(() => LFUI.results.skip()); await P.page.click('#res [data-act="home"]'); await P.page.waitForFunction(() => !document.getElementById('res') && LF.scr === 'home'); }
 const kit = P => P.E(() => { const k = LF.arenaKit(); return { want: k.want, built: k.built, on: k.on, at: k.at, away: k.away, duel: k.duel, club: k.club, room: LF.room, arIn: k.arIn, arOut: k.arOut, sent: k.sent,
-  role: LF.net.role, phase: LF.G.phase, cfg: k.cfg, props: k.room && k.room.stats ? k.room.stats.props : null, enabled: LFArenaKit.enabled(), chosen: LFArenaKit.chosen(), home: localStorage.getItem('lf.arena.home'), err: k.err, busy: k.busy, a3: LF.arena3d(), assets: !!window.LFArenaAssets }; });
+  role: LF.net.role, phase: LF.G.phase, mine: LF.net.home, aux: LF.G.aux, myAu: LF.G.myAu, cfg: k.cfg, props: k.room && k.room.stats ? k.room.stats.props : null, enabled: LFArenaKit.enabled(), chosen: LFArenaKit.chosen(), home: localStorage.getItem('lf.arena.home'), err: k.err, busy: k.busy, a3: LF.arena3d(), assets: !!window.LFArenaAssets }; });
+const ranks = (A, a, B, b) => Promise.all([A.E(r => { LFProgress.pro.rp = r; }, a), B.E(r => { LFProgress.pro.rp = r; }, b)]);
 const bare = c => { if (!c) return null; c = JSON.parse(JSON.stringify(c)); for (const k of ['props', 'decals', 'banners']) (c[k] || []).forEach(p => delete p.id); return JSON.stringify(c); };
 
 try {
@@ -85,7 +87,9 @@ try {
   await B.page.waitForFunction(() => LFOnline.up, null, { timeout: SLOW });
   check('both phones speak the same duel protocol (3: the host\'s arena)', await A.E(() => LFOnline.PROTO) === 3 && await B.E(() => LFOnline.PROTO) === 3);
 
-  // ---- 1. Alice hosts: both phones in her arena ----
+  // ---- 1. Alice outranks Bob, and hosts: both phones in her arena, Bob on Aux ----
+  await ranks(A, 150, B, 40);
+  await B.E(() => { const ids = LFProgress.songs(); LFProgress.pro.song = ids[ids.length - 1]; });   // (the song Bob has chosen for his matches)
   await battle(A); await B.page.waitForTimeout(400); await battle(B);
   await intoDuel(A, B);
   await A.page.waitForFunction(() => LF.arenaKit().duel, null, { timeout: 60000 }).catch(() => {});
@@ -93,11 +97,12 @@ try {
   await A.page.waitForTimeout(600);
   const a1 = await kit(A), b1 = await kit(B);
   check('Alice (searched first) hosts, Bob is the guest', a1.role === 'host' && b1.role === 'guest', [a1.role, b1.role]);
-  check('the host duels in her own arena, not the club', a1.duel && a1.on && !a1.club && a1.room === 'lab' && a1.at === 'home', { duel: a1.duel, on: a1.on, club: a1.club, at: a1.at, err: a1.err });
-  check('the guest duels in the host\'s arena too (built for the duel)', b1.duel && b1.on && !b1.club && b1.room === 'lab' && b1.at === 'away' && b1.built, { duel: b1.duel, on: b1.on, club: b1.club, at: b1.at, err: b1.err, away: b1.away, busy: b1.busy, a3: b1.a3 && b1.a3.on, assets: b1.assets });
+  check('she duels in her own arena, not the club', a1.duel && a1.on && !a1.club && a1.room === 'lab' && a1.at === 'home', { duel: a1.duel, on: a1.on, club: a1.club, at: a1.at, err: a1.err });
+  check('...and Bob duels in it too (built for the duel)', b1.duel && b1.on && !b1.club && b1.room === 'lab' && b1.at === 'away' && b1.built, { duel: b1.duel, on: b1.on, club: b1.club, at: b1.at, err: b1.err, away: b1.away, busy: b1.busy, a3: b1.a3 && b1.a3.on, assets: b1.assets });
   check('...the same arena on both phones: her theme, floor, lighting, props, decals and banner', bare(a1.cfg) === bare(b1.cfg) && b1.cfg && b1.cfg.floor === 'concrete-pad' && b1.cfg.lighting.preset === 'toxic-alert' && b1.props === a1.props && a1.props === 4,
     bare(a1.cfg) === bare(b1.cfg) ? { props: [a1.props, b1.props] } : { a: bare(a1.cfg), b: bare(b1.cfg) });
-  check('the guest said it has it, and the host took it out of her presence again', b1.arIn && b1.arIn === (a1.arOut && a1.arOut.k) && a1.arOut.on === false && a1.sent === false, { arIn: b1.arIn, arOut: a1.arOut, sent: a1.sent });
+  check('Bob is on Aux, with the song he chose, on both phones', a1.mine === true && b1.mine === false && a1.aux.who === 'b' && b1.aux.who === 'p' && a1.aux.id === b1.myAu && b1.aux.id === b1.myAu, { a: a1.aux, b: b1.aux, his: b1.myAu });
+  check('Bob\'s phone said it has it, and hers took it out of her presence again', b1.arIn && b1.arIn === (a1.arOut && a1.arOut.k) && a1.arOut.on === false && a1.sent === false, { arIn: b1.arIn, arOut: a1.arOut, sent: a1.sent });
   check('the guest\'s own setting is untouched (no lab of his own, none saved)', b1.chosen === false && b1.home === null, { want: b1.want, enabled: b1.enabled, home: b1.home });
   await shot(A, 'a01-host'); await shot(B, 'a02-guest');
   // the duel itself is the same: the guest's wall reaches the host, a hit on the guest shows on its phone
@@ -118,14 +123,41 @@ try {
   check('afterwards the guest is back in its own room (the classic lab)', !b2.away && b2.at === 'home' && b2.cfg && b2.cfg.id === 'lab' && b2.on && b2.room === 'lab', { away: b2.away, built: b2.built, on: b2.on, room: b2.room });
   await B.E(() => LF.goHome()); await B.page.waitForTimeout(300);
 
-  // ---- 2. Bob hosts: he has no arena of his own, so both phones are in the club ----
+  // ---- 2. Alice outranks Bob, but he searched first and hosts: still her arena on both phones, and he is on Aux ----
+  await ranks(A, 150, B, 40);
+  await battle(B); await A.page.waitForTimeout(400); await battle(A);
+  await intoDuel(A, B);
+  await A.page.waitForFunction(() => LF.arenaKit().duel, null, { timeout: 60000 }).catch(() => {});
+  await B.page.waitForFunction(() => LF.arenaKit().duel, null, { timeout: 60000 }).catch(() => {});
+  await A.page.waitForTimeout(600);
+  const a2 = await kit(A), h2 = await kit(B);
+  check('this time Bob searched first and hosts', h2.role === 'host' && a2.role === 'guest', [a2.role, h2.role]);
+  check('the higher Rank\'s arena all the same: hers, on both phones', a2.duel && a2.on && a2.at === 'home' && !a2.club && h2.duel && h2.on && h2.at === 'away' && !h2.club && bare(a2.cfg) === bare(h2.cfg), { a: [a2.duel, a2.on, a2.at], b: [h2.duel, h2.on, h2.at, h2.err] });
+  check('...taken out of her presence once Bob\'s phone has it', h2.arIn && h2.arIn === (a2.arOut && a2.arOut.k) && a2.arOut.on === false && !h2.arOut, { arIn: h2.arIn, arOut: a2.arOut });
+  check('...and Bob is on Aux again, hosting or not', h2.aux.who === 'p' && a2.aux.who === 'b' && a2.aux.id === h2.aux.id && h2.aux.id === h2.myAu, { a: a2.aux, b: h2.aux });
+  const w2 = await B.E(() => LF.G.b.walls.length);
+  await A.E(() => LF.cast('p', 'wall', 195, 600));
+  await B.page.waitForFunction(n => LF.G.b.walls.length > n, w2, { timeout: 30000 }).then(() => check('the duel plays as ever: her wall reaches the host', true), () => check('the duel plays as ever: her wall reaches the host', false));
+  await shot(A, 'a05-guest-at-home'); await shot(B, 'a06-host-away');
+  await B.E(() => LF.prog.hurt('p', 999));
+  await Promise.all([A.page.waitForSelector('#res', { timeout: 60000 }), B.page.waitForSelector('#res', { timeout: 60000 })]);
+  await home(A); await home(B);
+  await B.E(() => LF.prog.practice());
+  await B.page.waitForFunction(() => !LF.arenaKit().away && LF.arenaKit().at === 'home' && !LF.arenaKit().busy, null, { timeout: 15000 }).catch(() => {});
+  const h2b = await kit(B);
+  check('afterwards he is back in his own room', !h2b.away && h2b.at === 'home' && h2b.on, { away: h2b.away, at: h2b.at });
+  await B.E(() => LF.goHome()); await B.page.waitForTimeout(300);
+
+  // ---- 3. Bob outranks Alice: he has no arena of his own, so both phones are in the club, and she is on Aux ----
+  await ranks(A, 40, B, 150);
   await battle(B); await A.page.waitForTimeout(400); await battle(A);
   await intoDuel(A, B);
   await A.page.waitForTimeout(800);
   const a3 = await kit(A), b3 = await kit(B);
-  check('this time Bob searched first and hosts', b3.role === 'host' && a3.role === 'guest', [a3.role, b3.role]);
-  check('a host who hasn\'t made a lab his own sends none', !b3.arOut && !b3.sent && !a3.arIn, { arOut: b3.arOut, arIn: a3.arIn });
+  check('Bob hosts', b3.role === 'host' && a3.role === 'guest', [a3.role, b3.role]);
+  check('someone who hasn\'t made a lab his own sends none', !b3.arOut && !b3.sent && !a3.arIn, { arOut: b3.arOut, arIn: a3.arIn });
   check('...so both duel in the painted club, Alice\'s own arena put away meanwhile', a3.club && b3.club && !a3.duel && !a3.on && !b3.on, { a: [a3.club, a3.duel, a3.on], b: [b3.club, b3.on] });
+  check('...and Alice is on Aux', a3.aux.who === 'p' && b3.aux.who === 'b' && b3.aux.id === a3.aux.id, { a: a3.aux, b: b3.aux });
   await shot(A, 'a03-club-guest');
   await B.E(() => LF.prog.hurt('b', 999));
   await Promise.all([A.page.waitForSelector('#res', { timeout: 60000 }), B.page.waitForSelector('#res', { timeout: 60000 })]);
@@ -135,6 +167,19 @@ try {
   const a4 = await kit(A);
   check('Alice is back in her own arena for practice', a4.on && a4.at === 'home' && a4.cfg && a4.cfg.id === 'alice-lab', { on: a4.on, at: a4.at, id: a4.cfg && a4.cfg.id });
   await shot(A, 'a04-practice');
+  await A.E(() => LF.goHome());
+
+  // ---- 4. against a ranked bot: the same rule ----
+  const bot = async (mine, its) => {
+    await A.E(([r, b]) => { LFProgress.pro.rp = r; LF.prog.startRanked(Object.assign(LFMatchmaking.makeOpponent(LFProgress.findRequest()), { rp: b })); }, [mine, its]);
+    await A.page.waitForTimeout(900);
+    const k = await kit(A);
+    await A.E(() => { LFUI.results.skip && LFUI.results.skip(); LFProgress.endMatch(LF.prog.RK.id, 'draw'); LF.goHome(); });
+    return k;
+  };
+  const up = await bot(150, 60), dn = await bot(60, 150);
+  check('a bot she outranks: in her arena, the bot on Aux', up.on && !up.club && up.room === 'lab' && up.aux.who === 'b', { on: up.on, room: up.room, aux: up.aux });
+  check('a bot that outranks her: in the club, and she is on Aux', dn.club && !dn.on && dn.aux.who === 'p' && dn.aux.id === dn.myAu, { on: dn.on, room: dn.room, aux: dn.aux });
   check('no page errors', allErrors.length === 0, allErrors.slice(0, 4).join(' | '));
 } catch (e) {
   check('the test ran to the end', false, e.message.split('\n')[0] + ' ' + (e.stack || '').split('\n').find(l => l.includes('arena-online')));

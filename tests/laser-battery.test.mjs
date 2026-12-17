@@ -134,20 +134,19 @@ const E = (page, fn, arg) => page.evaluate(fn, arg);
   await t.context.close();
 }
 
-// ---------- 3. training: the battery comes with the laser and the mirror ----------
+// ---------- 3. the battery comes with the laser and the mirror ----------
 {
   const t = await open(undefined);
   const tr = await E(t.page, () => {
-    const ch3 = LF.CHESTS[3], ch5 = LF.CHESTS[5];
-    return { bp3: [].concat(ch3.bp), li3: ch3.mats.Li, c3: ch3.mats.C, bp5: [].concat(ch5.bp) };
+    const inv = { mats: { Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0, Li: 0 }, bp: {}, own: { spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1 }, cards: LF.CARDS, craft: LF.prog.HOST.CRAFT }, got = LFInventory.open(inv, 3);
+    return { one: LFLabs.withCard('battery') === LFLabs.withCard('laser') && LFLabs.withCard('mirror') === LFLabs.withCard('laser'), got: got.sort(), Li: inv.mats.Li, C: inv.mats.C, O: inv.mats.O, Ag: inv.mats.Ag };
   });
-  check('game 3\'s chest brings the Battery\'s blueprint with the Laser\'s and the Mirror\'s, and its atoms (1 Li, 6 C more)', tr.bp3.join() === 'laser,mirror,battery' && tr.li3 === 1 && tr.c3 === 12, tr);
-  check('the final chest no longer hands it out a second time', !tr.bp5.includes('battery'), tr.bp5);
+  check('one clearance opens the Battery, the Laser and the Mirror together, with the atoms for all three', tr.one && tr.got.join() === 'battery,laser,mirror' && tr.Li === 1 && tr.C === 7 && tr.O === 2 && tr.Ag === 1, tr);
   check('no page errors (training)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
 
-// game 4's lesson drawn for real (frames rendered): the Z guide, then the L guide inside the battery's ring
+// the laser's lesson drawn for real (frames rendered): the Z guide, then the L guide inside the battery's ring
 {
   const t = await open(undefined);
   const les = await E(t.page, () => {
@@ -157,7 +156,7 @@ const E = (page, fn, arg) => page.evaluate(fn, arg);
     const h = LF.T.hint, c = LF.G.cells[0], s = h && h.s, corner = h && { x: h.x - 0.4 * s, y: h.fy * LF.H + 0.45 * s };
     return { z, l: { hint: h && h.kind, part: LF.T.part, d: c && corner ? Math.round(Math.hypot(corner.x - c.x, corner.y - c.y)) : null, r: c && c.r } };
   });
-  check('game 4 opens on the battery: a Z guide', les.z.hint === 'z' && les.z.part === 'cell', les.z);
+  check('the lesson opens on the battery: a Z guide', les.z.hint === 'z' && les.z.part === 'cell', les.z);
   check('after the Z, an L guide whose corner (where the cannon goes) is inside the battery\'s ring', les.l.hint === 'l' && les.l.part === 'fire' && les.l.d != null && les.l.d < les.l.r, les.l);
   const dry = await E(t.page, () => {   // your battery used up mid-lesson: a new Z, then the L again
     const G = LF.G, H = LF.H, K = LF.CARDS.laser, c = G.cells[0], coach = () => document.getElementById('coach').hidden ? '' : document.getElementById('coachT').textContent;
@@ -176,13 +175,13 @@ const E = (page, fn, arg) => page.evaluate(fn, arg);
   await t.context.close();
 }
 
-// an older save that opened game 3's chest before it held the battery: it gets the blueprint and its atoms, once, and goes back to the Lab to make it
+// an older save that opened game 3's chest before it held the battery: it gets the blueprint and its atoms, once (training is shorter now: it is done)
 {
   const old = { v: 8, step: 'laser', got: true, won: 3, opened: 3, chest: 0, old: false, mats: { Na: 2, Cl: 2, Si: 2, O: 6, H: 4, F: 1, C: 1, Ag: 0, Li: 0 },
     lvl: all(1), own: { ...all(0), spear: 1, wall: 1, crawler: 1, hand: 1, laser: 1, mirror: 1 }, bp: { ...all(0), crawler: 1, hand: 1, laser: 1, mirror: 1 } };
   const t = await open(old);
   const o = await E(t.page, () => ({ step: LF.ob.step, v: LF.ob.v, li: LF.ob.mats.Li, c: LF.ob.mats.C, bp: LF.ob.bp.battery, own: LF.ob.own.battery }));
-  check('an older save past game 3 gets the Battery blueprint, 1 Li and 6 C, and is sent to the Lab to make it', o.v === 9 && o.bp === 1 && o.own === 0 && o.li === 1 && o.c === 7 && o.step === 'makeL', o);
+  check('an older save past game 3 gets the Battery blueprint, 1 Li and 6 C, with training done', o.v === 9 && o.bp === 1 && o.own === 0 && o.li === 1 && o.c === 7 && o.step === 'done', o);
   await t.page.reload(); await sleep(400);
   const o2 = await E(t.page, () => ({ li: LF.ob.mats.Li, c: LF.ob.mats.C }));
   check('...only once', o2.li === 1 && o2.c === 7, o2);

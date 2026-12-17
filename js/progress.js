@@ -6,54 +6,59 @@ window.LFProgress = (() => {
   const subs = new Set();
   const CF = () => LF_CONFIG;
   const pro = () => LFSave.pro;
-  const inv = () => ({mats: H.ob.mats, bp: H.ob.bp, own: H.ob.own, cards: H.CARDS, craft: H.CRAFT});
+  const inv = () => ({mats: H.ob.mats, spare: H.ob.cards, lvl: H.ob.lvl, max: H.MAXLV, bp: H.ob.bp, own: H.ob.own, cards: H.CARDS, craft: H.CRAFT});
   function save() { pro().deck = H.CRAFT.filter(k => H.ob.own[k]); H.save(); emit(); }
   const emit = () => { for (const f of subs) try { f(); } catch (err) { console.error(err); } };
 
   function init(host) {
     H = host;
     const p = pro();
-    if (H.ob.step === 'done' && !p.tutorial) {          // finished training before progression existed: straight into Lab 1
+    if (H.ob.step === 'done' && !p.tutorial) {          // finished training before progression existed, or by the longer training there used to be
       p.tutorial = true; p.welcome = true;
       if (!p.tutorialPaid) { p.tutorialPaid = true; p.coins += CF().coins.tutorial; }
     }
-    if (p.live && CF().rating.abandonIsLoss) {         // a ranked match was left unfinished: it counts as a defeat
+    if (p.live && CF().rating.abandonIsLoss) {         // a ranked match was left unfinished: it counts as a defeat (quietly: Home says nothing about it)
       LFRanked.settle(p, p.live.id, 'loss', {abandoned: true});
-      p.notice = `Your last ranked match against ${p.last && p.last.opp ? p.last.opp.name : 'your opponent'} was left unfinished, so it counted as a defeat.`;
     } else if (p.live) p.live = null;
+    LFDaily.mend(p);
     p.xp = Math.max(p.xp, LFLevel.fromCards(H.ob.lvl));   // upgrades made before levels existed still count
+    openCards();                       // (a clearance you already have may have been given a new card)
     save();
   }
   // ---------- training ----------
   const tutorialDone = () => pro().tutorial;
-  function finishTutorial() {           // once: Lab 1, 0 RP and 100 coins
+  function finishTutorial() {           // once: the first clearance, no Chemical X yet and 100 coins
     const p = pro();
     if (p.tutorial) return false;
     p.tutorial = true; p.welcome = true; p.rp = 0; p.best = Math.max(p.best, 0); p.labMax = Math.max(1, p.labMax);
     if (!p.tutorialPaid) { p.tutorialPaid = true; p.coins += CF().coins.tutorial; }
-    save();
+    openCards(); save();
     return true;
   }
+  // ---------- lab clearances ----------
+  // the cards your clearances have opened: any you don't have yet get their blueprint and their first atoms (the caller saves)
+  const openCards = () => pro().tutorial ? LFInventory.open(inv(), pro().labMax) : [];
+  const kitOpen = it => !it.for || it.for.some(k => H.ob.own[k] || H.ob.bp[k]);   // a shop kit goes on sale with the first of its cards
   // ---------- ranked ----------
   function findRequest(o = {}) {
     const p = pro(), d = H.devPick ? H.devPick() : {};
-    return {rp: p.rp, recent: p.recent, levels: Object.assign({}, H.ob.lvl), maxLv: H.MAXLV, matches: p.stats.matches, level: level().level,
+    return {rp: p.rp, recent: p.recent, own: H.CRAFT.filter(k => H.ob.own[k]), levels: Object.assign({}, H.ob.lvl), maxLv: H.MAXLV, matches: p.stats.matches, level: level().level,
       personality: o.personality || d.personality || null, skillRp: o.skillRp != null ? o.skillRp : d.skillRp != null ? d.skillRp : null};
   }
   function startMatch(opp) { const id = LFRanked.begin(pro(), opp); save(); return id; }
-  function endMatch(id, result, o = {}) { const rec = LFRanked.settle(pro(), id, result, o); save(); return rec; }
+  function endMatch(id, result, o = {}) { const rec = LFRanked.settle(pro(), id, result, o), opened = openCards(); if (rec && opened.length) rec.cards = opened; save(); return rec; }   // cards: what a clearance it reached opened
   // ---------- coins ----------
   function upgradeCoins(lv) {           // coins to take a card from level lv to lv + 1 (free while training only if upgradeCoinsInTraining is off)
     if (!pro().tutorial && !CF().upgradeCoinsInTraining) return 0;
-    return CF().upgradeCoins[lv - 1] || 0;
+    return LFLevel.onward(CF().upgradeCoins, CF().upgradeCoinsStep, lv - 1);
   }
   const coins = () => pro().coins;
   const bucks = () => pro().bucks;      // Universal Bucks, the premium currency
   function spend(n) { if (n < 0 || pro().coins < n) return false; pro().coins -= n; return true; }   // the caller saves
-  // ---------- your level (js/core/level.js): card upgrades earn XP, and each level adds health ----------
+  // ---------- your level (js/core/level.js): card upgrades earn RP (pro.xp), and each level adds health ----------
   const level = () => LFLevel.of(pro().xp);
   const maxHp = () => LFLevel.hp(level().level);
-  function upgradeXp(lv) { return LFLevel.forUpgrade(lv); }   // XP for taking a card to level lv
+  function upgradeXp(lv) { return LFLevel.forUpgrade(lv); }   // RP for taking a card to level lv
   function gainXp(n) {                  // the caller saves. {xp: gained, from, to: levels before and after, hp: health now}
     const p = pro(), was = level().level;
     n = Math.max(0, Math.floor(+n || 0));
@@ -69,7 +74,7 @@ window.LFProgress = (() => {
   function grantCase(tier, src) { const c = LFRewards.addCase(pro(), tier, src); save(); return c; }
   function buy(itemId) {                // the shop's coin items (bundles for real money: grantPack)
     const it = CF().shop.find(s => s.id === itemId);
-    if (!it || !pro().tutorial || pro().coins < it.price) return null;
+    if (!it || !pro().tutorial || pro().coins < it.price || !kitOpen(it)) return null;
     pro().coins -= it.price; pro().bought++;
     let out = {item: it};
     if (it.mats) { LFRewards.grant(pro(), inv(), {coins: 0, mats: it.mats, bp: []}); out.mats = it.mats; }
@@ -77,6 +82,10 @@ window.LFProgress = (() => {
     save();
     return out;
   }
+  // the Market's daily deals (js/core/deals.js): today's list, {deal, gone} each; and taking one
+  function deals() { if (LFDeals.today(pro(), inv(), labMaxN())) save(); const r = pro().deals; return r.list.map((deal, i) => ({deal, gone: r.got.includes(i)})); }
+  const dealFree = () => pro().tutorial && deals().some(d => !d.deal.price && !d.gone);
+  function takeDeal(i) { const out = pro().tutorial ? LFDeals.take(pro(), inv(), i, labMaxN()) : null; if (out) save(); return out; }
   // a bundle bought with real money (js/core/store.js): handed out and saved once per App Store transaction, before
   // the App Store is told it's done. A transaction already handed out gives nothing again ({dup: true}).
   function grantPack(packId, tx) {
@@ -85,6 +94,7 @@ window.LFProgress = (() => {
     if (!it || !/^[\w.:-]{1,40}$/.test(tx)) return null;
     if (p.iap.includes(tx)) return {item: it, dup: true, cases: []};
     p.iap.push(tx); if (p.iap.length > 200) p.iap.splice(0, p.iap.length - 200);
+    p.buys.push([tx, it.id]); if (p.buys.length > 200) p.buys.splice(0, p.buys.length - 200);
     const out = {item: it, cases: []};
     for (const [tier, n] of Object.entries(it.cases || {})) if (CF().cases[tier]) for (let i = 0; i < n; i++) out.cases.push(LFRewards.addCase(p, tier, 'store'));
     if (it.mats) { LFRewards.grant(p, inv(), {coins: 0, mats: it.mats, bp: []}); out.mats = it.mats; }
@@ -101,43 +111,53 @@ window.LFProgress = (() => {
     save();
     return {item: it, coins: it.coins, bucks: it.bucks};
   }
+  // the Bad Pass (js/core/pass.js): a tier's reward, lane 'f' (free) or 'b' (Bad), and for U-Bucks its Bad lane or the rest of the tier you are on
+  function claimPass(lane, n) { const out = LFPass.claim(pro(), inv(), lane, n, labMaxN()); if (out) save(); return out; }
+  // the daily gift (js/core/daily.js): the present on Home, once training is done
+  const dailyReady = () => pro().tutorial && LFDaily.ready(pro());
+  function claimDaily() { const out = pro().tutorial ? LFDaily.claim(pro(), inv(), labMaxN()) : null; if (out) save(); return out; }
+  function fillPass() { const out = pro().tutorial ? LFPass.fill(pro()) : null; if (out) save(); return out; }
+  function buyPass() { const ok = pro().tutorial && LFPass.buy(pro()); if (ok) save(); return ok; }
   function popPromo() { const n = pro().promo.shift(); if (n) save(); return n || null; }
-  function takeNotice() { const n = pro().notice; if (n) { pro().notice = null; save(); } return n; }
   function takeWelcome() { const w = pro().welcome; if (w) { pro().welcome = false; save(); } return w; }
   // ---------- developer tools (the dev menu only) ----------
   const dev = {
-    addRp(n) {                          // straight onto your rating (down to 0, ignoring floors); crossing into a lab promotes you as a win would
+    addRp(n) {                          // straight onto your Chemical X (down to 0, ignoring floors); crossing into a clearance promotes you as a win would
       const p = pro(); p.rp = Math.max(0, p.rp + n); p.best = Math.max(p.best, p.rp);
       if (n < 0) p.labMax = Math.min(p.labMax, Math.max(1, LFLabs.of(p.rp).n));
-      const r = LFRanked.promote(p); save(); return r;
+      const r = LFRanked.promote(p); openCards(); save(); return r;
     },
-    setLab(n) { const p = pro(), L = LFLabs.byN(n); p.rp = L.min; p.best = Math.max(p.best, p.rp); p.labMax = Math.min(p.labMax, n); const r = LFRanked.promote(p); p.labMax = n; save(); return r; },
+    setLab(n) { const p = pro(), L = LFLabs.byN(n); p.rp = L.min; p.best = Math.max(p.best, p.rp); p.labMax = Math.min(p.labMax, n); const r = LFRanked.promote(p); p.labMax = n; openCards(); save(); return r; },
     addCoins(n) { pro().coins = Math.max(0, pro().coins + n); save(); },
     addBucks(n) { pro().bucks = Math.max(0, pro().bucks + n); save(); },
     addXp(n) { const r = gainXp(Math.max(0, n)); if (n < 0) pro().xp = Math.max(0, pro().xp + n); save(); return r; },
+    addPass(n) { const r = pro().pass; r.xp = Math.max(0, r.xp + n); pro().pass = LFPass.clean(r); save(); },
+    nextDay() { const r = pro().daily; r.last = Math.min(r.last, LFDaily.day() - 1); pro().deals.day = 0; save(); },   // as if it were tomorrow: the next daily gift waits, and new deals
+    resetPass() { pro().pass = LFPass.fresh(); save(); },
     resetTutorialFlag() { pro().tutorial = false; save(); }
   };
   // ---------- profile ----------
   function setIcon(id) { if (CF().icons.some(i => i.id === id)) { pro().icon = id; save(); } }
   function setCele(id) { if ((CF().celebrations || []).some(c => c.id === id)) { pro().cele = id; save(); } }
-  // your robot's colours (LF_CONFIG.skins): everyone's, those whose lab you've reached, and any handed out (pro.skins)
+  // your robot's colours (LF_CONFIG.skins): everyone's, those whose clearance you've reached, and any won (pro.skins: the Bad Pass)
   const skin = id => (CF().skins || []).find(s => s.id === id) || null;
-  function hasSkin(id) { const s = skin(id), p = pro(); return !!s && (!s.lab || p.labMax >= s.lab || p.skins.includes(id)); }
+  function hasSkin(id) { const s = skin(id), p = pro(); return !!s && (!s.lab && !s.pass || s.lab && p.labMax >= s.lab || p.skins.includes(id)); }
   function setLook(k, v) {             // (js/present.js and js/cine.js check the ids)
     if (k === 'wins' && Array.isArray(v)) { pro().look = Object.assign({}, pro().look, {wins: v.filter(x => typeof x === 'string').slice(0, 12)}); save(); return; }
     if (['card', 'entrance', 'title'].includes(k) && typeof v === 'string') { pro().look = Object.assign({}, pro().look, {[k]: v.slice(0, 24)}); save(); }
   }
   function setSkin(id) { if (hasSkin(id)) { pro().skin = id; save(); return true; } return false; }
   function unlockSkin(id) { if (!skin(id) || hasSkin(id)) return false; pro().skins.push(id); save(); return true; }   // a skin won another way (a case, the shop)
-  const skinsAt = n => (CF().skins || []).filter(s => s.lab === n);   // what reaching lab n unlocks
+  const skinsAt = n => (CF().skins || []).filter(s => s.lab === n);   // what reaching clearance n unlocks
   // your records (LF_CONFIG.songs): everyone's, and any won (pro.songs). When you're on Aux in a match, one of these plays
   const song = id => (CF().songs || []).find(g => g.id === id) || null;
   const songs = () => (CF().songs || []).filter(g => g.starter || pro().songs.includes(g.id)).map(g => g.id);
   function unlockSong(id) { const g = song(id); if (!g || g.starter || pro().songs.includes(id)) return false; pro().songs.push(id); save(); return true; }   // a song won (a case, a reward)
+  function setSong(id) { if (id && !songs().includes(id)) return false; pro().song = id || ''; save(); return true; }   // the one of yours that plays ('': any of them)
   return {
     init, save, on: f => { subs.add(f); return () => subs.delete(f); }, emit,
     get pro() { return pro(); }, get host() { return H; },
-    tutorialDone, finishTutorial, findRequest, startMatch, endMatch, upgradeCoins, coins, bucks, spend, level, maxHp, upgradeXp, gainXp,
-    labN, labMaxN, claim, openCase, grantCase, buy, grantPack, exchange, popPromo, takeNotice, takeWelcome, setIcon, setCele, setLook, hasSkin, setSkin, unlockSkin, skinsAt, songs, unlockSong, inv, dev
+    tutorialDone, finishTutorial, openCards, kitOpen, findRequest, startMatch, endMatch, upgradeCoins, coins, bucks, spend, level, maxHp, upgradeXp, gainXp,
+    labN, labMaxN, claim, openCase, grantCase, buy, deals, dealFree, takeDeal, grantPack, exchange, claimPass, buyPass, fillPass, dailyReady, claimDaily, popPromo, takeWelcome, setIcon, setCele, setLook, hasSkin, setSkin, unlockSkin, skinsAt, songs, setSong, unlockSong, inv, dev
   };
 })();

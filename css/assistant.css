@@ -1,0 +1,28 @@
+/* The Lab Assistant on Home (js/ui/assistant.js), which places all of it; only the hologram's words and the taps are set here.
+   Above the hub, so nothing on the page has to be drawn again over what moves; it lets every touch through but its own. */
+#labAst{position:absolute;z-index:2;left:0;top:0;width:0;height:0;pointer-events:none}
+#labAst[hidden]{display:none}
+#labAst img,#labAst canvas,.la-holo,.la-tap,.la-plane{position:absolute;display:block;max-width:none}
+.la-fly,.la-bob{position:absolute;left:0;top:0;width:0;height:0}
+.la-bob,.la-fly{will-change:transform}
+.la-light{opacity:1;transition:opacity .3s;animation:laGlow 3.6s ease-in-out infinite}
+.la-light.low{opacity:.45;animation:none}
+.la-light.gone{opacity:0;animation:none;transition-duration:.16s}
+@keyframes laGlow{0%,100%{opacity:1}50%{opacity:.72}}
+.la-holo.off{visibility:hidden}
+.la-holo>img{left:0;top:0;width:100%;height:100%}
+/* the words lie on the panel's glass, each by a matrix of its own (assistant.js: type) */
+.la-words{position:absolute;inset:0;filter:drop-shadow(0 0 2.5px #27c8ff80)}
+.la-w{position:absolute;left:0;top:0;display:block;transform-origin:0 0;font-family:-apple-system,'SF Pro Display',system-ui,'Helvetica Neue',Arial,sans-serif;font-weight:900;font-style:normal;line-height:1;letter-spacing:-.02em;text-transform:none;white-space:nowrap;color:#fff}
+.la-w.la-new{color:#c9f8ff}
+.la-w.la-am{background:linear-gradient(#ffe27a 12%,#ffbb22 55%,#ff9412 88%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.la-soon{position:absolute;inset:0}
+.la-go,.la-hit{position:absolute;left:0;top:0;transform-origin:0 0;border-radius:5px}
+.la-go{padding:0;border:0;background:none;pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.la-hit{background:linear-gradient(90deg,#8ff3ffb0,#8ff3ff40);opacity:0;pointer-events:none}
+.la-holo.off .la-go{pointer-events:none}
+.la-tap{padding:0;border:0;border-radius:44% 44% 40% 40%;background:none;pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.la-tap:focus-visible,.la-go:focus-visible{outline:2px solid #8ff3ff;outline-offset:1px}
+/* asleep with its page */
+.pg-home:not(.on):not(.peek) #labAst *{animation:none!important}
+@media (prefers-reduced-motion:reduce){.la-light{animation:none;transition:none}}

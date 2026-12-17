@@ -34,8 +34,8 @@ await page.waitForFunction(() => window.LF && LF.G && LF.scr === 'home', null, {
 const E = (fn, arg) => page.evaluate(fn, arg);
 const lvUI = () => E(() => { const L = document.getElementById('sbLvl'), [lo, hi] = L.querySelectorAll('button'); return { shown: getComputedStyle(document.getElementById('sbOpt')).display !== 'none', lv: L.querySelector('b').textContent, lo: lo.disabled, hi: hi.disabled, hp: LF.G.b.hp, max: LF.G.b.max, num: document.getElementById('hpBotN').textContent, list: getComputedStyle(document.getElementById('sbHits')).display !== 'none' }; });
 const menuOpen = () => E(() => !document.getElementById('sbMenu').hidden);
-const openMenu = async () => { if (!(await menuOpen())) { await page.click('#sbOpt'); await page.waitForFunction(() => !document.getElementById('sbMenu').getAnimations().length, null, { timeout: 5000 }); } };
-const tapLv = async (d, n = 1) => { await openMenu(); for (let i = 0; i < n; i++) { const b = `#sbLvl [data-lv="${d}"]`; if (await page.$eval(b, e => e.disabled)) break; await page.click(b); } };   // (a greyed-out button stops it)
+const openMenu = async () => { if (!(await menuOpen())) { await page.click('#sbOpt', { force: true }); await page.waitForFunction(() => !document.getElementById('sbMenu').getAnimations().length, null, { timeout: 5000 }); } };
+const tapLv = async (d, n = 1) => { await openMenu(); for (let i = 0; i < n; i++) { const b = `#sbLvl [data-lv="${d}"]`; if (await page.$eval(b, e => e.disabled)) break; await page.click(b, { force: true }); } };   // (a greyed-out button stops it; force: a hit's screen shake never settles while the test holds the clock)
 const sandbox = async () => { await E(() => document.querySelector('.nv[data-go="sandbox"]').click()); await page.waitForFunction(() => LF.scr === "arena" && LF.prog.SB, null, { timeout: 15000 }); await E(() => { LF.manual(true); LF.bot(false); LF.G.gate = 0; }); await sleep(200); };
 
 // ---------- 1. one options menu, in the top right ----------
@@ -61,22 +61,22 @@ const l0 = await lvUI();
 check('the bot\'s level: yours to start with (level 1: 250 health)', l0.shown && l0.lv === 'Lv 1' && l0.max === 250 && l0.lo && !l0.hi, l0);
 await tapLv(1, 4);
 const l1 = await lvUI();
-check('+ raises it, and its health with it, full at once (Lv 5: 290)', l1.lv === 'Lv 5' && l1.max === 290 && l1.hp === 290 && l1.num === '290' && !l1.lo, l1);
+check('+ raises it, and its health with it, full at once (Lv 5: 310)', l1.lv === 'Lv 5' && l1.max === 310 && l1.hp === 310 && l1.num === '310' && !l1.lo, l1);
 await E(() => LF.prog.hurt('b', 40));
 await tapLv(-1);
 const l2 = await lvUI();
-check('− lowers it: full again at the new level (Lv 4: 280)', l2.lv === 'Lv 4' && l2.max === 280 && l2.hp === 280, l2);
+check('− lowers it: full again at the new level (Lv 4: 295)', l2.lv === 'Lv 4' && l2.max === 295 && l2.hp === 295, l2);
 await tapLv(1, 40);
 const l3 = await lvUI();
-check('it stops at the top level (30: 540), + greyed out', l3.lv === 'Lv 30' && l3.max === 540 && l3.hi, l3);
+check('it stops at the top level (30: 685), + greyed out', l3.lv === 'Lv 30' && l3.max === 685 && l3.hi, l3);
 await tapLv(-1, 22);
 check('it is kept for next time', await E(() => JSON.parse(localStorage.getItem('lf.sandbox')).lv) === 8, await E(() => localStorage.getItem('lf.sandbox')));
 await E(() => document.getElementById('sbClear').click()); await sleep(200);
-check('clearing the board keeps the level', (await lvUI()).max === 320, await lvUI());
+check('clearing the board keeps the level', (await lvUI()).max === 355, await lvUI());
 await page.reload(); await page.waitForFunction(() => window.LF && LF.G && LF.scr === 'home', null, { timeout: 15000 });
 await sandbox();
 const l4 = await lvUI();
-check('...and so does opening the app again (Lv 8: 320)', l4.lv === 'Lv 8' && l4.max === 320 && l4.hp === 320, l4);
+check('...and so does opening the app again (Lv 8: 355)', l4.lv === 'Lv 8' && l4.max === 355 && l4.hp === 355, l4);
 
 // ---------- 3. every hit shows what it did ----------
 const free = `const free = s => { LF.G[s].slots = LF.G[s].slots.map(() => null); }, fly = () => { for (let i = 0; i < 80 && LF.G.shots.some(d => !d.staged); i++) LF.step(0.1, 60); LF.step(0.1, 60); };`;   // fly: until what was thrown has landed
@@ -136,17 +136,17 @@ const drawn = () => E(async () => {   // the hit numbers the arena draws over a 
 });
 await E(new Function(`${free} const G = LF.G, H = LF.H; G.b.walls = []; free('p'); LF.shoot('p', 60, H * 0.75); fly();`));
 const on0 = await drawn();
-await openMenu(); await page.click('#sbMenu [data-sbtog="nums"]'); await sleep(150);
+await openMenu(); await page.click('#sbMenu [data-sbtog="nums"]', { force: true }); await sleep(150);
 const off0 = await drawn(), sw0 = await E(() => ({ aria: document.querySelector('[data-sbtog="nums"]').getAttribute('aria-checked'), kept: JSON.parse(localStorage.getItem('lf.sandbox')).nums, still: LF.hits().length }));
 check('Damage off: the numbers stop showing (the hits are still counted)', on0 > 0 && off0 === 0 && sw0.aria === 'false' && sw0.kept === false && sw0.still > 0, { on0, off0, sw0 });
-await page.click('#sbMenu [data-sbtog="list"]'); await sleep(150);
+await page.click('#sbMenu [data-sbtog="list"]', { force: true }); await sleep(150);
 const sw1 = await E(() => ({ aria: document.querySelector('[data-sbtog="list"]').getAttribute('aria-checked'), kept: JSON.parse(localStorage.getItem('lf.sandbox')).list, shown: getComputedStyle(document.getElementById('sbHits')).display }));
 check('Hit list off: the list down the side goes', sw1.aria === 'false' && sw1.kept === false && sw1.shown === 'none', sw1);
 await page.reload(); await page.waitForFunction(() => window.LF && LF.G && LF.scr === 'home', null, { timeout: 15000 });
 await sandbox();
 const sw2 = await E(() => ({ nums: LF.prog.SB.nums, list: LF.prog.SB.list, shown: getComputedStyle(document.getElementById('sbHits')).display, aria: [...document.querySelectorAll('[data-sbtog]')].map(b => b.getAttribute('aria-checked')).join() }));
 check('both stay off next time', sw2.nums === false && sw2.list === false && sw2.shown === 'none' && sw2.aria === 'false,false', sw2);
-await openMenu(); await page.click('#sbMenu [data-sbtog="nums"]'); await page.click('#sbMenu [data-sbtog="list"]'); await page.click('#sbOpt'); await sleep(150);
+await openMenu(); await page.click('#sbMenu [data-sbtog="nums"]', { force: true }); await page.click('#sbMenu [data-sbtog="list"]', { force: true }); await page.click('#sbOpt', { force: true }); await sleep(150);
 await E(new Function(`${free} const G = LF.G, H = LF.H; free('p'); LF.shoot('p', 60, H * 0.75); fly();`));
 const back = await drawn(), sw3 = await E(() => ({ shown: getComputedStyle(document.getElementById('sbHits')).display, rows: document.querySelectorAll('#sbHits .hr').length }));
 check('and on again: numbers and list back', back > 0 && sw3.shown === 'flex' && sw3.rows === 1, { back, sw3 });

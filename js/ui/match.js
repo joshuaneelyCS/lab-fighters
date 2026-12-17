@@ -1,85 +1,76 @@
-// Finding an opponent. From FIGHT on Home the camera rushes through the lab's doors into their gold light (js/ui/launch.js)
-// and the search goes on in the battlefield beyond them (js/ui/mystic.js: rendered light, fog and embers, nothing drawn),
-// under one line, "Searching for opponent", and a small Cancel that is there from the press, all through the camera move
-// (cancel any time: nothing is lost; before the light peaks the camera runs back out of the doorway). No sounds of its own.
-// The search starts on the press, under the cinematic; an opponent found before it's over waits for it to finish. Then the
-// versus screen (js/present.js): each panel races in, each camera in tight on a robot's visor pulls back into its entrance
-// pose, the panels slam together and VS punches in.
+// Finding an opponent, without leaving Home: FIGHT drops a glass tube over your robot and shoots it down through the floor
+// (js/ui/launch.js), and the tube stands there with "Searching for opponent" in its glass till one is found. This file is the
+// search: a clear layer over Home that takes the taps, with the red CANCEL on it right where FIGHT was (cancel any time: nothing is
+// lost, and it all runs backwards). The search starts on the press; an opponent found before the robot is away waits for it.
+// A real player if there is one; if not, a bot after a few seconds (js/net/online.js), and the screen says the same either way.
+// When someone else starts searching, a phone on a menu says so (init).
+// Where the tube can't be drawn (no WebGL2) or Home isn't up, the layer is a plain one that says the same words itself.
+// Then the versus screen (js/present.js): each panel races in, each camera in tight on a robot's visor pulls back into its
+// entrance pose, the panels slam together and VS punches in.
 LFUI.add('match', (() => {
-  const U = LFUI;
-  let busy = false, job = null, ov = null, cine = null, early = null;
-  const M = () => U.mystic;
-  function close(el, fade = true) {   // the screen fades (or, under the versus, just goes); the rendered light goes with it
-    if (!el) return; if (fade) el.classList.add('out');
-    setTimeout(() => { el.remove(); if (M() && M().owner === el) M().unmount(); }, 300);
-  }
+  const U = LFUI, H = () => U.H;
+  let busy = false, job = null, ov = null, scene = null, away = false, early = null, calm = 0;   // calm: see init
+  // while it waits, the owner's chime, again every CHIME s until it's over; then their Opponent Found, and the versus GAP s after it,
+  // its cards' swoosh already on the way (it takes most of that to build up: js/present.js)
+  const CHIME = 5, GAP = 0.76;
+  let chime = null, chimeT = 0;
+  const hush = () => { clearTimeout(chimeT); if (chime) H().hush(chime, 0.1); chime = null; };
+  const wait = () => { hush(); chime = document.hidden ? null : H().play('wait'); chimeT = setTimeout(wait, CHIME * 1000); };
+  const off = (el, ms = 300) => { if (el) { el.classList.add('out'); setTimeout(() => el.remove(), ms); } };
   function start(o = {}) {
-    if (busy || U.busy()) return false;   // one search at a time: presses during the cinematic or the search do nothing
-    busy = true; early = null;
+    if (busy || U.busy()) return false;   // one search at a time: presses while the tube falls or the search runs do nothing
+    busy = true; early = null; away = false;
     ov = U.el(`<div class="ov" id="mm" role="dialog" aria-modal="true" aria-labelledby="mmT">
-      <i class="mm-bg" aria-hidden="true"></i>
-      <h2 class="mm-h sp sp-flat" id="mmT"><span class="mm-w">Searching for opponent</span><span class="dots" aria-hidden="true"></span></h2>
+      <h2 class="mm-h sp sp-flat" id="mmT"><span class="mm-w">Searching for opponent</span></h2>
       <button class="mm-x" type="button" data-act="cancel">Cancel</button>
     </div>`);
+    const hb = document.querySelector('#hub .hbattle'), at = hb && hb.offsetParent;   // where FIGHT sits (its box, not its pressed-in look): CANCEL takes its place
+    if (at) { ov.style.setProperty('--fy', at.getBoundingClientRect().top + hb.offsetTop + hb.offsetHeight / 2 + 'px'); ov.style.setProperty('--fw', hb.offsetWidth + 'px'); }
     document.body.appendChild(ov);
-    const gl = !!M() && M().mount(ov, ov.querySelector('.mm-h'));   // the light, the smoke and the battlefield, rendered
-    ov.classList.toggle('gl', gl);
-    cine = null;
-    if (o.cine && LFUI.launch && LFUI.launch.can()) try { cine = LFUI.launch.play({gl}); } catch (err) { console.error(err); cine = null; }
-    ov.classList.add(cine ? 'lc-wait' : 'in');   // over Home while the camera rushes in, or simply fading in
-    if (!cine && gl) M().arrive({flood: 0, rush: U.reduce() ? 0 : 0.4});
-    if (!cine) artwork();
-    ov.querySelector('[data-act="cancel"]').addEventListener('click', () => cancel());
-    job = LFMatchmaking.find(LFProgress.findRequest());   // the search starts now, while the cinematic plays
-    const mine = job, me = ov;
-    job.promise.then(opp => { if (job !== mine) return; if (!cine) return found(opp); early = opp; ov.querySelector('[data-act="cancel"]').disabled = true; }, err => { if (job === mine && !err.cancelled) { console.error(err); cancel({quick: true}); H().toast('No opponent found. Try again.'); } });
-    if (cine) {
-      const c = cine;
-      c.white.then(() => { if (ov !== me || cine !== c) return; ov.classList.replace('lc-wait', 'lc-arrive'); if (gl) M().arrive({flood: 1, rush: 1}); artwork(); });   // the light peaks: through the doors, into the battlefield
-      c.done.then(r => { if (cine !== c) return; cine = null; if (r.aborted || ov !== me) return; const opp = early; early = null; if (opp && job === mine) found(opp); });   // finished: one found meanwhile goes on to the versus now
-    }
+    const born = performance.now(), me = ov, mine = job = LFMatchmaking.find(LFProgress.findRequest());   // the search starts now, while the tube falls
+    me.querySelector('[data-act="cancel"]').addEventListener('click', () => { if (performance.now() - born > 400) cancel(); });   // (a double tap on FIGHT isn't a Cancel)
+    scene = null;
+    if (o.cine && U.launch) try { scene = U.launch.play({still: U.reduce(), lost: () => bare()}); } catch (err) { console.error(err); }
+    const sc = scene, sent = () => { if (ov !== me || away) return; away = true; artwork(); const opp = early; early = null; if (opp && job === mine) found(opp); else if (job === mine) wait(); };
+    const bare = () => { if (ov !== me || me.classList.contains('back')) return; scene = null; me.classList.add('plain', 'in'); sent(); };   // no tube: the layer says it itself
+    if (sc) { sc.up.then(ok => { if (!ok) bare(); }); sc.done.then(ok => { if (ok) sent(); }); } else bare();
+    mine.promise.then(opp => { if (job !== mine) return; if (away) return found(opp); early = opp; me.querySelector('[data-act="cancel"]').disabled = true; },
+      err => { if (job === mine && !err.cancelled) { console.error(err); cancel({quick: true}); H().toast('No opponent found. Try again.'); } });
     return true;
   }
-  const H = () => U.H;
-  // the versus screen's artwork (js/present-cards.js), loaded while the search runs: once the light has arrived, never
-  // under the cinematic (decoding a painting would stall it)
+  // the versus screen's artwork (js/present-cards.js), loaded while the search runs: once the robot is away, never while the
+  // tube falls (decoding a painting would stall it)
   function artwork() {
     const p = LFProgress.pro, go = () => { if (window.LFCards) LFCards.ready([(p.look && p.look.card) || 'lab', 'lab']); };
     setTimeout(() => window.requestIdleCallback ? requestIdleCallback(go, {timeout: 1500}) : go(), 700);
   }
-  function cancel(o = {}) {            // nothing was started, so nothing is lost. o.quick: Home straight back (a failed search)
+  function cancel(o = {}) {            // nothing was started, so nothing is lost. o.quick: without the toast (a failed search has its own)
     if (!busy || !ov || ov.classList.contains('back')) return;
-    if (job) job.cancel();
-    const me = ov, c = cine;
-    job = null; early = null; cine = null;
-    me.querySelector('[data-act="cancel"]').disabled = true;
-    if (c && !c.peaked && !o.quick) {   // still rushing in: the camera runs back out of the doorway, then Home is as it was
-      me.classList.add('back');
-      c.rewind().then(() => { if (ov === me) { ov = null; busy = false; } me.remove(); if (M() && M().owner === me) M().unmount(); });
-    } else {
-      if (c && !c.peaked) c.abort();   // (a failed search before the light peaked: the home goes straight back as it was)
-      else if (LFUI.launch) LFUI.launch.back();   // the camera backs out of the lab as this screen fades
-      close(me); ov = null; busy = false;
-    }
+    if (job) job.cancel(); hush();
+    calm = performance.now() + 3000;
+    const me = ov, sc = scene;
+    job = null; early = null; scene = null;
+    me.classList.add('back'); me.querySelector('[data-act="cancel"]').disabled = true;
+    const end = () => { if (ov === me) { ov = null; busy = false; } me.remove(); };
+    if (sc) sc.rewind().then(end);     // it all runs back: your robot shoots up out of the floor, the tube lifts off it
+    else { ov = null; busy = false; off(me); }
     if (!o.quick) H().toast('Search cancelled');
   }
   function found(opp) {
     job = null;
-    ov.querySelector('.mm-w').textContent = 'Opponent found!'; ov.querySelector('.dots').remove();
+    ov.querySelector('.mm-w').textContent = 'Opponent found!';
     ov.querySelector('[data-act="cancel"]').disabled = true;
-    ov.classList.add('found'); H().buzz(25);
-    if (M() && M().owner === ov) M().found();   // the beacon flares and the gold fills the screen
+    ov.classList.add('found'); H().buzz(25); hush(); H().play('found'); LFPresent.swoosh(GAP);
+    if (scene) scene.found();          // the light in the glass turns to gold
     if (window.LFCards && opp.card) LFCards.ready([opp.card]);
-    setTimeout(() => versus(opp), 520);
+    setTimeout(() => versus(opp), GAP * 1000);
   }
   // The versus screen: js/present.js (LFPresent.versus) stages it. Each player as it shows them: their details, their
   // constructs, and their presentation choices (Title Card, entrance, victory move); a bot's come from js/core/matchmaking.js
   const KINDS = ['crawler', 'hand', 'ball', 'laser', 'mirror', 'bear'];
   function players(opp) {
     const H = U.H, p = LFProgress.pro, A = window.LFAvatar, look = p.look || {};
-    const P = LF_CONFIG.difficulty.personalities[opp.personality] || {label: 'Balanced', blurb: ''};
-    const foe = {side: 'foe', name: opp.name, icon: opp.icon, rp: opp.rp, ai: !!opp.ai, level: opp.level || 0,
-      title: opp.ai ? P.label + (P.blurb ? ' · ' + P.blurb : '') : 'Online now · a real player',
+    const foe = {side: 'foe', name: opp.name, icon: opp.icon, rp: opp.rp, level: opp.level || 0,
       deck: ['spear', 'wall'].concat(KINDS.filter(k => opp.deck && opp.deck[k])),
       card: opp.card, entrance: opp.entrance, victory: opp.cele, skin: opp.skin, tint: A && A.rgb ? A.rgb(U.icon(opp.icon).c) : null};
     const you = {side: 'you', name: H.name || 'Researcher', icon: p.icon, rp: p.rp, level: LFProgress.level().level, title: look.title || '',
@@ -88,15 +79,20 @@ LFUI.add('match', (() => {
     return {foe, you};
   }
   function versus(opp, o = {}) {      // o.preview: just the screen (developer tools), no match after it; o.foe / o.you: change what it shows
-    const H = U.H, old = ov; ov = null; close(old, false);   // (the search's gold stays under the versus as it comes in)
+    const H = U.H, old = ov, tube = scene; ov = null; scene = null;
+    if (old) setTimeout(() => old.remove(), 300);
+    if (tube) tube.rest(900);          // (the tube stays, still, under the versus till its panels have closed over it)
     const pl = players(opp);
     Object.assign(pl.foe, o.foe || {}); Object.assign(pl.you, o.you || {});
     let gone = false;
     const go = () => {                 // into the arena (a preview: just away)
       if (gone) return; gone = true;
       busy = false;
-      if (!o.preview) H.startRanked(opp);
-      sc.stop(); close(sc.el);
+      const left = !o.preview && opp.live && opp.live.room.over;   // they left before it began: no match, nothing lost
+      if (left) { H.goHome(); H.toast(opp.name + ' left'); }
+      else if (!o.preview) H.startRanked(opp);
+      if (tube) tube.close();
+      sc.stop(); off(sc.el);
     };
     const sc = LFPresent.versus({foe: pl.foe, you: pl.you, length: LF_CONFIG.matchmaking.versus, onDone: go});
     if (o.over) sc.el.style.zIndex = 80;   // (sheets sit at 70)
@@ -113,5 +109,22 @@ LFUI.add('match', (() => {
     busy = true; versus(LFMatchmaking.makeOpponent(LFProgress.findRequest()), Object.assign({preview: true}, o));
     return true;
   }
-  return {start, cancel, preview, players, get busy() { return busy; }, get scene() { return cur; }};
+  // someone else is searching: a word about it to anyone on a menu, so the two of them meet. Busy just then (the opening, a
+  // match, a present)? It keeps for as long as they go on searching, and comes once you're free
+  function init() {
+    const O = window.LFOnline; if (!O) return;
+    let were = 0, due = false, last = -1e9, t = 0;   // (calm: the server's last count may still have had this phone's own search in it)
+    const free = () => O.up && performance.now() >= calm && !document.hidden && !U.busy() && !H().busy() && H().scr !== 'arena' && H().scr !== 'lab' && performance.now() - last >= 60000;
+    const tell = () => {
+      clearTimeout(t); if (!due) return;
+      if (busy || !free()) { t = setTimeout(tell, 1000); return; }
+      due = false; last = performance.now(); H().toast('Someone’s looking for a fight!', 4000); H().buzz(12);
+    };
+    O.onStat(s => {
+      const n = busy ? 0 : s.searching; if (!n) due = false; else if (!were) due = true;
+      were = n; tell();
+    });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) calm = Math.max(calm, performance.now() + 3000); });   // (back in the app: the count may be an old one)
+  }
+  return {init, start, cancel, preview, players, get busy() { return busy; }, get scene() { return cur; }};
 })());

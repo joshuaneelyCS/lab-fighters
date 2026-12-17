@@ -1,0 +1,33 @@
+/* The daily gift: the row at the top of the Rewards page (js/ui/daily.js). The app's look (css/look.css), with today's in the present's
+   own pink and cyan. */
+#rwS{grid-template-rows:auto auto minmax(0,1fr)}
+.dg{position:relative;z-index:2;display:flex;align-items:stretch;gap:5px;padding:7px;border-radius:20px;background:linear-gradient(#0b2833,#071b24);box-shadow:0 0 0 2.5px var(--ol),inset 0 2px 4px #000a,inset 0 -1px 0 #ffffff24,0 4px 0 2px #04141b80}
+.dg-t{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:78px;margin:0;padding:0;border:0;border-radius:13px;color:#fff;background:linear-gradient(#335866,#22414e 55%,#1a3540);box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #ffffff33,inset 0 -3px 0 #0006}
+.dg-t .rwic{width:min(40px,100%);height:38px}
+.dg-t .rwic img{position:absolute;inset:0}
+.dg-t:not(:has(>b)) .rwic{width:100%;height:54px}   /* a case: it has no number, so it fills its tile */
+.dg-t .rwic.atoms{align-content:center;gap:1px}
+.dg-t .rwic.atoms .atile{width:44%}
+.dg-t>b{font:800 16px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
+/* claimed */
+.dg-t.done{background:linear-gradient(#1c3945,#142c37)}
+.dg-t.done .rwic,.dg-t.done>b{opacity:.4;filter:saturate(.4)}
+.dg-t>i{position:absolute;right:-3px;top:-4px;display:grid;place-items:center;width:20px;height:20px;border-radius:7px;color:#fff;background:linear-gradient(#5ff08f,#19b455 55%,#0f8f40);box-shadow:0 0 0 2px var(--ol),inset 0 1px 0 #ffffff80}
+.dg-t>i .ico{width:13px;height:13px}
+/* today's, or the next */
+.dg-t.now{flex-grow:1.75;z-index:1;background:linear-gradient(#ffe3f4,#ffc2e6 50%,#f79bd2);box-shadow:0 0 0 2.5px var(--ol),inset 0 0 0 2.5px #ff4db2,inset 0 2px 0 2px #fff,inset 0 -5px 0 1px #d9589f,0 0 18px #ff4db299}
+button.dg-t.now{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button.dg-t.now:active{transform:translateY(2px)}
+button.dg-t.now:focus-visible{outline:2px solid #8ff3ff;outline-offset:3px}
+.dg-p{position:absolute;left:50%;bottom:17px;width:min(58px,86%);aspect-ratio:163.9/186.7;translate:-50% 0;transform-origin:50% 90%;pointer-events:none}
+.dg-p img{position:absolute;left:-37.6%;top:-46.1%;width:183%;height:auto;max-width:none}
+.dg-c{position:absolute;left:50%;bottom:-5px;translate:-50% 0;display:inline-flex;align-items:center;justify-content:center;gap:3px;box-sizing:border-box;min-width:calc(100% - 4px);height:25px;padding:0 6px;border-radius:9px;color:#fff;font:800 17px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;white-space:nowrap;
+  background:linear-gradient(#ffb36e,#ff7f2a 46%,#f2600c 54%,#de4c04);box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #ffffff8c,inset 0 -3px 0 #b33b02,0 3px 0 2px #04141bcc;text-shadow:0 1.5px 0 #6b2300,1px 0 0 #6b2300,-1px 0 0 #6b2300,0 -1px 0 #6b2300}
+.dg-t.go{z-index:3}
+.dg-t.go .dg-c{opacity:0;transition:opacity .12s}
+/* not yet */
+.dg-t.wait{background:linear-gradient(#3f5f70,#2a4655 55%,#203a48);box-shadow:0 0 0 2.5px var(--ol),inset 0 0 0 2px #5fe8ff80,inset 0 -4px 0 1px #0006}
+.dg-t.wait .dg-p{filter:saturate(.65) brightness(.72)}
+.dg-t.wait .dg-c{background:linear-gradient(#0c2a36,#123a49);box-shadow:0 0 0 2px var(--ol),inset 0 1px 0 #ffffff33;text-shadow:var(--txo)}
+.dg-c .ico{width:14px;height:14px;color:#8ff3ff}
+@media (max-width:359px){.dg{gap:4px;padding:6px 5px}.dg-t{height:70px;border-radius:11px}.dg-t .rwic{height:32px}.dg-t>b{font-size:13px}.dg-c{font-size:14px;height:23px;padding:0 3px}}

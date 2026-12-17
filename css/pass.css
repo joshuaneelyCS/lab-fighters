@@ -1,0 +1,10 @@
+/* The battle pass in its rubber hand, on Home and on its own screen (js/ui/pass.js, which places all of it). Above the hub, and
+   after the Lab Assistant, whose light falls on the room behind it; it lets every touch through but its own button's. */
+#passHand{position:absolute;z-index:2;left:0;top:0;width:0;height:0;pointer-events:none}
+#passHand[hidden]{display:none}
+#passHand canvas{position:absolute;left:0;top:0;display:block;max-width:none}
+#passHand button{position:absolute;margin:0;padding:0;border:0;border-radius:18px;background:none;pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#passHand button:disabled{pointer-events:none}
+#passHand button:focus-visible{outline:2px solid #8ff3ff;outline-offset:2px}
+#passHand .ph-n{position:absolute;left:0;top:0;display:grid;place-items:center;min-width:26px;height:26px;padding:0 5px;box-sizing:border-box;border-radius:9px;background:linear-gradient(#ffb06e,#f66a12 55%,#e5560a);color:#fff;font:800 17px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;text-shadow:0 1.5px 0 #6b2300,1px 0 0 #6b2300,-1px 0 0 #6b2300,0 -1px 0 #6b2300;box-shadow:0 0 0 2.5px #04141b,inset 0 1.5px 0 #ffffff80,0 3px 0 2px #04141bb3;will-change:transform;pointer-events:none}
+#passHand .ph-n[hidden]{display:none}

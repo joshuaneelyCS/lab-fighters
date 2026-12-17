@@ -17,6 +17,7 @@ const URL_ = pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)
 let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail !== '' ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+const NAMES = { 'bass-house': 'Bass House Extension', 'bass-battle': 'Bass Battle Hook', 'concrete-veil': 'Concrete Veil' };
 const ALL = { spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1 };
 
 const browser = await chromium.launch({ executablePath: EXE, headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
@@ -37,12 +38,12 @@ async function open(o = {}) {
 const until = async (page, fn, ms = 10000) => { try { await page.waitForFunction(fn, null, { timeout: ms }); return true; } catch (err) { return false; } };
 const banner = E => E(() => { const b = document.getElementById('auxB'); return { shown: !b.hidden, who: b.querySelector('b').textContent, song: b.querySelector('small').textContent }; });
 
-// ---- 1. the records: both songs are everyone's; the save keeps only songs that can be won ----
+// ---- 1. the records: every song is everyone's; the save keeps only songs that can be won ----
 {
   const { context, E, errors } = await open({ songs: ['bass-house', 'nope', 'bass-house'] });
   const r = await E(() => ({ cfg: LF_CONFIG.songs.map(s => [s.id, s.starter, s.col]), mine: LFProgress.songs(), saved: LFProgress.pro.songs }));
-  check('two starter songs, each with its colour', r.cfg.length === 2 && r.cfg.every(s => s[1] && /^#[0-9a-f]{6}$/i.test(s[2])), r.cfg);
-  check('every player has both songs', r.mine.includes('bass-house') && r.mine.includes('bass-battle'), r.mine);
+  check('three starter songs, each with a colour of its own', r.cfg.length === 3 && r.cfg.every(s => s[1] && /^#[0-9a-f]{6}$/i.test(s[2])) && new Set(r.cfg.map(s => s[2])).size === 3, r.cfg);
+  check('every player has them all', Object.keys(NAMES).every(id => r.mine.includes(id)), r.mine);
   check('a save keeps no unknown or starter songs (they are everyone\'s anyway)', Array.isArray(r.saved) && r.saved.length === 0, r.saved);
   check('no errors', errors.length === 0, errors.slice(0, 3));
   await context.close();
@@ -54,15 +55,15 @@ const banner = E => E(() => { const b = document.getElementById('auxB'); return 
   await E(() => LF.prog.practice());
   await sleep(400);
   const a = await E(() => ({ aux: LF.G.aux, foe: document.getElementById('foeN').textContent }));
-  check('a practice match has someone on Aux, playing a song they have', a.aux && ['p', 'b'].includes(a.aux.who) && ['bass-house', 'bass-battle'].includes(a.aux.id) && a.aux.match, a.aux);
+  check('a practice match has someone on Aux, playing a song they have', a.aux && ['p', 'b'].includes(a.aux.who) && a.aux.id in NAMES && a.aux.match, a.aux);
   const b = await banner(E);
-  const want = a.aux.who === 'p' ? 'You’re on Aux' : a.foe + '’s on Aux', name = a.aux.id === 'bass-house' ? 'Bass House Extension' : 'Bass Battle Hook';
+  const want = a.aux.who === 'p' ? 'You’re on Aux' : a.foe + '’s on Aux', name = NAMES[a.aux.id];
   check('the banner names who is on Aux and the song', b.shown && b.who === want && b.song === name, b);
   await sleep(3600);
   check('the banner goes after a few seconds', !(await banner(E)).shown);
-  const picks = await E(() => { const n = { p: 0, b: 0, 'bass-house': 0, 'bass-battle': 0 }; for (let i = 0; i < 200; i++) { LF.reset(); const x = LF.G.aux; n[x.who]++; n[x.id]++; } return n; });
-  check('over many matches each player is on Aux about half the time', picks.p > 60 && picks.b > 60, picks);
-  check('and both songs come up', picks['bass-house'] > 40 && picks['bass-battle'] > 40, picks);
+  const picks = await E(() => { const n = { p: 0, b: 0 }; for (const s of LF_CONFIG.songs) n[s.id] = 0; for (let i = 0; i < 300; i++) { LF.reset(); const x = LF.G.aux; n[x.who]++; n[x.id]++; } return n; });
+  check('over many matches each player is on Aux about half the time', picks.p > 90 && picks.b > 90, picks);
+  check('and every song comes up', Object.keys(NAMES).every(id => picks[id] > 50), picks);
   const sb = await E(() => { LF.prog.sandbox(); return { aux: LF.G.aux, gate: LF.G.gate }; });
   await sleep(300);
   check('the Sandbox plays its own music (the Lab Game Loop), with no banner', sb.aux && sb.aux.id === 'lab-loop' && sb.aux.sb && !sb.aux.match && !(await banner(E)).shown, sb);
@@ -71,16 +72,17 @@ const banner = E => E(() => { const b = document.getElementById('auxB'); return 
   await context.close();
 }
 
-// ---- 3. the song plays in the match, its drop on "Go!", and stops in the menus ----
-{
+// ---- 3. each song plays in the match, its drop on "Go!", and stops in the menus ----
+for (const song of Object.keys(NAMES)) {
+  console.log(`-- ${NAMES[song]}`);
   const { context, page, E, errors } = await open();
   await page.touchscreen.tap(60, 300);   // a tap lets the page make sound (the menu music starts)
   await until(page, () => LF.ac && LF.ac.state === 'running', 5000);
   check('the home screen: no match music', await E(() => !LF.aux.bus));
-  await E(() => LF.prog.practice());
+  await E(id => { LF.prog.practice(); LF.G.aux.id = id; }, song);
   const on = await until(page, () => LF.aux.bus && LF.aux.pass, 15000);
   const m = await E(() => ({ id: LF.aux.id, aux: LF.G.aux.id, ac: LF.ac.state, vol: LF.aux.vol, srcs: LF.aux.srcs.length, menu: !!LF.music.bus, gate: LF.G.gate }));
-  check('the match music starts in the match', on && m.id === m.aux && m.ac === 'running' && m.srcs === 1, m);
+  check('the match music starts in the match', on && m.id === song && m.aux === song && m.ac === 'running' && m.srcs === 1, m);
   check('the menu music is off in the match', !m.menu, m);
   check('it plays quietly, under the sound effects', m.vol > 0.15 && m.vol <= 0.5, m.vol);
   const env = await E(() => { const e = LF.aux.env[LF.aux.id]; const S = LF_SONGS[LF.aux.id]; const i0 = Math.floor(LF.barT(LF.aux.id, 2) / e.step), i1 = Math.floor(LF.barT(LF.aux.id, S.drop) / e.step);

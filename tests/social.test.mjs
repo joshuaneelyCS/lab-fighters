@@ -34,7 +34,7 @@ async function phone(name, { net = 'home', trained = true, query = '' } = {}) {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', e => { errors.push(e.message); allErrors.push(name + ': ' + e.message); });
-  page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_CONNECTION_REFUSED|ERR_FAILED|net::|WebSocket/.test(m.text())) { errors.push(m.text()); allErrors.push(name + ': ' + m.text()); } });
+  page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_CONNECTION_REFUSED|ERR_FAILED|net::|WebSocket|status of 409/.test(m.text())) { errors.push(m.text()); allErrors.push(name + ': ' + m.text()); } });   // (409: the account has a newer save; js/net/account.js)
   await page.goto(URL_ + query);
   await page.waitForFunction(() => window.LF && window.LF.G && window.LFProgress && LFProgress.pro);
   await page.evaluate(n => LF.prog.HOST.setName(n), name);
@@ -71,7 +71,7 @@ try {
   const hub = await O.page.evaluate(() => ({ practice: !!document.querySelector('#hub [data-act="practice"]'), duel: !!document.querySelector('#hub [data-act="duel"]'), battle: !!document.querySelector('#hub [data-act="battle"]') }));
   check('the Battle page keeps BATTLE but no longer Practice or Duel a friend', hub.battle && !hub.practice && !hub.duel, hub);
   await social(O);
-  const so = await O.page.evaluate(() => ({ cur: document.querySelector('.nv[aria-current="page"]')?.dataset.go, acts: [...document.querySelectorAll('#socS .soc-acts .pbtn')].map(b => b.textContent.trim()),
+  const so = await O.page.evaluate(() => ({ cur: document.querySelector('.nv[aria-current="page"]')?.dataset.go, acts: [...document.querySelectorAll('#socS .soc-acts [data-act]')].map(b => b.textContent.trim()),
     quick: document.querySelector('#socS .soc-near h2').textContent, empty: document.querySelector('#socS .soc-near .empty')?.textContent, add: !!document.querySelector('#socS [data-act="add"]'),
     hl: getComputedStyle(document.getElementById('nvHl')).getPropertyValue('--x').trim(), navW: [...document.querySelectorAll('.nv')].map(b => Math.round(b.getBoundingClientRect().width)),
     fit: [...document.querySelectorAll('.nv span')].every(s => s.scrollWidth <= s.parentNode.clientWidth) }));
@@ -97,6 +97,13 @@ try {
   await A.page.waitForFunction(() => document.querySelectorAll('#socS .soc-near .prow').length >= 1, null, { timeout: 6000 }).catch(() => {});
   const na = await rows(A, '.soc-near');
   check('Alice sees Bob nearby, ready to duel, and not Cara', na.length === 1 && na[0].name === 'Bob' && na[0].btn === 'Duel', na);
+  // everyone near you shows as their own robot, in its colour
+  const red = await B.page.evaluate(() => { const ok = LFProgress.setSkin('red'); LFUI.refresh(); return LFProgress.pro.skin; });
+  await A.page.waitForFunction(() => [...document.querySelectorAll('#socS .soc-near .prow .who img')].some(i => /bot-red\.webp/.test(i.src) && i.complete && i.naturalWidth > 0), null, { timeout: 5000 }).catch(() => {});
+  const looks = await A.page.evaluate(() => [...document.querySelectorAll('#socS .soc-near .prow .who img')].map(i => [i.src.split('/').pop(), i.complete && i.naturalWidth > 0]));
+  check('Bob picks red, and Alice sees a red robot', red === 'red' && looks.length === 1 && /^bot-red\.webp/.test(looks[0][0]) && looks[0][1], looks);
+  const bad = await A.page.evaluate(() => { const b = document.querySelector('#socS .pbody'), out = []; if (b.scrollWidth > b.clientWidth + 1) out.push('sideways'); for (const e of document.querySelectorAll('#socS h2,#socS .key,#socS .nm b')) if (e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).textOverflow !== 'ellipsis') out.push(e.textContent.trim()); return out; });
+  check('no word on the page is cut off', !bad.length, bad);
   await C.page.waitForFunction(() => /Nobody nearby/.test(document.querySelector('#socS .soc-near').textContent), null, { timeout: 4000 }).catch(() => {});
   check('Cara, on another network far away, has nobody nearby', /Nobody nearby/.test(await C.page.evaluate(() => document.querySelector('#socS .soc-near').textContent)));
   const [ca, cb, cc] = [await code(A), await code(B), await code(C)];
@@ -104,6 +111,7 @@ try {
   await shot(A, 's02-quick-duel');
 
   // ---- 3. Alice challenges Bob; Bob accepts: a friendly live duel ----
+  await B.page.evaluate(() => { LFProgress.pro.rp = 180; });   // (he outranks her)
   await tap(A, '#socS .soc-near [data-ask]');
   await B.page.waitForSelector('#askIn:not([hidden])', { timeout: 4000 });
   check('Bob gets Alice\'s challenge as a banner', /Alice/.test(await B.page.evaluate(() => document.querySelector('#askIn .who').textContent)));
@@ -119,6 +127,8 @@ try {
   await B.page.waitForFunction(() => LF.G.phase === 'play', null, { timeout: 8000 });
   await B.page.evaluate(() => LF.cast('p', 'wall', 195, 600));
   await A.page.waitForFunction(n => LF.G.b.walls.length > n, walls, { timeout: 4000 }).then(() => check('Bob\'s wall reaches Alice\'s board', true), () => check('Bob\'s wall reaches Alice\'s board', false));
+  const hm = P => P.page.evaluate(() => ({ home: LF.net.home, aux: LF.G.aux && LF.G.aux.who, id: LF.G.aux && LF.G.aux.id })), [ma, mb] = [await hm(A), await hm(B)];
+  check('Bob outranks her: it is in his arena though she hosts, and she is on Aux', !ma.home && mb.home && ma.aux === 'p' && mb.aux === 'b' && ma.id === mb.id, [ma, mb]);
   await shot(A, 's04-duel');
   const rp0 = await A.page.evaluate(() => [LFProgress.pro.rp, LFProgress.pro.stats.matches]);
   await A.page.evaluate(() => LF.prog.hurt('b', 999));

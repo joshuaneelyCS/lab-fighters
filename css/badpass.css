@@ -1,0 +1,203 @@
+/* The Bad Pass's own screen (js/ui/badpass.js). Its pictures are rendered in Blender, into media/badpass (tools/bad_pass/screen.py): the
+   key art, one tile of the wall behind the tiers (row.webp: the free lane's niche, the tube's channel, the Bad lane's carpet between its
+   gold rails), the bar, the glass, the slime buttons, the padlock and the robots. Where things are on that tile, in % of its width:
+   the niche's middle 15.4, the tube 36, the carpet's middle 71.8. --liq is Chemical X: your lab clearance's colour, set by the screen.
+   The bottom bar is away while this is open (#shell.passm). The hand and its pass (#passHand) are js/ui/pass.js's */
+.pg-pass{--gold:linear-gradient(#fff6c2,#ffd445 46%,#f7ae14 54%,#d98606);--slime:linear-gradient(#d9ff6b,#a5f522 45%,#6fdc12 56%,#4bb80c);--ink2:#1a0a2e;background:linear-gradient(#2a1449,#190d31 42%,#0d0820)}
+#nav{transition:transform .26s cubic-bezier(.3,.7,.3,1),visibility 0s}
+#shell.passm #nav{transform:translateY(calc(100% + var(--pb) + 60px));visibility:hidden;transition:transform .22s cubic-bezier(.5,0,.8,.4),visibility 0s .22s}
+#bpS{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--rh:132px;--bar:76px;--ft:88px;--wd:'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;grid-template-rows:auto auto minmax(0,1fr);gap:0;padding:0;overflow:hidden;z-index:1;background:#0d0620}
+#bpS b,#bpS em,#bpS i{font-style:normal}
+/* ---------- the key art, and the hand with the pass over its right side ---------- */
+.bp-top{position:relative;z-index:1;height:calc(max(var(--st),8px) + clamp(152px,26vh,236px));overflow:hidden;background:#1b0b38}
+.bp-art{position:absolute;left:0;top:calc(var(--st)*.46);display:block;width:100%;height:calc(100% - var(--st)*.46);object-fit:cover;object-position:0 30%}
+.bp-top::after{content:"";position:absolute;inset:0;background:linear-gradient(#150830 calc(var(--st)*.46),#15083000 calc(max(var(--st),8px) + 50px)),linear-gradient(#0d062000 78%,#0d062099);pointer-events:none}
+.bp-head{position:absolute;z-index:3;left:max(12px,env(safe-area-inset-left));top:max(calc(var(--st) + 2px),12px);display:flex;align-items:center;gap:12px}
+.bp-head h1{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.bp-cash{display:flex;gap:9px}
+.bp-cash .cchip{height:30px;min-width:56px;box-sizing:border-box;justify-content:flex-end;padding:0 10px 0 5px;font-size:17px}
+.bp-cash .cchip.bucks{cursor:pointer;touch-action:manipulation}
+.bp-hero{position:absolute;right:0;bottom:-4px;width:53%;height:calc(100% - max(var(--st),8px) - 26px);pointer-events:none}
+.bp-top .tw{position:absolute;z-index:1;width:22px;height:22px;background:radial-gradient(closest-side,#fff,#fff0 22%),conic-gradient(from 45deg,#fff0 0 80deg,#fffbd6 90deg,#fff0 100deg 170deg,#fffbd6 180deg,#fff0 190deg 260deg,#fffbd6 270deg,#fff0 280deg 350deg,#fffbd6 360deg);-webkit-mask:radial-gradient(closest-side,#000 12%,#0000);mask:radial-gradient(closest-side,#000 12%,#0000);opacity:0;animation:bpTw 4.2s ease-in-out infinite;pointer-events:none}
+.bp-top .tw.a{left:21%;top:52%}.bp-top .tw.b{left:57%;top:27%;animation-delay:1.3s}.bp-top .tw.c{left:34%;top:34%;animation-delay:2.7s}
+@keyframes bpTw{0%,16%,100%{opacity:0;transform:scale(.3) rotate(0)}7%{opacity:1;transform:scale(1.5) rotate(40deg)}}
+/* ---------- the bar: your tier, how full it is of Chemical X, and the button that unlocks the pass ---------- */
+.bp-bar{position:relative;z-index:3;display:flex;align-items:center;height:var(--bar);padding:0 8px 0 2px;background:url(../media/badpass/bar.webp?v=1) center/100% 100%;box-shadow:0 0 0 1.5px var(--ol),0 8px 14px #0009}
+.bp-bar .or.me{flex:none;margin:-5px 0 -3px}
+.bp-x{display:grid;gap:7px;flex:1;min-width:0;margin:1px 6px 0 -2px;align-content:center}
+.bp-x em{padding-left:4px;color:#fff;font:800 17px/1 var(--wd);letter-spacing:.03em;text-shadow:var(--txo);white-space:nowrap}
+.bp-fill{position:relative;height:25px;overflow:hidden;border-radius:13px;background:linear-gradient(#05020c,#22133a);box-shadow:inset 0 3px 5px #000d,inset 0 -1px 0 #ffffff30,0 0 0 2.5px #f2a51f,0 0 0 4.5px var(--ol)}
+.bp-fill i{position:absolute;left:0;top:0;bottom:0;min-width:9px;border-radius:0 8px 8px 0;background:linear-gradient(#ffffffa6 8%,#ffffff2e 34%,#fff0 50%,#0000 72%,#00000047),var(--liq);box-shadow:inset -3px 0 3px #ffffff80,0 0 10px var(--liq)}
+.bp-fill b{position:absolute;inset:0;display:grid;place-items:center;color:#fff;font:800 17px/1 var(--wd);font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
+#bpS.own .bp-x{margin-right:10px}
+.bp-buy{position:relative;flex:none;display:flex;align-items:center;justify-content:center;gap:5px;width:clamp(150px,48%,206px);height:88px;margin:6px -2px -10px 0;padding:0 13px 22px 10px;border:0;background:url(../media/badpass/upgrade.webp?v=1) center/100% 100%;color:#fff;font:800 25.5px/1 var(--wd);letter-spacing:0;white-space:nowrap;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;animation:bpPulse 1.9s ease-in-out infinite}
+.bp-buy b{text-shadow:0 2.5px 0 #143c05,1.6px 0 0 #143c05,-1.6px 0 0 #143c05,0 -1.6px 0 #143c05,1.3px 1.3px 0 #143c05,-1.3px 1.3px 0 #143c05,1.3px -1.3px 0 #143c05,-1.3px -1.3px 0 #143c05}
+.bp-buy .cr{flex:none;width:36px;height:29px}
+.bp-buy:active{animation:none;transform:translateY(3px) scale(.98)}
+.bp-buy .gl{position:absolute;left:5%;right:5%;top:8%;height:58%;overflow:hidden;border-radius:20px;pointer-events:none}
+.bp-buy .gl::before{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:26%;background:linear-gradient(90deg,#fff0,#ffffffb8,#fff0);transform:translateX(-160%) skewX(-18deg);animation:bpGl 3.8s ease-in-out infinite}
+@keyframes bpGl{0%,58%{transform:translateX(-160%) skewX(-18deg)}86%,100%{transform:translateX(520%) skewX(-18deg)}}
+@keyframes bpPulse{0%,100%{transform:none}50%{transform:scale(1.045)}}
+/* ---------- a flask: a tier's number in the glass, full of Chemical X once you are there ---------- */
+:where(#bpS,.bpsh) .or{position:relative;display:grid;place-items:center;width:68px;height:84px}
+:where(#bpS,.bpsh) .or::before{content:"";position:absolute;left:50%;top:50%;width:50px;height:50px;margin:-25px 0 0 -25px;border-radius:50%;background:#120822}
+:where(#bpS,.bpsh) .or::after{content:"";position:absolute;inset:0;background:url(../media/badpass/empty.webp?v=1) center/100% 100%}
+:where(#bpS,.bpsh) .or.full::before{background:radial-gradient(circle at 50% 70%,#ffffff59,#fff0 60%),var(--liq)}
+:where(#bpS,.bpsh) .or.full::after{background-image:url(../media/badpass/flask.webp?v=1)}
+:where(#bpS,.bpsh) .or b{position:relative;z-index:1;color:#fff;font:800 27px/1 var(--wd);font-variant-numeric:tabular-nums;text-shadow:0 2px 0 var(--ol)}
+/* ---------- the tiers ---------- */
+#bpB{position:relative;z-index:1;margin:0;padding:0 0 calc(var(--ft) + var(--sb));overflow-x:hidden}
+#bpS:has(.bp-next[hidden]) #bpB{padding-bottom:calc(var(--sb)*.6 + 10px)}
+.bp-road{position:relative;background:url(../media/badpass/row.webp?v=1) 0 0/100% var(--rh) repeat-y}
+.bp-road::after{content:"";position:absolute;z-index:2;left:0;right:0;bottom:-8px;height:8px;background:linear-gradient(#fff3b0,#ffc72b 45%,#e08a06);box-shadow:0 0 0 2px var(--ol)}
+.bp-road .ln{position:absolute;z-index:1;left:36%;top:0;width:24px;margin-left:-12px}
+.bp-road .ln::before,.bp-road .ln::after{content:"";position:absolute;inset:0 4px;background:#0f0720}
+.bp-road .ln::after{inset:0;background:url(../media/badpass/tube.webp?v=1) 0 0/24px 8px repeat-y}
+.bp-road .ln i{position:absolute;left:4px;right:4px;top:0;background:linear-gradient(90deg,#0000003d,#ffffff59 34%,#fff0 55%,#0000003d),var(--liq);transition:height .75s cubic-bezier(.3,.8,.3,1)}
+.bpr{position:relative;height:var(--rh)}
+.bpr>.or{position:absolute;z-index:2;left:36%;top:50%;margin:-42px 0 0 -34px}
+.bpr:not(.in)::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0b041cb0 0 41%,#0b041c8c 45% 100%);pointer-events:none}
+.bpr.at>.or{transform:scale(1.2)}
+.bpr.at>.or::before{box-shadow:0 0 0 5px #ffffffd9,0 0 22px 10px var(--liq)}
+.bpr>.or.pop{animation:bpPop .6s cubic-bezier(.2,1.5,.4,1) .5s both}
+@keyframes bpPop{0%{transform:scale(.8)}45%{transform:scale(1.6)}100%{transform:scale(1.2)}}
+/* what the next tier costs: a gold line across, under the one you are on */
+.bp-line{position:absolute;z-index:4;left:0;right:0;top:0;height:0}
+.bp-line::before{content:"";position:absolute;left:0;right:0;top:-4px;height:8px;background:linear-gradient(#fff3b0,#ffc72b 45%,#e08a06);box-shadow:0 0 0 2px var(--ol),0 0 16px 3px #ffc72b80}
+.bp-line button{position:absolute;left:50%;top:-22px;display:flex;align-items:center;gap:3px;height:44px;padding:0 15px 3px 7px;margin:0;border:0;border-radius:15px;transform:translateX(-50%);background:var(--slime);box-shadow:0 0 0 2.5px var(--ol),inset 0 2px 0 #f6ffd2,inset 0 -5px 0 #2f8407,0 4px 0 2px #04141bb3;color:#fff;font:800 25px/1 var(--wd);font-variant-numeric:tabular-nums;text-shadow:0 2px 0 var(--ol);cursor:pointer;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+.bp-line button::before{content:"";position:absolute;inset:-9px -14px}
+.bp-line button:active{transform:translate(-50%,2px)}
+.bp-line .ico{width:43px;height:34px;margin:-4px 0;filter:drop-shadow(0 2px 0 #04141bb3)}
+/* ---------- a reward: in its niche (free), on the carpet (Bad) ---------- */
+.bpc{position:absolute;z-index:3;top:0;bottom:0;display:flex;flex-direction:column;align-items:center;justify-content:center;margin:0;padding:0;border:0;background:none;color:#fff;cursor:pointer;touch-action:pan-y;-webkit-tap-highlight-color:transparent}
+.bpc.f{left:2.6%;width:25.6%}
+.bpc.b{left:51.2%;width:41.2%}
+.bpc::before{content:"";position:absolute;z-index:-1;pointer-events:none}
+.bpc .rwic{width:74px;height:70px;flex:none}
+.bpc.b .rwic{width:92px;height:84px}
+.bpc .rwic img,.bpc .rwic svg{filter:drop-shadow(0 4px 0 #04141b80)}
+.bpc .rwic svg{width:88%;height:88%}
+.bpc .rwic.bk .ico{width:100%;height:84%}
+.bpc .rwic.atoms{gap:3px;width:70px}
+.bpc.b .rwic.atoms{width:82px}
+.bpc .rwic.atoms .atile{width:46%;font-size:13px}
+.bpc.b .rwic.atoms .atile{font-size:15px}
+:where(#bpS,.bpsh) .q{position:relative;z-index:1;font:800 25px/1 var(--wd);font-variant-numeric:tabular-nums;letter-spacing:.01em;color:#fff;text-shadow:0 2.5px 0 var(--ol);white-space:nowrap}   /* (one shadow: the letters have their own outline, and WebKit draws each shadow of every letter again as the list scrolls: eight of them took a third off its frame rate) */
+.bpc .q{margin-top:-13px}
+.bpc.b .q{font-size:30px;margin-top:-15px}
+.bpc.cs .rwic{width:88px;height:82px}
+.bpc.b.cs .rwic{width:116px;height:106px}
+.bpc:active>:is(.rwic,.bp-bot){transform:scale(.95)}
+/* worth a burst of gold: the robots and the biggest cases */
+:where(#bpS,.bpsh) .star::before{left:50%;top:50%;width:150px;height:126px;margin:-63px 0 0 -75px;background:radial-gradient(closest-side,#fffbe0 0,#ffe25ce0 26%,#ffb01c8f 54%,#ffb01c00),repeating-conic-gradient(from 4deg,#fff3b0d9 0 9deg,#fff0 13deg 20deg,#fff3b0d9 24deg);-webkit-mask:radial-gradient(closest-side,#000 40%,#0000);mask:radial-gradient(closest-side,#000 40%,#0000)}
+.bpc.f.star::before{width:124px;height:116px;margin:-58px 0 0 -62px}
+.bp-bot{display:block;flex:none;width:92px;height:124px}
+.bp-bot img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 0 #04141b73)}
+.bpc.sk .q{position:absolute;left:0;right:0;bottom:7px;margin:0;font-size:27px;text-align:center}
+/* ready: lit up, and its Claim button */
+.bpc .cl{position:relative;display:grid;place-items:center;width:100px;height:50px;margin:-8px 0 -8px;padding:0 0 13px;background:url(../media/badpass/claim.webp?v=1) center/100% 100%;font:800 20px/1 var(--wd);color:#fff;text-shadow:0 2px 0 #143c05}
+.bpc.ready:not(.star)::before{left:50%;top:46%;width:150px;height:128px;margin:-64px 0 0 -75px;background:radial-gradient(closest-side,#fff7c9,#ffd23ccc 34%,#ff9f1c59 62%,#ff9f1c00)}
+.bpc.f.ready::before{width:116px;height:116px;margin:-58px 0 0 -58px}
+.bpc.ready .rwic{height:58px}.bpc.b.ready .rwic{height:70px}
+.bpc.f.ready .rwic.atoms{width:60px;gap:2px}.bpc.f.ready .rwic.atoms .atile{font-size:11px}.bpc.b.ready .rwic.atoms{width:72px}
+.bpc.ready .q{font-size:23px;margin-top:-14px}.bpc.b.ready .q{font-size:27px}
+.bpc.ready.cs .rwic{height:78px}.bpc.b.ready.cs .rwic{height:92px}
+.bpc.sk.ready .bp-bot{margin-bottom:10px}
+.bpc.sk.ready .cl{position:absolute;bottom:2px;margin:0}
+.bpc.sk.ready .q{bottom:46px;font-size:22px}
+/* yours already: pale, with a tick */
+.bpc.claimed{cursor:default}
+.bpc.claimed>:is(.rwic,.bp-bot,.q){opacity:.42}
+.bpc.claimed::before{opacity:.35}
+.bpc .st{position:absolute;left:50%;top:50%;display:grid;place-items:center;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;color:#fff;background:linear-gradient(#b4f53b,#55c911 55%,#2f9a08);box-shadow:0 0 0 2.5px var(--ol),inset 0 2px 0 #efffc0,0 3px 0 2px #04141bb3}
+.bpc .st .ico{width:27px;height:27px;stroke-width:3.4;filter:drop-shadow(0 2px 0 #14500a)}
+/* the Bad lane before it is yours: a gold padlock on each */
+:where(#bpS,.bpsh) .lk{display:block;width:30px;height:44px;background:url(../media/badpass/lock.webp?v=1) center/contain no-repeat}
+.bpc .lk{position:absolute;right:3px;top:9px;transform:rotate(9deg);filter:drop-shadow(0 2px 0 #04141b99)}
+.bpc.no{animation:bpNo .3s ease-out}
+@keyframes bpNo{20%{transform:translateX(-6px)}45%{transform:translateX(6px)}70%{transform:translateX(-3px)}}
+.bp-road.just .bpc.b{animation:bpOpen .55s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes bpOpen{0%{transform:scale(.7);opacity:.2}100%{transform:none;opacity:1}}
+/* ---------- the foot: the next big tier ---------- */
+.bp-next{position:absolute;z-index:5;left:0;right:0;bottom:0;height:calc(var(--ft) + var(--sb));margin:0;padding:0;border:0;color:#fff;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;background:linear-gradient(90deg,#0000 45.4%,#04141b 45.4% 46%,#fff3b0 46% 46.6%,#e08a06 48%,#0000 48%),radial-gradient(60% 120% at 71.8% 40%,#fff09a 0,#fff09a00 70%),linear-gradient(90deg,#5a2bc0,#3a1990 46%,#ffae1a 46%,#ff9410);box-shadow:0 -14px 22px #0009}
+.bp-next[hidden]{display:none}
+.bp-next::before{content:"";position:absolute;left:0;right:0;top:-3px;height:8px;background:linear-gradient(#fff3b0,#ffc72b 45%,#e08a06);box-shadow:0 0 0 2px var(--ol)}
+.bp-next::after{content:"";position:absolute;inset:5px 0 0;background:linear-gradient(#ffffff2e,#fff0 34%,#0000 60%,#0000004d);pointer-events:none}
+.bp-next>*{position:absolute;z-index:1;top:calc(6px + (var(--ft) - 6px) / 2 + var(--sb)*.28);transform:translate(-50%,-50%)}
+.bp-next>.or{left:36%;transform:translate(-50%,-50%) scale(.94)}
+.bp-next>.f{left:15.4%}.bp-next>.b{left:71.8%}
+.bp-next>:is(.f,.b){display:flex;align-items:center;justify-content:center;gap:2px}
+.bp-next>.star::before{content:"";position:absolute;z-index:-1;width:140px;height:96px;margin:-48px 0 0 -70px}
+.bp-next .rwic{width:72px;height:68px}
+.bp-next .bp-bot{width:66px;height:84px}
+.bp-next .b .q{font-size:27px}
+.bp-next .f .q{font-size:22px;margin-left:-14px}
+/* ---------- the offers: gold and dark purple ---------- */
+.bpof{background:#08021ad9}
+.bpof .card{gap:13px;padding:16px 16px 18px;color:#fff;background:radial-gradient(90% 46% at 50% 16%,#a8329b 0,#a8329b00),linear-gradient(#4c2394,#2b1260 48%,#1a0a3d);box-shadow:0 0 0 2px var(--ol),0 0 0 7px #ffc02e,0 0 0 9px var(--ol),inset 0 2px 0 #ffffff59,0 14px 0 5px #04141b80,0 24px 60px 10px #000c;width:min(420px,calc(100% - 34px));overflow-x:hidden;scrollbar-width:none}
+.bpof h2{color:#fff;font-size:31px;text-shadow:var(--txo),0 3px 0 var(--ol)}
+.bpsh{--wd:'Drip','Knewave','Barlow Condensed',system-ui,sans-serif}
+.bpsh h2{position:relative;z-index:1;text-align:center;padding-right:0}
+:where(#bpS,.bpsh) .rays{position:absolute;pointer-events:none;background:radial-gradient(closest-side,#fffbe0 0,#ffe25ccc 22%,#ffb01c66 52%,#ffb01c00),repeating-conic-gradient(from 4deg,#ffe9a0b3 0 8deg,#fff0 12deg 18deg,#ffe9a0b3 22.5deg);-webkit-mask:radial-gradient(closest-side,#000 36%,#0000);mask:radial-gradient(closest-side,#000 36%,#0000)}
+.bp-trio{position:relative;display:flex;align-items:flex-end;justify-content:center;height:clamp(96px,22vh,178px);margin-bottom:-4px}
+.bp-trio .rays{left:50%;top:50%;width:420px;height:330px;margin:-165px 0 0 -210px}
+.bp-trio img{position:relative;height:88%;width:auto;margin:0 -3%;filter:drop-shadow(0 4px 0 #04141b80)}
+.bp-trio img:nth-of-type(2){z-index:1;height:104%}
+.bp-all{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.bp-all>span{display:grid;justify-items:center;gap:0;padding:6px 2px 8px;border-radius:14px;background:linear-gradient(#ffffff2b,#ffffff0d);box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #ffffff59}
+.bp-all .rwic{width:52px;height:46px}
+.bp-all .rwic.bk .ico{width:100%;height:88%}
+.bp-all .rwic.atoms{width:44px}
+.bp-all .q{font-size:21px;margin-top:-6px}
+.bp-acts{order:1;display:grid;grid-template-columns:.8fr 1.2fr;align-items:center;gap:10px;margin-top:2px}
+.bp-go,.bp-no{height:58px;margin:0;border:0;border-radius:18px;color:#fff;font:800 28px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;white-space:nowrap;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;text-shadow:var(--txo)}
+.bp-go{display:flex;align-items:center;justify-content:center;gap:4px;padding:0 12px 4px;background:linear-gradient(#d9ff6b,#a5f522 45%,#6fdc12 56%,#4bb80c);box-shadow:0 0 0 3px var(--ol),inset 0 2.5px 0 #f6ffd2,inset 0 -6px 0 #2f8407,0 5px 0 2px #04141bb3,0 0 26px #a5f52266;font-variant-numeric:tabular-nums}
+.bp-go .ico{width:54px;height:42px;margin:-6px 0;filter:drop-shadow(0 2px 0 #04141bb3)}
+.bp-no{padding:0 8px 3px;font-size:21px;background:linear-gradient(#8a63c9,#5b379c 55%,#452680);box-shadow:0 0 0 2.5px var(--ol),inset 0 2px 0 #ffffff59,inset 0 -4px 0 #2a1356,0 4px 0 2px #04141bb3}
+.bp-go:active,.bp-no:active{transform:translateY(3px)}
+/* the next tier: its two rewards, and the flask between them */
+.bp-two{position:relative;display:grid;grid-template-columns:1fr 68px 1fr;align-items:center;justify-items:center;height:128px}
+.bp-two>:is(.f,.b){position:relative;display:grid;justify-items:center;align-content:center;width:100%;height:100%;border-radius:18px;background:linear-gradient(#6a46c4,#40208c);box-shadow:0 0 0 2.5px var(--ol),inset 0 2px 0 #ffffff59}
+.bp-two>.b{background:linear-gradient(#ff4d94,#c71563);box-shadow:0 0 0 2.5px var(--ol),inset 0 0 0 3px #ffc02e}
+.bp-two .or{z-index:1}
+.bp-two .rwic{width:84px;height:78px}
+.bp-two .rwic.bk .ico{width:100%;height:86%}
+.bp-two .rwic.atoms{width:74px}.bp-two .rwic.atoms .atile{font-size:14px}
+.bp-two .bp-bot{width:88px;height:118px}
+.bp-two .bp-bot+.q{position:absolute;bottom:6px}
+.bp-two .rwic+.q{margin-top:-12px}
+.bp-two .star::before{content:"";position:absolute}
+.bp-two .star{isolation:isolate}.bp-two .star::before{z-index:-1}
+.bp-two .lk{position:absolute;right:6px;top:6px}
+/* a colour won */
+.bp-new{position:relative;display:grid;place-items:center;height:min(300px,40vh);border-radius:20px;overflow:hidden;background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--sk) 55%,#4a2470) 0,#2a1449 58%,#150a2b);box-shadow:0 0 0 2.5px var(--ol),inset 0 0 0 2px #ffcb3d}
+.bp-new .rays{left:50%;top:50%;width:560px;height:460px;margin:-230px 0 0 -280px;opacity:.6}
+.bp-new canvas{position:absolute;inset:0;width:100%;height:100%;display:none}
+.bp-new .bp-bot{position:relative;width:74%;height:94%;align-self:end}
+.bp-new.live canvas{display:block}.bp-new.live .bp-bot{display:none}
+/* what cases can hold, before any U-Bucks are spent on one */
+.bp-ow{order:2;padding:8px 8px 4px;border-radius:14px;background:#12072db3;box-shadow:inset 0 0 0 1.5px #ffffff26}
+.bp-odds{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;color:#fff;text-align:center;font:800 14px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.bpsh .bp-fine{order:3;margin-top:-6px;text-align:center;font-size:12px;line-height:1.2;color:#cdbcf2}
+.bpsh .bp-cap{order:2;margin-bottom:-6px;text-align:center;font:800 13px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.08em;color:#cdbcf2}   /* (not a caption, and the table in a box of its own: WebKit gets a table's height wrong in a grid) */
+.bp-odds th,.bp-odds td{padding:0;font:inherit;vertical-align:middle;white-space:nowrap}
+.bp-odds thead th{height:38px}
+.bp-odds thead .ico,.bp-odds thead .atile{display:block;margin:0 auto 3px}
+.bp-odds thead .ico{width:22px;height:22px}
+.bp-odds thead .atile{width:22px;height:22px;font-size:8px}
+.bp-odds thead .cdi{display:block;width:21px;margin:0 auto 2px}.bp-odds thead .ico.bk{width:27px}
+.bp-odds tr>:first-child{width:17%}
+.bp-odds thead th>span:last-child{font-size:10.5px}
+.bp-odds tbody th,.bp-odds tbody td{height:42px;border-top:1.5px solid #ffffff21}
+.bp-odds tbody th{position:relative}
+.bp-odds tbody img{display:block;width:40px;height:36px;margin:0 auto;object-fit:contain}
+.bp-odds u{margin-left:1px;font:800 .92em/1 'Barlow Condensed','Arial Narrow',system-ui,sans-serif;text-decoration:none}
+.bp-odds tbody i{position:absolute;left:calc(50% + 7px);bottom:2px;font-style:normal;font-size:14px;text-shadow:0 1.5px 0 var(--ol),1.2px 0 0 var(--ol),-1.2px 0 0 var(--ol),0 -1.2px 0 var(--ol)}
+.bp-odds small{display:block;margin-top:3px;font-size:12px;color:#ffe08a}
+/* ---------- other sizes ---------- */
+@media (max-width:374px){#bpS{--rh:124px}.bp-buy{font-size:23px;width:168px}.bp-buy .cr{width:30px;height:24px}.bp-x em{font-size:14.5px}.bpc.f .rwic{width:64px;height:62px}.bpc .cl{width:88px;height:46px;font-size:18px}.bp-all .q{font-size:18px}}
+@media (max-width:374px){.bp-odds{font-size:12.6px}.bp-odds thead th>span:last-child{font-size:9.6px}}
+@media (max-width:350px){.bp-buy{font-size:19px;width:142px;height:80px;margin-bottom:-6px}.bp-buy .cr{width:25px;height:20px}.bp-cash .cchip{min-width:50px;font-size:15px}.bp-cash{gap:6px}.bp-head{gap:8px}.bpof .card{padding:13px 12px 14px}.bpof h2{font-size:26px}.bp-no{font-size:18px}.bp-go{font-size:24px}.bp-ow{padding:6px 4px 3px}.bp-odds{font-size:12px}.bp-odds thead th>span:last-child{font-size:9px}.bp-odds small{font-size:11px}}
+@media (max-height:700px){#bpS{--rh:120px;--bar:70px;--ft:78px}.bp-buy{height:80px}.bp-next .bp-bot{height:72px}.bp-next .rwic{width:62px;height:58px}.bp-next>.or{transform:translate(-50%,-50%) scale(.84)}.bpof .card{gap:10px}.bp-odds tbody th,.bp-odds tbody td{height:36px}.bp-odds tbody img{height:31px}}
+@media (max-height:600px){.bp-trio{height:84px}.bpof .card{gap:8px;padding:10px 12px 12px}.bp-all .rwic{width:42px;height:36px}.bp-go,.bp-no{height:48px}.bp-odds thead th{height:32px}.bp-odds tbody th,.bp-odds tbody td{height:32px}}
+@media (prefers-reduced-motion:reduce){.bp-buy,.bp-buy .gl::before,.bp-top .tw,.bpc.no,.bp-road.just .bpc.b,.bpr>.or.pop{animation:none}.bp-road .ln i,#nav,#shell.passm #nav{transition:none}}

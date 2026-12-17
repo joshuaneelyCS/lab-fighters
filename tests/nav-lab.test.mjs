@@ -217,7 +217,7 @@ if (want(2)) {
 }
 
 // ---------- 3. the Lab: honeycomb, each card's atoms and copies bar, the one-screen panel, upgrading with atoms ----------
-// atoms are copies: a card's copies are the whole recipes your atoms make, and an upgrade spends 2, 4 or 10 of them and coins
+// an upgrade takes 2, 4 or 10 of the construct's own cards and credits; atoms are wild cards: a whole recipe stands in for a card that is missing
 const LAB = () => ({ v: 8, step: 'done', got: true, won: 5, opened: 5, chest: 0, old: false,
   mats: { Na: 20, Cl: 3, Si: 6, O: 13, H: 24, F: 6, C: 14, Ag: 4, Li: 2 },
   lvl: { spear: 3, wall: 2, crawler: 2, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1 },
@@ -292,10 +292,10 @@ if (want(3)) {
   check('top right: the big name, "Level 3" under it, then Rarity and Type side by side', pan.name === 'Salt Ninja Star' && pan.nameR.l > pan.art.r && pan.lv === 'Level 3' && pan.lvR.t >= pan.nameR.b - 2 && JSON.stringify(pan.chips) === '["RARITY Standard","TYPE Projectile"]' && Math.abs(pan.chipR[0].t - pan.chipR[1].t) < 1 && pan.chipR[0].r <= pan.chipR[1].l && pan.chipR[0].t >= pan.lvR.b - 1, pan);
   check('a red ✕ at the panel\'s top right', pan.x.r > pan.box.r - 20 && pan.x.t < pan.box.t + 10 && /224, 40, 58/.test(pan.xBg), pan.x);
   check('the middle: a framed pager of two pages, on the construct in action (its recorded plays, or its sketch)', JSON.stringify(pan.pages) === '["In action","Statistics"]' && pan.dots.join() === 'true,false' && pan.shown === 0 && pan.cast === 'Draw ^, then flick' && (pan.clip || pan.anims >= 2) && pan.frame.t > pan.art.b && pan.frame.b < pan.footR.t + 1, pan);
-  check('the bottom: Upgrade with its coin cost, greyed, and the atoms it\'s short of', pan.up && pan.up.t === 'Upgrade 200' && pan.up.off && /Needs 7 more Cl/.test(pan.foot) && pan.footR.b <= pan.box.b && !pan.qty, pan);
+  check('the bottom: Upgrade with its coin cost, greyed, and what it\'s short of: cards, or the atoms that stand in for them', pan.up && pan.up.t === 'Upgrade 200' && pan.up.off && /7 more cards or Cl 7/.test(pan.foot) && pan.footR.b <= pan.box.b && !pan.qty, pan);
   const starH = pan.hero.h;
   await tap(t, '#dpUp'); await sleep(120);
-  check('tapping Upgrade while short says what\'s missing and changes nothing', await E(t.page, () => LF.ob.lvl.spear === 3 && LFProgress.coins() === 5000 && LF.ob.mats.Na === 20 && /Needs 7 more Cl/.test(document.getElementById('toast').textContent)));
+  check('tapping Upgrade while short says what\'s missing and changes nothing', await E(t.page, () => LF.ob.lvl.spear === 3 && LFProgress.coins() === 5000 && LF.ob.mats.Na === 20 && /Needs 7 more cards, or 7 Cl/.test(document.getElementById('toast').textContent)));
   await shot(t, '03-panel-owned');
   // swipe the pager to the statistics, tap the dot for the atoms
   const pr = await rect(t.page, '#dpSc');
@@ -319,11 +319,11 @@ if (want(3)) {
   await sleep(100);
   const up = await E(t.page, () => ({ lv: LF.ob.lvl.spear, na: LF.ob.mats.Na, cl: LF.ob.mats.Cl, coins: LFProgress.coins(), saved: JSON.parse(localStorage.labfighters), text: document.getElementById('dpLv').textContent, pop: document.querySelector('#dpArt .pop')?.textContent, glow: document.getElementById('dpArt').classList.contains('lvup') }));
   check('upgrade: its 10 copies\' atoms stream into the card', flying >= 2, flying);
-  check('it spends 10 Na, 10 Cl and 200 coins: level 4 (max), glow and level pop, all saved', up.lv === 4 && up.na === 10 && up.cl === 12 && up.coins === 4800 && up.saved.ob.lvl.spear === 4 && up.saved.ob.mats.Na === 10 && up.saved.pro.coins === 4800 && !('copies' in up.saved.ob) && up.text === 'Level 4' && up.pop === 'Level 4!' && up.glow, { ...up, saved: undefined });
+  check('it spends 10 Na, 10 Cl and 200 coins: level 4, glow and level pop, all saved', up.lv === 4 && up.na === 10 && up.cl === 12 && up.coins === 4800 && up.saved.ob.lvl.spear === 4 && up.saved.ob.mats.Na === 10 && up.saved.pro.coins === 4800 && !('copies' in up.saved.ob) && up.text === 'Level 4' && up.pop === 'Level 4!' && up.glow, { ...up, saved: undefined });
   pan = await panelInfo(t.page);
-  check('at max level: "Card is at Max Level", no Upgrade, no progress bar, stats without gains', pan.foot === 'Card is at Max Level' && !pan.up && !pan.bar && pan.stats[0] === 'Damage 66' && pan.short.length === 0 && pan.over.every(o => o <= 0), pan);
+  check('no top level: level 4 goes on to 5 for 20 copies and 350 coins, its gain in green', pan.up && pan.up.t === 'Upgrade 350' && pan.up.off && pan.bar && pan.bar.t === '10/20' && /10 more cards or Na 10 Cl 8/.test(pan.foot) && /^Damage 66 ?\+6$/.test(pan.stats[0]) && pan.over.every(o => o <= 0), pan);
   await sleep(900);
-  await shot(t, '03d-panel-max');
+  await shot(t, '03d-panel-level-4');
 
   // close: back into its place
   await tap(t, '#dpX'); await sleep(60);
@@ -331,7 +331,7 @@ if (want(3)) {
   await sleep(400);
   sp = await cardOf(t.page, 'spear');
   const cl2 = await E(t.page, () => ({ hidden: document.getElementById('dpWrap').hidden, lifted: document.querySelectorAll('.hcell.lifted').length }));
-  check('closing flies the card back into the honeycomb, now Lv 4 with a gold Max bar', cl.closing === 'closing' && cl.clone === 1 && cl2.hidden && cl2.lifted === 0 && sp.lv === 'Lv 4' && /max/.test(sp.cls) && sp.t === 'Max' && sp.atoms.length === 0, { cl, cl2, sp });
+  check('closing flies the card back into the honeycomb, now Lv 4 with no Max bar', cl.closing === 'closing' && cl.clone === 1 && cl2.hidden && cl2.lifted === 0 && sp.lv === 'Lv 4' && !/max/.test(sp.cls) && sp.t === null && sp.atoms.length === 0, { cl, cl2, sp });
 
   // atoms are shared: upgrading the Rubber Hand spends Hydrogen, and the crawler's copies shrink with it
   await tap(t, '.hcell[data-k="hand"] .hex'); await sleep(450);
@@ -354,7 +354,7 @@ if (want(3)) {
   check('Craft Construct: the new card is made over the Lab (its blueprint lifted out of the panel), and is yours at once', mk.forge && mk.card && mk.art && mk.own === 1 && mk.mats.join() === '0,2' && /s-own/.test(mk.cell), mk);
   await forgeThrough(t);
   const mk2 = await panelInfo(t.page);
-  check('…then the panel turns into the owned view (Level 1, copies 0/2, Upgrade 50 and the atoms short)', mk2.lv === 'Level 1' && mk2.bar && mk2.bar.t === '0/2' && mk2.up && mk2.up.t === 'Upgrade 50' && mk2.up.off && /Needs 8 more C and 10 more H/.test(mk2.foot) && !mk2.qty, mk2);
+  check('…then the panel turns into the owned view (Level 1, cards 0/2, Upgrade 50 and what is short)', mk2.lv === 'Level 1' && mk2.bar && mk2.bar.t === '0/2' && mk2.up && mk2.up.t === 'Upgrade 50' && mk2.up.off && /2 more cards or C 8 H 10/.test(mk2.foot) && !mk2.qty, mk2);
   await shot(t, '04b-panel-made');
   await tap(t, '.nv[data-go="build"]'); await sleep(400);
   check('tapping the Lab button again closes the panel', await E(t.page, () => document.getElementById('dpWrap').hidden && !LF.panel.k));
@@ -362,30 +362,29 @@ if (want(3)) {
   await t.context.close();
 }
 
-// ---------- 4. locked constructs, and manufacturing during the training ----------
+// ---------- 4. locked constructs say their clearance; a card made after training has its lesson ----------
 if (want(4)) {
   const t = await open(MID(), { width: 375, height: 667 });
+  check('a save from partway through the old, longer training: its end is celebrated, once', await E(t.page, () => LFProgress.tutorialDone() && !!document.getElementById('tdone')));
+  await tap(t, '#tdone [data-act="go"]'); await t.page.waitForFunction(() => !document.getElementById('tdone')); await sleep(300);
   await tap(t, '.nv[data-go="build"]'); await sleep(400);
   const lk = await E(t.page, () => ({ st: Object.fromEntries([...document.querySelectorAll('#cardsL .hcell[data-k]')].map(c => [c.dataset.k, c.className.replace('hcell ', '')])),
     lock: !!document.querySelector('.hcell[data-k="laser"] .hx-lk svg'), lbl: document.querySelector('.hcell[data-k="laser"] .hb').textContent, dark: getComputedStyle(document.querySelector('.hcell[data-k="laser"] .hx-face')).filter,
     note: document.getElementById('bdN').hidden ? '' : document.getElementById('bdN').textContent }));
   check('three ownership states side by side', lk.st.spear.includes('s-own') && lk.st.hand.includes('s-bp') && lk.st.laser.includes('s-lock') && lk.st.ball.includes('s-lock'), lk.st);
-  check('locked: darkened art with its silhouette still showing, centred padlock, Locked label', lk.lock && lk.lbl === 'Locked' && (v => v > 0.25 && v < 0.5)(+(/brightness\(([\d.]+)/.exec(lk.dark) || [])[1]), lk);
-  check('the guide points at the blueprint to manufacture', /Rubber Hand/.test(lk.note) && lk.st.hand.includes('guide'), lk.note);
+  check('locked: darkened art with its silhouette still showing, centred padlock, and the clearance that opens it', lk.lock && lk.lbl === 'Clearance 3' && (v => v > 0.25 && v < 0.5)(+(/brightness\(([\d.]+)/.exec(lk.dark) || [])[1]), lk);
   await shot(t, '06-lab-states');
   await tap(t, '.hcell[data-k="laser"] .hex'); await sleep(450);
   const lp = await E(t.page, () => ({ lv: document.getElementById('dpLv').textContent, foot: document.getElementById('dpFoot').innerText, steps: [...document.querySelectorAll('.steps li')].map(l => [l.className, l.innerText.replace(/\s+/g, ' ')]), btns: [...document.querySelectorAll('#dpSc button, #dpFoot button')].length, stats: document.querySelectorAll('.sg').length }));
-  check('locked panel says where its blueprint comes from', lp.lv === 'Locked' && /Win training game 3 for its blueprint/.test(lp.foot) && lp.steps.length === 0, lp);
+  check('locked panel says which clearance opens it, and the Chemical X it takes', lp.lv === 'Locked' && /Opens at Clearance 3\s*700/.test(lp.foot) && lp.steps.length === 0, lp);
   check('locked panel has nothing to craft', lp.btns === 0, lp);
   await shot(t, '07-panel-locked');
   await tap(t, '#dpX'); await sleep(450);
   await tap(t, '.hcell[data-k="hand"] .hex'); await sleep(450);
-  check('the guided blueprint\'s button pulses', await E(t.page, () => document.getElementById('dpMake').classList.contains('pulse')));
   await tap(t, '#dpMake'); await forgeThrough(t);
-  const hd = await E(t.page, () => ({ own: LF.ob.own.hand, step: LF.ob.step, toast: document.getElementById('toast').textContent, homeDot: !document.getElementById('nvHome').hidden }));
-  check('manufacturing the Rubber Hand moves training on to game 3', hd.own === 1 && hd.step === 'hand' && /Training game 3/.test(hd.toast) && hd.homeDot, hd);
-  await tap(t, '.nv[data-go="home"]'); await sleep(400);
-  check('Home now offers game 3', await E(t.page, () => document.getElementById('hmGo').textContent) === 'Start game 3');
+  const hd = await E(t.page, () => ({ own: LF.ob.own.hand, step: LF.ob.step, learn: (document.getElementById('dpLearn') || {}).textContent, up: !!document.getElementById('dpUp') }));
+  check('the Rubber Hand made: its panel offers its lesson, beside Upgrade', hd.own === 1 && hd.step === 'done' && hd.learn === 'Learn' && hd.up, hd);
+  await shot(t, '07b-panel-learn');
   check('no errors (locked / training)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
@@ -397,7 +396,7 @@ if (want(5)) {
   await t.page.waitForFunction(() => LF.kit.K.ready, null, { timeout: 5000 });
   for (let i = 0; i < 14 && !(await E(t.page, () => LF.kit.K.shown)); i++) { await t.page.touchscreen.tap(195, 300); await sleep(350); }   // like a player: a tap per reward
   await t.page.waitForFunction(() => LF.kit.K.shown, null, { timeout: 15000 });
-  check('the chest reveal hands out every reward, then Collect', await E(t.page, () => !document.getElementById('kitGo').hidden && LF.kit.K.seq.done.length === document.querySelectorAll('#kitLoot .loot').length));
+  check('the chest reveal hands out every reward, then Collect', await E(t.page, () => !document.getElementById('kitGo').hidden && [...document.querySelectorAll('#kitLoot .loot')].every(e => e.classList.contains('on'))));
   await tap(t, '#kitGo');
   await t.page.waitForFunction(() => document.getElementById('kit').hidden, null, { timeout: 3000 }); await sleep(300);
   const c = await E(t.page, () => ({ step: LF.ob.step, go: document.getElementById('hmGo').textContent, dot: !document.getElementById('nvLab').hidden, loot: !document.getElementById('loot').hidden, coins: LFProgress.coins() }));

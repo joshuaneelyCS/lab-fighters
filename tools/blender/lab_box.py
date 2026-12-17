@@ -3,7 +3,7 @@
 #   crate    the Meshy "Neon Lab Crate"      (the Advanced Specimen Case: a white cube with dark corner bumpers, an orange seam)
 # The small case is still the briefcase (tools/blender/lab_kit_case.py).
 #
-#   Blender -b --factory-startup --disable-autoexec <model.blend> --python tools/blender/lab_box.py -- <toolbox|crate> <out dir> [preview|still]
+#   Blender -b --factory-startup --disable-autoexec <model.blend> --python tools/blender/lab_box.py -- <toolbox|crate> <out dir> [preview|still|model]
 #
 # Runs in the background (no window). Both models are one textured mesh each (Meshy's .blend export: Z up, the front toward -Y)
 # whose latches sit on the top, above where the lid would open. The owner asked for them where the case opens, so first:
@@ -553,6 +553,13 @@ print("HINGE", tuple(round(v, 4) for v in hinge), "scale", round(S, 4))
 def pose(ang):                    # the lid open by ang on the reveal's 0-90 scale
     pivot.rotation_euler = (-math.radians(ang * OPEN / 90), 0, 0)
     bpy.context.view_layer.update()
+
+
+if MODE == "model":              # the case itself, closed, for tools/blender/case_glb.py (the 3D case that opens) and tools/shop/art.py
+    pose(0)
+    bpy.ops.file.pack_all()
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.path.join(OUT, KIND + ".blend")), compress=True)
+    print("SAVED", OUT); sys.exit(0)
 
 
 # ---------- camera, lights, render (as the briefcase) ----------

@@ -6,6 +6,23 @@ A one-thumb drawing duel for phones. Draw shapes to cast Glass, Metal and Acid: 
 
 Play the bot, or open the **Social** tab: duel the players near you or your friends, or tap **Duel a friend** to make an invite link: whoever opens it plays you live, phone to phone (WebRTC via PeerJS). A duel with a friend (an invite link, or a challenge from the Social tab) gives both players every card, whatever each has built: the link opens the website, where a first-time visitor owns only stars and walls. Ranked matches still use the cards you have built.
 
+## The FIGHT tube
+
+Pressing FIGHT on Home drops the owner's glass tube out of the ceiling onto the platform the robot stands on. It seals the robot in, floats it up and shoots it down through the platform's hatch, then stands there with "Searching for opponent" in its glass till one is found.
+
+- **What happens when:** `js/ui/launch.js`, worked out from one clock, so Cancel runs it backwards. The robot's moves are the `tube-` clips in `js/moves.js`.
+- **Its sounds:** two of the owner's recordings. The clock (`T` in `launch.js`) is set so the slam, the two locks and the shot land on them. `node tests/sound-beats.test.mjs` measures that, and the versus screen's too.
+- **How it looks:** `js/ui/tube.js`, one WebGL2 canvas over the home painting. The glass, its light and the hoses are the game's own; the hoses are ropes with weight.
+- **The model:** `js/tube-model.js` holds only the machine head. The base stands in the home painting already (`tools/home_platform.py`). To rebuild it from the Meshy file (not in git):
+
+  ```
+  Blender -b --factory-startup --python tools/blender/fight_tube.py -- source_assets/fight_tube/stasis_chamber.blend <out folder>
+  python tools/tube_embed.py <out folder>
+  ```
+- **A new home painting** needs HOMEBOT's numbers in `index.html` measured again; the platform's size and the hatch are the constants at the top of `tube.js`.
+- **The buttons:** FIGHT, and the red CANCEL that takes its exact place while it searches, are the owner's pictures. `node tools/fight_button_embed.mjs [fight|cancel] [picture]` cuts one out of its white and puts it in `index.html`.
+- **Test:** `node tests/fight-launch.test.mjs [folder for stills]`.
+
 ## The iPhone app (TestFlight)
 
 The app is the same game, full screen, in a native shell (Capacitor 9: `ios/`, `capacitor.config.json`). It carries a copy of the game and keeps it current by itself:
@@ -19,15 +36,15 @@ The app is the same game, full screen, in a native shell (Capacitor 9: `ios/`, `
 
 ## The intro
 
-The game opens with the owner's ANYTH clip on black, and the loading screen comes up as it fades. The game loads behind it, so it costs about 2.8 seconds at most.
+The game opens with the owner's ANYTH clip on black, and the loading screen comes up as it fades. The game loads behind it, so it costs about 4.8 seconds at most.
 
-- `#intro` and `LFIntro` in `index.html`, right after `<body>`. The clip is cut at 2.5 s (`CUT`) of the original 3.5.
+- `#intro` and `LFIntro` in `index.html`, right after `<body>`. It gives way to the loading screen at 4.5 s (`CUT`): the chime dies away whole, then the name has a quiet moment (the original is 3.5 s; its last picture holds). The owner asked for that breathing room.
 - It plays once each time the game is opened, not when the page reloads (an update going in while you're away). When an update is about to go in at the start, the copy being replaced waits on black and the new one plays it.
 - The game makes no sound of its own until the intro is over (`LFIntro.on`); its music is got ready meanwhile and comes up with the loading screen.
 - The picture is a video without sound; the sound goes through Web Audio, so the phone's silent switch and the game's Sound switch count. In a browser it's silent until the first tap.
-- A phone that won't play video by itself (Low Power Mode), or asks for less motion, gets the clip's last picture for a moment.
+- A phone that won't play video by itself (Low Power Mode), or asks for less motion, gets the clip's last picture instead, for as long as the name is up in the video.
 - The app's launch screen is plain black (`LaunchScreen.storyboard`), so the intro is the first thing seen.
-- **Another clip:** `node tools/intro_clip.mjs <video.mp4>` cuts it down and puts it in (`media/intro/`, and the still in `index.html`).
+- **Another clip:** `node tools/intro_clip.mjs <video.mp4>` cuts it down and puts it in (`media/intro/`, and the still in `index.html`). It also centres the last words, which sit low in the original (`WORDS`).
 - **Tests:** `node tests/intro.test.mjs`. The other tests never see it: under automation it needs `?intro` in the address.
 
 ## The old name
@@ -61,11 +78,11 @@ A card's **In action** page in the Lab plays two or three short clips of the car
 
 The lab is a room built in 3D from parts, for everyone. The painted lab shows only until the room is built, or if it can't be. DEV → **Arena** turns it off and on (pick an arena and a quality beside it), and so does `?arena=painted` or `?arena=modular` in the address. The night club is still a painted picture.
 
-- **How it works.** An arena is a small JSON config: floor, markings, curb, railing, deck, walls, lighting, props, decals, banners, ambience. Themes are ready-made configs.
+- **How it works.** An arena is a small JSON config: floor, markings, curb, railing, its lights, deck, walls, lighting, props, decals, banners, ambience. Themes are ready-made configs.
   - The rules and the catalogue are in `js/arena-kit.js`. Every config is checked there before it is built: nothing on the playfield, nothing tall behind your end, nothing hiding the board, lighting kept bright enough.
   - `tools/arena3d/room.mjs` builds the room into the battle's 3D scene (`tools/arena3d/arena3d.mjs`, built into `js/arena3d.js` by `node tools/arena3d/build.mjs`).
   - The playfield's floor is drawn once into the floor's picture, so nothing is uploaded to the GPU each frame.
-  - It replaces the lab (practice, Sandbox, training). In a live duel (ranked against a real player, the Social tab, an invite link) both phones are in the **host's** home arena if the host has made one (saved My Lab); otherwise in the painted club. Ranked matches against a bot stay in the club.
+  - It replaces the lab (practice, Sandbox, training). In a live duel (ranked against a real player, the Social tab, an invite link) both phones are in the **host's** home arena if the host has made one (changed it with Edit Lab); otherwise in the painted club. Ranked matches against a bot stay in the club.
   - The camera, the board and the rules are unchanged, and a battle plays out identically in either room.
 - **Props are imported models.** Run `node tools/arena-kit/import.mjs <model.glb> --id <id> --fit height:<cm>`, then `node tools/arena-kit/pack.mjs`.
   - They live in `arena-assets/` and are packed into `js/arena-assets.js`, which loads with the 3D arena.
@@ -73,23 +90,23 @@ The lab is a room built in 3D from parts, for everyone. The painted lab shows on
 - **Painted floors are pictures:** one 1:2 picture of the whole playfield each, imported with `--kind floor` and packed the same way. `js/arena-floors.js` lists them and each picture loads only when its floor is put on (ARENA_ASSET_GUIDE.md, section 20).
 - **The editor** is for developers only and is never in the app. Open `arena-editor/index.html` in a browser to build, check and save arenas, try models, and see the battle camera.
 - **Making assets:** everything a person or an AI tool needs (formats, axes, sizes, camera, budgets, Meshy and Blender steps, prompt templates) is in **ARENA_ASSET_GUIDE.md**.
-- **Online (home and away):** when a duel's first round gets ready, the host puts its arena in its presence, short (`LFArenaKit.wire`: only what differs from its theme). The guest builds it for the duel and says so, and the host takes it out again. The guest checks it again on arrival: anything wrong in it, or that its copy of the game doesn't have, is left out. The guest's own arena setting is untouched, and it is back in its own room after the duel. Duel protocol 3 (`PROTO` in `js/net/online.js` and `server/src/index.js`).
+- **Online (home and away):** a battle against someone else is fought in the arena of whoever has the **most Chemical X**, and the other player is **on Aux** (their song plays). The same amount: the higher level, then the phone that hosts. It is the same in ranked matches, friend duels, invite links and ranked bot matches. Both phones work it out from the ranks in their presence (`atHome` in `index.html`), whichever of them hosts; with an older app that sends no rank, it's the host's. While the first round gets ready, the player at home puts their arena in their presence, short (`LFArenaKit.wire`: only what differs from its theme). The other phone builds it for the duel and says so, and it is taken out again. It is checked again on arrival: anything wrong in it, or that this copy of the game doesn't have, is left out. The visitor's own arena setting is untouched, and they are back in their own room after the duel. Someone who hasn't saved a lab of their own has the club. Duel protocol 3 (`PROTO` in `js/net/online.js` and `server/src/index.js`).
 - **Tests:** `node tests/modular-arena.test.mjs` (the rules, the import tools, a battle in it), `node tests/arena-editor.test.mjs`, and `node tests/arena-online.test.mjs` (two phones duelling in the host's arena; needs `npm run server:dev`).
 
 ### Customize Lab (players)
 
-**My Lab** on Home opens the player's own lab in 3D. It changes only what a match shows. It is built on the modular arena, not on the editor: the same catalogue, rules and renderer, and the same 3D canvas as battles (the battle stops drawing while it is open).
+**Edit Lab** in the Sandbox's top bar opens the arena you are in, the player's own lab, in 3D. **Done** keeps the changes and goes straight back to the Sandbox, its board as you left it, to try them. It is the only way in. It changes only what a match shows. It is built on the modular arena, not on the editor: the same catalogue, rules and renderer, and the same 3D canvas as battles (the battle stops drawing while it is open).
 
 - **Screen:** `js/ui/customize.js` and `css/customize.css`.
   - Drag to orbit, two fingers to pan and pinch. The eye button shows the lab through the battle's own camera.
   - The drawer has five tabs, each for something you see in a match:
     - **Floor:** the floor and its lines.
-    - **Walls:** the railing and the edge round the board.
+    - **Walls:** the wall round the board (Glass or Bars) and, apart from it, its lights (Yellow or Disco). The lights shine in the floor, as strongly as its `gloss` says; nothing is painted into a floor's picture.
     - **Top:** the DJ booth's and the speakers' finishes.
-    - **Lights:** the mood and the lamps' colour.
+    - **Mood:** the light over the whole lab.
     - **Setting:** where the arena is: Underground Lab, Night Shift, Toxic Lab, Rooftop, Crystal Cave, Mansion, Lava Lake.
   - A tap puts an item on. A setting puts on the room round the arena (its ground and walls), its light and its platforms together.
-  - Undo and redo. Nothing changes until SAVE, and leaving with changes asks first.
+  - Undo and redo. Nothing is kept until DONE. The X goes back to the Sandbox without the changes, and asks first if there are any.
   - Props, decals and signs aren't on this screen (a match hardly shows them). The theme's stay as they are.
 - **The 3D view:** `tools/arena3d/showroom.mjs` (`LFArena3D.lab`) has the orbit camera and the floor and wall pictures.
 - **What it builds:** settings and the booth finishes are data in `js/arena-kit.js`:
@@ -106,9 +123,160 @@ The lab is a room built in 3D from parts, for everyone. The painted lab shows on
 - **The lab:** `js/core/mylab.js` (`LFMyLab`) holds the draft (undo and redo) and saves it.
   - Locked items never reach the lab you fight in.
   - The saved lab is the arena kit's home arena, so battles and duels use it. In a live duel the other player is sent the top's finishes only when they differ from the theme's.
-  - Saving also makes it the room your duels are fought in (`LF_CONFIG.lab.inBattle`, `LFArenaKit.chosen`), and DEV can still turn it off.
+  - Done (with something changed) also makes it the room your duels are fought in (`LF_CONFIG.lab.inBattle`, `LFArenaKit.chosen`), and DEV can still turn it off.
   - `LFMyLab.snapshot()` and `restore()` carry the lab and what you own in one versioned document, for an account to keep later.
 - **Tests:** `node tests/customize-lab.test.mjs`.
+
+## Home's picture
+
+Home shows the lab painting exactly as it was painted, whatever your lab clearance. `home` in `js/config.js` has two layers that can go over it, both off: `tint` (your clearance's colour, from Clearance 2 up) and `shade` (a dark top and bottom). The FIGHT tube and the Customize arms draw the same room, so they follow both settings; the picture on the new clearance screen follows `tint`.
+
+- **Test**: `node tests/home-plain.test.mjs [folder for pictures]` compares the screen with the painting, pixel by pixel.
+
+## Your name plate on Home
+
+A projector on the left wall throws a sheet of neon glass between the top bar and the Bad Pass, with your name, level and Research Points (RP) toward the next level on it. (Your lab clearance isn't: that's the flask.) It is see-through: the room and the Bad Pass's arm show behind it. A tap opens your profile.
+
+- **Code**: `js/ui/plate.js`, `css/plate.css`. It takes the space that is there and moves nothing: it hangs midway between the top bar and the fingers of the Bad Pass's hand (`LFUI.pass.top()`), and is made a little smaller when its right end would reach the Lab Assistant's hologram (`LFUI.assistant.corner()`). It goes away for FIGHT and Customize. The words are live text, the same type as the Lab Assistant's hologram; a long name is made smaller, never cut.
+- **The level**: the account level (RP from card upgrades, `js/core/level.js`; saved as `pro.xp`). On Home the top bar's level badge is hidden because the plate says it; it is there over the Lab and the Shop.
+- **Its light**: `js/ui/plate-light.js`, one small WebGL canvas. From the projector's lens: a smoky beam in moving shafts, the lens's bloom and flare, dust, a sheet of light that sweeps, and pulses that run along the glass's edges. Every 8 to 17 seconds the projection glitches: the glass and its words, drawn from a picture of them, tear, split into colours, drop out and lock on again, in under a second. It rests when Home is not on screen. With reduced motion, or without WebGL2, the still beam in `media/plate` is shown and nothing glitches.
+- **The top bar on Home**: with the level badge away, the credits and the U-Bucks have half of the screen each (`#resbar.home` in `css/progression.css`).
+- **Art**: `media/plate`. The projector is a 3D model made and rendered by `tools/home_plate/projector.py` (Blender, headless); the glass and the beam are drawn by the shader in `tools/home_plate/plate.mjs`, which packs all three. The badge and the track are part of the glass, so moving them means changing both the shader and the places in `plate.js`.
+- **Test**: `node tests/home-plate.test.mjs [folder for pictures]` (12 screens, names up to the longest).
+
+## Lab clearances
+
+What you win from other players is **Chemical X**, shown in droplets (a win is 30, `LF_CONFIG.rating`), and it raises your **Lab Clearance**. Each clearance opens cards. There is no rank any more: wherever a player's standing is shown it is their clearance. Your **level** is something else: it comes from Research Points (RP) for what you do with your cards, and sets your health (250, and 15 more each level: `LF_CONFIG.player`).
+
+| Clearance | Chemical X | Cards |
+| --- | --- | --- |
+| 1 Foundation | 0 | Salt Ninja Star, Silica Wall, Acid Crawler (training gives them) |
+| 2 Chain Reaction | 300 | Rubber Hand, Bouncy Bomb |
+| 3 Ricochet | 700 | Lithium Battery, Laser Cannon, Mirror |
+| 4 High Voltage | 1200 | Water Bearer |
+| 5 Quantum | 1800 | none yet |
+
+- **To change it**: `labs` in `js/config.js`: each clearance's name, what it takes (`min`), its cards, the elements it brings and its colour. A new card goes on one of them, and the Lab, the cases, the bots and the screens follow.
+- **Reaching one** gives each of its cards' blueprints, and the atoms to make the first of it (`LFInventory.open`, through `openCards` in `js/progress.js`). A clearance is never lost, and a card you already have stays yours whatever your clearance: players from before 2026-12-16 keep theirs.
+- **Before that**, a card in the Lab says which clearance opens it. Cases hold no blueprints, and a shop kit goes on sale with the first of its cards (`for`).
+- **Lessons**: training is two games, the star, wall and curve, then the crawler. The hand, and the battery, laser and mirror together, have a lesson of their own: once you have made the cards, their panel in the Lab has a Learn button (`LESSONS` in `index.html`).
+- **In the save**, Chemical X is still `pro.rp` and the clearance reached `pro.labMax` (and RP is `pro.xp`), so older saves and the matchmaking server carry on as they were.
+- **Tests**: `node tests/core.test.mjs` (the rules), `tests/tutorial.test.mjs` (training, the lessons, older saves), `tests/progression.test.mjs` (winning your way to one).
+
+## Your flask of Chemical X on Home
+
+Under the Bad Pass, a clamp on an arm out of the left wall holds a glass flask of Chemical X. How full it is, is how far you are toward your next lab clearance; each clearance's colour is its `liquid` in `LF_CONFIG.labs`. When your Chemical X moves, it rises or falls; reach the next clearance and it fills to the top, flashes, empties, and starts again in the new colour. A tap opens your clearances (`LFUI.exhibits.open()`, below: The clearances screen).
+
+- **Code**: `js/ui/ranktube.js`, `css/ranktube.css`. All but the cap and the clamp is worked out in one shader on a small WebGL canvas: the glass bends the painting behind it and reflects the lab's lamps, and the liquid has a surface, currents, bubbles, and a weight. The flask swings a little in its clamp, and the liquid with it. It draws every other frame at rest, and nothing off Home.
+- **Place**: `spot()` there. The cap's top is level with your robot's face. Its size is `GLASS` (with `THIN`, the least and the most it may be); its button never gets thinner than 46 px.
+- **Art**: the cap (after the owner's Meshy "Cyan Calibration Tube") and the clamp, `media/ranktube`, both modelled by `tools/rank_tube/metal.py` (Blender, headless) and packed by `tools/rank_tube/pack.py`. The lights on them are white in the pictures: the game gives them the liquid's colour.
+- **Stepping aside**: the arm draws it back into the wall for FIGHT and Customize.
+- **Test**: `node tests/rank-flask.test.mjs [folder for pictures]`.
+
+## The present on Home
+
+The owner's Meshy present stands on the floor at the bottom right, in front of the platform. A tap opens Rewards, and a number on it counts today's gift, the rewards to claim and the cases to open (it replaced the bubble over the robot's head; the robot still opens Rewards too). While something waits it hops now and then. It stands behind FIGHT's corner, and appears once training is done.
+
+- **FIGHT and Customize**: it jumps off the right of the screen first, and drops back in when Home is free. It watches for both by itself.
+- **Code**: `js/ui/gift.js`, `css/gift.css`. It stands by FIGHT's corner, as big as the room there allows (`place()`).
+- **Art**: `media/gift`, two pictures: the present, and its shadow, light and reflection on the floor. `tools/gift/present.py` renders them (Blender, headless) by the home painting's camera, and `tools/gift/pack.py` packs them. The model came as an STL, which has no colours, so its paint is in `PALS` there; a .blend or .glb with its own paint can be given instead and is used as it is.
+- **Test**: `node tests/home-gift.test.mjs [folder for pictures]`.
+
+## The daily gift
+
+One gift a day, in a row at the top of Rewards. Today's is still wrapped: tap it and it bursts open. Then the next one waits there, with the time left until midnight on your phone. A missed day costs nothing, and after the seventh the row starts again.
+
+- **What they give**: `LF_CONFIG.daily.gifts` in `js/config.js`, in order. The amounts are first guesses.
+- **Rules**: `js/core/daily.js`, saved as `pro.daily` (how many you have opened, and the day of the last). It goes by the date on the phone, so setting that ahead opens the next one early; set it back, and the next is tomorrow's.
+- **Code**: `js/ui/daily.js`, `css/daily.css`; the page is `js/ui/road.js`. DEV > Bad Pass > "Next daily gift" skips the wait.
+- **Test**: `node tests/daily-gift.test.mjs [folder for pictures]`, and the rules in `node tests/core.test.mjs`.
+
+## The Shop
+
+Open once training is done. From the top: the offer (the Large Case Bundle), the **Daily Deals**, the cases, atoms, credits, U-Bucks, and the **Market**, whose shelves are taped off until there is something to sell on them: arenas, skins, dances, songs, backgrounds and arena props.
+
+- **Cards and atoms.** An upgrade takes a number of that construct's own cards, and credits. Atoms are wild cards: one whole recipe of a construct's atoms (an NaCl for the Salt Ninja Star) stands in for one of its cards, for any construct that uses them. Its own cards are always spent first, and atoms fill in what is missing (`js/core/inventory.js`). Training still crafts from blueprints.
+- **Cases** give construct cards, some atoms and credits, sometimes a construct you don't have yet, and rarely U-Bucks: `LF_CONFIG.cases` in `js/config.js`, rolled by `js/core/rewards.js`. Every sheet that sells one lists what it can hold and the odds (the App Store asks for that). All the numbers are first guesses.
+- **Daily Deals**: six, new at midnight on the phone's own clock, each sold once. The first is free (a dot on the Shop's button says so); then cards for constructs you own, and a case at a lower price. `LF_CONFIG.deals`, `js/core/deals.js`, saved as `pro.deals`.
+- **A Market shelf**: `LF_CONFIG.market`, its picture `media/shop/p-<id>.webp`.
+- **Screen**: `js/ui/shop.js`, `css/shop.css`, on the steel it shares with the Social tab, `css/steel.css` (tiles, keys, headings, sheets). Its class names only count inside `.stl` (a page), `.shsh` (a sheet) or `.stx` (anything else made of it).
+- **Its pictures** (`media/shop`, `media/social`) are rendered in Blender, headless, never drawn: `tools/shop/art.py` makes them and `tools/shop/pack.py` packs them; each says how to run it. To use a picture of your own instead, save it over the one there and raise its `?v=` in `js/ui/shop.js`.
+- **Test**: `node tests/shop-store.test.mjs`, and the rules in `node tests/core.test.mjs`.
+
+## Opening a case
+
+The case stands on a platform in the lab at night, in 3D and lit: the briefcase (small), the toolbox (large) or the crate (advanced). It drops in, strains, and bursts open; then what it held comes up in beats: the credits, **every atom together**, each construct's cards with how far they take it to its next level, and last whatever is new or rare. A tap skips to the next beat. At the end everything stands together over Collect.
+
+- **The film** is in `index.html` (`KIT`, `KT`, `KQ`, `kitBeats`): every moment follows from the seconds since it began, so it is smooth whatever the phone's frame rate, and the tests step through it.
+- **The 3D** is `tools/arena3d/kit.mjs`, built into `js/arena3d.js`. Its models are `js/case-models.js` (about 4 MB, fetched the first time a case may be opened): `tools/blender/case_glb.py` bakes each one from the owner's Meshy model, and `node tools/arena3d/embed.mjs <folder> --cases` packs them.
+- **With no 3D**, or if it doesn't come in time, the same film plays from pictures.
+- **Test**: `node tests/chest-reveal.test.mjs [folder for pictures]`, both ways.
+
+## The Lab Assistant
+
+The owner's Meshy robot hovers beside the player's robot on Home and throws a hologram: LAB ASSISTANT, NEW FEATURES COMING SOON, and Events, News, Promotions and Updates. These are only names for now; nothing is behind them. It appears once training is done.
+
+- **Tap the robot** to fold the hologram away or open it again (kept in `lf_assistant`). Tap the panel and COMING SOON lights up.
+- **FIGHT**: the hologram folds and the robot darts off to the right before anything comes down over the player's robot. It flies back in when Home is free again. It watches for the search's layer (`#mm`) by itself, so nothing else has to call it.
+- **Code**: `js/ui/assistant.js`, `css/assistant.css`. Its face and the hologram's words are live; the words use the phone's own heavy type, as on the approved picture, not Drip, so they stay readable at that size.
+- **Art**: `media/assistant`, rendered in Blender by `tools/lab_assistant` (each script says how to run it) from `source_assets/lab_assistant`. It is in the home painting's perspective: a new painting means setting its camera in `scene.py` and `assistant.js`, and rendering again.
+- **Test**: `node tests/lab-assistant.test.mjs`.
+
+## The Bad Pass
+
+The game's battle pass is called the Bad Pass. On Home a long rubber arm comes down out of the top left corner, dips, humps up and drops into its hand, which holds the gold pass up beside the Lab Assistant. It is a button: a tap thrusts it at you and opens the pass's own screen, where the same hand comes down from the top. A number on its corner counts the rewards waiting. It appears once training is done.
+
+- **The pass**: 30 tiers, each with a free reward and a Bad one. It runs on **Chemical X**, the liquid in your flask on Home: what a win against a player puts in the flask (30, `LF_CONFIG.rating.win`) goes into the pass too, and 50 of it fill a tier. A loss takes some out of the flask, never out of the pass. You start on tier 1. The liquid is always your lab clearance's colour, as in the flask.
+- **U-Bucks** do two things on it. They unlock the Bad lane (300), which then counts for the tiers you already passed too; and they fill the tier you are on (30 for a whole one, less the fuller it is): the green button on the gold line under your tier. Both ask first, and list the odds of every case you would be paying for, from `LF_CONFIG.cases` (the App Store asks for that). Rewards are credits, U-Bucks, atoms, specimen cases, and three robot colours found nowhere else (Rubber, Splat, Chrome).
+- **The numbers** are all in `LF_CONFIG.pass` (`js/config.js`), the liquid's name in `LF_CONFIG.chemical`. They are first guesses. Change its `id` for a new pass, and everyone starts again at tier 1; nothing ends by itself.
+- **Rules**: `js/core/pass.js` (the record is `pro.pass`; one from before Chemical X keeps its tier), through `LFProgress.claimPass`, `buyPass` and `fillPass`, which save before anything is shown. `LFRanked.settle` fills it, once per match, and the results screen shows it.
+- **Screen**: `js/ui/badpass.js`, `css/badpass.css`. It has the whole screen: the bottom bar slides away while it is open (`#shell.passm`). The foot looks ahead to the next big tier (every `LF_CONFIG.pass.big`).
+- **Its pictures** (`media/badpass/`) are rendered in Blender, headless: `node tools/bad_pass/robots.mjs` poses the game's own robots in the pass's colours, `tools/bad_pass/screen.py` renders the key art, the wall behind the tiers, the glass, the slime buttons and the padlock, and `tools/bad_pass/screen_pack.py` makes the game's files. Run them again after changing a colour with `pass: true` in `LF_CONFIG.skins`, and raise `?v=` in `PICS` (`js/ui/badpass.js`) and in the stylesheet.
+- **Developer tools**: +30 Chemical X, +5 tiers and Reset pass are on the DEV sheet.
+
+The hand:
+
+- **Idle**: it sways, drums its fingers and turns the pass to the light. The arm is bent afresh each frame along a chain of springs, so whatever the hand does runs back along it. Its path is `PATH` in `tools/bad_pass/bake.py`; where the pass sits and how big it is are `AT` and `SIZE` in `js/ui/pass.js`.
+- **FIGHT**: it is snapped back off the screen before the tube comes down, and stretches in again when Home is free. It watches for that by itself, so nothing else has to call it.
+- **Code**: `js/ui/pass.js`, `css/pass.css`. It is live WebGL on its own small canvas. `js/pass-model.js` (the hand, the pass's face and the light) is made by the tools below and fetched the first time Home is the player's.
+- **Art**: the owner's Meshy model, `source_assets/bad_pass/golden-grip-badge.blend`. `sh tools/bad_pass/make.sh source_assets/bad_pass` makes `js/pass-model.js` from it, headless. It straightens the pass, rebuilds its base in line with its crown, tucks the side of the hand in behind it (`OLD` and `NEW` in `bake.py`; the model's was a ring that ran into the little finger), gives it a real arm and cuts the words into the gold (`engrave.py`; they are set in `pack.py`: BAD PASS, and UNLOCKED for a moment when it's bought). The words are a picture of plain heavy lettering, not Drip.
+- **Tests**: `node tests/bad-pass.test.mjs` (the hand on Home), `node tests/bad-pass-screen.test.mjs` (the rules and the screen).
+
+## The clearances screen
+
+Three glass specimen cases in one column, one for each clearance to come: Chain Reaction at the bottom, then Ricochet and High Voltage. Each says its clearance, whether you have it, and the cards it opens. One long glass pipette goes up the side of them all, full of your Chemical X, in your clearance's colour. Level with the top of a case, that clearance is yours; between two of them the scale is even.
+
+- **To open it**: tap the flask on Home (`js/ui/ranktube.js`), or DEV → **Clearances**. On the website, `?dev=1&exhibits` in the address opens it at once. In the iPhone app, five quick taps in the top left corner turn DEV on (and off again).
+- **What it does**: it opens with your next clearance in view. The liquid rises to what you have from where you last saw it (from nothing, the first time after the game is started) and settles. Past the last case it stands at its top, and the number goes on. In Chain Reaction the Rubber Hand plays catch with the Bouncy Bomb off the inside of the glass, in a loop of 4 seconds. The other two wait for their exhibits, their pedestals turning and a light passing over the glass. A case whose glass is off the screen stands still.
+- **The cases**: `LF_CONFIG.exhibits` (`js/config.js`): which clearance each is, what plays in it and what is sprayed on its back wall, and how often the scale is marked. Names, amounts and cards are in `LF_CONFIG.labs`.
+- **The page**: `js/ui/exhibits.js`, `css/exhibits.css`: the header, the column, the names and cards, the scale, how the liquid rises. The lettering is the reference picture's clean sans, not the drip alphabet.
+- **The 3D**: `tools/arena3d/cases/`, built into `js/arena3d.js` by `node tools/arena3d/build.mjs`. `index.mjs` draws all of it on one canvas as tall as the column, which scrolls with the page. `case.mjs` is a case, `pipette.mjs` the pipette, `paint.mjs` the steel, the lab behind and the spray tags.
+- **A new exhibit for a case**:
+  1. Write a file like `catch.mjs`: a function that returns `{group, loop, at(t), drop()}`, with everything in it placed from `t`, the seconds into its loop.
+  2. Name it in `EXHIBITS` in `index.mjs`.
+  3. Put that name on the case in `LF_CONFIG.exhibits`.
+  4. Run the build, and raise the `?v=` on `js/arena3d.js` and `js/config.js` in `index.html`.
+- **The models**: the bomb is the battle's own. The hand is the owner's same Meshy Rubber Hand, cut finer so each finger can bend (`js/case-hand.js`, made by `tools/blender/case_hand.py`, which says how to run it).
+- **Shadows** in the cases are compared in the shader (`index.mjs`): WebKit drew the hand dull, all in shadow, with three's usual kind.
+- **Tests**: `node tests/exhibits.test.mjs`.
+
+## Customize: the robot arms on Home
+
+A robot arm holding a spray can reaches in from the right of Home. It is a button. Tapped, it pulls back out, the floor opens behind the platform, two pods come up and two robot arms unfold out of them, behind the player. Then the panel, a lab console, swings up on its hinge and locks: **Colour, Dance, Music, Card, Entrance, Victory**. These are the choices the profile used to hold, plus the song you bring to your matches. Picks are kept the moment they are tapped, and the hands act each one out. Done runs it all backwards.
+
+- **A colour**: the right hand holds a silver can, which takes the colour you picked. It sprays the robot from head to foot as it turns, the cloud covers it, and when it settles the new paint is there. Half old, half new is one robot drawn twice, cut along an uneven, wet edge (`front` in `js/ui/station-gl.js`). Picking another colour halfway through starts again with that one. However often you tap, the turn ends facing you (`facing`), and a spraying cut short leaves nothing half done (`dry`).
+- **How the can is held**: in the palm, three fingers closed round it, the first finger on its button. The numbers (`GRIP`, `HANDS.can` and `HANDS.press` in `js/ui/station-rig.js`) are worked out on the models themselves by `tools/station_grip.mjs`: run it to see how far each finger is from the can, and run it with `solve` after changing the can, the hand or how the can lies. A move says where the can should be and where it sprays (`hold`), and the wrist follows from that.
+- **How the hands move**: each move eases over from the last one (`go`), the joints have some weight, and the hand trails a little and settles (`drag`). A pose is best given by where the palm or the fingertips go (`put`), not the wrist.
+- **The others**: the left hand snaps along to a dance, both arms move to a song (which plays, from its drop), they raise the Title Card behind the robot, and cheer a victory. A locked colour gets a wagging finger. What each does is in `ACTS` in `js/ui/station.js`; when things happen on the way in is `T`, and the spray's timing is `DUR`.
+- **Your song**: `LFProgress.setSong(id)`, kept as `song` in the profile; empty is Shuffle, any of yours. `myPick()` in `index.html` brings it to a match.
+- **The panel's pictures are your own robot**: in each colour, and in your colour at each dance, entrance and victory. They are drawn when the tab opens, by the same graphics as the robot on the platform (`portraits` in `js/ui/station-gl.js`, `portrait` in `js/ui/station.js`), so a new skin, dance or entrance gets its picture by itself. A new victory film can name its pose in `FILMPOSE`. `frame` picks the camera: the whole robot, boots too, from where you see its face. A locked colour is shown as it is, on grey steel.
+- **The console's art** (frame, keys, buttons, tile frames, the tabs' pictures) is made in Blender: `tools/customize_panel/panel.py` renders it (headless), `tools/customize_panel/pack.py` turns the renders into `media/station/*.webp`, and `css/station.css` cuts them in nine. Their borders must keep a colour: Safari leaves out a `border-image` on a clear one.
+- **Who steps aside**: the Lab Assistant and the Bad Pass's hand leave while it is open (`LFUI.station.busy`). FIGHT, a search, a match or another tab sends the arm away, and the graphics memory goes to the match.
+- **The profile** has one Customize button that opens it. A phone that can't draw it (no WebGL2) has no arm, and its profile keeps the old lists.
+- **Code**: `js/ui/station.js` (what happens), `js/ui/station-rig.js` (the arms' joints, hands and inverse kinematics), `js/ui/station-gl.js` (the drawing, WebGL2), `css/station.css`. The models load by themselves in idle moments on Home. Shadows are compared in the shader on purpose: some Apple graphics have no comparing sampler and draw everything in shadow.
+- **Art**: the owner's three Meshy models, in `source_assets/customize_station/`. `tools/blender/customize_station.py` (headless) takes them apart along their own seams, rigs and bakes them; `tools/station_embed.py` packs them into `js/station-arm.js` and `js/station-model.js`.
+- **Sounds** are the owner's recordings (15 December 2026), played by name with `LFUI.H.play` and `LFUI.H.armSnd`; the way in (`T`) and the spray are timed to them. Only the sparks on a Victory pick (`stShine`) are still made in code.
+- **Test**: `node tests/customize-station.test.mjs [folder for pictures]`.
 
 ## The robots and how they move
 
@@ -125,19 +293,33 @@ The lab is a room built in 3D from parts, for everyone. The painted lab shows on
 - **PRESENTATION_GUIDE.md** covers how it works, adding cards, cameras and timing, the art and sounds still to make, and previewing it from the DEV sheet.
 - **Tests:** `node tests/present.test.mjs`, and `node tests/avatar.test.mjs` for the robots on both screens.
 
+## Accounts and saved games
+
+Every player's game is kept on the phone first, as always, and in an account on the server as well, so it survives a lost phone or a deleted app. Nobody is asked to sign up: once training is done the phone makes an account by itself, and every change reaches it a few seconds later. With no connection the game plays on and catches up later.
+
+- **Getting a game back.** The iPhone app keeps the account's key in the Keychain, which outlives the app: installed again, it finds its game by itself. On another phone: **Sign in with Apple** (in the app), or a code from the phone that has the game (profile, **Account**, **Move to another phone**; good once, for 10 minutes). A new player's first lesson has **Have an account?** for this.
+- **Two phones** take turns by themselves. If both were played on without hearing of each other, the player picks one (**Which game?**). The other is kept on the server, and what was bought with real money in it goes into the one they keep (`pro.buys`).
+- **What goes along:** the whole save (`js/core/save.js`), the lab they built, and the random id their friend code is made from. The Sound switch and the Sandbox's settings stay with the phone.
+- **What is stored:** the save, and a hash of Apple's id for the player if they used it. Never an e-mail address, a real name or a location. **Delete account** removes all of it. An account no phone and no Apple ID can reach any more is deleted by itself.
+- **Not checked:** the server keeps what the phone says. Rank and balances are only as honest as the phone they come from.
+- **Where it is:** `js/net/account.js` (keeping the two in step), `js/ui/account.js` and `css/account.css` (the screens), `ios/App/App/AccountPlugin.swift` (Keychain and Sign in with Apple; the app needs the capability in `App.entitlements`), `server/src/accounts.js` (the requests, listed at its top). A copy of the app from before the plugin has everything but the Keychain and Apple.
+- **The database** is Cloudflare D1, `bad-chemistry`. Its tables are in `server/migrations/`; a change to them is a new numbered file there. `npm run server:deploy` applies new ones before it deploys. `npm run server:players` lists the latest 50 players. The table `history` holds up to 12 older copies of each save (one a day, and any a player chose against), for putting one back by hand.
+- **Before the App Store:** deleting an account should also tell Apple to forget the sign-in (its token revocation, which needs a Sign in with Apple key), and the app needs a privacy policy and its privacy answers in App Store Connect.
+- **Tests:** `node tests/account-server.test.mjs` (the server) and `node tests/account.test.mjs` (headless phones), against `npm run server:dev`. They play Apple's part with a key of their own, which only the local server accepts.
+
 ## Playing people online
 
-**Battle** looks for another player who is searching right now; if nobody turns up within a few seconds, a bot plays instead, as before. A match against a real player is a ranked match like any other, played live: the phone that searched first runs it, as in an invite-link duel, and both phones settle it. If they leave or drop for good, you win; if you leave, it's a defeat.
+**FIGHT** looks for another player who is searching right now. If nobody turns up, a bot steps in by itself: after 4 to 6 seconds with nobody else online or no connection, 7 to 10 with someone (`LF_CONFIG.online`). The search, the versus screen, the match and the history never say which it was. A dropped connection reconnects and searches again; with the app put away, the search stands aside until it's back. Anyone on a menu when someone starts searching is told so. A match against a real player is a ranked match like any other, played live: the phone that searched first runs it, as in an invite-link duel, and both phones settle it. If they leave or drop for good, you win; if you leave, it's a defeat; if they're gone before it starts, nothing counts.
 
 - The matchmaking server is a Cloudflare Worker with one Durable Object (`server/`). It pairs searchers and relays the match between the two phones over a WebSocket. Deploy with `npm run server:deploy` (after `npx wrangler login`); run it locally with `npm run server:dev`.
 - The game finds it through `LF_CONFIG.online.url` in `js/config.js` (`null`: bots only). For testing against another server, set `localStorage['lf.online.url']`.
-- Tests: `node tests/server.test.mjs` (the server's protocol) and `node tests/online.test.mjs` (two headless phones matched, playing, leaving; and bots when alone or offline), both against `npm run server:dev`.
+- Tests: `node tests/server.test.mjs` (the server's protocol) and `node tests/online.test.mjs` (two headless phones matched, playing, dropping out and back, leaving; searching alone and offline) and `node tests/arena-online.test.mjs` (whose arena, who is on Aux), both against `npm run server:dev`.
 
 ### The Social tab
 
-The fifth tab on the bar (`js/ui/social.js`), open once training is done. It holds **Duel a friend** (the invite link) and **Practice**, which used to sit under Battle, and two lists from the matchmaking server:
+The fifth tab on the bar (`js/ui/social.js`, `css/social.css`, on the Shop's steel), open once training is done. At the top is your lab pass: your robot in its colour, your name and your friend code (tap to share it). Under it are **Duel a friend** (the invite link) and **Practice**, then two lists from the matchmaking server:
 
-- **Quick duel**: the players near you who have the game open. Near means the same network (the server compares a hash of the address: the phones on one Wi-Fi share it) or within 25 km by Cloudflare's rough IP location. Nobody's address or location is sent to other phones; they only see a name, an icon and a lab.
+- **Quick duel**: the players near you who have the game open. Near means the same network (the server compares a hash of the address: the phones on one Wi-Fi share it) or within 25 km by Cloudflare's rough IP location. Nobody's address or location is sent to other phones; they only see a name, an icon, a lab and a robot's colour. Until there is somebody, a radar sweeps for them.
 - **Friends**: added by friend code (shown at the top, with Share), by an add-me link (`?friend=CODE`), or with **+** next to someone nearby. Whoever you add gets you back automatically the next time you're both online; someone you remove isn't added back. Friends are online, and can challenge each other, only while both have each other. They're kept in the save (`pro.friends`, `js/core/friends.js`).
 - **Duel** next to a player sends a challenge; it shows as a banner on their phone wherever they are, unless they're in a battle. Accepted, it's a friendly live duel through the server (rounds and rematches as in a link duel, nothing ranked; the one who asked hosts).
 - A friend code is made from the phone's own random id (`lf.online.id`) by hashing, on the server and on the phone alike, so nobody can claim someone else's.
