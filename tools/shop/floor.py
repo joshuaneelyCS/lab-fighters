@@ -99,23 +99,29 @@ def bare_top(r):                                                                
     lid = next(o for o in r.children_recursive if o.name.startswith('CaseLid')); lid.data = lid.data.copy(); bpy.context.view_layer.update(); M = lid.matrix_world; R_ = r.matrix_world.inverted() @ M
     bm = bmesh.new(); bm.from_mesh(lid.data); P = {v: R_ @ v.co for v in bm.verts}; far = max(abs(p.x) for p in P.values()) * 0.66; top = max(p.z for p in P.values() if abs(p.x) > far); z = max((M @ v.co).z for v, p in P.items() if abs(p.x) > far)
     bmesh.ops.delete(bm, geom=[v for v, p in P.items() if p.z > top + (top - min(q.z for q in P.values())) * 0.04], context='VERTS'); bm.to_mesh(lid.data); bm.free(); return z
-def hero():
-    wipe(); studio('#f3ecff', DUSK, 0.40, '#2a1740', '#5d3a8c', '#c9a6f0'); sc.world.node_tree.nodes['Background'].inputs[1].default_value = 0.30; Y = 4.6
+def concrete_wall(Y, mask, sz, gx, gz, lit=0.10):                                               # concrete slabs at that depth, with something sprayed on them: its mask (tools/shop/floor_pack.py), how big and where
     m = mat('wall', '#3b3348', 0.0, 0.62, grain=0.25); N, L = m.node_tree.nodes, m.node_tree.links; b = N['Principled BSDF']; b.inputs['Coat Weight'].default_value = 0.15
     tc = N.new('ShaderNodeTexCoord'); n = N.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = 0.8; n.inputs['Detail'].default_value = 12; n.inputs['Roughness'].default_value = 0.68; L.new(tc.outputs['Object'], n.inputs['Vector'])
     r = N.new('ShaderNodeValToRGB'); L.new(n.outputs[0], r.inputs[0]); e = r.color_ramp.elements; e[0].position = 0.34; e[0].color = (*lin('#1d1726'), 1); e[1].position = 0.68; e[1].color = (*lin('#5b5069'), 1)
-    im = bpy.data.images.load(os.path.join(OUT, 'graffiti.png')); t = N.new('ShaderNodeTexImage'); t.image = im; t.extension = 'CLIP'; mp = N.new('ShaderNodeMapping'); L.new(tc.outputs['Object'], mp.inputs[0]); sp = N.new('ShaderNodeSeparateXYZ'); L.new(mp.outputs[0], sp.inputs[0]); cb = N.new('ShaderNodeCombineXYZ'); L.new(sp.outputs[0], cb.inputs[0]); L.new(sp.outputs[2], cb.inputs[1]); L.new(cb.outputs[0], t.inputs[0])
-    sz = 4.6; gx, gz = -1.25, 2.95; mp.inputs['Scale'].default_value = (1 / sz, 1, 1 / sz); mp.inputs['Location'].default_value = (0.5 - gx / sz, 0, 0.5 - gz / sz)
+    im = bpy.data.images.load(os.path.join(OUT, mask)); t = N.new('ShaderNodeTexImage'); t.image = im; t.extension = 'CLIP'; mp = N.new('ShaderNodeMapping'); L.new(tc.outputs['Object'], mp.inputs[0]); sp = N.new('ShaderNodeSeparateXYZ'); L.new(mp.outputs[0], sp.inputs[0]); cb = N.new('ShaderNodeCombineXYZ'); L.new(sp.outputs[0], cb.inputs[0]); L.new(sp.outputs[2], cb.inputs[1]); L.new(cb.outputs[0], t.inputs[0])
+    mp.inputs['Scale'].default_value = (1 / sz, 1, 1 / sz); mp.inputs['Location'].default_value = (0.5 - gx / sz, 0, 0.5 - gz / sz)
     ml = N.new('ShaderNodeMath'); ml.operation = 'MULTIPLY'; L.new(t.outputs['Alpha'], ml.inputs[0]); w = N.new('ShaderNodeMapRange'); w.inputs[1].default_value = 0.30; w.inputs[2].default_value = 0.52; w.inputs[3].default_value = 0.35; L.new(n.outputs[0], w.inputs[0]); L.new(w.outputs[0], ml.inputs[1])     # worn where the concrete is
     x = N.new('ShaderNodeMix'); x.data_type = 'RGBA'; L.new(ml.outputs[0], x.inputs[0]); L.new(r.outputs[0], x.inputs[6]); x.inputs[7].default_value = (*lin('#8a2be8'), 1); L.new(x.outputs[2], b.inputs['Base Color'])
-    b.inputs['Emission Color'].default_value = (*lin('#7a22d8'), 1); q = N.new('ShaderNodeMath'); q.operation = 'MULTIPLY'; q.inputs[1].default_value = 0.10; L.new(ml.outputs[0], q.inputs[0]); L.new(q.outputs[0], b.inputs['Emission Strength'])
+    b.inputs['Emission Color'].default_value = (*lin('#7a22d8'), 1); q = N.new('ShaderNodeMath'); q.operation = 'MULTIPLY'; q.inputs[1].default_value = lit; L.new(ml.outputs[0], q.inputs[0]); L.new(q.outputs[0], b.inputs['Emission Strength'])
     for i in range(-3, 4):                                                             # its slabs, and the holes they were poured with
         for j in range(0, 3): box((i * 3.1 - 1.53, i * 3.1 + 1.53), (Y, Y + 0.4), (j * 2.55 + 0.02, j * 2.55 + 2.53), m, 0.03, 2); [lathe([(0.001, Y + 0.02), (0.05, Y + 0.02), (0.07, Y - 0.012)], mat('hole', '#0c0912', 0, 0.9), 20, (i * 3.1 + a, 0, j * 2.55 + c), 'Y') for a in (-1.1, 1.1) for c in (0.5, 2.05)]
     box((-20, 20), (Y + 0.2, Y + 0.5), (-1, 12), mat('gap', '#08060d', 0, 0.9), 0)
+def tube(at, lean=0, size=1.0):                                                        # a neon tube on its bracket
     dark = mat('fix', '#17131f', 0.6, 0.4, wear=0.5)
     e = bpy.data.objects.new('tube', None); sc.collection.objects.link(e); ps = [lathe([(0.001, -1.05), (0.055, -1.05), (0.055, 1.05), (0.001, 1.05)], glow('neon', '#f3a8ff', 9), 32, (0, 0, 0), 'X')] + [box((s * 1.16 - 0.12, s * 1.16 + 0.12), (-0.10, 0.16), (-0.10, 0.10), dark, 0.03) for s in (-1, 1)] + [box((-1.2, 1.2), (0.10, 0.18), (-0.06, 0.06), dark, 0.02)]
     for o in ps: o.parent = e
-    e.location = (-0.75, Y - 0.25, 5.15); e.rotation_euler = (0, math.radians(-6), 0)
+    e.location = at; e.rotation_euler = (0, math.radians(lean), 0); e.scale.x = size
+def wet_floor(Y):
+    fl = mat('fl', '#17121f', 0.0, 0.20, grain=0.12); fl.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = 0.8
+    return box((-30, 30), (-11, Y + 0.3), (-0.5, 0), fl, 0, name='ground')
+def hero():
+    wipe(); studio('#f3ecff', DUSK, 0.40, '#2a1740', '#5d3a8c', '#c9a6f0'); sc.world.node_tree.nodes['Background'].inputs[1].default_value = 0.30; Y = 4.6
+    concrete_wall(Y, 'graffiti.png', 4.6, -1.25, 2.95); tube((-0.75, Y - 0.25, 5.15), -6)
     area((-0.75, Y - 0.35, 5.0), (-0.9, Y, 2.6), (2.2, 0.16), '#c64bff', 170, 170); area((-0.75, Y - 0.6, 5.0), (1.3, 0, 1.5), (2.2, 0.2), '#d55cff', 380)
     lo = case('toolbox', (2.02, -0.1, 0), 5.6, -15); z = bare_top(lo); hi = case('toolbox', (2.10, 0.0, z), 4.9, -7); C_ = None
     for l in (area((-2.4, -8.5, 6.4), (2.0, 0, 1.6), 2.6, '#fff4ee', 640), area((3.0, -10, 2.0), (2.0, 0, 1.6), 3.0, '#d9c4ff', 150), area((5.9, 2.2, 3.6), (2.1, 0, 1.6), (1.2, 4.6), '#e83cff', 1300), area((-1.9, 2.6, 2.2), (2.0, 0, 1.2), (1.0, 3.0), '#8c4dff', 420)): C_ = cases_only(l)
@@ -123,8 +129,7 @@ def hero():
         for o in r.children_recursive:
             if o.type == 'MESH': C_.objects.link(o)
     area((3.2, 1.6, 4.5), (2.4, 0.4, 0), 1.2, '#e83cff', 190, 80)                          # the pool of it on the floor behind them
-    fl = mat('fl', '#17121f', 0.0, 0.20, grain=0.12); fl.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value = 0.8
-    g = box((-30, 30), (-11, Y + 0.3), (-0.5, 0), fl, 0, name='ground'); view(390, 330, 0.80, wide=8.4, eye=1.7); shoot('hero')
+    g = wet_floor(Y); view(390, 330, 0.80, wide=8.4, eye=1.7); shoot('hero')
     for o in sc.objects:
         if o.type == 'MESH' and (o is g or o.matrix_world.translation.y > 2 or o.name.startswith(('box', 'lathe'))): o.visible_camera = False
     shoot('hero-o', True)

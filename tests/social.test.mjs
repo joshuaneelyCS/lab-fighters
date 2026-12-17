@@ -102,6 +102,10 @@ try {
   await A.page.waitForFunction(() => [...document.querySelectorAll('#socS .soc-near .prow .who img')].some(i => /bot-red\.webp/.test(i.src) && i.complete && i.naturalWidth > 0), null, { timeout: 5000 }).catch(() => {});
   const looks = await A.page.evaluate(() => [...document.querySelectorAll('#socS .soc-near .prow .who img')].map(i => [i.src.split('/').pop(), i.complete && i.naturalWidth > 0]));
   check('Bob picks red, and Alice sees a red robot', red === 'red' && looks.length === 1 && /^bot-red\.webp/.test(looks[0][0]) && looks[0][1], looks);
+  const radar = () => A.page.evaluate(() => [...document.querySelectorAll('#socS .scope .bl')].map(b => { const i = b.querySelector('img'); return [i.src.split('/').pop().split('?')[0], i.complete && i.naturalWidth > 0, b.classList.contains('you')]; }));
+  await A.page.waitForFunction(() => { const i = [...document.querySelectorAll('#socS .scope .bl img')]; return i.length === 2 && i.every(x => x.complete && x.naturalWidth > 0); }, null, { timeout: 5000 }).catch(() => {});
+  const stood = await radar();
+  check('on the radar Alice stands in the middle, and Bob, red, near her', stood.length === 2 && stood.every(r => r[1]) && stood.some(r => r[2] && r[0] === 'stand-classic.webp') && stood.some(r => !r[2] && r[0] === 'stand-red.webp'), stood);
   const bad = await A.page.evaluate(() => { const b = document.querySelector('#socS .pbody'), out = []; if (b.scrollWidth > b.clientWidth + 1) out.push('sideways'); for (const e of document.querySelectorAll('#socS h2,#socS .key,#socS .nm b')) if (e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).textOverflow !== 'ellipsis') out.push(e.textContent.trim()); return out; });
   check('no word on the page is cut off', !bad.length, bad);
   await C.page.waitForFunction(() => /Nobody nearby/.test(document.querySelector('#socS .soc-near').textContent), null, { timeout: 4000 }).catch(() => {});

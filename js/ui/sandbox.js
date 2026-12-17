@@ -23,7 +23,7 @@ LFUI.add('sandbox', (() => {
   function init() { cfg = load(); render(); }
   function render() {
     const el = U.$('sbS'); if (!el || el.firstChild) return;
-    el.innerHTML = `<div class="sb-peek" aria-hidden="true">${U.ic('sandbox')}<b>Sandbox</b></div>`;
+    el.innerHTML = `<div class="sb-peek" aria-hidden="true"><b>Sandbox</b></div>`;
   }
   return {
     init, render, BOTS, CDS,

@@ -1,8 +1,9 @@
-// The Social tab, built of the same lit steel as the Shop (css/steel.css, css/social.css, media/social): your lab pass, with
-// your robot and your friend code to share; Duel a friend (an invite link) and Practice; Quick duel, a radar with the players
-// near you who have the game open (on the same Wi-Fi, or close by); and your friends, each a tap from a friendly duel. The
-// lists and challenges come from the matchmaking server (js/net/online.js, LFOnline.social); friends are saved
-// (js/core/friends.js). A challenge for you shows as a bar wherever you are, unless you're in a battle.
+// The Social tab, on the Shop's concrete floor (css/steel.css, css/shop.css, css/social.css; media/social): you at the top, your
+// robot standing by a wall with your name and your friend code to share; Duel a friend (an invite link) and Practice; Quick duel, a
+// radar of light on the floor with your robot in the middle and the players near you who have the game open standing round it (on the
+// same Wi-Fi, or close by); and your friends, each a tap from a friendly duel. The lists and challenges come from the matchmaking
+// server (js/net/online.js, LFOnline.social); friends are saved (js/core/friends.js). A challenge for you shows as a bar wherever
+// you are, unless you're in a battle. Keys: lime to duel, violet for anything else, dusk for not now.
 LFUI.add('social', (() => {
   const U = LFUI, F = () => LFFriends, S = () => window.LFOnline && LFOnline.social;
   const ASK_S = 30;                    // seconds a challenge of yours waits for an answer
@@ -11,7 +12,7 @@ LFUI.add('social', (() => {
   function init() {
     el = U.$('socS');
     el.addEventListener('click', onClick);
-    bar = U.el(`<div id="askIn" class="stx" role="alertdialog" aria-live="assertive" hidden><span class="who"></span><button class="key green" type="button" data-v="1">Duel</button><button class="key grey sq" type="button" data-v="0" aria-label="Not now">${U.ic('x')}</button></div>`);
+    bar = U.el(`<div id="askIn" class="stx dusk" role="alertdialog" aria-live="assertive" hidden><span class="who"></span><button class="key g" type="button" data-v="1">Duel</button><button class="key d sq" type="button" data-v="0" aria-label="Not now">${U.ic('x')}</button></div>`);
     document.body.appendChild(bar);
     bar.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) { U.H.unlock(); U.H.buzz(8); answer(b.dataset.v === '1'); } });
     const s = S(); if (!s) return;
@@ -99,53 +100,58 @@ LFUI.add('social', (() => {
   const skins = () => LF_CONFIG.skins, PLAIN = 6;
   const skinOf = c => skins().some(x => x.id === c.skin) ? c.skin : skins()[[...(c.code || '')].reduce((n, x) => n * 31 + x.charCodeAt(0) >>> 0, 7) % PLAIN].id;
   const bot = (c, cls = '') => `<i class="hd ${cls}"><img src="media/social/bot-${skinOf(c)}.webp?v=1" alt="" draggable="false" decoding="async"></i>`;
+  // ...and all of it, standing on the floor (a colour without that picture yet shows its head)
+  const stand = (c, cls = '') => `<i class="rbt ${cls}"><img src="media/social/stand-${skinOf(c)}.webp?v=1" alt="" draggable="false" decoding="async" onerror="this.onerror=null;this.src='media/social/bot-${skinOf(c)}.webp?v=1'"></i>`;
   const me = () => ({code: S() && S().code || '', skin: LFProgress.pro.skin});
-  function person(c, o) {              // a lit plate: robot, name, lab; then its keys
+  function person(c, o) {              // robot, name, lab; then its keys
     const mine = out && out.code === c.code, on = o.on !== false;
-    const duel = !on ? '' : `<button class="key ${mine || c.busy ? 'grey' : 'orange'}" type="button" data-ask="${c.code}"${c.busy && !mine ? ' disabled' : ''}>${mine ? 'Cancel' : c.busy ? 'Busy' : 'Duel'}</button>`;
-    const add = o.add && !F().get(c.code) ? `<button class="key blue sq" type="button" data-add="${c.code}" aria-label="Add ${U.esc(c.name)} as a friend">${U.ic('plus')}</button>` : '';
+    const duel = !on ? '' : `<button class="key ${mine || c.busy ? 'd' : 'g'}" type="button" data-ask="${c.code}"${c.busy && !mine ? ' disabled' : ''}>${mine ? 'Cancel' : c.busy ? 'Busy' : 'Duel'}</button>`;
+    const add = o.add && !F().get(c.code) ? `<button class="key v sq" type="button" data-add="${c.code}" aria-label="Add ${U.esc(c.name)} as a friend">${U.ic('plus')}</button>` : '';
     const nm = `${bot(c)}<span class="nm"><b>${U.esc(c.name || F().show(c.code))}</b><small>${on ? `<i class="dot${c.busy ? ' busy' : ''}"></i>` : ''}${c.lab ? 'Clearance ' + c.lab : c.name ? F().show(c.code) : 'Not seen yet'}</small></span>`;
     return `<li class="prow${on ? '' : ' off'}${mine ? ' wait' : ''}">${o.fr ? `<button class="who" type="button" data-fr="${c.code}">${nm}</button>` : `<span class="who">${nm}</span>`}${add}${duel}</li>`;
   }
-  // where the players near you show up on the radar: eight places round you, each keeps theirs while they're there
-  const SPOT = [[-58, .66], [38, .72], [128, .62], [-142, .72], [84, .74], [-100, .72], [-12, .74], [172, .68]];
-  function blips(near) {
-    const free = SPOT.map((_, i) => i), at = {};
-    return near.slice(0, SPOT.length).map(c => {
+  // where the players near you stand on the radar, on a floor seen from the front (-1 to 1 across, -1 to 1 near): each keeps their
+  // place while they're there. Whoever is nearer is bigger, and in front
+  const SPOT = [[-.55, -.62], [.52, -.66], [-.86, .06], [.87, .1], [-.5, .74], [.54, .7], [-.27, -.88], [.25, -.9]];
+  function ring(near) {
+    const free = SPOT.map((_, i) => i), all = near.slice(0, SPOT.length).map(c => {
       const w = [...c.code].reduce((n, x) => n * 33 + x.charCodeAt(0) >>> 0, 5) % SPOT.length; let i = w; while (!free.includes(i)) i = (i + 1) % SPOT.length;
-      free.splice(free.indexOf(i), 1); const [a, r] = SPOT[i], t = a * Math.PI / 180;
-      return `<span class="bl${c.busy ? ' busy' : ''}" style="left:${(50 + Math.sin(t) * r * 50).toFixed(1)}%;top:${(50 - Math.cos(t) * r * 50).toFixed(1)}%">${bot(c)}</span>`;
-    }).join('');
+      free.splice(free.indexOf(i), 1); return {c, x: SPOT[i][0], y: SPOT[i][1]};
+    });
+    all.push({c: me(), x: 0, y: 0, you: true}); all.sort((a, b) => a.y - b.y);
+    return all.map(({c, x, y, you}) => `<span class="bl${you ? ' you' : c.busy ? ' busy' : ''}" style="left:${(50 + x * 44.1).toFixed(1)}%;top:${(60.8 + y * 26.4).toFixed(1)}%;width:${(you ? 23 : 18 + y * 3.4).toFixed(1)}%">${stand(c)}</span>`).join('');
   }
-  const poster = (act, pic, name) => `<button class="mk" type="button" data-act="${act}"><img class="mk-a" src="media/social/${pic}.webp?v=1" alt="" draggable="false" decoding="async"><b class="nm">${name}</b></button>`;
+  const way = (act, pic, name, tone) => `<button class="tl" type="button" data-act="${act}"><img class="pic" src="media/social/${pic}.webp?v=1" alt="" draggable="false" decoding="async"><span class="key ${tone}">${name}</span></button>`;
   const frame = () => `<div class="pbody"><div class="wl"><h1 class="hid">Social</h1>
       <section class="soc-id" aria-label="You"></section>
-      <section class="soc-acts g2">${poster('duel', 'p-duel', 'Duel a friend')}${poster('practice', 'p-practice', 'Practice')}</section>
-      <section class="soc-near" aria-label="Quick duel"><h2 class="bm c">Quick duel</h2><div class="scope"><i class="swp"></i><span class="bls"></span><p class="empty"></p></div><ul class="plist"></ul></section>
-      <section class="soc-fr" aria-label="Friends"><h2 class="bm v">Friends</h2><button class="key blue fadd" type="button" data-act="add">${U.ic('plus')}Add</button><ul class="plist"></ul></section>
+      <section class="soc-acts"><div class="bay r2">${way('duel', 'duel', 'Duel a friend', 'g')}${way('practice', 'practice', 'Practice', 'v')}</div></section>
+      <section class="soc-near" aria-label="Quick duel"><header class="sech"><h2>Quick duel</h2><p class="empty"></p></header><div class="scope"><span class="lay"><i class="swp"></i></span><span class="bls"></span></div><ul class="plist"></ul></section>
+      <section class="soc-fr" aria-label="Friends"><header class="sech"><h2>Friends</h2></header><span class="crowd" aria-hidden="true"></span><button class="key v fadd" type="button" data-act="add">${U.ic('plus')}Add</button><ul class="plist"></ul></section>
     </div></div>`;
   function put(k, box, html) { if (was[k] === html) return; was[k] = html; box.innerHTML = html; }   // only what changed is drawn again
   function render() {
     if (!el) return;
     const s = S(), lists = s && s.lists, code = s && s.code;
-    if (!el.firstElementChild) { el.classList.add('stl'); el.innerHTML = frame(); was = {}; }
+    if (!el.firstElementChild) { el.classList.add('stl', 'dusk'); el.innerHTML = frame(); was = {}; }
     const on = new Map((lists ? lists.friends.concat(lists.fans) : []).map(c => [c.code, c]));   // (fans: just added back, online)
     const fr = F().list().map(f => on.get(f.code) || Object.assign({}, f, {on: false}));
     fr.sort((a, b) => (b.on !== false) - (a.on !== false));   // online first, then as added
     const near = lists ? lists.near : null, q = x => el.querySelector(x);
-    put('id', q('.soc-id'), `<div class="idc"><span class="ph">${bot(me())}</span><b class="you">${U.esc(U.H.name || 'Researcher')}</b>${code ? `<button class="fcode" type="button" data-act="code" aria-label="Your friend code ${F().show(code)}: share it"><b>${F().show(code)}</b><span class="key blue sq">${U.ic('share')}</span></button>` : ''}</div>`);
+    put('id', q('.soc-id'), `${stand(me(), 'you')}<span class="idt"><b class="you">${U.esc(U.H.name || 'Researcher')}</b>${code ? `<button class="fcode" type="button" data-act="code" aria-label="Your friend code ${F().show(code)}: share it"><b>${F().show(code)}</b><span class="key v sq">${U.ic('share')}</span></button>` : ''}</span>`);
     q('.scope').classList.toggle('off', !near);
-    put('bl', q('.bls'), (near ? blips(near) : '') + `<span class="bl you">${bot(me())}</span>`);
+    put('bl', q('.bls'), ring(near || []));
     put('em', q('.soc-near .empty'), near ? near.length ? '' : 'Nobody nearby' : 'Offline');
     put('near', q('.soc-near .plist'), (near || []).map(c => person(c, {add: true})).join(''));
+    q('.soc-fr').classList.toggle('none', !fr.length);
+    put('crowd', q('.crowd'), fr.length ? '' : ['blue', 'green', 'red'].map(skin => stand({skin})).join(''));   // (nobody yet: three in the dark)
     put('fr', q('.soc-fr .plist'), fr.map(c => person(c, {fr: true, on: c.on})).join(''));
   }
   function addSheet() {
     const s = S(), code = s && s.code;
-    const sh = U.sheet(`<span class="sa v"><span class="st trio">${bot({skin: 'blue'})}${bot({skin: 'red'})}${bot(me(), 'mid')}</span></span><h2>Add a friend</h2>
+    const sh = U.sheet(`<div class="stg trio">${stand({skin: 'blue'})}${stand({skin: 'red'})}${stand(me(), 'mid')}</div><h2>Add a friend</h2>
       <input class="fc-in" id="fcIn" maxlength="9" placeholder="ABCD-2345" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="done" aria-label="Their code" autofocus>
-      <div class="ka2 one"><button class="key green" type="button" data-v="add">Add</button></div>
-      ${code ? `<div class="mycode"><span><small>Your code</small><b>${F().show(code)}</b></span><button class="key blue" type="button" data-v="share">${U.ic('share')}Share</button></div>` : ''}`, {cls: 'shsh soc-sh soc-add'});
+      <div class="ka2 one"><button class="key g" type="button" data-v="add">Add</button></div>
+      ${code ? `<div class="mycode"><span><small>Your code</small><b>${F().show(code)}</b></span><button class="key v" type="button" data-v="share">${U.ic('share')}Share</button></div>` : ''}`, {cls: 'shsh dusk soc-sh soc-add'});
     const inp = sh.el.querySelector('#fcIn');
     const go = () => {
       const c = F().norm(inp.value);
@@ -163,8 +169,8 @@ LFUI.add('social', (() => {
   function friendSheet(code) {         // a friend: their robot in the light, their code; duel them if they're here, or remove them
     const f = F().get(code); if (!f) return;
     const l = S() && S().lists, c = l && l.friends.concat(l.fans).find(x => x.code === code), can = c && !c.busy && !(out && out.code === code);
-    const sh = U.sheet(`<span class="sa ${c ? 'g' : 'c'}"><span class="st">${bot(c || f, 'solo')}</span></span><h2>${U.esc(f.name || F().show(code))}</h2><p class="fc-show">${F().show(code)}</p>
-      <div class="ka2${can ? '' : ' one'}"><button class="key grey" type="button" data-v="rm">Remove</button>${can ? '<button class="key orange" type="button" data-v="duel">Duel</button>' : ''}</div>`, {mid: true, cls: 'shsh soc-sh'});
+    const sh = U.sheet(`<div class="stg${c ? '' : ' off'}">${stand(c || f, 'mid')}</div><h2>${U.esc(f.name || F().show(code))}</h2><p class="fc-show">${F().show(code)}</p>
+      <div class="ka2${can ? '' : ' one'}"><button class="key d" type="button" data-v="rm">Remove</button>${can ? '<button class="key g" type="button" data-v="duel">Duel</button>' : ''}</div>`, {mid: true, cls: 'shsh dusk soc-sh'});
     sh.el.querySelector('[data-v="rm"]').addEventListener('click', () => { if (out && out.code === code) ask(code); F().remove(code); sync(); sh.close(); render(); });
     const d = sh.el.querySelector('[data-v="duel"]'); if (d) d.addEventListener('click', () => { sh.close(); ask(code); });
   }
