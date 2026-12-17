@@ -102,6 +102,10 @@ try {
   await A.page.waitForFunction(() => [...document.querySelectorAll('#socS .soc-near .prow .who img')].some(i => /bot-red\.webp/.test(i.src) && i.complete && i.naturalWidth > 0), null, { timeout: 5000 }).catch(() => {});
   const looks = await A.page.evaluate(() => [...document.querySelectorAll('#socS .soc-near .prow .who img')].map(i => [i.src.split('/').pop(), i.complete && i.naturalWidth > 0]));
   check('Bob picks red, and Alice sees a red robot', red === 'red' && looks.length === 1 && /^bot-red\.webp/.test(looks[0][0]) && looks[0][1], looks);
+  const radar = () => A.page.evaluate(() => [...document.querySelectorAll('#socS .scope .bl')].map(b => { const i = b.querySelector('img'); return [i.src.split('/').pop().split('?')[0], i.complete && i.naturalWidth > 0, b.classList.contains('you')]; }));
+  await A.page.waitForFunction(() => { const i = [...document.querySelectorAll('#socS .scope .bl img')]; return i.length === 2 && i.every(x => x.complete && x.naturalWidth > 0); }, null, { timeout: 5000 }).catch(() => {});
+  const stood = await radar();
+  check('on the radar Alice stands in the middle, and Bob, red, near her', stood.length === 2 && stood.every(r => r[1]) && stood.some(r => r[2] && r[0] === 'stand-classic.webp') && stood.some(r => !r[2] && r[0] === 'stand-red.webp'), stood);
   const bad = await A.page.evaluate(() => { const b = document.querySelector('#socS .pbody'), out = []; if (b.scrollWidth > b.clientWidth + 1) out.push('sideways'); for (const e of document.querySelectorAll('#socS h2,#socS .key,#socS .nm b')) if (e.scrollWidth > e.clientWidth + 2 && getComputedStyle(e).textOverflow !== 'ellipsis') out.push(e.textContent.trim()); return out; });
   check('no word on the page is cut off', !bad.length, bad);
   await C.page.waitForFunction(() => /Nobody nearby/.test(document.querySelector('#socS .soc-near').textContent), null, { timeout: 4000 }).catch(() => {});
@@ -112,6 +116,7 @@ try {
 
   // ---- 3. Alice challenges Bob; Bob accepts: a friendly live duel ----
   await B.page.evaluate(() => { LFProgress.pro.rp = 180; });   // (he outranks her)
+  await A.page.evaluate(() => { LFProgress.setSkin('green'); LFUI.refresh(); });   // (Bob wears red, from above)
   await tap(A, '#socS .soc-near [data-ask]');
   await B.page.waitForSelector('#askIn:not([hidden])', { timeout: 4000 });
   check('Bob gets Alice\'s challenge as a banner', /Alice/.test(await B.page.evaluate(() => document.querySelector('#askIn .who').textContent)));
@@ -122,6 +127,10 @@ try {
   const st = P => P.page.evaluate(() => ({ role: LF.net.role, mode: LF.net.mode, foe: document.getElementById('foeN').textContent, rk: !!LF.prog.RK, phase: LF.G.phase }));
   const [sa, sb] = [await st(A), await st(B)];
   check('a friendly duel: Alice (who asked) hosts, each names the other, nothing ranked', sa.role === 'host' && sb.role === 'guest' && sa.foe === 'Bob' && sb.foe === 'Alice' && !sa.rk && !sb.rk, [sa, sb]);
+  // each wears their own colour on both phones (the owner, 2026-12-17: in a friend duel the other robot was always white)
+  const worn = P => P.page.evaluate(() => Object.fromEntries(Object.entries(LF.suits()).map(([k, s]) => [k, LF_CONFIG.skins.find(c => JSON.stringify(LFAvatar.suit(c.id)) === JSON.stringify(s)).id])));
+  const [wa, wb] = [await worn(A), await worn(B)];
+  check('each robot wears its player\'s colour on both phones', wa.me === 'green' && wa.foe === 'red' && wb.me === 'red' && wb.foe === 'green', [wa, wb]);
   await A.page.waitForFunction(() => LF.G.phase === 'play', null, { timeout: 8000 });
   const walls = await A.page.evaluate(() => LF.G.b.walls.length);
   await B.page.waitForFunction(() => LF.G.phase === 'play', null, { timeout: 8000 });

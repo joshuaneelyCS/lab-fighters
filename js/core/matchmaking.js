@@ -18,7 +18,7 @@ window.LFMatchmaking = (() => {
     for (let i = 0; i < 60; i++) { const n = makeName(); if (!recent.includes(n)) return n; }
     return 'Researcher' + (100 + Math.floor(Math.random() * 900));
   }
-  // req: {rp, recent, own: the cards you have, levels: your card levels, maxLv, matches: ranked matches played, level: your level, personality?, skillRp?}
+  // req: {rp, recent, own: the cards you have, matches: ranked matches played, personality?, skillRp?} (and, for a real player's phone: levels, level)
   function makeOpponent(req) {
     const rp = Math.max(0, Math.round(req.rp + (Math.random() * 2 - 1) * M().spread));
     const labN = LFLabs.of(req.rp).n;
@@ -29,12 +29,12 @@ window.LFMatchmaking = (() => {
     const deck = {};
     for (const k of ['crawler', 'hand', 'ball', 'laser', 'mirror', 'bear']) deck[k] = have.has(k) && Math.random() < Math.min(0.97, M().extras[labN] * (P.deck[k] || 1));
     if (deck.laser && !deck.mirror && Math.random() < 0.5) deck.mirror = true;   // the two arrive together
-    const deltas = M().levelDelta[labN] || [0], levels = {};
-    for (const k of ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear']) levels[k] = Math.max(1, Math.min(req.maxLv || Infinity, ((req.levels && req.levels[k]) || 1) + pick(deltas)));
+    deck.battery = deck.laser;                                    // and a cannon is nothing without a battery to fire off
+    const level = LFLevel.botLevel(rp), levels = LFLevel.botCards(level, [...have]);   // both from its own clearance, never from yours
     return {
       id: 'o' + rid(), name: freshName(req.recent), icon: pick(LF_CONFIG.icons).id, rp, lab: LFLabs.of(rp).n,
       personality, tier: LFBotSkill.tierOf(skillRp), skill: LFBotSkill.forPlayer(skillRp, personality, req.matches),
-      deck, levels, level: LFLevel.botLevel(req.level), ai: true,   // level: its health, at or just below yours
+      deck, levels, level, ai: true,   // level: its health
       cele: pick(LF_CONFIG.celebrations || [{id: 'flex'}]).id,     // what it does if it wins
       card: pick((LF_CONFIG.present && LF_CONFIG.present.botCards) || ['concrete']),            // its Title Card (js/present-cards.js) and how it
       entrance: pick((LF_CONFIG.present && LF_CONFIG.present.botEntrances) || ['point']),  // enters on the versus screen (js/present.js)

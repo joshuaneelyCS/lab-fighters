@@ -422,9 +422,6 @@
 
 /* ---------- shop: its own file, css/shop.css ---------- */
 
-/* ---------- the Sandbox: its page only shows as a swipe carries you into its arena; the arena's top bar is in index.html ---------- */
-.sb-peek{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;color:#ffffffd0;font:800 34px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;text-shadow:0 2px 0 #04141b}
-.sb-peek svg{width:84px;height:84px;filter:drop-shadow(0 3px 0 #04141b)}
 .deckrow{display:flex;flex-wrap:wrap;gap:6px}
 .deckrow span{display:inline-flex;align-items:center;gap:5px;padding:4px 9px 4px 4px;border-radius:999px;background:#eef4f6;font:800 14px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif}
 .deckrow .card-ic{width:22px;height:25px}

@@ -146,7 +146,8 @@ async function run(answer, act = null) {
     const call = (n, r, ms = 0) => o => { window.__calls.push([n, o || null, performance.now()]); return new Promise(ok => setTimeout(() => ok(r), ms)); };
     const WebUpdate = { ready: call('ready', {}), check: call('check', answer, answer.delay || 0), apply: call('apply', undefined), info: call('info', answer.info || { running: 'built-in', next: '' }) };
     window.LF_APP = { web: 'aaaaaaaaaaaa', time: 1700000000 };
-    window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', PluginHeaders: [{ name: 'WebUpdate' }], Plugins: { WebUpdate } };
+    window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'ios', PluginHeaders: [{ name: 'WebUpdate' }, { name: 'App' }], Plugins: { WebUpdate, App: { addListener: (n, f) => { (window.__app = window.__app || []).push([n, f]); return Promise.resolve({ remove() {} }); } } } };
+    window.__active = []; addEventListener('lf-active', e => window.__active.push(e.detail));
   }, answer);
   // in the app it's a <script> in the page (tools/app/build-web.mjs); here it runs as soon as the page's elements exist
   await page.addInitScript(src => document.addEventListener('DOMContentLoaded', () => (0, eval)(src), { once: true }),
@@ -189,6 +190,12 @@ const back = (min, battle) => `(() => { if (${!!battle}) document.getElementById
   check('no update: nothing switches', !calls.some(c => c[0] === 'apply'), calls.map(c => c[0])); }
 { const { calls } = await run({ status: 'failed', error: 'badSignature' }, back(11));
   check('a refused update: nothing switches', !calls.some(c => c[0] === 'apply')); }
+{ const { calls, errors } = await run({ status: 'none' }, () => {   // iOS tells the app: no longer the one in use, then in use again
+    for (const on of [false, true]) for (const [n, f] of window.__app || []) if (n === 'appStateChange') f({ isActive: on });
+    window.__calls.push(['active', window.__active.slice()]); });
+  const said = (calls.find(c => c[0] === 'active') || [])[1];
+  check('starting to leave the app, and back: the game is told at once (it goes silent: tests/music)', JSON.stringify(said) === '[false,true]', said);
+  check('no page errors', !errors.length, errors); }
 await browser.close();
 
 fs.rmSync(TMP, { recursive: true, force: true });

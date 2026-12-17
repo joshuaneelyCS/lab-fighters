@@ -1,5 +1,5 @@
 // Headless checks for your level: card upgrades earn RP, RP raises your level, your level sets your health in battle
-// (yours, and a ranked bot's at or just below it), older saves get RP for the upgrades they already made, and the level
+// (a ranked bot has the level its clearance usually brings, whatever yours is), older saves get RP for the upgrades they already made, and the level
 // shows on the Battle page, in your profile, on the versus screen and in a banner after each upgrade.
 // Chrome's headless shell, no windows. Usage: node tests/level.test.mjs [screenshotDir]
 //   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
@@ -73,8 +73,7 @@ async function labUpgrade(page, k) {
     top: LFLevel.of(1e7), maxHp: LFLevel.maxHp(),
     k: LFLevel.of(30).k,
     allCards: LFLevel.of(LFLevel.fromCards(Object.fromEntries(LF.prog.HOST.CRAFT.map(k => [k, 4])))).level,
-    bot: Array.from({ length: 200 }, () => LFLevel.botLevel(5)),
-    bot1: Array.from({ length: 50 }, () => LFLevel.botLevel(1))
+    start: Array.from({ length: 200 }, () => LFLevel.botLevel(0))
   }));
   check('levels: 20 RP for level 2, 60 for 3, 120 for 4', JSON.stringify(r.lv) === '[1,1,2,2,3,3,4]', r.lv);
   check('health: 250 at level 1, +15 a level', JSON.stringify(r.hp) === '[250,265,280,355]', r.hp);
@@ -85,17 +84,17 @@ async function labUpgrade(page, k) {
   check('the top level stops the climb', r.top.level === 30 && r.top.max && r.top.k === 1 && r.maxHp === 685, r.top);
   check('the bar: halfway through level 2', Math.abs(r.k - 0.25) < 1e-9, r.k);
   check('every card at level 4 reaches level 8', r.allCards === 8, r.allCards);
-  check('a ranked bot\'s level is yours or one below, never above', r.bot.every(x => x === 5 || x === 4) && r.bot.includes(4) && r.bot.includes(5) && r.bot1.every(x => x === 1));
+  check('a ranked bot at 0 Chemical X is level 1 or 2', r.start.every(x => x === 1 || x === 2) && r.start.includes(1));
   const up = await page.evaluate(() => {
     const C = LF.CARDS, at = (k, n) => C[k].lv[n - 1], L = [1, 2, 3, 4, 5, 8, 12, 30, 60];
     return { star: [4, 5, 6, 12].map(n => at('spear', n)), wall: at('wall', 12), sizes: ['mirror', 'hand', 'bear'].map(k => [at(k, 5), at(k, 12), at(k, 60)]),
       even: L.every(n => C.crawler.hp[n - 1] === at('spear', n)), stands: L.every(n => C.mirror.hp[n - 1] > at('spear', n)), grows: Object.keys(C).every(k => [4, 5, 11, 29].every(n => C[k].lv[n] > C[k].lv[n - 1] || C[k].hp && C[k].hp[n] > C[k].hp[n - 1])),
-      bot: LFMatchmaking.makeOpponent(Object.assign(LFProgress.findRequest(), { levels: { spear: 12 } })).levels.spear };
+      bot: Array.from({ length: 100 }, () => LFMatchmaking.makeOpponent(Object.assign(LFProgress.findRequest(), { rp: 400, level: 20, levels: { spear: 12 } }))).map(o => [o.level, o.levels.spear]) };
   });
   check('cards have no top level: past 4 each level adds what the last one did, and every one adds something', JSON.stringify(up.star) === '[66,72,78,114]' && up.wall === 310 && up.grows, up);
   check('...a size stops growing before it fills the arena', JSON.stringify(up.sizes) === '[[98,120,120],[62,70,70],[14,16,16]]', up.sizes);
   check('...a crawler still matches a star of its level, and a mirror still stands one', up.even && up.stands, up);
-  check('...and ranked bots keep up', up.bot === 12 || up.bot === 11, up.bot);
+  check('a level 20 player at clearance 2 meets bots of clearance 2: levels 4 to 7, cards to match', up.bot.every(([l, s]) => l >= 4 && l <= 7 && s <= 6), up.bot.slice(0, 5));
   const fresh = await page.evaluate(() => ({ xp: LFProgress.pro.xp, lv: LFProgress.level().level, max: LF.G.p.max, hp: LF.G.p.hp }));
   check('a new player: 0 RP, level 1, 250 health', fresh.xp === 0 && fresh.lv === 1 && fresh.max === 250 && fresh.hp === 250, fresh);
   check('no page errors (rules)', errors.length === 0, errors.join(' | '));
@@ -157,7 +156,7 @@ async function labUpgrade(page, k) {
   await page.evaluate(() => LF.prog.hurt('p', 999));
   const sb = await page.evaluate(() => [LF.G.p.hp, LF.G.p.max]);
   check('the Sandbox refills you to your full health', sb.join() === '265,265', sb);
-  // ranked: the bot brings a level at or just below yours
+  // ranked: the bot brings the level of its clearance
   await page.evaluate(() => LF.goHome());   // (out of the Sandbox)
   await page.waitForFunction(() => LF.scr === 'home' && !document.querySelector('.ov,.sh') && !LF.kit.K.on && !LFUI.match.busy);
   await page.click('#hub [data-act="battle"]');
@@ -168,7 +167,7 @@ async function labUpgrade(page, k) {
   await page.click('#vs');
   await page.waitForFunction(() => LF.scr === 'arena' && LF.prog.RK && LF.G.phase === 'play', null, { timeout: 6000 });
   const rk = await page.evaluate(() => ({ lv: LF.prog.RK.opp.level, b: [LF.G.b.hp, LF.G.b.max], p: [LF.G.p.hp, LF.G.p.max], n: document.getElementById('hpBotN').textContent }));
-  check('ranked: the bot is level 1 or 2 (yours is 2), with that level\'s health', [1, 2].includes(rk.lv) && rk.b[0] === rk.b[1] && rk.b[1] === 250 + 15 * (rk.lv - 1) && rk.n === String(rk.b[1]) && rk.p.join() === '265,265', rk);
+  check('ranked: the first bots are level 1 to 3, with that level\'s health', [1, 2, 3].includes(rk.lv) && rk.b[0] === rk.b[1] && rk.b[1] === 250 + 15 * (rk.lv - 1) && rk.n === String(rk.b[1]) && rk.p.join() === '265,265', rk);
   check('the versus screen keeps to names and ratings: levels and health show in the arena', vs.length === 0, vs);
   await page.evaluate(() => LF.prog.hurt('b', 999));
   await page.waitForSelector('#res', { timeout: 8000 });

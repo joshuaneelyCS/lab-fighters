@@ -129,6 +129,20 @@ const E = (page, fn, arg) => page.evaluate(fn, arg);
     return { L: true, dry: G.log.some(e => e.type === 'nopower' && e.id === L.id), cast: G.log.filter(e => e.type === 'botcast' && e.kind === 'battery' && e.dry === L.id).length, fired: G.log.some(e => e.type === 'fire' && e.id === L.id) };
   });
   check('a bot cannon left without power: the bot sets a battery down beside it, and it fires', dry.L && dry.dry && dry.cast >= 1 && dry.fired, dry);
+  // an online bot (js/core/matchmaking.js) with a laser: a battery comes with it, so over a few matches against it its cannons really fire
+  const ranked = await E(t.page, () => {
+    const out = { n: 0, fired: 0, shots: 0 };
+    for (let i = 0; i < 8; i++) {
+      let o; do o = LFMatchmaking.makeOpponent({ rp: 1300, recent: [], own: [], matches: 30 }); while (!o.deck.laser);
+      LF.prog.startRanked(o); LF.manual(true); LF.bot(true);
+      const G = LF.G, seen = new Set(); G.wait = 0; G.phase = 'play';
+      for (let s = 0; s < 360 && G.phase === 'play'; s++) { G.p.hp = G.p.max; LF.step(0.25); for (const e of G.log) if (e.type === 'fire' && G.lasers.some(c => c.id === e.id && c.own === 'b')) seen.add(e.id); }
+      out.n++; out.shots += seen.size; if (seen.size) out.fired++;
+      LFProgress.pro.live = null; LF.reset(i + 20);
+    }
+    return out;
+  });
+  check('online bots that bring a laser bring its battery too, and fire', ranked.fired >= 4, ranked);
   check('the bot draws a Z the game reads as a battery', await E(t.page, () => { const pts = LF.parts.place(LF.parts.botZ(40), 200, 150)[0].pts; return LF.gesture(pts, 'b').card === 'battery' && LF.gesture(pts, 'p').card === 'battery'; }));
   check('no page errors (rule, bot)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();

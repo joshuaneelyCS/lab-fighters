@@ -91,7 +91,7 @@ window.LFUI = (() => {
         if (b) U.setText(b, U.fmt(base + shown));
         U.bump(chip);
         U.burst(tx, ty, {n: 6, v0: 50, v1: 190, g: 160, life: 0.2, s0: 4, s1: 10, colors});
-        if (U.H) U.H.sfx('coin', landed);
+        if (!o.bucks && U.credits) U.credits.clink(); else if (U.H) U.H.sfx('coin', landed);
         if (landed === n) { done = true; if (o.done) o.done(); }
       };
     }
@@ -181,7 +181,7 @@ window.LFUI = (() => {
     return `<span class="rwic cr">${U.ic('coin')}</span>`;
   };
   U.matsLine = mats => Object.entries(mats || {}).filter(([, q]) => q > 0).map(([m, q]) => `${q} ${U.H.MATS[m] || m}`).join(', ');
-  U.cash = s => U.esc(s).replace(/(&[#\w]+;)|[^\d.,\s]+/g, (m, e) => e || (/^[A-Za-z]*\$$/.test(m) ? m : `<u class="pc">${m}</u>`));   // a price as the App Store gives it: a sign the game's letters don't have (they have $) is in plain letters
+  U.cash = s => U.esc(s).replace(/(&[#\w]+;)|[^\d.,\s]+/g, (m, e) => e || (/^[A-Za-z]*[$€]$/.test(m) ? m : `<u class="pc">${m}</u>`));   // a price as the App Store gives it: a sign the game's letters don't have (they have $ and €) is in plain letters
   // a glossy key's face (css/steel.css): its colour, what it says; and a price: in credits, in Platinum Credits
   U.key = (tone, html, cls = '') => `<span class="key ${tone} ${cls}">${html}</span>`;
   U.price = (kind, n) => `${U.ic(kind === 'bucks' ? 'bucks' : 'coin', kind === 'bucks' ? 'bk' : 'cr')}<b>${U.fmt(n)}</b>`;

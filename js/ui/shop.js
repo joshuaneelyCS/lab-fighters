@@ -5,7 +5,7 @@
 // (LF_CONFIG.market). Tapping anything opens its sheet: what it is, what is in it, its price.
 // focus('bucks' | 'credits') scrolls to those two.
 LFUI.add('shop', (() => {
-  const U = LFUI, PV = 4, pic = n => `media/shop/${n}.webp?v=${PV}`, P = () => LFProgress.pro, C = LF_CONFIG;
+  const U = LFUI, PV = 5, pic = n => `media/shop/${n}.webp?v=${PV}`, P = () => LFProgress.pro, C = LF_CONFIG;
   let el = null;
 
   function init() {

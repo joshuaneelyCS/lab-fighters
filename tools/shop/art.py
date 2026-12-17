@@ -1,5 +1,6 @@
-# The Social tab's art (js/ui/social.js), made in Blender and never drawn by hand: the wall it stands on, the steel it is built of, the
-# posters, the buttons. The Shop's things are tools/shop/floor.py's, which uses what is made here (the Market's posters, p_*, too).
+# What the Shop's and the Social tab's art is made with, in Blender and never drawn by hand: the cases, the constructs, the lightning, the
+# Market's scenes (p_*), players' heads and the room a case is opened in. tools/shop/floor.py (the Shop) and tools/shop/social.py (the
+# Social tab) stand it all on the owner's concrete floor; heads and rooms are made from here.
 #   Blender -b --factory-startup -P tools/shop/art.py -- <source_assets/shop/robots> <out dir> <what> [samples] [scale]
 #   what: one of the names at the bottom of this file (or several, with commas)
 #   source_assets/shop/robots: tools/bad_pass/robots.mjs, with the poses named in POSES below
@@ -39,8 +40,6 @@ def stripes(x, z, y, n, lean=0.55):                                             
     for i in range(-1, n + 1):
         a = x[0] + i * w; p = [(a, z[0]), (a + w / 2, z[0]), (a + w / 2 + h * lean, z[1]), (a + h * lean, z[1])]; p = [(min(max(px, x[0]), x[1]), pz) for px, pz in p]
         if p[1][0] - p[0][0] > 0.01 or p[2][0] - p[3][0] > 0.01: prism(p, (y - 0.004, y + 0.05), Y, 0)
-def lampbar(x, z, y, col, power, w=0.035):                                             # a strip light and the light it gives
-    box((x[0], x[1]), (y, y + 0.06), (z - w, z + w), glow('lamp' + col, col, power), w * 0.7)
 
 # ---------- the cases, the owner's models ----------
 CASE = {}
@@ -63,53 +62,6 @@ def glb(name, at, size, turn=0, lean=(0, 0)):                                   
 def atom(at, r, sym, turn=0):                                                          # an atom, from the game's own picture of it, always facing you
     d = os.path.join(SRC, sym[0]); f = next((os.path.join(d, n) for n in sorted(os.listdir(d)) if n.startswith(sym[1]) and n.endswith('.webp')), None); return f
 
-# ---------- the wall behind both pages: it repeats down the page ----------
-def wall():
-    night(0.9); suns(0.75); W2, H2 = 402 / K, 600 / K; S1, S2, D = STEEL(); panel = mat('panel', '#16224a', 0.55, 0.40, grain=0.025, wear=0.55); seam = glow('seam', '#2a1c86', 1.3)
-    box((-W2, W2), (0.55, 0.7), (-H2, H2), seam, 0); r = 1.0; h = H2 / 10; r = h / 1.5 / 1.05                # ten rows of hexes to a picture: the end meets the start
-    hexes((-W2 / 2, W2 / 2), (-H2 / 2 - 1.5, H2 / 2 + 1.5), r, (0.12, 0.7), panel, 0.05, jitter=0)
-    for s in (-1, 1):                                                                  # a pillar down each side, with its light
-        x = s * (W2 / 2 - 0.02)
-        for k in (-1, 0, 1):
-            z = k * H2
-            box((x - 0.30, x + 0.30), (-0.25, 0.6), (z - H2 / 2 + 0.03, z + H2 / 2 - 0.03), S1, 0.06); box((x - 0.42, x + 0.42), (-0.05, 0.6), (z - H2 / 2 + 0.01, z + H2 / 2 - 0.01), S2, 0.04)
-            for q, c in ((-0.25, CYAN), (0.25, VIOLET)):
-                box((x - s * 0.36 - 0.03, x - s * 0.36 + 0.03), (-0.09, 0.1), (z + q * H2 - 2.3, z + q * H2 + 2.3), glow('st' + c, c, 7), 0.02); area((x - s * 0.5, -0.3, z + q * H2), (x - s * 3, 0.4, z + q * H2), (0.2, 4.6), c, 46)
-            for q in (-0.5, 0.0, 0.5):
-                box((x - 0.36, x + 0.36), (-0.36, 0.3), (z + q * H2 - 0.34, z + q * H2 + 0.34), S2, 0.05); box((x - s * 0.19 - 0.07, x - s * 0.19 + 0.07), (-0.40, 0), (z + q * H2 - 0.17, z + q * H2 + 0.17), glow('am', AMBER, 9), 0.04); area((x - s * 0.5, -0.5, z + q * H2), (x - s * 2, 0.5, z + q * H2), 0.4, AMBER, 12)
-    flat(402, 600, (0, 0), 3); shoot('wall')
-
-# ---------- the beam each part of the page hangs from, with a plate for its name ----------
-def beam():
-    night(1.0); suns(1.0); S1, S2, D = STEEL(); W2 = 402 / K; H2 = 64 / K
-    box((-W2, W2), (0.0, 0.6), (-0.36, 0.42), S1, 0.06); box((-W2, W2), (-0.05, 0.5), (0.30, 0.44), S2, 0.04); box((-W2, W2), (-0.05, 0.5), (-0.40, -0.27), S2, 0.04)
-    for s in (-1, 1): stripes((min(s * 2.9, s * 5.2), max(s * 2.9, s * 5.2)), (-0.17, 0.21), -0.02, 8, 0.8 * s); [bolt(s * x, 0.02, 0.085, S2, -0.06) for x in (2.72,)]
-    for tag, c in (('c', CYAN), ('v', VIOLET)):
-        p = rrect(0, 0.0, 2.62, 0.66, 0.30); made = [prism(p, (-0.34, 0.3), S2, 0.09, 4), ring(rrect(0, 0, 2.52, 0.56, 0.24), rrect(0, 0, 2.45, 0.49, 0.2), (-0.375, -0.2), glow('n' + c, c, 6), 0), prism(rrect(0, 0, 2.43, 0.47, 0.19), (-0.352, -0.2), D, 0.01)]
-        l = area((0, -1.6, 0.9), (0, -0.2, 0), (4.6, 0.3), c, 30); flat(402, 64, (0, 0), 3); shoot('beam-' + tag, True)
-        for o in made + [l]: bpy.data.objects.remove(o)
-
-# ---------- the niche at the top of a sheet ----------
-def niche(w, h, name, c, floor=True, foot=0.0):                                        # w by h px; foot: px at the bottom left for a button
-    a, b = w / 2 / K, h / 2 / K; S1, S2, D = STEEL(); made = []; keep = set(bpy.data.objects); R = 0.30; t = 0.15; fz = -b + foot / K
-    back = metal('back' + c, '#151f48', 0.4, 0.38, 0.5)
-    ring(rrect(0, 0, a - 0.05, b - 0.05, R), rrect(0, (foot / K) / 2, a - 0.05 - t, b - 0.05 - t - foot / K / 2, R - 0.06), (-0.16, 0.5), S1, 0.06, 4)
-    ring(rrect(0, (foot / K) / 2, a - 0.02 - t, b - 0.02 - t - foot / K / 2, R - 0.04), rrect(0, (foot / K) / 2, a - 0.07 - t, b - 0.07 - t - foot / K / 2, R - 0.08), (-0.185, 0.2), glow('rim' + c, c, 3.4), 0)
-    cz = foot / K / 2; hw, hh = a - t, b - t - foot / K / 2; box((-hw - 0.1, hw + 0.1), (1.12, 1.2), (cz - hh - 0.1, cz + hh + 0.1), glow('bs' + c, c, 0.16), 0)
-    hexes((-hw, hw), (cz - hh, cz + hh), 0.36, (1.0, 1.15), back, 0.04, jitter=0.02, tilt=1.6)
-    for s in (-1, 1): box((min(s * hw - 0.02, s * hw + 0.1), max(s * hw - 0.02, s * hw + 0.1)), (0, 1.2), (cz - hh, cz + hh), S2, 0.0)
-    box((-hw - 0.1, hw + 0.1), (0, 1.2), (cz + hh - 0.02, cz + hh + 0.1), S2, 0)
-    if floor: box((-hw - 0.05, hw + 0.05), (-0.02, 1.2), (cz - hh - 0.1, cz - hh + 0.13), S1, 0.04); box((-hw * 0.72, hw * 0.72), (-0.06, 0.0), (cz - hh + 0.03, cz - hh + 0.07), glow('fl' + c, c, 5), 0.01)
-    box((-hw * 0.62, hw * 0.62), (0.16, 0.34), (cz + hh - 0.09, cz + hh - 0.02), glow('top' + c, '#ffffff' if c != LIME else '#f2ffd0', 6), 0.02)
-    area((0, 0.3, cz + hh - 0.12), (0, 0.75, cz - hh), (hw * 1.3, 0.3), '#ffffff', 34 * hw * hh); area((0, 0.4, cz + hh - 0.14), (0, 1.0, cz), (hw * 1.5, 0.3), c, 110 * hw * hh); area((0, 0.2, cz - hh + 0.2), (0, 1.1, cz + hh * 0.3), (hw * 1.3, 0.2), c, 40 * hw * hh)
-    for x in (-a + 0.14, a - 0.14):
-        for z in (-b + 0.15, b - 0.15): bolt(x, z, 0.045, S2, -0.17)
-    flat(w, h, (0, 0), 3); shoot(name, True)
-    for o in set(bpy.data.objects) - keep: bpy.data.objects.remove(o)
-def wides():                                                                           # at the top of a sheet
-    night(1.0); suns(0.8)
-    for tag, c in (('c', CYAN), ('v', VIOLET), ('g', LIME)): niche(330, 178, 'ts-' + tag, c)
-
 def dome(pts, y, h, m, n=14):                                                          # a soft key: an outline swelling toward you by h
     cx, cz = sum(p[0] for p in pts) / len(pts), sum(p[1] for p in pts) / len(pts); ix = max(abs(p[0] - cx) for p in pts); iz = max(abs(p[1] - cz) for p in pts); d = min(ix, iz); bm = bmesh.new(); rows = []
     for k in range(n + 1):
@@ -119,17 +71,6 @@ def dome(pts, y, h, m, n=14):                                                   
     for a, b in zip(rows, rows[1:]):
         for i in range(len(pts)): j = (i + 1) % len(pts); bm.faces.new((a[i], a[j], b[j], b[i]))
     bm.faces.new(rows[-1]); return obj(bm, 'dome', m, 1.2)
-# ---------- the buttons: a glossy key in a steel surround ----------
-def keys():
-    night(1.0, '#1a1040'); suns(1.0); area((-2, -8, 6), (0, 0, 0.3), (9, 1.0), '#ffffff', 360); ink = mat('ink', '#05070f', 0.2, 0.5)
-    def two(name, top, low, h, power):
-        m = mat(name, low, 0.0, 0.16, coat=1.0); N, L = m.node_tree.nodes, m.node_tree.links; g = N.new('ShaderNodeNewGeometry'); x = N.new('ShaderNodeSeparateXYZ'); L.new(g.outputs['Position'], x.inputs[0]); q = N.new('ShaderNodeMapRange'); q.interpolation_type = 'SMOOTHSTEP'; q.inputs[1].default_value = -h; q.inputs[2].default_value = h; L.new(x.outputs[2], q.inputs[0])
-        c = N.new('ShaderNodeMix'); c.data_type = 'RGBA'; c.inputs[6].default_value = (*lin(low), 1); c.inputs[7].default_value = (*lin(top), 1); L.new(q.outputs[0], c.inputs[0]); b = N['Principled BSDF']; L.new(c.outputs[2], b.inputs['Base Color']); L.new(c.outputs[2], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = power; return m
-    for name, top, low, lip in (('blue', '#4fc4ff', '#0f6df0', '#073a9c'), ('violet', '#c58bff', '#7a2cf0', '#3f0f9e'), ('green', '#a8ff3c', '#21c40c', '#0c7a0e'), ('orange', '#ffc04a', '#ff6a10', '#a83203'), ('grey', '#8592b8', '#4a5680', '#262d4c')):
-        a, b, r = 60 / K, 22 / K, 0.30; made = [prism(rrect(0, 0, a - 0.02, b - 0.02, r), (0.1, 0.5), ink, 0.03), prism(rrect(0, -0.01, a - 0.08, b - 0.08, r - 0.05), (-0.06, 0.4), mat('lip' + name, lip, 0.0, 0.25, coat=0.8), 0.06, 4), dome(rrect(0, 0.05, a - 0.10, b - 0.14, r - 0.04, 16), -0.02, 0.34, two('f' + name, top, low, b - 0.14, 0.30))]
-        flat(120, 44, (0, 0), 4); shoot('key-' + name, True)
-        for o in made: bpy.data.objects.remove(o)
-
 # ---------- scenes ----------
 def floor(col='#0d1230', rough=0.12, y=(-30, 30)): return box((-40, 40), y, (-0.5, 0), mat('floor', col, 0.3, rough, coat=0.6, grain=0.01), 0)
 def stage(at, r, h, c=CYAN, st=14):                                                    # a round platform with a ring of light and hazard blocks, as on Home
@@ -165,17 +106,17 @@ def p_dances():
     for x, c in ((-4, PINK), (0, CYAN), (4, LIME)): area((x, 1.0, 9.5), (x * 0.3, 0, 1), 0.8, c, 520, 50)
     keylights(0.5); camera((0, -15, 3.8), (0, 0, 2.9), 549, 450, fov=25.5, focus=15, fstop=1.8); poster('p-dances')
 def p_songs():
-    night(1.0, '#0c1238'); floor('#140a30'); bay(CYAN, y=8, z=3.2, r=3.0, light=('#f0fdff', '#1ab7ff', '#071a5c'), hot=1.8); S1, S2, D = STEEL(); black, rub, G = mat('vinyl', '#0a0a10', 0.2, 0.16, coat=1.0), mat('rub', '#14141c', 0.0, 0.5), mat('cone', '#d9dfee', 1.0, 0.2)
+    night(1.0, '#0c1238'); floor('#140a30'); bay(CYAN, y=8, z=3.2, r=3.0, light=('#f0fdff', '#1ab7ff', '#071a5c'), hot=1.8); S1, S2, D = STEEL(); rub, G = mat('rub', '#14141c', 0.0, 0.5), mat('cone', '#d9dfee', 1.0, 0.2)
     def speaker(x, y, s, t, c):
         e = bpy.data.objects.new('sp', None); sc.collection.objects.link(e); ps = [box((-1.15, 1.15), (0, 1.6), (0, 4.4), S2, 0.12, 4), ring(rrect(0, 2.2, 1.05, 2.1, 0.2), rrect(0, 2.2, 0.95, 2.0, 0.16), (-0.05, 0.1), glow('sl' + c, c, 6), 0)]
         for z, r in ((1.45, 0.86), (3.35, 0.58)): ps += [lathe([(r, -0.08), (r, 0.1), (r * 0.86, 0.08), (r * 0.84, -0.04), (r * 0.94, -0.10)], G, 80, (0, 0, z), 'Y', hollow=True), lathe([(0.001, 0.02), (r * 0.26, 0.05), (r * 0.30, 0.22), (r * 0.70, -0.02), (r * 0.80, -0.03), (r * 0.86, 0.06), (r * 0.86, 0.3)], rub, 80, (0, 0, z), 'Y'), ball((0, 0.10, z), r * 0.28, G, None, 32)]
         for p_ in ps: p_.parent = e
         e.location = (x, y, 0); e.scale = (s,) * 3; e.rotation_euler = (0, 0, math.radians(t))
     speaker(-2.9, 2.6, 1.15, 16, PINK); speaker(2.9, 2.6, 1.15, -16, VIOLET)
-    e = bpy.data.objects.new('rec', None); sc.collection.objects.link(e); prof = [(0.001, 0.0), (0.72, 0.0)]; r = 0.80
-    while r < 2.02: prof += [(r, 0.0), (r + 0.012, 0.012), (r + 0.024, 0.0)]; r += 0.055 if int(r * 10) % 5 else 0.11
-    prof += [(2.06, 0.0), (2.1, 0.03), (2.1, 0.07), (0.001, 0.07)]
-    for o in (lathe(prof, black, 220, axis='Y'), lathe([(0.001, -0.012), (0.70, -0.012), (0.70, 0.01)], mat('label', '#ff2aa0', 0.0, 0.25, coat=0.6, emit='#ff2aa0', power=0.5), 80, axis='Y'), lathe([(0.40, -0.02), (0.46, -0.02), (0.46, 0), (0.40, 0)], mat('label2', '#fff24a', 0.0, 0.25, coat=0.6, emit='#fff24a', power=0.4), 80, axis='Y', hollow=True), lathe([(0.001, -0.03), (0.09, -0.03), (0.09, 0.02)], black, 40, axis='Y')): o.parent = e
+    # the record: the owner's vinyl (tools/vinyl), its label pink with a ring on it
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../vinyl')); from model import record
+    e = record(os.path.join(SRC, 'vinyl'), mat('vinyl', '#0a0a10', 0.1, 0.36), mat('label', '#ff2aa0', 0.0, 0.42, emit='#ff2aa0', power=0.5), mat('hole', '#08060e', 0.0, 0.6), 2.1)
+    o = lathe([(0.84, -0.19), (0.94, -0.19), (0.94, -0.16), (0.84, -0.16)], mat('label2', '#fff24a', 0.0, 0.25, coat=0.6, emit='#fff24a', power=0.4), 120, axis='Y', hollow=True); o.parent = e
     e.location = (0, -0.6, 2.2); e.rotation_euler = (math.radians(-10), 0, math.radians(-16)); keylights(0.9); area((-3, -7, 4), (0, -0.6, 2.2), (0.4, 4), '#ffffff', 120); area((4, -5, 6), (0, -0.6, 2.2), (0.3, 4), CYAN, 260)
     camera((0, -14, 3.2), (0, 0, 2.5), 549, 450, fov=25, focus=13.6, fstop=2.2); poster('p-songs')
 def pic(path, w, at, turn, lean=0, rim=CYAN, crop=None):                               # a picture in a lit frame
@@ -243,50 +184,7 @@ def arc(a, b, m, w=0.03, amp=0.9, seed=1, deep=6, forks=5):                     
     main = run(a, b, amp, deep); lay(main, w, False); d = (Vector(b) - Vector(a)).normalized()
     for i in range(forks): s = main[int(len(main) * q.uniform(0.08, 0.8))]; L = q.uniform(0.7, 1.9); side = 1 if i % 2 else -1; lay(run(s, s + d * L * 0.75 + Vector((side * L * q.uniform(0.45, 0.8), -0.1, 0)), amp * 0.28, 4), w * 0.5, True)
     return out
-def p_duel():
-    night(0.9, '#0c1238'); floor('#0d0f34'); bay(VIOLET, y=9, z=4.0, r=3.4, light=('#ffffff', '#a84bff', '#12063a'), hot=2.0); stage((0, 1.0, 0), 4.4, 0.6)
-    robot('fists', '#f2f6f7', 'plastic', (-1.95, 0, 0.6), 62, 0.105); robot('fists', '#ff3b33', 'plastic', (1.95, 0, 0.6), -62, 0.105); z = glow('zap', '#efe2ff', 30)
-    Z = arc((0.1, -0.4, 7.4), (-0.05, -0.4, 0.62), z, 0.036, 0.62, 11, 6, 7) + arc((-0.25, -0.2, 7.3), (0.2, -0.2, 0.62), z, 0.014, 0.8, 23, 6, 3)
-    area((0, -0.6, 3.6), (-3, 0, 3), (0.6, 5), '#c08bff', 300); area((0, -0.6, 3.6), (3, 0, 3), (0.6, 5), '#c08bff', 300); area((-7, -7, 6), (-1.5, 0, 3), 4, CYAN, 1100); area((7, -7, 6), (1.5, 0, 3), 4, AMBER, 1000); area((0, -12, 5), (0, 0, 3), 4, '#ffffff', 420); area((-6, 5, 5), (-1, 0, 3), (2, 6), CYAN, 900); area((6, 5, 5), (1, 0, 3), (2, 6), PINK, 900)
-    camera((0, -15, 3.9), (0, 0, 3.55), 549, 450, fov=26, focus=15, fstop=1.8); poster('p-duel', 183, 176)
-    for o in sc.objects: o.hide_render = o not in Z and o.type != 'CAMERA'                  # the bolt again, alone: tools/shop/pack.py makes its glow from it
-    shoot('p-duel-z', True)
-def p_practice():
-    night(0.9, '#0c1238'); floor('#0d1434'); bay(CYAN, y=9, z=4.0, r=3.4, light=('#f0fdff', '#18a8ff', '#06124a'), hot=1.8); S1, S2, D = STEEL()
-    glb('dummy', (1.5, 0.4, 0.45), 5.2, 172); robot('ready', '#f2f6f7', 'plastic', (-2.1, -0.6, 0), 34, 0.1); stage((1.5, 0.4, 0), 2.0, 0.45, LIME, 10); glb('star', (0.1, -2.2, 3.5), 0.95, 20, (30, 30)); keylights(1.0, CYAN, LIME)
-    camera((0, -15, 3.8), (0, 0, 2.95), 549, 450, fov=24.5, focus=15, fstop=2); poster('p-practice', 183, 176)
-
-# ---------- the Social tab ----------
-def radar():                                                                           # the scope that looks for players near you: a console, its glass, the rings lit in it
-    night(1.0); suns(1.0); S1, S2, D = STEEL(); w, h = 366 / K / 2, 260 / K / 2; R = 2.86; cz = 0.0
-    ring(rrect(0, 0, w - 0.04, h - 0.04, 0.42), rrect(0, cz, R + 0.16, R + 0.16, R + 0.16, 40), (-0.16, 0.5), S1, 0.07, 4)
-    lathe([(R + 0.2, 0.2), (R + 0.2, -0.3), (R + 0.1, -0.42), (R - 0.06, -0.42), (R - 0.12, -0.34), (R - 0.12, 0.3)], S2, 200, (0, 0, cz), 'Y', hollow=True); lathe([(R - 0.02, -0.435), (R + 0.04, -0.435), (R + 0.04, -0.3), (R - 0.02, -0.3)], glow('rr', CYAN, 7), 200, (0, 0, cz), 'Y', hollow=True)
-    m = mat('scope', '#031a24', 0.1, 0.14, coat=1.0, emit='#0a8fb0', power=0.16); lathe([(0.001, 0.12), (R - 0.1, 0.0), (R - 0.1, 0.2)], m, 200, (0, 0, cz), 'Y'); g = glow('grid', '#39f3ff', 1.5); g2 = glow('grid2', '#39f3ff', 0.5)
-    for r in (0.66, 1.28, 1.90, 2.5): lathe([(r - 0.014, -0.02), (r + 0.014, -0.02), (r + 0.014, 0.1), (r - 0.014, 0.1)], g if r in (1.28, 2.5) else g2, 200, (0, 0, cz), 'Y', hollow=True)
-    for k in range(12): a = math.pi / 6 * k; o = box((0.5, R - 0.14), (-0.012, 0.1), (-0.008, 0.008), g2, 0); o.rotation_euler = (0, a, 0); o.location = (0, 0, cz)
-    for k in range(72): a = math.pi / 36 * k; o = box((R - (0.34 if k % 6 == 0 else 0.22), R - 0.14), (-0.016, 0.1), (-0.011, 0.011), g, 0); o.rotation_euler = (0, a, 0); o.location = (0, 0, cz)
-    lathe([(0.001, -0.14), (0.13, -0.12), (0.2, 0.0), (0.2, 0.1)], S2, 60, (0, 0, cz), 'Y')
-    for s in (-1, 1):
-        for z in (-1, 1): bolt(s * (w - 0.34), z * (h - 0.34), 0.12, S2, -0.16)
-        x = s * (w - 0.62)
-        for k in range(5): z = cz + (k - 2) * 0.42; box((x - 0.26, x + 0.26), (-0.20, 0.1), (z - 0.14, z + 0.14), D, 0.03); box((x - 0.2, x + 0.2), (-0.225, -0.1), (z - 0.085, z + 0.085), glow('led%d%d' % (s, k), [CYAN, CYAN, VIOLET, PINK, AMBER][k] if s < 0 else [AMBER, PINK, VIOLET, CYAN, CYAN][k], 4 if (k + s) % 2 else 1.2), 0.02)
-    area((0, -1.2, cz + 2.2), (0, 0, cz), (4, 0.3), CYAN, 26); flat(366, 260, (0, 0), 3); shoot('radar', True)
-def slabs():                                                                           # the plate each friend is on, and your own card
-    night(1.0); suns(1.0); S1, S2, D = STEEL()
-    for tag, c, pw in (('on', LIME, 6), ('off', '#33406e', 0.5), ('ask', AMBER, 7)):
-        was = set(bpy.data.objects); a, b = 366 / K / 2, 66 / K / 2; ring(rrect(0, 0, a - 0.04, b - 0.04, 0.34), rrect(0, 0, a - 0.15, b - 0.15, 0.25), (-0.18, 0.3), S1, 0.05, 4); prism(rrect(0, 0, a - 0.1, b - 0.1, 0.28), (-0.06, 0.3), metal('pl', '#1d2a5e', 0.6, 0.30, 0.6), 0.02); ring(rrect(0, 0, a - 0.14, b - 0.14, 0.26), rrect(0, 0, a - 0.17, b - 0.17, 0.24), (-0.19, 0), glow('so' + tag, c, pw), 0)
-        area((0, -0.9, b - 0.3), (0, 0, -b), (7, 0.2), c, 16 if pw > 1 else 4); flat(366, 66, (0, 0), 3); shoot('row-' + tag, True)
-        for o in set(bpy.data.objects) - was: bpy.data.objects.remove(o)
-def card():                                                                            # your lab pass: a laminated card on a clip, with a stripe that turns colour in the light
-    night(1.1, '#1a1440'); suns(1.1); S1, S2, D = STEEL(); a, b = 366 / K / 2, 168 / K / 2
-    base = mat('cb', '#241a5e', 0.2, 0.22, coat=1.0); N, L = base.node_tree.nodes, base.node_tree.links; g = N.new('ShaderNodeNewGeometry'); x = N.new('ShaderNodeSeparateXYZ'); L.new(g.outputs['Position'], x.inputs[0]); q = N.new('ShaderNodeMapRange'); q.inputs[1].default_value = -a; q.inputs[2].default_value = a; L.new(x.outputs[0], q.inputs[0]); rp = N.new('ShaderNodeValToRGB'); L.new(q.outputs[0], rp.inputs[0]); e = rp.color_ramp.elements; e[0].color = (*lin('#5a1fd0'), 1); e[1].color = (*lin('#0b6fd6'), 1); u = e.new(0.55); u.color = (*lin('#2a1c86'), 1); L.new(rp.outputs[0], N['Principled BSDF'].inputs['Base Color'])
-    z0 = -0.16; ring(rrect(0, z0, a - 0.05, b - 0.2, 0.42), rrect(0, z0, a - 0.17, b - 0.32, 0.32), (-0.16, 0.2), S1, 0.06, 5); prism(rrect(0, z0, a - 0.1, b - 0.25, 0.36), (-0.05, 0.2), base, 0.03, 3)
-    hexes((-a + 0.3, a - 0.3), (z0 - b + 0.5, z0 + b - 0.5), 0.30, (-0.062, 0.1), base, 0.012, keep=lambda x_, z_: abs(x_) < a - 0.5 and abs(z_ - z0) < b - 0.62 and x_ > 0.6, gap=1.05)
-    holo = mat('holo', '#ffffff', 1.0, 0.12); N, L = holo.node_tree.nodes, holo.node_tree.links; g = N.new('ShaderNodeNewGeometry'); w = N.new('ShaderNodeTexWave'); w.inputs['Scale'].default_value = 0.35; w.inputs['Distortion'].default_value = 6; L.new(g.outputs['Position'], w.inputs['Vector']); rp = N.new('ShaderNodeValToRGB'); L.new(w.outputs[0], rp.inputs[0]); e = rp.color_ramp.elements; e[0].color = (*lin('#ff6ad5'), 1); e[1].color = (*lin('#6afcff'), 1); u = e.new(0.35); u.color = (*lin('#c9a2ff'), 1); u = e.new(0.7); u.color = (*lin('#fff3a0'), 1); L.new(rp.outputs[0], N['Principled BSDF'].inputs['Base Color']); L.new(rp.outputs[0], N['Principled BSDF'].inputs['Emission Color']); N['Principled BSDF'].inputs['Emission Strength'].default_value = 0.35
-    box((-a + 0.16, a - 0.16), (-0.07, 0.1), (z0 - b + 0.46, z0 - b + 0.60), holo, 0)
-    ring(rrect(-a + 1.72, z0 + 0.06, 1.28, 1.28, 0.34), rrect(-a + 1.72, z0 + 0.06, 1.18, 1.18, 0.26), (-0.13, 0.1), S2, 0.03, 3); ring(rrect(-a + 1.72, z0 + 0.06, 1.2, 1.2, 0.28), rrect(-a + 1.72, z0 + 0.06, 1.16, 1.16, 0.25), (-0.142, 0), glow('ph', CYAN, 6), 0); prism(rrect(-a + 1.72, z0 + 0.06, 1.18, 1.18, 0.26), (-0.066, 0.1), mat('phb', '#0a1a4a', 0.2, 0.3, emit='#1a6cff', power=0.35), 0)
-    ring(rrect(0, b - 0.32, 0.52, 0.22, 0.10), rrect(0, b - 0.28, 0.34, 0.07, 0.06), (-0.24, 0.1), S1, 0.04, 3); box((-0.30, 0.30), (-0.2, 0.05), (b - 0.30, b + 0.4), mat('strap', '#ff6a12', 0.0, 0.45, coat=0.2), 0.02)
-    flat(366, 168, (0, 0), 3); shoot('card', True)
+# ---------- every colour of robot ----------
 SKINS = [('classic', '#f2f6f7', ''), ('red', '#ef3b33', ''), ('blue', '#2f86ff', ''), ('green', '#2fcf5f', ''), ('yellow', '#ffc21f', ''), ('black', '#2a2f38', ''), ('toxic', '#7dff2e', ''), ('frost', '#6cbcff', 'metal'), ('gold', '#ffbf3a', 'metal'), ('quantum', '#9b5cff', 'metal'), ('rubber', '#ff5f22', 'rubber'), ('splat', '#ff2a96', ''), ('chrome', '#dfe9f2', 'metal')]
 def heads():                                                                           # every colour's robot, head and shoulders, for players' pictures
     night(1.0, '#26305e'); area((-5, -8, 8), (0, 0, 4), 4, '#f6f9ff', 900); area((3, -14, 4), (0, 0, 4), 6, '#f2ecff', 900); area((-5, 4, 6), (0, 0, 4), (2, 5), CYAN, 800); area((5, 4, 6), (0, 0, 4), (2, 5), PINK, 700)
