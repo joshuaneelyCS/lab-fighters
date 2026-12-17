@@ -109,9 +109,9 @@ LFUI.add('exhibits', (() => {
     S.page.querySelector('.xb-rws').innerHTML = steps().map(pod).join(''); const d = dock(); if (d !== S.docked) S.dock.innerHTML = S.docked = d; fit(true);
   }
   function claim(id, b) {               // paid at once: credits fall into your balance, atoms and cases open in the reveal
-    const H = U.H, out = LFProgress.claim(id); if (!out) { H.sfx('deny'); return redraw(); }
+    const H = U.H, out = LFProgress.claim(id); H.sfx('tick'); if (!out) return redraw();
     const me = S, rw = out.reward, r = b.querySelector('.it').getBoundingClientRect(), pt = {x: r.left + r.width / 2, y: r.top + r.height / 2};
-    H.sfx('claim'); H.buzz([15, 30, 15]); U.burst(pt.x, pt.y, {n: 34, colors: rw.coins ? U.CREDIT : null}); if (rw.coins) U.hold(rw.coins); redraw(); H.navUI();
+    H.buzz([15, 30, 15]); U.burst(pt.x, pt.y, {n: 34, colors: rw.coins ? U.CREDIT : null}); if (rw.coins) U.hold(rw.coins); redraw(); H.navUI();
     const p = S.page.querySelector(`[data-m="${id}"]`); if (p && !U.reduce()) p.animate([{transform: 'translateY(-50%) scale(1.12)'}, {transform: 'translateY(-50%) scale(.96)', offset: 0.5}, {transform: 'translateY(-50%)'}], {duration: 320, easing: 'ease-out'});
     if (rw.coins) {                     // your balance looks in while they land on it
       const bal = me.el.querySelector('.xb-bal'); bal.hidden = false; clearTimeout(me.bye); U.chips();
