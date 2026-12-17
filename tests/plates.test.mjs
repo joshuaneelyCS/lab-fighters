@@ -17,7 +17,7 @@ let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail !== '' ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
 const browser = await chromium.launch({ executablePath: EXE, headless: true });
 const css = n => `<link rel="stylesheet" href="${pathToFileURL(path.join(path.dirname(FILE), 'css', n)).href}">`;
-const HEAD = `<!doctype html><meta charset="utf-8">${['look.css', 'panels.css', 'steel.css', 'shop.css', 'social.css', 'sandbox.css', 'customize.css', 'station.css', 'type.css'].map(css).join('')}<style>:root{--wd:'Drip';--ol:#04141b}body{margin:0;background:#000!important}
+const HEAD = `<!doctype html><meta charset="utf-8">${['look.css', 'panels.css', 'steel.css', 'shop.css', 'social.css', 'sandbox.css', 'customize.css', 'station.css', 'type.css'].map(css).join('')}<style>:root{--ol:#04141b}body{margin:0;background:#000!important}
   .stl::after{display:none!important}.x{display:contents}.x>*{position:absolute!important;box-shadow:none!important;animation:none!important;visibility:visible!important;box-sizing:border-box}</style>`;
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'plates-')), file = path.join(tmp, 'p.html');
 

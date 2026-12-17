@@ -2,8 +2,8 @@
    page. Their look, the concrete floor and the magenta light on it, is .dusk (css/shop.css); this is what is the same wherever they are.
    .stl: a page, scrolling under what is at the top of the screen · .shsh: a sheet · .stx: anything else made of these pieces
    .key: a glossy key, rendered in Blender (tools/shop/floor.py → media/shop/cap-*): which one is its letter (css/shop.css) */
-.stx{--wd:'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;--one:0 2px 0 var(--ol)}
-.stl{--wd:'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;--one:0 2px 0 var(--ol);
+.stx{--one:0 2px 0 var(--ol)}
+.stl{--one:0 2px 0 var(--ol);
   gap:0;grid-template-rows:minmax(0,1fr);color:#fff;-webkit-user-select:none;user-select:none}
 #shell .pscr.stl{max-width:none;padding:0}
 .stl .pbody{margin:0;padding:0 0 calc(var(--navsp) + 8px);background:#0f091b}
@@ -18,7 +18,7 @@
    the two pieces' edges are half clear, and what is behind came through as a thin dark line down the key. So the same middle lies behind
    them (a key's background, tools/plates.py), a little wider than the gap: a key needs both */
 :where(.stl,.shsh,.stx) .key{--kh:44px;position:relative;display:inline-flex;align-items:center;justify-content:center;gap:4px;height:var(--kh);min-width:0;margin:0;padding:0 calc(var(--kh)*.3) calc(var(--kh)*.1);border:0 solid transparent;background:url(../media/shop/cap-v-m.webp?v=1) 50%/calc(100% - var(--kh) + 5px) 100% no-repeat;
-  border-image:url(../media/shop/cap-v.webp?v=1) 0 66 fill/0 calc(var(--kh)*.5);color:#fff;font:800 calc(var(--kh)*.49)/1 var(--wd);font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 1.5px 0 var(--ol);
+  border-image:url(../media/shop/cap-v.webp?v=1) 0 66 fill/0 calc(var(--kh)*.5);color:#fff;font:800 calc(var(--kh)*.49)/1 var(--spray);font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 1.5px 0 var(--ol);
   cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 :where(.stl,.shsh,.stx) .key .ico{flex:none;width:calc(var(--kh)*.56);height:calc(var(--kh)*.52);filter:drop-shadow(0 1.5px 0 #04141b99)}
 :where(.stl,.shsh,.stx) .key .ico:is(.cr,.bk){width:calc(var(--kh)*.84);height:calc(var(--kh)*.46)}
@@ -29,12 +29,12 @@
 :where(.stl,.shsh,.stx) .key .gl::before{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:24%;background:linear-gradient(90deg,#fff0,#ffffffa6,#fff0);transform:translateX(-170%) skewX(-18deg);animation:stlGl 4.2s ease-in-out infinite}
 @keyframes stlGl{0%,62%{transform:translateX(-170%) skewX(-18deg)}86%,100%{transform:translateX(560%) skewX(-18deg)}}
 
-:where(.stl,.shsh,.stx) .n{font:800 24px/1 var(--wd);font-variant-numeric:tabular-nums;text-shadow:0 2px 0 var(--ol),0 0 8px #020716}
+:where(.stl,.shsh,.stx) .n{font:900 24px/1 var(--num);font-variant-numeric:tabular-nums;text-shadow:0 2px 0 var(--ol),0 0 8px #020716}
 
 /* ---------- the sheets: what it is, standing in the light, and a key to say yes ---------- */
-.sh.shsh .card{--wd:'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;--one:0 2px 0 var(--ol);display:grid;gap:13px;width:min(400px,calc(100% - 26px));padding:0 0 18px;overflow:visible;overflow-y:auto;scrollbar-width:none;border-radius:24px;color:#fff;background:#1d1231}
+.sh.shsh .card{--one:0 2px 0 var(--ol);display:grid;gap:13px;width:min(400px,calc(100% - 26px));padding:0 0 18px;overflow:visible;overflow-y:auto;scrollbar-width:none;border-radius:24px;color:#fff;background:#1d1231}
 .shsh .card::-webkit-scrollbar{display:none}
-.sh.shsh h2{margin:0;padding:0 16px;color:#fff;font:800 29px/1.04 var(--wd);text-align:center;text-shadow:var(--one)}
+.sh.shsh h2{margin:0;padding:0 16px;color:#fff;font:800 29px/1.04 var(--text);text-align:center;text-shadow:var(--one)}
 .shsh .x{z-index:3}
 u.pc{margin:0 1px;font:800 .86em/1 'Barlow Condensed','Arial Narrow',system-ui,sans-serif;text-decoration:none}   /* (a sign the game's letters don't have: £, ¥ and the like; $, % and € are in tools/drip_signs.py) */
 .cdi{position:relative;display:inline-block;width:28px;aspect-ratio:1/1.1547}
@@ -47,5 +47,5 @@ u.pc{margin:0 1px;font:800 .86em/1 'Barlow Condensed','Arial Narrow',system-ui,s
 .gain .gb{position:absolute;inset:0;background:radial-gradient(circle,#0d0a26f5 20%,#0a0719c2 70%)}
 .gain .gi{position:relative;display:grid;justify-items:center;gap:8px;will-change:transform}
 .gain .gi>span{position:relative;display:block}.gain .atile{width:64px;font-size:20px}.gain .cdi{width:104px}
-.gain b{color:#fff;font:800 30px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;text-shadow:0 2.5px 0 #04141b}
+.gain b{color:#fff;font:900 30px/1 var(--num);text-shadow:0 2.5px 0 #04141b}
 @media (prefers-reduced-motion:reduce){:where(.stl,.shsh,.stx) .key .gl{display:none}}

@@ -118,7 +118,7 @@ if (want(1)) {
     LF.step(K.charge + K.beam + 0.3);
     return { bears: G.bears.length, wall: G.b.walls.includes(w) && Math.round(w.hp), w0, b0, x: K.cards, dmg: c.dmg, hurt: hp0 - G.b.hp, zap: G.log.filter(e => e.type === 'zap').map(e => e.what) };
   });
-  check('a bear in front of a wall: the bear soaks it first and boils away, then the wall (at four times the damage, 40 + 100 is under 4 x 90 both break), and the rest reaches their robot (double)', two.bears === 0 && two.zap.join() === 'bear,wall' && two.wall === false && two.hurt === 2 * (two.dmg - (two.b0 + two.w0) / two.x), two);
+  check('a bear in front of a wall: the bear soaks it first and boils away, then the wall (at four times the damage, 65 + 100 is under 4 x 90: both break), and the rest reaches their robot (double)', two.bears === 0 && two.zap.join() === 'bear,wall' && two.wall === false && Math.abs(two.hurt - 2 * (two.dmg - (two.b0 + two.w0) / two.x)) <= 1, two);   // (damage lands in whole numbers)
 
   await fresh(t);
   const star = await E(t.page, () => {

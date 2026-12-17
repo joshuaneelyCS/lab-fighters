@@ -2,7 +2,8 @@
    #talkB: the speech bubble key, bottom left, level with your cooldown slots, in the Shop's dark key (media/shop/cap-d, as the Sandbox's
    options) · #talkP: the six phrases over it, each a bubble in your colour · .talk: what was said, in a bubble by the robot of who said
    it: yours right of your robot, across from your health bar; theirs over their robot's shoulder, clear of their health bar and their cooldowns (.under: below it, in a lab, where the top has no room) */
-#talkB,#talkP button,.talk b{font:800 22px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;color:#fff;white-space:nowrap}
+#talkB,#talkP button,.talk b{font:800 22px/1 var(--text);color:#fff;white-space:nowrap}
+#talkP button{font-family:var(--spray)}   /* you press these, so they are in paint; what was said is not */
 #talkB{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:calc(max(12px,env(safe-area-inset-bottom)) + 6px);width:54px;height:50px;display:grid;place-items:center;padding:0 0 4px;border:0 solid transparent;border-radius:0;border-image:url(../media/shop/cap-d.webp?v=1) 0 66 fill/0 25px;background:url(../media/shop/cap-d-m.webp?v=1) 50%/calc(100% - 45px) 100% no-repeat;pointer-events:auto;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .12s,opacity .2s}
 #talkB[hidden],#talkP[hidden]{display:none}
 #talkB svg{width:30px;height:30px}

@@ -23,5 +23,5 @@
 #rankTube .rt-b .rwic.atoms{width:calc(var(--s)*.5);gap:0 1px}
 #rankTube .rt-b .rwic.atoms .atile{width:47%}
 #rankTube .rt-b .rwic.atoms em{display:none}
-#rankTube .rt-b b{font:800 calc(var(--s)*.31)/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 1px 0 #04141b,1px 0 0 #04141b,-1px 0 0 #04141b,0 -1px 0 #04141b}
+#rankTube .rt-b b{font:900 calc(var(--s)*.31)/1 var(--num);font-variant-numeric:tabular-nums;text-shadow:0 1px 0 #04141b,1px 0 0 #04141b,-1px 0 0 #04141b,0 -1px 0 #04141b}
 #rankTube .rt-b .card-ic{display:block;width:calc(var(--s)*.74);height:calc(var(--s)*.85);margin:0}
