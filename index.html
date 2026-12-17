@@ -679,6 +679,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/assistant.css?v=1">
 <link rel="stylesheet" href="css/ranktube.css?v=2">
 <link rel="stylesheet" href="css/pour.css?v=1">
+<link rel="stylesheet" href="css/passfill.css?v=1">
 <link rel="stylesheet" href="css/gift.css?v=3">
 <link rel="stylesheet" href="css/daily.css?v=2">
 <link rel="stylesheet" href="css/credits.css?v=1">
@@ -1479,9 +1480,10 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/ui/hub.js?v=23"></script>
 <script src="js/ui/assistant.js?v=7"></script>
 <script src="js/ui/badpass.js?v=10"></script>
-<script src="js/ui/pass.js?v=13"></script>
-<script src="js/ui/ranktube.js?v=9"></script>
-<script src="js/ui/pour.js?v=1"></script>
+<script src="js/ui/pass.js?v=14"></script>
+<script src="js/ui/ranktube.js?v=10"></script>
+<script src="js/ui/pour.js?v=2"></script>
+<script src="js/ui/passfill.js?v=1"></script>
 <script src="js/ui/exhibits.js?v=6"></script>
 <script src="js/ui/gift.js?v=5"></script>
 <script src="js/ui/tube.js?v=5"></script>
@@ -6497,6 +6499,9 @@ function sfx(n, v = 0) {
     else if (n === 'cxPop') { tone('sine', 190, 620, 0.09, 0.42); hiss(0.07, 0.30, 1600, 4200, 'bandpass', 1); hiss(0.55, 0.12, 5200, 2600, 'highpass', 0.7, 0.04); }
     else if (n === 'cxPour') { hiss(v + 0.1, 0.085, 900, 1700, 'bandpass', 0.8); hiss(v + 0.1, 0.05, 3200, 5200, 'bandpass', 0.9); for (let t = 0.12, i = 0; t < v; t += 0.085 + 0.06 * ((i * 7) % 5) / 5, i++) { const f = 250 + 260 * t / v + 70 * ((i * 3) % 4); tone('sine', f, f * 1.75, 0.07, 0.13, t); } }   // (it glugs, higher as the flask fills)
     else if (n === 'cxShut') { tone('square', 210, 120, 0.05, 0.09); hiss(0.07, 0.30, 2400, 900, 'bandpass', 1.4); tone('sine', 110, 70, 0.14, 0.22, 0.01); }
+    else if (n === 'cxDrops') { for (let i = 0; i < 4; i++) tone('sine', 520 + 90 * i, 900 + 120 * i, 0.05, 0.07, 0.07 * i); }
+    else if (n === 'cxFill') { hiss(v, 0.045, 1200, 2600, 'bandpass', 0.9); for (let t = 0, i = 0; t < v; t += 0.08, i++) tone('sine', 360 + 420 * t / v, 620 + 560 * t / v, 0.05, 0.07, t); }   // and into the Bad Pass (js/ui/passfill.js)
+    else if (n === 'cxTier') { tone('triangle', 880, 880, 0.09, 0.14); tone('triangle', 1318, 1318, 0.12, 0.15, 0.08); tone('triangle', 1760, 1760, 0.30, 0.15, 0.16); hiss(0.4, 0.06, 7000, 9000, 'highpass', 0.8, 0.14); }
     else if (n === 'sting') { hiss(0.32, 0.07, 5200, 2600, 'highpass', 0.7); tone('sine', 420, 210, 0.1, 0.035); }   // acid's poison: a small fizz
     else if (n === 'stage') { tone('triangle', 1800, 2500, 0.07, 0.06); tone('sine', 2700, 3300, 0.06, 0.04, 0.04); }   // salt crystals clicking into a star
     else if (n === 'crawl') { for (let i = 0; i < 3; i++) tone('square', 900 + i * 150, 1300, 0.035, 0.025, i * 0.05); hiss(0.15, 0.08, 3000, 1500, 'bandpass', 1.5); }

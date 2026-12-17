@@ -18,7 +18,7 @@ let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail !== '' ? '  — ' + JSON.stringify(detail) : ''}`); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-const browser = await chromium.launch({ executablePath: EXE, headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+const browser = await chromium.launch({ executablePath: EXE, headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', '--allow-file-access-from-files'] });
 const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
 const page = await context.newPage(), errors = [];
@@ -115,7 +115,7 @@ h = await tap('[data-daily]', 420); check('the daily gift claimed: the click', h
 await sleep(500); h = await heard(); check('...and nothing of ours as it opens', h === 'click', h);
 
 // ---------- 6. a clearance's rewards ----------
-await settle(); await page.evaluate(() => { document.querySelectorAll('.sh').forEach(e => e.remove()); LFUI.daily.close && LFUI.daily.close(true); const p = LFProgress.pro; p.rp = Math.max(p.rp, 120); p.peak = Math.max(p.peak || 0, 120); delete p.claimed.m50; LFProgress.save(); LFUI.exhibits.open(); });
+await settle(); await page.evaluate(() => { document.querySelectorAll('.sh').forEach(e => e.remove()); LFUI.daily.close && LFUI.daily.close(true); const p = LFProgress.pro; p.rp = p.best = 160; LFProgress.save(); LFUI.exhibits.open(); });
 await page.waitForFunction(() => !!document.querySelector('button.xb-rw'), null, { timeout: 15000 }); await sleep(1500);
 const rw = await page.evaluate(() => document.querySelector('button.xb-rw').dataset.v);
 h = await tap(`button.xb-rw[data-v="${rw}"]`, 300); check('a clearance\'s reward claimed: the click, with no jingle', h === 'click', { h, rw });
