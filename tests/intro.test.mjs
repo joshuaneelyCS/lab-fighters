@@ -39,7 +39,9 @@ const browser = await chromium.launch({ executablePath: EXE, headless: true, arg
 function watch() {
   const W = window.WATCH = { rows: [], audio: [] };
   const start = AudioBufferSourceNode.prototype.start;
-  AudioBufferSourceNode.prototype.start = function (w, off) { W.audio.push({ at: performance.now(), off, t: window.LFIntro && LFIntro.t }); return start.apply(this, arguments); };
+  AudioBufferSourceNode.prototype.start = function (w, off) { W.audio.push({ at: performance.now(), off, t: window.LFIntro && LFIntro.t, seen: W.seen }); return start.apply(this, arguments); };
+  const rv = HTMLVideoElement.prototype.requestVideoFrameCallback;   // when the clip's first picture is on the screen (late, if a test says so: ?late)
+  if (rv) HTMLVideoElement.prototype.requestVideoFrameCallback = function (f) { return rv.call(this, (...a) => setTimeout(() => { W.seen = performance.now(); f(...a); }, /[?&]late\b/.test(location.search) ? 700 : 0)); };
   const loop = () => {
     const i = document.getElementById('intro'), v = i && i.querySelector('video'), b = document.getElementById('boot');
     if (b || i) W.rows.push({ at: Math.round(performance.now()), intro: i ? +getComputedStyle(i).opacity : 0, out: i ? i.classList.contains('out') : true, t: v ? +v.currentTime.toFixed(2) : null,
@@ -99,6 +101,7 @@ const middle = (r, w, h) => [r[2] - r[0] > w * 0.4 && Math.abs(r[0] + r[2] - w) 
   const fade = w.rows.find(r => r.out), go = w.rows.find(r => r.go);
   check('the loading screen\'s title starts as it fades', fade && go && go.at - fade.at >= 100 && go.at - fade.at < 900, { fade: fade && fade.at, go: go && go.at });
   check('its sound plays once, in step with the picture', w.audio.length >= 1 && w.audio[0].off >= 0 && Math.abs(w.audio[0].off - w.audio[0].t) < 0.1, w.audio);
+  check('...and never before its first picture is on the screen', w.audio[0].seen > 0 && w.audio[0].at >= w.audio[0].seen, w.audio);
   check('no errors', errors.length === 0, errors);
 
   // a reload (an update going in while you're away, a crash): straight to the loading screen
@@ -106,6 +109,16 @@ const middle = (r, w, h) => [r[2] - r[0] > w * 0.4 && Math.abs(r[0] + r[2] - w) 
   await page.waitForFunction(() => window.LFIntro && window.LOAD);
   check('a reload doesn\'t play it again', await page.evaluate(() => !document.getElementById('intro') && LFIntro.how === 'off'));
   check('...and the game loads', await loaded(page));
+  await close();
+}
+
+// ---------- a phone slow to show the clip's first picture: the sound waits for it, then joins in step ----------
+{
+  const { page, close } = await open('?boot&intro&late');
+  await over(page);
+  const w = await page.evaluate(() => window.WATCH), a = w.audio[0];
+  check('a picture that comes late: the sound waits for it', a && a.seen > 0 && a.at >= a.seen, a);
+  check('...and joins it in step', a && a.off > 0.5 && Math.abs(a.off - a.t) < 0.1, a);
   await close();
 }
 

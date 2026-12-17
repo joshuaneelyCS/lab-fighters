@@ -1,8 +1,9 @@
 // Victory cinematics: after a knockout in a real fight (ranked), the winner's robot gets a short film of its own before the
 // results screen: a cut through ink and the logo, a moving camera on the robot doing its thing, a hit that freezes the
-// picture into a comic panel with the name slammed on, then the hero pose held, alive, until you tap on. Each cinematic is
+// picture into a comic panel with the name slammed on, then the hero pose, held a moment, alive. Each cinematic is
 // data (js/cine-wins.js holds the first ones; CINEMATICS_GUIDE.md explains how to write more): this is the engine that plays
-// any of them. Nothing here changes a save or the match: it only shows what already happened, and a tap skips it.
+// any of them. Nothing here changes a save or the match: it only shows what already happened. After a match it plays to its end (the
+// owner, 2026-12-17: no skipping it, no NEXT), then goes straight on to the results by itself. Only a preview can be skipped.
 //
 // A cinematic: {id, name, short, rarity, unlock, icon, word, layers, room, start, len, wait, creep, tracks, beats, props}
 //   room     the place it happens in (js/cine-room.js): black concrete in real 3D, its floor under the robot and a wall behind it, seen by
@@ -29,7 +30,7 @@
 //     flash  [t, amount, decay]               a white flash
 //     bg     [t, layer, transition]           the backdrop: 'cut', 'fade', 'flash', 'slam'
 //     fx     [t, effect, options]             particles (FX below), from a part of the robot or a point
-//     ui     [t, what]                        'name', 'word', 'frame', 'unframe', 'next', 'card', 'cardOut'
+//     ui     [t, what]                        'name', 'word', 'frame', 'unframe', 'card', 'cardOut'
 //     sfx    [t, sound, options]              a sound (SOUNDS below)
 //   beats    components: [name, t, options], each laid out into the tracks (COMP below: 'intro', 'impact', 'finale', 'whoosh',
 //            'steps', 'boom', 'spray', 'groove'), so a cinematic says "an impact here" rather than every key that makes one
@@ -38,7 +39,7 @@
 //   LFCine.add(def), get(id), list(), has(id), remove(id)   the registry
 //   LFCine.play(o)                                  plays one: o {id, who: {name, skin, tint, card}, preview, onDone(why)};
 //                                                   returns {el, skip(), next(), stop(), t, phase}. null if it can't (no robot)
-//                                                   o.manual: the clock moves only by step(dt) (the tests); o.stay: hold until tapped
+//                                                   o.manual: the clock moves only by step(dt) (the tests); o.stay: hold on and on. skip() and next() are for the tests and the preview
 //   LFCine.can()                                    whether this phone can play them (the robot can be drawn)
 //   LFCine.forWinner(who)                           which one a winner plays: who.vic if it's real, else (yours) one of those you
 //                                                   wear at random, else one that always goes with their name
@@ -75,7 +76,7 @@ window.LFCine = (() => {
   const RARITY = ['common', 'rare', 'epic', 'legendary'];
   function add(def) {
     if (!def || !/^[a-z][a-z0-9-]{1,23}$/.test(def.id || '')) throw new Error('LFCine.add: an id of 2-24 lowercase letters, digits or -');
-    const d = Object.assign({name: def.id, short: def.name || def.id, rarity: 'common', unlock: {starter: true}, word: 'WINS', layers: {}, start: 'stage', len: 4.5, wait: 2.6, creep: 0.05, tracks: {}, beats: [], props: []}, def);
+    const d = Object.assign({name: def.id, short: def.name || def.id, rarity: 'common', unlock: {starter: true}, word: 'WINS', layers: {}, start: 'stage', len: 4.5, wait: 1, creep: 0.05, tracks: {}, beats: [], props: []}, def);
     if (!RARITY.includes(d.rarity)) d.rarity = 'common';
     if (!d.layers.stage) d.layers = Object.assign({stage: {room: true}}, d.layers);
     REG.set(d.id, d);
@@ -103,7 +104,7 @@ window.LFCine = (() => {
       return k;
     },
     // the hold: the final pose, alive; the accent that says it's done; the way on
-    finale: (t, o) => ({ui: [[t + (o.nextAt || 0.5), 'next']], sfx: [[t, 'pose', {style: o.style}], [t + 0.25, 'glint']], fx: [[t + 0.22, 'glint', {at: 'visor'}]].concat(o.confetti === false ? [] : [[t, 'confetti', {n: o.confetti || 46}]]),
+    finale: (t, o) => ({sfx: [[t, 'pose', {style: o.style}], [t + 0.25, 'glint']], fx: [[t + 0.22, 'glint', {at: 'visor'}]].concat(o.confetti === false ? [] : [[t, 'confetti', {n: o.confetti || 46}]]),
       light: [[t, {floor: o.floor || 'cardPool'}, 'io']]}),
     // the camera rushing round: a whoosh and paint streaks across the backdrop
     whoosh: (t, o) => ({sfx: [[t, 'whoosh', {len: o.len || 0.35, up: o.up}]], fx: o.streaks === false ? [] : [[t, 'streaks', {n: o.n || 7, ang: o.ang == null ? -0.35 : o.ang, scr: true}]]}),
@@ -693,8 +694,7 @@ window.LFCine = (() => {
         <div class="cn-flash" aria-hidden="true"></div>
       </div>
       <div class="cn-card on" aria-hidden="true"><i class="cn-splat"></i>${LOGO.chem ? `<span class="cn-logo"><img alt="" src="${LOGO.bad}"><img alt="" src="${LOGO.chem}"></span>` : '<b class="cn-logo sp">BAD CHEMISTRY</b>'}</div>
-      <button type="button" class="cn-skip" data-act="skip" aria-label="Skip">SKIP</button>
-      <button type="button" class="pbtn orange cn-next" data-act="next">NEXT</button>
+      ${o.preview ? '<button type="button" class="cn-skip" data-act="skip" aria-label="Skip">SKIP</button>' : ''}
     </div>`);
     const $ = s => el.querySelector(s);
     const stageEl = $('.cn-stage'), bgs = {}, flashEl = $('.cn-flash'), dimEl = $('.cn-dim'), washEl = $('.cn-wash');
@@ -726,11 +726,10 @@ window.LFCine = (() => {
     }
     function fire(k, x) { const f = FX[k], n0 = PT.L.length; if (still && k !== 'tag') return; if (f) try { f(PT, x, ctx); if (x.pre) PT.advance(n0, x.pre); } catch (e) { console.warn(e); } }
     function uiCue(what, x, q) {
-      const cls = {name: 'cn-name-on', word: 'cn-word-on', frame: 'cn-frame-on', next: 'cn-next-on', card: 'cn-card-on'}[what];
+      const cls = {name: 'cn-name-on', word: 'cn-word-on', frame: 'cn-frame-on', card: 'cn-card-on'}[what];
       if (cls) el.classList.add(cls);
       if (what === 'unframe') el.classList.remove('cn-frame-on');
       if (what === 'cardOut') $('.cn-card').classList.remove('on');
-      if (what === 'next' && !q) cue('next', {});
     }
     // what is painted once: each flat picture (a little bigger than the screen: it moves with the camera), and what is sprayed on the room's wall
     function paintAll() {
@@ -842,7 +841,7 @@ window.LFCine = (() => {
       while (iCue < CUES.length && CUES[iCue].at <= to) { const c = CUES[iCue++]; try { c.f(quiet); } catch (e) { console.error(e); } }
       t = to; lastSt = B.story(t); PT.clear(); SJ = null;
       $('.cn-card').classList.remove('on'); el.classList.remove('cn-frame-on');
-      phase = 'hold'; holdAt = t; el.classList.add('cn-hold', 'cn-name-on', 'cn-word-on', 'cn-next-on');
+      phase = 'hold'; holdAt = t; el.classList.add('cn-hold', 'cn-name-on', 'cn-word-on');
       if (!quiet) cue('pose', {style: (B.T.sfx.find(s => s[1] === 'stinger') || [0, 0, {}])[2].style});
       draw(0);
     }
@@ -864,9 +863,10 @@ window.LFCine = (() => {
     }
     let gone = false;
     function stop() { if (!gone) { gone = true; live = Math.max(0, live - 1); } shut(); U.uncover(el); if (el.isConnected) el.remove(); if (!done) { done = true; if (o.onDone) try { o.onDone('stopped'); } catch (e) {} } }
-    el.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; skip(); });
-    $('[data-act="skip"]').addEventListener('click', () => { if (!ready) { o.fast = true; } finish('skip'); });
-    $('[data-act="next"]').addEventListener('click', () => finish('next'));
+    if (o.preview) {                   // (a match's film takes no taps: it is watched to its end)
+      el.addEventListener('pointerdown', e => { if (e.target.closest('button')) return; skip(); });
+      $('[data-act="skip"]').addEventListener('click', () => { if (!ready) { o.fast = true; } finish('skip'); });
+    } else setTimeout(() => { if (on && !ready) finish('late'); }, 9000);   // it never got going: nobody is left sitting in front of it
     raf = requestAnimationFrame(tick);
     const api = {el, def: d, skip, next: () => finish('next'), stop, jump: x => jump(x, true),
       step(dt, n = 1) { for (let i = 0; i < n; i++) if (ready && phase !== 'prep') frame(dt); },   // o.manual (the tests): the clock moves only by this

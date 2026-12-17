@@ -667,7 +667,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/social.css?v=6">
 <link rel="stylesheet" href="css/sandbox.css?v=1">
 <link rel="stylesheet" href="css/customize.css?v=7">
-<link rel="stylesheet" href="css/look.css?v=9">
+<link rel="stylesheet" href="css/look.css?v=10">
 <link rel="stylesheet" href="css/panels.css?v=1">
 <link rel="stylesheet" href="css/avatar.css?v=7">
 <link rel="stylesheet" href="css/aux.css?v=2">
@@ -686,8 +686,8 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/account.css?v=2">
 <link rel="stylesheet" href="css/talk.css?v=1">
 <link rel="stylesheet" href="css/type.css?v=5">
-<link rel="stylesheet" href="css/present.css?v=13">
-<link rel="stylesheet" href="css/cine.css?v=6">
+<link rel="stylesheet" href="css/present.css?v=14">
+<link rel="stylesheet" href="css/cine.css?v=7">
 <link rel="stylesheet" href="css/guide.css?v=1">
 </head>
 <body>
@@ -731,7 +731,14 @@ window.LFIntro = (() => {
   addEventListener('lf-active', e => { if (vol && !over) vol.gain.setTargetAtTime(e.detail ? VOL : 0, ac.currentTime, 0.03); });   // silent as you start to leave (audioQuiet, in the sound code)
   setTimeout(end, 16000);
 
-  // its sound: from `at()` s into the clip, as soon as it is there to play
+  // its sound: from `at()` s into the clip, as soon as it is there to play. Never before its picture is really on the screen (seen):
+  // a clip says it is playing a good moment before its first picture shows, when the phone is busy loading the game, and the sound
+  // used to set off then, over black
+  const frames = async n => { while (n--) await new Promise(r => requestAnimationFrame(r)); };
+  const seen = async () => {
+    if (v.requestVideoFrameCallback) await new Promise(r => v.requestVideoFrameCallback(r)); else while (!(v.currentTime > 0)) await frames(1);
+    await frames(2);               // (that picture has gone out to the screen with the one before this)
+  };
   let quiet = matchMedia('(prefers-reduced-motion: reduce)').matches, hush = false;
   try { hush = !!JSON.parse(localStorage.getItem('labfighters') || '{}').muted; } catch (err) {}   // (the save: js/core/save.js)
   const heard = hush ? Promise.resolve() : (async () => {
@@ -742,15 +749,18 @@ window.LFIntro = (() => {
   })().catch(() => {});
   const sound = at => heard.then(() => {
     if (over || !buf || ac.state !== 'running') return;
-    vol = ac.createGain(); vol.gain.value = VOL; vol.connect(ac.destination);
+    const t = ac.currentTime; vol = ac.createGain(); vol.gain.setValueAtTime(0, t); vol.gain.linearRampToValueAtTime(VOL, t + 0.02); vol.connect(ac.destination);   // (it may join partway in: no click)
     src = ac.createBufferSource(); src.buffer = buf; src.connect(vol); src.start(0, Math.max(0, at()));
   });
 
   function still() {
     if (over) return; how = 'still';
     el.classList.add('still');
-    const t0 = performance.now(); sound(() => HIT + (performance.now() - t0) / 1000);
-    setTimeout(end, (CUT - HIT) * 1000);
+    const im = el.querySelector('img');
+    Promise.race([im && im.decode ? im.decode().catch(() => {}) : 0, wait(1500)]).then(() => Promise.race([frames(2), wait(300)])).then(() => {
+      const t0 = performance.now(); sound(() => HIT + (performance.now() - t0) / 1000);
+      setTimeout(end, (CUT - HIT) * 1000);
+    });
   }
   (async () => {
     // the app starts the page just before it puts it on screen; a page opened out of sight has no intro
@@ -773,7 +783,7 @@ window.LFIntro = (() => {
     await Promise.race([heard, wait(500)]);
     try { await Promise.race([v.play(), patience(25).then(() => { throw 0; })]); } catch (err) { return still(); }
     if (over) return; how = 'video';
-    sound(() => v.currentTime);
+    Promise.race([seen(), patience(25)]).then(() => { if (!over) sound(() => v.currentTime); });
     const t0 = performance.now();
     (function tick() { if (over) return; if (v.currentTime >= CUT || v.ended || performance.now() - t0 > CUT * 1000 + 1500) return end(); requestAnimationFrame(tick); })();
   })().catch(() => end(true));
@@ -1471,8 +1481,8 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/present-cards.js?v=6"></script>
 <script src="js/present.js?v=16"></script>
 <script src="js/cine-room.js?v=1"></script>
-<script src="js/cine.js?v=8"></script>
-<script src="js/cine-wins.js?v=4"></script>
+<script src="js/cine.js?v=9"></script>
+<script src="js/cine-wins.js?v=5"></script>
 <script src="js/ui/common.js?v=16"></script>
 <script src="js/ui/credits-gl.js?v=1"></script>
 <script src="js/ui/credits.js?v=4"></script>
@@ -1482,14 +1492,14 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/ui/badpass.js?v=10"></script>
 <script src="js/ui/pass.js?v=14"></script>
 <script src="js/ui/ranktube.js?v=10"></script>
-<script src="js/ui/pour.js?v=3"></script>
+<script src="js/ui/pour.js?v=4"></script>
 <script src="js/ui/passfill.js?v=1"></script>
 <script src="js/ui/exhibits.js?v=6"></script>
 <script src="js/ui/gift.js?v=5"></script>
 <script src="js/ui/tube.js?v=5"></script>
 <script src="js/ui/launch.js?v=6"></script>
 <script src="js/ui/match.js?v=13"></script>
-<script src="js/ui/results.js?v=20"></script>
+<script src="js/ui/results.js?v=21"></script>
 <script src="js/ui/daily.js?v=6"></script>
 <script src="js/ui/shop.js?v=12"></script>
 <script src="js/ui/sandbox.js?v=5"></script>
@@ -1506,7 +1516,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/core/mylab.js?v=4"></script>
 <script src="js/ui/customize.js?v=6"></script>
 <script src="js/ui/station-rig.js?v=2"></script>
-<script src="js/ui/station-gl.js?v=4"></script>
+<script src="js/ui/station-gl.js?v=5"></script>
 <script src="js/ui/station.js?v=19"></script>
 <script src="js/club.js?v=4"></script>
 <script src="js/ui/chamber.js?v=2"></script>
@@ -4294,6 +4304,10 @@ function countArt() {              // the four words, painted to fit the arena (
   COUNT.art = art; COUNT.w = aw; COUNT.font = font;
   return art;
 }
+function countFree() {             // the countdown is over: its words' pixels go back (tens of megabytes); the next one paints its own
+  const a = COUNT.art; if (!a) return; COUNT.art = null;
+  for (const n in a) for (const q of [a[n], a[n].splat]) { q.remove(); q.width = q.height = 1; }
+}
 function countClear() { const box = $('count'); if (box) for (const el of [...box.children]) { if (el.getAnimations) el.getAnimations().forEach(a => a.cancel()); el.remove(); } }
 function countSnd(n) {             // n landing (3, 2, 1, or 0 for FIGHT!): its beep or the horn, and the announcer on top. Without its recorded sounds yet (sound only just started), the beeps the game makes itself
   if (muted || !AC) return;
@@ -4306,6 +4320,7 @@ function countLoad() { if (AC) for (const k of ['cbeep', 'chorn', 'ann3', 'ann2'
 function countFx(n) {              // n: 3, 2, 1, or 0 for FIGHT!, setting off (it lands COUNT.land s from now)
   const box = $('count'), art = countArt(); if (!box || !art || !art[n] || PT.on) return;
   countClear();
+  if (!n) setTimeout(() => { if (COUNT.art === art && !(G.gate > 0)) countFree(); }, 1700);   // FIGHT! has gone
   const w = art[n], sp = w.splat, L = COUNT.land, end = n ? 0.93 : 1.45, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   box.append(sp, w);
   if (!w.animate) { w.style.opacity = sp.style.opacity = 1; return; }
@@ -5844,7 +5859,7 @@ function audioRebuild() {          // a fresh AudioContext in place of a stuck o
 // menu music is; off with the sound; it fades out when you leave the arena or put the app away, and coming back it picks up where
 // the match is (by the wall's drop on the match's own clock). In a duel the host tells the other phone (its 'au': [1 when
 // the host is on Aux, the song]); the guest tells the host which of its records it would play (its own 'au').
-const AUX = {vol: 0.34, fadeIn: 0.3, fadeOut: 1.1, xf: 1, bufs: {}, env: {}, ask: {}, loading: null, bad: {}, bus: null, srcs: [], timer: 0, g: null, id: null, pass: null, next: null, shown: null, ban: 0, sb: false, at: 0};
+const AUX = {vol: 0.34, fadeIn: 0.3, fadeOut: 1.1, xf: 1, bufs: {}, env: {}, ask: {}, loading: null, bad: {}, bus: null, srcs: [], timer: 0, g: null, id: null, pass: null, next: null, shown: null, ban: 0, sb: false, at: 0, off: 0, have: false};   // off: when it last fell quiet; have: a song is decoded
 // The Sandbox has music of its own, the owner's "Lab Game Loop" (js/songs/lab-loop.js, its bass taken down: tools/song_embed.py --af).
 // It isn't a record anyone owns. Chill and well under everything (about 5 dB under the menu music), it fades in slowly as you come
 // into the Sandbox (an S-curve over fadeIn s, once the menu music has gone) and out quickly as you go to another tab (the menu music
@@ -5896,7 +5911,7 @@ function songDecode(id, S) {      // its sound, decoded (only one song kept at a
   try {
     const b = atob(S.src.slice(S.src.indexOf(',') + 1)), u = new Uint8Array(b.length);
     for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i);
-    AC.decodeAudioData(u.buffer, buf => { AUX.loading = null; AUX.bufs = {[id]: buf}; AUX.env = {[id]: songEnv(buf, S)}; auxTick(); }, fail);
+    AC.decodeAudioData(u.buffer, buf => { AUX.loading = null; AUX.have = true; AUX.bufs = {[id]: buf}; AUX.env = {[id]: songEnv(buf, S)}; auxTick(); }, fail);
   } catch (err) { fail(); }
 }
 function songEnv(buf, S) {        // how loud it is every eighth of a beat, 0-1 (its quiet to its loud): its bass (the kicks, for the speakers) and all of it (the DJ)
@@ -5952,7 +5967,11 @@ function auxTick() {              // each frame (and whenever the sound changes)
   if (a && a.match && G.phase === 'play' && AUX.shown !== G) { AUX.shown = G; auxBanner(); }
   if (!AC) return;
   const want = !!a && !muted && AC.state === 'running' && !document.hidden && (a.demo || G.phase !== 'wait');
-  if (!want) { if (AUX.bus) auxStop(document.hidden ? QUIET : AUX.sb ? SBMUS.fadeOut : scr === 'arena' ? AUX.fadeOut : 0.5); return; }
+  if (!want) {
+    if (AUX.bus) { auxStop(document.hidden ? QUIET : AUX.sb ? SBMUS.fadeOut : scr === 'arena' ? AUX.fadeOut : 0.5); AUX.off = performance.now(); }
+    else if (AUX.have && !a && !AUX.loading && performance.now() - AUX.off > (SB ? 10000 : 2000)) { AUX.bufs = {}; AUX.env = {}; AUX.buf = null; AUX.have = false; }   // away from the match: decoded, its song is tens of megabytes (the Sandbox's waits a little: you may be right back)
+    return;
+  }
   if (AUX.bad[a.id]) { const alt = everyones().find(x => !AUX.bad[x]); if (!alt) return; a.id = alt; }
   if (AUX.bus && (AUX.g !== G && !(AUX.sb && a.sb) || AUX.id !== a.id)) auxStop(0.4);   // a new board (a rematch; not the Sandbox's Clear), or the host chose another song
   if (AUX.bus) { AUX.g = G; return; }
@@ -6138,9 +6157,13 @@ function koArt(k) {                // the line's words, painted to fit across th
   c.dataset.ko = k;
   return KO.art[k] = c;
 }
+function koFree(w) {              // the words have gone: so do their pixels (w: only these; else all of them)
+  for (const k in KO.art || {}) if (!w || KO.art[k] === w) { for (const q of [KO.art[k], KO.art[k].splat]) { q.remove(); q.width = q.height = 1; } delete KO.art[k]; }
+}
 function koFx(k) {                 // the line's words slam onto the screen as the announcer says them (KO.line s after the impact), then go before the results
   const box = $('count'), w = koArt(k); if (!box || !w || PT.on) return;
   const L = COUNT.land, end = 1.6, at = Math.max(0, KO.line - L), sp = w.splat, g0 = G;
+  setTimeout(() => koFree(w), (at + end) * 1000 + 150);
   setTimeout(() => {
     if (G !== g0) return;          // (a new match already)
     countClear(); box.append(sp, w);
@@ -7883,6 +7906,7 @@ function restRect(el) {            // where something on the battle screen is wh
   return {left, top, width, height, right: left + width, bottom: top + height};
 }
 function render() {
+  if (NAP.on && (scr !== 'arena' || arenaWake())) return;   // asleep under a menu; a battle wakes it
   shakeScreen(G.shake);
   roomTick();
   if (SB) hitsUI();
@@ -7955,6 +7979,7 @@ function lean(y) {                // how foreshortened the floor is at board row
   return clamp((cam.rowY(y + 0.5) - cam.rowY(y - 0.5)) / cam.scaleAt(y), 0.2, 1);
 }
 function setCam() {
+  if (NAP.on) { NAP.fit = true; return; }
   if (!cv.width) return;
   const cw = cv.width / dpr, ch = cv.height / dpr;
   cam = A3.on && PT.on && camMode === 'top' ? LFCamera.tilt(C.W, H, cw, ch, {deg: 0, fill: 1, pad: 0, top: 0})   // the 3D arena's overhead camera: straight down, the floor where 'top' has it
@@ -8264,7 +8289,7 @@ function modFloor() {              // the playfield's floor as the modular arena
 const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'climb', 'feed', 'chew', 'gnaw', 'held', 'fly']);   // the crawler states it is seen in (a model in each)
 let engine = null;
 function engine3d() {              // the 3D engine and its models (window.LFArena3D, LFArenaModels): fetched once, for whoever asks first (the arena, the progression cases); asked again if it couldn't be
-  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=40'), loadJs('js/arena-models.js?v=8')]).catch(e => { engine = null; throw e; }));
+  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=41'), loadJs('js/arena-models.js?v=8')]).catch(e => { engine = null; throw e; }));
 }
 function arena3d() {              // fetch the 3D arena, once: the engine, then the models; it takes over as soon as they're ready
   if (A3.want) return; A3.want = true;
@@ -9415,7 +9440,28 @@ function fx3d() {                  // this frame's light, for js/arena3d.js
 // A battle: the canvas fills the screen, the bars sit over it, and the board fits between them as long as there's room for (FIT,
 // the camera's fit). The camera playtest (body.pt) keeps its bars round the arena, which is the board alone.
 let FIT = null;
+// Out of sight under a menu, the arena sleeps: at full size its canvases (the 3D scene's most of all) are the most memory the game
+// holds, and iOS closes the page at about 2 GB. A match, then Home, then FIGHT used to have the arena, the tube and the versus
+// screen's robots all in memory at once, and that was too much. Asleep it is a pixel big; the next time it is drawn, it is all there
+// again (what took long to paint, the room and its floor, is kept).
+const NAP = {on: false, fit: false, w: 0, h: 0, n: 0};   // fit: something changed size meanwhile; n: how often it has slept (tests)
+const napOk = () => scr !== 'arena' && scr !== 'lab' && !MOD.hold && !MOD.busy && (A3.on || !A3.want || !!A3.err);   // (not while its engine is still on the way: that ends with a first picture, which gets everything ready)
+function arenaNap() {
+  if (NAP.on || !napOk()) return NAP.on;
+  Object.assign(NAP, {on: true, fit: false, w: cv.width, h: cv.height, n: NAP.n + 1});
+  for (const c of [cv, A3.fl, BL].concat(ar3() && ptFloor ? floor : [])) if (c) c.width = c.height = 1;   // (the flat floor: only the flat arena shows it)
+  if (A3.on) LFArena3D.nap();
+  countFree(); koFree();
+  return true;
+}
+function arenaWake() {             // true: it has been drawn already (fit)
+  if (!NAP.on) return false;
+  if (NAP.fit) { fit(); return true; }
+  NAP.on = false; cv.width = NAP.w; cv.height = NAP.h;
+  return false;
+}
 function fit() {
+  if (NAP.on) { if (scr !== 'arena') { NAP.fit = true; return; } NAP.on = false; }   // (it is fitted as it wakes)
   shakeScreen(0, SHK.tr ? STILL : '');   // (measured at rest)
   const r = stage.getBoundingClientRect();
   let w = r.width, h = r.height, nH;
@@ -9515,10 +9561,11 @@ function showScr(n, o = {}) {       // 'arena' (a battle), or a page: it slides 
 }
 { // the arena under a solid menu page is hidden (body.mcov), once the menu has faded in; shown again the moment it can be seen
   const sh = $('shell'); let t = 0;
+  const nap = () => { if (!arenaNap()) t = setTimeout(nap, 500); };
   const cover = () => {
     clearTimeout(t);
     if (sh.hidden || sh.classList.contains('sbo')) document.body.classList.remove('mcov');
-    else t = setTimeout(() => document.body.classList.add('mcov'), 300);
+    else t = setTimeout(() => { document.body.classList.add('mcov'); t = setTimeout(nap, 900); }, 300);   // ...and then it sleeps (arenaNap)
   };
   new MutationObserver(cover).observe(sh, {attributes: true, attributeFilter: ['class', 'hidden']}); cover();
 }
@@ -11815,6 +11862,7 @@ window.LF = {
     room: window.LFArena3D && LFArena3D.room ? LFArena3D.room.info() : null, at: MOD.at, away: MOD.away && MOD.away.k, busy: !!MOD.busy, duel: duelHere(),
     club: ARENA === ROOMS.club, arIn: net.arIn, arOut: net.arOut && {k: net.arOut.k, on: net.arOut.on}, sent: !!(net.room && net.room.peers().some(p => p.sameTab && p.presence.ar))}),   // the modular arena, for the tests
   arenaSet: cfg => { MOD.want = true; return (window.LFArenaAssets ? Promise.resolve() : loadJs('js/arena-assets.js?v=1')).then(() => modSet(cfg, 'home')).then(() => LF.arenaKit()); }, arenaOff: () => modOff(),
+  nap: {get on() { return NAP.on; }, get n() { return NAP.n; }, px: () => [cv, A3.fl, A3.cv, BL].map(c => c ? c.width * c.height : 0), words: () => [COUNT.art, ...Object.values(KO.art || {})].filter(Boolean).length, song: () => AUX.have},   // the arena asleep under a menu (arenaNap), and what else a match lets go (tests)
   pixels(x, y, w, h) { render(); const k = document.createElement('canvas'); k.width = w; k.height = h; const g = k.getContext('2d');   // what's on screen there (device pixels): the floor, the 3D scene over it, the 2D canvas over that
     if (ar3() && A3.fl) g.drawImage(A3.fl, -x, -y); if (ar3() && A3.cv) g.drawImage(A3.cv, -x, -y); g.drawImage(cv, -x, -y); return Array.from(g.getImageData(0, 0, w, h).data); },
   craft, upgrade, maxCopies, upHave, goHome, openBuild, showScr, openSheet: openPanel, closeSheet: panelClose, openChest, awardChest, tutGo, tutStart, lesson, lessonOf, toLearn, LESSONS, CHESTS, hintPaths, guide,

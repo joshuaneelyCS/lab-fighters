@@ -134,9 +134,8 @@ body:has(>.px) #devBtn{visibility:hidden}
 .px-res .g.ch .pic img{height:calc(var(--g)*1.06)}
 .px-res .g b{font:700 calc(var(--g)*.34)/1 var(--clean);font-variant-numeric:tabular-nums;letter-spacing:.04em;white-space:nowrap}
 .px-res .g.co b::before{content:"+"}
-.px-res .g.co.wait:not(.bump) b{opacity:0}                     /* (its credits are still falling) */
 .px-res .g.rp.down b{color:#ff9d8c}
-.px-res .g.ding b,.px-res .g.bump b{animation:pxDing .3s ease-out}
+.px-res .g.ding b{animation:pxDing .3s ease-out}
 .px-res .boxed{display:inline-block;contain:strict;text-align:center}   /* a counting number, the size of its last value (js/ui/results.js) */
 @keyframes pxChip{from{opacity:0;transform:scale(.4)}}
 @keyframes pxDing{50%{transform:scale(1.16)}}

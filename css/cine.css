@@ -59,23 +59,18 @@
 .cine.cn-in .cn-logo{animation:cnLogo .42s .14s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes cnLogo{0%{opacity:0;transform:scale(2.3) rotate(-7deg)}50%{opacity:1}100%{transform:none}}
 
-/* ---- the way out of it ---- */
+/* ---- the way out of a preview (a match's film has none: it plays to its end) ---- */
 .cine .cn-skip{position:absolute;z-index:8;top:max(14px,calc(env(safe-area-inset-top) + 8px));right:max(14px,env(safe-area-inset-right));min-height:36px;padding:0 15px;border:2px solid #ffffff55;border-radius:99px;
   background:#0c0614a6;color:#fff;font:800 15px/1 var(--text);letter-spacing:.14em;cursor:pointer}
 .cine.cn-hold .cn-skip{opacity:0;pointer-events:none;transition:opacity .2s}
-.cine .cn-next{position:absolute;z-index:8;left:50%;bottom:max(22px,calc(env(safe-area-inset-bottom) + 12px));width:min(72vw,300px);min-height:58px;font-size:27px;letter-spacing:.08em;
-  transform:translate(-50%,140%);opacity:0;pointer-events:none}
-.cine.cn-next-on .cn-next{opacity:1;pointer-events:auto;transform:translate(-50%,0);transition:transform .32s cubic-bezier(.2,1.4,.4,1),opacity .2s}
 /* skipped: no entrance animations, everything simply there */
 .cine.cn-skip-on .cn-nm,.cine.cn-skip-on .cn-word,.cine.cn-skip-on .cn-frame{animation:none}
 .cine.cn-cut{pointer-events:none}
 .cine.cn-cut .cn-stage,.cine.cn-cut>button{opacity:0!important;transition:opacity .13s ease-in}
 .cine.out{animation:fadeOut .3s ease-in forwards;pointer-events:none}
 
-/* a preview from the profile: the same film, NEXT closes it */
-.cine.cn-over .cn-next{font-size:24px}
 @media (prefers-reduced-motion:reduce){.cine *{animation:none!important;transition:none!important}}
-@media (max-height:700px){.cine .cn-who{bottom:max(86px,calc(env(safe-area-inset-bottom) + 80px))}.cine .cn-next{min-height:50px;font-size:23px}}
+@media (max-height:700px){.cine .cn-who{bottom:max(86px,calc(env(safe-area-inset-bottom) + 80px))}}
 /* played from the profile: over its sheet */
 .cine.cn-over{z-index:80}
 

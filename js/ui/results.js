@@ -1,8 +1,8 @@
 // After a ranked match: the victory / defeat scene (js/present.js, LFPresent.result) stages it: you on the top stage, whoever won, your
 // opponent on the bottom one, the winner celebrating, the loser acting out their defeat (a draw: both applauding). Beside your robot, under
 // your name, is what the match gave you, one thing after another: the credits, the Chemical X (counting up), and a specimen case
-// if that Chemical X reached one. Then the credits fall, with all their weight, and fly into their pile. Nothing else is said here (the
-// owner, 2026-12-17): what else it unlocked waits on Home. Two buttons, the owner's art: FIGHT AGAIN goes Home and straight into the next search, OKAY goes Home, where a barrel pours the Chemical X into your flask (js/ui/pour.js). Everything
+// if that Chemical X reached one. The credits only count up: none fall here (the owner, 2026-12-17: after every match it got
+// repetitive). Nothing else is said here either: what else it unlocked waits on Home. Two buttons, the owner's art: FIGHT AGAIN goes Home and straight into the next search, OKAY goes Home, where a barrel pours the Chemical X into your flask (js/ui/pour.js). Everything
 // was already saved when the match was settled; this only shows it, so a tap skips to the end with every reward shown. Also a new lab
 // clearance ("Clearance granted") and the end of training.
 LFUI.add('results', (() => {
@@ -35,7 +35,7 @@ LFUI.add('results', (() => {
     const el = sc.el;
     document.body.appendChild(el);
     U.cover(el, 300);                  // (once it has faded in)
-    const C = {el, sc, counters: [], done: false, rec}; if (U.credits) U.credits.warm();
+    const C = {el, sc, counters: [], done: false, rec};
     cur = C; if (D) { C.done = true; return duel(C, D); }
     // the rewards, one after another on the scene's clock; q: skipped (or reduced motion), so straight to the end
     const rA = 1.15, rpEl = el.querySelector('[data-n="rp"]'), coEl = el.querySelector('[data-n="co"]');
@@ -45,11 +45,8 @@ LFUI.add('results', (() => {
     const boxes = () => { box(rpEl, fmtRp(d)); box(coEl, U.fmt(coins)); };
     const pop = (sel, i, q) => { const e = el.querySelector(sel); e.classList.add('on'); if (!q) LFPresent.cue('reward', {i}); return e; };
     const ding = e => { e.classList.remove('ding'); void e.offsetWidth; e.classList.add('ding'); };
-    // your credits: where they can fall, they do so last of all, once there is nothing else left to see: their pile waits for them without its number
-    const rain = coins > 0 && !!U.credits && U.credits.likely(), tEnd = rA + 1.5 + (top ? 0.35 : 0); C.rain = rain;
     sc.at(rA, q => {
       const e = pop('.g.co', 0, q);
-      if (rain) return e.classList.add('wait');
       if (q) { U.setText(coEl, U.fmt(coins)); return; }
       C.counters.push(U.count(coEl, 0, coins, 700, {done: () => ding(e)}));
     });
@@ -59,16 +56,10 @@ LFUI.add('results', (() => {
       C.counters.push(U.count(rpEl, 0, d, 800, {fmt: fmtRp, tick: v => LFPresent.cue('count', {k: Math.abs(v / (d || 1))}), done: () => ding(e)}));
     });
     if (top) sc.at(rA + 0.95, q => { pop('.g.ch', 2, q); });
-    if (rain) sc.at(tEnd + 0.15, q => {
-      const e = el.querySelector('.g.co'), land = () => { e.classList.remove('wait'); U.setText(coEl, U.fmt(coins)); };
-      if (q && !C.tap) return land();
-      C.counters.push(U.flyCoins({x: innerWidth / 2, y: innerHeight * 0.6}, e, coins, {base: 0, done: () => { C.done = true; if (cur !== C) return; land(); ding(e); }}));
-      U.setText(coEl, '0');          // (its number shows with the first of them to land: css .bump)
-    });
-    sc.at(tEnd, () => { if (!rain) C.done = true; });
+    sc.at(rA + 1.5 + (top ? 0.35 : 0), () => { C.done = true; });
     sc.start({noRobots: !!rec.abandoned});
     boxes();
-    el.addEventListener('pointerdown', e => { if (!e.target.closest('button')) skip(true); });
+    el.addEventListener('pointerdown', e => { if (!e.target.closest('button')) skip(); });
     el.querySelector('[data-act="home"]').addEventListener('click', () => { H.unlock(); leave(() => H.goHome(), true); });
     // FIGHT AGAIN: Home, and FIGHT there, as if you had pressed it. New cards come first: then it only goes Home, to them
     el.querySelector('[data-act="again"]').addEventListener('click', () => { H.unlock(); H.rumble(120); const fresh = rec.cards && rec.cards.length; leave(() => { if (!fresh && U.pour) U.pour.hold(5000); H.goHome(); if (!fresh) refight(); }, fresh); });
@@ -118,11 +109,10 @@ LFUI.add('results', (() => {
     if (!film) on();
     return film ? film.el : (cur && cur.el);
   }
-  function skip(tap) {                 // to the end at once: every reward shown, the counting finished (the robots go on). A tap brings your credits on: they still fall
-    const C = cur; if (!C || C.done || C.tap) return;
-    C.tap = tap === true && C.rain;
+  function skip() {                    // to the end at once: every reward shown, the counting finished (the robots go on)
+    const C = cur; if (!C || C.done) return;
     for (const c of C.counters) try { c.finish(); } catch (err) {}
-    C.sc.skip(); if (C.tap) return;
+    C.sc.skip();
     C.done = true;
   }
   function close(now) {

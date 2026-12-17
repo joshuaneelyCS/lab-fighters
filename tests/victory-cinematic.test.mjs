@@ -106,9 +106,9 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill'];
   check('while it plays, the arena under it rests (LFCine.busy)', await E(() => LFCine.busy));
   await page.waitForFunction(() => __p.ready, null, { timeout: 20000 });
   const run = [];
-  for (const t of [0.6, 2.0, 3.43, 3.9, 5.1, 6.0]) {
+  for (const t of [0.6, 2.0, 3.43, 3.9, 5.1, 5.4]) {
     run.push(await E(t => { __p.step(1 / 30, Math.max(0, Math.round((t - __p.t) * 30))); const el = __p.el, cs = c => el.classList.contains(c);
-      return { t: +__p.t.toFixed(2), phase: __p.phase, card: !!el.querySelector('.cn-card.on'), frame: cs('cn-frame-on'), name: cs('cn-name-on'), next: cs('cn-next-on'), parts: __p.parts,
+      return { t: +__p.t.toFixed(2), phase: __p.phase, card: !!el.querySelector('.cn-card.on'), frame: cs('cn-frame-on'), name: cs('cn-name-on'), btns: el.querySelectorAll('button').length, parts: __p.parts,
         nameOp: +getComputedStyle(el.querySelector('.cn-nm')).opacity, word: !!el.querySelector('.cn-word svg.px-let'), story: LFCine.sample('showoff', __p.t).story }; }, t));
     if (t === 3.43) await shot(page, 'freeze');
     if (t === 5.1) await shot(page, 'hold');
@@ -116,7 +116,8 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill'];
   check('the card is gone once the film is going', !run[0].card, run[0]);
   check('at the hit: the comic panel, the name slammed on, particles in the air', run[2].frame && run[2].name && run[2].parts > 10, run[2]);
   check('the robot is frozen through the hit (its story clock stops)', Math.abs(run[3].story - run[2].story) < 0.02, [run[2].story, run[3].story]);
-  check('then the held pose: no panel, the name and the word stay, NEXT up', run[4].phase === 'hold' && !run[4].frame && run[4].name && run[4].next && run[4].word, run[4]);
+  check('then the held pose: no panel, the name and the word stay', run[4].phase === 'hold' && !run[4].frame && run[4].name && run[4].word, run[4]);
+  check('no SKIP and no NEXT, from its start to its end', run.every(r => r.btns === 0), run.map(r => r.btns));
   check('it holds (in a match, until it moves on by itself)', run[5].phase === 'hold', run[5]);
   // the words are the posters': the winner's name small and clean, the film's word under it in the display lettering
   await sleep(700);   // (they slam in on the page's own clock)
@@ -129,21 +130,28 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill'];
   check('the sounds come in order: the riser and reveal, footsteps, the whoosh, the impact with its stinger, then the pose', at('riser') === 0 && at('reveal') > 0 && at('step') > at('reveal') && at('whoosh') > at('step') && at('impact') > at('whoosh') && at('stinger') > at('impact') && at('pose') > at('stinger'), order.slice(0, 30));
   // the film fades to black and lets its pictures go, then moves on (onDone), then leaves: waited for, as a busy computer is slow to draw what was stepped
   const left = () => page.waitForFunction(() => window.__why && !document.getElementById('cine'), null, { timeout: 60000 }).catch(() => {});
-  await E(() => __p.el.querySelector('[data-act="next"]').click());
+  const held = await E(() => { for (let i = 0; i < 5; i++) __p.el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return { why: window.__why, phase: __p.phase }; });
+  check('tapping the held pose does nothing', held.why == null && held.phase === 'hold', held);
+  await E(() => { const d = __p.def; __p.step(1 / 30, Math.ceil((d.len + d.wait - __p.t) * 30) + 1); });
   await left();
-  const done = await E(() => ({ why: window.__why, gone: !document.getElementById('cine') }));
-  check('NEXT: on to whatever comes after (onDone), and the film is gone', done.why === 'next' && done.gone, done);
+  const done = await E(() => ({ why: window.__why, gone: !document.getElementById('cine'), wait: __p.def.wait }));
+  check('its end: on to whatever comes after by itself (onDone), a second after the pose, and the film is gone', done.why === 'auto' && done.gone && done.wait <= 1.2, done);
   check('and the arena is drawn again', await E(() => !LFCine.busy));
 
-  // ---------- 5. tapping skips: to the held pose at once (silently), a second tap goes on; SKIP goes straight on ----------
-  await E(() => { __cues.length = 0; window.__why = null; window.__p = LFCine.play({ id: 'punk', who: { name: 'Josh', card: 'comic' }, manual: true, onDone: w => { window.__why = w; } }); });
+  // ---------- 5. a match's film can't be skipped; a preview can: a tap to the held pose at once (silently), a second tap goes on; SKIP goes straight on ----------
+  await E(() => { window.__why = null; window.__p = LFCine.play({ id: 'punk', who: { name: 'Josh', card: 'comic' }, manual: true, onDone: w => { window.__why = w; } }); __p.el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); });
+  await page.waitForFunction(() => __p.ready, null, { timeout: 20000 });
+  const no = await E(() => { __p.step(1 / 30, 20); const t0 = __p.t; for (let i = 0; i < 5; i++) __p.el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return { t0, t: __p.t, phase: __p.phase, why: window.__why, btns: __p.el.querySelectorAll('button').length }; });
+  check('taps mid-film do nothing: it plays on from where it is', no.t === no.t0 && no.phase === 'play' && no.why == null && !no.btns, no);
+  await E(() => __p.stop()); await left();
+  await E(() => { __cues.length = 0; window.__why = null; window.__p = LFCine.play({ id: 'punk', preview: true, who: { name: 'Josh', card: 'comic' }, manual: true, onDone: w => { window.__why = w; } }); });
   await page.waitForFunction(() => __p.ready, null, { timeout: 20000 });
   const sk = await E(() => { __p.step(1 / 30, 20); const t0 = __p.t, n0 = __cues.length; __p.el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return { t0, t: __p.t, phase: __p.phase, name: __p.el.classList.contains('cn-name-on'), loud: __cues.slice(n0).filter(c => !c[2] && c[1] !== 'pose').map(c => c[1]) }; });
-  check('a tap mid-film jumps to the held pose, its name on, without replaying every sound on the way', sk.phase === 'hold' && sk.t >= 4.5 && sk.name && sk.loud.length === 0, sk);
+  check('a preview: a tap mid-film jumps to the held pose, its name on, without replaying every sound on the way', sk.phase === 'hold' && sk.t >= 4.5 && sk.name && sk.loud.length === 0, sk);
   await E(() => __p.el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })));
   await left();
   check('a second tap goes on', await E(() => window.__why === 'next' && !document.getElementById('cine')));
-  await E(() => { window.__why = null; window.__p = LFCine.play({ id: 'chill', who: { name: 'Josh' }, manual: true, onDone: w => { window.__why = w; } }); });
+  await E(() => { window.__why = null; window.__p = LFCine.play({ id: 'chill', preview: true, who: { name: 'Josh' }, manual: true, onDone: w => { window.__why = w; } }); });
   await E(() => __p.el.querySelector('[data-act="skip"]').click());
   await left();
   check('SKIP: straight on, even before it has started', await E(() => window.__why === 'skip' && !document.getElementById('cine')));
@@ -237,9 +245,9 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill'];
   check('a ranked win: your film first (one you wear), not yet the results', w.cine && !w.res && w.film === 'chill' && /wins/.test(w.label), w);
   await page.waitForFunction(() => LFUI.results.film && LFUI.results.film.ready, null, { timeout: 20000 }).catch(() => {});
   await sleep(300); await shot(page, 'match-win');
-  await E(() => { const f = LFUI.results.film; f.skip(); });
-  await E(() => { const f = LFUI.results.film; if (f) f.skip(); });
-  await page.waitForSelector('#res', { timeout: 6000 }).catch(() => {});
+  await page.mouse.click(200, 400); await page.mouse.click(200, 800); await sleep(300);
+  check('tapping it, in a match, changes nothing', await E(() => !!LFUI.results.film && LFUI.results.film.phase === 'play' && !document.querySelector('#cine button, #res')));
+  await page.waitForSelector('#res', { timeout: 30000 }).catch(() => {});   // (nobody touches it: it goes on by itself)
   await page.waitForFunction(() => !document.getElementById('cine'), null, { timeout: 3000 }).catch(() => {});   // (the film fades out over them)
   check('then the results, as before', await E(() => !!document.getElementById('res') && !document.getElementById('cine')), await E(() => ({ res: !!document.getElementById('res'), cine: !!document.getElementById('cine') })));
   const l = await res('loss', { vic: 'eureka', name: 'Rival Bot' });

@@ -213,9 +213,10 @@ float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); r
     const w = o.wrap ? gl.REPEAT : gl.CLAMP_TO_EDGE; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, w); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, w);
     const an = o.mip !== false && gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4); return t;
   }
-  const buf = (data, kind) => { const b = gl.createBuffer(); gl.bindBuffer(kind || gl.ARRAY_BUFFER, b); gl.bufferData(kind || gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); return b; };
+  let kept = null;                                            // what buildAll makes, for letGo: {b: buffers, v: vertex arrays}
+  const buf = (data, kind) => { const b = gl.createBuffer(); if (kept) kept.b.push(b); gl.bindBuffer(kind || gl.ARRAY_BUFFER, b); gl.bufferData(kind || gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); return b; };
   function vao(at, idx) {                                     // at: [[name, buffer, size, type, normalized, stride, offset, divisor]]
-    const v = gl.createVertexArray(); gl.bindVertexArray(v);
+    const v = gl.createVertexArray(); if (kept) kept.v.push(v); gl.bindVertexArray(v);
     for (const [n, b, size, type, norm, stride, off, div] of at) { const l = AT[n]; gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, size, type, !!norm, stride || 0, off || 0); if (div) gl.vertexAttribDivisor(l, div); }
     if (idx) gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, idx); gl.bindVertexArray(null); return v;
   }
@@ -263,26 +264,27 @@ float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); r
     if (!await prepareArm()) return false;
     await script('js/station-model.js?v=1', () => window.LFStationModel && !window.LFStationModel.used);
     const M = window.LFStationModel, P = {bg: prog(QUAD, BG), sh: prog(SVS, SFS), dep: prog(DVS, DFS), card: prog(CVS, CFS), puff: prog(PVS, PFS), down: prog(QUAD, DOWN), up: prog(QUAD, UP), last: prog(QUAD, LAST)};
+    const made = kept = {b: [], v: []};
     const arm = await model(M.arm); await tick(); const pod = await model(M.pod); await tick(); const can = await model(M.can); const home = await picture(HOMEPIC);
     const robot = await LFAvatar.painter(gl, 1024, {more: ROBOT()}); if (lost()) throw new Error('station: lost');
     for (const k in P) check(P[k]);
     const q = buf(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1])), q2 = buf(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]));
     const pl = [], pi = [], N = 64; for (let i = 0; i <= N; i++) { const a = i / N * 2 * Math.PI, s = Math.sin(a), c = Math.cos(a); pl.push(0, 0, -0.15, s * (RP - 0.2), c * (RP - 0.2), -0.15, s * RF, c * RF, FZ); if (i < N) { const k = i * 3; pi.push(k, k + 1, k + 4, k + 1, k + 2, k + 5, k + 1, k + 5, k + 4); } }
     const strip = []; for (let i = 0; i <= 24; i++) strip.push(i / 24, 0, i / 24, 1);
-    const pb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, pb); gl.bufferData(gl.ARRAY_BUFFER, 48 * 420, gl.DYNAMIC_DRAW);
+    const pb = gl.createBuffer(); made.b.push(pb); gl.bindBuffer(gl.ARRAY_BUFFER, pb); gl.bufferData(gl.ARRAY_BUFFER, 48 * 420, gl.DYNAMIC_DRAW);
     const sm = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, sm); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, 1024, 1024); shadowy(); const sf = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, sf); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.TEXTURE_2D, sm, 0);
     // the window's light over them: looking down its way, a box round the station
     const z = SUN, x = (() => { const a = [-z[1], z[0], 0], l = Math.hypot(...a); return a.map(v => v / l); })(), y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]], o = [0, 10, 22], d = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
     const LP = [x[0] / 58, y[0] / 48, -z[0] / 80, 0, x[1] / 58, y[1] / 48, -z[1] / 80, 0, x[2] / 58, y[2] / 48, -z[2] / 80, 0, -d(x, o) / 58, -d(y, o) / 48, d(z, o) / 80, 1];
     G = {P, arm, pod, can, robot, LP, sm, sf, pic: tex(home), noi: tex(noise(), {wrap: true}), picS: [home.naturalWidth, home.naturalHeight], card: null,
       quad: vao([['aP', q, 2, gl.FLOAT]]), plat: vao([['aP', buf(new Float32Array(pl)), 3, gl.FLOAT]], buf(new Uint16Array(pi), gl.ELEMENT_ARRAY_BUFFER)), platN: pi.length, strip: vao([['aP', buf(new Float32Array(strip)), 2, gl.FLOAT]]), stripN: strip.length / 2,
-      puffs: vao([['aP', q2, 2, gl.FLOAT], ['aA', pb, 4, gl.FLOAT, 0, 48, 0, 1], ['aB', pb, 4, gl.FLOAT, 0, 48, 16, 1], ['aC', pb, 4, gl.FLOAT, 0, 48, 32, 1]]), pb};
+      puffs: vao([['aP', q2, 2, gl.FLOAT], ['aA', pb, 4, gl.FLOAT, 0, 48, 0, 1], ['aB', pb, 4, gl.FLOAT, 0, 48, 16, 1], ['aC', pb, 4, gl.FLOAT, 0, 48, 32, 1]]), pb, made}; kept = null;
     window.LFStationModel = {used: true};
     return true;
   }
   function prepare() {
     if (G && !lost()) return Promise.resolve(true); if (!possible()) return Promise.resolve(false);
-    if (!jobF) { again('LFStationModel'); jobF = buildAll().catch(e => { err = e; G = null; jobF = null; console.warn(e.message || e); return false; }); }
+    if (!jobF) { again('LFStationModel'); jobF = buildAll().catch(e => { err = e; G = kept = null; jobF = null; console.warn(e.message || e); return false; }); }
     return jobF;
   }
 
@@ -319,6 +321,7 @@ float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); r
     if (!G || lost()) { G = null; jobF = null; return; } drop();
     for (const m of [G.arm, G.pod, G.can]) for (const k of ['col', 'nrm', 'orm']) gl.deleteTexture(m[k]);
     for (const t of [G.pic, G.noi, G.sm, G.card && G.card.t]) if (t) gl.deleteTexture(t); gl.deleteFramebuffer(G.sf); G.robot.free(); for (const k in G.P) gl.deleteProgram(G.P[k].p);
+    for (const v of G.made.v) gl.deleteVertexArray(v); for (const b of G.made.b) gl.deleteBuffer(b);   // (a couple of megabytes, every time)
     G = null; jobF = null;
   }
 

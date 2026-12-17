@@ -2,11 +2,11 @@
 
 After a knockout in a ranked match, the winner's robot gets a short film of its own before the results screen: a cut
 through the logo, a moving camera on the robot doing its thing, one hit where the picture freezes into a comic panel with
-the name slammed on, then the hero pose held, alive, until you tap on. Four come with the game; each is a cosmetic you can
+the name slammed on, then the hero pose held, alive, for a second, and straight on to the results. Four come with the game; each is a cosmetic you can
 win, wear and preview. This explains what they are built from and how to make more.
 
 Files: `js/cine.js` (the engine), `js/cine-room.js` (the room they happen in, and all that flies about), `js/cine-wins.js` (the four films and their moves), `css/cine.css` (the layers, the name,
-SKIP and NEXT, the profile's Victory row), `tests/victory-cinematic.test.mjs`, `tools/cine/` (headless contact sheets and a
+the preview's SKIP, the profile's Victory row), `tests/victory-cinematic.test.mjs`, `tools/cine/` (headless contact sheets and a
 pose lab).
 
 ## 1. What the reference footage taught
@@ -50,7 +50,7 @@ Same structure, our own world: an underground punk-rock lab, comic-book panels, 
 ### Where it sits
 
 `showOver()` in index.html (a ranked match settled) calls `LFUI.results.after(rec)` (js/ui/results.js). That plays the
-winner's film, yours or your opponent's, and calls `show(rec)` when it ends, is skipped, or can't play. Nothing about the
+winner's film, yours or your opponent's, and calls `show(rec)` when it ends, or can't play. Nothing about the
 match or the save changes: it only shows what already happened. No film after a draw, a match you left, or an opponent
 leaving; none where the robot can't be drawn (no WebGL): straight to the results, as before. `LF_CONFIG.cine` turns them off
 (`on: false`) or off when you lose (`onLoss: false`).
@@ -73,14 +73,16 @@ While a film is on screen (`LFCine.busy`) the arena under it isn't drawn, so the
 | Flat pictures | Only for the freeze: the comic `burst`, painted once in the card's colours, filling the screen with no room behind it. `bg` keys cut, fade, flash or slam between it and the room (`stage`); add one with `LFCine.painter`. |
 | Effects | Particles in the robot's 3D space, behind or in front of it by depth, plus flat ones on the screen: dust, sparks, glints, light rings, paint splatter, eruptions, explosions, fire, bubbles, confetti, streaks, drips, sprayed tags (they land on the wall where the shot is looking), a bouncing bomb, a thrown flask. `light` and `ring` are light on the room, not things. All of it is one drawing on the robot's canvas, each at its own depth, so an arm hides what is behind it. `pre` fires one already flung out (the freeze). Capped at 520 at once. |
 | Props | Things in the robot's hands, painted: the flask, the punk's guitar (held between two parts of the robot, turning with them). |
-| UI | The logo card, the comic panel, the name, the word, SKIP and NEXT (`css/cine.css`). |
+| UI | The logo card, the comic panel, the name, the word, the preview's SKIP (`css/cine.css`). |
 | Sound | `LFCine.SOUNDS`: each cue made in code for now (Web Audio through the game's own output, so mute works), some using the game's recordings (the line break, the bomb's boom). Replace one with `LFCine.sound(name, f)`. `LFCine.on(f)` hears every cue (the tests use it). |
 | Cosmetics | Each film is the cosmetic `victory:<id>` (registered with `LFCosmetics.register`, kept out of the Customize Lab's inventory). |
 
 ### Skipping and the way out
 
-A tap anywhere jumps to the held pose at once (every moment before it done silently); a second tap goes on. SKIP goes
-straight to the results. NEXT appears in the hold; otherwise the hold moves on by itself after `wait` s. With reduced motion
+After a match nothing skips a film (the owner, 2026-12-17): no SKIP, no NEXT, and taps do nothing. It plays to its end, holds
+the pose `wait` s (1) and the results come by themselves; one that hasn't managed to start within 9 s gives way to them. Only a
+preview (WIN in the profile, `preview: true`) has SKIP, and there a tap jumps to the held pose at once (every moment before it
+done silently) and a second tap closes it. With reduced motion
 it opens straight on the held pose, with no particles.
 
 ## 4. The four films

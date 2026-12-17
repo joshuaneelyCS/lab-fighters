@@ -1699,6 +1699,14 @@ function snapFrame(still, w, h) {     // each frame: the picture in use when it 
   }
   snapUse(true);
 }
+// The arena out of sight under a menu: its canvas goes down to one clear pixel and the room's still picture is let go, so a phone has
+// that memory for what is on screen. The next draw sizes it again, and draws that picture again once it has settled.
+function nap() {
+  if (!R || LAB.isOpen()) return;
+  snapUse(false); SNAP.key.fill(NaN); SNAP.prev.fill(NaN);
+  if (SNAP.tex) { SNAP.tex.dispose(); SNAP.rt.depthTexture.dispose(); SNAP.rt.dispose(); SNAP.tex = SNAP.rt = null; SNAP.mesh.material.uniforms.uC.value = SNAP.mesh.material.uniforms.uD.value = null; }
+  R.setRenderTarget(null); R.setSize(1, 1, false); R.clear(); R.getContext().flush();
+}
 function snapTake(w, h) {
   if (!SNAP.tex || SNAP.tex.image.width !== w || SNAP.tex.image.height !== h) {
     if (SNAP.tex) SNAP.tex.dispose(); if (SNAP.rt) SNAP.rt.dispose();
@@ -1932,7 +1940,7 @@ function info() {
 const CASES = casesStage({ b64, rubber: () => rubber(new MeshStandardMaterial({ vertexColors: true, roughness: 0.34 })) });
 
 window.LFArena3D = { cases: CASES, kit: kitStage({ b64 }),   // (kit: a case opening, kit.mjs)
-  labPicture: backdrop, start, add, draw, project, info, size, tip, has, lightMask, parts, legs, seen, ground: (x, y) => GROUND.at(x, y), bits, portrait, rig: k => rigs[k] || null, cannonParts: CANNON_PARTS, figure, wear, fx: true, lab: LAB,
+  labPicture: backdrop, start, add, draw, nap, project, info, size, tip, has, lightMask, parts, legs, seen, ground: (x, y) => GROUND.at(x, y), bits, portrait, rig: k => rigs[k] || null, cannonParts: CANNON_PARTS, figure, wear, fx: true, lab: LAB,
   room: { set: roomSet, show: roomShow, clear: roomClear, bake: roomBake, info: roomInfo, get on() { return roomOn; }, get built() { return !!(ROOM && ROOM.spec); }, get dbg() { return { ROOM, scene, hemi, sun, R, LIT }; } }, get ready() { return ready; }, get error() { return err; },
   get sunK() { return LIT.k.value; }, set sunK(k) { LIT.k.value = k; },   // how much the sunny patches brighten what's in them (0: not at all; the tests turn it off)
   set lite(on) { liteOn = !!on; }, get lite() { return !!(FIG && FIG.lite) && liteOn; },   // the matches' lighter robot (js/bot-lod.js): off only to test it

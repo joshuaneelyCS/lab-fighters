@@ -48,8 +48,8 @@ const tap = async (P, sel) => { const r = await E(P, s => { const e = document.q
 const up = P => E(P, () => ({ scr: LF.scr, vs: !!document.querySelector('#vs:not(.out)'), cine: !!document.getElementById('cine'), res: !!document.getElementById('res'), role: LF.net.role, r: LF.net.r, ph: LF.G.phase, old: !document.getElementById('over').hidden }));
 const seen = P => E(P, () => { const q = s => { const e = document.querySelector(s); return e ? e.textContent.trim() : null; }, vs = document.getElementById('vs'); return vs && { top: q('#vs .who.top .px-nm'), bot: q('#vs .who.bot .px-nm'), cards: [...vs.querySelectorAll('.half')].map(h => h.dataset.card) }; });
 const res = P => E(P, () => { const r = document.getElementById('res'), n = r.querySelector('.low .note'); return { cls: r.className.match(/\b(win|loss|draw)\b/)[0], names: [...r.querySelectorAll('.who .px-nm')].map(e => e.textContent), tally: [...r.querySelectorAll('.px-tally')].map(e => e.textContent), gain: !!r.querySelector('.px-gain'), btns: [...r.querySelectorAll('.px-btn')].map(b => [b.getAttribute('aria-label'), b.disabled]), note: n.hidden ? '' : n.textContent }; });
-// through the winner's film to the results (NEXT, as soon as it is there)
-const past = async P => { await until(P, () => document.querySelector('#cine.cn-next-on') || document.getElementById('res'), null, 30000); if (await E(P, () => !!document.querySelector('#cine.cn-next-on'))) await tap(P, '#cine .cn-next,#cine [data-act="next"],#cine button:last-of-type'); return until(P, () => document.querySelector('#res.px-info-on') && !document.getElementById('cine'), null, 30000); };
+// the winner's film plays to its end (nothing skips it), then the results come by themselves
+const past = async P => { return until(P, () => document.querySelector('#res.px-info-on') && !document.getElementById('cine'), null, 60000); };
 
 try {
   // ---------- 1. the versus, on both phones, before the arena ----------

@@ -77,7 +77,11 @@ void main() { float k = vC.x;
     return {cv, gl, A, Q, parts, quads: buf(gl.ARRAY_BUFFER, 4, gl.DYNAMIC_DRAW), lost: gl.getExtension('WEBGL_lose_context')};
   }
   const load = () => loading || (loading = build().then(g => (G = g), e => { console.warn('Chemical X pour: ' + (e && e.message || e)); loading = null; tries++; throw e; }));
-  function letGo() { if (!G) return; const g = G; G = loading = null; g.cv.remove(); g.cv.width = g.cv.height = 1; if (g.lost) g.lost.loseContext(); }   // (its memory goes back at once)
+  function letGo() {                   // its memory goes back. Safari lets the last picture shown go only once a new one is: so the canvas, one clear pixel now, stays on the page a few frames more (as js/avatar.js)
+    if (!G) return; const {cv, gl, lost} = G, clear = () => { if (!gl.isContextLost()) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.flush(); } }; G = loading = null;
+    cv.width = cv.height = 1; clear(); cv.removeAttribute('id'); cv.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:.01;pointer-events:none'; document.body.appendChild(cv);
+    let n = 0; const k = setInterval(() => { clear(); if (++n < 4) return; clearInterval(k); cv.remove(); if (lost) lost.loseContext(); }, 40);
+  }
 
   // ---------- how it stands ----------
   // tip: how far over to the left (rad), spin: round its own axis, face: its mouth turned toward you, nod: end over end. In its own space it stands along z, its X toward -y

@@ -177,6 +177,28 @@ async function phone(query = '') {
   await context.close();
 }
 
+// ---------- 5b. a star that can do more than the wall has left bursts through it, however full the wall, and flies on with the rest ----------
+{
+  const { context, errors, E } = await open();
+  const r = await E(() => {
+    const out = [];
+    for (const [who, foe] of [['p', 'b'], ['b', 'p']]) for (const [star, wall, age] of [[10, 1, 0.05], [10, 1, 4], [20, 2, 4], [20, 4, 0.05], [20, 4, 4], [60, 10, 4], [1, 1, 4], [12, 4, 4]]) {
+      CLEAR(); const G = LF.G; G.p.hp = G.p.max = G.b.hp = G.b.max = 5000; G[who].lv.spear = star; G[foe].lv.wall = wall;
+      LF.castWall(foe, 'wall', 120, foe === 'b' ? LF.H * 0.25 : LF.H * 0.75); STEPS(age);
+      const w = G[foe].walls[0], had = w.hp, x = (w.x1 + w.x2) / 2, hp0 = G[foe].hp;
+      LF.shoot(who, x, who === 'p' ? LF.H * 0.8 : LF.H * 0.2); const d = G.shots.find(q => q.own === who), dmg = d.dmg;
+      let past = null; STEPS(6, () => { if (!G[foe].walls.length && past === null) past = G.shots.includes(d) ? +d.hp.toFixed(1) : 0; return G[foe].hp < hp0; });
+      out.push({ who, star, wall, age, dmg, full: had, gone: !G[foe].walls.length, past, hit: hp0 - G[foe].hp });
+    }
+    return out;
+  });
+  const strong = r.filter(o => o.dmg > o.full), weak = r.filter(o => o.dmg <= o.full);
+  check('a star stronger than a full wall: the wall is gone, the star flies on and hits the robot for all it has (both sides, a new wall or an old one)', strong.length === 12 && strong.every(o => o.gone && o.past > 0 && o.hit >= o.dmg), strong.filter(o => !(o.gone && o.past > 0 && o.hit >= o.dmg)).concat(strong.slice(0, 2)));
+  check('...one that is not is stopped by it', weak.length === 4 && weak.every(o => !o.gone && !o.hit), weak);
+  check('no errors', errors.length === 0, errors.join(' | '));
+  await context.close();
+}
+
 // ---------- 6. in the 3D arena ----------
 {
   const { context, page, errors, E } = await open('?a3');
@@ -251,6 +273,15 @@ async function phone(query = '') {
     }));
     check('duel: on the guest\'s phone its wall comes up from when the guest drew it, not from when the host\'s copy arrived', g.seen && g.seen.since > 0 && Math.abs(g.seen.age - g.seen.since) < 0.05, g.seen);
     check('duel: ...so it breaks through on its sound\'s crack', g.up != null && Math.abs(g.up - 0.55) < 0.06, { up: g.up });
+  }
+  // a star that can do more than a full wall can take, in a live duel: through it and on into the robot, on both phones, whoever threw it
+  if (ok) for (const [A, B, n] of [[host, guest, 'the host\'s star, the guest\'s wall'], [guest, host, 'the guest\'s star, the host\'s wall']]) {
+    await host.E(() => { const G = LF.G; G.p.walls = []; G.b.walls = []; G.shots = []; for (const f of [G.p, G.b]) { f.slots = f.slots.map(() => null); f.cool = {}; f.lv.spear = 20; f.lv.wall = 2; } });
+    await guest.E(() => { const G = LF.G; LF.ob.lvl.spear = 20; LF.ob.lvl.wall = 2; G.p.slots = G.p.slots.map(() => null); G.p.cool = {}; });
+    await sleep(600); await B.E(() => LF.castWall('p', 'wall', 110, LF.H * 0.7)); await sleep(1500);   // (each phone tells the other its levels)
+    const seen = P => P.E(() => new Promise(done => { const t0 = performance.now(), G = LF.G, hp = [G.p.hp, G.b.hp], out = { walls: G.p.walls.length + G.b.walls.length, left: 0 }; const tick = () => { for (const d of G.shots) if (!d.staged && G.p.walls.length + G.b.walls.length === 0) out.left++; if (performance.now() - t0 > 4000) { out.lost = [hp[0] - G.p.hp, hp[1] - G.b.hp]; out.still = G.p.walls.length + G.b.walls.length; return done(out); } requestAnimationFrame(tick); }; tick(); }));
+    const b = seen(B), a = seen(A); await A.E(() => LF.shoot('p', 110, LF.H * 0.62)); const [x, y] = [await a, await b];
+    check(`duel: ${n}: the wall is gone, the star flies on and hits for all it has, on both phones`, x.walls === 1 && !x.still && !y.still && x.left > 0 && y.left > 0 && x.lost[1] >= 160 && y.lost[0] === x.lost[1], { thrower: x, other: y });
   }
   check('duel: no errors on the host', host.errors.length === 0, host.errors.join(' | '));
   check('duel: no errors on the guest', guest.errors.length === 0, guest.errors.join(' | '));
