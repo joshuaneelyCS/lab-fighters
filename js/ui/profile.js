@@ -31,7 +31,7 @@ LFUI.add('profile', (() => {
   }
   // your versus look: the card and entrance you wear ('' in the save: the default, LF_CONFIG.present.defaults.you)
   const look = () => { const L = LFProgress.pro.look || {}, d = ((LF_CONFIG.present || {}).defaults || {}).you || {};
-    return {card: window.LFCards && LFCards.has(L.card) ? L.card : d.card || 'lab', entrance: window.LFPresent && LFPresent.ENTRANCES[L.entrance] ? L.entrance : d.entrance || 'guard'}; };
+    return {card: window.LFCards && LFCards.has(L.card) ? L.card : d.card || 'concrete', entrance: window.LFPresent && LFPresent.ENTRANCES[L.entrance] ? L.entrance : d.entrance || 'guard'}; };
   const hasVs = () => !!(window.LFCards && window.LFPresent);
   // your robot: its colour, its celebration, and your versus look (only where the robot can be drawn: without it the
   // choices would show nowhere)
@@ -83,7 +83,7 @@ LFUI.add('profile', (() => {
     const dpr = Math.min(2, devicePixelRatio || 1);
     for (const b of box.querySelectorAll('.pf-tc [data-card]')) {
       const cv = b.querySelector('canvas'), w = b.clientWidth || 100, h = b.clientHeight || 64;
-      const src = LFCards.paint(LFCards.get(b.dataset.card), w * dpr, h * dpr, {focus: [0.5, 0.55]});
+      const src = LFCards.paint(LFCards.get(b.dataset.card), w * dpr, h * dpr, {focus: [0.5, 0.55], tile: true});
       cv.width = src.width; cv.height = src.height; cv.getContext('2d').drawImage(src, 0, 0);
     }
     backdrop(box, card);

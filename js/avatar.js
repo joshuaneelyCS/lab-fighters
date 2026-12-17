@@ -25,7 +25,7 @@
 //   LFAvatar.addMove(id, f), KIT  a move from outside: a clip (LFAnim.clip's fields) or just f(t), its pose t s in; KIT: LFAnim.KIT
 // A scene: {views: [{rect, mask, cam: {eye, at, fov, roll}, ground, floor, figs: [{pose, tint, suit, rim, flash, shadow}]}]}, rect and
 // mask in fractions of the canvas (x right, y down): the camera frames rect (its centre and height), mask (a polygon)
-// clips the view. ground: {img (a square canvas, power-of-two sided, sent to the GPU once), r (its half-size, model units),
+// clips the view. floor: [{at: [x, y], r, ry (its depth, if not round), col [r, g, b, a], ring}], pools of light and shadows on it. ground: {img (a square canvas, power-of-two sided, sent to the GPU once), r (its half-size, model units),
 // at [x, y], fade (where its edge starts fading, 0..1 of r), a (how opaque), tint [r, g, b]}: a painted floor under everything. Model units: the robot is 50 tall, Z up, facing -Y; +X is its own left (your right, facing it).
 window.LFAvatar = (() => {
   const LB = typeof LUMENBOT !== 'undefined' ? LUMENBOT : null, M = LB && LB.meta, RG = window.LFRig, AN = window.LFAnim, MV = window.LFMoves || {};
@@ -354,7 +354,7 @@ void main() {
           gl.uniform3f(R.FU.uC, cx, cy, 0.02); gl.uniform2f(R.FU.uR, rx, ry); gl.uniform4fv(R.FU.uCol, col); gl.uniform1f(R.FU.uRing, ring);
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         };
-        for (const f of v.floor || []) quad(f.at[0], f.at[1], f.r, f.r, f.col, f.ring || 0);
+        for (const f of v.floor || []) quad(f.at[0], f.at[1], f.r, f.ry || f.r, f.col, f.ring || 0);
         for (const fg of v.figs) if (fg.shadow !== false) { const p = full(fg.pose); quad(p.x, p.y, 15 / (1 + p.z * 0.04), 10 / (1 + p.z * 0.04), [0, 0, 0, 0.42 / (1 + p.z * 0.06)]); }
         // the figures
         off(); gl.clear(gl.DEPTH_BUFFER_BIT);

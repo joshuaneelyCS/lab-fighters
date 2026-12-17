@@ -101,7 +101,7 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill'];
 
   // ---------- 4. a film played: the card, the freeze, the hold, NEXT ----------
   await E(() => { window.__cues = []; window.__off = LFCine.on((n, o) => __cues.push([+(window.__p ? __p.t : 0).toFixed(2), n, !!o.quiet])); window.__why = null;
-    window.__p = LFCine.play({ id: 'showoff', who: { name: 'Josh', card: 'furnace' }, manual: true, onDone: w => { window.__why = w; } }); });
+    window.__p = LFCine.play({ id: 'showoff', who: { name: 'Josh', card: 'concrete' }, manual: true, onDone: w => { window.__why = w; } }); });
   check('it opens on the logo card, over everything', await E(() => !!document.querySelector('#cine .cn-card.on') && getComputedStyle(document.getElementById('cine')).zIndex >= 50));
   check('while it plays, the arena under it rests (LFCine.busy)', await E(() => LFCine.busy));
   await page.waitForFunction(() => __p.ready, null, { timeout: 20000 });
@@ -130,7 +130,7 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill'];
   check('and the arena is drawn again', await E(() => !LFCine.busy));
 
   // ---------- 5. tapping skips: to the held pose at once (silently), a second tap goes on; SKIP goes straight on ----------
-  await E(() => { __cues.length = 0; window.__why = null; window.__p = LFCine.play({ id: 'punk', who: { name: 'Josh', card: 'club' }, manual: true, onDone: w => { window.__why = w; } }); });
+  await E(() => { __cues.length = 0; window.__why = null; window.__p = LFCine.play({ id: 'punk', who: { name: 'Josh', card: 'comic' }, manual: true, onDone: w => { window.__why = w; } }); });
   await page.waitForFunction(() => __p.ready, null, { timeout: 20000 });
   const sk = await E(() => { __p.step(1 / 30, 20); const t0 = __p.t, n0 = __cues.length; __p.el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); return { t0, t: __p.t, phase: __p.phase, name: __p.el.classList.contains('cn-name-on'), loud: __cues.slice(n0).filter(c => !c[2] && c[1] !== 'pose').map(c => c[1]) }; });
   check('a tap mid-film jumps to the held pose, its name on, without replaying every sound on the way', sk.phase === 'hold' && sk.t >= 4.5 && sk.name && sk.loud.length === 0, sk);
@@ -145,7 +145,7 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill'];
   // ---------- 6. every film plays through without an error, on its own clock ----------
   for (const id of IDS) {
     const r = await E(async id => {
-      let why = null; const p = LFCine.play({ id, who: { name: 'Robo Rex', card: 'toxic' }, manual: true, onDone: w => { why = w; } });
+      let why = null; const p = LFCine.play({ id, who: { name: 'Robo Rex', card: 'manga' }, manual: true, onDone: w => { why = w; } });
       for (let i = 0; i < 400 && !p.ready; i++) await new Promise(r => setTimeout(r, 50));
       const d = LFCine.get(id); let maxParts = 0;
       for (let t = 0; t < d.len + d.wait + 0.3; t += 1 / 15) { p.step(1 / 15); maxParts = Math.max(maxParts, p.parts); }

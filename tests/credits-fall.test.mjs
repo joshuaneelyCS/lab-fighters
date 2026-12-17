@@ -109,12 +109,13 @@ async function pays(page, name, q, n, go, pic) {
     await page.waitForSelector('#res [data-act="home"]'); return was;
   };
   const home = async () => { await E(page, () => document.querySelector('#res [data-act="home"]').click()); await until(page, () => !document.getElementById('res')); for (let k = 0; k < 12 && await E(page, () => document.querySelectorAll('.ov').length); k++) { await E(page, () => document.querySelectorAll('.ov [data-act="go"]').forEach(b => b.click())); await sleep(250); } await E(page, () => { if (LF.scr !== 'home') LF.goHome(); }); };
-  const was = await match('win'), q = '#res .bal .cchip'; const came = await until(page, () => LFUI.credits.cur, 20000), a = await now(page, q), seen = await E(page, () => [...document.querySelectorAll('#res .g')].filter(g => !g.matches('.co')).every(g => +getComputedStyle(g).opacity > 0.5)); await on(page, 'rest'); await shot(page, 'win');
-  check('a win: they fall once everything else is up', came && a.n === 30 && a.chip === was && seen, { a, seen }); await on(page, 'none'); await sleep(500);
-  const z = await now(page, q), co = await E(page, () => document.querySelector('#res .g.co').textContent); check('a win: then your balance and the +30 are there', z.chip === was + 30 && /\+30/.test(co) && !z.left, { z, co }); await home();
+  const was = await match('win'), q = '#res .g.co';   // (they fall into their own pile, counting up from nothing)
+  const came = await until(page, () => LFUI.credits.cur, 20000), a = await now(page, q), seen = await E(page, () => [...document.querySelectorAll('#res .g')].filter(g => !g.matches('.co')).every(g => +getComputedStyle(g).opacity > 0.5)); await on(page, 'rest'); await shot(page, 'win');
+  check('a win: they fall once everything else is up', came && a.n === 30 && a.chip === 0 && a.coins === was + 30 && seen, { a, seen }); await on(page, 'none'); await sleep(500);
+  const z = await now(page, q), co = await E(page, () => document.querySelector('#res .g.co').textContent); check('a win: then the 30 are there, under your name', z.chip === 30 && /30/.test(co) && !z.left, { z, co }); await home();
   const w2 = await match('loss'); await sleep(700); await E(page, () => document.getElementById('res').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); const t = await until(page, () => LFUI.credits.cur, 1500), b = await now(page, q);
-  check('a tap on the results brings them on at once (they still fall)', t && b.n === 10 && b.chip === w2, b); await E(page, () => document.querySelector('#res [data-act="home"]').click()); await sleep(600);
-  const y = await now(page, '#resbar [data-coin]'); check('DONE while they fall: they are yours, and gone from the screen', !y.phase && !y.left && y.coins === w2 + 10, y);
+  check('a tap on the results brings them on at once (they still fall)', t && b.n === 10 && b.chip === 0, b); await E(page, () => document.querySelector('#res [data-act="home"]').click()); await sleep(600);
+  const y = await now(page, '#resbar [data-coin]'); check('OKAY while they fall: they are yours, and gone from the screen', !y.phase && !y.left && y.coins === w2 + 10, y);
   check('no errors', !errors.length, errors); await context.close();
 }
 

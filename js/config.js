@@ -269,9 +269,10 @@ window.LF_CONFIG = (() => {
     names, icons,
     // what your robot does when you win (clips in js/moves.js; its shot: VICTORIES in js/present.js; its icon: js/ui/profile.js); pro.cele is yours, a bot picks one at random
     // the versus and victory / defeat screens (js/present.js). Each player's Title Card (js/present-cards.js), entrance
-    // and title; these are the defaults for anyone who hasn't chosen (you, and online players whose phone sends none)
-    present: {defaults: {you: {card: 'furnace', entrance: 'guard'}, foe: {card: 'lab', entrance: 'point'}},
-      botCards: ['lab', 'club', 'toxic', 'reactor', 'frozen', 'space', 'comic', 'manga'],   // what bots wear
+    // and title; these are the defaults for anyone who hasn't chosen (you, and online players whose phone sends none): the owner's
+    // black concrete floor, for everyone (2026-12-17)
+    present: {defaults: {you: {card: 'concrete', entrance: 'guard'}, foe: {card: 'concrete', entrance: 'point'}},
+      botCards: ['concrete', 'concrete', 'concrete', 'concrete', 'concrete', 'concrete', 'comic', 'manga'],   // what bots wear: mostly that too
       botEntrances: ['point', 'beckon', 'guard', 'flex']},
     celebrations: [{id: 'flex', name: 'Flex'}, {id: 'wiggle', name: 'Wiggle'}, {id: 'dance', name: 'Dance'}, {id: 'gangnam', name: 'Gangnam'},
       {id: 'fistpump', name: 'Fist pump'}, {id: 'leap', name: 'Jump'}, {id: 'cheerup', name: 'Hooray'}, {id: 'wave', name: 'Wave'}, {id: 'crossed', name: 'Crossed'}],

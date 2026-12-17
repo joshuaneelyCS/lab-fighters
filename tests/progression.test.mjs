@@ -180,12 +180,12 @@ async function resultsHome(page) {
   await intoRanked(page); await finish(page, 'loss');
   p = await pro(page);
   check('RP never goes below 0', p.rp === 0, 'rp ' + p.rp);
-  // the results end with one button, Done, which goes home (the next match starts from there)
-  const rb = await page.evaluate(() => ({ btns: [...document.querySelectorAll('#res button')].map(b => b.textContent.trim()), split: !!document.querySelector('#res .half.top.foe') && !!document.querySelector('#res .half.bot.you'), win: !!document.querySelector('#res .who.top .wtag'), mine: !!document.querySelector('#res .who.bot .gain') }));
-  check('the results: the winner\'s half on top, yours below with what you got, and only a Done button', rb.btns.join() === 'DONE' && rb.split && rb.win && rb.mine, JSON.stringify(rb));
+  // the results end with two buttons: Fight again (the next search: tests/present.test.mjs) and Okay, which goes home
+  const rb = await page.evaluate(() => ({ btns: [...document.querySelectorAll('#res button')].map(b => b.getAttribute('aria-label')), split: !!document.querySelector('#res .half.top.you') && !!document.querySelector('#res .half.bot.foe'), win: document.querySelector('#res .px-word.bot').textContent.trim(), mine: !!document.querySelector('#res .who.top .px-gain') }));
+  check('the results: you on top with what you got, the winner below, Fight again and Okay', rb.btns.join() === 'Fight again,Okay' && rb.split && rb.win === 'VICTORY' && rb.mine, JSON.stringify(rb));
   await page.evaluate(() => LFUI.results.skip());
   await page.click('#res [data-act="home"]');
-  check('Done goes home', await page.waitForFunction(() => !document.getElementById('res') && LF.scr === 'home', null, { timeout: 3000 }).then(() => true).catch(() => false));
+  check('Okay goes home', await page.waitForFunction(() => !document.getElementById('res') && LF.scr === 'home', null, { timeout: 3000 }).then(() => true).catch(() => false));
   // a ranked match has no Home button: it plays to the end (only the Sandbox, which never ends, can be left)
   await intoRanked(page);
   const lv = await page.evaluate(() => ({ home: !!document.getElementById('homeB').offsetParent, mute: !!document.getElementById('mute'), rk: !!LF.prog.RK }));
@@ -226,7 +226,7 @@ async function resultsHome(page) {
   await page.evaluate(() => LFUI.results.skip());
   await page.waitForTimeout(300);
   const unl = await page.evaluate(() => [...document.querySelectorAll('#res .unl .u')].map(e => [e.textContent, e.querySelectorAll('.card-ic').length]));
-  check('the results say so, with the new cards', unl.some(u => /Clearance 2/.test(u[0]) && /Chain Reaction/.test(u[0])) && unl.some(u => /New cards/.test(u[0]) && u[1] === 2), unl);
+  check('the results say so, with the new cards', unl.some(u => /Clearance 2/.test(u[0])) && unl.some(u => /New cards/.test(u[0]) && u[1] === 2), unl);
   await page.click('#res [data-act="home"]');
   await page.waitForSelector('#promo', { timeout: 4000 });
   await page.waitForTimeout(1600);

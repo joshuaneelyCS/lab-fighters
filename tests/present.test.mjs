@@ -1,8 +1,9 @@
 // Headless checks for the match presentation (js/present.js, js/present-cards.js): the Title Card registry (a new card
 // works without touching the engine), each player's choices and their defaults, the timeline's sound cues in order, the
 // versus screen's tap-to-skip, the victory screen's rewards arriving one at a time and all there after a skip or with
-// reduced motion, a Title Card saved with your profile and sent online, the developer tools' camera viewer, and picking
-// your Title Card and entrance on the profile (VS plays the screen over it).
+// reduced motion, a Title Card saved with your profile and sent online, the developer tools' camera viewer, picking your Title
+// Card and entrance on the profile (VS plays the screen over it), both screens laid out on small and tall phones with long names,
+// and FIGHT AGAIN going straight into the next search.
 // Chrome's headless shell, no windows. The robots are drawn in software here, so the page asks for them with ?av.
 // Usage: node tests/present.test.mjs [screenshotDir]
 //   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
@@ -45,7 +46,7 @@ const results = (page, o) => page.evaluate(o => {
   const q = LFProgress.pro, n = LFLabs.of(q.rp).n, opp = LFMatchmaking.makeOpponent(LFProgress.findRequest());
   const d = o.result === 'win' ? 30 : o.result === 'loss' ? -15 : 0, c = o.result === 'win' ? 30 : 10;
   LFUI.results.show({ id: 'test', t: Date.now(), result: o.result, abandoned: false, opp, rp: { before: q.rp, after: q.rp + d, delta: d },
-    coins: { earned: c, promo: 0, after: q.coins + c }, promoted: o.promoted || [], reached: [], lab: { before: n, after: n } }, o.show || {});
+    coins: { earned: c, promo: 0, after: q.coins + c }, promoted: o.promoted || [], reached: o.reached || [], lab: { before: n, after: n } }, o.show || {});
 }, o);
 const chips = page => page.evaluate(() => ({ on: [...document.querySelectorAll('#res .g')].map(g => g.classList.contains('on')), rp: document.querySelector('#res [data-n="rp"]').textContent,
   co: document.querySelector('#res [data-n="co"]').textContent, unl: document.querySelectorAll('#res .unl .u').length }));
@@ -59,27 +60,27 @@ const chips = page => page.evaluate(() => ({ on: [...document.querySelectorAll('
     return { ids, you, foe, bad, again: LFPresent.loadout({ side: 'foe', name: 'Bob' }).defeat === foe.defeat,
       cams: Object.keys(LFPresent.CAMS).length, ent: Object.keys(LFPresent.ENTRANCES), def: Object.keys(LFPresent.DEFEATS) };
   });
-  check('nine Title Cards, the lab and the furnace among them', R.ids.length === 9 && ['lab', 'furnace', 'club', 'toxic', 'reactor', 'frozen', 'space', 'comic', 'manga'].every(k => R.ids.includes(k)), R.ids.join());
-  check('your defaults: the furnace card, the guard, the flex; theirs: the lab card, pointing', R.you.card === 'furnace' && R.you.entrance === 'guard' && R.you.victory === 'flex' && R.foe.card === 'lab' && R.foe.entrance === 'point', { you: R.you, foe: R.foe });
-  check('an unknown card or entrance falls back to the default', R.bad.card === 'lab' && R.bad.entrance === 'point', R.bad);
+  check('three Title Cards: the black concrete floor, Comic and Manga', R.ids.join() === 'concrete,comic,manga', R.ids.join());
+  check('everyone stands on the concrete unless they pick another; you guard and flex, they point', R.you.card === 'concrete' && R.you.entrance === 'guard' && R.you.victory === 'flex' && R.foe.card === 'concrete' && R.foe.entrance === 'point', { you: R.you, foe: R.foe });
+  check('an unknown card or entrance falls back to the default', R.bad.card === 'concrete' && R.bad.entrance === 'point', R.bad);
   check('a player\'s defeat is picked by their name, the same every time', R.again && R.def.includes(R.foe.defeat), R.foe.defeat);
-  check('entrances, defeats and camera presets to choose from', R.ent.length >= 4 && R.def.length >= 3 && R.cams >= 10, { ent: R.ent, def: R.def, cams: R.cams });
+  check('entrances, defeats and camera presets to choose from', R.ent.length >= 4 && R.def.length >= 3 && R.cams >= 4, { ent: R.ent, def: R.def, cams: R.cams });
   // a new card from outside the engine: added, then shown
-  await page.evaluate(() => LFCards.add({ id: 'test-card', name: 'Test card', pal: { base: '#1a8f6e', deep: '#062a20', glow: '#7affd0' }, paint: ['burst'], fx: ['stars'] }));
+  await page.evaluate(() => LFCards.add({ id: 'test-card', name: 'Test card', pal: { base: '#1a8f6e', deep: '#062a20', glow: '#7affd0' }, paint: ['burst'], fx: ['sparks'] }));
   await page.evaluate(() => LFUI.match.preview({ you: { card: 'test-card' } }));
   await page.waitForSelector('#vs'); await sleep(400);
   const V = await page.evaluate(() => {
-    const h = document.querySelector('#vs .half.bot'), bg = h.querySelector('.px-bg'), x = bg.getContext('2d').getImageData(bg.width >> 1, bg.height >> 1, 1, 1).data;
-    return { card: h.dataset.card, w: bg.width, px: [...x].slice(0, 3), fx: h.querySelectorAll('.pfx-stars i').length, top: document.querySelector('#vs .half.top').dataset.card };
+    const h = document.querySelector('#vs .half.top'), bg = h.querySelector('.px-bg'), x = bg.getContext('2d').getImageData(bg.width >> 1, bg.height >> 1, 1, 1).data;
+    return { card: h.dataset.card, w: bg.width, px: [...x].slice(0, 3), fx: h.querySelectorAll('.pfx-sparks i').length, you: h.classList.contains('you') };
   });
-  check('a card added with LFCards.add is drawn behind your robot, effects and all', V.card === 'test-card' && V.w > 100 && V.px.some(v => v > 0) && V.fx > 0, V);
+  check('a card added with LFCards.add is drawn behind your robot, on top, effects and all', V.you && V.card === 'test-card' && V.w > 100 && V.px.some(v => v > 0) && V.fx > 0, V);
   await shot(page, 'pr1-versus-test-card');
   await page.waitForFunction(() => !document.getElementById('vs'), null, { timeout: 8000 });
   // saved with your profile, sent online, checked on load
-  const S = await page.evaluate(() => { LFProgress.setLook('card', 'space'); LFProgress.setLook('entrance', 'beckon'); const p = LFOnline.profileOf({ rp: 0 }); return { card: p.card, entrance: p.entrance }; });
-  check('your Title Card and entrance go online with your profile', S.card === 'space' && S.entrance === 'beckon', S);
+  const S = await page.evaluate(() => { LFProgress.setLook('card', 'manga'); LFProgress.setLook('entrance', 'beckon'); const p = LFOnline.profileOf({ rp: 0 }); return { card: p.card, entrance: p.entrance }; });
+  check('your Title Card and entrance go online with your profile', S.card === 'manga' && S.entrance === 'beckon', S);
   await page.reload(); await page.waitForFunction(() => window.LF && window.LFProgress);
-  check('...and are saved', await page.evaluate(() => LFProgress.pro.look.card === 'space' && LFProgress.pro.look.entrance === 'beckon'));
+  check('...and are saved', await page.evaluate(() => LFProgress.pro.look.card === 'manga' && LFProgress.pro.look.entrance === 'beckon'));
   await page.evaluate(() => { LFProgress.pro.look.card = '<b>x</b>'; LFProgress.save(); });
   await page.reload(); await page.waitForFunction(() => window.LF && window.LFProgress);
   check('a card id that isn\'t one is dropped on load', await page.evaluate(() => LFProgress.pro.look.card === ''));
@@ -103,20 +104,24 @@ const chips = page => page.evaluate(() => ({ on: [...document.querySelectorAll('
   const gone = await page.evaluate(() => ({ vs: !!document.getElementById('vs'), busy: LFUI.match.busy, last: __cues[__cues.length - 1][0] }));
   check('a tap cuts straight to the arena (here, a preview: away)', !gone.vs && !gone.busy && gone.last === 'toBattle', gone);
 
-  // a win: the rewards one at a time, after the freeze-frame
+  // a win: the rewards one at a time, after the words
   await page.evaluate(() => { __cues.length = 0; });
-  await results(page, { result: 'win', promoted: [2], show: { you: { victory: 'flex' }, foe: { defeat: 'kneel' } } });
+  await results(page, { result: 'win', promoted: [2], reached: [await page.evaluate(() => LFMilestones.all().find(m => m.reward.case).id)], show: { you: { victory: 'flex' }, foe: { defeat: 'kneel' } } });
   await page.waitForSelector('#res');
-  await page.waitForFunction(() => document.querySelectorAll('#res .g.on').length === 2, null, { timeout: 25000 });   // (the credits last: they fall first)
-  await sleep(1400);
+  await page.waitForFunction(() => document.querySelectorAll('#res .g.on').length === 3 && LFUI.credits.cur, null, { timeout: 25000 });
+  const before = await page.evaluate(() => getComputedStyle(document.querySelector('#res [data-n="co"]')).opacity);   // (its credits are still falling)
+  await page.waitForFunction(() => !LFUI.credits.cur, null, { timeout: 25000 }); await sleep(300);
   await shot(page, 'pr3-results-win');
-  const W = await page.evaluate(() => ({ cues: __cues.map(c => c[0]), t: __cues, freeze: LFUI.results.scene.freezeAt + LFUI.results.scene.freezeFor }));
+  const W = await page.evaluate(() => ({ cues: __cues.map(c => c[0]), t: __cues }));
   const at = n => (W.t.find(c => c[0] === n) || [])[1];
-  check('victory: the entrance, VICTORY, DEFEAT, the freeze, then each reward', ['entrance', 'victory', 'defeat', 'freeze'].every(n => W.cues.includes(n)) && W.cues.filter(n => n === 'reward').length === 2 && at('victory') < at('freeze') && at('freeze') < at('reward'), W.cues.join());
+  check('victory: the entrance, VICTORY, DEFEAT, then each reward', ['entrance', 'victory', 'defeat'].every(n => W.cues.includes(n)) && W.cues.filter(n => n === 'reward').length === 3 && at('victory') < at('defeat') && at('defeat') < at('reward'), W.cues.join());
+  const G = await page.evaluate(() => [...document.querySelectorAll('#res .who.top .g')].map(g => g.getAttribute('aria-label') + ' ' + g.querySelector('b').textContent + ' ' + (g.querySelector('img').naturalWidth > 20)));
+  check('...your credits, your Chemical X and the case it reached, each with its picture, under your name on top', G.join() === 'Credits 30 true,Chemical X +30 true,Specimen case \u00d71 true', G.join());
+  check('...the credits\' number shows as they land, not before', before === '0' && await page.evaluate(() => getComputedStyle(document.querySelector('#res [data-n="co"]')).opacity) === '1', before);
   check('...the kneel\'s fist hits the floor with a thud', W.cues.includes('thud'), W.cues.join());
-  check('...the Research Points count up, ticking as they go', W.cues.filter(n => n === 'count').length >= 2, W.cues.filter(n => n === 'count').length);   // (a tick a frame at most: few frames in software)
+  check('...the Chemical X counts up, ticking as they go', W.cues.filter(n => n === 'count').length >= 2, W.cues.filter(n => n === 'count').length);   // (a tick a frame at most: few frames in software)
   const C = await chips(page);
-  check('...and land on what you got, the unlocks after them', C.on.every(Boolean) && C.rp === '+30' && C.co === '+30' && C.unl >= 1, C);
+  check('...and land on what you got, the unlocks after them', C.on.every(Boolean) && C.rp === '+30' && C.co === '30' && C.unl >= 1, C);
   await page.click('#res [data-act="home"]');
   await page.waitForFunction(() => !document.getElementById('res'), null, { timeout: 4000 });
 
@@ -130,7 +135,7 @@ const chips = page => page.evaluate(() => ({ on: [...document.querySelectorAll('
   const t2 = await page.evaluate(() => LFUI.results.scene.t);
   check('a tap skips to the end: every reward shown at once, and your credits fall', K0.rp === '+30' && K0.unl >= 1 && falls === 30, { K0, falls });
   await page.evaluate(() => LFUI.credits.cur && LFUI.credits.cur.finish()); await sleep(100); const K = await chips(page);
-  check('...then they are there too', K.on.every(Boolean) && K.rp === '+30' && K.co === '+30' && K.unl >= 1, K);
+  check('...then they are there too', K.on.every(Boolean) && K.rp === '+30' && K.co === '30' && K.unl >= 1, K);
   check('...and the robots go on moving', t2 > t1 + 0.3, { t1, t2 });
   await page.click('#res [data-act="home"]');
   await page.waitForFunction(() => !document.getElementById('res'), null, { timeout: 4000 });
@@ -143,20 +148,20 @@ const chips = page => page.evaluate(() => ({ on: [...document.querySelectorAll('
   const { page, context, errors } = await open();
   await results(page, { result: 'loss', promoted: [] });
   await page.waitForSelector('#res'); await sleep(300);
-  const C = await chips(page), D = await page.evaluate(() => ({ skip: document.getElementById('res').classList.contains('px-skip'), h1: document.querySelector('#res h1').textContent, word: getComputedStyle(document.querySelector('#res .px-word.top')).opacity }));
-  check('reduced motion: the rewards already counted', C.on.every(Boolean) && C.rp === '−15' && C.co === '+10', C);
-  check('...DEFEAT for you, VICTORY over them, no animations', D.skip && D.h1 === 'DEFEAT' && D.word === '1', D);
+  const C = await chips(page), D = await page.evaluate(() => ({ skip: document.getElementById('res').classList.contains('px-skip'), h1: document.querySelector('#res h1').textContent.trim(), them: document.querySelector('#res .px-word.bot').textContent.trim(), word: getComputedStyle(document.querySelector('#res .px-word.top')).opacity }));
+  check('reduced motion: the rewards already counted', C.on.every(Boolean) && C.rp === '−15' && C.co === '10', C);
+  check('...DEFEAT for you, on top, VICTORY for them, no animations', D.skip && D.h1 === 'DEFEAT' && D.them === 'VICTORY' && D.word === '1', D);
   await shot(page, 'pr4-results-reduced');
   await page.evaluate(() => LFUI.results.close(true));
   // the developer tools' camera viewer: each preset in turn
-  await page.evaluate(() => LFPresent.viewer({ card: 'club', move: 'flex' }));
+  await page.evaluate(() => LFPresent.viewer({ card: 'manga', move: 'flex' }));
   await page.waitForSelector('.px-cam'); await sleep(300);
   const a = await page.evaluate(() => document.querySelector('.px-cam .px-camui b').textContent);
   await page.click('.px-cam [data-c="next"]');
   const b = await page.evaluate(() => document.querySelector('.px-cam .px-camui b').textContent);
   await shot(page, 'pr5-cameras');
   await page.click('.px-cam [data-c="close"]');
-  check('the camera viewer steps through the presets and closes', a === 'visor' && b === 'helmet' && !(await page.$('.px-cam')), { a, b });
+  check('the camera viewer steps through the presets and closes', a === 'stand' && b === 'hero' && !(await page.$('.px-cam')), { a, b });
   check('the clock\'s speed is clamped (slow motion for previews)', await page.evaluate(() => { LFPresent.speed = 0; const lo = LFPresent.speed; LFPresent.speed = 9; const hi = LFPresent.speed; LFPresent.speed = 1; return lo === 1 && hi === 2; }));
   check('no page errors (reduced motion)', errors.length === 0, errors.join(' | '));
   await context.close();
@@ -171,22 +176,22 @@ const chips = page => page.evaluate(() => ({ on: [...document.querySelectorAll('
     ents: [...document.querySelectorAll('.pf-en [data-entrance]')].map(b => b.textContent.trim() + ':' + b.getAttribute('aria-checked')),
     roles: [...document.querySelectorAll('.pf-tc, .pf-en')].map(e => e.getAttribute('role')).join(), bg: document.querySelector('.pf-av').dataset.card,
     painted: [...document.querySelectorAll('.pf-tc canvas')].every(c => c.width > 50 && c.height > 30) }));
-  check('the profile offers the nine Title Cards, the furnace (your default) chosen', P.cards.length === 9 && P.cards.filter(c => c.endsWith(':true')).join() === 'furnace:true' && P.roles === 'radiogroup,radiogroup', P.cards.join());
-  check('...each painted as a small tile, the chosen one behind your robot', P.painted && P.bg === 'furnace', P);
+  check('the profile offers the three Title Cards, the concrete (the default) chosen', P.cards.length === 3 && P.cards.filter(c => c.endsWith(':true')).join() === 'concrete:true' && P.roles === 'radiogroup,radiogroup', P.cards.join());
+  check('...each painted as a small tile, the chosen one behind your robot', P.painted && P.bg === 'concrete', P);
   check('...and the four entrances, Guard (your default) chosen', P.ents.join() === 'Point:false,Guard:true,Come on:false,Flex:false', P.ents.join());
   await page.evaluate(() => document.querySelector('.pf-tc').scrollIntoView({ block: 'center' }));
-  await page.click('.pf-tc [data-card="frozen"]');
+  await page.click('.pf-tc [data-card="comic"]');
   await page.click('.pf-en [data-entrance="flex"]');
   const Q = await page.evaluate(() => ({ look: LFProgress.pro.look, bg: document.querySelector('.pf-av').dataset.card,
     on: [...document.querySelectorAll('.pf-tc [aria-checked="true"], .pf-en [aria-checked="true"]')].map(b => b.dataset.card || b.dataset.entrance).join() }));
-  check('picking a card and an entrance saves them, and the card goes behind your robot', Q.look.card === 'frozen' && Q.look.entrance === 'flex' && Q.bg === 'frozen' && Q.on === 'frozen,flex', Q);
+  check('picking a card and an entrance saves them, and the card goes behind your robot', Q.look.card === 'comic' && Q.look.entrance === 'flex' && Q.bg === 'comic' && Q.on === 'comic,flex', Q);
   await shot(page, 'pr6-profile');
   // VS: your versus screen over the profile, wearing them; a tap, and the profile is back
   await page.evaluate(() => { LF_CONFIG.matchmaking.versus = 30; });
   await page.click('.pf-try');
   await page.waitForSelector('#vs'); await sleep(1600);
   const V = await page.evaluate(() => { const v = document.getElementById('vs'); return { card: v.querySelector('.half.you').dataset.card, over: +getComputedStyle(v).zIndex > +getComputedStyle(document.querySelector('.sh')).zIndex }; });
-  check('VS plays your versus screen over the profile, on your card', V.card === 'frozen' && V.over, V);
+  check('VS plays your versus screen over the profile, on your card', V.card === 'comic' && V.over, V);
   await shot(page, 'pr7-profile-vs');
   await page.click('#vs'); await sleep(1200);
   const B = await page.evaluate(() => ({ vs: !!document.getElementById('vs'), sheet: !!document.querySelector('.sh .pf-tc'), busy: LFUI.match.busy, scr: LF.scr }));
@@ -197,8 +202,63 @@ const chips = page => page.evaluate(() => ({ on: [...document.querySelectorAll('
   await page.evaluate(() => { document.querySelectorAll('.ov').forEach(e => e.remove()); LFUI.profile.open(); });
   await page.waitForSelector('.pf-tc');
   const K = await page.evaluate(() => [...document.querySelectorAll('.pf-tc [aria-checked="true"], .pf-en [aria-checked="true"]')].map(b => b.dataset.card || b.dataset.entrance).join());
-  check('...and still chosen after a reload', K === 'frozen,flex', K);
+  check('...and still chosen after a reload', K === 'comic,flex', K);
   check('no page errors (profile)', errors.length === 0, errors.join(' | '));
+  await context.close();
+}
+
+// ---- 5. the poster on every phone: you on top whoever won, nothing over the edge, over the line or over the buttons, the longest names whole ----
+{
+  const { page, context, errors } = await open();
+  const bad = [], names = ['Ana', 'Xx_Dr_Catalyst_x', 'WWWWWWWWWWWWWWWW'];
+  const look = () => page.evaluate(() => {
+    const el = document.querySelector('#res,#vs'), W = innerWidth, H = innerHeight, R = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }, out = [], S = LFPresent.SEAM, seam = x => (S.l + (S.r - S.l) * x / W) * H;
+    if (!el.querySelector('.half.top.you') || !el.querySelector('.half.bot.foe')) out.push('not you on top');
+    for (const k of ['top', 'bot']) {
+      const w = el.querySelector('.px-word.' + k + ' svg g'), who = el.querySelector('.who.' + k), n = who.querySelector('.px-nm span'), boxes = [['name', R(n)], ['details', R(who)]]; if (w) boxes.push(['word', R(w)]);
+      for (const [nm, r] of boxes) { if (r[0] < 4 || r[2] > W - 4 || r[1] < 4 || r[3] > H - 4) out.push(`${k} ${nm} off the screen`); if (k === 'top' ? r[3] > seam(r[2]) : r[1] < seam(r[0]) - 1) out.push(`${k} ${nm} over the line`); }
+      if (w && R(w)[3] > R(n)[1] + 1) out.push(`${k} word on the name`);
+      if (n.scrollWidth > n.clientWidth + 1 && !/^W+$/.test(n.textContent)) out.push(`${k} name cut: ${n.textContent}`);
+      if (getComputedStyle(n.parentNode).fontSize.replace('px', '') < 11) out.push(`${k} name too small`);
+    }
+    const b = [...el.querySelectorAll('.px-btn')].map(R); if (b.length) { if (b[0][2] > b[1][0] || b.some(r => r[0] < 8 || r[2] > W - 8 || r[3] > H - 8 || r[3] - r[1] < 44)) out.push('buttons ' + JSON.stringify(b)); if (R(el.querySelector('.who.bot'))[3] > b[0][1]) out.push('their name on the buttons'); }
+    return out;
+  });
+  for (const [w, h] of [[320, 568], [375, 667], [390, 844], [430, 932], [768, 1024]]) {
+    await page.setViewportSize({ width: w, height: h });
+    for (const name of names) {
+      for (const result of ['win', 'loss', 'draw']) {
+        await results(page, { result, reached: result === 'win' ? [await page.evaluate(() => LFMilestones.all().find(m => m.reward.case).id)] : [], show: { you: { name }, foe: { name: name === 'Ana' ? 'BeakerBreaker' : name } } });
+        await page.waitForSelector('#res'); for (const q of await look()) bad.push(`${w}x${h} ${result} ${name}: ${q}`);
+        await page.evaluate(() => LFUI.results.close(true));
+      }
+      await page.evaluate(name => { window.__vs = LFPresent.versus({ you: { side: 'you', name, icon: 'Na', rp: 0 }, foe: { side: 'foe', name, icon: 'Cl', rp: 0 }, length: 60 }); document.body.appendChild(__vs.el); __vs.start(); }, name);
+      for (const q of await look()) bad.push(`${w}x${h} versus ${name}: ${q}`);
+      await page.evaluate(() => { __vs.stop(); __vs.el.remove(); });
+    }
+  }
+  check('both screens fit phones from 320 x 568 to 430 x 932 and an iPad, with names up to 16 letters, winning, losing and drawing', bad.length === 0, bad.slice(0, 12).join(' | '));
+  check('no page errors (layout)', errors.length === 0, errors.join(' | '));
+  await context.close();
+}
+
+// ---- 6. FIGHT AGAIN: straight into the next search; with new cards waiting it only goes Home ----
+{
+  const { page, context, errors } = await open({ motion: true });
+  await page.evaluate(() => { LFUI.credits.off = true; LFMatchmaking.find = () => ({ promise: new Promise(() => {}), cancel() {} }); });
+  await results(page, { result: 'loss' });
+  await page.waitForSelector('#res'); await sleep(1200);
+  await page.click('#res [data-act="again"]');
+  const on = await page.waitForFunction(() => !document.getElementById('res') && document.getElementById('mm') && LFUI.match.busy && LF.scr === 'home', null, { timeout: 6000 }).then(() => true, () => false);
+  check('FIGHT AGAIN goes Home and starts the next search by itself', on);
+  await sleep(600); await page.evaluate(() => LFUI.match.cancel({ quick: true }));
+  await page.waitForFunction(() => !LFUI.match.busy, null, { timeout: 8000 });
+  await page.evaluate(() => { const q = LFProgress.pro; LFUI.results.show({ id: 'test', t: 0, result: 'win', abandoned: false, opp: LFMatchmaking.makeOpponent(LFProgress.findRequest()), cards: ['hand'], rp: { before: 0, after: 30, delta: 30 }, coins: { earned: 30, promo: 0, after: q.coins }, promoted: [], reached: [], lab: { before: 1, after: 1 } }); });
+  await page.waitForSelector('#res'); await sleep(1200);
+  await page.click('#res [data-act="again"]'); await sleep(1500);
+  const N = await page.evaluate(() => ({ res: !!document.getElementById('res'), busy: LFUI.match.busy, scr: LF.scr }));
+  check('...but not past new cards: then it only goes Home', !N.res && !N.busy && N.scr === 'home', N);
+  check('no page errors (FIGHT AGAIN)', errors.length === 0, errors.join(' | '));
   await context.close();
 }
 
