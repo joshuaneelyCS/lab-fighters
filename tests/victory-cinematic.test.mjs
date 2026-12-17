@@ -155,6 +155,22 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill'];
     check(`${id}: plays to the end and moves on by itself; its effects stay within the particle budget`, r.why === 'auto' && r.gone && r.maxParts > 0 && r.maxParts <= 520, r);
   }
 
+  // ---------- 6b. the room: a real floor and wall under the film's own camera, so nothing can slide against the robot ----------
+  const room = await E(async () => {
+    const start = async id => { const p = LFCine.play({ id, who: { name: 'Josh', card: 'comic' }, manual: true, stay: true }); for (let i = 0; i < 400 && !p.ready; i++) await new Promise(r => setTimeout(r, 50)); return p; };
+    const px = (p, x, y) => { const c = p.el.querySelector('.cn-3d'), g = c.getContext('webgl2') || c.getContext('webgl'), b = new Uint8Array(4); p.step(0.0001); g.readPixels(Math.round(x * c.width), Math.round((1 - y) * c.height), 1, 1, g.RGBA, g.UNSIGNED_BYTE, b); return [...b]; };
+    const to = (p, t) => p.step(1 / 30, Math.max(0, Math.round((t - p.t) * 30))), out = {};
+    let p = await start('showoff'); out.flat = [...p.el.querySelectorAll('.cn-bg canvas')].map(c => c.dataset.l); out.layers = p.el.querySelectorAll('.cn-stage > canvas, .cn-bg canvas').length;
+    to(p, 2.0); out.floor = px(p, 0.5, 0.985); out.wall = px(p, 0.04, 0.3); to(p, 3.9); out.freeze = px(p, 0.04, 0.3); to(p, 5.4); out.hold = px(p, 0.5, 0.985); out.err = p.el.querySelector('.cn-3d').getContext('webgl2').getError(); p.stop();
+    p = await start('punk'); const ink = () => { const d = p.wall.getContext('2d').getImageData(0, 0, p.wall.width, p.wall.height).data; let n = 0; for (let i = 3; i < d.length; i += 4 * 7) n += d[i]; return n; };
+    const a = ink(); to(p, 0.7); out.before = ink() === a; to(p, 2.2); out.tags = ink() > a * 1.05; p.stop(); return out;
+  });
+  const solid = q => q[3] > 160 && q[0] + q[1] + q[2] > 12;
+  check('the films happen in one room: the only flat picture is the comic burst, all the rest is drawn on the robot\'s own canvas', room.flat.join() === 'burst' && room.layers === 2 && room.err === 0, room);
+  check('...with a floor under the robot in the action and the hold, and a wall behind it', solid(room.floor) && solid(room.hold) && room.wall[3] === 255, room);
+  check('...and in the freeze only the comic panel behind it', room.freeze[3] < 40, room.freeze);
+  check('...The Punk\'s wall is sprayed on before it starts, and each cut\'s tag lands on it', room.before && room.tags, room);
+
   // ---------- 7. the cosmetics: worn, saved, locked ----------
   const cos = await E(() => {
     const was = LF_CONFIG.lab.devUnlockAll; LF_CONFIG.lab.devUnlockAll = false;
