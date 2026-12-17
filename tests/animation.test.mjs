@@ -2,7 +2,7 @@
 // a browser: poses written the readable way, keys, easing, mixing, mirroring, events, jumps, secondary motion, gestures, playing one
 // clip into another; and, for each clip, its whole length looked over for joints past their limits, hands out of reach or inside the
 // body, sliding feet, lost balance and jerks. It also runs the example in ANIMATION_GUIDE.md. Usage: node tests/animation.test.mjs
-import path from 'path'; import fs from 'fs'; import { fileURLToPath } from 'url';
+import path from 'path'; import fs from 'fs'; import { fileURLToPath } from 'url'; import { read } from '../tools/rig/mesh.mjs';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..'); globalThis.window = globalThis;
 for (const f of ['rig', 'anim', 'dances', 'moves', 'cine-wins']) await import(`${ROOT}/js/${f}.js`);
 const R = LFRig, A = LFAnim, { sub, len, qr } = R.M, D2R = Math.PI / 180, r2 = v => Math.round(v * 100) / 100;
@@ -111,7 +111,7 @@ const PARTS = S => ({ head: R.place(S, 'head', R.HEAD.c), hips: S.x[0], handL: S
   const want = { idle: 'stand', walk: 'move', jump: 'move', flex: 'celebrate', dance: 'celebrate', wiggle: 'celebrate', gangnam: 'celebrate', fistpump: 'celebrate', leap: 'celebrate', cheerup: 'celebrate', wave: 'celebrate', crossed: 'stand', point: 'versus', kneel: 'lose', slump: 'lose', shrug: 'lose', clap: 'lose', hit: 'match', down: 'match' };
   check('the moves asked for are all there: idle, walk, jump, flex, dances, fist pump, defeat, crossed arms, pointing, celebrations', Object.entries(want).every(([id, tag]) => A.has(id) && A.get(id).tags.includes(tag)));
   // what each clip may have wrong with it: nothing, but for these, each looked at by eye (captured dancing; a fall; the first twentieth of a film's shot)
-  const KNOWN = { gangnam: { reach: 3.5, clip: 3.2, limit: 0.7 }, kneel: { balance: 2.6 }, punkLand: { clip: 3.1 } }, list = A.list().filter(c => !c.id.startsWith('t-')), wrong = []; let slid = 0, who = '';
+  const KNOWN = { gangnam: { reach: 3.5, clip: 3.2, limit: 0.7 }, punkLand: { clip: 3.1 } }, list = A.list().filter(c => !c.id.startsWith('t-')), wrong = []; let slid = 0, who = '';
   for (const c of list) { const a = A.audit(c.id); for (const i of a.issues) if (!(KNOWN[c.id] && i.by <= (KNOWN[c.id][i.kind] || 0))) wrong.push(`${c.id} ${i.t} s: ${i.says}`); const s = Math.max(a.slide.L, a.slide.R) / (a.frames / 60); if (s > slid) { slid = s; who = c.id; } }
   check(`all ${list.length} clips, looked over from start to end: no joint past its limit, no hand out of reach or in the body, no foot sliding, no jerk`, !wrong.length, wrong.slice(0, 8));
   check('...feet that bear weight stay put (under a twentieth of a unit a second)', slid < 0.05, { most: r2(slid), who });
@@ -123,6 +123,23 @@ const PARTS = S => ({ head: R.place(S, 'head', R.HEAD.c), hips: S.x[0], handL: S
   check('the flex is the whole body: chest swells, back and hips turn and lean, knees give, the head looks from arm to arm, fists turn and clench, biceps bulge', moves.puff > 0.6 && moves.cb > 0.3 && moves.cs > 0.2 && moves.ht > 0.2 && moves.sx > 1.5 && moves.drop > 1.5 && moves.nt > 0.5 && moves.lwt > 0.8 && moves.rmu > 0.5 && moves.Fo > 1, moves);
   const S = R.solve(A.sample('flex', 1.3)), T = R.solve(A.sample('flex', 2.2)), fist = [S, T].flatMap(X => ['L', 'R'].map(s => X.hand[s].at[2] - X.hand[s].elbow[2]));
   check('...its fists stand above their elbows, elbows bent, both arms', fist.filter(v => v > 3).length >= 3, fist.map(r2));
+  // on its knees (the results' kneel, a match's knockout): the skin of both knees on the floor from the landing on, the boots rolled over
+  // behind them, the hips over the shins and not out in front of the knees. A crouch leaning forward isn't a kneel (the owner, 2026-12-17)
+  const mesh = read(), NM = R.JOINTS.map(j => j.name), PARTOF = { shin: 'knee', thigh: 'knee', foot: 'boot', toe: 'boot' }, SKINS = {}; for (let i = 0; i < mesh.n; i++) { let k = 0; for (let j = 1; j < 4; j++) if (mesh.w[i * 4 + j] > mesh.w[i * 4 + k]) k = j; const n = NM[mesh.bone[i * 4 + k]], part = PARTOF[n.slice(0, -1)]; if (part) (SKINS[part + n.slice(-1)] = SKINS[part + n.slice(-1)] || []).push(i); }
+  const lowest = (pal, list) => { let z = 9; for (const i of list) z = Math.min(z, R.skin(pal, [0, 1, 2].map(c => mesh.P[i * 3 + c]), [0, 1, 2, 3].map(c => mesh.bone[i * 4 + c]), [0, 1, 2, 3].map(c => mesh.w[i * 4 + c]))[2]); return z; };
+  for (const id of ['kneel', 'down']) {
+    const d = A.get(id), land = A.events(id, 0, 3).find(e => e.id === 'knees').t, o = { knee: [9, -9], boot: [9, -9], behind: 9, hips: 9, lean: -99 };
+    for (let t = land + 0.02; t < d.len; t += 0.11) {
+      const p = A.sample(id, t), X = R.solve(p), pal = R.bones(p), head = R.place(X, 'head', R.HEAD.c);
+      for (const s of ['L', 'R']) {
+        for (const k of ['knee', 'boot']) { const z = lowest(pal, SKINS[k + s]); o[k] = [Math.min(o[k][0], z), Math.max(o[k][1], z)]; }
+        const kn = X.x[R.IX['shin' + s]]; o.behind = Math.min(o.behind, R.place(X, 'foot' + s, R.AT[s].toe)[1] - kn[1]); o.hips = Math.min(o.hips, X.x[0][1] - kn[1]); if (t > d.from) o.lean = Math.max(o.lean, kn[1] - head[1]);
+      }
+    }
+    for (const k in o) o[k] = Array.isArray(o[k]) ? o[k].map(r2) : r2(o[k]);
+    check(`${id}: really on its knees: both knees on the floor from the landing on, the boots lying behind them`, o.knee[0] > -0.4 && o.knee[1] < 0.25 && o.boot[0] > -0.4 && o.boot[1] < 0.25 && o.behind > 8, o);
+    check('...its hips over its shins, and as it stays there its head no further out than a hung head is: kneeling, not leaning', o.hips > 0.5 && o.lean < 8, { hips: o.hips, lean: o.lean });
+  }
   // walking along: each sole stays where it landed
   const W = A.get('walk'), prints = { L: [], R: [] }; for (let t = 0; t < W.len * 3; t += 1 / 120) { const p = R.full(A.sample('walk', t)); p.y -= W.travel * t; const X = R.solve(p); for (const s of ['L', 'R']) if (X.foot[s].planted > 0.99) { const h = ['heel', 'ball'].map(e => R.place(X, 'foot' + s, R.AT[s][e])).sort((a, b) => a[2] - b[2])[0]; prints[s].push([t, h]); } }
   let drift = 0; for (const s of ['L', 'R']) prints[s].forEach(([t, h], i) => { const w = prints[s][i - 1]; if (w && t - w[0] < 0.01 && len(sub(h, w[1])) < 3) drift = Math.max(drift, Math.hypot(h[0] - w[1][0], h[1] - w[1][1])); });
