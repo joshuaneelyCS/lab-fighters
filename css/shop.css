@@ -67,6 +67,17 @@
 .dusk .kt .nm{margin-top:0}
 .dusk .kt.shut .pic{filter:saturate(.35) brightness(.5)}.dusk .kt.shut :is(.qs,.nm){opacity:.5}
 
+/* Platinum Credits by the pack: how many over the thing they come in, its name under it */
+.dusk .s-bucks .sech{margin-bottom:6px}
+.dusk .s-bucks .bay{background-position:50% 24px;padding-bottom:20px}.dusk .s-bucks .bay+.bay{margin-top:2px}
+.dusk .s-bucks .bay.r2{background-position:50% 58px}
+.dusk .bkp .nm.amt{position:relative;z-index:1;margin:0 0 -20px;font-size:clamp(28px,8.4vw,38px)}
+.dusk .bay.r2 .bkp .nm.amt{margin-bottom:-30px}
+.dusk .bkp .nm:not(.amt){margin:-10px 0 7px}
+.dusk .bay.r3 .bkp .nm.xs{font-size:clamp(11px,3.05vw,14px);line-height:1.66;letter-spacing:-.01em}
+.dusk .bkp.lp .key{font-size:calc(var(--kh)*.38)}                       /* (a long price: 4.499,00 kr) */
+.dusk .tl:disabled{cursor:default}.dusk .tl:disabled:not(.wait) .key{opacity:.5}
+
 /* ---------- the offer at the top: its key art the whole width, going down into the page ---------- */
 .dusk .ho{position:relative;display:block;width:100%;margin:0;padding:0 0 16px;border:0;background:none;color:#fff;text-align:left;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .dusk .ho-a{display:block;width:100%;aspect-ratio:1170/990}

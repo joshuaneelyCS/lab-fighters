@@ -123,10 +123,14 @@ window.LF_CONFIG = (() => {
   const packs = [
     {id: 'pack-small3', product: 'com.joshuaneely.labfighters.cases.small3', name: 'Small Case Bundle', cases: {small: 3}, price: '$3.99'},
     {id: 'pack-large2', product: 'com.joshuaneely.labfighters.cases.large2', name: 'Large Case Bundle', cases: {large: 2}, price: '$4.99', tag: 'Best value', hero: true},
-    // Platinum Credits. The ids name a size, not an amount, so the amounts can change without a new product.
-    {id: 'pack-bucks-s', product: 'com.joshuaneely.labfighters.bucks.small', name: 'Platinum Handful', bucks: 60, price: '$0.99', pic: 'bk-s'},
-    {id: 'pack-bucks-m', product: 'com.joshuaneely.labfighters.bucks.medium', name: 'Platinum Pile', bucks: 325, price: '$4.99', tag: 'Popular', pic: 'bk-m'},
-    {id: 'pack-bucks-l', product: 'com.joshuaneely.labfighters.bucks.large', name: 'Platinum Vault', bucks: 700, price: '$9.99', tag: 'Best value', pic: 'bk-l'}
+    // Platinum Credits, smallest to largest: what each pack is in one line (its product, what it gives, its name, its price in the US, its
+    // picture: tools/shop/packs.py). The product ids name a size, not an amount or a thing, so both can change without a new product.
+    {id: 'pack-bucks-s', product: 'com.joshuaneely.labfighters.bucks.small', name: 'Stack', bucks: 100, price: '$0.99', pic: 'pc-stack'},
+    {id: 'pack-bucks-sp', product: 'com.joshuaneely.labfighters.bucks.smallplus', name: 'Sample Rack', bucks: 350, price: '$2.99', pic: 'pc-rack'},
+    {id: 'pack-bucks-m', product: 'com.joshuaneely.labfighters.bucks.medium', name: 'Specimen Tray', bucks: 650, price: '$4.99', pic: 'pc-tray'},
+    {id: 'pack-bucks-l', product: 'com.joshuaneely.labfighters.bucks.large', name: 'Containment Case', bucks: 1400, price: '$9.99', pic: 'pc-case'},
+    {id: 'pack-bucks-xl', product: 'com.joshuaneely.labfighters.bucks.xlarge', name: 'Cargo Pallet', bucks: 3000, price: '$19.99', pic: 'pc-pallet'},
+    {id: 'pack-bucks-xxl', product: 'com.joshuaneely.labfighters.bucks.xxlarge', name: 'Lab Vault', bucks: 8000, price: '$49.99', pic: 'pc-vault'}
   ];
   // ---------- Platinum Credits buy credits (never the other way round) ----------
   // coins: the credits you get; bucks: the Platinum Credits they cost. Those come from the packs above and, rarely, from specimen cases.
