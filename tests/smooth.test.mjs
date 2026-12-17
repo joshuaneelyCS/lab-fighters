@@ -50,17 +50,18 @@ check('the credit in the resource bar still glints, by transforms only', gl && g
 // ---------- 5 and 6. the tabs' pages ----------
 const pg = await E(async () => {
   const wait = ms => new Promise(r => setTimeout(r, ms)), P = [...document.querySelectorAll('#pages .pg')], nil = /^matrix\(1, 0, 0, 1, 0, 0\)$/;
+  const still = async () => { for (let i = 0; i < 300 && document.querySelector('#pages .pg.peek'); i++) await wait(50); await wait(50); };   // until every slide is over (a busy Mac takes its time)
   const out = { n: P.length, rest: P.every(p => nil.test(getComputedStyle(p).transform) && getComputedStyle(p).willChange === 'transform') };
-  const on = () => document.querySelector('#pages .pg.on'), go = n => document.querySelector(`#nav [data-n="${n}"], #nav .nv[data-p="${n}"], #nav .nv[data-s="${n}"]`);
-  LF.showScr('shop'); await wait(700); const was = on(); let taps = 0; was.addEventListener('click', () => taps++);
-  LF.showScr('build'); await wait(60); const mid = { peek: was.classList.contains('peek'), inert: was.inert }; was.querySelector('button, a, div').click(); await wait(700);
+  const on = () => document.querySelector('#pages .pg.on');
+  LF.showScr('shop'); await wait(100); await still(); const was = on(); let taps = 0; was.addEventListener('click', () => taps++);
+  LF.showScr('build'); await wait(60); const mid = { peek: was.classList.contains('peek'), inert: was.inert }; was.querySelector('button, a, div').click(); await still();
   out.leaving = { mid, taps, after: was.inert, peek: was.classList.contains('peek'), now: on().inert };
   // quickly on, before the slide is over: the one left behind is out of reach all the same
-  LF.showScr('shop'); await wait(700); const A = on(); LF.showScr('build'); await wait(50); const B = on(); LF.showScr('social'); await wait(50); LF.showScr('home'); await wait(800);
+  LF.showScr('shop'); await wait(100); await still(); const A = on(); LF.showScr('build'); await wait(50); const B = on(); LF.showScr('social'); await wait(50); LF.showScr('home'); await wait(100); await still();
   out.quick = { A: A.inert, B: B.inert, others: [...document.querySelectorAll('#pages .pg')].every(p => p.inert !== p.classList.contains('on')) };
   LF.showScr('shop'); await wait(500); const ho = document.querySelector('.ho'); out.ho = ho && getComputedStyle(ho).willChange;
   LF.showScr('rewards'); await wait(900); const it = [...document.querySelectorAll('.rnode.locked .itm')]; out.itm = it.length && it.every(e => /paint/.test(getComputedStyle(e).contain) && parseFloat(getComputedStyle(e).paddingLeft) >= 12);
-  LF.goHome(); await wait(400); void go; return out;
+  LF.goHome(); await wait(400); return out;
 });
 check('every page rests on a transform that does nothing, on a layer of its own', pg.n >= 4 && pg.rest, [pg.n, pg.rest]);
 check('a page sliding away goes inert only when it is out of sight, and takes no taps on the way', pg.leaving.mid.peek && !pg.leaving.mid.inert && !pg.leaving.taps && pg.leaving.after && !pg.leaving.peek && !pg.leaving.now, pg.leaving);
