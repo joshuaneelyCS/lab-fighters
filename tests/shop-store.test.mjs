@@ -262,6 +262,8 @@ const PID = 'com.joshuaneely.labfighters.bucks.', EUR = ['1,09 €', '3,49 €',
 const SIX = [['small', 'Stack', 100, '$0.99'], ['smallplus', 'Sample Rack', 350, '$2.99'], ['medium', 'Specimen Tray', 650, '$4.99'], ['large', 'Containment Case', 1400, '$9.99'], ['xlarge', 'Cargo Pallet', 3000, '$19.99'], ['xxlarge', 'Lab Vault', 8000, '$49.99']];
 const sold = (prices = EUR) => [...PRODUCTS, ...SIX.map(([k], i) => ({ id: PID + k, price: prices[i] })).filter(p => p.price)];
 const packs = page => E(page, () => [...document.querySelectorAll('#shopS .bkp')].map(b => { const R = e => e.getBoundingClientRect(), a = b.querySelector('.amt'), p = b.querySelector('.pic'), n = b.querySelector('.nm:not(.amt)'), k = b.querySelector('.key'); return { id: b.dataset.pack, amt: a.textContent, name: n.textContent, price: k.textContent.trim(), x: Math.round(R(b).left), y: Math.round(R(b).top), order: R(a).top < R(p).top + 30 && R(p).top < R(n).top && R(n).bottom <= R(k).top + 2, pic: p.complete && p.naturalWidth === 360 && p.naturalHeight === 420, dis: b.disabled, off: b.getAttribute('aria-disabled') === 'true', wait: b.classList.contains('wait') }; }));
+// the packs slide up one after another as they come into view: measure them only once they have all landed (a busy Mac is slow at it)
+const landed = page => page.waitForFunction(() => ![...document.querySelectorAll('#shopS .bkp')].some(b => b.getAnimations().some(a => a.playState !== 'finished')), null, { timeout: 20000 });
 const rows = list => [...new Set(list.map(p => p.y))].map(y => list.filter(p => p.y === y).length).join();
 {
   const t = await open({ query: '?dev=1' });
@@ -273,7 +275,7 @@ const rows = list => [...new Set(list.map(p => p.y))].map(y => list.filter(p => 
 for (const [w, h, want] of [[320, 568, '2,2,2'], [375, 667, '3,3'], [390, 844, '3,3'], [430, 932, '3,3']]) {
   const t = await open({ viewport: { width: w, height: h }, store: { products: sold() } });
   await toShop(t.page); const bad = (await layout(t.page)).out.filter(s => w >= 375 || /pack-bucks/.test(s));
-  await E(t.page, () => LFUI.shop.focus('bucks')); await sleep(1300);
+  await E(t.page, () => LFUI.shop.focus('bucks')); await sleep(1300); await landed(t.page);
   const l = await packs(t.page);
   check(`${w} wide: the packs stand ${want}, how many on top, then the picture, the name, the price; nothing cut off`, rows(l) === want && l.every(p => p.order && p.pic) && !bad.length && l.map(p => p.amt).join(' ') === '100 350 650 1,400 3,000 8,000', { rows: rows(l), bad, l: l.filter(p => !p.order || !p.pic) });
   await shot(t.page, `packs-${w}`); await t.context.close();
@@ -282,7 +284,7 @@ for (const [name, prices, want] of [['rupiah, as long as they come', ['Rp 19.000
   const t = await open({ viewport: { width: 375, height: 667 }, store: { products: sold(prices) } });
   await toShop(t.page); const bad = (await layout(t.page)).out.filter(s => /pack-bucks/.test(s)), l = await packs(t.page);
   check(`long prices (${name}) still fit their keys`, !bad.length && rows(l) === want && l.map(p => p.price).join() === prices.join(), { bad, rows: rows(l), prices: l.map(p => p.price) });
-  await E(t.page, () => LFUI.shop.focus('bucks')); await sleep(1300); await shot(t.page, `packs-long-${want.length}`); await t.context.close();
+  await E(t.page, () => LFUI.shop.focus('bucks')); await sleep(1300); await landed(t.page); await shot(t.page, `packs-long-${want.length}`); await t.context.close();
 }
 {
   const t = await open({ store: { products: sold([...EUR.slice(0, 5), null]) } });      // the App Store doesn't sell the biggest yet
