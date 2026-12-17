@@ -704,7 +704,7 @@ window.LFCine = (() => {
     const A = AV(), U = UI();
     const d = get(o.id) || list()[0];
     if (!A || !d || !U) return null;
-    const B = build(d), who = o.who || {}, pal = palOf(who.card || 'furnace'), R = rng(hash(d.id + (who.name || '')));
+    const B = build(d), who = o.who || {}, pal = palOf(who.card || 'concrete'), R = rng(hash(d.id + (who.name || '')));
     const name = who.name || 'Winner';
     const el = U.el(`<div class="ov cine" id="cine" role="dialog" aria-modal="true" aria-label="${esc(name)} wins">
       <div class="cn-stage">
@@ -768,7 +768,7 @@ window.LFCine = (() => {
       const k = Math.min(devicePixelRatio || 1, 1.5), W = Math.round((el.clientWidth || innerWidth) * k * 1.36), Hh = Math.round((el.clientHeight || innerHeight) * k * 1.2);
       for (const [id, L] of Object.entries(d.layers)) {
         const cv = bgs[id], f = PAINTERS[L.paint || id] || PAINTERS.stage; cv.width = W; cv.height = Hh;
-        try { f(cv.getContext('2d'), W, Hh, pal, rng(hash(d.id + id)), Object.assign({card: who.card || 'furnace'}, L)); } catch (e) { console.warn(e); }
+        try { f(cv.getContext('2d'), W, Hh, pal, rng(hash(d.id + id)), Object.assign({card: who.card || 'concrete'}, L)); } catch (e) { console.warn(e); }
       }
       const N = 1024, gc = document.createElement('canvas'); gc.width = gc.height = N;
       const G = d.ground || {}, gf = GROUNDS[G.paint || 'concrete'] || GROUNDS.concrete;

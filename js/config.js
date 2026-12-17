@@ -123,10 +123,14 @@ window.LF_CONFIG = (() => {
   const packs = [
     {id: 'pack-small3', product: 'com.joshuaneely.labfighters.cases.small3', name: 'Small Case Bundle', cases: {small: 3}, price: '$3.99'},
     {id: 'pack-large2', product: 'com.joshuaneely.labfighters.cases.large2', name: 'Large Case Bundle', cases: {large: 2}, price: '$4.99', tag: 'Best value', hero: true},
-    // Platinum Credits. The ids name a size, not an amount, so the amounts can change without a new product.
-    {id: 'pack-bucks-s', product: 'com.joshuaneely.labfighters.bucks.small', name: 'Platinum Handful', bucks: 60, price: '$0.99', pic: 'bk-s'},
-    {id: 'pack-bucks-m', product: 'com.joshuaneely.labfighters.bucks.medium', name: 'Platinum Pile', bucks: 325, price: '$4.99', tag: 'Popular', pic: 'bk-m'},
-    {id: 'pack-bucks-l', product: 'com.joshuaneely.labfighters.bucks.large', name: 'Platinum Vault', bucks: 700, price: '$9.99', tag: 'Best value', pic: 'bk-l'}
+    // Platinum Credits, smallest to largest: what each pack is in one line (its product, what it gives, its name, its price in the US, its
+    // picture: tools/shop/packs.py). The product ids name a size, not an amount or a thing, so both can change without a new product.
+    {id: 'pack-bucks-s', product: 'com.joshuaneely.labfighters.bucks.small', name: 'Stack', bucks: 100, price: '$0.99', pic: 'pc-stack'},
+    {id: 'pack-bucks-sp', product: 'com.joshuaneely.labfighters.bucks.smallplus', name: 'Sample Rack', bucks: 350, price: '$2.99', pic: 'pc-rack'},
+    {id: 'pack-bucks-m', product: 'com.joshuaneely.labfighters.bucks.medium', name: 'Specimen Tray', bucks: 650, price: '$4.99', pic: 'pc-tray'},
+    {id: 'pack-bucks-l', product: 'com.joshuaneely.labfighters.bucks.large', name: 'Containment Case', bucks: 1400, price: '$9.99', pic: 'pc-case'},
+    {id: 'pack-bucks-xl', product: 'com.joshuaneely.labfighters.bucks.xlarge', name: 'Cargo Pallet', bucks: 3000, price: '$19.99', pic: 'pc-pallet'},
+    {id: 'pack-bucks-xxl', product: 'com.joshuaneely.labfighters.bucks.xxlarge', name: 'Lab Vault', bucks: 8000, price: '$49.99', pic: 'pc-vault'}
   ];
   // ---------- Platinum Credits buy credits (never the other way round) ----------
   // coins: the credits you get; bucks: the Platinum Credits they cost. Those come from the packs above and, rarely, from specimen cases.
@@ -269,9 +273,10 @@ window.LF_CONFIG = (() => {
     names, icons,
     // what your robot does when you win (clips in js/moves.js; its shot: VICTORIES in js/present.js; its icon: js/ui/profile.js); pro.cele is yours, a bot picks one at random
     // the versus and victory / defeat screens (js/present.js). Each player's Title Card (js/present-cards.js), entrance
-    // and title; these are the defaults for anyone who hasn't chosen (you, and online players whose phone sends none)
-    present: {defaults: {you: {card: 'furnace', entrance: 'guard'}, foe: {card: 'lab', entrance: 'point'}},
-      botCards: ['lab', 'club', 'toxic', 'reactor', 'frozen', 'space', 'comic', 'manga'],   // what bots wear
+    // and title; these are the defaults for anyone who hasn't chosen (you, and online players whose phone sends none): the owner's
+    // black concrete floor, for everyone (2026-12-17)
+    present: {defaults: {you: {card: 'concrete', entrance: 'guard'}, foe: {card: 'concrete', entrance: 'point'}},
+      botCards: ['concrete', 'concrete', 'concrete', 'concrete', 'concrete', 'concrete', 'comic', 'manga'],   // what bots wear: mostly that too
       botEntrances: ['point', 'beckon', 'guard', 'flex']},
     celebrations: [{id: 'flex', name: 'Flex'}, {id: 'wiggle', name: 'Wiggle'}, {id: 'dance', name: 'Dance'}, {id: 'gangnam', name: 'Gangnam'},
       {id: 'fistpump', name: 'Fist pump'}, {id: 'leap', name: 'Jump'}, {id: 'cheerup', name: 'Hooray'}, {id: 'wave', name: 'Wave'}, {id: 'crossed', name: 'Crossed'}],
@@ -299,7 +304,8 @@ window.LF_CONFIG = (() => {
     ],
     // the match music: in every match one player is picked at random to be "on Aux", and a song from their records plays
     // through it (js/songs/<id>.js holds each, made by tools/song_embed.py). starter: everyone has it; any other is won
-    // (LFProgress.unlockSong, into pro.songs: a case, a reward). The DJ in the arena plays them.
+    // (LFProgress.unlockSong, into pro.songs: a case, a reward). The DJ in the arena plays them. cover: the art on its record's label
+    // (made by tools/vinyl/cover.py); without one the label is blank.
     songs: [
       {id: 'bass-house', name: 'Bass House Extension', short: 'Bass House', col: '#ff3cc8', starter: true},
       {id: 'bass-battle', name: 'Bass Battle Hook', short: 'Bass Battle', col: '#7dff3a', starter: true},

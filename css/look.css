@@ -111,12 +111,12 @@ html,body{background:#081f2a}
   background:radial-gradient(circle,#9ff6ff 0 1.2px,#9ff6ff00 2.4px) 0 0/157px 211px,radial-gradient(circle,#ffd2a8 0 1px,#ffd2a800 2.2px) 61px 97px/223px 263px,radial-gradient(circle,#c8fbff 0 .8px,#c8fbff00 1.8px) 23px 41px/89px 127px;
   -webkit-mask:linear-gradient(#0000,#000 12%,#000 88%,#0000);mask:linear-gradient(#0000,#000 12%,#000 88%,#0000)}
 @media (prefers-reduced-motion:reduce){.pbtn.orange::before,.pbtn.green::before{animation:none}}
-/* over a moving scene (the victory film, the results) the same glint is a strip the compositor slides: the one above repaints
+/* over a moving scene (the victory film) the same glint is a strip the compositor slides: the one above repaints
    the button every frame, which took a fifth of the film's time */
-.cine .cn-next,.px-res .low .pbtn{overflow:hidden}
-.cine .cn-next::before,.px-res .low .pbtn::before{right:auto;width:60%;border-radius:0;background-size:100% 100%;background-position:0 0;animation-name:sweepX;will-change:transform}
+.cine .cn-next{overflow:hidden}
+.cine .cn-next::before{right:auto;width:60%;border-radius:0;background-size:100% 100%;background-position:0 0;animation-name:sweepX;will-change:transform}
 /* (the clipped strip clips the focus ring away too: drawn as one of its shadows instead) */
-.cine .cn-next:focus-visible,.px-res .low .pbtn:focus-visible{outline:none;box-shadow:0 0 0 2.5px var(--ol),inset 0 -4px 0 #b33b02,0 5px 0 2px #04141bcc,0 0 0 6px var(--ink)}
+.cine .cn-next:focus-visible{outline:none;box-shadow:0 0 0 2.5px var(--ol),inset 0 -4px 0 #b33b02,0 5px 0 2px #04141bcc,0 0 0 6px var(--ink)}
 @keyframes sweepX{0%,55%{transform:translateX(-80%)}100%{transform:translateX(146.7%)}}
 
 #promo .gets span,#tdone .gl div{background:linear-gradient(#123f4f,#0b2a36);box-shadow:0 0 0 2.5px var(--ol),inset 0 1.5px 0 #ffffff33,inset 0 -3px 0 #0007,0 4px 0 2px #04141bb3}
