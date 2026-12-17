@@ -218,7 +218,7 @@ const chips = page => page.evaluate(() => ({ on: [...document.querySelectorAll('
       const w = el.querySelector('.px-word.' + k + ' svg g'), who = el.querySelector('.who.' + k), n = who.querySelector('.px-nm span'), boxes = [['name', R(n)], ['details', R(who)]]; if (w) boxes.push(['word', R(w)]);
       for (const [nm, r] of boxes) { if (r[0] < 4 || r[2] > W - 4 || r[1] < 4 || r[3] > H - 4) out.push(`${k} ${nm} off the screen`); if (k === 'top' ? r[3] > seam(r[2]) : r[1] < seam(r[0]) - 1) out.push(`${k} ${nm} over the line`); }
       if (w && R(w)[3] > R(n)[1] + 1) out.push(`${k} word on the name`);
-      if (w && Math.abs(R(w)[0] - R(n)[0]) > 4) out.push(`${k} word and name start ${(R(w)[0] - R(n)[0]).toFixed(1)} apart`);
+      if (w) { const v = w.ownerSVGElement, r = R(v), at = r[0] + (r[2] - r[0]) * 5 / v.viewBox.baseVal.width; if (Math.abs(at - R(n)[0]) > 2) out.push(`${k} word and name start ${(at - R(n)[0]).toFixed(1)} apart`); }   // (5: the air round the letters in their drawing, where VICTORY's paint specks fly)
       if (n.scrollWidth > n.clientWidth + 1 && !/^W+$/.test(n.textContent)) out.push(`${k} name cut: ${n.textContent}`);
       if (getComputedStyle(n.parentNode).fontSize.replace('px', '') < 11) out.push(`${k} name too small`);
     }
