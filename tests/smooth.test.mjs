@@ -5,7 +5,7 @@
 //      film snapped its photo): the battle's screen, the film's stage and the results' keep one that does nothing;
 //   2. an <animate> in an icon repaints every page that shows the icon, every frame (the Shop: 8 frames a second);
 //   3. textContent throws the text node away: numbers that change during play or count up change the node they have;
-//   4. the big names and words are pictures, painted once, with their text still there for the screen's reader;
+//   4. the film's big word is shapes, painted once, and its name plain letters, with their text there for the screen's reader;
 //   5. (2026-12-17) a tab's page keeps a transform that does nothing, and goes inert only once it has slid out of sight: both repainted all of
 //      a page as it left (0.8 s for Rewards). It takes no taps on the way out;
 //   6. (2026-12-17) a filter is worked out again whenever anything in its layer changes: a card cooling keeps its shadow and its
@@ -100,11 +100,11 @@ const f = await E(async () => {
   for (let i = 0; i < 400 && !(p.ready && p.phase !== 'prep'); i++) await new Promise(r => setTimeout(r, 50));
   const st = p.el.querySelector('.cn-stage'); p.step(1 / 60, 2); await null; const w = window.__tr(st);
   for (let i = 0; i < 280; i++) { p.step(1 / 60); await null; }
-  const seen = w.stop(), n = p.el.querySelector('.px-name'), c = n.querySelector('canvas');
-  const out = { seen: seen.length, bare: seen.includes('') || seen.includes('none'), pic: !!c && c.width > 50, hid: getComputedStyle(n.querySelector('span')).visibility, text: n.textContent, label: n.getAttribute('aria-label'), wash: getComputedStyle(p.el.querySelector('.cn-wash')).display }; p.stop(); return out;
+  const seen = w.stop(), n = p.el.querySelector('.cn-nm'), w2 = p.el.querySelector('.cn-word svg.px-let');
+  const out = { seen: seen.length, bare: seen.includes('') || seen.includes('none'), pic: !!w2 && w2.querySelectorAll('g path').length >= 4, still: !p.el.querySelector('.cn-who animate,.cn-who filter'), text: n.textContent, wash: getComputedStyle(p.el.querySelector('.cn-wash')).display }; p.stop(); return out;
 });
 check('the film\'s stage keeps its transform through the shakes, the photo included', f.none || f.seen > 3 && !f.bare, f);
-check('...its name is a picture, painted before it plays, and still says the name', f.none || f.pic && f.hid === 'hidden' && f.text === 'Josh' && f.label === 'Josh', f);
+check('...its word is shapes with nothing moving or filtered in them, its name plain letters', f.none || f.pic && f.still && f.text === 'Josh', f);
 
 // ---------- 1, 3 and 4. the results ----------
 const r = await E(async () => {

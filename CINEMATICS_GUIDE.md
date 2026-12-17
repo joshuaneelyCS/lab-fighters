@@ -42,7 +42,7 @@ Same structure, our own world: an underground punk-rock lab, comic-book panels, 
 | speed streaks | streaks of light rushing past behind the robot, and a real room turning as the camera does |
 | the radial burst | a comic burst painted in the winner's **Title Card** colours: rays, ink wedges, halftone dots, paint splats; paint flung out round the robot; a thick ink panel border |
 | the inked character | the robot lit at a third with a hot rim in the card's glow: a dark silhouette with a bright edge |
-| italic name | the game's graffiti lettering (Knewave), the same name tag as the versus screen, plus the film's word (WINS!, ROCKS!) sprayed with `LFSpray` |
+| italic name | the fight posters' own lettering: the winner's name small, clean and upright, as on the versus and results screens, and the film's word (WINS, ROCKS) big under it in the shapes VICTORY is cut from (`LFPresent.word`; capitals only, nothing after them). No graffiti in the words; the Punk's walls keep theirs |
 | idle loop | every final pose breathes, nods or looks round; a glint runs across the visor; paint confetti falls |
 
 ## 3. How it is built
@@ -89,7 +89,7 @@ it opens straight on the held pose, with no particles.
 |---|---|---|
 | **The Showoff** (`showoff`) | common, everyone's | a low tracking shot on its boots as it struts at the camera (7 planted steps on a 111 bpm groove); the camera tilts up its body; it crouches and hop-spins as the camera whips round the other way; it lands pointing straight down the lens; the freeze lands on the hero pose, index to the sky past its big head; the hold breathes |
 | **Experiment Gone Right** (`eureka`) | rare, level 3 | a close-up on a fizzing flask it shakes in front of its visor; it tosses it over its shoulder and dusts off its hands; the camera flies back as a towering toxic eruption goes off behind; it jumps in fright, looks back, then leaps for joy and the camera rushes in; the freeze is the top of the leap, arms in a V; it lands fists on hips |
-| **The Punk** (`punk`) | epic, level 5 or 1,500 credits | air guitar (a painted guitar) in a graffiti basement at 150 bpm, the camera cutting on every other beat at Dutch angles with the rim light changing colour, a tag sprayed on the wall with each cut; a windmill; a record scratch; a jump into a deep power stance; the freeze as it snaps its head up; ROCKS! and paint dripping down the screen in the hold |
+| **The Punk** (`punk`) | epic, level 5 or 1,500 credits | air guitar (a painted guitar) in a graffiti basement at 150 bpm, the camera cutting on every other beat at Dutch angles with the rim light changing colour, a tag sprayed on the wall with each cut; a windmill; a record scratch; a jump into a deep power stance; the freeze as it snaps its head up; ROCKS and paint dripping down the screen in the hold |
 | **The Unbothered** (`chill`) | common, everyone's | it leans on one leg checking its nails while the lab blows up behind it: a bomb bounces past, alarms, fire; it buffs its nails, yawns and stretches; the camera snaps in on one lazy thumbs up (the freeze); the alarm keeps going, it waves, it glances back |
 
 ## 5. Making a new one
