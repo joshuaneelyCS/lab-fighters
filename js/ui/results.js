@@ -174,7 +174,7 @@ LFUI.add('results', (() => {
           <p class="td-say"><b class="gd-tag">Dr. Sky</b>You’re ready. Go show those rival labs!</p>
           <div class="gl">
             <div>${U.ic('coin')}<b>+${LF_CONFIG.coins.tutorial}</b></div>
-            <div><i style="background-image:url(media/gift/present.webp?v=1)"></i><b>Rewards</b></div>
+            <div><i style="background-image:url(media/gift/present.webp?v=2)"></i><b>Rewards</b></div>
             <div><svg aria-hidden="true"><use href="#n-sandbox"/></svg><b>Sandbox</b></div>
             <div><svg aria-hidden="true"><use href="#n-shop"/></svg><b>Shop</b></div>
           </div>

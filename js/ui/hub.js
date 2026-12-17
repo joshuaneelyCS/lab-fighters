@@ -3,9 +3,10 @@
 // on the floor between its feet and the bar. (Your lab is changed from the Sandbox: its Edit Lab button, js/ui/customize.js.)
 // Under the tubes, at the top left, is your name, and next to it your Chemical X in its droplet (#homeName: a tap on the name opens your
 // profile, on the droplet your lab clearances, as the flask does). It is in a layer of its own, over the Bad Pass's arm.
-// Beside it, under the Bad Pass, a clamp on the wall holds your flask of Chemical X, as full as you are far toward your next lab clearance (js/ui/ranktube.js).
+// Beside it, under the Bad Pass, a clamp on the wall holds your flask of Chemical X, as full as you are far toward your next lab clearance, the next reward marked on it (js/ui/ranktube.js).
 // The tubes are a bar of their own (#resbar) that stays pinned at the top over Home, the Lab and the Shop; the level tube opens
-// your profile. Your rewards open from the present on the floor (js/ui/gift.js, which counts those waiting) and from your robot (#botTap). Practice and
+// your profile. The flask opens your clearances and their rewards (js/ui/exhibits.js) and counts those waiting; the present on the
+// floor (js/ui/gift.js) opens the daily gifts. Your robot opens nothing. Practice and
 // Duel a friend are on the Social tab (js/ui/social.js). Few words: pictures and numbers say it.
 // All through training it is the same Home with less on it: the robot, and FIGHT with the training's six sections over it (js/ui/guide.js).
 LFUI.add('hub', (() => {
@@ -19,7 +20,6 @@ LFUI.add('hub', (() => {
       U.H.unlock(); if (a === 'battle') U.H.rumble(120); else U.H.buzz(8);   // FIGHT: a little buzz (and its own sound, GOSND)
       if (a === 'profile') LFUI.profile.open();
       else if (a === 'clearances') LFUI.exhibits.open();
-      else if (a === 'rewards') U.H.page('rewards');
       else if (a === 'shop') { U.H.page('shop'); requestAnimationFrame(() => U.shop.focus(b.dataset.to)); }   // a currency's tube: straight to where it's sold
       else if (a === 'battle' && !LFProgress.tutorialDone()) LFUI.guide.fight();   // training: the same tube, and into the lesson you're at
       else if (a === 'battle') LFUI.match.start({quiet: true, cine: true});   // the glass tube drops over your robot and shoots it down through the floor (js/ui/launch.js)

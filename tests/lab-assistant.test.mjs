@@ -65,7 +65,7 @@ const shown = page => page.waitForFunction(() => { const s = LFUI.assistant.stat
   const clash = await page.evaluate(() => { const R = q => document.querySelector(q).getBoundingClientRect(), hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom; const mine = ['.la-tap', '.la-plane'].map(R); return ['.hbattle', '#resbar .hub-res', '#nav', '#botTap', '#homeGift button'].filter(q => mine.some(m => hit(m, R(q)))); });
   check('its taps cover no other button', !clash.length, clash);
   const under = await page.evaluate(() => { const r = document.getElementById('botTap').getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + 30); return e && (e.id || e.className); });
-  check('your robot still takes its own taps', under === 'botTap', under);
+  check('nothing of it lies over your robot', !under || !/^la-|\bla-/.test(under), under);
 
   // ---- 2. taps ----
   await page.evaluate(() => LFUI.assistant.look(13, 99));

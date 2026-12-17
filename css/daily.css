@@ -1,33 +1,61 @@
-/* The daily gift: the row at the top of the Rewards page (js/ui/daily.js). The app's look (css/look.css), with today's in the present's
-   own pink and cyan. */
-#rwS{grid-template-rows:auto auto minmax(0,1fr)}
-.dg{position:relative;z-index:2;display:flex;align-items:stretch;gap:5px;padding:7px;border-radius:20px;background:linear-gradient(#0b2833,#071b24);box-shadow:0 0 0 2.5px var(--ol),inset 0 2px 4px #000a,inset 0 -1px 0 #ffffff24,0 4px 0 2px #04141b80}
-.dg-t{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:78px;margin:0;padding:0;border:0;border-radius:13px;color:#fff;background:linear-gradient(#335866,#22414e 55%,#1a3540);box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #ffffff33,inset 0 -3px 0 #0006}
-.dg-t .rwic{width:min(40px,100%);height:38px}
-.dg-t .rwic img{position:absolute;inset:0}
-.dg-t:not(:has(>b)) .rwic{width:100%;height:54px}   /* a case: it has no number, so it fills its tile */
-.dg-t .rwic.atoms{align-content:center;gap:1px}
-.dg-t .rwic.atoms .atile{width:44%}
-.dg-t>b{font:800 16px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
-/* claimed */
-.dg-t.done{background:linear-gradient(#1c3945,#142c37)}
-.dg-t.done .rwic,.dg-t.done>b{opacity:.4;filter:saturate(.4)}
-.dg-t>i{position:absolute;right:-3px;top:-4px;display:grid;place-items:center;width:20px;height:20px;border-radius:7px;color:#fff;background:linear-gradient(#5ff08f,#19b455 55%,#0f8f40);box-shadow:0 0 0 2px var(--ol),inset 0 1px 0 #ffffff80}
-.dg-t>i .ico{width:13px;height:13px}
-/* today's, or the next */
-.dg-t.now{flex-grow:1.75;z-index:1;background:linear-gradient(#ffe3f4,#ffc2e6 50%,#f79bd2);box-shadow:0 0 0 2.5px var(--ol),inset 0 0 0 2.5px #ff4db2,inset 0 2px 0 2px #fff,inset 0 -5px 0 1px #d9589f,0 0 18px #ff4db299}
-button.dg-t.now{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-button.dg-t.now:active{transform:translateY(2px)}
-button.dg-t.now:focus-visible{outline:2px solid #8ff3ff;outline-offset:3px}
-.dg-p{position:absolute;left:50%;bottom:17px;width:min(58px,86%);aspect-ratio:163.9/186.7;translate:-50% 0;transform-origin:50% 90%;pointer-events:none}
-.dg-p img{position:absolute;left:-37.6%;top:-46.1%;width:183%;height:auto;max-width:none}
-.dg-c{position:absolute;left:50%;bottom:-5px;translate:-50% 0;display:inline-flex;align-items:center;justify-content:center;gap:3px;box-sizing:border-box;min-width:calc(100% - 4px);height:25px;padding:0 6px;border-radius:9px;color:#fff;font:800 17px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;white-space:nowrap;
-  background:linear-gradient(#ffb36e,#ff7f2a 46%,#f2600c 54%,#de4c04);box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #ffffff8c,inset 0 -3px 0 #b33b02,0 3px 0 2px #04141bcc;text-shadow:0 1.5px 0 #6b2300,1px 0 0 #6b2300,-1px 0 0 #6b2300,0 -1px 0 #6b2300}
-.dg-t.go{z-index:3}
-.dg-t.go .dg-c{opacity:0;transition:opacity .12s}
-/* not yet */
-.dg-t.wait{background:linear-gradient(#3f5f70,#2a4655 55%,#203a48);box-shadow:0 0 0 2.5px var(--ol),inset 0 0 0 2px #5fe8ff80,inset 0 -4px 0 1px #0006}
-.dg-t.wait .dg-p{filter:saturate(.65) brightness(.72)}
-.dg-t.wait .dg-c{background:linear-gradient(#0c2a36,#123a49);box-shadow:0 0 0 2px var(--ol),inset 0 1px 0 #ffffff33;text-shadow:var(--txo)}
-.dg-c .ico{width:14px;height:14px;color:#8ff3ff}
-@media (max-width:359px){.dg{gap:4px;padding:6px 5px}.dg-t{height:70px;border-radius:11px}.dg-t .rwic{height:32px}.dg-t>b{font-size:13px}.dg-c{font-size:14px;height:23px;padding:0 3px}}
+/* The daily gifts: the box the present on Home opens into (js/ui/daily.js). The box and its arrows lit are pictures
+   (tools/gift/box.py); where they go is what tools/gift/box_pack.py prints. .dusk: the Shop's look. --S: the box's side, --t: a pocket's. */
+#giftBox{--ol:#04141b;--txo:0 2px 0 var(--ol),1px 0 0 var(--ol),-1px 0 0 var(--ol),0 1px 0 var(--ol),0 -1px 0 var(--ol),1px 1px 0 var(--ol),-1px 1px 0 var(--ol),1px -1px 0 var(--ol),-1px -1px 0 var(--ol);
+  --S:min(100vw - 28px,460px,(100vh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 90px)/1.24);--t:calc(var(--S)*.22176);
+  position:absolute;inset:0;z-index:9;display:grid;place-items:center;box-sizing:border-box;padding:calc(env(safe-area-inset-top,0px) + 54px) 0 calc(env(safe-area-inset-bottom,0px) + 10px);color:#fff;opacity:0;outline:0;
+  background:radial-gradient(70% 46% at 50% 52%,#2a1247e0,#050b1fe6);transition:opacity .18s ease-out;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#giftBox.on{opacity:1}
+#giftBox.out{opacity:0;pointer-events:none;transition:opacity .16s ease-in .05s}
+#shell.gbm #resbar{z-index:10}                                        /* your balances stay in sight: what you get lands there */
+#shell.gbm #resbar .hub-res{pointer-events:none}
+.gb{position:relative;width:var(--S);height:var(--S);margin-top:calc(var(--S)*.17)}
+.gb-bg{position:absolute;left:-3.4946%;top:-20.4301%;width:106.9892%;height:auto;max-width:none;display:block;pointer-events:none}
+.gb::before{content:"";position:absolute;inset:2%;border-radius:12%;box-shadow:0 14px 26px 8px #000a}   /* (its shadow: not a filter on the picture, which an iPhone is slow at) */
+/* the way there, as far as you have come */
+.gb-a{position:absolute;left:calc(var(--S)*(.2096 + .2904*var(--c)));top:calc(var(--S)*(.2096 + .2904*var(--r)));width:calc(var(--S)*.0914);height:calc(var(--S)*.0914);margin:calc(var(--S)*-.0457);background:url(../media/gift/way.webp?v=1) calc(var(--i)/7*100%) 0/800% 100%;opacity:0}
+.gb-a.on{opacity:1}
+/* a pocket: a panel as the Shop has them (css/shop.css), a thin border over its own lit floor, and the gift in the middle of it */
+.gb-t{position:absolute;left:calc(var(--S)*(.09872 + .2904*var(--c)));top:calc(var(--S)*(.09872 + .2904*var(--r)));width:var(--t);height:var(--t);margin:0;padding:0;border:0;border-radius:calc(var(--t)*.2);background:#0f091b url(../media/gift/panel.webp?v=1) 50%/100%;box-shadow:0 2px 5px #0008;color:#fff}
+.gb-t.end{background-image:url(../media/gift/panel-g.webp?v=1)}
+.gb-t::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(#ffffff17,#fff0 34%);box-shadow:inset 0 0 0 1.5px #d9b8ff59,inset 0 -10px 16px -8px #0f091b;pointer-events:none}
+.gb-t.end::after{box-shadow:inset 0 0 0 1.5px #ffce7a99,inset 0 -10px 16px -8px #1d0f05}
+.gb-t small{position:absolute;z-index:2;left:9%;top:8%;font:800 calc(var(--t)*.17)/1 var(--wd);color:#e6d3ff;opacity:.8;text-shadow:var(--one)}
+.gb-t .it{position:absolute;inset:0}
+.gb-t .it b{position:absolute;left:0;right:0;bottom:9%;font:800 calc(var(--t)*.25)/1 var(--wd);font-variant-numeric:tabular-nums;text-align:center;text-shadow:var(--txo)}
+/* the Shop's pictures, each the size and in the place (--w, --x, --y of the pocket) that puts the thing itself, not its picture, in the middle */
+.gb-t img{position:absolute;left:calc(var(--x)*100%);top:calc(var(--y)*100%);width:calc(var(--w)*100%);height:auto;max-width:none;pointer-events:none}
+.gb-t img.cr-s{--w:.88;--x:.055;--y:-.27}
+.gb-t img.cr-m{--w:.96;--x:.016;--y:-.34}
+.gb-t img.pc-stack{--w:.987;--x:.007;--y:-.363}
+.gb-t img.a-mix{--w:.86;--x:.076;--y:-.18}
+.gb-t img.c-small{--w:1.2;--x:-.096;--y:-.089}
+.gb-t img.c-large{--w:1.14;--x:-.067;--y:-.085}
+.gb-t img.c-advanced{--w:1.08;--x:-.073;--y:.02}
+/* yours already */
+.gb-t.done :is(.it,small){opacity:.3}
+.gb-t>i{position:absolute;z-index:2;right:-6%;bottom:-6%;display:grid;place-items:center;width:calc(var(--t)*.31);height:calc(var(--t)*.31);border-radius:50%;color:#12330a;background:linear-gradient(#d3ff86,#86e02e 55%,#58b511);box-shadow:0 0 0 2.5px #160c28,inset 0 1.5px 0 #ffffffb0,0 0 12px #7dff2b66}
+.gb-t>i .ico{width:68%;height:68%;stroke-width:3}
+/* today's, and the next while you wait for it */
+button.gb-t{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button.gb-t:active .it{transform:scale(.95)}
+button.gb-t:focus-visible{outline:2px solid #fff;outline-offset:5px}
+.gb-t.now{z-index:2}
+.gb-t.now::before{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(66% 56% at 50% 52%,#ff8af08c,#ff4fe000);box-shadow:0 0 0 1.5px #ffd9fb,0 0 20px 3px #ff4fe0b3;animation:gbGlow 1.4s ease-in-out infinite alternate;pointer-events:none}
+.gb-t.now::after{box-shadow:inset 0 0 0 1.5px #ffd9fb,inset 0 -10px 16px -8px #0f091b}
+.gb-t.now.end::before{background:radial-gradient(66% 56% at 50% 52%,#ffd98aa6,#ffb02e00);box-shadow:0 0 0 1.5px #ffedc2,0 0 22px 4px #ffab2ebf}
+.gb-t.now.end::after{box-shadow:inset 0 0 0 1.5px #ffedc2,inset 0 -10px 16px -8px #1d0f05}
+.gb-t.now small{opacity:1}
+.gb-t.now .it{animation:gbHop 1.9s ease-in-out infinite}
+.gb-t:is(.now,.wait) .it{top:-9%;bottom:9%}
+.gb-t:is(.now,.wait) .it b{bottom:13%}
+.gb-t .key{--kh:calc(var(--t)*.42);position:absolute;z-index:2;left:-4%;right:-4%;bottom:-15%;display:flex;padding:0 0 calc(var(--kh)*.1)}
+.gb-t .key.d{--kh:calc(var(--t)*.35);left:8%;right:8%;bottom:-11%;font-size:calc(var(--kh)*.5)}
+.gb-t.go .key{opacity:0;transition:opacity .12s}
+.gb-t.go .it{animation:none}
+@keyframes gbGlow{from{opacity:.7}}
+@keyframes gbHop{0%,62%,100%{transform:none}70%{transform:scale(1.05,.93)}80%{transform:translateY(-7%) scale(.98,1.03)}91%{transform:scale(1.03,.96)}}
+.gb-x{position:absolute;right:-7px;top:-7px;z-index:3;display:grid;place-items:center;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:14px;color:#fff;background:linear-gradient(#ff7070,#e0283a 55%,#c41a2c);box-shadow:0 0 0 2.5px var(--ol),inset 0 1.5px 0 #ffd2d2,inset 0 -3px 0 #8d0f1d,0 3px 0 2px #04141bb3;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.gb-x .ico{width:22px;height:22px}
+.gb-x:active{transform:translateY(2px)}
+.gb-x:focus-visible{outline:2px solid #8ff3ff;outline-offset:3px}
+@media (prefers-reduced-motion:reduce){#giftBox,#giftBox.out,#giftBox *,#giftBox *::before{animation:none;transition:none}}

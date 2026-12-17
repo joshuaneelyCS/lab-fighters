@@ -102,7 +102,7 @@ const sliding = async (page, a, b) => {
 const state = async page => { await settle(page); return E(page, () => ({ scr: LF.scr, page: LF.page, shell: !document.getElementById('shell').hidden,
   navOn: [...document.querySelectorAll('.nv')].filter(b => b.classList.contains('on')).map(b => b.dataset.go),
   cur: document.querySelector('.nv[aria-current="page"]')?.dataset.go || null,
-  vis: ['pgSb', 'pgLab', 'pgHome', 'pgShop', 'pgSoc', 'pgDuel', 'pgRw'].filter(id => getComputedStyle(document.getElementById(id)).visibility === 'visible') })); };
+  vis: ['pgSb', 'pgLab', 'pgHome', 'pgShop', 'pgSoc', 'pgDuel'].filter(id => getComputedStyle(document.getElementById(id)).visibility === 'visible') })); };
 const shot = async (t, name) => { if (SHOTS) await t.page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 
 // ---------- 1. a first run starts on Home, with the menu bar; the arena comes with FIGHT, without it ----------
@@ -199,15 +199,11 @@ if (want(2)) {
   check('a drag released over a card does not open it', s.scr === 'build' && !(await E(t.page, () => LF.panel.k || !document.getElementById('dpWrap').hidden)), s);
   await swipe(t, 200, 600, 205, 380, 250); await sleep(400); s = await state(t.page);
   check('a vertical drag on the Lab is a scroll, not a page change', s.scr === 'build', s);
-  // Rewards: no tab of their own; tapping the robot on Battle opens them, and Battle stays lit
+  // the robot on Battle opens nothing; what Chemical X gives is at the flask, the daily gifts in the present (exhibits, daily-gift)
   await tap(t, '.nv[data-go="home"]'); await sleep(400);
   check('no Rewards or Collection on the bar', await E(t.page, () => !document.querySelector('.nv[data-go="rewards"],.nv[data-go="coll"]')));
   await tap(t, '#botTap'); await sleep(400); s = await state(t.page);
-  check('tapping the robot opens Rewards (Battle stays lit)', s.scr === 'rewards' && s.cur === 'home' && s.vis.join() === 'pgRw', s);
-  await swipe(t, 60, 420, 330, 410); await sleep(400); s = await state(t.page);
-  check('Rewards does not swipe to other pages', s.scr === 'rewards', s);
-  await tap(t, '#rwS [data-back]'); await sleep(400); s = await state(t.page);
-  check('its back button returns to Battle', s.scr === 'home' && s.vis.join() === 'pgHome', s);
+  check('tapping the robot opens nothing', s.scr === 'home' && s.cur === 'home' && s.vis.join() === 'pgHome' && await E(t.page, () => !LFUI.daily.state().open && !LFUI.exhibits.on && !document.querySelector('.ov')), s);
 
   // battles hide the bar
   await tap(t, '.nv[data-go="social"]'); await sleep(400);

@@ -68,10 +68,10 @@ async function pays(page, name, q, n, go, pic) {
 // ---- 2. everywhere credits are won ----
 {
   const { context, page, errors } = await open();
-  await E(page, () => { LFProgress.pro.rp = LFProgress.pro.best = 60; LFProgress.save(); LFUI.H.page('rewards'); }); await sleep(700);
-  await pays(page, 'the daily gift', '#rwS [data-coin]', 20, () => page.click('[data-daily]'), 'daily');
-  const id = await E(page, () => { const b = [...document.querySelectorAll('#rwS [data-claim]')].find(b => /:50$/.test(b.dataset.claim)); return b && b.dataset.claim; });
-  if (id) await pays(page, 'a reward on the road', '#rwS [data-coin]', await E(page, () => 50), () => page.click(`[data-claim="${id}"]`)); else check('a reward on the road is ready to claim', false);
+  await E(page, () => { LFProgress.pro.rp = LFProgress.pro.best = 60; LFProgress.save(); LF.goHome(); LFUI.daily.open(); }); await sleep(900);
+  await pays(page, 'the daily gift', '#resbar [data-coin]', 20, () => page.click('[data-daily]'), 'daily');
+  await E(page, () => { LFUI.daily.close(true); LFUI.exhibits.open(); }); await until(page, () => document.querySelector('button.xb-rw[data-v="50"]')); await sleep(900);
+  await pays(page, 'a reward for your Chemical X', '.xb-bal [data-coin]', 50, () => page.click('button.xb-rw[data-v="50"]'), 'chemical-x'); await E(page, () => LFUI.exhibits.close()); await sleep(500);
   await E(page, () => LFUI.H.page('shop')); await sleep(900);
   await page.click('[data-cx="cr-550"]'); await page.waitForSelector('.sh [data-v="1"]');
   const cost = await E(page, () => LF_CONFIG.exchange.find(x => x.id === 'cr-550').coins);
@@ -128,11 +128,11 @@ async function pays(page, name, q, n, go, pic) {
 
 // ---- 6. taps, a hidden page, many at once, every size of screen ----
 {
-  const { context, page, errors } = await open({ live: true }); await E(page, () => LFUI.H.page('rewards')); await sleep(600);
-  const drop = (n, o = {}) => E(page, ([n, o]) => { window.__end = 0; LFUI.credits.drop(n, Object.assign({ chip: document.querySelector('#rwS [data-coin]'), base: 1000, seed: 3, done: () => { window.__end++; } }, o)); }, [n, o]);
+  const { context, page, errors } = await open({ live: true }); await E(page, () => LFUI.H.page('shop')); await sleep(600);
+  const drop = (n, o = {}) => E(page, ([n, o]) => { window.__end = 0; LFUI.credits.drop(n, Object.assign({ chip: document.querySelector('#resbar [data-coin]'), base: 1000, seed: 3, done: () => { window.__end++; } }, o)); }, [n, o]);
   const time = async tap => { const t = Date.now(); await drop(30); if (tap) { await sleep(500); await page.touchscreen.tap(200, 500); } await until(page, () => window.__end, 15000); return (Date.now() - t) / 1000; };
   const slow = await time(false), fast = await time(true); check('thirty take about five seconds; a tap hurries them', slow > 3.8 && slow < 6.5 && fast < slow * 0.72, { slow, fast });
-  await E(page, () => { LFUI.credits.hold = true; }); await drop(30); await on(page, 'rest'); await page.touchscreen.tap(200, 500); check('a tap on the heap takes it', (await now(page, '#rwS [data-coin]')).phase === 'fly'); await on(page, 'none'); check('done is told once', await E(page, () => window.__end) === 1);
+  await E(page, () => { LFUI.credits.hold = true; }); await drop(30); await on(page, 'rest'); await page.touchscreen.tap(200, 500); check('a tap on the heap takes it', (await now(page, '#resbar [data-coin]')).phase === 'fly'); await on(page, 'none'); check('done is told once', await E(page, () => window.__end) === 1);
   await drop(30); await E(page, () => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); }); check('the app put away meanwhile: they are yours', await E(page, () => window.__end === 1 && !LFUI.credits.cur)); await E(page, () => { delete document.hidden; });
   await drop(1200); const many = await E(page, () => LFUI.credits.cur.m); await on(page, 'rest'); check('1,200 are a hundred plates, each a few', many === 100); await on(page, 'none');
   await sleep(300); const idle = await E(page, () => { const c = LFUI.creditsGL.canvas; return { wh: c.width * c.height, on: c.isConnected, err: LFUI.creditsGL.info().err }; }); check('afterwards its picture is let go (the phone\'s memory)', idle.wh === 1 && !idle.on && !idle.err, idle);
@@ -148,13 +148,13 @@ async function pays(page, name, q, n, go, pic) {
 
 // ---- 7. where it can't be shown, or not well ----
 {
-  const { context, page, errors } = await open({ live: true }); await E(page, () => LFUI.H.page('rewards')); await sleep(600);
+  const { context, page, errors } = await open({ live: true }); await E(page, () => LFUI.H.page('shop')); await sleep(600);
   const r = await E(page, () => new Promise(done => { const raf = window.requestAnimationFrame; let t = performance.now(); window.requestAnimationFrame = f => raf.call(window, () => f(t += 400));   // (a phone that takes 0.4 s over each picture)
-    LFUI.credits.drop(30, { chip: document.querySelector('#rwS [data-coin]'), base: 1000, done: () => { window.requestAnimationFrame = raf; done({ t: +LFUI.credits.tired, can: LFUI.credits.can(), chip: document.querySelector('#rwS [data-coin] b').textContent }); } }); }));
+    LFUI.credits.drop(30, { chip: document.querySelector('#resbar [data-coin]'), base: 1000, done: () => { window.requestAnimationFrame = raf; done({ t: +LFUI.credits.tired, can: LFUI.credits.can(), chip: document.querySelector('#resbar [data-coin] b').textContent }); } }); }));
   check('a phone that can\'t keep up: yours at once, and the small ones from then on', r.t === 1 && !r.can && r.chip === '1,030' && !errors.length, r); await context.close();
 }
 for (const [name, o] of [['a phone set to less motion', { reduce: true }], ['a phone that can\'t draw it', { nogl: true }]]) {
-  const { context, page, errors } = await open({ ...o, live: true }); await E(page, () => LFUI.H.page('rewards')); await sleep(600); await page.click('[data-daily]'); const ok = await until(page, () => document.querySelector('#rwS [data-coin] b').textContent === '1,020', 6000);
+  const { context, page, errors } = await open({ ...o, live: true }); await E(page, () => LFUI.daily.open()); await sleep(900); await page.click('[data-daily]'); const ok = await until(page, () => document.querySelector('#resbar [data-coin] b').textContent === '1,020', 6000);
   check(`${name}: paid all the same, without it`, ok && !(await E(page, () => !!LFUI.credits.cur || LFUI.credits.can())) && !errors.length, errors); await context.close();
 }
 // ---- 8. what you hear: the owner's click, made into many ----
@@ -179,11 +179,11 @@ for (const [name, o] of [['a phone set to less motion', { reduce: true }], ['a p
   const vols = body.map(l => l.vol).sort((a, b) => a - b), q = p => vols[Math.floor(p * (vols.length - 1))]; check('some land hard and some softly', q(0.9) > q(0.1) * 3, { soft: +q(0.1).toFixed(3), hard: +q(0.9).toFixed(3) });
   const over = body.filter(l => body.some(m => m !== l && m.at <= l.at && m.at + m.len > l.at)).length; check('most of them start while another still sounds', over > body.length * 0.7, { over, of: body.length });
   check('the last one slams, once', L.filter(l => l.k === 'slam0').length === 1 && !(await heard(1)).some(l => l.k === 'slam0'));
-  await E(page, () => LFUI.H.page('rewards')); await sleep(700);
+  await E(page, () => LFUI.H.page('shop')); await sleep(700);
   const all = await E(page, () => {                            // the whole of it, from the first one falling to the last one in your balance: is anything but their recording in it?
     const C = LFUI.credits, A = LFUI.H.audio(), S = C.sounds(A), kit = new Set(Object.values(S.kit).flat()), T = { notes: 0, fall: 0, home: 0 }, o = A.ac.createOscillator, f = A.ac.createBufferSource;
     A.ac.createOscillator = function () { T.notes++; return o.call(A.ac); }; A.ac.createBufferSource = function () { const s = f.call(A.ac), go = s.start; s.start = (...a) => { if (kit.has(s.buffer)) T[C.cur && C.cur.phase === 'fly' ? 'home' : 'fall']++; S.live = 0; return go.apply(s, a); }; return s; };
-    C.drop(30, { chip: document.querySelector('#rwS [data-coin]'), base: 0, seed: 3 }); for (let i = 0; i < 1500 && C.cur; i++) C.step(1 / 60); delete A.ac.createOscillator; delete A.ac.createBufferSource; return T;
+    C.drop(30, { chip: document.querySelector('#resbar [data-coin]'), base: 0, seed: 3 }); for (let i = 0; i < 1500 && C.cur; i++) C.step(1 / 60); delete A.ac.createOscillator; delete A.ac.createBufferSource; return T;
   });
   check('from the first falling to the last in your balance, no made-up notes: only the recording', all.notes === 0 && all.fall > 30 && all.home > 0, all);
   await E(page, () => LFUI.H.setMuted(true)); const mute = await E(page, () => { LFUI.credits.drop(5, { chip: null, base: 0, seed: 3 }); LFUI.credits.step(2); LFUI.credits.cur.finish(); return LFUI.H.audio(); }); check('sound off: not a sound', mute === null); check('no errors', !errors.length, errors); await context.close();
