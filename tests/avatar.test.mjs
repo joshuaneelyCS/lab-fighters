@@ -85,8 +85,8 @@ const resState = page => page.evaluate(() => {
   const r = document.getElementById('res'); if (!r) return null;
   const vis = s => { const e = r.querySelector(s); return !!(e && e.offsetParent && getComputedStyle(e).display !== 'none'); };
   return { three: r.classList.contains('three'), top: r.querySelector('.half.top').classList.contains('you') ? 'you' : 'foe', bot: r.querySelector('.half.bot').classList.contains('you') ? 'you' : 'foe',
-    wtag: r.querySelector('.who.top .wtag') ? 'top' : r.querySelector('.who.bot .wtag') ? 'bot' : '', gain: r.querySelector('.who.top .gain') ? 'top' : r.querySelector('.who.bot .gain') ? 'bot' : '',
-    btns: [...r.querySelectorAll('button')].map(b => b.textContent.trim()), h1: r.querySelector('h1').textContent, figs: vis('.fig.top .picon') && vis('.fig.bot .picon'),
+    bot1: r.querySelector('.px-word.bot').textContent.trim(), gain: r.querySelector('.who.top .px-gain') ? 'top' : r.querySelector('.who.bot .px-gain') ? 'bot' : '',
+    btns: [...r.querySelectorAll('button')].map(b => b.getAttribute('aria-label')), h1: r.querySelector('h1').textContent.trim(), figs: vis('.fig.top .picon') && vis('.fig.bot .picon'),
     rp: r.querySelector('[data-n="rp"]').textContent, co: r.querySelector('[data-n="co"]').textContent };
 });
 async function done(page) {
@@ -94,9 +94,9 @@ async function done(page) {
   return page.waitForFunction(() => !document.getElementById('res') && LF.scr === 'home', null, { timeout: 3000 }).then(() => true).catch(() => false);
 }
 // the robots' boxes on each screen (fractions of the screen), clear of the names
-const VS_BOX = { top: [0.6, 0.12, 0.92, 0.42], bot: [0.1, 0.62, 0.45, 0.92] };
+const VS_BOX = { top: [0.56, 0.13, 0.94, 0.43], bot: [0.06, 0.61, 0.46, 0.89] };
 const CELES = ['flex', 'wiggle', 'dance', 'gangnam', 'fistpump', 'leap', 'cheerup', 'wave', 'crossed'];   // LF_CONFIG.celebrations, in order
-const RES_BOX = { top: [0.45, 0.12, 0.85, 0.42], bot: [0.1, 0.66, 0.48, 0.85] };
+const RES_BOX = { top: [0.55, 0.13, 0.97, 0.43], bot: [0.06, 0.53, 0.44, 0.81] };
 
 // ---- 1. the robot itself: its skeleton and every move ----
 {
@@ -191,7 +191,7 @@ const RES_BOX = { top: [0.45, 0.12, 0.85, 0.42], bot: [0.1, 0.66, 0.48, 0.85] };
   await sleep(1500);
   const vs = await page.evaluate(() => ({ three: document.getElementById('vs').classList.contains('three'), canvas: !!document.querySelector('#vs .vs3d').offsetParent }));
   const vw = await white(page, [VS_BOX.top, VS_BOX.bot]);
-  check('versus: a robot close-up in each half (theirs on top, yours below)', vs.three && vs.canvas && vw[0] > 0.04 && vw[1] > 0.04, { vs, white: vw });
+  check('versus: a robot on each stage', vs.three && vs.canvas && vw[0] > 0.04 && vw[1] > 0.04, { vs, white: vw });
   await shot(page, 'av1-versus');
   await page.waitForFunction(() => !document.getElementById('vs'), null, { timeout: 5000 });
   check('the versus preview closes on its own', true);
@@ -199,40 +199,40 @@ const RES_BOX = { top: [0.45, 0.12, 0.85, 0.42], bot: [0.1, 0.66, 0.48, 0.85] };
   await results(page, { result: 'win', cele: 'dance' });
   await page.waitForSelector('#res'); await sleep(1200);
   let r = await resState(page), w = [(await white(page, [RES_BOX.top]))[0], (await white(page, [RES_BOX.bot], 150))[0]];
-  check('a win: your half on top, with the WINNER ribbon and what you got', r.three && r.top === 'you' && r.bot === 'foe' && r.wtag === 'top' && r.gain === 'top' && r.h1 === 'VICTORY', r);
+  check('a win: you on top, VICTORY and what you got beside you, DEFEAT beside them', r.three && r.top === 'you' && r.bot === 'foe' && r.gain === 'top' && r.h1 === 'VICTORY' && r.bot1 === 'DEFEAT', r);
   check('...your robot celebrating on top, theirs below acting out its defeat (lit dimmer)', w[0] > 0.04 && w[1] > 0.04, w);
-  check('...and one button: Done', r.btns.join() === 'DONE', r.btns.join());
+  check('...and two buttons: Fight again, Okay', r.btns.join() === 'Fight again,Okay', r.btns.join());
   await shot(page, 'av2-results-win');
   await page.evaluate(() => LFUI.results.skip());
   r = await resState(page);
-  check('the counting ends at what you got', r.rp === '+30' && r.co === '+30', { rp: r.rp, co: r.co });
-  check('Done goes home', await done(page));
+  check('the counting ends at what you got', r.rp === '+30' && r.co === '30', { rp: r.rp, co: r.co });
+  check('Okay goes home', await done(page));
 
   await results(page, { result: 'loss', oppCele: 'wiggle' });
   await page.waitForSelector('#res'); await sleep(1200);
-  r = await resState(page); w = [(await white(page, [RES_BOX.top]))[0], (await white(page, [RES_BOX.bot], 150))[0]];
-  check('a loss: their half on top with the ribbon, yours below with what you got', r.three && r.top === 'foe' && r.bot === 'you' && r.wtag === 'top' && r.gain === 'bot' && r.h1 === 'DEFEAT', r);
+  r = await resState(page); w = [(await white(page, [RES_BOX.top], 150))[0], (await white(page, [RES_BOX.bot]))[0]];
+  check('a loss: you are still on top, DEFEAT and what you got beside you, VICTORY beside them', r.three && r.top === 'you' && r.bot === 'foe' && r.gain === 'top' && r.h1 === 'DEFEAT' && r.bot1 === 'VICTORY', r);
   check('...both robots drawn', w[0] > 0.03 && w[1] > 0.04, w);
   await shot(page, 'av3-results-loss');
-  check('Done goes home (loss)', await done(page));
+  check('Okay goes home (loss)', await done(page));
 
   await results(page, { result: 'draw' });
   await page.waitForSelector('#res'); await sleep(1200);
   r = await resState(page); w = await white(page, [RES_BOX.top, RES_BOX.bot]);
-  check('a draw: no ribbon, theirs on top as on the versus screen, both applauding', r.three && r.top === 'foe' && r.bot === 'you' && r.wtag === '' && r.gain === 'bot' && r.h1 === 'DRAW' && w[0] > 0.04 && w[1] > 0.04, { r, w });
+  check('a draw: you on top, DRAW beside both, both applauding', r.three && r.top === 'you' && r.bot === 'foe' && r.gain === 'top' && r.h1 === 'DRAW' && r.bot1 === 'DRAW' && w[0] > 0.04 && w[1] > 0.04, { r, w });
   await shot(page, 'av4-results-draw');
-  check('Done goes home (draw)', await done(page));
+  check('Okay goes home (draw)', await done(page));
 
   await results(page, { result: 'loss', abandoned: true });
   await page.waitForSelector('#res'); await sleep(400);
   r = await resState(page);
   check('a match you left: no robots, each half shows its player\'s icon, and the note', !r.three && r.figs && await page.evaluate(() => /counted as a defeat/.test(document.querySelector('#res .note').textContent)), r);
-  check('Done goes home (left early)', await done(page));
+  check('Okay goes home (left early)', await done(page));
   check('no page errors (versus and results)', errors.length === 0, errors.join(' | '));
   await context.close();
 }
 
-// ---- 3. in motion: the winner keeps celebrating until Done ----
+// ---- 3. in motion: the winner keeps celebrating until you go on ----
 {
   const { page, context, errors } = await open({ motion: true });
   await results(page, { result: 'win', cele: 'flex' });
@@ -241,20 +241,20 @@ const RES_BOX = { top: [0.45, 0.12, 0.85, 0.42], bot: [0.1, 0.66, 0.48, 0.85] };
   check('the winner\'s robot keeps moving', moving > 1.5, moving);
   await sleep(2000);
   const still = await page.evaluate(() => document.getElementById('res') && !!document.querySelector('#res [data-act="home"]'));
-  check('the results stay until you tap Done', still);
-  check('Done goes home (in motion)', await done(page));
+  check('the results stay until you tap a button', still);
+  check('Okay goes home (in motion)', await done(page));
   await results(page, { result: 'win', cele: 'gangnam' });
   await page.waitForSelector('#res'); await sleep(2500);
   const gmv = await change(page, RES_BOX.top, 450), gw = await white(page, [RES_BOX.top]);
   check('a Gangnam winner dances on top, never still', gmv > 1.5 && gw[0] > 0.04, { moving: gmv, white: gw });
   await shot(page, 'av7-results-gangnam');
-  check('Done goes home (Gangnam)', await done(page));
+  check('Okay goes home (Gangnam)', await done(page));
   await results(page, { result: 'win', cele: 'leap' });
   await page.waitForSelector('#res'); await sleep(2500);
   const lmv = []; for (let i = 0; i < 3; i++) lmv.push(await change(page, RES_BOX.top, 500));
   check('a Jump winner goes on jumping on top', Math.max(...lmv) > 1.5, lmv);
   await shot(page, 'av8-results-leap');
-  check('Done goes home (Jump)', await done(page));
+  check('Okay goes home (Jump)', await done(page));
   check('no page errors (in motion)', errors.length === 0, errors.join(' | '));
   await context.close();
 }
@@ -297,10 +297,10 @@ for (const [label, opts] of [['without WebGL', { noGL: true }], ['without ?av', 
   await results(page, { result: 'win' });
   await page.waitForSelector('#res'); await sleep(300);
   const r = await resState(page);
-  check(`${label}: the results split the same way, with icons instead of robots`, !r.three && r.figs && r.top === 'you' && r.wtag === 'top' && r.btns.join() === 'DONE', r);
+  check(`${label}: the results split the same way, with icons instead of robots`, !r.three && r.figs && r.top === 'you' && r.btns.join() === 'Fight again,Okay', r);
   if (label === 'without ?av') check('test browsers skip the robots unless asked (?av)', ok === false);
   await shot(page, 'av6-results-' + (opts.noGL ? 'nogl' : 'noav'));
-  check(`${label}: Done goes home`, await done(page));
+  check(`${label}: Okay goes home`, await done(page));
   await page.evaluate(() => LFUI.profile.open()); await sleep(300);
   check(`${label}: the profile has no celebration picker`, await page.evaluate(() => !document.querySelector('.pf-cele')));
   check(`no page errors (${label})`, errors.length === 0, errors.join(' | '));

@@ -92,7 +92,7 @@ try {
   check('reaching Clearance 4 unlocks Gold', P.at === 'gold', P.at);
 
   // ---------- the profile: picking a colour, trying on a locked one ----------
-  await page.evaluate(() => { LFProgress.setSkin('classic'); LFProgress.setLook('card', 'frozen'); LFUI.profile.open(); });   // (a blue Title Card behind the robot: no red but the robot's)
+  await page.evaluate(() => { LFProgress.setSkin('classic'); LFProgress.setLook('card', 'manga'); LFUI.profile.open(); });   // (a grey Title Card behind the robot: no red but the robot's)
   await page.waitForSelector('.pf-sk');
   await sleep(700);
   const box = await page.$('.pf-cele'); await box.scrollIntoViewIfNeeded(); await sleep(300);
@@ -141,11 +141,11 @@ try {
 
   // ---------- versus and results: each player's colour ----------
   // (each screen twice, you in white and then in red, so it's the change that counts; each player's Title Card pinned to
-  // a cool one, the Experimental Lab's purple and the Frozen Lab's blue, so the backdrops never pass for a suit's colour)
+  // Manga's black and white, so the backdrops never pass for a suit's colour)
   const versus = async (mine, theirs) => {
-    await page.evaluate(([mine, theirs]) => { LFProgress.setSkin(mine); LFProgress.setLook('card', 'frozen'); const mk = LFMatchmaking.makeOpponent; LFMatchmaking.makeOpponent = r => Object.assign(mk(r), {skin: theirs, card: 'lab'}); LFUI.match.preview(); LFMatchmaking.makeOpponent = mk; }, [mine, theirs]);
+    await page.evaluate(([mine, theirs]) => { LFProgress.setSkin(mine); LFProgress.setLook('card', 'manga'); const mk = LFMatchmaking.makeOpponent; LFMatchmaking.makeOpponent = r => Object.assign(mk(r), {skin: theirs, card: 'manga'}); LFUI.match.preview(); LFMatchmaking.makeOpponent = mk; }, [mine, theirs]);
     await sleep(1600);
-    const out = {gold: await share([[0, 0, 1, 0.45], [0, 0.58, 1, 1]], 'gold'), red: await share([[0, 0, 1, 0.45], [0, 0.58, 1, 1]], 'red')};
+    const out = {gold: await share([[0.5, 0.1, 1, 0.44], [0, 0.6, 0.5, 0.92]], 'gold'), red: await share([[0.5, 0.1, 1, 0.44], [0, 0.6, 0.5, 0.92]], 'red')};   // [you, them]
     if (mine === 'red') await shot(page, 'skins-versus');
     await page.waitForFunction(() => !LFUI.match.busy, null, {timeout: 15000});   // (it goes by itself; till then another can't open)
     await page.evaluate(() => document.querySelectorAll('.ov').forEach(e => e.remove()));
@@ -153,16 +153,16 @@ try {
     return out;
   };
   const vW = await versus('classic', 'gold'), vR = await versus('red', 'gold');
-  check('versus: their robot in their colour on top', vW.gold[0] > 0.03 && vW.gold[1] < vW.gold[0] / 4, vW);
-  check('versus: yours below in yours', vR.red[1] > vW.red[1] + 0.04 && Math.abs(vR.red[0] - vW.red[0]) < 0.03 && Math.abs(vR.gold[0] - vW.gold[0]) < 0.03, {white: vW, red: vR});
+  check('versus: their robot in their colour, below', vW.gold[1] > 0.03 && vW.gold[0] < vW.gold[1] / 4, vW);
+  check('versus: yours on top in yours', vR.red[0] > vW.red[0] + 0.04 && Math.abs(vR.red[1] - vW.red[1]) < 0.03 && Math.abs(vR.gold[1] - vW.gold[1]) < 0.03, {white: vW, red: vR});
   const results = async mine => {
     await page.evaluate(mine => {
-      LFProgress.setSkin(mine); LFProgress.setLook('card', 'frozen');
-      const q = LFProgress.pro, opp = Object.assign(LFMatchmaking.makeOpponent(LFProgress.findRequest()), {skin: 'toxic', card: 'lab'});
+      LFProgress.setSkin(mine); LFProgress.setLook('card', 'manga');
+      const q = LFProgress.pro, opp = Object.assign(LFMatchmaking.makeOpponent(LFProgress.findRequest()), {skin: 'toxic', card: 'manga'});
       LFUI.results.show({id: 'test', t: Date.now(), result: 'win', opp, rp: {before: q.rp, after: q.rp + 30, delta: 30}, coins: {earned: 30, promo: 0, after: q.coins + 30}, promoted: [2], reached: [], lab: {before: 1, after: 2}});
     }, mine);
     await sleep(2600);
-    const out = {red: (await share([[0.4, 0.08, 0.95, 0.45]], 'red'))[0], green: (await share([[0, 0.55, 1, 0.75]], 'green'))[0],   // the winner's robot; the loser's panel
+    const out = {red: (await share([[0.5, 0.12, 1, 0.44]], 'red'))[0], green: (await share([[0, 0.55, 1, 0.75]], 'green'))[0],   // the winner's robot; the loser's panel
       unl: await page.evaluate(() => [...document.querySelectorAll('#res .unl .u')].map(u => u.textContent.replace(/\s+/g, ' ').trim()))};
     if (mine === 'red') await shot(page, 'skins-results');
     await page.evaluate(() => LFUI.results.close(true));

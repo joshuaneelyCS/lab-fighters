@@ -1,124 +1,98 @@
 /* The match presentation (js/present.js, js/present-cards.js): the versus screen (#vs) and the victory / defeat screen
-   (#res), in layers. Each panel's colours come from its Title Card as --c-base, --c-deep, --c-hi, --c-ink, --c-glow.
-   The seam runs from 55.5% of the height at the left edge to 45.5% at the right (LFPresent.SEAM): keep them in step.
+   (#res), one fight poster in layers: you on the top stage, your opponent on the bottom one, a thin lime line between them. Each stage's
+   colours come from its Title Card as --c-base, --c-deep, --c-hi, --c-ink, --c-glow; --l is the light on it; --fx, --fy its robot's middle,
+   --ft its boots, --sz its height (js/present.js: paintPanels). Where the words go: arrange(), there.
+   The line runs from 52.8% of the height at the left edge to 45.6% at the right (LFPresent.SEAM): keep them in step.
    One-shot animations go from hidden to the element's own look, so .px-skip (animations off) always shows the end. */
-.px{--ink:#0c0614;--gold:#ffd23a;--gold2:#ff9a1a;background:#06030c;color:#fff}
+.px{--ink:#07080a;--gold:#ffd23a;--lime:#d8f53a;--cream:#fbffd6;--clean:'Avenir Next','Avenir','Segoe UI',system-ui,-apple-system,sans-serif;background:#040506;color:#fff}
 .px .px-stage{position:absolute;inset:0;will-change:transform}
-/* Phase A: the dark gap between the panels before they slam together, streaked */
-.px .px-gap{position:absolute;left:-5%;right:-5%;top:38%;height:26%;rotate:-6.5deg;background:repeating-linear-gradient(90deg,#fff0 0 18px,#ffffff10 18px 20px,#fff0 20px 46px),linear-gradient(#06030c,#140a26 50%,#06030c)}
+/* these are posters: nothing of the developer's over them */
+body:has(>.px) #devBtn{visibility:hidden}
 
-/* ---- the panels ---- */
+/* ---- the stages ---- */
 .px .half{position:absolute;inset:0;overflow:hidden;will-change:transform;background:var(--c-deep)}
-/* the bottom panel (drawn over the top one) starts exactly on the seam, so where the colours meet is the divider's middle;
-   the top panel reaches a little past it, so the panels' bounce at the collision never opens a gap */
-.px .half.top{clip-path:polygon(0 0,100% 0,100% 47.5%,0 57.5%)}
-.px .half.bot{clip-path:polygon(0 55.5%,100% 45.5%,100% 100%,0 100%)}
+/* the bottom stage (drawn over the top one) starts exactly on the line; the top one reaches a little past it, so the stages' bounce never opens a gap */
+.px .half.top{clip-path:polygon(0 0,100% 0,100% 47.6%,0 54.8%)}
+.px .half.bot{clip-path:polygon(0 52.8%,100% 45.6%,100% 100%,0 100%)}
 .px .px-box{position:absolute;left:0;right:0;height:60%;overflow:hidden}
 .px .half.top .px-box{top:0}
 .px .half.bot .px-box{bottom:0}
 .px .px-bg,.px .px-lines{position:absolute;inset:0;width:100%;height:100%;display:block}
+/* dark until its lights strike (.px-lit the top stage's, .px-lit2 the bottom's) */
+.px .px-bg{opacity:.4}
+.px .half:not(.stage) .px-bg{opacity:.5}
+.px .px-light{position:absolute;inset:0;opacity:.3;background:
+  radial-gradient(calc(var(--sz)*.62) calc(var(--sz)*.62) at var(--fx,50%) calc(var(--fy,50%) - var(--sz)*.06),color-mix(in srgb,var(--l) 40%,transparent),color-mix(in srgb,var(--l) 13%,transparent) 55%,transparent),
+  radial-gradient(calc(var(--sz)*.8) calc(var(--sz)*.2) at var(--fx,50%) var(--ft,80%),color-mix(in srgb,var(--l) 26%,transparent),transparent)}
+.px .half:not(.stage) .px-light{mix-blend-mode:screen}
+.px.px-lit .half.top .px-bg,.px.px-lit2 .half.bot .px-bg{opacity:1;animation:pxStrikeBg .42s linear both}
+.px.px-lit .half.top .px-light,.px.px-lit2 .half.bot .px-light{opacity:.82;animation:pxStrike .42s linear both}
+.px-res.px-peak:not(.draw) .half[data-light="lime"] .px-light{animation:pxFlare .7s ease-out both}
+@keyframes pxStrike{0%{opacity:.3}4%,12%{opacity:1}16%,24%{opacity:.2}28%{opacity:1}}
+@keyframes pxStrikeBg{0%{opacity:.4}4%,12%{opacity:1}16%,24%{opacity:.4}28%{opacity:1}}
+@keyframes pxFlare{0%{opacity:.82}14%{opacity:1}}
+/* a drawn card's focus lines, turning a little */
 .px .px-lines{mix-blend-mode:screen;transform-origin:var(--fx,50%) var(--fy,50%);animation:pxTurn 9s ease-in-out infinite alternate}
-.px .px-glow{position:absolute;inset:0;background:radial-gradient(42% 34% at var(--fx,50%) var(--fy,50%),color-mix(in srgb,var(--c-glow) 80%,transparent),transparent 70%);mix-blend-mode:screen;opacity:.75;animation:pxBreath 2.6s ease-in-out infinite alternate}
+.px-res:not(.draw) .half[data-light="blue"] .px-lines{opacity:.25}
 @keyframes pxTurn{from{transform:rotate(-2.5deg) scale(1)}to{transform:rotate(2.5deg) scale(1.06)}}
-@keyframes pxBreath{from{opacity:.55}to{opacity:.85}}
 
 /* the animated effects (LFCards.fx): a few elements each, moved by the compositor only */
 .px .pfx{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .px .pfx i{position:absolute;left:var(--x);display:block;border-radius:50%;will-change:transform}
-.px .pfx-bubbles i,.px .pfx-embers i,.px .pfx-motes i,.px .pfx-sparks i{top:104%;animation:pxRise var(--d) var(--w) linear infinite}
-.px .pfx-bubbles i{width:calc(13px * var(--s));height:calc(13px * var(--s));border:1.5px solid color-mix(in srgb,var(--c-hi) 75%,transparent);background:radial-gradient(circle at 34% 30%,#ffffffb0 0 16%,transparent 20%),color-mix(in srgb,var(--c-glow) 18%,transparent)}
-.px .pfx-embers i{width:calc(5px * var(--s));height:calc(5px * var(--s));background:#ffd27a;box-shadow:0 0 6px 2px #ff7a1acc;animation-name:pxEmber}
-.px .pfx-motes i{width:calc(4px * var(--s));height:calc(4px * var(--s));background:color-mix(in srgb,var(--c-hi) 85%,#fff);box-shadow:0 0 8px 1px var(--c-glow);opacity:.7}
+.px .pfx-sparks i{top:104%;animation:pxRise var(--d) var(--w) linear infinite}
 .px .pfx-sparks i{width:2px;height:calc(14px * var(--s));border-radius:2px;background:linear-gradient(#fff,var(--c-glow));animation-duration:calc(var(--d) * .45)}
-.px .pfx-snow i{top:-6%;width:calc(6px * var(--s));height:calc(6px * var(--s));background:#fff;opacity:.85;filter:blur(.4px);animation:pxFall var(--d) var(--w) linear infinite}
-.px .pfx-stars i{top:var(--y);width:calc(3px * var(--s));height:calc(3px * var(--s));background:#fff;box-shadow:0 0 6px #fff;animation:pxTwinkle calc(var(--d) * .6) var(--w) ease-in-out infinite alternate}
-.px .pfx-beams i{top:-8%;width:calc(80px * var(--s));height:115%;margin-left:calc(-40px * var(--s));border-radius:0;background:linear-gradient(color-mix(in srgb,var(--c-glow) 42%,transparent),transparent 85%);clip-path:polygon(42% 0,58% 0,100% 100%,0 100%);transform-origin:50% 0;mix-blend-mode:screen;animation:pxSweep var(--d) var(--w) ease-in-out infinite alternate}
-.px .pfx-drips i{top:-3%;width:calc(7px * var(--s));height:calc(10px * var(--s));border-radius:50% 50% 50% 50%/62% 62% 38% 38%;background:color-mix(in srgb,var(--c-glow) 80%,#fff);box-shadow:0 0 6px var(--c-glow);animation:pxDrip var(--d) var(--w) cubic-bezier(.55,0,1,1) infinite}
-@keyframes pxSweep{from{transform:rotate(-20deg)}to{transform:rotate(20deg)}}
-@keyframes pxDrip{0%{transform:translateY(0) scaleY(.5);opacity:0}18%{transform:translateY(0) scaleY(1);opacity:.9}100%{transform:translateY(64vh) scaleY(1.5);opacity:.6}}
 @keyframes pxRise{from{transform:translate(0,0)}to{transform:translate(calc(var(--k) * 30px),-68vh)}}
-@keyframes pxEmber{0%{transform:translate(0,0);opacity:0}10%{opacity:1}100%{transform:translate(calc(var(--k) * 60px),-64vh) scale(.3);opacity:0}}
-@keyframes pxFall{from{transform:translate(0,0)}to{transform:translate(calc(var(--k) * 40px),68vh)}}
-@keyframes pxTwinkle{from{opacity:.15;transform:scale(.6)}to{opacity:1;transform:scale(1.1)}}
 
 /* ---- the robots ---- */
 .px .px-3d{position:absolute;inset:0;width:100%;height:100%;display:none;pointer-events:none}
 .px.three .px-3d{display:block}
 
-/* ---- the divider: black, jagged, with a hard shadow; it slashes across when the panels meet ---- */
-.px .px-div{position:absolute;left:0;top:38%;width:100%;height:24%;overflow:visible;pointer-events:none;filter:drop-shadow(0 5px 0 #0008);clip-path:inset(0 100% 0 0)}
-.px .px-div-ink{fill:var(--ink)}
-.px .px-div-hi{fill:none;stroke:#ffffff26;stroke-width:1.5}
-.px.px-hit-on .px-div,.px.px-div-on .px-div{clip-path:inset(0 0 0 0);animation:pxSlash .16s cubic-bezier(.5,0,.75,0) both}
+/* ---- the line, cutting across from the left ---- */
+.px .px-div{position:absolute;left:0;top:42%;width:100%;height:15%;pointer-events:none;fill:none;stroke:var(--lime);clip-path:inset(0 100% 0 0)}
+.px.px-hit-on .px-div,.px.px-div-on .px-div{clip-path:inset(0 0 0 0);animation:pxSlash .2s cubic-bezier(.5,0,.75,0) both}
 @keyframes pxSlash{from{clip-path:inset(0 100% 0 0)}}
+.px .px-flash{position:absolute;inset:0;background:#f6ffd0;opacity:0;pointer-events:none}
+.px.px-vs-land .px-flash{animation:pxFlashVs .24s ease-out both}
+@keyframes pxFlashVs{from{opacity:.4}to{opacity:0}}
 
-/* ---- the impact strokes from where the panels meet, and the flash ---- */
-.px .px-fg{position:absolute;inset:0;pointer-events:none}
-.px .px-hit{position:absolute;left:50%;top:50.5%;width:min(130vw,620px);aspect-ratio:1;translate:-50% -50%;opacity:0;visibility:hidden}   /* (hidden, not only clear, once it's over: a clear one still keeps a screen-sized picture) */
-.px .px-hit .k{fill:var(--ink)}
-.px .px-hit .w{fill:#fff}
-.px.px-hit-on .px-hit{animation:pxStrokes .5s .06s cubic-bezier(.15,.7,.3,1) both}
-@keyframes pxStrokes{0%{opacity:1;visibility:visible;transform:scale(.25) rotate(-6deg)}55%{opacity:1}99%{visibility:visible}100%{opacity:0;visibility:hidden;transform:scale(1.15) rotate(3deg)}}
-.px .px-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
-.px.px-vs-land .px-flash{animation:pxFlashVs .26s ease-out both}
-.px-res.px-word-on .px-flash{animation:pxFlash .3s ease-out both}
-@keyframes pxFlash{from{opacity:.9}to{opacity:0}}
-@keyframes pxFlashVs{from{opacity:.6}to{opacity:0}}
+/* ---- the display lettering (LFPresent.word): VS, VICTORY, DEFEAT, DRAW ---- */
+.px .px-let{display:block;width:100%;height:auto;overflow:visible;fill:currentColor}
+.px .px-dust{fill:none;stroke:var(--lime);stroke-linecap:round;opacity:.85}
+.px .drawn .px-let g,.px .px-vs .px-let g{stroke:var(--ink);stroke-width:8;stroke-linejoin:round;paint-order:stroke}
+.px .px-say{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
-/* ---- the VS (the owner's art, media/present: tools/vs_art.py): it comes at the screen huge, hangs there a moment, then
-   slams down onto the seam, squashed flat as it hits; as it lands (.px-vs-land, 0.34 s in: VS.land in js/present.js) its
-   paint splatters out from behind it, its loose drops flying further. All on one square (--vs wide), centred on the
-   seam ---- */
-.px{--vs:clamp(176px,52vw,250px)}
-.px .px-vs{position:absolute;z-index:3;left:50%;top:50.5%;width:var(--vs);aspect-ratio:1;translate:-50% -50%;opacity:0;pointer-events:none}
-.px .px-vs img{position:absolute;display:block;max-width:none;user-select:none;-webkit-user-drag:none}
-.px .px-vs-badge,.px .px-vs-paint,.px .px-vs-drops{inset:0;width:100%;height:100%}
-.px .px-vs-badge{filter:drop-shadow(0 5px 0 #0c0614b3)}
-.px .px-vs-paint,.px .px-vs-drops{opacity:0}
-.px.px-vs-on .px-vs{opacity:1}
-.px.px-vs-on .px-vs-badge{animation:pxVsIn .7s both,pxVsBeat 1.7s 1.1s ease-in-out infinite alternate}
-.px.px-vs-land .px-vs-paint{opacity:1;animation:pxVsPaint .46s cubic-bezier(.15,.85,.3,1) both}
-.px.px-vs-land .px-vs-drops{opacity:1;animation:pxVsDrops .6s cubic-bezier(.1,.8,.3,1) both}
+/* ---- the VS, across the line: it comes at the screen huge, hangs there a moment, then slams down, squashed flat as it
+   hits (.px-vs-land, 0.34 s in: VS.land in js/present.js) ---- */
+.px .px-vs{position:absolute;left:43%;top:49.7%;width:min(36vw,20vh,260px);translate:-50% -50%;color:var(--cream);opacity:0;pointer-events:none}
+.px.px-vs-on .px-vs{opacity:1;animation:pxVsIn .7s both}
 @keyframes pxVsIn{
-  0%{opacity:0;transform:scale(2.75) rotate(-10deg);animation-timing-function:ease-out}
-  7%{opacity:1;transform:scale(2.5) rotate(-8deg);animation-timing-function:cubic-bezier(.5,0,.95,.4)}
-  48.6%{transform:scale(.86,.74) rotate(2deg);animation-timing-function:ease-out}
-  60%{transform:scale(1.12,1.08) rotate(-1.2deg)}
-  73%{transform:scale(.97) rotate(.3deg)}
+  0%{opacity:0;transform:scale(3) rotate(-8deg);animation-timing-function:ease-out}
+  7%{opacity:1;transform:scale(2.7) rotate(-7deg);animation-timing-function:cubic-bezier(.5,0,.95,.4)}
+  48.6%{transform:scale(.88,.78) rotate(1deg);animation-timing-function:ease-out}
+  60%{transform:scale(1.08,1.06) rotate(-.6deg)}
+  73%{transform:scale(.98)}
   100%{opacity:1;transform:none}}
-@keyframes pxVsBeat{to{scale:1.04;rotate:2deg}}
-@keyframes pxVsPaint{0%{opacity:0;transform:scale(.3)}10%{opacity:1}45%{transform:scale(1.08)}100%{opacity:1;transform:none}}
-@keyframes pxVsDrops{0%{opacity:0;transform:scale(.2)}12%{opacity:1}55%{transform:scale(1.14)}100%{opacity:1;transform:none}}
 
-/* ---- each player's details: their name in the game's graffiti lettering, their rating under it ---- */
-.px .who{position:absolute;z-index:2;display:grid;gap:4px;max-width:min(92%,440px);text-align:left;justify-items:start;color:#fff}
-/* the name: Drip (the game's lettering), a drop in the card's own colour, tilted; sized so
-   a long name still fits (--n: its length) */
-.px .px-name{display:block;max-width:100%;font:400 clamp(30px,calc(min(88vw,430px) / (var(--n) * .58 + .5)),58px)/1.05 var(--spray);letter-spacing:.01em;white-space:nowrap;color:#fff;
-  -webkit-text-stroke:.13em var(--ink);paint-order:stroke fill;text-shadow:0 .055em 0 var(--c-base,#6a35e6),0 .1em 0 var(--c-base,#6a35e6),0 .14em 0 var(--ink);   /* no glow: the box below cuts it off square, a tinted panel behind the name */
-  transform:rotate(-5deg) skewX(-8deg);transform-origin:left bottom}
-.px .px-name>span{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;padding:.08em .16em .16em .06em;vertical-align:bottom}
-.px .who.bot .px-name{transform-origin:right bottom}
-/* the rating: plain lettering, no pill */
-.px .who small{display:flex;align-items:center;gap:7px;font:800 19px/1 var(--text);letter-spacing:.08em;text-shadow:0 2px 0 var(--ink),1.5px 0 0 var(--ink),-1.5px 0 0 var(--ink),0 -1.5px 0 var(--ink)}
-.px .px-rp{padding-left:.3em}
-.px .who.bot .px-rp{padding:0 .3em 0 0}
-.px .px-big{display:none}
-.px-vsx .who.top{left:max(14px,env(safe-area-inset-left));top:max(56px,calc(env(safe-area-inset-top) + 12px))}
-.px-vsx .who.bot{right:max(14px,env(safe-area-inset-right));bottom:max(30px,calc(env(safe-area-inset-bottom) + 14px));justify-items:end;text-align:right}
-.px-vsx .who.bot small{justify-content:flex-end}
-/* they slide in from their own side, one line after another */
+/* ---- each player's words: their name in clean upright letters, and what is under it ---- */
+.px .who{position:absolute;display:grid;gap:clamp(4px,.7vh,8px);justify-items:start;text-align:left;color:#fff;font-family:var(--clean)}
+.px .who.bot{justify-items:end;text-align:right}
+.px .px-nm{display:block;min-width:0;max-width:100%;font:700 24px/1.12 var(--clean);letter-spacing:.07em;text-transform:uppercase;white-space:nowrap}
+.px .px-nm>span{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:bottom}
+.px .who.bot .px-nm,.px .who.bot small{margin-right:-.07em}
+.px .who small{font:600 clamp(12px,min(3.7vw,1.9vh),19px)/1.15 var(--clean);letter-spacing:.07em;color:#c3cbcd}
+.px .who.drawn{text-shadow:0 0 3px var(--ink),0 0 3px var(--ink),0 0 3px var(--ink),0 1px 5px var(--ink),0 1px 5px var(--ink)}
+.px .who.drawn small{color:#fff}
 .px-vsx .who>*{opacity:0}
-.px-vsx .who.in>*{opacity:1;animation:pxInL .34s cubic-bezier(.2,1.3,.4,1) both}
+.px-vsx .who.in>*{opacity:1;animation:pxInL .3s cubic-bezier(.2,.9,.25,1) both}
 .px-vsx .who.bot.in>*{animation-name:pxInR}
-.px-vsx .who.in>:nth-child(3){animation-delay:.08s}
-@keyframes pxInL{from{opacity:0;transform:translateX(-60px) skewX(-12deg)}}
-@keyframes pxInR{from{opacity:0;transform:translateX(60px) skewX(-12deg)}}
+.px-vsx .who.in>:nth-child(3){animation-delay:.07s}
+@keyframes pxInL{from{opacity:0;transform:translateX(-36px)}}
+@keyframes pxInR{from{opacity:0;transform:translateX(36px)}}
 /* without the robots: each player's icon, big, where their robot would stand */
-.px:not(.three) .who .px-big{display:grid;position:absolute;opacity:1!important;box-shadow:0 0 0 4px var(--ink),0 8px 0 var(--ink)}
-.px:not(.three) .who .px-big{position:fixed}
-.px-vsx:not(.three) .who.top .px-big{left:calc(68% - 42px);top:calc(30% - 42px)}
-.px-vsx:not(.three) .who.bot .px-big{left:calc(32% - 42px);top:calc(79% - 42px)}
+.px .px-big{display:none}
+.px-vsx:not(.three) .who .px-big{display:grid;position:fixed;opacity:1;animation:none;width:84px;height:84px;box-shadow:0 0 0 4px var(--ink)}
+.px-vsx:not(.three) .who.top .px-big{left:calc(75.5% - 42px);top:calc(29% - 42px)}
+.px-vsx:not(.three) .who.bot .px-big{left:calc(27.5% - 42px);top:calc(75% - 42px)}
 
 /* ---- the cut into the arena: an ink wipe, the logo slams, and it's gone ---- */
 .px .px-trans{position:absolute;inset:0;z-index:9;pointer-events:none;display:grid;place-items:center}
@@ -132,77 +106,61 @@
 @keyframes pxLogo{0%{opacity:0;transform:scale(2.2) rotate(-6deg)}50%{opacity:1}100%{opacity:1;transform:none}}
 
 /* ---- victory / defeat ---- */
-.px-res .who{max-width:min(92%,440px)}
-/* the winner's name stays clear of the balance in the top right corner */
-.px-res .who.top .px-name{font-size:clamp(28px,calc(min(70vw,330px) / (var(--n) * .58 + .5)),52px)}
-.px-res .who.top{left:max(16px,env(safe-area-inset-left));top:max(16px,calc(env(safe-area-inset-top) + 6px))}
-.px-res .who.bot{right:max(16px,env(safe-area-inset-right));top:62.5%;justify-items:end;text-align:right}
-.px-res .who>*{opacity:0}
-.px-res.px-info-on .who>*{opacity:1;animation:pxInL .34s cubic-bezier(.2,1.3,.4,1) both}
-.px-res.px-info-on .who.bot>*{animation-name:pxInR}
-.px-res.px-info-on .who>:nth-child(2){animation-delay:.06s}.px-res.px-info-on .who>:nth-child(3){animation-delay:.12s}
-.px-res .wtag{display:inline-flex;align-items:center;gap:6px;padding:6px 14px 5px 10px;border-radius:10px;background:linear-gradient(#fff3b0,#ffc23d 55%,#f2870f);box-shadow:0 0 0 2.5px var(--ink),inset 0 1.5px 0 #ffffffaa,0 4px 0 var(--ink);color:#5a2a00;text-shadow:none;font:800 21px/1 var(--text);letter-spacing:.14em;transform:skewX(-8deg)}
-.px-res .wtag svg{width:20px;height:20px;fill:#5a2a00}
-/* the rewards: chips that pop in and count, one after another (js/ui/results.js adds .on to each) */
-.px-res .gain{display:flex;flex-wrap:wrap;gap:8px}
-.px-res .who.bot .gain{justify-content:flex-end}
-.px-res .g{display:flex;align-items:center;gap:6px;padding:5px 13px 5px 7px;border-radius:999px;background:linear-gradient(#173f50,#0a2430);box-shadow:0 0 0 2.5px var(--ink),inset 0 1.5px 0 #ffffff33,0 4px 0 var(--ink);font:800 28px/1 var(--text);font-variant-numeric:tabular-nums;text-shadow:0 2px 0 var(--ink);opacity:0;transform:scale(.3)}
-.px-res .g.on{opacity:1;transform:none;animation:pxChip .38s cubic-bezier(.2,1.6,.4,1) both}
-.px-res .g svg{width:26px;height:26px}
-.px-res .g.rp{color:#8ff3ff}
-.px-res .g.rp.down{color:#ffb3a1}
-.px-res .g.co{color:#9ad8ff}.px-res .g.co svg{width:41px;height:22px}
-.px-res .g.pa{color:#ffd75a}
-.px-res .gain:has(.pa){gap:6px}
-.px-res .gain:has(.pa) .g{padding:4px 10px 4px 6px;font-size:23px}
-.px-res .gain:has(.pa) .g svg{width:22px;height:22px}
-.px-res .gain .g.pa svg{width:31px;height:22px}.px-res .gain:has(.pa) .g.co svg{width:35px;height:19px}
-.px-res .unl .u.ps{padding:7px 12px}
-.px-res .unl .u.ps .rwic{width:44px;height:31px}
-.px-res .unl .u.ps .ico{width:44px;height:31px}
-.px-res .g.ding{animation:pxDing .3s ease-out}
-.px-res .boxed{display:inline-block;contain:strict;white-space:nowrap}   /* a counting number, the size of its last value (js/ui/results.js) */
-@keyframes pxChip{from{opacity:0;transform:scale(.3) rotate(-8deg)}}
-@keyframes pxDing{50%{transform:scale(1.14)}}
-/* the big words: VICTORY over the winner, DEFEAT over the loser, DRAW on the seam */
-.px-res .px-word{position:absolute;z-index:3;margin:0;font:400 clamp(54px,17.5vw,98px)/.95 var(--spray);letter-spacing:.01em;white-space:nowrap;pointer-events:none;-webkit-text-stroke:.085em var(--ink);paint-order:stroke fill;opacity:0}
-.px-res .px-word.top{left:4%;top:25%;rotate:-9deg;color:var(--gold);text-shadow:0 .03em 0 #e07a0c,0 .055em 0 #b4560a,0 .08em 0 #7a3305,0 .11em 0 var(--ink),0 0 .5em #ffb32a88}
-.px-res .px-word.bot{right:4%;top:51.5%;font-size:clamp(42px,13vw,72px);rotate:-6deg;color:#dbe4ec;text-shadow:0 .03em 0 #8d9cab,0 .06em 0 #56657a,0 .09em 0 var(--ink)}
-.px-res .px-word.mid{left:0;right:0;top:50.5%;translate:0 -50%;text-align:center;rotate:-6.5deg;color:#9cf1ff;text-shadow:0 .03em 0 #2a9fbf,0 .06em 0 #0b4a5e,0 .09em 0 var(--ink)}
-.px-res.px-word-on .px-word.top,.px-res.px-word-on .px-word.mid{opacity:1;animation:pxWord .5s cubic-bezier(.2,1.45,.4,1) both}
-.px-res.px-word2-on .px-word.bot{opacity:1;animation:pxDrop .5s cubic-bezier(.3,1.3,.5,1) both}
-@keyframes pxWord{0%{opacity:0;transform:scale(2.8)}40%{opacity:1}100%{transform:none}}
-@keyframes pxDrop{0%{opacity:0;transform:translateY(-40px)}60%{opacity:1}100%{transform:none}}
-/* the loser's panel: dimmer (its backdrop is painted grey), its focus lines faint */
-.px-res:not(.draw) .half.bot .px-lines{opacity:.25}
-.px-res:not(.draw) .half.bot .px-glow{opacity:.25;animation:none}
-/* the freeze: a splash panel. Everything in the winner's panel holds, the halftone bursts in, an ink frame closes round it */
-.px .px-splash{position:absolute;left:0;right:0;top:0;height:58%;opacity:0;background:radial-gradient(circle,var(--ink) 34%,transparent 37%) 0 0/9px 9px;-webkit-mask:radial-gradient(60% 55% at 66% 48%,transparent 40%,#000 100%);mask:radial-gradient(60% 55% at 66% 48%,transparent 40%,#000 100%);clip-path:polygon(0 0,100% 0,100% 84%,0 100%)}
-.px .px-frame{position:absolute;left:0;right:0;top:0;height:58%;opacity:0;box-shadow:inset 0 0 0 10px var(--ink),inset 0 0 0 13px #fff;clip-path:polygon(0 0,100% 0,100% 84%,0 100%)}
-.px .px-splash,.px .px-frame{visibility:hidden}
-.px-res.px-freeze .px-splash{opacity:.42;visibility:visible;transition:opacity .06s}
-.px-res.px-freeze .px-frame{opacity:1;visibility:visible;transition:opacity .04s}
-.px-res .px-splash,.px-res .px-frame{transition:opacity .25s,visibility 0s .25s}
-.px-res.px-freeze .half.top .pfx i,.px-res.px-freeze .half.top .px-lines,.px-res.px-freeze .half.top .px-glow{animation-play-state:paused}
+.px-res .px-word{position:absolute;margin:0;color:#ccd5d3;font-size:0;pointer-events:none;opacity:0}
+.px-res .px-word.won,.px-res.draw .px-word{color:var(--cream)}
+.px-res.draw .px-word{color:#e9eee2}
+/* the first word (the winner's; both of a draw's) slams in, the other comes down after it */
+.px-res.px-word-on .px-word.won,.px-res.draw.px-word-on .px-word{opacity:1;animation:pxWord .4s cubic-bezier(.2,1.25,.35,1) both}
+.px-res.px-word2-on .px-word:not(.won){opacity:1}
+.px-res:not(.draw).px-word2-on .px-word:not(.won){animation:pxDrop .42s cubic-bezier(.2,.9,.25,1) both}
+@keyframes pxWord{0%{opacity:0;transform:scale(1.9)}35%{opacity:1}100%{transform:none}}
+@keyframes pxDrop{0%{opacity:0;transform:translateY(-26px)}60%{opacity:1}100%{transform:none}}
+.px-res .px-nm{opacity:0}
+.px-res.px-info-on .px-nm{opacity:1;animation:pxInL .3s cubic-bezier(.2,.9,.25,1) both}
+.px-res.px-info-on .who.bot .px-nm{animation-name:pxInR}
+/* what you got: a picture and its number each, popping up one after another (js/ui/results.js adds .on) */
+.px-res .px-gain{--g:min(14vw,7.4vh,96px);display:flex;align-items:flex-end;gap:min(3.2vw,2.2vh,26px);margin-top:min(1.6vh,14px)}
+.px-res .g{display:grid;justify-items:center;gap:calc(var(--g)*.1);opacity:0}
+.px-res .g.on{opacity:1;animation:pxChip .36s cubic-bezier(.2,1.5,.4,1) both}
+.px-res .g .pic{display:grid;place-items:end center;height:var(--g)}
+.px-res .g .pic img{display:block;width:auto;height:var(--g);filter:none!important}
+.px-res .g.co .pic img{height:calc(var(--g)*.74)}
+.px-res .g.ch .pic img{height:calc(var(--g)*1.06)}
+.px-res .g b{font:700 calc(var(--g)*.34)/1 var(--clean);font-variant-numeric:tabular-nums;letter-spacing:.04em;white-space:nowrap}
+.px-res .g.co b::before{content:"+"}
+.px-res .g.co.wait:not(.bump) b{opacity:0}                     /* (its credits are still falling) */
+.px-res .g.rp.down b{color:#ff9d8c}
+.px-res .g.ding b,.px-res .g.bump b{animation:pxDing .3s ease-out}
+.px-res .boxed{display:inline-block;contain:strict;text-align:center}   /* a counting number, the size of its last value (js/ui/results.js) */
+@keyframes pxChip{from{opacity:0;transform:scale(.4)}}
+@keyframes pxDing{50%{transform:scale(1.16)}}
 /* the robots' stand-ins without WebGL */
-.px-res .fig{position:absolute;z-index:1;display:none;place-items:center;pointer-events:none}
+.px-res .fig{position:absolute;display:none;place-items:center;pointer-events:none}
 .px-res:not(.three) .fig{display:grid}
-.px-res .fig.top{right:10%;top:9%;width:40%;height:16%}
-.px-res .fig.bot{left:6%;top:60%;width:44%;height:24%}
-.px-res .fig .picon{box-shadow:0 0 0 4px var(--ink),0 8px 0 var(--ink)}
-/* the balance, and the bottom: a note, anything unlocked, Done */
-.px-res .bal{position:absolute;z-index:4;top:max(14px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right))}
-.px-res .low{position:absolute;z-index:4;left:0;right:0;bottom:0;display:grid;gap:10px;width:min(520px,100%);margin:0 auto;padding:0 18px max(20px,env(safe-area-inset-bottom))}
-.px-res .low .pbtn{width:100%;min-height:62px;font-size:28px;letter-spacing:.06em}
-.px-res .low{opacity:0;transform:translateY(70px)}
-.px-res.px-info-on .low{opacity:1;transform:none;animation:pxUp .45s cubic-bezier(.2,.9,.25,1) both}
-@keyframes pxUp{from{opacity:0;transform:translateY(70px)}}
-.px-res .note{margin:0;font:600 14px/1.35 'Drip','Knewave',Barlow,system-ui,sans-serif;color:#e6f1f5;text-shadow:0 1px 0 #0008}
-.px-res .unl{display:grid;gap:8px}
-.px-res .unl .u{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:16px;background:linear-gradient(90deg,#0c0614e6,#0c0614b3);box-shadow:0 0 0 2px var(--ink),inset 0 0 0 1.5px #ffd23a66;text-align:left;font:600 14px/1.25 'Drip','Knewave',Barlow,system-ui,sans-serif;color:#ffe9cc;animation:pxUnl .4s cubic-bezier(.2,1.3,.4,1) both}
-.px-res .unl .ucs{display:flex;gap:4px}.px-res .unl .ucs .card-ic{width:32px;height:37px}
-.px-res .unl .u b{display:block;font:800 18px/1.05 var(--text);color:#fff}
-@keyframes pxUnl{from{transform:translateY(14px) scale(.96);opacity:0}}
+.px-res .fig.top{right:5%;top:20%;width:38%;height:18%}
+.px-res .fig.bot{left:6%;top:60%;width:42%;height:18%}
+.px-res .fig .picon{box-shadow:0 0 0 4px var(--ink)}
+/* the foot: a note, anything unlocked (a strip under the lower robot's boots), and the two buttons, the owner's pictures */
+.px-res .low{position:absolute;left:0;right:0;bottom:0;display:grid;gap:min(1.3vh,12px);justify-items:center;width:min(560px,100%);margin:0 auto;padding:0 max(14px,4vw) max(16px,calc(env(safe-area-inset-bottom) + 6px));pointer-events:none}
+.px-res .low .btns{display:flex;gap:min(3vw,16px);width:100%;pointer-events:auto;opacity:0}
+.px-res.px-info-on .low .btns{opacity:1;animation:pxUp .4s cubic-bezier(.2,.9,.25,1) both}
+@keyframes pxUp{from{opacity:0;transform:translateY(50px)}}
+.px-res .px-btn{flex:1;min-width:0;padding:0;border:0;border-radius:14px;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .09s}
+.px-res .px-btn img{display:block;width:100%;height:auto;aspect-ratio:1257/417;pointer-events:none}
+.px-res .px-btn:active{transform:translateY(2px) scale(.965)}
+.px-res .px-btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.px-res .note{margin:0;font:600 13px/1.3 var(--clean);padding:6px 12px;border-radius:8px;background:#0b0e10e0;text-align:center;color:#d5dcde}
+.px-res .unl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.px-res .unl:empty{display:none}
+.px-res .unl .u{display:flex;align-items:center;gap:6px;height:min(30px,4.2vh);padding:0 10px 0 6px;border-radius:8px;background:#0b0e10e0;box-shadow:inset 0 0 0 1.5px #d8f53a59;font:700 min(13px,2.05vh)/1 var(--clean);letter-spacing:.02em;white-space:nowrap;animation:pxUnl .36s cubic-bezier(.2,1.2,.4,1) both}
+.px-res .unl .u b{font:inherit}
+.px-res .unl .u>.ico{width:19px;height:19px;color:var(--lime)}
+.px-res .unl .u .rwic{width:20px;height:20px}
+.px-res .unl .u .rwic.skw{width:18px;height:18px;margin:0 1px;border-radius:50%;background:var(--sk);box-shadow:inset 0 2px 3px #fff9,inset 0 -2px 4px #0006}
+.px-res .unl .u .rwic.skw::before,.px-res .unl .u .rwic.skw::after{display:none}
+.px-res .unl .u .rwic.cr,.px-res .unl .u .rwic.cr .ico,.px-res .unl .u.ps .rwic,.px-res .unl .u.ps .ico{width:29px;height:21px}
+.px-res .unl .ucs{display:flex;gap:2px}.px-res .unl .ucs .card-ic{width:20px;height:23px}
+@keyframes pxUnl{from{transform:translateY(12px) scale(.96);opacity:0}}
 
 /* the camera viewer (developer tools: LFPresent.viewer) */
 .px-cam .px-bg{position:absolute;inset:0;width:100%;height:100%}
@@ -214,15 +172,8 @@
 .px-cam .px-camui .pbtn{min-height:40px;padding:0 14px;font-size:17px}
 
 /* skipped (or reduced motion): every one-shot animation at its end */
-.px.px-skip .px-div,.px.px-skip .px-hit,.px.px-skip .px-vs img,.px.px-skip .who>*,.px.px-skip .px-word,.px.px-skip .low,.px.px-skip .g.on,.px.px-skip .px-flash{animation:none!important}
-.px.px-skip .px-hit{opacity:0}
-.px.px-skip.px-vs-on .px-vs-badge{animation:pxVsBeat 1.7s ease-in-out infinite alternate!important}
+.px.px-skip .px-div,.px.px-skip .px-bg,.px.px-skip .px-light,.px.px-skip .px-vs,.px.px-skip .who>*,.px.px-skip .px-word,.px.px-skip .btns,.px.px-skip .g.on,.px.px-skip .px-flash{animation:none!important}
 @media (prefers-reduced-motion:reduce){
   .px *,.px *::before,.px *::after{animation:none!important;transition:none!important}
   .px .px-stage .half{transform:none!important}
-}
-@media (max-height:700px){
-  .px .px-name{font-size:clamp(26px,calc(min(80vw,380px) / (var(--n) * .58 + .5)),46px)}
-  .px .who small{font-size:16px}
-  .px-res .g{font-size:24px}
 }

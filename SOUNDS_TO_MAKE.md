@@ -193,7 +193,7 @@ You can make these one by one, or as **one take timed to the whole reveal**. The
 
 ## 6. Versus and results screens
 
-The comic-book versus screen and the victory / defeat screen (js/present.js, PRESENTATION_GUIDE.md). Each one is a hook
+The versus screen and the victory / defeat screen (js/present.js, PRESENTATION_GUIDE.md). Each one is a hook
 in `LFPresent.SOUNDS`, timed to the picture.
 
 | Export as | Plays when | Now |
@@ -201,10 +201,9 @@ in `LFPresent.SOUNDS`, timed to the picture.
 | ~~Panel Whoosh~~ ✓ | both players' cards race in together: yours (`Player Cards Swoosh`, 2026-12-15), one swoosh for the two, started early so its loudest is as they rush in. The results screens' panels still whoosh in code | yours |
 | ~~Panels Slam~~ ✓ | the two sides slam together and the screen shakes: yours (2026-12-15) | yours |
 | ~~VS Impact~~ ✓ | VS lands on the seam: the knockout's thud and yours (2026-12-15) together | yours |
-| Victory Reveal | VICTORY slams in over your robot | beep |
-| Defeat Reveal | DEFEAT drops in over your robot (funny-sad, not crushing) | beep |
-| Draw Reveal | DRAW lands between the two panels | beep |
-| Freeze Frame | the winner freezes for half a second, like a comic panel | beep |
+| Victory Reveal | VICTORY slams in and your lights strike | beep |
+| Defeat Reveal | DEFEAT comes down beside your robot (funny-sad, not crushing) | beep |
+| Draw Reveal | DRAW lands on both stages | beep |
 | Defeat Thud | the losing robot's fist hits the floor; its arms thrown up ("Why?!") | beep |
 | Reward Pop | each reward pops in on the results | beep |
 | Reward Count | each step of a number counting up (it rises with the count) | beep |

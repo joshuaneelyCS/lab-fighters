@@ -293,7 +293,7 @@ A robot arm holding a spray can reaches in from the right of Home. It is a butto
 
 ## The versus and results screens
 
-- Before a ranked match, a comic-book versus screen. After it, a victory / defeat screen: the winner zooms in to a freeze-frame, the loser acts out a defeat, then the rewards count in.
+- Before a ranked match, a versus screen. After it, a victory / defeat screen. Both are one fight poster: you on the top stage, always, your opponent on the bottom one, a thin lime line between them. Your rewards come up under your name; FIGHT AGAIN goes straight into the next search, OKAY goes Home.
 - Both are built by `js/present.js`. Each player's backdrop is a Title Card from `js/present-cards.js`, so a new card is one entry there.
 - Players pick their Title Card and entrance on the profile, under the robot. **VS** there plays their versus screen.
 - **PRESENTATION_GUIDE.md** covers how it works, adding cards, cameras and timing, the art and sounds still to make, and previewing it from the DEV sheet.
