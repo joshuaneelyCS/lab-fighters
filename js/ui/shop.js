@@ -62,7 +62,7 @@ LFUI.add('shop', (() => {
         const k = d.cards && Object.keys(d.cards)[0], n = k ? d.cards[k] : d.bundle ? C.bundles[d.bundle] : d.coins || 1, free = !d.price, off = d.was ? Math.round((1 - d.price / d.was) * 100) : 0;
         const nm = k ? name(k) : d.bundle ? 'Atoms' : 'Credits', what = k ? `${n} ${name(k)} card${n > 1 ? 's' : ''}` : `${n} ${d.bundle ? 'atoms' : 'credits'}`;
         return `<button class="dl tl${free ? ' free' : ''}${gone ? ' gone' : c < d.price ? ' poor' : ''}" type="button" data-deal="${i}"${gone ? ' disabled' : ''} aria-label="${what}: ${gone ? 'claimed' : free ? 'free' : d.price + ' credits'}">
-          ${img(k ? 'k-' + k : d.bundle ? 'a-mix' : 'cr-s')}<b class="n">${d.coins ? '' : '×'}${n}</b>${off && !gone ? `<em class="sale">-${off}<u class="pc">%</u></em>` : ''}<b class="nm${fit(nm)}">${nm}</b>
+          ${img(k ? 'k-' + k : d.bundle ? 'a-mix' : 'cr-s')}<b class="n">${d.coins ? '' : '×'}${n}</b>${off && !gone ? `<em class="sale">-${off}%</em>` : ''}<b class="nm${fit(nm)}">${nm}</b>
           ${gone ? U.key('d', `${U.ic('check')}<b>Claimed</b>`, 'got') : U.key(free ? 'g' : 'v', free ? glint + '<b>Free</b>' : U.price('coins', d.price), 'price')}</button>`; }));
     },
     cases() {
