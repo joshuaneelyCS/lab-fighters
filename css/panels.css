@@ -1,0 +1,198 @@
+/* Bad Chemistry: the panels. The Shop's look (css/shop.css) for everything that comes up over a page: dark violet, the owner's
+   concrete floor with its magenta light, hairline edges, and the Shop's glossy keys.
+   Loaded straight after css/look.css and in its place in the order: a screen with a look of its own still has it.
+     keys      .pbtn in a sheet's .acts, the promotion and the end of training · #rematch, #invite and the practice result
+     .donekey  the owner's DONE button (media/ui/done.webp): every Done in the game
+     .pf-hero  a robot standing on the floor, at the top of a panel (your profile, your account, the end of training)
+   Then the panels: sheets, your profile, your account, a card in the Lab, the Lab itself, a new clearance, the end of
+   training, a practice result, and the small messages (toast, coach, invite, level banner). */
+:root{--pn:#0f091b;--pn2:#1d1231;--pnh:#d9b8ff40;--pnsh:0 0 0 1.5px #d9b8ff40,0 0 0 4px #07030f,0 22px 70px 6px #000c,0 0 90px -10px #a63bff59;
+  --tile:linear-gradient(#ffffff0a,#ffffff14);--tilesh:inset 0 0 0 1px #d9b8ff2e}
+
+/* ---------- the owner's DONE button: a picture, its word kept for screen readers ---------- */
+.donekey{flex:none;display:block;width:190px;height:auto;min-height:0;aspect-ratio:3/1;margin:0;padding:0;overflow:visible;border:0;border-radius:8%/24%;background:url(../media/ui/done.webp?v=1) center/100% 100% no-repeat;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .1s,filter .1s}
+.donekey>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.donekey:active:not(:disabled){transform:translateY(3px) scale(.97);filter:brightness(.92)}
+.donekey:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.donekey.ml-done{width:138px;min-width:0;height:46px;border-radius:8%/24%}
+.donekey.ml-done.dirty{animation:dnBeat 1.6s ease-in-out infinite}
+@keyframes dnBeat{50%{transform:scale(1.06)}}
+.px-res .low .donekey{width:min(240px,64vw);margin:0 auto}
+
+/* ---------- keys: the Shop's glossy caps (violet: the way on · lime: go · dark: not now) ---------- */
+:is(.sh .acts,#promo .foot,#tdone .foot) .pbtn,#rematch,:is(#invite,#over) .btn{--kh:56px;position:relative;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:var(--kh);min-height:0;padding:0 calc(var(--kh)*.3) calc(var(--kh)*.1);border:0 solid #120822;border-radius:calc(var(--kh)*.5);
+  background:none;border-image:url(../media/shop/cap-v.webp?v=1) 0 66 fill/0 calc(var(--kh)*.5);box-shadow:0 calc(var(--kh)*.3) 22px -8px #8b4bff8c;color:#fff;font:800 calc(var(--kh)*.42)/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.02em;white-space:nowrap;text-shadow:0 2px 0 var(--ol);transition:transform .12s,filter .2s}
+:is(.sh .acts,#promo .foot,#tdone .foot) .pbtn:is(::before,::after){content:none}
+:is(.sh .acts,#promo .foot,#tdone .foot) .pbtn::before,:is(.sh .acts,#promo .foot,#tdone .foot) .pbtn::after{content:none}
+:is(.sh .acts,#promo .foot,#tdone .foot) .pbtn.glass,:is(#invite,#over) .btn.ghost{border-image-source:url(../media/shop/cap-d.webp?v=1);box-shadow:none}
+:is(.sh .acts,#promo .foot,#tdone .foot) .pbtn:active:not(:disabled),#rematch:active,:is(#invite,#over) .btn:active:not(:disabled){transform:translateY(2px) scale(.98);box-shadow:0 calc(var(--kh)*.2) 16px -8px #8b4bff8c}
+:is(.sh .acts,#promo .foot,#tdone .foot) .pbtn:disabled,#rematch:disabled{filter:grayscale(.85) brightness(.7);opacity:1;box-shadow:none}
+:is(#promo,#tdone) .foot .pbtn{--kh:64px;font-size:26px}
+#tdone .foot .pbtn,#over.win #rematch{border-image-source:url(../media/shop/cap-g.webp?v=1);box-shadow:0 18px 24px -10px #7dff2b61}
+
+/* ---------- a sheet ---------- */
+.sh{background:#07030fdb}
+.sh .card{--ink:#fff;--dim:#c5b4e2;--edge:#d9b8ff40;background:linear-gradient(var(--pn) 190px,var(--pn2));box-shadow:var(--pnsh);color:#fff;scrollbar-width:none}
+.sh .card::-webkit-scrollbar{display:none}
+.sh .x{z-index:3}
+.sh h2,.sh.mid p{text-shadow:0 2px 0 var(--ol)}
+.sh p{color:var(--dim)}
+.sh.mid .card{gap:14px;width:min(370px,calc(100% - 34px));padding:24px 16px 18px;text-align:center;background:linear-gradient(var(--pn2),var(--pn))}
+.sh.mid h2{padding:0}
+.dev :is(select,input){background:#07030f;color:#fff}
+
+/* ---------- a robot standing on the floor, at the top of a panel ---------- */
+.pf-hero{position:relative;display:grid;align-items:end;justify-items:center;height:218px;margin:-18px -18px 0;border-radius:28px 28px 0 0;background:url(../media/shop/stage.webp?v=1) 50% 0/100% 100%}
+.pf-hero img{display:block;width:168px;height:168px;margin-bottom:26px;pointer-events:none;filter:drop-shadow(0 0 26px #a63bff73)}
+:is(#tdone,.acsh) .pf-hero img{filter:none;-webkit-mask:linear-gradient(#000 70%,#0000 97%);mask:linear-gradient(#000 70%,#0000 97%)}
+.pf-hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:52px;background:linear-gradient(#0f091b00,var(--pn) 74%);pointer-events:none}
+
+/* ---------- your profile ---------- */
+.pfsh .card{gap:10px}
+.pf-hero .pf-name{position:absolute;z-index:1;left:50%;bottom:4px;flex:none;width:min(280px,calc(100% - 36px));transform:translateX(-50%)}
+.pf-hero .pf-name input{min-height:50px;padding:0 42px 2px;border-radius:17px;background:linear-gradient(#2a1a47,#170e2b);box-shadow:inset 0 0 0 1.5px #d9b8ff59,0 0 0 3px #07030f,0 10px 22px #000a;color:#fff;font-size:26px;text-align:center;text-shadow:0 2px 0 var(--ol)}
+.pf-hero .pf-name input:focus{box-shadow:inset 0 0 0 2px #c98bff,0 0 0 3px #07030f,0 0 26px #a63bff99}
+.pf-hero .pf-name svg{position:absolute;right:14px;top:50%;width:19px;height:19px;margin-top:-10px;color:#c5b4e2;pointer-events:none}
+.pf-hero .pf-name input:focus+svg{opacity:0}
+.pf-ic{position:absolute;z-index:1;left:16px;top:16px;width:50px;height:50px;padding:0;border:0;border-radius:15px;background:none;cursor:pointer;touch-action:manipulation}
+.pf-ic .picon.lg{width:50px;height:50px;border-radius:15px;font-size:22px}
+.pf-ic:active{transform:translateY(2px)}
+.sh .picon{background:linear-gradient(150deg,color-mix(in srgb,var(--c) 62%,#2a1a47),color-mix(in srgb,var(--c) 22%,#120822));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 60%,#fff6),inset 0 1.5px 0 #fff6,0 0 0 2.5px #07030f;color:#fff;text-shadow:0 1.5px 0 var(--ol)}
+.sh .icons{padding:10px;border-radius:18px;background:var(--tile);box-shadow:var(--tilesh)}
+.sh .icons[hidden]{display:none}
+.sh .icons button[aria-pressed="true"] .picon{box-shadow:inset 0 1.5px 0 #fff6,0 0 0 2.5px #07030f,0 0 0 5px #c98bff}
+.sh :is(.pf-lv,.pf-snd),.sh .stats div,.sh .hist :is(.h,.none){background:var(--tile);box-shadow:var(--tilesh);color:#fff}
+.sh .pf-lab{padding:13px 16px;color:#fff;background:linear-gradient(100deg,color-mix(in srgb,var(--lt,#8b4bff) 34%,#1b1030),#1b103000 76%),var(--tile);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--lt,#8b4bff) 52%,#d9b8ff2e)}
+.sh .pf-lab b{font-size:24px;text-shadow:0 2px 0 var(--ol)}
+.sh .pf-lv{padding:12px 16px 12px 13px}
+.sh .pf-lv-mid b{font-size:23px;text-shadow:0 2px 0 var(--ol)}
+.sh .lvbar.lg{height:13px;border-radius:7px;background:#07030f;box-shadow:0 0 0 1.5px #d9b8ff40}
+.sh .lvbar.lg i{background:linear-gradient(#fff0b8,#ffc93a 46%,#f09a12)}
+.sh .pf-lv-hp b{text-shadow:0 2px 0 var(--ol)}
+.sh .lvhex{background:linear-gradient(#ffe99c,#f5ab1c 60%,#c8790a)}
+.sh .stats div{padding:11px 4px 9px}
+.sh .stats b{text-shadow:0 2px 0 var(--ol)}
+.sh .pf-snd{min-height:56px;padding:8px 14px 8px 16px;text-shadow:0 2px 0 var(--ol)}
+.sh .pf-snd i{background:#07030f;box-shadow:0 0 0 1.5px #d9b8ff59,inset 0 3px 5px #000a}
+.sh .pf-snd i::after{background:linear-gradient(#fff,#cfc2e6);box-shadow:0 2px 4px #000a}
+.sh .pf-snd[aria-pressed="true"] i{background:linear-gradient(#54b80c,#8eea3c)}
+.sh .pf-snd:active{transform:translateY(2px)}
+.sh .pf-h{margin:8px 2px 0;font:800 20px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;text-shadow:0 2px 0 var(--ol)}
+.sh .hist .h{padding:9px 14px 9px 10px}.sh .hist .none{border-radius:14px}
+.sh .hist .h .r{width:auto;min-width:58px;padding:6px 8px 7px;border-radius:10px;background:linear-gradient(#5b4c80,#3a2f58);box-shadow:inset 0 1.5px 0 #ffffff40;color:#fff;text-align:center;text-shadow:0 1.5px 0 var(--ol)}
+.sh .hist .h.win .r{background:linear-gradient(#a6e83a,#5aa60c)}.sh .hist .h.loss .r{background:linear-gradient(#ff5c7c,#b3163c)}
+.sh .hist .h .d{color:#fff;font-size:20px;text-shadow:0 1.5px 0 var(--ol)}
+/* its Customize button, where the station works: a key of the Shop's */
+.sh .pf-st{height:58px;margin:4px 0;padding:0 18px 6px;border:0 solid #120822;border-radius:29px;background:none;border-image:url(../media/shop/cap-v.webp?v=1) 0 66 fill/0 29px;box-shadow:0 18px 22px -8px #8b4bff8c;font-size:25px;text-shadow:0 2px 0 var(--ol)}
+.sh .pf-st:active{transform:translateY(2px) scale(.98)}
+/* ...and where it doesn't, its choices here */
+.sh .pf-cele{background:var(--tile);box-shadow:var(--tilesh)}
+.sh .pf-cele h3{color:var(--dim)}
+.sh .pf-cele .pf-cl button{background:linear-gradient(#ffffff12,#ffffff08);box-shadow:inset 0 0 0 1px #d9b8ff38}
+.sh .pf-cele .pf-cl button[aria-checked="true"]{background:linear-gradient(#b478ff,#6f2be0);box-shadow:inset 0 2px 0 #ffffff73,0 0 0 2px #07030f,0 6px 18px -4px #8b4bffb3;text-shadow:0 2px 0 var(--ol)}
+.sh .pf-cele .pf-vi button{min-width:0;padding:8px 3px;font-size:clamp(10px,2.9vw,13px);letter-spacing:0}
+.sh .pf-cele .pf-vi button span{max-width:100%;overflow:hidden;text-overflow:clip;white-space:nowrap}
+
+/* ---------- your account ---------- */
+.acsh .card{overflow-x:hidden}
+.acsh .ac{gap:12px}
+.acsh .ac h2{position:relative;z-index:1;padding:0;text-align:center}
+.acsh .pf-hero{height:186px;margin-bottom:-16px}
+.acsh .ac-st{justify-content:center}
+.acsh .ac-st em{padding:7px 14px 7px 10px;border-radius:99px;background:var(--tile);box-shadow:var(--tilesh);color:#fff}
+.acsh .ac-ic{stroke:#a995cc}.acsh em.saved .ac-ic,.pf-ac em.saved .ac-ic{stroke:#a9f53a}
+.acsh .ac-in{color:#fff;background:var(--tile);box-shadow:var(--tilesh)}
+.acsh .ac-apple{border-radius:28px;box-shadow:0 0 0 1.5px #ffffff4d}
+.acsh .ac-low button{color:var(--dim);opacity:.85}
+.acsh .ac-code{border:0;background:#07030f;box-shadow:0 0 0 1.5px #d9b8ff66,inset 0 3px 10px #000;color:#fff}
+.acsh input.ac-code{outline:none}.acsh input.ac-code:focus{box-shadow:0 0 0 2px #c98bff,0 0 26px #a63bff80}
+.acsh input.ac-code::placeholder{color:#5d4d7d}
+.acsh .ac-g{--g:#170e2a;position:relative;gap:6px;padding:12px 8px 15px;overflow:hidden;border-radius:20px;background:linear-gradient(var(--g) 26px,#0000 70px,#0000 100px,var(--g) 146px) 0 0/100% 150px no-repeat,url(../media/shop/stage.webp?v=1) 50% 22px/auto 126px no-repeat,var(--g);box-shadow:inset 0 0 0 1.5px #d9b8ff38;color:#fff;text-shadow:0 1.5px 0 var(--ol)}
+.acsh .ac-g small{color:var(--dim)}
+.acsh .ac-g b{font-size:23px}
+.acsh .ac-bot{width:104px;height:104px;border-radius:0;background:none;-webkit-mask:linear-gradient(#000 74%,#0000);mask:linear-gradient(#000 74%,#0000)}
+.acsh .ac-g[aria-checked="true"]{--g:#2c1754;box-shadow:inset 0 0 0 3px #b6f545,0 0 26px #7dff2b59}
+#acIn:not([hidden]){background:linear-gradient(#2a1a47,#170e2b);box-shadow:inset 0 0 0 1.5px #d9b8ff66,0 0 0 2.5px #07030f,0 8px 20px #0009;color:#fff;text-shadow:0 1.5px 0 var(--ol)}
+
+/* ---------- the Lab, and a card opened in it ---------- */
+.pg-lab{background:linear-gradient(#0f091b00 40%,#0f091b73 78%),url(../media/shop/stage.webp?v=1) 50% 100%/auto 60% no-repeat,radial-gradient(110% 32% at 50% 0,#8b4bff40,#8b4bff00),var(--pn)}
+.pg-lab::before{content:none}
+.pg-lab .lab-top span{color:var(--dim);color:#c5b4e2}
+.lab-note{background:linear-gradient(#2a1a47,#170e2b);box-shadow:inset 0 0 0 1.5px #ff9a52,0 0 0 2.5px #07030f,0 8px 20px #0009;color:#fff;text-shadow:0 1.5px 0 var(--ol)}
+.hx-soon path{fill:#0f091b8c;stroke:#d9b8ff73}
+.hx-soon text{fill:#c5b4e2}
+#dpDim{background:#07030fb8}
+.dp-hero::before{background:radial-gradient(closest-side,#d05cffa6,#a63bff47 55%,#a63bff00)}
+.dp-box{background:linear-gradient(#2b1a4c,#1a1030 44%,var(--pn));box-shadow:inset 0 0 0 1.5px #d9b8ff4d,inset 0 2px 0 #e9d4ff59,0 0 0 4px #07030f,0 22px 60px #000b,0 0 80px -10px #a63bff73}
+.dpc{background:#07030f;box-shadow:inset 0 0 0 1.5px #d9b8ff33}
+.dpc b{background:linear-gradient(#b98aff,#7c45e6);color:#fff;text-shadow:0 1px 0 var(--ol)}
+.dp-pg{background:linear-gradient(#5a4487,#33235a 40%,#241740);box-shadow:inset 0 1.5px 0 #e9d4ff73,0 0 0 2.5px #07030f,0 10px 24px #000a}
+.dp-page{--ink:#fff;--dim:#c5b4e2;background:linear-gradient(#160d29,var(--pn));color:#fff}
+.dp-act{background:repeating-linear-gradient(0deg,#d9b8ff1f 0 1px,transparent 1px 24px),repeating-linear-gradient(90deg,#d9b8ff1f 0 1px,transparent 1px 24px),radial-gradient(70% 60% at 50% 66%,#8b2bd159,#8b2bd100),linear-gradient(#1a1030,var(--pn))}
+.dp-act::before{border-top-color:#d9b8ff4d}
+.dp-act .clip{background:var(--pn)}
+.dp-dots{background:linear-gradient(#4a3773,#2a1b49);box-shadow:inset 0 1px 0 #e9d4ff66,0 0 0 2.5px #07030f}
+.dp-dots button{background:#120a20;box-shadow:inset 0 1px 3px #000}
+.dp-dots button[aria-current="true"]{background:radial-gradient(circle at 40% 32%,#fff,#d79bff 42%,#8b3bff);box-shadow:0 0 9px #c27bff}
+.dp-st .dp-desc{color:#d9ccf0}
+.dp-st .sg div{background:var(--tile);box-shadow:var(--tilesh)}
+.dp-st .sg b{text-shadow:0 1.5px 0 var(--ol)}
+.dp-cast{background:linear-gradient(#2a1a47,#170e2b);box-shadow:inset 0 0 0 1.5px #d9b8ff59,0 0 0 2px #07030f;color:#ffb27a;text-shadow:0 1px 0 var(--ol)}
+.dp-act .clipcap{background:#140c24e6;box-shadow:inset 0 0 0 1px #d9b8ff4d}
+.dp-act .clipbar i{background:#0006}
+.dp-go{--gh:66px;height:var(--gh);min-width:160px;gap:2px;padding:3px 20px 10px;font-size:20px;line-height:1;border:0 solid #120822;border-radius:calc(var(--gh)*.5);text-shadow:0 2px 0 var(--ol)}
+.dp-go.up,.dp-go.make{background:none;border-image:url(../media/shop/cap-g.webp?v=1) 0 66 fill/0 calc(var(--gh)*.5);box-shadow:0 18px 22px -10px #7dff2b61;text-shadow:0 2px 0 var(--ol)}
+.dp-go.make{border-image-source:url(../media/shop/cap-v.webp?v=1);box-shadow:0 18px 22px -8px #8b4bff8c}
+.dp-go.off{box-shadow:none}
+
+/* ---------- a new lab clearance: its doors open onto its cards, standing on the floor ---------- */
+#promo,#tdone{background:var(--pn)}   /* (one flat colour: the floor's pictures go into exactly this at their edges) */
+:is(#promo,#tdone) .grid{display:none}
+#promo .plab .cl,#tdone .tk{color:#e9d4ff;letter-spacing:.16em;font-size:18px;text-shadow:0 2px 0 var(--ol)}
+#promo .plab .nm{letter-spacing:.04em;text-shadow:0 3px 0 var(--ol)}
+#promo .plab .no{text-shadow:0 5px 0 var(--ol),0 0 44px color-mix(in srgb,var(--lg,#c98bff) 75%,transparent)}
+#promo .cds{width:min(100vw,520px);margin:2px -18px;padding:28px 12px 44px;background:url(../media/shop/row1.webp?v=1) 50% 0/100% 100%}
+#promo.open .scanl{animation-fill-mode:backwards}   /* (its light goes out at the bottom, not stays there) */
+#promo .cd b{font-size:17px;text-shadow:0 2px 0 var(--ol)}
+#promo .art{box-shadow:0 0 0 1.5px #d9b8ff66,0 0 0 4px #07030f,0 0 70px -6px #a63bff8c}
+#promo .gets span{padding:9px 16px 10px 12px;border-radius:99px;background:linear-gradient(#2a1a47,#170e2b);box-shadow:inset 0 0 0 1.5px #d9b8ff59,0 0 0 2.5px #07030f;color:#fff;font-size:18px;text-shadow:0 1.5px 0 var(--ol)}
+#promo .gets svg{width:34px;height:20px}
+
+/* ---------- the end of training ---------- */
+#tdone .mid{gap:12px}
+#tdone .pf-hero{width:min(100vw,520px);height:min(290px,34vh);margin:0 -18px;border-radius:0}
+#tdone .pf-hero img{width:auto;height:78%;margin-bottom:20px}
+#tdone h1{margin:-10px 0 4px;background:none;color:#fff;font-size:clamp(38px,11.4vw,56px);filter:none;text-shadow:0 4px 0 var(--ol),0 0 34px #b14bffcc;text-wrap:balance}
+#tdone .gl{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;width:min(400px,100%)}
+#tdone .gl div{display:grid;justify-items:center;align-content:end;gap:8px;height:104px;padding:8px 2px 11px;border-radius:17px;background:var(--tile);box-shadow:var(--tilesh);text-align:center}
+#tdone .gl div b{font-size:clamp(14px,4.1vw,18px);white-space:nowrap;text-shadow:0 1.5px 0 var(--ol)}
+#tdone .gl :is(svg,i){flex:none;width:52px;height:52px;background:center/contain no-repeat;filter:drop-shadow(0 5px 8px #000a)}
+#tdone .gl i{background-size:auto 165%;background-position:48% 50%}
+
+/* ---------- a practice result ---------- */
+#over{background:url(../media/shop/stage.webp?v=1) 50% 50%/auto 62% no-repeat,var(--pn)}
+#over>div{display:grid;justify-items:center;gap:12px;width:min(320px,100%)}
+#over .res{text-shadow:0 5px 0 var(--ol),0 0 40px #b14bffcc}
+#over .sub{margin:0 0 12px}
+#over :is(.sub,.rec){color:#d9ccf0;text-shadow:0 1.5px 0 var(--ol)}
+#over .rec{margin:6px 0 0}
+#rematch{--kh:72px;min-width:0;font-size:31px}
+#over .btn{--kh:52px;width:min(190px,100%);margin:0}
+#over .btn[hidden]{display:none}
+
+/* ---------- the small messages ---------- */
+#toast{padding:11px 18px 12px;background:linear-gradient(#2a1a47,#170e2b);box-shadow:inset 0 0 0 1.5px #d9b8ff66,0 0 0 3px #07030f,0 14px 34px #000b,0 0 40px -6px #a63bff73;font-size:17px;text-shadow:0 1.5px 0 var(--ol)}
+#invite{padding:9px 9px 9px 18px;border-radius:24px;background:linear-gradient(#2a1a47,#170e2b);box-shadow:inset 0 0 0 1.5px #d9b8ff66,0 0 0 3px #07030f,0 14px 34px #000b;color:#fff;text-shadow:0 1.5px 0 var(--ol)}
+#invite .btn{--kh:46px;width:auto}
+#invite #invY{border-image-source:url(../media/shop/cap-g.webp?v=1);box-shadow:none}
+#coach,#coach.ok,#coach.warn{background:linear-gradient(#2a1a47f5,#170e2bf5);color:#fff;text-shadow:0 1.5px 0 var(--ol);box-shadow:inset 0 0 0 2px #ff9a52,0 0 0 2.5px #07030f,0 10px 22px #0008}
+#coach.ok{box-shadow:inset 0 0 0 2px #a9f53a,0 0 0 2.5px #07030f,0 10px 22px #0008}
+#coach.warn{box-shadow:inset 0 0 0 2px #ff5c7c,0 0 0 2.5px #07030f,0 10px 22px #0008}
+.lvrib{padding:11px 18px 11px 11px;border-radius:22px;background:linear-gradient(#2a1a47,#170e2b);box-shadow:inset 0 0 0 1.5px #d9b8ff66,0 0 0 3px #07030f,0 14px 34px #000b}
+.lvrib b{text-shadow:0 2px 0 var(--ol)}
+.lvrib small{color:#d9ccf0}
+.lvrib .lvbar{height:10px;border-radius:5px;background:#07030f;box-shadow:0 0 0 1px #d9b8ff40}
+.lvrib.up{background:linear-gradient(120deg,#6b4310,#2a1a47 46%,#170e2b);box-shadow:inset 0 0 0 2px #ffd56a,0 0 0 3px #07030f,0 14px 34px #000b,0 0 46px -4px #ffb52e99}
+
+@media (max-height:700px){.pf-hero{height:188px}.pf-hero img{width:142px;height:142px}.acsh .pf-hero{height:160px}#tdone .gl div{height:92px}}
+@media (prefers-reduced-motion:reduce){.donekey.ml-done.dirty{animation:none}.donekey{transition:none}}

@@ -1,7 +1,7 @@
 # Puts a match song (LF_CONFIG.songs) into js/songs/<id>.js, which the game loads in the background when a match needs it
 # (the iPhone app's bundle copies it with js/).
 #
-#   python3 tools/song_embed.py <track> --id bass-house --name "Bass House Extension" --bpm 128 --t0 0.43 --drop 8 --loop 16 56 [--q 6]
+#   python3 tools/song_embed.py <track> --id bass-house --name "Noxinity" --bpm 128 --t0 0.43 --drop 8 --loop 16 56 [--q 6]
 #
 # The Sandbox's own music (not a record: SBMUS in index.html) goes in the same way, with its bass taken down (--af, an ffmpeg
 # filter chain applied before it is encoded), as the owner asked:

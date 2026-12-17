@@ -24,6 +24,8 @@ window.LFUI = (() => {
   U.bucksChip = (cls = '') => `<span class="cchip bucks ${cls}" data-bucks aria-label="${LF_CONFIG.premium}">${U.ic('bucks')}<b>${U.fmt(LFProgress.bucks())}</b></span>`;
   // your lab clearance, by name, from an amount of Chemical X (yours, or an opponent's); and that amount as it is always shown: in droplets
   U.clearance = rp => 'Clearance ' + LFLabs.of(rp).n;
+  // a robot's picture from the chest up (media/social), in a player's colour: yours, if none is given
+  U.bust = id => { const s = id || LFProgress.pro.skin; return LF_CONFIG.skins.some(x => x.id === s) ? s : 'classic'; };
   U.drops = n => `<span class="drops">${U.ic('drop')}<b>${U.fmt(n)}</b></span>`;
   U.labVars = lab => `--lt:${lab.tint};--lg:${lab.glow}`;
   U.BUCKS = ['#ffffff', '#e6eeff', '#ffc2ea', '#d9ccff'];    // a Platinum Credit's sparkles: white, ice, and the pink and violet its facets catch

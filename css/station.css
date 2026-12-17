@@ -98,14 +98,13 @@ body.st-on #nav,body.st-on #resbar,body.st-on #hub,body.st-on #homeName button,b
 .st-lk .ico{display:block;width:26px;height:17px;margin:-2px auto;fill:currentColor;stroke:none}
 
 .st-foot{position:absolute;z-index:1;left:72px;right:72px;bottom:calc(25px + var(--sb));display:flex;justify-content:center;gap:8px}
-.stn :is(.st-done,.st-play){position:relative;display:flex;align-items:center;justify-content:center;gap:7px;height:53px;padding:0 0 6px;background:none;font:800 25px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.02em;text-shadow:var(--txo);transition:transform .1s}
-.st-done::before,.st-play::before{content:"";position:absolute;z-index:-1;inset:-2px;border:1px solid #04141b;background:url(../media/station/done.webp?v=1) 50%/100% 100% no-repeat border-box;border-image:url(../media/station/done.webp?v=1) 100 100 112 100 fill/25px 25px 28px stretch}
-.st-play::before{background-image:url(../media/station/watch.webp?v=1);border-image-source:url(../media/station/watch.webp?v=1)}
-.stn .st-done{flex:0 1 190px}.stn .st-play{flex:1 1 0}.stn .st-play:not([hidden])+.st-done{flex:1 1 0}
+.stn .st-play{position:relative;display:flex;align-items:center;justify-content:center;gap:7px;height:53px;padding:0 0 6px;background:none;font:800 25px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.02em;text-shadow:var(--txo);transition:transform .1s}
+.st-play::before{content:"";position:absolute;z-index:-1;inset:-2px;border:1px solid #04141b;background:url(../media/station/watch.webp?v=1) 50%/100% 100% no-repeat border-box;border-image:url(../media/station/watch.webp?v=1) 100 100 112 100 fill/25px 25px 28px stretch}
+.stn .st-done{flex:0 1 168px;align-self:center}.stn .st-play{flex:1 1 0}.stn .st-play:not([hidden])+.st-done{flex:1 1 0}   /* (Done: the owner's button, css/panels.css) */
 .stn .st-play[hidden]{display:none}
-.stn .st-play:not([hidden]),.stn .st-play:not([hidden])+.st-done{font-size:20px}
-.st-done svg,.st-play svg{width:24px;height:24px;stroke-width:4;filter:drop-shadow(0 1.5px 0 var(--ol))}
-.st-done:active,.st-play:active{transform:translateY(3px)}
+.stn .st-play:not([hidden]){font-size:20px}
+.st-play svg{width:24px;height:24px;stroke-width:4;filter:drop-shadow(0 1.5px 0 var(--ol))}
+.st-play:active{transform:translateY(3px)}
 .stn button:focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:15px}
 
 /* Your profile's way in, where the station works */

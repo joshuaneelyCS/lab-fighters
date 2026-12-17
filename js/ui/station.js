@@ -156,7 +156,7 @@ LFUI.add('station', (() => {
     const el = U.el(`<div class="stn" id="station" role="dialog" aria-label="Customize your robot"><div class="st-dr">
       <div class="st-tabs" role="tablist">${list.map(x => `<button type="button" role="tab" class="st-tab t-${x.id}" data-tab="${x.id}" aria-selected="false" aria-label="${x.name}"><span class="st-tk"></span><i>${x.name}</i></button>`).join('')}</div>
       <div class="st-items" role="radiogroup"></div>
-      <div class="st-foot"><button type="button" class="st-play" data-play hidden>${IC.play}<span>Watch</span></button><button type="button" class="st-done" data-done>${IC.ok}<span>Done</span></button></div><span class="st-sh" aria-hidden="true"></span></div></div>`);
+      <div class="st-foot"><button type="button" class="st-play" data-play hidden>${IC.play}<span>Watch</span></button><button type="button" class="donekey st-done" data-done><span>Done</span></button></div><span class="st-sh" aria-hidden="true"></span></div></div>`);
     document.body.appendChild(el); const items = el.querySelector('.st-items'), play = el.querySelector('[data-play]');
     const tile = (o) => `<button type="button" role="${o.multi ? 'checkbox' : 'radio'}" class="st-it ${o.cls || ''}${o.lock ? ' lk' : ''}" data-kind="${o.kind}" data-id="${o.id}" aria-checked="${!!o.on}" aria-label="${U.esc(o.name)}${o.lock ? ', ' + U.esc(o.lock) : ''}"${o.css ? ` style="${o.css}"` : ''}><span class="st-pic">${o.pic || ''}</span><b>${U.esc(o.short || o.name)}</b>${o.lock ? `<span class="st-lk">${o.lockN ? `<em>${o.lockN}</em>` : ''}</span>` : ''}<span class="st-ok" aria-hidden="true">${IC.ok}</span></button>`;
     const FILL = {

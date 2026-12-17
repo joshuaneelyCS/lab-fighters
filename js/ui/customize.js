@@ -46,7 +46,7 @@ LFUI.add('customize', (() => {
       <div class="ml-top">
         <button class="ml-b" type="button" data-a="close" aria-label="Close">${ic('x')}</button>
         <b class="ml-title">My Lab</b>
-        <button class="pbtn green ml-done" type="button" data-a="done">${ic('check')}<span>DONE</span></button>
+        <button class="donekey ml-done" type="button" data-a="done"><span>DONE</span></button>
       </div>
       <div class="ml-side ml-left">
         <button class="ml-b" type="button" data-a="undo" aria-label="Undo">${ic('undo')}</button>

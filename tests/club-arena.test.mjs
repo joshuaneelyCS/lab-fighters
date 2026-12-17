@@ -62,13 +62,13 @@ const room = E => E(() => ({ room: LF.room, club: document.body.classList.contai
           wide: Math.min(...g.spots.map(s => s.ang)), narrow: Math.max(...b.spots.map(s => s.ang)), brk: brk.spots.filter(s => s.k > 0).length, glows: g.glows.length }; })(),
     };
   });
-  check('Bass House: intro, build, drop, groove, the break, the second drop, the peak', r.house.join() === 'intro,build,drop,groove,brk,drop,peak', r.house);
-  check('Bass Battle: intro, build, drop, groove, the break, the peak', r.battle.join() === 'intro,build,drop,groove,brk,peak', r.battle);
-  check('Concrete Veil: intro, build, drop, groove, a fill, the peak, the long break, the build, back in, the peak, a breath, the last drop', r.veil.join() === 'intro,build,drop,groove,fill,peak,brk,build,drop,peak,fill,drop', r.veil);
+  check('Noxinity: intro, build, drop, groove, the break, the second drop, the peak', r.house.join() === 'intro,build,drop,groove,brk,drop,peak', r.house);
+  check('Blue Ice: intro, build, drop, groove, the break, the peak', r.battle.join() === 'intro,build,drop,groove,brk,peak', r.battle);
+  check('Antivenom: intro, build, drop, groove, a fill, the peak, the long break, the build, back in, the peak, a breath, the last drop', r.veil.join() === 'intro,build,drop,groove,fill,peak,brk,build,drop,peak,fill,drop', r.veil);
   check('every song in the game has a show of its own', r.shows);
   check('each song has its own look (wide sweeping spotlights, narrow beams)', r.looks.join() === 'sweep,beams', r.looks);
   check('four spotlights hang on the painted truss, high up, their beams landing on the board', r.rig.n === 4 && r.rig.high && r.rig.onTruss, r.rig);
-  check('Bass Battle\'s beams are narrower than Bass House\'s spotlights', r.rig.narrow < r.rig.wide, r.rig);
+  check('Blue Ice\'s beams are narrower than Noxinity\'s spotlights', r.rig.narrow < r.rig.wide, r.rig);
   check('a break: one spot, the room dark', r.rig.brk === 1, r.rig);
   check('glows on the speakers and the lamps', r.rig.glows === 4, r.rig);
   check('with no song playing, no parts: a plain groove', r.off === 'groove', r.off);
