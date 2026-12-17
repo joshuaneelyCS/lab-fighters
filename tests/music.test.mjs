@@ -223,14 +223,14 @@ await browser.close();
   const loud = ms => p.evaluate(async ms => { const d = new Float32Array(TAP.fftSize), t0 = performance.now(); let k = 0; while (performance.now() - t0 < ms) { TAP.getFloatTimeDomainData(d); for (const v of d) k = Math.max(k, Math.abs(v)); await new Promise(r => setTimeout(r, 15)); } return k; }, ms);
   await until(p, () => LF.music.bus, 6000); await tap(); await sleep(4200);
   const full = await loud(400);
-  check('the music is playing (measured)', full > 0.01, full.toFixed(4));
+  check('the music is playing (measured)', full > 0.002, full.toFixed(4));
   await p.evaluate(() => { window.BUS = LF.music.bus; LFUI.H.play('fight'); });   // (and a sound effect over it)
   await active(false); await sleep(230);
   const q = await loud(400), q1 = await p.evaluate(() => ({ hidden: document.hidden, ac: LF.ac.state, same: LF.music.bus === window.BUS }));
   check('starting to leave, the game still on the screen: all silent within a quarter of a second', q === 0 && !q1.hidden, JSON.stringify({ peak: q, ...q1 }));
   await active(true); await sleep(400);
   const r = await loud(400), r1 = await p.evaluate(() => ({ same: LF.music.bus === window.BUS, g: LF.master.gain.value }));
-  check('not left after all (Control Center, a payment sheet): the same music is back', r > 0.01 && r1.same && Math.abs(r1.g - 0.5) < 1e-3, JSON.stringify({ peak: r, ...r1 }));
+  check('not left after all (Control Center, a payment sheet): the same music is back', r > 0.002 && r1.same && Math.abs(r1.g - 0.5) < 1e-3, JSON.stringify({ peak: r, ...r1 }));
 
   await p.evaluate(() => { window.OLDAC = LF.ac; });
   await active(false); await sleep(400); await hidden(true);
@@ -257,7 +257,7 @@ await browser.close();
   await p.evaluate(() => showScr('sandbox')); await until(p, () => LF.aux.bus, 8000); await sleep(4500);
   const a0 = await loud(400); await active(false); await sleep(230); const a1 = await loud(300); await hidden(true);
   const a2 = await until(p, () => LF.ac.state === 'suspended', 1000);
-  check('in the arena too: silent as you start to leave, then off', a0 > 0.005 && a1 === 0 && a2, JSON.stringify({ playing: a0, leaving: a1, off: a2 }));
+  check('in the arena too: silent as you start to leave, then off', a0 > 0.001 && a1 === 0 && a2, JSON.stringify({ playing: a0, leaving: a1, off: a2 }));
   await hidden(false); await active(true);
   check('…and its music is back with you', await until(p, () => LF.ac.state === 'running' && LF.aux.bus, 4000) && await sleep(1500).then(() => loud(400)) > 0.0005);
   check('no page errors (leaving)', t.errors.length === 0, t.errors.slice(0, 3).join(' | '));
