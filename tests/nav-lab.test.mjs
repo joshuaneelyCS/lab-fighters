@@ -263,9 +263,9 @@ if (want(3)) {
   check('no atoms bar above the honeycomb: just the title, the coins and the guide line', !lab.inv && lab.headAtoms === 0 && lab.headH < 60, lab);
   let sp = await cardOf(t.page, 'spear');
   const wall = await cardOf(t.page, 'wall'), crawler = await cardOf(t.page, 'crawler'), ball = await cardOf(t.page, 'ball');
-  check('the cards show no atoms: just the level, and whether it can be upgraded', [sp, wall, crawler, ball].every(c => c.atoms.length === 0) && await E(t.page, () => document.querySelectorAll('#cardsL .hb .ha,#cardsL .hb .ab').length === 0), { sp: sp.atoms, wall: wall.atoms });
-  check('the star: Lv 3 and nothing else (its atoms make 3 of the 10 copies Level 4 takes)', sp.lv === 'Lv 3' && sp.t === null && !/ready/.test(sp.cls) && sp.label === 'Salt Ninja Star: level 3', sp);
-  check('the wall: its atoms make 6 copies of the 4 it needs: Lv 2 with a green upgrade arrow, and it glows', wall.lv === 'Lv 2' && wall.t === '' && wall.ok && wall.arrow && /ready/.test(wall.cls) && /134, 247, 166/.test(wall.green) && /upgrade available/.test(wall.label), wall);
+  check('the cards show no atoms: just the level, and how far it is to the next', [sp, wall, crawler, ball].every(c => c.atoms.length === 0) && await E(t.page, () => document.querySelectorAll('#cardsL .hb .ha,#cardsL .hb .ab').length === 0), { sp: sp.atoms, wall: wall.atoms });
+  check('the star: Lv 3, 3/10 toward the next (its atoms make 3 of the 10 copies Level 4 takes), the bar 30% full and blue', sp.lv === 'Lv 3' && sp.t === '3/10' && +sp.p === 0.3 && /115, 228, 247/.test(sp.green) && !sp.ok && !sp.arrow && !/ready/.test(sp.cls) && sp.label === 'Salt Ninja Star: level 3, 3 of 10 cards to level 4', sp);
+  check('the wall: its atoms make 6 copies of the 4 it needs: Lv 2 with a full green bar, 6/4, an upgrade arrow, and it glows', wall.lv === 'Lv 2' && wall.t === '6/4' && +wall.p === 1 && wall.ok && wall.arrow && /ready/.test(wall.cls) && /134, 247, 166/.test(wall.green) && /upgrade available/.test(wall.label), wall);
   check('the crawler: an upgrade arrow too', crawler.arrow && crawler.ok && /ready/.test(crawler.cls), crawler);
   check('blueprint state on the Bouncy Bomb', /hb bp/.test(ball.cls) && ball.lv === 'Blueprint' && await E(t.page, () => !!document.querySelector('.hcell[data-k="ball"] .hx.st-bp .hx-grid svg') && getComputedStyle(document.querySelector('.hcell[data-k="ball"] .hx-bp')).mixBlendMode === 'color'), ball);
   check('Lab nav item shows a dot (an upgrade is waiting)', await E(t.page, () => !document.getElementById('nvLab').hidden));
@@ -275,8 +275,28 @@ if (want(3)) {
   await E(t.page, () => { LF.ob.mats.Cl = 0; LF.openBuild(); });
   const sp0 = await cardOf(t.page, 'spear');
   await E(t.page, () => { LF.ob.mats.Cl = 3; LF.openBuild(); });
-  check('20 Na + 20 Cl: the star gets its upgrade arrow; no Chlorine: none', sp20.ok && sp20.arrow && /upgrade available/.test(sp20.label) && sp0.t === null && !/ready/.test(sp0.cls), { sp20, sp0 });
+  check('20 Na + 20 Cl: the star gets its upgrade arrow; no Chlorine: none', sp20.ok && sp20.arrow && /upgrade available/.test(sp20.label) && sp0.t === '0/10' && +sp0.p === 0 && !sp0.arrow && !/ready/.test(sp0.cls), { sp20, sp0 });
+  const purse = await E(t.page, () => { const c = LFProgress.coins(); LF.ob.mats.Cl = 20; LFProgress.spend(c); LF.openBuild(); return c; });
+  const poor = await cardOf(t.page, 'spear');
+  await E(t.page, c => { LF.ob.mats.Cl = 3; LFProgress.pro.coins = c; LF.openBuild(); }, purse);
+  check('enough copies but no coins: the bar is full and green, with no arrow and no glow', poor.t === '20/10' && poor.ok && !poor.arrow && !/ready/.test(poor.cls), poor);
+  // the badges: over the cards of the next row, off the art, and a tap on one (or on a card's own corner) is a tap on that card
+  const bg = await E(t.page, () => [...document.querySelectorAll('#cardsL .hcell[data-k]')].map(c => {
+    const r = c.getBoundingClientRect(), b = c.querySelector('.hb').getBoundingClientRect(), k = c.dataset.k, at = (x, y) => document.elementFromPoint(x, y)?.closest('button.hex')?.dataset.k, ins = 5;
+    const inView = b.bottom < document.getElementById('nav').getBoundingClientRect().top - 20;
+    return { k, top: +((b.top - r.top) / r.height).toFixed(3), low: +((b.bottom - r.top) / r.height).toFixed(3), w: +(b.width / r.width).toFixed(2), inView, hits: [[b.left + ins, b.top + ins], [b.right - ins, b.top + ins], [b.left + ins, b.bottom - ins], [b.right - ins, b.bottom - ins], [r.left + r.width / 2, r.top + r.height / 2], [r.left + r.width * 0.12, r.top + r.height * 0.74], [r.left + r.width * 0.88, r.top + r.height * 0.74]].map(p => at(...p)) };
+  }));
+  check('every badge starts below the card\'s lower corners (75%), stays on its card and is no wider than it', bg.every(b => b.top > 0.75 && b.low < 1 && b.w <= 1), bg.map(b => [b.k, b.top, b.low, b.w]));
+  check('tapping a card, its badge or its lower corners always means that card', bg.filter(b => b.inView).length >= 7 && bg.filter(b => b.inView).every(b => b.hits.every(h => h === b.k)), bg.map(b => [b.k, b.inView, b.hits.join()]));
   await shot(t, '02-lab');
+
+  // half its own cards, half what atoms stand in for: one plain blue bar, no second colour in it
+  await E(t.page, () => { LF.ob.cards.spear = 2; });
+  await tap(t, '.hcell[data-k="spear"] .hb'); await sleep(450);
+  const mix = await E(t.page, () => ({ t: document.getElementById('dpBar').textContent, fills: [...document.querySelectorAll('#dpBar i')].map(i => [i.style.width, getComputedStyle(i).backgroundImage]) }));
+  check('tapping the star\'s badge opens the star; 2 cards and 3 made of atoms are one blue bar, 5/10', await E(t.page, () => document.getElementById('dpName').textContent) === 'Salt Ninja Star' && mix.t === '5/10' && mix.fills.length === 1 && /^50(\.0)?%$/.test(mix.fills[0][0]) && /127, 214, 255/.test(mix.fills[0][1]), mix);
+  await tap(t, '#dpX'); await sleep(450);
+  await E(t.page, () => { LF.ob.cards.spear = 0; LF.openBuild(); });
 
   // open the Salt Ninja Star
   await tap(t, '.hcell[data-k="spear"] .hex');
@@ -331,7 +351,7 @@ if (want(3)) {
   await sleep(400);
   sp = await cardOf(t.page, 'spear');
   const cl2 = await E(t.page, () => ({ hidden: document.getElementById('dpWrap').hidden, lifted: document.querySelectorAll('.hcell.lifted').length }));
-  check('closing flies the card back into the honeycomb, now Lv 4 with no Max bar', cl.closing === 'closing' && cl.clone === 1 && cl2.hidden && cl2.lifted === 0 && sp.lv === 'Lv 4' && !/max/.test(sp.cls) && sp.t === null && sp.atoms.length === 0, { cl, cl2, sp });
+  check('closing flies the card back into the honeycomb, now Lv 4 with no Max bar', cl.closing === 'closing' && cl.clone === 1 && cl2.hidden && cl2.lifted === 0 && sp.lv === 'Lv 4' && !/max/.test(sp.cls) && sp.t === '10/20' && sp.atoms.length === 0, { cl, cl2, sp });
 
   // atoms are shared: upgrading the Rubber Hand spends Hydrogen, and the crawler's copies shrink with it
   await tap(t, '.hcell[data-k="hand"] .hex'); await sleep(450);
@@ -341,7 +361,7 @@ if (want(3)) {
   await tap(t, '#dpUp'); await sleep(300);
   await tap(t, '#dpX'); await sleep(450);
   const cr = await cardOf(t.page, 'crawler'), hd = await E(t.page, () => ({ lv: LF.ob.lvl.hand, C: LF.ob.mats.C, H: LF.ob.mats.H }));
-  check('after the hand\'s upgrade (10 C, 16 H) the crawler\'s atoms make 2 of the 4 copies: its upgrade arrow goes', hd.lv === 2 && hd.C === 4 && hd.H === 8 && cr.t === null && !/ready/.test(cr.cls), { hd, cr });
+  check('after the hand\'s upgrade (10 C, 16 H) the crawler\'s atoms make 2 of the 4 copies: its upgrade arrow goes', hd.lv === 2 && hd.C === 4 && hd.H === 8 && cr.t === '2/4' && !cr.arrow && !/ready/.test(cr.cls), { hd, cr });
 
   // blueprint → manufactured
   await tap(t, '.hcell[data-k="ball"] .hex'); await sleep(450);
