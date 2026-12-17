@@ -299,7 +299,8 @@ window.LF_CONFIG = (() => {
     ],
     // the match music: in every match one player is picked at random to be "on Aux", and a song from their records plays
     // through it (js/songs/<id>.js holds each, made by tools/song_embed.py). starter: everyone has it; any other is won
-    // (LFProgress.unlockSong, into pro.songs: a case, a reward). The DJ in the arena plays them.
+    // (LFProgress.unlockSong, into pro.songs: a case, a reward). The DJ in the arena plays them. cover: the art on its record's label
+    // (made by tools/vinyl/cover.py); without one the label is blank.
     songs: [
       {id: 'bass-house', name: 'Noxinity', col: '#7dff3a', starter: true},
       {id: 'bass-battle', name: 'Blue Ice', col: '#4fc3ff', starter: true},

@@ -20,7 +20,6 @@ LFUI.add('station', (() => {
   // ---------- the pictures on the buttons ----------
   const I = (p, x = '') => `<svg viewBox="0 0 24 24" aria-hidden="true"${x}>${p}</svg>`;
   const IC = {
-    shuffle: I('<path d="M3 7h3.200c1.800 0 3 .8 4 2.500l3 5c1 1.700 2.200 2.500 4 2.500H21"/><path d="M3 17h3.200c1.300 0 2.300-.5 3.100-1.500M14 8.500C14.800 7.500 15.800 7 17.200 7H21"/><path d="M18.500 4.500 21 7l-2.500 2.500M18.500 14.500 21 17l-2.500 2.500"/>'),
     play: I('<path d="M7.500 4.500v15l12-7.500z" fill="currentColor"/>'), ok: I('<path d="m5 12.500 4.500 4.500L19 7"/>')
   };
   const bluish = col => { const [r, g, b] = rgb(col); return b > .6 && b - r > .25; };   // (a robot that would be lost on the blue behind it)
@@ -159,10 +158,12 @@ LFUI.add('station', (() => {
       <div class="st-foot"><button type="button" class="st-play" data-play hidden>${IC.play}<span>Watch</span></button><button type="button" class="donekey st-done" data-done><span>Done</span></button></div><span class="st-sh" aria-hidden="true"></span></div></div>`);
     document.body.appendChild(el); const items = el.querySelector('.st-items'), play = el.querySelector('[data-play]');
     const tile = (o) => `<button type="button" role="${o.multi ? 'checkbox' : 'radio'}" class="st-it ${o.cls || ''}${o.lock ? ' lk' : ''}" data-kind="${o.kind}" data-id="${o.id}" aria-checked="${!!o.on}" aria-label="${U.esc(o.name)}${o.lock ? ', ' + U.esc(o.lock) : ''}"${o.css ? ` style="${o.css}"` : ''}><span class="st-pic">${o.pic || ''}</span><b>${U.esc(o.short || o.name)}</b>${o.lock ? `<span class="st-lk">${o.lockN ? `<em>${o.lockN}</em>` : ''}</span>` : ''}<span class="st-ok" aria-hidden="true">${IC.ok}</span></button>`;
+    // a song is its record, the owner's vinyl (tools/vinyl): its cover lies on the label, behind the record's picture, which has a window there with the light still on it
+    const BLANK = 'media/vinyl/blank.webp?v=1', record = cover => `<span class="st-rec"><span class="st-lab"><img class="st-cov" src="${cover}" alt="" draggable="false"></span><img class="st-vin" src="media/vinyl/record.webp?v=1" alt="" draggable="false"></span>`;
     const FILL = {
       colour: () => skins().map(s => { const own = LFProgress.hasSkin(s.id); return tile({kind: 'colour', id: s.id, name: s.name, on: P.skin === s.id, cls: 'c f-' + (s.finish || 'plastic') + (bluish(s.col) ? ' st-warm' : ''), lock: own ? '' : s.pass ? 'won on the Bad Pass' : `unlocks at Clearance ${s.lab}`, lockN: own ? '' : s.pass ? U.ic('pass') : 'Clr ' + s.lab}); }),
       dance: () => LFAvatar.CELEBRATIONS.map(c => tile({kind: 'dance', id: c.id, name: c.name, on: P.cele === c.id, cls: 'd'})),
-      music: () => [tile({kind: 'music', id: '', name: 'Shuffle', on: !P.song, cls: 'm sf', pic: '<span class="st-mix"></span>' + IC.shuffle})].concat(LFProgress.songs().map(id => { const s = songOf(id); return tile({kind: 'music', id, name: s.name, short: s.short, on: P.song === id, cls: 'm', css: `--sk:${s.col}`, pic: '<i class="st-disc"></i><i class="st-slv"></i>'}); })),
+      music: () => [tile({kind: 'music', id: '', name: 'Shuffle', on: !P.song, cls: 'm', pic: record('media/vinyl/shuffle.webp?v=1')})].concat(LFProgress.songs().map(id => { const s = songOf(id); return tile({kind: 'music', id, name: s.name, short: s.short, on: P.song === id, cls: 'm', pic: record(s.cover || BLANK)}); })),
       card: () => LFCards.list().map(c => tile({kind: 'card', id: c.id, name: c.name, short: c.short, on: look().card === c.id, cls: 'k', css: `--sk:${c.pal.base}`, pic: '<canvas class="st-art" aria-hidden="true"></canvas>'})),
       entrance: () => Object.entries(LFPresent.ENTRANCES).map(([id, e]) => tile({kind: 'entrance', id, name: e.name, on: look().entrance === id, cls: 'e'})),
       victory: () => { const on = LFCine.worn(); return LFCine.list().map(d => { const lk = LFCine.lock(d.id); return tile({kind: 'victory', id: d.id, name: d.name, short: d.short, on: on.includes(d.id), multi: true, cls: 'v r-' + d.rarity, lock: lk ? (lk === 'level' ? `unlocks at level ${(d.unlock || {}).level}` : lk === 'shop' ? 'in the shop soon' : 'locked') : '', lockN: lk === 'level' ? 'Lvl ' + (d.unlock || {}).level : ''}); }); }

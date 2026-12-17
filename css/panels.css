@@ -19,16 +19,17 @@
 @keyframes dnBeat{50%{transform:scale(1.06)}}
 .px-res .low .donekey{width:min(240px,64vw);margin:0 auto}
 
-/* ---------- keys: the Shop's glossy caps (violet: the way on · lime: go · dark: not now) ---------- */
+/* ---------- keys: the Shop's glossy caps (violet: the way on · lime: go · dark: not now), each with its middle behind it so no line shows at
+   the cuts (tools/plates.py) ---------- */
 :is(.sh .acts,#promo .foot,#tdone .foot) .pbtn,#rematch,:is(#invite,#over) .btn{--kh:56px;position:relative;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:var(--kh);min-height:0;padding:0 calc(var(--kh)*.3) calc(var(--kh)*.1);border:0 solid #120822;border-radius:calc(var(--kh)*.5);
-  background:none;border-image:url(../media/shop/cap-v.webp?v=1) 0 66 fill/0 calc(var(--kh)*.5);box-shadow:0 calc(var(--kh)*.3) 22px -8px #8b4bff8c;color:#fff;font:800 calc(var(--kh)*.42)/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.02em;white-space:nowrap;text-shadow:0 2px 0 var(--ol);transition:transform .12s,filter .2s}
+  background:url(../media/shop/cap-v-m.webp?v=1) 50%/calc(100% - var(--kh) + 5px) 100% no-repeat;border-image:url(../media/shop/cap-v.webp?v=1) 0 66 fill/0 calc(var(--kh)*.5);box-shadow:0 calc(var(--kh)*.3) 22px -8px #8b4bff8c;color:#fff;font:800 calc(var(--kh)*.42)/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.02em;white-space:nowrap;text-shadow:0 2px 0 var(--ol);transition:transform .12s,filter .2s}
 :is(.sh .acts,#promo .foot,#tdone .foot) .pbtn:is(::before,::after){content:none}
 :is(.sh .acts,#promo .foot,#tdone .foot) .pbtn::before,:is(.sh .acts,#promo .foot,#tdone .foot) .pbtn::after{content:none}
-:is(.sh .acts,#promo .foot,#tdone .foot) .pbtn.glass,:is(#invite,#over) .btn.ghost{border-image-source:url(../media/shop/cap-d.webp?v=1);box-shadow:none}
+:is(.sh .acts,#promo .foot,#tdone .foot) .pbtn.glass,:is(#invite,#over) .btn.ghost{border-image-source:url(../media/shop/cap-d.webp?v=1);background-image:url(../media/shop/cap-d-m.webp?v=1);box-shadow:none}
 :is(.sh .acts,#promo .foot,#tdone .foot) .pbtn:active:not(:disabled),#rematch:active,:is(#invite,#over) .btn:active:not(:disabled){transform:translateY(2px) scale(.98);box-shadow:0 calc(var(--kh)*.2) 16px -8px #8b4bff8c}
 :is(.sh .acts,#promo .foot,#tdone .foot) .pbtn:disabled,#rematch:disabled{filter:grayscale(.85) brightness(.7);opacity:1;box-shadow:none}
 :is(#promo,#tdone) .foot .pbtn{--kh:64px;font-size:26px}
-#tdone .foot .pbtn,#over.win #rematch{border-image-source:url(../media/shop/cap-g.webp?v=1);box-shadow:0 18px 24px -10px #7dff2b61}
+#tdone .foot .pbtn,#over.win #rematch{border-image-source:url(../media/shop/cap-g.webp?v=1);background-image:url(../media/shop/cap-g-m.webp?v=1);box-shadow:0 18px 24px -10px #7dff2b61}
 
 /* ---------- a sheet ---------- */
 .sh{background:#07030fdb}
@@ -83,7 +84,7 @@
 .sh .hist .h.win .r{background:linear-gradient(#a6e83a,#5aa60c)}.sh .hist .h.loss .r{background:linear-gradient(#ff5c7c,#b3163c)}
 .sh .hist .h .d{color:#fff;font-size:20px;text-shadow:0 1.5px 0 var(--ol)}
 /* its Customize button, where the station works: a key of the Shop's */
-.sh .pf-st{height:58px;margin:4px 0;padding:0 18px 6px;border:0 solid #120822;border-radius:29px;background:none;border-image:url(../media/shop/cap-v.webp?v=1) 0 66 fill/0 29px;box-shadow:0 18px 22px -8px #8b4bff8c;font-size:25px;text-shadow:0 2px 0 var(--ol)}
+.sh .pf-st{height:58px;margin:4px 0;padding:0 18px 6px;border:0 solid #120822;border-radius:29px;background:url(../media/shop/cap-v-m.webp?v=1) 50%/calc(100% - 58px + 5px) 100% no-repeat;border-image:url(../media/shop/cap-v.webp?v=1) 0 66 fill/0 29px;box-shadow:0 18px 22px -8px #8b4bff8c;font-size:25px;text-shadow:0 2px 0 var(--ol)}
 .sh .pf-st:active{transform:translateY(2px) scale(.98)}
 /* ...and where it doesn't, its choices here */
 .sh .pf-cele{background:var(--tile);box-shadow:var(--tilesh)}
@@ -141,8 +142,8 @@
 .dp-act .clipcap{background:#140c24e6;box-shadow:inset 0 0 0 1px #d9b8ff4d}
 .dp-act .clipbar i{background:#0006}
 .dp-go{--gh:66px;height:var(--gh);min-width:160px;gap:2px;padding:3px 20px 10px;font-size:20px;line-height:1;border:0 solid #120822;border-radius:calc(var(--gh)*.5);text-shadow:0 2px 0 var(--ol)}
-.dp-go.up,.dp-go.make{background:none;border-image:url(../media/shop/cap-g.webp?v=1) 0 66 fill/0 calc(var(--gh)*.5);box-shadow:0 18px 22px -10px #7dff2b61;text-shadow:0 2px 0 var(--ol)}
-.dp-go.make{border-image-source:url(../media/shop/cap-v.webp?v=1);box-shadow:0 18px 22px -8px #8b4bff8c}
+.dp-go.up,.dp-go.make{background:url(../media/shop/cap-g-m.webp?v=1) 50%/calc(100% - var(--gh) + 5px) 100% no-repeat;border-image:url(../media/shop/cap-g.webp?v=1) 0 66 fill/0 calc(var(--gh)*.5);box-shadow:0 18px 22px -10px #7dff2b61;text-shadow:0 2px 0 var(--ol)}
+.dp-go.make{border-image-source:url(../media/shop/cap-v.webp?v=1);background-image:url(../media/shop/cap-v-m.webp?v=1);box-shadow:0 18px 22px -8px #8b4bff8c}
 .dp-go.off{box-shadow:none}
 
 /* ---------- a new lab clearance: its doors open onto its cards, standing on the floor ---------- */
@@ -184,7 +185,7 @@
 #toast{padding:11px 18px 12px;background:linear-gradient(#2a1a47,#170e2b);box-shadow:inset 0 0 0 1.5px #d9b8ff66,0 0 0 3px #07030f,0 14px 34px #000b,0 0 40px -6px #a63bff73;font-size:17px;text-shadow:0 1.5px 0 var(--ol)}
 #invite{padding:9px 9px 9px 18px;border-radius:24px;background:linear-gradient(#2a1a47,#170e2b);box-shadow:inset 0 0 0 1.5px #d9b8ff66,0 0 0 3px #07030f,0 14px 34px #000b;color:#fff;text-shadow:0 1.5px 0 var(--ol)}
 #invite .btn{--kh:46px;width:auto}
-#invite #invY{border-image-source:url(../media/shop/cap-g.webp?v=1);box-shadow:none}
+#invite #invY{border-image-source:url(../media/shop/cap-g.webp?v=1);background-image:url(../media/shop/cap-g-m.webp?v=1);box-shadow:none}
 #coach,#coach.ok,#coach.warn{background:linear-gradient(#2a1a47f5,#170e2bf5);color:#fff;text-shadow:0 1.5px 0 var(--ol);box-shadow:inset 0 0 0 2px #ff9a52,0 0 0 2.5px #07030f,0 10px 22px #0008}
 #coach.ok{box-shadow:inset 0 0 0 2px #a9f53a,0 0 0 2.5px #07030f,0 10px 22px #0008}
 #coach.warn{box-shadow:inset 0 0 0 2px #ff5c7c,0 0 0 2.5px #07030f,0 10px 22px #0008}

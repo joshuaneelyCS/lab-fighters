@@ -1,4 +1,4 @@
-// Headless checks for the buttons that are pictures cut in pieces (css/steel.css, shop.css, station.css, tools/plates.py): no line down
+// Headless checks for the buttons that are pictures cut in pieces (css/steel.css, shop.css, station.css, panels.css, tools/plates.py): no line down
 // them at any width, shrunk or between the screen's pixels, as in phone.html's smaller phone (the owner saw two on every price,
 // 2026-12-17); and for the $ and % in the game's own letters (tools/drip_signs.py). Chrome headless shell, no windows.
 // Usage: node tests/plates.test.mjs [path/to/index.html] [screenshotDir]   (PLAYWRIGHT_CORE=… points at playwright-core)
@@ -17,7 +17,7 @@ let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail !== '' ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
 const browser = await chromium.launch({ executablePath: EXE, headless: true });
 const css = n => `<link rel="stylesheet" href="${pathToFileURL(path.join(path.dirname(FILE), 'css', n)).href}">`;
-const HEAD = `<!doctype html><meta charset="utf-8">${['look.css', 'steel.css', 'shop.css', 'station.css', 'type.css'].map(css).join('')}<style>:root{--wd:'Drip';--ol:#04141b}body{margin:0;background:#000!important}
+const HEAD = `<!doctype html><meta charset="utf-8">${['look.css', 'panels.css', 'steel.css', 'shop.css', 'station.css', 'type.css'].map(css).join('')}<style>:root{--wd:'Drip';--ol:#04141b}body{margin:0;background:#000!important}
   .stl::after{display:none!important}.x{display:contents}.x>*{position:absolute!important;box-shadow:none!important;animation:none!important;visibility:visible!important;box-sizing:border-box}</style>`;
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'plates-')), file = path.join(tmp, 'p.html');
 
@@ -42,6 +42,12 @@ for (const D of [1, 2, 3]) { const r = await lines(keys(''), D, 'keys'), bad = r
 const was = (await lines(keys('background:none'), 2, 'keys-bare')).filter(x => x.m > 8).length; check('(and the check sees them: without the picture behind, they are there)', was > 10, `${was} of 33`);
 const tabs = Array.from({ length: 30 }, (_, n) => `<div class="x stn">${n % 3 ? `<button class="st-tab" data-rows="1" aria-selected="${n % 3 === 2}" style="${at(n, n % 3 === 2 ? 121.3 : 63.7)}"></button>` : `<button class="${n % 2 ? 'st-play' : 'st-done'}" data-rows="1" style="${at(n, 127.4 + n % 4)}"></button>`}</div>`).join('');
 for (const D of [2, 3]) { const bad = (await lines(tabs, D, 'customize')).filter(x => x.m > 8); check(`nor across Customize's tabs and buttons at ${D}×`, !bad.length, bad.slice(0, 5)); }
+
+// the panels' keys (css/panels.css): a sheet's, dark and violet, the training's lime one, your profile's way to Customize, a card's Upgrade and Create
+const PK = [['acts', 'pbtn'], ['acts', 'pbtn glass'], ['foot', 'pbtn'], ['', 'pf-st'], ['', 'dp-go up'], ['', 'dp-go make']];
+const panel = extra => Array.from({ length: 30 }, (_, n) => { const [box, k] = PK[n % 6]; return `<div class="sh" style="display:contents"${box === 'foot' ? ' id="tdone"' : ''}><div class="x ${box}"><span class="${k}" style="${at(n, 131 + n * 7.37 % 9)};min-width:0;${extra}"></span></div></div>`; }).join('');
+for (const D of [2, 3]) { const r = await lines(panel(''), D, 'panels'), bad = r.filter(x => x.m > 8); check(`nor down the panels' keys at ${D}×`, r.length === 30 && !bad.length, bad.slice(0, 5)); }
+const wasP = (await lines(panel('background:none'), 2, 'panels-bare')).filter(x => x.m > 8).length; check('(and it sees them there too)', wasP > 6, `${wasP} of 30`);
 
 // ---------- the signs ----------
 const page = await browser.newPage({ viewport: { width: 440, height: 720 }, deviceScaleFactor: 2 }); fs.writeFileSync(file, HEAD + '<b id="t" style="font:40px Drip">$4.99 -20%</b>'); await page.goto(pathToFileURL(file).href); await page.waitForTimeout(400);
