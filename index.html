@@ -446,12 +446,14 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 .lab{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;margin:0 calc(-1 * max(16px,env(safe-area-inset-right))) 0 calc(-1 * max(16px,env(safe-area-inset-left)));padding:4px max(16px,env(safe-area-inset-right)) calc(var(--navsp) + 18px) max(16px,env(safe-area-inset-left));scrollbar-width:none}
 .lab::-webkit-scrollbar{display:none}
 .lab[hidden]{display:none}
-.comb{position:relative;width:100%;--cw:110px}
-.hcell{position:absolute;filter:drop-shadow(0 8px 12px #12324a40)}
+.comb{position:relative;isolation:isolate;width:100%;--cw:110px}
+.hcell{position:absolute}   /* (no shadow or filter of its own: its badge has to stand over the cards of the next row) */
+.hs{position:absolute;inset:0;display:block;filter:drop-shadow(0 8px 12px #12324a40);transition:transform .16s cubic-bezier(.3,.7,.4,1)}
 .hcell.lifted{opacity:0}
-.hcell:focus-within{filter:drop-shadow(0 0 3px #0fb2d8) drop-shadow(0 0 3px #0fb2d8)}
-.hex{position:absolute;inset:0;display:block;width:100%;height:100%;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .16s cubic-bezier(.3,.7,.4,1)}
-.hex:active,.hex.press{transform:scale(.92)}
+.hcell:focus-within .hs{filter:drop-shadow(0 0 3px #0fb2d8) drop-shadow(0 0 3px #0fb2d8)}
+.hex{position:absolute;inset:0;display:block;width:100%;height:100%;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;pointer-events:none}   /* a tap counts on the hexagon or its badge, not on the box round them: the boxes of two rows overlap */
+.hex .hx,.hex .hb{pointer-events:auto}
+.hex:active .hs{transform:scale(.92)}
 .hex:focus-visible{outline:none}
 .hx{position:absolute;inset:0;display:block;overflow:hidden;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
 .hx-face{position:absolute;inset:0;display:block}
@@ -471,8 +473,8 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 @keyframes bpOut{from{clip-path:inset(0 0 0 0)}to{clip-path:inset(100% 0 0 0)}}
 @keyframes scan{to{top:100%}}
 .hx-soon svg{position:absolute;inset:0;width:100%;height:100%}
-.hcell.soon{filter:none;pointer-events:none}
-.hb{position:absolute;left:50%;bottom:8.5%;transform:translateX(-50%);width:max-content;display:grid;justify-items:center;gap:3px;min-width:42%;max-width:60%;padding:4px 8px 5px;border-radius:calc(var(--cw) * .09);background:#0b1c26c7;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:inset 0 0 0 1px #ffffff2e,0 3px 10px #0006;color:#fff;font:800 max(11px,calc(var(--cw) * .118))/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap;pointer-events:none}
+.hcell.soon{pointer-events:none}
+.hb{position:absolute;z-index:1;left:50%;bottom:4.5%;transform:translateX(-50%);width:max-content;display:grid;justify-items:center;gap:3px;min-width:42%;max-width:60%;padding:4px 8px 5px;border-radius:calc(var(--cw) * .09);background:#0b1c26c7;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:inset 0 0 0 1px #ffffff2e,0 3px 10px #0006;color:#fff;font:800 max(11px,calc(var(--cw) * .118))/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
 .hb b{display:flex;align-items:center;gap:3px;font:inherit}
 .hb svg{width:1.1em;height:1.1em}
 .hb .hr{display:flex;align-items:center;justify-content:center;gap:5px;width:100%;white-space:nowrap}
@@ -484,13 +486,16 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 .hb .hbar.ok svg{width:.95em;height:.95em;color:#fff;filter:drop-shadow(0 1px 0 #0a5a2a)}
 .hb.ready{box-shadow:inset 0 0 0 1.5px #6ef59a,0 0 14px #3ee27a99;animation:ready 1.6s ease-in-out infinite}
 .hb.ready svg{color:#7dfca6}
-.hb.own{max-width:96%;padding-inline:8px}
-.hb .hbar.go{--p:1;flex:none;min-width:1.7em;padding:0 3px}   /* green: it can be upgraded now */
+.hb.own{max-width:none;padding:3px 3px 3px 7px;background:#0b1722eb}   /* its level, and how far it is to the next: it sits low, on the frame's point, off the art */
+.hb.own .hr>b{transform:translateY(.1em)}
+.hb.own .hbar{flex:none;min-width:3.7em;height:1.5em;border-radius:.5em;background:#1a2333;box-shadow:inset 0 0 0 1.5px #0c121c}
+.hb.own .hbar::before{inset:1.5px auto 1.5px 1.5px;width:calc(var(--p,0) * (100% - 3px))}
+.hb .hbar.go svg{margin-left:-2px}   /* green with an arrow: it can be upgraded now */
 .hb.bp{max-width:94%;padding-inline:7px;letter-spacing:.02em;font-size:max(10px,calc(var(--cw) * .102));background:#0e5a96d9;box-shadow:inset 0 0 0 1px #9fe6ff66,0 3px 10px #0005}
 .hb.bp.ready{box-shadow:inset 0 0 0 1.5px #9ff0ff,0 0 14px #56e4f6aa;animation:ready 1.6s ease-in-out infinite}
 .hb.lk{max-width:none;background:#0b1218d1;color:#c9d6de}.hb.lk b{font-size:.8em;white-space:nowrap}
 @keyframes ready{50%{filter:brightness(1.3)}}
-.hcell.guide{animation:guide 1.4s ease-in-out infinite}
+.hcell.guide .hs{animation:guide 1.4s ease-in-out infinite}
 @keyframes guide{50%{filter:drop-shadow(0 0 4px #ff8a45) drop-shadow(0 0 14px #f2640fcc)}}
 /* a construct's panel, laid out like a collectible card game's card info: the construct standing over the top edge, then its
    card (gold hexagon), name, level and two chips; a framed pager (in action, statistics, atoms); the upgrade button at the bottom.
@@ -541,7 +546,6 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 /* under the card: its level, and its copies (the recipes your atoms make) toward the next level, green with an arrow once it is enough */
 .dp-prog{position:relative;width:100%;height:20px;border-radius:6px;background:#1a2333;box-shadow:inset 0 0 0 1.5px #0c121c,0 1px 0 #ffffff26;overflow:hidden;font:800 14px/20px 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;text-align:center}
 .dp-prog i{position:absolute;inset:2px auto 2px 2px;max-width:calc(100% - 4px);border-radius:4px;background:linear-gradient(#7fd6ff,#2f8fe0);transition:width .55s cubic-bezier(.2,.8,.2,1)}
-.dp-prog i.at{left:0;border-radius:0 4px 4px 0;background:linear-gradient(#cfa8ff,#7d45ea)}
 .dp-prog.ready i{background:linear-gradient(#a5f37a,#3cb520)}
 .dp-prog span{position:relative;text-shadow:0 1.5px 0 #0c121c,1px 0 0 #0c121c,-1px 0 0 #0c121c}
 .dp-prog svg{position:absolute;left:-2px;top:-5px;width:24px;height:28px;color:#fff;padding:3px;border-radius:6px;background:linear-gradient(#a5f37a,#2f9e18);box-shadow:0 0 0 1.5px #0c3a06;stroke-width:3}
@@ -675,7 +679,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 #duelS .sheet{position:relative;inset:auto;padding:26px 18px 22px;border-radius:28px;background:#ffffffc7;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:inset 0 1px 0 #fff,0 0 0 1px #1c2a3112,0 16px 40px #0a28371f;overflow:visible}
 #duelS .sheet .ttl{color:var(--ink)}
 #duelS #lobL{max-height:none}
-@media (prefers-reduced-motion:reduce){#banner.go{animation-name:fade}.slots.full .slot,.btn.pulse,.hx-art img,.hcell.guide,.hb.ready,.dp-go.ready,.dp-go.pulse,.spr.s-spear img{animation:none}.hp b,.hp i,.dp-prog i{transition:none}#crate,#crate::before,.tip,.pulse,#rays.on{animation:none}#rays.on{opacity:.5}}
+@media (prefers-reduced-motion:reduce){#banner.go{animation-name:fade}.slots.full .slot,.btn.pulse,.hx-art img,.hcell.guide .hs,.hb.ready,.dp-go.ready,.dp-go.pulse,.spr.s-spear img{animation:none}.hp b,.hp i,.dp-prog i{transition:none}#crate,#crate::before,.tip,.pulse,#rays.on{animation:none}#rays.on{opacity:.5}}
 @keyframes fade{0%,70%{opacity:1}100%{opacity:0}}
 /* home: the user's painting of the lab behind it, as it was painted (LF_CONFIG.home can darken its top and bottom, or wash it in the lab's colour) */
 #home{background:none;color:#fff}
@@ -739,7 +743,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/playtest.css?v=2">
 <link rel="stylesheet" href="css/social.css?v=3">
 <link rel="stylesheet" href="css/customize.css?v=5">
-<link rel="stylesheet" href="css/look.css?v=4">
+<link rel="stylesheet" href="css/look.css?v=5">
 <link rel="stylesheet" href="css/avatar.css?v=6">
 <link rel="stylesheet" href="css/aux.css?v=2">
 <link rel="stylesheet" href="css/launch.css?v=8">
@@ -11352,13 +11356,14 @@ function guide() {                  // during the first run: the construct the g
 }
 const clrOf = k => { const L = LFLabs.withCard(k); return L && L.n > 1 ? L.n : 0; };   // the clearance that opens a card (0: training does)
 const lockOf = k => clrOf(k) ? `Clearance ${clrOf(k)}` : 'Locked';
-function cellHTML(k) {              // one hexagon: the art, its state, and a badge along the bottom: its level (a green arrow once
-  const st = stOf(k), cd = CARDS[k], lv = ob.lvl[k], max = lv >= MAXLV, up = canUp(k), mk = st === 'bp' && canCraft(k);   // it can be upgraded), or Blueprint
-  const tag = max ? '<i class="hbar max"><em>Max</em></i>' : up ? '<i class="hbar ok go"><svg aria-hidden="true"><use href="#i-up"/></svg></i>' : '';
+function cellHTML(k) {              // one hexagon: the art, its state, and a badge along the bottom: its level and its cards toward the next (green once
+  const st = stOf(k), cd = CARDS[k], lv = ob.lvl[k], max = lv >= MAXLV, up = canUp(k), mk = st === 'bp' && canCraft(k);   // there are enough, with an arrow once it can be upgraded), or Blueprint
+  const have = upHave(k), cost = upCost(k);
+  const tag = max ? '<i class="hbar max"><em>Max</em></i>' : `<i class="hbar${have >= cost ? ' ok' : ''}${up ? ' go' : ''}" style="--p:${prog(k).toFixed(3)}">${up ? '<svg aria-hidden="true"><use href="#i-up"/></svg>' : ''}<em>${have}/${cost}</em></i>`;
   const badge = st === 'own' ? `<span class="hb own${up ? ' ready' : ''}${max ? ' max' : ''}"><span class="hr"><b>Lv ${lv}</b>${tag}</span></span>`
     : st === 'bp' ? `<span class="hb bp${mk ? ' ready' : ''}"><b><svg><use href="#i-bp"/></svg>Blueprint</b></span>` : `<span class="hb lk"><b>${lockOf(k)}</b></span>`;
-  const say = st === 'own' ? `level ${lv}${max ? ', max level' : ''}${up ? ', upgrade available' : ''}` : st === 'bp' ? `blueprint${mk ? ', ready to manufacture' : ''}` : clrOf(k) ? `opens at Clearance ${clrOf(k)}` : 'locked';
-  return `<div class="hcell s-${st}" data-k="${k}"><button class="hex" type="button" data-k="${k}" aria-label="${cd.name}: ${say}">${hexCard(k, st)}</button>${badge}</div>`;
+  const say = st === 'own' ? `level ${lv}${max ? ', max level' : `, ${have} of ${cost} cards to level ${lv + 1}`}${up ? ', upgrade available' : ''}` : st === 'bp' ? `blueprint${mk ? ', ready to manufacture' : ''}` : clrOf(k) ? `opens at Clearance ${clrOf(k)}` : 'locked';
+  return `<div class="hcell s-${st}" data-k="${k}"><button class="hex" type="button" data-k="${k}" aria-label="${cd.name}: ${say}"><span class="hs">${hexCard(k, st)}</span>${badge}</button></div>`;
 }
 function cardsUI() {
   const sc = $('paneCards'), top = sc.scrollTop, g = guide();
@@ -11525,9 +11530,9 @@ function footHTML(k) {              // the bottom of the panel: what you can do 
   const why = ok ? `Level ${lv + 1} is ready!${fill ? ats(Object.entries(CARDS[k].need).map(([m, q]) => [m, q * fill]), 'use') : ''}` : short.length ? `${miss} more card${miss > 1 ? 's' : ''} or${ats(short, 'lack')}` : upWhy(k);
   return `${learn || `<p class="dp-why${ok ? ' go' : ''}">${why} <span class="dp-xp">+${LFProgress.upgradeXp(lv + 1)} RP</span></p>`}<button id="dpUp" class="dp-go up${ok ? ' ready' : ' off'}" type="button" aria-disabled="${!ok}">Upgrade<small>${uc ? `<svg aria-hidden="true"><use href="#i-coin"/></svg>${uc}` : 'Free'}</small></button>`;
 }
-function barHTML(k) {               // under the card: progress to the next level, its own cards and then (in violet) what your atoms stand in for; green with an arrow once it is enough
-  const have = upHave(k), cost = upCost(k), ok = have >= cost, own = Math.min(1, ob.cards[k] / cost);
-  return [`<i style="width:${(Math.min(1, have / cost) * 100).toFixed(1)}%"></i>${!ok && have > ob.cards[k] ? `<i class="at" style="left:${(own * 100).toFixed(1)}%;width:${((have / cost - own) * 100).toFixed(1)}%"></i>` : ''}${ok ? '<svg aria-hidden="true"><use href="#i-up"/></svg>' : ''}<span id="dpCp">${have}/${cost}</span>`, ok];
+function barHTML(k) {               // under the card: progress to the next level, its own cards and the ones your atoms stand in for, in one colour; green with an arrow once it is enough
+  const have = upHave(k), cost = upCost(k), ok = have >= cost;
+  return [`<i style="width:${(Math.min(1, have / cost) * 100).toFixed(1)}%"></i>${ok ? '<svg aria-hidden="true"><use href="#i-up"/></svg>' : ''}<span id="dpCp">${have}/${cost}</span>`, ok];
 }
 function renderPanel(o = {}) {
   const k = P.k; if (!k) return;

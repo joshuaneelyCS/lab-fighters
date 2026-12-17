@@ -78,8 +78,7 @@ html,body{background:#081f2a}
 .lab-top .cchip,.lab-top .cchip b{color:#fff}
 .hx-soon path{fill:#04141b59;stroke:#7fdcef8c;stroke-width:1.6}
 .hx-soon text{fill:#8fc6d4}
-.hcell{filter:drop-shadow(0 5px 0 #04141bb3) drop-shadow(0 12px 14px #000a)}
-.hcell.soon{filter:none}
+.hs{filter:drop-shadow(0 5px 0 #04141bb3) drop-shadow(0 12px 14px #000a)}
 
 /* ---------- the research road ---------- */
 .rw-back{background:linear-gradient(#ffffff,#e6f0f3 50%,#c9dbe2);color:#24414c;box-shadow:0 0 0 2.5px var(--ol),inset 0 1.5px 0 #fff,inset 0 -3px 0 #9db4bd,0 4px 0 2px #04141bb3}
