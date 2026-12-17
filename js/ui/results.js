@@ -87,6 +87,7 @@ LFUI.add('results', (() => {
     el.querySelector('[data-act="home"]').addEventListener('click', () => { H.unlock(); leave(() => H.goHome()); });
     // FIGHT AGAIN: Home, and FIGHT there, as if you had pressed it. New cards come first: then it only goes Home, to them
     el.querySelector('[data-act="again"]').addEventListener('click', () => { H.unlock(); H.rumble(120); const fresh = rec.cards && rec.cards.length; leave(() => { H.goHome(); if (!fresh) refight(); }); });
+    el.classList.add('px-tap'); el.addEventListener('keydown', () => el.classList.remove('px-tap'));   // (no ring round OKAY till a key is used: Safari shows it otherwise)
     try { el.querySelector('[data-act="home"]').focus({preventScroll: true, focusVisible: false}); } catch (err) {}
     return el;
   }
