@@ -94,9 +94,10 @@ window.LFPresent = (() => {
     flex: {freeze: 0.92}, wiggle: {freeze: 2.38, cam: 'back', yaw: -0.25}, dance: {freeze: 0.6}, gangnam: {freeze: 1.55}, fistpump: {freeze: 1.06},
     leap: {freeze: 0.8}, cheerup: {freeze: 1.12}, wave: {freeze: 0.88}, crossed: {freeze: 1.0}, _: {freeze: 0.9}
   };
-  // a defeat: its move (its beats, the kneel's fist on the floor, a thud and a shake, are the clip's own events), and how far out toward its
-  // edge it stands (of the width): on its knees it reaches in, over its name
-  const DEFEATS = {kneel: {name: 'Kneel', move: 'kneel', out: 0.06}, slump: {name: 'Slump', move: 'slump'}, shrug: {name: 'Why?!', move: 'shrug'}};
+  // a defeat: its move (its beats, the kneel's fist on the floor, a thud and a shake, are the clip's own events), how far out toward its
+  // edge it stands (of the width): on its knees it reaches in, toward its name; and when it starts (from), if not as the stages race in:
+  // the kneel drops to its knees as its lights strike (RS.word2), not before them in the dark
+  const DEFEATS = {kneel: {name: 'Kneel', move: 'kneel', out: 0.03, from: 0.55}, slump: {name: 'Slump', move: 'slump'}, shrug: {name: 'Why?!', move: 'shrug'}};
   // a clip's events as this screen's beats: a sound that is one of its cues, and how hard the picture shakes at that moment
   const beatsOf = move => { const ev = window.LFAnim ? LFAnim.events(move, -1, 4) : []; return ev.filter(e => e.kind === 'sound' && SOUNDS[e.id]).map(e => { const c = ev.find(x => x.kind === 'camera' && x.id === 'shake' && Math.abs(x.t - e.t) < 0.02); return {at: e.t, cue: e.id, shake: c ? c.data.k || 3 : 0}; }); };
   const TITLES = ['Researcher', 'Lab Rat', 'Mad Scientist', 'Acid Ace', 'Reactor Chief', 'Bond Breaker', 'Glass Cannon', 'Chain Reactor'];
@@ -435,7 +436,7 @@ window.LFPresent = (() => {
     for (const k of ['top', 'bot']) {
       const who = P2[k], lo = loadout(who), card = LFCards.get(lo.card), won = k === wins, vic = VICTORIES[lo.victory] || VICTORIES._, light = draw ? (k === 'top' ? 'lime' : 'blue') : won ? 'lime' : 'blue';
       F[k] = {who, lo, card, won, light, cam: CAMS[draw ? 'stand' : won ? vic.cam || 'hero' : 'over'], move: draw ? 'clap' : won ? lo.victory : (DEFEATS[lo.defeat] || DEFEATS.slump).move,
-        yaw: won && vic.yaw != null ? vic.yaw : (k === 'top' ? 1 : -1) * (won ? 0.06 : -0.12), from: won ? 0.4 : 0.15, word: draw ? 'DRAW' : won ? 'VICTORY' : 'DEFEAT', out: draw || won ? 0 : (DEFEATS[lo.defeat] || {}).out || 0, peak: won ? vic.freeze + 0.4 : 0};
+        yaw: won && vic.yaw != null ? vic.yaw : (k === 'top' ? 1 : -1) * (won ? 0.06 : -0.12), from: won ? 0.4 : !draw && (DEFEATS[lo.defeat] || {}).from || 0.15, word: draw ? 'DRAW' : won ? 'VICTORY' : 'DEFEAT', out: draw || won ? 0 : (DEFEATS[lo.defeat] || {}).out || 0, peak: won ? vic.freeze + 0.4 : 0};
     }
     const big = k => { const f = F[k], cls = `px-word ${k}${f.won ? ' won' : ''}${f.card.stage ? '' : ' drawn'}`, tx = `<span class="px-say">${f.word}</span>${word(f.word, {dust: f.won})}`; return k === 'top' ? `<h1 id="resH" class="${cls}" style="${lit(f.card)}">${tx}</h1>` : `<div class="${cls}" style="${lit(f.card)}" aria-hidden="true">${tx}</div>`; };
     const who = k => `<div class="who ${k}${F[k].card.stage ? '' : ' drawn'}" style="${lit(F[k].card)}">${fighter(P2[k].name)}${P2[k].body || ''}</div>`;
@@ -455,8 +456,8 @@ window.LFPresent = (() => {
     const peak = draw ? 0 : F[wins].peak;
     const dxOf = (k, t) => (k === 'top' ? -1.08 : 1.08) * slideIn(t, k === 'top' ? 0 : RS.botAt, RS.slide);
     const dyOf = (k, t) => { const s = k === 'top' ? -1 : 1, u = t - 0.36; return u < 0 ? 0 : -s * 0.006 * Math.exp(-u * 13) * Math.sin(u * 42); };
-    const beats = draw ? [] : beatsOf(F[wins === 'top' ? 'bot' : 'top'].move), knocks = [{at: 0.36, amp: 4, dur: 0.3}, {at: RS.word, amp: draw ? 4 : 9, dur: 0.38}];
-    for (const b of beats) if (b.shake) knocks.push({at: b.at + 0.12, amp: b.shake, dur: 0.3});
+    const lost = F[wins === 'top' ? 'bot' : 'top'], beats = draw ? [] : beatsOf(lost.move), knocks = [{at: 0.36, amp: 4, dur: 0.3}, {at: RS.word, amp: draw ? 4 : 9, dur: 0.38}];
+    for (const b of beats) if (b.shake) knocks.push({at: b.at + lost.from - 0.03, amp: b.shake, dur: 0.3});
     const spots = (W, H, low) => { const L = plan(W, H, 'result', {win: wins, low}); for (const k of ['top', 'bot']) L[k].x += L[k].side * F[k].out * W; return L; };
     const rect = el2 => ({W: el2.clientWidth || innerWidth, H: el2.clientHeight || innerHeight});
     function frame(t) {
@@ -482,9 +483,9 @@ window.LFPresent = (() => {
       {at: RS.info, f: () => el.classList.add('px-info-on')}
     ];
     if (!draw) cues.push({at: peak, f: () => el.classList.add('px-peak')});
-    for (const b of beats) cues.push({at: b.at + 0.15, f: q => cue(b.cue, {quiet: q})});
+    for (const b of beats) cues.push({at: b.at + lost.from, f: q => cue(b.cue, {quiet: q})});
     for (const c of o.cues || []) cues.push(c);
-    const S = {el, len: Math.max(...cues.map(c => c.at)) + 0.2, still: Math.max(peak + 0.6, 2.4), cues, frame, scene, stage: null};
+    const S = {el, len: Math.max(...cues.map(c => c.at)) + 0.2, still: Math.max(peak + 0.6, 2.4, draw || !window.LFAnim ? 0 : lost.from + (LFAnim.get(lost.move).from || 0)), cues, frame, scene, stage: null};
     let R = null;
     function setup() {
       const {W, H} = rect(el); lowH = low ? low.querySelector('.btns').offsetHeight + parseFloat(getComputedStyle(low).paddingBottom) : 0;

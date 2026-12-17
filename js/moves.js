@@ -196,20 +196,30 @@
     add: t => { const k = sstep(1.0, 1.3, t), c = 0.5 + 0.5 * Math.cos((t - 1.3) * PI * 2 * CLAPS), m = c ** 2.2; return {lo: (-1.95 * m + 2.2 * (1 - m)) * k, ro: (-1.95 * m + 2.2 * (1 - m)) * k, lf: -0.6 * (1 - m) * k, rf: -0.6 * (1 - m) * k, lu: 0.4 * m * k, ru: 0.4 * m * k, drop: 0.15 * m * k, nb: 0.05 * S(t * 1.6) * k, nt: 0.06 * S(t * 0.8) * k}; },
     events: Array.from({length: 12}, (_, i) => [1.3 + i / CLAPS, 'sound', 'clap'])});
 
-  // Defeat: the legs go. A jolt, then it drops to its knees and falls forward onto its hands, its head hung; it raises a fist and
-  // thumps the floor (THUMP), and stays there, breathing hard, shaking its head
-  const THUMP = 1.62, KY = -7.2;
-  const DOWNK = {root: {y: KY}, hips: {drop: 9.3, bend: 29, fwd: 0.6}, torso: {bend: 37}, head: {nod: -2}, both: {at: [8.8, 8.9, 3.4], with: 'floor', elbow: [1, -0.7, 0.3], palm: 'down', knuckles: [0, 1, 0], hand: 'flat'}, feet: {at: [0.6, KY - 0.6], turn: -8, heel: 55}, visor: 0.06};
-  clip('kneel', {name: 'On its knees', tags: ['lose'], len: 8, loop: {from: 2.6}, base: 'stand', follow: {head: 0.08},
-    keys: [[0, {}], [0.14, {hips: {drop: 1.0, bend: -6}, torso: {bend: -14}, head: {nod: -20}, both: {at: [14.5, 2, 22], elbow: [0.6, -0.5, -1], hand: 'spread'}, feet: {at: [0.6, 0], turn: -2}, visor: 0.6}, 'out'],
-      [0.46, {root: {y: KY}, hips: {drop: 8.8, bend: 6}, torso: {bend: 4}, head: {nod: 12}, both: {at: [13.2, 2.8, 17], elbow: [0.7, -0.7, -0.6], hand: 'open'}, feet: {at: [0.6, KY - 0.6], turn: -8, heel: 55}, visor: 0.2}, 'in'],
-      [0.66, {like: 'stand', root: {y: KY}, hips: {drop: 9.5, bend: 14}, torso: {bend: 18}, head: {nod: 18}, both: {at: [11, 8.5, 9], with: 'floor', elbow: [1, -0.7, 0], palm: 'down', hand: 'flat'}, feet: {at: [0.6, KY - 0.6], turn: -8, heel: 55}, visor: 0.1}, 'io'],
-      [0.86, plusP(DOWNK, {torso: {bend: 42}, head: {nod: 8}}), 'out'], [1.06, DOWNK, 'io'],
-      [1.4, plusP(DOWNK, {hips: {drop: 9.0, bend: 18, fwd: 0.2, lean: -3}, torso: {bend: 18, turn: -14, lean: -6}, head: {nod: 2, turn: 6}, left: {at: [9.2, 7.2, 8.4], with: 'floor', elbow: [1, -0.7, 0.2], palm: 'down', hand: 'cup'}, right: {on: 'flex', at: [13.6, 3.4, 30.6]}, visor: 0.3}), 'io'],
-      [THUMP, plusP(DOWNK, {hips: {drop: 9.5, bend: 30, fwd: 0.9}, torso: {bend: 40, turn: 6}, head: {nod: 8}, right: {at: [7.8, 9.4, 2.9], with: 'floor', elbow: [1, -0.4, 0.4], palm: 'in', hand: 'tight'}, visor: 0.5}), 'in'],
-      [2.1, plusP(DOWNK, {right: {at: [7.8, 9.4, 3.0], with: 'floor', elbow: [1, -0.5, 0.4], palm: 'in', hand: 'tight'}}), 'settle'], [8, plusP(DOWNK, {right: {at: [7.8, 9.4, 3.0], with: 'floor', elbow: [1, -0.5, 0.4], palm: 'in', hand: 'tight'}})]],
-    add: t => { const k = sstep(2.0, 2.6, t), u = t - 2.6, b = S(u * PI * 2 / 1.8); return {cb: 0.05 * b * k, drop: 0.18 * b * k, puff: 0.25 * (0.5 + 0.5 * b) * k, nb: -0.05 * b * k, nt: 0.26 * S(u * PI * 2 / 2.7) * S(u * PI / 5.4) ** 2 * k, glow: 0.4 * pulse(t, [THUMP], 0.16)}; },
-    events: [[0.5, 'sound', 'knees'], [0.5, 'particles', 'dust'], [THUMP, 'sound', 'thud'], [THUMP, 'camera', 'shake', {k: 6}], [THUMP, 'particles', 'dust']]});
+  // On its knees, for good: both knees and shins on the floor, the boots rolled over behind it, lying on their insteps, soles up (SHINS;
+  // the two sides are given apart, as the model's are). The shins lie still while it acts: the hips ride on the knees, so how far they are
+  // down (drop) goes with how far forward (fwd): 8.6 at 4.4, 8.9 at 4, 9.5 at 3.2. tests/animation holds its knees to the floor
+  const SHINS = {leftFoot: {at: [5.49, -8.01, 6.11], turn: -55, heel: 148, knee: -8.25}, rightFoot: {at: [3.63, -9.1, 6.29], turn: -55, heel: 148, knee: -12.7}};
+  // Defeat: the legs go. A jolt, and it drops onto its knees; it throws its head back and its arms out, "nooo!", brings a fist up
+  // and down on the floor (THUMP); then everything goes out of it, and it stays there on its knees, its arms hanging, its head hung,
+  // its shoulders heaving, shaking its head
+  const THUMP = 1.86;
+  const SUNK = {...SHINS, hips: {drop: 9.45, fwd: 3.2, bend: -2}, torso: {bend: 20}, head: {nod: 31, tilt: 3}, both: {at: [10.6, 4.6, 5.2], with: 'floor', elbow: [0.8, -0.8, 0], turn: 40, shrug: -3, hand: 'relaxed'}, visor: 0.05};
+  const NOO = {...SHINS, hips: {drop: 8.61, fwd: 4.4, bend: 3}, torso: {bend: -16, puff: 0.6}, head: {nod: -27}, both: {at: [14.2, 4.2, 18.5], elbow: [0.6, -0.6, -0.7], palm: 'up', hand: 'spread'}, visor: 0.7};
+  const FISTS = {...SHINS, hips: {drop: 9.04, fwd: 3.4, bend: 24}, torso: {bend: 48, turn: 6, lean: -4}, head: {nod: -10}, left: {at: [8.4, 10.8, 3.9], with: 'floor', elbow: [1, -0.5, 0.3], palm: 'down', hand: 'loose'}, right: {at: [8.4, 11, 3], with: 'floor', elbow: [1, -0.5, 0.3], palm: 'in', hand: 'tight'}, visor: 0.6};
+  clip('kneel', {name: 'On its knees', tags: ['lose'], len: 8.6, loop: {from: 3.2}, base: 'stand', follow: {head: 0.08},
+    keys: [[0, {}], [0.14, {hips: {drop: 1.0, bend: -6}, torso: {bend: -14}, head: {nod: -20}, both: {at: [14.5, 2, 22], elbow: [0.6, -0.5, -1], hand: 'spread'}, visor: 0.6}, 'out'],
+      [0.3, {hips: {drop: 4.4, fwd: 2.6, bend: 2}, torso: {bend: -2}, head: {nod: 2}, both: {at: [14.2, 2.6, 21], elbow: [0.7, -0.6, -0.8], hand: 'open'}, leftFoot: {at: [1.2, -0.8, 0.3], turn: -14, heel: 58}, rightFoot: {at: [0.9, -0.8, 0.3], turn: -14, heel: 58}, visor: 0.3}, 'in'],
+      [0.46, {...SHINS, hips: {drop: 8.8, fwd: 4.1}, torso: {bend: 2}, head: {nod: 8}, both: {at: [13.6, 3.4, 18.5], elbow: [0.7, -0.7, -0.6], hand: 'open'}, visor: 0.2}, 'lin'],
+      [0.62, {...SHINS, hips: {drop: 9.54, fwd: 3, bend: 4}, torso: {bend: 18}, head: {nod: 22}, both: {at: [12, 5.5, 8], with: 'floor', elbow: [0.8, -0.8, 0], turn: 30, hand: 'open'}, visor: 0.15}, 'out'],
+      [1.02, NOO, 'io'], [1.34, plusP(NOO, {torso: {bend: -18, puff: 0.7}, head: {nod: -29}})],
+      [1.66, {...SHINS, hips: {drop: 8.88, fwd: 4}, torso: {bend: 0, turn: -16, lean: -6}, head: {nod: 8, turn: 8}, left: {at: [10.8, 6.6, 6.4], with: 'floor', elbow: [0.8, -0.8, 0.1], palm: 'down', hand: 'cup'}, right: {on: 'flex', at: [13.6, 3.4, 31]}, visor: 0.4}, 'io'],
+      [1.77, {...SHINS, hips: {drop: 8.95, fwd: 3.8, bend: 10}, torso: {bend: 26, turn: -2, lean: -5}, head: {nod: 4, turn: 4}, left: {at: [9.8, 8.6, 5.4], with: 'floor', elbow: [1, -0.6, 0.2], palm: 'down', hand: 'loose'}, right: {at: [12.2, 12.2, 17], with: 'floor', elbow: [1, -0.4, 0], palm: 'in', hand: 'tight'}, visor: 0.5}, 'in'], [THUMP, FISTS, 'lin'], [2.3, plusP(FISTS, {torso: {bend: 45, turn: 5, lean: -3}, head: {nod: 0}, visor: 0.3}), 'settle'], [3.2, SUNK, 'io'], [8.6, SUNK]],
+    add: t => {   // the cry's tremble; then, over and over: a deep breath (the shoulders with it), a slow "no", and two sobs
+      const no = sstep(0.9, 1.05, t) * (1 - sstep(1.3, 1.45, t)), k = sstep(2.4, 3.2, t), u = t - 3.2, b = S(u * PI * 2 / 1.8), w = ((u % 5.4) + 5.4) % 5.4, sob = k * (bump(w, 4.0, 0.34, 0.09) + 0.7 * bump(w, 4.36, 0.34, 0.09));
+      return {nt: 0.05 * S(t * 40) * no + 0.3 * S(u * PI * 2 / 1.35) * S(cl(w / 2.7, 0, 1) * PI) ** 2 * k, lu: 0.35 * S(t * 37) * no, ru: 0.35 * S(t * 37 + 0.4) * no, cb: 0.05 * b * k - 0.07 * sob, puff: 0.25 * (0.5 - 0.5 * b) * k + 0.3 * sob, nb: -0.04 * b * k + 0.05 * sob, lcu: -0.05 * b * k + 0.16 * sob, rcu: -0.05 * b * k + 0.16 * sob, glow: 0.4 * pulse(t, [THUMP], 0.16)};
+    },
+    events: [[0.46, 'sound', 'knees'], [0.46, 'particles', 'dust'], [THUMP, 'sound', 'thud'], [THUMP, 'camera', 'shake', {k: 6}], [THUMP, 'particles', 'dust']]});
 
   // Defeat: a jolt, then everything sags: shoulders round, arms hanging, head down; it sighs, shakes its head, and scuffs a foot
   const SAG = {hips: {drop: 1.9, bend: 4, fwd: -0.6}, torso: {bend: 26}, head: {nod: 30, tilt: 4}, both: {at: [11.6, 4.4, 13.6], with: 'floor', elbow: [0.8, -0.8, -0.2], turn: 45, bend: 18, shrug: -6, hand: {fc: -0.2, th: 0.1}}, feet: {at: [0.3, 0], turn: 0}, visor: 0.04};
@@ -231,16 +241,18 @@
     events: [[0.22, 'sound', 'thud'], [0.22, 'camera', 'shake', {k: 2}], [1.22, 'sound', 'slap']]});
 
   // in a match: hit (a jolt back off its heels, arms flung, the visor flaring, then the knees catch it) and knocked out (its legs
-  // buckle under it: onto its knees, swaying, everything hanging, the visor going dark)
+  // buckle under it: down onto its knees, swaying, everything hanging, the visor going dark)
   clip('hit', {name: 'Hit', tags: ['match', 'lose'], len: 0.9, fade: [0.05, 0.4], base: ['ready', {both: {at: [12.0, 3.0, 17.6]}}], follow: {head: 0.05, wrists: 0.07},
     keys: [[0, {}], [0.07, {hips: {drop: 1.2, bend: -10, fwd: -2.0}, torso: {bend: -20, turn: -8}, head: {nod: -22, tilt: 6}, left: {at: [15.8, 4, 25], elbow: [0.5, -0.5, -1], hand: 'spread'}, right: {at: [15.4, 5, 22.6], elbow: [0.5, -0.5, -1], hand: 'spread'}, visor: 1}, 'out'],
       [0.22, {hips: {drop: 2.8, bend: 6, fwd: -1.4}, torso: {bend: 12, turn: -4}, head: {nod: 8}, left: {at: [13.8, 5.6, 19.5], elbow: [0.6, -0.6, -0.8], hand: 'open'}, right: {at: [13.6, 5.6, 18.5], elbow: [0.6, -0.6, -0.8], hand: 'open'}, visor: 0.4}, 'io'], [0.9, {}, 'io']],
     events: [[0, 'sound', 'hit'], [0, 'particles', 'spark']]});
-  const KO = {root: {y: -5}, hips: {drop: 9.4, bend: 8, fwd: 0}, torso: {bend: 26}, head: {nod: 28, tilt: 6}, both: {at: [12.9, 5.0, 7.8], with: 'floor', elbow: [0.8, -0.8, 0], turn: 40, shrug: -6, hand: 'relaxed'}, feet: {at: [0.8, -5.8], turn: -6, heel: 55}, visor: 0};
+  const KO = {...SHINS, hips: {drop: 9.6, fwd: 3}, torso: {bend: 24}, head: {nod: 33, tilt: 8}, both: {at: [10.8, 4.8, 5], with: 'floor', elbow: [0.8, -0.8, 0], turn: 40, shrug: -4, hand: 'relaxed'}, visor: 0};
   clip('down', {name: 'Knocked out', tags: ['match', 'lose'], loop: {from: 1.4}, len: 5.4, base: 'ready', follow: {head: 0.1},
-    keys: [[0, {}], [0.09, {hips: {drop: 0.8, bend: -10, fwd: -1.6}, torso: {bend: -20}, head: {nod: -24}, both: {at: [15, 3, 25], elbow: [0.5, -0.5, -1], hand: 'spread'}, visor: 0.9}, 'out'], [0.34, {root: {y: -1}, hips: {drop: 3.0, bend: 4, shift: 0.8}, torso: {bend: 8, lean: -8}, head: {nod: 10, tilt: 8}, both: {at: [13.4, 3, 19], elbow: [0.6, -0.8, -0.8], hand: 'open'}, feet: {at: [0.9, -1]}, visor: 0.3}, 'io'],
-      [0.66, plusP(KO, {hips: {drop: 9.0, bend: 4}, torso: {bend: 10}, head: {nod: 16}, both: {at: [12.6, 3.4, 13], with: 'floor', elbow: [0.8, -0.8, 0], turn: 40, hand: 'relaxed'}}), 'in'], [0.95, plusP(KO, {torso: {bend: 32}, head: {nod: 30, tilt: 6}}), 'out'], [1.4, KO, 'io'], [5.4, KO]],
-    add: t => { const k = sstep(0.9, 1.6, t), u = t - 1.4; return {sx: 0.6 * S(u * PI * 2 / 4) * k, cs: 0.05 * S(u * PI * 2 / 4 + 0.6) * k, ns: 0.05 * S(u * PI * 2 / 4 + 1) * k, cb: 0.03 * S(u * PI) * k}; },
+    keys: [[0, {}], [0.09, {hips: {drop: 0.8, bend: -10, fwd: -1.6}, torso: {bend: -20}, head: {nod: -24}, both: {at: [15, 3, 25], elbow: [0.5, -0.5, -1], hand: 'spread'}, visor: 0.9}, 'out'], [0.34, {hips: {drop: 3.0, bend: 4, shift: 0.8}, torso: {bend: 8, lean: -8}, head: {nod: 10, tilt: 8}, both: {at: [13.4, 3, 19], elbow: [0.6, -0.8, -0.8], hand: 'open'}, visor: 0.3}, 'io'],
+      [0.5, {hips: {drop: 5.2, fwd: 2.8, shift: 0.5}, torso: {bend: 4, lean: -8}, head: {nod: 8, tilt: 9}, both: {at: [13.8, 3, 19], elbow: [0.6, -0.8, -0.8], hand: 'open'}, leftFoot: {at: [1.4, -0.8, 0.3], turn: -14, heel: 58}, rightFoot: {at: [1.1, -0.8, 0.3], turn: -14, heel: 58}, visor: 0.2}, 'in'],
+      [0.66, {...SHINS, hips: {drop: 8.72, fwd: 4.2}, torso: {bend: 4, lean: -5}, head: {nod: 12, tilt: 8}, both: {at: [13, 3.4, 14], with: 'floor', elbow: [0.8, -0.8, 0], turn: 40, hand: 'relaxed'}, visor: 0.12}, 'lin'],
+      [0.98, {...KO, hips: {drop: 9.74, fwd: 2.8, bend: 4}, torso: {bend: 32}, head: {nod: 34, tilt: 6}}, 'io'], [1.4, KO, 'io'], [5.4, KO]],
+    add: t => { const k = sstep(0.9, 1.6, t), u = t - 1.4; return {sx: 0.4 * S(u * PI * 2 / 4) * k, cs: 0.06 * S(u * PI * 2 / 4 + 0.6) * k, ns: 0.05 * S(u * PI * 2 / 4 + 1) * k, cb: 0.03 * S(u * PI) * k}; },
     events: [[0, 'sound', 'hit'], [0.66, 'sound', 'knees'], [0.66, 'particles', 'dust']]});
 
   // ---------- in the FIGHT tube (js/ui/launch.js puts it there, lifts it and drops it: here it only acts, round its own spot) ----------
