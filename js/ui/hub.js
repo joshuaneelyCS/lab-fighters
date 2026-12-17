@@ -1,8 +1,8 @@
 // The Battle page once training is done, laid out like a game's home: three resource tubes along the top (your level
 // and RP, your credits, your Platinum Credits with a + into the Shop; credits open it too), your robot in the middle, and a FIGHT button
 // on the floor between its feet and the bar. (Your lab is changed from the Sandbox: its Edit Lab button, js/ui/customize.js.)
-// Under the tubes, at the top left, is your name, and next to it your Chemical X in its droplet (#homeName: a tap on the name opens your
-// profile, on the droplet your lab clearances, as the flask does). It is in a layer of its own, over the Bad Pass's arm.
+// Under the tubes, at the top left, is your name, and next to it your Chemical X by its barrel (#homeName: a tap on the name opens your
+// profile, on the barrel your lab clearances, as the flask does). While a barrel pours what you won into the flask, it counts up with it (js/ui/pour.js). It is in a layer of its own, over the Bad Pass's arm.
 // Beside it, under the Bad Pass, a clamp on the wall holds your flask of Chemical X, as full as you are far toward your next lab clearance, the next reward marked on it (js/ui/ranktube.js).
 // The tubes are a bar of their own (#resbar) that stays pinned at the top over Home, the Lab and the Shop; the level tube opens
 // your profile. The flask opens your clearances and their rewards (js/ui/exhibits.js) and counts those waiting; the present on the
@@ -11,7 +11,7 @@
 // All through training it is the same Home with less on it: the robot, and FIGHT with the training's six sections over it (js/ui/guide.js).
 LFUI.add('hub', (() => {
   const U = LFUI;
-  let el = null, tag = null, was = '', named = '';
+  let el = null, tag = null, was = '', named = '', held = null;       // held: the Chemical X it says, while that is still being poured
   function init() {
     el = U.$('hub'); tag = U.$('homeName');
     const act = e => {
@@ -43,9 +43,9 @@ LFUI.add('hub', (() => {
     U.chips();                         // a balance still flying in shows what it was until it lands
   }
   function name() {                   // your name and your Chemical X
-    const n = U.H.name || 'Researcher', x = U.fmt(LFProgress.pro.rp), html = `
+    const n = U.H.name || 'Researcher', x = U.fmt(held == null ? LFProgress.pro.rp : held), html = `
         <button class="nm-n" type="button" data-act="profile" aria-label="${U.esc(n)}. Your profile"><span>${U.esc(n)}</span></button>
-        <button class="nm-x" type="button" data-act="clearances" aria-label="Chemical X: ${x}. Your lab clearances">${U.ic('drop')}<b>${x}</b></button>`;
+        <button class="nm-x" type="button" data-act="clearances" aria-label="Chemical X: ${x}. Your lab clearances">${U.ic('chemx')}<b>${x}</b></button>`;
     if (html !== named) { tag.innerHTML = named = html; fit(); }
   }
   function fit() {                    // a long name is set smaller until the two fit on one line; never cut
@@ -66,7 +66,11 @@ LFUI.add('hub', (() => {
     bar(); name();
     if (tr) return;                  // (training: Dr. Sky has the say here, js/ui/guide.js)
     if (LFProgress.takeWelcome()) setTimeout(() => LFUI.results.welcome(), 60);
-    else U.afterMatch(() => {});
+    else if (!U.pour || !U.pour.due) U.afterMatch(() => {});      // (what you won is poured into the flask first: a new clearance is granted once it is in)
   }
-  return {init, render, bar, refresh() { if (el && !el.hidden) render(); else bar(); }};
+  function count(v) {                 // what it says: so much of it so far (js/ui/pour.js), or what you have (null)
+    if (v === held) return; const up = v != null && held != null && v > held; held = v; name(); if (!up || U.reduce()) return;
+    const i = tag.querySelector('.nm-x .ico'); if (i && !i.getAnimations().length) i.animate([{transform: 'none'}, {transform: 'scale(1.22) rotate(-7deg)', offset: .35}, {transform: 'none'}], {duration: 190, easing: 'ease-out'});
+  }
+  return {init, render, bar, count, refresh() { if (el && !el.hidden) render(); else bar(); }};
 })());

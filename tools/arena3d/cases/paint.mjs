@@ -84,6 +84,21 @@ export const TAGS = {
     c.line(arc(128, 124, 82, 80, 0.5, Math.PI * 2 + 0.2, 44), 7); c.line([[152, 40], [98, 132], [140, 128], [104, 214]], 11);
     c.drip(104, 212, 24, 4); c.drip(184, 182, 30, 4);
   },
+  trefoil(g, rnd) {                    // the sign for radiation: three blades round a dot
+    const c = can(g, rnd, '196,255,40');
+    for (const a of [-Math.PI / 2, Math.PI / 6, Math.PI * 5 / 6]) for (const r of [44, 60, 76]) c.line(arc(128, 124, r, r, a - 0.46, a + 0.46, 14), 9);
+    c.line(arc(128, 124, 9, 9, 0, Math.PI * 2, 10), 10); c.drip(88, 178, 34, 4); c.drip(170, 176, 22, 4); c.drip(128, 60, 18, 3);
+  },
+  eye(g, rnd) {                        // an eye that is all pupil
+    const c = can(g, rnd, '90,130,255');
+    c.line(arc(128, 150, 92, 78, Math.PI * 1.14, Math.PI * 1.86), 8); c.line(arc(128, 96, 92, 78, Math.PI * 0.14, Math.PI * 0.86), 8); for (const r of [8, 18, 27]) c.line(arc(128, 123, r, r, 0, Math.PI * 2, 18), 8);
+    c.drip(104, 160, 44, 4); c.drip(146, 162, 26, 4);
+  },
+  x(g, rnd) {                          // the X on a barrel of Chemical X
+    const c = can(g, rnd, '236,240,255');
+    for (const d of [-9, 0, 9]) { c.line([[58 + d, 40], [198 + d, 214]], 10); c.line([[198 + d, 40], [58 + d, 214]], 10); }
+    for (const [x, l] of [[60, 30], [76, 14], [190, 34], [206, 18]]) c.drip(x, 214, l, 4);
+  },
 };
 export function tag(name) {
   const [c, g] = sheet(256); if (TAGS[name]) TAGS[name](g, seeded(name.length * 331 + 7));

@@ -38,7 +38,7 @@ async function phone(name, look, query = '') {
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_|net::|WebSocket|status of 4/.test(m.text())) errs.push(name + ': ' + m.text()); });
   await page.goto(URL_ + '?av' + query); await page.waitForFunction(() => window.LF && LF.G && window.LFProgress && LFProgress.pro);
   await page.evaluate(([n, look]) => { LF.prog.HOST.setName(n); LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); Object.assign(LFProgress.pro.look = LFProgress.pro.look || {}, look.look); LFProgress.setSkin(look.skin);
-    const g = LFCine.grant; for (const id of look.look.wins || []) g(id, 'test'); LFCine.wear(look.look.wins); const pl = LFCine.play; LFCine.play = o => { window.__film = o.id; return pl(o); }; LF.goHome(); document.querySelectorAll('.ov').forEach(e => e.remove()); }, [name, look]);
+    const g = LFCine.grant; for (const id of look.look.wins || []) g(id, 'test'); LFCine.wear(look.look.wins); window.__poured = 0; const pa = LFUI.pour.add; LFUI.pour.add = r => { window.__poured++; return pa(r); }; const pl = LFCine.play; LFCine.play = o => { window.__film = o.id; return pl(o); }; LF.goHome(); document.querySelectorAll('.ov').forEach(e => e.remove()); }, [name, look]);
   await page.waitForFunction(() => LF.scr === 'home');
   return { page, context, name };
 }
@@ -81,6 +81,7 @@ try {
   check('nothing won is shown, nor the rounds after only one, and nothing is said over the buttons', r1.every(r => !r.gain && !r.tally.length && !r.note && r.btns.map(b => b[0]).join() === 'Fight again,Okay' && r.btns.every(b => !b[1])), r1);
   const after = await both(P => E(P, () => JSON.stringify([LFProgress.pro.rp, LFProgress.pro.xp, LFProgress.coins(), LFProgress.pro.stats.matches])));
   check('nothing is ranked: no Chemical X, RP, credits or match counted', before.join() === after.join(), after);
+  const po = await both(P => E(P, () => window.__poured)); check('...and no barrel waits on Home with it (it would spoil the next ranked win\'s pour)', po.join() === '0,0', po);
 
   // ---------- 3. a rematch: both must ask; the versus again; full health ----------
   await tap(B, '#res [data-act="again"]'); await until(A, () => !document.querySelector('#res .note').hidden, null, 5000); const r2 = await both(res); await both(P => shot(P, 'f3-again-' + P.name));

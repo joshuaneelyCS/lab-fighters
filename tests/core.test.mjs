@@ -12,7 +12,7 @@ const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } }
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m}: got ${JSON.stringify(a)}, want ${JSON.stringify(b)}`);
 
 // labs
-eq([0, 299, 300, 699, 700, 1199, 1200, 1799, 1800, 5000].map(r => LFLabs.of(r).n), [1, 1, 2, 2, 3, 3, 4, 4, 5, 5], 'lab of RP');
+eq([0, 299, 300, 699, 700, 1199, 1200, 1799, 1800, 5000].map(r => LFLabs.of(r).n), [1, 1, 2, 2, 3, 3, 4, 4, 5, 9], 'lab of RP');
 eq(LFLabs.progress(150).k, 0.5, 'progress in lab 1');
 // rating
 const ch = (res, rp, labMax, matches) => LFRating.change(res, {rp, labMax, matches});
@@ -141,7 +141,7 @@ ok(saved.sv === 2 && saved.pro.rp === P.rp && saved.ob.v === 5, 'one document ho
 LFSave.load(); eq([LFSave.pro.rp, LFSave.pro.coins, LFSave.pro.settled.length], [P.rp, P.coins, P.settled.length], 'record survives a reload');
 // a damaged save can't hand out extras
 mem.labfighters = JSON.stringify({pro: {rp: -50, coins: 'lots', labMax: 9, cases: [{id: 'x', tier: 'mega'}], claimed: {'<script>': 1}}});
-LFSave.load(); eq([LFSave.pro.rp, LFSave.pro.coins, LFSave.pro.labMax, LFSave.pro.cases.length, Object.keys(LFSave.pro.claimed).length], [0, 0, 5, 0, 0], 'damaged save cleaned');
+LFSave.load(); eq([LFSave.pro.rp, LFSave.pro.coins, LFSave.pro.labMax, LFSave.pro.cases.length, Object.keys(LFSave.pro.claimed).length], [0, 0, 9, 0, 0], 'damaged save cleaned');
 // Platinum Credits, the premium currency: none in a new save or an old one, kept across a reload, never anything but a whole number from 0
 eq(LFSave.fresh().bucks, 0, 'a new save has no bucks');
 const bucksOf = v => { mem.labfighters = JSON.stringify({pro: v === undefined ? {rp: 10} : {bucks: v}}); LFSave.load(); return LFSave.pro.bucks; };

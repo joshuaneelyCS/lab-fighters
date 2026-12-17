@@ -220,13 +220,13 @@ async function resultsHome(page) {
   await page.evaluate(() => { const p = LFProgress.pro; p.rp = 290; p.best = 290; p.stats.matches = 9; LFProgress.save(); LF.goHome(); });
   await intoRanked(page); await finish(page, 'win');
   let p = await pro(page);
-  check('crossing 300 droplets: Clearance 2, +150 credits on top of the win', p.rp === 320 && p.labMax === 2 && p.coins === 100 + 30 + 150, `rp ${p.rp} lab ${p.labMax} coins ${p.coins}`);
+  check('crossing 300 Chemical X: Clearance 2, +150 credits on top of the win', p.rp === 320 && p.labMax === 2 && p.coins === 100 + 30 + 150, `rp ${p.rp} lab ${p.labMax} coins ${p.coins}`);
   await page.waitForTimeout(2600);
   await shot(page, 'p08-results-promotion');
   await page.evaluate(() => LFUI.results.skip());
   await page.waitForTimeout(300);
   await page.click('#res [data-act="home"]');
-  await page.waitForSelector('#promo', { timeout: 4000 });
+  await page.waitForSelector('#promo', { timeout: 15000 });      // (once the barrel has poured it into the flask: js/ui/pour.js)
   await page.waitForTimeout(1600);
   await shot(page, 'p09-clearance');
   const pm = await page.evaluate(() => { const e = document.getElementById('promo'); return { t: e.textContent.replace(/\s+/g, ' '), no: e.querySelector('#prNo').textContent, cards: [...e.querySelectorAll('.cd b')].map(b => b.textContent).join() }; });
@@ -247,7 +247,7 @@ async function resultsHome(page) {
   await resultsHome(page);
   await intoRanked(page); await finish(page, 'loss');
   p = await pro(page);
-  check('held at 300 droplets', p.rp === 300 && p.labMax === 2, 'rp ' + p.rp);
+  check('held at 300 Chemical X', p.rp === 300 && p.labMax === 2, 'rp ' + p.rp);
   await resultsHome(page);
   check('no page errors (promotion)', errors.length === 0, errors.join(' | '));
   await context.close();

@@ -59,8 +59,8 @@ window.LFSave = (() => {
     n.bucks = int(o.bucks, 0, 9999999);
     n.xp = int(o.xp, 0, 9999999);
     if (o.claimed && typeof o.claimed === 'object') for (const k in o.claimed) if (/^[a-z0-9:]{2,24}$/.test(k)) n.claimed[k] = o.claimed[k] && typeof o.claimed[k] === 'object' ? o.claimed[k] : {t: 0};
-    if (o.promoted && typeof o.promoted === 'object') for (const k in o.promoted) if (/^\d$/.test(k)) n.promoted[k] = int(o.promoted[k]) || 1;
-    n.promo = Array.isArray(o.promo) ? o.promo.map(x => int(x, 2, 9)).filter((x, i, a) => a.indexOf(x) === i && x <= n.labMax).slice(0, 5) : [];
+    if (o.promoted && typeof o.promoted === 'object') for (const k in o.promoted) if (/^\d{1,2}$/.test(k)) n.promoted[k] = int(o.promoted[k]) || 1;
+    n.promo = Array.isArray(o.promo) ? o.promo.map(x => int(x, 2, LF_CONFIG.labs.length)).filter((x, i, a) => a.indexOf(x) === i && x <= n.labMax).slice(0, 5) : [];
     n.cases = Array.isArray(o.cases) ? o.cases.filter(c => c && LF_CONFIG.cases[c.tier] && /^c\d{1,7}$/.test(c.id)).map(c => ({id: c.id, tier: c.tier, src: str(c.src, 24), t: int(c.t)})).slice(0, 300) : [];
     n.nextCase = Math.max(int(o.nextCase, 1), 1 + Math.max(0, ...n.cases.map(c => +c.id.slice(1))));
     n.opened = Array.isArray(o.opened) ? o.opened.filter(x => x && typeof x === 'object').slice(0, 20) : [];

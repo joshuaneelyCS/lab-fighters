@@ -140,6 +140,12 @@ When a chat adds one of these, it ticks it off here.
 | ~~Credits Fall~~ ✓ | each credit hitting the floor or the heap: your click (2026-12-17), your recording and nothing else, in 23 hits with less ring (`tools/credit_clicks.py`), all at its own pitch, loud and soft, overlapping, and the last one slams | yours |
 | ~~Credits Land~~ ✓ | each credit landing in your balance: light touches of the same click (2026-12-17) | yours |
 | Platinum Credits Land | Platinum Credits arriving | silent (Claim plays) |
+| Barrel Appears | back on Home after a win: the barrel of Chemical X comes up in the middle and spins round to you (0.4 s) | beep |
+| Barrel Flies | it floats over to your flask on the left (0.8 s) | beep |
+| Flask Cap | the flask's cap flips open | beep |
+| Barrel Pop | the barrel's lid pops off and tumbles away, and vapour puffs out | beep |
+| Chemical X Pour | it pours into the flask: thick liquid into glass, the glug going up as it fills. 1.2 to 3.2 s by how much you won, so make it 3.5 s long and even, and it will be cut to length | beep |
+| Barrel Shut | the lid claps back on and the barrel is gone | beep |
 | Level Up | your level goes up, or you're promoted in ranked | beep |
 | Tube Comes Down | FIGHT pressed: the big glass tube lowers into sight and jolts to a stop on its hoses (0.3 s) | silent (your FIGHT punch covers it) |
 | ~~Tube Falling~~ ✓ | it slams down round your robot and locks: yours (2026-12-15). Its boom is the slam, and its two clanks, 0.44 and 0.60 s in, are the two locks | yours |
@@ -277,6 +283,6 @@ Times are from the tap, or from the pick.
 
 ---
 
-**Count:** 113 sounds left to make: 94 replace a beep or MP3 and 19 are new. Your new cards also need their sounds, in the same pattern: Deploy, Throw or Action, Impact or Break.
+**Count:** 119 sounds left to make: 100 replace a beep or MP3 and 19 are new. Your new cards also need their sounds, in the same pattern: Deploy, Throw or Action, Impact or Break.
 
 **Where to start:** the three cards with none of yours (Mirror, Water Bearer, Battery), then Victory and Defeat. You hear those in every match.

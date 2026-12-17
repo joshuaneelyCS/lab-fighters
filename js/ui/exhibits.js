@@ -25,10 +25,10 @@ LFUI.add('exhibits', (() => {
 
   // ---------- the page ----------
   const steps = () => LFMilestones.all().filter(m => m.rp > 0);   // every step of the pipette, lowest first: the rewards, and the clearances' own (kind 'lab')
-  const icon = r => U.rwIcon(r.lab ? {coins: r.coins} : r);       // (a clearance pays credits too, the moment you reach it; its cards are in its case)
-  const gives = L => L.cards.map(k => U.H.cardIcon(k)).join('') + LFProgress.skinsAt(L.n).map(k => `<i class="bot"><img src="media/social/bot-${k.id}.webp?v=2" alt="" decoding="async"></i>`).join('');   // what a clearance opens: its cards, and a colour for your robot
+  const icon = r => r.lab && U.secret(LFLabs.byN(r.lab)) ? U.secretCard : U.rwIcon(r.lab ? {coins: r.coins} : r);       // (a clearance pays credits too, the moment you reach it; its cards are in its case)
+  const gives = L => (U.secret(L) ? U.secretCard : L.cards.map(k => U.H.cardIcon(k)).join('')) + LFProgress.skinsAt(L.n).map(k => `<i class="bot"><img src="media/social/bot-${k.id}.webp?v=2" alt="" decoding="async"></i>`).join('');   // what a clearance opens: its cards, and a colour for your robot
   function pod(m) {                     // a reward: just the item, and Claim on it once you have reached its mark
-    const p = LFProgress.pro, st = LFMilestones.stateOf(m, p), nx = LFMilestones.next(p), q = U.rwQty(m.reward), name = m.kind === 'lab' ? `${m.reward.coins} credits` : LFMilestones.describe(m.reward).title;
+    const p = LFProgress.pro, st = LFMilestones.stateOf(m, p), nx = LFMilestones.next(p), x = m.kind === 'lab' && U.secret(LFLabs.byN(m.lab)), q = x ? '' : U.rwQty(m.reward), name = x ? 'A secret construct' : m.kind === 'lab' ? `${m.reward.coins} credits` : LFMilestones.describe(m.reward).title;
     const cls = `xb-rw ${st}${nx && nx.id === m.id ? ' next' : ''}${m.kind === 'lab' ? ' door' : ''}${m.reward.case ? ' case' : ''}`, say = `${U.esc(name)} at ${m.rp} Chemical X`, in_ = `<span class="it">${icon(m.reward)}${q ? `<b>${q}</b>` : ''}</span>`;
     return st === 'ready' ? `<button class="${cls}" type="button" data-claim="${m.id}" data-m="${m.id}" data-v="${m.rp}" aria-label="Claim ${say}">${in_}<em>Claim</em></button>`
       : `<span class="${cls}" role="img" data-m="${m.id}" data-v="${m.rp}" aria-label="${say}${st === 'claimed' ? ', claimed' : ''}">${in_}${st === 'claimed' ? `<i>${U.ic('check')}</i>` : ''}</span>`;
@@ -40,12 +40,12 @@ LFUI.add('exhibits', (() => {
   function html() {
     const c = C(), mine = LFProgress.pro.rp, have = LFProgress.pro.labMax, at = LFLabs.byN(have);
     const clr = k => { const L = LFLabs.byN(k.lab), open = have >= L.n;        // a clearance: open or not, and the cards that come with it
-      return `<div class="xb-clr${open ? ' open' : L.n > have + 1 ? ' far' : ''}" data-lab="${L.n}" role="group" aria-label="Clearance ${L.n}, ${open ? 'open' : `at ${L.min} Chemical X`}${[...L.cards.map(q => U.H.CARDS[q].name), ...LFProgress.skinsAt(L.n).map(q => q.name + ' robot')].map((q, i) => (i ? ', ' : ': ') + U.esc(q)).join('')}"><b>${U.ic(open ? 'check' : 'lock')}Clearance ${L.n}</b><span>${gives(L)}</span></div>`; };
+      return `<div class="xb-clr${open ? ' open' : L.n > have + 1 ? ' far' : ''}" data-lab="${L.n}" role="group" aria-label="Clearance ${L.n}, ${open ? 'open' : `at ${L.min} Chemical X`}${[...(U.secret(L) ? ['a secret construct'] : L.cards.map(q => U.H.CARDS[q].name)), ...LFProgress.skinsAt(L.n).map(q => q.name + ' robot')].map((q, i) => (i ? ', ' : ': ') + U.esc(q)).join('')}"><b>${U.ic(open ? 'check' : 'lock')}Clearance ${L.n}</b><span>${gives(L)}</span></div>`; };
     return `<div class="xb" tabindex="-1" role="dialog" aria-modal="true" aria-label="Lab clearances and rewards">
       <canvas class="xb-lab" aria-hidden="true"></canvas>
       <header class="xb-top"><button class="xb-back" type="button" data-a="back" aria-label="Back"><svg aria-hidden="true"><use href="#i-arr"/></svg></button>
         <img class="xb-logo" src="${LOGO}" alt="Bad Chemistry"><i class="xb-bar"></i><h1>Clearance ${at.n}</h1>
-        <span class="xb-rate" aria-label="${mine} Chemical X">${U.ic('drop')}<span><b>${mine}</b><small>Chemical X</small></span></span></header>
+        <span class="xb-rate" aria-label="${mine} Chemical X">${U.ic('chemx')}<span><b>${mine}</b><small>Chemical X</small></span></span></header>
       <div class="xb-view"><div class="xb-page">
         <canvas class="xb-gl" aria-hidden="true"></canvas>
         ${c.cases.map(k => `<h2 class="xb-name" data-id="${k.id}">${U.esc(LFLabs.byN(k.lab).name)}</h2>${clr(k)}`).join('')}
@@ -126,7 +126,7 @@ LFUI.add('exhibits', (() => {
     const me = S, k = window.LFCaseHand ? null : U.H.load('js/case-hand.js?v=1'); await Promise.all([U.H.engine3d(), k]);
     if (S !== me || me.over) return;
     if (!me.painted) { me.painted = true; const lab = me.el.querySelector('.xb-lab'); lab.width = 120; lab.height = 250; LFArena3D.labPicture(lab, {shelves: [[-0.05, 0.16, 0.3], [0.86, 1.06, 0.22], [-0.05, 0.14, 0.52], [0.9, 1.06, 0.62], [-0.05, 0.12, 0.8]], lamps: [[0.03, 0.17, 12, -0.06, '255,30,170'], [0.97, 0.4, 10, -0.5, '214,22,140']]}); }
-    const st = await LFArena3D.cases({canvas: me.gl, hand: LFCaseHand, models: LFArenaModels, cases: C().cases, liquid: me.liquid, pixels: Math.min(Math.max(devicePixelRatio || 1, 2), 2.5)});
+    const st = await LFArena3D.cases({canvas: me.gl, hand: LFCaseHand, models: LFArenaModels, cases: C().cases, liquid: me.liquid, pixels: Math.min(Math.max(devicePixelRatio || 1, 2), 2.5, 8100 / me.L.h)});     // (the column is ten clearances tall: past 8192 px a phone may not draw it, and its picture is all held at once)
     if (S !== me || me.over) return st.close();
     me.st = st; st.layout(me.L); await st.ready(); if (S !== me || me.over) return;
     const cv = me.gl; cv.addEventListener('webglcontextlost', () => { if (me.gl === cv && !me.over) lost(); });
