@@ -313,6 +313,19 @@ window.LF_CONFIG = (() => {
       {id: 'bass-battle', name: 'Blue Ice', col: '#4fc3ff', starter: true},
       {id: 'concrete-veil', name: 'Antivenom', col: '#ffa52e', starter: true}
     ],
+    // what you can say in a match against someone else (js/ui/talk.js): the speech bubble at the bottom left. say: in the order shown.
+    // id: what travels to the other phone, so never change one in use. back: what a bot may answer. gap: seconds before you can speak
+    // again; stay: seconds a bubble stays. bot: how often one wishes you luck (hello), hi seconds in; how often it answers (back), after wait
+    talk: {gap: 2, stay: 2.8,
+      say: [
+        {id: 'luck', text: 'Good luck!', back: ['luck']},
+        {id: 'nice', text: 'Nice!', back: ['yeah', 'boom']},
+        {id: 'yeah', text: 'Yeah!', back: ['uhoh', 'nice']},
+        {id: 'boom', text: 'Boom!', back: ['uhoh', 'nice']},
+        {id: 'uhoh', text: 'Uh oh!', back: ['boom', 'yeah']},
+        {id: 'gg', text: 'Good game!', back: ['gg']}
+      ],
+      bot: {hello: 0.35, hi: [1.5, 4], back: 0.6, wait: [1.1, 2.6]}},
     // your own lab (the Customize Lab screen: js/ui/customize.js, js/core/mylab.js, js/core/cosmetics.js). devUnlockAll: every
     // item is yours to try (nothing is sold or won yet; turn it off once items are handed out). inBattle: saving your lab makes it
     // the room your matches are fought in, your duels too (everyone who hasn't is in the classic lab, and duels in the club)
