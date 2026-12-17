@@ -17,7 +17,7 @@ const URL_ = pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)
 let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail !== '' ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const NAMES = { 'bass-house': 'Bass House Extension', 'bass-battle': 'Bass Battle Hook', 'concrete-veil': 'Concrete Veil' };
+const NAMES = { 'bass-house': 'Noxinity', 'bass-battle': 'Blue Ice', 'concrete-veil': 'Antivenom' };
 const ALL = { spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1 };
 
 const browser = await chromium.launch({ executablePath: EXE, headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });

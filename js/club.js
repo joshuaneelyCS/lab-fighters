@@ -22,16 +22,16 @@
 window.LFClub = (() => {
   const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
   const SHOWS = {
-    // Bass House Extension, 128 bpm: an intro with a riser (bars 5-7), the drop at 8, a fill at 16, a groove, a fill at 24, a bigger
+    // Noxinity (bass-house), 128 bpm: an intro with a riser (bars 5-7), the drop at 8, a fill at 16, a groove, a fill at 24, a bigger
     // stretch from 25, the bass gone at 34-38 (a breakdown), a riser at 39, the second drop at 40, fills at 48 and 56 (it loops 56 -> 16)
-    'bass-house': {look: 'sweep', pal: ['#ff3cc8', '#3c8bff', '#b04dff', '#36e0ff'], cues: [[1, 'intro'], [5, 'build'], [8, 'drop'], [16, 'fill'], [17, 'groove'],
+    'bass-house': {look: 'sweep', pal: ['#7dff3a', '#b04dff', '#d8ff3a', '#ff3cc8'], cues: [[1, 'intro'], [5, 'build'], [8, 'drop'], [16, 'fill'], [17, 'groove'],
       [24, 'fill'], [25, 'peak'], [34, 'break'], [39, 'build'], [40, 'drop'], [48, 'fill'], [49, 'peak'], [56, 'fill'], [57, 'peak']]},
-    // Bass Battle Hook, 130 bpm: a quiet intro, the highs rising over bars 4-7, the drop at 8, a groove from 17, the highs cut out
+    // Blue Ice (bass-battle), 130 bpm: a quiet intro, the highs rising over bars 4-7, the drop at 8, a groove from 17, the highs cut out
     // at 25, louder and louder from 26 (a peak from 33), a breakdown at 49-51, a riser at 52, back in at 53, its loudest at 57-66
     // (it loops 65 -> 17)
-    'bass-battle': {look: 'beams', pal: ['#7dff3a', '#36e0ff', '#ff3cc8', '#d8ff3a'], cues: [[1, 'intro'], [4, 'build'], [8, 'drop'], [17, 'groove'], [25, 'fill'],
+    'bass-battle': {look: 'beams', pal: ['#4fc3ff', '#e9f6ff', '#3c6bff', '#36e0ff'], cues: [[1, 'intro'], [4, 'build'], [8, 'drop'], [17, 'groove'], [25, 'fill'],
       [26, 'groove'], [33, 'peak'], [49, 'break'], [52, 'build'], [53, 'drop'], [57, 'peak'], [67, 'break']]},
-    // Concrete Veil, 145 bpm: an intro without drums, its highs rising from bar 5, the drop at 9, the bass out at 24 and 40, new
+    // Antivenom (concrete-veil), 145 bpm: an intro without drums, its highs rising from bar 5, the drop at 9, the bass out at 24 and 40, new
     // stretches from 25, 41 and 49, the bass gone at 55 and the drums at 57 (a long breakdown), climbing from 61, all back in at 67,
     // louder from 73, a breath at 79, its loudest at 81-88 (it loops 89 -> 33)
     'concrete-veil': {look: 'sweep', pal: ['#ffa52e', '#e9f1ff', '#ff5a36', '#5b7bff'], cues: [[1, 'intro'], [5, 'build'], [9, 'drop'], [17, 'groove'], [24, 'fill'],

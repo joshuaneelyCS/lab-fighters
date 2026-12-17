@@ -135,7 +135,8 @@ the library, so a clip with a fault can't go in unnoticed.
 | `travel` | Units a second it walks. The feet are keyed on the spot and whoever plays it moves the root that fast. |
 
 **Easing:** `io` (both ends, the default), `in`, `out`, `soft`, `back` (a tenth past, and back), `settle` (past, short, still: something
-heavy stopping), `wind` (a little the wrong way first), `snap`, `flow` (through the pose without stopping), `lin`, `hold`.
+heavy stopping), `throw` and `swing` (`out` and `back` for a whole arm or body: a third of the way to get up to speed), `wind` (a little the
+wrong way first), `snap`, `flow` (through the pose without stopping), `lin`, `hold`.
 
 ### Writing a pose
 
@@ -206,6 +207,8 @@ LFAnim.blend(poseA, poseB, k, seconds)       // from one move to another: feet s
 LFAnim.gesture(pose, 'hit', t)               // a short clip laid over whatever it is doing (hits, casts)
 LFAnim.events('kneel', before, now)          // what to play between two moments
 
+const m = LFAnim.mover(rest);                // one robot from move to move with no cut: m.go(id, now), m.pose(now). Jumps land, turns are
+                                             // finished and never unwound, feet step; it can be told the next thing at any moment (Customize uses it)
 const p = LFAnim.player();                   // or let it keep the time
 p.on('sound', e => playSound(e.id, e.data)).on('camera', e => shake(e.data.k));
 p.play('idle'); p.play('flex');              // blends, taking as long as the furthest hand needs (or {fade: 0.3})

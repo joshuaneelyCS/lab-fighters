@@ -88,7 +88,7 @@
   const CRAB = {hips: {drop: 2.8, bend: 8}, torso: {bend: 18, puff: 1}, head: {nod: -18}, both: {at: [3.0, 8.8, 22.6], elbow: [1, 0.3, 0.6], palm: 'back', knuckles: [-1, 0.1, -0.2], hand: 'tight', shrug: 16}, feet: {at: [2.8, 0], turn: 12}, visor: 0.6};
   clip('flex', {name: 'Flex', tags: ['celebrate'], hits: [5.55], loop: {from: 0.75}, len: 7.2, base: 'stand', follow: {head: 0.1},
     keys: [[0, {}], [0.28, {hips: {drop: 3.4, bend: 8}, torso: {bend: 14}, head: {nod: 12}, both: {at: [4.6, 9.2, 21.8], elbow: [1, 0.2, 0.2], palm: 'back', hand: 'fist'}, visor: 0.2}, 'io'],
-      [0.5, plusP(DBL, {hips: {drop: 0.2, bend: -5}, torso: {bend: -14, puff: 1}, both: {on: 'flex', at: [13.6, 0.4, 32.4]}}), 'back'], [0.75, DBL],
+      [0.5, plusP(DBL, {hips: {drop: 0.2, bend: -5}, torso: {bend: -14, puff: 1}, both: {on: 'flex', at: [13.6, 0.4, 32.4]}}), 'swing'], [0.75, DBL],
       [1.15, ADMIRE(-1), 'back'], [1.95, ADMIRE(-1)], [2.4, ADMIRE(1), 'back'], [3.2, ADMIRE(1)],
       [3.5, {hips: {drop: 3.4, bend: 12, turn: 12}, torso: {bend: 14, turn: 14}, head: {nod: 8}, both: {at: [4.0, 9.4, 21.8], elbow: [1, 0.1, 0.2], hand: 'fist'}, leftFoot: {at: [2.4, 0], turn: 10}, rightFoot: {at: [2.4, 0], turn: 18}, visor: 0.2}, 'io'],
       [3.8, ONEARM, 'back'], [4.95, ONEARM],
@@ -104,10 +104,10 @@
   const REACH = {hips: {drop: 0.2, shift: 0.7, lean: 5, turn: 8}, torso: {bend: -8, lean: 8, turn: 12, puff: 0.5}, head: {nod: -16, turn: -10, tilt: 2}, right: {at: [12.6, 2.4, 35.2], elbow: [1, 0, -0.5], turn: -10, hand: 'tight'}, left: {at: [10.2, 4.0, 20.4], elbow: [0.8, -1, 0], hand: 'fist'}, leftFoot: {at: [1.8, 0.4], turn: 8}, rightFoot: {at: [1.8, -0.8], turn: 14, heel: 22}, visor: 0.6};
   const HAUL = {hips: {drop: 3.4, bend: 10, turn: -12, shift: -0.4}, torso: {bend: 22, lean: -9, turn: -18}, head: {nod: 4, turn: 10}, right: {at: [10.0, 7.4, 22.0], elbow: [0.7, -0.6, -1], turn: -60, bend: 20, hand: 'tight'}, left: {at: [10.4, 5.4, 20.2], elbow: [0.8, -1, 0], hand: 'fist'}, leftFoot: {at: [1.8, 0.4], turn: 8}, rightFoot: {at: [1.8, -0.8], turn: 14}, visor: 0.35};
   clip('fistpump', {name: 'Fist pump', tags: ['celebrate'], loop: {from: 0.62}, len: 3.6, base: 'stand', follow: {head: 0.07},
-    keys: [[0, {}], [0.24, plusP(HAUL, {hips: {drop: 4.4, bend: 14, turn: -16, shift: -0.6}, right: {at: [12.4, 2.4, 18.8], elbow: [0.6, -1, 0], hand: 'tight', turn: 0, bend: 0}}), 'out'], [0.44, plusP(REACH, {right: {at: [12.4, 2.8, 36]}}), 'in'], [0.62, REACH, 'out'],
-      [0.84, HAUL, 'back'], [1.06, REACH, 'io'], [1.28, HAUL, 'back'], [1.5, REACH, 'io'], [1.72, HAUL, 'back'], [2.0, plusP(REACH, {right: {at: [12.4, 2.8, 36]}, hips: {drop: -0.2}}), 'io'], [2.3, REACH, 'settle'], [3.1, REACH], [3.6, REACH]],
+    keys: [[0, {}], [0.24, plusP(HAUL, {hips: {drop: 4.4, bend: 14, turn: -16, shift: -0.6}, right: {at: [12.4, 2.4, 18.8], elbow: [0.6, -1, 0], hand: 'tight', turn: 0, bend: 0}}), 'out'], [0.44, plusP(REACH, {right: {at: [12.4, 2.8, 36]}}), 'in'], [0.62, REACH, 'throw'],
+      [0.84, HAUL, 'swing'], [1.06, REACH, 'io'], [1.28, HAUL, 'swing'], [1.5, REACH, 'io'], [1.72, HAUL, 'swing'], [2.0, plusP(REACH, {right: {at: [12.4, 2.8, 36]}, hips: {drop: -0.2}}), 'io'], [2.3, REACH, 'settle'], [3.1, REACH], [3.6, REACH]],
     jumps: [[1.86, 0.36, 3.2, {crouch: 0.6, land: 1.6, tuck: 0.2, pre: 0.12}]],
-    add: t => ({rmu: 0.5 + 0.5 * pulse(t, [0.84, 1.28, 1.72], 0.2), squash: -0.03 * pulse(t, [0.84, 1.28, 1.72], 0.09), glow: 0.5 * pulse(t, [0.46, 0.84, 1.28, 1.72, 2.05], 0.15), sx: 0.1 * S(t * 3)}),
+    add: t => ({rmu: 0.5 + 0.5 * pulse(t, [0.84, 1.28, 1.72], 0.2), squash: -0.03 * pulse(t, [0.84, 1.28, 1.72], 0.09), glow: 0.5 * pulse(t, [0.46, 0.84, 1.28, 1.72, 2.05], 0.15), sx: 0.1 * S((t - 0.62) / 2.98 * PI * 2)}),
     events: [[0.4, 'sound', 'whoosh'], [0.84, 'sound', 'pump'], [1.28, 'sound', 'pump'], [1.72, 'sound', 'pump'], [2.22, 'sound', 'land'], [2.22, 'particles', 'dust']]});
 
   // Jump. Down on its heels with the arms swept back, then off: arms thrown up, legs tucked, and a landing that goes through the
@@ -116,18 +116,22 @@
   const CROUCH = {hips: {drop: 4.2, bend: 20}, torso: {bend: 20}, head: {nod: -10}, both: {at: [11.6, -5.6, 19.2], elbow: [0.5, -1, 0.1], hand: 'flat'}, feet: {at: [1.0, 0], turn: 6}};
   const OFF = [[0.36, CROUCH, 'io'], [0.54, LAUNCH, 'in'], [0.86, plusP(LAUNCH, {hips: {bend: 8}, torso: {bend: 6}, head: {nod: 2}, both: {at: [16.2, 2.6, 28.5], elbow: [0.7, -0.2, -1], turn: 10, hand: 'spread'}}), 'io'],
     [1.06, {hips: {drop: 0.6, bend: 4}, torso: {bend: 4}, both: {at: [15.4, 4.0, 25.5], elbow: [0.7, -0.2, -1], hand: 'open'}, feet: {at: [1.0, 0], turn: 6}}, 'io'], [1.2, {hips: {drop: 2.6, bend: 14}, torso: {bend: 14}, head: {nod: 8}, both: {at: [12.4, 4.6, 18.6], elbow: [0.6, -1, 0.2], hand: 'open'}, feet: {at: [1.0, 0], turn: 6}}, 'out']];
-  const AIR = {jumps: [[0.5, 0.58, 10, {crouch: 0, land: 2.2, tuck: 0.45}]], events: [[0.5, 'sound', 'jump'], [1.08, 'sound', 'land'], [1.08, 'particles', 'dust'], [1.08, 'camera', 'shake', {k: 4}]]};
+  // (its arms keep their own time: thrown up through the take-off, still rising as the feet leave, so they never stop dead at the top)
+  const ARMS = [[0.36, CROUCH, 'io'], [0.66, LAUNCH, 'throw'], [0.9, OFF[2][1], 'io'], [1.08, OFF[3][1], 'io'], [1.24, OFF[4][1], 'soft']];
+  const AIR = {jumps: [[0.5, 0.58, 10, {crouch: 0.01, land: 2.2, tuck: 0.45}]], events: [[0.5, 'sound', 'jump'], [1.08, 'sound', 'land'], [1.08, 'particles', 'dust'], [1.08, 'camera', 'shake', {k: 4}]]};
+  const DONE = {hips: {drop: 0.1}, torso: {bend: -4, puff: 0.4}, head: {nod: -5}, both: {at: [11.6, 0.8, 16.4], hand: 'loose'}, feet: {at: [1.0, 0], turn: 6}};
   clip('jump', Object.assign({name: 'Jump', tags: ['move'], len: 2.1, base: 'stand', follow: {head: 0.07, wrists: 0.08},
-    keys: [[0, {}], ...OFF, [1.6, {hips: {drop: 0.1}, torso: {bend: -4, puff: 0.4}, head: {nod: -5}, both: {at: [11.6, 0.8, 16.4], hand: 'loose'}, feet: {at: [1.0, 0], turn: 6}}, 'io'], [2.1, {feet: {at: [1.0, 0], turn: 6}}, 'io']]}, AIR));
+    keys: [[0, {}], ...OFF, [1.6, DONE, 'io'], [2.1, {feet: {at: [1.0, 0], turn: 6}}, 'io']], tracks: {arms: [[0, {}], ...ARMS, [1.64, DONE, 'io'], [2.1, {}, 'io']]}}, AIR));
   // ...as a celebration: it comes up out of the landing with its fists on its hips, chest out, looks round at everyone, and goes again
   const PROUD = (s, o) => plusP({hips: {drop: 0.5, shift: 0.9 * s, lean: 5 * s}, torso: {bend: -9, lean: -5 * s, turn: 5 * s, puff: 0.7}, head: {nod: -8, turn: 20 * s, tilt: 5 * s}, both: 'hip', feet: {at: [1.0, 0], turn: 6}, visor: 0.45}, o || {});
   clip('leap', Object.assign({name: 'Jump', tags: ['celebrate'], loop: {from: 0.36}, len: 3.9, base: 'stand', layers: [['breathe', {k: 0.6}]], follow: {head: 0.08, wrists: 0.08},
-    keys: [[0, {}], ...OFF, [1.62, PROUD(0), 'back'], [2.0, PROUD(1), 'io'], [2.6, PROUD(1)], [2.95, PROUD(-1), 'io'], [3.5, PROUD(-1)], [3.9, CROUCH, 'io']]}, AIR));
+    keys: [[0, {}], ...OFF, [1.62, PROUD(0), 'back'], [2.0, PROUD(1), 'io'], [2.6, PROUD(1)], [2.95, PROUD(-1), 'io'], [3.5, PROUD(-1)], [3.9, CROUCH, 'io']],
+    tracks: {arms: [[0, {}], ...ARMS, [1.7, PROUD(0), 'swing'], [3.5, PROUD(0)], [3.9, CROUCH, 'io']]}}, AIR));
 
   // Both arms up and jumping for joy: three bounces, punching the sky with both fists, the last with a full turn, then the V held
   const VEE = {hips: {drop: 0.7, bend: -2}, torso: {bend: -9, puff: 0.7}, head: {nod: -10}, both: 'vee', feet: {at: [2.2, 0], turn: 10}, visor: 0.55}, GATHER = {hips: {drop: 1.8, bend: 8}, torso: {bend: 12}, head: {nod: 4}, both: {at: [7.2, 6.0, 22.4], elbow: [1, -0.4, -0.6], hand: 'fist'}, feet: {at: [2.2, 0], turn: 10}, visor: 0.3};
   clip('cheerup', {name: 'Hooray', tags: ['celebrate'], loop: {from: 0.3}, len: 4.6, base: 'stand', follow: {head: 0.08},
-    keys: [[0, {}], [0.3, GATHER, 'out'], [0.52, VEE, 'out'], [0.86, GATHER, 'io'], [1.08, VEE, 'out'], [1.42, GATHER, 'io'], [1.62, {like: VEE, both: {at: [8.4, 6.4, 24.5], elbow: [1, 0, -0.8], hand: 'fist'}}, 'out'], [2.1, VEE, 'back'], [3.3, VEE], [3.75, plusP(VEE, {hips: {drop: 1.2, shift: 1.2, lean: 6}, torso: {bend: -8, lean: -10, puff: 0.7}, head: {tilt: 8, nod: -8}})], [4.2, plusP(VEE, {hips: {drop: 1.2, shift: -1.2, lean: -6}, torso: {bend: -8, lean: 10, puff: 0.7}, head: {tilt: -8, nod: -8}})], [4.6, GATHER, 'io']],
+    keys: [[0, {}], [0.3, GATHER, 'out'], [0.52, VEE, 'throw'], [0.86, GATHER, 'io'], [1.08, VEE, 'throw'], [1.42, GATHER, 'io'], [1.62, {like: VEE, both: {at: [8.4, 6.4, 24.5], elbow: [1, 0, -0.8], hand: 'fist'}}, 'throw'], [2.1, VEE, 'swing'], [3.3, VEE], [3.75, plusP(VEE, {hips: {drop: 1.2, shift: 1.2, lean: 6}, torso: {bend: -8, lean: -10, puff: 0.7}, head: {tilt: 8, nod: -8}})], [4.2, plusP(VEE, {hips: {drop: 1.2, shift: -1.2, lean: -6}, torso: {bend: -8, lean: 10, puff: 0.7}, head: {tilt: -8, nod: -8}})], [4.6, GATHER, 'io']],
     jumps: [[0.38, 0.4, 4.6, {crouch: 1.2, tuck: 0.25}], [0.94, 0.4, 4.6, {crouch: 0.4, tuck: 0.25}], [1.5, 0.6, 8.4, {crouch: 0.8, tuck: 0.3, spin: 1}]],
     add: t => ({lu: 0.7 * Math.abs(S(t * PI * 3)) * sstep(2.1, 2.4, t) * (1 - sstep(3.2, 3.4, t)), ru: 0.7 * Math.abs(S(t * PI * 3)) * sstep(2.1, 2.4, t) * (1 - sstep(3.2, 3.4, t))}),
     events: [[0.38, 'sound', 'jump'], [0.94, 'sound', 'jump'], [1.5, 'sound', 'jump'], [2.1, 'sound', 'land'], [2.1, 'particles', 'confetti']]});
@@ -141,18 +145,19 @@
   // Wiggle. A hop round to turn its back, into a wide squat with its hands on its knees and a look back over its shoulder; then its
   // hips swing side to side, the one going out rising, with a pop at each end; after three swings it sticks a hip out, slaps its own
   // seat and lets it ring
+  const full = c => c * (1.35 - 0.35 * c * c);             // a swing (-1 to 1) that gets out to its ends sooner and lingers there
   const SWAY = 1.8, SHAKE = 3 / SWAY, WIG = SHAKE + 0.75, WTURN = 2.85;
   const WSET = {root: {}, hips: {drop: 4.6, bend: 30, fwd: -1.6}, torso: {bend: -14, turn: -22}, head: {turn: -62, nod: -4, tilt: -6}, both: {at: [10.2, 6.6, 13.8], with: 'floor', elbow: [1, -0.6, 0.2], turn: 70, bend: -20, hand: 'cup'}, feet: {at: [2.6, 0], turn: 20}, visor: 0.4};
   clip('wiggle', {name: 'Wiggle', tags: ['celebrate'], loop: {from: 0.62}, len: 0.62 + WIG, base: 'stand',
     keys: [[0, {}], [0.14, {hips: {drop: 1.6}, torso: {turn: -10}, both: {at: [11.6, 1, 18.5], hand: 'open'}}, 'out'], [0.3, {torso: {bend: -2, turn: 10}, both: {at: [14.5, 2.5, 27], elbow: [0.7, -0.4, -1], hand: 'open'}, feet: {at: [2.6, 0], turn: 20}, visor: 0.4}, 'io'], [0.62, WSET, 'back'], [0.62 + WIG, WSET]],
     jumps: [[0.14, 0.3, 4.4, {spin: WTURN / (PI * 2), crouch: 0.8, land: 1.2, tuck: 0.15, pre: 0.12}]],
-    add: t => {
-      const u = t - 0.62; if (u < 0) return {};
+    add: (t, o, all) => {
+      const u = t - 0.62, on = all < 0.62 + WIG ? sstep(0, 0.14, u) : 1; if (u < 0) return {};
       let w = 0, sl = 0, off = 0;
-      if (u < SHAKE) { const c = S(u * PI * 2 * SWAY); w = Math.sign(c) * Math.pow(Math.abs(c), 0.7) * Math.min(1, u / 0.15 + 0.3); }
+      if (u < SHAKE) { const c = S(u * PI * 2 * SWAY); w = full(c) * Math.min(1, u / 0.15 + 0.3); }
       else { const v = u - SHAKE; off = EASE.io(cl(v / 0.14, 0, 1)) * (1 - EASE.io(cl((v - 0.42) / 0.3, 0, 1))); sl = bump(v, 0.16, 0.22, 0.07); w = -0.9 * EASE.out(Math.min(1, v / 0.14)) * (1 - EASE.io(cl((v - 0.35) / 0.4, 0, 1))) + 0.4 * ring(v, 0.23, 5.5, 0.13); }
       const a = Math.abs(w);
-      return {sx: 2.0 * w, hs: -0.27 * w, ht: -0.06 * w, cs: 0.2 * w, ct: 0.05 * w, drop: 0.35 - 0.7 * a, ns: -0.04 * w, nb: 0.05 * S(u * PI * 4 * SWAY) * (off ? 0 : 1),
+      return {sx: 2.0 * w, hs: -0.27 * w, ht: -0.06 * w, cs: 0.2 * w, ct: 0.05 * w, drop: 0.35 * on - 0.7 * a, ns: -0.04 * w, nb: u < SHAKE ? 0.05 * S(u * PI * 4 * SWAY) : 0,
         ro: (-1.2 - 1.4 * sl) * off + 3.4 * S(PI * off), rf: -15.2 * off + 2.0 * sl, ru: 1.2 * off, rsp: -off, rhp: off, rpf: -0.5 * off, rpu: -0.7 * off, rwt: -1.1 * off, rwb: 0.2 * off, rfc: -0.5 * off, glow: 0.35 * sl};
     }, events: [[0.14, 'sound', 'jump'], [0.62 + SHAKE + 0.23, 'sound', 'slap']]});
 
@@ -164,18 +169,15 @@
   const DDN = pose({hips: {drop: 2.8, shift: -1.6, lean: -7, turn: 6, bend: 6}, torso: {bend: 14, lean: 8, turn: 20}, head: {turn: 14, nod: 8}, right: {at: [1.4, 9.0, 20.2], elbow: [1, 0.1, -0.2], reach: 14, turn: 20, hand: 'point'}, left: {on: 'hip', at: [10.0, 1.2, 18.6]}, leftFoot: {at: [1.9, 0], turn: 10, heel: 22}, rightFoot: {at: [2.3, 0], turn: 14}, visor: 0.3});
   const DROLL = pose({hips: {drop: 2.6, bend: 4}, torso: {bend: 10}, head: {nod: 2}, both: {at: [2.6, 8.8, 22.8], elbow: [1, 0.2, 0.3], palm: 'back', hand: 'fist'}, leftFoot: {at: [1.9, 0], turn: 10}, rightFoot: {at: [2.3, 0], turn: 14}, visor: 0.35});
   const DSPIN = pose({hips: {drop: 1.2}, torso: {bend: 4}, head: {nod: -4}, both: {at: [4.4, 9.4, 25], elbow: [1, 0, -1], palm: 'in', hand: 'fist'}, leftFoot: {at: [1.9, 0], turn: 10}, rightFoot: {at: [2.3, 0], turn: 14}, visor: 0.5});
+  // [the beat it is in by, the pose, how many beats it takes, how]: each sets off a little ahead of its beat and hits on it
+  const STEPS = [[0, DUP], [2, DDN], [4, DUP], [6, DDN], [8, DROLL, 0.8, EASE.io], [12, DUP], [14, DSPIN, 0.6, EASE.io], [15.4, DUP, 0.6, EASE.io]], AHEAD = 0.12, THROW = EASE.throw;
   function dancePose(n, names) {                         // n beats into the sixteen
-    const on = (a, b, at, k = 0.34, e = EASE.out) => mix(a, b, e(cl((n - at) / k, 0, 1)), names), b = n % 1, hit = beat(b), bounce = Math.abs(Math.cos(n * PI));
-    let p;
-    if (n < 8) { const m = n % 4, first = n < 4; p = m < 2 ? on(first ? DUP : DDN, DUP, n - m) : on(DUP, DDN, n - m + 2); }
-    else if (n < 12) p = on(DDN, DROLL, 8, 0.6, EASE.io);
-    else if (n < 14) p = on(DROLL, DUP, 12);
-    else if (n < 15.4) p = on(DUP, DSPIN, 14, 0.5, EASE.io);
-    else p = on(DSPIN, DUP, 15.4, 0.6, EASE.io);
-    const roll = n > 8 && n < 12 ? sstep(8, 8.5, n) * (1 - sstep(11.7, 12, n)) : 0;
-    const point = n < 8 || n >= 12 && n < 14 ? 1 : 0;
-    p = plus(p, {drop: 0.9 * hit * (n < 14 ? 1 : 0) - 0.3 * bounce, squash: -0.02 * hit * (n < 14 ? 1 : 0), ru: 0.9 * hit * point * (n % 4 < 2 ? 1 : -0.6), nb: 0.07 * hit, glow: 0.35 * hit});
-    if (roll) { const th = n * PI * 3, w = Math.cos(n * PI), q = Math.sign(w) * Math.abs(w) ** 0.6; p = plus(p, {lf: 1.5 * Math.cos(th) * roll, lu: 1.9 * S(th) * roll, rf: -1.5 * Math.cos(th) * roll, ru: -1.9 * S(th) * roll, sx: 1.7 * q * roll, hs: 0.13 * q * roll, cs: -0.16 * q * roll, ct: 0.22 * S(n * PI / 2) * roll, nt: -0.12 * S(n * PI / 2) * roll, Fp: 0.3 * Math.max(0, -q) * roll, Gp: 0.3 * Math.max(0, q) * roll}); }
+    const m = n + AHEAD; let i = STEPS.length - 1; while (i && STEPS[i][0] > m) i--; const [at, to, k = 0.5, e = THROW] = STEPS[i], from = STEPS[(i || STEPS.length) - 1][1];
+    const b = n % 1, hit = beat(b), w = Math.cos(n * PI), bounce = w * w, h = Math.floor(n + 0.16) % 16;   // h: the beat being struck (beat() is up to it before it comes)
+    let p = mix(from, to, i ? e(cl((m - at) / k, 0, 1)) : 1, names);
+    const roll = sstep(8, 8.6, n) * (1 - sstep(11.6, 12, n)), on = h < 14 ? 1 : 0, point = h < 8 || h >= 12 && h < 14 ? 1 : 0;
+    p = plus(p, {drop: 0.9 * hit * on - 0.3 * bounce, squash: -0.02 * hit * on, ru: 0.9 * hit * point * (h % 4 < 2 ? 1 : -0.6), nb: 0.07 * hit, glow: 0.35 * hit});
+    if (roll) { const th = n * PI * 3, q = full(w); p = plus(p, {lf: 1.5 * Math.cos(th) * roll, lu: 1.9 * S(th) * roll, rf: -1.5 * Math.cos(th) * roll, ru: -1.9 * S(th) * roll, sx: 1.7 * q * roll, hs: 0.13 * q * roll, cs: -0.16 * q * roll, ct: 0.22 * S(n * PI / 2) * roll, nt: -0.12 * S(n * PI / 2) * roll, Fp: 0.3 * Math.max(0, -q) * roll, Gp: 0.3 * Math.max(0, q) * roll}); }
     return p;
   }
   clip('dance', {name: 'Dance', tags: ['celebrate'], loop: true, len: BEAT * 16, base: 'stand', follow: {head: 0.07, wrists: 0.06}, travel: 0,

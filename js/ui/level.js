@@ -24,8 +24,7 @@ LFUI.add('level', (() => {
         <span class="lvhex" aria-hidden="true"><b>${L.level}</b><small>Level</small></span>
         <span class="pf-lv-mid"><b>Level ${L.level}</b>${bar('lg', L)}<small>${xpLine(L)}</small></span>
         <span class="pf-lv-hp">${heart}<b>${LFLevel.hp(L.level)}</b><small>Health${nx ? `<br>${nx} at level ${L.level + 1}` : ''}</small></span>
-      </div>
-      <p class="pf-lv-how">Upgrade cards to earn Research Points (RP). Each level adds ${LF_CONFIG.player.hpPerLevel} health.</p>`;
+      </div>`;
   }
   // every badge and bar on screen shows your level now
   function refresh() {

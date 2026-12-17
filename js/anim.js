@@ -14,6 +14,7 @@
 //                                over(base, top, part, k): only some parts of the body ('right', 'head', 'arms'...); mirror(p)
 //   LFAnim.follow(f, t, lags)    secondary motion: parts trailing and overshooting what f(t) does, like things on springs
 //   LFAnim.LAYERS, layer(id, f)  small motions to lay over any clip: breathe, sway, look, shiver, bob
+//   LFAnim.mover(rest)           takes one robot from move to move without a cut: go(id, now), pose(now), steady(now), nudge(seconds)
 //   LFAnim.player(o)             plays clips live: play(id, {fade}), layer(id, {part, k}), update(dt) -> pose, on(kind, f) for events
 //   LFAnim.audit(id)             samples the whole clip and lists what is wrong with it: limits, reach, clipping, sliding feet, jerks
 // Plain script, after js/rig.js; runs in Node too.
@@ -29,6 +30,7 @@
     soft: k => k * k * (3 - 2 * k), snap: k => k >= 1 ? 1 : 1 - Math.pow(2, -10 * k),                              // gently both; there almost at once
     back: go(k => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2),                                                       // past the pose by a tenth, and back
     settle: go(k => 1 - Math.exp(-5.2 * k) * Math.cos(k * 9.4) * (1 - k), 0.06),                                           // past it, a little short, still: a heavy thing stopping
+    throw: go(k => 1 - (1 - k) ** 3, 0.32), swing: go(k => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2, 0.32),                    // out and back for a whole arm or body thrown: they take a third of the way to get going
     wind: k => k < 0.28 ? -0.14 * S(k / 0.28 * PI) : 1 - (1 - (k - 0.28) / 0.72) ** 3                                  // a little the wrong way first (anticipation), then go
   };
   const ease = (e, k) => typeof e === 'function' ? e(k) : (EASE[e] || EASE.io)(k);
@@ -118,6 +120,16 @@
     const sw = S(w), ka = S((1 - k) * w) / sw / lu, kb = S(k * w) / sw / lv;
     n.forEach((x, i) => { o[s + x] = c[i] + (u[i] * ka + v[i] * kb) * l; });
   }
+  // a direction k of the way from a's to b's, turned from one to the other. (Straight between two that face opposite ways it would pass
+  // through nothing, and whatever follows it would flip over in one frame. Those go round by `via`: a palm by way of the body and the floor.)
+  const WAYS = [['pw', ['po', 'pf', 'pu'], [0.9, 0, -0.45]], ['qw', ['qo', 'qf', 'qu'], [-0.7, 0, -0.7]], ['kw', ['ko', 'kf', 'ku'], [-0.25, 0.95, -0.25]]];
+  const turned = (u, v, k) => { const d = cl(u[0] * v[0] + u[1] * v[1] + u[2] * v[2], -1, 1), w = Math.acos(d); if (w < 0.02 || w > 3.12) return u.map((x, i) => x + (v[i] - x) * k); const p = S((1 - k) * w) / S(w), q = S(k * w) / S(w); return u.map((x, i) => x * p + v[i] * q); };
+  function swingTo(o, s, n, a, b, k, via) {
+    const un = p => { const v = n.map(x => at0(p, s + x)), l = Math.hypot(...v); return l > 1e-3 ? v.map(x => x / l) : null; }, u = un(a), v = un(b); if (!u || !v) return;
+    const c = sstep(-0.75, -0.97, u[0] * v[0] + u[1] * v[1] + u[2] * v[2]); let r;
+    if (c) { const m = u.map((x, i) => x + v[i] + via[i] * c), l = Math.hypot(...m) || 1; for (let i = 0; i < 3; i++) m[i] /= l; r = k < 0.5 ? turned(u, m, k * 2) : turned(m, v, k * 2 - 1); } else r = turned(u, v, k);
+    for (let i = 0; i < 3; i++) o[s + n[i]] = r[i];
+  }
   const copy = (p, names) => { if (!names) return Object.assign({}, p); const o = {}; for (const n of names) if (n in p) o[n] = p[n]; return o; };
   function mix(a, b, k, names) {                         // k of the way from a to b (a number either leaves out is at rest); k may pass 1 (an overshoot). names: only these numbers
     if (k === 0) return copy(a, names); if (k === 1) return copy(b, names);
@@ -128,10 +140,12 @@
       for (const n in b) if (!(n in a)) { const va = DEF[n] || 0; o[n] = va + (b[n] - va) * k; }
     }
     if ('lo' in o || 'lu' in o || 'lf' in o) arc(o, 'l', a, b, k); if ('ro' in o || 'ru' in o || 'rf' in o) arc(o, 'r', a, b, k);
-    for (const s of ['l', 'r']) {                        // a way to point (elbow, palm, knuckles) one of them doesn't give: keeps the other's, only its weight changes
-      for (const [w, ns] of [['pw', ['po', 'pf', 'pu']], ['qw', ['qo', 'qf', 'qu']], ['kw', ['ko', 'kf', 'ku']]]) {
-        const wa = at0(a, s + w), wb = at0(b, s + w); if (wa && !wb) for (const n of ns) o[s + n] = at0(a, s + n); else if (wb && !wa) for (const n of ns) o[s + n] = at0(b, s + n);
-      }
+    // a way to point (elbow, palm, knuckles). Both give it: it turns from one to the other. Only one does: it keeps to that one's way, its
+    // weight coming or going (a palm's late and early, so the hand doesn't twist after it through the middle of a throw)
+    for (const s of ['l', 'r']) for (const [w, n, via] of WAYS) {
+      const wa = at0(a, s + w), wb = at0(b, s + w); if (!wa && !wb) continue;
+      if (wa && wb) { if (s + n[0] in o) swingTo(o, s, n, a, b, k, via); continue; }
+      for (const x of n) o[s + x] = at0(wa ? a : b, s + x); if (w === 'qw' && s + w in o) o[s + w] = wa ? wa * cl(1 - k, 0, 2) ** 2 : wb * cl(k, 0, 2) ** 2;
     }
     return o;
   }
@@ -236,7 +250,7 @@
     if (x < -pre || x > dur + 7 * tau) { if (j.spin && x > dur) o.yaw = at0(o, 'yaw') + PI * 2 * j.spin; return false; }
     const addTo = (n, v) => { o[n] = at0(o, n) + v; };
     if (x < 0) {
-      const c = x < -push ? EASE.soft((x + pre) / Math.max(0.01, pre - push)) : (x / push) ** 2 * (cr ? 1 : 0), d = cr * c, hl = x > -push * 0.6 ? 1 + x / (push * 0.6) : 0;   // down, then up faster and faster
+      const c = x < -push ? EASE.soft((x + pre) / Math.max(0.01, pre - push)) : (x / push) ** 2 * (cr ? 1 : 0), d = cr * c, rise = Math.max(0.1, push * 0.6), hl = cr && x > -rise ? (1 + x / rise) ** 2 : 0;   // down, then up faster and faster, the heels coming up over the last tenth of a second
       addTo('drop', d); addTo('cb', 0.05 * d); addTo('squash', -0.012 * d + st * hl * Math.min(1, h / 4)); addTo('Fp', 0.35 * hl); addTo('Gp', 0.35 * hl); return false;
     }
     if (u <= 1) {
@@ -246,7 +260,7 @@
       if (j.spin) addTo('yaw', PI * 2 * j.spin * sstep(0.02, 0.98, u)); if (j.flip) addTo('pitch', PI * 2 * j.flip * EASE.soft(u));
       return true;
     }
-    const y = x - dur, d = v0 * y * Math.exp(-y / tau);    // down from the landing's speed to its lowest, then up
+    const y = x - dur, d = v0 * y * Math.exp(-y / tau) * (1 - sstep(4 * tau, 7 * tau, y));    // down from the landing's speed to its lowest, then up (and all the way, not a hair short)
     addTo('drop', d); addTo('cb', 0.045 * d); addTo('nb', 0.03 * d); addTo('squash', -0.014 * d); if (j.spin) addTo('yaw', PI * 2 * j.spin);
     return false;
   }
@@ -263,6 +277,15 @@
     CLIPS[id] = d; return d;
   }
   const localT = (d, t) => t < d.len || !d.loop ? t : d.from + (t - d.from) % (d.len - d.from);
+  // a clip's jump at u, with what of it reaches over the place where the clip comes round: the crouch for one just after it begins before
+  // it, the knees take in a landing just before it after it, and a jump on the way in is over and done with the second time round
+  function leapInto(p, d, u, t, j) {
+    const span = d.len - d.from, end = j[0] + j[1];
+    if (!d.loop) return jumpInto(p, u, j);
+    if (t >= d.len && end <= d.from) { if (j[3] && j[3].spin) p.yaw = at0(p, 'yaw') + PI * 2 * j[3].spin; return; }
+    jumpInto(p, u, j);
+    if (j[0] >= d.from) { if (u - span < j[0]) { if (u - span > j[0] - 0.8) jumpInto(p, u - span, j); } if (t >= d.len && u + span - end < 1.2) jumpInto(p, u + span, j[3] && j[3].spin ? [j[0], j[1], j[2], Object.assign({}, j[3], {spin: 0})] : j); }
+  }
   function core(d, t, o, names) {                        // its keys, tracks and jumps, then its own procedure
     const u = localT(d, t);
     if (names && d.add && d.add.length > 3) names = undefined;   // (one that reads the pose so far needs all of it)
@@ -270,7 +293,7 @@
     if (d.k) p = along(d.k, u, airAt(d, u), names); else p = copy(d.base0, names);
     if (d.tr) for (const T of d.tr) { const set = names ? names.filter(n => T.set.includes(n)) : T.set; if (!set.length) continue; const q = along(T.k, u, true, names && set); for (const n of set) if (n in q) p[n] = q[n]; }
     if (d.move) p = Object.assign(p, d.move(u, o, t, names));   // numbers set outright (names: the only ones wanted this time, if it can save work by that)
-    if (d.jumps) for (const j of d.jumps) jumpInto(p, u, j);
+    if (d.jumps) for (const j of d.jumps) leapInto(p, d, u, t, j);
     if (d.add) put(p, d.add(u, o, t, p));               // and numbers added on
     return p;
   }
@@ -325,19 +348,111 @@
     return clip(id, Object.assign({tags: ['celebrate', 'mocap'], len: L, loop: {from: F}, move: t => t < F ? hop(POSES.stand, at(t), t / F) : t > L - F ? hop(at(t), at(t - L + F), (t - L + F) / F) : at(t)}, def));
   }
 
+  // ---------- one body going from move to move ----------
+  // A mover keeps a robot moving without a cut, whatever it is told to do and in the middle of whatever else. The move it leaves runs on
+  // while the next comes in, lands if it was in the air (its knees take the landing) and comes to rest; its turns are finished the way they
+  // were going or the short way round, never unwound; feet that stand stay where they are until they step; a long way round (from a move
+  // with its back to you), or back from where a dance has taken it, is a hop. rest(now): the pose when it is given no move. o.face: how far a clip's poses are turned to their left
+  const WHOLE = PI * 2, SPINS = ['yaw', 'pitch', 'roll'];
+  // a clip's jumps round t: air: how long it is still up (0: it stands), next: how long until it leaves the floor, past: how long since it landed
+  function jumpsAt(id, t) {
+    const d = CLIPS[id], o = {air: 0, next: 99, past: 99, j: null}; if (!d || !d.jumps) return o;
+    const u = localT(d, t), span = d.len - d.from;
+    for (const j of d.jumps) for (const n of d.loop ? [-1, 0, 1] : [0]) {
+      if (n && j[0] < d.from || n < 0 && t < d.len || !n && t >= d.len && j[0] < d.from) continue;
+      const a = j[0] + n * span - u, b = a + j[1]; if (a <= 0 && b > 0) { o.air = b; o.j = j; } else if (a > 0) o.next = Math.min(o.next, a); else o.past = Math.min(o.past, -b);
+    }
+    return o;
+  }
+  // whole turns a clip that loops has made by t by coming round again (a dance with a spin in it ends facing front, one turn on)
+  const WINDS = {}; function windOf(id, t) {
+    const d = CLIPS[id]; if (!d || !d.loop || t < d.len) return 0;
+    if (!WINDS[id] || WINDS[id][0] !== d) WINDS[id] = [d, Math.round((at0(sample(id, d.len - 1e-4), 'yaw') - at0(sample(id, d.len + 1e-4), 'yaw')) / WHOLE)];
+    return WINDS[id][1] * Math.floor((t - d.from) / (d.len - d.from));
+  }
+  const steady = (id, t) => { const J = jumpsAt(id, t); return !J.air && J.next > 0.24 && J.past > 0.3; };   // is it on its feet there, no jump about to start or still being landed?
+  // where a foot's ankle is on the floor and which way it points; and a foot put there, whatever the root is doing (f: F the left, G the right)
+  const ankleOf = (p, f) => { const A = R.AT[f === 'F' ? 'L' : 'R'].ankle, s = f === 'F' ? 1 : -1, yaw = at0(p, 'yaw'), c = Math.cos(yaw), n = S(yaw), x = A[0] - R.MID[0] + s * at0(p, f + 'o'), y = A[1] - R.MID[1] - at0(p, f + 'f'); return [at0(p, 'x') + c * x - n * y, at0(p, 'y') + n * x + c * y, yaw + s * at0(p, f + 'y')]; };
+  function putFoot(p, f, [X, Y, h]) { const A = R.AT[f === 'F' ? 'L' : 'R'].ankle, s = f === 'F' ? 1 : -1, yaw = at0(p, 'yaw'), c = Math.cos(yaw), n = S(yaw), x = X - at0(p, 'x'), y = Y - at0(p, 'y'); p[f + 'o'] = s * (c * x + n * y - A[0] + R.MID[0]); p[f + 'f'] = A[1] - R.MID[1] + n * x - c * y; p[f + 'y'] = s * (h - yaw); }
+  const farOf = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]) + Math.abs(q[2] - p[2]) * 4;
+  const HOP = {up: 0.13, down: 0.7};                     // a hop: when it leaves the floor and lands (of the whole)
+  // r of the way (in time) across from a to b, as plan says
+  function cross(a, b, r, plan) {
+    a = Object.assign({}, a); SPINS.forEach((k, i) => { if (plan.turns[i]) a[k] -= WHOLE * plan.turns[i]; });
+    const u = plan.hop ? sstep(0.08, HOP.down + 0.04, r) : EASE.soft(r), o = round(mix(a, b, u), a, b, u);
+    if (plan.hop || plan.land) {                        // in the air: the feet go to their new places, and all of it is round and over them, by the time it lands
+      const w = plan.hop ? cl((r - HOP.up) / (HOP.down - HOP.up), 0, 1) : EASE.soft(cl(r / plan.land, 0, 1)), g = plan.hop ? EASE.soft(w) : w;
+      for (const k of ['x', 'y', ...SPINS]) if (k in a || k in b) o[k] = at0(a, k) + (at0(b, k) - at0(a, k)) * g;
+      for (const f of ['F', 'G']) for (const n of 'ofy') o[f + n] = at0(a, f + n) + (at0(b, f + n) - at0(a, f + n)) * g;
+      if (plan.land) o.z = at0(a, 'z') + at0(b, 'z') * u;
+      else {
+        const y = cl((r - HOP.down) / (1 - HOP.down), 0, 1), dip = 1.2 * S(PI * cl(r / (HOP.up * 1.5), 0, 1)) ** 2 + 4 * plan.hop * (1 - HOP.down) / (HOP.down - HOP.up) * y * (1 - y) ** 2;   // down before it, and into the knees after
+        o.z = at0(o, 'z') + plan.hop * 4 * w * (1 - w); o.drop = at0(o, 'drop') + dip; o.cb = at0(o, 'cb') + 0.05 * dip; for (const f of ['Fp', 'Gp']) o[f] = at0(o, f) + 0.3 * S(PI * w);
+      }
+    } else for (const f of ['F', 'G']) {                 // on the floor: one foot, then the other
+      const p = ankleOf(a, f), q = ankleOf(b, f), d = farOf(p, q), w = plan.both ? (f === plan.first ? cl(r / 0.6, 0, 1) : cl((r - 0.4) / 0.6, 0, 1)) : r, g = EASE.soft(w);
+      putFoot(o, f, p.map((v, i) => v + (q[i] - v) * g)); o[f + 'u'] = at0(o, f + 'u') + Math.min(2.4, 0.6 + 0.4 * d) * sstep(0.15, 0.7, d) * S(PI * w) ** 1.5;
+    }
+    return o;
+  }
+  function mover(rest, {face = 0} = {}) {
+    let cur = null;
+    const turned = p => { if (!face) return p; const c = Math.cos(face), n = S(face), x = at0(p, 'x'), y = at0(p, 'y'); return Object.assign({}, p, {x: c * x - n * y, y: n * x + c * y, yaw: at0(p, 'yaw') + face}); };
+    function clock(n, now) {                             // how far into its clip n is: once it is left it runs on until it lands, then slows to a stop (before it would jump again)
+      const L = n.leave; if (!L || now <= L.at) return n.t + (now - n.t0) * n.speed;
+      const x = now - L.at, b = n.t + (L.at - n.t0) * n.speed, v = L.air, k = cl((x - v) / L.rest, 0, 1); return b + (x <= v ? x : v + L.run * (1 - (1 - k) ** (L.rest / L.run))) * n.speed;
+    }
+    function own(n, now) {
+      if (n.still) return n.still; if (!n.id) return rest(now);
+      const t = Math.max(0, clock(n, now)), w = windOf(n.id, t), p = turned(sample(n.id, t, n.o)); return w ? Object.assign({}, p, {yaw: at0(p, 'yaw') + w * WHOLE}) : p;
+    }
+    function at(n, now) {
+      const p = own(n, now), x = now - n.s; if (!n.from || x >= n.len + n.plan.knees) return p;
+      const o = x < n.len ? cross(at(n.from, now), p, cl(x / n.len, 0, 1), n.plan) : Object.assign({}, p);
+      if (n.plan.j) { const j = n.plan.j, y = x - n.plan.air; if (y > 0) { const q = {}; jumpInto(q, j[0] + j[1] + y, [j[0], j[1], j[2], Object.assign({}, j[3], {spin: 0})]); put(o, q, EASE.soft(cl(x / n.len, 0, 1))); } }   // the landing it was on its way to, all of it
+      return o;
+    }
+    const M = {
+      // on to clip id (null: at rest), at o.at seconds into it; o.fade: how long to take (worked out, if not said); o.speed. The rest of o goes to the clip
+      go(id, now, o = {}) {
+        if (id && !CLIPS[id]) return M;
+        const was = cur, n = cur = {id: id || null, o, t: o.at || 0, t0: now, s: now, speed: o.speed || 1, from: null, len: 0, plan: null};
+        if (!was || o.fade === 0) return M;
+        let w = was, deep = 0; while (w.from && now - w.s < w.len + w.plan.knees && deep < 3) { w = w.from; deep++; } if (w.from) { const still = at(w, now); w.from = null; w.still = still; }   // (a pick on a pick on a pick: the oldest of them stands still)
+        const J = was.id ? jumpsAt(was.id, clock(was, now)) : {air: 0, next: 99, j: null}, air = J.air / was.speed, up = air > 0.12, A0 = at(was, now), B0 = own(n, now), off = (a, b) => SPINS.map(k => Math.round((at0(a, k) - at0(b, k)) / WHOLE));
+        was.leave = {at: now, air: up ? air : 0, rest: 0.4, run: 0.2};
+        const B1 = own(n, now + 0.3), reach = Math.max(...['l', 'r'].map(h => Math.hypot(...['o', 'f', 'u'].map(k => at0(A0, h + k) - at0(B1, h + k))))), feet = ['F', 'G'].map(f => farOf(ankleOf(A0, f), ankleOf(B0, f)));
+        let len = o.fade || cl(0.2 + 0.011 * reach, 0.28, 0.46); if (up) len = Math.max(len, air + 0.18);
+        const lead = () => { was.leave.rest = Math.max(0.05, len - was.leave.air); was.leave.run = cl((J.next / was.speed - was.leave.air) * 0.9, 0.004, was.leave.rest / 2); };   // (it may not jump again as it goes)
+        lead(); const A1 = at(was, now + len), T0 = off(A1, B0), about = Math.abs(at0(A1, 'yaw') - T0[0] * WHOLE - at0(B0, 'yaw')) > 0.75;
+        const hop = up || o.fade ? 0 : about ? 3.4 : Math.hypot(at0(A0, 'x') - at0(B0, 'x'), at0(A0, 'y') - at0(B0, 'y')) > 1.9 ? 1.6 : 0;   // how high it hops: well up to turn about, a little to come back from where a dance has taken it
+        if (hop) { len = about ? 0.62 : Math.max(len, 0.42); lead(); }
+        if (hop && about) { n.t0 = now + len * (id && jumpsAt(id, n.t).next < 0.3 ? 0.62 : 0.3); }   // (and what it goes on to waits for it, till it has landed if it is a jump too)
+        const turns = hop && about ? T0 : off(A1, own(n, now + len));
+        n.from = was; n.len = len; n.plan = {turns, hop, land: up ? Math.min(0.95, air / len) : 0, air, j: up ? J.j : null, knees: up ? 0.6 : 0, both: feet[0] > 0.3 && feet[1] > 0.3, first: at0(B0, 'sx') - at0(A0, 'sx') > 0 ? 'G' : 'F'};
+        return M;
+      },
+      pose(now) { if (!cur) return rest ? rest(now) : sample('idle', now); if (cur.from && now - cur.s >= cur.len + cur.plan.knees) cur.from = null; return at(cur, now); },
+      time: now => cur ? Math.max(0, clock(cur, now)) : 0,
+      nudge(t) { if (cur) cur.t += t; return M; },      // its clip that much further on (a little at a time: a dance kept to its song)
+      steady: now => !cur || !cur.id || steady(cur.id, clock(cur, now)),
+      get id() { return cur && cur.id; }, get o() { return cur && cur.o; }, get fading() { return !!(cur && cur.from); }
+    };
+    return M;
+  }
+
   // ---------- playing live ----------
   function player(o = {}) {
-    let cur = null, prev = null, fadeT = 0, fadeL = 0, last = null; const lays = new Map(), ears = [];
+    let now = 0, last = null; const lays = new Map(), ears = [], M = mover(null);
     const fire = list => { for (const e of list) for (const [k, f] of ears) if (k === '*' || k === e.kind) f(e); };
     const P = {
-      play(id, q = {}) { if (!CLIPS[id]) return P; prev = cur && last ? {pose: last, clip: cur} : null; cur = {id, t: q.at || 0, speed: q.speed || 1, o: q}; fadeT = 0; fadeL = prev ? (q.fade == null ? fadeOf(last, sample(id, cur.t + 0.2, q)) : q.fade) : 0; fire(CLIPS[id].ev.filter(e => e.t === 0 && !q.at)); return P; },
+      play(id, q = {}) { if (!CLIPS[id]) return P; M.go(id, now, q); fire(CLIPS[id].ev.filter(e => e.t === 0 && !q.at)); return P; },
       layer(id, q = {}) { if (q.off) lays.delete(id); else lays.set(id, {t: 0, k: q.k == null ? 1 : q.k, part: q.part, add: LAYERS[id] ? q : null, o: q}); return P; },
       on(kind, f) { ears.push([kind, f]); return P; },
       update(dt) {
-        if (!cur) P.play('idle');
-        const a = cur.t; cur.t += dt * cur.speed; fire(events(cur.id, a, cur.t));
-        let p = sample(cur.id, cur.t, cur.o);
-        if (prev && fadeT < fadeL) { fadeT += dt; const c = prev.clip; c.t += dt * c.speed; p = blend(sample(c.id, c.t, c.o), p, EASE.soft(cl(fadeT / fadeL, 0, 1)), fadeL); if (fadeT >= fadeL) prev = null; }
+        if (!M.id) P.play('idle');
+        const a = M.time(now); now += dt; fire(events(M.id, a, M.time(now)));
+        let p = M.pose(now);
         for (const [id, L] of lays) {
           L.t += dt;
           if (L.add) p = plus(p, LAYERS[id](L.t, L.add), 1);
@@ -345,7 +460,7 @@
         }
         return last = p;
       },
-      get clip() { return cur && cur.id; }, get t() { return cur ? cur.t : 0; }, get pose() { return last; }, seek(t) { if (cur) cur.t = t; return P; }
+      get clip() { return M.id; }, get t() { return M.time(now); }, get pose() { return last; }, seek(t) { M.nudge(t - M.time(now)); return P; }
     };
     if (o.clip) P.play(o.clip, o); return P;
   }
@@ -398,6 +513,6 @@
 
   const has = id => !!CLIPS[id];
   G.LFAnim = {clip, capture, sample, events, landings, gesture, chain, get: id => CLIPS[id], has, list: tag => Object.values(CLIPS).filter(c => !tag || c.tags.includes(tag)), len: id => has(id) ? CLIPS[id].len : 0,
-    pose, define, POSES, HANDS, SPOTS, EASE, ease, mix, blend, round, plus, over, only, mirror, follow, LAYERS, layer: (id, f) => { LAYERS[id] = f; }, PART, parts, player, audit,
+    pose, define, POSES, HANDS, SPOTS, EASE, ease, mix, blend, round, plus, over, only, mirror, follow, LAYERS, layer: (id, f) => { LAYERS[id] = f; }, PART, parts, player, mover, steady, audit,
     KIT: {bump, pulse, beat, ring, quake, gait, sstep, cl, along: (keys, t, base) => along(keysOf(keys, pose(base || 'stand'), 'keys'), t), jump: jumpInto, EASE, D2R}};
 })(typeof window !== 'undefined' ? window : globalThis);

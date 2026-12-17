@@ -142,6 +142,7 @@ LFUI.add('profile', (() => {
         U.H.sfx('tick'); U.H.buzz(6);
         for (const x of box.querySelectorAll('[data-skin]')) x.setAttribute('aria-checked', String(x === b));
         if (typeof HOMEBOT !== 'undefined') HOMEBOT.draw();
+        const h = document.querySelector('.pfsh .pf-hero img'); if (h) h.src = `media/social/bot-${U.bust(id)}.webp?v=1`;
       } else { U.H.sfx('deny'); U.H.toast(s.pass ? `${s.name} is on the Bad Pass` : `${s.name} unlocks at Clearance ${s.lab}`); }
       sk = id; skAt = run.t; run.redraw();
     });
@@ -150,8 +151,8 @@ LFUI.add('profile', (() => {
     const H = U.H, p = LFProgress.pro, S = p.stats, lab = LFLabs.byN(LFLabs.of(p.rp).n), pct = S.matches ? Math.round(S.wins / S.matches * 100) : 0;
     const own = H.CRAFT.filter(k => H.ob.own[k]).length;
     const hist = p.history.slice(0, 10).map(h => `<div class="h ${h.res}"><span class="r">${h.res === 'win' ? 'Win' : h.res === 'loss' ? 'Loss' : 'Draw'}</span><span class="o">${U.esc(h.opp)}<small>${U.clearance(h.oppRp)} · ${U.timeAgo(h.t)}${h.ab ? ' · left early' : ''}</small></span><span class="d">${h.d > 0 ? '+' : h.d < 0 ? '−' : '±'}${Math.abs(h.d)}</span></div>`).join('');
-    const s = U.sheet(`<div class="pf-top"><button type="button" data-act="icon" aria-label="Change your icon" style="padding:0;border:0;background:none;cursor:pointer">${U.picon(p.icon, 'lg')}</button>
-        <div class="pf-name"><label for="pfName">Researcher name</label><input id="pfName" maxlength="16" autocomplete="nickname" spellcheck="false" enterkeyhint="done" value="${U.esc(H.name)}" placeholder="Researcher"></div></div>
+    const s = U.sheet(`<div class="pf-hero"><img src="media/social/bot-${U.bust()}.webp?v=1" alt="" draggable="false"><button type="button" class="pf-ic" data-act="icon" aria-label="Change your icon">${U.picon(p.icon, 'lg')}</button>
+        <div class="pf-name"><input id="pfName" aria-label="Researcher name" maxlength="16" autocomplete="nickname" spellcheck="false" enterkeyhint="done" value="${U.esc(H.name)}" placeholder="Researcher"><svg aria-hidden="true"><use href="#i-edit"/></svg></div></div>
       <div class="icons" hidden>${LF_CONFIG.icons.map(i => `<button type="button" data-icon="${i.id}" aria-label="Icon ${i.id}" aria-pressed="${i.id === p.icon}">${U.picon(i.id)}</button>`).join('')}</div>
       <div class="pf-lab" style="${U.labVars(lab)}"><span><small>Clearance ${lab.n}</small><b>${U.esc(lab.name)}</b></span><span class="rp" aria-label="${U.fmt(p.rp)} Chemical X">${U.drops(p.rp)}<small>Best ${U.fmt(p.best)}</small></span></div>
       ${LFUI.level.card()}
@@ -162,8 +163,8 @@ LFUI.add('profile', (() => {
       ${robotHtml()}
       <button type="button" class="pf-snd" data-act="snd" aria-pressed="${!H.muted}"><span>Sound</span><i aria-hidden="true"></i></button>
       ${LFUI.account ? LFUI.account.row() : ''}
-      <h3 style="margin:4px 0 0;font:800 13px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)">Recent battles</h3>
-      <div class="hist">${hist || '<div class="none">No battles yet. Tap FIGHT to find an opponent.</div>'}</div>`, {onClose: commit});
+      <h3 class="pf-h">Recent battles</h3>
+      <div class="hist">${hist || '<div class="none">No battles yet</div>'}</div>`, {cls: 'pfsh', onClose: commit});
     const cb = s.el.querySelector('.pf-cele'); if (cb) robotPick(cb);
     const sb = s.el.querySelector('[data-act="station"]'); if (sb) sb.addEventListener('click', () => { s.close(); if (H.scr !== 'home') H.goHome(); U.station.refresh(); setTimeout(() => { if (!U.station.open()) H.sfx('deny'); }, 320); });
     const inp = s.el.querySelector('#pfName');

@@ -34,13 +34,6 @@
 /* the top bar: close, MY LAB, DONE */
 .ml-top{position:absolute;z-index:4;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left));background:linear-gradient(#0f091be6,#0f091b00)}
 .ml-title{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:center;height:46px;overflow:hidden;white-space:nowrap;font:800 22px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;text-shadow:var(--txo)}
-.ml .pbtn.ml-done{flex:none;gap:5px;min-width:118px;min-height:50px;height:50px;padding:0 16px 5px;border:0 solid transparent;border-image:url(../media/shop/cap-g.webp?v=1) 0 66 fill/0 25px;border-radius:25px;background:url(../media/shop/cap-g-m.webp?v=1) 50%/calc(100% - 45px) 100% no-repeat;box-shadow:none;color:#fff;font-size:22px;text-shadow:0 2px 0 var(--ol)}
-.ml .pbtn.ml-done:active:not(:disabled){box-shadow:none;transform:translateY(2px) scale(.98)}
-.ml-done .mi{width:19px;height:19px;stroke-width:3;filter:drop-shadow(0 2px 0 #04141bcc)}
-.ml .pbtn.ml-done::after{display:none}
-.ml .pbtn.ml-done::before{inset:-8px -6px -12px;border-radius:99px;background:radial-gradient(closest-side,#a8ff3a8c,#a8ff3a00);opacity:0;animation:none}   /* something has changed: light comes and goes behind it */
-.ml .pbtn.ml-done.dirty::before{animation:mlGlow 1.6s ease-in-out infinite}
-@keyframes mlGlow{0%,100%{opacity:.15}50%{opacity:1}}
 .ml-card.ml-pop{animation:mlPop .42s cubic-bezier(.2,1.6,.4,1)}
 @keyframes mlPop{40%{transform:scale(1.12)}}
 
@@ -100,4 +93,3 @@
 .ml-card.locked .ml-th img{filter:grayscale(1) brightness(.6)}
 .ml-new{position:absolute;top:5px;left:5px;padding:2px 5px;border-radius:6px;background:#ff3b52;font:800 10px/1 'Drip','Knewave',Barlow,system-ui,sans-serif;font-style:normal;letter-spacing:.08em;box-shadow:0 0 0 1.5px #04141b}
 
-@media (prefers-reduced-motion:reduce){.ml .pbtn.ml-done.dirty::before{animation:none;opacity:.7}}
