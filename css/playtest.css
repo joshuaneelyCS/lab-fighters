@@ -4,17 +4,17 @@ body.pt #foeH>:not(#ptTop),body.pt .hud.you>:not(#ptBot),body.pt #devBtn,body.pt
 body.pt #ptTop{display:flex;flex:1;align-items:center;gap:6px}
 body.pt #ptBot{display:grid;flex:1;gap:5px}
 .pt-seg{display:flex;padding:3px;border-radius:13px;background:#1c2a310b;box-shadow:inset 0 0 0 1px var(--edge)}
-.pt-seg button{flex:1;min-height:38px;padding:0 4px;border:0;border-radius:10px;background:none;color:var(--dim);font:700 16px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.02em;white-space:nowrap;cursor:pointer;touch-action:manipulation}
+.pt-seg button{flex:1;min-height:38px;padding:0 4px;border:0;border-radius:10px;background:none;color:var(--dim);font:700 16px/1 var(--spray);letter-spacing:.02em;white-space:nowrap;cursor:pointer;touch-action:manipulation}
 .pt-seg button[aria-checked="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 0 #1c2a3124,0 2px 8px #1c2a3114}
 #ptCam{flex:1}
 #ptCam button[data-cam="tilt"][aria-checked="true"]{color:#0a6f8c}
-.pt-b{flex:none;min-height:44px;padding:0 12px;border:1px solid var(--edge);border-radius:12px;background:#fff;color:var(--ink);font:700 16px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.02em;white-space:nowrap;cursor:pointer;touch-action:manipulation}
+.pt-b{flex:none;min-height:44px;padding:0 12px;border:1px solid var(--edge);border-radius:12px;background:#fff;color:var(--ink);font:700 16px/1 var(--spray);letter-spacing:.02em;white-space:nowrap;cursor:pointer;touch-action:manipulation}
 .pt-b:active{transform:translateY(1px)}
 .pt-b.go{width:74px;padding:0;border-color:transparent;background:var(--you);color:#fff;box-shadow:0 3px 0 #b54608}
 .pt-b[aria-pressed="true"]{border-color:transparent;background:var(--ink);color:#fff}
 .pt-x{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--edge);border-radius:12px;background:#fff;color:var(--dim);cursor:pointer;touch-action:manipulation}
 .pt-x svg{width:18px;height:18px}
-#ptMsg{margin:0;height:2.6em;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font:600 13px/1.3 'Drip','Knewave',Barlow,system-ui,sans-serif;color:var(--dim);white-space:pre-line}   /* always two lines: the board never changes size under it */
+#ptMsg{margin:0;height:2.6em;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font:600 13px/1.3 var(--text);color:var(--dim);white-space:pre-line}   /* always two lines: the board never changes size under it */
 .pt-row{display:flex;align-items:center;gap:6px}
 #ptDrill{flex:1}
 /* overhead looks straight down at the floor alone: the glass round it shows only as its top edge, at the board's border */

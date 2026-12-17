@@ -1,4 +1,4 @@
 /* What you won, poured into your flask on Home (js/ui/pour.js): the barrel's canvas, and how much, under it. Nothing here can be touched. */
 #pourCv{position:absolute;z-index:4;pointer-events:none}
-.pour-n{position:absolute;z-index:4;left:0;top:0;pointer-events:none;will-change:transform,opacity;font:800 46px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap;color:#fff;
+.pour-n{position:absolute;z-index:4;left:0;top:0;pointer-events:none;will-change:transform,opacity;font:900 46px/1 var(--num);font-variant-numeric:tabular-nums;white-space:nowrap;color:#fff;
   text-shadow:0 2px 0 #04141b,2px 0 0 #04141b,-2px 0 0 #04141b,0 -2px 0 #04141b,1.5px 1.5px 0 #04141b,-1.5px 1.5px 0 #04141b,1.5px -1.5px 0 #04141b,-1.5px -1.5px 0 #04141b,0 4px 0 #04141b}

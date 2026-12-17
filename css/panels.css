@@ -22,7 +22,7 @@
 /* ---------- keys: the Shop's glossy caps (violet: the way on · lime: go · dark: not now), each with its middle behind it so no line shows at
    the cuts (tools/plates.py) ---------- */
 :is(.sh .acts,#promo .foot,#tdone .foot) .pbtn,#rematch,:is(#invite,#over) .btn{--kh:56px;position:relative;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:var(--kh);min-height:0;padding:0 calc(var(--kh)*.3) calc(var(--kh)*.1);border:0 solid #120822;border-radius:calc(var(--kh)*.5);
-  background:url(../media/shop/cap-v-m.webp?v=1) 50%/calc(100% - var(--kh) + 5px) 100% no-repeat;border-image:url(../media/shop/cap-v.webp?v=1) 0 66 fill/0 calc(var(--kh)*.5);box-shadow:0 calc(var(--kh)*.3) 22px -8px #8b4bff8c;color:#fff;font:800 calc(var(--kh)*.42)/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.02em;white-space:nowrap;text-shadow:0 2px 0 var(--ol);transition:transform .12s,filter .2s}
+  background:url(../media/shop/cap-v-m.webp?v=1) 50%/calc(100% - var(--kh) + 5px) 100% no-repeat;border-image:url(../media/shop/cap-v.webp?v=1) 0 66 fill/0 calc(var(--kh)*.5);box-shadow:0 calc(var(--kh)*.3) 22px -8px #8b4bff8c;color:#fff;font:800 calc(var(--kh)*.42)/1 var(--spray);letter-spacing:.02em;white-space:nowrap;text-shadow:0 2px 0 var(--ol);transition:transform .12s,filter .2s}
 :is(.sh .acts,#promo .foot,#tdone .foot) .pbtn:is(::before,::after){content:none}
 :is(.sh .acts,#promo .foot,#tdone .foot) .pbtn::before,:is(.sh .acts,#promo .foot,#tdone .foot) .pbtn::after{content:none}
 :is(.sh .acts,#promo .foot,#tdone .foot) .pbtn.glass,:is(#invite,#over) .btn.ghost{border-image-source:url(../media/shop/cap-d.webp?v=1);background-image:url(../media/shop/cap-d-m.webp?v=1);box-shadow:none}
@@ -78,7 +78,7 @@
 .sh .pf-snd i::after{background:linear-gradient(#fff,#cfc2e6);box-shadow:0 2px 4px #000a}
 .sh .pf-snd[aria-pressed="true"] i{background:linear-gradient(#54b80c,#8eea3c)}
 .sh .pf-snd:active{transform:translateY(2px)}
-.sh .pf-h{margin:8px 2px 0;font:800 20px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;text-shadow:0 2px 0 var(--ol)}
+.sh .pf-h{margin:8px 2px 0;font:800 20px/1 var(--text);text-shadow:0 2px 0 var(--ol)}
 .sh .hist .h{padding:9px 14px 9px 10px}.sh .hist .none{border-radius:14px}
 .sh .hist .h .r{width:auto;min-width:58px;padding:6px 8px 7px;border-radius:10px;background:linear-gradient(#5b4c80,#3a2f58);box-shadow:inset 0 1.5px 0 #ffffff40;color:#fff;text-align:center;text-shadow:0 1.5px 0 var(--ol)}
 .sh .hist .h.win .r{background:linear-gradient(#a6e83a,#5aa60c)}.sh .hist .h.loss .r{background:linear-gradient(#ff5c7c,#b3163c)}

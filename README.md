@@ -60,7 +60,14 @@ The game was called Lab Fighters. Everything people see says Bad Chemistry, but 
 
 ## The game's lettering
 
-Every word in the game is set in **Drip**, the owner's drip alphabet: their picture of white paint letters with an ink outline, a lime shine, lavender drips and purple splatter, cut into a colour font (the letters stay pictures, in an `sbix` table). `css/type.css` holds it as data and puts it first in every font stack (`--text`, `--spray`); `type.html` shows it. The picture is `source_assets/fonts/drip-alphabet.webp` (not in git). To rebuild after a change to the picture or the spacing, run this (it needs numpy, pillow, opencv-python-headless, scipy and fonttools[woff]):
+Two faces (since 2026-12-17: the owner likes the paint letters on buttons, "the text that would be on a button", and wanted everything else more professional):
+
+- **Exo** for every word and number that isn't on a button: titles, names, levels, currencies, the countdown, damage numbers. Clean, upright, SIL Open Font License (`css/fonts/Exo-OFL.txt`). `node tools/ui_font_embed.mjs` packs its three weights into `css/type.css`, and a × of our own, because Exo's is so small that ×2 read as *2.
+- **Drip**, the owner's alphabet, for buttons only.
+
+In CSS always use `var(--text)` (words, 700 or 800), `var(--num)` (numbers, 900) or `var(--spray)` (buttons), never a font's name. Balances and your level are struck in metal, with `--rose`, `--plat` and `--ice` in `css/type.css`; a balance is struck again as credits land on it (`.tube.bump b`). `tests/type.test.mjs` checks that the drip letters are on buttons and nowhere else. The sheet that shows it all is `type.html`.
+
+The buttons' letters: **Drip**, the owner's drip alphabet: their picture of white paint letters with an ink outline, a lime shine, lavender drips and purple splatter, cut into a colour font (the letters stay pictures, in an `sbix` table). `css/type.css` holds it as data (`--spray`). The picture is `source_assets/fonts/drip-alphabet.webp` (not in git). To rebuild after a change to the picture or the spacing, run this (it needs numpy, pillow, opencv-python-headless, scipy and fonttools[woff]):
 
     <venv>/bin/python -I tools/drip_font.py source_assets/fonts/drip-alphabet.webp --css css/type.css --sheet /tmp/drip.png
 
@@ -280,7 +287,7 @@ The owner's Meshy robot hovers beside the player's robot on Home and throws a ho
 
 - **Tap the robot** to fold the hologram away or open it again (kept in `lf_assistant`). Tap the panel and COMING SOON lights up.
 - **FIGHT**: the hologram folds and the robot darts off to the right before anything comes down over the player's robot. It flies back in when Home is free again. It watches for the search's layer (`#mm`) by itself, so nothing else has to call it.
-- **Code**: `js/ui/assistant.js`, `css/assistant.css`. Its face and the hologram's words are live; the words use the phone's own heavy type, as on the approved picture, not Drip, so they stay readable at that size.
+- **Code**: `js/ui/assistant.js`, `css/assistant.css`. Its face and the hologram's words are live; the words use the phone's own heavy type, as on the approved picture, not the game's, so they stay readable at that size.
 - **Art**: `media/assistant`, rendered in Blender by `tools/lab_assistant` (each script says how to run it) from `source_assets/lab_assistant`. It is in the home painting's perspective: a new painting means setting its camera in `scene.py` and `assistant.js`, and rendering again.
 - **Test**: `node tests/lab-assistant.test.mjs`.
 
@@ -316,7 +323,7 @@ Every reward your Chemical X earns stands at its mark on the scale, just its ite
 - **To open it**: tap the flask on Home (`js/ui/ranktube.js`), or DEV → **Clearances**. On the website, `?dev=1&exhibits` in the address opens it at once. In the iPhone app, five quick taps in the top left corner turn DEV on (and off again).
 - **What it does**: it opens where you are, or at the lowest reward you can claim. The liquid rises to what you have from where you last saw it (from nothing, the first time after the game is started) and settles. Past the last case it stands at its top, and the number goes on. In Chain Reaction the Rubber Hand plays catch with the Bouncy Bomb off the inside of the glass, in a loop of 4 seconds. In Construct X a mass of black liquid hangs in the air and never keeps a shape (`mystery.mjs`). The others wait for their exhibits, their pedestals turning and a light passing over the glass. A case whose glass is off the screen stands still.
 - **The cases**: `LF_CONFIG.exhibits` (`js/config.js`): which clearance each is, what plays in it and what is sprayed on its back wall, and how often the scale is marked. Names, amounts and cards are in `LF_CONFIG.labs`.
-- **The page**: `js/ui/exhibits.js`, `css/exhibits.css`: the header, the column, the names and cards, the scale, how the liquid rises. The lettering is the reference picture's clean sans, not the drip alphabet.
+- **The page**: `js/ui/exhibits.js`, `css/exhibits.css`: the header, the column, the names and cards, the scale, how the liquid rises. The lettering is the reference picture's clean sans, not the game's Exo.
 - **The 3D**: `tools/arena3d/cases/`, built into `js/arena3d.js` by `node tools/arena3d/build.mjs`. `index.mjs` draws all of it on one canvas as tall as the column, which scrolls with the page (never over 8192 px: the taller the column, the less sharp it is drawn). `case.mjs` is a case, `pipette.mjs` the pipette, `paint.mjs` the steel, the lab behind and the spray tags.
 - **A new exhibit for a case**:
   1. Write a file like `catch.mjs`: a function that returns `{group, loop, at(t), drop()}`, with everything in it placed from `t`, the seconds into its loop.

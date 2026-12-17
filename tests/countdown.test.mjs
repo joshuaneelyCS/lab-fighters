@@ -48,10 +48,10 @@ async function open(muted = false, q = '') {
   const art = await E(async () => {
     await LFSpray.ready;
     const a = LF.countArt(), opaque = c => { const g = c.getContext('2d'), d = g.getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 16) if (d[i] > 200) n++; return n; };
-    return { font: LFSpray.has(), cssFont: getComputedStyle(document.documentElement).getPropertyValue('--spray').includes('Drip'),
+    return { font: LFSpray.has(), cssFont: getComputedStyle(document.documentElement).getPropertyValue('--text').includes('Exo'),
       words: [3, 2, 1, 0].map(n => a && a[n] && { n: a[n].dataset.n, w: a[n].width, h: a[n].height, paint: opaque(a[n]), splat: a[n].splat ? opaque(a[n].splat) : 0 }) };
   });
-  check('the owner\'s drip lettering (Drip) is in the page and loaded, offline', art.font && art.cssFont, art);
+  check('the game\'s lettering (Exo) is in the page and loaded, offline', art.font && art.cssFont, art);
   check('3, 2, 1 and FIGHT! are painted, each with its splatter', art.words.every(w => w && w.w > 100 && w.paint > 500 && w.splat > 200), art.words);
 
   // ---------- 2. the sounds decode ----------

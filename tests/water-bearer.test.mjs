@@ -261,16 +261,37 @@ if (want(4)) {
   const trade = await E(t.page, () => {
     const G = LF.G; LF.bear('b', 200, LF.H * 0.3); const b = G.bears[0], hp = G.b.hp;
     LF.shoot('p', 200, LF.H * 0.8); LF.step(4);
-    return { bear: b.st, shots: G.shots.length, hp0: hp, hp: G.b.hp, how: G.log.filter(e => e.type === 'beargone').map(e => e.how), puds: G.puds.length };
+    const one = { bear: b.st, left: b.hp, max: b.max, ion: b.ion, shots: G.shots.length, gone: G.log.filter(e => e.type === 'beargone').length };
+    G.p.slots = G.p.slots.map(() => null); LF.shoot('p', 200, LF.H * 0.8); const d = G.shots[0]; let t = 0, left = null;
+    while (t < 4 && G.shots.length) { LF.step(1 / 60); t += 1 / 60; if (b.st === 'gone' && left == null) left = d.hp; }
+    return { one, bear: b.st, left, hp0: hp, hp: G.b.hp, how: G.log.filter(e => e.type === 'beargone').map(e => e.how), puds: G.puds.map(q => q.ion) };
   });
-  check('a Salt Star and a waiting bear take each other out (no damage gets through)', trade.bear === 'gone' && trade.shots === 0 && trade.hp === trade.hp0 && trade.how.join() === '0' && trade.puds === 1, trade);
+  check('a waiting bear stands a Salt Star of its level: the star is spent, the bear is left hurt and ionized', trade.one.bear === 'idle' && trade.one.left === 15 && trade.one.max === 65 && trade.one.ion === true && trade.one.shots === 0 && trade.one.gone === 0, trade.one);
+  check('a second star breaks it, loses the health it had left and flies on into them (their robot: double); its last splash is ionized', trade.bear === 'gone' && trade.left === 35 && trade.hp === trade.hp0 - 2 * 50 && trade.how.join() === '0' && trade.puds.length === 1 && trade.puds[0] === true, trade);
+  await fresh(t);
+  const strong = await E(t.page, () => {
+    const G = LF.G, o = {}; G.p.lv.spear = 6; LF.bear('b', 200, LF.H * 0.3); const hp = G.b.hp;   // a much higher level star against a level 1 bear
+    LF.shoot('p', 200, LF.H * 0.8); o.star = G.shots[0].dmg; LF.step(4); o.bears = G.bears.length; o.hurt = hp - G.b.hp;
+    LF.reset(5); LF.manual(true); LF.bot(false); const g = LF.G; g.wait = 0; g.phase = 'play'; g.b.lv.bear = 6; LF.bear('b', 200, LF.H * 0.3); const b = g.bears[0], h2 = g.b.hp;   // and the other way round
+    LF.shoot('p', 200, LF.H * 0.8); LF.step(4); o.tough = { st: b.st, lost: b.max - b.hp, max: b.max, hurt: h2 - g.b.hp }; return o;
+  });
+  check('a much stronger star goes straight through a weak bear', strong.star > 65 && strong.bears === 0 && strong.hurt === 2 * strong.star, strong);
+  check('...and a strong bear loses only what the star does', strong.tough.st === 'idle' && strong.tough.lost === 50 && strong.tough.max > 100 && strong.tough.hurt === 0, strong.tough);
   await fresh(t);
   const walking = await E(t.page, () => {
     const G = LF.G; LF.bear('p', 200, LF.H * 0.75); LF.send('p', 0, -1); LF.step(0.5); const hp = G.p.hp;
     LF.shoot('b', 200, LF.H * 0.25); LF.step(4);
-    return { bears: G.bears.length, shots: G.shots.length, hp0: hp, hp: G.p.hp, how: G.log.filter(e => e.type === 'beargone').map(e => e.how) };
+    const b = G.bears[0], n = G.puds.length, e = G.log.find(q => q.type === 'bearhit'), y0 = b.y; LF.step(0.5);
+    return { st: b.st, left: b.hp, ion: b.ion, on: y0 - b.y > 10, shots: G.shots.length, hp0: hp, hp: G.p.hp, hits: !!e, trail: G.puds.every(q => q.ion), drips: G.puds.length > n };
   });
-  check('their star takes out your walking bear the same way', walking.bears === 0 && walking.shots === 0 && walking.hp === walking.hp0 && walking.how.join() === '0', walking);
+  check('their star hurts your walking bear: it walks on ionized, and all its water with it, old puddles and new', walking.st === 'walk' && walking.on && walking.left === 15 && walking.ion === true && walking.trail && walking.drips && walking.shots === 0 && walking.hits && walking.hp === walking.hp0, walking);
+  await fresh(t);
+  const spark = await E(t.page, () => {
+    const G = LF.G; LF.battery('b', 250, LF.H * 0.3); LF.bear('b', 200, LF.H * 0.3); LF.step(0.5); const before = G.log.filter(e => e.type === 'discharge').length;
+    LF.shoot('p', 200, LF.H * 0.8); LF.step(4);
+    return { before, after: G.log.filter(e => e.type === 'discharge').length, bears: G.bears.length, cells: G.cells.length };
+  });
+  check('a star into a bear by a battery ionizes it, and that sets the battery off', spark.before === 0 && spark.after === 1 && spark.bears === 0 && spark.cells === 0, spark);
   await fresh(t);
   const cut = await E(t.page, () => {
     const G = LF.G, o = {}; LF.crawl('b', 200, LF.H * 0.32); let c = G.crawlers[0];
@@ -306,10 +327,10 @@ if (want(4)) {
   check('a Bouncy Bomb is still spent on a crawler', bomb.crawler === 'crawl' && bomb.balls === 0 && bomb.hp === 250, bomb);
   await fresh(t);
   const bombBear = await E(t.page, () => {
-    const G = LF.G; LF.bear('b', 200, LF.H * 0.3); LF.ball('p', 200, LF.H * 0.8); LF.step(4);
-    return { bears: G.bears.length, balls: G.shots.length, hp: G.b.hp };
+    const G = LF.G; LF.bear('b', 200, LF.H * 0.3); LF.ball('p', 200, LF.H * 0.8); LF.step(4); const b = G.bears[0];
+    return { st: b && b.st, lost: b && b.max - b.hp, ion: !!(b && b.ion), balls: G.shots.length, boom: G.log.some(e => e.type === 'boom' && e.on === 'bear'), hp: G.b.hp };
   });
-  check('a Bouncy Bomb and a bear take each other out too', bombBear.bears === 0 && bombBear.balls === 0 && bombBear.hp === 250, bombBear);
+  check('a Bouncy Bomb goes off on a bear for its damage, and leaves it plain water', bombBear.st === 'idle' && bombBear.lost === 20 && !bombBear.ion && bombBear.balls === 0 && bombBear.boom && bombBear.hp === 250, bombBear);
   await fresh(t);
   const laser = await E(t.page, () => {
     const G = LF.G; LF.bear('b', 200, LF.H * 0.3); LF.battery('p', 245, LF.H * 0.78); G.p.slots = G.p.slots.map(() => null); LF.laser('p', 200, LF.H * 0.75); LF.aim('p', 0, -1); LF.step(LF.CARDS.laser.charge + LF.CARDS.laser.beam + 0.5);
@@ -406,12 +427,12 @@ if (want(6)) {
     if (o.worn) { LF.castWall('b', 'wall', 200, LF.H * 0.16); LF.step(0.5); G.b.walls[0].hp = o.worn; G.b.slots.fill(null); }
     LF[o.ball ? 'ball' : 'shoot']('p', 120 + s * 13, LF.H * 0.8, (200 - 120 - s * 13) / (LF.H * 0.7), -1);
     LF.step(5);
-    const L = G.log, n = f => L.filter(f).length, gone = L.find(e => e.type === 'beargone' && e.own === 'b' && e.how === 0);
+    const L = G.log, n = f => L.filter(f).length, gone = L.find(e => e.type === 'bearhit' && e.own === 'b');
     return { bear: n(e => e.type === 'botcast' && e.kind === 'bear'), wall: n(e => e.type === 'botcast' && e.kind === 'wall'), took: !!gone, hit: n(e => e.type === 'hit' && e.target === 'b'), block: n(e => e.type === 'block' && e.own === 'b') };
   }, [s, o]);
   const many = async o => { const a = []; for (let s = 1; s <= 12; s++) a.push(await guard(s, o)); return a; }, sum = (a, k) => a.filter(q => q[k]).length;
   const g1 = await many();
-  check('with its wall out of the question, a skilled bot sends its bear at your star, and the two take each other out', sum(g1, 'bear') === 12 && sum(g1, 'took') >= 11 && sum(g1, 'hit') <= 1, g1.map(q => q.took ? 'T' : q.hit ? 'h' : '-').join(''));
+  check('with its wall out of the question, a skilled bot sends its bear at your star, and the bear stops it', sum(g1, 'bear') === 12 && sum(g1, 'took') >= 11 && sum(g1, 'hit') <= 1, g1.map(q => q.took ? 'T' : q.hit ? 'h' : '-').join(''));
   const g2 = await many({ wall: true });
   check('with both to hand it uses one or the other for a star, never both: mostly its wall, now and then its bear', g2.every(q => q.bear + q.wall === 1) && sum(g2, 'wall') > sum(g2, 'bear') && sum(g2, 'bear') >= 1, g2.map(q => q.bear ? 'B' : 'W').join(''));
   const g3 = await many({ worn: 50 });
@@ -423,7 +444,7 @@ if (want(6)) {
   const g6 = (await many({ sk: { mirror: 0 } })).concat(await many({ bear: false })).concat(await many({ sk: { block: 0 } }));
   check('a bot that knows no such tricks, has no bear or misses its chance lets the star by', sum(g6, 'bear') === 0, sum(g6, 'bear'));
   const g7 = [];
-  for (let s = 1; s <= 12; s++) g7.push(await E(t.page, s => { LF.reset(s); LF.manual(true); LF.bot(true); const G = LF.G; G.wait = 0; G.phase = 'play'; G.bot.next = 99; G.bot.sk = Object.assign(LFBotSkill.forPlayer(0, 'balanced', 99), { block: 1, fumble: 0, mirror: 1 }); G.bot.deck.wall = false; LF.shoot('p', 120 + s * 13, LF.H * 0.8, (80 - s * 13) / (LF.H * 0.7), -1); LF.step(6); return G.log.some(e => e.type === 'beargone' && e.own === 'b' && e.how === 0); }, s));
+  for (let s = 1; s <= 12; s++) g7.push(await E(t.page, s => { LF.reset(s); LF.manual(true); LF.bot(true); const G = LF.G; G.wait = 0; G.phase = 'play'; G.bot.next = 99; G.bot.sk = Object.assign(LFBotSkill.forPlayer(0, 'balanced', 99), { block: 1, fumble: 0, mirror: 1 }); G.bot.deck.wall = false; LF.shoot('p', 120 + s * 13, LF.H * 0.8, (80 - s * 13) / (LF.H * 0.7), -1); LF.step(6); return G.log.some(e => e.type === 'bearhit' && e.own === 'b'); }, s));
   check('a beginner bot\'s bears are as far off as its walls: your star often gets past', g7.filter(Boolean).length <= 10 && g7.filter(Boolean).length < sum(g1, 'took'), g7.map(q => q ? 'T' : '-').join(''));
   check('no errors (bot)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
@@ -443,7 +464,7 @@ if (want(7)) {
   const bp = await E(t.page, () => ({ title: document.querySelector('#dpWrap h2,#dpWrap .dp-name,#dpName')?.textContent, rows: [...document.querySelectorAll('#dpFoot .dp-need li')].map(l => [l.dataset.m, l.querySelector('b').textContent, l.querySelector('small').textContent]), btn: document.getElementById('dpMake')?.textContent, dis: document.getElementById('dpMake')?.disabled,
     stats: [...document.querySelectorAll('.sg div')].map(d => d.innerText.replace(/\s+/g, ' ')), text: document.getElementById('dpWrap').innerText }));
   check('its panel: recipe H₂O (2 Hydrogen + 1 Oxygen) as have/need beside Craft Construct, ready to craft', JSON.stringify(bp.rows) === JSON.stringify([['H', `${H0}/2`, 'Hydrogen'], ['O', `${O0}/1`, 'Oxygen']]) && bp.btn === 'Craft Construct' && !bp.dis, bp);
-  check('its stats and blurb say what it does', /Puddles last/.test(bp.stats.join('|')) && /W/.test(bp.text) && /A star or bomb that hits it is spent on it/.test(bp.text), { stats: bp.stats, text: bp.text.slice(0, 400) });
+  check('its stats and blurb say what it does', /Puddles last/.test(bp.stats.join('|')) && /W/.test(bp.text) && /Stars and bombs hurt it/.test(bp.text), { stats: bp.stats, text: bp.text.slice(0, 400) });
   await shot(t, 'bear-panel-blueprint');
   await tap(t, '#dpMake'); await sleep(1500);
   const made = await E(t.page, () => ({ own: LF.ob.own.bear, H: LF.ob.mats.H, O: LF.ob.mats.O, saved: JSON.parse(localStorage.getItem('labfighters')).ob, cls: document.querySelector('.hcell[data-k="bear"]').className }));
@@ -513,17 +534,21 @@ if (want(8)) {
     check('the host\'s crawler meets the guest\'s bear: neither is harmed on the host…', h3.cw.length === 1 && h3.b.join() === 'walk' && h3.n === 0, h3);
     check('…and both walk on, in the same places, on the guest\'s phone', g3.cw.length === 1 && g3.b.join() === 'walk' && Math.abs(g3.cw[0][0] - h3.cw[0][0]) < 14 && Math.abs(g3.cw[0][1] - h3.cw[0][1]) < 0.05, g3);
     await E(host.page, () => { LF.G.crawlers = []; });
-    // the host's star takes out the guest's bear
-    await E(host.page, () => {   // led, like a player would: where the star meets it on its way
+    // the host's star hits the guest's bear: it stands it, hurt and ionized, on both phones; a second one breaks it
+    const lead = () => E(host.page, () => {   // led, like a player would: where the star meets it on its way
       const b = LF.G.bears[0]; if (!b) return; const sx = clamp(b.x, 30, 370), sy = LF.H * 0.8, v = LF.C.shotSpeed * LF.H, bv = LF.CARDS.bear.speed * LF.H;
       let t = 0; for (let i = 0; i < 8; i++) t = Math.hypot(b.x + b.ux * bv * t - sx, b.y - 6 + b.uy * bv * t - sy) / v;
-      const px = b.x + b.ux * bv * t, py = b.y - 6 + b.uy * bv * t, d = Math.hypot(px - sx, py - sy); LF.shoot('p', sx, sy, (px - sx) / d, (py - sy) / d);
+      const px = b.x + b.ux * bv * t, py = b.y - 6 + b.uy * bv * t, d = Math.hypot(px - sx, py - sy); LF.G.p.slots = LF.G.p.slots.map(() => null); LF.shoot('p', sx, sy, (px - sx) / d, (py - sy) / d);
       function clamp(v, a, z) { return Math.max(a, Math.min(z, v)); }
     });
-    await sleep(2500);
+    await lead(); await sleep(1800);
+    const seen = p => E(p.page, () => LF.G.bears.map(b => ({ st: b.st, left: Math.round(b.hp / b.max * 100), ion: !!b.ion })));
+    const hs = await seen(host), gs = await seen(guest), gt = await E(guest.page, () => LF.G.puds.filter(q => q.ion).length);
+    check('the host\'s star hurts and ionizes the guest\'s bear, and both phones show the same health left', hs.length === 1 && gs.length === 1 && hs[0].left === 23 && gs[0].left === 23 && hs[0].ion && gs[0].ion && hs[0].st === 'walk' && gs[0].st === 'walk' && gt > 0, { hs, gs, gt });
+    await lead(); await sleep(1800);
     const h4 = await E(host.page, () => ({ bears: LF.G.bears.length, how: LF.G.log.filter(e => e.type === 'beargone').map(e => e.how), hp: LF.G.b.hp }));
     const g4 = await E(guest.page, () => ({ bears: LF.G.bears.length, hp: LF.G.p.hp }));
-    check('the host\'s star and the guest\'s bear trade on both phones', h4.bears === 0 && g4.bears === 0, { h4, g4 });
+    check('a second star breaks it, on both phones', h4.bears === 0 && g4.bears === 0, { h4, g4 });
     // the host's bear, seen from the guest
     await E(host.page, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.bear('p', 280, LF.H * 0.7); LF.send('p', -0.6, -0.8); });
     await sleep(800);

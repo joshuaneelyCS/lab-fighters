@@ -27,6 +27,7 @@ html,body{background:#081f2a}
 /* ---------- credits and the like: a recessed dark tube with a white outlined number, as on the hub ---------- */
 .cchip:not(.dark){background:linear-gradient(#020b10,#0b2834);color:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 3px 5px #000d,inset 0 -1px 0 #ffffff26,0 0 0 2px var(--ol),0 2px 0 2px #ffffff14;text-shadow:var(--txo)}
 .cchip.dark{background:linear-gradient(#020b10,#0b2834);box-shadow:inset 0 3px 5px #000d,inset 0 -1px 0 #ffffff26,0 0 0 2px var(--ol),0 2px 0 2px #ffffff14;text-shadow:var(--txo)}
+.cchip.coin b{color:var(--rose-c);text-shadow:var(--rose)}.cchip.bucks b{color:var(--plat-c);text-shadow:var(--plat)}
 .cchip svg{filter:drop-shadow(0 1.5px 0 #04141bcc) drop-shadow(0 0 5px #ffb99c59)}
 
 /* ---------- buttons: outlined, glossy on top, a hard lip under them that they press down onto ---------- */

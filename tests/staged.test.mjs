@@ -176,10 +176,10 @@ if (want(2)) {
     LF.cast('p', 'ball', 220, H * 0.75); LF.crawl('b', 220, H * 0.45); const c3 = G.crawlers[0];
     TT.until(() => !G.shots.length, 12);
     o.bomb = { st: c3.st, lost: c3.max - c3.hp, balls: G.shots.length, boom: G.log.some(e => e.type === 'boom' && e.on === 'crawler') };
-    G = go(14);                    // their water bear walks into your waiting star: both go
+    G = go(14);                    // their water bear walks into your waiting star: it takes half the star's damage and walks on ionized, the star is spent
     LF.cast('p', 'spear', 200, H * 0.75); LF.bear('b', 200, H * 0.35); LF.send('b', 0, 1); const b = G.bears[0];
-    TT.until(() => b.st === 'gone' || !G.bears.includes(b), 12);
-    o.bear = { gone: b.st === 'gone' || !G.bears.includes(b), stars: G.shots.length, how: (G.log.find(e => e.type === 'beargone') || {}).how };
+    TT.until(() => !G.shots.length, 12);
+    o.bear = { st: b.st, lost: b.max - b.hp, ion: b.ion, stars: G.shots.length };
     G = go(15);                    // their thrown star and your waiting crawler, the same level: each takes the other out. A level 2 crawler stands it, hurt
     LF.crawl('p', 200, H * 0.8, null); const c4 = G.crawlers[0]; LF.shoot('b', 200, H * 0.3);
     TT.until(() => !G.shots.length, 8); o.cut = { gone: c4.st === 'gone' || !G.crawlers.includes(c4), hp: G.p.hp };
@@ -198,7 +198,7 @@ if (want(2)) {
   check('...a weak one dies on it; the star waits on, worn by the health it had, and you take no bite', r.weak.gone && r.weak.star === 1 && r.weak.starHp === 30 && r.weak.hp === 250, r.weak);
   check('a star set down on their crawler hurts it at once, without being thrown', r.setOn.st === 'crawl' && r.setOn.left === 25 && r.setOn.star === 0, r.setOn);
   check('their crawler walking into your waiting bomb sets it off, takes half its damage, and walks on', r.bomb.st === 'crawl' && r.bomb.lost === 10 && r.bomb.balls === 0 && r.bomb.boom, r.bomb);
-  check('their water bear walking into your waiting star: the two take each other out', r.bear.gone && r.bear.stars === 0 && r.bear.how === 0, r.bear);
+  check('their water bear walking into your waiting star takes half its damage, spends it and walks on ionized', r.bear.st === 'walk' && r.bear.lost === 25 && r.bear.ion === true && r.bear.stars === 0, r.bear);
   check('a waiting crawler and their thrown star, the same level, take each other out', r.cut.gone && r.cut.hp === 250, r.cut);
   check('...a crawler a level up stands it, hurt, and the star shatters', r.up.st === 'idle' && r.up.left === r.up.max - 50 && r.up.left > 0 && r.up.hp === 250, r.up);
   check('a waiting crawler set down in their puddle just waits there', !r.pud.gone && !r.pud.n, r.pud);

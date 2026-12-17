@@ -345,7 +345,7 @@ window.LFCine = (() => {
   // a graffiti word on the wall, in the game's own spray paint (LFSpray), x, y its middle, size its height; or plain lettering where there is none
   function tagWord(g, txt, x, y, size, col, R, rot = 0, alpha = 1) {
     let c = null; const key = txt + col;
-    try { c = (window.LFSpray && LFSpray.paint ? LFSpray.paint(txt, {size: 110, fill: ['#ffffff', col], splat: col, drips: 3, seed: hash(key)}) : null); } catch (e) {}
+    try { c = (window.LFSpray && LFSpray.paint ? LFSpray.paint(txt, {size: 110, drip: true, splat: col, seed: hash(key)}) : null); } catch (e) {}
     if (!c) return sprayWord(g, txt, x, y, size, col, R, rot, alpha);
     const k = size / 110 * c.cssW / c.width; g.save(); g.globalAlpha = alpha; g.translate(x, y); g.rotate(rot); g.scale(k, k); g.drawImage(c, -c.width / 2, -c.height / 2); g.restore(); c.width = c.height = 1;
   }

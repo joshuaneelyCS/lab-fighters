@@ -296,7 +296,7 @@ if (want(4)) {
     return { t: +t.toFixed(2), shots: G.shots.length, how: (G.log.find(e => e.type === 'ionize') || {}).how };
   });
   check('your own star in your own water still takes its time to dissolve, and is gone', own.t >= 0.7 && own.shots === 0 && own.how !== 'touch', own);
-  // a star that takes a water bear out turns all of that bear's water ionized, joined or not
+  // a star that hits a water bear turns it and all of its water ionized, joined or not
   const bear = await E(t.page, () => {
     LF.reset(33); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play';
     const G = LF.G, H = LF.H, free = s => { G[s].slots = G[s].slots.map(() => null); };
@@ -304,11 +304,11 @@ if (want(4)) {
     const b = G.bears[0], mine = G.puds.filter(q => q.bid === b.id);
     for (const q of mine.slice(0, 3)) { q.x = 40; q.y = H * 0.2 + mine.indexOf(q) * 6; }   // three of its puddles, far off on their own
     free('p'); LF.shoot('p', 200, H * 0.78);
-    for (let t = 0; t < 5 && b.st !== 'gone'; t += 1 / 60) LF.step(1 / 60);
+    for (let t = 0; t < 5 && !b.ion; t += 1 / 60) LF.step(1 / 60);
     const far = mine.slice(0, 3);
-    return { gone: b.st, how: G.log.filter(e => e.type === 'beargone').map(e => e.how), ionize: G.log.filter(e => e.type === 'ionize').map(e => e.how), n: mine.length, ion: mine.filter(q => q.ion).length, farIon: far.every(q => q.ion), texts: G.texts.map(x => x.s) };
+    return { st: b.st, lost: b.max - b.hp, ion1: b.ion, shots: G.shots.length, ionize: G.log.filter(e => e.type === 'ionize').map(e => e.how), n: mine.length, ion: mine.filter(q => q.ion).length, farIon: far.every(q => q.ion), texts: G.texts.map(x => x.s) };
   });
-  check('your star takes their bear out', bear.gone === 'gone' && bear.how.length === 1, bear);
+  check('your star hurts their bear and is spent: it walks on, ionized', bear.st === 'walk' && bear.lost === 50 && bear.ion1 === true && bear.shots === 0, bear);
   check('...and all of its water turns ionized, even puddles not joined to the rest', bear.ionize.includes('bear') && bear.ion === bear.n && bear.n > 3 && bear.farIon, bear);
   const waiting = await E(t.page, () => {   // their bear walks into your waiting star: the same
     LF.reset(35); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play';
@@ -477,7 +477,7 @@ if (want(6)) {
     const g6 = await E(guest.page, () => ({ p: LF.G.mirrors.filter(m => m.own === 'p' && Math.abs(m.x - 300) < 20).length, texts: LF.G.texts.map(x => x.s) }));
     check('the host\'s star shatters the guest\'s mirror on the host…', h6.shatter.join() === 'b' && h6.b === 0, h6);
     check('…and on the guest\'s phone, glass and all', g6.p === 0 && g6.texts.includes('Shattered!'), g6);
-    // the host's star takes out the guest's bear: all of its trail turns ionized on the guest's phone too
+    // the host's star hits the guest's bear, which stands it: all of its trail turns ionized on the guest's phone too
     await E(guest.page, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.bear('p', 330, LF.H * 0.8); });
     await sleep(500);
     await E(guest.page, () => LF.send('p', 0, -1));
@@ -485,10 +485,10 @@ if (want(6)) {
     await E(host.page, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); const b = LF.G.bears.find(b => b.own === 'b'); LF.shoot('p', b ? b.x : 330, LF.H * 0.8); });
     await host.page.waitForFunction(() => LF.G.log.some(e => e.type === 'ionize' && e.how === 'bear'), null, { timeout: 7000 }).catch(() => {});
     await sleep(600);
-    const h7 = await E(host.page, () => ({ ion: LF.G.log.filter(e => e.type === 'ionize').map(e => e.how), bears: LF.G.bears.length }));
-    const g7 = await E(guest.page, () => { const ps = LF.G.puds.filter(q => q.own === 'p'); return { n: ps.length, ion: ps.filter(q => q.ion).length, bears: LF.G.bears.length }; });
-    check('the host\'s star takes the guest\'s bear out and ionizes its water', h7.ion.includes('bear') && h7.bears === 0, h7);
-    check('…and on the guest\'s phone, all of that bear\'s puddles turn ionized', g7.n > 0 && g7.ion === g7.n && g7.bears === 0, g7);
+    const h7 = await E(host.page, () => ({ ion: LF.G.log.filter(e => e.type === 'ionize').map(e => e.how), bears: LF.G.bears.map(b => [b.st, b.max - b.hp, b.ion]) }));
+    const g7 = await E(guest.page, () => { const ps = LF.G.puds.filter(q => q.own === 'p'); return { n: ps.length, ion: ps.filter(q => q.ion).length, bears: LF.G.bears.map(b => [b.st, b.ion]) }; });
+    check('the host\'s star hurts the guest\'s bear and ionizes it and its water', h7.ion.includes('bear') && JSON.stringify(h7.bears) === '[["walk",50,true]]', h7);
+    check('…and on the guest\'s phone, all of that bear\'s puddles turn ionized', g7.n > 0 && g7.ion === g7.n && JSON.stringify(g7.bears) === '[["walk",true]]', g7);
     await shot(guest, 'mirror-duel-guest'); await shot(host, 'mirror-duel-host');
   }
   check('no errors on the host', host.errors.length === 0, host.errors.join(' | '));

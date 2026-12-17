@@ -4,16 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Bad Chemistry · Type</title>
-<!-- The game's type sheet: the owner's drip alphabet as a font (Drip, css/type.css) and painted words (js/spray.js), every
+<!-- The game's type sheet: Exo for words and numbers, the owner's drip alphabet (Drip) for buttons (css/type.css), and painted words (js/spray.js), every
      size and colour with its name, so the owner can ask for any of them by name. Nothing here is in the game itself. -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&display=swap">
-<link rel="stylesheet" href="css/type.css?v=5">
+<link rel="stylesheet" href="css/type.css?v=6">
 <style>
   body{margin:0;background:radial-gradient(120% 50% at 50% -8%,#3ad9f240,#3ad9f200 70%),radial-gradient(90% 30% at 50% 104%,#ff7a2a2e,#ff7a2a00 70%),#081f2a;color:#d8eef4;font:600 15px/1.35 var(--text);min-height:100vh}
   main{max-width:760px;margin:0 auto;padding:22px 18px 60px}
   header{display:grid;place-items:center;padding:6px 0 4px}
   header canvas{max-width:100%;height:auto}
-  h2{margin:34px 0 12px;font:400 30px/1 var(--spray);text-transform:uppercase;color:var(--sp-paint);-webkit-text-stroke:.15em var(--sp-ink);paint-order:stroke fill;text-shadow:0 .075em 0 var(--sp-ink)}
+  h2{margin:34px 0 12px;font:800 30px/1 var(--text);color:var(--sp-paint);text-shadow:0 .075em 0 var(--sp-ink)}
   .k{font:700 13px/1 var(--text);letter-spacing:.08em;text-transform:uppercase;color:#7fb3c2}
   .row{display:grid;grid-template-columns:120px 1fr;align-items:center;gap:14px;padding:12px 0;border-top:1px solid #ffffff14}
   .row .k b{display:block;color:#fff;font-size:15px;letter-spacing:.04em;margin-bottom:3px}
@@ -35,9 +35,12 @@
   <header id="hero"></header>
 
   <h2>The face</h2>
-  <div class="row"><div class="k"><b>Drip</b>the owner's alphabet</div><div class="sp abc">ABCDEFGHIJKLM NOPQRSTUVWXYZ 0123456789 !?.,:;'"+-&amp; ·×…₂</div></div>
-  <div class="row"><div class="k"><b>Gaps</b>Knewave</div><div style="font:400 30px/1.3 var(--spray);color:#fff">( ) / % # @</div></div>
-  <div class="row"><div class="k"><b>Text</b>everything else</div><div style="font:700 18px/1.3 var(--text);color:#fff">Every word in the game is set in Drip, small text too.</div></div>
+  <div class="row"><div class="k"><b>Words</b>Exo, 800</div><div class="abc" style="font-family:var(--text);font-weight:800;color:#fff">The Lab · Salt Ninja Star · Daily Deals ABCDEFGHIJKLM abcdefghijklm</div></div>
+  <div class="row"><div class="k"><b>Small text</b>Exo, 700</div><div style="font:700 18px/1.3 var(--text);color:#fff">Draw it, flick it: a hit. Level 4 is ready!</div></div>
+  <div class="row"><div class="k"><b>Numbers</b>Exo, 900</div><div class="abc" style="font-family:var(--num);font-weight:900;color:#fff">0123456789 ×10 22/10 -20% 4,99 €</div></div>
+  <div class="row"><div class="k"><b>Balances</b>--rose --plat --ice</div><div class="abc" style="font-family:var(--num);font-weight:900"><span style="color:var(--rose-c);text-shadow:var(--rose)">12,480</span> &nbsp; <span style="color:var(--plat-c);text-shadow:var(--plat)">1,250</span> &nbsp; <span style="color:var(--ice-c);text-shadow:var(--ice)">18</span></div></div>
+  <div class="row"><div class="k"><b>Buttons</b>Drip, the owner's</div><div class="abc" style="font-family:var(--spray)">ABCDEFGHIJKLM NOPQRSTUVWXYZ 0123456789 !?.,:;'"+-&amp; ·×…₂</div></div>
+  <div class="row"><div class="k"><b>Their gaps</b>Knewave</div><div style="font:400 30px/1.3 var(--spray);color:#fff">( ) / % # @</div></div>
 
   <h2>Sizes</h2>
   <div class="row"><div class="k"><b>Hero</b>sp-hero · painted</div><div class="paint" id="heroes"></div></div>
@@ -62,7 +65,7 @@
   <div class="use">&lt;b class="sp sp-title sp-gold"&gt;Victory&lt;/b&gt;
 LFSpray.paint('K.O.', {size: 120})   // a canvas: the letters, a hard shadow, splatter behind</div>
 </main>
-<script src="js/spray.js?v=2"></script>
+<script src="js/spray.js?v=4"></script>
 <script>
   const SW = [['Paint White', '--sp-paint', '', 'the letters'], ['Lavender', '--sp-shade', '', 'the paint’s shading'], ['Ink', '--sp-ink', '', 'every outline'],
     ['Fight Purple', '--sp-fight', '', 'the button'], ['Splat Purple', '--sp-splat', '', 'drips, splatter'], ['Neon Lilac', '--sp-lilac', 'sp-purple', 'glows'],
