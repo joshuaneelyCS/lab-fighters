@@ -149,10 +149,10 @@ export const PLAYS = [
     expect: G => saw(G, 'send', e => e.own === 'p') && (bearOf(G) || { y: 0 }).y < 260 && G.puds.length > 10
   },
   {
-    card: 'bear', id: 'star', title: 'It takes their star for you',
-    script: [['draw', 'bear', 200, 610], ['wait', 0.35], ['throw', [[0, 0], [0, -80]]], ['wait', 1.4], ['foe', (G, LF) => LF.shoot('b', 200, 130, 0, 1)], ['until', G => saw(G, 'beargone'), 6], ['wait', 1.2]],
+    card: 'bear', id: 'star', title: 'Their star ionizes it, and it walks on',
+    script: [['draw', 'bear', 200, 610], ['wait', 0.35], ['throw', [[0, 0], [0, -80]]], ['wait', 1.4], ['foe', (G, LF) => LF.shoot('b', 200, 130, 0, 1)], ['until', G => saw(G, 'bearhit'), 6], ['wait', 2]],
     focus: G => { const b = bearOf(G), d = mine(G, 'b'); return b && d ? (b.y + d.y) / 2 : b ? b.y - 40 : null; },
-    expect: G => saw(G, 'beargone', e => e.own === 'p' && e.how === 0) && !saw(G, 'hit') && !G.shots.length
+    expect: G => saw(G, 'bearhit', e => e.own === 'p' && !e.broke) && bearOf(G).ion && !saw(G, 'hit') && !G.shots.length
   },
   // ---------- Lithium Battery ----------
   {
