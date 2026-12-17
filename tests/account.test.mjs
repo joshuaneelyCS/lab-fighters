@@ -11,12 +11,14 @@ import http from 'http';
 import path from 'path';
 import os from 'os';
 import fs from 'fs';
+import { needServer } from './need-server.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || path.join(os.homedir(), 'Desktop/umigo-2.0/node_modules/playwright-core'));
 const EXE = process.env.CHROME_SHELL || path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell');
 const URL_ = pathToFileURL(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'index.html')).href;
 const WS = process.argv[2] || 'ws://127.0.0.1:8799/ws', BASE = WS.replace(/^ws/, 'http').replace(/\/ws$/, ''), SHOTS = process.argv[3] || null;
+await needServer(WS);
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 let pass = 0, fail = 0;
 const check = (name, ok, d = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${d !== '' && !ok ? '  — ' + JSON.stringify(d) : ''}`); };
