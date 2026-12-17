@@ -157,6 +157,23 @@ for (let i = 0; i < 300; i++) {
   if (!o.ai || !o.skill || !o.personality || !o.tier) { ok(false, 'opponent missing fields'); break; }
 }
 ok(true, 'matchmaking loop');
+// a bot's level and its cards' come from its clearance, whatever yours are: they climb with Chemical X and stay in the clearance's range
+{
+  const R = LF_CONFIG.matchmaking.botLevels, upg = o => LFLevel.fromCards(o.levels), avg = a => a.reduce((x, y) => x + y, 0) / a.length;
+  ok(LF_CONFIG.labs.every(l => R[l.n] && R[l.n][0] <= R[l.n][1] && (l.n === 1 || R[l.n][0] >= R[l.n - 1][1])), 'every clearance has a range, each starting where the last one ended');
+  const bots = (rp, you = {}) => Array.from({length: 400}, () => LFMatchmaking.makeOpponent(Object.assign({rp, recent: [], own: [], matches: 30}, you)));
+  let last = 0;
+  for (const rp of [0, 150, 350, 500, 800, 1000, 1400, 1700, 2000, 2600, 9000]) {
+    const a = bots(rp), m = avg(a.map(o => o.level));
+    ok(a.every(o => o.level >= R[o.lab][0] && o.level <= R[o.lab][1]), `levels in their clearance's range at ${rp}`);
+    ok(new Set(a.map(o => o.level)).size > 1, `levels vary at ${rp}`);
+    ok(m >= last - 0.1, `levels climb: ${m} at ${rp} after ${last}`); last = m;
+    ok(a.every(o => LFLevel.of(upg(o)).level <= o.level && Object.values(o.levels).every(l => l >= 1)), `card upgrades never worth more than its level at ${rp}`);
+  }
+  const strong = {level: 20, levels: {spear: 12, wall: 12, crawler: 12}, maxLv: 999}, a = bots(400), b = bots(400, strong);
+  ok(b.every(o => o.level <= 7 && o.levels.spear <= 6) && Math.abs(avg(a.map(o => o.level)) - avg(b.map(o => o.level))) < 0.4, 'your own level changes nothing');
+  if (process.argv.includes('--levels')) for (const l of LF_CONFIG.labs) for (const rp of [l.min, l.min + 150]) { const s = bots(rp), c = s.flatMap(o => Object.values(o.levels)); console.log(`clearance ${l.n}, ${rp} X: bot levels ${Math.min(...s.map(o => o.level))}-${Math.max(...s.map(o => o.level))} (avg ${avg(s.map(o => o.level)).toFixed(1)}), health avg ${avg(s.map(o => LFLevel.hp(o.level))).toFixed(0)}, cards ${Math.min(...c)}-${Math.max(...c)} (avg ${avg(c).toFixed(1)})`); }
+}
 // cancelling finds nothing
 const job = LFMatchmaking.find({rp: 0, recent: [], levels: {}, maxLv: 4, matches: 0});
 ok(job.cancel(), 'cancel works'); job.promise.catch(e => ok(e.cancelled, 'cancel rejects with cancelled'));

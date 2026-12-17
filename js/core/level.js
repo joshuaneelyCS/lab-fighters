@@ -34,10 +34,23 @@ window.LFLevel = (() => {
     for (const k in lvl || {}) for (let l = 2; l <= (lvl[k] | 0); l++) n += forUpgrade(l);
     return n;
   }
-  // a ranked bot's level: at or just below yours, never above
-  function botLevel(yours) {
-    const d = P().levelDelta || [0];
-    return Math.max(1, Math.min(top(), (yours | 0 || 1) + d[Math.floor(Math.random() * d.length)]));
+  // a ranked bot's level: what a player with this much Chemical X usually has (LF_CONFIG.matchmaking.botLevels), whatever yours is
+  function botLevel(rp) {
+    const M = LF_CONFIG.matchmaking, lab = LFLabs.of(rp), nx = LFLabs.next(lab), [lo, hi] = M.botLevels[lab.n] || [1, 1], d = M.botLevelVary || [0];
+    const k = Math.max(0, Math.min(1, (rp - lab.min) / ((nx ? nx.min : M.botLevelTop) - lab.min)));
+    return Math.min(top(), Math.max(lo, Math.min(hi, Math.round(lo + (hi - lo) * k) + d[Math.floor(Math.random() * d.length)])));
   }
-  return {of, need, hp, maxHp, onward, forUpgrade, fromCards, botLevel, get top() { return top(); }};
+  // the levels of its cards: the upgrades whose RP add up to its level, shared out over the cards it has (mostly the less upgraded ones, so no one card runs far ahead)
+  function botCards(level, cards) {
+    let from = 0; for (let n = 1; n < level; n++) from += need(n);
+    const out = {}, any = () => cards[Math.floor(Math.random() * cards.length)];
+    for (const k of cards) out[k] = 1;
+    for (let rp = from + Math.random() * need(level); cards.length;) {
+      const k = [any(), any(), any()].sort((a, b) => out[a] - out[b])[0], cost = forUpgrade(out[k] + 1);
+      if (cost > rp) break;
+      rp -= cost; out[k]++;
+    }
+    return out;
+  }
+  return {of, need, hp, maxHp, onward, forUpgrade, fromCards, botLevel, botCards, get top() { return top(); }};
 })();

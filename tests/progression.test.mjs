@@ -148,7 +148,7 @@ async function resultsHome(page) {
   const ar = await page.evaluate(() => ({ bar: document.querySelector('#foeH .name').textContent.replace(document.getElementById('foeN').textContent, '').trim(), live: !!LFProgress.pro.live, sk: LF.prog.bk(), opp: LF.prog.RK.opp, mine: LF.G.p.lv, theirs: LF.G.b.lv }));
   check('in the arena: their clearance and no word that it is a bot, and the match recorded as started', /^Clearance \d$/.test(ar.bar) && ar.live, ar.bar);
   check('the opponent plays at its tier (a very easy bot at 0 RP)', ar.opp.tier === 'veryEasy' || /very/i.test(ar.opp.tier), ar.opp.tier);
-  check('its cards are never above your levels', Object.keys(ar.opp.levels || {}).every(k => (ar.opp.levels[k] || 1) <= (ar.mine[k] || 1)), JSON.stringify(ar.opp.levels));
+  check('its cards are at a beginner\'s levels', Object.values(ar.opp.levels).every(l => l <= 3) && ar.theirs.spear === ar.opp.levels.spear, JSON.stringify(ar.opp.levels));
   await page.waitForTimeout(800);
   await shot(page, 'p05-arena');
   await finish(page, 'win');
