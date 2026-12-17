@@ -162,8 +162,7 @@ try {
       LFUI.results.show({id: 'test', t: Date.now(), result: 'win', opp, rp: {before: q.rp, after: q.rp + 30, delta: 30}, coins: {earned: 30, promo: 0, after: q.coins + 30}, promoted: [2], reached: [], lab: {before: 1, after: 2}});
     }, mine);
     await sleep(2600);
-    const out = {red: (await share([[0.5, 0.12, 1, 0.44]], 'red'))[0], green: (await share([[0, 0.55, 1, 0.75]], 'green'))[0],   // the winner's robot; the loser's panel
-      unl: await page.evaluate(() => [...document.querySelectorAll('#res .unl .u')].map(u => u.textContent.replace(/\s+/g, ' ').trim()))};
+    const out = {red: (await share([[0.5, 0.12, 1, 0.44]], 'red'))[0], green: (await share([[0, 0.55, 1, 0.75]], 'green'))[0]};   // the winner's robot; the loser's panel
     if (mine === 'red') await shot(page, 'skins-results');
     await page.evaluate(() => LFUI.results.close(true));
     await page.evaluate(() => document.querySelectorAll('.ov').forEach(e => e.remove()));
@@ -172,7 +171,6 @@ try {
   };
   const rW = await results('classic'), rR = await results('red');
   check('results: the winner (you) in your colour on top, their Toxic below', rR.red > rW.red + 0.04 && rW.green > 0.01 && rR.green > 0.01, {white: rW, red: rR});
-  check('results: reaching Clearance 2 says Toxic is yours', rR.unl.some(t => /New colour: Toxic/.test(t)), rR.unl);
 
   // ---------- a coloured light on it: the suit keeps its own colour (the winner's gold once turned a black suit gold, the Eureka film's green turned it green) ----------
   // (the lights as the screens have them: gold on the results, green from behind in Eureka's eruption, pink in The Punk)

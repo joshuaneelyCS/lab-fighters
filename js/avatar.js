@@ -24,10 +24,11 @@
 //   LFAvatar.project(cam, rect, W, H, p)
 //                                a point's place on a canvas W x H px seen by cam framing rect: [x, y, depth] (js/cine.js's effects)
 //   LFAvatar.addMove(id, f), KIT  a move from outside: a clip (LFAnim.clip's fields) or just f(t), its pose t s in; KIT: LFAnim.KIT
-// A scene: {views: [{rect, mask, cam: {eye, at, fov, roll}, ground, floor, figs: [{pose, tint, suit, rim, flash, shadow}]}]}, rect and
+// A scene: {views: [{rect, mask, cam: {eye, at, fov, roll}, under, floor, figs: [{pose, tint, suit, rim, flash, shadow}], over}]}, rect and
 // mask in fractions of the canvas (x right, y down): the camera frames rect (its centre and height), mask (a polygon)
-// clips the view. floor: [{at: [x, y], r, ry (its depth, if not round), col [r, g, b, a], ring}], pools of light and shadows on it. ground: {img (a square canvas, power-of-two sided, sent to the GPU once), r (its half-size, model units),
-// at [x, y], fade (where its edge starts fading, 0..1 of r), a (how opaque), tint [r, g, b]}: a painted floor under everything. Model units: the robot is 50 tall, Z up, facing -Y; +X is its own left (your right, facing it).
+// clips the view. floor: [{at: [x, y], r, ry (its depth, if not round), col [r, g, b, a], ring, add (1: light, added to what is there, so the floor's grain shows through it)}], pools of light and shadows on it. under(o), over(o): a room
+// of the caller's own drawn before the figures, and what flies about after them, on this same canvas (js/cine-room.js): o {pr, vw (the camera, column-major 4x4s), cam, W, H, mirror() (under only:
+// draws the figures' mirror images in the floor)}. Model units: the robot is 50 tall, Z up, facing -Y; +X is its own left (your right, facing it).
 window.LFAvatar = (() => {
   const LB = typeof LUMENBOT !== 'undefined' ? LUMENBOT : null, M = LB && LB.meta, RG = window.LFRig, AN = window.LFAnim, MV = window.LFMoves || {};
   // (headless test browsers draw WebGL in software, slowly: there it waits for ?av, as the 3D arena waits for ?a3)
@@ -273,10 +274,7 @@ void main() {
   }
   // the floor: a pool of light (or a soft shadow) on z = 0, centre uC, radii uR
   const FVS = 'attribute vec2 aQ; uniform mat4 uV; uniform mat4 uPr; uniform vec3 uC; uniform vec2 uR; varying vec2 vT; void main() { vT = aQ; gl_Position = uPr * uV * vec4(uC.xy + aQ * uR, uC.z, 1.0); }';
-  const FFS = 'precision mediump float; uniform vec4 uCol; uniform float uRing; varying vec2 vT; void main() { float d = length(vT); float a = uCol.a * pow(max(1.0 - d, 0.0), 1.6) + uRing * exp(-pow((d - 0.78) / 0.035, 2.0)); a = clamp(a, 0.0, 1.0); gl_FragColor = vec4(uCol.rgb * a, a); }';
-  // the ground: a painted floor (a square texture) on z = 0, fading out at its edge into whatever is behind
-  const GVS = 'attribute vec2 aQ; uniform mat4 uV; uniform mat4 uPr; uniform vec3 uC; uniform float uR; varying vec2 vT; void main() { vT = aQ; gl_Position = uPr * uV * vec4(uC.xy + aQ * uR, 0.0, 1.0); }';
-  const GFS = 'precision mediump float; uniform sampler2D uT; uniform float uA; uniform float uFade; uniform vec3 uTint; varying vec2 vT; void main() { vec4 c = texture2D(uT, vT * 0.5 + 0.5); float a = uA * c.a * (1.0 - smoothstep(uFade, 1.0, length(vT))); gl_FragColor = vec4(c.rgb * uTint * a, a); }';
+  const FFS = 'precision mediump float; uniform vec4 uCol; uniform float uRing, uAdd; varying vec2 vT; void main() { float d = length(vT); float a = uCol.a * pow(max(1.0 - d, 0.0), 1.6) + uRing * exp(-pow((d - 0.78) / 0.035, 2.0)); a = clamp(a, 0.0, 1.0); gl_FragColor = vec4(uCol.rgb * a, a * (1.0 - uAdd)); }';
   // a mask, in the canvas's fractions (into the stencil only)
   const MVS = 'attribute vec2 aQ; void main() { gl_Position = vec4(aQ.x * 2.0 - 1.0, 1.0 - aQ.y * 2.0, 0.0, 1.0); }';
   const MFS = 'precision mediump float; void main() { gl_FragColor = vec4(0.0); }';
@@ -300,26 +298,14 @@ void main() {
     let R = null, dead = false, err = null;
     const ready = painter(gl, 1024, {alive: () => !dead}).then(bot => {
       if (dead || !bot) return false;
-      const prog = (vs, fs) => program(gl, vs, fs), flo = prog(FVS, FFS), msk = prog(MVS, MFS), gnd = prog(GVS, GFS);
-      const FU = {}; for (const k of ['uV', 'uPr', 'uC', 'uR', 'uCol', 'uRing']) FU[k] = gl.getUniformLocation(flo, k);
-      const GU = {}; for (const k of ['uV', 'uPr', 'uC', 'uR', 'uT', 'uA', 'uFade', 'uTint']) GU[k] = gl.getUniformLocation(gnd, k);
+      const prog = (vs, fs) => program(gl, vs, fs), flo = prog(FVS, FFS), msk = prog(MVS, MFS);
+      const FU = {}; for (const k of ['uV', 'uPr', 'uC', 'uR', 'uCol', 'uRing', 'uAdd']) FU[k] = gl.getUniformLocation(flo, k);
       const qb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, qb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
-      const mb = gl.createBuffer(), fQ = gl.getAttribLocation(flo, 'aQ'), mQ = gl.getAttribLocation(msk, 'aQ'), gQ = gl.getAttribLocation(gnd, 'aQ');
-      R = {bot, flo, msk, gnd, FU, GU, qb, mb, fQ, mQ, gQ, tex: new Map()};
+      const mb = gl.createBuffer(), fQ = gl.getAttribLocation(flo, 'aQ'), mQ = gl.getAttribLocation(msk, 'aQ');
+      R = {bot, flo, msk, FU, qb, mb, fQ, mQ};
       return true;
     }).catch(e => { err = e; console.warn(e.message || e); return false; });
-    const off = () => { R.bot.end(); gl.disableVertexAttribArray(R.fQ); gl.disableVertexAttribArray(R.mQ); if (R.gQ >= 0) gl.disableVertexAttribArray(R.gQ); };
-    function texOf(img) {               // a ground's picture on the GPU: sent once (never each frame), mipmapped when it can be
-      let t = R.tex.get(img); if (t) return t;
-      t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-      const pot = v => v > 0 && (v & (v - 1)) === 0, mip = pot(img.width) && pot(img.height);
-      if (mip) gl.generateMipmap(gl.TEXTURE_2D);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, mip ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      R.tex.set(img, t); return t;
-    }
+    const off = () => { R.bot.end(); gl.disableVertexAttribArray(R.fQ); gl.disableVertexAttribArray(R.mQ); };
     function size() {                  // the canvas's pixels follow its size on screen (up to 2x)
       const r = cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
       const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr));
@@ -346,31 +332,29 @@ void main() {
         const c = v.cam, rect = v.rect || [0, 0, 1, 1];
         const pr = persp(W, H, [rect[0] * W, rect[1] * H, rect[2] * W, rect[3] * H], c.fov || 30, c.near || 8, c.far || 900);
         const vw = look(c.eye, c.at, c.roll || 0);
-        // a painted ground under everything (no depth)
-        if (v.ground && v.ground.img && R.gQ >= 0) {
-          const G = v.ground;
-          off(); gl.useProgram(R.gnd); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
-          gl.uniformMatrix4fv(R.GU.uPr, false, pr); gl.uniformMatrix4fv(R.GU.uV, false, vw);
-          gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texOf(G.img)); gl.uniform1i(R.GU.uT, 0);
-          gl.uniform3f(R.GU.uC, (G.at || [0, 0])[0], (G.at || [0, 0])[1], 0); gl.uniform1f(R.GU.uR, G.r || 160);
-          gl.uniform1f(R.GU.uA, G.a == null ? 1 : G.a); gl.uniform1f(R.GU.uFade, G.fade == null ? 0.55 : G.fade); gl.uniform3fv(R.GU.uTint, G.tint || [1, 1, 1]);
-          gl.bindBuffer(gl.ARRAY_BUFFER, R.qb); gl.enableVertexAttribArray(R.gQ); gl.vertexAttribPointer(R.gQ, 2, gl.FLOAT, false, 0, 0);
-          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        const draw1 = (fg, up) => { const p = full(fg.pose); R.bot.figure({bones: bones(p), glow: p.glow, tint: fg.tint, suit: fg.suit, rim: fg.rim, flash: fg.flash, lit: fg.lit, key: fg.key, keyDir: fg.keyDir, up}); };
+        if (v.under) {
+          off(); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+          v.under({pr, vw, cam: c, W, H, mirror() { gl.clear(gl.DEPTH_BUFFER_BIT); R.bot.begin(pr, vw); for (const fg of v.figs) draw1(fg, -1); R.bot.end(); }});
         }
         // the floor first (no depth): pools of light, then each figure's shadow
         off(); gl.useProgram(R.flo); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
         gl.uniformMatrix4fv(R.FU.uPr, false, pr); gl.uniformMatrix4fv(R.FU.uV, false, vw);
         gl.bindBuffer(gl.ARRAY_BUFFER, R.qb); gl.enableVertexAttribArray(R.fQ); gl.vertexAttribPointer(R.fQ, 2, gl.FLOAT, false, 0, 0);
-        const quad = (cx, cy, rx, ry, col, ring = 0) => {
-          gl.uniform3f(R.FU.uC, cx, cy, 0.02); gl.uniform2f(R.FU.uR, rx, ry); gl.uniform4fv(R.FU.uCol, col); gl.uniform1f(R.FU.uRing, ring);
+        const quad = (cx, cy, rx, ry, col, ring = 0, add = 0) => {
+          gl.uniform3f(R.FU.uC, cx, cy, 0.02); gl.uniform2f(R.FU.uR, rx, ry); gl.uniform4fv(R.FU.uCol, col); gl.uniform1f(R.FU.uRing, ring); gl.uniform1f(R.FU.uAdd, add);
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         };
-        for (const f of v.floor || []) quad(f.at[0], f.at[1], f.r, f.ry || f.r, f.col, f.ring || 0);
-        for (const fg of v.figs) if (fg.shadow !== false) { const p = full(fg.pose); quad(p.x, p.y, 15 / (1 + p.z * 0.04), 10 / (1 + p.z * 0.04), [0, 0, 0, 0.42 / (1 + p.z * 0.06)]); }
+        for (const f of v.floor || []) quad(f.at[0], f.at[1], f.r, f.ry || f.r, f.col, f.ring || 0, f.add || 0);
+        for (const fg of v.figs) if (fg.shadow !== false) {   // a soft one under its body, and a close, dark one under each boot: they let go as it leaves the floor
+          const p = full(fg.pose), J = joints(p); quad(p.x, p.y, 16 / (1 + p.z * 0.04), 11 / (1 + p.z * 0.04), [0, 0, 0, 0.36 / (1 + p.z * 0.06)]);
+          for (const b of [J.footL, J.footR]) { const z = Math.max(0, b[2] - BOOT), k = 1 / (1 + z * 0.22); quad(b[0], b[1], 9.5 * (1 + z * 0.06), 8.5 * (1 + z * 0.06), [0, 0, 0, 0.6 * k * k]); }
+        }
         // the figures
         off(); gl.clear(gl.DEPTH_BUFFER_BIT);
         R.bot.begin(pr, vw);
-        for (const fg of v.figs) { const p = full(fg.pose); R.bot.figure({bones: bones(p), glow: p.glow, tint: fg.tint, suit: fg.suit, rim: fg.rim, flash: fg.flash, lit: fg.lit, key: fg.key, keyDir: fg.keyDir}); }
+        for (const fg of v.figs) draw1(fg, 1);
+        if (v.over) { off(); v.over({pr, vw, cam: c, W, H}); }
       });
       gl.disable(gl.STENCIL_TEST);
       return true;
@@ -378,7 +362,7 @@ void main() {
     function destroy() {               // its pictures and pixels go now, while the context can still let them go: Safari never hands
       if (dead) return; dead = true;   // back the buffers of a lost one, and every match makes two of these
       try {
-        if (R) { R.bot.free(); for (const t of R.tex.values()) gl.deleteTexture(t); for (const b of [R.qb, R.mb]) gl.deleteBuffer(b); for (const p of [R.flo, R.msk, R.gnd]) gl.deleteProgram(p); }
+        if (R) { R.bot.free(); for (const b of [R.qb, R.mb]) gl.deleteBuffer(b); for (const p of [R.flo, R.msk]) gl.deleteProgram(p); }
         cv.width = cv.height = 1; gl.clear(gl.COLOR_BUFFER_BIT); gl.flush();
       } catch (e) {}
       R = null;
@@ -434,7 +418,7 @@ void main() {
   }
   // where a posed robot's parts are, in model units: the middle of its helmet, its chest, its pelvis, each glove, each boot,
   // and the root (the floor under its middle). For cameras that follow it and effects that come off it (js/cine.js)
-  const joints = p => RG.parts(RG.solve(p));
+  const joints = p => RG.parts(RG.solve(p)), BOOT = joints(AN.sample('rest', 0)).footL[2];   // (BOOT: how high a boot's middle is when it stands)
   // where point p lands on a W x H canvas seen by cam framing rect (fractions): [x px, y px, its depth in front of the camera]
   function project(cam, rect, W, H, p) {
     const r = rect || [0, 0, 1, 1], pr = persp(W, H, [r[0] * W, r[1] * H, r[2] * W, r[3] * H], cam.fov || 30, cam.near || 8, cam.far || 900), vw = look(cam.eye, cam.at, cam.roll || 0);

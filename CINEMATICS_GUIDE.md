@@ -5,7 +5,7 @@ through the logo, a moving camera on the robot doing its thing, one hit where th
 the name slammed on, then the hero pose held, alive, until you tap on. Four come with the game; each is a cosmetic you can
 win, wear and preview. This explains what they are built from and how to make more.
 
-Files: `js/cine.js` (the engine), `js/cine-wins.js` (the four films and their moves), `css/cine.css` (the layers, the name,
+Files: `js/cine.js` (the engine), `js/cine-room.js` (the room they happen in, and all that flies about), `js/cine-wins.js` (the four films and their moves), `css/cine.css` (the layers, the name,
 SKIP and NEXT, the profile's Victory row), `tests/victory-cinematic.test.mjs`, `tools/cine/` (headless contact sheets and a
 pose lab).
 
@@ -39,7 +39,7 @@ Same structure, our own world: an underground punk-rock lab, comic-book panels, 
 |---|---|
 | shattered screen, black bars | the logo card wiped on over the arena on a slime-green paint splat (the boot screen's logo) |
 | fade through white | the card blown away by a white flash and a bass hit |
-| speed streaks | paint streaks across the backdrop, the backdrop itself sliding as the camera turns (parallax) |
+| speed streaks | streaks of light rushing past behind the robot, and a real room turning as the camera does |
 | the radial burst | a comic burst painted in the winner's **Title Card** colours: rays, ink wedges, halftone dots, paint splats; paint flung out round the robot; a thick ink panel border |
 | the inked character | the robot lit at a third with a hot rim in the card's glow: a dark silhouette with a bright edge |
 | italic name | the game's graffiti lettering (Knewave), the same name tag as the versus screen, plus the film's word (WINS!, ROCKS!) sprayed with `LFSpray` |
@@ -69,9 +69,9 @@ While a film is on screen (`LFCine.busy`) the arena under it isn't drawn, so the
 | Camera | Each key: what it follows (a point or a part of the robot: `head`, `chest`, `handR`, `feet`...), how much height it sees (`h`), from where (`az`, `el`), lens (`fov`), tilt (`roll`), and where the robot sits on the screen (`cx`, `cy`). Eases include `whip`, `snap` and `cut`. After the last key it creeps in slowly. |
 | Framing guard | Every frame the head is kept below the top edge and the middle off the sides, on any screen shape: the picture moves, then widens. A key with `free: true` is left alone (a deliberate close-up). The lens is never inside the robot or under the floor. |
 | Lights | The robot's rim, key, key direction, how lit it is, its glow, the pool of light at its feet, a dim and a colour wash over the backdrop; colours by name from the winner's Title Card (`card`, `cardHot`, `gold`...). `pulse` flickers one (an alarm). |
-| Backdrops | Painted once before the film starts, a little bigger than the screen (they move with the camera): `stage` (the winner's Title Card), `burst`, `graffiti`, `alarm`, `paper`, `ink`; add one with `LFCine.painter`. `bg` keys cut, fade, flash or slam between them. |
-| Floor | A painted texture on the 3D floor (`concrete`, `street`), radially faded, under the robot's shadow. |
-| Effects | Particles in the robot's 3D space, behind or in front of it by depth, plus flat ones on the screen: dust, sparks, glints, light rings, paint splatter, eruptions, explosions, fire, bubbles, confetti, streaks, drips, sprayed tags, a bouncing bomb, a thrown flask. `pre` fires one already flung out (the freeze). Capped at 520 at once. |
+| The room | `js/cine-room.js`: black concrete in real 3D, the owner's own (the lab's poured floor, made to repeat without a seam by `tools/cine/concrete.py`). The floor is the plane the robot stands on, the wall a plane behind it, both seen by the film's camera on the robot's own canvas, so they line up with the robot at every angle, tilt and lens. It is lit by the film: a pool of light over the robot in the winner's Title Card colour, the robot's rim light from behind, and every fire and explosion, where it goes off. The boots show faintly in the polished patches. `room: {wall: 62, paint: 'graffiti'}` brings the wall close and sprays it (`LFCine.WALLS`). The room is the same whatever Title Card the winner has; only its light changes. |
+| Flat pictures | Only for the freeze: the comic `burst`, painted once in the card's colours, filling the screen with no room behind it. `bg` keys cut, fade, flash or slam between it and the room (`stage`); add one with `LFCine.painter`. |
+| Effects | Particles in the robot's 3D space, behind or in front of it by depth, plus flat ones on the screen: dust, sparks, glints, light rings, paint splatter, eruptions, explosions, fire, bubbles, confetti, streaks, drips, sprayed tags (they land on the wall where the shot is looking), a bouncing bomb, a thrown flask. `light` and `ring` are light on the room, not things. All of it is one drawing on the robot's canvas, each at its own depth, so an arm hides what is behind it. `pre` fires one already flung out (the freeze). Capped at 520 at once. |
 | Props | Things in the robot's hands, painted: the flask, the punk's guitar (held between two parts of the robot, turning with them). |
 | UI | The logo card, the comic panel, the name, the word, SKIP and NEXT (`css/cine.css`). |
 | Sound | `LFCine.SOUNDS`: each cue made in code for now (Web Audio through the game's own output, so mute works), some using the game's recordings (the line break, the bomb's boom). Replace one with `LFCine.sound(name, f)`. `LFCine.on(f)` hears every cue (the tests use it). |
@@ -98,11 +98,11 @@ it opens straight on the held pose, with no particles.
    animation lab (`animation-lab/index.html`), and look them over with `node tools/rig/audit.mjs myMove`.
 2. **Check the poses** from three sides: `node tools/cine/pose-lab.mjs out.png "M('myMove', 1.2)"`, or as a film strip:
    `node tools/rig/film.mjs myMove`.
-3. **Add the film**: `LFCine.add({id, name, short, rarity, unlock, price, icon, word, layers, ground, len, wait, props, tracks, beats})`.
+3. **Add the film**: `LFCine.add({id, name, short, rarity, unlock, price, icon, word, room, layers, len, wait, props, tracks, beats})`.
    Start from one of the four. Put the action in 3-3.5 s, the impact near the end of it (`['impact', t, {freeze, style}]`), the
    `finale` at `len`, and keep the hold's pose alive.
 4. **Look at it**: `node tools/cine/frames.mjs out all` (or `out myId 1.2 3.4 5.0`) writes frames and a contact sheet, headless.
-   Try another phone with `W=375 H=667`.
+   Try another phone with `W=375 H=667`, its sharpness with `DPR=2`, another Title Card with `CARD=comic`.
 5. **Run the test**: `node tests/victory-cinematic.test.mjs` checks every frame of every film keeps the winner in the picture on
    three phone sizes, never puts the lens inside the robot, plays through, skips, and stays within the particle budget.
 6. **Play it** on the profile (WIN) or in a ranked match.
@@ -132,7 +132,6 @@ Rarity is `common`, `rare`, `epic` or `legendary`. `unlock`: `{starter: true}` (
 ### Models and effects
 
 - **A flask and an electric guitar** as small GLB models (Meshy), instead of the painted ones, so they turn with the hands.
-- **An eruption and explosion sprite sheet** (8-12 frames each, painted in the game's style) to replace the soft puffs.
 - **A painted comic burst** per Title Card, for the freeze, instead of the generated rays.
 
 ### Sound
@@ -141,10 +140,10 @@ SOUNDS_TO_MAKE.md, section 7, lists every cue with what it should sound like. Th
 
 ## 8. Limits
 
-- The films are drawn with the robot's own WebGL renderer, not the 3D arena: the backdrops are painted pictures that slide
-  with the camera, not rooms. A camera that orbits far round the robot shows the same picture sliding.
+- The films are drawn with the robot's own WebGL renderer, not the 3D arena: the room is a floor, a wall and light, with nothing
+  standing in it.
 - Moves are keyed by hand; extreme poses (arms above the head) don't read on the robot's proportions.
-- Particles are 2D sprites placed in 3D: they sort against the robot as a whole, not each limb.
+- What flies about is flat pictures placed in 3D: each hides behind the robot's limbs properly, but has no thickness.
 - Sound is placeholder synthesis until recorded sounds replace it.
 - Your opponent's choice reaches you only once the server is deployed with the `vic` field.
 - Friend duels and practice matches end on their own screen, without a film.

@@ -4,9 +4,12 @@
 // data (js/cine-wins.js holds the first ones; CINEMATICS_GUIDE.md explains how to write more): this is the engine that plays
 // any of them. Nothing here changes a save or the match: it only shows what already happened, and a tap skips it.
 //
-// A cinematic: {id, name, short, rarity, unlock, icon, word, layers, ground, start, len, wait, creep, tracks, beats, props}
-//   layers   the backdrops it cuts between, painted once before it starts: {id: {paint, par, ...painter options}}
-//   ground   the floor the robot stands on (a painted texture in the 3D scene): {paint, ...options}
+// A cinematic: {id, name, short, rarity, unlock, icon, word, layers, room, start, len, wait, creep, tracks, beats, props}
+//   room     the place it happens in (js/cine-room.js): black concrete in real 3D, its floor under the robot and a wall behind it, seen by
+//              the film's own camera, so nothing in it can slide against the robot. {wall: how far back the wall is (units), paint:
+//              what is sprayed on it ('graffiti')}
+//   layers   what it cuts between: {stage: {room: true}} is the room (every film has it), {id: {paint, par, ...painter options}} a flat
+//              picture painted once before it starts, filling the screen (the comic burst of the freeze: no room then, only the robot on it)
 //   len      when the action is over and the final pose holds (s); wait: how long that holds before going on to the results
 //   tracks   timed keys, each list sorted by its first number (s, screen time, from the moment the scene is revealed):
 //     act    [t, move, {from, speed, blend}]  the robot's moves (LFAvatar.pose), each blended in from the one before over blend s;
@@ -19,7 +22,8 @@
 //     time   [t, rate, ramp]                  the story clock's speed from t (0: a freeze frame; 0.3: slow motion), reached over ramp s
 //     shake  [t, amp, dur]                    the camera knocked, dying away over dur
 //     zoom   [t, amount, attack, hold, release]  a punch in (amount of the height) on top of the camera's own move
-//     light  [t, {rim, key, keyDir, lit, glow, floor, dim, wash}, ease]  the robot's lighting and the backdrop's (each one eased
+//     light  [t, {rim, key, keyDir, lit, glow, floor, room, dim, wash}, ease]  the robot's lighting and the room's (floor: the light over
+//                                              it, room: one behind it, an alarm's say; rim lights the room from behind too. Each one eased
 //                                              from where that one was); colours are [r, g, b] or names: 'card' (the winner's Title Card)
 //     pulse  [t, {prop, col, hz, dur}]        a light flickering (an alarm)
 //     flash  [t, amount, decay]               a white flash
@@ -42,7 +46,7 @@
 //                                                   the cosmetics: the ones you wear (the game picks one at random each win),
 //                                                   whether you have one, why not, handing one out, the pick for your next win
 //   LFCine.sample(id, t, o)                         the robot's pose, joints and camera t s in (pure: the tests' composition checks)
-//   LFCine.SOUNDS, sound(name, f), on(f), COMP, FX, PAINTERS, speed
+//   LFCine.SOUNDS, sound(name, f), on(f), COMP, FX, PAINTERS, WALLS, speed
 window.LFCine = (() => {
   const AV = () => (window.LFAvatar && LFAvatar.ok ? LFAvatar : null);
   const UI = () => window.LFUI;
@@ -73,7 +77,7 @@ window.LFCine = (() => {
     if (!def || !/^[a-z][a-z0-9-]{1,23}$/.test(def.id || '')) throw new Error('LFCine.add: an id of 2-24 lowercase letters, digits or -');
     const d = Object.assign({name: def.id, short: def.name || def.id, rarity: 'common', unlock: {starter: true}, word: 'WINS!', layers: {}, start: 'stage', len: 4.5, wait: 2.6, creep: 0.05, tracks: {}, beats: [], props: []}, def);
     if (!RARITY.includes(d.rarity)) d.rarity = 'common';
-    if (!d.layers.stage) d.layers = Object.assign({stage: {paint: 'stage'}}, d.layers);
+    if (!d.layers.stage) d.layers = Object.assign({stage: {room: true}}, d.layers);
     REG.set(d.id, d);
     cosmetic(d);
     return d;
@@ -267,10 +271,17 @@ window.LFCine = (() => {
     return p => { const q = [p[0] - e[0], p[1] - e[1], p[2] - e[2]], z = dot(f, q); if (z < 1) return null; return [mx + dot(r, q) / z * fpx, my - dot(u, q) / z * fpx, z, fpx / z]; };
   }
 
+  // the way the camera looks through x, y (px) of the screen: [x, y, z], one unit long
+  function ray(cam, W, Hh, x, y) {
+    const f = nrm(sub(cam.at, cam.eye)); let r = nrm(cross(f, [0, 0, 1])), u = cross(r, f);
+    if (cam.roll) { const c = C(cam.roll), s = S(cam.roll), r2 = vadd(r.map(v => v * c), u.map(v => v * s)); u = vadd(u.map(v => v * c), r.map(v => -v * s)); r = r2; }
+    const k = Hh / (2 * Math.tan(cam.fov * PI / 360)); return nrm([0, 1, 2].map(i => f[i] + r[i] * (x - cam.cx * W) / k - u[i] * (y - cam.cy * Hh) / k));
+  }
+
   // ================================================================ lighting
-  const LIGHTS = ['rim', 'key', 'keyDir', 'lit', 'glow', 'floor', 'dim', 'wash'];
+  const LIGHTS = ['rim', 'key', 'keyDir', 'lit', 'glow', 'floor', 'room', 'dim', 'wash'];
   function lightAt(B, t, pal) {
-    const out = {rim: pal.rim.map(v => v * 0.85), key: [0.42, 0.33, 0.16], keyDir: null, lit: 1, glow: 0, floor: pal.pool, dim: 0, wash: [0, 0, 0, 0]};
+    const out = {rim: pal.rim.map(v => v * 0.85), key: [0.42, 0.33, 0.16], keyDir: null, lit: 1, glow: 0, floor: pal.pool, room: [0, 0, 0], dim: 0, wash: [0, 0, 0, 0]};
     if (!B.LT) {                       // each light's keys on its own: [t, value, ease, over (s)]
       B.LT = {};
       for (const [t0, v, e, dur] of B.T.light) for (const n in v) if (LIGHTS.includes(n)) (B.LT[n] = B.LT[n] || []).push([t0, v[n], e || 'io', dur == null ? 0.3 : dur]);
@@ -294,17 +305,8 @@ window.LFCine = (() => {
     return out;
   }
 
-  // ================================================================ the backdrops, painted once
+  // ================================================================ the flat pictures, painted once
   const PAINTERS = {
-    // the winner's Title Card, painted big (it shifts as the camera moves), darker toward the floor
-    stage(g, W, Hh, pal, R, o) {
-      const card = window.LFCards ? LFCards.get(o.card) : null;
-      if (card) { try { const c = LFCards.paint(card, W, Hh, {focus: o.focus || [0.5, 0.4], seed: 3}); g.drawImage(c, 0, 0); c.width = c.height = 1; } catch (e) { gradientBg(g, W, Hh, pal); } }
-      else gradientBg(g, W, Hh, pal);
-      const v = g.createLinearGradient(0, Hh * 0.45, 0, Hh); v.addColorStop(0, '#0000'); v.addColorStop(1, pal.deep + 'e6');
-      g.fillStyle = v; g.fillRect(0, 0, W, Hh);
-      vignette(g, W, Hh, 0.55);
-    },
     // the comic burst behind the frozen hit: rays out from the robot in the card's colours, ink wedges, halftone, splatter
     burst(g, W, Hh, pal, R, o) {
       const [fx, fy] = (o.focus || [0.5, 0.42]).map((v, i) => v * (i ? Hh : W)), Rr = Math.hypot(W, Hh);
@@ -320,34 +322,8 @@ window.LFCine = (() => {
       halftone(g, W, Hh, fx, fy, pal.ink, 0.5);
       splats(g, W, Hh, R, [pal.ink, pal.base, '#fff'], 18, Math.min(W, Hh) * 0.05);
       vignette(g, W, Hh, 0.7);
-    },
-    // a brick wall in the lab's basement, tagged with graffiti (more lands on it during the film: FX tag)
-    graffiti(g, W, Hh, pal, R, o) {
-      g.fillStyle = '#1a1220'; g.fillRect(0, 0, W, Hh);
-      const bw = W / 7.5, bh = bw * 0.42;
-      for (let y = 0, row = 0; y < Hh; y += bh, row++) for (let x = (row % 2) * -bw / 2; x < W; x += bw) {
-        const l = 14 + R() * 10; g.fillStyle = `hsl(${(285 + R() * 40) % 360} ${18 + R() * 16}% ${l}%)`; g.fillRect(x + 2, y + 2, bw - 4, bh - 4);
-      }
-      const words = o.words || ['BAD', 'CHEM', 'LAB RATS', 'NaCl', 'BOOM', 'H2O', 'MELTDOWN', '!!'];
-      for (let i = 0; i < 9; i++) sprayWord(g, words[i % words.length], fr(R, 0.05, 0.95) * W, fr(R, 0.08, 0.62) * Hh, Math.min(W, Hh) * fr(R, 0.06, 0.13), [pal.base, pal.hi, '#7dff3a', '#ff3cc8', '#3cc8ff'][i % 5], R, fr(R, -0.3, 0.2), 0.75);
-      const v = g.createLinearGradient(0, Hh * 0.5, 0, Hh); v.addColorStop(0, '#0000'); v.addColorStop(1, '#05030ae0');
-      g.fillStyle = v; g.fillRect(0, 0, W, Hh);
-      vignette(g, W, Hh, 0.6);
-    },
-    // the lab in trouble: the stage, washed red, hazard tape across the top
-    alarm(g, W, Hh, pal, R, o) {
-      PAINTERS.stage(g, W, Hh, pal, R, o);
-      g.fillStyle = '#ff1f1f30'; g.fillRect(0, 0, W, Hh);
-      const y = Hh * 0.08, th = Math.min(W, Hh) * 0.035;
-      g.save(); g.translate(0, y); g.rotate(-0.06); g.fillStyle = '#ffcf1f'; g.fillRect(-W * 0.1, 0, W * 1.3, th);
-      g.fillStyle = '#111'; for (let x = -W * 0.1; x < W * 1.2; x += th * 2) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + th, 0); g.lineTo(x + th * 0.4, th); g.lineTo(x - th * 0.6, th); g.fill(); }
-      g.restore();
-    },
-    // the paper the logo is sprayed on
-    paper(g, W, Hh, pal, R) { g.fillStyle = '#f6f1ea'; g.fillRect(0, 0, W, Hh); splats(g, W, Hh, R, [pal.base + '40', pal.hi + '30'], 10, Math.min(W, Hh) * 0.08); },
-    ink(g, W, Hh, pal, R) { g.fillStyle = pal.ink; g.fillRect(0, 0, W, Hh); splats(g, W, Hh, R, [pal.base, pal.deep], 14, Math.min(W, Hh) * 0.06); halftone(g, W, Hh, W / 2, Hh * 0.42, pal.base, 0.35); }
+    }
   };
-  function gradientBg(g, W, Hh, pal) { const v = g.createLinearGradient(0, 0, 0, Hh); v.addColorStop(0, pal.deep); v.addColorStop(0.55, pal.base); v.addColorStop(1, pal.ink); g.fillStyle = v; g.fillRect(0, 0, W, Hh); }
   function vignette(g, W, Hh, k) { const v = g.createRadialGradient(W / 2, Hh * 0.45, Math.min(W, Hh) * 0.3, W / 2, Hh * 0.45, Math.hypot(W, Hh) * 0.62); v.addColorStop(0, '#0000'); v.addColorStop(1, `rgba(0,0,0,${k})`); g.fillStyle = v; g.fillRect(0, 0, W, Hh); }
   function halftone(g, W, Hh, fx, fy, col, k) {
     const step = Math.max(7, Math.min(W, Hh) / 70), Rr = Math.hypot(W, Hh) / 2; g.fillStyle = col; g.globalAlpha = k;
@@ -365,8 +341,13 @@ window.LFCine = (() => {
       for (let j = 0; j < 7; j++) { const a = R() * 6.28, d = r * fr(R, 1.2, 2.6), rr = r * fr(R, 0.06, 0.2); g.beginPath(); g.arc(x + C(a) * d, y + S(a) * d, rr, 0, 6.29); g.fill(); }
     }
   }
-  // a graffiti word: the game's lettering (Drip, which keeps its own paint; the outline and colour show on Knewave's gap
-  // characters), drips
+  // a graffiti word on the wall, in the game's own spray paint (LFSpray, as WINS! is), x, y its middle, size its height; or plain lettering where there is none
+  function tagWord(g, txt, x, y, size, col, R, rot = 0, alpha = 1) {
+    let c = null; const key = txt + col;
+    try { c = (window.LFSpray && LFSpray.paint ? LFSpray.paint(txt, {size: 110, fill: ['#ffffff', col], splat: col, drips: 3, seed: hash(key)}) : null); } catch (e) {}
+    if (!c) return sprayWord(g, txt, x, y, size, col, R, rot, alpha);
+    const k = size / 110 * c.cssW / c.width; g.save(); g.globalAlpha = alpha; g.translate(x, y); g.rotate(rot); g.scale(k, k); g.drawImage(c, -c.width / 2, -c.height / 2); g.restore(); c.width = c.height = 1;
+  }
   function sprayWord(g, txt, x, y, size, col, R, rot = 0, alpha = 1) {
     g.save(); g.globalAlpha = alpha; g.translate(x, y); g.rotate(rot);
     g.font = `${Math.round(size)}px 'Drip', 'Knewave', 'Barlow Condensed', system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -376,41 +357,21 @@ window.LFCine = (() => {
     for (let i = 0; i < 3 + Math.floor(R() * 3); i++) { const dx = fr(R, -w / 2, w / 2), len = size * fr(R, 0.3, 1.1); g.fillRect(dx, size * 0.25, size * 0.07, len); g.beginPath(); g.arc(dx + size * 0.035, size * 0.25 + len, size * 0.07, 0, 6.29); g.fill(); }
     g.restore();
   }
-  // the floor the robot stands on, square (sent to the GPU once): poured concrete, the card's colour in the cracks, hazard
-  // stripes round a ring, old paint splats and a drain
-  const GROUNDS = {
-    concrete(g, N, pal, R, o) {
-      g.fillStyle = o.base || '#3b3540'; g.fillRect(0, 0, N, N);
-      for (let i = 0; i < 2600; i++) { const v = 40 + R() * 40; g.fillStyle = `rgba(${v},${v - 4},${v + 6},${fr(R, 0.05, 0.25)})`; g.fillRect(R() * N, R() * N, fr(R, 2, 9), fr(R, 2, 9)); }
-      g.strokeStyle = '#1a161e'; g.lineWidth = 3;
-      for (let i = 0; i < 9; i++) { g.beginPath(); let x = R() * N, y = R() * N; g.moveTo(x, y); for (let j = 0; j < 7; j++) { x += fr(R, -60, 60); y += fr(R, -60, 60); g.lineTo(x, y); } g.stroke(); }
-      const c = N / 2;
-      g.strokeStyle = pal.glow + '55'; g.lineWidth = N * 0.012; g.beginPath(); g.arc(c, c, N * 0.16, 0, 6.29); g.stroke();
-      if (o.hazard !== false) {         // hazard stripes round a ring
-        const r0 = N * 0.25, r1 = N * 0.28, n = 48;
-        for (let i = 0; i < n; i++) { const a = i / n * 6.283, b = (i + 1) / n * 6.283; g.fillStyle = i % 2 ? '#ffcf1f' : '#141014'; g.beginPath(); g.arc(c, c, r1, a, b); g.arc(c, c, r0, b, a, true); g.fill(); }
-      }
-      splats(g, N, N, R, [pal.base + 'aa', '#7dff3a88', '#ff3cc888', pal.hi + '88'], o.splats || 12, N * 0.035);
-      g.fillStyle = '#0a080c'; for (let i = 0; i < 6; i++) g.fillRect(c + N * 0.34, c - N * 0.08 + i * N * 0.03, N * 0.08, N * 0.012);   // a drain
-      const v = g.createRadialGradient(c, c, N * 0.1, c, c, N * 0.5); v.addColorStop(0, '#0000'); v.addColorStop(1, '#000a'); g.fillStyle = v; g.fillRect(0, 0, N, N);
-    },
-    // the basement's floor: darker, wet, tagged
-    street(g, N, pal, R, o) {
-      GROUNDS.concrete(g, N, pal, R, Object.assign({base: '#26222c', hazard: false, splats: 22}, o));
-      for (let i = 0; i < 5; i++) sprayWord(g, ['BAD', 'CHEM', 'X', '!!', 'LAB'][i], fr(R, 0.15, 0.85) * N, fr(R, 0.15, 0.85) * N, N * fr(R, 0.05, 0.09), ['#ff3cc8', '#7dff3a', pal.base, '#3cc8ff', '#fff'][i], R, R() * 6.28, 0.55);
+  // what is sprayed on the room's wall before the film starts (more lands on it during it: FX tag). On a clear canvas: the concrete shows through
+  const WALLS = {
+    graffiti(g, W, Hh, pal, R) {
+      const cols = [pal.base, '#ff3cc8', '#7dff3a', '#3cc8ff', '#ffb02f'];
+      splats(g, W, Hh, R, cols.map(c => c + 'a0'), 7, Hh * 0.05);
+      [['MELTDOWN', 0.3, 0.13, 0.15], ['NaCl', 0.63, 0.14, 0.17], ['BOOM', 0.88, 0.2, 0.2], ['H2O', 0.09, 0.4, 0.17], ['LAB RATS', 0.74, 0.52, 0.14], ['X', 0.44, 0.42, 0.2], ['!!', 0.94, 0.66, 0.18], ['RIOT', 0.19, 0.72, 0.2]].forEach(([w, x, y, h], i) => tagWord(g, w, x * W, y * Hh, Hh * h, cols[i % 5], R, fr(R, -0.16, 0.06), 0.9));
     }
   };
 
   // ================================================================ particles: world points seen through the camera, in front of the
-  // robot or behind it (by depth), plus flat ones on the screen. They run on the story clock, so a freeze holds them in the air.
-  const SPRITES = new Map();
-  function sprite(kind, col) {         // a soft puff or a paint blob in one colour, drawn once
-    const key = kind + col; let c = SPRITES.get(key); if (c) return c;
-    c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d');
-    if (kind === 'puff') { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, col); r.addColorStop(0.55, col.length === 7 ? col + '88' : col); r.addColorStop(1, col.length === 7 ? col + '00' : 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }
-    else { const R = rng(hash(key)); g.fillStyle = col; blobPath(g, 32, 32, 24, R, 0.22); g.fill(); g.fillStyle = '#ffffff55'; g.beginPath(); g.ellipse(24, 22, 7, 4, -0.6, 0, 6.29); g.fill(); }
-    SPRITES.set(key, c); return c;
-  }
+  // robot or behind it (by depth), plus flat ones on the screen. They run on the story clock, so a freeze holds them in the air. They are
+  // drawn on the robot's own canvas, all at once (LFRoom.sprites); two kinds are light, not things: 'light' (a fire's, on the floor, the
+  // wall and in the air) and 'ring' (running out over the floor).
+  const RGBA = new Map();
+  const rgba = c => { let v = RGBA.get(c); if (!v) { const n = parseInt((c || '#fff').slice(1).replace(/^(.)(.)(.)$/, '$1$1$2$2$3$3').padEnd(8, 'f'), 16) >>> 0; RGBA.set(c, v = [(n >>> 24) / 255, (n >>> 16 & 255) / 255, (n >>> 8 & 255) / 255, (n & 255) / 255]); } return v; };
   const BOMBPIC = (() => { let c = null; return () => { if (c) return c; c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d');
     g.fillStyle = '#16121c'; g.beginPath(); g.arc(48, 54, 32, 0, 6.29); g.fill(); g.strokeStyle = '#000'; g.lineWidth = 4; g.stroke();
     g.fillStyle = '#ff3cc8'; g.beginPath(); g.arc(48, 54, 32, -0.4, 0.4); g.lineTo(48, 54); g.fill();
@@ -437,8 +398,8 @@ window.LFCine = (() => {
     g.fillStyle = '#ffffff55'; g.beginPath(); g.ellipse(170, 40, 12, 4, -0.3, 0, 6.29); g.fill(); return c; }; })();
 
   function particles() {
-    const L = [], streams = [];
-    const push = p => { if (L.length > 520) L.splice(0, 30); L.push(Object.assign({t: 0, life: 1, size: 3, size1: null, vx: 0, vy: 0, vz: 0, g: 0, drag: 0, rot: 0, vr: 0, a: 1}, p)); };
+    const L = [], streams = []; let count = 0;
+    const push = p => { if (L.length > 520) L.splice(0, 30); L.push(Object.assign({n: count++, t: 0, life: 1, size: 3, size1: null, vx: 0, vy: 0, vz: 0, g: 0, drag: 0, rot: 0, vr: 0, a: 1}, p)); };
     function step(dt) {
       if (dt <= 0) return;
       for (const s of streams) if (s.left > 0) { s.acc += dt * s.rate; while (s.acc >= 1) { s.acc--; s.f(); } s.left -= dt; }
@@ -450,76 +411,91 @@ window.LFCine = (() => {
         else if (!p.scr && p.z < 0 && p.floor !== false) { p.z = 0; p.vz = 0; p.vx *= 0.6; p.vy *= 0.6; }
       }
     }
-    function draw(gb, gf, pr, W, Hh, depthR) {
+    const left = p => { const k = p.t / p.life; return p.a * (p.fadeIn ? clamp(p.t / p.fadeIn) : 1) * (1 - clamp((k - (p.hold || 0.6)) / (1 - (p.hold || 0.6)))); };
+    // onto Q (LFRoom.sprites), seen by pr (projector)
+    function draw(Q, pr, W, Hh) {
       for (const p of L) {
-        const k = p.t / p.life, a = p.a * (p.fadeIn ? clamp(p.t / p.fadeIn) : 1) * (1 - clamp((k - (p.hold || 0.6)) / (1 - (p.hold || 0.6))));
-        if (a <= 0.01) continue;
-        let x, y, sc, g;
-        if (p.scr) { x = p.x * W; y = p.y * Hh; sc = Math.min(W, Hh) / 100; g = p.front ? gf : gb; }
-        else { const q = pr([p.x, p.y, p.z]); if (!q) continue; [x, y] = q; sc = q[3]; g = p.layer === 'front' ? gf : p.layer === 'back' ? gb : q[2] > depthR + 4 ? gb : gf; }
-        const sz = (p.size1 == null ? p.size : lerp(p.size, p.size1, E.out(k))) * sc;
+        if (p.k === 'light' || p.k === 'ring') continue;
+        const k = p.t / p.life; let a = left(p); if (a <= 0.01) continue;
+        let x, y, sc, d;
+        if (p.scr) { x = p.x * W; y = p.y * Hh; sc = Math.min(W, Hh) / 100; d = p.front ? 0 : Infinity; }
+        else { const q = pr([p.x, p.y, p.z]); if (!q) continue; [x, y, d, sc] = q; a *= clamp((d - 6) / 16); if (p.layer === 'front') d = 0; else if (p.layer === 'back') d = Infinity; }   // (gone before it touches the lens)
+        const sz = (p.size1 == null ? p.size : lerp(p.size, p.size1, E.out(k))) * sc, c0 = rgba(p.col), c = [c0[0], c0[1], c0[2], c0[3] * a], v = p.n;
         if (sz < 0.3 && p.k !== 'streak') continue;
-        g.globalAlpha = a;
+        const put = (cell, hw, hh = hw, rot = p.rot, add = 0, col = c) => Q.quad(x, y, hw, hh, rot, d, cell, col, add);
+        const line = (dt, w, cell, add) => { const q2 = p.scr ? [x - p.vx * dt * W, y - p.vy * dt * Hh] : pr([p.x - p.vx * dt, p.y - p.vy * dt, p.z - p.vz * dt]); if (!q2) return; const dx = x - q2[0], dy = y - q2[1], l = Math.hypot(dx, dy); Q.quad((x + q2[0]) / 2, (y + q2[1]) / 2, l / 2 + w, w, Math.atan2(dy, dx), d, cell, c, add); };   // along the way it flies
         switch (p.k) {
-          case 'puff': case 'blob': { const c = sprite(p.k === 'puff' ? 'puff' : 'blob', p.col); g.globalCompositeOperation = p.add ? 'lighter' : 'source-over'; g.save(); g.translate(x, y); g.rotate(p.rot); g.drawImage(c, -sz, -sz, sz * 2, sz * 2); g.restore(); g.globalCompositeOperation = 'source-over'; break; }
-          case 'spark': { const q2 = p.scr ? [x - p.vx * 0.03 * W, y - p.vy * 0.03 * Hh] : pr([p.x - p.vx * 0.035, p.y - p.vy * 0.035, p.z - p.vz * 0.035]); if (!q2) break; g.globalCompositeOperation = 'lighter'; g.strokeStyle = p.col; g.lineWidth = Math.max(1, sz); g.lineCap = 'round'; g.beginPath(); g.moveTo(q2[0], q2[1]); g.lineTo(x, y); g.stroke(); g.globalCompositeOperation = 'source-over'; break; }
-          case 'drop': { const sp = Math.hypot(p.vx, p.vy, p.vz) * 0.012 + 1; g.fillStyle = p.col; g.save(); g.translate(x, y); g.rotate(p.scr ? Math.atan2(p.vy, p.vx) : Math.atan2(-p.vz, p.vx) ); g.beginPath(); g.ellipse(0, 0, sz * Math.min(3, sp), sz, 0, 0, 6.29); g.fill(); g.restore(); break; }
-          case 'bubble': { g.strokeStyle = p.col; g.lineWidth = Math.max(1, sz * 0.18); g.beginPath(); g.arc(x, y, sz, 0, 6.29); g.stroke(); g.fillStyle = '#ffffffaa'; g.beginPath(); g.arc(x - sz * 0.35, y - sz * 0.35, sz * 0.22, 0, 6.29); g.fill(); break; }
-          case 'flake': { g.fillStyle = p.col; g.save(); g.translate(x, y); g.rotate(p.rot); g.scale(C(p.rot * 1.7), 1); g.fillRect(-sz, -sz * 0.55, sz * 2, sz * 1.1); g.restore(); break; }
-          case 'chunk': { g.fillStyle = p.col; g.save(); g.translate(x, y); g.rotate(p.rot); g.beginPath(); g.moveTo(-sz, -sz * 0.6); g.lineTo(sz * 0.8, -sz); g.lineTo(sz, sz * 0.7); g.lineTo(-sz * 0.5, sz); g.fill(); g.restore(); break; }
-          case 'glint': { g.globalCompositeOperation = 'lighter'; g.fillStyle = p.col; const s2 = sz * (1 + 0.6 * S(k * PI)); g.save(); g.translate(x, y); g.rotate(p.rot); g.beginPath(); for (let i = 0; i < 8; i++) { const rr = i % 2 ? s2 * 0.18 : s2, an = i / 8 * 6.283; g.lineTo(C(an) * rr, S(an) * rr); } g.fill(); g.restore(); g.globalCompositeOperation = 'source-over'; break; }
-          case 'ring': { const pts = []; for (let i = 0; i <= 20; i++) { const an = i / 20 * 6.283, rr = lerp(p.size, p.size1, E.out(k)); const q2 = pr([p.x + C(an) * rr, p.y + S(an) * rr, p.z || 0.3]); if (q2) pts.push(q2); } if (pts.length < 3) break; g.strokeStyle = p.col; g.lineWidth = Math.max(1.5, p.w * sc); g.beginPath(); pts.forEach((q2, i) => i ? g.lineTo(q2[0], q2[1]) : g.moveTo(q2[0], q2[1])); g.stroke(); break; }
-          case 'streak': { const len = (p.len || 40) * sc, an = p.ang; g.save(); g.translate(x, y); g.rotate(an); const gr = g.createLinearGradient(-len, 0, 0, 0); gr.addColorStop(0, '#0000'); gr.addColorStop(1, p.col); g.fillStyle = gr; g.beginPath(); g.moveTo(-len, 0); g.lineTo(0, -p.w * sc); g.lineTo(len * 0.12, 0); g.lineTo(0, p.w * sc); g.fill(); g.restore(); break; }
-          case 'drip': { g.fillStyle = p.col; const len = (p.y - p.y0) * Hh; g.fillRect(x - sz / 2, p.y0 * Hh, sz, len); g.beginPath(); g.arc(x, y, sz * 0.75, 0, 6.29); g.fill(); break; }
-          case 'bomb': { const c = BOMBPIC(); g.save(); g.translate(x, y); g.rotate(p.rot); g.drawImage(c, -sz, -sz * 1.1, sz * 2, sz * 2); g.restore(); if (S(p.t * 40) > 0) { g.globalCompositeOperation = 'lighter'; g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(x + sz * 0.33, y - sz * 0.95, sz * 0.18, 0, 6.29); g.fill(); g.globalCompositeOperation = 'source-over'; } break; }
-          case 'flask': { const c = FLASKPIC(); g.save(); g.translate(x, y); g.rotate(p.rot); g.drawImage(c, -sz * 0.66, -sz, sz * 1.33, sz * 2); g.restore(); break; }
+          case 'puff': put('puff' + v % 4, sz * 1.3, sz * 1.3 * (p.flat || 1), p.flat ? 0 : p.rot + v, p.add ? 1 : 0); break;
+          case 'foam': put('foam' + v % 3, sz * 1.15, sz * 1.15, p.rot); break;
+          case 'glow': put('glow', sz, sz, 0, 1); break;
+          case 'flame': put('flame' + v % 3, sz * (v % 2 ? -0.62 : 0.62), sz * 1.25, p.rot, 1); break;
+          case 'blob': put('blob' + v % 3, sz * 1.4); break;
+          case 'spark': line(0.035, Math.max(1, sz), 'streak', 1); break;
+          case 'drop': line(0.016, sz, 'blob' + v % 3, 0); break;
+          case 'bubble': put('bubble', sz * 1.2, sz * 1.2, 0); break;
+          case 'flake': { const t = C(p.rot * 1.7), l = 0.72 + 0.28 * Math.abs(t); put('box', sz * Math.max(0.08, Math.abs(t)), sz * 0.55, p.rot, 0, [c[0] * l, c[1] * l, c[2] * l, c[3]]); break; }
+          case 'chunk': put('chunk', sz * 1.1); break;
+          case 'glint': { const s2 = sz * (1 + 0.6 * S(k * PI)); put('star', s2, s2, p.rot, 1); put('glow', s2 * 0.8, s2 * 0.8, 0, 1); break; }
+          case 'streak': { const l = (p.len || 40) * sc; Q.quad(x - C(p.ang) * l * 0.44, y - S(p.ang) * l * 0.44, l * 0.56, p.w * sc * 0.6, p.ang, d, 'streak', [c[0], c[1], c[2], c[3] * 0.5], 1); break; }
+          case 'drip': { const l = (p.y - p.y0) * Hh; Q.quad(x, p.y0 * Hh + l / 2, sz / 2, l / 2, 0, d, 'box', c); Q.quad(x, y, sz * 0.8, sz * 0.8, 0, d, 'disc', c); break; }
+          case 'bomb': put('bomb', sz, sz * 1.05, p.rot, 0, [1, 1, 1, a]); if (S(p.t * 40) > 0) Q.quad(x + C(p.rot) * sz * 0.33 + S(p.rot) * sz * 0.95, y - C(p.rot) * sz * 0.95 + S(p.rot) * sz * 0.33, sz * 0.6, sz * 0.6, 0, d, 'glow', [1, 0.82, 0.25, a], 1); break;
+          case 'flask': put('flask', sz * 0.66, sz, p.rot, 0, [1, 1, 1, a]); break;
         }
       }
-      g = null;
-      gb.globalAlpha = 1; gf.globalAlpha = 1;
     }
+    // the light of it all on the room: the brightest few fires, the rings on the floor
+    const lights = () => L.filter(p => p.k === 'light').map(p => { const k = p.t / p.life, a = (p.burn ? Math.min(1, p.t * 5) * Math.min(1, (p.life - p.t) * 2) * (0.78 + 0.14 * S(p.t * 23 + p.n) + 0.12 * S(p.t * 9.7 + p.n * 2)) : (1 - k) * (1 - k)); return {p: [p.x, p.y, Math.max(6, p.z)], r: p.r || 60, col: p.col.map(v => v * a)}; }).sort((a, b) => b.col[0] + b.col[1] + b.col[2] - a.col[0] - a.col[1] - a.col[2]);
+    const rings = () => L.filter(p => p.k === 'ring').slice(-2).map(p => { const k = p.t / p.life, c = rgba(p.col), a = left(p) * c[3] * 5; return {x: p.x, y: p.y, r: lerp(p.size, p.size1, E.out(k)), w: p.w * 1.6 + 0.4, col: c.slice(0, 3).map(v => v * v * a)}; });
     // the particles from index i on, moved dt s ahead on their own (an effect fired into a freeze: already flung out)
     function advance(i, dt) {
       const keep = L.slice(0, i), rest = L.slice(i); L.length = 0; L.push(...rest);
       const ss = streams.splice(0); for (let k = 0; k < 6; k++) step(dt / 6); streams.push(...ss);
       L.unshift(...keep);
     }
-    return {L, streams, push, step, draw, advance, clear() { L.length = 0; streams.length = 0; }};
+    return {L, streams, push, step, draw, lights, rings, advance, clear() { L.length = 0; streams.length = 0; }};
   }
 
   // the effects: each throws particles (o.at: a part of the robot or a point; o.scr: flat on the screen)
   const FX = {
-    dust(P, o, ctx) { const p = ctx.at(o.at || 'feet'), R = ctx.R; for (let i = 0; i < (o.n || 6); i++) { const a = R() * 6.28, v = fr(R, 6, 18); P.push({k: 'puff', x: p[0], y: p[1], z: 0.5, vx: C(a) * v, vy: S(a) * v, vz: fr(R, 1, 4), drag: 3, life: fr(R, 0.4, 0.8), size: fr(R, 1.8, 3), size1: fr(R, 5, 8), col: o.col || '#cbbba8', a: 0.55}); } },
+    dust(P, o, ctx) {                  // low and thin, rolling out over the concrete
+      const p = ctx.at(o.at || 'feet'), R = ctx.R;
+      for (let i = 0; i < (o.n || 6); i++) { const a = R() * 6.28, v = fr(R, 9, 24); P.push({k: 'puff', x: p[0] + C(a) * 3, y: p[1] + S(a) * 3, z: 0.6, vx: C(a) * v, vy: S(a) * v, vz: fr(R, 0.5, 2.5), drag: 3.4, life: fr(R, 0.5, 1), size: fr(R, 1.2, 2.2), size1: fr(R, 4, 7.5), flat: 0.5, col: o.col || '#8b8884', a: 0.3, hold: 0.15}); }
+    },
     sparks(P, o, ctx) { const p = ctx.at(o.at || 'chest'), R = ctx.R; for (let i = 0; i < (o.n || 14); i++) { const a = R() * 6.28, b = fr(R, -0.4, 1.2), v = fr(R, 40, 110) * (o.v || 1); P.push({k: 'spark', x: p[0], y: p[1], z: p[2], vx: C(a) * C(b) * v, vy: S(a) * C(b) * v, vz: S(b) * v, g: 90, drag: 1.5, life: fr(R, 0.3, 0.7), size: fr(R, 0.25, 0.5), col: o.col || '#ffe08a', layer: o.layer}); } },
     glint(P, o, ctx) { const p = ctx.at(o.at || 'visor'); P.push({k: 'glint', x: p[0] - 3, y: p[1] - 3, z: p[2] + 4, life: 0.55, size: o.size || 5, col: '#ffffff', rot: 0.2, vr: 1.5, layer: 'front', hold: 0.4}); },
     // a ring of light across the floor
-    ring(P, o, ctx) { const p = ctx.at(o.at || 'root'); P.push({k: 'ring', x: p[0], y: p[1], z: 0.3, life: o.life || 0.6, size: o.r0 || 6, size1: o.r1 || 60, w: o.w || 1.2, col: o.col || '#ffffffcc', layer: 'back', floor: false}); },
+    ring(P, o, ctx) { const p = ctx.at(o.at || 'root'); P.push({k: 'ring', x: p[0], y: p[1], z: 0.3, life: o.life || 0.6, size: o.r0 || 6, size1: o.r1 || 60, w: o.w || 1.2, col: o.col || '#ffffffcc', floor: false}); },
     // paint flung out radially from the robot (the hit, the punk's landing)
     splatter(P, o, ctx) {
       const p = ctx.at(o.at || 'chest'), R = ctx.R, cols = o.cols || [ctx.pal.base, ctx.pal.hi, '#ffffff', '#7dff3a', '#ff3cc8'];
-      for (let i = 0; i < (o.n || 24); i++) { const a = R() * 6.28, b = fr(R, -0.5, 1.0), v = fr(R, 110, 230) * (o.v || 1); P.push({k: i % 3 ? 'drop' : 'blob', x: p[0], y: p[1] + 4, z: p[2], vx: C(a) * C(b) * v, vy: S(a) * C(b) * v * 0.5 + 30, vz: S(b) * v, g: 120, drag: 1.6, life: fr(R, 0.7, 1.2), size: fr(R, 0.45, 1.15), col: cols[i % cols.length], rot: R() * 6, vr: fr(R, -6, 6), layer: i % 4 ? 'back' : null}); }
+      for (let i = 0; i < (o.n || 24); i++) { const a = R() * 6.28, b = fr(R, -0.5, 1.0), v = fr(R, 110, 230) * (o.v || 1); P.push({k: i % 3 ? 'drop' : 'blob', x: p[0], y: p[1] + 4, z: p[2], vx: C(a) * C(b) * v, vy: S(a) * C(b) * v * 0.5 + 30, vz: S(b) * v, g: 120, drag: 1.6, life: fr(R, 0.7, 1.2), size: fr(R, 0.45, 1.15), col: cols[i % cols.length], rot: R() * 6, vr: fr(R, -6, 6)}); }
     },
     // the experiment going off behind: a towering column of foam in toxic colours, drops raining out, a ring across the floor
     eruption(P, o, ctx) {
       const p = ctx.at(o.at || [0, 80, 0]), R = ctx.R, cols = o.cols || ['#7dff3a', '#c6ff5a', '#ff3cc8', ctx.pal.hi, '#3cc8ff', '#ffffff'];
-      for (let i = 0; i < 46; i++) { const a = R() * 6.28, v = fr(R, 4, 26), up = fr(R, 40, 170); P.push({k: 'puff', x: p[0] + C(a) * 4, y: p[1] + S(a) * 4, z: fr(R, 0, 10), vx: C(a) * v, vy: S(a) * v, vz: up, g: 55, drag: 1.4, life: fr(R, 1.6, 3.2), size: fr(R, 6, 11), size1: fr(R, 16, 30), col: cols[i % cols.length], a: 0.95, hold: 0.7}); }
+      for (let i = 0; i < 64; i++) { const a = R() * 6.28, v = fr(R, 3, 24), up = fr(R, 20, 175); P.push({k: 'foam', x: p[0] + C(a) * 4, y: p[1] + S(a) * 4, z: fr(R, 0, 10), vx: C(a) * v, vy: S(a) * v, vz: up, g: 55, drag: 1.4, life: fr(R, 1.6, 3.2), size: fr(R, 4, 8), size1: fr(R, 10, 21), col: cols[i % cols.length], rot: R() * 6, vr: fr(R, -0.6, 0.6), hold: 0.72}); }
+      P.push({k: 'light', x: p[0], y: p[1] - 16, z: 34, r: 95, col: o.light || [9, 22, 3], life: 2.4, floor: false});
       for (let i = 0; i < 36; i++) { const a = R() * 6.28, b = fr(R, 0.4, 1.3), v = fr(R, 60, 150); P.push({k: i % 2 ? 'drop' : 'blob', x: p[0], y: p[1], z: 20, vx: C(a) * C(b) * v, vy: S(a) * C(b) * v, vz: S(b) * v, g: 110, drag: 0.6, life: fr(R, 1.2, 2.2), size: fr(R, 1.2, 3), col: cols[i % cols.length], rot: R() * 6, vr: fr(R, -5, 5), hold: 0.8}); }
       P.push({k: 'ring', x: p[0], y: p[1], z: 0.3, life: 0.8, size: 10, size1: 150, w: 2.2, col: '#c6ff5acc', floor: false});
     },
     // something blowing up: a fireball, smoke after it, chunks and sparks
     explosion(P, o, ctx) {
       const p = ctx.at(o.at || [0, 100, 0]), R = ctx.R, k = o.big || 1;
-      for (let i = 0; i < 16 * k; i++) { const a = R() * 6.28, b = fr(R, 0, 1.3), v = fr(R, 20, 70) * k; P.push({k: 'puff', x: p[0], y: p[1], z: p[2] + 8, vx: C(a) * C(b) * v, vy: S(a) * C(b) * v, vz: S(b) * v, drag: 2.5, life: fr(R, 0.4, 0.8), size: 6 * k, size1: fr(R, 14, 24) * k, col: ['#fff3c0', '#ffd23f', '#ff8a1a', '#ff3b1a'][i % 4], add: true}); }
-      for (let i = 0; i < 12 * k; i++) { const a = R() * 6.28, v = fr(R, 8, 26) * k; P.push({k: 'puff', x: p[0], y: p[1], z: p[2] + 14, vx: C(a) * v, vy: S(a) * v, vz: fr(R, 20, 45), drag: 1.2, life: fr(R, 1.4, 2.4), size: 8 * k, size1: fr(R, 22, 36) * k, col: ['#6b6170', '#857a88', '#4f4756'][i % 3], a: 0.42, fadeIn: 0.35}); }
-      for (let i = 0; i < 12 * k; i++) { const a = R() * 6.28, b = fr(R, 0.2, 1.3), v = fr(R, 50, 120) * k; P.push({k: 'chunk', x: p[0], y: p[1], z: p[2] + 6, vx: C(a) * C(b) * v, vy: S(a) * C(b) * v, vz: S(b) * v, g: 140, drag: 0.4, life: fr(R, 0.9, 1.5), size: fr(R, 0.8, 2) * k, col: '#1c1820', rot: R() * 6, vr: fr(R, -9, 9)}); }
+      P.push({k: 'light', x: p[0], y: p[1] - 10, z: p[2] + 22, r: 85 * k, col: o.light || [26, 10, 2.4], life: 1.1, floor: false});
+      P.push({k: 'glow', x: p[0], y: p[1], z: p[2] + 14, life: 0.3, size: 24 * k, size1: 42 * k, col: '#ff9a48', a: 0.45, hold: 0.2, floor: false});
+      for (let i = 0; i < 18 * k; i++) { const a = R() * 6.28, b = fr(R, 0, 1.3), v = fr(R, 20, 80) * k; P.push({k: 'puff', x: p[0], y: p[1], z: p[2] + 8, vx: C(a) * C(b) * v, vy: S(a) * C(b) * v, vz: S(b) * v, drag: 2.5, life: fr(R, 0.45, 0.95), size: 5 * k, size1: fr(R, 13, 23) * k, col: ['#ffd98a', '#ffac2f', '#ff6a14', '#ff3b1a'][i % 4], rot: R() * 6, vr: fr(R, -1, 1), add: true, a: 0.5, hold: 0.3}); }
+      for (let i = 0; i < 14 * k; i++) { const a = R() * 6.28, v = fr(R, 8, 26) * k; P.push({k: 'puff', x: p[0], y: p[1] + 4, z: p[2] + 14, vx: C(a) * v, vy: S(a) * v, vz: fr(R, 20, 45), drag: 1.2, life: fr(R, 1.4, 2.6), size: 8 * k, size1: fr(R, 20, 34) * k, col: ['#4a4340', '#37322f', '#5d524a'][i % 3], a: 0.62, rot: R() * 6, vr: fr(R, -0.4, 0.4), fadeIn: 0.25}); }
+      for (let i = 0; i < 12 * k; i++) { const a = R() * 6.28, b = fr(R, 0.2, 1.3), v = fr(R, 50, 120) * k; P.push({k: 'chunk', x: p[0], y: p[1], z: p[2] + 6, vx: C(a) * C(b) * v, vy: S(a) * C(b) * v, vz: S(b) * v, g: 140, drag: 0.4, life: fr(R, 0.9, 1.5), size: fr(R, 0.8, 2) * k, col: '#5a534e', rot: R() * 6, vr: fr(R, -9, 9)}); }
       FX.sparks(P, {at: p, n: 18 * k, v: 1.4 * k, col: '#ffd08a'}, ctx);
       P.push({k: 'ring', x: p[0], y: p[1], z: 0.3, life: 0.6, size: 8, size1: 90 * k, w: 2, col: '#ffb45acc', floor: false});
     },
     // fire burning for a while at a point (a stream)
     fire(P, o, ctx) {
       const p = ctx.at(o.at || [40, 110, 0]), R = ctx.R;
-      P.streams.push({rate: o.rate || 22, left: o.dur || 4, acc: 0, f: () => { const a = R() * 6.28; P.push({k: 'puff', x: p[0] + C(a) * fr(R, 0, 9), y: p[1] + S(a) * fr(R, 0, 6), z: fr(R, 0, 4), vx: fr(R, -4, 4), vy: fr(R, -2, 2), vz: fr(R, 18, 40), drag: 1, life: fr(R, 0.5, 1.0), size: fr(R, 4, 7), size1: 1.5, col: ['#ffd23f', '#ff8a1a', '#ff3b1a'][Math.floor(R() * 3)], add: true});
-        if (R() < 0.35) P.push({k: 'puff', x: p[0], y: p[1], z: 18, vx: fr(R, -5, 5), vy: fr(R, -3, 3), vz: fr(R, 14, 26), drag: 0.8, life: fr(R, 1.4, 2.4), size: 7, size1: 20, col: '#6b6170', a: 0.35, fadeIn: 0.3}); }});
+      P.push({k: 'light', x: p[0], y: p[1] - 12, z: 16, r: 62, col: o.light || [13, 4.6, 0.9], life: o.dur || 4, burn: true, floor: false});
+      P.streams.push({rate: o.rate || 26, left: o.dur || 4, acc: 0, f: () => { const a = R() * 6.28, b = fr(R, 0, 10), l = 1 - b / 16; P.push({k: 'flame', x: p[0] + C(a) * b, y: p[1] + S(a) * b * 0.6, z: 5 * l, vx: fr(R, -2, 2), vy: 0, vz: fr(R, 10, 26) * l, life: fr(R, 0.45, 0.85), size: fr(R, 7, 12) * l, size1: fr(R, 3, 5), col: ['#ffb02f', '#ff7a1a', '#ff4a12'][Math.floor(R() * 3)], rot: fr(R, -0.16, 0.16), a: 0.8, fadeIn: 0.1, hold: 0.25, floor: false});
+        if (R() < 0.3) P.push({k: 'spark', x: p[0] + fr(R, -6, 6), y: p[1], z: 8, vx: fr(R, -8, 8), vy: fr(R, -3, 3), vz: fr(R, 26, 60), drag: 0.6, life: fr(R, 0.6, 1.3), size: 0.22, col: '#ffb35a'});
+        if (R() < 0.4) P.push({k: 'puff', x: p[0] + fr(R, -5, 5), y: p[1], z: 22, vx: fr(R, -5, 5), vy: fr(R, -3, 3), vz: fr(R, 14, 26), drag: 0.8, life: fr(R, 1.6, 2.8), size: 7, size1: 21, col: '#3d3835', a: 0.5, rot: R() * 6, vr: fr(R, -0.4, 0.4), fadeIn: 0.4}); }});
     },
     // bubbles rising from a part (the flask)
     bubbles(P, o, ctx) {
@@ -541,15 +517,15 @@ window.LFCine = (() => {
       const R = ctx.R, cols = o.cols || [ctx.pal.base, '#7dff3a', '#ff3cc8'];
       for (let i = 0; i < (o.n || 7); i++) { const y0 = -0.02; P.push({k: 'drip', scr: true, front: true, x: fr(R, 0.03, 0.97), y: y0, y0, vy: fr(R, 0.03, 0.09), life: fr(R, 3, 5), size: fr(R, 1, 2.2), col: cols[i % cols.length], a: 0.9, hold: 0.85}); }
     },
-    // a graffiti tag sprayed onto the backdrop's own picture (it stays there)
+    // a graffiti tag sprayed on the room's wall (it stays there), where x, y of the screen looks at it as it lands
     tag(P, o, ctx) {
-      const cv = ctx.layer(o.layer || ctx.cur()); if (!cv) return;
-      const g = cv.getContext('2d'), R = ctx.R, W = cv.width, Hh = cv.height, x = (o.x == null ? fr(R, 0.15, 0.85) : o.x) * W, y = (o.y == null ? fr(R, 0.12, 0.5) : o.y) * Hh;
-      const col = o.col || [ctx.pal.base, '#7dff3a', '#ff3cc8', '#3cc8ff', '#ffd23f'][Math.floor(R() * 5)];
-      g.fillStyle = col; g.globalAlpha = 0.9; blobPath(g, x, y, Math.min(W, Hh) * 0.07, R, 0.35); g.fill();
-      for (let j = 0; j < 12; j++) { const a = R() * 6.28, d = Math.min(W, Hh) * fr(R, 0.08, 0.16); g.beginPath(); g.arc(x + C(a) * d, y + S(a) * d, fr(R, 2, 6), 0, 6.29); g.fill(); }
+      const w = ctx.wall && ctx.wall(o.x == null ? 0.5 : o.x, o.y == null ? 0.3 : o.y); if (!w) return;
+      const {g, x, y, k} = w, R = ctx.R, u = k * (o.size || 0.24), col = o.col || [ctx.pal.base, '#7dff3a', '#ff3cc8', '#3cc8ff', '#ffd23f'][Math.floor(R() * 5)];
+      g.fillStyle = col; g.globalAlpha = 0.85; blobPath(g, x, y, u * 0.8, R, 0.35); g.fill();
+      for (let j = 0; j < 16; j++) { const a = R() * 6.28, d = u * fr(R, 0.85, 1.9); g.beginPath(); g.arc(x + C(a) * d, y + S(a) * d, u * fr(R, 0.015, 0.07), 0, 6.29); g.fill(); }
       g.globalAlpha = 1;
-      if (o.word) sprayWord(g, o.word, x, y, Math.min(W, Hh) * (o.size || 0.11), o.wcol || '#ffffff', R, fr(R, -0.25, 0.15));
+      if (o.word) tagWord(g, o.word, x, y, u, o.wcol || '#ffffff', R, fr(R, -0.25, 0.15));
+      w.done();
     },
     // a bouncy bomb bouncing across behind the robot, from o.from to o.to (points), a bounce at each landing
     bomb(P, o, ctx) {
@@ -708,11 +684,9 @@ window.LFCine = (() => {
     const name = who.name || 'Winner';
     const el = U.el(`<div class="ov cine" id="cine" role="dialog" aria-modal="true" aria-label="${esc(name)} wins">
       <div class="cn-stage">
-        <div class="cn-bg" aria-hidden="true">${Object.keys(d.layers).map(k => `<canvas data-l="${k}"></canvas>`).join('')}</div>
+        <div class="cn-bg" aria-hidden="true">${Object.keys(d.layers).filter(k => !d.layers[k].room).map(k => `<canvas data-l="${k}"></canvas>`).join('')}</div>
         <div class="cn-dim" aria-hidden="true"></div>
-        <canvas class="cn-back" aria-hidden="true"></canvas>
         <canvas class="cn-3d" aria-hidden="true"></canvas>
-        <canvas class="cn-front" aria-hidden="true"></canvas>
         <div class="cn-wash" aria-hidden="true"></div>
         <div class="cn-tone" aria-hidden="true"></div><div class="cn-frame" aria-hidden="true"></div>
         <div class="cn-who" style="--c-base:${pal.base};--c-hi:${pal.hi};--c-deep:${pal.deep}"><span class="cn-word" aria-hidden="true"></span>${window.LFPresent ? LFPresent.nameTag(name) : `<b class="px-name"><span>${esc(name)}</span></b>`}</div>
@@ -725,7 +699,6 @@ window.LFCine = (() => {
     const $ = s => el.querySelector(s);
     const stageEl = $('.cn-stage'), bgs = {}, flashEl = $('.cn-flash'), dimEl = $('.cn-dim'), washEl = $('.cn-wash');
     for (const c of el.querySelectorAll('.cn-bg canvas')) bgs[c.dataset.l] = c;
-    const cvB = $('.cn-back'), cvF = $('.cn-front'), gB = cvB.getContext('2d'), gF = cvF.getContext('2d');
     const PT = particles();
     const wordEl = $('.cn-word');
     const paintWord = () => {
@@ -738,8 +711,8 @@ window.LFCine = (() => {
       } catch (e) { wordEl.textContent = d.word; }
     };
     if (window.LFSpray && LFSpray.ready) LFSpray.ready.then(paintWord); else paintWord();
-    let st = null, raf = 0, t = 0, last = 0, on = true, ready = false, phase = 'prep', iCue = 0, done = false, ground = null, SJ = null, curBg = d.start || 'stage', bgFrom = null, bgAt = -9, bgHow = 'cut', lastSt = 0, holdAt = 0;
-    const still = reduced(), washes = JSON.stringify([B.T.light, B.T.pulse]).includes('"wash"'); let drawn = true;
+    let st = null, raf = 0, t = 0, last = 0, on = true, ready = false, phase = 'prep', iCue = 0, done = false, room = null, air = null, wallCv = null, cueT = 0, SJ = null, curBg = d.start || 'stage', bgFrom = null, bgAt = -9, bgHow = 'cut', lastSt = 0, holdAt = 0;
+    const still = reduced(), washes = JSON.stringify([B.T.light, B.T.pulse]).includes('"wash"'); 
     if (!washes) washEl.classList.add('off');
     document.body.appendChild(el); live++;
     if (!o.over) U.cover(el);          // (it hides everything from its first frame)
@@ -750,11 +723,18 @@ window.LFCine = (() => {
     const CUES = [];
     for (const [t0, what, x] of B.T.ui) CUES.push({at: t0, f: q => uiCue(what, x, q)});
     for (const [t0, s, x] of B.T.sfx) CUES.push({at: t0, f: q => cue(s, Object.assign({}, x || {}, {quiet: q}))});
-    for (const [t0, k, x] of B.T.fx) CUES.push({at: t0, fx: true, f: q => { if (!q || k === 'tag') fire(k, x || {}); }});
+    for (const [t0, k, x] of B.T.fx) CUES.push({at: t0, fx: true, f: q => { cueT = t0; if (!q || k === 'tag') fire(k, x || {}); }});
     for (const [t0, l, how] of B.T.bg) CUES.push({at: t0, f: () => { bgFrom = curBg; curBg = l; bgAt = t0; bgHow = how || 'cut'; }});
     CUES.sort((a, b) => a.at - b.at);
     const J0 = () => SJ || A.joints(poseAt(B, t));
-    const ctx = {R, pal, get J() { return J0(); }, at: a => anchor(a, J0()), layer: k => bgs[k], cur: () => curBg, sfx: (n, x) => cue(n, x)};
+    const ctx = {R, pal, get J() { return J0(); }, at: a => anchor(a, J0()), layer: k => bgs[k], cur: () => curBg, sfx: (n, x) => cue(n, x), wall: wallAt};
+    // where the film's camera sees the room's wall at x, y of the screen, as the effect comes: {g (what is painted on it), x, y there, k: how many of its pixels one screen's width is, done()}
+    function wallAt(x, y) {
+      if (!wallCv || !room) return null;
+      const D = LFRoom.DECAL, W = el.clientWidth || innerWidth, Hh = el.clientHeight || innerHeight, J = A.joints(poseAt(B, cueT)), cam = lens(camKeyAt(B, cueT, J), J, W, Hh, {x: 0, y: 0, r: 0}), at = [];
+      for (const u of [x, x + 0.02]) { const q = ray(cam, W, Hh, u * W, y * Hh), s = (room.wall - cam.eye[1]) / q[1]; if (!(q[1] > 0.02)) return null; at.push([(cam.eye[0] + q[0] * s - D.x0) / (D.x1 - D.x0) * wallCv.width, (1 - (cam.eye[2] + q[2] * s - D.z0) / (D.z1 - D.z0)) * wallCv.height]); }
+      return {g: wallCv.getContext('2d'), x: at[0][0], y: at[0][1], k: Math.hypot(at[1][0] - at[0][0], at[1][1] - at[0][1]) * 50, done: () => room.tagged()};
+    }
     function fire(k, x) { const f = FX[k], n0 = PT.L.length; if (still && k !== 'tag') return; if (f) try { f(PT, x, ctx); if (x.pre) PT.advance(n0, x.pre); } catch (e) { console.warn(e); } }
     function uiCue(what, x, q) {
       const cls = {name: 'cn-name-on', word: 'cn-word-on', frame: 'cn-frame-on', next: 'cn-next-on', card: 'cn-card-on'}[what];
@@ -763,22 +743,16 @@ window.LFCine = (() => {
       if (what === 'cardOut') $('.cn-card').classList.remove('on');
       if (what === 'next' && !q) cue('next', {});
     }
-    // the still layers, painted once: each backdrop (a little bigger than the screen: it moves with the camera), the floor
+    // what is painted once: each flat picture (a little bigger than the screen: it moves with the camera), and what is sprayed on the room's wall
     function paintAll() {
       const k = Math.min(devicePixelRatio || 1, 1.5), W = Math.round((el.clientWidth || innerWidth) * k * 1.36), Hh = Math.round((el.clientHeight || innerHeight) * k * 1.2);
       for (const [id, L] of Object.entries(d.layers)) {
-        const cv = bgs[id], f = PAINTERS[L.paint || id] || PAINTERS.stage; cv.width = W; cv.height = Hh;
+        if (L.room) continue;
+        const cv = bgs[id], f = PAINTERS[L.paint || id] || PAINTERS.burst; cv.width = W; cv.height = Hh;
         try { f(cv.getContext('2d'), W, Hh, pal, rng(hash(d.id + id)), Object.assign({card: who.card || 'concrete'}, L)); } catch (e) { console.warn(e); }
       }
-      const N = 1024, gc = document.createElement('canvas'); gc.width = gc.height = N;
-      const G = d.ground || {}, gf = GROUNDS[G.paint || 'concrete'] || GROUNDS.concrete;
-      try { gf(gc.getContext('2d'), N, pal, rng(hash(d.id + 'g')), G); } catch (e) { console.warn(e); }
-      ground = {img: gc, r: G.r || 150, fade: G.fade == null ? 0.42 : G.fade, a: 1, tint: [1, 1, 1]};
-    }
-    function size() {
-      const k = Math.min(devicePixelRatio || 1, 1.5), w = Math.round(el.clientWidth * k), h = Math.round(el.clientHeight * k);
-      for (const c of [cvB, cvF]) if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-      return [w, h];
+      const w = WALLS[(d.room || {}).paint];
+      if (w) { wallCv = document.createElement('canvas'); wallCv.width = LFRoom.DECAL.w; wallCv.height = LFRoom.DECAL.h; try { w(wallCv.getContext('2d'), wallCv.width, wallCv.height, pal, rng(hash(d.id + 'wall'))); } catch (e) { console.warn(e); } }
     }
     // ---- one frame ----
     function frame(dt) {
@@ -799,10 +773,15 @@ window.LFCine = (() => {
       else { const k = 1 - Math.exp(-dt * 16), o2 = {}; for (const n in J) o2[n] = mixv(SJ[n], J[n], k); SJ = o2; }
       const sh = still ? {x: 0, y: 0, r: 0} : shakeAt(B.T.shake, t), ck = camKeyAt(B, t, SJ);
       ck.h *= zoomAt(B.T.zoom, t);
-      const cam = lens(ck, J, W, Hh, sh), L = lightAt(B, t, pal);
+      const cam = lens(ck, J, W, Hh, sh), L = lightAt(B, t, pal), pr = projector(cam, W, Hh);
       const fl = Math.min(1, B.T.flash.reduce((s, [t0, amt, dec]) => t >= t0 ? s + amt * Math.exp(-(t - t0) / (dec || 0.15)) : s, 0));
-      st.draw({views: [{rect: [cam.cx - 0.5, cam.cy - 0.5, 1, 1], cam, ground, floor: L.floor ? [{at: [J.root[0], J.root[1]], r: 22, col: L.floor, ring: 0.4}] : [],
-        figs: [{pose, tint: who.tint || null, suit: A.suit(who.skin), rim: L.rim, key: L.key, keyDir: L.keyDir || undefined, lit: L.lit, flash: Math.min(0.7, fl * 0.55), shadow: true}].map(f => (f.pose = Object.assign({}, f.pose, {glow: (f.pose.glow || 0.1) + L.glow}), f))}]});
+      const inRoom = !!(d.layers[curBg] || {}).room && !!room, pool = L.floor || [0, 0, 0, 0], sNow = B.story(t);
+      st.draw({views: [{rect: [cam.cx - 0.5, cam.cy - 0.5, 1, 1], cam,
+        under: inRoom ? v => room.under(v, {at: [J.root[0], J.root[1]], key: [0, 1, 2].map(i => 0.75 + pool[i] * pool[3] * 1.5), back: L.rim.map(v => 0.35 + v * 0.9), amb: [0.035, 0.037, 0.04], dim: clamp(L.dim),
+          lights: PT.lights().slice(0, 2).concat(L.room[0] + L.room[1] + L.room[2] > 0 ? [{p: [J.root[0], Math.min(70, room.wall - 10), 92], r: 120, col: L.room}] : [],
+            room.wall < 120 ? [{p: [J.root[0], room.wall - 44, 26], r: 120, col: L.rim.map(v => 0.35 + v * 2.3)}] : []), rings: PT.rings()}) : null,
+        over: v => { air.begin(W, Hh, cam); props(pr, J, sNow); if (!still) PT.draw(air, pr, W, Hh); air.draw(); },
+        figs: [{pose, tint: who.tint || null, suit: A.suit(who.skin), rim: L.rim, key: L.key, keyDir: L.keyDir || undefined, lit: L.lit, flash: Math.min(0.7, fl * 0.55), shadow: inRoom}].map(f => (f.pose = Object.assign({}, f.pose, {glow: (f.pose.glow || 0.1) + L.glow}), f))}]});
       // the flat layers follow the camera: the backdrop slides as it turns, rises as it lifts, grows as it closes in, tilts as it rolls
       const sw = el.clientWidth, shh = el.clientHeight;
       for (const [id, cv] of Object.entries(bgs)) {
@@ -817,24 +796,20 @@ window.LFCine = (() => {
       const so = (e, k, v) => { if (e['_' + k] !== v) { e.style[k] = v; e['_' + k] = v; } };
       so(flashEl, 'opacity', fl.toFixed(3)); so(dimEl, 'opacity', String(clamp(L.dim))); if (washes) so(washEl, 'background', `rgba(${L.wash.slice(0, 3).map(v => Math.round(clamp(v) * 255)).join(',')},${clamp(L.wash[3] || 0).toFixed(3)})`);
       so(stageEl, 'transform', `translate3d(${(sh.x * 0.35).toFixed(1)}px,${(sh.y * 0.35).toFixed(1)}px,0px)`);   // (never taken away: gaining or losing a transform repaints the whole picture, just as the hit lands)
-      // the particles and the props in the robot's hands
-      const [w2, h2] = size(), pr = projector(Object.assign({}, cam, {fov: cam.fov}), w2, h2), cd = pr(J.chest);
-      const busy = PT.L.length || (d.props || []).length;   // (left alone while there is nothing on them: a canvas drawn on, even with nothing, is sent to the screen again)
-      if (busy || drawn) { gB.clearRect(0, 0, w2, h2); gF.clearRect(0, 0, w2, h2); }
-      drawn = !!busy;
-      if (!still) PT.draw(gB, gF, pr, w2, h2, cd ? cd[2] : 100);
-      const sNow = B.story(t);
+    }
+    // the things in the robot's hands
+    function props(pr, J, sNow) {
       for (const p of d.props || []) {
         if (t < (p.from || 0) || t >= (p.to == null ? 1e9 : p.to)) continue;
         if (p.kind === 'guitar') {     // held between two parts: its body at b (the strumming hand), its neck through a
           const qa = pr(anchor(p.a || 'handL', J)), qb = pr(vadd(anchor(p.b || 'handR', J), p.off || [0, 0, 0])); if (!qa || !qb) continue;
-          const pic = GUITARPIC(), dx = qa[0] - qb[0], dy = qa[1] - qb[1], L = Math.hypot(dx, dy), k = Math.max(0.2, L / 150), g = (qa[2] + qb[2]) / 2 > (cd ? cd[2] : 100) + 3 ? gB : gF;
-          g.save(); g.translate(qb[0], qb[1]); g.rotate(Math.atan2(dy, dx) + PI); g.scale(k, k * (p.thick || 1)); g.drawImage(pic, -200, -55); g.restore();
+          const dx = qa[0] - qb[0], dy = qa[1] - qb[1], k = Math.max(0.2, Math.hypot(dx, dy) / 150), r = Math.atan2(dy, dx) + PI, ky = k * (p.thick || 1);   // (its picture's 200, 55 at b)
+          air.quad(qb[0] - 72 * k * C(r), qb[1] - 72 * k * S(r), 128 * k, 55 * ky, r, Math.min(qa[2], qb[2]) - 2, 'guitar', [1, 1, 1, 1]);
           continue;
         }
         const q = pr(vadd(anchor(p.at || 'handR', J), p.off || [0, -1.5, 4])); if (!q) continue;
-        const pic = p.kind === 'bomb' ? BOMBPIC() : FLASKPIC(), sz = (p.size || 5) * q[3], g = q[2] > (cd ? cd[2] : 100) + 2 ? gB : gF;
-        g.save(); g.translate(q[0], q[1]); g.rotate((p.rot || 0) + (p.wob || 0) * S(sNow * (p.hz || 20))); g.drawImage(pic, -sz * 0.66, -sz, sz * 1.33, sz * 2); g.restore();
+        const sz = (p.size || 5) * q[3], r = (p.rot || 0) + (p.wob || 0) * S(sNow * (p.hz || 20));
+        if (p.kind === 'bomb') air.quad(q[0], q[1], sz, sz, r, q[2] - 1, 'bomb', [1, 1, 1, 1]); else air.quad(q[0], q[1], sz * 0.665, sz, r, q[2] - 1, 'flask', [1, 1, 1, 1]);
       }
     }
     function tick(now) {
@@ -855,16 +830,20 @@ window.LFCine = (() => {
     cue('riser', {len: 0.55});
     requestAnimationFrame(() => {
       if (!on) return;
-      const t0 = performance.now(), cards = window.LFCards && who.card ? LFCards.ready([who.card]).catch(() => null) : Promise.resolve();
-      Promise.race([cards, new Promise(r => setTimeout(r, 700))]).then(() => {
+      const t0 = performance.now(), pic = window.LFRoom ? LFRoom.load().catch(() => null) : Promise.resolve(null); let stone = null; pic.then(p => { stone = p; });
+      Promise.race([pic, new Promise(r => setTimeout(r, 1500))]).then(() => {
         if (!on) return;
         try { paintAll(); } catch (e) { console.warn(e); }
         st = A.stage($('.cn-3d'));
         if (!st) { finish('nogl'); return; }
         st.ready.then(ok => {
-          if (!ok) { finish('nogl'); return; }
+          if (!ok || !window.LFRoom) { finish('nogl'); return; }
+          try {
+            air = LFRoom.sprites(st.gl, {bomb: BOMBPIC, flask: FLASKPIC, guitar: GUITARPIC});
+            if (stone) room = LFRoom.make(st.gl, stone, {wall: (d.room || {}).wall, paint: wallCv});
+          } catch (e) { console.warn(e); if (!air) { finish('nogl'); return; } }
           const wait = Math.max(0, (o.fast ? 0 : 520) - (performance.now() - t0));   // the card stays at least this long
-          setTimeout(() => { if (!on) return; size(); draw(0); go(); }, wait);
+          setTimeout(() => { if (!on) return; draw(0); go(); }, wait);
         });
       });
     });
@@ -891,8 +870,8 @@ window.LFCine = (() => {
     let shutD = false;
     function shut() {                  // the film's pictures let go; the dark behind them stays
       if (shutD) return; shutD = true;
-      on = false; cancelAnimationFrame(raf); raf = 0; audioOff(); if (st) st.destroy(); st = null;
-      U.drop(el); if (ground) ground.img.width = ground.img.height = 1; ground = null; stageEl.remove();
+      on = false; cancelAnimationFrame(raf); raf = 0; audioOff(); try { if (room) room.free(); if (air) air.free(); } catch (e) {} room = air = null; if (wallCv) wallCv.width = wallCv.height = 1; wallCv = null; if (st) st.destroy(); st = null;
+      U.drop(el); stageEl.remove();
     }
     let gone = false;
     function stop() { if (!gone) { gone = true; live = Math.max(0, live - 1); } shut(); U.uncover(el); if (el.isConnected) el.remove(); if (!done) { done = true; if (o.onDone) try { o.onDone('stopped'); } catch (e) {} } }
@@ -902,7 +881,7 @@ window.LFCine = (() => {
     raf = requestAnimationFrame(tick);
     const api = {el, def: d, skip, next: () => finish('next'), stop, jump: x => jump(x, true),
       step(dt, n = 1) { for (let i = 0; i < n; i++) if (ready && phase !== 'prep') frame(dt); },   // o.manual (the tests): the clock moves only by this
-      get t() { return t; }, get phase() { return phase; }, get ready() { return ready; }, get parts() { return PT.L.length; },
+      get t() { return t; }, get phase() { return phase; }, get ready() { return ready; }, get parts() { return PT.L.length; }, get wall() { return wallCv; },
       sample: () => { const pose = poseAt(B, t), J = A.joints(pose), ck = camKeyAt(B, t, J); return {t, pose, J, cam: ck}; }};
     return api;
   }
@@ -920,5 +899,5 @@ window.LFCine = (() => {
   return {add, remove, get, has, list, play, can, sample, forWinner, worn, wear, owned, lock, grant, roll, cue, build,
     sound(name, f) { SOUNDS[name] = f; }, on(f) { ears.push(f); return () => { const i = ears.indexOf(f); if (i >= 0) ears.splice(i, 1); }; },
     component(name, f) { COMP[name] = f; }, effect(name, f) { FX[name] = f; }, painter(name, f) { PAINTERS[name] = f; },
-    SOUNDS, COMP, FX, PAINTERS, GROUNDS, RARITY, E, get busy() { return live > 0; }, get speed() { return P.speed; }, set speed(v) { P.speed = Math.max(0.05, Math.min(2, +v || 1)); }};
+    SOUNDS, COMP, FX, PAINTERS, WALLS, RARITY, E, get busy() { return live > 0; }, get speed() { return P.speed; }, set speed(v) { P.speed = Math.max(0.05, Math.min(2, +v || 1)); }};
 })();

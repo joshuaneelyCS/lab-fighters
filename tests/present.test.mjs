@@ -49,7 +49,7 @@ const results = (page, o) => page.evaluate(o => {
     coins: { earned: c, promo: 0, after: q.coins + c }, promoted: o.promoted || [], reached: o.reached || [], lab: { before: n, after: n } }, o.show || {});
 }, o);
 const chips = page => page.evaluate(() => ({ on: [...document.querySelectorAll('#res .g')].map(g => g.classList.contains('on')), rp: document.querySelector('#res [data-n="rp"]').textContent,
-  co: document.querySelector('#res [data-n="co"]').textContent, unl: document.querySelectorAll('#res .unl .u').length }));
+  co: document.querySelector('#res [data-n="co"]').textContent }));
 
 // ---- 1. the Title Cards and each player's choices ----
 {
@@ -121,7 +121,9 @@ const chips = page => page.evaluate(() => ({ on: [...document.querySelectorAll('
   check('...the kneel\'s fist hits the floor with a thud', W.cues.includes('thud'), W.cues.join());
   check('...the Chemical X counts up, ticking as they go', W.cues.filter(n => n === 'count').length >= 2, W.cues.filter(n => n === 'count').length);   // (a tick a frame at most: few frames in software)
   const C = await chips(page);
-  check('...and land on what you got, the unlocks after them', C.on.every(Boolean) && C.rp === '+30' && C.co === '30' && C.unl >= 1, C);
+  check('...and land on what you got', C.on.every(Boolean) && C.rp === '+30' && C.co === '30', C);
+  const F = await page.evaluate(() => { const R = s => document.querySelector('#res ' + s).getBoundingClientRect(), a = R('[data-act="again"]'), h = R('[data-act="home"]'), low = document.querySelector('#res .low'), n = R('.who.bot'); return { words: low.textContent.trim(), kids: low.children.length, level: Math.abs(a.top - h.top) < 1, foot: innerHeight - a.bottom, under: a.top - n.bottom, w: innerWidth, right: h.right }; });
+  check('nothing over FIGHT AGAIN and OKAY says what else it unlocked, and the two stand up off the foot of the screen, under the lower robot', F.words === '' && F.kids === 1 && F.level && F.foot >= 45 && F.foot < 110 && F.under > 0 && F.right <= F.w, F);
   await page.click('#res [data-act="home"]');
   await page.waitForFunction(() => !document.getElementById('res'), null, { timeout: 4000 });
 
@@ -133,9 +135,9 @@ const chips = page => page.evaluate(() => ({ on: [...document.querySelectorAll('
   const K0 = await chips(page), falls = await page.evaluate(() => LFUI.credits.cur && LFUI.credits.cur.n), t1 = await page.evaluate(() => LFUI.results.scene.t);
   await sleep(500);
   const t2 = await page.evaluate(() => LFUI.results.scene.t);
-  check('a tap skips to the end: every reward shown at once, and your credits fall', K0.rp === '+30' && K0.unl >= 1 && falls === 30, { K0, falls });
+  check('a tap skips to the end: every reward shown at once, and your credits fall', K0.rp === '+30' && falls === 30, { K0, falls });
   await page.evaluate(() => LFUI.credits.cur && LFUI.credits.cur.finish()); await sleep(100); const K = await chips(page);
-  check('...then they are there too', K.on.every(Boolean) && K.rp === '+30' && K.co === '30' && K.unl >= 1, K);
+  check('...then they are there too', K.on.every(Boolean) && K.rp === '+30' && K.co === '30', K);
   check('...and the robots go on moving', t2 > t1 + 0.3, { t1, t2 });
   await page.click('#res [data-act="home"]');
   await page.waitForFunction(() => !document.getElementById('res'), null, { timeout: 4000 });

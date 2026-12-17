@@ -19,7 +19,7 @@ letters for everything else. Lime light on you before the match and on the winne
 | `js/present-cards.js` (`LFCards`) | The Title Card registry: what is behind each player. Black Concrete (everyone's, unless they pick another), Comic and Manga. Each is plain data. |
 | `css/present.css` | Every layer's look and the one-shot animations (the line, the lights striking, the words, the rewards). |
 | `js/ui/match.js` | Decides who is shown on the versus screen (`players()`), then calls `LFPresent.versus`. Tap to skip. |
-| `js/ui/results.js` | Decides what the result screen shows (your rewards, what was unlocked, FIGHT AGAIN and OKAY), then calls `LFPresent.result` and adds the reward cues to its clock. |
+| `js/ui/results.js` | Decides what the result screen shows (your rewards, FIGHT AGAIN and OKAY), then calls `LFPresent.result` and adds the reward cues to its clock. |
 | `js/avatar.js` | The robot renderer, with a key light and dimming for the stage (`lit`, `key`, `keyDir` on a figure) and the light and shadows on its floor (`floor` on a view). What the robots do is in `js/moves.js`, on the rig: ANIMATION_GUIDE.md. |
 
 Nothing in the presentation changes a save. Matchmaking, the match and the rewards are settled before it runs, so skipping
@@ -45,7 +45,7 @@ it never loses anything.
 - The stages race in dark. At 0.5 s the winner's lights strike lime and VICTORY slams in; at 0.78 s the loser's come on blue, dimmer, and DEFEAT comes down. The winner is the bigger robot with the bigger word, whichever stage they are on. A draw: both applaud, both words say DRAW.
 - At the strongest moment of the winner's move the lights flare on it.
 - From 1.15 s your rewards come up under your name, one at a time, a picture and a number each: credits, Chemical X (it counts up, or down), and a specimen case if that Chemical X reached one (they come from the clearances' milestones, so most matches have none).
-- Anything else it unlocked comes up as a small label over the buttons: a clearance, new cards, a colour, a Bad Pass tier.
+- Nothing here says what else the match unlocked (the owner, 2026-12-17): a clearance has its own celebration on the way out, the Bad Pass and the flask fill on Home.
 - Last, the credits fall and fly into their pile (js/ui/credits.js).
 - **FIGHT AGAIN** goes Home and presses FIGHT for you (unless new cards are waiting there). **OKAY** goes Home. A new clearance's celebration comes first either way.
 
