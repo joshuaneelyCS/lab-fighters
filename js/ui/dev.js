@@ -96,13 +96,13 @@ LFUI.add('dev', (() => {
       else if (a === 'xp') { const lv0 = LFProgress.level().level; LFProgress.dev.addXp(50); LFUI.level.gained(50, lv0); }
       else if (a.startsWith('case:')) LFProgress.grantCase(a.slice(5), 'dev');
       else if (a === 'vs') { s.close(); setTimeout(() => LFUI.match.preview({you: who(px.youCard, px.youIn), foe: who(px.foeCard, px.foeIn)}), 220); return; }
-      else if (a === 'cams') { s.close(); LFPresent.viewer({card: px.youCard || (LFProgress.pro.look || {}).card || 'furnace', move: px.win || 'flex'}); return; }
+      else if (a === 'cams') { s.close(); LFPresent.viewer({card: px.youCard || (LFProgress.pro.look || {}).card || 'concrete', move: px.win || 'flex'}); return; }
       else if (a.startsWith('cel:')) {   // the results screen as after a match, with nothing changed (sample rewards, your balance as it is)
         s.close();
         const q = LFProgress.pro, n = LFLabs.of(q.rp).n, k = a.slice(4), res = k === 'left' ? 'loss' : k, d = res === 'win' ? 30 : res === 'loss' ? -15 : 0, c = res === 'win' ? 30 : res === 'loss' ? 10 : 15;
         const won = res === 'win', v = px.win ? {victory: px.win} : {}, l = px.lose ? {defeat: px.lose} : {};
         LFUI.results.show({id: 'preview', t: Date.now(), result: res, abandoned: k === 'left', opp: LFMatchmaking.makeOpponent(LFProgress.findRequest()),
-          rp: {before: q.rp, after: q.rp, delta: d}, coins: {earned: c, promo: 0, after: q.coins}, promoted: [], reached: [], lab: {before: n, after: n}},
+          rp: {before: q.rp, after: q.rp, delta: d}, coins: {earned: c, promo: 0, after: q.coins}, promoted: [], reached: res === 'win' ? [LFMilestones.all().find(m => m.reward.case).id] : [], lab: {before: n, after: n}},
           {you: who(px.youCard, '', won ? v : l), foe: who(px.foeCard, '', won ? l : v)});
         return;
       }

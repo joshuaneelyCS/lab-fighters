@@ -20,11 +20,10 @@ LFUI.add('station', (() => {
   // ---------- the pictures on the buttons ----------
   const I = (p, x = '') => `<svg viewBox="0 0 24 24" aria-hidden="true"${x}>${p}</svg>`;
   const IC = {
-    shuffle: I('<path d="M3 7h3.200c1.800 0 3 .8 4 2.500l3 5c1 1.700 2.200 2.500 4 2.500H21"/><path d="M3 17h3.200c1.300 0 2.300-.5 3.100-1.500M14 8.500C14.800 7.500 15.800 7 17.200 7H21"/><path d="M18.500 4.500 21 7l-2.500 2.500M18.500 14.500 21 17l-2.500 2.500"/>'),
     play: I('<path d="M7.500 4.500v15l12-7.500z" fill="currentColor"/>'), ok: I('<path d="m5 12.500 4.500 4.500L19 7"/>')
   };
   const bluish = col => { const [r, g, b] = rgb(col); return b > .6 && b - r > .25; };   // (a robot that would be lost on the blue behind it)
-  const look = () => U.profile.look ? U.profile.look() : {card: 'lab', entrance: 'guard'};
+  const look = () => U.profile.look ? U.profile.look() : {card: 'concrete', entrance: 'guard'};
   const skins = () => LF_CONFIG.skins || [], skinOf = id => skins().find(s => s.id === id) || skins()[0], songOf = id => (LF_CONFIG.songs || []).find(s => s.id === id) || null;
   const TABS = [
     {id: 'colour', name: 'Colour', has: () => skins().length > 0},
@@ -159,10 +158,12 @@ LFUI.add('station', (() => {
       <div class="st-foot"><button type="button" class="st-play" data-play hidden>${IC.play}<span>Watch</span></button><button type="button" class="st-done" data-done>${IC.ok}<span>Done</span></button></div><span class="st-sh" aria-hidden="true"></span></div></div>`);
     document.body.appendChild(el); const items = el.querySelector('.st-items'), play = el.querySelector('[data-play]');
     const tile = (o) => `<button type="button" role="${o.multi ? 'checkbox' : 'radio'}" class="st-it ${o.cls || ''}${o.lock ? ' lk' : ''}" data-kind="${o.kind}" data-id="${o.id}" aria-checked="${!!o.on}" aria-label="${U.esc(o.name)}${o.lock ? ', ' + U.esc(o.lock) : ''}"${o.css ? ` style="${o.css}"` : ''}><span class="st-pic">${o.pic || ''}</span><b>${U.esc(o.short || o.name)}</b>${o.lock ? `<span class="st-lk">${o.lockN ? `<em>${o.lockN}</em>` : ''}</span>` : ''}<span class="st-ok" aria-hidden="true">${IC.ok}</span></button>`;
+    // a song is its record, the owner's vinyl (tools/vinyl): its cover lies on the label, behind the record's picture, which has a window there with the light still on it
+    const BLANK = 'media/vinyl/blank.webp?v=1', record = cover => `<span class="st-rec"><span class="st-lab"><img class="st-cov" src="${cover}" alt="" draggable="false"></span><img class="st-vin" src="media/vinyl/record.webp?v=1" alt="" draggable="false"></span>`;
     const FILL = {
       colour: () => skins().map(s => { const own = LFProgress.hasSkin(s.id); return tile({kind: 'colour', id: s.id, name: s.name, on: P.skin === s.id, cls: 'c f-' + (s.finish || 'plastic') + (bluish(s.col) ? ' st-warm' : ''), lock: own ? '' : s.pass ? 'won on the Bad Pass' : `unlocks at Clearance ${s.lab}`, lockN: own ? '' : s.pass ? U.ic('pass') : 'Clr ' + s.lab}); }),
       dance: () => LFAvatar.CELEBRATIONS.map(c => tile({kind: 'dance', id: c.id, name: c.name, on: P.cele === c.id, cls: 'd'})),
-      music: () => [tile({kind: 'music', id: '', name: 'Shuffle', on: !P.song, cls: 'm sf', pic: '<span class="st-mix"></span>' + IC.shuffle})].concat(LFProgress.songs().map(id => { const s = songOf(id); return tile({kind: 'music', id, name: s.name, short: s.short, on: P.song === id, cls: 'm', css: `--sk:${s.col}`, pic: '<i class="st-disc"></i><i class="st-slv"></i>'}); })),
+      music: () => [tile({kind: 'music', id: '', name: 'Shuffle', on: !P.song, cls: 'm', pic: record('media/vinyl/shuffle.webp?v=1')})].concat(LFProgress.songs().map(id => { const s = songOf(id); return tile({kind: 'music', id, name: s.name, short: s.short, on: P.song === id, cls: 'm', pic: record(s.cover || BLANK)}); })),
       card: () => LFCards.list().map(c => tile({kind: 'card', id: c.id, name: c.name, short: c.short, on: look().card === c.id, cls: 'k', css: `--sk:${c.pal.base}`, pic: '<canvas class="st-art" aria-hidden="true"></canvas>'})),
       entrance: () => Object.entries(LFPresent.ENTRANCES).map(([id, e]) => tile({kind: 'entrance', id, name: e.name, on: look().entrance === id, cls: 'e'})),
       victory: () => { const on = LFCine.worn(); return LFCine.list().map(d => { const lk = LFCine.lock(d.id); return tile({kind: 'victory', id: d.id, name: d.name, short: d.short, on: on.includes(d.id), multi: true, cls: 'v r-' + d.rarity, lock: lk ? (lk === 'level' ? `unlocks at level ${(d.unlock || {}).level}` : lk === 'shop' ? 'in the shop soon' : 'locked') : '', lockN: lk === 'level' ? 'Lvl ' + (d.unlock || {}).level : ''}); }); }
@@ -183,7 +184,7 @@ LFUI.add('station', (() => {
       const L = [...items.querySelectorAll('.st-it b')].map(b => [b, b.scrollWidth, b.clientWidth]); for (const [b, w, room] of L) if (w > room) b.style.fontSize = Math.max(8, Math.floor(12.5 * room / w * 10) / 10 - .2) + 'px';
     }
     function thumbs() {                                       // the Title Cards' little pictures (again once their artwork is in)
-      const dpr = Math.min(2, devicePixelRatio || 1), paint = () => { for (const b of items.querySelectorAll('.st-it.k')) { const c = b.querySelector('.st-art'), w = PW, h = PH, src = LFCards.paint(LFCards.get(b.dataset.id), w * dpr, h * dpr, {focus: [.5, .55], ink: false}); c.width = src.width; c.height = src.height; c.getContext('2d', PLAIN).drawImage(src, 0, 0); } };
+      const dpr = Math.min(2, devicePixelRatio || 1), paint = () => { for (const b of items.querySelectorAll('.st-it.k')) { const c = b.querySelector('.st-art'), w = PW, h = PH, src = LFCards.paint(LFCards.get(b.dataset.id), w * dpr, h * dpr, {focus: [.5, .55], ink: false, tile: true}); c.width = src.width; c.height = src.height; c.getContext('2d', PLAIN).drawImage(src, 0, 0); } };
       paint(); const ids = LFCards.list().map(c => c.id); if (!LFCards.loaded(ids)) LFCards.ready(ids).then(() => { if (!over && tabNow === 'card') paint(); });
     }
     function show(id, quiet) {
@@ -385,7 +386,7 @@ LFUI.add('station', (() => {
     }
     function cardWork() {                                     // down for it, and up it comes
       cue('old', 0, dropCard);
-      cue('paint', .2, () => { const c = LFCards.get(act.id), W = Math.round(512 * 1.02), draw = () => { if (!over) GL().setCard(LFCards.paint(c, W, 512, {focus: [.5, .52]}), rgb6(c.pal.rim)); }; draw(); E.card = act.id; const id = act.id; if (!LFCards.loaded([id])) LFCards.ready([id]).then(() => { if (!over && E.card === id) draw(); }); });
+      cue('paint', .2, () => { const c = LFCards.get(act.id), W = Math.round(512 * 1.02), draw = () => { if (!over) GL().setCard(LFCards.paint(c, W, 512, {focus: [.5, .52], tile: true}), rgb6(c.pal.rim)); }; draw(); E.card = act.id; const id = act.id; if (!LFCards.loaded([id])) LFCards.ready([id]).then(() => { if (!over && E.card === id) draw(); }); });
       cue('up', .36, () => { E.cardZ = -60; E.cardTo = 0; E.cardAt = since; H.play('bgup'); steam(0, 32, 10, {r: 14, a: .35}); HOMEBOT.look([-.9, .05, .04], .9); });
     }
     const rgb6 = v => typeof v === 'string' ? rgb(v) : v;

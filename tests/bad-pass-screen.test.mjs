@@ -185,8 +185,8 @@ const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('labfi
 {
   const { context, page, errors } = await open({ width: 390, height: 844 }, { xp: 30, q: '?av' });
   await page.evaluate(() => { const o = LFMatchmaking.makeOpponent(LFProgress.findRequest()), id = LFProgress.startMatch(o); LFUI.results.show(LFProgress.endMatch(id, 'win')); }); await sleep(6500); await page.waitForFunction(() => document.querySelector('.px-res .g.co.on') && !LFUI.credits.cur, null, { timeout: 20000 }); await sleep(700);   // (the credits fall last)
-  const r = await page.evaluate(() => { const g = document.querySelector('.px-res .g.pa'), R = e => e.getBoundingClientRect(), a = [...document.querySelectorAll('.px-res .gain .g')].map(R); return { txt: g.textContent.trim(), on: g.classList.contains('on'), row: a.every(b => Math.abs(b.top - a[0].top) < 2), fits: a.every(b => b.left >= 0 && b.right <= innerWidth), unl: document.querySelector('.px-res .unl').textContent }; });
-  check('after a match: what went into the pass, beside your Chemical X and the credits, and the tier it reached', r.txt === '+30' && r.on && r.row && r.fits && /Bad Pass tier 2/.test(r.unl) && !errors.length, { ...r, errors });
+  const r = await page.evaluate(() => { const g = document.querySelector('.px-res .g.rp'), R = e => e.getBoundingClientRect(), a = [...document.querySelectorAll('.px-res .px-gain .g')].map(R); return { txt: g.textContent.trim(), on: g.classList.contains('on'), row: a.every(b => Math.abs(b.bottom - a[0].bottom) < 2), fits: a.every(b => b.left >= 0 && b.right <= innerWidth), unl: document.querySelector('.px-res .unl').textContent }; });
+  check('after a match: your Chemical X beside the credits, and the pass tier it reached', r.txt === '+30' && r.on && r.row && r.fits && /Bad Pass tier 2/.test(r.unl) && !errors.length, { ...r, errors });
   await context.close();
 }
 // ---------- 5. every screen ----------

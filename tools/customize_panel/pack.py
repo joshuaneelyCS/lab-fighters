@@ -26,5 +26,5 @@ panel()
 for n in ('key', 'key-on', 'done', 'watch'): save(n, vivid(load(os.path.join(SRC, n + '.png')), 1.18))
 for n in ('steel', 'blue', 'purple', 'gold'): save('tile-' + n, vivid(load(os.path.join(SRC, f'tile-{n}.png')), 1.1))
 for n in ('colour', 'dance', 'music', 'card', 'victory', 'entrance'):
-    src = os.path.join(SRC, f'icon-{n}.png') if n != 'entrance' else os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../media/present/vs.webp')
+    src = os.path.join(SRC, f'icon-{n}.png') if n != 'entrance' else os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vs.webp')
     a = vivid(load(src), 1.12, 1.03); r = max(a.shape[:2]) / 150; o, size = square(outlined(a, (3.2 if n != 'entrance' else 2) * r, round(5 * r)), 150); save('tab-' + n, o, size)
