@@ -79,7 +79,7 @@
 #   python3 tools/sound_embed.py source_assets/sounds/cards-swoosh.mp3 --name SWOOSH --keep 3.0 --fade 1.0 --vol 0.52   # the versus screen: both cards racing in (loudest SWOOSHAT s in),
 #   python3 tools/sound_embed.py source_assets/sounds/fighters-collide.mp3 --name COLLIDE --keep 1.95 --fade 0.4 --vol 0.66   #    slamming together,
 #   python3 tools/sound_embed.py source_assets/sounds/vs.mp3 --name VSSND --keep 3.0 --fade 1.0 --vol 0.72   #    and VS slamming down (with the knockout's impact)
-#   python3 tools/sound_embed.py source_assets/sounds/credit-hits.wav --name CREDITHITS --keep 5.7 --fade 0.02 --vol 1   # credits falling into their pile: 19 hits in a
+#   python3 tools/sound_embed.py source_assets/sounds/credit-hits.wav --name CREDITHITS --keep 6.9 --fade 0.02 --vol 1   # credits falling into their pile: 23 hits in a
 #     row, all made out of the owner's one click by tools/credit_clicks.py, and cut apart again by js/ui/credits.js (which sets how loud each is)
 #
 # ffmpeg cuts the silence before the sound (so it plays the moment you tap), keeps its first --keep seconds, fades the last
@@ -151,7 +151,7 @@ WHAT = {'TAPSND': "every swipe, and every tap that isn't on a button", 'FIGHTSND
         "FOUNDSND": "an opponent found; the owner's Opponent Found",
         "SWOOSH": "the versus screen's two cards racing in together, at its loudest SWOOSHAT s in (js/present.js); the owner's Player Cards Swoosh",
         "COLLIDE": "the two cards slamming together; the owner's Fighters Collide",
-        "CREDITHITS": "credits falling into their pile: 19 hits, one after another, out of the owner's one click (tools/credit_clicks.py); js/ui/credits.js cuts them apart and picks",
+        "CREDITHITS": "credits falling into their pile: 23 hits at one pitch, one after another, out of the owner's one click (tools/credit_clicks.py); js/ui/credits.js cuts them apart and picks",
         "VSSND": "VS slamming down, with the knockout's impact under it; the owner's VS Sound"}
 
 LOOPTAIL = 0.15

@@ -137,7 +137,7 @@ When a chat adds one of these, it ticks it off here.
 | Locked | a locked tab or colour, or not enough credits | beep |
 | ~~Select Tick~~ ✓ | small picks (icon, celebration, page turn): your button click now (2026-12-15). Counting up on results has its own beep: section 6 | yours |
 | Claim | a reward claimed, a purchase done, a friend added, an unlock on results | beep |
-| ~~Credits Fall~~ ✓ | each credit hitting the floor or the heap: your click (2026-12-17), made into 19 different hits with less ring and more weight (`tools/credit_clicks.py`), never the same twice running, and the last one slams | yours |
+| ~~Credits Fall~~ ✓ | each credit hitting the floor or the heap: your click (2026-12-17), made into 23 hits with less ring and more weight (`tools/credit_clicks.py`), all at the same pitch (2026-12-17: random pitches sounded fake to you), loud and soft, overlapping, and the last one slams | yours |
 | Credits Land | each credit landing in your balance | beep |
 | Platinum Credits Land | Platinum Credits arriving | silent (Claim plays) |
 | Level Up | your level goes up, or you're promoted in ranked | beep |
