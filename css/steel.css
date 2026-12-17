@@ -1,35 +1,25 @@
-/* Bad Chemistry: what the Social tab is built of (js/ui/social.js), and the bones the Shop shares with it (css/shop.css puts those on its
-   own floor: .dusk). Steel, light and glossy keys, all rendered in Blender (tools/shop/art.py → media/shop, media/social); this sheet
-   only places the pictures and the words on them.
-   .stl: the page: the wall behind, its own lights down both sides, scrolling under the tubes at the top
-   .bm: a lit sign over a section
-   .key: a glossy key (blue: credits, violet: Platinum Credits, green: money or free, orange: go, grey: not now) · .shsh: the sheets */
-/* .stx: anything else made of these pieces (the challenge bar, the Duel page) */
+/* Bad Chemistry: the bones of the Shop and the Social tab (js/ui/shop.js, js/ui/social.js), their sheets, the challenge bar and the Duel
+   page. Their look, the concrete floor and the magenta light on it, is .dusk (css/shop.css); this is what is the same wherever they are.
+   .stl: a page, scrolling under what is at the top of the screen · .shsh: a sheet · .stx: anything else made of these pieces
+   .key: a glossy key, rendered in Blender (tools/shop/floor.py → media/shop/cap-*): which one is its letter (css/shop.css) */
 .stx{--wd:'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;--one:0 2px 0 var(--ol)}
 .stl{--wd:'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;--one:0 2px 0 var(--ol);
   gap:0;grid-template-rows:minmax(0,1fr);color:#fff;-webkit-user-select:none;user-select:none}
 #shell .pscr.stl{max-width:none;padding:0}
-.stl .pbody{margin:0;padding:0 0 calc(var(--navsp) + 8px);background:#050b2c}
-.stl .wl{position:relative;max-width:520px;margin:0 auto;padding-bottom:20px;background:url(../media/shop/wall.webp?v=1) 50% 0/100% auto repeat-y}
+.stl .pbody{margin:0;padding:0 0 calc(var(--navsp) + 8px);background:#0f091b}
+.stl .wl{position:relative;max-width:520px;margin:0 auto}
 .pg:has(>.stl)::before{display:none}
 .stl .hid{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 /* the top of the screen: what scrolls up goes into the dark under your level and your money */
-.stl::after{content:"";position:absolute;z-index:3;left:0;right:0;top:0;height:calc(max(14px,env(safe-area-inset-top)) + 58px);background:linear-gradient(#050823f2 0,#050823d9 55%,#05082300);pointer-events:none}
-
-/* ---------- a lit sign ---------- */
-:where(.stl,.shsh,.stx) .bm{position:relative;display:grid;place-items:center;height:auto;aspect-ratio:1206/192;margin:0;background:url(../media/shop/beam-c.webp?v=1) center/100% 100%;color:#fff;font:800 clamp(22px,6.5vw,29px)/1 var(--wd);letter-spacing:.02em;white-space:nowrap;text-shadow:var(--one)}
-:where(.stl,.shsh,.stx) .bm.long{font-size:clamp(16px,5vw,22px)}   /* a long name, still inside the lit sign */
-:where(.stl,.shsh,.stx) .bm.v{background-image:url(../media/shop/beam-v.webp?v=1)}
+.stl::after{content:"";position:absolute;z-index:3;left:0;right:0;top:0;height:calc(max(14px,env(safe-area-inset-top)) + 58px);background:linear-gradient(#0f091bf5 0,#0f091bdb 58%,#0f091b00);pointer-events:none}
 
 /* ---------- a glossy key ----------
    One picture cut in three (border-image): its ends, and the middle stretched between them. Where a cut falls between the screen's pixels
    the two pieces' edges are half clear, and what is behind came through as a thin dark line down the key. So the same middle lies behind
    them (a key's background, tools/plates.py), a little wider than the gap: a key needs both */
-:where(.stl,.shsh,.stx) .key{--kh:44px;position:relative;display:inline-flex;align-items:center;justify-content:center;gap:4px;height:var(--kh);min-width:0;margin:0;padding:0 calc(var(--kh)*.3) calc(var(--kh)*.1);border:0 solid transparent;background:url(../media/shop/key-blue-m.webp?v=1) 50%/calc(100% - var(--kh) + 5px) 100% no-repeat;
-  border-image:url(../media/shop/key-blue.webp?v=1) 0 66 fill/0 calc(var(--kh)*.5);color:#fff;font:800 calc(var(--kh)*.49)/1 var(--wd);font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 1.5px 0 var(--ol);
+:where(.stl,.shsh,.stx) .key{--kh:44px;position:relative;display:inline-flex;align-items:center;justify-content:center;gap:4px;height:var(--kh);min-width:0;margin:0;padding:0 calc(var(--kh)*.3) calc(var(--kh)*.1);border:0 solid transparent;background:url(../media/shop/cap-v-m.webp?v=1) 50%/calc(100% - var(--kh) + 5px) 100% no-repeat;
+  border-image:url(../media/shop/cap-v.webp?v=1) 0 66 fill/0 calc(var(--kh)*.5);color:#fff;font:800 calc(var(--kh)*.49)/1 var(--wd);font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 1.5px 0 var(--ol);
   cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-:where(.stl,.shsh,.stx) .key.violet{border-image-source:url(../media/shop/key-violet.webp?v=1);background-image:url(../media/shop/key-violet-m.webp?v=1)}:where(.stl,.shsh,.stx) .key.green{border-image-source:url(../media/shop/key-green.webp?v=1);background-image:url(../media/shop/key-green-m.webp?v=1)}
-:where(.stl,.shsh,.stx) .key.orange{border-image-source:url(../media/shop/key-orange.webp?v=1);background-image:url(../media/shop/key-orange-m.webp?v=1)}:where(.stl,.shsh,.stx) .key.grey{border-image-source:url(../media/shop/key-grey.webp?v=1);background-image:url(../media/shop/key-grey-m.webp?v=1)}
 :where(.stl,.shsh,.stx) .key .ico{flex:none;width:calc(var(--kh)*.56);height:calc(var(--kh)*.52);filter:drop-shadow(0 1.5px 0 #04141b99)}
 :where(.stl,.shsh,.stx) .key .ico:is(.cr,.bk){width:calc(var(--kh)*.84);height:calc(var(--kh)*.46)}
 :where(.stl,.shsh,.stx) button.key:active{transform:translateY(2px) scale(.98)}
@@ -39,37 +29,23 @@
 :where(.stl,.shsh,.stx) .key .gl::before{content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:24%;background:linear-gradient(90deg,#fff0,#ffffffa6,#fff0);transform:translateX(-170%) skewX(-18deg);animation:stlGl 4.2s ease-in-out infinite}
 @keyframes stlGl{0%,62%{transform:translateX(-170%) skewX(-18deg)}86%,100%{transform:translateX(560%) skewX(-18deg)}}
 
-:where(.stl,.shsh,.stx) .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:0 12px}
 :where(.stl,.shsh,.stx) .n{font:800 24px/1 var(--wd);font-variant-numeric:tabular-nums;text-shadow:0 2px 0 var(--ol),0 0 8px #020716}
 
-/* ---------- a poster you can tap (Social's duel and practice; the Shop's Market changes its edge) ---------- */
-:where(.stl,.shsh,.stx) .mk{position:relative;display:block;aspect-ratio:183/150;margin:0;padding:0;overflow:hidden;border:0;border-radius:15px;background:#0b1349;box-shadow:0 0 0 2px var(--ol),0 0 0 4.5px #8f6bff,0 0 0 6.5px var(--ol);color:#fff;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .11s}
-:where(.stl,.shsh,.stx) .mk:active{transform:scale(.97)}
-:where(.stl,.shsh,.stx) .mk-a{display:block;width:100%;height:100%;object-fit:cover}
-:where(.stl,.shsh,.stx) .mk::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(#050b2c00,#050b2ce6)}
-:where(.stl,.shsh,.stx) .mk .nm{position:absolute;z-index:1;left:10px;right:8px;bottom:8px;overflow:hidden;font:800 clamp(19px,5.6vw,25px)/1.05 var(--wd);text-align:left;white-space:nowrap;text-overflow:ellipsis;text-shadow:0 2px 0 var(--ol)}
-
 /* ---------- the sheets: what it is, standing in the light; what is in it; a key to say yes ---------- */
-.sh.shsh{background:#040720d9}
-.sh.shsh .card{--wd:'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;--one:0 2px 0 var(--ol);display:grid;gap:13px;width:min(400px,calc(100% - 26px));padding:0 0 18px;overflow:visible;overflow-y:auto;scrollbar-width:none;border-radius:24px;color:#fff;background:linear-gradient(#1b2d8e,#121f6b 46%,#0b1349);
-  box-shadow:0 0 0 2px var(--ol),0 0 0 5px #4d66c9,0 0 0 7px var(--ol),0 14px 0 4px #04081f99,0 26px 60px 8px #000b}
+.sh.shsh .card{--wd:'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;--one:0 2px 0 var(--ol);display:grid;gap:13px;width:min(400px,calc(100% - 26px));padding:0 0 18px;overflow:visible;overflow-y:auto;scrollbar-width:none;border-radius:24px;color:#fff;background:#1d1231}
 .shsh .card::-webkit-scrollbar{display:none}
 .sh.shsh h2{margin:0;padding:0 16px;color:#fff;font:800 29px/1.04 var(--wd);text-align:center;text-shadow:var(--one)}
-:where(.stl,.shsh,.stx) .sa{position:relative;display:block;aspect-ratio:330/178;margin:-1px;border-radius:24px 24px 0 0;background:url(../media/shop/ts-c.webp?v=1) center/100% 100%}
-:where(.stl,.shsh,.stx) .sa.v{background-image:url(../media/shop/ts-v.webp?v=1)}:where(.stl,.shsh,.stx) .sa.g{background-image:url(../media/shop/ts-g.webp?v=1)}
-:where(.stl,.shsh,.stx) .sa .st{position:absolute;inset:8% 6% 9%;display:grid;place-items:center}
-:where(.stl,.shsh,.stx) .sa .n{position:absolute;right:7%;bottom:11%;font-size:40px}
 .shsh .x{z-index:3}
 :where(.stl,.shsh,.stx) .si{display:flex;justify-content:center;gap:6px;margin:0;padding:0 12px;list-style:none}
-:where(.stl,.shsh,.stx) .si li{flex:1 1 0;display:grid;justify-items:center;gap:5px;min-width:0;max-width:96px;padding:8px 2px 7px;border-radius:13px;background:linear-gradient(#0a1247,#101c62);box-shadow:inset 0 2px 5px #02061dcc,inset 0 -1px 0 #ffffff2e}
+:where(.stl,.shsh,.stx) .si li{flex:1 1 0;display:grid;justify-items:center;gap:5px;min-width:0;max-width:96px;padding:8px 2px 7px;border-radius:13px;}
 :where(.stl,.shsh,.stx) .si .ic{display:grid;place-items:center;height:32px}
 :where(.stl,.shsh,.stx) .si .ic .atile{width:30px;font-size:11px}:where(.stl,.shsh,.stx) .si .ic .ico{width:32px;height:30px}:where(.stl,.shsh,.stx) .si .ic .ico:is(.cr,.bk){width:44px;height:24px}
 :where(.stl,.shsh,.stx) .si b{font:800 18px/1 var(--wd);white-space:nowrap;text-shadow:0 1.5px 0 var(--ol)}
-:where(.stl,.shsh,.stx) .si small{font:800 11.5px/1 var(--wd);color:#b8c8ff;white-space:nowrap}
+:where(.stl,.shsh,.stx) .si small{font:800 11.5px/1 var(--wd);white-space:nowrap}
 u.pc{margin:0 1px;font:800 .86em/1 'Barlow Condensed','Arial Narrow',system-ui,sans-serif;text-decoration:none}   /* (a sign the game's letters don't have: £, ¥ and the like; $, % and € are in tools/drip_signs.py) */
 .cdi{position:relative;display:inline-block;width:28px;aspect-ratio:1/1.1547}
 :where(.stl,.shsh,.stx) .ka2{display:grid;grid-template-columns:1fr 1.25fr;gap:8px;padding:0 14px}
-:where(.stl,.shsh,.stx) .ka2 .key{--kh:54px;width:100%}:where(.stl,.shsh,.stx) .ka2 .key.grey{font-size:21px}
+:where(.stl,.shsh,.stx) .ka2 .key{--kh:54px;width:100%}
 :where(.stl,.shsh,.stx) .ka2.one{grid-template-columns:1fr}
 
 /* ---------- what you just got, all of it at once: up in front of you, then off to the Lab ---------- */

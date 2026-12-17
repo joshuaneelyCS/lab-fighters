@@ -91,7 +91,7 @@ window.LFOnline = (() => {
       if (m.duel) {                   // a challenge from the Social tab was accepted: a friendly duel (never mistaken for a ranked match)
         if (search || room || !duelF) { send({t: 'bye'}); return; }
         room = matchRoom(m, profileOf({rp: window.LFProgress ? LFProgress.pro.rp : 0}));
-        if (duelF(room, {name: (m.foe && m.foe.name) || 'Researcher', icon: m.foe && m.foe.icon}) === false) room.close();
+        if (duelF(room, {name: (m.foe && m.foe.name) || 'Researcher', icon: m.foe && m.foe.icon, skin: m.foe && m.foe.skin}) === false) room.close();
         return;
       }
       if (search) return search.match(m);

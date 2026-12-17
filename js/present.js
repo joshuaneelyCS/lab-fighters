@@ -327,8 +327,8 @@ window.LFPresent = (() => {
   // the floor under a posed robot: light round its boots, the soft dark it stands in, and the shadow right under each boot, fainter as it lifts
   function ground(pose, light, k) {
     const J = AV().joints(pose), f = [J.footL, J.footR], mx = (f[0][0] + f[1][0]) / 2, my = (f[0][1] + f[1][1]) / 2, up = Math.max(0, Math.min(f[0][2], f[1][2]) - 1.2);
-    const out = light.pool ? [{at: [mx, my], r: 52, ry: 90, col: [...light.pool, 0.5 * k]}] : [];
-    out.push({at: [mx, my - 7], r: Math.abs(f[0][0] - f[1][0]) / 2 + 20, ry: 46, col: [0, 0, 0, 0.8 / (1 + up * 0.08)]});   // (we look along the floor: what lies on it is seen flat, so it reaches toward us)
+    const out = light.pool ? [{at: [mx, my], r: 52, ry: 90, col: [...light.pool, 0.42 * k], add: 1}] : [];
+    out.push({at: [mx, my - 7], r: Math.abs(f[0][0] - f[1][0]) / 2 + 20, ry: 46, col: [0, 0, 0, 0.6 / (1 + up * 0.08)]});   // (we look along the floor: what lies on it is seen flat, so it reaches toward us)
     for (const q of f) { const z = Math.max(0, q[2] - 1.2); out.push({at: [q[0], q[1] - 6], r: 12.5 + z * 0.4, ry: 30 + z * 0.4, col: [0, 0, 0, 1 / (1 + z * 0.3)]}, {at: [q[0], q[1] - 3], r: 9 + z * 0.4, ry: 16, col: [0, 0, 0, 1 / (1 + z * 0.8)]}); }
     return out;
   }

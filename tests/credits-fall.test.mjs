@@ -179,6 +179,13 @@ for (const [name, o] of [['a phone set to less motion', { reduce: true }], ['a p
   const vols = body.map(l => l.vol).sort((a, b) => a - b), q = p => vols[Math.floor(p * (vols.length - 1))]; check('some land hard and some softly', q(0.9) > q(0.1) * 3, { soft: +q(0.1).toFixed(3), hard: +q(0.9).toFixed(3) });
   const over = body.filter(l => body.some(m => m !== l && m.at <= l.at && m.at + m.len > l.at)).length; check('most of them start while another still sounds', over > body.length * 0.7, { over, of: body.length });
   check('the last one slams, once', L.filter(l => l.k === 'slam0').length === 1 && !(await heard(1)).some(l => l.k === 'slam0'));
+  await E(page, () => LFUI.H.page('rewards')); await sleep(700);
+  const all = await E(page, () => {                            // the whole of it, from the first one falling to the last one in your balance: is anything but their recording in it?
+    const C = LFUI.credits, A = LFUI.H.audio(), S = C.sounds(A), kit = new Set(Object.values(S.kit).flat()), T = { notes: 0, fall: 0, home: 0 }, o = A.ac.createOscillator, f = A.ac.createBufferSource;
+    A.ac.createOscillator = function () { T.notes++; return o.call(A.ac); }; A.ac.createBufferSource = function () { const s = f.call(A.ac), go = s.start; s.start = (...a) => { if (kit.has(s.buffer)) T[C.cur && C.cur.phase === 'fly' ? 'home' : 'fall']++; S.live = 0; return go.apply(s, a); }; return s; };
+    C.drop(30, { chip: document.querySelector('#rwS [data-coin]'), base: 0, seed: 3 }); for (let i = 0; i < 1500 && C.cur; i++) C.step(1 / 60); delete A.ac.createOscillator; delete A.ac.createBufferSource; return T;
+  });
+  check('from the first falling to the last in your balance, no made-up notes: only the recording', all.notes === 0 && all.fall > 30 && all.home > 0, all);
   await E(page, () => LFUI.H.setMuted(true)); const mute = await E(page, () => { LFUI.credits.drop(5, { chip: null, base: 0, seed: 3 }); LFUI.credits.step(2); LFUI.credits.cur.finish(); return LFUI.H.audio(); }); check('sound off: not a sound', mute === null); check('no errors', !errors.length, errors); await context.close();
 }
 await browser.close();

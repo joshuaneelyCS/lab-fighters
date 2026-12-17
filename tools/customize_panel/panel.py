@@ -113,15 +113,9 @@ def icon_colour():
     look('colour', (-0.14, 0, 0.06), 2.4)
 def icon_dance(): room(); robot('rubberUp', '#f4f7f9', 'plastic', (0, 0, 0), 14); look('dance', (0, 0, 2.62), 5.2, (0, -22, 4.2))
 def icon_music():
-    # the record is the owner's vinyl (source_assets/vinyl, as tools/vinyl has it), its label pink, its grooves lit by their own picture
-    room(); bl, lab = mat('vinyl', '#10131a', 0.2, 0.22, coat=0.8), mat('label', '#ff3cc8', 0, 0.3, coat=1.0); hole = mat('hole', '#04141b', 0, 0.6); p = os.path.join(SRC, 'vinyl')
-    bpy.ops.wm.stl_import(filepath=os.path.join(p, 'midnight-vinyl.stl')); d = bpy.context.object; d.data.transform(Matrix.Scale(1.05 / 25, 4) @ Matrix.Translation((0, 0, -25))); d.data.polygons.foreach_set('use_smooth', [True] * len(d.data.polygons))
-    n = bl.node_tree.nodes; l = bl.node_tree.links; t = n.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(p, 'picture.webp')); c = n.new('ShaderNodeTexCoord'); m = n.new('ShaderNodeMapping'); k = 592.5 / 1254 / 1.05; q = n.new('ShaderNodeSeparateXYZ'); u = n.new('ShaderNodeCombineXYZ')
-    l.new(c.outputs['Object'], q.inputs[0]); l.new(q.outputs[0], u.inputs[0]); l.new(q.outputs[2], u.inputs[1]); l.new(u.outputs[0], m.inputs[0]); m.inputs['Scale'].default_value = (k, k, 1); m.inputs['Location'].default_value = (621.5 / 1254, 1 - 623.5 / 1254, 0); l.new(m.outputs[0], t.inputs[0])
-    far = n.new('ShaderNodeVectorMath'); far.operation = 'LENGTH'; l.new(u.outputs[0], far.inputs[0]); on = n.new('ShaderNodeMath'); on.operation = 'LESS_THAN'; on.inputs[1].default_value = 1.02; l.new(far.outputs['Value'], on.inputs[0])
-    b = next(x for x in n if x.type == 'BSDF_PRINCIPLED'); l.new(t.outputs[0], b.inputs['Emission Color']); l.new(on.outputs[0], b.inputs['Emission Strength'])
-    for x in (bl, lab, hole): d.data.materials.append(x)
-    for f in d.data.polygons: r = math.hypot(f.center.x, f.center.z) / 1.05; f.material_index = 0 if f.normal.y > -.5 or r > .6535 else 2 if r < .045 else 1
+    # the record is the owner's vinyl, its label pink
+    sys.path.insert(0, os.path.join(here, '../vinyl')); from model import record
+    room(); d = record(os.path.join(SRC, 'vinyl'), mat('vinyl', '#10131a', 0.2, 0.22, coat=0.8), mat('label', '#ff3cc8', 0, 0.3, coat=1.0), mat('hole', '#04141b', 0, 0.6), 1.05)
     d.rotation_euler = (0, 0, math.radians(-16)); d.location = (-0.22, 0.1, 0.12)
     g = mat('note', '#ffa70a', 0.12, 0.2, coat=1.0, emit='#ff8a00', power=0.10)
     for x, z in ((0.20, -0.72), (0.92, -0.56)): o = ball((x, -0.42, z), 0.235, g); o.scale = (1.25, 0.8, 0.92); o.rotation_euler = (0, math.radians(-22), 0); box((x + 0.17, x + 0.30), (-0.50, -0.36), (z + 0.05, z + 1.12), g, 0.045, 4)

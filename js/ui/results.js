@@ -1,8 +1,8 @@
 // After a ranked match: the victory / defeat scene (js/present.js, LFPresent.result) stages it: you on the top stage, whoever won, your
 // opponent on the bottom one, the winner celebrating, the loser acting out their defeat (a draw: both applauding). Beside your robot, under
 // your name, is what the match gave you, one thing after another: the credits, the Chemical X (counting up), and a specimen case
-// if that Chemical X reached one. Then the credits fall, with all their weight, and fly into their pile. Anything else it unlocked
-// comes up over the two buttons, the owner's art: FIGHT AGAIN goes Home and straight into the next search, OKAY goes Home. Everything
+// if that Chemical X reached one. Then the credits fall, with all their weight, and fly into their pile. Nothing else is said here (the
+// owner, 2026-12-17): what else it unlocked waits on Home. Two buttons, the owner's art: FIGHT AGAIN goes Home and straight into the next search, OKAY goes Home. Everything
 // was already saved when the match was settled; this only shows it, so a tap skips to the end with every reward shown. Also a new lab
 // clearance ("Clearance granted") and the end of training.
 LFUI.add('results', (() => {
@@ -11,16 +11,6 @@ LFUI.add('results', (() => {
   const PIC = {co: 'media/present/credits.webp', rp: 'media/present/chem-x.webp', again: 'media/present/again.webp', okay: 'media/present/okay.webp'};   // (chem-x: a stand-in; the owner's own picture of it takes its place, same file)
   const TIERS = Object.keys(LF_CONFIG.cases), stepOf = id => LFMilestones.byId(id).reward;
   const casesOf = rec => rec.reached.map(id => stepOf(id).case).filter(Boolean);
-  // what else the match unlocked, a line each over the buttons (a specimen case is up among the rewards)
-  function unlocks(rec) {
-    const out = [], row = (ic, t, cls = '') => out.push(`<div class="u ${cls}">${ic}<b>${t}</b></div>`);
-    for (const n of rec.promoted) row(U.ic('lab'), `Clearance ${n}`);
-    if (rec.cards && rec.cards.length) row(`<span class="ucs">${rec.cards.map(k => U.H.cardIcon(k)).join('')}</span>`, rec.cards.length > 1 ? 'New cards' : 'New card', 'cds');
-    for (const n of rec.promoted) for (const sk of LFProgress.skinsAt(n)) row(`<span class="rwic skw" style="--sk:${sk.col}"></span>`, `New colour: ${U.esc(sk.name)}`);
-    if (rec.pass && rec.pass.to > rec.pass.from) row(`<span class="rwic">${U.ic('pass')}</span>`, `Bad Pass tier ${rec.pass.to}`, 'ps');
-    for (const id of rec.reached) if (!stepOf(id).case) row(U.rwIcon(stepOf(id)), U.esc(LFMilestones.describe(stepOf(id)).title));
-    return out;
-  }
   // the players as the scene shows them (the same as on the versus screen: js/ui/match.js), o: changes for a preview
   function players(rec, o = {}) {
     const opp = rec.opp || {name: 'Opponent', icon: ''}, pl = U.match.players(opp);
@@ -31,20 +21,19 @@ LFUI.add('results', (() => {
   // o (developer tools): {you, foe} changes to each player (victory, defeat, card...), preview: nothing about the save shown
   function show(rec, o = {}) {
     if (cur) close(true);
-    const H = U.H, d = rec.rp.delta, coins = rec.coins.earned + rec.coins.promo, unl = unlocks(rec), cases = casesOf(rec), top = cases.slice().sort((a, b) => TIERS.indexOf(b) - TIERS.indexOf(a))[0];
+    const H = U.H, d = rec.rp.delta, coins = rec.coins.earned + rec.coins.promo, cases = casesOf(rec), top = cases.slice().sort((a, b) => TIERS.indexOf(b) - TIERS.indexOf(a))[0];
     const {mine, theirs} = players(rec, o), g = (cls, label, pic, num) => `<span class="g ${cls}" aria-label="${label}"><span class="pic">${pic}</span>${num}</span>`;
     mine.body = `<span class="px-gain">${g('co', 'Credits', `<img src="${PIC.co}" alt="">`, '<b data-n="co">0</b>')}${g('rp' + (d < 0 ? ' down' : ''), 'Chemical X', `<img src="${PIC.rp}" alt="">`, '<b data-n="rp">0</b>')}${top ? g('ch', 'Specimen case', U.caseImg(top), `<b>\u00d7${cases.length}</b>`) : ''}</span>`;
     const btn = (act, pic, label) => `<button class="px-btn" type="button" data-act="${act}" aria-label="${label}"><img src="${pic}" alt="" draggable="false"></button>`;
     const sc = LFPresent.result({result: rec.result, top: mine, bot: theirs,
       low: `<div class="low">
         ${rec.abandoned ? '<p class="note">You left the match, so it counted as a defeat.</p>' : ''}
-        <div class="unl"></div>
         <div class="btns">${btn('again', PIC.again, 'Fight again')}${btn('home', PIC.okay, 'Okay')}</div>
       </div>`});
     const el = sc.el;
     document.body.appendChild(el);
     U.cover(el, 300);                  // (once it has faded in)
-    const C = {el, sc, counters: [], done: false, rec, unl}; if (U.credits) U.credits.warm();
+    const C = {el, sc, counters: [], done: false, rec}; if (U.credits) U.credits.warm();
     cur = C;
     // the rewards, one after another on the scene's clock; q: skipped (or reduced motion), so straight to the end
     const rA = 1.15, rpEl = el.querySelector('[data-n="rp"]'), coEl = el.querySelector('[data-n="co"]');
@@ -55,7 +44,7 @@ LFUI.add('results', (() => {
     const pop = (sel, i, q) => { const e = el.querySelector(sel); e.classList.add('on'); if (!q) LFPresent.cue('reward', {i}); return e; };
     const ding = e => { e.classList.remove('ding'); void e.offsetWidth; e.classList.add('ding'); };
     // your credits: where they can fall, they do so last of all, once there is nothing else left to see: their pile waits for them without its number
-    const rain = coins > 0 && !!U.credits && U.credits.likely(), tEnd = rA + 1.5 + (top ? 0.35 : 0) + unl.length * 0.35; C.rain = rain;
+    const rain = coins > 0 && !!U.credits && U.credits.likely(), tEnd = rA + 1.5 + (top ? 0.35 : 0); C.rain = rain;
     sc.at(rA, q => {
       const e = pop('.g.co', 0, q);
       if (rain) return e.classList.add('wait');
@@ -74,12 +63,6 @@ LFUI.add('results', (() => {
       C.counters.push(U.flyCoins({x: innerWidth / 2, y: innerHeight * 0.6}, e, coins, {base: 0, done: () => { C.done = true; if (cur !== C) return; land(); ding(e); }}));
       U.setText(coEl, '0');          // (its number shows with the first of them to land: css .bump)
     });
-    const unlEl = el.querySelector('.unl');
-    unl.forEach((h, i) => sc.at(rA + 1.4 + (top ? 0.35 : 0) + i * 0.35, q => {
-      unlEl.insertAdjacentHTML('beforeend', h);
-      if (q) return;
-      H.sfx('claim'); const r = unlEl.lastElementChild.getBoundingClientRect(); U.burst(r.left + 20, r.top + r.height / 2, {n: 14});
-    }));
     sc.at(tEnd, () => { if (!rain) C.done = true; });
     sc.start({noRobots: !!rec.abandoned});
     boxes();

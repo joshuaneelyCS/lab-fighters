@@ -1,6 +1,6 @@
 /* Victory cinematics (js/cine.js): the winner's short film between the knockout and the results.
-   Layers, back to front: the painted backdrops (moved by the camera), a dim, the particles behind the robot, the robot (WebGL),
-   the particles in front, a colour wash, the comic panel (halftone + ink frame) during the freeze, the name, a white flash;
+   Layers, back to front: the flat pictures (the freeze's burst), a dim, the film itself (WebGL: the room, the robot and all that
+   flies about, js/cine-room.js), a colour wash, the comic panel (halftone + ink frame) during the freeze, the name, a white flash;
    over it all the logo card that opens it, SKIP and NEXT. */
 .cine{--ink:#0c0614;z-index:56;display:block;background:#06030c;overflow:hidden;cursor:pointer}
 .cine.in,.cine.cn-in{animation:none}
@@ -8,7 +8,7 @@
 .cine .cn-bg{position:absolute;inset:0;overflow:hidden}
 .cine .cn-bg canvas{position:absolute;left:50%;top:50%;width:136%;height:120%;opacity:0;transform:translate(-50%,-50%);will-change:transform}
 .cine .cn-dim{position:absolute;inset:0;background:#000;opacity:0}
-.cine .cn-back,.cine .cn-3d,.cine .cn-front{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cine .cn-3d{position:absolute;inset:0;width:100%;height:100%;display:block}
 .cine .cn-wash{position:absolute;inset:0;mix-blend-mode:screen;pointer-events:none}
 .cine .cn-wash.off{display:none}   /* most films have no wash: a blend costs a whole pass over the picture every frame, even an empty one */
 .cine .cn-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}

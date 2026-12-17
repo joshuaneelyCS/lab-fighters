@@ -225,8 +225,6 @@ async function resultsHome(page) {
   await shot(page, 'p08-results-promotion');
   await page.evaluate(() => LFUI.results.skip());
   await page.waitForTimeout(300);
-  const unl = await page.evaluate(() => [...document.querySelectorAll('#res .unl .u')].map(e => [e.textContent, e.querySelectorAll('.card-ic').length]));
-  check('the results say so, with the new cards', unl.some(u => /Clearance 2/.test(u[0])) && unl.some(u => /New cards/.test(u[0]) && u[1] === 2), unl);
   await page.click('#res [data-act="home"]');
   await page.waitForSelector('#promo', { timeout: 4000 });
   await page.waitForTimeout(1600);
