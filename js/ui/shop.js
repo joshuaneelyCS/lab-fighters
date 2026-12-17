@@ -2,7 +2,7 @@
 // art; the pictures are tools/shop/floor.py's). The offer with its key art at the top; the daily deals (js/core/deals.js: construct cards
 // for credits, one thing free, new at midnight); specimen cases for Platinum Credits, and a bundle of them; atom kits; credits for
 // Platinum Credits and those for money (the App Store, in the iPhone app: js/core/store.js); and the Market, still to come
-// (LF_CONFIG.market). Tapping anything opens its sheet: what it is, what is in it, its price.
+// (LF_CONFIG.market). Tapping anything opens its sheet: a picture of it and its price.
 // focus('bucks' | 'credits') scrolls to those two.
 LFUI.add('shop', (() => {
   const U = LFUI, PV = 5, pic = n => `media/shop/${n}.webp?v=${PV}`, P = () => LFProgress.pro, C = LF_CONFIG;
@@ -20,9 +20,8 @@ LFUI.add('shop', (() => {
       if (what === 'prices') return refresh();
       if (what === 'buying') return waiting();
       if (what === 'arrived' && out) {            // a purchase finished outside the shop (on launch, or a parent approved it)
-        const n = out.cases.length;
-        U.H.sfx('claim'); U.H.toast(`Your ${out.item.name} arrived${n ? `: ${n} case${n === 1 ? '' : 's'} at your flask` : out.bucks ? `: ${U.fmt(out.bucks)} ${LF_CONFIG.premium}` : ''}.`);
-        refresh(); U.H.navUI();
+        U.H.sfx('claim'); U.H.toast(`Your ${out.item.name} arrived${out.bucks ? `: ${U.fmt(out.bucks)} ${LF_CONFIG.premium}` : ''}.`);
+        refresh(); U.H.navUI(); U.openLeft();
       }
     });
     setInterval(tick, 1000);
@@ -37,12 +36,6 @@ LFUI.add('shop', (() => {
   const priceLabel = (st, pr) => ({ok: pr, loading: '···', web: 'In the app', old: 'Update app'}[st] || 'Soon');
   const buyKey = (id, cls = '', gl = '') => { const st = LFStore.state(id); return `<span class="pk-buy key ${st === 'ok' ? 'g' : 'd'} ${cls}">${st === 'ok' ? gl : ''}<b>${st === 'ok' ? U.cash(LFStore.price(id)) : priceLabel(st)}</b></span>`; };
   const says = (id) => U.esc(priceLabel(LFStore.state(id), LFStore.price(id)));
-  // how far along a construct is toward its next level, as on its own panel; add: the cards about to be bought, in green
-  function bar(k, add = 0) {
-    const H = U.H; if (!H.ob.own[k] || H.ob.lvl[k] >= H.MAXLV) return '';
-    const c = H.upCost(k), h = H.upHave(k), t = h + add, w = v => (Math.min(1, v / c) * 100).toFixed(1);
-    return `<span class="pbr${h >= c ? ' up' : ''}"><i${add && t > h ? ` class="ad" style="width:${w(t)}%"` : ` style="width:${w(h)}%"`}></i>${add ? `<i style="width:${w(h)}%"></i>` : ''}<b>${t}/${c}</b></span>`;
-  }
   const ago = () => { const s = Math.ceil(LFDeals.left() / 1000), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return h ? `${h}h ${m}m` : m ? `${m}m ${s % 60}s` : `${s}s`; };   // until the next deals
 
   // ---------- the page ----------
@@ -132,13 +125,13 @@ LFUI.add('shop', (() => {
     body.scrollTo({top: Math.max(0, body.scrollTop + (r.top - b.top) / k - 78), behavior: U.reduce() ? 'auto' : 'smooth'});
   }
 
-  // ---------- sheets ----------
-  // o: {art: its picture, n: how many, body, title, tone: its key's colour, yes, no}; resolves true when its key is pressed
+  // ---------- sheets: the thing on its floor, how much of it, and its price. The X or a tap outside puts it away ----------
+  // o: {art: its picture, n: how many, title: what it is (said, not written: the picture shows it), tone: its key's colour, yes}; resolves true when its key is pressed
   function sheet(o) {
     return new Promise(res => {
-      const s = U.sheet(`<div class="stg">${img(o.art, 'pic' + (/^c-(trio|duo)/.test(o.art) ? ' wide' : ''))}${o.n ? `<b class="n">${o.n}</b>` : ''}</div><h2>${U.esc(o.title)}</h2>${o.body || ''}
-        <div class="ka2"><button class="key d" type="button" data-v="0">${o.no || 'Not now'}</button><button class="key ${o.tone || 'v'}" type="button" data-v="1">${glint}${o.yes}</button></div>`, {mid: true, x: false, cls: 'shsh dusk', onClose: v => res(!!v)});
-      for (const b of s.el.querySelectorAll('[data-v]')) b.addEventListener('click', () => s.close(b.dataset.v === '1'));
+      const s = U.sheet(`<div class="stg">${img(o.art, 'pic' + (/^c-(trio|duo)/.test(o.art) ? ' wide' : ''))}${o.n ? `<b class="n">${o.n}</b>` : ''}</div>
+        <div class="ka2 one"><button class="key ${o.tone || 'v'}" type="button" data-v="1">${glint}${o.yes}</button></div>`, {mid: true, cls: 'shsh dusk buy', onClose: v => res(!!v)});
+      s.el.setAttribute('aria-label', o.title); s.el.querySelector('[data-v]').addEventListener('click', () => s.close(true));
       const a = s.el.querySelector('.stg .pic'); if (a && !U.reduce()) a.animate([{transform: 'translateY(-16px) scale(1.06)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 320, easing: 'cubic-bezier(.3,.9,.3,1)', fill: 'backwards'});
     });
   }
@@ -152,8 +145,7 @@ LFUI.add('shop', (() => {
     const d = x.deal, k = d.cards && Object.keys(d.cards)[0], sel = `[data-deal="${i}"]`;
     if (P().coins < d.price) return poor(d.price - P().coins);
     if (d.price) {
-      const n = d.cards[k], b = bar(k, n);
-      const yes = await sheet({art: 'k-' + k, n: '×' + n, title: name(k), body: b ? `<div class="sb">${b}</div>` : '', yes: U.price('coins', d.price)});
+      const n = d.cards[k], yes = await sheet({art: 'k-' + k, n: '×' + n, title: `${n} ${name(k)} card${n > 1 ? 's' : ''}`, yes: U.price('coins', d.price)});
       if (!yes) return;
     }
     const at = cardPoint(sel), out = LFProgress.takeDeal(i); if (!out) { H.sfx('deny'); return render(); }
@@ -169,22 +161,22 @@ LFUI.add('shop', (() => {
     if (!LFProgress.kitOpen(it)) { H.sfx('deny'); H.buzz(30); H.toast(`${it.name} opens at Clearance ${opensAt(it)}`); return; }
     const plat = it.pay === 'bucks', has = plat ? P().bucks : P().coins;
     if (has < it.price) return (plat ? poorB : poor)(it.price - has);
-    const ups = it.mats ? Object.keys(H.CARDS).filter(k => Object.keys(H.CARDS[k].need).every(m => it.mats[m])) : [];   // the constructs these atoms go into
-    const yes = await sheet(it.case ? {art: casePic(it.case), title: it.name, body: U.caseInside(it.case), yes: U.price('bucks', it.price), tone: 'p'}
-      : {art: it.pic, title: it.name, body: `<p class="kml">${Object.entries(it.mats).map(([m, n]) => `<span>${H.atile(m)}<b>×${n}</b></span>`).join('')}</p>${ups.length ? `<div class="sup" role="img" aria-label="For ${U.esc(ups.map(name).join(', '))}">${U.ic('up')}${ups.map(k => U.cdi(k)).join('')}</div>` : ''}`, yes: U.price('coins', it.price)});
+    if (it.case) H.warmCase();
+    const yes = await sheet({art: it.case ? casePic(it.case) : it.pic, title: it.mats ? `${it.name}: ${U.matsLine(it.mats)}` : it.name, yes: U.price(plat ? 'bucks' : 'coins', it.price), tone: plat ? 'p' : 'v'});
     if (!yes) return;
     const at = cardPoint(`[data-item="${id}"]`), out = LFProgress.buy(id);
     if (!out) { H.sfx('deny'); return; }
-    H.sfx('claim'); H.buzz(15); render(); H.navUI(); gold(at, plat ? U.BUCKS : U.CREDIT);
+    H.sfx('claim'); H.buzz(15); render(); H.navUI();
+    if (out.case) return opened([out.case]);
+    gold(at, plat ? U.BUCKS : U.CREDIT);
     if (out.mats) { H.sfx('craft'); U.gain(Object.entries(out.mats).map(([m, n]) => ({ic: H.atile(m), n})), at); }
-    if (out.case) bought([out.case]);
   }
 
   // credits for Platinum Credits: never the other way round
   async function askOffer(id) {
     const H = U.H, it = C.exchange.find(s => s.id === id), p = P(); if (!it) return;
     if (p.bucks < it.bucks) return poorB(it.bucks - p.bucks);
-    if (!await sheet({art: it.pic, title: `${U.fmt(it.coins)} Credits`, yes: U.price('bucks', it.bucks), tone: 'p'})) return;
+    if (!await sheet({art: it.pic, n: U.fmt(it.coins), title: `${U.fmt(it.coins)} Credits`, yes: U.price('bucks', it.bucks), tone: 'p'})) return;
     const at = cardPoint(`[data-cx="${id}"]`), out = LFProgress.exchange(id);
     if (!out) { H.sfx('deny'); return; }
     H.sfx('claim'); H.buzz(15);
@@ -208,8 +200,8 @@ LFUI.add('shop', (() => {
     if (st !== 'ok') { LFStore.load(true); H.sfx('deny'); return H.toast('The App Store isn\'t selling this right now. Try again in a little while.'); }
     if (LFStore.busy) return H.toast('Finishing your last purchase…');
     const tier = tierOf(it), n = caseCount(it), buy = `<b>${U.cash(LFStore.price(id))}</b>`;
-    const yes = await sheet(isB ? {art: it.pic, title: `${U.fmt(it.bucks)} ${LF_CONFIG.premium}`, yes: buy, tone: 'g'}
-      : {art: casePic(tier, n), n: n > 1 ? '×' + n : '', title: it.name, body: U.caseInside(tier), yes: buy, tone: 'g'});
+    if (!isB) H.warmCase();
+    const yes = await sheet(isB ? {art: it.pic, n: U.fmt(it.bucks), title: `${U.fmt(it.bucks)} ${LF_CONFIG.premium}`, yes: buy, tone: 'g'} : {art: casePic(tier, n), n: n > 1 ? '×' + n : '', title: it.name, yes: buy, tone: 'g'});
     if (!yes) return;
     const r = await LFStore.buy(id);             // (its key turns meanwhile: waiting())
     if (r.status === 'ok' && r.out) {
@@ -221,9 +213,7 @@ LFUI.add('shop', (() => {
         flyTo('bucks', at, got);
         return;
       }
-      render(); H.navUI();
-      U.confetti();
-      bought(r.out.cases);
+      render(); H.navUI(); opened(r.out.cases);
       return;
     }
     if (r.status === 'cancelled') return;
@@ -238,12 +228,6 @@ LFUI.add('shop', (() => {
   }
   const cardPoint = sel => { const b = el && el.querySelector(sel); if (!b) return null; const r = b.getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height * 0.35}; };
 
-  // after buying cases: they're on the shelf; open one now or later
-  async function bought(list) {
-    if (!list || !list.length) return;
-    const n = list.length, tier = list[0].tier, K = C.cases[tier]; U.H.warmCase();
-    const yes = await sheet({art: casePic(tier, n), n: n > 1 ? '×' + n : '', title: n > 1 ? `${n} ${K.short}s` : K.name, tone: 'g', yes: '<b>Open</b>', no: 'Later'});
-    if (yes) U.openCase(list[0].id, () => { refresh(); U.H.navUI(); });
-  }
+  const opened = list => U.openCases(list.map(c => c.id), () => U.H.navUI());      // cases bought: they open, there and then
   return {init, render, refresh, focus};
 })());

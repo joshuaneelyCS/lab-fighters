@@ -305,19 +305,15 @@ async function resultsHome(page) {
   await reload(page);
   const r = await pro(page);
   check('a reload mid-reveal opens nothing twice', r.coins === q.coins && r.cases.length === 0 && r.claimed['l1:250'] && (await page.evaluate(() => Object.values(LF.ob.mats).reduce((a, b) => a + b, 0))) === m1);
-  // a case not opened yet waits at the foot of the clearances
+  // a case nobody has opened yet opens by itself, over Home
   await page.evaluate(() => { LFProgress.grantCase('small', 'shop'); LF.goHome(); });
-  await page.waitForTimeout(300);
-  check('a case waiting counts on the flask too', await page.evaluate(() => +document.querySelector('.rt-n').textContent === LFMilestones.ready(LFProgress.pro).length + 1));
-  await page.evaluate(() => document.querySelector('#rankTube button').click()); await page.waitForFunction(() => LFUI.exhibits.on && document.querySelector('.xb-dock button')); await page.waitForTimeout(900);
-  await page.click('.xb-dock button');
-  await page.waitForFunction(() => LF.kit.K.on, null, { timeout: 4000 });
-  check('tapping it opens it', (await pro(page)).cases.length === 0);
+  check('a case waiting is nothing to claim: the flask doesn\'t count it', await page.evaluate(() => (+document.querySelector('.rt-n').textContent || 0) === LFMilestones.ready(LFProgress.pro).length));
+  await page.waitForFunction(() => LF.kit.K.on, null, { timeout: 8000 });
+  check('it opens by itself', (await pro(page)).cases.length === 0);
   await page.evaluate(() => LF.kit.skip());
   await page.waitForFunction(() => !document.getElementById('kitGo').hidden, null, { timeout: 6000 }).catch(() => {});
-  await page.click('#kitGo'); await page.waitForTimeout(500);
-  await page.evaluate(() => LFUI.exhibits.close()); await page.waitForTimeout(500);
-  check('closed, you are on Battle', await page.evaluate(() => LF.scr === 'home' && !LFUI.exhibits.on));
+  await page.click('#kitGo'); await page.waitForTimeout(700);
+  check('closed, you are on Battle', await page.evaluate(() => LF.scr === 'home' && !LF.kit.K.on && !LFUI.exhibits.on));
   // coin upgrades
   await page.evaluate(() => { LF.ob.mats.Na = 5; LF.ob.mats.Cl = 5; LF.ob.lvl.spear = 1; LF.ob.cards.spear = 1; LFProgress.pro.coins = 40; LFProgress.save(); });   // one star card, and atoms that can stand in for five more
   const up = await page.evaluate(() => ({ cost: LF.prog.upCoins('spear'), can: LF.prog.HOST.canUp('spear') }));

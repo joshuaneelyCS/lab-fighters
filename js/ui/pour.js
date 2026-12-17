@@ -181,7 +181,7 @@ void main() { float k = vC.x;
   function stop(keep) {                                                // done, or called off: the flask is where you are, and everything goes back. keep: it had not begun to pour, so all of it waits
     const s = S, F = U.ranktube; S = null; if (!keep) due = null; if (s) { cancelAnimationFrame(s.raf); s.n.remove(); } if (F.stream) { F.stream(0); F.lid(false); } letGo(); U.hub.count(keep ? due.from : null); if (!keep) after(); else if (home()) return go(); F.refresh();
   }
-  const after = () => { if (home() && U.$('pgHome').classList.contains('on') && !U.busy()) U.afterMatch(() => {}); };      // (a new clearance is granted once it is full)
+  const after = () => { if (home() && U.$('pgHome').classList.contains('on') && !U.busy()) U.afterMatch(U.openLeft); };      // (a new clearance is granted once it is full)
   const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
   function begin() {
     const P = place(); if (!P) return stop(); const pg = U.$('pgHome'), cv = G.cv, [x, y, w, h] = P.box, px = Math.min(devicePixelRatio || 1, 2), r = pg.getBoundingClientRect();

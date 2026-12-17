@@ -84,14 +84,7 @@ button.xb-rw .rwic.atoms .atile{width:47%}
 button.xb-rw .rwic.atoms .atile em{display:none}
 button.xb-rw em{display:block;width:100%;box-sizing:border-box;padding:4px 0 4.5px;border-radius:10px;font:800 calc(var(--u)*3.2)/1 var(--sans);letter-spacing:.05em;text-transform:uppercase;color:#fff;background:linear-gradient(#ff5fb8,#f0188f 55%,#c90d74);box-shadow:inset 0 1px 0 #ffffff80}
 button.xb-rw:active{transform:translateY(calc(-50% + 1px)) scale(.97)}
-button.xb-rw:focus-visible,.xb-dock button:focus-visible{outline:2px solid #8ff6ec;outline-offset:2px}
-/* cases still to be opened */
-.xb-dock{position:absolute;z-index:3;left:0;right:0;bottom:calc(max(10px,env(safe-area-inset-bottom,0px)));display:flex;justify-content:center;gap:10px;pointer-events:none}
-.xb-dock button{position:relative;pointer-events:auto;display:flex;align-items:center;gap:8px;height:64px;margin:0;padding:0 10px 0 8px;border:0;border-radius:18px;color:#fff;background:linear-gradient(#2d5053,#10272c);box-shadow:inset 0 0 0 2px #8ff6ec,0 6px 20px #000c;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.xb-dock button:active{transform:translateY(2px)}
-.xb-dock img{width:58px;height:54px;object-fit:contain}
-.xb-dock b{font:800 18px/1 var(--sans);font-variant-numeric:tabular-nums}
-.xb-dock em{padding:9px 13px;border-radius:11px;font:800 15px/1 var(--sans);letter-spacing:.05em;text-transform:uppercase;background:linear-gradient(#ff5fb8,#f0188f 55%,#c90d74);box-shadow:inset 0 1px 0 #ffffff80}
+button.xb-rw:focus-visible{outline:2px solid #8ff6ec;outline-offset:2px}
 .xb-bal{position:absolute;z-index:4;right:max(12px,env(safe-area-inset-right));top:calc(env(safe-area-inset-top,0px) + 70px)}
 .xb-bal[hidden]{display:none}
 /* what opens over the screen stands in front of it: a case (#kit), and the sparks and credits that fly */

@@ -74,11 +74,10 @@ window.LF_CONFIG = (() => {
   // or promises one. bucks: the rare chance (p) of some Platinum Credits, and how many [min, max].
   // Cards and atoms both upgrade a construct: its own cards are spent first, and atoms stand in for the missing ones, a recipe each.
   // Each tier is its own case: small the briefcase, large the toolbox, advanced the crate (the biggest, with the most in it).
-  // scale: how big its case is drawn when it opens, against the briefcase.
   const cases = {
-    small: {name: 'Small Specimen Case', short: 'Small Case', coins: [25, 50], cards: [2, 4], kinds: 2, elements: [4, 8], bucks: {p: 0.04, n: [3, 8]}, scale: 1, tint: '#9fe8ff'},
-    large: {name: 'Large Specimen Case', short: 'Large Case', coins: [75, 125], cards: [6, 9], kinds: 3, elements: [12, 18], bucks: {p: 0.1, n: [8, 20]}, scale: 1.1, tint: '#ffd88a'},
-    advanced: {name: 'Advanced Specimen Case', short: 'Advanced Case', coins: [150, 250], cards: [12, 18], kinds: 4, elements: [24, 36], bucks: {p: 0.25, n: [15, 40]}, scale: 1.2, tint: '#d6b8ff'}
+    small: {name: 'Small Specimen Case', short: 'Small Case', coins: [25, 50], cards: [2, 4], kinds: 2, elements: [4, 8], bucks: {p: 0.04, n: [3, 8]}, tint: '#9fe8ff'},
+    large: {name: 'Large Specimen Case', short: 'Large Case', coins: [75, 125], cards: [6, 9], kinds: 3, elements: [12, 18], bucks: {p: 0.1, n: [8, 20]}, tint: '#ffd88a'},
+    advanced: {name: 'Advanced Specimen Case', short: 'Advanced Case', coins: [150, 250], cards: [12, 18], kinds: 4, elements: [24, 36], bucks: {p: 0.25, n: [15, 40]}, tint: '#d6b8ff'}
   };
   const cardCoins = 10;                                       // a case that has no construct to give cards of (cards have no top level, so there always is one today): credits instead, this many for each card
   const bundles = {elements: 20, big: 32, small: 10};         // element bundles: how many elements each holds (small: the daily gift's)
@@ -127,7 +126,7 @@ window.LF_CONFIG = (() => {
   // ---------- bundles for real money: in the iPhone app, through the App Store ----------
   // product: the App Store product id (a consumable with this exact id in App Store Connect; ids can never be reused).
   // price: shown only until the App Store answers with the real price in the player's own currency, and in dev tools.
-  // What one purchase gives: cases {tier: how many} (onto the shelf), and optionally mats {element: n}, coins and bucks.
+  // What one purchase gives: cases {tier: how many} (they open at once), and optionally mats {element: n}, coins and bucks.
   // tag: a ribbon on the card. hero: the offer at the top of the Shop, with its key art (media/shop/hero). pic: its picture (media/shop).
   // js/core/store.js sells them; LFProgress.grantPack hands them out, once per purchase.
   const packs = [
