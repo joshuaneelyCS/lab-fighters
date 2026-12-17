@@ -6,7 +6,8 @@
 // the light falls on it is FS below, the same on every screen, with each player's suit and goggles in their colours.
 //   LFAvatar.ok                  the mesh is here and this browser can unpack it (without it the screens look as before)
 //   LFAvatar.load()              unpacks the mesh once (a promise: {buf, off, verts, tris}); stage() waits for it by itself. mesh() is
-//                                the same without asking ok (the home robot's, which test browsers draw too: has); sheets(size) its skin's
+//                                the same without asking ok (the home robot's, which test browsers draw too: has); sheets(size) its skin's;
+//                                lite() a lighter copy for the 3D arena
 //   LFAvatar.painter(gl, size)   the robot on any WebGL canvas (a promise): {begin(proj, view), figure({bones, glow, suit, ...}), end()}
 //   LFAvatar.stage(canvas)       a renderer on that canvas: {draw(scene), ready, destroy()}; null without WebGL
 //   LFAvatar.pose(move, t)       a clip's pose t seconds in (LFAnim.sample)
@@ -81,6 +82,16 @@ window.LFAvatar = (() => {
       C.set(B.subarray(n * 2, n * 2 + t * 6), off.idx); C.set(B.subarray(n * 2 + t * 6, n * 6 + t * 6), off.at); C.set(B.subarray(n * 6 + t * 6), off.tan);
       return {buf: C.buffer, off, verts: n, tris: t};
     })());
+  }
+  // the same robot lighter, for the 3D arena (js/bot-lod.js, made by tools/rig/lod.mjs): {pts: which of mesh()'s points it uses, idx: its
+  // shadow's triangles and then its own, shadow, tris: how many of each}. Null without it, or if the mesh has been made again since (the arena then draws the full one)
+  async function lite() {
+    const D = typeof BOTLOD !== 'undefined' ? BOTLOD : null, m = D && D.meta;
+    if (!has || !D || m.of[0] !== LB.mesh.slice(-12) || m.of[1] !== SK.mesh.slice(-12)) return null;
+    const B = new Uint8Array(await inflate(D.mesh)), n = B.length / 2, v = m.verts, pts = new Uint16Array(v), idx = new Uint16Array(n - v);
+    for (let i = 0; i < v; i++) pts[i] = B[i] | B[n + i] << 8;
+    for (let i = v, next = 0; i < n; i++) { const d = B[i] | B[n + i] << 8; idx[i - v] = next - d; if (!d) next++; }
+    return {pts, idx, shadow: m.shadow, tris: m.tris};
   }
   // the skin's sheets as pictures for the GPU, no bigger than they need to be there (size: 1024, 512): a robot across the
   // screen wants every pixel, one on its platform a quarter of them. Made anew for each canvas and let go once they are sent (free)
@@ -434,7 +445,7 @@ void main() {
   // a move from outside (js/cine-wins.js): a clip, or just f(t), its pose t s in. Celebrations stay as LF_CONFIG lists them
   function addMove(id, f) { try { AN.clip(id, typeof f === 'function' ? {move: f, base: 'rest', len: 60} : f); } catch (e) { console.warn(e.message); } return AN.has(id); }
   const CELEBRATIONS = ((window.LF_CONFIG && LF_CONFIG.celebrations) || [{id: 'flex', name: 'Flex'}, {id: 'wiggle', name: 'Wiggle'}, {id: 'dance', name: 'Dance'}]).filter(c => AN.has(c.id));
-  return {ok, has, load, mesh, sheets, painter, context, stage, pose: AN.sample, bones, joints, project, addMove, KIT: AN.KIT, has: id => CELEBRATIONS.some(c => c.id === id), hasMove: AN.has, dj: MV.dj, cheer: MV.cheer, act: MV.act, actLen: MV.actLen, blend: AN.mix, ACTS: MV.ACTS || [],
+  return {ok, has, load, mesh, lite, sheets, painter, context, stage, pose: AN.sample, bones, joints, project, addMove, KIT: AN.KIT, has: id => CELEBRATIONS.some(c => c.id === id), hasMove: AN.has, dj: MV.dj, cheer: MV.cheer, act: MV.act, actLen: MV.actLen, blend: AN.mix, ACTS: MV.ACTS || [],
     headBone: RG.IX.head, rgb, orbit, look, persp, play, place, suit, FS, CELEBRATIONS, get MOVES() { return AN.list().map(c => c.id); }, DEF: RG.DEF, EASE: AN.EASE,
     pick: () => CELEBRATIONS[Math.floor(Math.random() * CELEBRATIONS.length)].id};
 })();

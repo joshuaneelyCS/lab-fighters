@@ -918,8 +918,9 @@ void main() {
   gl_Position = projectionMatrix * e;
 }`;
 const BOT_AXES = new Matrix4().set(-1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1);   // its x (its own left) to the scene's -x, its z up to y, its front (-y) up the board (-z)
-let FIG = null;
-function figure(F) {                 // F: {buf, off, verts, tris, q: {c, h}, skin: LFRig.SKIN, rest: a palette at rest, pics: LFAvatar.sheets', fs, head: {c, r}, headBone}: the robot's mesh as js/avatar.js unpacks it
+const LITE_PX = 5;                    // the lighter robot is for one up to this big (canvas pixels to a model unit, 250 px tall; a match's are 135 to 205 on the sharpest iPhone). A bigger one is the full mesh
+let FIG = null, liteOn = true;
+function figure(F) {                 // F: {buf, off, verts, tris, lite: LFAvatar.lite's or null, q: {c, h}, skin: LFRig.SKIN, rest: a palette at rest, pics: LFAvatar.sheets', fs, head: {c, r}, headBone}: the robot's mesh as js/avatar.js unpacks it
   if (FIG) return true;
   const n = F.verts, B = F.buf, o = F.off, q = F.q, P16 = new Int16Array(B, o.pos, n * 3), pos = new Float32Array(n * 3);
   for (let i = 0; i < n * 3; i++) pos[i] = q.c[i % 3] + Math.max(-1, P16[i] / 32767) * q.h[i % 3];
@@ -933,12 +934,19 @@ function figure(F) {                 // F: {buf, off, verts, tris, q: {c, h}, sk
   g.setAttribute('aU', new BufferAttribute(new Int8Array(B, o.uv, n * 2), 2, true));
   g.setIndex(new BufferAttribute(new Uint16Array(B, o.idx, F.tris * 3), 1));
   g.computeBoundingSphere();
+  // the lighter robot (js/bot-lod.js: F.lite = {pts, idx, shadow, tris}): its own points only, its shadow's triangles first and then its own. A match draws up to nine robots
+  let lite = null;
+  if (F.lite) {
+    const L = F.lite, k = L.pts.length; lite = new BufferGeometry(); lite.userData = { shadow: [0, L.shadow * 3], body: [L.shadow * 3, L.tris * 3] };
+    for (const name in g.attributes) { const a = g.attributes[name], d = a.itemSize, to = new a.array.constructor(k * d); for (let i = 0; i < k; i++) for (let j = 0, at = L.pts[i] * d; j < d; j++) to[i * d + j] = a.array[at + j]; lite.setAttribute(name, new BufferAttribute(to, d, a.normalized)); }
+    lite.setIndex(new BufferAttribute(L.idx, 1)); lite.boundingSphere = g.boundingSphere; lite.setDrawRange(...lite.userData.body);
+  }
   const tex = {};
   for (const k of ['col', 'nrm', 'orm', 'env']) {
     const t = tex[k] = new Texture(F.pics[k]); t.flipY = false; t.colorSpace = NoColorSpace; t.magFilter = LinearFilter; t.minFilter = k === 'env' ? LinearFilter : LinearMipmapLinearFilter; t.generateMipmaps = k !== 'env'; t.needsUpdate = true;
   }
   const inside = s => s.replace(/\bvarying /g, 'centroid varying ');   // (its edges smoothed from samples inside each surface: js/avatar.js, context)
-  FIG = { g, tex, fs: inside(F.fs), skin: F.skin, rest: F.rest, vs: inside(BOT_VS(F.skin, F.head, F.headBone)), head: F.head || null };   // head: {c, r} its head, a ball (for the DJ's headphones)
+  FIG = { g, lite, tex, fs: inside(F.fs), skin: F.skin, rest: F.rest, vs: inside(BOT_VS(F.skin, F.head, F.headBone)), head: F.head || null };   // head: {c, r} its head, a ball (for the DJ's headphones)
   MADE.bot = BOT;
   if (ready) warmOne('bot');
   return true;
@@ -947,9 +955,11 @@ const BOT = {
   make() {
     const U = { uB: { value: new Float32Array(FIG.rest) }, uCol: { value: FIG.tex.col }, uNrm: { value: FIG.tex.nrm }, uOrm: { value: FIG.tex.orm }, uEnv: { value: FIG.tex.env }, uSoft: { value: 0.2 }, uLit: { value: 1 }, uKey: { value: new Vector3() }, uKeyD: { value: new Vector3(0, 0, 1) }, uGlow: { value: 0.1 }, uTint: { value: new Vector3() }, uTa: { value: 0 },
       uRim: { value: new Vector3() }, uFlash: { value: 0 }, uSuit: { value: new Vector3(1, 1, 1) }, uSa: { value: 0 }, uFin: { value: 0 } };
-    const mesh = new Mesh(FIG.g, new ShaderMaterial({ uniforms: U, vertexShader: FIG.vs, fragmentShader: FIG.fs }));
+    const mesh = new Mesh(FIG.lite || FIG.g, new ShaderMaterial({ uniforms: U, vertexShader: FIG.vs, fragmentShader: FIG.fs }));
     mesh.matrixAutoUpdate = false; mesh.matrix.copy(BOT_AXES);
     mesh.castShadow = true; mesh.receiveShadow = false; mesh.frustumCulled = false;
+    mesh.onBeforeShadow = (r, o, c, sc, geo) => { if (geo === FIG.lite) geo.setDrawRange(...geo.userData.shadow); };   // (the lighter robot's shadow has triangles of its own)
+    mesh.onAfterShadow = (r, o, c, sc, geo) => { if (geo === FIG.lite) geo.setDrawRange(...geo.userData.body); };
     const dm = new MeshDepthMaterial();   // its shadow: its depth, through its joints
     dm.onBeforeCompile = sh => {
       sh.uniforms.uB = U.uB;
@@ -959,11 +969,12 @@ const BOT = {
     };
     dm.customProgramCacheKey = () => 'lf-bot-depth';
     mesh.customDepthMaterial = dm;
-    const grp = new Group(); grp.add(mesh); grp.userData = { U };
+    const grp = new Group(); grp.add(mesh); grp.userData = { U, mesh };
     return grp;
   },
   pose(I, t) {
     I.hold.position.set(t.x, t.z || 0, t.y); I.hold.rotation.set(0, -(t.yaw || 0), 0); I.hold.scale.setScalar(t.s || 1);
+    if (FIG.lite) I.root.userData.mesh.geometry = !liteOn || R.domElement.height / 2 * eye.projectionMatrix.elements[5] * (t.s || 1) / _te.setFromMatrixPosition(eye.matrixWorld).distanceTo(I.hold.position) > LITE_PX ? FIG.g : FIG.lite;   // canvas pixels to one of its units
     const U = I.root.userData.U, v3 = (u, a, d) => { const c = a || d; u.value.set(c[0], c[1], c[2]); };
     if (t.bones) U.uB.value.set(t.bones);
     U.uGlow.value = t.glow == null ? 0.1 : t.glow; U.uFlash.value = t.flash || 0;
@@ -1880,5 +1891,6 @@ window.LFArena3D = { cases: CASES, kit: kitStage({ b64 }),   // (kit: a case ope
   labPicture: backdrop, start, add, draw, project, info, size, tip, has, lightMask, parts, legs, seen, ground: (x, y) => GROUND.at(x, y), bits, portrait, rig: k => rigs[k] || null, cannonParts: CANNON_PARTS, figure, fx: true, lab: LAB,
   room: { set: roomSet, show: roomShow, clear: roomClear, bake: roomBake, info: roomInfo, get on() { return roomOn; }, get built() { return !!(ROOM && ROOM.spec); }, get dbg() { return { ROOM, scene, hemi, sun, R, LIT }; } }, get ready() { return ready; }, get error() { return err; },
   get sunK() { return LIT.k.value; }, set sunK(k) { LIT.k.value = k; },   // how much the sunny patches brighten what's in them (0: not at all; the tests turn it off)
+  set lite(on) { liteOn = !!on; }, get lite() { return !!(FIG && FIG.lite) && liteOn; },   // the matches' lighter robot (js/bot-lod.js): off only to test it
   set shadows(on) { if (sun) sun.castShadow = !!on; }, get shadows() { return !!(sun && sun.castShadow); },   // shadows: off only to test them
   set still(on) { SNAP.ok = !!on; }, get still() { return SNAP.ok; } };   // still: a modular room's still parts drawn once (off: drawn every frame, to compare)

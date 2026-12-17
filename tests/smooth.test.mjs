@@ -5,7 +5,12 @@
 //      film snapped its photo): the battle's screen, the film's stage and the results' keep one that does nothing;
 //   2. an <animate> in an icon repaints every page that shows the icon, every frame (the Shop: 8 frames a second);
 //   3. textContent throws the text node away: numbers that change during play or count up change the node they have;
-//   4. the big names and words are pictures, painted once, with their text still there for the screen's reader.
+//   4. the big names and words are pictures, painted once, with their text still there for the screen's reader;
+//   5. (2026-12-17) a tab's page keeps a transform that does nothing, and goes inert only once it has slid out of sight: both repainted all of
+//      a page as it left (0.8 s for Rewards). It takes no taps on the way out;
+//   6. (2026-12-17) a filter is worked out again whenever anything in its layer changes: a card cooling keeps its shadow and its
+//      darkening each on a layer where nothing does (six cards cooling were 60% of the web view's drawing in a match), the Shop's first
+//      case, always moving, is a layer of its own (the Shop: 32 frames a second), and a locked reward's filter is kept to its own box.
 // Chrome headless shell, no windows.
 // Usage: node tests/smooth.test.mjs [path/to/index.html]   (PLAYWRIGHT_CORE=… points at playwright-core)
 import { createRequire } from 'module';
@@ -42,6 +47,27 @@ await page.waitForFunction(() => window.LF && LF.G && LF.scr === 'home', null, {
 const gl = await E(() => { const c = document.querySelector('#resbar .tube.cr'), g = c && c.querySelector('.crg'); if (!g) return null; const an = document.getAnimations().filter(a => a.effect && g.contains(a.effect.target)); return { n: an.length, props: [...new Set(an.flatMap(a => a.effect.getKeyframes().flatMap(k => Object.keys(k).filter(p => !/offset|easing|composite/i.test(p)))))] }; });
 check('the credit in the resource bar still glints, by transforms only', gl && gl.n === 2 && gl.props.join() === 'transform', gl);
 
+// ---------- 5 and 6. the tabs' pages ----------
+const pg = await E(async () => {
+  const wait = ms => new Promise(r => setTimeout(r, ms)), P = [...document.querySelectorAll('#pages .pg')], nil = /^matrix\(1, 0, 0, 1, 0, 0\)$/;
+  const out = { n: P.length, rest: P.every(p => nil.test(getComputedStyle(p).transform) && getComputedStyle(p).willChange === 'transform') };
+  const on = () => document.querySelector('#pages .pg.on'), go = n => document.querySelector(`#nav [data-n="${n}"], #nav .nv[data-p="${n}"], #nav .nv[data-s="${n}"]`);
+  LF.showScr('shop'); await wait(700); const was = on(); let taps = 0; was.addEventListener('click', () => taps++);
+  LF.showScr('build'); await wait(60); const mid = { peek: was.classList.contains('peek'), inert: was.inert }; was.querySelector('button, a, div').click(); await wait(700);
+  out.leaving = { mid, taps, after: was.inert, peek: was.classList.contains('peek'), now: on().inert };
+  // quickly on, before the slide is over: the one left behind is out of reach all the same
+  LF.showScr('shop'); await wait(700); const A = on(); LF.showScr('build'); await wait(50); const B = on(); LF.showScr('social'); await wait(50); LF.showScr('home'); await wait(800);
+  out.quick = { A: A.inert, B: B.inert, others: [...document.querySelectorAll('#pages .pg')].every(p => p.inert !== p.classList.contains('on')) };
+  LF.showScr('shop'); await wait(500); const ho = document.querySelector('.ho'); out.ho = ho && getComputedStyle(ho).willChange;
+  LF.showScr('rewards'); await wait(900); const it = [...document.querySelectorAll('.rnode.locked .itm')]; out.itm = it.length && it.every(e => /paint/.test(getComputedStyle(e).contain) && parseFloat(getComputedStyle(e).paddingLeft) >= 12);
+  LF.goHome(); await wait(400); void go; return out;
+});
+check('every page rests on a transform that does nothing, on a layer of its own', pg.n >= 4 && pg.rest, [pg.n, pg.rest]);
+check('a page sliding away goes inert only when it is out of sight, and takes no taps on the way', pg.leaving.mid.peek && !pg.leaving.mid.inert && !pg.leaving.taps && pg.leaving.after && !pg.leaving.peek && !pg.leaving.now, pg.leaving);
+check('...also when you are off again before it is gone', pg.quick.A && pg.quick.B && pg.quick.others, pg.quick);
+check('the Shop\'s first case, always moving, is on a layer of its own', pg.ho === 'transform', pg.ho);
+check('a locked reward\'s filter keeps to its own box, with room for its shadow', pg.itm === true, pg.itm);
+
 // ---------- 1 and 3. a battle ----------
 await E(() => LF.prog.startRanked(LFMatchmaking.makeOpponent(LFProgress.findRequest())));
 await page.waitForFunction(() => LF.scr === 'arena', null, { timeout: 20000 });
@@ -55,10 +81,14 @@ const b = await E(async () => {
   const C = { ...G.p.slots[0] }; void C; G.p.slots = G.p.slots.map((o, i) => i < 3 ? { card: 'spear', t: 4 + i, dur: 8 } : o); LF.step(1 / 60); await new Promise(r => setTimeout(r, 30)); wc.length = 0;
   for (let k = 0; k < 90; k++) { LF.step(1 / 60); if (k % 10 === 0) await new Promise(r => setTimeout(r, 0)); }
   await new Promise(r => setTimeout(r, 30)); hud.disconnect();
-  return { rest, seen: w.stop(), wc, secs: [...document.querySelectorAll('#slotsYou .slot')].map(e => e.textContent) };
+  const sl = document.querySelector('#slotsYou .slot.on'), cs = e => getComputedStyle(e), up = []; for (let e = sl.querySelector('.sl-dim'); e && e.id !== 'slotsYou'; e = e.parentElement) up.push(cs(e).filter);   // what the sweep changes, and all it is in
+  const cool = { sweep: up.every(f => f === 'none'), mask: /conic/.test(cs(sl.querySelector('.sl-dim')).webkitMaskImage || cs(sl.querySelector('.sl-dim')).maskImage), num: cs(sl.querySelector('b')).filter === 'none' && parseFloat(cs(sl.querySelector('b')).paddingRight) >= 4,
+    still: ['.sl-art', '.sl-in'].every(q => cs(sl.querySelector(q)).filter !== 'none' && cs(sl.querySelector(q)).willChange === 'transform') };
+  return { cool, rest, seen: w.stop(), wc, secs: [...document.querySelectorAll('#slotsYou .slot')].map(e => e.textContent) };
 });
 check('in a battle the screen rests on a transform that does nothing, and a hit never takes it away', /^translate3d\(0px, ?0px, ?0px\)$/.test(b.rest) && b.seen.length > 4 && !b.seen.includes(''), { rest: b.rest, n: b.seen.length });
 check('health and cooldowns change the text they have, never a new text node', b.wc.length === 0, b.wc.slice(0, 5));
+check('a card cooling: its sweep is under no filter; its shadow and its darkening are on layers where nothing changes', Object.values(b.cool).every(Boolean), b.cool);
 await E(() => { LF.manual(false); LF.goHome(); });
 await page.waitForFunction(() => LF.scr === 'home' && document.getElementById('app').style.transform === '', null, { timeout: 10000 }).then(() => check('...and back in the menus it has none', true), () => check('...and back in the menus it has none', false));
 

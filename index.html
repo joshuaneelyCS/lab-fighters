@@ -64,11 +64,15 @@ body.pt .hpw{display:none}
 .slot::before,.slot::after{content:"";position:absolute;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
 .slot::before{inset:0;background:#ffffffe0}
 .slot::after{inset:2.5px;background:linear-gradient(#1a3a4c4d,#0d22305e)}
-.slot.on{filter:drop-shadow(0 3px 0 #04141b59)}
 .slot.on::before,.slot.on::after,.slot:not(.on) .sl-art,.slot:not(.on) .sl-dim,.slot:not(.on) b{display:none}
-.sl-art,.sl-dim{position:absolute;inset:0}
-.sl-dim{filter:brightness(.3) saturate(.45);-webkit-mask-image:conic-gradient(transparent calc(var(--p,0) * 1turn),#000 0);mask-image:conic-gradient(transparent calc(var(--p,0) * 1turn),#000 0)}
-.slot b{position:relative;z-index:1;font:800 21px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;color:#fff;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
+.sl-art,.sl-dim,.sl-in{position:absolute;inset:0}
+/* (the card's shadow and its darkening are filters, which the web view works out again whenever anything in the same layer changes: so each is on a layer
+   where nothing does. Only the sweep, a mask, changes, up to 20 times a second for every card cooling.
+   The number is on one too, with room round it: the web view cuts a layer off at its box, and the letters' outline leans out of theirs) */
+.sl-art{filter:drop-shadow(0 3px 0 #04141b59);will-change:transform}
+.sl-in{filter:brightness(.3) saturate(.45);will-change:transform}
+.sl-dim{-webkit-mask-image:conic-gradient(transparent calc(var(--p,0) * 1turn),#000 0);mask-image:conic-gradient(transparent calc(var(--p,0) * 1turn),#000 0)}
+.slot b{position:relative;z-index:1;padding:8px;margin:-8px;font:800 21px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;color:#fff;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
 .slots.full .slot,.slot.no{animation:full .55s}
 .slots.full .slot::before{background:#e0364c}
 @keyframes full{0%,100%{transform:none}30%{transform:scale(1.15)}}
@@ -409,6 +413,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 #app.sb .hud.you{padding-bottom:calc(var(--navsp) - 4px)}   /* your slots sit just over the bar, and the board fits above them */
 #pages{position:absolute;inset:0;overflow:hidden;touch-action:pan-y}
 .pg{position:absolute;inset:0;overflow:hidden;visibility:hidden}
+.pg{transform:translate3d(0px,0px,0px);will-change:transform}   /* at rest, a transform that does nothing: one that comes and goes with the slide makes the iPhone paint the whole page again as it leaves (0.8 s for Rewards; tests/smooth.test.mjs) */
 .pg.on,.pg.peek{visibility:visible}
 .pg-lab,.pg-duel{background:radial-gradient(120% 50% at 50% -6%,#d3f3fa 0,#d3f3fa00 64%),radial-gradient(70% 34% at 85% 104%,#d9f4fa 0,#d9f4fa00 70%),linear-gradient(#e1eaed 1px,transparent 1px) center/48px 48px,linear-gradient(90deg,#e1eaed 1px,transparent 1px) center/48px 48px,#f5f9fa}
 #nav{position:absolute;z-index:8;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));width:min(540px,calc(100% - 20px));height:var(--navh);margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:6px;border-radius:26px;background:#f9fdfebd;-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px #ffffffb3,0 0 0 1px #1c2a3114,0 14px 34px #0a283736}
@@ -734,12 +739,12 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 </style>
 <link rel="stylesheet" href="css/progression.css?v=15">
 <link rel="stylesheet" href="css/steel.css?v=3">
-<link rel="stylesheet" href="css/shop.css?v=6">
+<link rel="stylesheet" href="css/shop.css?v=7">
 <link rel="stylesheet" href="css/level.css?v=4">
 <link rel="stylesheet" href="css/playtest.css?v=2">
 <link rel="stylesheet" href="css/social.css?v=3">
 <link rel="stylesheet" href="css/customize.css?v=5">
-<link rel="stylesheet" href="css/look.css?v=4">
+<link rel="stylesheet" href="css/look.css?v=5">
 <link rel="stylesheet" href="css/avatar.css?v=6">
 <link rel="stylesheet" href="css/aux.css?v=2">
 <link rel="stylesheet" href="css/launch.css?v=8">
@@ -1554,7 +1559,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/dances.js?v=3"></script>
 <script src="js/moves.js?v=3"></script>
 <script src="js/bot-skin.js?v=1"></script>
-<script src="js/avatar.js?v=12"></script>
+<script src="js/avatar.js?v=13"></script>
 <script src="js/present-cards.js?v=5"></script>
 <script src="js/present.js?v=11"></script>
 <script src="js/cine.js?v=5"></script>
@@ -4817,8 +4822,8 @@ const hpEl = {p: $('hpYou'), b: $('hpBot')}, hpN = {p: $('hpYouN'), b: $('hpBotN
 const slotEl = {p: [], b: []};
 for (const [s, box] of [['p', $('slotsYou')], ['b', $('slotsBot')]]) for (let i = 0; i < C.slots; i++) {
   const sp = document.createElement('span');
-  sp.className = 'slot'; sp.innerHTML = '<span class="sl-art"></span><span class="sl-dim"></span><b></b>';
-  box.appendChild(sp); slotEl[s].push({sp, art: sp.children[0], dim: sp.children[1], n: sp.children[2], key: null, card: null});
+  sp.className = 'slot'; sp.innerHTML = '<span class="sl-art"></span><span class="sl-dim"><span class="sl-in"></span></span><b></b>';
+  box.appendChild(sp); slotEl[s].push({sp, art: sp.children[0], dim: sp.children[1].firstChild, n: sp.children[2], key: null, card: null});
 }
 // puts text in an element by changing the text node it already has: textContent throws the node away for a new one, and the web view then paints
 // the whole screen's interface again (the cooldowns did that up to 12 times a second for every card cooling)
@@ -6215,13 +6220,13 @@ addEventListener('pointerdown', e => {
 }, {capture: true, passive: true});
 function tapActs(e) {               // the tap just heard, on a touch screen: see that it does something
   const b = e.pointerType === 'touch' && e.target.closest && e.target.closest(BTNS);
-  if (!b || b.disabled || b.closest('[inert]')) return;
+  if (!b || b.disabled || b.closest('[inert],.pg.peek:not(.on)')) return;
   Object.assign(ACT, {b, at: performance.now(), done: false, quiet: false});
   const press = () => { ACT.done = true; b.click(); };
   if (b.classList.contains('nv')) return press();
   ACT.t = setTimeout(() => {
     const u = document.elementFromPoint(e.clientX, e.clientY);
-    if (ACT.b === b && !ACT.done && b.isConnected && !b.disabled && !b.closest('[inert]') && u && u.closest(BTNS) === b) { ACT.saved++; press(); }
+    if (ACT.b === b && !ACT.done && b.isConnected && !b.disabled && !b.closest('[inert],.pg.peek:not(.on)') && u && u.closest(BTNS) === b) { ACT.saved++; press(); }
   }, TAPWAIT);
 }
 addEventListener('click', e => {
@@ -8243,7 +8248,7 @@ function modFloor() {              // the playfield's floor as the modular arena
 const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'climb', 'feed', 'chew', 'gnaw', 'held', 'fly']);   // the crawler states it is seen in (a model in each)
 let engine = null;
 function engine3d() {              // the 3D engine and its models (window.LFArena3D, LFArenaModels): fetched once, for whoever asks first (the arena, the progression cases); asked again if it couldn't be
-  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=37'), loadJs('js/arena-models.js?v=8')]).catch(e => { engine = null; throw e; }));
+  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=38'), loadJs('js/arena-models.js?v=8')]).catch(e => { engine = null; throw e; }));
 }
 function arena3d() {              // fetch the 3D arena, once: the engine, then the models; it takes over as soon as they're ready
   if (A3.want) return; A3.want = true;
@@ -8890,7 +8895,7 @@ function robot3d() {               // the robot's mesh into the 3D arena, once (
   if (A3.fig || !A || !A.ok || !window.LFArena3D || !LFArena3D.figure || typeof LUMENBOT === 'undefined') return;
   A3.fig = true;
   const M = LUMENBOT.meta;
-  Promise.all([A.load(), A.sheets(512)]).then(([m, pics]) => { LFArena3D.figure({buf: m.buf, off: m.off, verts: m.verts, tris: m.tris, q: M.q, skin: LFRig.SKIN, rest: LFRig.bones({}), pics, fs: A.FS, head: LFRig.HEAD, headBone: A.headBone}); if (G) render(); })
+  Promise.all([A.load(), A.sheets(512), loadJs('js/bot-lod.js?v=1').then(A.lite).catch(() => null)]).then(([m, pics, lite]) => { LFArena3D.figure({buf: m.buf, off: m.off, verts: m.verts, tris: m.tris, lite, q: M.q, skin: LFRig.SKIN, rest: LFRig.bones({}), pics, fs: A.FS, head: LFRig.HEAD, headBone: A.headBone}); if (G) render(); })
     .catch(e => console.warn('robot', e && e.message || e));
 }
 function things3d() {             // the models in the scene this frame
@@ -9496,7 +9501,10 @@ function showScr(n, o = {}) {       // 'arena' (a battle), or a page: it slides 
   };
   new MutationObserver(cover).observe(sh, {attributes: true, attributeFilter: ['class', 'hidden']}); cover();
 }
-function setPg(n, on) { const e = PG[n]; e.classList.toggle('on', on); e.classList.remove('peek'); e.inert = !on; if (on) e.removeAttribute('aria-hidden'); else e.setAttribute('aria-hidden', 'true'); }
+function setPg(n, on, slides) {    // slides: it is on its way off the screen. It goes inert once it's out of sight (pgGone): inert repaints all of a page that can still be seen. Until then it takes no taps ($('pages')' click)
+  const e = PG[n]; e.classList.toggle('on', on); e.classList.remove('peek'); if (on || !slides) e.inert = !on; if (on) e.removeAttribute('aria-hidden'); else e.setAttribute('aria-hidden', 'true');
+}
+function pgGone(n) { PG[n].classList.remove('peek'); PG[n].inert = true; }
 function pageTo(n, dir, fromX) {    // 280 ms, eased out; after a swipe it carries on from where the finger let go
   const old = pgNow; pgNow = n;
   for (const a of pgA) a.cancel(); pgA = [];
@@ -9505,7 +9513,7 @@ function pageTo(n, dir, fromX) {    // 280 ms, eased out; after a swipe it carri
   const sh = $('shell'), see = n === 'sandbox' && scr === 'arena' || old === 'sandbox' && sh.classList.contains('sbo') && !!dir && !reduce;
   sh.classList.toggle('sbo', see);  // the Sandbox's page is see-through, its arena under it (still so while it slides away)
   if (!old || old === n) return;
-  setPg(old, false);
+  setPg(old, false, !!dir && !reduce);
   if (!dir || reduce) return;
   PG[old].classList.add('peek');    // still on screen while it slides away (pages never re-render, so each keeps its scroll)
   const W = $('pages').clientWidth || innerWidth, rest = clamp(1 - Math.abs(fromX) / W, 0.3, 1);
@@ -9513,7 +9521,7 @@ function pageTo(n, dir, fromX) {    // 280 ms, eased out; after a swipe it carri
   const a = PG[old].animate([{transform: `translateX(${fromX}px)`}, {transform: `translateX(${-dir * W}px)`}], opt);
   const b = PG[n].animate([{transform: `translateX(${fromX + dir * W}px)`}, {transform: 'translateX(0)'}], opt);
   pgA = [a, b];
-  b.onfinish = () => { pgA = []; if (pgNow !== old) PG[old].classList.remove('peek'); if (pgNow !== 'sandbox') sh.classList.remove('sbo'); };
+  b.onfinish = () => { pgA = []; if (pgNow !== old) pgGone(old); if (pgNow !== 'sandbox') sh.classList.remove('sbo'); };
 }
 const labAlert = () => CRAFT.some(k => canUp(k) || !ob.own[k] && canCraft(k));   // an upgrade or a new construct waiting in the Lab
 const rewardsWaiting = () => LOCKED('rewards') ? 0 : LFMilestones.ready(LFProgress.pro).length + LFProgress.pro.cases.length + (LFProgress.dailyReady() ? 1 : 0);   // rewards to claim, cases to open and today's gift
@@ -9614,7 +9622,7 @@ function swEnd(e) {
   navUI();
 }
 addEventListener('pointerup', swEnd); addEventListener('pointercancel', swEnd);
-$('pages').addEventListener('click', e => { if (performance.now() - SW.ate < 350) { e.stopPropagation(); e.preventDefault(); } }, true);   // a swipe that ends on a card doesn't open it
+$('pages').addEventListener('click', e => { if (performance.now() - SW.ate < 350 || e.target.closest('.pg.peek:not(.on)')) { e.stopPropagation(); e.preventDefault(); } }, true);   // a swipe that ends on a card doesn't open it
 function foeName(n, person = !!net.role) {   // person: with the icon a player has, not the robot's (setFoe's, for a live duel)
   $('foeN').textContent = n; $('foeG').setAttribute('href', person ? '#g-you' : '#g-bot');
   $('foeH').setAttribute('aria-label', n); $('hpBot').setAttribute('aria-label', n + ' health'); $('slotsBot').setAttribute('aria-label', n + ' cooldown slots');
