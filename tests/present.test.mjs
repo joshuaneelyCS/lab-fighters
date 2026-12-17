@@ -134,7 +134,7 @@ const chips = page => page.evaluate(() => ({ on: [...document.querySelectorAll('
   const K0 = await chips(page), falls = await page.evaluate(() => LFUI.credits.cur && LFUI.credits.cur.n), t1 = await page.evaluate(() => LFUI.results.scene.t);
   await sleep(500);
   const t2 = await page.evaluate(() => LFUI.results.scene.t);
-  check('a tap skips to the end: every reward shown at once, and your credits fall', K0.rp === '+30' && falls === 30, { K0, falls });
+  check('a tap skips to the end: every reward shown at once, and still no credits fall', K0.rp === '+30' && K0.co === '30' && !falls, { K0, falls });
   await page.evaluate(() => LFUI.credits.cur && LFUI.credits.cur.finish()); await sleep(100); const K = await chips(page);
   check('...then they are there too', K.on.every(Boolean) && K.rp === '+30' && K.co === '30', K);
   check('...and the robots go on moving', t2 > t1 + 0.3, { t1, t2 });

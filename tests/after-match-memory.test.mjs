@@ -19,7 +19,7 @@ let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-const browser = await chromium.launch({ executablePath: EXE, headless: true, args: ['--use-angle=metal', '--enable-gpu'] });
+const browser = await chromium.launch({ executablePath: EXE, headless: true, args: ['--use-angle=metal', '--enable-gpu', '--js-flags=--expose-gc'] });
 const context = await browser.newContext({ viewport: { width: 440, height: 956 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true });
 await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
 const page = await context.newPage(), errors = [];
@@ -62,6 +62,7 @@ for (let i = 0; i < 3; i++) {
   await E(() => { window.__res = new WeakRef(document.getElementById('res')); window.__rc = [...document.querySelectorAll('#res canvas')].map(c => new WeakRef(c)); document.querySelector('#res [data-act="home"]').click(); });
   await sleep(700);
   await E(() => document.querySelectorAll('#promo [data-act="go"]').forEach(b => b.click())); await sleep(700);
+  for (let k = 0; k < 2; k++) { await E(() => gc()); await sleep(200); }   // (what nothing holds any more doesn't count)
   const h = await E(() => ({ scr: LF.scr, scov: document.body.classList.contains('scov'), res: !!document.getElementById('res'), kept: __rc.map(r => r.deref()).filter(c => c && c.width * c.height > 4).length, loose: +loose().toFixed(2) }));
   if (!i) {
     const n = await page.waitForFunction(() => LF.nap.on && !LF.nap.song(), null, { timeout: 8000 }).then(() => true, () => false), z = await E(() => ({ px: LF.nap.px(), words: LF.nap.words(), song: LF.nap.song(), mcov: document.body.classList.contains('mcov') }));

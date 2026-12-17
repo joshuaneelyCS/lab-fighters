@@ -73,12 +73,17 @@ void main() { float k = vC.x;
     tex(0, nrm); tex(1, mat); gl.useProgram(A.p); gl.uniform1i(A.uNrm, 0); gl.uniform1i(A.uMat, 1);
     const buf = (k, d, how = gl.STATIC_DRAW) => { const b = gl.createBuffer(); gl.bindBuffer(k, b); gl.bufferData(k, d, how); return b; }, parts = {};
     for (const [k, p] of Object.entries(LFChemX.parts)) parts[k] = {v: buf(gl.ARRAY_BUFFER, b64(p.v)), t: buf(gl.ELEMENT_ARRAY_BUFFER, b64(p.t)), n: p.n};
-    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); G = loading = null; if (S) stop(); });
+    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (!G || G.cv !== cv) return; G = loading = null; if (S) stop(); });   // (one let go already says so too, a moment later: not the next one's business)
     return {cv, gl, A, Q, parts, quads: buf(gl.ARRAY_BUFFER, 4, gl.DYNAMIC_DRAW), lost: gl.getExtension('WEBGL_lose_context')};
   }
-  const load = () => loading || (loading = build().then(g => (G = g), e => { console.warn('Chemical X pour: ' + (e && e.message || e)); loading = null; tries++; throw e; }));
+  function load() {                    // (let go while it was still being built: that one goes as soon as it is there, and never takes the next one's place)
+    if (loading) return loading; const p = loading = build().then(g => { if (loading !== p) return free(g); return (G = g); }, e => { console.warn('Chemical X pour: ' + (e && e.message || e)); if (loading === p) loading = null; tries++; throw e; }); return p;
+  }
   function letGo() {                   // its memory goes back. Safari lets the last picture shown go only once a new one is: so the canvas, one clear pixel now, stays on the page a few frames more (as js/avatar.js)
-    if (!G) return; const {cv, gl, lost} = G, clear = () => { if (!gl.isContextLost()) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.flush(); } }; G = loading = null;
+    const g = G; G = loading = null; if (g) free(g);
+  }
+  function free({cv, gl, lost}) {
+    const clear = () => { if (!gl.isContextLost()) { gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.flush(); } };
     cv.width = cv.height = 1; clear(); cv.removeAttribute('id'); cv.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:.01;pointer-events:none'; document.body.appendChild(cv);
     let n = 0; const k = setInterval(() => { clear(); if (++n < 4) return; clearInterval(k); cv.remove(); if (lost) lost.loseContext(); }, 40);
   }
