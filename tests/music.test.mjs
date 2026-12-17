@@ -210,5 +210,59 @@ await browser.close();
   }
 }
 
+// ---- 10. leaving the app: every sound is gone before the page is put to sleep. iOS stops the page at any moment once it is off the
+// screen and goes on playing its last fraction of a second, over and over: a high buzz. So it is silent as you start to leave (the
+// app's 'lf-active'), still on the screen, and once hidden the sound is off altogether. What is heard is measured at the way out ----
+{
+  const b5 = await chromium.launch({ executablePath: EXE, headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
+  const t = await open(b5, { app: true }), p = t.page;
+  const active = on => p.evaluate(on => dispatchEvent(new CustomEvent('lf-active', { detail: on })), on);
+  const hidden = off => p.evaluate(off => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => off }); document.dispatchEvent(new Event('visibilitychange')); }, off);
+  // the loudest sample over the next ms, of everything that plays (tapped off the master volume: whatever feeds the speakers)
+  const tap = () => p.evaluate(() => { const ac = LF.ac; if (window.TAPAC === ac) return; window.TAPAC = ac; window.TAP = ac.createAnalyser(); TAP.fftSize = 2048; LF.master.connect(TAP); });
+  const loud = ms => p.evaluate(async ms => { const d = new Float32Array(TAP.fftSize), t0 = performance.now(); let k = 0; while (performance.now() - t0 < ms) { TAP.getFloatTimeDomainData(d); for (const v of d) k = Math.max(k, Math.abs(v)); await new Promise(r => setTimeout(r, 15)); } return k; }, ms);
+  await until(p, () => LF.music.bus, 6000); await tap(); await sleep(4200);
+  const full = await loud(400);
+  check('the music is playing (measured)', full > 0.01, full.toFixed(4));
+  await p.evaluate(() => { window.BUS = LF.music.bus; LFUI.H.play('fight'); });   // (and a sound effect over it)
+  await active(false); await sleep(230);
+  const q = await loud(400), q1 = await p.evaluate(() => ({ hidden: document.hidden, ac: LF.ac.state, same: LF.music.bus === window.BUS }));
+  check('starting to leave, the game still on the screen: all silent within a quarter of a second', q === 0 && !q1.hidden, JSON.stringify({ peak: q, ...q1 }));
+  await active(true); await sleep(400);
+  const r = await loud(400), r1 = await p.evaluate(() => ({ same: LF.music.bus === window.BUS, g: LF.master.gain.value }));
+  check('not left after all (Control Center, a payment sheet): the same music is back', r > 0.01 && r1.same && Math.abs(r1.g - 0.5) < 1e-3, JSON.stringify({ peak: r, ...r1 }));
+
+  await p.evaluate(() => { window.OLDAC = LF.ac; });
+  await active(false); await sleep(400); await hidden(true);
+  const off = await until(p, () => LF.ac.state === 'suspended', 1000);
+  check('left: the sound is turned off altogether', off, await p.evaluate(() => LF.ac.state));
+  await p.evaluate(() => { LFUI.H.unlock(); }); await sleep(200);
+  check('…and nothing turns it on again while the app is away', await p.evaluate(() => LF.ac.state === 'suspended'));
+  await hidden(false); await active(true);
+  const bk = await until(p, () => LF.ac.state === 'running' && LF.music.bus && LF.music.bus !== window.BUS, 3000); await sleep(1500);
+  const b = await loud(400), b1 = await p.evaluate(() => ({ same: LF.ac === window.OLDAC, g: LF.master.gain.value }));
+  check('back: the sound is on again, at its own level, and the music fades in', bk && b > 0.002 && b1.same && Math.abs(b1.g - 0.5) < 1e-3, JSON.stringify({ peak: b, ...b1 }));
+
+  await hidden(true);              // (a browser: no word of it before the page is hidden)
+  const off2 = await until(p, () => LF.ac.state === 'suspended', 1000), g2 = await p.evaluate(() => LF.master.gain.value);
+  check('a browser, hidden without warning: faded out first, then off', off2 && g2 < 1e-3, JSON.stringify({ off2, g2 }));
+  await hidden(false); await until(p, () => LF.ac.state === 'running' && LF.music.bus, 3000);
+  await hidden(true); await sleep(40); await hidden(false); await sleep(700);
+  const z = await p.evaluate(() => ({ ac: LF.ac.state, g: LF.master.gain.value, on: !!LF.music.bus }));
+  check('gone and back in a blink: the sound stays on', z.ac === 'running' && Math.abs(z.g - 0.5) < 1e-3 && z.on, JSON.stringify(z));
+  await active(false); await sleep(200); await tapHome(p); await sleep(500);
+  check('a tap always brings it back, should the app never say so', await p.evaluate(() => Math.abs(LF.master.gain.value - 0.5) < 1e-3));
+
+  // in a match: its music, and its effects
+  await p.evaluate(() => showScr('sandbox')); await until(p, () => LF.aux.bus, 8000); await sleep(4500);
+  const a0 = await loud(400); await active(false); await sleep(230); const a1 = await loud(300); await hidden(true);
+  const a2 = await until(p, () => LF.ac.state === 'suspended', 1000);
+  check('in the arena too: silent as you start to leave, then off', a0 > 0.005 && a1 === 0 && a2, JSON.stringify({ playing: a0, leaving: a1, off: a2 }));
+  await hidden(false); await active(true);
+  check('…and its music is back with you', await until(p, () => LF.ac.state === 'running' && LF.aux.bus, 4000) && await sleep(1500).then(() => loud(400)) > 0.0005);
+  check('no page errors (leaving)', t.errors.length === 0, t.errors.slice(0, 3).join(' | '));
+  await b5.close();
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
