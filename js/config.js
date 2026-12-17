@@ -50,8 +50,8 @@ window.LF_CONFIG = (() => {
 
   // ---------- your level: Research Points (RP on screen, pro.xp in the save) from upgrading cards, and the health it gives you ----------
   // Every card upgrade earns RP (more for the higher levels); enough RP raises your level, and each level adds health in
-  // every battle. Everyone starts at level 1. Ranked bots bring a level at or just below yours (never above); a real
-  // player online brings their own. js/core/level.js turns these numbers into levels and health.
+  // every battle. Everyone starts at level 1. A ranked bot has the level a player usually has at its clearance (matchmaking.botLevels);
+  // a real player online brings their own. js/core/level.js turns these numbers into levels and health.
   const player = {
     upgradeXp: [10, 20, 40, 70, 110],                        // RP for a card upgrade, by the level it reaches (index 0: reaching level 2); past the
     upgradeXpStep: 10,                                       // end it goes on climbing, each rise this much bigger than the one before (160, 220, 290...)
@@ -59,7 +59,6 @@ window.LF_CONFIG = (() => {
     levelXpStep: 50,                                         // this much more than the one before
     maxLevel: 30,
     hp: 250, hpPerLevel: 15,                                 // health at level 1, and how much each level adds (the owner, 2026-12-16: a little more than 10, matches were over too quickly)
-    levelDelta: [0, 0, -1]                                   // a ranked bot's level against yours, picked at random
   };
 
   // ---------- specimen cases ----------
@@ -123,10 +122,14 @@ window.LF_CONFIG = (() => {
   const packs = [
     {id: 'pack-small3', product: 'com.joshuaneely.labfighters.cases.small3', name: 'Small Case Bundle', cases: {small: 3}, price: '$3.99'},
     {id: 'pack-large2', product: 'com.joshuaneely.labfighters.cases.large2', name: 'Large Case Bundle', cases: {large: 2}, price: '$4.99', tag: 'Best value', hero: true},
-    // Platinum Credits. The ids name a size, not an amount, so the amounts can change without a new product.
-    {id: 'pack-bucks-s', product: 'com.joshuaneely.labfighters.bucks.small', name: 'Platinum Handful', bucks: 60, price: '$0.99', pic: 'bk-s'},
-    {id: 'pack-bucks-m', product: 'com.joshuaneely.labfighters.bucks.medium', name: 'Platinum Pile', bucks: 325, price: '$4.99', tag: 'Popular', pic: 'bk-m'},
-    {id: 'pack-bucks-l', product: 'com.joshuaneely.labfighters.bucks.large', name: 'Platinum Vault', bucks: 700, price: '$9.99', tag: 'Best value', pic: 'bk-l'}
+    // Platinum Credits, smallest to largest: what each pack is in one line (its product, what it gives, its name, its price in the US, its
+    // picture: tools/shop/packs.py). The product ids name a size, not an amount or a thing, so both can change without a new product.
+    {id: 'pack-bucks-s', product: 'com.joshuaneely.labfighters.bucks.small', name: 'Stack', bucks: 100, price: '$0.99', pic: 'pc-stack'},
+    {id: 'pack-bucks-sp', product: 'com.joshuaneely.labfighters.bucks.smallplus', name: 'Sample Rack', bucks: 350, price: '$2.99', pic: 'pc-rack'},
+    {id: 'pack-bucks-m', product: 'com.joshuaneely.labfighters.bucks.medium', name: 'Specimen Tray', bucks: 650, price: '$4.99', pic: 'pc-tray'},
+    {id: 'pack-bucks-l', product: 'com.joshuaneely.labfighters.bucks.large', name: 'Containment Case', bucks: 1400, price: '$9.99', pic: 'pc-case'},
+    {id: 'pack-bucks-xl', product: 'com.joshuaneely.labfighters.bucks.xlarge', name: 'Cargo Pallet', bucks: 3000, price: '$19.99', pic: 'pc-pallet'},
+    {id: 'pack-bucks-xxl', product: 'com.joshuaneely.labfighters.bucks.xxlarge', name: 'Lab Vault', bucks: 8000, price: '$49.99', pic: 'pc-vault'}
   ];
   // ---------- Platinum Credits buy credits (never the other way round) ----------
   // coins: the credits you get; bucks: the Platinum Credits they cost. Those come from the packs above and, rarely, from specimen cases.
@@ -182,9 +185,12 @@ window.LF_CONFIG = (() => {
     recent: 12,               // names not to meet again for this many matches
     versus: 4.4,              // seconds on the versus screen (js/present.js: the entrances, the panels slamming together, the
                               // details, a hold, the cut into the arena); a tap goes straight in
-    // the levels of an opponent's cards, against yours (picked at random from the lab's list). Never above yours: bots
-    // win by playing better, never by bigger numbers
-    levelDelta: {1: [-1, -1, 0, 0], 2: [-1, 0, 0, 0], 3: [-1, 0, 0], 4: [0], 5: [0]},
+    // a bot's level, by its own clearance (never by yours: the owner, 2026-12-17): [as the clearance opens, as the next one does]. It
+    // climbs from one to the other with the bot's Chemical X, give or take botLevelVary (picked at random), and never leaves the
+    // two. In the last clearance it gets to the second number at botLevelTop droplets. They are what a player who wins about half the
+    // time, claims the rewards and spends the credits on upgrades would have by then: change them when the rewards or the prices
+    // change. A bot's cards have the upgrades that level takes (LFLevel.botCards).
+    botLevels: {1: [1, 4], 2: [4, 7], 3: [7, 9], 4: [9, 11], 5: [11, 14]}, botLevelTop: 2700, botLevelVary: [-1, 0, 0, 1],
     // the chance an opponent brings each card beyond the Salt Ninja Star and the Silica Wall, by clearance (of those your clearance has opened, or you have)
     extras: {1: 0.45, 2: 0.6, 3: 0.75, 4: 0.85, 5: 0.95}
   };
@@ -269,9 +275,10 @@ window.LF_CONFIG = (() => {
     names, icons,
     // what your robot does when you win (clips in js/moves.js; its shot: VICTORIES in js/present.js; its icon: js/ui/profile.js); pro.cele is yours, a bot picks one at random
     // the versus and victory / defeat screens (js/present.js). Each player's Title Card (js/present-cards.js), entrance
-    // and title; these are the defaults for anyone who hasn't chosen (you, and online players whose phone sends none)
-    present: {defaults: {you: {card: 'furnace', entrance: 'guard'}, foe: {card: 'lab', entrance: 'point'}},
-      botCards: ['lab', 'club', 'toxic', 'reactor', 'frozen', 'space', 'comic', 'manga'],   // what bots wear
+    // and title; these are the defaults for anyone who hasn't chosen (you, and online players whose phone sends none): the owner's
+    // black concrete floor, for everyone (2026-12-17)
+    present: {defaults: {you: {card: 'concrete', entrance: 'guard'}, foe: {card: 'concrete', entrance: 'point'}},
+      botCards: ['concrete', 'concrete', 'concrete', 'concrete', 'concrete', 'concrete', 'comic', 'manga'],   // what bots wear: mostly that too
       botEntrances: ['point', 'beckon', 'guard', 'flex']},
     celebrations: [{id: 'flex', name: 'Flex'}, {id: 'wiggle', name: 'Wiggle'}, {id: 'dance', name: 'Dance'}, {id: 'gangnam', name: 'Gangnam'},
       {id: 'fistpump', name: 'Fist pump'}, {id: 'leap', name: 'Jump'}, {id: 'cheerup', name: 'Hooray'}, {id: 'wave', name: 'Wave'}, {id: 'crossed', name: 'Crossed'}],

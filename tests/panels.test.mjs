@@ -59,8 +59,6 @@ for (const [w, h] of [[375, 667], [430, 932]]) {
     const i = new Image(); i.src = m[1]; await i.decode(); const W = b.offsetWidth, H = b.offsetHeight;
     return Math.abs(W / H - i.naturalWidth / i.naturalHeight) < .12 && W >= 100 && H >= 33 && /^done$/i.test(b.textContent.trim()) ? true : [W, H, b.textContent];
   }, q).then(r => { if (r !== true) console.log('      ', r); return r === true; }));
-  await page.evaluate(() => { const q = LFProgress.pro, n = LFLabs.of(q.rp).n; LFUI.results.show({ id: 't', t: Date.now(), result: 'win', opp: LFMatchmaking.makeOpponent(LFProgress.findRequest()), rp: { before: 0, after: 30, delta: 30 }, coins: { earned: 30, promo: 0, after: 30 }, promoted: [], reached: [], lab: { before: n, after: n } }); });
-  await sleep(300); if (await page.$('#res .donekey')) await done('the results', '#res .donekey');
   check(`${at}: no page errors`, !errors.length, errors.join(' | ')); await context.close();
 }
 // the two that need the 3D: their markup, and the picture's sheet

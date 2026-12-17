@@ -18,7 +18,6 @@
 .donekey.ml-done.dirty{position:relative;animation:none}   /* something to keep: light breathes round it (it stays still under a finger) */
 .donekey.ml-done.dirty::before{content:"";position:absolute;inset:3px;border-radius:8%/24%;box-shadow:0 0 16px 5px #9dff2bcc;animation:dnBeat 1.6s ease-in-out infinite;pointer-events:none}
 @keyframes dnBeat{0%,100%{opacity:.25}50%{opacity:1}}
-.px-res .low .donekey{width:min(240px,64vw);margin:0 auto}
 
 /* ---------- keys: the Shop's glossy caps (violet: the way on · lime: go · dark: not now), each with its middle behind it so no line shows at
    the cuts (tools/plates.py) ---------- */

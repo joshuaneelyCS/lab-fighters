@@ -67,6 +67,17 @@
 .dusk .kt .nm{margin-top:0}
 .dusk .kt.shut .pic{filter:saturate(.35) brightness(.5)}.dusk .kt.shut :is(.qs,.nm){opacity:.5}
 
+/* Platinum Credits by the pack: how many over the thing they come in, its name under it */
+.dusk .s-bucks .sech{margin-bottom:6px}
+.dusk .s-bucks .bay{background-position:50% 24px;padding-bottom:20px}.dusk .s-bucks .bay+.bay{margin-top:2px}
+.dusk .s-bucks .bay.r2{background-position:50% 58px}
+.dusk .bkp .nm.amt{position:relative;z-index:1;margin:0 0 -20px;font-size:clamp(28px,8.4vw,38px)}
+.dusk .bay.r2 .bkp .nm.amt{margin-bottom:-30px}
+.dusk .bkp .nm:not(.amt){margin:-10px 0 7px}
+.dusk .bay.r3 .bkp .nm.xs{font-size:clamp(11px,3.05vw,14px);line-height:1.66;letter-spacing:-.01em}
+.dusk .bkp.lp .key{font-size:calc(var(--kh)*.38)}                       /* (a long price: 4.499,00 kr) */
+.dusk .tl:disabled{cursor:default}.dusk .tl:disabled:not(.wait) .key{opacity:.5}
+
 /* ---------- the offer at the top: its key art the whole width, going down into the page ---------- */
 .dusk .ho{position:relative;display:block;width:100%;margin:0;padding:0 0 16px;border:0;background:none;color:#fff;text-align:left;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .dusk .ho-a{display:block;width:100%;aspect-ratio:1170/990}
@@ -88,7 +99,7 @@
 .dusk .mk{position:relative;display:block;aspect-ratio:183/150;margin:0;padding:0;overflow:hidden;border:0;border-radius:18px;background:var(--pg);color:#fff;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .11s}
 .dusk .mk:active{transform:scale(.97)}
 .dusk .mk-a{display:block;width:100%;height:100%;object-fit:cover}
-.dusk .mk::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(#0f091b00 52%,#0f091be6);box-shadow:inset 0 0 0 1.5px #d9b8ff2e}
+.dusk .mk::after{content:none}   /* (nothing dark over the pictures: css/steel.css has a fade on Social's posters, which are .mk too) */
 .dusk .mk .nm{position:absolute;z-index:1;left:12px;right:8px;bottom:10px;font:800 clamp(18px,5.3vw,24px)/1.05 var(--wd);text-align:left;white-space:nowrap;text-shadow:0 2px 0 var(--ol)}
 .dusk .mk .ico{position:absolute;z-index:1;right:10px;top:10px;width:22px;height:22px;color:#efe2ff;opacity:.85;filter:drop-shadow(0 2px 3px #000a)}
 

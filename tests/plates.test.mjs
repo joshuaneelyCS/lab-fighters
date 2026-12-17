@@ -1,6 +1,6 @@
 // Headless checks for the buttons that are pictures cut in pieces (css/steel.css, shop.css, station.css, panels.css, tools/plates.py): no line down
 // them at any width, shrunk or between the screen's pixels, as in phone.html's smaller phone (the owner saw two on every price,
-// 2026-12-17); and for the $ and % in the game's own letters (tools/drip_signs.py). Chrome headless shell, no windows.
+// 2026-12-17); and for the $, % and € in the game's own letters (tools/drip_signs.py). Chrome headless shell, no windows.
 // Usage: node tests/plates.test.mjs [path/to/index.html] [screenshotDir]   (PLAYWRIGHT_CORE=… points at playwright-core)
 import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
@@ -50,15 +50,15 @@ for (const D of [2, 3]) { const r = await lines(panel(''), D, 'panels'), bad = r
 const wasP = (await lines(panel('background:none'), 2, 'panels-bare')).filter(x => x.m > 8).length; check('(and it sees them there too)', wasP > 6, `${wasP} of 30`);
 
 // ---------- the signs ----------
-const page = await browser.newPage({ viewport: { width: 440, height: 720 }, deviceScaleFactor: 2 }); fs.writeFileSync(file, HEAD + '<b id="t" style="font:40px Drip">$4.99 -20%</b>'); await page.goto(pathToFileURL(file).href); await page.waitForTimeout(400);
+const page = await browser.newPage({ viewport: { width: 440, height: 720 }, deviceScaleFactor: 2 }); fs.writeFileSync(file, HEAD + '<b id="t" style="font:40px Drip">$4.99 -20% 4,99 €</b>'); await page.goto(pathToFileURL(file).href); await page.waitForTimeout(400);
 const ink = await page.evaluate(async () => {
-  await document.fonts.load('80px Drip', '$%'); const look = (ch, font) => { const c = document.createElement('canvas'); c.width = c.height = 140; const g = c.getContext('2d'); g.fillStyle = '#f00'; g.font = `80px ${font}`; g.fillText(ch, 20, 100); const d = g.getImageData(0, 0, 140, 140).data; let red = 0, white = 0, dark = 0, lime = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { const [r, g2, b] = [d[i], d[i + 1], d[i + 2]]; if (r > 200 && g2 < 60 && b < 60) red++; else if (r > 200 && g2 > 200 && b > 200) white++; else if (r < 50 && g2 < 50 && b < 60) dark++; else if (g2 > r && r > 120 && b < 90) lime++; } return { red, white, dark, lime, w: g.measureText(ch).width }; };
-  return { $: look('$', 'Drip'), '%': look('%', 'Drip'), S: look('S', 'Drip') };
+  await document.fonts.load('80px Drip', '$%€'); const look = (ch, font) => { const c = document.createElement('canvas'); c.width = c.height = 140; const g = c.getContext('2d'); g.fillStyle = '#f00'; g.font = `80px ${font}`; g.fillText(ch, 20, 100); const d = g.getImageData(0, 0, 140, 140).data; let red = 0, white = 0, dark = 0, lime = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { const [r, g2, b] = [d[i], d[i + 1], d[i + 2]]; if (r > 200 && g2 < 60 && b < 60) red++; else if (r > 200 && g2 > 200 && b > 200) white++; else if (r < 50 && g2 < 50 && b < 60) dark++; else if (g2 > r && r > 120 && b < 90) lime++; } return { red, white, dark, lime, w: g.measureText(ch).width }; };
+  return { $: look('$', 'Drip'), '%': look('%', 'Drip'), '€': look('€', 'Drip'), S: look('S', 'Drip') };
 });
-for (const c of ['$', '%']) check(`the ${c} is a painted letter: white, an ink line, a lime shine`, ink[c].red === 0 && ink[c].white > 300 && ink[c].dark > 300 && ink[c].lime > 5, ink[c]);
+for (const c of ['$', '%', '€']) check(`the ${c} is a painted letter: white, an ink line, a lime shine`, ink[c].red === 0 && ink[c].white > 300 && ink[c].dark > 300 && ink[c].lime > 5, ink[c]);
 check('the $ is as wide as a letter', Math.abs(ink.$.w / ink.S.w - 1) < .25, [ink.$.w, ink.S.w]);
 const U = fs.readFileSync(path.join(path.dirname(FILE), 'js/ui/common.js'), 'utf8').match(/U\.cash = (.+?);   \/\//)[1], cash = new Function('U', 'return ' + U)({ esc: s => String(s) });
-check('prices: $ in the game\'s letters, other signs in plain ones', cash('$4.99') === '$4.99' && cash('CA$4.99') === 'CA$4.99' && cash('4,49 €') === '4,49 <u class="pc">€</u>', [cash('$4.99'), cash('CA$4.99'), cash('4,49 €')]);
+check('prices: $ and € in the game\'s letters, other signs in plain ones', cash('$4.99') === '$4.99' && cash('CA$4.99') === 'CA$4.99' && cash('4,49 €') === '4,49 €' && cash('£4.99') === '<u class="pc">£</u>4.99', [cash('$4.99'), cash('CA$4.99'), cash('4,49 €'), cash('£4.99')]);
 
 await browser.close(); fs.rmSync(tmp, { recursive: true, force: true });
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

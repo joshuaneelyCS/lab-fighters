@@ -69,12 +69,11 @@ def cases():
     wipe(); dusk(1.1, 1.2, 2.0); g = ground(); case('briefcase', (0, -0.5, 0), 4.5, 8); case('briefcase', (-2.75, 0.7, 0), 4.1, 24); case('briefcase', (2.75, 0.7, 0), 4.1, -18); area((0, -8, 5), (0, 0, 1), 5, '#fff6f0', 260); view(370, 168, 0.80, wide=9.4, eye=1.75); take('c-trio', 'c3', g)
 def duo(): wipe(); dusk(1.1, 1.2, 1.6); g = ground(); case('toolbox', (-1.85, 0.5, 0), 4.5, 24); case('toolbox', (1.75, -0.2, 0), 4.9, 14); area((0, -8, 5), (0, 0, 1), 5, '#fff6f0', 220); view(370, 168, 0.80, wide=9.4, eye=1.75); take('c-duo', 'c2', g)
 
-# ---------- credits and Platinum Credits by the pile ----------
+# ---------- credits by the pile (the Platinum Credits packs: tools/shop/packs.py) ----------
 def copper(k=1.0): shine((-1.6, -10, 8.6), (0, 0, 0.8), (12, 6), '#ffe2d4', 3600 * k); shine((-3.5, -8, 6), (0, 0, 0.8), (5, 2), '#fff0e6', 520 * k); shine((4, -8, 2.5), (0, 0, 0.8), (3, 3), '#ffd2c0', 200 * k); shine((3.5, 3, 4), (0, 0, 0.8), (1.5, 4), '#ff6ad8', 420 * k)
-def crystal(k=1.0): shine((-1.6, -10, 8.6), (0, 0, 0.8), (9, 4), '#f3eeff', 1100 * k); shine((-3, -8, 6), (0, 0, 0.8), (5, 1.6), '#ffffff', 460 * k); shine((0, -11, -1), (0, 0, 0.8), (7, 2), '#e9e4ff', 120 * k); shine((4, -5, 3), (0, 0, 0.8), (1.6, 3), '#ff74c4', 240 * k); shine((3.6, 3, 4), (0, 0, 0.8), (1.5, 4), '#e05cff', 460 * k)
 def piles():
     def on(name, f, light, w=3.6, h=140, b=0.80): wipe(); dusk(0.9, 0.9, key=0.12); light(); g = ground(); f(); view(120, h, b, wide=w, eye=1.9 * w / 3.6); take(name, 'm%d' % round(w * 10), g)
-    for pre, K_, light in (('cr', 'credit', copper), ('bk', 'platinum', crystal)):
+    for pre, K_, light in (('cr', 'credit', copper),):
         def one_(): bars(0.30, 0.62, 3, 2.0, -14, seed=2, kind=K_); credit((-0.20, -0.55, 0.54), 2.05, (-18, 3, -7), kind=K_)
         def few(): bars(-0.86, 0.75, 5, 2.0, 8, seed=2, kind=K_); bars(0.95, 0.95, 8, 2.0, -10, seed=4, kind=K_); credit((0.05, -0.75, 0.60), 2.3, (-18, 2, -5), kind=K_)
         def many(): bars(-1.15, 0.95, 8, 2.0, 6, seed=2, kind=K_); bars(1.15, 1.0, 6, 2.0, -8, seed=5, kind=K_); h = bars(-0.02, 1.75, 13, 2.0, 2, seed=8, kind=K_); bars(-1.62, -0.45, 3, 2.0, 15, seed=3, kind=K_); bars(1.62, -0.45, 4, 2.0, -14, seed=6, kind=K_); credit((0.02, -1.15, 0.63), 2.4, (-18, -2, 4), kind=K_); credit((0.05, 1.4, h + 0.42), 1.95, (-12, 7, -7), kind=K_)

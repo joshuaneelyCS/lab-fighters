@@ -148,7 +148,7 @@ async function resultsHome(page) {
   const ar = await page.evaluate(() => ({ bar: document.querySelector('#foeH .name').textContent.replace(document.getElementById('foeN').textContent, '').trim(), live: !!LFProgress.pro.live, sk: LF.prog.bk(), opp: LF.prog.RK.opp, mine: LF.G.p.lv, theirs: LF.G.b.lv }));
   check('in the arena: their clearance and no word that it is a bot, and the match recorded as started', /^Clearance \d$/.test(ar.bar) && ar.live, ar.bar);
   check('the opponent plays at its tier (a very easy bot at 0 RP)', ar.opp.tier === 'veryEasy' || /very/i.test(ar.opp.tier), ar.opp.tier);
-  check('its cards are never above your levels', Object.keys(ar.opp.levels || {}).every(k => (ar.opp.levels[k] || 1) <= (ar.mine[k] || 1)), JSON.stringify(ar.opp.levels));
+  check('its cards are at a beginner\'s levels', Object.values(ar.opp.levels).every(l => l <= 3) && ar.theirs.spear === ar.opp.levels.spear, JSON.stringify(ar.opp.levels));
   await page.waitForTimeout(800);
   await shot(page, 'p05-arena');
   await finish(page, 'win');
@@ -180,12 +180,12 @@ async function resultsHome(page) {
   await intoRanked(page); await finish(page, 'loss');
   p = await pro(page);
   check('RP never goes below 0', p.rp === 0, 'rp ' + p.rp);
-  // the results end with one button, Done, which goes home (the next match starts from there)
-  const rb = await page.evaluate(() => ({ btns: [...document.querySelectorAll('#res button')].map(b => b.textContent.trim()), split: !!document.querySelector('#res .half.top.foe') && !!document.querySelector('#res .half.bot.you'), win: !!document.querySelector('#res .who.top .wtag'), mine: !!document.querySelector('#res .who.bot .gain') }));
-  check('the results: the winner\'s half on top, yours below with what you got, and only a Done button', rb.btns.join() === 'DONE' && rb.split && rb.win && rb.mine, JSON.stringify(rb));
+  // the results end with two buttons: Fight again (the next search: tests/present.test.mjs) and Okay, which goes home
+  const rb = await page.evaluate(() => ({ btns: [...document.querySelectorAll('#res button')].map(b => b.getAttribute('aria-label')), split: !!document.querySelector('#res .half.top.you') && !!document.querySelector('#res .half.bot.foe'), win: document.querySelector('#res .px-word.bot').textContent.trim(), mine: !!document.querySelector('#res .who.top .px-gain') }));
+  check('the results: you on top with what you got, the winner below, Fight again and Okay', rb.btns.join() === 'Fight again,Okay' && rb.split && rb.win === 'VICTORY' && rb.mine, JSON.stringify(rb));
   await page.evaluate(() => LFUI.results.skip());
   await page.click('#res [data-act="home"]');
-  check('Done goes home', await page.waitForFunction(() => !document.getElementById('res') && LF.scr === 'home', null, { timeout: 3000 }).then(() => true).catch(() => false));
+  check('Okay goes home', await page.waitForFunction(() => !document.getElementById('res') && LF.scr === 'home', null, { timeout: 3000 }).then(() => true).catch(() => false));
   // a ranked match has no Home button: it plays to the end (only the Sandbox, which never ends, can be left)
   await intoRanked(page);
   const lv = await page.evaluate(() => ({ home: !!document.getElementById('homeB').offsetParent, mute: !!document.getElementById('mute'), rk: !!LF.prog.RK }));
@@ -226,7 +226,7 @@ async function resultsHome(page) {
   await page.evaluate(() => LFUI.results.skip());
   await page.waitForTimeout(300);
   const unl = await page.evaluate(() => [...document.querySelectorAll('#res .unl .u')].map(e => [e.textContent, e.querySelectorAll('.card-ic').length]));
-  check('the results say so, with the new cards', unl.some(u => /Clearance 2/.test(u[0]) && /Chain Reaction/.test(u[0])) && unl.some(u => /New cards/.test(u[0]) && u[1] === 2), unl);
+  check('the results say so, with the new cards', unl.some(u => /Clearance 2/.test(u[0])) && unl.some(u => /New cards/.test(u[0]) && u[1] === 2), unl);
   await page.click('#res [data-act="home"]');
   await page.waitForSelector('#promo', { timeout: 4000 });
   await page.waitForTimeout(1600);
