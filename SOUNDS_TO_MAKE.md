@@ -146,6 +146,9 @@ When a chat adds one of these, it ticks it off here.
 | Barrel Pop | the barrel's lid pops off and tumbles away, and vapour puffs out | beep |
 | Chemical X Pour | it pours into the flask: thick liquid into glass, the glug going up as it fills. 1.2 to 3.2 s by how much you won, so make it 3.5 s long and even, and it will be cut to length | beep |
 | Barrel Shut | the lid claps back on and the barrel is gone | beep |
+| Bad Pass Drops | the barrel's last drops jump into the Bad Pass's bar, under the gold pass (0.3 s) | beep |
+| Bad Pass Fills | the bar fills with Chemical X. 0.6 to 1.9 s by how much you won, so make it 2 s long and even, and it will be cut to length | beep |
+| Bad Pass Tier | it reaches the next tier: the number goes up and the hand shakes the gold pass at you | beep |
 | Level Up | your level goes up, or you're promoted in ranked | beep |
 | Tube Comes Down | FIGHT pressed: the big glass tube lowers into sight and jolts to a stop on its hoses (0.3 s) | silent (your FIGHT punch covers it) |
 | ~~Tube Falling~~ ✓ | it slams down round your robot and locks: yours (2026-12-15). Its boom is the slam, and its two clanks, 0.44 and 0.60 s in, are the two locks | yours |
