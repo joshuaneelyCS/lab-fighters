@@ -276,7 +276,7 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   check('the Shop\'s balances count the bucks in', (await chips()).join() === '260,325', await chips());
   await t.page.click('[data-cx="cr-550"]');
   await t.page.waitForSelector('.sh [data-v="1"]');
-  await t.page.click('.sh [data-v="1"]'); await sleep(2400);
+  await t.page.click('.sh [data-v="1"]'); await sleep(600); await t.page.waitForFunction(() => !LFUI.credits.cur, null, { timeout: 20000 }); await sleep(300);   // (they fall, then fly up)
   const q2 = await pro(t.page);
   check('250 bucks buy 550 credits', q2.bucks === 75 && q2.coins === 810, { bucks: q2.bucks, coins: q2.coins });
   check('the Shop\'s balances follow', (await chips()).join() === '810,75', await chips());
@@ -300,7 +300,7 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   const deals = () => E(t.page, () => [...document.querySelectorAll('#shopDeals [data-deal]')].map(b => ({ gone: b.classList.contains('gone'), price: b.querySelector('.key')?.textContent.trim() })));
   const d0 = await deals();
   check('six deals: the first free, the rest for credits', d0.length === 6 && d0[0].price === 'Free' && d0.slice(1).every(d => /^\d+$/.test(d.price)) && !d0.some(d => d.gone), d0);
-  check('the clock says when new ones come', /^(\d+h )?\d+m$|^\d+s$/.test(await E(t.page, () => document.querySelector('[data-left]').textContent)));
+  check('the clock says when new ones come', /^\d+h \d+m$|^(\d+m )?\d+s$/.test(await E(t.page, () => document.querySelector('[data-left]').textContent)));
   const got = () => E(t.page, () => ({ coins: LFProgress.pro.coins, atoms: Object.values(LF.ob.mats).reduce((a, b) => a + b, 0), cards: Object.assign({}, LF.ob.cards) }));
   const g0 = await got();
   await t.page.click('[data-deal="0"]'); await sleep(500);

@@ -65,7 +65,7 @@ for (const size of [[320, 568], [375, 667], [360, 780], [402, 874], [440, 956], 
   await tap(page, '[data-daily]'); await sleep(60); await page.evaluate(() => { LFUI.daily.claim(); LFUI.daily.claim(); });
   const b = await row(page); check('tapped: yours and saved at once, however many taps; the balance waits for the credits', b.coins === a.coins + 20 && b.n === 1 && b.saved === 1 && b.chip === String(a.coins), b);
   await page.evaluate(() => LFUI.refresh());                      // (the page drawn again while it bursts)
-  check('...and then it counts up', await until(page, n => !LFUI.daily.state().busy && document.querySelector('#rwS [data-coin] b').textContent === String(LFProgress.coins())), await row(page));
+  check('...and then it counts up', await until(page, n => !LFUI.daily.state().busy && document.querySelector('#rwS [data-coin] b').textContent === String(LFProgress.coins()), 15000), await row(page));   // (once they have fallen: credits-fall.test.mjs)
   const c = await row(page); check('then it is ticked, and the next waits with the hours left', c.t === 'done wait later later later later later' && c.left === '12h' && c.coins === a.coins + 20, c);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'daily-waiting.png') });
   await page.reload(); await ready(page); await page.evaluate(() => LFUI.H.page('rewards')); await sleep(400);

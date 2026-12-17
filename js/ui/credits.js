@@ -14,7 +14,7 @@ LFUI.add('credits', (() => {
   const T = {lead: 0.12, hold: 0.62, sweep: 0.6, fly: 0.44, spread: 0.42, fade: 0.2, hurry: 3.4};   // seconds; hurry: how many times faster after a tap
   const ROSE = [1, 0.62, 0.46], HOT = [1, 0.84, 0.7];
   const G = () => U.creditsGL, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
-  let cur = null, off = false, hold = false;
+  let cur = null, off = false, hold = false, tired = false;    // tired: this phone couldn't keep up, so it isn't asked again (until the app is next opened)
 
   // ---------- sound: heavy metal, worked out once ----------
   // a bar struck: its own notes (a solid bar's, and a plate's between them), each dying away at its own speed, the click of the
@@ -54,8 +54,8 @@ LFUI.add('credits', (() => {
   }
 
   // ---------- the show ----------
-  const can = () => { try { return !off && !U.reduce() && !!window.LFHeap && G().possible && !document.hidden && G().prepare(); } catch (err) { return false; } };
-  const likely = () => !off && !U.reduce() && !!window.LFHeap && G().possible && !G().failed;   // can(), as far as can be told without waiting for anything
+  const can = () => { try { return !off && !tired && !U.reduce() && !!window.LFHeap && G().possible && !document.hidden && G().prepare(); } catch (err) { return false; } };
+  const likely = () => !off && !tired && !U.reduce() && !!window.LFHeap && G().possible && !G().failed;   // can(), as far as can be told without waiting for anything
   const warm = () => { if (likely()) G().warm(); };
   function drop(n, o = {}) {
     if (cur) cur.finish(); n = Math.max(1, Math.round(n)); const m = Math.min(n, MOST), el = U.el(`<div class="ct" role="status" aria-label="${U.fmt(n)} Credits"><i class="ct-bg"></i></div>`);
@@ -108,9 +108,11 @@ LFUI.add('credits', (() => {
   // ---------- into your balance ----------
   const qmul = (p, q) => [p[3] * q[0] + p[0] * q[3] + p[1] * q[2] - p[2] * q[1], p[3] * q[1] - p[0] * q[2] + p[1] * q[3] + p[2] * q[0], p[3] * q[2] + p[0] * q[1] - p[1] * q[0] + p[2] * q[3], p[3] * q[3] - p[0] * q[0] - p[1] * q[1] - p[2] * q[2]];
   const FACE = (a => [Math.sin(a / 2), 0, 0, Math.cos(a / 2)])((90 - 42) * Math.PI / 180);   // a plate turned to face you
+  function purse(C) {                                          // the balance they go to, and what it showed before
+    if (C.chip !== undefined) return; C.chip = C.o.chip && C.o.chip.isConnected && C.o.chip.getBoundingClientRect().width ? C.o.chip : null; C.b = C.chip && C.chip.querySelector('b'); C.base = C.o.base != null ? C.o.base : C.b ? +C.b.textContent.replace(/[^0-9]/g, '') || 0 : 0;
+  }
   function lift(C) {                                           // the heap lets go of the floor: the top ones first, one after another
-    if (C.over || C.phase === 'fly') return; C.phase = 'fly'; C.t1 = C.t; C.speed = 1; C.el.classList.add('go'); C.trail = [];
-    C.chip = C.o.chip && C.o.chip.isConnected && C.o.chip.getBoundingClientRect().width ? C.o.chip : null; C.b = C.chip && C.chip.querySelector('b'); C.base = C.o.base != null ? C.o.base : C.b ? +C.b.textContent.replace(/[^0-9]/g, '') || 0 : 0;
+    if (C.over || C.phase === 'fly') return; C.phase = 'fly'; C.t1 = C.t; C.speed = 1; C.el.classList.add('go'); C.trail = []; purse(C);
     const r = C.chip && C.chip.getBoundingClientRect(), v = G().view; C.to = r ? {x: r.left + Math.min(18, r.width / 2), y: r.top + r.height / 2} : {x: v.w / 2, y: -60}; const d = v.far * 0.86; C.end = G().back(C.to.x, C.to.y, d); C.endS = r ? 24 / (v.f / d) : 0.5;
     const order = C.heap.bodies.map(B => B).sort((p, q) => q.p[1] - p.p[1]), gap = Math.min(0.03, T.spread / C.m); C.off = [];
     order.forEach((B, i) => { B.in = true; C.off[B.i] = {p: B.p.slice(), q: B.q.slice(), s: 1, from: B.p.slice(), q0: B.q.slice(), at: i * gap, side: (Math.random() - 0.5) * 1.1, spin: (Math.random() < 0.5 ? -1 : 1) * (1 + Math.random()) * Math.PI, home: false}; });
@@ -133,16 +135,17 @@ LFUI.add('credits', (() => {
   }
   function end(C) {
     if (C.over) return; C.over = true; cancelAnimationFrame(C.raf); if (cur === C) cur = null; G().unmount(); C.el.classList.remove('on'); C.el.classList.add('out'); setTimeout(() => C.el.remove(), 220);
-    if (C.b && C.b.isConnected) U.setText(C.b, C.b.dataset.short ? U.short(C.base + C.n, +C.b.dataset.short) : U.fmt(C.base + C.n)); if (C.o.done) C.o.done();
+    purse(C); if (C.b && C.b.isConnected) U.setText(C.b, C.b.dataset.short ? U.short(C.base + C.n, +C.b.dataset.short) : U.fmt(C.base + C.n)); if (C.o.done) C.o.done();
   }
   function frame(C, now) {
-    if (C.over) return; const dt = C.last ? clamp((now - C.last) / 1000, 0, 0.05) : 1 / 60; C.last = now;
+    if (C.over) return; const gone = C.last ? Math.max(0, (now - C.last) / 1000) : 1 / 60, dt = Math.min(gone, 0.1); C.last = now;
     C.slow = C.t > 0.3 && dt > 0.024 ? (C.slow || 0) + 1 : Math.max(0, (C.slow || 0) - 0.25); if (C.slow > 8) { C.slow = 0; G().ease(); }   // (it can't keep up: a little less sharp)
+    C.late = (C.late || 0) + Math.min(gone - dt, 0.4); if (C.late > 1.5 && !hold) { tired = true; return end(C); }   // (nor then: yours at once, rather than a fall that drags on)
     if (G().lost) return end(C);                               // (the phone took the graphics away: the credits are yours all the same)
     if (!hold) { step(C, dt); if (!C.over) paint(C); } if (!C.over) C.raf = requestAnimationFrame(t => frame(C, t));
   }
   document.addEventListener('visibilitychange', () => { if (document.hidden && cur) end(cur); });   // put away meanwhile: it is all there when you are back
-  return {can, likely, warm, drop, T, MOST, get cur() { return cur; }, set off(v) { off = !!v; }, get off() { return off; }, hurry: () => { if (cur) hurry(cur); },
+  return {can, likely, warm, drop, T, MOST, get cur() { return cur; }, set off(v) { off = !!v; }, get off() { return off; }, get tired() { return tired; }, hurry: () => { if (cur) hurry(cur); },
     get hold() { return hold; }, set hold(v) { hold = !!v; }, step(sec, fps = 60) { for (let i = 0, n = Math.round(sec * fps); i < n && cur; i++) step(cur, 1 / fps); if (cur) paint(cur); },   // tests: its clock stopped, and moved on by hand
     sounds: A => { sounds(A); return SND; }};
 })());

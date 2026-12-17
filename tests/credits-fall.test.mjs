@@ -145,7 +145,13 @@ async function pays(page, name, q, n, go, pic) {
   check('the heap stays on every screen', !over.length, over); check('no errors', !errors.length, errors); await context.close();
 }
 
-// ---- 7. where it can't be shown ----
+// ---- 7. where it can't be shown, or not well ----
+{
+  const { context, page, errors } = await open({ live: true }); await E(page, () => LFUI.H.page('rewards')); await sleep(600);
+  const r = await E(page, () => new Promise(done => { const raf = window.requestAnimationFrame; let t = performance.now(); window.requestAnimationFrame = f => raf.call(window, () => f(t += 400));   // (a phone that takes 0.4 s over each picture)
+    LFUI.credits.drop(30, { chip: document.querySelector('#rwS [data-coin]'), base: 1000, done: () => { window.requestAnimationFrame = raf; done({ t: +LFUI.credits.tired, can: LFUI.credits.can(), chip: document.querySelector('#rwS [data-coin] b').textContent }); } }); }));
+  check('a phone that can\'t keep up: yours at once, and the small ones from then on', r.t === 1 && !r.can && r.chip === '1,030' && !errors.length, r); await context.close();
+}
 for (const [name, o] of [['a phone set to less motion', { reduce: true }], ['a phone that can\'t draw it', { nogl: true }]]) {
   const { context, page, errors } = await open({ ...o, live: true }); await E(page, () => LFUI.H.page('rewards')); await sleep(600); await page.click('[data-daily]'); const ok = await until(page, () => document.querySelector('#rwS [data-coin] b').textContent === '1,020', 6000);
   check(`${name}: paid all the same, without it`, ok && !(await E(page, () => !!LFUI.credits.cur || LFUI.credits.can())) && !errors.length, errors); await context.close();
