@@ -369,7 +369,7 @@ if (want(5)) {
   await u.context.close();
 }
 
-// ---------- 6. the bot wastes no water on your acid ----------
+// ---------- 6. the bot's bear: in the way of your stars, never wasted on your acid ----------
 if (want(6)) {
   const t = await arena(OWNED());
   const runs = [];
@@ -398,6 +398,33 @@ if (want(6)) {
   check('the gentlest bot (training game 1) never uses it', easy === 0, easy);
   const none = await E(t.page, () => { LF.reset(2); LF.G.bot.sk = null; LF.manual(true); LF.bot(true); LF.G.bot.deck.bear = false; LF.G.wait = 0; LF.G.phase = 'play'; LF.crawl('p', 200, LF.H * 0.86); LF.step(6); return LF.G.log.filter(e => e.type === 'bear').length; });
   check('nor does a bot without it in its deck', none === 0, none);
+  // your star (or bomb) flies at a bot that answers everything it sees; o.wall: it may draw walls; o.worn: one stands in the way already, with that much health; o.sk: how it plays
+  const guard = (s, o = {}) => E(t.page, ([s, o]) => {
+    LF.reset(s); LF.manual(true); LF.bot(true); const G = LF.G; G.wait = 0; G.phase = 'play'; G.bot.next = 99;
+    G.bot.sk = Object.assign(LFBotSkill.forPlayer(1800, 'balanced', 99), { block: 1, guard: 0, fumble: 0 }, o.sk || {});
+    if (!o.wall) G.bot.deck.wall = false; if (o.bear === false) G.bot.deck.bear = false;
+    if (o.worn) { LF.castWall('b', 'wall', 200, LF.H * 0.16); LF.step(0.5); G.b.walls[0].hp = o.worn; G.b.slots.fill(null); }
+    LF[o.ball ? 'ball' : 'shoot']('p', 120 + s * 13, LF.H * 0.8, (200 - 120 - s * 13) / (LF.H * 0.7), -1);
+    LF.step(5);
+    const L = G.log, n = f => L.filter(f).length, gone = L.find(e => e.type === 'beargone' && e.own === 'b' && e.how === 0);
+    return { bear: n(e => e.type === 'botcast' && e.kind === 'bear'), wall: n(e => e.type === 'botcast' && e.kind === 'wall'), took: !!gone, hit: n(e => e.type === 'hit' && e.target === 'b'), block: n(e => e.type === 'block' && e.own === 'b') };
+  }, [s, o]);
+  const many = async o => { const a = []; for (let s = 1; s <= 12; s++) a.push(await guard(s, o)); return a; }, sum = (a, k) => a.filter(q => q[k]).length;
+  const g1 = await many();
+  check('with its wall out of the question, a skilled bot sends its bear at your star, and the two take each other out', sum(g1, 'bear') === 12 && sum(g1, 'took') >= 11 && sum(g1, 'hit') <= 1, g1.map(q => q.took ? 'T' : q.hit ? 'h' : '-').join(''));
+  const g2 = await many({ wall: true });
+  check('with both to hand it uses one or the other for a star, never both: mostly its wall, now and then its bear', g2.every(q => q.bear + q.wall === 1) && sum(g2, 'wall') > sum(g2, 'bear') && sum(g2, 'bear') >= 1, g2.map(q => q.bear ? 'B' : 'W').join(''));
+  const g3 = await many({ worn: 50 });
+  check('no bear is spent where a worn wall will still stop the star', sum(g3, 'bear') === 0 && sum(g3, 'block') === 12 && sum(g3, 'hit') === 0, g3.map(q => q.bear ? 'B' : q.block ? 'w' : 'h').join(''));
+  const g4 = await many({ worn: 20 });
+  check('one too worn to stop it gets a bear to help', sum(g4, 'bear') >= 10 && sum(g4, 'hit') <= 1, g4.map(q => (q.bear ? 'B' : '-') + (q.hit ? 'h' : '')).join(' '));
+  const g5 = await many({ ball: true });
+  check('it sends its bear at your bomb too', sum(g5, 'took') >= 8, g5.map(q => q.took ? 'T' : q.hit ? 'h' : '-').join(''));
+  const g6 = (await many({ sk: { mirror: 0 } })).concat(await many({ bear: false })).concat(await many({ sk: { block: 0 } }));
+  check('a bot that knows no such tricks, has no bear or misses its chance lets the star by', sum(g6, 'bear') === 0, sum(g6, 'bear'));
+  const g7 = [];
+  for (let s = 1; s <= 12; s++) g7.push(await E(t.page, s => { LF.reset(s); LF.manual(true); LF.bot(true); const G = LF.G; G.wait = 0; G.phase = 'play'; G.bot.next = 99; G.bot.sk = Object.assign(LFBotSkill.forPlayer(0, 'balanced', 99), { block: 1, fumble: 0, mirror: 1 }); G.bot.deck.wall = false; LF.shoot('p', 120 + s * 13, LF.H * 0.8, (80 - s * 13) / (LF.H * 0.7), -1); LF.step(6); return G.log.some(e => e.type === 'beargone' && e.own === 'b' && e.how === 0); }, s));
+  check('a beginner bot\'s bears are as far off as its walls: your star often gets past', g7.filter(Boolean).length <= 10 && g7.filter(Boolean).length < sum(g1, 'took'), g7.map(q => q ? 'T' : '-').join(''));
   check('no errors (bot)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
