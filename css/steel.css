@@ -21,12 +21,15 @@
 :where(.stl,.shsh,.stx) .bm.long{font-size:clamp(16px,5vw,22px)}   /* a long name, still inside the lit sign */
 :where(.stl,.shsh,.stx) .bm.v{background-image:url(../media/shop/beam-v.webp?v=1)}
 
-/* ---------- a glossy key ---------- */
-:where(.stl,.shsh,.stx) .key{--kh:44px;position:relative;display:inline-flex;align-items:center;justify-content:center;gap:4px;height:var(--kh);min-width:0;margin:0;padding:0 calc(var(--kh)*.3) calc(var(--kh)*.1);border:0 solid transparent;background:none;
+/* ---------- a glossy key ----------
+   One picture cut in three (border-image): its ends, and the middle stretched between them. Where a cut falls between the screen's pixels
+   the two pieces' edges are half clear, and what is behind came through as a thin dark line down the key. So the same middle lies behind
+   them (a key's background, tools/plates.py), a little wider than the gap and 1px inside its top and bottom: a key needs both */
+:where(.stl,.shsh,.stx) .key{--kh:44px;position:relative;display:inline-flex;align-items:center;justify-content:center;gap:4px;height:var(--kh);min-width:0;margin:0;padding:0 calc(var(--kh)*.3) calc(var(--kh)*.1);border:0 solid transparent;background:url(../media/shop/key-blue-m.webp?v=1) 50%/calc(100% - var(--kh) + 5px) calc(100% - 2px) no-repeat;
   border-image:url(../media/shop/key-blue.webp?v=1) 0 66 fill/0 calc(var(--kh)*.5);color:#fff;font:800 calc(var(--kh)*.49)/1 var(--wd);font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 1.5px 0 var(--ol);
   cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-:where(.stl,.shsh,.stx) .key.violet{border-image-source:url(../media/shop/key-violet.webp?v=1)}:where(.stl,.shsh,.stx) .key.green{border-image-source:url(../media/shop/key-green.webp?v=1)}
-:where(.stl,.shsh,.stx) .key.orange{border-image-source:url(../media/shop/key-orange.webp?v=1)}:where(.stl,.shsh,.stx) .key.grey{border-image-source:url(../media/shop/key-grey.webp?v=1)}
+:where(.stl,.shsh,.stx) .key.violet{border-image-source:url(../media/shop/key-violet.webp?v=1);background-image:url(../media/shop/key-violet-m.webp?v=1)}:where(.stl,.shsh,.stx) .key.green{border-image-source:url(../media/shop/key-green.webp?v=1);background-image:url(../media/shop/key-green-m.webp?v=1)}
+:where(.stl,.shsh,.stx) .key.orange{border-image-source:url(../media/shop/key-orange.webp?v=1);background-image:url(../media/shop/key-orange-m.webp?v=1)}:where(.stl,.shsh,.stx) .key.grey{border-image-source:url(../media/shop/key-grey.webp?v=1);background-image:url(../media/shop/key-grey-m.webp?v=1)}
 :where(.stl,.shsh,.stx) .key .ico{flex:none;width:calc(var(--kh)*.56);height:calc(var(--kh)*.52);filter:drop-shadow(0 1.5px 0 #04141b99)}
 :where(.stl,.shsh,.stx) .key .ico:is(.cr,.bk){width:calc(var(--kh)*.84);height:calc(var(--kh)*.46)}
 :where(.stl,.shsh,.stx) button.key:active{transform:translateY(2px) scale(.98)}
@@ -63,7 +66,7 @@
 :where(.stl,.shsh,.stx) .si .ic .atile{width:30px;font-size:11px}:where(.stl,.shsh,.stx) .si .ic .ico{width:32px;height:30px}:where(.stl,.shsh,.stx) .si .ic .ico:is(.cr,.bk){width:44px;height:24px}
 :where(.stl,.shsh,.stx) .si b{font:800 18px/1 var(--wd);white-space:nowrap;text-shadow:0 1.5px 0 var(--ol)}
 :where(.stl,.shsh,.stx) .si small{font:800 11.5px/1 var(--wd);color:#b8c8ff;white-space:nowrap}
-u.pc{margin:0 1px;font:800 .86em/1 'Barlow Condensed','Arial Narrow',system-ui,sans-serif;text-decoration:none}   /* (the game's letters have no % or $ of their own) */
+u.pc{margin:0 1px;font:800 .86em/1 'Barlow Condensed','Arial Narrow',system-ui,sans-serif;text-decoration:none}   /* (a sign the game's letters don't have: €, £ and the like; $ and % are in tools/drip_signs.py) */
 .cdi{position:relative;display:inline-block;width:28px;aspect-ratio:1/1.1547}
 :where(.stl,.shsh,.stx) .ka2{display:grid;grid-template-columns:1fr 1.25fr;gap:8px;padding:0 14px}
 :where(.stl,.shsh,.stx) .ka2 .key{--kh:54px;width:100%}:where(.stl,.shsh,.stx) .ka2 .key.grey{font-size:21px}
