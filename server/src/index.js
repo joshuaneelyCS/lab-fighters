@@ -112,7 +112,7 @@ export class Lobby extends DurableObject {
     this.peer = new WeakMap();      // ws -> the other phone's ws in its match (rebuilt from the attachments when missing)
     this.drops = new Map();         // mid + side -> timer: a dropped phone's time to come back
     this.sent = new WeakMap();      // ws -> the Social lists it was last sent (only changes go out)
-    this.statT = 0; this.socT = 0;
+    this.statT = 0; this.socT = 0; this.alarmT = 0;
     ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
 
@@ -122,9 +122,10 @@ export class Lobby extends DurableObject {
   open() { return this.ctx.getWebSockets().filter(ws => ws.readyState === 1); }
   // is this phone still there? One that lost its signal, or was put away, can look connected for minutes: the last we heard is
   // its last ping (answered without waking the lobby), its search, or its hello
-  there(ws, a) {
+  there(ws, a) { return Date.now() < this.until(ws, a); }
+  until(ws, a) {                    // when it will have been quiet for too long, unless it is heard from before then
     let p = 0; try { p = +this.ctx.getWebSocketAutoResponseTimestamp(ws) || 0; } catch (err) {}
-    return Date.now() - Math.max(p, a.since || 0, a.t || 0) < (a.quiet || QUIET);
+    return Math.max(p, a.since || 0, a.t || 0) + (a.quiet || QUIET);
   }
   send(ws, m) { try { ws.send(typeof m === 'string' ? m : JSON.stringify(m)); } catch (err) {} }
 
@@ -297,15 +298,17 @@ export class Lobby extends DurableObject {
   busy(a) { return a.st === 'match' || a.st === 'search' || !!a.busy; }
   card(a) { return {code: a.code, name: a.card.name, icon: a.card.icon, lab: a.card.lab, skin: a.card.skin, busy: this.busy(a)}; }
   mutual(a, b) { return (a.friends || []).includes(b.code) && (b.friends || []).includes(a.code); }   // friends both ways (someone you removed isn't)
+  here({ws, a}) { return a.st === 'match' || this.there(ws, a); }   // somebody to show, and to challenge: not a phone that was put away (in a match, a lost phone has GRACE)
   social() {                        // each phone's lists, sent when they change (at most every SOC_MS)
     if (this.socT) return;
     this.socT = setTimeout(() => {
       this.socT = 0;
-      const all = this.people();
+      const all = this.people(), here = all.filter(p => this.here(p));
+      this.watch(all, here);
       for (const {ws, a} of all) {
         if (a.st === 'match') continue;   // nothing during a battle: the lists go out once it's over
         const mine = new Set(a.friends || []), near = [], friends = [], fans = [];
-        for (const {a: b} of all) {
+        for (const {a: b} of here) {
           if (b.cid === a.cid) continue;
           const theirs = (b.friends || []).includes(a.code);
           if (mine.has(b.code) && theirs) friends.push(this.card(b));
@@ -318,12 +321,20 @@ export class Lobby extends DurableObject {
       }
     }, SOC_MS);
   }
+  // a phone goes quiet without a word, and pings don't wake the lobby: it looks again when the first of those on the lists could have
+  // (never with fewer than two phones: there is nobody to tell)
+  watch(all, here) {
+    const t = Math.min(...here.filter(p => p.a.st !== 'match').map(p => this.until(p.ws, p.a))) + 250, now = Date.now();
+    if (all.length < 2 || !Number.isFinite(t) || this.alarmT > now && this.alarmT <= t) return;
+    this.alarmT = t; this.ctx.storage.setAlarm(t);
+  }
+  alarm() { this.alarmT = 0; this.social(); }
   me(ws, a, m) {
     if (!a.code) return;
     const c = profile(m.card);
     a.card = {name: c.name, icon: c.icon, lab: c.lab, cele: c.cele, skin: c.skin};
     a.friends = Array.isArray(m.friends) ? [...new Set(m.friends.filter(isCode))].filter(c => c !== a.code).slice(0, FRIENDS_MAX) : [];
-    a.busy = !!m.busy;
+    a.busy = !!m.busy; a.t = Date.now();   // (heard from: back on the lists at once, if it had been put away)
     this.put(ws, a);
     if (this.busy(a)) this.dropAsks(ws, a);
     this.bump();
@@ -334,7 +345,7 @@ export class Lobby extends DurableObject {
     if (a.asks.length >= ASKS) return this.send(ws, {t: 'err', e: 'slow', to: m.to});
     a.asks.push(now); this.put(ws, a);
     const t = this.find1(m.to);
-    if (!t || t.a.cid === a.cid) return this.send(ws, {t: 'err', e: 'gone', to: m.to});
+    if (!t || t.a.cid === a.cid || !this.here(t)) return this.send(ws, {t: 'err', e: 'gone', to: m.to});
     if (!(this.near(a, t.a) >= 0 || this.mutual(a, t.a))) return this.send(ws, {t: 'err', e: 'gone', to: m.to});
     if (this.busy(t.a) || this.busy(a)) return this.send(ws, {t: 'err', e: 'busy', to: m.to});
     if (a.ask && a.ask !== t.a.code) this.unask(ws, a);

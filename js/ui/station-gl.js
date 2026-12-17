@@ -13,7 +13,7 @@ LFUI.add('stationGL', (() => {
   const NB = 19, SUN = [-0.5846, -0.4714, 0.6600], POD = [20.6, 19.4], TURN = 33 * Math.PI / 180;   // where the pods stand (±x, y), and how far each is turned: its flap outward and back
   const mul = (a, b) => { const o = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k]; o[c * 4 + r] = s; } return o; };
   const STATE = {
-    bot: null,                    // the robot: {pose, turn, z, suit, old, front, wet, lit, flash}: suit on it; old: the suit the new one is painted over, from front (a height) up
+    bot: null,                    // the robot: {pose, turn, z, suit, wear, old, front, wet, lit, flash}: suit on it, wear seconds ago; old: the suit the new one is painted over, from front (a height) up
     cam: {zoom: 1, dx: 0, dy: 0, px: 0.5, py: 0.5},   // the camera: closer about a point (fractions), moved (CSS px)
     arms: null,                   // {m: [Float32Array of 19 4x4s, the same for the left (as a right arm; mirrored here)], clip: the height below which they aren't there yet}
     pod: {up: 0, open: 0, gear: 0, hole: 0, amber: 1},   // the pods: risen out of the floor, flaps open (0..1), the gears' turn, the floor open under them
@@ -183,7 +183,7 @@ void main() { vec3 c = texture(uS, vT).rgb, b = texture(uBl, vT).rgb * uBk; c = 
   // the robot (js/avatar.js's painter) with what the station adds: half of it in the new paint and half in the old, the edge between them wet
   const NOI3 = `float h3(vec3 p) { p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1, 0, 0)), f.x), mix(h3(i + vec3(0, 1, 0)), h3(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(h3(i + vec3(0, 0, 1)), h3(i + vec3(1, 0, 1)), f.x), mix(h3(i + vec3(0, 1, 1)), h3(i + 1.), f.x), f.y), f.z); }`;
-  const ROBOT = () => ({uni: ['uPart', 'uFront', 'uWet', 'uWetC', 'uSm', 'uLP', 'uShK', 'uSide'], decl: `uniform float uPart, uFront, uWet, uSide; uniform vec3 uWetC;\n${SHADE}\n${NOI3}`,
+  const ROBOT = () => ({solid: true, uni: ['uPart', 'uFront', 'uWet', 'uWetC', 'uSm', 'uLP', 'uShK', 'uSide'], decl: `uniform float uPart, uFront, uWet, uSide; uniform vec3 uWetC;\n${SHADE}\n${NOI3}`,
     first: 'float edge_ = 9.; if (uPart != 0.0) { vec3 q_ = vW * vec3(1., 1., uSide); float f_ = q_.z + (n3(q_ * .34) - .5) * 13. + (n3(q_ * 1.3) - .5) * 5. - uFront; if (uPart > 0.0 ? f_ < 0.0 : f_ >= 0.0) discard; edge_ = abs(f_); }',
     last: HOMEBOT.LIGHT + ` if (uSide > 0.) { float s_ = shade(vW + vec3(0., -.6, .3), 3.5); c *= mix(1., .60, (1. - s_) * clamp(nl * 2., 0., 1.)); al = 0.; }
   float w_ = max(uWet, uPart > 0. ? .9 * exp(-edge_ * .5) : 0.) * suit; c = mix(c, uWetC * (.55 + .45 * lit), w_ * .18) + w_ * pow(1. - gv, 2.) * .30 + w_ * smoothstep(.93, .99, dot(reflect(-V, g), normalize(vec3(-.45, .72, .55)))) * .75;`});
@@ -384,7 +384,7 @@ float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); r
       const c = Math.cos(B.turn), s = Math.sin(B.turn), Q = G.robot, wet = B.wetc || [1, 1, 1], bones = LFRig.bones(B.pose);
       gl.bindVertexArray(null); Q.begin(C.pr, C.vw); cur = Q.U; gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, G.sm); gl.uniform1i(cur.uSm, 6); m4('uLP', G.LP); f1('uShK', up > 0 ? shk : 0); f1('uSide', up); f3('uWetC', ...wet);
       const one = (suit, part) => { f1('uPart', part); f1('uFront', B.front || 0); f1('uWet', part < 0 ? 0 : B.wet || 0);
-        Q.figure({bones, glow: B.pose.glow == null ? 0.1 : B.pose.glow, suit, up, lit: B.lit || 1, flash: B.flash || 0, rim: glow[3] > 0 ? glow.slice(0, 3).map(v => v * glow[3] * 0.5) : null, at: [c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, B.z || 0, 1]}); };
+        Q.figure({bones, glow: B.pose.glow == null ? 0.1 : B.pose.glow, suit, up, wear: B.wear, still: part !== 0, bare: part !== 0, lit: B.lit || 1, flash: B.flash || 0, rim: glow[3] > 0 ? glow.slice(0, 3).map(v => v * glow[3] * 0.5) : null, at: [c, s, 0, 0, -s, c, 0, 0, 0, 0, 1, 0, 0, 0, B.z || 0, 1]}); };
       if (B.old !== undefined) { one(B.suit, 1); one(B.old, -1); } else one(B.suit, 0);
       Q.end(); gl.disable(gl.CULL_FACE);
     };
@@ -416,14 +416,15 @@ float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); r
   // a first picture, tiny and unseen: the driver has made everything it needs before the arm is tapped
   // your robot's portraits, for the panel's tiles: each of list ({pose, suit, cam: LFAvatar.orbit's, rim, lit}) in a picture w x h px, drawn
   // side by side by the very robot on the platform, off screen, and read back without holding up a frame. Gives a canvas for each, or null
-  function portraits(list, w, h) {
-    if (!G || lost() || !list.length) return Promise.resolve(null);
+  async function portraits(list, w, h) {
+    if (!G || lost() || !list.length) return null;
+    for (const v of list) await G.robot.dressed(v.suit).catch(() => {}); if (!G || lost()) return null;
     const n = Math.min(list.length, Math.max(1, Math.floor(1600 / w))), W = n * w, Hh = Math.ceil(list.length / n) * h, M = ms(W, Hh), f = gl.createFramebuffer(), c = rbuf(gl.RGBA8, W, Hh), Q = G.robot, AV = LFAvatar;
     gl.bindFramebuffer(gl.FRAMEBUFFER, M.f); gl.viewport(0, 0, W, Hh); gl.disable(gl.BLEND); gl.disable(gl.SCISSOR_TEST); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.depthFunc(gl.LEQUAL); gl.clearColor(0, 0, 0, 0); gl.clearDepth(1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST);
     list.forEach((v, i) => {
       const x = i % n * w, y = Math.floor(i / n) * h, k = v.cam; gl.scissor(x, Hh - y - h, w, h); gl.bindVertexArray(null);
       Q.begin(AV.persp(W, Hh, [x, y, w, h], k.fov || 30, 8, 900), AV.look(k.eye, k.at, k.roll || 0)); cur = Q.U; gl.activeTexture(gl.TEXTURE6); gl.bindTexture(gl.TEXTURE_2D, G.sm); gl.uniform1i(cur.uSm, 6); m4('uLP', G.LP); f1('uShK', 0); f1('uSide', 0); f3('uWetC', 1, 1, 1); f1('uPart', 0); f1('uFront', 0); f1('uWet', 0);
-      const p = v.pose; Q.figure({bones: LFRig.bones(p), glow: p.glow == null ? .1 : p.glow, suit: v.suit, lit: v.lit || 1.32, rim: v.rim || [.55, .8, 1], key: v.key, keyDir: v.keyDir}); Q.end();
+      const p = v.pose; Q.figure({bones: LFRig.bones(p), glow: p.glow == null ? .1 : p.glow, suit: v.suit, still: true, lit: v.lit || 1.32, rim: v.rim || [.55, .8, 1], key: v.key, keyDir: v.keyDir}); Q.end();
     });
     gl.disable(gl.SCISSOR_TEST); gl.disable(gl.CULL_FACE);
     gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, c); gl.bindFramebuffer(gl.READ_FRAMEBUFFER, M.f); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, f); gl.blitFramebuffer(0, 0, W, Hh, 0, 0, W, Hh, gl.COLOR_BUFFER_BIT, gl.NEAREST);

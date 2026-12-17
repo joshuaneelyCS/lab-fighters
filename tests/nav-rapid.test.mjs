@@ -33,7 +33,7 @@ const tc = await context.newCDPSession(page);
 const T = (type, pts) => tc.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map(([x, y, id]) => ({ x, y, id, radiusX: 8, radiusY: 8, force: 1 })) });
 const boxes = await E(() => [...document.querySelectorAll('.nv')].map(b => { const r = b.getBoundingClientRect(); return { go: b.dataset.go, x: r.x + r.width / 2, y: r.y + r.height * 0.6 }; }));
 const state = () => E(() => {   // what shows, what the bar lights, and any page left slid part way
-  const at = LF.scr === 'duel' ? 'social' : LF.scr === 'rewards' ? 'home' : LF.scr === 'arena' ? 'sandbox' : LF.scr;
+  const at = LF.scr === 'duel' ? 'social' : LF.scr === 'arena' ? 'sandbox' : LF.scr;
   const on = [...document.querySelectorAll('[id^=pg].on')].map(e => e.id), lit = [...document.querySelectorAll('.nv.on')].map(b => b.dataset.go);
   const slid = [...document.querySelectorAll('[id^=pg]')].filter(e => e.style.transform && e.style.transform !== 'translateX(0px)' || e.classList.contains('peek')).map(e => e.id + ' ' + e.style.transform);
   return { scr: LF.scr, at, on, lit, slid, shell: !document.getElementById('shell').hidden };

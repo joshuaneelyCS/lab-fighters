@@ -70,7 +70,7 @@ try {
       suits: [LFAvatar.suit('classic'), LFAvatar.suit('red'), LFAvatar.suit('gold'), LFAvatar.suit('toxic'), LFAvatar.suit('quantum'), LFAvatar.suit('nope')]
     };
   });
-  check('thirteen colours: six for everyone, one for each lab after the first, three on the Bad Pass', S.n === 13 && S.free === 6 && S.labs.join() === '2,3,4,5' && S.won.join() === 'rubber,splat,chrome', S.ids);
+  check('fourteen colours: six for everyone, one for each lab after the first, four on the Bad Pass', S.n === 14 && S.free === 6 && S.labs.join() === '2,3,4,5' && S.won.join() === 'rubber,splat,chrome,graffiti', S.ids);
   check('a new save wears the robot\'s own white', S.fresh[0] === 'classic' && S.fresh[1] === 0 && S.first === 'classic');
   check('the save keeps a colour you have and drops one you don\'t', S.keepFree === 'red' && S.dropUnknown === 'classic' && S.dropLocked === 'classic' && S.keepByLab === 'gold', S);
   check('a colour handed out (pro.skins) is kept, once, and unknown ones go', S.keepGiven.skin === 'gold' && S.keepGiven.skins.join() === 'gold', S.keepGiven);
@@ -86,7 +86,7 @@ try {
     p.skins = []; out.at = LFProgress.skinsAt(4).map(s => s.id).join();
     return out;
   });
-  check('at Clearance 1 only the six free colours are yours', P.lab1 === '1111110000000', P.lab1);
+  check('at Clearance 1 only the six free colours are yours', P.lab1 === '11111100000000', P.lab1);
   check('a locked colour can\'t be worn; a free one can', P.lockedSet === false && P.after === 'classic' && P.freeSet === true && P.now === 'green', P);
   check('a colour can be handed out once (for cases or the shop later)', P.unlock === true && P.again === false && P.hasFrost, P);
   check('reaching Clearance 4 unlocks Gold', P.at === 'gold', P.at);
@@ -101,7 +101,7 @@ try {
     return {n: b.length, locked: b.filter(x => x.classList.contains('lk')).map(x => x.querySelector('.lkn').textContent || (x.querySelector('.lkn.ps use') ? 'pass' : '?')).join(),
       checked: b.filter(x => x.getAttribute('aria-checked') === 'true').map(x => x.dataset.skin).join()};
   });
-  check('the profile shows every colour, the locked ones with the lab that unlocks them or the Bad Pass', pick.n === 13 && pick.locked === '2,3,4,5,pass,pass,pass' && pick.checked === 'classic', pick);
+  check('the profile shows every colour, the locked ones with the lab that unlocks them or the Bad Pass', pick.n === 14 && pick.locked === '2,3,4,5,pass,pass,pass,pass' && pick.checked === 'classic', pick);
   const avBox = async () => { const r = await page.evaluate(() => { const c = document.querySelector('.pf-av').getBoundingClientRect(); return [c.left / innerWidth, c.top / innerHeight, c.right / innerWidth, c.bottom / innerHeight]; }); return r; };
   const before = (await share([await avBox()], 'red'))[0];
   await page.click('[data-skin="red"]'); await sleep(500);

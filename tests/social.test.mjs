@@ -8,6 +8,7 @@ import { pathToFileURL, fileURLToPath } from 'url';
 import path from 'path';
 import os from 'os';
 import fs from 'fs';
+import { needServer } from './need-server.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || path.join(os.homedir(), 'Desktop/umigo-2.0/node_modules/playwright-core'));
@@ -15,6 +16,7 @@ const EXE = process.env.CHROME_SHELL || path.join(os.homedir(), 'Library/Caches/
 const here = path.dirname(fileURLToPath(import.meta.url));
 const URL_ = pathToFileURL(path.join(here, '..', 'index.html')).href;
 const WS = process.argv[2] || 'ws://127.0.0.1:8799/ws';
+await needServer(WS);
 const SHOTS = process.argv[3] || null;
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 const run = Math.random().toString(36).slice(2, 8);   // this run's own networks: phones from other runs never count as near
@@ -56,9 +58,13 @@ const idle = P => P.page.waitForFunction(() => !document.querySelector('.ov,.sh'
 async function social(P) { await idle(P); await tap(P, '.nv[data-go="social"]'); await P.page.waitForFunction(() => LF.scr === 'social' && document.querySelector('#socS .soc-acts')); await sleep(350); }
 const code = P => P.page.evaluate(() => LFOnline.social.code);
 const rows = (P, sec) => P.page.evaluate(s => [...document.querySelectorAll(`#socS ${s} .prow`)].map(r => ({ name: r.querySelector('.nm b').textContent, btn: (r.querySelector('[data-ask]') || {}).textContent || null, off: (r.querySelector('[data-ask]') || {}).disabled || false, dim: r.classList.contains('off') })), sec);
+const SKINS = fs.readFileSync(path.join(here, '..', 'js/config.js'), 'utf8').match(/skins: \[([\s\S]*?)\n\s*\],/)[1].match(/id: '(\w+)'/g).map(x => x.slice(5, -1));
 const toast = P => P.page.evaluate(() => document.getElementById('toast').textContent);
 
 try {
+  const bare = SKINS.flatMap(k => ['bot-', 'stand-'].map(n => n + k)).filter(n => !fs.existsSync(path.join(here, '..', 'media/social', n + '.webp')));
+  check('every robot colour has both its pictures: its head, and standing (tools/shop/bots.mjs)', SKINS.length > 12 && !bare.length, bare);
+
   // ---- 1. the bar, the Battle page and the Social tab, offline ----
   const T = await phone('Tia', { net: null, trained: false });
   const navT = await T.page.evaluate(() => { LF.prog.HOST.navUI(); return [...document.querySelectorAll('.nv')].map(b => b.dataset.go + (b.classList.contains('lk') ? ':locked' : '')); });
@@ -117,6 +123,14 @@ try {
   // ---- 3. Alice challenges Bob; Bob accepts: a friendly live duel ----
   await B.page.evaluate(() => { LFProgress.pro.rp = 180; });   // (he outranks her)
   await A.page.evaluate(() => { LFProgress.setSkin('green'); LFUI.refresh(); });   // (Bob wears red, from above)
+  // first she thinks better of it: Cancel takes it back (the owner, 2026-12-17: it did nothing, nor did + beside it)
+  await tap(A, '#socS .soc-near [data-ask]');
+  await B.page.waitForSelector('#askIn:not([hidden])', { timeout: 4000 });
+  const hits = await A.page.evaluate(() => [...document.querySelectorAll('#socS .soc-near .prow .key')].map(b => { const r = b.getBoundingClientRect(), h = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return [b.textContent || '+', h === b || b.contains(h)]; }));
+  check('while Alice waits for Bob, Cancel and + can both be tapped', hits.length === 2 && hits.some(h => h[0] === 'Cancel') && hits.every(h => h[1]), hits);
+  await tap(A, '#socS .soc-near [data-ask]');
+  check('Cancel puts Duel back', (await rows(A, '.soc-near'))[0].btn === 'Duel');
+  await B.page.waitForFunction(() => document.getElementById('askIn').hidden, null, { timeout: 4000 }).then(() => check('and Bob\'s banner goes', true), () => check('and Bob\'s banner goes', false));
   await tap(A, '#socS .soc-near [data-ask]');
   await B.page.waitForSelector('#askIn:not([hidden])', { timeout: 4000 });
   check('Bob gets Alice\'s challenge as a banner', /Alice/.test(await B.page.evaluate(() => document.querySelector('#askIn .who').textContent)));
@@ -179,14 +193,15 @@ try {
   check('Cara\'s button is back to Duel', (await rows(C, '.soc-fr'))[0].btn === 'Duel');
   await shot(C, 's06-friends');
 
-  // ---- 5. busy: Bob in a ranked search shows busy, and can't be challenged ----
+  // ---- 5. Bob in a ranked search is in a game, and can't be challenged ----
   await idle(B);
   await tap(B, '.nv[data-go="home"]'); await sleep(350);
   await B.page.evaluate(() => { LF_CONFIG.online.wait = 6; LF_CONFIG.online.alone = 6; });
   await tap(B, '#hub [data-act="battle"]');
-  await A.page.waitForFunction(() => [...document.querySelectorAll('#socS .soc-near .prow')].some(r => /Bob/.test(r.textContent) && r.querySelector('[data-ask]')?.disabled), null, { timeout: 5000 }).then(() => check('Bob searching for a ranked battle shows Busy to Alice', true), () => check('Bob searching for a ranked battle shows Busy to Alice', false));
+  await A.page.waitForFunction(() => [...document.querySelectorAll('#socS .soc-near .prow')].some(r => /Bob/.test(r.textContent) && /In a game/.test(r.textContent) && !r.querySelector('[data-ask]')), null, { timeout: 5000 }).then(() => check('Bob searching for a ranked battle is In a game to Alice, with no Duel key', true), () => check('Bob searching for a ranked battle is In a game to Alice, with no Duel key', false));
   await B.page.evaluate(() => LFUI.match.cancel && LFUI.match.cancel());
   await B.page.waitForFunction(() => !LFUI.match.busy, null, { timeout: 8000 }).catch(() => {});
+  await A.page.waitForFunction(() => [...document.querySelectorAll('#socS .soc-near .prow')].some(r => /Bob/.test(r.textContent) && /Clearance/.test(r.textContent) && r.querySelector('[data-ask]')), null, { timeout: 8000 }).then(() => check('and can be dueled again once he is out of it', true), () => check('and can be dueled again once he is out of it', false));
 
   // ---- 6. removing a friend: gone, and not added back by itself ----
   await tap(A, '#socS .soc-fr [data-fr]');
@@ -206,7 +221,19 @@ try {
   await D.page.reload();
   await D.page.waitForFunction(() => window.LF && window.LF.G && LFProgress.pro);
   check('friends are kept in the save', (await D.page.evaluate(() => LFProgress.pro.friends.map(f => f.code))).join() === cb);
-  for (const P of [A, B, C, D]) await P.context.close();
+  // ---- 8. a phone that was put away leaves the others' Social tab, and is back on it as its game is opened again ----
+  // (quiet: how long without a word counts as away, short here: the game's own pings are 25 s apart)
+  const F = await phone('Finn', { net: 'den&quiet=2500' }), G = await phone('Gus', { net: 'den' });
+  await social(G);
+  const finn = () => G.page.evaluate(() => [...document.querySelectorAll('#socS .soc-near .prow')].some(r => /Finn/.test(r.textContent)));
+  await F.page.evaluate(() => LFProgress.setSkin('blue'));   // (a word from him, and Gus sees him)
+  await G.page.waitForFunction(() => /Finn/.test(document.querySelector('#socS .soc-near').textContent), null, { timeout: 6000 }).catch(() => {});
+  const seen = await finn();
+  await G.page.waitForFunction(() => /Nobody nearby/.test(document.querySelector('#socS .soc-near').textContent), null, { timeout: 8000 }).catch(() => {});
+  check('Finn\'s phone goes quiet: he leaves Gus\'s Quick duel', seen && !(await finn()) && await F.page.evaluate(() => LFOnline.up));
+  await F.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await G.page.waitForFunction(() => /Finn/.test(document.querySelector('#socS .soc-near').textContent), null, { timeout: 2500 }).then(() => check('he opens the game again, and is back at once', true), () => check('he opens the game again, and is back at once', false));
+  for (const P of [A, B, C, D, F, G]) await P.context.close();
 } catch (err) { fail++; console.log('FAIL', err.stack || err.message); }
 
 check('no page errors', !allErrors.length, allErrors.slice(0, 5).join(' | '));

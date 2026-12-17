@@ -1,6 +1,6 @@
-// The present on Home: the owner's Meshy model standing on the floor at the bottom right, in front of the platform. It is the way to
-// what is waiting for you: a tap opens your Rewards (today's gift, js/ui/daily.js; rewards to claim, cases to open), and a number on it counts them.
-//   Something waiting   it hops now and then, to be opened. Nothing: it only rocks a little, once in a while.
+// The present on Home: the owner's Meshy model standing on the floor at the bottom right, in front of the platform. A tap
+// opens it: the nine daily gifts, in a box over Home (js/ui/daily.js), and there is a 1 on it while today's is still to be claimed.
+//   Today's waiting     it hops now and then, to be opened. Nothing: it only rocks a little, once in a while.
 //   FIGHT, Customize    it jumps off the right of the screen before anything comes down over your robot, and drops back in when Home is
 //                       yours again. It watches for the search's layer (#mm) itself, so js/ui/match.js needs to know nothing about it.
 // Two pictures, rendered by the home painting's own camera (tools/gift, into media/gift): the present, and what it does to the floor
@@ -8,6 +8,8 @@
 LFUI.add('gift', (() => {
   const U = LFUI;
   const BOX = [300, 360], BODY = [61.7, 86.1, 225.6, 272.8], FOOT = [143, 264];   // the pictures' size, the present in them, and the middle of its foot: the painting's pixels
+  const BIG = 1.5;                                                // (the owner, 2026-12-17) times as wide as the room beside FIGHT: the rest stands behind FIGHT's corner
+  const CAN = 888;                                                // the painting's height where the spray can's hand ends (js/ui/station.js): it stays under that
   const EDGE = 6;                                                 // px it keeps from the side of the screen
   let el = null, body, floor, btn, num, waiting = 0, w = 0;
   let here = false, gone = false, loaded = false, loading = null, going = false, timer = 0, hops = 0, anims = [];
@@ -19,8 +21,10 @@ LFUI.add('gift', (() => {
   function place() {
     const pg = U.$('pgHome'), f = document.querySelector('#hub .hbattle'), p = f && f.offsetParent, W = pg.clientWidth; if (!p || !W) return false;
     const a = p.getBoundingClientRect(), b = pg.getBoundingClientRect(), right = a.left - b.left + f.offsetLeft + f.offsetWidth, top = a.top - b.top + f.offsetTop;
-    w = Math.max(72, Math.min(104, W - EDGE - right + 10));
-    const k = w / (BODY[2] - BODY[0]), x = Math.min(W - EDGE - w, right + 14) - BODY[0] * k, y = top + f.offsetHeight * 0.3 - BODY[3] * k, px = v => v.toFixed(1) + 'px';
+    w = BIG * Math.max(72, Math.min(104, W - EDGE - right + 10));
+    const g = typeof HOMEBOT !== 'undefined' && HOMEBOT.geo && HOMEBOT.geo(), sky = g ? g.oy + CAN * g.s : 0, tall = (BODY[3] - BODY[1]) / (BODY[2] - BODY[0]), fh = f.offsetHeight;
+    const foot = Math.min(Math.max(top + fh * 0.3, sky + w * tall), top + fh * 0.6); w = Math.min(w, (foot - sky) / tall);      // (a short screen: further down behind FIGHT first, then smaller)
+    const k = w / (BODY[2] - BODY[0]), x = Math.min(W - EDGE - w, right + 14) - BODY[0] * k, y = foot - BODY[3] * k, px = v => v.toFixed(1) + 'px';
     for (const n of [el, floor]) Object.assign(n.style, {left: px(x), top: px(y), width: px(BOX[0] * k), height: px(BOX[1] * k)});
     body.style.transformOrigin = floor.style.transformOrigin = `${px(FOOT[0] * k)} ${px(FOOT[1] * k)}`;
     Object.assign(btn.style, {left: px(BODY[0] * k), top: px(BODY[1] * k), width: px(w), height: px((BODY[3] - BODY[1]) * k)});
@@ -46,7 +50,7 @@ LFUI.add('gift', (() => {
   // ---------- coming and going ----------
   function load() {
     const get = i => new Promise((ok, no) => { i.onload = () => (i.decode ? i.decode().then(ok, ok) : ok()); i.onerror = no; i.src = i.dataset.src; });
-    return loading || (loading = Promise.all([floor, body.querySelector('img')].map(get)).then(() => { loaded = true; }).catch(() => { console.warn('The present: its pictures did not load'); }));   // (your robot opens Rewards too)
+    return loading || (loading = Promise.all([floor, body.querySelector('img')].map(get)).then(() => { loaded = true; setTimeout(U.daily.warm, 1200); }).catch(() => { console.warn('The present: its pictures did not load'); }));
   }
   function come() {                                               // it drops in and lands
     if (here && !gone) return;
@@ -69,14 +73,16 @@ LFUI.add('gift', (() => {
   }
 
   // ---------- Home ----------
-  function open() {                                               // it squashes under your finger and springs up, and Rewards opens
+  function open() {                                               // it squashes under your finger and springs up, and the box opens out of it
     if (!here || gone || going) return;
-    U.H.unlock(); U.H.buzz(10); if (reduce()) return U.H.page('rewards');
-    going = true; stop(); hop(1.15); setTimeout(() => { going = false; if (ready()) U.H.page('rewards'); next(); }, 190);
+    U.H.unlock(); U.H.buzz(10); if (reduce()) return U.daily.open(middle());
+    going = true; stop(); hop(1.15); setTimeout(() => { going = false; if (ready()) U.daily.open(middle()); next(); }, 190);
   }
+  const middle = () => { const r = btn.getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; };
+  const back = () => { if (showing() && !reduce()) { stop(); hop(0.8, 90); next(); } };        // the box shuts into it again (js/ui/daily.js)
   function count(n) {                                             // what is waiting (index.html's navUI says)
     const more = n > waiting; waiting = n; if (!el) return;
-    num.hidden = !n; U.setText(num, n > 9 ? '9+' : n); btn.setAttribute('aria-label', n ? `Rewards: ${n} waiting` : 'Rewards');
+    num.hidden = !n; U.setText(num, n > 9 ? '9+' : n); btn.setAttribute('aria-label', n ? 'Daily gifts: one to claim' : 'Daily gifts');
     if (more && showing() && !anims.length) next(900);
   }
   const ready = () => { const h = U.$('hub'); return !!h && !h.hidden && LFProgress.tutorialDone() && !document.getElementById('mm') && !(U.station && U.station.busy) && !U.$('shell').hidden && U.$('pgHome').classList.contains('on'); };
@@ -89,7 +95,7 @@ LFUI.add('gift', (() => {
   }
   function init() {
     const pg = U.$('pgHome'); if (!pg) return;
-    el = U.el(`<div id="homeGift" hidden><div class="hg-body"><img data-src="media/gift/present.webp?v=1" alt="" aria-hidden="true"><b class="hg-n" aria-hidden="true" hidden></b></div><button type="button" aria-label="Rewards"></button></div>`);
+    el = U.el(`<div id="homeGift" hidden><div class="hg-body"><img data-src="media/gift/present.webp?v=2" alt="" aria-hidden="true"><b class="hg-n" aria-hidden="true" hidden></b></div><button type="button" aria-label="Daily gifts"></button></div>`);
     floor = U.el('<img id="homeGiftFloor" data-src="media/gift/floor.webp?v=1" alt="" aria-hidden="true" hidden>');          // (both lie under the hub: FIGHT is in front of it)
     pg.insertBefore(floor, U.$('botTap')); pg.insertBefore(el, U.$('hub')); body = el.querySelector('.hg-body'); btn = el.querySelector('button'); num = el.querySelector('.hg-n');
     btn.addEventListener('click', open); count(waiting);
@@ -100,5 +106,5 @@ LFUI.add('gift', (() => {
     document.addEventListener('visibilitychange', sync);
     sync();
   }
-  return {init, refresh: sync, count, open, leave, state: () => ({here, gone, waiting, hops, loaded, shown: !!el && !el.hidden, moving: anims.length, due: !!timer, w})};
+  return {init, refresh: sync, count, open, back, leave, state: () => ({here, gone, waiting, hops, loaded, shown: !!el && !el.hidden, moving: anims.length, due: !!timer, w})};
 })());

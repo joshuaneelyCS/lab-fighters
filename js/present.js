@@ -319,11 +319,12 @@ window.LFPresent = (() => {
     return out;
   }
   // a fighter on its stage: two views, its floor (kept inside the stage) and itself (free to reach over the line). o: {where, who, pose, cam (a
-  // preset), at (plan()), dx, dy (the stage's offset), zoom, light (LIGHT's, or a card's), lit (0..), flash, roll}
+  // preset), at (plan()), dx, dy (the stage's offset), zoom, light (LIGHT's, or a card's), lit (0..), flash, roll,
+  // wear: seconds on the clock of a suit that does something of its own (LFAvatar.BURST)}
   function onStage(o, W, H) {
     const A = AV(), v = stand(o.cam, o.at.side, o.at.x + o.dx * W, o.at.y + o.dy * H, o.at.size * (o.zoom || 1), W, H, o.roll || 0), k = Math.min(1.3, o.lit), l = o.light;
     return [Object.assign({mask: (o.where === 'top' ? maskTop : maskBot)(o.dx, o.dy), floor: ground(o.pose, l, k), figs: []}, v),
-      Object.assign({figs: [{pose: o.pose, tint: o.who.tint || null, suit: A.suit(o.who.skin), shadow: false, lit: 0.2 + 0.8 * o.lit, flash: o.flash || 0, rim: l.rim.map(c => c * (0.85 + 0.35 * Math.min(1, k))), key: l.key.map(c => c * k)}]}, v)];
+      Object.assign({figs: [{pose: o.pose, tint: o.who.tint || null, suit: A.suit(o.who.skin), shadow: false, lit: 0.2 + 0.8 * o.lit, flash: o.flash || 0, rim: l.rim.map(c => c * (0.85 + 0.35 * Math.min(1, k))), key: l.key.map(c => c * k), wear: o.wear}]}, v)];
   }
 
   // ---------- the versus scene ----------
@@ -332,7 +333,7 @@ window.LFPresent = (() => {
   // huge, hangs there a moment, and slams down across the line (land), a name lights up beside each fighter, the poster holds,
   // and an ink wipe with the logo cuts to the arena, where the countdown starts.
   // (land - vs: keep in step with pxVsIn in css/present.css, which slams it down 0.34 s in)
-  const VS = {slide: 0.42, gap: 0.03, collide: 1.18, vs: 1.24, land: 1.58, infoTop: 1.68, infoBot: 1.82, out: 0.42};
+  const VS = {slide: 0.42, gap: 0.03, collide: 1.18, vs: 1.24, land: 1.58, infoTop: 1.68, infoBot: 1.82, peel: {top: 1.85, bot: 2.15}, out: 0.42};   // (peel: when a suit that does something of its own does it, once all has landed)
   function versus(o) {
     const U = UI(), foe = o.foe, you = o.you, lf = loadout(foe), ly = loadout(you);
     const len = Math.max(3.2, o.length || 4.4);
@@ -376,7 +377,7 @@ window.LFPresent = (() => {
       for (const k of ['top', 'bot']) {
         const c = cfg[k], at = L[k];
         sets.push(onStage({where: k, who: c.who, pose: A.place(A.pose(c.ent.move, t - c.ent.at), 0, 0, -at.side * 0.1), cam: CAMS.stand, at, dx: dxOf(k, t), dy: dyOf(k, t), zoom, light: c.light, lit: on,
-          flash: t > VS.land ? Math.max(0, 1 - (t - VS.land) / 0.12) * 0.3 : 0, roll: sh.r * 2}, W, Hh));
+          flash: t > VS.land ? Math.max(0, 1 - (t - VS.land) / 0.12) * 0.3 : 0, roll: sh.r * 2, wear: t - VS.peel[k] + AV().BURST.first}, W, Hh));
       }
       return {views: [sets[0][0], sets[1][0], sets[0][1], sets[1][1]]};
     }
@@ -469,7 +470,7 @@ window.LFPresent = (() => {
         const f = F[k], at = L[k], first = f.won || draw && k === 'top', flare = f.won && t > peak ? Math.exp(-(t - peak) * 5) : 0;
         const on = strike(t - (first || draw ? RS.word : RS.word2)) * (f.won ? 1 : draw ? 0.95 : 0.82);
         const zoom = (f.won ? 1.1 - 0.1 * E.snap(clamp((t - 0.1) / 0.9)) + 0.04 * E.io(clamp((t - 1.2) / 4)) + 0.035 * flare : 1);
-        sets.push(onStage({where: k, who: f.who, pose: A.place(A.pose(f.move, t - f.from), 0, 0, f.yaw), cam: f.cam, at, dx: dxOf(k, t), dy: dyOf(k, t), zoom, light: lightOf(f.card, f.light), lit: on * (1 + 0.45 * flare), flash: 0.22 * flare, roll: sh.r * 2}, W, Hh));
+        sets.push(onStage({where: k, who: f.who, pose: A.place(A.pose(f.move, t - f.from), 0, 0, f.yaw), cam: f.cam, at, dx: dxOf(k, t), dy: dyOf(k, t), zoom, light: lightOf(f.card, f.light), lit: on * (1 + 0.45 * flare), flash: 0.22 * flare, roll: sh.r * 2, wear: t - (Math.max(peak, RS.word) + (first ? 0.5 : 2.2)) + AV().BURST.first}, W, Hh));
       }
       return {views: [sets[0][0], sets[1][0], sets[0][1], sets[1][1]]};
     }

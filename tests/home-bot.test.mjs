@@ -45,7 +45,7 @@ const S = page => page.evaluate(() => HOMEBOT.state());
 // the robot's canvas copied out right after a draw (WebGL clears it once it is on screen), summed over a few spots
 // given in the painting's pixels: mean colour and alpha of a 9 x 9 block round each
 const sample = (page, spots) => page.evaluate(spots => {
-  const cv = document.getElementById('hmBot'), BOX = [295, 575, 645, 1135], kx = cv.width / (BOX[2] - BOX[0]);
+  const cv = document.getElementById('hmBot'), BOX = [295, 475, 645, 1135], kx = cv.width / (BOX[2] - BOX[0]);
   HOMEBOT.draw();
   const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height;
   const x = c.getContext('2d'); x.drawImage(cv, 0, 0);
@@ -69,7 +69,7 @@ const settle = async (page, aim, secs = 2.5) => { await page.evaluate(([a, s]) =
   const fit = await page.evaluate(() => {
     const im = document.getElementById('hmBg'), r = im.getBoundingClientRect(), c = document.getElementById('hmBot').getBoundingClientRect();
     const s = Math.max(r.width / 941, r.height / 1672), ox = r.left + (r.width - 941 * s) * 0.5, oy = r.top + (r.height - 1672 * s) * 0.45;
-    return { dx: Math.abs(c.left - (ox + 295 * s)), dy: Math.abs(c.top - (oy + 575 * s)), dw: Math.abs(c.width - 350 * s), dh: Math.abs(c.height - 560 * s) };
+    return { dx: Math.abs(c.left - (ox + 295 * s)), dy: Math.abs(c.top - (oy + 475 * s)), dw: Math.abs(c.width - 350 * s), dh: Math.abs(c.height - 660 * s) };
   });
   check('its canvas covers the painting\'s robot box exactly', Math.max(fit.dx, fit.dy, fit.dw, fit.dh) < 0.6, fit);
   const f0 = s.frames; await sleep(1500); const s1 = await S(page);   // (headless Chrome draws on the CPU: give it time)
@@ -146,7 +146,7 @@ for (const vp of [{ width: 390, height: 844 }, { width: 375, height: 667 }, { wi
   const fit = await page.evaluate(() => {
     const im = document.getElementById('hmBg'), r = im.getBoundingClientRect(), c = document.getElementById('hmBot').getBoundingClientRect();
     const s = Math.max(r.width / 941, r.height / 1672), ox = r.left + (r.width - 941 * s) * 0.5, oy = r.top + (r.height - 1672 * s) * 0.45;
-    return { dx: Math.abs(c.left - (ox + 295 * s)), dy: Math.abs(c.top - (oy + 575 * s)), dw: Math.abs(c.width - 350 * s) };
+    return { dx: Math.abs(c.left - (ox + 295 * s)), dy: Math.abs(c.top - (oy + 475 * s)), dw: Math.abs(c.width - 350 * s) };
   });
   check('after a resize the canvas is still over the robot\'s box', Math.max(fit.dx, fit.dy, fit.dw) < 0.6, fit);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'home-bot-desk.png') });

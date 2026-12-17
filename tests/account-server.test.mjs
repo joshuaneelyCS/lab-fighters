@@ -4,8 +4,10 @@
 // node tests/account-server.test.mjs [ws://127.0.0.1:8799/ws]
 import http from 'http';
 import { webcrypto as C } from 'crypto';
+import { needServer } from './need-server.mjs';
 
 const BASE = (process.argv[2] || 'ws://127.0.0.1:8799/ws').replace(/^ws/, 'http').replace(/\/ws$/, '');
+await needServer(BASE);
 let pass = 0, fail = 0;
 const ok = (c, m, d = '') => { if (c) pass++; else { fail++; console.log('FAIL', m, d && JSON.stringify(d).slice(0, 300)); } };
 const call = async (what, body = {}, q = '') => { const r = await fetch(`${BASE}/account/${what}${q}`, { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body) }); return Object.assign({ status: r.status }, await r.json()); };
@@ -14,11 +16,12 @@ const hex = async s => Buffer.from(await C.subtle.digest('SHA-256', new TextEnco
 
 // Apple's part, played here: two keys, only the first of them published
 const pair = () => C.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+const KID = 'K' + Math.random().toString(36).slice(2, 10);   // a new name for each run's key, as Apple's have: the server remembers a key by its name for hours
 const real = await pair(), fake = await pair(), jwk = await C.subtle.exportKey('jwk', real.publicKey);
-const srv = http.createServer((q, r) => r.end(JSON.stringify({ keys: [{ ...jwk, kid: 'K1', alg: 'RS256', use: 'sig' }] }))).listen(8796, '127.0.0.1');
+const srv = http.createServer((q, r) => r.end(JSON.stringify({ keys: [{ ...jwk, kid: KID, alg: 'RS256', use: 'sig' }] }))).listen(8796, '127.0.0.1');
 const NONCE = 'n'.repeat(32), b = o => Buffer.from(JSON.stringify(o)).toString('base64url');
 async function token(sub, o = {}, key = real, head = {}) {
-  const now = Math.floor(Date.now() / 1000), t = b({ alg: 'RS256', kid: 'K1', ...head }) + '.' + b({ iss: 'https://appleid.apple.com', aud: 'com.joshuaneely.labfighters', exp: now + 600, iat: now, sub, nonce: await hex(NONCE), ...o });
+  const now = Math.floor(Date.now() / 1000), t = b({ alg: 'RS256', kid: KID, ...head }) + '.' + b({ iss: 'https://appleid.apple.com', aud: 'com.joshuaneely.labfighters', exp: now + 600, iat: now, sub, nonce: await hex(NONCE), ...o });
   return t + '.' + Buffer.from(await C.subtle.sign('RSASSA-PKCS1-v1_5', key.privateKey, new TextEncoder().encode(t))).toString('base64url');
 }
 const apple = async (sub, key, o, k, h) => call('apple', { key, nonce: NONCE, jwt: await token(sub, o, k, h) });

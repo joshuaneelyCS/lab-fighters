@@ -153,28 +153,29 @@ window.LF_CONFIG = (() => {
       [{coins: 30}, {skin: 'rubber'}], [{bundle: 'elements'}, {coins: 75}], [{coins: 30}, {case: 'small'}], [{case: 'small'}, {bundle: 'big'}], [{coins: 50}, {bucks: 20}],
       [{bundle: 'elements'}, {coins: 100}], [{coins: 40}, {case: 'large'}], [{bucks: 5}, {bundle: 'big'}], [{bundle: 'elements'}, {coins: 100}], [{case: 'large'}, {skin: 'splat'}],
       [{coins: 40}, {case: 'small'}], [{bundle: 'elements'}, {coins: 100}], [{coins: 40}, {bundle: 'big'}], [{case: 'small'}, {bucks: 25}], [{bucks: 5}, {case: 'large'}],
-      [{coins: 50}, {coins: 125}], [{bundle: 'elements'}, {bundle: 'big'}], [{coins: 50}, {case: 'small'}], [{case: 'small'}, {coins: 125}], [{case: 'large'}, {case: 'advanced'}],
-      [{coins: 50}, {bucks: 25}], [{bundle: 'big'}, {case: 'large'}], [{coins: 60}, {coins: 150}], [{case: 'small'}, {bundle: 'big'}], [{bucks: 10}, {case: 'large'}],
+      [{coins: 50}, {coins: 125}], [{bundle: 'elements'}, {bundle: 'big'}], [{coins: 50}, {case: 'small'}], [{case: 'small'}, {coins: 125}], [{case: 'large'}, {skin: 'graffiti'}],
+      [{coins: 50}, {bucks: 25}], [{bundle: 'big'}, {case: 'large'}], [{coins: 60}, {coins: 150}], [{case: 'small'}, {bundle: 'big'}], [{bucks: 10}, {case: 'advanced'}],
       [{coins: 60}, {coins: 150}], [{bundle: 'big'}, {case: 'large'}], [{coins: 75}, {bucks: 30}], [{case: 'large'}, {case: 'advanced'}], [{case: 'advanced'}, {skin: 'chrome'}]
     ]
   };
 
   // ---------- the daily gift: the present on Home. js/core/daily.js, shown by js/ui/daily.js ----------
-  // One gift a day, in this order, then from the start again. A missed day costs nothing: the next one waits. As many as you like
-  // (the row on the Rewards page is made for seven). Gifts: {coins}, {bucks}, {bundle} and {case: tier}, as on the Bad Pass.
-  const daily = {gifts: [{coins: 20}, {bundle: 'small'}, {coins: 30}, {bundle: 'small'}, {coins: 40}, {bundle: 'elements'}, {case: 'small'}]};
+  // One gift a day, in this order, then from the start again: small ones first, the big one last. A missed day costs nothing: the next one
+  // waits. Nine, as the box has nine pockets (tools/gift/box.py). Gifts: {coins}, {bucks}, {bundle} and {case: tier}, as on the Bad Pass.
+  const daily = {gifts: [{coins: 20}, {bundle: 'small'}, {coins: 30}, {bundle: 'small'}, {coins: 40}, {bundle: 'elements'}, {coins: 60}, {case: 'small'}, {case: 'advanced'}]};
 
   // ---------- the clearances screen: js/ui/exhibits.js ----------
-  // Your Chemical X in one long pipette, past a glass case for each clearance to come. step: how often its scale is marked. cases: from
-  // the bottom of the screen up, in the order of their clearances (lab: which one; its name, its cards and what it takes are in labs).
+  // Your Chemical X in one long pipette, every reward of the research road (milestones) beside it at the mark it takes, past a glass case
+  // for each clearance to come. cases: from the bottom of the screen up, in the order of their clearances (lab: which one; its name, its
+  // cards and what it takes are in labs).
   // exhibit: what plays in it, by its name in EXHIBITS (tools/arena3d/cases/index.mjs, which says how to make one); without one it stands
-  // empty, with one pedestal turning or two. tag: what's sprayed on its back wall (TAGS in tools/arena3d/cases/paint.mjs).
+  // empty, with one pedestal turning or two. tag: what's sprayed on its back wall (TAGS in tools/arena3d/cases/paint.mjs), tagAt: where, if not in its usual place [across, up].
   const exhibits = {
-    step: 100,
     cases: [
-      {id: 'chain', lab: 2, exhibit: 'catch', tag: 'skull'},
+      {id: 'chain', lab: 2, exhibit: 'catch', tag: 'skull', tagAt: [17, 0.6]},
       {id: 'ricochet', lab: 3, pedestals: 'two', tag: 'anarchy'},
-      {id: 'voltage', lab: 4, pedestals: 'one', tag: 'bolt'}
+      {id: 'voltage', lab: 4, pedestals: 'one', tag: 'bolt'},
+      {id: 'quantum', lab: 5, pedestals: 'two', tag: 'skull'}
     ]
   };
 
@@ -288,7 +289,10 @@ window.LF_CONFIG = (() => {
     // your robot's colour (js/avatar.js paints its suit; pro.skin is yours). Without lab: everyone has it. lab: n unlocks it
     // when you first reach that clearance; pass: won on the Bad Pass. Any skin can also be handed out another way (a case, the shop) into pro.skins.
     // finish: plastic (the default), metal (the chrome's reflections, coloured), glow (lit from inside at its edges),
-    // shimmer (its colour turns as it moves). The first is the robot as it was made: white.
+    // shimmer (its colour turns as it moves), graffiti (a suit of its own: painted cloth, shell, rubber and steel armour, and the
+    // paint lifting off it in a wave of spray every few seconds: js/bot-graffiti.js). spray: the paint it is sprayed on with, if not its own colour.
+    // short: its name where there is little room (a tier of the Bad Pass, a tile in Customize).
+    // The first is the robot as it was made: white.
     skins: [
       {id: 'classic', name: 'Classic', col: '#f2f6f7'},
       {id: 'red', name: 'Red', col: '#ef3b33'},
@@ -302,7 +306,8 @@ window.LF_CONFIG = (() => {
       {id: 'quantum', name: 'Quantum', col: '#9b5cff', finish: 'shimmer', lab: 5},
       {id: 'rubber', name: 'Rubber', col: '#ff5f22', pass: true},
       {id: 'splat', name: 'Splat', col: '#ff2a96', finish: 'glow', pass: true},
-      {id: 'chrome', name: 'Chrome', col: '#dfe9f2', finish: 'metal', pass: true}
+      {id: 'chrome', name: 'Chrome', col: '#dfe9f2', finish: 'metal', pass: true},
+      {id: 'graffiti', name: 'Quantum Graffiti', short: 'Graffiti', col: '#2c2e33', finish: 'graffiti', spray: '#ff0087', pass: true}
     ],
     // the match music: in every match one player is picked at random to be "on Aux", and a song from their records plays
     // through it (js/songs/<id>.js holds each, made by tools/song_embed.py). starter: everyone has it; any other is won
@@ -313,6 +318,19 @@ window.LF_CONFIG = (() => {
       {id: 'bass-battle', name: 'Blue Ice', col: '#4fc3ff', starter: true},
       {id: 'concrete-veil', name: 'Antivenom', col: '#ffa52e', starter: true}
     ],
+    // what you can say in a match against someone else (js/ui/talk.js): the speech bubble at the bottom left. say: in the order shown.
+    // id: what travels to the other phone, so never change one in use. back: what a bot may answer. gap: seconds before you can speak
+    // again; stay: seconds a bubble stays. bot: how often one wishes you luck (hello), hi seconds in; how often it answers (back), after wait
+    talk: {gap: 2, stay: 2.8,
+      say: [
+        {id: 'luck', text: 'Good luck!', back: ['luck']},
+        {id: 'nice', text: 'Nice!', back: ['yeah', 'boom']},
+        {id: 'yeah', text: 'Yeah!', back: ['uhoh', 'nice']},
+        {id: 'boom', text: 'Boom!', back: ['uhoh', 'nice']},
+        {id: 'uhoh', text: 'Uh oh!', back: ['boom', 'yeah']},
+        {id: 'gg', text: 'Good game!', back: ['gg']}
+      ],
+      bot: {hello: 0.35, hi: [1.5, 4], back: 0.6, wait: [1.1, 2.6]}},
     // your own lab (the Customize Lab screen: js/ui/customize.js, js/core/mylab.js, js/core/cosmetics.js). devUnlockAll: every
     // item is yours to try (nothing is sold or won yet; turn it off once items are handed out). inBattle: saving your lab makes it
     // the room your matches are fought in, your duels too (everyone who hasn't is in the classic lab, and duels in the club)

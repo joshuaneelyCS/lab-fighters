@@ -48,6 +48,11 @@ async function open(opts = {}) {
 const st = page => E(page, () => LFUI.station.state());
 const box = (page, sel) => E(page, s => { const e = document.querySelector(s); if (!e || e.hidden) return null; const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom, w: r.width, h: r.height }; }, sel);
 async function tap(page, sel) { const b = await box(page, sel); if (!b) throw new Error('nothing to tap: ' + sel); await page.touchscreen.tap(b.l + b.w / 2, b.t + b.h / 2); }
+// a finger down on something for ms, moved dx along the way; up when it's called back
+async function finger(page, sel, ms, dx = 0) {
+  const b = await box(page, sel), x = b.l + b.w / 2, y = b.t + b.h / 2, c = await page.context().newCDPSession(page), send = (type, at) => c.send('Input.dispatchTouchEvent', { type, touchPoints: at ? [{ x: at, y }] : [] });
+  await send('touchStart', x); for (let i = 1; dx && i <= 6; i++) { await sleep(16); await send('touchMove', x + dx * i / 6); } await sleep(ms); return async () => { await send('touchEnd'); await c.detach(); };
+}
 const until = (page, fn, arg, ms = 6000) => page.waitForFunction(fn, arg, { timeout: ms }).then(() => true, () => false);
 const opened = page => until(page, () => { const s = LFUI.station.state(); return s.open && s.t > 2.6; });
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
@@ -73,7 +78,7 @@ const reddest = c => c[0] > 1.5 * c[1] && c[0] > 1.5 * c[2], whitish = c => Math
   check('the arm reaches in by itself a moment after Home shows', await until(p, () => LFUI.station.state().out > 0.97, null, 12000), await st(p));
   const b = await box(p, '#stArm'), f = await box(p, '#hub .hbattle'), a = await box(p, '#labAst');
   check('it is a real button at the right edge, big enough for a thumb', b && b.w >= 44 && b.h >= 44 && b.r >= 389, b);
-  check('taps on the can reach it, and the robot keeps its own', await E(p, ([x, y]) => { const at = (x, y) => document.elementFromPoint(x, y), r = document.getElementById('botTap').getBoundingClientRect(); return at(x, y).id === 'stArm' && at(innerWidth - 4, y).id === 'stArm' && at(r.left + r.width * .4, r.top + r.height * .6).id === 'botTap'; }, [b.l + b.w * .25, b.t + b.h * .5]));
+  check('taps on the can reach it, and not over the robot', await E(p, ([x, y]) => { const at = (x, y) => document.elementFromPoint(x, y), r = document.getElementById('botTap').getBoundingClientRect(); return at(x, y).id === 'stArm' && at(innerWidth - 4, y).id === 'stArm' && at(r.left + r.width * .4, r.top + r.height * .6)?.id !== 'stArm'; }, [b.l + b.w * .25, b.t + b.h * .5]));
   check('it keeps its distance from the robot', b.l >= (await box(p, '#botTap')).r + 4, { arm: b.l, robot: (await box(p, '#botTap')).r });
   check('clear of every other button on Home', await E(p, () => { const a = document.getElementById('stArm').getBoundingClientRect(); return ['#passHand button', '#labAst .la-tap', '#labAst .la-go'].map(q => document.querySelector(q)).filter(Boolean).every(e => { const r = e.getBoundingClientRect(); return r.right <= a.left || r.left >= a.right || r.bottom <= a.top || r.top >= a.bottom; }); }));
   check('clear of FIGHT', b.b <= f.t + 2, { arm: b, fight: f });
@@ -100,9 +105,9 @@ const reddest = c => c[0] > 1.5 * c[1] && c[0] > 1.5 * c[2], whitish = c => Math
   const css = fs.readFileSync(new URL('../css/station.css', import.meta.url), 'utf8'), flip = { lock: +(/@keyframes stFlip\{.*?(\d+)%\{transform:rotateX\(0\)/.exec(css) || [])[1] / 100 * await E(p, () => parseFloat(getComputedStyle(document.querySelector('.st-dr')).animationDuration)) };
   check('the panel swings up on its hinge and locks .88 s in, as its sound latches', Math.abs(flip.lock - .88) < .02, flip);
   check('then it stands still, sharp and with nothing over it', await until(p, () => getComputedStyle(document.querySelector('.st-dr')).transform === 'none' && getComputedStyle(document.querySelector('.st-sh')).visibility === 'hidden', null, 3000));
-  const c1 = await pics(); check('every colour shows the robot wearing it', c1.length === 13 && c1.every(c => c && c.full > .25 && c.full < .8) && c1.find(c => c.id === 'red').rgb[0] > c1.find(c => c.id === 'red').rgb[2] + 20 && c1.find(c => c.id === 'blue').rgb[2] > c1.find(c => c.id === 'blue').rgb[0] + 40, c1);
+  const c1 = await pics(); check('every colour shows the robot wearing it', c1.length === 14 && c1.every(c => c && c.full > .25 && c.full < .8) && c1.find(c => c.id === 'red').rgb[0] > c1.find(c => c.id === 'red').rgb[2] + 20 && c1.find(c => c.id === 'blue').rgb[2] > c1.find(c => c.id === 'blue').rgb[0] + 40, c1);
   check('what opens a locked one is on it', await E(p, () => /clr 2/i.test(document.querySelector('.st-it[data-id="toxic"] .st-lk em').textContent)));
-  check('its art is there: in one piece, or cut up over a border with a colour (Safari leaves out a picture on a clear one) with itself behind it (no lines at the cuts)', await E(p, () => ['.st-dr', '.st-tab', '.st-it', '.st-play'].every(q => { const s = getComputedStyle(document.querySelector(q), '::before'); return /station\//.test(s.backgroundImage) && (s.borderImageSource === 'none' || s.borderImageSource === s.backgroundImage && !/rgba\(.*, 0\)|transparent/.test(s.borderTopColor)); })));
+  check('its art is there: in one piece, or cut up over a border with a colour (Safari leaves out a picture on a clear one) with itself behind it (no lines at the cuts)', await E(p, () => ['.st-dr', '.st-tab', '.st-it'].every(q => { const s = getComputedStyle(document.querySelector(q), '::before'); return /station\//.test(s.backgroundImage) && (s.borderImageSource === 'none' || s.borderImageSource === s.backgroundImage && !/rgba\(.*, 0\)|transparent/.test(s.borderTopColor)); })));
 
   // ---------- 2. a colour ----------
   const at = await E(p, () => { const c = { zoom: LFUI.station.state().zoom, dx: 0, dy: LFUI.station.state().dy, px: .5, py: .5 }, w = q => LFUI.stationGL.where(c, q); return { chest: w([0, -5, 19]), crown: w([0, -8, 46]) }; });
@@ -131,7 +136,7 @@ const reddest = c => c[0] > 1.5 * c[1] && c[0] > 1.5 * c[2], whitish = c => Math
   const no = await E(p, () => { const r = LFUI.station.tap('colour', 'gold'); return { r, act: LFUI.station.state().act, skin: LFProgress.pro.skin, snd: SFX.slice(-4) }; });
   check('a colour you have not earned stays locked: the hand says no', no.r === false && no.act === 'no' && no.skin === 'green' && no.snd.includes('deny'), no);
   const onPass = await E(p, () => LF_CONFIG.skins.filter(s => s.pass).map(s => { const b = document.querySelector(`.st-it[data-id="${s.id}"]`); return b.classList.contains('lk') && !!b.querySelector('.st-lk em .ico') && /Bad Pass/.test(b.getAttribute('aria-label')); }));
-  check('the colours on the Bad Pass show it as their lock', onPass.length === 3 && onPass.every(Boolean), onPass);
+  check('the colours on the Bad Pass show it as their lock', onPass.length === 4 && onPass.every(Boolean), onPass);
 
   // ---------- 3b. tapped again and again: it always ends up facing you ----------
   const facing = s => Math.abs(s.spin - 2 * Math.PI * Math.round(s.spin / (2 * Math.PI))) < .01, idle = () => until(p, () => { const s = LFUI.station.state(); return !s.painting && s.act !== 'spray' && Math.abs(s.spin) < .001; }, null, 9000), ends = [];
@@ -183,8 +188,28 @@ const reddest = c => c[0] > 1.5 * c[1] && c[0] > 1.5 * c[2], whitish = c => Math
   check('every card on every tab stands in its row, beside the next', !astray.length, astray);
   check('and the robot on it is all in the picture, its boots too', !cut.length, cut);
   check('every name fits on its plate', long.length === 0, long);
-  check('and it can be watched', await E(p, () => !document.querySelector('[data-play]').hidden));
-  await tap(p, '[data-play]'); await sleep(900);
+  // a victory's film: its card held down, whichever it is; no button for it, and Done where it is on every tab
+  await E(p, () => { window.FILMS = []; const q = LFCine.play; LFCine.play = o => { FILMS.push(o.id); return window.FILM = q(o); }; });
+  const done = []; for (const x of ['colour', 'victory']) { await tap(p, `[data-tab="${x}"]`); await sleep(250); done.push(await box(p, '[data-done]')); }
+  check('no Watch button: Done alone, in the middle, as on the other tabs', await E(p, () => document.querySelectorAll('.st-foot button').length === 1) && JSON.stringify(done[0]) === JSON.stringify(done[1]) && Math.abs(done[1].l + done[1].w / 2 - 195) < 1, done);
+  const vics = await E(p, () => [...document.querySelectorAll('.st-it')].map(b => b.dataset.id)), own = await E(p, () => LFCine.list().map(d => d.id).filter(id => !LFCine.lock(id)).pop()), wears = () => E(p, () => LFCine.worn().sort().join()), films = () => E(p, () => FILMS.join());
+  const w0 = await wears(), gone = () => until(p, () => !document.getElementById('cine')), centre = id => E(p, id => document.querySelector(`.st-it[data-id="${id}"]`).scrollIntoView({ inline: 'center' }), id).then(() => sleep(200));
+  await centre(own); await tap(p, `.st-it[data-id="${own}"]`); await sleep(700); const w1 = await wears(); await tap(p, `.st-it[data-id="${own}"]`); await sleep(700);
+  check('a tap puts one on or takes it off, and plays nothing', w1 !== w0 && await wears() === w0 && await films() === '', [w0, w1, await wears(), await films()]);
+  await (await finger(p, `.st-it[data-id="${vics[1]}"]`, 600, -40))(); await sleep(300);
+  check('nor does a finger moving along the row', await films() === '' && await wears() === w0 && await E(p, () => !document.querySelector('.st-it.hold')));
+  await E(p, () => { document.querySelector('.st-items').scrollLeft = 0; }); await sleep(200);
+  for (const [i, id] of vics.entries()) {                       // each of them: its own film, and what you wear stays as it was, however soon the finger is up
+    await E(p, () => { FILMS.length = 0; }); await centre(id);
+    const up = await finger(p, `.st-it[data-id="${id}"]`, 250), early = await films(); await sleep(i % 2 ? 260 : 900); const then = await films(); await up(); await sleep(350);
+    check(`holding ${id} plays it, and lets go of it quietly`, early === '' && then === id && await films() === id && await wears() === w0 && await E(p, () => !!document.getElementById('cine') && FILM.phase !== 'hold'), { early, then, worn: await wears(), phase: await E(p, () => FILM.phase) });
+    if (!i) await shot(p, '7-film'); await E(p, () => FILM.stop()); await gone(); await sleep(200);
+  }
+  await E(p, () => { window.LOCK = LFCine.lock; LFCine.lock = id => id === 'punk' ? 'level' : LOCK(id); FILMS.length = 0; }); await tap(p, '[data-tab="dance"]'); await sleep(200); await tap(p, '[data-tab="victory"]'); await sleep(400); await centre('punk');
+  const lk = await E(p, () => !!document.querySelector('.st-it.lk[data-id="punk"]')); await (await finger(p, '.st-it[data-id="punk"]', 600))(); await sleep(300); check('a locked one plays too, so you see what you would get', lk && await films() === 'punk' && await wears() === w0, [lk, await films(), await wears()]);
+  await E(p, () => { FILM.stop(); LFCine.lock = LOCK; }); await gone(); await tap(p, '[data-tab="dance"]'); await sleep(200); await tap(p, '[data-tab="victory"]'); await sleep(400); await centre(own);
+  await tap(p, `.st-it[data-id="${own}"]`); await sleep(300); const w2 = await wears(); await tap(p, `.st-it[data-id="${own}"]`); await sleep(300); check('and the next tap is a tap again', w2 !== w0 && await wears() === w0, [w0, w2]);
+  await shot(p, '7-victory'); await (await finger(p, `.st-it[data-id="${own}"]`, 600))(); await sleep(900);
   const f1 = await E(p, () => ({ film: !!document.querySelector('.cine, #cine, [class*=cine]'), n: LFUI.stationGL.state().frames })); await sleep(400); const f2 = await E(p, () => LFUI.stationGL.state().frames);
   check('the film plays over it, and the station draws nothing meanwhile', f1.film && f2 - f1.n <= 1, { f1, f2 });
   await E(p, () => { const x = document.querySelector('#cine [data-act], #cine button, .cine button'); if (LFCine.stop) LFCine.stop(); else if (x) x.click(); });

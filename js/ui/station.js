@@ -20,7 +20,7 @@ LFUI.add('station', (() => {
   // ---------- the pictures on the buttons ----------
   const I = (p, x = '') => `<svg viewBox="0 0 24 24" aria-hidden="true"${x}>${p}</svg>`;
   const IC = {
-    play: I('<path d="M7.500 4.500v15l12-7.500z" fill="currentColor"/>'), ok: I('<path d="m5 12.500 4.500 4.500L19 7"/>')
+    ok: I('<path d="m5 12.500 4.500 4.500L19 7"/>')
   };
   const bluish = col => { const [r, g, b] = rgb(col); return b > .6 && b - r > .25; };   // (a robot that would be lost on the blue behind it)
   const look = () => U.profile.look ? U.profile.look() : {card: 'concrete', entrance: 'guard'};
@@ -60,7 +60,8 @@ LFUI.add('station', (() => {
   // shake now and then, and pulls back out of the way of a search, or when it's tapped.
   const AT = {x: 46.5, y: -5, z: 32};                  // where it hangs (the robot's units): clear of the robot, its can under the Lab Assistant's panel. Its size: SK in station-rig.js
   let btn = null, wait = 0, raf = 0, works = false, jobs = false, held = false;
-  const M = {out: 0, v: 0, want: 0, t: 0, shake: -9, next: 4, last: 0, drawn: 0, press: 0, pressTo: 0, kick: 0};
+  const SHAKE = [45, 75];                              // seconds from one shake to the next while nobody touches it: now and then, never a habit (the owner, 2026-12-17: it was 7 to 13)
+  const M = {out: 0, v: 0, want: 0, t: 0, shake: -9, next: 25, last: 0, drawn: 0, press: 0, pressTo: 0, kick: 0};
   const home = () => { const h = U.$('hub'), pg = U.$('pgHome'); return !!h && !h.hidden && !!pg && pg.classList.contains('on') && !U.$('shell').hidden && LFProgress.tutorialDone() && !document.getElementById('mm'); };
   const covered = () => document.hidden || document.body.classList.contains('scov');
   function armPose() {
@@ -71,7 +72,7 @@ LFUI.add('station', (() => {
   function armStep(dt) {
     M.t += dt; const w = M.want ? 7.5 : 11, z = M.want ? 0.72 : 1; M.v += ((M.want - M.out) * w * w - 2 * z * w * M.v) * dt; M.out += M.v * dt;
     M.press += (M.pressTo - M.press) * Math.min(1, dt * 22);
-    if (M.want && !calm() && (M.next -= dt) <= 0) { M.next = rnd(7, 13); M.shake = M.t; rattle(.6, .3); }      // (a rattle of its can, softly: nobody asked)
+    if (M.want && !calm() && (M.next -= dt) <= 0) { M.next = rnd(...SHAKE); M.shake = M.t; rattle(.6, .3); }      // (a rattle of its can, softly: nobody asked)
   }
   // the can shaken: the first s seconds of the owner's recording (a shake every .17 s or so), this loud
   let rattling = 0;
@@ -144,24 +145,24 @@ LFUI.add('station', (() => {
     let t = -1, over = false, leaving = -1, tabNow = null, bars = slide(), loop = 0, last = 0, since = 0, ready = GL().ready, paced = 0, aid = 0;
     const R = RG().arm(), L = RG().arm(); R.aim(STOW); L.aim(Object.assign({}, STOW, {c: 'fist'})); R.aim({c: 'can'}); R.snap(); L.snap();
     const P = LFProgress.pro, suitOf = id => LFAvatar.suit(id);
-    const B = {turn: HOMEBOT.geo().turn, spin: 0, skin: P.skin, old: undefined, front: 60, wet: 0, flash: 0, mv: null};
+    const B = {turn: HOMEBOT.geo().turn, spin: 0, skin: P.skin, worn: 0, old: undefined, front: 60, wet: 0, flash: 0, mv: null};   // (worn: how long the colour it is in has been on)
     const C = {col: canCol(P.skin), to: canCol(P.skin), metal: metal(P.skin), spray: 0};
     const E = {ring: 0, ringc: [.16, .92, 1], ringTo: null, stain: null, glow: null, card: null, cardZ: -60, cardTo: -60, cardAt: 0, gear: 0, gearV: 0, jolt: 0, dim: 0};
     const fx = [], vb = new Float32Array(12 * 420); let act = null, dy = 0, zoom = 1, fid = rnd(4, 7), noted = {};
-    function canCol(id) { const s = skinOf(id); return id === 'classic' ? [.93, .95, .96] : rgb(s.col); }
+    function canCol(id) { const s = skinOf(id); return id === 'classic' ? [.93, .95, .96] : rgb(s.spray || s.col); }
     function metal(id) { return skinOf(id).finish === 'metal' ? 1 : 0; }
 
     // ---------- the panel ----------
     const el = U.el(`<div class="stn" id="station" role="dialog" aria-label="Customize your robot"><div class="st-dr">
       <div class="st-tabs" role="tablist">${list.map(x => `<button type="button" role="tab" class="st-tab t-${x.id}" data-tab="${x.id}" aria-selected="false" aria-label="${x.name}"><span class="st-tk"></span><i>${x.name}</i></button>`).join('')}</div>
       <div class="st-items" role="radiogroup"></div>
-      <div class="st-foot"><button type="button" class="st-play" data-play hidden>${IC.play}<span>Watch</span></button><button type="button" class="donekey st-done" data-done><span>Done</span></button></div><span class="st-sh" aria-hidden="true"></span></div></div>`);
-    document.body.appendChild(el); const items = el.querySelector('.st-items'), play = el.querySelector('[data-play]');
-    const tile = (o) => `<button type="button" role="${o.multi ? 'checkbox' : 'radio'}" class="st-it ${o.cls || ''}${o.lock ? ' lk' : ''}" data-kind="${o.kind}" data-id="${o.id}" aria-checked="${!!o.on}" aria-label="${U.esc(o.name)}${o.lock ? ', ' + U.esc(o.lock) : ''}"${o.css ? ` style="${o.css}"` : ''}><span class="st-pic">${o.pic || ''}</span><b>${U.esc(o.short || o.name)}</b>${o.lock ? `<span class="st-lk">${o.lockN ? `<em>${o.lockN}</em>` : ''}</span>` : ''}<span class="st-ok" aria-hidden="true">${IC.ok}</span></button>`;
+      <div class="st-foot"><button type="button" class="donekey st-done" data-done><span>Done</span></button></div><span class="st-sh" aria-hidden="true"></span></div></div>`);
+    document.body.appendChild(el); const items = el.querySelector('.st-items');
+    const tile = (o) => `<button type="button" role="${o.multi ? 'checkbox' : 'radio'}" class="st-it ${o.cls || ''}${o.lock ? ' lk' : ''}" data-kind="${o.kind}" data-id="${o.id}" aria-checked="${!!o.on}" aria-label="${U.esc(o.name)}${o.lock ? ', ' + U.esc(o.lock) : ''}"${o.kind === 'victory' ? ' aria-description="Hold to watch"' : ''}${o.css ? ` style="${o.css}"` : ''}><span class="st-pic">${o.pic || ''}</span><b>${U.esc(o.short || o.name)}</b>${o.lock ? `<span class="st-lk">${o.lockN ? `<em>${o.lockN}</em>` : ''}</span>` : ''}<span class="st-ok" aria-hidden="true">${IC.ok}</span></button>`;
     // a song is its record, the owner's vinyl (tools/vinyl): its cover lies on the label, behind the record's picture, which has a window there with the light still on it
     const BLANK = 'media/vinyl/blank.webp?v=1', record = cover => `<span class="st-rec"><span class="st-lab"><img class="st-cov" src="${cover}" alt="" draggable="false"></span><img class="st-vin" src="media/vinyl/record.webp?v=1" alt="" draggable="false"></span>`;
     const FILL = {
-      colour: () => skins().map(s => { const own = LFProgress.hasSkin(s.id); return tile({kind: 'colour', id: s.id, name: s.name, on: P.skin === s.id, cls: 'c f-' + (s.finish || 'plastic') + (bluish(s.col) ? ' st-warm' : ''), lock: own ? '' : s.pass ? 'won on the Bad Pass' : `unlocks at Clearance ${s.lab}`, lockN: own ? '' : s.pass ? U.ic('pass') : 'Clr ' + s.lab}); }),
+      colour: () => skins().map(s => { const own = LFProgress.hasSkin(s.id); return tile({kind: 'colour', id: s.id, name: s.name, short: s.short, on: P.skin === s.id, cls: 'c f-' + (s.finish || 'plastic') + (bluish(s.col) ? ' st-warm' : ''), lock: own ? '' : s.pass ? 'won on the Bad Pass' : `unlocks at Clearance ${s.lab}`, lockN: own ? '' : s.pass ? U.ic('pass') : 'Clr ' + s.lab}); }),
       dance: () => LFAvatar.CELEBRATIONS.map(c => tile({kind: 'dance', id: c.id, name: c.name, on: P.cele === c.id, cls: 'd'})),
       music: () => [tile({kind: 'music', id: '', name: 'Shuffle', on: !P.song, cls: 'm', pic: record('media/vinyl/shuffle.webp?v=1')})].concat(LFProgress.songs().map(id => { const s = songOf(id); return tile({kind: 'music', id, name: s.name, short: s.short, on: P.song === id, cls: 'm', pic: record(s.cover || BLANK)}); })),
       card: () => LFCards.list().map(c => tile({kind: 'card', id: c.id, name: c.name, short: c.short, on: look().card === c.id, cls: 'k', css: `--sk:${c.pal.base}`, pic: '<canvas class="st-art" aria-hidden="true"></canvas>'})),
@@ -193,7 +194,6 @@ LFUI.add('station', (() => {
       items.setAttribute('aria-label', TABS.find(x => x.id === id).name); items.setAttribute('role', id === 'victory' ? 'group' : 'radiogroup');
       items.innerHTML = FILL[id]().join(''); items.scrollLeft = 0; names(); bots(); items.classList.remove('in'); void items.offsetWidth; items.classList.add('in');
       const on = items.querySelector('[aria-checked="true"]'); if (on) items.scrollLeft = Math.max(0, on.offsetLeft - items.clientWidth / 2 + on.offsetWidth / 2);
-      play.hidden = id !== 'victory';
       if (was === 'music') song(null); if (was === 'card') dropCard(); if (was) move(null);
       if (id === 'card') { thumbs(); if (!quiet) begin('card', look().card); }
       else if (!quiet) begin('hello', id);
@@ -217,21 +217,31 @@ LFUI.add('station', (() => {
       else if (kind === 'victory') {
         const lk = LFCine.lock(id), d = LFCine.get(id); if (lk) return no(lk === 'level' ? `Unlocks at level ${(d.unlock || {}).level}` : lk === 'shop' ? 'In the shop soon' : 'Locked');
         const on = LFCine.worn(), want = on.includes(id) ? on.filter(x => x !== id) : on.concat(id); if (!want.length) { H.sfx('deny'); begin('no'); return false; }   // (one always stays on)
-        LFCine.wear(want); H.sfx('tick'); tick(LFCine.worn()); if (want.includes(id)) { E.film = id; move('cheerup', 2.4); begin('cheer'); } else begin('thumb');
+        LFCine.wear(want); H.sfx('tick'); tick(LFCine.worn()); if (want.includes(id)) { move('cheerup', 2.4); begin('cheer'); } else begin('thumb');
       }
       return true;
     }
     const pickSong = () => { const L = LFProgress.songs(); return L[Math.floor(Math.random() * L.length)] || null; };
     function song(id) { E.song = id || null; if (H.song) H.song.demo(id || null); E.ringTo = id ? rgb(songOf(id).col) : null; el.classList.toggle('playing', !!id); }
-    function film() {                                         // the victory, as a win of yours plays it
-      const on = LFCine.worn(), id = on.includes(E.film) ? E.film : on[Math.floor(Math.random() * on.length)]; H.sfx('tick'); H.unlock(); song(null); me.film = true;
+    function film(id) {                                       // a victory, as a win of yours plays it
+      H.sfx('tick'); H.unlock(); song(null); me.film = true;
       LFCine.play({id, preview: true, over: true, onDone: () => { me.film = false; run(); }, who: {name: H.name || 'Researcher', skin: P.skin, card: look().card}});
     }
+    // a victory's card held down plays its film, any of them, worn or not, locked or not. Let go sooner it's a tap, moved it's a swipe along the row;
+    // once the film is on, the finger coming up does nothing more (lp.on)
+    const HOLD = 420, lp = {b: null, t: 0, x: 0, y: 0, on: false};
+    const letGo = () => { clearTimeout(lp.t); if (lp.b) lp.b.classList.remove('hold'); lp.b = null; };
+    el.addEventListener('pointerdown', e => {
+      letGo(); lp.on = false; const b = e.isPrimary && !e.button && e.target.closest('.st-it[data-kind="victory"]'); if (!b || over || leaving >= 0 || t < T.panel) return;
+      Object.assign(lp, {b, x: e.clientX, y: e.clientY}); b.classList.add('hold');
+      lp.t = setTimeout(() => { letGo(); if (over || leaving >= 0 || me.film || !b.isConnected) return; lp.on = true; H.noTap(); H.buzz(14); film(b.dataset.id); }, HOLD);
+    });
+    el.addEventListener('pointermove', e => { if (lp.b && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) letGo(); });
+    for (const k of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(k, letGo);
     el.addEventListener('click', e => {
-      const b = e.target.closest('button'); if (!b || over) return; H.unlock();
+      const b = e.target.closest('button'); if (!b || over || lp.on && e.detail) return; H.unlock();
       if (b.dataset.tab) { H.buzz(5); show(b.dataset.tab); }   // (its sound: BTNSND in index.html)
       else if (b.dataset.kind) pick(b.dataset.kind, b.dataset.id);
-      else if ('play' in b.dataset) film();
       else if ('done' in b.dataset) { H.buzz(8); close(); }
     });
     const key = e => { if (e.key === 'Escape') close(); }; addEventListener('keydown', key);
@@ -313,7 +323,7 @@ LFUI.add('station', (() => {
     const beat = () => { const b = H.song && E.song ? H.song.beat() : null; return b || {since: since * 2, k: .7 * Math.exp(-((since * 2) % 1) * 5), on: false}; };
     const SERVO = {hello: ['small'], thumb: ['mid'], no: ['mid', .8], snap: ['mid'], deck: ['mid'], card: ['big'], intro: ['big'], cheer: ['big'], drum: ['small', .6], crack: ['small', .6]};   // how big a move of the arms each is, and how loud
     const servo = (size, vol = 1) => H.armSnd(size, vol);
-    function begin(kind, id) { if (kind !== 'spray' && act && act.kind === 'spray' && act.a < act.len - .25 && kind !== 'card') { act.then = [kind, id]; return; } if (act && act.kind === 'spray' && kind !== 'spray') dry(); act = {kind, id, a: 0, did: {}, n: ++aid}; if (SERVO[kind]) servo(...SERVO[kind]); if (kind === 'shake') rattle(.7, .6); fid = rnd(5, 9); }
+    function begin(kind, id) { if (kind !== 'spray' && act && act.kind === 'spray' && act.a < act.len - .25 && kind !== 'card') { act.then = [kind, id]; return; } if (act && act.kind === 'spray' && kind !== 'spray') dry(); act = {kind, id, a: 0, did: {}, n: ++aid}; if (SERVO[kind]) servo(...SERVO[kind]); if (kind === 'shake') rattle(.7, .6); fid = rnd(7, 12); }
     function dry() { if (act.a < act.pre + act.on) paintHush(); B.old = undefined; B.wet = .12; E.glow = E.stain = null; C.spray = 0; }   // a spraying cut short: the new colour's on, and the cloud's gone
     const cue = (n, at, f) => { if (act && act.a >= at && !act.did[n]) { act.did[n] = true; f(); } };
 
@@ -390,7 +400,7 @@ LFUI.add('station', (() => {
         else if (act.kind === 'no') { HOMEBOT.look([.2, .02, 0], .6); }
         else if (act.kind === 'snap') { const b = Math.floor(act.a / .48); if (b !== act.b && act.a > .3) { act.b = b; E.ring = Math.max(E.ring, .8); } }   // (the platform answers each snap)
         if (act && X.ends && act.a > X.ends) { if (['thumb', 'no', 'intro', 'cheer'].includes(act.kind)) servo('small', .7); act = null; }   // (back to where they rest)
-      } else if (t > T.end && leaving < 0 && !still && (fid -= dt) <= 0) begin(['shake', 'drum', 'crack'][Math.floor(Math.random() * 3)]);
+      } else if (t > T.end && leaving < 0 && !still && (fid -= dt) <= 0) begin(Math.random() < .12 ? 'shake' : Math.random() < .5 ? 'drum' : 'crack');   // (left alone, the hands fidget; the can is shaken only about every minute and a half)
       if (!act) { turnTo(R, 'r', 'rest', .46); turnTo(L, 'l', 'rest', .5); }
       if (!l) { const c = RG().flat(RG().HANDS.rest); if (!still) for (let f = 0; f < 4; f++) c[f * 3] += .07 * S(since * 1.25 - f * .55); l = restL(bo2, {c}); }   // (at rest it breathes: the hand drifts, a ripple goes through its fingers)
       return {r: r || restR(bob), l};
@@ -437,7 +447,7 @@ LFUI.add('station', (() => {
       const gv = leaving >= 0 ? -7 * hump(D, .5, .3) : 9 * hump(t, 1.05, .55); E.gear += gv * dt + .035 * (R.v[0] + L.v[0]) * dt * 8;
       if (leaving >= 0) { const c = (n, when, f) => { if (leaving >= when && !noted[n]) { noted[n] = 1; f(); } }; c('o2', .74, () => { for (const s of [1, -1]) steam(s * px, py, 8, {a: .45}); }); c('o3', .97, () => H.rumble(60)); }
       // the robot, its colour, the lights
-      C.col = C.col.map((v, i) => v + (C.to[i] - v) * Math.min(1, dt * 9)); B.flash = Math.max(0, B.flash - dt * 2.2); E.ring += (.28 * (leaving < 0) * ss(T.panel, T.end, t) - E.ring) * Math.min(1, dt * 2.6); E.jolt *= Math.exp(-dt * 8);
+      C.col = C.col.map((v, i) => v + (C.to[i] - v) * Math.min(1, dt * 9)); B.flash = Math.max(0, B.flash - dt * 2.2); B.worn = B.old !== undefined ? 0 : B.worn + dt; E.ring += (.28 * (leaving < 0) * ss(T.panel, T.end, t) - E.ring) * Math.min(1, dt * 2.6); E.jolt *= Math.exp(-dt * 8);
       if (E.song) { const m = beat(); E.ring = Math.max(E.ring, .15 + 1.05 * m.k); if (!B.mv && t > T.end) move('dance', true); onBeat(m, dt); }
       const rc = E.ringTo || [.16, .92, 1]; E.ringc = E.ringc.map((v, i) => v + (rc[i] - v) * Math.min(1, dt * 6));
       feet(); if (B.mv && since > B.mv.till && (mover.steady(since) || since > B.mv.till + 1.2)) move(null);   // (never in the middle of a jump or a turn)
@@ -452,7 +462,7 @@ LFUI.add('station', (() => {
       const pose = botPose(), j = E.jolt * 3;
       return {cam: {zoom, dx: j * S(since * 70), dy: dy + j * S(since * 83 + 1), px: .5, py: .5}, vig: 1 - .35 * E.k, dim: .42 * E.k, ring: Math.max(0, E.ring), ringc: E.ringc, spin: sp, stain: E.stain, glow: E.glow,
         pod: {up: E.up, open: E.open, gear: E.gear, hole: E.hole, amber: .85 + .25 * S(since * 3) + E.jolt}, arms: t >= T.arm - .02 || still ? {m, clip: E.rise < -.4 ? .55 : -9.9} : null, can: {m: new Float32Array(can0.m), col: lin(C.col), metal: C.metal}, card: E.card && E.cardZ > -59 ? {z: E.cardZ, a: 1} : null,
-        bot: {pose, turn: B.turn + sp, z: 0, suit: suitOf(B.skin), old: B.old, front: B.front, wet: B.wet, wetc: C.to, lit: 1, flash: B.flash}, puffs: vb, n};
+        bot: {pose, turn: B.turn + sp, z: 0, suit: suitOf(B.skin), wear: B.worn, old: B.old, front: B.front, wet: B.wet, wetc: C.to, lit: 1, flash: B.flash}, puffs: vb, n};
     }
     const lin = c => c.map(v => Math.pow(v, 2.2) * .86);
     function draw(dt) {
@@ -474,7 +484,7 @@ LFUI.add('station', (() => {
     }
     function finish() {                                       // Home again: its bars slide back in, and the arm reaches in with its can
       tidy(); el.remove(); for (const a of bars) { a.onfinish = () => a.cancel(); a.reverse(); }
-      M.out = M.v = 0; M.next = rnd(6, 10); if (GL().mounted) armDraw(); others(); setTimeout(sync, 120);
+      M.out = M.v = 0; M.next = rnd(...SHAKE); if (GL().mounted) armDraw(); others(); setTimeout(sync, 120);
     }
     function drop() { tidy(); el.remove(); for (const a of bars) a.cancel(); GL().unmount(); M.out = M.v = M.want = 0; btn.hidden = true; others(); setTimeout(sync, 60); }   // (a match, another page, the graphics taken away: at once)
     function close() {

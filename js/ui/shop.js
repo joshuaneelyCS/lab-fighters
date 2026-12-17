@@ -21,7 +21,7 @@ LFUI.add('shop', (() => {
       if (what === 'buying') return waiting();
       if (what === 'arrived' && out) {            // a purchase finished outside the shop (on launch, or a parent approved it)
         const n = out.cases.length;
-        U.H.sfx('claim'); U.H.toast(`Your ${out.item.name} arrived${n ? `: ${n} case${n === 1 ? '' : 's'} in Rewards` : out.bucks ? `: ${U.fmt(out.bucks)} ${LF_CONFIG.premium}` : ''}.`);
+        U.H.sfx('claim'); U.H.toast(`Your ${out.item.name} arrived${n ? `: ${n} case${n === 1 ? '' : 's'} at your flask` : out.bucks ? `: ${U.fmt(out.bucks)} ${LF_CONFIG.premium}` : ''}.`);
         refresh(); U.H.navUI();
       }
     });
@@ -106,7 +106,7 @@ LFUI.add('shop', (() => {
   // what costs money can't be bought while the App Store isn't selling it (a tap says why), nor while another purchase is open: the one being bought turns, the rest wait
   function waiting() {
     const now = LFStore.buying; if (!el) return;
-    for (const b of el.querySelectorAll('[data-pack]')) { const id = b.dataset.pack; b.disabled = !!now; b.classList.toggle('wait', id === now); b.setAttribute('aria-busy', id === now); b.setAttribute('aria-disabled', !!now || LFStore.state(id) !== 'ok'); }
+    for (const b of el.querySelectorAll('[data-pack]')) { const id = b.dataset.pack; b.disabled = !!now; b.classList.toggle('pk-wait', id === now); b.setAttribute('aria-busy', id === now); b.setAttribute('aria-disabled', !!now || LFStore.state(id) !== 'ok'); }
   }
   const opensAt = it => Math.min(...it.for.map(k => (LFLabs.withCard(k) || {n: 99}).n));   // the clearance a kit goes on sale at
   // the first time a shelf comes into view, what is on it steps into the light, one after the other

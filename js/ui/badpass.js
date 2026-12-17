@@ -1,15 +1,15 @@
-// The Bad Pass's own screen, opened from the gold pass on Home. From the top: the key art (the three robots only this pass gives, in
+// The Bad Pass's own screen, opened from the gold pass on Home. From the top: the key art (three of the robots only this pass gives, in
 // front of its vault), and over it the pass in its rubber hand (js/ui/pass.js, the same one as on Home, in .bp-hero) with the green
 // button that unlocks it; your tier and how full it is of Chemical X, the liquid of your flask on Home, in your lab clearance's colour; then
 // every tier on the walls of its two lanes, the free reward in its niche on the left, the Bad one on the gold side, and between
 // them one glass tube that fills from flask to flask as far as you are. Under your tier, a gold line with what filling it costs
 // in Platinum Credits. At the foot, the next big tier, whichever way you scroll; a tap takes you there. Pictures and numbers, no descriptions.
-// Tapping a ready reward pays it out at once, as on the road (js/ui/road.js). The menu's bar is away while this is open (css: .passm).
+// Tapping a ready reward pays it out at once, as on the clearances screen (js/ui/exhibits.js). The menu's bar is away while this is open (css: .passm).
 // What each tier gives, how much fills one and the prices: LF_CONFIG.pass. The rules: js/core/pass.js.
 // The pictures are rendered in Blender, into media/badpass: tools/bad_pass/screen.py.
 LFUI.add('badpass', (() => {
   const U = LFUI, P = () => LFPass, C = () => LF_CONFIG.pass, X = () => LF_CONFIG.chemical.name;
-  const ART = 'media/badpass/', PICS = ['hero', 'row', 'bar', 'flask', 'empty', 'tube', 'upgrade', 'claim', 'lock', 'bot-rubber', 'bot-splat', 'bot-chrome'].map(n => ART + n + '.webp?v=' + (n === 'hero' ? 4 : 1));
+  const ART = 'media/badpass/', PICS = ['hero', 'row', 'bar', 'flask', 'empty', 'tube', 'upgrade', 'claim', 'lock', 'bot-rubber', 'bot-splat', 'bot-graffiti', 'bot-chrome'].map(n => ART + n + '.webp?v=' + (n === 'hero' ? 4 : 1));
   let el = null, body = null, keepTop = null, asking = false, warm = null, rows = [], big = 0;
   const skin = id => (LF_CONFIG.skins || []).find(s => s.id === id) || {id, name: id};
   const pic = n => PICS.find(p => p.includes('/' + n + '.'));
@@ -32,7 +32,7 @@ LFUI.add('badpass', (() => {
   function ready() { return warm || (warm = Promise.all(PICS.map(s => { const i = new Image(); i.src = s; return (i.decode ? i.decode() : Promise.resolve()).catch(() => {}).then(() => i); }))); }
 
   // ---------- the page ----------
-  const qty = r => r.coins ? U.fmt(r.coins) : r.bucks ? U.fmt(r.bucks) : r.bundle ? '×' + (LF_CONFIG.bundles[r.bundle] || LF_CONFIG.bundles.elements) : r.skin ? U.esc(skin(r.skin).name) : '';
+  const qty = r => r.coins ? U.fmt(r.coins) : r.bucks ? U.fmt(r.bucks) : r.bundle ? '×' + (LF_CONFIG.bundles[r.bundle] || LF_CONFIG.bundles.elements) : r.skin ? U.esc(skin(r.skin).short || skin(r.skin).name) : '';
   const icon = r => r.skin ? `<span class="bp-bot"><img src="${pic('bot-' + r.skin)}" alt=""></span>` : r.bucks ? `<span class="rwic bk">${U.ic('bucks')}</span>` : U.rwIcon(r);
   const title = r => r.skin ? `${skin(r.skin).name} robot` : r.bucks ? `${r.bucks} ${LF_CONFIG.premium}` : LFMilestones.describe(r).title;
   const SAY = {claimed: 'claimed', ready: 'ready to claim', shut: 'unlock the Bad Pass to claim', locked: 'not reached yet'};
@@ -154,14 +154,14 @@ LFUI.add('badpass', (() => {
     for (const b of s.el.querySelectorAll('[data-v]')) b.addEventListener('click', () => s.close(b.dataset.v === '1'));
   });
   async function offer(...a) { if (asking) return ''; asking = true; const v = await ask(...a); asking = false; if (v === 'shop') shop(); return v === 'yes'; }
-  // the Bad lane: its three robots, and all that is in it, added up
+  // the Bad lane: its robots, and all that is in it, added up
   async function buy() {
     if (P().at(LFProgress.pro).own) return;
     const L = C().tiers.map(t => t[1]), sum = f => L.reduce((n, r) => n + (f(r) || 0), 0), B = LF_CONFIG.bundles, bots = L.filter(r => r.skin).map(r => r.skin);
     const tile = (ic, n, name) => `<span role="img" aria-label="${n} ${name}">${ic}<b class="q">${n}</b></span>`;
     const all = `<div class="bp-all">${tile(U.rwIcon({case: 'advanced'}), '×' + sum(r => r.case ? 1 : 0), 'specimen cases')}${tile(U.rwIcon({coins: 1}), U.fmt(sum(r => r.coins)), 'credits')}${tile(`<span class="rwic bk">${U.ic('bucks')}</span>`, U.fmt(sum(r => r.bucks)), 'platinum')}${tile(U.rwIcon({bundle: 'big'}), '×' + sum(r => r.bundle ? B[r.bundle] || B.elements : 0), 'atoms')}</div>`;
-    const [x, y, z] = [bots[1], bots[2], bots[0]];                               // (the one that is yours at once stands in front)
-    if (!await offer('all', `<div class="bp-trio" aria-hidden="true"><i class="rays"></i>${[x, z, y].filter(Boolean).map(b => `<img src="${pic('bot-' + b)}" alt="">`).join('')}</div><h2>Unlock the Bad Pass</h2>${all}${odds(L)}`, C().price, 'Unlock the Bad Pass')) return;
+    const line = [bots[1], bots[0], ...bots.slice(2)].filter(Boolean);            // (the one that is yours at once stands near the middle, in front)
+    if (!await offer('all', `<div class="bp-trio${line.length > 3 ? ' four' : ''}" aria-hidden="true"><i class="rays"></i>${line.map(b => `<img src="${pic('bot-' + b)}" alt="">`).join('')}</div><h2>Unlock the Bad Pass</h2>${all}${odds(L)}`, C().price, 'Unlock the Bad Pass')) return;
     if (!LFProgress.buyPass()) { U.H.sfx('deny'); return render(true); }
     U.H.sfx('promo'); U.H.buzz([30, 60, 30, 60, 50]);
     render(true); U.H.navUI(); U.confetti(); U.pass.unlocked();

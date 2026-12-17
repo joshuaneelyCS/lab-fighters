@@ -8,6 +8,7 @@ import { pathToFileURL, fileURLToPath } from 'url';
 import path from 'path';
 import os from 'os';
 import fs from 'fs';
+import { needServer } from './need-server.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || path.join(os.homedir(), 'Desktop/umigo-2.0/node_modules/playwright-core'));
@@ -15,6 +16,7 @@ const EXE = process.env.CHROME_SHELL || path.join(os.homedir(), 'Library/Caches/
 const here = path.dirname(fileURLToPath(import.meta.url));
 const URL_ = pathToFileURL(path.join(here, '..', 'index.html')).href;
 const WS = process.argv[2] || 'ws://127.0.0.1:8799/ws';
+await needServer(WS);
 const SHOTS = process.argv[3] || null;
 if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 
