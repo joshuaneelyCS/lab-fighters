@@ -1724,7 +1724,9 @@ function loadOb(o) {             // only known steps and sane counts, so a damag
 }
 // a live duel: the host's phone runs the game; the guest's phone sends what it draws and shows what the host sends back
 const net = {state: 'none', mode: null, room: null, user: null, up: false, me: null, others: [], names: {}, role: null, vs: null, foe: 'Lab Bot', asked: null, askN: 0, no: null, declined: {}, note: '',
-  r: 0, ack: 0, cseq: 0, out: [], evs: [], eseq: 0, seen: 0, foeInk: [], again: -1, since: 0, lastHost: 0, lastSend: 0, goneAt: 0, score: {w: 0, l: 0}, dirty: false, sure: 0, inv: null, arOut: null, arIn: null, home: true, foeSk: null};   // foeSk: the colour of their robot in a duel with a friend (a ranked match has it in RK.opp). home: this duel is in your arena (and they're on Aux); away, it's in theirs (and you are)
+  r: 0, ack: 0, cseq: 0, out: [], evs: [], eseq: 0, seen: 0, foeInk: [], again: -1, since: 0, lastHost: 0, lastSend: 0, goneAt: 0, score: {w: 0, l: 0}, dirty: false, sure: 0, inv: null, arOut: null, arIn: null, home: true, foeSk: null, foeLf: null, up2: 0};   // foeSk: the colour of their robot in a duel with a friend (a ranked match has it in RK.opp). home: this duel is in your arena (and they're on Aux); away, it's in theirs (and you are)
+const DU = {vs: null, r: 0, t: 0, seen: false, over: false, gone: null, mode: null, vic: null};   // vs: the versus on screen, for round r, since t; seen: watched; over: the film or the results are up; gone: what to say if they leave then
+const pals = () => net.mode === 'link' || net.mode === 'friend';
 try {
   const s = LFSave.load();          // the whole save document: the game's parts below, the progression record kept by LFSave
   if (s.rec && typeof s.rec === 'object') rec = {w: cnt(s.rec.w), l: cnt(s.rec.l)};
@@ -1915,7 +1917,7 @@ function foeHp() {                // a real player's own (their phone says); a r
   return myHp();
 }
 function foeLevel() {             // the other side's level, 0 while it isn't known: the same one their health comes from
-  if (net.role) return net.foeHp ? LFLevel.at(net.foeHp) : 0;
+  if (net.role) return net.foeLf && num(net.foeLf.lv) > 0 ? clamp(net.foeLf.lv | 0, 1, LFLevel.top) : net.foeHp ? LFLevel.at(net.foeHp) : 0;   // (a real player's phone says it)
   return SB ? sbLv() : RK && RK.opp && RK.opp.level || myLevel();
 }
 function fitHp(f, mx) {           // a side's maximum learned mid-match: the damage it has taken stays
@@ -4778,6 +4780,7 @@ function showOver() {
     return;
   }
   const w = G.winner, o = $('over');
+  if (pals() && net.role) return duelOver();
   if (net.role) { if (w === 'p') net.score.w++; else if (w === 'b') net.score.l++; }
   else { if (w === 'p') rec.w++; else if (w === 'b') rec.l++; save(); }
   $('resT').textContent = w === 'p' ? 'You win' : w === 'b' ? net.foe + ' wins' : 'Double knockout';
@@ -4810,7 +4813,7 @@ const arr = v => Array.isArray(v) ? v : [];
 const mapY = (y, Hs, Hr) => Hr / 2 - (y - Hs / 2) * (Hr / 2 - C.base) / (Hs / 2 - C.base);   // the other phone's half, flipped onto yours
 const lfOf = p => { const o = p && p.presence && p.presence.lf; return o && typeof o === 'object' && o.v === 1 ? o : null; };
 function pres(patch) { try { if (net.room) net.room.presence(patch).catch(() => {}); } catch (err) {} }
-function lobbyPres() { pres({lf: {v: 1, st: net.role ? 'duel' : 'bot', ask: net.role ? net.vs : net.asked, n: net.askN, vs: net.vs, again: net.again, no: net.no, name: net.mode === 'link' ? myName : null, ar: net.arIn, rk: LFSave.pro ? LFProgress.pro.rp : 0, lv: myLevel(), sk: LFSave.pro ? LFProgress.pro.skin : null}}); }   // sk: your robot's colour
+function lobbyPres() { pres({lf: {v: 1, st: net.role ? 'duel' : 'bot', ask: net.role ? net.vs : net.asked, n: net.askN, vs: net.vs, again: net.again, no: net.no, name: net.mode === 'link' ? myName : null, ar: net.arIn, rk: LFSave.pro ? LFProgress.pro.rp : 0, lv: myLevel(), sk: LFSave.pro ? LFProgress.pro.skin : null, up: net.up2, lk: pals() ? duelLook() : null}}); }   // sk: your robot's colour; up, lk: the show round a duel with a friend (DU)
 // Home and away: a battle against someone else is fought in the arena of whoever has the most Chemical X (pro.rp), and the other one is on Aux
 // (their song plays: auxNew). Rank level, the higher level; that level too, the host. Both phones work it out from the two ranks
 // in their presence (lf.rk, lf.lv), so they agree whichever of them hosts; with an older phone that says no rank it's the host's,
@@ -4949,6 +4952,7 @@ function sendSnap() {             // host: the whole duel, as it is now
 }
 function sendGuest() { net.dirty = false; pres({g: trim({vs: net.vs, r: net.r, H: r1(H), c: net.out, ink: inkOf(), lv: myLv(), mh: myHp(), au: G.myAu || 0})}); }
 function netTick(now) {
+  if (DU.vs) duelNext();
   if (net.goneAt && now - net.goneAt > 4000) return endDuel(net.foe + ' left the duel');
   if (net.role === 'guest' && now - net.lastHost > 20000) return endDuel('Lost the connection to ' + net.foe);
   if (now - net.lastSend < 50) return;
@@ -5082,7 +5086,7 @@ function playEv(e, Hs) {          // guest: the host's hits and casts, as effect
 function guestIn(g) {             // guest: the host's duel, flipped so you are at the bottom
   net.lastHost = performance.now();
   const Hs = clamp(num(g.H, H), 200, 2400), kk = (H / 2 - C.base) / (Hs / 2 - C.base), r = num(g.r, 0);
-  if (r !== net.r) { net.r = r; reset(); G.phase = 'wait'; duelBanner(true); net.out = []; net.again = -1; lobbyPres(); }
+  if (r !== net.r) { duelHide(); net.r = r; reset(); G.phase = 'wait'; duelBanner(true); net.out = []; net.again = -1; lobbyPres(); }
   for (const e of arr(g.ev).slice(-24)) {
     if (!Array.isArray(e)) continue;
     const n = num(e[0], 0); if (n <= net.seen) continue;
@@ -5294,11 +5298,11 @@ function duelBtn() {
   b.querySelector('span').textContent = net.role ? (sure ? 'Sure?' : 'Leave') : 'Duel';
   b.setAttribute('aria-label', net.role ? (sure ? 'Tap again to leave the duel' : 'Leave the duel') : 'Duel a friend');
 }
-const foeWears = l => { if (l && typeof l.sk === 'string') net.foeSk = l.sk; };   // their robot's colour, as their phone says (an older app says none: what the server knew, in a Social tab duel)
+const foeWears = l => { if (!l) return; net.foeLf = l; if (typeof l.sk === 'string') net.foeSk = l.sk; };   // their robot's colour, as their phone says (an older app says none: what the server knew, in a Social tab duel)
 function startDuel(p) {
   const now = performance.now();
   Object.assign(net, {role: net.me < p.peer ? 'host' : 'guest', vs: p.peer, asked: null, no: null, r: 1, foeLv: null, foeHp: 0, foeAu: null, ack: 0, cseq: 0, out: [], evs: [], eseq: 0, seen: 0, foeInk: [],
-    again: -1, since: now, lastHost: now, lastSend: 0, goneAt: 0, score: {w: 0, l: 0}, dirty: true, sure: 0, arIn: null});
+    again: -1, up2: 0, since: now, lastHost: now, lastSend: 0, goneAt: 0, score: {w: 0, l: 0}, dirty: true, sure: 0, arIn: null});
   const mine = net.room.peers().find(q => q.sameTab);
   net.home = atHome(lfOf(mine), lfOf(p), net.role === 'host');   // whose arena it is in, and so who is on Aux
   net.arOut = net.home ? arWire() : null;
@@ -5309,9 +5313,12 @@ function startDuel(p) {
   lobbyPres(); duelBtn();
   if (net.role === 'host') startRound(1); else { reset(); G.phase = 'wait'; duelBanner(true); }
   if (net.home) arTick(lfOf(p)); else arTake(p);
+  duelHide();                      // the versus gives way to the arena
 }
-function startRound(r) { net.r = r; net.evs = []; net.again = -1; reset(); G.phase = 'wait'; G.wait = 2.4; duelBanner(true); lobbyPres(); }
+function startRound(r) { duelHide(); net.r = r; net.evs = []; net.again = -1; reset(); G.phase = 'wait'; G.wait = 2.4; duelBanner(true); lobbyPres(); }
 function endDuel(msg) {
+  duelHide();
+  if (DU.over && pals() && msg !== 'You left the duel') { DU.gone = msg || net.foe + ' left'; msg = null; }   // they left while your film or results are up: those stay, and say so (duelSay)
   if (!net.role) { if (net.mode === 'friend') return friendEnd(msg); return onlineDrop(); }   // (a friendly duel that never started)
   if (net.mode === 'online' && RK && RK.opp.live && G.phase !== 'over') return onlineSettle(msg === 'You left the duel' ? 'loss' : 'draw', msg);   // a ranked match cut short
   Object.assign(net, {role: null, vs: null, asked: null, again: -1, foeInk: [], out: [], goneAt: 0, sure: 0, foeLv: null, foeHp: 0, foeAu: null, arOut: null, arIn: null, home: true});
@@ -5322,8 +5329,10 @@ function endDuel(msg) {
   if (net.mode === 'link') linkDrop(msg === 'You left the duel');
   else if (net.mode === 'online') { onlineDrop(); G.phase = 'over'; }   // (its results are showing: no bot takes over the board)
   else if (net.mode === 'friend') friendEnd(msg);
+  if (DU.gone) { G.phase = 'over'; duelSay(); }
 }
 function overUI() {               // after a duel round: who wants a rematch
+  if (DU.over) return duelSay();
   if (!net.role || $('over').hidden) return;
   const foe = net.others.find(p => p.peer === net.vs), theirs = !!foe && lfOf(foe).again === net.r, mine = net.again === net.r;
   $('rematch').disabled = mine; $('rematch').textContent = mine ? 'Waiting…' : 'Rematch';
@@ -5348,11 +5357,12 @@ function onRoom() {               // someone arrived, left or changed their pres
       if (net.home) arTick(l); else arTake(foe);
       const g = foe.presence.g;
       if (g && typeof g === 'object' && g.vs === net.me) (net.role === 'host' ? hostIn : guestIn)(g);
-      if (net.role === 'host' && G.phase === 'over' && net.again === net.r && l.again === net.r) startRound(net.r + 1);
+      if (G.phase === 'over' && net.again === net.r && l.again === net.r) { if (pals()) duelShow(net.r + 1); else if (net.role === 'host') startRound(net.r + 1); }
+      duelNext();
       overUI();
     }
   } else {
-    if ((net.mode === 'link' || net.mode === 'online' || net.mode === 'friend') && !net.asked && net.others[0]) { net.asked = net.others[0].peer; net.askN++; lobbyPres(); }   // whoever opened your link (or was matched with you online, or took your challenge) came to duel
+    if ((net.mode === 'link' || net.mode === 'online' || net.mode === 'friend') && !net.asked && net.others[0] && duelSeen(net.others[0])) { net.asked = net.others[0].peer; net.askN++; lobbyPres(); }   // whoever opened your link (or was matched with you online, or took your challenge) came to duel
     if (net.asked) {
     const t = by.get(net.asked), l = lfOf(t);
     if (!t) { net.asked = null; lobbyPres(); }
@@ -5488,6 +5498,7 @@ function useConn(conn, me) {
   lobbyPres();
 }
 function linkDrop(mine) {          // the duel's connection is over
+  duelHide();
   const room = net.room;
   Object.assign(net, {room: null, others: [], me: null, mode: null, state: 'link', asked: null, up: false});
   if (room && room.close) room.close();
@@ -9636,6 +9647,57 @@ function onlineDrop() {             // out of the matchmaking server's room (a r
   Object.assign(net, {room: null, mode: null, others: [], me: null, asked: null, up: false, state: net.state0 || 'link'});
   if (room) room.close();
 }
+// A duel with a friend (the Social tab's, or an invite link's) is played like a ranked match (the owner, 2026-12-17): the versus before
+// each round, the winner's film and then the results after it, with FIGHT AGAIN for a rematch. Nothing is won by it and nothing is
+// ranked. Each phone plays its own show, and a round starts only once both have watched its versus: for the first, a phone asks
+// for the duel only then (lf.ask); for a rematch it says which round it is ready for (lf.up). lf.lk is how its player looks. An
+// older app says neither: it isn't waited for. (DU, pals: up by net)
+function duelLook() { const p = LFSave.pro && LFProgress.pro, l = p && p.look || {}; return p ? {ic: p.icon, cd: l.card || '', en: l.entrance || '', ce: p.cele || '', vc: DU.vic || ''} : null; }
+function duelFoe() {               // your friend, as the versus, the film and the results show an opponent (js/ui/match.js: players)
+  const l = net.foeLf || {}, k = l.lk && typeof l.lk === 'object' ? l.lk : {}, id = v => typeof v === 'string' && /^[A-Za-z0-9-]{1,24}$/.test(v) ? v : '';
+  return {name: net.foe, icon: id(k.ic), rp: Math.max(0, num(l.rk, 0) | 0), level: clamp(num(l.lv, 1) | 0, 1, LFLevel.top), skin: net.foeSk || 'classic', cele: id(k.ce), card: id(k.cd), entrance: id(k.en), vic: id(k.vc), deck: {}};
+}
+function duelShow(r) {             // the versus for round r
+  if (DU.vs && DU.r === r) return;
+  duelHide();
+  Object.assign(DU, {r, t: performance.now(), seen: false, over: false, gone: null, mode: net.mode, vic: window.LFCine ? LFCine.roll() : null});   // (vic: the film you'd win with, rolled now so they see the same one)
+  lobbyPres();
+  DU.vs = LFUI.match.duel(duelFoe(), () => { if (DU.r !== r || DU.seen) return; DU.seen = true; if (net.role) { net.up2 = r; lobbyPres(); } onRoom(); });
+  setTimeout(() => LFUI.results.close(true), 320);   // the results it came from, once it covers them
+}
+function duelSeen(p) {             // your friend is here: has the first versus been watched? (a ranked match had its own before this)
+  if (!pals()) return true;
+  if (!DU.vs) { foeWears(lfOf(p)); net.foe = nameOf(p); duelShow(1); }
+  return DU.seen;
+}
+function duelNext() {              // the host starts the rematch once both have watched
+  if (net.role !== 'host' || !DU.vs || !DU.seen || DU.r !== net.r + 1) return;
+  const l = net.foeLf || {};
+  if (l.up === DU.r || !l.lk || performance.now() - DU.t > 14000) startRound(DU.r);
+}
+function duelHide() { const v = DU.vs; if (v) { DU.vs = null; v.close(); } }
+function duelOver() {              // a round is over: the winner's film, then the results
+  const w = G.winner;
+  if (w === 'p') net.score.w++; else if (w === 'b') net.score.l++;
+  Object.assign(DU, {over: true, gone: null, mode: net.mode});
+  LFUI.results.after({result: w === 'p' ? 'win' : w === 'b' ? 'loss' : 'draw', opp: duelFoe(), rp: {delta: 0}, coins: {earned: 0, promo: 0}, reached: [], cards: [],
+    duel: {you: net.score.w, foe: net.score.l, again: duelAgain, leave: duelLeave, state: duelState}});
+}
+function duelState() {             // what the results say over their buttons, when there is something to say; off: there is no one to press FIGHT AGAIN for
+  if (DU.gone) return {text: DU.gone, off: true};
+  const p = net.others.find(q => q.peer === net.vs), l = lfOf(p);
+  if (net.again === net.r) return {text: `Waiting for ${net.foe}…`, off: true};
+  return l && l.again === net.r ? {text: `${net.foe} wants to fight again`} : {};
+}
+function duelSay() { LFUI.results.duelUI(); }
+function duelAgain() { if (DU.gone || !net.role) return; net.again = net.r; lobbyPres(); duelSay(); onRoom(); }   // the next round's versus comes up once both have asked
+function duelLeave() {
+  const friend = DU.mode === 'friend';
+  DU.over = false; DU.gone = null;
+  if (net.role) endDuel('You left the duel'); else if (friend) showScr('social');
+  if (!friend) goHome();
+  LFUI.results.close();
+}
 // A friendly duel from the Social tab (js/ui/social.js): a challenge to a player near you or a friend, accepted. The
 // matchmaking server's room, as in a ranked online match, the one who asked hosting; played in rounds with rematches
 // like an invite-link duel, and nothing ranked. Leaving, or the other leaving, goes back to the Social tab.
@@ -9647,11 +9709,12 @@ function startFriendly(room, foe) {
   room.onPeers(onRoom);
   room.onGone(why => { if (net.room === room) endDuel(net.oppName + (why === 'lost' ? ' lost their connection' : ' left the duel')); });
   lobbyPres();
-  setTimeout(() => { if (net.room === room && !net.role) endDuel(net.oppName + ' didn\u2019t come'); }, 15000);   // they never turned up
+  setTimeout(() => { if (net.room === room && !net.role) endDuel(net.oppName + ' didn\u2019t come'); }, 30000);   // they never turned up (the versus comes first)
   return true;
 }
 function friendEnd(msg) {           // a friendly duel is over: out of its room and back to the Social tab
   onlineDrop();
+  if (DU.over) return;             // (your film or results are still up: duelLeave goes back when you're done)
   if (scr !== 'arena') { if (msg) toast(msg); return; }
   G.phase = 'over'; $('over').hidden = true; drawing = null;
   showScr('social');

@@ -103,6 +103,15 @@ LFUI.add('match', (() => {
     return sc;
   }
   let cur = null;
+  // a duel with a friend (index.html: DU): the same versus, kept up at its end till the round begins, as the other phone may still be in its own. done: it has been watched
+  function duel(opp, done) {
+    const pl = players(opp), was = busy; busy = true;
+    const sc = LFPresent.versus({foe: pl.foe, you: pl.you, length: LF_CONFIG.matchmaking.versus, onDone: done}), shown = performance.now();
+    sc.el.style.zIndex = 80;           // (over the results it may follow)
+    document.body.appendChild(sc.el); sc.start(); U.cover(sc.el, 300); cur = sc;
+    sc.el.addEventListener('pointerdown', () => { if (performance.now() - shown > 400) sc.out(true); });
+    return {el: sc.el, close() { busy = was; U.uncover(sc.el); sc.stop(); off(sc.el); }};
+  }
   function preview(o = {}) {           // the versus screen against a made-up opponent, nothing started (developer tools, the
     if (busy || (!o.over && U.busy())) return false;   // profile's VS; o: as versus's, and o.over: over a sheet that is open)
     busy = true; versus(LFMatchmaking.makeOpponent(LFProgress.findRequest()), Object.assign({preview: true}, o));
@@ -125,5 +134,5 @@ LFUI.add('match', (() => {
     });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) calm = Math.max(calm, performance.now() + 3000); });   // (back in the app: the count may be an old one)
   }
-  return {init, start, cancel, preview, players, get busy() { return busy; }, get scene() { return cur; }};
+  return {init, start, cancel, preview, players, duel, get busy() { return busy; }, get scene() { return cur; }};
 })());

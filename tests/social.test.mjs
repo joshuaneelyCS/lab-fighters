@@ -141,13 +141,16 @@ try {
   await shot(A, 's04-duel');
   const rp0 = await A.page.evaluate(() => [LFProgress.pro.rp, LFProgress.pro.stats.matches]);
   await A.page.evaluate(() => LF.prog.hurt('b', 999));
-  await Promise.all([A, B].map(P => P.page.waitForSelector('#over:not([hidden])', { timeout: 8000 })));
-  const ov = await A.page.evaluate(() => ({ t: document.getElementById('resT').textContent, rematch: !document.getElementById('rematch').hidden, leave: !document.getElementById('leave').hidden, rp: [LFProgress.pro.rp, LFProgress.pro.stats.matches] }));
-  check('a round won: rematch or leave, and no RP or ranked stats change', ov.t === 'You win' && ov.rematch && ov.leave && ov.rp.join() === rp0.join(), ov);
-  await tap(B, '#leave');
+  await Promise.all([A, B].map(P => P.page.waitForSelector('#res.px-info-on', { timeout: 30000 })));   // (no robots here, so no film: tests/friend-show has the whole show)
+  const ov = await A.page.evaluate(() => ({ win: document.getElementById('res').classList.contains('win'), old: !document.getElementById('over').hidden, btns: [...document.querySelectorAll('#res .px-btn')].map(b => b.getAttribute('aria-label')), rp: [LFProgress.pro.rp, LFProgress.pro.stats.matches] }));
+  check('a round won: the results, with Fight again and Okay, and no RP or ranked stats change', ov.win && !ov.old && ov.btns.join() === 'Fight again,Okay' && ov.rp.join() === rp0.join(), ov);
+  await tap(B, '#res [data-act="home"]');
+  await B.page.waitForFunction(() => LF.scr === 'social' && !LF.net.role, null, { timeout: 8000 });
+  await A.page.waitForFunction(() => /Bob left/.test((document.querySelector('#res .note:not([hidden])') || {}).textContent), null, { timeout: 8000 }).catch(() => {});
+  check('Alice keeps her results, which say Bob left', await A.page.evaluate(() => /Bob left/.test((document.querySelector('#res .note:not([hidden])') || {}).textContent)));
+  await tap(A, '#res [data-act="home"]');
   await Promise.all([A, B].map(P => P.page.waitForFunction(() => LF.scr === 'social' && !LF.net.role && LF.net.mode !== 'friend', null, { timeout: 8000 })));
   check('leaving takes both back to Social', true);
-  check('Alice is told Bob left', /Bob left/.test(await toast(A)), await toast(A));
 
   // ---- 4. friends: Alice adds Cara by code; Cara gets Alice back; Cara's challenge is turned down ----
   await idle(A);
