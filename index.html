@@ -754,6 +754,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/ranktube.css?v=1">
 <link rel="stylesheet" href="css/gift.css?v=2">
 <link rel="stylesheet" href="css/daily.css?v=1">
+<link rel="stylesheet" href="css/credits.css?v=1">
 <link rel="stylesheet" href="css/account.css?v=1">
 <link rel="stylesheet" href="css/type.css?v=3">
 <link rel="stylesheet" href="css/present.css?v=9">
@@ -1537,6 +1538,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/core/cosmetics.js?v=5"></script>
 <script src="js/core/pass.js?v=2"></script>
 <script src="js/core/daily.js?v=1"></script>
+<script src="js/core/heap.js?v=1"></script>
 <script src="js/core/save.js?v=12"></script>
 <script src="js/core/inventory.js?v=3"></script>
 <script src="js/core/milestones.js?v=4"></script>
@@ -1560,7 +1562,9 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/present.js?v=11"></script>
 <script src="js/cine.js?v=5"></script>
 <script src="js/cine-wins.js?v=2"></script>
-<script src="js/ui/common.js?v=7"></script>
+<script src="js/ui/common.js?v=8"></script>
+<script src="js/ui/credits-gl.js?v=1"></script>
+<script src="js/ui/credits.js?v=1"></script>
 <script src="js/ui/level.js?v=2"></script>
 <script src="js/ui/hub.js?v=18"></script>
 <script src="js/ui/assistant.js?v=6"></script>
@@ -1574,7 +1578,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/ui/tube.js?v=3"></script>
 <script src="js/ui/launch.js?v=5"></script>
 <script src="js/ui/match.js?v=11"></script>
-<script src="js/ui/results.js?v=12"></script>
+<script src="js/ui/results.js?v=13"></script>
 <script src="js/ui/road.js?v=5"></script>
 <script src="js/ui/daily.js?v=3"></script>
 <script src="js/ui/shop.js?v=3"></script>
@@ -10482,6 +10486,7 @@ function kitSeqStart() {           // the first beat: called at the burst's end 
 function kitNext() {               // the next beat, up out of the case
   const S = KIT.seq, it = S.q.shift();
   if (!it) return;
+  if (it.kind === 'coin' && LFUI.credits.can()) return kitRain(it);
   const t = KIT.t, many = it.kind === 'atoms' ? it.list.length : 1;
   Object.assign(it, {shown: -1, punched: false, landed: false, home: false, P: 0, lit: 0, s: 1, t0: t, ta: t + (reduce ? 0.2 : KQ.rise + (many - 1) * KQ.gap), cd: it.kind !== 'atoms' && it.n > 1 && !reduce ? Math.min(KQ.count, 0.2 + it.n * 0.03) : 0, sway: fr(-1, 1)});
   it.hEnd = it.ta + it.cd + (it.big ? KQ.holdBig : it.kind === 'atoms' ? KQ.holdAtoms : it.kind === 'card' ? KQ.holdCard : KQ.hold);
@@ -10490,6 +10495,12 @@ function kitNext() {               // the next beat, up out of the case
   S.cur = it; S.fly.push(it); KIT.kicks.push(t); if (KIT.kicks.length > 4) KIT.kicks.shift();
   sfx('kitOut'); buzz(6);
   kitBurst(reduce ? 4 : it.big ? 34 : 20, m.x, m.y, {spread: 0.7, v0: 260, v1: 760, g: 560, l0: 0.35, l1: 0.85, s0: 8, s1: 22, img: it.tint.spark});
+}
+function kitRain(it) {             // credits: they burst up out of the case, and fall, one by one, in a heap in front of it (js/ui/credits.js). The case waits, as it is, until they are yours
+  const S = KIT.seq, t = KIT.t, m = kitMouth(); it.tint = kitTint(it.rgb = KLIGHT.coin); it.t0 = t; it.ta = t; it.hEnd = Infinity; it.rain = true; S.cur = it; KIT.kicks.push(t); if (KIT.kicks.length > 4) KIT.kicks.shift();
+  sfx('kitOut'); buzz(12); kitBurst(34, m.x, m.y, {spread: 0.5, v0: 420, v1: 1050, g: 420, l0: 0.4, l1: 0.9, s0: 8, s1: 22, img: it.tint.spark});
+  it.fall = LFUI.credits.drop(it.n, {done: () => { KIT.still = false; it.hEnd = KIT.t; S.done.push(it); it.tHome = KIT.t; for (const c of it.cs) c.classList.add('on'); }});
+  setTimeout(() => { if (KIT.on && S.cur === it && it.hEnd === Infinity) KIT.still = true; }, 450);   // (once the dark is over it, it needn't be drawn)
 }
 function kitArrive(it) {           // a beat lands on the stage: a pop of light in its own colour, sparks flying off it
   const g = KIT.G, x = it.lx, y = it.ly, r = it.kind === 'atoms' ? g.W * 0.34 : g.P * 0.2;
@@ -10611,6 +10622,7 @@ function kitSkip() {               // a tap: straight to the burst; then the rew
   if (t < KT.pop + 0.2) return;
   if (!S.started) return kitSeqStart();
   const it = S.cur;
+  if (it && it.rain) { if (it.fall) it.fall.finish(); return; }   // the credits still falling: all yours at once
   if (!it) { if (S.nextAt != null) { S.nextAt = null; kitNext(); } return; }
   if (t < it.ta) { const d = it.ta - t; it.t0 -= d; it.ta = t; it.hEnd -= d; return; }   // still flying up: it is in now
   kitPunch(it); it.hEnd = Math.min(it.hEnd, t);   // in: its count done, and on its way
@@ -10753,9 +10765,8 @@ function kitPart(x, q) {
 function kitFrame(now) {
   if (!KIT.on) return;
   const dt = Math.min(0.05, Math.max(0, (now - KIT.last) / 1000));
-  KIT.last = now; kitSize();
-  if (KIT.ready && !KIT.hold) kitTick(dt);
-  kitDraw();
+  KIT.last = now;
+  if (!KIT.still) { kitSize(); if (KIT.ready && !KIT.hold) kitTick(dt); kitDraw(); }
   KIT.raf = requestAnimationFrame(kitFrame);
 }
 function kitStep(sec, fps = 60) {  // tests: run the reveal forward by sec, frame by frame
@@ -10782,9 +10793,9 @@ function kitBeats(ch, L) {
   return B.map((b, i) => Object.assign(b, {i, cs: (b.kind === 'atoms' ? atoms.map(a => a[0]) : [b.k]).map(find).filter(Boolean)}));
 }
 function kitPlay(ch, sub, done, o = {}) {  // the reveal of what a case held (ch, as kitBeats has it); done() once it is collected. o: {title, tier}
-  kitInit();
+  kitInit(); if (ch.coins) LFUI.credits.warm();
   const L = $('kitLoot');
-  Object.assign(KIT, {on: true, t: 0, last: performance.now(), parts: [], shakes: [], flashes: [], kicks: [], fly: [], news: [], anims: [], done,
+  Object.assign(KIT, {on: true, still: false, t: 0, last: performance.now(), parts: [], shakes: [], flashes: [], kicks: [], fly: [], news: [], anims: [], done,
     title: [o.title || 'Chest opened!', sub || ''], shown: false, closing: false, spawn: 0, spin: 0, lc: null, G: null, tEnd: null, sumY: 0});
   $('kitStage').innerHTML = ''; $('kitLeft').hidden = true; $('kitLeft').innerHTML = '<span></span>';
   $('kit').classList.add('stage'); L.classList.remove('sum', 'many');

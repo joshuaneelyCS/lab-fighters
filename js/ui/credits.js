@@ -1,0 +1,148 @@
+// Getting credits: they fall, one solid plate for each, onto a floor you can't see, and you feel the weight of them (the owner,
+// 2026-12-16: "30 credits fall... the weight of each of these metallic rose gold bars falling down is what's going to be satisfying").
+// Then a light passes over the heap, and it flies into your balance. Anything that pays credits out gets it, through
+// LFUI.flyCoins (common.js); a specimen case, through its credits beat (index.html: kitNext).
+//   LFUI.credits.can()                      can it be shown here? (a phone with no WebGL2, or one set to less motion: no; flyCoins does it the old way)
+//   LFUI.credits.drop(n, {chip, base, done})    n credits. chip: the balance they fly to (none: they leave by the top), base: what it
+//                                           showed before; done: once it all is there. Returns {finish()}: straight to the end
+//   .warm()                                 gets it ready ahead of time, without holding anything up; .likely(): can(), without waiting to be sure
+// A tap hurries the fall along; a tap on the heap lying there takes it at once. How they fall: js/core/heap.js; how they look:
+// js/ui/credits-gl.js; what happens when, the sound and the taps in your hand: here. The sounds are made here too (knock()), so
+// every blow is its own: how hard, on the floor or on metal, left or right.
+LFUI.add('credits', (() => {
+  const U = LFUI, MOST = 100;                                  // the most plates at once: for more credits than that, each stands for a few
+  const T = {lead: 0.12, hold: 0.62, sweep: 0.6, fly: 0.44, spread: 0.42, fade: 0.2, hurry: 3.4};   // seconds; hurry: how many times faster after a tap
+  const ROSE = [1, 0.62, 0.46], HOT = [1, 0.84, 0.7];
+  const G = () => U.creditsGL, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  let cur = null, off = false, hold = false;
+
+  // ---------- sound: heavy metal, worked out once ----------
+  // a bar struck: its own notes (a solid bar's, and a plate's between them), each dying away at its own speed, the click of the
+  // blow and the thud of its weight
+  const SND = {ac: null, floor: [], metal: [], bus: null, big: null, live: 0, last: 0};
+  function bar(ac, o) {
+    const sr = ac.sampleRate, n = Math.round(sr * o.len), b = ac.createBuffer(1, n, sr), d = b.getChannelData(0); let top = 0;
+    for (const [k, amp, life] of o.notes) {                    // (each note: a rotating pair, so no sines to work out)
+      const w = 2 * Math.PI * o.f * k * (1 + (Math.random() - 0.5) * 0.012) / sr; if (w > 2.7) continue; const c = Math.cos(w), s = Math.sin(w), q = Math.exp(-1 / (life * sr)); let x = amp, y = 0;
+      for (let i = 0; i < n; i++) { const t = (x * c - y * s) * q; y = (x * s + y * c) * q; x = t; d[i] += y; }
+    }
+    let lp = 0, ph = 0; for (let i = 0; i < n; i++) { const t = i / sr; lp += ((Math.random() * 2 - 1) - lp) * 0.55; d[i] += lp * o.click * Math.exp(-t / 0.0035) + lp * o.grind * Math.exp(-t / 0.03); ph += 2 * Math.PI * (o.thud * (1 + 1.4 * Math.exp(-t / 0.012))) / sr; d[i] += Math.sin(ph) * o.weight * Math.exp(-t / o.deep); }
+    for (let i = 0; i < n; i++) { const t = i / sr; d[i] = Math.tanh(d[i] * 0.9) * Math.min(1, t / 0.0006) * Math.min(1, (o.len - t) / 0.03); top = Math.max(top, Math.abs(d[i])); }
+    for (let i = 0; i < n; i++) d[i] /= top || 1; return b;
+  }
+  function sounds(A) {
+    if (SND.ac === A.ac) return; Object.assign(SND, {ac: A.ac, floor: [], metal: [], live: 0});
+    for (let i = 0; i < 4; i++) SND.floor.push(bar(A.ac, {len: 0.5, f: 560 * (1 + i * 0.075), click: 0.9, grind: 0.35, weight: 1.15, thud: 118 - i * 5, deep: 0.085, notes: [[1, 0.5, 0.075], [1.59, 0.3, 0.06], [2.76, 0.42, 0.06], [3.9, 0.2, 0.045], [5.4, 0.22, 0.035], [8.93, 0.1, 0.02]]}));
+    for (let i = 0; i < 6; i++) SND.metal.push(bar(A.ac, {len: 0.62, f: 1020 * (1 + i * 0.083), click: 0.7, grind: 0.22, weight: 0.55, thud: 168, deep: 0.05, notes: [[0.52, 0.3, 0.05], [1, 0.55, 0.13], [1.013, 0.35, 0.12], [1.83, 0.22, 0.1], [2.76, 0.42, 0.11], [3.71, 0.2, 0.07], [5.4, 0.26, 0.07], [6.7, 0.1, 0.04]]}));
+    const ac = A.ac, c = ac.createDynamicsCompressor(); c.threshold.value = -15; c.knee.value = 10; c.ratio.value = 5; c.attack.value = 0.002; c.release.value = 0.09;   // (many at once stay one sound, no louder than the game's others; the last one's weight goes past it)
+    const g = ac.createGain(), big = ac.createGain(); g.gain.value = 0.36; c.connect(g); g.connect(A.out); big.gain.value = 0.62; big.connect(A.out); SND.bus = c; SND.big = big;
+  }
+  function play(buf, vol, rate, pan, to = SND.bus) {
+    const ac = SND.ac; if (SND.live > 18 && to === SND.bus) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g);
+    let end = g; if (ac.createStereoPanner) { end = ac.createStereoPanner(); end.pan.value = clamp(pan, -0.7, 0.7); g.connect(end); } end.connect(to); SND.live++; s.onended = () => { SND.live--; end.disconnect(); }; s.start();
+  }
+  function knock(C, e, last) {                                 // one blow
+    const A = U.H && U.H.audio && U.H.audio(); if (!A) return; sounds(A); const now = A.ac.currentTime, k = clamp(e.v / 19, 0, 1), soft = !e.first;
+    if (soft && (k < 0.1 || now - SND.last < 0.028)) return; SND.last = now;
+    const set = e.floor ? SND.floor : SND.metal, i = Math.floor(Math.random() * set.length), vol = (soft ? 0.34 : 0.62) * Math.pow(k, soft ? 1.1 : 0.8) / (1 + C.heap.up * 0.012);
+    play(set[i], vol, (0.93 + Math.random() * 0.14) * (soft ? 1.12 : 1) * (last ? 0.8 : 1), e.x / C.heap.a * 0.6);
+    if (last) { play(SND.floor[0], 0.72, 0.62, 0, SND.big); play(SND.metal[0], 0.3, 0.5, 0, SND.big); }
+  }
+  function shine() {                                           // the light passing over them
+    const A = U.H && U.H.audio && U.H.audio(); if (!A) return; const ac = A.ac, t = ac.currentTime;
+    [2093, 3136, 4186, 5274, 6272].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), at = t + i * 0.055; o.frequency.value = f * 1.003; g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.028 / (1 + i * 0.25), at + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.5); o.connect(g); g.connect(A.out); o.start(at); o.stop(at + 0.55); });
+  }
+
+  // ---------- the show ----------
+  const can = () => { try { return !off && !U.reduce() && !!window.LFHeap && G().possible && !document.hidden && G().prepare(); } catch (err) { return false; } };
+  const likely = () => !off && !U.reduce() && !!window.LFHeap && G().possible && !G().failed;   // can(), as far as can be told without waiting for anything
+  const warm = () => { if (likely()) G().warm(); };
+  function drop(n, o = {}) {
+    if (cur) cur.finish(); n = Math.max(1, Math.round(n)); const m = Math.min(n, MOST), el = U.el(`<div class="ct" role="status" aria-label="${U.fmt(n)} Credits"><i class="ct-bg"></i></div>`);
+    document.body.appendChild(el);
+    if (!G().mount(el)) { el.remove(); if (o.done) o.done(); return {finish() {}}; }
+    const r = LFHeap.room(m), v = G().size(r.a, r.b), C = cur = {n, m, o, el, t: 0, last: 0, acc: 0, raf: 0, speed: 1, phase: 'fall', t1: 0, heap: LFHeap.make({n: m, a: r.a, b: r.b, top: v.top, seed: o.seed || 1 + Math.floor(Math.random() * 1e6)}), pop: 1, popV: 0, sy: 0, sv: 0, sx: 0, buzz: 0, rings: [], bits: [], stars: [], off: null, shown: 0, got: 0, over: false};
+    C.finish = () => end(C); requestAnimationFrame(() => el.classList.add('on'));
+    el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); hurry(C); });
+    el.addEventListener('click', e => e.stopPropagation());
+    if (!hold) C.raf = requestAnimationFrame(t => frame(C, t));
+    return {finish: C.finish, el};
+  }
+  function hurry(C) {
+    if (C.over) return; if (C.phase === 'fall') { if (C.heap.landed < C.m) C.speed = T.hurry; else lift(C); } else if (C.phase === 'rest') lift(C); else C.speed = 2;
+  }
+  const count = (C, k) => k >= C.m ? C.n : Math.round(C.n * k / C.m);
+  function hit(C, e) {                                         // a blow: heard, felt and seen, all by how hard it was
+    const last = e.first && C.heap.landed === C.m && C.m > 4, k = clamp(e.v / 19, 0, 1), H = U.H, now = performance.now();
+    knock(C, e, last);
+    if (e.first) {
+      C.popV += last ? 5.5 : 2.2; C.sv += (last ? 260 : 70 + 60 / Math.sqrt(C.heap.landed)) * k * C.size; C.sx += (Math.random() - 0.5) * (last ? 7 : 2.2) * k;
+      if (H && (last || now - C.buzz > 55)) { C.buzz = now; H.buzz(last ? 70 : k > 0.75 && C.heap.landed < 6 ? 28 : 12); }
+      if (e.floor || last) { C.rings.push([e.x, e.z, 0, last ? 1 : 0.5 * k]); if (C.rings.length > 6) C.rings.shift(); }
+    }
+    if (k > 0.35) {
+      if (C.stars.length < 14) C.stars.push({x: e.x, y: e.y + 0.02, z: e.z, t: 0, life: last ? 0.34 : 0.2, s: (last ? 1.5 : 0.75) * k, r: Math.random() * 0.8});
+      for (let i = Math.round((last ? 26 : 4) * k); i > 0 && C.bits.length < 120; i--) { const a = Math.random() * 6.283, s = (1 + Math.random() * 3.4) * (last ? 1.4 : 1); C.bits.push({p: [e.x, e.y + 0.03, e.z], v: [Math.cos(a) * s, 1.5 + Math.random() * 4.2, Math.sin(a) * s], t: 0, life: 0.22 + Math.random() * 0.3, s: 0.035 + Math.random() * 0.04}); }
+    }
+  }
+  function step(C, dt) {                                       // dt: seconds gone by
+    const h = C.heap; C.t += dt; C.size = clamp(G().view.px / 120, 0.6, 1.3);
+    if (C.t > T.lead && C.phase !== 'fly') { C.acc = Math.min(C.acc + dt * C.speed, 0.12); while (C.acc >= LFHeap.DT && !h.still) { C.acc -= LFHeap.DT; h.step(); for (const e of h.hits) hit(C, e); } if (h.still) C.acc = LFHeap.DT; }
+    if (C.phase === 'fall' && h.landed === C.m && (h.still || h.t - h.last > 0.55)) { C.phase = 'rest'; C.t1 = C.t; C.speed = 1; shine(); }
+    else if (C.phase === 'rest' && C.t - C.t1 > T.hold + 0.12) lift(C);
+    else if (C.phase === 'fly') fly(C, dt);
+    for (let left = dt; left > 0; left -= 1 / 240) { const q = Math.min(left, 1 / 240); C.sv -= (C.sy * 900 + C.sv * 26) * q; C.sy += C.sv * q; C.popV -= ((C.pop - 1) * 420 + C.popV * 24) * q; C.pop += C.popV * q; } C.sx *= Math.exp(-dt * 14);
+    for (const g of C.rings) g[2] += dt; C.rings = C.rings.filter(g => g[2] < 0.5);
+    for (const b of C.bits) { b.t += dt; b.v[1] -= 13 * dt; for (let i = 0; i < 3; i++) b.p[i] += b.v[i] * dt; if (b.p[1] < 0.02 && b.v[1] < 0) { b.p[1] = 0.02; b.v[1] *= -0.35; } } C.bits = C.bits.filter(b => b.t < b.life);
+    for (const s of C.stars) s.t += dt; C.stars = C.stars.filter(s => s.t < s.life);
+  }
+  function paint(C) {
+    const g = G(), h = C.heap, k = clamp(C.acc / LFHeap.DT, 0, 1), f = C.phase === 'fly' ? clamp(1 - (C.t - C.t1) / 0.3, 0, 1) : clamp(C.t / 0.25, 0, 1); g.size(h.a, h.b);
+    if (C.phase === 'fall') for (const B of h.bodies) if (B.in && !B.down && B.v[1] < -6) { const p = B.p0, q = B.p; g.put('streak', p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k + 0.62, p[2] + (q[2] - p[2]) * k, 1.3, {c: ROSE, a: clamp((-B.v[1] - 6) / 60, 0, 0.16), w: 0.36}); }
+    for (const b of C.bits) { const a = 1 - b.t / b.life; g.put('glow', b.p[0], b.p[1], b.p[2], b.s * (0.6 + a), {c: HOT, a: a * 1.3}); }
+    for (const s of C.stars) { const u = s.t / s.life, a = (1 - u) * (1 - u); g.put('star', s.x, s.y, s.z, s.s * (0.55 + 0.6 * u), {c: HOT, a, rot: s.r}); g.put('glow', s.x, s.y, s.z, s.s * 0.8, {c: ROSE, a: a * 0.5}); }
+    if (C.trail) for (const t of C.trail) g.put('glow', t.p[0], t.p[1], t.p[2], t.s, {c: ROSE, a: t.a});
+    const sw = C.phase === 'rest' ? -1.25 + 2.5 * clamp((C.t - C.t1 - 0.04) / T.sweep, 0, 1) : -3, say = C.phase === 'fly' ? C.n : count(C, h.landed);
+    g.draw({heap: h, k, off: C.off, shake: [C.sx, C.sy], text: say ? '+' + U.fmt(say) : '', pop: C.pop * (C.phase === 'fly' ? 0.7 + 0.3 * f : 1), a: C.phase === 'fly' ? f : 1, floor: f, rings: C.rings, sweep: sw});
+  }
+  // ---------- into your balance ----------
+  const qmul = (p, q) => [p[3] * q[0] + p[0] * q[3] + p[1] * q[2] - p[2] * q[1], p[3] * q[1] - p[0] * q[2] + p[1] * q[3] + p[2] * q[0], p[3] * q[2] + p[0] * q[1] - p[1] * q[0] + p[2] * q[3], p[3] * q[3] - p[0] * q[0] - p[1] * q[1] - p[2] * q[2]];
+  const FACE = (a => [Math.sin(a / 2), 0, 0, Math.cos(a / 2)])((90 - 42) * Math.PI / 180);   // a plate turned to face you
+  function lift(C) {                                           // the heap lets go of the floor: the top ones first, one after another
+    if (C.over || C.phase === 'fly') return; C.phase = 'fly'; C.t1 = C.t; C.speed = 1; C.el.classList.add('go'); C.trail = [];
+    C.chip = C.o.chip && C.o.chip.isConnected && C.o.chip.getBoundingClientRect().width ? C.o.chip : null; C.b = C.chip && C.chip.querySelector('b'); C.base = C.o.base != null ? C.o.base : C.b ? +C.b.textContent.replace(/[^0-9]/g, '') || 0 : 0;
+    const r = C.chip && C.chip.getBoundingClientRect(), v = G().view; C.to = r ? {x: r.left + Math.min(18, r.width / 2), y: r.top + r.height / 2} : {x: v.w / 2, y: -60}; const d = v.far * 0.86; C.end = G().back(C.to.x, C.to.y, d); C.endS = r ? 24 / (v.f / d) : 0.5;
+    const order = C.heap.bodies.map(B => B).sort((p, q) => q.p[1] - p.p[1]), gap = Math.min(0.03, T.spread / C.m); C.off = [];
+    order.forEach((B, i) => { B.in = true; C.off[B.i] = {p: B.p.slice(), q: B.q.slice(), s: 1, from: B.p.slice(), q0: B.q.slice(), at: i * gap, side: (Math.random() - 0.5) * 1.1, spin: (Math.random() < 0.5 ? -1 : 1) * (1 + Math.random()) * Math.PI, home: false}; });
+    const H = U.H; if (H) { if (H.sfx) H.sfx('kitOut'); H.buzz(15); }
+  }
+  function fly(C, dt) {
+    const t = (C.t - C.t1) * C.speed; C.trail.length = 0; let left = 0;
+    for (const o of C.off) {
+      if (!o || o.home) continue; const u = clamp((t - o.at) / T.fly, 0, 1); left++;
+      const e = u * u * (2.2 - 1.2 * u), up = Math.sin(Math.PI * Math.min(1, u * 1.15)) * 0.5, s = 1 + (C.endS - 1) * Math.pow(u, 1.5), w = Math.min(1, u * 1.6), q = [0, 1, 2, 3].map(i => o.q0[i] * (1 - w) + FACE[i] * w * (o.q0[0] * FACE[0] + o.q0[3] * FACE[3] < 0 ? -1 : 1)), a = o.spin * u * (1 - u) * 1.2;
+      for (let i = 0; i < 3; i++) o.p[i] = o.from[i] + (C.end[i] - o.from[i]) * e; o.p[0] += o.side * Math.sin(Math.PI * u); o.p[1] += up * (1 - u); o.q = qmul(q, [0, Math.sin(a / 2), 0, Math.cos(a / 2)]); o.s = s;
+      if (u > 0.25) C.trail.push({p: o.p.slice(), s: 0.9 * s, a: 0.16 * Math.sin(Math.PI * u)});
+      if (u >= 1) { o.home = true; o.s = 0; left--; arrive(C); }
+    }
+    if (!left) end(C);
+  }
+  function arrive(C) {                                         // one is in: your balance goes up by what it stands for
+    C.got++; const now = performance.now(), v = count(C, C.got); if (C.b && C.b.isConnected) U.setText(C.b, C.b.dataset.short ? U.short(C.base + v, +C.b.dataset.short) : U.fmt(C.base + v));
+    if (now - (C.tick || 0) < 45 && C.got < C.m) return; C.tick = now; if (C.chip) { U.bump(C.chip); U.burst(C.to.x, C.to.y, {n: 5, v0: 50, v1: 190, g: 160, life: 0.2, s0: 4, s1: 10, colors: U.CREDIT}); } if (U.H && C.chip) U.H.sfx('coin', Math.floor(C.got / C.m * 11));
+  }
+  function end(C) {
+    if (C.over) return; C.over = true; cancelAnimationFrame(C.raf); if (cur === C) cur = null; G().unmount(); C.el.classList.remove('on'); C.el.classList.add('out'); setTimeout(() => C.el.remove(), 220);
+    if (C.b && C.b.isConnected) U.setText(C.b, C.b.dataset.short ? U.short(C.base + C.n, +C.b.dataset.short) : U.fmt(C.base + C.n)); if (C.o.done) C.o.done();
+  }
+  function frame(C, now) {
+    if (C.over) return; const dt = C.last ? clamp((now - C.last) / 1000, 0, 0.05) : 1 / 60; C.last = now;
+    C.slow = C.t > 0.3 && dt > 0.024 ? (C.slow || 0) + 1 : Math.max(0, (C.slow || 0) - 0.25); if (C.slow > 8) { C.slow = 0; G().ease(); }   // (it can't keep up: a little less sharp)
+    if (G().lost) return end(C);                               // (the phone took the graphics away: the credits are yours all the same)
+    if (!hold) { step(C, dt); if (!C.over) paint(C); } if (!C.over) C.raf = requestAnimationFrame(t => frame(C, t));
+  }
+  document.addEventListener('visibilitychange', () => { if (document.hidden && cur) end(cur); });   // put away meanwhile: it is all there when you are back
+  return {can, likely, warm, drop, T, MOST, get cur() { return cur; }, set off(v) { off = !!v; }, get off() { return off; }, hurry: () => { if (cur) hurry(cur); },
+    get hold() { return hold; }, set hold(v) { hold = !!v; }, step(sec, fps = 60) { for (let i = 0, n = Math.round(sec * fps); i < n && cur; i++) step(cur, 1 / fps); if (cur) paint(cur); },   // tests: its clock stopped, and moved on by hand
+    sounds: A => { sounds(A); return SND; }};
+})());

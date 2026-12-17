@@ -46,7 +46,7 @@ LFUI.add('results', (() => {
     const el = sc.el;
     document.body.appendChild(el);
     U.cover(el, 300);                  // (once it has faded in)
-    const C = {el, sc, counters: [], done: false, rec, unl};
+    const C = {el, sc, counters: [], done: false, rec, unl}; if (U.credits) U.credits.warm();
     cur = C;
     const chip = el.querySelector('.bal .cchip');
     U.hold(coins); U.chips();          // the balance shows what you had until the credits land
@@ -66,7 +66,13 @@ LFUI.add('results', (() => {
       if (q) { U.setText(rpEl, fmtRp(d)); return; }
       C.counters.push(U.count(rpEl, 0, d, 800, {fmt: fmtRp, tick: v => LFPresent.cue('count', {k: Math.abs(v / (d || 1))}), done: () => ding(g)}));
     });
-    sc.at(rA + 0.85, q => {
+    // your credits: where they can fall, they do so last of all, once there is nothing else left to see, and then the number is there
+    const rain = coins > 0 && !!U.credits && U.credits.likely(), tEnd = rA + 1.7 + rU + unl.length * 0.35; C.rain = rain;
+    sc.at(rain ? tEnd + 0.15 : rA + 0.85, q => {
+      if (rain && (!q || C.tap)) {
+        C.counters.push(U.flyCoins({x: innerWidth / 2, y: innerHeight * 0.6}, chip, coins, {base: rec.coins.after - coins, done: () => { C.done = true; U.hold(0); U.chips(); if (cur !== C) return; U.setText(coEl, '+' + U.fmt(coins)); ding(pop('.g.co', 1)); }}));
+        return;
+      }
       const g = pop('.g.co', 1, q);
       if (q) { U.setText(coEl, '+' + U.fmt(coins)); U.hold(0); U.chips(); return; }
       C.counters.push(U.count(coEl, 0, coins, 700, {fmt: v => '+' + U.fmt(v), done: () => ding(g)}));
@@ -82,10 +88,10 @@ LFUI.add('results', (() => {
       sc.redraw();
     }));
     if (win) sc.at(fz, q => { if (!q) U.confetti(); });   // confetti as the freeze-frame lets go
-    sc.at(rA + 1.7 + rU + unl.length * 0.35, () => { C.done = true; });
+    sc.at(tEnd, () => { if (!rain) C.done = true; });
     sc.start({noRobots: !!rec.abandoned});
     boxes(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (cur === C) boxes(); });   // (again in the game's own letters, if they came late)
-    el.addEventListener('pointerdown', e => { if (!e.target.closest('button')) skip(); });
+    el.addEventListener('pointerdown', e => { if (!e.target.closest('button')) skip(true); });
     el.querySelector('[data-act="home"]').addEventListener('click', () => { H.unlock(); leave(() => H.goHome()); });
     try { el.querySelector('[data-act="home"]').focus({preventScroll: true}); } catch (err) {}
     return el;
@@ -105,10 +111,11 @@ LFUI.add('results', (() => {
     if (!film) on();
     return film ? film.el : (cur && cur.el);
   }
-  function skip() {                    // to the end at once: every reward shown, the counting finished (the robots go on)
-    const C = cur; if (!C || C.done) return;
+  function skip(tap) {                 // to the end at once: every reward shown, the counting finished (the robots go on). A tap brings your credits on: they still fall
+    const C = cur; if (!C || C.done || C.tap) return;
+    C.tap = tap === true && C.rain;
     for (const c of C.counters) try { c.finish(); } catch (err) {}
-    C.sc.skip();
+    C.sc.skip(); if (C.tap) return;
     U.hold(0); U.chips();
     C.done = true;
   }
@@ -163,6 +170,12 @@ LFUI.add('results', (() => {
   function welcome(done) {
     const H = U.H, L = LFLabs.byN(1);
     if (document.getElementById('tdone')) return;
+    if (U.credits) U.credits.warm();
+    // your first credits: they fall as you come into the lab
+    const first = () => {
+      const n = LF_CONFIG.coins.tutorial, chip = document.querySelector('#resbar [data-coin]'); if (!n || !chip || H.scr !== 'home' || !U.credits || !U.credits.likely() || LFProgress.coins() < n) return;
+      U.hold(n); U.chips(); setTimeout(() => U.flyCoins({x: innerWidth / 2, y: innerHeight * 0.6}, chip, n, {base: LFProgress.coins() - n, done: () => { U.hold(0); U.chips(); }}), 260);
+    };
     const el = U.el(`<div class="ov in" id="tdone" role="dialog" aria-modal="true" aria-labelledby="tdH" style="${U.labVars(L)}">
       <div class="grid"></div>
       <div class="wrap">
@@ -183,7 +196,7 @@ LFUI.add('results', (() => {
     el.querySelector('[data-act="go"]').addEventListener('click', () => {
       H.unlock();
       el.classList.add('out'); setTimeout(() => el.remove(), 300);
-      U.refresh(); H.navUI();
+      U.refresh(); H.navUI(); first();
       if (done) done();
     });
   }

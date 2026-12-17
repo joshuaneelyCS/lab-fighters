@@ -1,0 +1,154 @@
+// Headless checks for getting credits: each one falls as a solid plate of rose gold onto a floor you can't see, and the heap flies into
+// your balance (js/core/heap.js: how they fall; js/ui/credits-gl.js: how they look; js/ui/credits.js: the show). The physics in node,
+// then every place that pays credits out, in the game. Chrome's headless shell (on the GPU, no windows).
+// Usage: node tests/credits-fall.test.mjs [screenshotDir]
+//   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
+import { createRequire } from 'module';
+import { fileURLToPath, pathToFileURL } from 'url';
+import path from 'path';
+import os from 'os';
+import fs from 'fs';
+import vm from 'vm';
+
+const require = createRequire(import.meta.url), here = path.dirname(fileURLToPath(import.meta.url));
+const { chromium } = require(process.env.PLAYWRIGHT_CORE || path.join(os.homedir(), 'Desktop/umigo-2.0/node_modules/playwright-core'));
+const EXE = process.env.CHROME_SHELL || path.join(os.homedir(), 'Library/Caches/ms-playwright/chromium_headless_shell-1255/chrome-headless-shell-mac-arm64/chrome-headless-shell');
+const URL_ = pathToFileURL(path.join(here, '..', 'index.html')).href;
+const SHOTS = process.argv[2] || null; if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
+let pass = 0, fail = 0;
+const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail !== '' ? '  — ' + JSON.stringify(detail) : ''}`); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// ---- 1. how they fall ----
+vm.runInThisContext(fs.readFileSync(path.join(here, '../js/core/heap.js'), 'utf8')); const H = globalThis.LFHeap;
+const fall = (n, seed) => { const h = H.make({ n, seed }), lands = []; let hits = 0; for (let i = 0; i < 120 * 8 && !(h.landed === n && h.t - h.last > 1.2); i++) { h.step(); for (const e of h.hits) { hits++; if (e.first) lands.push([h.t, e.v]); } } return { h, lands, hits }; };
+const low = B => { const R = B.R, e = H.HALF; return B.p[1] - Math.abs(R[3]) * e[0] - Math.abs(R[4]) * e[1] - Math.abs(R[5]) * e[2]; };
+{
+  const bad = [], sunk = [], soft = [], out = [], slow = [];
+  for (const n of [1, 2, 5, 10, 30, 45, 100]) for (const seed of [1, 2, 3, 4]) {
+    const { h, lands } = fall(n, seed), k = `${n}/${seed}`;
+    if (h.landed !== n || lands.length !== n || h.bodies.some(B => !B.p.concat(B.q).every(isFinite))) bad.push(k);
+    for (const B of h.bodies) { B.turn(); if (low(B) < -0.05) sunk.push([k, +low(B).toFixed(3)]); if (Math.abs(B.p[0]) > h.a || Math.abs(B.p[2]) > h.b) out.push(k); }
+    const s = lands.filter(l => l[1] < 4).length; if (s > n * 0.04) soft.push([k, s]); if (h.last > 4.6) slow.push([k, h.last]);
+  }
+  check('every credit falls and lands, once', !bad.length, bad);
+  check('none sinks into the floor', !sunk.length, sunk);
+  check('none leaves the floor\'s edge', !out.length, out);
+  check('they land hard (but for a few on their way down against another)', !soft.length, soft);
+  check('even a hundred are down in under five seconds', !slow.length, slow);
+  const P = r => JSON.stringify(r.h.bodies.map(B => B.p)); check('the same seed always falls the same way, another another', P(fall(12, 9)) === P(fall(12, 9)) && P(fall(12, 9)) !== P(fall(12, 10)));
+  const h = fall(30, 5).h, top = Math.max(...h.bodies.map(B => B.p[1])), flat = h.bodies.filter(B => Math.abs(B.R[4]) > 0.8).length; check('thirty make a heap, most of them lying flat on each other', top > 0.2 && top < 1.6 && flat > 22, { top: +top.toFixed(2), flat });
+}
+
+// ---- the game ----
+const browser = await chromium.launch({ executablePath: EXE, headless: true, args: ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });
+async function open(o = {}) {
+  const [width, height] = o.size || [402, 874], context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, reducedMotion: o.reduce ? 'reduce' : 'no-preference' });
+  await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
+  const page = await context.newPage(), errors = [];
+  page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error' && !/ERR_F|net::/.test(m.text())) errors.push(m.text()); });
+  if (o.nogl) await page.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t, ...a) { return t === 'webgl2' ? null : g.call(this, t, ...a); }; });
+  await page.goto(URL_ + (o.q || '')); await page.waitForFunction(() => window.LF && LF.G && window.LFUI && LFUI.credits && LFUI.H);
+  await page.evaluate(hold => { LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); document.querySelectorAll('.ov').forEach(e => e.remove()); Object.assign(LFProgress.pro, { coins: 1000, bucks: 900 }); LFProgress.save(); LF.goHome(); LFUI.credits.hold = hold; }, !o.live);
+  return { context, page, errors };
+}
+const E = (p, f, a) => p.evaluate(f, a), until = (p, f, ms = 12000) => p.waitForFunction(f, null, { timeout: ms }).then(() => true, () => false);
+const shot = async (p, n) => { if (SHOTS) { await sleep(250); await p.screenshot({ path: path.join(SHOTS, n + '.png') }); } };
+const now = (p, q) => E(p, q => { const C = LFUI.credits.cur, c = document.querySelector(q); return { n: C && C.n, phase: C && C.phase, chip: c ? +c.querySelector('b').textContent.replace(/\D/g, '') : null, coins: LFProgress.coins(), left: document.querySelectorAll('.ct').length }; }, q);
+// its clock stopped: on to a phase, or to the end
+const on = (p, ph) => E(p, ph => { const C = LFUI.credits; for (let i = 0; i < 1500 && C.cur && C.cur.phase !== ph; i++) C.step(1 / 60); return C.cur && C.cur.phase; }, ph);
+// a payout, from the tap to the balance: the old balance stays until they land in it, then it is right, and nothing is left behind
+async function pays(page, name, q, n, go, pic) {
+  const was = await E(page, () => LFProgress.coins()); await go(); const came = await until(page, () => LFUI.credits.cur), a = await now(page, q);
+  await on(page, 'rest'); if (pic) await shot(page, pic); const r = await now(page, q); await on(page, 'fly'); await E(page, () => LFUI.credits.step(0.55)); const f = await now(page, q); await on(page, 'none'); await sleep(350); const z = await now(page, q);
+  check(`${name}: all ${n} fall, and only then is your balance up`, came && a.n === n && a.coins === was + n && a.chip === was && r.chip === was && r.phase === 'rest', { a, r: r.phase });
+  check(`${name}: it counts up as they fly in, and ends right`, f.chip > was && f.chip <= was + n && z.chip === was + n && !z.left && !z.phase, { f: f.chip, z });
+}
+
+// ---- 2. everywhere credits are won ----
+{
+  const { context, page, errors } = await open();
+  await E(page, () => { LFProgress.pro.rp = LFProgress.pro.best = 60; LFProgress.save(); LFUI.H.page('rewards'); }); await sleep(700);
+  await pays(page, 'the daily gift', '#rwS [data-coin]', 20, () => page.click('[data-daily]'), 'daily');
+  const id = await E(page, () => { const b = [...document.querySelectorAll('#rwS [data-claim]')].find(b => /:50$/.test(b.dataset.claim)); return b && b.dataset.claim; });
+  if (id) await pays(page, 'a reward on the road', '#rwS [data-coin]', await E(page, () => 50), () => page.click(`[data-claim="${id}"]`)); else check('a reward on the road is ready to claim', false);
+  await E(page, () => LFUI.H.page('shop')); await sleep(900);
+  await page.click('[data-cx="cr-550"]'); await page.waitForSelector('.sh [data-v="1"]');
+  const cost = await E(page, () => LF_CONFIG.exchange.find(x => x.id === 'cr-550').coins);
+  await pays(page, 'credits for Stars', '#resbar [data-coin]', cost, () => page.click('.sh [data-v="1"]'), 'shop');
+  check('no errors', !errors.length, errors); await context.close();
+}
+{
+  const { context, page, errors } = await open();
+  const n = await E(page, () => { LFUI.H.page('pass'); return LF_CONFIG.pass.tiers[0][0].coins; }); await sleep(900);
+  await pays(page, 'the Bad Pass', '.bp-cash [data-coin]', n, () => E(page, () => document.querySelector('.bpc.f[data-n="1"]').click()), 'pass');
+  check('no errors', !errors.length, errors); await context.close();
+}
+
+// ---- 3. a specimen case: they burst out of it and fall in front of it, then the next beat comes ----
+{
+  const { context, page, errors } = await open();
+  const play = () => E(page, () => { LF.kit.K.hold = true; LFUI.H.reveal({ coins: 45, mats: { O: 6, C: 4 }, cards: { spear: 4 }, fresh: [] }, { title: 'Test case', sub: '', tier: 'large' }, () => { window.__done = 1; }); LF.kit.K.hold = true; });
+  const toFall = () => E(page, () => { for (let f = 0; f < 900 && !LFUI.credits.cur; f++) LF.kit.step(1 / 60); return LFUI.credits.cur && LFUI.credits.cur.n; });
+  await play(); await page.waitForFunction(() => LF.kit.K.ready, null, { timeout: 30000 }); const n = await toFall(); await on(page, 'rest'); await sleep(600); const still = await E(page, () => LF.kit.K.still); await shot(page, 'case');
+  await on(page, 'none'); const b = await E(page, () => { LF.kit.step(0.8); const K = LF.kit.K; return { still: K.still, beat: K.seq.cur && K.seq.cur.kind }; });
+  check('a case: its credits fall first, while the case waits, then its atoms come', n === 45 && still && !b.still && b.beat === 'atoms', { n, still, b });
+  await E(page, () => { for (let f = 0; f < 3000 && !LF.kit.K.shown; f++) LF.kit.step(1 / 60); LF.kit.step(1.2); }); check('and they are in its summary', await E(page, () => LF.kit.K.shown && /\+45/.test(document.getElementById('kitLoot').textContent)));
+  await E(page, () => { LF.kit.K.hold = false; LF.kit.close(); }); await page.waitForFunction(() => !LF.kit.K.on); await play(); await page.waitForFunction(() => LF.kit.K.ready); await toFall();
+  const s = await E(page, () => { LF.kit.skip(); const K = LF.kit.K; LF.kit.step(0.5); return { cur: !!LFUI.credits.cur, still: K.still }; }); check('skipping the case skips them too', !s.cur && !s.still, s);
+  check('no errors', !errors.length, errors); await context.close();
+}
+
+// ---- 4. after a match: last of all, and a tap brings them on ----
+{
+  const { context, page, errors } = await open({ q: '?av' });
+  const match = async how => {
+    await E(page, () => { LF.prog.startRanked(LFMatchmaking.makeOpponent(LFProgress.findRequest())); }); await page.waitForFunction(() => LF.scr === 'arena', null, { timeout: 30000 });
+    const was = await E(page, () => LFProgress.coins()); await E(page, how => { LF.manual(true); LF.bot(false); LF.step(6.5); LF.prog.hurt(how === 'win' ? 'b' : 'p', 99999); for (let k = 0; k < 120; k++) LF.step(1 / 30); LF.manual(false); }, how);
+    for (let k = 0; k < 80 && !(await E(page, () => !!document.getElementById('res'))); k++) { await E(page, () => { let f = LFUI.results.film; if (f) f.skip(); f = LFUI.results.film; if (f && f.next) f.next(); }); await sleep(200); }
+    await page.waitForSelector('#res [data-act="home"]'); return was;
+  };
+  const home = async () => { await E(page, () => document.querySelector('#res [data-act="home"]').click()); await until(page, () => !document.getElementById('res')); for (let k = 0; k < 12 && await E(page, () => document.querySelectorAll('.ov').length); k++) { await E(page, () => document.querySelectorAll('.ov [data-act="go"]').forEach(b => b.click())); await sleep(250); } await E(page, () => { if (LF.scr !== 'home') LF.goHome(); }); };
+  const was = await match('win'), q = '#res .bal .cchip'; const came = await until(page, () => LFUI.credits.cur, 20000), a = await now(page, q), seen = await E(page, () => [...document.querySelectorAll('#res .g')].filter(g => !g.matches('.co')).every(g => +getComputedStyle(g).opacity > 0.5)); await on(page, 'rest'); await shot(page, 'win');
+  check('a win: they fall once everything else is up', came && a.n === 30 && a.chip === was && seen, { a, seen }); await on(page, 'none'); await sleep(500);
+  const z = await now(page, q), co = await E(page, () => document.querySelector('#res .g.co').textContent); check('a win: then your balance and the +30 are there', z.chip === was + 30 && /\+30/.test(co) && !z.left, { z, co }); await home();
+  const w2 = await match('loss'); await sleep(700); await E(page, () => document.getElementById('res').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))); const t = await until(page, () => LFUI.credits.cur, 1500), b = await now(page, q);
+  check('a tap on the results brings them on at once (they still fall)', t && b.n === 10 && b.chip === w2, b); await E(page, () => document.querySelector('#res [data-act="home"]').click()); await sleep(600);
+  const y = await now(page, '#resbar [data-coin]'); check('DONE while they fall: they are yours, and gone from the screen', !y.phase && !y.left && y.coins === w2 + 10, y);
+  check('no errors', !errors.length, errors); await context.close();
+}
+
+// ---- 5. your first credits, on entering the lab ----
+{
+  const { context, page, errors } = await open(); await E(page, () => { LFProgress.pro.coins = 100; LFProgress.save(); LFUI.H.page('home'); LFUI.refresh(); LFUI.results.welcome(); }); await sleep(400);
+  await E(page, () => document.querySelector('#tdone [data-act="go"]').click()); const came = await until(page, () => LFUI.credits.cur, 3000), a = await now(page, '#resbar [data-coin]'); await on(page, 'rest'); await shot(page, 'first'); await on(page, 'none'); await sleep(400); const z = await now(page, '#resbar [data-coin]');
+  check('training done: your first 100 fall as you come in', came && a.n === 100 && a.chip === 0 && z.chip === 100 && !z.left, { a, z }); check('no errors', !errors.length, errors); await context.close();
+}
+
+// ---- 6. taps, a hidden page, many at once, every size of screen ----
+{
+  const { context, page, errors } = await open({ live: true }); await E(page, () => LFUI.H.page('rewards')); await sleep(600);
+  const drop = (n, o = {}) => E(page, ([n, o]) => { window.__end = 0; LFUI.credits.drop(n, Object.assign({ chip: document.querySelector('#rwS [data-coin]'), base: 1000, seed: 3, done: () => { window.__end++; } }, o)); }, [n, o]);
+  const time = async tap => { const t = Date.now(); await drop(30); if (tap) { await sleep(500); await page.touchscreen.tap(200, 500); } await until(page, () => window.__end, 15000); return (Date.now() - t) / 1000; };
+  const slow = await time(false), fast = await time(true); check('thirty take about five seconds; a tap hurries them', slow > 3.8 && slow < 6.5 && fast < slow * 0.72, { slow, fast });
+  await E(page, () => { LFUI.credits.hold = true; }); await drop(30); await on(page, 'rest'); await page.touchscreen.tap(200, 500); check('a tap on the heap takes it', (await now(page, '#rwS [data-coin]')).phase === 'fly'); await on(page, 'none'); check('done is told once', await E(page, () => window.__end) === 1);
+  await drop(30); await E(page, () => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => true }); document.dispatchEvent(new Event('visibilitychange')); }); check('the app put away meanwhile: they are yours', await E(page, () => window.__end === 1 && !LFUI.credits.cur)); await E(page, () => { delete document.hidden; });
+  await drop(1200); const many = await E(page, () => LFUI.credits.cur.m); await on(page, 'rest'); check('1,200 are a hundred plates, each a few', many === 100); await on(page, 'none');
+  await sleep(300); const idle = await E(page, () => { const c = LFUI.creditsGL.canvas; return { wh: c.width * c.height, on: c.isConnected, err: LFUI.creditsGL.info().err }; }); check('afterwards its picture is let go (the phone\'s memory)', idle.wh === 1 && !idle.on && !idle.err, idle);
+  const over = [];
+  for (const [w, h] of [[320, 568], [375, 667], [402, 874], [440, 956], [768, 1024]]) {
+    await page.setViewportSize({ width: w, height: h }); await sleep(150);
+    for (const n of [1, 5, 30, 100]) for (let seed = 1; seed < 4; seed++) { await drop(n, { seed }); await on(page, 'rest');
+      const r = await E(page, () => { const G = LFUI.creditsGL; let x0 = 1e9, x1 = -1e9, y1 = -1e9; for (const B of LFUI.credits.cur.heap.bodies) { B.turn(); const R = B.R; for (let k = 0; k < 8; k++) { const x = k & 1 ? 0.5 : -0.5, y = k & 2 ? 0.0425 : -0.0425, z = k & 4 ? 0.2545 : -0.2545, p = G.at(B.p[0] + R[0] * x + R[1] * y + R[2] * z, B.p[1] + R[3] * x + R[4] * y + R[5] * z, B.p[2] + R[6] * x + R[7] * y + R[8] * z); x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); } } return { l: Math.round(x0), r: Math.round(innerWidth - x1), b: Math.round(innerHeight - y1) }; });
+      if (r.l < -10 || r.r < -10 || r.b < 60) over.push([w, n, seed, r]); await E(page, () => LFUI.credits.cur.finish()); }
+  }
+  check('the heap stays on every screen', !over.length, over); check('no errors', !errors.length, errors); await context.close();
+}
+
+// ---- 7. where it can't be shown ----
+for (const [name, o] of [['a phone set to less motion', { reduce: true }], ['a phone that can\'t draw it', { nogl: true }]]) {
+  const { context, page, errors } = await open({ ...o, live: true }); await E(page, () => LFUI.H.page('rewards')); await sleep(600); await page.click('[data-daily]'); const ok = await until(page, () => document.querySelector('#rwS [data-coin] b').textContent === '1,020', 6000);
+  check(`${name}: paid all the same, without it`, ok && !(await E(page, () => !!LFUI.credits.cur || LFUI.credits.can())) && !errors.length, errors); await context.close();
+}
+await browser.close();
+console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
