@@ -145,7 +145,7 @@ LFUI.add('station', (() => {
     let t = -1, over = false, leaving = -1, tabNow = null, bars = slide(), loop = 0, last = 0, since = 0, ready = GL().ready, paced = 0, aid = 0;
     const R = RG().arm(), L = RG().arm(); R.aim(STOW); L.aim(Object.assign({}, STOW, {c: 'fist'})); R.aim({c: 'can'}); R.snap(); L.snap();
     const P = LFProgress.pro, suitOf = id => LFAvatar.suit(id);
-    const B = {turn: HOMEBOT.geo().turn, spin: 0, skin: P.skin, old: undefined, front: 60, wet: 0, flash: 0, mv: null, was: null};
+    const B = {turn: HOMEBOT.geo().turn, spin: 0, skin: P.skin, old: undefined, front: 60, wet: 0, flash: 0, mv: null};
     const C = {col: canCol(P.skin), to: canCol(P.skin), metal: metal(P.skin), spray: 0};
     const E = {ring: 0, ringc: [.16, .92, 1], ringTo: null, stain: null, glow: null, card: null, cardZ: -60, cardTo: -60, cardAt: 0, gear: 0, gearV: 0, jolt: 0, dim: 0};
     const fx = [], vb = new Float32Array(12 * 420); let act = null, dy = 0, zoom = 1, fid = rnd(4, 7), noted = {};
@@ -236,17 +236,28 @@ LFUI.add('station', (() => {
     const key = e => { if (e.key === 'Escape') close(); }; addEventListener('keydown', key);
 
     // ---------- what the robot does ----------
-    function move(id, long) { if ((B.mv && B.mv.id) === id && long !== true && !long) return; B.was = {pose: botPose(), at: since}; B.mv = id ? {id, at: since, till: long === true ? 1e9 : since + (long || 2), heard: 0} : null; }
+    // (LFAnim.mover takes it from one move to the next and back to standing, turns and jumps finished, feet stepping. It moves in the room:
+    // facing Home's way at rest and you in a move, where B.turn, which its shadow goes by, only follows)
+    const mover = A.mover(() => LFAvatar.place(HOMEBOT.rig(), 0, 0, HOMEBOT.geo().turn), {face: .1}); mover.go(null, 0);
+    function move(id, long, at) {
+      if ((B.mv && B.mv.id) === (id || null) && long !== true && !long || !id && !B.mv) return;
+      B.mv = id ? {id, till: long === true ? 1e9 : since + (long || 2), heard: at || 0, pull: 0} : null; mover.go(id, since, {at: at || 0});
+    }
     function feet() {                                         // it lands from a jump: its boots on the platform
-      const m = B.mv; if (!m) return; const a = since - m.at; if (a < m.heard) m.heard = a;
+      const m = B.mv; if (!m) return; const a = mover.time(since);
       for (const l of A.landings(m.id, m.heard, a)) if (a - l.t < .1) H.play('land', {vol: cl(.45 + l.high * .055, 0, 1), rate: rnd(.95, 1.05)});
       m.heard = a;
     }
-    function botPose() {
-      let p = HOMEBOT.rig(); const m = B.mv;
-      if (m) p = A.sample(m.id, Math.max(0, since - m.at));
-      if (B.was) { const k = ss(0, 0.32, since - B.was.at); if (k >= 1) B.was = null; else p = A.blend(B.was.pose, p, k); }
-      return p;
+    const botPose = () => LFAvatar.place(mover.pose(since), 0, 0, -B.turn);
+    // the dance kept on the song's beat (m: where that is): it starts where the song is, and then a hair faster or slower is all it takes,
+    // never a jump in the middle of a step. It goes round with the song's sixteens; the song itself going back to another of its beats,
+    // it crosses over to the step that belongs there
+    const BEAT = .48, ROUND = 16 * BEAT;
+    function onBeat(m, dt) {
+      const q = B.mv; if (!q || q.id !== 'dance' || !m.on) return;
+      const want = ((m.since % 16 + 16) % 16) * BEAT, off = want - mover.time(since), bar = 4 * BEAT, by = off - Math.round(off / bar) * bar;   // by: how far it is from the song, to the bar
+      if (!q.on || Math.abs(by) > .3 && since - q.on > 1) { const first = !q.on; q.on = since; q.pull = 0; if (first ? Math.abs(off - Math.round(off / ROUND) * ROUND) > .1 : true) { move('dance', true, want + ROUND); B.mv.on = since; } return; }
+      q.pull = cl(q.pull + by * dt * 2.5, -.35, .35); mover.nudge(cl(q.pull + by * 3, -.4, .4) * dt);
     }
     // ---------- what is in the air ----------
     const puff = o => { if (fx.length < 420) fx.push(Object.assign({age: 0, life: 1, vx: 0, vy: 0, vz: 0, drag: 2, s0: 2, s1: 8, a: .5, seed: Math.random() * 9, spin: rnd(0, 6), turn: rnd(-.8, .8), c: [.86, .93, .96], kind: 0, fall: 0, swirl: 0}, o)); };
@@ -426,9 +437,9 @@ LFUI.add('station', (() => {
       if (leaving >= 0) { const c = (n, when, f) => { if (leaving >= when && !noted[n]) { noted[n] = 1; f(); } }; c('o2', .74, () => { for (const s of [1, -1]) steam(s * px, py, 8, {a: .45}); }); c('o3', .97, () => H.rumble(60)); }
       // the robot, its colour, the lights
       C.col = C.col.map((v, i) => v + (C.to[i] - v) * Math.min(1, dt * 9)); B.flash = Math.max(0, B.flash - dt * 2.2); E.ring += (.28 * (leaving < 0) * ss(T.panel, T.end, t) - E.ring) * Math.min(1, dt * 2.6); E.jolt *= Math.exp(-dt * 8);
-      if (E.song) { const m = beat(); E.ring = Math.max(E.ring, .15 + 1.05 * m.k); if (!B.mv && t > T.end) move('dance', true); if (B.mv && B.mv.id === 'dance' && m.on) B.mv.at = since - ((m.since % 16 + 16) % 16) * .48; }
+      if (E.song) { const m = beat(); E.ring = Math.max(E.ring, .15 + 1.05 * m.k); if (!B.mv && t > T.end) move('dance', true); onBeat(m, dt); }
       const rc = E.ringTo || [.16, .92, 1]; E.ringc = E.ringc.map((v, i) => v + (rc[i] - v) * Math.min(1, dt * 6));
-      feet(); if (B.mv && since > B.mv.till) move(null);
+      feet(); if (B.mv && since > B.mv.till && (mover.steady(since) || since > B.mv.till + 1.2)) move(null);   // (never in the middle of a jump or a turn)
       const face = leaving < 0 && B.mv ? .1 : HOMEBOT.geo().turn; B.turn += (face - B.turn) * Math.min(1, dt * 5);
       if (E.cardTo < -1) E.cardZ += (E.cardTo - E.cardZ) * Math.min(1, dt * 9); else { const u = since - E.cardAt, k = cl((u - .06) / (CARDUP - .06)), q = u - CARDUP; E.cardZ = -60 * (1 - k * k * k * (k * (6 * k - 15) + 10)) + (q > 0 ? .9 * S(q * 30) * Math.exp(-q * 13) : 0); } 
       // the camera
