@@ -13,9 +13,9 @@
 .dusk .s-hero+section{margin-top:18px}
 .dusk .sech{position:relative;z-index:1;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 0 -10px;padding:0 16px}
 .dusk :is(.s-cases,.s-atoms) .sech{margin-bottom:-24px}.dusk :is(.s-credits,.s-bucks) .sech{margin-bottom:-32px}.dusk .s-market .sech{margin-bottom:4px}
-.dusk .sech h2{margin:0;color:#fff;font:800 clamp(27px,7.9vw,36px)/1 var(--wd);white-space:nowrap;text-shadow:var(--one)}
+.dusk .sech h2{margin:0;color:#fff;font:800 clamp(27px,7.9vw,36px)/1 var(--text);white-space:nowrap;text-shadow:var(--one)}
 .dusk .s-bucks .sech h2{font-size:clamp(23px,6.9vw,32px)}
-.dusk .sech .tm{display:flex;align-items:baseline;gap:6px;margin:0 0 3px;font:800 clamp(14px,4vw,17px)/1 var(--wd);white-space:nowrap;text-shadow:var(--one)}
+.dusk .sech .tm{display:flex;align-items:baseline;gap:6px;margin:0 0 3px;font:800 clamp(14px,4vw,17px)/1 var(--text);white-space:nowrap;text-shadow:var(--one)}
 .dusk .sech .tm span{opacity:.62}
 .dusk .sech .tm b{min-width:4.6ch;font:inherit;font-variant-numeric:tabular-nums;text-align:right}
 
@@ -40,13 +40,13 @@
 .dusk .sc .pic{aspect-ratio:180/168}.dusk .pk .pic{aspect-ratio:370/168}
 .dusk .tl:active .pic{transform:translateY(-3px) scale(1.04)}
 .dusk .tl:active .key{transform:translateY(2px) scale(.98)}
-.dusk .tl .nm{display:block;margin:-14px 0 7px;font:800 clamp(15px,4.4vw,20px)/1.15 var(--wd);white-space:nowrap;text-shadow:var(--one)}
+.dusk .tl .nm{display:block;margin:-14px 0 7px;font:800 clamp(15px,4.4vw,20px)/1.15 var(--text);white-space:nowrap;text-shadow:var(--one)}
 .dusk .tl .nm.sm{font-size:clamp(12.5px,3.7vw,17px);line-height:1.37}
 .dusk .tl .nm.amt{font-size:clamp(20px,6vw,27px);line-height:1.02;margin:-16px 0 7px}
 .dusk .tl>.key{display:flex;width:calc(100% - 4px);margin:0 auto;padding-left:4px;padding-right:4px}
 .dusk .tl .n{position:absolute;right:5%;top:calc((100vw - 32px)/3*.80);font-size:clamp(19px,5.6vw,25px)}
 /* the daily deals */
-.dusk .sale{position:absolute;left:3px;top:15px;padding:4px 7px 5px;border-radius:8px;background:linear-gradient(#ff9d3c,#f4590a);box-shadow:inset 0 1.5px 0 #ffd9a8,0 3px 8px #0009;font:800 14px/1 var(--wd);font-style:normal;text-shadow:0 1px 0 var(--ol)}
+.dusk .sale{position:absolute;left:3px;top:15px;padding:4px 7px 5px;border-radius:8px;background:linear-gradient(#ff9d3c,#f4590a);box-shadow:inset 0 1.5px 0 #ffd9a8,0 3px 8px #0009;font:900 14px/1 var(--num);font-style:normal;text-shadow:0 1px 0 var(--ol)}
 .dusk .dl.gone{cursor:default}
 .dusk .dl.gone .pic{opacity:.3}.dusk .dl.gone :is(.nm,.n){opacity:.5}
 .dusk .dl.free:not(.gone) .key::before{content:"";position:absolute;inset:-9px -5px -13px;border-radius:99px;background:radial-gradient(closest-side,#a8ff3a73,#a8ff3a00);animation:dkHalo 2.6s ease-in-out infinite;pointer-events:none;z-index:-1}
@@ -61,7 +61,7 @@
 .dusk .pk .ft .key{--kh:clamp(46px,13vw,56px);min-width:132px}
 /* atoms: how many of each, under it */
 .dusk .qs{position:absolute;left:0;right:0;top:0;display:block;aspect-ratio:120/140;pointer-events:none}
-.dusk .qs b{position:absolute;top:80.5%;width:34%;margin-left:-17%;font:800 clamp(15px,4.4vw,20px)/1 var(--wd);font-variant-numeric:tabular-nums;text-shadow:0 1.5px 0 var(--ol),0 0 6px #0f091b}
+.dusk .qs b{position:absolute;top:80.5%;width:34%;margin-left:-17%;font:900 clamp(15px,4.4vw,20px)/1 var(--num);font-variant-numeric:tabular-nums;text-shadow:0 1.5px 0 var(--ol),0 0 6px #0f091b}
 .dusk .qs b:nth-child(1){left:34%}.dusk .qs b:nth-child(2){left:66%}
 .dusk .qs.n3 b{width:30%;margin-left:-15%}.dusk .qs.n3 b:nth-child(1){left:24%}.dusk .qs.n3 b:nth-child(2){left:50%}.dusk .qs.n3 b:nth-child(3){left:77%}
 .dusk .kt .nm{margin-top:0}
@@ -88,8 +88,8 @@
 @keyframes hoM{0%{opacity:0;transform:none}15%{opacity:.9}75%{opacity:.6}100%{opacity:0;transform:translate(10px,-170px)}}
 .dusk .ho-f{position:absolute;z-index:1;left:16px;right:12px;bottom:4px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
 .dusk .ho-n{display:grid;gap:7px;min-width:0}
-.dusk .ho-n b{font:800 clamp(27px,8vw,38px)/.98 var(--wd);text-shadow:0 3px 0 var(--ol),0 0 16px #0f091b;text-wrap:balance}
-.dusk .rb{justify-self:start;padding:5px 11px 6px;border-radius:8px;background:linear-gradient(#ff9d3c,#f4590a);box-shadow:inset 0 1.5px 0 #ffd9a8,0 3px 10px #0009;font:800 14px/1 var(--wd);font-style:normal;white-space:nowrap;text-shadow:0 1px 0 var(--ol)}
+.dusk .ho-n b{font:800 clamp(27px,8vw,38px)/.98 var(--text);text-shadow:0 3px 0 var(--ol),0 0 16px #0f091b;text-wrap:balance}
+.dusk .rb{justify-self:start;padding:5px 11px 6px;border-radius:8px;background:linear-gradient(#ff9d3c,#f4590a);box-shadow:inset 0 1.5px 0 #ffd9a8,0 3px 10px #0009;font:800 14px/1 var(--text);font-style:normal;white-space:nowrap;text-shadow:0 1px 0 var(--ol)}
 .dusk .ho .key{--kh:clamp(54px,15.4vw,66px);flex:none;min-width:46%;margin-bottom:2px}
 .dusk .ho .key.d{font-size:20px}
 .dusk .ho:active .key{transform:translateY(2px) scale(.98)}
@@ -99,7 +99,7 @@
 .dusk .mk{position:relative;display:block;aspect-ratio:183/150;margin:0;padding:0;overflow:hidden;border:0;border-radius:18px;background:var(--pg);color:#fff;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .11s}
 .dusk .mk:active{transform:scale(.97)}
 .dusk .mk-a{display:block;width:100%;height:100%;object-fit:cover}
-.dusk .mk .nm{position:absolute;z-index:1;left:12px;right:8px;bottom:10px;font:800 clamp(18px,5.3vw,24px)/1.05 var(--wd);text-align:left;white-space:nowrap;text-shadow:0 2px 0 var(--ol)}
+.dusk .mk .nm{position:absolute;z-index:1;left:12px;right:8px;bottom:10px;font:800 clamp(18px,5.3vw,24px)/1.05 var(--text);text-align:left;white-space:nowrap;text-shadow:0 2px 0 var(--ol)}
 .dusk .mk .ico{position:absolute;z-index:1;right:10px;top:10px;width:22px;height:22px;color:#efe2ff;opacity:.85;filter:drop-shadow(0 2px 3px #000a)}
 
 /* ---------- waiting for the App Store (a pack alone: a friend who has yet to answer waits too, on the Social tab, and you can still cancel) ---------- */
@@ -119,14 +119,14 @@
 .dusk .si small{opacity:.7}
 .dusk .ka2 .key{--kh:54px;width:100%}.dusk .ka2 .key.d{font-size:20px}
 .dusk .kml{display:flex;justify-content:center;gap:20px;margin:0}
-.dusk .kml span{display:grid;justify-items:center;gap:5px}.dusk .kml .atile{width:44px;font-size:14px}.dusk .kml .atile em{display:none}.dusk .kml b{font:800 22px/1 var(--wd);font-variant-numeric:tabular-nums;text-shadow:0 1.5px 0 var(--ol)}
+.dusk .kml span{display:grid;justify-items:center;gap:5px}.dusk .kml .atile{width:44px;font-size:14px}.dusk .kml .atile em{display:none}.dusk .kml b{font:900 22px/1 var(--num);font-variant-numeric:tabular-nums;text-shadow:0 1.5px 0 var(--ol)}
 .dusk .sb{padding:0 34px}
 /* progress toward a construct's next level: its own cards, and what you are about to add (bright) */
 .dusk .pbr{position:relative;display:block;height:24px;overflow:hidden;border-radius:9px;background:#07030f;box-shadow:0 0 0 1.5px #d9b8ff40}
 .dusk .pbr i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#e3c7ff,#a35cff 48%,#6f2be0)}
 .dusk .pbr i.ad{background:linear-gradient(#f6ffd0,#a9f53a 48%,#5fcb14)}
 .dusk .pbr.up i{background:linear-gradient(#e4ffb0,#8eea3c 48%,#43b512)}
-.dusk .pbr b{position:absolute;inset:0;display:grid;place-items:center;font:800 18px/1 var(--wd);font-variant-numeric:tabular-nums;text-shadow:0 1px 0 var(--ol)}
+.dusk .pbr b{position:absolute;inset:0;display:grid;place-items:center;font:900 18px/1 var(--num);font-variant-numeric:tabular-nums;text-shadow:0 1px 0 var(--ol)}
 .dusk .sup{display:flex;align-items:center;justify-content:center;gap:8px}.dusk .sup .ico{width:26px;height:26px;color:#a9f53a;stroke-width:3}.dusk .sup .cdi{width:44px}
 
 /* the Shop's loops run only while it's on screen */

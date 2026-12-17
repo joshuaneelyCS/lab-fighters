@@ -5,10 +5,10 @@
    level (so its health), the damage numbers and the list of hits on or off, and Clear · #sbHits: the last hits, down the side ·
    .sb-peek: the page a swipe shows on its way into the arena */
 #app.sb #foeH>.fplate,#app.sb #slotsBot{display:none}
-#sbEdit,#sbOpt,#sbMenu,#sbHits,.sb-peek{--wd:'Drip','Knewave','Barlow Condensed',system-ui,sans-serif}
+#sbEdit,#sbOpt,#sbMenu,#sbHits,.sb-peek{}
 
 /* ---------- its two keys ---------- */
-#sbEdit,#sbOpt,#sbClear{border:0 solid transparent;border-radius:0;background:none;color:#fff;font:800 20px/1 var(--wd);text-shadow:0 2px 0 var(--ol);white-space:nowrap;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#sbEdit,#sbOpt,#sbClear{border:0 solid transparent;border-radius:0;background:none;color:#fff;font:800 20px/1 var(--spray);text-shadow:0 2px 0 var(--ol);white-space:nowrap;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #sbEdit,#sbOpt{display:none;pointer-events:auto;transition:transform .12s}
 #sbEdit{position:absolute;top:max(8px,env(safe-area-inset-top));left:0;right:0;width:max-content;height:46px;margin:0 auto;padding:0 19px 4px 15px;align-items:center;gap:7px;border-image:url(../media/shop/cap-v.webp?v=1) 0 66 fill/0 23px;background:url(../media/shop/cap-v-m.webp?v=1) 50%/calc(100% - 41px) 100% no-repeat}
 #app.sb #sbEdit{display:flex}
@@ -25,14 +25,14 @@
 #sbMenu[hidden],#app:not(.sb) #sbMenu{display:none}
 @keyframes sbmenu{0%{opacity:0;transform:scale(.55)}100%{opacity:1;transform:none}}
 .sbrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;min-height:52px;padding:7px 0;border-bottom:1.5px solid #d9b8ff1f}   /* (on the narrowest phones a row's control goes under its name) */
-.sbrow>b{color:#fff;font:800 19px/1 var(--wd);text-shadow:0 2px 0 var(--ol);white-space:nowrap}
+.sbrow>b{color:#fff;font:800 19px/1 var(--text);text-shadow:0 2px 0 var(--ol);white-space:nowrap}
 .sbseg,.sblv{flex:none;display:flex;align-items:center;gap:2px;height:38px;padding:0 3px;border-radius:14px;background:#07030f;box-shadow:inset 0 2px 6px #000,0 0 0 1.5px #d9b8ff33}
-.sbseg button{flex:none;height:32px;padding:0 8px 1px;border:0;border-radius:11px;background:none;color:#fff;font:800 15.5px/1 var(--wd);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.sbseg button{flex:none;height:32px;padding:0 8px 1px;border:0;border-radius:11px;background:none;color:#fff;font:800 15.5px/1 var(--spray);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .sbseg button[aria-pressed="false"]{opacity:.62}
 .sbseg button[aria-pressed="true"],.sblv button{background:linear-gradient(#c58cff,#8f38f4 52%,#6b1bd2);box-shadow:inset 0 1.5px 0 #ecd2ffb3,inset 0 -2.5px 0 #43109c,0 2px 10px #8b4bff66;text-shadow:0 1.5px 0 var(--ol)}
 .sbseg button:active,.sblv button:active{transform:translateY(1px)}
-.sblv b{min-width:56px;color:#fff;font:800 18px/1 var(--wd);text-align:center;text-shadow:0 1.5px 0 var(--ol);white-space:nowrap}
-.sblv button{flex:none;width:34px;height:32px;padding:0;border:0;border-radius:11px;color:#fff;font:900 28px/1 var(--wd);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.sblv b{min-width:56px;color:#fff;font:900 18px/1 var(--num);text-align:center;text-shadow:0 1.5px 0 var(--ol);white-space:nowrap}
+.sblv button{flex:none;width:34px;height:32px;padding:0;border:0;border-radius:11px;color:#fff;font:900 28px/1 var(--spray);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .sblv button:disabled{opacity:.3}
 .sbsw{position:relative;flex:none;width:60px;height:34px;padding:0;border:0;border-radius:17px;background:#07030f;box-shadow:inset 0 2px 6px #000,0 0 0 1.5px #d9b8ff33;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:background .18s}
 .sbsw::after{content:"";position:absolute;top:4px;left:4px;width:26px;height:26px;border-radius:50%;background:linear-gradient(#7c6a99,#4b3b66);box-shadow:inset 0 1.5px 0 #ffffff40,0 2px 5px #000a;transition:transform .2s cubic-bezier(.3,1.4,.5,1)}
@@ -44,7 +44,7 @@
 /* ---------- the last hits, newest on top ---------- */
 #sbHits{display:none;position:absolute;z-index:3;left:max(10px,env(safe-area-inset-left));top:50%;transform:translateY(-50%);flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none}
 #app.sb:not(.sbnolist) #sbHits{display:flex}
-#sbHits .hr{display:flex;align-items:center;gap:6px;height:32px;padding:0 13px 1px;border-radius:16px;background:linear-gradient(#2a1b45e6,#130b22e6);box-shadow:inset 0 0 0 1.5px #d9b8ff47;color:#fff;font:800 16px/1 var(--wd);text-shadow:0 1.5px 0 var(--ol);white-space:nowrap}
+#sbHits .hr{display:flex;align-items:center;gap:6px;height:32px;padding:0 13px 1px;border-radius:16px;background:linear-gradient(#2a1b45e6,#130b22e6);box-shadow:inset 0 0 0 1.5px #d9b8ff47;color:#fff;font:900 16px/1 var(--num);text-shadow:0 1.5px 0 var(--ol);white-space:nowrap}
 #sbHits .hr i{font-style:normal;color:#d58bff}
 #sbHits .hr em{font-style:normal;font-size:19px;color:var(--you);font-variant-numeric:tabular-nums}
 #sbHits .hr.b em{color:var(--bot)}
@@ -53,5 +53,5 @@
 /* ---------- the page on the way in: you and its test dummy on the Shop's floor ---------- */
 #shell .pg-sb{background:#0f091b}
 #shell .pg-sb::before{display:none}
-.sb-peek{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;color:#fff;font:800 clamp(34px,10vw,48px)/1 var(--wd);text-shadow:0 3px 0 var(--ol)}
+.sb-peek{position:absolute;inset:0;display:grid;align-content:center;justify-items:center;color:#fff;font:800 clamp(34px,10vw,48px)/1 var(--text);text-shadow:0 3px 0 var(--ol)}
 .sb-peek::before{content:"";width:min(100vw,520px);aspect-ratio:390/326;margin-bottom:calc(min(100vw,520px)*-.16);background:url(../media/social/practice.webp?v=1) 50% 0/66% auto no-repeat,url(../media/shop/row1.webp?v=1) 50% 0/142% auto no-repeat}

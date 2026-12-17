@@ -29,7 +29,7 @@ LFUI.add('level', (() => {
   // every badge and bar on screen shows your level now
   function refresh() {
     const L = LFProgress.level();
-    for (const b of document.querySelectorAll('[data-lv]')) b.textContent = L.level;
+    for (const b of document.querySelectorAll('[data-lv]:not(button)')) b.textContent = L.level;
     for (const b of document.querySelectorAll('[data-lvbar]')) { b.style.setProperty('--k', L.k.toFixed(4)); b.setAttribute('aria-valuemax', L.span || 1); b.setAttribute('aria-valuenow', L.max ? L.span || 1 : L.into); }
   }
   // after a card upgrade: the RP it earned, from level `before`; past a level, that level and its health

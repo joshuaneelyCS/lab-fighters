@@ -32,7 +32,7 @@
 .cine .cn-nm{display:block;font:700 clamp(22px,calc(var(--h)*.35),42px)/1.12 'Avenir Next','Avenir','Segoe UI',system-ui,-apple-system,sans-serif;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;color:#fff;
   -webkit-text-stroke:.2em var(--ink);paint-order:stroke fill;opacity:0}
 .cine .cn-nm>span{display:inline-block}   /* (made to fit: js/cine.js) */
-.cine .cn-word{display:block;height:var(--h);margin-left:calc(var(--h)*-.045);color:#fbffd6;opacity:0;transform-origin:20% 60%;font:400 var(--h)/1 var(--spray)}
+.cine .cn-word{display:block;height:var(--h);margin-left:calc(var(--h)*-.045);color:#fbffd6;opacity:0;transform-origin:20% 60%;font:800 var(--h)/1 var(--text)}
 .cine .px-let{display:block;height:100%;width:auto;overflow:visible;fill:currentColor}
 .cine .px-let g{stroke:var(--ink);stroke-width:9;stroke-linejoin:round;paint-order:stroke}
 .cine .px-dust{fill:none;stroke:#d8f53a;stroke-linecap:round;opacity:.85}
@@ -55,13 +55,13 @@
 @keyframes cnSplat{from{transform:translate(-50%,-50%) rotate(-30deg) scale(.2)}}
 .cine .cn-logo{position:relative;display:block;width:min(80vw,400px);aspect-ratio:1200/628}
 .cine .cn-logo img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.cine b.cn-logo{display:grid;place-items:center;font:400 46px/1 var(--spray);color:#fff;-webkit-text-stroke:.1em var(--ink);paint-order:stroke fill}
+.cine b.cn-logo{display:grid;place-items:center;font:800 46px/1 var(--text);color:#fff;-webkit-text-stroke:.1em var(--ink);paint-order:stroke fill}
 .cine.cn-in .cn-logo{animation:cnLogo .42s .14s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes cnLogo{0%{opacity:0;transform:scale(2.3) rotate(-7deg)}50%{opacity:1}100%{transform:none}}
 
 /* ---- the way out of it ---- */
 .cine .cn-skip{position:absolute;z-index:8;top:max(14px,calc(env(safe-area-inset-top) + 8px));right:max(14px,env(safe-area-inset-right));min-height:36px;padding:0 15px;border:2px solid #ffffff55;border-radius:99px;
-  background:#0c0614a6;color:#fff;font:800 15px/1 var(--text);letter-spacing:.14em;cursor:pointer}
+  background:#0c0614a6;color:#fff;font:800 15px/1 var(--spray);letter-spacing:.14em;cursor:pointer}
 .cine.cn-hold .cn-skip{opacity:0;pointer-events:none;transition:opacity .2s}
 .cine .cn-next{position:absolute;z-index:8;left:50%;bottom:max(22px,calc(env(safe-area-inset-bottom) + 12px));width:min(72vw,300px);min-height:58px;font-size:27px;letter-spacing:.08em;
   transform:translate(-50%,140%);opacity:0;pointer-events:none}
