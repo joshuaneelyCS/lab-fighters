@@ -1,5 +1,5 @@
 // The Battle page once training is done, laid out like a game's home: three resource tubes along the top (your level
-// and RP, your credits, your Stars with a + into the Shop; credits open it too), your robot in the middle, and a FIGHT button
+// and RP, your credits, your Platinum Credits with a + into the Shop; credits open it too), your robot in the middle, and a FIGHT button
 // on the floor between its feet and the bar. (Your lab is changed from the Sandbox: its Edit Lab button, js/ui/customize.js.)
 // Your name, level and progress hang over your robot on a projected plate of glass (js/ui/plate.js).
 // Beside it, under the Bad Pass, a clamp on the wall holds your flask of Chemical X, as full as you are far toward your next lab clearance (js/ui/ranktube.js).
@@ -32,7 +32,7 @@ LFUI.add('hub', (() => {
             <span class="tube-in">${LFUI.level.bar('tb', L)}${xp.length <= 7 ? `<b>${xp}</b>` : ''}</span>
           </button>
           <button class="tube cr" type="button" data-act="shop" data-to="credits" data-coin aria-label="Credits: ${U.fmt(LFProgress.coins())}. Open the Shop">${U.ic('coin')}${U.crGlint}<b data-short="6">${U.short(LFProgress.coins(), 6)}</b></button>
-          <button class="tube bk" type="button" data-act="shop" data-to="bucks" data-bucks aria-label="Stars: ${U.fmt(LFProgress.bucks())}. Open the Shop">${U.ic('bucks')}<b data-short="5">${U.short(LFProgress.bucks(), 5)}</b><span class="tube-plus" aria-hidden="true">${U.ic('plus')}</span></button>
+          <button class="tube bk" type="button" data-act="shop" data-to="bucks" data-bucks aria-label="${LF_CONFIG.premium}: ${U.fmt(LFProgress.bucks())}. Open the Shop">${U.ic('bucks')}${U.crGlint}<b data-short="5">${U.short(LFProgress.bucks(), 5)}</b><span class="tube-plus" aria-hidden="true">${U.ic('plus')}</span></button>
         </div>`;
     if (html !== was) rb.innerHTML = was = html;      // (drawn again only when it says something new: its tubes slide between Home's places and the other pages')
     U.chips();                         // a balance still flying in shows what it was until it lands

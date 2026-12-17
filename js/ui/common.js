@@ -21,12 +21,12 @@ window.LFUI = (() => {
   U.picon = (id, cls = '') => { const i = U.icon(id); return `<span class="picon ${cls}" style="--c:${i.c}" aria-hidden="true">${U.esc(i.id)}</span>`; };
   U.coinChip = (cls = '') => `<span class="cchip coin ${cls}" data-coin aria-label="Credits">${U.ic('coin')}<b>${U.fmt(LFProgress.coins())}</b></span>`;
   U.crGlint = '<i class="crg" aria-hidden="true"><i></i></i>';   // the light that sweeps over the credit in the resource bar (css/progression.css .crg)
-  U.bucksChip = (cls = '') => `<span class="cchip bucks ${cls}" data-bucks aria-label="Stars">${U.ic('bucks')}<b>${U.fmt(LFProgress.bucks())}</b></span>`;
+  U.bucksChip = (cls = '') => `<span class="cchip bucks ${cls}" data-bucks aria-label="${LF_CONFIG.premium}">${U.ic('bucks')}<b>${U.fmt(LFProgress.bucks())}</b></span>`;
   // your lab clearance, by name, from an amount of Chemical X (yours, or an opponent's); and that amount as it is always shown: in droplets
   U.clearance = rp => 'Clearance ' + LFLabs.of(rp).n;
   U.drops = n => `<span class="drops">${U.ic('drop')}<b>${U.fmt(n)}</b></span>`;
   U.labVars = lab => `--lt:${lab.tint};--lg:${lab.glow}`;
-  U.BUCKS = ['#ffffff', '#ffe0a8', '#ff8a8a', '#ff3b45'];    // a Star's sparkles: its reds, and the lightning in it
+  U.BUCKS = ['#ffffff', '#e6eeff', '#ffc2ea', '#d9ccff'];    // a Platinum Credit's sparkles: white, ice, and the pink and violet its facets catch
   U.CREDIT = ['#ffffff', '#ffe9de', '#ffbfa3', '#f2957a'];   // a credit's sparkles: its rose gold, and the light on it
   // puts text in an element by changing the text node it already has. textContent throws that node away for a new one, and the
   // web view then paints everything on the page's layers again: 60 ms a frame while a number counted up on the results
@@ -62,8 +62,8 @@ window.LFUI = (() => {
   };
 
   // credits spinning from a point to a chip; each landing ticks the chip up by its share, with a little flash of sparkles.
-  // o.bucks: Stars instead, tumbling to a Stars chip. Credits fall in a heap first, with all their weight, and fly to the chip from there
-  // (js/ui/credits.js); what follows here is for Stars, and for a phone that can't draw that
+  // o.bucks: Platinum Credits, tumbling to their own chip. Credits fall in a heap first, with all their weight, and fly to the chip from there
+  // (js/ui/credits.js); what follows here is for Platinum Credits, and for a phone that can't draw that
   U.flyCoins = (from, chip, total, o = {}) => {
     if (!o.bucks && chip && U.credits && U.credits.can()) return U.credits.drop(total, {chip, base: o.base, done: o.done});
     const n = Math.max(1, Math.min(o.n || 10, total)), share = total / n, b = chip && chip.querySelector('b');
@@ -75,8 +75,7 @@ window.LFUI = (() => {
     const colors = o.bucks ? U.BUCKS : U.CREDIT;
     const finish = () => { if (done) return; done = true; for (const a of anims) try { a.finish(); } catch (err) {} if (o.done) o.done(); };
     for (let i = 0; i < n; i++) {
-      const c = U.el(o.bucks ? `<span class="coinfly bkfly" style="--r:${Math.round(Math.random() * 40 - 20)}deg" aria-hidden="true">${U.ic('bucks')}</span>`
-        : `<span class="coinfly crspin" style="--crd:${(-Math.random() * 0.6).toFixed(2)}s" aria-hidden="true"></span>`);
+      const c = U.el(`<span class="coinfly crspin${o.bucks ? ' pt' : ''}" style="--crd:${(-Math.random() * 0.6).toFixed(2)}s" aria-hidden="true"></span>`);
       document.body.appendChild(c); live.set(c, t0 + i * 40);
       const sx = from.x + (Math.random() - 0.5) * 60, sy = from.y + (Math.random() - 0.5) * 30, mx = (sx + tx) / 2 + (Math.random() - 0.5) * 120, my = Math.min(sy, ty) - 60 - Math.random() * 80;
       const a = c.animate([
@@ -173,17 +172,17 @@ window.LFUI = (() => {
   };
   U.rwIcon = (reward, got) => {
     if (reward.case) return `<span class="rwic">${U.caseImg(reward.case)}</span>`;
-    if (reward.coins && !reward.lab) return `<span class="rwic">${U.ic('coin')}</span>`;
+    if (reward.coins && !reward.lab) return `<span class="rwic cr">${U.ic('coin')}</span>`;
     if (reward.bundle) {
       const ms = got && got.mats ? Object.keys(got.mats).slice(0, 4) : ['Na', 'Cl', 'Si', 'O'];
       return `<span class="rwic atoms">${ms.map(m => U.H.atile(m)).join('')}</span>`;
     }
     if (reward.lab) return `<span class="rwic" style="color:${LFLabs.byN(reward.lab).tint}">${U.ic('lab')}</span>`;
-    return `<span class="rwic">${U.ic('coin')}</span>`;
+    return `<span class="rwic cr">${U.ic('coin')}</span>`;
   };
   U.matsLine = mats => Object.entries(mats || {}).filter(([, q]) => q > 0).map(([m, q]) => `${q} ${U.H.MATS[m] || m}`).join(', ');
   U.cash = s => U.esc(s).replace(/(&[#\w]+;)|[^\d.,\s]+/g, (m, e) => e || `<u class="pc">${m}</u>`);   // a price as the App Store gives it: what isn't a number is in plain letters
-  // a glossy key's face (css/steel.css): its colour, what it says; and a price: in credits, in Stars
+  // a glossy key's face (css/steel.css): its colour, what it says; and a price: in credits, in Platinum Credits
   U.key = (tone, html, cls = '') => `<span class="key ${tone} ${cls}">${html}</span>`;
   U.price = (kind, n) => `${U.ic(kind === 'bucks' ? 'bucks' : 'coin', kind === 'bucks' ? 'bk' : 'cr')}<b>${U.fmt(n)}</b>`;
   U.cdi = (k, st) => `<span class="cdi">${st ? U.H.hexCard(k).replace(/st-\w+/, 'st-' + st) : U.H.hexCard(k)}</span>`;   // a construct's card, small
@@ -192,8 +191,8 @@ window.LFUI = (() => {
   // chances to be shown before anything drawn at random is paid for: every sheet that sells a case shows these
   U.caseIn = tier => {
     const c = LF_CONFIG.cases[tier];
-    return [{id: 'cards', ic: U.cdi('spear', 'own'), q: span(c.cards), name: 'Cards'}, {id: 'atoms', ic: U.H.atile('Na'), q: span(c.elements), name: 'Atoms'}, {id: 'coins', ic: U.ic('coin'), q: span(c.coins), name: 'Credits'}]
-      .concat(c.bucks ? [{id: 'bucks', ic: U.ic('bucks', 'bk'), q: pc(c.bucks.p), n: span(c.bucks.n), name: 'Stars'}] : []);
+    return [{id: 'cards', ic: U.cdi('spear', 'own'), q: span(c.cards), name: 'Cards'}, {id: 'atoms', ic: U.H.atile('Na'), q: span(c.elements), name: 'Atoms'}, {id: 'coins', ic: U.ic('coin', 'cr'), q: span(c.coins), name: 'Credits'}]
+      .concat(c.bucks ? [{id: 'bucks', ic: U.ic('bucks', 'bk'), q: pc(c.bucks.p), n: span(c.bucks.n), name: 'Platinum'}] : []);
   };
   U.caseInside = tier => `<ul class="si" aria-label="Every case holds">${U.caseIn(tier).map(i => `<li data-in="${i.id}" aria-label="${i.q.replace(/<[^>]+>/g, '')}${i.n ? ' chance of ' + i.n : ''} ${i.name}"><span class="ic">${i.ic}</span><b>${i.q}</b><small>${i.n ? '+' + i.n : i.name}</small></li>`).join('')}</ul>`;
   // what you just got, all of it together: out of where you tapped, up in front of you, then off to the Laboratory (or sel).

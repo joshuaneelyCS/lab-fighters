@@ -113,7 +113,7 @@ async function resultsHome(page) {
   check('then the Battle hub', await page.evaluate(() => LF.scr === 'home' && !document.getElementById('hub').hidden && !!document.querySelector('#hub [data-act="battle"]')));
   const bk = await page.evaluate(() => { const t = () => document.querySelector('#resbar .tube.bk b').textContent, a = t(); LFProgress.dev.addBucks(12500); LFUI.refresh(); const b = t(), save = LFProgress.pro.bucks; LFProgress.dev.addBucks(-12500); LFUI.refresh();
     return { a, b, save, after: t(), icon: !!document.querySelector('#resbar .tube.bk use[href="#i-bucks"]'), shop: document.querySelector('#resbar .tube.bk').dataset.act }; });
-  check('your Stars have their own tube on the Battle page (short when big), with a way into the Shop', bk.a === '0' && bk.b === '12.5K' && bk.save === 12500 && bk.after === '0' && bk.icon && bk.shop === 'shop', bk);
+  check('your Platinum Credits have their own tube on the Battle page (short when big), with a way into the Shop', bk.a === '0' && bk.b === '12.5K' && bk.save === 12500 && bk.after === '0' && bk.icon && bk.shop === 'shop', bk);
   check('Sandbox and Shop unlocked (no padlocks left), and the robot opens Rewards', await page.evaluate(() => ![...document.querySelectorAll('.nv')].some(b => b.classList.contains('lk') || b.querySelector('.lkb')?.getBoundingClientRect().width) && !document.getElementById('botTap').hidden));
   await reload(page);
   const again = await pro(page);

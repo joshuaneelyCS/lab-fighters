@@ -53,7 +53,7 @@ window.LFProgress = (() => {
     return LFLevel.onward(CF().upgradeCoins, CF().upgradeCoinsStep, lv - 1);
   }
   const coins = () => pro().coins;
-  const bucks = () => pro().bucks;      // Stars, the premium currency
+  const bucks = () => pro().bucks;      // Platinum Credits, the premium currency
   function spend(n) { if (n < 0 || pro().coins < n) return false; pro().coins -= n; return true; }   // the caller saves
   // ---------- your level (js/core/level.js): card upgrades earn RP (pro.xp), and each level adds health ----------
   const level = () => LFLevel.of(pro().xp);
@@ -103,7 +103,7 @@ window.LFProgress = (() => {
     save();
     return out;
   }
-  // credits bought with Stars (LF_CONFIG.exchange). There's no way back: credits never buy Stars.
+  // credits bought with Platinum Credits (LF_CONFIG.exchange). There's no way back: credits never buy those.
   function exchange(id) {
     const it = (CF().exchange || []).find(s => s.id === id), p = pro();
     if (!it || !p.tutorial || p.bucks < it.bucks) return null;
@@ -111,7 +111,7 @@ window.LFProgress = (() => {
     save();
     return {item: it, coins: it.coins, bucks: it.bucks};
   }
-  // the Bad Pass (js/core/pass.js): a tier's reward, lane 'f' (free) or 'b' (Bad), and for Stars its Bad lane or the rest of the tier you are on
+  // the Bad Pass (js/core/pass.js): a tier's reward, lane 'f' (free) or 'b' (Bad), and for Platinum Credits its Bad lane or the rest of the tier you are on
   function claimPass(lane, n) { const out = LFPass.claim(pro(), inv(), lane, n, labMaxN()); if (out) save(); return out; }
   // the daily gift (js/core/daily.js): the present on Home, once training is done
   const dailyReady = () => pro().tutorial && LFDaily.ready(pro());

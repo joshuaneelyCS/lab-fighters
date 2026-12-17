@@ -139,7 +139,7 @@ When a chat adds one of these, it ticks it off here.
 | Claim | a reward claimed, a purchase done, a friend added, an unlock on results | beep |
 | Credits Fall | each credit hitting the floor or the heap: a heavy bar of metal, each one a little different, and the last one slams. Made in code (`knock()` in `js/ui/credits.js`): five or six recorded hits of a thick metal plate would be better | made in code |
 | Credits Land | each credit landing in your balance | beep |
-| Stars Land | Stars arriving | silent (Claim plays) |
+| Platinum Credits Land | Platinum Credits arriving | silent (Claim plays) |
 | Level Up | your level goes up, or you're promoted in ranked | beep |
 | Tube Comes Down | FIGHT pressed: the big glass tube lowers into sight and jolts to a stop on its hoses (0.3 s) | silent (your FIGHT punch covers it) |
 | ~~Tube Falling~~ ✓ | it slams down round your robot and locks: yours (2026-12-15). Its boom is the slam, and its two clanks, 0.44 and 0.60 s in, are the two locks | yours |

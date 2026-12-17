@@ -77,7 +77,7 @@
 .bpc.b .rwic{width:92px;height:84px}
 .bpc .rwic img,.bpc .rwic svg{filter:drop-shadow(0 4px 0 #04141b80)}
 .bpc .rwic svg{width:88%;height:88%}
-.bpc .rwic.bk .ico{width:100%;height:84%}
+.bpc .rwic:is(.cr,.bk) .ico{width:100%;height:84%}
 .bpc .rwic.atoms{gap:3px;width:70px}
 .bpc.b .rwic.atoms{width:82px}
 .bpc .rwic.atoms .atile{width:46%;font-size:13px}
@@ -146,7 +146,7 @@
 .bp-all{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .bp-all>span{display:grid;justify-items:center;gap:0;padding:6px 2px 8px;border-radius:14px;background:linear-gradient(#ffffff2b,#ffffff0d);box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #ffffff59}
 .bp-all .rwic{width:52px;height:46px}
-.bp-all .rwic.bk .ico{width:100%;height:88%}
+.bp-all .rwic:is(.cr,.bk) .ico{width:100%;height:88%}
 .bp-all .rwic.atoms{width:44px}
 .bp-all .q{font-size:21px;margin-top:-6px}
 .bp-acts{order:1;display:grid;grid-template-columns:.8fr 1.2fr;align-items:center;gap:10px;margin-top:2px}
@@ -161,7 +161,7 @@
 .bp-two>.b{background:linear-gradient(#ff4d94,#c71563);box-shadow:0 0 0 2.5px var(--ol),inset 0 0 0 3px #ffc02e}
 .bp-two .or{z-index:1}
 .bp-two .rwic{width:84px;height:78px}
-.bp-two .rwic.bk .ico{width:100%;height:86%}
+.bp-two .rwic:is(.cr,.bk) .ico{width:100%;height:86%}
 .bp-two .rwic.atoms{width:74px}.bp-two .rwic.atoms .atile{font-size:14px}
 .bp-two .bp-bot{width:88px;height:118px}
 .bp-two .bp-bot+.q{position:absolute;bottom:6px}
@@ -175,7 +175,7 @@
 .bp-new canvas{position:absolute;inset:0;width:100%;height:100%;display:none}
 .bp-new .bp-bot{position:relative;width:74%;height:94%;align-self:end}
 .bp-new.live canvas{display:block}.bp-new.live .bp-bot{display:none}
-/* what cases can hold, before any Stars are spent on one */
+/* what cases can hold, before any Platinum Credits are spent on one */
 .bp-ow{order:2;padding:8px 8px 4px;border-radius:14px;background:#12072db3;box-shadow:inset 0 0 0 1.5px #ffffff26}
 .bp-odds{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;color:#fff;text-align:center;font:800 14px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .bpsh .bp-fine{order:3;margin-top:-6px;text-align:center;font-size:12px;line-height:1.2;color:#cdbcf2}
@@ -185,7 +185,7 @@
 .bp-odds thead .ico,.bp-odds thead .atile{display:block;margin:0 auto 3px}
 .bp-odds thead .ico{width:22px;height:22px}
 .bp-odds thead .atile{width:22px;height:22px;font-size:8px}
-.bp-odds thead .cdi{display:block;width:21px;margin:0 auto 2px}.bp-odds thead .ico.bk{width:27px}
+.bp-odds thead .cdi{display:block;width:21px;margin:0 auto 2px}.bp-odds thead .ico:is(.cr,.bk){width:32px;height:18px}
 .bp-odds tr>:first-child{width:17%}
 .bp-odds thead th>span:last-child{font-size:10.5px}
 .bp-odds tbody th,.bp-odds tbody td{height:42px;border-top:1.5px solid #ffffff21}

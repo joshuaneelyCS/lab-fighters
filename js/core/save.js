@@ -17,7 +17,7 @@ window.LFSave = (() => {
       v: 1, id: 'p' + rid(11), icon: 'Na', created: Date.now(),
       tutorial: false, tutorialPaid: false,     // training finished; its 100 coins paid out
       rp: 0, best: 0, labMax: 1, coins: 0,       // labMax: the highest lab reached (its minimum is your floor)
-      bucks: 0,                                  // Stars, the premium currency (the owner's red star; coins are credits)
+      bucks: 0,                                  // Platinum Credits, the premium currency (coins are credits)
       xp: 0,                                     // experience from upgrading cards: your level and health (js/core/level.js)
       claimed: {},                               // milestone id -> {t, ...what it gave}
       promoted: {},                              // lab n -> when its promotion reward was paid

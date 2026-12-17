@@ -7,6 +7,7 @@
 // Clearances, Research Points, coins, specimen cases, milestones, the shop, matchmaking and bot difficulty all read from here,
 // so balancing never means hunting through the game code. Loaded before the game itself (a plain script: no build step).
 window.LF_CONFIG = (() => {
+  const premium = 'Platinum Credits';   // what the premium currency is called on screen, everywhere (the code, the save and the App Store's ids say bucks)
   // ---------- lab clearances ----------
   // min: the Chemical X it opens at (and, once open, the floor you can't drop below). cards: what it opens: their blueprints and the
   // atoms for a first one of each, the moment you reach it (LFInventory.open); anything you already have stays yours. Training teaches
@@ -64,7 +65,7 @@ window.LF_CONFIG = (() => {
   // ---------- specimen cases ----------
   // A case holds credits, construct cards and some atoms. coins, cards and elements (its atoms) are ranges [min, max]; kinds: how
   // many different constructs its cards are for, all of them yours already: your lab clearance is what opens new ones, so no case holds
-  // or promises one. bucks: the rare chance (p) of some Stars, and how many [min, max].
+  // or promises one. bucks: the rare chance (p) of some Platinum Credits, and how many [min, max].
   // Cards and atoms both upgrade a construct: its own cards are spent first, and atoms stand in for the missing ones, a recipe each.
   // Each tier is its own case: small the briefcase, large the toolbox, advanced the crate (the biggest, with the most in it).
   // scale: how big its case is drawn when it opens, against the briefcase.
@@ -123,13 +124,13 @@ window.LF_CONFIG = (() => {
   const packs = [
     {id: 'pack-small3', product: 'com.joshuaneely.labfighters.cases.small3', name: 'Small Case Bundle', cases: {small: 3}, price: '$3.99'},
     {id: 'pack-large2', product: 'com.joshuaneely.labfighters.cases.large2', name: 'Large Case Bundle', cases: {large: 2}, price: '$4.99', tag: 'Best value', hero: true},
-    // Stars. The ids name a size, not an amount, so the amounts can change without a new product.
-    {id: 'pack-bucks-s', product: 'com.joshuaneely.labfighters.bucks.small', name: 'Handful of Stars', bucks: 60, price: '$0.99', pic: 'bk-s'},
-    {id: 'pack-bucks-m', product: 'com.joshuaneely.labfighters.bucks.medium', name: 'Pile of Stars', bucks: 325, price: '$4.99', tag: 'Popular', pic: 'bk-m'},
-    {id: 'pack-bucks-l', product: 'com.joshuaneely.labfighters.bucks.large', name: 'Vault of Stars', bucks: 700, price: '$9.99', tag: 'Best value', pic: 'bk-l'}
+    // Platinum Credits. The ids name a size, not an amount, so the amounts can change without a new product.
+    {id: 'pack-bucks-s', product: 'com.joshuaneely.labfighters.bucks.small', name: 'Platinum Handful', bucks: 60, price: '$0.99', pic: 'bk-s'},
+    {id: 'pack-bucks-m', product: 'com.joshuaneely.labfighters.bucks.medium', name: 'Platinum Pile', bucks: 325, price: '$4.99', tag: 'Popular', pic: 'bk-m'},
+    {id: 'pack-bucks-l', product: 'com.joshuaneely.labfighters.bucks.large', name: 'Platinum Vault', bucks: 700, price: '$9.99', tag: 'Best value', pic: 'bk-l'}
   ];
-  // ---------- Stars buy credits (never the other way round) ----------
-  // coins: the credits you get; bucks: the Stars they cost. Stars come from the packs above and, rarely, from specimen cases.
+  // ---------- Platinum Credits buy credits (never the other way round) ----------
+  // coins: the credits you get; bucks: the Platinum Credits they cost. Those come from the packs above and, rarely, from specimen cases.
   const exchange = [
     {id: 'cr-100', coins: 100, bucks: 50, pic: 'cr-s'},
     {id: 'cr-550', coins: 550, bucks: 250, pic: 'cr-m'},
@@ -139,7 +140,7 @@ window.LF_CONFIG = (() => {
   // ---------- the Bad Pass (the battle pass): js/core/pass.js, its screen js/ui/badpass.js ----------
   // It runs on the liquid in your flask on Home (chemical.name): whatever a match adds to the flask (rating.win) goes into the
   // pass too. Losing takes some out of the flask, never out of the pass. need: how much of it fills a tier (you start on tier 1).
-  // price: Stars to unlock the Bad lane. fill: Stars to fill a whole tier yourself; one partly full costs that much less.
+  // price: Platinum Credits to unlock the Bad lane. fill: what it costs to fill a whole tier yourself; one partly full costs that much less.
   // tiers: [the free reward, the Bad one] from tier 1. Rewards: {coins}, {bucks}, {bundle}, {case: tier} as on the road, and
   // {skin: id}, a robot colour. big: every so many tiers is a big one, which the foot of the screen looks ahead to. id: change it
   // for a new pass, and everyone starts again at tier 1.
@@ -262,6 +263,7 @@ window.LF_CONFIG = (() => {
   ];
 
   return {
+    premium,
     save: {key: 'labfighters', version: 2, history: 20, settled: 60},
     labs, home, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, cardCoins, bundles, milestones, shop, deals, market, packs, exchange, chemical, pass, daily, exhibits, matchmaking, online,
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityOdds, training},

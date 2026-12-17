@@ -151,12 +151,12 @@
 .px-res .g svg{width:26px;height:26px}
 .px-res .g.rp{color:#8ff3ff}
 .px-res .g.rp.down{color:#ffb3a1}
-.px-res .g.co{color:#9ad8ff}
+.px-res .g.co{color:#9ad8ff}.px-res .g.co svg{width:41px;height:22px}
 .px-res .g.pa{color:#ffd75a}
 .px-res .gain:has(.pa){gap:6px}
 .px-res .gain:has(.pa) .g{padding:4px 10px 4px 6px;font-size:23px}
 .px-res .gain:has(.pa) .g svg{width:22px;height:22px}
-.px-res .gain .g.pa svg{width:31px;height:22px}
+.px-res .gain .g.pa svg{width:31px;height:22px}.px-res .gain:has(.pa) .g.co svg{width:35px;height:19px}
 .px-res .unl .u.ps{padding:7px 12px}
 .px-res .unl .u.ps .rwic{width:44px;height:31px}
 .px-res .unl .u.ps .ico{width:44px;height:31px}

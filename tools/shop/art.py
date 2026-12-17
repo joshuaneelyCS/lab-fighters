@@ -246,27 +246,27 @@ def p_assets():                                                                 
     for o in b: o.parent = e
     e.location = (2.45, 1.0, 0); e.rotation_euler = (0, 0, math.radians(-20)); e.scale = (1.3,) * 3; keylights(0.9, LIME, AMBER)
     camera((0, -14, 3.4), (0, 0, 1.9), 549, 450, fov=26, focus=14, fstop=2); poster('p-assets')
-# ---------- what money looks like by the pile: the owner's credits, stacked like the metal they are, and the owner's Stars ----------
-def bars(x, y, n, w=1.9, turn=0, z=0.0, seed=1):                                       # n of them lying on each other, none quite straight
+# ---------- what money looks like by the pile: the owner's credits, stacked like the metal they are: rose gold (cr), and the Platinum Credits (bk) ----------
+def bars(x, y, n, w=1.9, turn=0, z=0.0, seed=1, kind='credit'):                                       # n of them lying on each other, none quite straight
     q = random.Random(seed); t = w * 0.083
-    for i in range(n): credit(None, w, m=Matrix.Translation((x + q.uniform(-0.035, 0.035) * w, y + q.uniform(-0.03, 0.03) * w, z + t * (i + 0.5))) @ Matrix.Rotation(math.radians(turn + q.uniform(-5, 5)), 4, 'Z') @ Matrix.Rotation(math.radians(-90), 4, 'X'))
+    for i in range(n): credit(None, w, m=Matrix.Translation((x + q.uniform(-0.035, 0.035) * w, y + q.uniform(-0.03, 0.03) * w, z + t * (i + 0.5))) @ Matrix.Rotation(math.radians(turn + q.uniform(-5, 5)), 4, 'Z') @ Matrix.Rotation(math.radians(-90), 4, 'X'), kind=kind)
     return z + t * n
 def barlight():                                                                        # rose gold wants soft white light over it and a rose one low in front, or the bars' sides go black; and few bounces between them, or it all turns red
     sc.cycles.glossy_bounces = 2; studio('#fff4f2', '#1a0f22', 1.45, '#b08c98', '#6a4450', '#ffeee8'); area((-2, -7, 8), (0, 0, 0.6), (7, 1.6), '#fff8f2', 620); area((0, -12, -3), (0, 0, 0.8), (9, 3), '#ffe4de', 520); area((-5, 4, 4), (0, 0, 0.8), (2, 5), CYAN, 160); area((5, 4, 4), (0, 0, 0.8), (2, 5), PINK, 160)
-def moneylight(): sc.cycles.glossy_bounces = 4; night(1.5, '#0a1030'); area((-3, -8, 9), (0, 0, 0.6), 3, '#ffffff', 1500); area((5, -9, 3), (0, 0, 0.8), 4, '#dcd2ff', 420); area((-5, 4, 4), (0, 0, 0.8), (2, 5), CYAN, 700); area((5, 4, 4), (0, 0, 0.8), (2, 5), PINK, 420)
+def ice():                                                                             # platinum: white light, a darker room so its facets break it up, and pink and violet for some of them to catch
+    sc.cycles.glossy_bounces = 3; studio('#eef2ff', '#12142a', 0.8, '#565e7a', '#2c3350', '#ffffff'); area((-2, -7, 8), (0, 0, 0.6), (7, 1.6), '#fbfcff', 330); area((0, -12, -3), (0, 0, 0.8), (9, 3), '#e6ebff', 170); area((-5, 4, 4), (0, 0, 0.8), (2, 5), '#bfe4ff', 260)
+    shine((-5, -7, 3), (0, 0, 0.8), (2, 3), '#ff5cb4', 260); shine((6, -6, 4), (0, 0, 0.8), (2, 3), '#ff74c4', 240); shine((4, 3, 5), (0, 0, 0.8), (2, 5), '#9a7bff', 240)
 def clearall(): [bpy.data.objects.remove(o) for o in list(sc.objects)]
 def piles():
     cam = lambda z, s, h=300: camera((0, -20, 8.6), (0, 0, z), 330, h, ortho=s)
     barlight(); bars(0.22, 0.75, 4, 2.0, -12, seed=2); credit((-0.22, -0.35, 0.50), 1.95, (-27, 8, -6)); cam(0.45, 3.0); shoot('cr-s', True); clearall()
     barlight(); bars(-0.86, 0.75, 5, 2.0, 8, seed=2); bars(0.90, 0.95, 7, 2.0, -10, seed=4); credit((0.10, -0.45, 0.64), 2.2, (-25, 6, -6)); cam(0.55, 3.95); shoot('cr-m', True); clearall()
     barlight(); bars(-1.10, 0.95, 6, 2.0, 6, seed=2); bars(1.10, 1.0, 7, 2.0, -8, seed=5); h = bars(-0.02, 1.75, 9, 2.0, 2, seed=8); bars(-1.50, -0.5, 2, 2.0, 15, seed=3); bars(1.50, -0.45, 3, 2.0, -14, seed=6); credit((0.02, -0.85, 0.62), 2.3, (-26, -5, 5)); credit((0.05, 1.4, h + 0.42), 1.9, (-18, 7, -7)); cam(0.92, 5.2); shoot('cr-l', True); clearall()
-    moneylight(); star((-0.92, 0.5, 0.80), 1.7, (-12, -16, 14)); star((0.98, 0.55, 0.86), 1.75, (-10, 17, -16)); star((0, -0.55, 0.98), 2.1, (-16, 2, 0)); cam(0.95, 3.7); shoot('bk-s', True); clearall()
-    moneylight()
-    for x, y, z, t in ((-1.38, 0.3, 0.74, (-20, -14, 16)), (1.38, 0.3, 0.74, (-20, 15, -16)), (0, 0.7, 0.95, (-14, 0, 0)), (-0.70, 0.75, 1.50, (-12, -12, 10)), (0.72, 0.75, 1.54, (-12, 14, -10)), (0.0, 0.95, 2.25, (-8, 3, 0)), (-0.64, -0.5, 0.66, (-26, 9, 8)), (0.66, -0.5, 0.66, (-26, -10, -8)), (0.02, -0.1, 1.34, (-18, -4, 0))): star((x, y, z), 1.6, t)
-    cam(1.25, 4.7); shoot('bk-m', True); clearall()
-    moneylight(); case('toolbox', (0, 0.9, 0), 6.2, 0, 76)
-    for x, y, z, t in ((-1.15, 0.75, 1.95, (-24, 18, 10)), (1.15, 0.75, 1.95, (-22, -20, -12)), (0, 0.55, 2.05, (-26, 4, 0)), (-0.62, 1.15, 2.55, (-14, -14, 8)), (0.66, 1.15, 2.6, (-16, 22, -6)), (0.02, 1.4, 3.15, (-10, -6, 0))): star((x, y, z), 1.35, t)
-    star((-1.75, -1.35, 0.62), 1.35, (-24, -14, 18)); star((1.8, -1.35, 0.62), 1.35, (-22, 16, -20)); star((-1.95, 0.2, 3.5), 0.95, (-8, 24, 24)); star((1.95, 0.1, 3.75), 0.9, (-6, -22, -26)); cam(1.75, 6.4); shoot('bk-l', True)
+    P = 'platinum'; ice(); bars(0.22, 0.75, 4, 2.0, -12, seed=12, kind=P); platinum((-0.22, -0.35, 0.50), 1.95, (-27, 8, -6)); cam(0.45, 3.0); shoot('bk-s', True); clearall()
+    ice(); bars(-0.95, 0.9, 6, 2.0, 8, seed=12, kind=P); h = bars(0.95, 1.0, 8, 2.0, -10, seed=14, kind=P); platinum((0.92, 0.9, h + 0.42), 1.8, (-16, -9, 8)); platinum((-0.05, -0.45, 0.62), 2.25, (-25, 6, -6)); cam(0.85, 4.3); shoot('bk-m', True); clearall()
+    ice(); case('toolbox', (0, 0.9, 0), 6.2, 0, 76)
+    for x, y, z, t, w in ((-0.95, 0.95, 2.35, (-14, -8, 24), 2.2), (0.95, 0.95, 2.4, (-14, 10, -22), 2.2), (0, 0.45, 2.0, (-20, -5, 4), 2.5)): platinum((x, y, z), w, t)
+    bars(-1.55, -1.5, 3, 2.1, 14, seed=13, kind=P); bars(1.6, -1.5, 4, 2.1, -13, seed=16, kind=P); platinum((-0.02, -2.05, 0.55), 2.2, (-28, 6, -5)); cam(1.6, 5.9); shoot('bk-l', True)
 def spark(a, b, m, n=9, w=0.05, amp=0.35, seed=1):                                      # a bolt of electricity between two points
     q = random.Random(seed); cu = bpy.data.curves.new('z', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = w; cu.bevel_resolution = 3; sp = cu.splines.new('POLY'); sp.points.add(n); a, b = Vector(a), Vector(b)
     for i, p in enumerate(sp.points): t = i / n; v = a.lerp(b, t) + Vector((q.uniform(-1, 1), q.uniform(-0.4, 0.4), q.uniform(-1, 1))) * amp * math.sin(math.pi * t); p.co = (*v, 1); p.radius = 1 - 0.5 * abs(t - 0.5)

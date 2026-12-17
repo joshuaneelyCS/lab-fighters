@@ -36,29 +36,30 @@
 .pbtn.sm.orange{box-shadow:0 3px 0 #a8410a,0 8px 16px #f25a0a44}
 .pbtn.sm.cyan{box-shadow:0 3px 0 #087399,0 8px 16px #0fb2d844}
 .pbtn.sm.green{box-shadow:0 3px 0 #11692f,0 8px 16px #1d9a4a44}
-.bkfly{position:fixed;z-index:90;left:0;top:0;width:38px;height:36px;margin:-18px 0 0 -19px;pointer-events:none;filter:drop-shadow(0 0 5px #ff5a64) drop-shadow(0 2px 3px #0006)}
-.bkfly .ico{display:block;width:100%;height:100%;transform:rotate(var(--r,0deg))}
-.cchip.bucks svg{width:27px;height:26px}
+.cchip:is(.coin,.bucks) svg{width:37px;height:20px}
 .crspin.coinfly{position:fixed;z-index:90;left:0;top:0;width:44px;margin:-20px 0 0 -22px;pointer-events:none;filter:drop-shadow(0 0 4px #ffb99c) drop-shadow(0 3px 3px #0007)}
+.crspin.pt.coinfly{filter:drop-shadow(0 0 5px #ffd9f2) drop-shadow(0 3px 3px #0007)}
 
 /* ---------- credits: the owner's heavy rose gold bar (tools/blender/credit_plate.py). Its still icon is the i-coin symbol; its spin, --credit-spin, is --credit-n frames of half a turn in one row (tools/credit_embed.py).
-   .crspin spins on and on (--crs a half turn, --crd its delay); .crspin.rest spins once, then rests face on. ---------- */
+   .crspin spins on and on (--crs a half turn, --crd its delay); .crspin.rest spins once, then rests face on. .crspin.pt: the Platinum Credit, the same bar in white platinum (the i-bucks symbol, --platinum-spin). ---------- */
 .crspin{position:relative;display:inline-block;overflow:hidden;aspect-ratio:var(--credit-ar);vertical-align:middle}
 .crspin::before{content:"";position:absolute;top:0;bottom:0;left:0;width:calc(var(--credit-n) * 100%);background:var(--credit-spin) 0 0/100% 100% no-repeat;animation:crSpin var(--crs,.6s) steps(var(--credit-n)) var(--crd,0s) infinite}
+.crspin.pt::before{background-image:var(--platinum-spin)}
 .crspin.rest::before{animation-name:crRest;animation-duration:var(--crs,2.4s)}
 @keyframes crSpin{to{transform:translateX(-100%)}}
 @keyframes crRest{0%{transform:translateX(0)}28%{transform:translateX(-100%)}28.001%,100%{transform:translateX(0)}}
 .cchip.coin.bump svg{animation:crPing .5s ease-out}
 @keyframes crPing{30%{filter:drop-shadow(0 0 7px #ffd2bd) brightness(1.35)}}
-/* the glint on the credit in the resource bar (U.crGlint): a light sweeps over it and a star twinkles on its corner every few
+/* the glint on the credits in the resource bar (U.crGlint): a light sweeps over it and a star twinkles on its corner every few
    seconds. Both are layers of their own that only the compositor moves. They were once an animation inside the i-coin symbol,
    and that painted every page with a credit icon on it again every frame: the Shop ran at 8 frames a second, the results at 14.
    Never put an <animate> in an icon (tests/smooth.test.mjs). */
-.crg{position:absolute;left:-22px;top:50%;width:50px;aspect-ratio:1;margin-top:-25px;pointer-events:none}
-.crg>i{position:absolute;inset:0;overflow:hidden;clip-path:polygon(1.7% 58.6%,2.7% 56.2%,70.4% 2.4%,72.3% 1.9%,76.4% 2.8%,78.0% 4.0%,98.1% 40.2%,98.2% 42.1%,97.4% 43.8%,29.7% 97.6%,27.8% 98.1%,23.6% 97.3%,22.1% 96.1%,2.0% 59.9%)}
-.crg>i::before{content:"";position:absolute;left:0;top:-9.7%;width:36%;height:119.4%;background:linear-gradient(90deg,#fff0,#ffffffe6,#fff0);transform-origin:0 8.1%;transform:skewX(-22deg) translateX(-195%);animation:crGlint 4.2s linear infinite}
-.crg::after{content:"";position:absolute;left:58%;top:-8%;width:34%;aspect-ratio:1;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-38.8 -38.8 77.6 77.6'%3E%3CradialGradient id='g'%3E%3Cstop stop-color='%23fff'/%3E%3Cstop offset='.25' stop-color='%23ffeadf' stop-opacity='.8'/%3E%3Cstop offset='1' stop-color='%23ffa987' stop-opacity='0'/%3E%3C/radialGradient%3E%3Ccircle r='29.1' fill='url(%23g)'/%3E%3Cpath d='M0-38.8Q0 0 38.8 0Q0 0 0 38.8Q0 0-38.8 0Q0 0 0-38.8Z' fill='%23fff'/%3E%3C/svg%3E") center/100% 100% no-repeat;transform:scale(0);animation:crStar 4.2s linear infinite}
-@keyframes crGlint{0%,62%{transform:skewX(-22deg) translateX(-195%)}80%,100%{transform:skewX(-22deg) translateX(347.6%)}}
+.crg{position:absolute;left:var(--crx);top:50%;width:var(--crw);aspect-ratio:268/144;transform:translateY(-50%);pointer-events:none}
+.crg>i{position:absolute;inset:0;overflow:hidden;clip-path:polygon(1.8% 20.2%,3.4% 13.7%,4.9% 11.4%,89.8% 2.6%,91.8% 3.9%,98.2% 78.8%,96.6% 86.3%,95.1% 88.6%,10.1% 97.4%,8.2% 96.2%,7.2% 92.9%,1.8% 21.2%)}
+.crg>i::before{content:"";position:absolute;left:0;top:0;width:22%;height:100%;background:linear-gradient(90deg,#fff0,#ffffffe6,#fff0);transform-origin:0 0;transform:skewX(-22deg) translateX(-110%);animation:crGlint 4.2s linear infinite}
+.crg::after{content:"";position:absolute;left:71%;top:-33%;width:38%;aspect-ratio:1;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-38.8 -38.8 77.6 77.6'%3E%3CradialGradient id='g'%3E%3Cstop stop-color='%23fff'/%3E%3Cstop offset='.25' stop-color='%23ffeadf' stop-opacity='.8'/%3E%3Cstop offset='1' stop-color='%23ffa987' stop-opacity='0'/%3E%3C/radialGradient%3E%3Ccircle r='29.1' fill='url(%23g)'/%3E%3Cpath d='M0-38.8Q0 0 38.8 0Q0 0 0 38.8Q0 0-38.8 0Q0 0 0-38.8Z' fill='%23fff'/%3E%3C/svg%3E") center/100% 100% no-repeat;transform:scale(0);animation:crStar 4.2s linear infinite}
+@keyframes crGlint{0%,62%{transform:skewX(-22deg) translateX(-110%)}80%,100%{transform:skewX(-22deg) translateX(580%)}}
+.bk .crg>i::before,.bk .crg::after{animation-delay:-2.1s}   /* never both at once */
 @keyframes crStar{0%,72%{transform:scale(0) rotate(0)}79%{transform:scale(1) rotate(27deg)}86%{transform:scale(.2) rotate(54deg)}90%,100%{transform:scale(0) rotate(70deg)}}
 #resbar:not(.on) .crg{display:none}
 @media (prefers-reduced-motion:reduce){.crspin::before{animation:none}.crg{display:none}}
@@ -176,7 +177,7 @@
 #hub{--ol:#04141b;--txo:0 2px 0 var(--ol),1px 0 0 var(--ol),-1px 0 0 var(--ol),0 1px 0 var(--ol),0 -1px 0 var(--ol),1px 1px 0 var(--ol),-1px 1px 0 var(--ol),1px -1px 0 var(--ol),-1px -1px 0 var(--ol);position:absolute;inset:0;z-index:2;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;max-width:560px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) calc(var(--navsp) + 14px) max(14px,env(safe-area-inset-left));color:#fff}
 #hub[hidden]{display:none}
 :is(#hub,#resbar) button{margin:0;border:0;color:#fff;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-/* the resource bar: your level, credits and Stars, pinned at the top of Home, the Lab and the Shop while the pages slide under it;
+/* the resource bar: your level, credits and Platinum Credits, pinned at the top of Home, the Lab and the Shop while the pages slide under it;
    it fades away on the Sandbox and Social pages */
 #resbar{--ol:#04141b;--txo:0 2px 0 var(--ol),1px 0 0 var(--ol),-1px 0 0 var(--ol),0 1px 0 var(--ol),0 -1px 0 var(--ol),1px 1px 0 var(--ol),-1px 1px 0 var(--ol),1px -1px 0 var(--ol),-1px -1px 0 var(--ol);position:absolute;z-index:6;left:0;right:0;top:0;max-width:560px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));color:#fff;pointer-events:none;opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .2s ease-out,transform .2s ease-out,visibility 0s linear .2s}
 #resbar.on{opacity:1;visibility:visible;transform:none;transition:opacity .2s ease-out,transform .2s ease-out}
@@ -185,21 +186,23 @@
 #pgLab .scr,#pgShop .pscr{padding-top:calc(max(14px,env(safe-area-inset-top)) + 46px)}
 /* the capsules: the bottom bar's glass (tools/holo_nav.mjs: --hn-pill, stretched by its middle so its rounded ends keep their
    shape), each one's picture hanging off its left end, bigger than it */
-.hub-res{display:flex;gap:25px;padding:4px 0 0 18px}
+.hub-res{display:flex;gap:17px;padding:4px 0 0 18px}
 .hub-res>.tube{flex:1 1 0;min-width:0;transition:transform .12s,flex-grow .26s cubic-bezier(.3,.7,.2,1),padding .26s cubic-bezier(.3,.7,.2,1),margin .26s cubic-bezier(.3,.7,.2,1),opacity .18s}
 .hub-res>.tube.lv{flex-grow:.46}.hub-res>.tube.cr{flex-grow:.66}.hub-res>.tube.bk{flex-grow:.81}
-/* on Home your name plate says your level (css/plate.css), so the credits and the Stars have the bar: half of the screen each, icon and all */
-#resbar.home .hub-res>.tube.lv{flex-grow:0;padding-left:0;padding-right:0;margin-right:-25px;opacity:0;visibility:hidden;pointer-events:none}
+/* on Home your name plate says your level (css/plate.css), so the credits and the Platinum Credits have the bar: half of the screen each, icon and all */
+#resbar.home .hub-res>.tube.lv{flex-grow:0;padding-left:0;padding-right:0;margin-right:-17px;opacity:0;visibility:hidden;pointer-events:none}
 #resbar.home .hub-res>:is(.tube.cr,.tube.bk){flex-grow:1}
-#resbar.home .hub-res>.tube.cr{margin:0 4px 0 2px}#resbar.home .hub-res>.tube.bk{margin-left:5px;padding-left:32px}
+#resbar.home .hub-res>.tube.cr{margin:0 4px 0 -7px}#resbar.home .hub-res>.tube.bk{margin-left:5px;padding-left:43px}
 .tube{position:relative;isolation:isolate;display:flex;align-items:center;gap:6px;height:32px;padding:0 4px 0 28px;border-radius:11px;background:none;transition:transform .12s}
 .tube::before{content:"";position:absolute;z-index:-1;inset:-16px;border:0 solid transparent;border-width:0 30px;border-image:var(--hn-pill) 0 22.73% fill/0 30px stretch;pointer-events:none}   /* its 16 px margin holds the glass's halo; 30 of its 132 px each end stay unstretched */
 .tube:active{transform:scale(.96)}
-.tube>.ico{position:absolute;left:-22px;top:50%;width:50px;height:50px;margin-top:-25px;filter:drop-shadow(0 2px 0 #14080bcc) drop-shadow(0 0 7px #ffa98766)}
+/* each credit lies over the end of its tube, so the tube comes out from behind it (the owner, 2026-12-16): --crw wide, --crx from the tube's left end */
+.tube:is(.cr,.bk){--crw:46px;--crx:-11px;padding-left:38px}
+.tube>.ico{position:absolute;left:var(--crx);top:50%;width:var(--crw);height:calc(var(--crw)*.5373);transform:translateY(-50%);filter:drop-shadow(0 2px 0 #14080bcc) drop-shadow(0 0 6px #ffa98759)}
 .tube:is(.cr,.bk) b{flex:1;padding-right:2px;text-align:right;font:800 20px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
 .tube.cr{padding-right:9px}
-/* the Stars: five thin points look smaller than the credit's hexagon, so they are drawn a little bigger */
-.tube.bk>.ico{left:-21px;width:48px;height:46px;margin-top:-24px;filter:drop-shadow(0 2px 0 #04141bcc) drop-shadow(0 0 7px #ff4a5673)}
+.tube.bk>.ico{filter:drop-shadow(0 2px 0 #04141bcc) drop-shadow(0 0 6px #ffd0ef66)}
+@media (max-width:359px){.tube:is(.cr,.bk){--crw:34px;--crx:-10px;gap:3px;padding-left:25px}.tube.cr{padding-right:5px}#resbar.home .hub-res>.tube.bk{padding-left:26px}#resbar:not(.home) .tube:is(.cr,.bk) b{font-size:17px}.cchip:is(.coin,.bucks) svg{width:28px;height:15px}}
 .tube-plus{flex:none;display:grid;place-items:center;width:23px;height:23px;border-radius:8px;background:linear-gradient(#80f290,#25b24c 55%,#178a37);box-shadow:0 0 0 1.5px var(--ol),inset 0 1.5px 0 #ffffffb8,inset 0 -2px 0 #0f6a2a}
 .tube-plus .ico{width:15px;height:15px;color:#fff;filter:drop-shadow(0 1px 0 #0b4d1f)}
 .tube.lv{padding:0 5px 0 30px}
@@ -231,7 +234,7 @@
 @media (prefers-reduced-motion:reduce){.hbattle::before{animation:none}}
 .rwic{position:relative;flex:none;display:grid;place-items:center;width:44px;height:44px}
 .rwic img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 6px #0007)}
-.rwic svg{width:80%;height:80%}
+.rwic svg{width:80%;height:80%}.rwic:is(.cr,.bk) svg{width:100%}
 .rwic.atoms{display:flex;flex-wrap:wrap;gap:2px;align-content:center;justify-content:center}
 .rwic.atoms .atile{width:45%;font-size:10px;border-radius:24%}
 .rwic.atoms .atile s{display:none}
@@ -381,7 +384,7 @@
 .rlab .ln{flex:1}
 .rlab .ln b{font-size:30px;letter-spacing:0;vertical-align:-3px}
 .rlab .lc{display:inline-flex;align-items:center;gap:5px;font-size:20px;letter-spacing:0}
-.rlab .lc svg{width:22px;height:22px}
+.rlab .lc svg{width:37px;height:20px}
 .rlab .lr{display:inline-flex;align-items:center;gap:5px;font-size:17px;letter-spacing:.02em;font-variant-numeric:tabular-nums}
 .rlab .lr svg{width:18px;height:18px}
 .rlab.locked{background:linear-gradient(135deg,#3a4952,#1c2a31);box-shadow:inset 0 1px 0 #ffffff2e,0 0 0 1px #ffffff1a,0 10px 24px #0a283733;color:#c9d6de}
@@ -442,30 +445,23 @@
 /* ---------- bits inside the game's own screens ---------- */
 #home[hidden]{display:none}
 .loot.coin{--c:#e58a6c}
-.loot.coin .coin-ic{position:relative;display:grid;place-items:center;width:56px;height:56px}
-.loot.coin .coin-ic::before{content:"";position:absolute;inset:-45%;border-radius:50%;background:radial-gradient(closest-side,#ffd9c6b0,#ff8a5c4d 52%,#0000);animation:crHalo 1.2s ease-in-out infinite alternate}
-.loot.coin .crspin{position:relative;width:76px;filter:drop-shadow(0 0 5px #ffb08e) drop-shadow(0 4px 5px #000a)}
-.loot.coin .tw{position:absolute;width:16px;height:16px;background:#fff;clip-path:polygon(50% 0,59% 41%,100% 50%,59% 59%,50% 100%,41% 59%,0 50%,41% 41%);animation:crTw 1.6s ease-in-out infinite;opacity:0}
-.loot.coin .tw:nth-of-type(1){top:-6px;right:-8px}
-.loot.coin .tw:nth-of-type(2){bottom:2px;left:-10px;width:11px;height:11px;animation-delay:.55s}
-.loot.coin .tw:nth-of-type(3){top:8px;left:-4px;width:8px;height:8px;animation-delay:1.1s}
+.loot .coin-ic{position:relative;display:grid;place-items:center;width:56px;height:56px}
+.loot .coin-ic::before{content:"";position:absolute;inset:-45%;border-radius:50%;background:radial-gradient(closest-side,#ffd9c6b0,#ff8a5c4d 52%,#0000);animation:crHalo 1.2s ease-in-out infinite alternate}
+.loot .crspin{position:relative;width:76px;filter:drop-shadow(0 0 5px #ffb08e) drop-shadow(0 4px 5px #000a)}
+.loot:is(.coin,.bucks) .tw{position:absolute;width:16px;height:16px;background:#fff;clip-path:polygon(50% 0,59% 41%,100% 50%,59% 59%,50% 100%,41% 59%,0 50%,41% 41%);animation:crTw 1.6s ease-in-out infinite;opacity:0}
+.loot:is(.coin,.bucks) .tw:nth-of-type(1){top:-6px;right:-8px}
+.loot:is(.coin,.bucks) .tw:nth-of-type(2){bottom:2px;left:-10px;width:11px;height:11px;animation-delay:.55s}
+.loot:is(.coin,.bucks) .tw:nth-of-type(3){top:8px;left:-4px;width:8px;height:8px;animation-delay:1.1s}
 @keyframes crHalo{from{transform:scale(.86);opacity:.75}to{transform:scale(1.08);opacity:1}}
 @keyframes crTw{0%,55%,100%{transform:scale(0) rotate(0);opacity:0}70%{transform:scale(1) rotate(45deg);opacity:1}}
-:is(#loot,#kitLoot).many .loot.coin .coin-ic{width:40px;height:40px}
-:is(#loot,#kitLoot).many .loot.coin .crspin{width:54px}
-#kitLoot.many .loot.coin .coin-ic,#kitLoot .loot.coin .coin-ic{width:58px}
-/* Stars out of a case: rare, so they glow red and come out last */
-.loot.bucks{--c:#ff4a55}
-.loot.bucks .bk-ic{position:relative;display:grid;place-items:center;width:68px;height:62px}
-.loot.bucks .bk-ic::before{content:"";position:absolute;inset:-40%;border-radius:50%;background:radial-gradient(closest-side,#ffd8c4c0,#ff3a4655 52%,#0000);animation:crHalo 1.2s ease-in-out infinite alternate}
-.loot.bucks .bk-ic .ico{position:relative;width:72px;height:68px;filter:drop-shadow(0 0 7px #ff6a70) drop-shadow(0 3px 5px #0009)}
-.loot.bucks .tw{position:absolute;width:16px;height:16px;background:#fff;clip-path:polygon(50% 0,59% 41%,100% 50%,59% 59%,50% 100%,41% 59%,0 50%,41% 41%);animation:crTw 1.6s ease-in-out infinite;opacity:0}
-.loot.bucks .tw:nth-of-type(1){top:-8px;right:-6px}
-.loot.bucks .tw:nth-of-type(2){bottom:0;left:-8px;width:11px;height:11px;animation-delay:.55s}
-.loot.bucks .tw:nth-of-type(3){top:6px;left:0;width:8px;height:8px;animation-delay:1.1s}
-:is(#loot,#kitLoot).many .loot.bucks .bk-ic{width:48px;height:44px}
-:is(#loot,#kitLoot).many .loot.bucks .bk-ic .ico{width:50px;height:47px}
-@media (prefers-reduced-motion:reduce){.loot.coin .coin-ic::before,.loot.coin .tw,.loot.bucks .bk-ic::before,.loot.bucks .tw{animation:none}}
+:is(#loot,#kitLoot).many .loot .coin-ic{width:40px;height:40px}
+:is(#loot,#kitLoot).many .loot .crspin{width:58px}
+#kitLoot:is(*,.many) .loot:is(.coin,.bucks) .coin-ic{width:60px}
+/* Platinum Credits out of a case: rare, so they come out last, in a white light with pink in it */
+.loot.bucks{--c:#f3d3ec}
+.loot.bucks .coin-ic::before{background:radial-gradient(closest-side,#ffffffc0,#ff9edd55 52%,#0000)}
+.loot.bucks .crspin{filter:drop-shadow(0 0 6px #ffd9f2) drop-shadow(0 4px 5px #000a)}
+@media (prefers-reduced-motion:reduce){.loot .coin-ic::before,.loot:is(.coin,.bucks) .tw{animation:none}}
 .vdeck{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:2px}
 .vdeck .card-ic{width:26px;height:30px}
 #duelBack{position:absolute;z-index:3;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left))}

@@ -3,13 +3,13 @@
 // button that unlocks it; your tier and how full it is of Chemical X, the liquid of your flask on Home, in your lab clearance's colour; then
 // every tier on the walls of its two lanes, the free reward in its niche on the left, the Bad one on the gold side, and between
 // them one glass tube that fills from flask to flask as far as you are. Under your tier, a gold line with what filling it costs
-// in Stars. At the foot, the next big tier, whichever way you scroll; a tap takes you there. Pictures and numbers, no descriptions.
+// in Platinum Credits. At the foot, the next big tier, whichever way you scroll; a tap takes you there. Pictures and numbers, no descriptions.
 // Tapping a ready reward pays it out at once, as on the road (js/ui/road.js). The menu's bar is away while this is open (css: .passm).
 // What each tier gives, how much fills one and the prices: LF_CONFIG.pass. The rules: js/core/pass.js.
 // The pictures are rendered in Blender, into media/badpass: tools/bad_pass/screen.py.
 LFUI.add('badpass', (() => {
   const U = LFUI, P = () => LFPass, C = () => LF_CONFIG.pass, X = () => LF_CONFIG.chemical.name;
-  const ART = 'media/badpass/', PICS = ['hero', 'row', 'bar', 'flask', 'empty', 'tube', 'upgrade', 'claim', 'lock', 'bot-rubber', 'bot-splat', 'bot-chrome'].map(n => ART + n + '.webp?v=' + (n === 'hero' ? 3 : 1));
+  const ART = 'media/badpass/', PICS = ['hero', 'row', 'bar', 'flask', 'empty', 'tube', 'upgrade', 'claim', 'lock', 'bot-rubber', 'bot-splat', 'bot-chrome'].map(n => ART + n + '.webp?v=' + (n === 'hero' ? 4 : 1));
   let el = null, body = null, keepTop = null, asking = false, warm = null, rows = [], big = 0;
   const skin = id => (LF_CONFIG.skins || []).find(s => s.id === id) || {id, name: id};
   const pic = n => PICS.find(p => p.includes('/' + n + '.'));
@@ -34,7 +34,7 @@ LFUI.add('badpass', (() => {
   // ---------- the page ----------
   const qty = r => r.coins ? U.fmt(r.coins) : r.bucks ? U.fmt(r.bucks) : r.bundle ? '×' + (LF_CONFIG.bundles[r.bundle] || LF_CONFIG.bundles.elements) : r.skin ? U.esc(skin(r.skin).name) : '';
   const icon = r => r.skin ? `<span class="bp-bot"><img src="${pic('bot-' + r.skin)}" alt=""></span>` : r.bucks ? `<span class="rwic bk">${U.ic('bucks')}</span>` : U.rwIcon(r);
-  const title = r => r.skin ? `${skin(r.skin).name} robot` : r.bucks ? `${r.bucks} Stars` : LFMilestones.describe(r).title;
+  const title = r => r.skin ? `${skin(r.skin).name} robot` : r.bucks ? `${r.bucks} ${LF_CONFIG.premium}` : LFMilestones.describe(r).title;
   const SAY = {claimed: 'claimed', ready: 'ready to claim', shut: 'unlock the Bad Pass to claim', locked: 'not reached yet'};
   const star = r => !!(r && (r.skin || r.case === 'advanced'));                  // worth a burst of gold behind it
   const isBig = n => n % C().big === 0;
@@ -50,13 +50,13 @@ LFUI.add('badpass', (() => {
     const pro = LFProgress.pro, a = P().at(pro), k = keep === true, top = !k ? null : body && body.clientHeight ? body.scrollTop : keepTop, cost = P().fillCost(pro);
     ready(); el.style.setProperty('--liq', LFLabs.of(pro.rp).liquid);
     const chip = (kind, v, name) => `<span class="cchip ${kind}" data-${kind}${kind === 'bucks' ? ' role="button" tabindex="0"' : ''} aria-label="${name}">${U.ic(kind)}<b data-short="6">${U.short(v)}</b></span>`;
-    const line = `<span class="bp-line"><button type="button" data-fill aria-label="Fill tier ${a.tier} for ${cost} Stars">${U.ic('bucks')}<b>${cost}</b></button></span>`;
+    const line = `<span class="bp-line"><button type="button" data-fill aria-label="Fill tier ${a.tier} for ${cost} ${LF_CONFIG.premium}">${U.ic('bucks')}<b>${cost}</b></button></span>`;
     let road = '';
     for (let n = 1; n <= a.top; n++) road += `<div class="bpr${n <= a.tier ? ' in' : ''}${n === a.tier ? ' at' : ''}${isBig(n) ? ' mile' : ''}" data-t="${n}">${n === a.tier + 1 ? line : ''}${cell('f', n, pro, a.own)}${flask(n, n <= a.tier)}${cell('b', n, pro, a.own)}</div>`;
     const html = {
-      top: `<button class="rw-back" type="button" data-back aria-label="Back to Battle">${U.ic('arr')}</button><h1>Bad Pass</h1><span class="bp-cash">${chip('coin', pro.coins, 'Credits')}${chip('bucks', pro.bucks, 'Stars. Open the Shop')}</span>`,
+      top: `<button class="rw-back" type="button" data-back aria-label="Back to Battle">${U.ic('arr')}</button><h1>Bad Pass</h1><span class="bp-cash">${chip('coin', pro.coins, 'Credits')}${chip('bucks', pro.bucks, LF_CONFIG.premium + '. Open the Shop')}</span>`,
       bar: `${flask(a.tier, true, ' me')}<span class="bp-x"><em>${U.esc(X())}</em><span class="bp-fill" role="progressbar" aria-label="${U.esc(X())} to the next tier" aria-valuemin="0" aria-valuemax="${a.need}" aria-valuenow="${a.into}"><i style="width:${a.into / a.need * 100}%"></i><b>${a.max ? 'MAX' : `${a.into}/${a.need}`}</b></span></span>` +
-        (a.own ? '' : `<button class="bp-buy" type="button" data-buy aria-label="Unlock the Bad Pass: ${C().price} Stars">${CROWN}<b>Upgrade!</b><i class="gl"></i></button>`),
+        (a.own ? '' : `<button class="bp-buy" type="button" data-buy aria-label="Unlock the Bad Pass: ${C().price} ${LF_CONFIG.premium}">${CROWN}<b>Upgrade!</b><i class="gl"></i></button>`),
       body: `<div class="bp-road${a.own ? ' own' : ''}"><span class="ln"><i></i></span>${road}</div>`
     };
     if (!el.querySelector('.bp-hero')) {   // the frame, once: the hand hangs in it, so it stays while the rest is drawn again
@@ -138,7 +138,7 @@ LFUI.add('badpass', (() => {
   }
 
   // ---------- what it costs ----------
-  // What cases can hold, and how likely: shown before any Stars are spent, or bought, on one (the App Store asks for that wherever
+  // What cases can hold, and how likely: shown before any Platinum Credits are spent, or bought, on one (the App Store asks for that wherever
   // what you pay for is drawn at random). Straight from LF_CONFIG.cases, which the cases themselves are drawn from. list: the rewards paid for
   function odds(list) {
     const n = {}, K = LF_CONFIG.cases;
@@ -148,9 +148,9 @@ LFUI.add('badpass', (() => {
     return `<p class="bp-cap" aria-hidden="true">Case odds</p><div class="bp-ow"><table class="bp-odds" aria-label="Case odds"><thead><tr><td></td>${ids.map(id => { const x = all.find(i => i.id === id); return `<th scope="col">${x.ic}<span>${x.name}</span></th>`; }).join('')}</tr></thead><tbody>${L.map(k =>
       `<tr data-case="${k}"><th scope="row" aria-label="${n[k]} × ${U.esc(K[k].name)}">${U.caseImg(k)}<i>×${n[k]}</i></th>${ids.map(id => `<td>${cell(k, id)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
-  const ask = (cls, html, price, name) => new Promise(res => {                // a gold offer: what you get, the green button with its price (Get Stars, if you are short), the odds
+  const ask = (cls, html, price, name) => new Promise(res => {                // a gold offer: what you get, the green button with its price (Get Platinum, if you are short), the odds
     const short = LFProgress.bucks() < price;
-    const s = U.sheet(`${html}<div class="bp-acts"><button class="bp-no" type="button" data-v="0">Not now</button><button class="bp-go" type="button" data-v="1" aria-label="${short ? 'Get Stars' : `${name}: ${price} Stars`}">${short ? '<b>Get Stars</b>' : `${U.ic('bucks')}<b>${U.fmt(price)}</b>`}</button></div>`, {mid: true, x: false, cls: 'bpsh bpof ' + cls, onClose: v => res(v ? short ? 'shop' : 'yes' : '')});
+    const s = U.sheet(`${html}<div class="bp-acts"><button class="bp-no" type="button" data-v="0">Not now</button><button class="bp-go" type="button" data-v="1" aria-label="${short ? `Get ${LF_CONFIG.premium}` : `${name}: ${price} ${LF_CONFIG.premium}`}">${short ? '<b>Get Platinum</b>' : `${U.ic('bucks')}<b>${U.fmt(price)}</b>`}</button></div>`, {mid: true, x: false, cls: 'bpsh bpof ' + cls, onClose: v => res(v ? short ? 'shop' : 'yes' : '')});
     for (const b of s.el.querySelectorAll('[data-v]')) b.addEventListener('click', () => s.close(b.dataset.v === '1'));
   });
   async function offer(...a) { if (asking) return ''; asking = true; const v = await ask(...a); asking = false; if (v === 'shop') shop(); return v === 'yes'; }
@@ -159,7 +159,7 @@ LFUI.add('badpass', (() => {
     if (P().at(LFProgress.pro).own) return;
     const L = C().tiers.map(t => t[1]), sum = f => L.reduce((n, r) => n + (f(r) || 0), 0), B = LF_CONFIG.bundles, bots = L.filter(r => r.skin).map(r => r.skin);
     const tile = (ic, n, name) => `<span role="img" aria-label="${n} ${name}">${ic}<b class="q">${n}</b></span>`;
-    const all = `<div class="bp-all">${tile(U.rwIcon({case: 'advanced'}), '×' + sum(r => r.case ? 1 : 0), 'specimen cases')}${tile(U.rwIcon({coins: 1}), U.fmt(sum(r => r.coins)), 'credits')}${tile(`<span class="rwic bk">${U.ic('bucks')}</span>`, U.fmt(sum(r => r.bucks)), 'Stars')}${tile(U.rwIcon({bundle: 'big'}), '×' + sum(r => r.bundle ? B[r.bundle] || B.elements : 0), 'atoms')}</div>`;
+    const all = `<div class="bp-all">${tile(U.rwIcon({case: 'advanced'}), '×' + sum(r => r.case ? 1 : 0), 'specimen cases')}${tile(U.rwIcon({coins: 1}), U.fmt(sum(r => r.coins)), 'credits')}${tile(`<span class="rwic bk">${U.ic('bucks')}</span>`, U.fmt(sum(r => r.bucks)), 'platinum')}${tile(U.rwIcon({bundle: 'big'}), '×' + sum(r => r.bundle ? B[r.bundle] || B.elements : 0), 'atoms')}</div>`;
     const [x, y, z] = [bots[1], bots[2], bots[0]];                               // (the one that is yours at once stands in front)
     if (!await offer('all', `<div class="bp-trio" aria-hidden="true"><i class="rays"></i>${[x, z, y].filter(Boolean).map(b => `<img src="${pic('bot-' + b)}" alt="">`).join('')}</div><h2>Unlock the Bad Pass</h2>${all}${odds(L)}`, C().price, 'Unlock the Bad Pass')) return;
     if (!LFProgress.buyPass()) { U.H.sfx('deny'); return render(true); }

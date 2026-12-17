@@ -75,7 +75,7 @@ async function pays(page, name, q, n, go, pic) {
   await E(page, () => LFUI.H.page('shop')); await sleep(900);
   await page.click('[data-cx="cr-550"]'); await page.waitForSelector('.sh [data-v="1"]');
   const cost = await E(page, () => LF_CONFIG.exchange.find(x => x.id === 'cr-550').coins);
-  await pays(page, 'credits for Stars', '#resbar [data-coin]', cost, () => page.click('.sh [data-v="1"]'), 'shop');
+  await pays(page, 'credits for Platinum Credits', '#resbar [data-coin]', cost, () => page.click('.sh [data-v="1"]'), 'shop');
   check('no errors', !errors.length, errors); await context.close();
 }
 {

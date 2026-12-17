@@ -28,7 +28,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   check('every tier holds a free and a Bad reward the game knows', C.tiers.length === 30 && C.tiers.every(t => t.length === 2 && t.every(known)), C.tiers.filter(t => !t.every(known)));
   check('every colour marked as the pass\'s is on it, once', LF_CONFIG.skins.filter(s => s.pass).every(s => C.tiers.flat().filter(r => r.skin === s.id).length === 1));
   const back = C.tiers.flat().reduce((n, r) => n + (r.bucks || 0), 0);
-  check('it never gives back the Stars it costs', back < C.price, `${back} of ${C.price}`);
+  check('it never gives back the Platinum Credits it costs', back < C.price, `${back} of ${C.price}`);
   // the odds shown before you unlock it are the ones cases are really drawn with (a new player; no construct they don't have in any: lab clearances open those)
   for (const k of ['small', 'large', 'advanced']) {
     const K = LF_CONFIG.cases[k], N = 6000, sum = o => Object.values(o).reduce((a, b) => a + b, 0), is = (v, r) => v >= r[0] && v <= r[1];
@@ -56,11 +56,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   p.pass.xp = 1e9; const all = LFSave.clean(JSON.parse(JSON.stringify(p))); let n = 0;
   for (let t = 1; t <= 30; t++) for (const l of ['f', 'b']) if (P.claim(all, inv, l, t, 1)) n++;
   all.bucks = 999; check('at the last tier all that is left can be claimed, and it is full: no more goes in, nor can be bought', P.at(all).max && n === 58 && P.ready(all) === 0 && P.earn(all, W).gained === 0 && P.fillCost(all) === 0 && P.fill(all) === null && all.bucks === 999, n);
-  // filling a tier for Stars
+  // filling a tier for Platinum Credits
   const f = LFSave.fresh(), whole = P.fillCost(f); P.earn(f, 20); const part = P.fillCost(f);
   check('a tier partly full costs that much less to fill', whole === C.fill && part === Math.ceil(C.fill * (C.need - 20) / C.need) && part < whole, { whole, part });
   f.bucks = part - 1; const no = P.fill(f), still = P.at(f).tier; f.bucks = part + 7; const yes = P.fill(f);
-  check('Stars fill it to the brim: the next tier, nothing left over, and not a buck less', no === null && still === 1 && yes && yes.to === 2 && yes.cost === part && f.bucks === 7 && P.at(f).tier === 2 && P.at(f).into === 0, { yes, at: P.at(f), bucks: f.bucks });
+  check('Platinum Credits fill it to the brim: the next tier, nothing left over, and not a buck less', no === null && still === 1 && yes && yes.to === 2 && yes.cost === part && f.bucks === 7 && P.at(f).tier === 2 && P.at(f).into === 0, { yes, at: P.at(f), bucks: f.bucks });
   check('what filling it all would cost is more than the Bad lane itself', C.fill * (C.tiers.length - 1) > C.price, C.fill * (C.tiers.length - 1));
   let kept = true; for (const xp of [0, 60, 150, 1234, 2850]) { const o = LFSave.clean(Object.assign(LFSave.fresh(), { pass: { id: C.id, xp, own: true, got: { f1: 1 } } })), a = P.at(o), t = 1 + Math.floor(xp / 100); if (a.tier !== t || Math.abs(a.into / C.need - (xp % 100) / 100) > 0.021 || !o.pass.own || !o.pass.got.f1 || LFSave.clean(JSON.parse(JSON.stringify(o))).pass.xp !== o.pass.xp) kept = false; }
   check('a pass from before Chemical X keeps its tier, how far into it, and what is claimed, once', kept);
@@ -129,14 +129,14 @@ const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('labfi
   const od = await page.evaluate(() => { const K = LF_CONFIG.cases, r = a => `${a[0]}–${a[1]}`, n = {}; for (const t of LF_CONFIG.pass.tiers) if (t[1].case) n[t[1].case] = (n[t[1].case] || 0) + 1;
     const want = Object.keys(n).sort().map(k => [k, '×' + n[k], r(K[k].cards), r(K[k].elements), r(K[k].coins), Math.round(K[k].bucks.p * 100) + '%' + r(K[k].bucks.n)].join(' '));
     return { want, n: document.querySelectorAll('.sh .bp-trio img').length, got: [...document.querySelectorAll('.sh .bp-odds tbody tr')].map(t => [t.dataset.case, ...[...t.children].map(c => c.textContent)].join(' ')).sort(), heads: [...document.querySelectorAll('.bp-odds thead th > span:last-child')].map(e => e.textContent).join() }; });
-  check('before you pay: the odds of every kind of case in the Bad lane, as they are drawn', od.want.length === 3 && od.n === 3 && od.want.join('|') === od.got.join('|') && od.heads === 'Cards,Atoms,Credits,Stars', od);
+  check('before you pay: the odds of every kind of case in the Bad lane, as they are drawn', od.want.length === 3 && od.n === 3 && od.want.join('|') === od.got.join('|') && od.heads === 'Cards,Atoms,Credits,Platinum', od);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'odds.png') });
   const b0 = (await pro(page)).bucks; await tap(page, '.sh [data-v="1"]'); await sleep(900);
   const u = await pro(page), w = await page.evaluate(() => ({ ...LFUI.pass.state(), buy: !!document.querySelector('[data-buy]'), ready: document.querySelectorAll('.bpc.b.ready').length }));
   check('the green button unlocks it for its price', hit && u.pass.own && u.bucks === b0 - 300 && (await saved(page)).pass.own, { hit, own: u.pass.own, bucks: u.bucks });
   check('the gold says UNLOCKED, the button is gone and the Bad ones are ready', w.words === 1 && !w.buy && w.ready === 5, w);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'unlocked.png') });
-  // ---- the next tier, for Stars ----
+  // ---- the next tier, for Platinum Credits ----
   await page.evaluate(() => LFUI.badpass.render()); await sleep(200); const q0 = await pro(page), at0 = await page.evaluate(() => LFPass.at(LFProgress.pro));
   const line = await page.evaluate(() => { const b = document.querySelector('[data-fill]'), r = b.closest('.bpr'), g = document.querySelector('.bp-line').getBoundingClientRect(), me = document.querySelector('.bpr.at').getBoundingClientRect(); return { n: document.querySelectorAll('[data-fill]').length, t: +r.dataset.t, cost: +b.textContent, want: LFPass.fillCost(LFProgress.pro), gap: Math.round(g.top - me.bottom) }; });
   check('under your tier, a line with what filling it costs', line.n === 1 && line.t === at0.tier + 1 && line.cost === line.want && line.cost === 18 && Math.abs(line.gap) <= 1, line);
@@ -172,11 +172,11 @@ const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('labfi
   check('it is all still there after a restart', re.pass.own && re.pass.xp === 250 && re.pass.got.b1 === 1 && re.skin === 'rubber', re.pass);
   await context.close();
 }
-// ---------- 3. not enough bucks: the Shop's Stars ----------
+// ---------- 3. not enough bucks: the Shop's Platinum Credits ----------
 {
   const { context, page, errors } = await open({ width: 390, height: 844 }, { bucks: 10 });
   await into(page); await tap(page, '[data-buy]'); await sleep(350);
-  check('short of bucks, you see the odds before you are sent to buy any', await page.evaluate(() => LF.scr === 'pass' && !!document.querySelector('.sh .bp-odds') && document.querySelector('.sh [data-v="1"]').textContent === 'Get Stars'));
+  check('short of bucks, you see the odds before you are sent to buy any', await page.evaluate(() => LF.scr === 'pass' && !!document.querySelector('.sh .bp-odds') && document.querySelector('.sh [data-v="1"]').textContent === 'Get Platinum'));
   await tap(page, '.sh [data-v="1"]'); await sleep(900);
   check('without the bucks it takes you to where they are sold, and nothing is bought', await page.evaluate(() => { const r = document.getElementById('shopBucks').getBoundingClientRect(); return LF.scr === 'shop' && r.top < innerHeight && !LFProgress.pro.pass.own && LFProgress.bucks() === 10; }) && !errors.length, errors);
   await context.close();

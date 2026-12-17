@@ -10,7 +10,7 @@ LFUI.add('daily', (() => {
   const row = () => document.querySelector('#rwS .dg');
   const gift = '<span class="dg-p" aria-hidden="true"><img src="media/gift/present.webp?v=1" alt=""></span>';
   const qty = r => r.coins ? U.fmt(r.coins) : r.bucks ? U.fmt(r.bucks) : r.bundle ? '×' + (LF_CONFIG.bundles[r.bundle] || LF_CONFIG.bundles.elements) : '';
-  const name = r => r.bucks ? `${r.bucks} Stars` : LFMilestones.describe(r).title;
+  const name = r => r.bucks ? `${r.bucks} ${LF_CONFIG.premium}` : LFMilestones.describe(r).title;
   function left() {                                               // until the next one: hours, then minutes
     const m = Math.max(1, Math.ceil((LFDaily.next(LFProgress.pro) - Date.now()) / 6e4)), h = Math.floor(m / 60);
     return h ? {s: h + 'h', say: h === 1 ? '1 hour' : h + ' hours'} : {s: m + 'm', say: m === 1 ? '1 minute' : m + ' minutes'};
@@ -22,7 +22,7 @@ LFUI.add('daily', (() => {
       if (i === snap.at) return snap.ready ? `<button class="dg-t now" type="button" data-daily aria-label="Claim today's gift">${gift}<span class="dg-c">Claim</span></button>`
         : `<span class="dg-t now wait" role="img" aria-label="Next gift in ${t.say}">${gift}<span class="dg-c">${U.ic('clock')}<b>${t.s}</b></span></span>`;
       const done = i < snap.at, q = qty(r);
-      return `<span class="dg-t${done ? ' done' : ''}" role="img" aria-label="Gift ${i + 1}: ${U.esc(name(r))}${done ? ', claimed' : ''}">${r.bucks ? `<span class="rwic">${U.ic('bucks')}</span>` : U.rwIcon(r)}${q ? `<b>${q}</b>` : ''}${done ? `<i>${U.ic('check')}</i>` : ''}</span>`;
+      return `<span class="dg-t${done ? ' done' : ''}" role="img" aria-label="Gift ${i + 1}: ${U.esc(name(r))}${done ? ', claimed' : ''}">${r.bucks ? `<span class="rwic bk">${U.ic('bucks')}</span>` : U.rwIcon(r)}${q ? `<b>${q}</b>` : ''}${done ? `<i>${U.ic('check')}</i>` : ''}</span>`;
     }).join('')}</div>`;
   }
   function draw() { const el = row(); if (el) el.replaceWith(U.el(html())); }

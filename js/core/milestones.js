@@ -31,7 +31,7 @@ window.LFMilestones = (() => {
     if (reward.bundle) { const n = C.bundles[reward.bundle] || C.bundles.elements; return {title: `${n} atoms`, kind: 'bundle', lines: [`${n} atoms, mostly for the constructs you have`]}; }
     if (reward.case) {
       const K = C.cases[reward.case], lines = [`${K.cards[0]}–${K.cards[1]} construct cards`, `${K.elements[0]}–${K.elements[1]} atoms`, `${K.coins[0]}–${K.coins[1]} credits`];
-      if (K.bucks) lines.push(`A ${Math.round(K.bucks.p * 100)}% chance of ${K.bucks.n[0]}–${K.bucks.n[1]} Stars`);
+      if (K.bucks) lines.push(`A ${Math.round(K.bucks.p * 100)}% chance of ${K.bucks.n[0]}–${K.bucks.n[1]} ${LF_CONFIG.premium}`);
       return {title: K.name, kind: 'case', tier: reward.case, lines};
     }
     return {title: 'Reward', kind: 'coins', lines: []};
