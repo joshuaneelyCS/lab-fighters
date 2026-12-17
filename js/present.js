@@ -247,12 +247,17 @@ window.LFPresent = (() => {
   // the words on both stages, each stage's in one column beside its robot, level with its middle: the big word (o.word: how much of the column's
   // width each takes), the name (o.name: px, at most; a long one is set smaller until it fits), and what is under it
   function arrange(el, L, o = {}) {
-    const H = el.clientHeight || innerHeight, gap = Math.max(5, H * 0.009);
+    const W = el.clientWidth || innerWidth, H = el.clientHeight || innerHeight, gap = Math.max(5, H * 0.009);
     for (const where of ['top', 'bot']) {
       const at = L[where], who = el.querySelector('.who.' + where), w = el.querySelector('.px-word.' + where), n = who.querySelector('.px-nm'), t = n && n.firstChild, edge = where === 'top' ? 'left' : 'right';
       who.style[edge] = at.from + 'px'; who.style.width = at.w + 'px';
       if (t) { let fs = o.name; n.style.fontSize = fs + 'px'; t.style.maxWidth = 'none'; const wide = t.offsetWidth; if (wide > at.w - 2) n.style.fontSize = Math.max(11, Math.floor(fs * (at.w - 3) / wide * 10) / 10) + 'px'; t.style.maxWidth = ''; }
-      let wh = 0; if (w) { const ww = at.w * (o.word && o.word[where] || 1), s = w.querySelector('svg').viewBox.baseVal; wh = ww * s.height / s.width; w.style.width = ww + 'px'; w.style[edge] = at.from - ww * 5 / s.width + 'px'; }
+      let wh = 0; if (w) { const ww = at.w * (o.word && o.word[where] || 1), s = w.querySelector('svg').viewBox.baseVal; wh = ww * s.height / s.width; w.style.width = ww + 'px'; const pad = ww * 5 / s.width;
+        if (where === 'top') w.style.left = at.from - pad + 'px';
+        else {                             // theirs: the word and the name start on one line, and the longer of the two ends at the edge
+          const nw = t ? t.offsetWidth : 0, ls = t ? parseFloat(getComputedStyle(t).letterSpacing) || 0 : 0, wide = Math.max(nw - ls, ww - pad * 2), x = W - at.from - wide;
+          who.style.right = 'auto'; who.style.left = x + 'px'; who.style.width = Math.ceil(wide + ls) + 2 + 'px'; w.style.left = x - pad + 'px';
+        } }
       const all = wh + (w ? gap : 0) + who.offsetHeight, y = Math.max(where === 'top' ? o.inset || 0 : seamAt(0.75) * H + gap * 2, at.mid - all / 2);
       if (w) w.style.top = y + 'px'; who.style.top = y + wh + (w ? gap : 0) + 'px';
     }

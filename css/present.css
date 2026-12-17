@@ -118,6 +118,8 @@ body:has(>.px) #devBtn{visibility:hidden}
 .px-res .px-nm{opacity:0}
 .px-res.px-info-on .px-nm{opacity:1;animation:pxInL .3s cubic-bezier(.2,.9,.25,1) both}
 .px-res.px-info-on .who.bot .px-nm{animation-name:pxInR}
+.px-res .who.bot{justify-items:start;text-align:left}   /* theirs starts where its word does (arrange) */
+.px-res .who.bot .px-nm{margin-right:0}
 /* what you got: a picture and its number each, popping up one after another (js/ui/results.js adds .on) */
 .px-res .px-gain{--g:min(14vw,7.4vh,96px);display:flex;align-items:flex-end;gap:min(3.2vw,2.2vh,26px);margin-top:min(1.6vh,14px)}
 .px-res .g{display:grid;justify-items:center;gap:calc(var(--g)*.1);opacity:0}
