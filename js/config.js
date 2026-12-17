@@ -153,8 +153,8 @@ window.LF_CONFIG = (() => {
       [{coins: 30}, {skin: 'rubber'}], [{bundle: 'elements'}, {coins: 75}], [{coins: 30}, {case: 'small'}], [{case: 'small'}, {bundle: 'big'}], [{coins: 50}, {bucks: 20}],
       [{bundle: 'elements'}, {coins: 100}], [{coins: 40}, {case: 'large'}], [{bucks: 5}, {bundle: 'big'}], [{bundle: 'elements'}, {coins: 100}], [{case: 'large'}, {skin: 'splat'}],
       [{coins: 40}, {case: 'small'}], [{bundle: 'elements'}, {coins: 100}], [{coins: 40}, {bundle: 'big'}], [{case: 'small'}, {bucks: 25}], [{bucks: 5}, {case: 'large'}],
-      [{coins: 50}, {coins: 125}], [{bundle: 'elements'}, {bundle: 'big'}], [{coins: 50}, {case: 'small'}], [{case: 'small'}, {coins: 125}], [{case: 'large'}, {case: 'advanced'}],
-      [{coins: 50}, {bucks: 25}], [{bundle: 'big'}, {case: 'large'}], [{coins: 60}, {coins: 150}], [{case: 'small'}, {bundle: 'big'}], [{bucks: 10}, {case: 'large'}],
+      [{coins: 50}, {coins: 125}], [{bundle: 'elements'}, {bundle: 'big'}], [{coins: 50}, {case: 'small'}], [{case: 'small'}, {coins: 125}], [{case: 'large'}, {skin: 'graffiti'}],
+      [{coins: 50}, {bucks: 25}], [{bundle: 'big'}, {case: 'large'}], [{coins: 60}, {coins: 150}], [{case: 'small'}, {bundle: 'big'}], [{bucks: 10}, {case: 'advanced'}],
       [{coins: 60}, {coins: 150}], [{bundle: 'big'}, {case: 'large'}], [{coins: 75}, {bucks: 30}], [{case: 'large'}, {case: 'advanced'}], [{case: 'advanced'}, {skin: 'chrome'}]
     ]
   };
@@ -288,7 +288,10 @@ window.LF_CONFIG = (() => {
     // your robot's colour (js/avatar.js paints its suit; pro.skin is yours). Without lab: everyone has it. lab: n unlocks it
     // when you first reach that clearance; pass: won on the Bad Pass. Any skin can also be handed out another way (a case, the shop) into pro.skins.
     // finish: plastic (the default), metal (the chrome's reflections, coloured), glow (lit from inside at its edges),
-    // shimmer (its colour turns as it moves). The first is the robot as it was made: white.
+    // shimmer (its colour turns as it moves), graffiti (a suit of its own: painted cloth, shell, rubber and steel armour, and the
+    // paint lifting off it in a wave of spray every few seconds: js/bot-graffiti.js). spray: the paint it is sprayed on with, if not its own colour.
+    // short: its name where there is little room (a tier of the Bad Pass, a tile in Customize).
+    // The first is the robot as it was made: white.
     skins: [
       {id: 'classic', name: 'Classic', col: '#f2f6f7'},
       {id: 'red', name: 'Red', col: '#ef3b33'},
@@ -302,7 +305,8 @@ window.LF_CONFIG = (() => {
       {id: 'quantum', name: 'Quantum', col: '#9b5cff', finish: 'shimmer', lab: 5},
       {id: 'rubber', name: 'Rubber', col: '#ff5f22', pass: true},
       {id: 'splat', name: 'Splat', col: '#ff2a96', finish: 'glow', pass: true},
-      {id: 'chrome', name: 'Chrome', col: '#dfe9f2', finish: 'metal', pass: true}
+      {id: 'chrome', name: 'Chrome', col: '#dfe9f2', finish: 'metal', pass: true},
+      {id: 'graffiti', name: 'Quantum Graffiti', short: 'Graffiti', col: '#2c2e33', finish: 'graffiti', spray: '#ff0087', pass: true}
     ],
     // the match music: in every match one player is picked at random to be "on Aux", and a song from their records plays
     // through it (js/songs/<id>.js holds each, made by tools/song_embed.py). starter: everyone has it; any other is won

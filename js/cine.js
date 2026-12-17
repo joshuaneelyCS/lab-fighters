@@ -75,7 +75,7 @@ window.LFCine = (() => {
   const RARITY = ['common', 'rare', 'epic', 'legendary'];
   function add(def) {
     if (!def || !/^[a-z][a-z0-9-]{1,23}$/.test(def.id || '')) throw new Error('LFCine.add: an id of 2-24 lowercase letters, digits or -');
-    const d = Object.assign({name: def.id, short: def.name || def.id, rarity: 'common', unlock: {starter: true}, word: 'WINS!', layers: {}, start: 'stage', len: 4.5, wait: 2.6, creep: 0.05, tracks: {}, beats: [], props: []}, def);
+    const d = Object.assign({name: def.id, short: def.name || def.id, rarity: 'common', unlock: {starter: true}, word: 'WINS', layers: {}, start: 'stage', len: 4.5, wait: 2.6, creep: 0.05, tracks: {}, beats: [], props: []}, def);
     if (!RARITY.includes(d.rarity)) d.rarity = 'common';
     if (!d.layers.stage) d.layers = Object.assign({stage: {room: true}}, d.layers);
     REG.set(d.id, d);
@@ -341,7 +341,7 @@ window.LFCine = (() => {
       for (let j = 0; j < 7; j++) { const a = R() * 6.28, d = r * fr(R, 1.2, 2.6), rr = r * fr(R, 0.06, 0.2); g.beginPath(); g.arc(x + C(a) * d, y + S(a) * d, rr, 0, 6.29); g.fill(); }
     }
   }
-  // a graffiti word on the wall, in the game's own spray paint (LFSpray, as WINS! is), x, y its middle, size its height; or plain lettering where there is none
+  // a graffiti word on the wall, in the game's own spray paint (LFSpray), x, y its middle, size its height; or plain lettering where there is none
   function tagWord(g, txt, x, y, size, col, R, rot = 0, alpha = 1) {
     let c = null; const key = txt + col;
     try { c = (window.LFSpray && LFSpray.paint ? LFSpray.paint(txt, {size: 110, fill: ['#ffffff', col], splat: col, drips: 3, seed: hash(key)}) : null); } catch (e) {}
@@ -689,7 +689,7 @@ window.LFCine = (() => {
         <canvas class="cn-3d" aria-hidden="true"></canvas>
         <div class="cn-wash" aria-hidden="true"></div>
         <div class="cn-tone" aria-hidden="true"></div><div class="cn-frame" aria-hidden="true"></div>
-        <div class="cn-who" style="--c-base:${pal.base};--c-hi:${pal.hi};--c-deep:${pal.deep}"><span class="cn-word" aria-hidden="true"></span>${window.LFPresent ? LFPresent.nameTag(name) : `<b class="px-name"><span>${esc(name)}</span></b>`}</div>
+        <div class="cn-who" style="--c-base:${pal.base};--c-hi:${pal.hi};--c-deep:${pal.deep}"><b class="cn-nm"><span>${esc(name)}</span></b>${d.word ? `<span class="cn-word" aria-hidden="true">${window.LFPresent ? LFPresent.word(d.word, {dust: true}) : esc(d.word)}</span>` : ''}</div>
         <div class="cn-flash" aria-hidden="true"></div>
       </div>
       <div class="cn-card on" aria-hidden="true"><i class="cn-splat"></i>${LOGO.chem ? `<span class="cn-logo"><img alt="" src="${LOGO.bad}"><img alt="" src="${LOGO.chem}"></span>` : '<b class="cn-logo sp">BAD CHEMISTRY</b>'}</div>
@@ -700,23 +700,12 @@ window.LFCine = (() => {
     const stageEl = $('.cn-stage'), bgs = {}, flashEl = $('.cn-flash'), dimEl = $('.cn-dim'), washEl = $('.cn-wash');
     for (const c of el.querySelectorAll('.cn-bg canvas')) bgs[c.dataset.l] = c;
     const PT = particles();
-    const wordEl = $('.cn-word');
-    const paintWord = () => {
-      if (!d.word) return;
-      try {
-        if (!window.LFSpray || !LFSpray.paint) throw 0;
-        const c = LFSpray.paint(d.word, {size: 44, fill: ['#ffffff', pal.hi], splat: pal.base, drips: 2, seed: hash(d.id)});
-        c.style.width = c.cssW + 'px'; c.style.height = c.cssH + 'px'; c.style.margin = `${-(c.cy - 28).toFixed(0)}px 0 ${-(c.cssH - c.cy - 30).toFixed(0)}px ${-(c.cssW * 0.12).toFixed(0)}px`;
-        wordEl.textContent = ''; wordEl.appendChild(c); wordEl.classList.add('painted');
-      } catch (e) { wordEl.textContent = d.word; }
-    };
-    if (window.LFSpray && LFSpray.ready) LFSpray.ready.then(paintWord); else paintWord();
     let st = null, raf = 0, t = 0, last = 0, on = true, ready = false, phase = 'prep', iCue = 0, done = false, room = null, air = null, wallCv = null, cueT = 0, SJ = null, curBg = d.start || 'stage', bgFrom = null, bgAt = -9, bgHow = 'cut', lastSt = 0, holdAt = 0;
     const still = reduced(), washes = JSON.stringify([B.T.light, B.T.pulse]).includes('"wash"'); 
     if (!washes) washEl.classList.add('off');
     document.body.appendChild(el); live++;
     if (!o.over) U.cover(el);          // (it hides everything from its first frame)
-    if (window.LFPresent && LFPresent.letters) LFPresent.letters(el);   // the name as a picture, painted before the film starts
+    const nm = $('.cn-nm'), fit = () => { nm.style.fontSize = ''; const w = nm.firstChild.offsetWidth, room = nm.parentNode.clientWidth; if (w > room) nm.style.fontSize = Math.max(9, Math.floor(parseFloat(getComputedStyle(nm).fontSize) * (room - 2) / w * 10) / 10) + 'px'; }; fit();   // (a long name: as big as the screen takes)
     if (o.over) el.classList.add('cn-over');
     audioOn();
     // every keyed moment that fires once (ui, sfx, fx, bg), in order

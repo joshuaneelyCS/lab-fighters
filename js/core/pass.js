@@ -25,8 +25,8 @@ window.LFPass = (() => {
   }
   const reward = (lane, n) => (C().tiers[n - 1] || [])[LANES[lane]] || null;
   function stateOf(pro, lane, n) {    // 'claimed' | 'ready' | 'shut' (reached, but the Bad lane isn't yours) | 'locked' (not reached)
-    const r = rec(pro);
-    if (r.got[lane + n]) return 'claimed';
+    const r = rec(pro), rw = reward(lane, n);
+    if (r.got[lane + n] && !(rw && rw.skin && !pro.skins.includes(rw.skin))) return 'claimed';   // (a tier claimed when it held something else still owes you the robot colour it holds now)
     if (at(pro).tier < n) return 'locked';
     return lane === 'b' && !r.own ? 'shut' : 'ready';
   }

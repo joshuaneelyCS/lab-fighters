@@ -144,11 +144,11 @@ LFUI.add('station', (() => {
     let t = -1, over = false, leaving = -1, tabNow = null, bars = slide(), loop = 0, last = 0, since = 0, ready = GL().ready, paced = 0, aid = 0;
     const R = RG().arm(), L = RG().arm(); R.aim(STOW); L.aim(Object.assign({}, STOW, {c: 'fist'})); R.aim({c: 'can'}); R.snap(); L.snap();
     const P = LFProgress.pro, suitOf = id => LFAvatar.suit(id);
-    const B = {turn: HOMEBOT.geo().turn, spin: 0, skin: P.skin, old: undefined, front: 60, wet: 0, flash: 0, mv: null};
+    const B = {turn: HOMEBOT.geo().turn, spin: 0, skin: P.skin, worn: 0, old: undefined, front: 60, wet: 0, flash: 0, mv: null};   // (worn: how long the colour it is in has been on)
     const C = {col: canCol(P.skin), to: canCol(P.skin), metal: metal(P.skin), spray: 0};
     const E = {ring: 0, ringc: [.16, .92, 1], ringTo: null, stain: null, glow: null, card: null, cardZ: -60, cardTo: -60, cardAt: 0, gear: 0, gearV: 0, jolt: 0, dim: 0};
     const fx = [], vb = new Float32Array(12 * 420); let act = null, dy = 0, zoom = 1, fid = rnd(4, 7), noted = {};
-    function canCol(id) { const s = skinOf(id); return id === 'classic' ? [.93, .95, .96] : rgb(s.col); }
+    function canCol(id) { const s = skinOf(id); return id === 'classic' ? [.93, .95, .96] : rgb(s.spray || s.col); }
     function metal(id) { return skinOf(id).finish === 'metal' ? 1 : 0; }
 
     // ---------- the panel ----------
@@ -161,7 +161,7 @@ LFUI.add('station', (() => {
     // a song is its record, the owner's vinyl (tools/vinyl): its cover lies on the label, behind the record's picture, which has a window there with the light still on it
     const BLANK = 'media/vinyl/blank.webp?v=1', record = cover => `<span class="st-rec"><span class="st-lab"><img class="st-cov" src="${cover}" alt="" draggable="false"></span><img class="st-vin" src="media/vinyl/record.webp?v=1" alt="" draggable="false"></span>`;
     const FILL = {
-      colour: () => skins().map(s => { const own = LFProgress.hasSkin(s.id); return tile({kind: 'colour', id: s.id, name: s.name, on: P.skin === s.id, cls: 'c f-' + (s.finish || 'plastic') + (bluish(s.col) ? ' st-warm' : ''), lock: own ? '' : s.pass ? 'won on the Bad Pass' : `unlocks at Clearance ${s.lab}`, lockN: own ? '' : s.pass ? U.ic('pass') : 'Clr ' + s.lab}); }),
+      colour: () => skins().map(s => { const own = LFProgress.hasSkin(s.id); return tile({kind: 'colour', id: s.id, name: s.name, short: s.short, on: P.skin === s.id, cls: 'c f-' + (s.finish || 'plastic') + (bluish(s.col) ? ' st-warm' : ''), lock: own ? '' : s.pass ? 'won on the Bad Pass' : `unlocks at Clearance ${s.lab}`, lockN: own ? '' : s.pass ? U.ic('pass') : 'Clr ' + s.lab}); }),
       dance: () => LFAvatar.CELEBRATIONS.map(c => tile({kind: 'dance', id: c.id, name: c.name, on: P.cele === c.id, cls: 'd'})),
       music: () => [tile({kind: 'music', id: '', name: 'Shuffle', on: !P.song, cls: 'm', pic: record('media/vinyl/shuffle.webp?v=1')})].concat(LFProgress.songs().map(id => { const s = songOf(id); return tile({kind: 'music', id, name: s.name, short: s.short, on: P.song === id, cls: 'm', pic: record(s.cover || BLANK)}); })),
       card: () => LFCards.list().map(c => tile({kind: 'card', id: c.id, name: c.name, short: c.short, on: look().card === c.id, cls: 'k', css: `--sk:${c.pal.base}`, pic: '<canvas class="st-art" aria-hidden="true"></canvas>'})),
@@ -437,7 +437,7 @@ LFUI.add('station', (() => {
       const gv = leaving >= 0 ? -7 * hump(D, .5, .3) : 9 * hump(t, 1.05, .55); E.gear += gv * dt + .035 * (R.v[0] + L.v[0]) * dt * 8;
       if (leaving >= 0) { const c = (n, when, f) => { if (leaving >= when && !noted[n]) { noted[n] = 1; f(); } }; c('o2', .74, () => { for (const s of [1, -1]) steam(s * px, py, 8, {a: .45}); }); c('o3', .97, () => H.rumble(60)); }
       // the robot, its colour, the lights
-      C.col = C.col.map((v, i) => v + (C.to[i] - v) * Math.min(1, dt * 9)); B.flash = Math.max(0, B.flash - dt * 2.2); E.ring += (.28 * (leaving < 0) * ss(T.panel, T.end, t) - E.ring) * Math.min(1, dt * 2.6); E.jolt *= Math.exp(-dt * 8);
+      C.col = C.col.map((v, i) => v + (C.to[i] - v) * Math.min(1, dt * 9)); B.flash = Math.max(0, B.flash - dt * 2.2); B.worn = B.old !== undefined ? 0 : B.worn + dt; E.ring += (.28 * (leaving < 0) * ss(T.panel, T.end, t) - E.ring) * Math.min(1, dt * 2.6); E.jolt *= Math.exp(-dt * 8);
       if (E.song) { const m = beat(); E.ring = Math.max(E.ring, .15 + 1.05 * m.k); if (!B.mv && t > T.end) move('dance', true); onBeat(m, dt); }
       const rc = E.ringTo || [.16, .92, 1]; E.ringc = E.ringc.map((v, i) => v + (rc[i] - v) * Math.min(1, dt * 6));
       feet(); if (B.mv && since > B.mv.till && (mover.steady(since) || since > B.mv.till + 1.2)) move(null);   // (never in the middle of a jump or a turn)
@@ -452,7 +452,7 @@ LFUI.add('station', (() => {
       const pose = botPose(), j = E.jolt * 3;
       return {cam: {zoom, dx: j * S(since * 70), dy: dy + j * S(since * 83 + 1), px: .5, py: .5}, vig: 1 - .35 * E.k, dim: .42 * E.k, ring: Math.max(0, E.ring), ringc: E.ringc, spin: sp, stain: E.stain, glow: E.glow,
         pod: {up: E.up, open: E.open, gear: E.gear, hole: E.hole, amber: .85 + .25 * S(since * 3) + E.jolt}, arms: t >= T.arm - .02 || still ? {m, clip: E.rise < -.4 ? .55 : -9.9} : null, can: {m: new Float32Array(can0.m), col: lin(C.col), metal: C.metal}, card: E.card && E.cardZ > -59 ? {z: E.cardZ, a: 1} : null,
-        bot: {pose, turn: B.turn + sp, z: 0, suit: suitOf(B.skin), old: B.old, front: B.front, wet: B.wet, wetc: C.to, lit: 1, flash: B.flash}, puffs: vb, n};
+        bot: {pose, turn: B.turn + sp, z: 0, suit: suitOf(B.skin), wear: B.worn, old: B.old, front: B.front, wet: B.wet, wetc: C.to, lit: 1, flash: B.flash}, puffs: vb, n};
     }
     const lin = c => c.map(v => Math.pow(v, 2.2) * .86);
     function draw(dt) {

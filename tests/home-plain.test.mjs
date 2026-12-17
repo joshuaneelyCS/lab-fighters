@@ -43,7 +43,7 @@ const painting = async (clip = null) => {
 };
 // Home with everything that stands in front of the picture hidden (what is laid over the picture stays)
 const bare = on => E(page, on => { let s = document.getElementById('tBare'); if (!on) return s && s.remove(); if (s) return; s = document.createElement('style'); s.id = 'tBare';
-  s.textContent = 'body>*:not(:has(#pgHome)):not(#pgHome),#nav,#resbar,#resbar *,#hmBot,#pgHome>*:not(.hm-bg):not(canvas),#pgHome>*:not(.hm-bg):not(canvas) *{visibility:hidden!important}'; document.head.appendChild(s); }, on);
+  s.textContent = 'body>*:not(:has(#pgHome)):not(#pgHome),#nav,#resbar,#resbar *,#gd *,#hmBot,#pgHome>*:not(.hm-bg):not(canvas),#pgHome>*:not(.hm-bg):not(canvas) *{visibility:hidden!important}'; document.head.appendChild(s); }, on);
 
 // ---------- 1. Home, in training and in every lab ----------
 await E(page, () => { LF.goHome(); document.querySelectorAll('.ov').forEach(e => e.remove()); });

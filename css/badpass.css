@@ -143,6 +143,7 @@
 .bp-trio .rays{left:50%;top:50%;width:420px;height:330px;margin:-165px 0 0 -210px}
 .bp-trio img{position:relative;height:88%;width:auto;margin:0 -3%;filter:drop-shadow(0 4px 0 #04141b80)}
 .bp-trio img:nth-of-type(2){z-index:1;height:104%}
+.bp-trio.four img{height:78%;margin:0 -4.5%}.bp-trio.four img:nth-of-type(2){height:92%}.bp-trio.four img:nth-of-type(3){z-index:1;height:92%}
 .bp-all{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .bp-all>span{display:grid;justify-items:center;gap:0;padding:6px 2px 8px;border-radius:14px;background:linear-gradient(#ffffff2b,#ffffff0d);box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #ffffff59}
 .bp-all .rwic{width:52px;height:46px}

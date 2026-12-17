@@ -100,7 +100,7 @@ const reddest = c => c[0] > 1.5 * c[1] && c[0] > 1.5 * c[2], whitish = c => Math
   const css = fs.readFileSync(new URL('../css/station.css', import.meta.url), 'utf8'), flip = { lock: +(/@keyframes stFlip\{.*?(\d+)%\{transform:rotateX\(0\)/.exec(css) || [])[1] / 100 * await E(p, () => parseFloat(getComputedStyle(document.querySelector('.st-dr')).animationDuration)) };
   check('the panel swings up on its hinge and locks .88 s in, as its sound latches', Math.abs(flip.lock - .88) < .02, flip);
   check('then it stands still, sharp and with nothing over it', await until(p, () => getComputedStyle(document.querySelector('.st-dr')).transform === 'none' && getComputedStyle(document.querySelector('.st-sh')).visibility === 'hidden', null, 3000));
-  const c1 = await pics(); check('every colour shows the robot wearing it', c1.length === 13 && c1.every(c => c && c.full > .25 && c.full < .8) && c1.find(c => c.id === 'red').rgb[0] > c1.find(c => c.id === 'red').rgb[2] + 20 && c1.find(c => c.id === 'blue').rgb[2] > c1.find(c => c.id === 'blue').rgb[0] + 40, c1);
+  const c1 = await pics(); check('every colour shows the robot wearing it', c1.length === 14 && c1.every(c => c && c.full > .25 && c.full < .8) && c1.find(c => c.id === 'red').rgb[0] > c1.find(c => c.id === 'red').rgb[2] + 20 && c1.find(c => c.id === 'blue').rgb[2] > c1.find(c => c.id === 'blue').rgb[0] + 40, c1);
   check('what opens a locked one is on it', await E(p, () => /clr 2/i.test(document.querySelector('.st-it[data-id="toxic"] .st-lk em').textContent)));
   check('its art is there: in one piece, or cut up over a border with a colour (Safari leaves out a picture on a clear one) with itself behind it (no lines at the cuts)', await E(p, () => ['.st-dr', '.st-tab', '.st-it', '.st-play'].every(q => { const s = getComputedStyle(document.querySelector(q), '::before'); return /station\//.test(s.backgroundImage) && (s.borderImageSource === 'none' || s.borderImageSource === s.backgroundImage && !/rgba\(.*, 0\)|transparent/.test(s.borderTopColor)); })));
 
@@ -131,7 +131,7 @@ const reddest = c => c[0] > 1.5 * c[1] && c[0] > 1.5 * c[2], whitish = c => Math
   const no = await E(p, () => { const r = LFUI.station.tap('colour', 'gold'); return { r, act: LFUI.station.state().act, skin: LFProgress.pro.skin, snd: SFX.slice(-4) }; });
   check('a colour you have not earned stays locked: the hand says no', no.r === false && no.act === 'no' && no.skin === 'green' && no.snd.includes('deny'), no);
   const onPass = await E(p, () => LF_CONFIG.skins.filter(s => s.pass).map(s => { const b = document.querySelector(`.st-it[data-id="${s.id}"]`); return b.classList.contains('lk') && !!b.querySelector('.st-lk em .ico') && /Bad Pass/.test(b.getAttribute('aria-label')); }));
-  check('the colours on the Bad Pass show it as their lock', onPass.length === 3 && onPass.every(Boolean), onPass);
+  check('the colours on the Bad Pass show it as their lock', onPass.length === 4 && onPass.every(Boolean), onPass);
 
   // ---------- 3b. tapped again and again: it always ends up facing you ----------
   const facing = s => Math.abs(s.spin - 2 * Math.PI * Math.round(s.spin / (2 * Math.PI))) < .01, idle = () => until(p, () => { const s = LFUI.station.state(); return !s.painting && s.act !== 'spray' && Math.abs(s.spin) < .001; }, null, 9000), ends = [];

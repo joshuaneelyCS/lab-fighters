@@ -13,6 +13,10 @@
 //   LFAvatar.pose(move, t)       a clip's pose t seconds in (LFAnim.sample)
 //   LFAvatar.CELEBRATIONS        what a winner can do, [{id, name}]; yours is LFProgress.pro.cele
 //   LFAvatar.suit(skinId)        a figure's suit for one of LF_CONFIG.skins: {col, fin}, or null for the robot's own white
+//   LFAvatar.wear(skinId)        fetches what that skin needs beyond the robot itself (a promise; nothing for most): the Quantum Graffiti
+//                                suit's own sheets, gear and spray. A figure wearing it without them is plain dark plastic until they are in
+//   LFAvatar.burst(t), BURST     where that suit's wave of spray is t seconds after it was put on, and its timing; WAVE and SPRAY are its
+//                                shaders, GEAR and DROPS how its points are laid out, for the 3D arena
 //   LFAvatar.bones(pose), FS     a pose's palette (LFRig.bones; LFRig.SKIN reads it) and the robot's look, for the 3D arena
 //                                (js/arena3d.js), where each player's robot stands on its platform: the same mesh, rig and look
 //   LFAvatar.dj(since, e)        the DJ's pose, rocking out to the match's music (since: beats since its drop; e: how loud now)
@@ -112,14 +116,61 @@ window.LFAvatar = (() => {
   const load = () => ok ? mesh() : Promise.reject(new Error('avatar: no mesh'));
 
   // ---------- drawing ----------
+  // ---------- the Quantum Graffiti suit (the Bad Pass's; made by tools/quantum_graffiti/ into js/bot-graffiti.js, fetched when one is worn) ----------
+  // Not a colour over the robot's own sheets but sheets of its own: ripstop cloth, a hard shell of a helmet, rubber gloves and boots, spray
+  // paint over the lot. And gear, a second mesh on the same joints with sheets of its own: steel armour on its forearms and shins, the boots'
+  // soles. And spray: thousands of droplets, and puffs of mist, each the colour of the suit where it starts. Some are always on their way
+  // up off it; every BURST.every seconds a wave runs up the whole of it, lifting the paint off as it comes, rolling it along and laying it down again
   const HEAD = RG.HEAD, v3 = a => 'vec3(' + a.map(x => (+x).toFixed(4)).join(', ') + ')';
+  const BURST = {every: 4, first: 1.1, cross: 1.5, up: 0.15, hang: 0.40, back: 0.26};   // seconds: one wave this often, the first this long after it is put on; how long one takes from its boots to its crown, and what a drop does as it passes: up, rolling on it, back
+  const WEAVE = 48;                    // how many times the cloth's square repeats over the sheets
+  const WAVELEN = BURST.cross + 0.14 + BURST.up + BURST.hang + BURST.back;
+  const burst = t => { const u = t < BURST.first ? -1 : (t - BURST.first) % BURST.every; return {t: u < WAVELEN ? u : -1, clock: t}; };      // t seconds after it was put on: {t: how far into a wave (-1: none), clock}
+  // the points of the gear and of the spray, as they are packed. The spray's: where it starts (aP, aN), its colour, and its size, its luck,
+  // whether it is a puff, whether it is one of those always rising (aS)
+  const GEAR = [['aP', 3], ['aN', 3], ['aT', 2], ['aG', 3], ['aB', 4], ['aW', 4]], DROPS = [['aP', 3], ['aN', 3], ['aC', 3], ['aS', 4], ['aB', 4], ['aW', 4]];
+  const WAVE = `
+uniform float uT;
+float lfFront(vec3 p) { return clamp(0.5 + dot(p - vec3(0.5, 0.0, 25.0), vec3(0.34, -0.10, 0.935)) * 0.0172 + 0.030 * sin(p.x * 0.42 + p.y * 0.3) + 0.016 * sin(p.z * 0.9 + p.x * 0.5), 0.0, 1.0); }      // when the wave comes by: 0 at one heel, 1 at the crown
+float lfCrest(vec3 p) { return 0.5 + 0.5 * sin(6.2832 * (lfFront(p) * 5.0 - uT * 1.9)); }                                       // its own ripples, running on through it
+float lfWave(vec3 p) { float t = uT - lfFront(p) * ${BURST.cross.toFixed(2)}; return smoothstep(0.0, 0.07, t) * (1.0 - smoothstep(0.07, 0.62, t)) * (0.45 + 0.55 * lfCrest(p)); }      // how brightly the paint it is passing under shines`;
+  const SPRAY = {
+    vs: `
+attribute vec3 aC; attribute vec4 aS; uniform float uClock, uOut; varying vec4 vC; varying vec3 vS;
+// p, n: the drop where it lies, on the posed suit; home: where that is at rest. -> where it is now, its size; vC: its colour and how much of it there is
+float lfDrop(vec3 home, inout vec3 p, vec3 n) {
+  float a = fract(aS.y * 7.31), b = fract(aS.y * 91.7), c = fract(aS.y * 413.3), size = aS.x, here = 0.0; vec3 side = vec3(sin(a * 6.2832), cos(a * 6.2832), 0.0);
+  if (aS.w > 0.5) {                      // always on its way: off the suit, up, swaying, thinning out
+    float k = fract(uClock / (3.2 + 2.4 * b) + aS.y * 17.0), up = mix(2.2, 7.5, c * c); here = smoothstep(0.0, 0.10, k) * (1.0 - smoothstep(0.45, 1.0, k));
+    p += n * (0.25 + 1.5 * sqrt(k)) + vec3(0.0, 0.0, up * k * (0.35 + 0.65 * k)) + vec3(sin(k * 5.0 + a * 6.2832), cos(k * 4.0 + c * 6.2832), 0.0) * 0.75 * k; size *= aS.z > 0.5 ? 0.75 + 0.6 * k : 1.0 - 0.45 * k;
+  } else {
+    float t = uT - lfFront(home) * ${BURST.cross.toFixed(2)} - b * 0.14, up = clamp(t / ${BURST.up.toFixed(2)}, 0.0, 1.0), back = clamp((t - ${(BURST.up + BURST.hang).toFixed(2)}) / ${BURST.back.toFixed(2)}, 0.0, 1.0); if (uT < 0.0) up = 0.0;
+    up = 1.0 - (1.0 - up) * (1.0 - up); back = 1.0 - back * back; float e = up * back, crest = lfCrest(home), on = clamp(t / ${(BURST.up + BURST.hang).toFixed(2)}, 0.0, 1.0); here = smoothstep(0.02, 0.30, e);
+    p += (n * (0.30 + (0.3 + 3.4 * crest) * (0.55 + 0.45 * c) + 4.2 * pow(a, 7.0)) + vec3(0.30, -0.05, 0.95) * (1.0 + 1.9 * b) * on + side * 0.55 * on) * e + vec3(normalize(home.xy - vec2(${HEAD.c[0].toFixed(3)}, ${HEAD.c[1].toFixed(3)}) + 0.001), 0.0) * uOut * e * (0.45 + 0.55 * crest);      // it lies along the wave: high on its crests, low between, carried on the way it runs
+    size *= (0.65 + 0.55 * crest) * (aS.z > 0.5 ? 0.6 + 0.6 * on : 1.0);
+  }
+  vC = vec4(mix(aC, vec3(1.0), 0.16 * here * (1.0 - aS.z)), here * (aS.z > 0.5 ? 0.80 : 1.0)); vS = vec3(aS.z, aS.y, 0.0); return size * step(0.004, here);
+}`,
+    fs: `precision highp float;
+uniform vec2 uBl; varying vec4 vC; varying vec3 vS;   // uBl: how brightly the robot is lit, the flash of a hit; vS: a puff?, its luck, how big it is on screen (px)
+float lfH(vec2 p) { p = fract(p * vec2(0.1031, 0.1030) + vS.y * 13.7); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.y); }
+void main() {
+  vec2 q = gl_PointCoord * 2.0 - 1.0; float r = length(q), a; vec3 c = vC.rgb;
+  if (vS.x < 0.5) { a = 1.0 - smoothstep(1.0 - min(2.4 / vS.z, 0.6), 1.0, r); c *= 0.84 + 0.30 * clamp(0.5 - 0.5 * (q.x * 0.6 + q.y * 0.8), 0.0, 1.0); c += 0.5 * smoothstep(0.42, 0.10, length(q - vec2(-0.32, -0.36))) * smoothstep(5.0, 11.0, vS.z); }      // a wet drop
+  else {                                 // a puff: what a can puts out, fine specks thick in the middle and thin at the edge (too small to see one by one: a haze of them)
+    float m = 13.0, s = sin(vS.y * 40.0), k = cos(vS.y * 40.0); vec2 g = (mat2(k, s, -s, k) * q * 0.72 + 1.0) * m * 0.5, i = floor(g), f = fract(g); float h = lfH(i), w = mix(0.14, 0.46, pow(lfH(i + 17.0), 2.0)), thick = exp(-r * r * 2.6) * 1.15;
+    float one = (1.0 - smoothstep(w * 0.72, w, length(f - 0.5 - (vec2(lfH(i + 5.0), lfH(i + 9.0)) - 0.5) * (1.0 - 2.0 * w)))) * step(h, thick); a = mix(thick * 0.26, one + thick * 0.07, smoothstep(1.3, 2.8, vS.z / m)) * (1.0 - smoothstep(0.86, 1.0, r));
+  }
+  a = clamp(a, 0.0, 1.0) * vC.a; gl_FragColor = vec4(mix(min(c, 1.0) * min(uBl.x, 1.0), vec3(1.0), uBl.y) * a, a);
+}`};
   const VS = `
 attribute vec3 aP; attribute vec3 aN; attribute vec2 aU; attribute vec2 aT; attribute vec3 aG;
 uniform mat4 uV; uniform mat4 uPr; uniform mat4 uMo; uniform vec3 uQc; uniform vec3 uQh; uniform float uUp;
-varying vec3 vN; varying vec3 vG; varying vec2 vT; varying vec2 vU; varying vec3 vP; varying vec4 vH; varying vec3 vW;
+varying vec3 vN; varying vec3 vG; varying vec2 vT; varying vec2 vU; varying vec3 vP; varying vec4 vH; varying vec3 vW; varying float vK;
 ${RG.SKIN}
+${WAVE}
 void main() {
-  vec3 p = uQc + aP * uQh, n = aN;
+  vec3 p = uQc + aP * uQh, n = aN; vK = lfWave(p);
   lfSkin(p, n);
   vT = aT; vU = aU * 1.27;
   mat4 m = uV * uMo; vec4 w = uMo * vec4(p, 1.0); vW = w.xyz;
@@ -127,12 +178,43 @@ void main() {
   vP = (uV * w).xyz; vH = vec4((m * vec4(lfCarry(${RG.IX.head}, ${v3(HEAD.c)}), 1.0)).xyz, ${HEAD.r.toFixed(3)});
   w.z *= uUp; gl_Position = uPr * uV * w;   // uUp -1: its mirror image in the floor, lit as it is
 }`;
+  const DVS = `attribute vec3 aP; attribute vec3 aN; uniform mat4 uV; uniform mat4 uPr; uniform mat4 uMo; uniform float uUp, uTall;
+${RG.SKIN}
+${WAVE}
+${SPRAY.vs}
+void main() {
+  vec3 p = aP, n = aN; lfSkin(p, n); float size = lfDrop(aP, p, n); vec4 w = uMo * vec4(p, 1.0); w.z *= uUp; gl_Position = uPr * uV * w;
+  vS.z = size * length(uMo[0].xyz) * uPr[1][1] * uTall / gl_Position.w; gl_PointSize = vS.z = size > 0.0 ? max(vS.z, 1.6) : 0.0; vec2 e = abs(gl_Position.xy / gl_Position.w); vC.a *= 1.0 - smoothstep(0.88, 1.0, max(e.x, e.y));      // (gone before its canvas ends)
+  if (size <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+}`;
+  const HERE = (document.currentScript && document.currentScript.src || 'js/avatar.js').replace(/[^/]*$/, '');
+  let sewn = null;
+  function graffiti() {                // the suit's things, fetched once: {pics: {col, nrm, orm: its own sheets; gcol, gnrm, gorm: its gear's; fab: the cloth's weave}, gear: {n, buf, stride, idx}, spray: {n, buf, stride}: points as GEAR and DROPS lay them}
+    return sewn || (sewn = (async () => {
+      if (!window.LFGraffiti) await new Promise((res, rej) => { const s = document.createElement('script'); s.src = HERE + 'bot-graffiti.js?v=3'; s.onload = res; s.onerror = () => rej(new Error('avatar: no graffiti')); document.head.appendChild(s); });
+      const G = window.LFGraffiti, pics = {}; await Promise.all(Object.keys(G.pics).map(async k => { const im = new Image(); im.src = G.pics[k]; await im.decode(); pics[k] = im; }));
+      const points = async (g, as) => {  // (packed one column after another, each in 16 bits)
+        const b = await inflate(g.data), n = g.n, S = as.reduce((a, q) => a + q[1], 0), q = new Int16Array(b, 0, n * S), buf = new Float32Array(n * S);
+        let o = 0; for (const [k, l] of as) { const z = g.scale[k] / 32767; for (let j = 0; j < l; j++, o++) for (let i = 0; i < n; i++) buf[i * S + o] = q[o * n + i] * z; }
+        return {n, buf, stride: S, idx: g.idx ? new Uint16Array(b, n * S * 2, g.idx) : null};
+      };
+      return {pics, gear: await points(G.gear, GEAR), spray: await points(G.spray, DROPS)};
+    })().catch(e => { sewn = null; throw e; }));
+  }
+  const smaller = (im, want) => { if (want >= im.width) return im; const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = c.height = want; g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, want, want); return c; };      // a sheet no bigger than it will be seen
+  const wear = id => { const s = suit(id); return s && s.fin === FIN.graffiti && has ? graffiti().then(() => true) : Promise.resolve(true); };
+  const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');
+  // what a figure's suit is doing: f.wear (seconds since it was put on) if it says, or since its painter first drew it (theirs, the one with
+  // a colour on its goggles, out of step with yours); f.still, or reduced motion: at rest
+  const wearing = (f, since) => burst(f.still || calm && calm.matches ? 0 : f.wear != null ? f.wear : performance.now() / 1000 - since - (f.tint ? 1.7 : 0));
+
   // The robot's look, on every screen and in the 3D arena. Its skin's sheets say what each bit of it is (see tools/robot_skin.py); the
   // light is the lab round it (uEnv), as sharp or as soft as each surface is rough, a window high on the left that the helmet
   // throws a soft shadow from, and a clear coat over the painted parts.
   //   uSuit, uSa, uFin  the suit's colour (LF_CONFIG.skins; uSa 0 leaves it white) and its finish: 0 plastic (paint and coated
   //                     cloth in that colour), 1 metal, 2 glow (lit from inside at its edges, breathing with uGlow), 3 shimmer
-  //                     (metal whose colour turns with the surface). The goggles' frame stays silver
+  //                     (metal whose colour turns with the surface), 4 graffiti (above: its sheets stand in for the robot's own, uFab is
+  //                     its cloth's weave, vK how brightly the wave is passing). The goggles' frame stays silver
   //   uTint, uTa        a player's colour for the goggles; uGlow how brightly the goggles breathe
   //   uRim, uKey, uKeyD coloured light round its edge; a coloured light from uKeyD (the winner's gold); uLit how brightly it is
   //                     lit (the loser's is under 1); uFlash white as it is hit; uSoft blurs its shine when it is small
@@ -142,7 +224,8 @@ precision highp float;
 uniform sampler2D uCol; uniform sampler2D uNrm; uniform sampler2D uOrm; uniform sampler2D uEnv;
 uniform float uGlow; uniform vec3 uTint; uniform float uTa; uniform vec3 uRim; uniform float uFlash;
 uniform vec3 uSuit; uniform float uSa; uniform float uFin; uniform float uLit; uniform vec3 uKey; uniform vec3 uKeyD; uniform float uSoft;
-varying vec3 vN; varying vec3 vG; varying vec2 vT; varying vec2 vU; varying vec3 vP; varying vec4 vH;
+uniform sampler2D uFab;
+varying vec3 vN; varying vec3 vG; varying vec2 vT; varying vec2 vU; varying vec3 vP; varying vec4 vH; varying float vK;
 vec3 lin(vec3 c) { return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
 vec3 envAt(vec3 d, vec4 r) {
   d /= abs(d.x) + abs(d.y) + abs(d.z); float t = max(-d.z, 0.0);
@@ -166,9 +249,14 @@ void main() {
   vec3 own = vec3(0.0); float coat = smoothstep(0.50, 0.30, r) * (1.0 - metal);
   if (uSa > 0.5) {
     vec3 s = lin(uSuit), w = col * 1.28;
-    if (uFin > 2.5) { vec3 hue = 0.5 + 0.5 * cos(6.2832 * (g.x * 0.32 - g.y * 0.22 + edge * 0.5 + vec3(0.0, 0.33, 0.67))); s = mix(s, hue * hue, 0.45) * 1.25; }
-    col = mix(col, w * s, suit);
-    if (uFin > 2.5 || (uFin > 0.5 && uFin < 1.5)) { metal = max(metal, suit * 0.92); r = mix(r, 0.16 + r * 0.42, suit); }
+    if (uFin > 2.5 && uFin < 3.5) { vec3 hue = 0.5 + 0.5 * cos(6.2832 * (g.x * 0.32 - g.y * 0.22 + edge * 0.5 + vec3(0.0, 0.33, 0.67))); s = mix(s, hue * hue, 0.45) * 1.25; }
+    if (uFin < 3.5) col = mix(col, w * s, suit);
+    if (uFin > 3.5) {                  // graffiti: every part of it as its own sheets have it. Where they say cloth, its weave; where they say paint, colour that all but glows, and does as the wave goes by
+      float ink = clamp(orm.b * 4.0, 0.0, 1.0) * (1.0 - glass); vec3 th = texture2D(uFab, vT * ${WEAVE.toFixed(1)}).rgb; vec2 lean = (th.rg * 2.0 - 1.0) * suit * (1.0 - 0.5 * ink);
+      n = normalize(n + (t * lean.x + cross(g, t) * ${(SK ? SK.meta.hand : 1).toFixed(1)} * lean.y) * 0.9); nv = clamp(dot(n, V), 0.02, 1.0); col *= mix(1.0, 0.62 + 0.86 * th.b, suit * (1.0 - 0.45 * ink));
+      own = col * ink * (0.16 + 1.5 * vK) * (0.35 + 0.65 * ao);
+    }
+    else if (uFin > 2.5 || (uFin > 0.5 && uFin < 1.5)) { metal = max(metal, suit * 0.92); r = mix(r, 0.16 + r * 0.42, suit); }
     else if (uFin > 1.5) own = s * suit * (0.10 + edge * (0.9 + uGlow * 2.5)) * (0.4 + 0.6 * ao);
   }
   r = max(r, uSoft);
@@ -198,6 +286,7 @@ void main() {
     vec3 GR = reflect(-V, g); float f = 0.055 + 0.945 * pow(1.0 - gv, 5.0);
     c = mix(c, in_ * mix(0.12, 1.0, ao) + shine(GR, max(r, 0.05)) * (f + 0.035) * ao * ao, glass);
   }
+  if (uFin > 3.5) c = mix(c, vec3(0.75 * dot(c, vec3(0.30, 0.59, 0.11))), step(orm.g, 0.13));      // (the graffiti suit's goggles are the only thing on it that smooth: black glass, and what lies on it without its colour)
   c += own;
   // the coloured lights on it. A surface gives them back in its own colour, a white suit all of it (added as they come, the winner's
   // gold turned a black suit gold and the Eureka film's green turned it green); right at its edge any surface is a mirror: a thin line of the light itself
@@ -210,7 +299,7 @@ void main() {
   /*LAST*/
   gl_FragColor = vec4(mix(c, vec3(1.0), uFlash), al);
 }`;
-  const KEYDIR = nrm([-0.55, 0.62, 0.56]), UNI = ['uB', 'uV', 'uPr', 'uQc', 'uQh', 'uCol', 'uNrm', 'uOrm', 'uEnv', 'uGlow', 'uTint', 'uTa', 'uRim', 'uFlash', 'uSuit', 'uSa', 'uFin', 'uLit', 'uKey', 'uKeyD', 'uSoft', 'uMo', 'uUp'], STILL = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
+  const KEYDIR = nrm([-0.55, 0.62, 0.56]), UNI = ['uB', 'uV', 'uPr', 'uQc', 'uQh', 'uCol', 'uNrm', 'uOrm', 'uEnv', 'uGlow', 'uTint', 'uTa', 'uRim', 'uFlash', 'uSuit', 'uSa', 'uFin', 'uLit', 'uKey', 'uKeyD', 'uSoft', 'uMo', 'uUp', 'uFab', 'uT'], STILL = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], UNIT = 8;   // UNIT: where the graffiti suit's weave is bound, clear of a room's own pictures
   const program = (gl, vs, fs) => {
     const p = gl.createProgram();
     for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
@@ -231,7 +320,7 @@ void main() {
   // more: GLSL of a room's own, {decl, first, last, uni}: its uniforms (uni: their names), what goes before everything else, and what
   // is done to the finished colour c (as seen, 0..1) and its alpha al. There: g the surface's lean (view space), suit, glass and
   // metal what it is, ao how much light gets in, vW where it is (model units, as put)
-  async function painter(gl, size = 1024, {alive = () => true, more = {}} = {}) {
+  async function painter(gl, size = 1024, {alive = () => true, more = {}, blend = false} = {}) {      // blend: robots are drawn there with blending on (ONE, ONE_MINUS_SRC_ALPHA), and it stays so; or off, and off it stays
     const FS1 = FS.replace('/*MORE*/', () => (more.decl || '') + '\nvarying vec3 vW;').replace('/*FIRST*/', () => more.first || '').replace('/*LAST*/', () => more.last || '');
     const me = await mesh(); if (!alive()) return null;
     const two = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
@@ -252,11 +341,43 @@ void main() {
     });
     gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.BROWSER_DEFAULT_WEBGL); pics.free();
     const c1 = (l, a, d) => gl.uniform3fv(l, a || d), Z = [0, 0, 0], W = [1, 1, 1];
+    const points = () => { gl.bindBuffer(gl.ARRAY_BUFFER, vb); for (const [l, sz, type, norm, key] of ATT) if (l >= 0) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, sz, type, norm, 0, me.off[key]); } gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); };
+    // the graffiti suit's own sheets and its gear, made when a figure first wears it
+    let Y = null, asked = null, freed = false, since = 0, cam = null, tall = 0;
+    const dress = () => asked || (asked = sew().catch(e => { asked = null; throw e; }));
+    async function sew() {
+      const w = await graffiti(); if (freed || !alive() || gl.isContextLost()) return;
+      if (gl.bindVertexArray) gl.bindVertexArray(null);
+      const dp = two ? program(gl, '#version 300 es\n#define attribute in\n#define varying out\n' + DVS, '#version 300 es\n#define varying in\n#define gl_FragColor lfOut\n' + SPRAY.fs.replace('precision highp float;', 'precision highp float; out vec4 lfOut;')) : program(gl, DVS, SPRAY.fs), u = {}, t = {};
+      for (const k of ['uB', 'uV', 'uPr', 'uMo', 'uUp', 'uT', 'uClock', 'uOut', 'uTall', 'uBl']) u[k] = gl.getUniformLocation(dp, k);
+      const sent = (m, as, p) => { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, m.buf, gl.STATIC_DRAW); let o = 0; return {b, n: m.n, stride: m.stride * 4, at: as.map(([k, n]) => { const r = [gl.getAttribLocation(p, k), n, o * 4]; o += n; return r; }).filter(a => a[0] >= 0)}; };
+      // (how tall a picture it draws in, for the size of a drop: told by whoever sets it, as asking the GPU each frame holds Safari up)
+      tall = gl.getParameter(gl.VIEWPORT)[3]; const vp = gl.viewport; gl.viewport = function (x, y, w, h) { tall = h; vp.call(gl, x, y, w, h); };
+      const G = sent(w.gear, GEAR, pr), D = sent(w.spray, DROPS, dp), i = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, w.gear.idx, gl.STATIC_DRAW);
+      for (const [k, im] of Object.entries(w.pics)) {
+        const c = k === 'fab' ? im : smaller(im, im.width * size / 1024);
+        const wrap = k === 'fab' ? gl.REPEAT : gl.CLAMP_TO_EDGE; t[k] = gl.createTexture(); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t[k]); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, c); gl.generateMipmap(gl.TEXTURE_2D); gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.BROWSER_DEFAULT_WEBGL); if (c !== im) c.width = c.height = 0;
+        if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(k === 'fab' ? 8 : 4, gl.getParameter(an.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+      }
+      since = performance.now() / 1000; Y = {G, D, i, dp, u, t, n: w.gear.idx.length};
+    }
+    const bind = l => { l.forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); }); gl.activeTexture(gl.TEXTURE0); };
+    const laid = (g, on) => { gl.bindBuffer(gl.ARRAY_BUFFER, g.b); for (const [l, n, o] of g.at) if (on) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, g.stride, o); } else gl.disableVertexAttribArray(l); };
+    function gear(f, B) {              // over the figure just drawn, in the same light and pose, and the spray in the air round it. Everything is left as it was
+      for (const [l] of ATT) if (l >= 0) gl.disableVertexAttribArray(l); if (ATT[2][0] >= 0) gl.vertexAttrib4f(ATT[2][0], 0, 0, 0, 0);
+      laid(Y.G, true); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, Y.i); bind([Y.t.gcol, Y.t.gnrm, Y.t.gorm]); gl.drawElements(gl.TRIANGLES, Y.n, gl.UNSIGNED_SHORT, 0); laid(Y.G, false); if (f.bare) return points();      // (bare: nothing in the air round it, as while it is being painted)
+      const u = Y.u;
+      gl.useProgram(Y.dp); laid(Y.D, true); gl.uniform4fv(u.uB, f.bones); gl.uniformMatrix4fv(u.uPr, false, cam[0]); gl.uniformMatrix4fv(u.uV, false, cam[1]); gl.uniformMatrix4fv(u.uMo, false, f.at || STILL); gl.uniform1f(u.uUp, f.up || 1); gl.uniform1f(u.uT, B.t); gl.uniform1f(u.uClock, B.clock); gl.uniform1f(u.uOut, 0); gl.uniform1f(u.uTall, tall); gl.uniform2f(u.uBl, f.lit == null ? 1 : f.lit, f.flash || 0);
+      gl.depthMask(false); gl.enable(gl.BLEND); if (more.solid) gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+      gl.drawArrays(gl.POINTS, 0, Y.D.n); gl.depthMask(true); if (!blend) gl.disable(gl.BLEND); laid(Y.D, false); gl.useProgram(pr); points();
+    }
     return {U,
       begin(proj, view) {
+        cam = [proj, view];
         gl.useProgram(pr); gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK);
-        gl.bindBuffer(gl.ARRAY_BUFFER, vb); for (const [l, sz, type, norm, key] of ATT) if (l >= 0) { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, sz, type, norm, 0, me.off[key]); }
-        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib);
+        points();
         tex.forEach((t, i) => { gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(U[['uCol', 'uNrm', 'uOrm', 'uEnv'][i]], i); }); gl.activeTexture(gl.TEXTURE0);
         gl.uniformMatrix4fv(U.uPr, false, proj); gl.uniformMatrix4fv(U.uV, false, view); gl.uniform3fv(U.uQc, M.q.c); gl.uniform3fv(U.uQh, M.q.h); gl.uniform1f(U.uSoft, 0);
       },
@@ -264,12 +385,19 @@ void main() {
         gl.uniform4fv(U.uB, f.bones); gl.uniform1f(U.uGlow, f.glow || 0); c1(U.uTint, f.tint, Z); gl.uniform1f(U.uTa, f.tint ? 1 : 0); c1(U.uRim, f.rim, Z); gl.uniform1f(U.uFlash, f.flash || 0);
         gl.uniform1f(U.uLit, f.lit == null ? 1 : f.lit); c1(U.uKey, f.key, Z); c1(U.uKeyD, f.keyDir, KEYDIR); c1(U.uSuit, f.suit && f.suit.col, W); gl.uniform1f(U.uSa, f.suit ? 1 : 0); gl.uniform1f(U.uFin, f.suit ? f.suit.fin : 0);
         gl.uniformMatrix4fv(U.uMo, false, f.at || STILL); gl.uniform1f(U.uUp, f.up || 1);
+        let own = f.suit && f.suit.fin === FIN.graffiti, B = null;
+        if (own) {
+          if (!Y && !asked) dress().catch(e => { asked = Promise.resolve(); console.warn(e.message || e); });
+          if (Y) { B = wearing(f, since); gl.uniform1f(U.uT, B.t); gl.activeTexture(gl.TEXTURE0 + UNIT); gl.bindTexture(gl.TEXTURE_2D, Y.t.fab); gl.uniform1i(U.uFab, UNIT); bind([Y.t.col, Y.t.nrm, Y.t.orm]); } else { own = false; gl.uniform1f(U.uFin, 0); }      // (until its things are here: a plain one in its colour)
+        }
         if (f.up < 0) gl.frontFace(gl.CW);
         gl.drawElements(gl.TRIANGLES, me.tris * 3, gl.UNSIGNED_SHORT, 0);
+        if (own) { gear(f, B); bind(tex.slice(0, 3)); }
         if (f.up < 0) gl.frontFace(gl.CCW);
       },
       end() { for (const [l] of ATT) if (l >= 0) gl.disableVertexAttribArray(l); },
-      free() { tex.forEach(t => gl.deleteTexture(t)); gl.deleteBuffer(vb); gl.deleteBuffer(ib); gl.deleteProgram(pr); }
+      dressed: s => s && s.fin === FIN.graffiti ? dress() : Promise.resolve(),   // (what that suit needs, ready to draw: ahead of its first picture, or one taken once)
+      free() { freed = true; if (Y) { Object.values(Y.t).forEach(t => gl.deleteTexture(t)); for (const b of [Y.G.b, Y.D.b, Y.i]) gl.deleteBuffer(b); gl.deleteProgram(Y.dp); Y = null; } tex.forEach(t => gl.deleteTexture(t)); gl.deleteBuffer(vb); gl.deleteBuffer(ib); gl.deleteProgram(pr); }
     };
   }
   // the floor: a pool of light (or a soft shadow) on z = 0, centre uC, radii uR
@@ -296,7 +424,7 @@ void main() {
     const gl = context(cv, {stencil: true});
     if (!gl) return null;
     let R = null, dead = false, err = null;
-    const ready = painter(gl, 1024, {alive: () => !dead}).then(bot => {
+    const ready = painter(gl, 1024, {blend: true, alive: () => !dead}).then(bot => {
       if (dead || !bot) return false;
       const prog = (vs, fs) => program(gl, vs, fs), flo = prog(FVS, FFS), msk = prog(MVS, MFS);
       const FU = {}; for (const k of ['uV', 'uPr', 'uC', 'uR', 'uCol', 'uRing', 'uAdd']) FU[k] = gl.getUniformLocation(flo, k);
@@ -332,7 +460,7 @@ void main() {
         const c = v.cam, rect = v.rect || [0, 0, 1, 1];
         const pr = persp(W, H, [rect[0] * W, rect[1] * H, rect[2] * W, rect[3] * H], c.fov || 30, c.near || 8, c.far || 900);
         const vw = look(c.eye, c.at, c.roll || 0);
-        const draw1 = (fg, up) => { const p = full(fg.pose); R.bot.figure({bones: bones(p), glow: p.glow, tint: fg.tint, suit: fg.suit, rim: fg.rim, flash: fg.flash, lit: fg.lit, key: fg.key, keyDir: fg.keyDir, up}); };
+        const draw1 = (fg, up) => { const p = full(fg.pose); R.bot.figure({bones: bones(p), glow: p.glow, tint: fg.tint, suit: fg.suit, rim: fg.rim, flash: fg.flash, lit: fg.lit, key: fg.key, keyDir: fg.keyDir, wear: fg.wear, still: fg.still, up}); };
         if (v.under) {
           off(); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
           v.under({pr, vw, cam: c, W, H, mirror() { gl.clear(gl.DEPTH_BUFFER_BIT); R.bot.begin(pr, vw); for (const fg of v.figs) draw1(fg, -1); R.bot.end(); }});
@@ -411,7 +539,7 @@ void main() {
   // a colour as "#rrggbb" to [r, g, b] 0..1
   const rgb = hex => { const h = String(hex || '').replace('#', ''); const v = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16); return isNaN(v) ? null : [(v >> 16 & 255) / 255, (v >> 8 & 255) / 255, (v & 255) / 255]; };
   // a skin's suit for a figure: {col, fin}, or null for the first skin (the robot as it was made) and any it doesn't know
-  const FIN = {plastic: 0, metal: 1, glow: 2, shimmer: 3};
+  const FIN = {plastic: 0, metal: 1, glow: 2, shimmer: 3, graffiti: 4};
   function suit(id) {
     const S = (window.LF_CONFIG && LF_CONFIG.skins) || [], i = S.findIndex(s => s.id === id);
     return i > 0 ? {col: rgb(S[i].col) || [1, 1, 1], fin: FIN[S[i].finish] || 0} : null;
@@ -430,6 +558,6 @@ void main() {
   function addMove(id, f) { try { AN.clip(id, typeof f === 'function' ? {move: f, base: 'rest', len: 60} : f); } catch (e) { console.warn(e.message); } return AN.has(id); }
   const CELEBRATIONS = ((window.LF_CONFIG && LF_CONFIG.celebrations) || [{id: 'flex', name: 'Flex'}, {id: 'wiggle', name: 'Wiggle'}, {id: 'dance', name: 'Dance'}]).filter(c => AN.has(c.id));
   return {ok, has, load, mesh, lite, sheets, painter, context, stage, pose: AN.sample, bones, joints, project, addMove, KIT: AN.KIT, has: id => CELEBRATIONS.some(c => c.id === id), hasMove: AN.has, dj: MV.dj, cheer: MV.cheer, act: MV.act, actLen: MV.actLen, blend: AN.mix, ACTS: MV.ACTS || [],
-    headBone: RG.IX.head, rgb, orbit, look, persp, play, place, suit, FS, CELEBRATIONS, get MOVES() { return AN.list().map(c => c.id); }, DEF: RG.DEF, EASE: AN.EASE,
+    headBone: RG.IX.head, rgb, orbit, look, persp, play, place, suit, FS, wear, graffiti, burst, smaller, wearing, BURST, WAVELEN, GEAR, DROPS, WAVE, SPRAY, WEAVE, CELEBRATIONS, get MOVES() { return AN.list().map(c => c.id); }, DEF: RG.DEF, EASE: AN.EASE,
     pick: () => CELEBRATIONS[Math.floor(Math.random() * CELEBRATIONS.length)].id};
 })();
