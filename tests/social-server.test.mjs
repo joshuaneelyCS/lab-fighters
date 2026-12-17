@@ -17,7 +17,7 @@ const codeOf = cid => Array.from(crypto.createHash('sha256').update('lf-friend:'
 const run = id().slice(0, 6);   // this run's own made-up networks, so other phones on the same local server don't count as near
 
 function phone(name, where = {}, cid = id()) {
-  const q = new URLSearchParams(); if (where.net) q.set('net', run + where.net); if (where.geo) q.set('geo', where.geo);
+  const q = new URLSearchParams(); if (where.net) q.set('net', run + where.net); if (where.geo) q.set('geo', where.geo); if (where.quiet) q.set('quiet', where.quiet);
   const ws = new WebSocket(URL + (q.size ? '?' + q : '')), got = [], waits = [];
   ws.on('message', d => { const s = String(d), m = s === 'pong' ? {t: 'pong'} : JSON.parse(s); if (m.t === 'soc') { P.lists = m; return; } got.push(m); for (const w of waits.slice()) if (w.f(m)) { waits.splice(waits.indexOf(w), 1); w.res(m); } });
   const P = {
@@ -145,6 +145,24 @@ try {
   await sleep(900);
   const sb3 = await B.soc(() => true, 1500).catch(() => null);
   ok(!sb3 || !sb3.near.some(c => c.name === 'Old'), 'a phone that never says who it is stays invisible');
+
+  // 11. a phone that was put away: still connected, but not a word from it. (quiet: how long that takes, shorter for the test; pings count)
+  const F = phone('Finn', {net: 'den', quiet: 1500}), G = phone('Gus', {net: 'den', quiet: 1500}), beat = setInterval(() => G.send('ping'), 400);
+  await Promise.all([online(F, [G.code]), online(G, [F.code])]);
+  await G.soc(m => m.near.some(c => c.code === F.code) && m.friends.some(c => c.code === F.code));
+  const t0 = Date.now(); await G.soc(m => !m.near.length && !m.friends.length, 6000);
+  ok(Date.now() - t0 < 5000, 'Finn, put away, leaves Gus\'s lists with nobody doing anything');
+  ok(F.ws.readyState === 1, 'though his phone is still connected');
+  G.send({t: 'ask', to: F.code});
+  ok((await G.wait('err')).e === 'gone', 'and a challenge to him is refused at once, not left to wait');
+  await sleep(2500);
+  ok(F.lists.near.some(c => c.code === G.code) && F.lists.friends.some(c => c.code === G.code), 'Gus, whose phone pings, stays on Finn\'s');
+  F.me([G.code]);                    // what his game says as he opens it again
+  await G.soc(m => m.near.some(c => c.code === F.code) && m.friends.some(c => c.code === F.code), 1500);
+  ok(true, 'back in the game, he shows at once');
+  G.send({t: 'ask', to: F.code});
+  ok((await F.wait('asked')).from.code === G.code, 'and can be challenged');
+  clearInterval(beat); F.close(); G.close();
 
   for (const P of [B, C, D, E, O]) P.close();
 } catch (err) { fail++; console.log('FAIL', err.message); }
