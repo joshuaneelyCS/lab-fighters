@@ -149,6 +149,17 @@ The bar along the top is the same over Home, the Lab and the Shop: your level wi
 - **The level**: the account level (RP from card upgrades, `js/core/level.js`; saved as `pro.xp`).
 - **Test**: `node tests/home-name.test.mjs [folder for pictures]` (12 screens, names up to the longest).
 
+## The training: Dr. Sky and the hand
+
+The first time the game opens, Dr. Sky slides in on Home and says what this world is. From there to the end of training the player is led by the hand (`js/ui/guide.js`, `css/guide.css`):
+
+- **She talks, then it is shown.** She slides in from the left with one line, big, and slides out on a tap or after a moment. Then the screen goes dark but for the one thing to press, and a white hand presses it over and over. Nothing else takes a press, so there is one way through: FIGHT, the chest, the Laboratory, an upgrade, the new card, FIGHT.
+- **FIGHT always says FIGHT.** Over it stands the training's bar: six sections, each ticked off as it is done (1 the star, 2 the wall, 3 the first match, 4 the chest and an upgrade, 5 the new card, 6 its lesson and the last match).
+- **In the arena** the battle waits while she talks over it (`LFUI.guide.say`), the hand draws the move, a short line at the centre keeps it in sight (`coach` in `index.html`), and she looks in from the side when a throw goes right or wrong. The later cards' lessons use her too.
+- **What comes next** is worked out from the save and the screen (`want` in `guide.js`), never from a script that runs along, so the game can be closed anywhere and carries on. Her lines, their poses and what the hand points at are all in that one function; the arena's are in `tutGo` (`index.html`).
+- **Her pictures** are in `media/guide/`, made from the owner's by `tools/dr_sky/` (the steps, and how to add a pose, are at the top of `lib.mjs`).
+- **Tests**: `node tests/guide.test.mjs` walks the whole training with real taps, on two phone sizes, and presses everything it shouldn't at every step; `tests/tutorial.test.mjs` has the battles.
+
 ## Lab clearances
 
 What you win from other players is **Chemical X**, shown in droplets (a win is 30, `LF_CONFIG.rating`), and it raises your **Lab Clearance**. Each clearance opens cards. There is no rank any more: wherever a player's standing is shown it is their clearance. Your **level** is something else: it comes from Research Points (RP) for what you do with your cards, and sets your health (250, and 15 more each level: `LF_CONFIG.player`).

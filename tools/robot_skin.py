@@ -217,6 +217,6 @@ blob = SRC.astype("<u2").tobytes() + IDX.astype("<u2").tobytes() + np.round(np.c
 pack = {k: webp(v, q) for (k, v), q in zip(SHEETS.items(), (88, 90, 88, 0))}; mesh = zlib.compress(blob, 9); b64 = lambda b_: base64.b64encode(b_).decode()
 meta = dict(verts=len(SRC), tris=len(T), base=len(P), size=SIZE, hand=SGN, envMax=ENV_MAX, env=dict(w=ENV_BIG + ENV_SMALL, h=ENV_BIG, levels=[[r, x, y, s] for r, x, y, s in LEVELS]))
 js = "// The hazmat robot's painted skin (made by tools/robot_skin.py; not edited by hand): its sheets, the lab as light, and the mesh cut along them.\n" + "const BOTSKIN = {meta: " + json.dumps(meta, separators=(",", ":")) + ", mesh: '" + b64(mesh) + "', " + ", ".join(f"{k}: 'data:image/webp;base64,{b64(v)}'" for k, v in pack.items()) + "};\n"
-open(OUT, "w").write(js); print("wrote", OUT, len(js) // 1024, "KB:", {k: len(v) // 1024 for k, v in pack.items()}, "mesh", len(mesh) // 1024)
+open(OUT, "w").write(js); print("now run: node tools/rig/lod.mjs (the matches' lighter robot)"); print("wrote", OUT, len(js) // 1024, "KB:", {k: len(v) // 1024 for k, v in pack.items()}, "mesh", len(mesh) // 1024)
 if PREVIEW:
     for k, v in SHEETS.items(): v.save(os.path.join(PREVIEW, f"sheet_{k}.png"))

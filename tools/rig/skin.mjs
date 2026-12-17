@@ -1,6 +1,6 @@
 // Paints the robot's mesh to the skeleton in js/rig.js: which joints each vertex follows, and how much. Run it again whenever a
 // joint is moved in js/rig.js, and last of all after the robot's model is made again (tools/blender/lumen_bot.py ... lumen_tidy.py).
-//   node tools/rig/skin.mjs [index.html] [--dry]
+//   node tools/rig/skin.mjs [index.html] [--dry]        and then node tools/rig/lod.mjs, which makes the matches' lighter robot from it
 // The shape, its shading and its paint are not touched: only the weights (and meta.rig, the joints they are for).
 //   regions   the mesh is first shared between head, trunk, arms and legs. Each is certain in its middle (an arm past the armpit,
 //             the trunk away from the shoulders...) and in between the share spreads evenly over the surface itself (a harmonic

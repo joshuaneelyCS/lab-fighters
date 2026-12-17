@@ -56,11 +56,15 @@ body.pt .hpw{display:none}
 .slot::before,.slot::after{content:"";position:absolute;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
 .slot::before{inset:0;background:#ffffffe0}
 .slot::after{inset:2.5px;background:linear-gradient(#1a3a4c4d,#0d22305e)}
-.slot.on{filter:drop-shadow(0 3px 0 #04141b59)}
 .slot.on::before,.slot.on::after,.slot:not(.on) .sl-art,.slot:not(.on) .sl-dim,.slot:not(.on) b{display:none}
-.sl-art,.sl-dim{position:absolute;inset:0}
-.sl-dim{filter:brightness(.3) saturate(.45);-webkit-mask-image:conic-gradient(transparent calc(var(--p,0) * 1turn),#000 0);mask-image:conic-gradient(transparent calc(var(--p,0) * 1turn),#000 0)}
-.slot b{position:relative;z-index:1;font:800 21px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;color:#fff;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
+.sl-art,.sl-dim,.sl-in{position:absolute;inset:0}
+/* (the card's shadow and its darkening are filters, which the web view works out again whenever anything in the same layer changes: so each is on a layer
+   where nothing does. Only the sweep, a mask, changes, up to 20 times a second for every card cooling.
+   The number is on one too, with room round it: the web view cuts a layer off at its box, and the letters' outline leans out of theirs) */
+.sl-art{filter:drop-shadow(0 3px 0 #04141b59);will-change:transform}
+.sl-in{filter:brightness(.3) saturate(.45);will-change:transform}
+.sl-dim{-webkit-mask-image:conic-gradient(transparent calc(var(--p,0) * 1turn),#000 0);mask-image:conic-gradient(transparent calc(var(--p,0) * 1turn),#000 0)}
+.slot b{position:relative;z-index:1;padding:8px;margin:-8px;font:800 21px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;color:#fff;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
 .slots.full .slot,.slot.no{animation:full .55s}
 .slots.full .slot::before{background:#e0364c}
 @keyframes full{0%,100%{transform:none}30%{transform:scale(1.15)}}
@@ -131,12 +135,7 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 .sheet .stack{display:grid;gap:8px;justify-content:center}
 .btn[hidden]{display:none}
 #invite span{flex:1;overflow:hidden;text-overflow:ellipsis}
-/* ---------- first run: coach, home, the first chest, the Lab ---------- */
-#coach{position:absolute;left:50%;top:calc(50% + 12px);transform:translateX(-50%);max-width:calc(100% - 24px);padding:8px 15px;border-radius:999px;background:#fffffff2;box-shadow:0 0 0 1.5px #f2640f73,0 6px 18px #1c2a3124;font:800 19px/1.1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;color:var(--ink);text-align:center;width:max-content;text-wrap:balance;pointer-events:none;z-index:2}   /* (a line the drip letters make too long goes onto two) */
-#coach[hidden]{display:none}
-#coach.ok{color:#2b7408;box-shadow:0 0 0 2px #45a91573,0 6px 18px #1c2a3124}
-#coach.warn{color:#c0262d;box-shadow:0 0 0 2px #e0364c73,0 6px 18px #1c2a3124}
-#coach.pop{animation:pop .34s cubic-bezier(.2,1.6,.4,1)}
+/* ---------- first run: the first chest, the Lab (Dr. Sky and her words: css/guide.css) ---------- */
 @keyframes pop{0%{opacity:0;transform:translateX(-50%) scale(.7)}100%{opacity:1;transform:translateX(-50%) scale(1)}}
 #homeB{color:var(--ink)}
 #homeB,#app:not(.live) #duel{display:none}   /* a battle has no Home or Sound buttons (sound is on your profile); the Sandbox keeps the bottom bar instead of a Leave */
@@ -162,28 +161,13 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 .scr{position:relative;height:100%;max-width:560px;margin:0 auto;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) var(--navsp) max(16px,env(safe-area-inset-left))}
 .scr[hidden]{display:none}
 .scr h1{margin:0;font:800 clamp(34px,10vw,46px)/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;text-wrap:balance}
-.hm-top{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:34px}
-.brand{font:800 22px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.05em;text-transform:uppercase}
-.brand i{font-style:normal;color:var(--you)}
 .chip{padding:7px 11px;border-radius:999px;background:#fff;box-shadow:0 0 0 1px var(--edge);font:700 15px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif}
 .chip[hidden]{display:none}
-.hm-mid{display:grid;align-content:center;justify-items:center;gap:4px;text-align:center;min-height:0}
-#hmS{margin:2px 0 8px;max-width:320px;color:var(--dim);font-size:15px;text-wrap:pretty}
-#home #hmT,#home #hmS{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}   /* the training home shows just the robot: its words are for screen readers */
-#home .hm-bot{position:absolute;left:0;right:0;top:min(calc(var(--feet, 62%) + 16px), calc(100% - var(--navsp) - 170px));bottom:var(--navsp);align-content:center;padding-bottom:4px}   /* on the floor, halfway between the robot's platform and the menu */
-#hmStage{position:relative;display:grid;place-items:center;width:100%;min-height:min(250px,36vh)}
-#hmStage>*{grid-area:1/1}
-/* upright screens: the waiting chest sits lower, at the robot's feet, so the robot (HOMEBOT) stands behind it, looking out */
-@media (orientation:portrait){#home #hmStage:has(>#crate:not([hidden])){position:absolute;left:0;right:0;top:calc(var(--visor, 40%) + 6px);min-height:0}#home #hmStage:has(>#crate:not([hidden]))~#hmTip{position:absolute;left:0;right:0;top:calc(var(--visor, 40%) + 18px + min(230px,60vw) * .9)}}
-#rays{--rw:min(430px,112vw);position:absolute;left:calc(50% - var(--rw) / 2);top:calc(50% - var(--rw) / 2);width:var(--rw);height:var(--rw);border-radius:50%;background:repeating-conic-gradient(#ffcf8a 0 9deg,#ffcf8a00 9deg 24deg);-webkit-mask:radial-gradient(closest-side,#000 22%,#0000);mask:radial-gradient(closest-side,#000 22%,#0000);opacity:0;pointer-events:none}
-#rays.on{animation:rays 3s cubic-bezier(.2,.8,.3,1) forwards}
-@keyframes rays{0%{opacity:0;transform:scale(.3) rotate(0)}18%{opacity:1;transform:scale(1) rotate(12deg)}100%{opacity:.5;transform:scale(1.05) rotate(60deg)}}
-#crate{position:relative;width:min(230px,60vw);aspect-ratio:200/180;border:0;padding:0;background:none;cursor:pointer;touch-action:manipulation;animation:bob 2.2s ease-in-out infinite}
+#crate{position:absolute;z-index:4;left:50%;--w:min(230px,60vw,30vh);top:calc(min(var(--feet, 62%) - 6px, 100% - var(--navsp) - 172px) - var(--w)*.9 - 22px);width:var(--w);margin-left:calc(var(--w)/-2);aspect-ratio:200/180;border:0;padding:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}   /* a training chest you won: on the platform, in front of your robot */
 #crate[hidden]{display:none}
 #crate::before{content:"";position:absolute;inset:-12% -10% 4%;border-radius:50%;background:radial-gradient(closest-side,#ffd9a8,#ffd9a800);z-index:-1;animation:glow 2.2s ease-in-out infinite}
-#crate .cr-art{position:absolute;inset:0;pointer-events:none}
+#crate .cr-art{position:absolute;inset:0;pointer-events:none;animation:bob 2.2s ease-in-out infinite}   /* (its button stands still, for the light round it) */
 #crate .cr-art img{position:absolute;display:block;max-width:none;height:auto;filter:drop-shadow(0 12px 12px #1c2a3138)}
-#crate.go{animation:none;transform:translateY(-40px) scale(1.3);opacity:0;transition:transform .3s cubic-bezier(.5,0,.75,0),opacity .3s ease-in}
 /* the chest reveal: the Lab Kit case drops in huge over a darkened lab, bursts open and the loot flies out */
 #kit{position:fixed;inset:0;z-index:40;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto;justify-items:center;gap:10px;padding:max(18px,env(safe-area-inset-top)) 14px max(22px,env(safe-area-inset-bottom));color:#fff;text-align:center;touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;transition:opacity .35s ease}
 #kit[hidden]{display:none}
@@ -330,7 +314,6 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 .card-ic>*{position:relative}
 .card-ic.spear{--c:var(--spear)}.card-ic.wall{--c:var(--wall)}.card-ic.crawler{--c:var(--crawler)}.card-ic.hand{--c:var(--hand)}.card-ic.ball{--c:var(--ball)}.card-ic.laser{--c:var(--laser)}.card-ic.mirror{--c:var(--mirror)}.card-ic.bear{--c:var(--bear)}
 .card-ic{background:none}.card-ic::before{display:none}.card-ic>*{position:absolute}.card-ic .hx-art img{animation:none;filter:none}
-.hm-bot{display:grid;justify-items:center;gap:10px}
 .big{position:relative;min-width:min(260px,80vw);min-height:64px;padding:0 30px;border:0;border-radius:20px;background:linear-gradient(#ffbd78,#ff8226 46%,#f2600c 54%,#dd4b03);color:#fff;font:800 29px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.02em;text-shadow:0 3px 0 #6b2300,1.5px 0 0 #6b2300,-1.5px 0 0 #6b2300,0 1.5px 0 #6b2300,0 -1.5px 0 #6b2300,1.5px 1.5px 0 #6b2300,-1.5px 1.5px 0 #6b2300,1.5px -1.5px 0 #6b2300,-1.5px -1.5px 0 #6b2300;box-shadow:0 0 0 3px #04141b,inset 0 2px 0 #ffe4c6,inset 0 -5px 0 #b33b02,0 6px 0 3px #04141bd6,0 14px 30px #f25a0a44;cursor:pointer;touch-action:manipulation}   /* chunky: a dark outline, a light top edge, a hard shadow (as BATTLE on the hub) */
 .big:active{transform:translateY(4px);box-shadow:0 0 0 3px #04141b,inset 0 2px 0 #ffe4c6,inset 0 -3px 0 #b33b02,0 2px 0 3px #04141bd6}
 .big:disabled{filter:grayscale(.7);opacity:.5;cursor:default}
@@ -339,9 +322,6 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 @keyframes pulse{50%{box-shadow:0 6px 0 #a8410a,0 0 0 9px #f2640f26,0 14px 30px #f25a0a55}}
 .big.pulse{animation-name:bigPulse}
 @keyframes bigPulse{50%{box-shadow:0 0 0 3px #04141b,inset 0 2px 0 #ffe4c6,inset 0 -5px 0 #b33b02,0 6px 0 3px #04141bd6,0 0 0 11px #f2640f30,0 14px 30px #f25a0a55}}
-.hm-row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
-.hm-row[hidden]{display:none}
-.hm-row .btn{min-width:min(150px,40vw)}
 .linkish{border:0;background:none;padding:4px 8px;color:var(--dim);font:600 13px/1.2 'Drip','Knewave',Barlow,system-ui,sans-serif;text-decoration:underline;cursor:pointer;touch-action:manipulation}
 .linkish[hidden]{display:none}
 .btn.pulse{animation:pulse2 1.4s ease-in-out infinite}
@@ -360,6 +340,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 #app.sb .hud.you{padding-bottom:calc(var(--navsp) - 4px)}   /* your slots sit just over the bar, and the board fits above them */
 #pages{position:absolute;inset:0;overflow:hidden;touch-action:pan-y}
 .pg{position:absolute;inset:0;overflow:hidden;visibility:hidden}
+.pg{transform:translate3d(0px,0px,0px);will-change:transform}   /* at rest, a transform that does nothing: one that comes and goes with the slide makes the iPhone paint the whole page again as it leaves (0.8 s for Rewards; tests/smooth.test.mjs) */
 .pg.on,.pg.peek{visibility:visible}
 .pg-lab,.pg-duel{background:radial-gradient(120% 50% at 50% -6%,#d3f3fa 0,#d3f3fa00 64%),radial-gradient(70% 34% at 85% 104%,#d9f4fa 0,#d9f4fa00 70%),linear-gradient(#e1eaed 1px,transparent 1px) center/48px 48px,linear-gradient(90deg,#e1eaed 1px,transparent 1px) center/48px 48px,#f5f9fa}
 #nav{position:absolute;z-index:8;left:0;right:0;bottom:max(10px,env(safe-area-inset-bottom));width:min(540px,calc(100% - 20px));height:var(--navh);margin:0 auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:6px;border-radius:26px;background:#f9fdfebd;-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px #ffffffb3,0 0 0 1px #1c2a3114,0 14px 34px #0a283736}
@@ -392,8 +373,6 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 .atile{--c:#7d8b93;position:relative;flex:none;display:grid;place-items:center;width:100%;aspect-ratio:1;border-radius:22%;background:linear-gradient(150deg,#fff 10%,color-mix(in srgb,var(--c) 20%,#fff));box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--c) 72%,#fff),inset 0 -3px 0 color-mix(in srgb,var(--c) 22%,transparent),0 3px 8px color-mix(in srgb,var(--c) 26%,transparent);color:color-mix(in srgb,var(--c) 78%,#000);font:800 clamp(14px,4.2vw,18px)/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif}
 .atile s{position:absolute;top:10%;left:12%;font:700 7px/1 'Drip','Knewave',Barlow,system-ui,sans-serif;text-decoration:none;opacity:.72}
 .atile.fly{position:fixed;z-index:60;margin:0;pointer-events:none}
-.lab-note{justify-self:center;margin:0;padding:8px 14px;border-radius:999px;background:#fff;box-shadow:0 0 0 1.5px #f2640f66,0 6px 16px #1c2a311a;font:700 15.5px/1.2 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;text-align:center;text-wrap:balance}
-.lab-note[hidden]{display:none}
 .lab{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;margin:0 calc(-1 * max(16px,env(safe-area-inset-right))) 0 calc(-1 * max(16px,env(safe-area-inset-left)));padding:4px max(16px,env(safe-area-inset-right)) calc(var(--navsp) + 18px) max(16px,env(safe-area-inset-left));scrollbar-width:none}
 .lab::-webkit-scrollbar{display:none}
 .lab[hidden]{display:none}
@@ -633,7 +612,6 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 @media (prefers-reduced-motion:reduce){#banner.go{animation-name:fade}.slots.full .slot,.btn.pulse,.hx-art img,.hcell.guide .hs,.hb.ready,.dp-go.ready,.dp-go.pulse,.spr.s-spear img{animation:none}.hp b,.hp i,.dp-prog i{transition:none}#crate,#crate::before,.tip,.pulse,#rays.on{animation:none}#rays.on{opacity:.5}}
 @keyframes fade{0%,70%{opacity:1}100%{opacity:0}}
 /* home: the user's painting of the lab behind it, as it was painted (LF_CONFIG.home can darken its top and bottom, or wash it in the lab's colour) */
-#home{background:none;color:#fff}
 .hm-bg{position:absolute;inset:0;background:#0d3d48;pointer-events:none}
 .hm-bg img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 45%}
 #hmBot{position:absolute;display:block}   /* the live robot, in the painting (HOMEBOT places it) */
@@ -645,10 +623,6 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 #pgHome:has(#hub:not([hidden])) #hub{pointer-events:none}
 #hub button,#hub [data-act]{pointer-events:auto}
 .pg-home.shade .hm-bg::after{content:"";position:absolute;inset:0;background:linear-gradient(#06222be0 0,#06222b8c 20%,#06222b00 42%,#06222b00 66%,#06222b99 100%)}
-#home .brand,#home h1{color:#fff;text-shadow:0 2px 0 #06222b,0 4px 18px #000a}
-#home #hmS{color:#e2f6f9;text-shadow:0 1px 2px #000,0 0 12px #000a}
-#home .tip{color:#ffc596;text-shadow:0 1px 3px #000,0 0 10px #000a}
-#home .chip,#home .deck{color:var(--ink);text-shadow:none}
 /* the intro: the owner's ANYTH clip on black, before the loading screen (the script after <body>; tools/intro_clip.mjs).
    The clip is the middle of a 2284 x 4060 picture, 1720 wide, so it sits where it would if that picture filled the screen; its
    last words are moved up inside it, so that the two lines together are in the middle (WORDS in tools/intro_clip.mjs) */
@@ -687,7 +661,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 @keyframes btShake{0%,100%{transform:none}25%{transform:translate(-6px,4px)}50%{transform:translate(5px,-4px)}75%{transform:translate(-3px,2px)}}
 @media (prefers-reduced-motion:reduce){.bt-logo.go,.bt-logo.go #btChem,.bt-logo.go::before{animation:none}}
 </style>
-<link rel="stylesheet" href="css/progression.css?v=17">
+<link rel="stylesheet" href="css/progression.css?v=18">
 <link rel="stylesheet" href="css/steel.css?v=8">
 <link rel="stylesheet" href="css/shop.css?v=11">
 <link rel="stylesheet" href="css/level.css?v=5">
@@ -695,11 +669,11 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/social.css?v=6">
 <link rel="stylesheet" href="css/sandbox.css?v=1">
 <link rel="stylesheet" href="css/customize.css?v=7">
-<link rel="stylesheet" href="css/look.css?v=6">
+<link rel="stylesheet" href="css/look.css?v=8">
 <link rel="stylesheet" href="css/panels.css?v=1">
 <link rel="stylesheet" href="css/avatar.css?v=6">
 <link rel="stylesheet" href="css/aux.css?v=2">
-<link rel="stylesheet" href="css/launch.css?v=8">
+<link rel="stylesheet" href="css/launch.css?v=9">
 <link rel="stylesheet" href="css/station.css?v=12">
 <link rel="stylesheet" href="css/pass.css?v=2">
 <link rel="stylesheet" href="css/badpass.css?v=6">
@@ -709,10 +683,11 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/gift.css?v=2">
 <link rel="stylesheet" href="css/daily.css?v=1">
 <link rel="stylesheet" href="css/credits.css?v=1">
-<link rel="stylesheet" href="css/account.css?v=1">
+<link rel="stylesheet" href="css/account.css?v=2">
 <link rel="stylesheet" href="css/type.css?v=5">
 <link rel="stylesheet" href="css/present.css?v=12">
-<link rel="stylesheet" href="css/cine.css?v=5">
+<link rel="stylesheet" href="css/cine.css?v=6">
+<link rel="stylesheet" href="css/guide.css?v=1">
 </head>
 <body>
 <script>(function () {   // on a computer, the game is shown at the size of an iPhone 17 Pro Max (phone.html), as it plays on the phone; ?frame=0 opts out
@@ -1005,6 +980,7 @@ window.LOAD = (() => {
       <div id="banner"><small></small><strong></strong><em></em></div>
       <div id="count" aria-hidden="true"></div>
       <div id="auxB" class="auxb" role="status" aria-live="polite" hidden><svg class="rec" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.5" fill="#0d0d12" stroke="#04141b" stroke-width="2"/><circle cx="20" cy="20" r="14.5" fill="none" stroke="#ffffff22"/><circle cx="20" cy="20" r="11" fill="none" stroke="#ffffff16"/><circle cx="20" cy="20" r="7.2" style="fill:var(--sc)"/><rect x="13.4" y="18.7" width="13.2" height="2.6" fill="#04141b99"/><circle cx="20" cy="20" r="1.4" fill="#04141b"/></svg><div><b></b><small></small></div></div>
+      <div id="coachS" aria-hidden="true"></div>
       <div id="coach" role="status" aria-live="polite" hidden><span id="coachT"></span></div>
       <div id="over" role="dialog" aria-labelledby="resT" hidden>
         <div>
@@ -1032,7 +1008,6 @@ window.LOAD = (() => {
       <section id="build" class="scr" aria-labelledby="bdT">
         <div class="lab-head">
           <div class="lab-top"><h1 id="bdT">The Lab</h1><span id="labCount"></span></div>
-          <p class="lab-note" id="bdN" aria-live="polite" hidden></p>
         </div>
         <div class="lab" id="paneCards"><div class="comb" id="cardsL"></div></div>
       </section>
@@ -1040,27 +1015,8 @@ window.LOAD = (() => {
     <div class="pg pg-home" id="pgHome">
       <div class="hm-bg" aria-hidden="true"><img id="hmBg" alt=""><canvas id="hmBot" hidden></canvas></div>
       <button id="botTap" type="button" aria-label="Your rewards" hidden></button>
-      <section id="home" class="scr" aria-label="Bad Chemistry home">
-      <div class="hm-top"><div class="brand">Bad <i>Chemistry</i></div><span class="chip" id="hmRec" hidden></span></div>
-      <div class="hm-mid">
-        <h1 id="hmT">Training complete</h1>
-        <p id="hmS"></p>
-        <div id="hmStage">
-          <div id="rays"></div>
-          <button id="crate" type="button" aria-label="Open your chest" hidden>
-            <span class="cr-art"><img id="crImg" alt=""></span>
-          </button>
-          <div id="loot" aria-live="polite" hidden></div>
-          <div id="deck" class="deck" hidden></div>
-        </div>
-        <p id="hmTip" class="tip" hidden>Tap to open</p>
-      </div>
-      <div class="hm-bot">
-        <button id="hmGo" class="big" type="button">Fight</button>
-        <div class="hm-row" id="hmRow" hidden><button id="hmBattle" class="btn ghost" type="button">Battle the bot</button></div>
-      </div>
-      </section>
       <div id="hub" hidden></div>
+      <button id="crate" type="button" aria-label="Open your chest" hidden><span class="cr-art"><img id="crImg" alt=""></span></button>
       <div id="homeName"></div>
     </div>
     <div class="pg pg-rw" id="pgRw"><section class="pscr" id="rwS" aria-label="Rewards"></section></div>
@@ -1488,7 +1444,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/config.js?v=29"></script>
 <script src="js/spray.js?v=3"></script>
 <script src="js/core/labs.js?v=2"></script>
-<script src="js/core/level.js?v=4"></script>
+<script src="js/core/level.js?v=5"></script>
 <script src="js/core/rating.js?v=3"></script>
 <script src="js/core/cosmetics.js?v=5"></script>
 <script src="js/core/pass.js?v=3"></script>
@@ -1512,34 +1468,35 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/dances.js?v=3"></script>
 <script src="js/moves.js?v=4"></script>
 <script src="js/bot-skin.js?v=1"></script>
-<script src="js/avatar.js?v=15"></script>
+<script src="js/avatar.js?v=16"></script>
 <script src="js/present-cards.js?v=6"></script>
-<script src="js/present.js?v=13"></script>
+<script src="js/present.js?v=14"></script>
 <script src="js/cine-room.js?v=1"></script>
-<script src="js/cine.js?v=7"></script>
-<script src="js/cine-wins.js?v=3"></script>
+<script src="js/cine.js?v=8"></script>
+<script src="js/cine-wins.js?v=4"></script>
 <script src="js/ui/common.js?v=14"></script>
 <script src="js/ui/credits-gl.js?v=1"></script>
 <script src="js/ui/credits.js?v=4"></script>
 <script src="js/ui/level.js?v=3"></script>
-<script src="js/ui/hub.js?v=20"></script>
+<script src="js/ui/hub.js?v=21"></script>
 <script src="js/ui/assistant.js?v=7"></script>
 <script src="js/ui/badpass.js?v=7"></script>
 <script src="js/ui/pass.js?v=13"></script>
 <script src="js/ui/ranktube.js?v=7"></script>
 <script src="js/ui/exhibits.js?v=3"></script>
 <script src="js/ui/gift.js?v=4"></script>
-<script src="js/ui/tube.js?v=3"></script>
+<script src="js/ui/tube.js?v=4"></script>
 <script src="js/ui/launch.js?v=6"></script>
 <script src="js/ui/match.js?v=12"></script>
-<script src="js/ui/results.js?v=16"></script>
+<script src="js/ui/results.js?v=17"></script>
 <script src="js/ui/road.js?v=5"></script>
 <script src="js/ui/daily.js?v=4"></script>
 <script src="js/ui/shop.js?v=9"></script>
 <script src="js/ui/sandbox.js?v=5"></script>
 <script src="js/ui/social.js?v=4"></script>
 <script src="js/ui/profile.js?v=12"></script>
-<script src="js/ui/account.js?v=2"></script>
+<script src="js/ui/account.js?v=3"></script>
+<script src="js/ui/guide.js?v=1"></script>
 <script src="js/ui/dev.js?v=12"></script>
 <script src="js/music.js?v=1" async onload="window.dispatchEvent(new Event('lf-music'))"></script>
 <script src="js/camera.js?v=1"></script>
@@ -1701,7 +1658,6 @@ const PART = {spear: 0, curve: 0, wall: 0, match: 0, upgrade: 1, create: 1, craw
 // each new card in turn: [the step that sends you to the Lab to create it, the cards it makes, their lesson, that lesson's training match]
 const MAKES = [['create', ['crawler'], 'crawl', 'match2']];
 const MAKE = Object.fromEntries(MAKES.map(m => [m[0], m]));
-const LESSON_N = {crawler: 2};                           // the training game that teaches each new card
 // the cards that come with later clearances and have a lesson of their own: played from the Lab once its cards are made (lesson), then a practice match
 const LESSONS = {hand: ['hand'], laser: ['battery', 'laser', 'mirror']};
 const cnt = v => Math.max(0, Math.min(9999, Math.floor(+v || 0)));
@@ -4778,8 +4734,8 @@ const hpEl = {p: $('hpYou'), b: $('hpBot')}, hpN = {p: $('hpYouN'), b: $('hpBotN
 const slotEl = {p: [], b: []};
 for (const [s, box] of [['p', $('slotsYou')], ['b', $('slotsBot')]]) for (let i = 0; i < C.slots; i++) {
   const sp = document.createElement('span');
-  sp.className = 'slot'; sp.innerHTML = '<span class="sl-art"></span><span class="sl-dim"></span><b></b>';
-  box.appendChild(sp); slotEl[s].push({sp, art: sp.children[0], dim: sp.children[1], n: sp.children[2], key: null, card: null});
+  sp.className = 'slot'; sp.innerHTML = '<span class="sl-art"></span><span class="sl-dim"><span class="sl-in"></span></span><b></b>';
+  box.appendChild(sp); slotEl[s].push({sp, art: sp.children[0], dim: sp.children[1].firstChild, n: sp.children[2], key: null, card: null});
 }
 // puts text in an element by changing the text node it already has: textContent throws the node away for a new one, and the web view then paints
 // the whole screen's interface again (the cooldowns did that up to 12 times a second for every card cooling)
@@ -6208,13 +6164,13 @@ addEventListener('pointerdown', e => {
 }, {capture: true, passive: true});
 function tapActs(e) {               // the tap just heard, on a touch screen: see that it does something
   const b = e.pointerType === 'touch' && e.target.closest && e.target.closest(BTNS);
-  if (!b || b.disabled || b.closest('[inert]')) return;
+  if (!b || b.disabled || b.closest('[inert],.pg.peek:not(.on)')) return;
   Object.assign(ACT, {b, at: performance.now(), done: false, quiet: false});
   const press = () => { ACT.done = true; b.click(); };
   if (b.classList.contains('nv')) return press();
   ACT.t = setTimeout(() => {
     const u = document.elementFromPoint(e.clientX, e.clientY);
-    if (ACT.b === b && !ACT.done && b.isConnected && !b.disabled && !b.closest('[inert]') && u && u.closest(BTNS) === b) { ACT.saved++; press(); }
+    if (ACT.b === b && !ACT.done && b.isConnected && !b.disabled && !b.closest('[inert],.pg.peek:not(.on)') && u && u.closest(BTNS) === b) { ACT.saved++; press(); }
   }, TAPWAIT);
 }
 addEventListener('click', e => {
@@ -8235,7 +8191,7 @@ function modFloor() {              // the playfield's floor as the modular arena
 const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'climb', 'feed', 'chew', 'gnaw', 'held', 'fly']);   // the crawler states it is seen in (a model in each)
 let engine = null;
 function engine3d() {              // the 3D engine and its models (window.LFArena3D, LFArenaModels): fetched once, for whoever asks first (the arena, the progression cases); asked again if it couldn't be
-  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=37'), loadJs('js/arena-models.js?v=8')]).catch(e => { engine = null; throw e; }));
+  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=38'), loadJs('js/arena-models.js?v=8')]).catch(e => { engine = null; throw e; }));
 }
 function arena3d() {              // fetch the 3D arena, once: the engine, then the models; it takes over as soon as they're ready
   if (A3.want) return; A3.want = true;
@@ -8882,7 +8838,7 @@ function robot3d() {               // the robot's mesh into the 3D arena, once (
   if (A3.fig || !A || !A.ok || !window.LFArena3D || !LFArena3D.figure || typeof LUMENBOT === 'undefined') return;
   A3.fig = true;
   const M = LUMENBOT.meta;
-  Promise.all([A.load(), A.sheets(512)]).then(([m, pics]) => { LFArena3D.figure({buf: m.buf, off: m.off, verts: m.verts, tris: m.tris, q: M.q, skin: LFRig.SKIN, rest: LFRig.bones({}), pics, fs: A.FS, head: LFRig.HEAD, headBone: A.headBone}); if (G) render(); })
+  Promise.all([A.load(), A.sheets(512), loadJs('js/bot-lod.js?v=1').then(A.lite).catch(() => null)]).then(([m, pics, lite]) => { LFArena3D.figure({buf: m.buf, off: m.off, verts: m.verts, tris: m.tris, lite, q: M.q, skin: LFRig.SKIN, rest: LFRig.bones({}), pics, fs: A.FS, head: LFRig.HEAD, headBone: A.headBone}); if (G) render(); })
     .catch(e => console.warn('robot', e && e.message || e));
 }
 function things3d() {             // the models in the scene this frame
@@ -9488,7 +9444,10 @@ function showScr(n, o = {}) {       // 'arena' (a battle), or a page: it slides 
   };
   new MutationObserver(cover).observe(sh, {attributes: true, attributeFilter: ['class', 'hidden']}); cover();
 }
-function setPg(n, on) { const e = PG[n]; e.classList.toggle('on', on); e.classList.remove('peek'); e.inert = !on; if (on) e.removeAttribute('aria-hidden'); else e.setAttribute('aria-hidden', 'true'); }
+function setPg(n, on, slides) {    // slides: it is on its way off the screen. It goes inert once it's out of sight (pgGone): inert repaints all of a page that can still be seen. Until then it takes no taps ($('pages')' click)
+  const e = PG[n]; e.classList.toggle('on', on); e.classList.remove('peek'); if (on || !slides) e.inert = !on; if (on) e.removeAttribute('aria-hidden'); else e.setAttribute('aria-hidden', 'true');
+}
+function pgGone(n) { PG[n].classList.remove('peek'); PG[n].inert = true; }
 function pageTo(n, dir, fromX) {    // 280 ms, eased out; after a swipe it carries on from where the finger let go
   const old = pgNow; pgNow = n;
   for (const a of pgA) a.cancel(); pgA = [];
@@ -9497,7 +9456,7 @@ function pageTo(n, dir, fromX) {    // 280 ms, eased out; after a swipe it carri
   const sh = $('shell'), see = n === 'sandbox' && scr === 'arena' || old === 'sandbox' && sh.classList.contains('sbo') && !!dir && !reduce;
   sh.classList.toggle('sbo', see);  // the Sandbox's page is see-through, its arena under it (still so while it slides away)
   if (!old || old === n) return;
-  setPg(old, false);
+  setPg(old, false, !!dir && !reduce);
   if (!dir || reduce) return;
   PG[old].classList.add('peek');    // still on screen while it slides away (pages never re-render, so each keeps its scroll)
   const W = $('pages').clientWidth || innerWidth, rest = clamp(1 - Math.abs(fromX) / W, 0.3, 1);
@@ -9505,7 +9464,7 @@ function pageTo(n, dir, fromX) {    // 280 ms, eased out; after a swipe it carri
   const a = PG[old].animate([{transform: `translateX(${fromX}px)`}, {transform: `translateX(${-dir * W}px)`}], opt);
   const b = PG[n].animate([{transform: `translateX(${fromX + dir * W}px)`}, {transform: 'translateX(0)'}], opt);
   pgA = [a, b];
-  b.onfinish = () => { pgA = []; if (pgNow !== old) PG[old].classList.remove('peek'); if (pgNow !== 'sandbox') sh.classList.remove('sbo'); };
+  b.onfinish = () => { pgA = []; if (pgNow !== old) pgGone(old); if (pgNow !== 'sandbox') sh.classList.remove('sbo'); };
 }
 const labAlert = () => CRAFT.some(k => canUp(k) || !ob.own[k] && canCraft(k));   // an upgrade or a new construct waiting in the Lab
 const rewardsWaiting = () => LOCKED('rewards') ? 0 : LFMilestones.ready(LFProgress.pro).length + LFProgress.pro.cases.length + (LFProgress.dailyReady() ? 1 : 0);   // rewards to claim, cases to open and today's gift
@@ -9533,9 +9492,10 @@ function navUI() {
   $('nvLab').hidden = !labAlert(); $('nvHome').hidden = !(ob.chest > 0 || TUT.includes(ob.step) || gifts && at !== 'home');
   $('nvShop').hidden = at === 'shop' || !LFProgress.dealFree();   // today's free deal, not taken yet
   botTapUI(gifts);
-  const rb = $('resbar'), bar = scr === 'build' || scr === 'shop' || scr === 'home' && !$('hub').hidden;   // your level, credits and Platinum Credits stay pinned over Home, the Lab and the Shop
+  const rb = $('resbar'), bar = scr === 'build' || scr === 'shop' || scr === 'home' && (LFProgress.tutorialDone() || ob.opened > 0);   // your level, credits and Platinum Credits stay pinned over Home (once you have some), the Lab and the Shop
   if (bar && LFUI.hub) LFUI.hub.bar();
   rb.classList.toggle('on', bar); rb.inert = !bar;
+  if (LFUI.guide) LFUI.guide.sync();   // training: what Dr. Sky points at on this screen
 }
 for (const b of document.querySelectorAll('.nv')) b.addEventListener('click', () => {
   unlockAudio(); buzz(8);
@@ -9565,7 +9525,7 @@ function duelUI() {                 // the Duel page: an invite link off Claude,
 // swiping sideways between the pages: only a clearly sideways drag, never one that starts on a text field or while a panel is open
 const SW = {id: null, pg: null, x0: 0, y0: 0, t0: 0, on: false, dead: false, to: null, dx: 0, ate: -1e9};   // pg: the page it started on; ate: when a swipe last ended (long ago at first, so taps right after loading count)
 $('pages').addEventListener('pointerdown', e => {
-  if (scr === 'arena' || !NAVS.includes(scr) || P.k || document.body.classList.contains('st-on') || SW.id != null || !e.isPrimary || e.button > 0 || e.target.closest('select,#lnUrl') || e.target.closest('input,textarea') && e.target === document.activeElement) return;
+  if (scr === 'arena' || !NAVS.includes(scr) || P.k || LFUI.guide && LFUI.guide.on || document.body.classList.contains('st-on') || SW.id != null || !e.isPrimary || e.button > 0 || e.target.closest('select,#lnUrl') || e.target.closest('input,textarea') && e.target === document.activeElement) return;
   Object.assign(SW, {id: e.pointerId, pg: scr, x0: e.clientX, y0: e.clientY, t0: performance.now(), on: false, dead: false, to: null, dx: 0});
 });
 addEventListener('pointermove', e => {
@@ -9605,18 +9565,18 @@ function swEnd(e) {
   navUI();
 }
 addEventListener('pointerup', swEnd); addEventListener('pointercancel', swEnd);
-$('pages').addEventListener('click', e => { if (performance.now() - SW.ate < 350) { e.stopPropagation(); e.preventDefault(); } }, true);   // a swipe that ends on a card doesn't open it
+$('pages').addEventListener('click', e => { if (performance.now() - SW.ate < 350 || e.target.closest('.pg.peek:not(.on)')) { e.stopPropagation(); e.preventDefault(); } }, true);   // a swipe that ends on a card doesn't open it
 function foeName(n, person = !!net.role) {   // person: with the icon a player has, not the robot's (setFoe's, for a live duel)
   $('foeN').textContent = n; $('foeG').setAttribute('href', person ? '#g-you' : '#g-bot');
   $('foeH').setAttribute('aria-label', n); $('hpBot').setAttribute('aria-label', n + ' health'); $('slotsBot').setAttribute('aria-label', n + ' cooldown slots');
 }
 let coachKey = '';
-function coach(text, tone = '') {   // one short instruction at a time, just under the centre line
-  const c = $('coach');
-  if (!text) { c.hidden = true; coachKey = ''; return; }
+function coach(text, tone = '', alone = false) {   // one short line at a time, over the centre line; Dr. Sky looks in from the side with it, her face going by its tone (alone: she doesn't)
+  const c = $('coach'), k = $('coachS');
+  if (!text) { c.hidden = true; coachKey = ''; k.className = ''; return; }
   if (coachKey === text + '|' + tone) return;
   coachKey = text + '|' + tone;
-  $('coachT').textContent = text; c.className = tone; c.hidden = false; void c.offsetWidth; c.classList.add('pop');
+  $('coachT').innerHTML = LFUI.guide.rich(text); c.className = tone + (text.length > 46 ? ' lg' : ''); c.hidden = false; k.className = alone ? '' : tone; void c.offsetWidth; c.classList.add('pop'); if (!alone) k.classList.add('in');
 }
 function hint(kind, x, fy, s, dir = 1) { T.hint = kind ? {kind, x, fy, s, dir} : null; T.hintT = 0; }
 function later(sec, fn) { T.after = {t: T.clock + sec, fn}; }
@@ -9767,7 +9727,7 @@ function arenaMode(mode, sb = null, go = {}) {   // into the arena: null for a n
   $('app').classList.toggle('sb', !!sb);
   Object.assign(T, {mode, step: null, clock: 0, hint: null, hintT: 0, after: null, lane: null, idle: 0, quiet: 0, hold: 0, endAct: null, slow: 1, fire: 0, botNext: 0, thrown: false, replay: false, gap: null, sent: false, handUp: null, flung: 0, mine: false, part: null, foeC: null, used: {}, nudge: 0, clr: 0, toldLock: false, freeze: false, tried: false, lesson: null});
   showScr('arena', go);
-  reset(); coach(null);
+  reset(); coach(null); LFUI.guide.clear();
   $('app').classList.toggle('tut', !!mode);
   foeName(mode ? 'Training Bot' : net.foe);
   if (mode) $('banner').classList.remove('go');
@@ -9779,7 +9739,7 @@ function tutStart(replay) { arenaMode('tut'); T.replay = !!replay; tutGo(!replay
 const lessonOf = k => { const st = LEARNT[k]; return LESSONS[st] && LFProgress.tutorialDone() && LESSONS[st].every(q => ob.own[q]) ? st : null; };   // the lesson a card of yours can have now (the laser's takes all three of its cards)
 const toLearn = k => { const st = lessonOf(k); return st && !ob.les[st] ? st : null; };   // ...and you haven't finished
 function lesson(st) { arenaMode('tut'); T.replay = true; T.lesson = st; tutGo(st); }       // a later card's lesson, then its practice match: no chest, nothing lost
-function tutGo(step, fresh) {      // fresh: a retried match starts over at full health. Otherwise health carries on: training never refills it
+function tutGo(step, fresh, again) {      // fresh: a retried match starts over at full health. Otherwise health carries on: training never refills it
   if (T.lesson && step.startsWith('match') && !ob.les[T.lesson]) { ob.les[T.lesson] = 1; save(); }   // its lesson is done (the match after it is practice)
   T.step = step; T.lane = null; T.fire = 0; T.after = null; T.thrown = false;
   if (!T.replay && TUT.includes(ob.step) && ob.step !== step) { ob.step = step; save(); }
@@ -9789,25 +9749,26 @@ function tutGo(step, fresh) {      // fresh: a retried match starts over at full
     reset(); hint(null); coach(null);
     if (hp) { G.p.hp = hp[0]; G.b.hp = hp[1]; hud(); }
     G.bot.sk = LFBotSkill.training(TRAIN_N[step] || 1); G.bot.next = G.bot.sk.firstMove;   // game 1 is very easy; each one a little more capable (js/config.js: difficulty.training)
-    const msg = {match: 'Game 1: win with stars and walls', match2: 'Game 2: crawlers eat their walls', match3: 'Now a match: catch their stars', match4: 'Now a match: burn through their walls'}[step];
-    later(1.9, () => { coach(msg); later(3.2, () => coach(null)); });
+    if (!fresh && !T.replay) LFUI.guide.say(step === 'match' ? [{say: 'Your first match! Empty their health bar to win.', pose: 'talk', at: '#hpwBot'}, {say: 'A card you play cools down here.', pose: 'talk', at: '#slotsYou', up: true}] : [{say: 'Last match! Crawlers eat their walls.', pose: 'arms'}]);   // (the match waits)
+    const msg = {match: fresh ? 'Stars hit. Walls block. You’ve got this!' : null, match2: fresh ? 'Send crawlers at their walls!' : null, match3: 'Now a match: catch their stars!', match4: 'Now a match: burn through their walls!'}[step];
+    if (msg) later(1.9, () => { coach(msg); later(3.2, () => coach(null)); });
     return;
   }
   G.p.slots = slots0(); G.b.slots = slots0(); G.p.walls = []; G.b.walls = []; G.shots = []; G.crawlers = []; G.hands = []; G.acids = []; G.melts = []; G.lasers = []; G.mirrors = []; G.beams = []; G.downs = []; G.bears = []; G.puds = []; G.cells = []; G.bolts = []; G.xp = {p: null, b: null}; G.bot.pen = null; G.gate = 0; G.gdown = null;
   hud();                            // health as the last lesson left it
-  if (step === 'spear') { coach('Draw ^ to make a Salt Ninja Star'); hint('spear', C.W / 2, 0.75, 0.3 * C.W); }
+  if (step === 'spear') { coach('Draw ^', '', true); if (!again) LFUI.guide.say([{say: 'This is the arena. Draw on your half and it comes to life! First, a Salt Ninja Star.', pose: 'talk'}]); hint('spear', C.W / 2, 0.75, 0.3 * C.W); }
   else if (step === 'curve') {      // game 1's second lesson: a wall in the way, and a star bent round it
     wall(G.b, C.W / 2, H * 0.3);
-    coach('A wall! Draw ^ right below it'); hint('spear', C.W / 2, 0.75, 0.3 * C.W);
+    coach('Draw ^ below their wall', '', true); later(0.8, () => LFUI.guide.say([{say: 'They built a wall! Throw a star round it.', pose: 'shock'}])); hint('spear', C.W / 2, 0.75, 0.3 * C.W);
   } else if (step === 'crawl') {      // game 2's lesson: walls in the way
     for (const x of [0.3, 0.7]) wall(G.b, x * C.W, H * 0.3);
-    coach('Draw an X to make an Acid Crawler'); hint('x', 0.3 * C.W, 0.72, 0.15 * C.W);
+    coach('Draw an X', '', true); later(0.8, () => LFUI.guide.say([{say: 'So many walls! Your Acid Crawler eats them.', pose: 'shock'}])); hint('x', 0.7 * C.W, 0.72, 0.15 * C.W);
   } else if (step === 'hand') {     // lesson 3: catch their star and throw it back
-    coach('Draw a U to make a Rubber Hand'); hint('u', C.W / 2, 0.72, 0.16 * C.W);
+    coach('Draw a U', '', true); LFUI.guide.say([{say: 'A Rubber Hand catches their stars and throws them back!', pose: 'cheer'}]); hint('u', C.W / 2, 0.72, 0.16 * C.W);
   } else if (step === 'laser') {    // game 4's lesson: a battery, a laser by it to fire, then bounce theirs back with a mirror
-    T.part = 'cell'; coach('Draw a Z to make a Lithium Battery'); hint('z', C.W / 2, 0.8, 0.14 * C.W);
+    T.part = 'cell'; coach('Draw a Z', '', true); LFUI.guide.say([{say: 'Lasers need power. Start with a Lithium Battery!', pose: 'cheer'}]); hint('z', C.W / 2, 0.8, 0.14 * C.W);
   }
-  else { coach('Watch out!', 'warn'); hint(null); T.fire = 1; T.botNext = T.clock + 0.9; }
+  else { coach(again ? 'Get ready…' : 'Here it comes…', '', true); if (!again) LFUI.guide.say([{say: 'Their turn to throw! A wall stops a star.', pose: 'shock'}]); hint(null); T.fire = 1; T.botNext = T.clock + 0.9; }
 }
 function botFire(x, dur, slow) {    // the training bot throws slowly enough to watch
   T.slow = slow;
@@ -9875,7 +9836,7 @@ function tutBeam(c, hit, back, stop) {   // lesson 5: a beam went off
 function tutFoeShot(d) {            // lesson spears are slow; the red lane shows where to block
   if (tMatch()) return;
   d.slow = T.slow; setVel(d);
-  if (T.step === 'wall') { T.lane = d; coach('It\u2019s aimed at your robot! Swipe sideways to raise a wall'); hint('wall', clamp(d.x, 0.22 * C.W, 0.78 * C.W), 0.7, 0.34 * C.W); }
+  if (T.step === 'wall') { T.lane = d; coach('Aimed at your robot! Swipe sideways!', 'warn', true); hint('wall', clamp(d.x, 0.22 * C.W, 0.78 * C.W), 0.7, 0.34 * C.W); }
 }
 function tutTick(dt) {
   T.clock += dt; T.hintT += dt;
@@ -9926,10 +9887,10 @@ function tutMiss() {                // a stroke that made nothing: show the move
 }
 function tutStage(d) {             // the ^ made a star: now teach the flick
   T.idle = T.clock;
-  if (T.step === 'spear' && !T.thrown) { coach('Now flick it at their robot'); hint('flick', d.x, d.y / H, 0.24 * H); }
-  else if (T.step === 'curve') { coach('Flick it up in a curve'); hint('curve', d.x, d.y / H, 0.24 * H, d.x <= C.W / 2 ? 1 : -1); }
-  else if (T.step === 'crawl' && T.gap != null) { coach('Flick it up through the gap'); hint('flick', d.x, d.y / H, 0.24 * H); }
-  else if (T.step === 'hand' && T.mine) { coach('Flick it up through your hand'); hint('flick', d.x, d.y / H, 0.24 * H); }
+  if (T.step === 'spear' && !T.thrown) { coach('Now flick it at their robot!'); hint('flick', d.x, d.y / H, 0.24 * H); }
+  else if (T.step === 'curve') { coach('Flick it in a curve, round the wall!'); hint('curve', d.x, d.y / H, 0.24 * H, d.x <= C.W / 2 ? 1 : -1); }
+  else if (T.step === 'crawl' && T.gap != null) { coach('Flick it up through the gap!'); hint('flick', d.x, d.y / H, 0.24 * H); }
+  else if (T.step === 'hand' && T.mine) { coach('Flick it up through your hand!'); hint('flick', d.x, d.y / H, 0.24 * H); }
 }
 function tutCast(card, o) {
   T.idle = T.clock;
@@ -9939,14 +9900,14 @@ function tutCast(card, o) {
     return;
   }
   if (T.step === 'spear') {
-    if (card === 'spear' && !T.thrown) { T.thrown = true; coach('Nice throw! Watch it fly', 'ok'); hint(null); }
+    if (card === 'spear' && !T.thrown) { T.thrown = true; coach('Nice throw!', 'ok', true); hint(null); }
   } else if (T.step === 'curve') {
-    if (card === 'spear') { o.bent = !!o.cv; hint(null); coach(o.cv ? 'It curves! Watch it go round' : 'Straight at the wall…', o.cv ? 'ok' : ''); }
+    if (card === 'spear') { o.bent = !!o.cv; hint(null); coach(o.cv ? 'It curves!' : 'Straight at the wall…', o.cv ? 'ok' : '', true); }
   } else if (T.step === 'crawl') {
-    if (card === 'crawler' && !T.sent && T.gap == null) { coach('Now flick it up at a wall'); hint('flick', o.x, o.y / H, 0.24 * H); }
-    else if (card === 'go' && !T.sent && T.gap == null) { T.sent = true; coach('There it goes. Watch it eat…', 'ok'); hint(null); }
+    if (card === 'crawler' && !T.sent && T.gap == null) { coach('Now flick it up at a wall!'); hint('flick', o.x, o.y / H, 0.24 * H); }
+    else if (card === 'go' && !T.sent && T.gap == null) { T.sent = true; coach('There it goes! Watch it eat.', 'ok', true); hint(null); }
     else if (card === 'spear' && T.gap != null) {
-      if (T.freeze) { T.freeze = false; hint(null); coach('Time runs again…', 'ok'); }
+      if (T.freeze) { T.freeze = false; hint(null); coach('Go!', 'ok', true); }
       if (!T.tried) { T.tried = true; T.fire = 1; T.botNext = T.clock + 0.2; }   // their bot tries to wall off the gap, in the acid
     }
   } else if (T.step === 'laser') {
@@ -9956,7 +9917,7 @@ function tutCast(card, o) {
     }
     else if (card === 'battery' && (T.part === 'fire' || T.part === 'counter')) { G.p.slots = slots0(); slotUI(); coach('Charged up. Now an L inside its ring', 'ok'); tutLHint(); }   // a new battery, the last one used up
     else if (card === 'laser' && T.part === 'fire') { coach('Now swipe from it up at the bot to aim'); hint('flick', o.x, o.y / H, 0.24 * H); }
-    else if (card === 'aim' && T.part === 'fire') { coach(`Locked on! It fires in ${CARDS.laser.charge} seconds`, 'ok'); hint(null); }
+    else if (card === 'aim' && T.part === 'fire') { coach(`Locked on! It fires in ${CARDS.laser.charge} seconds`, 'ok', true); hint(null); }
     else if (card === 'laser' && T.part === 'counter') { coach('Swipe from it up at their Mirror'); hint('flick', o.x, o.y / H, 0.24 * H); }
     else if (card === 'aim' && T.part === 'counter') {
       o.t = -4;                     // a longer charge in the lesson: time to answer it
@@ -9973,10 +9934,10 @@ function tutCast(card, o) {
       coach(on ? 'Right across it. Wait for it…' : 'Not on its line. Draw another M across it', on ? 'ok' : 'warn'); if (on) hint(null); else T.hintT = 0;
     }
   } else if (T.step === 'hand') {
-    if (card === 'hand' && !T.handUp) { T.handUp = o; coach('Now watch it catch their star', 'ok'); hint(null); T.fire = 1; T.botNext = T.clock + 1; }
+    if (card === 'hand' && !T.handUp) { T.handUp = o; coach('Now watch it catch their star', 'ok', true); hint(null); T.fire = 1; T.botNext = T.clock + 1; }
   } else if (T.step === 'wall') {
     if (card !== 'wall' || !T.lane) return;
-    if (T.lane.x >= o.x1 - C.shotR && T.lane.x <= o.x2 + C.shotR) { coach('Good wall! Wait for it…', 'ok'); hint(null); }
+    if (T.lane.x >= o.x1 - C.shotR && T.lane.x <= o.x2 + C.shotR) { coach('Good wall! Wait for it…', 'ok', true); hint(null); }
     else { coach('Swipe across the red lane', 'warn'); T.hintT = 0; }
   }
 }
@@ -9985,14 +9946,14 @@ function tutHit(d, f, dmg = d.dmg, direct = false) {   // dmg: what it did (doub
   if (f === G.b) {
     if (T.after) return;
     if (T.step === 'spear') {       // the first lesson: their robot takes double; the wall behind it, the usual
-      if (direct) { coach('Robot hit: double damage! −' + dmg, 'ok'); later(1.8, () => tutGo('curve')); }
-      else { coach('Wall hit: −' + dmg + '. Their robot takes double', 'warn'); later(2.4, () => tutGo('spear')); }
+      if (direct) { coach('Robot hit! Double damage: −' + dmg, 'ok'); later(1.8, () => tutGo('curve')); }
+      else { coach('Wall hit: −' + dmg + '. Their robot takes double!', 'warn'); later(2.4, () => tutGo('spear', false, true)); }
     }
     else if (T.step === 'curve') {
       if (d.bent) { coach('Round the wall! −' + dmg, 'ok'); later(1.6, () => tutGo('wall')); }
-      else { coach('Straight in. Now curve one', 'warn'); hint('spear', C.W / 2, 0.75, 0.3 * C.W); }
+      else { coach('Straight in! Now curve one.', 'warn'); hint('spear', C.W / 2, 0.75, 0.3 * C.W); }
     }
-    else if (T.step === 'crawl' && T.gap != null) { coach(`Hit! −${dmg}. Acid lasts ${CARDS.crawler.zone} s`, 'ok'); later(2.2, () => tutGo('match2')); }
+    else if (T.step === 'crawl' && T.gap != null) { coach('Hit! No walls while the acid lasts.', 'ok'); later(2.2, () => tutGo('match2')); }
     else if (T.step === 'hand' && !T.mine && d.fast) {   // a star the hand threw hit them: now a boost for yours
       coach('Hit them with their own star! −' + dmg, 'ok');
       later(1.8, () => { T.mine = true; coach('Throw your own star up through your hand'); if (T.handUp) hint('spear', clamp(T.handUp.x, 0.2 * C.W, 0.8 * C.W), 0.86, 0.24 * C.W); });
@@ -10004,28 +9965,28 @@ function tutHit(d, f, dmg = d.dmg, direct = false) {   // dmg: what it did (doub
   }
   if (T.step === 'hand' && !T.mine) { coach('It got past. Put your hand in its path', 'warn'); T.fire = 1; T.botNext = T.clock + 1.6; return; }
   else if (d === T.lane) {          // missed the block: try that lesson again
-    T.lane = null; hint(null); coach('It got through. Try again', 'warn');
-    later(1.8, () => tutGo('wall'));
+    T.lane = null; hint(null); coach('It got through. Try again!', 'warn');
+    later(1.8, () => tutGo('wall', false, true));
   }
 }
 function tutBurst(x) {             // lesson 2: the crawler ate a wall, leaving acid where it stood
   if (T.step !== 'crawl' || T.gap != null) return;
   T.gap = x; T.freeze = true;       // time stops until you throw
-  coach('Time stopped! Throw a star', 'ok'); hint('spear', clamp(x, 0.2 * C.W, 0.8 * C.W), 0.76, 0.28 * C.W);
+  coach('Time stopped! Throw a star through the gap!', 'ok'); hint('spear', clamp(x, 0.2 * C.W, 0.8 * C.W), 0.76, 0.28 * C.W);
 }
 function tutArrive() {              // lesson 2: it walked past the walls
   if (T.step !== 'crawl' || T.gap != null) return;
-  T.sent = false; coach('Missed! Flick it at a wall', 'warn'); hint('x', 0.3 * C.W, 0.72, 0.15 * C.W);
+  T.sent = false; coach('Missed! Flick it at a wall.', 'warn'); hint('x', 0.7 * C.W, 0.72, 0.15 * C.W);
 }
 function tutFling(mine) {           // lesson 3: the hand threw a star
   if (T.step !== 'hand') return;
-  coach(mine ? 'Boost! 50% faster, 20% harder' : 'Caught! Thrown back 50% faster', 'ok'); hint(null);
+  coach(mine ? 'Boost! 50% faster, 20% harder' : 'Caught! Thrown back 50% faster', 'ok', true); hint(null);
   T.flung = Math.max(T.flung, mine ? 2 : 1);
 }
 function tutBlock(d, f, w) {
-  if (T.step === 'curve' && f === G.b) { w.hp = w.max; coach('Blocked! Curve your flick', 'warn'); hint('spear', C.W / 2, 0.75, 0.3 * C.W); return; }   // the lesson's wall stays whole
-  if (T.step === 'crawl' && f === G.b && T.gap != null) { coach('Blocked. Aim through the gap', 'warn'); T.hintT = 0; return; }
-  if (T.step === 'wall' && f === G.p && d === T.lane) { T.lane = null; hint(null); coach('Blocked! Nice defense', 'ok'); later(1.6, () => tutGo('match')); }
+  if (T.step === 'curve' && f === G.b) { w.hp = w.max; coach('Blocked! Curve your flick.', 'warn'); hint('spear', C.W / 2, 0.75, 0.3 * C.W); return; }   // the lesson's wall stays whole
+  if (T.step === 'crawl' && f === G.b && T.gap != null) { coach('Blocked! Aim through the gap.', 'warn'); T.hintT = 0; return; }
+  if (T.step === 'wall' && f === G.p && d === T.lane) { T.lane = null; hint(null); coach('Blocked! Nice defense.', 'ok'); later(1.6, () => tutGo('match')); }
 }
 function overCard(title, sub, btn, act, tone) {
   $('resT').textContent = title; $('resS').textContent = sub; $('rec').textContent = '';
@@ -10039,8 +10000,8 @@ function tutOver() {
   const n = +T.step.slice(5) || 1, again = T.step;
   if (G.winner === 'p') {
     if (!T.replay) awardChest(n);
-    overCard('You win!', T.lesson ? 'Lesson complete.' : T.replay ? 'Lessons replayed.' : n === LAST ? 'Training complete! Your last training chest is waiting.' : 'Your first chest is waiting, with your next card inside.', T.replay ? 'Home' : 'Open your chest', goHome, 'win');
-  } else overCard('So close', 'The training bot took this one. Have another go.', 'Retry match', () => { $('over').hidden = true; tutGo(again, true); }, 'lose');
+    overCard('You win!', T.replay ? 'Lesson complete.' : 'You won a chest!', T.replay ? 'Home' : 'Continue', goHome, 'win');
+  } else overCard('So close!', 'Nobody wins them all. Go again!', 'Try again', () => { $('over').hidden = true; tutGo(again, true); }, 'lose');
 }
 function awardChest(n = 1) {        // saved the moment you win, before anything else can happen
   if (ob.won >= n || n > LAST) return false;
@@ -10074,8 +10035,17 @@ function partial(P, k) {            // the first k (0..1) of a path, by length
   }
   return out;
 }
-function drawGuide() {
-  if (!T.mode || G.phase !== 'play') return;
+const toScreen = (x, y) => {       // where a spot on the board is on the screen (while nothing shakes)
+  const r = restRect(cv);
+  if (tilted()) { const p = cam.project(x, y); return {x: r.left + p.x * r.width / cam.cw, y: r.top + p.y * r.height / cam.ch}; }
+  return {x: r.left + x * r.width / C.W, y: r.top + y * r.height / H};
+};
+function drawGuide() {             // the lesson's marks on the floor, and the hand that draws the move (js/ui/guide.js), its fingertip at the line's end
+  const tip = T.mode && G.phase === 'play' ? drawMove() : null;
+  if (!tip) return LFUI.guide.tip(null);
+  const q = toScreen(tip.x, tip.y); LFUI.guide.tip(q.x, q.y, tip.a);
+}
+function drawMove() {               // the move being taught, drawn over and over on your half; gives back the line's end
   const d = T.lane;
   if (d && G.shots.includes(d)) {   // the incoming spear's lane, down to your end
     const y0 = d.y + 20, y1 = H - C.base;
@@ -10086,7 +10056,7 @@ function drawGuide() {
     }
   }
   const h = T.hint;
-  if (!h || drawing || T.clock < T.quiet) return;
+  if (!h || drawing || T.clock < T.quiet) return null;
   const PS = hintPaths(h), dur = {spear: 1.1, flick: 0.45, curve: 0.6, x: 1.3, u: 1, o: 1.1, l: 0.9, m: 1.2, bank: 0.45}[h.kind] || 0.7, cyc = dur + 1, t = T.hintT % cyc, k = clamp(t / dur, 0, 1), e = k < 0.5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2, a = t < cyc - 0.45 ? 1 : (cyc - t) / 0.45;
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   ctx.setLineDash([2, 9]); ctx.lineDashOffset = -T.clock * 12; ctx.strokeStyle = EL[{flick: 'spear', curve: 'spear', x: 'crawler', u: 'hand', o: 'ball', bank: 'ball', l: 'laser', m: 'mirror', z: 'battery'}[h.kind] || h.kind].dark; ctx.globalAlpha = 0.6; ctx.lineWidth = 3.5;
@@ -10095,21 +10065,10 @@ function drawGuide() {
   const Ls = PS.map(pathLen); let left = e * Ls.reduce((q, v) => q + v, 0), tip = PS[0][0];
   for (let i = 0; i < PS.length; i++) { const k2 = clamp(left / Ls[i], 0, 1); if (k2 > 0) { const part = partial(PS[i], k2); stroke(part, SIDE.p.main, 5, 0.75 * a); tip = part[part.length - 1]; } left -= Ls[i]; }
   ctx.globalAlpha = 0.22 * a; ctx.fillStyle = SIDE.p.main; ell(tip.x, tip.y, 17, 17);
-  ctx.globalAlpha = a; ctx.fillStyle = '#fff'; ell(tip.x, tip.y, 8.5, 8.5); ctx.strokeStyle = SIDE.p.main; ctx.lineWidth = 3; ellPath(tip.x, tip.y, 8.5, 8.5); ctx.stroke();
   ctx.globalAlpha = 1;
+  return {x: tip.x, y: tip.y, a};
 }
 
-// home: the chest, your materials, your cards
-const LEARN = ['Game 1 of 5: stars and walls', '^ makes a Salt Ninja Star: flick it to throw, or bow the flick to curve it round a wall. A sideways swipe raises a Silica Wall.', 'Learn the moves'];
-const HOME = {
-  spear: LEARN, curve: LEARN, wall: LEARN, match: LEARN,
-  chest: ['Chest earned!', 'Tap the chest to open it.', ''],
-  upgrade: ['Atoms ready', 'Your atoms are your cards\' copies: spend them, and your chest\'s credits, in the Lab to upgrade a card.', 'Upgrade cards'],
-  create: ['A blueprint!', 'Your chest held the Acid Crawler blueprint. Create the card in the Lab from 1 Hydrogen and 1 Fluorine.', 'Create the card'],
-  crawl: ['Game 2 of 2: the Acid Crawler', 'Walls in your way? Draw an X for an Acid Crawler, then flick it at one to eat it.', 'Start game 2'],
-  match2: ['Game 2 of 2: the Acid Crawler', 'Win the match to finish training.', 'Continue game 2'],
-  done: ['Ready to fight?', 'Throw salt stars, raise walls and send crawlers.', 'Fight']
-};
 const cardIcon = (card, cls = '') => `<span class="card-ic ${card} ${cls}">${hexFace(card)}</span>`;   // a tiny copy of the card's hexagon face
 function goHome() {
   if (net.role && net.mode !== 'online') return;   // never out of a live duel (an online ranked one is settled, then left)
@@ -10123,29 +10082,17 @@ function goHome() {
   SB = null; $('app').classList.remove('sb');
   showScr('home');
 }
-function chestHome(n) {            // the waiting chest: which match won it
-  if (n <= 1) return ['Match won!', 'You earned your first chest. Tap it to open it.', ''];
-  if (n >= LAST) return ['Training complete!', 'Your last training chest. Tap it to open it.', ''];
-  return [`Game ${n} won!`, 'You earned a chest. Tap it to open it.', ''];
-}
 const DECKMANY = CRAFT.length > 5;   // two to a row once they no longer fit one to a row
 function deckHTML() {               // your cards, each with its level, its stat and how to make it (on Home during training)
   const how = {spear: 'draw ^, flick', wall: 'swipe', crawler: 'draw an X', hand: 'draw a U', ball: 'draw an O, flick', laser: 'draw an L, aim', mirror: 'draw an M', bear: 'draw a W, aim', battery: 'draw a Z'}, many = DECKMANY;
   return CRAFT.map(k => `<div class="dcard${ob.own[k] ? '' : ' off'}">${cardIcon(k)}<div><b>${many ? CARDS[k].name.replace('Salt Ninja Star', 'Ninja Star') : CARDS[k].name}</b><small>${ob.own[k] ? `Lv ${ob.lvl[k]} · ${CARDS[k].stat} ${stat(k, ob.lvl[k])}${many ? '<br>' : ' · '}${how[k]}` : ob.bp[k] ? 'Blueprint found · create it in the Lab' : 'Locked'}</small></div></div>`).join('');
 }
-function renderHome() {
-  const done = LFProgress.tutorialDone();
-  $('home').hidden = done; $('hub').hidden = !done;
-  if (done) return LFUI.hub.render();
-  $('pgHome').classList.remove('tint');
-  const st = ob.step, [t, s, go] = st === 'chest' ? chestHome(ob.opened + 1) : HOME[st], c = $('crate'), tut = TUT.includes(st);
-  $('hmT').textContent = t; $('hmS').textContent = s;
-  c.className = ''; c.hidden = true; $('hmTip').hidden = true; $('rays').className = '';   // a won chest never waits here: it opens at once (openCase)
-  $('loot').hidden = true; $('deck').hidden = true;   // nothing over the robot: what a chest held shows in its reveal, your atoms and cards are in the Lab and the Collection
-  const g = $('hmGo'); g.hidden = !go; g.textContent = go; g.classList.toggle('pulse', st !== 'done');
-  $('hmRow').hidden = !tut;   // a free battle while training; the Lab and duels are on the bar
-  $('hmRec').hidden = st !== 'done'; $('hmRec').textContent = rec.w + ' W · ' + rec.l + ' L';
-  if (st === 'chest' && scr === 'home') openCase();
+function renderHome() {             // Home: the same all through training, with the training's six sections over FIGHT (js/ui/guide.js); a training chest you have won stands at your robot's feet till you tap it
+  const tr = !LFProgress.tutorialDone();
+  if (!tr && $('pgHome').classList.contains('train')) $('hub').hidden = true;   // (training over: what keeps an eye on the hub, the Bad Pass and the rest, sees it come up)
+  $('pgHome').classList.toggle('train', tr); $('hub').hidden = false;
+  $('crate').className = ''; $('crate').hidden = !tr || ob.step !== 'chest';
+  LFUI.hub.render();
 }
 function openChest() {              // saved before any animation plays; the chest's number, or 0
   if (ob.opened >= ob.won) return 0;
@@ -11092,23 +11039,13 @@ function forgeEnd() {
 }
 $('forge').addEventListener('pointerdown', () => { unlockAudio(); forgeSkip(); });
 document.addEventListener('keydown', e => { if (FG.on && ['Enter', ' ', 'Escape'].includes(e.key)) { e.preventDefault(); forgeSkip(); } });
-function openCase() {               // a won chest goes straight to its reveal, the lab fading dark round it: it never waits on the home screen
+function openCase() {               // the training chest at your robot's feet, tapped: its reveal, the lab fading dark round it
   if (KIT.on || ob.step !== 'chest') return;
   const n = openChest(); if (!n) return;
-  navUI();
-  const ch = CHESTS[n];
-  kitPlay(ch, '', () => {          // back on the home screen: just the way on (what the chest held was shown in the case, and isn't listed again; another chest won opens next)
-    if (scr !== 'home') return;
-    renderHome(); navUI();
-  });
+  $('crate').hidden = true; navUI();
+  kitPlay(CHESTS[n], '', () => { if (scr === 'home') { renderHome(); navUI(); } });   // back on Home: what the chest held was shown in the case, and isn't listed again
 }
 $('crate').addEventListener('click', () => { unlockAudio(); openCase(); });
-$('hmGo').addEventListener('click', () => {
-  unlockAudio();
-  const st = ob.step;
-  if (TUT.includes(st)) tutStart(); else if (st === 'upgrade' || MAKE[st]) openBuild(); else if (st === 'done') arenaMode(null);
-});
-$('hmBattle').addEventListener('click', () => { unlockAudio(); practice(); });
 $('homeB').addEventListener('click', async () => {
   if (RK && (G.phase === 'ko' || G.phase === 'time')) return;   // the knockout (or time) is in: its results are a moment away
   if (RK && G.phase === 'play') {   // leaving a ranked match is a defeat: ask first (the game waits)
@@ -11337,12 +11274,11 @@ function nextMove() {               // what the guide points at: a card to creat
   const n = CRAFT.find(canCraft); if (n && MAKE[ob.step]) return ['make', n];
   const u = CRAFT.find(canUp); return u ? ['up', u] : null;
 }
-function guide() {                  // during the first run: the construct the guide points at, what to do with it, and the line that says so
+function guide() {                  // during training: the construct to tap in the Lab, and what to do with it
   const st = ob.step, mk = MAKE[st];
-  if (mk) { const n = mk[1].find(q => !ob.own[q]); if (n) return {k: n, act: 'make', note: `Tap the ${CARDS[n].name} to manufacture it from its blueprint.`}; }
+  if (mk) { const n = mk[1].find(q => !ob.own[q]); if (n) return {k: n, act: 'make'}; }
   if (st !== 'upgrade') return null;
-  const nx = nextMove(); if (!nx) return null;
-  return nx[0] === 'up' ? {k: nx[1], act: 'up', note: `Your atoms make enough ${CARDS[nx[1]].name} copies to upgrade it. Tap it.`} : {k: nx[1], act: 'make', note: `Tap the ${CARDS[nx[1]].name} to manufacture it from its blueprint.`};
+  const nx = nextMove(); return nx ? {k: nx[1], act: nx[0]} : null;
 }
 const clrOf = k => { const L = LFLabs.withCard(k); return L && L.n > 1 ? L.n : 0; };   // the clearance that opens a card (0: training does)
 const lockOf = k => clrOf(k) ? `Clearance ${clrOf(k)}` : 'Locked';
@@ -11365,7 +11301,6 @@ function cardsUI() {
 }
 function buildUI() {
   cardsUI();
-  const g = guide(), n = $('bdN'); n.hidden = !g; n.textContent = g ? g.note : '';
   $('labCount').innerHTML = `<b>${ORDER.filter(k => ob.own[k]).length}</b> / ${ORDER.length} built`;
   navUI();
 }
@@ -11638,7 +11573,7 @@ function barFrom(was) {             // the progress bar grows (or drains) from w
 function doUpgrade() {
   const k = P.k; if (!k || P.busy || ob.lvl[k] >= MAXLV) return;
   if (!canUp(k)) { toast(upWhy(k)); buzz(8); return; }   // the button stays where it is: tapping it says what's missing
-  const st0 = ob.step, n = upFromAtoms(k), toks = n ? tokens() : [], mats = Object.assign({}, ob.mats), lv0 = LFProgress.level().level; if (!upgrade(k)) return;
+  const n = upFromAtoms(k), toks = n ? tokens() : [], mats = Object.assign({}, ob.mats), lv0 = LFProgress.level().level; if (!upgrade(k)) return;
   if (n) flyAtoms(toks, n); else setTimeout(() => { if (P.k) fxArt('absorb', ''); }, 120); sfx('up'); buzz([20, 40, 30]);   // the atoms it took stream into the card (none, when its own cards were enough)
   renderPanel({keepArt: true}); barFrom(1);
   fxArt('lvup', 'gold', `Level ${ob.lvl[k]}!`);
@@ -11646,9 +11581,6 @@ function doUpgrade() {
   const lv = $('dpLv'); if (lv) lv.classList.add('bump');
   const st = $('dpSc').querySelector('.sg div'); if (st) st.classList.add('flash');   // the stat the level raised
   buildUI(mats);
-  const mk = MAKE[ob.step], nb = st0 !== ob.step && mk && mk[1].find(q => !ob.own[q]), les = st0 !== ob.step && MAKES.find(m => m[2] === ob.step);
-  if (nb) toast(`Next: manufacture the ${CARDS[nb].name} from its blueprint.`);
-  else if (les) toast(`Training game ${LESSON_N[les[1][0]]} teaches the ${CARDS[les[1][0]].name}. Head Home to play it.`, 3200);   // (the card was made before this upgrade)
 }
 function doMake() {                 // the first one: atoms in, the blueprint dissolves, and it's yours
   const k = P.k; if (!k || ob.own[k] || P.busy) return needUI();
@@ -11668,7 +11600,7 @@ function doMake() {                 // the first one: atoms in, the blueprint di
     if (!art.querySelector('.hx.st-own')) renderPanel();
     fxArt('made', '');
     const mk = MAKE[st0], nb = (mk ? mk[1] : LESSONS[LEARNT[k]] || []).find(q => !ob.own[q] && ob.bp[q]);   // the next of this step's cards, or of those that come with it
-    toast(nb ? `Now manufacture the ${CARDS[nb].name}.` : ob.step === 'upgrade' ? 'Next: upgrade a card.' : TUT.includes(ob.step) && LESSON_N[k] ? `Training game ${LESSON_N[k]} teaches the ${CARDS[k].name}. Head Home to play it.` : `The ${CARDS[k].name} is ready for battle.`, 3200);
+    if (LFProgress.tutorialDone()) toast(nb ? `Now manufacture the ${CARDS[nb].name}.` : `The ${CARDS[k].name} is ready for battle.`, 3200);   // (in training Dr. Sky says what's next)
   });
 }
 let toastT = 0;
@@ -11709,7 +11641,7 @@ function boot() {
   // too slowly for their timed checks, so they keep the 2D stand-in (the same camera) unless they ask for it (?a3)
   if (!navigator.webdriver || /[?&]a3\b/.test(location.search)) setTimeout(arena3d, 600);
   if (joinCode) return showScr('duel');   // an invite link goes straight to the duel page
-  if (TUT1.includes(ob.step) && !ob.old) tutStart(); else goHome();
+  goHome();                         // (in training Dr. Sky takes it from there: js/ui/guide.js)
 }
 
 // Test hooks (used by the automated checks; harmless in play)
@@ -11754,7 +11686,7 @@ window.LF = {
   gapTo(o, x, y) { const q = G.cells.includes(o) ? PRINT.cell() : G.lasers.includes(o) ? PRINT.laser(...laserFace(o)) : PRINT.hand(o.own === 'p' ? -1 : 1); return capNear(x, y, [o.x + q[0], o.y + q[1], o.x + q[2], o.y + q[3], q[4]]).d - q[4]; },   // how far (x, y) is from a battery's, cannon's or hand's footprint, edge to it
   perf: {get on() { return PERF.on; }, set: perfSet, sum: perfSum, last: () => PERF.sg.map(a => +a[PERF.n % 240].toFixed(1))},   // frame times, for the tests
   step(sec, fps = 60) { const n = Math.round(sec * fps); for (let i = 0; i < n; i++) tick(1 / fps); laserSnd(); deploySnd(); rollSnd(); crawlSnd(); render(); slotUI(); },
-  toScreen(x, y) { const r = restRect(cv); if (tilted()) { const p = cam.project(x, y); return {x: r.left + p.x * r.width / cam.cw, y: r.top + p.y * r.height / cam.ch}; } return {x: r.left + x * r.width / C.W, y: r.top + y * r.height / H}; },
+  toScreen,
   get cam() { return cam; }, get camMode() { return camMode; }, get pt() { return PT; }, get arenaPic() { return !!ARENA.img; }, get room() { return ARENA.name; }, clubLights: () => clubLights(),   // which room the board is in (lab, club) and the club's lights this frame
   arena3d: () => ({want: A3.want, on: A3.on, drawn: ar3(), err: A3.err, info: window.LFArena3D ? LFArena3D.info() : null}),   // the 3D arena, for the tests
   arenaKit: () => ({want: MOD.want, built: MOD.built, on: modOn(), err: MOD.err, id: MOD.cfg && MOD.cfg.id, cfg: MOD.cfg, floorKey: MOD.floorKey, floor: MOD.floor ? [MOD.floor.width, MOD.floor.height] : null,
@@ -11830,7 +11762,9 @@ const HOST = {
     get G() { return G; }, get H() { return H; }, C, CARDS, reset: seed => { reset(seed); $('banner').classList.remove('go'); },
     cast: (s, card, x, y) => cast(G[s], card, x, y), launch: (s, ux, uy) => launch(G[s], ux, uy), send: (s, ux, uy) => sendCrawler(G[s], ux, uy), say, ring, sfx
   },
-  get lesson() { return T.mode === 'tut' && !T.replay ? T.step : null; },   // the training lesson you're in (js/ui/account.js)
+  train() { if (TUT.includes(ob.step)) tutStart(); else goHome(); },   // into the training lesson you're at (js/ui/guide.js: FIGHT)
+  hold(on) { holdSim = !!on; T.hintT = 0; },    // the battle waits (while Dr. Sky talks over it)
+  get training() { return {card: guide(), panel: P.k, busy: P.busy, forge: FG.on}; },   // what the Lab is at, in training
   wipe() { const go = () => { LFSave.wipe(); LFSave.hold(); location.reload(); }; if (window.LFAccount && LFAccount.can) LFAccount.leave().then(go, go); else go(); },
   dev: {
     skipTutorial() {               // as if both training games were won and their card made
@@ -11838,7 +11772,7 @@ const HOST = {
       Object.assign(ob, {won: LAST, opened: LAST, cp: LAST, chest: 0, got: true, step: 'done', old: false});   // (no chest coins: only training's own reward)
       LFProgress.finishTutorial(); save(); goHome();
     },
-    replayTutorial() { ob = ob0(); LFProgress.dev.resetTutorialFlag(); save(); tutStart(); },   // from the very start (its coins aren't paid twice)
+    replayTutorial() { ob = ob0(); LFProgress.dev.resetTutorialFlag(); save(); goHome(); },   // from the very start (its coins aren't paid twice)
     addElements(n) { for (const m in MATS) ob.mats[m] += n; save(); },
     addCards(n) { for (const k of CRAFT) if (ob.own[k]) ob.cards[k] += n; save(); },
     unlockCards() { for (const k of CRAFT) { ob.bp[k] = 1; ob.own[k] = 1; } save(); }

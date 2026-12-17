@@ -2,7 +2,7 @@
 //   the row under Sound on your profile: whether your game is saved; a tap opens the account sheet
 //   the account sheet: Sign in with Apple (in the iPhone app), a code to bring another phone in, or one to come in with; sign
 //   out, delete
-//   "Have an account?" on the first lesson and on Home while you're still in training: the way back in on a new phone
+//   "Have an account?" on Home until training's first match is won: the way back in on a new phone
 //   choose(mine, theirs): two phones were both played on: which game to keep
 LFUI.add('account', (() => {
   const U = LFUI, A = () => window.LFAccount;
@@ -90,8 +90,7 @@ LFUI.add('account', (() => {
 
   // ---------- the way back in, for someone who hasn't started ----------
   function tickPill() {
-    const H = U.H, a = A(), want = a.can && a.blank && !a.info.on && !U.busy() && (H.scr === 'home' || H.scr === 'arena' && H.lesson === 'spear');
-    pill.classList.toggle('arena', H.scr === 'arena');
+    const H = U.H, a = A(), want = a.can && a.blank && !a.info.on && !U.busy() && H.scr === 'home' && !H.ob.won && !(window.LFIntro && LFIntro.on) && !(LFUI.guide && LFUI.guide.flying);
     if (pill.hidden === want) pill.hidden = !want;
   }
   function init() {

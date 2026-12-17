@@ -23,7 +23,6 @@ html,body{background:#081f2a}
 /* ---------- panels: light plates with a dark outline, a bright top edge and a hard shadow ---------- */
 .panel{background:var(--plate);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:var(--plate-sh)}
 .panel h2{color:#2b5361}
-.lab-note{box-shadow:0 0 0 2.5px var(--ol),inset 0 0 0 2px #f2640f,inset 0 -3px 0 #f2640f40,0 4px 0 2px #04141b99,0 10px 20px #0008}
 
 /* ---------- credits and the like: a recessed dark tube with a white outlined number, as on the hub ---------- */
 .cchip:not(.dark){background:linear-gradient(#020b10,#0b2834);color:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:inset 0 3px 5px #000d,inset 0 -1px 0 #ffffff26,0 0 0 2px var(--ol),0 2px 0 2px #ffffff14;text-shadow:var(--txo)}
@@ -60,14 +59,11 @@ html,body{background:#081f2a}
 #nav{box-shadow:none}
 
 /* ---------- the battle (its bars, cooldown hexes and foe line have their own outlined look): a dark stage behind it,
-   outlined Sandbox buttons and coach, and practice results as dark as ranked ones ---------- */
+   outlined Sandbox buttons (the training's plate is in css/guide.css), and practice results as dark as ranked ones ---------- */
 #app{background:radial-gradient(90% 55% at 50% 48%,#1b5468 0,#0d3343 55%,#071b24 100%)}
 #mute,.tool{border:0;background:linear-gradient(#ffffff,#e6f0f3 50%,#c9dbe2);color:#24414c;box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #fff,inset 0 -3px 0 #9db4bd,0 3px 0 2px #04141bb3}
 #mute:active,.tool:active{transform:translateY(2px);box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #fff,inset 0 -2px 0 #9db4bd,0 1px 0 2px #04141bb3}
 .tool.on{background:linear-gradient(#b48cff,#7445e0);color:#fff}
-#coach{background:linear-gradient(#ffffff,#eef5f7);box-shadow:0 0 0 2.5px var(--ol),inset 0 0 0 2px #f2640f73,inset 0 -3px 0 #c5d6dc,0 4px 0 2px #04141b80,0 10px 18px #0006}
-#coach.ok{box-shadow:0 0 0 2.5px var(--ol),inset 0 0 0 2px #45a915,inset 0 -3px 0 #c5d6dc,0 4px 0 2px #04141b80,0 10px 18px #0006}
-#coach.warn{box-shadow:0 0 0 2.5px var(--ol),inset 0 0 0 2px #e0364c,inset 0 -3px 0 #c5d6dc,0 4px 0 2px #04141b80,0 10px 18px #0006}
 #over{background:radial-gradient(90% 60% at 50% 42%,#1f6470f2 0,#0d3440f5 46%,#03121afa 100%);color:#fff}
 #over .res{text-shadow:var(--txo2)}
 #over.win .res{color:#ffb15a}
@@ -97,6 +93,7 @@ html,body{background:#081f2a}
 .rnode.upcoming .box,.rnode.locked .box{background:linear-gradient(#335866,#22414e 55%,#1a3540);box-shadow:0 0 0 2.5px var(--ol),inset 0 1.5px 0 #ffffff33,inset 0 -3px 0 #0006,0 5px 0 2px #04141bb3,0 12px 22px #0007}
 .rnode.upcoming .itm b,.rnode.locked .itm b{color:#e3f3f7;text-shadow:var(--txo)}
 .rnode.locked .itm{filter:grayscale(.55) brightness(.85)}
+.rnode.locked .itm{contain:paint;padding:18px;margin:-18px}   /* its bounds, with room for its shadows: without them the iPhone works the filter out over far more than the item (0.5 s each time Rewards opened) */
 .rnode.upcoming .st,.rnode.locked .st{background:linear-gradient(#0a222c,#12323e);color:#9cc4cf;box-shadow:inset 0 2px 3px #000b,0 0 0 2px var(--ol)}
 .rlab{box-shadow:0 0 0 2.5px var(--ol),inset 0 2px 0 #ffffff5c,inset 0 -4px 0 #0004,0 5px 0 2px #04141bb3,0 14px 26px #0008}
 .rlab .ln,.rlab .lc,.rlab .lr{text-shadow:var(--txo)}

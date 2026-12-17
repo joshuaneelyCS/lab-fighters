@@ -7,6 +7,7 @@
 // The tubes are a bar of their own (#resbar) that stays pinned at the top over Home, the Lab and the Shop; the level tube opens
 // your profile. Your rewards open from the present on the floor (js/ui/gift.js, which counts those waiting) and from your robot (#botTap). Practice and
 // Duel a friend are on the Social tab (js/ui/social.js). Few words: pictures and numbers say it.
+// All through training it is the same Home with less on it: the robot, and FIGHT with the training's six sections over it (js/ui/guide.js).
 LFUI.add('hub', (() => {
   const U = LFUI;
   let el = null, tag = null, was = '', named = '';
@@ -20,6 +21,7 @@ LFUI.add('hub', (() => {
       else if (a === 'clearances') LFUI.exhibits.open();
       else if (a === 'rewards') U.H.page('rewards');
       else if (a === 'shop') { U.H.page('shop'); requestAnimationFrame(() => U.shop.focus(b.dataset.to)); }   // a currency's tube: straight to where it's sold
+      else if (a === 'battle' && !LFProgress.tutorialDone()) LFUI.guide.fight();   // training: the same tube, and into the lesson you're at
       else if (a === 'battle') LFUI.match.start({quiet: true, cine: true});   // the glass tube drops over your robot and shoots it down through the floor (js/ui/launch.js)
     };
     el.addEventListener('click', act); U.$('resbar').addEventListener('click', act); tag.addEventListener('click', act);
@@ -53,15 +55,16 @@ LFUI.add('hub', (() => {
   }
   function render() {
     if (!el) return;
-    const lab = LFLabs.progress(LFProgress.pro.rp).lab;
+    const tr = !LFProgress.tutorialDone(), lab = LFLabs.progress(LFProgress.pro.rp).lab;
     const pg = U.$('pgHome'); pg.style.setProperty('--lt', lab.tint); pg.style.setProperty('--lg', lab.glow); pg.classList.toggle('tint', LF_CONFIG.home.tint && lab.n > 1);
     el.innerHTML = `
       <div class="hub-res-sp" aria-hidden="true"></div>
       <div class="hub-mid"></div>
-      <div class="hub-bot">
+      <div class="hub-bot">${tr ? LFUI.guide.bar() : ''}
         <button class="hbattle" type="button" data-act="battle" aria-label="Fight: find an opponent"><span>FIGHT</span></button>
       </div>`;
     bar(); name();
+    if (tr) return;                  // (training: Dr. Sky has the say here, js/ui/guide.js)
     if (LFProgress.takeWelcome()) setTimeout(() => LFUI.results.welcome(), 60);
     else U.afterMatch(() => {});
   }

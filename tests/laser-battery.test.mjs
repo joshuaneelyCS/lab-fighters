@@ -164,7 +164,7 @@ const E = (page, fn, arg) => page.evaluate(fn, arg);
 {
   const t = await open(undefined);
   const les = await E(t.page, () => {
-    LF.tutGo('laser'); LF.step(0.4); const z = { hint: LF.T.hint && LF.T.hint.kind, part: LF.T.part };
+    LF.tutStart(); LF.tutGo('laser'); LF.step(0.4); const z = { hint: LF.T.hint && LF.T.hint.kind, part: LF.T.part };
     const y = LF.H * 0.72, seg = pts => pts.flatMap((q, i, a) => i ? Array.from({ length: 8 }, (_, k) => ({ x: a[i - 1].x + (q.x - a[i - 1].x) * (k + 1) / 8, y: a[i - 1].y + (q.y - a[i - 1].y) * (k + 1) / 8 })) : [q]);
     LF.release(seg([{ x: 170, y: y + 38 }, { x: 230, y: y + 38 }, { x: 170, y: y + 83 }, { x: 230, y: y + 83 }])); LF.step(0.4);
     const h = LF.T.hint, c = LF.G.cells[0], s = h && h.s, corner = h && { x: h.x - 0.4 * s, y: h.fy * LF.H + 0.45 * s };

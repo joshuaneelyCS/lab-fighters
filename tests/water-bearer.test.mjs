@@ -135,7 +135,7 @@ if (want(1)) {
 // ---------- 2. in the arena: walking, puddles, walls, edges, ends ----------
 const arena = async ob => {
   const t = await open(ob);
-  if (await E(t.page, () => LFProgress.tutorialDone())) { await tap(t, '.nv[data-go="social"]'); await sleep(400); await tap(t, '#socS [data-act="practice"]'); } else await tap(t, '#hmGo'); await sleep(200);   // past training, practice battles start from the Social tab
+  if (await E(t.page, () => LFProgress.tutorialDone())) { await tap(t, '.nv[data-go="social"]'); await sleep(400); await tap(t, '#socS [data-act="practice"]'); } else await E(t.page, () => LF.tutStart()); await sleep(200);   // past training, practice battles start from the Social tab
   await E(t.page, () => { LF.manual(true); LF.bot(false); });
   return t;
 };

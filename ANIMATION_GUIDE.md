@@ -283,6 +283,7 @@ than the old system did, and the same time on the GPU. Nothing is uploaded per f
 - **Another character** of about this shape can use the same clips: give it the same joint names in the same places relative to its
   body, and paint it with `skin.mjs`.
 - **Its look** (white suit, polished helmet, silver frame, glass) is `js/bot-skin.js`, painted by `tools/robot_skin.py`, lit by `FS` in `js/avatar.js`.
+- **In a match** it is drawn from `js/bot-lod.js`: the same mesh with fewer triangles, and fewer still for its shadow. After the mesh or the skin is made again, run `node tools/rig/lod.mjs`.
   A new mesh needs it made again: `tools/rig/dump.mjs`, `tools/blender/robot_unwrap.py`, `tools/robot_skin.py` (its header has the lines). New weights don't.
   Materials only: the suit's design stays plain.
 - After any of these, run the three tests, and bump the `?v=` on the scripts in `index.html`.
