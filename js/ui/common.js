@@ -223,8 +223,10 @@ window.LFUI = (() => {
   U.openCase = (id, done) => U.openCases([id], done);
   // Cases nobody has opened for you: a purchase a parent approved, the app closed between two of a bundle, ones from before cases opened by
   // themselves. They open as soon as a menu is in front of you with nothing over it; however many there are, one film for each kind
-  const free = () => !row && ['home', 'shop', 'pass'].includes(U.H.scr) && LFProgress.tutorialDone() && !document.hidden && !U.$('shell').hidden && !U.busy() && !U.H.busy() && !(window.LFIntro && LFIntro.on) && !document.querySelector('#boot,#mm,#giftBox')
+  const free = () => !row && agreed() && ['home', 'shop', 'pass'].includes(U.H.scr) && LFProgress.tutorialDone() && !document.hidden && !U.$('shell').hidden && !U.busy() && !U.H.busy() && !(window.LFIntro && LFIntro.on) && !document.querySelector('#boot,#mm,#giftBox')
     && !(U.exhibits && U.exhibits.on) && !(U.station && U.station.busy) && ![U.pour, U.passfill].some(f => f && (f.due || f.on));
+  // (and only once this phone and its account agree: a newer game may be on its way from another phone, and opening one first would make two games of it)
+  const agreed = () => { const A = window.LFAccount; return !A || !A.can || ['saved', 'offline'].includes(A.info.state); };
   const left = () => LFProgress.pro.cases;
   let sweep = 0;
   U.openLeft = () => { if (!sweep && left().length) sweep = setTimeout(look, 250); };
