@@ -15,7 +15,7 @@
   ],
   // players' accounts and their saved games (src/accounts.js); its tables are in migrations/, put in place by npm run server:deploy
   "d1_databases": [
-    {"binding": "DB", "database_name": "bad-chemistry", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations"}
+    {"binding": "DB", "database_name": "bad-chemistry", "database_id": "9dbecd82-0621-4a48-a12f-fa9644571ae8", "migrations_dir": "migrations"}
   ],
   // at most this many requests a minute: DOOR from one network (new accounts, codes, Sign in with Apple), DESK from one account
   "ratelimits": [

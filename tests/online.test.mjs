@@ -35,7 +35,7 @@ async function phone(name, url = WS, setup = { wait: PATIENT }) {
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', e => { errors.push(e.message); allErrors.push(name + ': ' + e.message); });
-  page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_CONNECTION_REFUSED|WebSocket/.test(m.text())) { errors.push(m.text()); allErrors.push(name + ': ' + m.text()); } });
+  page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_CONNECTION_REFUSED|WebSocket|ERR_UNSAFE_PORT|status of 409/.test(m.text())) { errors.push(m.text()); allErrors.push(name + ': ' + m.text()); } });   // (409: the account's save had arrived just before the reload; the port: Cara's server that isn't there)
   await page.goto(URL_);
   await page.waitForFunction(() => window.LF && window.LF.G && window.LFProgress && LFProgress.pro);
   await page.evaluate(n => { LF.prog.HOST.setName(n); if (window.__lfSetup.wait) Object.assign(LF_CONFIG.online, window.__lfSetup.wait); }, name);   // (setup.wait: how long before a bot)
