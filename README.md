@@ -70,7 +70,7 @@ The sheet shows every glyph on its line. `--words "VICTORY DEFEAT"` prints which
 
 The letters keep the owner's colours whatever the text's CSS colour. Characters the alphabet lacks (`/ ( ) #`) fall back to Knewave.
 
-**`$` and `%`** aren't in the owner's picture, so `tools/drip_signs.py` makes them from it: their S with a bar through it, and two of their 0s beside a bar, painted with the letters' own shading, ink line and lime shine. They are a small second `Drip` face in `css/type.css`. Other money signs (€, £) are still plain letters (`U.cash`). To rebuild them (no fonttools needed):
+**`$`, `%` and `€`** aren't in the owner's picture, so `tools/drip_signs.py` makes them from it: their S with a bar through it, two of their 0s beside a bar, and their C with two bars through its back, painted with the letters' own shading, ink line and lime shine. They are a small second `Drip` face in `css/type.css`. Other money signs (£, ¥) are still plain letters (`U.cash`). To rebuild them (no fonttools needed):
 
     <venv>/bin/python tools/drip_signs.py source_assets/fonts/drip-alphabet.webp --css css/type.css --sheet /tmp/signs.png
 

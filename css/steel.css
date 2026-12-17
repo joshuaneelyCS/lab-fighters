@@ -66,7 +66,7 @@
 :where(.stl,.shsh,.stx) .si .ic .atile{width:30px;font-size:11px}:where(.stl,.shsh,.stx) .si .ic .ico{width:32px;height:30px}:where(.stl,.shsh,.stx) .si .ic .ico:is(.cr,.bk){width:44px;height:24px}
 :where(.stl,.shsh,.stx) .si b{font:800 18px/1 var(--wd);white-space:nowrap;text-shadow:0 1.5px 0 var(--ol)}
 :where(.stl,.shsh,.stx) .si small{font:800 11.5px/1 var(--wd);color:#b8c8ff;white-space:nowrap}
-u.pc{margin:0 1px;font:800 .86em/1 'Barlow Condensed','Arial Narrow',system-ui,sans-serif;text-decoration:none}   /* (a sign the game's letters don't have: €, £ and the like; $ and % are in tools/drip_signs.py) */
+u.pc{margin:0 1px;font:800 .86em/1 'Barlow Condensed','Arial Narrow',system-ui,sans-serif;text-decoration:none}   /* (a sign the game's letters don't have: £, ¥ and the like; $, % and € are in tools/drip_signs.py) */
 .cdi{position:relative;display:inline-block;width:28px;aspect-ratio:1/1.1547}
 :where(.stl,.shsh,.stx) .ka2{display:grid;grid-template-columns:1fr 1.25fr;gap:8px;padding:0 14px}
 :where(.stl,.shsh,.stx) .ka2 .key{--kh:54px;width:100%}:where(.stl,.shsh,.stx) .ka2 .key.grey{font-size:21px}

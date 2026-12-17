@@ -192,6 +192,8 @@ ok(job.cancel(), 'cancel works'); job.promise.catch(e => ok(e.cancelled, 'cancel
   const roll = LFInventory.rollElements(600, bag({laser: 1, mirror: 1}), 1, LFInventory.rng('x')); ok(roll.Ag > 0 && roll.C > 0 && !roll.Li, 'elements: the atoms of cards you have, though their clearance is to come; none of those you don\'t');
   const foe = (rp, own) => { const s = new Set(); for (let i = 0; i < 400; i++) { const d = LFMatchmaking.makeOpponent({rp, own, recent: [], levels: {}, maxLv: 4, matches: 30}).deck; for (const k in d) if (d[k]) s.add(k); } return [...s].sort().join(); };
   eq(foe(0, []), 'crawler', 'an opponent at Clearance 1 brings nothing you can\'t have'); eq(foe(350, []), 'ball,crawler,hand', '...at Clearance 2, its cards too'); eq(foe(0, ['bear']), 'bear,crawler', '...and any more that you have');
+  eq(foe(800, []), 'ball,battery,crawler,hand,laser,mirror', '...at Clearance 3, batteries with its lasers');
+  ok(Array.from({length: 400}, () => LFMatchmaking.makeOpponent({rp: 800, own: [], recent: [], matches: 30}).deck).every(d => d.battery === d.laser), 'a laser never comes without a battery, nor a battery without a laser');
 }
 
 // bot skill: rises with RP, personalities, training gets harder, no damage or health knobs
