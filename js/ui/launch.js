@@ -122,10 +122,10 @@ LFUI.add('launch', (() => {
     // FIGHT goes in, and Home's bars and buttons slide away (the compositor's work; held to the clock when it runs back)
     const slide = (sel, kf, at, ms) => { const e = document.querySelector(sel); if (!e || e.hidden) return; const a = e.animate(kf, {duration: ms, delay: at, fill: 'both', easing: 'cubic-bezier(.5,0,.8,.4)'}); if (!still) a.pause(); anims.push(a); };
     const fade = [{opacity: 1}, {opacity: 0}];
-    if (still) for (const s of ['#nav', '#resbar', '#hub', '#botTap']) slide(s, fade, 0, 220);
+    if (still) for (const s of ['#nav', '#resbar', '#hub', '#homeName', '#botTap']) slide(s, fade, 0, 220);
     else {
       slide('#hub .hbattle', [{transform: 'none', filter: 'brightness(1)'}, {transform: 'scale(.9)', filter: 'brightness(1.5)', offset: 0.3}, {transform: 'scale(.94) translateY(30%)', filter: 'brightness(1)'}], 0, 300);
-      slide('#hub', [{opacity: 1}, {opacity: 1, offset: 0.35}, {opacity: 0}], 0, 280); slide('#botTap', fade, 0, 120);
+      slide('#hub', [{opacity: 1}, {opacity: 1, offset: 0.35}, {opacity: 0}], 0, 280); slide('#homeName', fade, 0, 160); slide('#botTap', fade, 0, 120);
       slide('#nav', [{transform: 'none', opacity: 1}, {transform: 'translateY(150%)', opacity: 1, offset: 0.98}, {transform: 'translateY(150%)', opacity: 0}], 60, 300); slide('#resbar', [{transform: 'none', opacity: 1}, {transform: 'translateY(-130%)', opacity: 1}], 40, 280);
     }
     // what is heard and felt, each once, as the clock passes it

@@ -67,7 +67,6 @@ LFUI.add('assistant', (() => {
     x -= Math.max(0, x + HOLO.quad[2][0] * k - (g.W - 5)); y += Math.max(0, top - (y + HOLO.quad[1][1] * k));
     return {k, x, y};
   }
-  const corner = () => { const p = spot(); return p && [p.x + HOLO.quad[0][0] * p.k, p.y + HOLO.quad[0][1] * p.k]; };   // the hologram's near corner, in the page's px: your name plate (js/ui/plate.js) keeps clear of it
   function place() {
     const p = spot(); if (!p) return false;
     k = p.k; const {x, y} = p;
@@ -266,7 +265,7 @@ LFUI.add('assistant', (() => {
     document.addEventListener('visibilitychange', wake);
     sync();
   }
-  return {init, refresh: sync, leave, toggle, corner,
+  return {init, refresh: sync, leave, toggle,
     // for the tests: what it is doing, and time stepped by hand
     state: () => ({here, gone, open, shown: !!el && !el.hidden, ready: !!pic, running: !!raf, frames, unit: k, yaw: S.yaw, wow: S.wow, shut: S.shut, out: !!el && el.classList.contains('open')}),
     step(dt) { step(dt); if (k) { pose(); draw(); } }, look(yaw, hold = 9) { S.aim = yaw; S.look = hold; }, blink(v) { S.blink = v; }};
