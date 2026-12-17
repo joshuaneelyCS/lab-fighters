@@ -41,7 +41,7 @@ LFUI.add('results', (() => {
       low: `<div class="low">
         ${rec.abandoned ? '<p class="note">You left the match, so it counted as a defeat.</p>' : ''}
         <div class="unl"></div>
-        <button class="pbtn orange" type="button" data-act="home">DONE</button>
+        <button class="donekey" type="button" data-act="home"><span>DONE</span></button>
       </div>`});
     const el = sc.el;
     document.body.appendChild(el);
@@ -181,12 +181,13 @@ LFUI.add('results', (() => {
       <div class="wrap">
         <div class="mid">
           <span class="tk">TRAINING COMPLETE</span>
+          <span class="pf-hero"><img src="media/social/bot-${U.bust()}.webp?v=1" alt="" draggable="false"></span>
           <h1 id="tdH">You're a researcher!</h1>
           <div class="gl">
-            <div>${U.ic('coin')}<span><b>+${LF_CONFIG.coins.tutorial} credits</b>Spend them on upgrades and in the shop</span></div>
-            <div><span style="color:${L.tint}">${U.ic('lab')}</span><span><b>Lab clearance 1</b>${U.esc(L.name)}</span></div>
-            <div>${U.ic('drop')}<span><b>Chemical X: 0</b>Win battles. ${LFLabs.byN(2).min} opens Clearance 2 and its cards</span></div>
-            <div><span style="color:#ffd56a">${U.ic('gift')}</span><span><b>Rewards, Sandbox and Shop unlocked</b>Open the present for rewards</span></div>
+            <div>${U.ic('coin')}<b>+${LF_CONFIG.coins.tutorial}</b></div>
+            <div><i style="background-image:url(media/gift/present.webp?v=1)"></i><b>Rewards</b></div>
+            <div><svg aria-hidden="true"><use href="#n-sandbox"/></svg><b>Sandbox</b></div>
+            <div><svg aria-hidden="true"><use href="#n-shop"/></svg><b>Shop</b></div>
           </div>
         </div>
         <div class="foot"><button class="pbtn orange" type="button" data-act="go">ENTER THE LAB</button></div>

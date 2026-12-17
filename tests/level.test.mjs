@@ -136,8 +136,8 @@ async function labUpgrade(page, k) {
   await page.click('.hp-tap');   // (your name plate: js/ui/plate.js)
   await page.waitForSelector('.sh .pf-lv');
   await shot(page, 'l03-profile');
-  const pf = await page.evaluate(() => document.querySelector('.sh .pf-lv').textContent.replace(/\s+/g, ' ').trim() + ' | ' + document.querySelector('.sh .pf-lv-how').textContent);
-  check('your profile: level, RP to the next, and health now and next', /Level 2/.test(pf) && /20 \/ 40 RP to level 3/.test(pf) && /265/.test(pf) && /280 at level 3/.test(pf) && /Upgrade cards/.test(pf), pf);
+  const pf = await page.evaluate(() => document.querySelector('.sh .pf-lv').textContent.replace(/\s+/g, ' ').trim());
+  check('your profile: level, RP to the next, and health now and next', /Level 2/.test(pf) && /20 \/ 40 RP to level 3/.test(pf) && /265/.test(pf) && /280 at level 3/.test(pf), pf);
   await page.evaluate(() => document.querySelector('.sh .x').click());
   await sleep(300);
   check('no page errors (upgrades)', errors.length === 0, errors.join(' | '));

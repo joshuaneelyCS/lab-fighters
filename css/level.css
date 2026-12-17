@@ -20,7 +20,6 @@
 .pf-lv-hp{display:grid;justify-items:center;gap:2px;text-align:center}
 .pf-lv-hp b{font:800 24px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .pf-lv-hp small{font:700 11px/1.15 'Drip','Knewave',Barlow,system-ui,sans-serif;color:var(--dim,#5b6b75)}
-.pf-lv-how{margin:-4px 2px 0;font:600 13px/1.3 'Drip','Knewave',Barlow,system-ui,sans-serif;color:var(--dim,#5b6b75)}
 .lvheart{width:18px;height:18px;fill:#e2434b}
 
 /* the Lab: what an upgrade earns */
