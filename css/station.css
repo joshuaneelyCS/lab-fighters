@@ -54,6 +54,7 @@ body.st-on #nav,body.st-on #resbar,body.st-on #hub,body.st-on #homeName button,b
 .st-it{position:relative;flex:none;width:88px;height:104px;padding:0;border-radius:15px;background:#0b2136;box-shadow:0 4px 0 #04141b80,0 6px 10px #0007;transition:transform .1s}
 .st-it::before{content:"";position:absolute;z-index:1;inset:0;border:1px solid #04141b;border-image:url(../media/station/tile-steel.webp?v=1) 80 76 160 76 fill/20px 19px 40px/2px stretch}
 .st-it:active{transform:translateY(3px)}
+.st-it.v.hold{transform:scale(.92);transition:transform .42s ease-out}              /* held: it goes in until its film starts (HOLD in js/ui/station.js) */
 .st-pic{--a:#8fdcff;--b:#2f86d8;--c:#123f7c;position:absolute;inset:4px 4px 27px;overflow:hidden;border-radius:10px 10px 6px 6px;
   background:repeating-conic-gradient(from 7deg at 50% 58%,#ffffff26 0 12deg,#fff0 12deg 24deg),radial-gradient(75% 80% at 50% 50%,var(--a),var(--b) 55%,var(--c))}
 .st-pic>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -104,13 +105,7 @@ body.st-on #nav,body.st-on #resbar,body.st-on #hub,body.st-on #homeName button,b
 .st-lk .ico{display:block;width:26px;height:17px;margin:-2px auto;fill:currentColor;stroke:none}
 
 .st-foot{position:absolute;z-index:1;left:72px;right:72px;bottom:calc(25px + var(--sb));display:flex;justify-content:center;gap:8px}
-.stn .st-play{position:relative;display:flex;align-items:center;justify-content:center;gap:7px;height:53px;padding:0 0 6px;background:none;font:800 25px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.02em;text-shadow:var(--txo);transition:transform .1s}
-.st-play::before{content:"";position:absolute;z-index:-1;inset:-2px;border:1px solid #04141b;background:url(../media/station/watch.webp?v=1) 50%/100% 100% no-repeat border-box;border-image:url(../media/station/watch.webp?v=1) 100 100 112 100 fill/25px 25px 28px stretch}
-.stn .st-done{flex:0 1 168px;align-self:center}.stn .st-play{flex:1 1 0}.stn .st-play:not([hidden])+.st-done{flex:1 1 0}   /* (Done: the owner's button, css/panels.css) */
-.stn .st-play[hidden]{display:none}
-.stn .st-play:not([hidden]){font-size:20px}
-.st-play svg{width:24px;height:24px;stroke-width:4;filter:drop-shadow(0 1.5px 0 var(--ol))}
-.st-play:active{transform:translateY(3px)}
+.stn .st-done{flex:0 1 168px;align-self:center}   /* (Done: the owner's button, css/panels.css) */
 .stn button:focus-visible{outline:3px solid #fff;outline-offset:3px;border-radius:15px}
 
 /* Your profile's way in, where the station works */

@@ -23,7 +23,7 @@ def panel():
     for x0, y0, x1, y1, c in ((34, 82.6, 356, 86, (.10, .62, .85)), (22, 216, 64, 224, (.9, .42, .04)), (326, 216, 368, 224, (.9, .42, .04))): lit[int(y0 * k):int(y1 * k), int(x0 * k):int(x1 * k)] = c
     g = sum(gaussian_filter(lit, (s * k, s * k, 0)) * f for s, f in ((2.2, .55), (7, .9))); a[..., :3] = 1 - (1 - a[..., :3]) * (1 - np.clip(g, 0, 1)); save('panel', a, (1170, 858))
 panel()
-for n in ('key', 'key-on', 'done', 'watch'): save(n, vivid(load(os.path.join(SRC, n + '.png')), 1.18))
+for n in ('key', 'key-on', 'done'): save(n, vivid(load(os.path.join(SRC, n + '.png')), 1.18))
 for n in ('steel', 'blue', 'purple', 'gold'): save('tile-' + n, vivid(load(os.path.join(SRC, f'tile-{n}.png')), 1.1))
 for n in ('colour', 'dance', 'music', 'card', 'victory', 'entrance'):
     src = os.path.join(SRC, f'icon-{n}.png') if n != 'entrance' else os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vs.webp')

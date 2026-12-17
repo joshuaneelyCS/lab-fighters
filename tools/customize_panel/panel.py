@@ -78,7 +78,7 @@ def pillow(x0, y0, x1, y1, r, y, m, bev, n=14, k=10):                           
 def grad(name, top, low, y0, y1, power=0.42, rough=0.3):                              # paint that runs from light at the top to deep at the foot
     m = mat(name, low, 0.0, rough, coat=0.35); N, L = m.node_tree.nodes, m.node_tree.links; g = N.new('ShaderNodeNewGeometry'); x = N.new('ShaderNodeSeparateXYZ'); L.new(g.outputs['Position'], x.inputs[0]); q = N.new('ShaderNodeMapRange'); q.inputs[1].default_value = Z(y1); q.inputs[2].default_value = Z(y0); L.new(x.outputs[2], q.inputs[0])
     c = N.new('ShaderNodeMix'); c.data_type = 'RGBA'; c.inputs[6].default_value = (*lin(low), 1); c.inputs[7].default_value = (*lin(top), 1); L.new(q.outputs[0], c.inputs[0]); b = N['Principled BSDF']; L.new(c.outputs[2], b.inputs['Base Color']); L.new(c.outputs[2], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = power; return m
-def keys():                                                                            # a tab's key, and the one that is on; the green and the gold button. In the middle of the picture, to be cut in nine
+def keys():                                                                            # a tab's key, and the one that is on; the green button. In the middle of the picture, to be cut in nine
     daylight(0.50); sc.world.node_tree.nodes['Background'].inputs[1].default_value = 0.12; I = mat('ink', '#04141b', 0, 0.7)
     def key(name, w, h, top, low, lip, r, lh, bev):
         cx, cy = W / 2, H / 2; x0, x1, y0, y1 = cx - w / 2, cx + w / 2, cy - h / 2, cy + h / 2
@@ -87,7 +87,6 @@ def keys():                                                                     
     key('key', 52, 48, '#3f86cc', '#1b4c86', '#0c2746', 10, 4, 3.6)
     key('key-on', 84, 64, '#ffd83a', '#ff9a00', '#a84e00', 12, 5, 4.4)
     key('done', 120, 52, '#5bea4a', '#12a52c', '#06591a', 14, 6, 5.4)
-    key('watch', 120, 52, '#ffd83a', '#ff9200', '#a84e00', 14, 6, 5.4)
 def tiles():                                                                           # the frames the choices sit in, by how rare they are; gold round the one you have on
     daylight(1.1); I = mat('ink', '#04141b', 0, 0.7); bk = mat('bk', '#0b2136', 0.2, 0.5)
     for name, col, me, ro in (('steel', '#b9c9da', 0.6, 0.26), ('blue', '#2f8dff', 0.55, 0.24), ('purple', '#a24dff', 0.55, 0.24), ('gold', '#ffae12', 0.35, 0.2)):

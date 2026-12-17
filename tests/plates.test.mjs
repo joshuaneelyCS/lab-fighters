@@ -44,7 +44,7 @@ const own = Array.from({ length: 30 }, (_, n) => { const at_ = w => `style="${at
   return [`<div class="x"><button id="sbEdit" ${at_(120 + n * 1.37)}></button></div>`, `<div class="x"><button id="sbClear" ${at_(131.3)}></button></div>`,
     `<div id="pgDuel"><div id="duelS" class="x"><button class="btn" ${at_(127.7)}></button></div></div>`, `<div id="pgDuel"><div id="duelS" class="x"><button class="btn ghost" ${at_(101.9)}></button></div></div>`][n % 4]; }).join('');
 for (const D of [2, 3]) { const r = await lines(own, D, 'own'), bad = r.filter(x => x.m > 8); check(`nor down the Sandbox's, Edit Lab's or the Duel page's at ${D}×`, r.length === 30 && !bad.length, bad.length ? bad.slice(0, 5) : r.length); }
-const tabs = Array.from({ length: 30 }, (_, n) => `<div class="x stn">${n % 3 ? `<button class="st-tab" data-rows="1" aria-selected="${n % 3 === 2}" style="${at(n, n % 3 === 2 ? 121.3 : 63.7)}"></button>` : `<button class="${n % 2 ? 'st-play' : 'st-done'}" data-rows="1" style="${at(n, 127.4 + n % 4)}"></button>`}</div>`).join('');
+const tabs = Array.from({ length: 30 }, (_, n) => `<div class="x stn">${n % 3 ? `<button class="st-tab" data-rows="1" aria-selected="${n % 3 === 2}" style="${at(n, n % 3 === 2 ? 121.3 : 63.7)}"></button>` : `<button class="st-done" data-rows="1" style="${at(n, 127.4 + n % 4)}"></button>`}</div>`).join('');
 for (const D of [2, 3]) { const bad = (await lines(tabs, D, 'customize')).filter(x => x.m > 8); check(`nor across Customize's tabs and buttons at ${D}×`, !bad.length, bad.slice(0, 5)); }
 
 // the panels' keys (css/panels.css): a sheet's, dark and violet, the training's lime one, your profile's way to Customize, a card's Upgrade and Create
