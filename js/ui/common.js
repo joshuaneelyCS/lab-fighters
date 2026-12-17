@@ -193,6 +193,22 @@ window.LFUI = (() => {
   U.key = (tone, html, cls = '') => `<span class="key ${tone} ${cls}">${html}</span>`;
   U.price = (kind, n) => `${U.ic(kind === 'bucks' ? 'bucks' : 'coin', kind === 'bucks' ? 'bk' : 'cr')}<b>${U.fmt(n)}</b>`;
   U.cdi = (k, st) => `<span class="cdi">${st ? U.H.hexCard(k).replace(/st-\w+/, 'st-' + st) : U.H.hexCard(k)}</span>`;   // a construct's card, small
+  // The small i on every pop-up that sells a case (the App Store asks for the odds of anything drawn at random to be shown before it is
+  // paid for): it puts what a case can hold, and how likely, where the picture is, and the picture back. Straight from LF_CONFIG.cases,
+  // which the cases themselves are drawn from. s: the sheet; host: what the odds take the place of; n: {tier: how many cases}
+  U.odds = (s, host, n) => {
+    const K = LF_CONFIG.cases, L = Object.keys(K).filter(t => n[t]); if (!L.length) return;
+    const pc = p => `${+(p * 100).toFixed(1)}%`, rows = L.length > 1, many = rows || n[L[0]] > 1;
+    const IN = [['cards', 'cards', U.cdi('spear', 'own')], ['elements', 'atoms', U.H.atile('Na')], ['coins', 'credits', U.ic('coin', 'cr')], ['bucks', LF_CONFIG.premium, U.ic('bucks', 'bk')]];
+    const of = (c, id) => id === 'bucks' ? c.bucks || {p: 0, n: [0, 0]} : {p: 1, n: c[id]};   // (cards, atoms and credits are in every case)
+    const cell = (t, [id, name]) => { const {p, n: [a, b]} = of(K[t], id); return `<span role="cell" data-in="${id}" aria-label="${pc(p)} chance of ${a} to ${b} ${name}"><b>${pc(p)}</b><small>${a}–${b}</small></span>`; };
+    const el = U.el(`<div class="od${rows ? ' rows' : ''}" role="table" aria-label="Case odds"><p>${many ? 'Odds per case' : 'Case odds'}</p>
+      <div class="od-r od-h" aria-hidden="true">${rows ? '<span></span>' : ''}${IN.map(i => `<span>${i[2]}</span>`).join('')}</div>
+      ${L.map(t => `<div class="od-r" role="row" data-case="${t}">${rows ? `<span role="rowheader" aria-label="${U.esc(K[t].name)}">${U.caseImg(t)}</span>` : ''}${IN.map(i => cell(t, i)).join('')}</div>`).join('')}</div>`);
+    const key = U.el('<button class="oi" type="button" aria-label="Case odds" aria-expanded="false"><b>i</b></button>'), flip = on => { host.classList.toggle('odds', on); key.setAttribute('aria-expanded', on); };
+    host.appendChild(el); s.el.querySelector('.card').appendChild(key);
+    key.addEventListener('click', () => flip(!host.classList.contains('odds'))); el.addEventListener('click', () => flip(false));
+  };
   // what you just got, all of it together: out of where you tapped, up in front of you, then off to the Laboratory (or sel).
   // items: [{ic: html, n}], at: {x, y}
   U.gain = (items, at, sel) => {

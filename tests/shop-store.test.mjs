@@ -72,11 +72,11 @@ const collect = async (page, ms = 4000) => {
   while (await E(page, () => LF.kit.K.on)) { seen.push(await E(page, () => { const t = window.__t = LF.kit.K.title; return t.filter(Boolean).join(' '); })); await E(page, () => LF.kit.close()); await page.waitForFunction(() => !LF.kit.K.on || LF.kit.K.title !== window.__t, null, { timeout: 4000 }); }
   return seen;
 };
-// a purchase's sheet: a picture of the thing, how many of it, its price, and an X. No words, no list of what is in it, no odds
+// a purchase's sheet: a picture of the thing, how many of it, its price, and an X. No words, no list of what is in it; the odds of a case are behind a small i
 const sheetOf = page => E(page, () => { const s = document.querySelector('.sh.buy'), st = s.querySelector('.stg'), r = getComputedStyle(st), y = s.querySelector('[data-v]'), R = e => e.getBoundingClientRect(), x = R(s.querySelector('.x')), c = R(s.querySelector('.card')), p = R(st);
   return { says: s.getAttribute('aria-label'), n: (s.querySelector('.n') || {}).textContent || '', pic: s.querySelector('.pic').src.match(/([\w-]+)\.webp/)[1], buy: y.textContent.trim(), keys: [...s.querySelectorAll('button')].map(b => b.getAttribute('aria-label') || 'buy').join(),
-    round: ['TopLeft', 'TopRight', 'BottomLeft', 'BottomRight'].every(k => parseFloat(r['border' + k + 'Radius']) >= 14), even: Math.abs((p.left - c.left) - (c.right - p.right)) < 1.5 && p.left - c.left >= 6, x: s.querySelector('.x').offsetWidth >= 40 && x.right < c.right && x.top > c.top, extra: s.querySelectorAll('h2,p,li,.atile,.cdi,small').length }; });
-const plain = s => s.keys === 'Close,buy' && s.round && s.even && s.x && s.extra === 0;
+    round: ['TopLeft', 'TopRight', 'BottomLeft', 'BottomRight'].every(k => parseFloat(r['border' + k + 'Radius']) >= 14), even: Math.abs((p.left - c.left) - (c.right - p.right)) < 1.5 && p.left - c.left >= 6, x: s.querySelector('.x').offsetWidth >= 40 && x.right < c.right && x.top > c.top, extra: [...s.querySelectorAll('h2,p,li,.atile,.cdi,small')].filter(e => getComputedStyle(e).visibility !== 'hidden').length }; });
+const plain = (s, odds) => s.keys === (odds ? 'Close,buy,Case odds' : 'Close,buy') && s.round && s.even && s.x && s.extra === 0;
 const PRODUCTS = [{ id: 'com.joshuaneely.labfighters.cases.small3', price: '4,49 €', title: 'Small Case Bundle' }, { id: 'com.joshuaneely.labfighters.cases.large2', price: '5,49 €', title: 'Large Case Bundle' }];
 
 // every tile holds its picture, its words and its price, whole: nothing cut off, nothing over anything else; and the sections, in order
@@ -134,7 +134,13 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   check('website: a Salt Kit still costs 40 coins', (await pro(t.page)).coins === 220);
   await t.page.click('[data-item="case-small"]');
   await t.page.waitForSelector('.sh [data-v="1"]');
-  const cs = await sheetOf(t.page); check('a case\'s sheet is the same: its picture and its price, no odds', plain(cs) && cs.says === 'Small Specimen Case' && cs.buy === '90', cs);
+  const cs = await sheetOf(t.page); check('a case\'s sheet is the same, with a small i: no odds until it is tapped', plain(cs, true) && cs.says === 'Small Specimen Case' && cs.buy === '90', cs);
+  const before = JSON.stringify(await pro(t.page)), od = async () => { await sleep(260); return E(t.page, () => { const s = document.querySelector('.sh.buy'), V = q => { const e = s.querySelector(q); return !!e && getComputedStyle(e).visibility === 'visible' && +getComputedStyle(e).opacity === 1; }, i = s.querySelector('.oi').getBoundingClientRect(), x = s.querySelector('.x').getBoundingClientRect();
+    return { odds: V('.od'), pic: V('.stg>.pic'), on: s.querySelector('.oi').getAttribute('aria-expanded'), says: s.querySelector('.od p').textContent, cells: [...s.querySelectorAll('.od [data-case="small"] [data-in]')].map(e => [...e.children].map(c => c.textContent).join(' ')).join(), price: s.querySelector('[data-v]').textContent.trim(), big: i.width >= 44 && i.height >= 44, level: Math.abs(i.top + i.height / 2 - x.top - x.height / 2) < 1.5 }; }); };
+  await sleep(500); const o0 = await od(); await t.page.click('.sh .oi'); const o1 = await od(); await shot(t.page, 'sheet-odds'); await t.page.click('.sh .oi'); const o2 = await od();
+  const K = await E(t.page, () => { const c = LF_CONFIG.cases.small, f = ([a, b]) => `${a}–${b}`; return [`100% ${f(c.cards)}`, `100% ${f(c.elements)}`, `100% ${f(c.coins)}`, `${+(c.bucks.p * 100).toFixed(1)}% ${f(c.bucks.n)}`].join(); });
+  check('the i shows the odds where the picture was, as the cases are really drawn, with the price still there; tapped again, the picture is back', !o0.odds && o0.pic && o1.odds && !o1.pic && o1.on === 'true' && o1.says === 'Case odds' && o1.cells === K && o1.price === '90' && !o2.odds && o2.pic && o2.on === 'false' && o1.big && o1.level, { o0, o1, o2, K });
+  check('looking at the odds buys nothing', JSON.stringify(await pro(t.page)) === before);
   await t.page.click('.sh [data-v="1"]');
   await t.page.waitForFunction(() => LF.kit.K.on, null, { timeout: 1500 });
   const q = await pro(t.page);
@@ -165,7 +171,7 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   await t.page.click('[data-pack="pack-large2"]');
   await t.page.waitForSelector('.sh [data-v="1"]');
   const sh = await sheetOf(t.page);
-  check('the bundle\'s sheet: its picture, how many, and its price', plain(sh) && sh.says === 'Large Case Bundle' && sh.n === '×2' && sh.buy === '$4.99', sh);
+  check('the bundle\'s sheet: its picture, how many, and its price', plain(sh, true) && sh.says === 'Large Case Bundle' && sh.n === '×2' && sh.buy === '$4.99', sh);
   await shot(t.page, 'sheet-bundle');
   await t.page.click('.sh [data-v="1"]');
   await t.page.waitForFunction(() => LF.kit.K.on, null, { timeout: 4000 });

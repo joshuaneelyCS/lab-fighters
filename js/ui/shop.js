@@ -128,11 +128,13 @@ LFUI.add('shop', (() => {
   }
 
   // ---------- sheets: the thing on its floor, how much of it, and its price. The X or a tap outside puts it away ----------
-  // o: {art: its picture, n: how many, title: what it is (said, not written: the picture shows it), tone: its key's colour, yes}; resolves true when its key is pressed
+  // o: {art: its picture, n: how many, title: what it is (said, not written: the picture shows it), tone: its key's colour, yes, cases: {tier: n} if it
+  // sells cases (their odds are behind the small i)}; resolves true when its key is pressed
   function sheet(o) {
     return new Promise(res => {
       const s = U.sheet(`<div class="stg">${img(o.art, 'pic' + (/^c-(trio|duo)/.test(o.art) ? ' wide' : ''))}${o.n ? `<b class="n">${o.n}</b>` : ''}</div>
         <div class="ka2 one"><button class="key ${o.tone || 'v'}" type="button" data-v="1" data-buy>${glint}${o.yes}</button></div>`, {mid: true, cls: 'shsh dusk buy', onClose: v => res(!!v)});
+      if (o.cases) U.odds(s, s.el.querySelector('.stg'), o.cases);
       s.el.setAttribute('aria-label', o.title); s.el.querySelector('[data-v]').addEventListener('click', () => s.close(true));
       const a = s.el.querySelector('.stg .pic'); if (a && !U.reduce()) a.animate([{transform: 'translateY(-16px) scale(1.06)', opacity: 0}, {transform: 'none', opacity: 1}], {duration: 320, easing: 'cubic-bezier(.3,.9,.3,1)', fill: 'backwards'});
     });
@@ -167,7 +169,7 @@ LFUI.add('shop', (() => {
     const plat = it.pay === 'bucks', has = plat ? P().bucks : P().coins;
     if (has < it.price) return (plat ? poorB : poor)(it.price - has);
     if (it.case) H.warmCase();
-    const yes = await sheet({art: it.case ? casePic(it.case) : it.pic, title: it.mats ? `${it.name}: ${U.matsLine(it.mats)}` : it.name, yes: U.price(plat ? 'bucks' : 'coins', it.price), tone: plat ? 'p' : 'v'});
+    const yes = await sheet({art: it.case ? casePic(it.case) : it.pic, title: it.mats ? `${it.name}: ${U.matsLine(it.mats)}` : it.name, yes: U.price(plat ? 'bucks' : 'coins', it.price), tone: plat ? 'p' : 'v', cases: it.case && {[it.case]: 1}});
     if (!yes) return;
     const at = cardPoint(`[data-item="${id}"]`), out = LFProgress.buy(id);
     if (!out) { H.sfx('tick'); return; }
@@ -207,7 +209,7 @@ LFUI.add('shop', (() => {
     if (LFStore.busy) return H.toast('Finishing your last purchase…');
     const tier = tierOf(it), n = caseCount(it), buy = `<b>${U.cash(LFStore.price(id))}</b>`;
     if (!isB) H.warmCase();
-    const yes = await sheet(isB ? {art: it.pic, n: U.fmt(it.bucks), title: `${U.fmt(it.bucks)} ${LF_CONFIG.premium}`, yes: buy, tone: 'g'} : {art: casePic(tier, n), n: n > 1 ? '×' + n : '', title: it.name, yes: buy, tone: 'g'});
+    const yes = await sheet(isB ? {art: it.pic, n: U.fmt(it.bucks), title: `${U.fmt(it.bucks)} ${LF_CONFIG.premium}`, yes: buy, tone: 'g'} : {art: casePic(tier, n), n: n > 1 ? '×' + n : '', title: it.name, yes: buy, tone: 'g', cases: it.cases});
     if (!yes) return;
     const r = await LFStore.buy(id, paid() ? LEAD : 0);   // the purchase sound, then Apple's sheet (its key turns meanwhile: waiting())
     if (r.status === 'ok' && r.out) {

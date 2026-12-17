@@ -138,9 +138,11 @@ LFUI.add('badpass', (() => {
   }
 
   // ---------- what it costs ----------
-  const ask = (cls, html, price, name) => new Promise(res => {                // a gold offer: what you get, the green button with its price (Get Platinum, if you are short). The X or a tap outside puts it away
+  const ask = (cls, html, price, name, list) => new Promise(res => {          // a gold offer: what you get, the green button with its price (Get Platinum, if you are short). The X or a tap outside puts it away. list: the rewards paid for (the odds of any cases in it are behind the small i)
     const short = LFProgress.bucks() < price;
-    const s = U.sheet(`${html}<div class="bp-acts"><button class="bp-go" type="button" data-v="1"${short ? '' : ' data-buy'} aria-label="${short ? `Get ${LF_CONFIG.premium}` : `${name}: ${price} ${LF_CONFIG.premium}`}">${short ? '<b>Get Platinum</b>' : `${U.ic('bucks')}<b>${U.fmt(price)}</b>`}</button></div>`, {mid: true, cls: 'bpsh bpof ' + cls, onClose: v => res(v ? short ? 'shop' : 'yes' : '')});
+    const s = U.sheet(`<div class="bp-in">${html}</div><div class="bp-acts"><button class="bp-go" type="button" data-v="1"${short ? '' : ' data-buy'} aria-label="${short ? `Get ${LF_CONFIG.premium}` : `${name}: ${price} ${LF_CONFIG.premium}`}">${short ? '<b>Get Platinum</b>' : `${U.ic('bucks')}<b>${U.fmt(price)}</b>`}</button></div>`, {mid: true, cls: 'bpsh bpof ' + cls, onClose: v => res(v ? short ? 'shop' : 'yes' : '')});
+    const n = {}; for (const r of list) if (r && r.case) n[r.case] = (n[r.case] || 0) + 1;
+    U.odds(s, s.el.querySelector('.bp-in'), n);
     s.el.querySelector('[data-v]').addEventListener('click', () => s.close(true));
   });
   async function offer(...a) { if (asking) return ''; asking = true; const v = await ask(...a); asking = false; if (v === 'shop') shop(); return v === 'yes'; }
@@ -151,7 +153,7 @@ LFUI.add('badpass', (() => {
     const tile = (ic, n, name) => `<span role="img" aria-label="${n} ${name}">${ic}<b class="q">${n}</b></span>`;
     const all = `<div class="bp-all">${tile(U.rwIcon({case: 'advanced'}), '×' + sum(r => r.case ? 1 : 0), 'specimen cases')}${tile(U.rwIcon({coins: 1}), U.fmt(sum(r => r.coins)), 'credits')}${tile(`<span class="rwic bk">${U.ic('bucks')}</span>`, U.fmt(sum(r => r.bucks)), 'platinum')}${tile(U.rwIcon({bundle: 'big'}), '×' + sum(r => r.bundle ? B[r.bundle] || B.elements : 0), 'atoms')}</div>`;
     const line = [bots[1], bots[0], ...bots.slice(2)].filter(Boolean);            // (the one that is yours at once stands near the middle, in front)
-    if (!await offer('all', `<div class="bp-trio${line.length > 3 ? ' four' : ''}" aria-hidden="true"><i class="rays"></i>${line.map(b => `<img src="${pic('bot-' + b)}" alt="">`).join('')}</div><h2>Unlock the Bad Pass</h2>${all}`, C().price, 'Unlock the Bad Pass')) return;
+    if (!await offer('all', `<div class="bp-trio${line.length > 3 ? ' four' : ''}" aria-hidden="true"><i class="rays"></i>${line.map(b => `<img src="${pic('bot-' + b)}" alt="">`).join('')}</div><h2>Unlock the Bad Pass</h2>${all}`, C().price, 'Unlock the Bad Pass', L)) return;
     if (!LFProgress.buyPass()) { U.H.sfx('tick'); return render(true); }
     U.H.play('buy', {own: true}); U.H.buzz([30, 60, 30, 60, 50]);
     render(true); U.H.navUI(); U.confetti(); U.pass.unlocked();
@@ -161,7 +163,7 @@ LFUI.add('badpass', (() => {
   async function fill() {
     const a = P().at(LFProgress.pro), cost = P().fillCost(LFProgress.pro); if (a.max) return;
     const n = a.tier + 1, f = P().reward('f', n), b = P().reward('b', n), one = (l, r) => `<span class="${l}${star(r) ? ' star' : ''}" role="img" aria-label="${l === 'b' ? 'Bad' : 'Free'}: ${U.esc(title(r))}">${icon(r)}${qty(r) ? `<b class="q">${qty(r)}</b>` : ''}${l === 'b' && !a.own ? '<i class="lk"></i>' : ''}</span>`;
-    if (!await offer('one', `<h2>Tier ${n}</h2><div class="bp-two" style="--liq:${LFLabs.of(LFProgress.pro.rp).liquid}">${one('f', f)}${flask(n, true)}${one('b', b)}</div>`, cost, `Tier ${n}`)) return;
+    if (!await offer('one', `<h2>Tier ${n}</h2><div class="bp-two" style="--liq:${LFLabs.of(LFProgress.pro.rp).liquid}">${one('f', f)}${flask(n, true)}${one('b', b)}</div>`, cost, `Tier ${n}`, [f, a.own ? b : null])) return;
     const from = fullTo(a), out = LFProgress.fillPass();
     if (!out) { U.H.sfx('tick'); return render(true); }
     U.H.play('buy', {own: true}); U.H.buzz([20, 40, 30]); render(true, {from: U.reduce() ? null : from}); U.H.navUI();

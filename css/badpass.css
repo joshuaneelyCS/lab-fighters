@@ -136,7 +136,8 @@
 .bpof{background:#08021ad9}
 .bpof .card{gap:13px;padding:16px 16px 18px;color:#fff;background:radial-gradient(90% 46% at 50% 16%,#a8329b 0,#a8329b00),linear-gradient(#4c2394,#2b1260 48%,#1a0a3d);box-shadow:0 0 0 2px var(--ol),0 0 0 7px #ffc02e,0 0 0 9px var(--ol),inset 0 2px 0 #ffffff59,0 14px 0 5px #04141b80,0 24px 60px 10px #000c;width:min(420px,calc(100% - 34px));overflow-x:hidden;scrollbar-width:none}
 .bpof h2{color:#fff;font-size:31px;text-shadow:var(--txo),0 3px 0 var(--ol)}
-.bpsh{}
+.bp-in{position:relative;display:grid;grid-template-columns:minmax(0,1fr);gap:inherit}   /* (what the odds of its cases take the place of) */
+.bpof .od{top:-10px}.bpof.one .bp-in{margin-top:-10px}.bpof.one .od{top:0}   /* (their heading, and the tier's, level with the X) */
 .bpsh h2{position:relative;z-index:1;text-align:center;padding-right:0}
 :where(#bpS,.bpsh) .rays{position:absolute;pointer-events:none;background:radial-gradient(closest-side,#fffbe0 0,#ffe25ccc 22%,#ffb01c66 52%,#ffb01c00),repeating-conic-gradient(from 4deg,#ffe9a0b3 0 8deg,#fff0 12deg 18deg,#ffe9a0b3 22.5deg);-webkit-mask:radial-gradient(closest-side,#000 36%,#0000);mask:radial-gradient(closest-side,#000 36%,#0000)}
 .bp-trio{position:relative;display:flex;align-items:flex-end;justify-content:center;height:clamp(96px,22vh,178px);margin-bottom:-4px}
@@ -158,7 +159,7 @@
 .bp-no{padding:0 8px 3px;font-size:21px;background:linear-gradient(#8a63c9,#5b379c 55%,#452680);box-shadow:0 0 0 2.5px var(--ol),inset 0 2px 0 #ffffff59,inset 0 -4px 0 #2a1356,0 4px 0 2px #04141bb3}
 .bp-go:active,.bp-no:active{transform:translateY(3px)}
 /* the next tier: its two rewards, and the flask between them */
-.bpof.one h2{display:grid;align-content:center;min-height:36px}   /* (level with the X) */
+.bpof.one h2{display:grid;align-content:center;min-height:36px}
 .bp-two{position:relative;display:grid;grid-template-columns:1fr 68px 1fr;align-items:center;justify-items:center;height:128px}
 .bp-two>:is(.f,.b){position:relative;display:grid;justify-items:center;align-content:center;width:100%;height:100%;border-radius:18px;background:linear-gradient(#6a46c4,#40208c);box-shadow:0 0 0 2.5px var(--ol),inset 0 2px 0 #ffffff59}
 .bp-two>.b{background:linear-gradient(#ff4d94,#c71563);box-shadow:0 0 0 2.5px var(--ol),inset 0 0 0 3px #ffc02e}

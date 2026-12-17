@@ -40,6 +40,29 @@
 .sh p{color:var(--dim)}
 .sh.mid .card{gap:14px;width:min(370px,calc(100% - 34px));padding:24px 16px 18px;text-align:center;background:linear-gradient(var(--pn2),var(--pn))}
 .sh.mid h2{padding:0}
+/* the small i, level with the X, on whatever sells a case: what a case can hold and how likely (U.odds in js/ui/common.js) takes the
+   picture's place, and gives it back. --oh: how far down the X reaches */
+.sh .oi{position:absolute;z-index:3;top:10px;left:10px;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:none;color:#fff;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.sh .oi b{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:#120822b3;box-shadow:inset 0 0 0 1.5px #d9b8ff8c;font:800 17px/1 var(--text);transition:background .16s,color .16s}
+.sh .oi[aria-expanded="true"] b{background:#eadcff;color:#2b1260}
+.sh .oi:active b{transform:scale(.92)}
+.od{--oh:36px;position:absolute;inset:0;z-index:2;display:grid;grid-template-columns:minmax(0,1fr);align-content:space-evenly;padding:var(--oh) 8px 0;border-radius:inherit;color:#fff;text-align:center;opacity:0;visibility:hidden;transition:opacity .16s,visibility .16s}
+.odds>.od{opacity:1;visibility:visible}
+.odds>:not(.od){opacity:0;visibility:hidden}
+.sh .od p{position:absolute;inset:0 0 auto;display:grid;place-items:center;height:var(--oh);margin:0;color:#fff;font:800 19px/1 var(--text)}
+.od-r{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center}
+.rows>.od-r{grid-template-columns:.9fr repeat(4,minmax(0,1fr))}
+.rows>.od-r:not(.od-h){padding:7px 0;border-top:1.5px solid #ffffff21}
+.od-r>span{display:grid;justify-items:center;gap:4px;min-width:0}
+.od-h>span{place-items:center;height:36px}
+.od .od-h .cdi{width:31px}.od .od-h .atile{width:34px;aspect-ratio:1;font-size:11px}.od .od-h .ico{width:44px;height:26px}
+.od-r img{display:block;width:100%;max-width:50px;height:40px;object-fit:contain}
+.od-r b{font:900 24px/1 var(--num);font-variant-numeric:tabular-nums;text-shadow:0 2px 0 var(--ol)}
+.od-r small{font:700 14px/1 var(--text);font-variant-numeric:tabular-nums;white-space:nowrap;color:#d8c8f2}
+.od.rows b{font-size:20px}.od.rows small{font-size:12.5px}
+@media (max-width:350px){.od{padding-inline:0}.od.rows b{font-size:16px}.od.rows small{font-size:11px}}
+@media (max-height:620px){.od-h>span{height:27px}.od-r>span{gap:2px}.od .od-h .cdi{width:24px}.od .od-h .atile{width:25px}.od-r b{font-size:21px}.rows>.od-r:not(.od-h){padding:4px 0}.od-r img{height:32px}}
+@media (prefers-reduced-motion:reduce){.od,.sh .oi b{transition:none}}
 .dev :is(select,input){background:#07030f;color:#fff}
 
 /* ---------- a robot standing on the floor, at the top of a panel ---------- */

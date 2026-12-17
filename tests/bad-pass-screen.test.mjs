@@ -126,8 +126,12 @@ const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('labfi
   await tap(page, '.bpc.b[data-n="2"]'); await sleep(350);
   check('a Bad one asks to unlock the pass; its X changes nothing', await page.evaluate(() => { const s = document.querySelector('.sh'), ok = /Unlock the Bad Pass/.test(s.textContent) && /300/.test(s.textContent) && !/Not now/.test(s.textContent); s.querySelector('.x').click(); return ok; }) && !(await pro(page)).pass.own);
   await sleep(350); const hit = await tap(page, '[data-buy]'); await sleep(350);
-  const od = await page.evaluate(() => ({ n: document.querySelectorAll('.sh .bp-trio img').length, tiles: document.querySelectorAll('.sh .bp-all > span').length, tables: document.querySelectorAll('.sh table').length, keys: [...document.querySelectorAll('.sh button')].map(b => b.getAttribute('aria-label')) }));
-  check('before you pay: its robots, what is in it and the price; an X, no Not now, no odds', od.n === 4 && od.tiles === 4 && !od.tables && od.keys.length === 2 && od.keys[0] === 'Close', od);
+  const od = await page.evaluate(() => ({ n: document.querySelectorAll('.sh .bp-trio img').length, tiles: document.querySelectorAll('.sh .bp-all > span').length, shown: getComputedStyle(document.querySelector('.sh .od')).visibility, keys: [...document.querySelectorAll('.sh button')].map(b => b.getAttribute('aria-label')) }));
+  check('before you pay: its robots, what is in it and the price; an X, no Not now, and a small i for the odds', od.n === 4 && od.tiles === 4 && od.shown === 'hidden' && od.keys.length === 3 && od.keys[0] === 'Close' && od.keys[2] === 'Case odds', od);
+  await tap(page, '.sh .oi'); await sleep(260);
+  const oo = await page.evaluate(() => { const K = LF_CONFIG.cases, L = LF_CONFIG.pass.tiers.map(t => t[1].case).filter(Boolean); return { seen: getComputedStyle(document.querySelector('.sh .od')).visibility, robots: getComputedStyle(document.querySelector('.sh .bp-trio')).visibility, says: document.querySelector('.od p').textContent, got: [...document.querySelectorAll('.od [data-case]')].map(r => r.dataset.case + ' ' + r.querySelector('[data-in="bucks"] b').textContent).join(), want: Object.keys(K).filter(k => L.includes(k)).map(k => `${k} ${+(K[k].bucks.p * 100).toFixed(1)}%`).join(), own: LFProgress.pro.pass.own }; });
+  check('the i: the odds of every case in it, a row each, in place of the robots', oo.seen === 'visible' && oo.robots === 'hidden' && oo.says === 'Odds per case' && oo.got === oo.want && !oo.own, oo);
+  await tap(page, '.sh .oi'); await sleep(260);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'unlock.png') });
   const b0 = (await pro(page)).bucks; await tap(page, '.sh [data-v="1"]'); await sleep(900);
   const u = await pro(page), w = await page.evaluate(() => ({ ...LFUI.pass.state(), buy: !!document.querySelector('[data-buy]'), ready: document.querySelectorAll('.bpc.b.ready').length }));
@@ -206,6 +210,10 @@ for (const [w, h] of [[320, 568], [375, 667], [360, 840], [393, 852], [440, 956]
   const o = await page.evaluate(() => { const R = e => e.getBoundingClientRect(), c = document.querySelector('.sh .card'), b = document.querySelector('.sh [data-v="1"]'), x = R(document.querySelector('.sh .x')), T = R(document.querySelector('.sh .bp-all')), over = [...document.querySelectorAll('.sh .bp-all .q')].filter(e => R(e).width > R(e.parentElement).width + 1).length; return { scrolls: c.scrollHeight > c.clientHeight + 1, seen: R(b).bottom <= innerHeight && R(c).top >= 0 && x.top > R(c).top && x.right < R(c).right, in: T.left >= 0 && T.right <= innerWidth, over, btn: b.scrollWidth <= b.clientWidth + 1 }; });
   check(`${w}x${h}: what it costs, all that is in it and the X fit without scrolling`, !o.scrolls && o.seen && o.in && !o.over && o.btn, o);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `buy-${w}.png`) });
+  await page.evaluate(() => document.querySelector('.sh .oi').click()); await sleep(260);
+  const f = await page.evaluate(() => { const R = e => e.getBoundingClientRect(), o = document.querySelector('.od'), O = R(o); return [...o.querySelectorAll('p,b,small,img,.od-h>span>*')].filter(e => { const r = R(e), q = R(e.parentElement); return r.top < O.top - 1 || r.bottom > O.bottom + 1 || r.left < O.left - 1 || r.right > O.right + 1 || e.matches('b,small') && r.width > q.width + 1; }).map(e => e.tagName + ' ' + e.textContent); });
+  check(`${w}x${h}: and the odds, none over another`, !f.length, f);
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `odds-${w}.png`) });
   await page.evaluate(() => document.querySelector('.sh .x').click()); await sleep(300); await page.evaluate(() => { LFUI.badpass.fill(); }); await sleep(400);
   check(`${w}x${h}: so does the next tier's`, await page.evaluate(() => { const c = document.querySelector('.sh .card'), R = c.getBoundingClientRect(); return c.scrollHeight <= c.clientHeight + 1 && R.top >= 0 && R.bottom <= innerHeight && !!document.querySelector('.sh .bp-two'); }));
   await context.close();

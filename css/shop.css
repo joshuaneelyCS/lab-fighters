@@ -112,15 +112,18 @@
 .sh.dusk{background:#07030fdb}
 .sh.dusk .card{gap:12px;background:linear-gradient(var(--pg) 190px,#1d1231);box-shadow:0 0 0 1.5px #d9b8ff40,0 0 0 4px #07030f,0 22px 70px 6px #000c,0 0 90px -10px #a63bff59}
 .dusk .stg{position:relative;aspect-ratio:340/190;border-radius:18px;background:url(../media/shop/stage.webp?v=1) 50% 0/100% 100%}
-.dusk .stg .pic{position:absolute;inset:-3% 0 auto;margin:0 auto;width:auto;height:103%;aspect-ratio:auto}
-.dusk .stg .pic.wide{top:13%;width:100%;height:auto;aspect-ratio:370/168}
-.dusk .stg .n{position:absolute;right:8%;bottom:16%;font-size:38px}
+.dusk .stg>.pic{position:absolute;inset:-3% 0 auto;margin:0 auto;width:auto;height:103%;aspect-ratio:auto}
+.dusk .stg>.pic.wide{top:13%;width:100%;height:auto;aspect-ratio:370/168}
+.dusk .stg>.n{position:absolute;right:8%;bottom:16%;font-size:38px}
 /* something to buy: the picture fills the panel, rounded like it all the way round, and its price stands under it */
 .sh.buy.mid .card{gap:12px;padding:10px 10px 18px}
 .sh.buy .ka2{padding:0}
 .sh.buy .stg{box-shadow:0 0 0 1.5px #d9b8ff2e}
 .sh.buy .x{top:18px;right:18px}
-.sh.buy .stg .n{bottom:9%;font-size:42px}
+.sh.buy .oi{top:16px;left:16px}
+.sh.buy .od{--oh:56px;padding-bottom:6px;background:#0d0718b8}
+.sh.buy .odds>.pic{transition:opacity .16s}
+.sh.buy .stg>.n{bottom:9%;font-size:42px}
 .dusk .ka2 .key{--kh:54px;width:100%}.dusk .ka2 .key.d{font-size:20px}
 
 /* the Shop's loops run only while it's on screen */
@@ -130,5 +133,5 @@
   .dusk .bay::before,.dusk .ho::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--pg),#0f091b00 14%,#0f091b00 86%,var(--pg));pointer-events:none}
   .dusk .tl .n{top:calc(488px/3*.80)}
 }
-@media (max-height:620px){.dusk .stg{aspect-ratio:340/150}.sh.dusk .card{gap:8px}}
+@media (max-height:620px){.dusk .stg{aspect-ratio:340/150}.sh.dusk .card{gap:8px}.sh.buy .od{--oh:50px;padding-bottom:3px}}
 @media (prefers-reduced-motion:reduce){.dusk .ho-l,.dusk .ho .mo,.dusk .dl.free:not(.gone) .key::before{animation:none}.dusk .ho .mo{opacity:.5}.dusk .pic,.dusk .mk{transition:none}}
