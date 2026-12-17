@@ -110,6 +110,8 @@ try {
   // the duel itself is the same: the guest's wall reaches the host, a hit on the guest shows on its phone
   const walls = await A.E(() => LF.G.b.walls.length);
   await B.E(() => LF.cast('p', 'wall', 195, 600));
+  const lvs = await Promise.all([A, B].map(P => P.E(() => ['lvYou', 'lvBot'].map(i => { const e = document.getElementById(i); return e.hidden ? '' : e.textContent; }))));
+  check('both levels stand on the health bars, on both phones', lvs.flat().every(t => /^LV \d+$/.test(t)) && lvs[0][0] === lvs[1][1] && lvs[0][1] === lvs[1][0], lvs);
   await A.page.waitForFunction(n => LF.G.b.walls.length > n, walls, { timeout: 30000 }).then(() => check('the duel plays as before: the guest\'s wall reaches the host', true), () => check('the duel plays as before: the guest\'s wall reaches the host', false));
   const hp0 = await B.E(() => LF.G.p.hp);
   await A.E(() => LF.prog.hurt('b', 30));
