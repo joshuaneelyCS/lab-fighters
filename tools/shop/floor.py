@@ -3,7 +3,7 @@
 # from behind, as in the owner's picture of it (source_assets/shop/floor).
 #   CYCLES_METAL_DISABLE_BINARY_ARCHIVES=1 Blender -b --factory-startup -P tools/shop/floor.py -- <source_assets/shop/robots> <out dir> <what> [samples] [scale]
 #   what: one of the names at the bottom of this file (or several, with commas)
-# Headless (Cycles; Blender 4.3 crashes on this Mac without that variable). Each thing is taken in parts: itself (-o), what the floor shows of it (-g, and -g0 the floor without it) and the shade it
+# ONLY=p_songs (an environment variable) renders just that one of the Market's pictures. Headless (Cycles; Blender 4.3 crashes on this Mac without that variable). Each thing is taken in parts: itself (-o), what the floor shows of it (-g, and -g0 the floor without it) and the shade it
 # casts (-d, -d0). tools/shop/floor_pack.py puts them back together over nothing, so a thing can stand anywhere on the floor.
 # What it is made with (case, glb, credit, area, rrect, dome...) comes from tools/shop/art.py.
 import os, sys
@@ -140,6 +140,6 @@ def market():
     def night(power=1.0, low='#150d24'): studio('#f0e6ff', '#150d24', 0.7 * power, '#2c1547', '#5f3a94', '#ecd9ff'); sc.world.node_tree.nodes['Background'].inputs[1].default_value = 0.7
     def bay(c=VIOLET, y=8.0, z=4.4, r=3.4, **k): b0(VIOLET, y, z, r, wall_='#241a38', seam_='#5a1fa8', light=('#e9c2ff', '#8a2be0', '#12061f'), hot=min(1.0, k.get('hot', 3.0) * 0.5))
     for k, f in dict(night=night, bay=bay).items(): globals()[k] = f
-    for f in ('p_skins', 'p_dances', 'p_songs', 'p_backgrounds', 'p_arenas', 'p_assets'): wipe(); globals()[f]()
+    for f in (os.environ['ONLY'].split(',') if os.environ.get('ONLY') else ('p_skins', 'p_dances', 'p_songs', 'p_backgrounds', 'p_arenas', 'p_assets')): wipe(); globals()[f]()
 
 for w_ in WHAT.split(','): globals()[w_]()

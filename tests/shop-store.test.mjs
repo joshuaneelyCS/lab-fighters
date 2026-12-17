@@ -382,6 +382,8 @@ for (const [name, prices, want] of [['rupiah, as long as they come', ['Rp 19.000
   check('without the credits it says how many more', /\d+ more credits needed/.test(await toastText(t.page)) && (await got()).coins === 5 && !(await E(t.page, () => !!document.querySelector('.sh'))));
   const ids = await E(t.page, () => [...document.querySelectorAll('#shopMarket [data-soon]')].map(b => [b.dataset.soon, /coming soon/.test(b.getAttribute('aria-label'))]));
   check('the Market\'s shelves for what comes later, each marked', ids.length >= 6 && ids.every(x => x[1]) && ['arenas', 'skins', 'dances', 'songs', 'backgrounds', 'assets'].every(k => ids.some(x => x[0] === k)), ids);
+  // (Social's posters share their class, and their fade once lay over the top half of these as a dark sheet)
+  check('nothing lies over the Market\'s pictures but their name and their lock', await E(t.page, () => [...document.querySelectorAll('#shopMarket .mk')].every(b => ['::before', '::after'].every(q => ['none', 'normal'].includes(getComputedStyle(b, q).content)) && [...b.children].every(c => c.matches('img.mk-a, b.nm, svg.ico')))));
   const p0 = JSON.stringify(await pro(t.page)); await t.page.click('[data-soon="skins"]'); await sleep(300);
   check('tapping one sells nothing', JSON.stringify(await pro(t.page)) === p0 && !(await E(t.page, () => !!document.querySelector('.sh'))));
   await E(t.page, () => LF.showScr('home')); await sleep(400);

@@ -106,17 +106,17 @@ def p_dances():
     for x, c in ((-4, PINK), (0, CYAN), (4, LIME)): area((x, 1.0, 9.5), (x * 0.3, 0, 1), 0.8, c, 520, 50)
     keylights(0.5); camera((0, -15, 3.8), (0, 0, 2.9), 549, 450, fov=25.5, focus=15, fstop=1.8); poster('p-dances')
 def p_songs():
-    night(1.0, '#0c1238'); floor('#140a30'); bay(CYAN, y=8, z=3.2, r=3.0, light=('#f0fdff', '#1ab7ff', '#071a5c'), hot=1.8); S1, S2, D = STEEL(); black, rub, G = mat('vinyl', '#0a0a10', 0.2, 0.16, coat=1.0), mat('rub', '#14141c', 0.0, 0.5), mat('cone', '#d9dfee', 1.0, 0.2)
+    night(1.0, '#0c1238'); floor('#140a30'); bay(CYAN, y=8, z=3.2, r=3.0, light=('#f0fdff', '#1ab7ff', '#071a5c'), hot=1.8); S1, S2, D = STEEL(); rub, G = mat('rub', '#14141c', 0.0, 0.5), mat('cone', '#d9dfee', 1.0, 0.2)
     def speaker(x, y, s, t, c):
         e = bpy.data.objects.new('sp', None); sc.collection.objects.link(e); ps = [box((-1.15, 1.15), (0, 1.6), (0, 4.4), S2, 0.12, 4), ring(rrect(0, 2.2, 1.05, 2.1, 0.2), rrect(0, 2.2, 0.95, 2.0, 0.16), (-0.05, 0.1), glow('sl' + c, c, 6), 0)]
         for z, r in ((1.45, 0.86), (3.35, 0.58)): ps += [lathe([(r, -0.08), (r, 0.1), (r * 0.86, 0.08), (r * 0.84, -0.04), (r * 0.94, -0.10)], G, 80, (0, 0, z), 'Y', hollow=True), lathe([(0.001, 0.02), (r * 0.26, 0.05), (r * 0.30, 0.22), (r * 0.70, -0.02), (r * 0.80, -0.03), (r * 0.86, 0.06), (r * 0.86, 0.3)], rub, 80, (0, 0, z), 'Y'), ball((0, 0.10, z), r * 0.28, G, None, 32)]
         for p_ in ps: p_.parent = e
         e.location = (x, y, 0); e.scale = (s,) * 3; e.rotation_euler = (0, 0, math.radians(t))
     speaker(-2.9, 2.6, 1.15, 16, PINK); speaker(2.9, 2.6, 1.15, -16, VIOLET)
-    e = bpy.data.objects.new('rec', None); sc.collection.objects.link(e); prof = [(0.001, 0.0), (0.72, 0.0)]; r = 0.80
-    while r < 2.02: prof += [(r, 0.0), (r + 0.012, 0.012), (r + 0.024, 0.0)]; r += 0.055 if int(r * 10) % 5 else 0.11
-    prof += [(2.06, 0.0), (2.1, 0.03), (2.1, 0.07), (0.001, 0.07)]
-    for o in (lathe(prof, black, 220, axis='Y'), lathe([(0.001, -0.012), (0.70, -0.012), (0.70, 0.01)], mat('label', '#ff2aa0', 0.0, 0.25, coat=0.6, emit='#ff2aa0', power=0.5), 80, axis='Y'), lathe([(0.40, -0.02), (0.46, -0.02), (0.46, 0), (0.40, 0)], mat('label2', '#fff24a', 0.0, 0.25, coat=0.6, emit='#fff24a', power=0.4), 80, axis='Y', hollow=True), lathe([(0.001, -0.03), (0.09, -0.03), (0.09, 0.02)], black, 40, axis='Y')): o.parent = e
+    # the record: the owner's vinyl (tools/vinyl), its label pink with a ring on it
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '../vinyl')); from model import record
+    e = record(os.path.join(SRC, 'vinyl'), mat('vinyl', '#0a0a10', 0.1, 0.36), mat('label', '#ff2aa0', 0.0, 0.42, emit='#ff2aa0', power=0.5), mat('hole', '#08060e', 0.0, 0.6), 2.1)
+    o = lathe([(0.84, -0.19), (0.94, -0.19), (0.94, -0.16), (0.84, -0.16)], mat('label2', '#fff24a', 0.0, 0.25, coat=0.6, emit='#fff24a', power=0.4), 120, axis='Y', hollow=True); o.parent = e
     e.location = (0, -0.6, 2.2); e.rotation_euler = (math.radians(-10), 0, math.radians(-16)); keylights(0.9); area((-3, -7, 4), (0, -0.6, 2.2), (0.4, 4), '#ffffff', 120); area((4, -5, 6), (0, -0.6, 2.2), (0.3, 4), CYAN, 260)
     camera((0, -14, 3.2), (0, 0, 2.5), 549, 450, fov=25, focus=13.6, fstop=2.2); poster('p-songs')
 def pic(path, w, at, turn, lean=0, rim=CYAN, crop=None):                               # a picture in a lit frame

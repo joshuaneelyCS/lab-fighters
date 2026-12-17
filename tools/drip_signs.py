@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-# The signs the owner's alphabet doesn't have: $ and % (2026-12-17). Until then they came from a plain typeface, thin, with no
+# The signs the owner's alphabet doesn't have: $, % and € (2026-12-17). Until then they came from a plain typeface, thin, with no
 # ink line and jammed against the number ("where it says 4.99, the dollar sign ... it just looks weird, and unspaced").
-# They are made from the alphabet: the $ is the owner's own S with a bar through it, the % two of their 0s and a bar. The bars are
+# They are made from the alphabet: the $ is the owner's own S with a bar through it, the % two of their 0s and a bar, the € their C
+# with two bars. The bars are
 # painted as the letters are: their white and lavender by the depth under the edge (drip_letters.shading), their ink line, the lime shine.
 #
 #   <venv>/bin/python tools/drip_signs.py <alphabet.webp> [--css css/type.css] [--sheet out.png]
@@ -62,6 +63,15 @@ def signs(P):
     h = F.CAP_PX; W, H = int(2 * ow + 16 + 2 * pad), int(h + 2 * pad); c = np.zeros((H * K, W * K, 4), np.float32); r = 10.5
     a, b = (W / 2 + 32, pad + line + r), (W / 2 - 32, pad + h - line - r); bar = capsule((H, W), a, b, r, r - 1); glint = capsule((H, W), (a[0] - 5, a[1] - 2), (a[0] - 12, a[1] + 11), 3.2, 1.6)
     put(c, o, pad, pad - 2); put(c, o, W - pad - ow, pad + h - oh + 2); put(c, paint(bar, shade, dark, line, glint), 0, 0); out['%'] = (c, pad + h)
+    # €: the owner's C, its stroke a little thinner so there is room inside it, and two bars through its back. They are one shape with
+    # it, painted in one go (bars laid over the C bury it, bars behind it leave two stubs); the top one stops short of the C's tip, or it reads as an e
+    C, dark, line = clean('C'); C = cv2.resize(C, None, fx=1.06, fy=1.10, interpolation=cv2.INTER_CUBIC); h, w = C.shape[0] / K, C.shape[1] / K; left, r = 24, 8.5
+    W, H = int(w + left + 2 * pad), int(h + 2 * pad); c = np.zeros((H * K, W * K, 4), np.float32); put(c, C, pad + left, pad); col = c[..., :3]
+    body = (c[..., 3] > .6) & (col.mean(2) > .36); lime = body & (col[..., 1] - col[..., 2] > .28); body = D.edt(ndi.binary_opening(body, iterations=2)) > 6 * K; bars = np.zeros_like(body); glints = bars.copy()
+    for y, x in ((.43, .50), (.62, .58)):      # how far down each bar is, and how far into the C it reaches
+        lean = .25 * (.5 - y) * h; a, b = (pad + line + r + lean, pad + h * y + 2), (pad + left + w * x + lean, pad + h * y - 5)
+        bars |= capsule((H, W), a, b, r, r - 1); glints |= capsule((H, W), (a[0] - 1, a[1] - r * .45), (a[0] + 9, a[1] - r * .55), 2.8, 1.5)
+    out['€'] = (paint(body | bars, shade, dark, line, lime | (glints & ~body)), pad + h)
     L = {}
     for ch, (c, base) in out.items():
         im = D.down(c); ys, xs = np.nonzero(im[..., 3] > 8); x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1; im = im[y0:y1, x0:x1]
