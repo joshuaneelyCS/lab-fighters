@@ -37,7 +37,7 @@
 .soc-near .bls{position:absolute;inset:0;will-change:transform}
 .soc-near .bl{position:absolute;display:block;transform:translate(-50%,-86%)}
 .soc-near .bl.busy{filter:brightness(.45)}
-.soc-near .lay{position:absolute;left:5.9%;width:88.2%;top:34.4%;aspect-ratio:1;transform:scaleY(.3837);transform-origin:50% 0}
+.soc-near .lay{position:absolute;overflow:hidden;left:5.9%;width:88.2%;top:34.4%;aspect-ratio:1;transform:scaleY(.3837);transform-origin:50% 0}
 /* the beam: one lit picture that only turns */
 .soc-near .swp{position:absolute;inset:0;border-radius:50%;pointer-events:none;background:conic-gradient(#d44bff00 0 68%,#d44bff1c 80%,#e27bff8c 99.2%,#fbe4ffcc 99.75%,#d44bff00);-webkit-mask:radial-gradient(closest-side,#000 97.5%,#0000 98.5%);mask:radial-gradient(closest-side,#000 97.5%,#0000 98.5%);will-change:transform;animation:swp 4.2s linear infinite}
 @keyframes swp{to{transform:rotate(360deg)}}
