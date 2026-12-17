@@ -24,6 +24,11 @@
   }, true);
   window.addEventListener('unhandledrejection', e => log('unhandled: ' + (e.reason && e.reason.message || e.reason)));
 
+  // ---------- leaving the app ----------
+  // the moment you start to leave (the swipe up, with the game still on the screen), and back again: the game's sound goes quiet in
+  // time (audioQuiet, index.html). The page itself only hears of it (visibilitychange) once the app is off the screen.
+  if (App) App.addListener('appStateChange', s => window.dispatchEvent(new CustomEvent('lf-active', {detail: !!s.isActive})));
+
   // ---------- haptics ----------
   if (Haptics) {
     let last = 0;
