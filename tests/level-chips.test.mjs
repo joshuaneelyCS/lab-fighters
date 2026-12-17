@@ -28,7 +28,7 @@ async function open(query = '') {
     const fill = CanvasRenderingContext2D.prototype.fillText;
     window.CHIPS = null;
     CanvasRenderingContext2D.prototype.fillText = function (s, x, y, ...r) {
-      if (window.CHIPS && this.canvas.id === 'cv' && /^800 12px/.test(this.font) && /^[1-9]$/.test(String(s))) { const m = this.getTransform(); window.CHIPS.push({ s: String(s), x, y, k: m.a, sx: m.a * x + m.c * y + m.e, sy: m.b * x + m.d * y + m.f }); }
+      if (window.CHIPS && this.canvas.id === 'cv' && /^900 12px/.test(this.font) && /^[1-9]$/.test(String(s))) { const m = this.getTransform(); window.CHIPS.push({ s: String(s), x, y, k: m.a, sx: m.a * x + m.c * y + m.e, sy: m.b * x + m.d * y + m.f }); }
       return fill.call(this, s, x, y, ...r);
     };
     // one frame's chips: listening starts after the game has drawn a frame (its own callback comes first) and stops after the next
