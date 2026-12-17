@@ -137,6 +137,7 @@ When a chat adds one of these, it ticks it off here.
 | Locked | a locked tab or colour, or not enough credits | beep |
 | ~~Select Tick~~ ✓ | small picks (icon, celebration, page turn): your button click now (2026-12-15). Counting up on results has its own beep: section 6 | yours |
 | Claim | a reward claimed, a purchase done, a friend added, an unlock on results | beep |
+| Credits Fall | each credit hitting the floor or the heap: a heavy bar of metal, each one a little different, and the last one slams. Made in code (`knock()` in `js/ui/credits.js`): five or six recorded hits of a thick metal plate would be better | made in code |
 | Credits Land | each credit landing in your balance | beep |
 | Stars Land | Stars arriving | silent (Claim plays) |
 | Level Up | your level goes up, or you're promoted in ranked | beep |

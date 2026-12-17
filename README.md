@@ -209,6 +209,10 @@ Open once training is done. From the top: the offer (the Large Case Bundle), the
 
 The case stands on a platform in the lab at night, in 3D and lit: the briefcase (small), the toolbox (large) or the crate (advanced). It drops in, strains, and bursts open; then what it held comes up in beats: the credits, **every atom together**, each construct's cards with how far they take it to its next level, and last whatever is new or rare. A tap skips to the next beat. At the end everything stands together over Collect.
 
+### Getting credits
+
+Wherever credits are won (a match, a case, the daily gift, the road, the Bad Pass, the Shop, training), they fall: one solid plate of rose gold for each credit, up to 100 at once, onto a floor you can't see, every blow heard and felt. Then a light passes over the heap and it flies into your balance. A tap hurries them, and a tap on the heap takes it. After a match they come last, and a tap brings them on sooner. How they fall is `js/core/heap.js`, how they look `js/ui/credits-gl.js`, and the timing and sound `js/ui/credits.js`. A phone set to less motion, or one that can't draw them, gets the small credits flying to the balance, or just the new number.
+
 - **The film** is in `index.html` (`KIT`, `KT`, `KQ`, `kitBeats`): every moment follows from the seconds since it began, so it is smooth whatever the phone's frame rate, and the tests step through it.
 - **The 3D** is `tools/arena3d/kit.mjs`, built into `js/arena3d.js`. Its models are `js/case-models.js` (about 4 MB, fetched the first time a case may be opened): `tools/blender/case_glb.py` bakes each one from the owner's Meshy model, and `node tools/arena3d/embed.mjs <folder> --cases` packs them.
 - **With no 3D**, or if it doesn't come in time, the same film plays from pictures.

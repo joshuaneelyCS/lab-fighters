@@ -1,5 +1,6 @@
 // Headless checks for opening a case: the 3D opening (?a3: the lit case, LFArena3D.kit) and the same film from pictures, which plays where
 // there is no 3D. What was in it comes out in beats: credits, every atom together, each construct's cards, then what is new or rare.
+// (Its credits as a beat like the others, as a phone that can't draw them falling has it; the fall itself: credits-fall.test.mjs.)
 // Chrome's headless shell, no windows.
 // Usage: node tests/chest-reveal.test.mjs [screenshotDir]
 //   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
@@ -32,7 +33,7 @@ async function open(viewport, opts = {}) {
   await page.goto(URL_ + (opts.a3 ? '?a3' : ''));
   await page.waitForFunction(() => window.LF && window.LF.G && window.LF.kit);
   // a fresh profile that has just won its first training game (or n of them)
-  await page.evaluate(([n, hold]) => { const o = LF.ob; o.step = 'match'; o.won = 0; o.opened = 0; o.chest = 0; o.old = false; LF.kit.K.hold = hold; for (let i = 1; i <= n; i++) LF.awardChest(i); LF.goHome(); }, [opts.chests ?? 1, !!opts.hold]);   // a won chest opens by itself (hold: its clock waits for the test)
+  await page.evaluate(([n, hold]) => { LFUI.credits.off = true; const o = LF.ob; o.step = 'match'; o.won = 0; o.opened = 0; o.chest = 0; o.old = false; LF.kit.K.hold = hold; for (let i = 1; i <= n; i++) LF.awardChest(i); LF.goHome(); }, [opts.chests ?? 1, !!opts.hold]);   // a won chest opens by itself (hold: its clock waits for the test)
   await page.waitForTimeout(150);
   return { context, page, errors };
 }

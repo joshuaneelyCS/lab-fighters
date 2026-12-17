@@ -62,8 +62,10 @@ window.LFUI = (() => {
   };
 
   // credits spinning from a point to a chip; each landing ticks the chip up by its share, with a little flash of sparkles.
-  // o.bucks: Stars instead, tumbling to a Stars chip
+  // o.bucks: Stars instead, tumbling to a Stars chip. Credits fall in a heap first, with all their weight, and fly to the chip from there
+  // (js/ui/credits.js); what follows here is for Stars, and for a phone that can't draw that
   U.flyCoins = (from, chip, total, o = {}) => {
+    if (!o.bucks && chip && U.credits && U.credits.can()) return U.credits.drop(total, {chip, base: o.base, done: o.done});
     const n = Math.max(1, Math.min(o.n || 10, total)), share = total / n, b = chip && chip.querySelector('b');
     if (!chip || U.reduce()) { if (o.done) o.done(); return {finish() {}}; }
     const to = chip.getBoundingClientRect(), tx = to.left + 18, ty = to.top + to.height / 2, anims = [];
@@ -240,7 +242,8 @@ window.LFUI = (() => {
   U.uncover = el => { covers.delete(el); if (!covers.size) document.body.classList.remove('scov'); };
   const mods = [];
   U.add = (name, m) => { U[name] = m; mods.push(m); };
-  U.page = n => { const m = {sandbox: U.sandbox, rewards: U.road, pass: U.badpass, shop: U.shop, social: U.social}[n]; if (m) m.render(); };
+  U.page = n => { const m = {sandbox: U.sandbox, rewards: U.road, pass: U.badpass, shop: U.shop, social: U.social}[n]; if (m) m.render(); if (n !== 'sandbox' && n !== 'social' && U.credits) setTimeout(U.credits.warm, 400); };   // (the pages that pay credits out: the falling ones are got ready)
+
   U.init = H => { U.H = H; for (const m of mods) if (m.init) m.init(H); LFProgress.on(() => U.chips()); };
   U.refresh = () => { U.chips(); for (const m of mods) if (m.refresh) try { m.refresh(); } catch (err) { console.error(err); } };
   return U;

@@ -111,7 +111,7 @@ const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('labfi
   await tap(page, '.bpc.f[data-n="1"]'); const s1 = await saved(page);
   check('a tap pays a reward at once, saved before it is shown', s1.pass.got.f1 === 1 && s1.coins === p0.coins + 30, s1.pass);
   check('the cell is marked as claimed', await page.evaluate(() => document.querySelector('.bpc.f[data-n="1"]').classList.contains('claimed')));
-  await sleep(1700); check('the credits land in your balance', await page.evaluate(() => +document.querySelector('.bp-cash [data-coin] b').textContent) === p0.coins + 30);
+  await page.waitForFunction(() => !LFUI.credits.cur, null, { timeout: 15000 }); await sleep(300); check('the credits land in your balance', await page.evaluate(() => +document.querySelector('.bp-cash [data-coin] b').textContent) === p0.coins + 30);
   await tap(page, '.bpc.f[data-n="1"]'); await sleep(60); check('tapped again, it gives nothing more', (await pro(page)).coins === p0.coins + 30);
   await page.evaluate(() => LFUI.badpass.go(4)); await sleep(120); await tap(page, '.bpc.f[data-n="4"]'); await sleep(500);
   const cs = await page.evaluate(() => ({ kit: LF.kit.K.on, cases: LFProgress.pro.cases.length, opened: LFProgress.pro.opened.length }));
@@ -184,7 +184,7 @@ const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('labfi
 // ---------- 4. the results say what a match earned ----------
 {
   const { context, page, errors } = await open({ width: 390, height: 844 }, { xp: 30, q: '?av' });
-  await page.evaluate(() => { const o = LFMatchmaking.makeOpponent(LFProgress.findRequest()), id = LFProgress.startMatch(o); LFUI.results.show(LFProgress.endMatch(id, 'win')); }); await sleep(6500);
+  await page.evaluate(() => { const o = LFMatchmaking.makeOpponent(LFProgress.findRequest()), id = LFProgress.startMatch(o); LFUI.results.show(LFProgress.endMatch(id, 'win')); }); await sleep(6500); await page.waitForFunction(() => document.querySelector('.px-res .g.co.on') && !LFUI.credits.cur, null, { timeout: 20000 }); await sleep(700);   // (the credits fall last)
   const r = await page.evaluate(() => { const g = document.querySelector('.px-res .g.pa'), R = e => e.getBoundingClientRect(), a = [...document.querySelectorAll('.px-res .gain .g')].map(R); return { txt: g.textContent.trim(), on: g.classList.contains('on'), row: a.every(b => Math.abs(b.top - a[0].top) < 2), fits: a.every(b => b.left >= 0 && b.right <= innerWidth), unl: document.querySelector('.px-res .unl').textContent }; });
   check('after a match: what went into the pass, beside your Chemical X and the credits, and the tier it reached', r.txt === '+30' && r.on && r.row && r.fits && /Bad Pass tier 2/.test(r.unl) && !errors.length, { ...r, errors });
   await context.close();

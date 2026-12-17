@@ -107,7 +107,7 @@ const chips = page => page.evaluate(() => ({ on: [...document.querySelectorAll('
   await page.evaluate(() => { __cues.length = 0; });
   await results(page, { result: 'win', promoted: [2], show: { you: { victory: 'flex' }, foe: { defeat: 'kneel' } } });
   await page.waitForSelector('#res');
-  await page.waitForFunction(() => document.querySelectorAll('#res .g.on').length === 2, null, { timeout: 8000 });
+  await page.waitForFunction(() => document.querySelectorAll('#res .g.on').length === 2, null, { timeout: 25000 });   // (the credits last: they fall first)
   await sleep(1400);
   await shot(page, 'pr3-results-win');
   const W = await page.evaluate(() => ({ cues: __cues.map(c => c[0]), t: __cues, freeze: LFUI.results.scene.freezeAt + LFUI.results.scene.freezeFor }));
@@ -125,10 +125,12 @@ const chips = page => page.evaluate(() => ({ on: [...document.querySelectorAll('
   await page.waitForSelector('#res'); await sleep(250);
   await page.mouse.click(200, 300);
   await sleep(100);
-  const K = await chips(page), t1 = await page.evaluate(() => LFUI.results.scene.t);
+  const K0 = await chips(page), falls = await page.evaluate(() => LFUI.credits.cur && LFUI.credits.cur.n), t1 = await page.evaluate(() => LFUI.results.scene.t);
   await sleep(500);
   const t2 = await page.evaluate(() => LFUI.results.scene.t);
-  check('a tap skips to the end: every reward shown at once', K.on.every(Boolean) && K.rp === '+30' && K.co === '+30' && K.unl >= 1, K);
+  check('a tap skips to the end: every reward shown at once, and your credits fall', K0.rp === '+30' && K0.unl >= 1 && falls === 30, { K0, falls });
+  await page.evaluate(() => LFUI.credits.cur && LFUI.credits.cur.finish()); await sleep(100); const K = await chips(page);
+  check('...then they are there too', K.on.every(Boolean) && K.rp === '+30' && K.co === '+30' && K.unl >= 1, K);
   check('...and the robots go on moving', t2 > t1 + 0.3, { t1, t2 });
   await page.click('#res [data-act="home"]');
   await page.waitForFunction(() => !document.getElementById('res'), null, { timeout: 4000 });

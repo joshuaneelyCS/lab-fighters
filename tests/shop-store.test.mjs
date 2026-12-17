@@ -276,7 +276,7 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   check('the Shop\'s balances count the bucks in', (await chips()).join() === '260,325', await chips());
   await t.page.click('[data-cx="cr-550"]');
   await t.page.waitForSelector('.sh [data-v="1"]');
-  await t.page.click('.sh [data-v="1"]'); await sleep(2400);
+  await t.page.click('.sh [data-v="1"]'); await sleep(600); await t.page.waitForFunction(() => !LFUI.credits.cur, null, { timeout: 20000 }); await sleep(300);   // (they fall, then fly up)
   const q2 = await pro(t.page);
   check('250 bucks buy 550 credits', q2.bucks === 75 && q2.coins === 810, { bucks: q2.bucks, coins: q2.coins });
   check('the Shop\'s balances follow', (await chips()).join() === '810,75', await chips());
