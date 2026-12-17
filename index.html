@@ -1549,7 +1549,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/core/botskill.js?v=3"></script>
 <script src="js/core/matchmaking.js?v=8"></script>
 <script src="js/core/store.js?v=2"></script>
-<script src="js/net/online.js?v=6"></script>
+<script src="js/net/online.js?v=7"></script>
 <script src="js/core/friends.js?v=2"></script>
 <script src="js/net/account.js?v=1"></script>
 <script src="js/plays.js?v=4"></script>
@@ -1814,7 +1814,7 @@ function loadOb(o) {             // only known steps and sane counts, so a damag
 }
 // a live duel: the host's phone runs the game; the guest's phone sends what it draws and shows what the host sends back
 const net = {state: 'none', mode: null, room: null, user: null, up: false, me: null, others: [], names: {}, role: null, vs: null, foe: 'Lab Bot', asked: null, askN: 0, no: null, declined: {}, note: '',
-  r: 0, ack: 0, cseq: 0, out: [], evs: [], eseq: 0, seen: 0, foeInk: [], again: -1, since: 0, lastHost: 0, lastSend: 0, goneAt: 0, score: {w: 0, l: 0}, dirty: false, sure: 0, inv: null, arOut: null, arIn: null, home: true};   // home: this duel is in your arena (and they're on Aux); away, it's in theirs (and you are)
+  r: 0, ack: 0, cseq: 0, out: [], evs: [], eseq: 0, seen: 0, foeInk: [], again: -1, since: 0, lastHost: 0, lastSend: 0, goneAt: 0, score: {w: 0, l: 0}, dirty: false, sure: 0, inv: null, arOut: null, arIn: null, home: true, foeSk: null};   // foeSk: the colour of their robot in a duel with a friend (a ranked match has it in RK.opp). home: this duel is in your arena (and they're on Aux); away, it's in theirs (and you are)
 try {
   const s = LFSave.load();          // the whole save document: the game's parts below, the progression record kept by LFSave
   if (s.rec && typeof s.rec === 'object') rec = {w: cnt(s.rec.w), l: cnt(s.rec.l)};
@@ -4893,7 +4893,7 @@ const arr = v => Array.isArray(v) ? v : [];
 const mapY = (y, Hs, Hr) => Hr / 2 - (y - Hs / 2) * (Hr / 2 - C.base) / (Hs / 2 - C.base);   // the other phone's half, flipped onto yours
 const lfOf = p => { const o = p && p.presence && p.presence.lf; return o && typeof o === 'object' && o.v === 1 ? o : null; };
 function pres(patch) { try { if (net.room) net.room.presence(patch).catch(() => {}); } catch (err) {} }
-function lobbyPres() { pres({lf: {v: 1, st: net.role ? 'duel' : 'bot', ask: net.role ? net.vs : net.asked, n: net.askN, vs: net.vs, again: net.again, no: net.no, name: net.mode === 'link' ? myName : null, ar: net.arIn, rk: LFSave.pro ? LFProgress.pro.rp : 0, lv: myLevel()}}); }
+function lobbyPres() { pres({lf: {v: 1, st: net.role ? 'duel' : 'bot', ask: net.role ? net.vs : net.asked, n: net.askN, vs: net.vs, again: net.again, no: net.no, name: net.mode === 'link' ? myName : null, ar: net.arIn, rk: LFSave.pro ? LFProgress.pro.rp : 0, lv: myLevel(), sk: LFSave.pro ? LFProgress.pro.skin : null}}); }   // sk: your robot's colour
 // Home and away: a battle against someone else is fought in the arena of whoever has the most Chemical X (pro.rp), and the other one is on Aux
 // (their song plays: auxNew). Rank level, the higher level; that level too, the host. Both phones work it out from the two ranks
 // in their presence (lf.rk, lf.lv), so they agree whichever of them hosts; with an older phone that says no rank it's the host's,
@@ -5377,6 +5377,7 @@ function duelBtn() {
   b.querySelector('span').textContent = net.role ? (sure ? 'Sure?' : 'Leave') : 'Duel';
   b.setAttribute('aria-label', net.role ? (sure ? 'Tap again to leave the duel' : 'Leave the duel') : 'Duel a friend');
 }
+const foeWears = l => { if (l && typeof l.sk === 'string') net.foeSk = l.sk; };   // their robot's colour, as their phone says (an older app says none: what the server knew, in a Social tab duel)
 function startDuel(p) {
   const now = performance.now();
   Object.assign(net, {role: net.me < p.peer ? 'host' : 'guest', vs: p.peer, asked: null, no: null, r: 1, foeLv: null, foeHp: 0, foeAu: null, ack: 0, cseq: 0, out: [], evs: [], eseq: 0, seen: 0, foeInk: [],
@@ -5385,6 +5386,7 @@ function startDuel(p) {
   net.home = atHome(lfOf(mine), lfOf(p), net.role === 'host');   // whose arena it is in, and so who is on Aux
   net.arOut = net.home ? arWire() : null;
   T.mode = null; T.endAct = null; coach(null); $('app').classList.remove('tut'); SB = null; $('app').classList.remove('sb'); showScr('arena');
+  foeWears(lfOf(p));
   setFoe(nameOf(p));
   $('lobby').hidden = true; $('invite').hidden = true; $('link').hidden = true;
   lobbyPres(); duelBtn();
@@ -5424,7 +5426,7 @@ function onRoom() {               // someone arrived, left or changed their pres
     const foe = by.get(net.vs), l = lfOf(foe), now = performance.now();
     if (!foe) { if (!net.goneAt) net.goneAt = now; }
     else {
-      net.goneAt = 0;
+      net.goneAt = 0; foeWears(l);
       if (l.ask !== net.me && l.vs !== net.me && now - net.since > 4000) return endDuel(net.foe + ' left the duel');
       if (net.home) arTick(l); else arTake(foe);
       const g = foe.presence.g;
@@ -5562,7 +5564,7 @@ function linkSheet() {             // invite (or join) screen
 }
 function useConn(conn, me) {
   const room = linkRoom(conn, me);
-  Object.assign(net, {room, state: 'on', mode: 'link', others: [], me: null, asked: null});
+  Object.assign(net, {room, state: 'on', mode: 'link', others: [], me: null, asked: null, foeSk: null});
   let was = false;                 // only a connection that opened and then closed counts as lost
   room.onConnection(c => { net.up = c; if (c) was = true; else if (was && !net.role && net.room === room) linkDrop(false); }, () => {});
   room.onPeers(onRoom);
@@ -8820,7 +8822,7 @@ function robotLook(s) {
 function robotPaint(s) {           // whose it is: yours in your colour (the profile's pick), its visor its own blue, an orange rim; theirs in their colour, their icon's colour on its visor, a purple rim
   const A = LFAvatar, opp = RK && RK.opp;
   if (s === 'p') return {suit: window.LFProgress && LFProgress.pro ? A.suit(LFProgress.pro.skin) : null, tint: null, rim: [0.5, 0.28, 0.1]};
-  return {suit: opp ? A.suit(opp.skin) : null, tint: opp && window.LFUI && LFUI.icon ? A.rgb(LFUI.icon(opp.icon).c) : rgb01(SIDE.b.main), rim: [0.31, 0.21, 0.5]};
+  return {suit: A.suit(opp ? opp.skin : net.role ? net.foeSk : null), tint: opp && window.LFUI && LFUI.icon ? A.rgb(LFUI.icon(opp.icon).c) : rgb01(SIDE.b.main), rim: [0.31, 0.21, 0.5]};
 }
 function robots3d(T) {             // each platform, and the robot on it (once the 3D arena has the robot)
   const on = robotOn(), now = performance.now() / 1000;
@@ -9719,7 +9721,7 @@ function onlineDrop() {             // out of the matchmaking server's room (a r
 function startFriendly(room, foe) {
   if (net.role || RK || T.mode === 'tut' || net.mode === 'online' || net.mode === 'friend') return false;   // (busy: the Social tab told the server so)
   PR = null;
-  Object.assign(net, {room, mode: 'friend', state0: net.state, state: 'on', up: true, others: [], me: null, asked: null, oppName: foe.name});
+  Object.assign(net, {room, mode: 'friend', state0: net.state, state: 'on', up: true, others: [], me: null, asked: null, oppName: foe.name, foeSk: foe.skin || null});
   room.onConnection(c => { if (net.room === room) net.up = c; });
   room.onPeers(onRoom);
   room.onGone(why => { if (net.room === room) endDuel(net.oppName + (why === 'lost' ? ' lost their connection' : ' left the duel')); });
@@ -11757,6 +11759,7 @@ window.LF = {
   CANNON: {SET: CANNONSET, LOCK: CANNONLOCK, POWER: CANNONPOWER, STEP: CANNONSTEP, LIT: CANNONLIT, RUSH: CANNONRUSH, UP: CANNONUP, PARTS: CANNONPARTS, HATCH: CANNONHATCH},
   DOWN: {OFF: CANNONOFF, SINK: CANNONSINK, SHUT: CANNONSHUT, GONE: CANNONGONE, PARTS: CANNONDOWN, SPUTTER: CANNONSPUTTER}, get downs() { return G.downs.map(d => Object.assign({id: d.c.id, own: d.own, x: d.x, y: d.y, yaw: d.yaw, beats: (d.beats || []).slice()}, downLook(d))); }, downLight: t => cannonDownLight(t),
   get countSnds() { return Object.fromEntries(['cbeep', 'chorn', 'ann3', 'ann2', 'ann1', 'ann0'].map(k => [k, {n: SMP[k].n, len: SMP[k].buf ? +SMP[k].buf.duration.toFixed(2) : 0}])); }, countArt: () => countArt(), COUNT,
+  suits: () => ({me: robotPaint('p').suit, foe: robotPaint('b').suit}),   // what each robot in the arena wears (null: the robot's own white)
   koSaid: () => KO.said, hits: () => HITS.list.map(q => ({by: q.by, own: q.own, what: q.what, dmg: Math.round(q.dmg * 10) / 10, x2: q.x2, shown: q.txt.s})),   // the knockout line said last (null: none), the Sandbox's list of hits
   get koSnds() { return Object.fromEntries(['lhit', 'rhit', 'kohit', 'ko1', 'ko2', 'ko3'].map(k => { const S = SMP[k]; return [k, {n: S.n, len: S.buf ? +S.buf.duration.toFixed(2) : 0, rate: S.last ? S.last.s.playbackRate.value : null, at: S.at0}]; })); }, KO, LINEHITS, koSnd: () => koSnd(),   // the knockout's and the line's sounds (tests/knockout.test.mjs)
   get deploySnds() { return {n: SMP.deploy.n, at: SMP.deploy.at0, playing: DEPLOYSND.size, cut: SMP.deploy.cut, buf: SMP.deploy.buf}; }, things3d: () => things3d(), fxKinds: () => { const o = {}; for (let i = 0; i < FXQ.n; i++) { const k = FXQ.q[i * 16 + 8]; o[k] = (o[k] || 0) + 1; } return o; },   // this frame's particles of light, by kind (FXK)
