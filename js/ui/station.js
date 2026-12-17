@@ -20,7 +20,7 @@ LFUI.add('station', (() => {
   // ---------- the pictures on the buttons ----------
   const I = (p, x = '') => `<svg viewBox="0 0 24 24" aria-hidden="true"${x}>${p}</svg>`;
   const IC = {
-    play: I('<path d="M7.500 4.500v15l12-7.500z" fill="currentColor"/>'), ok: I('<path d="m5 12.500 4.500 4.500L19 7"/>')
+    ok: I('<path d="m5 12.500 4.500 4.500L19 7"/>')
   };
   const bluish = col => { const [r, g, b] = rgb(col); return b > .6 && b - r > .25; };   // (a robot that would be lost on the blue behind it)
   const look = () => U.profile.look ? U.profile.look() : {card: 'concrete', entrance: 'guard'};
@@ -156,9 +156,9 @@ LFUI.add('station', (() => {
     const el = U.el(`<div class="stn" id="station" role="dialog" aria-label="Customize your robot"><div class="st-dr">
       <div class="st-tabs" role="tablist">${list.map(x => `<button type="button" role="tab" class="st-tab t-${x.id}" data-tab="${x.id}" aria-selected="false" aria-label="${x.name}"><span class="st-tk"></span><i>${x.name}</i></button>`).join('')}</div>
       <div class="st-items" role="radiogroup"></div>
-      <div class="st-foot"><button type="button" class="st-play" data-play hidden>${IC.play}<span>Watch</span></button><button type="button" class="donekey st-done" data-done><span>Done</span></button></div><span class="st-sh" aria-hidden="true"></span></div></div>`);
-    document.body.appendChild(el); const items = el.querySelector('.st-items'), play = el.querySelector('[data-play]');
-    const tile = (o) => `<button type="button" role="${o.multi ? 'checkbox' : 'radio'}" class="st-it ${o.cls || ''}${o.lock ? ' lk' : ''}" data-kind="${o.kind}" data-id="${o.id}" aria-checked="${!!o.on}" aria-label="${U.esc(o.name)}${o.lock ? ', ' + U.esc(o.lock) : ''}"${o.css ? ` style="${o.css}"` : ''}><span class="st-pic">${o.pic || ''}</span><b>${U.esc(o.short || o.name)}</b>${o.lock ? `<span class="st-lk">${o.lockN ? `<em>${o.lockN}</em>` : ''}</span>` : ''}<span class="st-ok" aria-hidden="true">${IC.ok}</span></button>`;
+      <div class="st-foot"><button type="button" class="donekey st-done" data-done><span>Done</span></button></div><span class="st-sh" aria-hidden="true"></span></div></div>`);
+    document.body.appendChild(el); const items = el.querySelector('.st-items');
+    const tile = (o) => `<button type="button" role="${o.multi ? 'checkbox' : 'radio'}" class="st-it ${o.cls || ''}${o.lock ? ' lk' : ''}" data-kind="${o.kind}" data-id="${o.id}" aria-checked="${!!o.on}" aria-label="${U.esc(o.name)}${o.lock ? ', ' + U.esc(o.lock) : ''}"${o.kind === 'victory' ? ' aria-description="Hold to watch"' : ''}${o.css ? ` style="${o.css}"` : ''}><span class="st-pic">${o.pic || ''}</span><b>${U.esc(o.short || o.name)}</b>${o.lock ? `<span class="st-lk">${o.lockN ? `<em>${o.lockN}</em>` : ''}</span>` : ''}<span class="st-ok" aria-hidden="true">${IC.ok}</span></button>`;
     // a song is its record, the owner's vinyl (tools/vinyl): its cover lies on the label, behind the record's picture, which has a window there with the light still on it
     const BLANK = 'media/vinyl/blank.webp?v=1', record = cover => `<span class="st-rec"><span class="st-lab"><img class="st-cov" src="${cover}" alt="" draggable="false"></span><img class="st-vin" src="media/vinyl/record.webp?v=1" alt="" draggable="false"></span>`;
     const FILL = {
@@ -194,7 +194,6 @@ LFUI.add('station', (() => {
       items.setAttribute('aria-label', TABS.find(x => x.id === id).name); items.setAttribute('role', id === 'victory' ? 'group' : 'radiogroup');
       items.innerHTML = FILL[id]().join(''); items.scrollLeft = 0; names(); bots(); items.classList.remove('in'); void items.offsetWidth; items.classList.add('in');
       const on = items.querySelector('[aria-checked="true"]'); if (on) items.scrollLeft = Math.max(0, on.offsetLeft - items.clientWidth / 2 + on.offsetWidth / 2);
-      play.hidden = id !== 'victory';
       if (was === 'music') song(null); if (was === 'card') dropCard(); if (was) move(null);
       if (id === 'card') { thumbs(); if (!quiet) begin('card', look().card); }
       else if (!quiet) begin('hello', id);
@@ -218,21 +217,31 @@ LFUI.add('station', (() => {
       else if (kind === 'victory') {
         const lk = LFCine.lock(id), d = LFCine.get(id); if (lk) return no(lk === 'level' ? `Unlocks at level ${(d.unlock || {}).level}` : lk === 'shop' ? 'In the shop soon' : 'Locked');
         const on = LFCine.worn(), want = on.includes(id) ? on.filter(x => x !== id) : on.concat(id); if (!want.length) { H.sfx('deny'); begin('no'); return false; }   // (one always stays on)
-        LFCine.wear(want); H.sfx('tick'); tick(LFCine.worn()); if (want.includes(id)) { E.film = id; move('cheerup', 2.4); begin('cheer'); } else begin('thumb');
+        LFCine.wear(want); H.sfx('tick'); tick(LFCine.worn()); if (want.includes(id)) { move('cheerup', 2.4); begin('cheer'); } else begin('thumb');
       }
       return true;
     }
     const pickSong = () => { const L = LFProgress.songs(); return L[Math.floor(Math.random() * L.length)] || null; };
     function song(id) { E.song = id || null; if (H.song) H.song.demo(id || null); E.ringTo = id ? rgb(songOf(id).col) : null; el.classList.toggle('playing', !!id); }
-    function film() {                                         // the victory, as a win of yours plays it
-      const on = LFCine.worn(), id = on.includes(E.film) ? E.film : on[Math.floor(Math.random() * on.length)]; H.sfx('tick'); H.unlock(); song(null); me.film = true;
+    function film(id) {                                       // a victory, as a win of yours plays it
+      H.sfx('tick'); H.unlock(); song(null); me.film = true;
       LFCine.play({id, preview: true, over: true, onDone: () => { me.film = false; run(); }, who: {name: H.name || 'Researcher', skin: P.skin, card: look().card}});
     }
+    // a victory's card held down plays its film, any of them, worn or not, locked or not. Let go sooner it's a tap, moved it's a swipe along the row;
+    // once the film is on, the finger coming up does nothing more (lp.on)
+    const HOLD = 420, lp = {b: null, t: 0, x: 0, y: 0, on: false};
+    const letGo = () => { clearTimeout(lp.t); if (lp.b) lp.b.classList.remove('hold'); lp.b = null; };
+    el.addEventListener('pointerdown', e => {
+      letGo(); lp.on = false; const b = e.isPrimary && !e.button && e.target.closest('.st-it[data-kind="victory"]'); if (!b || over || leaving >= 0 || t < T.panel) return;
+      Object.assign(lp, {b, x: e.clientX, y: e.clientY}); b.classList.add('hold');
+      lp.t = setTimeout(() => { letGo(); if (over || leaving >= 0 || me.film || !b.isConnected) return; lp.on = true; H.noTap(); H.buzz(14); film(b.dataset.id); }, HOLD);
+    });
+    el.addEventListener('pointermove', e => { if (lp.b && Math.hypot(e.clientX - lp.x, e.clientY - lp.y) > 10) letGo(); });
+    for (const k of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(k, letGo);
     el.addEventListener('click', e => {
-      const b = e.target.closest('button'); if (!b || over) return; H.unlock();
+      const b = e.target.closest('button'); if (!b || over || lp.on && e.detail) return; H.unlock();
       if (b.dataset.tab) { H.buzz(5); show(b.dataset.tab); }   // (its sound: BTNSND in index.html)
       else if (b.dataset.kind) pick(b.dataset.kind, b.dataset.id);
-      else if ('play' in b.dataset) film();
       else if ('done' in b.dataset) { H.buzz(8); close(); }
     });
     const key = e => { if (e.key === 'Escape') close(); }; addEventListener('keydown', key);

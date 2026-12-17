@@ -672,7 +672,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/avatar.css?v=7">
 <link rel="stylesheet" href="css/aux.css?v=2">
 <link rel="stylesheet" href="css/launch.css?v=9">
-<link rel="stylesheet" href="css/station.css?v=12">
+<link rel="stylesheet" href="css/station.css?v=13">
 <link rel="stylesheet" href="css/pass.css?v=2">
 <link rel="stylesheet" href="css/badpass.css?v=7">
 <link rel="stylesheet" href="css/exhibits.css?v=3">
@@ -11709,7 +11709,7 @@ LF.prog = {startRanked, practice, sandbox, get SB() { return SB; }, upCoins, get
 const HOST = {
   get ob() { return ob; }, CARDS, CRAFT, MATS, MAXLV, save, sfx, buzz, rumble, unlock: unlockAudio, toast,
   smp: (k, rate = 1) => !muted && SMP[k] ? !!smpPlay(SMP[k], rate) : false,   // a recorded sound by its name in SMP (js/present.js: the VS impact)
-  play: (k, o) => smpNamed(k, o), hush: (me, k) => smpFade(me, k), armSnd,     // ...with its start, level and fade, and what stops it; one of the robot arms moving
+  play: (k, o) => smpNamed(k, o), hush: (me, k) => smpFade(me, k), armSnd, noTap: () => { TAP.id = null; },     // ...with its start, level and fade, and what stops it; one of the robot arms moving; the finger that is down is no tap (a long press that has done its work)
   buf: k => { const S = SMP[k]; if (S && !S.buf) smpLoad(S); return S && S.buf || null; },   // ...or just the recording, for one who plays it their own way (js/ui/credits.js); null, and on its way, the first time
   song: {demo: songDemo, beat: () => auxBeat(), mine: () => myPick()},                                                                            // a song tried out (js/ui/station.js), and where its beat is
   audio: () => !muted && AC && AC.state === 'running' && master && nbuf ? {ac: AC, out: master, noise: nbuf} : null,   // the sound graph for the victory cinematics' own sounds (js/cine.js)
