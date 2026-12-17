@@ -27,7 +27,7 @@ for (const id of ids) {
   if (only !== 'all' && id !== only) continue;
   const len = await page.evaluate(id => LFCine.get(id).len, id);
   const T = times.length ? times : Array.from({ length: 16 }, (_, i) => +(i * (len + 0.6) / 15).toFixed(2));
-  await page.evaluate(([id, card]) => { window.__p = LFCine.play({ id, who: { name: 'Josh', card }, manual: true, stay: true }); }, [id, process.env.CARD || 'concrete']);
+  await page.evaluate(([id, card, name]) => { window.__p = LFCine.play({ id, who: { name, card }, manual: true, stay: true }); }, [id, process.env.CARD || 'concrete', process.env.NAME || 'Josh']);
   await page.waitForFunction(() => window.__p && window.__p.ready, null, { timeout: 20000 });
   let t = 0; const files = [];
   for (const u of T) {

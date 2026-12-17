@@ -7,7 +7,7 @@
 #mm{z-index:71;display:block;background:none}
 #mm.found{z-index:49}                                                   /* under the versus screen, which comes in over it */
 /* the words stand in the glass; here they are for a screen reader, and for a phone that can't draw the tube (.plain) */
-#mm .mm-h{position:absolute;left:0;right:0;top:44%;margin:0;padding:0 12px;font-size:clamp(19px,6.2vw,27px);white-space:nowrap;opacity:0;pointer-events:none;
+#mm .mm-h{position:absolute;left:0;right:0;top:44%;margin:0;padding:0 12px;font:700 clamp(17px,5.4vw,24px)/1.2 'Avenir Next',Avenir,'Segoe UI',system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap;opacity:0;pointer-events:none;
   --sp-c:#eafcff;--sp-o:.12em;--sp-ink:#04141b;filter:drop-shadow(0 0 .5em #3fdcff88)}
 #mm.plain{background:radial-gradient(90% 60% at 50% 46%,#14505eee 0,#0a2c37f5 50%,#04161dfa 100%)}
 #mm.plain .mm-h{opacity:1}

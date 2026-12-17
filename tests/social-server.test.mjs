@@ -4,8 +4,10 @@
 //   npm run server:dev   (it passes --var LF_TEST:1), then node tests/social-server.test.mjs [ws://127.0.0.1:8799/ws]
 import WebSocket from 'ws';
 import crypto from 'crypto';
+import { needServer } from './need-server.mjs';
 
 const URL = process.argv[2] || 'ws://127.0.0.1:8799/ws';
+await needServer(URL);
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
 const sleep = ms => new Promise(r => setTimeout(r, ms));

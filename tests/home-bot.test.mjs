@@ -45,7 +45,7 @@ const S = page => page.evaluate(() => HOMEBOT.state());
 // the robot's canvas copied out right after a draw (WebGL clears it once it is on screen), summed over a few spots
 // given in the painting's pixels: mean colour and alpha of a 9 x 9 block round each
 const sample = (page, spots) => page.evaluate(spots => {
-  const cv = document.getElementById('hmBot'), BOX = [295, 575, 645, 1135], kx = cv.width / (BOX[2] - BOX[0]);
+  const cv = document.getElementById('hmBot'), BOX = [295, 475, 645, 1135], kx = cv.width / (BOX[2] - BOX[0]);
   HOMEBOT.draw();
   const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height;
   const x = c.getContext('2d'); x.drawImage(cv, 0, 0);
@@ -69,7 +69,7 @@ const settle = async (page, aim, secs = 2.5) => { await page.evaluate(([a, s]) =
   const fit = await page.evaluate(() => {
     const im = document.getElementById('hmBg'), r = im.getBoundingClientRect(), c = document.getElementById('hmBot').getBoundingClientRect();
     const s = Math.max(r.width / 941, r.height / 1672), ox = r.left + (r.width - 941 * s) * 0.5, oy = r.top + (r.height - 1672 * s) * 0.45;
-    return { dx: Math.abs(c.left - (ox + 295 * s)), dy: Math.abs(c.top - (oy + 575 * s)), dw: Math.abs(c.width - 350 * s), dh: Math.abs(c.height - 560 * s) };
+    return { dx: Math.abs(c.left - (ox + 295 * s)), dy: Math.abs(c.top - (oy + 475 * s)), dw: Math.abs(c.width - 350 * s), dh: Math.abs(c.height - 660 * s) };
   });
   check('its canvas covers the painting\'s robot box exactly', Math.max(fit.dx, fit.dy, fit.dw, fit.dh) < 0.6, fit);
   const f0 = s.frames; await sleep(1500); const s1 = await S(page);   // (headless Chrome draws on the CPU: give it time)
@@ -108,18 +108,14 @@ const settle = async (page, aim, secs = 2.5) => { await page.evaluate(([a, s]) =
   await context.close();
 }
 
-// ---- 1b. in training, the home shows just the robot: a waiting chest stands at its feet (its head and visor show above it), the button on the floor below ----
-for (const vp of [{ width: 390, height: 844 }, { width: 375, height: 667 }]) {
+// ---- 1b. in training: a chest you won stands on the platform (the robot's head shows above it), clear of the training's bar; FIGHT on the floor below, where it always is ----
+for (const vp of [{ width: 390, height: 844 }, { width: 375, height: 667 }, { width: 320, height: 568 }]) {
   const { context, page, errors } = await open(vp, { training: true });
-  const r = await page.evaluate(() => { const R = e => e.getBoundingClientRect(), vis = e => !e.hidden && R(e).width > 2 && getComputedStyle(e).visibility !== 'hidden';
-    return { crate: vis(document.getElementById('crate')), reveal: LF.kit.K.on && !document.getElementById('kit').hidden, words: ['hmT', 'hmS', 'deck', 'loot', 'hmTip'].filter(id => vis(document.getElementById(id))) }; });
-  check(`${vp.width}x${vp.height}: a won chest never waits on Home (its reveal opens), and no words or cards cover the robot`, !r.crate && r.reveal && r.words.length === 0, r);
-  await page.evaluate(() => LF.kit.close()); await sleep(600);
-  // after the chest: the button stands on the floor, between the platform and the menu (on the shortest phones there is no floor there: it stands over the platform's front, clear of the boots)
-  await page.evaluate(() => { LF.ob.step = 'upgrade'; LF.goHome(); }); await sleep(300);
-  const b = await page.evaluate(() => { const y = paintY(1226, 1080), g = document.getElementById('hmGo').getBoundingClientRect(), row = document.getElementById('hmRow'), n = document.getElementById('nav').getBoundingClientRect();
-    const bot = row.hidden ? g.bottom : row.getBoundingClientRect().bottom; return { foot: y[0], boots: y[1], top: g.top, bot, nav: n.top, mid: (g.top + bot) / 2, floor: (y[0] + n.top) / 2, cx: (g.left + g.right) / 2, vw: innerWidth }; });
-  check(`${vp.width}x${vp.height}: the button is on the floor between the platform and the menu`, b.top > b.boots && b.bot < b.nav - 20 && (vp.height < 700 || b.top > b.foot - 4) && Math.abs(b.cx - b.vw / 2) < 2, b);
+  const r = await page.evaluate(() => { const R = q => document.querySelector(q).getBoundingClientRect(), y = paintY(610, 1226, 1080), c = R('#crate'), b = R('#hub .trb'), g = R('#hub .hbattle'), n = R('#nav');
+    return { crate: !document.getElementById('crate').hidden, top: c.top, bottom: c.bottom, cx: c.left + c.width / 2, head: y[0], foot: y[1], bar: [b.top, b.bottom], go: [g.top, g.bottom], nav: n.top, says: document.querySelector('#hub .hbattle').textContent, vw: innerWidth }; });
+  const at = `${vp.width}x${vp.height}`;
+  check(`${at}: a won chest waits on the platform${vp.height < 700 ? '' : ', the robot\'s head above it'}`, r.crate && (vp.height < 700 || r.top > r.head + 8) && Math.abs(r.cx - r.vw / 2) < 2 && r.bottom < r.foot + 30, r);
+  check(`${at}: the training's bar stands clear between the chest and FIGHT, which says FIGHT`, r.bar[0] > r.bottom - 12 && r.bar[1] <= r.go[0] && r.go[1] < r.nav && r.says === 'FIGHT', r);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `home-bot-chest-${vp.width}.png`) });
   check('no errors', errors.length === 0, errors.join(' | '));
   await context.close();
@@ -150,7 +146,7 @@ for (const vp of [{ width: 390, height: 844 }, { width: 375, height: 667 }]) {
   const fit = await page.evaluate(() => {
     const im = document.getElementById('hmBg'), r = im.getBoundingClientRect(), c = document.getElementById('hmBot').getBoundingClientRect();
     const s = Math.max(r.width / 941, r.height / 1672), ox = r.left + (r.width - 941 * s) * 0.5, oy = r.top + (r.height - 1672 * s) * 0.45;
-    return { dx: Math.abs(c.left - (ox + 295 * s)), dy: Math.abs(c.top - (oy + 575 * s)), dw: Math.abs(c.width - 350 * s) };
+    return { dx: Math.abs(c.left - (ox + 295 * s)), dy: Math.abs(c.top - (oy + 475 * s)), dw: Math.abs(c.width - 350 * s) };
   });
   check('after a resize the canvas is still over the robot\'s box', Math.max(fit.dx, fit.dy, fit.dw) < 0.6, fit);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'home-bot-desk.png') });

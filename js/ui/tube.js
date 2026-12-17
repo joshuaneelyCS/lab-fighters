@@ -416,15 +416,14 @@ void main() { vec3 c = texture(uS, vT).rgb, b = texture(uB, vT).rgb * uBl; c = 1
     }
     return {data: d, w: n, h: n};
   }
-  // the words that stand in the glass, in the game's own lettering: one picture each, drawn once
-  const WORDS = [['Searching', 'for', 'opponent'], ['Opponent', 'found!']];
-  async function words(lines) {
-    const W = 768, Hh = 768, c = document.createElement('canvas'); c.width = W; c.height = Hh; const g = c.getContext('2d');
-    const fam = getComputedStyle(document.documentElement).getPropertyValue('--spray') || "'Drip','Knewave',sans-serif", face = px => `400 ${px}px ${fam}`;
-    try { await document.fonts.load(face(60), 'Searching for opponent found!'); } catch (e) {}
-    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.lineJoin = 'round';
-    let px = 200; g.font = face(px); const wide = Math.max(...lines.map(l => g.measureText(l.toUpperCase()).width)); px *= W * 0.9 / wide; px = Math.min(px, 225); g.font = face(px);
-    const gap = px * 1.06; lines.forEach((l, i) => { const y = Hh / 2 + (i - (lines.length - 1) / 2) * gap; g.fillText(l.toUpperCase(), W / 2, y); });
+  // the words that stand in the glass, set as the victory screen's are (js/present.js): a small clean line over one big slanted word. One picture each, drawn once
+  const WORDS = [['SEARCHING FOR', 'OPPONENT'], ['OPPONENT', 'FOUND']], CLEAN = "'Avenir Next',Avenir,'Segoe UI',system-ui,sans-serif";
+  function words([small, big]) {
+    const W = 768, Hh = 768, c = document.createElement('canvas'); c.width = W; c.height = Hh; const g = c.getContext('2d'), P = window.LFPresent;
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff';
+    const h = Math.min(250, W * 0.94 / P.inked(big)); P.ink(g, big, W / 2, Hh / 2 + 44, h);
+    let px = 92; const face = () => { g.font = `700 ${px}px ${CLEAN}`; if ('letterSpacing' in g) g.letterSpacing = px * 0.07 + 'px'; }; face(); const w = g.measureText(small).width; if (w > W * 0.9) { px *= W * 0.9 / w; face(); }
+    g.fillText(small, W / 2 + px * 0.035, Hh / 2 + 44 - h / 2 - px * 0.78);
     return c;
   }
 
@@ -440,10 +439,10 @@ void main() { vec3 c = texture(uS, vT).rgb, b = texture(uB, vT).rgb * uBl; c = 1
     await script('js/tube-model.js?v=1');
     const M = window.LFTubeModel;
     const [mesh, col, nrm, orm, home] = await Promise.all([inflate(M.mesh), picture(M.col), picture(M.nrm), picture(M.orm), picture(HOMEPIC)]);
-    const said = []; for (const w of WORDS) said.push(await words(w));
+    const said = []; for (const w of WORDS) said.push(words(w));
     // the robot: the avatar's (js/avatar.js), in Home's light as HOMEBOT has it, with the light from under it; below the platform's top it is
     // seen only through the open hatch. Its alpha is how much it blooms (its mirror image's: that it is there)
-    const ROBOT = {uni: ['uOpen', 'uShade', 'uVig', 'uUnd', 'uSide'], decl: 'uniform float uOpen, uShade, uVig, uSide; uniform vec3 uUnd;',
+    const ROBOT = {solid: true, uni: ['uOpen', 'uShade', 'uVig', 'uUnd', 'uSide'], decl: 'uniform float uOpen, uShade, uVig, uSide; uniform vec3 uUnd;',
       first: `if (vW.z < 0.0) { vec2 q = vec2(0.0, -${D}.0) + (vW.xy + vec2(0.0, ${D}.0)) * ${EYE}.0 / (${EYE}.0 - vW.z); if (length(q) > ${RH} || abs(q.x) > uOpen * ${RH + 0.4}) discard; }`,
       last: HOMEBOT.LIGHT + ` float und = pow(clamp(0.45 - g.y * 0.75, 0.0, 1.0), 2.2); c += uUnd * und * (0.35 + 0.65 * dot(c, vec3(0.33))) * (1.0 - 0.5 * glass);
   if (uSide > 0.0) { float y = gl_FragCoord.y * uShade; c = mix(c, vec3(.0235, .1333, .1686), uVig * clamp((y - .58) / .22, 0.0, 1.0) * .549); al = 0.10 * und * length(uUnd) + uFlash * 0.4; }`};
@@ -472,7 +471,7 @@ void main() { vec3 c = texture(uS, vT).rgb, b = texture(uB, vT).rgb * uBl; c = 1
     const cyl = grid(72, 1, (u, v) => [u * 2 * Math.PI, v]), rope = grid(300, 11, (u, v) => [u, v * 2 * Math.PI]), sheet = grid(16, 1, (u, v) => [u, v]);
     const seeds = []; let sd = 5; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647; for (let i = 0; i < 90; i++) seeds.push(rnd(), rnd(), rnd(), rnd()); const sb = buf(new Float32Array(seeds));
     const F2 = b => ({aQ: [b, 2, gl.FLOAT]});
-    const robot = await LFAvatar.painter(gl, 1024, {more: ROBOT});
+    const robot = await LFAvatar.painter(gl, 1024, {more: ROBOT}); await robot.dressed(suit()).catch(() => {});
     const T = {pic: tex(home), col: tex(col, {flip: true}), nrm: tex(nrm, {flip: true}), orm: tex(orm, {flip: true}), noi: tex(noise(), {wrap: true}), say: said.map(s => tex(s, {flip: true, pre: true}))};
     for (const s of said) s.width = s.height = 1;
     const VA = {};

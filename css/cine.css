@@ -25,22 +25,21 @@
 .cine.cn-frame-on .cn-frame{opacity:1;animation:cnFrame .2s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes cnFrame{from{transform:scale(1.12);opacity:0}}
 
-/* ---- the name: the game's graffiti lettering, bottom left, slammed on at the hit; the cinematic's word tagged above it ---- */
-.cine .cn-who{position:absolute;z-index:3;left:max(16px,env(safe-area-inset-left));right:max(16px,env(safe-area-inset-right));bottom:max(96px,calc(env(safe-area-inset-bottom) + 86px));
-  display:grid;justify-items:start;gap:0;text-align:left;pointer-events:none}
-.cine .px-name{display:block;max-width:100%;font:400 clamp(34px,calc(min(90vw,440px) / (var(--n) * .58 + .5)),66px)/1.05 var(--spray);letter-spacing:.01em;white-space:nowrap;color:#fff;
-  -webkit-text-stroke:.13em var(--ink);paint-order:stroke fill;
-  text-shadow:0 .055em 0 var(--c-base,#6a35e6),0 .1em 0 var(--c-base,#6a35e6),0 .14em 0 var(--ink);   /* no glow: the box below cuts it off square, a tinted panel behind the name */
-  transform:rotate(-6deg) skewX(-9deg);transform-origin:left bottom;opacity:0}
-.cine .px-name>span{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;padding:.08em .16em .16em .06em;vertical-align:bottom}
-.cine .cn-word{display:block;min-height:1em;margin:0 0 -.12em .3em;font:400 clamp(30px,10vw,46px)/1 var(--spray);color:var(--c-hi,#ffd23a);
-  -webkit-text-stroke:.11em var(--ink);paint-order:stroke fill;text-shadow:0 .08em 0 var(--ink);transform:rotate(-9deg);transform-origin:left bottom;opacity:0}
-.cine .cn-word.painted{-webkit-text-stroke:0;text-shadow:none;margin:0 0 -.05em 0}
-.cine .cn-word canvas{display:block;max-width:none}
-.cine.cn-name-on .px-name{opacity:1;animation:cnSlam .3s cubic-bezier(.2,1.5,.4,1) both}
-.cine.cn-word-on .cn-word{opacity:1;animation:cnTag .26s cubic-bezier(.2,1.4,.4,1) both}
-@keyframes cnSlam{0%{opacity:0;transform:rotate(-14deg) skewX(-9deg) scale(2.6) translateX(-30%)}55%{opacity:1}100%{transform:rotate(-6deg) skewX(-9deg)}}
-@keyframes cnTag{0%{opacity:0;transform:rotate(-9deg) scale(.4)}60%{opacity:1;transform:rotate(-9deg) scale(1.15)}100%{transform:rotate(-9deg)}}
+/* ---- who won, as the posters say it (css/present.css): the name small, clean and upright, slid in at the hit; under it the film's word in
+   the display lettering of VICTORY and VS (LFPresent.word), slammed on. Bottom left; both edged in ink, for what is behind them moves ---- */
+.cine .cn-who{position:absolute;z-index:3;left:max(30px,env(safe-area-inset-left));right:max(26px,env(safe-area-inset-right));bottom:max(102px,calc(env(safe-area-inset-bottom) + 92px));
+  display:grid;justify-items:start;gap:7px;text-align:left;pointer-events:none;--h:min(25vw,13vh,132px)}
+.cine .cn-nm{display:block;font:700 clamp(22px,calc(var(--h)*.35),42px)/1.12 'Avenir Next','Avenir','Segoe UI',system-ui,-apple-system,sans-serif;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap;color:#fff;
+  -webkit-text-stroke:.2em var(--ink);paint-order:stroke fill;opacity:0}
+.cine .cn-nm>span{display:inline-block}   /* (made to fit: js/cine.js) */
+.cine .cn-word{display:block;height:var(--h);margin-left:calc(var(--h)*-.045);color:#fbffd6;opacity:0;transform-origin:20% 60%;font:400 var(--h)/1 var(--spray)}
+.cine .px-let{display:block;height:100%;width:auto;overflow:visible;fill:currentColor}
+.cine .px-let g{stroke:var(--ink);stroke-width:9;stroke-linejoin:round;paint-order:stroke}
+.cine .px-dust{fill:none;stroke:#d8f53a;stroke-linecap:round;opacity:.85}
+.cine.cn-name-on .cn-nm{opacity:1;animation:cnIn .28s cubic-bezier(.2,.9,.25,1) both}
+.cine.cn-word-on .cn-word{opacity:1;animation:cnSlam .34s cubic-bezier(.2,1.25,.35,1) both}
+@keyframes cnIn{from{opacity:0;transform:translateX(-34px)}}
+@keyframes cnSlam{0%{opacity:0;transform:scale(2.3)}45%{opacity:1}100%{transform:none}}
 
 /* ---- the way in: the logo card over the arena, on a paint splat, blown away by the flash ---- */
 .cine .cn-card{position:absolute;inset:0;z-index:6;display:grid;place-items:center;pointer-events:none;opacity:0;
@@ -68,7 +67,7 @@
   transform:translate(-50%,140%);opacity:0;pointer-events:none}
 .cine.cn-next-on .cn-next{opacity:1;pointer-events:auto;transform:translate(-50%,0);transition:transform .32s cubic-bezier(.2,1.4,.4,1),opacity .2s}
 /* skipped: no entrance animations, everything simply there */
-.cine.cn-skip-on .px-name,.cine.cn-skip-on .cn-word,.cine.cn-skip-on .cn-frame{animation:none}
+.cine.cn-skip-on .cn-nm,.cine.cn-skip-on .cn-word,.cine.cn-skip-on .cn-frame{animation:none}
 .cine.cn-cut{pointer-events:none}
 .cine.cn-cut .cn-stage,.cine.cn-cut>button{opacity:0!important;transition:opacity .13s ease-in}
 .cine.out{animation:fadeOut .3s ease-in forwards;pointer-events:none}
@@ -76,7 +75,7 @@
 /* a preview from the profile: the same film, NEXT closes it */
 .cine.cn-over .cn-next{font-size:24px}
 @media (prefers-reduced-motion:reduce){.cine *{animation:none!important;transition:none!important}}
-@media (max-height:700px){.cine .cn-who{bottom:max(82px,calc(env(safe-area-inset-bottom) + 76px))}.cine .cn-next{min-height:50px;font-size:23px}}
+@media (max-height:700px){.cine .cn-who{bottom:max(86px,calc(env(safe-area-inset-bottom) + 80px))}.cine .cn-next{min-height:50px;font-size:23px}}
 /* played from the profile: over its sheet */
 .cine.cn-over{z-index:80}
 

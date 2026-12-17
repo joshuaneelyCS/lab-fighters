@@ -29,9 +29,10 @@ async function open(query = '', tutorial = false) {
   const page = await context.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
-  if (!tutorial) await page.addInitScript(seed, [ALL, tutorial]);   // no save at all: a first visit, which starts the tutorial
+  if (!tutorial) await page.addInitScript(seed, [ALL, tutorial]);   // no save at all: a first visit
   await page.goto(pathToFileURL(FILE).href + query);
   await page.waitForFunction(() => window.LF && window.LF.G);
+  if (tutorial) await page.evaluate(() => LF.tutStart());
   await page.evaluate(() => {
     const seg = (cs, n = 8) => { const o = [cs[0]]; for (let i = 1; i < cs.length; i++) for (let k = 1; k <= n; k++) o.push({ x: cs[i - 1].x + (cs[i].x - cs[i - 1].x) * k / n, y: cs[i - 1].y + (cs[i].y - cs[i - 1].y) * k / n }); return o; };
     window.TT = {

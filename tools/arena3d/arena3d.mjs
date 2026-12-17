@@ -40,11 +40,12 @@
 //   DAIS_R across its radius, col: [r, g, b] its glowing rings, flash 0-1). A bot is that player's robot (js/avatar.js's own mesh,
 //   skeleton and look, once LFArena3D.figure has it): x, y where it stands, z how high (the dais's top), yaw (0: facing up the
 //   board), s: board units per robot unit (it is 50 tall), bones: LFAvatar.bones(pose), glow (its visor), tint: [r, g, b] its
-//   visor's colour or null, suit: {col, fin} or null (LFAvatar.suit), rim: [r, g, b] the light round its edge, flash 0-1.
+//   visor's colour or null, suit: {col, fin} or null (LFAvatar.suit), rim: [r, g, b] the light round its edge, flash 0-1, burst: what a
+//   Quantum Graffiti suit's wave of spray is doing (LFAvatar.burst), once LFArena3D.wear has its things.
 //   The DJ in the top right corner (index.html places him): a djdesk (his booth: x, y, yaw, s as the bot's, sec, b, k, e, sc, col, wing, fin: see MADE.djdesk), a speaker
 //   (x, y, yaw, s, k, col, fin) and phones (the headphones on a bot: its x, y, z, yaw, s, at: its head joint's 4x4 (LFRig.matrixOf), col, k).
 import {
-  WebGLRenderer, Scene, Camera, Object3D, Box3, Mesh, PlaneGeometry, MeshBasicMaterial, ShadowMaterial, CanvasTexture,
+  WebGLRenderer, Scene, Camera, Object3D, Box3, Mesh, Points, PlaneGeometry, MeshBasicMaterial, ShadowMaterial, CanvasTexture,
   SpotLight, PointLight, HemisphereLight, PMREMGenerator, DataTexture, Texture, Vector2, NoColorSpace, Matrix4, Vector3, Vector4, RepeatWrapping, Quaternion, Color, SRGBColorSpace, LinearFilter, LinearMipmapLinearFilter,
   ClampToEdgeWrapping, NeutralToneMapping, PCFShadowMap, DoubleSide, FrontSide, BackSide, BufferGeometry, BufferAttribute,
   MeshStandardMaterial, MeshPhysicalMaterial, CylinderGeometry, TorusGeometry, Group, BoxGeometry, SphereGeometry, ShaderChunk,
@@ -904,12 +905,13 @@ MADE.dais = {
 // look (LFAvatar.FS and its painted skin's sheets, so it looks as it does on the versus screen and at home, in each player's colours). It casts a
 // shadow like everything else (its depth drawn through the same skinning). Its own axes: z up, facing -y, 50 tall; turned here to face
 // up the board at yaw 0, as every model does.
-const BOT_VS = (skin, head, bone) => /* glsl */`
+const BOT_VS = (skin, head, bone, wave) => /* glsl */`
 attribute vec3 aN; attribute vec2 aU; attribute vec2 aT; attribute vec3 aG;
-varying vec3 vN; varying vec3 vG; varying vec2 vT; varying vec2 vU; varying vec3 vP; varying vec4 vH;
+varying vec3 vN; varying vec3 vG; varying vec2 vT; varying vec2 vU; varying vec3 vP; varying vec4 vH; varying float vK;
 ${skin}
+${wave}
 void main() {
-  vec3 p = position, n = aN;
+  vec3 p = position, n = aN; vK = lfWave(p);
   lfSkin(p, n);
   vT = aT; vU = aU * 1.27;
   vN = normalize(normalMatrix * n); vG = normalMatrix * lfAlong(aG);
@@ -920,7 +922,7 @@ void main() {
 const BOT_AXES = new Matrix4().set(-1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1);   // its x (its own left) to the scene's -x, its z up to y, its front (-y) up the board (-z)
 const LITE_PX = 5;                    // the lighter robot is for one up to this big (canvas pixels to a model unit, 250 px tall; a match's are 135 to 205 on the sharpest iPhone). A bigger one is the full mesh
 let FIG = null, liteOn = true;
-function figure(F) {                 // F: {buf, off, verts, tris, lite: LFAvatar.lite's or null, q: {c, h}, skin: LFRig.SKIN, rest: a palette at rest, pics: LFAvatar.sheets', fs, head: {c, r}, headBone}: the robot's mesh as js/avatar.js unpacks it
+function figure(F) {                 // F: {buf, off, verts, tris, lite: LFAvatar.lite's or null, q: {c, h}, skin: LFRig.SKIN, rest: a palette at rest, pics: LFAvatar.sheets', fs, wave: LFAvatar.WAVE, head: {c, r}, headBone}: the robot's mesh as js/avatar.js unpacks it
   if (FIG) return true;
   const n = F.verts, B = F.buf, o = F.off, q = F.q, P16 = new Int16Array(B, o.pos, n * 3), pos = new Float32Array(n * 3);
   for (let i = 0; i < n * 3; i++) pos[i] = q.c[i % 3] + Math.max(-1, P16[i] / 32767) * q.h[i % 3];
@@ -946,7 +948,7 @@ function figure(F) {                 // F: {buf, off, verts, tris, lite: LFAvata
     const t = tex[k] = new Texture(F.pics[k]); t.flipY = false; t.colorSpace = NoColorSpace; t.magFilter = LinearFilter; t.minFilter = k === 'env' ? LinearFilter : LinearMipmapLinearFilter; t.generateMipmaps = k !== 'env'; t.needsUpdate = true;
   }
   const inside = s => s.replace(/\bvarying /g, 'centroid varying ');   // (its edges smoothed from samples inside each surface: js/avatar.js, context)
-  FIG = { g, lite, tex, fs: inside(F.fs), skin: F.skin, rest: F.rest, vs: inside(BOT_VS(F.skin, F.head, F.headBone)), head: F.head || null };   // head: {c, r} its head, a ball (for the DJ's headphones)
+  FIG = { g, lite, tex, fs: inside(F.fs), skin: F.skin, rest: F.rest, vs: inside(BOT_VS(F.skin, F.head, F.headBone, F.wave)), head: F.head || null, q };   // head: {c, r} its head, a ball (for the DJ's headphones)
   MADE.bot = BOT;
   if (ready) warmOne('bot');
   return true;
@@ -954,8 +956,8 @@ function figure(F) {                 // F: {buf, off, verts, tris, lite: LFAvata
 const BOT = {
   make() {
     const U = { uB: { value: new Float32Array(FIG.rest) }, uCol: { value: FIG.tex.col }, uNrm: { value: FIG.tex.nrm }, uOrm: { value: FIG.tex.orm }, uEnv: { value: FIG.tex.env }, uSoft: { value: 0.2 }, uLit: { value: 1 }, uKey: { value: new Vector3() }, uKeyD: { value: new Vector3(0, 0, 1) }, uGlow: { value: 0.1 }, uTint: { value: new Vector3() }, uTa: { value: 0 },
-      uRim: { value: new Vector3() }, uFlash: { value: 0 }, uSuit: { value: new Vector3(1, 1, 1) }, uSa: { value: 0 }, uFin: { value: 0 } };
-    const mesh = new Mesh(FIG.lite || FIG.g, new ShaderMaterial({ uniforms: U, vertexShader: FIG.vs, fragmentShader: FIG.fs }));
+      uRim: { value: new Vector3() }, uFlash: { value: 0 }, uSuit: { value: new Vector3(1, 1, 1) }, uSa: { value: 0 }, uFin: { value: 0 }, uFab: WEAR.fab, uT: { value: -1 }, uClock: { value: 0 }, uOut: { value: 5.5 }, uTall: { value: 1 }, uBl: { value: new Vector2(1, 0) } };      // (uOut: seen from above, the spray goes out sideways too)
+    const mesh = new Mesh(FIG.lite || FIG.g, botLook(U));
     mesh.matrixAutoUpdate = false; mesh.matrix.copy(BOT_AXES);
     mesh.castShadow = true; mesh.receiveShadow = false; mesh.frustumCulled = false;
     mesh.onBeforeShadow = (r, o, c, sc, geo) => { if (geo === FIG.lite) geo.setDrawRange(...geo.userData.shadow); };   // (the lighter robot's shadow has triangles of its own)
@@ -980,9 +982,51 @@ const BOT = {
     U.uGlow.value = t.glow == null ? 0.1 : t.glow; U.uFlash.value = t.flash || 0;
     v3(U.uTint, t.tint, [0, 0, 0]); U.uTa.value = t.tint ? 1 : 0;
     v3(U.uRim, t.rim, [0, 0, 0]);
-    v3(U.uSuit, t.suit && t.suit.col, [1, 1, 1]); U.uSa.value = t.suit ? 1 : 0; U.uFin.value = t.suit ? t.suit.fin : 0;
+    const W = I.root.userData, own = t.suit && t.suit.fin === 4, B = own && WEAR.on && t.burst || null, tx = B ? WEAR.tex : FIG.tex;
+    v3(U.uSuit, t.suit && t.suit.col, [1, 1, 1]); U.uSa.value = t.suit ? 1 : 0; U.uFin.value = !t.suit || own && !B ? 0 : t.suit.fin;      // (until its things are here, plain, in its colour)
+    U.uCol.value = tx.col; U.uNrm.value = tx.nrm; U.uOrm.value = tx.orm; U.uT.value = B ? B.t : -1; U.uClock.value = B ? B.clock : 0; U.uTall.value = R.domElement.height; U.uBl.value.set(1, t.flash || 0);
+    if (B && !W.worn) I.root.add(...W.worn = WEAR.put(I.root));
+    if (W.worn) for (const m of W.worn) m.visible = !!B;
   },
 };
+const botLook = U => new ShaderMaterial({ uniforms: U, vertexShader: FIG.vs, fragmentShader: FIG.fs });
+// The Quantum Graffiti suit (js/avatar.js): its own sheets in place of the robot's; its gear, a second mesh on the same joints in the
+// same look; and the spray that lifts off it, points of light on those joints too
+const WEAR = {
+  on: false, fab: { value: null }, tex: {}, gear: null, spray: null, mat: null,
+  put(root) {                          // the two of them, for the robot in root
+    const U = root.userData.U, T = WEAR.tex, body = root.children[0], m = new Mesh(WEAR.gear, botLook({ ...U, uCol: { value: T.gcol }, uNrm: { value: T.gnrm }, uOrm: { value: T.gorm } })), p = new Points(WEAR.spray, new ShaderMaterial({ uniforms: U, ...WEAR.mat }));
+    m.castShadow = true; m.receiveShadow = false; m.customDepthMaterial = body.customDepthMaterial; p.renderOrder = 3;
+    for (const o of [m, p]) { o.matrixAutoUpdate = false; o.matrix.copy(BOT_AXES); o.frustumCulled = false; }
+    return [m, p];
+  }
+};
+async function wear(W) {               // W: LFAvatar.graffiti()'s {pics, gear, spray}, with how their points lie (gearAt, sprayAt: LFAvatar.GEAR, DROPS) and the spray's shaders (wave, vs, fs: LFAvatar.WAVE, SPRAY)
+  if (WEAR.on || !FIG) return;
+  for (const [k, im] of Object.entries(W.pics)) {
+    const t = new Texture(im); t.flipY = false; t.colorSpace = NoColorSpace; t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; if (k === 'fab') { t.wrapS = t.wrapT = RepeatWrapping; WEAR.fab.value = t; } else WEAR.tex[k] = t; t.needsUpdate = true;
+  }
+  const q = FIG.q, made = (P, at, full) => {
+    const g = new BufferGeometry(), n = P.n, S = P.stride; let o = 0;
+    for (const [k, l] of at) { const a = new Float32Array(n * l); for (let i = 0; i < n; i++) for (let j = 0; j < l; j++) a[i * l + j] = full && k === 'aP' ? q.c[j] + P.buf[i * S + o + j] * q.h[j] : P.buf[i * S + o + j]; o += l; g.setAttribute(k === 'aP' ? 'position' : k, new BufferAttribute(a, l)); }
+    if (P.idx) g.setIndex(new BufferAttribute(P.idx, 1)); return g;
+  };
+  WEAR.gear = made(W.gear, W.gearAt, true); WEAR.spray = made(W.spray, W.sprayAt);
+  WEAR.mat = { transparent: true, depthWrite: false, blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, fragmentShader: W.fs, vertexShader: `attribute vec3 aN; uniform float uTall;
+${FIG.skin}
+${W.wave}
+${W.vs}
+void main() {
+  vec3 p = position, n = aN; lfSkin(p, n); float size = lfDrop(position, p, n) * 1.7; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+  vS.z = size * length(modelViewMatrix[0].xyz) * projectionMatrix[1][1] * uTall / gl_Position.w; gl_PointSize = vS.z = size > 0.0 ? max(vS.z, 1.5) : 0.0; if (size <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+}` };
+  try {                                // its pictures on the GPU and its shaders built now, not in the middle of a match
+    for (const t of [WEAR.fab.value, ...Object.values(WEAR.tex)]) R.initTexture(t);
+    const I = instance('bot', false); I.root.add(...WEAR.put(I.root)); I.hold.scale.setScalar(0.001); keep.push(I);
+    await R.compileAsync(I.hold, eye, scene); await pixelPass([I]);
+  } catch (e) {}
+  WEAR.on = true;
+}
 // ---------------------------------------------------------------- the DJ at the far end: his booth, the speakers, his headphones
 // The DJ plays the match's music (index.html: whoever is on Aux). His booth holds two turntables and a mixer; speaker cabinets
 // push their cones out on the kicks; the robot (MADE.bot) stands behind the booth in a pair of headphones. The booth is built in
@@ -1888,7 +1932,7 @@ function info() {
 const CASES = casesStage({ b64, rubber: () => rubber(new MeshStandardMaterial({ vertexColors: true, roughness: 0.34 })) });
 
 window.LFArena3D = { cases: CASES, kit: kitStage({ b64 }),   // (kit: a case opening, kit.mjs)
-  labPicture: backdrop, start, add, draw, project, info, size, tip, has, lightMask, parts, legs, seen, ground: (x, y) => GROUND.at(x, y), bits, portrait, rig: k => rigs[k] || null, cannonParts: CANNON_PARTS, figure, fx: true, lab: LAB,
+  labPicture: backdrop, start, add, draw, project, info, size, tip, has, lightMask, parts, legs, seen, ground: (x, y) => GROUND.at(x, y), bits, portrait, rig: k => rigs[k] || null, cannonParts: CANNON_PARTS, figure, wear, fx: true, lab: LAB,
   room: { set: roomSet, show: roomShow, clear: roomClear, bake: roomBake, info: roomInfo, get on() { return roomOn; }, get built() { return !!(ROOM && ROOM.spec); }, get dbg() { return { ROOM, scene, hemi, sun, R, LIT }; } }, get ready() { return ready; }, get error() { return err; },
   get sunK() { return LIT.k.value; }, set sunK(k) { LIT.k.value = k; },   // how much the sunny patches brighten what's in them (0: not at all; the tests turn it off)
   set lite(on) { liteOn = !!on; }, get lite() { return !!(FIG && FIG.lite) && liteOn; },   // the matches' lighter robot (js/bot-lod.js): off only to test it

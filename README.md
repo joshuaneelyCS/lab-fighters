@@ -149,6 +149,17 @@ The bar along the top is the same over Home, the Lab and the Shop: your level wi
 - **The level**: the account level (RP from card upgrades, `js/core/level.js`; saved as `pro.xp`).
 - **Test**: `node tests/home-name.test.mjs [folder for pictures]` (12 screens, names up to the longest).
 
+## The training: Dr. Sky and the hand
+
+The first time the game opens, Dr. Sky slides in on Home and says what this world is. From there to the end of training the player is led by the hand (`js/ui/guide.js`, `css/guide.css`):
+
+- **She talks, then it is shown.** She slides in from the left with one line, big, and slides out on a tap or after a moment. Then the screen goes dark but for the one thing to press, and a white hand presses it over and over. Nothing else takes a press, so there is one way through: FIGHT, the chest, the Laboratory, an upgrade, the new card, FIGHT.
+- **FIGHT always says FIGHT.** Over it stands the training's bar: six sections, each ticked off as it is done (1 the star, 2 the wall, 3 the first match, 4 the chest and an upgrade, 5 the new card, 6 its lesson and the last match).
+- **In the arena** the battle waits while she talks over it (`LFUI.guide.say`), the hand draws the move, a short line at the centre keeps it in sight (`coach` in `index.html`), and she looks in from the side when a throw goes right or wrong. The later cards' lessons use her too.
+- **What comes next** is worked out from the save and the screen (`want` in `guide.js`), never from a script that runs along, so the game can be closed anywhere and carries on. Her lines, their poses and what the hand points at are all in that one function; the arena's are in `tutGo` (`index.html`).
+- **Her pictures** are in `media/guide/`, made from the owner's by `tools/dr_sky/` (the steps, and how to add a pose, are at the top of `lib.mjs`).
+- **Tests**: `node tests/guide.test.mjs` walks the whole training with real taps, on two phone sizes, and presses everything it shouldn't at every step; `tests/tutorial.test.mjs` has the battles.
+
 ## Lab clearances
 
 What you win from other players is **Chemical X**, shown in droplets (a win is 30, `LF_CONFIG.rating`), and it raises your **Lab Clearance**. Each clearance opens cards. There is no rank any more: wherever a player's standing is shown it is their clearance. Your **level** is something else: it comes from Research Points (RP) for what you do with your cards, and sets your health (250, and 15 more each level: `LF_CONFIG.player`).
@@ -252,11 +263,14 @@ The owner's Meshy robot hovers beside the player's robot on Home and throws a ho
 The game's battle pass is called the Bad Pass. On Home a long rubber arm comes down out of the top left corner, dips, humps up and drops into its hand, which holds the gold pass up beside the Lab Assistant. It is a button: a tap thrusts it at you and opens the pass's own screen, where the same hand comes down from the top. A number on its corner counts the rewards waiting. It appears once training is done.
 
 - **The pass**: 30 tiers, each with a free reward and a Bad one. It runs on **Chemical X**, the liquid in your flask on Home: what a win against a player puts in the flask (30, `LF_CONFIG.rating.win`) goes into the pass too, and 50 of it fill a tier. A loss takes some out of the flask, never out of the pass. You start on tier 1. The liquid is always your lab clearance's colour, as in the flask.
-- **Platinum Credits** do two things on it. They unlock the Bad lane (300), which then counts for the tiers you already passed too; and they fill the tier you are on (30 for a whole one, less the fuller it is): the green button on the gold line under your tier. Both ask first, and list the odds of every case you would be paying for, from `LF_CONFIG.cases` (the App Store asks for that). Rewards are credits, Platinum Credits, atoms, specimen cases, and three robot colours found nowhere else (Rubber, Splat, Chrome).
+- **Platinum Credits** do two things on it. They unlock the Bad lane (300), which then counts for the tiers you already passed too; and they fill the tier you are on (30 for a whole one, less the fuller it is): the green button on the gold line under your tier. Both ask first, and list the odds of every case you would be paying for, from `LF_CONFIG.cases` (the App Store asks for that). Rewards are credits, Platinum Credits, atoms, specimen cases, and four robot colours found nowhere else (Rubber, Splat, Chrome, and the Quantum Graffiti suit at tier 20).
 - **The numbers** are all in `LF_CONFIG.pass` (`js/config.js`), the liquid's name in `LF_CONFIG.chemical`. They are first guesses. Change its `id` for a new pass, and everyone starts again at tier 1; nothing ends by itself.
 - **Rules**: `js/core/pass.js` (the record is `pro.pass`; one from before Chemical X keeps its tier), through `LFProgress.claimPass`, `buyPass` and `fillPass`, which save before anything is shown. `LFRanked.settle` fills it, once per match, and the results screen shows it.
 - **Screen**: `js/ui/badpass.js`, `css/badpass.css`. It has the whole screen: the bottom bar slides away while it is open (`#shell.passm`). The foot looks ahead to the next big tier (every `LF_CONFIG.pass.big`).
 - **Its pictures** (`media/badpass/`) are rendered in Blender, headless: `node tools/bad_pass/robots.mjs` poses the game's own robots in the pass's colours, `tools/bad_pass/screen.py` renders the key art, the wall behind the tiers, the glass, the slime buttons and the padlock, and `tools/bad_pass/screen_pack.py` makes the game's files. Run them again after changing a colour with `pass: true` in `LF_CONFIG.skins`, and raise `?v=` in `PICS` (`js/ui/badpass.js`) and in the stylesheet.
+- **The Quantum Graffiti suit** (`finish: 'graffiti'`) is more than a colour: painted ripstop cloth, a hard helmet wound in one swirl of colour, rubber gloves and boots, and steel armour and black goggles that are real pieces put on over the robot. Every four seconds a wave runs up it from the boots and lifts the paint off as spray, which rolls along, hangs and lies down again; a little is always floating off the top of it. Its numbers are `BURST` in `js/avatar.js`. With reduced motion the spray hangs still.
+  - It is all made by one script, headless, into `js/bot-graffiti.js` (fetched only when somebody wears it): `node tools/quantum_graffiti/mesh.mjs <dir>`, then `python tools/quantum_graffiti/suit.py <dir>` (numpy, scipy, pillow; two to three minutes). `design.py` is what is painted where, `swirl.py` the airbrush on its helmet and shoulders, `gear.py` the armour and the goggles. Then `node tools/quantum_graffiti/stills.mjs` for its two still pictures. Raise `?v=` for `bot-graffiti.js` in `js/avatar.js`.
+  - The 3D arena draws the same suit, armour and spray (`wear` in `tools/arena3d/arena3d.mjs`). Its test is `node tests/graffiti.test.mjs`.
 - **Developer tools**: +30 Chemical X, +5 tiers and Reset pass are on the DEV sheet.
 
 The hand:
@@ -340,6 +354,15 @@ Every player's game is kept on the phone first, as always, and in an account on 
 - The matchmaking server is a Cloudflare Worker with one Durable Object (`server/`). It pairs searchers and relays the match between the two phones over a WebSocket. Deploy with `npm run server:deploy` (after `npx wrangler login`); run it locally with `npm run server:dev`.
 - The game finds it through `LF_CONFIG.online.url` in `js/config.js` (`null`: bots only). For testing against another server, set `localStorage['lf.online.url']`.
 - Tests: `node tests/server.test.mjs` (the server's protocol) and `node tests/online.test.mjs` (two headless phones matched, playing, dropping out and back, leaving; searching alone and offline) and `node tests/arena-online.test.mjs` (whose arena, who is on Aux), both against `npm run server:dev`.
+
+### Phrases
+
+In a match against someone else (ranked, and every duel) the speech bubble at the bottom left opens six things to say. The one you tap pops up in a bubble by your robot, on both phones: orange is you, violet is them. Practice, training and the Sandbox have none.
+
+- The phrases, how long they stay and the rest between two are `LF_CONFIG.talk`; `js/ui/talk.js` and `css/talk.css` are the rest. A new phrase is one line there. Its id is what travels, so don't change one in use.
+- Only the id goes to the other phone, in the match's own messages (`say`), so nobody can send words of their own. The server passes it on like the rest of the match: no deploy, no `PROTO` bump. An older app just doesn't show it.
+- A ranked bot has the same manners: now and then it wishes you luck, and it often answers (`LF_CONFIG.talk.bot`; `hello` and `back` at 0 keep it quiet).
+- Tests: `node tests/talk.test.mjs`, and with the server's address after it (`npm run server:dev`) two phones talking to each other.
 
 ### The Social tab
 

@@ -109,7 +109,7 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill'];
   for (const t of [0.6, 2.0, 3.43, 3.9, 5.1, 6.0]) {
     run.push(await E(t => { __p.step(1 / 30, Math.max(0, Math.round((t - __p.t) * 30))); const el = __p.el, cs = c => el.classList.contains(c);
       return { t: +__p.t.toFixed(2), phase: __p.phase, card: !!el.querySelector('.cn-card.on'), frame: cs('cn-frame-on'), name: cs('cn-name-on'), next: cs('cn-next-on'), parts: __p.parts,
-        nameOp: +getComputedStyle(el.querySelector('.px-name')).opacity, word: !!el.querySelector('.cn-word canvas, .cn-word:not(:empty)'), story: LFCine.sample('showoff', __p.t).story }; }, t));
+        nameOp: +getComputedStyle(el.querySelector('.cn-nm')).opacity, word: !!el.querySelector('.cn-word svg.px-let'), story: LFCine.sample('showoff', __p.t).story }; }, t));
     if (t === 3.43) await shot(page, 'freeze');
     if (t === 5.1) await shot(page, 'hold');
   }
@@ -118,6 +118,12 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill'];
   check('the robot is frozen through the hit (its story clock stops)', Math.abs(run[3].story - run[2].story) < 0.02, [run[2].story, run[3].story]);
   check('then the held pose: no panel, the name and the word stay, NEXT up', run[4].phase === 'hold' && !run[4].frame && run[4].name && run[4].next && run[4].word, run[4]);
   check('it holds (in a match, until it moves on by itself)', run[5].phase === 'hold', run[5]);
+  // the words are the posters': the winner's name small and clean, the film's word under it in the display lettering
+  await sleep(700);   // (they slam in on the page's own clock)
+  const let1 = await E(() => { const el = __p.el, n = el.querySelector('.cn-nm'), w = el.querySelector('.cn-word'), s = w.querySelector('svg.px-let'), a = n.firstChild.getBoundingClientRect(), b = s.getBoundingClientRect();
+    return { name: n.textContent, font: getComputedStyle(n).fontFamily, up: getComputedStyle(n).fontStyle, over: a.bottom <= b.top + 4, bigger: b.height > a.height * 1.8, left: Math.abs(a.left - b.left), letters: s.querySelectorAll('g path').length, gap: [a.bottom, b.top], old: !!el.querySelector('.cn-who canvas,.px-name'), words: LFCine.list().map(d => (typeof d === 'string' ? LFCine.get(d) : d).word || 'WINS') }; });
+  check('the words are the posters\' own: the name clean and upright, over the big slanted word, no old graffiti', let1.name === 'Josh' && !/Knewave|Drip/.test(let1.font.split(',')[0]) && let1.up === 'normal' && let1.over && let1.bigger && let1.left < 12 && let1.letters >= 4 && !let1.old, let1);
+  check('every film\'s word has its letters (capitals, nothing after them)', let1.words.length >= 4 && let1.words.every(w => /^[A-Z ]+$/.test(w)) && await E(ws => ws.every(w => { const d = document.createElement('div'); d.innerHTML = LFPresent.word(w); return [...d.querySelectorAll('g path')].length === w.replace(/ /g, '').length; }), let1.words), let1.words);
   const order = await E(() => __cues.map(c => c[1]));
   const at = n => order.indexOf(n);
   check('the sounds come in order: the riser and reveal, footsteps, the whoosh, the impact with its stinger, then the pose', at('riser') === 0 && at('reveal') > 0 && at('step') > at('reveal') && at('whoosh') > at('step') && at('impact') > at('whoosh') && at('stinger') > at('impact') && at('pose') > at('stinger'), order.slice(0, 30));
