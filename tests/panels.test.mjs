@@ -26,7 +26,8 @@ for (const [w, h] of [[375, 667], [430, 932]]) {
   await page.waitForFunction(() => LF.scr === 'home');
   const at = `${w}x${h}`;
   // how light a panel's ground is (0 dark to 1 white), and the words that stick out of their own tile
-  const look = (box, tiles) => page.evaluate(([box, tiles]) => {
+  const look = (box, tiles) => page.evaluate(async ([box, tiles]) => {
+    await Promise.all(document.getAnimations().filter(a => a.effect && a.effect.getComputedTiming().endTime < 5000).map(a => a.finished.catch(() => {})));   // (it has come up)
     const e = document.querySelector(box); if (!e) return null;
     const cs = getComputedStyle(e), cols = (cs.backgroundImage + ' ' + cs.backgroundColor).match(/rgba?\([^)]*\)/g) || [];
     const lum = Math.max(0, ...cols.map(c => c.match(/[\d.]+/g).map(Number)).filter(c => c[3] === undefined || c[3] > .5).map(c => (c[0] * .3 + c[1] * .59 + c[2] * .11) / 255));

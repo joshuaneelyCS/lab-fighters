@@ -78,7 +78,7 @@
 .sh .pf-snd[aria-pressed="true"] i{background:linear-gradient(#54b80c,#8eea3c)}
 .sh .pf-snd:active{transform:translateY(2px)}
 .sh .pf-h{margin:8px 2px 0;font:800 20px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;text-shadow:0 2px 0 var(--ol)}
-.sh .hist .h{padding:9px 14px 9px 10px}
+.sh .hist .h{padding:9px 14px 9px 10px}.sh .hist .none{border-radius:14px}
 .sh .hist .h .r{width:auto;min-width:58px;padding:6px 8px 7px;border-radius:10px;background:linear-gradient(#5b4c80,#3a2f58);box-shadow:inset 0 1.5px 0 #ffffff40;color:#fff;text-align:center;text-shadow:0 1.5px 0 var(--ol)}
 .sh .hist .h.win .r{background:linear-gradient(#a6e83a,#5aa60c)}.sh .hist .h.loss .r{background:linear-gradient(#ff5c7c,#b3163c)}
 .sh .hist .h .d{color:#fff;font-size:20px;text-shadow:0 1.5px 0 var(--ol)}
@@ -112,7 +112,7 @@
 .acsh .ac-g b{font-size:23px}
 .acsh .ac-bot{width:104px;height:104px;border-radius:0;background:none;-webkit-mask:linear-gradient(#000 74%,#0000);mask:linear-gradient(#000 74%,#0000)}
 .acsh .ac-g[aria-checked="true"]{--g:#2c1754;box-shadow:inset 0 0 0 3px #b6f545,0 0 26px #7dff2b59}
-#acIn{background:linear-gradient(#2a1a47,#170e2b);box-shadow:inset 0 0 0 1.5px #d9b8ff66,0 0 0 2.5px #07030f,0 8px 20px #0009;color:#fff;text-shadow:0 1.5px 0 var(--ol)}
+#acIn:not([hidden]){background:linear-gradient(#2a1a47,#170e2b);box-shadow:inset 0 0 0 1.5px #d9b8ff66,0 0 0 2.5px #07030f,0 8px 20px #0009;color:#fff;text-shadow:0 1.5px 0 var(--ol)}
 
 /* ---------- the Lab, and a card opened in it ---------- */
 .pg-lab{background:linear-gradient(#0f091b00 40%,#0f091b73 78%),url(../media/shop/stage.webp?v=1) 50% 100%/auto 60% no-repeat,radial-gradient(110% 32% at 50% 0,#8b4bff40,#8b4bff00),var(--pn)}
