@@ -181,12 +181,12 @@ window.LFUI = (() => {
     return `<span class="rwic cr">${U.ic('coin')}</span>`;
   };
   U.matsLine = mats => Object.entries(mats || {}).filter(([, q]) => q > 0).map(([m, q]) => `${q} ${U.H.MATS[m] || m}`).join(', ');
-  U.cash = s => U.esc(s).replace(/(&[#\w]+;)|[^\d.,\s]+/g, (m, e) => e || `<u class="pc">${m}</u>`);   // a price as the App Store gives it: what isn't a number is in plain letters
+  U.cash = s => U.esc(s).replace(/(&[#\w]+;)|[^\d.,\s]+/g, (m, e) => e || (/^[A-Za-z]*\$$/.test(m) ? m : `<u class="pc">${m}</u>`));   // a price as the App Store gives it: a sign the game's letters don't have (they have $) is in plain letters
   // a glossy key's face (css/steel.css): its colour, what it says; and a price: in credits, in Platinum Credits
   U.key = (tone, html, cls = '') => `<span class="key ${tone} ${cls}">${html}</span>`;
   U.price = (kind, n) => `${U.ic(kind === 'bucks' ? 'bucks' : 'coin', kind === 'bucks' ? 'bk' : 'cr')}<b>${U.fmt(n)}</b>`;
   U.cdi = (k, st) => `<span class="cdi">${st ? U.H.hexCard(k).replace(/st-\w+/, 'st-' + st) : U.H.hexCard(k)}</span>`;   // a construct's card, small
-  const pc = p => `${Math.round(p * 100)}<u class="pc">%</u>`, span = a => `${a[0]}–${a[1]}`;
+  const pc = p => `${Math.round(p * 100)}%`, span = a => `${a[0]}–${a[1]}`;
   // what a case holds, straight from LF_CONFIG.cases (which the cases are drawn from): [{id, ic, q, name}]. The App Store asks for the
   // chances to be shown before anything drawn at random is paid for: every sheet that sells a case shows these
   U.caseIn = tier => {

@@ -15,7 +15,9 @@ body.st-on #nav,body.st-on #resbar,body.st-on #hub,body.st-on #homeName button,b
 /* The console (its art: tools/customize_panel, media/station). It stands on a hinge along the foot of the screen: folded down towards
    you and out of sight, it swings up and locks (at .88 s, where its sound latches: PANELLATCH in js/ui/station.js), and a light runs
    over it. At rest it has no transform, so its words stay sharp. (The pictures are border-images over a border with
-   a colour, never a clear one: Safari takes a layer with a clear border for an empty one, and leaves the picture out.) --sb: what the home bar leaves under the hinge */
+   a colour, never a clear one: Safari takes a layer with a clear border for an empty one, and leaves the picture out. And never alone: thin
+   lines show where they are cut. The tabs and the buttons have their whole picture behind them, the console and its tiles are in one piece
+   wherever they have their full height: tools/plates.py.) --sb: what the home bar leaves under the hinge */
 .stn{--sb:max(0px,calc(env(safe-area-inset-bottom,0px) - 20px));perspective:1100px;perspective-origin:50% -55%}
 .st-dr{position:relative;box-sizing:border-box;width:100%;max-width:470px;height:calc(286px + var(--sb));margin:0 auto;transform-origin:50% 100%;visibility:hidden}
 .st-dr::before{content:"";position:absolute;z-index:-1;inset:0 0 var(--sb);border:1px solid #04141b;border-image:url(../media/station/panel.webp?v=1) 294 0 270 0 fill/98px 0 90px 0 stretch}
@@ -33,14 +35,14 @@ body.st-on #nav,body.st-on #resbar,body.st-on #hub,body.st-on #homeName button,b
 /* the tabs: keys in their channel; the one you're on stands up out of it, gold, with its name */
 .st-tabs{position:absolute;z-index:2;left:20px;right:20px;top:22px;height:49px;display:flex;align-items:flex-end;gap:3px}
 .st-tab{position:relative;flex:1 1 0;min-width:0;height:49px;padding:0;background:none;transition:flex-grow .2s cubic-bezier(.3,1.3,.5,1),transform .08s}
-.st-tab::before{content:"";position:absolute;inset:0;border:1px solid #04141b;border-image:url(../media/station/key.webp?v=1) 72 72 88 72 fill/18px 18px 22px/2px stretch}
+.st-tab::before{content:"";position:absolute;inset:-2px;border:1px solid #04141b;background:url(../media/station/key.webp?v=1) 50%/100% 100% no-repeat border-box;border-image:url(../media/station/key.webp?v=1) 72 72 88 72 fill/18px 18px 22px stretch}
 .st-tk{position:absolute;left:50%;top:1px;width:40px;height:40px;margin-left:-20px;background:center/contain no-repeat}
 .t-colour .st-tk{background-image:url(../media/station/tab-colour.webp?v=1)}.t-dance .st-tk{background-image:url(../media/station/tab-dance.webp?v=1)}.t-music .st-tk{background-image:url(../media/station/tab-music.webp?v=1)}
 .t-card .st-tk{background-image:url(../media/station/tab-card.webp?v=1)}.t-entrance .st-tk{background-image:url(../media/station/tab-entrance.webp?v=1)}.t-victory .st-tk{background-image:url(../media/station/tab-victory.webp?v=1)}
 .st-tab i{display:none;position:absolute;left:0;right:0;bottom:11px;font:800 13px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;font-style:normal;text-align:center;text-transform:uppercase;white-space:nowrap;text-shadow:var(--txo)}
 .st-tab:active{transform:translateY(2px)}
 .st-tab[aria-selected="true"]{flex-grow:1.95;height:66px}
-.st-tab[aria-selected="true"]::before{border-image:url(../media/station/key-on.webp?v=1) 88 88 100 88 fill/22px 22px 25px/2px stretch}
+.st-tab[aria-selected="true"]::before{background-image:url(../media/station/key-on.webp?v=1);border-image:url(../media/station/key-on.webp?v=1) 88 88 100 88 fill/22px 22px 25px stretch}
 .st-tab[aria-selected="true"] i{display:block}
 .st-tab[aria-selected="true"] .st-tk{top:-17px;width:57px;height:57px;margin-left:-28.5px;animation:stPop .3s cubic-bezier(.2,1.7,.4,1)}
 @keyframes stPop{from{transform:translateY(10px) scale(.72)}}
@@ -97,8 +99,8 @@ body.st-on #nav,body.st-on #resbar,body.st-on #hub,body.st-on #homeName button,b
 
 .st-foot{position:absolute;z-index:1;left:72px;right:72px;bottom:calc(25px + var(--sb));display:flex;justify-content:center;gap:8px}
 .stn :is(.st-done,.st-play){position:relative;display:flex;align-items:center;justify-content:center;gap:7px;height:53px;padding:0 0 6px;background:none;font:800 25px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.02em;text-shadow:var(--txo);transition:transform .1s}
-.st-done::before,.st-play::before{content:"";position:absolute;z-index:-1;inset:0;border:1px solid #04141b;border-image:url(../media/station/done.webp?v=1) 100 100 112 100 fill/25px 25px 28px/2px stretch}
-.st-play::before{border-image-source:url(../media/station/watch.webp?v=1)}
+.st-done::before,.st-play::before{content:"";position:absolute;z-index:-1;inset:-2px;border:1px solid #04141b;background:url(../media/station/done.webp?v=1) 50%/100% 100% no-repeat border-box;border-image:url(../media/station/done.webp?v=1) 100 100 112 100 fill/25px 25px 28px stretch}
+.st-play::before{background-image:url(../media/station/watch.webp?v=1);border-image-source:url(../media/station/watch.webp?v=1)}
 .stn .st-done{flex:0 1 190px}.stn .st-play{flex:1 1 0}.stn .st-play:not([hidden])+.st-done{flex:1 1 0}
 .stn .st-play[hidden]{display:none}
 .stn .st-play:not([hidden]),.stn .st-play:not([hidden])+.st-done{font-size:20px}
@@ -112,6 +114,9 @@ body.st-on #nav,body.st-on #resbar,body.st-on #hub,body.st-on #homeName button,b
 .pf-st:active{transform:translateY(3px)}
 .pf-st svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1.5px 0 #04141b)}
 
+@media (min-height:720.1px){.st-dr::before{border:0;border-image:none;background:url(../media/station/panel.webp?v=1) 0 0/100% 100% no-repeat}
+  .st-it::before{inset:-2px;border:0;border-image:none;background:url(../media/station/tile-steel-w.webp?v=1) 0 0/100% 100% no-repeat}.st-it[aria-checked="true"]::before{border-image:none;background-image:url(../media/station/tile-gold-w.webp?v=1)}
+  .st-it.r-rare::before{border-image:none;background-image:url(../media/station/tile-blue-w.webp?v=1)}.st-it.r-epic::before{border-image:none;background-image:url(../media/station/tile-purple-w.webp?v=1)}}
 @media (max-height:720px){.st-dr{height:calc(266px + var(--sb))}.st-it{height:84px}.st-pic>canvas.st-bot{height:auto;aspect-ratio:80/73;bottom:auto}.st-it.c .st-pic>canvas.st-bot{left:10%;width:80%}.st-disc{width:44px;height:44px;left:46px;top:5px}.st-slv{width:42px;height:42px;left:12px;top:6px}}
 @media (max-width:350px){.st-tab{flex-basis:0}.st-tk{width:34px;height:34px;margin-left:-17px;top:4px}.st-foot{left:66px;right:66px}}
 @media (prefers-reduced-motion:reduce){.stn .st-dr,.stn.on .st-dr,.stn.out .st-dr{visibility:visible;animation:none;opacity:0;transition:opacity .2s}.stn.on .st-dr{opacity:1}.stn.on .st-sh,.st-sh{display:none}.st-items.in .st-it,.st-it.hit,.st-disc,.st-tk,.st-bot.in{animation:none!important}}

@@ -26,7 +26,7 @@
 .ml.on .ml-top{transition-delay:.25s}.ml.on .ml-side{transition-delay:.35s}.ml.on .ml-dr{transition-delay:.3s}
 
 /* its keys: dusk ones, and a lime one for Done */
-.ml button.ml-b{display:grid;place-items:center;width:50px;height:46px;padding:0 0 4px;border:0 solid transparent;border-image:url(../media/shop/cap-d.webp?v=1) 0 66 fill/0 23px;background:none;color:#fff;transition:transform .12s}
+.ml button.ml-b{display:grid;place-items:center;width:50px;height:46px;padding:0 0 4px;border:0 solid transparent;border-image:url(../media/shop/cap-d.webp?v=1) 0 66 fill/0 23px;background:url(../media/shop/cap-d-m.webp?v=1) 50%/calc(100% - 41px) 100% no-repeat;color:#fff;transition:transform .12s}
 .ml-b:active:not(:disabled){transform:translateY(2px)}
 .ml-b:disabled{opacity:.45}
 .ml-b .mi{filter:drop-shadow(0 1.5px 0 #04141bcc)}
@@ -34,7 +34,7 @@
 /* the top bar: close, MY LAB, DONE */
 .ml-top{position:absolute;z-index:4;left:0;right:0;top:0;display:flex;align-items:center;gap:8px;padding:max(12px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 10px max(12px,env(safe-area-inset-left));background:linear-gradient(#0f091be6,#0f091b00)}
 .ml-title{flex:1 1 auto;min-width:0;display:flex;align-items:center;justify-content:center;height:46px;overflow:hidden;white-space:nowrap;font:800 22px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.04em;text-transform:uppercase;text-shadow:var(--txo)}
-.ml .pbtn.ml-done{flex:none;gap:5px;min-width:118px;min-height:50px;height:50px;padding:0 16px 5px;border:0 solid transparent;border-image:url(../media/shop/cap-g.webp?v=1) 0 66 fill/0 25px;border-radius:25px;background:none;box-shadow:none;color:#fff;font-size:22px;text-shadow:0 2px 0 var(--ol)}
+.ml .pbtn.ml-done{flex:none;gap:5px;min-width:118px;min-height:50px;height:50px;padding:0 16px 5px;border:0 solid transparent;border-image:url(../media/shop/cap-g.webp?v=1) 0 66 fill/0 25px;border-radius:25px;background:url(../media/shop/cap-g-m.webp?v=1) 50%/calc(100% - 45px) 100% no-repeat;box-shadow:none;color:#fff;font-size:22px;text-shadow:0 2px 0 var(--ol)}
 .ml .pbtn.ml-done:active:not(:disabled){box-shadow:none;transform:translateY(2px) scale(.98)}
 .ml-done .mi{width:19px;height:19px;stroke-width:3;filter:drop-shadow(0 2px 0 #04141bcc)}
 .ml .pbtn.ml-done::after{display:none}

@@ -68,7 +68,15 @@ The sheet shows every glyph on its line. `--words "VICTORY DEFEAT"` prints which
 
 **Only some letters drip.** The alphabet has a drip and a splatter on every letter, which looked stamped. So `tools/drip_letters.py` makes four versions of each: clean, splattered, dripping as painted, and with a longer or shorter drip. Rules inside the font pick one as a word is set, so it works in the page and on canvas with no code. About one letter in five drips, never two close together, and a word always looks the same. `ODDS`, `GAP`, `LONG` and `SEED` in `tools/drip_font.py` tune it.
 
-The letters keep the owner's colours whatever the text's CSS colour. Characters the alphabet lacks (`/ % ( ) #`) fall back to Knewave.
+The letters keep the owner's colours whatever the text's CSS colour. Characters the alphabet lacks (`/ ( ) #`) fall back to Knewave.
+
+**`$` and `%`** aren't in the owner's picture, so `tools/drip_signs.py` makes them from it: their S with a bar through it, and two of their 0s beside a bar, painted with the letters' own shading, ink line and lime shine. They are a small second `Drip` face in `css/type.css`. Other money signs (€, £) are still plain letters (`U.cash`). To rebuild them (no fonttools needed):
+
+    <venv>/bin/python tools/drip_signs.py source_assets/fonts/drip-alphabet.webp --css css/type.css --sheet /tmp/signs.png
+
+## Buttons that are pictures
+
+The Shop's, Social's, the Sandbox's, Edit Lab's and Customize's buttons are pictures cut in pieces (`border-image`), so one picture fits many widths. Cut pictures show thin dark lines wherever a cut falls between the screen's pixels, so each button also has its own picture behind it, which fills the gaps. `tools/plates.py` makes those pictures: run it again after a button's art changes. **Test**: `node tests/plates.test.mjs` looks for lines on dozens of buttons of odd widths and sizes.
 
 ## The Lab's card clips
 
