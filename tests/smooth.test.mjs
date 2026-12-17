@@ -80,7 +80,8 @@ const r = await E(async () => {
   const m = LFUI.results, t0 = performance.now();
   const el = m.show({ result: 'win', opp: { name: 'Nova', icon: 'a1', rp: 100 }, rp: { before: 100, after: 130, delta: 30 }, coins: { earned: 60, promo: 0, after: 5060 }, promoted: [], reached: [], lab: 1 });
   const st = el.querySelector('.px-stage'), w = window.__tr(st), rp = el.querySelector('[data-n="rp"]'), co = el.querySelector('[data-n="co"]'), nodes = [rp.firstChild, co.firstChild], vals = new Set();
-  while (performance.now() - t0 < 6500) { vals.add(rp.textContent); await new Promise(q => requestAnimationFrame(q)); }
+  while (performance.now() - t0 < 6500 || (co.textContent !== '+60' || !co.closest('.g.on') || LFUI.credits.cur) && performance.now() - t0 < 30000) { vals.add(rp.textContent); await new Promise(q => requestAnimationFrame(q)); }
+  await new Promise(q => setTimeout(q, 600));   // (the credits fall last of all: then their number is there)
   const box = e => { const a = e.getBoundingClientRect(); return [a.width, a.height].map(Math.round); };
   const seen = w.stop(), big = [...el.querySelectorAll('.px-name,.px-word')].map(e => ({ text: e.textContent, label: e.getAttribute('aria-label'), pic: !!e.querySelector('canvas'), hid: getComputedStyle(e.querySelector('span')).visibility }));
   const out = { bare: seen.includes('') || seen.includes('none'), seen: seen.length, same: rp.firstChild === nodes[0] && co.firstChild === nodes[1], steps: vals.size, rp: rp.textContent, co: co.textContent, boxes: [box(rp), box(co)], fits: [rp, co].every(e => e.scrollWidth <= e.clientWidth + 1 && e.clientWidth > 20), bal: el.querySelector('.bal b').textContent, big };

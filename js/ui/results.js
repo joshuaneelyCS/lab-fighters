@@ -70,7 +70,7 @@ LFUI.add('results', (() => {
     const rain = coins > 0 && !!U.credits && U.credits.likely(), tEnd = rA + 1.7 + rU + unl.length * 0.35; C.rain = rain;
     sc.at(rain ? tEnd + 0.15 : rA + 0.85, q => {
       if (rain && (!q || C.tap)) {
-        C.counters.push(U.flyCoins({x: innerWidth / 2, y: innerHeight * 0.6}, chip, coins, {base: rec.coins.after - coins, done: () => { C.done = true; U.hold(0); U.chips(); if (cur !== C) return; U.setText(coEl, '+' + U.fmt(coins)); ding(pop('.g.co', 1)); }}));
+        C.counters.push(U.flyCoins({x: innerWidth / 2, y: innerHeight * 0.6}, chip, coins, {base: rec.coins.after - coins, done: () => { C.done = true; U.hold(0); if (cur !== C) return; U.setText(coEl, '+' + U.fmt(coins)); ding(pop('.g.co', 1)); }}));
         return;
       }
       const g = pop('.g.co', 1, q);
