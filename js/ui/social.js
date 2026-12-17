@@ -66,7 +66,7 @@ LFUI.add('social', (() => {
     } else if (m.t === 'unasked') { if (inv && inv.code === m.from) hideInv(); }
     else if (m.t === 'reply') { if (out && out.code === m.from) { U.H.toast(`${out.name}: not now`); clearOut(); } }
     else if (m.t === 'err') {
-      if (out && out.code === m.to) { U.H.toast(m.e === 'busy' ? `${out.name} is busy` : m.e === 'slow' ? 'Wait a minute' : `${out.name} isn\u2019t here`); clearOut(); }
+      if (out && out.code === m.to) { U.H.toast(m.e === 'busy' ? `${out.name} is in a game` : m.e === 'slow' ? 'Wait a minute' : `${out.name} isn\u2019t here`); clearOut(); }
       else if (inv && inv.code === m.to || !out) { hideInv(); U.H.toast(m.e === 'busy' ? 'Busy' : 'Too late'); }
     }
   }
@@ -99,15 +99,15 @@ LFUI.add('social', (() => {
   // a player's robot, head and shoulders, in their colour (an older server doesn't say which: then one of the six plain ones, always the same for them)
   const skins = () => LF_CONFIG.skins, PLAIN = 6;
   const skinOf = c => skins().some(x => x.id === c.skin) ? c.skin : skins()[[...(c.code || '')].reduce((n, x) => n * 31 + x.charCodeAt(0) >>> 0, 7) % PLAIN].id;
-  const bot = (c, cls = '') => `<i class="hd ${cls}"><img src="media/social/bot-${skinOf(c)}.webp?v=1" alt="" draggable="false" decoding="async"></i>`;
+  const bot = (c, cls = '') => `<i class="hd ${cls}"><img src="media/social/bot-${skinOf(c)}.webp?v=2" alt="" draggable="false" decoding="async"></i>`;
   // ...and all of it, standing on the floor (a colour without that picture yet shows its head)
-  const stand = (c, cls = '') => `<i class="rbt ${cls}"><img src="media/social/stand-${skinOf(c)}.webp?v=1" alt="" draggable="false" decoding="async" onerror="this.onerror=null;this.src='media/social/bot-${skinOf(c)}.webp?v=1'"></i>`;
+  const stand = (c, cls = '') => `<i class="rbt ${cls}"><img src="media/social/stand-${skinOf(c)}.webp?v=2" alt="" draggable="false" decoding="async" onerror="this.onerror=null;this.src='media/social/bot-${skinOf(c)}.webp?v=2'"></i>`;
   const me = () => ({code: S() && S().code || '', skin: LFProgress.pro.skin});
-  function person(c, o) {              // robot, name, lab; then its keys
+  function person(c, o) {              // robot, name, lab; then its keys. In a game: it says so in place of their lab, and there is no Duel key till they are out of it
     const mine = out && out.code === c.code, on = o.on !== false;
-    const duel = !on ? '' : `<button class="key ${mine || c.busy ? 'd' : 'g'}" type="button" data-ask="${c.code}"${c.busy && !mine ? ' disabled' : ''}>${mine ? 'Cancel' : c.busy ? 'Busy' : 'Duel'}</button>`;
+    const duel = !on || c.busy && !mine ? '' : `<button class="key ${mine ? 'd' : 'g'}" type="button" data-ask="${c.code}">${mine ? 'Cancel' : 'Duel'}</button>`;
     const add = o.add && !F().get(c.code) ? `<button class="key v sq" type="button" data-add="${c.code}" aria-label="Add ${U.esc(c.name)} as a friend">${U.ic('plus')}</button>` : '';
-    const nm = `${bot(c)}<span class="nm"><b>${U.esc(c.name || F().show(c.code))}</b><small>${on ? `<i class="dot${c.busy ? ' busy' : ''}"></i>` : ''}${c.lab ? 'Clearance ' + c.lab : c.name ? F().show(c.code) : 'Not seen yet'}</small></span>`;
+    const nm = `${bot(c)}<span class="nm"><b>${U.esc(c.name || F().show(c.code))}</b><small>${on ? `<i class="dot${c.busy ? ' busy' : ''}"></i>` : ''}${on && c.busy ? 'In a game' : c.lab ? 'Clearance ' + c.lab : c.name ? F().show(c.code) : 'Not seen yet'}</small></span>`;
     return `<li class="prow${on ? '' : ' off'}${mine ? ' wait' : ''}">${o.fr ? `<button class="who" type="button" data-fr="${c.code}">${nm}</button>` : `<span class="who">${nm}</span>`}${add}${duel}</li>`;
   }
   // where the players near you stand on the radar, on a floor seen from the front (-1 to 1 across, -1 to 1 near): each keeps their

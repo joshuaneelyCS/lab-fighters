@@ -303,7 +303,7 @@ for (const [name, prices, want] of [['rupiah, as long as they come', ['Rp 19.000
 
   const chips = () => E(t.page, () => [...document.querySelectorAll('#resbar .tube:is(.cr,.bk) b')].map(b => b.textContent).join()), bucks = async () => (await pro(t.page)).bucks;
   const press = async (id, next) => { await E(t.page, n => { __store.cfg.next = n; }, next || null); await t.page.click(`[data-pack="${id}"]`); await t.page.waitForSelector('.sh [data-v="1"]'); await t.page.click('.sh [data-v="1"]'); };
-  const idle = () => t.page.waitForFunction(() => !LFStore.busy, null, { timeout: 4000 }), nothing = () => E(t.page, () => [...document.querySelectorAll('#shopS [data-pack]')].every(b => !b.disabled && !b.classList.contains('wait') && b.getAttribute('aria-busy') === 'false'));
+  const idle = () => t.page.waitForFunction(() => !LFStore.busy, null, { timeout: 4000 }), nothing = () => E(t.page, () => [...document.querySelectorAll('#shopS [data-pack]')].every(b => !b.disabled && !b.classList.contains('pk-wait') && b.getAttribute('aria-busy') === 'false'));
   for (const [what, next, says] of [['cancelled', { status: 'cancelled' }, null], ['failed', { status: 'failed', message: 'network' }, /weren't charged/], ['waiting for a parent', { status: 'pending' }, /Waiting for approval\. Your Platinum Credits arrive/]]) {
     await E(t.page, () => { document.getElementById('toast').textContent = ''; }); await press('pack-bucks-l', next); await idle(); await sleep(200);
     const says_ = await toastText(t.page);
@@ -317,7 +317,7 @@ for (const [name, prices, want] of [['rupiah, as long as they come', ['Rp 19.000
   check('a pack\'s sheet: its picture, how many, and the price', sh.h === '650 Platinum Credits' && /5,49 €/.test(sh.buy) && sh.pic === 'pc-tray', sh);
   if (SHOTS) await sleep(700); await shot(t.page, 'sheet-pack');
   await t.page.click('.sh [data-v="1"]'); await t.page.waitForFunction(() => LFStore.busy, null, { timeout: 2000, polling: 5 });
-  const mid = await E(t.page, () => ({ all: [...document.querySelectorAll('#shopS [data-pack]')].every(b => b.disabled && b.getAttribute('aria-disabled') === 'true'), wait: [...document.querySelectorAll('#shopS .wait')].map(b => b.dataset.pack).join(), busy: document.querySelector('[data-pack="pack-bucks-m"]').getAttribute('aria-busy') }));
+  const mid = await E(t.page, () => ({ all: [...document.querySelectorAll('#shopS [data-pack]')].every(b => b.disabled && b.getAttribute('aria-disabled') === 'true'), wait: [...document.querySelectorAll('#shopS .pk-wait')].map(b => b.dataset.pack).join(), busy: document.querySelector('[data-pack="pack-bucks-m"]').getAttribute('aria-busy') }));
   const second = await E(t.page, async () => (await LFStore.buy('pack-bucks-s')).status);
   check('while it is being bought its key turns, and nothing else can be bought with money', mid.all && mid.wait === 'pack-bucks-m' && mid.busy === 'true' && second === 'busy', { mid, second });
   await t.page.waitForFunction(() => __store.finished.length === 1, null, { timeout: 4000 }); await sleep(2200);

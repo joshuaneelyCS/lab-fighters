@@ -2,6 +2,7 @@
 # ways into a friendly match, and the wall behind you at the top. They are lit and taken just as the Shop's (tools/shop/floor.py).
 #   CYCLES_METAL_DISABLE_BINARY_ARCHIVES=1 Blender -b --factory-startup -P tools/shop/social.py -- <source_assets/shop/robots> <out dir> <what> [samples] [scale]
 #   what: robots, duel, practice, top (several, with commas; ONLY=red,blue keeps robots to those)
+# The robots themselves are then drawn again by the game, tools/shop/bots.mjs (here they are only for what the floor shows of them).
 # tools/shop/floor_pack.py puts them together, to media/social; its 'halo' (the ring sprayed on the wall) comes before 'top'.
 import os
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'floor.py')).read().rsplit('\nfor w_ in WHAT', 1)[0])
