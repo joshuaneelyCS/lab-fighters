@@ -20,11 +20,11 @@
 .dusk .sech .tm b{min-width:4.6ch;font:inherit;font-variant-numeric:tabular-nums;text-align:right}
 
 /* ---------- a key: glass over its own light, and a little of that light on the floor under it ---------- */
-.dusk .key{--kh:clamp(40px,11.5vw,50px);gap:5px;border-image-source:url(../media/shop/cap-v.webp?v=1);filter:none}
+.dusk .key{--kh:clamp(40px,11.5vw,50px);gap:5px;border-image-source:url(../media/shop/cap-v.webp?v=1);background-image:url(../media/shop/cap-v-m.webp?v=1);filter:none}
 .dusk .key.v,.dusk .key.p,.dusk .key.g{box-shadow:0 calc(var(--kh)*.3) 22px -8px #8b4bff8c;border-radius:calc(var(--kh)*.5)}
-.dusk .key.p{border-image-source:url(../media/shop/cap-p.webp?v=1);box-shadow:0 calc(var(--kh)*.3) 22px -8px #ff4fe08c}
-.dusk .key.g{border-image-source:url(../media/shop/cap-g.webp?v=1);box-shadow:0 calc(var(--kh)*.3) 20px -10px #7dff2b61}
-.dusk .key.d{border-image-source:url(../media/shop/cap-d.webp?v=1);font-size:calc(var(--kh)*.4)}
+.dusk .key.p{border-image-source:url(../media/shop/cap-p.webp?v=1);background-image:url(../media/shop/cap-p-m.webp?v=1);box-shadow:0 calc(var(--kh)*.3) 22px -8px #ff4fe08c}
+.dusk .key.g{border-image-source:url(../media/shop/cap-g.webp?v=1);background-image:url(../media/shop/cap-g-m.webp?v=1);box-shadow:0 calc(var(--kh)*.3) 20px -10px #7dff2b61}
+.dusk .key.d{border-image-source:url(../media/shop/cap-d.webp?v=1);background-image:url(../media/shop/cap-d-m.webp?v=1);font-size:calc(var(--kh)*.4)}
 .dusk .key .ico:is(.cr,.bk){width:calc(var(--kh)*.8);height:calc(var(--kh)*.44)}
 .dusk .key.d .ico{width:calc(var(--kh)*.42);height:calc(var(--kh)*.42);stroke-width:3}
 .dusk .poor .key b{filter:brightness(.72) sepia(1) saturate(7) hue-rotate(-48deg) brightness(1.12)}   /* (the letters carry their own colours: this turns them red) */

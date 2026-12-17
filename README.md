@@ -68,7 +68,15 @@ The sheet shows every glyph on its line. `--words "VICTORY DEFEAT"` prints which
 
 **Only some letters drip.** The alphabet has a drip and a splatter on every letter, which looked stamped. So `tools/drip_letters.py` makes four versions of each: clean, splattered, dripping as painted, and with a longer or shorter drip. Rules inside the font pick one as a word is set, so it works in the page and on canvas with no code. About one letter in five drips, never two close together, and a word always looks the same. `ODDS`, `GAP`, `LONG` and `SEED` in `tools/drip_font.py` tune it.
 
-The letters keep the owner's colours whatever the text's CSS colour. Characters the alphabet lacks (`/ % ( ) #`) fall back to Knewave.
+The letters keep the owner's colours whatever the text's CSS colour. Characters the alphabet lacks (`/ ( ) #`) fall back to Knewave.
+
+**`$` and `%`** aren't in the owner's picture, so `tools/drip_signs.py` makes them from it: their S with a bar through it, and two of their 0s beside a bar, painted with the letters' own shading, ink line and lime shine. They are a small second `Drip` face in `css/type.css`. Other money signs (€, £) are still plain letters (`U.cash`). To rebuild them (no fonttools needed):
+
+    <venv>/bin/python tools/drip_signs.py source_assets/fonts/drip-alphabet.webp --css css/type.css --sheet /tmp/signs.png
+
+## Buttons that are pictures
+
+The Shop's, Social's and Customize's buttons are pictures cut in pieces (`border-image`), so one picture fits many widths. Cut pictures show thin dark lines wherever a cut falls between the screen's pixels, so each button also has its own picture behind it, which fills the gaps. `tools/plates.py` makes those pictures: run it again after a button's art changes. **Test**: `node tests/plates.test.mjs` looks for lines on dozens of buttons of odd widths and sizes.
 
 ## The Lab's card clips
 
@@ -210,7 +218,7 @@ The case stands on a platform in the lab at night, in 3D and lit: the briefcase 
 
 ### Getting credits
 
-Wherever credits are won (a match, a case, the daily gift, the road, the Bad Pass, the Shop, training), they fall: one solid plate of rose gold for each credit, up to 100 at once, onto a floor you can't see, every blow heard and felt. Then a light passes over the heap and it flies into your balance. A tap hurries them, and a tap on the heap takes it. After a match they come last, and a tap brings them on sooner. How they fall is `js/core/heap.js`, how they look `js/ui/credits-gl.js`, and the timing and sound `js/ui/credits.js`. A phone set to less motion, or one that can't draw them, gets the small credits flying to the balance, or just the new number.
+Wherever credits are won (a match, a case, the daily gift, the road, the Bad Pass, the Shop, training), they fall: one solid plate of rose gold for each credit, up to 100 at once, onto a floor you can't see, every blow heard and felt. Then a light passes over the heap and it flies into your balance. A tap hurries them, and a tap on the heap takes it. After a match they come last, and a tap brings them on sooner. How they fall is `js/core/heap.js`, how they look `js/ui/credits-gl.js`, and the timing and sound `js/ui/credits.js`. Every blow you hear is the owner's one click, made into 19 different hits by `tools/credit_clicks.py`. A phone set to less motion, or one that can't draw them, gets the small credits flying to the balance, or just the new number.
 
 - **The film** is in `index.html` (`KIT`, `KT`, `KQ`, `kitBeats`): every moment follows from the seconds since it began, so it is smooth whatever the phone's frame rate, and the tests step through it.
 - **The 3D** is `tools/arena3d/kit.mjs`, built into `js/arena3d.js`. Its models are `js/case-models.js` (about 4 MB, fetched the first time a case may be opened): `tools/blender/case_glb.py` bakes each one from the owner's Meshy model, and `node tools/arena3d/embed.mjs <folder> --cases` packs them.
