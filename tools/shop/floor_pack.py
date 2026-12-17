@@ -1,4 +1,4 @@
-# The Shop's things on the concrete floor: tools/shop/floor.py's renders, put back together, to media/shop; and the floor itself, from
+# The Shop's things on the concrete floor: tools/shop/floor.py's renders (and packs.py's), put back together, to media/shop; and the floor itself, from
 # the owner's two pictures of it (source_assets/shop/floor), relit so that a pool of light lies under each thing that stands on it.
 #   <venv>/bin/python tools/shop/floor_pack.py <renders dir> <source_assets/shop/floor> media [name ...]      (needs numpy, scipy and pillow)
 # A thing is kept over nothing (its own shade and its reflection with it, see-through), so it lies on whatever floor is behind it.
@@ -52,7 +52,7 @@ def thing(n, key, to=None, size=None, refl=1.0, shade=1.0, pad=0, hz0=.36, q=88,
     s = np.clip(gaussian_filter(lum(lin(d)), 1) / np.maximum(gaussian_filter(lum(lin(d0)), 1), 1e-4), 0, 1); s = 1 - (1 - s) * shade
     r = np.clip(gaussian_filter(lin(g[..., :3]) - lin(g0[..., :3]), (2.6, 1.6, 0)), 0, None) * refl; v = lum(r)[..., None]; r = np.clip(v + gaussian_filter(r - v, (14, 10, 0)) * .8 - .006, 0, None)     # (a little soft: rough concrete, and no specks of colour)
     y = np.arange(H)[:, None] / H
-    if tex: t = concrete(W * 3)[:, W:W * 2]; z = np.ones((H, W), np.float32); k = min(H // 2, t.shape[0]); z[H - k:] = t[20:20 + k]; r *= (z ** 1.6)[..., None]
+    if tex: t = concrete(W * 3)[:, W:W * 2]; z = np.ones((H, W), np.float32); k = min(H // 2, t.shape[0]); z[H - k:] = np.maximum(t[20:20 + k], 0); r *= (z ** 1.6)[..., None]
     x = np.arange(W)[None] / W; hz = smooth(hz0, hz0 + .12, y) * smooth(0, .07, x) * (1 - smooth(.93, 1, x)); under = gaussian_filter(o[..., 3].max(0), W * .022)[None]; r *= np.clip(under * 1.1, 0, 1)[..., None]; r *= ((1 - smooth(.80, .99, y)) ** 1.5 * hz)[..., None]; s = 1 - (1 - s) * hz; s = 1 - (1 - s) * (1 - smooth(.84, 1.0, y))
     rs = srgb(r); ar = rs.max(-1); ar = np.clip(ar, 0, 1); cr = rs / np.maximum(ar, 1e-4)[..., None]                                      # the reflection: light over whatever is there
     ash = 1 - s ** .45; a = ar + ash * (1 - ar); c = cr * (ar / np.maximum(a, 1e-4))[..., None]                                            # over its shade
@@ -64,7 +64,8 @@ for k in ('small', 'large', 'advanced'): J['c-' + k] = lambda k=k: thing('c-' + 
 J['c-trio'] = lambda: thing('c-trio', 'c3', size=(1110, 504), hz0=.42)
 J['c-duo'] = lambda: thing('c-duo', 'c2', size=(1110, 504), hz0=.42)
 for k, w in (('s', 32), ('m', 48), ('l', 62)):
-    for c in ('cr', 'bk'): J[f'{c}-{k}'] = lambda k=k, c=c, w=w: thing(f'{c}-{k}', f'm{w}', size=(360, 420))
+    J[f'cr-{k}'] = lambda k=k, w=w: thing(f'cr-{k}', f'm{w}', size=(360, 420))
+for k in ('stack', 'rack', 'tray', 'case', 'pallet', 'vault'): J['pc-' + k] = lambda k=k: thing('pc-' + k, 'pc-' + k, size=(360, 420), hz0=.10)      # the Platinum Credits packs (tools/shop/packs.py), seen from higher up
 # ---------- atoms: the game's own (ATOMS in index.html), standing on the floor, its magenta light on their far side ----------
 def atom(sym):
     import base64, io, re

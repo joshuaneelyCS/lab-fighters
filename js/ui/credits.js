@@ -8,7 +8,7 @@
 //   .warm()                                 gets it ready ahead of time, without holding anything up; .likely(): can(), without waiting to be sure
 // A tap hurries the fall along; a tap on the heap lying there takes it at once. How they fall: js/core/heap.js; how they look:
 // js/ui/credits-gl.js; what happens when, the sound and the taps in your hand: here. They sound like the owner's
-// click, made into many (knock()): each blow is its own, by how hard it was, on the floor or on metal, left or right.
+// click, made into many (knock()), all at one pitch: each blow is its own by how hard it was, what overlaps it, on the floor or on metal, left or right.
 LFUI.add('credits', (() => {
   const U = LFUI, MOST = 100;                                  // the most plates at once: for more credits than that, each stands for a few
   const T = {lead: 0.12, hold: 0.62, sweep: 0.6, fly: 0.44, spread: 0.42, fade: 0.2, hurry: 3.4};   // seconds; hurry: how many times faster after a tap
@@ -17,17 +17,17 @@ LFUI.add('credits', (() => {
   let cur = null, off = false, hold = false, tired = false;    // tired: this phone couldn't keep up, so it isn't asked again (until the app is next opened)
 
   // ---------- sound: the owner's click (two metal bars touching), made into a set of hits ----------
-  // tools/credit_clicks.py takes their one recording apart into 19: each a bar of another size, touching down its own way. They come one
+  // tools/credit_clicks.py takes their one recording apart into 23, all at the same pitch (they are all the same metal), each with the bars touching its own way. They come one
   // after another in one sound (CREDITHITS in index.html), SLOT seconds each: on other credits, on the floor, settling, and the last one's slam
-  const SLOT = 0.3, KIT = {metal: 10, floor: 4, tick: 4, slam: 1}, LOUD = {heap: 1.45, last: 1.3};
+  const SLOT = 0.3, KIT = {metal: 12, floor: 4, tick: 6, slam: 1}, LOUD = {heap: 1.8, last: 1.1};
   const SND = {ac: null, kit: null, was: {}, bus: null, big: null, live: 0, last: 0};
   const recorded = () => U.H && U.H.buf ? U.H.buf('credit') : null;   // (null: not there yet, and on its way)
   function sounds(A) {                                         // cut apart, once; false until the recording is there
     if (SND.ac === A.ac) return true; const all = recorded(); if (!all) return false;
     const ac = A.ac, sr = all.sampleRate, d = all.getChannelData(0), kit = {}; let t0 = 0, n = 0; while (t0 < d.length && Math.abs(d[t0]) < 0.12) t0++;   // (where the first begins: a decoder may put a little silence before it)
     for (const [k, many] of Object.entries(KIT)) kit[k] = Array.from({length: many}, () => {
-      const from = Math.max(0, Math.round(t0 + n++ * SLOT * sr - sr * 0.001)), b = ac.createBuffer(1, Math.round((SLOT - 0.012) * sr), sr), o = b.getChannelData(0), ease = sr * 0.0005;
-      o.set(d.subarray(from, from + o.length)); for (let i = 0; i < ease; i++) o[i] *= i / ease; return b;
+      const from = Math.max(0, Math.round(t0 + n++ * SLOT * sr - sr * 0.001)); let to = Math.min(d.length, from + Math.round((SLOT - 0.012) * sr)); while (to > from + sr * 0.05 && Math.abs(d[to - 1]) < 0.003) to--;   // (no longer than it can be heard, so many can overlap)
+      const b = ac.createBuffer(1, to - from, sr), o = b.getChannelData(0), ease = sr * 0.0005, out = sr * 0.01; o.set(d.subarray(from, to)); for (let i = 0; i < ease; i++) o[i] *= i / ease; for (let i = 0; i < out; i++) o[o.length - 1 - i] *= i / out; return b;
     });
     const c = ac.createDynamicsCompressor(); c.threshold.value = -15; c.knee.value = 10; c.ratio.value = 5; c.attack.value = 0.002; c.release.value = 0.09;   // (many at once stay one sound, no louder than the game's others; the last one's weight goes past it)
     const g = ac.createGain(), big = ac.createGain(); g.gain.value = LOUD.heap; c.connect(g); g.connect(A.out); big.gain.value = LOUD.last; big.connect(A.out);
@@ -37,17 +37,22 @@ LFUI.add('credits', (() => {
     const set = SND.kit[k], was = SND.was[k] || (SND.was[k] = []), left = set.map((_, i) => i).filter(i => !was.includes(i)), i = left[Math.floor(Math.random() * left.length)];
     was.push(i); if (was.length > set.length * 0.6 || was.length >= set.length) was.shift(); return set[i];
   }
-  function play(buf, vol, rate, pan, soft = 0, to = SND.bus) {   // soft: 0-1, duller the softer it was struck
-    const ac = SND.ac; if (SND.live > 18 && to === SND.bus) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; s.playbackRate.value = rate; g.gain.value = vol;
-    let end = g; if (soft > 0.15) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.3; f.frequency.value = 15000 * Math.pow(0.2, soft); s.connect(f); f.connect(g); } else s.connect(g);
-    if (ac.createStereoPanner) { end = ac.createStereoPanner(); end.pan.value = clamp(pan, -0.7, 0.7); g.connect(end); } end.connect(to); SND.live++; s.onended = () => { SND.live--; end.disconnect(); }; s.start();
+  function play(buf, vol, pan, o = {}) {                       // o.soft: 0-1, a little duller the softer it was struck; o.at: s from now; o.must: heard even in a crowd. Never faster or slower: every credit is the same bar, so they all have the one pitch (the owner)
+    const ac = SND.ac, to = o.to || SND.bus, soft = o.soft || 0; if (SND.live > (o.must ? 44 : 26) && to === SND.bus) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; g.gain.value = vol;
+    let end = g; if (soft > 0.25) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.3; f.frequency.value = 16000 * Math.pow(0.45, soft); s.connect(f); f.connect(g); } else s.connect(g);
+    if (ac.createStereoPanner) { end = ac.createStereoPanner(); end.pan.value = clamp(pan, -0.7, 0.7); g.connect(end); } end.connect(to); SND.live++; s.onended = () => { SND.live--; end.disconnect(); }; s.start(o.at ? ac.currentTime + o.at : 0);
   }
-  function knock(C, e, last) {                                 // one blow
-    const A = U.H && U.H.audio && U.H.audio(); if (!A || !sounds(A)) return; const now = A.ac.currentTime, k = clamp(e.v / 19, 0, 1), soft = !e.first;
-    if (soft && (k < 0.1 || now - SND.last < 0.028)) return; SND.last = now;
-    if (last) return play(SND.kit.slam[0], 1, 0.97 + Math.random() * 0.05, 0, 0, SND.big);
-    const set = soft && k < 0.45 ? 'tick' : e.floor ? 'floor' : 'metal', vol = (soft ? 0.34 : 0.62) * Math.pow(k, soft ? 1.1 : 0.8) / (1 + C.heap.up * 0.02);
-    play(pick(set), vol * (0.85 + Math.random() * 0.3), 0.95 + Math.random() * 0.11, e.x / C.heap.a * 0.6, 1 - k);
+  // one blow. What makes each its own is how loud it is, and what sounds over it: most land on a credit that shifts against the next, so one
+  // or two softer ones follow so close that they overlap
+  function knock(C, e, last) {
+    const A = U.H && U.H.audio && U.H.audio(); if (!A || !sounds(A)) return; const now = A.ac.currentTime, k = clamp(e.v / 19, 0, 1), soft = !e.first, pan = e.x / C.heap.a * 0.6;
+    if (soft && (k < 0.07 || now - SND.last < 0.012)) return; SND.last = now;
+    if (last) return play(SND.kit.slam[0], 1, 0, {to: SND.big});
+    const few = C.heap.landed < 4, hard = few ? 0.75 + Math.random() * 0.35 : 0.28 + 0.92 * Math.pow(Math.random(), 1.2);   // (the first few, by themselves, all land well; then some hard, most less so)
+    const set = soft && k < 0.45 ? 'tick' : e.floor ? 'floor' : 'metal', vol = (soft ? 0.4 : 0.62) * Math.pow(k, soft ? 1.1 : 0.8) * hard / (1 + C.heap.up * 0.02), dull = 1 - k * Math.min(1, hard + 0.15);
+    play(pick(set), vol, pan, {soft: dull, must: !soft});
+    if (soft || C.heap.landed < 2) return; let at = 0, v = vol;
+    for (let i = Math.random() < 0.35 ? 2 : Math.random() < 0.8 ? 1 : 0; i > 0; i--) { at += 0.008 + Math.random() * 0.04; v *= 0.3 + Math.random() * 0.4; play(pick(Math.random() < 0.5 ? 'metal' : 'tick'), v, pan + (Math.random() - 0.5) * 0.5, {soft: Math.min(1, dull + 0.25), at}); }
   }
   function shine() {                                           // the light passing over them
     const A = U.H && U.H.audio && U.H.audio(); if (!A) return; const ac = A.ac, t = ac.currentTime;

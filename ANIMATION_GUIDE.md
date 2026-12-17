@@ -213,9 +213,8 @@ p.layer('wave', {part: 'right'});            // one over another
 const pose = p.update(dt);                   // then LFRig.bones(pose), or a figure for LFAvatar's stage
 ```
 
-- **A celebration players can pick:** add `{id, name}` to `celebrations` in `js/config.js`, and its shot and freeze-frame to
-  `VICTORIES` in `js/present.js` (the big VICTORY covers its middle: if the hands are there, use a camera like `heroHigh`), and
-  its icon to `CELE_IC` in `js/ui/profile.js`. The clip must loop: the winner goes on until the player taps Done.
+- **A celebration players can pick:** add `{id, name}` to `celebrations` in `js/config.js`, and its strongest moment (`freeze`) to
+  `VICTORIES` in `js/present.js`, and its icon to `CELE_IC` in `js/ui/profile.js`. The clip must loop: the winner goes on until the player taps a button.
 - **A defeat:** one entry in `DEFEATS` in `js/present.js`. Its thuds and shakes come from the clip's own events.
 - **A casting gesture:** `cast('kind', {...})` in `js/moves.js`.
 - **Skins** are colours over the same mesh (`LF_CONFIG.skins`), so every clip works with every one.

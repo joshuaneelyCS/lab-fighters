@@ -18,6 +18,7 @@ LFUI.add('shop', (() => {
     LFStore.start({dev: () => !!(U.dev && U.dev.on)});
     LFStore.on((what, out) => {
       if (what === 'prices') return refresh();
+      if (what === 'buying') return waiting();
       if (what === 'arrived' && out) {            // a purchase finished outside the shop (on launch, or a parent approved it)
         const n = out.cases.length;
         U.H.sfx('claim'); U.H.toast(`Your ${out.item.name} arrived${n ? `: ${n} case${n === 1 ? '' : 's'} in Rewards` : out.bucks ? `: ${U.fmt(out.bucks)} ${LF_CONFIG.premium}` : ''}.`);
@@ -83,13 +84,15 @@ LFUI.add('shop', (() => {
           ${img(it.pic)}<b class="nm amt">${U.fmt(it.coins)}</b>${U.key('p', U.price('bucks', it.bucks), 'price')}</button>`));
     },
     bucks() {
-      return head(C.premium) + shelf('r3', C.packs.filter(i => i.bucks && !i.cases).map(it => `<button class="bkp tl" type="button" data-pack="${it.id}" aria-label="${U.esc(it.name)}: ${U.fmt(it.bucks)} ${C.premium}, ${says(it.id)}">
-          ${img(it.pic)}<b class="nm amt">${U.fmt(it.bucks)}</b>${buyKey(it.id)}</button>`));
+      const list = C.packs.filter(i => i.bucks && !i.cases), long = Math.max(...list.map(it => LFStore.state(it.id) === 'ok' ? LFStore.price(it.id).length : 0));   // how long the longest price is, in the player's own currency
+      return head(C.premium) + shelf(slim.matches || long > 10 ? 'r2' : 'r3', list.map(it => `<button class="bkp tl${long > 7 ? ' lp' : ''}" type="button" data-pack="${it.id}" aria-label="${U.esc(it.name)}: ${U.fmt(it.bucks)} ${C.premium}, ${says(it.id)}">
+          <b class="nm amt">${U.fmt(it.bucks)}</b>${img(it.pic)}<b class="nm${it.name.length > 14 ? ' xs' : fit(it.name)}">${U.esc(it.name)}</b>${buyKey(it.id)}</button>`));
     },
     market() {
       return head('Market', '<p class="tm"><span>Coming soon</span></p>') + `<div class="mks">${C.market.map(m => `<button class="mk" type="button" data-soon="${m.id}" aria-label="${U.esc(m.name)}: coming soon">${img('p-' + m.id, 'mk-a')}<b class="nm">${U.esc(m.name)}</b>${U.ic('lock')}</button>`).join('')}</div>`;
     }
   };
+  const slim = matchMedia('(max-width:359px)'); slim.addEventListener('change', () => refresh());   // too narrow for three packs side by side
   const IDS = {credits: 'shopCredits', bucks: 'shopBucks', deals: 'shopDeals', market: 'shopMarket'};
   function render() {
     if (!el) return;
@@ -98,6 +101,12 @@ LFUI.add('shop', (() => {
       for (const k in was) delete was[k];
     }
     for (const k in DRAW) { const h = DRAW[k](); if (h === was[k]) continue; const first = was[k] == null; was[k] = h; const s = el.querySelector('.s-' + k); s.innerHTML = h; if (first) watch(s); }
+    waiting();
+  }
+  // what costs money can't be bought while the App Store isn't selling it (a tap says why), nor while another purchase is open: the one being bought turns, the rest wait
+  function waiting() {
+    const now = LFStore.buying; if (!el) return;
+    for (const b of el.querySelectorAll('[data-pack]')) { const id = b.dataset.pack; b.disabled = !!now; b.classList.toggle('wait', id === now); b.setAttribute('aria-busy', id === now); b.setAttribute('aria-disabled', !!now || LFStore.state(id) !== 'ok'); }
   }
   const opensAt = it => Math.min(...it.for.map(k => (LFLabs.withCard(k) || {n: 99}).n));   // the clearance a kit goes on sale at
   // the first time a shelf comes into view, what is on it steps into the light, one after the other
@@ -202,10 +211,7 @@ LFUI.add('shop', (() => {
     const yes = await sheet(isB ? {art: it.pic, title: `${U.fmt(it.bucks)} ${LF_CONFIG.premium}`, yes: buy, tone: 'g'}
       : {art: casePic(tier, n), n: n > 1 ? '×' + n : '', title: it.name, body: U.caseInside(tier), yes: buy, tone: 'g'});
     if (!yes) return;
-    const btn = el && el.querySelector(`[data-pack="${id}"]`);
-    if (btn) btn.classList.add('wait');
-    const r = await LFStore.buy(id);
-    if (btn) btn.classList.remove('wait');
+    const r = await LFStore.buy(id);             // (its key turns meanwhile: waiting())
     if (r.status === 'ok' && r.out) {
       if (r.out.dup) { refresh(); return; }
       H.sfx('claim'); H.buzz(20);
