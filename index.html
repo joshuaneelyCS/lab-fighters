@@ -1578,7 +1578,7 @@ const C = {
   clock: 120,                                         // a match lasts two minutes from "Go!": then both health bars drain together until one is empty (clockStep)
   gate: 5, gateT: 14, gateH: 21,                       // the striped wall across the middle as a match starts: seconds it stands while both sides set up (the last three beep), its thickness and height
   aspectMin: 0.4, aspectMax: 0.75,
-  reactMin: 0.28, reactMax: 0.5, botBlock: 0.5, botGuard: 0.25, botGapMin: 1.4, botGapMax: 2.8, botPen: 1.1, botWallErr: 10, botCrawl: 0.35, botHunt: 0.6, botHand: 0.22, botBall: 0.3, botLaser: 0.14, botMirror: 0.7,
+  reactMin: 0.28, reactMax: 0.5, botBlock: 0.5, botGuard: 0.25, botGapMin: 1.4, botGapMax: 2.8, botPen: 1.1, botWallErr: 10, botCrawl: 0.35, botHunt: 0.6, botHand: 0.22, botBall: 0.3, botLaser: 0.14, botMirror: 0.7, botBear: 0.35,
   botRobot: 0.4, botGuardRobot: 0.35                   // how often the bot throws straight at your robot when its way is open, and guards its own with a wall
 };
 // The two starter cards. Cooldowns, recipes and per-level stats all live here.
@@ -3978,6 +3978,25 @@ function botW(s) {                // a W for it (an M on screen: its dips point 
   const c = [{x: -w / 2, y: h / 2}, {x: -w / 4, y: -h / 2}, {x: 0, y: h / 2 - v * h}, {x: w / 4, y: -h / 2}, {x: w / 2, y: h / 2}];
   return [{pts: path(rnd() < 0.5 ? c : c.reverse(), 6), dur: rr(0.26, 0.34)}];
 }
+const bearReady = f => G.bot.deck.bear && (bk().bear != null ? bk().bear : bk().mirror) > 0 && !T.mode && !cooling(f, 'bear') && !newestBear(f);   // it has one to send, and knows to (one that never answers with a mirror doesn't yet either)
+function bearGuards(d) {          // one of its bears already stands or walks in this star's way (each takes one: not one that is there for another still flying)
+  const b = G.bears.find(o => o.own === 'b' && o.st !== 'gone' && o.y < d.y && Math.abs(xAt(d, o.y) - o.x) < C.shotR + CARDS.bear.size - 4 && !G.shots.some(q => q.id === o.guard && q !== d));
+  if (b) b.guard = d.id;
+  return !!b;
+}
+function botBear(d) {             // your star is coming: a W drawn in its way, in time, then the bear sent walking up its path to meet it (or at you, if the star never gets there). false: too late for that
+  const s = rr(0.13, 0.16) * C.W, strokes = botW(s), R = CARDS.bear.size + C.shotR, v = Math.abs(d.vy), w = CARDS.bear.speed * H;
+  const maxY = Math.min(H / 2 - s * 0.4 - 16, d.y - v * (penTime(strokes) + 0.1) - R - 4), minY = C.base + s * 0.4 + 16;
+  if (maxY < minY) return false;
+  const y = rr(Math.max(minY, maxY - 80), maxY), off = gauss() * bk().wallErr, x = clamp(xAt(d, y) + off, s * 0.6 + 4, C.W - s * 0.6 - 4);   // as far off as its walls land; but a bear is a lot narrower
+  botPen(place(strokes, x, y).concat([{bear: true, dur: rr(0.14, 0.2), wait: rr(0.15, 0.3), flick: q => {
+    if (!G.shots.includes(d) || d.dead || d.held != null || d.own !== 'p' || d.vy >= 0 || d.y <= q.y) return {x: pickLane(), y: H - C.base};
+    const my = q.y + (d.y - q.y) * w / (w + Math.abs(d.vy)); q.guard = d.id;   // where the two will meet
+    return {x: xAt(d, my) + off, y: my};
+  }}]));
+  log('react', {id: d.id, delay: +(G.t - d.born).toFixed(3)}); log('botcast', {kind: 'bear', for: d.id, x: +x.toFixed(1), y: +y.toFixed(1)});
+  return true;
+}
 const crawlAt = (c, t) => { const v = CARDS.crawler.speed * H * t; return {x: clamp(c.x + (c.ux || 0) * v, 0, C.W), y: c.y + (c.uy == null ? c.dir : c.uy) * v}; };   // where a walking crawler will be in t s
 function laserAim(c) {            // where to aim its cannon: at your end, round your mirrors, past as little of your walls as it can (they soak the beam up)
   const opts = [], hw = CARDS.laser.width / 2;
@@ -4043,7 +4062,11 @@ function bot(dt) {
     const ex = xAt(d, C.base);
     if (ex < -C.starR || ex > C.W + C.starR) continue;   // it will fly out the side
     if (b.walls.some(w => { const x = xAt(d, w.y); return w.y < d.y && x >= w.x1 - C.shotR && x <= w.x2 + C.shotR && w.hp > d.dmg; })) continue;   // a wall that will hold already covers that lane
-    if (!free || B.deck.wall === false || cooling(b, 'wall') || rnd() > K.block) continue;
+    if (bearGuards(d)) continue;
+    const wallOk = B.deck.wall !== false && !cooling(b, 'wall'), bearOk = bearReady(b);
+    if (!free || (!wallOk && !bearOk) || rnd() > K.block) continue;   // one chance to answer it, whatever with
+    if (bearOk && (!wallOk || rnd() < C.botBear) && botBear(d)) return;   // a Water Bearer in its way: while its wall is cooling, and now and then instead of one
+    if (!wallOk) { log('late', {id: d.id}); continue; }
     const strokes = botSwipe(rr(0.26, 0.34) * C.W), pt = penTime(strokes), v = Math.abs(d.vy);
     const maxY = Math.min(H / 2 - 14, d.y - v * (pt + 0.1) - C.wallT - C.shotR - 4), minY = C.base + 16;
     if (maxY < minY) { log('late', {id: d.id}); continue; }
