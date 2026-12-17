@@ -355,6 +355,15 @@ Every player's game is kept on the phone first, as always, and in an account on 
 - The game finds it through `LF_CONFIG.online.url` in `js/config.js` (`null`: bots only). For testing against another server, set `localStorage['lf.online.url']`.
 - Tests: `node tests/server.test.mjs` (the server's protocol) and `node tests/online.test.mjs` (two headless phones matched, playing, dropping out and back, leaving; searching alone and offline) and `node tests/arena-online.test.mjs` (whose arena, who is on Aux), both against `npm run server:dev`.
 
+### Phrases
+
+In a match against someone else (ranked, and every duel) the speech bubble at the bottom left opens six things to say. The one you tap pops up in a bubble by your robot, on both phones: orange is you, violet is them. Practice, training and the Sandbox have none.
+
+- The phrases, how long they stay and the rest between two are `LF_CONFIG.talk`; `js/ui/talk.js` and `css/talk.css` are the rest. A new phrase is one line there. Its id is what travels, so don't change one in use.
+- Only the id goes to the other phone, in the match's own messages (`say`), so nobody can send words of their own. The server passes it on like the rest of the match: no deploy, no `PROTO` bump. An older app just doesn't show it.
+- A ranked bot has the same manners: now and then it wishes you luck, and it often answers (`LF_CONFIG.talk.bot`; `hello` and `back` at 0 keep it quiet).
+- Tests: `node tests/talk.test.mjs`, and with the server's address after it (`npm run server:dev`) two phones talking to each other.
+
 ### The Social tab
 
 The fifth tab on the bar (`js/ui/social.js`, `css/social.css`, in the Shop's look: everything stands on the owner's concrete floor), open once training is done. At the top you stand by a wall: your robot in its colour, your name and your friend code (tap to share it). Under it are **Duel a friend** (the invite link) and **Practice**, then two lists from the matchmaking server. Its pictures are `media/social`, from `tools/shop/social.py`; a new robot colour needs its head (`bot-<id>.webp`) and itself standing (`stand-<id>.webp`; without it the head shows), both drawn by the game's own robot (`tools/shop/bots.mjs`), so they match Home.
