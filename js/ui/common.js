@@ -91,7 +91,7 @@ window.LFUI = (() => {
         if (b) U.setText(b, U.fmt(base + shown));
         U.bump(chip);
         U.burst(tx, ty, {n: 6, v0: 50, v1: 190, g: 160, life: 0.2, s0: 4, s1: 10, colors});
-        if (U.H) U.H.sfx('coin', landed);
+        if (!o.bucks && U.credits) U.credits.clink(); else if (U.H) U.H.sfx('coin', landed);
         if (landed === n) { done = true; if (o.done) o.done(); }
       };
     }
