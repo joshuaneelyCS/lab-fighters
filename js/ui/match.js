@@ -5,8 +5,7 @@
 // A real player if there is one; if not, a bot after a few seconds (js/net/online.js), and the screen says the same either way.
 // When someone else starts searching, a phone on a menu says so (init).
 // Where the tube can't be drawn (no WebGL2) or Home isn't up, the layer is a plain one that says the same words itself.
-// Then the versus screen (js/present.js): each panel races in, each camera in tight on a robot's visor pulls back into its
-// entrance pose, the panels slam together and VS punches in.
+// Then the versus screen (js/present.js): the two stages race in, you on the top one, slam together, and VS punches in.
 LFUI.add('match', (() => {
   const U = LFUI, H = () => U.H;
   let busy = false, job = null, ov = null, scene = null, away = false, early = null, calm = 0;   // calm: see init
@@ -41,7 +40,7 @@ LFUI.add('match', (() => {
   // the versus screen's artwork (js/present-cards.js), loaded while the search runs: once the robot is away, never while the
   // tube falls (decoding a painting would stall it)
   function artwork() {
-    const p = LFProgress.pro, go = () => { if (window.LFCards) LFCards.ready([(p.look && p.look.card) || 'lab', 'lab']); };
+    const p = LFProgress.pro, go = () => { if (window.LFCards) LFCards.ready([(p.look && p.look.card) || 'concrete', 'concrete']); };
     setTimeout(() => window.requestIdleCallback ? requestIdleCallback(go, {timeout: 1500}) : go(), 700);
   }
   function cancel(o = {}) {            // nothing was started, so nothing is lost. o.quick: without the toast (a failed search has its own)

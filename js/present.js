@@ -1,34 +1,35 @@
-// The match presentation: the versus screen before a ranked match and the victory / defeat screen after it, built as
-// one layered, timed scene in a comic-book style. js/ui/match.js and js/ui/results.js decide what happens (matchmaking,
-// rewards: nothing here changes a save); this only shows it. PRESENTATION_GUIDE.md explains how to extend it.
+// The match presentation: the versus screen before a ranked match and the victory / defeat screen after it. Both are the same
+// underground fight poster: two stages, one above the other, cut apart by one thin lime line that rises to the right. You are always
+// on the top one, whoever won, and your opponent on the one below (the owner, 2026-12-17). js/ui/match.js and js/ui/results.js decide
+// what happens (matchmaking, rewards: nothing here changes a save); this only shows it. PRESENTATION_GUIDE.md explains how to extend it.
 //
 // The layers, back to front, each its own element so each can be driven on its own:
-//   .half (one per player)    the player's Title Card (js/present-cards.js): .px-bg its painted backdrop, .px-glow the light
-//                             behind the robot, .px-lines the focus lines, .pfx the animated effects
-//   .px-3d                    both robots, drawn by js/avatar.js on one WebGL canvas, each masked to its own panel, each with
-//                             its own camera (CAMS: presets), lighting (rim, key light, how brightly lit) and move
-//   .px-div                   the jagged black divider between the panels
-//   .px-fg                    foreground comic effects: impact strokes, the freeze-frame's splash
-//   .who                      each player's details; .px-vs the VS (the owner's art); .px-word the big words (VICTORY,
-//                             DEFEAT); .px-flash; .px-trans
-// One clock (run) drives everything: the panels' slides and the screen's shake are set from it each frame, the robots are
+//   .half (one per player)    the player's Title Card (js/present-cards.js): .px-bg its picture, .px-light the light behind the
+//                             robot, and for a drawn card .px-lines its focus lines and .pfx its effects
+//   .px-div                   the line between the stages
+//   .px-word                  VICTORY, DEFEAT, DRAW: behind the robots, so a raised fist is never covered
+//   .px-3d                    both robots, drawn by js/avatar.js on one WebGL canvas: first each stage's floor (pools of light and the
+//                             shadows under the boots, kept inside the stage), then the robots, free to reach over the line
+//   .who                      each player's name, and on the results what you got; .px-vs the VS; .px-flash; .px-trans
+// Where everything goes is worked out in one place for both screens, from the screen's size: plan(), then arrange() for the words.
+// One clock (run) drives everything: the stages' slides and the screen's shake are set from it each frame, the robots are
 // drawn from it, and the timeline's cues (classes that start CSS animations, sounds) fire from it. Skipping jumps the clock
 // to the end and fires every cue at once (.px-skip turns their animations off), so the end state is always the same.
-// Without WebGL (or the robot's mesh) every layer but the robots is the same, and each panel shows its player's icon.
+// Without WebGL (or the robot's mesh) every layer but the robots is the same, and each stage shows its player's icon.
 //
 //   LFPresent.versus(o)          the versus scene: {el, start(), skip(), stop(), length}. o: {foe, you, length (s), preview,
 //                                onDone()}. A player: {name, icon, rp, ai, live, level, hp, title, blurb, deck, card,
 //                                entrance, skin, tint}
-//   LFPresent.result(o)          the victory / defeat scene: {el, start(), skip(), stop(), ...}. o: {result, top, bot (players,
-//                                with victory or defeat), body (the details' markup per panel), word}
-//   LFPresent.CAMS               the camera presets: {at: [x, y, z] (model units: the robot is 50 tall, Z up), h (how many
-//                                units of height the frame takes in), az (round to the robot's left, radians, mirrored for a
-//                                robot on the left), el (up), fov (degrees), roll}
+//   LFPresent.result(o)          the victory / defeat scene: {el, start(), skip(), stop(), peak, ...}. o: {result, top (you), bot
+//                                (them), body: their details' markup in each, low: what goes along the bottom}
+//   LFPresent.CAMS               where each robot is seen from: {az (round to its left, radians, mirrored for the robot on the
+//                                left), el (up), fov (degrees)}. Its boots stay where plan() puts them whatever the camera
 //   LFPresent.ENTRANCES, VICTORIES, DEFEATS
-//                                how each enters, wins and loses: its move (LFAvatar.pose), its camera keys
-//                                ([[seconds, preset or camera, ease]]), and for a victory the moment to freeze on
+//                                how each enters, wins and loses: its move (LFAvatar.pose), its camera, and for a victory its
+//                                strongest moment (freeze: the lights flare on it, and Customize takes its picture there)
+//   LFPresent.word(text)         the display lettering (VS, VICTORY, DEFEAT, DRAW) as an SVG, in the colour of the text round it
 //   LFPresent.SOUNDS, sound(name, fn), on(name, fn)
-//                                the sound cues (entrance, collide, vs, victory, defeat, freeze, thud, reward, count, toBattle):
+//                                the sound cues (entrance, collide, vs, victory, defeat, thud, reward, count, toBattle):
 //                                each a function (H, info) playing it; replace one with sound(). on() listens to every cue
 //   LFPresent.loadout(who)       a player's presentation choices with defaults filled in (card, entrance, victory, title)
 //   LFPresent.speed              the clock's speed (developer tools: slow motion)
@@ -41,80 +42,69 @@ window.LFPresent = (() => {
   const reduced = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const P = {speed: 1};
-  // the seam between the panels: where it meets the left and right edges, and how wide the divider is (fractions of the height)
-  const SEAM = {l: 0.555, r: 0.455, w: 0.05};
+  // the line between the stages: where it meets the left and right edges (fractions of the height: css/present.css .half clips to it)
+  const SEAM = {l: 0.528, r: 0.456};
   const seamAt = x => SEAM.l + (SEAM.r - SEAM.l) * x;
+  // the light on each stage: lime for you on the versus screen and for whoever won, petrol blue for the other. css: behind the robot and on
+  // the floor (wash: how far the concrete takes its colour, under the boots and far off); rim, key: on the robot; pool: the light round its boots
+  const LIGHT = {
+    lime: {css: '#c9f227', wash: [0.42, 0.05], rim: [0.8, 1, 0.14], key: [0.34, 0.38, 0.06], pool: [0.62, 0.78, 0.1]},
+    blue: {css: '#2387b8', wash: [0.6, 0.24], rim: [0.1, 0.62, 1], key: [0.02, 0.15, 0.24], pool: [0.07, 0.36, 0.52]}
+  };
+
+  // ---------- where everything stands ----------
+  // For a screen of W x H px: each robot's boots (x, y) and height (size), px, and its words' column: the side it starts from (x), how wide
+  // (w) and its middle (mid). kind: 'versus' (both as big) or 'result' (win: whose stage has the winner, the bigger one; none: a draw);
+  // low: how much of the foot the buttons take
+  function plan(W, H, kind, o = {}) {
+    const u = Math.min(H * 0.3, W * 0.61), m = Math.max(16, W * 0.05), res = kind === 'result', out = {};
+    const k = w => !res ? 0.96 : !o.win ? 0.94 : o.win === w ? 1 : 0.86;
+    const foot = res ? Math.min(H * 0.8, H - (o.low || 0) - H * 0.022) : H * 0.885, line = seamAt(0.28) * H;
+    const ht = u * k('top'), hb = Math.min(u * k('bot'), (foot - line) * 0.97);
+    out.top = {x: W * 0.748, y: H * 0.424, size: ht, side: 1, from: m, w: W * 0.53 - m * 0.5, mid: H * 0.424 - ht * 0.53};
+    out.bot = {x: W * 0.262, y: foot, size: hb, side: -1, from: m, w: W * 0.52 - m, mid: foot - hb * 0.53};
+    return out;
+  }
 
   // ---------- cameras ----------
   const CAMS = {
-    visor: {at: [0, -6, 40], h: 15, az: 0.18, el: 0.03, fov: 24, roll: 0.1},     // right in on the glass
-    helmet: {at: [0, -2, 38], h: 27, az: 0.24, el: 0.04, fov: 26, roll: 0.05},   // the head and shoulders
-    bust: {at: [0, 0, 32], h: 42, az: 0.3, el: 0.02, fov: 30},                   // the upper body
-    power: {at: [0, 0, 29], h: 57, az: 0.34, el: -0.1, fov: 34},                 // the whole robot from a touch below: bigger, imposing
-    full: {at: [0, 0, 26], h: 62, az: 0.28, el: 0.02, fov: 32},                  // all of it
-    heroWide: {at: [0, 0, 28], h: 112, az: 0.62, el: 0.12, fov: 34},             // the winner, far off (the zoom starts here)
-    hero: {at: [0, 0, 25], h: 62, az: 0.22, el: -0.2, fov: 36},                  // the winner from low down: heroic
-    punch: {at: [0, 0, 27], h: 53, az: 0.2, el: -0.22, fov: 36},                 // ...pushed in on the freeze
-    heroHigh: {at: [-1.5, 0, 14], h: 70, az: 0.16, el: -0.14, fov: 36},           // ...standing higher in the frame: a move whose hands would be behind the big word
-    heroBack: {at: [0, 0, 21], h: 64, az: -0.28, el: -0.04, fov: 34},            // the wiggle (its back to us), from its other side
-    highWide: {at: [0, 0, 18], h: 90, az: 0.5, el: 0.5, fov: 30},                // the loser, from high and far
-    high: {at: [0, 0, 19], h: 56, az: 0.5, el: 0.24, fov: 30},                   // ...settled: looking down on it a little, from its side
-    clap: {at: [0, 0, 25], h: 64, az: 0.28, el: 0.06, fov: 30}                   // a draw: each applauding, level
+    stand: {az: 0.24, el: -0.01, fov: 26},       // level with it, a little round to one side
+    hero: {az: 0.18, el: -0.05, fov: 30},        // the winner, from a touch lower
+    back: {az: -0.28, el: -0.02, fov: 28},       // the wiggle (its back to us), from its other side
+    over: {az: 0.36, el: 0.07, fov: 26}          // the loser, looked down on a little
   };
-  const camOf = k => typeof k === 'string' ? (CAMS[k] || CAMS.full) : k;
-  // the camera t seconds along a list of keys [[t, preset, ease]]; then a slow creep inward (o.creep of its height, over o.over s)
-  function shot(keys, t, o = {}) {
-    const K = keys.map(k => [k[0], camOf(k[1]), k[2] || 'io']);
-    let c;
-    if (t <= K[0][0]) c = K[0][1];
-    else {
-      c = K[K.length - 1][1];
-      for (let i = 1; i < K.length; i++) if (t <= K[i][0]) { const a = K[i - 1], b = K[i]; c = mixCam(a[1], b[1], E[b[2]](clamp((t - a[0]) / (b[0] - a[0])))); break; }
-    }
-    const last = K[K.length - 1][0], cr = (o.creep || 0) * E.io(clamp((t - last) / (o.over || 3)));
-    return Object.assign({}, c, {h: c.h * (1 - cr)});
+  const UNITS = 62;                              // how many of the robot's units (it is 50 tall) the cameras take in
+  // a camera preset for a robot on that side, and the frame that stands its boots on (x, y), size px tall: {cam, rect} for LFAvatar's stage
+  function stand(c, side, x, y, size, W, H, roll = 0) {
+    const A = AV(), cam = A.orbit([0, 0, 25], UNITS, c.az * side, c.el, c.fov, roll), h = size / 50 * UNITS, r = [0, 0, h / W, h / H], p = A.project(cam, r, W, H, [0, 0, 0]);
+    return {cam, rect: [(x - p[0]) / W, (y - p[1]) / H, r[2], r[3]]};
   }
-  const mixCam = (a, b, k) => ({at: a.at.map((v, i) => lerp(v, b.at[i], k)), h: lerp(a.h, b.h, k), az: lerp(a.az, b.az, k), el: lerp(a.el, b.el, k), fov: lerp(a.fov, b.fov, k), roll: lerp(a.roll || 0, b.roll || 0, k)});
-  const lens = (c, side, sh = {}) => AV().orbit(c.at, c.h * (sh.zoom || 1), c.az * side, c.el, c.fov, (c.roll || 0) * side + (sh.roll || 0));
 
   // ---------- how each player enters, wins and loses ----------
-  // an entrance: its move, its camera (in close on the helmet, then pulling back into the pose), when the move starts
+  // an entrance: its move, and when it starts, so that it is being struck as the lights come on (VS.collide)
   const ENTRANCES = {
-    point: {name: 'Point', move: 'point', at: 0.1, shot: [[0.3, 'visor'], [0.9, 'power', 'snap']]},
-    guard: {name: 'Guard', move: 'fists', at: 0.25, shot: [[0.35, 'visor'], [0.95, 'power', 'snap']]},
-    beckon: {name: 'Come on', move: 'beckon', at: 0.2, shot: [[0.3, 'helmet'], [0.95, 'bust', 'snap']]},
-    flex: {name: 'Flex', move: 'flex', at: 0.05, shot: [[0.3, 'helmet'], [1.0, 'full', 'snap']]}
+    point: {name: 'Point', move: 'point', at: 0.86},
+    guard: {name: 'Guard', move: 'fists', at: 0.8},
+    beckon: {name: 'Come on', move: 'beckon', at: 0.8},
+    flex: {name: 'Flex', move: 'flex', at: 0.7}
   };
-  // a victory (one for each celebration, LFAvatar.CELEBRATIONS): the camera zooms in from far off to the low hero shot;
-  // freeze: the move's strongest moment, held as a splash panel
+  // a victory (one for each celebration, LFAvatar.CELEBRATIONS). freeze: the move's strongest moment
   const VICTORIES = {
-    flex: {freeze: 0.92, shot: [[0.05, 'heroWide'], [0.95, 'hero', 'snap']]},
-    wiggle: {freeze: 2.38, shot: [[0.05, 'heroWide'], [0.95, 'heroBack', 'snap']]},
-    dance: {freeze: 0.6, shot: [[0.05, 'heroWide'], [0.95, 'hero', 'snap']]},
-    gangnam: {freeze: 1.55, shot: [[0.05, 'heroWide'], [0.95, 'hero', 'snap']]},
-    fistpump: {freeze: 1.06, shot: [[0.05, 'heroWide'], [0.95, 'hero', 'snap']]},
-    leap: {freeze: 0.8, shot: [[0.05, 'heroWide'], [0.85, 'hero', 'snap']]},
-    cheerup: {freeze: 1.12, shot: [[0.05, 'heroWide'], [0.95, 'hero', 'snap']]},
-    wave: {freeze: 0.88, shot: [[0.05, 'heroWide'], [0.95, {at: [-4, 0, 21], h: 64, az: 0.16, el: -0.18, fov: 36}, 'snap']]},
-    crossed: {freeze: 1.0, shot: [[0.05, 'heroWide'], [0.95, 'heroHigh', 'snap']]},
-    _: {freeze: 0.9, shot: [[0.05, 'heroWide'], [0.95, 'hero', 'snap']]}
+    flex: {freeze: 0.92}, wiggle: {freeze: 2.38, cam: 'back', yaw: -0.25}, dance: {freeze: 0.6}, gangnam: {freeze: 1.55}, fistpump: {freeze: 1.06},
+    leap: {freeze: 0.8}, cheerup: {freeze: 1.12}, wave: {freeze: 0.88}, crossed: {freeze: 1.0}, _: {freeze: 0.9}
   };
-  // a defeat: its move, and the camera looking down on it; its beats (the kneel's fist on the floor: a thud and a shake) are the clip's own events
-  const DEFEATS = {
-    kneel: {name: 'Kneel', move: 'kneel', shot: [[0.1, 'highWide'], [1.2, 'high', 'io']]},
-    slump: {name: 'Slump', move: 'slump', shot: [[0.1, 'highWide'], [1.2, 'high', 'io']]},
-    shrug: {name: 'Why?!', move: 'shrug', shot: [[0.1, 'highWide'], [1.2, 'high', 'io']]}
-  };
+  // a defeat: its move (its beats, the kneel's fist on the floor, a thud and a shake, are the clip's own events), and how far out toward its
+  // edge it stands (of the width): on its knees it reaches in, over its name
+  const DEFEATS = {kneel: {name: 'Kneel', move: 'kneel', out: 0.06}, slump: {name: 'Slump', move: 'slump'}, shrug: {name: 'Why?!', move: 'shrug'}};
   // a clip's events as this screen's beats: a sound that is one of its cues, and how hard the picture shakes at that moment
   const beatsOf = move => { const ev = window.LFAnim ? LFAnim.events(move, -1, 4) : []; return ev.filter(e => e.kind === 'sound' && SOUNDS[e.id]).map(e => { const c = ev.find(x => x.kind === 'camera' && x.id === 'shake' && Math.abs(x.t - e.t) < 0.02); return {at: e.t, cue: e.id, shake: c ? c.data.k || 3 : 0}; }); };
   const TITLES = ['Researcher', 'Lab Rat', 'Mad Scientist', 'Acid Ace', 'Reactor Chief', 'Bond Breaker', 'Glass Cannon', 'Chain Reactor'];
   const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
   const pickBy = (list, seed) => list[hash(seed) % list.length];
-  // a player's choices, with the defaults filled in. who.side: 'you' or 'foe' (the defaults differ, so two default players
-  // never wear the same card)
+  // a player's choices, with the defaults filled in. who.side: 'you' or 'foe'
   function loadout(who = {}) {
     const C = (window.LF_CONFIG && LF_CONFIG.present) || {}, d = (C.defaults || {})[who.side === 'you' ? 'you' : 'foe'] || {};
-    const card = window.LFCards && LFCards.has(who.card) ? who.card : d.card || 'lab';
+    const card = window.LFCards && LFCards.has(who.card) ? who.card : d.card || 'concrete';
     const entrance = ENTRANCES[who.entrance] ? who.entrance : d.entrance || 'point';
     const A = AV(), victory = A && A.has(who.victory) ? who.victory : A ? (who.side === 'you' ? 'flex' : pickBy(A.CELEBRATIONS.map(c => c.id), who.name || '')) : 'flex';
     const defeat = DEFEATS[who.defeat] ? who.defeat : pickBy(Object.keys(DEFEATS), (who.name || '') + 'd');
@@ -134,10 +124,9 @@ window.LFPresent = (() => {
     entrance: (h, o) => { if (!o.both) return h.sfx('pxWhoosh', o.i || 0); if (performance.now() > coming) swoosh(); coming = 0; },   // (both: the versus screen's two cards, together)
     collide: h => { h.play('collide'); h.buzz([24, 40, 30]); },
     vs: h => { h.smp('kohit', 1.12); h.play('vs'); },                    // the thud (the knockout's impact), and the owner's VS over it
-    victory: (h, o) => h.sfx(o.you === false ? 'pxSlam' : 'pxVictory'),   // the fanfare is for your own win; theirs just lands
+    victory: (h, o) => h.sfx(o.you === false ? 'pxSlam' : 'pxVictory'),   // (the fanfare is for your own win; theirs just lands)
     defeat: (h, o) => h.sfx(o.you === false ? 'pxThud' : 'pxDefeat'),
     draw: h => h.sfx('pxDraw'),
-    freeze: h => { h.sfx('pxFreeze'); h.buzz(18); },
     thud: h => { h.sfx('pxThud'); h.buzz(12); },
     reward: (h, o) => h.sfx('pxReward', o.i || 0),
     count: (h, o) => h.sfx('kitCount', o.k || 0),
@@ -152,8 +141,7 @@ window.LFPresent = (() => {
   }
 
   // ---------- the layers ----------
-  // a player's name in the game's graffiti lettering (css/present.css .px-name), sized to its length
-  // The big lettering (names, VICTORY, DEFEAT) as pictures, painted once. Its letters are pictures themselves (the Drip font) and
+  // The victory film's big lettering (js/cine.js: the winner's name, in the game's graffiti) as pictures, painted once. Its letters are pictures themselves (the Drip font) and
   // each shadow under them is all of them again, so as text a name took 40 ms to paint, and it was painted again whenever anything
   // near it changed, the moment of the freeze-frame included. The text stays where it was, unseen: it holds the place, and what it
   // says is the element's label. Called again (a new size, the font arriving) it paints them afresh.
@@ -190,66 +178,92 @@ window.LFPresent = (() => {
   // where a layer is drawn, set only when it changes and never taken away (gaining or losing a transform paints it all again)
   const move = (e, tr) => { if (e._tr !== tr) { e.style.transform = tr; e._tr = tr; } };
   const nameTag = name => { const n = String(name || ''); return `<b class="px-name" style="--n:${Math.max(6, [...n].length)}"><span>${esc(n)}</span></b>`; };
-  const lit = c => `--c-base:${c.pal.base};--c-deep:${c.pal.deep};--c-hi:${c.pal.hi};--c-ink:${c.pal.ink};--c-glow:${c.pal.glow}`;
-  function panel(where, who, card) {
-    return `<div class="half ${where} ${who.side}" data-card="${card.id}" style="${lit(card)}"><div class="px-box">
-      <canvas class="px-bg" aria-hidden="true"></canvas><div class="px-glow"></div><canvas class="px-lines" aria-hidden="true"></canvas>${window.LFCards ? LFCards.fx(card) : ''}</div></div>`;
+  // The posters' display lettering: heavy, narrow, leaning capitals, drawn here as shapes (100 tall), so they look the same on every
+  // phone and cost nothing to paint. Only the letters these words need; GAP between them, less for pairs that leave a hole
+  const GLYPHS = {
+    A: [48, 'M14 0H34L48 100H29.5L28 83H20L18.5 100H0ZM21.4 67H26.6L24 36Z'],
+    C: [42, 'M42 37V15Q42 0 27 0H15Q0 0 0 15V85Q0 100 15 100H27Q42 100 42 85V62H24.5V79Q24.5 83.5 21 83.5Q17.5 83.5 17.5 79V21Q17.5 16.5 21 16.5Q24.5 16.5 24.5 21V37Z'],
+    D: [42, 'M0 0H26Q42 0 42 16V84Q42 100 26 100H0ZM17.5 16.5V83.5H20Q24.5 83.5 24.5 79V21Q24.5 16.5 20 16.5Z'],
+    E: [35, 'M0 0H35V17H17.5V40.5H32V57.5H17.5V83H35V100H0Z'],
+    F: [35, 'M0 0H35V17H17.5V42H32V59H17.5V100H0Z'],
+    I: [18, 'M0 0H18V100H0Z'],
+    O: [42, 'M15 0H27Q42 0 42 15V85Q42 100 27 100H15Q0 100 0 85V15Q0 0 15 0ZM21 16.5Q17.5 16.5 17.5 21V79Q17.5 83.5 21 83.5Q24.5 83.5 24.5 79V21Q24.5 16.5 21 16.5Z'],
+    R: [42, 'M0 0H27Q42 0 42 15V38Q42 50 33 52.5Q42 55 42 66V100H24.5V67Q24.5 60.5 19 60.5H17.5V100H0ZM17.5 16.5V45H20Q24.5 45 24.5 40.5V21Q24.5 16.5 20 16.5Z'],
+    S: [42, 'M42 35V15Q42 0 27 0H15Q0 0 0 15V34Q0 45 7.5 51L21.5 62.5Q24.5 65 24.5 69V79Q24.5 83.5 21 83.5Q17.5 83.5 17.5 79V63H0V85Q0 100 15 100H27Q42 100 42 85V66Q42 55 34 48.5L20.5 37.5Q17.5 35 17.5 31V21Q17.5 16.5 21 16.5Q24.5 16.5 24.5 21V35Z'],
+    T: [42, 'M0 0H42V17H30V100H12V17H0Z'],
+    V: [48, 'M0 0H18.5L24 62 29.5 0H48L34 100H14Z'],
+    W: [70, 'M0 0H17.5L21.5 60 27.5 0H42.5L48.5 60 52.5 0H70L59 100H41L35 46 29 100H11Z'],
+    Y: [48, 'M0 0H18.5L24 36 29.5 0H48L33 60V100H15V60Z']
+  }, GAP = 4, KERN = {AT: -7, AW: -8, RA: -1, RY: -3, VS: -1, EA: -1}, LEAN = 0.2;
+  // dust: the spray the winner's word is fresh from, thickest at its first letter
+  function word(text, o = {}) {
+    let x = 0, d = ''; const T = [...text].filter(c => GLYPHS[c]);
+    // (a V's foot, not its arm, is where a word starts: x0)
+    T.forEach((c, i) => { if (i) x += GAP + (KERN[T[i - 1] + c] || 0); d += `<path transform="translate(${x} 0)" d="${GLYPHS[c][1]}"/>`; x += GLYPHS[c][0]; });
+    const R = rnd(5), x0 = T[0] === 'V' ? 14 : 0, w = x + LEAN * 100 - x0; let dots = ['', '', ''];
+    if (o.dust) for (let i = 0; i < 190; i++) { const far = R() ** 2.2, a = R() * 6.2832, px = 14 + Math.cos(a) * far * 46 - 4, py = 22 + Math.sin(a) * far * 58; dots[i % 3] += `M${px.toFixed(1)} ${py.toFixed(1)}h.01`; }
+    return `<svg class="px-let" viewBox="${x0 - 5} -5 ${(w + 10).toFixed(1)} 110" style="aspect-ratio:${((w + 10) / 110).toFixed(4)}" aria-hidden="true">${dots.map((p, i) => p ? `<path class="px-dust" d="${p}" stroke-width="${[0.9, 1.5, 2.2][i]}"/>` : '').join('')}<g transform="matrix(1 0 ${-LEAN} 1 ${LEAN * 100} 0)" fill-rule="evenodd">${d}</g></svg>`;
   }
-  // the divider: a black band along the seam with torn, jagged edges, drawn for the screen's own size (its svg is only the
-  // strip the seam crosses, DIV of the height: css/present.css .px-div)
-  const DIV = [0.38, 0.24];
+  // a player's name on a poster: clean upright letters, as big as fits its column (arrange)
+  const fighter = name => `<b class="px-nm"><span>${esc(name)}</span></b>`;
+  const lit = c => `--c-base:${c.pal.base};--c-deep:${c.pal.deep};--c-hi:${c.pal.hi};--c-ink:${c.pal.ink};--c-glow:${c.pal.glow}`;
+  // a drawn card's light is its own; on a real floor it is the screen's
+  const lightOf = (card, l) => card.stage ? LIGHT[l] : {css: card.pal.glow, rim: card.pal.rim, key: LIGHT[l].key, pool: null};
+  function panel(where, who, card, light) {
+    return `<div class="half ${where} ${who.side}${card.stage ? ' stage' : ''}" data-card="${card.id}" data-light="${light}" style="${lit(card)};--l:${lightOf(card, light).css}"><div class="px-box">
+      <canvas class="px-bg" aria-hidden="true"></canvas><div class="px-light"></div>${card.lines ? '<canvas class="px-lines" aria-hidden="true"></canvas>' : ''}${window.LFCards ? LFCards.fx(card) : ''}</div></div>`;
+  }
+  // the line: thin, straight, with a little light of its own, drawn for the screen's own size (its svg is only the strip it
+  // crosses, DIV of the height: css/present.css .px-div)
+  const DIV = [0.42, 0.15];
   function divider(svg) {
-    const W = svg.clientWidth || innerWidth, Hh = svg.parentNode.clientHeight || innerHeight, R = rnd(7), w = SEAM.w * Hh;
-    const y = x => seamAt(x / W) * Hh, pts = [];
-    const edge = side => {             // along the band's edge: small zigzags, now and then a big tear
-      const out = [];
-      for (let x = -20; x <= W + 20; x += 9 + R() * 20) {
-        const big = R() < 0.14 ? 1.8 + R() * 1.6 : 1, d = (w / 2) * (0.78 + R() * 0.35) + side * 0 + (R() < 0.5 ? 1 : -1) * R() * 5 * big;
-        out.push([x, y(x) + side * d]);
-      }
-      return out;
-    };
-    const top = edge(-1), bot = edge(1).reverse();
-    for (const p of top.concat(bot)) pts.push(p.map(v => v.toFixed(1)).join(','));
-    const hi = edge(-1).map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ',' + (p[1] + 2.5).toFixed(1)).join('');
+    const W = svg.clientWidth || innerWidth, Hh = svg.parentNode.clientHeight || innerHeight, p = `M-20 ${(seamAt(-20 / W) * Hh).toFixed(1)}L${W + 20} ${(seamAt(1 + 20 / W) * Hh).toFixed(1)}`, k = Math.max(1, Math.min(W, Hh) / 390);
     svg.setAttribute('viewBox', `0 ${Hh * DIV[0]} ${W} ${Hh * DIV[1]}`);
-    svg.innerHTML = `<polygon class="px-div-ink" points="${pts.join(' ')}"/><path class="px-div-hi" d="${hi}"/>`;
+    const g = 15 * k, a = Math.atan2((seamAt(1) - seamAt(0)) * Hh, W), x = W / 2, y = seamAt(0.5) * Hh, dx = -Math.sin(a) * g, dy = Math.cos(a) * g;   // (its glow: a gradient straight across it)
+    svg.innerHTML = `<defs><linearGradient id="pxGl" gradientUnits="userSpaceOnUse" x1="${x - dx}" y1="${y - dy}" x2="${x + dx}" y2="${y + dy}">${[[0, 0], [0.3, 0.09], [0.5, 0.5], [0.7, 0.09], [1, 0]].map(([o, q]) => `<stop offset="${o}" stop-color="#d8f53a" stop-opacity="${q}"/>`).join('')}</linearGradient></defs>
+      <path d="${p}" stroke="url(#pxGl)" stroke-width="${(g * 2).toFixed(1)}"/><path d="${p}" stroke-width="${(3.4 * k).toFixed(1)}"/>`;
   }
   function rnd(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
-  // the VS: the owner's art, cut into layers by tools/vs_art.py (media/present), each on the same square, centred on the
-  // burst: its paint and its loose drops (hidden until it lands, then splattering out from behind it), and the badge itself
-  const VSART = '<img class="px-vs-paint" alt="" src="media/present/vs-paint.webp"><img class="px-vs-drops" alt="" src="media/present/vs-drops.webp">' +
-    '<img class="px-vs-badge" alt="" src="media/present/vs.webp">';
-  // the impact strokes from where the panels meet: tapered ink and white wedges flying out
-  const STROKES = (() => {
-    const R = rnd(11); let s = '';
-    for (let i = 0; i < 16; i++) {
-      const a = i / 16 * 6.2832 + R() * 0.25, r0 = 26 + R() * 8, r1 = 62 + R() * 36, w = 0.05 + R() * 0.05;
-      const p = [[Math.cos(a - w) * r0, Math.sin(a - w) * r0], [Math.cos(a) * r1, Math.sin(a) * r1], [Math.cos(a + w) * r0, Math.sin(a + w) * r0]].map(q => q.map(v => (100 + v).toFixed(1)).join(',')).join(' ');
-      s += `<polygon class="${i % 3 ? 'w' : 'k'}" points="${p}"/>`;
-    }
-    return `<svg class="px-hit" viewBox="0 0 200 200" aria-hidden="true">${s}</svg>`;
-  })();
   // the logo, for the cut into the arena: the boot screen's two layers (index.html, tools/logo.py), read before #boot goes
   const LOGO = (() => { const c = document.getElementById('btChem'), b = document.getElementById('btBadPic'); return {chem: c ? c.src : '', bad: b ? b.src : ''}; })();
-  // paints each panel's still layers for its size now (the backdrop and the focus lines: once, never per frame)
-  // (each panel's box: the full width and PANEL of the height, from the top or from the bottom: css/present.css .px-box)
+  // paints each stage's still layers for its size now (the backdrop and the focus lines: once, never per frame). list: [{where, card, at (its
+  // robot: plan()), light, dim, gold}] (each one's box: the full width and PANEL of the height, from the top or from the bottom: css/present.css .px-box)
   const PANEL = 0.6;
-  const boxFocus = (where, x, y) => [x, where === 'top' ? y / PANEL : (y - (1 - PANEL)) / PANEL];
   function paintPanels(el, list, again) {
     if (!window.LFCards) return;
     const ids = list.map(q => q.card);
     if (again !== false && !LFCards.loaded(ids)) LFCards.ready(ids).then(() => { if (el.isConnected && !el.classList.contains('px-gone')) paintPanels(el, list, false); });
-    const k = Math.min(devicePixelRatio || 1, 1.5), W = (el.clientWidth || innerWidth) * k, Hh = (el.clientHeight || innerHeight) * PANEL * k;
+    const k = Math.min(devicePixelRatio || 1, 1.5), W = el.clientWidth || innerWidth, Hh = el.clientHeight || innerHeight, bw = Math.round(W * k), bh = Math.round(Hh * PANEL * k);
+    const copy = (to, src) => { to.width = src.width; to.height = src.height; to.getContext('2d').drawImage(src, 0, 0); src.width = src.height = 1; };
     for (const q of list) {
-      const half = el.querySelector('.half.' + q.where), card = LFCards.get(q.card), bg = half.querySelector('.px-bg'), ln = half.querySelector('.px-lines');
-      const src = LFCards.paint(card, Math.round(W), Math.round(Hh), {focus: q.focus, dim: q.dim || 0, seed: q.where === 'top' ? 1 : 2});
-      bg.width = src.width; bg.height = src.height; bg.getContext('2d').drawImage(src, 0, 0); src.width = src.height = 1;
-      const L = LFCards.lines(card, Math.round(W * 0.6), Math.round(Hh * 0.6), {focus: q.focus, gold: q.gold});
-      ln.width = L.width; ln.height = L.height; ln.getContext('2d').drawImage(L, 0, 0); L.width = L.height = 1;
-      half.style.setProperty('--fx', (q.focus[0] * 100).toFixed(1) + '%'); half.style.setProperty('--fy', (q.focus[1] * 100).toFixed(1) + '%');
+      const half = el.querySelector('.half.' + q.where), card = LFCards.get(q.card), ln = half.querySelector('.px-lines'), inBox = y => (y / Hh - (q.where === 'top' ? 0 : 1 - PANEL)) / PANEL;
+      const focus = [q.at.x / W, inBox(q.at.mid)], feet = inBox(q.at.y);
+      copy(half.querySelector('.px-bg'), LFCards.paint(card, bw, bh, {focus, feet, light: lightOf(card, q.light).css, wash: LIGHT[q.light].wash, dim: q.dim || 0, seed: q.where === 'top' ? 1 : 2}));
+      if (ln) copy(ln, LFCards.lines(card, Math.round(W * k * 0.6), Math.round(Hh * PANEL * k * 0.6), {focus, gold: q.gold}));
+      const set = (p, v) => half.style.setProperty(p, v);
+      set('--fx', (focus[0] * 100).toFixed(1) + '%'); set('--fy', (focus[1] * 100).toFixed(1) + '%'); set('--ft', (feet * 100).toFixed(1) + '%'); set('--sz', q.at.size.toFixed(0) + 'px');
     }
   }
+  // the words on both stages, each stage's in one column beside its robot, level with its middle: the big word (o.word: how much of the column's
+  // width each takes), the name (o.name: px, at most; a long one is set smaller until it fits), and what is under it
+  function arrange(el, L, o = {}) {
+    const W = el.clientWidth || innerWidth, H = el.clientHeight || innerHeight, gap = Math.max(5, H * 0.009);
+    for (const where of ['top', 'bot']) {
+      const at = L[where], who = el.querySelector('.who.' + where), w = el.querySelector('.px-word.' + where), n = who.querySelector('.px-nm'), t = n && n.firstChild, edge = where === 'top' ? 'left' : 'right';
+      who.style[edge] = at.from + 'px'; who.style.width = at.w + 'px';
+      if (t) { let fs = o.name; n.style.fontSize = fs + 'px'; t.style.maxWidth = 'none'; const wide = t.offsetWidth; if (wide > at.w - 2) n.style.fontSize = Math.max(11, Math.floor(fs * (at.w - 3) / wide * 10) / 10) + 'px'; t.style.maxWidth = ''; }
+      let wh = 0; if (w) { const ww = at.w * (o.word && o.word[where] || 1), s = w.querySelector('svg').viewBox.baseVal; wh = ww * s.height / s.width; w.style.width = ww + 'px'; const pad = ww * 5 / s.width;
+        if (where === 'top') w.style.left = at.from - pad + 'px';
+        else {                             // theirs: the word and the name start on one line, and the longer of the two ends at the edge
+          const nw = t ? t.offsetWidth : 0, ls = t ? parseFloat(getComputedStyle(t).letterSpacing) || 0 : 0, wide = Math.max(nw - ls, ww - pad * 2), x = W - at.from - wide;
+          who.style.right = 'auto'; who.style.left = x + 'px'; who.style.width = Math.ceil(wide + ls) + 2 + 'px'; w.style.left = x - pad + 'px';
+        } }
+      const all = wh + (w ? gap : 0) + who.offsetHeight, y = Math.max(where === 'top' ? o.inset || 0 : seamAt(0.75) * H + gap * 2, at.mid - all / 2);
+      if (w) w.style.top = y + 'px'; who.style.top = y + wh + (w ? gap : 0) + 'px';
+    }
+  }
+  // the top of the screen that the phone keeps (its clock, the island)
+  const inset = el => { const p = document.createElement('i'); p.style.cssText = 'position:absolute;height:env(safe-area-inset-top)'; el.appendChild(p); const h = p.offsetHeight; p.remove(); return h + 10; };
 
   // ---------- the clock ----------
   // S: {el, len (s, the clock's end), still (s: the frame shown with reduced motion), cues: [{at, f}], frame(t) (the DOM's
@@ -301,83 +315,88 @@ window.LFPresent = (() => {
     }
     return {x, y, r};
   }
+  // the whole poster shaken so: a touch bigger as it goes, so nothing shows past its edges
+  const shook = q => `translate3d(${q.x.toFixed(1)}px,${q.y.toFixed(1)}px,0px) rotate(${(q.r * 57.3).toFixed(2)}deg) scale(${(1 + (Math.abs(q.x) + Math.abs(q.y)) / 150 + Math.abs(q.r) * 2).toFixed(4)})`;
   // a panel's slide in from its side: how far it still has to come (fractions of the width), t s after it starts, over d s
   const slideIn = (t, t0, d) => 1 - E.out5(clamp((t - t0) / d));
-  // the panels' masks for the robots, as each panel now sits (dx, dy: its offset, fractions of the screen)
+  // each stage's own piece of the screen, for its floor, as the stage now sits (dx, dy: its offset, fractions of the screen)
   const maskTop = (dx, dy) => [[dx - 0.02, -0.02 + dy], [1.02 + dx, -0.02 + dy], [1.02 + dx, seamAt(1) + dy], [dx - 0.02, seamAt(0) + dy]];
   const maskBot = (dx, dy) => [[dx - 0.02, seamAt(0) + dy], [1.02 + dx, seamAt(1) + dy], [1.02 + dx, 1.02 + dy], [dx - 0.02, 1.02 + dy]];
-  // a frame for the camera: its centre (cx, cy) and height h in fractions of the canvas
-  const frameRect = (cx, cy, h, W, Hh) => { const w = h * Hh / W; return [cx - w / 2, cy - h / 2, w, h]; };
-  function figure(who, pose, o = {}) {
-    const A = AV();
-    return {pose, tint: who.tint || null, suit: A.suit(who.skin), rim: o.rim || who.rim, flash: o.flash || 0, shadow: false, lit: o.lit, key: o.key};
+  // the lights coming on u s ago, as old tubes do: a flash, a dropout, then full, settling (0: out)
+  const strike = u => u < 0 ? 0 : u < 0.05 ? 1.2 : u < 0.1 ? 0.3 : 1 + 0.5 * Math.exp(-(u - 0.1) * 8);
+  // the floor under a posed robot: light round its boots, the soft dark it stands in, and the shadow right under each boot, fainter as it lifts
+  function ground(pose, light, k) {
+    const J = AV().joints(pose), f = [J.footL, J.footR], mx = (f[0][0] + f[1][0]) / 2, my = (f[0][1] + f[1][1]) / 2, up = Math.max(0, Math.min(f[0][2], f[1][2]) - 1.2);
+    const out = light.pool ? [{at: [mx, my], r: 52, ry: 90, col: [...light.pool, 0.5 * k]}] : [];
+    out.push({at: [mx, my - 7], r: Math.abs(f[0][0] - f[1][0]) / 2 + 20, ry: 46, col: [0, 0, 0, 0.8 / (1 + up * 0.08)]});   // (we look along the floor: what lies on it is seen flat, so it reaches toward us)
+    for (const q of f) { const z = Math.max(0, q[2] - 1.2); out.push({at: [q[0], q[1] - 6], r: 12.5 + z * 0.4, ry: 30 + z * 0.4, col: [0, 0, 0, 1 / (1 + z * 0.3)]}, {at: [q[0], q[1] - 3], r: 9 + z * 0.4, ry: 16, col: [0, 0, 0, 1 / (1 + z * 0.8)]}); }
+    return out;
+  }
+  // a fighter on its stage: two views, its floor (kept inside the stage) and itself (free to reach over the line). o: {where, who, pose, cam (a
+  // preset), at (plan()), dx, dy (the stage's offset), zoom, light (LIGHT's, or a card's), lit (0..), flash, roll}
+  function onStage(o, W, H) {
+    const A = AV(), v = stand(o.cam, o.at.side, o.at.x + o.dx * W, o.at.y + o.dy * H, o.at.size * (o.zoom || 1), W, H, o.roll || 0), k = Math.min(1.3, o.lit), l = o.light;
+    return [Object.assign({mask: (o.where === 'top' ? maskTop : maskBot)(o.dx, o.dy), floor: ground(o.pose, l, k), figs: []}, v),
+      Object.assign({figs: [{pose: o.pose, tint: o.who.tint || null, suit: A.suit(o.who.skin), shadow: false, lit: 0.2 + 0.8 * o.lit, flash: o.flash || 0, rim: l.rim.map(c => c * (0.85 + 0.35 * Math.min(1, k))), key: l.key.map(c => c * k)}]}, v)];
   }
 
   // ---------- the versus scene ----------
-  // Phase A: both panels race in at once, each from its side (theirs from the left, yours from the right), a gap of dark between them,
-  // each camera tight on the robot's visor, then pulling back into its entrance pose. Phase B: the panels slam together
-  // with impact strokes and the divider slashes across; then VS comes at the screen huge, hangs there a moment, and slams
-  // down onto the seam (land): a flash, a shake, and its paint splatters out from behind it. Phase C: each player's
-  // details slide in under the robots; the finished picture holds; then an ink wipe with the logo cuts to the arena.
+  // Both stages race in at once, each from its side, dark: two fighters cut out of the black by the light behind them, a gap still between the
+  // stages. They slam shut: the line cuts across, the lights strike, and each is there in its entrance pose. Then VS comes at the screen
+  // huge, hangs there a moment, and slams down across the line (land), a name lights up beside each fighter, the poster holds,
+  // and an ink wipe with the logo cuts to the arena, where the countdown starts.
   // (land - vs: keep in step with pxVsIn in css/present.css, which slams it down 0.34 s in)
-  const VS = {slide: 0.42, gap: 0.05, collide: 1.18, vs: 1.24, land: 1.58, infoTop: 1.68, infoBot: 1.82, out: 0.42};
+  const VS = {slide: 0.42, gap: 0.03, collide: 1.18, vs: 1.24, land: 1.58, infoTop: 1.68, infoBot: 1.82, out: 0.42};
   function versus(o) {
     const U = UI(), foe = o.foe, you = o.you, lf = loadout(foe), ly = loadout(you);
     const len = Math.max(3.2, o.length || 4.4);
-    // each player's details: their name in the game's graffiti lettering and their lab clearance, nothing else (a bot looks
-    // like anyone); --n, the name's length, sizes the lettering to fit
-    const info = (where, w, card) => `<div class="who ${where}" style="${lit(card)}">${U.picon(w.icon, 'lg px-big')}
-      ${nameTag(w.name)}
+    // each player's details: their name and their lab clearance, nothing else (a bot looks like anyone)
+    const info = (where, w, card) => `<div class="who ${where}${card.stage ? '' : ' drawn'}" style="${lit(card)}">${U.picon(w.icon, 'lg px-big')}
+      ${fighter(w.name)}
       <small class="px-rp">${U.clearance(w.rp)}</small></div>`;
     const cf = LFCards.get(lf.card), cy = LFCards.get(ly.card);
     const el = U.el(`<div class="ov in px px-vsx" id="vs" role="dialog" aria-modal="true" aria-label="${esc(foe.name)} versus you">
       <div class="px-stage">
-        <div class="px-gap" aria-hidden="true"></div>
-        ${panel('top', foe, cf)}${panel('bot', you, cy)}
-        <canvas class="vs3d px-3d" aria-hidden="true"></canvas>
+        ${panel('top', you, cy, 'lime')}${panel('bot', foe, cf, 'blue')}
         <svg class="px-div" aria-hidden="true"></svg>
-        <div class="px-fg" aria-hidden="true">${STROKES}</div>
-        ${info('top', foe, cf)}${info('bot', you, cy)}
-        <div class="px-vs" aria-hidden="true">${VSART}</div>
+        <canvas class="vs3d px-3d" aria-hidden="true"></canvas>
+        ${info('top', you, cy)}${info('bot', foe, cf)}
+        <div class="px-vs" aria-hidden="true">${word('VS')}</div>
         <div class="px-flash"></div>
       </div>
       <div class="px-trans" aria-hidden="true"><i class="px-wipe"></i>${LOGO.chem ? `<span class="px-logo"><img alt="" src="${LOGO.bad}"><img alt="" src="${LOGO.chem}"></span>` : ''}</div>
     </div>`);
     const stageEl = el.querySelector('.px-stage'), tops = el.querySelector('.half.top'), bots = el.querySelector('.half.bot');
-    for (const i of el.querySelectorAll('.px-vs img')) if (i.decode) i.decode().catch(() => {});   // ready before it slams down
     const A = AV();
     let st = null;
-    const ent = {top: ENTRANCES[lf.entrance], bot: ENTRANCES[ly.entrance]};
-    const FR = {top: [0.7, 0.305, 0.45], bot: [0.3, 0.8, 0.44]};   // where each robot stands, and how much of the height its frame takes
-    const cfg = {top: {who: foe, card: cf, side: 1, t0: 0}, bot: {who: you, card: cy, side: -1, t0: 0}};
-    const dxOf = (k, t) => (k === 'top' ? -1.08 : 1.08) * slideIn(t, cfg[k].t0, VS.slide);
-    // Phase A leaves a gap between the panels; at the collision they slam shut, overshoot and settle
+    const cfg = {top: {who: you, card: cy, ent: ENTRANCES[ly.entrance], light: lightOf(cy, 'lime')}, bot: {who: foe, card: cf, ent: ENTRANCES[lf.entrance], light: lightOf(cf, 'blue')}};
+    const dxOf = (k, t) => (k === 'top' ? -1.08 : 1.08) * slideIn(t, 0, VS.slide);
+    // a gap between the stages until they slam shut, overshoot and settle
     const dyOf = (k, t) => {
       const s = k === 'top' ? -1 : 1, u = t - VS.collide;
       if (u < -0.09) return s * VS.gap;
       if (u < 0) return s * VS.gap * (1 - E.in((u + 0.09) / 0.09));
-      return -s * 0.012 * Math.exp(-u * 13) * Math.sin(u * 42);
+      return -s * 0.008 * Math.exp(-u * 13) * Math.sin(u * 42);
     };
-    const knocks = [{at: VS.collide, amp: 11, dur: 0.42}, {at: VS.land, amp: 10, dur: 0.36}];
+    const knocks = [{at: VS.collide, amp: 9, dur: 0.42}, {at: VS.land, amp: 10, dur: 0.36}];
     function frame(t) {
       const sh = reduced() ? {x: 0, y: 0, r: 0} : shakeAt(knocks, t);
-      move(stageEl, `translate3d(${sh.x.toFixed(1)}px,${sh.y.toFixed(1)}px,0px) rotate(${(sh.r * 57.3).toFixed(2)}deg)`);
+      move(stageEl, shook(sh));
       for (const [k, e] of [['top', tops], ['bot', bots]]) move(e, `translate3d(${(dxOf(k, t) * 100).toFixed(2)}%,${(dyOf(k, t) * 100).toFixed(2)}%,0px)`);
     }
     function scene(t) {
-      const W = st ? st.size()[0] : 1, Hh = st ? st.size()[1] : 1, sh = reduced() ? {r: 0} : shakeAt(knocks, t), views = [];
+      const [W, Hh] = st.size(), L = plan(W, Hh, 'versus'), sh = reduced() ? {r: 0} : shakeAt(knocks, t), on = strike(t - VS.collide), sets = [];
+      const zoom = 1.12 - 0.12 * E.snap(clamp((t - 0.2) / 1.1)) + 0.03 * E.io(clamp((t - 1.4) / 3));   // closing in as they arrive, then back, then in again, slowly
       for (const k of ['top', 'bot']) {
-        const c = cfg[k], e = ent[k], dx = dxOf(k, t), dy = dyOf(k, t), f = FR[k];
-        const cm = shot(e.shot, t - c.t0, {creep: 0.07, over: 3});
-        const flash = Math.max(0, 1 - Math.abs(t - c.t0 - 0.12) / 0.1) * 0.5 + (t > VS.land ? Math.max(0, 1 - (t - VS.land) / 0.12) * 0.35 : 0);
-        views.push({mask: k === 'top' ? maskTop(dx, dy) : maskBot(dx, dy), rect: frameRect(f[0] + dx, f[1] + dy, f[2], W, Hh), cam: lens(cm, c.side, {roll: sh.r * 2}),
-          figs: [figure(c.who, A.place(A.pose(e.move, t - c.t0 - e.at), 0, 0, -c.side * 0.08), {rim: c.card.pal.rim, flash})]});
+        const c = cfg[k], at = L[k];
+        sets.push(onStage({where: k, who: c.who, pose: A.place(A.pose(c.ent.move, t - c.ent.at), 0, 0, -at.side * 0.1), cam: CAMS.stand, at, dx: dxOf(k, t), dy: dyOf(k, t), zoom, light: c.light, lit: on,
+          flash: t > VS.land ? Math.max(0, 1 - (t - VS.land) / 0.12) * 0.3 : 0, roll: sh.r * 2}, W, Hh));
       }
-      return {views};
+      return {views: [sets[0][0], sets[1][0], sets[0][1], sets[1][1]]};
     }
     const cues = [
       {at: 0, f: q => cue('entrance', {both: true, quiet: q})},
-      {at: VS.collide, f: q => { el.classList.add('px-hit-on'); cue('collide', {quiet: q}); }},
+      {at: VS.collide, f: q => { el.classList.add('px-hit-on', 'px-lit', 'px-lit2'); cue('collide', {quiet: q}); }},
       {at: VS.vs, f: () => el.classList.add('px-vs-on')},
       {at: VS.land, f: q => { el.classList.add('px-vs-land'); cue('vs', {quiet: q}); }},
       {at: VS.infoTop, f: () => el.querySelector('.who.top').classList.add('in')},
@@ -386,13 +405,15 @@ window.LFPresent = (() => {
     const S = {el, len, still: len - VS.out - 0.05, skipTo: len - VS.out - 0.05, cues, frame, scene, stage: null};
     let R = null, outT = 0, ended = false;
     function setup() {
+      const W = el.clientWidth || innerWidth, H = el.clientHeight || innerHeight, L = plan(W, H, 'versus');
       divider(el.querySelector('.px-div'));
-      paintPanels(el, [{where: 'top', card: lf.card, focus: boxFocus('top', FR.top[0], FR.top[1])}, {where: 'bot', card: ly.card, focus: boxFocus('bot', FR.bot[0], FR.bot[1])}]);
+      paintPanels(el, [{where: 'top', card: ly.card, at: L.top, light: 'lime'}, {where: 'bot', card: lf.card, at: L.bot, light: 'blue'}]);
+      arrange(el, L, {name: Math.min(W * 0.078, H * 0.04, 46), inset: inset(el)});
     }
     return {
       el, length: len, loadouts: {foe: lf, you: ly},
       start() {
-        setup(); letters(el);
+        setup();
         if (A) { st = A.stage(el.querySelector('.px-3d')); if (st) { el.classList.add('three'); S.stage = st; } }
         R = run(S); R.start();
         // the cut into the arena: VS.out s before the end (a preview just fades)
@@ -411,104 +432,87 @@ window.LFPresent = (() => {
       get t() { return R ? R.t : 0; }, get three() { return !!S.stage; }
     };
     function finish() { removeEventListener('resize', onResize); if (o.onDone) o.onDone(); }
-    function onResize() { setup(); flat(el); if (R) R.redraw(); }
+    function onResize() { setup(); if (R) R.redraw(); }
   }
 
   // ---------- the victory / defeat scene ----------
-  // The winner's panel on top, the loser's below (a draw: theirs on top, as on the versus screen). The panels race in; the
-  // winner's camera zooms in from far off to a low, heroic angle as their victory move plays, VICTORY slams in with gold
-  // rays, and at the move's strongest moment the picture freezes for a beat (a splash panel: flash, halftone, an ink frame).
-  // The loser, lit dimmer in a greyer panel, acts out their defeat under a camera looking down on them. Then each reward
-  // counts up in turn (js/ui/results.js). o.result: 'win', 'loss' or 'draw' (yours); o.top, o.bot: the players, each with
-  // .you (is it you) and .body (their details' markup); o.words: {top, bot} (the big words, h1 for yours)
-  const RS = {slide: 0.3, botAt: 0.1, word: 0.5, word2: 0.78, info: 0.85, freezeFor: 0.55};
+  // The same two stages, you on top as ever. The winner's is lit lime, its robot bigger, celebrating, its word the bigger one; the
+  // loser's is blue, its robot acting out its defeat (a draw: both applaud, DRAW on both). The stages race in, the winner's lights strike with VICTORY,
+  // then the loser's with DEFEAT; at the strongest moment of the winner's move (peak) its lights flare. Then each reward comes up in
+  // turn (js/ui/results.js). o.result: 'win', 'loss' or 'draw' (yours); o.top (you), o.bot (them): the players, each with .body
+  // (their details' markup); o.low: the notes and buttons along the foot
+  const RS = {slide: 0.3, botAt: 0.1, word: 0.5, word2: 0.78, info: 0.85};
   function result(o) {
-    const U = UI(), res = o.result, draw = res === 'draw', A = AV();
-    const top = o.top, bot = o.bot, lt = loadout(top), lb = loadout(bot);
-    const ct = LFCards.get(lt.card), cb = LFCards.get(lb.card);
-    const vic = VICTORIES[lt.victory] || VICTORIES._, def = DEFEATS[lb.defeat] || DEFEATS.slump;
-    const word = (where, txt, mine) => mine ? `<h1 id="resH" class="px-word ${where}">${txt}</h1>` : `<div class="px-word ${where}" aria-hidden="true">${txt}</div>`;
-    const mineTop = !!top.you, wTop = draw ? '' : 'VICTORY', wBot = draw ? '' : 'DEFEAT';
+    const U = UI(), res = o.result, draw = res === 'draw', A = AV(), P2 = {top: Object.assign({side: 'you'}, o.top), bot: Object.assign({side: 'foe'}, o.bot)};
+    const wins = draw ? '' : res === 'win' ? 'top' : 'bot', F = {};   // whose stage has the winner
+    for (const k of ['top', 'bot']) {
+      const who = P2[k], lo = loadout(who), card = LFCards.get(lo.card), won = k === wins, vic = VICTORIES[lo.victory] || VICTORIES._, light = draw ? (k === 'top' ? 'lime' : 'blue') : won ? 'lime' : 'blue';
+      F[k] = {who, lo, card, won, light, cam: CAMS[draw ? 'stand' : won ? vic.cam || 'hero' : 'over'], move: draw ? 'clap' : won ? lo.victory : (DEFEATS[lo.defeat] || DEFEATS.slump).move,
+        yaw: won && vic.yaw != null ? vic.yaw : (k === 'top' ? 1 : -1) * (won ? 0.06 : -0.12), from: won ? 0.4 : 0.15, word: draw ? 'DRAW' : won ? 'VICTORY' : 'DEFEAT', out: draw || won ? 0 : (DEFEATS[lo.defeat] || {}).out || 0, peak: won ? vic.freeze + 0.4 : 0};
+    }
+    const big = k => { const f = F[k], cls = `px-word ${k}${f.won ? ' won' : ''}${f.card.stage ? '' : ' drawn'}`, tx = `<span class="px-say">${f.word}</span>${word(f.word, {dust: f.won})}`; return k === 'top' ? `<h1 id="resH" class="${cls}" style="${lit(f.card)}">${tx}</h1>` : `<div class="${cls}" style="${lit(f.card)}" aria-hidden="true">${tx}</div>`; };
+    const who = k => `<div class="who ${k}${F[k].card.stage ? '' : ' drawn'}" style="${lit(F[k].card)}">${fighter(P2[k].name)}${P2[k].body || ''}</div>`;
     const el = U.el(`<div class="ov in px px-res ${res}" id="res" role="dialog" aria-modal="true" aria-labelledby="resH">
       <div class="px-stage">
-        ${panel('top', Object.assign({side: top.you ? 'you' : 'foe'}, top), ct)}${panel('bot', Object.assign({side: bot.you ? 'you' : 'foe'}, bot), cb)}
-        <canvas class="res3d px-3d" aria-hidden="true"></canvas>
-        <div class="fig top">${U.picon(top.icon, 'lg')}</div><div class="fig bot">${U.picon(bot.icon, 'lg')}</div>
+        ${panel('top', P2.top, F.top.card, F.top.light)}${panel('bot', P2.bot, F.bot.card, F.bot.light)}
         <svg class="px-div" aria-hidden="true"></svg>
-        <div class="px-fg" aria-hidden="true">${STROKES}<i class="px-splash"></i><i class="px-frame"></i></div>
-        ${draw ? `<h1 id="resH" class="px-word mid">DRAW</h1>` : word('top', wTop, mineTop) + word('bot', wBot, !mineTop)}
-        <div class="who top" style="${lit(ct)}">${top.body || ''}</div><div class="who bot" style="${lit(cb)}">${bot.body || ''}</div>
-        ${o.over || ''}
-        <div class="px-flash"></div>
+        ${big('top')}${big('bot')}
+        <canvas class="res3d px-3d" aria-hidden="true"></canvas>
+        <div class="fig top">${U.picon(P2.top.icon, 'lg')}</div><div class="fig bot">${U.picon(P2.bot.icon, 'lg')}</div>
+        ${who('top')}${who('bot')}
       </div>
       ${o.low || ''}
     </div>`);
-    const stageEl = el.querySelector('.px-stage'), tops = el.querySelector('.half.top'), bots = el.querySelector('.half.bot');
-    let st = null;
-    const FR = {top: [0.665, 0.272, 0.42], bot: [0.3, 0.708, 0.34]};
-    const F0 = vic.freeze + 0.05;      // when the winner's freeze starts (scene time: its move starts at 0.05)
-    // the winner's own clock: held still through the freeze
-    const wt = t => draw || t < F0 ? t : t < F0 + RS.freezeFor ? F0 : t - RS.freezeFor;
+    const stageEl = el.querySelector('.px-stage'), tops = el.querySelector('.half.top'), bots = el.querySelector('.half.bot'), low = el.querySelector('.low');
+    let st = null, lowH = 0;
+    const peak = draw ? 0 : F[wins].peak;
     const dxOf = (k, t) => (k === 'top' ? -1.08 : 1.08) * slideIn(t, k === 'top' ? 0 : RS.botAt, RS.slide);
-    const dyOf = (k, t) => { const s = k === 'top' ? -1 : 1, u = t - 0.36; return u < 0 ? 0 : -s * 0.008 * Math.exp(-u * 13) * Math.sin(u * 42); };
-    const beats = draw ? [] : beatsOf(def.move), knocks = [{at: 0.36, amp: 5, dur: 0.3}, {at: RS.word, amp: draw ? 4 : 10, dur: 0.38}];
-    if (!draw) knocks.push({at: F0, amp: 6, dur: 0.3});
+    const dyOf = (k, t) => { const s = k === 'top' ? -1 : 1, u = t - 0.36; return u < 0 ? 0 : -s * 0.006 * Math.exp(-u * 13) * Math.sin(u * 42); };
+    const beats = draw ? [] : beatsOf(F[wins === 'top' ? 'bot' : 'top'].move), knocks = [{at: 0.36, amp: 4, dur: 0.3}, {at: RS.word, amp: draw ? 4 : 9, dur: 0.38}];
     for (const b of beats) if (b.shake) knocks.push({at: b.at + 0.12, amp: b.shake, dur: 0.3});
-    const gold = [1, 0.78, 0.34];
+    const spots = (W, H, low) => { const L = plan(W, H, 'result', {win: wins, low}); for (const k of ['top', 'bot']) L[k].x += L[k].side * F[k].out * W; return L; };
+    const rect = el2 => ({W: el2.clientWidth || innerWidth, H: el2.clientHeight || innerHeight});
     function frame(t) {
       const sh = reduced() ? {x: 0, y: 0, r: 0} : shakeAt(knocks, t);
-      move(stageEl, `translate3d(${sh.x.toFixed(1)}px,${sh.y.toFixed(1)}px,0px) rotate(${(sh.r * 57.3).toFixed(2)}deg)`);
+      move(stageEl, shook(sh));
       for (const [k, e] of [['top', tops], ['bot', bots]]) move(e, `translate3d(${(dxOf(k, t) * 100).toFixed(2)}%,${(dyOf(k, t) * 100).toFixed(2)}%,0px)`);
     }
     function scene(t) {
-      const [W, Hh] = st.size(), sh = reduced() ? {r: 0} : shakeAt(knocks, t), views = [];
-      // the winner (or, in a draw, them), on top
-      {
-        const dx = dxOf('top', t), dy = dyOf('top', t), f = FR.top, tw = wt(t), frz = !draw && t >= F0 && t < F0 + RS.freezeFor;
-        const keys = draw ? [[0.05, 'heroWide'], [0.9, 'clap', 'snap']] : vic.shot;
-        const cm = shot(keys, tw, {creep: draw ? 0.04 : 0.06, over: 4});
-        const punch = frz ? 1 - 0.1 * E.out(clamp((t - F0) / 0.08)) : 1;
-        const flash = (frz ? Math.max(0, 1 - (t - F0) / 0.14) * 0.55 : 0) + Math.max(0, 1 - Math.abs(t - 0.12) / 0.1) * 0.4;
-        views.push({mask: maskTop(dx, dy), rect: frameRect(f[0] + dx, f[1] + dy, f[2], W, Hh), cam: lens(cm, 1, {zoom: punch, roll: sh.r * 2}),
-          floor: [{at: [0, 0], r: 16, col: draw ? [0.5, 0.8, 0.95, 0.25] : [1, 0.82, 0.4, 0.4], ring: 0.6}],
-          figs: [figure(top, A.place(A.pose(draw ? 'clap' : lt.victory, tw - 0.05), 0, 0, lt.victory === 'wiggle' ? -0.25 : 0.22), {rim: ct.pal.rim, flash, key: draw ? null : gold})]});
+      const [W, Hh] = st.size(), L = spots(W, Hh, lowH * W / rect(el).W), sh = reduced() ? {r: 0} : shakeAt(knocks, t), sets = [];
+      for (const k of ['top', 'bot']) {
+        const f = F[k], at = L[k], first = f.won || draw && k === 'top', flare = f.won && t > peak ? Math.exp(-(t - peak) * 5) : 0;
+        const on = strike(t - (first || draw ? RS.word : RS.word2)) * (f.won ? 1 : draw ? 0.95 : 0.82);
+        const zoom = (f.won ? 1.1 - 0.1 * E.snap(clamp((t - 0.1) / 0.9)) + 0.04 * E.io(clamp((t - 1.2) / 4)) + 0.035 * flare : 1);
+        sets.push(onStage({where: k, who: f.who, pose: A.place(A.pose(f.move, t - f.from), 0, 0, f.yaw), cam: f.cam, at, dx: dxOf(k, t), dy: dyOf(k, t), zoom, light: lightOf(f.card, f.light), lit: on * (1 + 0.45 * flare), flash: 0.22 * flare, roll: sh.r * 2}, W, Hh));
       }
-      // the loser (or you, in a draw), below
-      {
-        const dx = dxOf('bot', t), dy = dyOf('bot', t), f = FR.bot;
-        const cm = shot(draw ? [[0.15, 'heroWide'], [1.0, 'clap', 'snap']] : def.shot, t, {creep: 0.04, over: 4});
-        views.push({mask: maskBot(dx, dy), rect: frameRect(f[0] + dx, f[1] + dy, f[2], W, Hh), cam: lens(cm, -1, {roll: sh.r * 2}),
-          floor: [{at: [0, 0], r: 15, col: [0.45, 0.6, 0.75, draw ? 0.25 : 0.14], ring: draw ? 0.5 : 0.25}],
-          figs: [figure(bot, A.place(A.pose(draw ? 'clap' : def.move, t - 0.15), 0, 0, -0.25), {rim: cb.pal.rim.map(v => v * (draw ? 1 : 0.55)), lit: draw ? 1 : 0.74})]});
-      }
-      return {views};
+      return {views: [sets[0][0], sets[1][0], sets[0][1], sets[1][1]]};
     }
     const cues = [
       {at: 0, f: q => cue('entrance', {i: 0, quiet: q})},
       {at: 0.36, f: () => el.classList.add('px-div-on')},
-      {at: RS.word, f: q => { el.classList.add('px-word-on'); cue(draw ? 'draw' : 'victory', {quiet: q, you: mineTop}); }},
-      {at: RS.word2, f: q => { el.classList.add('px-word2-on'); if (!draw) cue('defeat', {quiet: q, you: !mineTop}); }},
+      {at: RS.word, f: q => { el.classList.add('px-word-on', wins === 'bot' ? 'px-lit2' : 'px-lit'); if (draw) el.classList.add('px-lit2'); cue(draw ? 'draw' : 'victory', {quiet: q, you: wins === 'top'}); }},
+      {at: RS.word2, f: q => { el.classList.add('px-word2-on', 'px-lit', 'px-lit2'); if (!draw) cue('defeat', {quiet: q, you: wins === 'bot'}); }},
       {at: RS.info, f: () => el.classList.add('px-info-on')}
     ];
-    if (!draw) {
-      cues.push({at: F0, f: q => { el.classList.add('px-freeze'); cue('freeze', {quiet: q}); }});
-      cues.push({at: F0 + RS.freezeFor, f: () => el.classList.remove('px-freeze')});
-      for (const b of beats) cues.push({at: b.at + 0.15, f: q => cue(b.cue, {quiet: q})});
-    }
+    if (!draw) cues.push({at: peak, f: () => el.classList.add('px-peak')});
+    for (const b of beats) cues.push({at: b.at + 0.15, f: q => cue(b.cue, {quiet: q})});
     for (const c of o.cues || []) cues.push(c);
-    const S = {el, len: Math.max(...cues.map(c => c.at)) + 0.2, still: Math.max(F0 + RS.freezeFor + 0.6, 2.4), cues, frame, scene, stage: null};
+    const S = {el, len: Math.max(...cues.map(c => c.at)) + 0.2, still: Math.max(peak + 0.6, 2.4), cues, frame, scene, stage: null};
     let R = null;
     function setup() {
+      const {W, H} = rect(el); lowH = low ? low.querySelector('.btns').offsetHeight + parseFloat(getComputedStyle(low).paddingBottom) : 0;
+      const L = spots(W, H, lowH), w = k => draw ? 0.78 : F[k].won ? 1 : 0.84;
       divider(el.querySelector('.px-div'));
-      paintPanels(el, [{where: 'top', card: lt.card, focus: boxFocus('top', FR.top[0], FR.top[1]), gold: !draw}, {where: 'bot', card: lb.card, focus: boxFocus('bot', FR.bot[0], FR.bot[1]), dim: draw ? 0 : 1}]);
+      paintPanels(el, ['top', 'bot'].map(k => ({where: k, card: F[k].lo.card, at: L[k], light: F[k].light, dim: draw || F[k].won ? 0 : 1, gold: F[k].won})));
+      arrange(el, L, {name: Math.min(W * 0.056, H * 0.032, 34), word: {top: w('top'), bot: w('bot')}, inset: inset(el)});
     }
-    const onResize = () => { setup(); flat(el); if (R) R.redraw(); };
+    const onResize = () => { setup(); if (R) R.redraw(); };
     return {
-      el, loadouts: {top: lt, bot: lb}, freezeAt: draw ? 0 : F0, freezeFor: draw ? 0 : RS.freezeFor,
+      el, loadouts: {top: F.top.lo, bot: F.bot.lo}, peak,
       // another cue on the scene's clock (f(skipped): skipped is true when it fires as part of a skip or with reduced motion)
       at(t, f) { const c = {at: t, f}; S.len = Math.max(S.len, t + 0.2); if (R) R.add(c); else cues.push(c); return this; },
       start(o2 = {}) {
-        setup(); letters(el);
+        setup();
         if (A && !o2.noRobots) { st = A.stage(el.querySelector('.px-3d')); if (st) { el.classList.add('three'); S.stage = st; } }
         R = run(S); R.start();
         addEventListener('resize', onResize);
@@ -524,7 +528,7 @@ window.LFPresent = (() => {
   // ---------- the camera viewer (developer tools): a robot under each preset in turn ----------
   // o: {cam (the preset to start on), move (LFAvatar's), card}. Arrows step through CAMS; the preset's numbers show below.
   function viewer(o = {}) {
-    const U = UI(), A = AV(), keys = Object.keys(CAMS), card = LFCards.get(o.card || 'lab');
+    const U = UI(), A = AV(), keys = Object.keys(CAMS), card = LFCards.get(o.card);
     let i = Math.max(0, keys.indexOf(o.cam)), move = o.move || 'flex', side = 1, run = null, st = null;
     const moves = [...Object.values(ENTRANCES).map(e => e.move), ...(A ? A.CELEBRATIONS.map(c => c.id) : []), ...Object.values(DEFEATS).map(d => d.move), 'clap'];
     const el = U.el(`<div class="ov in px px-cam" role="dialog" aria-modal="true" aria-label="Camera presets">
@@ -538,11 +542,11 @@ window.LFPresent = (() => {
     const label = () => { const c = CAMS[keys[i]]; el.querySelector('.px-camui b').textContent = keys[i]; el.querySelector('.px-camui code').textContent = JSON.stringify(c).replace(/"/g, '').replace(/,/g, ', '); };
     const paint = () => {
       const bg = el.querySelector('.px-bg'), k = Math.min(devicePixelRatio || 1, 1.5);
-      const c = LFCards.paint(card, Math.round(innerWidth * k), Math.round(innerHeight * k), {focus: [0.5, 0.42]});
+      const c = LFCards.paint(card, Math.round(innerWidth * k), Math.round(innerHeight * k), {focus: [0.5, 0.42], feet: 0.62, light: lightOf(card, 'lime').css});
       bg.width = c.width; bg.height = c.height; bg.getContext('2d').drawImage(c, 0, 0);
     };
-    const scene = t => { const [W, Hh] = st.size(); return {views: [{rect: frameRect(0.5, 0.42, 0.6, W, Hh), cam: lens(CAMS[keys[i]], side), floor: [{at: [0, 0], r: 15, col: [1, 1, 1, 0.18], ring: 0.5}],
-      figs: [figure({}, A.place(A.pose(move, t), 0, 0, 0), {rim: card.pal.rim})]}]}; };
+    const scene = t => { const [W, Hh] = st.size(), pose = A.pose(move, t), k = {x: W * 0.5, y: Hh * 0.62, size: Math.min(Hh * 0.42, W * 0.9)}, v = stand(CAMS[keys[i]], side, k.x, k.y, k.size, W, Hh), l = lightOf(card, 'lime');
+      return {views: [Object.assign({floor: ground(pose, l, 1), figs: [{pose, shadow: false, rim: l.rim, key: l.key}]}, v)]}; };
     el.addEventListener('click', e => {
       const b = e.target.closest('[data-c]'); if (!b) return;
       const c = b.dataset.c;
@@ -558,6 +562,6 @@ window.LFPresent = (() => {
     return el;
   }
 
-  return {versus, result, swoosh, viewer, loadout, nameTag, letters, cue, sound(name, f) { SOUNDS[name] = f; }, on(f) { ears.push(f); return () => { const i = ears.indexOf(f); if (i >= 0) ears.splice(i, 1); }; },
-    CAMS, ENTRANCES, VICTORIES, DEFEATS, TITLES, SOUNDS, SEAM, shot, get speed() { return P.speed; }, set speed(v) { P.speed = Math.max(0.05, Math.min(2, +v || 1)); }};
+  return {versus, result, swoosh, viewer, loadout, nameTag, letters, word, fighter, plan, cue, sound(name, f) { SOUNDS[name] = f; }, on(f) { ears.push(f); return () => { const i = ears.indexOf(f); if (i >= 0) ears.splice(i, 1); }; },
+    CAMS, LIGHT, ENTRANCES, VICTORIES, DEFEATS, TITLES, SOUNDS, SEAM, get speed() { return P.speed; }, set speed(v) { P.speed = Math.max(0.05, Math.min(2, +v || 1)); }};
 })();

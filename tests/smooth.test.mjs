@@ -64,7 +64,7 @@ await page.waitForFunction(() => LF.scr === 'home' && document.getElementById('a
 
 // ---------- 1 and 4. the victory film ----------
 const f = await E(async () => {
-  const p = LFCine.play({ id: 'showoff', who: { name: 'Josh', card: 'furnace', skin: 'white' }, stay: true, manual: true });
+  const p = LFCine.play({ id: 'showoff', who: { name: 'Josh', card: 'concrete', skin: 'white' }, stay: true, manual: true });
   if (!p) return { none: true };
   for (let i = 0; i < 400 && !(p.ready && p.phase !== 'prep'); i++) await new Promise(r => setTimeout(r, 50));
   const st = p.el.querySelector('.cn-stage'); p.step(1 / 60, 2); await null; const w = window.__tr(st);
@@ -80,16 +80,16 @@ const r = await E(async () => {
   const m = LFUI.results, t0 = performance.now();
   const el = m.show({ result: 'win', opp: { name: 'Nova', icon: 'a1', rp: 100 }, rp: { before: 100, after: 130, delta: 30 }, coins: { earned: 60, promo: 0, after: 5060 }, promoted: [], reached: [], lab: 1 });
   const st = el.querySelector('.px-stage'), w = window.__tr(st), rp = el.querySelector('[data-n="rp"]'), co = el.querySelector('[data-n="co"]'), nodes = [rp.firstChild, co.firstChild], vals = new Set();
-  while (performance.now() - t0 < 6500 || (co.textContent !== '+60' || !co.closest('.g.on') || LFUI.credits.cur) && performance.now() - t0 < 30000) { vals.add(rp.textContent); await new Promise(q => requestAnimationFrame(q)); }
+  while (performance.now() - t0 < 6500 || (co.textContent !== '60' || !co.closest('.g.on') || LFUI.credits.cur) && performance.now() - t0 < 30000) { vals.add(rp.textContent); await new Promise(q => requestAnimationFrame(q)); }
   await new Promise(q => setTimeout(q, 600));   // (the credits fall last of all: then their number is there)
   const box = e => { const a = e.getBoundingClientRect(); return [a.width, a.height].map(Math.round); };
-  const seen = w.stop(), big = [...el.querySelectorAll('.px-name,.px-word')].map(e => ({ text: e.textContent, label: e.getAttribute('aria-label'), pic: !!e.querySelector('canvas'), hid: getComputedStyle(e.querySelector('span')).visibility }));
-  const out = { bare: seen.includes('') || seen.includes('none'), seen: seen.length, same: rp.firstChild === nodes[0] && co.firstChild === nodes[1], steps: vals.size, rp: rp.textContent, co: co.textContent, boxes: [box(rp), box(co)], fits: [rp, co].every(e => e.scrollWidth <= e.clientWidth + 1 && e.clientWidth > 20), bal: el.querySelector('.bal b').textContent, big };
+  const seen = w.stop(), big = [...el.querySelectorAll('.px-word')].map(e => ({ text: e.textContent.trim(), pic: !!e.querySelector('svg path'), w: e.getBoundingClientRect().width }));
+  const out = { bare: seen.includes('') || seen.includes('none'), seen: seen.length, same: rp.firstChild === nodes[0] && co.firstChild === nodes[1], steps: vals.size, rp: rp.textContent, co: co.textContent, boxes: [box(rp), box(co)], fits: [rp, co].every(e => e.scrollWidth <= e.clientWidth + 1 && e.clientWidth > 20), big };
   m.close(true); return out;
 });
-check('the results\' stage keeps its transform through the knocks and the freeze', r.seen > 0 && !r.bare, [r.seen, r.bare]);
-check('...the rewards count up in the text they have, in boxes their last value fits', r.same && r.rp === '+30' && r.co === '+60' && r.fits && /5,?060/.test(r.bal), r);
-check('...both names, VICTORY and DEFEAT are pictures that still say what they are', r.big.length === 4 && r.big.every(q => q.pic && q.hid === 'hidden' && q.text && q.text === q.label), r.big);
+check('the results\' stage keeps its transform through the knocks', r.seen > 0 && !r.bare, [r.seen, r.bare]);
+check('...the rewards count up in the text they have, in boxes their last value fits', r.same && r.rp === '+30' && r.co === '60' && r.fits, r);
+check('...VICTORY and DEFEAT are shapes, never text to paint again, and still say what they are', r.big.map(q => q.text).sort().join() === 'DEFEAT,VICTORY' && r.big.every(q => q.pic && q.w > 80), r.big);
 check('no errors', errors.length === 0, errors);
 await browser.close();
 console.log(`\n${pass} passed, ${fail} failed`);
