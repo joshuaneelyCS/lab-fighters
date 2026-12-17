@@ -60,7 +60,8 @@ LFUI.add('station', (() => {
   // shake now and then, and pulls back out of the way of a search, or when it's tapped.
   const AT = {x: 46.5, y: -5, z: 32};                  // where it hangs (the robot's units): clear of the robot, its can under the Lab Assistant's panel. Its size: SK in station-rig.js
   let btn = null, wait = 0, raf = 0, works = false, jobs = false, held = false;
-  const M = {out: 0, v: 0, want: 0, t: 0, shake: -9, next: 4, last: 0, drawn: 0, press: 0, pressTo: 0, kick: 0};
+  const SHAKE = [45, 75];                              // seconds from one shake to the next while nobody touches it: now and then, never a habit (the owner, 2026-12-17: it was 7 to 13)
+  const M = {out: 0, v: 0, want: 0, t: 0, shake: -9, next: 25, last: 0, drawn: 0, press: 0, pressTo: 0, kick: 0};
   const home = () => { const h = U.$('hub'), pg = U.$('pgHome'); return !!h && !h.hidden && !!pg && pg.classList.contains('on') && !U.$('shell').hidden && LFProgress.tutorialDone() && !document.getElementById('mm'); };
   const covered = () => document.hidden || document.body.classList.contains('scov');
   function armPose() {
@@ -71,7 +72,7 @@ LFUI.add('station', (() => {
   function armStep(dt) {
     M.t += dt; const w = M.want ? 7.5 : 11, z = M.want ? 0.72 : 1; M.v += ((M.want - M.out) * w * w - 2 * z * w * M.v) * dt; M.out += M.v * dt;
     M.press += (M.pressTo - M.press) * Math.min(1, dt * 22);
-    if (M.want && !calm() && (M.next -= dt) <= 0) { M.next = rnd(7, 13); M.shake = M.t; rattle(.6, .3); }      // (a rattle of its can, softly: nobody asked)
+    if (M.want && !calm() && (M.next -= dt) <= 0) { M.next = rnd(...SHAKE); M.shake = M.t; rattle(.6, .3); }      // (a rattle of its can, softly: nobody asked)
   }
   // the can shaken: the first s seconds of the owner's recording (a shake every .17 s or so), this loud
   let rattling = 0;
@@ -313,7 +314,7 @@ LFUI.add('station', (() => {
     const beat = () => { const b = H.song && E.song ? H.song.beat() : null; return b || {since: since * 2, k: .7 * Math.exp(-((since * 2) % 1) * 5), on: false}; };
     const SERVO = {hello: ['small'], thumb: ['mid'], no: ['mid', .8], snap: ['mid'], deck: ['mid'], card: ['big'], intro: ['big'], cheer: ['big'], drum: ['small', .6], crack: ['small', .6]};   // how big a move of the arms each is, and how loud
     const servo = (size, vol = 1) => H.armSnd(size, vol);
-    function begin(kind, id) { if (kind !== 'spray' && act && act.kind === 'spray' && act.a < act.len - .25 && kind !== 'card') { act.then = [kind, id]; return; } if (act && act.kind === 'spray' && kind !== 'spray') dry(); act = {kind, id, a: 0, did: {}, n: ++aid}; if (SERVO[kind]) servo(...SERVO[kind]); if (kind === 'shake') rattle(.7, .6); fid = rnd(5, 9); }
+    function begin(kind, id) { if (kind !== 'spray' && act && act.kind === 'spray' && act.a < act.len - .25 && kind !== 'card') { act.then = [kind, id]; return; } if (act && act.kind === 'spray' && kind !== 'spray') dry(); act = {kind, id, a: 0, did: {}, n: ++aid}; if (SERVO[kind]) servo(...SERVO[kind]); if (kind === 'shake') rattle(.7, .6); fid = rnd(7, 12); }
     function dry() { if (act.a < act.pre + act.on) paintHush(); B.old = undefined; B.wet = .12; E.glow = E.stain = null; C.spray = 0; }   // a spraying cut short: the new colour's on, and the cloud's gone
     const cue = (n, at, f) => { if (act && act.a >= at && !act.did[n]) { act.did[n] = true; f(); } };
 
@@ -390,7 +391,7 @@ LFUI.add('station', (() => {
         else if (act.kind === 'no') { HOMEBOT.look([.2, .02, 0], .6); }
         else if (act.kind === 'snap') { const b = Math.floor(act.a / .48); if (b !== act.b && act.a > .3) { act.b = b; E.ring = Math.max(E.ring, .8); } }   // (the platform answers each snap)
         if (act && X.ends && act.a > X.ends) { if (['thumb', 'no', 'intro', 'cheer'].includes(act.kind)) servo('small', .7); act = null; }   // (back to where they rest)
-      } else if (t > T.end && leaving < 0 && !still && (fid -= dt) <= 0) begin(['shake', 'drum', 'crack'][Math.floor(Math.random() * 3)]);
+      } else if (t > T.end && leaving < 0 && !still && (fid -= dt) <= 0) begin(Math.random() < .12 ? 'shake' : Math.random() < .5 ? 'drum' : 'crack');   // (left alone, the hands fidget; the can is shaken only about every minute and a half)
       if (!act) { turnTo(R, 'r', 'rest', .46); turnTo(L, 'l', 'rest', .5); }
       if (!l) { const c = RG().flat(RG().HANDS.rest); if (!still) for (let f = 0; f < 4; f++) c[f * 3] += .07 * S(since * 1.25 - f * .55); l = restL(bo2, {c}); }   // (at rest it breathes: the hand drifts, a ripple goes through its fingers)
       return {r: r || restR(bob), l};
@@ -474,7 +475,7 @@ LFUI.add('station', (() => {
     }
     function finish() {                                       // Home again: its bars slide back in, and the arm reaches in with its can
       tidy(); el.remove(); for (const a of bars) { a.onfinish = () => a.cancel(); a.reverse(); }
-      M.out = M.v = 0; M.next = rnd(6, 10); if (GL().mounted) armDraw(); others(); setTimeout(sync, 120);
+      M.out = M.v = 0; M.next = rnd(...SHAKE); if (GL().mounted) armDraw(); others(); setTimeout(sync, 120);
     }
     function drop() { tidy(); el.remove(); for (const a of bars) a.cancel(); GL().unmount(); M.out = M.v = M.want = 0; btn.hidden = true; others(); setTimeout(sync, 60); }   // (a match, another page, the graphics taken away: at once)
     function close() {
