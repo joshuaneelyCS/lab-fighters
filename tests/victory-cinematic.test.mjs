@@ -234,7 +234,8 @@ const IDS = ['showoff', 'eureka', 'punk', 'chill'];
   await E(() => { const f = LFUI.results.film; f.skip(); });
   await E(() => { const f = LFUI.results.film; if (f) f.skip(); });
   await page.waitForSelector('#res', { timeout: 6000 }).catch(() => {});
-  check('then the results, as before', await E(() => !!document.getElementById('res') && !document.getElementById('cine')));
+  await page.waitForFunction(() => !document.getElementById('cine'), null, { timeout: 3000 }).catch(() => {});   // (the film fades out over them)
+  check('then the results, as before', await E(() => !!document.getElementById('res') && !document.getElementById('cine')), await E(() => ({ res: !!document.getElementById('res'), cine: !!document.getElementById('cine') })));
   const l = await res('loss', { vic: 'eureka', name: 'Rival Bot' });
   check('a loss: the winner\'s film (the one their phone picked), with their name', l.cine && l.film === 'eureka' && /Rival Bot/.test(l.label), l);
   await E(() => { const f = LFUI.results.film; f.stop(); });
