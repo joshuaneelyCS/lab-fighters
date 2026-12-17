@@ -29,6 +29,7 @@ window.LFMatchmaking = (() => {
     const deck = {};
     for (const k of ['crawler', 'hand', 'ball', 'laser', 'mirror', 'bear']) deck[k] = have.has(k) && Math.random() < Math.min(0.97, M().extras[labN] * (P.deck[k] || 1));
     if (deck.laser && !deck.mirror && Math.random() < 0.5) deck.mirror = true;   // the two arrive together
+    deck.battery = deck.laser;                                    // and a cannon is nothing without a battery to fire off
     const level = LFLevel.botLevel(rp), levels = LFLevel.botCards(level, [...have]);   // both from its own clearance, never from yours
     return {
       id: 'o' + rid(), name: freshName(req.recent), icon: pick(LF_CONFIG.icons).id, rp, lab: LFLabs.of(rp).n,
