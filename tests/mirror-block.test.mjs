@@ -237,7 +237,7 @@ const lab = await E(t.page, () => {
   return { own: own.length, ownAtoms: own.reduce((n, c) => n + c.atoms, 0), ownLv: own.every(c => c.lv), bp: bp.map(c => ({ k: c.k, atoms: c.atoms })), rows: [...document.querySelectorAll('#cardsL .hcell.s-own .hb')].map(b => b.children.length), badgeH: r ? +(r.height / hx.height).toFixed(3) : null };
 });
 check('every card you own shows its level, with no atoms under them', lab.own >= 8 && lab.ownAtoms === 0 && lab.ownLv, lab);
-check('each of those badges is one row: the level (and its arrow)', lab.rows.length >= 8 && lab.rows.every(n => n === 1), { rows: lab.rows, badgeH: lab.badgeH });
+check('each of those badges is one row: the level and its bar', lab.rows.length >= 8 && lab.rows.every(n => n === 1), { rows: lab.rows, badgeH: lab.badgeH });
 check('a blueprint says Blueprint, with no atoms either', lab.bp.length === 1 && lab.bp[0].k === 'battery' && lab.bp[0].atoms === 0, lab.bp);
 await shot(t, 'mirror-lab');
 await E(t.page, () => LF.openSheet('mirror')); await sleep(900);
