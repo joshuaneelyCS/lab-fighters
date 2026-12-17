@@ -108,7 +108,8 @@ const chips = page => page.evaluate(() => ({ on: [...document.querySelectorAll('
   await page.evaluate(() => { __cues.length = 0; });
   await results(page, { result: 'win', promoted: [2], reached: [await page.evaluate(() => LFMilestones.all().find(m => m.reward.case).id)], show: { you: { victory: 'flex' }, foe: { defeat: 'kneel' } } });
   await page.waitForSelector('#res');
-  await page.waitForFunction(() => document.querySelectorAll('#res .g.on').length === 3 && LFUI.credits.cur, null, { timeout: 25000 });
+  await page.waitForFunction(() => document.querySelectorAll('#res .g.on').length === 3, null, { timeout: 25000 }); await sleep(1400);
+  check('no credits fall on it: their number only counts up', await page.evaluate(() => !LFUI.credits.cur && /\d/.test(document.querySelector('#res [data-n="co"]').textContent)));
   const before = await page.evaluate(() => getComputedStyle(document.querySelector('#res [data-n="co"]')).opacity);   // (its credits are still falling)
   await page.waitForFunction(() => !LFUI.credits.cur, null, { timeout: 25000 }); await sleep(300);
   await shot(page, 'pr3-results-win');

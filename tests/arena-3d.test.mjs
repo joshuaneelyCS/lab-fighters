@@ -118,6 +118,7 @@ async function open(query = '', viewport = { width: 440, height: 876 }) {
   const w0 = await E(() => LFArena3D.info());
   check('as soon as the models are in, every one\'s shaders are built, while the game is still in its menus', w0.warmed && w0.programs >= 20, { warmed: w0.warmed, programs: w0.programs });
   await E(() => { LF.showScr('arena'); LF.reset(3, true); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; LF.G.gate = 0; LF.perf.set(true); });
+  await page.waitForFunction(() => !LF.nap.on && LF.arena3d().drawn); await page.waitForTimeout(400);   // (it slept under Home: its first picture is drawn)
   const r = await E(() => {
     const G = LF.G, H = LF.H, free = () => { G.p.slots = G.p.slots.map(() => null); G.b.slots = G.b.slots.map(() => null); }, p0 = LFArena3D.info().programs;
     const put = (s, k, x, y) => { free(); LF.cast(s, k, x, H * y); LF.step(0.3); };
