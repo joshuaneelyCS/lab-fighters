@@ -24,12 +24,12 @@ window.LFUI = (() => {
   // the owner's backpack of credits (tools/credit_bag_embed.py): the picture for a small amount (below LF_CONFIG.creditArt.bag)
   U.crBag = (cls = '') => `<span class="crbag ${cls}" aria-hidden="true"></span>`;
   U.isBag = n => n > 0 && n < ((LF_CONFIG.creditArt || {}).bag || Infinity);
-  U.bucksChip = (cls = '') => `<span class="cchip bucks ${cls}" data-bucks aria-label="U-Bucks">${U.ic('bucks')}<b>${U.fmt(LFProgress.bucks())}</b></span>`;
+  U.bucksChip = (cls = '') => `<span class="cchip bucks ${cls}" data-bucks aria-label="Stars">${U.ic('bucks')}<b>${U.fmt(LFProgress.bucks())}</b></span>`;
   // your lab clearance, by name, from an amount of Chemical X (yours, or an opponent's); and that amount as it is always shown: in droplets
   U.clearance = rp => 'Clearance ' + LFLabs.of(rp).n;
   U.drops = n => `<span class="drops">${U.ic('drop')}<b>${U.fmt(n)}</b></span>`;
   U.labVars = lab => `--lt:${lab.tint};--lg:${lab.glow}`;
-  U.BUCKS = ['#ffffff', '#ece2ff', '#b99aff', '#8fe6ff'];    // the banknote's lavender and its holographic strip
+  U.BUCKS = ['#ffffff', '#ffe0a8', '#ff8a8a', '#ff3b45'];    // a Star's sparkles: its reds, and the lightning in it
   U.CREDIT = ['#ffffff', '#c8eeff', '#6cc6ff', '#b9a8ff'];   // the Cosmic Credit's sparkles: its silver, its opal's blues and violet
   // puts text in an element by changing the text node it already has. textContent throws that node away for a new one, and the
   // web view then paints everything on the page's layers again: 60 ms a frame while a number counted up on the results
@@ -65,7 +65,7 @@ window.LFUI = (() => {
   };
 
   // credits spinning from a point to a chip; each landing ticks the chip up by its share, with a little flash of sparkles.
-  // o.bucks: U-Bucks instead, banknotes fluttering to a bucks chip
+  // o.bucks: Stars instead, tumbling to a Stars chip
   U.flyCoins = (from, chip, total, o = {}) => {
     const n = Math.max(1, Math.min(o.n || 10, total)), share = total / n, b = chip && chip.querySelector('b');
     if (!chip || U.reduce()) { if (o.done) o.done(); return {finish() {}}; }
@@ -184,7 +184,7 @@ window.LFUI = (() => {
   };
   U.matsLine = mats => Object.entries(mats || {}).filter(([, q]) => q > 0).map(([m, q]) => `${q} ${U.H.MATS[m] || m}`).join(', ');
   U.cash = s => U.esc(s).replace(/(&[#\w]+;)|[^\d.,\s]+/g, (m, e) => e || `<u class="pc">${m}</u>`);   // a price as the App Store gives it: what isn't a number is in plain letters
-  // a glossy key's face (css/steel.css): its colour, what it says; and a price: in credits, in U-Bucks
+  // a glossy key's face (css/steel.css): its colour, what it says; and a price: in credits, in Stars
   U.key = (tone, html, cls = '') => `<span class="key ${tone} ${cls}">${html}</span>`;
   U.price = (kind, n) => `${U.ic(kind === 'bucks' ? 'bucks' : 'coin', kind === 'bucks' ? 'bk' : '')}<b>${U.fmt(n)}</b>`;
   U.cdi = (k, st) => `<span class="cdi">${st ? U.H.hexCard(k).replace(/st-\w+/, 'st-' + st) : U.H.hexCard(k)}</span>`;   // a construct's card, small
@@ -194,7 +194,7 @@ window.LFUI = (() => {
   U.caseIn = tier => {
     const c = LF_CONFIG.cases[tier];
     return [{id: 'cards', ic: U.cdi('spear', 'own'), q: span(c.cards), name: 'Cards'}, {id: 'atoms', ic: U.H.atile('Na'), q: span(c.elements), name: 'Atoms'}, {id: 'coins', ic: U.ic('coin'), q: span(c.coins), name: 'Credits'}]
-      .concat(c.bucks ? [{id: 'bucks', ic: U.ic('bucks', 'bk'), q: pc(c.bucks.p), n: span(c.bucks.n), name: 'U-Bucks'}] : []);
+      .concat(c.bucks ? [{id: 'bucks', ic: U.ic('bucks', 'bk'), q: pc(c.bucks.p), n: span(c.bucks.n), name: 'Stars'}] : []);
   };
   U.caseInside = tier => `<ul class="si" aria-label="Every case holds">${U.caseIn(tier).map(i => `<li data-in="${i.id}" aria-label="${i.q.replace(/<[^>]+>/g, '')}${i.n ? ' chance of ' + i.n : ''} ${i.name}"><span class="ic">${i.ic}</span><b>${i.q}</b><small>${i.n ? '+' + i.n : i.name}</small></li>`).join('')}</ul>`;
   // what you just got, all of it together: out of where you tapped, up in front of you, then off to the Laboratory (or sel).

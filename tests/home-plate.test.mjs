@@ -1,7 +1,7 @@
 // Headless checks for your name plate on Home (js/ui/plate.js): the projector and its sheet of neon glass between the bar along the
 // top and the Bad Pass, see-through, with your real name, level and Research Points (RP), your lab clearance left to the flask; clear of everything on every phone, names
 // up to the longest; nothing else on Home moves for it; it makes way for FIGHT and the station; as much room over it as under it;
-// its live light and the glitch (js/ui/plate-light.js); and the credits and U-Bucks, half of the bar each. Chrome's headless shell.
+// its live light and the glitch (js/ui/plate-light.js); and the credits and Stars, half of the bar each. Chrome's headless shell.
 // Usage: node tests/home-plate.test.mjs [screenshotDir]
 //   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
 import { createRequire } from 'module';
@@ -130,7 +130,7 @@ for (const [w, h, top] of [[320, 568, 0], [360, 640, 0], [360, 780, 32], [375, 6
     if (nm.r > lv.l - 4 * g.u || nm.l < g.poly[0][0]) bad.push([n, 'name', nm, lv]); if (xp.l < g.poly[0][0]) bad.push([n, 'stats']); if (xp.r > g.poly[3][0]) bad.push([n, 'xp']);
   }
   if (w === 393 || w === 320) await shot(page, `home-${w}`);
-  check(`${w}x${h}: the credits and the U-Bucks have half of the bar each`, Math.abs(g.half.gap) <= 1 && Math.abs(g.half.size) <= 2 && Math.abs(g.half.side) <= 2, g.half);
+  check(`${w}x${h}: the credits and the Stars have half of the bar each`, Math.abs(g.half.gap) <= 1 && Math.abs(g.half.size) <= 2 && Math.abs(g.half.side) <= 2, g.half);
   const even = [g.top - g.bar.b, g.hand - g.foot]; check(`${w}x${h}: as much room over the plate as under it`, Math.abs(even[0] - even[1]) < 1, even.map(v => +v.toFixed(1)));
   const clear = { bar: g.top - g.bar.b, pass: g.pass.t - g.foot, joy: Math.max(g.joy.t + 3 - g.foot, g.joy.l - g.atJoy), holo: g.gap, robot: g.bot.t - g.foot };
   check(`${w}x${h}: clear of the bar, the Bad Pass, the assistant, its hologram and the robot; every name fits`, !bad.length && clear.bar >= 4 && clear.pass >= 6 && clear.joy >= 0 && clear.holo >= 3 && clear.robot > 20 && !errors.length, bad.length ? bad.slice(0, 3) : { ...Object.fromEntries(Object.entries(clear).map(([k, v]) => [k, +v.toFixed(1)])), name: fs_.join(' ') });

@@ -10,7 +10,7 @@ LFUI.add('daily', (() => {
   const row = () => document.querySelector('#rwS .dg');
   const gift = '<span class="dg-p" aria-hidden="true"><img src="media/gift/present.webp?v=1" alt=""></span>';
   const qty = r => r.coins ? U.fmt(r.coins) : r.bucks ? U.fmt(r.bucks) : r.bundle ? '×' + (LF_CONFIG.bundles[r.bundle] || LF_CONFIG.bundles.elements) : '';
-  const name = r => r.bucks ? `${r.bucks} U-Bucks` : LFMilestones.describe(r).title;
+  const name = r => r.bucks ? `${r.bucks} Stars` : LFMilestones.describe(r).title;
   function left() {                                               // until the next one: hours, then minutes
     const m = Math.max(1, Math.ceil((LFDaily.next(LFProgress.pro) - Date.now()) / 6e4)), h = Math.floor(m / 60);
     return h ? {s: h + 'h', say: h === 1 ? '1 hour' : h + ' hours'} : {s: m + 'm', say: m === 1 ? '1 minute' : m + ' minutes'};

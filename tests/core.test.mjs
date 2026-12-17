@@ -93,7 +93,7 @@ eq(LFRewards.openCase(P, inv, r3.case.id, 2), null, 'a case opens only once');
   eq([mine.spare.spear, mine.spare.hand, !!mine.own.hand], [3, 1, true], 'cards go to their own construct; the first of a new one makes it yours');
 }
 eq(JSON.stringify(LFRewards.rollCase('large', inv, 1, 'same')), JSON.stringify(LFRewards.rollCase('large', inv, 1, 'same')), 'same case, same contents');
-// U-Bucks in cases: rare, in range, and rolled last, so the rest of every case is what it would have been without them
+// Stars in cases: rare, in range, and rolled last, so the rest of every case is what it would have been without them
 for (const [tier, lo, hi] of [['small', 0.025, 0.055], ['large', 0.08, 0.12], ['advanced', 0.22, 0.28]]) {
   const K = LF_CONFIG.cases[tier], gs = Array.from({length: 4000}, (_, i) => LFRewards.rollCase(tier, inv, 1, tier + i)), hit = gs.filter(g => g.bucks);
   ok(hit.length / gs.length >= lo && hit.length / gs.length <= hi, `${tier} case: bucks in ${(hit.length / 40).toFixed(1)}% of cases, about ${K.bucks.p * 100}%`);
@@ -107,7 +107,7 @@ for (const [tier, lo, hi] of [['small', 0.025, 0.055], ['large', 0.08, 0.12], ['
   const Pb = LFSave.fresh(); K.bucks = {p: 1, n: [9, 9]};
   const cb = LFRewards.addCase(Pb, 'large', 't'), gb = LFRewards.openCase(Pb, inv, cb.id, 1); K.bucks = keep;
   eq([gb.bucks, Pb.bucks, Pb.opened[0].bucks], [9, 9, 9], 'bucks out of a case go into your balance and its history');
-  ok(LFMilestones.describe({case: 'small'}).lines.includes('A 4% chance of 3–8 U-Bucks'), 'a case says its chance of bucks (the odds shown before buying)');
+  ok(LFMilestones.describe({case: 'small'}).lines.includes('A 4% chance of 3–8 Stars'), 'a case says its chance of bucks (the odds shown before buying)');
 }
 
 // daily deals: one free and the rest for credits, each once; the same all day, new ones at midnight
@@ -141,7 +141,7 @@ LFSave.load(); eq([LFSave.pro.rp, LFSave.pro.coins, LFSave.pro.settled.length], 
 // a damaged save can't hand out extras
 mem.labfighters = JSON.stringify({pro: {rp: -50, coins: 'lots', labMax: 9, cases: [{id: 'x', tier: 'mega'}], claimed: {'<script>': 1}}});
 LFSave.load(); eq([LFSave.pro.rp, LFSave.pro.coins, LFSave.pro.labMax, LFSave.pro.cases.length, Object.keys(LFSave.pro.claimed).length], [0, 0, 5, 0, 0], 'damaged save cleaned');
-// U-Bucks, the premium currency: none in a new save or an old one, kept across a reload, never anything but a whole number from 0
+// Stars, the premium currency: none in a new save or an old one, kept across a reload, never anything but a whole number from 0
 eq(LFSave.fresh().bucks, 0, 'a new save has no bucks');
 const bucksOf = v => { mem.labfighters = JSON.stringify({pro: v === undefined ? {rp: 10} : {bucks: v}}); LFSave.load(); return LFSave.pro.bucks; };
 eq([undefined, 260, -5, 'lots', null, 1.9, 1e12].map(bucksOf), [0, 260, 0, 0, 0, 1, 9999999], 'bucks: an old save, a reload, damaged values');

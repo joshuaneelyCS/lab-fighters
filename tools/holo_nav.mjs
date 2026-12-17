@@ -273,7 +273,7 @@ vec4 tex(vec2 p) {
 }` },
   card: { w: 104, h: 102, scale: 3, q: .88, glsl: GLASS() },
   cardon: { w: 104, h: 102, scale: 3, q: .88, glsl: GLASS({ on: true }) },
-  // the same glass at the top of Home, the Lab and the Shop (#resbar): the capsules your level's XP, credits and U-Bucks sit in
+  // the same glass at the top of Home, the Lab and the Shop (#resbar): the capsules your level's XP, credits and Stars sit in
   // (100 × 32, stretched to each one's width by its middle: border-image, so its rounded ends keep their shape), and the round
   // badge your level sits in, lit from inside with the XP bar's cyan
   pill: { w: 132, h: 64, scale: 3, q: .88, glsl: GLASS({ w: 100, h: 32, rad: 11 }) },

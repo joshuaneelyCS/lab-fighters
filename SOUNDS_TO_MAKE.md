@@ -138,7 +138,7 @@ When a chat adds one of these, it ticks it off here.
 | ~~Select Tick~~ ✓ | small picks (icon, celebration, page turn): your button click now (2026-12-15). Counting up on results has its own beep: section 6 | yours |
 | Claim | a reward claimed, a purchase done, a friend added, an unlock on results | beep |
 | Credits Land | each credit landing in your balance | beep |
-| U-Bucks Land | U-Bucks arriving | silent (Claim plays) |
+| Stars Land | Stars arriving | silent (Claim plays) |
 | Level Up | your level goes up, or you're promoted in ranked | beep |
 | Tube Comes Down | FIGHT pressed: the big glass tube lowers into sight and jolts to a stop on its hoses (0.3 s) | silent (your FIGHT punch covers it) |
 | ~~Tube Falling~~ ✓ | it slams down round your robot and locks: yours (2026-12-15). Its boom is the slam, and its two clanks, 0.44 and 0.60 s in, are the two locks | yours |

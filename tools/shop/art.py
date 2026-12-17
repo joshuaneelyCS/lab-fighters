@@ -245,7 +245,7 @@ def p_assets():                                                                 
     for o in b: o.parent = e
     e.location = (2.45, 1.0, 0); e.rotation_euler = (0, 0, math.radians(-20)); e.scale = (1.3,) * 3; keylights(0.9, LIME, AMBER)
     camera((0, -14, 3.4), (0, 0, 1.9), 549, 450, fov=26, focus=14, fstop=2); poster('p-assets')
-# ---------- what money looks like by the pile: the owner's Cosmic Credits, dropped in a heap, and the owner's U-Bucks, strapped in stacks ----------
+# ---------- what money looks like by the pile: the owner's Cosmic Credits and the owner's Stars, dropped in a heap ----------
 def heap(r, h, size, seed=3):                                                          # credits lying down the sides of a heap r wide and h high, a few more on the floor round it
     random.seed(seed); out = []
     def lay(at, n, spin): out.append(Matrix.Translation(at) @ Vector(n).normalized().to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Rotation(spin, 4, 'Z') @ Matrix.Rotation(math.radians(-90), 4, 'X'))
@@ -263,27 +263,18 @@ def coins(ms, size):
     src, mid, big, thin = CR; up = {0: Matrix.Rotation(math.radians(90), 4, 'Z'), 1: Matrix.Identity(4), 2: Matrix.Rotation(math.radians(90), 4, 'X')}[thin]
     for m in ms:
         for s in src: o = s.copy(); sc.collection.objects.link(o); o.matrix_world = m @ Matrix.Scale(size / big, 4) @ up @ Matrix.Translation(-mid) @ s.matrix_world
-def stack(at, w, h, turn=0, lean=(0, 0)):                                              # a strapped stack of U-Bucks lying down
-    buck((0, 0, -50), 1, (0, 0, 0)); ar = BK['ar']; d = w * ar; em = bpy.data.objects.new('stack', None); sc.collection.objects.link(em); made = []
-    paper = bpy.data.materials.get('paper') or mat('paper', '#d9d2ff', 0.0, 0.6)
-    if not paper.get('cut'):
-        paper['cut'] = 1; N, L = paper.node_tree.nodes, paper.node_tree.links; tc = N.new('ShaderNodeTexCoord'); wv = N.new('ShaderNodeTexWave'); wv.bands_direction = 'Z'; wv.inputs['Scale'].default_value = 14; wv.inputs['Distortion'].default_value = 1.2; wv.inputs['Detail'].default_value = 3; L.new(tc.outputs['Object'], wv.inputs['Vector'])
-        rm = N.new('ShaderNodeValToRGB'); rm.color_ramp.elements[0].color = (*lin('#7f74c4'), 1); rm.color_ramp.elements[1].color = (*lin('#f3efff'), 1); L.new(wv.outputs['Color'], rm.inputs[0]); L.new(rm.outputs[0], N['Principled BSDF'].inputs['Base Color'])
-    made.append(box((-w * 0.485, w * 0.485), (-d * 0.47, d * 0.47), (0, h), paper, 0.012, 2)); strap = bpy.data.materials.get('strap') or mat('strap', '#7a2cf0', 0.0, 0.3, coat=0.9)
-    made.append(box((-w * 0.10, w * 0.10), (-d * 0.49, d * 0.49), (-0.012, h + 0.016), strap, 0.012, 2)); n0 = set(bpy.data.objects); buck((0, 0, h + 0.006), w, (-90, 0, 0), 0.0); made += [o for o in bpy.data.objects if o not in n0]
-    for o in made: o.parent = em
-    em.location = at; em.rotation_euler = (math.radians(lean[0]), math.radians(lean[1]), math.radians(turn)); return em
 def moneylight(): night(1.5, '#0a1030'); area((-3, -8, 9), (0, 0, 0.6), 3, '#ffffff', 1500); area((5, -9, 3), (0, 0, 0.8), 4, '#dcd2ff', 420); area((-5, 4, 4), (0, 0, 0.8), (2, 5), CYAN, 700); area((5, 4, 4), (0, 0, 0.8), (2, 5), PINK, 420)
 def clearall(): [bpy.data.objects.remove(o) for o in list(sc.objects)]
 def piles():
     cam = lambda z, s, h=300: camera((0, -20, 8.6), (0, 0, z), 330, h, ortho=s)
     for name, r, h, size, s, z in (('cr-m', 0.72, 0.52, 1.1, 3.9, 0.35), ('cr-l', 1.35, 1.35, 1.0, 5.3, 0.65)): moneylight(); coins(heap(r, h, size), size); cam(z, s); shoot(name, True); clearall()
-    moneylight(); stack((0, 0, 0), 2.5, 0.34, -14); buck((-0.35, -0.1, 0.86), 2.3, (-66, 14, 8), 0.10); buck((0.45, 0.35, 1.22), 2.2, (-54, -16, -12), 0.14); cam(0.80, 3.7); shoot('bk-s', True); clearall()
-    moneylight(); stack((-0.92, 0.25, 0), 2.2, 0.36, 12); stack((1.0, 0.45, 0), 2.2, 0.36, -10); stack((0.0, -0.75, 0), 2.2, 0.36, -3); stack((-0.1, 0.12, 0.38), 2.2, 0.36, 7); stack((0.1, 0.25, 0.76), 2.2, 0.36, -13); buck((0.95, -0.2, 1.75), 1.7, (-50, 20, -18), 0.16); cam(0.78, 4.9); shoot('bk-m', True); clearall()
+    moneylight(); star((-0.92, 0.5, 0.80), 1.7, (-12, -16, 14)); star((0.98, 0.55, 0.86), 1.75, (-10, 17, -16)); star((0, -0.55, 0.98), 2.1, (-16, 2, 0)); cam(0.95, 3.7); shoot('bk-s', True); clearall()
+    moneylight()
+    for x, y, z, t in ((-1.38, 0.3, 0.74, (-20, -14, 16)), (1.38, 0.3, 0.74, (-20, 15, -16)), (0, 0.7, 0.95, (-14, 0, 0)), (-0.70, 0.75, 1.50, (-12, -12, 10)), (0.72, 0.75, 1.54, (-12, 14, -10)), (0.0, 0.95, 2.25, (-8, 3, 0)), (-0.64, -0.5, 0.66, (-26, 9, 8)), (0.66, -0.5, 0.66, (-26, -10, -8)), (0.02, -0.1, 1.34, (-18, -4, 0))): star((x, y, z), 1.6, t)
+    cam(1.25, 4.7); shoot('bk-m', True); clearall()
     moneylight(); case('toolbox', (0, 0.9, 0), 6.2, 0, 76)
-    for x, y, z, t in ((-0.95, 1.1, 1.55, 5), (0.95, 1.1, 1.55, -6), (0, 1.05, 1.62, 2), (-0.5, 1.2, 1.94, -8), (0.55, 1.2, 1.94, 9), (0, 1.25, 2.32, -3)): stack((x, y, z), 1.75, 0.36, t)
-    stack((-1.7, -1.5, 0), 1.9, 0.36, 24); stack((1.75, -1.45, 0), 1.9, 0.36, -22); stack((1.7, -1.4, 0.38), 1.9, 0.36, -8)
-    buck((-1.75, 0.2, 2.9), 1.7, (-64, 24, 16), 0.18); buck((1.75, 0.1, 3.2), 1.6, (-58, -22, -20), 0.18); cam(1.55, 6.4); shoot('bk-l', True)
+    for x, y, z, t in ((-1.15, 0.75, 1.95, (-24, 18, 10)), (1.15, 0.75, 1.95, (-22, -20, -12)), (0, 0.55, 2.05, (-26, 4, 0)), (-0.62, 1.15, 2.55, (-14, -14, 8)), (0.66, 1.15, 2.6, (-16, 22, -6)), (0.02, 1.4, 3.15, (-10, -6, 0))): star((x, y, z), 1.35, t)
+    star((-1.75, -1.35, 0.62), 1.35, (-24, -14, 18)); star((1.8, -1.35, 0.62), 1.35, (-22, 16, -20)); star((-1.95, 0.2, 3.5), 0.95, (-8, 24, 24)); star((1.95, 0.1, 3.75), 0.9, (-6, -22, -26)); cam(1.75, 6.4); shoot('bk-l', True)
 def spark(a, b, m, n=9, w=0.05, amp=0.35, seed=1):                                      # a bolt of electricity between two points
     q = random.Random(seed); cu = bpy.data.curves.new('z', 'CURVE'); cu.dimensions = '3D'; cu.bevel_depth = w; cu.bevel_resolution = 3; sp = cu.splines.new('POLY'); sp.points.add(n); a, b = Vector(a), Vector(b)
     for i, p in enumerate(sp.points): t = i / n; v = a.lerp(b, t) + Vector((q.uniform(-1, 1), q.uniform(-0.4, 0.4), q.uniform(-1, 1))) * amp * math.sin(math.pi * t); p.co = (*v, 1); p.radius = 1 - 0.5 * abs(t - 0.5)
