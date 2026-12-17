@@ -33,23 +33,68 @@
 .xb-name{position:absolute;margin:0;transform:translateY(-50%);font-family:'Avenir Next','Montserrat','Barlow',system-ui,sans-serif;font-weight:800;line-height:1;letter-spacing:.005em;white-space:nowrap;text-transform:uppercase;color:#f6f8f8;pointer-events:none;opacity:0;transition:opacity .35s ease-out}
 /* a clearance, in its case's top left corner: open or not, and the cards it gives (--k: a hundredth of the case's width) */
 .xb-clr{position:absolute;display:grid;justify-items:start;gap:calc(var(--k)*2.4);pointer-events:none;opacity:0;transition:opacity .35s ease-out}
-.xb-clr b{display:inline-flex;align-items:center;gap:calc(var(--k)*1.5);font:700 calc(var(--k)*5)/1 var(--sans);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;color:#f6f8f8;text-shadow:0 1px 3px #000c}
-.xb-clr b svg{width:calc(var(--k)*5.2);height:calc(var(--k)*5.2);color:#9fb9ba}
+.xb-clr b{display:inline-flex;align-items:center;gap:calc(var(--k)*1.5);font:700 calc(var(--k)*6.6)/1 var(--sans);letter-spacing:.03em;text-transform:uppercase;white-space:nowrap;color:#f6f8f8;text-shadow:0 1px 3px #000c}
+.xb-clr b svg{width:calc(var(--k)*6.6);height:calc(var(--k)*6.6);color:#9fb9ba}
 .xb-clr.open b svg{color:#7ffcb0}
 .xb-clr span{display:flex;gap:calc(var(--k)*1.2)}
-.xb-clr .card-ic{flex:none;display:block;width:calc(var(--k)*11.4);height:calc(var(--k)*13.15);margin:0;filter:drop-shadow(0 2px 3px #0009)}
+.xb-clr .card-ic{flex:none;display:block;width:calc(var(--k)*19);height:calc(var(--k)*21.9);margin:0;filter:drop-shadow(0 2px 3px #0009)}
+.xb-clr .bot{flex:none;position:relative;display:block;width:calc(var(--k)*17);height:calc(var(--k)*21.9)}
+.xb-clr .bot img{position:absolute;left:50%;top:50%;width:118%;height:100%;transform:translate(-50%,-50%);object-fit:contain;filter:drop-shadow(0 2px 3px #0009)}
+.xb-tag{position:absolute;left:calc(var(--u)*7);width:calc(var(--u)*42);height:auto;transform:translateY(-50%) rotate(-7deg);opacity:0;pointer-events:none;transition:opacity .35s ease-out}   /* sprayed on the wall over the last case */
+.xb.on .xb-tag{opacity:.34}
 .xb-clr.far span{filter:brightness(.62) saturate(.75)}
-.xb-scale,.xb-now{opacity:0;transition:opacity .35s ease-out;pointer-events:none}
-.xb.on :is(.xb-name,.xb-clr,.xb-scale,.xb-now){opacity:1}
-.xb-tick{position:absolute;left:calc(var(--u)*92);transform:translateY(-50%);font:500 calc(var(--u)*3.25)/1 var(--sans);font-variant-numeric:tabular-nums;letter-spacing:.01em;color:#e8eeee}
-.xb-tick::before{content:"";position:absolute;right:calc(100% + var(--u)*1.2);top:50%;width:calc(var(--u)*2.5);height:2px;margin-top:-1px;border-radius:1px;background:#e8eeee}
-.xb-tick.wide{font-size:calc(var(--u)*2.95)}
+.xb-scale,.xb-now,.xb-rws{opacity:0;transition:opacity .35s ease-out}
+.xb-scale,.xb-now{pointer-events:none}
+.xb.on :is(.xb-name,.xb-clr,.xb-scale,.xb-now,.xb-rws){opacity:1}
+.xb-tick{position:absolute;left:calc(var(--u)*68.2);transform:translateY(-50%);font:600 calc(var(--u)*3.1)/1 var(--sans);font-variant-numeric:tabular-nums;letter-spacing:.01em;color:#e8eeee}
+.xb-tick::before{content:"";position:absolute;right:calc(100% + var(--u)*.7);top:50%;width:calc(var(--u)*2.3);height:2px;margin-top:-1px;border-radius:1px;background:#e8eeee}
+.xb-tick.wide{font-size:calc(var(--u)*2.75)}
 .xb-tick.door{font-weight:800;color:#fff}                                   /* what a clearance takes: level with the top of its case */
-.xb-tick.door::before{background:var(--mg);width:calc(var(--u)*4.2);height:3px;margin-top:-1.5px}
-.xb-now{position:absolute;top:0;width:calc(var(--u)*12.2);will-change:transform}
-.xb-now svg{position:absolute;left:0;top:0;width:100%;height:auto;display:block;transform:translate(-6.600%,-89%)}
-.xb-now b{position:absolute;left:calc(var(--u)*3.9);top:calc(var(--u)*-4.150);width:calc(var(--u)*7);text-align:center;font:700 calc(var(--u)*3.75)/1 var(--sans);font-variant-numeric:tabular-nums;color:#fff;transform:translateY(-25%)}
-.xb-now.wide b{font-size:calc(var(--u)*3)}
+.xb-tick.door::before{background:var(--mg);width:calc(var(--u)*3.6);height:3px;margin-top:-1.5px}
+/* how much you have: a plate on the pipette, its point on the liquid's surface */
+.xb-now{position:absolute;top:0;width:0;will-change:transform}
+.xb-now b{position:absolute;left:0;bottom:calc(var(--u)*1.7);transform:translateX(-50%);display:block;min-width:calc(var(--u)*7.6);padding:calc(var(--u)*1.15) calc(var(--u)*1.1);box-sizing:border-box;border-radius:calc(var(--u)*1.9);text-align:center;font:700 calc(var(--u)*3.7)/1 var(--sans);font-variant-numeric:tabular-nums;color:#fff;background:#12061a;box-shadow:0 0 0 2px var(--mg),0 2px 8px #000a}
+.xb-now b::after{content:"";position:absolute;left:50%;top:100%;margin-left:calc(var(--u)*-1.3);border:calc(var(--u)*1.3) solid transparent;border-bottom-width:0;border-top-color:var(--mg)}
+.xb-now.wide b{font-size:calc(var(--u)*3.2)}
+/* the rewards, each level with the mark it takes: the item, and Claim once you are there */
+.xb-rw{position:absolute;left:calc(var(--u)*76.4);width:calc(var(--u)*21.6);height:calc(var(--slot) - 8px);transform:translateY(-50%);box-sizing:border-box;margin:0;padding:0;border:0;border-radius:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:#f3f7f7;font:700 calc(var(--u)*3.7)/1 var(--sans);font-variant-numeric:tabular-nums;
+  background:linear-gradient(#23393c,#12252a);box-shadow:inset 0 0 0 1.5px #3c5a5d,inset 0 2px 0 1px #ffffff14,0 3px 8px #0007;-webkit-tap-highlight-color:transparent}
+.xb-rw .it{display:flex;align-items:center;justify-content:center;gap:calc(var(--u)*1);min-height:0}
+.xb-rw .rwic{flex:none;width:calc(var(--u)*9);height:calc(var(--u)*8.4)}
+.xb-rw.case .rwic{width:calc(var(--u)*13);height:calc(var(--slot) - 14px)}
+.xb-rw .rwic img{position:absolute;inset:0;object-position:50% 60%;filter:none!important}   /* (a case's picture brings its own, inline. None here: there are over thirty of these, and an iPhone works each out over far more than its own box) */
+.xb-rw .rwic.atoms{align-content:center;gap:1px}
+.xb-rw .rwic.atoms .atile{width:46%;font-size:9px}
+.xb-rw.locked .it{opacity:.82}
+.xb-rw.next{background:linear-gradient(#2d5053,#17343a);box-shadow:inset 0 0 0 2px #8ff6ec,inset 0 2px 0 1px #ffffff2b,0 0 16px #4fe9da59}
+.xb-rw.next .it{opacity:1}
+.xb-rw.door:not(.claimed){box-shadow:inset 0 0 0 2px var(--mg),inset 0 2px 0 1px #ffffff14,0 3px 8px #0007}
+.xb-rw.claimed{background:linear-gradient(#142a2c,#0e1f22);box-shadow:inset 0 0 0 1.5px #27403f}
+.xb-rw.claimed .it{opacity:.34}
+.xb-rw>i{position:absolute;right:-4px;top:-4px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;color:#04211a;background:#63f2a4;box-shadow:0 0 0 2px #072022}
+.xb-rw>i svg{width:13px;height:13px}
+button.xb-rw{cursor:pointer;touch-action:manipulation;justify-content:space-between;padding:3px 3px 3px;overflow:visible;background:linear-gradient(#6b1145,#3b0c2c);box-shadow:inset 0 0 0 2px #ff4bb0,inset 0 2px 0 1px #ffffff33,0 0 18px #f0188f8c}
+button.xb-rw .it{flex:1;width:100%}
+button.xb-rw .rwic{width:calc(var(--u)*9);height:calc(var(--slot) - 33px)}
+button.xb-rw.case .rwic{width:calc(var(--u)*13);height:calc(var(--slot) - 30px)}
+button.xb-rw .rwic.atoms{width:calc((var(--slot) - 33px)*1.04);gap:0 1px}
+button.xb-rw .rwic.atoms .atile{width:47%}
+button.xb-rw .rwic.atoms .atile em{display:none}
+button.xb-rw em{display:block;width:100%;box-sizing:border-box;padding:4px 0 4.5px;border-radius:10px;font:800 calc(var(--u)*3.2)/1 var(--sans);letter-spacing:.05em;text-transform:uppercase;color:#fff;background:linear-gradient(#ff5fb8,#f0188f 55%,#c90d74);box-shadow:inset 0 1px 0 #ffffff80}
+button.xb-rw:active{transform:translateY(calc(-50% + 1px)) scale(.97)}
+button.xb-rw:focus-visible,.xb-dock button:focus-visible{outline:2px solid #8ff6ec;outline-offset:2px}
+/* cases still to be opened */
+.xb-dock{position:absolute;z-index:3;left:0;right:0;bottom:calc(max(10px,env(safe-area-inset-bottom,0px)));display:flex;justify-content:center;gap:10px;pointer-events:none}
+.xb-dock button{position:relative;pointer-events:auto;display:flex;align-items:center;gap:8px;height:64px;margin:0;padding:0 10px 0 8px;border:0;border-radius:18px;color:#fff;background:linear-gradient(#2d5053,#10272c);box-shadow:inset 0 0 0 2px #8ff6ec,0 6px 20px #000c;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.xb-dock button:active{transform:translateY(2px)}
+.xb-dock img{width:58px;height:54px;object-fit:contain}
+.xb-dock b{font:800 18px/1 var(--sans);font-variant-numeric:tabular-nums}
+.xb-dock em{padding:9px 13px;border-radius:11px;font:800 15px/1 var(--sans);letter-spacing:.05em;text-transform:uppercase;background:linear-gradient(#ff5fb8,#f0188f 55%,#c90d74);box-shadow:inset 0 1px 0 #ffffff80}
+.xb-bal{position:absolute;z-index:4;right:max(12px,env(safe-area-inset-right));top:calc(env(safe-area-inset-top,0px) + 70px)}
+.xb-bal[hidden]{display:none}
+/* what opens over the screen stands in front of it: a case (#kit), and the sparks and credits that fly */
+body.xb-on #kit{z-index:97}
+body.xb-on :is(.fxcv,.coinfly){z-index:98}
 /* while it's fetched, and if it can't be */
 .xb-spin{position:absolute;left:50%;top:50%;width:40px;height:40px;margin:-20px;border-radius:50%;border:3.5px solid #7ffcf033;border-top-color:#7ffcf0;animation:xbSpin .8s linear infinite,xbIn .3s .35s both}
 .xb.on .xb-spin{display:none}

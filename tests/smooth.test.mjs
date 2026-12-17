@@ -61,13 +61,14 @@ const pg = await E(async () => {
   // quickly on, before the slide is over: the one left behind is out of reach all the same
   LF.showScr('shop'); await wait(100); await still(); const A = on(); LF.showScr('build'); const B = on(); LF.showScr('social'); LF.showScr('home'); await wait(100); await still();
   out.quick = { A: A.inert, B: B.inert, others: [...document.querySelectorAll('#pages .pg')].every(p => p.inert !== p.classList.contains('on')) };
-  LF.showScr('rewards'); await wait(900); const it = [...document.querySelectorAll('.rnode.locked .itm')]; out.itm = it.length && it.every(e => /paint/.test(getComputedStyle(e).contain) && parseFloat(getComputedStyle(e).paddingLeft) >= 12);
-  LF.goHome(); await wait(400); return out;
+  const plain = q => { const l = [...document.querySelectorAll(`${q}, ${q} *`)]; return l.length > 20 && l.every(e => getComputedStyle(e).filter === 'none'); };
+  LF.goHome(); await wait(400); LFUI.daily.open(); await wait(900); out.gifts = plain('.gb'); LFUI.daily.close(true); LFUI.exhibits.open(); for (let i = 0; i < 60 && !document.querySelector('.xb-rw'); i++) await wait(100); out.rewards = plain('.xb-rw'); LFUI.exhibits.close();
+  await wait(600); LF.goHome(); await wait(400); return out;
 });
 check('every page rests on a transform that does nothing, on a layer of its own', pg.n >= 4 && pg.rest, [pg.n, pg.rest]);
 check('a page sliding away goes inert only when it is out of sight, and takes no taps on the way', pg.leaving.mid.sliding >= 2 && pg.leaving.mid.peek && !pg.leaving.mid.inert && !pg.leaving.taps && pg.leaving.after && !pg.leaving.peek && !pg.leaving.now, pg.leaving);
 check('...also when you are off again before it is gone', pg.quick.A && pg.quick.B && pg.quick.others, pg.quick);
-check('a locked reward\'s filter keeps to its own box, with room for its shadow', pg.itm === true, pg.itm);
+check('no filters on the daily gifts, nor on the rewards beside the pipette: an iPhone works them out over far more than their own boxes', pg.gifts === true && pg.rewards === true, [pg.gifts, pg.rewards]);
 
 // ---------- 1 and 3. a battle ----------
 await E(() => LF.prog.startRanked(LFMatchmaking.makeOpponent(LFProgress.findRequest())));

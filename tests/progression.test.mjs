@@ -19,7 +19,7 @@ if (SHOTS) fs.mkdirSync(SHOTS, { recursive: true });
 
 let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + detail : ''}`); };
-const browser = await chromium.launch({ executablePath: EXE, headless: true });
+const browser = await chromium.launch({ executablePath: EXE, headless: true, args: ['--allow-file-access-from-files', '--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist'] });   // (as the other Home tests: the flask's glass needs its pictures)
 const PHONE = { width: 390, height: 844 }, DESK = { width: 1280, height: 800 };
 const allErrors = [];
 
@@ -90,7 +90,7 @@ async function resultsHome(page) {
   check('five sections on the bar, Sandbox, Shop and Social locked', navs.join() === 'sandbox:locked,build,home,shop:locked,social:locked', navs.join());
   const pads = await page.evaluate(() => [...document.querySelectorAll('.nv')].filter(b => { const l = b.querySelector('.lkb'); return l && l.getBoundingClientRect().width > 0; }).map(b => b.dataset.go));
   check('each locked section shows its padlock', pads.join() === 'sandbox,shop,social', pads.join());
-  check('the robot opens nothing during training', await page.evaluate(() => document.getElementById('botTap').hidden));
+  check('no daily gifts during training', await page.evaluate(() => { LFUI.daily.open(); return !LFUI.daily.state().open; }));
   await page.evaluate(() => document.querySelector('.nv[data-go="shop"]').click());
   check('a locked section says why and stays shut', (await page.evaluate(() => LF.scr)) === 'home' && /Finish training/.test(await toastText(page)));
   check('Home shows the training\'s bar over FIGHT', await page.evaluate(() => !document.getElementById('hub').hidden && document.querySelectorAll('#hub .trb li').length === 6 && document.querySelector('#hub .hbattle').textContent === 'FIGHT'));
@@ -114,7 +114,7 @@ async function resultsHome(page) {
   const bk = await page.evaluate(() => { const t = () => document.querySelector('#resbar .tube.bk b').textContent, a = t(); LFProgress.dev.addBucks(12500); LFUI.refresh(); const b = t(), save = LFProgress.pro.bucks; LFProgress.dev.addBucks(-12500); LFUI.refresh();
     return { a, b, save, after: t(), icon: !!document.querySelector('#resbar .tube.bk use[href="#i-bucks"]'), shop: document.querySelector('#resbar .tube.bk').dataset.act }; });
   check('your Platinum Credits have their own tube on the Battle page (short when big), with a way into the Shop', bk.a === '0' && bk.b === '12.5K' && bk.save === 12500 && bk.after === '0' && bk.icon && bk.shop === 'shop', bk);
-  check('Sandbox and Shop unlocked (no padlocks left), and the robot opens Rewards', await page.evaluate(() => ![...document.querySelectorAll('.nv')].some(b => b.classList.contains('lk') || b.querySelector('.lkb')?.getBoundingClientRect().width) && !document.getElementById('botTap').hidden));
+  check('Sandbox and Shop unlocked (no padlocks left)', await page.evaluate(() => ![...document.querySelectorAll('.nv')].some(b => b.classList.contains('lk') || b.querySelector('.lkb')?.getBoundingClientRect().width)));
   await reload(page);
   const again = await pro(page);
   check('after a reload: no second training reward, no second celebration', again.coins === 400 && !(await page.evaluate(() => !!document.getElementById('tdone'))) && (await page.evaluate(() => LF.scr)) === 'home');
@@ -253,41 +253,35 @@ async function resultsHome(page) {
   await context.close();
 }
 
-// ---- 4. Rewards (from the present, and from the robot), specimen cases, coin upgrades, the Sandbox, the profile ----
+// ---- 4. what Chemical X gives (at the flask), specimen cases, coin upgrades, the Sandbox, the profile ----
 {
   const { page, context, errors } = await open();
   await graduate(page);
   await page.evaluate(() => { const p = LFProgress.pro; p.rp = 260; p.best = 260; LFProgress.save(); LF.goHome(); });
   await page.waitForTimeout(200);
-  await page.waitForFunction(() => LFUI.gift.state().shown && !LFUI.gift.state().moving);
-  const gift = await page.evaluate(() => ({ shown: !document.querySelector('#homeGift .hg-n').hidden, n: document.querySelector('#homeGift .hg-n').textContent, ready: LFMilestones.ready(LFProgress.pro).length, daily: +LFProgress.dailyReady() }));
-  check('the present on the floor counts the rewards waiting, today\'s gift too', gift.shown && gift.daily === 1 && +gift.n === gift.ready + 1 && gift.ready >= 3, JSON.stringify(gift));
-  await page.evaluate(() => document.querySelector('#homeGift button').click());
-  await page.waitForFunction(() => LF.scr === 'rewards');
-  await page.waitForTimeout(400);
-  await shot(page, 'p10-road');
-  const states = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.rnode')].map(b => [b.dataset.m, b.className.replace('rnode ', '')])));
-  check('the road: reached rewards claimable, later clearances locked', states['l1:50'] === 'ready' && states['l1:250'] === 'ready' && states['l2:350'] === 'locked', JSON.stringify(states).slice(0, 200));
-  const badge = await page.evaluate(() => [...document.querySelectorAll('.rnode .st')].map(e => { const r = e.getBoundingClientRect(), n = e.closest('.rnode').getBoundingClientRect(); return getComputedStyle(e).position === 'static' && r.left > n.left + n.width / 2 && r.right <= n.right; }));
-  check('each lock or tick stands at the right end of its reward', badge.length > 3 && badge.every(Boolean), badge.filter(x => !x).length + ' out of place of ' + badge.length);
-  const { words, claims } = await page.evaluate(() => ({ words: document.getElementById('road').innerText, claims: document.querySelectorAll('#rwS .rnode.ready [data-claim]').length }));
-  check('each reward is just its item: no descriptions', !/credits for|elements,|Specimen|chance|blueprint|to go|Claimed|rank/i.test(words) && claims === gift.ready, words.replace(/\s+/g, ' ').slice(0, 160));
-  const you = await page.evaluate(() => { const m = document.getElementById('youMk'), b = document.getElementById('rwB').getBoundingClientRect(), r = m.getBoundingClientRect(); return { text: m.textContent, inView: r.top >= b.top && r.bottom <= b.bottom }; });
-  check('it opens showing where you are', /You260/.test(you.text) && you.inView, JSON.stringify(you));
-  const crs = await page.evaluate(() => { const n = [...document.querySelectorAll('#road .rnode')], cr = n.filter(b => LFMilestones.byId(b.dataset.m).reward.coins), ic = b => { const u = b.querySelector('.rwic use'); return !!u && u.getAttribute('href') === '#i-coin' && u.closest('svg').getBoundingClientRect().height > 20; }; return { cr: cr.length, ic: cr.filter(ic).length, other: n.filter(b => !cr.includes(b) && ic(b)).length }; });
-  check('every credits reward on the road is the credit, drawn; nothing else is', crs.cr >= 5 && crs.ic === crs.cr && crs.other === 0, JSON.stringify(crs));
+  await page.waitForFunction(() => LFUI.gift.state().shown && !LFUI.gift.state().moving && LFUI.ranktube.state().shown);
+  const gift = await page.evaluate(() => ({ present: document.querySelector('#homeGift .hg-n').textContent, flask: +document.querySelector('.rt-n').textContent, ready: LFMilestones.ready(LFProgress.pro).length, daily: LFProgress.dailyReady() }));
+  check('the flask counts the rewards you have reached, the present today\'s gift', gift.daily && gift.present === '1' && gift.flask === gift.ready && gift.ready >= 3, JSON.stringify(gift));
+  await page.evaluate(() => document.querySelector('#rankTube button').click());
+  await page.waitForFunction(() => LFUI.exhibits.on && document.querySelector('.xb-rw'));
+  await page.waitForTimeout(900);
+  await shot(page, 'p10-chemical-x');
+  const states = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.xb-rw')].map(b => [b.dataset.m, b.matches('button') ? 'ready' : ['claimed', 'next', 'door', 'locked'].find(c => b.classList.contains(c))])));
+  check('reached rewards claimable, later ones locked', states['l1:50'] === 'ready' && states['l1:250'] === 'ready' && states['l2:350'] === 'locked' && Object.values(states).filter(x => x === 'ready').length === gift.ready, JSON.stringify(states).slice(0, 200));
+  const words = await page.evaluate(() => [...document.querySelectorAll('.xb-rw')].map(e => e.innerText).join(' '));
+  check('each reward is just its item: no descriptions', !/credits for|elements,|Specimen|chance|blueprint|to go|Claimed|rank/i.test(words), words.replace(/\s+/g, ' ').slice(0, 160));
   // claim 50 coins: one tap, no sheet
   let p = await pro(page);
-  await page.click('[data-claim="l1:50"]');
+  await page.click('button.xb-rw[data-m="l1:50"]');
   await page.waitForTimeout(1500);
   let q = await pro(page);
   check('claiming 50 coins pays 50 coins, at once', q.coins === p.coins + 50 && q.claimed['l1:50'] && !(await page.evaluate(() => !!document.querySelector('.sh'))), `${p.coins} → ${q.coins}`);
-  check('and it shows as claimed', await page.evaluate(() => document.querySelector('.rnode[data-m="l1:50"]').classList.contains('claimed')));
+  check('and it shows as claimed', await page.evaluate(() => document.querySelector('.xb-rw[data-m="l1:50"]').classList.contains('claimed')));
   const twice = await page.evaluate(() => LFProgress.claim('l1:50'));
   check('a reward is claimed only once', !twice && (await pro(page)).coins === q.coins);
   // the bundle: elements, shown in the reveal
   const mats0 = await page.evaluate(() => Object.values(LF.ob.mats).reduce((a, b) => a + b, 0));
-  await page.click('[data-claim="l1:150"]');
+  await page.click('button.xb-rw[data-m="l1:150"]');
   await page.waitForFunction(() => LF.kit.K.on, null, { timeout: 4000 });
   const mats1 = await page.evaluate(() => Object.values(LF.ob.mats).reduce((a, b) => a + b, 0));
   check('a bundle adds 20 atoms', mats1 - mats0 === 20, `${mats0} → ${mats1}`);
@@ -298,7 +292,7 @@ async function resultsHome(page) {
   const owned = () => page.evaluate(() => Object.values(LF.ob.cards).reduce((a, b) => a + b, 0) + Object.values(LF.ob.own).filter(Boolean).length);   // (a new construct's first card is the construct itself)
   const s0 = await owned();
   const c0 = (await pro(page)).coins, m0 = await page.evaluate(() => Object.values(LF.ob.mats).reduce((a, b) => a + b, 0));
-  await page.click('[data-claim="l1:250"]');
+  await page.click('button.xb-rw[data-m="l1:250"]');
   await page.waitForFunction(() => LF.kit.K.on, null, { timeout: 4000 });
   q = await pro(page);
   const s1 = await owned();
@@ -311,19 +305,19 @@ async function resultsHome(page) {
   await reload(page);
   const r = await pro(page);
   check('a reload mid-reveal opens nothing twice', r.coins === q.coins && r.cases.length === 0 && r.claimed['l1:250'] && (await page.evaluate(() => Object.values(LF.ob.mats).reduce((a, b) => a + b, 0))) === m1);
-  // a case bought in the Shop waits at the top of Rewards
+  // a case not opened yet waits at the foot of the clearances
   await page.evaluate(() => { LFProgress.grantCase('small', 'shop'); LF.goHome(); });
   await page.waitForTimeout(300);
-  check('a case waiting counts on the present too', await page.evaluate(() => !document.querySelector('#homeGift .hg-n').hidden && +document.querySelector('#homeGift .hg-n').textContent === LFMilestones.ready(LFProgress.pro).length + 1 + LFProgress.dailyReady()));
-  await page.click('#botTap'); await page.waitForTimeout(400);
-  await page.click('.cs[data-case]');
+  check('a case waiting counts on the flask too', await page.evaluate(() => +document.querySelector('.rt-n').textContent === LFMilestones.ready(LFProgress.pro).length + 1));
+  await page.evaluate(() => document.querySelector('#rankTube button').click()); await page.waitForFunction(() => LFUI.exhibits.on && document.querySelector('.xb-dock button')); await page.waitForTimeout(900);
+  await page.click('.xb-dock button');
   await page.waitForFunction(() => LF.kit.K.on, null, { timeout: 4000 });
   check('tapping it opens it', (await pro(page)).cases.length === 0);
   await page.evaluate(() => LF.kit.skip());
   await page.waitForFunction(() => !document.getElementById('kitGo').hidden, null, { timeout: 6000 }).catch(() => {});
   await page.click('#kitGo'); await page.waitForTimeout(500);
-  await page.click('#rwS [data-back]'); await page.waitForTimeout(400);
-  check('the back button returns to Battle', await page.evaluate(() => LF.scr === 'home'));
+  await page.evaluate(() => LFUI.exhibits.close()); await page.waitForTimeout(500);
+  check('closed, you are on Battle', await page.evaluate(() => LF.scr === 'home' && !LFUI.exhibits.on));
   // coin upgrades
   await page.evaluate(() => { LF.ob.mats.Na = 5; LF.ob.mats.Cl = 5; LF.ob.lvl.spear = 1; LF.ob.cards.spear = 1; LFProgress.pro.coins = 40; LFProgress.save(); });   // one star card, and atoms that can stand in for five more
   const up = await page.evaluate(() => ({ cost: LF.prog.upCoins('spear'), can: LF.prog.HOST.canUp('spear') }));

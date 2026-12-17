@@ -183,7 +183,9 @@ What you win from other players is **Chemical X**, shown in droplets (a win is 3
 
 Under the Bad Pass, a clamp on an arm out of the left wall holds a glass flask of Chemical X. How full it is, is how far you are toward your next lab clearance; each clearance's colour is its `liquid` in `LF_CONFIG.labs`. When your Chemical X moves, it rises or falls; reach the next clearance and it fills to the top, flashes, empties, and starts again in the new colour. A tap opens your clearances (`LFUI.exhibits.open()`, below: The clearances screen).
 
-- **Code**: `js/ui/ranktube.js`, `css/ranktube.css`. All but the cap and the clamp is worked out in one shader on a small WebGL canvas: the glass bends the painting behind it and reflects the lab's lamps, and the liquid has a surface, currents, bubbles, and a weight. The flask swings a little in its clamp, and the liquid with it. It draws every other frame at rest, and nothing off Home.
+Beside the glass is your next reward, with a ring round the flask at the height the liquid must reach for it. The number on its cap counts what waits for you in there: rewards to claim, and cases not opened yet. In the last clearance the top of the glass is the last reward.
+
+- **Code**: `js/ui/ranktube.js`, `css/ranktube.css`. Where its glass can't be drawn, a plain flask stands there instead: it is the only way to the rewards. All but the cap and the clamp is worked out in one shader on a small WebGL canvas: the glass bends the painting behind it and reflects the lab's lamps, and the liquid has a surface, currents, bubbles, and a weight. The flask swings a little in its clamp, and the liquid with it. It draws every other frame at rest, and nothing off Home.
 - **Place**: `spot()` there. The cap's top is level with your robot's face. Its size is `GLASS` (with `THIN`, the least and the most it may be); its button never gets thinner than 46 px.
 - **Art**: the cap (after the owner's Meshy "Cyan Calibration Tube") and the clamp, `media/ranktube`, both modelled by `tools/rank_tube/metal.py` (Blender, headless) and packed by `tools/rank_tube/pack.py`. The lights on them are white in the pictures: the game gives them the liquid's colour.
 - **Stepping aside**: the arm draws it back into the wall for FIGHT and Customize.
@@ -191,20 +193,22 @@ Under the Bad Pass, a clamp on an arm out of the left wall holds a glass flask o
 
 ## The present on Home
 
-The owner's Meshy present stands on the floor at the bottom right, in front of the platform. A tap opens Rewards, and a number on it counts today's gift, the rewards to claim and the cases to open (it replaced the bubble over the robot's head; the robot still opens Rewards too). While something waits it hops now and then. It stands behind FIGHT's corner, and appears once training is done.
+The owner's Meshy present stands on the floor at the bottom right, in front of the platform. A tap opens the daily gifts (below), and a number on it says that today's is waiting. While it is, the present hops now and then. The robot opens nothing. It stands behind FIGHT's corner, and appears once training is done.
 
 - **FIGHT and Customize**: it jumps off the right of the screen first, and drops back in when Home is free. It watches for both by itself.
-- **Code**: `js/ui/gift.js`, `css/gift.css`. It stands by FIGHT's corner, as big as the room there allows (`place()`).
+- **Code**: `js/ui/gift.js`, `css/gift.css`. It stands by FIGHT's corner, 1.5 times as wide as the room beside it (`BIG`, the owner's word), so a little of it is behind FIGHT (`place()`).
 - **Art**: `media/gift`, two pictures: the present, and its shadow, light and reflection on the floor. `tools/gift/present.py` renders them (Blender, headless) by the home painting's camera, and `tools/gift/pack.py` packs them. The model came as an STL, which has no colours, so its paint is in `PALS` there; a .blend or .glb with its own paint can be given instead and is used as it is.
 - **Test**: `node tests/home-gift.test.mjs [folder for pictures]`.
 
 ## The daily gift
 
-One gift a day, in a row at the top of Rewards. Today's is still wrapped: tap it and it bursts open. Then the next one waits there, with the time left until midnight on your phone. A missed day costs nothing, and after the seventh the row starts again.
+One gift a day. The present opens into a box over Home (not a page): nine gifts in a square, along a path from something small to the advanced case. The ones you have are ticked, with the way behind you lit; today's has Claim on it; then the next one waits there, with the time left until midnight on your phone. A missed day costs nothing, and after the ninth the box is filled again.
 
-- **What they give**: `LF_CONFIG.daily.gifts` in `js/config.js`, in order. The amounts are first guesses.
+- **What they give**: `LF_CONFIG.daily.gifts` in `js/config.js`, in order. The amounts are first guesses. There must be nine, the box has nine pockets.
 - **Rules**: `js/core/daily.js`, saved as `pro.daily` (how many you have opened, and the day of the last). It goes by the date on the phone, so setting that ahead opens the next one early; set it back, and the next is tomorrow's.
-- **Code**: `js/ui/daily.js`, `css/daily.css`; the page is `js/ui/road.js`. DEV > Bad Pass > "Next daily gift" skips the wait.
+- **Look**: each gift stands on the Shop's floor in the Shop's thin border, with the Shop's own pictures and keys (`media/shop`, `css/shop.css`). Each picture's place in `css/daily.css` (`--w`, `--x`, `--y`) puts the thing itself in the middle of its pocket.
+- **Art**: `media/gift/{box,way,panel,panel-g}.webp`. `tools/gift/box.py` renders the box in the present's own paper and ribbon (Blender, headless), and `tools/gift/box_pack.py` packs it and prints where the pockets are, for the sheet.
+- **Code**: `js/ui/daily.js`, `css/daily.css`. DEV > Bad Pass > "Next daily gift" skips the wait.
 - **Test**: `node tests/daily-gift.test.mjs [folder for pictures]`, and the rules in `node tests/core.test.mjs`.
 
 ## The Shop
@@ -241,7 +245,7 @@ The case stands on a platform in the lab at night, in 3D and lit: the briefcase 
 
 ### Getting credits
 
-Wherever credits are won (a match, a case, the daily gift, the road, the Bad Pass, the Shop, training), they fall: one solid plate of rose gold for each credit, up to 100 at once, onto a floor you can't see, every blow heard and felt. Then a light passes over the heap and it flies into your balance. A tap hurries them, and a tap on the heap takes it. After a match they come last, and a tap brings them on sooner. How they fall is `js/core/heap.js`, how they look `js/ui/credits-gl.js`, and the timing and sound `js/ui/credits.js`. Every blow you hear is the owner's one click, made into 23 hits by `tools/credit_clicks.py`: the recording and nothing else, at its own pitch. They differ by how hard they land and how they overlap. A phone set to less motion, or one that can't draw them, gets the small credits flying to the balance, or just the new number.
+Wherever credits are won (a match, a case, the daily gift, your Chemical X, the Bad Pass, the Shop, training), they fall: one solid plate of rose gold for each credit, up to 100 at once, onto a floor you can't see, every blow heard and felt. Then a light passes over the heap and it flies into your balance. A tap hurries them, and a tap on the heap takes it. After a match they come last, and a tap brings them on sooner. How they fall is `js/core/heap.js`, how they look `js/ui/credits-gl.js`, and the timing and sound `js/ui/credits.js`. Every blow you hear is the owner's one click, made into 23 hits by `tools/credit_clicks.py`: the recording and nothing else, at its own pitch. They differ by how hard they land and how they overlap. A phone set to less motion, or one that can't draw them, gets the small credits flying to the balance, or just the new number.
 
 - **The film** is in `index.html` (`KIT`, `KT`, `KQ`, `kitBeats`): every moment follows from the seconds since it began, so it is smooth whatever the phone's frame rate, and the tests step through it.
 - **The 3D** is `tools/arena3d/kit.mjs`, built into `js/arena3d.js`. Its models are `js/case-models.js` (about 4 MB, fetched the first time a case may be opened): `tools/blender/case_glb.py` bakes each one from the owner's Meshy model, and `node tools/arena3d/embed.mjs <folder> --cases` packs them.
@@ -283,10 +287,12 @@ The hand:
 
 ## The clearances screen
 
-Three glass specimen cases in one column, one for each clearance to come: Chain Reaction at the bottom, then Ricochet and High Voltage. Each says its clearance, whether you have it, and the cards it opens. One long glass pipette goes up the side of them all, full of your Chemical X, in your clearance's colour. Level with the top of a case, that clearance is yours; between two of them the scale is even.
+Four glass specimen cases in one column, one for each clearance to come: Chain Reaction at the bottom, then Ricochet, High Voltage and Quantum. Each says its clearance, whether you have it, and the cards it opens. One long glass pipette goes up the side of them all, full of your Chemical X, in your clearance's colour. Level with the top of a case, that clearance is yours; between two of them the scale is even.
+
+Every reward your Chemical X earns stands at its mark on the scale, just its item: ticked once you have it, with Claim on it when you have reached it, the next one outlined. Claimed, credits fall into your balance, and atoms and cases open on the spot. Cases you haven't opened yet wait at the foot. What the rewards are: `LF_CONFIG.labs` and `js/core/milestones.js`.
 
 - **To open it**: tap the flask on Home (`js/ui/ranktube.js`), or DEV → **Clearances**. On the website, `?dev=1&exhibits` in the address opens it at once. In the iPhone app, five quick taps in the top left corner turn DEV on (and off again).
-- **What it does**: it opens with your next clearance in view. The liquid rises to what you have from where you last saw it (from nothing, the first time after the game is started) and settles. Past the last case it stands at its top, and the number goes on. In Chain Reaction the Rubber Hand plays catch with the Bouncy Bomb off the inside of the glass, in a loop of 4 seconds. The other two wait for their exhibits, their pedestals turning and a light passing over the glass. A case whose glass is off the screen stands still.
+- **What it does**: it opens where you are, or at the lowest reward you can claim. The liquid rises to what you have from where you last saw it (from nothing, the first time after the game is started) and settles. Past the last case it stands at its top, and the number goes on. In Chain Reaction the Rubber Hand plays catch with the Bouncy Bomb off the inside of the glass, in a loop of 4 seconds. The others wait for their exhibits, their pedestals turning and a light passing over the glass. A case whose glass is off the screen stands still.
 - **The cases**: `LF_CONFIG.exhibits` (`js/config.js`): which clearance each is, what plays in it and what is sprayed on its back wall, and how often the scale is marked. Names, amounts and cards are in `LF_CONFIG.labs`.
 - **The page**: `js/ui/exhibits.js`, `css/exhibits.css`: the header, the column, the names and cards, the scale, how the liquid rises. The lettering is the reference picture's clean sans, not the drip alphabet.
 - **The 3D**: `tools/arena3d/cases/`, built into `js/arena3d.js` by `node tools/arena3d/build.mjs`. `index.mjs` draws all of it on one canvas as tall as the column, which scrolls with the page. `case.mjs` is a case, `pipette.mjs` the pipette, `paint.mjs` the steel, the lab behind and the spray tags.

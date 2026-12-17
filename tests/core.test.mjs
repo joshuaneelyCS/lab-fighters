@@ -212,7 +212,7 @@ ok(!Object.keys(hi).some(k => /dmg|damage|hp|health|cool(?!$)|cd/i.test(k) && k 
 setTimeout(() => { // ---------- the daily gift (js/core/daily.js) ----------
 {
   const D = LFDaily, G = LF_CONFIG.daily.gifts, zone = process.env.TZ, at = (...a) => new Date(...a), you = () => Object.assign(LFSave.fresh(), {tutorial: true});
-  ok(G.length === 7 && G.every(g => g.coins > 0 || g.bucks > 0 || LF_CONFIG.bundles[g.bundle] || LF_CONFIG.cases[g.case]), 'seven gifts, each something that can be given');
+  ok(G.length === 9 && G.every(g => g.coins > 0 || g.bucks > 0 || LF_CONFIG.bundles[g.bundle] || LF_CONFIG.cases[g.case]), 'nine gifts, each something that can be given');
   for (const tz of ['America/Phoenix', 'America/New_York', 'Pacific/Auckland', 'Asia/Kolkata', 'UTC']) {
     process.env.TZ = tz;
     const p = you(), t0 = at(2026, 11, 15, 0, 5), c0 = p.coins;
@@ -229,11 +229,11 @@ setTimeout(() => { // ---------- the daily gift (js/core/daily.js) ----------
     }
   }
   process.env.TZ = 'America/New_York';
-  // the row: in order, round and round; missed days cost nothing
+  // the nine: in order, round and round; missed days cost nothing
   const p = you(), seen = []; let d = 1;
-  for (let i = 0; i < 15; i++) { seen.push(D.claim(p, inv, 1, at(2027, 0, d, 9)).reward); d += i % 3 === 0 ? 5 : 1; }
-  eq(seen, Array.from({length: 15}, (_, i) => G[i % 7]), 'the gifts come in order, and a missed day skips none');
-  eq(p.cases.filter(c => c.src === 'daily').length, 2, 'two weeks: two cases onto the shelf');
+  for (let i = 0; i < 18; i++) { seen.push(D.claim(p, inv, 1, at(2027, 0, d, 9)).reward); d += i % 3 === 0 ? 5 : 1; }
+  eq(seen, Array.from({length: 18}, (_, i) => G[i % 9]), 'the gifts come in order, and a missed day skips none');
+  eq(p.cases.filter(c => c.src === 'daily').map(c => c.tier), ['small', 'advanced', 'small', 'advanced'], 'twice round: both cases twice, the big one last');
   const a = you(), b = LFSave.clean(JSON.parse(JSON.stringify(a))); a.daily.n = b.daily.n = 1;
   eq(D.claim(a, inv, 1, at(2027, 0, 1)).got, D.claim(b, inv, 1, at(2027, 0, 1)).got, 'the same gift holds the same atoms, however often it is asked for');
   // a phone whose date was wrong

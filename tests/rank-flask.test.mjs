@@ -26,6 +26,7 @@ async function open(width, height, inset = 0, rp = 0, opts = {}) {     // inset:
   const page = await context.newPage(), errors = [], cdp = await context.newCDPSession(page), bottom = inset > 30 ? 34 : 0;
   await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: inset, topMax: inset, bottom, bottomMax: bottom } });
   page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (/Chemical X flask/.test(m.text())) errors.push(m.text()); });
+  if (opts.noArt) await context.route(/media\/ranktube\//, r => r.abort());
   await page.goto(URL_);
   await page.waitForFunction(() => window.LF && window.LF.G && typeof HOMEBOT !== 'undefined');
   await page.evaluate(rp => { LF.ob.step = 'done'; LFProgress.finishTutorial(); LFProgress.takeWelcome(); const p = LFProgress.pro; p.rp = rp; p.labMax = LFLabs.of(rp).n; LF.goHome(); document.querySelectorAll('.ov').forEach(e => e.remove()); }, rp);
@@ -55,11 +56,20 @@ const look = page => page.evaluate(() => {
   check('round the flask its canvas is clear', g.corner === 0 && g.clamp[1] < 60, [g.corner, g.clamp]);
   check('a clamp holds it, on an arm that reaches to the screen\'s edge', g.arm === 255 && g.clamp[0] === 255, [g.arm, g.clamp]);
   check('it is drawn at the screen\'s full sharpness', Math.abs(g.size[0] / g.css - 2) < 0.04, [g.size[0], g.css]);
-  check('its button says what it is', await page.evaluate(() => document.querySelector('#rankTube button').getAttribute('aria-label')) === 'Lab clearance 1, 63% of the way to the next');
+  check('its button says what it is', await page.evaluate(() => document.querySelector('#rankTube button').getAttribute('aria-label')) === 'Lab clearance 1, 63% of the way to the next. Next reward: 100 credits, at 200 Chemical X');
+  // the next reward
+  const mark = () => page.evaluate(() => { const R = e => e.getBoundingClientRect(), T = LFUI.ranktube.state(), el = R(document.getElementById('rankTube')), b = R(document.querySelector('.rt-b')), p = R(document.querySelector('.rt-mk path:last-child')), g = R(document.querySelector('#rankTube button')); return { id: T.next, hid: document.querySelector('.rt-mk').hidden, text: document.querySelector('.rt-b').textContent, at: T.mark, level: T.level, top: 1.5 * T.r + 1.36 * T.r, low: (1.5 + T.long + 0.30) * T.r, b: [b.left, b.right, b.top - el.top, b.bottom - el.top], w: b.width, glass: el.left + T.axis - T.r, line: [p.left, p.right], tap: g.left <= b.left + 0.5, n: document.querySelector('.rt-n').hidden ? 0 : +document.querySelector('.rt-n').textContent }; });
+  const high = (q, k) => Math.abs(q.at - (q.low + (q.top - q.low) * k)) < 0.5;
+  await page.waitForFunction(() => { const b = document.querySelector('.rt-b'); return !document.querySelector('.rt-mk').hidden && b.getBoundingClientRect().width > b.offsetWidth * 0.99 && !b.getAnimations().some(a => a.playState === 'running'); }, null, { timeout: 4000 }).catch(() => {});
+  let q = await mark(); check('beside the glass is the next reward, a ring round it at the height it takes', q.id === 'l1:200' && !q.hid && q.text === '100' && high(q, 200 / 300) && q.line[1] > q.glass + 20, q);
+  check('...on the screen, clear of the glass, and part of the button', q.b[0] >= 3 && q.b[1] < q.glass && q.w >= 26 && q.tap && q.b[2] < q.at && q.b[3] > q.at, q);
+  check('a number on its cap counts what there is to claim', q.n === await page.evaluate(() => LFMilestones.ready(LFProgress.pro).length + LFProgress.pro.cases.length), q.n);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'flask-1.png') });
   // a win, a loss
   await setRp(page, 240); await sleep(250); s = await state(page); check('your Chemical X goes up: it rises', s.legs > 0 && s.level > 0.63 && s.level < 0.8, s.level);
   await settle(page); s = await state(page); check('to where you are now', Math.abs(s.level - 0.8) < 0.001, s.level);
+  await page.waitForFunction(() => LFUI.ranktube.state().next === 'l1:250' && !document.querySelector('.rt-mk').hidden && !document.querySelector('.rt-b').textContent, null, { timeout: 4000 }).catch(() => {}); q = await mark(); check('the liquid past it: the next one takes its place, higher up', q.id === 'l1:250' && high(q, 250 / 300), q);
+  await page.evaluate(() => { LFProgress.pro.best = 260; LFUI.refresh(); }); await sleep(800); q = await mark(); check('a clearance next: the card it opens, at the very top', q.id === 'lab2' && high(q, 1) && await page.evaluate(() => !!document.querySelector('.rt-b .card-ic.hand')), q);
   await setRp(page, 210); await settle(page); s = await state(page); check('and down again after a loss', Math.abs(s.level - 0.7) < 0.001, s.level);
   // the next clearance
   await setRp(page, 340); let full = 0, dry = 1, after = 0; for (let i = 0; i < 80; i++) { s = await state(page); if (!after) full = Math.max(full, s.level); if (full > 0.99) { after = 1; dry = Math.min(dry, s.level); } if (!s.legs) break; await sleep(60); }
@@ -68,7 +78,8 @@ const look = page => page.evaluate(() => {
   // every clearance
   const cols = await page.evaluate(() => LF_CONFIG.labs.map(l => l.liquid)); check('every clearance has a colour of its own', cols.every(c => /^#[0-9a-f]{6}$/.test(c)) && new Set(cols).size === cols.length, cols);
   for (const [n, rp] of [[2, 600], [3, 1100], [4, 1700], [5, 2600]]) { await page.evaluate(rp => { const p = LFProgress.pro; p.rp = rp; p.labMax = LFLabs.of(rp).n; LFUI.refresh(); }, rp); await settle(page); const v = await look(page), c = cols[n - 1], w = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), top = w.indexOf(Math.max(...w)), low = w.indexOf(Math.min(...w)); s = await state(page); check(`chapter ${n}: the liquid is ${c}`, hex(s.color) === c && v.under[top] >= Math.max(...v.under.slice(0, 3)) - 12 && v.under[low] <= Math.min(...v.under.slice(0, 3)) + 12, v.under); if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `flask-${n}.png`) }); }
-  check('the last clearance: full', s.level === 1);
+  check('the last clearance, past every reward: full, nothing to point at', s.level === 1 && s.next === null && await page.waitForFunction(() => document.querySelector('.rt-mk').hidden, null, { timeout: 3000 }).then(() => true, () => false), s);
+  await setRp(page, 2100); await settle(page); await sleep(500); q = await mark(); check('in the last clearance the top of the glass is the last reward', Math.abs(q.level - 0.5) < 0.001 && q.id === 'l5:2200' && high(q, 400 / 600), q);
   check('no errors', !errors.length, errors.slice(0, 3)); await context.close();
 }
 // ---- 2. a tap, and stepping aside ----
@@ -117,6 +128,14 @@ for (const [w, h, inset] of [[320, 568, 0], [360, 640, 0], [360, 780, 32], [375,
   check(`${at}: it is on the screen, its whole length, and neither it nor its clamp meets your robot`, m.left > 8 && Math.abs(m.long - 8) < 0.01 && m.near > 4 && !errors.length, { ...m, errors: errors[0] });
   check(`${at}: it is small beside your robot, and still wide enough for a finger`, m.tall > 0.1 && m.tall < 0.24 && m.tap.r - m.tap.l >= 44 && m.tap.b - m.tap.t >= 88, [m.tall, m.tap.r - m.tap.l, m.tap.b - m.tap.t]);
   await context.close();
+}
+{   // ---- its glass can't be drawn: a plain one, for what is claimed behind it can be had nowhere else ----
+  const { context, page } = await open(402, 874, 59, 190, { noArt: true });
+  await page.evaluate(() => { LFProgress.pro.best = 190; LFUI.H.navUI(); }); await sleep(600);
+  const m = await page.evaluate(() => { const R = q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.width, r.height]; }, s = LFUI.ranktube.state(); return { plain: s.plain, r: s.r, glass: R('.rt-p'), tap: R('#rankTube button'), level: s.level, n: document.querySelector('.rt-n').textContent, next: !document.querySelector('.rt-mk').hidden }; });
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'flask-plain.png') });
+  check('no picture of it: a plain flask stands there, with its count and the next reward', m.plain && Math.abs(m.glass[0] - 2 * m.r) < 1 && m.glass[1] > 5 * m.r && Math.abs(m.level - 0.633) < 0.01 && +m.n > 0 && m.next, m);
+  await page.locator('#rankTube button').click(); check('...and it opens your clearances', await page.waitForFunction(() => LFUI.exhibits.on, null, { timeout: 4000 }).then(() => true, () => false)); await context.close();
 }
 await browser.close();
 console.log(`\n${pass} passed, ${fail} failed`);

@@ -12,7 +12,7 @@
 
 /* ---------- the lab at night, behind every page (home keeps its painting) ---------- */
 html,body{background:#081f2a}
-.pg-lab,.pg-duel,.pg-rw,.pg-shop,.pg-sb,.pg-soc{background:var(--labbg)}
+.pg-lab,.pg-duel,.pg-shop,.pg-sb,.pg-soc{background:var(--labbg)}
 
 /* ---------- page titles: white, outlined, standing off the dark ---------- */
 .phead h1,.lab-top h1{color:#fff;letter-spacing:.01em;text-shadow:var(--txo2)}
@@ -76,29 +76,9 @@ html,body{background:#081f2a}
 .hx-soon text{fill:#8fc6d4}
 .hs{filter:drop-shadow(0 5px 0 #04141bb3) drop-shadow(0 12px 14px #000a)}
 
-/* ---------- the research road ---------- */
+/* ---------- a page's way back ---------- */
 .rw-back{background:linear-gradient(#ffffff,#e6f0f3 50%,#c9dbe2);color:#24414c;box-shadow:0 0 0 2.5px var(--ol),inset 0 1.5px 0 #fff,inset 0 -3px 0 #9db4bd,0 4px 0 2px #04141bb3}
 .rw-back:active{box-shadow:0 0 0 2.5px var(--ol),inset 0 1.5px 0 #fff,inset 0 -2px 0 #9db4bd,0 1px 0 2px #04141bb3}
-.road::before{background:linear-gradient(90deg,#020b10,#0d2c38);box-shadow:inset 0 1px 3px #000d,0 0 0 2px var(--ol),0 0 0 3px #ffffff14}
-.road .fill{background:linear-gradient(0deg,#16b4dc,#8ff5ff);box-shadow:0 0 0 2px var(--ol),0 0 14px #56e4f6cc}
-.rnode .rp{color:#d6eef4;text-shadow:var(--txo)}
-.rnode .dot{box-shadow:0 0 0 2.5px var(--ol),inset 0 0 0 3px #9fb8c1}
-.rnode .box{background:var(--plate);box-shadow:var(--plate-sh)}
-.rnode.claimed .box{background:var(--plate);opacity:.62}
-.rnode.claimed .rp{color:#5fe3fb}
-.rnode.claimed .dot{box-shadow:0 0 0 2.5px var(--ol),inset 0 0 0 3px #0b87a8}
-.rnode.ready .box{background:linear-gradient(#fffaf5,#ffeedd 50%,#ffd9b8);box-shadow:0 0 0 2.5px var(--ol),inset 0 0 0 2.5px #ff8a3a,inset 0 2px 0 #fff,inset 0 -4px 0 #f0a46a,0 5px 0 2px #04141bb3,0 0 22px #ff7a2a66}
-.rnode.ready .rp{color:#ffb06a}
-.rnode.ready .dot{box-shadow:0 0 0 2.5px var(--ol),inset 0 0 0 3px #f25a0a,0 0 16px #f25a0acc}
-.rnode.upcoming .box,.rnode.locked .box{background:linear-gradient(#335866,#22414e 55%,#1a3540);box-shadow:0 0 0 2.5px var(--ol),inset 0 1.5px 0 #ffffff33,inset 0 -3px 0 #0006,0 5px 0 2px #04141bb3,0 12px 22px #0007}
-.rnode.upcoming .itm b,.rnode.locked .itm b{color:#e3f3f7;text-shadow:var(--txo)}
-.rnode.locked .itm{filter:grayscale(.55) brightness(.85)}
-.rnode.locked .itm{contain:paint;padding:18px;margin:-18px}   /* its bounds, with room for its shadows: without them the iPhone works the filter out over far more than the item (0.5 s each time Rewards opened) */
-.rnode.upcoming .st,.rnode.locked .st{background:linear-gradient(#0a222c,#12323e);color:#9cc4cf;box-shadow:inset 0 2px 3px #000b,0 0 0 2px var(--ol)}
-.rlab{box-shadow:0 0 0 2.5px var(--ol),inset 0 2px 0 #ffffff5c,inset 0 -4px 0 #0004,0 5px 0 2px #04141bb3,0 14px 26px #0008}
-.rlab .ln,.rlab .lc,.rlab .lr{text-shadow:var(--txo)}
-.you-mk .pill{box-shadow:0 0 0 2.5px var(--ol),inset 0 1.5px 0 #ffd9b8,inset 0 -3px 0 #b33b02,0 4px 0 2px #04141bb3,0 0 16px #ff7a2a66;text-shadow:0 1.5px 0 #6b2300,1px 0 0 #6b2300,-1px 0 0 #6b2300}
-.shelf .cs{background:var(--plate);box-shadow:0 0 0 2.5px var(--ol),inset 0 0 0 2px #2fd0f0,inset 0 -4px 0 #b4c9d1,0 5px 0 2px #04141bb3,0 0 16px #2fd0f04d}
 
 /* ---------- effects ---------- */
 /* a glint that sweeps across the buttons that move you on (orange and green), now and then */
@@ -108,7 +88,7 @@ html,body{background:#081f2a}
 /* motes of light in the lab, behind everything on a page. They stay still: drifting, they were a layer of their own under
    the whole page, and the phone then kept a separate picture of every card and button over them (300 MB on the Shop alone,
    enough with fast tab switching for iOS to close the game) */
-.pg-lab::before,.pg-rw::before,.pg-shop::before,.pg-sb::before,.pg-soc::before,.pg-duel::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.55;
+.pg-lab::before,.pg-shop::before,.pg-sb::before,.pg-soc::before,.pg-duel::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.55;
   background:radial-gradient(circle,#9ff6ff 0 1.2px,#9ff6ff00 2.4px) 0 0/157px 211px,radial-gradient(circle,#ffd2a8 0 1px,#ffd2a800 2.2px) 61px 97px/223px 263px,radial-gradient(circle,#c8fbff 0 .8px,#c8fbff00 1.8px) 23px 41px/89px 127px;
   -webkit-mask:linear-gradient(#0000,#000 12%,#000 88%,#0000);mask:linear-gradient(#0000,#000 12%,#000 88%,#0000)}
 @media (prefers-reduced-motion:reduce){.pbtn.orange::before,.pbtn.green::before{animation:none}}
