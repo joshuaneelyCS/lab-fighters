@@ -1722,7 +1722,7 @@ function loadOb(o) {             // only known steps and sane counts, so a damag
   return n;
 }
 // a live duel: the host's phone runs the game; the guest's phone sends what it draws and shows what the host sends back
-const net = {state: 'none', mode: null, room: null, user: null, up: false, me: null, others: [], names: {}, role: null, vs: null, foe: 'Lab Bot', asked: null, askN: 0, no: null, declined: {}, note: '',
+const net = {state: 'none', mode: null, room: null, user: null, up: false, me: null, others: [], names: {}, role: null, lag: 0.15, vs: null, foe: 'Lab Bot', asked: null, askN: 0, no: null, declined: {}, note: '',
   r: 0, ack: 0, cseq: 0, out: [], evs: [], eseq: 0, seen: 0, foeInk: [], again: -1, since: 0, lastHost: 0, lastSend: 0, goneAt: 0, score: {w: 0, l: 0}, dirty: false, sure: 0, inv: null, arOut: null, arIn: null, home: true, foeSk: null, foeLf: null, up2: 0};   // foeSk: the colour of their robot in a duel with a friend (a ranked match has it in RK.opp). home: this duel is in your arena (and they're on Aux); away, it's in theirs (and you are)
 const DU = {vs: null, r: 0, t: 0, seen: false, over: false, gone: null, mode: null, vic: null};   // vs: the versus on screen, for round r, since t; seen: watched; over: the film or the results are up; gone: what to say if they leave then
 const pals = () => net.mode === 'link' || net.mode === 'friend';
@@ -2281,6 +2281,7 @@ function bearStep(b, dt, live) {  // it walks on (up and over walls, off the sid
   b.t += dt;
   if (b.st === 'walk') {
     let v = K.speed * H * dt * (w ? K.climb : 1);
+    if (net.role === 'guest') v *= netPace(b, b.ux * v / dt, b.uy * v / dt, dt);   // (what it is off by, worked off as it walks)
     const g = gateCut(b.own, b.y, b.uy * v, K.size * 0.6);
     if (g < 1) { v *= g; b.t -= dt * (1 - g); }   // at the striped wall it waits (its walk not counted) until the wall drops
     const q = goRound(b.x, b.y, b.ux, b.uy, K.size * 0.8, v, b, posts(b).concat(walkers(b)));   // round any mirror, battery, cannon, hand or crawler in its way
@@ -2879,7 +2880,7 @@ function crawlStep(c, dt, live) {
   if (net.role === 'guest') {     // the host's phone decides what it meets
     if (c.st === 'held') swingGo(c, dt);
     if (c.st === 'crawl') {
-      const ux = c.ux || 0, uy = c.uy == null ? c.dir : c.uy, v = K.speed * H * dt * gateCut(c.own, c.y, uy * K.speed * H * dt, K.size), q = goRound(c.x, c.y, ux, uy, K.size * 0.8, v, c, posts(c, true).concat(walkers(c)));
+      const ux = c.ux || 0, uy = c.uy == null ? c.dir : c.uy, v0 = K.speed * H, v = v0 * dt * netPace(c, ux * v0, uy * v0, dt) * gateCut(c.own, c.y, uy * v0 * dt, K.size), q = goRound(c.x, c.y, ux, uy, K.size * 0.8, v, c, posts(c, true).concat(walkers(c)));
       c.go = q.round && v > 0 ? [(q.x - c.x) / v, (q.y - c.y) / v] : null;
       if (q.round) { c.x = q.x; c.y = q.y; c.walk = (c.walk || 0) + v; } else crawlMove(c, v);
     }
@@ -4431,7 +4432,8 @@ function update(dt, rdt) {
   for (const d of G.shots) {
     if (d.dead) continue;         // broken by a star that flew into it, earlier in this step
     if (d.staged) { if (live && net.role !== 'guest') stagedTouch(d); continue; }   // waiting to be flicked: it moves nowhere, but whatever reaches it still meets it
-    const gd = net.role === 'guest' && d.held == null ? dt * gateCut(d.own, d.y, (d.vy || 0) * dt, d.el === 'ball' ? CARDS.ball.r : C.shotR) : dt;   // on the guest's phone too the striped wall holds it
+    let gd = net.role === 'guest' && d.held == null ? dt * gateCut(d.own, d.y, (d.vy || 0) * dt, d.el === 'ball' ? CARDS.ball.r : C.shotR) : dt;   // on the guest's phone too the striped wall holds it
+    if (net.role === 'guest' && d.held == null && gd === dt) { gd *= netPace(d, d.vx || 0, d.vy || 0, dt); d.wk = (d.wk || 0) + dt - gd; }   // what it is off by, worked off as it flies
     if (net.role === 'guest' && d.cv && !d.staged && d.held == null) curveStep(d, Math.hypot(d.vx, d.vy) * gd);
     const what = net.role === 'guest' ? (d.held != null ? d.ht = (d.ht || 0) + dt : (d.x += (d.vx || 0) * gd, d.y += d.vy * gd), null) : fly(d, dt, live);
     if (net.role === 'guest' && d.held != null && d.sw) { const p = swingAt(d.sw, d.ht); d.x = p.x; d.y = p.y; }   // round the hand's loop
@@ -4845,6 +4847,41 @@ function arTake(foe) {             // away: their arena, when it comes: built fo
   net.arIn = a.k; lobbyPres();
   if (!MOD.away || MOD.away.k !== a.k) { MOD.away = {k: a.k, cfg: a.c}; modStart(); }
 }
+// Between the host's words the guest's phone moves everything on by itself, so a thing is never quite where the host had it a moment
+// ago: your own throw has been flying here since the flick, the whole trip there and back longer than the host's word of it. What it is
+// off by (o.ex, o.ey: from here to where the host has it) is worked off as it goes: a little slower or faster until the two agree.
+// It is never put back (that made every throw of the guest's jump, tests/duel-smooth.test.mjs). Too far off to be the same move, it is put where it is.
+const OFF = {far: 110, back: 0.24, on: 0.6, gain: 3, side: 9};   // far: px; back, on: the most it slows down and speeds up; gain, side: how fast (per second) it works it off along its way and across it
+function netOff(o, x, y) {         // the host has it at (x, y)
+  o.ex = x - o.x; o.ey = y - o.y;
+  if (Math.hypot(o.ex, o.ey) > OFF.far) { o.x = x; o.y = y; o.ex = o.ey = 0; }
+}
+function netPace(o, vx, vy, dt) {  // how fast its time goes for the next dt, moving by (vx, vy) a second; what's off across its way is worked off here
+  if (!o.ex && !o.ey) { o.pace = 1; return 1; }
+  const v = Math.hypot(vx, vy); if (v < 1) { o.pace = 1; return 1; }
+  const ux = vx / v, uy = vy / v, al = o.ex * ux + o.ey * uy, f = 1 - Math.exp(-dt * OFF.side), sx = (o.ex - al * ux) * f, sy = (o.ey - al * uy) * f;
+  const want = 1 + clamp(al * OFF.gain / v, -OFF.back, OFF.on);
+  o.pace = (o.pace || 1) + (want - (o.pace || 1)) * (1 - Math.exp(-dt * 14));
+  const g = (o.pace - 1) * v * dt;
+  o.x += sx; o.y += sy; o.ex -= sx + g * ux; o.ey -= sy + g * uy;
+  return o.pace;
+}
+function ballOn(x, vx, t) {        // a bomb at x after t seconds (t < 0: before), off the arena's sides on the way: [where, 1 or -1: the way it goes by then]
+  const r = CARDS.ball.r, w = C.W - 2 * r; let k = ((x - r + vx * t) % (2 * w) + 2 * w) % (2 * w);
+  return k > w ? [r + 2 * w - k, -1] : [r + k, 1];
+}
+function netFly(d, x, y, vx, vy) { // the host has this flying star or bomb at (x, y), moving by (vx, vy)
+  const v = Math.hypot(vx, vy) || 1, v0 = Math.hypot(d.vx || 0, d.vy || 0);
+  if (d.el === 'ball' && v0) {     // the same flight, a moment earlier or later? (it may have come off a side in between)
+    let b = null;
+    for (let i = -24; i <= 48; i++) { const t = i / 60, [bx, s] = ballOn(x, vx, t), e = Math.hypot(bx - d.x, y + vy * t - d.y) + Math.abs(t) * 2; if ((!b || e < b.e) && (d.vx * s * vx + d.vy * vy) > 0.9 * v0 * v) b = {e, t, s}; }
+    if (b && b.e < 16) { d.vx = vx * b.s; d.vy = vy; d.ex = -d.vx * b.t; d.ey = -d.vy * b.t; return; }
+    d.mine = false;                // it came off something there: that way, from there
+  } else if (d.mine && v0 && (d.vx * vx + d.vy * vy) < 0.5 * v0 * v) d.mine = false;
+  if (!d.mine) { d.vx = vx; d.vy = vy; }   // (yours keeps the way you flicked it: round a bend the host's is a little behind)
+  netOff(d, x, y);
+}
+const unheard = (o, g) => o.lt != null && (G.t - o.lt < 1 || o.cn > num(g.ack, 0));   // thrown, sent, aimed or turned here a moment ago: the host hadn't heard of it yet when it said this (o.cn: that word's number)
 function netEv(type, side, ...a) {
   if (net.role !== 'host') return;
   net.evs.push({t: G.t, e: [++net.eseq, type, side === 'p' ? 0 : 1, ...a]});
@@ -4873,7 +4910,8 @@ function netCast(card, f, x, y) {  // the guest's cast: shown at once, sent unti
 function netThrow(ux, uy, d = newestStar(G.p), cv = null) {   // the guest's flick: its star flies at once on this phone; the host throws the same one for real
 
   if (!d || G.phase !== 'play') return false;
-  d.staged = false; d.ux = ux; d.uy = uy; d.born = G.t; d.lt = G.t; d.formed = true; setVel(d); d.cv = d.el !== 'ball' && cv ? cv : null;
+  d.staged = false; d.ux = ux; d.uy = uy; d.born = G.t; d.lt = G.t; d.cn = net.cseq + 1; d.formed = true; setVel(d); d.cv = d.el !== 'ball' && cv ? cv : null;
+  d.mine = true; d.ex = -d.vx * net.lag; d.ey = -d.vy * net.lag; d.gone = G.t; d.wk = 0;   // the host will have it this much behind (net.lag, as the last ones were): it leaves that much gentler, so there's nothing to catch later
   fxShot(d.x, d.y, 'p', ux, uy, d.el, d);
   net.out.push([++net.cseq, 0, 1, Math.round(ux * 1000), Math.round(uy * 1000), r1(d.x), r1(d.y)].concat(d.cv ? [d.cv.h.map(v => Math.round((v - d.cv.h[0]) * 1000)), Math.round(d.cv.len / H * 1000)] : []));
   if (net.out.length > 10) net.out.shift();
@@ -4882,14 +4920,14 @@ function netThrow(ux, uy, d = newestStar(G.p), cv = null) {   // the guest's fli
   return true;
 }
 function netTurn(m) {              // the guest turned one of its mirrors: it stays turned here; the host turns the same one (their up is your down, so the other way)
-  m.lt = G.t;
+  m.lt = G.t; m.cn = net.cseq + 1;
   net.out.push([++net.cseq, KINDS.indexOf('mirror'), 2, Math.round((m.a || 0) * 1000), r1(m.x), r1(m.y)]);
   if (net.out.length > 10) net.out.shift();
   net.dirty = true;
 }
 function netAim(ux, uy, c) {      // the guest's aim: its cannon starts charging here at once; the host aims the same one for real
   if (!c || c.st !== 'idle' || G.phase !== 'play') return false;
-  c.st = 'charge'; c.staged = false; c.ux = ux; c.uy = uy; c.t = 0; c.lt = G.t; laserSnd(); throwAct('p', 'send', ux, uy, 'laser');
+  c.st = 'charge'; c.staged = false; c.ux = ux; c.uy = uy; c.t = 0; c.lt = G.t; c.cn = net.cseq + 1; laserSnd(); throwAct('p', 'send', ux, uy, 'laser');
   net.out.push([++net.cseq, KINDS.indexOf('laser'), 1, Math.round(ux * 1000), Math.round(uy * 1000), r1(c.x), r1(c.y)]);
   if (net.out.length > 10) net.out.shift();
   net.dirty = true;
@@ -4898,7 +4936,7 @@ function netAim(ux, uy, c) {      // the guest's aim: its cannon starts charging
 }
 function netSend(ux, uy, b) {     // the guest's swipe from its water bear: it sets off here at once; the host sends the same one for real
   if (!b || b.st !== 'idle' || G.phase !== 'play') return false;
-  b.st = 'walk'; b.staged = false; b.ux = ux; b.uy = uy; b.t = 0; b.lt = G.t; sfx('splash'); throwAct('p', 'send', ux, uy, 'bear');
+  b.st = 'walk'; b.staged = false; b.ux = ux; b.uy = uy; b.t = 0; b.lt = G.t; b.cn = net.cseq + 1; sfx('splash'); throwAct('p', 'send', ux, uy, 'bear');
   net.out.push([++net.cseq, KINDS.indexOf('bear'), 1, Math.round(ux * 1000), Math.round(uy * 1000), r1(b.x), r1(b.y)]);
   if (net.out.length > 10) net.out.shift();
   net.dirty = true;
@@ -4908,7 +4946,7 @@ function netSend(ux, uy, b) {     // the guest's swipe from its water bear: it s
 function netCrawl(ux, uy, c) {    // the guest's swipe from its crawler: it sets off here at once; the host sends the same one for real
   const u = crawlAim(G.p, ux, uy);
   if (!c || c.st !== 'idle' || !u || G.phase !== 'play') return false;
-  c.st = 'crawl'; c.staged = false; c.ux = u.x; c.uy = u.y; c.t = 0; c.lt = G.t; sfx('crawl'); throwAct('p', 'send', u.x, u.y, 'crawler');
+  c.st = 'crawl'; c.staged = false; c.ux = u.x; c.uy = u.y; c.t = 0; c.lt = G.t; c.cn = net.cseq + 1; sfx('crawl'); throwAct('p', 'send', u.x, u.y, 'crawler');
   net.out.push([++net.cseq, KINDS.indexOf('crawler'), 1, Math.round(u.x * 1000), Math.round(u.y * 1000), r1(c.x), r1(c.y)]);
   if (net.out.length > 10) net.out.shift();
   net.dirty = true;
@@ -5121,8 +5159,8 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     d.hpf = clamp(num(a[10], 1), 0, 1);   // the share of its health a star has left
     d.sol = clamp(num(a[11], 0), 0, 1);   // how much of it has dissolved in water
     d.own = own;                  // a rubber hand that throws a star makes it its owner's
-    if (st && d.lt != null && G.t - d.lt < 1) { next.push(d); continue; }   // flicked here a moment ago; the host hasn't heard yet
-    if (st) { d.staged = true; d.x = x; d.y = y; d.vx = 0; d.vy = 0; }
+    if (st && unheard(d, g)) { next.push(d); continue; }   // flicked here a moment ago; the host hasn't heard yet
+    if (st) { d.staged = true; d.x = x; d.y = y; d.vx = 0; d.vy = 0; d.ex = d.ey = 0; d.mine = false; }
     else {
       if (d.staged) d.born = G.t;
       d.staged = false;
@@ -5138,10 +5176,16 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
       if ((fl & 2) && !d.fast) d.born = G.t;   // just thrown by a hand
       d.held = held; d.touch = fl & 1; d.fast = fl & 2 ? CARDS.hand.speed : 0;
       if (held != null || d.fast || own !== 'p') d.cv = null;
-      const vx = num(a[5], 0), vy = -clamp(num(a[6], 0), -4000, 4000) * kk, turned = d.vx * vx < 0 || d.vy * vy < 0;   // a ball that bounced on the host's phone: put it where it bounced
-      if (held != null ? !d.sw : turned || Math.hypot(d.x - x, d.y - y) > 24) { d.x = x; d.y = y; }   // between updates it keeps flying (or swinging) on its own
-      if (held != null && d.sw) { const p = swingAt(d.sw, d.ht); d.x = p.x; d.y = p.y; }
-      d.vx = vx; d.vy = vy;
+      const vx = num(a[5], 0), vy = -clamp(num(a[6], 0), -4000, 4000) * kk;
+      if (held != null) { if (d.sw) { const p = swingAt(d.sw, d.ht); d.x = p.x; d.y = p.y; } else { d.x = x; d.y = y; } d.vx = vx; d.vy = vy; d.ex = d.ey = 0; d.mine = false; }
+      else {                       // between updates it keeps flying on its own
+        if (own !== 'p' || d.fast) d.mine = false;
+        netFly(d, x, y, vx, vy);
+        if (d.gone != null) {      // the first word of your throw: how far behind it is, for the next one
+          if (d.mine) net.lag = clamp(net.lag * 0.6 + 0.4 * (d.wk - (d.ex * d.vx + d.ey * d.vy) / Math.max(1, d.vx * d.vx + d.vy * d.vy)), 0, 0.4);
+          d.gone = null;
+        }
+      }
     }
     next.push(d);
   }
@@ -5164,11 +5208,11 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     const id = num(q[0], 0), own = q[1] ? 'p' : 'b', st = CST[num(q[4], 0)] || 'crawl', t = clamp(num(q[5], 0), 0, 60), x = clamp(num(q[2], C.W / 2), 0, C.W), y = mapY(num(q[3], Hs / 2), Hs, H);
     let c = oldC.get(id);
     if (!c) c = {id, own, kind: 'crawler', dir: own === 'p' ? -1 : 1, ux: 0, uy: own === 'p' ? -1 : 1, st, born: G.t, t, age: 0, x, y, seed: fr(0, 9)};
-    if (st === 'idle' && c.st === 'crawl' && c.lt != null && G.t - c.lt < 1) { nextC.push(c); continue; }   // sent here a moment ago: the host hasn't heard yet
+    if (st === 'idle' && c.st === 'crawl' && unheard(c, g)) { nextC.push(c); continue; }   // sent here a moment ago: the host hasn't heard yet
     if (c.st !== st || Math.abs(c.t - t) > 0.15) c.t = t;
     if (q.length > 12) { c.ux = clamp(num(q[11], 0) / 1000, -1, 1); c.uy = -clamp(num(q[12], 0) / 1000, -1, 1); }   // the way it walks (their up is your down)
     if (own === 'b' && oldC.has(id) && c.st === 'idle' && st === 'crawl') throwAct('b', 'send', c.ux, c.uy, 'crawler');   // they sent it: their robot points the way
-    if (st !== 'crawl' || c.st !== 'crawl' || Math.hypot(c.x - x, c.y - y) > 12) { c.x = x; c.y = y; }
+    if (st === 'crawl' && (c.st === 'crawl' || c.st === 'idle')) netOff(c, x, y); else { c.x = x; c.y = y; c.ex = c.ey = 0; }   // between updates it keeps walking on its own
     c.st = st; c.staged = st === 'idle'; c.wid = num(q[6], -1) >= 0 ? 'h' + num(q[6], 0) : null; c.charge = clamp(num(q[7], 0), 0, 1); c.hid = st === 'chew' && num(q[8], -1) >= 0 ? num(q[8], 0) : null; c.lid = st === 'gnaw' && num(q[8], -1) >= 0 ? num(q[8], 0) : null;
     c.volt = num(q[9], 0) > 0 ? {r: clamp(num(q[9], 0), 10, 300), dmg: 0} : null; c.cid = st === 'cell' && num(q[10], -1) >= 0 ? num(q[10], 0) : null;   // charged (its radius), or eating a battery
     c.own = own; c.z = clamp(num(q[13], 0), 0, 200); c.max = 100; c.hp = clamp(num(q[14], 100), 0, 100); if (aloft(c)) c.dir = own === 'p' ? -1 : 1;   // how high a hand has it; its health
@@ -5202,7 +5246,7 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     c.max = 100; c.hp = clamp(num(q[9], 100), 0, 100); knockIn(c, q, 10);
     if (q[4] && num(q[8], -1) >= 0) { const bt = clamp(num(q[8], 0), 0, 30); if (c.st !== 'fire' || Math.abs(c.bt - bt) > 0.15) c.bt = bt; c.st = 'fire'; c.staged = false; c.ux = clamp(num(q[5], 0) / 1000, -1, 1); c.uy = -clamp(num(q[6], 0) / 1000, -1, 1); }   // firing: its beam drawn here from its own path
     else if (q[4]) { const t = clamp(num(q[7], 0), 0, 30); if (c.st !== 'charge' || Math.abs(c.t - t) > 0.15) c.t = t; c.st = 'charge'; c.staged = false; c.ux = clamp(num(q[5], 0) / 1000, -1, 1); c.uy = -clamp(num(q[6], 0) / 1000, -1, 1); }
-    else if (!(c.lt != null && G.t - c.lt < 1)) { c.st = 'idle'; c.staged = true; }   // aimed here a moment ago: the host hasn't heard yet
+    else if (!unheard(c, g)) { c.st = 'idle'; c.staged = true; }   // aimed here a moment ago: the host hasn't heard yet
     nextL.push(c);
   }
   const endL = G.lasers.filter(c => c.st === 'fire' && !nextL.includes(c));   // beams the host ended (or cannons it destroyed as they fired)
@@ -5214,7 +5258,7 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     const id = num(q[0], 0); let m = oldM.get(id);
     if (!m) m = {id, own: q[1] ? 'p' : 'b', born: G.t, seed: fr(0, 9)};
     Object.assign(m, {x: clamp(num(q[2], C.W / 2), 0, C.W), y: mapY(num(q[3], Hs / 2), Hs, H), w: clamp(num(q[4], CARDS.mirror.lv[0]), 20, 200)}); knockIn(m, q, 9);
-    if (m.a == null || !(drawing && drawing.turn === m) && !(m.lt != null && G.t - m.lt < 1)) turnMirror(m, -num(q[6], 0) / 1000);   // turned here a moment ago: the host hasn't heard yet
+    if (m.a == null || !(drawing && drawing.turn === m) && !unheard(m, g)) turnMirror(m, -num(q[6], 0) / 1000);   // turned here a moment ago: the host hasn't heard yet
     m.max = q.length > 8 ? clamp(num(q[8], 0), 0, 999) : 0; m.hp = clamp(num(q[7], m.max), 0, m.max);   // its health, after its turn (none from an older phone: no bar)
     nextM.push(m);
   }
@@ -5240,13 +5284,13 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     if (!b) b = {id, own: q[1] ? 'p' : 'b', kind: 'bear', st: 'idle', staged: true, t: 0, ux: 0, uy: q[1] ? -1 : 1, born: G.t, walk: 0, drip: 0, lift: 0, x, y, seed: fr(0, 9)};
     b.wet = clamp(num(q[8], CARDS.bear.lv[0]), 1, 30); b.ion = !!q[9]; b.z = clamp(num(q[10], 0), 0, 200); b.max = 100; b.hp = clamp(num(q[11], 100), 0, 100); b.own = q[1] ? 'p' : 'b';   // (a hand that throws it makes it its owner's)
     const bs = BST[num(q[4], 0) | 0] || 'walk';
-    if (bs === 'held' || bs === 'fly') { b.st = bs; b.staged = false; b.x = x; b.y = y; b.lift = 0; b.own = q[1] ? 'p' : 'b'; }   // in a rubber hand, or thrown: where the host has it (it may be the other side's now)
+    if (bs === 'held' || bs === 'fly') { b.st = bs; b.staged = false; b.x = x; b.y = y; b.ex = b.ey = 0; b.lift = 0; b.own = q[1] ? 'p' : 'b'; }   // in a rubber hand, or thrown: where the host has it (it may be the other side's now)
     if (bs === 'held') swingIn(b, q[12], b.held != null); else if (b.held != null) swingLet(b);   // in a rubber hand's grip: which, and its swing
     else if (q[4]) {
-      const ux = clamp(num(q[5], 0) / 1000, -1, 1), uy = -clamp(num(q[6], 0) / 1000, -1, 1), turned = b.st !== 'walk' || b.ux * ux < 0 || b.uy * uy < 0;
-      if (turned || Math.hypot(b.x - x, b.y - y) > 14) { b.x = x; b.y = y; }   // between updates it keeps walking on its own
+      const ux = clamp(num(q[5], 0) / 1000, -1, 1), uy = -clamp(num(q[6], 0) / 1000, -1, 1);
+      if (b.st === 'walk' || b.st === 'idle') netOff(b, x, y); else { b.x = x; b.y = y; b.ex = b.ey = 0; }   // between updates it keeps walking on its own
       b.st = 'walk'; b.staged = false; b.ux = ux; b.uy = uy; b.t = clamp(num(q[7], 0), 0, 60);
-    } else if (!(b.lt != null && G.t - b.lt < 1)) { b.st = 'idle'; b.staged = true; b.x = x; b.y = y; }   // sent here a moment ago: the host hasn't heard yet
+    } else if (!unheard(b, g)) { b.st = 'idle'; b.staged = true; b.x = x; b.y = y; b.ex = b.ey = 0; }   // sent here a moment ago: the host hasn't heard yet
     nextB.push(b);
   }
   G.bears = nextB;
