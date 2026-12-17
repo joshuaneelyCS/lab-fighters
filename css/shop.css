@@ -1,103 +1,130 @@
-/* Bad Chemistry: the Shop (js/ui/shop.js): where each thing stands. The steel, the keys and the sheets are css/steel.css. */
-:where(.stl,.shsh,.stx) .shopb section{position:relative}
-:where(.stl,.shsh,.stx) .shopb section+section{margin-top:14px}
-:where(.stl,.shsh,.stx) .shopb .bm{margin-bottom:10px}
+/* Bad Chemistry: the Shop (js/ui/shop.js). Everything stands on one dark concrete floor with a magenta light behind it: the floor, the
+   things on it (each with its own shade and reflection) and the keys are pictures (tools/shop/floor.py and floor_pack.py → media/shop);
+   this sheet only places them and the words. There are no cards: what is for sale stands on the floor, its key under it.
+   .dusk: this look, on the page and on its sheets (the bones are css/steel.css)
+   .bay: a stretch of floor with a row of things on it (.r3 three, .r2 two, .r1 one) · .tl: one of them, with its .pic, .n, .nm, .key
+   .key: v credits, p Platinum Credits, g free or money, d not now */
+.dusk{--pg:#0f091b;--hl:#d9b8ff}
+.stl.dusk .pbody{background:var(--pg)}
+.stl.dusk .wl{background:none;padding-bottom:26px}
+.stl.dusk::after{height:calc(max(14px,env(safe-area-inset-top)) + 62px);background:linear-gradient(#0f091bf5 0,#0f091bdb 58%,#0f091b00)}
+.dusk section{position:relative}
+.dusk section+section{margin-top:14px}
+.dusk .s-hero+section{margin-top:18px}
+.dusk .sech{position:relative;z-index:1;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 0 -10px;padding:0 16px}
+.dusk :is(.s-cases,.s-atoms) .sech{margin-bottom:-24px}.dusk :is(.s-credits,.s-bucks) .sech{margin-bottom:-32px}.dusk .s-market .sech{margin-bottom:4px}
+.dusk .sech h2{margin:0;color:#fff;font:800 clamp(27px,7.9vw,36px)/1 var(--wd);white-space:nowrap;text-shadow:var(--one)}
+.dusk .s-bucks .sech h2{font-size:clamp(23px,6.9vw,32px)}
+.dusk .sech .tm{display:flex;align-items:baseline;gap:6px;margin:0 0 3px;font:800 clamp(14px,4vw,17px)/1 var(--wd);white-space:nowrap;text-shadow:var(--one)}
+.dusk .sech .tm span{opacity:.62}
+.dusk .sech .tm b{min-width:4.6ch;font:inherit;font-variant-numeric:tabular-nums;text-align:right}
 
-/* ---------- the offer at the top: the whole width, its key art lit from the hatch behind ---------- */
-:where(.stl,.shsh,.stx) .ho{position:relative;display:block;width:100%;margin:0 0 4px;padding:0;border:0;background:#0a0a3a;color:#fff;text-align:left;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-:where(.stl,.shsh,.stx) .ho-a{display:block;width:100%;aspect-ratio:1206/1080;object-fit:cover}
-:where(.stl,.shsh,.stx) .ho-l{position:absolute;left:0;right:0;top:8%;aspect-ratio:1/.72;background:radial-gradient(closest-side,#f3c8ff8f,#b14bff3d 45%,#b14bff00);animation:hoL 3.6s ease-in-out infinite;pointer-events:none}
-@keyframes hoL{0%,100%{opacity:.15}50%{opacity:.85}}
-:where(.stl,.shsh,.stx) .ho{padding-bottom:82px;background:#050b2c}
-/* a layer of its own: what moves in it (the dust, the light) is kept apart from the page, or the iPhone paints the Shop again every frame (32 a second, 2026-12-16) */
-:where(.stl,.shsh,.stx) .ho{will-change:transform}
-:where(.stl,.shsh,.stx) .ho::after{content:"";position:absolute;left:0;right:0;bottom:0;height:120px;background:linear-gradient(#050b2c00,#050b2c 32%);pointer-events:none}
-/* dust in the light, going up */
-:where(.stl,.shsh,.stx) .ho .mo{position:absolute;left:20%;bottom:30%;width:5px;height:5px;border-radius:50%;background:radial-gradient(closest-side,#fff,#ffd9ff00);opacity:0;animation:hoM 5s linear infinite;pointer-events:none}
-:where(.stl,.shsh,.stx) .ho .mo:nth-of-type(3){left:31%;animation-delay:-1.1s;width:7px;height:7px}:where(.stl,.shsh,.stx) .ho .mo:nth-of-type(4){left:44%;animation-delay:-2.3s}:where(.stl,.shsh,.stx) .ho .mo:nth-of-type(5){left:57%;animation-delay:-3.4s;width:8px;height:8px}:where(.stl,.shsh,.stx) .ho .mo:nth-of-type(6){left:68%;animation-delay:-.6s}:where(.stl,.shsh,.stx) .ho .mo:nth-of-type(7){left:79%;animation-delay:-4.2s;width:6px;height:6px}:where(.stl,.shsh,.stx) .ho .mo:nth-of-type(8){left:50%;animation-delay:-1.8s;width:4px;height:4px}
-@keyframes hoM{0%{opacity:0;transform:none}15%{opacity:1}75%{opacity:.8}100%{opacity:0;transform:translate(10px,-190px)}}
-:where(.stl,.shsh,.stx) .ho-f{position:absolute;z-index:1;left:16px;right:14px;bottom:6px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
-:where(.stl,.shsh,.stx) .ho-n{display:grid;gap:5px;min-width:0}
-:where(.stl,.shsh,.stx) .ho-n b{font:800 clamp(26px,7.8vw,36px)/.98 var(--wd);text-shadow:0 3px 0 var(--ol),0 0 14px #050b2c;text-wrap:balance}
-:where(.stl,.shsh,.stx) .rb{justify-self:start;padding:4px 10px 5px;border-radius:8px;background:linear-gradient(#ff9d3c,#f4590a);box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #ffd9a8;font:800 14px/1 var(--wd);white-space:nowrap;text-shadow:0 1px 0 var(--ol)}
-:where(.stl,.shsh,.stx) .ho .key{--kh:58px;flex:none;min-width:142px;max-width:50%}
-:where(.stl,.shsh,.stx) .ho .key.grey{font-size:20px}
-:where(.stl,.shsh,.stx) .ho:active .key{transform:translateY(2px) scale(.98)}
+/* ---------- a key: glass over its own light, and a little of that light on the floor under it ---------- */
+.dusk .key{--kh:clamp(40px,11.5vw,50px);gap:5px;border-image-source:url(../media/shop/cap-v.webp?v=1);filter:none}
+.dusk .key.v,.dusk .key.p,.dusk .key.g{box-shadow:0 calc(var(--kh)*.3) 22px -8px #8b4bff8c;border-radius:calc(var(--kh)*.5)}
+.dusk .key.p{border-image-source:url(../media/shop/cap-p.webp?v=1);box-shadow:0 calc(var(--kh)*.3) 22px -8px #ff4fe08c}
+.dusk .key.g{border-image-source:url(../media/shop/cap-g.webp?v=1);box-shadow:0 calc(var(--kh)*.3) 20px -10px #7dff2b61}
+.dusk .key.d{border-image-source:url(../media/shop/cap-d.webp?v=1);font-size:calc(var(--kh)*.4)}
+.dusk .key .ico:is(.cr,.bk){width:calc(var(--kh)*.8);height:calc(var(--kh)*.44)}
+.dusk .key.d .ico{width:calc(var(--kh)*.42);height:calc(var(--kh)*.42);stroke-width:3}
+.dusk .poor .key b{filter:brightness(.72) sepia(1) saturate(7) hue-rotate(-48deg) brightness(1.12)}   /* (the letters carry their own colours: this turns them red) */
 
-/* ---------- the daily deals ---------- */
-:where(.stl,.shsh,.stx) .tm{display:flex;align-items:center;justify-content:center;gap:6px;width:max-content;min-width:124px;margin:-8px auto 10px;padding:5px 14px 6px;border-radius:99px;background:#050a24;box-shadow:inset 0 2px 4px #000b,inset 0 -1px 0 #ffffff33,0 0 0 2px var(--ol);color:#9feaff}
-:where(.stl,.shsh,.stx) .tm .ico{width:16px;height:16px}
-:where(.stl,.shsh,.stx) .tm b{min-width:5ch;font:800 17px/1 var(--wd);font-variant-numeric:tabular-nums;color:#fff;text-align:center}
-:where(.stl,.shsh,.stx) .dl-c{position:absolute;left:50%;top:4%;width:62%;aspect-ratio:1/1.1547;transform:translateX(-50%);filter:drop-shadow(0 5px 5px #020716b3)}
-:where(.stl,.shsh,.stx) .dl .pbr{position:absolute;left:7%;right:7%;bottom:5%}
-:where(.stl,.shsh,.stx) .dl .n{position:absolute;right:5%;bottom:22%;font-size:25px}
-:where(.stl,.shsh,.stx) .dl .mny~.n,:where(.stl,.shsh,.stx) .dl .ats~.n{bottom:5%}
-:where(.stl,.shsh,.stx) .dl .mny{position:absolute;left:50%;top:50%;width:84%;transform:translate(-50%,-52%)}
-:where(.stl,.shsh,.stx) .sale{position:absolute;left:2%;top:3%;padding:4px 6px 5px;border-radius:7px;background:linear-gradient(#ff9d3c,#f4590a);box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #ffd9a8;font:800 14px/1 var(--wd);font-style:normal;text-shadow:0 1px 0 var(--ol)}
-:where(.stl,.shsh,.stx) .dl.gone{cursor:default}:where(.stl,.shsh,.stx) .dl.gone .nw{opacity:.34}
-:where(.stl,.shsh,.stx) .got{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:linear-gradient(#b6ff62,#37b30d);box-shadow:0 0 0 2.5px var(--ol),inset 0 2px 0 #f0ffcf,inset 0 -3px 0 #1d7a06}
-:where(.stl,.shsh,.stx) .got .ico{width:24px;height:24px;stroke-width:3;filter:drop-shadow(0 1.5px 0 #0d4a03)}
+/* ---------- a stretch of floor, and what stands on it ---------- */
+.dusk .bay{--w:min(100vw,520px);position:relative;display:grid;align-content:start;gap:6px;min-height:calc(var(--w)*214/390);padding:2px 10px 16px;background:50% 0/100% auto no-repeat}   /* (never shorter than its floor: that goes into the dark at its own end) */
+.dusk .bay+.bay{margin-top:-4px}
+.dusk .bay.r3{grid-template-columns:repeat(3,minmax(0,1fr));background-image:url(../media/shop/row3.webp?v=1)}
+.dusk .bay.r2{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-height:calc(var(--w)*250/390);padding:6px 12px 18px;background-image:url(../media/shop/row2.webp?v=1)}
+.dusk .bay.r1{min-height:calc(var(--w)*230/390);padding:2px 10px 18px;background-image:url(../media/shop/row1.webp?v=1)}
+.dusk .tl{position:relative;display:block;width:100%;min-width:0;margin:0;padding:0 0 4px;border:0;background:none;color:#fff;text-align:center;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.dusk .pic{display:block;width:100%;aspect-ratio:120/140;pointer-events:none;transition:transform .13s}
+.dusk .sc .pic{aspect-ratio:180/168}.dusk .pk .pic{aspect-ratio:370/168}
+.dusk .tl:active .pic{transform:translateY(-3px) scale(1.04)}
+.dusk .tl:active .key{transform:translateY(2px) scale(.98)}
+.dusk .tl .nm{display:block;margin:-14px 0 7px;font:800 clamp(15px,4.4vw,20px)/1.15 var(--wd);white-space:nowrap;text-shadow:var(--one)}
+.dusk .tl .nm.sm{font-size:clamp(12.5px,3.7vw,17px);line-height:1.37}
+.dusk .tl .nm.amt{font-size:clamp(20px,6vw,27px);line-height:1.02;margin:-16px 0 7px}
+.dusk .tl>.key{display:flex;width:calc(100% - 4px);margin:0 auto;padding-left:4px;padding-right:4px}
+.dusk .tl .n{position:absolute;right:5%;top:calc((100vw - 32px)/3*.80);font-size:clamp(19px,5.6vw,25px)}
+/* the daily deals */
+.dusk .sale{position:absolute;left:3px;top:15px;padding:4px 7px 5px;border-radius:8px;background:linear-gradient(#ff9d3c,#f4590a);box-shadow:inset 0 1.5px 0 #ffd9a8,0 3px 8px #0009;font:800 14px/1 var(--wd);font-style:normal;text-shadow:0 1px 0 var(--ol)}
+.dusk .dl.gone{cursor:default}
+.dusk .dl.gone .pic{opacity:.3}.dusk .dl.gone :is(.nm,.n){opacity:.5}
+.dusk .dl.free:not(.gone) .key::before{content:"";position:absolute;inset:-9px -5px -13px;border-radius:99px;background:radial-gradient(closest-side,#a8ff3a73,#a8ff3a00);animation:dkHalo 2.6s ease-in-out infinite;pointer-events:none;z-index:-1}
+.dusk .dl.free .key{z-index:0}
+@keyframes dkHalo{0%,100%{opacity:.25}50%{opacity:1}}
+/* cases */
+.dusk .sc .nm{margin:-18px 0 8px;font-size:clamp(20px,5.8vw,26px)}
+.dusk .sc .key{--kh:clamp(46px,13vw,56px)}.dusk .sc>.key{width:88%}
+.dusk .pk .n{right:5%;top:auto;bottom:calc(clamp(46px,13vw,56px) + 20px);font-size:clamp(30px,8.6vw,38px)}
+.dusk .pk .ft{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;margin-top:-6px;padding:0 4px 0 8px}
+.dusk .pk .ft .nm{margin:0;font-size:clamp(20px,5.8vw,26px);text-align:left}
+.dusk .pk .ft .key{--kh:clamp(46px,13vw,56px);min-width:132px}
+/* atoms: how many of each, under it */
+.dusk .qs{position:absolute;left:0;right:0;top:0;display:block;aspect-ratio:120/140;pointer-events:none}
+.dusk .qs b{position:absolute;top:80.5%;width:34%;margin-left:-17%;font:800 clamp(15px,4.4vw,20px)/1 var(--wd);font-variant-numeric:tabular-nums;text-shadow:0 1.5px 0 var(--ol),0 0 6px #0f091b}
+.dusk .qs b:nth-child(1){left:34%}.dusk .qs b:nth-child(2){left:66%}
+.dusk .qs.n3 b{width:30%;margin-left:-15%}.dusk .qs.n3 b:nth-child(1){left:24%}.dusk .qs.n3 b:nth-child(2){left:50%}.dusk .qs.n3 b:nth-child(3){left:77%}
+.dusk .kt .nm{margin-top:0}
+.dusk .kt.shut .pic{filter:saturate(.35) brightness(.5)}.dusk .kt.shut :is(.qs,.nm){opacity:.5}
 
-/* ---------- cases ---------- */
-:where(.stl,.shsh,.stx) .tl .cs{position:absolute;left:50%;bottom:3%;width:84%;height:86%;object-fit:contain;transform:translateX(-50%);filter:drop-shadow(0 7px 7px #020716a6);pointer-events:none}
-:where(.stl,.shsh,.stx) .sc .nm{position:absolute;left:4%;right:4%;top:4%;font-size:clamp(17px,4.9vw,22px)}
-:where(.stl,.shsh,.stx) .sc .cs{bottom:-7%;width:106%;height:98%}
-:where(.stl,.shsh,.stx) .fan{position:absolute;inset:0;display:block}
-:where(.stl,.shsh,.stx) .fan .cs{width:44%;height:112%;bottom:-10%}
-:where(.stl,.shsh,.stx) .fan .f0{z-index:2}:where(.stl,.shsh,.stx) .fan.n3 .f0{height:124%;width:50%}
-:where(.stl,.shsh,.stx) .fan.n3 .f1{left:24%;bottom:-3%;transform:translateX(-50%) scale(.86)}:where(.stl,.shsh,.stx) .fan.n3 .f2{left:76%;bottom:-3%;transform:translateX(-50%) scale(.86)}
-:where(.stl,.shsh,.stx) .fan.n2 .cs{width:48%}:where(.stl,.shsh,.stx) .fan.n2 .f0{left:35%}:where(.stl,.shsh,.stx) .fan.n2 .f1{left:66%;bottom:8%;z-index:1;transform:translateX(-50%) scale(.9)}
-:where(.stl,.shsh,.stx) .s-cases .t1{width:calc(100% - 24px);margin:8px 12px 0}
-:where(.stl,.shsh,.stx) .t1 .ft .nm{padding-left:8px;font-size:clamp(20px,5.8vw,26px);text-align:left}
-:where(.stl,.shsh,.stx) .t1 .n{position:absolute;right:3%;bottom:4%;font-size:36px}
-:where(.stl,.shsh,.stx) .t1 .key.grey{font-size:18px}
-/* ---------- atoms ---------- */
-:where(.stl,.shsh,.stx) .ats{position:absolute;inset:0 1% 19%;display:flex;align-items:center;justify-content:center;gap:5px}
-:where(.stl,.shsh,.stx) .ats>span{display:grid;justify-items:center;gap:4px}
-:where(.stl,.shsh,.stx) .ats .atile em{display:none}
-:where(.stl,.shsh,.stx) .ats .atile{width:clamp(38px,11.4vw,50px);font-size:13px;filter:drop-shadow(0 4px 4px #020716a6)}
-:where(.stl,.shsh,.stx) .ats b{font:800 19px/1 var(--wd);font-variant-numeric:tabular-nums;text-shadow:0 1.5px 0 var(--ol),0 0 5px #020716}
-:where(.stl,.shsh,.stx) .ats.n3{gap:2px}:where(.stl,.shsh,.stx) .ats.n3 .atile{width:clamp(29px,8.4vw,38px)}:where(.stl,.shsh,.stx) .ats.n3 b{font-size:17px}
-:where(.stl,.shsh,.stx) .dl .ats{bottom:12%}:where(.stl,.shsh,.stx) .dl .ats b{display:none}:where(.stl,.shsh,.stx) .dl .ats>span:nth-child(2){margin-top:34%}
-:where(.stl,.shsh,.stx) .kt .nm{position:absolute;left:0;right:0;bottom:4%}
-:where(.stl,.shsh,.stx) .ats.lg{position:static;gap:18px}:where(.stl,.shsh,.stx) .ats.lg .atile{width:80px;font-size:24px}:where(.stl,.shsh,.stx) .ats.lg b{font-size:32px}:where(.stl,.shsh,.stx) .ats.lg.n3{gap:12px}:where(.stl,.shsh,.stx) .ats.lg.n3 .atile{width:70px}:where(.stl,.shsh,.stx) .ats.lg.n3 b{font-size:28px}
-/* ---------- credits and Platinum Credits by the pile ---------- */
-:where(.stl,.shsh,.stx) :is(.cx,.bkp) .mny{position:absolute;left:50%;bottom:6%;width:100%;height:66%;object-fit:contain;object-position:50% 100%;transform:translateX(-50%);pointer-events:none}
-:where(.stl,.shsh,.stx) :is(.cx,.bkp) .n{position:absolute;left:0;right:0;top:5%;font-size:clamp(22px,6.6vw,29px)}
-:where(.stl,.shsh,.stx) .bkp .key.grey,:where(.stl,.shsh,.stx) .cx .key.grey{font-size:15px}
+/* ---------- the offer at the top: its key art the whole width, going down into the page ---------- */
+.dusk .ho{position:relative;display:block;width:100%;margin:0;padding:0 0 16px;border:0;background:none;color:#fff;text-align:left;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.dusk .ho-a{display:block;width:100%;aspect-ratio:1170/990}
+.dusk .ho-l{position:absolute;left:24%;top:3%;width:40%;aspect-ratio:1/.8;background:radial-gradient(closest-side,#f07bff52,#b14bff1f 50%,#b14bff00);animation:dkLamp 5.2s linear infinite;pointer-events:none}
+@keyframes dkLamp{0%,100%{opacity:.5}30%{opacity:1}52%{opacity:.75}53%{opacity:.2}54.5%{opacity:.9}56%{opacity:.35}58%{opacity:1}80%{opacity:.7}}   /* (a tube that isn't quite well) */
+.dusk .ho .mo{position:absolute;left:16%;bottom:30%;width:5px;height:5px;border-radius:50%;background:radial-gradient(closest-side,#fff,#f3a8ff00);opacity:0;animation:hoM 6s linear infinite;pointer-events:none}
+.dusk .ho .mo:nth-of-type(3){left:27%;animation-delay:-1.2s;width:7px;height:7px}.dusk .ho .mo:nth-of-type(4){left:36%;animation-delay:-2.6s}.dusk .ho .mo:nth-of-type(5){left:45%;animation-delay:-3.9s;width:8px;height:8px}.dusk .ho .mo:nth-of-type(6){left:8%;animation-delay:-.7s}.dusk .ho .mo:nth-of-type(7){left:52%;animation-delay:-4.9s;width:4px;height:4px}
+@keyframes hoM{0%{opacity:0;transform:none}15%{opacity:.9}75%{opacity:.6}100%{opacity:0;transform:translate(10px,-170px)}}
+.dusk .ho-f{position:absolute;z-index:1;left:16px;right:12px;bottom:4px;display:flex;align-items:flex-end;justify-content:space-between;gap:10px}
+.dusk .ho-n{display:grid;gap:7px;min-width:0}
+.dusk .ho-n b{font:800 clamp(27px,8vw,38px)/.98 var(--wd);text-shadow:0 3px 0 var(--ol),0 0 16px #0f091b;text-wrap:balance}
+.dusk .rb{justify-self:start;padding:5px 11px 6px;border-radius:8px;background:linear-gradient(#ff9d3c,#f4590a);box-shadow:inset 0 1.5px 0 #ffd9a8,0 3px 10px #0009;font:800 14px/1 var(--wd);font-style:normal;white-space:nowrap;text-shadow:0 1px 0 var(--ol)}
+.dusk .ho .key{--kh:clamp(54px,15.4vw,66px);flex:none;min-width:46%;margin-bottom:2px}
+.dusk .ho .key.d{font-size:20px}
+.dusk .ho:active .key{transform:translateY(2px) scale(.98)}
 
-/* ---------- the Market: what is still to come, under tape ---------- */
-:where(.stl,.shsh,.stx) .mk{position:relative;display:block;aspect-ratio:183/150;margin:0;padding:0;overflow:hidden;border:0;border-radius:15px;background:#0b1349;box-shadow:0 0 0 2px var(--ol),0 0 0 4.5px #8f6bff,0 0 0 6.5px var(--ol);color:#fff;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .11s}
-:where(.stl,.shsh,.stx) .mks{gap:16px 15px;padding:4px 19px 10px}
-:where(.stl,.shsh,.stx) .mk:active{transform:scale(.97)}
-:where(.stl,.shsh,.stx) .mk-a{display:block;width:100%;height:100%;object-fit:cover}
-:where(.stl,.shsh,.stx) .mk::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(#050b2c00,#050b2ce6)}
-:where(.stl,.shsh,.stx) .mk .nm{position:absolute;z-index:1;left:10px;right:8px;bottom:8px;overflow:hidden;font:800 clamp(19px,5.6vw,25px)/1.05 var(--wd);text-align:left;white-space:nowrap;text-overflow:ellipsis;text-shadow:0 2px 0 var(--ol)}
-:where(.stl,.shsh,.stx) .tape{position:absolute;z-index:2;left:-8%;right:-8%;top:13%;display:grid;place-items:center;aspect-ratio:588/84;background:url(../media/shop/tape.webp?v=1) center/100% 100%;transform:rotate(-9deg);filter:drop-shadow(0 4px 4px #020716a6)}
-:where(.stl,.shsh,.stx) .tape b{font:800 clamp(14px,4.1vw,18px)/1 var(--wd);letter-spacing:.03em;white-space:nowrap;text-shadow:0 1.5px 0 #2a1a00}
+/* ---------- the Market: what is still to come ---------- */
+.dusk .mks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:8px 12px 0}
+.dusk .mk{position:relative;display:block;aspect-ratio:183/150;margin:0;padding:0;overflow:hidden;border:0;border-radius:18px;background:var(--pg);color:#fff;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .11s}
+.dusk .mk:active{transform:scale(.97)}
+.dusk .mk-a{display:block;width:100%;height:100%;object-fit:cover}
+.dusk .mk::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(#0f091b00 52%,#0f091be6);box-shadow:inset 0 0 0 1.5px #d9b8ff2e}
+.dusk .mk .nm{position:absolute;z-index:1;left:12px;right:8px;bottom:10px;font:800 clamp(18px,5.3vw,24px)/1.05 var(--wd);text-align:left;white-space:nowrap;text-shadow:0 2px 0 var(--ol)}
+.dusk .mk .ico{position:absolute;z-index:1;right:10px;top:10px;width:22px;height:22px;color:#efe2ff;opacity:.85;filter:drop-shadow(0 2px 3px #000a)}
 
 /* ---------- waiting for the App Store ---------- */
-:where(.stl,.shsh,.stx) .pk.wait,:where(.stl,.shsh,.stx) .bkp.wait{pointer-events:none}
-:where(.stl,.shsh,.stx) .wait .pk-buy>*{visibility:hidden}
-:where(.stl,.shsh,.stx) .wait .pk-buy::after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;border:3px solid #fff;border-right-color:transparent;animation:shSpin .8s linear infinite}
+.dusk .wait{pointer-events:none}
+.dusk .wait .pk-buy>*{visibility:hidden}
+.dusk .wait .pk-buy::after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;border:3px solid #fff;border-right-color:transparent;animation:shSpin .8s linear infinite}
 @keyframes shSpin{to{transform:rotate(360deg)}}
 
-/* ---------- in its sheet ---------- */
-:where(.stl,.shsh,.stx) .sa .cs{width:auto;max-width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 9px 8px #020716a6)}
-:where(.stl,.shsh,.stx) .sa .st{place-content:center}
-:where(.stl,.shsh,.stx) .sa .st>.cs{height:196px;margin:-22px 0}
-:where(.stl,.shsh,.stx) .sa .fan .cs{position:absolute;left:50%;width:48%;height:92%;transform:translateX(-50%)}
-:where(.stl,.shsh,.stx) .sa .fan.n3 .f1{left:24%;transform:translateX(-50%) scale(.84)}:where(.stl,.shsh,.stx) .sa .fan.n3 .f2{left:76%;transform:translateX(-50%) scale(.84)}
-:where(.stl,.shsh,.stx) .sa .fan.n2 .f0{left:34%}:where(.stl,.shsh,.stx) .sa .fan.n2 .f1{left:68%;transform:translateX(-50%) scale(.9)}
-:where(.stl,.shsh,.stx) .sa .dl-c{position:relative;left:auto;top:auto;width:104px;transform:none}
-:where(.stl,.shsh,.stx) .sa .mny{display:block;width:220px;max-height:140px;object-fit:contain}
-:where(.stl,.shsh,.stx) .sb{padding:0 34px}:where(.stl,.shsh,.stx) .sb .pbr{height:24px;border-radius:8px}:where(.stl,.shsh,.stx) .sb .pbr b{font-size:18px}
-:where(.stl,.shsh,.stx) .sup{display:flex;align-items:center;justify-content:center;gap:8px}:where(.stl,.shsh,.stx) .sup .ico{width:26px;height:26px;color:#a9f53a;stroke-width:3}:where(.stl,.shsh,.stx) .sup .cdi{width:46px}
+/* ---------- its sheets: the thing on the same floor, closer ---------- */
+.sh.dusk{background:#07030fdb}
+.sh.dusk .card{gap:12px;background:linear-gradient(var(--pg) 190px,#1d1231);box-shadow:0 0 0 1.5px #d9b8ff40,0 0 0 4px #07030f,0 22px 70px 6px #000c,0 0 90px -10px #a63bff59}
+.dusk .stg{position:relative;aspect-ratio:340/190;margin-bottom:-6px;border-radius:24px 24px 0 0;background:url(../media/shop/stage.webp?v=1) 50% 0/100% 100%}
+.dusk .stg .pic{position:absolute;inset:-3% 0 auto;margin:0 auto;width:auto;height:103%;aspect-ratio:auto}
+.dusk .stg .pic.wide{top:13%;width:100%;height:auto;aspect-ratio:370/168}
+.dusk .stg .n{position:absolute;right:8%;bottom:16%;font-size:38px}
+.dusk .si li{background:linear-gradient(#ffffff08,#ffffff12);box-shadow:inset 0 0 0 1px #d9b8ff26}
+.dusk .si small{opacity:.7}
+.dusk .ka2 .key{--kh:54px;width:100%}.dusk .ka2 .key.d{font-size:20px}
+.dusk .kml{display:flex;justify-content:center;gap:20px;margin:0}
+.dusk .kml span{display:grid;justify-items:center;gap:5px}.dusk .kml .atile{width:44px;font-size:14px}.dusk .kml .atile em{display:none}.dusk .kml b{font:800 22px/1 var(--wd);font-variant-numeric:tabular-nums;text-shadow:0 1.5px 0 var(--ol)}
+.dusk .sb{padding:0 34px}
+/* progress toward a construct's next level: its own cards, and what you are about to add (bright) */
+.dusk .pbr{position:relative;display:block;height:24px;overflow:hidden;border-radius:9px;background:#07030f;box-shadow:0 0 0 1.5px #d9b8ff40}
+.dusk .pbr i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(#e3c7ff,#a35cff 48%,#6f2be0)}
+.dusk .pbr i.ad{background:linear-gradient(#f6ffd0,#a9f53a 48%,#5fcb14)}
+.dusk .pbr.up i{background:linear-gradient(#e4ffb0,#8eea3c 48%,#43b512)}
+.dusk .pbr b{position:absolute;inset:0;display:grid;place-items:center;font:800 18px/1 var(--wd);font-variant-numeric:tabular-nums;text-shadow:0 1px 0 var(--ol)}
+.dusk .sup{display:flex;align-items:center;justify-content:center;gap:8px}.dusk .sup .ico{width:26px;height:26px;color:#a9f53a;stroke-width:3}.dusk .sup .cdi{width:44px}
 
 /* the Shop's loops run only while it's on screen */
 .pg-shop:not(.on):not(.peek) *,.pg-shop:not(.on):not(.peek) *::before,.pg-shop:not(.on):not(.peek) *::after{animation:none!important}
-/* atoms for constructs no clearance of yours has opened yet */
-:where(.stl,.shsh,.stx) .kt.shut .nw{filter:grayscale(.8) brightness(.62)}
-:where(.stl,.shsh,.stx) .kt.shut .key svg{width:15px;height:17px;margin-right:3px}
-@media (max-height:620px){:where(.stl,.shsh,.stx) .sa{aspect-ratio:330/140}:where(.stl,.shsh,.stx) .sa .st>.cs{height:150px}.shsh .card{gap:9px}}
-@media (prefers-reduced-motion:reduce){:where(.stl,.shsh,.stx) .ho-l,:where(.stl,.shsh,.stx) .ho .mo{animation:none}:where(.stl,.shsh,.stx) .ho .mo{opacity:.6}}
+/* wider than a phone: the floor goes into the dark at both sides too */
+@media (min-width:521px){
+  .dusk .bay::before,.dusk .ho::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,var(--pg),#0f091b00 14%,#0f091b00 86%,var(--pg));pointer-events:none}
+  .dusk .tl .n{top:calc(488px/3*.80)}
+}
+@media (max-height:620px){.dusk .stg{aspect-ratio:340/150}.sh.dusk .card{gap:8px}}
+@media (prefers-reduced-motion:reduce){.dusk .ho-l,.dusk .ho .mo,.dusk .dl.free:not(.gone) .key::before{animation:none}.dusk .ho .mo{opacity:.5}.dusk .pic,.dusk .mk{transition:none}}

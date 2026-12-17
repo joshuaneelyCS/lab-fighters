@@ -3,7 +3,7 @@
 // tampered one. Then js/app/native.js in Chrome's headless shell, with a fake updater: it confirms the running copy,
 // asks with the copy's own time, and never switches in front of you (a reload just after opening the app made the game
 // load twice, and later looked like a crash): a copy downloaded last time goes in as the page starts, one downloaded now
-// when you leave the app from a menu. tests/web-update-sim.test.mjs runs the real app in a simulator.
+// when you come back to a menu after 10 minutes away. Never as you leave: the app can be closed or frozen mid-switch. tests/web-update-sim.test.mjs runs the real app in a simulator.
 // Usage: node tests/web-update.test.mjs   (needs Xcode's swiftc; PLAYWRIGHT_CORE=… points at playwright-core)
 import { createRequire } from 'module';
 import { execFileSync } from 'child_process';
@@ -156,31 +156,38 @@ async function run(answer, act = null) {
   const open = await page.evaluate(() => window.__calls.length);
   const menu = await page.evaluate(() => !document.getElementById('shell').hidden);
   if (act) { await page.evaluate(act); await page.waitForTimeout(400); }
-  const calls = await page.evaluate(() => window.__calls);
+  const calls = await page.evaluate(() => window.__calls), loaded = await page.evaluate(() => performance.getEntriesByType('navigation')[0].loadEventStart);
   await page.close();
-  return { calls, errors, open, menu };
+  return { calls, errors, open, menu, loaded };
 }
 // leaving the app: the page is hidden (from a battle: the menus hidden first)
 const leave = () => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); };
-const leaveBattle = () => { document.getElementById('shell').hidden = true; Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); };
+const back = (min, battle) => `(() => { if (${!!battle}) document.getElementById('shell').hidden = true;
+  const see = v => { Object.defineProperty(document, 'visibilityState', { value: v, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); };
+  see('hidden'); const now = Date.now; Date.now = () => now() + ${min} * 60000; see('visible'); })()`;   // away for min minutes
 { const { calls, errors } = await run({ status: 'none', info: { running: 'aaaaaaaaaaaa', next: 'dddddddddddd' } });
   const names = calls.map(c => c[0]);
   check('a copy downloaded last time goes in as the page starts, before the game has loaded', names[0] === 'info' && names[1] === 'apply' && calls[1][1].version === 'dddddddddddd', names);
   check('...and the copy on its way out neither confirms itself nor looks for updates', !names.includes('ready') && !names.includes('check'), names);
   check('no page errors', !errors.length, errors); }
-{ const { calls, errors, open, menu } = await run({ status: 'ready', version: 'bbbbbbbbbbbb' }, leave);
+{ const { calls, errors, open, menu, loaded } = await run({ status: 'ready', version: 'bbbbbbbbbbbb' }, leave);
   check('(the game is open on its menus)', menu);
   const names = calls.map(c => c[0]), at = calls.slice(0, open).map(c => c[0]);
   check('the game confirms the copy it started from', names.includes('ready') && names.indexOf('ready') < names.indexOf('check'), names);
+  check('...as soon as the game is up, before its last pictures are in', calls.find(c => c[0] === 'ready')[2] < loaded, { ready: Math.round(calls.find(c => c[0] === 'ready')[2]), loaded: Math.round(loaded) });
   check('it asks with its own time', calls.some(c => c[0] === 'check' && c[1].current === 1700000000));
   check('an update found while the app is open never switches in front of you', at.includes('check') && !at.includes('apply'), at);
-  check('...it goes in when you leave the app from a menu', calls.slice(open).some(c => c[0] === 'apply' && c[1].version === 'bbbbbbbbbbbb'), names);
+  check('...nor as you leave the app: closed or frozen mid-switch, a good copy would be blocked', !names.includes('apply'), names);
   check('no page errors', !errors.length, errors); }
-{ const { calls } = await run({ status: 'ready', version: 'cccccccccccc' }, leaveBattle);
-  check('leaving the app from a battle: nothing switches (it waits for the next start)', calls.some(c => c[0] === 'check') && !calls.some(c => c[0] === 'apply'), calls.map(c => c[0])); }
-{ const { calls } = await run({ status: 'none' }, leave);
+{ const { calls } = await run({ status: 'ready', version: 'cccccccccccc' }, back(2));
+  check('back after 2 minutes: nothing switches', calls.some(c => c[0] === 'check') && !calls.some(c => c[0] === 'apply'), calls.map(c => c[0])); }
+{ const { calls } = await run({ status: 'ready', version: 'cccccccccccc' }, back(11));
+  check('back on a menu after 11 minutes: the downloaded copy goes in, once', calls.filter(c => c[0] === 'apply' && c[1].version === 'cccccccccccc').length === 1, calls.map(c => c[0])); }
+{ const { calls } = await run({ status: 'ready', version: 'cccccccccccc' }, back(11, true));
+  check('back in a battle after 11 minutes: nothing switches (it waits for the next start)', calls.some(c => c[0] === 'check') && !calls.some(c => c[0] === 'apply'), calls.map(c => c[0])); }
+{ const { calls } = await run({ status: 'none' }, back(11));
   check('no update: nothing switches', !calls.some(c => c[0] === 'apply'), calls.map(c => c[0])); }
-{ const { calls } = await run({ status: 'failed', error: 'badSignature' }, leave);
+{ const { calls } = await run({ status: 'failed', error: 'badSignature' }, back(11));
   check('a refused update: nothing switches', !calls.some(c => c[0] === 'apply')); }
 await browser.close();
 

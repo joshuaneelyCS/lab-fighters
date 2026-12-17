@@ -59,14 +59,12 @@ const pg = await E(async () => {
   // quickly on, before the slide is over: the one left behind is out of reach all the same
   LF.showScr('shop'); await wait(100); await still(); const A = on(); LF.showScr('build'); await wait(50); const B = on(); LF.showScr('social'); await wait(50); LF.showScr('home'); await wait(100); await still();
   out.quick = { A: A.inert, B: B.inert, others: [...document.querySelectorAll('#pages .pg')].every(p => p.inert !== p.classList.contains('on')) };
-  LF.showScr('shop'); await wait(500); const ho = document.querySelector('.ho'); out.ho = ho && getComputedStyle(ho).willChange;
   LF.showScr('rewards'); await wait(900); const it = [...document.querySelectorAll('.rnode.locked .itm')]; out.itm = it.length && it.every(e => /paint/.test(getComputedStyle(e).contain) && parseFloat(getComputedStyle(e).paddingLeft) >= 12);
   LF.goHome(); await wait(400); return out;
 });
 check('every page rests on a transform that does nothing, on a layer of its own', pg.n >= 4 && pg.rest, [pg.n, pg.rest]);
 check('a page sliding away goes inert only when it is out of sight, and takes no taps on the way', pg.leaving.mid.peek && !pg.leaving.mid.inert && !pg.leaving.taps && pg.leaving.after && !pg.leaving.peek && !pg.leaving.now, pg.leaving);
 check('...also when you are off again before it is gone', pg.quick.A && pg.quick.B && pg.quick.others, pg.quick);
-check('the Shop\'s first case, always moving, is on a layer of its own', pg.ho === 'transform', pg.ho);
 check('a locked reward\'s filter keeps to its own box, with room for its shadow', pg.itm === true, pg.itm);
 
 // ---------- 1 and 3. a battle ----------

@@ -116,7 +116,7 @@ for (const [tier, lo, hi] of [['small', 0.025, 0.055], ['large', 0.08, 0.12], ['
   D.tutorial = true; D.coins = 1000;
   ok(LFDeals.today(D, I, 1, at(3, 9)) && !LFDeals.today(D, I, 1, at(3, 23)), 'today\'s deals are made once, and stay all day');
   const list = JSON.parse(JSON.stringify(D.deals.list)), cards = list.filter(d => d.cards);
-  eq([list.filter(d => !d.price).length, list[0].price, cards.length, list.at(-1).case], [1, 0, C.cards.length, C.last.case], 'one free, the cards, and a case at the end');
+  eq([list.filter(d => !d.price).length, list[0].price, cards.length, list.length, list.some(d => d.case)], [1, 0, C.cards.length, C.cards.length + 1, false], 'one free, then cards; never a case');
   eq(cards.map(d => Object.values(d.cards)[0]), C.cards, 'as many of each card as the settings say');
   ok(new Set(cards.map(d => Object.keys(d.cards)[0])).size === cards.length && cards.every(d => I.own[Object.keys(d.cards)[0]]), 'a different construct in each, all of them yours');
   ok(list.filter(d => d.was).every(d => d.price < d.was), 'a discount is a discount');
@@ -126,7 +126,8 @@ for (const [tier, lo, hi] of [['small', 0.025, 0.055], ['large', 0.08, 0.12], ['
   const c0 = D.coins, k = Object.keys(list[1].cards)[0], b = LFDeals.take(D, I, 1, 1, at(3, 12));
   eq([c0 - D.coins, I.spare[k], !!b], [list[1].price, C.cards[0], true], 'a card costs its price and goes to its construct');
   D.coins = 3; eq([LFDeals.take(D, I, 2, 1, at(3, 12)), D.coins], [null, 3], 'without the credits, nothing happens');
-  D.coins = 1000; const n = D.cases.length, o = LFDeals.take(D, I, list.length - 1, 1, at(3, 13)); ok(o && o.case && D.cases.length === n + 1, 'the case goes onto your shelf');
+  ok(LF_CONFIG.shop.filter(i => i.case).length === 2 && LF_CONFIG.shop.every(i => !i.case || i.pay === 'bucks'), 'cases are sold for Platinum Credits only');
+  eq(LFDeals.clean({day: 1, list: [{price: 0, coins: 15}, {price: 90, case: 'small', was: 120}], got: [0]}).list.length, 0, 'a day\'s deals from when one was a case for credits are made again');
   ok(LFDeals.left(at(3, 23)) === 3600e3, 'the time left runs to midnight');
   eq(LFDeals.take(D, I, 2, 1, at(4, 0)), null, 'yesterday\'s deal can\'t be bought after midnight');
   ok(LFDeals.free(D) && D.deals.got.length === 0 && JSON.stringify(D.deals.list) !== JSON.stringify(list), 'a new day: new deals, a new free one');
