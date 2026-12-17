@@ -20,21 +20,23 @@ LFUI.add('results', (() => {
   }
   // o (developer tools): {you, foe} changes to each player (victory, defeat, card...), preview: nothing about the save shown
   function show(rec, o = {}) {
-    if (cur) close(true); if (!o.preview && rec.id !== fed && U.pour) { fed = rec.id; U.pour.add(rec); }
+    if (cur) close(true); if (!o.preview && !rec.duel && rec.id !== fed && U.pour) { fed = rec.id; U.pour.add(rec); }
     const H = U.H, d = rec.rp.delta, coins = rec.coins.earned + rec.coins.promo, cases = casesOf(rec), top = cases.slice().sort((a, b) => TIERS.indexOf(b) - TIERS.indexOf(a))[0];
     const {mine, theirs} = players(rec, o), g = (cls, label, pic, num) => `<span class="g ${cls}" aria-label="${label}"><span class="pic">${pic}</span>${num}</span>`;
-    mine.body = `<span class="px-gain">${g('co', 'Credits', `<img src="${PIC.co}" alt="">`, '<b data-n="co">0</b>')}${g('rp' + (d < 0 ? ' down' : ''), 'Chemical X', `<img src="${PIC.rp}" alt="">`, '<b data-n="rp">0</b>')}${top ? g('ch', 'Specimen case', U.caseImg(top), `<b>\u00d7${cases.length}</b>`) : ''}</span>`;
+    const D = rec.duel, won = n => `<span class="px-tally">${n} ${n === 1 ? 'win' : 'wins'}</span>`;   // D: a round with a friend (index.html: DU): nothing is won by it, and after the first the rounds are counted
+    if (D) { if (D.you + D.foe > 1) { mine.body = won(D.you); theirs.body = won(D.foe); } }
+    else mine.body = `<span class="px-gain">${g('co', 'Credits', `<img src="${PIC.co}" alt="">`, '<b data-n="co">0</b>')}${g('rp' + (d < 0 ? ' down' : ''), 'Chemical X', `<img src="${PIC.rp}" alt="">`, '<b data-n="rp">0</b>')}${top ? g('ch', 'Specimen case', U.caseImg(top), `<b>\u00d7${cases.length}</b>`) : ''}</span>`;
     const btn = (act, pic, label) => `<button class="px-btn" type="button" data-act="${act}" aria-label="${label}"><img src="${pic}" alt="" draggable="false"></button>`;
     const sc = LFPresent.result({result: rec.result, top: mine, bot: theirs,
       low: `<div class="low">
-        ${rec.abandoned ? '<p class="note">You left the match, so it counted as a defeat.</p>' : ''}
+        ${D ? '<p class="note" role="status" hidden></p>' : ''}${rec.abandoned ? '<p class="note">You left the match, so it counted as a defeat.</p>' : ''}
         <div class="btns">${btn('again', PIC.again, 'Fight again')}${btn('home', PIC.okay, 'Okay')}</div>
       </div>`});
     const el = sc.el;
     document.body.appendChild(el);
     U.cover(el, 300);                  // (once it has faded in)
     const C = {el, sc, counters: [], done: false, rec}; if (U.credits) U.credits.warm();
-    cur = C;
+    cur = C; if (D) { C.done = true; return duel(C, D); }
     // the rewards, one after another on the scene's clock; q: skipped (or reduced motion), so straight to the end
     const rA = 1.15, rpEl = el.querySelector('[data-n="rp"]'), coEl = el.querySelector('[data-n="co"]');
     const fmtRp = v => (v > 0 ? '+' : v < 0 ? '\u2212' : '') + U.fmt(Math.abs(v));
@@ -73,6 +75,22 @@ LFUI.add('results', (() => {
     el.classList.add('px-tap'); el.addEventListener('keydown', () => el.classList.remove('px-tap'));   // (no ring round OKAY till a key is used: Safari shows it otherwise)
     try { el.querySelector('[data-act="home"]').focus({preventScroll: true, focusVisible: false}); } catch (err) {}
     return el;
+  }
+  // a round with a friend: the same scene with nothing won. FIGHT AGAIN asks them for another (its versus comes once they have asked too), OKAY leaves
+  function duel(C, D) {
+    const H = U.H, {el, sc} = C;
+    sc.start(); C.D = D; duelUI();
+    el.addEventListener('pointerdown', e => { if (!e.target.closest('button')) sc.skip(); });
+    el.querySelector('[data-act="home"]').addEventListener('click', () => { H.unlock(); D.leave(); });
+    el.querySelector('[data-act="again"]').addEventListener('click', () => { H.unlock(); H.buzz(25); D.again(); });
+    el.classList.add('px-tap'); el.addEventListener('keydown', () => el.classList.remove('px-tap'));
+    return el;
+  }
+  function duelUI() {                  // who is waiting for whom, or that they have gone
+    const C = cur, D = C && C.D; if (!D) return;
+    const s = D.state(), n = C.el.querySelector('.low .note'), b = C.el.querySelector('[data-act="again"]');
+    if (n.textContent !== (s.text || '')) { n.textContent = s.text || ''; n.hidden = !s.text; }
+    if (b.disabled !== !!s.off) b.disabled = !!s.off;
   }
   // FIGHT as soon as Home stands there ready (its button in place, nothing over it); not if something else has come up by then
   function refight() {
@@ -190,5 +208,5 @@ LFUI.add('results', (() => {
       if (done) done();
     });
   }
-  return {show, after, skip, close, promo, welcome, get open() { return !!cur; }, get scene() { return cur && cur.sc; }, get film() { return film; }};
+  return {show, after, skip, close, duelUI, promo, welcome, get open() { return !!cur; }, get scene() { return cur && cur.sc; }, get film() { return film; }};
 })());
