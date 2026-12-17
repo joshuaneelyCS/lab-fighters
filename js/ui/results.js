@@ -182,11 +182,12 @@ LFUI.add('results', (() => {
         <div class="mid">
           <span class="tk">TRAINING COMPLETE</span>
           <h1 id="tdH">You're a researcher!</h1>
+          ${U.guide.bar(6)}
+          <div class="td-sky" aria-hidden="true"><img src="media/guide/arms.webp?v=1" alt="" draggable="false"></div>
+          <p class="td-say"><b class="gd-tag">Dr. Sky</b>You’re ready. Go show those rival labs!</p>
           <div class="gl">
-            <div>${U.ic('coin')}<span><b>+${LF_CONFIG.coins.tutorial} credits</b>Spend them on upgrades and in the shop</span></div>
-            <div><span style="color:${L.tint}">${U.ic('lab')}</span><span><b>Lab clearance 1</b>${U.esc(L.name)}</span></div>
-            <div>${U.ic('drop')}<span><b>Chemical X: 0</b>Win battles. ${LFLabs.byN(2).min} opens Clearance 2 and its cards</span></div>
-            <div><span style="color:#ffd56a">${U.ic('gift')}</span><span><b>Rewards, Sandbox and Shop unlocked</b>Open the present for rewards</span></div>
+            <div>${U.ic('coin')}<b>+${LF_CONFIG.coins.tutorial}</b></div>
+            ${[['n-sandbox', 'Sandbox'], ['n-shop', 'Shop'], ['n-social', 'Social']].map(([i, n]) => `<div><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#${i}"/></svg><b>${n}</b></div>`).join('')}
           </div>
         </div>
         <div class="foot"><button class="pbtn orange" type="button" data-act="go">ENTER THE LAB</button></div>

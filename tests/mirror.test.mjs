@@ -89,7 +89,7 @@ const OWNED = () => ({ v: 7, step: 'done', got: true, won: 5, opened: 5, chest: 
 const arena = async ob => {
   const t = await open(ob);
   if (await E(t.page, () => LFProgress.tutorialDone())) { await tap(t, '.nv[data-go="social"]'); await sleep(400); await tap(t, '#socS [data-act="practice"]'); }   // past training, practice starts from the Social tab
-  else await tap(t, '#hmGo');
+  else await E(t.page, () => LF.tutStart());
   await sleep(200);
   await E(t.page, () => { LF.manual(true); LF.bot(false); });
   return t;

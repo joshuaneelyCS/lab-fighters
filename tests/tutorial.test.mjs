@@ -28,6 +28,7 @@ async function open(ob) {           // a phone; ob: a save to start from (none: 
   await page.goto(pathToFileURL(FILE).href);
   await page.waitForFunction(() => window.LF && window.LF.G);
   await page.waitForTimeout(250);
+  if (!ob) await page.evaluate(() => LF.tutStart());   // (a first visit opens on Home, with Dr. Sky: tests/guide)
   await page.evaluate(() => {         // strokes in arena units, and stepping time by hand
     const seg = (cs, n = 8) => { const o = [cs[0]]; for (let i = 1; i < cs.length; i++) for (let k = 1; k <= n; k++) o.push({ x: cs[i - 1].x + (cs[i].x - cs[i - 1].x) * k / n, y: cs[i - 1].y + (cs[i].y - cs[i - 1].y) * k / n }); return o; };
     window.TT = {
@@ -51,11 +52,11 @@ const FULL = 250;
 {
   const { page, context, errors } = await open();
   const a = await E(page, () => ({ step: LF.T.step, mode: LF.T.mode, hp: [LF.G.p.hp, LF.G.b.hp] }));
-  check('a first visit starts the star lesson', a.mode === 'tut' && a.step === 'spear' && a.hp[0] === 250 && a.hp[1] === 250, a);
+  check('training starts with the star lesson', a.mode === 'tut' && a.step === 'spear' && a.hp[0] === 250 && a.hp[1] === 250, a);
   check('a swipe reads as a wall and a ^ as a star (sanity)', await E(page, () => LF.gesture(TT.swipe(200, LF.H * 0.75), 'p').card === 'wall' && LF.gesture(TT.hat(200, LF.H * 0.75), 'p').card === 'spear'));
 
   const w = await E(page, () => { LF.release(TT.swipe(200, LF.H * 0.75)); return { walls: LF.G.p.walls.length, coach: TT.coach() }; });
-  check('the star lesson makes only stars: a swipe raises no wall, and the guide says what to draw', w.walls === 0 && /Draw \^ for a star/.test(w.coach), w);
+  check('the star lesson makes only stars: a swipe raises no wall, and the guide says what to draw', w.walls === 0 && /Draw \^/.test(w.coach), w);
 
   const s1 = await E(page, () => {
     LF.release(TT.hat(200, LF.H * 0.75)); const d = LF.stars('p')[0]; if (!d) return { star: false };
@@ -89,7 +90,7 @@ const FULL = 250;
   check('next: the wall lesson, still at 50', c2.step === 'wall' && c2.after === 50, c2);
 
   const w1 = await E(page, () => { LF.release(TT.hat(200, LF.H * 0.75)); return { stars: LF.stars('p').length, coach: TT.coach() }; });
-  check('the wall lesson makes only walls: a ^ makes no star', w1.stars === 0 && /Swipe sideways for a wall/.test(w1.coach), w1);
+  check('the wall lesson makes only walls: a ^ makes no star', w1.stars === 0 && /Swipe sideways/.test(w1.coach), w1);
   const w2 = await E(page, () => {
     const came = TT.until(() => LF.T.lane, 8); if (!came) return { came };
     TT.until(() => LF.T.lane.y > LF.H * 0.45, 8);
@@ -115,7 +116,7 @@ const FULL = 250;
 {
   const { page, context, errors } = await open();
   const a = await E(page, () => { LF.tutGo('crawl'); LF.G.b.hp = 230; LF.G.p.hp = 240; LF.release(TT.hat(120, LF.H * 0.72)); return { step: LF.T.step, stars: LF.stars('p').length, walls: LF.G.b.walls.length, coach: TT.coach() }; });
-  check('game 2\'s lesson: two walls of theirs; a ^ makes no star yet', a.step === 'crawl' && a.walls === 2 && a.stars === 0 && /Draw an X for a crawler/.test(a.coach), a);
+  check('game 2\'s lesson: two walls of theirs; a ^ makes no star yet', a.step === 'crawl' && a.walls === 2 && a.stars === 0 && /Draw an X/.test(a.coach), a);
   const b = await E(page, () => {
     LF.release(TT.x1(120, LF.H * 0.72)); LF.release(TT.x2(120, LF.H * 0.72));
     const c = LF.G.crawlers[0], made = !!c && c.st === 'idle', ask = { coach: TT.coach(), hint: LF.T.hint && LF.T.hint.kind };
@@ -179,8 +180,8 @@ const FULL = 250;
     return { sane, zOk, h0, h1, l0, l1, lz, lb, lf, l2 };
   });
   check('a U reads as a hand and an L as a laser (sanity)', r.sane, r);
-  check('the hand lesson: a ^ makes no star, a U makes the hand', r.h0.stars === 0 && /Draw a U for a hand/.test(r.h0.coach) && r.h1 === 1, r);
-  check('the laser lesson starts with the battery: no wall, no hand, no cannon yet; a Z makes the battery', r.zOk && r.l0.walls === 0 && /Draw a Z for a battery/.test(r.l0.coach) && r.l1 === 0 && r.lz.lasers === 0 && r.lb.cells === 1 && /an L inside its ring/.test(r.lb.coach), r);
+  check('the hand lesson: a ^ makes no star, a U makes the hand', r.h0.stars === 0 && /Draw a U/.test(r.h0.coach) && r.h1 === 1, r);
+  check('the laser lesson starts with the battery: no wall, no hand, no cannon yet; a Z makes the battery', r.zOk && r.l0.walls === 0 && /Draw a Z/.test(r.l0.coach) && r.l1 === 0 && r.lz.lasers === 0 && r.lb.cells === 1 && /an L inside its ring/.test(r.lb.coach), r);
   check('an L far from the battery makes no cannon (and spends no slot); one inside its ring does', r.lf.lasers === 0 && r.lf.slots === 0 && /inside your battery's ring/.test(r.lf.coach) && r.l2 === 1, r);
   check('the later lessons: no page errors', errors.length === 0, errors.join(' | '));
   await context.close();
@@ -238,17 +239,17 @@ const FULL = 250;
     LF.openChest(); const seen = [o.step], ok = [];
     for (const a of acts) { const [v, k] = a.split(':'); ok.push(v === 'c' ? LF.craft(k) : LF.upgrade(k)); seen.push(o.step); }
     LF.goHome();
-    return { seen, ok, go: document.getElementById('hmGo').textContent };
+    return { seen, ok, go: document.querySelector('#hub .hbattle').textContent };
   }, { n, acts });
   const fresh = async () => { await page.evaluate(() => { localStorage.clear(); }); await page.reload(); await page.waitForFunction(() => window.LF && window.LF.G); };
   const ORDERS = [
-    [1, ['u:spear', 'c:crawler'], 'crawl', 'Start game 2'], [1, ['c:crawler', 'u:spear'], 'crawl', 'Start game 2'], [1, ['c:crawler', 'u:spear', 'u:wall'], 'crawl', 'Start game 2'],
-    [2, [], 'done', 'Fight'], [2, ['u:crawler', 'u:spear'], 'done', 'Fight']   // the second chest is training's last
+    [1, ['u:spear', 'c:crawler'], 'crawl'], [1, ['c:crawler', 'u:spear'], 'crawl'], [1, ['c:crawler', 'u:spear', 'u:wall'], 'crawl'],
+    [2, [], 'done'], [2, ['u:crawler', 'u:spear'], 'done']   // the second chest is training's last
   ];
-  for (const [n, acts, les, go] of ORDERS) {
+  for (const [n, acts, les] of ORDERS) {
     await fresh();
     const r = await stage(n, acts);
-    check(`after chest ${n}: ${acts.join(', ')} → ${les} (${go})`, r.ok.every(Boolean) && (les === 'done' || !r.seen.includes('done')) && r.seen.at(-1) === les && r.go === go, r);
+    check(`after chest ${n}: ${acts.join(', ')} → ${les}, and FIGHT still says FIGHT`, r.ok.every(Boolean) && (les === 'done' || !r.seen.includes('done')) && r.seen.at(-1) === les && r.go === 'FIGHT', r);
   }
   check('the Lab in any order: no page errors', errors.length === 0, errors.join(' | '));
   await context.close();

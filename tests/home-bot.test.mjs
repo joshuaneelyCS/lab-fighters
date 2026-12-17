@@ -108,18 +108,14 @@ const settle = async (page, aim, secs = 2.5) => { await page.evaluate(([a, s]) =
   await context.close();
 }
 
-// ---- 1b. in training, the home shows just the robot: a waiting chest stands at its feet (its head and visor show above it), the button on the floor below ----
-for (const vp of [{ width: 390, height: 844 }, { width: 375, height: 667 }]) {
+// ---- 1b. in training: a chest you won stands on the platform (the robot's head shows above it), clear of the training's bar; FIGHT on the floor below, where it always is ----
+for (const vp of [{ width: 390, height: 844 }, { width: 375, height: 667 }, { width: 320, height: 568 }]) {
   const { context, page, errors } = await open(vp, { training: true });
-  const r = await page.evaluate(() => { const R = e => e.getBoundingClientRect(), vis = e => !e.hidden && R(e).width > 2 && getComputedStyle(e).visibility !== 'hidden';
-    return { crate: vis(document.getElementById('crate')), reveal: LF.kit.K.on && !document.getElementById('kit').hidden, words: ['hmT', 'hmS', 'deck', 'loot', 'hmTip'].filter(id => vis(document.getElementById(id))) }; });
-  check(`${vp.width}x${vp.height}: a won chest never waits on Home (its reveal opens), and no words or cards cover the robot`, !r.crate && r.reveal && r.words.length === 0, r);
-  await page.evaluate(() => LF.kit.close()); await sleep(600);
-  // after the chest: the button stands on the floor, between the platform and the menu (on the shortest phones there is no floor there: it stands over the platform's front, clear of the boots)
-  await page.evaluate(() => { LF.ob.step = 'upgrade'; LF.goHome(); }); await sleep(300);
-  const b = await page.evaluate(() => { const y = paintY(1226, 1080), g = document.getElementById('hmGo').getBoundingClientRect(), row = document.getElementById('hmRow'), n = document.getElementById('nav').getBoundingClientRect();
-    const bot = row.hidden ? g.bottom : row.getBoundingClientRect().bottom; return { foot: y[0], boots: y[1], top: g.top, bot, nav: n.top, mid: (g.top + bot) / 2, floor: (y[0] + n.top) / 2, cx: (g.left + g.right) / 2, vw: innerWidth }; });
-  check(`${vp.width}x${vp.height}: the button is on the floor between the platform and the menu`, b.top > b.boots && b.bot < b.nav - 20 && (vp.height < 700 || b.top > b.foot - 4) && Math.abs(b.cx - b.vw / 2) < 2, b);
+  const r = await page.evaluate(() => { const R = q => document.querySelector(q).getBoundingClientRect(), y = paintY(610, 1226, 1080), c = R('#crate'), b = R('#hub .trb'), g = R('#hub .hbattle'), n = R('#nav');
+    return { crate: !document.getElementById('crate').hidden, top: c.top, bottom: c.bottom, cx: c.left + c.width / 2, head: y[0], foot: y[1], bar: [b.top, b.bottom], go: [g.top, g.bottom], nav: n.top, says: document.querySelector('#hub .hbattle').textContent, vw: innerWidth }; });
+  const at = `${vp.width}x${vp.height}`;
+  check(`${at}: a won chest waits on the platform, the robot's head above it`, r.crate && r.top > r.head + 8 && Math.abs(r.cx - r.vw / 2) < 2 && r.bottom < r.foot + 30, r);
+  check(`${at}: the training's bar stands clear between the chest and FIGHT, which says FIGHT`, r.bar[0] > r.bottom - 12 && r.bar[1] <= r.go[0] && r.go[1] < r.nav && r.says === 'FIGHT', r);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, `home-bot-chest-${vp.width}.png`) });
   check('no errors', errors.length === 0, errors.join(' | '));
   await context.close();

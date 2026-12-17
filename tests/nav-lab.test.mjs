@@ -57,6 +57,16 @@ async function forgeThrough(t) {   // the new-card event Craft Construct opens o
 }
 // an element with a 3D model (ATOMS) is drawn as its picture with its symbol on a chip; one without, as a tile with its atomic number
 const rect = (page, sel) => E(page, s => { const e = document.querySelector(s); if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height, cx: r.left + r.width / 2, cy: r.top + r.height / 2 }; }, sel);
+// in training: Dr. Sky's lines tapped through, then the one thing the hand points at (see: only looked at)
+async function guided(t, sel, see) {
+  for (let i = 0; i < 80; i++) {
+    const n = await E(t.page, () => { const n = LFUI.guide.now; return n && { at: n.at, at0: n.at0 }; });
+    if (n && n.at0 === 'talk') { await t.page.touchscreen.tap(60, 120); await sleep(200); continue; }
+    if (n && n.at0 === 'point' && n.at === sel) { if (see) return true; const r = await E(t.page, q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, sel); await t.page.touchscreen.tap(...r); return true; }
+    await sleep(100);
+  }
+  throw new Error('the hand never pointed at ' + sel + ': ' + JSON.stringify(await E(t.page, () => LFUI.guide.now)));
+}
 async function tap(t, sel) {   // like a player: scroll it into view first if something covers it or it's off screen
   await settle(t.page);
   const r = await E(t.page, s => { const e = document.querySelector(s); if (!e) return null;
@@ -390,8 +400,7 @@ if (want(4)) {
   await t.page.waitForFunction(() => !LFUI.credits.cur, null, { timeout: 20000 }); await sleep(300);   // its credits fall first: until they are in, a tap only hurries them
   await tap(t, '.nv[data-go="build"]'); await sleep(400);
   const lk = await E(t.page, () => ({ st: Object.fromEntries([...document.querySelectorAll('#cardsL .hcell[data-k]')].map(c => [c.dataset.k, c.className.replace('hcell ', '')])),
-    lock: !!document.querySelector('.hcell[data-k="laser"] .hx-lk svg'), lbl: document.querySelector('.hcell[data-k="laser"] .hb').textContent, dark: getComputedStyle(document.querySelector('.hcell[data-k="laser"] .hx-face')).filter,
-    note: document.getElementById('bdN').hidden ? '' : document.getElementById('bdN').textContent }));
+    lock: !!document.querySelector('.hcell[data-k="laser"] .hx-lk svg'), lbl: document.querySelector('.hcell[data-k="laser"] .hb').textContent, dark: getComputedStyle(document.querySelector('.hcell[data-k="laser"] .hx-face')).filter }));
   check('three ownership states side by side', lk.st.spear.includes('s-own') && lk.st.hand.includes('s-bp') && lk.st.laser.includes('s-lock') && lk.st.ball.includes('s-lock'), lk.st);
   check('locked: darkened art with its silhouette still showing, centred padlock, and the clearance that opens it', lk.lock && lk.lbl === 'Clearance 3' && (v => v > 0.25 && v < 0.5)(+(/brightness\(([\d.]+)/.exec(lk.dark) || [])[1]), lk);
   await shot(t, '06-lab-states');
@@ -413,33 +422,35 @@ if (want(4)) {
 // ---------- 5. the first chest → upgrade with its atoms → create, all in the panel ----------
 if (want(5)) {
   const t = await open(CHEST1());
-  check('a won chest never waits on Home: its reveal opens straight away', await E(t.page, () => LF.scr === 'home' && document.getElementById('crate').hidden && LF.kit.K.on && !document.getElementById('kit').hidden && LF.ob.opened === 1));
+  check('a won chest waits on Home, on the platform', await E(t.page, () => LF.scr === 'home' && !document.getElementById('crate').hidden && !LF.kit.K.on));
+  await guided(t, '#crate'); await sleep(300);
+  check('tapped, its reveal opens', await E(t.page, () => document.getElementById('crate').hidden && LF.kit.K.on && !document.getElementById('kit').hidden && LF.ob.opened === 1));
   await t.page.waitForFunction(() => LF.kit.K.ready, null, { timeout: 5000 });
   for (let i = 0; i < 14 && !(await E(t.page, () => LF.kit.K.shown)); i++) { await t.page.touchscreen.tap(195, 300); await sleep(350); }   // like a player: a tap per reward
   await t.page.waitForFunction(() => LF.kit.K.shown, null, { timeout: 15000 });
   check('the chest reveal hands out every reward, then Collect', await E(t.page, () => !document.getElementById('kitGo').hidden && [...document.querySelectorAll('#kitLoot .loot')].every(e => e.classList.contains('on'))));
   await tap(t, '#kitGo');
   await t.page.waitForFunction(() => document.getElementById('kit').hidden, null, { timeout: 3000 }); await sleep(300);
-  const c = await E(t.page, () => ({ step: LF.ob.step, go: document.getElementById('hmGo').textContent, dot: !document.getElementById('nvLab').hidden, loot: !document.getElementById('loot').hidden, coins: LFProgress.coins() }));
-  check('chest opened: its 100 coins paid, Home shows just the robot and Upgrade cards, and the Lab button has a dot', c.step === 'upgrade' && c.go === 'Upgrade cards' && c.dot && !c.loot && c.coins === 100, c);
-  await tap(t, '#hmGo'); await sleep(400);
-  const g = await E(t.page, () => ({ scr: LF.scr, note: document.getElementById('bdN').textContent, guide: document.querySelector('.hcell.guide')?.dataset.k, bar: !!document.querySelector('.hcell[data-k="spear"] .hbar.ok svg') }));
-  check('Upgrade cards opens the Lab, pointing at the Salt Ninja Star: its 2 Na and 2 Cl are the 2 copies it needs, so it shows its upgrade arrow', g.scr === 'build' && g.guide === 'spear' && /Salt Ninja Star/.test(g.note) && g.bar, g);
-  await tap(t, '.hcell[data-k="spear"] .hex'); await sleep(450);
+  const c = await E(t.page, () => ({ step: LF.ob.step, go: document.querySelector('#hub .hbattle').textContent, dot: !document.getElementById('nvLab').hidden, coins: LFProgress.coins() }));
+  check('chest opened: its 100 coins paid, FIGHT still says FIGHT, and the Lab button has a dot', c.step === 'upgrade' && c.go === 'FIGHT' && c.dot && c.coins === 100, c);
+  await guided(t, '.nv[data-go="build"]'); await sleep(400);
+  const g = await E(t.page, () => ({ scr: LF.scr, guide: document.querySelector('.hcell.guide')?.dataset.k, bar: !!document.querySelector('.hcell[data-k="spear"] .hbar.ok svg') }));
+  check('the Lab opens, pointing at the Salt Ninja Star: its 2 Na and 2 Cl are the 2 copies it needs, so it shows its upgrade arrow', g.scr === 'build' && g.guide === 'spear' && g.bar, g);
+  await guided(t, '.hcell[data-k="spear"] .hex'); await sleep(450);
   const s1 = await E(t.page, () => ({ pulse: document.getElementById('dpUp').classList.contains('pulse'), ready: document.getElementById('dpUp').classList.contains('ready'), cost: document.querySelector('#dpUp small').textContent, crafting: !!document.querySelector('#dpCraft,#dpQ') }));
   check('its Upgrade button pulses, costing 50 coins even in training, with nothing to craft first', s1.pulse && s1.ready && s1.cost === '50' && !s1.crafting, s1);
-  await tap(t, '#dpUp'); await sleep(300);
-  const s2 = await E(t.page, () => ({ step: LF.ob.step, lv: LF.ob.lvl.spear, na: LF.ob.mats.Na, cl: LF.ob.mats.Cl, coins: LFProgress.coins(), toast: document.getElementById('toast').textContent }));
-  check('upgrade done (its 2 Na, 2 Cl and 50 coins spent): on to creating the Acid Crawler', s2.step === 'create' && s2.lv === 2 && s2.na === 0 && s2.cl === 0 && s2.coins === 50 && /Acid Crawler/.test(s2.toast), s2);
-  await tap(t, '#dpX'); await sleep(450);
+  await guided(t, '#dpUp'); await sleep(300);
+  const s2 = await E(t.page, () => ({ step: LF.ob.step, lv: LF.ob.lvl.spear, na: LF.ob.mats.Na, cl: LF.ob.mats.Cl, coins: LFProgress.coins() }));
+  check('upgrade done (its 2 Na, 2 Cl and 50 coins spent): on to creating the Acid Crawler', s2.step === 'create' && s2.lv === 2 && s2.na === 0 && s2.cl === 0 && s2.coins === 50, s2);
+  await guided(t, '#dpX'); await sleep(450);
   const gk = await E(t.page, () => document.querySelector('.hcell.guide')?.dataset.k);
   check('the guide moves to the crawler', gk === 'crawler', gk);
-  await tap(t, '.hcell[data-k="crawler"] .hex'); await sleep(450);
-  await tap(t, '#dpMake'); await forgeThrough(t);
+  await guided(t, '.hcell[data-k="crawler"] .hex'); await sleep(450);
+  await guided(t, '#dpMake'); await forgeThrough(t);
   const s3 = await E(t.page, () => ({ step: LF.ob.step, own: LF.ob.own.crawler, mats: LF.ob.mats }));
   check('Acid Crawler made: game 2\'s lesson is next', s3.step === 'crawl' && s3.own === 1 && s3.mats.H === 0 && s3.mats.F === 0, s3);
-  await tap(t, '.nv[data-go="home"]'); await sleep(400);
-  check('Home: Start game 2', await E(t.page, () => document.getElementById('hmGo').textContent) === 'Start game 2');
+  await guided(t, '.nv[data-go="home"]'); await sleep(400);
+  check('Home: FIGHT is next', await guided(t, '#hub .hbattle', true));
   check('no errors in the first-run flow', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
@@ -486,7 +497,7 @@ if (want(8)) {
 if (want(9)) for (const vp of [{ width: 320, height: 568 }, { width: 375, height: 667 }, { width: 430, height: 932 }, { width: 768, height: 1024 }, { width: 1280, height: 800 }]) {
   const t = await open(base(), vp);
   const tag = `${vp.width}×${vp.height}`;
-  const home = await E(t.page, () => { const b = document.getElementById('hmGo').getBoundingClientRect(), n = document.getElementById('nav').getBoundingClientRect(); return { over: b.bottom > n.top, ox: document.documentElement.scrollWidth - innerWidth }; });
+  const home = await E(t.page, () => { const b = document.querySelector('#hub .hbattle').getBoundingClientRect(), n = document.getElementById('nav').getBoundingClientRect(); return { over: b.bottom > n.top, ox: document.documentElement.scrollWidth - innerWidth }; });
   await tap(t, '.nv[data-go="build"]'); await sleep(400);
   const lab = await E(t.page, () => { const n = document.getElementById('nav').getBoundingClientRect(), comb = document.getElementById('cardsL').getBoundingClientRect(), cells = [...document.querySelectorAll('.hcell')].map(c => c.getBoundingClientRect()), ws = [...document.querySelectorAll('.nv')].map(b => Math.round(b.getBoundingClientRect().width));
     return { ox: document.documentElement.scrollWidth - innerWidth, nav: n.bottom <= innerHeight && n.left >= 0 && n.right <= innerWidth, fit: cells.every(r => r.left >= comb.left - 0.5 && r.right <= comb.right + 0.5), w: Math.round(cells[0].width), ws }; });
