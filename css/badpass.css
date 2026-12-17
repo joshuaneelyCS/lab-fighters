@@ -175,7 +175,7 @@
 .bp-new canvas{position:absolute;inset:0;width:100%;height:100%;display:none}
 .bp-new .bp-bot{position:relative;width:74%;height:94%;align-self:end}
 .bp-new.live canvas{display:block}.bp-new.live .bp-bot{display:none}
-/* what cases can hold, before any U-Bucks are spent on one */
+/* what cases can hold, before any Stars are spent on one */
 .bp-ow{order:2;padding:8px 8px 4px;border-radius:14px;background:#12072db3;box-shadow:inset 0 0 0 1.5px #ffffff26}
 .bp-odds{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;color:#fff;text-align:center;font:800 14px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .bpsh .bp-fine{order:3;margin-top:-6px;text-align:center;font-size:12px;line-height:1.2;color:#cdbcf2}

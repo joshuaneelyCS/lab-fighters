@@ -1,10 +1,10 @@
 // The Shop (css/shop.css, on the steel of css/steel.css): the offer of the day's key art at the top; the daily deals (js/core/deals.js:
-// construct cards for credits, one thing free, new at midnight); specimen cases and bundles of them; atom kits; credits for U-Bucks and
-// U-Bucks for money (the App Store, in the iPhone app: js/core/store.js); and the Market's shelves still to be filled, each with its
+// construct cards for credits, one thing free, new at midnight); specimen cases and bundles of them; atom kits; credits for Stars and
+// Stars for money (the App Store, in the iPhone app: js/core/store.js); and the Market's shelves still to be filled, each with its
 // picture and a strip of tape over it (LF_CONFIG.market). Tapping anything opens its sheet: what it is, what is in it, its price.
 // focus('bucks' | 'credits') scrolls to those two.
 LFUI.add('shop', (() => {
-  const U = LFUI, pic = n => `media/shop/${n}.webp?v=1`, P = () => LFProgress.pro, C = LF_CONFIG;
+  const U = LFUI, pic = n => `media/shop/${n}.webp?v=${n.startsWith('bk-') ? 2 : 1}`, P = () => LFProgress.pro, C = LF_CONFIG;
   let el = null;
 
   function init() {
@@ -19,7 +19,7 @@ LFUI.add('shop', (() => {
       if (what === 'prices') return refresh();
       if (what === 'arrived' && out) {            // a purchase finished outside the shop (on launch, or a parent approved it)
         const n = out.cases.length;
-        U.H.sfx('claim'); U.H.toast(`Your ${out.item.name} arrived${n ? `: ${n} case${n === 1 ? '' : 's'} in Rewards` : out.bucks ? `: ${U.fmt(out.bucks)} U-Bucks` : ''}.`);
+        U.H.sfx('claim'); U.H.toast(`Your ${out.item.name} arrived${n ? `: ${n} case${n === 1 ? '' : 's'} in Rewards` : out.bucks ? `: ${U.fmt(out.bucks)} Stars` : ''}.`);
         refresh(); U.H.navUI();
       }
     });
@@ -32,7 +32,7 @@ LFUI.add('shop', (() => {
   const img = (src, cls) => `<img class="${cls}" src="${src}" alt="" draggable="false" decoding="async">`;
   const caseImg = (tier, cls = 'cs') => img(U.H ? U.H.caseIcon(tier) : '', cls);   // each tier its own case: the briefcase, the toolbox, the crate
   const fan = (tier, n, cls = '') => { const k = Math.min(n, 3); return `<span class="fan n${k} ${cls}">${Array.from({length: k}, (_, i) => caseImg(tier, 'cs f' + i)).join('')}</span>`; };   // a few of the same, one in front
-  const money = it => it.pic ? img(pic(it.pic), 'mny') : U.crBag('mny');           // credits or U-Bucks by the pile: the owner's backpack for a small amount
+  const money = it => it.pic ? img(pic(it.pic), 'mny') : U.crBag('mny');           // credits or Stars by the pile: the owner's backpack for a small amount
   const atoms = (mats, cls = '') => `<span class="ats n${Object.keys(mats).length} ${cls}">${Object.entries(mats).map(([m, n]) => `<span>${U.H.atile(m)}<b>${n}</b></span>`).join('')}</span>`;
   const shadow = '<i class="gs"></i>', glint = '<i class="gl"></i>', name = k => U.H.CARDS[k].name;
   const priceLabel = (st, pr) => ({ok: pr, loading: '···', web: 'In the app', old: 'Update app'}[st] || 'Soon');
@@ -81,11 +81,11 @@ LFUI.add('shop', (() => {
     },
     credits() {
       const b = P().bucks;
-      return `<h2 class="bm c">Credits</h2><div class="g3">${C.exchange.map(it => `<button class="cx tl t3 c${b < it.bucks ? ' poor' : ''}" type="button" data-cx="${it.id}" aria-label="${U.fmt(it.coins)} credits: ${U.fmt(it.bucks)} U-Bucks">
+      return `<h2 class="bm c">Credits</h2><div class="g3">${C.exchange.map(it => `<button class="cx tl t3 c${b < it.bucks ? ' poor' : ''}" type="button" data-cx="${it.id}" aria-label="${U.fmt(it.coins)} credits: ${U.fmt(it.bucks)} Stars">
           <span class="nw">${shadow}${money(it)}<b class="n">${U.fmt(it.coins)}</b></span><span class="ft">${U.key('violet', U.price('bucks', it.bucks), 'price')}</span></button>`).join('')}</div>`;
     },
     bucks() {
-      return `<h2 class="bm v">U-Bucks</h2><div class="g3">${C.packs.filter(i => i.bucks && !i.cases).map(it => `<button class="bkp tl t3 v" type="button" data-pack="${it.id}" aria-label="${U.esc(it.name)}: ${U.fmt(it.bucks)} U-Bucks, ${says(it.id)}">
+      return `<h2 class="bm v">Stars</h2><div class="g3">${C.packs.filter(i => i.bucks && !i.cases).map(it => `<button class="bkp tl t3 v" type="button" data-pack="${it.id}" aria-label="${U.esc(it.name)}: ${U.fmt(it.bucks)} Stars, ${says(it.id)}">
           <span class="nw">${shadow}${money(it)}<b class="n">${U.fmt(it.bucks)}</b></span><span class="ft">${buyKey(it.id)}</span></button>`).join('')}</div>`;
     },
     market() {
@@ -117,7 +117,7 @@ LFUI.add('shop', (() => {
     U.setText(b, ago());
   }
   function refresh() { if (on()) render(); }
-  // scroll to the U-Bucks ('bucks') or the credits for bucks ('credits'), as the + on the Battle page's tubes do
+  // scroll to the Stars ('bucks') or the credits for bucks ('credits'), as the + on the Battle page's tubes do
   function focus(what) {
     const s = el && el.querySelector(what === 'credits' ? '#shopCredits' : '#shopBucks'), body = el && el.querySelector('.pbody');
     if (!s || !body) return;
@@ -173,10 +173,10 @@ LFUI.add('shop', (() => {
     if (out.case) bought([out.case]);
   }
 
-  // credits for U-Bucks: never the other way round
+  // credits for Stars: never the other way round
   async function askOffer(id) {
     const H = U.H, it = C.exchange.find(s => s.id === id), p = P(); if (!it) return;
-    if (p.bucks < it.bucks) { H.sfx('deny'); H.buzz(30); H.toast(`${U.fmt(it.bucks - p.bucks)} more U-Bucks needed`); focus('bucks'); return; }
+    if (p.bucks < it.bucks) { H.sfx('deny'); H.buzz(30); H.toast(`${U.fmt(it.bucks - p.bucks)} more Star${it.bucks - p.bucks === 1 ? '' : 's'} needed`); focus('bucks'); return; }
     if (!await sheet({light: 'c', art: stand(money(it)), title: `${U.fmt(it.coins)} Credits`, yes: U.price('bucks', it.bucks), tone: 'violet'})) return;
     const at = cardPoint(`[data-cx="${id}"]`), out = LFProgress.exchange(id);
     if (!out) { H.sfx('deny'); return; }
@@ -193,7 +193,7 @@ LFUI.add('shop', (() => {
   async function askPack(id) {
     const H = U.H, it = LFStore.pack(id);
     if (!it) return;
-    const isB = !!it.bucks && !it.cases;          // U-Bucks, not cases
+    const isB = !!it.bucks && !it.cases;          // Stars, not cases
     const st = LFStore.state(id);
     if (st === 'web') { H.sfx('deny'); return H.toast('Sold in the iPhone app'); }
     if (st === 'old') { H.sfx('deny'); return H.toast('Update the app in TestFlight'); }
@@ -201,7 +201,7 @@ LFUI.add('shop', (() => {
     if (st !== 'ok') { LFStore.load(true); H.sfx('deny'); return H.toast('The App Store isn\'t selling this right now. Try again in a little while.'); }
     if (LFStore.busy) return H.toast('Finishing your last purchase…');
     const tier = tierOf(it), n = caseCount(it), buy = `<b>${U.cash(LFStore.price(id))}</b>`;
-    const yes = await sheet(isB ? {light: 'v', art: stand(money(it)), title: `${U.fmt(it.bucks)} U-Bucks`, yes: buy, tone: 'green'}
+    const yes = await sheet(isB ? {light: 'v', art: stand(money(it)), title: `${U.fmt(it.bucks)} Stars`, yes: buy, tone: 'green'}
       : {light: TINT[tier], art: stand(fan(tier, n, 'lg'), n > 1 ? '×' + n : ''), title: it.name, body: U.caseInside(tier), yes: buy, tone: 'green'});
     if (!yes) return;
     const btn = el && el.querySelector(`[data-pack="${id}"]`);
@@ -211,7 +211,7 @@ LFUI.add('shop', (() => {
     if (r.status === 'ok' && r.out) {
       if (r.out.dup) { refresh(); return; }
       H.sfx('claim'); H.buzz(20);
-      if (isB) {                                 // the banknotes flutter into the bucks chip
+      if (isB) {                                 // the Stars fly into their chip
         const at = cardPoint(`[data-pack="${id}"]`), got = r.out.bucks || 0;
         U.hold(0, got); render(); H.navUI(); U.confetti();
         flyTo('bucks', at, got);
@@ -223,7 +223,7 @@ LFUI.add('shop', (() => {
       return;
     }
     if (r.status === 'cancelled') return;
-    if (r.status === 'pending') return H.toast(`Waiting for approval. Your ${isB ? 'bucks arrive' : 'cases arrive'} as soon as the purchase is approved.`);
+    if (r.status === 'pending') return H.toast(`Waiting for approval. Your ${isB ? 'Stars arrive' : 'cases arrive'} as soon as the purchase is approved.`);
     if (r.status === 'busy') return H.toast('Finishing your last purchase…');
     H.sfx('deny'); H.buzz(30);
     H.toast(r.status === 'unavailable' ? 'The App Store isn\'t selling this right now.' : 'The purchase didn\'t go through. You weren\'t charged.');

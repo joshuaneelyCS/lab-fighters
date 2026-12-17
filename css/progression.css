@@ -36,9 +36,9 @@
 .pbtn.sm.orange{box-shadow:0 3px 0 #a8410a,0 8px 16px #f25a0a44}
 .pbtn.sm.cyan{box-shadow:0 3px 0 #087399,0 8px 16px #0fb2d844}
 .pbtn.sm.green{box-shadow:0 3px 0 #11692f,0 8px 16px #1d9a4a44}
-.bkfly{position:fixed;z-index:90;left:0;top:0;width:44px;height:35px;margin:-17px 0 0 -22px;pointer-events:none;filter:drop-shadow(0 0 5px #c4a2ff) drop-shadow(0 2px 3px #0006)}
+.bkfly{position:fixed;z-index:90;left:0;top:0;width:38px;height:36px;margin:-18px 0 0 -19px;pointer-events:none;filter:drop-shadow(0 0 5px #ff5a64) drop-shadow(0 2px 3px #0006)}
 .bkfly .ico{display:block;width:100%;height:100%;transform:rotate(var(--r,0deg))}
-.cchip.bucks svg{width:30px;height:24px}
+.cchip.bucks svg{width:27px;height:26px}
 .crspin.coinfly{position:fixed;z-index:90;left:0;top:0;width:34px;margin:-16px 0 0 -17px;pointer-events:none;filter:drop-shadow(0 0 5px #7cd0ff) drop-shadow(0 2px 3px #0006)}
 
 /* ---------- credits: the Cosmic Credit (tools/blender/cosmic_credit.py). Its still icon is the i-coin symbol; its spin, --credit-spin, is --credit-n frames of half a turn in one row (tools/credit_embed.py).
@@ -180,7 +180,7 @@
 #hub{--ol:#04141b;--txo:0 2px 0 var(--ol),1px 0 0 var(--ol),-1px 0 0 var(--ol),0 1px 0 var(--ol),0 -1px 0 var(--ol),1px 1px 0 var(--ol),-1px 1px 0 var(--ol),1px -1px 0 var(--ol),-1px -1px 0 var(--ol);position:absolute;inset:0;z-index:2;display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:12px;max-width:560px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) calc(var(--navsp) + 14px) max(14px,env(safe-area-inset-left));color:#fff}
 #hub[hidden]{display:none}
 :is(#hub,#resbar) button{margin:0;border:0;color:#fff;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-/* the resource bar: your level, credits and U-Bucks, pinned at the top of Home, the Lab and the Shop while the pages slide under it;
+/* the resource bar: your level, credits and Stars, pinned at the top of Home, the Lab and the Shop while the pages slide under it;
    it fades away on the Sandbox and Social pages */
 #resbar{--ol:#04141b;--txo:0 2px 0 var(--ol),1px 0 0 var(--ol),-1px 0 0 var(--ol),0 1px 0 var(--ol),0 -1px 0 var(--ol),1px 1px 0 var(--ol),-1px 1px 0 var(--ol),1px -1px 0 var(--ol),-1px -1px 0 var(--ol);position:absolute;z-index:6;left:0;right:0;top:0;max-width:560px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));color:#fff;pointer-events:none;opacity:0;visibility:hidden;transform:translateY(-6px);transition:opacity .2s ease-out,transform .2s ease-out,visibility 0s linear .2s}
 #resbar.on{opacity:1;visibility:visible;transform:none;transition:opacity .2s ease-out,transform .2s ease-out}
@@ -192,18 +192,18 @@
 .hub-res{display:flex;gap:25px;padding:4px 0 0 18px}
 .hub-res>.tube{flex:1 1 0;min-width:0;transition:transform .12s,flex-grow .26s cubic-bezier(.3,.7,.2,1),padding .26s cubic-bezier(.3,.7,.2,1),margin .26s cubic-bezier(.3,.7,.2,1),opacity .18s}
 .hub-res>.tube.lv{flex-grow:.46}.hub-res>.tube.cr{flex-grow:.66}.hub-res>.tube.bk{flex-grow:.81}
-/* on Home your name plate says your level (css/plate.css), so the credits and the U-Bucks have the bar: half of the screen each, icon and all */
+/* on Home your name plate says your level (css/plate.css), so the credits and the Stars have the bar: half of the screen each, icon and all */
 #resbar.home .hub-res>.tube.lv{flex-grow:0;padding-left:0;padding-right:0;margin-right:-25px;opacity:0;visibility:hidden;pointer-events:none}
 #resbar.home .hub-res>:is(.tube.cr,.tube.bk){flex-grow:1}
-#resbar.home .hub-res>.tube.cr{margin:0 4px 0 2px}#resbar.home .hub-res>.tube.bk{margin-left:5px}
+#resbar.home .hub-res>.tube.cr{margin:0 4px 0 2px}#resbar.home .hub-res>.tube.bk{margin-left:5px;padding-left:32px}
 .tube{position:relative;isolation:isolate;display:flex;align-items:center;gap:6px;height:32px;padding:0 4px 0 28px;border-radius:11px;background:none;transition:transform .12s}
 .tube::before{content:"";position:absolute;z-index:-1;inset:-16px;border:0 solid transparent;border-width:0 30px;border-image:var(--hn-pill) 0 22.73% fill/0 30px stretch;pointer-events:none}   /* its 16 px margin holds the glass's halo; 30 of its 132 px each end stay unstretched */
 .tube:active{transform:scale(.96)}
 .tube>.ico{position:absolute;left:-19px;top:50%;width:44px;height:44px;margin-top:-22px;filter:drop-shadow(0 2px 0 #04141bcc) drop-shadow(0 0 7px #6cc6ff73)}
 .tube:is(.cr,.bk) b{flex:1;padding-right:2px;text-align:right;font:800 20px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:var(--txo)}
 .tube.cr{padding-right:9px}
-/* the Universal Bucks: the banknotes are wider than the credit, so they hang further off the end */
-.tube.bk>.ico{left:-25px;width:52px;height:42px;margin-top:-22px;filter:drop-shadow(0 2px 0 #04141bcc) drop-shadow(0 0 7px #c4a2ff6b)}
+/* the Stars: five thin points look smaller than the credit's hexagon, so they are drawn a little bigger */
+.tube.bk>.ico{left:-21px;width:48px;height:46px;margin-top:-24px;filter:drop-shadow(0 2px 0 #04141bcc) drop-shadow(0 0 7px #ff4a5673)}
 .tube-plus{flex:none;display:grid;place-items:center;width:23px;height:23px;border-radius:8px;background:linear-gradient(#80f290,#25b24c 55%,#178a37);box-shadow:0 0 0 1.5px var(--ol),inset 0 1.5px 0 #ffffffb8,inset 0 -2px 0 #0f6a2a}
 .tube-plus .ico{width:15px;height:15px;color:#fff;filter:drop-shadow(0 1px 0 #0b4d1f)}
 .tube.lv{padding:0 5px 0 30px}
@@ -462,17 +462,17 @@
 :is(#loot,#kitLoot).many .loot.coin .coin-ic.bag{width:50px;height:52px}
 :is(#loot,#kitLoot).many .loot.coin .crbag{height:55px}
 @keyframes crBag{0%,100%{transform:translateY(1px) rotate(-3deg)}50%{transform:translateY(-3px) rotate(3deg)}}
-/* Universal Bucks out of a case: rare, so they glow violet and come out last */
-.loot.bucks{--c:#9a6cff}
-.loot.bucks .bk-ic{position:relative;display:grid;place-items:center;width:72px;height:58px}
-.loot.bucks .bk-ic::before{content:"";position:absolute;inset:-40%;border-radius:50%;background:radial-gradient(closest-side,#e2d2ffc0,#9a6cff55 52%,#0000);animation:crHalo 1.2s ease-in-out infinite alternate}
-.loot.bucks .bk-ic .ico{position:relative;width:76px;height:60px;filter:drop-shadow(0 0 7px #c4a2ff) drop-shadow(0 3px 5px #0009)}
+/* Stars out of a case: rare, so they glow red and come out last */
+.loot.bucks{--c:#ff4a55}
+.loot.bucks .bk-ic{position:relative;display:grid;place-items:center;width:68px;height:62px}
+.loot.bucks .bk-ic::before{content:"";position:absolute;inset:-40%;border-radius:50%;background:radial-gradient(closest-side,#ffd8c4c0,#ff3a4655 52%,#0000);animation:crHalo 1.2s ease-in-out infinite alternate}
+.loot.bucks .bk-ic .ico{position:relative;width:72px;height:68px;filter:drop-shadow(0 0 7px #ff6a70) drop-shadow(0 3px 5px #0009)}
 .loot.bucks .tw{position:absolute;width:16px;height:16px;background:#fff;clip-path:polygon(50% 0,59% 41%,100% 50%,59% 59%,50% 100%,41% 59%,0 50%,41% 41%);animation:crTw 1.6s ease-in-out infinite;opacity:0}
 .loot.bucks .tw:nth-of-type(1){top:-8px;right:-6px}
 .loot.bucks .tw:nth-of-type(2){bottom:0;left:-8px;width:11px;height:11px;animation-delay:.55s}
 .loot.bucks .tw:nth-of-type(3){top:6px;left:0;width:8px;height:8px;animation-delay:1.1s}
-:is(#loot,#kitLoot).many .loot.bucks .bk-ic{width:50px;height:42px}
-:is(#loot,#kitLoot).many .loot.bucks .bk-ic .ico{width:54px;height:43px}
+:is(#loot,#kitLoot).many .loot.bucks .bk-ic{width:48px;height:44px}
+:is(#loot,#kitLoot).many .loot.bucks .bk-ic .ico{width:50px;height:47px}
 @media (prefers-reduced-motion:reduce){.loot.coin .crbag,.loot.coin .coin-ic::before,.loot.coin .tw,.loot.bucks .bk-ic::before,.loot.bucks .tw{animation:none}}
 .vdeck{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:2px}
 .vdeck .card-ic{width:26px;height:30px}

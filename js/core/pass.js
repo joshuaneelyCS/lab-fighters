@@ -1,7 +1,7 @@
 // The Bad Pass, the game's battle pass: how far you are, what each tier gives, and handing it out, once each.
 // It fills with Chemical X, the liquid of your rank flask: what a ranked match adds there goes in here too, and never comes out
-// again. Every LF_CONFIG.pass.need of it is a tier, and U-Bucks fill the tier you are on (skip). A tier holds two rewards: one in
-// the free lane and one in the Bad lane, which is yours once you unlock the pass with U-Bucks (tiers you passed before count too).
+// again. Every LF_CONFIG.pass.need of it is a tier, and Stars fill the tier you are on (skip). A tier holds two rewards: one in
+// the free lane and one in the Bad lane, which is yours once you unlock the pass with Stars (tiers you passed before count too).
 // The record is pro.pass {id, v, xp: how much has gone in, own, got: {'f1': 1, 'b1': 1, ...}}; a new pass (another
 // LF_CONFIG.pass.id) starts it afresh. v 2: xp is Chemical X; before that it was points, 100 to a tier (clean() turns them over).
 // Nothing here touches the screen or saves: LFProgress does that, and the screen is js/ui/badpass.js.
@@ -40,13 +40,13 @@ window.LFPass = (() => {
     r.xp = Math.min(cap(), r.xp + Math.max(0, Math.floor(+n || 0)));
     return {gained: r.xp - was, from, to: at(pro).tier};
   }
-  function buy(pro) {                 // the Bad lane, for U-Bucks
+  function buy(pro) {                 // the Bad lane, for Stars
     const r = rec(pro);
     if (r.own || pro.bucks < C().price) return false;
     pro.bucks -= C().price; r.own = true;
     return true;
   }
-  function fillCost(pro) { const a = at(pro); return a.max ? 0 : Math.ceil(C().fill * (a.need - a.into) / a.need); }   // U-Bucks for what the tier you are on still lacks
+  function fillCost(pro) { const a = at(pro); return a.max ? 0 : Math.ceil(C().fill * (a.need - a.into) / a.need); }   // Stars for what the tier you are on still lacks
   function fill(pro) {                // fills it, and you are on the next. {cost, from, to}, or null
     const r = rec(pro), from = at(pro), cost = fillCost(pro);
     if (from.max || pro.bucks < cost) return null;

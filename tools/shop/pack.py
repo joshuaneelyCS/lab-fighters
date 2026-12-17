@@ -23,8 +23,8 @@ J = {'wall': lambda: save('shop/wall', bloom(load('wall'), 0.30, wrap=True)[...,
 for t in 'cva': J['beam-' + t] = lambda t=t: save('shop/beam-' + t, bloom(load('beam-' + t), 0.5), None, 88)
 for t in 'cvag':
     for w in ('t3', 't2'): J[f'{w}-{t}'] = lambda t=t, w=w: save(f'shop/{w}-{t}', bloom(load(f'{w}-{t}'), 0.5), None, 86)
-def pile(n):                                                                          # cut to what is in it, its colours a little stronger
-    a = cut(bloom(load(n), 0.22, 0.9), 2); c = a[..., :3]; g = c.mean(-1, keepdims=True); a[..., :3] = np.clip(g + (c - g) * 1.28, 0, 1) ** 1.12; h, w = a.shape[:2]; save('shop/' + n, a, (440, round(h * 440 / w)), 86)
+def pile(n):                                                                          # cut to what is in it, its colours a little stronger (the Stars are strong enough)
+    a = cut(bloom(load(n), 0.22, 0.9), 2); c = a[..., :3]; g = c.mean(-1, keepdims=True); a[..., :3] = np.clip(g + (c - g) * (1.06 if n[0] == 'b' else 1.28), 0, 1) ** 1.12; h, w = a.shape[:2]; save('shop/' + n, a, (440, round(h * 440 / w)), 86)
 for n in ('cr-m', 'cr-l', 'bk-s', 'bk-m', 'bk-l'): J[n] = lambda n=n: pile(n)
 for n in ('t1-g', 'ts-c', 'ts-v', 'ts-a', 'ts-g'): J[n] = lambda n=n: save('shop/' + n, bloom(load(n), 0.5), None, 86)
 J['tw-v'] = lambda: save('shop/tw-v', bloom(load('tw-v'), 0.5), None, 86)

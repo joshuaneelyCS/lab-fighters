@@ -2,7 +2,7 @@
    rendered in Blender (tools/shop/art.py → media/shop, media/social); this sheet only places the pictures and the words on them.
    .stl: the page: the wall behind, its own lights down both sides, scrolling under the tubes at the top
    .bm: a lit sign over a section · .tl: a lit niche with a foot for its price (.t3 three to a row, .t2 two, .t1 the whole width)
-   .key: a glossy key (blue: credits, violet: U-Bucks, green: money or free, orange: go, grey: not now) · .shsh: the sheets */
+   .key: a glossy key (blue: credits, violet: Stars, green: money or free, orange: go, grey: not now) · .shsh: the sheets */
 /* .stx: anything else made of these pieces (the challenge bar, the Duel page) */
 .stx{--wd:'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;--one:0 2px 0 var(--ol)}
 .stl{--wd:'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;--one:0 2px 0 var(--ol);

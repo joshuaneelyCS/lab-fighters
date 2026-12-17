@@ -133,18 +133,16 @@ def credit(at, size, turn):
     if not CR: CR = credits()
     ms, mid, big, thin = CR; up = {0: Matrix.Rotation(math.radians(90), 4, 'Z'), 1: Matrix.Identity(4), 2: Matrix.Rotation(math.radians(90), 4, 'X')}[thin]   # its face to you
     for s in ms: o = s.copy(); sc.collection.objects.link(o); o.matrix_world = Matrix.Translation(at) @ Euler([math.radians(t) for t in turn]).to_matrix().to_4x4() @ Matrix.Scale(size / big, 4) @ up @ Matrix.Translation(-mid) @ s.matrix_world
-BK = None
-def buck(at, w, turn, bend=0.25):                                                     # a U-Buck, bent by the air
-    global BK
-    if not BK:
-        BK = bpy.data.materials.new('buck'); BK.use_nodes = True; N, L = BK.node_tree.nodes, BK.node_tree.links; b = N['Principled BSDF']; t = N.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(SRC, 'bucks/universal-buck.webp')); L.new(t.outputs[0], b.inputs['Base Color']); L.new(t.outputs[1], b.inputs['Alpha']); b.inputs['Roughness'].default_value = 0.35; b.inputs['Coat Weight'].default_value = 0.5
-        BK['ar'] = t.image.size[1] / t.image.size[0]
-    h = w * BK['ar']; bm = bmesh.new(); uv = bm.loops.layers.uv.new('uv'); nx, nz = 24, 8; g = [[bm.verts.new(((i / nx - 0.5) * w, bend * w * (math.sin(i / nx * 4.2 + 0.4) * 0.5), (j / nz - 0.5) * h)) for i in range(nx + 1)] for j in range(nz + 1)]
-    for j in range(nz):
-        for i in range(nx):
-            f = bm.faces.new((g[j][i], g[j][i + 1], g[j + 1][i + 1], g[j + 1][i]))
-            for l, (a, b) in zip(f.loops, ((i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1))): l[uv].uv = (a / nx, b / nz)
-    me = bpy.data.meshes.new('buck'); bm.to_mesh(me); bm.free(); me.materials.append(BK); [setattr(p, 'use_smooth', True) for p in me.polygons]; o = bpy.data.objects.new('buck', me); sc.collection.objects.link(o); o.location = at; o.rotation_euler = [math.radians(t) for t in turn]
+ST = None
+def star(at, w, turn=(0, 0, 0), m=None):                                              # a Star, the owner's picture swollen into a solid one (tools/star_embed.py), w across, its face to you; or placed by a matrix
+    global ST
+    if not ST:
+        d = np.load(os.path.join(SRC, 'stars/star.npz')); mt = bpy.data.materials.new('star'); mt.use_nodes = True; N, L = mt.node_tree.nodes, mt.node_tree.links; b = N['Principled BSDF']; t = N.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(SRC, 'stars/star-cut.png')); t.extension = 'EXTEND'
+        dk = N.new('ShaderNodeMix'); dk.data_type = 'RGBA'; dk.blend_type = 'MULTIPLY'; dk.inputs[0].default_value = 1; L.new(t.outputs[0], dk.inputs[6]); dk.inputs[7].default_value = (0.20, 0.13, 0.15, 1); L.new(dk.outputs[2], b.inputs['Base Color'])      # mostly its own light, from inside: a lit red goes pink
+        L.new(t.outputs[0], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = 0.62; b.inputs['Specular IOR Level'].default_value = 0.1; b.inputs['Roughness'].default_value = 0.3; b.inputs['Coat Weight'].default_value = 0.55; b.inputs['Coat Roughness'].default_value = 0.05
+        ST = bpy.data.meshes.new('star'); ST.from_pydata(d['v'].tolist(), [], [[i for k, i in enumerate(f) if i not in f[:k]] for f in d['f'].tolist()]); li = np.zeros(len(ST.loops), np.int32); ST.loops.foreach_get('vertex_index', li); ST.uv_layers.new(name='uv').data.foreach_set('uv', d['uv'][li].ravel())
+        bm = bmesh.new(); bm.from_mesh(ST); bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); bm.to_mesh(ST); bm.free(); ST.materials.append(mt); [setattr(p, 'use_smooth', True) for p in ST.polygons]
+    o = bpy.data.objects.new('star', ST); sc.collection.objects.link(o); o.matrix_world = (m or Matrix.Translation(at) @ Euler([math.radians(t) for t in turn]).to_matrix().to_4x4()) @ Matrix.Scale(w, 4); return o
 
 # ---------- the key art ----------
 def studio(top, low, power, dark='#54308f', mid='#8c46c8', line='#ffd9ee'):                                                          # what shines on chrome and gold: a bright room behind the camera, seen only in them
@@ -175,7 +173,7 @@ def hero():
     robot('rubber', '#ff5f22', 'rubber', (-2.62, 2.4, 1.15), 20, lean=(0, -10))
     # what flies out of it
     for at, s, t in [((-3.15, -2.4, 1.75), 0.62, (20, 30, 25)), ((0.62, -2.4, 1.75), 0.66, (-25, -20, -35)), ((-4.3, 4.6, 7.1), 0.8, (30, 40, 10)), ((1.5, 4.6, 7.0), 0.85, (-20, 10, 40)), ((4.6, 5.0, 6.3), 0.8, (40, 20, 30)), ((2.7, 5.6, 5.6), 0.62, (10, 60, 0)), ((5.3, 3.0, 2.2), 0.8, (-30, 20, 20)), ((-0.9, 5.2, 8.0), 0.66, (70, 10, 30)), ((3.1, 4.2, 1.8), 0.7, (25, -35, 10))]: credit(Vector(at), s, t)
-    for at, w, t in [((2.3, 4.0, 4.7), 1.15, (-12, -24, -30)), ((3.7, 4.4, 7.7), 1.25, (14, 30, 20)), ((-2.9, 5.0, 7.9), 1.2, (0, -12, 24)), ((5.5, 4.6, 4.4), 1.1, (10, 24, -25))]: buck(at, w, t)
+    for at, w, t in [((2.3, 4.0, 4.7), 1.15, (-12, -24, -30)), ((3.7, 4.4, 7.7), 1.25, (14, 30, 20)), ((-2.9, 5.0, 7.9), 1.2, (0, -12, 24)), ((5.5, 4.6, 4.4), 1.1, (10, 24, -25))]: star(at, w, t)
     pink, lime = mat('pink', '#ff1f8f', 0.0, 0.10, coat=1.0, emit='#ff1f8f', power=0.15), mat('lime', '#a6f01a', 0.0, 0.10, coat=1.0, emit='#a6f01a', power=0.2)
     for k in range(70):
         a = rnd(0, 2 * math.pi); q = rnd(2.6, 6.4); r = rnd(0.035, 0.12) * (1.3 if q < 4 else 0.9); ball((c[0] + q * math.cos(a) * 1.15, rnd(1.5, 5.5), c[2] + q * math.sin(a) * 0.85), r, pink if k % 3 else lime, (math.cos(a) * rnd(0.6, 2.4), 0, math.sin(a) * rnd(0.6, 2.4)), 28)

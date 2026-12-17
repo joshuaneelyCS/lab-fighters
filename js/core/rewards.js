@@ -8,7 +8,7 @@ window.LFRewards = (() => {
     got.cards = I.rollCards(n, K.kinds, inv, r);
     if (!I.cardCount(got)) got.coins += n * CF().cardCoins;        // every construct is at the top level: credits instead
     got.mats = I.rollElements(I.between(r, K.elements), inv, labN, r);
-    if (K.bucks && r() < K.bucks.p) got.bucks = I.between(r, K.bucks.n);   // rarely, Universal Bucks
+    if (K.bucks && r() < K.bucks.p) got.bucks = I.between(r, K.bucks.n);   // rarely, Stars
     return got;
   }
   function addCase(pro, tier, src) {
