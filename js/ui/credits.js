@@ -17,9 +17,9 @@ LFUI.add('credits', (() => {
   let cur = null, off = false, hold = false, tired = false;    // tired: this phone couldn't keep up, so it isn't asked again (until the app is next opened)
 
   // ---------- sound: the owner's click (two metal bars touching), made into a set of hits ----------
-  // tools/credit_clicks.py takes their one recording apart into 23, all at the same pitch (they are all the same metal), each with the bars touching its own way. They come one
+  // tools/credit_clicks.py takes their one recording apart into 23: their recording and nothing else, all at its own pitch (they are all the same metal), each with the bars touching its own way. They come one
   // after another in one sound (CREDITHITS in index.html), SLOT seconds each: on other credits, on the floor, settling, and the last one's slam
-  const SLOT = 0.3, KIT = {metal: 12, floor: 4, tick: 6, slam: 1}, LOUD = {heap: 1.8, last: 1.1};
+  const SLOT = 0.3, KIT = {metal: 12, floor: 4, tick: 6, slam: 1}, LOUD = {heap: 1.9, last: 1.1};
   const SND = {ac: null, kit: null, was: {}, bus: null, big: null, live: 0, last: 0};
   const recorded = () => U.H && U.H.buf ? U.H.buf('credit') : null;   // (null: not there yet, and on its way)
   function sounds(A) {                                         // cut apart, once; false until the recording is there
@@ -49,14 +49,13 @@ LFUI.add('credits', (() => {
     if (soft && (k < 0.07 || now - SND.last < 0.012)) return; SND.last = now;
     if (last) return play(SND.kit.slam[0], 1, 0, {to: SND.big});
     const few = C.heap.landed < 4, hard = few ? 0.75 + Math.random() * 0.35 : 0.28 + 0.92 * Math.pow(Math.random(), 1.2);   // (the first few, by themselves, all land well; then some hard, most less so)
-    const set = soft && k < 0.45 ? 'tick' : e.floor ? 'floor' : 'metal', vol = (soft ? 0.4 : 0.62) * Math.pow(k, soft ? 1.1 : 0.8) * hard / (1 + C.heap.up * 0.02), dull = 1 - k * Math.min(1, hard + 0.15);
+    const set = soft && k < 0.45 ? 'tick' : e.floor ? 'floor' : 'metal', vol = (soft ? 0.4 : 0.62) * Math.pow(k, soft ? 1.1 : 0.8) * hard / (1 + C.heap.up * 0.035), dull = 1 - k * Math.min(1, hard + 0.15);
     play(pick(set), vol, pan, {soft: dull, must: !soft});
-    if (soft || C.heap.landed < 2) return; let at = 0, v = vol;
-    for (let i = Math.random() < 0.35 ? 2 : Math.random() < 0.8 ? 1 : 0; i > 0; i--) { at += 0.008 + Math.random() * 0.04; v *= 0.3 + Math.random() * 0.4; play(pick(Math.random() < 0.5 ? 'metal' : 'tick'), v, pan + (Math.random() - 0.5) * 0.5, {soft: Math.min(1, dull + 0.25), at}); }
+    if (soft || C.heap.landed < 2) return; let at = 0, v = vol; const room = C.heap.up > 14 ? 0.45 : 1;   // (in a downpour they overlap by themselves)
+    for (let i = Math.random() < 0.35 * room ? 2 : Math.random() < 0.8 * room ? 1 : 0; i > 0; i--) { at += 0.008 + Math.random() * 0.04; v *= 0.3 + Math.random() * 0.4; play(pick(Math.random() < 0.5 ? 'metal' : 'tick'), v, pan + (Math.random() - 0.5) * 0.5, {soft: Math.min(1, dull + 0.25), at}); }
   }
-  function shine() {                                           // the light passing over them
-    const A = U.H && U.H.audio && U.H.audio(); if (!A) return; const ac = A.ac, t = ac.currentTime;
-    [2093, 3136, 4186, 5274, 6272].forEach((f, i) => { const o = ac.createOscillator(), g = ac.createGain(), at = t + i * 0.055; o.frequency.value = f * 1.003; g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.028 / (1 + i * 0.25), at + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.5); o.connect(g); g.connect(A.out); o.start(at); o.stop(at + 0.55); });
+  function clink() {                                           // one landing in your balance: a light touch of the same bars. (There were chimes as the light passes over the heap, and a beep for each here: "I still hear the toned sound", the owner, 2026-12-17. No notes in any of this: only their recording)
+    const A = U.H && U.H.audio && U.H.audio(); if (A && sounds(A)) play(pick('tick'), 0.16 + Math.random() * 0.2, (Math.random() - 0.5) * 0.4, {soft: Math.random() * 0.5});
   }
 
   // ---------- the show ----------
@@ -94,7 +93,7 @@ LFUI.add('credits', (() => {
   function step(C, dt) {                                       // dt: seconds gone by
     const h = C.heap; C.t += dt; C.size = clamp(G().view.px / 120, 0.6, 1.3);
     if (C.t > T.lead && C.phase !== 'fly') { C.acc = Math.min(C.acc + dt * C.speed, 0.12); while (C.acc >= LFHeap.DT && !h.still) { C.acc -= LFHeap.DT; h.step(); for (const e of h.hits) hit(C, e); } if (h.still) C.acc = LFHeap.DT; }
-    if (C.phase === 'fall' && h.landed === C.m && (h.still || h.t - h.last > 0.55)) { C.phase = 'rest'; C.t1 = C.t; C.speed = 1; shine(); }
+    if (C.phase === 'fall' && h.landed === C.m && (h.still || h.t - h.last > 0.55)) { C.phase = 'rest'; C.t1 = C.t; C.speed = 1; }
     else if (C.phase === 'rest' && C.t - C.t1 > T.hold + 0.12) lift(C);
     else if (C.phase === 'fly') fly(C, dt);
     for (let left = dt; left > 0; left -= 1 / 240) { const q = Math.min(left, 1 / 240); C.sv -= (C.sy * 900 + C.sv * 26) * q; C.sy += C.sv * q; C.popV -= ((C.pop - 1) * 420 + C.popV * 24) * q; C.pop += C.popV * q; } C.sx *= Math.exp(-dt * 14);
@@ -137,7 +136,7 @@ LFUI.add('credits', (() => {
   }
   function arrive(C) {                                         // one is in: your balance goes up by what it stands for
     C.got++; const now = performance.now(), v = count(C, C.got); if (C.b && C.b.isConnected) U.setText(C.b, C.b.dataset.short ? U.short(C.base + v, +C.b.dataset.short) : U.fmt(C.base + v));
-    if (now - (C.tick || 0) < 45 && C.got < C.m) return; C.tick = now; if (C.chip) { U.bump(C.chip); U.burst(C.to.x, C.to.y, {n: 5, v0: 50, v1: 190, g: 160, life: 0.2, s0: 4, s1: 10, colors: U.CREDIT}); } if (U.H && C.chip) U.H.sfx('coin', Math.floor(C.got / C.m * 11));
+    if (now - (C.tick || 0) < 45 && C.got < C.m) return; C.tick = now; if (C.chip) { U.bump(C.chip); U.burst(C.to.x, C.to.y, {n: 5, v0: 50, v1: 190, g: 160, life: 0.2, s0: 4, s1: 10, colors: U.CREDIT}); } if (C.chip) clink();
   }
   function end(C) {
     if (C.over) return; C.over = true; cancelAnimationFrame(C.raf); if (cur === C) cur = null; G().unmount(); C.el.classList.remove('on'); C.el.classList.add('out'); setTimeout(() => C.el.remove(), 220);
@@ -153,5 +152,5 @@ LFUI.add('credits', (() => {
   document.addEventListener('visibilitychange', () => { if (document.hidden && cur) end(cur); });   // put away meanwhile: it is all there when you are back
   return {can, likely, warm, drop, T, MOST, get cur() { return cur; }, set off(v) { off = !!v; }, get off() { return off; }, get tired() { return tired; }, hurry: () => { if (cur) hurry(cur); },
     get hold() { return hold; }, set hold(v) { hold = !!v; }, step(sec, fps = 60) { for (let i = 0, n = Math.round(sec * fps); i < n && cur; i++) step(cur, 1 / fps); if (cur) paint(cur); },   // tests: its clock stopped, and moved on by hand
-    sounds: A => { sounds(A); return SND; }, knock};
+    sounds: A => { sounds(A); return SND; }, knock, clink};
 })());
