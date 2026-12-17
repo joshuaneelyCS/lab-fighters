@@ -218,7 +218,19 @@ try {
   await D.page.reload();
   await D.page.waitForFunction(() => window.LF && window.LF.G && LFProgress.pro);
   check('friends are kept in the save', (await D.page.evaluate(() => LFProgress.pro.friends.map(f => f.code))).join() === cb);
-  for (const P of [A, B, C, D]) await P.context.close();
+  // ---- 8. a phone that was put away leaves the others' Social tab, and is back on it as its game is opened again ----
+  // (quiet: how long without a word counts as away, short here: the game's own pings are 25 s apart)
+  const F = await phone('Finn', { net: 'den&quiet=2500' }), G = await phone('Gus', { net: 'den' });
+  await social(G);
+  const finn = () => G.page.evaluate(() => [...document.querySelectorAll('#socS .soc-near .prow')].some(r => /Finn/.test(r.textContent)));
+  await F.page.evaluate(() => LFProgress.setSkin('blue'));   // (a word from him, and Gus sees him)
+  await G.page.waitForFunction(() => /Finn/.test(document.querySelector('#socS .soc-near').textContent), null, { timeout: 6000 }).catch(() => {});
+  const seen = await finn();
+  await G.page.waitForFunction(() => /Nobody nearby/.test(document.querySelector('#socS .soc-near').textContent), null, { timeout: 8000 }).catch(() => {});
+  check('Finn\'s phone goes quiet: he leaves Gus\'s Quick duel', seen && !(await finn()) && await F.page.evaluate(() => LFOnline.up));
+  await F.page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+  await G.page.waitForFunction(() => /Finn/.test(document.querySelector('#socS .soc-near').textContent), null, { timeout: 2500 }).then(() => check('he opens the game again, and is back at once', true), () => check('he opens the game again, and is back at once', false));
+  for (const P of [A, B, C, D, F, G]) await P.context.close();
 } catch (err) { fail++; console.log('FAIL', err.stack || err.message); }
 
 check('no page errors', !allErrors.length, allErrors.slice(0, 5).join(' | '));

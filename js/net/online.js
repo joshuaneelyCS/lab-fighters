@@ -77,7 +77,7 @@ window.LFOnline = (() => {
     deadT = setTimeout(() => { if (ws !== s || heard >= at) return; if (performance.now() - at > 9000) return beat(); giveUp(s); }, 6000);   // (the timer itself ran late: the phone was asleep, so ask again)
   }
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && wantUp) { if (up) beat(); else connect(); }
+    if (!document.hidden && wantUp) { if (up) { beat(); meSent = ''; sendMe(); } else connect(); }   // (back: said again, so you show on others' Social tab at once)
     if (search) search.seen(!document.hidden);
   });
 
