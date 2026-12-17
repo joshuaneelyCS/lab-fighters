@@ -130,11 +130,15 @@ void main() { float s = sin(aHow.y), c = cos(aHow.y); vec2 p = aC * aBox.zw; p =
       o[k * 4] = 128 + (e ? g[k + 1] - g[k - 1] : 0) * 120; o[k * 4 + 1] = 128 + (f ? g[k + W] - g[k - W] : 0) * 120; o[k * 4 + 2] = g[k] * 255; o[k * 4 + 3] = Math.max(0, Math.min(255, 128 + (v + row * 0.7) * 120)); } }
     c.width = c.height = 1; return {W, D, o};
   }
-  // the number's letters: the game's own (Drip), one to a cell
+  // the number's letters: the game's number face (Exo, at its heaviest), one to a cell
   const CH = '0123456789+,', CELL = 128; let wide = {};
   function letters() {
-    const c = document.createElement('canvas'); c.width = CELL * 6; c.height = CELL * 2; const x = c.getContext('2d'); x.font = `400 ${CELL * 0.72}px Drip, Knewave, 'Barlow Condensed', sans-serif`; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillStyle = '#fff';
-    [...CH].forEach((s, i) => { wide[s] = x.measureText(s).width / CELL; x.fillText(s, (i % 6 + 0.5) * CELL, ((i / 6 | 0) + 0.8) * CELL); }); return c;
+    const c = document.createElement('canvas'); c.width = CELL * 6; c.height = CELL * 2; const x = c.getContext('2d'); x.font = `900 ${CELL * 0.72}px Exo, 'Barlow Condensed', sans-serif`; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round';
+    [...CH].forEach((s, i) => {                                // struck in rose gold, as your balance is (css/type.css: --rose): ink round it, its shaded edge, the metal, its lit face
+      const a = (i % 6 + 0.5) * CELL, y = ((i / 6 | 0) + 0.8) * CELL, f = x.createLinearGradient(0, y - CELL * 0.52, 0, y); f.addColorStop(0, '#ffffff'); f.addColorStop(0.5, '#ffece1'); f.addColorStop(1, '#ffc9ae');
+      wide[s] = x.measureText(s).width / CELL; x.strokeStyle = x.fillStyle = '#14080b'; x.lineWidth = CELL * 0.085; for (const d of [0, 0.03, 0.06]) x.strokeText(s, a, y + CELL * d);
+      x.fillStyle = '#b4614a'; for (const d of [0.06, 0.045]) x.fillText(s, a, y + CELL * d); x.fillStyle = '#f2ac8b'; for (const d of [0.03, 0.015]) x.fillText(s, a, y + CELL * d); x.fillStyle = f; x.fillText(s, a, y);
+    }); return c;
   }
 
   // ---------- the stage ----------
@@ -178,7 +182,7 @@ void main() { float s = sin(aHow.y), c = cos(aHow.y); vec2 p = aC * aBox.zw; p =
     M.sh = depths(1024, 1024); M.ht = depths(512, 512);
     const e0 = engraved(); M.cut = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, M.cut); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, e0.W, e0.D, 0, gl.RGBA, gl.UNSIGNED_BYTE, e0.o); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4);
-    M.ab = gl.createTexture(); font(); fontDone = !document.fonts || document.fonts.check('40px Drip'); lost = false; if (gl.getError()) throw new Error('falling credits: WebGL error'); return true;
+    M.ab = gl.createTexture(); font(); fontDone = !document.fonts || document.fonts.check('900 40px Exo'); lost = false; if (gl.getError()) throw new Error('falling credits: WebGL error'); return true;
   }
   function prepare() { if (ok == null) { try { ok = build(); } catch (err) { console.warn(err); ok = false; } } return ok; }
   function warm() {                                            // prepare(), once the shaders are there, so nothing waits for them

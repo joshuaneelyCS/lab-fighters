@@ -1,7 +1,7 @@
 /* Your level (js/ui/level.js): the badge and RP bar on the profile button, the block in your profile, the RP an upgrade
    earns in the Lab, and the banner after an upgrade (bigger and gold when you reach a level). */
 .lvwrap{position:relative;flex:none;display:grid}
-.lvb{display:grid;place-items:center;min-width:21px;height:19px;padding:0 5px;border-radius:7px;background:linear-gradient(#ffe48f,#f0a91e);color:#4a2a00;font:800 14px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums;box-shadow:inset 0 -2px 0 #c27a0a66}
+.lvb{display:grid;place-items:center;text-shadow:0 1px 0 #fff0bd;min-width:21px;height:19px;padding:0 5px;border-radius:7px;background:linear-gradient(#ffe48f,#f0a91e);color:#4a2a00;font:900 14px/1 var(--num);font-variant-numeric:tabular-nums;box-shadow:inset 0 -2px 0 #c27a0a66}
 .lvwrap .lvb{position:absolute;right:-7px;bottom:-6px;box-shadow:inset 0 -2px 0 #c27a0a66,0 0 0 2px #0b2630,0 2px 5px #0007}
 .lvb.big{flex:none;min-width:46px;height:44px;border-radius:14px;font-size:27px;box-shadow:inset 0 -3px 0 #c27a0a77,0 0 0 2px #ffffff22}
 .lvbar{position:relative;display:block;height:5px;border-radius:3px;background:#ffffff26;overflow:hidden}
@@ -12,18 +12,18 @@
 /* the profile's block */
 .pf-lv{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;background:linear-gradient(135deg,#fff3d2,#fff);box-shadow:inset 0 0 0 1px #f5b93870}
 .lvhex{display:grid;place-items:center;align-content:center;gap:1px;width:56px;height:50px;clip-path:polygon(25% 0,75% 0,100% 50%,75% 100%,25% 100%,0 50%);background:linear-gradient(#ffe48f,#f0a91e);color:#4a2a00}
-.lvhex b{font:800 27px/.9 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
-.lvhex small{font:800 8.5px/1 'Drip','Knewave',Barlow,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.lvhex b{font:900 27px/.9 var(--num);font-variant-numeric:tabular-nums}
+.lvhex small{font:800 8.5px/1 var(--text);letter-spacing:.12em;text-transform:uppercase}
 .pf-lv-mid{display:grid;gap:6px;min-width:0}
-.pf-lv-mid b{font:800 22px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif}
-.pf-lv-mid small{font:700 13px/1 'Drip','Knewave',Barlow,system-ui,sans-serif;color:var(--dim,#5b6b75)}
+.pf-lv-mid b{font:800 22px/1 var(--text)}
+.pf-lv-mid small{font:700 13px/1 var(--text);color:var(--dim,#5b6b75)}
 .pf-lv-hp{display:grid;justify-items:center;gap:2px;text-align:center}
-.pf-lv-hp b{font:800 24px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;font-variant-numeric:tabular-nums}
-.pf-lv-hp small{font:700 11px/1.15 'Drip','Knewave',Barlow,system-ui,sans-serif;color:var(--dim,#5b6b75)}
+.pf-lv-hp b{font:900 24px/1 var(--num);font-variant-numeric:tabular-nums}
+.pf-lv-hp small{font:700 11px/1.15 var(--text);color:var(--dim,#5b6b75)}
 .lvheart{width:18px;height:18px;fill:#e2434b}
 
 /* the Lab: what an upgrade earns */
-.dp-xp{display:inline-block;margin-left:3px;padding:2px 7px;border-radius:999px;background:#ffd56a26;color:#ffd56a;font:800 12.5px/1.2 'Drip','Knewave',Barlow,system-ui,sans-serif;white-space:nowrap;vertical-align:1px}
+.dp-xp{display:inline-block;margin-left:3px;padding:2px 7px;border-radius:999px;background:#ffd56a26;color:#ffd56a;font:800 12.5px/1.2 var(--text);white-space:nowrap;vertical-align:1px}
 
 
 /* the banner after an upgrade: it lets taps through and goes by itself */
@@ -31,8 +31,8 @@
 .lvrib.in{opacity:1;transform:translate(-50%,0) scale(1)}
 .lvrib.out{opacity:0;transform:translate(-50%,-10px) scale(.98);transition-duration:.3s}
 .lvrib .tx{display:grid;gap:5px;min-width:0;flex:1}
-.lvrib b{font:800 22px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.02em}
-.lvrib small{display:flex;align-items:center;gap:5px;font:700 13px/1 'Drip','Knewave',Barlow,system-ui,sans-serif;color:#cfe3ea;white-space:nowrap}
+.lvrib b{font:800 22px/1 var(--text);letter-spacing:.02em}
+.lvrib small{display:flex;align-items:center;gap:5px;font:700 13px/1 var(--text);color:#cfe3ea;white-space:nowrap}
 .lvrib .lvheart{width:14px;height:14px;fill:#ff6b74}
 .lvrib.up{background:linear-gradient(135deg,#3d2c06f4,#0f2630f4);box-shadow:0 0 0 2px #ffd56a,0 0 30px #ffaa2266,0 12px 30px #0007}
 .lvrib.up b{font-size:28px;color:#ffe48f}
