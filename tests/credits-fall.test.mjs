@@ -156,5 +156,25 @@ for (const [name, o] of [['a phone set to less motion', { reduce: true }], ['a p
   const { context, page, errors } = await open({ ...o, live: true }); await E(page, () => LFUI.H.page('rewards')); await sleep(600); await page.click('[data-daily]'); const ok = await until(page, () => document.querySelector('#rwS [data-coin] b').textContent === '1,020', 6000);
   check(`${name}: paid all the same, without it`, ok && !(await E(page, () => !!LFUI.credits.cur || LFUI.credits.can())) && !errors.length, errors); await context.close();
 }
+// ---- 8. what you hear: the owner's click, made into many ----
+{
+  const { context, page, errors } = await open(); await page.touchscreen.tap(200, 60); await until(page, () => LFUI.H.audio());
+  const early = await E(page, () => { const b = LFUI.H.buf, n = { starts: 0 }, ac = LFUI.H.audio().ac, f = ac.createBufferSource; ac.createBufferSource = function () { n.starts++; return f.call(ac); }; LFUI.H.buf = () => null; LFUI.credits.drop(5, { chip: null, base: 0, seed: 3 }); LFUI.credits.step(2); LFUI.credits.cur.finish(); LFUI.H.buf = b; ac.createBufferSource = f; return n.starts; });
+  check('the recording not there yet: they fall all the same, in silence', early === 0, early);
+  check('it is got ready by itself', await until(page, () => LFUI.H.buf('credit')));
+  const kit = await E(page, () => { const S = LFUI.credits.sounds(LFUI.H.audio()), bad = [], n = {}; for (const [k, L] of Object.entries(S.kit)) { n[k] = L.length; L.forEach((b, i) => { const d = b.getChannelData(0), sr = b.sampleRate; let top = 0, end = 0, on = -1; for (const v of d) top = Math.max(top, Math.abs(v)); d.forEach((v, j) => { if (on < 0 && Math.abs(v) > top * 0.1) on = j / sr; if (Math.abs(v) > top * 0.1) end = j / sr; }); if (top < 0.3 || on > 0.006 || end > (k === 'slam' ? 0.2 : 0.13)) bad.push([k, i, +top.toFixed(2), +on.toFixed(4), +end.toFixed(3)]); }); } return { n, bad }; });
+  check('19 hits are cut out of it: each starts at once, and is over quickly (no long ring)', kit.n.metal === 10 && kit.n.floor === 4 && kit.n.tick === 4 && kit.n.slam === 1 && !kit.bad.length, kit);
+  const heard = n => E(page, n => {                             // every sound a fall starts: which of them, how fast, and whether it was the last credit's
+    const A = LFUI.H.audio(), S = LFUI.credits.sounds(A), name = new Map(), L = [], f = A.ac.createBufferSource; for (const [k, set] of Object.entries(S.kit)) set.forEach((b, i) => name.set(b, k + i));
+    A.ac.createBufferSource = function () { const s = f.call(A.ac), go = s.start; s.start = (...a) => { L.push([name.get(s.buffer) || '?', s.playbackRate.value]); S.live = 0; return go.apply(s, a); }; return s; };   // (its clock is stopped, so nothing it starts is ever over: let as many sound as it likes)
+    LFUI.credits.drop(n, { chip: null, base: 0, seed: 3 }); for (let i = 0; i < 900 && LFUI.credits.cur.phase === 'fall'; i++) LFUI.credits.step(1 / 60); delete A.ac.createBufferSource; LFUI.credits.cur.finish(); return L;
+  }, n);
+  const L = await heard(30), big = L.filter(l => !/tick/.test(l[0])), again = L.filter((l, i) => i && l[0] === L[i - 1][0]).length, kinds = new Set(L.map(l => l[0]));
+  check('thirty credits: all of them heard, only from that recording', big.length >= 30 && !kinds.has('?'), { heard: L.length });
+  check('never the same one twice running, and many different ones', !again && kinds.size >= 13, { again, kinds: kinds.size });
+  check('each at a pitch of its own', new Set(L.map(l => l[1].toFixed(4))).size > L.length * 0.85 && L.every(l => l[1] > 0.9 && l[1] < 1.1));
+  check('the last one slams, once', L.filter(l => l[0] === 'slam0').length === 1 && !(await heard(1)).some(l => l[0] === 'slam0'));
+  await E(page, () => LFUI.H.setMuted(true)); const mute = await E(page, () => { LFUI.credits.drop(5, { chip: null, base: 0, seed: 3 }); LFUI.credits.step(2); LFUI.credits.cur.finish(); return LFUI.H.audio(); }); check('sound off: not a sound', mute === null); check('no errors', !errors.length, errors); await context.close();
+}
 await browser.close();
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

@@ -7,8 +7,8 @@
 //                                           showed before; done: once it all is there. Returns {finish()}: straight to the end
 //   .warm()                                 gets it ready ahead of time, without holding anything up; .likely(): can(), without waiting to be sure
 // A tap hurries the fall along; a tap on the heap lying there takes it at once. How they fall: js/core/heap.js; how they look:
-// js/ui/credits-gl.js; what happens when, the sound and the taps in your hand: here. The sounds are made here too (knock()), so
-// every blow is its own: how hard, on the floor or on metal, left or right.
+// js/ui/credits-gl.js; what happens when, the sound and the taps in your hand: here. They sound like the owner's
+// click, made into many (knock()): each blow is its own, by how hard it was, on the floor or on metal, left or right.
 LFUI.add('credits', (() => {
   const U = LFUI, MOST = 100;                                  // the most plates at once: for more credits than that, each stands for a few
   const T = {lead: 0.12, hold: 0.62, sweep: 0.6, fly: 0.44, spread: 0.42, fade: 0.2, hurry: 3.4};   // seconds; hurry: how many times faster after a tap
@@ -16,37 +16,38 @@ LFUI.add('credits', (() => {
   const G = () => U.creditsGL, clamp = (v, a, b) => v < a ? a : v > b ? b : v;
   let cur = null, off = false, hold = false, tired = false;    // tired: this phone couldn't keep up, so it isn't asked again (until the app is next opened)
 
-  // ---------- sound: heavy metal, worked out once ----------
-  // a bar struck: its own notes (a solid bar's, and a plate's between them), each dying away at its own speed, the click of the
-  // blow and the thud of its weight
-  const SND = {ac: null, floor: [], metal: [], bus: null, big: null, live: 0, last: 0};
-  function bar(ac, o) {
-    const sr = ac.sampleRate, n = Math.round(sr * o.len), b = ac.createBuffer(1, n, sr), d = b.getChannelData(0); let top = 0;
-    for (const [k, amp, life] of o.notes) {                    // (each note: a rotating pair, so no sines to work out)
-      const w = 2 * Math.PI * o.f * k * (1 + (Math.random() - 0.5) * 0.012) / sr; if (w > 2.7) continue; const c = Math.cos(w), s = Math.sin(w), q = Math.exp(-1 / (life * sr)); let x = amp, y = 0;
-      for (let i = 0; i < n; i++) { const t = (x * c - y * s) * q; y = (x * s + y * c) * q; x = t; d[i] += y; }
-    }
-    let lp = 0, ph = 0; for (let i = 0; i < n; i++) { const t = i / sr; lp += ((Math.random() * 2 - 1) - lp) * 0.55; d[i] += lp * o.click * Math.exp(-t / 0.0035) + lp * o.grind * Math.exp(-t / 0.03); ph += 2 * Math.PI * (o.thud * (1 + 1.4 * Math.exp(-t / 0.012))) / sr; d[i] += Math.sin(ph) * o.weight * Math.exp(-t / o.deep); }
-    for (let i = 0; i < n; i++) { const t = i / sr; d[i] = Math.tanh(d[i] * 0.9) * Math.min(1, t / 0.0006) * Math.min(1, (o.len - t) / 0.03); top = Math.max(top, Math.abs(d[i])); }
-    for (let i = 0; i < n; i++) d[i] /= top || 1; return b;
+  // ---------- sound: the owner's click (two metal bars touching), made into a set of hits ----------
+  // tools/credit_clicks.py takes their one recording apart into 19: each a bar of another size, touching down its own way. They come one
+  // after another in one sound (CREDITHITS in index.html), SLOT seconds each: on other credits, on the floor, settling, and the last one's slam
+  const SLOT = 0.3, KIT = {metal: 10, floor: 4, tick: 4, slam: 1}, LOUD = {heap: 1.45, last: 1.3};
+  const SND = {ac: null, kit: null, was: {}, bus: null, big: null, live: 0, last: 0};
+  const recorded = () => U.H && U.H.buf ? U.H.buf('credit') : null;   // (null: not there yet, and on its way)
+  function sounds(A) {                                         // cut apart, once; false until the recording is there
+    if (SND.ac === A.ac) return true; const all = recorded(); if (!all) return false;
+    const ac = A.ac, sr = all.sampleRate, d = all.getChannelData(0), kit = {}; let t0 = 0, n = 0; while (t0 < d.length && Math.abs(d[t0]) < 0.12) t0++;   // (where the first begins: a decoder may put a little silence before it)
+    for (const [k, many] of Object.entries(KIT)) kit[k] = Array.from({length: many}, () => {
+      const from = Math.max(0, Math.round(t0 + n++ * SLOT * sr - sr * 0.001)), b = ac.createBuffer(1, Math.round((SLOT - 0.012) * sr), sr), o = b.getChannelData(0), ease = sr * 0.0005;
+      o.set(d.subarray(from, from + o.length)); for (let i = 0; i < ease; i++) o[i] *= i / ease; return b;
+    });
+    const c = ac.createDynamicsCompressor(); c.threshold.value = -15; c.knee.value = 10; c.ratio.value = 5; c.attack.value = 0.002; c.release.value = 0.09;   // (many at once stay one sound, no louder than the game's others; the last one's weight goes past it)
+    const g = ac.createGain(), big = ac.createGain(); g.gain.value = LOUD.heap; c.connect(g); g.connect(A.out); big.gain.value = LOUD.last; big.connect(A.out);
+    Object.assign(SND, {ac, kit, was: {}, bus: c, big, live: 0}); return true;
   }
-  function sounds(A) {
-    if (SND.ac === A.ac) return; Object.assign(SND, {ac: A.ac, floor: [], metal: [], live: 0});
-    for (let i = 0; i < 4; i++) SND.floor.push(bar(A.ac, {len: 0.5, f: 560 * (1 + i * 0.075), click: 0.9, grind: 0.35, weight: 1.15, thud: 118 - i * 5, deep: 0.085, notes: [[1, 0.5, 0.075], [1.59, 0.3, 0.06], [2.76, 0.42, 0.06], [3.9, 0.2, 0.045], [5.4, 0.22, 0.035], [8.93, 0.1, 0.02]]}));
-    for (let i = 0; i < 6; i++) SND.metal.push(bar(A.ac, {len: 0.62, f: 1020 * (1 + i * 0.083), click: 0.7, grind: 0.22, weight: 0.55, thud: 168, deep: 0.05, notes: [[0.52, 0.3, 0.05], [1, 0.55, 0.13], [1.013, 0.35, 0.12], [1.83, 0.22, 0.1], [2.76, 0.42, 0.11], [3.71, 0.2, 0.07], [5.4, 0.26, 0.07], [6.7, 0.1, 0.04]]}));
-    const ac = A.ac, c = ac.createDynamicsCompressor(); c.threshold.value = -15; c.knee.value = 10; c.ratio.value = 5; c.attack.value = 0.002; c.release.value = 0.09;   // (many at once stay one sound, no louder than the game's others; the last one's weight goes past it)
-    const g = ac.createGain(), big = ac.createGain(); g.gain.value = 0.36; c.connect(g); g.connect(A.out); big.gain.value = 0.62; big.connect(A.out); SND.bus = c; SND.big = big;
+  function pick(k) {                                           // one of a set: any but the ones heard last, so no two alike come close together
+    const set = SND.kit[k], was = SND.was[k] || (SND.was[k] = []), left = set.map((_, i) => i).filter(i => !was.includes(i)), i = left[Math.floor(Math.random() * left.length)];
+    was.push(i); if (was.length > set.length * 0.6 || was.length >= set.length) was.shift(); return set[i];
   }
-  function play(buf, vol, rate, pan, to = SND.bus) {
-    const ac = SND.ac; if (SND.live > 18 && to === SND.bus) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; s.playbackRate.value = rate; g.gain.value = vol; s.connect(g);
-    let end = g; if (ac.createStereoPanner) { end = ac.createStereoPanner(); end.pan.value = clamp(pan, -0.7, 0.7); g.connect(end); } end.connect(to); SND.live++; s.onended = () => { SND.live--; end.disconnect(); }; s.start();
+  function play(buf, vol, rate, pan, soft = 0, to = SND.bus) {   // soft: 0-1, duller the softer it was struck
+    const ac = SND.ac; if (SND.live > 18 && to === SND.bus) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; s.playbackRate.value = rate; g.gain.value = vol;
+    let end = g; if (soft > 0.15) { const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.Q.value = 0.3; f.frequency.value = 15000 * Math.pow(0.2, soft); s.connect(f); f.connect(g); } else s.connect(g);
+    if (ac.createStereoPanner) { end = ac.createStereoPanner(); end.pan.value = clamp(pan, -0.7, 0.7); g.connect(end); } end.connect(to); SND.live++; s.onended = () => { SND.live--; end.disconnect(); }; s.start();
   }
   function knock(C, e, last) {                                 // one blow
-    const A = U.H && U.H.audio && U.H.audio(); if (!A) return; sounds(A); const now = A.ac.currentTime, k = clamp(e.v / 19, 0, 1), soft = !e.first;
+    const A = U.H && U.H.audio && U.H.audio(); if (!A || !sounds(A)) return; const now = A.ac.currentTime, k = clamp(e.v / 19, 0, 1), soft = !e.first;
     if (soft && (k < 0.1 || now - SND.last < 0.028)) return; SND.last = now;
-    const set = e.floor ? SND.floor : SND.metal, i = Math.floor(Math.random() * set.length), vol = (soft ? 0.34 : 0.62) * Math.pow(k, soft ? 1.1 : 0.8) / (1 + C.heap.up * 0.012);
-    play(set[i], vol, (0.93 + Math.random() * 0.14) * (soft ? 1.12 : 1) * (last ? 0.8 : 1), e.x / C.heap.a * 0.6);
-    if (last) { play(SND.floor[0], 0.72, 0.62, 0, SND.big); play(SND.metal[0], 0.3, 0.5, 0, SND.big); }
+    if (last) return play(SND.kit.slam[0], 1, 0.97 + Math.random() * 0.05, 0, 0, SND.big);
+    const set = soft && k < 0.45 ? 'tick' : e.floor ? 'floor' : 'metal', vol = (soft ? 0.34 : 0.62) * Math.pow(k, soft ? 1.1 : 0.8) / (1 + C.heap.up * 0.02);
+    play(pick(set), vol * (0.85 + Math.random() * 0.3), 0.95 + Math.random() * 0.11, e.x / C.heap.a * 0.6, 1 - k);
   }
   function shine() {                                           // the light passing over them
     const A = U.H && U.H.audio && U.H.audio(); if (!A) return; const ac = A.ac, t = ac.currentTime;
@@ -56,9 +57,9 @@ LFUI.add('credits', (() => {
   // ---------- the show ----------
   const can = () => { try { return !off && !tired && !U.reduce() && !!window.LFHeap && G().possible && !document.hidden && G().prepare(); } catch (err) { return false; } };
   const likely = () => !off && !tired && !U.reduce() && !!window.LFHeap && G().possible && !G().failed;   // can(), as far as can be told without waiting for anything
-  const warm = () => { if (likely()) G().warm(); };
+  const warm = () => { if (likely()) { G().warm(); recorded(); } };
   function drop(n, o = {}) {
-    if (cur) cur.finish(); n = Math.max(1, Math.round(n)); const m = Math.min(n, MOST), el = U.el(`<div class="ct" role="status" aria-label="${U.fmt(n)} Credits"><i class="ct-bg"></i></div>`);
+    if (cur) cur.finish(); recorded(); n = Math.max(1, Math.round(n)); const m = Math.min(n, MOST), el = U.el(`<div class="ct" role="status" aria-label="${U.fmt(n)} Credits"><i class="ct-bg"></i></div>`);
     document.body.appendChild(el);
     if (!G().mount(el)) { el.remove(); if (o.done) o.done(); return {finish() {}}; }
     const r = LFHeap.room(m), v = G().size(r.a, r.b), C = cur = {n, m, o, el, t: 0, last: 0, acc: 0, raf: 0, speed: 1, phase: 'fall', t1: 0, heap: LFHeap.make({n: m, a: r.a, b: r.b, top: v.top, seed: o.seed || 1 + Math.floor(Math.random() * 1e6)}), pop: 1, popV: 0, sy: 0, sv: 0, sx: 0, buzz: 0, rings: [], bits: [], stars: [], off: null, shown: 0, got: 0, over: false};
@@ -147,5 +148,5 @@ LFUI.add('credits', (() => {
   document.addEventListener('visibilitychange', () => { if (document.hidden && cur) end(cur); });   // put away meanwhile: it is all there when you are back
   return {can, likely, warm, drop, T, MOST, get cur() { return cur; }, set off(v) { off = !!v; }, get off() { return off; }, get tired() { return tired; }, hurry: () => { if (cur) hurry(cur); },
     get hold() { return hold; }, set hold(v) { hold = !!v; }, step(sec, fps = 60) { for (let i = 0, n = Math.round(sec * fps); i < n && cur; i++) step(cur, 1 / fps); if (cur) paint(cur); },   // tests: its clock stopped, and moved on by hand
-    sounds: A => { sounds(A); return SND; }};
+    sounds: A => { sounds(A); return SND; }, knock};
 })());

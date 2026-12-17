@@ -91,7 +91,7 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   const t = await open({ viewport: vp, query: '?dev=1' });
   await toShop(t.page);
   const bad = await layout(t.page);
-  check(`${vp.width}×${vp.height}: every tile's picture, words and price are whole, and nothing overlaps`, bad.out.length === 0 && bad.n === 28 && !bad.imgs.length, { out: bad.out, n: bad.n, imgs: bad.imgs });
+  check(`${vp.width}×${vp.height}: every tile's picture, words and price are whole, and nothing overlaps`, bad.out.length === 0 && bad.n === 31 && !bad.imgs.length, { out: bad.out, n: bad.n, imgs: bad.imgs });
   if (vp.width === 390) check('the Shop, from the top: the offer, the daily deals, cases, atoms, credits, Platinum Credits, and the Market', bad.heads.join() === 'Daily Deals,Cases,Atoms,Credits,Platinum Credits,Market', bad.heads);
   await shot(t.page, `shop-${vp.width}`);
   check(`${vp.width}×${vp.height}: no errors`, t.errors.length === 0, t.errors.join(' | '));
@@ -103,9 +103,9 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   const t = await open({ bucks: 100 });
   await toShop(t.page);
   const lab = await E(t.page, () => [...document.querySelectorAll('#shopS .pk-buy')].map(b => b.textContent.trim()));
-  check('website: every bundle and bucks pack says "In the app"', lab.length === 5 && lab.every(s => s === 'In the app'), lab);
+  check('website: every bundle and bucks pack says "In the app"', lab.length === 8 && lab.every(s => s === 'In the app'), lab);
   const p0 = await pro(t.page);
-  await t.page.click('[data-pack="pack-large2"]');
+  await t.page.click('[data-pack="pack-large2"]', { force: true });   // (aria-disabled: it can't be bought here, but a tap says why)
   await sleep(250);
   check('website: tapping a bundle says where to buy it, and opens nothing', /Sold in the iPhone app/.test(await toastText(t.page)) && !(await E(t.page, () => !!document.querySelector('.sh'))) && (await pro(t.page)).cases.length === p0.cases.length);
   // coin items still work as before
@@ -143,7 +143,7 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   const t = await open({ query: '?dev=1' });
   await toShop(t.page);
   const lab = await E(t.page, () => [...document.querySelectorAll('#shopS .pk-buy')].map(b => b.textContent.trim()));
-  check('dev tools: bundles and bucks packs show the config prices', lab.join() === '$4.99,$3.99,$0.99,$4.99,$9.99', lab);
+  check('dev tools: bundles and bucks packs show the config prices', lab.join() === '$4.99,$3.99,$0.99,$2.99,$4.99,$9.99,$19.99,$49.99', lab);
   await t.page.click('[data-pack="pack-large2"]');
   await t.page.waitForSelector('.sh [data-v="1"]');
   const sh = await E(t.page, () => ({ h: document.querySelector('.sh h2').textContent, odds: Object.fromEntries([...document.querySelectorAll('.sh .si li')].map(l => [l.dataset.in, [...l.querySelectorAll('b,small')].map(x => x.textContent).join(' ')])), buy: document.querySelector('.sh [data-v="1"]').textContent }));
@@ -166,7 +166,7 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   const t = await open({ store: { products: PRODUCTS } });
   await toShop(t.page);
   const lab = await E(t.page, () => [...document.querySelectorAll('#shopS .pk-buy')].map(b => b.textContent.trim()));
-  check('app: prices come from the App Store, in the player\'s currency; packs it doesn\'t sell yet say Soon', lab.join() === '5,49 €,4,49 €,Soon,Soon,Soon', lab);
+  check('app: prices come from the App Store, in the player\'s currency; packs it doesn\'t sell yet say Soon', lab.join() === '5,49 €,4,49 €' + ',Soon'.repeat(6), lab);
   const calls = await E(t.page, () => __store.calls.map(c => c[0]));
   check('app: at start it asks for prices and for unfinished purchases', calls.includes('products') && calls.includes('pending'), calls);
   await t.page.click('[data-pack="pack-small3"]');
@@ -236,7 +236,7 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   await toShop(t.page);
   const lab = await E(t.page, () => [...document.querySelectorAll('#shopS .pk-buy')].map(b => b.textContent.trim()));
   check('an older app build says "Update app" and explains on tap', lab.every(s => s === 'Update app'));
-  await t.page.click('[data-pack="pack-small3"]');
+  await t.page.click('[data-pack="pack-small3"]', { force: true });
   await sleep(250);
   check('an older app build: tapping says to update in TestFlight', /TestFlight/.test(await toastText(t.page)));
   await t.context.close();
@@ -246,7 +246,7 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
 {
   const t = await open();
   const rb = await E(t.page, () => { const a = LFProgress.grantPack('pack-bucks-s', 'b-1'), b = LFProgress.grantPack('pack-bucks-s', 'b-1'); return { a: a && a.bucks, cases: a && a.cases.length, dup: b && b.dup, bucks: LFProgress.pro.bucks }; });
-  check('grantPack: a bucks pack gives its bucks once per transaction, and no cases', rb.a === 60 && rb.cases === 0 && rb.dup === true && rb.bucks === 60, rb);
+  check('grantPack: a bucks pack gives its bucks once per transaction, and no cases', rb.a === 100 && rb.cases === 0 && rb.dup === true && rb.bucks === 100, rb);
   const r = await E(t.page, () => {
     const a = LFProgress.grantPack('pack-small3', 'abc123'), b = LFProgress.grantPack('pack-small3', 'abc123'), c = LFProgress.grantPack('pack-nope', 'x1'), d = LFProgress.grantPack('pack-small3', '<bad id>');
     const clean = LFSave.clean({ iap: ['ok-1', 42, '<script>', 'x'.repeat(80)], cases: Array.from({ length: 150 }, (_, i) => ({ id: 'c' + (i + 1), tier: 'small' })) });
@@ -257,41 +257,96 @@ for (const vp of [{ width: 375, height: 667 }, { width: 390, height: 844 }, { wi
   await t.context.close();
 }
 
-// ---------- 8. Platinum Credits: bought in the app, they buy credits; credits never buy them ----------
+// ---------- 8. Platinum Credits: six packs, bought in the app; they buy credits; credits never buy them ----------
+const PID = 'com.joshuaneely.labfighters.bucks.', EUR = ['1,09 €', '3,49 €', '5,49 €', '10,99 €', '21,99 €', '54,99 €'];
+const SIX = [['small', 'Stack', 100, '$0.99'], ['smallplus', 'Sample Rack', 350, '$2.99'], ['medium', 'Specimen Tray', 650, '$4.99'], ['large', 'Containment Case', 1400, '$9.99'], ['xlarge', 'Cargo Pallet', 3000, '$19.99'], ['xxlarge', 'Lab Vault', 8000, '$49.99']];
+const sold = (prices = EUR) => [...PRODUCTS, ...SIX.map(([k], i) => ({ id: PID + k, price: prices[i] })).filter(p => p.price)];
+const packs = page => E(page, () => [...document.querySelectorAll('#shopS .bkp')].map(b => { const R = e => e.getBoundingClientRect(), a = b.querySelector('.amt'), p = b.querySelector('.pic'), n = b.querySelector('.nm:not(.amt)'), k = b.querySelector('.key'); return { id: b.dataset.pack, amt: a.textContent, name: n.textContent, price: k.textContent.trim(), x: Math.round(R(b).left), y: Math.round(R(b).top), order: R(a).top < R(p).top + 30 && R(p).top < R(n).top && R(n).bottom <= R(k).top + 2, pic: p.complete && p.naturalWidth === 360 && p.naturalHeight === 420, dis: b.disabled, off: b.getAttribute('aria-disabled') === 'true', wait: b.classList.contains('wait') }; }));
+const rows = list => [...new Set(list.map(p => p.y))].map(y => list.filter(p => p.y === y).length).join();
 {
-  const BUCKS = [...PRODUCTS, { id: 'com.joshuaneely.labfighters.bucks.small', price: '1,09 €' }, { id: 'com.joshuaneely.labfighters.bucks.medium', price: '5,49 €' }, { id: 'com.joshuaneely.labfighters.bucks.large', price: '10,99 €' }];
-  const t = await open({ store: { products: BUCKS } });
+  const t = await open({ query: '?dev=1' });
+  const cat = await E(t.page, () => LF_CONFIG.packs.filter(p => p.bucks).map(p => [p.product, p.name, p.bucks, p.price, Object.keys(p).sort().join()]));
+  check('the catalog: six packs, each with its product, name, amount, US price and picture together', cat.length === 6 && cat.every((c, i) => c[0] === PID + SIX[i][0] && c[1] === SIX[i][1] && c[2] === SIX[i][2] && c[3] === SIX[i][3] && c[4] === 'bucks,id,name,pic,price,product'), cat);
+  check('more money buys more for each dollar, all the way up', await E(t.page, () => LF_CONFIG.packs.filter(p => p.bucks).map(p => p.bucks / +p.price.slice(1)).every((v, i, a) => !i || v > a[i - 1])));
+  await t.context.close();
+}
+for (const [w, h, want] of [[320, 568, '2,2,2'], [375, 667, '3,3'], [390, 844, '3,3'], [430, 932, '3,3']]) {
+  const t = await open({ viewport: { width: w, height: h }, store: { products: sold() } });
+  await toShop(t.page); const bad = (await layout(t.page)).out.filter(s => w >= 375 || /pack-bucks/.test(s));
+  await E(t.page, () => LFUI.shop.focus('bucks')); await sleep(1300);
+  const l = await packs(t.page);
+  check(`${w} wide: the packs stand ${want}, how many on top, then the picture, the name, the price; nothing cut off`, rows(l) === want && l.every(p => p.order && p.pic) && !bad.length && l.map(p => p.amt).join(' ') === '100 350 650 1,400 3,000 8,000', { rows: rows(l), bad, l: l.filter(p => !p.order || !p.pic) });
+  await shot(t.page, `packs-${w}`); await t.context.close();
+}
+for (const [name, prices, want] of [['rupiah, as long as they come', ['Rp 19.000', 'Rp 49.000', 'Rp 89.000', 'Rp 179.000', 'Rp 349.000', 'Rp 899.000'], '3,3'], ['Colombian pesos', ['COP 4.900,00', 'COP 14.900,00', 'COP 24.900,00', 'COP 49.900,00', 'COP 99.900,00', 'COP 249.900,00'], '2,2,2']]) {
+  const t = await open({ viewport: { width: 375, height: 667 }, store: { products: sold(prices) } });
+  await toShop(t.page); const bad = (await layout(t.page)).out.filter(s => /pack-bucks/.test(s)), l = await packs(t.page);
+  check(`long prices (${name}) still fit their keys`, !bad.length && rows(l) === want && l.map(p => p.price).join() === prices.join(), { bad, rows: rows(l), prices: l.map(p => p.price) });
+  await E(t.page, () => LFUI.shop.focus('bucks')); await sleep(1300); await shot(t.page, `packs-long-${want.length}`); await t.context.close();
+}
+{
+  const t = await open({ store: { products: sold([...EUR.slice(0, 5), null]) } });      // the App Store doesn't sell the biggest yet
   await E(t.page, () => LF.showScr('home')); await sleep(400);
   await t.page.click('#resbar .tube.bk'); await sleep(900);
   const at = await E(t.page, () => { const r = document.getElementById('shopBucks').getBoundingClientRect(); return { scr: LFUI.H.scr, top: r.top, bottom: r.bottom, h: innerHeight }; });
   check('the + on the Battle page\'s bucks tube opens the Shop at the bucks', at.scr === 'shop' && at.top >= 0 && at.top < at.h * 0.75, at);
-  const lab = await E(t.page, () => [...document.querySelectorAll('#shopS .bkp .pk-buy')].map(b => b.textContent.trim()));
-  check('app: bucks packs show the App Store\'s prices', lab.join() === '1,09 €,5,49 €,10,99 €', lab);
+  const l0 = await packs(t.page);
+  check('app: the packs show the App Store\'s prices; the one it doesn\'t sell says Soon and is off', l0.map(p => p.price).join() === [...EUR.slice(0, 5), 'Soon'].join() && l0.map(p => p.off).join() === 'false,false,false,false,false,true', l0.map(p => [p.price, p.off]));
+  await t.page.click('[data-pack="pack-bucks-xxl"]', { force: true }); await sleep(350);
+  check('a pack that isn\'t sold can\'t be bought: it says so', /isn't selling this/.test(await toastText(t.page)) && !(await E(t.page, () => __store.calls.some(c => c[0] === 'buy') || !!document.querySelector('.sh'))));
   const art = await E(t.page, () => LF_CONFIG.exchange.map(o => { const i = document.querySelector(`[data-cx="${o.id}"] .pic`); return i && i.naturalWidth > 0 ? i.src.match(/([\w-]+)\.webp/)[1] : '?'; }));
   check('credits offers: a bigger pile of credits for each, every picture loaded', art.join() === 'cr-s,cr-m,cr-l', art);
   await t.page.click('[data-cx="cr-100"]'); await sleep(300);
   check('without bucks, a credits offer says how many more you need and sells nothing', /50 more Platinum Credits/.test(await toastText(t.page)) && (await pro(t.page)).coins === 260 && !(await E(t.page, () => !!document.querySelector('.sh'))));
+
+  const chips = () => E(t.page, () => [...document.querySelectorAll('#resbar .tube:is(.cr,.bk) b')].map(b => b.textContent).join()), bucks = async () => (await pro(t.page)).bucks;
+  const press = async (id, next) => { await E(t.page, n => { __store.cfg.next = n; }, next || null); await t.page.click(`[data-pack="${id}"]`); await t.page.waitForSelector('.sh [data-v="1"]'); await t.page.click('.sh [data-v="1"]'); };
+  const idle = () => t.page.waitForFunction(() => !LFStore.busy, null, { timeout: 4000 }), nothing = () => E(t.page, () => [...document.querySelectorAll('#shopS [data-pack]')].every(b => !b.disabled && !b.classList.contains('wait') && b.getAttribute('aria-busy') === 'false'));
+  for (const [what, next, says] of [['cancelled', { status: 'cancelled' }, null], ['failed', { status: 'failed', message: 'network' }, /weren't charged/], ['waiting for a parent', { status: 'pending' }, /Waiting for approval\. Your Platinum Credits arrive/]]) {
+    await E(t.page, () => { document.getElementById('toast').textContent = ''; }); await press('pack-bucks-l', next); await idle(); await sleep(200);
+    const says_ = await toastText(t.page);
+    check(`a purchase ${what}: no Platinum Credits, ${says ? 'and it says so' : 'and not a word'}, and every pack can be bought again`, (await bucks()) === 0 && (says ? says.test(says_) : says_ === '') && (await nothing()) && (await E(t.page, () => __store.finished.length)) === 0, { says: says_, bucks: await bucks() });
+  }
+
+  await E(t.page, () => { __store.cfg.next = null; });
   await t.page.click('[data-pack="pack-bucks-m"]');
   await t.page.waitForSelector('.sh [data-v="1"]');
-  const sh = await E(t.page, () => ({ h: document.querySelector('.sh h2').textContent, buy: document.querySelector('.sh [data-v="1"]').textContent }));
-  check('a bucks pack\'s sheet: how many, and the price', sh.h === '325 Platinum Credits' && /5,49 €/.test(sh.buy), sh);
-  await t.page.click('.sh [data-v="1"]');
+  const sh = await E(t.page, () => ({ h: document.querySelector('.sh h2').textContent, buy: document.querySelector('.sh [data-v="1"]').textContent, pic: document.querySelector('.sh .stg .pic').src.match(/([\w-]+)\.webp/)[1] }));
+  check('a pack\'s sheet: its picture, how many, and the price', sh.h === '650 Platinum Credits' && /5,49 €/.test(sh.buy) && sh.pic === 'pc-tray', sh);
+  if (SHOTS) await sleep(700); await shot(t.page, 'sheet-pack');
+  await t.page.click('.sh [data-v="1"]'); await t.page.waitForFunction(() => LFStore.busy, null, { timeout: 2000, polling: 5 });
+  const mid = await E(t.page, () => ({ all: [...document.querySelectorAll('#shopS [data-pack]')].every(b => b.disabled && b.getAttribute('aria-disabled') === 'true'), wait: [...document.querySelectorAll('#shopS .wait')].map(b => b.dataset.pack).join(), busy: document.querySelector('[data-pack="pack-bucks-m"]').getAttribute('aria-busy') }));
+  const second = await E(t.page, async () => (await LFStore.buy('pack-bucks-s')).status);
+  check('while it is being bought its key turns, and nothing else can be bought with money', mid.all && mid.wait === 'pack-bucks-m' && mid.busy === 'true' && second === 'busy', { mid, second });
   await t.page.waitForFunction(() => __store.finished.length === 1, null, { timeout: 4000 }); await sleep(2200);
-  const f = await E(t.page, () => __store.finished[0]), q = await pro(t.page), chips = () => E(t.page, () => [...document.querySelectorAll('#resbar .tube:is(.cr,.bk) b')].map(b => b.textContent));
-  check('app: buying the Stack of Bucks gives 325 bucks, saved before the App Store is told it\'s done', q.bucks === 325 && q.coins === 260 && f.saved && f.bucks === 325, { bucks: q.bucks, f });
-  check('the Shop\'s balances count the bucks in', (await chips()).join() === '260,325', await chips());
+  const f = await E(t.page, () => __store.finished[0]), q = await pro(t.page);
+  check('app: buying the Specimen Tray gives 650 Platinum Credits and nothing else, saved before the App Store is told it\'s done', q.bucks === 650 && q.coins === 260 && !q.cases.length && f.saved && f.bucks === 650, { bucks: q.bucks, coins: q.coins, f });
+  check('the balance at the top counts them in, and the packs are for sale again', (await chips()) === '260,650' && (await nothing()), await chips());
+
+  // the same transaction, again and again: from the App Store's events, from its list of unfinished ones, and as the answer to another press
+  await E(t.page, ([tx, product]) => { for (let i = 0; i < 3; i++) __store.listeners.purchase({ tx, product }); }, [f.tx, PID + 'medium']); await sleep(300);
+  await E(t.page, ([tx, product]) => { __store.cfg.pending = [{ tx, product }]; return LFStore.recover(); }, [f.tx, PID + 'medium']); await sleep(200);
+  await press('pack-bucks-m', { status: 'ok', tx: f.tx, product: PID + 'medium' }); await idle(); await sleep(400);
+  check('the same transaction delivered five more times is paid once, and finished each time', (await bucks()) === 650 && (await chips()) === '260,650' && (await pro(t.page)).iap.filter(x => x === f.tx).length === 1 && (await E(t.page, tx => __store.finished.filter(x => x.tx === tx).length, f.tx)) >= 5, { bucks: await bucks(), chips: await chips() });
+
+  // a parent approves an earlier one of the same pack while another is being bought: both are handed out, once each
+  await E(t.page, () => { __store.cfg.next = null; }); await t.page.click('[data-pack="pack-bucks-s"]'); await t.page.waitForSelector('.sh [data-v="1"]'); await t.page.click('.sh [data-v="1"]');
+  await t.page.waitForFunction(() => LFStore.busy, null, { timeout: 2000, polling: 5 }); await E(t.page, product => { for (let i = 0; i < 2; i++) __store.listeners.purchase({ tx: '8100', product }); }, PID + 'small'); await idle(); await sleep(2400);
+  check('one approved while another of the same is being bought isn\'t lost: both arrive, once each', (await bucks()) === 850 && (await chips()) === '260,850', { bucks: await bucks(), chips: await chips() });
+  await E(t.page, () => { document.getElementById('toast').textContent = ''; __store.cfg.next = { status: 'failed' }; }); await t.page.click('[data-pack="pack-bucks-s"]'); await t.page.waitForSelector('.sh [data-v="1"]'); await t.page.click('.sh [data-v="1"]');
+  await t.page.waitForFunction(() => LFStore.busy, null, { timeout: 2000, polling: 5 }); await E(t.page, product => __store.listeners.purchase({ tx: '8101', product }), PID + 'small'); await idle(); await sleep(2400);
+  check('a purchase whose answer got lost, but which went through, arrives all the same, and nothing says it failed', (await bucks()) === 950 && (await chips()) === '260,950' && !/weren't/.test(await toastText(t.page)), { bucks: await bucks(), says: await toastText(t.page) });
+
   await t.page.click('[data-cx="cr-550"]');
   await t.page.waitForSelector('.sh [data-v="1"]');
   await t.page.click('.sh [data-v="1"]'); await sleep(600); await t.page.waitForFunction(() => !LFUI.credits.cur, null, { timeout: 20000 }); await sleep(300);   // (they fall, then fly up)
   const q2 = await pro(t.page);
-  check('250 bucks buy 550 credits', q2.bucks === 75 && q2.coins === 810, { bucks: q2.bucks, coins: q2.coins });
-  check('the Shop\'s balances follow', (await chips()).join() === '810,75', await chips());
-  await t.page.click('[data-cx="cr-550"]'); await sleep(300);
-  check('not enough bucks left: nothing sold', /175 more Platinum Credits/.test(await toastText(t.page)) && (await pro(t.page)).bucks === 75);
-  const back = await E(t.page, () => { LFProgress.pro.coins = 99999; const r = LF_CONFIG.exchange.map(o => LFProgress.exchange(o.id)); return { r, bucks: LFProgress.pro.bucks, offers: LF_CONFIG.exchange.every(o => o.coins > 0 && o.bucks > 0), packs: LF_CONFIG.shop.every(i => !i.bucks) }; });
+  check('250 bucks buy 550 credits', q2.bucks === 700 && q2.coins === 810, { bucks: q2.bucks, coins: q2.coins });
+  check('the Shop\'s balances follow', (await chips()) === '810,700', await chips());
+  const back = await E(t.page, () => { LFProgress.pro.coins = 99999; LFProgress.pro.bucks = 75; const r = LF_CONFIG.exchange.map(o => LFProgress.exchange(o.id)); return { r, bucks: LFProgress.pro.bucks, offers: LF_CONFIG.exchange.every(o => o.coins > 0 && o.bucks > 0), packs: LF_CONFIG.shop.every(i => !i.bucks) }; });
   check('credits never buy bucks: every offer costs bucks, and nothing sold for credits holds bucks', back.offers && back.packs && back.r.slice(1).every(x => x === null) && back.bucks === 25, back);
-  await E(t.page, () => __store.listeners.purchase({ tx: '8001', product: 'com.joshuaneely.labfighters.bucks.small' })); await sleep(400);
-  check('app: bucks bought outside the Shop (a parent approved) arrive with a message', (await pro(t.page)).bucks === 85 && /60 Platinum Credits/.test(await toastText(t.page)));
+  await E(t.page, product => { LFUI.refresh(); __store.cfg.next = null; __store.listeners.purchase({ tx: '8001', product }); }, PID + 'small'); await sleep(400);
+  check('app: bucks bought outside the Shop (a parent approved) arrive with a message, and the balance shows them', (await bucks()) === 125 && /100 Platinum Credits/.test(await toastText(t.page)) && /,125$/.test(await chips()), await chips());
   check('bucks: no errors', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
