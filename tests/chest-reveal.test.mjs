@@ -99,7 +99,7 @@ for (const a3 of [true, false]) {
   check(`${tag}: it comes out of the case small and grows`, coin.w[0] < Math.max(...coin.w) * 0.45, [coin.w[0], Math.max(...coin.w)]);
   check(`${tag}: a construct's cards show how many, and the way to its next level`, spear.txt.at(-1) === '×4' && /^\d+\/\d+$/.test(spear.bar), spear);
   check(`${tag}: a construct you didn't have is held longest`, ball.fresh && ball.big && F.seen.filter(b => !b.big).every(b => b.hold < ball.hold), F.seen.map(b => [b.k, b.hold]));
-  check(`${tag}: six beats take about two seconds each, without a tap`, F.end && F.sec < 3.1 + 6 * 2.2, F.sec);
+  check(`${tag}: six beats take about two seconds each, without a tap, and the two rare ones the build-up before them`, F.end && F.sec < 3.1 + 6 * 2.2 + 1.9 + 1.1, F.sec);
   const sum = await page.evaluate(() => { LF.kit.step(1); const L = document.getElementById('kitLoot'), cs = [...L.querySelectorAll('.loot')]; return { sum: L.classList.contains('sum'), n: cs.length, on: cs.every(c => c.classList.contains('on')), left: document.getElementById('kitLeft').hidden, stage: !document.querySelector('#kitStage .kst'), spin: !!L.querySelector('.coin .crspin'), fresh: !!L.querySelector('.cd.new .kst-new'), out: cs.filter(c => { const r = c.getBoundingClientRect(); return r.left < -1 || r.right > innerWidth + 1; }).length }; });
   check(`${tag}: then everything comes back together: each tile in its place, the new one marked`, sum.sum && sum.n === 10 && sum.on && sum.left && sum.stage && sum.fresh && !sum.out, sum);
   check(`${tag}: credits are the spinning credit`, sum.spin, sum);

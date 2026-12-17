@@ -10,7 +10,7 @@ Export each one as a WAV with the name shown, into `~/Desktop/Lab Fighters Sound
 - **silent**: nothing plays yet.
 - **MP3**: a downloaded sound, not one you made.
 
-**Already yours:** Salt Ninja Star (summon, throw, impact), Silica Wall (deploy, break), Rubber Hand (deploy, swing/throw), Laser Cannon (deploy, charge, shooting), Acid Crawler (deploy, walk, eating, dying, its sac blowing up at three sizes), the Laboratory, Shop and Sandbox tabs, the FIGHT button with "Fight!", the countdown (3, 2, 1, FIGHT! with your beeps, horn and announcer), the knockout's three announcer lines, the hit on a robot (Opponent Player Hit), the menu music and the two match songs. Since 15 December: every plain button's click, the Lab's cards, the Bad Pass, the flying robot, all of Customize, the FIGHT tube, the search and the versus screen. Since 17 December: buying something.
+**Already yours:** Salt Ninja Star (summon, throw, impact), Silica Wall (deploy, break), Rubber Hand (deploy, swing/throw), Laser Cannon (deploy, charge, shooting), Acid Crawler (deploy, walk, eating, dying, its sac blowing up at three sizes), the Laboratory, Shop and Sandbox tabs, the FIGHT button with "Fight!", the countdown (3, 2, 1, FIGHT! with your beeps, horn and announcer), the knockout's three announcer lines, the hit on a robot (Opponent Player Hit), the menu music and the two match songs. Since 15 December: every plain button's click, the Lab's cards, the Bad Pass, the flying robot, all of Customize, the FIGHT tube, the search and the versus screen. Since 17 December: buying something, and opening a case.
 
 When a chat adds one of these, it ticks it off here.
 
@@ -170,10 +170,23 @@ When a chat adds one of these, it ticks it off here.
 
 ## 4. Opening a case
 
-You can make these one by one, or as **one take timed to the whole reveal**. Then a chat times the animation to your beats, as with the hand and the wall.
+Yours since 17 December (`Batch 12:17`), timed to the opening (index.html: KSND). Nothing made up in code is left in it.
 
 | Export as | Plays when | Now |
 |---|---|---|
+| ~~Case Light Rise~~ ✓ | the light comes up, for every case (`Universal Chest Chime.mp3`) | yours |
+| ~~Case Slam~~ ✓ | it lands: the briefcase (`Brief Case Hitting Floor.wav`), the toolbox (`Tool Box Fall on Ground.wav`), the crate (`Supply Crate Falls on Ground.mp3`) | yours |
+| ~~Case Latch Rattle~~ ✓ | the briefcase's latches let go, and the toolbox's, four semitones lower (`Latches Opening Sound.wav`) | yours |
+| ~~Case Charge, Case Burst Open~~ ✓ | the briefcase builds up and bursts open, and the toolbox, four semitones lower (`Open Briefcase Sound.wav`); the crate bursts open (`Loot Crate Opening.mp3`) | yours |
+| ~~Reward Fly Out~~ ✓ | each reward flies out (`Reward Fly Out.wav`) | yours |
+| ~~Reward Count Tick~~ ✓ | an amount counting up, rising in pitch (`Count Tick.mp3`) | yours |
+| ~~Reward Land~~ ✓ | each card lands, a step higher each time (`Reward Land.mp3`); the atoms, all together (`Atom's Land.mp3`) | yours |
+| ~~New Blueprint~~ ✓ | before a new card, a blueprint or Platinum Credits, the case strains again until it lands: the last 2.8 s of `Rare Reward Build Up Sound.mp3` | yours |
+| ~~Case Done~~ ✓ | everything is out (`Chest Done.mp3`) | yours |
+| Case Drop | the case falls in, before it lands | only the chime |
+| Crate Strain | the crate shakes for 0.7 s before it bursts (the other two have your build-up there) | only its landing's rumble |
+
+---|---|---|
 | Case Light Rise | the light comes up | beep |
 | Case Drop | the case falls in | beep |
 | Case Slam | it lands | beep |

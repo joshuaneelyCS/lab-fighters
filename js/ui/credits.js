@@ -4,7 +4,7 @@
 // LFUI.flyCoins (common.js); a specimen case, through its credits beat (index.html: kitNext).
 //   LFUI.credits.can()                      can it be shown here? (a phone with no WebGL2, or one set to less motion: no; flyCoins does it the old way)
 //   LFUI.credits.drop(n, {chip, base, done})    n credits. chip: the balance they fly to (none: they leave by the top), base: what it
-//                                           showed before; done: once it all is there. Returns {finish()}: straight to the end
+//                                           showed before; away: what they sound like as they go (a case has its own); done: once it all is there. Returns {finish()}: straight to the end
 //   .warm()                                 gets it ready ahead of time, without holding anything up; .likely(): can(), without waiting to be sure
 // A tap hurries the fall along; a tap on the heap lying there takes it at once. How they fall: js/core/heap.js; how they look:
 // js/ui/credits-gl.js; what happens when, the sound and the taps in your hand: here. They sound like the owner's
@@ -121,7 +121,7 @@ LFUI.add('credits', (() => {
     const r = C.chip && C.chip.getBoundingClientRect(), v = G().view; C.to = r ? {x: r.left + Math.min(18, r.width / 2), y: r.top + r.height / 2} : {x: v.w / 2, y: -60}; const d = v.far * 0.86; C.end = G().back(C.to.x, C.to.y, d); C.endS = r ? 24 / (v.f / d) : 0.5;
     const order = C.heap.bodies.map(B => B).sort((p, q) => q.p[1] - p.p[1]), gap = Math.min(0.03, T.spread / C.m); C.off = [];
     order.forEach((B, i) => { B.in = true; C.off[B.i] = {p: B.p.slice(), q: B.q.slice(), s: 1, from: B.p.slice(), q0: B.q.slice(), at: i * gap, side: (Math.random() - 0.5) * 1.1, spin: (Math.random() < 0.5 ? -1 : 1) * (1 + Math.random()) * Math.PI, home: false}; });
-    const H = U.H; if (H) { if (H.sfx) H.sfx('kitOut'); H.buzz(15); }
+    const H = U.H; if (H) { if (C.o.away) C.o.away(); else if (H.sfx) H.sfx('kitOut'); H.buzz(15); }
   }
   function fly(C, dt) {
     const t = (C.t - C.t1) * C.speed; C.trail.length = 0; let left = 0;

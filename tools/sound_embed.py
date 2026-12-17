@@ -82,6 +82,20 @@
 #   python3 tools/sound_embed.py source_assets/sounds/purchase.mp3 --name BUYSND --keep 2.4 --fade 0.5 --vol 0.6   # something bought: the price pressed, and it's yours
 #   python3 tools/sound_embed.py source_assets/sounds/credit-hits.wav --name CREDITHITS --keep 6.9 --fade 0.02 --vol 1   # credits falling into their pile: 23 hits in a
 #     row, all made out of the owner's one click by tools/credit_clicks.py, and cut apart again by js/ui/credits.js (which sets how loud each is)
+#   a case opening, from the owner's Batch 12:17 (index.html: KSND has where each one's moment is, and which case plays what)
+#   python3 tools/sound_embed.py source_assets/sounds/case-chime.mp3 --name CASECHIME --keep 3.0 --fade 0.4 --vol 0.32   # the light coming up, for every case
+#   python3 tools/sound_embed.py source_assets/sounds/case-land-briefcase.wav --name CASEBRIEF --keep 0.56 --fade 0.1 --vol 1.1   # landing: the briefcase,
+#   python3 tools/sound_embed.py source_assets/sounds/case-land-toolbox.wav --name CASETOOL --keep 1.7 --fade 0.5 --vol 0.55   #    the toolbox,
+#   python3 tools/sound_embed.py source_assets/sounds/case-land-crate.mp3 --name CASECRATE --keep 2.0 --fade 0.6 --vol 0.8   #    the crate
+#   python3 tools/sound_embed.py source_assets/sounds/case-latches.wav --name CASELATCH --keep 0.65 --fade 0.1 --vol 0.9   # the briefcase's latches, and the toolbox's (played lower)
+#   python3 tools/sound_embed.py source_assets/sounds/case-open.wav --name CASEOPEN --cut 0.2 --keep 3.1 --fade 0.8 --vol 0.6   # both straining and bursting open
+#   python3 tools/sound_embed.py source_assets/sounds/case-open-crate.mp3 --name CRATEOPEN --keep 1.8 --fade 0.5 --vol 0.6   # the crate bursting open
+#   python3 tools/sound_embed.py source_assets/sounds/reward-fly-out.wav --name REWARDFLY --cut 0.16 --keep 0.7 --fade 0.2 --vol 0.5   # a reward flying out,
+#   python3 tools/sound_embed.py source_assets/sounds/reward-land.mp3 --name REWARDLAND --keep 1.0 --fade 0.3 --vol 0.75   #    landing,
+#   python3 tools/sound_embed.py source_assets/sounds/atoms-land.mp3 --name ATOMSLAND --keep 1.3 --fade 0.4 --vol 0.55   #    or the atoms, all together,
+#   python3 tools/sound_embed.py source_assets/sounds/count-tick.mp3 --name COUNTTICK --cut 0.02 --keep 0.55 --fade 0.15 --vol 0.24   #    its amount counting up
+#   python3 tools/sound_embed.py source_assets/sounds/rare-build-up.mp3 --name RAREBUILD --cut 4.25 --keep 2.8 --fade 0.02 --vol 0.36   # before a rare one: its last 2.8 s of 7
+#   python3 tools/sound_embed.py source_assets/sounds/case-done.mp3 --name CASEDONE --keep 1.4 --fade 0.4 --vol 0.4   # everything out
 #
 # ffmpeg cuts the silence before the sound (so it plays the moment you tap), keeps its first --keep seconds, fades the last
 # --fade of them to nothing, raises its peak to just under full scale and encodes it as MP3 (44.1 kHz stereo, 128 kbit/s): the
@@ -153,6 +167,13 @@ WHAT = {'TAPSND': "every swipe, and every tap that isn't on a button", 'FIGHTSND
         "SWOOSH": "the versus screen's two cards racing in together, at its loudest SWOOSHAT s in (js/present.js); the owner's Player Cards Swoosh",
         "COLLIDE": "the two cards slamming together; the owner's Fighters Collide",
         "BUYSND": "something bought: the price pressed and it goes through, or, for money, as Apple's payment sheet is called up (LFUI.bought); the owner's Purchase Sound",
+        "CASECHIME": "a case opening, whichever it is: the light coming up before it drops in (KSND, kitCues); the owner's Universal Chest Chime",
+        "CASEBRIEF": "the briefcase (small case) landing; the owner's Brief Case Hitting Floor", "CASETOOL": "the toolbox (large case) landing; the owner's Tool Box Fall on Ground", "CASECRATE": "the crate (advanced case) landing; the owner's Supply Crate Falls on Ground",
+        "CASELATCH": "the briefcase's latches letting go, and the toolbox's, lower; the owner's Latches Opening Sound",
+        "CASEOPEN": "the briefcase straining and bursting open, and the toolbox, lower; the owner's Open Briefcase Sound", "CRATEOPEN": "the crate bursting open; the owner's Loot Crate Opening",
+        "REWARDFLY": "a reward flying up out of a case; the owner's Reward Fly Out", "REWARDLAND": "it lands on the stage, a step higher each time; the owner's Reward Land", "ATOMSLAND": "a case's atoms landing, all together; the owner's Atom's Land",
+        "COUNTTICK": "a reward's amount counting up, higher and higher; the owner's Count Tick", "RAREBUILD": "before a rare reward (a new card, a blueprint, Platinum Credits): the case strains again, until it lands; the end of the owner's Rare Reward Build Up Sound",
+        "CASEDONE": "everything out of a case, back together; the owner's Chest Done",
         "CREDITHITS": "credits falling into their pile: 23 hits at one pitch, one after another, out of the owner's one click (tools/credit_clicks.py); js/ui/credits.js cuts them apart and picks",
         "VSSND": "VS slamming down, with the knockout's impact under it; the owner's VS Sound"}
 
