@@ -158,6 +158,15 @@
   const full = p => Object.assign({}, DEF, p);
   const bodyPt = (s, o, f, u) => [MID[0] + s * o, MID[1] - f, u], bodyDir = (s, o, f, u) => [s * o, -f, u];
 
+  // how far a forearm turns for a palm a round from where it lies: as near as it goes. A palm that faces almost the other way is as near
+  // one way as the other, so there the forearm eases from its one end to its other rather than flipping over
+  function turnTo(a, [lo, hi]) {
+    const k = sstep(2.15, 3.05, a); if (a > 3.05) return lo;
+    return k ? hi + (lo - hi) * k : cl(a, lo, hi);
+  }
+  // the mean, along a straight line from u to v, of a ramp that is 0 up to 0 and 1 from w on
+  function rampMean(u, v, w) { const F = x => x <= 0 ? 0 : x >= w ? x - w / 2 : x * x / (2 * w); return Math.abs(u - v) < 1e-6 ? cl(u / w, 0, 1) : (F(u) - F(v)) / (u - v); }
+
   // ---------- two-bone IK ----------
   // a limb of two bones, a then e (as at rest), hinged about h (square to a): how far to bend it so its end is D from its root...
   function hinge(a, e, h, D, lo, hi) {
@@ -351,7 +360,7 @@
       for (let it = 0; it < 2 && (qw || kw); it++) {
         if (qw) {                                        // turn the forearm until the palm faces that way (as near as the forearm turns)
           const ax = qr(R.fq, L.t), n0 = perp(qr(R.fq, L.p), ax), n1 = perp(palm, ax), l1 = len(n1);
-          if (l1 > 0.05) { const a = Math.atan2(dot(cross(n0, n1), ax), dot(n0, n1)) * s; wt = wt0 + (cl(a > 2.6 ? a - 2 * PI : a, twL[0], twL[1]) - wt0) * qw * Math.min(1, l1 * 4); }
+          wt = wt0 + (turnTo(Math.atan2(dot(cross(n0, n1), ax), dot(n0, n1)) * s, twL) - wt0) * qw * cl((l1 - 0.05) * 5, 0, 1);   // (a palm told to face along its own forearm: no turn gets it there)
         }
         if (kw) {                                        // and bend the wrist until the knuckles point that way
           const bq = qm(R.fq, qa(L.t, s * soft(wt, twL[0], twL[1]))), d = qr(bq, L.d), pn = qr(bq, L.p), f = qr(bq, L.f);
@@ -366,15 +375,17 @@
         for (const [a, b, r] of body.slice(0, 4)) for (const [pt, pr] of [[E, 2.0], [lerp3(E, W, 0.55), 2.0], [W, 1.9]]) m = Math.max(m, pr + r - len(sub(pt, segNear(pt, a, b))));
         return m;
       };
-      const tol = 0.55;
+      // How far it swings is measured, not searched for: the arm is tried at a few angles, and it goes as far as it was still in the
+      // body on the way to where it first clears it (or, if it never does, to where it is in least). Summing that up, instead of
+      // picking one of the angles tried, is what keeps it smooth: a little change in the pose is always a little change in the swing.
+      const CLEAR = 0.47, SOFT = 0.16, STEP = 0.25, TRIES = 5;
       let d0 = dig(R);
-      if (d0 > tol) {
-        const probe = a => { H.swivel = a; const X = reach(); return [dig(X), X]; };
+      if (d0 > CLEAR) {
         const along = qr(R.uq, L.a), wide = dot(cross(R.dir, along), qr(q[2], [s, 0, 0])), sg = wide >= 0 ? 1 : -1;   // always the way that takes the elbow out from the body's middle: one rule, so it can't change its mind from one frame to the next
-        let lo = 0, hi = 0, best = [d0, R, 0];
-        for (let a = 0.25; a < 1.35; a += 0.25) { const [m, X] = probe(sg * a); if (m < best[0]) best = [m, X, sg * a]; if (m <= tol) { hi = a; break; } lo = a; }
-        if (hi) for (let it = 0; it < 5; it++) { const a = (lo + hi) / 2, [m, X] = probe(sg * a); if (m <= tol) { hi = a; best = [m, X, sg * a]; } else lo = a; }
-        R = best[1]; H.swivel = best[2]; d0 = best[0];
+        const D = [d0]; for (let i = 1; i <= TRIES; i++) { H.swivel = sg * STEP * i; D.push(Math.min(D[i - 1], dig(reach()))); }
+        const base = Math.max(CLEAR, D[TRIES]);
+        let a = 0; for (let i = 0; i < TRIES; i++) a += STEP * rampMean(D[i] - base, D[i + 1] - base, SOFT);
+        H.swivel = sg * a * sstep(0, 0.8, Math.abs(wide)); R = reach(); if (why) d0 = dig(R);   // (right under its own line, where one way turns into the other: not at all)
       }
       if (why) {
         lim(wt, twL, 'forearm' + sd, 'turn'); lim(wb, wbL, 'wrist' + sd, 'bend'); lim(ws, wsL, 'wrist' + sd, 'side');

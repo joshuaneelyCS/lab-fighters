@@ -21,7 +21,7 @@ LFUI.add('account', (() => {
   function open() {
     if (sheet) return sheet;
     const i = A().info, fresh = A().blank;   // fresh: a phone with no game on it yet
-    sheet = U.sheet(`<div class="ac"><h2>Account</h2>
+    sheet = U.sheet(`<div class="ac"><span class="pf-hero"><img src="media/social/bot-${U.bust()}.webp?v=1" alt="" draggable="false"></span><h2>Account</h2>
       ${fresh ? '' : `<p class="ac-st"><em data-acst class="${i.state}">${CLOUD}<b>${word()}</b></em></p>`}
       <div class="acts ac-main">
         ${!A().hasApple ? '' : i.apple ? `<p class="ac-in">${APPLE}<span>Signed in with Apple</span></p>` : `<button class="ac-apple" type="button" data-a="apple">${APPLE}<span>Sign in with Apple</span></button>`}
@@ -75,7 +75,7 @@ LFUI.add('account', (() => {
   // ---------- which game? ----------
   function choose(mine, theirs) {
     return new Promise(res => {
-      const card = (k, g, where) => `<button class="ac-g" type="button" role="radio" aria-checked="false" data-g="${k}"><small>${where}</small><i class="ac-bot"><img src="media/social/bot-${LF_CONFIG.skins.some(x => x.id === g.skin) ? g.skin : 'classic'}.webp?v=1" alt="" draggable="false"></i>
+      const card = (k, g, where) => `<button class="ac-g" type="button" role="radio" aria-checked="false" data-g="${k}"><small>${where}</small><i class="ac-bot"><img src="media/social/bot-${U.bust(g.skin || 'classic')}.webp?v=1" alt="" draggable="false"></i>
         <b>${U.esc(g.name)}</b><span>Level ${U.fmt(g.level)}</span><span>Clearance ${g.lab}</span><span>${U.fmt(g.matches)} battles</span><span class="m">${U.ic('coin')}${U.short(g.coins)}</span></button>`;
       const s = U.sheet(`<div class="ac"><h2>Which game?</h2><div class="ac-two" role="radiogroup" aria-label="Which game to keep">${card('mine', mine, 'This phone')}${card('theirs', theirs, `Account · ${U.timeAgo(theirs.t)}`)}</div>
         <div class="acts"><button class="pbtn orange" type="button" data-v="keep" disabled>Keep this one</button></div></div>`, {x: false, dismiss: false, cls: 'acsh', onClose: v => res(v || 'again')});

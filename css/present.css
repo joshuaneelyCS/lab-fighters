@@ -142,8 +142,8 @@ body:has(>.px) #devBtn{visibility:hidden}
 .px-res .fig.top{right:5%;top:20%;width:38%;height:18%}
 .px-res .fig.bot{left:6%;top:60%;width:42%;height:18%}
 .px-res .fig .picon{box-shadow:0 0 0 4px var(--ink)}
-/* the foot: a note, anything unlocked (a strip under the lower robot's boots), and the two buttons, the owner's pictures */
-.px-res .low{position:absolute;left:0;right:0;bottom:0;display:grid;gap:min(1.3vh,12px);justify-items:center;width:min(560px,100%);margin:0 auto;padding:0 max(14px,4vw) max(16px,calc(env(safe-area-inset-bottom) + 6px));pointer-events:none}
+/* the foot: a note if there is one, and the two buttons, the owner's pictures */
+.px-res .low{position:absolute;left:0;right:0;bottom:0;display:grid;gap:min(1.3vh,12px);justify-items:center;width:min(560px,100%);margin:0 auto;padding:0 max(14px,4vw) calc(max(16px,env(safe-area-inset-bottom) + 6px) + min(5vh,42px));pointer-events:none}
 .px-res .low .btns{display:flex;gap:min(3vw,16px);width:100%;pointer-events:auto;opacity:0}
 .px-res.px-info-on .low .btns{opacity:1;animation:pxUp .4s cubic-bezier(.2,.9,.25,1) both}
 @keyframes pxUp{from{opacity:0;transform:translateY(50px)}}
@@ -153,17 +153,6 @@ body:has(>.px) #devBtn{visibility:hidden}
 .px-res .px-btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .px-res.px-tap .px-btn:focus-visible{outline:0}
 .px-res .note{margin:0;font:600 13px/1.3 var(--clean);padding:6px 12px;border-radius:8px;background:#0b0e10e0;text-align:center;color:#d5dcde}
-.px-res .unl{display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
-.px-res .unl:empty{display:none}
-.px-res .unl .u{display:flex;align-items:center;gap:6px;height:min(30px,4.2vh);padding:0 10px 0 6px;border-radius:8px;background:#0b0e10e0;box-shadow:inset 0 0 0 1.5px #d8f53a59;font:700 min(13px,2.05vh)/1 var(--clean);letter-spacing:.02em;white-space:nowrap;animation:pxUnl .36s cubic-bezier(.2,1.2,.4,1) both}
-.px-res .unl .u b{font:inherit}
-.px-res .unl .u>.ico{width:19px;height:19px;color:var(--lime)}
-.px-res .unl .u .rwic{width:20px;height:20px}
-.px-res .unl .u .rwic.skw{width:18px;height:18px;margin:0 1px;border-radius:50%;background:var(--sk);box-shadow:inset 0 2px 3px #fff9,inset 0 -2px 4px #0006}
-.px-res .unl .u .rwic.skw::before,.px-res .unl .u .rwic.skw::after{display:none}
-.px-res .unl .u .rwic.cr,.px-res .unl .u .rwic.cr .ico,.px-res .unl .u.ps .rwic,.px-res .unl .u.ps .ico{width:29px;height:21px}
-.px-res .unl .ucs{display:flex;gap:2px}.px-res .unl .ucs .card-ic{width:20px;height:23px}
-@keyframes pxUnl{from{transform:translateY(12px) scale(.96);opacity:0}}
 
 /* the camera viewer (developer tools: LFPresent.viewer) */
 .px-cam .px-bg{position:absolute;inset:0;width:100%;height:100%}

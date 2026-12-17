@@ -96,8 +96,10 @@ body.sky-on #coach,body.sky-on #coachS{visibility:hidden}
 .td-sky{position:relative;align-self:stretch;width:100%;min-height:150px}
 .td-sky img{position:absolute;left:0;right:0;top:0;height:calc(100% + 34px);width:auto;max-width:none;margin:0 auto;animation:gdHop .6s cubic-bezier(.2,1.5,.4,1) .25s both}
 .td-say{position:relative;box-sizing:border-box;width:min(400px,100%);margin:0;padding:20px 18px 15px;border-radius:20px;background:var(--sky-plate);box-shadow:var(--sky-plate-sh);color:#fff;font:800 20px/1.12 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;text-align:left}
-#tdone .tk{margin-top:4px}
+#tdone .mid{grid-template-rows:auto auto auto minmax(0,1fr) auto auto;align-content:stretch;min-height:0}   /* (she takes the room that is left; the rest of it: css/panels.css) */
+#tdone .tk{margin-top:4px}#tdone h1{margin:0;font-size:clamp(34px,10.5vw,52px)}
 @media (max-height:700px){#tdone .mid{gap:8px}.td-say{font-size:17px;padding:17px 14px 11px}}
+@media (max-height:600px){.td-sky{min-height:90px}#tdone .mid{gap:6px}#tdone .gl div{height:80px;gap:4px;padding-bottom:8px}#tdone .gl :is(svg,i){width:42px;height:42px}}
 
 @keyframes gdIn{from{opacity:0}}
 @keyframes gdRing{from{transform:scale(1);opacity:.8}to{transform:scale(1.035);opacity:1}}
