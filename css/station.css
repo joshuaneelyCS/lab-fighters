@@ -69,8 +69,8 @@ body.st-on #nav,body.st-on #resbar,body.st-on #hub,body.st-on #botTap,body.st-on
 .st-items .st-it:nth-child(2){animation-delay:.03s}.st-items .st-it:nth-child(3){animation-delay:.06s}.st-items .st-it:nth-child(4){animation-delay:.09s}.st-items .st-it:nth-child(n+5){animation-delay:.12s}
 @keyframes stIn{from{transform:translateY(20px) scale(.92);opacity:0}}
 
-/* a colour: the robot wearing it, on blue; a blue one on gold */
-.st-it.c.bl .st-pic{--a:#fff3b0;--b:#ffac2b;--c:#a34a08}
+/* a colour: the robot wearing it, on blue; a blue one on gold. (Its class says st-: the Social tab's radar has a .bl of its own, which once threw these tiles out of their row) */
+.st-it.c.st-warm .st-pic{--a:#fff3b0;--b:#ffac2b;--c:#a34a08}
 /* a dance: the club's light. An entrance: the versus screen's. A victory: by how rare it is */
 .st-it.d .st-pic{--a:#ff9cf3;--b:#b02fe0;--c:#42107c}
 .st-it.e .st-pic{--a:#e6ff6a;--b:#5fb512;--c:#1c4a12}
@@ -88,8 +88,8 @@ body.st-on #nav,body.st-on #resbar,body.st-on #hub,body.st-on #botTap,body.st-on
 .st-it.sf .st-pic{--a:#b9a6ff;--b:#5b35d6;--c:#1f0f66}
 .st-mix{position:absolute;inset:3px 12px;background:url(../media/station/tab-music.webp?v=1) center/contain no-repeat}
 .st-it.sf .st-pic svg{position:absolute;left:5px;bottom:4px;width:26px;height:26px;stroke-width:3;filter:drop-shadow(0 1.5px 0 var(--ol)) drop-shadow(1px 0 0 var(--ol)) drop-shadow(-1px 0 0 var(--ol))}
-/* not yours yet: a padlock, and what opens it */
-.st-it.lk .st-pic::after{content:"";position:absolute;inset:0;background:#0a2036a3}   /* (a shade, not a filter: Safari works a filter out again for every picture) */
+/* not yours yet: its colours on grey steel, so you see what you'd get, a padlock, and what opens it */
+.st-it.lk .st-pic,.st-it.c.st-warm.lk .st-pic{--a:#7d93a8;--b:#465c72;--c:#1f3144}
 .st-lk{position:absolute;z-index:2;left:4px;right:4px;bottom:29px;display:flex;align-items:flex-end;justify-content:center}
 .st-lk::before{content:"";flex:none;position:relative;z-index:1;width:27px;height:32px;margin:0 -7px -2px 0;background:url(../media/badpass/lock.webp?v=1) center/contain no-repeat}
 .st-lk em{min-width:48px;padding:4px 7px 4px 10px;border-radius:8px;font:800 13px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;font-style:normal;text-align:center;white-space:nowrap;background:linear-gradient(#2f86d8,#123f7c);color:#fff;text-shadow:var(--txo);box-shadow:inset 0 1px 0 #a8dcff,0 0 0 2px var(--ol)}
@@ -112,6 +112,6 @@ body.st-on #nav,body.st-on #resbar,body.st-on #hub,body.st-on #botTap,body.st-on
 .pf-st:active{transform:translateY(3px)}
 .pf-st svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:2.3;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1.5px 0 #04141b)}
 
-@media (max-height:720px){.st-dr{height:calc(266px + var(--sb))}.st-it{height:84px}.st-pic>canvas.st-bot{height:auto;aspect-ratio:80/76;bottom:auto}.st-disc{width:44px;height:44px;left:46px;top:5px}.st-slv{width:42px;height:42px;left:12px;top:6px}}
+@media (max-height:720px){.st-dr{height:calc(266px + var(--sb))}.st-it{height:84px}.st-pic>canvas.st-bot{height:auto;aspect-ratio:80/73;bottom:auto}.st-it.c .st-pic>canvas.st-bot{left:10%;width:80%}.st-disc{width:44px;height:44px;left:46px;top:5px}.st-slv{width:42px;height:42px;left:12px;top:6px}}
 @media (max-width:350px){.st-tab{flex-basis:0}.st-tk{width:34px;height:34px;margin-left:-17px;top:4px}.st-foot{left:66px;right:66px}}
 @media (prefers-reduced-motion:reduce){.stn .st-dr,.stn.on .st-dr,.stn.out .st-dr{visibility:visible;animation:none;opacity:0;transition:opacity .2s}.stn.on .st-dr{opacity:1}.stn.on .st-sh,.st-sh{display:none}.st-items.in .st-it,.st-it.hit,.st-disc,.st-tk,.st-bot.in{animation:none!important}}

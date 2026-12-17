@@ -37,7 +37,6 @@ body.pt .hpw{display:none}
 .glyph svg{width:18px;height:18px}
 .who{flex:1;display:grid;gap:5px}
 .name{padding:1px 2px 3px;font:800 21px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;color:#fff;text-shadow:var(--txo);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#foeH .aitag{height:18px;background:var(--ol);color:#fff;box-shadow:0 0 0 1.5px #ffffff73;text-shadow:none}
 #foeH #foeRp{font:800 15px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;color:#fff;text-shadow:var(--txo)}
 /* each side's health: a big outlined bar beside its robot, left of it (placed by setCam: placeHp) */
 .hpw{--c:var(--you);position:absolute;z-index:2;left:50%;top:0;display:flex;align-items:center;width:min(60%,250px);transform:translateX(-50%);pointer-events:none}
@@ -162,7 +161,6 @@ body.club:not(.pt) #foeH .glyph svg{width:16px;height:16px}
 body.club:not(.pt) #foeH .name{display:flex;align-items:center;gap:5px;font-size:19px}
 body.club.ears:not(.pt) #foeH .name{font-size:18px}
 body.club:not(.pt) #foeN{min-width:0;overflow:hidden;text-overflow:ellipsis}
-body.club:not(.pt) #foeH .aitag{flex:none}
 body.club:not(.pt) #foeRp{display:none}
 body.club:not(.pt) #clock{top:max(8px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right))}
 body.club.ears:not(.pt) #clock{top:12px;right:26px}
@@ -736,7 +734,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 @keyframes btShake{0%,100%{transform:none}25%{transform:translate(-6px,4px)}50%{transform:translate(5px,-4px)}75%{transform:translate(-3px,2px)}}
 @media (prefers-reduced-motion:reduce){.bt-logo.go,.bt-logo.go #btChem,.bt-logo.go::before{animation:none}}
 </style>
-<link rel="stylesheet" href="css/progression.css?v=12">
+<link rel="stylesheet" href="css/progression.css?v=13">
 <link rel="stylesheet" href="css/steel.css?v=1">
 <link rel="stylesheet" href="css/shop.css?v=4">
 <link rel="stylesheet" href="css/level.css?v=4">
@@ -746,8 +744,8 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/look.css?v=3">
 <link rel="stylesheet" href="css/avatar.css?v=6">
 <link rel="stylesheet" href="css/aux.css?v=2">
-<link rel="stylesheet" href="css/launch.css?v=7">
-<link rel="stylesheet" href="css/station.css?v=5">
+<link rel="stylesheet" href="css/launch.css?v=8">
+<link rel="stylesheet" href="css/station.css?v=7">
 <link rel="stylesheet" href="css/pass.css?v=2">
 <link rel="stylesheet" href="css/badpass.css?v=5">
 <link rel="stylesheet" href="css/exhibits.css?v=2">
@@ -758,7 +756,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/daily.css?v=1">
 <link rel="stylesheet" href="css/account.css?v=1">
 <link rel="stylesheet" href="css/type.css?v=3">
-<link rel="stylesheet" href="css/present.css?v=8">
+<link rel="stylesheet" href="css/present.css?v=9">
 <link rel="stylesheet" href="css/cine.css?v=4">
 </head>
 <body>
@@ -1024,7 +1022,7 @@ window.LOAD = (() => {
     <div class="fplate">
       <span class="glyph"><svg><use id="foeG" href="#g-bot"/></svg></span>
       <div class="who">
-        <div class="name"><span id="foeN">Lab Bot</span><span class="aitag" id="foeTag" hidden>AI</span><span id="foeRp" hidden></span></div>
+        <div class="name"><span id="foeN">Lab Bot</span><span id="foeRp" hidden></span></div>
       </div>
     </div>
     <div class="slots" id="slotsBot" role="group" aria-label="Lab Bot cooldown slots"></div>
@@ -1531,7 +1529,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=20"></script>
+<script src="js/config.js?v=21"></script>
 <script src="js/spray.js?v=3"></script>
 <script src="js/core/labs.js?v=2"></script>
 <script src="js/core/level.js?v=3"></script>
@@ -1547,7 +1545,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/core/botskill.js?v=3"></script>
 <script src="js/core/matchmaking.js?v=5"></script>
 <script src="js/core/store.js?v=1"></script>
-<script src="js/net/online.js?v=5"></script>
+<script src="js/net/online.js?v=6"></script>
 <script src="js/core/friends.js?v=2"></script>
 <script src="js/net/account.js?v=1"></script>
 <script src="js/plays.js?v=4"></script>
@@ -1558,8 +1556,8 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/moves.js?v=3"></script>
 <script src="js/bot-skin.js?v=1"></script>
 <script src="js/avatar.js?v=12"></script>
-<script src="js/present-cards.js?v=4"></script>
-<script src="js/present.js?v=10"></script>
+<script src="js/present-cards.js?v=5"></script>
+<script src="js/present.js?v=11"></script>
 <script src="js/cine.js?v=5"></script>
 <script src="js/cine-wins.js?v=2"></script>
 <script src="js/ui/common.js?v=7"></script>
@@ -1575,14 +1573,14 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/ui/gift.js?v=4"></script>
 <script src="js/ui/tube.js?v=3"></script>
 <script src="js/ui/launch.js?v=5"></script>
-<script src="js/ui/match.js?v=10"></script>
+<script src="js/ui/match.js?v=11"></script>
 <script src="js/ui/results.js?v=12"></script>
 <script src="js/ui/road.js?v=5"></script>
 <script src="js/ui/daily.js?v=3"></script>
 <script src="js/ui/shop.js?v=3"></script>
 <script src="js/ui/sandbox.js?v=4"></script>
 <script src="js/ui/social.js?v=3"></script>
-<script src="js/ui/profile.js?v=9"></script>
+<script src="js/ui/profile.js?v=10"></script>
 <script src="js/ui/account.js?v=1"></script>
 <script src="js/ui/dev.js?v=10"></script>
 <script src="js/music.js?v=1" async onload="window.dispatchEvent(new Event('lf-music'))"></script>
@@ -1593,7 +1591,7 @@ glow: ['data:image/webp;base64,UklGRhouAABXRUJQVlA4IA4uAABQIwGdASpAA0ADPm02mUmkI
 <script src="js/ui/customize.js?v=5"></script>
 <script src="js/ui/station-rig.js?v=2"></script>
 <script src="js/ui/station-gl.js?v=3"></script>
-<script src="js/ui/station.js?v=10"></script>
+<script src="js/ui/station.js?v=12"></script>
 <script src="js/club.js?v=3"></script>
 <script src="js/ui/chamber.js?v=2"></script>
 <script src="js/ui/playtest.js?v=2"></script>
@@ -9592,7 +9590,10 @@ function swEnd(e) {
 }
 addEventListener('pointerup', swEnd); addEventListener('pointercancel', swEnd);
 $('pages').addEventListener('click', e => { if (performance.now() - SW.ate < 350) { e.stopPropagation(); e.preventDefault(); } }, true);   // a swipe that ends on a card doesn't open it
-function foeName(n) { $('foeN').textContent = n; $('foeH').setAttribute('aria-label', n); $('hpBot').setAttribute('aria-label', n + ' health'); }
+function foeName(n, person = !!net.role) {   // person: with the icon a player has, not the robot's (setFoe's, for a live duel)
+  $('foeN').textContent = n; $('foeG').setAttribute('href', person ? '#g-you' : '#g-bot');
+  $('foeH').setAttribute('aria-label', n); $('hpBot').setAttribute('aria-label', n + ' health'); $('slotsBot').setAttribute('aria-label', n + ' cooldown slots');
+}
 let coachKey = '';
 function coach(text, tone = '') {   // one short instruction at a time, just under the centre line
   const c = $('coach');
@@ -9608,14 +9609,13 @@ function startRanked(opp) {         // the versus screen is done: into the arena
   arenaMode(null);
   const id = LFProgress.startMatch(opp), me = LFProgress.pro.rp;
   RK = {id, opp, home: me !== opp.rp ? me > opp.rp : myLevel() >= (opp.level || 1)};   // home: the arena is yours if you outrank them, and the Aux theirs; if not, the other way round (atHome: a live duel works it out with the other phone)
-  $('foeTag').textContent = opp.live ? 'LIVE' : 'AI';
   if (opp.live) return startOnline(opp);
   G.bot.deck = Object.assign({crawler: false, hand: false, ball: false, laser: false, mirror: false, bear: false, battery: false}, opp.deck);
   G.b.lv = Object.assign({}, G.b.lv, opp.levels); G.bot.sk = opp.skill;
   G.b.max = G.b.hp = foeHp();   // its level's health
   auxNew();                        // (and who's on Aux, now that it's known who this is)
   G.bot.next = Math.max(G.bot.next, 1.2 + opp.skill.gap0 * 0.4);
-  foeName(opp.name); $('foeTag').hidden = false; $('foeRp').hidden = false; $('foeRp').textContent = LFUI.clearance(opp.rp);
+  foeName(opp.name, true); $('foeRp').hidden = false; $('foeRp').textContent = LFUI.clearance(opp.rp);
   hud(); slotUI(true);
 }
 // A ranked match against a real player (js/net/online.js found one searching): a live duel in the server's room, the
@@ -9629,7 +9629,7 @@ function startOnline(opp) {
   room.onConnection(c => { if (net.room === room) net.up = c; });
   room.onPeers(onRoom);
   room.onGone(why => { if (net.room === room) onlineGone(why); });
-  setFoe(opp.name); $('foeTag').hidden = false; $('foeRp').hidden = false; $('foeRp').textContent = LFUI.clearance(opp.rp);
+  setFoe(opp.name); $('foeRp').hidden = false; $('foeRp').textContent = LFUI.clearance(opp.rp);
   G.phase = 'wait'; duelBanner(true);   // the board waits for the other phone (no bot meanwhile)
   lobbyPres();
   setTimeout(() => { if (net.room === room && !net.role) onlineGone('lost'); }, 15000);   // they never turned up
@@ -9747,7 +9747,7 @@ function sbCd(v) {                  // normal, fast or no cooldowns, at once: yo
 }
 function arenaMode(mode, sb = null, go = {}) {   // into the arena: null for a normal battle, 'tut' for training; sb: a Sandbox battle's settings (go: how its page comes in)
   sbMenu(false);
-  RK = null; PR = null; SB = sb; $('foeTag').hidden = true; $('foeRp').hidden = true;
+  RK = null; PR = null; SB = sb; $('foeRp').hidden = true;
   $('app').classList.toggle('sb', !!sb);
   Object.assign(T, {mode, step: null, clock: 0, hint: null, hintT: 0, after: null, lane: null, idle: 0, quiet: 0, hold: 0, endAct: null, slow: 1, fire: 0, botNext: 0, thrown: false, replay: false, gap: null, sent: false, handUp: null, flung: 0, mine: false, part: null, foeC: null, used: {}, nudge: 0, clr: 0, toldLock: false, freeze: false, tried: false, lesson: null});
   showScr('arena', go);

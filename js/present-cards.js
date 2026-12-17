@@ -107,8 +107,8 @@ window.LFCards = (() => {
     const ht = card.halftone || {};
     if (ht.ink) halftone(g, W, H, S * 0.024, P.ink, ht.ink * 0.55, (x, y) => Math.min(1, Math.hypot(x - fx, y - fy) / (Math.max(W, H) * 0.85)) ** 1.4, 'multiply');
     if (ht.light) halftone(g, W, H, S * 0.03, P.hi, ht.light * 0.5, (x, y) => Math.max(0, 1 - Math.hypot(x - fx, y - fy) / (S * 0.75)) ** 1.6, 'screen', 0.4);
-    // dry-brush ink strokes along the far edges, as a comic's panel is inked
-    ink(g, W, H, P.ink, R, fx < W / 2);
+    // dry-brush ink strokes along the far edges, as a comic's panel is inked (o.ink false: none, for a little picture, where they are only scratches)
+    if (o.ink !== false) ink(g, W, H, P.ink, R, fx < W / 2);
     // the loser's: everything dimmer and greyer (painted in, so it costs nothing to show)
     if (o.dim) {
       g.globalCompositeOperation = 'saturation'; g.globalAlpha = 0.55 * o.dim; g.fillStyle = '#808080'; g.fillRect(0, 0, W, H);

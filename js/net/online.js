@@ -1,13 +1,14 @@
 // Playing people online. FIGHT asks the matchmaking server (server/src/index.js) for another player who is searching
-// right now, and goes on looking until one turns up: the ranked match is then played live against them. A bot never takes
-// their place by itself: after a while (or at once with no connection) one is offered, and the search goes on until the
-// player takes it (js/ui/match.js). The search lives through a dropped connection, and stands aside while the app is put away.
+// right now: the ranked match is then played live against them. Nobody in a few seconds (a little longer when others are
+// online, they may be about to tap FIGHT too)? Then a bot steps in by itself, so FIGHT always ends in a match, and nothing on
+// screen says which it is (the owner, 2026-12-16). The search lives through a dropped connection, and stands aside while the
+// app is put away.
 // The game keeps one WebSocket open to the server while it's on screen: it tells the menus how many players are
 // online, carries the search, and then carries the match (each phone's presence, relayed by the server to the other).
 // The match itself is the link duel's (index.html, "live duels"): the phone that searched first hosts and runs it.
 // The same socket carries the Social tab (js/ui/social.js): your friend code, the players near you, your friends who
 // are online, and challenges between them, which the server turns into a friendly duel played the same way.
-// LF_CONFIG.online: {url, wait, alone, connect}. No url: FIGHT only ever finds bots.
+// LF_CONFIG.online: {url, wait, alone}. No url: FIGHT only ever finds bots.
 window.LFOnline = (() => {
   const PROTO = 3;                   // bump when an older copy of the game can no longer duel a newer one (3: the duel is in the host's arena)
   const CF = () => {                 // the config, and for testing a server of your own: localStorage 'lf.online.url'
@@ -177,65 +178,57 @@ window.LFOnline = (() => {
   const linkBusy = () => { try { const n = window.LF && LF.net; return !!(n && n.room && n.mode !== 'online' && n.mode !== 'friend'); } catch (err) { return false; } };
   const OnlineService = {
     kind: 'online',
-    // {promise, cancel(), bot(), onState(f)}. promise: the opponent, a real player unless bot() was asked for. bot(): enough
-    // waiting, a bot then (a player found at the last moment still comes first). onState(f): f({state: 'connecting' | 'searching' |
-    // 'offline' | 'old', offer: a bot can be offered now, others: how many other players are online}), now and as it changes.
+    // {promise, cancel()}. promise: the opponent, a real player, or a bot once the wait is over (a player found at the last
+    // moment still comes first). cancel(): before that, and nothing is lost.
     find(req) {
       const cf = CF(), Bot = LFMatchmaking.BotService;
       if (!cf.url || linkBusy()) return Bot.find(req);   // offline play, or already in a link duel's room
       if (room) room.close();         // (FIGHT is on Home: what is left is the match just finished, its last moment)
-      const t0 = performance.now(), prof = profileOf(req), L = [];
-      let over = false, res0, rej0, state = 'connecting', offer = false, sent = false, away = document.hidden, bot = false, told = '', ackT = 0, botT = 0, againT = 0;
+      const prof = profileOf(req), secs = r => Array.isArray(r) ? r[0] + Math.random() * (r[1] - r[0]) : r;
+      const wait = secs(cf.wait || [7, 10]), alone = secs(cf.alone || [4, 6]);   // how long before a bot: with other players online, and with nobody (or no connection)
+      let t0 = performance.now(), over = false, res0, rej0, queued = false, old = false, sent = false, away = document.hidden, bot = false, ackT = 0, botT = 0, againT = 0;
       const promise = new Promise((res, rej) => { res0 = res; rej0 = rej; });
-      const now = () => ({state, offer, others: up ? Math.max(0, stat.online - 1) : 0});
-      const tell = () => { if (over) return; const s = now(), k = JSON.stringify(s); if (k === told) return; told = k; for (const f of L) { try { f(s); } catch (err) { console.error(err); } } };
-      const tick = setInterval(() => {   // when a bot may be offered: no connection, nobody else about, or a fair wait
-        const t = (performance.now() - t0) / 1000, o = now();
-        if (!up && state === 'connecting' && t >= (cf.connect || 2.5)) state = 'offline';
-        if (!offer) offer = state === 'offline' || state === 'old' || t >= (o.others > 0 ? cf.wait || 10 : cf.alone || 4);
-        tell();
-      }, 250);
+      const tick = setInterval(() => {
+        if (!over && !away && !bot && (performance.now() - t0) / 1000 >= (up && !old && stat.online > 1 ? wait : alone)) swap();
+      }, 200);
       const stop = () => { clearInterval(tick); clearTimeout(ackT); clearTimeout(botT); clearTimeout(againT); if (search === S) search = null; };
       const look = () => {            // ask the server for an opponent (again, after a lost connection or a moment away)
-        if (over || away || bot || state === 'old') return;
+        if (over || away || bot || old) return;
         if (!up) return connect();
         const s = ws;
-        sent = send({t: 'find', prof});
-        clearTimeout(ackT); ackT = setTimeout(() => { if (!over && sent && ws === s && state !== 'searching') giveUp(s); }, 5000);   // not a word: a dead connection
+        queued = false; sent = send({t: 'find', prof});
+        clearTimeout(ackT); ackT = setTimeout(() => { if (!over && sent && ws === s && !queued) giveUp(s); }, 5000);   // not a word: a dead connection
       };
       const toBot = why => { if (over) return; over = true; stop(); log('bot:', why); res0(LFMatchmaking.makeOpponent(req)); };
+      const swap = () => {            // time for a bot: off the server's list first, which answers 'cancelled', or 'match' if someone turned up just in time
+        bot = true;
+        if (!up || !sent) return toBot('nobody found');
+        send({t: 'cancel'}); botT = setTimeout(() => toBot('nobody found, no answer'), 1500);
+      };
       const S = search = {
         up() { look(); },
-        queued() { clearTimeout(ackT); state = 'searching'; log('searching'); tell(); },
+        queued() { clearTimeout(ackT); queued = true; log('searching'); },
         match(m) {
           if (over || away) { sent = false; send({t: 'bye'}); return; }   // (found just as the app was put away: not now)
           over = true; stop(); log('matched', m.mid, m.me); res0(opponentOf(m, prof));
         },
-        cancelled() { if (bot) toBot('asked for'); },
+        cancelled() { if (bot) toBot('nobody found'); },
         failed(m) {
           clearTimeout(ackT); sent = false;
-          if (m.e === 'proto') { state = 'old'; offer = true; tell(); if (bot) toBot('old'); return; }
+          if (bot) return toBot('refused');
+          if (m.e === 'proto') { old = true; return; }   // this copy of the game is too old to duel the others: a bot it is
           clearTimeout(againT); againT = setTimeout(look, 2000);
         },
-        lost() { clearTimeout(ackT); sent = false; state = 'offline'; offer = true; tell(); if (bot) toBot('connection lost'); },   // (it reconnects by itself, and up() looks again)
+        lost() { clearTimeout(ackT); sent = false; if (bot) toBot('connection lost'); },   // (it reconnects by itself, and up() looks again)
         seen(on) {                    // the app put away: nobody should be matched with a phone that isn't there. Back: on with it
           if (over || away === !on) return;
           away = !on;
-          if (away) { if (sent) send({t: 'cancel'}); sent = false; if (state === 'searching') state = 'connecting'; } else look();
+          if (away) { if (sent) send({t: 'cancel'}); sent = false; } else { t0 = performance.now(); look(); }   // (and the wait starts over)
         }
       };
       look();
       return {
         promise,
-        onState(f) { L.push(f); f(now()); },
-        bot() {
-          if (over || bot) return false;
-          bot = true;
-          if (!up || !sent) { toBot('asked for'); return true; }
-          send({t: 'cancel'});        // answered 'cancelled', or 'match' if someone turned up just in time
-          botT = setTimeout(() => toBot('asked for, no answer'), 1500);
-          return true;
-        },
         cancel() {                    // before anyone is found: nothing is lost
           if (over) return false;
           over = true; stop(); if (sent) send({t: 'cancel'});

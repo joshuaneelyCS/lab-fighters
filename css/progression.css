@@ -16,8 +16,6 @@
 .picon{--c:#e39b16;position:relative;flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:linear-gradient(150deg,#fff 8%,color-mix(in srgb,var(--c) 26%,#fff));box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--c) 75%,#fff),inset 0 -4px 0 color-mix(in srgb,var(--c) 25%,transparent),0 4px 12px color-mix(in srgb,var(--c) 30%,transparent);color:color-mix(in srgb,var(--c) 80%,#000);font:800 21px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif}
 .picon.lg{width:84px;height:84px;border-radius:26px;font-size:40px}
 .picon.sm{width:30px;height:30px;border-radius:10px;font-size:15px}
-.aitag{display:inline-flex;align-items:center;height:17px;padding:0 6px;border-radius:6px;background:#1c2a3114;color:#5d6e76;font:800 11px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.1em;vertical-align:2px}
-.aitag.dk{background:#ffffff26;color:#cfe6ee}
 .pbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 20px;border:0;border-radius:16px;font:800 21px/1 'Drip','Knewave','Barlow Condensed',system-ui,sans-serif;letter-spacing:.03em;cursor:pointer;touch-action:manipulation;transition:transform .12s,filter .2s,box-shadow .12s}
 .pbtn:active:not(:disabled){transform:translateY(3px)}
 .pbtn:disabled{cursor:default;filter:grayscale(.8);opacity:.55}
@@ -429,9 +427,7 @@
 /* ---------- foe plate in a ranked match ---------- */
 .name:has(#foeN){display:flex;align-items:center;min-width:0}
 #foeN{overflow:hidden;text-overflow:ellipsis;min-width:0}
-#foeTag,#foeRp{flex:none}
-#foeTag{margin-left:6px}
-#foeTag[hidden]{display:none}
+#foeRp{flex:none}
 #foeRp{font:700 12.5px/1 'Drip','Knewave',Barlow,system-ui,sans-serif;color:var(--dim);margin-left:6px}
 #foeRp[hidden]{display:none}
 @media (max-width:440px){#foeRp{display:none}}
@@ -493,5 +489,3 @@
 }
 
 /* playing people online: the LIVE tag on a real opponent, and who's online while searching */
-.aitag.live{background:#22c55e2e;color:#15803d}
-.aitag.dk.live{background:#22c55e40;color:#bbf7d0}

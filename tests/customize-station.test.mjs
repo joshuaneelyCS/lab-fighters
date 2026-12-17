@@ -133,6 +133,16 @@ const reddest = c => c[0] > 1.5 * c[1] && c[0] > 1.5 * c[2], whitish = c => Math
   const onPass = await E(p, () => LF_CONFIG.skins.filter(s => s.pass).map(s => { const b = document.querySelector(`.st-it[data-id="${s.id}"]`); return b.classList.contains('lk') && !!b.querySelector('.st-lk em .ico') && /Bad Pass/.test(b.getAttribute('aria-label')); }));
   check('the colours on the Bad Pass show it as their lock', onPass.length === 3 && onPass.every(Boolean), onPass);
 
+  // ---------- 3b. tapped again and again: it always ends up facing you ----------
+  const facing = s => Math.abs(s.spin - 2 * Math.PI * Math.round(s.spin / (2 * Math.PI))) < .01, idle = () => until(p, () => { const s = LFUI.station.state(); return !s.painting && s.act !== 'spray' && Math.abs(s.spin) < .001; }, null, 9000), ends = [];
+  for (const [n, ms] of [[14, 130], [9, 260], [5, 610], [4, 1150]]) { for (let i = 0; i < n; i++) { await E(p, id => LFUI.station.tap('colour', id), ['red', 'blue', 'yellow', 'black', 'classic'][i % 5]); await sleep(ms); } await idle(); ends.push([n, ms, (await st(p)).spin]); }
+  check('colours tapped again and again: your robot still ends up facing you', ends.every(e => facing({ spin: e[2] })), ends);
+  await E(p, () => LFUI.station.tap('colour', 'red')); await sleep(900); const g0 = await st(p); await E(p, () => LFUI.station.tap('colour', 'red')); await sleep(60); const g1 = await st(p);
+  check('the colour that is going on tapped again: it just goes on', g1.act === 'spray' && g1.age > g0.age, [g0.age, g1.age]);
+  await sleep(250); const mid = await st(p); await E(p, () => LFUI.station.tab('card')); await sleep(900); let c9 = await st(p);
+  check('another tab in the middle of a turn: round it comes, in its new colour', !facing(mid) && c9.act !== 'spray' && !c9.painting && c9.skin === 'red' && facing(c9), { mid: mid.spin, then: c9.spin, act: c9.act, painting: c9.painting });
+  await E(p, () => LFUI.station.tab('colour')); await sleep(200); await E(p, () => LFUI.station.tap('colour', 'green')); await idle(); await until(p, () => !LFUI.station.state().act, null, 6000);
+
   // ---------- 4. the other choices ----------
   await tap(p, '[data-tab="dance"]'); await sleep(350); const d = await E(p, () => LFAvatar.CELEBRATIONS[2].id); await tap(p, `.st-it[data-id="${d}"]`); await sleep(120);
   await until(p, () => document.querySelectorAll('.st-bot').length === LFAvatar.CELEBRATIONS.length, null, 5000); const c2 = await pics();
@@ -150,7 +160,13 @@ const reddest = c => c[0] > 1.5 * c[1] && c[0] > 1.5 * c[2], whitish = c => Math
   check('an entrance: the robot makes it', s.act === 'intro' && !!s.move && await E(p, () => LFProgress.pro.look.entrance === 'point'), { act: s.act, move: s.move });
   await tap(p, '[data-tab="victory"]'); await sleep(350); const v = await E(p, () => { const on = LFCine.worn(), x = LFCine.list().find(d => !LFCine.lock(d.id) && !on.includes(d.id)); return x && x.id; });
   if (v) { await tap(p, `.st-it[data-id="${v}"]`); await sleep(120); s = await st(p); check('a victory: worn, and cheered', s.act === 'cheer' && await E(p, v => LFCine.worn().includes(v), v), { act: s.act, worn: await E(p, () => LFCine.worn()) }); }
-  const long = []; for (const x of ['colour', 'dance', 'music', 'card', 'entrance', 'victory']) { await tap(p, `[data-tab="${x}"]`); await sleep(200); long.push(...await E(p, () => [...document.querySelectorAll('.st-it b')].filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.textContent))); }
+  // (every card in its row, one after the other, with nothing of another screen's on it: the Social tab's radar once threw the blue ones up over the rest)
+  const rowed = () => { const T = [...document.querySelectorAll('.st-it')]; return T.filter((e, k) => { const b = getComputedStyle(e, '::before'), s = getComputedStyle(e); return e.offsetTop !== T[0].offsetTop || e.offsetWidth !== T[0].offsetWidth || k > 0 && e.offsetLeft < T[k - 1].offsetLeft + T[k - 1].offsetWidth || s.translate !== 'none' || b.backgroundImage !== 'none' || b.boxShadow !== 'none' || b.top !== '0px' || b.left !== '0px'; }).map(e => e.dataset.kind + ' ' + e.dataset.id); };
+  // (a robot in a pose is all in its picture, with room round it, and wears its colour as it is, not washed out)
+  const whole = () => [...document.querySelectorAll('.st-it:not(.c):not(.m)')].map(b => { const c = b.querySelector('.st-bot'); if (!c) return b.dataset.id + ': none'; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data, W = c.width, Hh = c.height; let l = W, r = -1, o = Hh, u = -1; for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) if (d[(y * W + x) * 4 + 3] > 60) { l = Math.min(l, x); r = Math.max(r, x); o = Math.min(o, y); u = Math.max(u, y); } return Math.min(l, W - 1 - r, o, Hh - 1 - u) >= 1 && u - o > Hh * .6 || r - l > W * .7 && Math.min(l, W - 1 - r, o, Hh - 1 - u) >= 1 ? null : `${b.dataset.id}: ${[l, W - 1 - r, o, Hh - 1 - u]} of ${W}x${Hh}`; }).filter(Boolean);
+  const cut = []; const long = [], astray = []; for (const x of ['colour', 'dance', 'music', 'card', 'entrance', 'victory']) { await tap(p, `[data-tab="${x}"]`); await sleep(200); astray.push(...await E(p, rowed)); await until(p, () => [...document.querySelectorAll('.st-it:not(.m) .st-pic')].every(e => e.querySelector('.st-bot')), null, 4000); cut.push(...(await E(p, whole)).map(w => x + ' ' + w)); long.push(...await E(p, () => [...document.querySelectorAll('.st-it b')].filter(b => b.scrollWidth > b.clientWidth + 1).map(b => b.textContent))); }
+  check('every card on every tab stands in its row, beside the next', !astray.length, astray);
+  check('and the robot on it is all in the picture, its boots too', !cut.length, cut);
   check('every name fits on its plate', long.length === 0, long);
   check('and it can be watched', await E(p, () => !document.querySelector('[data-play]').hidden));
   await tap(p, '[data-play]'); await sleep(900);

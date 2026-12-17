@@ -140,13 +140,13 @@ async function resultsHome(page) {
   // the opponent
   await page.click('#hub [data-act="battle"]');
   await page.waitForSelector('#vs', { timeout: 6000 });
-  const opp = await page.evaluate(() => { const v = document.getElementById('vs'), s = v.querySelector('.who.top small'); return { ai: !!v.querySelector('.aitag'), clr: s ? s.childNodes[0].textContent.trim() : '' }; });
-  check('the versus screen names an AI opponent and its lab clearance', opp.ai && opp.clr === 'Clearance 1', JSON.stringify(opp));
+  const opp = await page.evaluate(() => { const v = document.getElementById('vs'), s = v.querySelector('.who.top small'); return { says: /\b(AI|LIVE|bot)\b/i.test(v.querySelector('.who.top').textContent.replace(s.previousElementSibling.textContent, '')), clr: s ? s.childNodes[0].textContent.trim() : '' }; });
+  check('the versus screen gives the opponent\'s lab clearance, and doesn\'t say it is a bot', !opp.says && opp.clr === 'Clearance 1', JSON.stringify(opp));
   await shot(page, 'p04-versus');
   await page.waitForTimeout(600); await page.click('#vs');
   await page.waitForFunction(() => LF.scr === 'arena' && LF.prog.RK && LF.G.phase === 'play', null, { timeout: 6000 });
-  const ar = await page.evaluate(() => ({ tag: !document.getElementById('foeTag').hidden, live: !!LFProgress.pro.live, sk: LF.prog.bk(), opp: LF.prog.RK.opp, mine: LF.G.p.lv, theirs: LF.G.b.lv }));
-  check('in the arena: the AI tag, and the match recorded as started', ar.tag && ar.live);
+  const ar = await page.evaluate(() => ({ bar: document.querySelector('#foeH .name').textContent.replace(document.getElementById('foeN').textContent, '').trim(), live: !!LFProgress.pro.live, sk: LF.prog.bk(), opp: LF.prog.RK.opp, mine: LF.G.p.lv, theirs: LF.G.b.lv }));
+  check('in the arena: their clearance and no word that it is a bot, and the match recorded as started', /^Clearance \d$/.test(ar.bar) && ar.live, ar.bar);
   check('the opponent plays at its tier (a very easy bot at 0 RP)', ar.opp.tier === 'veryEasy' || /very/i.test(ar.opp.tier), ar.opp.tier);
   check('its cards are never above your levels', Object.keys(ar.opp.levels || {}).every(k => (ar.opp.levels[k] || 1) <= (ar.mine[k] || 1)), JSON.stringify(ar.opp.levels));
   await page.waitForTimeout(800);
