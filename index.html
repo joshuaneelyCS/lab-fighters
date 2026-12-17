@@ -4134,9 +4134,9 @@ function botW(s) {                // a W for it (an M on screen: its dips point 
   const c = [{x: -w / 2, y: h / 2}, {x: -w / 4, y: -h / 2}, {x: 0, y: h / 2 - v * h}, {x: w / 4, y: -h / 2}, {x: w / 2, y: h / 2}];
   return [{pts: path(rnd() < 0.5 ? c : c.reverse(), 6), dur: rr(0.26, 0.34)}];
 }
-const bearReady = f => G.bot.deck.bear && (bk().bear != null ? bk().bear : bk().mirror) > 0 && !T.mode && !cooling(f, 'bear') && !newestBear(f);   // it has one to send, and knows to (one that never answers with a mirror doesn't yet either)
+const bearReady = f => G.bot.deck.bear && bk().mirror > 0 && !T.mode && !cooling(f, 'bear') && !newestBear(f);   // it has one to send, and knows to (one that never answers with a mirror doesn't yet either)
 function bearGuards(d) {          // one of its bears already stands or walks in this star's way (each takes one: not one that is there for another still flying)
-  const b = G.bears.find(o => o.own === 'b' && o.st !== 'gone' && o.y < d.y && Math.abs(xAt(d, o.y) - o.x) < C.shotR + CARDS.bear.size - 4 && !G.shots.some(q => q.id === o.guard && q !== d));
+  const b = G.bears.find(o => o.own === 'b' && (o.st === 'idle' || o.st === 'walk') && o.y < d.y && Math.abs(xAt(d, o.y) - o.x) < C.shotR + CARDS.bear.size - 4 && !G.shots.some(q => q.id === o.guard && q !== d));
   if (b) b.guard = d.id;
   return !!b;
 }
@@ -4217,9 +4217,10 @@ function bot(dt) {
     d.noticed = true; B.lastX = xAt(d, H * 0.3);
     const ex = xAt(d, C.base);
     if (ex < -C.starR || ex > C.W + C.starR) continue;   // it will fly out the side
-    if (b.walls.some(w => { const x = xAt(d, w.y); return w.y < d.y && x >= w.x1 - C.shotR && x <= w.x2 + C.shotR && w.hp > d.dmg; })) continue;   // a wall that will hold already covers that lane
+    const before = b.walls.filter(w => { const x = xAt(d, w.y); return w.y < d.y && x >= w.x1 - C.shotR && x <= w.x2 + C.shotR; });   // its walls in that lane
+    if (before.some(w => w.hp > d.dmg)) continue;   // one that will hold already covers it
     if (bearGuards(d)) continue;
-    const wallOk = B.deck.wall !== false && !cooling(b, 'wall'), bearOk = bearReady(b);
+    const wallOk = B.deck.wall !== false && !cooling(b, 'wall'), bearOk = bearReady(b) && !before.some(w => (d.hp == null ? d.dmg : d.hp) - w.hp < 1);   // (a worn wall that breaks stopping the star still stops it: a bear would be wasted there)
     if (!free || (!wallOk && !bearOk) || rnd() > K.block) continue;   // one chance to answer it, whatever with
     if (bearOk && (!wallOk || rnd() < C.botBear) && botBear(d)) return;   // a Water Bearer in its way: while its wall is cooling, and now and then instead of one
     if (!wallOk) { log('late', {id: d.id}); continue; }
