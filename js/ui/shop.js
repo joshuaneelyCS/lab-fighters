@@ -21,7 +21,7 @@ LFUI.add('shop', (() => {
       if (what === 'buying') return waiting();
       if (what === 'arrived' && out) {            // a purchase finished outside the shop (on launch, or a parent approved it)
         const n = out.cases.length;
-        U.H.sfx('claim'); U.H.toast(`Your ${out.item.name} arrived${n ? `: ${n} case${n === 1 ? '' : 's'} in Rewards` : out.bucks ? `: ${U.fmt(out.bucks)} ${LF_CONFIG.premium}` : ''}.`);
+        U.H.sfx('claim'); U.H.toast(`Your ${out.item.name} arrived${n ? `: ${n} case${n === 1 ? '' : 's'} at your flask` : out.bucks ? `: ${U.fmt(out.bucks)} ${LF_CONFIG.premium}` : ''}.`);
         refresh(); U.H.navUI();
       }
     });

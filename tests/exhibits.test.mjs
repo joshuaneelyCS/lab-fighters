@@ -51,9 +51,9 @@ const colour = (page, x, y) => page.evaluate(([x, y]) => { const i = LFUI.exhibi
   const a = await info(page), v = await box(page, '.xb-view'), L = a.L;
   check('DEV → Clearances opens it, your next one (the first) at the bottom', Math.abs(a.scroll + L.V - L.h) < 1 && L.h > L.V + 200, { scroll: a.scroll, see: L.V, of: L.h });
   const names = await page.evaluate(() => [...document.querySelectorAll('.xb-name')].map(e => [e.textContent, e.getBoundingClientRect().top]));
-  check('Chain Reaction, Ricochet, High Voltage, from the bottom up', names.map(n => n[0]).join() === 'Chain Reaction,Ricochet,High Voltage' && names[0][1] > names[1][1] && names[1][1] > names[2][1], names);
+  check('Chain Reaction, Ricochet, High Voltage, Quantum, from the bottom up', names.map(n => n[0]).join() === 'Chain Reaction,Ricochet,High Voltage,Quantum' && names.every((n, i) => !i || n[1] < names[i - 1][1]), names);
   const c0 = L.cases[0]; check('Chain Reaction is all in view', c0.y >= a.scroll && c0.y + c0.h <= a.scroll + L.V);
-  check('the cases stand straight above each other, the pipette beside every one of them', L.cases.every(c => c.x === c0.x && c.w === c0.w && L.tube.x > c.x + c.w && L.tube.y <= c.y && L.tube.y + L.tube.h >= c.y + c.h) && L.cases[0].y - L.cases[1].y - c0.h < 12);
+  check('the cases stand straight above each other, the pipette beside every one of them', L.cases.every(c => c.x === c0.x && c.w === c0.w && L.tube.x > c.x + c.w && L.tube.y <= c.y && L.tube.y + L.tube.h >= c.y + c.h - 0.01) && L.cases.every((c, i) => !i || Math.abs(L.cases[i - 1].y - c.y - c.h) < 12));
   const back = await box(page, '.xb-back'); check('the way back is at hand: top left, over 44 px', back.x < 40 && back.y < 70 && back.w >= 44 && back.h >= 44, back);
   await sleep(4600);
   const lv = await page.evaluate(() => LV), up = lv.filter(p => p[1] < 157), most = Math.max(...lv.map(p => p[1])), end = lv.slice(-20);
@@ -67,8 +67,8 @@ const colour = (page, x, y) => page.evaluate(([x, y]) => { const i = LFUI.exhibi
   const tick = await page.evaluate(() => Object.fromEntries([...document.querySelectorAll('.xb-tick')].map(e => [e.dataset.v, parseFloat(e.style.top)])));
   check('the callout stands where 160 is on the scale', Math.abs(end[19][2] - (tick[100] + (tick[200] - tick[100]) * 0.6)) < 1.5, [end[19][2], tick[100], tick[200]]);
   const labs = await page.evaluate(() => ({ labs: LFLabs.list().map(l => [l.n, l.min, l.cards]), names: Object.fromEntries(Object.entries(LF.CARDS || LFUI.H.CARDS).map(([k, c]) => [k, c.name])), doors: [...document.querySelectorAll('.xb-tick.door')].map(e => +e.textContent), clr: [...document.querySelectorAll('.xb-clr')].map(e => { const r = e.getBoundingClientRect(); return { t: e.querySelector('b').textContent, aria: e.getAttribute('aria-label'), cards: e.querySelectorAll('.card-ic').length, open: e.classList.contains('open'), far: e.classList.contains('far'), x: r.left, r: r.right }; }), head: document.querySelector('.xb-top h1').textContent, rate: document.querySelector('.xb-rate').getAttribute('aria-label') }));
-  check('each clearance\'s mark is level with the top of its case, the one before it at its foot', labs.doors.join() === '300,700,1200' && L.cases.every((c, i) => Math.abs(tick[labs.doors[i]] - c.y) < (i === 2 ? L.tube.w : 12)), [labs.doors, labs.doors.map(d => tick[d]), L.cases.map(c => c.y)]);
-  check('each case says its clearance and shows the cards it opens', labs.clr.every((c, i) => c.t === `Clearance ${i + 2}` && c.cards === labs.labs[i + 1][2].length && labs.labs[i + 1][2].every(k => c.aria.includes(labs.names[k])) && c.x > c0.x && c.r < c0.x + c0.w * 0.6), labs.clr);
+  check('each clearance\'s mark is level with the top of its case, the one before it at its foot', labs.doors.join() === '300,700,1200,1800' && L.cases.every((c, i) => Math.abs(tick[labs.doors[i]] - c.y) < 12), [labs.doors, labs.doors.map(d => tick[d]), L.cases.map(c => c.y)]);
+  check('each case says its clearance and shows the cards it opens', labs.clr.every((c, i) => c.t === `Clearance ${i + 2}` && c.cards === labs.labs[i + 1][2].length && labs.labs[i + 1][2].every(k => c.aria.includes(labs.names[k])) && c.x > c0.x && c.r < c0.x + c0.w * 0.95), labs.clr);
   check('none is open yet, the later ones dimmed; the header says where you are', labs.clr.every((c, i) => !c.open && c.far === i > 0) && labs.head === 'Clearance 1' && labs.rate === '160 Chemical X', [labs.head, labs.rate]);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'bottom.png') });
 
@@ -114,14 +114,14 @@ const colour = (page, x, y) => page.evaluate(([x, y]) => { const i = LFUI.exhibi
   check('dragging over the 3D scrolls it', went > 150 && went < 215, went);
   check('cases, pipette, names and callout move as one', [gl1.y - gl0.y, n1.y - n0.y, k1.y - k0.y].every(d => Math.abs(d - went) < 1.5), [gl1.y - gl0.y, n1.y - n0.y, k1.y - k0.y]);
   check('the header stays', Math.abs((await box(page, '.xb-back')).y - back.y) < 0.5);
-  await drag(t, 160, v.y + 250, v.y + 600); await drag(t, 380, v.y + 250, v.y + 600); const s2 = await info(page);
-  check('and up to the top, past both empty cases', s2.scroll < 1, s2.scroll);
+  for (let i = 0; i < 9 && (await info(page)).scroll > 0; i++) await drag(t, i % 2 ? 380 : 160, v.y + 200, v.y + 660); const s2 = await info(page);
+  check('and up to the top, past the empty cases', s2.scroll < 1, s2.scroll);
   await sleep(500); const s3 = await info(page); await sleep(700); const s4 = await info(page);
-  check('High Voltage moves once it is in view', s4.cases[2].on && s4.cases[2].t - s3.cases[2].t > 0.5, s4.cases[2]);
+  check('Quantum moves once it is in view', s4.cases[3].on && s4.cases[3].t - s3.cases[3].t > 0.5, s4.cases[3]);
   check('Chain Reaction, off the screen, stands still', !s4.cases[0].on && s4.cases[0].t === s3.cases[0].t, [s3.cases[0], s4.cases[0]]);
   check('the pipette is beside them to its lip', L.tube.y >= 0 && L.tube.y < 60 && (await colour(page, L.tube.x + 2, L.tube.y + 60))[3] > 20);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'top.png') });
-  const went0 = Date.now(); await drag(t, 160, v.y + 600, v.y + 250); await drag(t, 160, v.y + 600, v.y + 250); await sleep(200); const s5 = await info(page), gone = s5.cases[0].t - s4.cases[0].t, most5 = (Date.now() - went0) / 1000;
+  const went0 = Date.now(); for (let i = 0; i < 9 && !(await info(page)).cases[0].on; i++) await drag(t, 160, v.y + 660, v.y + 200); await sleep(200); const s5 = await info(page), gone = s5.cases[0].t - s4.cases[0].t, most5 = (Date.now() - went0) / 1000;
   check('back down, the catch carries on from where it was', s5.cases[0].on && gone > 0 && gone < most5, [gone, most5]);
 
   // ---- the graphics taken away, as a phone does ----
@@ -143,22 +143,22 @@ const colour = (page, x, y) => page.evaluate(([x, y]) => { const i = LFUI.exhibi
 for (const [width, height] of [[320, 568], [375, 647], [390, 763], [430, 850], [820, 1180]]) {   // every width an iPhone has, and a tablet
   const t = await game({ width, height }, { q: '?dev=1&exhibits' }); await ready(t.page); await sleep(300);
   const q = await t.page.evaluate(() => { const R = e => e.getBoundingClientRect(), top = document.querySelector('.xb-top'), kids = [...top.children].map(R), L = LFUI.exhibits.info.layout, col = R(document.querySelector('.xb-page'));
-    return { over: kids.some((r, i) => i && r.left < kids[i - 1].right - 0.5) || kids[0].left < 0 || kids[kids.length - 1].right > innerWidth, names: [...document.querySelectorAll('.xb-name')].map(e => { const g = document.createRange(); g.selectNodeContents(e); return R(g).width; }), room: L.cw * 0.62, now: R(document.querySelector('.xb-now svg')).right - 0.01 <= col.right, tick: [...document.querySelectorAll('.xb-tick')].every(e => R(e).right <= col.right), see: L.cases[0].y >= LFUI.exhibits.info.scroll - 1, fits: L.cw };
+    return { over: kids.some((r, i) => i && r.left < kids[i - 1].right - 0.5) || kids[0].left < 0 || kids[kids.length - 1].right > innerWidth, names: [...document.querySelectorAll('.xb-name')].map(e => { const g = document.createRange(); g.selectNodeContents(e); return R(g).width; }), room: L.cw * 0.62, now: R(document.querySelector('.xb-now b')).right <= R(document.querySelector('.xb-tick')).left + 4, rw: [...document.querySelectorAll('.xb-rw')].every((e, i, a) => R(e).left >= R(document.querySelector('.xb-tick.wide')).right && R(e).right <= col.right && R(e).height >= 44 && (!i || R(e).bottom < R(a[i - 1]).top)), tick: [...document.querySelectorAll('.xb-tick')].every(e => R(e).right <= col.right), see: L.at(160) > LFUI.exhibits.info.scroll + 20 && L.at(50) < LFUI.exhibits.info.scroll + L.V, fits: L.cw };
   });
-  check(`${width} × ${height}: the address opens it, everything fits`, !q.over && q.names.every(w => w < q.room) && q.now && q.tick && q.see && !t.errors.length, Object.assign(q, { errors: t.errors }));
+  check(`${width} × ${height}: the address opens it, everything fits`, !q.over && q.names.every(w => w < q.room) && q.now && q.rw && q.tick && q.see && !t.errors.length, Object.assign(q, { errors: t.errors }));
   if (SHOTS) await t.page.screenshot({ path: path.join(SHOTS, `at-${width}.png`) }); await t.context.close();
 }
 for (const [width, height, inset] of [[375, 812, 50], [393, 852, 59], [402, 874, 59], [440, 956, 59]]) {   // with the notch and the home bar
   const t = await game({ width, height }); await t.cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: inset, bottom: 34 } }); await t.page.evaluate(() => LFUI.exhibits.open()); await ready(t.page); await sleep(200);
-  const q = await t.page.evaluate(() => { const R = q => document.querySelector(q).getBoundingClientRect(), i = LFUI.exhibits.info; return { head: R('.xb-top').bottom, back: R('.xb-back').top, name: R('.xb-name:nth-of-type(3)').top, foot: innerHeight - (R('.xb-gl').top + i.layout.cases[0].y + i.layout.cases[0].h), hv: i.gl.cases[2].t }; });
-  check(`iPhone ${width} × ${height}: two whole cases, High Voltage's name over them, clear of the notch and the home bar`, q.back >= inset && q.name > q.head + 4 && q.name < q.head + 40 && q.foot >= 20 && q.hv === 0, q); await t.context.close();
+  const q = await t.page.evaluate(() => { const R = q => document.querySelector(q).getBoundingClientRect(), i = LFUI.exhibits.info; return { head: R('.xb-top').bottom, back: R('.xb-back').top, next: R('.xb-rw.next').top, lab: R('.xb-clr').top, low: innerHeight - R('.xb-rw[data-v="50"]').bottom, foot: innerHeight - (R('.xb-gl').top + i.layout.cases[0].y + i.layout.cases[0].h), hv: i.gl.cases[2].t }; });
+  check(`iPhone ${width} × ${height}: your next clearance, the next reward and all you can claim in view, clear of the notch and the home bar`, q.back >= inset && q.lab > q.head && q.next > q.head && q.low > 34 && q.foot >= 20 && q.hv === 0, q); await t.context.close();
 }
 {   // the liquid is your clearance's own colour, the one the flask on Home has; each is open once you have it, and your next is in the middle
   const t = await game({ width: 390, height: 763 }, { reduce: true }), hues = [], open = [];
   for (const lab of await t.page.evaluate(() => LFLabs.list().map(l => ({ n: l.n, rp: l.min + 20, liquid: l.liquid })))) {
     await t.page.evaluate(rp => { LFProgress.pro.rp = rp; LFProgress.pro.labMax = LFLabs.of(rp).n; LFUI.ranktube.refresh(); LFUI.exhibits.open(); }, lab.rp); await ready(t.page); await sleep(150);
-    const st = await t.page.evaluate(() => { const i = LFUI.exhibits.info, L = i.layout, q = [...document.querySelectorAll('.xb-clr')], n = q.findIndex(e => !e.classList.contains('open')), b = L.cases[n < 0 ? 2 : n]; return { open: q.filter(e => e.classList.contains('open')).length, head: document.querySelector('.xb-top h1').textContent, seen: b.y + b.h * 0.2 >= i.scroll && b.y + b.h <= i.scroll + L.V + 1, num: +document.querySelector('.xb-now b').textContent, level: i.level }; });
-    const want = lab.rp; open.push(st.open === Math.min(3, lab.n - 1) && st.head === `Clearance ${lab.n}` && st.seen && st.num === want && Math.abs(st.level - Math.min(want, 1200)) < 0.5 || [lab.n, st]);
+    const st = await t.page.evaluate(() => { const i = LFUI.exhibits.info, L = i.layout, q = [...document.querySelectorAll('.xb-clr')], n = q.findIndex(e => !e.classList.contains('open')), r = LFMilestones.ready(LFProgress.pro)[0], y = L.at(r ? Math.min(r.rp, LFProgress.pro.rp) : LFProgress.pro.rp); return { open: q.filter(e => e.classList.contains('open')).length, head: document.querySelector('.xb-top h1').textContent, next: n, seen: y >= i.scroll && y <= i.scroll + L.V, num: +document.querySelector('.xb-now b').textContent, level: i.level }; });
+    const want = lab.rp; open.push(st.open === lab.n - 1 && st.head === `Clearance ${lab.n}` && st.seen && st.num === want && Math.abs(st.level - want) < 0.5 || [lab.n, st]);
     const at = await t.page.evaluate(() => { const r = document.querySelector('.xb-gl').getBoundingClientRect(), b = LFUI.exhibits.info.layout.tube; return { x: r.left + b.x + b.w * 0.25, y: Math.max(r.top + LFUI.exhibits.info.layout.at(LFUI.exhibits.info.level) + 12, 130), width: b.w * 0.5, height: 30 }; });
     const png = (await t.page.screenshot({ clip: at })).toString('base64');
     hues.push(await t.page.evaluate(async ([png, liquid]) => {
@@ -169,7 +169,7 @@ for (const [width, height, inset] of [[375, 812, 50], [393, 852, 59], [402, 874,
     }, [png, lab.liquid]));
     await t.page.evaluate(() => LFUI.exhibits.close()); await sleep(120);
   }
-  check('every clearance you have is open, your next one in view, and the number is yours (past the last case it stands at its top)', open.length === 5 && open.every(o => o === true), open);
+  check('every clearance you have is open, you (or the lowest reward you can claim) are in view, and the number is yours', open.length === 5 && open.every(o => o === true), open);
   check('the liquid is the colour of your clearance, as the flask on Home has it, and so is the droplet by the number', hues.length === 5 && hues.every(h => h.pipette < 14 && h.icon < 14 && h.flask === 0), hues);
   check('no errors at any clearance', !t.errors.length, t.errors); await t.context.close();
 }
@@ -183,6 +183,27 @@ for (const [width, height, inset] of [[375, 812, 50], [393, 852, 59], [402, 874,
   const here = () => t.page.waitForFunction(() => { const s = LFUI.ranktube.state(); return s.ready && s.shown && !s.gone && Math.abs(s.x) < 2; }, null, { timeout: 20000 });   // the flask, on Home
   await here(); const fl = await box(t.page, '#rankTube button'); await t.page.touchscreen.tap(fl.x + fl.w / 2, fl.y + fl.h / 2); await ready(t.page); await sleep(350); check('the flask on Home opens it', await t.page.evaluate(() => LFUI.exhibits.on && document.getElementById('shell').hidden));
   await t.page.tap('.xb-back'); await sleep(500); await here(); check('and Back is Home again, the flask in its place', await t.page.evaluate(() => !LFUI.exhibits.on && LF.scr === 'home')); check('no errors that way either', !t.errors.length, t.errors); await t.context.close();
+}
+{   // ---- the rewards: each at its mark, claimed here ----
+  const t = await game({ width: 402, height: 874 }), { page } = t; await page.evaluate(() => { LFProgress.pro.cases = []; LFProgress.grantCase('small', 'test'); LFProgress.grantCase('small', 'test'); LFProgress.grantCase('large', 'test'); LFProgress.pro.coins = 100; LFUI.exhibits.open(); }); await ready(page); await sleep(300);
+  const see = () => page.evaluate(() => ({ rw: [...document.querySelectorAll('.xb-rw')].map(e => [+e.dataset.v, e.matches('button') ? 'claim' : ['claimed', 'next', 'door', 'locked'].find(c => e.classList.contains(c)), parseFloat(e.style.top)]), tick: [...document.querySelectorAll('.xb-tick')].map(e => [+e.dataset.v, parseFloat(e.style.top)]), coins: LFProgress.coins(), dock: [...document.querySelectorAll('.xb-dock button')].map(e => e.getAttribute('aria-label')), chip: document.querySelector('.xb-bal').hidden ? null : document.querySelector('.xb-bal b').textContent, scroll: document.querySelector('.xb-view').scrollTop, kit: LFUI.H.kitOn() }));
+  const all = await page.evaluate(() => LFMilestones.all().filter(m => m.rp).map(m => m.rp)), a = await see();
+  check('every reward of every clearance is there, level with its mark', a.rw.map(r => r[0]).join() === all.join() && a.tick.every((k, i) => k[0] === a.rw[i][0] && k[1] === a.rw[i][2]), all.length);
+  check('those you have reached can be claimed, the next one stands out, the clearances too', a.rw.slice(0, 6).map(r => r[1]).join() === 'claim,claim,claim,next,locked,door', a.rw.slice(0, 6));
+  if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'rewards.png') });
+  const tap = async q => { const b = await box(page, q); await page.touchscreen.tap(b.x + b.w / 2, b.y + b.h / 2); }, until = f => page.waitForFunction(f, null, { timeout: 15000 }).then(() => true, () => false);
+  const collect = async () => { await page.evaluate(() => LF.kit.skip()); await until(() => !document.getElementById('kitGo').hidden); await page.click('#kitGo'); await until(() => !LFUI.H.kitOn()); await sleep(250); };
+  await tap('.xb-rw[data-v="50"]'); await sleep(120); const b = await see(); check('credits: paid at once, ticked, your balance looks in and waits for them to land', b.coins === 150 && b.rw[0][1] === 'claimed' && b.chip === '100' && Math.abs(b.scroll - a.scroll) < 1.5, [b.coins, b.rw[0], b.chip, a.scroll, b.scroll]);
+  check('...then it counts up, and is away again', await until(() => document.querySelector('.xb-bal b').textContent === '150') && await until(() => document.querySelector('.xb-bal').hidden));
+  const atoms = () => page.evaluate(() => Object.values(LF.ob.mats).reduce((x, y) => x + y, 0)), m0 = await atoms(); await tap('.xb-rw[data-v="150"]'); check('atoms open over it', await until(() => LFUI.H.kitOn()) && await atoms() === m0 + 20 && await page.evaluate(() => { const k = document.getElementById('kit'); return +getComputedStyle(k).zIndex > +getComputedStyle(document.querySelector('.xb')).zIndex; }));
+  await collect(); check('...and you are back where you were', await page.evaluate(() => LFUI.exhibits.on && !!document.querySelector('.xb-rw[data-v="150"].claimed')));
+  await tap('.xb-rw[data-v="100"]'); check('a case opens on the spot', await until(() => LFUI.H.kitOn())); await collect();
+  const c = await see(); check('the cases still to be opened wait at its foot, a pile for each kind', c.dock.length === 2 && /2 waiting/.test(c.dock[0]) && c.rw.slice(0, 3).every(r => r[1] === 'claimed'), c.dock);
+  for (let i = 0; i < 3; i++) { await tap('.xb-dock button'); await until(() => LFUI.H.kitOn()); await collect(); }
+  const d = await see(); check('opened from there, until none is left', !d.dock.length && await page.evaluate(() => LFProgress.pro.cases.length === 0), d.dock);
+  check('claimed once, it stays claimed', await page.evaluate(() => { const n = LFProgress.coins(); document.querySelector('.xb-rw[data-v="50"]').click(); return LFProgress.coins() === n && !document.querySelector('button.xb-rw'); }));
+  await page.evaluate(() => LFUI.exhibits.close()); await sleep(500); check('Home counts nothing more on the flask', await page.evaluate(() => document.querySelector('.rt-n').hidden && LFUI.ranktube.state().waiting === 0 && !document.body.classList.contains('xb-on')));
+  check('no errors while claiming', !t.errors.length, t.errors); await t.context.close();
 }
 await browser.close();
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);

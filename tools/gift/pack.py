@@ -2,7 +2,7 @@
 # the floor). python3 tools/gift/pack.py <present.py's out folder> [media/gift]   (numpy and pillow)
 import sys, os, numpy as np; from PIL import Image
 S = sys.argv[1]; OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'media', 'gift'); os.makedirs(OUT, exist_ok=True)
-EXP, SIZE = 1.0, (540, 648)                                            # 1.8 pixels to one of the painting's: sharp at 3x on every phone
+EXP, SIZE = 1.0, (840, 1008)                                           # 2.8 pixels to one of the painting's: sharp at 3x on every phone
 srgb = lambda x: np.where(x <= .0031308, 12.92 * x, 1.055 * np.maximum(x, 1e-9) ** (1 / 2.4) - .055)
 def tone(x):                                                           # bright light rolls off softly and keeps its colour
     m = x.max(-1, keepdims=True); t = np.where(m > .6, .6 + .4 * (1 - np.exp(-(m - .6) / .4)), m); y = x * t / np.maximum(m, 1e-6); return y + (1 - y) * np.clip((m - 1.1) / 6, 0, .6)

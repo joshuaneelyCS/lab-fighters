@@ -4,7 +4,7 @@
 // every tier on the walls of its two lanes, the free reward in its niche on the left, the Bad one on the gold side, and between
 // them one glass tube that fills from flask to flask as far as you are. Under your tier, a gold line with what filling it costs
 // in Platinum Credits. At the foot, the next big tier, whichever way you scroll; a tap takes you there. Pictures and numbers, no descriptions.
-// Tapping a ready reward pays it out at once, as on the road (js/ui/road.js). The menu's bar is away while this is open (css: .passm).
+// Tapping a ready reward pays it out at once, as on the clearances screen (js/ui/exhibits.js). The menu's bar is away while this is open (css: .passm).
 // What each tier gives, how much fills one and the prices: LF_CONFIG.pass. The rules: js/core/pass.js.
 // The pictures are rendered in Blender, into media/badpass: tools/bad_pass/screen.py.
 LFUI.add('badpass', (() => {

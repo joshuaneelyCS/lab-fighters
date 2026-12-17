@@ -160,21 +160,22 @@ window.LF_CONFIG = (() => {
   };
 
   // ---------- the daily gift: the present on Home. js/core/daily.js, shown by js/ui/daily.js ----------
-  // One gift a day, in this order, then from the start again. A missed day costs nothing: the next one waits. As many as you like
-  // (the row on the Rewards page is made for seven). Gifts: {coins}, {bucks}, {bundle} and {case: tier}, as on the Bad Pass.
-  const daily = {gifts: [{coins: 20}, {bundle: 'small'}, {coins: 30}, {bundle: 'small'}, {coins: 40}, {bundle: 'elements'}, {case: 'small'}]};
+  // One gift a day, in this order, then from the start again: small ones first, the big one last. A missed day costs nothing: the next one
+  // waits. Nine, as the box has nine pockets (tools/gift/box.py). Gifts: {coins}, {bucks}, {bundle} and {case: tier}, as on the Bad Pass.
+  const daily = {gifts: [{coins: 20}, {bundle: 'small'}, {coins: 30}, {bundle: 'small'}, {coins: 40}, {bundle: 'elements'}, {coins: 60}, {case: 'small'}, {case: 'advanced'}]};
 
   // ---------- the clearances screen: js/ui/exhibits.js ----------
-  // Your Chemical X in one long pipette, past a glass case for each clearance to come. step: how often its scale is marked. cases: from
-  // the bottom of the screen up, in the order of their clearances (lab: which one; its name, its cards and what it takes are in labs).
+  // Your Chemical X in one long pipette, every reward of the research road (milestones) beside it at the mark it takes, past a glass case
+  // for each clearance to come. cases: from the bottom of the screen up, in the order of their clearances (lab: which one; its name, its
+  // cards and what it takes are in labs).
   // exhibit: what plays in it, by its name in EXHIBITS (tools/arena3d/cases/index.mjs, which says how to make one); without one it stands
-  // empty, with one pedestal turning or two. tag: what's sprayed on its back wall (TAGS in tools/arena3d/cases/paint.mjs).
+  // empty, with one pedestal turning or two. tag: what's sprayed on its back wall (TAGS in tools/arena3d/cases/paint.mjs), tagAt: where, if not in its usual place [across, up].
   const exhibits = {
-    step: 100,
     cases: [
-      {id: 'chain', lab: 2, exhibit: 'catch', tag: 'skull'},
+      {id: 'chain', lab: 2, exhibit: 'catch', tag: 'skull', tagAt: [17, 0.6]},
       {id: 'ricochet', lab: 3, pedestals: 'two', tag: 'anarchy'},
-      {id: 'voltage', lab: 4, pedestals: 'one', tag: 'bolt'}
+      {id: 'voltage', lab: 4, pedestals: 'one', tag: 'bolt'},
+      {id: 'quantum', lab: 5, pedestals: 'two', tag: 'skull'}
     ]
   };
 
