@@ -35,12 +35,14 @@ import argparse, base64, io, os, random, re, sys
 import numpy as np, cv2
 from PIL import Image
 from scipy import ndimage as ndi
-from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
-from fontTools.fontBuilder import FontBuilder
-from fontTools.pens.ttGlyphPen import TTGlyphPen
-from fontTools.ttLib import newTable
-from fontTools.ttLib.tables.sbixStrike import Strike
-from fontTools.ttLib.tables.sbixGlyph import Glyph as SbixGlyph
+try:
+    from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
+    from fontTools.fontBuilder import FontBuilder
+    from fontTools.pens.ttGlyphPen import TTGlyphPen
+    from fontTools.ttLib import newTable
+    from fontTools.ttLib.tables.sbixStrike import Strike
+    from fontTools.ttLib.tables.sbixGlyph import Glyph as SbixGlyph
+except ImportError: pass                    # (only building the font needs it: drip_signs.py borrows cut(), the sizes and png())
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import drip_letters
 
