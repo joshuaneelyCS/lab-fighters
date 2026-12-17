@@ -40,7 +40,7 @@
 
   LFCine.add({id: 'showoff', name: 'The Showoff', short: 'Showoff', rarity: 'common', unlock: {starter: true}, desc: 'Struts in. Spins. Points. Poses.',
     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.6 5.5 6 .7-4.5 4.1 1.3 5.9L12 16.1 6.6 19l1.3-5.9-4.5-4.1 6-.7z"/></svg>',
-    layers: {stage: {paint: 'stage'}, burst: {paint: 'burst', par: 0.12, focus: [0.5, 0.4]}}, ground: {paint: 'concrete'},
+    layers: {stage: {room: true}, burst: {paint: 'burst', par: 0.12, focus: [0.5, 0.4]}},
     len: 4.5, wait: 2.6,
     tracks: {
       act: [[0, 'showStrut'], [2.0, 'showHero', {blend: 0.12}]],
@@ -92,7 +92,7 @@
 
   LFCine.add({id: 'eureka', name: 'Experiment Gone Right', short: 'Eureka', rarity: 'rare', unlock: {level: 3}, desc: 'A flask, a toss, a towering eruption.',
     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6M10 3v6.2l-5.6 9.4A1.7 1.7 0 0 0 5.9 21h12.2a1.7 1.7 0 0 0 1.5-2.4L14 9.2V3"/><path d="M7.2 15.5h9.6"/></svg>',
-    layers: {stage: {paint: 'stage'}, burst: {paint: 'burst', par: 0.12, focus: [0.5, 0.38]}}, ground: {paint: 'concrete'},
+    layers: {stage: {room: true}, burst: {paint: 'burst', par: 0.12, focus: [0.5, 0.38]}},
     len: 4.25, wait: 2.6,
     props: [{kind: 'flask', at: 'handR', from: 0, to: 1.62, off: [0, -2.2, 3.5], size: 4.6, wob: 0.18, hz: 31}],
     tracks: {
@@ -150,7 +150,7 @@
 
   LFCine.add({id: 'punk', name: 'The Punk', short: 'Punk', rarity: 'epic', unlock: {level: 5, price: {coins: 1500}}, desc: 'Air guitar, hard cuts, a power stance.',
     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.2 2 4.5 13.6h6.6L10 22l9.5-12.4h-6.8z"/></svg>',
-    layers: {wall: {paint: 'graffiti'}, burst: {paint: 'burst', ink: true, par: 0.1, focus: [0.5, 0.42]}}, start: 'wall', ground: {paint: 'street'},
+    room: {wall: 62, paint: 'graffiti'}, layers: {stage: {room: true}, burst: {paint: 'burst', ink: true, par: 0.1, focus: [0.5, 0.42]}},
     len: 4.55, wait: 2.6, word: 'ROCKS!',
     props: [{kind: 'guitar', a: 'handL', b: 'pelvis', off: [-1.5, -6, 5], from: 0, to: 2.84}],
     tracks: {
@@ -177,12 +177,12 @@
     beats: [
       ['intro', 0, {}],
       ['groove', 0.0, {bpm: 150, beats: 8, chords: true, every: 1, v: 0.9}],
-      ['spray', 0.8, {word: 'LOUD', x: 0.22, y: 0.2, layer: 'wall'}],
-      ['spray', 1.2, {word: 'BAD', x: 0.78, y: 0.28, layer: 'wall'}],
-      ['spray', 1.6, {word: 'CHEM', x: 0.3, y: 0.46, layer: 'wall'}],
-      ['spray', 2.0, {word: '!!', x: 0.72, y: 0.12, layer: 'wall'}],
+      ['spray', 0.8, {word: 'LOUD', x: 0.22, y: 0.2}],
+      ['spray', 1.2, {word: 'BAD', x: 0.78, y: 0.28}],
+      ['spray', 1.6, {word: 'CHEM', x: 0.3, y: 0.46}],
+      ['spray', 2.0, {word: '!!', x: 0.72, y: 0.12}],
       ['whoosh', 2.0, {len: 0.5, ang: 0.5}],
-      ['impact', 3.48, {freeze: 1.04, style: 'rock', at: 'chest', back: 'wall', ang: 0.5, splat: 30, lit: 0.3}],
+      ['impact', 3.48, {freeze: 1.04, style: 'rock', at: 'chest', ang: 0.5, splat: 30, lit: 0.3}],
       ['finale', 4.52, {style: 'rock', confetti: false}]
     ]});
   // (the finale's drips: paint running down the screen)
@@ -209,7 +209,7 @@
 
   LFCine.add({id: 'chill', name: 'The Unbothered', short: 'Unbothered', rarity: 'common', unlock: {starter: true}, desc: 'The lab explodes. It checks its nails.',
     icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h20"/><path d="M4 9v2.4a3.6 3.6 0 0 0 7.2 0V9M12.8 9v2.4a3.6 3.6 0 0 0 7.2 0V9"/></svg>',
-    layers: {stage: {paint: 'alarm'}, burst: {paint: 'burst', par: 0.12, focus: [0.5, 0.42]}}, ground: {paint: 'concrete'},
+    layers: {stage: {room: true}, burst: {paint: 'burst', par: 0.12, focus: [0.5, 0.42]}},
     len: 4.3, wait: 2.8,
     tracks: {
       act: [[0, 'chillNails'], [2.0, 'chillYawn', {blend: 0.25}], [3.0, 'chillThumb', {blend: 0.12}]],
@@ -219,18 +219,18 @@
         [3.24, {at: 'chest', off: [0, 0, 6], h: 60, az: -0.12, el: -0.08, fov: 32, cy: 0.5, cx: 0.55}, 'snap'],
         [4.27, {at: 'chest', off: [0, 0, 5], h: 86, az: 0.2, el: -0.04, fov: 30, cy: 0.47, cx: 0.57}, 'cut']
       ],
-      light: [[0, {key: [0.6, 0.35, 0.2], glow: 0}], [2.02, {wash: [1, 0.05, 0.02, 0.0]}, 'cut']],
-      pulse: [[2.02, {prop: 'wash', col: [1, 0.05, 0.02, 0.2], hz: 1.3, dur: 30}], [2.02, {prop: 'rim', col: [0.9, 0.05, 0.02], hz: 1.3, dur: 30}]],
+      light: [[0, {key: [0.6, 0.35, 0.2], glow: 0}]],
+      pulse: [[2.02, {prop: 'room', col: [9, 0.3, 0.15], hz: 1.3, dur: 30}], [2.02, {prop: 'rim', col: [0.9, 0.05, 0.02], hz: 1.3, dur: 30}]],
       sfx: [[0.35, 'whistle'], [1.25, 'uhoh'], [2.02, 'alarm', {n: 8}], [2.12, 'yawn'], [3.3, 'ding']],
-      fx: [[1.15, 'bomb', {from: [-60, 70, 40], to: [56, 60, 6], dur: 1.6, size: 7}], [2.02, 'fire', {at: [20, 80, 0], dur: 30, rate: 24}], [2.1, 'fire', {at: [-26, 110, 0], dur: 30, rate: 14}]]
+      fx: [[1.15, 'bomb', {from: [-60, 70, 40], to: [56, 60, 6], dur: 1.6, size: 7}], [2.02, 'fire', {at: [4, 84, 0], dur: 30, rate: 24}], [2.1, 'fire', {at: [-48, 100, 0], dur: 30, rate: 16}]]
     },
     beats: [
       ['intro', 0, {}],
-      ['boom', 0.55, {at: [-26, 110, 8], big: 0.8, shake: 4, flash: 0.15}],
-      ['boom', 2.02, {at: [20, 80, 6], big: 1.5, shake: 8, flash: 0.3, fade: 1.5}],
+      ['boom', 0.55, {at: [-78, 100, 8], big: 0.8, shake: 4, flash: 0.15}],
+      ['boom', 2.02, {at: [4, 84, 6], big: 1.5, shake: 8, flash: 0.3, fade: 1.5}],
       ['boom', 2.85, {at: [-18, 140, 14], big: 0.9, shake: 3, flash: 0.1}],
       ['impact', 3.32, {freeze: 0.95, style: 'chill', at: 'handR', splat: 18, shake: 9, punch: 0.1}],
-      ['boom', 5.6, {at: [28, 130, 10], big: 0.9, shake: 3, flash: 0.12}],
+      ['boom', 5.6, {at: [2, 130, 10], big: 0.9, shake: 3, flash: 0.12}],
       ['finale', 4.27, {style: 'chill', confetti: false}]
     ]});
 })();

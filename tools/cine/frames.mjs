@@ -1,7 +1,7 @@
 // Contact sheets of the victory cinematics (js/cine.js), rendered headless (Chrome's headless shell, no windows): each film
 // stepped on its own clock and photographed at even times (or the times given), then tiled into one picture with ffmpeg.
 // For checking a new film's shots and poses without a phone. CINEMATICS_GUIDE.md, section 5.
-// Usage: node tools/cine/frames.mjs <outDir> [id|all] [t1 t2 ...]      (W=430 H=932 for another phone size)
+// Usage: node tools/cine/frames.mjs <outDir> [id|all] [t1 t2 ...]      (W=430 H=932 for another phone size, DPR=2 for its sharpness, CARD=comic for another Title Card)
 //   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
 import { createRequire } from 'module';
 import { fileURLToPath, pathToFileURL } from 'url';
@@ -16,7 +16,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const only = process.argv[3] || 'all', times = process.argv.slice(4).map(Number);
 const W = +(process.env.W || 390), H = +(process.env.H || 844);
 const browser = await chromium.launch({ executablePath: EXE, headless: true });
-const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, reducedMotion: 'no-preference' });
+const context = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: +(process.env.DPR || 1), isMobile: true, hasTouch: true, reducedMotion: 'no-preference' });
 const page = await context.newPage(), errors = [];
 page.on('pageerror', e => errors.push(e.message));
 await page.goto(pathToFileURL(path.join(ROOT, 'index.html')).href + '?av');
@@ -27,12 +27,13 @@ for (const id of ids) {
   if (only !== 'all' && id !== only) continue;
   const len = await page.evaluate(id => LFCine.get(id).len, id);
   const T = times.length ? times : Array.from({ length: 16 }, (_, i) => +(i * (len + 0.6) / 15).toFixed(2));
-  await page.evaluate(id => { window.__p = LFCine.play({ id, who: { name: 'Josh', card: 'concrete' }, manual: true, stay: true }); }, id);
+  await page.evaluate(([id, card]) => { window.__p = LFCine.play({ id, who: { name: 'Josh', card }, manual: true, stay: true }); }, [id, process.env.CARD || 'concrete']);
   await page.waitForFunction(() => window.__p && window.__p.ready, null, { timeout: 20000 });
   let t = 0; const files = [];
   for (const u of T) {
     const n = Math.max(0, Math.round((u - t) * 30));
     await page.evaluate(n => window.__p.step(1 / 30, n), n); t += n / 30;
+    if (n > 4) await page.waitForTimeout(260);   // (the logo card's fade runs on the page's own clock)
     const f = path.join(OUT, `${id}-${String(Math.round(u * 100)).padStart(4, '0')}.png`);
     await page.screenshot({ path: f }); files.push(f);
   }
