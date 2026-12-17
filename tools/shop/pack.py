@@ -1,4 +1,4 @@
-# The Social tab's art, from tools/shop/art.py's renders to media/shop, media/social and media/kit.
+# Players' heads and the room a case is opened in: tools/shop/art.py's renders, to media/social and media/kit. (The rest: floor_pack.py.)
 #   <venv>/bin/python tools/shop/pack.py <renders dir> media [name ...]      (needs numpy, scipy and pillow)
 # Everything that shines gets its bloom here: what is brighter than white spreads a little, as it does in a camera.
 import os, sys
@@ -19,17 +19,7 @@ def bloom(a, k=0.4, hot=0.62, sat=1.06, con=1.04, wrap=False):
 def cut(a, pad=2): ys, xs = np.where(a[..., 3] > 0.02); return a[max(ys.min() - pad, 0):ys.max() + pad + 1, max(xs.min() - pad, 0):xs.max() + pad + 1]
 def head(k):                                                                          # square, the head in the middle, cut off at the bottom edge
     a = cut(load('bot-' + k), 0); H, W = a.shape[:2]; s = max(H, W); o = np.zeros((s, s, 4), np.float32); x = (s - W) // 2; o[s - H:, x:x + W] = a; save('social/bot-' + k, o, (216, 216), 86)
-J = {'wall': lambda: save('shop/wall', bloom(load('wall'), 0.30, wrap=True)[..., :3], (804, 1200), 80), 'radar': lambda: save('social/radar', bloom(load('radar'), 0.5), None, 86), 'card': lambda: save('social/card', bloom(load('card'), 0.35), None, 88)}
-for t in 'cv': J['beam-' + t] = lambda t=t: save('shop/beam-' + t, bloom(load('beam-' + t), 0.5), None, 88)
-for n in ('ts-c', 'ts-v', 'ts-g'): J[n] = lambda n=n: save('shop/' + n, bloom(load(n), 0.5), None, 86)
-for k in ('blue', 'violet', 'green', 'orange', 'grey'): J['key-' + k] = lambda k=k: save('shop/key-' + k, load('key-' + k), (360, 132), 92)
-for k in ('duel', 'practice'): J['p-' + k] = lambda k=k: save('social/p-' + k, bloom(load('p-' + k), 0.16, 0.96)[..., :3], None, 84)
-def duel():                                                                           # the lightning lights the air round it: violet near it, blue further out
-    a = bloom(load('p-duel'), 0.16, 0.96)[..., :3] ** 2.2; z = load('p-duel-z')[..., 3]; S = a.shape[1] / 549
-    for s, w, c in ((2.2, 1.1, (.85, .72, 1)), (9, 1.25, (.60, .28, 1)), (30, 1.1, (.30, .20, 1))): a = a + gaussian_filter(z, s * S)[..., None] * w * np.array(c)
-    save('social/p-duel', np.clip(a, 0, 1) ** (1 / 2.2), None, 84)
-J['p-duel'] = duel
-for k in ('on', 'off', 'ask'): J['row-' + k] = lambda k=k: save('social/row-' + k, bloom(load('row-' + k), 0.5), None, 88)
+J = {}
 for f in sorted(os.listdir(SRC)):
     if f.startswith('bot-') and f.endswith('.png'): J[f[:-4]] = lambda k=f[4:-4]: head(k)
 for k in ('room', 'room-small', 'room-large', 'room-advanced'): J[k] = lambda k=k: save('kit/' + k, bloom(load(k), 0.45)[..., :3], None, 80)

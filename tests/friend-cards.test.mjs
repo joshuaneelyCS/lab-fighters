@@ -1,6 +1,6 @@
 // Headless checks that a duel with a friend gives both players every card: a brand-new player who opens an invite link (on
 // the website, with nothing built yet) and a host who has built only stars and walls can both draw a battery, a laser and a
-// mirror, and each shows on the other phone. Outside such a duel (practice), cards you haven't built stay locked.
+// mirror, and each shows on the other phone. Each robot wears its player's colour on both phones. Outside such a duel (practice), cards you haven't built stay locked.
 // Chrome headless shell, two phones joined through a stand-in for PeerJS, no windows.
 // Usage: node tests/friend-cards.test.mjs [path/to/index.html]   (PLAYWRIGHT_CORE=… points at playwright-core)
 import { createRequire } from 'module';
@@ -103,6 +103,7 @@ const mine = (p, s) => E(p, s => ({ cells: LF.G.cells.filter(o => o.own === s).l
   const fresh = await E(guest.page, () => Object.keys(LF.ob.own).filter(k => LF.ob.own[k]));
   check('the guest is a first visit with only stars and walls', fresh.join() === 'spear,wall', fresh);
   await guest.page.waitForFunction(() => LF.net.state === 'link' && !document.getElementById('link').hidden, null, { timeout: 5000 });
+  await E(host.page, () => LFProgress.setSkin('blue')); await E(guest.page, () => LFProgress.setSkin('yellow'));
   await guest.page.fill('#lnName', 'Guesty'); await tap(guest, '#lnGo');
   let ok = true;
   try {
@@ -112,6 +113,9 @@ const mine = (p, s) => E(p, s => ({ cells: LF.G.cells.filter(o => o.own === s).l
   } catch (err) { ok = false; }
   check('two headless phones join a link duel', ok, await E(guest.page, () => ({ scr: LF.scr, role: LF.net.role, mode: LF.net.mode, phase: LF.G && LF.G.phase })));
   if (ok) {
+    const worn = t => E(t.page, () => Object.fromEntries(Object.entries(LF.suits()).map(([k, s]) => [k, LF_CONFIG.skins.find(c => JSON.stringify(LFAvatar.suit(c.id)) === JSON.stringify(s)).id])));
+    const wh = await worn(host), wg = await worn(guest);
+    check('each robot wears its player\'s colour on both phones', wh.me === 'blue' && wh.foe === 'yellow' && wg.me === 'yellow' && wg.foe === 'blue', [wh, wg]);
     await E(host.page, () => LF.bot(false));
     for (const p of [host.page, guest.page]) await E(p, strokes);
     const draw = async (t, x) => {    // a battery, then a mirror, then a laser by the battery: the real drawing path
