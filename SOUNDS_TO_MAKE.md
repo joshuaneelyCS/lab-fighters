@@ -10,7 +10,7 @@ Export each one as a WAV with the name shown, into `~/Desktop/Lab Fighters Sound
 - **silent**: nothing plays yet.
 - **MP3**: a downloaded sound, not one you made.
 
-**Already yours:** Salt Ninja Star (summon, throw, impact), Silica Wall (deploy, break), Rubber Hand (deploy, swing/throw), Laser Cannon (deploy, charge, shooting), Acid Crawler (deploy, walk, eating, dying, its sac blowing up at three sizes), the Laboratory, Shop and Sandbox tabs, the FIGHT button with "Fight!", the countdown (3, 2, 1, FIGHT! with your beeps, horn and announcer), the knockout's three announcer lines, the hit on a robot (Opponent Player Hit), the menu music and the two match songs. Since 15 December: every plain button's click, the Lab's cards, the Bad Pass, the flying robot, all of Customize, the FIGHT tube, the search and the versus screen.
+**Already yours:** Salt Ninja Star (summon, throw, impact), Silica Wall (deploy, break), Rubber Hand (deploy, swing/throw), Laser Cannon (deploy, charge, shooting), Acid Crawler (deploy, walk, eating, dying, its sac blowing up at three sizes), the Laboratory, Shop and Sandbox tabs, the FIGHT button with "Fight!", the countdown (3, 2, 1, FIGHT! with your beeps, horn and announcer), the knockout's three announcer lines, the hit on a robot (Opponent Player Hit), the menu music and the two match songs. Since 15 December: every plain button's click, the Lab's cards, the Bad Pass, the flying robot, all of Customize, the FIGHT tube, the search and the versus screen. Since 17 December: buying something.
 
 When a chat adds one of these, it ticks it off here.
 
@@ -134,12 +134,15 @@ When a chat adds one of these, it ticks it off here.
 | ~~Construct Card~~ ✓ | a card tapped in the Lab: yours (2026-12-15) | yours |
 | ~~Bad Pass~~ ✓ | the Bad Pass tapped on Home: yours (2026-12-15) | yours |
 | ~~Flying Robot~~ ✓ | the Lab Assistant tapped: one of your three at random (2026-12-15), never the same twice running | yours |
-| Locked | a locked tab or colour, or not enough credits | beep |
+| ~~Purchase~~ ✓ | the price pressed and it's yours, in the Shop and on the Bad Pass: yours (`Purchase Sound.mp3`, 2026-12-17). For money it plays as the price is pressed, then Apple's sheet comes up | yours |
+| ~~Not Enough~~ ✓ | too little to pay with, or a lock, in the Shop and on the Bad Pass: your button click (2026-12-17), and it takes you to where more is sold | yours |
+| Locked | a locked tab or colour, or something that couldn't be done (a wrong friend code, no connection) | beep |
 | ~~Select Tick~~ ✓ | small picks (icon, celebration, page turn): your button click now (2026-12-15). Counting up on results has its own beep: section 6 | yours |
-| Claim | a reward claimed, a purchase done, a friend added, an unlock on results | beep |
+| ~~Claim~~ ✓ | a reward claimed (the free deal, the daily gift, the Bad Pass, a clearance): your button click (2026-12-17) | yours |
+| Done | a friend added, signed in, your lab saved, a step of training done | beep |
 | ~~Credits Fall~~ ✓ | each credit hitting the floor or the heap: your click (2026-12-17), your recording and nothing else, in 23 hits with less ring (`tools/credit_clicks.py`), all at its own pitch, loud and soft, overlapping, and the last one slams | yours |
 | ~~Credits Land~~ ✓ | each credit landing in your balance: light touches of the same click (2026-12-17) | yours |
-| Platinum Credits Land | Platinum Credits arriving | silent (Claim plays) |
+| Platinum Credits Land | Platinum Credits arriving | beep |
 | Barrel Appears | back on Home after a win: the barrel of Chemical X comes up in the middle and spins round to you (0.4 s) | beep |
 | Barrel Flies | it floats over to your flask on the left (0.8 s) | beep |
 | Flask Cap | the flask's cap flips open | beep |
@@ -160,7 +163,7 @@ When a chat adds one of these, it ticks it off here.
 | Card Upgrade | you upgrade a card in the Lab | beep |
 | Card Create | you make a card for the first time | beep |
 | Blueprint Unlocked | the new card is yours | beep |
-| Elements Added | you buy elements in the Shop | beep |
+| ~~Elements Added~~ | atoms bought in the Shop: your purchase sound plays alone now (2026-12-17) | |
 | Invite | a duel invite arrives | beep |
 
 ---
