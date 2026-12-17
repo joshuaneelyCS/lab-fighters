@@ -78,7 +78,7 @@ LFUI.add('daily', (() => {
     const H = U.H, rw = out.reward, r = S && S.in.querySelector('.now') && S.in.querySelector('.now').getBoundingClientRect();
     busy = false; snap = null;
     const quiet = () => { U.hold(0); U.chips(); };
-    if (!r) { quiet(); H.navUI(); return; }                       // you closed the box meanwhile: it's yours already (and a case waits at your flask)
+    if (!r) { quiet(); H.navUI(); U.openLeft(); return; }         // you closed the box meanwhile: it's yours already (and a case opens over Home)
     const at = {x: r.left + r.width / 2, y: r.top + r.height / 2};
     H.buzz([15, 30, 15]);
     U.burst(at.x, at.y, {n: 46, v0: 120, v1: 520, g: 620, confetti: true, colors: PAPER});

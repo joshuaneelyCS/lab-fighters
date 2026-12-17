@@ -2,7 +2,6 @@
 // column, the next at the bottom, with the cards it opens; one long glass pipette up the side of all of them, full of Chemical X as high
 // as you have got; and beside it every reward on the way, each standing at the mark it takes. Reach the mark and it is yours to claim,
 // here: credits fall into your balance, atoms and cases open on the spot. Level with the top of a case, that clearance is yours.
-// Cases still to be opened (bought in the Shop) wait in a dock at the foot of the screen.
 // Opens from the flask on Home (js/ui/ranktube.js), from DEV → Clearances, or with ?dev=1&exhibits in the address.
 // This file is the page: the fixed header, the scrolling column, the names, cards and rewards, the scale and how the liquid rises. The
 // cases, what is in them and the pipette are 3D (LFArena3D.cases: tools/arena3d/cases/), on one canvas as tall as the column that scrolls with it.
@@ -33,10 +32,6 @@ LFUI.add('exhibits', (() => {
     return st === 'ready' ? `<button class="${cls}" type="button" data-claim="${m.id}" data-m="${m.id}" data-v="${m.rp}" aria-label="Claim ${say}">${in_}<em>Claim</em></button>`
       : `<span class="${cls}" role="img" data-m="${m.id}" data-v="${m.rp}" aria-label="${say}${st === 'claimed' ? ', claimed' : ''}">${in_}${st === 'claimed' ? `<i>${U.ic('check')}</i>` : ''}</span>`;
   }
-  function dock() {                     // the cases that wait to be opened, a pile for each kind
-    const by = {}; for (const c of LFProgress.pro.cases) (by[c.tier] = by[c.tier] || []).push(c.id);
-    return Object.keys(LF_CONFIG.cases).filter(t => by[t]).map(t => `<button type="button" data-case="${by[t][0]}" aria-label="Open your ${U.esc(LF_CONFIG.cases[t].name)}${by[t].length > 1 ? `, ${by[t].length} waiting` : ''}">${U.caseImg(t)}${by[t].length > 1 ? `<b>×${by[t].length}</b>` : ''}<em>Open</em></button>`).join('');
-  }
   function html() {
     const c = C(), mine = LFProgress.pro.rp, have = LFProgress.pro.labMax, at = LFLabs.byN(have);
     const clr = k => { const L = LFLabs.byN(k.lab), open = have >= L.n;        // a clearance: open or not, and the cards that come with it
@@ -54,7 +49,7 @@ LFUI.add('exhibits', (() => {
         <div class="xb-rws">${steps().map(pod).join('')}</div>
         <div class="xb-now" aria-hidden="true"><b>0</b></div>
       </div></div>
-      <div class="xb-dock" role="group" aria-label="Cases to open"></div><div class="xb-bal" hidden>${U.coinChip()}</div>
+      <div class="xb-bal" hidden>${U.coinChip()}</div>
       <span class="xb-spin" aria-hidden="true"></span><p class="xb-sad" hidden>No 3D here</p></div>`;
   }
   // where everything is, for this screen: the cases in one column, the pipette beside all of it, its scale and the rewards beside that.
@@ -62,7 +57,7 @@ LFUI.add('exhibits', (() => {
   // and a case is as tall as there are rewards on the way to it.
   function measure() {
     const c = C(), v = S.view, W = v.clientWidth, V = v.clientHeight, cw = W * 0.54, gap = Math.round(W * 0.016), slot = Math.round(Math.max(56, Math.min(68, W * 0.158)));
-    const all = steps(), top = Math.round(W * 0.035), low = Math.round(Math.max(W * 0.035, S.safe() - 10)) + (S.dock.childElementCount ? 84 : 0), tw = W * 0.08, r = tw / 2, up = 2.3 * r - slot * 0.35;
+    const all = steps(), top = Math.round(W * 0.035), low = Math.round(Math.max(W * 0.035, S.safe() - 10)), tw = W * 0.08, r = tw / 2, up = 2.3 * r - slot * 0.35;
     const long = Math.round(up + all.length * slot + slot * 0.62), H = Math.max(V, top + long + low), y0 = H - low - long, foot = y0 + long, L = {h: H, W, V, cw, slot, w: Math.ceil(W * 0.72), tube: {x: W * 0.572, y: y0, w: tw, h: long}};
     const pts = [[0, foot - 2.3 * r], ...all.map((m, i) => [m.rp, foot - up - (i + 1) * slot])], leg = (v, j) => { let i = 1; while (i < pts.length - 1 && (j ? v < pts[i][1] : v > pts[i][0])) i++; return [pts[i - 1], pts[i]]; };
     L.top = pts[pts.length - 1][0];
@@ -105,8 +100,8 @@ LFUI.add('exhibits', (() => {
   const wake = () => { if (S && S.st && !S.raf && !S.over && !document.hidden) { S.st.rest(); S.raf = requestAnimationFrame(frame); } };
 
   // ---------- claiming ----------
-  function redraw() {                   // the rewards, the clearances and the dock as they are now, everything where it was
-    S.page.querySelector('.xb-rws').innerHTML = steps().map(pod).join(''); const d = dock(); if (d !== S.docked) S.dock.innerHTML = S.docked = d; fit(true);
+  function redraw() {                   // the rewards and the clearances as they are now, everything where it was
+    S.page.querySelector('.xb-rws').innerHTML = steps().map(pod).join(''); fit(true);
   }
   function claim(id, b) {               // paid at once: credits fall into your balance, atoms and cases open in the reveal
     const H = U.H, out = LFProgress.claim(id); H.sfx('tick'); if (!out) return redraw();
@@ -117,9 +112,8 @@ LFUI.add('exhibits', (() => {
       const bal = me.el.querySelector('.xb-bal'); bal.hidden = false; clearTimeout(me.bye); U.chips();
       U.flyCoins(pt, bal.querySelector('[data-coin]'), rw.coins, {n: 10, base: LFProgress.coins() - rw.coins, done: () => { U.hold(0); U.chips(); clearTimeout(me.bye); me.bye = setTimeout(() => { bal.hidden = true; }, 1300); }});
     } else if (rw.bundle) H.reveal({mats: out.got.mats, bp: [], coins: 0}, {title: LFMilestones.describe(rw).title}, () => { U.refresh(); H.navUI(); });
-    else if (rw.case) openCase(out.case.id);
+    else if (rw.case) U.openCase(out.case.id, () => H.navUI());     // (and U.refresh draws this page again)
   }
-  const openCase = id => U.openCase(id, () => U.H.navUI());     // (and U.refresh draws this page again)
 
   // ---------- in and out ----------
   async function mount() {              // the 3D: the engine and the models the battles use (fetched once, whoever asks first), and the hand up close
@@ -142,13 +136,13 @@ LFUI.add('exhibits', (() => {
   function open() {
     if (S) return; const el = U.el(html()), $ = q => el.querySelector(q), probe = U.el('<i style="position:absolute;visibility:hidden;padding-bottom:env(safe-area-inset-bottom,0px)"></i>');
     el.append(probe); document.body.appendChild(el); document.body.classList.add('xb-on');      // (what opens over it, a case or falling credits, stands in front of it: css/exhibits.css)
-    S = {el, dock: $('.xb-dock'), docked: '', view: $('.xb-view'), page: $('.xb-page'), gl: $('.xb-gl'), now: $('.xb-now'), num: $('.xb-now b'), st: null, raf: 0, rise: null, top: -1, moved: 0, touch: false, due: true, y: null, level: 0, over: false, safe: () => parseFloat(getComputedStyle(probe).paddingBottom) || 0};
+    S = {el, view: $('.xb-view'), page: $('.xb-page'), gl: $('.xb-gl'), now: $('.xb-now'), num: $('.xb-now b'), st: null, raf: 0, rise: null, top: -1, moved: 0, touch: false, due: true, y: null, level: 0, over: false, safe: () => parseFloat(getComputedStyle(probe).paddingBottom) || 0};
     const me = S, v = S.view; me.mine = LFProgress.pro.rp; me.liquid = liquid(); el.style.setProperty('--liq', toward(me.liquid, [10, 0, 30], 0.24)); el.style.setProperty('--liq2', toward(me.liquid, [255, 255, 255], 0.38));
-    me.dock.innerHTML = me.docked = dock(); fit(); U.H.warmCase(); if (U.credits) setTimeout(U.credits.warm, 400);      // (what an opening and a payout need, got ready)
+    fit(); U.H.warmCase(); if (U.credits) setTimeout(U.credits.warm, 400);      // (what an opening and a payout need, got ready)
     me.to = Math.min(me.mine, me.L.top); me.from = Math.min(shown, me.L.top);   // (past the last case it stands at its top)
     el.addEventListener('click', e => {
-      const b = e.target.closest('[data-a="back"],[data-claim],[data-case]'); if (!b || me.over) return; U.H.unlock(); U.H.buzz(6);
-      if (b.dataset.claim) claim(b.dataset.claim, b); else if (b.dataset.case) openCase(b.dataset.case); else close();
+      const b = e.target.closest('[data-a="back"],[data-claim]'); if (!b || me.over) return; U.H.unlock(); U.H.buzz(6);
+      if (b.dataset.claim) claim(b.dataset.claim, b); else close();
     });
     for (const n of ['touchstart', 'wheel', 'pointerdown']) v.addEventListener(n, e => { me.moved = now(); if (n === 'touchstart') me.touch = true; }, {passive: true});
     for (const n of ['touchend', 'touchcancel']) v.addEventListener(n, e => { if (!e.touches.length) { me.touch = false; me.moved = now(); } }, {passive: true});

@@ -110,15 +110,13 @@ const chips = page => page.evaluate(() => ({ on: [...document.querySelectorAll('
   await page.waitForSelector('#res');
   await page.waitForFunction(() => document.querySelectorAll('#res .g.on').length === 3, null, { timeout: 25000 }); await sleep(1400);
   check('no credits fall on it: their number only counts up', await page.evaluate(() => !LFUI.credits.cur && /\d/.test(document.querySelector('#res [data-n="co"]').textContent)));
-  const before = await page.evaluate(() => getComputedStyle(document.querySelector('#res [data-n="co"]')).opacity);   // (its credits are still falling)
-  await page.waitForFunction(() => !LFUI.credits.cur, null, { timeout: 25000 }); await sleep(300);
   await shot(page, 'pr3-results-win');
   const W = await page.evaluate(() => ({ cues: __cues.map(c => c[0]), t: __cues }));
   const at = n => (W.t.find(c => c[0] === n) || [])[1];
   check('victory: the entrance, VICTORY, DEFEAT, then each reward', ['entrance', 'victory', 'defeat'].every(n => W.cues.includes(n)) && W.cues.filter(n => n === 'reward').length === 3 && at('victory') < at('defeat') && at('defeat') < at('reward'), W.cues.join());
   const G = await page.evaluate(() => [...document.querySelectorAll('#res .who.top .g')].map(g => g.getAttribute('aria-label') + ' ' + g.querySelector('b').textContent + ' ' + (g.querySelector('img').naturalWidth > 20)));
   check('...your credits, your Chemical X and the case it reached, each with its picture, under your name on top', G.join() === 'Credits 30 true,Chemical X +30 true,Specimen case \u00d71 true', G.join());
-  check('...the credits\' number shows as they land, not before', before === '0' && await page.evaluate(() => getComputedStyle(document.querySelector('#res [data-n="co"]')).opacity) === '1', before);
+  check('...the credits\' number is there with them', await page.evaluate(() => getComputedStyle(document.querySelector('#res [data-n="co"]')).opacity) === '1');
   check('...the kneel\'s fist hits the floor with a thud', W.cues.includes('thud'), W.cues.join());
   check('...the Chemical X counts up, ticking as they go', W.cues.filter(n => n === 'count').length >= 2, W.cues.filter(n => n === 'count').length);   // (a tick a frame at most: few frames in software)
   const C = await chips(page);

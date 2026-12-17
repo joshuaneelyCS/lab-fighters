@@ -120,8 +120,8 @@ try {
   await saved(A);
 
   // ---- 4. both played on at once: which game? ----
-  await A.page.evaluate(() => { LFProgress.dev.addCoins(5); LFProgress.grantPack(LF_CONFIG.packs[0].id, 'tx-A1'); });
-  await B.page.evaluate(() => { LF.prog.HOST.setName('Joshua'); LFProgress.dev.addCoins(50); LFProgress.grantPack(LF_CONFIG.packs[0].id, 'tx-B1'); }); await push(B);
+  await A.page.evaluate(() => { LFProgress.dev.addCoins(5); LFProgress.grantPack(LF_CONFIG.packs.find(p => p.bucks && !p.cases).id, 'tx-A1'); });
+  await B.page.evaluate(() => { LF.prog.HOST.setName('Joshua'); LFProgress.dev.addCoins(50); LFProgress.grantPack(LF_CONFIG.packs.find(p => p.bucks && !p.cases).id, 'tx-B1'); }); await push(B);
   const before = await game(A); A.page.evaluate(() => LFAccount.sync());
   const two = await choice(A); await shot(A, 'choose');
   check('both were played on: it asks which', /This phone.*Josh /i.test(two[0] + ' ') && /Joshua/i.test(two[1]), two);
@@ -132,8 +132,8 @@ try {
   check('this phone\'s: it is the account\'s now', d.doc.save.name === 'Josh' && d.rev === (await info(A)).rev, d.rev);
   check('...with what was bought in the other', d.doc.save.pro.iap.includes('tx-A1') && d.doc.save.pro.iap.includes('tx-B1') && (await game(A)).cases + (await game(A)).bucks + (await game(A)).coins > before.cases + before.bucks + before.coins, d.doc.save.pro.iap);
   // the other way round
-  await A.page.evaluate(() => { LFProgress.dev.addCoins(3); LFProgress.grantPack(LF_CONFIG.packs[0].id, 'tx-A2'); }); await push(A);
-  await B.page.evaluate(() => { LFProgress.dev.addCoins(9); LFProgress.grantPack(LF_CONFIG.packs[0].id, 'tx-B2'); }); B.page.evaluate(() => LFAccount.sync());
+  await A.page.evaluate(() => { LFProgress.dev.addCoins(3); LFProgress.grantPack(LF_CONFIG.packs.find(p => p.bucks && !p.cases).id, 'tx-A2'); }); await push(A);
+  await B.page.evaluate(() => { LFProgress.dev.addCoins(9); LFProgress.grantPack(LF_CONFIG.packs.find(p => p.bucks && !p.cases).id, 'tx-B2'); }); B.page.evaluate(() => LFAccount.sync());
   await choice(B); const gA = await game(A);
   await reloads(B, () => keep(B, 'theirs')); await saved(B);
   const gB = await game(B), iap = await B.page.evaluate(() => LFProgress.pro.iap);
@@ -149,6 +149,16 @@ try {
   B.page.reload().catch(() => {}); await B.page.waitForFunction(c => window.LF && LF.G && window.LFProgress && LFProgress.pro && (LFProgress.pro.coins === c || document.querySelector('.ac-two')), cA, { timeout: 20000 }).catch(() => {});
   check('an update that changes the save by itself: no question, the newer game comes', await B.page.evaluate(() => sessionStorage.getItem('upd')) === '2' && (await game(B)).coins === cA && !await B.page.$('.ac-two'), [cA, (await game(B)).coins]);
   await saved(B);
+
+  // ---- a case left over opens by itself, but never before this phone has heard from its account ----
+  await B.page.evaluate(async () => { LFProgress.grantCase('small', 'x'); LFProgress.save(); await LFAccount.sync(); }); await saved(B);
+  let hold = true; await B.page.route('**/account/load', async r => { while (hold) await new Promise(f => setTimeout(f, 100)); await r.continue().catch(() => {}); });
+  await B.page.reload(); await up(B); await new Promise(f => setTimeout(f, 3500));
+  const early = await B.page.evaluate(() => [LFProgress.pro.cases.length, LF.kit.K.on]); hold = false;
+  const opens = await B.page.waitForFunction(() => LF.kit.K.on && LFProgress.pro.cases.length === 0, null, { timeout: 20000 }).then(() => true, () => false);
+  check('a case left over waits for the account to answer, then opens by itself', early[0] === 1 && !early[1] && opens, { early, opens });
+  await B.page.evaluate(() => LF.kit.close()); await B.page.unroute('**/account/load'); await B.page.waitForFunction(() => !LF.kit.K.on); await push(B);
+  await reloads(A, () => A.page.evaluate(() => LFAccount.sync({ look: true }))); await saved(A);
 
   // ---- 5. no connection; an answer that got lost ----
   await A.context.setOffline(true); await A.page.evaluate(async () => { LFProgress.dev.addCoins(11); await LFAccount.sync(); });

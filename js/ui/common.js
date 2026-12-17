@@ -193,15 +193,6 @@ window.LFUI = (() => {
   U.key = (tone, html, cls = '') => `<span class="key ${tone} ${cls}">${html}</span>`;
   U.price = (kind, n) => `${U.ic(kind === 'bucks' ? 'bucks' : 'coin', kind === 'bucks' ? 'bk' : 'cr')}<b>${U.fmt(n)}</b>`;
   U.cdi = (k, st) => `<span class="cdi">${st ? U.H.hexCard(k).replace(/st-\w+/, 'st-' + st) : U.H.hexCard(k)}</span>`;   // a construct's card, small
-  const pc = p => `${Math.round(p * 100)}%`, span = a => `${a[0]}–${a[1]}`;
-  // what a case holds, straight from LF_CONFIG.cases (which the cases are drawn from): [{id, ic, q, name}]. The App Store asks for the
-  // chances to be shown before anything drawn at random is paid for: every sheet that sells a case shows these
-  U.caseIn = tier => {
-    const c = LF_CONFIG.cases[tier];
-    return [{id: 'cards', ic: U.cdi('spear', 'own'), q: span(c.cards), name: 'Cards'}, {id: 'atoms', ic: U.H.atile('Na'), q: span(c.elements), name: 'Atoms'}, {id: 'coins', ic: U.ic('coin', 'cr'), q: span(c.coins), name: 'Credits'}]
-      .concat(c.bucks ? [{id: 'bucks', ic: U.ic('bucks', 'bk'), q: pc(c.bucks.p), n: span(c.bucks.n), name: 'Platinum'}] : []);
-  };
-  U.caseInside = tier => `<ul class="si" aria-label="Every case holds">${U.caseIn(tier).map(i => `<li data-in="${i.id}" aria-label="${i.q.replace(/<[^>]+>/g, '')}${i.n ? ' chance of ' + i.n : ''} ${i.name}"><span class="ic">${i.ic}</span><b>${i.q}</b><small>${i.n ? '+' + i.n : i.name}</small></li>`).join('')}</ul>`;
   // what you just got, all of it together: out of where you tapped, up in front of you, then off to the Laboratory (or sel).
   // items: [{ic: html, n}], at: {x, y}
   U.gain = (items, at, sel) => {
@@ -218,13 +209,39 @@ window.LFUI = (() => {
     setTimeout(() => { if (to) to.animate([{transform: 'none'}, {transform: 'scale(1.1)', offset: 0.35}, {transform: 'none'}], {duration: 300, easing: 'ease-out'}); U.H.sfx('tick'); }, T * 0.97);
     setTimeout(() => el.remove(), T + all.length * 45 + 60);
   };
-  // open a specimen case from your shelf: saved first, then the reveal; done() once you've collected it
-  U.openCase = (caseId, done) => {
-    const got = LFProgress.openCase(caseId);
-    if (!got) { if (done) done(); return null; }
-    U.H.reveal(got, {title: LF_CONFIG.cases[got.case.tier].name, tier: got.case.tier}, () => { U.refresh(); if (done) done(got); });
-    return got;
+  // Cases open the moment you have them: nothing is kept to open later, and nothing asks. One after another: each saved, then its film
+  // (H.reveal, the one opening there is); done() once the last is collected
+  const film = (got, tier, o, next) => U.H.reveal(got, Object.assign({title: LF_CONFIG.cases[tier].name, tier}, o), next);
+  let row = 0;                     // cases being opened one after another, right now
+  U.openCases = (ids, done) => {
+    row++; const end = () => { row--; U.refresh(); if (done) done(); }, next = i => {
+      const got = i < ids.length ? LFProgress.openCase(ids[i]) : null; if (!got) return i < ids.length ? next(i + 1) : end();
+      film(got, got.case.tier, {sub: ids.length > 1 ? `${i + 1}/${ids.length}` : '', more: i + 1 < ids.length}, () => next(i + 1));
+    };
+    next(0);
   };
+  U.openCase = (id, done) => U.openCases([id], done);
+  // Cases nobody has opened for you: a purchase a parent approved, the app closed between two of a bundle, ones from before cases opened by
+  // themselves. They open as soon as a menu is in front of you with nothing over it; however many there are, one film for each kind
+  const free = () => !row && agreed() && ['home', 'shop', 'pass'].includes(U.H.scr) && LFProgress.tutorialDone() && !document.hidden && !U.$('shell').hidden && !U.busy() && !U.H.busy() && !(window.LFIntro && LFIntro.on) && !document.querySelector('#boot,#mm,#giftBox')
+    && !(U.exhibits && U.exhibits.on) && !(U.station && U.station.busy) && ![U.pour, U.passfill].some(f => f && (f.due || f.on));
+  // (and only once this phone and its account agree: a newer game may be on its way from another phone, and opening one first would make two games of it)
+  const agreed = () => { const A = window.LFAccount; return !A || !A.can || ['saved', 'offline'].includes(A.info.state); };
+  const left = () => LFProgress.pro.cases;
+  let sweep = 0;
+  U.openLeft = () => { if (!sweep && left().length) sweep = setTimeout(look, 250); };
+  function look() {
+    sweep = 0; if (!left().length || U.H.scr === 'arena' || U.H.scr === 'lab') return;       // (in a match: Home asks again when you are back)
+    if (!free()) { sweep = setTimeout(look, 400); return; }
+    const tiers = Object.keys(LF_CONFIG.cases).filter(t => left().some(c => c.tier === t)), next = i => {
+      if (i >= tiers.length) { U.refresh(); U.H.navUI(); return; }
+      const t = tiers[i], list = left().filter(c => c.tier === t).map(c => LFProgress.openCase(c.id)).filter(Boolean); if (!list.length) return next(i + 1);
+      film(list.reduce(both), t, {title: list.length > 1 ? `${list.length} ${LF_CONFIG.cases[t].short}s` : LF_CONFIG.cases[t].name, more: i + 1 < tiers.length}, () => next(i + 1));
+    };
+    next(0);
+  }
+  const add = (a = {}, b = {}) => { const o = Object.assign({}, a); for (const k in b) o[k] = (o[k] || 0) + b[k]; return o; };
+  const both = (a, b) => ({case: a.case, coins: a.coins + b.coins, bucks: (a.bucks || 0) + (b.bucks || 0), cards: add(a.cards, b.cards), mats: add(a.mats, b.mats), bp: []});
   // anything full-screen already up (an overlay, a case opening): celebrations wait their turn
   U.busy = () => !!document.querySelector('.ov,.sh') || !!(U.H && U.H.kitOn());
   // labs reached whose celebration hasn't been shown: each in turn (saved as shown first), then next()

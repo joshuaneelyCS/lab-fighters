@@ -1,5 +1,6 @@
-// Headless checks for opening a case: the 3D opening (?a3: the lit case, LFArena3D.kit) and the same film from pictures, which plays where
-// there is no 3D. What was in it comes out in beats: credits, every atom together, each construct's cards, then what is new or rare.
+// Headless checks for opening a case: the 3D opening (?a3: the lit case, LFArena3D.kit), the only one there is. Where no 3D can be had there
+// is no case at all, just the light and what was in it; and it must come back in 3D every time: long after the last one, and when its
+// graphics are lost halfway. What was in it comes out in beats: credits, every atom together, each construct's cards, then what is new or rare.
 // (Its credits as a beat like the others, as a phone that can't draw them falling has it; the fall itself: credits-fall.test.mjs.)
 // Chrome's headless shell, no windows.
 // Usage: node tests/chest-reveal.test.mjs [screenshotDir]
@@ -63,16 +64,18 @@ const film = page => page.evaluate(() => {
 });
 
 for (const a3 of [true, false]) {
-  const tag = a3 ? '3D' : 'pictures';
+  const tag = a3 ? '3D' : 'no 3D';
   // ---- the case: drops in, lands, strains, bursts open ----
   const { page, errors, context } = await open({ width: 390, height: 844 }, { hold: true, a3 });
   await ready(page);
-  check(`${tag}: a won chest is tapped open: its reveal comes up over everything`, await page.evaluate(() => document.getElementById('crate').hidden && !document.getElementById('kit').hidden && LF.ob.opened === 1 && LF.kit.K.t === 0));
-  check(`${tag}: ${a3 ? 'the case is a lit 3D model' : 'with no 3D it plays from pictures'}`, (await page.evaluate(() => !!LF.kit.K.st)) === a3);
-  const at = await page.evaluate(() => { const out = {}; let now = 0; for (const t of [0.45, 0.84, 1.03, 1.2, 2.45, 2.76, 3.0]) { LF.kit.step(t - now); now = t; const K = LF.kit.K, p = K.pose; out[t] = { y: Math.round(p.y), a: p.a, frame: p.frame, lid: p.lid, rot: p.rot, parts: K.parts.length }; } return out; });
-  check(`${tag}: it falls in and lands`, at[0.84].y < at[1.03].y && Math.abs(at[1.2].y - at[1.03].y) < 20, at);
-  check(`${tag}: it stays shut until the burst, and is open after it`, a3 ? at[2.45].lid < 8 && at[3].lid > 70 : at[2.45].frame === 0 && at[3].frame >= 5, at);
-  check(`${tag}: sparkles fly at the burst`, at[2.76].parts > 60, at[2.76].parts);
+  check(`${tag}: a won chest is tapped open: its reveal comes up over everything`, await page.evaluate(() => document.getElementById('crate').hidden && !document.getElementById('kit').hidden && LF.ob.opened === 1 && !LF.kit.K.seq.started));
+  check(`${tag}: ${a3 ? 'the case is a lit 3D model' : 'it goes straight to the burst, with no case drawn'}`, await page.evaluate(a3 => { const K = LF.kit.K; return a3 ? !!K.st && K.t === 0 : !K.st && K.t > 2.4 && K.t < LF.kit.KT.pop; }, a3));
+  if (a3) {
+    const at = await page.evaluate(() => { const out = {}; let now = 0; for (const t of [0.45, 0.84, 1.03, 1.2, 2.45, 2.76, 3.0]) { LF.kit.step(t - now); now = t; const K = LF.kit.K, p = K.pose; out[t] = { y: Math.round(p.y), a: p.a, lid: p.lid, rot: p.rot, parts: K.parts.length }; } return out; });
+    check(`${tag}: it falls in and lands`, at[0.84].y < at[1.03].y && Math.abs(at[1.2].y - at[1.03].y) < 20, at);
+    check(`${tag}: it stays shut until the burst, and is open after it`, at[2.45].lid < 8 && at[3].lid > 70, at);
+    check(`${tag}: sparkles fly at the burst`, at[2.76].parts > 60, at[2.76].parts);
+  } else await page.evaluate(() => LF.kit.step(0.3));
   await shot(page, `${tag}-burst`);
   await through(page);
   await shot(page, `${tag}-training-chest`);
@@ -114,23 +117,46 @@ for (const a3 of [true, false]) {
   await shut(page);
 
   // ---- each tier is its own case ----
-  const seen = {};
-  for (const tier of ['small', 'large', 'advanced']) {
-    await play(page, { mats: { O: 4, C: 6 }, coins: 20 }, tier); await ready(page, tier);
-    await page.evaluate(() => LF.kit.step(1.8));   // landed and settled, still shut
-    await shot(page, `${tag}-${tier}-shut`);
-    seen[tier] = await page.evaluate(() => { const K = LF.kit.K, M = LF.kit.M; return { kind: M.kind || 'briefcase', tier: K.tier, st: !!K.st, loaded: K.st ? true : K.img.every(i => i.naturalWidth > 0) && K.glow.every(i => i.naturalWidth > 0), w: Math.round(K.L.s * (M.right[0] - M.left[0])) }; });
-    await shut(page);
+  if (a3) {
+    const seen = {};
+    for (const tier of ['small', 'large', 'advanced']) {
+      await play(page, { mats: { O: 4, C: 6 }, coins: 20 }, tier); await ready(page, tier);
+      await page.evaluate(() => LF.kit.step(1.8));   // landed and settled, still shut
+      await shot(page, `${tag}-${tier}-shut`);
+      seen[tier] = await page.evaluate(() => ({ tier: LF.kit.K.tier, st: !!LF.kit.K.st }));
+      await shut(page);
+    }
+    check(`${tag}: each tier opens its own case`, Object.entries(seen).every(([t, o]) => o.tier === t && o.st), seen);
+
+    // ---- it never goes back to anything older: long after the last one, when its graphics go halfway, and several in a row ----
+    await page.evaluate(() => { const T = LF.kit.three; window.__cv = T.cv; clearTimeout(T.bye); }); await page.waitForTimeout(100);
+    await page.evaluate(() => LF.kit.rest()); await page.waitForTimeout(600);   // put away, as 25 s after an opening: its graphics are given back a moment later
+    check(`${tag}: some time after an opening its stage is put away`, await page.evaluate(() => !LF.kit.three.st && !document.getElementById('kitGl')));
+    await play(page, LOOT); await ready(page, 'large');
+    check(`${tag}: and the next one, long after, is in 3D again`, await page.evaluate(() => !!LF.kit.K.st && window.__cv !== LF.kit.three.cv));
+    const t0 = await page.evaluate(() => { LF.kit.step(3.4); const t = LF.kit.K.t; window.__st = LF.kit.K.st; LF.kit.three.cv.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext(); return t; });
+    await page.waitForFunction(() => LF.kit.K.ready && LF.kit.K.st && LF.kit.K.st !== window.__st, null, { timeout: 30000 });
+    const t1 = await page.evaluate(() => LF.kit.K.t);
+    check(`${tag}: its graphics lost halfway, it goes on in 3D from where it was`, Math.abs(t1 - t0) < 0.2, [t0, t1]);
+    await through(page); await shut(page);
+    await page.evaluate(() => { window.__n = []; const go = i => LFUI.H.reveal({ coins: 10 * i, mats: { O: 1 }, cards: {} }, { title: 'Case ' + i, sub: `${i}/2`, tier: 'small', more: i < 2 }, () => { window.__n.push(i); if (i < 2) go(i + 1); }); go(1); });
+    await ready(page, 'small'); await through(page);
+    const k1 = await page.evaluate(() => document.getElementById('kitGo').textContent); await page.tap('#kitGo', { force: true });
+    const dark = await page.evaluate(() => new Promise(ok => { const k = document.getElementById('kit'), t0 = performance.now(); let shut = true;   // nothing of the menu behind is seen on the way to the next one
+      const f = () => { const s = getComputedStyle(k); if (k.hidden || +s.opacity < 1 || !/^rgb\(/.test(s.backgroundColor)) shut = false; performance.now() - t0 < 900 ? requestAnimationFrame(f) : ok(shut); }; f(); }));
+    await page.waitForFunction(() => window.__n.length === 1 && LF.kit.K.on && LF.kit.K.ready && !LF.kit.K.shown, null, { timeout: 30000 });
+    const st2 = await page.evaluate(() => !!LF.kit.K.st); await through(page);
+    const k2 = await page.evaluate(() => [document.getElementById('kitGo').textContent, document.getElementById('kitT').textContent]); await page.tap('#kitGo', { force: true });
+    await page.waitForFunction(() => document.getElementById('kit').hidden, null, { timeout: 4000 });
+    check(`${tag}: several in a row: Next opens the next one in the same dark, Collect ends it`, k1 === 'Next' && dark && st2 && k2[0] === 'Collect' && k2[1] === 'Case 2' && (await page.evaluate(() => window.__n.join())) === '1,2', { k1, dark, st2, k2 });
   }
-  check(`${tag}: a small case is the briefcase, a large one the toolbox, an advanced one the crate`, (a3 ? Object.entries(seen).every(([t, o]) => o.tier === t) : seen.small.kind === 'briefcase' && seen.large.kind === 'toolbox' && seen.advanced.kind === 'crate') && Object.values(seen).every(o => o.loaded && o.st === a3), seen);
-  check(`${tag}: bigger tiers are bigger, and all fit the phone`, seen.small.w < seen.large.w && seen.large.w < seen.advanced.w && seen.advanced.w < 390 * 0.9, Object.values(seen).map(o => o.w));
   check(`${tag}: no page errors`, errors.length === 0, errors.join(' | '));
   await context.close();
 }
 
 // ---- tapping skips: to the burst, then each tap the next beat ----
 {
-  const { page, errors, context } = await open({ width: 375, height: 667 }, { chests: 2 });
+  const { page, errors, context } = await open({ width: 375, height: 667 }, { chests: 2, a3: true });
   await ready(page); await page.waitForTimeout(250);
   await page.tap('#kit', { position: { x: 180, y: 300 } });
   const t1 = await page.evaluate(() => LF.kit.K.t);

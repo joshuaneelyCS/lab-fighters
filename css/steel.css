@@ -31,17 +31,11 @@
 
 :where(.stl,.shsh,.stx) .n{font:900 24px/1 var(--num);font-variant-numeric:tabular-nums;text-shadow:0 2px 0 var(--ol),0 0 8px #020716}
 
-/* ---------- the sheets: what it is, standing in the light; what is in it; a key to say yes ---------- */
+/* ---------- the sheets: what it is, standing in the light, and a key to say yes ---------- */
 .sh.shsh .card{--one:0 2px 0 var(--ol);display:grid;gap:13px;width:min(400px,calc(100% - 26px));padding:0 0 18px;overflow:visible;overflow-y:auto;scrollbar-width:none;border-radius:24px;color:#fff;background:#1d1231}
 .shsh .card::-webkit-scrollbar{display:none}
 .sh.shsh h2{margin:0;padding:0 16px;color:#fff;font:800 29px/1.04 var(--text);text-align:center;text-shadow:var(--one)}
 .shsh .x{z-index:3}
-:where(.stl,.shsh,.stx) .si{display:flex;justify-content:center;gap:6px;margin:0;padding:0 12px;list-style:none}
-:where(.stl,.shsh,.stx) .si li{flex:1 1 0;display:grid;justify-items:center;gap:5px;min-width:0;max-width:96px;padding:8px 2px 7px;border-radius:13px;}
-:where(.stl,.shsh,.stx) .si .ic{display:grid;place-items:center;height:32px}
-:where(.stl,.shsh,.stx) .si .ic .atile{width:30px;font-size:11px}:where(.stl,.shsh,.stx) .si .ic .ico{width:32px;height:30px}:where(.stl,.shsh,.stx) .si .ic .ico:is(.cr,.bk){width:44px;height:24px}
-:where(.stl,.shsh,.stx) .si b{font:900 18px/1 var(--num);white-space:nowrap;text-shadow:0 1.5px 0 var(--ol)}
-:where(.stl,.shsh,.stx) .si small{font:800 11.5px/1 var(--text);white-space:nowrap}
 u.pc{margin:0 1px;font:800 .86em/1 'Barlow Condensed','Arial Narrow',system-ui,sans-serif;text-decoration:none}   /* (a sign the game's letters don't have: £, ¥ and the like; $, % and € are in tools/drip_signs.py) */
 .cdi{position:relative;display:inline-block;width:28px;aspect-ratio:1/1.1547}
 :where(.stl,.shsh,.stx) .ka2{display:grid;grid-template-columns:1fr 1.25fr;gap:8px;padding:0 14px}

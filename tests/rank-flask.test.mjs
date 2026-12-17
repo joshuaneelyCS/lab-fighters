@@ -63,7 +63,7 @@ const look = page => page.evaluate(() => {
   await page.waitForFunction(() => { const b = document.querySelector('.rt-b'); return !document.querySelector('.rt-mk').hidden && b.getBoundingClientRect().width > b.offsetWidth * 0.99 && !b.getAnimations().some(a => a.playState === 'running'); }, null, { timeout: 4000 }).catch(() => {});
   let q = await mark(); check('beside the glass is the next reward, a ring round it at the height it takes', q.id === 'l1:200' && !q.hid && q.text === '100' && high(q, 200 / 300) && q.line[1] > q.glass + 20, q);
   check('...on the screen, clear of the glass, and part of the button', q.b[0] >= 3 && q.b[1] < q.glass && q.w >= 26 && q.tap && q.b[2] < q.at && q.b[3] > q.at, q);
-  check('a number on its cap counts what there is to claim', q.n === await page.evaluate(() => LFMilestones.ready(LFProgress.pro).length + LFProgress.pro.cases.length), q.n);
+  check('a number on its cap counts what there is to claim', q.n === await page.evaluate(() => LFMilestones.ready(LFProgress.pro).length), q.n);
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'flask-1.png') });
   // a win, a loss
   await setRp(page, 240); await sleep(250); s = await state(page); check('your Chemical X goes up: it rises', s.legs > 0 && s.level > 0.63 && s.level < 0.8, s.level);

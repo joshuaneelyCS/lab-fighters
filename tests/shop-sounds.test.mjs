@@ -49,7 +49,8 @@ async function tap(q, ms = 350) {
 }
 const heard = () => page.evaluate(() => { const B = LF.sounds(), name = b => (Object.entries(B).find(([, v]) => v === b) || ['?'])[0]; return __snd.map(s => s.note ? 'note' : name(s.b)).filter(k => k !== 'credit' && k !== '?').join(' '); });
 const PRICE = '.sh [data-v="1"]', sheet = () => page.waitForSelector(PRICE);
-const later = async () => { await page.evaluate(() => { const b = document.querySelector('.sh [data-v="0"]'); if (b) b.click(); }); await sleep(400); };
+const collect = async () => { while (await page.evaluate(() => LF.kit.K.on)) { await page.evaluate(() => { window.__t = LF.kit.K.title; LF.kit.close(); }); await page.waitForFunction(() => !LF.kit.K.on || LF.kit.K.title !== window.__t, null, { timeout: 5000 }); } await sleep(400); };   // the cases just bought, opened and collected
+const once = h => h.split(' ')[0] === 'buy' && h.split(' ').filter(s => s === 'buy').length === 1 && !/click/.test(h);      // (the case's own opening is heard after it)
 const top = q => page.evaluate(q => { const r = document.querySelector(q).getBoundingClientRect(); return Math.round(r.top); }, q);
 const settle = () => page.waitForFunction(() => !LFUI.credits || !LFUI.credits.cur, null, { timeout: 15000 }).catch(() => {});
 
@@ -60,8 +61,8 @@ let h = await tap(`[data-item="${openKit}"]`); await sheet(); check('something f
 h = await tap(PRICE, 900); check('atoms bought: the purchase sound, and nothing else with it', h === 'buy', h);
 await sleep(1200);
 h = await tap('[data-item="case-small"]'); await sheet(); check('a case tapped: the click', h === 'click', h);
-h = await tap(PRICE, 600); check('a case bought: the purchase sound alone', h === 'buy', h);
-h = await tap('.sh [data-v="0"]'); check('...and Later, on what comes after, is a plain click (it buys nothing)', h === 'click', h);
+h = await tap(PRICE, 600); check('a case bought: the purchase sound, then it opens', once(h) && await page.evaluate(() => LF.kit.K.on && !document.querySelector('.sh')), h);
+await collect(); await settle();
 h = await tap('[data-cx]'); await sheet(); h = await tap(PRICE, 250); check('credits bought with Platinum Credits: the purchase sound', h === 'buy', h);
 await sleep(600); await settle();
 const deals = await page.evaluate(() => LFProgress.deals().map((d, i) => ({ i, price: d.deal.price || 0, coins: d.deal.coins || 0 }))), paid = deals.find(d => d.price), free = deals.find(d => !d.price);
@@ -86,9 +87,9 @@ await shop();
 h = await tap('[data-pack="pack-large2"]'); await sheet(); check('a bundle tapped: the click', h === 'click', h);
 h = await tap(PRICE, 500); let lead = await page.evaluate(() => { const B = LF.sounds(), s = __snd.find(s => s.b === B.buy); return s && __buys[0] ? Math.round(__buys[0] - s.now) : null; });
 check('its price pressed: the purchase sound first, then Apple\'s sheet, about half a second in', h === 'buy' && lead >= 400 && lead < 800, { h, lead });
-await page.waitForFunction(() => /2 Large Cases/.test((document.querySelector('.sh h2') || {}).textContent || ''), null, { timeout: 5000 }); h = await heard();
-check('...once it has gone through: the cases are yours, and it isn\'t played again', h === 'buy' && await page.evaluate(() => LFProgress.pro.cases.length >= 2), h);
-await later();
+await page.waitForFunction(() => LF.kit.K.on, null, { timeout: 5000 }); await sleep(200); h = await heard();
+check('...once it has gone through: the first of the two cases opens, and it isn\'t played again', once(h) && await page.evaluate(() => LFProgress.pro.cases.length === 1 && LF.kit.K.title.join(' ') === 'Large Specimen Case 1/2'), h);
+await collect(); await settle();
 for (const [status, what] of [['cancelled', 'called off in Apple\'s sheet: nothing more is heard'], ['failed', 'it didn\'t go through: only a click as it says so']]) {
   await page.evaluate(s => { window.__next = { status: s }; }, status);
   await tap('[data-pack="pack-large2"]'); await sheet(); h = await tap(PRICE, 1500); check(what, h === (status === 'failed' ? 'buy click' : 'buy'), h);
