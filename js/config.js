@@ -301,9 +301,9 @@ window.LF_CONFIG = (() => {
     // through it (js/songs/<id>.js holds each, made by tools/song_embed.py). starter: everyone has it; any other is won
     // (LFProgress.unlockSong, into pro.songs: a case, a reward). The DJ in the arena plays them.
     songs: [
-      {id: 'bass-house', name: 'Bass House Extension', short: 'Bass House', col: '#ff3cc8', starter: true},
-      {id: 'bass-battle', name: 'Bass Battle Hook', short: 'Bass Battle', col: '#7dff3a', starter: true},
-      {id: 'concrete-veil', name: 'Concrete Veil', col: '#ffa52e', starter: true}
+      {id: 'bass-house', name: 'Noxinity', col: '#7dff3a', starter: true},
+      {id: 'bass-battle', name: 'Blue Ice', col: '#4fc3ff', starter: true},
+      {id: 'concrete-veil', name: 'Antivenom', col: '#ffa52e', starter: true}
     ],
     // your own lab (the Customize Lab screen: js/ui/customize.js, js/core/mylab.js, js/core/cosmetics.js). devUnlockAll: every
     // item is yours to try (nothing is sold or won yet; turn it off once items are handed out). inBattle: saving your lab makes it
