@@ -66,7 +66,7 @@ LFUI.add('hub', (() => {
     bar(); name();
     if (tr) return;                  // (training: Dr. Sky has the say here, js/ui/guide.js)
     if (LFProgress.takeWelcome()) setTimeout(() => LFUI.results.welcome(), 60);
-    else if (!U.pour || !U.pour.due) U.afterMatch(() => {});      // (what you won is poured into the flask first: a new clearance is granted once it is in)
+    else if (!(U.pour && U.pour.due) && !(U.passfill && U.passfill.on)) U.afterMatch(() => {});      // (what you won is poured into the flask first, and into the Bad Pass: a new clearance is granted once it is in)
   }
   function count(v) {                 // what it says: so much of it so far (js/ui/pour.js), or what you have (null)
     if (v === held) return; const up = v != null && held != null && v > held; held = v; name(); if (!up || U.reduce()) return;
