@@ -21,6 +21,8 @@ window.LFLevel = (() => {
   // health at a level
   const hp = lv => P().hp + P().hpPerLevel * (Math.max(1, Math.min(top(), lv | 0 || 1)) - 1);
   const maxHp = () => hp(top());
+  // and the level a health comes from (a duel sends only the health)
+  const at = h => Math.max(1, Math.min(top(), 1 + Math.round((h - P().hp) / (P().hpPerLevel || 1))));
   // entry i of a list that goes on past its end: climbing as it was, each rise step bigger than the one before
   function onward(a, step, i) {
     const n = a.length - 1, k = i - n;
@@ -52,5 +54,5 @@ window.LFLevel = (() => {
     }
     return out;
   }
-  return {of, need, hp, maxHp, onward, forUpgrade, fromCards, botLevel, botCards, get top() { return top(); }};
+  return {of, need, hp, at, maxHp, onward, forUpgrade, fromCards, botLevel, botCards, get top() { return top(); }};
 })();

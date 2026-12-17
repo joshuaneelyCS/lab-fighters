@@ -416,15 +416,14 @@ void main() { vec3 c = texture(uS, vT).rgb, b = texture(uB, vT).rgb * uBl; c = 1
     }
     return {data: d, w: n, h: n};
   }
-  // the words that stand in the glass, in the game's own lettering: one picture each, drawn once
-  const WORDS = [['Searching', 'for', 'opponent'], ['Opponent', 'found!']];
-  async function words(lines) {
-    const W = 768, Hh = 768, c = document.createElement('canvas'); c.width = W; c.height = Hh; const g = c.getContext('2d');
-    const fam = getComputedStyle(document.documentElement).getPropertyValue('--spray') || "'Drip','Knewave',sans-serif", face = px => `400 ${px}px ${fam}`;
-    try { await document.fonts.load(face(60), 'Searching for opponent found!'); } catch (e) {}
-    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.lineJoin = 'round';
-    let px = 200; g.font = face(px); const wide = Math.max(...lines.map(l => g.measureText(l.toUpperCase()).width)); px *= W * 0.9 / wide; px = Math.min(px, 225); g.font = face(px);
-    const gap = px * 1.06; lines.forEach((l, i) => { const y = Hh / 2 + (i - (lines.length - 1) / 2) * gap; g.fillText(l.toUpperCase(), W / 2, y); });
+  // the words that stand in the glass, set as the victory screen's are (js/present.js): a small clean line over one big slanted word. One picture each, drawn once
+  const WORDS = [['SEARCHING FOR', 'OPPONENT'], ['OPPONENT', 'FOUND']], CLEAN = "'Avenir Next',Avenir,'Segoe UI',system-ui,sans-serif";
+  function words([small, big]) {
+    const W = 768, Hh = 768, c = document.createElement('canvas'); c.width = W; c.height = Hh; const g = c.getContext('2d'), P = window.LFPresent;
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff';
+    const h = Math.min(250, W * 0.94 / P.inked(big)); P.ink(g, big, W / 2, Hh / 2 + 44, h);
+    let px = 92; const face = () => { g.font = `700 ${px}px ${CLEAN}`; if ('letterSpacing' in g) g.letterSpacing = px * 0.07 + 'px'; }; face(); const w = g.measureText(small).width; if (w > W * 0.9) { px *= W * 0.9 / w; face(); }
+    g.fillText(small, W / 2 + px * 0.035, Hh / 2 + 44 - h / 2 - px * 0.78);
     return c;
   }
 
@@ -440,7 +439,7 @@ void main() { vec3 c = texture(uS, vT).rgb, b = texture(uB, vT).rgb * uBl; c = 1
     await script('js/tube-model.js?v=1');
     const M = window.LFTubeModel;
     const [mesh, col, nrm, orm, home] = await Promise.all([inflate(M.mesh), picture(M.col), picture(M.nrm), picture(M.orm), picture(HOMEPIC)]);
-    const said = []; for (const w of WORDS) said.push(await words(w));
+    const said = []; for (const w of WORDS) said.push(words(w));
     // the robot: the avatar's (js/avatar.js), in Home's light as HOMEBOT has it, with the light from under it; below the platform's top it is
     // seen only through the open hatch. Its alpha is how much it blooms (its mirror image's: that it is there)
     const ROBOT = {uni: ['uOpen', 'uShade', 'uVig', 'uUnd', 'uSide'], decl: 'uniform float uOpen, uShade, uVig, uSide; uniform vec3 uUnd;',

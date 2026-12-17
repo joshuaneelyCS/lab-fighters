@@ -96,7 +96,7 @@ All of these are in `js/present.js`:
 - **`ENTRANCES`:** the move (any clip in `js/moves.js`) and when it starts. Add one, and it can be picked.
 - **`VICTORIES`:** one per celebration. `freeze`: its strongest moment, where the lights flare (and Customize takes its picture). `cam`: another camera.
 - **`DEFEATS`:** the move, and how far toward its edge it stands (`out`). A defeat's thuds and shakes are its clip's own events.
-- **`GLYPHS`:** the display lettering, one shape per letter: only A C D E F I O R S T V W Y so far. A new word may need more.
+- **`GLYPHS`:** the display lettering, one shape per letter, A to Z (capitals only). The victory films' words use them too.
 - **Timing:** `VS` sets the versus timeline and `RS` the result's. The rewards' moments are in `js/ui/results.js` (`sc.at(seconds, f)`).
 
 ## 4. Art and sound

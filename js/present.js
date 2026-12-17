@@ -27,7 +27,8 @@
 //   LFPresent.ENTRANCES, VICTORIES, DEFEATS
 //                                how each enters, wins and loses: its move (LFAvatar.pose), its camera, and for a victory its
 //                                strongest moment (freeze: the lights flare on it, and Customize takes its picture there)
-//   LFPresent.word(text)         the display lettering (VS, VICTORY, DEFEAT, DRAW) as an SVG, in the colour of the text round it
+//   LFPresent.word(text)         the display lettering (VS, VICTORY, DEFEAT, DRAW; a victory film's WINS, ROCKS) as an SVG, in the colour of the text round it
+//   LFPresent.ink(g, text, x, y, h), inked(text)   the same letters on a canvas (the words in the FIGHT tube)
 //   LFPresent.SOUNDS, sound(name, fn), on(name, fn)
 //                                the sound cues (entrance, collide, vs, victory, defeat, thud, reward, count, toBattle):
 //                                each a function (H, info) playing it; replace one with sound(). on() listens to every cue
@@ -141,68 +142,53 @@ window.LFPresent = (() => {
   }
 
   // ---------- the layers ----------
-  // The victory film's big lettering (js/cine.js: the winner's name, in the game's graffiti) as pictures, painted once. Its letters are pictures themselves (the Drip font) and
-  // each shadow under them is all of them again, so as text a name took 40 ms to paint, and it was painted again whenever anything
-  // near it changed, the moment of the freeze-frame included. The text stays where it was, unseen: it holds the place, and what it
-  // says is the element's label. Called again (a new size, the font arriving) it paints them afresh.
-  const letGo = c => { c.width = c.height = 1; };   // (Safari keeps the pixels of a canvas that's off the page: LFUI.drop)
-  function flat(root) {
-    for (const e of root.querySelectorAll('.px-name,.px-word')) try {
-      const name = e.classList.contains('px-name');
-      let t = e.querySelector(':scope>span'), c = e.querySelector(':scope>canvas');
-      if (c) { c.remove(); letGo(c); }
-      if (!t) { t = document.createElement('span'); t.textContent = e.textContent; e.textContent = ''; e.appendChild(t); }
-      t.style.visibility = ''; t.style.position = 'relative';
-      const txt = t.textContent, s = getComputedStyle(t), fs = parseFloat(s.fontSize), w = t.offsetWidth, h = t.offsetHeight;
-      if (!txt.trim() || !w || t.scrollWidth > t.clientWidth + 1 && name) continue;   // (a name cut short with an ellipsis stays text)
-      const at = document.createElement('i'); at.style.cssText = 'display:inline-block;width:0;height:0';   // where the text starts, and its baseline
-      t.insertBefore(at, t.firstChild); const x = at.offsetLeft, y = at.offsetTop; at.remove();
-      const m = name ? 0 : Math.ceil(fs * 0.6), k = Math.min(3, devicePixelRatio || 1);   // (a name's box cuts it off at its edge; the words' drips and glow hang past theirs)
-      const cv = () => { const q = document.createElement('canvas'); q.width = Math.ceil((w + 2 * m) * k); q.height = Math.ceil((h + 2 * m) * k); return [q, q.getContext('2d')]; };
-      const [word, g] = cv(), sw = parseFloat(s.webkitTextStrokeWidth) || 0;
-      g.scale(k, k); g.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; if ('letterSpacing' in g) g.letterSpacing = s.letterSpacing === 'normal' ? '0px' : s.letterSpacing;
-      if (sw) { g.lineWidth = sw; g.lineJoin = 'round'; g.strokeStyle = s.webkitTextStrokeColor; g.strokeText(txt, m + x, m + y); }
-      g.fillStyle = s.color; g.fillText(txt, m + x, m + y);
-      const [pic, p] = cv();
-      const shadows = [...s.textShadow.matchAll(/([a-z]+\([^)]*\)) (-?[\d.]+)px (-?[\d.]+)px (-?[\d.]+)px/g)].reverse();   // (the first one listed lies on top)
-      for (const [, col, dx, dy, blur] of shadows) {
-        const [sh, q] = cv(); q.drawImage(word, 0, 0); q.globalCompositeOperation = 'source-in'; q.fillStyle = col; q.fillRect(0, 0, sh.width, sh.height);
-        p.save(); if (+blur) { p.shadowColor = col; p.shadowBlur = blur * k; p.shadowOffsetX = sh.width * 2; p.drawImage(sh, dx * k - sh.width * 2, dy * k); } else p.drawImage(sh, dx * k, dy * k); p.restore(); letGo(sh);
-      }
-      p.drawImage(word, 0, 0); letGo(word);
-      pic.style.cssText = `position:absolute;left:${t.offsetLeft - m}px;top:${t.offsetTop - m}px;width:${pic.width / k}px;height:${pic.height / k}px;max-width:none;pointer-events:none`;
-      pic.setAttribute('aria-hidden', 'true'); t.style.visibility = 'hidden'; e.setAttribute('aria-label', txt); e.appendChild(pic);
-    } catch (err) { console.warn(err); }
-  }
-  const letters = (root, on) => { flat(root); if (document.fonts && document.fonts.ready) (window.LFSpray ? LFSpray.ready : Promise.resolve()).then(() => document.fonts.ready).then(() => { if (root.isConnected && (!on || on())) flat(root); }); };
   // where a layer is drawn, set only when it changes and never taken away (gaining or losing a transform paints it all again)
   const move = (e, tr) => { if (e._tr !== tr) { e.style.transform = tr; e._tr = tr; } };
-  const nameTag = name => { const n = String(name || ''); return `<b class="px-name" style="--n:${Math.max(6, [...n].length)}"><span>${esc(n)}</span></b>`; };
   // The posters' display lettering: heavy, narrow, leaning capitals, drawn here as shapes (100 tall), so they look the same on every
-  // phone and cost nothing to paint. Only the letters these words need; GAP between them, less for pairs that leave a hole
+  // phone and cost nothing to paint. Capitals only: anything else in a word is left out. GAP between them, less for pairs that leave a hole
   const GLYPHS = {
     A: [48, 'M14 0H34L48 100H29.5L28 83H20L18.5 100H0ZM21.4 67H26.6L24 36Z'],
+    B: [42, 'M0 0H27Q42 0 42 15V36Q42 47 34 50Q42 53 42 64V85Q42 100 27 100H0ZM17.5 16.5V42H20Q24.5 42 24.5 37.5V21Q24.5 16.5 20 16.5ZM17.5 57.5V83.5H20Q24.5 83.5 24.5 79V62Q24.5 57.5 20 57.5Z'],
     C: [42, 'M42 37V15Q42 0 27 0H15Q0 0 0 15V85Q0 100 15 100H27Q42 100 42 85V62H24.5V79Q24.5 83.5 21 83.5Q17.5 83.5 17.5 79V21Q17.5 16.5 21 16.5Q24.5 16.5 24.5 21V37Z'],
     D: [42, 'M0 0H26Q42 0 42 16V84Q42 100 26 100H0ZM17.5 16.5V83.5H20Q24.5 83.5 24.5 79V21Q24.5 16.5 20 16.5Z'],
     E: [35, 'M0 0H35V17H17.5V40.5H32V57.5H17.5V83H35V100H0Z'],
     F: [35, 'M0 0H35V17H17.5V42H32V59H17.5V100H0Z'],
+    G: [42, 'M42 36V15Q42 0 27 0H15Q0 0 0 15V85Q0 100 15 100H27Q42 100 42 85V46H21.5V61H24.5V79Q24.5 83.5 21 83.5Q17.5 83.5 17.5 79V21Q17.5 16.5 21 16.5Q24.5 16.5 24.5 21V36Z'],
+    H: [42, 'M0 0H17.5V40.5H24.5V0H42V100H24.5V57.5H17.5V100H0Z'],
     I: [18, 'M0 0H18V100H0Z'],
+    J: [36, 'M18.5 0H36V85Q36 100 21 100H15Q0 100 0 85V64H15.5V79Q15.5 83.5 17 83.5Q18.5 83.5 18.5 79Z'],
+    K: [47, 'M0 0H17.5V37L27 0H45.5L33 46 47 100H28.5L20.5 63 17.5 72V100H0Z'],
+    L: [34, 'M0 0H17.5V83H34V100H0Z'],
+    M: [62, 'M0 0H21L31 52 41 0H62V100H46V46L36.5 92H25.5L16 46V100H0Z'],
+    N: [45, 'M0 0H17.5L28.5 50V0H45V100H28L16.5 49V100H0Z'],
     O: [42, 'M15 0H27Q42 0 42 15V85Q42 100 27 100H15Q0 100 0 85V15Q0 0 15 0ZM21 16.5Q17.5 16.5 17.5 21V79Q17.5 83.5 21 83.5Q24.5 83.5 24.5 79V21Q24.5 16.5 21 16.5Z'],
+    P: [42, 'M0 0H27Q42 0 42 15V45Q42 60 27 60H17.5V100H0ZM17.5 16.5V44H20Q24.5 44 24.5 39.5V21Q24.5 16.5 20 16.5Z'],
+    Q: [46, 'M15 0H27Q42 0 42 15V85Q42 89 41 92L46 105H30L28.5 100H15Q0 100 0 85V15Q0 0 15 0ZM21 16.5Q17.5 16.5 17.5 21V79Q17.5 83.5 21 83.5Q24.5 83.5 24.5 79V21Q24.5 16.5 21 16.5Z'],
     R: [42, 'M0 0H27Q42 0 42 15V38Q42 50 33 52.5Q42 55 42 66V100H24.5V67Q24.5 60.5 19 60.5H17.5V100H0ZM17.5 16.5V45H20Q24.5 45 24.5 40.5V21Q24.5 16.5 20 16.5Z'],
     S: [42, 'M42 35V15Q42 0 27 0H15Q0 0 0 15V34Q0 45 7.5 51L21.5 62.5Q24.5 65 24.5 69V79Q24.5 83.5 21 83.5Q17.5 83.5 17.5 79V63H0V85Q0 100 15 100H27Q42 100 42 85V66Q42 55 34 48.5L20.5 37.5Q17.5 35 17.5 31V21Q17.5 16.5 21 16.5Q24.5 16.5 24.5 21V35Z'],
     T: [42, 'M0 0H42V17H30V100H12V17H0Z'],
+    U: [42, 'M0 0H17.5V79Q17.5 83.5 21 83.5Q24.5 83.5 24.5 79V0H42V85Q42 100 27 100H15Q0 100 0 85Z'],
     V: [48, 'M0 0H18.5L24 62 29.5 0H48L34 100H14Z'],
     W: [70, 'M0 0H17.5L21.5 60 27.5 0H42.5L48.5 60 52.5 0H70L59 100H41L35 46 29 100H11Z'],
-    Y: [48, 'M0 0H18.5L24 36 29.5 0H48L33 60V100H15V60Z']
+    X: [48, 'M0 0H18.5L24 29 29.5 0H48L35 50 48 100H29.5L24 71 18.5 100H0L13 50Z'],
+    Y: [48, 'M0 0H18.5L24 36 29.5 0H48L33 60V100H15V60Z'],
+    Z: [38, 'M0 0H38V17L19 83H38V100H0V83L19 17H0Z']
   }, GAP = 4, KERN = {AT: -7, AW: -8, RA: -1, RY: -3, VS: -1, EA: -1}, LEAN = 0.2;
   // dust: the spray the winner's word is fresh from, thickest at its first letter
   function word(text, o = {}) {
     let x = 0, d = ''; const T = [...text].filter(c => GLYPHS[c]);
-    // (a V's foot, not its arm, is where a word starts: x0)
+    // (a V's or a W's foot, not its arm, is where a word starts: x0)
     T.forEach((c, i) => { if (i) x += GAP + (KERN[T[i - 1] + c] || 0); d += `<path transform="translate(${x} 0)" d="${GLYPHS[c][1]}"/>`; x += GLYPHS[c][0]; });
-    const R = rnd(5), x0 = T[0] === 'V' ? 14 : 0, w = x + LEAN * 100 - x0; let dots = ['', '', ''];
+    const R = rnd(5), x0 = {V: 14, W: 11}[T[0]] || 0, w = x + LEAN * 100 - x0; let dots = ['', '', ''];
     if (o.dust) for (let i = 0; i < 190; i++) { const far = R() ** 2.2, a = R() * 6.2832, px = 14 + Math.cos(a) * far * 46 - 4, py = 22 + Math.sin(a) * far * 58; dots[i % 3] += `M${px.toFixed(1)} ${py.toFixed(1)}h.01`; }
     return `<svg class="px-let" viewBox="${x0 - 5} -5 ${(w + 10).toFixed(1)} 110" style="aspect-ratio:${((w + 10) / 110).toFixed(4)}" aria-hidden="true">${dots.map((p, i) => p ? `<path class="px-dust" d="${p}" stroke-width="${[0.9, 1.5, 2.2][i]}"/>` : '').join('')}<g transform="matrix(1 0 ${-LEAN} 1 ${LEAN * 100} 0)" fill-rule="evenodd">${d}</g></svg>`;
+  }
+  // the same letters drawn on a canvas, h tall, their middle at (x, y), in g's fill (the FIGHT tube's words: js/ui/tube.js). inked(text): how wide they are for each 1 of height
+  const inked = text => { let x = 0; [...text].filter(c => GLYPHS[c]).forEach((c, i, T) => { x += (i ? GAP + (KERN[T[i - 1] + c] || 0) : 0) + GLYPHS[c][0]; }); return (x + LEAN * 100) / 100; };
+  function ink(g, text, x, y, h) {
+    const k = h / 100; let at = 0; g.save(); g.translate(x - inked(text) * h / 2 + LEAN * h, y - h / 2); g.transform(k, 0, -LEAN * k, k, 0, 0);
+    [...text].filter(c => GLYPHS[c]).forEach((c, i, T) => { at += i ? GAP + (KERN[T[i - 1] + c] || 0) : 0; g.save(); g.translate(at, 0); g.fill(new Path2D(GLYPHS[c][1]), 'evenodd'); g.restore(); at += GLYPHS[c][0]; });
+    g.restore();
   }
   // a player's name on a poster: clean upright letters, as big as fits its column (arrange)
   const fighter = name => `<b class="px-nm"><span>${esc(name)}</span></b>`;
@@ -562,6 +548,6 @@ window.LFPresent = (() => {
     return el;
   }
 
-  return {versus, result, swoosh, viewer, loadout, nameTag, letters, word, fighter, plan, cue, sound(name, f) { SOUNDS[name] = f; }, on(f) { ears.push(f); return () => { const i = ears.indexOf(f); if (i >= 0) ears.splice(i, 1); }; },
+  return {versus, result, swoosh, viewer, loadout, word, ink, inked, fighter, plan, cue, sound(name, f) { SOUNDS[name] = f; }, on(f) { ears.push(f); return () => { const i = ears.indexOf(f); if (i >= 0) ears.splice(i, 1); }; },
     CAMS, LIGHT, ENTRANCES, VICTORIES, DEFEATS, TITLES, SOUNDS, SEAM, get speed() { return P.speed; }, set speed(v) { P.speed = Math.max(0.05, Math.min(2, +v || 1)); }};
 })();
