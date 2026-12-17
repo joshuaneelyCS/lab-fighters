@@ -133,16 +133,13 @@ Home shows the lab painting exactly as it was painted, whatever your lab clearan
 
 - **Test**: `node tests/home-plain.test.mjs [folder for pictures]` compares the screen with the painting, pixel by pixel.
 
-## Your name plate on Home
+## The top of Home
 
-A projector on the left wall throws a sheet of neon glass between the top bar and the Bad Pass, with your name, level and Research Points (RP) toward the next level on it. (Your lab clearance isn't: that's the flask.) It is see-through: the room and the Bad Pass's arm show behind it. A tap opens your profile.
+The bar along the top is the same over Home, the Lab and the Shop: your level with the Research Points (RP) toward the next one, your credits, your Platinum Credits. Under it, at the top left, are your name and, next to it, your Chemical X in its droplet (in your clearance's colour, as the flask's liquid is). A tap on your level or your name opens your profile; on the droplet, your lab clearances.
 
-- **Code**: `js/ui/plate.js`, `css/plate.css`. It takes the space that is there and moves nothing: it hangs midway between the top bar and the fingers of the Bad Pass's hand (`LFUI.pass.top()`), and is made a little smaller when its right end would reach the Lab Assistant's hologram (`LFUI.assistant.corner()`). It goes away for FIGHT and Customize. The words are live text, the same type as the Lab Assistant's hologram; a long name is made smaller, never cut.
-- **The level**: the account level (RP from card upgrades, `js/core/level.js`; saved as `pro.xp`). On Home the top bar's level badge is hidden because the plate says it; it is there over the Lab and the Shop.
-- **Its light**: `js/ui/plate-light.js`, one small WebGL canvas. From the projector's lens: a smoky beam in moving shafts, the lens's bloom and flare, dust, a sheet of light that sweeps, and pulses that run along the glass's edges. Every 8 to 17 seconds the projection glitches: the glass and its words, drawn from a picture of them, tear, split into colours, drop out and lock on again, in under a second. It rests when Home is not on screen. With reduced motion, or without WebGL2, the still beam in `media/plate` is shown and nothing glitches.
-- **The top bar on Home**: with the level badge away, the credits and the Platinum Credits have half of the screen each (`#resbar.home` in `css/progression.css`).
-- **Art**: `media/plate`. The projector is a 3D model made and rendered by `tools/home_plate/projector.py` (Blender, headless); the glass and the beam are drawn by the shader in `tools/home_plate/plate.mjs`, which packs all three. The badge and the track are part of the glass, so moving them means changing both the shader and the places in `plate.js`.
-- **Test**: `node tests/home-plate.test.mjs [folder for pictures]` (12 screens, names up to the longest).
+- **Code**: `js/ui/hub.js` (`#resbar`, `#homeName`), `css/progression.css`. A long name is set smaller, never cut. Both make way for FIGHT (`js/ui/launch.js`) and Customize (`js/ui/station.js`).
+- **The level**: the account level (RP from card upgrades, `js/core/level.js`; saved as `pro.xp`).
+- **Test**: `node tests/home-name.test.mjs [folder for pictures]` (12 screens, names up to the longest).
 
 ## Lab clearances
 

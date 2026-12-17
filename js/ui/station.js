@@ -129,11 +129,11 @@ LFUI.add('station', (() => {
   const T = {hole: 0, pod: 0.14, flap: 0.5, arm: 0.72, unfold: 1.28, panel: ARMSLOCK - PANELLATCH, lock: ARMSLOCK, show: 2.1, end: 2.5};   // the way in, in seconds from the floor opening
   const OUT = 1.15;                                           // the way out
   let cur = null;
-  const others = () => { for (const m of [U.assistant, U.pass, U.ranktube, U.plate, U.gift]) if (m && m.refresh) m.refresh(); };   // the Lab Assistant, the Bad Pass's hand, the rank flask's arm, your name plate and the present: out of the way while it's open, and back
+  const others = () => { for (const m of [U.assistant, U.pass, U.ranktube, U.gift]) if (m && m.refresh) m.refresh(); };   // the Lab Assistant, the Bad Pass's hand, the rank flask's arm and the present: out of the way while it's open, and back
 
   function slide(on) {                                        // Home's bars and buttons out of the way, and back
     const L = [], put = (sel, kf, ms, d = 0) => { const e = document.querySelector(sel); if (e && !e.hidden) L.push(e.animate(calm() ? [{opacity: 1}, {opacity: 0}] : kf, {duration: ms, delay: d, fill: 'both', easing: 'cubic-bezier(.5,0,.7,.35)'})); };
-    put('#hub', [{opacity: 1, transform: 'none'}, {opacity: 0, transform: 'translateY(24px)'}], 260); put('#botTap', [{opacity: 1}, {opacity: 0}], 120);
+    put('#hub', [{opacity: 1, transform: 'none'}, {opacity: 0, transform: 'translateY(24px)'}], 260); put('#homeName', [{opacity: 1}, {opacity: 0}], 160); put('#botTap', [{opacity: 1}, {opacity: 0}], 120);
     put('#nav', [{transform: 'none', opacity: 1}, {transform: 'translateY(150%)', opacity: 1, offset: .98}, {transform: 'translateY(150%)', opacity: 0}], 320, 40);
     put('#resbar', [{transform: 'none', opacity: 1}, {transform: 'translateY(-150%)', opacity: 1, offset: .98}, {transform: 'translateY(-150%)', opacity: 0}], 300, 40); return L;
   }

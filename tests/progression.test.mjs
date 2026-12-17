@@ -352,7 +352,7 @@ async function resultsHome(page) {
   // the profile: a name that stays
   await page.evaluate(() => LF.showScr('home'));
   await page.waitForTimeout(300);
-  await page.click('.hp-tap');   // (your name plate: js/ui/plate.js)
+  await page.click('#homeName .nm-n');   // (your name: js/ui/hub.js)
   await page.waitForSelector('.sh input');
   await page.fill('.sh input', 'Dr Fizz');
   await page.keyboard.press('Enter');

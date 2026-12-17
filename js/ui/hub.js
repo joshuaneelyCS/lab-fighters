@@ -1,26 +1,29 @@
 // The Battle page once training is done, laid out like a game's home: three resource tubes along the top (your level
 // and RP, your credits, your Platinum Credits with a + into the Shop; credits open it too), your robot in the middle, and a FIGHT button
 // on the floor between its feet and the bar. (Your lab is changed from the Sandbox: its Edit Lab button, js/ui/customize.js.)
-// Your name, level and progress hang over your robot on a projected plate of glass (js/ui/plate.js).
+// Under the tubes, at the top left, is your name, and next to it your Chemical X in its droplet (#homeName: a tap on the name opens your
+// profile, on the droplet your lab clearances, as the flask does). It is in a layer of its own, over the Bad Pass's arm.
 // Beside it, under the Bad Pass, a clamp on the wall holds your flask of Chemical X, as full as you are far toward your next lab clearance (js/ui/ranktube.js).
 // The tubes are a bar of their own (#resbar) that stays pinned at the top over Home, the Lab and the Shop; the level tube opens
-// your profile (on Home the name plate does, and the level tube is away). Your rewards open from the present on the floor (js/ui/gift.js, which counts those waiting) and from your robot (#botTap). Practice and
+// your profile. Your rewards open from the present on the floor (js/ui/gift.js, which counts those waiting) and from your robot (#botTap). Practice and
 // Duel a friend are on the Social tab (js/ui/social.js). Few words: pictures and numbers say it.
 LFUI.add('hub', (() => {
   const U = LFUI;
-  let el = null, was = '';
+  let el = null, tag = null, was = '', named = '';
   function init() {
-    el = U.$('hub');
+    el = U.$('hub'); tag = U.$('homeName');
     const act = e => {
       const b = e.target.closest('[data-act]'); if (!b) return;
       const a = b.dataset.act;
       U.H.unlock(); if (a === 'battle') U.H.rumble(120); else U.H.buzz(8);   // FIGHT: a little buzz (and its own sound, GOSND)
       if (a === 'profile') LFUI.profile.open();
+      else if (a === 'clearances') LFUI.exhibits.open();
       else if (a === 'rewards') U.H.page('rewards');
       else if (a === 'shop') { U.H.page('shop'); requestAnimationFrame(() => U.shop.focus(b.dataset.to)); }   // a currency's tube: straight to where it's sold
       else if (a === 'battle') LFUI.match.start({quiet: true, cine: true});   // the glass tube drops over your robot and shoots it down through the floor (js/ui/launch.js)
     };
-    el.addEventListener('click', act); U.$('resbar').addEventListener('click', act);
+    el.addEventListener('click', act); U.$('resbar').addEventListener('click', act); tag.addEventListener('click', act);
+    new ResizeObserver(fit).observe(tag); if (document.fonts) { document.fonts.ready.then(fit); document.fonts.addEventListener('loadingdone', fit); }
   }
   function bar() {                    // the resource tubes, pinned over Home, the Lab and the Shop while the pages slide under them (index.html's navUI shows and hides them)
     const rb = U.$('resbar'); if (!rb) return;
@@ -34,8 +37,19 @@ LFUI.add('hub', (() => {
           <button class="tube cr" type="button" data-act="shop" data-to="credits" data-coin aria-label="Credits: ${U.fmt(LFProgress.coins())}. Open the Shop">${U.ic('coin')}${U.crGlint}<b data-short="6">${U.short(LFProgress.coins(), 6)}</b></button>
           <button class="tube bk" type="button" data-act="shop" data-to="bucks" data-bucks aria-label="${LF_CONFIG.premium}: ${U.fmt(LFProgress.bucks())}. Open the Shop">${U.ic('bucks')}${U.crGlint}<b data-short="5">${U.short(LFProgress.bucks(), 5)}</b><span class="tube-plus" aria-hidden="true">${U.ic('plus')}</span></button>
         </div>`;
-    if (html !== was) rb.innerHTML = was = html;      // (drawn again only when it says something new: its tubes slide between Home's places and the other pages')
+    if (html !== was) rb.innerHTML = was = html;      // (drawn again only when it says something new)
     U.chips();                         // a balance still flying in shows what it was until it lands
+  }
+  function name() {                   // your name and your Chemical X
+    const n = U.H.name || 'Researcher', x = U.fmt(LFProgress.pro.rp), html = `
+        <button class="nm-n" type="button" data-act="profile" aria-label="${U.esc(n)}. Your profile"><span>${U.esc(n)}</span></button>
+        <button class="nm-x" type="button" data-act="clearances" aria-label="Chemical X: ${x}. Your lab clearances">${U.ic('drop')}<b>${x}</b></button>`;
+    if (html !== named) { tag.innerHTML = named = html; fit(); }
+  }
+  function fit() {                    // a long name is set smaller until the two fit on one line; never cut
+    const b = tag && tag.querySelector('.nm-n'), s = b && b.firstElementChild; if (!b || !tag.clientWidth) return;
+    b.style.fontSize = ''; const room = b.clientWidth - parseFloat(getComputedStyle(b).paddingLeft) - parseFloat(getComputedStyle(b).paddingRight), w = s.offsetWidth;
+    if (w > room) b.style.fontSize = (Math.floor(parseFloat(getComputedStyle(b).fontSize) * room / w * 10) / 10) + 'px';
   }
   function render() {
     if (!el) return;
@@ -47,7 +61,7 @@ LFUI.add('hub', (() => {
       <div class="hub-bot">
         <button class="hbattle" type="button" data-act="battle" aria-label="Fight: find an opponent"><span>FIGHT</span></button>
       </div>`;
-    bar();
+    bar(); name();
     if (LFProgress.takeWelcome()) setTimeout(() => LFUI.results.welcome(), 60);
     else U.afterMatch(() => {});
   }
