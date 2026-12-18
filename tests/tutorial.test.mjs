@@ -112,6 +112,39 @@ const FULL = 250;
   await context.close();
 }
 
+// ---------- 1b. one of each card in the lessons too, as in a match (the owner, 2026-12-17: three stars at once taught the wrong game) ----------
+{
+  const { page, context, errors } = await open();
+  const busy = () => LF.G.p.slots.filter(Boolean).map(o => o.card);
+  const a = await E(page, () => {
+    const busy = () => LF.G.p.slots.filter(Boolean).map(o => o.card);
+    LF.release(TT.hat(200, LF.H * 0.75)); const one = LF.stars('p').length, s1 = busy();
+    LF.release(TT.hat(120, LF.H * 0.75)); LF.release(TT.hat(280, LF.H * 0.75));
+    return { one, s1, stars: LF.stars('p').length, slots: busy(), coach: TT.coach(), hint: LF.T.hint && LF.T.hint.kind };
+  });
+  check('a second and third ^ while your star waits make nothing: one star, one slot', a.one === 1 && a.stars === 1 && a.s1.join() === 'spear' && a.slots.join() === 'spear', a);
+  check('...and the guide says to flick the one you have', /flick it/i.test(a.coach) && a.hint === 'flick', a);
+  const b = await E(page, () => {
+    const busy = () => LF.G.p.slots.filter(Boolean).map(o => o.card), d = LF.stars('p')[0];
+    d.x = 40; LF.flickStar(TT.flick(d, -40, -90));
+    const out = TT.until(() => !LF.G.shots.some(q => q.own === 'p'), 8), coach = TT.coach(), slots = busy();
+    LF.release(TT.hat(200, LF.H * 0.75));
+    return { out, coach, slots, stars: LF.stars('p').length, step: LF.T.step };
+  });
+  check('a star that flies out is taken back: its card is free, and the next ^ makes the only star', b.out && /Flew out/.test(b.coach) && b.slots.length === 0 && b.stars === 1 && b.step === 'spear', b);
+  const w = await E(page, () => {
+    const busy = () => LF.G.p.slots.filter(Boolean).map(o => o.card);
+    LF.tutGo('wall'); const came = TT.until(() => LF.T.lane, 8); if (!came) return { came };
+    const x = LF.T.lane.x < LF.C.W / 2 ? LF.C.W * 0.85 : LF.C.W * 0.15;
+    LF.release(TT.swipe(x, LF.H * 0.7, 70)); const coach = TT.coach(), walls = LF.G.p.walls.length, slots = busy();
+    LF.release(TT.swipe(LF.T.lane.x, LF.H * 0.7));
+    return { came, coach, walls, slots, after: LF.G.p.walls.length, x1: LF.G.p.walls[0] && LF.G.p.walls[0].x1 < LF.T.lane.x };
+  });
+  check('a wall off the red lane is taken back, so the next swipe makes the only wall', w.came && /red lane/.test(w.coach) && w.walls === 0 && w.slots.length === 0 && w.after === 1 && w.x1, w);
+  check('one of each: no page errors', errors.length === 0, errors.join(' | '));
+  await context.close();
+}
+
 // ---------- 2. game 2's lesson: the crawler eats the wall, time stops until you throw, their wall melts in the acid ----------
 {
   const { page, context, errors } = await open();

@@ -63,7 +63,7 @@ button.who{cursor:pointer;touch-action:manipulation}button.who:active{transform:
 /* friends: Add beside the heading, or, with nobody yet, under three you can't make out */
 .dusk .soc-fr{margin-top:20px}
 .dusk .soc-fr .sech{margin-bottom:8px}
-.dusk .soc-fr .fadd{--kh:42px;position:absolute;right:12px;top:-5px;display:flex;min-width:104px}
+.dusk .soc-fr .fadd{--kh:48px;position:absolute;z-index:2;right:12px;top:-9px;display:flex;min-width:114px;touch-action:manipulation}   /* (over the heading, which is drawn above the rest: all of it takes a tap) */
 .soc-fr .crowd{display:none}
 .soc-fr.none .crowd{position:relative;display:flex;justify-content:center;align-items:flex-start;height:calc(var(--w)*230/390);margin-top:-26px;background:url(../media/shop/row1.webp?v=1) 50% 0/100% auto no-repeat}
 .soc-fr .crowd .rbt{width:25%;margin:calc(var(--w)*.03) -1.5% 0;filter:brightness(.16) saturate(1.5)}.soc-fr .crowd .rbt:nth-child(2){z-index:1;width:29%;margin-top:calc(var(--w)*.004);filter:brightness(.24) saturate(1.5)}
@@ -95,6 +95,8 @@ button.who{cursor:pointer;touch-action:manipulation}button.who:active{transform:
 .soc-sh .mycode b{font:800 23px/1 var(--text);letter-spacing:.05em;text-shadow:var(--one)}
 .dusk.soc-sh .mycode .key{--kh:46px;font-size:20px}
 .sh.soc-sh .fc-show{margin:-6px 0 2px;font:800 21px/1 var(--text);letter-spacing:.06em;text-align:center;text-shadow:0 1.5px 0 var(--ol);opacity:.7}
+/* Duel a friend: your friends, the ones there first; a long list scrolls */
+.soc-duel .plist{max-height:min(50vh,408px);margin:0 4px 12px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 
 /* ---------- the Duel page: an invite link (its pieces are in index.html), on the same floor ---------- */
 #shell #pgDuel{background:#0f091b}

@@ -116,6 +116,10 @@ LFUI.add('station', (() => {
   function prime() { if (wait || GL().ready) return; wait = setTimeout(() => idle(() => { wait = 0; if (home() && !cur && !covered()) GL().prepare().then(ok => { if (ok && !cur && GL().mounted) { try { GL().warm(Object.assign({}, GL().STATE, first())); } catch (e) {} if (!cur) armDraw(); } }); }), 3500); }
   const first = () => { const a = RG().arm(), R = {}; arms0(a, R); return {bot: {pose: HOMEBOT.rig(), turn: 0.49, suit: null, old: null, front: 20}, arms: {m: [a.bones(0), a.bones(0)], clip: 0}, can: {m: new Float32Array(RG().can(a).m), col: [1, 1, 1], metal: 0}, pod: {up: 1, open: 1, gear: 0, hole: 1, amber: 1}, puffs: new Float32Array(12), n: 1}; };
   const arms0 = a => { a.aim(restR()); a.snap(); a.bones(0); };
+  // An iPhone short of memory takes the arm's graphics away under a 3D screen (the clearances, a case opening) and can say no once to new
+  // ones as Home comes back: whenever Home is yours and the arm isn't there, it is tried again (station-gl.js gives up only on a phone
+  // that keeps saying no). It also catches Home becoming yours with nothing on the page changing (training just finished)
+  function heal() { if (!cur && !held && !covered() && home() && GL().possible && !(GL().mounted && M.want)) sync(); }
 
   // ================================================================ the station
   // The arms' places, all for the right arm (the left one mirrors it). w: where the wrist goes, or at: where its palm is; f: where the fingers point, p: where the palm faces, c: how the fingers bend.
@@ -512,6 +516,7 @@ LFUI.add('station', (() => {
     new MutationObserver(l => { if (l.some(m => [...m.addedNodes, ...m.removedNodes].some(n => n.id === 'mm'))) sync(); }).observe(document.body, {childList: true});
     const back_ = () => { if (covered()) return; if (cur) cur.run(); else { wake(); if (!GL().mounted) sync(); } };
     new MutationObserver(back_).observe(document.body, {attributes: true, attributeFilter: ['class']}); document.addEventListener('visibilitychange', back_);
+    setInterval(heal, 2500);
     sync();
   }
   return {init, can, open, close: () => cur && cur.close(), refresh: sync, TABS,
