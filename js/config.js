@@ -26,7 +26,8 @@ window.LF_CONFIG = (() => {
       cards: ['battery', 'laser', 'mirror'], elements: ['Li', 'Ag']},   // (together: a cannon fires off a battery, and its beam bounces off mirrors)
     {n: 4, name: 'High Voltage', min: 1200, tint: '#f0b429', glow: '#ffe08a', liquid: '#ff9a1f', art: 'home', arena: null,
       cards: ['bear'], elements: []},   // (its water is what sets a battery off)
-    {n: 5, name: 'Quantum', min: 1800, tint: '#a66bff', glow: '#d6b8ff', liquid: '#ff2f6d', art: 'home', arena: null, cards: [], elements: []},
+    {n: 5, name: 'Quantum', min: 1800, tint: '#a66bff', glow: '#d6b8ff', liquid: '#ff2f6d', art: 'home', arena: null,
+      cards: ['frog'], elements: []},   // (the Croaker, 2026-12-18: its PVA is carbon, hydrogen and oxygen, all opened already)
     {n: 6, name: 'Volatile', min: 2500, tint: '#9fc21a', glow: '#dcff7a', liquid: '#c4f51a', art: 'home', arena: null, cards: [], elements: []},
     {n: 7, name: 'Critical Mass', min: 3200, tint: '#12b8a6', glow: '#84fff0', liquid: '#17f2d2', art: 'home', arena: null, cards: [], elements: []},
     {n: 8, name: 'Meltdown', min: 4000, tint: '#e2452a', glow: '#ffb09c', liquid: '#ff3d1a', art: 'home', arena: null, cards: [], elements: []},
