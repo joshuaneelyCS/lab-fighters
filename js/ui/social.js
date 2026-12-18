@@ -170,9 +170,11 @@ LFUI.add('social', (() => {
     const f = F().get(code); if (!f) return;
     const l = S() && S().lists, c = l && l.friends.concat(l.fans).find(x => x.code === code), can = c && !c.busy && !(out && out.code === code);
     const sh = U.sheet(`<div class="stg${c ? '' : ' off'}">${stand(c || f, 'mid')}</div><h2>${U.esc(f.name || F().show(code))}</h2><p class="fc-show">${F().show(code)}</p>
-      <div class="ka2${can ? '' : ' one'}"><button class="key d" type="button" data-v="rm">Remove</button>${can ? '<button class="key g" type="button" data-v="duel">Duel</button>' : ''}</div>`, {mid: true, cls: 'shsh dusk soc-sh'});
+      <div class="ka2${can ? '' : ' one'}"><button class="key d" type="button" data-v="rm">Remove</button>${can ? '<button class="key g" type="button" data-v="duel">Duel</button>' : ''}</div>
+      ${U.send && U.send.can() ? `<div class="ka2 one"><button class="key v" type="button" data-v="send">${U.ic('gift')}Send</button></div>` : ''}`, {mid: true, cls: 'shsh dusk soc-sh'});
     sh.el.querySelector('[data-v="rm"]').addEventListener('click', () => { if (out && out.code === code) ask(code); F().remove(code); sync(); sh.close(); render(); });
     const d = sh.el.querySelector('[data-v="duel"]'); if (d) d.addEventListener('click', () => { sh.close(); ask(code); });
+    const g = sh.el.querySelector('[data-v="send"]'); if (g) g.addEventListener('click', () => { sh.close(); U.send.open(code, f.name || F().show(code)); });   // (the owner's phone: a gift)
   }
   function shareCode() {
     const code = S() && S().code; if (!code) return;

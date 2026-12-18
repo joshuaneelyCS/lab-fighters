@@ -414,3 +414,12 @@ The fifth tab on the bar (`js/ui/social.js`, `css/social.css`, in the Shop's loo
 - **Duel** next to a player sends a challenge; it shows as a banner on their phone wherever they are, unless they're in a battle. Accepted, it's a friendly live duel through the server (rounds and rematches as in a link duel, with the same versus, victory film and results; nothing ranked; the one who asked hosts).
 - A friend code is made from the phone's own random id (`lf.online.id`) by hashing, on the server and on the phone alike, so nobody can claim someone else's.
 - Tests: `node tests/social-server.test.mjs` (the protocol) and `node tests/social.test.mjs` (headless phones: the tab, Quick duel, friends, challenges, the duel), against `npm run server:dev`, which runs the server with `LF_TEST=1` so test phones can pretend to be on different networks (`?net=`) and places (`?geo=lat,lon`). The deployed server ignores those.
+
+### Gifts (the owner's phone only)
+
+A developer's tool, not a feature for players: the owner hands a friend (a brother, a tester) Credits, Platinum Credits, robot colours, constructs, specimen cases or the Bad Pass's Bad lane, from nothing. Only the owner's phone has **Send** on a friend's card on the Social tab: the server tells a phone it may send only if its friend code is in the Worker secret `GIFTERS` (`npx wrangler secret put GIFTERS --config server/wrangler.jsonc`, codes separated by commas; the first phone seen with such a code keeps it). Everyone else only ever sees a gift coming in.
+
+- Send opens every giveable thing as a picture; a tap picks it, or takes its amount up a step (past the last step it's none again).
+- A gift waits in the lobby's storage until the player's phone has it in its save and their account has saved it (`took`); a phone that was put away gets it the next time the game is opened, and an older app gets it once it has updated. `pro.gifts` keeps the ids already in, so none comes twice.
+- It comes up on a menu with nothing over it (never in a match): who it's from and what it is, and **Collect**. Credits fly to the bar and cases open.
+- `server/src/index.js` ("Gifts"), `js/core/gifts.js`, `js/ui/send.js`, `css/send.css`. Tests: `node tests/gift-server.test.mjs` and `node tests/gift.test.mjs` against `npm run server:dev` (a test phone that connects with `?gift=1` counts as the owner's there).

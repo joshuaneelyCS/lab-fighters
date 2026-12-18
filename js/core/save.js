@@ -31,6 +31,7 @@ window.LFSave = (() => {
       deck: [], bought: 0,
       iap: [],                                   // App Store purchases already handed out (their transaction ids), so none is paid twice
       buys: [],                                  // and what each of them was, [transaction, pack]: if a player keeps another copy of their game, these go into it
+      gifts: [],                                 // gifts from the owner already in this save (their ids: js/core/gifts.js), so none comes twice
       welcome: false,                            // the training-complete celebration is still to be shown
       friends: [], unfriended: [],               // the Social tab (js/core/friends.js): your friends; codes you removed
       cele: 'flex',                              // what your robot does when you win (LF_CONFIG.celebrations)
@@ -76,6 +77,7 @@ window.LFSave = (() => {
     n.deck = Array.isArray(o.deck) ? o.deck.filter(x => typeof x === 'string').slice(0, 12) : [];
     n.iap = Array.isArray(o.iap) ? o.iap.filter(x => typeof x === 'string' && /^[\w.:-]{1,40}$/.test(x)).slice(-200) : [];
     n.buys = Array.isArray(o.buys) ? o.buys.filter(b => Array.isArray(b) && n.iap.includes(b[0]) && typeof b[1] === 'string').map(b => [b[0], str(b[1], 24)]).slice(-200) : [];
+    n.gifts = Array.isArray(o.gifts) ? o.gifts.filter(x => typeof x === 'string' && /^g[a-z0-9]{6,30}$/.test(x)).slice(-200) : [];
     const code = c => typeof c === 'string' && /^[2-9A-HJ-NP-Z]{8}$/.test(c);
     n.friends = Array.isArray(o.friends) ? o.friends.filter(f => f && code(f.code)).filter((f, i, a) => a.findIndex(g => g.code === f.code) === i)
       .map(f => ({code: f.code, name: str(f.name, 16), icon: LF_CONFIG.icons.some(i => i.id === f.icon) ? f.icon : '', lab: int(f.lab, 0, 99), skin: LF_CONFIG.skins.some(x => x.id === f.skin) ? f.skin : '', t: int(f.t)})).slice(0, 100) : [];

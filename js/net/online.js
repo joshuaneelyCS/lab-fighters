@@ -21,6 +21,7 @@ window.LFOnline = (() => {
   let ws = null, up = false, tries = 0, retryT = 0, pingT = 0, openT = 0, deadT = 0, heard = 0, wantUp = false, cid = '';
   let stat = {online: 0, searching: 0, playing: 0}, statL = [], search = null, room = null;
   let code = '', lists = null, me = null, meSent = '', socL = [], askL = [], duelF = null;   // the Social tab's part
+  let giver = false, giftL = [], gaveL = [];                                                  // gifts (js/core/gifts.js): may this phone send them
 
   function clientId() {               // a random id for this phone, kept: it lets a dropped connection back into its match
     if (cid) return cid;
@@ -82,6 +83,8 @@ window.LFOnline = (() => {
   });
 
   function on(m) {
+    if (m.t === 'gift') { for (const f of giftL) { try { f(m); } catch (err) { console.error(err); } } return; }   // a gift for you
+    if (m.t === 'gave' || (m.t === 'err' && m.e === 'gift')) { for (const f of gaveL) { try { f(m); } catch (err) { console.error(err); } } return; }   // yours, sent (or not)
     if (m.t === 'you' || m.t === 'soc' || m.t === 'asked' || m.t === 'unasked' || m.t === 'reply' || (m.t === 'err' && m.to)) return social(m);
     if (m.t === 'stat') { stat = {online: m.online | 0, searching: m.searching | 0, playing: m.playing | 0}; for (const f of statL) { try { f(stat); } catch (err) {} } return; }
     if (m.t === 'p' || m.t === 'away' || m.t === 'back') { if (room) room.hear(m); return; }
@@ -256,6 +259,7 @@ window.LFOnline = (() => {
   function social(m) {
     if (m.t === 'you') {              // this server knows the Social tab: say who we are
       if (/^[2-9A-HJ-NP-Z]{8}$/.test(m.code) && m.code !== code) { code = m.code; keepCode(); }
+      giver = m.gift === true;
       if (!lists) lists = {near: [], friends: [], fans: []};
       sendMe(); tellSoc(); return;
     }
@@ -277,7 +281,13 @@ window.LFOnline = (() => {
     reply: (to, yes) => send({t: 'reply', to, yes: !!yes}),
     onLists(f) { socL.push(f); },
     onAsk(f) { askL.push(f); },
-    onDuel(f) { duelF = f; }          // f(room, foe): start the duel (false: can't now)
+    onDuel(f) { duelF = f; },         // f(room, foe): start the duel (false: can't now)
+    // gifts: whether this phone may send them (the server says so), sending one, and those that come
+    get giver() { return giver && up; },
+    give: (to, g) => send({t: 'gift', to, g}),
+    took: id => send({t: 'took', id}),
+    onGift(f) { giftL.push(f); },     // f({id, from: {name, skin}, g})
+    onGave(f) { gaveL.push(f); }      // f({t: 'gave', to, id}) or f({t: 'err', e: 'gift', to})
   };
 
   function start() {                  // called once the page is ready: online play if the config names a server
