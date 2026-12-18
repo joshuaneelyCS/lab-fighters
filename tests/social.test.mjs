@@ -92,6 +92,12 @@ try {
   check('Duel a friend opens the invite page; Social stays lit and its back button says Social', du.back === 'Social' && du.cur === 'social' && du.link, du);
   await tap(O, '#duelBack'); await O.page.waitForFunction(() => LF.scr === 'social');
   check('back goes to Social', true);
+  // in the iPhone app the invite page would send a friend to the website (the owner, 2026-12-17): it says Offline instead
+  await O.page.evaluate(() => { window.LF_APP = {site: 'https://example.invalid/'}; });
+  await tap(O, '#socS [data-act="duel"]'); await sleep(300);
+  const ao = await O.page.evaluate(() => ({ scr: LF.scr, toast: document.getElementById('toast').textContent }));
+  await O.page.evaluate(() => { delete window.LF_APP; });
+  check('in the app, with no server, Duel a friend says Offline and stays on Social', ao.scr === 'social' && /Offline/.test(ao.toast), ao);
   await tap(O, '#socS [data-act="practice"]'); await sleep(300);
   const pr = await O.page.evaluate(() => ({ scr: LF.scr, foe: document.getElementById('foeN').textContent, rk: !!LF.prog.RK }));
   check('Practice starts a practice battle', pr.scr === 'arena' && pr.foe === 'Practice Bot' && !pr.rk, pr);
@@ -168,6 +174,10 @@ try {
 
   // ---- 4. friends: Alice adds Cara by code; Cara gets Alice back; Cara's challenge is turned down ----
   await idle(A);
+  await idle(C);
+  await tap(C, '#socS [data-act="duel"]');
+  await C.page.waitForSelector('.soc-sh #fcIn', { timeout: 3000 }).then(() => check('Duel a friend with no friends yet opens Add friend', true), () => check('Duel a friend with no friends yet opens Add friend', false));
+  await tap(C, '.sh .x'); await C.page.waitForFunction(() => !document.querySelector('.sh'));
   await tap(A, '#socS [data-act="add"]');
   await A.page.waitForSelector('.soc-sh #fcIn');
   await A.page.type('#fcIn', 'zzzz');
@@ -191,6 +201,22 @@ try {
   await tap(A, '#askIn [data-v="0"]');
   await C.page.waitForFunction(() => /not now/.test(document.getElementById('toast').textContent), null, { timeout: 4000 }).then(() => check('Cara hears not now', true), () => check('Cara hears not now', false));
   check('Cara\'s button is back to Duel', (await rows(C, '.soc-fr'))[0].btn === 'Duel');
+  // the Add button, with a friend under it, takes a tap all over (the heading was drawn over three quarters of it)
+  const hitA = await A.page.evaluate(() => { const b = document.querySelector('#socS .soc-fr .fadd'); b.scrollIntoView({ block: 'center', behavior: 'instant' }); const r = b.getBoundingClientRect(); let n = 0, k = 0;
+    for (let i = 1; i < 10; i++) for (let j = 1; j < 6; j++) { n++; const e = document.elementFromPoint(r.left + r.width * i / 10, r.top + r.height * j / 6); if (e && e.closest('.fadd') === b) k++; }
+    return { share: k / n, w: Math.round(r.width), h: Math.round(r.height) }; });
+  check('with friends, Add takes a tap anywhere on it', hitA.share === 1 && hitA.h >= 44, hitA);
+  // Duel a friend: your friends, to challenge, in the app (it used to send them to the website)
+  await tap(A, '#socS [data-act="duel"]');
+  await A.page.waitForSelector('.soc-duel .prow', { timeout: 3000 }).catch(() => {});
+  const dl = await A.page.evaluate(() => ({ scr: LF.scr, rows: [...document.querySelectorAll('.soc-duel .prow')].map(r => [r.querySelector('.nm b').textContent, (r.querySelector('[data-ask]') || {}).textContent || null]) }));
+  check('Duel a friend lists Cara, with Duel, and stays in the app', dl.scr === 'social' && dl.rows.length === 1 && dl.rows[0][0] === 'Cara' && dl.rows[0][1] === 'Duel', dl);
+  await shot(A, 's06b-duel-a-friend');
+  await tap(A, '.soc-duel [data-ask]');
+  await C.page.waitForSelector('#askIn:not([hidden])', { timeout: 4000 }).then(() => check('her Duel challenges Cara, and the list goes', true), () => check('her Duel challenges Cara, and the list goes', false));
+  check('(the list is gone)', await A.page.evaluate(() => !document.querySelector('.soc-duel:not(.out)')));
+  await tap(C, '#askIn [data-v="0"]');
+  await A.page.waitForFunction(() => /not now/.test(document.getElementById('toast').textContent), null, { timeout: 4000 }).then(() => check('Alice hears not now', true), () => check('Alice hears not now', false));
   await shot(C, 's06-friends');
 
   // ---- 5. Bob in a ranked search is in a game, and can't be challenged ----

@@ -18,14 +18,23 @@
 //                                                        skin: its colour; phones without it show the robot's own white)
 //                   {t:'ask', to} {t:'unask'}           challenge a player near you or a friend (by code; friends only while both have each other); take it back
 //                   {t:'reply', to, yes}                answer a challenge: yes starts a friendly duel
+//                   {t:'gift', to, g}                   the owner's phone only: send g to the player with friend code `to` (gifts below)
+//                   {t:'took', id}                      a gift for you is in your save now: it isn't sent again
 //   lobby -> phone  {t:'stat', online, searching, playing}
 //                   {t:'queued'} {t:'cancelled'} {t:'err', e}
 //                   {t:'match', mid, me, peer, foe, resumed?, duel?}   me/peer: 'a' or 'b' ('a', who waited longer or asked, hosts); duel: a friendly one
 //                   {t:'p', p} {t:'away'} {t:'back'} {t:'gone', why: 'left' | 'lost' | 'ended'}
-//                   {t:'you', code}                     your friend code, after 'hi'
+//                   {t:'you', code, gift?}              your friend code, after 'hi'; gift: this phone may send gifts
 //                   {t:'soc', near, friends, fans}      people: {code, name, icon, lab, skin, busy}; near you, friends online (who have you too), and those who have you but you don't
 //                   {t:'asked', from} {t:'unasked', from}   a challenge for you (from: their card), or taken back (from: their code)
 //                   {t:'reply', from, yes:false}        your challenge was turned down (or they started a battle)
+//                   {t:'gift', id, from, g}             a gift for you (from: {name, skin} of who sent it), until you answer 'took'
+//                   {t:'gave', to, id} {t:'err', e: 'gift', to}   your gift is on its way (they get it when they next open the game); or it isn't
+// Gifts: the owner gives a player something from nothing (their brother, a tester): Credits, Platinum Credits, robot colours, the Bad
+// Pass, constructs, specimen cases. Only phones whose friend code is in the GIFTERS secret may (`wrangler secret put GIFTERS`, codes
+// with commas; the first phone seen with such a code keeps it). A gift waits here, in the lobby's storage, until that player's phone
+// has it in its save: nothing is lost to a phone that is put away, or to an older app that doesn't know gifts yet (it simply never
+// answers, and gets it once it has updated). g is checked for its shape here and again by the phone (js/core/gifts.js), which knows the game.
 import {DurableObject} from 'cloudflare:workers';
 import {accounts} from './accounts.js';
 
@@ -39,6 +48,8 @@ const NEAR_MAX = 12;         // players near you shown at once, nearest first
 const FRIENDS_MAX = 100;     // codes a phone may list as friends
 const ASKS = 12;             // challenges a phone may send a minute
 const SOC_MS = 600;          // the Social lists go out at most this often
+const GIFTS_MAX = 40;        // gifts that may wait for one player
+const GIFT_DAYS = 120;       // days a gift waits for a player who never comes back
 const CORS = {'Access-Control-Allow-Origin': '*'};
 
 // where a phone connects from, as the lobby sees it: a hash of its network (an IPv4 address, or the /64 of an IPv6 one:
@@ -76,6 +87,7 @@ export default {
       const w = await whereFrom(req, env, url), h = new Headers(req.headers);
       h.set('x-lf-net', w.net); h.set('x-lf-geo', w.geo ? w.geo.join(',') : '');
       h.set('x-lf-quiet', env.LF_TEST === '1' ? url.searchParams.get('quiet') || '' : '');   // (the tests don't wait a minute)
+      h.set('x-lf-gift', env.LF_TEST === '1' && url.searchParams.get('gift') === '1' ? '1' : '');   // (nor are they the owner)
       return lobby().fetch(new Request(req, {headers: h}));
     }
     if (url.pathname.startsWith('/account/')) {   // players' accounts and their saved games (accounts.js)
@@ -103,6 +115,15 @@ function profile(p) {               // what a phone may say about its player, an
     vic: /^[a-z][a-z0-9-]{1,23}$/.test(String(p.vic || '')) ? String(p.vic) : ''};   // the victory cinematic their win plays (js/cine.js)
 }
 const isCode = c => typeof c === 'string' && /^[2-9A-HJ-NP-Z]{8}$/.test(c);
+// what a gift may hold: amounts within reason and ids of the right shape (which ids are real is the phone's to know). Null: nothing in it
+function giftOf(g) {
+  if (!g || typeof g !== 'object') return null;
+  const ids = (v, n) => Array.isArray(v) ? [...new Set(v.filter(x => typeof x === 'string' && /^[a-z][a-z0-9-]{0,23}$/.test(x)))].slice(0, n) : [];
+  const counts = (v, hi) => { const o = {}; if (v && typeof v === 'object') for (const [k, n] of Object.entries(v).slice(0, 24)) { const q = int(n, 0, hi, 0); if (/^[a-z][a-z0-9-]{0,23}$/.test(k) && q) o[k] = q; } return o; };
+  const o = {coins: int(g.coins, 0, 1000000, 0), bucks: int(g.bucks, 0, 100000, 0), skins: ids(g.skins, 32), songs: ids(g.songs, 32), cards: counts(g.cards, 999), cases: counts(g.cases, 20), pass: g.pass === true};
+  for (const k of Object.keys(o)) if (!o[k] || typeof o[k] === 'object' && !Object.keys(o[k]).length) delete o[k];
+  return Object.keys(o).length ? o : null;
+}
 const idle = a => { a.st = 'idle'; delete a.mid; delete a.side; delete a.prof; return a; };   // out of a match, keeping who it is
 
 export class Lobby extends DurableObject {
@@ -135,7 +156,7 @@ export class Lobby extends DurableObject {
     this.ctx.acceptWebSocket(server);
     const net = String(req.headers.get('x-lf-net') || '').slice(0, 24), g = String(req.headers.get('x-lf-geo') || '').split(',').map(Number);
     const quiet = int(req.headers.get('x-lf-quiet') || QUIET, 100, QUIET, QUIET);
-    this.put(server, Object.assign({st: 'new', t: Date.now(), net, geo: g.length === 2 && g.every(Number.isFinite) ? g : null}, quiet === QUIET ? {} : {quiet}));
+    this.put(server, Object.assign({st: 'new', t: Date.now(), net, geo: g.length === 2 && g.every(Number.isFinite) ? g : null}, quiet === QUIET ? {} : {quiet}, req.headers.get('x-lf-gift') === '1' ? {tg: 1} : {}));
     return new Response(null, {status: 101, webSocket: client});
   }
 
@@ -196,16 +217,21 @@ export class Lobby extends DurableObject {
     if (m.t === 'ask') return this.ask(ws, a, m);
     if (m.t === 'unask') return this.unask(ws, a);
     if (m.t === 'reply') return this.reply(ws, a, m);
+    if (m.t === 'gift') return this.give(ws, a, m);
+    if (m.t === 'took') return this.took(a, m);
   }
 
   hello(ws, a, m) {
     const cid = String(m.cid || ''), proto = int(m.proto, 0, 999, 0);
     if (!/^[a-z0-9]{8,40}$/i.test(cid)) return this.send(ws, {t: 'err', e: 'bad id'});
     Object.assign(a, {cid, proto, st: a.st === 'new' ? 'idle' : a.st});
-    friendCode(cid).then(code => {   // its friend code, for the Social tab (an older game simply never asks for it)
+    friendCode(cid).then(async code => {   // its friend code, for the Social tab (an older game simply never asks for it); then any gifts waiting for it
+      const may = await this.gifter(Object.assign({}, this.att(ws), {code}));
       const b = this.att(ws); if (b.cid !== cid || ws.readyState !== 1) return;
-      b.code = code; this.put(ws, b); this.send(ws, {t: 'you', code});
-    });
+      b.code = code; if (may) b.gift = 1; this.put(ws, b);
+      this.send(ws, Object.assign({t: 'you', code}, may ? {gift: true} : {}));
+      return this.deliver(ws, code);
+    }).catch(err => console.error('hello', err && err.stack || err));
     // back into a match after a dropped connection
     if (typeof m.mid === 'string' && (m.side === 'a' || m.side === 'b')) {
       const key = m.mid + m.side, old = this.ctx.getWebSockets().find(o => o !== ws && (o => o.mid === m.mid && o.side === m.side && o.cid === cid)(this.att(o)));
@@ -376,6 +402,43 @@ export class Lobby extends DurableObject {
     xa.prof = profile(xa.card); ya.prof = profile(ya.card); xa.busy = ya.busy = false;
     this.pair(x, xa, y, ya, true);
   }
+  // ---------- gifts ----------
+  async gifter(a) {                 // may this phone send gifts? Its code is one of GIFTERS, and it is the phone that code was first seen on
+    if (a.tg && this.env.LF_TEST === '1') return true;
+    const list = String(this.env.GIFTERS || '').toUpperCase().split(/[^0-9A-Z]+/).filter(isCode);
+    if (!a.code || !list.includes(a.code)) return false;
+    const k = 'gifter:' + a.code, me = await hash('lf-gifter:' + a.cid, 16), was = await this.ctx.storage.get(k);
+    if (!was) { await this.ctx.storage.put(k, me); return true; }
+    return was === me;
+  }
+  async waiting(code) {             // the gifts waiting for this player, but not ones too old
+    const all = (await this.ctx.storage.get('gifts:' + code)) || [], now = Date.now();
+    return all.filter(x => now - x.t < GIFT_DAYS * 86400000);
+  }
+  async deliver(ws, code) {
+    const list = await this.waiting(code);
+    for (const x of list) this.send(ws, {t: 'gift', id: x.id, from: x.from, g: x.g});
+  }
+  async give(ws, a, m) {
+    const to = String(m.to || ''), g = giftOf(m.g);
+    if (!a.code || !a.gift || !isCode(to) || to === a.code || !g) return this.send(ws, {t: 'err', e: 'gift', to});
+    const now = Date.now(); a.gifts = (a.gifts || []).filter(t => now - t < 60000);
+    if (a.gifts.length >= 20) return this.send(ws, {t: 'err', e: 'gift', to});
+    a.gifts.push(now); this.put(ws, a);
+    const list = await this.waiting(to);
+    if (list.length >= GIFTS_MAX) return this.send(ws, {t: 'err', e: 'gift', to});
+    const card = a.card || {}, x = {id: 'g' + now.toString(36) + rid(), t: now, from: {name: card.name || 'Researcher', skin: card.skin || ''}, g};
+    list.push(x); await this.ctx.storage.put('gifts:' + to, list);
+    for (const o of this.open()) if (this.att(o).code === to) this.send(o, {t: 'gift', id: x.id, from: x.from, g});   // there now: it comes at once
+    this.send(ws, {t: 'gave', to, id: x.id});
+  }
+  async took(a, m) {
+    if (!a.code || typeof m.id !== 'string') return;
+    const k = 'gifts:' + a.code, list = (await this.ctx.storage.get(k)) || [], left = list.filter(x => x.id !== m.id);
+    if (left.length === list.length) return;
+    if (left.length) await this.ctx.storage.put(k, left); else await this.ctx.storage.delete(k);
+  }
+
   dropAsks(ws, a, gone) {           // this phone can't duel now (a battle, a search, or it's gone): its challenges, both ways, are off
     if (a.ask) {
       const t = this.find1(a.ask);

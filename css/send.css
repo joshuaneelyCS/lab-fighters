@@ -1,0 +1,27 @@
+/* Gifts (js/ui/send.js): sending one from a friend's card (the owner's phone), and one coming in. The Social sheets' look
+   (css/steel.css .shsh, css/shop.css .dusk): every thing is a picture on a tile; its amount in the corner, nothing else. */
+.gf-sh .card{max-height:calc(100dvh - max(28px,env(safe-area-inset-top)) - max(16px,env(safe-area-inset-bottom)))}
+.gf-out h2{padding:18px 54px 0}
+.gf-g{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:0 14px}
+.gf-t{position:relative;display:block;aspect-ratio:1;margin:0;padding:0;overflow:hidden;border:0;border-radius:14px;background:var(--tile);box-shadow:var(--tilesh);color:#fff;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.gf-t img{display:block;width:100%;height:100%;object-fit:contain}
+.gf-t img.hd{width:88%;height:88%;margin:6% auto 0;object-position:50% 100%}
+.gf-t .ico{display:block;width:62%;height:62%;margin:19% auto 0;color:#ffd36a;filter:drop-shadow(0 2px 0 #04141b)}
+.gf-t>b{position:absolute;right:5px;bottom:4px;font:900 15px/1 var(--num);font-variant-numeric:tabular-nums;text-shadow:0 1.5px 0 var(--ol),0 0 6px #020716}
+.gf-t>b:empty{display:none}
+button.gf-t{cursor:pointer;transition:transform .1s,box-shadow .15s,filter .15s}
+button.gf-t:not(.on){filter:saturate(.55) brightness(.62)}
+button.gf-t.on{box-shadow:inset 0 0 0 2.5px #9dff2b,0 0 16px -3px #9dff2bb3;filter:none}
+button.gf-t:active{transform:scale(.94)}
+.gf-go{position:sticky;bottom:0;z-index:2;padding-top:10px!important;background:linear-gradient(#1d123100,#1d1231 30%)}
+/* coming in: who sent it, and what it is, bigger */
+.gf-in h2{padding-top:0}
+.gf-from{position:relative;width:118px;aspect-ratio:1;margin:18px auto -6px}
+.gf-from img{display:block;width:100%;height:100%;object-fit:contain;object-position:50% 100%}
+.gf-from .gi{position:absolute;right:-8px;bottom:-2px;width:44px;height:44px;color:#ffd36a;filter:drop-shadow(0 2px 0 #04141b) drop-shadow(0 0 10px #ffd36a99);animation:gfHop 1.4s ease-in-out infinite}
+@keyframes gfHop{0%,100%{transform:none}50%{transform:translateY(-5px) rotate(-6deg)}}
+.gf-g.got{justify-content:center;grid-template-columns:repeat(auto-fit,minmax(0,92px))}
+.gf-g.got.n1{grid-template-columns:minmax(0,150px)}
+.gf-g.got.n2{grid-template-columns:repeat(2,minmax(0,124px))}
+.gf-g.got .gf-t>b{font-size:19px}
+@media (prefers-reduced-motion:reduce){.gf-from .gi{animation:none}}
