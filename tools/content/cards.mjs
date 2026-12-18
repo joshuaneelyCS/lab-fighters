@@ -41,7 +41,7 @@ const page0 = `<!doctype html><html><head><meta charset="utf-8">
   .hook>div{max-width:390px}
   .hook .hl{color:#c4ff3d}
   /* a small tag over the footage (a card's name) */
-  .tag{top:0;padding:8px;font:900 20px/1 var(--text);text-transform:uppercase;letter-spacing:.06em;color:#fff}
+  .tag{top:0;padding:8px;font:900 25px/1 var(--text);text-transform:uppercase;letter-spacing:.06em;color:#fff}
   .tag span{background:#10061fe6;border:2.5px solid #c4ff3d;border-radius:12px;padding:8px 14px 7px;box-shadow:0 6px 16px #000a}
   /* the end card: the logo and what to do */
   .end{top:0;bottom:0;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(120% 70% at 50% 42%,#2a0f4cf2,#0a0414fa 70%)}

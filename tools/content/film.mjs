@@ -8,7 +8,17 @@
 //   game.wav               the game's sound (sound effects, the match's music, the announcer), 48 kHz stereo
 //   track.json             frame by frame: the match's time, both health bars, where the action is (for the editor's camera),
 //                          the screen; and the game's log of what happened (hits, blocks, knockouts), each with its frame
-// Usage: node tools/content/film.mjs --out DIR [--seconds 75] [--fps 60] [--seed 7] [--name NAME] [--no-gpu] [--quiet]
+// Usage: node tools/content/film.mjs --out DIR [--seconds 75] [--fps 60] [--seed 7] [--name NAME] [--scene FILE] [--dsf 2.5] [--no-gpu] [--quiet]
+// --dsf: pixels per CSS pixel (2.5: 1080x1920 frames; 4: 1728x3072, for close-ups). Over 2.5, the game's own limits on how sharp
+//   it draws (the 3D arena 2x, the board 2.5x, the robots 2x) are lifted for the film, in the page only: its files stay as they are.
+// --scene FILE: a staged match instead (the bot off, one thing at a time): a list of steps, done in order, places as fractions of
+//   the board (x across, y from their end to yours):
+//   {"mark": name}                      a shot starts here (the editor cuts on marks; a name starting with _ is never shown)
+//   {"wait": seconds} / {"wait": "go"}   / {"until": "hit", "own": "p", "max": 5}   (until the game logs that, or max seconds)
+//   {"p": "draw", "card": "spear", "at": [0.5, 0.78]}   your side, with a finger: a card's letter (spear wall crawler ball bear hand)
+//   {"p": "flick", "to": "robot" | [x, y]}             your side: flick what's waiting at that
+//   {"b": "shoot" | "wall" | "crawl" | "hand" | "bear" | "ball", "at": [x, y], "to": [x, y]}   their side (the bot's moves, placed)
+//   {"clear": true}                     an empty board (health and the clock stay as they are)   {"js": "..."}: anything else
 // Needs playwright-core and chrome-headless-shell as the tests do (PLAYWRIGHT_CORE, CHROME_SHELL). Headless: no windows.
 import { createRequire } from 'module';
 import { pathToFileURL, fileURLToPath } from 'url';
@@ -23,7 +33,8 @@ const SHELL = process.env.CHROME_SHELL || path.join(os.homedir(), 'Library/Cache
 const args = process.argv.slice(2), flag = f => args.includes('--' + f), opt = (f, d) => { const i = args.indexOf('--' + f); return i >= 0 ? args[i + 1] : d; };
 const OUT = opt('out'); if (!OUT) { console.log('Usage: node tools/content/film.mjs --out DIR [--seconds 75] [--fps 60] [--seed 7]'); process.exit(1); }
 const FPS = +opt('fps', 60), MAXS = +opt('seconds', 75), SEED = +opt('seed', 7), NAME = opt('name', 'LabRat'), QUIET = flag('quiet');
-const VIEW = {width: 432, height: 768}, DSF = 2.5;   // 1080x1920
+const SCENE = opt('scene') ? JSON.parse(fs.readFileSync(opt('scene'), 'utf8')) : null;
+const VIEW = {width: 432, height: 768}, DSF = +opt('dsf', 2.5);   // 2.5: 1080x1920
 const say = (...a) => { if (!QUIET) console.log(...a); };
 
 // ---------- the browser: headless, on the graphics chip unless --no-gpu ----------
@@ -37,6 +48,18 @@ const browser = await chromium.launch({executablePath: exe, headless: true});
 const context = await browser.newContext({viewport: VIEW, deviceScaleFactor: DSF, isMobile: true, hasTouch: true});
 // only the game's own files and its fonts: nothing goes to the game's servers (no matchmaking, no accounts)
 await context.route(u => !/^(file:|data:|blob:)/.test(u.href) && !/fonts\.(googleapis|gstatic)\.com/.test(u.hostname), r => r.abort());
+if (DSF > 2.5) {                   // sharper than a phone: the caps on the drawing's pixels raised to the film's
+  const SHARP = {'index.html': [['dpr = Math.min(window.devicePixelRatio || 1, 2.5);', `dpr = Math.min(window.devicePixelRatio || 1, ${DSF});`]],
+    'js/arena3d.js': [['e.dpr=Math.min(2,Math.max(1,j.dpr||window.devicePixelRatio||1))', `e.dpr=Math.min(${DSF},Math.max(1,j.dpr||window.devicePixelRatio||1))`]],
+    'js/avatar.js': [['dpr = Math.min(devicePixelRatio || 1, 2);', `dpr = Math.min(devicePixelRatio || 1, ${DSF});`]]};
+  const which = u => u.protocol === 'file:' && Object.keys(SHARP).find(k => decodeURIComponent(u.pathname).endsWith(path.join(root, k)));
+  await context.route(u => !!which(u), async r => {
+    const k = which(new URL(r.request().url()));
+    let body = fs.readFileSync(path.join(root, k), 'utf8');
+    for (const [a, b] of SHARP[k]) { if (!body.includes(a)) console.log(`(film: ${k} no longer has "${a.slice(0, 40)}…": drawn at its usual sharpness)`); body = body.replace(a, b); }
+    await r.fulfill({body, contentType: k.endsWith('.html') ? 'text/html' : 'text/javascript'});
+  });
+}
 const page = await context.newPage();
 const errors = [];
 page.on('pageerror', e => errors.push(e.message));
@@ -70,17 +93,19 @@ await page.waitForFunction(() => LF.scr === 'arena' && LF.arena3d().drawn, null,
 await page.waitForTimeout(2500);
 await page.evaluate(() => LF.goHome());   // (out of the warm-up match, so nothing of it is left over the real one)
 await page.waitForTimeout(1500);
-await page.evaluate(o => {
+await page.evaluate(([o, staged]) => {
   __film.start();
   startRanked(o);                  // a fresh board, the striped wall up, on the film's clock
+  if (staged) LF.bot(false);       // a staged match: their moves are the scene's
   LF.aux.vol = 0; LF.music.vol = 0;   // no music in the film's sound: the editor lays the same song under the whole clip, unbroken by its cuts
   LF.prog.HOST.setMuted(false);    // the sound starts with the film (its clock is the film's)
   const st = document.createElement('style');
   st.textContent = '#toast{display:none!important} #film-finger{position:fixed;z-index:99;left:0;top:0;width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;pointer-events:none;' +
     'background:radial-gradient(#ffffffe6 0 36%,#ffffff99 38% 60%,#ffffff00 62%);box-shadow:0 0 0 1.5px #1e293b40,0 2px 10px #0f172a40;opacity:0}';
   document.head.appendChild(st);
+  if (staged) st.textContent += ' #auxB,#talkB,#talkP,#arena>.talk{display:none!important}';   // (one thing at a time: no banners, no chat)
   const f = document.createElement('div'); f.id = 'film-finger'; document.body.appendChild(f);
-}, opp);
+}, [opp, !!SCENE]);
 say(`Filming a ranked match against ${opp.name} (${opp.personality}), up to ${MAXS} s at ${FPS} fps`);
 
 // ---------- the bottom side's player ----------
@@ -90,9 +115,10 @@ const GEST = {
   ball: [Array.from({length: 19}, (_, i) => [Math.sin(6.2832 * i / 17) * 0.4, -Math.cos(6.2832 * i / 17) * 0.4])],
   wall: [[[-0.6, 0], [0.6, 0]]],
   crawler: [[[-0.4, -0.4], [0.4, 0.4]], [[0.4, -0.4], [-0.4, 0.4]]],
-  bear: [[[-0.5, -0.35], [-0.25, 0.35], [0, -0.1], [0.25, 0.35], [0.5, -0.35]]]
+  bear: [[[-0.5, -0.35], [-0.25, 0.35], [0, -0.1], [0.25, 0.35], [0.5, -0.35]]],
+  hand: [Array.from({length: 13}, (_, i) => [-Math.cos(Math.PI * i / 12) * 0.42, -0.4 + Math.sin(Math.PI * i / 12) * 0.75])]
 };
-const SIZE = {spear: 120, ball: 110, wall: 110, crawler: 90, bear: 120};
+const SIZE = {spear: 120, ball: 110, wall: 110, crawler: 90, bear: 120, hand: 120};
 let rs = SEED * 7919 >>> 0;
 const rnd = () => { rs = rs + 0x6D2B79F5 >>> 0; let t = rs; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const rr = (a, b) => a + (b - a) * rnd();
@@ -152,6 +178,52 @@ const state = () => page.evaluate(() => {
     deck: ['spear', 'wall', 'crawler', 'ball', 'bear'], walled: window.__walled || []};
 });
 
+// ---------- a staged match (--scene) ----------
+const BH = await page.evaluate(() => typeof H === 'number' ? H : 640);   // the board: 400 across, BH from their end to yours
+const pt = ([x, y]) => [x * 400, y * BH];
+let si = 0, waitTo = -1, waitFor = null, sceneEnd = null, lastInfo = {gate: 5};
+async function scene(f) {          // does the scene's next steps, up to one that has to wait
+  while (SCENE && si < SCENE.length && !plan.length) {
+    if (waitTo > f) return;
+    if (waitFor) {
+      const seen = waitFor.type === 'go' ? lastInfo.gate <= 0 : track.events.some(e => e.f >= waitFor.from && e.type === waitFor.type && (!waitFor.own || e.own === waitFor.own));
+      if (!seen && f < waitFor.max) return;
+      if (!seen) say(`  (no ${waitFor.type} came: going on)`);
+      waitFor = null;
+    }
+    const s = SCENE[si++];
+    if (s.mark) { track.events.push({f, type: 'mark', name: s.mark}); say(`  ${(f / FPS).toFixed(1)} s: ${s.mark}`); }
+    if (s.wait === 'go') waitFor = {type: 'go', max: f + 30 * FPS};
+    else if (typeof s.wait === 'number') waitTo = f + Math.round(s.wait * FPS);
+    if (s.until) waitFor = {type: s.until, own: s.own, from: f, max: f + Math.round((s.max || 6) * FPS)};
+    if (s.p === 'draw') drawCard(plan, s.card, ...pt(s.at));
+    if (s.p === 'flick') {
+      const st = (await state()).staged; if (!st) { say(`  (nothing waiting to flick at step ${si})`); continue; }
+      const tg = s.to === 'robot' || !s.to ? await page.evaluate(() => { const r = LF.robot('b'); return [r.x != null ? r.x : 200, r.y]; }) : pt(s.to);
+      const d = Math.hypot(tg[0] - st.x, tg[1] - st.y) || 1;
+      stroke(plan, [[st.x, st.y], [st.x + (tg[0] - st.x) / d * 95, st.y + (tg[1] - st.y) / d * 95]], 950);
+    }
+    if (s.b) {
+      const [x, y] = pt(s.at || [0.5, 0.25]), to = s.to ? pt(s.to) : [x, BH], d = Math.hypot(to[0] - x, to[1] - y) || 1;
+      const ok = await page.evaluate(([k, x, y, ux, uy]) => {
+        if (k === 'shoot') return LF.shoot('b', x, y, ux, uy);
+        if (k === 'ball') return LF.ball('b', x, y, ux, uy);
+        if (k === 'crawl') return LF.crawl('b', x, y, [ux, uy]);
+        if (k === 'bear') return LF.bear('b', x, y) && LF.send('b', ux, uy);
+        return LF.cast('b', k, x, y);
+      }, [s.b, x, y, (to[0] - x) / d, (to[1] - y) / d]);
+      if (!ok) say(`  (their ${s.b} didn't go down at step ${si})`);
+    }
+    if (s.clear) await page.evaluate(seed => {   // the Sandbox's Clear (an empty board), keeping both health bars and the clock
+      const G0 = LF.G, hp = [G0.p.hp, G0.b.hp], clock = G0.clock;
+      LF.reset(seed); const G = LF.G; G.p.hp = hp[0]; G.b.hp = hp[1]; G.clock = clock; window.__logN = 0;
+      LF.aux.vol = 0; LF.music.vol = 0;
+    }, SEED);
+    if (s.js) await page.evaluate(s.js);
+  }
+  if (SCENE && si >= SCENE.length && !plan.length && sceneEnd == null && waitTo <= f && !waitFor) sceneEnd = f;
+}
+
 // ---------- filming ----------
 const FR = path.join(OUT, 'frames');
 fs.rmSync(FR, {recursive: true, force: true}); fs.mkdirSync(FR, {recursive: true});
@@ -167,7 +239,8 @@ const touch = async (type, p) => {
   return s;
 };
 for (let f = 0; f < MAXS * FPS; f++) {
-  if (!plan.length && f >= after && !endAt) {
+  if (SCENE) await scene(f);
+  else if (!plan.length && f >= after && !endAt) {
     const S = await state();
     if (S.phase === 'play' || S.gate > 0) {
       const d = decide(S);
@@ -191,12 +264,14 @@ for (let f = 0; f < MAXS * FPS; f++) {
       winner: G.winner || null, moving, log: log.map(e => Object.assign({}, e, e.x != null ? {at: sc(e.x, e.y)} : {}))};
   }, [finger, finger ? 1 : Math.max(0, fade / 6), 1000 / FPS, (f + 1) / FPS]);
   if (!finger && fade > 0) fade--;
+  lastInfo = info;
   const shot = await cdp.send('Page.captureScreenshot', {format: 'jpeg', quality: 92, clip: {x: 0, y: 0, width: VIEW.width, height: VIEW.height, scale: DSF}});
   fs.writeFileSync(path.join(FR, String(f).padStart(6, '0') + '.jpg'), Buffer.from(shot.data, 'base64'));
   const {log, ...fr} = info;
   fr.finger = finger ? [finger.x, finger.y] : null;
   track.frames.push(fr);
   for (const e of log) track.events.push(Object.assign({f}, e));
+  if (SCENE && sceneEnd != null && endAt == null) endAt = f + 1;
   if (endAt == null && (info.winner || info.scr !== 'arena')) { endAt = f + Math.round(FPS * 14); say(`  frame ${f}: ${info.winner ? 'winner ' + info.winner : 'left the arena'}`); }
   if (endAt != null && f >= endAt) break;
   if (Date.now() - lastLog > 10000) { lastLog = Date.now(); say(`  ${(f / FPS).toFixed(1)} s filmed, ${((f + 1) / ((Date.now() - t0) / 1000)).toFixed(1)} frames/s, hp ${info.hp.join(' / ')}, ${info.scr}`); }

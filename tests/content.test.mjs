@@ -36,6 +36,17 @@ if (fs.existsSync(path.join(dir, 'film/game.wav'))) {
 check('the sound is as long as the film', Math.abs(dur - 4) < 0.05, dur);
 check('the sound has the countdown in it', peak > -30, peak + ' dB');
 
+// 1b. a staged match, filmed sharp: the bot off, their wall placed by the scene, marks where the shots start
+fs.writeFileSync(path.join(dir, 'scene.json'), JSON.stringify([{mark: 'a'}, {b: 'wall', at: [0.5, 0.3]}, {wait: 0.6}, {mark: '_end'}]));
+const st = spawnSync('node', [path.join(T, 'film.mjs'), '--out', path.join(dir, 'stage'), '--seconds', '6', '--seed', '3', '--dsf', '4', '--scene', path.join(dir, 'scene.json'), '--quiet'], {encoding: 'utf8'});
+const tr = fs.existsSync(path.join(dir, 'stage/track.json')) ? JSON.parse(fs.readFileSync(path.join(dir, 'stage/track.json'), 'utf8')) : null;
+check('a staged match films', st.status === 0 && tr, (st.stderr || st.stdout || '').slice(-300));
+const marks = tr ? tr.events.filter(e => e.type === 'mark').map(e => e.name) : [];
+check('its marks are in the footage, and it stops when the scene is done', marks.join() === 'a,_end' && tr.frames.length < 60, {marks, frames: tr && tr.frames.length});
+check('their wall went down where the scene put it', tr && tr.events.some(e => e.type === 'wall' && e.own === 'b'), tr && tr.events.map(e => e.type));
+const big = tr ? execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', path.join(dir, 'stage/frames/000010.jpg')]).toString().trim() : '';
+check('filmed sharp for close-ups (1728x3072)', big === '1728,3072', big);
+
 // 2. the words
 fs.writeFileSync(path.join(dir, 'spec.json'), JSON.stringify({cards: [{id: 'cap', kind: 'caption', words: ['Draw', 'an', 'X'], hi: 2}, {id: 'hook', kind: 'hook', text: 'Every letter is a *weapon*'}, {id: 'end', kind: 'end', title: 'Coming soon to iPhone', sub: '@anythstudios'}]}));
 const cards = spawnSync('node', [path.join(T, 'cards.mjs'), path.join(dir, 'spec.json'), path.join(dir, 'cards')], {encoding: 'utf8'});

@@ -6,6 +6,7 @@
 // As a module: makeVoice(lines, {cache, engine}) -> [{text, file, dur, words: [{w, a, b}]}] (a, b: seconds into the line)
 // From the shell: node tools/content/voice.mjs "A line." ["Another."]   (prints where each was saved; --engine kokoro to force it)
 //                 node tools/content/voice.mjs --voices                 (lists the ElevenLabs voices on the account)
+//                 node tools/content/voice.mjs --voice VOICE_ID "line"  (another ElevenLabs voice than voice.json's)
 import path from 'path';
 import os from 'os';
 import fs from 'fs';
@@ -24,8 +25,7 @@ export function elevenKey() {
 const probe = f => +execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString().trim();
 
 // ElevenLabs: the line and, letter by letter, when each is said; turned into words
-async function eleven(text, file, key) {
-  const E = SET.elevenlabs;
+async function eleven(text, file, key, E) {
   const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${E.voice_id}/with-timestamps?output_format=mp3_44100_128`, {
     method: 'POST', headers: {'xi-api-key': key, 'content-type': 'application/json'},
     body: JSON.stringify({text, model_id: E.model_id, voice_settings: E.voice_settings})
@@ -64,13 +64,15 @@ function spread(text, [a, b]) {
   return ws.map(w => { const d = (b - a) * weight(w) / tot, o = {w, a: +t.toFixed(3), b: +(t + d).toFixed(3)}; t += d; return o; });
 }
 
-export async function makeVoice(lines, {cache = path.join(root, 'clips/cache/voice'), engine = null} = {}) {
+export async function makeVoice(lines, {cache = path.join(root, 'clips/cache/voice'), engine = null, voice = null} = {}) {
   fs.mkdirSync(cache, {recursive: true});
   const clips = path.join(root, 'clips');   // (clips/ is never committed: made here too when a line is made on its own)
   if (cache.startsWith(clips + path.sep) && !fs.existsSync(path.join(clips, '.gitignore'))) fs.writeFileSync(path.join(clips, '.gitignore'), '*\n');
   const key = elevenKey(), use = engine || (key ? 'elevenlabs' : 'kokoro');
   if (use === 'elevenlabs' && !key) throw new Error('No ElevenLabs key: put it in ~/.lab-fighters/elevenlabs.key');
-  const who = use === 'elevenlabs' ? JSON.stringify(SET.elevenlabs) : JSON.stringify(SET.kokoro);
+  const E = Object.assign({}, SET.elevenlabs, voice ? {voice_id: voice} : {});   // (a recipe or --voice can name another ElevenLabs voice)
+  const plain = o => JSON.stringify(o, (k, v) => k.startsWith('_') ? undefined : v);   // (a voice's notes don't make it new)
+  const who = use === 'elevenlabs' ? plain(E) : plain(SET.kokoro);
   const out = [], todo = [];
   for (const text of lines) {
     const id = crypto.createHash('sha1').update(use + '|' + who + '|' + text).digest('hex').slice(0, 16);
@@ -80,7 +82,7 @@ export async function makeVoice(lines, {cache = path.join(root, 'clips/cache/voi
     else todo.push(o);
     out.push(o);
   }
-  if (todo.length && use === 'elevenlabs') for (const o of todo) o.words = await eleven(o.text, o.file, key);
+  if (todo.length && use === 'elevenlabs') for (const o of todo) o.words = await eleven(o.text, o.file, key, E);
   if (todo.length && use === 'kokoro') {
     execFileSync(path.join(VENV, 'bin/python'), [path.join(here, 'voice_kokoro.py'), SET.kokoro.voice, String(SET.kokoro.speed)],
       {input: JSON.stringify(todo.map(o => ({text: o.text, file: o.file}))), env: Object.assign({}, process.env, {VIRTUAL_ENV: VENV, PATH: path.join(VENV, 'bin') + ':' + process.env.PATH}), stdio: ['pipe', 'pipe', 'pipe'], maxBuffer: 1 << 26});
@@ -98,6 +100,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     for (const v of j.voices || []) console.log(v.voice_id, v.name, v.labels ? JSON.stringify(v.labels) : '');
     process.exit(0);
   }
-  const ei = a.indexOf('--engine'), engine = ei >= 0 ? a[ei + 1] : null, lines = a.filter((x, i) => !x.startsWith('--') && a[i - 1] !== '--engine');
-  for (const v of await makeVoice(lines, {engine})) console.log(`${v.engine}  ${v.dur.toFixed(2)} s  ${v.file}\n  ${v.words.map(w => `${w.w}@${w.a.toFixed(2)}`).join(' ')}`);
+  const opt = k => { const i = a.indexOf(k); return i >= 0 ? a[i + 1] : null; };
+  const engine = opt('--engine'), voice = opt('--voice'), lines = a.filter((x, i) => !x.startsWith('--') && !['--engine', '--voice'].includes(a[i - 1]));
+  for (const v of await makeVoice(lines, {engine, voice})) console.log(`${v.engine}  ${v.dur.toFixed(2)} s  ${v.file}\n  ${v.words.map(w => `${w.w}@${w.a.toFixed(2)}`).join(' ')}`);
 }

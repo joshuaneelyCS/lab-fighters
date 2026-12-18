@@ -288,7 +288,7 @@ if (want(5)) {
     let c = []; TT.until(() => (c = clashes(G)).length, 4); const hf = LF.G.shots.includes(d) ? +(d.hp / d.dmg).toFixed(2) : null;
     TT.until(() => !G.shots.includes(d), 6);
     o.same = { clash: c.length, gone: !G.shots.includes(q), through: c[0] && c[0].through, dmg: c[0] && c[0].dmg, back: c[0] && c[0].back, hf, bHp: G.b.hp };
-    G = go(32);                    // two of theirs in a row: it breaks the first and the second, and shatters on the second
+    G = go(32);                    // two of theirs in a row: it breaks the first, hits the second with the half it has left, and shatters on it
     LF.cast('b', 'spear', 200, H * 0.32); free(); LF.cast('b', 'spear', 200, H * 0.18); free();
     LF.shoot('p', 200, H * 0.8); const d2 = mine(G);
     TT.until(() => !G.shots.includes(d2), 6); c = clashes(G);
@@ -332,14 +332,14 @@ if (want(5)) {
   });
   check('the same level: your thrown star breaks their waiting one (full damage) and flies on with half its health', r.same.clash === 1 && r.same.gone && r.same.through && r.same.dmg === 50 && r.same.back === 25 && r.same.hf === 0.5, r.same);
   // (these stars fly up the middle, so what gets through hits their robot, for double)
-  check('...and still hits them for its full damage (into their robot: double)', r.same.bHp === 150, r.same);
-  check('two of theirs in a row: it breaks both, but the second stops it', r.two.clash === 2 && r.two.left === 0 && r.two.through[0] === true && r.two.through[1] === false && r.two.bHp === 250, r.two);
+  check('...and hits them with the health it has left, 25 (into their robot: double)', r.same.bHp === 200, r.same);
+  check('two of theirs in a row: it breaks the first, wears the second with what it has left, and the second stops it', r.two.clash === 2 && r.two.left === 1 && r.two.through[0] === true && r.two.through[1] === false && r.two.bHp === 250, r.two);
   check('a stronger waiting star (level 4) takes the hit and stands, worn; yours shatters on it', r.strong.clash === 1 && r.strong.stands && r.strong.hp === r.strong.max - 50 && r.strong.cracked && r.strong.bHp === 250, r.strong);
-  check('your star into their waiting bomb: the bomb goes off, your star loses half the bomb\'s damage and flies on to hit them', r.bomb.clash === 1 && r.bomb.gone && r.bomb.boom && r.bomb.hp === r.bomb.dmg - 10 && r.bomb.bHp === 150, r.bomb);
+  check('your star into their waiting bomb: the bomb goes off, your star loses half the bomb\'s damage and flies on to hit them with what it has left', r.bomb.clash === 1 && r.bomb.gone && r.bomb.boom && r.bomb.hp === r.bomb.dmg - 10 && r.bomb.bHp === 250 - 2 * (r.bomb.dmg - 10), r.bomb);
   check('your bomb into their waiting star: the bomb goes off, the star takes its damage and stands', r.ballIn.clash === 1 && r.ballIn.boom && r.ballIn.stands && r.ballIn.hp === r.ballIn.max - r.ballIn.bombDmg && r.ballIn.bHp === 250, r.ballIn);
   check('your bomb into their waiting bomb: both go off', r.bombs.clash === 1 && r.bombs.booms === 2 && r.bombs.left === 0, r.bombs);
   check('your thrown star passes your own waiting star by', r.own.clash === 0 && r.own.waiting === 1 && r.own.bHp === 150, r.own);
-  check('their thrown star breaks your waiting one the same way, and reaches you', r.theirs.clash === 1 && r.theirs.through && r.theirs.waiting === 0 && r.theirs.pHp === 150, r.theirs);
+  check('their thrown star breaks your waiting one the same way, and reaches you with what it has left', r.theirs.clash === 1 && r.theirs.through && r.theirs.waiting === 0 && r.theirs.pHp === 200, r.theirs);
   await sleep(300);                // a few frames with the worn star on the board
   await shot(t, 'staged-clash');
   check('a worn waiting star keeps its health (it shows a ring)', r.worn.hpf > 0.2 && r.worn.hpf < 0.3, r.worn);
@@ -357,7 +357,7 @@ if (want(6)) {
     let G = go(41);                // the same level, head on: both shatter, and nobody is hurt
     LF.shoot('p', 200, H * 0.8); LF.shoot('b', 200, H * 0.2); done(G); let m = meets(G);
     o.same = { meet: m.length, gone: m[0] && m[0].gone, through: m[0] && m[0].through, y: m[0] && Math.round(m[0].y / H * 100), pHp: G.p.hp, bHp: G.b.hp };
-    G = go(42);                    // your level 4 against their level 1: theirs shatters, yours flies on worn and hits them for its full damage
+    G = go(42);                    // your level 4 against their level 1: theirs shatters, yours flies on worn and hits them with what it has left
     G.p.lv.spear = 4; LF.shoot('p', 200, H * 0.8); const d2 = fly(G, 'p'); LF.shoot('b', 200, H * 0.2);
     let hp2 = null; TT.until(() => meets(G).length, 6); hp2 = d2.hp; done(G); m = meets(G);
     o.strong = { meet: m.length, hp: hp2, dmg: d2.dmg, pHp: G.p.hp, bHp: G.b.hp };
@@ -380,8 +380,8 @@ if (want(6)) {
     return o;
   });
   check('the same level, head on: both shatter in the middle, and nobody is hurt', r.same.meet === 1 && r.same.gone && !r.same.through && Math.abs(r.same.y - 50) <= 4 && r.same.pHp === 250 && r.same.bHp === 250, r.same);
-  check('a stronger star (level 4) breaks theirs, flies on worn (66 − 50), and hits them for its full damage', r.strong.meet === 1 && r.strong.hp === r.strong.dmg - 50 && r.strong.bHp === 250 - 2 * r.strong.dmg && r.strong.pHp === 250, r.strong);   // (into their robot: double)
-  check('your star against their thrown bomb: the bomb goes off, your star loses the bomb\'s full damage and flies on to hit them', r.bomb.meet === 1 && r.bomb.boom && r.bomb.hp === r.bomb.dmg - r.bomb.bomb && r.bomb.bHp === 250 - 2 * r.bomb.dmg && r.bomb.pHp === 250, r.bomb);
+  check('a stronger star (level 4) breaks theirs, flies on worn (66 − 50), and hits them with what it has left', r.strong.meet === 1 && r.strong.hp === r.strong.dmg - 50 && r.strong.bHp === 250 - 2 * (r.strong.dmg - 50) && r.strong.pHp === 250, r.strong);   // (into their robot: double)
+  check('your star against their thrown bomb: the bomb goes off, your star loses the bomb\'s full damage and flies on to hit them with what it has left', r.bomb.meet === 1 && r.bomb.boom && r.bomb.hp === r.bomb.dmg - r.bomb.bomb && r.bomb.bHp === 250 - 2 * (r.bomb.dmg - r.bomb.bomb) && r.bomb.pHp === 250, r.bomb);
   check('two thrown bombs: both go off, nobody is hurt', r.bombs.meet === 1 && r.bombs.booms === 2 && r.bombs.pHp === 250 && r.bombs.bHp === 250, r.bombs);
   check('in different lanes they fly by each other, and both hit', r.lanes.meet === 0 && r.lanes.pHp === 200 && r.lanes.bHp === 200, r.lanes);
   check('behind the striped wall each breaks on it, on its own side...', r.gate.held.gate && r.gate.held.meet === 0 && r.gate.held.flying === 0 && r.gate.held.broke.length === 2 && r.gate.held.broke.some(([o, y]) => o === 'p' && y > 0) && r.gate.held.broke.some(([o, y]) => o === 'b' && y < 0), r.gate.held);
