@@ -710,9 +710,10 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 // Nothing here can hold the game up: every step has a time limit. done: the loading screen's turn. on: not yet (the game makes no
 // sound until then: LFIntro.on in its sound code). Under test automation: ?intro.
 window.LFIntro = (() => {
-  const CUT = 4.5, HIT = 1.42, VOL = 0.5;   // when the loading screen comes (s into the clip: its chime has died away by 3, then the name has a quiet moment), where its name lands (the still's sound starts there), how loud it is
+  const CUT = 4.5, HIT = 1.42, VOL = 0.5, HOLD = 30000;   // when the loading screen comes (s into the clip: its chime has died away by 3, then the name has a quiet moment), where its name lands (the still's sound starts there), how loud it is, how long in all it waits for the app to be in front (ms)
   const el = document.getElementById('intro'), wait = ms => new Promise(r => setTimeout(r, ms));
-  let finish, open, over = false, on = true, how = 'off', ac = null, buf = null, src = null, vol = null, v = null;
+  let finish, open, over = false, on = true, how = 'off', ac = null, buf = null, src = null, v = null;
+  let mode = null, run = 0, covered = 0, held = 0, safe = 0, hold = 0, waiting = [];   // video or still; which go at it this is (a cover ends one); since when it is covered, and how long it has been in all; its time limits
   const done = new Promise(r => { finish = r; }), opened = new Promise(r => { open = r; });
   done.then(() => { on = false; });   // (first in line: whoever waits on done finds it off)
   const api = {done, go: () => open(), get on() { return on; }, get how() { return how; }, get sound() { return src ? ac.state : 'none'; }, get t() { return v ? v.currentTime : 0; }};
@@ -724,6 +725,7 @@ window.LFIntro = (() => {
   }
   function end(now) {              // the loading screen comes up through the fade
     if (over) return; over = true;
+    clearTimeout(safe); clearTimeout(hold); waiting.splice(0).forEach(r => r());
     document.removeEventListener('visibilitychange', away);
     el.classList.add('out');
     if (now && src) try { src.stop(); } catch (err) {}
@@ -732,8 +734,35 @@ window.LFIntro = (() => {
     setTimeout(() => { if (ac) ac.close().catch(() => {}); }, now ? 50 : 900);
   }
   const away = () => { if (document.hidden) end(true); };   // put away: it doesn't play on, or start again when you're back
-  addEventListener('lf-active', e => { if (vol && !over) vol.gain.setTargetAtTime(e.detail ? VOL : 0, ac.currentTime, 0.03); });   // silent as you start to leave (audioQuiet, in the sound code)
-  setTimeout(end, 16000);
+  safe = setTimeout(end, 16000);
+  const silence = () => { if (src) try { src.stop(); } catch (err) {} src = null; };
+
+  // in the app it plays only while the app is in front (active). On the first start of a TestFlight install, TestFlight's own two
+  // pages (From the Developer, Share Feedback) cover the game as it starts, and the clip played out behind them: heard, never seen
+  // (owner, 2026-12-17). Covered (those pages, Control Center, the start of a swipe away), it stops, sound and all, and waits on
+  // black; back after more than a moment, it starts over. Covered for more than HOLD in all, it is skipped. iOS says whether the
+  // app is active (the App plugin, asked every 250 ms); the game's own word for it (lf-active, js/app/native.js) comes quicker
+  function cover() {
+    if (over || covered) return;
+    covered = performance.now(); run++; silence(); if (v) v.pause();
+    clearTimeout(safe); hold = setTimeout(() => end(true), Math.max(0, HOLD - held));
+  }
+  function uncover() {
+    if (over || !covered) return;
+    const gone = performance.now() - covered; covered = 0; held += gone;
+    clearTimeout(hold); safe = setTimeout(end, 16000);
+    waiting.splice(0).forEach(r => r());
+    if (mode === 'still') still(); else if (mode === 'video') { if (gone > 1000) v.currentTime = 0; clip(); }
+  }
+  const front = () => covered ? new Promise(r => waiting.push(r)) : Promise.resolve();
+  const C = window.Capacitor, plugin = n => !!(C && C.nativePromise && (C.PluginHeaders || []).some(h => h && h.name === n));
+  let said = 0;                    // (an answer asked for before the game's own word doesn't overrule it)
+  addEventListener('lf-active', e => { said++; if (e.detail) uncover(); else cover(); });
+  const look = async () => {
+    const n = said, a = await Promise.race([C.nativePromise('App', 'getState', {}).then(s => !(s && s.isActive === false), () => null), wait(600).then(() => null)]);
+    if (a !== null && n === said) { if (a) uncover(); else cover(); }
+  };
+  const looked = plugin('App') ? look().then(() => { (async () => { while (!over) { await wait(250); if (!over) await look(); } })(); }) : Promise.resolve();
 
   // its sound: from `at()` s into the clip, as soon as it is there to play. Never before its picture is really on the screen (seen):
   // a clip says it is playing a good moment before its first picture shows, when the phone is busy loading the game, and the sound
@@ -751,20 +780,40 @@ window.LFIntro = (() => {
     buf = await ac.decodeAudioData(data);
     if (ac.state !== 'running') await Promise.race([ac.resume(), wait(400)]);   // (a browser waits for a tap: then it plays without sound)
   })().catch(() => {});
-  const sound = at => heard.then(() => {
-    if (over || !buf || ac.state !== 'running') return;
-    const t = ac.currentTime; vol = ac.createGain(); vol.gain.setValueAtTime(0, t); vol.gain.linearRampToValueAtTime(VOL, t + 0.02); vol.connect(ac.destination);   // (it may join partway in: no click)
+  const sound = (at, me) => heard.then(async () => {   // (me: the go at it that asked; a cover since then ends it)
+    if (!buf) return;
+    if (ac.state !== 'running') await Promise.race([ac.resume().catch(() => {}), wait(400)]);   // (back from being covered)
+    if (over || run !== me || ac.state !== 'running') return;
+    silence();
+    const t = ac.currentTime, vol = ac.createGain(); vol.gain.setValueAtTime(0, t); vol.gain.linearRampToValueAtTime(VOL, t + 0.02); vol.connect(ac.destination);   // (it may join partway in: no click)
     src = ac.createBufferSource(); src.buffer = buf; src.connect(vol); src.start(0, Math.max(0, at()));
   });
 
-  function still() {
-    if (over) return; how = 'still';
+  function still() {               // its last picture, the sound from where the name lands
+    if (over) return; how = mode = 'still';
+    if (v) v.pause();
     el.classList.add('still');
-    const im = el.querySelector('img');
+    if (covered) return;
+    const me = run, live = () => !over && run === me, im = el.querySelector('img');
     Promise.race([im && im.decode ? im.decode().catch(() => {}) : 0, wait(1500)]).then(() => Promise.race([frames(2), wait(300)])).then(() => {
-      const t0 = performance.now(); sound(() => HIT + (performance.now() - t0) / 1000);
-      setTimeout(end, (CUT - HIT) * 1000);
+      if (!live()) return;
+      const t0 = performance.now(); sound(() => HIT + (performance.now() - t0) / 1000, me);
+      setTimeout(() => { if (live()) end(); }, (CUT - HIT) * 1000);
     });
+  }
+  async function clip() {          // the clip, from where it is; its sound joins it once its picture is on the screen
+    if (over || covered) return;
+    const me = run, live = () => !over && run === me;
+    try { await Promise.race([v.play(), patience(25).then(() => { throw 0; })]); } catch (err) { if (live()) still(); return; }
+    if (!live()) return; how = 'video';
+    // a picture that doesn't come gets the still instead: the sound is never heard over black (a phone's very first start of the
+    // game, when it is busiest, can take seconds to show it)
+    const shown = await Promise.race([seen().then(() => true), patience(25).then(() => false)]);
+    if (!live()) return;
+    if (!shown) return still();
+    sound(() => v.currentTime, me);
+    const t0 = performance.now();
+    (function tick() { if (!live()) return; if (v.currentTime >= CUT || v.ended || performance.now() - t0 > CUT * 1000 + 1500) return end(); requestAnimationFrame(tick); })();
   }
   (async () => {
     // the app starts the page just before it puts it on screen; a page opened out of sight has no intro
@@ -772,24 +821,20 @@ window.LFIntro = (() => {
     if (document.hidden) { store('lf.intro', '1'); return end(true); }
     document.addEventListener('visibilitychange', away);
     // in the app, a copy of the game downloaded last time may be about to take this one's place (js/app/native.js): that one plays it
-    const C = window.Capacitor;
-    if (C && C.nativePromise && (C.PluginHeaders || []).some(h => h && h.name === 'WebUpdate')) {
+    if (plugin('WebUpdate')) {
       const next = C.nativePromise('WebUpdate', 'info', {}).then(i => i && i.next && i.next !== i.running ? opened : 0, () => 0);
       await Promise.race([next, wait(4000)]);
     }
+    await looked; await front();   // (covered: on black till the app is in front)
     if (over) return;
     store('lf.intro', '1');
     if (quiet) return still();
     v = document.createElement('video');
     Object.assign(v, {muted: true, defaultMuted: true, playsInline: true, preload: 'auto', disableRemotePlayback: true, disablePictureInPicture: true});
     v.setAttribute('webkit-playsinline', ''); v.src = 'media/intro/anyth.mp4?v=6634e803';
-    el.prepend(v);
+    el.prepend(v); mode = 'video';
     await Promise.race([heard, wait(500)]);
-    try { await Promise.race([v.play(), patience(25).then(() => { throw 0; })]); } catch (err) { return still(); }
-    if (over) return; how = 'video';
-    Promise.race([seen(), patience(25)]).then(() => { if (!over) sound(() => v.currentTime); });
-    const t0 = performance.now();
-    (function tick() { if (over) return; if (v.currentTime >= CUT || v.ended || performance.now() - t0 > CUT * 1000 + 1500) return end(); requestAnimationFrame(tick); })();
+    clip();
   })().catch(() => end(true));
   return api;
 })();
