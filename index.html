@@ -5056,10 +5056,9 @@ function countFree() {             // the countdown is over: its words' pixels g
   for (const n in a) for (const q of [a[n], a[n].splat]) { q.remove(); q.width = q.height = 1; }
 }
 function countClear() { const box = $('count'); if (box) for (const el of [...box.children]) { if (el.getAnimations) el.getAnimations().forEach(a => a.cancel()); el.remove(); } }
-function countSnd(n) {             // n landing (3, 2, 1, or 0 for FIGHT!): its beep or the horn, and the announcer on top. Without its recorded sounds yet (sound only just started), the beeps the game makes itself
+function countSnd(n) {             // n landing (3, 2, 1, or 0 for FIGHT!): its beep or the horn, and the announcer on top (not decoded yet, as sound has only just started: as soon as they are)
   if (muted || !AC) return;
-  const b = n ? SMP.cbeep : SMP.chorn;
-  if (b.buf) smpPlay(b); else sfx(n ? 'beep' : 'gate');
+  smpPlay(n ? SMP.cbeep : SMP.chorn);
   smpPlay(SMP['ann' + n]);
   if (!n) sfx('gdrop');            // and the wall dropping into the floor under it
 }
@@ -7208,26 +7207,6 @@ addEventListener('touchend', e => {
   SWP.id = null;
   if (Math.hypot(t.clientX - SWP.x, t.clientY - SWP.y) >= 40 && performance.now() - SWP.t <= 600) tapSoon();
 }, {capture: true, passive: true});
-function tone(type, f0, f1, dur, vol, at = 0) {
-  const t = AC.currentTime + at, o = AC.createOscillator(), g = AC.createGain();
-  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.03);
-}
-function hiss(dur, vol, f0, f1, type = 'bandpass', q = 1.2, at = 0) {
-  const t = AC.currentTime + at, s = AC.createBufferSource(), bq = AC.createBiquadFilter(), g = AC.createGain();
-  s.buffer = nbuf; bq.type = type; bq.Q.value = q;
-  bq.frequency.setValueAtTime(f0, t); bq.frequency.exponentialRampToValueAtTime(f1, t + dur);
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  s.connect(bq); bq.connect(g); g.connect(master); s.start(t); s.stop(t + dur + 0.03);
-}
-function swell(dur, vol, f0, f1, q = 1.4, at = 0, tail = 0.3) {   // noise that builds to a peak at dur, then dies away over tail: a gust rushing past
-  const t = AC.currentTime + at, s = AC.createBufferSource(), bq = AC.createBiquadFilter(), g = AC.createGain();
-  s.buffer = nbuf; s.loop = true; bq.type = 'bandpass'; bq.Q.value = q;
-  bq.frequency.setValueAtTime(f0, t); bq.frequency.exponentialRampToValueAtTime(f1, t + dur);
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + dur); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + tail);
-  s.connect(bq); bq.connect(g); g.connect(master); s.start(t); s.stop(t + dur + tail + 0.03);
-}
 function hatchSnd(q) {             // an egg laid: its sound (CRAWLHATCH), which bursts HATCH s in, as it does. (Not decoded yet: none, rather than one late, its burst off the egg's)
   if (muted || !AC || AC.state !== 'running') return;
   const S = SMP.hatch; if (!S.buf) { smpLoad(S); return; }
@@ -7393,96 +7372,17 @@ function bombSnd(k) {              // a bomb's recorded sound (SMP.bounce: comin
   if (now - (S.at || -1e9) < 60) return;   // (the same one twice at once sounds once)
   S.at = now; smpPlay(S, 1, k === 'bboom' ? BOOMAT - BOOMATK : 0);
 }
+// The game's sounds are the owner's recordings (SMP). Until 2026-12-18 a moment without one yet had a stand-in made here in code (beeps,
+// chirps, whooshes: SOUNDS_TO_MAKE.md); the owner had them all taken out, so such a moment is silent until its recording comes. Each
+// sfx('name') in the game is still the place for that sound: when the owner's recording of it comes, it goes in SMP and SFXREC.
+// A name with no recording is no sound of a button's own either: the button's click plays instead (tapSoon).
+const SFXREC = {roll8: ['roll', 0.72]};   // name: [its recording in SMP, at what speed]. roll8: an 8 Ball rolling off
 function sfx(n, v = 0) {
   if (n === 'tick') { if (!muted) { sfxAt = performance.now(); clickSnd(); } return; }   // a button acting: its click
-  if (!AC || muted || AC.state !== 'running') return;
+  const r = SFXREC[n];
+  if (!r || !AC || muted || AC.state !== 'running') return;
   sfxAt = performance.now();
-  try {
-    if (n === 'spear') { tone('triangle', 1500, 2700, 0.1, 0.09); hiss(0.16, 0.18, 3000, 7500, 'highpass', 0.7); tone('sine', 700, 1500, 0.09, 0.05, 0.03); }
-    else if (n === 'wall') { tone('sine', 62, 44, 0.34, 0.28); hiss(0.34, 0.3, 420, 120, 'lowpass', 0.9); tone('square', 38, 34, 0.3, 0.03); }   // a low rumble
-    else if (n === 'block') { hiss(0.3, 0.4, 2500, 500, 'bandpass', 0.9); tone('square', 200, 70, 0.12, 0.07); }
-    else if (n === 'crumble') { hiss(0.45, 0.18, 900, 180, 'lowpass', 0.7); tone('sine', 85, 50, 0.22, 0.12); }
-    else if (n === 'hit') { tone('sine', 170, 45, 0.28, 0.5); hiss(0.2, 0.3, 1400, 200, 'lowpass', 0.7); }
-    else if (n === 'fizz') hiss(0.7, 0.14, 6000, 3000, 'highpass', 0.7);
-    // ---- what you won, poured into your flask (js/ui/pour.js). Placeholders: SOUNDS_TO_MAKE.md has them
-    else if (n === 'cxIn') { swell(0.16, 0.10, 500, 2600, 1.2, 0, 0.2); tone('sine', 120, 70, 0.22, 0.22, 0.10); tone('triangle', 620, 1240, 0.16, 0.05, 0.12); }
-    else if (n === 'cxFly') swell(0.46, 0.10, 380, 1500, 1.1, 0, 0.35);
-    else if (n === 'cxCap') { tone('triangle', 900, 1500, 0.05, 0.08); hiss(0.05, 0.14, 3800, 2200, 'bandpass', 2); }
-    else if (n === 'cxPop') { tone('sine', 190, 620, 0.09, 0.42); hiss(0.07, 0.30, 1600, 4200, 'bandpass', 1); hiss(0.55, 0.12, 5200, 2600, 'highpass', 0.7, 0.04); }
-    else if (n === 'cxPour') { hiss(v + 0.1, 0.085, 900, 1700, 'bandpass', 0.8); hiss(v + 0.1, 0.05, 3200, 5200, 'bandpass', 0.9); for (let t = 0.12, i = 0; t < v; t += 0.085 + 0.06 * ((i * 7) % 5) / 5, i++) { const f = 250 + 260 * t / v + 70 * ((i * 3) % 4); tone('sine', f, f * 1.75, 0.07, 0.13, t); } }   // (it glugs, higher as the flask fills)
-    else if (n === 'cxShut') { tone('square', 210, 120, 0.05, 0.09); hiss(0.07, 0.30, 2400, 900, 'bandpass', 1.4); tone('sine', 110, 70, 0.14, 0.22, 0.01); }
-    else if (n === 'cxDrops') { for (let i = 0; i < 4; i++) tone('sine', 520 + 90 * i, 900 + 120 * i, 0.05, 0.07, 0.07 * i); }
-    else if (n === 'cxFill') { hiss(v, 0.045, 1200, 2600, 'bandpass', 0.9); for (let t = 0, i = 0; t < v; t += 0.08, i++) tone('sine', 360 + 420 * t / v, 620 + 560 * t / v, 0.05, 0.07, t); }   // and into the Bad Pass (js/ui/passfill.js)
-    else if (n === 'cxTier') { tone('triangle', 880, 880, 0.09, 0.14); tone('triangle', 1318, 1318, 0.12, 0.15, 0.08); tone('triangle', 1760, 1760, 0.30, 0.15, 0.16); hiss(0.4, 0.06, 7000, 9000, 'highpass', 0.8, 0.14); }
-    else if (n === 'sting') { hiss(0.32, 0.07, 5200, 2600, 'highpass', 0.7); tone('sine', 420, 210, 0.1, 0.035); }   // acid's poison: a small fizz
-    else if (n === 'stage') { tone('triangle', 1800, 2500, 0.07, 0.06); tone('sine', 2700, 3300, 0.06, 0.04, 0.04); }   // salt crystals clicking into a star
-    else if (n === 'crawl') { for (let i = 0; i < 3; i++) tone('square', 900 + i * 150, 1300, 0.035, 0.025, i * 0.05); hiss(0.15, 0.08, 3000, 1500, 'bandpass', 1.5); }
-    else if (n === 'latch') tone('square', 520, 280, 0.06, 0.04);
-    else if (n === 'chomp') { tone('square', 150, 90, 0.05, 0.045); hiss(0.07, 0.1, 1800, 900, 'bandpass', 2); }
-    else if (n === 'bite') { tone('square', 220, 120, 0.07, 0.08); hiss(0.08, 0.12, 2000, 900, 'bandpass', 2); }
-    else if (n === 'cannon') { tone('square', 140, 90, 0.12, 0.08); tone('sine', 900, 1300, 0.08, 0.04, 0.05); }
-    else if (n === 'zap') { tone('sawtooth', 2400, 300, 0.35, 0.12); hiss(0.4, 0.3, 6000, 1500, 'bandpass', 0.8); tone('sine', 120, 60, 0.3, 0.25); }
-    else if (n === 'mirror') { tone('sine', 2600, 3200, 0.12, 0.05); tone('sine', 3900, 4200, 0.1, 0.03, 0.05); }
-    else if (n === 'glass') { hiss(0.35, 0.35, 7000, 3000, 'highpass', 0.7); tone('triangle', 3400, 2200, 0.2, 0.06); }
-    else if (n === 'boom') { hiss(0.75, 0.6, 2600, 140, 'lowpass', 0.7); tone('sine', 150, 36, 0.5, 0.6); tone('square', 95, 48, 0.16, 0.06); tone('triangle', 900, 260, 0.09, 0.07); }   // the bomb going off
-    else if (n === 'croak') { tone('square', 150, 118, 0.11, 0.05); tone('square', 128, 96, 0.15, 0.05, 0.15); hiss(0.25, 0.06, 500, 250, 'lowpass', 1.5); }   // the Croaker: a two-note croak (a placeholder)
-    else if (n === 'lick') { tone('sine', 320, 1500, 0.08, 0.12); hiss(0.09, 0.12, 2200, 6000, 'bandpass', 0.7); }   // its tongue: a wet flick (a placeholder)
-    else if (n === 'gulp') { tone('sine', 260, 90, 0.16, 0.28); tone('sine', 160, 70, 0.12, 0.18, 0.12); }   // a swallow (a placeholder)
-    else if (n === 'boing') { tone('sine', 240, 560, 0.12, 0.16); tone('triangle', 480, 900, 0.07, 0.05, 0.02); }   // rubber
-    else if (n === 'flat') { tone('sine', 300, 110, 0.16, 0.12); hiss(0.1, 0.08, 900, 300, 'lowpass', 0.8); }
-    else if (n === 'snap') { tone('sawtooth', 520, 90, 0.12, 0.12); hiss(0.14, 0.3, 3000, 800, 'bandpass', 1); }
-    else if (n === 'well') { swell(0.35, 0.16, 2600, 260, 1.2, 0, 0.25); tone('sine', 190, 55, 0.55, 0.2, 0.06); tone('triangle', 95, 62, 0.6, 0.05, 0.12); }   // an 8 Ball drawn: air sucked down into a low hum (a stand-in)
-    else if (n === 'roll8') { if (SMP.roll.buf) smpPlay(SMP.roll, 0.72); else { smpLoad(SMP.roll); tone('sine', 120, 90, 0.3, 0.12); } }   // an 8 Ball bowled: the bomb's roll, lower (it is glass, and heavier)
-    else if (n === 'knock8') { const k = v || 0.5; tone('sine', 260, 120, 0.12, 0.22 * k); hiss(0.08, 0.18 * k, 2400, 800, 'bandpass', 1); tone('triangle', 1900, 1500, 0.06, 0.03 * k); }   // glass knocking off something as it rolls
-    else if (n === 'implode') { swell(0.3, 0.3, 300, 3600, 1.1, 0, 0.04); tone('sine', 62, 30, 0.45, 0.5, 0.28); hiss(0.3, 0.25, 600, 120, 'lowpass', 0.8, 0.28); }   // an 8 Ball imploding: rushing in, then a thump
-    else if (n === 'bounce') { tone('triangle', 900, 1500, 0.07, 0.08); tone('sine', 1800, 2400, 0.05, 0.04, 0.02); }
-    else if (n === 'splash') { hiss(0.22, 0.3, 1800, 500, 'lowpass', 0.8); tone('sine', 520, 180, 0.12, 0.12); tone('sine', 900, 1400, 0.06, 0.05, 0.03); }   // a plop of water
-    else if (n === 'hiss') { hiss(0.8, 0.22, 5000, 2500, 'highpass', 0.6); tone('sine', 300, 620, 0.1, 0.04); }   // acid neutralized: steam
-    else if (n === 'cell') { tone('square', 140, 140, 0.05, 0.05); tone('sine', 60, 60, 0.35, 0.08, 0.04); tone('sine', 880, 1320, 0.08, 0.04, 0.02); }   // a battery clicks in and hums
-    else if (n === 'ion') { hiss(0.6, 0.14, 7000, 4500, 'highpass', 0.8); tone('sine', 1800, 2600, 0.15, 0.04); tone('sine', 2400, 3300, 0.12, 0.03, 0.1); }   // water turns ionized: a fizz and a shimmer
-    else if (n === 'shock') { hiss(0.5, 0.55, 6000, 900, 'bandpass', 0.6); tone('sawtooth', 120, 40, 0.45, 0.14); tone('square', 900, 200, 0.25, 0.05); hiss(0.12, 0.45, 9000, 4000, 'highpass', 0.7, 0.05); }   // a battery's discharge, or a charged crawler shorting out: a crack of lightning (until 2026-12-13 it shared the laser's name, 'zap', and never played)
-    else if (n === 'bad') tone('square', 150, 110, 0.08, 0.04);
-    else if (n === 'ko') { hiss(0.9, 0.5, 2000, 120, 'lowpass', 0.7); tone('sine', 120, 30, 0.8, 0.5); }
-    else if (n === 'win') [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.22, 0.14, i * 0.11));
-    else if (n === 'lose') [392, 330, 262, 196].forEach((f, i) => tone('triangle', f, f * 0.98, 0.26, 0.12, i * 0.13));
-    else if (n === 'shake') { tone('square', 120, 90, 0.18, 0.06); hiss(0.2, 0.25, 900, 500, 'bandpass', 2); }
-    else if (n === 'open') [1320, 1760, 2350].forEach((f, i) => tone('sine', f, f * 1.01, 0.32, 0.07, i * 0.03));
-    else if (n === 'notch') tone('sine', 880, 1100, 0.06, 0.06);   // a small tick that isn't a button: a mirror turning
-    else if (n === 'beep') { tone('square', 880, 880, 0.14, 0.05); tone('sine', 880, 880, 0.16, 0.09); }   // the striped wall's countdown: 3, 2, 1
-    else if (n === 'gate') { tone('square', 1760, 1760, 0.42, 0.05); tone('sine', 1760, 1760, 0.48, 0.09); tone('sine', 70, 40, 0.45, 0.3); hiss(0.45, 0.32, 520, 120, 'lowpass', 0.9); }   // ...and the long high one as it drops into the floor
-    else if (n === 'gdrop') { tone('sine', 70, 38, 0.5, 0.32); hiss(0.5, 0.26, 420, 110, 'lowpass', 0.9); }   // the striped wall sinking into the floor (under the countdown's horn)
-    else if (n === 'craft') { [660, 990].forEach((f, i) => tone('triangle', f, f, 0.16, 0.1, i * 0.08)); hiss(0.2, 0.12, 4000, 8000, 'highpass', 0.7, 0.1); }
-    else if (n === 'up') [523, 659, 784, 1047, 1319].forEach((f, i) => tone('triangle', f, f, 0.2, 0.12, i * 0.07));
-    else if (n === 'kitRise') { tone('sine', 420, 1260, 0.9, 0.05); tone('triangle', 840, 2520, 0.9, 0.025, 0.05); hiss(0.9, 0.1, 3000, 9000, 'highpass', 0.6); for (let i = 0; i < 6; i++) tone('sine', 2200 + i * 380, 2300 + i * 380, 0.09, 0.03, 0.12 + i * 0.12); }   // the light coming up
-    else if (n === 'kitCharge') { tone('sawtooth', 160, 760, 0.75, 0.035); tone('sine', 320, 1520, 0.75, 0.04); hiss(0.75, 0.08, 1500, 7000, 'bandpass', 1); }
-    else if (n === 'kitPop') { hiss(0.8, 0.55, 5000, 400, 'lowpass', 0.7); tone('sine', 190, 55, 0.4, 0.45); [784, 988, 1175, 1568].forEach((f, i) => tone('triangle', f, f, 0.55, 0.09, 0.03 + i * 0.025)); for (let i = 0; i < 5; i++) tone('sine', 2600 + i * 450, 2700 + i * 450, 0.12, 0.03, 0.15 + i * 0.07); }
-    else if (n === 'kitOut') hiss(0.22, 0.12, 1200, 4200, 'bandpass', 1.2);   // a card flying out
-    else if (n === 'kitCount') { const f = 700 + 900 * v; tone('sine', f, f * 1.04, 0.035, 0.035); }   // an amount counting up, rising
-    else if (n === 'kitDock') { tone('sine', 520, 380, 0.08, 0.05); tone('triangle', 1040, 900, 0.05, 0.02, 0.01); }   // a reward settling into its place
-    else if (n === 'coin') { const f = 1568 * Math.pow(1.06, v % 6); tone('triangle', f, f, 0.07, 0.06); tone('sine', f * 1.5, f * 1.5, 0.08, 0.035, 0.035); }   // a coin landing on your balance
-    else if (n === 'scan') { tone('sine', 700, 1700, 0.42, 0.028); hiss(0.45, 0.035, 1800, 5200, 'bandpass', 3); }   // the matchmaking scanner's sweep
-    // the FIGHT tube (js/ui/launch.js) run backwards on Cancel, Customize's sparks (js/ui/station.js): the rest of theirs are the owner's
-    else if (n === 'tubeBack') { swell(0.26, 0.4, 260, 3600, 0.9, 0, 0.16); tone('sine', 60, 420, 0.28, 0.3); tone('sine', 110, 40, 0.3, 0.35, 0.5); swell(0.3, 0.22, 900, 300, 1, 0.62, 0.3); }
-    else if (n === 'stShine') { [1047, 1319, 1568, 2093].forEach((f, i) => tone('triangle', f, f, 0.34, 0.06, i * 0.05)); hiss(0.4, 0.07, 5200, 9500, 'highpass', 0.7, 0.04); }
-    else if (n === 'found') [880, 1320, 1760].forEach((f, i) => tone('triangle', f, f, 0.14, 0.09, i * 0.08));
-    else if (n === 'versus') { tone('sawtooth', 120, 50, 0.55, 0.12); hiss(0.55, 0.38, 5000, 260, 'lowpass', 0.8); tone('square', 220, 440, 0.12, 0.04, 0.05); }
-    // the match presentation's cues (js/present.js SOUNDS): a panel racing in, the panels slamming together, VS landing,
-    // VICTORY and DEFEAT, the freeze-frame, a thud (a fist on the floor), each reward popping in, the cut into the arena
-    else if (n === 'pxWhoosh') { swell(0.3, 0.26, 700 + v * 260, 5200, 0.9, 0, 0.22); tone('sawtooth', 90 + v * 20, 60, 0.18, 0.04); }
-    else if (n === 'pxSlam') { tone('sine', 110, 34, 0.55, 0.75); tone('square', 70, 40, 0.16, 0.09); hiss(0.35, 0.55, 2600, 140, 'lowpass', 0.8); tone('triangle', 1400, 300, 0.06, 0.08); }
-    else if (n === 'pxVictory') { tone('sine', 140, 50, 0.45, 0.5); hiss(0.3, 0.3, 3000, 300, 'lowpass', 0.8); [523, 659, 784, 1047, 1319].forEach((f, i) => tone('triangle', f, f, 0.3, 0.11, 0.06 + i * 0.07)); [1568, 2093].forEach((f, i) => tone('sine', f, f * 1.01, 0.5, 0.05, 0.4 + i * 0.05)); }
-    else if (n === 'pxDefeat') { tone('sine', 120, 60, 0.4, 0.3); [392, 370, 349, 262].forEach((f, i) => tone('triangle', f, f * 0.97, 0.32, 0.08, 0.05 + i * 0.16)); }
-    else if (n === 'pxDraw') { tone('sine', 120, 60, 0.35, 0.35); [523, 659, 523].forEach((f, i) => tone('triangle', f, f, 0.22, 0.08, 0.05 + i * 0.12)); }
-    else if (n === 'pxThud') { tone('sine', 85, 38, 0.3, 0.5); hiss(0.14, 0.3, 900, 120, 'lowpass', 0.9); }
-    else if (n === 'pxReward') { const f = 784 * Math.pow(1.19, Math.min(v, 6)); tone('triangle', f, f, 0.18, 0.1); tone('sine', f * 2, f * 2, 0.12, 0.04, 0.03); hiss(0.08, 0.08, 4000, 8000, 'highpass', 0.7); }
-    else if (n === 'pxToBattle') { swell(0.4, 0.3, 300, 6000, 1, 0, 0.35); tone('sine', 140, 45, 0.5, 0.5, 0.18); hiss(0.4, 0.3, 2000, 150, 'lowpass', 0.8, 0.2); }
-    else if (n === 'promo') { [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone('triangle', f, f, 0.3, 0.11, i * 0.09)); hiss(0.8, 0.09, 5000, 9000, 'highpass', 0.7, 0.3); }
-    else if (n === 'claim') [784, 1175, 1568].forEach((f, i) => tone('triangle', f, f, 0.16, 0.1, i * 0.06));
-    else if (n === 'deny') { tone('square', 180, 120, 0.1, 0.045); tone('square', 140, 100, 0.12, 0.045, 0.1); }
-    else if (n === 'forgeHit') { const f = 523 * Math.pow(2, v * 1.25); tone('triangle', f, f * 1.5, 0.1, 0.08); tone('sine', f * 2, f * 2.02, 0.16, 0.035, 0.02); hiss(0.08, 0.08, 3000, 7000, 'bandpass', 1.4); }   // an atom into a new card, each a step higher
-    else if (n === 'forgeSlam') { tone('sine', 150, 48, 0.42, 0.55); hiss(0.3, 0.32, 2400, 200, 'lowpass', 0.8); [523, 659, 784, 1047].forEach((f, i) => tone('triangle', f, f, 0.3, 0.07, 0.04 + i * 0.05)); }   // NEW CARD! landing
-    else if (n === 'kitNew') { [659, 880, 1109, 1319, 1760].forEach((f, i) => tone('triangle', f, f, 0.24, 0.1, i * 0.06)); hiss(0.5, 0.1, 5000, 9000, 'highpass', 0.7, 0.1); }   // a new card's blueprint
-  } catch (err) {}
+  smpPlay(SMP[r[0]], r[1]);
 }
 function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (err) {} }
 function rumble(ms) {                // a real buzz lasting ms, not buzz()'s single tap: in the iPhone app the Taptic Engine hums (js/app/native.js)

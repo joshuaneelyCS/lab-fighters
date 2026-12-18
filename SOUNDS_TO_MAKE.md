@@ -6,8 +6,8 @@ Export each one as a WAV with the name shown, into `~/Desktop/Lab Fighters Sound
 
 **What plays now** (the "Now" column):
 
-- **beep**: a placeholder made in code. Your sound replaces it.
-- **silent**: nothing plays yet.
+- **silent**: nothing plays yet. Until 18 December 2026 most of these had a placeholder beep made in code; you had them all taken out, so they wait for your sound. (A button among them plays your plain click.)
+- **beep**: a placeholder made in code. Only the victory films (section 7) still have these.
 - **MP3**: a downloaded sound, not one you made.
 
 **Already yours:** Salt Ninja Star (summon, throw, impact), Silica Wall (deploy, break), Rubber Hand (deploy, swing/throw), Laser Cannon (deploy, charge, shooting), Acid Crawler (deploy, walk, eating, dying, its sac blowing up at three sizes), the Laboratory, Shop and Sandbox tabs, the FIGHT button with "Fight!", the countdown (3, 2, 1, FIGHT! with your beeps, horn and announcer), the knockout's three announcer lines, the hit on a robot (Opponent Player Hit), the menu music and the two match songs. Since 15 December: every plain button's click, the Lab's cards, the Bad Pass, the flying robot, all of Customize, the FIGHT tube, the search and the versus screen. Since 17 December: buying something, and opening a case.
@@ -26,91 +26,91 @@ When a chat adds one of these, it ticks it off here.
 | ~~Bouncy Bomb Throw~~ ✓ | it's flicked away and rolls off sizzling until it's gone, and a split second after its fuse catches (1.1 s in) it says one of its four voice lines at random: yours (`Bomb Rolling + Voice LInes.wav`, cut into the roll and the four lines) | yours |
 | ~~Bouncy Bomb Bounce~~ ✓ | it comes off a wall or the side | MP3 |
 | ~~Bouncy Bomb Explode~~ ✓ | it goes off: it bursts apart for a split moment and its blast lands as it blows up | MP3 |
-| Bouncy Bomb Dud | it runs out of bounce, thuds and stops | beep |
-| Knock Over | a bomb knocks a battery or cannon over (a mirror rings instead) | beep |
+| Bouncy Bomb Dud | it runs out of bounce, thuds and stops | silent |
+| Knock Over | a bomb knocks a battery or cannon over (a mirror rings instead) | silent |
 
 ### Acid Crawler
 
 | Export as | Plays when | Now |
 |---|---|---|
 | ~~Acid Crawler Deploy~~ ✓ | it hatches out of an egg in time with yours (`Crawler Deploy.wav`, 2026-12-15): the egg cracks on its ticks, bursts 1.03 s in, and the crawler lands on the splat at 1.2 s, hissing | yours |
-| Acid Crawler Send | it's swiped off | beep |
-| Acid Crawler Latch | it grabs on to a wall, battery, hand or cannon | beep |
+| Acid Crawler Send | it's swiped off | silent |
+| Acid Crawler Latch | it grabs on to a wall, battery, hand or cannon | silent |
 | ~~Acid Crawler Chomp~~ ✓ | it eats: yours (`Crawler Eating Silica.wav`, 2026-12-15), crunching harder and harder, timed so a wall gives way right on your crumble. It crunches on batteries, hands and cannons too, without the crumble | yours |
 | ~~Acid Crawler Dying~~ ✓ | anything kills it (a star, bomb, laser or shock): yours (`Crawler Base Destroy .wav`, 2026-12-15), under its sac's pop | yours |
 | ~~Acid Crawler Sac Pop, small~~ ✓ | a star or bomb breaks it when it's up to a third full, and it always has a little acid in it: yours (2026-12-15), over its dying sound | yours |
 | ~~Acid Crawler Sac Pop, medium~~ ✓ | the same, from a third to two thirds full: yours (2026-12-15) | yours |
 | ~~Acid Crawler Sac Pop, full~~ ✓ | the same, from two thirds full, and when it has eaten a whole wall's worth and explodes: yours (2026-12-15) | yours |
-| Acid Crawler Bite | it reaches your end empty: a nip | beep |
-| Acid Crawler Fizzle | it fizzles out | beep |
-| Acid Crawler Charged | it eats a battery and takes its charge | beep |
-| Acid Melt | a wall dissolves in acid | beep |
-| Acid Melt Crumble | the melted wall collapses | beep |
+| Acid Crawler Bite | it reaches your end empty: a nip | silent |
+| Acid Crawler Fizzle | it fizzles out | silent |
+| Acid Crawler Charged | it eats a battery and takes its charge | silent |
+| Acid Melt | a wall dissolves in acid | silent |
+| Acid Melt Crumble | the melted wall collapses | silent |
 | ~~Acid Crawler Walk (loop)~~ ✓ | while it walks: yours (`Crawler Walk.wav`, 2026-12-15), going round without a seam, in step with its legs, from where it is on the board | yours |
 
 ### Mirror (none of yours yet)
 
 | Export as | Plays when | Now |
 |---|---|---|
-| Mirror Deploy | it's placed | beep |
-| Mirror Turn Click | it clicks every few degrees while you drag it round | beep |
-| Mirror Lock | you let go and it locks in place | beep |
+| Mirror Deploy | it's placed | silent |
+| Mirror Turn Click | it clicks every few degrees while you drag it round | silent |
+| Mirror Lock | you let go and it locks in place | silent |
 | Mirror Reflect | a laser beam bounces off it | silent |
-| Mirror Hit | something strikes it | beep |
-| Mirror Shatter | it breaks | beep |
+| Mirror Hit | something strikes it | silent |
+| Mirror Shatter | it breaks | silent |
 
 ### Water Bearer (none of yours yet)
 
 | Export as | Plays when | Now |
 |---|---|---|
-| Water Bearer Deploy | it stands up out of a splash | beep |
-| Water Bearer Send | it's swiped off | beep |
-| Water Bearer Gone | it's taken out, or soaks into the floor | beep |
-| Water Steam | its water meets acid: a hiss of steam | beep |
-| Water Ionize | a Salt Star dissolves in its water and the water lights up | beep |
+| Water Bearer Deploy | it stands up out of a splash | silent |
+| Water Bearer Send | it's swiped off | silent |
+| Water Bearer Gone | it's taken out, or soaks into the floor | silent |
+| Water Steam | its water meets acid: a hiss of steam | silent |
+| Water Ionize | a Salt Star dissolves in its water and the water lights up | silent |
 | Water Bearer Walk (loop) | a squelch while it walks | silent |
 
 ### Lithium Battery (none of yours yet)
 
 | Export as | Plays when | Now |
 |---|---|---|
-| Lithium Battery Deploy | it's set down: a click and a hum | beep |
-| Lithium Battery Discharge | lightning through ionized water (the big one) | beep |
-| Short Circuit | a charged crawler shorts out | beep |
-| Lithium Battery Empty | a battery runs dry and fizzles | beep |
+| Lithium Battery Deploy | it's set down: a click and a hum | silent |
+| Lithium Battery Discharge | lightning through ionized water (the big one) | silent |
+| Short Circuit | a charged crawler shorts out | silent |
+| Lithium Battery Empty | a battery runs dry and fizzles | silent |
 | Lithium Battery Hum (loop) | while it stands charged | silent |
 
 ### Croaker (none of yours yet, new 2026-12-18)
 
 | Export as | Plays when | Now |
 |---|---|---|
-| Croaker Deploy | the C sets it down: a splash and a croak | beep |
-| Croaker Tongue | its tongue shoots out | beep |
-| Croaker Snatch | its tongue slaps onto a star, bomb, crawler or bear | beep |
-| Croaker Gulp | it swallows what it caught | beep |
-| Croaker Stick | its tongue sticks to a wall (or mirror, cannon, battery, hand) | beep |
+| Croaker Deploy | the C sets it down: a splash and a croak | silent |
+| Croaker Tongue | its tongue shoots out | silent |
+| Croaker Snatch | its tongue slaps onto a star, bomb, crawler or bear | silent |
+| Croaker Gulp | it swallows what it caught | silent |
+| Croaker Stick | its tongue sticks to a wall (or mirror, cannon, battery, hand) | silent |
 | Croaker Tug (loop) | it pulls and pulls, and the wall won't come | silent |
-| Croaker Spring | its tongue springs it into the wall | beep |
-| Croaker Splat | it smashes into the wall, and the acid it leaves hisses | beep |
-| Croaker Gone | it's squashed, or hops off full after three meals | beep |
+| Croaker Spring | its tongue springs it into the wall | silent |
+| Croaker Splat | it smashes into the wall, and the acid it leaves hisses | silent |
+| Croaker Gone | it's squashed, or hops off full after three meals | silent |
 
 ### Cards you've started (a few left)
 
 | Export as | Plays when | Now |
 |---|---|---|
 | Rubber Hand Catch | it catches a star, bomb, crawler or bear | MP3 |
-| Rubber Hand Snap | it's used up and snaps | beep |
+| Rubber Hand Snap | it's used up and snaps | silent |
 | Laser Cannon Power Down | its beam burns out and it sinks into the floor | MP3 |
-| Laser Burn | the beam burns something away | beep |
+| Laser Burn | the beam burns something away | silent |
 | Laser Hit Robot | the beam burns into a robot | silent |
-| Silica Wall Block | ionized water stops at a wall: a crackle | beep |
+| Silica Wall Block | ionized water stops at a wall: a crackle | silent |
 
 ### Any card
 
 | Export as | Plays when | Now |
 |---|---|---|
-| Construct Removed | you double-tap one of yours away: a puff | beep |
-| Thrown Landing | a crawler or bear thrown by a hand hits the floor | beep |
+| Construct Removed | you double-tap one of yours away: a puff | silent |
+| Thrown Landing | a crawler or bear thrown by a hand hits the floor | silent |
 | ~~Robot Hit~~ ✓ | a star, crawler or bomb hits a robot itself, for double damage: yours (`Opponent Player Hit.wav`, 2026-12-14), on either robot, in place of the line's break (a Salt Star's impact plays with it). Not a laser's steady burn | yours |
 
 ---
@@ -121,13 +121,13 @@ When a chat adds one of these, it ticks it off here.
 |---|---|---|
 | ~~Countdown Beep~~ ✓ | 3, 2, 1 before the striped wall drops: yours (`321 Beep and Horn.wav`, 2026-12-14), with the announcer's "Three! Two! One!" over it. The clock's last 3 seconds still beep in code | yours |
 | ~~Go~~ ✓ | the striped wall drops: your horn from the same file, with the announcer's "FIGHT!" | yours |
-| Time | the clock runs out | beep |
+| Time | the clock runs out | silent |
 | Health Drain (loop) | after Time!, while both health bars drain | silent |
 | ~~Line Hit~~ ✓ | anything hits a side's line (a star, a crawler, a bomb; not a laser's steady burn): a heavy break (2026-12-14), pitched a little higher or lower every time | MP3 |
 | ~~KO~~ ✓ | a robot's health hits 0: a big impact, the world stops for a beat and slows down, then your announcer calls "Chain Reaction!", "Total Meltdown!" or "System Overload!" over the loudspeakers (the countdown's reverb), never the same twice running; the results come 2.5 s after the hit | MP3 + yours |
-| Victory | you win | beep |
-| Defeat | you lose | beep |
-| Not Allowed | you try something you can't (wrong half, all slots busy, card cooling down, needs a battery) | beep |
+| Victory | you win | silent |
+| Defeat | you lose | silent |
+| Not Allowed | you try something you can't (wrong half, all slots busy, card cooling down, needs a battery) | silent |
 | Card Ready | a card's cooldown finishes | silent |
 | On Aux | the "X's on Aux" banner slides in (a record scratch?) | silent |
 | Crowd Cheer | the club crowd reacts to a big hit, a KO or the win | silent |
@@ -150,35 +150,35 @@ When a chat adds one of these, it ticks it off here.
 | ~~Flying Robot~~ ✓ | the Lab Assistant tapped: one of your three at random (2026-12-15), never the same twice running | yours |
 | ~~Purchase~~ ✓ | the price pressed and it's yours, in the Shop and on the Bad Pass: yours (`Purchase Sound.mp3`, 2026-12-17). For money it plays as the price is pressed, then Apple's sheet comes up | yours |
 | ~~Not Enough~~ ✓ | too little to pay with, or a lock, in the Shop and on the Bad Pass: your button click (2026-12-17), and it takes you to where more is sold | yours |
-| Locked | a locked tab or colour, or something that couldn't be done (a wrong friend code, no connection) | beep |
+| Locked | a locked tab or colour, or something that couldn't be done (a wrong friend code, no connection) | silent |
 | ~~Select Tick~~ ✓ | small picks (icon, celebration, page turn): your button click now (2026-12-15). Counting up on results has its own beep: section 6 | yours |
 | ~~Claim~~ ✓ | a reward claimed (the free deal, the daily gift, the Bad Pass, a clearance): your button click (2026-12-17) | yours |
-| Done | a friend added, signed in, your lab saved, a step of training done | beep |
+| Done | a friend added, signed in, your lab saved, a step of training done | silent |
 | ~~Credits Fall~~ ✓ | each credit hitting the floor or the heap: your click (2026-12-17), your recording and nothing else, in 23 hits with less ring (`tools/credit_clicks.py`), all at its own pitch, loud and soft, overlapping, and the last one slams | yours |
 | ~~Credits Land~~ ✓ | each credit landing in your balance: light touches of the same click (2026-12-17) | yours |
-| Platinum Credits Land | Platinum Credits arriving | beep |
-| Barrel Appears | back on Home after a win: the barrel of Chemical X comes up in the middle and spins round to you (0.4 s) | beep |
-| Barrel Flies | it floats over to your flask on the left (0.8 s) | beep |
-| Flask Cap | the flask's cap flips open | beep |
-| Barrel Pop | the barrel's lid pops off and tumbles away, and vapour puffs out | beep |
-| Chemical X Pour | it pours into the flask: thick liquid into glass, the glug going up as it fills. 1.2 to 3.2 s by how much you won, so make it 3.5 s long and even, and it will be cut to length | beep |
-| Barrel Shut | the lid claps back on and the barrel is gone | beep |
-| Bad Pass Drops | the barrel's last drops jump into the Bad Pass's bar, under the gold pass (0.3 s) | beep |
-| Bad Pass Fills | the bar fills with Chemical X. 0.6 to 1.9 s by how much you won, so make it 2 s long and even, and it will be cut to length | beep |
-| Bad Pass Tier | it reaches the next tier: the number goes up and the hand shakes the gold pass at you | beep |
-| Level Up | your level goes up, or you're promoted in ranked | beep |
+| Platinum Credits Land | Platinum Credits arriving | silent |
+| Barrel Appears | back on Home after a win: the barrel of Chemical X comes up in the middle and spins round to you (0.4 s) | silent |
+| Barrel Flies | it floats over to your flask on the left (0.8 s) | silent |
+| Flask Cap | the flask's cap flips open | silent |
+| Barrel Pop | the barrel's lid pops off and tumbles away, and vapour puffs out | silent |
+| Chemical X Pour | it pours into the flask: thick liquid into glass, the glug going up as it fills. 1.2 to 3.2 s by how much you won, so make it 3.5 s long and even, and it will be cut to length | silent |
+| Barrel Shut | the lid claps back on and the barrel is gone | silent |
+| Bad Pass Drops | the barrel's last drops jump into the Bad Pass's bar, under the gold pass (0.3 s) | silent |
+| Bad Pass Fills | the bar fills with Chemical X. 0.6 to 1.9 s by how much you won, so make it 2 s long and even, and it will be cut to length | silent |
+| Bad Pass Tier | it reaches the next tier: the number goes up and the hand shakes the gold pass at you | silent |
+| Level Up | your level goes up, or you're promoted in ranked | silent |
 | Tube Comes Down | FIGHT pressed: the big glass tube lowers into sight and jolts to a stop on its hoses (0.3 s) | silent (your FIGHT punch covers it) |
 | ~~Tube Falling~~ ✓ | it slams down round your robot and locks: yours (2026-12-15). Its boom is the slam, and its two clanks, 0.44 and 0.60 s in, are the two locks | yours |
 | ~~Tube Transporting~~ ✓ | the floor opens, the light charges up and your robot is shot down through it: yours (2026-12-15). The charge is timed so its blast, 1.83 s in, is the shot | yours |
 | ~~Waiting Chime~~ ✓ | while it searches, every 5 s: yours (2026-12-15) | yours |
-| Tube Back | Cancel: it all runs backwards (0.8 s) | beep |
+| Tube Back | Cancel: it all runs backwards (0.8 s) | silent |
 | ~~Opponent Found~~ ✓ | the light in the tube turns gold: yours (2026-12-15) | yours |
 | ~~Versus Slam~~ | now split into the versus screen's own sounds: section 6 | |
-| Card Upgrade | you upgrade a card in the Lab | beep |
-| Card Create | you make a card for the first time | beep |
-| Blueprint Unlocked | the new card is yours | beep |
+| Card Upgrade | you upgrade a card in the Lab | silent |
+| Card Create | you make a card for the first time | silent |
+| Blueprint Unlocked | the new card is yours | silent |
 | ~~Elements Added~~ | atoms bought in the Shop: your purchase sound plays alone now (2026-12-17) | |
-| Invite | a duel invite arrives | beep |
+| Invite | a duel invite arrives | silent |
 
 ---
 
@@ -201,18 +201,18 @@ Yours since 17 December (`Batch 12:17`), timed to the opening (index.html: KSND)
 | Crate Strain | the crate shakes for 0.7 s before it bursts (the other two have your build-up there) | only its landing's rumble |
 
 ---|---|---|
-| Case Light Rise | the light comes up | beep |
-| Case Drop | the case falls in | beep |
-| Case Slam | it lands | beep |
-| Case Charge | it builds up before it opens | beep |
-| Case Latch Rattle | each latch rattle (7, faster and faster) | beep |
-| Case Burst Open | it bursts open | beep |
-| Reward Fly Out | each reward flies out | beep |
-| Reward Count Tick | an amount counting up (rises in pitch) | beep |
-| Reward Land | each card lands, a step higher each time | beep |
-| Reward Settle | a reward settles into its place | beep |
-| New Blueprint | a new card's blueprint appears | beep |
-| Case Done | everything is out | beep (the Victory beep) |
+| Case Light Rise | the light comes up | silent |
+| Case Drop | the case falls in | silent |
+| Case Slam | it lands | silent |
+| Case Charge | it builds up before it opens | silent |
+| Case Latch Rattle | each latch rattle (7, faster and faster) | silent |
+| Case Burst Open | it bursts open | silent |
+| Reward Fly Out | each reward flies out | silent |
+| Reward Count Tick | an amount counting up (rises in pitch) | silent |
+| Reward Land | each card lands, a step higher each time | silent |
+| Reward Settle | a reward settles into its place | silent |
+| New Blueprint | a new card's blueprint appears | silent |
+| Case Done | everything is out | silent (was the Victory beep) |
 
 ---
 
@@ -240,13 +240,13 @@ in `LFPresent.SOUNDS`, timed to the picture.
 | ~~Panel Whoosh~~ ✓ | both players' cards race in together: yours (`Player Cards Swoosh`, 2026-12-15), one swoosh for the two, started early so its loudest is as they rush in. The results screens' panels still whoosh in code | yours |
 | ~~Panels Slam~~ ✓ | the two sides slam together and the screen shakes: yours (2026-12-15) | yours |
 | ~~VS Impact~~ ✓ | VS lands on the seam: the knockout's thud and yours (2026-12-15) together | yours |
-| Victory Reveal | VICTORY slams in and your lights strike | beep |
-| Defeat Reveal | DEFEAT comes down beside your robot (funny-sad, not crushing) | beep |
-| Draw Reveal | DRAW lands on both stages | beep |
-| Defeat Thud | the losing robot's fist hits the floor; its arms thrown up ("Why?!") | beep |
-| Reward Pop | each reward pops in on the results | beep |
-| Reward Count | each step of a number counting up (it rises with the count) | beep |
-| Into The Arena | the ink wipe with the logo, cutting into the match | beep |
+| Victory Reveal | VICTORY slams in and your lights strike | silent |
+| Defeat Reveal | DEFEAT comes down beside your robot (funny-sad, not crushing) | silent |
+| Draw Reveal | DRAW lands on both stages | silent |
+| Defeat Thud | the losing robot's fist hits the floor; its arms thrown up ("Why?!") | silent |
+| Reward Pop | each reward pops in on the results | silent |
+| Reward Count | each step of a number counting up (it rises with the count) | silent |
+| Into The Arena | the ink wipe with the logo, cutting into the match | silent |
 
 ## 7. Victory cinematics
 
@@ -310,12 +310,12 @@ Times are from the tap, or from the pick.
 | ~~Spray~~ ✓ | the robot is sprayed: yours, with your platform spinning under it (2026-12-15) | | yours |
 | ~~Painting Done~~ ✓ | the cloud clears and the new colour is there: yours (2026-12-15) | | yours |
 | ~~Robot Landing~~ ✓ | it lands from a jump (a new colour, a dance): yours (2026-12-15), softer for a small hop | | yours |
-| Sparks | sparks round the robot on a Victory pick | a bright, glossy sparkle | beep |
+| Sparks | sparks round the robot on a Victory pick | a bright, glossy sparkle | silent |
 | ~~Backdrop Up, Backdrop Down~~ ✓ | a Title Card comes up behind the robot, and goes away again: yours (2026-12-15) | | yours |
 | ~~Customize Done~~ | no sound of its own now: your button click, then the arms powering down | | |
 
 ---
 
-**Count:** 128 sounds left to make: 108 replace a beep or MP3 and 20 are new. Your new cards also need their sounds, in the same pattern: Deploy, Throw or Action, Impact or Break.
+**Count:** 128 sounds left to make: 108 replace a beep (now silent, apart from the victory films) or an MP3 and 20 are new. Your new cards also need their sounds, in the same pattern: Deploy, Throw or Action, Impact or Break.
 
 **Where to start:** the four cards with none of yours (Mirror, Water Bearer, Battery, Croaker), then Victory and Defeat. You hear those in every match.
