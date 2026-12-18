@@ -1,0 +1,12 @@
+{
+  "name": "every-letter",
+  "footage": {"seed": 7},
+  "hook": "Every letter is a *weapon*",
+  "voice": [
+    "This is Bad Chemistry. You don't tap cards. You draw them.",
+    {"text": "Draw an X, and an acid crawler hatches.", "show": "crawler"},
+    {"text": "Draw an O. That's a bomb, and it bounces.", "show": "ball"},
+    {"text": "Then you finish it.", "at": "ko"}
+  ],
+  "post": "Every letter is a weapon. Draw it, flick it, win it. Bad Chemistry is coming soon to iPhone.\n#badchemistry #indiegame #mobilegames #gamedev #iphonegames"
+}

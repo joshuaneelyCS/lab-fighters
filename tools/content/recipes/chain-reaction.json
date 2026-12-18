@@ -1,0 +1,11 @@
+{
+  "name": "chain-reaction",
+  "footage": {"seed": 19},
+  "hook": "Wait for the *chain reaction*",
+  "voice": [
+    "Real time. One on one. Two minutes on the clock.",
+    "Walls, bombs, crawlers. Whatever you can draw.",
+    {"text": "And then it all goes off.", "at": "ko"}
+  ],
+  "post": "Wait for it. Bad Chemistry, a real-time 1v1 battle game where you draw your cards. Coming soon to iPhone.\n#badchemistry #indiegame #mobilegames #gamedev #iphonegames"
+}

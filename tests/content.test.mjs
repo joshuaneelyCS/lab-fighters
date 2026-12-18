@@ -1,0 +1,57 @@
+// Headless checks for the clip factory (tools/content): a short real match is filmed at full phone size with its sound
+// recorded in step (film.mjs), the words are drawn in the game's type (cards.mjs), and the free voice makes a line with
+// word timings (voice.mjs, when the factory's Python is set up). Chrome's headless shell, no windows.
+// Usage: node tests/content.test.mjs [keepDir]
+//   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
+import { fileURLToPath } from 'url';
+import path from 'path';
+import os from 'os';
+import fs from 'fs';
+import { spawnSync, execFileSync } from 'child_process';
+
+const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(here, '..'), T = path.join(root, 'tools/content');
+const dir = process.argv[2] || fs.mkdtempSync(path.join(os.tmpdir(), 'lf-content-'));
+let pass = 0, fail = 0;
+const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? '  — ' + (typeof detail === 'string' ? detail : JSON.stringify(detail)) : ''}`); };
+
+// 1. four seconds of a ranked match: the countdown is on
+const film = spawnSync('node', [path.join(T, 'film.mjs'), '--out', path.join(dir, 'film'), '--seconds', '4', '--seed', '3', '--quiet'], {encoding: 'utf8'});
+check('the film runs', film.status === 0, (film.stderr || '').slice(-400));
+const track = fs.existsSync(path.join(dir, 'film/track.json')) ? JSON.parse(fs.readFileSync(path.join(dir, 'film/track.json'), 'utf8')) : null;
+const frames = fs.existsSync(path.join(dir, 'film/frames')) ? fs.readdirSync(path.join(dir, 'film/frames')).length : 0;
+check('every frame is kept (60 a second)', frames === 240 && track && track.frames.length === 240, {frames});
+const size = frames ? execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', path.join(dir, 'film/frames/000100.jpg')]).toString().trim() : '';
+check('frames are 1080x1920', size === '1080,1920', size);
+check('the match is in the arena, the striped wall up and counting down', track && track.frames.every(f => f.scr === 'arena') && track.frames[0].gate > 4 && track.frames[239].gate < track.frames[0].gate - 3.5,
+  track && [track.frames[0].gate, track.frames[239].gate]);
+check('its clock moved a frame at a time', track && Math.abs(track.frames[239].t - track.frames[0].t - 239 / 60) < 0.05, track && [track.frames[0].t, track.frames[239].t]);
+check('the game log came with it (the countdown beeps)', track && track.events.some(e => e.type === 'count'), track && track.events.map(e => e.type).slice(0, 8));
+check('the page had no errors', track && !track.errors.length, track && track.errors.slice(0, 3));
+let dur = 0, peak = -200;
+if (fs.existsSync(path.join(dir, 'film/game.wav'))) {
+  dur = +execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', path.join(dir, 'film/game.wav')]).toString().trim();
+  const vd = spawnSync('ffmpeg', ['-hide_banner', '-i', path.join(dir, 'film/game.wav'), '-af', 'volumedetect', '-f', 'null', '-'], {encoding: 'utf8'}).stderr;
+  peak = +((vd.match(/max_volume: (-?[\d.]+) dB/) || [])[1] ?? -200);
+}
+check('the sound is as long as the film', Math.abs(dur - 4) < 0.05, dur);
+check('the sound has the countdown in it', peak > -30, peak + ' dB');
+
+// 2. the words
+fs.writeFileSync(path.join(dir, 'spec.json'), JSON.stringify({cards: [{id: 'cap', kind: 'caption', words: ['Draw', 'an', 'X'], hi: 2}, {id: 'hook', kind: 'hook', text: 'Every letter is a *weapon*'}, {id: 'end', kind: 'end', title: 'Coming soon to iPhone', sub: '@anythstudios'}]}));
+const cards = spawnSync('node', [path.join(T, 'cards.mjs'), path.join(dir, 'spec.json'), path.join(dir, 'cards')], {encoding: 'utf8'});
+const boxes = cards.status === 0 ? JSON.parse(fs.readFileSync(path.join(dir, 'cards/cards.json'), 'utf8')) : {};
+check('the cards are drawn', cards.status === 0 && boxes.cap && boxes.hook && boxes.end, (cards.stderr || '').slice(-300));
+check('the hook is big and sharp (two lines across the frame)', boxes.hook && boxes.hook.w > 900 && boxes.hook.h > 250, boxes.hook);
+check('the end card fills the frame', boxes.end && boxes.end.w === 1080 && boxes.end.h === 1920, boxes.end);
+
+// 3. the free voice, if the factory's Python is set up
+const venv = process.env.LF_CONTENT_VENV || path.join(os.homedir(), '.lab-fighters/content-venv');
+if (fs.existsSync(path.join(venv, 'bin/python'))) {
+  const v = spawnSync('node', [path.join(T, 'voice.mjs'), '--engine', 'kokoro', 'Draw an X, and it hatches.'], {encoding: 'utf8'});
+  const words = (v.stdout.match(/@[\d.]+/g) || []).map(s => +s.slice(1));
+  check('the free voice makes a line with a time for each word', v.status === 0 && words.length === 6 && words.every((t, i) => !i || t > words[i - 1]), v.stdout.trim().split('\n').pop());
+} else console.log('SKIP  the free voice (run tools/content/setup.sh)');
+
+if (!process.argv[2]) fs.rmSync(dir, {recursive: true, force: true});
+console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);
