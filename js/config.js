@@ -26,7 +26,8 @@ window.LF_CONFIG = (() => {
       cards: ['battery', 'laser', 'mirror'], elements: ['Li', 'Ag']},   // (together: a cannon fires off a battery, and its beam bounces off mirrors)
     {n: 4, name: 'High Voltage', min: 1200, tint: '#f0b429', glow: '#ffe08a', liquid: '#ff9a1f', art: 'home', arena: null,
       cards: ['bear'], elements: []},   // (its water is what sets a battery off)
-    {n: 5, name: 'Quantum', min: 1800, tint: '#a66bff', glow: '#d6b8ff', liquid: '#ff2f6d', art: 'home', arena: null, cards: [], elements: []},
+    {n: 5, name: 'Quantum', min: 1800, tint: '#a66bff', glow: '#d6b8ff', liquid: '#ff2f6d', art: 'home', arena: null,
+      cards: ['well'], elements: []},   // (the Gravity 8 Ball: a singularity in a ball of polystyrene, C8H8)
     {n: 6, name: 'Volatile', min: 2500, tint: '#9fc21a', glow: '#dcff7a', liquid: '#c4f51a', art: 'home', arena: null, cards: [], elements: []},
     {n: 7, name: 'Critical Mass', min: 3200, tint: '#12b8a6', glow: '#84fff0', liquid: '#17f2d2', art: 'home', arena: null, cards: [], elements: []},
     {n: 8, name: 'Meltdown', min: 4000, tint: '#e2452a', glow: '#ffb09c', liquid: '#ff3d1a', art: 'home', arena: null, cards: [], elements: []},
@@ -104,7 +105,7 @@ window.LF_CONFIG = (() => {
     {id: 'kit-salt', name: 'Salt Kit', price: 40, mats: {Na: 4, Cl: 4}, pic: 'a-salt', for: ['spear']},
     {id: 'kit-silica', name: 'Silica Kit', price: 45, mats: {Si: 3, O: 6}, pic: 'a-silica', for: ['wall']},
     {id: 'kit-acid', name: 'Acid Kit', price: 45, mats: {H: 4, F: 4}, pic: 'a-acid', for: ['crawler']},
-    {id: 'kit-polymer', name: 'Polymer Kit', price: 80, mats: {C: 9, H: 14}, pic: 'a-polymer', for: ['hand', 'ball']},
+    {id: 'kit-polymer', name: 'Polymer Kit', price: 80, mats: {C: 9, H: 14}, pic: 'a-polymer', for: ['hand', 'ball', 'well']},
     {id: 'kit-optics', name: 'Optics Kit', price: 60, mats: {C: 3, O: 6, Ag: 3}, pic: 'a-optics', for: ['laser', 'mirror']},
     {id: 'kit-lithium', name: 'Lithium Kit', price: 85, mats: {Li: 3, C: 18}, pic: 'a-lithium', for: ['battery']},
     {id: 'case-small', name: 'Small Specimen Case', price: 90, pay: 'bucks', case: 'small'},
@@ -263,12 +264,12 @@ window.LF_CONFIG = (() => {
     aggressive: {label: 'Aggressive', blurb: 'Attacks constantly', mul: {gap0: 0.7, gap1: 0.7, block: 0.75, guard: 0.5, crawl: 1.35, laser: 1.35, ball: 1.2, curve: 1.2}, add: {keepFree: -0.5},
       deck: {crawler: 1.3, laser: 1.3, ball: 1.3, hand: 0.6, mirror: 0.6}},
     defensive: {label: 'Defensive', blurb: 'Blocks and waits for openings', mul: {block: 1.35, guard: 2, gap0: 1.25, gap1: 1.3, mirror: 1.25, hunt: 1.25, crawl: 0.7}, add: {keepFree: 0.5, walls: 1},
-      deck: {mirror: 1.5, hand: 1.4, bear: 1.5, crawler: 0.7, laser: 0.7}},
+      deck: {mirror: 1.5, hand: 1.4, bear: 1.5, well: 1.4, crawler: 0.7, laser: 0.7}},
     balanced: {label: 'Balanced', blurb: 'A bit of everything', mul: {}, add: {}, deck: {}},
     combo: {label: 'Combo', blurb: 'Sets up card combinations', mul: {crawl: 1.5, hand: 1.5, laser: 1.2, gap0: 1.05}, add: {combo: 0.3},
-      deck: {crawler: 1.6, hand: 1.5, laser: 1.3, mirror: 1.2}},
+      deck: {crawler: 1.6, hand: 1.5, laser: 1.3, mirror: 1.2, well: 1.5}},
     chaotic: {label: 'Chaotic', blurb: 'Unpredictable', mul: {aimErr: 1.5, curve: 1.6, ball: 1.6, gap0: 0.8, gap1: 1.35, lanePick: 0.7}, add: {odd: 0.22},
-      deck: {ball: 1.6, crawler: 1.2, laser: 1.2, hand: 1.2, mirror: 1.2}}
+      deck: {ball: 1.6, crawler: 1.2, laser: 1.2, hand: 1.2, mirror: 1.2, well: 1.3}}
   };
   const personalityOdds = {aggressive: 1, defensive: 1, balanced: 1.3, combo: 0.8, chaotic: 0.7};
 

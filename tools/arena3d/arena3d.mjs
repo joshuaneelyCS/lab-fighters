@@ -708,46 +708,32 @@ const MADE = {
     },
   },
   well: {
-    make() {                        // the Gravity 8 Ball: a ball of glossy black glass, 10 in radius, a white circle with its 8 on one side, and on the other a
-      // window onto the singularity inside, glowing violet (its pictures painted once: colour, and the light from its window)
-      const P = eightTex(), map = new CanvasTexture(P.map), glow = new CanvasTexture(P.glow);
-      map.colorSpace = SRGBColorSpace; glow.colorSpace = SRGBColorSpace; map.anisotropy = glow.anisotropy = 4;
-      const glass = new MeshPhysicalMaterial({ map, emissiveMap: glow, emissive: new Color(1, 1, 1), emissiveIntensity: 1, roughness: 0.14, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.04 });
-      const ball = new Mesh(new SphereGeometry(10, 48, 32), glass); ball.position.y = 10; ball.castShadow = ball.receiveShadow = true;
-      const spin = new Group(); spin.position.y = 10; ball.position.y = 0; spin.add(ball);
+    make() {                        // the Gravity 8 Ball: a plain, smooth ball of glossy black, 10 in radius, with a flat white circle and its 8 on one side
+      // (the owner, 2026-12-18: a normal sphere with an 8 on it, no raised 8, no painting). Its picture is painted once; pulling, it glows faintly violet
+      const map = new CanvasTexture(eightTex()); map.colorSpace = SRGBColorSpace; map.anisotropy = 4;
+      const glass = new MeshPhysicalMaterial({ map, emissive: new Color(0.42, 0.14, 0.85), emissiveIntensity: 0, roughness: 0.12, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03 });
+      const ball = new Mesh(new SphereGeometry(10, 48, 32), glass); ball.castShadow = ball.receiveShadow = true;
+      const spin = new Group(); spin.position.y = 10; spin.rotation.y = -Math.PI / 2; spin.add(ball);   // its 8 toward the camera to begin with
       const grp = new Group(); grp.add(spin); grp.userData = { glass, spin };
       return grp;
     },
-    pose(I, t) {                    // where it is, how big (it swells into being), rolled over as it really rolls (the way it goes, as far as it went), its window's light
+    pose(I, t) {                    // where it is, how big (it swells into being), rolled over as it really rolls (the way it goes, as far as it went), and its glow
       const s = Math.max(0.001, t.s == null ? 1 : t.s), U = I.root.userData;
       I.hold.position.set(t.x, t.z || 0, t.y); I.hold.scale.setScalar(s); I.hold.rotation.set(0, 0, 0);
       const r0 = I.rl == null ? t.roll || 0 : I.rl, d = (t.roll || 0) - r0; I.rl = t.roll || 0;
       if (d > 1e-4 && d < 200) { const a = t.ra || 0; W8A.set(Math.sin(a), 0, -Math.cos(a)); U.spin.quaternion.premultiply(W8Q.setFromAxisAngle(W8A, d / 10)); }   // rolling without slipping: a turn of its radius for each 10 it goes
-      if (t.spin) { W8A.set(0, 1, 0); U.spin.quaternion.premultiply(W8Q.setFromAxisAngle(W8A, t.spin)); }   // pulling, it turns slowly where it sits
-      U.glass.emissiveIntensity = t.light == null ? 1 : t.light;
+      U.glass.emissiveIntensity = 0.05 * Math.max(0, (t.light == null ? 1 : t.light) - 0.6);
     },
   },
 };
 const W8Q = new Quaternion(), W8A = new Vector3();
-function eightTex() {                 // the 8 Ball's pictures, wrapped round it: black glass with a faint violet depth, its white circle and 8 facing you, its window behind
-  const W = 512, H = 256, mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
-  const map = mk(), glow = mk(), g = map.getContext('2d'), e = glow.getContext('2d');
-  g.fillStyle = '#060409'; g.fillRect(0, 0, W, H);
-  const v = g.createRadialGradient(W * 0.75, H / 2, 4, W * 0.75, H / 2, W * 0.3); v.addColorStop(0, 'rgba(70,20,120,.55)'); v.addColorStop(1, 'rgba(20,6,40,0)');   // violet deep in the glass round the window
-  g.fillStyle = v; g.fillRect(0, 0, W, H);
-  const cx = W * 0.25, cy = H / 2, R = 40;   // the circle (a sphere's picture is stretched across its middle: drawn as it should look there)
-  g.fillStyle = '#f4f2f7'; g.beginPath(); g.ellipse(cx, cy, R, R * 1.02, 0, 0, Math.PI * 2); g.fill();
-  g.strokeStyle = 'rgba(30,24,40,.35)'; g.lineWidth = 2; g.stroke();
-  g.fillStyle = '#08060c'; g.font = '900 58px Georgia, "Times New Roman", serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('8', cx, cy + 3);
-  e.fillStyle = '#000'; e.fillRect(0, 0, W, H);
-  const wx = W * 0.75, wy = H / 2, wr = 34;   // the window: dark blue-black glass, a violet triangle of light floating in it
-  g.fillStyle = '#0b0718'; g.beginPath(); g.ellipse(wx, wy, wr, wr * 1.02, 0, 0, Math.PI * 2); g.fill();
-  const tri = q => { q.beginPath(); q.moveTo(wx, wy - wr * 0.62); q.lineTo(wx + wr * 0.56, wy + wr * 0.38); q.lineTo(wx - wr * 0.56, wy + wr * 0.38); q.closePath(); };
-  const halo = e.createRadialGradient(wx, wy, 2, wx, wy, wr * 1.25); halo.addColorStop(0, 'rgba(200,120,255,1)'); halo.addColorStop(0.45, 'rgba(120,40,230,.75)'); halo.addColorStop(1, 'rgba(40,0,90,0)');
-  e.fillStyle = halo; e.beginPath(); e.arc(wx, wy, wr * 1.25, 0, Math.PI * 2); e.fill();
-  e.fillStyle = 'rgba(235,205,255,1)'; tri(e); e.fill();
-  g.fillStyle = 'rgba(150,80,240,1)'; tri(g); g.fill();
-  return { map, glow };
+function eightTex() {                 // the 8 Ball's picture, wrapped round it: glossy black, a white circle with a bold black 8 on one side (drawn as it should look on the ball's middle)
+  const W = 512, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), cx = W * 0.5, cy = H / 2, R = 40;
+  g.fillStyle = '#050407'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#f4f3f1'; g.beginPath(); g.ellipse(cx, cy, R, R * 1.02, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#060508'; g.font = '900 62px Exo, "Arial Black", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('8', cx, cy + 3);
+  return c;
 }
 // The striped wall across the middle as a match starts (the owner's design, 2026-12-14): a bar of concrete with hazard tape along
 // its top (the game paints both pictures: face, top), a steel post at each end with a yellow siren light spinning on it while the
