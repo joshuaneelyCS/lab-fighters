@@ -2,7 +2,9 @@
 // (for the captions). ElevenLabs when its key is on this Mac, otherwise the free Kokoro voice (voice_kokoro.py).
 // Every line is kept (clips/cache/voice/), keyed by its words and the voice, so a line is only ever made, and paid for, once.
 // The ElevenLabs key: ~/.lab-fighters/elevenlabs.key (one line), or ELEVENLABS_API_KEY. Never in the repo.
-// The voice's settings: tools/content/voice.json.
+// The voice's settings: tools/content/voice.json. With "take": true a clip's lines are read in one go, as one performance (the
+// way a person records a voiceover), then cut apart at the lines; otherwise each line on its own. Directions in brackets, like
+// [excited] or [laughs], are for ElevenLabs' v3 voices: never said, never in the captions (and left out for Kokoro).
 // As a module: makeVoice(lines, {cache, engine}) -> [{text, file, dur, words: [{w, a, b}]}] (a, b: seconds into the line)
 // From the shell: node tools/content/voice.mjs "A line." ["Another."]   (prints where each was saved; --engine kokoro to force it)
 //                 node tools/content/voice.mjs --voices                 (lists the ElevenLabs voices on the account)
@@ -24,27 +26,54 @@ export function elevenKey() {
 }
 const probe = f => +execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f]).toString().trim();
 
-// ElevenLabs: the line and, letter by letter, when each is said; turned into words
-async function eleven(text, file, key, E) {
+export const untag = s => s.replace(/\[[^\]]*\]\s*/g, '').replace(/\s+/g, ' ').trim();   // a line without its directions
+
+// ElevenLabs: the text as a WAV (at E.tempo: a little quicker, same pitch) and, letter by letter, when each is said
+async function elevenRaw(text, file, key, E) {
   const r = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${E.voice_id}/with-timestamps?output_format=mp3_44100_128`, {
     method: 'POST', headers: {'xi-api-key': key, 'content-type': 'application/json'},
     body: JSON.stringify({text, model_id: E.model_id, voice_settings: E.voice_settings})
   });
   if (!r.ok) throw new Error(`ElevenLabs said ${r.status}: ${(await r.text()).slice(0, 300)}`);
-  const j = await r.json();
+  const j = await r.json(), k = E.tempo || 1;
   const mp3 = file.replace(/\.wav$/, '.mp3');
   fs.writeFileSync(mp3, Buffer.from(j.audio_base64, 'base64'));
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', mp3, '-ar', '48000', '-ac', '1', file]);
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', mp3, ...(k !== 1 ? ['-af', `atempo=${k}`] : []), '-ar', '48000', '-ac', '1', file]);
   fs.rmSync(mp3);
-  const al = j.alignment || j.normalized_alignment, words = [];
-  let cur = null;
-  al.characters.forEach((ch, i) => {
-    if (/\s/.test(ch)) { if (cur) { words.push(cur); cur = null; } return; }
-    if (!cur) cur = {w: '', a: al.character_start_times_seconds[i], b: 0};
-    cur.w += ch; cur.b = al.character_end_times_seconds[i];
-  });
+  const al = j.alignment || j.normalized_alignment;
+  return {chars: al.characters, a: al.character_start_times_seconds.map(t => t / k), b: al.character_end_times_seconds.map(t => t / k)};
+}
+// letters [from, to) of an alignment as words, times from t0; a direction in brackets is no word
+function wordsOf(al, from, to, t0) {
+  const words = []; let cur = null, tag = false;
+  for (let i = from; i < to; i++) {
+    const ch = al.chars[i];
+    if (ch === '[') tag = true;
+    if (tag) { if (ch === ']') tag = false; continue; }
+    if (/\s/.test(ch)) { if (cur) { words.push(cur); cur = null; } continue; }
+    if (!cur) cur = {w: '', a: +(al.a[i] - t0).toFixed(3), b: 0};
+    cur.w += ch; cur.b = +(al.b[i] - t0).toFixed(3);
+  }
   if (cur) words.push(cur);
   return words;
+}
+async function eleven(text, file, key, E) { const al = await elevenRaw(text, file, key, E); return wordsOf(al, 0, al.chars.length, 0); }
+// one take of every line, cut apart where one line ends and the next begins (in the quiet between them, with a short fade)
+async function elevenTake(todo, key, E, takeFile) {
+  const parts = [], spans = [];
+  for (const o of todo) {          // (a line ends as a sentence, or as it was written: "a rubber hand,")
+    const t = /[\w"')\]]$/.test(o.text.trim()) ? o.text.trim() + '.' : o.text.trim();
+    spans.push([parts.join(' ').length + (parts.length ? 1 : 0)]); parts.push(t); spans[spans.length - 1].push(parts.join(' ').length);
+  }
+  const text = parts.join(' '), al = await elevenRaw(text, takeFile, key, E), len = probe(takeFile);
+  const first = (s, e) => { for (let i = s; i < e; i++) if (!/\s/.test(al.chars[i])) return i; return s; };
+  const last = (s, e) => { for (let i = e - 1; i >= s; i--) if (!/\s/.test(al.chars[i])) return i; return e - 1; };
+  const on = spans.map(([s, e]) => [al.a[first(s, e)], al.b[last(s, e)]]);
+  todo.forEach((o, i) => {
+    const a = Math.max(i ? (on[i - 1][1] + on[i][0]) / 2 : 0, on[i][0] - 0.08), b = Math.min(i < todo.length - 1 ? (on[i][1] + on[i + 1][0]) / 2 : len, on[i][1] + 0.18);
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', takeFile, '-af', `atrim=${a.toFixed(3)}:${b.toFixed(3)},asetpts=N/SR/TB,afade=t=in:d=0.012,areverse,afade=t=in:d=0.03,areverse`, o.file]);
+    o.words = wordsOf(al, spans[i][0], spans[i][1], a);
+  });
 }
 
 // where a line's speech starts and ends (the voice leaves a little quiet round it)
@@ -73,20 +102,22 @@ export async function makeVoice(lines, {cache = path.join(root, 'clips/cache/voi
   const E = Object.assign({}, SET.elevenlabs, voice ? {voice_id: voice} : {});   // (a recipe or --voice can name another ElevenLabs voice)
   const plain = o => JSON.stringify(o, (k, v) => k.startsWith('_') ? undefined : v);   // (a voice's notes don't make it new)
   const who = use === 'elevenlabs' ? plain(E) : plain(SET.kokoro);
-  const out = [], todo = [];
-  for (const text of lines) {
-    const id = crypto.createHash('sha1').update(use + '|' + who + '|' + text).digest('hex').slice(0, 16);
+  const out = [], todo = [], take = use === 'elevenlabs' && E.take && lines.length > 1;
+  const tid = take ? crypto.createHash('sha1').update(use + '|' + who + '|' + lines.join('\n')).digest('hex').slice(0, 12) : '';
+  for (const [n, text] of lines.entries()) {
+    const id = take ? `take${tid}-${n}` : crypto.createHash('sha1').update(use + '|' + who + '|' + text).digest('hex').slice(0, 16);
     const file = path.join(cache, `${use}-${id}.wav`), meta = file.replace(/\.wav$/, '.json');
     const o = {text, file, meta, engine: use};
     if (fs.existsSync(meta)) Object.assign(o, JSON.parse(fs.readFileSync(meta, 'utf8')));
     else todo.push(o);
     out.push(o);
   }
-  if (todo.length && use === 'elevenlabs') for (const o of todo) o.words = await eleven(o.text, o.file, key, E);
+  if (todo.length && take) { await elevenTake(out, key, E, path.join(cache, `${use}-take${tid}.wav`)); todo.splice(0, todo.length, ...out); }   // (a take is all or nothing)
+  else if (todo.length && use === 'elevenlabs') for (const o of todo) o.words = await eleven(o.text, o.file, key, E);
   if (todo.length && use === 'kokoro') {
     execFileSync(path.join(VENV, 'bin/python'), [path.join(here, 'voice_kokoro.py'), SET.kokoro.voice, String(SET.kokoro.speed)],
-      {input: JSON.stringify(todo.map(o => ({text: o.text, file: o.file}))), env: Object.assign({}, process.env, {VIRTUAL_ENV: VENV, PATH: path.join(VENV, 'bin') + ':' + process.env.PATH}), stdio: ['pipe', 'pipe', 'pipe'], maxBuffer: 1 << 26});
-    for (const o of todo) o.words = spread(o.text, speechSpan(o.file));
+      {input: JSON.stringify(todo.map(o => ({text: untag(o.text), file: o.file}))), env: Object.assign({}, process.env, {VIRTUAL_ENV: VENV, PATH: path.join(VENV, 'bin') + ':' + process.env.PATH}), stdio: ['pipe', 'pipe', 'pipe'], maxBuffer: 1 << 26});
+    for (const o of todo) o.words = spread(untag(o.text), speechSpan(o.file));
   }
   for (const o of todo) { o.dur = probe(o.file); fs.writeFileSync(o.meta, JSON.stringify({dur: o.dur, words: o.words})); }
   return out.map(({meta, ...o}) => o);

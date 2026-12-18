@@ -1,9 +1,11 @@
 {
-  "_": "The clip factory's voice (tools/content/voice.mjs). Change a voice here and every line is made again with it. elevenlabs: voice_id from `node tools/content/voice.mjs --voices` (the account's) or any shared library voice's id; kokoro: the free backup's voice (am_michael, am_fenrir, am_puck, af_heart, af_bella ...) and speed.",
+  "_": "The clip factory's voice (tools/content/voice.mjs). Change a voice here and every line is made again with it (keys starting _ are notes). elevenlabs: voice_id from `node tools/content/voice.mjs --voices` (the account's) or any shared library voice's id; kokoro: the free backup's voice (am_michael, am_fenrir, am_puck, af_heart, af_bella ...) and speed.",
   "elevenlabs": {
     "voice_id": "XwoZPZxbynR76suxXMHd", "_voice": "Luke, upbeat gaming commentator (ElevenLabs' shared library; the owner asked for a gamer YouTuber voice)",
-    "model_id": "eleven_multilingual_v2",
-    "voice_settings": {"stability": 0.4, "similarity_boost": 0.8, "style": 0.35, "use_speaker_boost": true, "speed": 1.06}
+    "model_id": "eleven_v3", "_model": "v3: the most lively, and it takes directions in brackets ([excited], [laughs], [curious], [whispers]); stability 0 (Creative), 0.5 (Natural) or 1 (Robust): Creative moved its pitch about 40% more in a test (2026-12-18), the owner found v2 monotone",
+    "voice_settings": {"stability": 0.0},
+    "take": true, "_take": "the whole script read in one go, then cut at the lines: one performance, the way a creator records it",
+    "tempo": 1.1, "_tempo": "v3 talks slowly: played this much quicker (same pitch)"
   },
   "kokoro": {"voice": "am_michael", "speed": 1.1}
 }
