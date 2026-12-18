@@ -38,17 +38,22 @@ const WORTH = {hit: e => (e.dmg >= 50 ? 4 : e.dmg >= 15 ? 2 : 0.4), boom: 2.5, b
 const worth = e => { const w = WORTH[e.type]; return typeof w === 'function' ? w(e) : w || 0; };
 
 // ---------- footage ----------
-function footage(R) {
-  const seed = (R.footage && R.footage.seed) ?? 7, dir = path.join(OUT, 'footage', 'seed-' + seed);
-  if (flag('refilm') || !fs.existsSync(path.join(dir, 'track.json'))) {
-    console.log(`  filming a match (seed ${seed}): a few minutes`);
-    const r = spawnSync('node', [path.join(here, 'film.mjs'), '--out', dir, '--seed', String(seed), '--seconds', String((R.footage && R.footage.seconds) || 110)], {stdio: 'inherit'});
+function footage(R, name) {
+  const F = R.footage || {}, seed = F.seed ?? 7, scene = F.scene ? JSON.stringify(F.scene) : null;
+  const dir = path.join(OUT, 'footage', scene ? 'scene-' + name : 'seed-' + seed), sf = path.join(dir, 'scene.json');
+  const stale = scene && (!fs.existsSync(sf) || fs.readFileSync(sf, 'utf8') !== scene);   // (a staged match is filmed again when its scene changes)
+  if (flag('refilm') || stale || !fs.existsSync(path.join(dir, 'track.json'))) {
+    console.log(`  filming ${scene ? 'the staged match' : `a match (seed ${seed})`}: a few minutes`);
+    fs.mkdirSync(dir, {recursive: true}); if (scene) fs.writeFileSync(sf + '.new', scene);
+    const r = spawnSync('node', [path.join(here, 'film.mjs'), '--out', dir, '--seed', String(seed), '--seconds', String(F.seconds || (scene ? 90 : 110)),
+      '--dsf', String(F.dsf || (scene ? 4 : 2.5)), ...(scene ? ['--scene', sf + '.new'] : [])], {stdio: 'inherit'});   // (staged: sharp enough for close-ups)
     if (r.status) throw new Error('filming failed');
+    if (scene) fs.renameSync(sf + '.new', sf);
   }
   const T = JSON.parse(fs.readFileSync(path.join(dir, 'track.json'), 'utf8'));
   T.dir = dir; T.src = f => path.join(dir, 'frames', String(f).padStart(6, '0') + '.jpg');
   const won = (T.frames.find(f => f.winner) || {}).winner;
-  if (won !== 'p') console.log(`  NOTE: in this match (seed ${seed}) the bottom player ${won ? 'loses' : "doesn't win"}: pick another seed for an ad`);
+  if (won !== 'p' && !scene) console.log(`  NOTE: in this match (seed ${seed}) the bottom player ${won ? 'loses' : "doesn't win"}: pick another seed for an ad`);
   const lumFile = path.join(dir, 'lum.json');   // how bright each frame is (measured once): the fades around the winner's film are cut out
   if (!fs.existsSync(lumFile) || fs.statSync(lumFile).mtimeMs < fs.statSync(path.join(dir, 'track.json')).mtimeMs)
     spawnSync(path.join(VENV, 'bin/python'), [path.join(here, 'edit.py'), '--lum', dir], {stdio: 'inherit'});
@@ -109,9 +114,68 @@ function autoCut(T, R) {
   return [...segs.filter(x => x[2] === 'intro'), ...shows, ...segs.filter(x => x[2] === 'action').sort(byTime), ...(koSeg ? [koSeg] : []), ...(vic ? [vic] : [])];
 }
 
+// ---------- a staged match's cut: one shot per scene mark, as long as its action and its words need ----------
+// R.shots: [{mark, voice: line | [lines], tag, cam: {at: [x, y] of the frame, zoom, push}, after, min, len}], a line {text, on: event, own, lead}
+// is said as that event happens in the shot (its first); R.outro: a line said over the end card.
+const KEY = new Set(['hit', 'block', 'ate', 'dissolve', 'grab', 'fling', 'land', 'boom', 'burst', 'crack', 'bearhit', 'handblast', 'crawlhit', 'gate']);
+async function stagedCut(T, R) {
+  const S = T.fps, N = T.frames.length, marks = T.events.filter(e => e.type === 'mark'), lines = [];
+  R.shots.forEach((sh, k) => [].concat(sh.voice || []).forEach(l => lines.push(Object.assign({}, typeof l === 'string' ? {text: l} : l, {shot: k}))));
+  if (R.outro) lines.push({text: R.outro, outro: true});
+  const vo = await makeVoice(lines.map(l => l.text), {cache: path.join(OUT, 'cache', 'voice'), engine: ENGINE, voice: R.voice_id});
+  const segs = []; let clip = 0, cursor = R.voice_start ?? 0.25;
+  R.shots.forEach((sh, k) => {
+    const m = marks.find(e => e.name === sh.mark); if (!m) throw new Error(`no "${sh.mark}" in the footage: film it again (--refilm)`);
+    const a = m.f + Math.round((sh.skip || 0) * S), next = marks.find(e => e.f > m.f), lim = (next ? next.f : N) - 1;
+    const key = T.events.filter(e => e.f >= a && e.f <= lim && KEY.has(e.type));
+    let said = 0;
+    vo.forEach((v, i) => {
+      const L = lines[i]; if (L.shot !== k) return;
+      let want = clip + 0.12;
+      if (L.on) { const e = T.events.find(e => e.f >= a && e.f <= lim && e.type === L.on && (!L.own || e.own === L.own)); if (e) want = clip + (e.f - a) / S - (L.lead ?? 0.05); else console.log(`  (no ${L.on} in the ${sh.mark} shot)`); }
+      v.start = Math.max(cursor, want); cursor = v.start + v.dur + (L.gap ?? 0.1); said = Math.max(said, cursor - clip);
+    });
+    const act = key.length ? (key[key.length - 1].f - a) / S + (sh.after ?? 0.9) : 0;
+    const len = Math.min(sh.len ?? Math.max(act, said + 0.2, sh.min ?? 1.2), (lim - a + 1) / S);
+    if (said + 0.2 > len + 0.05) console.log(`  (the ${sh.mark} shot's words run ${(said + 0.2 - len).toFixed(1)} s into the next: shorten them, or wait longer in the scene)`);
+    const b = a + Math.round(len * S) - 1;
+    segs.push([a, b, sh.mark, Object.assign({}, sh.cam || {}), sh]);
+    clip += (b - a + 1) / S;
+  });
+  return {lines, vo, segs, cursor};
+}
+
 // ---------- the camera: for each frame of a segment, the window into it ----------
-function camera(T, [a, b, kind]) {
-  const d = T.dsf, S = T.fps, rob = T.robots || {p: [216, 670], b: [216, 150]};
+// (in the filmed frame's pixels, which may be sharper than the clip's: T.w x T.h)
+function camera(T, [a, b, kind, cam]) {
+  const FW = T.w || W, FH = T.h || H, d = T.dsf;
+  const box = (z, cx, cy) => { const w = FW / z, h = FH / z; return [clamp(cx - w / 2, 0, FW - w), clamp(cy - h / 2, 0, FH - h), w, h].map(v => +v.toFixed(2)); };
+  if (cam) {                       // a staged shot: steady, pushing in slowly. at: where (fractions of the frame); to: {at, zoom} it moves to
+    const z0 = cam.zoom ?? 1.06, push = cam.push ?? 0.03, at = cam.at || [0.5, 0.5], to = cam.to || null, out = [], n = Math.max(1, b - a);
+    let tgt = null;
+    if (cam.follow) {              // or after what's happening (the finger drawing, what's moving, where things land), gliding
+      let last = [at[0] * FW, at[1] * FH];
+      tgt = [];
+      for (let f = a; f <= b; f++) {
+        const fr = T.frames[f], pts = fr.moving.map(m => m.at).concat(fr.finger ? [fr.finger, fr.finger] : []).filter(p => p && p[0] != null && p[1] != null);
+        for (const e of T.events) if (e.at && e.at[0] != null && e.at[1] != null && f >= e.f && f < e.f + T.fps * 0.8 && KEY.has(e.type)) pts.push(e.at, e.at);
+        if (pts.length) last = [pts.reduce((t, p) => t + p[0], 0) / pts.length * d, pts.reduce((t, p) => t + p[1], 0) / pts.length * d + (cam.lead || 0) * FH];
+        tgt.push(last.slice());
+      }
+      const k = 0.035;             // (both ways: it sets off before things move, and never jerks)
+      for (let i = 1; i < tgt.length; i++) for (let j = 0; j < 2; j++) tgt[i][j] = tgt[i - 1][j] + (tgt[i][j] - tgt[i - 1][j]) * k;
+      for (let i = tgt.length - 2; i >= 0; i--) for (let j = 0; j < 2; j++) tgt[i][j] = tgt[i + 1][j] + (tgt[i][j] - tgt[i + 1][j]) * k;
+    }
+    for (let f = a; f <= b; f++) {
+      const u = (f - a) / n, s = u * u * (3 - 2 * u);
+      let z = z0, cx = at[0] * FW, cy = at[1] * FH;
+      if (to) { z = z0 + ((to.zoom ?? z0) - z0) * s; cx += ((to.at || at)[0] * FW - cx) * s; cy += ((to.at || at)[1] * FH - cy) * s; }
+      if (tgt) [cx, cy] = tgt[f - a];
+      out.push(box(z * (1 + push * u), cx, cy));
+    }
+    return out;
+  }
+  const S = T.fps, dd = W / (FW / d), rob = T.robots || {p: [216, 670], b: [216, 150]};
   const still = kind === 'intro' || kind === 'win';
   const tgt = [];
   for (let f = a; f <= b; f++) {
@@ -119,10 +183,10 @@ function camera(T, [a, b, kind]) {
     let z = 1, cx = W / 2, cy = H / 2;
     if (!still) {
       const mine = fr.moving.filter(m => m.own === 'p'), all = fr.moving;
-      if (fr.finger) { z = 1.24; cx = fr.finger[0] * d; cy = fr.finger[1] * d - 120; }
+      if (fr.finger) { z = 1.24; cx = fr.finger[0] * dd; cy = fr.finger[1] * dd - 120; }
       else if (all.length) {
         const m = (mine.length ? mine : all).slice(-1)[0];
-        z = 1.1; cx = W / 2 + (m.at[0] * d - W / 2) * 0.5; cy = m.at[1] * d;
+        z = 1.1; cx = W / 2 + (m.at[0] * dd - W / 2) * 0.5; cy = m.at[1] * dd;
       }
       let best = null;   // a hit, a blast, a bite close by in time: lean in on it
       for (const e of T.events) {
@@ -132,15 +196,15 @@ function camera(T, [a, b, kind]) {
         const k = 1 - Math.abs(e.f - f) / (S * 0.45);
         if (!best || k * worth(e) > best.k) best = {k: k * worth(e), at, w: k};
       }
-      if (best) { const w = Math.min(1, best.w * 1.4); z = z + (1.3 - z) * w; cx = cx + (best.at[0] * d - cx) * w; cy = cy + (best.at[1] * d - cy) * w; }
+      if (best) { const w = Math.min(1, best.w * 1.4); z = z + (1.3 - z) * w; cx = cx + (best.at[0] * dd - cx) * w; cy = cy + (best.at[1] * dd - cy) * w; }
       if (kind === 'ko' && f >= T.frames.findIndex(x => x.phase === 'ko')) { z = 1; cx = W / 2; cy = H / 2; }   // the knockout's words fill the screen: all of it
     }
-    tgt.push([z, cx, cy]);
+    tgt.push([z, cx * FW / W, cy * FH / H]);
   }
   const k = 0.07, s = tgt.map(v => v.slice());   // smoothed both ways, so it moves before things happen, not after
   for (let i = 1; i < s.length; i++) for (let j = 0; j < 3; j++) s[i][j] = s[i - 1][j] + (s[i][j] - s[i - 1][j]) * k;
   for (let i = s.length - 2; i >= 0; i--) for (let j = 0; j < 3; j++) s[i][j] = s[i + 1][j] + (s[i][j] - s[i + 1][j]) * k;
-  return s.map(([z, cx, cy]) => { const w = W / z, h = H / z; return [clamp(cx - w / 2, 0, W - w), clamp(cy - h / 2, 0, H - h), w, h].map(v => +v.toFixed(2)); });
+  return s.map(([z, cx, cy]) => box(z, cx, cy));
 }
 
 // ---------- the song on Aux, from the game's own file ----------
@@ -156,10 +220,13 @@ function song(id) {
 async function make(file) {
   const R = JSON.parse(fs.readFileSync(file, 'utf8')), name = R.name || path.basename(file, '.json');
   console.log(`${name}`);
-  const T = footage(R), S = T.fps;
-  const lines = (R.voice || []).map(l => typeof l === 'string' ? {text: l} : l);
-  R.shows = lines.filter(l => l.show).map(l => l.show);
-  const segs = Array.isArray(R.cut) ? R.cut.map(([a, b, k]) => [Math.round(a * S), Math.round(b * S), k || 'action']) : autoCut(T, R);
+  const T = footage(R, name), S = T.fps;
+  let lines = (R.voice || []).map(l => typeof l === 'string' ? {text: l} : l), segs, vo = null, said = 0;
+  if (R.shots) ({lines, vo, segs, cursor: said} = await stagedCut(T, R));
+  else {
+    R.shows = lines.filter(l => l.show).map(l => l.show);
+    segs = Array.isArray(R.cut) ? R.cut.map(([a, b, k]) => [Math.round(a * S), Math.round(b * S), k || 'action']) : autoCut(T, R);
+  }
   const work = path.join(OUT, 'cache', 'work-' + name);
   fs.rmSync(work, {recursive: true, force: true}); fs.mkdirSync(work, {recursive: true});
 
@@ -180,9 +247,10 @@ async function make(file) {
   const dur = frames.length / S;
 
   // the voice, line after line: {"show": card} waits for its shot, {"at": "ko"} leads into the knockout (done before the announcer)
-  const vo = lines.length ? await makeVoice(lines.map(l => l.text), {cache: path.join(OUT, 'cache', 'voice'), engine: ENGINE}) : [];
   let t = R.voice_start ?? 0.3;
-  vo.forEach((v, i) => {
+  if (vo) { t = said; vo.forEach((v, i) => { if (lines[i].outro) { v.start = Math.max(t, body + 0.3); t = v.start + v.dur; } }); }   // (a staged cut has placed its lines: only the end card's is left)
+  else vo = lines.length ? await makeVoice(lines.map(l => l.text), {cache: path.join(OUT, 'cache', 'voice'), engine: ENGINE, voice: R.voice_id}) : [];
+  if (!R.shots) vo.forEach((v, i) => {
     const L = lines[i], want = L.at === 'ko' ? (at.ko ?? t) + 0.1 : typeof L.at === 'number' ? L.at : L.show && at['show:' + L.show] != null ? at['show:' + L.show] + 0.15 : t;
     v.start = Math.max(t, want); t = v.start + v.dur + (lines[i].gap ?? 0.12);
   });
@@ -206,6 +274,11 @@ async function make(file) {
     });
   });
   if (R.hook) { cards.push({id: 'hook', kind: 'hook', text: R.hook}); show.push(['hook', 0.04, R.hook_s || 2.4, 'pop', H * 0.215]); }
+  if (R.shots) segs.forEach((sg, k) => {   // each staged shot's card: its letter and its name, for as long as the shot
+    const sh = sg[4]; if (!sh.tag) return;
+    const a = at[sg[2]], b = k + 1 < segs.length ? at[segs[k + 1][2]] : body;
+    cards.push({id: 'shot' + k, kind: 'tag', text: sh.tag}); show.push(['shot' + k, a + 0.08, b - 0.04, 'pop', H * (sh.tag_y ?? 0.13)]);
+  });
   for (const [i, g] of (R.tags || []).entries()) { cards.push({id: 'tag' + i, kind: 'tag', text: g.text}); show.push(['tag' + i, g.at, g.at + (g.s || 1.6), 'pop', H * (g.y || 0.6)]); }
   if (endLen) { cards.push({id: 'end', kind: 'end', title: R.cta || 'Coming soon to iPhone', sub: R.handle || '@anythstudios'}); show.push(['end', body + 0.15, dur + 1, 'end', H / 2]); }
   fs.writeFileSync(path.join(work, 'cards-spec.json'), JSON.stringify({cards}));

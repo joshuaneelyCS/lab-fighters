@@ -45,11 +45,22 @@ Each recipe becomes, in `clips/` (never committed):
 - `footage.seed`: which match. A new seed films a new match the first time it's used. `--refilm` films them again (after the game changes).
 - Optional: `length` (seconds, default 26), `cta` (end card, default "Coming soon to iPhone"), `handle` (default @anythstudios), `tags` (`[{"text", "at"}]` labels), `music: false`, `music_vol`, `voice_vol`, `fill: true` (adds the best other moments after the script's shots), `cut` (`[[from, to], ...]` seconds, in place of the automatic cut), `end: false`.
 
+## A staged video (one move at a time)
+
+For explaining the game, a match can be staged instead of played: the bot is off, the board is emptied between moves, and the
+other side's star, wall or crawler is put down by the script, so each shot shows one thing. `recipes/counters.json` is one
+(star, then a wall against it, then an acid crawler against the wall, then a rubber hand against the crawler).
+
+- `footage.scene`: the steps, done in order (film.mjs lists them all): `{"mark": "star"}` starts a shot; `{"p": "draw", "card": "spear", "at": [0.5, 0.62]}` draws a card with a finger on your side; `{"p": "flick", "to": "robot"}` throws it; `{"b": "shoot" | "wall" | "crawl" | "hand", "at": [x, y], "to": [x, y]}` is the other side's move; `{"until": "hit"}` waits for the game to log that; `{"clear": true}` empties the board. Places are fractions of the board: x across, y from their end (0) to yours (1). Keep moves near the middle line: things walk and fly slowly.
+- `shots`: one per mark, in order: `voice` (a line, or lines; `{"text": "Boom!", "on": "hit"}` is said as that happens), `tag` (the card's letter and name, on screen for the shot) and `cam`: `{"follow": true, "zoom": 1.5}` glides after what's happening, `{"at": [0.5, 0.3], "zoom": 1.6, "to": {"at": [0.5, 0.5], "zoom": 1}}` moves from one framing to another (fractions of the frame).
+- `outro`: a line said over the end card. `caption_y`: where the captions sit (0.27: above the action).
+- A staged match is filmed at 1728x3072, so close-ups stay sharp, and again whenever its scene changes.
+
 Keep scripts short: about 2.5 words a second, 50 to 60 words for a 26-second clip. Say only what the clip shows and what the game does.
 
 ## The voice
 
-- **ElevenLabs**: put the API key in `~/.lab-fighters/elevenlabs.key` (one line; never in the repo). `node tools/content/voice.mjs --voices` lists the account's voices; put the chosen `voice_id` in `voice.json`. A paid plan is needed to use it in ads.
+- **ElevenLabs**: the API key is in `~/.lab-fighters/elevenlabs.key` (one line; never in the repo). The voice is Luke, a gaming commentator from ElevenLabs' shared library (the owner asked for a YouTuber who plays games). `node tools/content/voice.mjs --voices` lists the account's own voices; any voice's id goes in `voice.json` (every clip), or `voice_id` in a recipe (that clip). `node tools/content/voice.mjs --voice ID "a line"` tries one. A paid plan is needed to use it in ads (the account has one).
 - **Kokoro** (the backup, free, Apache 2.0): runs on this Mac. Its voice and speed are in `voice.json`. It gives no word timings, so its captions follow an estimate.
 - `--engine kokoro` or `--engine elevenlabs` picks one for a run.
 
