@@ -1,5 +1,6 @@
-# Makes a construct's card: its picture behind glass, in the owner's hex frame (frame.webp, the owner's own picture, 2026-12-18).
-# Every construct card is made with this, so they all share the one frame.
+# Makes a construct's card: its picture behind glass, in the owner's hex frame (frame.webp: their picture, frame_owner.webp,
+# evened out by even_frame.py, 2026-12-18). Every new construct card is made with this, so they share the one frame. (The Salt
+# Ninja Star, Silica Wall and Rubber Hand keep their original painted cards: the owner's choice, 2026-12-18.)
 #
 #   python3 tools/cards/make.py <art> <out.webp> [--hex cx,cy,a] [--zoom z] [--shift dx,dy] [--embed NAME] [--preview p.png]
 #   python3 tools/cards/make.py --all [DIR] [--preview] [--embed] [--only spear,wall]   (the game's cards, as cards.json lists them)
@@ -40,11 +41,8 @@ def premul_resize(im, size, box=None):
 
 
 def frame():
-    """The owner's frame cut to its own edge and fitted to the card box (it is 2% squatter than a regular hexagon)."""
-    fr = Image.open(os.path.join(HERE, 'frame.webp')).convert('RGBA')
-    a = np.asarray(fr)[..., 3]
-    ys, xs = np.where(a > 128)
-    fr = premul_resize(fr, (WW, WH), box=(int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1))
+    """The frame, already the card box's shape (even_frame.py makes it from the owner's picture)."""
+    fr = premul_resize(Image.open(os.path.join(HERE, 'frame.webp')).convert('RGBA'), (WW, WH))
     f = np.asarray(fr).astype(np.float32) / 255
     f[..., 3] = np.where(f[..., 3] < 4 / 255, 0, f[..., 3])       # no haze round the outside
     return f
