@@ -177,7 +177,7 @@ What you win from other players is **Chemical X** (a win is 30, `LF_CONFIG.ratin
 | 2 Chain Reaction | 300 | Rubber Hand, Bouncy Bomb |
 | 3 Ricochet | 700 | Lithium Battery, Laser Cannon, Mirror |
 | 4 High Voltage | 1200 | Water Bearer |
-| 5 Quantum | 1800 | none yet |
+| 5 Quantum | 1800 | Croaker |
 | 6 Volatile | 2500 | none yet |
 | 7 Critical Mass | 3200 | none yet |
 | 8 Meltdown | 4000 | none yet |
