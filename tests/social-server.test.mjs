@@ -17,7 +17,7 @@ const codeOf = cid => Array.from(crypto.createHash('sha256').update('lf-friend:'
 const run = id().slice(0, 6);   // this run's own made-up networks, so other phones on the same local server don't count as near
 
 function phone(name, where = {}, cid = id()) {
-  const q = new URLSearchParams(); if (where.net) q.set('net', run + where.net); if (where.geo) q.set('geo', where.geo); if (where.quiet) q.set('quiet', where.quiet);
+  const q = new URLSearchParams(); if (where.net) q.set('net', run + where.net); if (where.geo) q.set('geo', where.geo); if (where.colo) q.set('colo', run + where.colo); if (where.quiet) q.set('quiet', where.quiet);
   const ws = new WebSocket(URL + (q.size ? '?' + q : '')), got = [], waits = [];
   ws.on('message', d => { const s = String(d), m = s === 'pong' ? {t: 'pong'} : JSON.parse(s); if (m.t === 'soc') { P.lists = m; return; } got.push(m); for (const w of waits.slice()) if (w.f(m)) { waits.splice(waits.indexOf(w), 1); w.res(m); } });
   const P = {
@@ -60,6 +60,19 @@ try {
   ok(codes(sc.near) === E.code, 'Cara sees Eve (a few km away) and not Dan (another city): ' + codes(sc.near));
   const sd = await D.soc();
   ok(sd.near.length === 0, 'Dan, far from everyone, has nobody near');
+  // phones on mobile data are often placed tens of km off, or at a country's middle (the owner, 2026-12-17: a friend in the same room
+  // never showed): after the close ones, the same area (150 km) and then the same Cloudflare data centre count as near too
+  const K = phone('Kim', {net: 'k', geo: '40.23,-111.66'}), Pt = phone('Pat', {net: 'p', geo: '40.30,-111.70'}), L = phone('Lee', {net: 'l', geo: '40.76,-111.89'});
+  const M = phone('Mo', {net: 'm', geo: '37.75,-97.82', colo: 'x'}), N = phone('Ned', {net: 'n', geo: '47.61,-122.33', colo: 'x'}), Ol = phone('Oli', {net: 'o', colo: 'x'});
+  await Promise.all([K, Pt, L, M, N, Ol].map(P => online(P)));
+  const sk = await K.soc(m => m.near.length >= 2);
+  ok(sk.near.map(c => c.name).join() === 'Pat,Lee', 'Kim sees Pat (8 km) and then Lee (60 km away), nearest first, and no one else: ' + sk.near.map(c => c.name).join());
+  const sn = await N.soc(m => m.near.length >= 2);
+  ok(sn.near.map(c => c.name).join() === 'Mo,Oli', 'Ned sees Mo and Oli, placed far off but on the same data centre, and not Kim or Lee: ' + sn.near.map(c => c.name).join());
+  ok(!(await D.soc()).near.length && !(await L.soc()).near.some(c => c.name === 'Mo'), 'and still nobody for Dan, and no Mo for Lee');
+  L.send({t: 'ask', to: K.code});
+  ok((await K.wait('asked')).from.code === L.code, 'a player in the same area can be challenged');
+  for (const P of [K, Pt, L, M, N, Ol]) P.close();
   ok(sd.friends.length === 0, 'Dan added Alice, but she isn\'t online for him until she has him too');
   const sa2 = await A.soc(m => m.fans.length >= 1);
   ok(codes(sa2.fans) === D.code && sa2.fans[0].name === 'Dan', 'Alice is told Dan added her (so her game can add him back)');

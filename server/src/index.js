@@ -3,7 +3,8 @@
 // each phone publishes (its "presence": the host's whole duel, or the guest's casts) to the other. The game itself runs
 // on the host's phone, as in a link duel (index.html, "live duels"). Nobody else searching: the game plays a bot.
 // The Social tab rides on the same socket: each phone has a friend code (made here from its id, so nobody can take
-// someone else's), sees the players near it (the same network, or the same area by Cloudflare's coarse IP location)
+// someone else's), sees the players near it (the same network, or the same area by Cloudflare's coarse IP location, or failing that the
+// same Cloudflare data centre)
 // and its friends who are online, and can challenge them to a friendly duel, played like a matched one.
 //
 // Protocol (JSON text frames; "ping" gets "pong" without waking the lobby):
@@ -44,6 +45,7 @@ const RATE = 90;             // messages a second a phone may send (the game sen
 const GRACE = 15000;         // ms a dropped phone has to reconnect to its match before the other one wins
 const QUIET = 65000;         // ms without a word (phones ping every 25 s) after which a phone is taken to be gone, though its connection never closed
 const NEAR_KM = 25;          // two phones this close by Cloudflare's IP location count as near each other (the same network always does)
+const AREA_KM = 150;         // ...and, after them, phones this close: a phone on mobile data is often placed tens of km from where it is
 const NEAR_MAX = 12;         // players near you shown at once, nearest first
 const FRIENDS_MAX = 100;     // codes a phone may list as friends
 const ASKS = 12;             // challenges a phone may send a minute
@@ -53,7 +55,9 @@ const GIFT_DAYS = 120;       // days a gift waits for a player who never comes b
 const CORS = {'Access-Control-Allow-Origin': '*'};
 
 // where a phone connects from, as the lobby sees it: a hash of its network (an IPv4 address, or the /64 of an IPv6 one:
-// the phones on one Wi-Fi share it) and Cloudflare's rough location. The raw address never leaves this function.
+// the phones on one Wi-Fi share it), Cloudflare's rough location, and the Cloudflare data centre it reached (two phones side by side on
+// different mobile networks can be placed hundreds of km apart, or both at a country's middle, yet reach the same one). The raw address
+// never leaves this function.
 async function whereFrom(req, env, url) {
   const test = env.LF_TEST === '1';    // npm run server:dev: the tests pretend to be on different networks and places
   let ip = (test && url.searchParams.get('net')) || req.headers.get('CF-Connecting-IP') || '';
@@ -67,7 +71,8 @@ async function whereFrom(req, env, url) {
   if (tg) [lat, lon] = tg.split(',').map(Number);
   else if (!test && req.cf) { lat = Number(req.cf.latitude); lon = Number(req.cf.longitude); }
   const geo = Number.isFinite(lat) && Number.isFinite(lon) && (lat || lon) ? [Math.round(lat * 100) / 100, Math.round(lon * 100) / 100] : null;
-  return {net, geo};
+  const colo = String((test ? url.searchParams.get('colo') : req.cf && req.cf.colo) || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 8);
+  return {net, geo, colo};
 }
 const ABC = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';   // no 0/O or 1/I to mix up
 async function hash(s, n) { const d = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))); return Array.from(d.slice(0, n), b => ABC[b % 32]).join(''); }
@@ -85,7 +90,7 @@ export default {
     if (url.pathname === '/ws') {
       if ((req.headers.get('Upgrade') || '').toLowerCase() !== 'websocket') return new Response('Expected a WebSocket', {status: 426, headers: CORS});
       const w = await whereFrom(req, env, url), h = new Headers(req.headers);
-      h.set('x-lf-net', w.net); h.set('x-lf-geo', w.geo ? w.geo.join(',') : '');
+      h.set('x-lf-net', w.net); h.set('x-lf-geo', w.geo ? w.geo.join(',') : ''); h.set('x-lf-colo', w.colo);
       h.set('x-lf-quiet', env.LF_TEST === '1' ? url.searchParams.get('quiet') || '' : '');   // (the tests don't wait a minute)
       h.set('x-lf-gift', env.LF_TEST === '1' && url.searchParams.get('gift') === '1' ? '1' : '');   // (nor are they the owner)
       return lobby().fetch(new Request(req, {headers: h}));
@@ -178,7 +183,8 @@ export class Lobby extends DurableObject {
     this.ctx.acceptWebSocket(server);
     const net = String(req.headers.get('x-lf-net') || '').slice(0, 24), g = String(req.headers.get('x-lf-geo') || '').split(',').map(Number);
     const quiet = int(req.headers.get('x-lf-quiet') || QUIET, 100, QUIET, QUIET);
-    this.put(server, Object.assign({st: 'new', t: Date.now(), net, geo: g.length === 2 && g.every(Number.isFinite) ? g : null}, quiet === QUIET ? {} : {quiet}, req.headers.get('x-lf-gift') === '1' ? {tg: 1} : {}));
+    const colo = String(req.headers.get('x-lf-colo') || '').slice(0, 8) || null;
+    this.put(server, Object.assign({st: 'new', t: Date.now(), net, geo: g.length === 2 && g.every(Number.isFinite) ? g : null, colo}, quiet === QUIET ? {} : {quiet}, req.headers.get('x-lf-gift') === '1' ? {tg: 1} : {}));
     return new Response(null, {status: 101, webSocket: client});
   }
 
@@ -338,9 +344,12 @@ export class Lobby extends DurableObject {
     return [...by.values()];
   }
   find1(code) { return code ? this.people().find(p => p.a.code === code) || null : null; }
-  near(a, b) {                      // the same network, or close by
+  near(a, b) {                      // how near (nearest first), or -1: the same network, close by, the same area, the same data centre
     if (a.net && a.net === b.net) return 0;
-    if (a.geo && b.geo) { const d = km(a.geo, b.geo); if (d <= NEAR_KM) return 1 + d; }
+    const d = a.geo && b.geo ? km(a.geo, b.geo) : Infinity;
+    if (d <= NEAR_KM) return 1 + d;
+    if (d <= AREA_KM) return 1000 + d;
+    if (a.colo && a.colo === b.colo) return 2000 + Math.min(d, 20000);   // (the owner, 2026-12-17: a friend in the same room never showed)
     return -1;
   }
   busy(a) { return a.st === 'match' || a.st === 'search' || !!a.busy; }

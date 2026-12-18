@@ -74,7 +74,8 @@ window.LFSpray = (() => {
     const W = Math.ceil(tw + 2 * padX), H = Math.ceil(th + padT + padB), x0 = padX + left, y0 = padT + asc;
     const [cv, g] = canvas(W, H, px);
     let sc = null;
-    if (splatC) { const [c2, g2] = canvas(W, H, px); splatter(g2, {x: padX, y: y0 - size * cap, w: tw, h: size * cap}, size * 0.8, splatC, R, text.length); sc = c2; }
+    if (splatC) { const [c2, g2] = canvas(W, H, o.splatPx || px);   // (splatPx: its own sharpness; soft paint needs fewer pixels than letters)
+      splatter(g2, {x: padX, y: y0 - size * cap, w: tw, h: size * cap}, size * 0.8, splatC, R, text.length); sc = c2; }
     const [hc, hg] = canvas(W, H, px);   // the hard shadow: the word's shape in ink, a little below it
     hg.font = font; hg.lineJoin = 'round'; hg.lineWidth = line; hg.fillText(text, x0, y0 + drop); if (line) hg.strokeText(text, x0, y0 + drop);
     hg.setTransform(1, 0, 0, 1, 0, 0); hg.globalCompositeOperation = 'source-in'; hg.fillStyle = ink; hg.fillRect(0, 0, hc.width, hc.height);

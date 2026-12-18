@@ -272,13 +272,17 @@ window.LFUI = (() => {
   U.drop = el => { if (!el) return; for (const c of el.querySelectorAll('canvas')) c.width = c.height = 1; };
   // a scene that fills the screen (a victory film, the results): while one is up the arena under it is neither drawn nor
   // kept as pictures (body.scov). o.after: ms until it hides everything (its own fade in)
-  const covers = new Set();
+  // U.onCover(f): f(true) as one comes up, f(false) once none is left: what is under it lets its pixels go meanwhile (the arena,
+  // index.html coverNap; the Home robot), as iOS closed the page at the start and end of matches on phones with less memory (2026-12-17)
+  const covers = new Set(), watch = [];
+  U.onCover = f => watch.push(f);
+  const tell = on => { for (const f of watch) try { f(on); } catch (e) { console.warn(e); } };
   U.cover = (el, after = 0) => {
     covers.add(el);
-    const on = () => { if (covers.has(el)) document.body.classList.add('scov'); };
+    const on = () => { if (!covers.has(el)) return; document.body.classList.add('scov'); tell(true); };
     if (after) setTimeout(on, after); else on();
   };
-  U.uncover = el => { covers.delete(el); if (!covers.size) document.body.classList.remove('scov'); };
+  U.uncover = el => { covers.delete(el); if (covers.size || !document.body.classList.contains('scov')) return; document.body.classList.remove('scov'); tell(false); };
   const mods = [];
   U.add = (name, m) => { U[name] = m; mods.push(m); };
   U.page = n => { const m = {sandbox: U.sandbox, pass: U.badpass, shop: U.shop, social: U.social}[n]; if (m) m.render(); if (n !== 'sandbox' && n !== 'social' && U.credits) setTimeout(U.credits.warm, 400); };   // (the pages that pay credits out: the falling ones are got ready)
