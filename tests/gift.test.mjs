@@ -79,6 +79,8 @@ try {
   await K.page.evaluate(c => { LFFriends.add({ code: c }); LFUI.social.render(); }, oo);
   await until(O, () => LFOnline.social.giver, 6000);
   check('the server tells the owner\'s phone it may send gifts, and nobody else\'s', await O.page.evaluate(() => LFOnline.social.giver) && !(await K.page.evaluate(() => LFOnline.social.giver)));
+  const dev = P => P.page.evaluate(() => [LFProgress.pro.skin, LFProgress.pro.skins.includes('dev'), LFProgress.hasSkin('dev')].join());
+  check('so the owner\'s phone has the developer\'s suit, and wears it; nobody else\'s has it', await dev(O) === 'dev,true,true' && await dev(K) === 'classic,false,false', [await dev(O), await dev(K)]);
 
   // ---- 1. Send is on the owner's phone only ----
   await social(K);
@@ -97,7 +99,7 @@ try {
   // ---- 3. it comes up on the kid's Home, from the owner, and is in the save at once ----
   check('the gift comes up on the kid\'s phone', await until(K, () => !!document.querySelector('.gf-in'), 8000));
   const pop = await K.page.evaluate(() => ({ from: document.querySelector('.gf-in h2').textContent, pic: document.querySelector('.gf-in .gf-from img').src.split('/').pop(), tiles: [...document.querySelectorAll('.gf-in .gf-t')].map(t => t.getAttribute('aria-label')), x: !!document.querySelector('.gf-in .x') }));
-  check('it says who it is from and shows each thing, and can only be collected', pop.from === 'Josh' && /^bot-classic\./.test(pop.pic) && pop.tiles.join('|') === '1,000 Credits|100 Platinum Credits|Bad Pass|Gold|1 Small Specimen Case|5 Laser Cannon' && !pop.x, pop);
+  check('it says who it is from (the owner in the developer\'s suit) and shows each thing, and can only be collected', pop.from === 'Josh' && /^bot-dev\./.test(pop.pic) && pop.tiles.join('|') === '1,000 Credits|100 Platinum Credits|Bad Pass|Gold|1 Small Specimen Case|5 Laser Cannon' && !pop.x, pop);
   const now = await state(K);
   check('everything is in the save: credits, Platinum, the colour, the construct, the pass, the case', now.coins === before.coins + 1000 && now.bucks === before.bucks + 100 && now.skins.includes('gold') && now.laser && now.pass && now.cases === before.cases + 1 && now.gifts.length === 1, now);
   const bar = await K.page.evaluate(() => document.querySelector('#resbar [data-coin] b').textContent);

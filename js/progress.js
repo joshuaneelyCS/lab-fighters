@@ -142,13 +142,21 @@ window.LFProgress = (() => {
   function setCele(id) { if ((CF().celebrations || []).some(c => c.id === id)) { pro().cele = id; save(); } }
   // your robot's colours (LF_CONFIG.skins): everyone's, those whose clearance you've reached, and any won (pro.skins: the Bad Pass)
   const skin = id => (CF().skins || []).find(s => s.id === id) || null;
-  function hasSkin(id) { const s = skin(id), p = pro(); return !!s && (!s.lab && !s.pass || s.lab && p.labMax >= s.lab || p.skins.includes(id)); }
+  const free = s => !s.lab && !s.pass && !s.dev;
+  function hasSkin(id) { const s = skin(id), p = pro(); return !!s && (free(s) || s.lab && p.labMax >= s.lab || p.skins.includes(id)); }
   function setLook(k, v) {             // (js/present.js and js/cine.js check the ids)
     if (k === 'wins' && Array.isArray(v)) { pro().look = Object.assign({}, pro().look, {wins: v.filter(x => typeof x === 'string').slice(0, 12)}); save(); return; }
     if (['card', 'entrance', 'title'].includes(k) && typeof v === 'string') { pro().look = Object.assign({}, pro().look, {[k]: v.slice(0, 24)}); save(); }
   }
   function setSkin(id) { if (hasSkin(id)) { pro().skin = id; save(); return true; } return false; }
-  function unlockSkin(id) { if (!skin(id) || hasSkin(id)) return false; pro().skins.push(id); save(); return true; }   // a skin won another way (a case, the shop)
+  function unlockSkin(id) { const s = skin(id); if (!s || s.dev || hasSkin(id)) return false; pro().skins.push(id); save(); return true; }   // a skin won another way (a case, the shop)
+  // the game's maker's own suits (dev in LF_CONFIG.skins): only ever for the phone the matchmaking server knows as theirs (js/net/online.js,
+  // when it says this phone may send gifts: the GIFTERS check). The first time, it goes on at once. What it gave, [ids]
+  function maker() {
+    const p = pro(), got = (CF().skins || []).filter(s => s.dev && !p.skins.includes(s.id)).map(s => s.id);
+    if (!got.length) return got;
+    p.skins.push(...got); p.skin = got[0]; save(); return got;
+  }
   const skinsAt = n => (CF().skins || []).filter(s => s.lab === n);   // what reaching clearance n unlocks
   // your records (LF_CONFIG.songs): everyone's, and any won (pro.songs). When you're on Aux in a match, one of these plays
   const song = id => (CF().songs || []).find(g => g.id === id) || null;
@@ -159,6 +167,6 @@ window.LFProgress = (() => {
     init, save, on: f => { subs.add(f); return () => subs.delete(f); }, emit,
     get pro() { return pro(); }, get host() { return H; },
     tutorialDone, finishTutorial, openCards, kitOpen, findRequest, startMatch, endMatch, upgradeCoins, coins, bucks, spend, level, maxHp, upgradeXp, gainXp,
-    labN, labMaxN, claim, openCase, grantCase, buy, deals, dealFree, takeDeal, grantPack, exchange, claimPass, buyPass, fillPass, dailyReady, claimDaily, popPromo, takeWelcome, setIcon, setCele, setLook, hasSkin, setSkin, unlockSkin, skinsAt, songs, setSong, unlockSong, inv, dev
+    labN, labMaxN, claim, openCase, grantCase, buy, deals, dealFree, takeDeal, grantPack, exchange, claimPass, buyPass, fillPass, dailyReady, claimDaily, popPromo, takeWelcome, setIcon, setCele, setLook, hasSkin, setSkin, unlockSkin, maker, skinsAt, songs, setSong, unlockSong, inv, dev
   };
 })();

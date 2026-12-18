@@ -8,8 +8,8 @@ window.LFGifts = (() => {
   const KEEP = 200;                    // ids of gifts already in, kept
   const int = (v, hi) => Math.max(0, Math.min(hi, Math.floor(+v) || 0));
   const isId = id => typeof id === 'string' && /^g[a-z0-9]{6,30}$/.test(id);
-  // what can be given: what isn't everyone's already
-  const skins = () => (C().skins || []).filter(s => s.lab || s.pass);
+  // what can be given: what isn't everyone's already (never the developer's own suit: nobody but the game's maker has that)
+  const skins = () => (C().skins || []).filter(s => (s.lab || s.pass) && !s.dev);
   const songs = () => (C().songs || []).filter(s => !s.starter);
   const cards = () => LFProgress.inv().craft.slice();
   const cases = () => Object.keys(C().cases || {});

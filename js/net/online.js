@@ -260,6 +260,7 @@ window.LFOnline = (() => {
     if (m.t === 'you') {              // this server knows the Social tab: say who we are
       if (/^[2-9A-HJ-NP-Z]{8}$/.test(m.code) && m.code !== code) { code = m.code; keepCode(); }
       giver = m.gift === true;
+      if (giver && window.LFProgress && LFProgress.maker) LFProgress.maker();   // the game's maker's phone: their own robot suit (js/progress.js)
       if (!lists) lists = {near: [], friends: [], fans: []};
       sendMe(); tellSoc(); return;
     }

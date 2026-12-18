@@ -1452,7 +1452,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=34"></script>
+<script src="js/config.js?v=35"></script>
 <script src="js/spray.js?v=4"></script>
 <script src="js/core/labs.js?v=2"></script>
 <script src="js/core/level.js?v=5"></script>
@@ -1461,26 +1461,26 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/pass.js?v=4"></script>
 <script src="js/core/daily.js?v=1"></script>
 <script src="js/core/heap.js?v=1"></script>
-<script src="js/core/save.js?v=15"></script>
+<script src="js/core/save.js?v=16"></script>
 <script src="js/core/inventory.js?v=4"></script>
 <script src="js/core/milestones.js?v=5"></script>
 <script src="js/core/rewards.js?v=4"></script>
 <script src="js/core/deals.js?v=3"></script>
 <script src="js/core/botskill.js?v=3"></script>
-<script src="js/core/matchmaking.js?v=9"></script>
+<script src="js/core/matchmaking.js?v=10"></script>
 <script src="js/core/store.js?v=3"></script>
-<script src="js/net/online.js?v=9"></script>
+<script src="js/net/online.js?v=10"></script>
 <script src="js/core/friends.js?v=2"></script>
-<script src="js/core/gifts.js?v=1"></script>
+<script src="js/core/gifts.js?v=2"></script>
 <script src="js/net/account.js?v=1"></script>
 <script src="js/plays.js?v=5"></script>
 <script src="js/core/ranked.js?v=7"></script>
-<script src="js/progress.js?v=16"></script>
+<script src="js/progress.js?v=17"></script>
 <script src="js/anim.js?v=3"></script>
 <script src="js/dances.js?v=3"></script>
 <script src="js/moves.js?v=5"></script>
 <script src="js/bot-skin.js?v=1"></script>
-<script src="js/avatar.js?v=17"></script>
+<script src="js/avatar.js?v=18"></script>
 <script src="js/present-cards.js?v=6"></script>
 <script src="js/present.js?v=16"></script>
 <script src="js/cine-room.js?v=1"></script>
@@ -1509,7 +1509,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/social.js?v=6"></script>
 <script src="js/ui/send.js?v=1"></script>
 <script src="js/ui/talk.js?v=1"></script>
-<script src="js/ui/profile.js?v=14"></script>
+<script src="js/ui/profile.js?v=15"></script>
 <script src="js/ui/account.js?v=4"></script>
 <script src="js/ui/guide.js?v=1"></script>
 <script src="js/ui/dev.js?v=12"></script>
@@ -1521,7 +1521,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/customize.js?v=6"></script>
 <script src="js/ui/station-rig.js?v=2"></script>
 <script src="js/ui/station-gl.js?v=5"></script>
-<script src="js/ui/station.js?v=19"></script>
+<script src="js/ui/station.js?v=20"></script>
 <script src="js/club.js?v=4"></script>
 <script src="js/ui/chamber.js?v=2"></script>
 <script src="js/ui/playtest.js?v=3"></script>
@@ -8331,7 +8331,7 @@ function modFloor() {              // the playfield's floor as the modular arena
 const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'climb', 'feed', 'chew', 'gnaw', 'held', 'fly']);   // the crawler states it is seen in (a model in each)
 let engine = null;
 function engine3d() {              // the 3D engine and its models (window.LFArena3D, LFArenaModels): fetched once, for whoever asks first (the arena, the progression cases); asked again if it couldn't be
-  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=41'), loadJs('js/arena-models.js?v=8')]).catch(e => { engine = null; throw e; }));
+  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=42'), loadJs('js/arena-models.js?v=8')]).catch(e => { engine = null; throw e; }));
 }
 function arena3d() {              // fetch the 3D arena, once: the engine, then the models; it takes over as soon as they're ready
   if (A3.want) return; A3.want = true;
@@ -8894,7 +8894,7 @@ function robots3d(T) {             // each platform, and the robot on it (once t
     if (L.fx > 0.01 && EL[L.card]) { const c = rgb01(ACTRIM[L.card] || EL[L.card].main), k = Math.min(1, L.fx); rim = rim.map((v, i) => v + (c[i] * 1.15 - v) * k); }   // its rim lit in the card's colour on the gesture's beats
     const ill = sickOf(s); let suit = P.suit;
     if (ill > 0.01) { rim = rim.map((v, i) => v + ([0.5, 1.5, 0.12][i] - v) * ill); suit = {col: (suit ? suit.col : [1, 1, 1]).map((v, i) => v + ([0.4, 0.95, 0.16][i] - v) * 0.9 * ill), fin: suit ? suit.fin : 0}; }   // standing in acid: a sickly green
-    T.push({key: ROBOKEY[s], m: 'bot', x: C.W / 2, y, z: 5 * STAND.pr / 20, yaw: s === 'p' ? 0 : Math.PI, s: STAND.tall / 50, bones: L.bones, glow: L.glow, flash: Math.max(L.flash, 0.12 * L.fx), tint: P.tint, suit, rim, burst: suit && suit.fin === 4 ? (wear3d(suit), LFAvatar.wearing({tint: P.tint, wear: BURSTAT}, R.worn || (R.worn = now))) : null});
+    T.push({key: ROBOKEY[s], m: 'bot', x: C.W / 2, y, z: 5 * STAND.pr / 20, yaw: s === 'p' ? 0 : Math.PI, s: STAND.tall / 50, bones: L.bones, glow: L.glow, flash: Math.max(L.flash, 0.12 * L.fx), tint: P.tint, suit, rim, burst: suit && suit.fin === 4 ? (wear3d(suit), LFAvatar.wearing({tint: P.tint, wear: BURSTAT}, R.worn || (R.worn = now))) : suit && suit.fin === 5 ? LFAvatar.scanning({tint: P.tint, wear: BURSTAT}, R.worn || (R.worn = now)) : null});
   }
 }
 // ---------- the Sandbox's test dummy: in place of their robot ----------
