@@ -330,7 +330,7 @@ if (want(3)) {
   await swipe(t, pr.x + pr.w * 0.8, pr.cy, pr.x + pr.w * 0.15, pr.cy, 200); await sleep(700);
   pan = await panelInfo(t.page);
   check('swiping the pager shows the statistics, and the dots follow', pan.shown === 1 && pan.dots.join() === 'false,true', { shown: pan.shown, dots: pan.dots });
-  check('statistics: a short description, the next level\'s gains in green', pan.descShown && pan.desc.length > 20 && pan.desc.length < 160 && /^Damage 60 ?\+6$/.test(pan.stats[0]) && pan.stats.some(s => /Cooldown 6 s/.test(s)), { desc: pan.desc, shown: pan.descShown, stats: pan.stats });
+  check('statistics: a short description, the next level\'s gains in green', pan.descShown && pan.desc.length > 20 && pan.desc.length < 160 && /^Damage 60 ?\+6$/.test(pan.stats[0]) && pan.stats.some(s => /Cooldown 12 s/.test(s)), { desc: pan.desc, shown: pan.descShown, stats: pan.stats });
   check('no third page: an owned card\'s footer is Upgrade, with no recipe beside it', pan.rows.length === 0 && pan.dots.length === 2, pan.rows);
   await tap(t, '#dpX'); await sleep(450);
 

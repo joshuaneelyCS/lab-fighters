@@ -6,6 +6,7 @@ import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
 import path from 'path';
 import os from 'os';
+import { noClocks } from './no-clocks.mjs';
 import fs from 'fs';
 
 const require = createRequire(import.meta.url);
@@ -33,7 +34,7 @@ async function open(ob) {
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
   await page.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob: s, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 1, coins: 900, claimed: { lab1: 1 } } })); } }, ob);
   await page.goto(pathToFileURL(FILE).href);
-  await page.waitForFunction(() => window.LF && window.LF.G);
+  await page.waitForFunction(() => window.LF && window.LF.G); await noClocks(page);
   await sleep(250);
   return { context, page, errors };
 }

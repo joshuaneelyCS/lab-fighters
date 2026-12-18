@@ -8,6 +8,7 @@ import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
 import path from 'path';
 import os from 'os';
+import { noClocks } from './no-clocks.mjs';
 import fs from 'fs';
 
 const require = createRequire(import.meta.url);
@@ -57,7 +58,7 @@ async function open(ob, { viewport = { width: 390, height: 844 }, query = '', pe
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
   if (ob !== undefined) await page.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); if (s) localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob: s, sv: 2, pro: s.step === 'done' ? { tutorial: true, tutorialPaid: true, labMax: 1, coins: 5000, claimed: { lab1: 1 } } : undefined })); else localStorage.removeItem('labfighters'); } }, ob);
   await page.goto(pathToFileURL(FILE).href + query);
-  await page.waitForFunction(() => window.LF && window.LF.G);
+  await page.waitForFunction(() => window.LF && window.LF.G); await noClocks(page);
   await page.evaluate(() => {   // a cannon goes down only inside one of your batteries' rings: each of these tests' cannons gets one beside it (a beam passes batteries by)
     LF.laserB = (s, x, y) => { const f = LF.G[s], free = () => { f.slots = f.slots.map(() => null); }; free(); LF.battery(s, x + (x < 195 ? 30 : -30), y + 6); free(); return LF.laser(s, x, y); };
   });

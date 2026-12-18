@@ -111,7 +111,7 @@ for (const [name, s, off, deg] of [['from your end', 'p', 6, 0], ['from theirs',
   const munch = await E(() => LF.MUNCH), late = m.bites.map(b => Math.min(...munch.map(t => Math.abs(t - b.tau))));
   check(`${name}: its jaws close on the crunches of its eating sound, and the rock goes where they close`, m.bites.length >= 14 && Math.max(...late) < 0.04 && Math.max(...m.bites.map(b => b.off)) < 7, { bites: m.bites.length, late: +Math.max(...late).toFixed(3), off: r(Math.max(...m.bites.map(b => b.off))) });
   check(`${name}: the rock goes bit by bit, to little by the end`, m.rock.every((v, i) => !i || v <= m.rock[i - 1] + 0.01) && m.rock[2] > 0.8 && m.rock[5] < m.rock[2] && m.rock[m.rock.length - 1] < 0.45, m.rock.map(r));
-  check(`${name}: the meal takes as long as ever (0.45 s up, 2.4 s eating), and it bursts in the middle of the wall`, Math.abs(m.times.feed - 0.45) < 0.05 && Math.abs(m.times.end - 2.85) < 0.06 && m.left === 0 && m.burst && Math.hypot(...m.burst) < 0.5, { times: m.times, burst: m.burst });
+  check(`${name}: the meal takes 3 s once it is up there (0.45 s), and it bursts in the middle of the wall`, Math.abs(m.times.feed - 0.45) < 0.05 && Math.abs(m.times.end - 3.45) < 0.06 && m.left === 0 && m.burst && Math.hypot(...m.burst) < 0.5, { times: m.times, burst: m.burst });
   check(`${name}: a second later nothing is left of either`, m.gone === 'gone' && m.things === 0, m.things);
 }
 
@@ -127,7 +127,7 @@ check('its wall smashed under it: it drops to the floor and walks on, without a 
 const ran = await E(AFTER => { const after = eval(AFTER), { w, c } = T.meal('b', -12, -20); T.until(() => c.st === 'climb'); w.hp = w.max * 0.45; T.until(() => c.st === 'crawl', 3); const ch = c.charge; return Object.assign(after(c, 0.9), { ch, walls: LF.G.p.walls.length, melts: LF.G.melts.length }); }, AFTER);
 check('its wall runs out first: it comes down off what is left and walks on its way', Math.abs(ran.ch - 0.45) < 0.03 && ran.walls === 0 && ran.end === 'crawl' && ran.leap < 8 && ran.apart < 1.5 && ran.z.slice(-10).every(z => Math.abs(z) < 2), { ch: +ran.ch.toFixed(2), leap: +ran.leap.toFixed(1), apart: +ran.apart.toFixed(2) });
 for (const el of ['shoot', 'ball']) {
-  const k = await E(el => { const { w, c } = T.meal('p', 8); T.until(() => c.st === 'feed' && c.t > 0.6); const bites = w.bites.length; T.free(); c.hp = 1; LF[el]('b', c.x, w.y - 85);
+  const k = await E(el => { const { w, c } = T.meal('p', 8); T.until(() => c.st === 'feed' && c.t > 1.2); const bites = w.bites.length; T.free(); c.hp = 1; LF[el]('b', c.x, w.y - 85);
     const dead = T.until(() => c.st === 'gone', 1.9); LF.step(1 / 60); const melt = LF.things3d().find(q => q.m === 'ridge'), o = { dead, bites, crawlers: LF.G.crawlers.length, walls: LF.G.b.walls.length, melt: melt ? (melt.bites || []).length : -1 };
     LF.step(1.2); o.left = LF.things3d().filter(q => q.m === 'ridge' || q.m === 'crawler').length; return o; }, el);
   check(`killed mid-meal by a ${el === 'ball' ? 'bomb' : 'star'}: it is gone, what it had bitten stays bitten as the rest melts, and nothing is left behind`, k.dead && k.bites > 1 && k.crawlers === 0 && (k.walls === 1 || k.melt >= k.bites) && k.left === k.walls, k);

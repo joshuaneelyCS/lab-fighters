@@ -6,6 +6,7 @@ import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
 import path from 'path';
 import os from 'os';
+import { noClocks } from './no-clocks.mjs';
 import fs from 'fs';
 
 const require = createRequire(import.meta.url);
@@ -33,7 +34,7 @@ async function open(ob) {
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
   await page.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob: s, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 1, coins: 900, claimed: { lab1: 1 } } })); } }, ob);
   await page.goto(pathToFileURL(FILE).href);
-  await page.waitForFunction(() => window.LF && window.LF.G);
+  await page.waitForFunction(() => window.LF && window.LF.G); await noClocks(page);
   await sleep(250);
   return { context, page, errors };
 }
@@ -45,10 +46,10 @@ await E(t.page, () => (document.querySelector('.nv[data-go="social"]').click(), 
 const fresh = () => E(t.page, () => { window.free = s => { LF.G[s].slots = LF.G[s].slots.map(() => null); }; LF.reset(3); LF.G.bot.sk = null; LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; });
 
 // ---------- 0. the numbers: a mirror's health, and the bomb's blast ----------
-const num = await E(t.page, () => ({ mhp: LF.CARDS.mirror.hp, star: LF.CARDS.spear.lv, bomb: LF.CARDS.ball.lv, k: LF.CARDS.ball.dmgK }));
+const num = await E(t.page, () => ({ mhp: LF.CARDS.mirror.hp, star: LF.CARDS.spear.lv, bomb: LF.CARDS.ball.lv }));
 check('a mirror has 65 health at level 1', num.mhp[0] === 65, num.mhp);
 check('at every level it outlasts one star of that level, and not two', num.mhp.every((h, i) => h > num.star[i] && h < 2 * num.star[i]), num);
-check('the bomb\'s blast is 20% stronger: 0.4 of a star\'s damage (20 at level 1, was 17)', num.k === 0.4 && num.bomb[0] === 20 && num.bomb.every((v, i) => v === Math.round(num.star[i] * 0.4)), num.bomb);
+check('the bomb\'s blast is 0.4 of a star\'s damage at every level (20 at level 1)', num.bomb[0] === 20 && num.bomb.every((v, i) => v === Math.round(num.star[i] * 0.4)), num.bomb);
 
 // ---------- 1. a star of theirs shatters on your mirror; the next one breaks it ----------
 await fresh();
@@ -172,7 +173,7 @@ const ln = await E(t.page, () => {
   return { seen, lasers: G.lasers.length, gone: L.st, charge: Math.round(c.charge * 100) / 100, eat: g0 != null && g1 != null ? +(g1 - g0).toFixed(2) : null, txt: [...txt], log: G.log.filter(e => e.type === 'gnaw' || e.type === 'munched').map(e => e.type + ':' + e.of) };
 });
 check('your crawler walks into their laser cannon and stops to eat it', ln.seen.slice(0, 3).join() === 'crawl,gnaw,crawl' && ln.log.join() === 'gnaw:b,munched:b', ln);
-check('it takes 1.2 s, as a rubber hand does: the cannon is gone and the crawler walks on half full', ln.eat >= 1.1 && ln.eat <= 1.3 && ln.lasers === 0 && ln.gone === 'gone' && ln.charge === 0.5 && ln.txt.includes('Cannon eaten!'), ln);
+check('it takes 3 s, as a wall does: the cannon is gone and the crawler walks on half full', ln.eat >= 2.9 && ln.eat <= 3.1 && ln.lasers === 0 && ln.gone === 'gone' && ln.charge === 0.5 && ln.txt.includes('Cannon eaten!'), ln);
 
 await fresh();
 const lc = await E(t.page, () => {

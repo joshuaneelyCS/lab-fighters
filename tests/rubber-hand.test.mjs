@@ -8,6 +8,7 @@ import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
 import path from 'path';
 import os from 'os';
+import { noClocks } from './no-clocks.mjs';
 import fs from 'fs';
 
 const require = createRequire(import.meta.url);
@@ -62,7 +63,7 @@ async function open(ob, { viewport = { width: 390, height: 844 }, query = '', pe
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
   if (ob !== undefined) await page.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); if (s) localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob: s, sv: 2, pro: s.step === 'done' ? { tutorial: true, tutorialPaid: true, labMax: 1, coins: 5000, claimed: { lab1: 1 } } : undefined })); else localStorage.removeItem('labfighters'); } }, ob);
   await page.goto(pathToFileURL(FILE).href + query);
-  await page.waitForFunction(() => window.LF && window.LF.G);
+  await page.waitForFunction(() => window.LF && window.LF.G); await noClocks(page);
   await sleep(250);
   const cdp = await context.newCDPSession(page);
   return { context, page, cdp, errors };
@@ -256,7 +257,7 @@ if (want(3)) {
       return { sts, own: o.own, y: +(o.y / H).toFixed(2), hp: [hp0, h.hp], hands: G.hands.length, grab: gr && gr.what, fling: fl && fl.to, chew: G.log.some(e => e.type === 'chew'), errs: top, grip, G: LF.GRIP, loop: LF.CARDS.hand.loop };
     }, what);
     check(`their Rubber Hand catches your ${what === 'crawler' ? 'Acid Crawler' : 'Water Bear'}, swings it and throws it back over: now it is theirs, on your half`, r.grab === what && ['held', 'fly'].every(s => r.sts.includes(s)) && r.own === 'b' && r.y > 0.5 && r.y < 0.95 && !r.chew, r);
-    check('...and the throw takes a third of the hand\'s health', r.hands === 1 && Math.abs(r.hp[1] - r.hp[0] * 2 / 3) < 0.01, r.hp);
+    check('...and the throw takes 33% of the hand\'s health', r.hands === 1 && Math.abs(r.hp[1] - r.hp[0] * 0.67) < 0.01, r.hp);
     const g = r.grip, out = r.G[what];
     check(`...the hand has it in its grip all the way round: reached out to it, fingers closed round it (not a fist), it in its fingers just beyond the palm`, g.n > 10 && g.hold === g.n && Math.abs(g.close - r.G.close) < 1e-6 && g.palm <= out + 3 && g.out > 0, g);
     check(`...swung out at arm's length (its loop ${out} wider than a star's), facing out of the grip and struggling, not spinning; then the hand flings open`, g.r[0] >= r.loop + out - 4 && g.r[1] <= r.loop + out + 30 && g.face < 0.6 && g.flung, g);
@@ -336,7 +337,7 @@ if (want(4)) {
   await tap(t, '.nv[data-go="build"]'); await sleep(400);
   const read = async k => { await tap(t, `.hcell[data-k="${k}"] .hex`); await sleep(450); const s = await E(t.page, () => document.getElementById('dpWrap').innerText); await E(t.page, () => document.querySelector('#dp .dpX, #dpClose, [data-act="close"]')?.click()); await sleep(300); return s; };
   const hand = await read('hand');
-  check('the Rubber Hand\'s panel: it swings it round a loop and throws it on along its own path', /swings it round a loop/i.test(hand) && /its own path/i.test(hand), hand.slice(0, 300));
+  check('the Rubber Hand\'s panel: it catches things and throws them on, faster and harder', /throws it on, ×1\.5 as fast and ×1\.2 as hard/i.test(hand), hand.slice(0, 300));
   check('no errors (the Lab)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }

@@ -1,13 +1,15 @@
 // Headless checks for the Croaker (the frog card): the C sets a frog down; a swipe from it shoots its tongue out that way; the first thing of
-// theirs it touches that it can pull in (a star, a bomb, a crawler, a water bear, another croaker) it eats; a wall, mirror, cannon, battery or hand
+// theirs it touches that it can pull in (a crawler, a water bear, another croaker) it eats, off its stomach of 100; a bomb goes off in its mouth, a star
+// it can't catch at all (the owner, 2026-12-18); a wall, mirror, cannon, battery or hand
 // its tongue sticks to, it tugs, springs along its tongue into it, hits it for its smash, leaves a small acid pool there and is gone. A miss snaps
-// back; three meals and it hops off full. Then by hand (real touches), the bot, the 3D arena (the owner's model, its tongue) and a live duel.
+// back; once its stomach is used up it bursts. Then by hand (real touches), the bot, the 3D arena (the owner's model, its tongue) and a live duel.
 // Chrome headless shell, no windows.
 // Usage: node tests/croaker.test.mjs [path/to/index.html] [screenshotDir]   (ONLY=2,3 runs just those sections; PLAYWRIGHT_CORE=… points at playwright-core)
 import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
 import path from 'path';
 import os from 'os';
+import { noClocks } from './no-clocks.mjs';
 import fs from 'fs';
 
 const require = createRequire(import.meta.url);
@@ -63,7 +65,7 @@ async function open(ob, { viewport = { width: 390, height: 844 }, query = '', pe
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
   if (ob !== undefined) await page.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob: s, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 5, coins: 5000 } })); } }, ob);
   await page.goto(pathToFileURL(FILE).href + query);
-  await page.waitForFunction(() => window.LF && window.LF.G);
+  await page.waitForFunction(() => window.LF && window.LF.G); await noClocks(page);
   await sleep(250);
   const cdp = await context.newCDPSession(page);
   return { context, page, cdp, errors };
@@ -131,43 +133,45 @@ if (want(1)) {
 if (want(2)) {
   const t = await arena(OWNED());
   const H = await E(t.page, () => LF.H);
-  // a waiting star of theirs in front of it: eaten
+  // a waiting crawler of theirs in front of it: eaten
   await fresh(t);
   const star = await E(t.page, () => {
-    const G = LF.G, H = LF.H; LF.frog('p', 200, H * 0.72); free('p'); LF.cast('b', 'spear', 200, H * 0.42); const d = G.shots[0];
+    const G = LF.G, H = LF.H; LF.frog('p', 200, H * 0.72); free('p'); LF.cast('b', 'crawler', 200, H * 0.42); const d = G.crawlers[0];
     const ok = LF.lick('p', 0, -1); const o = G.frogs[0]; let t = 0, eatT = null;
     while (t < 3 && o.st !== 'idle') { LF.step(1 / 60); t += 1 / 60; if (eatT == null && o.st === 'reel') eatT = +t.toFixed(2); if (t > 0.05 && o.st === 'lick' && t > 2) break; }
     const ev = G.log.find(e => e.type === 'eat');
-    return { ok, staged: !!(d && d.staged), eat: ev && { what: ev.what, from: ev.from }, shots: G.shots.length, eatT, meals: o.meals, st: o.st, prey: o.prey };
+    return { ok, staged: !!(d && d.max), eat: ev && { what: ev.what, from: ev.from }, left: G.crawlers.filter(c => c.st !== 'gone').length, eatT, gut: o.gut, meals: o.meals, st: o.st, prey: o.prey };
   });
-  check('a swipe from it shoots its tongue out: the first thing of theirs it touches, a waiting star, it eats (gone from the board at once)', star.ok && star.staged && star.eat && star.eat.what === 'shot' && star.eat.from === 'b' && star.shots === 0 && star.eatT != null && star.eatT < 0.4, star);
-  check('...reels it in, swallows it (a meal) and waits to be aimed again', star.meals === 1 && star.st === 'idle' && star.prey === null, star);
+  check('a swipe from it shoots its tongue out: the first thing of theirs it touches, a waiting crawler, it eats (gone from the board at once)', star.ok && star.staged && star.eat && star.eat.what === 'crawler' && star.eat.from === 'b' && star.left === 0 && star.eatT != null && star.eatT < 0.4, star);
+  check('...reels it in, swallows it (its 50 health off a stomach of 100) and waits to be aimed again', star.meals === 1 && star.gut === 50 && star.st === 'idle' && star.prey === null, star);
 
-  // a flying star, coming at you
+  // a star, waiting or flying: not something it can catch
   await fresh(t);
   const fly = await E(t.page, () => {
     const G = LF.G, H = LF.H, hp0 = G.p.hp; LF.frog('p', 200, H * 0.75); free('b'); LF.shoot('b', 200, H * 0.3, 0, 1); LF.step(0.15); LF.lick('p', 0, -1); LF.step(1.5);
     return { eat: G.log.filter(e => e.type === 'eat').map(e => e.what), shots: G.shots.length, hurt: hp0 - G.p.hp };
   });
-  check('a star thrown at you, still flying: snatched out of the air', fly.eat.join() === 'shot' && fly.shots === 0 && fly.hurt === 0, fly);
+  check('a star it can\'t catch: its tongue passes it by', !fly.eat.length, fly);
 
-  // a bomb, a crawler, a water bear: each eaten; three meals and it hops off full
+  // a water bear (65), then a crawler (50): both eaten, the second more than its stomach has left
   await fresh(t);
   const three = await E(t.page, () => {
     const G = LF.G, H = LF.H, o = (LF.frog('p', 200, H * 0.75), G.frogs[0]), out = [];
     const lickAt = (x, y) => { const m = { x: o.x, y: o.y - 10 }, d = Math.hypot(x - m.x, y - m.y); LF.lick('p', (x - m.x) / d, (y - m.y) / d); let t = 0; while (t < 3 && o.st !== 'idle' && o.st !== 'gone') { LF.step(1 / 30); t += 1 / 30; } };
-    free('b'); LF.cast('b', 'ball', 200, H * 0.45); lickAt(200, H * 0.45 - 13); out.push({ st: o.st, meals: o.meals, shots: G.shots.length });
-    free('b'); LF.bear('b', 120, H * 0.45); lickAt(120, H * 0.45 - 6); out.push({ st: o.st, meals: o.meals, bears: G.bears.filter(b => b.st !== 'gone').length });
-    free('b'); LF.crawl('b', 290, H * 0.5, null); LF.step(2.5); const c = G.crawlers[0], p = LF.crawlPos(c); lickAt(p.x, p.y); out.push({ st: o.st, meals: o.meals, crawlers: G.crawlers.filter(c => c.st !== 'gone').length });
+    free('b'); LF.bear('b', 120, H * 0.45); lickAt(120, H * 0.45 - 6); out.push({ st: o.st, gut: o.gut, bears: G.bears.filter(b => b.st !== 'gone').length });
+    free('b'); LF.crawl('b', 290, H * 0.5, null); LF.step(2.5); const c = G.crawlers[0], p = LF.crawlPos(c); lickAt(p.x, p.y); out.push({ st: o.st, gut: o.gut, crawlers: G.crawlers.filter(c => c.st !== 'gone').length });
     return { out, eats: G.log.filter(e => e.type === 'eat').map(e => e.what + (e.el === 'ball' ? ':ball' : '')), gone: G.log.filter(e => e.type === 'froggone').map(e => e.how), frogs: G.frogs.length };
   });
-  check('it eats a bomb, a water bear and a crawler', three.eats.join() === 'shot:ball,bear,crawler' && three.out[0].shots === 0 && three.out[1].bears === 0 && three.out[2].crawlers === 0, three);
-  check('...and after three meals it hops off, full', three.gone.join() === '1' && three.frogs === 0, three);
+  check('it eats a water bear (35 of its stomach left), then a crawler walking by', three.eats.join() === 'bear,crawler' && three.out[0].gut === 35 && three.out[0].st === 'idle' && three.out[0].bears === 0 && three.out[1].crawlers === 0, three);
+  check('...which is more than it can hold: it is gone', three.gone.length === 1 && three.frogs === 0, three);
+  await fresh(t);
+  const boom = await E(t.page, () => { const G = LF.G, H = LF.H, o = (LF.frog('p', 200, H * 0.75), G.frogs[0]), hp = [G.p.hp, G.b.hp]; free('b'); LF.cast('b', 'ball', 200, H * 0.45); LF.lick('p', 0, -1); LF.step(2); return { ball: G.shots.length, frogs: G.frogs.length, boom: G.log.filter(e => e.type === 'boom').length, hurt: hp[0] - G.p.hp + hp[1] - G.b.hp }; });
+  check('a bomb goes off in its mouth: both gone, no one else hurt', boom.ball === 0 && boom.frogs === 0 && boom.boom === 1 && boom.hurt === 0, boom);
 
   // your own things are passed over
   await fresh(t);
   const mine = await E(t.page, () => {
-    const G = LF.G, H = LF.H; LF.frog('p', 200, H * 0.75); free('p'); LF.cast('p', 'spear', 200, H * 0.62); free('p'); LF.bear('p', 200, H * 0.55); free('b'); LF.cast('b', 'spear', 200, H * 0.42);
+    const G = LF.G, H = LF.H; LF.frog('p', 200, H * 0.75); free('p'); LF.cast('p', 'spear', 200, H * 0.62); free('p'); LF.bear('p', 200, H * 0.55); free('b'); LF.bear('b', 200, H * 0.42);
     LF.lick('p', 0, -1); LF.step(1.5);
     return { eats: G.log.filter(e => e.type === 'eat').map(e => e.from), mine: G.shots.filter(d => d.own === 'p').length, bears: G.bears.length };
   });
@@ -215,12 +219,12 @@ if (want(2)) {
     free('b'); LF.shoot('b', 200, H * 0.35, 0, 1); LF.step(1.2); const after = o.hp;
     return { max, after, hits: G.log.filter(e => e.type === 'froghit').length, st: o.st };
   });
-  check('a star of theirs hits it: it loses health (it has 65 at level 1)', hurt.max === 65 && hurt.hits === 1 && (hurt.after < hurt.max || hurt.st === 'gone'), hurt);
+  check('a star of theirs is more than its health (25 at level 1)', hurt.max === 25 && hurt.hits === 1 && (hurt.after < hurt.max || hurt.st === 'gone'), hurt);
   // its card's statistics
   await E(t.page, () => { LF.openSheet('frog'); }); await sleep(800);
-  const sheet = await E(t.page, () => [...document.querySelectorAll('div > span')].map(e => e.textContent.trim()).filter(s => ['Smash', 'Health', 'Meals', 'Acid lasts'].includes(s)));
+  const sheet = await E(t.page, () => [...document.querySelectorAll('div > span')].map(e => e.textContent.trim()).filter(s => ['Stomach', 'Health', 'Waits', 'Tongue reach', 'Smash'].includes(s)));
   await E(t.page, () => LF.closeSheet(true)); await sleep(300);
-  check('its card\'s statistics show its smash, health, meals and acid', ['Smash', 'Health', 'Meals', 'Acid lasts'].every(s => sheet.includes(s)), sheet);
+  check('its card\'s statistics show its stomach, health, how long it waits, its reach and its smash', ['Stomach', 'Health', 'Tongue reach', 'Smash'].every(s => sheet.includes(s)), sheet);
   check('no errors (rules)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
@@ -236,7 +240,7 @@ if (want(3)) {
   await sleep(50);
   const drawn = await E(t.page, () => ({ frogs: LF.G.frogs.map(o => ({ own: o.own, st: o.st, x: +o.x.toFixed(0), y: +(o.y / LF.H).toFixed(3) })), slots: LF.G.p.slots.filter(Boolean).map(o => o.card), rej: LF.G.log.filter(e => e.type === 'reject').map(e => e.msg) }));
   check('drawing a C with a finger sets a croaker down where it was drawn', drawn.frogs.length === 1 && drawn.frogs[0].own === 'p' && drawn.frogs[0].st === 'idle' && Math.abs(drawn.frogs[0].x - 200) < 10 && Math.abs(drawn.frogs[0].y - 0.74) < 0.04 && drawn.slots.join() === 'frog', drawn);
-  const o0 = await E(t.page, () => { const o = LF.G.frogs[0]; LF.G.b.slots = LF.G.b.slots.map(() => null); LF.cast('b', 'spear', o.x + 40 * 2.6, o.y - 8 - 92 * 2.6 + 13); return { x: o.x, y: o.y, stars: LF.G.shots.length }; });
+  const o0 = await E(t.page, () => { const o = LF.G.frogs[0]; LF.G.b.slots = LF.G.b.slots.map(() => null); LF.bear('b', o.x + 40 * 2.6, o.y - 8 - 92 * 2.6 + 6); return { x: o.x, y: o.y }; });
   const from = await scr(o0.x, o0.y - 8), to = await scr(o0.x + 40, o0.y - 100);
   await stroke(t, line(from, to, 8), 160, false);
   await sleep(40);
@@ -250,7 +254,7 @@ if (want(3)) {
   check('lifting the finger shoots its tongue out along the swipe, any angle', (sent.st === 'lick' || sent.st === 'reel') && Math.abs(sent.ux - 0.4) < 0.1 && Math.abs(sent.uy + 0.92) < 0.08 && sent.shots === 0, sent);
   await E(t.page, () => LF.step(1));
   const ate = await E(t.page, () => LF.G.log.filter(e => e.type === 'eat').map(e => e.what));
-  check('...and it eats the star it was aimed at', ate.join() === 'shot', ate);
+  check('...and it eats the water bear it was aimed at', ate.join() === 'bear', ate);
   check('no errors (by hand)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 
@@ -295,18 +299,18 @@ if (want(5)) {
   await t.page.waitForFunction(() => LF.arena3d().on || LF.arena3d().err, null, { timeout: 60000 });
   const r = await E(t.page, () => {
     LF.reset(8); LF.manual(true); LF.bot(false); const G = LF.G, H = LF.H; G.wait = 0; G.phase = 'play';
-    LF.frog('p', 200, H * 0.75); LF.frog('b', 120, H * 0.25); G.b.slots = G.b.slots.map(() => null); LF.cast('b', 'spear', 200, H * 0.44); LF.step(0.6);
+    LF.frog('p', 200, H * 0.75); LF.frog('b', 120, H * 0.25); G.b.slots = G.b.slots.map(() => null); LF.bear('b', 200, H * 0.44); LF.step(0.6);
     const idle = { models: LF.arena3d().info.models, things: LF.arena3d().info.things, list: LF.things3d().filter(q => q.m === 'frog').map(q => ({ yaw: +q.yaw.toFixed(2), gape: q.pose.gape })) };
     LF.lick('p', 0, -1); LF.step(0.08);
     const o = G.frogs.find(q => q.own === 'p'), lick = { st: o.st, list: LF.things3d().filter(q => q.m === 'frog' || q.m === 'tongue').map(q => q.m === 'tongue' ? { m: 'tongue', from: q.pts[0].map(Math.round), to: q.pts[3].map(Math.round) } : { m: q.m, gape: q.pose.gape }), things: LF.arena3d().info.things };
     let t = 0; while (o.st !== 'reel' && t < 1) { LF.step(1 / 60); t += 1 / 60; } LF.step(0.05);
-    const reel = { st: o.st, list: LF.things3d().filter(q => q.m === 'tongue' || q.m === 'star').map(q => q.m) };
+    const reel = { st: o.st, list: LF.things3d().filter(q => q.m === 'tongue' || q.m === 'bear').map(q => q.m) };
     return { idle, lick, reel, a3: LF.arena3d() };
   });
   check('the 3D arena has the owner\'s frog model', r.idle.models.includes('frog'), r.idle.models);
   check('both croakers stand in the scene, each facing the other end (yours up the board, theirs down)', r.idle.list.length === 2 && r.idle.things.filter(k => k === 'frog').length === 2 && r.idle.list.some(q => Math.abs(q.yaw) < 0.05) && r.idle.list.some(q => Math.abs(Math.abs(q.yaw) - Math.PI) < 0.05), r.idle);
   check('its tongue out: its mouth open wide, the tongue a model from its mouth toward the tip', r.lick.list.some(q => q.m === 'frog' && q.gape === 1) && r.lick.list.some(q => q.m === 'tongue' && q.to[1] < q.from[1]) && r.lick.things.includes('tongue'), r.lick);
-  check('reeling in: the star it caught rides in on the tip of its tongue', r.reel.st === 'reel' && r.reel.list.includes('tongue') && r.reel.list.includes('star'), r.reel);
+  check('reeling in: the water bear it caught rides in on the tip of its tongue', r.reel.st === 'reel' && r.reel.list.includes('tongue') && r.reel.list.includes('bear'), r.reel);
   await shot(t, 'frog-3d');
   const px = await E(t.page, () => {
     LF.reset(9); LF.manual(true); LF.bot(false); const G = LF.G, H = LF.H; G.wait = 0; G.phase = 'play'; LF.frog('p', 200, H * 0.7); LF.step(0.6);
@@ -345,15 +349,15 @@ if (want(6)) {
     const h1 = await seen(host), g1 = await seen(guest);
     check('the guest\'s C: its croaker appears on the host\'s phone (their half, flipped)', cast && h1.length === 1 && h1[0].own === 'b' && h1[0].st === 'idle' && Math.abs(h1[0].x - 200) < 3 && Math.abs(h1[0].y - 0.26) < 0.03, h1);
     check('...and stays one croaker on the guest\'s phone, at the bottom', g1.length === 1 && g1[0].own === 'p' && Math.abs(g1[0].y - 0.74) < 0.03, g1);
-    // the host's waiting star in front of it: the guest's tongue takes it
-    await E(host.page, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.cast('p', 'spear', 200, LF.H * 0.58); });
+    // the host's waiting water bear in front of it: the guest's tongue takes it
+    await E(host.page, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.bear('p', 200, LF.H * 0.58); });
     await sleep(500);
     const lick = await E(guest.page, () => LF.lick('p', 0, -1));
     await sleep(1500);
-    const h2 = await E(host.page, () => ({ eat: LF.G.log.filter(e => e.type === 'eat').map(e => e.own + ':' + e.what), stars: LF.G.shots.filter(d => d.own === 'p').length, frog: LF.G.frogs.map(o => [o.st, o.meals]) }));
-    const g2 = await E(guest.page, () => ({ stars: LF.G.shots.filter(d => d.own === 'b').length, frog: LF.G.frogs.map(o => [o.st, o.meals]) }));
-    check('the guest\'s swipe: on the host its tongue goes down the board and eats the host\'s star', lick && h2.eat.join() === 'b:shot' && h2.stars === 0 && h2.frog[0] && h2.frog[0][1] === 1, h2);
-    check('...and on the guest\'s phone the star is gone and its croaker has had a meal', g2.stars === 0 && g2.frog[0] && g2.frog[0][1] === 1 && g2.frog[0][0] === 'idle', g2);
+    const h2 = await E(host.page, () => ({ eat: LF.G.log.filter(e => e.type === 'eat').map(e => e.own + ':' + e.what), bears: LF.G.bears.length, frog: LF.G.frogs.map(o => [o.st, o.meals]) }));
+    const g2 = await E(guest.page, () => ({ bears: LF.G.bears.length, frog: LF.G.frogs.map(o => [o.st, o.meals, o.gut]) }));
+    check('the guest\'s swipe: on the host its tongue goes down the board and eats the host\'s water bear', lick && h2.eat.join() === 'b:bear' && h2.bears === 0 && h2.frog[0] && h2.frog[0][1] === 1, h2);
+    check('...and on the guest\'s phone the bear is gone and its croaker has had a meal: 35 of its stomach left', g2.bears === 0 && g2.frog[0] && g2.frog[0][1] === 1 && g2.frog[0][2] === 35 && g2.frog[0][0] === 'idle', g2);
     // the host's wall: the guest's croaker smashes into it, on both phones
     await E(host.page, () => { LF.G.p.slots = LF.G.p.slots.map(() => null); LF.castWall('p', 'wall', 200, LF.H * 0.6); });
     await sleep(1500);

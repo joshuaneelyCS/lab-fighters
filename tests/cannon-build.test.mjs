@@ -171,7 +171,7 @@ async function open(query = '') {
   check(`...lowered into the floor by then (${D.SINK[1]} s), and gone once its hatch has faded (${D.GONE} s)`, pd.shut.sink === 1 && pd.after === 0, { sink: pd.shut.sink, after: pd.after });
   const dry = await E(() => {
     CLEAR(); const G = LF.G, c = CANNON('p', 200, LF.H * 0.72); STEPS(LF.CANNON.SET + 0.1); LF.aim('p', 0, -1);
-    STEPS(30, () => c.st === 'fire'); G.cells[0].hp = 2; STEPS(1, () => !G.lasers.includes(c));
+    STEPS(30, () => c.st === 'fire'); G.cells[0].pow = 2; STEPS(1, () => !G.lasers.includes(c));
     return { end: G.log.filter(e => e.type === 'beamend').pop(), downs: LF.downs.length, gone: !G.lasers.includes(c) };
   });
   check('its battery run dry partway: it powers down just the same', dry.gone && dry.end && dry.end.cut && dry.downs === 1, dry);

@@ -106,12 +106,12 @@ if (want(1)) {
     const G = LF.G, H = LF.H; LF.battery('p', 200, H * 0.7); const b = G.cells[0], want = { r: b.r, dmg: b.dmg };
     LF.crawl('p', 200, H * 0.86);
     const seen = []; let t = 0, sip = null, ch = null, text = [];
-    while (t < 5) { LF.step(1 / 30); t += 1 / 30; const c = G.crawlers[0]; if (!c) break; const s = c.st + (c.volt ? '+volt' : ''); if (seen[seen.length - 1] !== s) seen.push(s); if (c.st === 'cell' && sip == null) sip = t; if (c.volt && ch == null) { ch = t; text = G.texts.map(x => x.s); } }
+    while (t < 7) { LF.step(1 / 30); t += 1 / 30; const c = G.crawlers[0]; if (!c) break; const s = c.st + (c.volt ? '+volt' : ''); if (seen[seen.length - 1] !== s) seen.push(s); if (c.st === 'cell' && sip == null) sip = t; if (c.volt && ch == null) { ch = t; text = G.texts.map(x => x.s); } }
     const c = G.crawlers[0];
     return { seen, cells: G.cells.length, volt: c && c.volt, want, eat: sip != null && ch != null ? +(ch - sip).toFixed(2) : null, st: c && c.st, text, log: G.log.filter(e => e.type === 'charged').map(e => ({ own: e.own, of: e.of })) };
   });
   check('your crawler walks into your own battery and stops to eat it', a.seen.join() === 'crawl,cell,crawl+volt', a.seen);
-  check(`eating it takes ${1} s: the battery is gone, and the crawler walks on charged`, a.eat >= 0.95 && a.eat <= 1.1 && a.cells === 0 && a.st === 'crawl' && !!a.volt, { eat: a.eat, cells: a.cells, st: a.st });
+  check('eating it takes 3 s: the battery is gone, and the crawler walks on charged', a.eat >= 2.95 && a.eat <= 3.1 && a.cells === 0 && a.st === 'crawl' && !!a.volt, { eat: a.eat, cells: a.cells, st: a.st });
   check('it carries that battery\'s charge radius and shock', a.volt && a.volt.r === a.want.r && a.volt.dmg === a.want.dmg, { volt: a.volt, want: a.want });
   check('"Charged!"', a.text.includes('Charged!') && a.log.length === 1 && a.log[0].of === 'p', { text: a.text, log: a.log });
   await shot(t, 'crawler-charged');
@@ -125,7 +125,7 @@ if (want(1)) {
   check('a battery out of its lane is left alone', lane.cells === 1 && !lane.volt && !lane.sip, lane);
 
   await fresh(t);
-  const two = await E(t.page, () => { const G = LF.G, H = LF.H; LF.battery('p', 200, H * 0.8); G.p.slots = G.p.slots.map(() => null); LF.battery('p', 200, H * 0.62); LF.crawl('p', 200, H * 0.9); LF.step(6); const c = G.crawlers[0]; return { cells: G.cells.length, sips: G.log.filter(e => e.type === 'sip').length, y: c && +(c.y / H).toFixed(2), volt: !!(c && c.volt) }; });
+  const two = await E(t.page, () => { const G = LF.G, H = LF.H; LF.battery('p', 200, H * 0.8); G.p.slots = G.p.slots.map(() => null); LF.battery('p', 200, H * 0.62); LF.crawl('p', 200, H * 0.9); LF.step(8); const c = G.crawlers[0]; return { cells: G.cells.length, sips: G.log.filter(e => e.type === 'sip').length, y: c && +(c.y / H).toFixed(2), volt: !!(c && c.volt) }; });
   check('a charged crawler walks on past another battery: one is all it carries', two.cells === 1 && two.sips === 1 && two.volt && two.y < 0.6, two);
 
   await fresh(t);
@@ -146,9 +146,8 @@ if (want(2)) {
     const n = G.puds.length; LF.ionize(200, H * 0.58);
     G.p.slots = G.p.slots.map(() => null);
     LF.battery('p', 120, H * 0.86); LF.crawl('p', 120, H * 0.95);   // far from the water: the battery itself never reaches it
-    LF.cast('p', 'spear', 300, H * 0.62);                     // a star waiting by the water, a long way from the battery
     const quiet = G.log.some(e => e.type === 'discharge');
-    t = 0; while (!G.log.some(e => e.type === 'discharge') && t < 10) { LF.step(1 / 30); t += 1 / 30; }
+    t = 0; let star = false; while (!G.log.some(e => e.type === 'discharge') && t < 12) { LF.step(1 / 30); t += 1 / 30; if (!star && G.crawlers.some(q => q.volt)) star = LF.cast('p', 'spear', 225, H * 0.62); }   // once it is charged (the far end of the trail has dried by then), a star waiting by the water, a long way from the battery
     const dc = G.log.find(e => e.type === 'discharge'), c = G.crawlers[0];
     return { n, quiet, dc, ion: G.puds.filter(q => q.ion).length, me: c && { volt: !!c.volt, st: c.st }, stars: G.shots.length, text: G.texts.map(x => x.s), shock: G.log.filter(e => e.type === 'shock').map(e => e.what) };
   });

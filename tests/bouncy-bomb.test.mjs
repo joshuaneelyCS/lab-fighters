@@ -82,7 +82,7 @@ const fresh = (t, s = 3) => E(t.page, s => { LF.reset(s); LF.G.bot.sk = null; LF
 const throwBomb = (t, x, y, ux, uy, o = {}) => E(t.page, ([x, y, ux, uy, o]) => {
   const G = LF.G, hp = [G.p.hp, G.b.hp], n0 = G.log.length;
   LF.ball('p', x, y * LF.H, ux, uy);   // y: a share of the arena's height
-  const d = G.shots[G.shots.length - 1]; if (o.bnc != null) { d.bnc = o.bnc; d.hp = d.max * (o.bnc + 1) / (LF.CARDS.ball.bounces + 1); }
+  const d = G.shots[G.shots.length - 1]; if (o.bnc != null) { d.bnc = o.bnc; d.hp = d.max * (o.bnc + 1) / 3; }
   const thirds = [Math.round(d.hp / d.max * 3)];   // its health bar, in thirds, as it goes
   let s = 0; const seen = new Set(); while (G.shots.includes(d) && s < 8) { LF.step(1 / 30, 30); s += 1 / 30; for (const q of G.texts) seen.add(q.s); const k = Math.round(d.hp / d.max * 3); if (k !== thirds[thirds.length - 1]) thirds.push(k); }   // the words that float up fade: gather them as they show
   const ev = G.log.slice(n0).filter(e => ['rebound', 'boom', 'hit'].includes(e.type)).map(e => e.type === 'rebound' ? 'bounce:' + e.on : e.type === 'boom' ? 'boom:' + e.on : 'hit:' + e.target);

@@ -386,6 +386,33 @@ Every player's game is kept on the phone first, as always, and in an account on 
 - **Before the App Store:** deleting an account should also tell Apple to forget the sign-in (its token revocation, which needs a Sign in with Apple key), and the app needs a privacy policy and its privacy answers in App Store Connect.
 - **Tests:** `node tests/account-server.test.mjs` (the server) and `node tests/account.test.mjs` (headless phones), against `npm run server:dev`. They play Apple's part with a key of their own, which only the local server accepts.
 
+## Balance
+
+**Every number of every construct is in one file, `js/balance.js`** (`LFBalance`): health, damage, cooldown, the two lifetimes, charge, radii, speeds, what it does to others, how it grows with its level, and whether it can be played at all. The fight, the card pages, the live duels and the Balance Lab all read it there, so a number exists once. The almanac (the owner's spreadsheet, 2026-12-18) is what the defaults are; `node tests/balance.test.mjs` holds the game to it.
+
+- **Cooldowns** in the file are the almanac's doubled. `match.cdEarly` and `match.cdLate` are what they are multiplied by in the first part of a match and once `match.late` seconds are left (the last minute: half, also for the ones already running).
+- **Two lifetimes**, each with its own switch. `pLife` (`pOn`): how long it waits on the field to be sent; it stops when it is sent. `life` (`lifeOn`): how long it lasts once it is out. What isn't sent by hand has only the second. The thin bar under a construct's health is the one that is running: amber while it waits, pale once it is out. Running out is quiet: no bang, no acid, no damage, nothing paid.
+- **Levels apart** (LD) is always the other thing's level less this one's, so a higher level opponent is worse for you. `LFBalance.RULES` has the three formulas: a bomb's hit and a hand's throw take 33% + 3.5 × LD of its health, a crawler's meal 3 s + 0.2 × LD, an 8 Ball's pull loses LD. None can go below nothing.
+- **A new construct** gets an entry in `CONSTRUCTS`; the Balance Lab shows it by itself.
+
+### The Balance Lab
+
+`https://joshuaneelycs.github.io/lab-fighters/balance-lab/` (the folder `balance-lab/`), on a computer. It isn't in the iPhone app, and without its key it shows nothing but a sign-in.
+
+1. **Change** numbers on the left of the page: what players have now stands beside each one, and what you changed is marked. **Discard** throws away what isn't saved.
+2. **Play** runs the real game on the right with exactly those numbers: the Sandbox or a whole match, at any levels, against the bot or with nothing coming back. **Place mine / theirs** puts the construct you have open on the board.
+3. **Save** keeps them on the server as the testing numbers. Players notice nothing. To try them on a phone, type the **test code** (shown in the Lab) into the developer tools, under Balance (in the app five quick taps in the top-left corner turn those on, on the website `?dev=1`): practice and the Sandbox then use them, and say "test"; ranked matches and duels never do.
+4. **Publish** makes them everyone's, from each player's next match on. It takes only what was saved and played in the Lab, and asks once more. **History** lists every version with what changed in it and puts an older one back out.
+
+**Presets** keeps configurations by name and reads and writes them as JSON files. **Compare** lists what is different between any two.
+
+- **The key** is the server's secret `LAB_KEY`, 16 characters or more: `cd server && npx wrangler secret put LAB_KEY`. Until it is set nobody can sign in. The page keeps only a sign-in that ends after 12 hours; changing the key ends them all.
+- **The server** (`server/src/balance.js`, tables in `server/migrations/0002_balance.sql`) checks every request that writes. Players' phones can only read: the published numbers, and the testing ones with the code.
+- **On a phone** `js/net/balance.js` fetches the published numbers when the game opens and when it comes back after a while, and keeps them for when there is no connection. A match keeps the numbers it began with, and a live duel uses the host's on both phones.
+- **No server, or nothing published yet:** the numbers in `js/balance.js`. Change those only to change the defaults: once something has been published, that is what players have, whatever the file says.
+- **Try it on your own Mac:** `npm run server:dev`, then serve this folder (`npx http-server -p 8080`) and open `http://localhost:8080/balance-lab/?server=ws://127.0.0.1:8799/ws`. The local key is `local-balance-lab-key`.
+- **Tests:** `node tests/balance.test.mjs` (the numbers and the rules), and against `npm run server:dev`: `tests/balance-server.test.mjs` (who may do what), `tests/balance-duel.test.mjs` (two phones, one balance), `tests/balance-lab.test.mjs` (the whole page, to a player's phone). `tests/no-clocks.mjs` switches the lifetimes off for tests about something else.
+
 ## Playing people online
 
 **FIGHT** looks for another player who is searching right now. If nobody turns up, a bot steps in by itself: after 4 to 6 seconds with nobody else online or no connection, 7 to 10 with someone (`LF_CONFIG.online`). The search, the versus screen, the match and the history never say which it was. A dropped connection reconnects and searches again; with the app put away, the search stands aside until it's back. Anyone on a menu when someone starts searching is told so. A match against a real player is a ranked match like any other, played live: the phone that searched first runs it, as in an invite-link duel, and both phones settle it. If they leave or drop for good, you win; if you leave, it's a defeat; if they're gone before it starts, nothing counts.

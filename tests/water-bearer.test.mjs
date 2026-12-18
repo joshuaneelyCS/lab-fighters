@@ -6,6 +6,7 @@ import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
 import path from 'path';
 import os from 'os';
+import { noClocks } from './no-clocks.mjs';
 import fs from 'fs';
 
 const require = createRequire(import.meta.url);
@@ -72,7 +73,7 @@ async function open(ob, { viewport = { width: 390, height: 844 }, query = '', pe
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
   if (ob !== undefined) await page.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); if (s) localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob: s, sv: 2, pro: s.step === 'done' ? { tutorial: true, tutorialPaid: true, labMax: 1, coins: 5000, claimed: { lab1: 1 } } : undefined })); else localStorage.removeItem('labfighters'); } }, ob);
   await page.goto(pathToFileURL(FILE).href + query);
-  await page.waitForFunction(() => window.LF && window.LF.G);
+  await page.waitForFunction(() => window.LF && window.LF.G); await noClocks(page);
   await sleep(250);
   const cdp = await context.newCDPSession(page);
   return { context, page, cdp, errors };
@@ -163,7 +164,7 @@ if (want(2)) {
     const g = G.log.filter(e => e.type === 'beargone');
     return { gone: !G.bears.length, how: g.map(e => e.how), y: g[0] && g[0].y, hp0: hp, hp: G.b.hp, t: +t.toFixed(2), puds: G.puds.length };
   });
-  check('it walks all the way to their end, melts into its trail there and does no damage', end.gone && end.how.join() === '1' && end.y < 40 && end.hp === end.hp0 && end.puds > 0, end);
+  check('it walks all the way to their end, melts into its trail there and does its damage (50; doubled, as it walks into their robot)', end.gone && end.how.join() === '1' && end.y < 40 && end.hp === end.hp0 - 2 * 50 && end.puds > 0, end);
   const dry = await E(t.page, () => {
     const G = LF.G, n = G.puds.length, q = G.puds[G.puds.length - 1], left = LF.CARDS.bear.pud - q.t;   // its newest puddle, and how long it has left
     LF.step(Math.max(0, left - 0.5)); const still = G.puds.includes(q); LF.step(1); const gone = !G.puds.includes(q);
@@ -334,7 +335,7 @@ if (want(4)) {
   await fresh(t);
   const laser = await E(t.page, () => {
     const G = LF.G; LF.bear('b', 200, LF.H * 0.3); LF.battery('p', 245, LF.H * 0.78); G.p.slots = G.p.slots.map(() => null); LF.laser('p', 200, LF.H * 0.75); LF.aim('p', 0, -1); LF.step(LF.CARDS.laser.charge + LF.CARDS.laser.beam + 0.5);
-    return { bears: G.bears.length, zap: G.log.filter(e => e.type === 'zap').map(e => e.what), hp: G.b.hp, want: 250 - LF.STAND.k * Math.round(LF.CARDS.laser.lv[0] - LF.CARDS.bear.hp[0] / LF.CARDS.laser.cards) };   // (the beam burns cards at `cards` times its damage, so the bear soaks only that share of its health; the rest goes into their robot: double)
+    return { bears: G.bears.length, zap: G.log.filter(e => e.type === 'zap').map(e => e.what), hp: G.b.hp, want: 250 - LF.STAND.k * Math.round(LF.CARDS.laser.lv[0] - LF.CARDS.bear.hp[0] / LF.CARDS.laser.kSpecimen) };   // (the beam burns specimens at three times its damage, so the bear soaks only that share of its health; the rest goes into their robot: double)
   });
   check('the Laser Cannon\'s beam boils a bear away, and what the bear didn\'t soak goes on to them', laser.bears === 0 && laser.zap.includes('bear') && laser.hp === laser.want, laser);
   check('no errors (stars, bombs, laser)', t.errors.length === 0, t.errors.join(' | '));
@@ -464,7 +465,7 @@ if (want(7)) {
   const bp = await E(t.page, () => ({ title: document.querySelector('#dpWrap h2,#dpWrap .dp-name,#dpName')?.textContent, rows: [...document.querySelectorAll('#dpFoot .dp-need li')].map(l => [l.dataset.m, l.querySelector('b').textContent, l.querySelector('small').textContent]), btn: document.getElementById('dpMake')?.textContent, dis: document.getElementById('dpMake')?.disabled,
     stats: [...document.querySelectorAll('.sg div')].map(d => d.innerText.replace(/\s+/g, ' ')), text: document.getElementById('dpWrap').innerText }));
   check('its panel: recipe H₂O (2 Hydrogen + 1 Oxygen) as have/need beside Craft Construct, ready to craft', JSON.stringify(bp.rows) === JSON.stringify([['H', `${H0}/2`, 'Hydrogen'], ['O', `${O0}/1`, 'Oxygen']]) && bp.btn === 'Craft Construct' && !bp.dis, bp);
-  check('its stats and blurb say what it does', /Puddles last/.test(bp.stats.join('|')) && /W/.test(bp.text) && /Stars and bombs hurt it/.test(bp.text), { stats: bp.stats, text: bp.text.slice(0, 400) });
+  check('its stats and blurb say what it does', /Puddles last/.test(bp.stats.join('|')) && /W/.test(bp.text) && /ionizes it and its water/.test(bp.text), { stats: bp.stats, text: bp.text.slice(0, 400) });
   await shot(t, 'bear-panel-blueprint');
   await tap(t, '#dpMake'); await sleep(1500);
   const made = await E(t.page, () => ({ own: LF.ob.own.bear, H: LF.ob.mats.H, O: LF.ob.mats.O, saved: JSON.parse(localStorage.getItem('labfighters')).ob, cls: document.querySelector('.hcell[data-k="bear"]').className }));

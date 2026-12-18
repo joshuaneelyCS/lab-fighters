@@ -7,6 +7,7 @@ import { createRequire } from 'module';
 import { fileURLToPath, pathToFileURL } from 'url';
 import path from 'path';
 import os from 'os';
+import { noClocks } from './no-clocks.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || path.join(os.homedir(), 'Desktop/umigo-2.0/node_modules/playwright-core'));
@@ -53,7 +54,7 @@ async function phone(query = '') {
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
   await page.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('labfighters', JSON.stringify(s)); } }, SAVE);
   await page.goto(URL_ + query);
-  await page.waitForFunction(() => window.LF && LF.G, null, { timeout: 15000 }); await sleep(250);
+  await page.waitForFunction(() => window.LF && LF.G, null, { timeout: 15000 }); await noClocks(page); await sleep(250);
   await page.evaluate(() => {
     window.FREE = () => { const G = LF.G; G.p.slots = G.p.slots.map(() => null); G.b.slots = G.b.slots.map(() => null); G.p.cool = {}; G.b.cool = {}; };
     window.STEPS = (sec, until) => { for (let t = 0; t < sec; t += 1 / 60) { LF.step(1 / 60); if (until && until()) return true; } return false; };
@@ -102,26 +103,26 @@ if (want(1)) {
   await t.context.close();
 }
 
-// ---------- 2. a beam wears a mirror: half its health each, the second shatters it ----------
+// ---------- 2. a beam wears a mirror by 0.3 of its damage (27 of 65): the third shatters it ----------
 if (want(2)) {
   const t = await practice(); await FRESH(t);
   const r = await t.E(() => {
     const G = LF.G, H = LF.H, out = {};
-    G.b.max = G.b.hp = 2000;   // the beams come back up the middle into their robot, for double: enough health to outlast both
+    G.b.max = G.b.hp = 9000;   // the beams come back up the middle into their robot, for double: enough health to outlast both
     FREE(); LF.battery('b', 170, H * 0.22); FREE(); LF.laser('b', 200, H * 0.22); FREE(); LF.mirror('p', 200, H * 0.6); LF.step(0.2);
     const m = G.mirrors[0]; out.max = m.max;
     const fire = () => { FREE(); LF.aim('b', 0, 1); const c = G.lasers.find(o => o.own === 'b'); STEPS(9, () => !G.lasers.includes(c)); return c; };
     fire(); out.one = { hp: +m.hp.toFixed(2), there: G.mirrors.includes(m), hurt: G.p.hurt };
-    FREE(); LF.laser('b', 200, H * 0.22); LF.step(0.2);
+    const again = () => { G.cells.forEach(b => { b.pow = b.cap; }); FREE(); LF.laser('b', 200, H * 0.22); LF.step(0.2); }; again(); fire(); out.two0 = +m.hp.toFixed(2); again();
     FREE(); LF.aim('b', 0, 1); const c = G.lasers.find(o => o.own === 'b');
-    STEPS(5 + 2.5); out.mid = { hp: +m.hp.toFixed(2), there: G.mirrors.includes(m), st: c.st };
+    STEPS(5 + 1); out.mid = { hp: +m.hp.toFixed(2), there: G.mirrors.includes(m), st: c.st };
     STEPS(3, () => !G.lasers.includes(c)); out.two = { there: G.mirrors.includes(m), hp: m.hp, shatter: G.log.filter(e => e.type === 'shatter').map(e => ({ id: e.id, by: e.by })), cannon: c.id, mid: m.id };
     return out;
   });
-  check('a full beam off a mirror wears it by half', r.one.there && Math.abs(r.one.hp - r.max / 2) < 0.5, r.one);
+  check('a full beam off a mirror wears it by 0.3 of its 90: 65 to 38', r.one.there && Math.abs(r.one.hp - (r.max - 27)) < 0.5, r.one);
   check('...and while it stands it turns every bit of the beam back (none of it reaches you)', r.one.hurt === 0, r.one);
-  check('the second beam: it still stands and turns it most of the way through', r.mid.there && r.mid.st === 'fire' && r.mid.hp > 0 && r.mid.hp < r.max / 2, r.mid);
-  check('...and shatters as that beam burns out', !r.two.there && r.two.hp === 0 && r.two.shatter.length === 1 && r.two.shatter[0].id === r.two.mid && r.two.shatter[0].by === r.two.cannon, r.two);
+  check('the second the same, to 11; the third: it still stands and turns it for a while', Math.abs(r.two0 - (r.max - 54)) < 0.5 && r.mid.there && r.mid.st === 'fire' && r.mid.hp > 0 && r.mid.hp < 11, [r.two0, r.mid]);
+  check('...and shatters in that beam', !r.two.there && r.two.hp === 0 && r.two.shatter.length === 1 && r.two.shatter[0].id === r.two.mid && r.two.shatter[0].by === r.two.cannon, r.two);
   check('no errors (wear)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }

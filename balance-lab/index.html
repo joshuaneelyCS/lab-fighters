@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Balance Lab · Bad Chemistry</title>
+<!-- The Balance Lab: every number of every construct, tried out in the real game before players get it. For the owner, on a computer;
+     the iPhone app doesn't carry it (tools/app/build-web.mjs takes only the game). The list of numbers is the game's own
+     (../js/balance.js), so a new construct shows up here by itself. Signing in, saving and publishing are the server's
+     (../server/src/balance.js): this page holds no key, and without one it can't read or change a thing. README, "The Balance Lab". -->
+<link rel="stylesheet" href="lab.css?v=1">
+</head>
+<body class="out">
+
+<form id="gate" autocomplete="on">
+  <h1>Balance Lab</h1>
+  <input type="text" name="username" value="owner" autocomplete="username" hidden>
+  <label for="key">Key</label>
+  <input id="key" type="password" name="password" autocomplete="current-password" required>
+  <button class="b main" type="submit">Sign in</button>
+  <p id="gateSay" role="alert"></p>
+</form>
+
+<header id="top">
+  <h1>Balance Lab</h1>
+  <div class="env test"><i>Testing</i><input id="tName" type="text" maxlength="60" aria-label="Name" spellcheck="false"><span id="tCount"></span></div>
+  <div class="env live"><i>Players have</i><b id="lName"></b><span id="lWhen"></span></div>
+  <div class="acts">
+    <button class="b" id="discard" type="button">Discard</button>
+    <button class="b" id="save" type="button">Save</button>
+    <button class="b main" id="publish" type="button">Publish</button>
+    <button class="b quiet" id="out" type="button">Sign out</button>
+  </div>
+</header>
+
+<aside id="side">
+  <input id="find" type="search" placeholder="Search" aria-label="Search constructs">
+  <nav id="list" aria-label="Constructs"></nav>
+</aside>
+
+<main>
+  <div id="tabs" role="tablist">
+    <button role="tab" type="button" data-tab="edit" aria-selected="true">Numbers</button>
+    <button role="tab" type="button" data-tab="compare" aria-selected="false">Compare</button>
+    <button role="tab" type="button" data-tab="presets" aria-selected="false">Presets</button>
+    <button role="tab" type="button" data-tab="history" aria-selected="false">History</button>
+  </div>
+  <section id="page" tabindex="-1"></section>
+</main>
+
+<aside id="play" aria-label="Test game">
+  <div class="bar">
+    <div class="seg" data-set="mode" role="group" aria-label="Where"><button type="button" data-v="sandbox">Sandbox</button><button type="button" data-v="practice">Match</button></div>
+    <button class="b main" id="go" type="button">Play</button>
+  </div>
+  <div class="bar" id="sbSet">
+    <div class="seg" data-set="bot" role="group" aria-label="Bot"><button type="button" data-v="off">No bot</button><button type="button" data-v="easy">Easy</button><button type="button" data-v="hard">Hard</button></div>
+    <div class="seg" data-set="cd" role="group" aria-label="Cooldowns"><button type="button" data-v="normal">Cooldowns</button><button type="button" data-v="none">None</button></div>
+  </div>
+  <div class="bar lvs">
+    <label>Your level <input id="lvMe" type="number" min="1" max="99" value="1"></label>
+    <label>Their level <input id="lvFoe" type="number" min="1" max="99" value="1"></label>
+  </div>
+  <div id="phone"><iframe id="game" title="Test game" allow="autoplay"></iframe><p id="wait">Loading the game</p></div>
+  <div class="bar" id="puts">
+    <button class="b" type="button" data-put="p">Place mine</button><button class="b" type="button" data-put="b">Place theirs</button><button class="b" type="button" data-send="1">Send</button>
+  </div>
+  <p id="playing"></p>
+  <p id="phoneCode"></p>
+</aside>
+
+<dialog id="dlg"></dialog>
+<div id="toasts" role="status" aria-live="polite"></div>
+<noscript>The Balance Lab needs JavaScript.</noscript>
+
+<script src="../js/config.js?v=38"></script>
+<script src="../js/balance.js?v=1"></script>
+<script src="lab.js?v=1"></script>
+</body>
+</html>

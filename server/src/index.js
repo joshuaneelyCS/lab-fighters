@@ -38,6 +38,7 @@
 // answers, and gets it once it has updated). g is checked for its shape here and again by the phone (js/core/gifts.js), which knows the game.
 import {DurableObject} from 'cloudflare:workers';
 import {accounts} from './accounts.js';
+import {balance} from './balance.js';
 
 const PROTO = 3;             // only phones speaking the same version of the game's duel are paired (3: the host's arena rides in its presence)
 const MAX_MSG = 8192;        // bytes; the game keeps a presence under 4 KiB
@@ -98,6 +99,10 @@ export default {
     if (url.pathname.startsWith('/account/')) {   // players' accounts and their saved games (accounts.js)
       try { return await accounts(req, env, url, (await whereFrom(req, env, url)).net); }
       catch (err) { console.error('account', url.pathname, err && err.stack || err); return Response.json({ok: false, e: 'server'}, {status: 500, headers: CORS}); }
+    }
+    if (url.pathname.startsWith('/balance/')) {   // the game's numbers: what is out, and the Balance Lab (balance.js)
+      try { return await balance(req, env, url, (await whereFrom(req, env, url)).net); }
+      catch (err) { console.error('balance', url.pathname, err && err.stack || err); return Response.json({ok: false, e: 'server'}, {status: 500, headers: CORS}); }
     }
     if (url.pathname === '/stat') return lobby().fetch(new Request(url.origin + '/stat'));
     if (url.pathname === '/.well-known/apple-app-site-association') return Response.json(LINKS, {headers: {'Cache-Control': 'max-age=3600'}});

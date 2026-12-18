@@ -12,6 +12,7 @@
 window.LFOnline = (() => {
   const PROTO = 3;                   // bump when an older copy of the game can no longer duel a newer one (3: the duel is in the host's arena)
   const CF = () => {                 // the config, and for testing a server of your own: localStorage 'lf.online.url'
+    if (window.LF_LAB) return {url: null};   // (inside the Balance Lab: never online)
     const c = Object.assign({}, window.LF_CONFIG && LF_CONFIG.online);
     if (location.protocol === 'file:') c.url = null;   // the headless tests open the page as a file: never the real server unless they ask
     try { const u = localStorage.getItem('lf.online.url'); if (u) c.url = u === 'off' ? null : u; } catch (err) {}

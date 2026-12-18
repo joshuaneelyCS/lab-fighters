@@ -1,0 +1,352 @@
+// Bad Chemistry's balance: every number that decides how strong, fast, long or costly a construct is, in this one file.
+// The fight (index.html), the card texts, the live duels and the Balance Lab (balance-lab/) all read it, so no number is kept twice.
+//
+//   LFBalance.CONSTRUCTS   the constructs, in the order they are shown. Each: {id, name, rarity, type, ..., stats: [Stat]}
+//   LFBalance.MATCH        the match's own settings: [Stat]
+//   LFBalance.defaults()   a whole Config with the values below
+//   LFBalance.clean(x)     any object -> {cfg, problems}: a whole Config with only known keys, the right types and values inside their limits
+//   LFBalance.build(cfg, CARDS, C)   writes a Config into the fight's tables, in place
+//   LFBalance.at(cfg, id, level)     what a construct's level-scaled stats come to at a level
+//   LFBalance.diff(a, b), pack(cfg), unpack(p), hash(cfg)   comparing, sending and naming Configs
+//
+// A new construct is one more entry in CONSTRUCTS: the Balance Lab shows it by itself.
+//
+/** @typedef {'num'|'int'|'bool'} StatType */
+/** @typedef {'basics'|'life'|'move'|'ability'|'react'|'level'|'feel'} StatGroup */
+/**
+ * One setting. A Config holds a number (num, int) or true/false (bool) for it, under its key.
+ * @typedef {Object} Stat
+ * @property {string} k        its key in the Config and, unless `to` says otherwise, its field in CARDS
+ * @property {string} label    its name in the Balance Lab
+ * @property {StatType} type
+ * @property {number|boolean} def
+ * @property {number} [min]    the least and the most it may be (a Config from anywhere is held to them)
+ * @property {number} [max]
+ * @property {number} [step]   what one notch of its slider is (typed values may be finer)
+ * @property {string} [unit]
+ * @property {StatGroup} group
+ * @property {string} [note]
+ * @property {string} [to]     the CARDS field it fills
+ * @property {string} [c]      a field of the fight's C it fills as well
+ * @property {boolean} [pct]   shown in percent, used as a share (33 -> 0.33)
+ * @property {string} [up]     this is how much of that key's value a level adds, in percent (n: which level, 2 to 4)
+ * @property {number} [n]
+ */
+/** @typedef {{id: string, name: string, short: string, also: string, formula: string, need: Object<string, number>, stat: string, rarity: 'Standard'|'Variant'|'Prime', type: 'Projectile'|'Structure'|'Object'|'Specimen', stats: Stat[]}} Construct */
+/** @typedef {{schema: number, name: string, match: Object<string, number|boolean>, cards: Object<string, Object<string, number|boolean>>}} Config */
+(typeof window === 'undefined' ? globalThis : window).LFBalance = (() => {
+  'use strict';
+  const SCHEMA = 1, MAXLV = 999;
+  const GROUPS = {basics: 'Basics', life: 'Lifetimes', move: 'Movement', ability: 'Ability', react: 'Reactions', level: 'Level scaling', feel: 'Fine tuning'};
+
+  // ---- how a stat is written down ----
+  const st = (group, k, label, def, min, max, step, unit = '', note = '', more = {}) => ({k, label, type: 'num', def, min, max, step, unit, group, note, ...more});
+  const onoff = (group, k, label, def, note = '', more = {}) => ({k, label, type: 'bool', def, group, note, ...more});
+  // A stat that grows with the card's level: its level 1 value, and how much levels 2, 3 and 4 add to it in percent. Each level after that adds what level 4 did.
+  const grows = (group, k, label, def, min, max, step, unit, note, ups, more = {}) => [
+    st(group, k, label, def, min, max, step, unit, note, {grows: true, ...more}),
+    ...ups.map((u, i) => st('level', k + 'Up' + (i + 2), `${label}, level ${i + 2}`, u, 0, 400, 0.5, '%', i === 2 ? 'each level after this adds the same step again' : '', {up: k, n: i + 2}))];
+  const STEADY = [10, 20, 32];                         // the usual growth: a star's damage and everything's health (50, 55, 60, 66, then 6 a level)
+  const health = (def, note = '') => grows('basics', 'hp', 'Health', def, 1, 5000, 1, '', note, STEADY);
+  const cool = def => st('basics', 'cd', 'Cooldown', def, 0.5, 120, 0.5, 's', 'in the first half of a match; the match settings speed it up after that');
+  // The two lifetimes. p: seconds it may wait where it was drawn before it's sent (null: never waits). life: seconds once it is out. A negative number: off, with that many seconds ready for when it's switched on.
+  const lives = (p, life, note = '') => [
+    ...(p == null ? [] : [
+      onoff('life', 'pOn', 'Placement lifetime on', p > 0, 'it goes if it isn\u2019t sent in time'),
+      st('life', 'pLife', 'Placement lifetime', Math.abs(p), 0.5, 120, 0.5, 's', 'from being drawn until it is sent')]),
+    onoff('life', 'lifeOn', 'Lifetime on', life > 0, note),
+    st('life', 'life', 'Lifetime', Math.abs(life), 0.5, 180, 0.5, 's', p == null ? 'from being set down' : 'from being sent')];
+
+  // ---- the constructs ----
+  // The numbers are the owner's almanac (2026-12-18), its cooldowns doubled; what it leaves blank is as it was.
+  /** @type {Construct[]} */
+  const CONSTRUCTS = [
+    {id: 'spear', name: 'Salt Ninja Star', short: 'Salt Star', also: 'Salt Shuriken', formula: 'NaCl', need: {Na: 1, Cl: 1}, stat: 'Damage', rarity: 'Standard', type: 'Projectile', stats: [
+      ...health(50, 'what a wall or crawler can take off it before it shatters'),
+      ...grows('basics', 'dmg', 'Damage', 50, 0, 5000, 1, '', '', STEADY, {to: 'lv'}),
+      cool(12), ...lives(10, -20),
+      st('move', 'speed', 'Speed', 0.21, 0.02, 1.5, 0.005, 'arena/s', 'arena heights a second', {c: 'shotSpeed'}),
+      st('feel', 'r', 'Hit radius', 7, 2, 40, 0.5, 'units', 'the arena is 400 wide', {c: 'shotR'})]},
+
+    {id: 'wall', name: 'Silica Wall', short: 'Wall', also: 'Silica Wall', formula: 'SiO₂', need: {Si: 1, O: 2}, stat: 'Health', rarity: 'Standard', type: 'Structure', stats: [
+      ...grows('basics', 'hp', 'Health', 100, 1, 5000, 1, '', '', [15, 30, 50], {also: 'lv'}),
+      cool(14), ...lives(null, 14),
+      st('ability', 'w', 'Width', 0.2, 0.05, 0.6, 0.01, 'arena', 'share of the arena\u2019s width', {c: 'wallW'}),
+      st('react', 'laserK', 'Laser damage taken', 0.5, 0, 5, 0.05, '×', 'on top of what a laser does to structures')]},
+
+    {id: 'crawler', name: 'Acid Crawler', short: 'Crawler', also: 'Crawler', formula: 'HF', need: {H: 1, F: 1}, stat: 'Blast', rarity: 'Standard', type: 'Specimen', stats: [
+      ...health(50),
+      ...grows('basics', 'boom', 'Damage when full', 60, 0, 5000, 1, '', 'at the far end, or bursting', [10, 20, 33.3333], {to: 'lv'}),
+      st('basics', 'bite', 'Damage when empty', 10, 0, 5000, 1, '', 'at the far end'),
+      cool(20), ...lives(5, -20),
+      st('move', 'speed', 'Speed', 0.085, 0.01, 0.6, 0.005, 'arena/s'),
+      st('move', 'climb', 'Climbing onto a wall', 0.45, 0.05, 5, 0.05, 's'),
+      st('ability', 'feed', 'Eating a wall', 3, 0.5, 20, 0.1, 's', 'when both are the same level'),
+      st('ability', 'gnaw', 'Eating a cannon', 3, 0.5, 20, 0.1, 's'),
+      st('ability', 'sip', 'Eating a battery', 3, 0.5, 20, 0.1, 's'),
+      st('ability', 'chew', 'Eating a rubber hand', 1.2, 0.2, 20, 0.1, 's', 'rubber is neither metal nor rock: as before'),
+      st('ability', 'eatLd', 'Eating, per level of difference', 0.2, 0, 3, 0.05, 's', 'longer for higher level food, shorter for lower'),
+      st('ability', 'meal', 'What a hand or cannon fills', 0.5, 0, 1, 0.05, 'full', 'a wall or battery fills it whole'),
+      st('react', 'zoneMin', 'Acid lasts, empty', 2, 0.2, 60, 0.5, 's', 'no wall comes up in it'),
+      st('react', 'zone', 'Acid lasts, full', 7, 0.2, 60, 0.5, 's'),
+      st('react', 'radius', 'Acid radius, full', 62, 5, 200, 1, 'units'),
+      st('react', 'spill', 'Acid it starts with', 0.25, 0, 1, 0.05, 'full'),
+      st('react', 'poison', 'Poison damage', 3, 0, 200, 1, '', 'to a player whose end or robot the acid touches, each sting'),
+      st('react', 'sting', 'Poison every', 0.5, 0.1, 5, 0.1, 's'),
+      st('react', 'voltK', 'Charged blast', 1, 0, 5, 0.05, '×', 'damage of the charge it ate in a battery, when it lets go'),
+      st('feel', 'size', 'Hit radius', 11, 4, 40, 0.5, 'units'),
+      st('feel', 'aim', 'Widest aim', 60, 5, 90, 1, '°')]},
+
+    {id: 'hand', name: 'Rubber Hand', short: 'Hand', also: 'Rubber Hand, Slingshot', formula: 'C₅H₈', need: {C: 5, H: 8}, stat: 'Reach', rarity: 'Variant', type: 'Structure', stats: [
+      ...health(60, 'projectiles don\u2019t hurt it; every throw costs it some'),
+      cool(24), ...lives(null, 12),
+      ...grows('ability', 'reach', 'Reach', 46, 10, 150, 1, 'units', '', [8.6957, 17.3913, 26.087], {to: 'lv'}),
+      st('level', 'most', 'Reach stops growing at', 70, 10, 200, 1, 'units'),
+      st('ability', 'power', 'Returned damage', 1.2, 0.1, 5, 0.05, '×'),
+      st('ability', 'speed', 'Returned speed', 1.5, 0.2, 4, 0.05, '×'),
+      st('ability', 'cost', 'Health a throw takes', 33, 1, 100, 0.5, '%', 'when both are the same level', {pct: true}),
+      st('ability', 'costLd', 'Per level of difference', 3.5, 0, 50, 0.1, '%', 'more for a higher level thing, less for a lower', {pct: true}),
+      st('ability', 'blast', 'A bomb going off in it takes', 2, 0, 10, 0.5, 'throws'),
+      st('feel', 'hold', 'Holds before throwing', 0.5, 0.1, 3, 0.05, 's'),
+      st('feel', 'toss', 'Throws a walker', 0.3, 0.05, 0.9, 0.05, 'arena')]},
+
+    {id: 'ball', name: 'Bouncy Bomb', short: 'Bomb', also: 'Bouncy Bomb', formula: 'C₄H₆', need: {C: 4, H: 6}, stat: 'Damage', rarity: 'Standard', type: 'Projectile', stats: [
+      ...health(50, 'every hit takes a share of it; at none it goes off'),
+      ...grows('basics', 'dmg', 'Damage', 20, 0, 5000, 1, '', '', STEADY, {to: 'lv'}),
+      cool(8), ...lives(10, -20),
+      st('move', 'speed', 'Speed', 1.1, 0.1, 5, 0.05, '× star'),
+      st('ability', 'cost', 'Health a hit takes', 33, 1, 100, 0.5, '%', 'on a thing of its own level, or the arena\u2019s edge', {pct: true}),
+      st('ability', 'costLd', 'Per level of difference', 3.5, 0, 50, 0.1, '%', 'more off a higher level thing, less off a lower', {pct: true}),
+      st('react', 'knock', 'Knocks things away at', 170, 0, 800, 5, 'units/s', 'batteries, cannons and mirrors'),
+      st('feel', 'slide', 'Knocked things slow by', 400, 50, 3000, 10, 'units/s²'),
+      st('feel', 'r', 'Hit radius', 9, 3, 40, 0.5, 'units')]},
+
+    {id: 'laser', name: 'Laser Cannon', short: 'Laser', also: 'Laser Cannon', formula: 'CO₂', need: {C: 1, O: 2}, stat: 'Damage', rarity: 'Prime', type: 'Structure', stats: [
+      ...health(50),
+      ...grows('basics', 'dmg', 'Damage', 90, 0, 5000, 1, '', 'a whole beam\u2019s, to a player', [10, 20, 33.3333], {to: 'lv'}),
+      cool(28), ...lives(-10, 20, 'with no placement lifetime it runs from being set down, else from being aimed'),
+      st('ability', 'charge', 'Charge time', 5, 0.2, 30, 0.1, 's'),
+      st('ability', 'beam', 'Beam lasts', 3, 0.2, 15, 0.1, 's'),
+      st('ability', 'drain', 'Energy a shot takes', 75, 0, 2000, 1, '', 'from the battery whose ring it stands in'),
+      st('react', 'kObject', 'Damage to objects', 3, 0, 20, 0.1, '×', 'the 8 Ball (a mirror has its own; a beam passes over batteries)'),
+      st('react', 'kSpecimen', 'Damage to specimens', 3, 0, 20, 0.1, '×', 'crawlers, water bearers, croakers'),
+      st('react', 'kStructure', 'Damage to structures', 2, 0, 20, 0.1, '×', 'walls, cannons, rubber hands (a wall resists on top)'),
+      st('react', 'kProjectile', 'Damage to projectiles', 4, 0, 20, 0.1, '×', 'not in the almanac: as before'),
+      st('feel', 'width', 'Beam width', 14, 2, 80, 1, 'units'),
+      st('feel', 'legs', 'Most mirrors it turns off', 24, 1, 40, 1, '', '', {type: 'int'})]},
+
+    {id: 'mirror', name: 'Mirror', short: 'Mirror', also: 'Mirror', formula: 'Ag', need: {Ag: 1}, stat: 'Width', rarity: 'Standard', type: 'Object', stats: [
+      ...health(65),
+      cool(12), ...lives(null, 5),
+      ...grows('ability', 'width', 'Width', 70, 15, 300, 1, 'units', '', [8.5714, 17.1429, 28.5714], {to: 'lv'}),
+      st('level', 'most', 'Width stops growing at', 120, 15, 360, 1, 'units'),
+      st('ability', 'turn', 'Turns either way', 90, 0, 90, 1, '°'),
+      st('react', 'laserK', 'Light damage taken', 0.3, 0, 5, 0.05, '×', 'of what the beam does to a player, for a whole beam')]},
+
+    {id: 'bear', name: 'Water Bearer', short: 'Bearer', also: 'Water Bear', formula: 'H₂O', need: {H: 2, O: 1}, stat: 'Trail', rarity: 'Standard', type: 'Specimen', stats: [
+      ...health(65),
+      ...grows('basics', 'dmg', 'Damage', 50, 0, 5000, 1, '', 'when it walks into the other player\u2019s end', STEADY),
+      cool(18), ...lives(12, 14, 'how long it walks (blank in the almanac: as before)'),
+      st('move', 'speed', 'Speed', 0.075, 0.01, 0.6, 0.005, 'arena/s'),
+      st('move', 'climb', 'Speed over a wall', 0.55, 0.05, 2, 0.05, '×'),
+      ...grows('ability', 'wet', 'Puddle radius', 10, 2, 60, 0.5, 'units', '', [10, 20, 30], {to: 'lv'}),
+      st('level', 'most', 'Puddles stop growing at', 16, 2, 80, 0.5, 'units'),
+      st('ability', 'trail', 'Trail size', 1, 0.2, 5, 0.05, '×', 'the trail\u2019s puddles, against the puddle radius'),
+      st('ability', 'pud', 'Puddles last', 12, 1, 120, 0.5, 's'),
+      st('react', 'dissolve', 'A star ionizes its own water after', 0.8, 0.05, 10, 0.05, 's', 'in the water; it never hurts the bear', {c: 'dissolve'}),
+      st('feel', 'drip', 'A puddle every', 8, 4, 40, 0.5, 'units'),
+      st('feel', 'size', 'Hit radius', 13, 4, 40, 0.5, 'units')]},
+
+    {id: 'battery', name: 'Lithium Battery', short: 'Battery', also: 'Battery', formula: 'LiC₆', need: {Li: 1, C: 6}, stat: 'Charge', rarity: 'Standard', type: 'Object', stats: [
+      ...health(50, 'what stars, bombs and beams hurt'),
+      ...grows('basics', 'charge', 'Charge', 150, 1, 9000, 1, '', 'what cannons draw and a discharge lets go', [10, 20, 33.3333], {to: 'lv'}),
+      cool(12), ...lives(null, 10),
+      st('ability', 'radius', 'Power radius', 70, 10, 250, 1, 'units', 'cannons inside it are powered'),
+      st('react', 'reach', 'Discharge radius', 24, 2, 150, 1, 'units', 'how far the shock reaches out of ionized water'),
+      st('react', 'chain', 'Chain jump', 52, 0, 250, 1, 'units', 'from each thing it destroys to the next'),
+      st('react', 'shockK', 'Discharge damage', 1, 0, 5, 0.05, '× charge', 'to a player it reaches')]},
+
+    {id: 'frog', name: 'Croaker', short: 'Croaker', also: 'Croaker, frog', formula: 'C₂H₄O', need: {C: 2, H: 4, O: 1}, stat: 'Stomach', rarity: 'Variant', type: 'Specimen', stats: [
+      ...health(25),
+      cool(16), ...lives(3, -20),
+      ...grows('ability', 'stomach', 'Stomach breaking point', 100, 1, 5000, 1, '', 'the health it can eat before it bursts', STEADY, {to: 'lv'}),
+      st('ability', 'reach', 'Tongue reach', 0.4, 0.05, 1.2, 0.01, 'arena'),
+      onoff('ability', 'eatFrog', 'Eats other Croakers', true),
+      onoff('ability', 'eatShot', 'Eats Salt Ninja Stars', false, 'off since the almanac: only specimens, and bombs that blow it up'),
+      onoff('ability', 'spring', 'Springs into what it can\u2019t eat', true, 'walls, mirrors, cannons, batteries, hands'),
+      ...grows('ability', 'smash', 'Spring damage', 70, 0, 5000, 1, '', '', [10, 20, 31.4286], {to: 'smash'}),
+      st('react', 'acid', 'Its acid pool', 16, 0, 100, 1, 'units', 'where it springs'),
+      st('react', 'zone', 'That acid lasts', 5, 0.2, 60, 0.5, 's'),
+      st('feel', 'lick', 'Tongue speed', 2.2, 0.2, 10, 0.1, 'arena/s'),
+      st('feel', 'reel', 'Pulls a catch in', 0.38, 0.05, 3, 0.02, 's'),
+      st('feel', 'gulp', 'Swallows', 0.5, 0.05, 5, 0.05, 's'),
+      st('feel', 'tug', 'Tugs before it springs', 0.6, 0.05, 5, 0.05, 's'),
+      st('feel', 'leap', 'Springs for', 0.24, 0.05, 2, 0.02, 's'),
+      st('feel', 'size', 'Hit radius', 13, 4, 40, 0.5, 'units')]},
+
+    {id: 'well', name: 'Gravity 8 Ball', short: '8 Ball', also: 'Magic 8 Ball', formula: 'C₈H₈', need: {C: 8, H: 8}, stat: 'Field', rarity: 'Prime', type: 'Object', stats: [
+      ...health(100),
+      ...grows('basics', 'charge', 'Charge', 100, 1, 9000, 1, '', 'its gravity runs on it', STEADY, {to: 'energy'}),
+      st('basics', 'use', 'Charge used a second', 14, 0, 2000, 0.5, '', 'out of charge, it implodes'),
+      cool(24), ...lives(3, 7),
+      ...grows('ability', 'field', 'Gravity radius', 84, 15, 300, 1, 'units', '', [7.1429, 14.2857, 22.619], {to: 'lv'}),
+      st('level', 'most', 'Radius stops growing at', 130, 15, 400, 1, 'units'),
+      st('ability', 'strength', 'Pull strength', 25, 0, 200, 0.5, '', 'at level 1'),
+      st('level', 'strengthUp', 'Pull strength a level adds', 1, 0, 20, 0.1),
+      st('level', 'strengthLd', 'Pull strength lost per level of difference', 1, 0, 20, 0.1, '', 'a level 10 wall takes 9 off a level 1 ball\u2019s'),
+      st('level', 'strengthMin', 'Least pull strength', 3, 0, 200, 0.5),
+      st('level', 'strengthMost', 'Most pull strength', 36, 1, 400, 0.5),
+      st('ability', 'force', 'Pull of one strength', 0.022, 0, 0.3, 0.001, 'arena/s²'),
+      onoff('ability', 'heavy', 'Moves things that stand', true, 'walls, cannons, mirrors, batteries, hands and whatever waits to be sent'),
+      st('ability', 'heavyK', 'Standing things move at', 0.25, 0, 2, 0.01, 's of pull'),
+      st('ability', 'heavyTop', 'Standing things move at most', 0.11, 0, 1, 0.005, 'arena/s'),
+      st('react', 'bend', 'Bends laser beams', 1, 0, 5, 0.05, '×', '0: not at all'),
+      onoff('react', 'crush', 'Crushes a hand that grabs it', true),
+      st('move', 'roll0', 'Shortest roll', 0.12, 0.02, 1, 0.01, 'arena'),
+      st('move', 'roll1', 'Longest roll', 0.45, 0.02, 1.5, 0.01, 'arena'),
+      st('move', 'slow', 'The floor slows it by', 0.5, 0.05, 5, 0.05, 'arena/s²'),
+      st('feel', 'bounce', 'Speed kept off things', 0.45, 0, 1, 0.05, '×'),
+      st('feel', 'side', 'Speed kept off the sides', 0.75, 0, 1, 0.05, '×'),
+      st('feel', 'arm', 'Pulls after', 0.35, 0, 5, 0.05, 's'),
+      st('feel', 'ramp', 'Comes on over', 0.2, 0.02, 5, 0.05, 's'),
+      st('feel', 'max', 'Most all pulls add up to', 0.85, 0.05, 5, 0.05, 'arena/s²'),
+      st('feel', 'core', 'Calm middle', 0.2, 0.05, 0.8, 0.05, 'field'),
+      st('feel', 'soft', 'Softness toward its edge', 0.2, 0.02, 1, 0.02),
+      st('feel', 'grip', 'Pull walkers feel', 0.9, 0, 5, 0.05, '×'),
+      st('feel', 'slip', 'Their drift dies away', 2, 0.1, 20, 0.1, '/s'),
+      st('feel', 'drift', 'Most they drift', 0.6, 0, 5, 0.05, '× walk'),
+      st('feel', 'steer', 'A crawler turns back at', 1.6, 0, 10, 0.1, 'rad/s'),
+      st('feel', 'mass', 'Other 8 Balls pull it', 0.5, 0, 5, 0.05, '×'),
+      st('feel', 'hold', 'Lets a thing go after', 1.8, 0.1, 30, 0.1, 's', 'so nothing is trapped for ever'),
+      st('feel', 'fade', 'Over', 0.7, 0.05, 10, 0.05, 's'),
+      st('feel', 'fast', 'Fastest a shot gets', 1.5, 1, 5, 0.05, '×'),
+      st('feel', 'slack', 'Slowest a shot gets', 0.55, 0.1, 1, 0.05, '×')]}
+  ];
+  // What the fight needs of a construct that is no balance: drawing, set sizes, the timing of its moves
+  const FIXED = {
+    ball: {},
+    laser: {aim: 180},
+    bear: {look: 0.34},
+    crawler: {stride: 12, look: 1.15},
+    hand: {loop: 24, low: 20, air: 22},
+    well: {r: 10, reach: 120}
+  };
+
+  // ---- the match ----
+  /** @type {Stat[]} */
+  const MATCH = [
+    st('basics', 'clock', 'A match lasts', 120, 20, 900, 5, 's', 'then both health bars drain', {c: 'clock'}),
+    st('basics', 'late', 'The fast half starts with', 60, 0, 900, 5, 's left'),
+    st('basics', 'cdEarly', 'Cooldowns in the first half', 1, 0.05, 10, 0.05, '×'),
+    st('basics', 'cdLate', 'Cooldowns in the fast half', 0.5, 0.05, 10, 0.05, '×'),
+    st('react', 'robot', 'A hit on the robot itself', 2, 0, 10, 0.1, '×', 'against the wall beside it'),
+    st('level', 'costMin', 'Least health a hit or throw takes', 5, 1, 100, 1, '%', 'however much lower the other\u2019s level is', {pct: true}),
+    st('level', 'eatMin', 'Shortest meal', 0.5, 0.1, 10, 0.1, 's', 'however much lower the food\u2019s level is')
+  ];
+
+  // ---- reading the list ----
+  const AVAIL = {k: 'on', label: 'In the game', type: 'bool', def: true, group: 'basics', note: 'off: nobody can play it'};
+  const BY = new Map(CONSTRUCTS.map(c => [c.id, c]));
+  const STATS = new Map(CONSTRUCTS.map(c => [c.id, new Map([AVAIL, ...c.stats].map(s => [s.k, s]))])), MSTATS = new Map(MATCH.map(s => [s.k, s]));
+  const ids = () => CONSTRUCTS.map(c => c.id);
+  const statOf = path => { const i = path.indexOf('.'), a = path.slice(0, i), k = path.slice(i + 1); return a === 'match' ? MSTATS.get(k) : STATS.get(a)?.get(k); };
+  const tidy = v => Math.round(v * 1e6) / 1e6;         // no 0.30000000000000004 in a Config
+  function fit(s, v) {                 // a value as its stat allows it, or undefined: not a value for it at all
+    if (s.type === 'bool') return typeof v === 'boolean' ? v : undefined;
+    if (typeof v !== 'number' || !Number.isFinite(v)) return undefined;
+    const x = Math.min(s.max, Math.max(s.min, s.type === 'int' ? Math.round(v) : v));
+    return tidy(x);
+  }
+  /** @returns {Config} */
+  function defaults() {
+    const cards = {}, match = {};
+    for (const [id, m] of STATS) { cards[id] = {}; for (const s of m.values()) cards[id][s.k] = s.def; }
+    for (const s of MATCH) match[s.k] = s.def;
+    return {schema: SCHEMA, name: 'Standard Balance', match, cards};
+  }
+  /** @returns {{cfg: Config, problems: string[]}} */
+  function clean(x) {
+    const cfg = defaults(), problems = [];
+    if (!x || typeof x !== 'object' || Array.isArray(x)) return {cfg, problems: ['This isn\u2019t a balance configuration.']};
+    if (typeof x.name === 'string' && x.name.trim()) cfg.name = x.name.trim().slice(0, 60);
+    const take = (from, to, stats, where) => {
+      if (from == null) return;
+      if (typeof from !== 'object') { problems.push(`${where}: not a list of settings`); return; }
+      for (const k of Object.keys(from)) {
+        const s = stats.get(k);
+        if (!s) { problems.push(`${where}.${k}: unknown, left out`); continue; }
+        const v = fit(s, from[k]);
+        if (v === undefined) problems.push(`${where}.${k}: ${JSON.stringify(from[k])} isn\u2019t ${s.type === 'bool' ? 'true or false' : 'a number'}, so it stays ${s.def}`);
+        else { if (v !== from[k] && Math.abs(v - from[k]) > 1e-6) problems.push(`${where}.${k}: ${from[k]} is outside ${s.min} to ${s.max}, so it is ${v}`); to[k] = v; }
+      }
+    };
+    take(x.match, cfg.match, MSTATS, 'match');
+    if (x.cards && typeof x.cards === 'object') for (const id of Object.keys(x.cards)) {
+      if (STATS.has(id)) take(x.cards[id], cfg.cards[id], STATS.get(id), id); else problems.push(`${id}: no such construct, left out`);
+    }
+    return {cfg, problems};
+  }
+  const get = (cfg, path) => { const i = path.indexOf('.'), a = path.slice(0, i), k = path.slice(i + 1); return a === 'match' ? cfg.match[k] : cfg.cards[a] && cfg.cards[a][k]; };
+  const set = (cfg, path, v) => { const i = path.indexOf('.'), a = path.slice(0, i), k = path.slice(i + 1), s = statOf(path), x = s && fit(s, v); if (x === undefined) return false; (a === 'match' ? cfg.match : cfg.cards[a])[k] = x; return true; };
+  const paths = () => [...MATCH.map(s => 'match.' + s.k), ...CONSTRUCTS.flatMap(c => [...STATS.get(c.id).keys()].map(k => c.id + '.' + k))];
+  /** What differs between two Configs: [{path, from, to}] */
+  const diff = (a, b) => paths().map(path => ({path, from: get(a, path), to: get(b, path)})).filter(d => d.from !== d.to);
+  /** A Config as only what differs from the defaults: {'spear.hp': 60} — small enough to send in a duel */
+  const pack = cfg => Object.fromEntries(diff(defaults(), cfg).map(d => [d.path, d.to]));
+  function unpack(p, name) {
+    const cfg = defaults(); if (name) cfg.name = name;
+    if (p && typeof p === 'object') for (const k of Object.keys(p)) set(cfg, k, p[k]);
+    return cfg;
+  }
+  // A short name for what a Config holds (not for how it's called): the same numbers, the same name
+  function hash(cfg) {
+    let h = 0x811c9dc5;
+    for (const path of paths()) { const t = path + '=' + get(cfg, path) + ';'; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 0x01000193); } }
+    return (h >>> 0).toString(36);
+  }
+
+  // ---- levels ----
+  // A card has no top level: past 4 each level adds what level 4 did. most: a size stops growing there.
+  const curve = (u, lv) => lv <= 1 ? 1 : lv <= 4 ? 1 + u[lv - 2] / 100 : 1 + (u[2] + (lv - 4) * (u[2] - u[1])) / 100;
+  const upsOf = (v, k) => [v[k + 'Up2'], v[k + 'Up3'], v[k + 'Up4']];
+  // Whole numbers grow to whole numbers; one given with decimals keeps two of them.
+  const grown = (v, s, lv) => { const q = Number.isInteger(v[s.k]) ? 1 : 100, x = Math.max(0, Math.round(v[s.k] * curve(upsOf(v, s.k), lv) * q) / q), top = s.to === 'lv' && v.most != null ? v.most : Infinity; return Math.min(x, Math.max(top, v[s.k])); };
+  /** What a construct's growing stats come to at a level: [{k, label, unit, base, value}] */
+  const at = (cfg, id, lv) => BY.get(id).stats.filter(s => s.grows).map(s => ({k: s.k, label: s.label, unit: s.unit, base: cfg.cards[id][s.k], value: grown(cfg.cards[id], s, lv)}));
+
+  // ---- between levels ----
+  // The formulas that go by the difference between two levels (gap: how many levels the other thing is above this one; below it, the gap is less than
+  // nothing and works in this one's favour). Every answer stays inside sensible limits, however wide the gap. The fight and the Balance Lab both use these.
+  const RULES = {
+    share: (K, gap, min) => Math.min(1, Math.max(min, K.cost + K.costLd * gap)),          // the share of its health a bomb's hit, or a hand's throw, takes
+    eat: (secs, per, gap, min) => Math.max(min, secs + per * gap),                         // seconds a crawler takes over a meal
+    pull: (K, lv, gap) => Math.min(K.strengthMost, Math.max(K.strengthMin, K.strength + K.strengthUp * (lv - 1) - K.strengthLd * gap))   // an 8 Ball's strength against something
+  };
+  /** What those come to for a construct of a level: [{label, unit, at(gap)}] */
+  function gaps(cfg, id, lv = 1) {
+    const v = cfg.cards[id], m = cfg.match, pct = {cost: v.cost / 100, costLd: v.costLd / 100};
+    if (id === 'ball' || id === 'hand') return [{label: BY.get(id).stats.find(s => s.k === 'cost').label, unit: '%', at: g => 100 * RULES.share(pct, g, m.costMin / 100)}];
+    if (id === 'crawler') return ['feed', 'gnaw', 'sip', 'chew'].map(k => ({label: BY.get(id).stats.find(s => s.k === k).label, unit: 's', at: g => RULES.eat(v[k], v.eatLd, g, m.eatMin)}));
+    if (id === 'well') return [{label: 'Pull strength', unit: '', at: g => RULES.pull(v, lv, g)}];
+    return [];
+  }
+
+  // ---- into the fight ----
+  // CARDS and C are changed where they stand: the fight holds on to them. A growing stat is a list with every level in it (CARDS.spear.lv[0]: level 1).
+  function build(cfg, CARDS, C) {
+    for (const c of CONSTRUCTS) {
+      const v = cfg.cards[c.id], K = CARDS[c.id] || (CARDS[c.id] = {}), {stats, ...who} = c;
+      Object.assign(K, who, FIXED[c.id] || {}, {on: v.on !== false});
+      for (const s of c.stats) {
+        if (s.up) continue;
+        const x = s.pct ? v[s.k] / 100 : v[s.k];
+        if (s.grows) { const list = Array.from({length: MAXLV}, (_, i) => grown(v, s, i + 1)); K[s.to || s.k] = list; if (s.also) K[s.also] = list; if (s.to && s.to !== s.k) K[s.k] = x; }
+        else K[s.to || s.k] = x;
+        if (s.c && C) C[s.c] = x;
+      }
+    }
+    for (const s of MATCH) if (C) { const x = s.pct ? cfg.match[s.k] / 100 : cfg.match[s.k]; C[s.c || s.k] = x; }
+    return CARDS;
+  }
+  return {SCHEMA, MAXLV, GROUPS, CONSTRUCTS, MATCH, AVAIL, ids, of: id => BY.get(id), stats: id => id === 'match' ? MATCH : [...STATS.get(id).values()], statOf, fit, defaults, clean, get, set, paths, diff, pack, unpack, hash, at, RULES, gaps, build};
+})();

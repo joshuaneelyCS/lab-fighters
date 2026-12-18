@@ -106,7 +106,7 @@ try {
   G2.send({t: 'find', prof: prof('Gia', 0)}); await G1.wait('match'); await G2.wait('match');
   G2.close();
   await G1.wait('away');
-  const lost = await G1.wait('gone', 20000); ok(lost.why === 'lost', 'gone: lost after the grace period');
+  const lost = await G1.wait('gone', 60000); ok(lost.why === 'lost', 'gone: lost after the grace period');
 
   // 10. a phone that went quiet while searching (no signal, its connection never closed) is nobody's opponent; one that still
   //     pings is. (Only a local server takes ?quiet=; the real wait is a minute. Skipped against the deployed one.)

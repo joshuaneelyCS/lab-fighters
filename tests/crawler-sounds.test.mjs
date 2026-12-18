@@ -59,7 +59,7 @@ const halves = Array.from({ length: 10 }, (_, i) => mean(seg(R.walk, 0.05 + i * 
 check('...and keeps an even patter all the way', Math.max(...q) - Math.min(...q) < 9, q.map(v => +v.toFixed(1)));
 const low = await E(async () => { const S = await LF.smpEnv('ceat', 0.02); return S.zc.map((z, i) => S.rms[i] > 0.02 ? z : null); });
 const zc = (a, b) => { const v = low.slice(Math.round(a / 0.02), Math.round(b / 0.02)).filter(x => x != null); return mean(v); };
-check('eating: the crunching, bright, gives way to the wall crumbling, low, right at EATEND', zc(K.END - 0.5, K.END - 0.04) > zc(K.END + 0.02, K.END + 0.4) * 1.5 && K.END > K.climb + K.feed, { crunch: Math.round(zc(K.END - 0.5, K.END - 0.04)), crumble: Math.round(zc(K.END + 0.02, K.END + 0.4)) });
+check('eating: the crunching, bright, gives way to the wall crumbling, low, right at EATEND', zc(K.END - 0.5, K.END - 0.04) > zc(K.END + 0.02, K.END + 0.4) * 1.5 && K.END > K.feed, { crunch: Math.round(zc(K.END - 0.5, K.END - 0.04)), crumble: Math.round(zc(K.END + 0.02, K.END + 0.4)) });
 
 // ---------- 2. walking ----------
 const w = await E(async () => {
@@ -81,7 +81,7 @@ check('two of them walking are two walks', w.two === 2, w.two);
 const e = await E(async () => {
   const o = {}, wall = () => { FRESH(); LF.castWall('b', 'wall', 200, LF.H * 0.4); LF.step(1.6); const w = LF.G.b.walls[0]; w.hp = w.max; LF.G.p.slots = LF.G.p.slots.map(() => null); LF.crawl('p', 200, LF.H * 0.4 + 90); return w; };
   let w = wall(), c = LF.G.crawlers[0]; const a0 = LF.crawlSnds.ate, n0 = LF.crawlSnds.n[1];
-  await PLAY(() => c.st === 'climb' || c.st === 'feed'); await PLAY(t => t > 0.3); const a = LF.crawlSnds; o.start = { st: c.st, walks: a.walks, eats: a.eats, left: LF.eatLeft(c), n: a.n[1] - n0 };
+  await PLAY(() => c.st === 'feed'); await PLAY(t => t > 0.3); const a = LF.crawlSnds; o.start = { st: c.st, walks: a.walks, eats: a.eats, left: LF.eatLeft(c), n: a.n[1] - n0 };
   await PLAY(() => c.st === 'gone', 8); o.end = { st: c.st, ate: LF.crawlSnds.ate - a0, off: LF.crawlSnds.off, put: LF.crawlSnds.put, walls: LF.G.b.walls.length, n: LF.crawlSnds.n[1] - n0 };
   w = wall(); c = LF.G.crawlers[0]; const a1 = LF.crawlSnds.ate; await PLAY(() => c.st === 'feed', 8); await PLAY(t => t > 0.4); const mid = LF.crawlSnds.eats.length; LF.G.b.walls = []; LF.step(1 / 60); LF.step(1 / 60); o.taken = { mid, eats: LF.crawlSnds.eats.length, ate: LF.crawlSnds.ate - a1 };
   w = wall(); c = LF.G.crawlers[0]; w.hp = w.max * 0.4; const a2 = LF.crawlSnds.ate; await PLAY(() => c.st === 'feed', 8); await PLAY(() => c.st !== 'feed', 8); o.small = { st: c.st, ate: LF.crawlSnds.ate - a2, off: LF.crawlSnds.off, walks: (await PLAY(t => t > 0.3), LF.crawlSnds.walks) };

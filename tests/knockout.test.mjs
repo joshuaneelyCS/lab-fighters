@@ -68,6 +68,7 @@ async function open(muted = false, ranked = false) {   // a practice match (or r
   for (const [s, x] of [['p', 200], ['b', 200], ['p', 70]]) {
     shots.push(await E(([s, x]) => {
       const G = LF.G, f = s === 'p' ? G.b : G.p, hp = f.hp, K0 = LF.koSnds;
+      G.p.slots = G.p.slots.map(() => null); G.b.slots = G.b.slots.map(() => null);
       LF.shoot(s, x, s === 'p' ? LF.H - 150 : 150);
       for (let i = 0; i < 240 && f.hp >= hp; i++) LF.step(1 / 30);
       const K1 = LF.koSnds, e = G.log.filter(q => q.type === 'hit').pop();

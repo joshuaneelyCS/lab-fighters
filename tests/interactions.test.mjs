@@ -109,7 +109,7 @@ if (want(1)) {
     const c = cannon('p', 200, H * 0.72); LF.aim('p', 0, -1); const hp0 = G.b.hp; LF.step(K.charge + K.beam + 0.3);
     return { walls: G.b.walls.length, hurt: hp0 - G.b.hp, dmg: c.dmg, x: K.cards };
   });
-  check('a wall in its way soaks up what it can, at four times the damage: one with 30 left breaks on 7.5 of the beam, and the other 82.5 get through to them (into their robot: double)', thin.x === 4 && thin.walls === 0 && Math.abs(thin.hurt - 2 * (thin.dmg - 30 / thin.x)) <= 1, thin);   // within a point: their health goes in whole points
+  check('a wall in its way soaks up what it can, at its full damage (twice as a structure, half for silica): one with 30 left breaks on 30 of the beam, and the other 60 get through to them (into their robot: double)', thin.walls === 0 && Math.abs(thin.hurt - 2 * (thin.dmg - 30)) <= 1, thin);   // within a point: their health goes in whole points
 
   await fresh(t);
   const two = await E(t.page, () => {
@@ -118,7 +118,7 @@ if (want(1)) {
     LF.step(K.charge + K.beam + 0.3);
     return { bears: G.bears.length, wall: G.b.walls.includes(w) && Math.round(w.hp), w0, b0, x: K.cards, dmg: c.dmg, hurt: hp0 - G.b.hp, zap: G.log.filter(e => e.type === 'zap').map(e => e.what) };
   });
-  check('a bear in front of a wall: the bear soaks it first and boils away, then the wall (at four times the damage, 65 + 100 is under 4 x 90: both break), and the rest reaches their robot (double)', two.bears === 0 && two.zap.join() === 'bear,wall' && two.wall === false && Math.abs(two.hurt - 2 * (two.dmg - (two.b0 + two.w0) / two.x)) <= 1, two);   // (damage lands in whole numbers)
+  check('a bear in front of a wall: the bear soaks it first and boils away, then the wall takes the rest: three times on the bear, so 65 of its health cost the beam 21.7, and the other 68.3 come off the wall', two.bears === 0 && two.zap.join() === 'bear' && two.hurt === 0 && Math.abs(two.wall - (two.w0 - (two.dmg - two.b0 / 3))) <= 1, two);   // (damage lands in whole numbers)
 
   await fresh(t);
   const star = await E(t.page, () => {
@@ -126,7 +126,7 @@ if (want(1)) {
     const c = cannon('p', 200, H * 0.72); LF.aim('p', 0, -1); const hp0 = G.b.hp; LF.step(K.charge + K.beam + 0.3);
     return { star: G.shots.includes(d), hp, hurt: hp0 - G.b.hp, dmg: c.dmg, x: K.cards };
   });
-  check('a waiting star in its way burns away first, at four times the damage: a quarter of its health soaked from the beam (the rest into their robot: double)', !star.star && Math.abs(star.hurt - 2 * (star.dmg - star.hp / star.x)) <= 2, star);
+  check('a waiting star in its way burns away first, at four times the damage: a quarter of its health soaked from the beam (the rest into their robot: double)', !star.star && Math.abs(star.hurt - 2 * (star.dmg - star.hp / 4)) <= 2, star);
   check('no errors (the beam)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
@@ -164,8 +164,8 @@ if (want(2)) {
     let t = 0; while (G.shots.length && t < 3) { LF.step(1 / 60); t += 1 / 60; }
     return { crack: G.log.filter(e => e.type === 'crack').map(e => e.on), shots: G.shots.length, hurt: hp0 - G.b.hp, cell: G.cells.includes(o), moved: y0 - o.y, hp: o.hp, max: o.max };
   });
-  check('a salt star shatters on their battery: no damage to them, and the battery doesn\'t move', star.crack.join() === 'cell' && star.shots === 0 && star.hurt === 0 && star.cell && star.moved === 0, star);
-  check('...but it drains the star\'s damage from its charge: 150 to 100', star.max === 150 && star.hp === 100, star);
+  check('a salt star shatters on their battery: no damage to them, and nothing is knocked about', star.crack.join() === 'cell' && star.shots === 0 && star.hurt === 0 && star.moved === 0, star);
+  check('...and takes its damage off the battery\'s health (50): the battery is broken, its charge with it', star.max === 50 && star.hp === 0 && !star.cell, star);
   await fresh(t);
   const empty = await E(t.page, () => {
     const G = LF.G, H = LF.H; free('b'); LF.battery('b', 200, H * 0.4); const o = G.cells[0]; o.hp = 30; const hp0 = G.b.hp; free('p'); LF.shoot('p', 200, H * 0.62);
@@ -176,7 +176,7 @@ if (want(2)) {
     const ch = G.log.find(e => e.type === 'cellhit'), hit = G.log.filter(e => e.type === 'hit').pop();
     return { cell: G.cells.includes(o), out: G.log.filter(e => e.type === 'cellout').map(e => e.how), ch, crack: G.log.filter(e => e.type === 'crack').length, left, on, hurt: hp0 - G.b.hp, hit: hit && hit.dmg, text };
   });
-  check('a star that empties their battery (30 left): the battery is gone ("Empty")', !empty.cell && empty.out.join() === 'hit' && empty.ch && empty.ch.out && empty.text.includes('Empty'), empty);
+  check('a star that breaks their battery (30 health left): the battery is gone ("Broken")', !empty.cell && empty.out.join() === 'hit' && empty.ch && empty.ch.out && empty.text.includes('Broken'), empty);
   check('...and the star flies on with the health it had left (20), as through a wall, and hits them with it (up the middle, into their robot: double)', empty.on && empty.left === 20 && empty.crack === 0 && empty.hit === 40 && empty.hurt === 40, empty);
   await fresh(t);
   const bombOut = await E(t.page, () => {

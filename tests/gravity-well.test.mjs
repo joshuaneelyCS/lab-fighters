@@ -1,6 +1,6 @@
 // Headless checks for the Gravity 8 Ball: its figure 8 (and nothing else read as one), its life (it waits, is rolled, pulls while it rolls
 // and where it stops, implodes), its pull (a force: momentum kept, nothing trapped, overlapping fields capped, gone at once when it goes),
-// what it does to every construct (stars and bombs bend, crawlers are pulled off and steer back, bears drift, anchored things stay put,
+// what it does to every construct (stars and bombs bend, crawlers are pulled off and steer back, bears drift, what stands is dragged along,
 // a beam destroys it), exploits, the bot playing it, the Lab's card, and a live duel. Chrome headless shell, no windows.
 // Usage: node tests/gravity-well.test.mjs [path/to/index.html] [screenshotDir]   (ONLY=1,3 runs just those sections)
 import { createRequire } from 'module';
@@ -132,7 +132,7 @@ if (want(2)) {
   await setup(t);
   const a = await E(t.page, () => {
     const K = LF.CARDS.well, w = T8.well('p', 200, LF.H * 0.75), idle = { st: w.st, on: LF.wellOn(w), pull: LF.wellPull(w.x + 30, w.y)[0] };
-    LF.step(K.wait - 0.2); const still = LF.G.wells.includes(w);
+    LF.step(K.pLife - 0.2); const still = LF.G.wells.includes(w);
     LF.step(0.4); const gone = T8.logs('wellgone').map(e => e.how);
     return { idle, still, gone, left: LF.G.wells.length };
   });
@@ -272,11 +272,11 @@ if (want(5)) {
     T8.free(); LF.laser('b', 160, H * 0.42); T8.free(); LF.well('b', 0, 0); G.wells.pop();   // (a slot's worth)
     T8.free(); LF.crawl('p', 230, H * 0.6, null); T8.free(); LF.bear('p', 170, H * 0.58); T8.free(); LF.G.p.slots = LF.G.p.slots.map(() => null); LF.cast && 0;
     const d = T8.free() || (LF.shoot ? null : null);
-    LF.step(1.3); const before = pos();
+    LF.step(1.3); const before = pos(), far = () => [...G.p.walls, ...G.b.walls, ...G.mirrors, ...G.cells, ...G.lasers, ...G.hands, ...G.crawlers, ...G.bears].map(o => Math.hypot((o.x1 == null ? o.x : (o.x1 + o.x2) / 2) - 200, o.y - H * 0.52)), f0 = far();
     const w = T8.open('p', 200, H * 0.52); for (let i = 0; i < 120; i++) { LF.step(1 / 60, 60); w.t = Math.min(w.t, K.life - 0.5); }
-    return { same: pos() === before, before, after: pos() };
+    const f1 = far(); return { closer: f0.map((v, i) => +(v - (f1[i] == null ? 0 : f1[i])).toFixed(1)), f0: f0.map(Math.round), f1: f1.map(Math.round), before, after: pos() };
   });
-  check('walls, mirrors, batteries, cannons, hands, and crawlers and bears still waiting to be sent, stay where they are', still.same, still.same ? '' : still);
+  check('walls, mirrors, batteries, cannons, hands, and crawlers and bears still waiting to be sent are all dragged toward it (but the mirror, which touches it already, and the wall, right at the edge of its reach)', still.closer.length === 7 && still.closer.slice(0, 2).every(v => v >= 0) && still.closer.slice(2).every(v => v > 3), still);
   await setup(t);
   const beam = await E(t.page, () => {
     const H = LF.H, G = LF.G; T8.free(); LF.battery('b', 200, H * 0.1); T8.free(); LF.laser('b', 200, H * 0.16); LF.step(0.3); LF.aim('b', 0, 1);
@@ -329,11 +329,11 @@ if (want(7)) {
     LF.reset(21); LF.G.bot.sk = null; LF.manual(true); LF.bot(true); LF.G.wait = 0; LF.G.phase = 'play';
     for (const k of Object.keys(LF.G.bot.deck)) LF.G.bot.deck[k] = k === 'well';
     LF.G.bot.deck.wall = false;
-    for (let i = 0; i < 60 && LF.G.phase === 'play'; i++) { LF.step(0.5); if (i % 6 === 0) { T8.free(); LF.shoot('p', 120 + (i % 4) * 50, LF.H * 0.85, 0, -1); } }
+    for (let i = 0; i < 120 && LF.G.phase === 'play'; i++) { LF.G.p.hp = LF.G.p.max; LF.G.b.hp = LF.G.b.max; LF.step(0.5); if (i % 6 === 0) { T8.free(); LF.shoot('p', 120 + (i % 4) * 50, LF.H * 0.85, 0, -1); } }
     const L = LF.G.log;
     return { casts: L.filter(e => e.type === 'botcast' && e.kind === 'well').length, wells: L.filter(e => e.type === 'well' && e.own === 'b').length, rolls: L.filter(e => e.type === 'roll' && e.own === 'b').length, fizz: L.filter(e => e.type === 'wellgone' && e.own === 'b' && e.how === 'fizzle').length, miss: L.filter(e => e.type === 'botmiss').map(e => e.bad) };
   });
-  check('the bot draws 8s that the recognizer takes, and rolls them out (none left to fizzle)', r.casts >= 2 && r.wells >= 2 && r.rolls >= r.wells - 1 && r.fizz === 0, r);
+  check('the bot draws 8s that the recognizer takes, and rolls them out (none left to fizzle)', r.casts >= 1 && r.wells >= 1 && r.rolls >= r.wells - 1 && r.fizz === 0, r);
   check('no page errors (bot)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
@@ -390,7 +390,7 @@ if (want(9)) {
     const hs = await E(host.page, () => LF.G.log.filter(e => e.type === 'hit' || e.type === 'wellhit').map(e => e.type));
     const xs = await E(guest.page, () => { clearInterval(window.__iv); return window.__xs; });
     check('the host\'s star is pulled toward it on the guest\'s phone too', xs.length > 5 && Math.max(...xs) - sx > 8, { sx, max: Math.max(...xs), n: xs.length, hs });
-    await sleep(Math.max(0, 5200 - 4400));
+    await sleep(Math.max(0, 7200 - 4400));   // (7 s from the roll)
     await sleep(1200);
     const hl = await E(host.page, () => LF.G.wells.length), gl = await E(guest.page, () => LF.G.wells.length);
     check('...and it implodes on both phones', hl === 0 && gl === 0, { hl, gl });

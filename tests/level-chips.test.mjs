@@ -62,7 +62,7 @@ async function flying(E, mode) {
     return { one, c1, two, c2, scr };
   });
   const sch = staged.chips.filter(c => c.s === '2');
-  check(`${mode}: a star waiting to be thrown has its level chip over it`, staged.star.staged && sch.length === 1 && Math.abs(sch[0].x - staged.star.x) < 1.5 && sch[0].y < staged.star.y, { star: staged.star, chips: staged.chips });
+  check(`${mode}: a star waiting to be thrown has its level chip over it, at the end of its bars`, staged.star.staged && sch.length === 1 && Math.abs(sch[0].x - staged.star.x) < 20 && sch[0].y < staged.star.y, { star: staged.star, chips: staged.chips });
   const want = { 'p spear': '2', 'b spear': '3', 'b ball': '4' };
   const match = (shots, chips) => shots.map(d => { const s = want[d.own + ' ' + d.el], c = chips.filter(q => q.s === s); return { who: d.own + ' ' + d.el, s, n: c.length, c: c[0], d, off: d.el === 'ball' ? 18 : 0 }; });   // off: a bomb's chip is the left end of chip and health bar, the pair centred over it
   const m1 = match(a.one, a.c1), m2 = match(a.two, a.c2);

@@ -76,7 +76,7 @@ const st = P => P.page.evaluate(() => ({ scr: LF.scr, role: LF.net.role, mode: L
 const last = P => P.page.evaluate(() => { const h = LFProgress.pro.history[0]; return h && { id: h.id, res: h.res, ab: !!h.ab, n: LFProgress.pro.history.length }; });
 async function home(P) { await P.page.evaluate(() => LFUI.results.skip()); await P.page.click('#res [data-act="home"]'); await P.page.waitForFunction(() => !document.getElementById('res') && LF.scr === 'home'); }
 const stars = (P, own) => P.page.evaluate(o => LF.G.shots.filter(d => d.own === o).length, own);
-const fire = (P, f) => P.page.waitForFunction(x => LF.shoot('p', LF.C.W * x, LF.H * 0.75, 0, -1), f, { timeout: 6000, polling: 200 }).then(() => true, () => false);   // a star, once the card is ready
+const fire = (P, f) => P.page.waitForFunction(x => LF.shoot('p', LF.C.W * x, LF.H * 0.75, 0, -1), f, { timeout: 14000, polling: 200 }).then(() => true, () => false);   // a star, once the card is ready
 
 try {
   // ---- 1. Alice and Bob matched: Alice searched first, so her phone runs the match ----

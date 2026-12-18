@@ -4,6 +4,7 @@ LFUI.add('dev', (() => {
   const U = LFUI, D = () => LF_CONFIG.dev;
   let on = false, pick = {personality: null, skillRp: null};
   function enabled() {
+    if (window.LF_LAB) return false;   // (the Balance Lab's test game)
     try {
       const q = new URLSearchParams(location.search).get(D().param);
       if (q === '1') localStorage.setItem(D().key, '1'); else if (q === '0') localStorage.removeItem(D().key);
@@ -38,6 +39,8 @@ LFUI.add('dev', (() => {
       <div class="r"><button class="pbtn glass" data-a="arena">Arena: ${H.arena.on ? 'modular' : 'painted'}</button>
         <select id="devArena" aria-label="Arena">${Object.entries(LFArenaKit.THEMES).map(([id, t]) => `<option value="theme:${id}">${t.name}</option>`).join('')}${LFArenaKit.library().map(c => `<option value="lib:${c.id}">${c.name}</option>`).join('')}</select><button class="pbtn cyan" data-a="arenaUse">Use</button>
         <select id="devArenaQ" aria-label="Arena quality">${Object.keys(LFArenaKit.QUALITY).map(q => `<option value="${q}"${q === LFArenaKit.quality() ? ' selected' : ''}>${q}</option>`).join('')}</select></div>
+      <h3>Balance</h3>
+      <div class="r"><span id="devBal" style="flex:1 1 100%"></span><input id="devTry" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false" placeholder="Test code" aria-label="Balance Lab test code"><button class="pbtn cyan" data-a="try">Try</button><button class="pbtn glass" data-a="untry">Stop</button></div>
       <h3>Progression</h3>
       <div class="r"><button class="pbtn glass" data-a="reset">Reset progression</button><button class="pbtn glass" data-a="replay">Replay tutorial</button><button class="pbtn glass" data-a="skip">Skip tutorial</button></div>
       <h3>Chemical X</h3>
@@ -59,6 +62,9 @@ LFUI.add('dev', (() => {
       <h3>Simulate a match result</h3>
       <div class="r"><button class="pbtn green" data-a="sim:win">Win</button><button class="pbtn orange" data-a="sim:loss">Loss</button><button class="pbtn glass" data-a="sim:draw">Draw</button></div>`, {cls: 'dev'});
     const st = () => { const q = LFProgress.pro; s.el.querySelector('#devSt').textContent = `Chemical X ${q.rp} · best ${q.best} · clearance ${LFLabs.of(q.rp).n} (open ${q.labMax}) · credits ${q.coins} · platinum ${q.bucks} · level ${LFProgress.level().level} (${q.xp} RP, ${LFProgress.maxHp()} health)\nmatches ${q.stats.matches} (${q.stats.wins}W ${q.stats.losses}L ${q.stats.draws}D) · cases ${q.cases.length} · tutorial ${q.tutorial ? 'done' : H.ob.step}\nbot: ${pick.skillRp == null ? LFBotSkill.tierOf(q.rp) : LFBotSkill.tierOf(pick.skillRp)}, ${pick.personality || 'random'}`; };
+    // the numbers players get, and the Balance Lab's testing ones, for practice and the Sandbox on this phone (js/net/balance.js)
+    const bal = () => { const n = LFBalanceNet, l = n.live, q = n.test; s.el.querySelector('#devBal').textContent = `Out: ${l && l.v ? `${l.name} (version ${l.v})` : 'built in'}${q ? ` · trying: ${q.name}, in practice and the Sandbox` : ''}`; s.el.querySelector('#devTry').value = q ? q.code : ''; };
+    bal(); LFBalanceNet.refresh().then(bal);
     st();
     s.el.querySelector('#devLab').value = String(LFLabs.of(p.rp).n);
     s.el.querySelector('#devTier').addEventListener('change', e => { pick.skillRp = e.target.value === '' ? null : +e.target.value; keep(); st(); });
@@ -81,6 +87,8 @@ LFUI.add('dev', (() => {
       if (a === 'arena') { const on = !H.arena.on; H.arena.set(on); b.textContent = `Arena: ${on ? 'modular' : 'painted'}`; return; }
       if (a === 'arenaUse') { const v = sel.value, cfg = v.startsWith('lib:') ? LFArenaKit.library().find(c => 'lib:' + c.id === v) : LFArenaKit.preset(v.slice(6)); if (cfg) H.arena.use(cfg); s.el.querySelector('[data-a="arena"]').textContent = 'Arena: modular'; return; }
       if (a === 'perf') { H.perf.set(!H.perf.on); b.textContent = `Frame times: ${H.perf.on ? 'on' : 'off'}`; return; }   // a readout in the corner of every match
+      if (a === 'try') { const ok = await LFBalanceNet.trial(s.el.querySelector('#devTry').value); bal(); if (!ok) s.el.querySelector('#devBal').textContent = 'That code doesn\u2019t work.'; return; }
+      if (a === 'untry') { LFBalanceNet.stop(); bal(); return; }
       if (a === 'skip') { s.close(); H.dev.skipTutorial(); return; }
       if (a === 'rp+' || a === 'rp-' || a === 'rp30' || a === 'rp300') LFProgress.dev.addRp(a === 'rp+' ? n : a === 'rp-' ? -n : a === 'rp30' ? 30 : 300);
       else if (a === 'lab') LFProgress.dev.setLab(+s.el.querySelector('#devLab').value);

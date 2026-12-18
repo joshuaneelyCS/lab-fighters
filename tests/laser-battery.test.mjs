@@ -7,6 +7,7 @@ import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
 import path from 'path';
 import os from 'os';
+import { noClocks } from './no-clocks.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || '/Users/joshuaneely/Desktop/umigo-2.0/node_modules/playwright-core');
@@ -22,7 +23,7 @@ const all = v => Object.fromEntries(KS.map(k => [k, v]));
 const OWNED = () => ({ v: 8, step: 'done', got: true, won: 5, opened: 5, chest: 0, old: false,
   mats: { Na: 20, Cl: 20, Si: 6, O: 12, H: 20, F: 4, C: 10, Ag: 4, Li: 1 }, lvl: all(1), own: all(1), bp: all(1) });
 
-async function open(ob) {
+async function open(ob, still = false) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
   const page = await context.newPage();
@@ -31,7 +32,7 @@ async function open(ob) {
   page.on('console', m => { if (m.type() === 'error' && !/fonts\.g|ERR_FAILED|net::/.test(m.text())) errors.push(m.text()); });
   if (ob !== undefined) await page.addInitScript(s => { if (!sessionStorage.getItem('seeded')) { sessionStorage.setItem('seeded', '1'); localStorage.setItem('labfighters', JSON.stringify({ rec: { w: 3, l: 1 }, muted: true, name: '', ob: s, sv: 2, pro: { tutorial: true, tutorialPaid: true, labMax: 1, coins: 900, claimed: { lab1: 1 } } })); } }, ob);
   await page.goto(pathToFileURL(FILE).href);
-  await page.waitForFunction(() => window.LF && window.LF.G);
+  await page.waitForFunction(() => window.LF && window.LF.G); if (still) await noClocks(page);
   await sleep(250);
   return { context, page, errors };
 }
@@ -39,7 +40,7 @@ const E = (page, fn, arg) => page.evaluate(fn, arg);
 
 // ---------- 1. the rule ----------
 {
-  const t = await open(OWNED());
+  const t = await open(OWNED(), true);
   await E(t.page, () => (document.querySelector('.nv[data-go="social"]').click(), document.querySelector('#socS [data-act="practice"]').click())); await sleep(300);
   const fresh = () => E(t.page, () => { window.free = s => { LF.G[s].slots = LF.G[s].slots.map(() => null); }; LF.reset(3); LF.G.bot.sk = null; LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; });
   await fresh();
@@ -72,58 +73,59 @@ const E = (page, fn, arg) => page.evaluate(fn, arg);
     return { early, fired: G.log.some(e => e.type === 'fire'), drawsOn: window.__L.cell === G.cells[0].id }; });
   check('...and with a battery with charge round it again, charges the rest of the way and fires, drawing on that one', !back.early && back.fired && back.drawsOn, back);
 
-  // each shot drains its battery: its charge is its health
+  // each shot drains its battery's charge, which is a thing of its own beside its health
   await fresh();
   const one = await E(t.page, () => { const G = LF.G, H = LF.H, K = LF.CARDS.laser; LF.battery('p', 200, H * 0.8); free('p'); const c = G.cells[0], hp0 = G.b.hp;
     LF.laser('p', 200, H * 0.74); LF.aim('p', 0, -1); LF.step(K.charge + 0.05);
     const fired = G.log.some(e => e.type === 'fire'); let t = 0, mid = null;
-    while (G.lasers.length && t < 8) { LF.step(1 / 30); t += 1 / 30; if (mid == null && t >= K.beam / 2) mid = c.hp; }
-    return { max: c.max, hp: Math.round(c.hp * 10) / 10, mid: Math.round(mid), drain: K.drain, fired, end: G.log.find(e => e.type === 'beamend'), dealt: hp0 - G.b.hp }; });
-  check('a battery holds its charge as health: 150 at level 1', one.max === 150, one);
-  check('one shot drains 50 of it, over the beam (only about a quarter of that by halfway, as the beam ramps up)', one.drain === 50 && one.fired && one.hp === 100 && one.mid > 130 && one.mid < 145 && one.end && one.end.drew === 50 && !one.end.cut, one);
+    while (G.lasers.length && t < 8) { LF.step(1 / 30); t += 1 / 30; if (mid == null && t >= K.beam / 2) mid = c.pow; }
+    return { max: c.cap, hp: Math.round(c.pow * 10) / 10, body: [c.hp, c.max], mid: Math.round(mid), drain: K.drain, fired, end: G.log.find(e => e.type === 'beamend'), dealt: hp0 - G.b.hp }; });
+  check('a battery holds 150 charge at level 1, beside its 50 health, which a shot leaves alone', one.max === 150 && one.body.join() === '50,50', one);
+  check('one shot drains 75 of it, over the beam (only about a quarter of that by halfway, as the beam ramps up)', one.drain === 75 && one.fired && one.hp === 75 && one.mid > 120 && one.mid < 143 && one.end && one.end.drew === 75 && !one.end.cut, one);
   check('...and the shot does its full damage (90; doubled, as it burns into their robot in the middle)', one.dealt === 2 * 90, one);
   const three = await E(t.page, () => { const G = LF.G, H = LF.H, K = LF.CARDS.laser, c = G.cells[0], shot = () => { free('p'); LF.laser('p', 200, H * 0.74); LF.aim('p', 1, 0); LF.step(K.charge + K.beam + 0.3); };   // out the side: the match goes on
-    shot(); const after2 = Math.round(c.hp); shot();
+    const after1 = Math.round(c.pow); shot();
     const out = G.log.find(e => e.type === 'cellout'), text = G.texts.map(x => x.s); free('p'); const ok = LF.laser('p', 200, H * 0.74);
-    return { after2, cells: G.cells.length, out, text, ok, rej: G.log.filter(e => e.type === 'reject').map(e => e.msg) }; });
-  check('three shots use it all: 50 left after the second, gone after the third ("Empty")', three.after2 === 50 && three.cells === 0 && three.out && three.out.how === 'drain' && three.text.includes('Empty'), three);
+    return { after1, cells: G.cells.length, out, text, ok, rej: G.log.filter(e => e.type === 'reject').map(e => e.msg) }; });
+  check('two shots use it all: 75 left after the first, gone after the second ("Empty")', three.after1 === 75 && three.cells === 0 && three.out && three.out.how === 'drain' && three.text.includes('Empty'), three);
   check('...and with it gone, an L still sets a cannon down (it waits for a battery)', three.ok && !three.rej.length, three);
 
   await fresh();
-  const low = await E(t.page, () => { const G = LF.G, H = LF.H, K = LF.CARDS.laser; LF.battery('p', 200, H * 0.8); free('p'); const c = G.cells[0]; c.hp = 25; const hp0 = G.b.hp;
+  const low = await E(t.page, () => { const G = LF.G, H = LF.H, K = LF.CARDS.laser; LF.battery('p', 200, H * 0.8); free('p'); const c = G.cells[0]; c.pow = 37.5; const hp0 = G.b.hp;
     LF.laser('p', 200, H * 0.74); LF.aim('p', 0, -1); LF.step(K.charge + 0.05); let t = 0;
     while (G.lasers.length && t < 8) { LF.step(1 / 30); t += 1 / 30; }
     return { t: +t.toFixed(2), beam: K.beam, end: G.log.find(e => e.type === 'beamend'), dealt: hp0 - G.b.hp, cells: G.cells.length }; });
-  check('a battery with 25 left: the beam goes out early, as the battery runs dry', low.end && low.end.cut && low.t < low.beam - 0.2 && low.cells === 0, low);
+  check('a battery with half a shot left (37.5): the beam goes out early, as the battery runs dry', low.end && low.end.cut && low.t < low.beam - 0.2 && low.cells === 0, low);
   check('...having done only what that charge paid for (half its damage, 45; doubled on their robot)', Math.abs(low.dealt - 2 * 45) <= 3, low);
 
   await fresh();
-  const lv4 = await E(t.page, () => { LF.G.p.lv.battery = 4; LF.battery('p', 200, LF.H * 0.8); const c = LF.G.cells[0]; return { max: c.max, hp: c.hp }; });
-  check('a higher level battery holds more: 200 at level 4 (four shots)', lv4.max === 200 && lv4.hp === 200, lv4);
+  const lv4 = await E(t.page, () => { LF.G.p.lv.battery = 4; LF.battery('p', 200, LF.H * 0.8); const c = LF.G.cells[0]; return { max: c.cap, hp: c.pow }; });
+  check('a higher level battery holds more: 200 at level 4', lv4.max === 200 && lv4.hp === 200, lv4);
 
   await fresh();
   const stats = await E(t.page, () => { LF.openSheet('laser'); return null; }); await sleep(800);
   const placed = await E(t.page, () => [...document.querySelectorAll('div > span')].filter(e => e.textContent.trim() === 'Battery use').map(e => e.nextElementSibling && e.nextElementSibling.textContent.trim()));
   await E(t.page, () => LF.closeSheet(true)); await sleep(300);
-  check('the Laser\'s statistics show its battery use: 50 a shot', placed.includes('50'), placed);
+  check('the Laser\'s statistics show its battery use: 75 a shot', placed.includes('75'), placed);
 
-  // ---------- 2. the bot: a battery first, then its cannons inside that ring ----------
-  const bot = await E(t.page, () => {
-    LF.reset(7); LF.manual(true); LF.bot(true); LF.G.wait = 0; LF.G.phase = 'play';
+  // ---------- 2. the bot: its cannon first, then a battery with the cannon inside its ring (a battery lasts 10 s, a charge and a beam take 8) ----------
+  const bot = await E(t.page, () => {   // (with the clocks running)
+    LF.balanceSet('live', { cfg: LFBalance.defaults(), src: 'built in' }); LF.reset(7); LF.manual(true); LF.bot(true); LF.G.wait = 0; LF.G.phase = 'play';
     LF.G.bot.sk = Object.assign({}, LF.prog.SK0, { laser: 1, fumble: 0, hunt: 0, crawl: 0, hand: 0, ball: 0, mirror: 0 });
     for (const k of Object.keys(LF.G.bot.deck)) LF.G.bot.deck[k] = k === 'laser' || k === 'battery';
-    for (let i = 0; i < 60 && LF.G.phase === 'play' && !LF.G.log.some(e => e.type === 'cannon' && e.own === 'b'); i++) LF.step(0.5);
+    for (let i = 0; i < 80 && LF.G.phase === 'play' && !LF.G.log.some(e => e.type === 'battery' && e.own === 'b'); i++) LF.step(0.25);
     const G = LF.G, cell = G.cells.find(c => c.own === 'b'), cn = G.log.find(e => e.type === 'cannon' && e.own === 'b');
     const order = G.log.filter(e => (e.type === 'battery' || e.type === 'cannon') && e.own === 'b').map(e => e.type);
     return { order, cell: !!cell, d: cell && cn ? Math.round(Math.hypot(cn.x - cell.x, cn.y - cell.y)) : null, r: cell && cell.r, rej: G.log.filter(e => e.type === 'reject' && e.own === 'b').length };
   });
-  check('the bot sets a battery down first, then its cannon inside that ring', bot.order[0] === 'battery' && bot.order.includes('cannon') && bot.d != null && bot.d <= bot.r, bot);
+  check('the bot sets its cannon down, then a battery with the cannon inside its ring', bot.order.join() === 'cannon,battery' && bot.d != null && bot.d <= bot.r, bot);
   const dry = await E(t.page, () => {
     LF.reset(7); LF.manual(true); LF.bot(true); LF.G.wait = 0; LF.G.phase = 'play';
     LF.G.bot.sk = Object.assign({}, LF.prog.SK0, { laser: 1, fumble: 0, hunt: 0, crawl: 0, hand: 0, ball: 0, mirror: 0 });
     for (const k of Object.keys(LF.G.bot.deck)) LF.G.bot.deck[k] = k === 'laser' || k === 'battery';
     for (let i = 0; i < 120 && LF.G.phase === 'play' && !LF.G.log.some(e => e.type === 'aim' && e.own === 'b'); i++) LF.step(0.25);
     const G = LF.G, L = G.lasers.find(c => c.own === 'b' && c.st === 'charge'); if (!L) return { L: false };
+    for (let i = 0; i < 80 && !G.cells.some(c => c.own === 'b'); i++) LF.step(0.25); LF.step(1);
     G.cells = G.cells.filter(c => c.own !== 'b');   // its battery gone before it fires (a crawler ate it, say)
     for (let i = 0; i < 120 && LF.G.phase === 'play' && !G.log.some(e => e.type === 'fire' && e.id === L.id); i++) LF.step(0.25);
     return { L: true, dry: G.log.some(e => e.type === 'nopower' && e.id === L.id), cast: G.log.filter(e => e.type === 'botcast' && e.kind === 'battery' && e.dry === L.id).length, fired: G.log.some(e => e.type === 'fire' && e.id === L.id) };
@@ -175,7 +177,7 @@ const E = (page, fn, arg) => page.evaluate(fn, arg);
   const dry = await E(t.page, () => {   // your battery used up mid-lesson: a new bolt, then the L again
     const G = LF.G, H = LF.H, K = LF.CARDS.laser, c = G.cells[0], coach = () => document.getElementById('coach').hidden ? '' : document.getElementById('coachT').textContent;
     const y = H * 0.72, seg = pts => pts.flatMap((q, i, a) => i ? Array.from({ length: 8 }, (_, k) => ({ x: a[i - 1].x + (q.x - a[i - 1].x) * (k + 1) / 8, y: a[i - 1].y + (q.y - a[i - 1].y) * (k + 1) / 8 })) : [q]);
-    c.hp = 30; G.p.slots = G.p.slots.map(() => null);
+    c.pow = 30; G.p.slots = G.p.slots.map(() => null);
     LF.laser('p', c.x, c.y - 30); LF.aim('p', 1, 0); let t = 0;   // aimed out the side: a miss, and the battery runs dry
     while (!G.log.some(e => e.type === 'beamend') && t < K.charge + K.beam + 6) { LF.step(1 / 30); t += 1 / 30; }
     LF.step(0.2);
