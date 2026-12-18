@@ -89,7 +89,7 @@ window.LFSave = (() => {
     const SK = LF_CONFIG.skins || [];
     n.skins = Array.isArray(o.skins) ? o.skins.filter((x, i, a) => SK.some(s => s.id === x) && a.indexOf(x) === i) : [];
     const sk = SK.find(s => s.id === o.skin);   // worn only if it's yours
-    if (sk && (!sk.lab && !sk.pass || sk.lab && n.labMax >= sk.lab || n.skins.includes(sk.id))) n.skin = sk.id;
+    if (sk && (!sk.lab && !sk.pass && !sk.dev || sk.lab && n.labMax >= sk.lab || n.skins.includes(sk.id))) n.skin = sk.id;
     const SG = LF_CONFIG.songs || [];
     n.songs = Array.isArray(o.songs) ? o.songs.filter((x, i, a) => SG.some(g => g.id === x && !g.starter) && a.indexOf(x) === i) : [];
     if (SG.some(g => g.id === o.song && (g.starter || n.songs.includes(g.id)))) n.song = o.song;

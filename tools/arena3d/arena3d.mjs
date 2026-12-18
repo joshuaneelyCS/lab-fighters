@@ -907,11 +907,11 @@ MADE.dais = {
 // up the board at yaw 0, as every model does.
 const BOT_VS = (skin, head, bone, wave) => /* glsl */`
 attribute vec3 aN; attribute vec2 aU; attribute vec2 aT; attribute vec3 aG;
-varying vec3 vN; varying vec3 vG; varying vec2 vT; varying vec2 vU; varying vec3 vP; varying vec4 vH; varying float vK;
+varying vec3 vN; varying vec3 vG; varying vec2 vT; varying vec2 vU; varying vec3 vP; varying vec4 vH; varying float vK; varying vec3 vR; varying vec3 vRN;
 ${skin}
 ${wave}
 void main() {
-  vec3 p = position, n = aN; vK = lfWave(p);
+  vec3 p = position, n = aN; vK = lfWave(p); vR = p; vRN = n;      // (vR, vRN: where it is at rest, for the developer's suit's grid)
   lfSkin(p, n);
   vT = aT; vU = aU * 1.27;
   vN = normalize(normalMatrix * n); vG = normalMatrix * lfAlong(aG);
@@ -984,7 +984,8 @@ const BOT = {
     v3(U.uRim, t.rim, [0, 0, 0]);
     const W = I.root.userData, own = t.suit && t.suit.fin === 4, B = own && WEAR.on && t.burst || null, tx = B ? WEAR.tex : FIG.tex;
     v3(U.uSuit, t.suit && t.suit.col, [1, 1, 1]); U.uSa.value = t.suit ? 1 : 0; U.uFin.value = !t.suit || own && !B ? 0 : t.suit.fin;      // (until its things are here, plain, in its colour)
-    U.uCol.value = tx.col; U.uNrm.value = tx.nrm; U.uOrm.value = tx.orm; U.uT.value = B ? B.t : -1; U.uClock.value = B ? B.clock : 0; U.uTall.value = R.domElement.height; U.uBl.value.set(1, t.flash || 0);
+    const D = t.suit && t.suit.fin === 5 && t.burst || null;      // the developer's suit: where its scan is (LFAvatar.scanning)
+    U.uCol.value = tx.col; U.uNrm.value = tx.nrm; U.uOrm.value = tx.orm; U.uT.value = B ? B.t : D ? D.t : -1; U.uClock.value = B ? B.clock : D ? D.clock : 0; U.uTall.value = R.domElement.height; U.uBl.value.set(1, t.flash || 0);
     if (B && !W.worn) I.root.add(...W.worn = WEAR.put(I.root));
     if (W.worn) for (const m of W.worn) m.visible = !!B;
   },

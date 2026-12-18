@@ -189,7 +189,7 @@ float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); r
   float w_ = max(uWet, uPart > 0. ? .9 * exp(-edge_ * .5) : 0.) * suit; c = mix(c, uWetC * (.55 + .45 * lit), w_ * .18) + w_ * pow(1. - gv, 2.) * .30 + w_ * smoothstep(.93, .99, dot(reflect(-V, g), normalize(vec3(-.45, .72, .55)))) * .75;`});
 
   // ---------- the machinery ----------
-  let cv = null, gl = null, G = null, K = null, R = null, A = null, mode = null, mounted = false, jobA = null, jobF = null, dead = false, err = null, frames = 0, scale = 2, slow = 0, tint = [0, 0, 0, 0], dusk = 0, going = 0;
+  let cv = null, gl = null, G = null, K = null, R = null, A = null, mode = null, mounted = false, jobA = null, jobF = null, dead = false, refused = 0, err = null, frames = 0, scale = 2, slow = 0, tint = [0, 0, 0, 0], dusk = 0, going = 0;
   const possible = () => typeof WebGL2RenderingContext !== 'undefined' && typeof DecompressionStream !== 'undefined' && !!window.LFRig && !!window.LFAvatar && LFAvatar.has && typeof BOTSKIN !== 'undefined' && !dead;
   const script = (src, have) => have() ? Promise.resolve() : new Promise((res, rej) => { const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('station: ' + src)); document.head.appendChild(s); });
   const picture = src => { const im = new Image(); im.src = src; return im.decode().then(() => im); };
@@ -242,14 +242,14 @@ float n3(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); r
     cv = document.createElement('canvas'); cv.id = 'stationGl'; cv.setAttribute('aria-hidden', 'true');
     gl = cv.getContext('webgl2', {alpha: true, premultipliedAlpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance'});
     const who = gl && gl.getExtension('WEBGL_debug_renderer_info'), soft = who && /swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(who.UNMASKED_RENDERER_WEBGL));
-    if (!gl || soft) { dead = true; const why = gl ? 'station: no graphics chip' : 'station: no WebGL2', x = gl && gl.getExtension('WEBGL_lose_context'); cv.width = cv.height = 1; if (x) x.loseContext(); gl = cv = null; throw new Error(why); }
+    if (!gl || soft) { if (soft || ++refused >= 4) dead = true; const why = gl ? 'station: no graphics chip' : 'station: no WebGL2', x = gl && gl.getExtension('WEBGL_lose_context'); cv.width = cv.height = 1; if (x) x.loseContext(); gl = cv = null; throw new Error(why); }
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); A = G = K = R = null; jobA = jobF = null; mounted = false; mode = null; e.target.remove(); });
     await script('js/station-arm.js?v=1', () => window.LFStationArm && !window.LFStationArm.used);
     const M = window.LFStationArm, P = {metal: prog(MVS, MFS)}, env = await picture(BOTSKIN.env), arm = await model(M); if (lost()) throw new Error('station: lost');
     check(P.metal); window.LFStationArm = {meta: M.meta, used: true};   // (its pictures are on the GPU now: let the text go)
     // (where no shadow falls: one texel, all light)
     const no = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, no); gl.texImage2D(gl.TEXTURE_2D, 0, gl.DEPTH_COMPONENT16, 1, 1, 0, gl.DEPTH_COMPONENT, gl.UNSIGNED_SHORT, new Uint16Array([65535])); shadowy();
-    A = {P, arm, env: tex(env, {mip: false, raw: true}), no, samples: Math.min(4, gl.getParameter(gl.MAX_SAMPLES))};
+    A = {P, arm, env: tex(env, {mip: false, raw: true}), no, samples: Math.min(4, gl.getParameter(gl.MAX_SAMPLES))}; refused = 0;
     return true;
   }
   const shadowy = () => { for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.NEAREST); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); };

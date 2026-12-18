@@ -63,19 +63,19 @@ try {
   const S = await page.evaluate(() => {
     const C = LF_CONFIG.skins, fresh = LFSave.fresh(), cl = o => LFSave.clean(Object.assign(LFSave.fresh(), o));
     return {
-      n: C.length, ids: C.map(s => s.id), first: C[0].id, free: C.filter(s => !s.lab && !s.pass).length, won: C.filter(s => s.pass).map(s => s.id), labs: C.filter(s => s.lab).map(s => s.lab),
+      n: C.length, ids: C.map(s => s.id), first: C[0].id, free: C.filter(s => !s.lab && !s.pass && !s.dev).length, dev: C.filter(s => s.dev).map(s => s.id), won: C.filter(s => s.pass).map(s => s.id), labs: C.filter(s => s.lab).map(s => s.lab),
       fresh: [fresh.skin, fresh.skins.length],
       keepFree: cl({skin: 'red'}).skin, dropUnknown: cl({skin: 'plaid'}).skin, dropLocked: cl({skin: 'gold', labMax: 1}).skin,
       keepByLab: cl({skin: 'gold', labMax: 4, rp: 1200}).skin, keepGiven: cl({skin: 'gold', skins: ['gold', 'gold', 'nope']}),
-      suits: [LFAvatar.suit('classic'), LFAvatar.suit('red'), LFAvatar.suit('gold'), LFAvatar.suit('toxic'), LFAvatar.suit('quantum'), LFAvatar.suit('nope')]
+      suits: [LFAvatar.suit('classic'), LFAvatar.suit('red'), LFAvatar.suit('gold'), LFAvatar.suit('toxic'), LFAvatar.suit('quantum'), LFAvatar.suit('nope'), LFAvatar.suit('dev')]
     };
   });
-  check('fourteen colours: six for everyone, one for each lab after the first, four on the Bad Pass', S.n === 14 && S.free === 6 && S.labs.join() === '2,3,4,5' && S.won.join() === 'rubber,splat,chrome,graffiti', S.ids);
+  check('fifteen colours: six for everyone, one for each lab after the first, four on the Bad Pass, the developer\'s own', S.n === 15 && S.free === 6 && S.labs.join() === '2,3,4,5' && S.won.join() === 'rubber,splat,chrome,graffiti' && S.dev.join() === 'dev', S.ids);
   check('a new save wears the robot\'s own white', S.fresh[0] === 'classic' && S.fresh[1] === 0 && S.first === 'classic');
   check('the save keeps a colour you have and drops one you don\'t', S.keepFree === 'red' && S.dropUnknown === 'classic' && S.dropLocked === 'classic' && S.keepByLab === 'gold', S);
   check('a colour handed out (pro.skins) is kept, once, and unknown ones go', S.keepGiven.skin === 'gold' && S.keepGiven.skins.join() === 'gold', S.keepGiven);
   check('suits: white is none; plastic, metal, glow and shimmer finishes', S.suits[0] === null && S.suits[5] === null && S.suits[1].fin === 0 && S.suits[2].fin === 1 && S.suits[3].fin === 2 && S.suits[4].fin === 3
-    && Math.abs(S.suits[1].col[0] - 0xef / 255) < 1e-6, S.suits);
+    && Math.abs(S.suits[1].col[0] - 0xef / 255) < 1e-6 && S.suits[6].fin === 5, S.suits);
 
   const P = await page.evaluate(() => {
     const p = LFProgress.pro, out = {};
@@ -86,7 +86,7 @@ try {
     p.skins = []; out.at = LFProgress.skinsAt(4).map(s => s.id).join();
     return out;
   });
-  check('at Clearance 1 only the six free colours are yours', P.lab1 === '11111100000000', P.lab1);
+  check('at Clearance 1 only the six free colours are yours', P.lab1 === '111111000000000', P.lab1);
   check('a locked colour can\'t be worn; a free one can', P.lockedSet === false && P.after === 'classic' && P.freeSet === true && P.now === 'green', P);
   check('a colour can be handed out once (for cases or the shop later)', P.unlock === true && P.again === false && P.hasFrost, P);
   check('reaching Clearance 4 unlocks Gold', P.at === 'gold', P.at);
@@ -135,9 +135,10 @@ try {
     const at = rp => { const seen = new Set(); for (let i = 0; i < 300; i++) seen.add(LFMatchmaking.makeOpponent(Object.assign(LFProgress.findRequest(), {rp})).skin); return [...seen]; };
     const lab = id => LF_CONFIG.skins.find(s => s.id === id).lab || 1;
     const one = at(0), five = at(1900);
-    return {one, five, oneMax: Math.max(...one.map(lab)), fiveMax: Math.max(...five.map(lab))};
+    return {one, five, oneMax: Math.max(...one.map(lab)), fiveMax: Math.max(...five.map(lab)), dev: one.concat(five).filter(id => LF_CONFIG.skins.find(s => s.id === id).dev)};
   });
   check('bots wear only colours they could have (and the lab colours turn up higher up)', bots.oneMax === 1 && bots.one.length >= 5 && bots.fiveMax === 5, bots);
+  check('no bot ever wears the developer\'s suit', bots.dev.length === 0, bots.dev);
 
   // ---------- versus and results: each player's colour ----------
   // (each screen twice, you in white and then in red, so it's the change that counts; each player's Title Card pinned to
@@ -190,6 +191,26 @@ try {
   const far = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
   check('a black suit stays black in a gold light, a green one and a pink one', lit['black-none'][0] > 0 && ['gold', 'green', 'pink'].every(k => far(lit['black-' + k], lit['black-none']) < 35), lit);
   check('a blue suit stays blue in a gold light; a white one still takes its gold', lit['blue-gold'][2] > lit['blue-gold'][0] * 1.5 && lit['classic-gold'][0] - lit['classic-gold'][2] > lit['classic-none'][0] - lit['classic-none'][2] + 8, lit);
+
+  // ---------- the developer's suit: the game's maker's alone ----------
+  const D = await page.evaluate(() => {
+    const p = LFProgress.pro, was = {skin: p.skin, skins: p.skins.slice()}, cl = o => LFSave.clean(Object.assign(LFSave.fresh(), o)), out = {};
+    out.has = LFProgress.hasSkin('dev'); out.set = LFProgress.setSkin('dev'); out.unlock = LFProgress.unlockSkin('dev');
+    out.giftable = LFGifts.skins().map(s => s.id).includes('dev'); out.gift = (LFGifts.clean({skins: ['dev', 'gold']}).skins || []).join();
+    out.saveDrops = cl({skin: 'dev'}).skin; out.saveKeeps = cl({skin: 'dev', skins: ['dev']}).skin;
+    out.lists = [...document.querySelectorAll('[data-skin="dev"]')].length;
+    LFUI.profile.open(); out.profile = document.querySelectorAll('.pf-sk [data-skin]').length; out.profileDev = !!document.querySelector('.pf-sk [data-skin="dev"]'); document.querySelectorAll('.sh').forEach(e => e.remove());
+    out.given = LFProgress.maker().join(); out.worn = p.skin; out.hasNow = LFProgress.hasSkin('dev'); out.again = LFProgress.maker().length;
+    out.online = LFOnline.profileOf({rp: 0}).skin;
+    LFUI.profile.open(); out.profile2 = document.querySelectorAll('.pf-sk [data-skin]').length; out.profileDev2 = !!document.querySelector('.pf-sk [data-skin="dev"]'); document.querySelectorAll('.sh').forEach(e => e.remove());
+    out.saved = JSON.parse(localStorage.getItem(LF_CONFIG.save.key)).pro;
+    p.skins = was.skins; p.skin = was.skin; LFProgress.save();
+    return Object.assign(out, {saved: [out.saved.skin, out.saved.skins.includes('dev')]});
+  });
+  check('the developer\'s suit is nobody\'s: it can\'t be worn, handed out or given, and a save that says it is worn without having it drops it', !D.has && !D.set && !D.unlock && !D.giftable && D.gift === 'gold' && D.saveDrops === 'classic' && D.saveKeeps === 'dev', D);
+  check('nobody else sees it, not even locked', D.profile === 14 && !D.profileDev, D);
+  check('the maker\'s phone gets it once, wearing it at once, saved, and it goes online', D.given === 'dev' && D.worn === 'dev' && D.hasNow && D.again === 0 && D.saved.join() === 'dev,true' && D.online === 'dev', D);
+  check('and the maker sees it in their colours', D.profile2 === 15 && D.profileDev2, D);
 
   // ---------- online: your colour goes with your profile ----------
   const on = await page.evaluate(() => LFOnline.profileOf({rp: 0}).skin);

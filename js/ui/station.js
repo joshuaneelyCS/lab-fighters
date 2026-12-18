@@ -116,6 +116,10 @@ LFUI.add('station', (() => {
   function prime() { if (wait || GL().ready) return; wait = setTimeout(() => idle(() => { wait = 0; if (home() && !cur && !covered()) GL().prepare().then(ok => { if (ok && !cur && GL().mounted) { try { GL().warm(Object.assign({}, GL().STATE, first())); } catch (e) {} if (!cur) armDraw(); } }); }), 3500); }
   const first = () => { const a = RG().arm(), R = {}; arms0(a, R); return {bot: {pose: HOMEBOT.rig(), turn: 0.49, suit: null, old: null, front: 20}, arms: {m: [a.bones(0), a.bones(0)], clip: 0}, can: {m: new Float32Array(RG().can(a).m), col: [1, 1, 1], metal: 0}, pod: {up: 1, open: 1, gear: 0, hole: 1, amber: 1}, puffs: new Float32Array(12), n: 1}; };
   const arms0 = a => { a.aim(restR()); a.snap(); a.bones(0); };
+  // An iPhone short of memory takes the arm's graphics away under a 3D screen (the clearances, a case opening) and can say no once to new
+  // ones as Home comes back: whenever Home is yours and the arm isn't there, it is tried again (station-gl.js gives up only on a phone
+  // that keeps saying no). It also catches Home becoming yours with nothing on the page changing (training just finished)
+  function heal() { if (!cur && !held && !covered() && home() && GL().possible && !(GL().mounted && M.want)) sync(); }
 
   // ================================================================ the station
   // The arms' places, all for the right arm (the left one mirrors it). w: where the wrist goes, or at: where its palm is; f: where the fingers point, p: where the palm faces, c: how the fingers bend.
@@ -162,7 +166,7 @@ LFUI.add('station', (() => {
     // a song is its record, the owner's vinyl (tools/vinyl): its cover lies on the label, behind the record's picture, which has a window there with the light still on it
     const BLANK = 'media/vinyl/blank.webp?v=1', record = cover => `<span class="st-rec"><span class="st-lab"><img class="st-cov" src="${cover}" alt="" draggable="false"></span><img class="st-vin" src="media/vinyl/record.webp?v=1" alt="" draggable="false"></span>`;
     const FILL = {
-      colour: () => skins().map(s => { const own = LFProgress.hasSkin(s.id); return tile({kind: 'colour', id: s.id, name: s.name, short: s.short, on: P.skin === s.id, cls: 'c f-' + (s.finish || 'plastic') + (bluish(s.col) ? ' st-warm' : ''), lock: own ? '' : s.pass ? 'won on the Bad Pass' : `unlocks at Clearance ${s.lab}`, lockN: own ? '' : s.pass ? U.ic('pass') : 'Clr ' + s.lab}); }),
+      colour: () => skins().filter(s => !s.dev || LFProgress.hasSkin(s.id)).map(s => { const own = LFProgress.hasSkin(s.id); return tile({kind: 'colour', id: s.id, name: s.name, short: s.short, on: P.skin === s.id, cls: 'c f-' + (s.finish || 'plastic') + (bluish(s.col) ? ' st-warm' : ''), lock: own ? '' : s.pass ? 'won on the Bad Pass' : `unlocks at Clearance ${s.lab}`, lockN: own ? '' : s.pass ? U.ic('pass') : 'Clr ' + s.lab}); }),
       dance: () => LFAvatar.CELEBRATIONS.map(c => tile({kind: 'dance', id: c.id, name: c.name, on: P.cele === c.id, cls: 'd'})),
       music: () => [tile({kind: 'music', id: '', name: 'Shuffle', on: !P.song, cls: 'm', pic: record('media/vinyl/shuffle.webp?v=1')})].concat(LFProgress.songs().map(id => { const s = songOf(id); return tile({kind: 'music', id, name: s.name, short: s.short, on: P.song === id, cls: 'm', pic: record(s.cover || BLANK)}); })),
       card: () => LFCards.list().map(c => tile({kind: 'card', id: c.id, name: c.name, short: c.short, on: look().card === c.id, cls: 'k', css: `--sk:${c.pal.base}`, pic: '<canvas class="st-art" aria-hidden="true"></canvas>'})),
@@ -512,6 +516,7 @@ LFUI.add('station', (() => {
     new MutationObserver(l => { if (l.some(m => [...m.addedNodes, ...m.removedNodes].some(n => n.id === 'mm'))) sync(); }).observe(document.body, {childList: true});
     const back_ = () => { if (covered()) return; if (cur) cur.run(); else { wake(); if (!GL().mounted) sync(); } };
     new MutationObserver(back_).observe(document.body, {attributes: true, attributeFilter: ['class']}); document.addEventListener('visibilitychange', back_);
+    setInterval(heal, 2500);
     sync();
   }
   return {init, can, open, close: () => cur && cur.close(), refresh: sync, TABS,

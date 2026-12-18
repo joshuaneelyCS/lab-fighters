@@ -306,7 +306,9 @@ window.LF_CONFIG = (() => {
     // finish: plastic (the default), metal (the chrome's reflections, coloured), glow (lit from inside at its edges),
     // shimmer (its colour turns as it moves), graffiti (a suit of its own: painted cloth, shell, rubber and steel armour, and the
     // paint lifting off it in a wave of spray every few seconds: js/bot-graffiti.js). spray: the paint it is sprayed on with, if not its own colour.
-    // short: its name where there is little room (a tier of the Bad Pass, a tile in Customize).
+    // short: its name where there is little room (a tier of the Bad Pass, a tile in Customize). dev: the game's maker's alone (the Developer
+    // suit, finish 'dev': a glowing grid and a scan of light, js/avatar.js DEV): only the phone the server knows as theirs gets it (LFProgress.maker),
+    // nobody else sees it in their lists, and it is never won, sold, given or worn by a bot (README, "The Developer suit").
     // The first is the robot as it was made: white.
     skins: [
       {id: 'classic', name: 'Classic', col: '#f2f6f7'},
@@ -322,7 +324,8 @@ window.LF_CONFIG = (() => {
       {id: 'rubber', name: 'Rubber', col: '#ff5f22', pass: true},
       {id: 'splat', name: 'Splat', col: '#ff2a96', finish: 'glow', pass: true},
       {id: 'chrome', name: 'Chrome', col: '#dfe9f2', finish: 'metal', pass: true},
-      {id: 'graffiti', name: 'Quantum Graffiti', short: 'Graffiti', col: '#2c2e33', finish: 'graffiti', spray: '#ff0087', pass: true}
+      {id: 'graffiti', name: 'Quantum Graffiti', short: 'Graffiti', col: '#2c2e33', finish: 'graffiti', spray: '#ff0087', pass: true},
+      {id: 'dev', name: 'Developer', short: 'Dev', col: '#0d0f16', finish: 'dev', spray: '#19e3ff', dev: true}
     ],
     // the match music: in every match one player is picked at random to be "on Aux", and a song from their records plays
     // through it (js/songs/<id>.js holds each, made by tools/song_embed.py). starter: everyone has it; any other is won
