@@ -131,8 +131,6 @@ if (want(1)) {
 if (want(2)) {
   const t = await arena(OWNED());
   const H = await E(t.page, () => LF.H);
-  const steps = (cond, max = 6) => `(() => { let t = 0; while (!(${cond}) && t < ${max}) { LF.step(1 / 30); t += 1 / 30; } return +t.toFixed(2); })()`;
-  void steps;
   // a waiting star of theirs in front of it: eaten
   await fresh(t);
   const star = await E(t.page, () => {
@@ -219,7 +217,7 @@ if (want(2)) {
   });
   check('a star of theirs hits it: it loses health (it has 65 at level 1)', hurt.max === 65 && hurt.hits === 1 && (hurt.after < hurt.max || hurt.st === 'gone'), hurt);
   // its card's statistics
-  const stats = await E(t.page, () => { LF.openSheet('frog'); return null; }); void stats; await sleep(800);
+  await E(t.page, () => { LF.openSheet('frog'); }); await sleep(800);
   const sheet = await E(t.page, () => [...document.querySelectorAll('div > span')].map(e => e.textContent.trim()).filter(s => ['Smash', 'Health', 'Meals', 'Acid lasts'].includes(s)));
   await E(t.page, () => LF.closeSheet(true)); await sleep(300);
   check('its card\'s statistics show its smash, health, meals and acid', ['Smash', 'Health', 'Meals', 'Acid lasts'].every(s => sheet.includes(s)), sheet);
