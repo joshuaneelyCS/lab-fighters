@@ -35,6 +35,8 @@ async function open(viewport = PHONE, query = '', o = {}) {
   return { context, page, errors };
 }
 const reload = async page => { await page.reload(); await page.waitForFunction(() => window.LF && window.LF.G && window.LFProgress && LFProgress.pro); await page.waitForTimeout(150); };
+// the page about to be closed for longer than a lost match is kept for (LF_CONFIG.resume.within): the match it keeps as it goes is an hour old
+const leaveLong = page => page.evaluate(() => { const old = () => { try { const r = JSON.parse(localStorage.getItem('lf.resume')); if (r.t > Date.now() - 6e5) { r.t -= 36e5; r.until -= 36e5; localStorage.setItem('lf.resume', JSON.stringify(r)); } } catch (e) {} }; addEventListener('pagehide', old); document.addEventListener('visibilitychange', old); });
 const shot = async (page, name) => { if (SHOTS) await page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 const pro = page => page.evaluate(() => JSON.parse(JSON.stringify(LFProgress.pro)));
 const toastText = page => page.evaluate(() => { const t = document.getElementById('toast'); return t ? t.textContent : ''; });
@@ -194,9 +196,15 @@ async function resultsHome(page) {
   p = await pro(page);
   check('...and plays to its end: a loss', p.stats.losses === 4 && !p.last.abandoned, JSON.stringify(p.last && { r: p.last.result, a: p.last.abandoned }));
   await resultsHome(page);
-  // closing the page mid-match: a defeat, settled on the next visit, with nothing said on Home (tests/home-after-leaving.test.mjs)
+  // closing the page mid-match (the game lost: iOS, a crash): the next visit goes straight back into it, nothing settled (tests/resume.test.mjs)
   await intoRanked(page);
-  const before = (await pro(page)).stats.losses;
+  const before = (await pro(page)).stats.losses, rk = await page.evaluate(() => LF.prog.RK.id);
+  await reload(page);
+  p = await pro(page);
+  const back = await page.evaluate(() => ({ scr: LF.scr, rk: LF.prog.RK && LF.prog.RK.id }));
+  check('a match lost by closing the page goes straight back in next time, nothing settled', back.scr === 'arena' && back.rk === rk && p.live && p.live.id === rk && p.stats.losses === before, back);
+  // ...and one left for good (back too late): a defeat, settled on the next visit, with nothing said on Home (tests/home-after-leaving.test.mjs)
+  await leaveLong(page);
   await reload(page);
   p = await pro(page);
   check('a match abandoned by closing the page is settled as a defeat next time', p.stats.losses === before + 1 && !p.live, `losses ${p.stats.losses}`);
