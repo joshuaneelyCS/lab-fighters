@@ -13,7 +13,7 @@
 // Everything in the picture is worked out from the clock alone (at(t)), so it can be held at any moment (seek: tests, stills) and
 // Cancel simply runs it backwards: the robot shoots back up, the tube lifts off it, Home is as it was. Only the hoses have a life
 // of their own (js/ui/tube.js: points with weight), stepped in real time whichever way the clock runs.
-//   LFUI.launch.init()          gets the tube ready in an idle moment on Home
+//   LFUI.launch.init()          gets the tube ready in an idle moment on Home, and lets it go in matches
 //   LFUI.launch.play({still, lost})   starts it; null if it can't play here. still: no drop, just the tube and its words, faded in;
 //     lost(): called if the phone takes the graphics away partway (Home is back as it was by then). It gives back:
 //     .up (a promise: did it come up?), .done (a promise: the robot is away), .rewind() (a promise), .found(), .rest(ms) (no more
@@ -98,11 +98,22 @@ LFUI.add('launch', (() => {
   }
 
   // ---------- Home ----------
+  // A match hides the menus: the tube can't be seen there, so all its memory goes back (js/ui/tube.js: free), and it is made again back on
+  // Home, once the Chemical X has been poured (js/ui/pour.js) and nothing is over it. FIGHT pressed before then: it comes when it can (play)
   function init() {
-    if (navigator.webdriver) return;                           // (the tests that aren't about it: it is made when FIGHT is pressed)
-    const prime = () => { const pg = U.$('pgHome'); if (!pg || !pg.classList.contains('on')) { setTimeout(later, 4000); return; } if (TB() && TB().possible && !TB().ready) TB().prepare(); };
-    const later = () => (window.requestIdleCallback || (f => setTimeout(f, 600)))(prime, {timeout: 5000});
-    setTimeout(later, 1200);
+    const sh = U.$('shell'), auto = !navigator.webdriver || /[?&]tube=1\b/.test(location.search); let nap = 0, wait = 0, home = 0;
+    const away = () => { clearTimeout(nap); if (!sh.hidden || !TB()) return; if (cur || TB().mounted) { nap = setTimeout(away, 1000); return; } TB().free(); };
+    const prime = () => {
+      const pg = U.$('pgHome'), P = U.pour; if (!TB() || !TB().possible || TB().ready) return;
+      if (sh.hidden || !pg || !pg.classList.contains('on')) return later(4000);
+      if (!home) home = performance.now();
+      if (document.body.classList.contains('scov') || U.busy() || (P && (P.on || (P.due && performance.now() - home < 15000)))) return later(1500);
+      TB().prepare();
+    };
+    const later = ms => { clearTimeout(wait); wait = setTimeout(() => (window.requestIdleCallback || (f => setTimeout(f, 600)))(prime, {timeout: 5000}), ms); };
+    if (sh) new MutationObserver(() => { if (sh.hidden) { home = 0; clearTimeout(wait); away(); } else if (auto) later(1200); }).observe(sh, {attributes: true, attributeFilter: ['hidden']});
+    if (!auto) return;                                         // (the tests that aren't about it, without ?tube=1: it is made when FIGHT is pressed)
+    later(1200);
   }
   // can it play? Only from the Home page with its hub up, on screen
   function can() {
