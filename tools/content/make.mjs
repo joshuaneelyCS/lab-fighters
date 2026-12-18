@@ -47,8 +47,14 @@ function footage(R) {
   }
   const T = JSON.parse(fs.readFileSync(path.join(dir, 'track.json'), 'utf8'));
   T.dir = dir; T.src = f => path.join(dir, 'frames', String(f).padStart(6, '0') + '.jpg');
-  const sizes = T.frames.map((_, f) => fs.statSync(T.src(f)).size), med = [...sizes].sort((a, b) => a - b)[sizes.length >> 1];
-  T.dark = sizes.map(s => s < med * 0.22);   // a dark frame (the fade between the knockout and the winner's film) is a small file
+  const won = (T.frames.find(f => f.winner) || {}).winner;
+  if (won !== 'p') console.log(`  NOTE: in this match (seed ${seed}) the bottom player ${won ? 'loses' : "doesn't win"}: pick another seed for an ad`);
+  const lumFile = path.join(dir, 'lum.json');   // how bright each frame is (measured once): the fades around the winner's film are cut out
+  if (!fs.existsSync(lumFile) || fs.statSync(lumFile).mtimeMs < fs.statSync(path.join(dir, 'track.json')).mtimeMs)
+    spawnSync(path.join(VENV, 'bin/python'), [path.join(here, 'edit.py'), '--lum', dir], {stdio: 'inherit'});
+  T.lum = JSON.parse(fs.readFileSync(lumFile, 'utf8'));
+  const med = [...T.lum].sort((a, b) => a - b)[T.lum.length >> 1];
+  T.dark = T.lum.map(l => l < med * 0.35);
   return T;
 }
 
@@ -60,9 +66,16 @@ function autoCut(T, R) {
   if (gate != null) segs.push([Math.max(0, gate - Math.round(2.7 * S)), gate + Math.round(0.9 * S), 'intro']);
   let koSeg = null, vic = null;
   if (ko > 0) {
-    koSeg = [ko - Math.round(2.4 * S), Math.min(N - 1, ko + Math.round(2.9 * S)), 'ko'];
+    let e = ko; while (e < Math.min(N - 1, ko + Math.round(2.9 * S)) && !T.dark[e + 1]) e++;   // the knockout, till the screen goes dark
+    koSeg = [ko - Math.round(2.4 * S), Math.max(ko + S, e - 2), 'ko'];
     const film = T.frames.map((fr, i) => fr.cine ? i : -1).filter(i => i > ko);   // the winner's film: its last moments, where the name and WINS land
-    if (film.length > S) { const z = film[film.length - 1]; vic = [Math.max(film[0], z - Math.round(3.4 * S)), Math.min(N - 1, z + Math.round(0.6 * S)), 'win']; }
+    if (film.length > S) {
+      let z = film[film.length - 1], d = z;   // it ends in a fade to black: stop where that fade starts
+      for (let k = z - Math.round(1.5 * S); k <= z; k++) if (T.lum[k] < T.lum[d]) d = k;
+      if (T.dark[d]) { z = d; while (z > film[0] + S && T.lum[z] < 0.92 * T.lum[z - 3]) z--; z -= 2; }
+      let a = film[0]; while (a < z && T.dark[a]) a++;   // (and it begins in the logo's wipe)
+      vic = [Math.max(a + 2, z - Math.round(3.4 * S)), z, 'win'];
+    }
     else {                       // (footage from before the film was noted: after the dark fade)
       let f = ko + Math.round(1.5 * S);
       while (f < N - 1 && !T.dark[f]) f++;
@@ -120,7 +133,7 @@ function camera(T, [a, b, kind]) {
         if (!best || k * worth(e) > best.k) best = {k: k * worth(e), at, w: k};
       }
       if (best) { const w = Math.min(1, best.w * 1.4); z = z + (1.3 - z) * w; cx = cx + (best.at[0] * d - cx) * w; cy = cy + (best.at[1] * d - cy) * w; }
-      if (kind === 'ko' && f >= T.frames.findIndex(x => x.phase === 'ko')) { z = 1.12; cx = W / 2; cy = H * 0.42; }
+      if (kind === 'ko' && f >= T.frames.findIndex(x => x.phase === 'ko')) { z = 1; cx = W / 2; cy = H / 2; }   // the knockout's words fill the screen: all of it
     }
     tgt.push([z, cx, cy]);
   }
@@ -133,7 +146,7 @@ function camera(T, [a, b, kind]) {
 // ---------- the song on Aux, from the game's own file ----------
 function song(id) {
   const file = path.join(root, 'js/songs', id + '.js'); if (!fs.existsSync(file)) return null;
-  const w = {}; new Function('window', fs.readFileSync(file, 'utf8'))(w);
+  const w = {dispatchEvent: () => true}; new Function('window', fs.readFileSync(file, 'utf8'))(w);   // (the file tells the page it has loaded)
   const S = w.LF_SONGS[id], mp3 = path.join(OUT, 'cache', `song-${id}.mp3`);
   if (!fs.existsSync(mp3)) { fs.mkdirSync(path.dirname(mp3), {recursive: true}); fs.writeFileSync(mp3, Buffer.from(S.src.slice(S.src.indexOf(',') + 1), 'base64')); }
   return {file: mp3, drop: S.t0 + (S.drop - 1) * 4 * 60 / S.bpm, name: S.name};
@@ -177,11 +190,12 @@ async function make(file) {
 
   // the words: captions in groups of up to three words, the one being said in lime
   const cards = [], show = [];   // show: [card, from, to, how]
-  const words = vo.flatMap(v => v.words.map(w => ({w: w.w, a: v.start + w.a, b: v.start + w.b, line: v})));
+  const words = vo.flatMap(v => { v.words = v.words.map(w => ({w: w.w, a: v.start + w.a, b: v.start + w.b, line: v})); return v.words; });
   const groups = [];
   for (const w of words) {
     const g = groups[groups.length - 1], txt = g ? g.map(x => x.w).join(' ') + ' ' + w.w : w.w;
-    if (!g || g.length >= 3 || txt.length > 18 || /[.,!?;:]$/.test(g[g.length - 1].w) || g[0].line !== w.line) groups.push([w]); else g.push(w);
+    const lastShort = g && w === w.line.words[w.line.words.length - 1] && w.w.replace(/[^\w']/g, '').length <= 5 && txt.length <= 23;   // (a short last word isn't left alone)
+    if (!g || g.length >= 3 && !lastShort || txt.length > 18 && !lastShort || /[.,!?;:]$/.test(g[g.length - 1].w) || g[0].line !== w.line) groups.push([w]); else g.push(w);
   }
   groups.forEach((g, k) => {   // (a group comes 0.04 s before its first word, and the one before it goes just then)
     const end = Math.min(groups[k + 1] ? groups[k + 1][0].a - 0.04 : Infinity, g[g.length - 1].b + 0.45, g[0].line.start + g[0].line.dur + 0.3);
@@ -243,7 +257,7 @@ async function make(file) {
   const ai = vo.length ? '\n\n(When posting: turn on the app\'s "AI-generated" label. The voiceover is made by AI.)' : '';
   fs.writeFileSync(path.join(OUT, name + '.txt'), (R.post || '') + ai + '\n');
   fs.rmSync(work, {recursive: true, force: true});
-  console.log(`  -> ${path.relative(process.cwd(), out)}`);
+  const rel = path.relative(process.cwd(), out); console.log(`  -> ${rel.startsWith("..") ? out : rel}`);
 }
 
 let bad = 0;

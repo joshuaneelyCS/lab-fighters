@@ -3,9 +3,9 @@
   "footage": {"seed": 11},
   "hook": "Draw a W. *Watch.*",
   "voice": [
+    "In Bad Chemistry, you draw your cards. Watch.",
     {"text": "Draw a W, and a water bear walks out to block for you.", "show": "bear"},
-    {"text": "Draw a peak, and flick it. That's a salt ninja star.", "show": "spear"},
-    {"text": "Every card is something you draw.", "show": "crawler"},
+    {"text": "Draw a peak and flick it. That's a salt ninja star.", "show": "spear"},
     {"text": "Two minutes. One winner.", "at": "ko"}
   ],
   "post": "Draw a W. Get a water bear. Every card in Bad Chemistry is something you draw. Coming soon to iPhone.\n#badchemistry #indiegame #mobilegames #gamedev #1v1"

@@ -66,6 +66,8 @@ function spread(text, [a, b]) {
 
 export async function makeVoice(lines, {cache = path.join(root, 'clips/cache/voice'), engine = null} = {}) {
   fs.mkdirSync(cache, {recursive: true});
+  const clips = path.join(root, 'clips');   // (clips/ is never committed: made here too when a line is made on its own)
+  if (cache.startsWith(clips + path.sep) && !fs.existsSync(path.join(clips, '.gitignore'))) fs.writeFileSync(path.join(clips, '.gitignore'), '*\n');
   const key = elevenKey(), use = engine || (key ? 'elevenlabs' : 'kokoro');
   if (use === 'elevenlabs' && !key) throw new Error('No ElevenLabs key: put it in ~/.lab-fighters/elevenlabs.key');
   const who = use === 'elevenlabs' ? JSON.stringify(SET.elevenlabs) : JSON.stringify(SET.kokoro);

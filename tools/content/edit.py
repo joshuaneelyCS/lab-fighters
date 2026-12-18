@@ -5,8 +5,16 @@
 # PLAN: {fps, w, h, out, cards: {id: {file, x, y, w, h}},
 #        frames: [{src, crop: [x, y, w, h], dim: 0-1, ov: [[card id, alpha, scale, x, y], ...]}],   (x, y: where the card's centre goes)
 #        audio: {inputs: [ffmpeg args...], filter: "...", map: "[aout]"}}
-import sys, json, subprocess
-from PIL import Image, ImageEnhance
+#   <venv>/bin/python tools/content/edit.py --lum FOOTAGE_DIR   (how bright each filmed frame is, 0-255, into lum.json: for cutting round fades)
+import sys, json, subprocess, os
+from PIL import Image, ImageEnhance, ImageStat
+
+if sys.argv[1] == '--lum':
+    d = sys.argv[2]; out = []
+    for f in sorted(os.listdir(os.path.join(d, 'frames'))):
+        im = Image.open(os.path.join(d, 'frames', f)); im.draft('L', (135, 240))   # (a JPEG decoded at an eighth of its size: quick)
+        out.append(round(ImageStat.Stat(im.convert('L')).mean[0], 1))
+    json.dump(out, open(os.path.join(d, 'lum.json'), 'w')); sys.exit(0)
 
 plan = json.load(open(sys.argv[1]))
 W, H, FPS = plan['w'], plan['h'], plan['fps']
