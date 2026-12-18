@@ -1,3 +1,6 @@
+# OLD (until 2026-12-18): cards are now made with tools/cards/make.py, in the owner's frame. This cut the old painted cards
+# (frame and all) out of their background.
+#
 # Cuts a hex card painting out of its background and scales it to the game's card size (440 x 508, a regular hexagon box).
 #
 #   python3 tools/card_art.py <painting> <out.webp>        (needs Pillow and numpy)
