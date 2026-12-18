@@ -1,0 +1,12 @@
+{
+  "_": "The game's construct cards. art: a picture in source_assets/cards/; hex: the part of it to show (centre x, y and half-width, in its pixels). The first nine are the old painted cards, cut just inside their old frames. A new construct's art needs no hex: the whole picture fills the window.",
+  "spear":   {"const": "STARPIC",    "art": "spear_old_card.webp",   "hex": [220, 254, 172]},
+  "wall":    {"const": "WALLPIC",    "art": "wall_old_card.webp",    "hex": [220, 254, 172]},
+  "crawler": {"const": "CRAWLPIC",   "art": "crawler_old_card.webp", "hex": [220, 254, 166]},
+  "hand":    {"const": "HANDPIC",    "art": "hand_old_card.webp",    "hex": [220, 254, 172]},
+  "ball":    {"const": "BALLPIC",    "art": "ball_old_card.webp",    "hex": [625.5, 627.5, 426]},
+  "laser":   {"const": "LASERPIC",   "art": "laser_old_card.webp",   "hex": [625, 627.5, 425]},
+  "mirror":  {"const": "MIRRORPIC",  "art": "mirror_old_card.webp",  "hex": [625.5, 626, 426]},
+  "bear":    {"const": "BEARPIC",    "art": "bear_old_card.png",     "hex": [627, 627.5, 427]},
+  "battery": {"const": "BATTERYPIC", "art": "battery_old_card.webp", "hex": [624.5, 625.5, 423]}
+}
