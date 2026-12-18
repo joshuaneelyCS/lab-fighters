@@ -292,7 +292,7 @@ void main() {
   const ready = () => { const h = U.$('hub'); return !!h && !h.hidden && LFProgress.tutorialDone() && !document.getElementById('mm') && !(U.station && U.station.busy) && !U.$('shell').hidden && is('home', 'on'); };
   function sync() {
     if (!el) return;
-    if (U.$('shell').hidden || !LFProgress.tutorialDone() || U.$('hub').hidden) { if (here) hide(); return; }
+    if (U.$('shell').hidden || document.body.classList.contains('scov') || !LFProgress.tutorialDone() || U.$('hub').hidden) { if (here) hide(); return; }   // (scov: a scene fills the screen, the versus or the results)
     const want = is('pass', 'on') ? 'pass' : is('home', 'on') ? 'home' : at;
     if (want !== at && !is(at, 'peek')) { if (here) hide(); at = want; page(at).appendChild(el); }   // the page it was on has slid away: over to the other
     if (at === 'pass') { if (is('pass', 'on')) come(); return wake(); }
@@ -314,6 +314,7 @@ void main() {
     for (const k in HOST) if (page(k)) eyes.observe(page(k), {attributes: true, attributeFilter: ['class']}); eyes.observe(U.$('shell'), {attributes: true, attributeFilter: ['hidden']}); eyes.observe(U.$('hub'), {attributes: true, attributeFilter: ['hidden'], childList: true});
     new MutationObserver(l => { if (l.some(m => [...m.addedNodes, ...m.removedNodes].some(n => n.id === 'mm'))) sync(); }).observe(document.body, {childList: true});
     document.addEventListener('visibilitychange', wake);
+    if (U.onCover) U.onCover(sync);
     sync();
   }
   function cheer(k) { if (!here || away || reduce()) return; S.next = 5; if (k) { stop(); thrust(); drum(); shine(); } else { H.z.v += 0.35; H.roll.v -= 0.5; } wake(); }   // Chemical X goes into it (js/ui/passfill.js): a nudge, and a shake as it reaches a tier (k)

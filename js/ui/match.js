@@ -91,12 +91,12 @@ LFUI.add('match', (() => {
       if (left) { H.goHome(); H.toast(opp.name + ' left'); }
       else if (!o.preview) H.startRanked(opp);
       if (tube) tube.close();
-      sc.stop(); off(sc.el);
+      U.uncover(sc.el); sc.stop(); off(sc.el);
     };
     const sc = LFPresent.versus({foe: pl.foe, you: pl.you, length: LF_CONFIG.matchmaking.versus, onDone: go});
     if (o.over) sc.el.style.zIndex = 80;   // (sheets sit at 70)
     document.body.appendChild(sc.el);
-    sc.start();
+    sc.start(); U.cover(sc.el, 300);   // (it fills the screen: what's under it, the Home robot and the Bad Pass's hand, lets its pixels go meanwhile)
     const shown = performance.now();
     sc.el.addEventListener('pointerdown', () => { if (performance.now() - shown > 400) sc.out(true); });   // a tap: straight in
     cur = sc;

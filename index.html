@@ -1332,7 +1332,8 @@ void main() {
     R.draw(P, cam); frames++;
     if (cv.hidden) cv.hidden = false;
   }
-  const showing = () => !held && !document.hidden && !document.getElementById('shell').hidden && /\b(on|peek)\b/.test(document.getElementById('pgHome').className);
+  const away = () => document.getElementById('shell').hidden || document.body.classList.contains('scov');   // a match, or a scene that fills the screen (the versus, a film, the results)
+  const showing = () => !held && !document.hidden && !away() && /\b(on|peek)\b/.test(document.getElementById('pgHome').className);
   function frame(now) {
     raf = 0;
     if (!R || !showing()) return;   // asleep until the home page shows again
@@ -1340,7 +1341,14 @@ void main() {
     draw();
     raf = requestAnimationFrame(frame);
   }
+  // While a match or a scene over everything has the screen (away), its canvas is one pixel: its WebGL buffers are about 20 MB on an
+  // iPhone, and the start and the end of a match are where iOS closed the page on phones with less memory (2026-12-17). Back on Home
+  // it is sized and drawn again at once, before the page can be seen.
+  let slept = false;
+  function nap() { if (slept || !cv || !away()) return; slept = true; cv.width = cv.height = 1; }
   function wake() {
+    if (away()) return nap();
+    if (slept && R && showing()) { slept = false; if (place()) draw(); }
     if (!R || raf || !showing()) return;
     if (reduce) { draw(); return; }   // reduced motion: it stands still
     last = performance.now(); raf = requestAnimationFrame(frame);
@@ -1359,6 +1367,7 @@ void main() {
     if (!cv || !window.LFAvatar || !LFAvatar.has) return;   // an empty lab it is
     new MutationObserver(wake).observe(document.getElementById('pgHome'), {attributes: true, attributeFilter: ['class']});
     new MutationObserver(wake).observe(document.getElementById('shell'), {attributes: true, attributeFilter: ['hidden']});
+    if (window.LFUI && LFUI.onCover) LFUI.onCover(wake);
     document.addEventListener('visibilitychange', wake);
     cv.addEventListener('webglcontextlost', e => { e.preventDefault(); R = null; cancelAnimationFrame(raf); raf = 0; cv.hidden = true; });
     cv.addEventListener('webglcontextrestored', boot);
@@ -1407,7 +1416,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
 <script src="js/config.js?v=34"></script>
-<script src="js/spray.js?v=4"></script>
+<script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=2"></script>
 <script src="js/core/level.js?v=5"></script>
 <script src="js/core/rating.js?v=3"></script>
@@ -1439,14 +1448,14 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/cine-room.js?v=1"></script>
 <script src="js/cine.js?v=10"></script>
 <script src="js/cine-wins.js?v=5"></script>
-<script src="js/ui/common.js?v=18"></script>
+<script src="js/ui/common.js?v=19"></script>
 <script src="js/ui/credits-gl.js?v=2"></script>
 <script src="js/ui/credits.js?v=5"></script>
 <script src="js/ui/level.js?v=4"></script>
 <script src="js/ui/hub.js?v=25"></script>
 <script src="js/ui/assistant.js?v=7"></script>
 <script src="js/ui/badpass.js?v=12"></script>
-<script src="js/ui/pass.js?v=14"></script>
+<script src="js/ui/pass.js?v=15"></script>
 <script src="js/ui/ranktube.js?v=10"></script>
 <script src="js/ui/pour.js?v=5"></script>
 <script src="js/ui/passfill.js?v=1"></script>
@@ -1454,7 +1463,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/gift.js?v=5"></script>
 <script src="js/ui/tube.js?v=5"></script>
 <script src="js/ui/launch.js?v=6"></script>
-<script src="js/ui/match.js?v=13"></script>
+<script src="js/ui/match.js?v=14"></script>
 <script src="js/ui/results.js?v=21"></script>
 <script src="js/ui/daily.js?v=7"></script>
 <script src="js/ui/shop.js?v=14"></script>
@@ -4272,10 +4281,10 @@ function countArt() {              // the four words, painted to fit the arena (
   const box = $('count'), aw = box ? box.clientWidth : 0, font = !!(window.LFSpray && LFSpray.has());
   if (!aw || !window.LFSpray) return null;
   if (COUNT.art && COUNT.w === aw && COUNT.font === font) return COUNT.art;
-  const px = Math.min(3, window.devicePixelRatio || 1) * 1.15, art = {};   // (a little sharper than the screen: it lands a touch over its size)
+  const px = Math.min(3, window.devicePixelRatio || 1) * 1.15, splatPx = Math.min(2, window.devicePixelRatio || 1), art = {};   // (a little sharper than the screen: it lands a touch over its size. Its splatter at 2x: soft paint, and on a 3x iPhone the four words' splatters were ~40 MB just as a match starts)
   for (const [n, t, size] of [[3, '3', 0.72], [2, '2', 0.72], [1, '1', 0.72], [0, 'Fight!', 0.36]]) {
-    let c = LFSpray.paint(t, {size: aw * size, px, apart: true, seed: 7 + n * 13});
-    if (c.tw > aw * 0.92) { const a = c; c = LFSpray.paint(t, {size: aw * size * aw * 0.92 / a.tw, px, apart: true, seed: 7 + n * 13}); for (const q of [a, a.splat]) q.width = q.height = 1; }   // as big as fits (the first try's pixels let go)
+    let c = LFSpray.paint(t, {size: aw * size, px, splatPx, apart: true, seed: 7 + n * 13});
+    if (c.tw > aw * 0.92) { const a = c; c = LFSpray.paint(t, {size: aw * size * aw * 0.92 / a.tw, px, splatPx, apart: true, seed: 7 + n * 13}); for (const q of [a, a.splat]) q.width = q.height = 1; }   // as big as fits (the first try's pixels let go)
     c.dataset.n = n;
     for (const q of [c, c.splat]) { q.style.width = c.cssW + 'px'; q.style.setProperty('--cy', (c.cssH - 2 * c.cy).toFixed(1) + 'px'); q.style.setProperty('--cx', ((aw - c.cssW) / 2).toFixed(1) + 'px'); }   // (its word in the middle of the screen, the drips hanging below)
     art[n] = c;
@@ -6149,7 +6158,7 @@ function koArt(k) {                // the line's words, painted to fit across th
   if (!aw || !window.LFSpray) return null;
   if (KO.w !== aw || KO.font !== font) { KO.art = {}; KO.w = aw; KO.font = font; }
   if (KO.art[k]) return KO.art[k];
-  const px = Math.min(3, window.devicePixelRatio || 1) * 1.15, t = KO.words[k], paint = sz => LFSpray.paint(t, {size: sz, px, apart: true, seed: 31 + k * 17});
+  const px = Math.min(3, window.devicePixelRatio || 1) * 1.15, splatPx = Math.min(2, window.devicePixelRatio || 1), t = KO.words[k], paint = sz => LFSpray.paint(t, {size: sz, px, splatPx, apart: true, seed: 31 + k * 17});   // (its splatter at 2x, as the countdown's)
   let c = paint(aw * 0.22); if (c.tw > aw * 0.92) { const a = c; c = paint(aw * 0.22 * aw * 0.92 / a.tw); for (const q of [a, a.splat]) q.width = q.height = 1; }   // as big as fits (the first try's pixels let go)
   for (const q of [c, c.splat]) { q.style.width = c.cssW + 'px'; q.style.setProperty('--cy', (c.cssH - 2 * c.cy).toFixed(1) + 'px'); q.style.setProperty('--cx', ((aw - c.cssW) / 2).toFixed(1) + 'px'); }
   c.dataset.ko = k;
@@ -7900,7 +7909,7 @@ function restRect(el) {            // where something on the battle screen is wh
   return {left, top, width, height, right: left + width, bottom: top + height};
 }
 function render() {
-  if (NAP.on && (scr !== 'arena' || arenaWake())) return;   // asleep under a menu; a battle wakes it
+  if (NAP.on && (scr !== 'arena' || covered() || arenaWake())) return;   // asleep under a menu or a film; a battle wakes it
   shakeScreen(G.shake);
   roomTick();
   if (SB) hitsUI();
@@ -8296,6 +8305,10 @@ function arena3d() {              // fetch the 3D arena, once: the engine, then 
     .catch(e => { A3.err = String(e && e.message || e); if (A3.cv) A3.cv.remove(); if (A3.fl) A3.fl.remove(); A3.cv = A3.fl = null; A3.on = false; document.body.classList.remove('a3'); setCam(); if (G) render(); });
 }
 const ar3 = () => A3.on && !!cam && cam.mode === 'tilt';
+// The 3D scene is drawn at 2 pixels a point at most, on a 3x iPhone too (the flat floor under it and the canvas over it keep the
+// screen's sharpness): a third fewer pixels for its multisampled picture to work out every frame and to keep in memory, where friends'
+// phones grew hot in matches and iOS closed the page at the start and end of them (2026-12-17). The page stretches it to the screen.
+const GL_PX = 2, glPx = () => { const k = Math.min(1, GL_PX / dpr); return [Math.round(cv.width * k), Math.round(cv.height * k)]; };
 const standing = () => tilted() || ar3();   // things are drawn upright where they stand (stand), through the camera
 function ridgeH(len) { return clamp(len * 1.08 * 0.339, 16, 40); }   // a Silica Wall's rock: how tall it stands, for its length (the rampart model's own height for its length)
 // ---------- frame times: a developer readout (DEV → Frame times; ?perf on the web), and what the tests read ----------
@@ -8343,7 +8356,7 @@ function render3d() {
   document.body.classList.add('a3');
   const P2 = PERF.on ? performance.now() : 0;
   const L = modOn() ? MOD.spec.lighting.key.pos : ARENA.pic.lamp; LAMP.lamp[0] = L[0]; LAMP.lamp[1] = L[1] * H; LAMP.lamp[2] = L[2]; LAMP.board[0] = C.W; LAMP.board[1] = H;
-  LFArena3D.draw({cam: c, px: [cv.width, cv.height], floor: {x: -BM.l, y: -BM.t, w: C.W + BM.l + BM.r, h: H + BM.t + BM.b}, things: T, light: LAMP, mood: CL ? LFClub.mood(CL) : null, club: CL ? LFClub.rig(CL, C.W, H, CLUBPIC.fl) : null, fx: glfx() ? fx3d() : null, blast: glfx() ? boomLight() : null, still: true});
+  LFArena3D.draw({cam: c, px: glPx(), floor: {x: -BM.l, y: -BM.t, w: C.W + BM.l + BM.r, h: H + BM.t + BM.b}, things: T, light: LAMP, mood: CL ? LFClub.mood(CL) : null, club: CL ? LFClub.rig(CL, C.W, H, CLUBPIC.fl) : null, fx: glfx() ? fx3d() : null, blast: glfx() ? boomLight() : null, still: true});
   const P3 = PERF.on ? performance.now() : 0;
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over'; ctx.clearRect(0, 0, cv.width, cv.height);
   if (camMode === 'tilt' && !ARENA.img && !modOn()) { ctx.setTransform(dpr, 0, 0, dpr, 0, 0); LFChamber.lights(ctx, c, C.W, performance.now() / 1000); }
@@ -9438,24 +9451,34 @@ let FIT = null;
 // holds, and iOS closes the page at about 2 GB. A match, then Home, then FIGHT used to have the arena, the tube and the versus
 // screen's robots all in memory at once, and that was too much. Asleep it is a pixel big; the next time it is drawn, it is all there
 // again (what took long to paint, the room and its floor, is kept).
-const NAP = {on: false, fit: false, w: 0, h: 0, n: 0};   // fit: something changed size meanwhile; n: how often it has slept (tests)
+const NAP = {on: false, deep: false, fit: false, w: 0, h: 0, n: 0};   // fit: something changed size meanwhile; n: how often it has slept under a menu (tests); deep: it has (not just under a film)
 const napOk = () => scr !== 'arena' && scr !== 'lab' && !MOD.hold && !MOD.busy && (A3.on || !A3.want || !!A3.err);   // (not while its engine is still on the way: that ends with a first picture, which gets everything ready)
-function arenaNap() {
-  if (NAP.on || !napOk()) return NAP.on;
-  Object.assign(NAP, {on: true, fit: false, w: cv.width, h: cv.height, n: NAP.n + 1});
+function napPx() {                // its canvases a pixel big (the 3D scene's buffers with them)
+  Object.assign(NAP, {on: true, fit: false, w: cv.width, h: cv.height});
   for (const c of [cv, A3.fl, BL].concat(ar3() && ptFloor ? floor : [])) if (c) c.width = c.height = 1;   // (the flat floor: only the flat arena shows it)
   if (A3.on) LFArena3D.nap();
+}
+function arenaNap() {
+  if (NAP.deep || !napOk()) return NAP.on;
+  if (!NAP.on) napPx();
+  NAP.deep = true; NAP.n++;
   countFree(); koFree();
   return true;
 }
+// Under a scene that fills the screen (the victory film, the results: LFUI.cover, body.scov) the arena isn't drawn, and its pixels go
+// too: the end of a match was where iOS closed the page on friends' phones (2026-12-17), with the arena's 80-odd MB still held under the
+// film's own 3D scene and then the results'. A match's words and song stay (they're the match's); the next frame of a match has it back.
+const covered = () => document.body.classList.contains('scov');
+function coverNap() { if (!NAP.on && covered() && !MOD.hold && !MOD.busy && (A3.on || !A3.want || !!A3.err)) napPx(); }
+LFUI.onCover(on => { if (on) coverNap(); });
 function arenaWake() {             // true: it has been drawn already (fit)
   if (!NAP.on) return false;
   if (NAP.fit) { fit(); return true; }
-  NAP.on = false; cv.width = NAP.w; cv.height = NAP.h;
+  NAP.on = NAP.deep = false; cv.width = NAP.w; cv.height = NAP.h;
   return false;
 }
 function fit() {
-  if (NAP.on) { if (scr !== 'arena') { NAP.fit = true; return; } NAP.on = false; }   // (it is fitted as it wakes)
+  if (NAP.on) { if (scr !== 'arena' || covered()) { NAP.fit = true; return; } NAP.on = NAP.deep = false; }   // (it is fitted as it wakes)
   shakeScreen(0, SHK.tr ? STILL : '');   // (measured at rest)
   const r = stage.getBoundingClientRect();
   let w = r.width, h = r.height, nH;
@@ -11801,7 +11824,7 @@ window.LF = {
   arenaSet: cfg => { MOD.want = true; return (window.LFArenaAssets ? Promise.resolve() : loadJs('js/arena-assets.js?v=1')).then(() => modSet(cfg, 'home')).then(() => LF.arenaKit()); }, arenaOff: () => modOff(),
   nap: {get on() { return NAP.on; }, get n() { return NAP.n; }, px: () => [cv, A3.fl, A3.cv, BL].map(c => c ? c.width * c.height : 0), words: () => [COUNT.art, ...Object.values(KO.art || {})].filter(Boolean).length, song: () => AUX.have},   // the arena asleep under a menu (arenaNap), and what else a match lets go (tests)
   pixels(x, y, w, h) { render(); const k = document.createElement('canvas'); k.width = w; k.height = h; const g = k.getContext('2d');   // what's on screen there (device pixels): the floor, the 3D scene over it, the 2D canvas over that
-    if (ar3() && A3.fl) g.drawImage(A3.fl, -x, -y); if (ar3() && A3.cv) g.drawImage(A3.cv, -x, -y); g.drawImage(cv, -x, -y); return Array.from(g.getImageData(0, 0, w, h).data); },
+    if (ar3() && A3.fl) g.drawImage(A3.fl, -x, -y); if (ar3() && A3.cv) g.drawImage(A3.cv, -x, -y, cv.width, cv.height); g.drawImage(cv, -x, -y); return Array.from(g.getImageData(0, 0, w, h).data); },
   craft, upgrade, maxCopies, upHave, goHome, openBuild, showScr, openSheet: openPanel, closeSheet: panelClose, openChest, awardChest, tutGo, tutStart, lesson, lessonOf, toLearn, LESSONS, CHESTS, hintPaths, guide,
   get panel() { return {k: P.k, busy: P.busy}; }, get page() { return pgNow; },
   get drawing() { return drawing; }, get net() { return net; }, get ob() { return ob; }, get T() { return T; }, get scr() { return scr; }, get link() { return LK; }, onRoom: () => onRoom(), endDuel: m => endDuel(m),
