@@ -225,7 +225,9 @@ window.LF_CONFIG = (() => {
   // game every time can't keep you in it; every: seconds between the saves of the match as it goes. A live match is also over
   // once the matchmaking server has given it to the other player (server/src/index.js: GRACE). wait: seconds at most that a live
   // match waits for the other phone to come back (the server's GRACE decides first; this is for a phone cut off itself as well).
-  const resume = {within: 600, tries: 2, every: 0.5, wait: 60};
+  // grace: seconds the matchmaking server keeps a dropped phone's place (server/src/index.js: GRACE, the same number): a phone
+  // on its way back waits that long for the server's answer before the match counts as lost.
+  const resume = {within: 600, tries: 2, every: 0.5, wait: 60, grace: 45};
 
   // ---------- bot difficulty ----------
   // Bots obey the same rules as you: same cards, cooldowns, damage and health. Only how well they play changes:

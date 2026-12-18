@@ -42,7 +42,7 @@ import {accounts} from './accounts.js';
 const PROTO = 3;             // only phones speaking the same version of the game's duel are paired (3: the host's arena rides in its presence)
 const MAX_MSG = 8192;        // bytes; the game keeps a presence under 4 KiB
 const RATE = 90;             // messages a second a phone may send (the game sends 20 to 30)
-const GRACE = 15000;         // ms a dropped phone has to reconnect to its match before the other one wins
+const GRACE = 45000;         // ms a dropped phone has to reconnect to its match before the other one wins (a reloaded iPhone takes a while: the game's LF_CONFIG.resume.grace)
 const QUIET = 65000;         // ms without a word (phones ping every 25 s) after which a phone is taken to be gone, though its connection never closed
 const NEAR_KM = 25;          // two phones this close by Cloudflare's IP location count as near each other (the same network always does)
 const AREA_KM = 150;         // ...and, after them, phones this close: a phone on mobile data is often placed tens of km from where it is

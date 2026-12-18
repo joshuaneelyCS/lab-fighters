@@ -4,6 +4,7 @@
 // the host's word, the host's runs the duel on from what it kept. While one is away, or on its way back in, the other's board
 // waits for it, saying so, so nobody is beaten while their game was gone. Finished, each phone settles it once, as usual. Back too late (the
 // server has given the match to the other player): a win for the one who stayed, a defeat for the one who was lost, and Home.
+// A phone whose own connection drops for a while (no crash) reconnects by itself: both boards wait meanwhile, its own saying so.
 // A friend's duel from the Social tab comes back the same way. Needs the matchmaking server: npm run server:dev (ws://127.0.0.1:8799/ws).
 // A crash is played by copying the phone's storage, as it is at that moment, into a fresh browser and closing the old one.
 // Usage: node tests/resume-online.test.mjs [ws url]   (PLAYWRIGHT_CORE / CHROME_SHELL as in the other tests)
@@ -35,6 +36,10 @@ async function phone(name, store = null) {
     if (s && !localStorage.getItem('__copied')) { localStorage.clear(); for (const [k, v] of Object.entries(s)) localStorage.setItem(k, v); localStorage.setItem('__copied', '1'); }
     localStorage.setItem('lf.online.url', u);
     Object.assign(window, { __lfWait: { wait: 120, alone: 120 } });   // (these phones draw in software: two people's parts can't race a bot)
+    const W = window.WebSocket;       // the phone's connections, and a way to cut it off (__cut: no new one can be made)
+    window.__ws = [];
+    window.WebSocket = Object.assign(function (u, p) { if (window.__cut) throw new Error('cut off'); const s = p === undefined ? new W(u) : new W(u, p); window.__ws.push(s); return s; }, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 });
+    window.WebSocket.prototype = W.prototype;
   }, [`${WS}?net=${run}-home`, store]);
   const page = await context.newPage();
   page.on('pageerror', e => allErrors.push(name + ': ' + e.message));
@@ -124,6 +129,19 @@ try {
   const fa = await fire(A, 0.6);
   check('...and what she plays now reaches his phone', fa && await B.page.waitForFunction(n => LF.G.shots.filter(d => d.own === 'b').length > n || LF.G.p.hp < LF.G.p.max, as0, { timeout: 4000 }).then(() => true, () => false));
 
+  // ---- 3b. Bob's own connection drops for a few seconds (no crash): neither board goes on meanwhile; then both do ----
+  await B.page.evaluate(() => { window.__cut = true; window.__ws.at(-1).close(); });
+  await B.page.waitForFunction(() => !LF.net.up, null, { timeout: 3000 }).catch(() => {});
+  await A.page.waitForFunction(() => LFOnline.room && LFOnline.room.away, null, { timeout: 5000 }).catch(() => {});
+  const c1 = [await st(A), await st(B)]; await sleep(800); const c2 = [await st(A), await st(B)];
+  check('Bob\'s connection drops: neither board goes on, his says it is reconnecting, hers waits for him', c2[0].t === c1[0].t && c2[1].t === c1[1].t && c2[1].note === 'Reconnecting…' && c2[0].note === 'Waiting for Bob', [c1.map(x => x.t), c2.map(x => x.t), c2.map(x => x.note)]);
+  await sleep(1500);
+  await B.page.evaluate(() => { window.__cut = false; });
+  await B.page.waitForFunction(() => LF.net.up && LFOnline.room && !LFOnline.room.over, null, { timeout: 15000 }).catch(() => {});
+  await A.page.waitForFunction(() => LFOnline.room && !LFOnline.room.away, null, { timeout: 5000 }).catch(() => {});
+  await sleep(300); const c3 = [await st(A), await st(B)]; await sleep(800); const c4 = [await st(A), await st(B)];
+  check('...back: the same match goes on on both phones, nothing said', c4[0].t > c3[0].t && c4[1].t > c3[1].t && !c4[0].note && !c4[1].note && c4[0].rk === id.A && c4[1].rk === id.B && c4[0].role === 'host' && c4[1].role === 'guest', [c3.map(x => x.t), c4.map(x => x.t), c4.map(x => x.note)]);
+
   // ---- 4. the match finishes as any other: settled once on each phone, and nothing kept any more ----
   await A.page.evaluate(() => LF.prog.hurt('b', 99999));
   await Promise.all([A.page.waitForSelector('#res', { timeout: 15000 }), B.page.waitForSelector('#res', { timeout: 15000 })]);
@@ -138,7 +156,7 @@ try {
   await Promise.all([intoArena(A), intoArena(B)]);
   await Promise.all([playing(A), playing(B)]);
   const id5 = (await st(B)).rk, sB5 = await crash(B);
-  await A.page.waitForSelector('#res', { timeout: 25000 }).catch(() => {});
+  await A.page.waitForSelector('#res', { timeout: 70000 }).catch(() => {});   // (the server keeps his place 45 s)
   const la5 = await last(A);
   check('Bob lost and not back in time: Alice wins', la5 && la5.res === 'win' && !la5.ab, la5);
   B = await phone('Bob', sB5);

@@ -126,7 +126,7 @@ window.LFOnline = (() => {
       } else if (x.t === 'away') R.away = true;
       else if (x.t === 'back') { R.away = false; flush(); }
     };
-    R.drop = () => conn(false);       // our own connection dropped: reconnecting (the server keeps the match 15 s)
+    R.drop = () => conn(false);       // our own connection dropped: reconnecting (the server keeps the match 45 s)
     R.resumed = () => { R.back = true; conn(true); flush(); };   // (back: the server has it again, after a drop or a lost page)
     R.gone = why => { if (R.over) return; R.over = true; clearTimeout(timer); if (room === R) room = null; for (const f of GN) { try { f(why || 'left'); } catch (err) { console.error(err); } } };
     Object.assign(R, {

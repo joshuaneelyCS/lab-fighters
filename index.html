@@ -1465,7 +1465,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=36"></script>
+<script src="js/config.js?v=37"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=2"></script>
 <script src="js/core/level.js?v=5"></script>
@@ -1482,7 +1482,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/botskill.js?v=3"></script>
 <script src="js/core/matchmaking.js?v=10"></script>
 <script src="js/core/store.js?v=3"></script>
-<script src="js/net/online.js?v=11"></script>
+<script src="js/net/online.js?v=12"></script>
 <script src="js/core/friends.js?v=2"></script>
 <script src="js/core/gifts.js?v=2"></script>
 <script src="js/net/account.js?v=1"></script>
@@ -9604,7 +9604,7 @@ function frame(now) {
   if (foeWait) { net.lastHost = now; if (!net.waitAt) net.waitAt = now; } else net.waitAt = 0;   // (the server says when they aren't coming back: netTick)
   if (!manual && !paused && !holdSim && !RESUME.hold && !RESUME.wait && !foeWait && !(!net.role && scr !== 'arena')) tick(PT.on ? rdt * PT.slow : rdt);   // the bot waits while you're in the menus
   if (net.role && !RESUME.wait) netTick(now);
-  waitUI(foeWait);
+  waitUI(foeWait || !!(net.role && RESUME.wait && !RESUME.hold));   // (back in, the board shown, the server not answering yet)
   laserSnd(); deploySnd(); rollSnd(); crawlSnd(); auxTick();
   if (scr === 'arena' && !document.body.classList.contains('scov')) { render(); slotUI(); } else shakeScreen(0, scr === 'arena' ? STILL : '');   // (not under a scene that fills the screen, a victory film or the results: LFUI.cover)
   clockUI(); LFUI.talk.tick(now);
@@ -9612,16 +9612,19 @@ function frame(now) {
 }
 
 // a live duel waits while the other phone is away (the server says so: its connection, or its page, lost) or is still on its way back
-// into it (its word wt: the loading screen, and a moment to see the board), so neither player is beaten while the game was gone.
+// into it (its word wt: the loading screen, and a moment to see the board), and while this phone's own connection is down (it
+// reconnects by itself: js/net/online.js), so neither player is beaten, or plays on alone, while a game was gone.
 // Never once it's decided (a knockout, the results): those play out
-const netWait = () => !!net.role && (G.phase === 'wait' || G.phase === 'play' || G.phase === 'time') && !!(net.room && net.room.away || net.foeWait);
+const ownDrop = () => !!(net.room && net.room.drop && !net.up);   // a matchmaking server's room (not an invite link's) whose connection dropped
+const netWait = () => !!net.role && (G.phase === 'wait' || G.phase === 'play' || G.phase === 'time') && !!(net.room && net.room.away || net.foeWait || ownDrop());
 const holding = () => RESUME.hold || RESUME.wait ? 1 : 0;   // this phone on its way back in (its wt word)
-let waitOn = false;
-function waitUI(on) {              // "Waiting for …" over the arena while it waits
-  if (on === waitOn) return;
-  waitOn = on; const e = $('netWait');
-  if (on) e.textContent = 'Waiting for ' + (net.foe || net.oppName || 'them');
-  e.hidden = !on;
+let waitOn = '';
+function waitUI(on) {              // "Waiting for …" (or "Reconnecting…", this phone's own connection) over the arena while it waits
+  const t = on && (ownDrop() || RESUME.wait) ? 'Reconnecting…' : on ? 'Waiting for ' + (net.foe || net.oppName || 'them') : '';
+  if (t === waitOn) return;
+  waitOn = t; const e = $('netWait');
+  if (t) e.textContent = t;
+  e.hidden = !t;
 }
 
 // ---------- back into a match ----------
@@ -9636,7 +9639,7 @@ function waitUI(on) {              // "Waiting for …" over the arena while it 
 // lost more than LF_CONFIG.resume.within s ago, a newer copy of the game is running, or it was taken up LF_CONFIG.resume.tries
 // times already) is settled as before: a defeat, and quietly Home. Never training, the Sandbox (its board is kept anyway), the
 // camera playtest or an invite link's duel.
-const RESUME = {key: 'lf.resume', next: 0, kept: false, rec: undefined, id: '', g: null, tries: 0, hold: null, wait: null, waitT: 0, patience: 15000};
+const RESUME = {key: 'lf.resume', next: 0, kept: false, rec: undefined, id: '', g: null, tries: 0, hold: null, wait: null, waitT: 0};
 const KEPT = ['log', 'fx', 'rings', 'texts', 'inks', 'bolts', 'eggs'];   // what a kept board leaves out: what it was showing (made again as it plays on), and the tests' log
 const NETKEPT = ['role', 'vs', 'r', 'foeLv', 'foeHp', 'foeAu', 'ack', 'cseq', 'out', 'eseq', 'seen', 'again', 'up2', 'score', 'home', 'arIn', 'foe', 'foeLf', 'foeSk', 'oppName', 'askN', 'sayN', 'sayIn', 'lag', 'state0'];   // a live duel's own (startDuel)
 // plain data, ready for JSON: an object met twice is written once ({$i}) and pointed at after ({$r}); Sets, Maps, and the numbers JSON
@@ -9768,7 +9771,8 @@ function resumeLive(r, s) {        // a live match: its room asked for again, th
     if (RESUME.wait === room) return resumeLost();
     if (net.mode === 'online') onlineGone(why); else endDuel(net.oppName + (why === 'lost' ? ' lost their connection' : ' left the duel'));
   });
-  RESUME.waitT = setTimeout(() => { if (RESUME.wait === room) resumeLost(); }, RESUME.patience);   // no answer: the server can't be reached
+  const patience = Math.max(5000, ((LF_CONFIG.resume || {}).grace || 45) * 1000 - (Date.now() - r.t));   // what's left of the server's GRACE
+  RESUME.waitT = setTimeout(() => { if (RESUME.wait === room) resumeLost(); }, patience);   // no answer: the server can't be reached
   setFoe(net.foe); duelBtn(); lobbyPres();
   resumeBoard(r, s);
   return true;
