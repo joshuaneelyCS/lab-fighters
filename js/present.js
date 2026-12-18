@@ -89,7 +89,9 @@ window.LFPresent = (() => {
     beckon: {name: 'Come on', move: 'beckon', at: 0.8},
     flex: {name: 'Flex', move: 'flex', at: 0.7}
   };
-  // a victory (one for each celebration, LFAvatar.CELEBRATIONS). freeze: the move's strongest moment
+  // a victory (one for each celebration, LFAvatar.CELEBRATIONS). freeze: the move's strongest moment; cam: its camera (CAMS); yaw: how it is
+  // turned as the top stage's camera sees it. The bottom stage's camera is the mirror of it, so there it is turned round by as much again
+  // and is seen the same: the wiggle shows its back on both (the opponent's was nearly side on, owner 2026-12-17)
   const VICTORIES = {
     flex: {freeze: 0.92}, wiggle: {freeze: 2.38, cam: 'back', yaw: -0.25}, dance: {freeze: 0.6}, gangnam: {freeze: 1.55}, fistpump: {freeze: 1.06},
     leap: {freeze: 0.8}, cheerup: {freeze: 1.12}, wave: {freeze: 0.88}, crossed: {freeze: 1.0}, _: {freeze: 0.9}
@@ -436,7 +438,7 @@ window.LFPresent = (() => {
     for (const k of ['top', 'bot']) {
       const who = P2[k], lo = loadout(who), card = LFCards.get(lo.card), won = k === wins, vic = VICTORIES[lo.victory] || VICTORIES._, light = draw ? (k === 'top' ? 'lime' : 'blue') : won ? 'lime' : 'blue';
       F[k] = {who, lo, card, won, light, cam: CAMS[draw ? 'stand' : won ? vic.cam || 'hero' : 'over'], move: draw ? 'clap' : won ? lo.victory : (DEFEATS[lo.defeat] || DEFEATS.slump).move,
-        yaw: won && vic.yaw != null ? vic.yaw : (k === 'top' ? 1 : -1) * (won ? 0.06 : -0.12), from: won ? 0.4 : !draw && (DEFEATS[lo.defeat] || {}).from || 0.15, word: draw ? 'DRAW' : won ? 'VICTORY' : 'DEFEAT', out: draw || won ? 0 : (DEFEATS[lo.defeat] || {}).out || 0, peak: won ? vic.freeze + 0.4 : 0};
+        yaw: won && vic.yaw != null ? vic.yaw - (k === 'top' ? 0 : 2 * CAMS[vic.cam || 'hero'].az) : (k === 'top' ? 1 : -1) * (won ? 0.06 : -0.12), from: won ? 0.4 : !draw && (DEFEATS[lo.defeat] || {}).from || 0.15, word: draw ? 'DRAW' : won ? 'VICTORY' : 'DEFEAT', out: draw || won ? 0 : (DEFEATS[lo.defeat] || {}).out || 0, peak: won ? vic.freeze + 0.4 : 0};
     }
     const big = k => { const f = F[k], cls = `px-word ${k}${f.won ? ' won' : ''}${f.card.stage ? '' : ' drawn'}`, tx = `<span class="px-say">${f.word}</span>${word(f.word, {dust: f.won})}`; return k === 'top' ? `<h1 id="resH" class="${cls}" style="${lit(f.card)}">${tx}</h1>` : `<div class="${cls}" style="${lit(f.card)}" aria-hidden="true">${tx}</div>`; };
     const who = k => `<div class="who ${k}${F[k].card.stage ? '' : ' drawn'}" style="${lit(F[k].card)}">${fighter(P2[k].name)}${P2[k].body || ''}</div>`;
