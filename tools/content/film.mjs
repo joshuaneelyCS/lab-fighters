@@ -8,9 +8,13 @@
 //   game.wav               the game's sound (sound effects, the match's music, the announcer), 48 kHz stereo
 //   track.json             frame by frame: the match's time, both health bars, where the action is (for the editor's camera),
 //                          the screen; and the game's log of what happened (hits, blocks, knockouts), each with its frame
-// Usage: node tools/content/film.mjs --out DIR [--seconds 75] [--fps 60] [--seed 7] [--name NAME] [--scene FILE] [--dsf 2.5] [--no-gpu] [--quiet]
+// Usage: node tools/content/film.mjs --out DIR [--seconds 75] [--fps 60] [--seed 7] [--name NAME] [--scene FILE] [--dsf 2.5] [--arena lab|club] [--code-sounds] [--no-gpu] [--quiet]
 // --dsf: pixels per CSS pixel (2.5: 1080x1920 frames; 4: 1728x3072, for close-ups). Over 2.5, the game's own limits on how sharp
 //   it draws (the 3D arena 2x, the board 2.5x, the robots 2x) are lifted for the film, in the page only: its files stay as they are.
+// --arena: lab (default) is the player's own 3D lab, made theirs as Edit Lab does, so a ranked match is fought in it; club is the
+//   painted night club a player who never saved a lab is sent to (the owner calls it the old arena, 2026-12-18).
+// The sound is the owner's recordings only: the few sounds the game still makes in code (beeps and chirps from before the owner's
+//   recordings, sfx() in index.html) are left out of the film, in the page only. --code-sounds keeps them.
 // --scene FILE: a staged match instead (the bot off, one thing at a time): a list of steps, done in order, places as fractions of
 //   the board (x across, y from their end to yours):
 //   {"mark": name}                      a shot starts here (the editor cuts on marks; a name starting with _ is never shown)
@@ -35,6 +39,7 @@ const OUT = opt('out'); if (!OUT) { console.log('Usage: node tools/content/film.
 const FPS = +opt('fps', 60), MAXS = +opt('seconds', 75), SEED = +opt('seed', 7), NAME = opt('name', 'LabRat'), QUIET = flag('quiet');
 const SCENE = opt('scene') ? JSON.parse(fs.readFileSync(opt('scene'), 'utf8')) : null;
 const VIEW = {width: 432, height: 768}, DSF = +opt('dsf', 2.5);   // 2.5: 1080x1920
+const ARENA = opt('arena', 'lab');
 const say = (...a) => { if (!QUIET) console.log(...a); };
 
 // ---------- the browser: headless, on the graphics chip unless --no-gpu ----------
@@ -48,15 +53,20 @@ const browser = await chromium.launch({executablePath: exe, headless: true});
 const context = await browser.newContext({viewport: VIEW, deviceScaleFactor: DSF, isMobile: true, hasTouch: true});
 // only the game's own files and its fonts: nothing goes to the game's servers (no matchmaking, no accounts)
 await context.route(u => !/^(file:|data:|blob:)/.test(u.href) && !/fonts\.(googleapis|gstatic)\.com/.test(u.hostname), r => r.abort());
+const SHARP = {};                  // the game's files as the film's page gets them: [what, instead] in each
+const patch = (k, a, b) => (SHARP[k] = SHARP[k] || []).push([a, b]);
+if (!flag('code-sounds')) patch('index.html', "function sfx(n, v = 0) {\n", "function sfx(n, v = 0) {\n  if (n !== 'tick') return;   // (filmed: the owner's recordings only)\n");
 if (DSF > 2.5) {                   // sharper than a phone: the caps on the drawing's pixels raised to the film's
-  const SHARP = {'index.html': [['dpr = Math.min(window.devicePixelRatio || 1, 2.5);', `dpr = Math.min(window.devicePixelRatio || 1, ${DSF});`]],
-    'js/arena3d.js': [['e.dpr=Math.min(2,Math.max(1,j.dpr||window.devicePixelRatio||1))', `e.dpr=Math.min(${DSF},Math.max(1,j.dpr||window.devicePixelRatio||1))`]],
-    'js/avatar.js': [['dpr = Math.min(devicePixelRatio || 1, 2);', `dpr = Math.min(devicePixelRatio || 1, ${DSF});`]]};
+  patch('index.html', 'dpr = Math.min(window.devicePixelRatio || 1, 2.5);', `dpr = Math.min(window.devicePixelRatio || 1, ${DSF});`);
+  patch('js/arena3d.js', 'e.dpr=Math.min(2,Math.max(1,j.dpr||window.devicePixelRatio||1))', `e.dpr=Math.min(${DSF},Math.max(1,j.dpr||window.devicePixelRatio||1))`);
+  patch('js/avatar.js', 'dpr = Math.min(devicePixelRatio || 1, 2);', `dpr = Math.min(devicePixelRatio || 1, ${DSF});`);
+}
+if (Object.keys(SHARP).length) {
   const which = u => u.protocol === 'file:' && Object.keys(SHARP).find(k => decodeURIComponent(u.pathname).endsWith(path.join(root, k)));
   await context.route(u => !!which(u), async r => {
     const k = which(new URL(r.request().url()));
     let body = fs.readFileSync(path.join(root, k), 'utf8');
-    for (const [a, b] of SHARP[k]) { if (!body.includes(a)) console.log(`(film: ${k} no longer has "${a.slice(0, 40)}…": drawn at its usual sharpness)`); body = body.replace(a, b); }
+    for (const [a, b] of SHARP[k]) { if (!body.includes(a)) console.log(`(film: ${k} no longer has "${a.slice(0, 40).replace(/\n/g, ' ')}…": left as the game has it)`); body = body.replace(a, b); }
     await r.fulfill({body, contentType: k.endsWith('.html') ? 'text/html' : 'text/javascript'});
   });
 }
@@ -68,14 +78,15 @@ const all = v => Object.fromEntries(KS.map(k => [k, v]));
 const OB = {v: 7, step: 'done', got: true, won: 40, opened: 12, chest: 0, old: false, mats: {Na: 20, Cl: 20, Si: 6, O: 12, H: 20, F: 4, C: 10, Ag: 4, Li: 3}, copies: all(0), lvl: all(6), own: all(6), bp: all(6)};
 await page.addInitScript(`window.__filmSeconds = ${MAXS + 40};`);
 await page.addInitScript({path: path.join(here, 'vclock.js')});
-await page.addInitScript(([ob, name]) => {
+await page.addInitScript(([ob, name, lab]) => {
   window.WebSocket = class { constructor() { this.readyState = 3; } send() {} close() {} addEventListener() {} removeEventListener() {} };   // offline: no servers
   if (!sessionStorage.getItem('seeded')) {
     sessionStorage.setItem('seeded', '1');
     localStorage.setItem('labfighters', JSON.stringify({rec: {w: 31, l: 9}, muted: true, name, ob, sv: 2,
       pro: {tutorial: true, tutorialPaid: true, labMax: 5, coins: 5000, rp: 1400, xp: 9000, claimed: {lab1: 1}}}));
+    if (lab) localStorage.setItem('lf.arena.modular', 'true');   // (a lab of your own: what saving in Edit Lab does)
   }
-}, [OB, NAME]);
+}, [OB, NAME, ARENA === 'lab']);
 await page.goto(pathToFileURL(path.join(root, 'index.html')).href + '?film&a3&av');   // a3, av: the 3D arena and the robots, which the game leaves off for test browsers
 await page.waitForFunction(() => window.LF && window.LF.G && window.LFMatchmaking && window.LFProgress, null, {timeout: 60000});
 await page.waitForTimeout(1500);
@@ -291,6 +302,7 @@ fs.writeFileSync(path.join(OUT, 'game.wav'), Buffer.concat([wav, pcm]));
 let peak = 0; for (let i = 0; i < pcm.length; i += 2) peak = Math.max(peak, Math.abs(pcm.readInt16LE(i)));
 say(`Sound: ${(pcm.length / 4 / 48000).toFixed(1)} s, peak ${(20 * Math.log10(peak / 32767 || 1e-9)).toFixed(1)} dB`);
 track.errors = errors;
+track.probe = await page.evaluate(() => window.__filmProbe ? window.__filmProbe() : undefined);   // (a scene's {"js"} can leave a report for the track)
 fs.writeFileSync(path.join(OUT, 'track.json'), JSON.stringify(track));
 if (errors.length) say('Page errors:\n  ' + errors.slice(0, 8).join('\n  '));
 await browser.close();

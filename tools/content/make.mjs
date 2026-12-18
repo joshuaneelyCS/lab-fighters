@@ -242,7 +242,8 @@ async function make(file) {
       frames.push({src: T.src(f), crop: cam[f - sg[0]], ov: []});
     }
   }
-  const body = frames.length / S, endLen = R.end === false ? 0 : 2.6;
+  const outro = vo ? vo.find((v, i) => lines[i].outro) : null;   // (a staged cut's last line is said over the end card: it stays till it's done)
+  const body = frames.length / S, endLen = R.end === false ? 0 : Math.max(2.6, outro ? outro.dur + 0.3 + 0.5 : 0);
   for (let i = 0, n = Math.round(endLen * S), last = frames[frames.length - 1]; i < n; i++) frames.push({src: last.src, crop: last.crop, ov: [], dim: Math.min(0.5, i / 12)});
   const dur = frames.length / S;
 

@@ -80,6 +80,20 @@ When a chat adds one of these, it ticks it off here.
 | Lithium Battery Empty | a battery runs dry and fizzles | beep |
 | Lithium Battery Hum (loop) | while it stands charged | silent |
 
+### Croaker (none of yours yet, new 2026-12-18)
+
+| Export as | Plays when | Now |
+|---|---|---|
+| Croaker Deploy | the C sets it down: a splash and a croak | beep |
+| Croaker Tongue | its tongue shoots out | beep |
+| Croaker Snatch | its tongue slaps onto a star, bomb, crawler or bear | beep |
+| Croaker Gulp | it swallows what it caught | beep |
+| Croaker Stick | its tongue sticks to a wall (or mirror, cannon, battery, hand) | beep |
+| Croaker Tug (loop) | it pulls and pulls, and the wall won't come | silent |
+| Croaker Spring | its tongue springs it into the wall | beep |
+| Croaker Splat | it smashes into the wall, and the acid it leaves hisses | beep |
+| Croaker Gone | it's squashed, or hops off full after three meals | beep |
+
 ### Cards you've started (a few left)
 
 | Export as | Plays when | Now |
@@ -302,6 +316,6 @@ Times are from the tap, or from the pick.
 
 ---
 
-**Count:** 119 sounds left to make: 100 replace a beep or MP3 and 19 are new. Your new cards also need their sounds, in the same pattern: Deploy, Throw or Action, Impact or Break.
+**Count:** 128 sounds left to make: 108 replace a beep or MP3 and 20 are new. Your new cards also need their sounds, in the same pattern: Deploy, Throw or Action, Impact or Break.
 
-**Where to start:** the three cards with none of yours (Mirror, Water Bearer, Battery), then Victory and Defeat. You hear those in every match.
+**Where to start:** the four cards with none of yours (Mirror, Water Bearer, Battery, Croaker), then Victory and Defeat. You hear those in every match.
