@@ -707,7 +707,34 @@ const MADE = {
       if (t.top && I.topKey !== t.topKey) { U.top.map = texFor(t.top, U.top.map); U.top.needsUpdate = true; I.topKey = t.topKey; }   // its picture goes up to the GPU once
     },
   },
+  well: {
+    make() {                        // the Gravity 8 Ball: a plain, smooth ball of glossy black, 10 in radius, with a flat white circle and its 8 on one side
+      // (the owner, 2026-12-18: a normal sphere with an 8 on it, no raised 8, no painting). Its picture is painted once; pulling, it glows faintly violet
+      const map = new CanvasTexture(eightTex()); map.colorSpace = SRGBColorSpace; map.anisotropy = 4;
+      const glass = new MeshPhysicalMaterial({ map, emissive: new Color(0.42, 0.14, 0.85), emissiveIntensity: 0, roughness: 0.12, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03 });
+      const ball = new Mesh(new SphereGeometry(10, 48, 32), glass); ball.castShadow = ball.receiveShadow = true;
+      const spin = new Group(); spin.position.y = 10; spin.rotation.y = -Math.PI / 2; spin.add(ball);   // its 8 toward the camera to begin with
+      const grp = new Group(); grp.add(spin); grp.userData = { glass, spin };
+      return grp;
+    },
+    pose(I, t) {                    // where it is, how big (it swells into being), rolled over as it really rolls (the way it goes, as far as it went), and its glow
+      const s = Math.max(0.001, t.s == null ? 1 : t.s), U = I.root.userData;
+      I.hold.position.set(t.x, t.z || 0, t.y); I.hold.scale.setScalar(s); I.hold.rotation.set(0, 0, 0);
+      const r0 = I.rl == null ? t.roll || 0 : I.rl, d = (t.roll || 0) - r0; I.rl = t.roll || 0;
+      if (d > 1e-4 && d < 200) { const a = t.ra || 0; W8A.set(Math.sin(a), 0, -Math.cos(a)); U.spin.quaternion.premultiply(W8Q.setFromAxisAngle(W8A, d / 10)); }   // rolling without slipping: a turn of its radius for each 10 it goes
+      U.glass.emissiveIntensity = 0.05 * Math.max(0, (t.light == null ? 1 : t.light) - 0.6);
+    },
+  },
 };
+const W8Q = new Quaternion(), W8A = new Vector3();
+function eightTex() {                 // the 8 Ball's picture, wrapped round it: glossy black, a white circle with a bold black 8 on one side (drawn as it should look on the ball's middle)
+  const W = 512, H = 256, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'), cx = W * 0.5, cy = H / 2, R = 40;
+  g.fillStyle = '#050407'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#f4f3f1'; g.beginPath(); g.ellipse(cx, cy, R, R * 1.02, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#060508'; g.font = '900 62px Exo, "Arial Black", Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('8', cx, cy + 3);
+  return c;
+}
 // The striped wall across the middle as a match starts (the owner's design, 2026-12-14): a bar of concrete with hazard tape along
 // its top (the game paints both pictures: face, top), a steel post at each end with a yellow siren light spinning on it while the
 // wall stands. When it drops it sinks into the floor (the floor hides what is under it), its taped top coming down to lie where

@@ -42,7 +42,7 @@ const BOARD = () => { const G = LF.G, r = v => Math.round(v * 1000) / 1000, xy =
   return JSON.stringify({ t: r(G.t), ph: G.phase, hp: [r(G.p.hp), r(G.b.hp)], clock: r(G.clock), gate: r(G.gate), nid: G.nid, bot: r(G.bot.next),
     slots: [G.p, G.b].map(f => f.slots.map(o => o && [o.card, r(o.t)])), shots: G.shots.map(d => xy(d).concat(r(d.vx || 0), r(d.vy || 0), d.staged ? 1 : 0)),
     walls: [G.p, G.b].map(f => f.walls.map(w => [w.id, r(w.x1), r(w.y), r(w.hp)])), cr: G.crawlers.map(c => xy(c).concat(c.st, r(c.hp))),
-    things: ['hands', 'lasers', 'mirrors', 'bears', 'cells', 'acids', 'puds'].map(k => G[k].map(o => xy(o).concat(o.st || '', r(o.hp || 0)))) }); };
+    things: ['hands', 'lasers', 'mirrors', 'bears', 'cells', 'acids', 'puds', 'wells'].map(k => G[k].map(o => xy(o).concat(o.st || '', r(o.hp || 0)))) }); };
 const hist = P => P.page.evaluate(() => { const p = LFProgress.pro, h = p.history[0]; return { n: p.history.length, matches: p.stats.matches, live: p.live && p.live.id, last: h && { id: h.id, res: h.res, ab: !!h.ab } }; });
 async function ready(P) { await P.page.evaluate(() => LF.prog.HOST.dev.skipTutorial()); await P.page.waitForFunction(() => LF.scr === 'home'); await P.page.evaluate(() => LF.prog.HOST.dev.unlockCards()); }
 const ranked = P => P.page.evaluate(() => { LF.prog.startRanked(LFMatchmaking.makeOpponent(LFProgress.findRequest())); return LF.prog.RK.id; });
@@ -51,6 +51,7 @@ const play = (P, BOARD) => P.page.evaluate(BOARD => {   // into the thick of it:
   LF.manual(true); LF.step(4.6);
   LF.shoot('p', W * 0.4, H * 0.75, 0.15, -1); LF.crawl('p', W * 0.7, H * 0.8); LF.castWall('p', 'wall', W * 0.3, H * 0.62);
   LF.castWall('b', 'wall', W * 0.6, H * 0.36); LF.shoot('b', W * 0.5, H * 0.2, -0.1, 1);
+  LF.well('b', W * 0.3, H * 0.2); LF.step(0.4); LF.roll('b', 0.2, 1, H * 0.15);   // an 8 Ball rolling, pulling
   LF.step(1.3);
   LF.resume.keep();
   return fp();
@@ -73,6 +74,7 @@ try {
   check('on Home, nothing is kept', (await A.page.evaluate(() => { LF.resume.keep(); return localStorage.getItem('lf.resume'); })) === null);
   const h0 = await hist(A), id = await ranked(A);
   const atCrash = await play(A, BOARD), lost = await storage(A), k1 = await kept(A);
+  { const w = JSON.parse(atCrash).things[7]; check('(an 8 Ball is on the board, pulling, as the game is lost)', w.length === 1 && w[0][4] !== 'idle', w); }
   check('a ranked match against a bot is kept as it goes', k1 && k1.kind === 'bot' && k1.rk === id && k1.tries === 0, k1);
   const later = await A.page.evaluate(BOARD => { LF.step(3); return eval(BOARD)(); }, BOARD.toString());   // how it would have gone on
 
