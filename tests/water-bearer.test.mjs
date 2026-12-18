@@ -267,7 +267,7 @@ if (want(4)) {
     return { one, bear: b.st, left, hp0: hp, hp: G.b.hp, how: G.log.filter(e => e.type === 'beargone').map(e => e.how), puds: G.puds.map(q => q.ion) };
   });
   check('a waiting bear stands a Salt Star of its level: the star is spent, the bear is left hurt and ionized', trade.one.bear === 'idle' && trade.one.left === 15 && trade.one.max === 65 && trade.one.ion === true && trade.one.shots === 0 && trade.one.gone === 0, trade.one);
-  check('a second star breaks it, loses the health it had left and flies on into them (their robot: double); its last splash is ionized', trade.bear === 'gone' && trade.left === 35 && trade.hp === trade.hp0 - 2 * 50 && trade.how.join() === '0' && trade.puds.length === 1 && trade.puds[0] === true, trade);
+  check('a second star breaks it, loses the health it had left and flies on into them with what it has left (their robot: double); its last splash is ionized', trade.bear === 'gone' && trade.left === 35 && trade.hp === trade.hp0 - 2 * 35 && trade.how.join() === '0' && trade.puds.length === 1 && trade.puds[0] === true, trade);
   await fresh(t);
   const strong = await E(t.page, () => {
     const G = LF.G, o = {}; G.p.lv.spear = 6; LF.bear('b', 200, LF.H * 0.3); const hp = G.b.hp;   // a much higher level star against a level 1 bear
@@ -275,7 +275,7 @@ if (want(4)) {
     LF.reset(5); LF.manual(true); LF.bot(false); const g = LF.G; g.wait = 0; g.phase = 'play'; g.b.lv.bear = 6; LF.bear('b', 200, LF.H * 0.3); const b = g.bears[0], h2 = g.b.hp;   // and the other way round
     LF.shoot('p', 200, LF.H * 0.8); LF.step(4); o.tough = { st: b.st, lost: b.max - b.hp, max: b.max, hurt: h2 - g.b.hp }; return o;
   });
-  check('a much stronger star goes straight through a weak bear', strong.star > 65 && strong.bears === 0 && strong.hurt === 2 * strong.star, strong);
+  check('a much stronger star goes straight through a weak bear, and hits them with what it has left', strong.star > 65 && strong.bears === 0 && strong.hurt === 2 * (strong.star - 65), strong);
   check('...and a strong bear loses only what the star does', strong.tough.st === 'idle' && strong.tough.lost === 50 && strong.tough.max > 100 && strong.tough.hurt === 0, strong.tough);
   await fresh(t);
   const walking = await E(t.page, () => {
@@ -303,21 +303,21 @@ if (want(4)) {
   });
   // (these fly up the middle, so what gets through hits their robot, for double)
   check('a Salt Star takes out a crawler of its level, and is spent doing it', cut.first.st === 'gone' && cut.first.shots === 0 && cut.first.them === 250, cut.first);
-  check('...one into a worn crawler breaks it, loses the health it had left, and flies on into them', cut.crawler === 'gone' && cut.starAfterCut === 1 && cut.left === 25 && cut.hp === 250 - 2 * 50 && cut.log.join() === 'crawlhit,pop,crawlhit,pop,hit', cut);
+  check('...one into a worn crawler breaks it, loses the health it had left, and flies on into them', cut.crawler === 'gone' && cut.starAfterCut === 1 && cut.left === 25 && cut.hp === 250 - 2 * 25 && cut.log.join() === 'crawlhit,pop,crawlhit,pop,hit', cut);
   await fresh(t);
   const two = await E(t.page, () => {
     const G = LF.G; LF.crawl('b', 200, LF.H * 0.25); G.b.slots = G.b.slots.map(() => null); LF.crawl('b', 205, LF.H * 0.4); for (const c of G.crawlers) c.hp = 20;
     LF.shoot('p', 200, LF.H * 0.8); LF.step(4);
     return { crawlers: G.crawlers.filter(c => c.st !== 'gone').length, hp: G.b.hp, cuts: G.log.filter(e => e.type === 'pop').length };
   });
-  check('...even through two weak ones in a row', two.crawlers === 0 && two.cuts === 2 && two.hp === 150, two);
+  check('...even through two weak ones in a row', two.crawlers === 0 && two.cuts === 2 && two.hp === 250 - 2 * 10, two);
   await fresh(t);
   const fed = await E(t.page, () => {
     const G = LF.G; LF.crawl('b', 200, LF.H * 0.32); G.crawlers[0].charge = 0.6; G.crawlers[0].hp = 25;
     LF.shoot('p', 200, LF.H * 0.8); LF.step(4);
     return { pop: G.log.filter(e => e.type === 'pop').length, acids: G.acids.length, hp: G.b.hp };
   });
-  check('a fed crawler it breaks still pops into acid, and the star still flies on through', fed.pop === 1 && fed.acids === 1 && fed.hp === 150, fed);
+  check('a fed crawler it breaks still pops into acid, and the star still flies on through', fed.pop === 1 && fed.acids === 1 && fed.hp === 250 - 2 * 25, fed);
   await fresh(t);
   const bomb = await E(t.page, () => {
     const G = LF.G; LF.crawl('b', 200, LF.H * 0.32); const c = G.crawlers[0];

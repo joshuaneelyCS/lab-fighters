@@ -2219,8 +2219,8 @@ function beamPath(x, y, ux, uy, skip = null, self = null) {   // where a beam fi
   return legs;
 }
 const MIRT = 5;                     // a mirror's half thickness, to what meets it on the floor or in the air (a beam is judged by its own width)
-function mirrorTake(m, d) {         // a star meets a mirror: like a wall, it takes the star's full damage. If that breaks it, the star loses the health the mirror had left, and if it has any still it flies on (true)
-  const dmg = d.dmg, had = m.hp;
+function mirrorTake(m, d) {         // a star meets a mirror: like a wall, it takes what the star hits with (starHit). If that breaks it, the star loses the health the mirror had left, and if it has any still it flies on (true)
+  const dmg = starHit(d), had = m.hp;
   if (d.hp == null) d.hp = dmg;
   const broke = mirrorHurt(m, dmg, d), through = broke && d.hp - had >= 1;
   d.hp = through ? d.hp - had : 0;
@@ -2361,7 +2361,7 @@ function wetStep(dt) {            // the puddles dry up after a while (on each p
   if (G.puds.some(q => q.t >= CARDS.bear.pud)) G.puds = G.puds.filter(q => q.t < CARDS.bear.pud);
 }
 function bearTake(b, d, k = 1) {  // a star or bomb meets a water bear: it hurts it as it would a crawler (crawlTake), k of its damage (a star only waiting there does half). A star's salt goes into the bear and all its water: a bear that stands it walks on, hurt and ionized. If that breaks it, the star loses the health the bear had left, and if it has any still it goes on (true); if not, it shatters on it. A bomb goes off on it (boom, the caller's)
-  const ball = d.el === 'ball', dmg = d.dmg * k, had = b.hp != null ? b.hp : hpAt('bear', 1), x = b.x, y = b.y - 6 - b.lift;
+  const ball = d.el === 'ball', dmg = starHit(d) * k, had = b.hp != null ? b.hp : hpAt('bear', 1), x = b.x, y = b.y - 6 - b.lift;
   if (d.hp == null) d.hp = d.dmg;
   b.hp = Math.max(0, had - dmg); if (b.hp < 0.01) b.hp = 0;
   hitNote(d.el, d.own, 'bear', b.id, dmg, x, y);
@@ -2540,8 +2540,8 @@ function cellHit(b, dmg, d) {       // a star or a bomb's hit drains dmg of a ba
   if (out) { b.hp = 0; cellOut(b, 'hit'); }
   return out;
 }
-function cellTake(b, d) {           // a star meets a battery: like a wall, it drains the star's full damage. If that empties it, the star loses the charge it had left, and flies on with any health still in it (true)
-  const dmg = d.dmg, had = b.hp != null ? b.hp : b.dmg;
+function cellTake(b, d) {           // a star meets a battery: like a wall, it drains what the star hits with (starHit). If that empties it, the star loses the charge it had left, and flies on with any health still in it (true)
+  const dmg = starHit(d), had = b.hp != null ? b.hp : b.dmg;
   if (d.hp == null) d.hp = dmg;
   const out = cellHit(b, dmg, d), through = out && d.hp - had >= 1;
   d.hp = through ? d.hp - had : 0;
@@ -3133,7 +3133,7 @@ function poisonStep(dt) {         // acid touching a player's end wall or their 
   }
 }
 function crawlTake(c, d, k = 1) {  // a star or bomb meets a crawler (a bomb only does its damage, and goes off: boom, the caller's) (the owner, 2026-12-15: "kind of like the walls"): the crawler takes the star's damage, k of it (a star only waiting there does half, as in clash). If that breaks it, the star loses the health the crawler had left, and if it has any still it goes on (true); if not, the star shatters on it and the crawler walks on, hurt
-  const p = crawlPos(c), ball = d.el === 'ball', dmg = d.dmg * k, had = c.hp != null ? c.hp : hpAt('crawler', 1);
+  const p = crawlPos(c), ball = d.el === 'ball', dmg = starHit(d) * k, had = c.hp != null ? c.hp : hpAt('crawler', 1);
   if (d.hp == null) d.hp = d.dmg;
   c.hp = Math.max(0, had - dmg); if (c.hp < 0.01) c.hp = 0;
   hitNote(d.el, d.own, 'crawler', c.id, dmg, p.x, p.y);
@@ -4223,7 +4223,7 @@ function bot(dt) {
     const ex = xAt(d, C.base);
     if (ex < -C.starR || ex > C.W + C.starR) continue;   // it will fly out the side
     const before = b.walls.filter(w => { const x = xAt(d, w.y); return w.y < d.y && x >= w.x1 - C.shotR && x <= w.x2 + C.shotR; });   // its walls in that lane
-    if (before.some(w => w.hp > d.dmg)) continue;   // one that will hold already covers it
+    if (before.some(w => w.hp > starHit(d))) continue;   // one that will hold already covers it
     if (bearGuards(d)) continue;
     const wallOk = B.deck.wall !== false && !cooling(b, 'wall'), bearOk = bearReady(b) && bearHolds(hpAt('bear', b.lv.bear), d) && !before.some(w => (d.hp == null ? d.dmg : d.hp) - w.hp < 1);   // (a worn wall that breaks stopping the star still stops it: a bear would be wasted there)
     if (!free || (!wallOk && !bearOk) || rnd() > K.block) continue;   // one chance to answer it, whatever with
@@ -4670,37 +4670,39 @@ function stagedTouch(d) {          // a waiting star or ball meets the other sid
     if (!on) { d.dead = true; return; }
   }
 }
-function clash(d, q) {            // a thrown star or bomb d flies into q, the other side's star or bomb waiting where it was drawn: d hits it with its full damage, and q, standing still, hits back with half of its own. A bomb that is hit goes off, and so does a bomb that hits. d flies on (true) only if q is gone and d has health left, as a star through a wall
-  const x = q.x, y = q.y - 13, back = q.dmg / 2;   // where it hovers; what it does back
+function clash(d, q) {            // a thrown star or bomb d flies into q, the other side's star or bomb waiting where it was drawn: d hits it with its full damage (a worn star, with what it has left: starHit), and q, standing still, hits back with half of its own. A bomb that is hit goes off, and so does a bomb that hits. d flies on (true) only if q is gone and d has health left, as a star through a wall
+  const x = q.x, y = q.y - 13, hit = starHit(d), back = starHit(q) / 2;   // where it hovers; what each does (a worn star, only what it has left)
   if (d.hp == null) d.hp = d.dmg;
   if (q.hp == null) q.hp = q.dmg;
-  q.hp = q.el === 'ball' ? 0 : Math.max(0, q.hp - d.dmg);
-  hitNote(d.el, d.own, q.el, q.id, d.dmg, x, y); hitNote(q.el, q.own, d.el, d.id, back, d.x, d.y);
+  q.hp = q.el === 'ball' ? 0 : Math.max(0, q.hp - hit);
+  hitNote(d.el, d.own, q.el, q.id, hit, x, y); hitNote(q.el, q.own, d.el, d.id, back, d.x, d.y);
   const gone = q.hp <= 0, through = gone && d.el !== 'ball' && d.hp - back >= 1;
   d.hp = through ? d.hp - back : 0;
-  log('clash', {own: d.own, id: d.id, el: d.el, hit: q.id, hitEl: q.el, dmg: d.dmg, back, hitHp: Math.round(q.hp), gone, through, hp: Math.round(d.hp), x: +x.toFixed(1), y: +y.toFixed(1)});
+  log('clash', {own: d.own, id: d.id, el: d.el, hit: q.id, hitEl: q.el, dmg: hit, back, hitHp: Math.round(q.hp), gone, through, hp: Math.round(d.hp), x: +x.toFixed(1), y: +y.toFixed(1)});
   if (gone) { q.dead = true; const at = Object.assign({}, q, {y}); if (q.el === 'ball') boom(at, 'shot'); else crack(at, 'shot'); }   // the waiting one: a bomb goes off, a star shatters
   if (!through) { if (d.el === 'ball') boom(d, 'shot'); else crack(d, 'shot'); }
   return through;
 }
-function meet(d, q) {             // d, flying, meets q, the other side's star or bomb, flying too: each hits the other with its full damage. A bomb goes off; a star with health left flies on (true: d does)
+function meet(d, q) {             // d, flying, meets q, the other side's star or bomb, flying too: each hits the other with its full damage (a worn star, with what it has left: starHit). A bomb goes off; a star with health left flies on (true: d does)
+  const dh = starHit(d), qh = starHit(q);   // what each hits with (a worn star, only what it has left)
   if (d.hp == null) d.hp = d.dmg;
   if (q.hp == null) q.hp = q.dmg;
-  q.hp = q.el === 'ball' ? 0 : Math.max(0, q.hp - d.dmg);
-  d.hp = d.el === 'ball' ? 0 : Math.max(0, d.hp - q.dmg);
-  hitNote(d.el, d.own, q.el, q.id, d.dmg, q.x, q.y); hitNote(q.el, q.own, d.el, d.id, q.dmg, d.x, d.y);
+  q.hp = q.el === 'ball' ? 0 : Math.max(0, q.hp - dh);
+  d.hp = d.el === 'ball' ? 0 : Math.max(0, d.hp - qh);
+  hitNote(d.el, d.own, q.el, q.id, dh, q.x, q.y); hitNote(q.el, q.own, d.el, d.id, qh, d.x, d.y);
   const qOn = q.hp >= 1, dOn = d.hp >= 1;
   if (!qOn) q.hp = 0;
   if (!dOn) d.hp = 0;
   d.met = q.id; q.met = d.id;     // two that both fly on (a boosted one can) don't meet again
-  log('meet', {own: d.own, id: d.id, el: d.el, hit: q.id, hitEl: q.el, dmg: d.dmg, back: q.dmg, hitHp: Math.round(q.hp), hp: Math.round(d.hp), gone: !qOn, through: dOn, x: +d.x.toFixed(1), y: +d.y.toFixed(1)});
+  log('meet', {own: d.own, id: d.id, el: d.el, hit: q.id, hitEl: q.el, dmg: dh, back: qh, hitHp: Math.round(q.hp), hp: Math.round(d.hp), gone: !qOn, through: dOn, x: +d.x.toFixed(1), y: +d.y.toFixed(1)});
   if (!qOn) { q.dead = true; if (q.el === 'ball') boom(q, 'shot'); else crack(q, 'shot'); }
   if (!dOn) { if (d.el === 'ball') boom(d, 'shot'); else crack(d, 'shot'); }
   return dOn;
 }
 function goFx() { if (G.gate > 0) { say(C.W / 2, H * 0.62, 'Set up!', SIDE.p.text, 28); sfx('notch'); return; } say(C.W / 2, H * 0.62, 'Go!', SIDE.p.text, 32); sfx('wall'); }   // a duel starts: behind the striped wall (its drop says Go!)
-function block(d, f, w) {         // a star meets one of f's walls: the wall takes its full damage. If that breaks it, the star loses the health the wall had left, and if it has any still it flies on (true)
-  const x = d.x, dmg = d.dmg, had = w.hp;
+function starHit(d) { return d.el === 'ball' || d.hp == null ? d.dmg : Math.min(d.dmg, d.hp); }   // what a star hits with: its damage, or the health it has left once breaking through something wore it down (playtest 2026-12-18: one left with 1 health still hit a robot for 100). A bomb always hits with its damage
+function block(d, f, w) {         // a star meets one of f's walls: the wall takes what the star hits with (starHit). If that breaks it, the star loses the health the wall had left, and if it has any still it flies on (true)
+  const x = d.x, dmg = starHit(d), had = w.hp;
   if (d.hp == null) d.hp = dmg;
   w.hp = Math.max(0, w.hp - dmg); hitNote(d.el, d.own, 'wall', w.id, dmg, x, w.y);
   const broke = w.hp <= 0, through = broke && d.hp - had >= 1;   // walls show their health rounded up: a star gets through one only if it has more health than the wall shows
@@ -4731,7 +4733,7 @@ function wallBreak(w, push) {   // smashed: the ridge flies apart, away from the
   shatter(w.x1, w.x2, w.y, (w.seed || 0) > 4.5, 'break', push, ar3() && was.bites ? was.bites.filter(b => b.e) : null);
   for (let i = 0; i < 6; i++) burst('wall', fr(w.x1, w.x2), w.y + fr(-3, 3), 5, 150);
 }
-function strike(d, f) { hurt(f, d.dmg, d.x, {own: d.own, id: d.id}, d); }   // a star got through to the far end
+function strike(d, f) { hurt(f, starHit(d), d.x, {own: d.own, id: d.id}, d); }   // a star got through to the far end: it hits with the health it has left
 function hurt(f, dmg, x, o, d) {  // f takes dmg at x (from a star d, or a crawler): double if it reached their robot (onStand). Returns the damage done
   const acid = !!o && o.by === 'acid', direct = !acid && onStand(x);   // (acid's poison is what it is: never doubled)
   if (direct) dmg *= STAND.k;
@@ -11575,7 +11577,7 @@ const BATTERYART = `<svg viewBox="0 0 120 100" aria-hidden="true">
   <path d="M18 34l8 5-5 4 9 6M100 30l-8 6 6 3-9 7M14 70l9-2-3 6 9-1M106 66l-9 1 4 5-9 1" fill="none" stroke="#ffe27a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const cardArt = k => k === 'battery' ? BATTERYART : k === 'spear' ? `<img src="${FLUR}" alt="">` : k === 'hand' ? HANDART : k === 'ball' ? BALLART : k === 'laser' ? LASERART : k === 'mirror' ? MIRRORART : WALLART;
 const INFO = {
-  spear: {desc: 'A spinning ninja star of salt crystal: your hardest shot. Draw ^ and it waits where you drew it; start a swipe on it to throw it any way you like. It has as much health as it does damage. A wall takes its full damage; if that breaks the wall, the star loses the health the wall had left and flies on while it has some, still hitting for its full damage. A player, a wall it can\u2019t break or the arena\u2019s edge shatters it. An Acid Crawler takes its damage the same way: one of the same level breaks and the star is spent, a higher one walks on hurt, and the star flies on through a weaker one. It shatters the other side\u2019s Mirror and flies on. A Water Bearer takes its damage the same way, and its salt ionizes the bear and all of that bear\u2019s water; through the other side\u2019s water it ionizes all of it at once. A rubber hand can still catch it and throw it on.', cast: 'Draw ^, then flick'},
+  spear: {desc: 'A spinning ninja star of salt crystal: your hardest shot. Draw ^ and it waits where you drew it; start a swipe on it to throw it any way you like. It has as much health as it does damage. A wall takes its full damage; if that breaks the wall, the star loses the health the wall had left and flies on while it has some, hitting with the health it has left. A player, a wall it can\u2019t break or the arena\u2019s edge shatters it. An Acid Crawler takes its damage the same way: one of the same level breaks and the star is spent, a higher one walks on hurt, and the star flies on through a weaker one. It shatters the other side\u2019s Mirror and flies on. A Water Bearer takes its damage the same way, and its salt ionizes the bear and all of that bear\u2019s water; through the other side\u2019s water it ionizes all of it at once. A rubber hand can still catch it and throw it on.', cast: 'Draw ^, then flick'},
   ball: {desc: 'A grinning bomb of super-bouncy rubber, its fuse lit: a third of a star\u2019s damage, half its reload. It comes off walls and the arena\u2019s sides like a mirror, so you can bank it round cover; a bounce doesn\u2019t hurt a wall. Every hit takes a third of its health, and with none left it goes off, whatever it hit. It comes off your own end like any wall; at the far end it goes off and hurts the other player. A wall, an Acid Crawler or a Water Bearer it goes off on takes its damage. It knocks a Lithium Battery or a Laser Cannon back across the floor, and a Mirror flat for a moment. A rubber hand can catch it any time and it keeps the health it has left.', cast: 'Draw an O, then flick'},
   wall: {desc: 'A sandstone rampart that rumbles up out of the floor. It stays standing, blocking salt stars, until they break it. A star that breaks it loses the health the wall had left, and gets through if it has some to spare. Quartz doesn\u2019t conduct: swiped across a Water Bearer\u2019s trail, it cuts the water in two, so salt on the far side ionizes only up to the wall, and a battery\u2019s shock can\u2019t run through it.', cast: 'Swipe sideways'},
   crawler: {desc: 'An acid beast that walks straight at the other side and eats the first wall it meets, its abdomen swelling with every bite. A whole wall\u2019s worth and it explodes, wall and all: its acid melts every other wall it touches and no wall can stand in it for 7 seconds. If the wall runs out first, it climbs down and walks on with what it ate. At the far end it bursts, as hard as it is full, and leaves its acid there. Acid touching a player or their end poisons them until it fades. A Salt Ninja Star of its level breaks it and shatters doing it; a lower one only hurts it, and one waiting in its path does half. It always carries a little acid: broken, it bursts where it is, bigger the more it has eaten. That acid melts walls too. It and a Water Bearer walk round each other, and water does it no harm. A Rubber Hand catches it and throws it back, unless it\u2019s busy: then it eats the hand, half a wall\u2019s worth. And it eats a Lithium Battery in its path, either side\u2019s, and walks on charged: a battery on legs. Its charge radius walks with it, ionized water inside that radius discharges it just like a battery, and if it reaches the far end it shorts out into it, as hard as a full one explodes.', cast: 'Draw an X, then flick'},
