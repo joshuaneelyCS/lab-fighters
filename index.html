@@ -1583,7 +1583,8 @@ const C = {
   grab: 34, throwMin: 0.06, throwMax: 65,              // throwing a waiting Salt Ninja Star (any way you like): how near it a touch must start, the shortest flick that throws it (fraction of width), the widest angle from straight ahead the lessons and the bot use
   lLegs: 0.3, lStraight: 0.13, lAngle: 25,              // L (Laser Cannon): its shorter leg against its longer, how straight each leg must be, how far from upright and level they may lean (degrees)
   mDip: 0.35,                                          // M (Mirror): how deep the dip between its two peaks must be, against their height
-  ringTurn: 290, ringGap: 0.45, ringAspect: 0.45,      // O (Bouncy Bomb): how far round it must turn (degrees), how near its ends must meet and how round it must be (fractions of its size)
+  ringTurn: 290, ringGap: 0.45, ringAspect: 0.45,
+  eightTurn: 200, eightNet: 220, eightGap: 0.5, eightThin: 0.22,   // 8 (Gravity 8 Ball): how far each loop must turn, how far apart the two loops' turning may be (degrees), how near its ends must meet unless it crosses itself twice, how thin it may be (fractions of its size)      // O (Bouncy Bomb): how far round it must turn (degrees), how near its ends must meet and how round it must be (fractions of its size)
   xMin: 0.07, xBend: 0.2, xWait: 0.8,                  // X (Acid Crawler): each stroke's length (fraction of width), how far it may curve, how long (s) the first stroke waits for the second
   boltLeg: 38, boltJog: 40, boltLegs: 0.35, boltStraight: 0.16,   // lightning bolt (Lithium Battery): how steep its two long strokes must be and how flat the jog between them (degrees from level), its shorter long stroke against its longer, how straight each stroke must be
   dissolve: 0.8, pudMax: 1500,                         // seconds a Salt Ninja Star must fly in water to dissolve and ionize it; the most puddles kept (water stays all game)
@@ -1629,9 +1630,24 @@ const CARDS = {
   // stride: arena units it walks per cycle of its legs; look: how big it is drawn
   // sip: seconds to eat a Lithium Battery (either side's) in its path. It walks on charged: a walking battery with the eaten battery's charge radius and shock, which
   // discharges like one when ionized water comes inside that radius (once: that spends the charge it carries), is never shocked itself, and shorts out into the far end (a full crawler's blast) if it gets there
-  hand: {name: 'Rubber Hand', short: 'Hand', formula: 'C₅H₈', need: {C: 5, H: 8}, stat: 'Reach', lv: [46, 50, 54, 58], most: 70, cd: 12, radius: 46, uses: 3, blast: 2, speed: 1.5, power: 1.2, hold: 0.5, loop: 24, low: 20, toss: 0.3, air: 22}
+  hand: {name: 'Rubber Hand', short: 'Hand', formula: 'C₅H₈', need: {C: 5, H: 8}, stat: 'Reach', lv: [46, 50, 54, 58], most: 70, cd: 12, radius: 46, uses: 3, blast: 2, speed: 1.5, power: 1.2, hold: 0.5, loop: 24, low: 20, toss: 0.3, air: 22},
   // it catches walking crawlers and water bears too, and throws them toss arena heights on, at the other side, air high at the top
   // radius: its reach; uses: throws in its health (each takes that share of it; at none it snaps); speed, power: how much faster and harder a star it throws goes (the power stacks: each hand a star or bomb passes through multiplies it again); blast: throws a bomb going off in it costs; hold: seconds from catching a star to throwing it
+  well: {name: 'Gravity 8 Ball', short: '8 Ball', formula: 'C₈H₈', need: {C: 8, H: 8}, stat: 'Field', lv: [84, 90, 96, 103], most: 130, rarity: 'Standard', cd: 11,
+    r: 10, wait: 4, roll0: 0.12, roll1: 0.45, reach: 120, slow: 0.5, bounce: 0.45, side: 0.75,
+    arm: 0.35, ramp: 0.2, life: 5, pull: 0.55, grow: 0.04, pullMost: 0.8, max: 0.85, core: 0.2, soft: 0.2,
+    grip: 0.35, slip: 3, drift: 0.6, steer: 1.6, mass: 0.5, hold: 1.8, fade: 0.7, fast: 1.5, slack: 0.55}
+  // a ball of black glass (polystyrene, C₈H₈) with an artificial singularity inside: battlefield control, never damage (wellStep). lv: its field's radius (arena units).
+  // r: the ball's own radius; wait: seconds it waits to be flicked before it fizzles out (it must be rolled: it pulls nothing standing where it was drawn);
+  // roll0, roll1: how far it rolls (arena heights) for the shortest flick and for one reach units long or more; slow: the floor slowing it (arena heights a second²);
+  // bounce, side: how much of its speed it keeps coming off things and off the arena's sides. Its field, from the moment it leaves your hand:
+  // arm: seconds before it pulls at all (the activation delay); ramp: seconds over which its pull comes on; life: seconds from the flick until it implodes (the active duration);
+  // pull: how hard it pulls at the edge of its core (arena heights a second²), grow: what each level adds to that (as a share), pullMost: the most a level can reach;
+  // max: the most all fields together pull anything (overlapping 8 Balls); core: its core, as a share of its field (inside, the pull falls away to nothing at the middle:
+  // no runaway speeds, nothing stuck there); soft: how gently the pull falls off outward (nothing at the edge). Walkers (crawlers, water bears): grip: the share of the pull
+  // their feet let through, slip: how fast that drift dies away on the floor (a second), drift: the most it can be against their walking speed, steer: how fast a crawler
+  // turns back for where it was going (radians a second); mass: the share of another field's pull a rolling 8 Ball feels. No trap: after hold s deep in fields a thing
+  // is let go of over fade s; stars and bombs keep between slack and fast times their own speed whatever pulls them
 };
 // Cards have no top level (the owner, 2026-12-16). Levels 1 to 4 are as listed above; from there each level adds what the last listed one did. most: a size
 // stops growing there, so it never fills the arena (its health goes on). MAXLV is no goal: only how far the tables are worked out, and the most a damaged save or another phone can claim
@@ -1644,11 +1660,12 @@ CARDS.hand.hp = CARDS.spear.lv.map(v => Math.round(v * 1.2));      // the others
 CARDS.ball.hp = CARDS.spear.lv.slice();
 CARDS.laser.hp = CARDS.spear.lv.slice();
 CARDS.bear.hp = CARDS.spear.lv.map(v => Math.round(v * 1.3));   // a water bear's: as a mirror's, more than a star of its level does, so it stands one, ionized, and walks on hurt; the next one breaks it (the owner, 2026-12-17: it shouldn't just block whatever hits it; bearTake)
-CARDS.crawler.hp = CARDS.spear.lv.slice();   // a crawler's: as much as a star of its level does (the owner, 2026-12-15), so the two take each other out; a lower star only hurts it, a higher one breaks it and flies on with what it has left (crawlTake)
+CARDS.crawler.hp = CARDS.spear.lv.slice();
+CARDS.well.hp = CARDS.spear.lv.map(v => Math.round(v * 1.3));   // an 8 Ball's: as a mirror's, it stands one star of its level (and its field pulls stars at it)   // a crawler's: as much as a star of its level does (the owner, 2026-12-15), so the two take each other out; a lower star only hurts it, a higher one breaks it and flies on with what it has left (crawlTake)
 const hpAt = (k, lv) => CARDS[k].hp[clamp((lv || 1) | 0, 1, MAXLV) - 1];
 const share = o => o.max ? Math.round(clamp(o.hp / o.max, 0, 1) * 100) : 100;   // the share of its health something has left, in hundredths (what a duel sends)
-const KINDS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery'];   // every playable card; the order is part of the duel protocol
-const CRAFT = ['spear', 'wall', 'ball', 'crawler', 'hand', 'laser', 'mirror', 'bear', 'battery'];   // the cards with a recipe and upgrades (the crawler and the hand need their blueprint first)
+const KINDS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'well'];   // every playable card; the order is part of the duel protocol
+const CRAFT = ['spear', 'wall', 'ball', 'crawler', 'hand', 'laser', 'mirror', 'bear', 'battery', 'well'];   // the cards with a recipe and upgrades (the crawler and the hand need their blueprint first)
 const UPGRADE = [2, 4, 10];                             // copies it takes to go from level 1→2, 2→3, 3→4...
 const upNeed = lv => UPGRADE[lv - 1] || 10 * (lv - 2);   // ...and from level lv to the next: past those, ten more each time (20, 30, 40...)
 const MATS = {Na: 'Sodium', Cl: 'Chlorine', Si: 'Silicon', O: 'Oxygen', H: 'Hydrogen', F: 'Fluorine', C: 'Carbon', Ag: 'Silver', Li: 'Lithium'};
@@ -1673,6 +1690,7 @@ const EL = {                                             // how each construct l
   mirror: {main: '#b9c8d8', dark: '#4f6275', rgb: '185,200,216', name: 'Mirror'},
   bear: {main: '#1f8ef0', dark: '#0b4f9a', rgb: '31,142,240', name: 'Water Bearer'},   // a cub of living water, and its puddles
   battery: {main: '#f2b705', dark: '#8a6200', rgb: '242,183,5', name: 'Lithium Battery'},   // its charge, and the lightning
+  well: {main: '#8a2be2', dark: '#2a0b4a', rgb: '138,43,226', name: 'Gravity 8 Ball'},   // its field: dark purple and black
   ion: {main: '#22d3ee', dark: '#0e7490', rgb: '34,211,238', name: 'Ionized water'}         // water with salt dissolved in it: it conducts
 };
 // The Acid Crawler in play when 3D is off: its model walking (three strides, 8 frames each), eating (jaws shut, open), all without its abdomen, then the abdomen alone (dim, glowing),
@@ -1700,7 +1718,7 @@ let H = 640, S = 1, dpr = 1, floor = null, G = null, manual = false, botOn = tru
 let SB = null;                                          // the Sandbox's settings ({bot, cd, sk}: sandbox()) while its board is kept, in it or away on another tab; null once another battle takes the arena
 let rec = {w: 0, l: 0}, muted = false, myName = '';
 // your profile: where you are in the first run, the chest, materials (a card's copies are its atoms), levels and cards (saved in localStorage)
-const ob0 = () => ({v: 9, step: 'spear', got: false, won: 0, opened: 0, chest: 0, mats: {Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0, Li: 0}, lvl: {spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1}, own: {spear: 1, wall: 1, crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0, battery: 0}, bp: {crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0, battery: 0}, cards: Object.fromEntries(CRAFT.map(k => [k, 0])), old: false, cp: 0, clr: 1, les: {}});   // cards: your spare cards of each construct, toward its next level (from cases and deals; still v 9, so an older app can read the save); cp: the training chests whose coins are paid; clr: saved since clearances open the cards; les: the later cards' lessons you've finished
+const ob0 = () => ({v: 9, step: 'spear', got: false, won: 0, opened: 0, chest: 0, mats: {Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0, Li: 0}, lvl: {spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1, well: 1}, own: {spear: 1, wall: 1, crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0, battery: 0, well: 0}, bp: {crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0, battery: 0, well: 0}, cards: Object.fromEntries(CRAFT.map(k => [k, 0])), old: false, cp: 0, clr: 1, les: {}});   // cards: your spare cards of each construct, toward its next level (from cases and deals; still v 9, so an older app can read the save); cp: the training chests whose coins are paid; clr: saved since clearances open the cards; les: the later cards' lessons you've finished
 let ob = ob0(), scr = 'arena';
 const T = {mode: null, step: null, clock: 0, hint: null, hintT: 0, after: null, lane: null, botNext: 0, fire: 0, slow: 1, idle: 0, quiet: 0, hold: 0, endAct: null, thrown: false, replay: false};
 const STEPS = ['spear', 'curve', 'wall', 'match', 'chest', 'upgrade', 'create', 'crawl', 'match2', 'done'];
@@ -1730,7 +1748,7 @@ function loadOb(o) {             // only known steps and sane counts, so a damag
     if (n.opened) { n.mats.H += 1; n.mats.F += 1; }
   } else {
     n.won = clamp(cnt(o.won), 0, o.v === 3 ? 3 : WASLAST); n.opened = clamp(cnt(o.opened), 0, n.won);
-    for (const k of ['crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery']) n.own[k] = o.own && o.own[k] ? 1 : 0;
+    for (const k of ['crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'well']) n.own[k] = o.own && o.own[k] ? 1 : 0;
     if (o.v === 3 && n.opened >= 3) { n.won = n.opened = WASLAST; n.step = 'done'; for (const k of ['ball', 'laser', 'mirror']) n.own[k] = 1; }   // finished the old three-lesson training, when these were starter cards: still finished, still yours
     if (o.v === 4) {             // v34's training had a Rubber Ball game before the laser's. The chests match up to the hand's; the laser is game 4 now, then the final test
       const op = n.opened; ball = op >= 3;
@@ -1817,6 +1835,24 @@ function resample(pts, n) {      // n points evenly spaced along the stroke
 // One continuous stroke per cast, judged when the finger lifts: a ^ (up to a single peak, then down) throws a spear,
 // a sideways swipe raises a wall. Both are measured against the line joining the stroke's two ends, so either drawing
 // direction, a tilt, a rounded or off-centre peak and uneven legs all read the same.
+function figure8(raw) {           // a figure 8 (or ∞) in one stroke: {x, y, size} at its middle, or null. It turns one way round one loop and the other way round
+  // the other (C.eightTurn degrees each at least), crosses itself between them and ends near where it began, or comes back across its middle (C.eightGap)
+  const P = resample(raw, 56), n = P.length, bb = bbox(P), dO = Math.max(bb.w, bb.h);
+  if (dO < C.spearMin * C.W || Math.min(bb.w, bb.h) < C.eightThin * dO) return null;
+  const da = []; let pa = null;
+  for (let i = 1; i < n; i++) {
+    const dx = P[i].x - P[i - 1].x, dy = P[i].y - P[i - 1].y; if (Math.hypot(dx, dy) < 0.5) continue;
+    const a2 = Math.atan2(dy, dx); if (pa != null) { let d = a2 - pa; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI; da.push(d); } pa = a2;
+  }
+  const sm = da.map((d, i) => (d + (da[i - 1] != null ? da[i - 1] : d) + (da[i + 1] != null ? da[i + 1] : d)) / 3);   // a hand's jitter smoothed out
+  let pos = 0, neg = 0; for (const d of sm) if (d > 0) pos += d; else neg -= d;
+  if (Math.min(pos, neg) < C.eightTurn * DEG || Math.abs(pos - neg) > C.eightNet * DEG) return null;
+  const X = (a, b, c, d) => { const r = (b.x - a.x) * (d.y - c.y) - (b.y - a.y) * (d.x - c.x); if (Math.abs(r) < 1e-9) return false; const t = ((c.x - a.x) * (d.y - c.y) - (c.y - a.y) * (d.x - c.x)) / r, u = ((c.x - a.x) * (b.y - a.y) - (c.y - a.y) * (b.x - a.x)) / r; return t > 0 && t < 1 && u > 0 && u < 1; };
+  let cross = 0; for (let i = 0; i < n - 1; i++) for (let j = i + 2; j < n - 1; j++) if (!(i === 0 && j === n - 2) && X(P[i], P[i + 1], P[j], P[j + 1])) cross++;
+  const gap = dist(P[0], P[n - 1]);
+  if (!cross || (gap > C.eightGap * dO && cross < 2)) return null;
+  return {x: bb.x0 + bb.w / 2, y: bb.y0 + bb.h / 2, size: dO};
+}
 function gesture(raw, s) {
   if (!raw || raw.length < 2) return {bad: null};
   const b0 = bbox(raw);
@@ -1833,6 +1869,10 @@ function gesture(raw, s) {
   let m = -Infinity, back = 0;
   for (const t of ts) { m = Math.max(m, t * dir); back = Math.max(back, m - t * dir); }   // how far it ever doubles back
   const out = p => ({x: p.x, y: p.y * up}), size = Math.max(c, top);
+  {                               // 8 : two loops turning opposite ways, crossing itself between them (a Gravity 8 Ball), set at its middle; on its side (∞) too
+    const g8 = figure8(raw);
+    if (g8) { if (g8.size > C.spearMax * C.W) return {bad: 'Too big'}; return {card: 'well', x: g8.x, y: g8.y}; }
+  }
   {                               // O : a loop that comes round to meet itself (a Bouncy Bomb)
     const bb = bbox(pts), dO = Math.max(bb.w, bb.h);
     let turn = 0, pa = null;
@@ -1955,7 +1995,7 @@ function readMark(s, pts, noX) {  // a finished stroke, read together with the o
 
 // ---------- game state ----------
 const slots0 = () => Array(C.slots).fill(null);
-function side(s) { return {side: s, hp: C.hp, max: C.hp, slots: slots0(), lv: {spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1}, walls: [], hurt: 0, impacts: [], full: 0}; }
+function side(s) { return {side: s, hp: C.hp, max: C.hp, slots: slots0(), lv: {spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1, well: 1}, walls: [], hurt: 0, impacts: [], full: 0}; }
 // health comes from levels (js/core/level.js): yours from your RP; the other side's from theirs
 const myHp = () => LFSave.pro ? LFProgress.maxHp() : C.hp;
 const myLevel = () => LFSave.pro ? LFProgress.level().level : 1;
@@ -1980,11 +2020,11 @@ function fitHp(f, mx) {           // a side's maximum learned mid-match: the dam
 // is made by js/core/matchmaking.js and gets its deck there (RK); a friend's phone plays its own
 function botDeck() {
   const mine = k => !!ob.own[k] && (!T.mode || canUse(k));
-  return {crawler: mine('crawler'), hand: mine('hand'), ball: mine('ball'), laser: mine('laser'), mirror: mine('mirror'), bear: mine('bear'), battery: mine('battery')};
+  return {crawler: mine('crawler'), hand: mine('hand'), ball: mine('ball'), laser: mine('laser'), mirror: mine('mirror'), bear: mine('bear'), battery: mine('battery'), well: mine('well')};
 }
 function reset(seed) {
   rs = seed == null ? (Math.random() * 2 ** 31) | 0 : seed | 0;
-  G = {t: 0, phase: 'play', winner: null, ko: 0, p: side('p'), b: side('b'), shots: [], eggs: [], acids: [], melts: [], crawlers: [], hands: [], lasers: [], mirrors: [], beams: [], downs: [], bears: [], puds: [], cells: [], bolts: [], xp: {p: null, b: null}, fx: [], rings: [], texts: [], inks: [],
+  G = {t: 0, phase: 'play', winner: null, ko: 0, p: side('p'), b: side('b'), shots: [], eggs: [], acids: [], melts: [], crawlers: [], hands: [], lasers: [], mirrors: [], beams: [], downs: [], bears: [], puds: [], cells: [], bolts: [], wells: [], xp: {p: null, b: null}, fx: [], rings: [], texts: [], inks: [],
     shake: 0, stop: 0, nid: 1, bot: {next: 1.4 + rr(0, 0.5), pen: null, lastX: null, easy: false, deck: botDeck()}, log: []};   // the bot uses the battery only to power its cannons
   if (PR) G.bot.sk = PR;                       // practice keeps its bot through rematches
   G.gate = SB || T.mode && !tMatch() ? 0 : C.gate; G.gup = 0; G.gdown = null;   // every match starts behind the striped wall (the lessons don't): seconds left, since it rose, since it dropped
@@ -2017,13 +2057,14 @@ const PRINT = {                   // each thing's footprint round its spot as it
 const PASS = {bear: 15, crawler: 20};   // how wide a Water Bearer (round its nose-to-tail line) and an Acid Crawler (legs and all) are to each other as they pass (walkers): each meets the other as far off as it is met
 const laserFace = c => c.st === 'charge' || c.st === 'fire' ? [c.ux, c.uy] : [0, c.own === 'p' ? -1 : 1];
 const bearFace = b => b.st === 'walk' ? [b.ux, b.uy] : [0, 1];   // waiting, it faces you
-function footprints() {           // [x1, y1, x2, y2, r] for each thing standing on the floor
+function footprints(skip) {       // [x1, y1, x2, y2, r] for each thing standing on the floor
   const o = [], dot = (x, y, r) => o.push([x, y, x, y, r]), add = (x, y, q) => o.push([x + q[0], y + q[1], x + q[2], y + q[3], q[4]]);
   for (const c of G.cells) add(c.x, c.y, PRINT.cell());
   for (const c of G.lasers) add(c.x, c.y, PRINT.laser(...laserFace(c)));
   for (const m of G.mirrors) add(m.x, m.y, PRINT.mirror(m.a || 0, m.w));
   for (const h of G.hands) add(h.x, h.y, PRINT.hand(h.own === 'p' ? -1 : 1));
   for (const b of G.bears) if (b.st !== 'gone') add(b.x, b.y, PRINT.bear(...bearFace(b)));
+  for (const w of G.wells) if (w.st !== 'gone' && w !== skip) dot(w.x, w.y, CARDS.well.r + 1);   // an 8 Ball (skip: the one asking, as it rolls)
   for (const c of G.crawlers) if (c.st === 'idle') dot(c.x, c.y, 12);
   for (const d of G.shots) if (d.staged) dot(d.x, d.y, C.starR - 1);
   for (const w of G.p.walls.concat(G.b.walls)) o.push([w.x1, w.y, w.x2, w.y, C.wallT + 1]);
@@ -2085,13 +2126,14 @@ function nearStar(f, p, reach = C.grab) {   // the waiting star nearest p, if on
   for (const d of G.shots) if (d.staged && d.own === f.side) { const k = Math.hypot(d.x - p.x, d.y - 8 - p.y); if (k <= bd) { bd = k; best = d; } }
   return best;
 }
-const setVel = d => { const v = C.shotSpeed * H * (d.slow || 1) * (d.fast || 1) * (d.el === 'ball' ? CARDS.ball.speed : 1); d.vx = d.ux * v; d.vy = d.uy * v; };
+const shotV = d => C.shotSpeed * H * (d.slow || 1) * (d.fast || 1) * (d.el === 'ball' ? CARDS.ball.speed : 1);   // a star's or bomb's own speed
+const setVel = d => { const v = shotV(d) * (d.gk || 1); d.vx = d.ux * v; d.vy = d.uy * v; };   // gk: what an 8 Ball's pull has made of it (gravShot)
 const r3 = v => Math.round(v * 1000) / 1000;
 function cast(f, card, x, y, by = f) {   // by: whose slots pay for it (in the Sandbox, yours for what you draw on their half)
   if (card === 'laser' && G.phase === 'play' && T.mode && !powerOf(f, x, y)) { noPower(f, x, y, by); return false; }   // a Laser Cannon goes down anywhere and charges only by a battery (laserStep); training still turns an L away from one, as its lesson teaches
   if (net.role === 'guest') return f === G.p && netCast(card, f, x, y);   // in a duel the host's phone decides
   if (G.phase !== 'play' || !CARDS[card] || !take(by, card)) return false;
-  return card === 'spear' || card === 'ball' ? spear(f, x, y, card) : card === 'laser' ? cannon(f, x, y) : card === 'mirror' ? mirror(f, x, y) : card === 'wall' ? wall(f, x, y) : card === 'hand' ? hand(f, x, y) : card === 'bear' ? waterBear(f, x, y) : card === 'battery' ? battery(f, x, y) : crawler(f, x, y);
+  return card === 'spear' || card === 'ball' ? spear(f, x, y, card) : card === 'laser' ? cannon(f, x, y) : card === 'mirror' ? mirror(f, x, y) : card === 'wall' ? wall(f, x, y) : card === 'hand' ? hand(f, x, y) : card === 'bear' ? waterBear(f, x, y) : card === 'battery' ? battery(f, x, y) : card === 'well' ? eightBall(f, x, y) : crawler(f, x, y);
 }
 const FORM = 0.68;                 // seconds a Salt Ninja Star takes to form out of the air: its summon sound (SALTSUMMON) swells to its peak as the crystals snap together
 const forming = d => d.form != null && !d.formed && G.t - d.form < FORM;   // still forming: no star yet, no rings (it can still be thrown: it forms at once)
@@ -2133,6 +2175,7 @@ function nearAim(f, p, reach = C.grab) {   // the waiting star, ball, idle canno
   for (const c of G.crawlers) if (c.own === f.side && c.st === 'idle') { const k = Math.hypot(c.x - p.x, c.y - 8 - p.y); if (k <= bd) { bd = k; best = c; } }
   for (const c of G.lasers) if (c.own === f.side && c.st === 'idle') { const k = Math.hypot(c.x - p.x, c.y - p.y); if (k <= bd) { bd = k; best = c; } }
   for (const b of G.bears) if (b.own === f.side && b.st === 'idle') { const k = Math.hypot(b.x - p.x, b.y - 10 - p.y); if (k <= bd) { bd = k; best = b; } }
+  for (const w of G.wells) if (w.own === f.side && w.st === 'idle') { const k = Math.hypot(w.x - p.x, w.y - 6 - p.y); if (k <= bd) { bd = k; best = w; } }
   return best;
 }
 const newestCannon = f => G.lasers.reduce((m, c) => c.own === f.side && c.st === 'idle' && (!m || c.born >= m.born) ? c : m, null);
@@ -2271,6 +2314,7 @@ function posts(o, crawler) {      // what something walking steps round as it wo
   for (const b of G.cells) if (!(crawler && !o.volt && !G.crawlers.some(c => c.st === 'cell' && c.cid === b.id))) add(b.x, b.y, PRINT.cell());
   for (const L of G.lasers) if (L.st !== 'gone' && !(crawler && L.own !== o.own && !gnawOf(L))) add(L.x, L.y, PRINT.laser(...laserFace(L)));
   for (const h of G.hands) if (!h.gone && !(crawler && h.own !== o.own)) add(h.x, h.y, PRINT.hand(h.own === 'p' ? -1 : 1));
+  for (const w of G.wells) if (w.st !== 'gone') out.push([w.x, w.y, w.x, w.y, CARDS.well.r + 2]);   // an 8 Ball, either side's: round it (it is not food)
   return out;
 }
 function walkers(o) {             // a Water Bearer and an Acid Crawler, either side's, are solid to each other: neither hurts the other, each walks round the other's footprint (as posts). [.., .., .., .., r, the way it is walking, or null: it isn't]
@@ -2346,6 +2390,7 @@ function bearStep(b, dt, live) {  // it walks on (up and over walls, off the sid
     const q = goRound(b.x, b.y, b.ux, b.uy, K.size * 0.8, v, b, posts(b).concat(walkers(b)));   // round any mirror, battery, cannon, hand or crawler in its way
     b.go = q.round && v > 0 ? [(q.x - b.x) / v, (q.y - b.y) / v] : null;   // the way it is actually stepping (drawn facing it)
     b.x = q.x; b.y = q.y; b.walk += v;
+    gravWalk(b, dt, K.speed * H, K.size * 0.8);   // an 8 Ball's field pulls it off its way as it walks
     if (b.x < K.size && b.ux < 0 || b.x > C.W - K.size && b.ux > 0) { b.ux = -b.ux; b.x = clamp(b.x, K.size, C.W - K.size); }   // the arena's side: it turns back
     if (!w && (b.drip += v) >= K.drip) { b.drip = 0; splashPud(b.x + fr(-1.5, 1.5), b.y + fr(-1, 1), b.own, b.wet * fr(0.85, 1.15), b); }   // a puddle on the floor behind it
   }
@@ -2387,6 +2432,197 @@ function bearRoute(x, y, ux, uy) {   // where a bear sent this way would walk (o
     out.push({x, y});
     if (y < C.base + 6 || y > H - C.base - 6) break;
   }
+  return out;
+}
+// ---------- Gravity 8 Ball: a ball of black glass holding an artificial singularity. The figure 8 sets it down, but it waits there only a moment (CARDS.well.wait): it must
+// be flicked. It rolls the way you flick it, as far as the flick was long (its path shows as you drag), coming off the arena's sides and off whatever stands in its way, and
+// from a moment after it leaves your hand (arm) until it implodes (life) its field pulls every movable thing near it, either side's, rolling or stopped: stars and bombs in
+// flight bend toward it (each keeps its own momentum, so a fast one gets away or slingshots round it), walking crawlers and water bears drift off their way (a crawler steers
+// back for where it was going). Anchored things (walls, mirrors, batteries, cannons, hands, puddles, acid), beams and anything still waiting to be thrown stay put. It hurts
+// nothing itself. When it implodes or is broken its pull is gone at once, and whatever it pulled flies or walks on the way it was going. The other side's stars and bombs meet
+// the ball itself (it stands one star of its level), a beam burns it and a battery's shock breaks it ----------
+const WST = ['idle', 'roll', 'open'];   // an 8 Ball's states, in the order the duel sends them (gone ones aren't sent)
+const WGONE = ['out', 'fizzle', 'broke', 'beam', 'shock', 'scrap'];   // how one goes: its life over (it implodes), never flicked, a star or bomb broke it, a beam, a battery's shock, double-tapped away
+function wellPeak(lv) {           // how hard a level's 8 Ball pulls at the edge of its core (arena units a second²)
+  const K = CARDS.well;
+  return H * Math.min(K.pullMost, K.pull * (1 + K.grow * (clamp(lv | 0, 1, MAXLV) - 1)));
+}
+function wellShape(u) {           // its pull at u (how far from its middle, against its field's radius), against its strongest: nothing at its very middle, rising to all of it at its core's edge, then falling away outward to nothing at the field's edge
+  const K = CARDS.well, c = K.core;
+  if (!(u < 1)) return 0;
+  if (u <= c) return u / c;       // inside its core it lets up again: nothing runs away to infinite speed at the middle
+  const g = ((c + K.soft) / (u + K.soft)) ** 2, e = clamp((1 - u) / 0.3, 0, 1);
+  return g * e * e * (3 - 2 * e);
+}
+function wellOn(w) {              // how much of its pull it has now (0..1): none waiting or arming, coming on over its ramp, then all of it until it implodes
+  if (w.st !== 'roll' && w.st !== 'open') return 0;
+  const K = CARDS.well, a = w.t - K.arm;
+  return a <= 0 ? 0 : clamp(Math.min(a / K.ramp, (K.life - w.t) / 0.05 + 1), 0, 1);   // (on a guest's phone, a moment past its life: none, as on the host's)
+}
+function wellPull(x, y, skip) {   // every 8 Ball's pull at (x, y) added up, at most CARDS.well.max however many overlap: [ax, ay, how deep in the strongest (0..1)]
+  let ax = 0, ay = 0, deep = 0;
+  for (const w of G.wells) {
+    if (w === skip || w.st === 'gone') continue;
+    const k = wellOn(w); if (!k) continue;
+    const dx = w.x - x, dy = w.y - y, d = Math.hypot(dx, dy);
+    if (d >= w.R || d < 1e-6) continue;
+    const s = wellShape(d / w.R) * k, a = w.pk * s;
+    ax += dx / d * a; ay += dy / d * a; deep = Math.max(deep, s);
+  }
+  const A = Math.hypot(ax, ay), M = CARDS.well.max * H;
+  if (A > M) { ax *= M / A; ay *= M / A; }
+  return [ax, ay, deep];
+}
+function wellHold(o, deep, dt) {  // nothing orbits for ever: after hold s deep in fields, they let go of it over fade s, and only take hold again once it has been clear a while
+  const K = CARDS.well;
+  if (deep > 0.15) o.gin = Math.min(K.hold + K.fade + 0.5, (o.gin || 0) + dt); else if (o.gin) o.gin = Math.max(0, o.gin - 2 * dt);
+  return o.gin > K.hold ? clamp(1 - (o.gin - K.hold) / K.fade, 0, 1) : 1;
+}
+function gravShot(d, dt) {        // a star or bomb in flight through fields: pulled toward their middles as a force (its velocity changes, its momentum carries it), its speed kept between slack and fast times its own
+  if (!G.wells.length || d.staged || d.held != null || d.dead) return;
+  const [ax, ay, deep] = wellPull(d.x, d.y), hk = wellHold(d, deep, dt);
+  if (!(ax || ay) || !hk) return;
+  const K = CARDS.well, v0 = shotV(d), vx0 = d.vx || 0, vy0 = d.vy || 0;
+  let vx = vx0 + ax * hk * dt, vy = vy0 + ay * hk * dt;
+  const v = Math.hypot(vx, vy) || 1e-6, vk = clamp(v, K.slack * v0, K.fast * v0);
+  vx *= vk / v; vy *= vk / v;
+  if (d.cv) { let da = Math.atan2(vy, vx) - Math.atan2(vy0, vx0); while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI; d.gb = (d.gb || 0) + da; }   // a curving star keeps its bend, turned as far as it was pulled
+  d.vx = vx; d.vy = vy; d.ux = vx / vk; d.uy = vy / vk; d.gk = vk / v0; d.pulled = G.t;
+}
+function gravWalk(o, dt, walk, r) {   // a walking crawler or water bear in fields: it drifts toward their middles (its feet only grip so much) and walks on as it was; clear of them, the drift dies away on the floor
+  if (!G.wells.length && !o.gx && !o.gy) return;
+  const K = CARDS.well, [ax, ay, deep] = wellPull(o.x, o.y), hk = wellHold(o, deep, dt), k = Math.exp(-K.slip * dt);
+  o.gx = ((o.gx || 0) + ax * K.grip * hk * dt) * k; o.gy = ((o.gy || 0) + ay * K.grip * hk * dt) * k;
+  const g = Math.hypot(o.gx, o.gy), m = K.drift * walk;
+  if (g > m) { o.gx *= m / g; o.gy *= m / g; }
+  if (g < 0.05 && !deep) { o.gx = o.gy = 0; return; }
+  if (deep) o.pulled = G.t;
+  let dx = o.gx * dt, dy = o.gy * dt;
+  dy *= gateCut(o.own, o.y, dy, r);   // the striped wall holds it, as it does its walk
+  let x = clamp(o.x + dx, r, C.W - r), y = clamp(o.y + dy, C.base + 6, H - C.base - 6);
+  for (const w of G.wells) if (w.st !== 'gone') {   // never onto the ball itself: round its edge
+    const ex = x - w.x, ey = y - w.y, e = Math.hypot(ex, ey), need = K.r + r * 0.7;
+    if (e < need) { const L = e || 1; x = w.x + (e ? ex / L : 0) * need; y = w.y + (e ? ey / L : 1) * need; }
+  }
+  if (mirrorAt(x, y, r * 0.8)) { o.gx *= -0.3; o.gy *= -0.3; return; }   // a mirror in the way: it bumps off it
+  o.x = clamp(x, r, C.W - r); o.y = clamp(y, C.base + 6, H - C.base - 6);
+}
+function crawlSteer(c, dt) {      // a crawler pulled off its way steers back for where it was going (c.aim: the first wall, side or end its route met when it was sent), while that is still ahead of it
+  if (!c.aim || c.pulled == null) return;
+  const dx = c.aim.x - c.x, dy = c.aim.y - c.y;
+  if (Math.hypot(dx, dy) < 8 || dy * c.dir <= 4) { c.aim = null; return; }   // there, or past it: it walks on the way it faces
+  const u = crawlAim({side: c.own}, dx, dy); if (!u) return;
+  const a0 = Math.atan2(c.uy == null ? c.dir : c.uy, c.ux || 0); let da = Math.atan2(u.y, u.x) - a0;
+  while (da > Math.PI) da -= 2 * Math.PI; while (da < -Math.PI) da += 2 * Math.PI;
+  const t = CARDS.well.steer * dt, a = a0 + clamp(da, -t, t);
+  c.ux = Math.cos(a); c.uy = Math.sin(a);
+}
+function eightBall(f, x, y) {     // the figure 8 sets it down where it was drawn: it waits a moment for a flick to roll it
+  const [lo, hi] = half(f), K = CARDS.well, lv = f.lv.well || 1;
+  x = clamp(x, 16, C.W - 16); y = clamp(y, lo + 12, hi - 8);
+  ({x, y} = room([0, 0, 0, 0, K.r + 1], x, y, [16, C.W - 16, lo + 12, hi - 8]));
+  const w = {id: G.nid++, own: f.side, kind: 'well', x, y, st: 'idle', staged: true, t: 0, born: G.t, vx: 0, vy: 0, R: stat('well', lv), pk: wellPeak(lv), hp: hpAt('well', lv), max: hpAt('well', lv), spin: 0, roll: 0, seed: fr(0, 9)};
+  G.wells.push(w);
+  fxWell(x, y, f.side);
+  log('well', {own: f.side, id: w.id, x: +x.toFixed(1), y: +y.toFixed(1), R: w.R, pull: Math.round(w.pk)}); netEv('8s', f.side, r1(x), r1(y));
+  return true;
+}
+const newestWell = f => G.wells.reduce((m, w) => w.own === f.side && w.st === 'idle' && (!m || w.born >= m.born) ? w : m, null);
+const rollDist = c => { const K = CARDS.well, a = C.throwMin * C.W; return H * lerp(K.roll0, K.roll1, clamp((c - a) / (K.reach - a), 0, 1)); };   // how far a flick c long rolls it
+const rollV = D => Math.sqrt(2 * CARDS.well.slow * H * Math.max(0, D));   // the speed that rolls it D before the floor stops it
+function rollWell(f, ux, uy, D, w = newestWell(f)) {   // a flick from it: it rolls that way (any way at all), D before the floor stops it, and its field comes on
+  const L = Math.hypot(ux, uy);
+  if (!w || w.st !== 'idle' || !L || G.phase !== 'play') return false;
+  D = clamp(D, 0, H); const v = rollV(D);
+  w.vx = ux / L * v; w.vy = uy / L * v; w.st = 'roll'; w.staged = false; w.t = 0; w.D = D;
+  log('roll', {own: f.side, id: w.id, x: +w.x.toFixed(1), y: +w.y.toFixed(1), ux: r3(ux / L), uy: r3(uy / L), dist: +D.toFixed(1)}); netEv('8r', f.side, r1(w.x), r1(w.y), Math.round(ux / L * 1000), Math.round(uy / L * 1000), Math.round(D / H * 1000));
+  fxRoll(w, f.side);
+  return true;
+}
+function wellBump(w, x, y, foot) {   // the deepest thing an 8 Ball at (x, y) would be in, and the way out of it: {gap, nx, ny}, or null
+  const K = CARDS.well, me = [x, y, x, y, K.r];
+  let best = null;
+  for (const o of foot) { const g = segGap(me, o); if (g.gap < 0 && (!best || g.gap < best.gap)) { const L = Math.hypot(g.dx, g.dy) || 1; best = {gap: g.gap, nx: g.dx / L, ny: g.dy / L}; } }
+  return best;
+}
+function wellRoll(w, dt) {        // it rolls on, the floor slowing it, pulled by any other 8 Ball's field; off the arena's sides and whatever stands in its way, and it stops where the floor stops it
+  const K = CARDS.well, r = K.r;
+  if (G.wells.length > 1) { const [ax, ay, deep] = wellPull(w.x, w.y, w), hk = wellHold(w, deep, dt); w.vx += ax * K.mass * hk * dt; w.vy += ay * K.mass * hk * dt; }
+  let v = Math.hypot(w.vx, w.vy);
+  const dv = K.slow * H * dt;
+  if (v <= dv) { w.vx = w.vy = 0; return wellRest(w); }
+  w.vx *= (v - dv) / v; w.vy *= (v - dv) / v; v -= dv;
+  const ex = w.vx * dt, ey = w.vy * dt, n = Math.max(1, Math.ceil(Math.hypot(ex, ey) / (r * 0.5))), foot = footprints(w);
+  for (const c of G.crawlers) if (c.st !== 'gone' && c.st !== 'idle' && !aloft(c)) { const p = crawlPos(c); foot.push([p.x, p.y, p.x, p.y, CARDS.crawler.size * 0.8]); }   // walking crawlers too (an idle one is in footprints)
+  for (let i = 0; i < n; i++) {   // in short steps, so it never jumps through a thin wall
+    let x = w.x + ex / n, y = w.y + ey / n, hit = null;
+    if (G.gate > 0) { const g = C.gateT / 2 + r, s = w.own === 'p' ? 1 : -1; if (s * (y - H / 2) < g) { y = H / 2 + s * g; hit = 'gate'; if (s * w.vy < 0) w.vy = -w.vy * K.bounce; } }   // the striped wall, while it stands
+    if (x < r) { x = r; w.vx = Math.abs(w.vx) * K.side; hit = hit || 'edge'; } else if (x > C.W - r) { x = C.W - r; w.vx = -Math.abs(w.vx) * K.side; hit = hit || 'edge'; }
+    const y0 = C.base + r + 2, y1 = H - C.base - r - 2;
+    if (y < y0) { y = y0; w.vy = Math.abs(w.vy) * K.bounce; hit = hit || 'end'; } else if (y > y1) { y = y1; w.vy = -Math.abs(w.vy) * K.bounce; hit = hit || 'end'; }
+    const b = wellBump(w, x, y, foot);
+    if (b) {                      // into something standing: out of it, and off it as a ball comes off a wall, slower
+      x -= b.nx * b.gap; y -= b.ny * b.gap;
+      const k = w.vx * b.nx + w.vy * b.ny;
+      if (k < 0) { w.vx -= (1 + K.bounce) * k * b.nx; w.vy -= (1 + K.bounce) * k * b.ny; }
+      hit = hit || 'thing';
+    }
+    w.x = x; w.y = y;
+    if (hit) {
+      if (!w.bumpT || G.t - w.bumpT > 0.15) { w.bumpT = G.t; log('wellbump', {own: w.own, id: w.id, on: hit, x: +x.toFixed(1), y: +y.toFixed(1)}); fxWellBump(x, y, Math.hypot(w.vx, w.vy)); }   // (each phone rolls it, and bumps it, itself)
+      break;
+    }
+  }
+  const s = Math.hypot(w.vx, w.vy) * dt; w.roll += s; if (s > 0) w.ra = Math.atan2(w.vy, w.vx);   // (how far it has turned over, and which way: its model rolls)
+}
+function wellRest(w) {            // the floor has stopped it: it sits where it is, pulling, until it implodes
+  w.st = 'open'; w.vx = w.vy = 0;
+  log('rest', {own: w.own, id: w.id, x: +w.x.toFixed(1), y: +w.y.toFixed(1), t: +w.t.toFixed(2)});
+  if (net.role !== 'guest') netEv('8o', w.own, r1(w.x), r1(w.y));
+}
+function wellStep(w, dt, live) {  // waiting, rolling, pulling: what it does each moment. Its time, and what it meets, the host decides
+  if (w.st === 'gone') return;
+  const K = CARDS.well;
+  w.t += dt;
+  if (w.st === 'idle') { if (live && net.role !== 'guest' && w.t >= K.wait) wellGone(w, 'fizzle'); return; }   // never flicked: it fizzles out, having pulled nothing
+  if (w.st === 'roll') wellRoll(w, net.role === 'guest' ? dt * netPace(w, w.vx, w.vy, dt) : dt);   // (on a guest's phone: what it is off by, worked off as it rolls)
+  if (net.role === 'guest' || !live) return;
+  if (w.t >= K.life) wellGone(w, 'out');   // its singularity is spent: it implodes, and its pull is gone at once
+}
+function wellGone(w, how, d) {    // how: one of WGONE. Whatever it was pulling keeps the way it was going
+  w.st = 'gone';
+  log('wellgone', {own: w.own, id: w.id, how, by: d ? d.id : undefined, x: +w.x.toFixed(1), y: +w.y.toFixed(1), t: +w.t.toFixed(2)}); netEv('8x', w.own, r1(w.x), r1(w.y), WGONE.indexOf(how));
+  fxWellGone(w.x, w.y, how, w);
+}
+function wellTake(w, d) {         // a star meets the other side's 8 Ball: as a mirror does, it takes the star's full damage. If that breaks it, the star loses the health it had left, and if it has any still it flies on (true)
+  const dmg = d.dmg, had = w.hp;
+  if (d.hp == null) d.hp = dmg;
+  const broke = wellHurt(w, dmg, d), through = broke && d.hp - had >= 1;
+  d.hp = through ? d.hp - had : 0;
+  if (through) salt('hit');
+  return through;
+}
+function wellHurt(w, dmg, d) {    // a star, a bomb's blast or a beam takes dmg off an 8 Ball's health; at none it breaks (true) and its singularity collapses
+  if (d.el !== 'laser') hitNote(d.el, d.own, 'well', w.id, dmg, w.x, w.y);
+  w.hp = Math.max(0, w.hp - dmg); w.hitT = G.t;
+  const broke = w.hp <= 0;
+  log('wellhit', {own: w.own, id: w.id, shot: d.id, el: d.el, dmg, hp: Math.ceil(w.hp), broke, x: +w.x.toFixed(1), y: +w.y.toFixed(1)});
+  if (broke) wellGone(w, d.el === 'laser' ? 'beam' : 'broke', d);
+  else { netEv('8h', w.own, r1(w.x), r1(w.y), Math.round(dmg)); fxWellHit(w.x, w.y, dmg, w); }
+  return broke;
+}
+function wellRoute(x, y, ux, uy, D) {   // where an 8 Ball flicked this way, D, would roll (off the sides; it ignores what stands in its way), for its path while you drag
+  const K = CARDS.well, r = K.r, out = [{x, y}], dt = 1 / 60;
+  let v = rollV(D), vx = ux * v, vy = uy * v;
+  for (let i = 0; i < 600 && v > 1; i++) {
+    const dv = K.slow * H * dt; vx *= Math.max(0, v - dv) / v; vy *= Math.max(0, v - dv) / v; v = Math.max(0, v - dv);
+    x += vx * dt; y += vy * dt;
+    if (x < r) { x = r; vx = Math.abs(vx) * K.side; } else if (x > C.W - r) { x = C.W - r; vx = -Math.abs(vx) * K.side; }
+    if (y < C.base + r + 2) { y = C.base + r + 2; vy = Math.abs(vy) * K.bounce; } else if (y > H - C.base - r - 2) { y = H - C.base - r - 2; vy = -Math.abs(vy) * K.bounce; }
+    v = Math.hypot(vx, vy);
+    if (i % 3 === 2) out.push({x, y});
+  }
+  out.push({x, y});
   return out;
 }
 // ---------- Lithium Battery: a Salt Ninja Star that flies far enough through water dissolves in it and ionizes it; ionized water inside a battery's charge radius
@@ -2475,6 +2711,7 @@ function shockables() {             // everything a shock can destroy, where it 
   for (const h of G.hands) if (!h.gone) o.push({kind: 'hand', o: h, x: h.x, y: h.y, r: 16});
   for (const c of G.lasers) if (c.st !== 'gone') o.push({kind: 'laser', o: c, x: c.x, y: c.y, r: 13});
   for (const m of G.mirrors) o.push({kind: 'mirror', o: m, x: m.x, y: m.y, r: m.w / 2});
+  for (const w of G.wells) if (w.st !== 'gone') o.push({kind: 'well', o: w, x: w.x, y: w.y, r: CARDS.well.r});
   for (const a of G.acids) if (!a.gone && acidLive(a)) o.push({kind: 'acid', o: a, x: a.x, y: a.y, r: a.r});
   return o;
 }
@@ -2486,6 +2723,7 @@ function shockOne(n, c) {           // a shock destroys it where it is
   else if (n.kind === 'laser') { o.st = 'gone'; G.lasers = G.lasers.filter(q => q !== o); }
   else if (n.kind === 'mirror') G.mirrors = G.mirrors.filter(q => q !== o);
   else if (n.kind === 'acid') { o.gone = true; G.acids = G.acids.filter(a => a !== o); }
+  else if (n.kind === 'well') { if (o.st !== 'gone') wellGone(o, 'shock', c); }
   log('shock', {what: n.kind, el: o.el, id: o.id, own: o.own, x: +n.x.toFixed(1), y: +n.y.toFixed(1), by: c.id});
 }
 function discharge(c) {             // ionized water in reach: one shock, resolved at once, and the water it ran through is plain water again. It spends all the charge left
@@ -2592,15 +2830,17 @@ function beamHits(x0, y0, ux, uy, len, hw, skip, self) {   // everything a beam 
   for (const h of G.hands) if (!h.gone) disc(h, 'hand', h.x, h.y, 16);
   for (const c of G.lasers) if (c.st !== 'gone' && c !== self) disc(c, 'laser', c.x, c.y, 13);
   for (const b of G.bears) if (b.st !== 'gone' && !aloft(b)) disc(b, 'bear', b.x, b.y - 6 - b.lift, CARDS.bear.size);
+  for (const w of G.wells) if (w.st !== 'gone') disc(w, 'well', w.x, w.y, CARDS.well.r);   // an 8 Ball: the beam is light, its pull never bends it; it burns the ball
   let tEnd = len, end = null;
   const at = (t, k) => { if (t >= 0 && t < tEnd) { tEnd = t; end = k; } };
   if (ux > 1e-9) at((C.W - x0) / ux, 'edge'); if (ux < -1e-9) at(-x0 / ux, 'edge');   // out the side
   if (uy < -1e-9) at((C.base - y0) / uy, 'b'); if (uy > 1e-9) at((H - C.base - y0) / uy, 'p');   // an end: that player
   return {hits: out.filter(e => e.t <= tEnd).sort((a, b) => a.t - b.t), tEnd, end};
 }
-const ZK = ['wall', 'shot', 'crawler', 'hand', 'laser', 'bear'];
+const ZK = ['wall', 'shot', 'crawler', 'hand', 'laser', 'bear', 'well'];
 function zap(e, c) {              // the beam touches it: gone. A crawler is vaporized, never exploding; a hand snaps; a water bear boils away
   const o = e.o; let x = o.x, y = o.y;
+  if (e.kind === 'well') { log('zap', {what: 'well', id: o.id, own: o.own, x: +x.toFixed(1), y: +y.toFixed(1), by: c.id}); if (o.st !== 'gone') wellGone(o, 'beam', c); return; }   // an 8 Ball burnt through: it implodes (its own word to the other phone)
   if (e.kind === 'wall') { const f = G.p.walls.includes(o) ? G.p : G.b; f.walls = f.walls.filter(w => w !== o); x = (o.x1 + o.x2) / 2; }
   else if (e.kind === 'shot') { o.dead = true; G.shots = G.shots.filter(d => d !== o); if (o.staged) y -= 13; }
   else if (e.kind === 'crawler') { const p = crawlPos(o); x = p.x; y = p.y; o.st = 'gone'; }
@@ -2712,7 +2952,7 @@ function cvAngle(cv, s) {         // a curving star's heading, s along its bend
 }
 function curveStep(d, step) {     // turn a curving star a little; past the end of its bend it flies straight on
   const cv = d.cv; cv.s += step;
-  const a = cvAngle(cv, cv.s);
+  const a = cvAngle(cv, cv.s) + (d.gb || 0);   // (gb: how far an 8 Ball's pull has turned it off its bend)
   d.ux = Math.cos(a); d.uy = Math.sin(a);
   if (cv.s >= cv.len) d.cv = null;
   setVel(d);
@@ -2809,6 +3049,7 @@ function sendCrawler(f, ux, uy, c = newestCrawler(f)) {   // a swipe from it: of
   const u = crawlAim(f, ux, uy);
   if (!c || c.st !== 'idle' || !u || G.phase !== 'play') return false;
   c.ux = u.x; c.uy = u.y; c.st = 'crawl'; c.staged = false; c.t = 0;
+  const P = crawlRoute(c, u.x, u.y); c.aim = P[1] ? {x: P[1].x, y: P[1].y} : null;   // where it is going (an 8 Ball that pulls it off its way, it steers back for there)
   if (f.side === 'p') c.seen = G.t + botReact() + 0.3;   // when the bot "sees" it coming
   log('go', {own: f.side, id: c.id, ux: r3(c.ux), uy: r3(c.uy)});
   sfx('crawl'); throwAct(f.side, 'send', c.ux, c.uy, 'crawler');
@@ -2952,6 +3193,7 @@ function crawlStep(c, dt, live) {
   if (net.role === 'guest') {     // the host's phone decides what it meets
     if (c.st === 'held') swingGo(c, dt);
     if (c.st === 'crawl') {
+      gravWalk(c, dt, K.speed * H, K.size);   // an 8 Ball's field pulls it here too, between the host's words
       const ux = c.ux || 0, uy = c.uy == null ? c.dir : c.uy, v0 = K.speed * H, v = v0 * dt * netPace(c, ux * v0, uy * v0, dt) * gateCut(c.own, c.y, uy * v0 * dt, K.size), q = goRound(c.x, c.y, ux, uy, K.size * 0.8, v, c, posts(c, true).concat(walkers(c)));
       c.go = q.round && v > 0 ? [(q.x - c.x) / v, (q.y - c.y) / v] : null;
       if (q.round) { c.x = q.x; c.y = q.y; c.walk = (c.walk || 0) + v; } else crawlMove(c, v);
@@ -2962,6 +3204,7 @@ function crawlStep(c, dt, live) {
   if (c.st === 'held') return holdWalker(c, dt);   // in a rubber hand's grip
   if (c.st === 'fly') return airStep(c, dt);       // thrown by one
   if (c.st === 'crawl') {
+    gravWalk(c, dt, K.speed * H, K.size); crawlSteer(c, dt);   // an 8 Ball's field pulls it off its way; it steers back for where it was going
     const ux = c.ux || 0, uy = c.uy == null ? c.dir : c.uy, v = K.speed * H * dt * gateCut(c.own, c.y, uy * K.speed * H * dt, K.size), ex = ux * v, ey = uy * v;
     const hk = catchIn(c); if (hk) return grabWalker(c, hk);   // into a rubber hand's reach (either side's): caught and thrown on
     if (!v) return;               // the striped wall: it waits against it until it drops
@@ -3362,7 +3605,7 @@ function fling(d, h) {            // off the loop the way it was going (one of t
   const K = CARDS.hand, sw = d.sw, s = sw ? sw.own : h ? h.own : d.own, mine = d.own === s;
   d.passes = (d.passes || 0) + 1;   // hand to hand, the boost stacks: ×1.2, ×1.44, ×1.73…
   d.held = null; d.sw = null; d.own = s; d.from = sw ? sw.hid : h ? h.id : null; d.fast = K.speed; d.slow = 1; const was = d.dmg; d.dmg = Math.round((d.base || d.dmg) * K.power ** d.passes); if (d.el !== 'ball') d.hp = (d.hp == null ? was : d.hp) / was * d.dmg;   // a star's health goes up with its damage (a bomb's is its own)
-  d.ux = sw ? sw.ux : 0; d.uy = sw ? sw.uy : s === 'p' ? -1 : 1; d.cv = sw && sw.cv && d.el !== 'ball' ? sw.cv : null; d.born = G.t; setVel(d);
+  d.ux = sw ? sw.ux : 0; d.uy = sw ? sw.uy : s === 'p' ? -1 : 1; d.cv = sw && sw.cv && d.el !== 'ball' ? sw.cv : null; d.born = G.t; d.gk = 1; d.gb = 0; d.gin = 0; setVel(d);
   d.noticed = false; d.seen = s === 'p' ? G.t + botReact() : Infinity;
   log('fling', {hand: d.from, own: s, id: d.id, mine, dmg: d.dmg, passes: d.passes, x: +d.x.toFixed(1), y: +d.y.toFixed(1), ux: r3(d.ux), uy: r3(d.uy), curve: !!d.cv}); netEv('t', s, r1(d.x), r1(d.y), mine ? 1 : 0, d.passes);
   fxFling(d.x, d.y, s, mine, d.passes);
@@ -3406,7 +3649,7 @@ function holdWalker(o, dt) {      // swung round the hand's loop at the height o
 }
 function flingWalker(o, h) {      // off the loop the way it was going, up over everything, to land toss on and walk on from there the way it was thrown: now it is the hand owner's
   const K = CARDS.hand, sw = o.sw, s = sw.own, mine = o.own === s, crawl = o.kind === 'crawler', D = K.toss * H;
-  o.own = s; o.from = sw.hid; o.held = null; o.sw = null; o.ux = sw.ux; o.uy = sw.uy;
+  o.own = s; o.from = sw.hid; o.held = null; o.sw = null; o.ux = sw.ux; o.uy = sw.uy; o.aim = null; o.gx = o.gy = 0;
   if (crawl) { o.dir = s === 'p' ? -1 : 1; o.seen = s === 'p' ? G.t + botReact() : Infinity; }
   const g = G.gate > 0 ? C.gateT / 2 + 14 : -1e9;   // (while the striped wall stands, over it is out of reach: it lands on the thrower's side)
   const x1 = clamp(o.x + sw.ux * D, 16, C.W - 16), y1 = clamp(o.y + sw.uy * D, s === 'p' ? Math.max(C.base + 26, H / 2 + g) : C.base + 26, s === 'p' ? H - C.base - 26 : Math.min(H - C.base - 26, H / 2 - g));   // short of the far end: it walks in from there
@@ -3493,6 +3736,7 @@ function boom(d, on, w) {         // the bomb goes off where it is: on its third
   let broke = false;
   if (f) { w.hp = Math.max(0, w.hp - d.dmg); hitNote('ball', d.own, 'wall', w.id, d.dmg, d.x, w.y); broke = w.hp <= 0; if (broke) f.walls = f.walls.filter(o => o !== w); }
   else if (w && G.mirrors.includes(w)) { const gone = mirrorHurt(w, d.dmg, d); fxMirrorHit(d.x, w.y, gone); }   // a mirror it goes off on takes its damage too
+  else if (w && G.wells.includes(w) && w.st !== 'gone') wellHurt(w, d.dmg, d);   // and an 8 Ball
   log('boom', {own: d.own, id: d.id, on, wall: f ? w.id : null, dmg: d.dmg, wallHp: f ? Math.ceil(w.hp) : null, broke, x: +d.x.toFixed(1), y: +d.y.toFixed(1)});
   netEv('m', f ? f.side : d.own, r1(d.x), r1(d.y), f ? (broke ? 2 : 1) : 0, f ? w.id : -1, d.dmg, on === 'end' ? 1 : 0);
   fxBoom(d.x, d.y, f ? f.side : null, f ? w : null, broke, d.dmg, on, d);
@@ -3539,6 +3783,112 @@ function fxCannon(x, y, s) {      // the cannon clanks down where the L's corner
   ring(x, y, EL.laser.main, 3, 18, 0.25, 2);
   for (let i = 0; i < 6; i++) spawn({kind: 'dust', x: x + fr(-6, 6), y: y + fr(-3, 3), vx: fr(-50, 50), vy: fr(-30, 30), drag: 2.5, life: fr(0.4, 0.7), size: fr(6, 11)});
   sfxAt = performance.now();   // (its sound is its building up: deploySnd. No tap sound over it)
+}
+// ---------- the Gravity 8 Ball's look and effects (its field, in 3D, is light: fx3d; the floor bends round it: wellLens) ----------
+const WELLPOP = 0.28;              // seconds it takes to swell into being where it was drawn
+function wellLook(w) {             // how it looks now: s its size (it swells into being), on how much pull it has, the field's reach drawn, its window's light, how far it has turned
+  const t = G.t - (w.born || 0), on = wellOn(w), K = CARDS.well, hurt = w.hitT != null && G.t - w.hitT < 0.3 ? 1 - (G.t - w.hitT) / 0.3 : 0;
+  const s = clamp(t / WELLPOP, 0, 1), pop = s < 1 ? 1 - (1 - s) ** 3 + 0.12 * Math.sin(s * Math.PI) : 1;
+  const wait = w.st === 'idle' ? clamp((K.wait - w.t) / K.wait, 0, 1) : 1;   // waiting: its light running down until it fizzles
+  return {s: pop, t, on, R: w.R || CARDS.well.lv[0], light: (0.55 + 0.35 * wait + 1.4 * on + 0.25 * Math.sin(G.t * 6 + (w.seed || 0)) * on + 1.5 * hurt) * pop, hurt, wait};
+}
+function fxWell(x, y, s) {         // the figure 8 drawn: the ball swells out of a point of darkness, the air round it shimmering in
+  castAct(s, 'ball', x, y);
+  ring(x, y, EL.well.main, 30, 4, 0.35, 3); ring(x, y, SIDE[s].main, 4, 22, 0.3, 2.5);
+  for (let i = 0; i < 10; i++) { const a = fr(0, 6.28), r = fr(18, 34); spawn({kind: 'mote', x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, vx: -Math.cos(a) * r * 2.2, vy: -Math.sin(a) * r * 2.2, drag: 1, life: fr(0.3, 0.45), size: fr(1.4, 2.4)}); }
+  sfx('well');
+}
+function fxRoll(w, s) {            // flicked: off it rolls, its robot bowling it, and its singularity wakes
+  const L = Math.hypot(w.vx, w.vy) || 1;
+  throwAct(s, 'lob', w.vx / L, w.vy / L, 'ball');
+  ring(w.x, w.y, EL.well.main, 6, 26, 0.3, 2.5);
+  sfx('roll8');
+}
+function fxWellBump(x, y, v) {     // it comes off something as it rolls: a knock and a puff off the floor
+  if (v < 20) return;
+  for (let i = 0; i < 3; i++) spawn({kind: 'dust', x: x + fr(-5, 5), y: y + fr(-2, 2), vx: fr(-30, 30), vy: fr(-20, 20), drag: 2.5, life: fr(0.3, 0.5), size: fr(4, 7)});
+  sfx('knock8', clamp(v / 150, 0.2, 1));
+}
+function fxWellHit(x, y, dmg, w) { // a star hits it and it stands: the glass rings, and its light flares (its health bar shows what it lost)
+  if (w) w.hitT = G.t;
+  ring(x, y, EL.well.main, 4, 30, 0.3, 3); spawn({kind: 'flash', x, y, size: 46, life: 0.15, el: 'spear'});
+  say(x, y - 30, '−' + Math.round(dmg), EL.well.dark, 16);
+  G.shake = Math.max(G.shake, 2); sfx('glass');
+}
+function fxWellGone(x, y, how, w) {   // it implodes: its whole field rushes in to its middle and is gone, with a thump you feel (never flicked: it just fizzles out)
+  const R = w && w.R ? w.R : CARDS.well.lv[0], small = how === 'fizzle' || how === 'scrap';
+  spawn({kind: 'implode', x, y, R: small ? 26 : R, life: small ? 0.35 : 0.5, size: 1});
+  spawn({kind: 'flash', x, y, size: small ? 40 : 90, life: small ? 0.15 : 0.22, el: 'well'});
+  for (let i = 0; i < (small ? 6 : 16); i++) { const a = fr(0, 6.28), r = fr(0.5, 1) * (small ? 24 : R * 0.8); spawn({kind: 'mote', x: x + Math.cos(a) * r, y: y + Math.sin(a) * r, vx: -Math.cos(a) * r * 3, vy: -Math.sin(a) * r * 3, drag: 0.5, life: fr(0.22, 0.34), size: fr(1.6, 2.8)}); }
+  if (!small) { G.shake = Math.max(G.shake, 4); buzz(30); }
+  sfx(small ? 'fizz' : 'implode');
+}
+function drawWellField(w) {        // its field on the floor, when it isn't light in the 3D scene: darkening toward its middle in dark violet, its edge faint
+  const L = wellLook(w); if (!(L.on > 0.01)) return;
+  const R = L.R, x = w.x, y = w.y, g = ctx.createRadialGradient(x, y, 0, x, y, R), a = L.on;
+  g.addColorStop(0, `rgba(8,2,16,${(0.75 * a).toFixed(3)})`); g.addColorStop(0.22, `rgba(60,14,110,${(0.45 * a).toFixed(3)})`); g.addColorStop(0.6, `rgba(${EL.well.rgb},${(0.14 * a).toFixed(3)})`); g.addColorStop(0.97, `rgba(${EL.well.rgb},${(0.05 * a).toFixed(3)})`); g.addColorStop(1, `rgba(${EL.well.rgb},0)`);
+  ctx.save(); ctx.globalAlpha = 1; ctx.fillStyle = g; ell(x, y, R, R);
+  ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round'; ctx.strokeStyle = `rgba(${EL.well.rgb},${(0.35 * a).toFixed(3)})`; ctx.lineWidth = 2;
+  for (let i = 0; i < 3; i++) {    // three arms winding in
+    ctx.beginPath();
+    for (let j = 0; j <= 16; j++) { const u = 1 - j / 16, r = R * (0.2 + 0.78 * u), an = i * 2.094 + G.t * 2.2 - Math.log(r / R) * 1.8; const px = x + Math.cos(an) * r, py = y + Math.sin(an) * r; if (j) ctx.lineTo(px, py); else ctx.moveTo(px, py); }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawWell(w) {             // the 8 Ball itself when there is no model of it: a ball of black glass, its white 8 turning with it as it rolls, its window glowing
+  const K = CARDS.well, L = wellLook(w), r = K.r * L.s; if (r < 0.3) return;
+  const x = w.x, y = w.y - r, turn = (w.roll || 0) / K.r, ra = w.ra || 0;
+  ownMark(w.x, w.y + 1, (K.r + 4) * L.s, (K.r + 4) * 0.4 * L.s, SIDE[w.own], 0.9, 0.8);   // whose it is
+  if (w.st === 'idle' && w.own === 'p') grabCue(w.x, w.y - 6, drawing && drawing.star === w, L.t, 18 * L.s);   // yours and waiting: where a swipe picks it up
+  tag(w, w.x, w.y - 2 * r - 12, 'well', w.max ? w.hp / w.max : null, L.s);
+  ctx.save();
+  ctx.globalAlpha = 0.3; ctx.fillStyle = '#0b0614'; ell(x + 1.5, w.y, r * 0.95, r * 0.35);   // its shadow on the floor
+  ctx.globalAlpha = 1;
+  const g = ctx.createRadialGradient(x - r * 0.35, y - r * 0.45, r * 0.05, x, y, r); g.addColorStop(0, '#6a5a82'); g.addColorStop(0.3, '#1c1328'); g.addColorStop(1, '#030205');
+  ctx.fillStyle = g; ell(x, y, r, r);
+  const fx = Math.cos(turn), mx = Math.cos(ra) * Math.sin(turn), my = Math.sin(ra) * Math.sin(turn);   // where its 8 has rolled to (on the near side while fx > 0)
+  ctx.save(); ctx.beginPath(); ctx.arc(x, y, r, 0, 6.2832); ctx.clip();
+  if (fx > -0.2) { const cx = x + mx * r * 0.8, cy = y + my * r * 0.8 - r * 0.15, k = clamp(fx + 0.2, 0, 1); ctx.globalAlpha = k; ctx.fillStyle = '#f4f2f7'; ell(cx, cy, r * 0.42, r * 0.42); ctx.fillStyle = '#08060c'; ctx.font = `900 ${(r * 0.62).toFixed(1)}px Georgia, serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('8', cx, cy + r * 0.04); }
+  if (fx < 0.2) { const cx = x - mx * r * 0.8, cy = y - my * r * 0.8, k = clamp(0.2 - fx, 0, 1) * clamp(L.light / 2, 0.3, 1); ctx.globalAlpha = k; ctx.fillStyle = '#b070ff'; ctx.beginPath(); ctx.moveTo(cx, cy - r * 0.3); ctx.lineTo(cx + r * 0.27, cy + r * 0.18); ctx.lineTo(cx - r * 0.27, cy + r * 0.18); ctx.closePath(); ctx.fill(); }
+  ctx.restore();
+  ctx.globalAlpha = 0.55; ctx.fillStyle = '#ffffff'; ell(x - r * 0.38, y - r * 0.45, r * 0.22, r * 0.13);   // the shine on its glass
+  if (L.on > 0.02) { ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 0.5 * L.on; spr('well', x, y, r * 4.4, 0.55 * L.on); }
+  ctx.restore();
+}
+function wellLens(q) {             // the floor round a pulling 8 Ball, bent toward it as through a lens of gravity: rings of the floor drawn back in, smaller and turned
+  // further the nearer its middle (the floor's own picture, in 2D under the models: nothing goes up to the GPU for it)
+  q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over';
+  for (const w of G.wells) {
+    const on = wellOn(w); if (!(on > 0.02)) continue;
+    const p = cam.project(w.x, w.y, 0), cx = p.x * dpr, cy = p.y * dpr, sx = w.R * p.k * dpr, sy = Math.abs(cam.rowY(w.y + w.R) - cam.rowY(w.y - w.R)) / 2 * dpr;
+    if (!(sx > 6 && sy > 3)) continue;
+    const L = LENS.c || (LENS.c = document.createElement('canvas')), pw = Math.ceil(2 * sx), ph = Math.ceil(2 * sy);
+    if (L.width < pw || L.height < ph) { L.width = Math.max(L.width, pw); L.height = Math.max(L.height, ph); }
+    const lg = L.getContext('2d'); lg.clearRect(0, 0, pw, ph); lg.drawImage(q.canvas, cx - sx, cy - sy, pw, ph, 0, 0, pw, ph);   // the floor there, as it is
+    for (let i = 1; i <= LENS.n; i++) {   // outermost first: each ring smaller and turned a little more
+      const u = 1 - (i - 1) / LENS.n, k = (i / LENS.n) ** 1.6 * on, sc = 1 - LENS.pinch * k, rot = LENS.turn * k * Math.sin(G.t * 0.7 + (w.seed || 0)) * 0.3 + LENS.turn * k;
+      q.save(); q.beginPath(); q.ellipse(cx, cy, sx * u, sy * u, 0, 0, 6.2832); q.clip();
+      q.setTransform(1, 0, 0, 1, cx, cy); q.scale(1, sy / sx); q.rotate(rot); q.scale(sc, sc); q.scale(1, sx / sy);
+      q.drawImage(L, 0, 0, pw, ph, -sx, -sy, pw, ph);
+      q.restore();
+    }
+  }
+}
+const LENS = {c: null, n: 6, pinch: 0.16, turn: 0.35};   // rings, how much smaller the floor at its middle is drawn, how far it is turned there (radians)
+function well3d(w, t) {            // its field as light (fx3d): the floor darkening toward its middle, dark violet arms winding in, its edge; motes of light spiralling in; its core's glow
+  const L = wellLook(w), on = L.on, R = L.R, V = FXC.well, sd = ((+w.id || 0) * 0.618) % 1;
+  if (w.st === 'idle') { fq(FXK.pool, w.x, w.y, 0, 22 * L.s, V, 0.35 * L.wait * L.s); return; }   // waiting: a faint glow under it
+  if (on <= 0.01) return;
+  fq(FXK.vortex, w.x, w.y, 0.06, R, V, 0.95, -t * 0.6 - sd * 6, sd, on, CARDS.well.core);
+  fq(FXK.orb, w.x, w.y, CARDS.well.r * L.s, 24 * L.s, V, 0.38 * on + 0.15 * Math.sin(t * 6 + sd * 9));
+  const N = 18, sp = 1.4;           // motes of light spiralling in to it, faster and brighter as they near it
+  for (let i = 0; i < N; i++) {
+    const ph = (t * 0.55 + i / N + sd) % 1, u = 1 - ph, r = R * (0.12 + 0.88 * u ** 1.3), an = i * 2.399 + sd * 6 + sp * Math.log(R / r) * 2.2 - t * 0.8;
+    const x = w.x + Math.cos(an) * r, y = w.y + Math.sin(an) * r, v = R * 1.3 * 0.55, tx = -Math.sin(an), ty = Math.cos(an), rx = -Math.cos(an), ry = -Math.sin(an);
+    const k = (1 - u) ** 0.6, a = on * Math.min(1, ph * 6) * (0.35 + 0.65 * k);
+    fq(FXK.ember, x, y, 2 + 6 * u, 1 + 1.2 * k, i % 3 ? V : FXC.white, a, 0, 0, 0, (rx * 0.6 + tx * 0.8) * v * (0.5 + k), (ry * 0.6 + ty * 0.8) * v * (0.5 + k), 0);
+  }
 }
 function fxBear(x, y, s) {        // a splash, and a cub of water stands up out of it
   castAct(s, 'bear', x, y);
@@ -3916,6 +4266,7 @@ function mineAt(p, sides, kind = null, slack = 0) {   // the construct of sides'
   for (const d of G.shots) if (own.has(d.own) && d.staged && !d.dead && d.held == null) at('shot', d, d.x, d.y - 13, 16);
   for (const c of G.crawlers) if (own.has(c.own) && c.st === 'idle') { const q = crawlPos(c); at('crawler', c, q.x, q.y, 16); }
   for (const b of G.bears) if (own.has(b.own) && b.st === 'idle') at('bear', b, b.x, b.y - 6, 16);
+  for (const w of G.wells) if (own.has(w.own) && w.st !== 'gone') at('well', w, w.x, w.y - 6, 16);
   return out.sort((a, b) => a.d - b.d)[0] || null;
 }
 function scrapMine(e) {             // your double tap: on the guest's phone the host is asked (and it shows at once); otherwise it's gone now
@@ -3934,6 +4285,7 @@ function scrap(e) {                 // a construct taken away (double-tapped): g
   else if (k === 'hand') o.gone = true;
   else if (k === 'shot') { o.dead = true; G.shots = G.shots.filter(d => d !== o); }
   else if (k === 'crawler' || k === 'bear') o.st = 'gone';
+  else if (k === 'well') { o.st = 'gone'; G.wells = G.wells.filter(q => q !== o); }   // its pull is gone with it
   log('scrap', {own, kind: k, id: o.id, x: r1(e.x), y: r1(e.y)}); netEv('X', own, r1(e.x), r1(e.y));
   fxScrap(e.x, e.y);
 }
@@ -3978,13 +4330,17 @@ function release(pts) {          // the stroke is gone the moment the finger lif
 }
 function flickStar(pts, held) {   // a touch that began on one of your waiting stars: a long enough swipe throws it that way; a tap leaves it be (in the Sandbox, theirs too)
   if (G.phase !== 'play') return;
-  const st = held && (held.kind === 'laser' ? held.st === 'idle' && G.lasers.includes(held) : held.kind === 'bear' ? held.st === 'idle' && G.bears.includes(held) : held.kind === 'crawler' ? held.st === 'idle' && G.crawlers.includes(held) : held.staged && G.shots.includes(held)) ? held : nearAim(held && held.own ? G[held.own] : SB && pts[0].y < H / 2 ? G.b : G.p, pts[0], C.grab * 1.5); if (!st) return;
+  const st = held && (held.kind === 'laser' ? held.st === 'idle' && G.lasers.includes(held) : held.kind === 'bear' ? held.st === 'idle' && G.bears.includes(held) : held.kind === 'well' ? held.st === 'idle' && G.wells.includes(held) : held.kind === 'crawler' ? held.st === 'idle' && G.crawlers.includes(held) : held.staged && G.shots.includes(held)) ? held : nearAim(held && held.own ? G[held.own] : SB && pts[0].y < H / 2 ? G.b : G.p, pts[0], C.grab * 1.5); if (!st) return;
   const f = G[st.own] || G.p, fw = f.side === 'p' ? -1 : 1;   // whose it is, and which way is forward for it
   const a = pts[0], b = pts[pts.length - 1], dx = b.x - a.x, dy = b.y - a.y, c = Math.hypot(dx, dy);
   if (T.mode) { T.quiet = T.clock + 0.4; T.idle = T.clock; }
   if (c < C.throwMin * C.W) { ring(st.x, st.y, SIDE[f.side].main, 8, 24, 0.25, 2); log('tap', {len: +c.toFixed(1)}); if (T.mode) tutMiss(); return; }
   if (st.kind === 'bear') {        // a water bear: the swipe sends it walking that way, any way at all
     if (net.role === 'guest') netSend(dx / c, dy / c, st); else sendBear(f, dx / c, dy / c, st);
+    return;
+  }
+  if (st.kind === 'well') {        // a Gravity 8 Ball: the flick rolls it that way, any way at all, further the longer it is
+    if (net.role === 'guest') netRoll(dx / c, dy / c, rollDist(c), st); else rollWell(f, dx / c, dy / c, rollDist(c), st);
     return;
   }
   if (st.kind === 'crawler') {     // a crawler: the swipe sends it walking that way, at them
@@ -4094,6 +4450,14 @@ function botU(s) {                // a U aimed at you (an arch on screen), drawn
   const w = s * rr(0.8, 1), h = s * rr(0.75, 0.95), pts = [];
   for (let i = 0; i <= 14; i++) { const a = Math.PI * i / 14; pts.push({x: -Math.cos(a) * w / 2 + rr(-0.8, 0.8), y: h / 2 - Math.sin(a) * h + rr(-0.8, 0.8)}); }
   return [{pts: rnd() < 0.5 ? pts : pts.reverse(), dur: rr(0.22, 0.3)}];
+}
+function botEight(s) {            // a figure 8 around (0, 0), s tall: begun at its top, round both loops either way, its ends just overlapping (now and then on its side)
+  const A = s * rr(0.24, 0.32), B = s * rr(0.46, 0.52), dir = rnd() < 0.5 ? 1 : -1, side = rnd() < 0.15, t0 = Math.PI / 2, pts = [];
+  for (let i = 0; i <= 34; i++) {
+    const t = t0 + dir * (i / 34) * 6.2832 * 1.04, x = A * Math.sin(2 * t) + rr(-0.7, 0.7), y = -B * Math.sin(t) + rr(-0.7, 0.7);
+    pts.push(side ? {x: y, y: x} : {x, y});
+  }
+  return [{pts, dur: rr(0.34, 0.44)}];
 }
 function botO(s) {                // an O around (0, 0), drawn either way, its ends just overlapping
   const r = s * rr(0.42, 0.52), dir = rnd() < 0.5 ? 1 : -1, a0 = rr(0, 6.28), sq = rr(0.92, 1.06), pts = [];
@@ -4498,6 +4862,8 @@ function update(dt, rdt) {
   G.melts = G.melts.filter(m => m.t < m.life);
   for (const c of G.crawlers) crawlStep(c, dt, live);
   for (const b of G.bears) bearStep(b, dt, live);
+  for (const w of G.wells) wellStep(w, dt, live);   // Gravity 8 Balls: rolling, pulling, imploding
+  G.wells = G.wells.filter(w => w.st !== 'gone');
   wetStep(dt);
   if (net.role !== 'guest') knockStep(dt);   // what a bomb knocked slides to a stop
   for (const c of G.lasers.slice()) laserStep(c, dt, live);   // before the stars move: a beam takes them where they are
@@ -4524,6 +4890,7 @@ function update(dt, rdt) {
     if (d.staged) { if (live && net.role !== 'guest') stagedTouch(d); continue; }   // waiting to be flicked: it moves nowhere, but whatever reaches it still meets it
     let gd = net.role === 'guest' && d.held == null ? dt * gateCut(d.own, d.y, (d.vy || 0) * dt, d.el === 'ball' ? CARDS.ball.r : C.shotR) : dt;   // on the guest's phone too the striped wall holds it
     if (net.role === 'guest' && d.held == null && gd === dt) { gd *= netPace(d, d.vx || 0, d.vy || 0, dt); d.wk = (d.wk || 0) + dt - gd; }   // what it is off by, worked off as it flies
+    if (net.role === 'guest' && d.held == null) gravShot(d, gd);   // an 8 Ball's pull bends it here too, between the host's words
     if (net.role === 'guest' && d.cv && !d.staged && d.held == null) curveStep(d, Math.hypot(d.vx, d.vy) * gd);
     const what = net.role === 'guest' ? (d.held != null ? d.ht = (d.ht || 0) + dt : (d.x += (d.vx || 0) * gd, d.y += d.vy * gd), null) : fly(d, dt, live);
     if (net.role === 'guest' && d.held != null && d.sw) { const p = swingAt(d.sw, d.ht); d.x = p.x; d.y = p.y; }   // round the hand's loop
@@ -4598,6 +4965,7 @@ function firstSurface(x, y, ex, ey, own, R, last, live, el) {   // the first wal
 function fly(d, dt, live, on) {  // move one star or ball: the first thing in its path takes it. A star shatters on whatever it meets that it can't break with health to spare (on: flying on after one it did); a ball comes off walls and edges while it has bounces left
   if (d.staged) return null;      // a waiting one touches nothing
   if (d.held != null) return holdStep(d, dt);   // in a rubber hand's grip
+  if (!on) gravShot(d, dt);       // any 8 Ball's field it is in pulls it (a force: its momentum carries it on)
   if (d.cv && !on) curveStep(d, Math.hypot(d.vx, d.vy) * dt);
   const ball = d.el === 'ball', R = ball ? CARDS.ball.r : C.shotR, ex = d.vx * dt, ey = d.vy * dt, L2 = ex * ex + ey * ey, foe = d.own === 'p' ? G.b : G.p;
   const s = firstSurface(d.x, d.y, ex, ey, d.own, R, d.last, live, d.el), RC = R + CARDS.crawler.size;
@@ -4611,6 +4979,13 @@ function fly(d, dt, live, on) {  // move one star or ball: the first thing in it
     if (b.own === d.own || b.st === 'gone' || aloft(b)) continue;
     const bx = b.x, by = b.y - 6 - b.lift, t = L2 ? clamp(((bx - d.x) * ex + (by - d.y) * ey) / L2, 0, 1) : 0;
     if (t < tt && Math.hypot(d.x + ex * t - bx, d.y + ey * t - by) <= R + CARDS.bear.size) { tt = t; what = 'bear'; hb = b; }
+  }
+  let hw = null;
+  for (const w of G.wells) {      // the other side's 8 Ball, waiting, rolling or pulling: the ball itself (its own side's stars and bombs go over it)
+    if (w.own === d.own || w.st === 'gone') continue;
+    if (Math.hypot(d.x - w.x, d.y - w.y) <= CARDS.well.r + R && ex * (w.x - d.x) + ey * (w.y - d.y) <= 0) continue;   // coming away off it already (a bomb it turned)
+    const t = circIn(d.x, d.y, ex, ey, w.x, w.y, CARDS.well.r + R);
+    if (t < tt) { tt = t; what = 'well'; hw = w; }
   }
   for (const h of G.hands) {      // a rubber hand's reach, either side's: it catches anything but what it just threw, and a catch is never a hit or a bounce
     if (h.id === d.from || !handFree(h)) continue;   // one being eaten catches nothing
@@ -4638,6 +5013,12 @@ function fly(d, dt, live, on) {  // move one star or ball: the first thing in it
   if (what === 'meet') return meet(d, hq) ? (tt < 1 ? fly(d, dt * (1 - tt), live, true) : null) : what;   // two flying: the one with health left flies on
   if (what === 'crawler') { const on = crawlTake(hc, d); if (ball) { boom(d, what); return what; } return on ? (tt < 1 ? fly(d, dt * (1 - tt), live, true) : null) : what; }   // a star hurts it, and flies on only if that breaks it with health to spare; a bomb goes off on it, for its damage
   if (what === 'bear') { const on = bearTake(hb, d); if (ball) { boom(d, what); return what; } return on ? (tt < 1 ? fly(d, dt * (1 - tt), live, true) : null) : what; }   // a water bear: the same, and the star's salt ionizes it
+  if (what === 'well') {          // a star hurts it and shatters on it (or breaks it and flies on); a bomb comes off it, unhurt, or goes off on it on its last bounce
+    const px = d.x - hw.x, py = d.y - hw.y, L = Math.hypot(px, py) || 1;
+    if (ball) return rebound(d, what, hw, px / L, py / L, 'g' + hw.id);
+    if (wellTake(hw, d)) return tt < 1 ? fly(d, dt * (1 - tt), live, true) : null;
+    crack(d, what); return what;
+  }
   if (what === 'end') { strike(d, foe); if (ball) boom(d, what); return what; }
   if (what === 'cell' || what === 'cannon') {   // a star drains a battery and shatters on it (or empties it and flies on); a bomb drains it too, knocks it (or a cannon) back and tips it over, and comes off it
     if (!ball) { if (what === 'cell' && cellTake(s.w, d)) return null; crack(d, what); return what; }
@@ -4993,6 +5374,7 @@ function netCast(card, f, x, y) {  // the guest's cast: shown at once, sent unti
   else if (card === 'mirror') { const mw = stat('mirror', ob.lvl.mirror || 1); x = clamp(x, mw / 2, C.W - mw / 2); y = clamp(y, lo + 8, hi - 8); fxMirrorUp(x, y, 'p'); }
   else if (card === 'bear') { x = clamp(x, 18, C.W - 18); y = clamp(y, lo + 12, hi - 8); fxBear(x, y, 'p'); }
   else if (card === 'battery') { x = clamp(x, 16, C.W - 16); y = clamp(y, lo + 14, hi - 6); fxCell(x, y, 'p'); }
+  else if (card === 'well') { x = clamp(x, 16, C.W - 16); y = clamp(y, lo + 12, hi - 8); fxWell(x, y, 'p'); }
   net.out.push([++net.cseq, KINDS.indexOf(card), 0, r1(x), r1(y)]);
   if (net.out.length > 10) net.out.shift();
   net.dirty = true;
@@ -5033,6 +5415,16 @@ function netSend(ux, uy, b) {     // the guest's swipe from its water bear: it s
   if (net.out.length > 10) net.out.shift();
   net.dirty = true;
   log('send', {own: 'p', net: net.cseq, ux: r3(ux), uy: r3(uy)});
+  return true;
+}
+function netRoll(ux, uy, D, w) {  // the guest's flick of its 8 Ball: it rolls here at once; the host rolls the same one for real
+  if (!w || w.st !== 'idle' || G.phase !== 'play') return false;
+  const v = rollV(clamp(D, 0, H));
+  w.st = 'roll'; w.staged = false; w.vx = ux * v; w.vy = uy * v; w.t = 0; w.D = D; w.lt = G.t; w.cn = net.cseq + 1; fxRoll(w, 'p');
+  net.out.push([++net.cseq, KINDS.indexOf('well'), 1, Math.round(ux * 1000), Math.round(uy * 1000), r1(w.x), r1(w.y), Math.round(D / H * 1000)]);
+  if (net.out.length > 10) net.out.shift();
+  net.dirty = true;
+  log('roll', {own: 'p', net: net.cseq, ux: r3(ux), uy: r3(uy), dist: r1(D)});
   return true;
 }
 function netCrawl(ux, uy, c) {    // the guest's swipe from its crawler: it sets off here at once; the host sends the same one for real
@@ -5080,7 +5472,8 @@ function sendSnap() {             // host: the whole duel, as it is now
     lz: G.lasers.map(c => [c.id, c.own === 'p' ? 0 : 1, r1(c.x), r1(c.y), c.st === 'charge' || c.st === 'fire' ? 1 : 0, Math.round(c.ux * 1000), Math.round(c.uy * 1000), Math.round(c.t * 100) / 100, c.st === 'fire' ? Math.round(c.bt * 100) / 100 : -1, share(c), ...knockOut(c)]),
     mr: G.mirrors.map(m => [m.id, m.own === 'p' ? 0 : 1, r1(m.x), r1(m.y), m.w, 1, Math.round((m.a || 0) * 1000), Math.ceil(m.hp), m.max, ...knockOut(m)]),   // (1: the beams it turns, for an older phone)
     br: G.bears.filter(b => b.st !== 'gone').map(b => [b.id, b.own === 'p' ? 0 : 1, r1(b.x), r1(b.y), BST.indexOf(b.st), Math.round(b.ux * 1000), Math.round(b.uy * 1000), Math.round(b.t * 100) / 100, b.wet, b.ion ? 1 : 0, Math.round(b.z || 0), share(b), swingOut(b)]),
-    bt: G.cells.map(c => [c.id, c.own === 'p' ? 0 : 1, r1(c.x), r1(c.y), c.r, ...knockOut(c), Math.ceil(c.hp || 0), c.max || 0]),   // its charge after its knock (an older phone stops before it)
+    bt: G.cells.map(c => [c.id, c.own === 'p' ? 0 : 1, r1(c.x), r1(c.y), c.r, ...knockOut(c), Math.ceil(c.hp || 0), c.max || 0]),
+    gw: G.wells.filter(w => w.st !== 'gone').map(w => [w.id, w.own === 'p' ? 0 : 1, r1(w.x), r1(w.y), WST.indexOf(w.st), Math.round(w.t * 100) / 100, r1(w.vx), r1(w.vy), r1(w.R), Math.round(w.pk / H * 1000), share(w)]),   // Gravity 8 Balls (an older phone passes them by)   // its charge after its knock (an older phone stops before it)
     sh: G.shots.map(d => [d.id, d.own === 'p' ? 0 : 1, r1(d.x), r1(d.y), d.staged ? 1 : 0, r1(d.vx || 0), r1(d.vy || 0), (d.touch ? 1 : 0) | (d.fast ? 2 : 0) | (d.el === 'ball' ? 4 : 0), d.held == null ? -1 : d.held, d.bnc || 0, hpOf(d), Math.round((d.sol || 0) * 100) / 100, d.sw && d.held != null ? [Math.round(d.ht * 100) / 100, Math.round(d.sw.a0 * 1000), Math.round(d.sw.da * 1000), Math.round(d.sw.T * 1000), r1(d.sw.r0)] : 0]), ev: net.evs.filter(o => G.t - o.t < 2).map(o => o.e), ack: net.ack, ink: inkOf(), lv: myLv(), wt: holding()})});
 }
 function sendGuest() { net.dirty = false; pres({g: trim({vs: net.vs, r: net.r, H: r1(H), c: net.out, ink: inkOf(), lv: myLv(), mh: myHp(), au: G.myAu || 0, wt: holding()})}); }
@@ -5112,7 +5505,7 @@ function hostIn(g) {              // host: your friend's stroke, card levels and
     net.ack = n;
     if (c[1] === 'x') {             // the guest double-tapped one of its constructs away: the one of that kind nearest where it stands on their screen
       const at = {x: clamp(num(c[3], C.W / 2), 0, C.W), y: mapY(clamp(num(c[4], Hs * 0.75), 0, Hs), Hs, H)}, k = String(c[2]);
-      const hit = G.phase === 'play' && ['wall', 'mirror', 'cell', 'laser', 'hand', 'shot', 'crawler', 'bear'].includes(k) ? mineAt(at, [G.b], k, 30) : null;
+      const hit = G.phase === 'play' && ['wall', 'mirror', 'cell', 'laser', 'hand', 'shot', 'crawler', 'bear', 'well'].includes(k) ? mineAt(at, [G.b], k, 30) : null;
       if (hit) scrap(hit);
       continue;
     }
@@ -5132,6 +5525,11 @@ function hostIn(g) {              // host: your friend's stroke, card levels and
       const at = {x: clamp(num(c[5], C.W / 2), 0, C.W), y: mapY(clamp(num(c[6], Hs * 0.75), 0, Hs), Hs, H)};
       const cr = G.crawlers.filter(o => o.own === 'b' && o.st === 'idle').sort((p, q) => Math.hypot(p.x - at.x, p.y - at.y) - Math.hypot(q.x - at.x, q.y - at.y))[0];
       sendCrawler(G.b, num(c[3], 0) / 1000, -num(c[4], -1000) / 1000, cr); continue;
+    }
+    if (num(c[2], 0) === 1 && card === 'well') {   // the guest rolled one of its 8 Balls: the waiting one nearest where they touched it, as far as they flicked it (in their arena heights)
+      const at = {x: clamp(num(c[5], C.W / 2), 0, C.W), y: mapY(clamp(num(c[6], Hs * 0.75), 0, Hs), Hs, H)};
+      const wb = G.wells.filter(o => o.own === 'b' && o.st === 'idle').sort((p, q) => Math.hypot(p.x - at.x, p.y - at.y) - Math.hypot(q.x - at.x, q.y - at.y))[0];
+      rollWell(G.b, num(c[3], 0) / 1000, -num(c[4], -1000) / 1000, clamp(num(c[7], 300), 0, 1000) / 1000 * H, wb); continue;
     }
     if (num(c[2], 0) === 1 && card === 'bear') {   // the guest sent one of its water bears walking: the waiting one nearest where they touched it
       const at = {x: clamp(num(c[5], C.W / 2), 0, C.W), y: mapY(clamp(num(c[6], Hs * 0.75), 0, Hs), Hs, H)};
@@ -5178,6 +5576,14 @@ function playEv(e, Hs) {          // guest: the host's hits and casts, as effect
     splashPud(x, y, s, clamp(num(e[6], CARDS.bear.lv[0]), 4, 30) * 1.5, lb); fxBearGone(x, y - (lb ? lb.lift : 0), how, lb); if (lb) lb.st = 'gone';
   }
   else if (e[1] === 'Y' && s === 'b') fxCell(X(3), Y(4), 'b');
+  else if (e[1] === '8s' && s === 'b') fxWell(X(3), Y(4), 'b');   // their Gravity 8 Ball: set down, rolled, hurt, gone
+  else if (e[1] === '8r' && s === 'b') fxRoll({x: X(3), y: Y(4), vx: num(e[5], 0) / 1000, vy: -num(e[6], 1000) / 1000}, 'b');
+  else if (e[1] === '8h') fxWellHit(X(3), Y(4), clamp(num(e[5], 20), 0, 999), G.wells.filter(o => Math.hypot(o.x - X(3), o.y - Y(4)) < 40)[0]);
+  else if (e[1] === '8x') {         // one gone: it implodes here too, and its pull with it (this phone's copy, nearest, goes at once)
+    const x = X(3), y = Y(4), lw = G.wells.filter(o => o.own === s && Math.hypot(o.x - x, o.y - y) < 60).sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y))[0];
+    if (lw) { lw.st = 'gone'; G.wells = G.wells.filter(o => o !== lw); }
+    fxWellGone(x, y, WGONE[num(e[5], 0) | 0] || 'out', lw);
+  }
   else if (e[1] === 'C') fxCharged(X(3), Y(4), s);   // a crawler ate a battery
   else if (e[1] === 'K') fxShort(X(3), Y(4), e[5] ? '' : 'Short circuit!');   // a charged crawler shorted out: into an end, or caught by a star
   else if (e[1] === 'I') { const W = ionize(X(3), Y(4), 24, e[5] == null ? null : num(e[5], -1)); if (e[5] != null) { salt('hit'); if (!W) fxIonize([], X(3), Y(4)); } }   // a star dissolved (or hit a bear): this phone's own copy of that water turns ionized
@@ -5388,6 +5794,22 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     nextB.push(b);
   }
   G.bears = nextB;
+  const oldW = new Map(G.wells.map(w => [w.id, w])), nextW = [];
+  for (const q of arr(g.gw).slice(0, 12)) {   // Gravity 8 Balls: kept rolling here between updates, and pulling here as the host's do
+    if (!Array.isArray(q)) continue;
+    const id = num(q[0], 0), own = q[1] ? 'p' : 'b', x = clamp(num(q[2], C.W / 2), 0, C.W), y = mapY(num(q[3], Hs / 2), Hs, H), st = WST[num(q[4], 2) | 0] || 'open', t = clamp(num(q[5], 0), 0, 60);
+    let w = oldW.get(id);
+    if (!w) w = {id, own, kind: 'well', x, y, st, staged: st === 'idle', t, born: G.t, vx: 0, vy: 0, spin: 0, roll: 0, seed: fr(0, 9)};
+    w.own = own; w.R = clamp(num(q[8], CARDS.well.lv[0]), 10, 300); w.pk = clamp(num(q[9], 500), 0, 3000) / 1000 * H; w.max = 100; w.hp = clamp(num(q[10], 100), 0, 100);
+    if (st === 'idle' && w.st === 'roll' && unheard(w, g)) { nextW.push(w); continue; }   // rolled here a moment ago: the host hasn't heard yet
+    if (w.st !== st || Math.abs(w.t - t) > 0.15) w.t = t;
+    const vx = num(q[6], 0), vy = -clamp(num(q[7], 0), -4000, 4000) * kk;
+    if (st === 'roll' && w.st === 'roll') { w.vx = vx; w.vy = vy; netOff(w, x, y); }   // between updates it rolls on here
+    else { w.x = x; w.y = y; w.ex = w.ey = 0; w.vx = st === 'roll' ? vx : 0; w.vy = st === 'roll' ? vy : 0; }
+    w.st = st; w.staged = st === 'idle';
+    nextW.push(w);
+  }
+  G.wells = nextW;
   if (Array.isArray(g.lv)) G.b.lv = Object.fromEntries(KINDS.map((k, i) => [k, clamp(num(g.lv[i], 1) | 0, 1, MAXLV)]));   // the host's card levels, for their chips
   const mx = arr(g.mx), mP = clamp(num(mx[1], C.hp) | 0, C.hp, LFLevel.maxHp()), mB = clamp(num(mx[0], C.hp) | 0, C.hp, LFLevel.maxHp());   // each side's health as the host plays it (an older host: the standard)
   const hp = arr(g.hp), hP = clamp(num(hp[1], mP), 0, mP), hB = clamp(num(hp[0], mB), 0, mB);
@@ -6632,6 +7054,10 @@ function sfx(n, v = 0) {
     else if (n === 'boing') { tone('sine', 240, 560, 0.12, 0.16); tone('triangle', 480, 900, 0.07, 0.05, 0.02); }   // rubber
     else if (n === 'flat') { tone('sine', 300, 110, 0.16, 0.12); hiss(0.1, 0.08, 900, 300, 'lowpass', 0.8); }
     else if (n === 'snap') { tone('sawtooth', 520, 90, 0.12, 0.12); hiss(0.14, 0.3, 3000, 800, 'bandpass', 1); }
+    else if (n === 'well') { swell(0.35, 0.16, 2600, 260, 1.2, 0, 0.25); tone('sine', 190, 55, 0.55, 0.2, 0.06); tone('triangle', 95, 62, 0.6, 0.05, 0.12); }   // an 8 Ball drawn: air sucked down into a low hum (a stand-in)
+    else if (n === 'roll8') { if (SMP.roll.buf) smpPlay(SMP.roll, 0.72); else { smpLoad(SMP.roll); tone('sine', 120, 90, 0.3, 0.12); } }   // an 8 Ball bowled: the bomb's roll, lower (it is glass, and heavier)
+    else if (n === 'knock8') { const k = v || 0.5; tone('sine', 260, 120, 0.12, 0.22 * k); hiss(0.08, 0.18 * k, 2400, 800, 'bandpass', 1); tone('triangle', 1900, 1500, 0.06, 0.03 * k); }   // glass knocking off something as it rolls
+    else if (n === 'implode') { swell(0.3, 0.3, 300, 3600, 1.1, 0, 0.04); tone('sine', 62, 30, 0.45, 0.5, 0.28); hiss(0.3, 0.25, 600, 120, 'lowpass', 0.8, 0.28); }   // an 8 Ball imploding: rushing in, then a thump
     else if (n === 'bounce') { tone('triangle', 900, 1500, 0.07, 0.08); tone('sine', 1800, 2400, 0.05, 0.04, 0.02); }
     else if (n === 'splash') { hiss(0.22, 0.3, 1800, 500, 'lowpass', 0.8); tone('sine', 520, 180, 0.12, 0.12); tone('sine', 900, 1400, 0.06, 0.05, 0.03); }   // a plop of water
     else if (n === 'hiss') { hiss(0.8, 0.22, 5000, 2500, 'highpass', 0.6); tone('sine', 300, 620, 0.1, 0.04); }   // acid neutralized: steam
@@ -6688,7 +7114,7 @@ function rumble(ms) {                // a real buzz lasting ms, not buzz()'s sin
 
 // ---------- drawing ----------
 const glow = {};
-for (const [k, rgb] of [['battery', EL.battery.rgb], ['ion', EL.ion.rgb], ['spear', EL.spear.rgb], ['wall', EL.wall.rgb], ['acid', EL.acid.rgb], ['crawler', EL.crawler.rgb], ['hand', EL.hand.rgb], ['ball', EL.ball.rgb], ['fuse', '255,166,64'], ['laser', EL.laser.rgb], ['bear', EL.bear.rgb], ['p', SIDE.p.rgb], ['b', SIDE.b.rgb]]) {
+for (const [k, rgb] of [['battery', EL.battery.rgb], ['ion', EL.ion.rgb], ['spear', EL.spear.rgb], ['wall', EL.wall.rgb], ['acid', EL.acid.rgb], ['crawler', EL.crawler.rgb], ['hand', EL.hand.rgb], ['ball', EL.ball.rgb], ['fuse', '255,166,64'], ['laser', EL.laser.rgb], ['bear', EL.bear.rgb], ['well', EL.well.rgb], ['p', SIDE.p.rgb], ['b', SIDE.b.rgb]]) {
   const c = document.createElement('canvas'); c.width = c.height = 64;
   const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   gr.addColorStop(0, `rgba(${rgb},.9)`); gr.addColorStop(0.4, `rgba(${rgb},.32)`); gr.addColorStop(1, `rgba(${rgb},0)`);
@@ -7396,6 +7822,19 @@ function drawBearPath(b, ux, uy) {   // sending it: the way it will walk, off th
   const z = P[P.length - 1]; guideEnd(z.x, z.y, 6, e.rgb || '11,58,106');
   ctx.restore(); ctx.globalAlpha = 1;
 }
+function drawWellPath(w, ux, uy, c) {   // rolling it: where it will roll (off the sides), and the field it will pull with where it stops
+  const P = wellRoute(w.x, w.y, ux, uy, rollDist(c)), e = EL.well, z = P[P.length - 1], n = Math.min(P.length - 1, 5);
+  if (n < 1) return;
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  guideLine(P, e.rgb, G.t); ctx.strokeStyle = e.dark;
+  const hx = P[n].x, hy = P[n].y, L = Math.hypot(hx - P[n - 1].x, hy - P[n - 1].y) || 1, ax = (hx - P[n - 1].x) / L, ay = (hy - P[n - 1].y) / L;
+  ctx.globalAlpha = 0.95; ctx.lineWidth = 3.2; ctx.beginPath(); ctx.moveTo(hx - ax * 10 - ay * 7, hy - ay * 10 + ax * 7); ctx.lineTo(hx, hy); ctx.lineTo(hx - ax * 10 + ay * 7, hy - ay * 10 - ax * 7); ctx.stroke();
+  const g = ctx.createRadialGradient(z.x, z.y, w.R * 0.15, z.x, z.y, w.R);   // its field, soft, where it will stop
+  g.addColorStop(0, `rgba(${e.rgb},0.22)`); g.addColorStop(0.7, `rgba(${e.rgb},0.08)`); g.addColorStop(1, `rgba(${e.rgb},0)`);
+  ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(z.x, z.y, w.R, 0, 2 * Math.PI); ctx.fill();
+  guideEnd(z.x, z.y, 7, e.rgb);
+  ctx.restore(); ctx.globalAlpha = 1;
+}
 function drawCrawlPath(c, ux, uy) {   // sending it: the way it will walk, off the sides, to the first wall of theirs it will eat (or their end)
   const P = crawlRoute(c, ux, uy), e = EL.crawler, z = P[P.length - 1];
   if (P.length < 2) return;
@@ -7597,6 +8036,7 @@ function drawFlick(pts, st) {     // throwing: which way the star will go if you
   const a = pts[0], b = pts[pts.length - 1], dx = b.x - a.x, dy = b.y - a.y, c = Math.hypot(dx, dy);
   if (c < C.throwMin * C.W) return;   // not far enough yet: a tap leaves it be
   if (st.kind === 'bear') return drawBearPath(st, dx / c, dy / c);
+  if (st.kind === 'well') return drawWellPath(st, dx / c, dy / c, c);
   if (st.kind === 'crawler') { const u = crawlAim(G[st.own] || G.p, dx / c, dy / c); return u && drawCrawlPath(st, u.x, u.y); }
   const k = st.kind !== 'laser' && st.el !== 'ball' ? curveOf(pts, st, G[st.own] || G.p) : null;
   if (k && k.cv) {                // a bent swipe: the whole curve it will fly
@@ -7892,6 +8332,13 @@ function drawFx(at) {             // at: tilted, stands each one up where it is 
       ctx.restore();
       continue;
     }
+    if (q.kind === 'mote') { const r = q.size * (1 - 0.4 * k); ctx.globalAlpha = a; ctx.fillStyle = '#c99bff'; ell(q.x, q.y, r, r); continue; }   // a mote of light drawn into an 8 Ball
+    if (q.kind === 'implode') {    // an 8 Ball imploding: its field rushing in to its middle, darkness behind it
+      const R = q.R * Math.max(0, 1 - Math.pow(k, 0.65));
+      ctx.save(); ctx.globalAlpha = 0.5 * a; ctx.fillStyle = '#0a0214'; ell(q.x, q.y, R * 0.7, R * 0.7);
+      ctx.globalAlpha = 0.85 * (1 - k * 0.5); ctx.strokeStyle = EL.well.main; ctx.lineWidth = 3 + 4 * k; ellPath(q.x, q.y, R, R); ctx.stroke(); ctx.restore();
+      continue;
+    }
     if (q.kind === 'bubble') { ctx.globalAlpha = a * 0.85; ctx.fillStyle = 'rgba(214,255,170,.35)'; ctx.strokeStyle = EL.acid.main; ctx.lineWidth = 1; ellPath(q.x, q.y, q.size * (0.5 + k * 0.7), q.size * (0.5 + k * 0.7)); ctx.fill(); ctx.stroke(); }
     else if (q.kind === 'drop') { ctx.globalAlpha = a; ctx.fillStyle = q.col || EL.acid.main; ell(q.x, q.y, q.size, q.size); }
     else if (q.kind === 'steam') { ctx.globalAlpha = a * 0.55; ctx.fillStyle = '#ffffff'; ell(q.x, q.y, q.size * (0.6 + k * 0.9), q.size * (0.6 + k * 0.9)); ctx.globalAlpha = a * 0.3; ctx.strokeStyle = '#9ccff5'; ctx.lineWidth = 1; ctx.stroke(); }
@@ -8016,11 +8463,12 @@ function scene(board) {           // the whole arena in board units, onto ctx as
   if (PT.floor) PT.floor(ctx);                   // the playtest's marks on the floor
   for (const a of G.acids) drawZone(a, false);   // acid pools, under the walls
   drawPuddles();                                 // water a bear left on the floor
+  for (const w of G.wells) drawWellField(w);     // a Gravity 8 Ball's field
   for (const c of G.cells) drawCell(c);          // batteries, on the floor
   for (const c of G.crawlers) { const v = voltOf(c); if (v) chargeZone(v.x, v.y, v.r, clamp(1 - (G.t - (c.zt == null ? -9 : c.zt)) / 0.6, 0, 1), SIDE[c.own] || SIDE.b, c.age, clamp((G.t - (c.vt == null ? -9 : c.vt)) / 0.3, 0, 1)); }   // a charged crawler's charge radius, walking with it
   const crawling = G.crawlers.filter(c => c.st === 'crawl' || c.st === 'cell' || c.st === 'idle'), floorBears = G.bears.filter(b => b.st !== 'gone' && b.lift < 3 && !aloft(b));
   const gate = gateUp() > 0 ? [{gate: 1, y: H / 2 + C.gateT / 2}] : [];   // the striped wall, in among them by where its foot is
-  for (const o of G.b.walls.concat(G.p.walls, crawling, floorBears, gate, G.mirrors).sort((a, b) => a.y - b.y)) { if (o.gate) drawGate(); else if (G.mirrors.includes(o)) drawMirror(o); else if (o.dir) drawCrawler(o); else if (o.kind === 'bear') drawBear(o); else drawWall(o); }   // nearer things in front: a crawler goes behind a wall it walks up to from the far side
+  for (const o of G.b.walls.concat(G.p.walls, crawling, floorBears, gate, G.mirrors, G.wells).sort((a, b) => a.y - b.y)) { if (o.gate) drawGate(); else if (G.mirrors.includes(o)) drawMirror(o); else if (o.dir) drawCrawler(o); else if (o.kind === 'bear') drawBear(o); else if (o.kind === 'well') drawWell(o); else drawWall(o); }   // nearer things in front: a crawler goes behind a wall it walks up to from the far side
   for (const m of G.melts) drawMelt(m);
   for (const c of G.crawlers) if (c.st === 'climb' || c.st === 'feed') drawCrawler(c);   // on top of the walls they are eating
   for (const b of G.bears) if (b.st !== 'gone' && b.lift >= 3 && !aloft(b)) drawBear(b);   // climbing over a wall
@@ -8256,6 +8704,7 @@ function tiltFloor(base = true) {   // tilted: the floor (base: the 3D arena has
   if (!gl) {
     for (const a of G.acids) drawZone(a, false);
     drawPuddles();
+    for (const w of G.wells) drawWellField(w);
     for (const c of G.crawlers) { const v = voltOf(c); if (v) chargeZone(v.x, v.y, v.r, clamp(1 - (G.t - (c.zt == null ? -9 : c.zt)) / 0.6, 0, 1), SIDE[c.own] || SIDE.b, c.age, clamp((G.t - (c.vt == null ? -9 : c.vt)) / 0.3, 0, 1)); }
   }
   for (const a of G.acids) drawZone(a, true);    // its edge too: flat on the floor (overhead it is drawn over the walls); in 3D, only the seconds it has left
@@ -8274,6 +8723,7 @@ function tiltThings() {           // tilted: what stands on the floor or flies o
     put((on ? on.y : c.y) + (on ? 0.01 : 0), () => crawler(c));   // on what it is eating: just in front of it
   }
   for (const b of G.bears) if (b.st !== 'gone') put(b.y + (b.lift >= 3 ? 0.01 : 0), () => { at(b.x, b.y); drawBear(b); });
+  for (const w of G.wells) put(w.y, () => { at(w.x, w.y); drawWell(w); });
   if (gateUp() > 0) put(H / 2 + C.gateT / 2, () => { at(C.W / 2, H / 2 + C.gateT / 2); drawGate(); });
   for (const m of G.mirrors) put(m.y, () => { at(m.x, m.y); drawMirror(m); });
   for (const m of G.melts) put(m.y, () => { at((m.x1 + m.x2) / 2, m.y); drawMelt(m); });
@@ -8437,6 +8887,7 @@ function render3d() {
   q.setTransform(1, 0, 0, 1, 0, 0); q.globalAlpha = 1; q.globalCompositeOperation = 'source-over';
   if (still) q.drawImage(chamberCv, 0, 0); else q.clearRect(0, 0, fl.width, fl.height);
   boardOnto(q, c, r, bw);
+  if (G.wells.length) wellLens(q);   // the floor bent round a Gravity 8 Ball
   const P1 = PERF.on ? performance.now() : 0;
   const T = things3d();
   document.body.classList.add('a3');
@@ -9074,6 +9525,7 @@ function things3d() {             // the models in the scene this frame
     const L = bearLook(b), q = 0.03 * L.wob * L.wob;   // a waddle from foot to foot
     T.push({key: b, m: 'bear', x: b.x, y: b.y, z: L.z, yaw: L.yaw, roll: L.wob * 0.09, sc: [L.s * (1 + q), L.s * (1 - q), L.s * (1 + q)], alpha: L.end, seam: 0.5 + 0.12 * Math.sin(L.t * 4) + (b.ion ? 0.5 : 0)});
   }
+  for (const w of G.wells) { const L = wellLook(w); T.push({key: w, m: 'well', x: w.x, y: w.y, z: 0, s: L.s, roll: w.roll || 0, ra: w.ra || 0, light: L.light}); }   // rolled over as far as it has rolled
   for (const h of G.hands) {
     const L = handLook(h);
     T.push({key: h, m: 'hand', x: L.P.x, y: L.P.y, z: L.z, yaw: L.yaw, pitch: L.pitch, roll: L.roll, sc: L.sc, pose: L.pose, tint: acid(L.eat, 0.5)});
@@ -9160,6 +9612,12 @@ function floor3d() {              // what of the models lies on the floor: whose
     ring(b.x, b.y, 17 * L.s, SIDE[b.own], 0.9 * L.end, 0.85);
     if (b.st !== 'walk' && b.own === 'p') grabRing(b.x, b.y - 10, drawing && drawing.star === b, L.t, 18 * L.s);
   }
+  for (const w of G.wells) {      // whose it is, under it; yours and waiting: where a swipe picks it up (its field is light: fx3d)
+    const L = wellLook(w);
+    if (!gl) drawWellField(w);
+    ring(w.x, w.y, CARDS.well.r + 4, SIDE[w.own], 0.9 * L.s, 0.85);
+    if (w.st === 'idle' && w.own === 'p') grabRing(w.x, w.y - 6, drawing && drawing.star === w, L.t, 18 * L.s);
+  }
   for (const h of G.hands) {      // the hole it comes up through, its reach and whose it is (its health is over it)
     const K = CARDS.hand, f = h.own === 'p' ? -1 : 1;
     handHole(h);
@@ -9198,6 +9656,7 @@ function over3d() {               // over the scene: what has no model yet, stoo
     if (b.ion && !gl) { at(b.x, b.y, L.z + 14 * L.s); spr('ion', b.x, b.y, 62 * L.s, (0.45 + 0.2 * Math.sin(L.t * 17)) * L.end); }
     at(b.x, b.y, L.z + F.bear.height * L.s + 6); tag(b, b.x, b.y, 'bear', hpK(b), clamp(L.pop * 2 - 1, 0, 1) * L.end);
   }
+  for (const w of G.wells) { const L = wellLook(w); at(w.x, w.y, 2 * CARDS.well.r * L.s + 8); tag(w, w.x, w.y, 'well', w.max ? w.hp / w.max : null, L.s); }   // its tag over it
   for (const h of G.hands) {      // eaten by acid; its tag over its palm (yours) or behind its socket (theirs)
     const L = handLook(h);
     if (L.eat && !gl) { at(L.P.x, L.P.y, L.z); spr('acid', L.P.x, L.P.y, 46, 0.55 * L.eat); }
@@ -9262,9 +9721,9 @@ function over3d() {               // over the scene: what has no model yet, stoo
 // electricity pulsing out to the edge of its reach, and sparks, drops, crystals of salt, steam and flashes particles at their true
 // height among the models. The 2D drawings stay for the 2D arena (no WebGL, and the tests' stand-in).
 const glfx = () => ar3() && !!(window.LFArena3D && LFArena3D.fx);
-const FXK = {ember: 1, crystal: 2, droplet: 3, acid: 4, steam: 5, bubble: 6, flare: 7, orb: 8, frost: 9, fire: 10, smoke: 11, dust: 12, pebble: 13, mist: 14, flake: 15, ring: 20, field: 21, pool: 22, arc: 23, caustic: 24, ripple: 25, scorch: 26, rift: 27};
+const FXK = {ember: 1, crystal: 2, droplet: 3, acid: 4, steam: 5, bubble: 6, flare: 7, orb: 8, frost: 9, fire: 10, smoke: 11, dust: 12, pebble: 13, mist: 14, flake: 15, ring: 20, field: 21, pool: 22, arc: 23, caustic: 24, ripple: 25, scorch: 26, rift: 27, vortex: 28, implode: 29};
 const FXQ = {q: new Float32Array(16 * 1600), n: 0}, FXL = {q: new Float32Array(8 * 1700), n: 0};
-const FXC = {laser: [0.93, 0.1, 0.24], bat: [1.0, 0.74, 0.12], volt: [0.42, 1.0, 0.66], ion: [0.2, 0.85, 1.0], acid: [0.4, 0.95, 0.12], ice: [0.82, 0.92, 1.0], bear: [0.3, 0.65, 1.0], white: [1, 1, 1], gold: [1.0, 0.8, 0.3], fuse: [1.0, 0.62, 0.2], fire: [1.0, 0.45, 0.1], blast: [1.0, 0.84, 0.55], dust: [0.84, 0.78, 0.72], stone: [0.95, 0.8, 0.72], grit: [0.84, 0.72, 0.62], lime: [0.72, 1.0, 0.3], mist: [0.62, 0.86, 0.42], shell: [0.1, 0.42, 0.2]};
+const FXC = {laser: [0.93, 0.1, 0.24], bat: [1.0, 0.74, 0.12], volt: [0.42, 1.0, 0.66], ion: [0.2, 0.85, 1.0], acid: [0.4, 0.95, 0.12], ice: [0.82, 0.92, 1.0], bear: [0.3, 0.65, 1.0], white: [1, 1, 1], gold: [1.0, 0.8, 0.3], fuse: [1.0, 0.62, 0.2], fire: [1.0, 0.45, 0.1], blast: [1.0, 0.84, 0.55], dust: [0.84, 0.78, 0.72], stone: [0.95, 0.8, 0.72], grit: [0.84, 0.72, 0.62], lime: [0.72, 1.0, 0.3], mist: [0.62, 0.86, 0.42], shell: [0.1, 0.42, 0.2], well: [0.55, 0.2, 0.95]};
 const FXCOL = new Map();
 const col01 = c => { let v = FXCOL.get(c); if (!v) FXCOL.set(c, v = /^#[0-9a-f]{6}$/i.test(c) ? rgb01(c) : [1, 1, 1]); return v; };
 const DROPS = new Map([   // a drop's colour says what it is: water, acid, something hot (sparks, embers), glass or salt
@@ -9452,6 +9911,7 @@ function fx3d() {                  // this frame's light, for js/arena3d.js
   }
   for (const d of G.shots) if (d.staged && forming(d)) form3d(d, t);   // a salt star forming out of the air
   for (const w of G.p.walls.concat(G.b.walls)) rift3d(w);           // the floor over a wall coming up
+  for (const w of G.wells) well3d(w, t);                            // a Gravity 8 Ball's field
   // stars and bombs in flight: a salt star trails frost and glows; a bomb's fuse burns
   for (const d of G.shots) {
     if (d.staged || d.held != null) { d.ftr = null; continue; }
@@ -9513,6 +9973,8 @@ function fx3d() {                  // this frame's light, for js/arena3d.js
         else { if (q.tp == null) { q.tp = fr(0, 6.28); q.ts = fr(6, 14); } const [z] = fall(q, h + 6, 70, 320); fq(FXK.crystal, q.x, q.y, z, q.size * 0.8, col01(q.col), a < 0.3 ? a / 0.3 : 1, q.rot, q.tp, q.ts); }
         break;
       }
+      case 'mote': fq(FXK.ember, q.x, q.y, h + 3 + 4 * a, q.size * 0.9, FXC.well, a, 0, 0, 0, q.vx, q.vy, 0); break;   // a mote of light drawn into an 8 Ball
+      case 'implode': fq(FXK.implode, q.x, q.y, 0.07, q.R, FXC.well, 1, 0, k); fq(FXK.orb, q.x, q.y, CARDS.well.r, 30 * a, FXC.well, 0.7 * a); break;   // its field rushing in, its glow going out
       default: q.gl = 0;
     }
   }
@@ -9593,6 +10055,7 @@ function fit() {
     for (const d of G.shots) { d.y *= k; if (d.hy != null) d.hy *= k; if (d.sw) d.sw.hy *= k; if (d.staged || d.held != null) continue; if (d.ux != null) setVel(d); else d.vy *= k; }
     for (const h of G.hands) h.y *= k;
     for (const o of G.lasers.concat(G.mirrors, G.bears, G.puds, G.cells)) o.y *= k;
+    for (const w of G.wells) { w.y *= k; w.vy *= k; w.pk *= k; }   // (its pull is in arena heights)
     for (const o of G.bolts) { o.y0 *= k; o.y1 *= k; }
     for (const b of G.beams) for (const q of b.segs) { q[1] *= k; q[3] *= k; }
     for (const f of [G.p, G.b]) for (const w of f.walls) w.y *= k;
@@ -10220,7 +10683,7 @@ function tutGo(step, fresh, again) {      // fresh: a retried match starts over 
     if (msg) later(1.9, () => { coach(msg); later(3.2, () => coach(null)); });
     return;
   }
-  G.p.slots = slots0(); G.b.slots = slots0(); G.p.walls = []; G.b.walls = []; G.shots = []; G.crawlers = []; G.hands = []; G.acids = []; G.melts = []; G.lasers = []; G.mirrors = []; G.beams = []; G.downs = []; G.bears = []; G.puds = []; G.cells = []; G.bolts = []; G.xp = {p: null, b: null}; G.bot.pen = null; G.gate = 0; G.gdown = null;
+  G.p.slots = slots0(); G.b.slots = slots0(); G.p.walls = []; G.b.walls = []; G.shots = []; G.crawlers = []; G.hands = []; G.acids = []; G.melts = []; G.lasers = []; G.mirrors = []; G.beams = []; G.downs = []; G.bears = []; G.puds = []; G.cells = []; G.bolts = []; G.wells = []; G.xp = {p: null, b: null}; G.bot.pen = null; G.gate = 0; G.gdown = null;
   hud();                            // health as the last lesson left it
   if (step === 'spear') { coach('Draw ^', '', true); if (!again) LFUI.guide.say([{say: 'This is the arena. Draw on your half and it comes to life! First, a Salt Ninja Star.', pose: 'talk'}]); hint('spear', C.W / 2, 0.75, 0.3 * C.W); }
   else if (step === 'curve') {      // game 1's second lesson: a wall in the way, and a star bent round it
@@ -12108,6 +12571,7 @@ window.LF = {
   laser: (s, x, y) => cast(G[s], 'laser', x, y), aim: (s, ux, uy) => net.role === 'guest' && s === 'p' ? netAim(ux, uy, newestCannon(G.p)) : aimCannon(G[s], ux, uy), mirror: (s, x, y) => cast(G[s], 'mirror', x, y), beamPath, tipOf, turnMirror, bounce, aimSeen,
   battery: (s, x, y) => cast(G[s], 'battery', x, y), ionize: (x, y) => ionize(x, y, C.shotR + 4), ionWater, discharge: c => discharge(c), pudHit,
   bear: (s, x, y) => cast(G[s], 'bear', x, y), send: (s, ux, uy) => net.role === 'guest' && s === 'p' ? netSend(ux, uy, newestBear(G.p)) : sendBear(G[s], ux, uy), botW, bearRoute,
+  well: (s, x, y) => cast(G[s], 'well', x, y), roll: (s, ux, uy, D) => net.role === 'guest' && s === 'p' ? netRoll(ux, uy, D == null ? rollDist(CARDS.well.reach) : D, newestWell(G.p)) : rollWell(G[s], ux, uy, D == null ? rollDist(CARDS.well.reach) : D), botEight, figure8, wellPull: (x, y) => wellPull(x, y), wellLook: w => wellLook(w), wellOn: w => wellOn(w), rollDist, wellRoute, wellShape,
   reset: (seed, gate) => { reset(seed); if (!gate) G.gate = 0; }, manual: on => { manual = on; }, bot: on => { botOn = on; },   // the checks start without the striped wall unless they ask for it
   gateCut,
   STAND, standY, onStand, inAcid: s => inAcid(s) || null, sickOf, burstAt: t => { BURSTAT = t; if (G) render(); }, robot: s => Object.assign({}, ROBOT[s], {on: robotOn(), y: standY(s), act: actInfo(s)}),   // each player's robot on its platform: double damage there

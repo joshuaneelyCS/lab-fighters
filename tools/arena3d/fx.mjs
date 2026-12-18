@@ -27,7 +27,7 @@ import {
 
 export const QN = 16, LN = 8;
 export const Q = { ember: 1, crystal: 2, droplet: 3, acid: 4, steam: 5, bubble: 6, flare: 7, orb: 8, frost: 9, fire: 10, smoke: 11, dust: 12, pebble: 13, mist: 14, flake: 15,
-  ring: 20, field: 21, pool: 22, arc: 23, caustic: 24, ripple: 25, scorch: 26, rift: 27 };
+  ring: 20, field: 21, pool: 22, arc: 23, caustic: 24, ripple: 25, scorch: 26, rift: 27, vortex: 28, implode: 29 };
 export const RIB = { beam: 0, bolt: 1, spill: 2, trail: 3 };
 
 const NOISE = /* glsl */`
@@ -239,6 +239,26 @@ void main() {
     float r = d + (n - 0.5) * 0.45, burn = 1.0 - smoothstep(0.2, 0.9, r), ab = burn * (0.5 + 0.4 * n2) * a;
     float emb = smoothstep(0.6, 0.75, n2) * (1.0 - smoothstep(0.15, 0.75, r)) * heat, rim = exp(-pow((r - 0.62) / 0.1, 2.0)) * heat * 0.5;
     o = vec4(vec3(1.0, 0.42, 0.07) * (emb * 1.6 + rim) * a + vec3(0.03, 0.022, 0.016) * ab, min(1.0, ab * 1.05));
+  } else if (k > 27.5 && k < 28.5) {  // a Gravity 8 Ball's field: the floor darkening toward its middle (little light, much alpha), dark violet arms spiralling
+                                      // in and turning, a thin bright ring where light is swallowed (its core's edge), and a faint flickering edge where its reach
+                                      // ends: visible, never in the way (p0: its seed, p1: how strong it is now, 0-1, p2: its core, as a share of its radius)
+    float on = vPar.y, core = max(vPar.z, 0.05), sd = vPar.x;
+    if (d > 1.0) discard;
+    float ang = atan(c.y, c.x), lr = log(max(d, 0.015));
+    float arms = 0.5 + 0.5 * sin(ang * 3.0 + lr * 5.5 + uTime * 2.4 + sd * 6.0);   // three arms of a log spiral, winding in as they turn
+    float n = lfF(vec2(ang * 1.6 + sd * 9.0 + lr * 2.0, d * 5.0 - uTime * 1.3));
+    float deep = 1.0 - smoothstep(0.0, 1.0, d), dark = deep * deep * (0.5 + 0.5 * arms * (0.55 + 0.45 * n));
+    float edge = exp(-pow((d - 0.965) / 0.022, 2.0)) * (0.55 + 0.45 * sin(ang * 7.0 - uTime * 2.6 + sd * 3.0));
+    float rim = exp(-pow((d - core) / 0.03, 2.0)), inside = 1.0 - smoothstep(core * 0.8, core, d);
+    vec3 lit = col * (arms * deep * 0.5 * (0.45 + n)) + col * edge * 0.4 + mix(col, vec3(1.0), 0.55) * rim * 0.85;
+    o = vec4(lit * on * a, (dark * 0.8 + inside * 0.15 + rim * 0.15) * on * a);
+  } else if (k > 28.5) {              // an 8 Ball imploding: its whole field rushing in to its middle, a bright violet front with darkness closing behind it,
+                                      // gone in a blink (p0: how far through, 0-1)
+    float ph = vPar.x, R = max(0.0, 1.0 - pow(ph, 0.65));
+    if (d > 1.0) discard;
+    float e = d - R, front = exp(-pow(e / (0.04 + 0.05 * (1.0 - ph)), 2.0)), wake = e > 0.0 ? exp(-e / 0.16) * (1.0 - ph) : 0.0;
+    float inner = (1.0 - smoothstep(R * 0.55, R + 0.02, d)) * (1.0 - ph);
+    o = vec4((col * (front * 1.25 + wake * 0.35) + vec3(1.0) * front * 0.35 * ph) * a, (inner * 0.55 + front * 0.2) * a);
   } else {                            // a rift: the floor over a wall coming up out of it. While the rock rumbles under it, the crust swells and fine
                                       // cracks run out along the seam; as the rock breaks through, the crust round its foot breaks into slabs, each
                                       // tipped up and lit as it faces the window, dark gaps between them and grit spilt along the seam; then it fades.
