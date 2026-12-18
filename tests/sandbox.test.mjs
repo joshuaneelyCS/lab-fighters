@@ -173,6 +173,7 @@ for (const query of ['', '?a3']) {
   await opt(t, '[data-sbbot="easy"]');
   s = await S(t);
   check(`${mode}: Easy: a gentler bot`, s.sb.bot === 'easy' && s.pressed.join() === 'easy' && await t.E(() => LF.G.bot.sk === LF.prog.SB.sk && LF.prog.SB.sk.gap0 >= LF.prog.bk().gap0), s);
+  check(`${mode}: the bot plays only cards you have (here stars and walls: no laser, mirror or crawler)`, await t.E(() => { const d = LF.G.bot.deck; return !!d && !d.laser && !d.mirror && !d.crawler && !d.battery && !LF.G.lasers.some(l => l.own === 'b') && !LF.G.crawlers.some(c => c.own === 'b'); }), await t.E(() => LF.G.bot.deck));
 
   // ---------- 6. the bottom bar: off to another tab and back, the board as you left it; the choices kept ----------
   await opt(t, '[data-sbbot="hard"]'); await opt(t, '[data-sbcd="none"]');   // hard, and no cooldowns, for next time

@@ -1,5 +1,5 @@
 // The Social tab, on the Shop's concrete floor (css/steel.css, css/shop.css, css/social.css; media/social): you at the top, your
-// robot standing by a wall with your name and your friend code to share; Duel a friend (an invite link) and Practice; Quick duel, a
+// robot standing by a wall with your name and your friend code to share; Duel a friend (your friends, to challenge) and Practice; Quick duel, a
 // radar of light on the floor with your robot in the middle and the players near you who have the game open standing round it (on the
 // same Wi-Fi, or close by); and your friends, each a tap from a friendly duel. The lists and challenges come from the matchmaking
 // server (js/net/online.js, LFOnline.social); friends are saved (js/core/friends.js). A challenge for you shows as a bar wherever
@@ -7,7 +7,7 @@
 LFUI.add('social', (() => {
   const U = LFUI, F = () => LFFriends, S = () => window.LFOnline && LFOnline.social;
   const ASK_S = 30;                    // seconds a challenge of yours waits for an answer
-  let el = null, bar = null, out = null, inv = null, was = {};   // out: your challenge {code, name, timer}; inv: one for you (their card); was: what each part last showed
+  let el = null, bar = null, out = null, inv = null, was = {}, dsh = null;   // out: your challenge {code, name, timer}; inv: one for you (their card); was: what each part last showed; dsh: Duel a friend's sheet, while it's open
 
   function init() {
     el = U.$('socS');
@@ -26,7 +26,7 @@ LFUI.add('social', (() => {
       refresh();
     });
     s.onAsk(onAsk);
-    s.onDuel((room, foe) => { clearOut(); hideInv(); return U.H.friendly(room, foe); });
+    s.onDuel((room, foe) => { clearOut(); hideInv(); if (dsh) dsh.close(); return U.H.friendly(room, foe); });
     setInterval(sync, 1000);
     takeLink(0);
   }
@@ -57,7 +57,7 @@ LFUI.add('social', (() => {
     out = {code, name, timer: setTimeout(() => { s.unask(); clearOut(); U.H.toast(`No answer from ${name}`); }, ASK_S * 1000)};
     render();
   }
-  function clearOut() { if (!out) return; clearTimeout(out.timer); out = null; render(); }
+  function clearOut() { if (!out) return; clearTimeout(out.timer); out = null; render(); drawDuel(); }
   function onAsk(m) {
     const s = S();
     if (m.t === 'asked') {
@@ -92,7 +92,7 @@ LFUI.add('social', (() => {
     if (b.dataset.fr) return friendSheet(b.dataset.fr);
     const a = b.dataset.act;
     if (a === 'practice') U.H.practice();
-    else if (a === 'duel') U.H.page('duel');
+    else if (a === 'duel') duelSheet();
     else if (a === 'add') addSheet();
     else if (a === 'code') shareCode();
   }
@@ -146,6 +146,31 @@ LFUI.add('social', (() => {
     put('crowd', q('.crowd'), fr.length ? '' : ['blue', 'green', 'red'].map(skin => stand({skin})).join(''));   // (nobody yet: three in the dark)
     put('fr', q('.soc-fr .plist'), fr.map(c => person(c, {fr: true, on: c.on})).join(''));
   }
+  // Duel a friend: your friends, the ones here first, each a tap from a challenge that pops up on their phone; none yet: add one by code.
+  // All of it in the app, through the matchmaking server. Only the website without that server falls back to its invite link (the Duel
+  // page in index.html), which is played in the browser: the app never sends anyone there
+  const app = () => !!window.LF_APP;
+  function duelSheet() {
+    const s = S();
+    if (!(s && s.lists)) return app() || LFOnline.url ? U.H.toast('Offline') : U.H.page('duel');
+    if (!F().list().length) return addSheet();
+    const sh = U.sheet(`<h2>Duel a friend</h2><ul class="plist"></ul><div class="ka2 one"><button class="key v" type="button" data-v="add">${U.ic('plus')}Add</button></div>`, {cls: 'shsh dusk soc-sh soc-duel', onClose: () => { if (dsh === me) dsh = null; }});
+    const me = dsh = {close: sh.close, list: sh.el.querySelector('.plist'), html: ''};
+    sh.el.addEventListener('click', e => {
+      const b = e.target.closest('[data-ask],[data-v="add"]'); if (!b || b.disabled) return;
+      U.H.unlock(); U.H.buzz(8); sh.close();
+      if (b.dataset.ask) ask(b.dataset.ask); else addSheet();
+    });
+    drawDuel();
+  }
+  function drawDuel() {                // who is here first (free, then in a game), then the rest
+    if (!dsh) return;
+    const l = S() && S().lists, on = new Map((l ? l.friends.concat(l.fans) : []).map(c => [c.code, c]));
+    const fr = F().list().map(f => on.get(f.code) || Object.assign({}, f, {on: false})), rank = c => c.on === false ? 2 : c.busy ? 1 : 0;
+    fr.sort((a, b) => rank(a) - rank(b));
+    const html = fr.map(c => person(c, {on: c.on})).join('');
+    if (html !== dsh.html) { dsh.html = html; dsh.list.innerHTML = html; }
+  }
   function addSheet() {
     const s = S(), code = s && s.code;
     const sh = U.sheet(`<div class="stg trio">${stand({skin: 'blue'})}${stand({skin: 'red'})}${stand(me(), 'mid')}</div><h2>Add a friend</h2>
@@ -178,10 +203,10 @@ LFUI.add('social', (() => {
   }
   function shareCode() {
     const code = S() && S().code; if (!code) return;
-    const url = U.H.site() + '?friend=' + code, text = `Add me in Bad Chemistry: ${F().show(code)}`;
-    if (navigator.share) { navigator.share({title: 'Bad Chemistry', text, url}).catch(() => {}); return; }
-    try { navigator.clipboard.writeText(text + ' ' + url).then(() => U.H.toast('Copied'), () => U.H.toast(F().show(code))); } catch (err) { U.H.toast(F().show(code)); }
+    const url = app() ? '' : U.H.site() + '?friend=' + code, text = `Add me in Bad Chemistry: ${F().show(code)}`;   // (in the app, the code alone: a link would open the website, not the app)
+    if (navigator.share) { navigator.share(Object.assign({title: 'Bad Chemistry', text}, url ? {url} : {})).catch(() => {}); return; }
+    try { navigator.clipboard.writeText(url ? text + ' ' + url : text).then(() => U.H.toast('Copied'), () => U.H.toast(F().show(code))); } catch (err) { U.H.toast(F().show(code)); }
   }
-  function refresh() { if (el && U.H.scr === 'social') render(); }
+  function refresh() { drawDuel(); if (el && U.H.scr === 'social') render(); }
   return {init, render, refresh, ask, get out() { return out; }, get inv() { return inv; }};
 })());

@@ -667,7 +667,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/shop.css?v=15">
 <link rel="stylesheet" href="css/level.css?v=6">
 <link rel="stylesheet" href="css/playtest.css?v=3">
-<link rel="stylesheet" href="css/social.css?v=7">
+<link rel="stylesheet" href="css/social.css?v=8">
 <link rel="stylesheet" href="css/send.css?v=1">
 <link rel="stylesheet" href="css/sandbox.css?v=2">
 <link rel="stylesheet" href="css/customize.css?v=8">
@@ -1506,7 +1506,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/daily.js?v=7"></script>
 <script src="js/ui/shop.js?v=14"></script>
 <script src="js/ui/sandbox.js?v=5"></script>
-<script src="js/ui/social.js?v=6"></script>
+<script src="js/ui/social.js?v=7"></script>
 <script src="js/ui/send.js?v=1"></script>
 <script src="js/ui/talk.js?v=1"></script>
 <script src="js/ui/profile.js?v=15"></script>
@@ -1520,8 +1520,8 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/mylab.js?v=4"></script>
 <script src="js/ui/customize.js?v=6"></script>
 <script src="js/ui/station-rig.js?v=2"></script>
-<script src="js/ui/station-gl.js?v=5"></script>
-<script src="js/ui/station.js?v=20"></script>
+<script src="js/ui/station-gl.js?v=6"></script>
+<script src="js/ui/station.js?v=21"></script>
 <script src="js/club.js?v=4"></script>
 <script src="js/ui/chamber.js?v=2"></script>
 <script src="js/ui/playtest.js?v=3"></script>
@@ -1939,10 +1939,17 @@ function fitHp(f, mx) {           // a side's maximum learned mid-match: the dam
   if (f.max === mx) return;
   const lost = f.max - f.hp; f.max = mx; f.hp = f.hp <= 0 ? 0 : clamp(mx - lost, 1, mx); hud();
 }
+// The cards a bot of the game's own may play against you: only ones you have (the owner, 2026-12-17: the Sandbox's bot threw lasers at a
+// new player who had no laser, nor a mirror to answer it), and in training only the ones its lessons have taught you so far. A ranked bot
+// is made by js/core/matchmaking.js and gets its deck there (RK); a friend's phone plays its own
+function botDeck() {
+  const mine = k => !!ob.own[k] && (!T.mode || canUse(k));
+  return {crawler: mine('crawler'), hand: mine('hand'), ball: mine('ball'), laser: mine('laser'), mirror: mine('mirror'), bear: mine('bear'), battery: mine('battery')};
+}
 function reset(seed) {
   rs = seed == null ? (Math.random() * 2 ** 31) | 0 : seed | 0;
   G = {t: 0, phase: 'play', winner: null, ko: 0, p: side('p'), b: side('b'), shots: [], eggs: [], acids: [], melts: [], crawlers: [], hands: [], lasers: [], mirrors: [], beams: [], downs: [], bears: [], puds: [], cells: [], bolts: [], xp: {p: null, b: null}, fx: [], rings: [], texts: [], inks: [],
-    shake: 0, stop: 0, nid: 1, bot: {next: 1.4 + rr(0, 0.5), pen: null, lastX: null, easy: false, deck: {crawler: !!ob.own.crawler, hand: !!ob.own.hand, ball: !!ob.own.ball, laser: !!ob.own.laser, mirror: !!ob.own.mirror, bear: !!ob.own.bear, battery: !!ob.own.battery}}, log: []};   // the bot uses the battery only to power its cannons
+    shake: 0, stop: 0, nid: 1, bot: {next: 1.4 + rr(0, 0.5), pen: null, lastX: null, easy: false, deck: botDeck()}, log: []};   // the bot uses the battery only to power its cannons
   if (PR) G.bot.sk = PR;                       // practice keeps its bot through rematches
   G.gate = SB || T.mode && !tMatch() ? 0 : C.gate; G.gup = 0; G.gdown = null;   // every match starts behind the striped wall (the lessons don't): seconds left, since it rose, since it dropped
   countClear(); if (G.gate > 0) countLoad();   // (its countdown's sounds loaded while both sides set up)
@@ -1950,7 +1957,7 @@ function reset(seed) {
   G.p.lv = Object.assign({}, ob.lvl);         // your upgrades apply in every match
   G.p.max = G.p.hp = myHp(); G.b.max = G.b.hp = foeHp();   // and so does your level's health
   HITS.list.length = 0; HITS.dirty = true; HITS.drawn = 0;     // (the Sandbox's list of hits starts empty)
-  if (SB) { G.bot.sk = SB.sk; G.bot.deck = Object.fromEntries(CRAFT.map(k => [k, true])); G.b.lv = Object.assign({}, ob.lvl); }   // the Sandbox's bot: every card it knows (a battery for its cannons), at your levels
+  if (SB) { G.bot.sk = SB.sk; G.b.lv = Object.assign({}, ob.lvl); }   // the Sandbox's bot: your cards (botDeck), at your levels
   if (net.role && net.foeLv) G.b.lv = Object.assign({}, net.foeLv);
   auxNew();                                    // who's on Aux this match, and what they play
   drawing = null;
@@ -2026,7 +2033,7 @@ const standY = s => s === 'p' ? H - C.base + STAND.back : C.base - STAND.back;
 const onStand = x => Math.abs(x - C.W / 2) <= STAND.r;   // reaching an end here hits the robot
 const freeSlot = f => f.slots.findIndex(o => !o);
 const cooling = (f, card) => f.slots.find(o => o && o.card === card);   // one of each card at a time: a card waits out its own cooldown before it can be used again
-const locks = () => !(T.mode && !tMatch());   // ...except in the lessons, which let you try a move again at once
+const locks = () => true;          // ...in the lessons too (the owner, 2026-12-17: three stars at once taught the wrong game): a try that misses is taken back instead (tutAgain)
 const sbCool = (f, cd) => !SB || f.side !== 'p' ? cd : SB.cd === 'none' ? 0 : SB.cd === 'fast' ? Math.min(cd, 1) : cd;   // the Sandbox's cooldowns for what you make (on either half): the usual, a second at most, or none. Its bot keeps the usual ones
 function take(f, card) {          // a cast holds one open slot for that card's cooldown (none at all with the Sandbox's cooldowns off)
   const i = freeSlot(f);
@@ -3964,6 +3971,7 @@ function slotsFull(x, y) {
 function cardCooling(x, y, card, o) {   // which slot it's waiting in, and how long
   o.no = G.t + 0.6; say(x, y - 20, `${CARDS[card].short} ready in ${Math.max(1, Math.ceil(o.t))} s`, '#d92f45'); sfx('bad'); buzz(25); log('cooling', {card});
   if (T.mode && tMatch() && !T.toldLock) { T.toldLock = true; coach('Each card has a cooldown: try another one'); T.clr = T.clock + 3.5; }
+  if (T.mode && !tMatch()) tutOne(card);
 }
 function say(x, y, s, color, size = 16) {
   G.texts.push({x: clamp(x, 78, C.W - 78), y: clamp(y, 22, H - 22), s, color, size, t: 0, life: 0.95});
@@ -4484,7 +4492,7 @@ function update(dt, rdt) {
     if (net.role === 'guest' && d.held != null && d.sw) { const p = swingAt(d.sw, d.ht); d.x = p.x; d.y = p.y; }   // round the hand's loop
     if (net.role === 'guest' && d.el === 'ball' && d.held == null) { const r = CARDS.ball.r; if (d.x < r && d.vx < 0 || d.x > C.W - r && d.vx > 0) { d.vx = -d.vx; d.x = clamp(d.x, r, C.W - r); } }   // until the host's next word   // on the guest's phone the host decides every hit
     const out = d.x < -C.starR || d.x > C.W + C.starR;
-    if (what || out || d.y < -60 || d.y > H + 60) { if (out && !what) { log('out', {id: d.id, own: d.own}); if (T.mode) tutOut(d); } d.dead = true; continue; }
+    if (what || out || d.y < -60 || d.y > H + 60) { if (out && !what) log('out', {id: d.id, own: d.own}); if (T.mode && (out && !what || what === 'edge')) tutOut(d); d.dead = true; continue; }   // (a lesson: off the side, or broken on it)
     if (d.el !== 'ball' && d.held == null && saltStep(d, dt)) { d.dead = true; continue; }   // dissolved in water: its salt ionized it
     d.emit += dt;
     while (d.emit > 1 / 24) { d.emit -= 1 / 24; if (d.el === 'ball') { if (d.held == null) spawn({kind: 'drop', col: '#8e8781', x: d.x, y: d.y, life: 0.26, size: 2.6}); continue; } const k = fr(14, 30) / Math.max(1, Math.hypot(d.vx || 0, d.vy)); spawn({kind: 'glint', x: d.x - (d.vx || 0) * k + fr(-3, 3), y: d.y - d.vy * k, life: fr(0.2, 0.4), size: fr(4, 6.5)});
@@ -9991,7 +9999,7 @@ function botFire(x, dur, slow) {    // the training bot throws slowly enough to 
 function tutBot(dt) {
   if (penStep(dt)) return;
   if (T.step === 'wall' && T.fire && T.clock >= T.botNext) { T.fire = 0; botFire(C.W / 2 + rr(-12, 12), 1.3, 0.55); }   // at your robot
-  if (T.step === 'hand' && T.handUp && T.handUp.gone && !T.mine) { T.handUp = null; T.fire = 0; coach('It snapped. Draw a U again'); hint('u', C.W / 2, 0.72, 0.16 * C.W); }
+  if (T.step === 'hand' && T.handUp && T.handUp.gone && !T.mine) { T.handUp = null; T.fire = 0; tutAgain(); coach('It snapped. Draw a U again'); hint('u', C.W / 2, 0.72, 0.16 * C.W); }
   if (T.step === 'hand' && T.fire && T.clock >= T.botNext && T.handUp) { T.fire = 0; botFire(T.handUp.x + rr(-8, 8), 1.1, 0.6); }   // straight into your hand
   if (T.step === 'laser' && T.part === 'block' && T.fire && T.clock >= T.botNext) { T.fire = 0; tutFoeLaser(); }
   if (T.step === 'crawl' && T.fire && T.clock >= T.botNext) { T.fire = 0; G.bot.pen = {strokes: place(botSwipe(0.3 * C.W), T.gap, H * 0.3), i: 0, k: 0, pause: 0}; }   // a swipe right across the gap
@@ -10047,7 +10055,7 @@ function tutBeam(c, hit, back, stop) {   // lesson 5: a beam went off
 function tutFoeShot(d) {            // lesson spears are slow; the red lane shows where to block
   if (tMatch()) return;
   d.slow = T.slow; setVel(d);
-  if (T.step === 'wall') { T.lane = d; coach('Aimed at your robot! Swipe sideways!', 'warn', true); hint('wall', clamp(d.x, 0.22 * C.W, 0.78 * C.W), 0.7, 0.34 * C.W); }
+  if (T.step === 'wall') { T.lane = d; if (!G.p.walls.some(w => d.x >= w.x1 - C.shotR && d.x <= w.x2 + C.shotR)) tutAgain('wall'); coach('Aimed at your robot! Swipe sideways!', 'warn', true); hint('wall', clamp(d.x, 0.22 * C.W, 0.78 * C.W), 0.7, 0.34 * C.W); }
 }
 function tutTick(dt) {
   T.clock += dt; T.hintT += dt;
@@ -10081,10 +10089,28 @@ function tutWrong(x, y) {           // a lesson: a move it isn't teaching makes 
   say(x, y - 20, k ? 'Not this one' : 'Wait for it', '#d92f45'); sfx('bad'); buzz(25); log('reject', {msg: 'lesson', want: k || null});
   coach(k ? TUT_DO[k] : 'Wait for it…', 'warn'); T.hintT = 0;
 }
+// A lesson keeps a match's rule: one of each card at a time (locks). A second one, while the first is still out, makes nothing and the
+// guide says what to do with the one you have; a try that misses is taken back, its card free again and what it left gone, so the next
+// try is the only one on the board (the owner, 2026-12-17)
+function tutOne(card) {
+  if (T.after) return;               // (the lesson is about to go on by itself)
+  const st = (card === 'spear' || card === 'ball') && newestStar(G.p), cr = card === 'crawler' && G.crawlers.find(c => c.own === 'p' && c.st === 'idle');
+  if (st) return tutStage(st);       // the star you drew: flick it
+  if (cr) { coach('Now flick it up at a wall!'); hint('flick', cr.x, cr.y / H, 0.24 * H); T.hintT = 0; return; }
+  coach('One at a time. Wait for it…', 'warn'); T.hintT = 0;
+}
+function tutAgain(...left) {         // left: what to take off the board too ('wall', 'mirror', 'star': yours)
+  G.p.slots = slots0(); slotUI();
+  if (left.includes('wall')) G.p.walls = [];
+  if (left.includes('mirror')) G.mirrors = G.mirrors.filter(m => m.own !== 'p');
+  if (left.includes('star')) G.shots = G.shots.filter(d => d.own !== 'p');
+}
 function tutOut(d) {                // a lesson: your star flew out the side
   if (tMatch() || T.after || d.own !== 'p') return;
-  if (T.step === 'curve') { coach('Flew out! Curve it less', 'warn'); hint('spear', C.W / 2, 0.75, 0.3 * C.W); }
-  else if (T.step === 'spear') { T.thrown = false; coach('Flew out! Throw it straight up', 'warn'); hint('spear', C.W / 2, 0.75, 0.3 * C.W); }
+  if (T.step === 'curve') { tutAgain(); coach('Flew out! Curve it less', 'warn'); hint('spear', C.W / 2, 0.75, 0.3 * C.W); }
+  else if (T.step === 'spear') { tutAgain(); T.thrown = false; coach('Flew out! Throw it straight up', 'warn'); hint('spear', C.W / 2, 0.75, 0.3 * C.W); }
+  else if (T.step === 'crawl' && T.gap != null) { tutAgain(); coach('Flew out! Aim through the gap', 'warn'); hint('spear', clamp(T.gap, 0.2 * C.W, 0.8 * C.W), 0.76, 0.28 * C.W); }
+  else if (T.step === 'hand' && T.mine) { tutAgain(); coach('Flew out! Throw it up through your hand', 'warn'); if (T.handUp) hint('spear', clamp(T.handUp.x, 0.2 * C.W, 0.8 * C.W), 0.86, 0.24 * C.W); }
 }
 function tutMelt(w) {               // lesson 2: their wall went up in the acid and melted at once
   if (T.step !== 'crawl') return;
@@ -10138,10 +10164,12 @@ function tutCast(card, o) {
     }
     else if (card === 'mirror' && T.part === 'counter' && T.back) {
       const on = beamPath(T.back.L.x0, T.back.L.y0, T.back.L.ux, T.back.L.uy, T.back.m0)[0].m === o;
+      if (!on) { G.mirrors = G.mirrors.filter(m => m !== o); G.p.slots = G.p.slots.map(q => q && q.card === 'mirror' ? null : q); slotUI(); }   // (taken back: the cannon charging keeps its slot)
       coach(on ? 'Right on its way back. Wait for it…' : 'Not on the line it comes back along. Try another M', on ? 'ok' : 'warn'); if (on) hint(null); else T.hintT = 0;
     }
     else if (card === 'mirror' && T.part === 'block' && T.foeC) {
       const on = Math.abs(o.x - T.foeC.x) <= o.w / 2 + CARDS.laser.width / 2;
+      if (!on) tutAgain('mirror');
       coach(on ? 'Right across it. Wait for it…' : 'Not on its line. Draw another M across it', on ? 'ok' : 'warn'); if (on) hint(null); else T.hintT = 0;
     }
   } else if (T.step === 'hand') {
@@ -10149,7 +10177,7 @@ function tutCast(card, o) {
   } else if (T.step === 'wall') {
     if (card !== 'wall' || !T.lane) return;
     if (T.lane.x >= o.x1 - C.shotR && T.lane.x <= o.x2 + C.shotR) { coach('Good wall! Wait for it…', 'ok', true); hint(null); }
-    else { coach('Swipe across the red lane', 'warn'); T.hintT = 0; }
+    else { tutAgain('wall'); coach('Swipe across the red lane', 'warn'); T.hintT = 0; }
   }
 }
 function tutHit(d, f, dmg = d.dmg, direct = false) {   // dmg: what it did (double on their robot)
@@ -10162,14 +10190,14 @@ function tutHit(d, f, dmg = d.dmg, direct = false) {   // dmg: what it did (doub
     }
     else if (T.step === 'curve') {
       if (d.bent) { coach('Round the wall! −' + dmg, 'ok'); later(1.6, () => tutGo('wall')); }
-      else { coach('Straight in! Now curve one.', 'warn'); hint('spear', C.W / 2, 0.75, 0.3 * C.W); }
+      else { tutAgain(); coach('Straight in! Now curve one.', 'warn'); hint('spear', C.W / 2, 0.75, 0.3 * C.W); }
     }
     else if (T.step === 'crawl' && T.gap != null) { coach('Hit! No walls while the acid lasts.', 'ok'); later(2.2, () => tutGo('match2')); }
     else if (T.step === 'hand' && !T.mine && d.fast) {   // a star the hand threw hit them: now a boost for yours
       coach('Hit them with their own star! −' + dmg, 'ok');
       later(1.8, () => { T.mine = true; coach('Throw your own star up through your hand'); if (T.handUp) hint('spear', clamp(T.handUp.x, 0.2 * C.W, 0.8 * C.W), 0.86, 0.24 * C.W); });
     } else if (T.step === 'hand' && T.mine) {
-      if (!d.fast) { coach('Through your hand, for the boost', 'warn'); return; }
+      if (!d.fast) { tutAgain(); coach('Through your hand, for the boost', 'warn'); return; }
       coach('Boosted! −' + dmg, 'ok'); later(1.8, () => tutGo('match3'));
     }
     return;
@@ -10187,7 +10215,7 @@ function tutBurst(x) {             // lesson 2: the crawler ate a wall, leaving 
 }
 function tutArrive() {              // lesson 2: it walked past the walls
   if (T.step !== 'crawl' || T.gap != null) return;
-  T.sent = false; coach('Missed! Flick it at a wall.', 'warn'); hint('x', 0.7 * C.W, 0.72, 0.15 * C.W);
+  T.sent = false; tutAgain(); coach('Missed! Flick it at a wall.', 'warn'); hint('x', 0.7 * C.W, 0.72, 0.15 * C.W);
 }
 function tutFling(mine) {           // lesson 3: the hand threw a star
   if (T.step !== 'hand') return;
@@ -10195,8 +10223,8 @@ function tutFling(mine) {           // lesson 3: the hand threw a star
   T.flung = Math.max(T.flung, mine ? 2 : 1);
 }
 function tutBlock(d, f, w) {
-  if (T.step === 'curve' && f === G.b) { w.hp = w.max; coach('Blocked! Curve your flick.', 'warn'); hint('spear', C.W / 2, 0.75, 0.3 * C.W); return; }   // the lesson's wall stays whole
-  if (T.step === 'crawl' && f === G.b && T.gap != null) { coach('Blocked! Aim through the gap.', 'warn'); T.hintT = 0; return; }
+  if (T.step === 'curve' && f === G.b) { w.hp = w.max; tutAgain(); coach('Blocked! Curve your flick.', 'warn'); hint('spear', C.W / 2, 0.75, 0.3 * C.W); return; }   // the lesson's wall stays whole
+  if (T.step === 'crawl' && f === G.b && T.gap != null) { tutAgain(); coach('Blocked! Aim through the gap.', 'warn'); T.hintT = 0; return; }
   if (T.step === 'wall' && f === G.p && d === T.lane) { T.lane = null; hint(null); coach('Blocked! Nice defense.', 'ok'); later(1.6, () => tutGo('match')); }
 }
 function overCard(title, sub, btn, act, tone) {

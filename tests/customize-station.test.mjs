@@ -248,6 +248,12 @@ const reddest = c => c[0] > 1.5 * c[1] && c[0] > 1.5 * c[2], whitish = c => Math
   await E(p, () => { const c = document.getElementById('stationGl'); c.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext(); });
   check('the graphics taken away: Home at once, nothing stuck', await until(p, () => !LFUI.station.busy && !document.getElementById('station') && !document.body.classList.contains('st-on') && !HOMEBOT.state().held));
   check('and the arm is made again', await until(p, () => LFUI.station.state().out > 0.97 && LFUI.station.can(), null, 12000), await st(p));
+  // an iPhone short of memory may refuse the graphics once more when asked again (the owner, 2026-12-17: after the clearances
+  // screen the arm never came back): it is tried again a little later
+  await E(p, () => { const c = LFUI.stationGL.canvas || document.getElementById('stationGl'), x = c.getContext('webgl2').getExtension('WEBGL_lose_context'), g0 = HTMLCanvasElement.prototype.getContext; let n = 0;
+    HTMLCanvasElement.prototype.getContext = function (k, ...a) { if (k === 'webgl2' && n++ < 1) return null; return g0.call(this, k, ...a); };
+    x.loseContext(); });
+  check('taken away again, and refused once: the arm still comes back', await until(p, () => LFUI.station.state().out > 0.97 && LFUI.station.can() && LFUI.stationGL.possible, null, 15000), await st(p));
   check('no errors', t.errors.length === 0, t.errors);
   await t.context.close();
 }
