@@ -261,7 +261,7 @@ if (want(3)) {
       inv: !!document.getElementById('inv'), headAtoms: head.querySelectorAll('.atile,.ab,.inv,.inv-i').length, headH: Math.round(head.getBoundingClientRect().height) };
   });
   check('no Craft & Upgrade tab or duplicate crafting list', lab.tabs === 0 && !lab.craftList);
-  check('every construct appears (9, and a "soon" frame closing the last row)', lab.cells.length === 10 && lab.cells.filter(c => c.k !== 'soon').length === 9 && lab.cells[9].k === 'soon', lab.cells.map(c => c.k));
+  check('every construct appears (10: the last row full, so no "soon" frame)', lab.cells.length === 10 && lab.cells.filter(c => c.k !== 'soon').length === 10 && lab.cells[9].k === 'frog', lab.cells.map(c => c.k));
   check('rows of three, two, three, two', JSON.stringify(lab.rows.map(r => r.length)) === '[3,2,3,2]', lab.rows);
   const [r0, r1] = [lab.rows[0].map(k => lab.cells.find(c => c.k === k)), lab.rows[1].map(k => lab.cells.find(c => c.k === k))];
   const nest = r1.map((c, i) => Math.abs(c.x + c.w / 2 - ((r0[i].x + r0[i].w / 2) + (r0[i + 1].x + r0[i + 1].w / 2)) / 2));
