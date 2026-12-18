@@ -36,6 +36,8 @@
 .pf-cele .pf-sk .f-metal{background:radial-gradient(50% 30% at 36% 24%,#fffd,#fff0 70%),linear-gradient(160deg,color-mix(in srgb,var(--sk) 45%,#fff) 0,var(--sk) 34%,color-mix(in srgb,var(--sk) 40%,#000) 52%,var(--sk) 70%,color-mix(in srgb,var(--sk) 60%,#fff) 100%)}
 .pf-cele .pf-sk .f-glow{box-shadow:0 0 0 2px #04141b,inset 0 -3px 0 #0003,0 3px 0 #04141b,0 0 14px 2px color-mix(in srgb,var(--sk) 70%,#0000)}
 .pf-cele .pf-sk .f-graffiti{background:radial-gradient(circle at 24% 18%,#16e6f0 0 5%,#fff0 6%),radial-gradient(circle at 82% 70%,#b8ff14 0 6%,#fff0 7%),radial-gradient(circle at 70% 14%,#ff7a12 0 4%,#fff0 5%),conic-gradient(from 210deg at 58% 56%,#ff0087,#ff5fb4,#ff8a1c,#ffe11a,#b8ff14,#16e6f0,#1557ff,#7a2bff,#ff0087)}
+.pf-cele .pf-sk .f-dev{background:radial-gradient(50% 30% at 36% 24%,#ffffff8c,#fff0 70%),repeating-linear-gradient(0deg,#5ff0ff66 0 1px,#0000 1px 6px),repeating-linear-gradient(90deg,#5ff0ff4d 0 1px,#0000 1px 9px),radial-gradient(80% 80% at 50% 42%,#0a2a4a 35%,#2b8cff 70%,#7b3dff 100%);
+  box-shadow:0 0 0 2px #04141b,inset 0 0 9px #19e3ffb0,0 3px 0 #04141b,0 0 13px 1px #19e3ff8c}      /* the developer's: a hologram, its grid and its glow */
 .pf-cele .pf-sk .f-shimmer{background:radial-gradient(50% 30% at 36% 24%,#fffc,#fff0 70%),conic-gradient(from 200deg,var(--sk),#3fd8ff,#7dffb4,#ffd36b,#ff6bd0,var(--sk))}
 .pf-cele .pf-sk button[aria-checked="true"]{box-shadow:0 0 0 2px #04141b,0 0 0 5px #fff,0 0 0 7px #04141b,inset 0 -3px 0 #0003,0 5px 0 #04141b}
 .pf-cele .pf-sk button.lk::before{content:"";position:absolute;inset:0;border-radius:50%;background:#04141b99}

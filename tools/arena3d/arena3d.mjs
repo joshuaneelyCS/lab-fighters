@@ -426,6 +426,7 @@ async function warmOne(name) {         // one model's shaders built and its pict
         await wait(30);
       }
       [...mats].forEach((m, i) => { m.transparent = was[i]; m.needsUpdate = true; });
+      if (U.holo) { const b = U.mesh; b.material = U.holo; await R.compileAsync(I.hold, eye, scene); await pixelPass([I]); b.material = U.solid; }      // (the robot: as the developer's hologram too)
 
     } catch (e) {}
   }
@@ -911,12 +912,13 @@ varying vec3 vN; varying vec3 vG; varying vec2 vT; varying vec2 vU; varying vec3
 ${skin}
 ${wave}
 void main() {
-  vec3 p = position, n = aN; vK = lfWave(p); vR = p; vRN = n;      // (vR, vRN: where it is at rest, for the developer's suit's grid)
+  vec3 p = position, n = aN; vK = lfWave(p); vR = p; vRN = n; float rz = p.z;      // (vR, vRN: where it is at rest, for the developer's suit's grid)
   lfSkin(p, n);
   vT = aT; vU = aU * 1.27;
   vN = normalize(normalMatrix * n); vG = normalMatrix * lfAlong(aG);
   vec4 e = modelViewMatrix * vec4(p, 1.0);
   vP = e.xyz; vH = vec4((modelViewMatrix * vec4(lfCarry(${bone}, vec3(${head.c.map(x => x.toFixed(4)).join(', ')})), 1.0)).xyz, ${head.r.toFixed(3)} * length(modelViewMatrix[0].xyz));
+  e.x += lfJump(rz, uGl) * length(modelViewMatrix[0].xyz);      // (the developer's suit glitching: a slice of it jumps sideways)
   gl_Position = projectionMatrix * e;
 }`;
 const BOT_AXES = new Matrix4().set(-1, 0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1);   // its x (its own left) to the scene's -x, its z up to y, its front (-y) up the board (-z)
@@ -956,7 +958,7 @@ function figure(F) {                 // F: {buf, off, verts, tris, lite: LFAvata
 const BOT = {
   make() {
     const U = { uB: { value: new Float32Array(FIG.rest) }, uCol: { value: FIG.tex.col }, uNrm: { value: FIG.tex.nrm }, uOrm: { value: FIG.tex.orm }, uEnv: { value: FIG.tex.env }, uSoft: { value: 0.2 }, uLit: { value: 1 }, uKey: { value: new Vector3() }, uKeyD: { value: new Vector3(0, 0, 1) }, uGlow: { value: 0.1 }, uTint: { value: new Vector3() }, uTa: { value: 0 },
-      uRim: { value: new Vector3() }, uFlash: { value: 0 }, uSuit: { value: new Vector3(1, 1, 1) }, uSa: { value: 0 }, uFin: { value: 0 }, uFab: WEAR.fab, uT: { value: -1 }, uClock: { value: 0 }, uOut: { value: 5.5 }, uTall: { value: 1 }, uBl: { value: new Vector2(1, 0) } };      // (uOut: seen from above, the spray goes out sideways too)
+      uRim: { value: new Vector3() }, uFlash: { value: 0 }, uSuit: { value: new Vector3(1, 1, 1) }, uSa: { value: 0 }, uFin: { value: 0 }, uFab: WEAR.fab, uT: { value: -1 }, uClock: { value: 0 }, uGl: { value: new Vector4() }, uOut: { value: 5.5 }, uTall: { value: 1 }, uBl: { value: new Vector2(1, 0) } };      // (uOut: seen from above, the spray goes out sideways too)
     const mesh = new Mesh(FIG.lite || FIG.g, botLook(U));
     mesh.matrixAutoUpdate = false; mesh.matrix.copy(BOT_AXES);
     mesh.castShadow = true; mesh.receiveShadow = false; mesh.frustumCulled = false;
@@ -971,7 +973,7 @@ const BOT = {
     };
     dm.customProgramCacheKey = () => 'lf-bot-depth';
     mesh.customDepthMaterial = dm;
-    const grp = new Group(); grp.add(mesh); grp.userData = { U, mesh };
+    const grp = new Group(); grp.add(mesh); grp.userData = { U, mesh, solid: mesh.material, holo: holoLook(U) };
     return grp;
   },
   pose(I, t) {
@@ -984,13 +986,19 @@ const BOT = {
     v3(U.uRim, t.rim, [0, 0, 0]);
     const W = I.root.userData, own = t.suit && t.suit.fin === 4, B = own && WEAR.on && t.burst || null, tx = B ? WEAR.tex : FIG.tex;
     v3(U.uSuit, t.suit && t.suit.col, [1, 1, 1]); U.uSa.value = t.suit ? 1 : 0; U.uFin.value = !t.suit || own && !B ? 0 : t.suit.fin;      // (until its things are here, plain, in its colour)
-    const D = t.suit && t.suit.fin === 5 && t.burst || null;      // the developer's suit: where its scan is (LFAvatar.scanning)
+    const D = t.suit && t.suit.fin === 5 && t.burst || null;      // the developer's suit: where its scan is and how it glitches (LFAvatar.scanning)
+    const body = W.mesh, m = t.suit && t.suit.fin === 5 ? W.holo : W.solid; if (body.material !== m) { body.material = m; body.castShadow = m === W.solid; }      // (a hologram, see-through, casts no shadow)
+    if (D && D.g) U.uGl.value.fromArray(D.g); else U.uGl.value.set(0, 0, 0, 0);
     U.uCol.value = tx.col; U.uNrm.value = tx.nrm; U.uOrm.value = tx.orm; U.uT.value = B ? B.t : D ? D.t : -1; U.uClock.value = B ? B.clock : D ? D.clock : 0; U.uTall.value = R.domElement.height; U.uBl.value.set(1, t.flash || 0);
     if (B && !W.worn) I.root.add(...W.worn = WEAR.put(I.root));
     if (W.worn) for (const m of W.worn) m.visible = !!B;
   },
 };
 const botLook = U => new ShaderMaterial({ uniforms: U, vertexShader: FIG.vs, fragmentShader: FIG.fs });
+// the developer's suit: a hologram (js/avatar.js, DEV), drawn over what is behind it, its far side first (three draws a see-through
+// two-sided material back then front)
+const holoLook = U => new ShaderMaterial({ uniforms: U, vertexShader: FIG.vs, fragmentShader: FIG.fs, transparent: true, side: DoubleSide, depthWrite: true,
+  blending: CustomBlending, blendEquation: AddEquation, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, blendSrcAlpha: OneFactor, blendDstAlpha: OneMinusSrcAlphaFactor });
 // The Quantum Graffiti suit (js/avatar.js): its own sheets in place of the robot's; its gear, a second mesh on the same joints in the
 // same look; and the spray that lifts off it, points of light on those joints too
 const WEAR = {

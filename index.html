@@ -673,7 +673,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/customize.css?v=8">
 <link rel="stylesheet" href="css/look.css?v=11">
 <link rel="stylesheet" href="css/panels.css?v=3">
-<link rel="stylesheet" href="css/avatar.css?v=8">
+<link rel="stylesheet" href="css/avatar.css?v=9">
 <link rel="stylesheet" href="css/aux.css?v=3">
 <link rel="stylesheet" href="css/launch.css?v=9">
 <link rel="stylesheet" href="css/station.css?v=14">
@@ -1480,7 +1480,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/dances.js?v=3"></script>
 <script src="js/moves.js?v=5"></script>
 <script src="js/bot-skin.js?v=1"></script>
-<script src="js/avatar.js?v=18"></script>
+<script src="js/avatar.js?v=19"></script>
 <script src="js/present-cards.js?v=6"></script>
 <script src="js/present.js?v=17"></script>
 <script src="js/cine-room.js?v=1"></script>
@@ -8339,7 +8339,7 @@ function modFloor() {              // the playfield's floor as the modular arena
 const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'climb', 'feed', 'chew', 'gnaw', 'held', 'fly']);   // the crawler states it is seen in (a model in each)
 let engine = null;
 function engine3d() {              // the 3D engine and its models (window.LFArena3D, LFArenaModels): fetched once, for whoever asks first (the arena, the progression cases); asked again if it couldn't be
-  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=42'), loadJs('js/arena-models.js?v=8')]).catch(e => { engine = null; throw e; }));
+  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=43'), loadJs('js/arena-models.js?v=8')]).catch(e => { engine = null; throw e; }));
 }
 function arena3d() {              // fetch the 3D arena, once: the engine, then the models; it takes over as soon as they're ready
   if (A3.want) return; A3.want = true;

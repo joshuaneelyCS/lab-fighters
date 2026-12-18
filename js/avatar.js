@@ -129,8 +129,13 @@ window.LFAvatar = (() => {
   // the points of the gear and of the spray, as they are packed. The spray's: where it starts (aP, aN), its colour, and its size, its luck,
   // whether it is a puff, whether it is one of those always rising (aS)
   const GEAR = [['aP', 3], ['aN', 3], ['aT', 2], ['aG', 3], ['aB', 4], ['aW', 4]], DROPS = [['aP', 3], ['aN', 3], ['aC', 3], ['aS', 4], ['aB', 4], ['aW', 4]];
+  // the developer's suit glitching (uGl: x how hard, 0 not at all; y which slices of it, coarse or fine; z how far its colours split; w the
+  // whole of it jolted sideways): which slice of it a height at rest is in, as a number 0-1 of its own
+  const BAND = `float lfBand(float h, vec4 g) { float b = floor(h * (g.y > 0.5 ? 0.55 : 0.21) + g.y * 37.0); return fract(sin(b * 12.9898 + g.y * 78.233) * 43758.5453); }`;
   const WAVE = `
-uniform float uT;
+uniform float uT; uniform vec4 uGl;
+${BAND}
+float lfJump(float h, vec4 g) { if (g.x <= 0.0) return 0.0; float s = lfBand(h, g) * 2.0 - 1.0; return g.w + g.x * s * 3.8 * step(0.42, abs(s)); }      // how far that slice of it jumps sideways (its own units)
 float lfFront(vec3 p) { return clamp(0.5 + dot(p - vec3(0.5, 0.0, 25.0), vec3(0.34, -0.10, 0.935)) * 0.0172 + 0.030 * sin(p.x * 0.42 + p.y * 0.3) + 0.016 * sin(p.z * 0.9 + p.x * 0.5), 0.0, 1.0); }      // when the wave comes by: 0 at one heel, 1 at the crown
 float lfCrest(vec3 p) { return 0.5 + 0.5 * sin(6.2832 * (lfFront(p) * 5.0 - uT * 1.9)); }                                       // its own ripples, running on through it
 float lfWave(vec3 p) { float t = uT - lfFront(p) * ${BURST.cross.toFixed(2)}; return smoothstep(0.0, 0.07, t) * (1.0 - smoothstep(0.07, 0.62, t)) * (0.45 + 0.55 * lfCrest(p)); }      // how brightly the paint it is passing under shines`;
@@ -176,7 +181,7 @@ void main() {
   mat4 m = uV * uMo; vec4 w = uMo * vec4(p, 1.0); vW = w.xyz;
   vN = (m * vec4(n, 0.0)).xyz; vG = (m * vec4(lfAlong(aG), 0.0)).xyz;
   vP = (uV * w).xyz; vH = vec4((m * vec4(lfCarry(${RG.IX.head}, ${v3(HEAD.c)}), 1.0)).xyz, ${HEAD.r.toFixed(3)});
-  w.z *= uUp; gl_Position = uPr * uV * w;   // uUp -1: its mirror image in the floor, lit as it is
+  w.z *= uUp; vec4 e = uV * w; e.x += lfJump(vR.z, uGl) * length(m[0].xyz); gl_Position = uPr * e;   // uUp -1: its mirror image in the floor, lit as it is
 }`;
   const DVS = `attribute vec3 aP; attribute vec3 aN; uniform mat4 uV; uniform mat4 uPr; uniform mat4 uMo; uniform float uUp, uTall;
 ${RG.SKIN}
@@ -206,27 +211,57 @@ void main() {
   const calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)');
   // what a figure's suit is doing: f.wear (seconds since it was put on) if it says, or since its painter first drew it (theirs, the one with
   // a colour on its goggles, out of step with yours); f.still, or reduced motion: at rest
-  // The developer's suit (finish 'dev', the game's maker's alone: LF_CONFIG.skins): night-black, drawn over with the lines of a grid laid
-  // through the robot where it stands at rest, as an editor shows a model, lit from inside; data runs up them, and every DEV.every seconds
-  // a sheet of light scans it from its boots to its crown, leaving the lines it has passed brighter for a moment. Nothing of its own to fetch
+  // The developer's suit (finish 'dev', the game's maker's alone: LF_CONFIG.skins): a hologram of the robot. Light and nothing else: a
+  // clear shell that gives back only a glassy sheen of the room, lit from inside, brightest where you look along it (its edges), its
+  // seams and panels picked out, fine lines across it rolling up, and it flickers as projected light does. Through it, its far side.
+  // Over it, the lines of a grid laid through the robot where it stands at rest, as an editor shows a model; data runs up them, and every
+  // DEV.every seconds a sheet of light scans it from its boots to its crown, leaving the lines it has passed brighter for a moment. And
+  // it glitches (glitch(), at random, now and then hard): slices of it jump sideways, some go, some blow out, its colours split at its
+  // edges. Whoever draws it draws it over what is behind it (the painter, the arena: see-through). Nothing of its own to fetch
   const v3c = h => 'vec3(' + [1, 3, 5].map(i => (parseInt(h.slice(i, i + 2), 16) / 255).toFixed(4)).join(', ') + ')';
-  const DEV = {every: 5, first: 0.8, cross: 1.4, grid: 2.4, line: 0.065, lo: '#7b3dff', hi: '#19e3ff', data: '#ff3ca8', eye: '#ff2a96'};
+  const DEV = {every: 5, first: 0.8, cross: 1.4, grid: 2.4, line: 0.065, lo: '#7b3dff', hi: '#19e3ff', data: '#ff3ca8', eye: '#ff2a96', slot: 1.4, often: 0.8, big: 0.18};
   DEV.look = `
-      float cloth = smoothstep(0.29, 0.34, r) * suit;                                     // (its cloth is rougher than its helmet's shell)
-      col = mix(col, w * s, suit) * (1.0 + 0.6 * cloth);                                  // night-black: satin cloth, a polished shell
-      r = mix(r, 0.58, cloth); coat *= 1.0 - cloth;
-      col = mix(col, col * vec3(0.16, 0.17, 0.22), metal * (1.0 - glass));                // its fittings black chrome
-      vec3 q = vR / ${DEV.grid.toFixed(2)}, ax = abs(normalize(vRN)), wt = 1.0 - smoothstep(0.62, 0.93, ax);      // (a line only where the surface crosses it: along a face that turns its way it would smear)
-      float lx = lfLine(q.x, ${DEV.line.toFixed(3)}) * wt.x, ly = lfLine(q.y, ${DEV.line.toFixed(3)}) * wt.y, lz = lfLine(q.z, ${DEV.line.toFixed(3)}) * wt.z, grid = max(max(lx, ly), lz);
-      float halo = max(max(lfLine(q.x, 0.30) * wt.x, lfLine(q.y, 0.30) * wt.y), lfLine(q.z, 0.30) * wt.z);      // (the soft light round each line, as neon has)
-      float run = max(lx * pow(fract(q.z * 0.22 - uClock * 0.45 + lfHash(floor(q.x + 0.5) + 7.0)), 14.0), ly * pow(fract(q.z * 0.22 - uClock * 0.45 + lfHash(floor(q.y + 0.5) + 31.0)), 14.0));      // data running up the upright lines, each at its own place
+      float far = gl_FrontFacing ? 0.0 : 1.0, fz = 1.0 - abs(dot(n, V)), rim_ = fz * fz, h = vR.z, mt = metal;      // (far: its far side, seen through it)
+      float cloth = smoothstep(0.29, 0.34, r) * suit;
+      col = vec3(0.0); metal = 0.0; r = mix(0.07, 0.30, cloth); coat = (1.0 - cloth) * (1.0 - far); hS = 1.0 - far;      // clear: only a sheen on it, its shell's like glass
+      vec2 tilt = nr.xy * 2.0 - 1.0; float fine = smoothstep(0.16, 0.5, length(tilt));      // (its seams and panels, where its normal sheet leans hard)
+      vec3 gq = vR / ${DEV.grid.toFixed(2)}, ax = abs(normalize(vRN)), wt = 1.0 - smoothstep(0.62, 0.93, ax);      // (a line only where the surface crosses it: along a face that turns its way it would smear)
+      float lx = lfLine(gq.x, ${DEV.line.toFixed(3)}) * wt.x, ly = lfLine(gq.y, ${DEV.line.toFixed(3)}) * wt.y, lz = lfLine(gq.z, ${DEV.line.toFixed(3)}) * wt.z, grid = max(max(lx, ly), lz);
+      float halo = max(max(lfLine(gq.x, 0.30) * wt.x, lfLine(gq.y, 0.30) * wt.y), lfLine(gq.z, 0.30) * wt.z);      // (the soft light round each line, as neon has)
+      float run = max(lx * pow(fract(gq.z * 0.22 - uClock * 0.45 + lfHash(floor(gq.x + 0.5) + 7.0)), 14.0), ly * pow(fract(gq.z * 0.22 - uClock * 0.45 + lfHash(floor(gq.y + 0.5) + 31.0)), 14.0));      // data running up the upright lines, each at its own place
       // the scan: a ring of light from its boots to its crown; the lines it has passed blaze and cool, those ahead of it wait dimmer
-      float h = vR.z, on = step(0.0, uT), at = uT / ${DEV.cross.toFixed(2)} * 62.0 - 6.0, d = h - at, band = on * exp(-d * d / 1.3), past = on * smoothstep(0.5, -1.0, d) * exp(max(-d, 0.0) * -0.09);
+      float on = step(0.0, uT), at = uT / ${DEV.cross.toFixed(2)} * 62.0 - 6.0, d = h - at, band = on * exp(-d * d / 2.4), past = on * smoothstep(0.5, -1.0, d) * exp(max(-d, 0.0) * -0.09);
       vec3 hue = mix(lin(${v3c(DEV.lo)}), lin(${v3c(DEV.hi)}), smoothstep(6.0, 48.0, h)), hot = mix(lin(${v3c(DEV.hi)}), vec3(1.0), 0.45);
-      own = (hue * (grid * (0.85 + 1.6 * past - 0.35 * on * step(0.0, d)) + halo * 0.10 + edge * 0.22) + lin(${v3c(DEV.data)}) * run * 2.6 + hot * band * (0.35 + 3.2 * grid) + hue * past * 0.10) * suit * (0.45 + 0.55 * ao);`;
+      // fine lines across it, rolling up, and a brighter swell climbing it now and then
+      float sl = lfLine(h * 1.15 - uClock * 0.55, 0.42), swell = pow(0.5 + 0.5 * sin(h * 0.19 - uClock * 2.1), 10.0);
+      float body = (0.035 + 1.5 * rim_ + 0.30 * fine + 0.26 * swell) * (1.0 - 0.62 * sl) * (0.35 + 0.65 * ao), lit_ = 1.0 - 0.65 * glass;      // (lit_: its lines fainter over its goggles, so its eyes read)
+      own = hue * (body + (grid * (1.05 + 1.6 * past - 0.35 * on * step(0.0, d)) + halo * 0.12) * lit_ + mt * 0.14) + lin(${v3c(DEV.data)}) * run * 2.6 + hot * band * (1.25 + 3.4 * grid) + hue * past * 0.14;
+      hA = (0.08 + 0.62 * pow(fz, 1.6) + 0.22 * fine + 0.25 * mt) * (1.0 - 0.55 * sl) + 0.75 * grid * lit_ + 0.7 * band;      // how much of what is behind it it hides
+      if (uGl.x > 0.0) {                  // glitching: slices of it gone, slices blown out
+        float k = lfBand(h, uGl), gone = step(0.80, k) * step(0.25, uGl.x), blown = step(k, 0.11) * uGl.x;
+        own = own * (1.0 - 0.85 * gone) * (1.0 + 0.35 * uGl.x) + mix(lin(${v3c(DEV.data)}), vec3(1.0), 0.3) * blown * (0.35 + rim_);
+        hA = hA * (1.0 - 0.8 * gone) + 0.25 * blown;
+      }
+      own += (vec3(1.0, 0.06, 0.30) * max(-g.x, 0.0) + vec3(0.08, 0.50, 1.0) * max(g.x, 0.0)) * pow(fz, 1.4) * uGl.z * 2.2;      // its colours split at its edges, red one way and blue the other
+      hF = (0.93 + 0.07 * fract(sin(floor(uClock * 22.0) * 91.17) * 437.58)) * mix(1.0, 0.38, far); hA *= mix(1.0, 0.34, far); hB = far;      // (its flicker; its far side fainter)`;
   DEV.eye = v3c(DEV.eye);
   // where its scan is t seconds after it was put on: {t: how far into one (-1: none), clock}
-  const scan = t => { const u = t < DEV.first ? -1 : (t - DEV.first) % DEV.every; return {t: u < DEV.cross + 0.3 ? u : -1, clock: t}; };
+  // its glitches, t seconds after it was put on: [how hard (0: none), which slices, how far its colours split, how far the whole of it jolts
+  // (its own units)]. Time runs in slots of DEV.slot seconds; in some (DEV.often) it glitches once, at a random moment, for a blink or
+  // (DEV.big of them) a stutter of nearly half a second, its slices new 30 times a second and now and then a beat with none
+  const NONE = [0, 0, 0, 0], hash = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+  const glitch = t => {
+    if (!(t > 0)) return NONE;
+    const k = Math.floor(t / DEV.slot), u = t - k * DEV.slot;
+    if (hash(k) > DEV.often) return NONE;
+    const big = hash(k + 0.37) < DEV.big, len = big ? 0.44 : 0.06 + 0.15 * hash(k + 0.71), at = 0.2 + (DEV.slot - len - 0.4) * hash(k + 0.13);
+    if (u < at || u > at + len) return NONE;
+    const f = Math.floor((u - at) * 30), e = hash(k * 7.13 + f * 0.61);
+    if (big && e < 0.18) return NONE;
+    const a = (big ? 0.75 + 0.25 * e : 0.4 + 0.4 * hash(k + 0.29)) * (f === 0 ? 1 : 0.55 + 0.45 * e);
+    return [a, hash(k * 3.31 + f * 1.73), a * (big ? 1 : 0.55), (hash(k + f * 0.93) - 0.5) * a * (big ? 2.4 : 0.8)];
+  };
+  const scan = t => { const u = t < DEV.first ? -1 : (t - DEV.first) % DEV.every; return {t: u < DEV.cross + 0.3 ? u : -1, clock: t, g: glitch(t)}; };
   const scanning = (f, since) => scan(f.still || calm && calm.matches ? 0 : f.wear != null ? f.wear : performance.now() / 1000 - since - (f.tint ? 1.3 : 0));
   const wearing = (f, since) => burst(f.still || calm && calm.matches ? 0 : f.wear != null ? f.wear : performance.now() / 1000 - since - (f.tint ? 1.7 : 0));
 
@@ -246,7 +281,7 @@ precision highp float;
 uniform sampler2D uCol; uniform sampler2D uNrm; uniform sampler2D uOrm; uniform sampler2D uEnv;
 uniform float uGlow; uniform vec3 uTint; uniform float uTa; uniform vec3 uRim; uniform float uFlash;
 uniform vec3 uSuit; uniform float uSa; uniform float uFin; uniform float uLit; uniform vec3 uKey; uniform vec3 uKeyD; uniform float uSoft;
-uniform sampler2D uFab; uniform float uT; uniform float uClock;
+uniform sampler2D uFab; uniform float uT; uniform float uClock; uniform vec4 uGl;
 varying vec3 vN; varying vec3 vG; varying vec2 vT; varying vec2 vU; varying vec3 vP; varying vec4 vH; varying float vK; varying vec3 vR; varying vec3 vRN;
 vec3 lin(vec3 c) { return c * (c * (c * 0.305306011 + 0.682171111) + 0.012522878); }
 vec3 envAt(vec3 d, vec4 r) {
@@ -270,6 +305,7 @@ float lfLine(float x, float w) {
 #endif
 }
 float lfHash(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
+${BAND}
 /*MORE*/
 void main() {
   /*FIRST*/
@@ -279,7 +315,7 @@ void main() {
   float glass = smoothstep(0.35, 0.65, orm.b), suit = smoothstep(0.66, 0.90, nr.b), metal = 1.0 - smoothstep(0.12, 0.38, nr.b);
   float ao = orm.r, r = clamp(orm.g, 0.05, 1.0), nv = clamp(dot(n, V), 0.02, 1.0), gv = clamp(dot(g, V), 0.02, 1.0), edge = pow(1.0 - gv, 2.0);
   // the suit's own colour and finish
-  vec3 own = vec3(0.0); float coat = smoothstep(0.50, 0.30, r) * (1.0 - metal);
+  vec3 own = vec3(0.0); float coat = smoothstep(0.50, 0.30, r) * (1.0 - metal), hA = 1.0, hS = 1.0, hF = 1.0, hB = 0.0;      // (h*: the developer's hologram: how much it hides, its sheen, its light, its far side)
   if (uSa > 0.5) {
     vec3 s = lin(uSuit), w = col * 1.28;
     if (uFin > 2.5 && uFin < 3.5) { vec3 hue = 0.5 + 0.5 * cos(6.2832 * (g.x * 0.32 - g.y * 0.22 + edge * 0.5 + vec3(0.0, 0.33, 0.67))); s = mix(s, hue * hue, 0.45) * 1.25; }
@@ -310,7 +346,7 @@ void main() {
   float a4 = min(k.x * k.x, exp2(-9.28 * nv)) * k.x + k.y, so = clamp(pow(nv + ao, exp2(-12.0 * r - 1.0)) - 1.0 + ao, 0.0, 1.0);
   float up = dot(hc, R), by = sqrt(max(dot(hc, hc) - up * up, 0.0)); so *= mix(1.0, 0.22 + 0.78 * smoothstep(vH.w * 0.80, vH.w * 1.12 + up * r, by), smoothstep(0.0, vH.w * 0.35, up) * smoothstep(vH.w * 1.04, vH.w * 1.25, length(hc)));      // (what would shine on it from behind the helmet doesn't)
   vec3 sp = shine(R, r) * (f0 * (-1.04 * a4 + k.z) + vec3(1.04 * a4 + k.w)) * so;
-  c += sp * (1.0 - glass);
+  c += sp * (1.0 - glass) * hS;
   vec3 cn = normalize(mix(g, n, 0.55)), CR = reflect(-V, cn); float cf = (0.045 + 0.955 * pow(1.0 - clamp(dot(cn, V), 0.0, 1.0), 5.0)) * coat * (1.0 - glass);
   c = c * (1.0 - cf) + shine(CR, max(0.09, uSoft)) * cf * so;
   // the goggles: a dome of tinted glass over a dark visor that glows low down (it breathes: uGlow), the lab lying on it
@@ -325,19 +361,21 @@ void main() {
     c = mix(c, in_ * mix(0.12, 1.0, ao) + shine(GR, max(r, 0.05)) * (f + 0.035) * ao * ao, glass);
   }
   if (uFin > 3.5 && uFin < 4.5) c = mix(c, vec3(0.75 * dot(c, vec3(0.30, 0.59, 0.11))), step(orm.g, 0.13));      // (the graffiti suit's goggles are the only thing on it that smooth: black glass, and what lies on it without its colour)
-  c += own;
+  c += own; c *= hF;
   // the coloured lights on it. A surface gives them back in its own colour, a white suit all of it (added as they come, the winner's
   // gold turned a black suit gold and the Eureka film's green turned it green); right at its edge any surface is a mirror: a thin line of the light itself
   vec3 back = mix(min(col * 1.28, 1.0), vec3(1.0), glass);
-  c += uRim * uRim * 1.5 * mix(back, vec3(1.0), pow(1.0 - gv, 3.0)) * pow(1.0 - gv, 2.4) * (1.0 - glass) * (0.15 + 0.85 * ao);
+  c += uRim * uRim * 1.5 * mix(back, vec3(1.0), pow(1.0 - gv, 3.0)) * pow(1.0 - gv, 2.4) * (1.0 - glass) * (0.15 + 0.85 * ao) * hS;
   c = c * pow(uLit, 1.7) + uKey * uKey * 1.5 * back * pow(max(dot(n, uKeyD), 0.0), 2.5) * (1.0 - 0.6 * glass) * (0.4 + 0.6 * ao);
   c *= 0.74; c = clamp(c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14), 0.0, 1.0);                                                          // as film takes it: the brightest parts ease off instead of burning out
   c = max(1.055 * pow(c, vec3(0.4167)) - 0.055, 0.0);
   float al = 1.0;
   /*LAST*/
-  gl_FragColor = vec4(mix(c, vec3(1.0), uFlash), al);
+  vec3 o_ = mix(c, vec3(1.0), uFlash);
+  if (uFin > 4.5 && uSa > 0.5) al = clamp(max(mix(hA, 0.96 * mix(1.0, 0.34, hB), glass) + uFlash * 0.5, max(o_.r, max(o_.g, o_.b))), 0.0, 1.0);      // the hologram: as much of what is behind it hidden as there is of it (premultiplied: drawn over it)
+  gl_FragColor = vec4(o_, al);
 }`;
-  const KEYDIR = nrm([-0.55, 0.62, 0.56]), UNI = ['uB', 'uV', 'uPr', 'uQc', 'uQh', 'uCol', 'uNrm', 'uOrm', 'uEnv', 'uGlow', 'uTint', 'uTa', 'uRim', 'uFlash', 'uSuit', 'uSa', 'uFin', 'uLit', 'uKey', 'uKeyD', 'uSoft', 'uMo', 'uUp', 'uFab', 'uT', 'uClock'], STILL = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], UNIT = 8;   // UNIT: where the graffiti suit's weave is bound, clear of a room's own pictures
+  const KEYDIR = nrm([-0.55, 0.62, 0.56]), UNI = ['uB', 'uV', 'uPr', 'uQc', 'uQh', 'uCol', 'uNrm', 'uOrm', 'uEnv', 'uGlow', 'uTint', 'uTa', 'uRim', 'uFlash', 'uSuit', 'uSa', 'uFin', 'uLit', 'uKey', 'uKeyD', 'uSoft', 'uMo', 'uUp', 'uFab', 'uT', 'uClock', 'uGl'], STILL = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1], UNIT = 8;   // UNIT: where the graffiti suit's weave is bound, clear of a room's own pictures
   const program = (gl, vs, fs) => {
     const p = gl.createProgram();
     for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
@@ -424,13 +462,21 @@ void main() {
         gl.uniform1f(U.uLit, f.lit == null ? 1 : f.lit); c1(U.uKey, f.key, Z); c1(U.uKeyD, f.keyDir, KEYDIR); c1(U.uSuit, f.suit && f.suit.col, W); gl.uniform1f(U.uSa, f.suit ? 1 : 0); gl.uniform1f(U.uFin, f.suit ? f.suit.fin : 0);
         gl.uniformMatrix4fv(U.uMo, false, f.at || STILL); gl.uniform1f(U.uUp, f.up || 1);
         let own = f.suit && f.suit.fin === FIN.graffiti, B = null;
-        if (f.suit && f.suit.fin === FIN.dev) { const D = scanning(f, born); gl.uniform1f(U.uT, D.t); gl.uniform1f(U.uClock, D.clock); }
+        const holo = f.suit && f.suit.fin === FIN.dev, D = holo ? scanning(f, born) : null; gl.uniform4fv(U.uGl, D ? D.g : NONE);
+        if (D) { gl.uniform1f(U.uT, D.t); gl.uniform1f(U.uClock, D.clock); }
         if (own) {
           if (!Y && !asked) dress().catch(e => { asked = Promise.resolve(); console.warn(e.message || e); });
           if (Y) { B = wearing(f, since); gl.uniform1f(U.uT, B.t); gl.activeTexture(gl.TEXTURE0 + UNIT); gl.bindTexture(gl.TEXTURE_2D, Y.t.fab); gl.uniform1i(U.uFab, UNIT); bind([Y.t.col, Y.t.nrm, Y.t.orm]); } else { own = false; gl.uniform1f(U.uFin, 0); }      // (until its things are here: a plain one in its colour)
         }
         if (f.up < 0) gl.frontFace(gl.CW);
-        gl.drawElements(gl.TRIANGLES, me.tris * 3, gl.UNSIGNED_SHORT, 0);
+        if (holo) {                    // the hologram, over what is behind it: its far side, then the near side's depth, then the near side (only its nearest).
+          // Where alpha is how much a room blooms (more.solid), over that room (up 1) it leaves it as it was; on its own (a mirror image, a portrait) alpha is how much of it there is
+          gl.enable(gl.BLEND); if (more.solid && f.up > 0) gl.blendFuncSeparate(gl.ONE, gl.ONE_MINUS_SRC_ALPHA, gl.ZERO, gl.ONE); else gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+          gl.depthMask(false); gl.cullFace(gl.FRONT); gl.drawElements(gl.TRIANGLES, me.tris * 3, gl.UNSIGNED_SHORT, 0);
+          gl.colorMask(false, false, false, false); gl.depthMask(true); gl.cullFace(gl.BACK); gl.drawElements(gl.TRIANGLES, me.tris * 3, gl.UNSIGNED_SHORT, 0);
+          gl.colorMask(true, true, true, true); gl.depthMask(false); gl.drawElements(gl.TRIANGLES, me.tris * 3, gl.UNSIGNED_SHORT, 0);
+          gl.depthMask(true); if (!blend) gl.disable(gl.BLEND);
+        } else gl.drawElements(gl.TRIANGLES, me.tris * 3, gl.UNSIGNED_SHORT, 0);
         if (own) { gear(f, B); bind(tex.slice(0, 3)); }
         if (f.up < 0) gl.frontFace(gl.CCW);
       },
@@ -514,7 +560,9 @@ void main() {
         };
         for (const f of v.floor || []) quad(f.at[0], f.at[1], f.r, f.ry || f.r, f.col, f.ring || 0, f.add || 0);
         for (const fg of v.figs) if (fg.shadow !== false) {   // a soft one under its body, and a close, dark one under each boot: they let go as it leaves the floor
-          const p = full(fg.pose), J = joints(p); quad(p.x, p.y, 16 / (1 + p.z * 0.04), 11 / (1 + p.z * 0.04), [0, 0, 0, 0.36 / (1 + p.z * 0.06)]);
+          const p = full(fg.pose), J = joints(p);
+          if (fg.suit && fg.suit.fin === FIN.dev) { quad(p.x, p.y, 17 / (1 + p.z * 0.04), 12 / (1 + p.z * 0.04), [0.30, 0.40, 1.0, 0.34 / (1 + p.z * 0.06)], 0, 1); continue; }      // (a hologram casts none: a faint pool of its own light)
+          quad(p.x, p.y, 16 / (1 + p.z * 0.04), 11 / (1 + p.z * 0.04), [0, 0, 0, 0.36 / (1 + p.z * 0.06)]);
           for (const b of [J.footL, J.footR]) { const z = Math.max(0, b[2] - BOOT), k = 1 / (1 + z * 0.22); quad(b[0], b[1], 9.5 * (1 + z * 0.06), 8.5 * (1 + z * 0.06), [0, 0, 0, 0.6 * k * k]); }
         }
         // the figures
@@ -597,6 +645,6 @@ void main() {
   function addMove(id, f) { try { AN.clip(id, typeof f === 'function' ? {move: f, base: 'rest', len: 60} : f); } catch (e) { console.warn(e.message); } return AN.has(id); }
   const CELEBRATIONS = ((window.LF_CONFIG && LF_CONFIG.celebrations) || [{id: 'flex', name: 'Flex'}, {id: 'wiggle', name: 'Wiggle'}, {id: 'dance', name: 'Dance'}]).filter(c => AN.has(c.id));
   return {ok, has, load, mesh, lite, sheets, painter, context, stage, pose: AN.sample, bones, joints, project, addMove, KIT: AN.KIT, has: id => CELEBRATIONS.some(c => c.id === id), hasMove: AN.has, dj: MV.dj, cheer: MV.cheer, act: MV.act, actLen: MV.actLen, blend: AN.mix, ACTS: MV.ACTS || [],
-    headBone: RG.IX.head, rgb, orbit, look, persp, play, place, suit, FS, wear, graffiti, burst, smaller, wearing, scan, scanning, DEV, FIN, BURST, WAVELEN, GEAR, DROPS, WAVE, SPRAY, WEAVE, CELEBRATIONS, get MOVES() { return AN.list().map(c => c.id); }, DEF: RG.DEF, EASE: AN.EASE,
+    headBone: RG.IX.head, rgb, orbit, look, persp, play, place, suit, FS, wear, graffiti, burst, smaller, wearing, scan, scanning, glitch, DEV, FIN, BURST, WAVELEN, GEAR, DROPS, WAVE, SPRAY, WEAVE, CELEBRATIONS, get MOVES() { return AN.list().map(c => c.id); }, DEF: RG.DEF, EASE: AN.EASE,
     pick: () => CELEBRATIONS[Math.floor(Math.random() * CELEBRATIONS.length)].id};
 })();
