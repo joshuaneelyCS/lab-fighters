@@ -185,6 +185,32 @@ const covering = `window.COVER = /[?&]covered\\b/.test(location.search); window.
   await close();
 }
 
+{   // TestFlight's pages read for a while (they skipped it after 30 s, 2026-12-18): it still waits, and plays once the app is in front
+  const { page, errors, close } = await open('?boot&intro&covered', { init: covering });
+  await page.waitForFunction(() => window.LFIntro);
+  await page.waitForTimeout(35000);
+  const s = await page.evaluate(() => ({ intro: !!document.getElementById('intro'), on: LFIntro.on, audio: WATCH.audio.length }));
+  check('covered for 35 s: still waiting on black, silent', s.intro && s.on && !s.audio, s);
+  await page.evaluate(() => { window.COVER = false; });
+  check('...and plays, with its sound, once the app is in front', await page.waitForFunction(() => LFIntro.t > 0.5 && WATCH.audio.length === 1, null, { timeout: 8000 }).then(() => true, () => false));
+  check('...then the game loads', await over(page) && await loaded(page));
+  const log = await page.evaluate(() => JSON.parse(localStorage.getItem('lf.intro.log') || '[]')[0]);
+  const ks = log ? log.ev.map(e => e[1]) : [];
+  check('...and the opening is noted for later (covered, back, picture, sound, played)', ['start', 'cover', 'uncover', 'play', 'picture', 'sound', 'end'].every(k => ks.includes(k)) && log.ev.find(e => e[1] === 'uncover')[2] > 30000 && log.ev.find(e => e[1] === 'end')[2] === 'played', log);
+  check('...no errors', errors.length === 0, errors);
+  await close();
+}
+{   // a sound that can't start (WebKit can leave a context made while the app was covered unable to): a fresh one plays it
+  const stuck = () => { const A = window.AudioContext; let n = 0; window.AudioContext = function () { const c = new A(); if (!n++) { c.suspend(); c.resume = () => new Promise(() => {}); window.STUCK = c; } return c; }; window.AudioContext.prototype = A.prototype; };
+  const { page, errors, close } = await open('?boot&intro', { init: stuck });
+  const ok = await page.waitForFunction(() => window.LFIntro && LFIntro.t > 0.3 && WATCH.audio.length === 1, null, { timeout: 15000 }).then(() => true, () => false);
+  const s = await page.evaluate(() => ({ sound: LFIntro.sound, stuck: window.STUCK && window.STUCK.state, a: WATCH.audio[0] }));
+  check('its sound stuck: a fresh one takes over, in step with the picture', ok && s.sound === 'running' && s.stuck !== 'running' && s.a.at >= s.a.seen && Math.abs(s.a.off - s.a.t) < 0.6, s);
+  check('...then the game loads', await over(page) && await loaded(page));
+  check('...no errors', errors.length === 0, errors);
+  await close();
+}
+
 // 2. other screens: the clip never bigger than the whole picture would be
 for (const [name, width, height] of [['iPhone SE', 375, 667], ['iPad', 834, 1194], ['wide', 1200, 800]]) {
   const { page, close } = await open('?boot&intro', { viewport: { width, height } });

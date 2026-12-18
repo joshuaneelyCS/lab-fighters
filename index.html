@@ -711,7 +711,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 // Nothing here can hold the game up: every step has a time limit. done: the loading screen's turn. on: not yet (the game makes no
 // sound until then: LFIntro.on in its sound code). Under test automation: ?intro.
 window.LFIntro = (() => {
-  const CUT = 4.5, HIT = 1.42, VOL = 0.5, HOLD = 30000;   // when the loading screen comes (s into the clip: its chime has died away by 3, then the name has a quiet moment), where its name lands (the still's sound starts there), how loud it is, how long in all it waits for the app to be in front (ms)
+  const CUT = 4.5, HIT = 1.42, VOL = 0.5, HOLD = 180000;   // when the loading screen comes (s into the clip: its chime has died away by 3, then the name has a quiet moment), where its name lands (the still's sound starts there), how loud it is, how long in all it waits for the app to be in front (ms: TestFlight's own pages over a new install's first start take a while to read; 30 s skipped it, 2026-12-18)
   const el = document.getElementById('intro'), wait = ms => new Promise(r => setTimeout(r, ms));
   let finish, open, over = false, on = true, how = 'off', ac = null, buf = null, src = null, v = null;
   let mode = null, run = 0, covered = 0, held = 0, safe = 0, hold = 0, waiting = [];   // video or still; which go at it this is (a cover ends one); since when it is covered, and how long it has been in all; its time limits
@@ -721,12 +721,25 @@ window.LFIntro = (() => {
   const patience = async n => { while (n--) await wait(100); };   // (short waits, so a moment when the phone is too busy loading the game to start the clip isn't held against it)
   const store = (k, x) => { try { return x ? sessionStorage.setItem(k, x) : sessionStorage.getItem(k); } catch (err) { return null; } };
   const back = () => { try { const r = JSON.parse(localStorage.getItem('lf.resume') || 'null'); return !!r && Date.now() < r.until; } catch (err) { return false; } };   // the game was lost in a match a moment ago: straight back into it ("back into a match"), no clip
+  // what happened, opening by opening (the last three, newest first, in localStorage 'lf.intro.log'): a first start on a phone can be
+  // read from the Mac afterwards (xcrun devicectl ... copy from ... LocalStorage), since nobody can watch TestFlight's first start
+  const log = {at: new Date().toISOString(), web: null, ev: []}, t0 = performance.now();
+  const note = (k, x) => {
+    if (navigator.webdriver && !/[?&]intro\b/.test(location.search)) return;
+    log.web = log.web || (window.LF_APP || {}).web || null;   // (the app's copy says which it is further down the page)
+    log.ev.push(x === undefined ? [Math.round(performance.now() - t0), k] : [Math.round(performance.now() - t0), k, x]);
+    try { const L = JSON.parse(localStorage.getItem('lf.intro.log') || '[]').filter(o => o && o.at !== log.at); L.unshift(log); localStorage.setItem('lf.intro.log', JSON.stringify(L.slice(0, 3))); } catch (err) {}
+  };
   if (window.LF_MOVED || store('lf.intro') || back() || (navigator.webdriver && !/[?&]intro\b/.test(location.search))) {
-    if (!window.LF_MOVED) store('lf.intro', '1');
+    if (!window.LF_MOVED) { note('skip', store('lf.intro') ? 'opened already' : 'back into a match'); store('lf.intro', '1'); }
     el.remove(); finish(); return api;
   }
-  function end(now) {              // the loading screen comes up through the fade
+  note('start', {hidden: document.hidden, focus: document.hasFocus()});
+  addEventListener('blur', () => { if (!over) note('blur'); });   // (whether something over the app takes its focus: TestFlight's pages, say)
+  addEventListener('focus', () => { if (!over) note('focus'); });
+  function end(now, why) {         // the loading screen comes up through the fade
     if (over) return; over = true;
+    note('end', why || (now ? 'cut short' : 'played'));
     clearTimeout(safe); clearTimeout(hold); waiting.splice(0).forEach(r => r());
     document.removeEventListener('visibilitychange', away);
     el.classList.add('out');
@@ -735,8 +748,8 @@ window.LFIntro = (() => {
     setTimeout(() => { if (v) { v.removeAttribute('src'); v.load(); } el.remove(); }, now ? 0 : 400);   // (its memory goes back too)
     setTimeout(() => { if (ac) ac.close().catch(() => {}); }, now ? 50 : 900);
   }
-  const away = () => { if (document.hidden) end(true); };   // put away: it doesn't play on, or start again when you're back
-  safe = setTimeout(end, 16000);
+  const away = () => { if (document.hidden) end(true, 'put away'); };   // put away: it doesn't play on, or start again when you're back
+  safe = setTimeout(() => end(false, 'too slow'), 16000);
   const silence = () => { if (src) try { src.stop(); } catch (err) {} src = null; };
 
   // in the app it plays only while the app is in front (active). On the first start of a TestFlight install, TestFlight's own two
@@ -746,13 +759,13 @@ window.LFIntro = (() => {
   // app is active (the App plugin, asked every 250 ms); the game's own word for it (lf-active, js/app/native.js) comes quicker
   function cover() {
     if (over || covered) return;
-    covered = performance.now(); run++; silence(); if (v) v.pause();
-    clearTimeout(safe); hold = setTimeout(() => end(true), Math.max(0, HOLD - held));
+    covered = performance.now(); run++; silence(); if (v) v.pause(); note('cover');
+    clearTimeout(safe); hold = setTimeout(() => end(true, 'covered too long'), Math.max(0, HOLD - held));
   }
   function uncover() {
     if (over || !covered) return;
-    const gone = performance.now() - covered; covered = 0; held += gone;
-    clearTimeout(hold); safe = setTimeout(end, 16000);
+    const gone = performance.now() - covered; covered = 0; held += gone; note('uncover', Math.round(gone));
+    clearTimeout(hold); safe = setTimeout(() => end(false, 'too slow'), 16000);
     waiting.splice(0).forEach(r => r());
     if (mode === 'still') still(); else if (mode === 'video') { if (gone > 1000) v.currentTime = 0; clip(); }
   }
@@ -783,16 +796,24 @@ window.LFIntro = (() => {
     if (ac.state !== 'running') await Promise.race([ac.resume(), wait(400)]);   // (a browser waits for a tap: then it plays without sound)
   })().catch(() => {});
   const sound = (at, me) => heard.then(async () => {   // (me: the go at it that asked; a cover since then ends it)
-    if (!buf) return;
+    if (!buf) return note('sound', 'none');
     if (ac.state !== 'running') await Promise.race([ac.resume().catch(() => {}), wait(400)]);   // (back from being covered)
-    if (over || run !== me || ac.state !== 'running') return;
+    if (!over && run === me && ac.state !== 'running') {   // still not on (WebKit can leave one made while the app was covered unable to start): a fresh one, the decoded sound carried over
+      const old = ac;
+      try { ac = new (window.AudioContext || window.webkitAudioContext)(); old.close().catch(() => {}); } catch (err) { ac = old; }
+      if (ac.state !== 'running') await Promise.race([ac.resume().catch(() => {}), wait(600)]);
+      note('fresh sound', ac.state);
+    }
+    if (over || run !== me) return;
+    note('sound', ac.state);
+    if (ac.state !== 'running') return;
     silence();
     const t = ac.currentTime, vol = ac.createGain(); vol.gain.setValueAtTime(0, t); vol.gain.linearRampToValueAtTime(VOL, t + 0.02); vol.connect(ac.destination);   // (it may join partway in: no click)
     src = ac.createBufferSource(); src.buffer = buf; src.connect(vol); src.start(0, Math.max(0, at()));
   });
 
   function still() {               // its last picture, the sound from where the name lands
-    if (over) return; how = mode = 'still';
+    if (over) return; how = mode = 'still'; note('still');
     if (v) v.pause();
     el.classList.add('still');
     if (covered) return;
@@ -800,19 +821,20 @@ window.LFIntro = (() => {
     Promise.race([im && im.decode ? im.decode().catch(() => {}) : 0, wait(1500)]).then(() => Promise.race([frames(2), wait(300)])).then(() => {
       if (!live()) return;
       const t0 = performance.now(); sound(() => HIT + (performance.now() - t0) / 1000, me);
-      setTimeout(() => { if (live()) end(); }, (CUT - HIT) * 1000);
+      setTimeout(() => { if (live()) end(false, 'still shown'); }, (CUT - HIT) * 1000);
     });
   }
   async function clip() {          // the clip, from where it is; its sound joins it once its picture is on the screen
     if (over || covered) return;
     const me = run, live = () => !over && run === me;
-    try { await Promise.race([v.play(), patience(25).then(() => { throw 0; })]); } catch (err) { if (live()) still(); return; }
-    if (!live()) return; how = 'video';
+    try { await Promise.race([v.play(), patience(25).then(() => { throw 0; })]); } catch (err) { note('no play', err ? err.name || String(err) : 'too slow'); if (live()) still(); return; }
+    if (!live()) return; how = 'video'; note('play');
     // a picture that doesn't come gets the still instead: the sound is never heard over black (a phone's very first start of the
     // game, when it is busiest, can take seconds to show it)
     const shown = await Promise.race([seen().then(() => true), patience(25).then(() => false)]);
     if (!live()) return;
-    if (!shown) return still();
+    if (!shown) { note('no picture'); return still(); }
+    note('picture');
     sound(() => v.currentTime, me);
     const t0 = performance.now();
     (function tick() { if (!live()) return; if (v.currentTime >= CUT || v.ended || performance.now() - t0 > CUT * 1000 + 1500) return end(); requestAnimationFrame(tick); })();
@@ -820,7 +842,7 @@ window.LFIntro = (() => {
   (async () => {
     // the app starts the page just before it puts it on screen; a page opened out of sight has no intro
     if (document.hidden) await Promise.race([new Promise(r => document.addEventListener('visibilitychange', r, {once: true})), wait(2000)]);
-    if (document.hidden) { store('lf.intro', '1'); return end(true); }
+    if (document.hidden) { store('lf.intro', '1'); return end(true, 'opened hidden'); }
     document.addEventListener('visibilitychange', away);
     // in the app, a copy of the game downloaded last time may be about to take this one's place (js/app/native.js): that one plays it
     if (plugin('WebUpdate')) {
@@ -837,7 +859,7 @@ window.LFIntro = (() => {
     el.prepend(v); mode = 'video';
     await Promise.race([heard, wait(500)]);
     clip();
-  })().catch(() => end(true));
+  })().catch(err => end(true, 'error ' + (err && err.message)));
   return api;
 })();
 </script>
