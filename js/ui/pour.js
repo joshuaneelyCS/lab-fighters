@@ -64,6 +64,9 @@ void main() { float k = vC.x;
   async function build() {
     const [nrm, mat] = await Promise.all([pic('media/chemx/nrm.webp?v=1'), pic('media/chemx/mat.webp?v=1'), window.LFChemX ? 0 : U.H.load('js/chemx-model.js?v=1')]);
     const cv = U.el('<canvas id="pourCv" aria-hidden="true"></canvas>'), gl = cv.getContext('webgl', {alpha: true, antialias: true, depth: true, premultipliedAlpha: true}); if (!gl) throw new Error('no WebGL');
+    try { return made(cv, gl, nrm, mat); } catch (e) { free({cv, gl, lost: gl.getExtension('WEBGL_lose_context')}); throw e; }   // (not made after all: nothing of it is kept)
+  }
+  function made(cv, gl, nrm, mat) {
     const prog = (vs, fs, names, attrs) => {
       const p = gl.createProgram(); for (const [k, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) { const s = gl.createShader(k); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s)); gl.attachShader(p, s); }
       attrs.forEach((n, i) => gl.bindAttribLocation(p, i, n)); gl.linkProgram(p); if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(gl.getProgramInfoLog(p)); const u = {p}; for (const n of names) u[n] = gl.getUniformLocation(p, n); return u;
@@ -211,7 +214,7 @@ void main() { float k = vC.x;
     }; wait();
   }
   function add(rec) {                                                  // (its own net: three matches in a row are one pour)
-    if (U.passfill) U.passfill.add(rec); const a = due ? due.from : rec.rp.before; due = {from: a, get to() { return CX(); }}; const up = due.to > due.from && !U.reduce() && tries < 2; U.hub.count(up ? due.from : null); if (up) load().catch(() => {});
+    if (U.passfill) U.passfill.add(rec); const a = due ? due.from : rec.rp.before; due = {from: a, get to() { return CX(); }}; const up = due.to > due.from && !U.reduce() && tries < 2; U.hub.count(up ? due.from : null);   // (its picture is made back on Home, not now: the results and the film are when a phone is shortest of memory)
   }
   return {add, go, stop, load, fits, hold(ms) { held = performance.now() + ms; }, get due() { return due && due.to > due.from && !U.reduce() ? due : null; }, get on() { return !!S; },
     // for the tests: a moment of it, drawn and standing still

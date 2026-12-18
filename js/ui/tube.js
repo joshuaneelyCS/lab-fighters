@@ -435,7 +435,7 @@ void main() { vec3 c = texture(uS, vT).rgb, b = texture(uB, vT).rgb * uBl; c = 1
       dead = true; const why = gl ? 'tube: no graphics chip' : 'tube: no WebGL2', x = gl && gl.getExtension('WEBGL_lose_context');
       cv.width = cv.height = 1; if (x) x.loseContext(); gl = cv = null; throw new Error(why);
     }
-    cv.addEventListener('webglcontextlost', e => { e.preventDefault(); R = null; G = null; job = null; mounted = false; cv.remove(); });   // (the phone took the graphics back: js/ui/launch.js sees it is off the page)
+    const me = cv; cv.addEventListener('webglcontextlost', e => { e.preventDefault(); if (cv !== me) return; R = null; G = null; job = null; mounted = false; cv.remove(); });   // (the phone took the graphics back: js/ui/launch.js sees it is off the page. Not one let go by free(): a new one may be there by then)
     await script('js/tube-model.js?v=1');
     const M = window.LFTubeModel;
     const [mesh, col, nrm, orm, home] = await Promise.all([inflate(M.mesh), picture(M.col), picture(M.nrm), picture(M.orm), picture(HOMEPIC)]);
@@ -530,6 +530,15 @@ void main() { vec3 c = texture(uS, vT).rgb, b = texture(uB, vT).rgb * uBl; c = 1
     drop(); cv.width = cv.height = 1; clear();
     cv.removeAttribute('id'); cv.className = ''; cv.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:.01;pointer-events:none'; document.body.appendChild(cv);
     let n = 0; clearInterval(going); going = setInterval(() => { clear(); if (++n < 4) return; clearInterval(going); going = 0; cv.remove(); }, 40);
+  }
+  // All of it let go while it can't be seen (a match): its pictures, buffers and canvas, about 60 MB of the graphics chip's memory on a phone
+  // that has little to spare. prepare() makes it all again (js/ui/launch.js: back on Home, in an idle moment). Not while it is on the page
+  function free() {
+    if (mounted || !G || !gl) return false;
+    if (going) { setTimeout(free, 200); return false; }       // (its last picture is still being let go: a moment later)
+    const c = cv, x = gl.getExtension('WEBGL_lose_context');
+    drop(); c.remove(); G = null; job = null; hoses = null; cv = gl = null; c.width = c.height = 1; if (x) x.loseContext();
+    return true;
   }
   function reset(z) { zAt = z; if (hoses) for (const h of hoses) h.reset(z); }
   function step(dt, z) { if (hoses) for (const h of hoses) h.step(dt, zAt, z); zAt = z; }
@@ -631,7 +640,7 @@ void main() { vec3 c = texture(uS, vT).rgb, b = texture(uB, vT).rgb * uBl; c = 1
   // called once a frame with how long it took: too slow for a while, and it draws at fewer pixels
   function pace(ms) { slow = ms > 24 ? slow + (ms > 90 ? 3 : 1) : Math.max(0, slow - 0.5); if (slow > 14 && scale > 1) { scale = Math.max(1, scale - 0.4); slow = 0; } }
 
-  return {prepare, mount, unmount, reset, step, draw, pace, RG, RH, ZC,
+  return {prepare, free, mount, unmount, reset, step, draw, pace, RG, RH, ZC,
     get possible() { return possible(); }, get ready() { return !!G && !!gl && !gl.isContextLost(); }, get mounted() { return mounted; }, get canvas() { return cv; }, get at() { return zAt; },
     state: () => ({ready: !!G, mounted, frames, scale, size: cv ? [cv.width, cv.height] : null, err: err && String(err.message || err), buffers: !!R}),
     hoses: () => hoses ? hoses.map(h => ({r: h.r, len: h.len, p: Array.from(h.p)})) : []};
