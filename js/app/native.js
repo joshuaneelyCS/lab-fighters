@@ -72,8 +72,11 @@
   // a copy downloaded last time goes in right away: this page has barely started, nothing of the game is on screen yet
   // (the intro, index.html LFIntro, waits on black for this: the copy that stays plays it)
   const intro = () => { if (window.LFIntro) LFIntro.go(); };
+  // not while the game is about to go straight back into a match it lost (index.html, "back into a match"): the match was kept by
+  // this copy, and is taken up by it. The new one goes in at the start after that
+  const back = () => { try { const r = JSON.parse(localStorage.getItem('lf.resume') || 'null'); return !!r && Date.now() < r.until; } catch (err) { return false; } };
   const started = Update && Update.info ? Update.info().then(i => {
-    if (i && i.next && i.next !== i.running && i.next !== A.web) apply(i.next, 'start'); else intro();
+    if (i && i.next && i.next !== i.running && i.next !== A.web && !back()) apply(i.next, 'start'); else intro();
   }).catch(() => {}) : Promise.resolve();
   // back on a menu after a good while away: a downloaded copy goes in now, with the app open to see it start (never in a
   // battle: then the next start)

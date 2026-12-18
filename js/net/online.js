@@ -127,7 +127,7 @@ window.LFOnline = (() => {
       else if (x.t === 'back') { R.away = false; flush(); }
     };
     R.drop = () => conn(false);       // our own connection dropped: reconnecting (the server keeps the match 15 s)
-    R.resumed = () => { conn(true); flush(); };
+    R.resumed = () => { R.back = true; conn(true); flush(); };   // (back: the server has it again, after a drop or a lost page)
     R.gone = why => { if (R.over) return; R.over = true; clearTimeout(timer); if (room === R) room = null; for (const f of GN) { try { f(why || 'left'); } catch (err) { console.error(err); } } };
     Object.assign(R, {
       presence(patch) {
@@ -296,8 +296,18 @@ window.LFOnline = (() => {
     LFMatchmaking.use(OnlineService);
     connect();
   }
+  // back into a live match after the page was lost (a crash, the app closed: index.html, "back into a match"): its room as it
+  // was, before the connection says hello, so the hello asks the server for it ('hi' with mid and side). The server answers
+  // 'match' with resumed (room.resumed: the room's onConnection says true), or 'gone' with why 'ended' when it's over without us.
+  function rejoin(o) {
+    if (!CF().url || room || !o || typeof o.mid !== 'string' || !/^[ab]$/.test(o.me) || !/^[ab]$/.test(o.peer)) return null;
+    room = matchRoom({mid: o.mid, me: o.me, peer: o.peer}, o.prof || null);
+    if (ws && up) { send({t: 'hi', cid: clientId(), proto: PROTO, mid: room.mid, side: room.me, prof: room.prof}); }   // (already connected: asked now)
+    else connect();
+    return room;
+  }
   return {
-    start, connect, PROTO, OnlineService, profileOf, social: Social,
+    start, connect, rejoin, PROTO, OnlineService, profileOf, social: Social,
     get url() { return CF().url || null; },   // the server's address (js/net/account.js asks the same one)
     get stat() { return stat; }, get up() { return up; }, get room() { return room; }, get id() { return clientId(); },
     onStat(f) { statL.push(f); return () => { const i = statL.indexOf(f); if (i >= 0) statL.splice(i, 1); }; }
