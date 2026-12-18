@@ -42,6 +42,9 @@
 //   board), s: board units per robot unit (it is 50 tall), bones: LFAvatar.bones(pose), glow (its visor), tint: [r, g, b] its
 //   visor's colour or null, suit: {col, fin} or null (LFAvatar.suit), rim: [r, g, b] the light round its edge, flash 0-1, burst: what a
 //   Quantum Graffiti suit's wave of spray is doing (LFAvatar.burst), once LFArena3D.wear has its things.
+//   A tongue is a croaker's (the frog card's) tongue: pts, its curve's four control points in board units [x, y, z] (its mouth first,
+//   its tip last), r its thickness, tip the size of the sticky blob at its end. The frog itself is the owner's model (frog: pose
+//   {gape 0-1 its jaw dropped open, gulp 0-1 its throat swollen}).
 //   The DJ in the top right corner (index.html places him): a djdesk (his booth: x, y, yaw, s as the bot's, sec, b, k, e, sc, col, wing, fin: see MADE.djdesk), a speaker
 //   (x, y, yaw, s, k, col, fin) and phones (the headphones on a bot: its x, y, z, yaw, s, at: its head joint's 4x4 (LFRig.matrixOf), col, k).
 import {
@@ -567,7 +570,14 @@ function handPose(inst, p) {
   w[d.fist] = p.fist || 0; w[d.spread] = p.spread || 0; w[d.wig_s] = p.ws || 0; w[d.wig_c] = p.wc || 0;
 }
 
-const POSE = { crawler: crawlerPose, bomb: bombPose, hand: handPose, cannon: cannonPose, egg: eggPose };
+// The Croaker: pose {gape: 0-1 its jaw dropped open (its tongue comes out between its lips), gulp: 0-1 its throat swollen}
+function frogPose(inst, p) {
+  const m = inst.morph; if (!m) return;
+  const d = m.morphTargetDictionary, w = m.morphTargetInfluences;
+  w[d.gape] = p.gape || 0; w[d.gulp] = p.gulp || 0;
+}
+
+const POSE = { crawler: crawlerPose, bomb: bombPose, hand: handPose, cannon: cannonPose, egg: eggPose, frog: frogPose };
 
 // ---------------------------------------------------------------- things made here: the rubber hand's arm, socket and floor cap
 const HANDTEX = {};
@@ -640,40 +650,71 @@ function handTex(k) {                 // the rubber hand's socket and cap pictur
   return HANDTEX[k] = { map: tex(M, true), bump: tex(B, false), rough: tex(Rf, false) };
 }
 const ARM_N = 20, ARM_M = 10;           // lengthwise and round
+function tubeGeo(N, M) {                // a tube's mesh, N rings of M + 1 points, placed each frame by bend()
+  const n = (N + 1) * (M + 1), g = new BufferGeometry(), idx = [];
+  g.setAttribute('position', new BufferAttribute(new Float32Array(n * 3), 3));
+  g.setAttribute('normal', new BufferAttribute(new Float32Array(n * 3), 3));
+  for (let i = 0; i < N; i++) for (let j = 0; j < M; j++) {
+    const a = i * (M + 1) + j, b = a + M + 1;
+    idx.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  g.setIndex(idx);
+  return g;
+}
+const _bq = [new Vector3(), new Vector3(), new Vector3(), new Vector3()], _bc = new Vector3(), _bc2 = new Vector3(), _bt = new Vector3(), _bs = new Vector3(), _bu = new Vector3(), _br = new Vector3();
+function bend(g, pts, N, M, rad) {      // a tube's mesh along the curve through pts (four control points, board units), rad(u) thick at u (0 to 1 along it)
+  const q = pts.map((p, i) => _bq[i].set(p[0], p[2], p[1])), P = g.attributes.position.array, Nn = g.attributes.normal.array;
+  const at = (u, o) => { const v = 1 - u; return o.set(0, 0, 0).addScaledVector(q[0], v * v * v).addScaledVector(q[1], 3 * v * v * u).addScaledVector(q[2], 3 * v * u * u).addScaledVector(q[3], u * u * u); };
+  const c = _bc, c2 = _bc2, tan = _bt, side = _bs, up = _bu, ref = _br;
+  for (let i = 0; i <= N; i++) {
+    const u = i / N;
+    at(u, c); at(Math.min(1, u + 0.01), c2); tan.subVectors(c2, c); if (u >= 1) { at(0.99, c2); tan.subVectors(c, c2); }
+    if (tan.lengthSq() < 1e-12) tan.set(0, 0, -1);
+    tan.normalize();
+    ref.set(0, 1, 0); if (Math.abs(tan.y) > 0.9) ref.set(1, 0, 0);
+    side.crossVectors(tan, ref).normalize(); up.crossVectors(side, tan).normalize();
+    const r = rad(u);
+    for (let j = 0; j <= M; j++) {
+      const a = j / M * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), k = (i * (M + 1) + j) * 3;
+      const nx = side.x * ca + up.x * sa, ny = side.y * ca + up.y * sa, nz = side.z * ca + up.z * sa;
+      Nn[k] = nx; Nn[k + 1] = ny; Nn[k + 2] = nz;
+      P[k] = c.x + nx * r; P[k + 1] = c.y + ny * r; P[k + 2] = c.z + nz * r;
+    }
+  }
+  g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true;
+}
+const TONGUE_N = 18, TONGUE_M = 10;
+function wetPink() {                    // a frog's tongue: wet, glossy pink, a little light coming through it so it stays pink in the shade
+  const p = new MeshPhysicalMaterial({ color: new Color().setRGB(1, 0.36, 0.6, SRGBColorSpace), roughness: 0.28, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.06,
+    sheen: 0.5, sheenRoughness: 0.4, sheenColor: new Color().setRGB(1, 0.7, 0.85, SRGBColorSpace), envMapIntensity: 1.2 });
+  p.emissive.setRGB(0.55, 0.08, 0.22, SRGBColorSpace); p.emissiveIntensity = 0.22;
+  return p;
+}
 const MADE = {
+  tongue: {
+    make() {                        // a tube from its mouth to the tip, and the sticky blob on the end
+      const grp = new Group(), m = wetPink();
+      const body = new Mesh(tubeGeo(TONGUE_N, TONGUE_M), m); body.name = 'tongue:body';
+      const tip = new Mesh(new SphereGeometry(1, 18, 12), m); tip.name = 'tongue:tip';
+      for (const o of [body, tip]) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; grp.add(o); }
+      grp.userData = { body, tip };
+      return grp;
+    },
+    pose(I, t) {                    // along t.pts (its mouth first), t.r thick, swelling into the blob (t.tip across) at its end
+      const U = I.root.userData, r = t.r || 2, e = t.pts[3];
+      bend(U.body.geometry, t.pts, TONGUE_N, TONGUE_M, u => r * (1 + 0.25 * u));
+      U.tip.position.set(e[0], e[2], e[1]); U.tip.scale.set(t.tip || r * 1.5, (t.tip || r * 1.5) * 0.85, t.tip || r * 1.5);
+    },
+  },
   arm: {
     make() {
-      const n = (ARM_N + 1) * (ARM_M + 1), g = new BufferGeometry(), idx = [];
-      g.setAttribute('position', new BufferAttribute(new Float32Array(n * 3), 3));
-      g.setAttribute('normal', new BufferAttribute(new Float32Array(n * 3), 3));
-      for (let i = 0; i < ARM_N; i++) for (let j = 0; j < ARM_M; j++) {
-        const a = i * (ARM_M + 1) + j, b = a + ARM_M + 1;
-        idx.push(a, b, a + 1, b, b + 1, a + 1);
-      }
-      g.setIndex(idx);
+      const g = tubeGeo(ARM_N, ARM_M);
       const mesh = new Mesh(g, rubber(new MeshStandardMaterial({ color: new Color().setRGB(0.97, 0.58, 0.12, SRGBColorSpace) })));
       mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false;
       return mesh;
     },
     pose(I, t) {                    // a tube along the curve through t.pts (board units), t.r thick, thinning a little toward the hand
-      const q = t.pts.map(p => new Vector3(p[0], p[2], p[1])), g = I.root.geometry, P = g.attributes.position.array, N = g.attributes.normal.array;
-      const at = (u, o) => { const v = 1 - u; return o.set(0, 0, 0).addScaledVector(q[0], v * v * v).addScaledVector(q[1], 3 * v * v * u).addScaledVector(q[2], 3 * v * u * u).addScaledVector(q[3], u * u * u); };
-      const c = new Vector3(), c2 = new Vector3(), tan = new Vector3(), side = new Vector3(), up = new Vector3(), ref = new Vector3();
-      for (let i = 0; i <= ARM_N; i++) {
-        const u = i / ARM_N;
-        at(u, c); at(Math.min(1, u + 0.01), c2); tan.subVectors(c2, c); if (u >= 1) { at(0.99, c2); tan.subVectors(c, c2); }
-        tan.normalize();
-        ref.set(0, 1, 0); if (Math.abs(tan.y) > 0.9) ref.set(1, 0, 0);
-        side.crossVectors(tan, ref).normalize(); up.crossVectors(side, tan).normalize();
-        const r = t.r * (1.12 - 0.22 * u);
-        for (let j = 0; j <= ARM_M; j++) {
-          const a = j / ARM_M * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), k = (i * (ARM_M + 1) + j) * 3;
-          const nx = side.x * ca + up.x * sa, ny = side.y * ca + up.y * sa, nz = side.z * ca + up.z * sa;
-          N[k] = nx; N[k + 1] = ny; N[k + 2] = nz;
-          P[k] = c.x + nx * r; P[k + 1] = c.y + ny * r; P[k + 2] = c.z + nz * r;
-        }
-      }
-      g.attributes.position.needsUpdate = true; g.attributes.normal.needsUpdate = true;
+      bend(I.root.geometry, t.pts, ARM_N, ARM_M, u => t.r * (1.12 - 0.22 * u));
     },
   },
   socket: {
@@ -1257,6 +1298,16 @@ totalEmissiveRadiance += vec3(1.0, 0.42, 0.04) * pow(1.0 - abs(dot(normalize(nor
   p.customProgramCacheKey = () => 'rubber';
   return p;
 }
+function wetSkin(m) {                 // the Croaker: its own paint, wet and glossy as a poison frog's skin; the band between its lips (_lip) the dark
+                                      // pink inside of its mouth, so that opening it (gape) shows its mouth, and shut, a dark line where its lips meet
+  const p = physical(m, { roughness: 0.34, metalness: 0, clearcoat: 0.85, clearcoatRoughness: 0.12, envMapIntensity: 1.15 });
+  p.onBeforeCompile = sh => {
+    sh.vertexShader = 'attribute float _lip;\nvarying float vLip;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvLip = _lip;');
+    sh.fragmentShader = 'varying float vLip;\n' + sh.fragmentShader.replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.22, 0.02, 0.07), clamp(vLip, 0.0, 1.0) * 0.92);');
+  };
+  p.customProgramCacheKey = () => 'frogskin';
+  return p;
+}
 const CHUNK = 4;                      // the salt star's crystal chunks: this many across one unit of its model
 function crystal(m) {                 // the Salt Ninja Star: clear white salt crystal. Its many small flat facets each sit at their own slant and
                                       // shade a little lighter or darker, so as it spins they catch the sun and flash white; a bright rim where it
@@ -1417,6 +1468,7 @@ const LOOK = {
   crawler: acid,
   egg: m => m.name === 'goo' ? slime(m) : eggshell(m),
   ridge: stone,
+  frog: wetSkin,
 };   // the colour each model's glowing parts glow
 
 // ---------------------------------------------------------------- the camera: js/camera.js's own

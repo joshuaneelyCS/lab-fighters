@@ -8,5 +8,6 @@
   "laser":   {"const": "LASERPIC",   "art": "laser_old_card.webp",   "hex": [625, 627.5, 425]},
   "mirror":  {"const": "MIRRORPIC",  "art": "mirror_old_card.webp",  "hex": [625.5, 626, 426]},
   "bear":    {"const": "BEARPIC",    "art": "bear_old_card.png",     "hex": [627, 627.5, 427]},
-  "battery": {"const": "BATTERYPIC", "art": "battery_old_card.webp", "hex": [624.5, 625.5, 423]}
+  "battery": {"const": "BATTERYPIC", "art": "battery_old_card.webp", "hex": [624.5, 625.5, 423]},
+  "frog":    {"const": "FROGPIC",    "art": "frog_card.webp",        "hex": [627, 622, 462]}
 }
