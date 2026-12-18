@@ -39,9 +39,14 @@ const browser = await chromium.launch({ executablePath: EXE, headless: true, arg
 function watch() {
   const W = window.WATCH = { rows: [], audio: [] };
   const start = AudioBufferSourceNode.prototype.start;
-  AudioBufferSourceNode.prototype.start = function (w, off) { W.audio.push({ at: performance.now(), off, t: window.LFIntro && LFIntro.t, seen: W.seen }); return start.apply(this, arguments); };
-  const rv = HTMLVideoElement.prototype.requestVideoFrameCallback;   // when the clip's first picture is on the screen (late, if a test says so: ?late)
-  if (rv) HTMLVideoElement.prototype.requestVideoFrameCallback = function (f) { return rv.call(this, (...a) => setTimeout(() => { W.seen = performance.now(); f(...a); }, /[?&]late\b/.test(location.search) ? 700 : 0)); };
+  AudioBufferSourceNode.prototype.start = function (w, off) { W.audio.push({ at: performance.now(), off, t: window.LFIntro && LFIntro.t, seen: W.seen, still: !!document.querySelector('#intro.still') }); return start.apply(this, arguments); };
+  const stop = AudioBufferSourceNode.prototype.stop;
+  W.stops = []; AudioBufferSourceNode.prototype.stop = function () { W.stops.push(performance.now()); return stop.apply(this, arguments); };
+  const rv = HTMLVideoElement.prototype.requestVideoFrameCallback;   // when the clip's first picture is on the screen (late, if a test says so: ?late; never: ?never)
+  if (rv) HTMLVideoElement.prototype.requestVideoFrameCallback = function (f) {
+    if (/[?&]never\b/.test(location.search)) return 0;
+    return rv.call(this, (...a) => setTimeout(() => { W.seen = performance.now(); f(...a); }, /[?&]late\b/.test(location.search) ? 700 : 0));
+  };
   const loop = () => {
     const i = document.getElementById('intro'), v = i && i.querySelector('video'), b = document.getElementById('boot');
     if (b || i) W.rows.push({ at: Math.round(performance.now()), intro: i ? +getComputedStyle(i).opacity : 0, out: i ? i.classList.contains('out') : true, t: v ? +v.currentTime.toFixed(2) : null,
@@ -119,6 +124,64 @@ const middle = (r, w, h) => [r[2] - r[0] > w * 0.4 && Math.abs(r[0] + r[2] - w) 
   const w = await page.evaluate(() => window.WATCH), a = w.audio[0];
   check('a picture that comes late: the sound waits for it', a && a.seen > 0 && a.at >= a.seen, a);
   check('...and joins it in step', a && a.off > 0.5 && Math.abs(a.off - a.t) < 0.1, a);
+  await close();
+}
+
+// ---------- a phone that never shows the clip's picture (its very first start, at its busiest): the still, with the sound; never the sound over black ----------
+{
+  const { page, errors, close } = await open('?boot&intro&never');
+  check('a picture that never comes: its last picture instead', await page.waitForFunction(() => { const i = document.querySelector('#intro.still img'); return i && +getComputedStyle(i).opacity > 0.9 && LFIntro.how === 'still'; }, null, { timeout: 15000 }).then(() => true, () => false));
+  await over(page);
+  const w = await page.evaluate(() => WATCH);
+  check('...and the sound only with it, from where the name lands', w.audio.length === 1 && w.audio[0].still && Math.abs(w.audio[0].off - 1.42) < 0.4, w.audio);
+  check('...then the game loads', await loaded(page));
+  check('...no errors', errors.length === 0, errors);
+  await close();
+}
+
+// ---------- in the app, covered: TestFlight's own two pages over a new install's first start, Control Center, the start of a swipe away ----------
+// (iOS says whether the app is active: the App plugin's getState, here window.COVER; the game's own word, lf-active, from js/app/native.js)
+const covering = `window.COVER = /[?&]covered\\b/.test(location.search); window.Capacitor = { PluginHeaders: [{ name: 'App' }], nativePromise: (p, m) => p === 'App' && m === 'getState' ? Promise.resolve({ isActive: !window.COVER }) : Promise.reject(new Error('no')) };`;
+{
+  const { page, errors, close } = await open('?boot&intro&covered', { init: covering });
+  await page.waitForFunction(() => window.LFIntro);
+  await page.waitForTimeout(2500);
+  const s = await page.evaluate(() => ({ intro: !!document.getElementById('intro'), video: !!document.querySelector('#intro video'), audio: WATCH.audio.length, on: LFIntro.on, played: !!sessionStorage.getItem('lf.intro') }));
+  check('covered as it starts: it waits on black, silent', s.intro && s.on && !s.video && !s.audio, s);
+  await page.evaluate(() => { window.COVER = false; });
+  check('...and plays once the app is in front', await page.waitForFunction(() => LFIntro.t > 0.5 && WATCH.audio.length === 1, null, { timeout: 8000 }).then(() => true, () => false));
+  const a = await page.evaluate(() => WATCH.audio[0]);
+  check('...from the start, its sound with its picture', a && a.at >= a.seen && a.off < 0.5 && Math.abs(a.off - a.t) < 0.1, a);
+  check('...then the game loads', await over(page) && await loaded(page));
+  check('...no errors', errors.length === 0, errors);
+  await close();
+}
+{
+  const { page, errors, close } = await open('?boot&intro', { init: covering });
+  await page.waitForFunction(() => window.LFIntro && LFIntro.t > 1.2 && WATCH.audio.length === 1, null, { timeout: 15000 });
+  await page.evaluate(() => { window.COVER = true; dispatchEvent(new CustomEvent('lf-active', { detail: false })); });
+  await page.waitForTimeout(100);
+  const t1 = await page.evaluate(() => ({ t: LFIntro.t, paused: document.querySelector('#intro video').paused, stops: WATCH.stops.length }));
+  await page.waitForTimeout(1600);
+  const t2 = await page.evaluate(() => ({ t: LFIntro.t, intro: !!document.getElementById('intro'), audio: WATCH.audio.length }));
+  check('covered partway: it stops, sound and all, and waits', t1.paused && t1.stops >= 1 && t2.intro && t2.audio === 1 && Math.abs(t2.t - t1.t) < 0.05, { t1, t2 });
+  await page.evaluate(() => { window.COVER = false; });   // (back: only iOS's word this time)
+  check('...back after a while: it starts over', await page.waitForFunction(() => WATCH.audio.length === 2, null, { timeout: 8000 }).then(() => true, () => false));
+  const a = await page.evaluate(() => WATCH.audio[1]);
+  check('...its sound with its picture again, in step', a && a.at >= a.seen && a.off < 0.6 && Math.abs(a.off - a.t) < 0.1, a);
+  check('...then the game loads', await over(page) && await loaded(page));
+  check('...no errors', errors.length === 0, errors);
+  await close();
+}
+{
+  const { page, close } = await open('?boot&intro', { init: covering });
+  await page.waitForFunction(() => window.LFIntro && LFIntro.t > 1.2 && WATCH.audio.length === 1, null, { timeout: 15000 });
+  const t1 = await page.evaluate(() => { dispatchEvent(new CustomEvent('lf-active', { detail: false })); return LFIntro.t; });
+  await page.waitForTimeout(200);
+  await page.evaluate(() => dispatchEvent(new CustomEvent('lf-active', { detail: true })));
+  check('covered for a moment: it goes on from where it was', await page.waitForFunction(() => WATCH.audio.length === 2, null, { timeout: 8000 }).then(() => true, () => false));
+  const a = await page.evaluate(() => WATCH.audio[1]);
+  check('...in step', a && a.off >= t1 - 0.05 && Math.abs(a.off - a.t) < 0.1, { t1, a });
   await close();
 }
 
