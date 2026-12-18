@@ -1,6 +1,7 @@
 // Headless check for coming back to the game after leaving a ranked match halfway: Home is whole, as on any other day. The Bad Pass's hand, the
 // rank flask, your name and the Lab Assistant's hologram are all there at once, with no message in their place. (The match still counts as a
-// defeat: tests/progression.test.mjs.) Chrome's headless shell, no windows. Usage: node tests/home-after-leaving.test.mjs [screenshotDir]
+// defeat: tests/progression.test.mjs. Back within LF_CONFIG.resume.within, the game goes straight back into the match instead: tests/resume.test.mjs;
+// here the game stays closed longer than that.) Chrome's headless shell, no windows. Usage: node tests/home-after-leaving.test.mjs [screenshotDir]
 //   PLAYWRIGHT_CORE: path to a playwright-core package; CHROME_SHELL: path to chrome-headless-shell.
 import { createRequire } from 'module';
 import { fileURLToPath, pathToFileURL } from 'url';
@@ -45,10 +46,11 @@ await page.evaluate(() => document.querySelector('#tdone [data-act="go"]').click
 let t = await settled(page); check('Home, before: the hand, the flask, your name and the hologram are there', whole(t), t);
 if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'before.png') });
 
-// a match is started, and the game closed straight away; then it is opened again
+// a match is started, and the game closed straight away; then it is opened again, long after (the match it kept as it went is an hour old)
 await fight(page);
 const was = await page.evaluate(() => ({ live: !!LFProgress.pro.live, losses: LFProgress.pro.stats.losses }));
-await page.close();
+await page.evaluate(() => { const old = () => { try { const r = JSON.parse(localStorage.getItem('lf.resume')); if (r.t > Date.now() - 6e5) { r.t -= 36e5; r.until -= 36e5; localStorage.setItem('lf.resume', JSON.stringify(r)); } } catch (e) {} }; addEventListener('pagehide', old); document.addEventListener('visibilitychange', old); });
+await page.close({ runBeforeUnload: true });
 page = await visit();
 t = await settled(page);
 if (SHOTS) { await page.waitForTimeout(2000); await page.screenshot({ path: path.join(SHOTS, 'after.png') }); }   // (once the hologram has unfolded)

@@ -218,6 +218,15 @@ window.LF_CONFIG = (() => {
   // can't be reached. Both [from, to], another number every time.
   const online = {url: 'wss://lab-fighters.lab-fighters.workers.dev/ws', wait: [7, 10], alone: [4, 6], debug: false};
 
+  // ---------- back into a match after a crash ----------
+  // The game lost in the middle of a match (iOS closed the page, the app crashed or was closed) puts you straight back into it
+  // on the next start (index.html, "back into a match"). within: seconds after which a match left that way is over instead (it
+  // counts as a defeat, as it did before); tries: how many times one match may be taken up again, so a match that crashes the
+  // game every time can't keep you in it; every: seconds between the saves of the match as it goes. A live match is also over
+  // once the matchmaking server has given it to the other player (server/src/index.js: GRACE). wait: seconds at most that a live
+  // match waits for the other phone to come back (the server's GRACE decides first; this is for a phone cut off itself as well).
+  const resume = {within: 600, tries: 2, every: 0.5, wait: 60};
+
   // ---------- bot difficulty ----------
   // Bots obey the same rules as you: same cards, cooldowns, damage and health. Only how well they play changes:
   // react: seconds before they notice something you did; pen: how slowly they draw (1 = the standard bot); block: chance to stop
@@ -286,7 +295,7 @@ window.LF_CONFIG = (() => {
   return {
     premium,
     save: {key: 'labfighters', version: 2, history: 20, settled: 60},
-    labs, home, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, cardCoins, bundles, milestones, shop, deals, market, packs, exchange, chemical, pass, daily, exhibits, matchmaking, online,
+    labs, home, rating, coins, upgradeCoins, upgradeCoinsStep, upgradeCoinsInTraining, player, cases, cardCoins, bundles, milestones, shop, deals, market, packs, exchange, chemical, pass, daily, exhibits, matchmaking, online, resume,
     difficulty: {keys: skillKeys, anchors, tiers, newcomer, personalities, personalityOdds, training},
     names, icons,
     // what your robot does when you win (clips in js/moves.js; its shot: VICTORIES in js/present.js; its icon: js/ui/profile.js); pro.cele is yours, a bot picks one at random
