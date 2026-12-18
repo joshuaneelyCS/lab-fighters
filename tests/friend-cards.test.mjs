@@ -69,10 +69,10 @@ const KS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear
 const all = v => Object.fromEntries(KS.map(k => [k, v]));
 const BASIC = () => Object.assign({ v: 7, step: 'done', got: true, won: 5, opened: 5, chest: 0, old: false,   // past training, but only stars and walls built
   mats: { Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0, Li: 0 }, copies: all(0), lvl: all(1), bp: all(0) }, { own: Object.assign(all(0), { spear: 1, wall: 1 }) });
-const strokes = () => {             // a Z, an M and an L (its corner inside the battery's ring) in arena units, on your half
+const strokes = () => {             // a lightning bolt, an M and an L (its corner inside the battery's ring) in arena units, on your half
   const seg = pts => pts.flatMap((p, i, a) => i ? Array.from({ length: 8 }, (_, k) => ({ x: a[i - 1].x + (p.x - a[i - 1].x) * (k + 1) / 8, y: a[i - 1].y + (p.y - a[i - 1].y) * (k + 1) / 8 })) : [p]);
   window.ST = {
-    Z: (x, y) => seg([{ x: x - 30, y: y - 22 }, { x: x + 30, y: y - 22 }, { x: x - 30, y: y + 22 }, { x: x + 30, y: y + 22 }]),
+    bolt: (x, y) => seg([{ x: x + 13, y: y - 27 }, { x: x - 7, y: y + 2 }, { x: x + 7, y: y - 2 }, { x: x - 13, y: y + 27 }]),
     M: (x, y, s = 60) => seg([{ x: x - s / 2, y: y + s / 3 }, { x: x - s / 4, y: y - s / 3 }, { x, y: y + s / 6 }, { x: x + s / 4, y: y - s / 3 }, { x: x + s / 2, y: y + s / 3 }]),
     L: c => seg([{ x: c.x - 10, y: c.y - 70 }, { x: c.x - 10, y: c.y - 20 }, { x: c.x + 40, y: c.y - 20 }])
   };
@@ -85,8 +85,8 @@ const mine = (p, s) => E(p, s => ({ cells: LF.G.cells.filter(o => o.own === s).l
   await tap(t, '.nv[data-go="social"]'); await sleep(400); await tap(t, '#socS [data-act="practice"]');
   await t.page.waitForFunction(() => LF.scr === 'arena' && LF.G && !(LF.G.gate > 0) && LF.G.phase === 'play', null, { timeout: 9000 });
   await E(t.page, strokes);
-  const r = await E(t.page, () => { LF.bot(false); const s = n => { LF.G.p.slots = LF.G.p.slots.map(() => null); }; s(); LF.release(ST.Z(200, LF.H * 0.82)); s(); LF.release(ST.M(200, LF.H * 0.64)); return { cells: LF.G.cells.length, mirrors: LF.G.mirrors.length, role: LF.net.role }; });
-  check('practice (no friend): a Z and an M you haven\'t built make nothing', r.cells === 0 && r.mirrors === 0 && !r.role, r);
+  const r = await E(t.page, () => { LF.bot(false); const s = n => { LF.G.p.slots = LF.G.p.slots.map(() => null); }; s(); LF.release(ST.bolt(200, LF.H * 0.82)); s(); LF.release(ST.M(200, LF.H * 0.64)); return { cells: LF.G.cells.length, mirrors: LF.G.mirrors.length, role: LF.net.role }; });
+  check('practice (no friend): a lightning bolt and an M you haven\'t built make nothing', r.cells === 0 && r.mirrors === 0 && !r.role, r);
   check('no page errors (practice)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
@@ -119,7 +119,7 @@ const mine = (p, s) => E(p, s => ({ cells: LF.G.cells.filter(o => o.own === s).l
     await E(host.page, () => LF.bot(false));
     for (const p of [host.page, guest.page]) await E(p, strokes);
     const draw = async (t, x) => {    // a battery, then a mirror, then a laser by the battery: the real drawing path
-      await E(t.page, x => { LF.release(ST.Z(x, LF.H * 0.84)); }, x); await sleep(500);
+      await E(t.page, x => { LF.release(ST.bolt(x, LF.H * 0.84)); }, x); await sleep(500);
       await E(t.page, x => { LF.release(ST.M(x, LF.H * 0.62)); }, x); await sleep(500);
       return E(t.page, () => { const c = LF.G.cells.filter(o => o.own === 'p').pop(); if (c) LF.release(ST.L(c)); return !!c; });
     };

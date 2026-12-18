@@ -192,7 +192,7 @@ const FULL = 250;
   await context.close();
 }
 
-// ---------- 3. the later cards' lessons: the hand lesson takes only a U; the laser lesson a Z, then an L inside its ring ----------
+// ---------- 3. the later cards' lessons: the hand lesson takes only a U; the laser lesson a lightning bolt, then an L inside its ring ----------
 {
   const { page, context, errors } = await open();
   const r = await E(page, () => {
@@ -202,7 +202,7 @@ const FULL = 250;
     LF.tutGo('hand'); LF.release(TT.hat(200, y)); const h0 = { stars: LF.stars('p').length, coach: TT.coach() };
     LF.release(U); const h1 = LF.G.hands.length;
     const seg = pts => pts.flatMap((p, i, a) => i ? Array.from({ length: 8 }, (_, k) => ({ x: a[i - 1].x + (p.x - a[i - 1].x) * (k + 1) / 8, y: a[i - 1].y + (p.y - a[i - 1].y) * (k + 1) / 8 })) : [p]);
-    const Z = seg([{ x: 170, y: y + 38 }, { x: 230, y: y + 38 }, { x: 170, y: y + 83 }, { x: 230, y: y + 83 }]), Lfar = seg([{ x: 300, y: y - 140 }, { x: 300, y: y - 85 }, { x: 350, y: y - 85 }]);
+    const Z = seg([{ x: 216, y: y + 32 }, { x: 192, y: y + 62 }, { x: 208, y: y + 58 }, { x: 184, y: y + 88 }]), Lfar = seg([{ x: 300, y: y - 140 }, { x: 300, y: y - 85 }, { x: 350, y: y - 85 }]);
     const zOk = LF.gesture(Z, 'p').card === 'battery';
     LF.tutGo('laser'); LF.release(TT.swipe(200, y)); const l0 = { walls: LF.G.p.walls.length, coach: TT.coach() };
     LF.release(U); const l1 = LF.G.hands.length;
@@ -214,7 +214,7 @@ const FULL = 250;
   });
   check('a U reads as a hand and an L as a laser (sanity)', r.sane, r);
   check('the hand lesson: a ^ makes no star, a U makes the hand', r.h0.stars === 0 && /Draw a U/.test(r.h0.coach) && r.h1 === 1, r);
-  check('the laser lesson starts with the battery: no wall, no hand, no cannon yet; a Z makes the battery', r.zOk && r.l0.walls === 0 && /Draw a Z/.test(r.l0.coach) && r.l1 === 0 && r.lz.lasers === 0 && r.lb.cells === 1 && /an L inside its ring/.test(r.lb.coach), r);
+  check('the laser lesson starts with the battery: no wall, no hand, no cannon yet; a lightning bolt makes the battery', r.zOk && r.l0.walls === 0 && /Draw a lightning bolt/.test(r.l0.coach) && r.l1 === 0 && r.lz.lasers === 0 && r.lb.cells === 1 && /an L inside its ring/.test(r.lb.coach), r);
   check('an L far from the battery makes no cannon (and spends no slot); one inside its ring does', r.lf.lasers === 0 && r.lf.slots === 0 && /inside your battery's ring/.test(r.lf.coach) && r.l2 === 1, r);
   check('the later lessons: no page errors', errors.length === 0, errors.join(' | '));
   await context.close();
@@ -230,7 +230,7 @@ const FULL = 250;
     const note = () => { const c = TT.coach(); if (c && seen[seen.length - 1] !== c) seen.push(c); };
     const run = (sec, f) => { for (let t = 0; t < sec; t += 1 / 30) { LF.step(1 / 30, 30); note(); if (f()) return true; } return false; };
     LF.tutGo('laser');
-    LF.release(seg([{ x: 170, y: y + 38 }, { x: 230, y: y + 38 }, { x: 170, y: y + 83 }, { x: 230, y: y + 83 }]));   // Z
+    LF.release(seg([{ x: 216, y: y + 32 }, { x: 192, y: y + 62 }, { x: 208, y: y + 58 }, { x: 184, y: y + 88 }]));   // a lightning bolt
     const cell = LF.G.cells.find(c => c.own === 'p');
     LF.release(seg([{ x: cell.x - 10, y: cell.y - 70 }, { x: cell.x - 10, y: cell.y - 20 }, { x: cell.x + 40, y: cell.y - 20 }]));   // L inside its ring
     const can = LF.G.lasers.find(c => c.own === 'p');

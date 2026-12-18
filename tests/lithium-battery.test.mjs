@@ -1,4 +1,4 @@
-// Headless checks for the Lithium Battery and ionized water: the Z, water that lasts 12 s a puddle, a bear melting into its trail,
+// Headless checks for the Lithium Battery and ionized water: the lightning bolt, water that lasts 12 s a puddle, a bear melting into its trail,
 // a Salt Ninja Star dissolving along a trail and ionizing it, the battery's discharge (what it destroys, how it chains, walls,
 // the players' ends), Lithium and the blueprint in the save, the Lab and the shop, and a live duel between two headless phones.
 // Chrome headless shell, real touch events, no windows.
@@ -93,9 +93,10 @@ async function stroke(t, pts, ms = 300) {   // a finger along screen points
 const shot = async (t, name) => { if (SHOTS) await t.page.screenshot({ path: path.join(SHOTS, name + '.png') }); };
 const poly = (c, n = 8) => { const out = []; for (let i = 0; i < c.length - 1; i++) for (let k = 0; k < n; k++) { const s = k / n; out.push({ x: c[i].x + (c[i + 1].x - c[i].x) * s, y: c[i].y + (c[i + 1].y - c[i].y) * s }); } out.push(c[c.length - 1]); return out; };
 let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }; const rr = (a, b) => a + (b - a) * rnd();
-// a Z on screen centred on (cx, cy): w wide, h tall, turned by rot degrees, wobbled by j; mirrored (a backwards Z) and/or drawn end to start
-function zPts(cx, cy, w, h, rot = 0, j = 0, mirror = false, back = false) {
-  let c = [{ x: -w / 2, y: -h / 2 }, { x: w / 2, y: -h / 2 }, { x: -w / 2, y: h / 2 }, { x: w / 2, y: h / 2 }];
+// a lightning bolt on screen centred on (cx, cy): h tall, each stroke leaning r across, a jog q wide back the other way that rises g;
+// turned by rot degrees, wobbled by j; mirrored (leaning the other way) and/or drawn end to start
+function boltPts(cx, cy, h, r = 0.3 * h, q = 0.26 * h, g = 0.05 * h, rot = 0, j = 0, mirror = false, back = false) {
+  let c = [{ x: r - q / 2, y: -h / 2 }, { x: -q / 2, y: g / 2 }, { x: q / 2, y: -g / 2 }, { x: q / 2 - r, y: h / 2 }];
   if (mirror) c = c.map(p => ({ x: -p.x, y: p.y }));
   if (back) c = c.reverse();
   const a = rot * Math.PI / 180;
@@ -109,26 +110,28 @@ const arena = async ob => {
 };
 const fresh = (t, s = 3) => E(t.page, s => { LF.reset(s); LF.G.bot.sk = null; LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; }, s);
 
-// ---------- 1. the Z: read as a Lithium Battery, nothing else changed ----------
+// ---------- 1. the lightning bolt: read as a Lithium Battery, nothing else changed ----------
 if (want(1)) {
   const t = await open(OWNED());
   const Zs = [];
-  for (let i = 0; i < 80; i++) { const w = rr(60, 140); Zs.push(zPts(200, 600, w, w * rr(0.45, 1.1), rr(-9, 9), rr(0, 2.5), i % 2 === 1, i % 4 >= 2)); }
+  for (let i = 0; i < 80; i++) { const h = rr(60, 140), r = h * rr(0.15, 0.4); Zs.push(boltPts(200, 600, h, r, r * rr(0.6, 1.3), h * rr(-0.05, 0.1), rr(-12, 12), rr(0, 2.5), i % 2 === 1, i % 4 >= 2)); }
+  const oldZ = [{ x: 150, y: 570 }, { x: 250, y: 570 }, { x: 150, y: 630 }, { x: 250, y: 630 }];
   const others = {
     hat: poly([{ x: 160, y: 620 }, { x: 200, y: 560 }, { x: 240, y: 620 }]), swipe: poly([{ x: 120, y: 600 }, { x: 280, y: 604 }]),
     L: poly([{ x: 170, y: 540 }, { x: 170, y: 640 }, { x: 250, y: 640 }]), V: poly([{ x: 160, y: 560 }, { x: 200, y: 620 }, { x: 240, y: 560 }]),
     W: poly([{ x: 150, y: 570 }, { x: 175, y: 630 }, { x: 200, y: 585 }, { x: 225, y: 630 }, { x: 250, y: 570 }], 7),
     M: poly([{ x: 150, y: 630 }, { x: 175, y: 570 }, { x: 200, y: 615 }, { x: 225, y: 570 }, { x: 250, y: 630 }], 7),
     O: Array.from({ length: 40 }, (_, i) => ({ x: 200 + 40 * Math.sin(6.2832 * i / 38), y: 600 - 40 * Math.cos(6.2832 * i / 38) })),
-    N: poly([{ x: 160, y: 640 }, { x: 160, y: 560 }, { x: 240, y: 640 }, { x: 240, y: 560 }])
+    N: poly([{ x: 160, y: 640 }, { x: 160, y: 560 }, { x: 240, y: 640 }, { x: 240, y: 560 }]),
+    Z: poly(oldZ), Zback: poly(oldZ.map(p => ({ x: 400 - p.x, y: p.y }))), line: poly([{ x: 180, y: 540 }, { x: 220, y: 660 }])
   };
   const r = await E(t.page, ([Zs, o]) => ({ z: Zs.map(p => { const g = LF.gesture(p, 'p'); return g.card || g.bad; }), one: LF.gesture(Zs[0], 'p'),
     o: Object.fromEntries(Object.entries(o).map(([k, p]) => [k, LF.gesture(p, 'p').card || LF.gesture(p, 'p').bad])) }), [Zs, others]);
   const n = r.z.filter(c => c === 'battery').length;
-  check('80 varied Zs (sizes, slants, wobbles, backwards and drawn end to start): nearly all read as the battery, none as another card', n >= 72 && r.z.every(c => c === 'battery' || !KS.includes(c)), { battery: n, other: r.z.filter(c => c !== 'battery') });
-  check('a Z is set at its middle', r.one.card === 'battery' && Math.abs(r.one.x - 200) < 4 && Math.abs(r.one.y - 600) < 6, r.one);
+  check('80 varied lightning bolts (sizes, leans, jogs, slants, wobbles, mirrored and drawn end to start): nearly all read as the battery, none as another card', n >= 72 && r.z.every(c => c === 'battery' || !KS.includes(c)), { battery: n, other: r.z.filter(c => c !== 'battery') });
+  check('a bolt is set at its middle', r.one.card === 'battery' && Math.abs(r.one.x - 200) < 4 && Math.abs(r.one.y - 600) < 6, r.one);
   check('the other shapes are unchanged: ^ star, swipe wall, L laser, V hand, W bear, M mirror, O bomb', r.o.hat === 'spear' && r.o.swipe === 'wall' && r.o.L === 'laser' && r.o.V === 'hand' && r.o.W === 'bear' && r.o.M === 'mirror' && r.o.O === 'ball', r.o);
-  check('an N (a Z turned on its side) is not a battery', r.o.N !== 'battery', r.o.N);
+  check('a Z (the old battery mark), a backwards Z, an N and a slanted line are not a battery', ['Z', 'Zback', 'N', 'line'].every(k => r.o[k] !== 'battery'), r.o);
   check('no errors (gestures)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
@@ -172,11 +175,11 @@ if (want(2)) {
 if (want(3)) {
   const t = await arena(OWNED());
   await fresh(t);
-  // a real Z, drawn with a finger on your half
+  // a real lightning bolt, drawn with a finger on your half
   const at = await E(t.page, () => { const p = LF.toScreen(200, LF.H * 0.78), q = LF.toScreen(250, LF.H * 0.78); return { x: p.x, y: p.y, k: q.x - p.x }; });
-  await stroke(t, zPts(at.x, at.y, at.k * 1.6, at.k * 1.1), 320); await sleep(80);
+  await stroke(t, boltPts(at.x, at.y, at.k * 1.3), 320); await sleep(80);
   const z = await E(t.page, () => ({ cells: LF.G.cells.map(c => ({ own: c.own, x: Math.round(c.x), y: +(c.y / LF.H).toFixed(2), r: c.r })), slot: LF.G.p.slots.filter(Boolean).map(o => o.card) }));
-  check('a Z drawn on your half sets a battery down there, and holds a slot for its cooldown', z.cells.length === 1 && z.cells[0].own === 'p' && Math.abs(z.cells[0].x - 200) < 8 && Math.abs(z.cells[0].y - 0.78) < 0.03 && z.slot.join() === 'battery', z);
+  check('a lightning bolt drawn on your half sets a battery down there, and holds a slot for its cooldown', z.cells.length === 1 && z.cells[0].own === 'p' && Math.abs(z.cells[0].x - 200) < 8 && Math.abs(z.cells[0].y - 0.78) < 0.03 && z.slot.join() === 'battery', z);
   const stays = await E(t.page, () => { LF.step(60); return LF.G.cells.length; });
   check('it stays there (a minute later, still there)', stays === 1, stays);
 
@@ -283,12 +286,12 @@ if (want(3)) {
   check('the bear that made the water turns ionized with it, and its new puddles are ionized', bear.ion === true && bear.newPuds > 0 && bear.newIon, bear);
   check('...and the shock takes it too', bear.shocks.includes('bear') && bear.bears === 0, bear);
 
-  // without the card: a Z says to make it first
+  // without the card: a bolt says to make it first
   await fresh(t, 9);
   await E(t.page, () => { LF.ob.own.battery = 0; });
-  await stroke(t, zPts(at.x, at.y, at.k * 1.6, at.k * 1.1), 320); await sleep(80);
+  await stroke(t, boltPts(at.x, at.y, at.k * 1.3), 320); await sleep(80);
   const no = await E(t.page, () => ({ cells: LF.G.cells.length, text: LF.G.texts.map(x => x.s) }));
-  check('not made yet: a Z tells you to create it in the Lab first', no.cells === 0 && no.text.some(s => /Create the Battery/.test(s)), no);
+  check('not made yet: a bolt tells you to create it in the Lab first', no.cells === 0 && no.text.some(s => /Create the Battery/.test(s)), no);
   await E(t.page, () => { LF.ob.own.battery = 1; });
   check('no errors (arena)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();

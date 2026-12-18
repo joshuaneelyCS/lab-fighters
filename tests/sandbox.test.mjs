@@ -56,7 +56,7 @@ async function stroke(t, pts, ms = 260) {   // a finger along arena points, thro
 const seg = (cs, n = 8) => { const o = [cs[0]]; for (let i = 1; i < cs.length; i++) for (let k = 1; k <= n; k++) o.push({ x: cs[i - 1].x + (cs[i].x - cs[i - 1].x) * k / n, y: cs[i - 1].y + (cs[i].y - cs[i - 1].y) * k / n }); return o; };
 const caret = (x, y, s = 56) => seg([{ x: x - s * 0.45, y: y + s * 0.35 }, { x, y: y - s * 0.35 }, { x: x + s * 0.45, y: y + s * 0.35 }]);   // a ^, as you draw it on either half
 const swipe = (x, y, w = 120) => seg([{ x: x - w / 2, y }, { x: x + w / 2, y }], 12);
-const zed = (x, y, s = 60) => seg([{ x: x - s / 2, y: y - s * 0.35 }, { x: x + s / 2, y: y - s * 0.35 }, { x: x - s / 2, y: y + s * 0.35 }, { x: x + s / 2, y: y + s * 0.35 }]);
+const bolt = (x, y, s = 60) => seg([{ x: x + s * 0.24, y: y - s / 2 }, { x: x - s * 0.13, y: y + s * 0.03 }, { x: x + s * 0.13, y: y - s * 0.03 }, { x: x - s * 0.24, y: y + s / 2 }]);   // a lightning bolt
 const ell = (x, y, s = 60) => seg([{ x, y: y - s }, { x, y }, { x: x + s * 0.7, y }]);   // an L, its corner at (x, y)
 const S = t => t.E(() => {   // what the Sandbox shows and holds
   const G = LF.G, vis = s => { const e = document.querySelector(s); return !!e && getComputedStyle(e).display !== 'none' && e.getClientRects().length > 0; };
@@ -135,9 +135,9 @@ for (const query of ['', '?a3']) {
   check(`${mode}: a swipe on their half raises a wall for them`, s.walls.b === 1 && s.walls.p === 0, s);
 
   // their battery, then their cannon by it, aimed with a swipe from it
-  await t.E(([z, l]) => { LF.step(1.2); LF.release(z); LF.step(1.2); LF.release(l); LF.step(0.1); }, [zed(W * 0.7, H * 0.18), ell(W * 0.7 - 20, H * 0.24)]);
+  await t.E(([z, l]) => { LF.step(1.2); LF.release(z); LF.step(1.2); LF.release(l); LF.step(0.1); }, [bolt(W * 0.7, H * 0.18), ell(W * 0.7 - 20, H * 0.24)]);
   s = await S(t);
-  check(`${mode}: a Z and then an L on their half: their battery, and their cannon beside it`, s.cells.join() === 'b' && s.lasers.length === 1 && s.lasers[0].own === 'b' && s.lasers[0].st === 'idle', s);
+  check(`${mode}: a lightning bolt and then an L on their half: their battery, and their cannon beside it`, s.cells.join() === 'b' && s.lasers.length === 1 && s.lasers[0].own === 'b' && s.lasers[0].st === 'idle', s);
   const cn = await t.E(() => { const c = LF.G.lasers[0]; return { x: c.x, y: c.y }; });
   await stroke(t, seg([{ x: cn.x, y: cn.y }, { x: cn.x - 15, y: cn.y + 80 }]), 160);
   await t.E(() => LF.step(0.05));

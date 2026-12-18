@@ -143,7 +143,7 @@ const E = (page, fn, arg) => page.evaluate(fn, arg);
     return out;
   });
   check('online bots that bring a laser bring its battery too, and fire', ranked.fired >= 4, ranked);
-  check('the bot draws a Z the game reads as a battery', await E(t.page, () => { const pts = LF.parts.place(LF.parts.botZ(40), 200, 150)[0].pts; return LF.gesture(pts, 'b').card === 'battery' && LF.gesture(pts, 'p').card === 'battery'; }));
+  check('the bot draws lightning bolts the game reads as a battery', await E(t.page, () => { for (let i = 0; i < 30; i++) { const pts = LF.parts.place(LF.parts.botBolt(40 + i % 3 * 4), 200, 150)[0].pts; if (LF.gesture(pts, 'b').card !== 'battery' || LF.gesture(pts, 'p').card !== 'battery') return false; } const pts = LF.parts.place(LF.parts.botBolt(40), 200, 150)[0].pts; return LF.gesture(pts, 'b').card === 'battery' && LF.gesture(pts, 'p').card === 'battery'; }));
   check('no page errors (rule, bot)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();
 }
@@ -160,19 +160,19 @@ const E = (page, fn, arg) => page.evaluate(fn, arg);
   await t.context.close();
 }
 
-// the laser's lesson drawn for real (frames rendered): the Z guide, then the L guide inside the battery's ring
+// the laser's lesson drawn for real (frames rendered): the lightning-bolt guide, then the L guide inside the battery's ring
 {
   const t = await open(undefined);
   const les = await E(t.page, () => {
     LF.tutStart(); LF.tutGo('laser'); LF.step(0.4); const z = { hint: LF.T.hint && LF.T.hint.kind, part: LF.T.part };
     const y = LF.H * 0.72, seg = pts => pts.flatMap((q, i, a) => i ? Array.from({ length: 8 }, (_, k) => ({ x: a[i - 1].x + (q.x - a[i - 1].x) * (k + 1) / 8, y: a[i - 1].y + (q.y - a[i - 1].y) * (k + 1) / 8 })) : [q]);
-    LF.release(seg([{ x: 170, y: y + 38 }, { x: 230, y: y + 38 }, { x: 170, y: y + 83 }, { x: 230, y: y + 83 }])); LF.step(0.4);
+    LF.release(seg([{ x: 216, y: y + 32 }, { x: 192, y: y + 62 }, { x: 208, y: y + 58 }, { x: 184, y: y + 88 }])); LF.step(0.4);
     const h = LF.T.hint, c = LF.G.cells[0], s = h && h.s, corner = h && { x: h.x - 0.4 * s, y: h.fy * LF.H + 0.45 * s };
     return { z, l: { hint: h && h.kind, part: LF.T.part, d: c && corner ? Math.round(Math.hypot(corner.x - c.x, corner.y - c.y)) : null, r: c && c.r } };
   });
-  check('the lesson opens on the battery: a Z guide', les.z.hint === 'z' && les.z.part === 'cell', les.z);
-  check('after the Z, an L guide whose corner (where the cannon goes) is inside the battery\'s ring', les.l.hint === 'l' && les.l.part === 'fire' && les.l.d != null && les.l.d < les.l.r, les.l);
-  const dry = await E(t.page, () => {   // your battery used up mid-lesson: a new Z, then the L again
+  check('the lesson opens on the battery: a lightning-bolt guide', les.z.hint === 'bolt' && les.z.part === 'cell', les.z);
+  check('after the bolt, an L guide whose corner (where the cannon goes) is inside the battery\'s ring', les.l.hint === 'l' && les.l.part === 'fire' && les.l.d != null && les.l.d < les.l.r, les.l);
+  const dry = await E(t.page, () => {   // your battery used up mid-lesson: a new bolt, then the L again
     const G = LF.G, H = LF.H, K = LF.CARDS.laser, c = G.cells[0], coach = () => document.getElementById('coach').hidden ? '' : document.getElementById('coachT').textContent;
     const y = H * 0.72, seg = pts => pts.flatMap((q, i, a) => i ? Array.from({ length: 8 }, (_, k) => ({ x: a[i - 1].x + (q.x - a[i - 1].x) * (k + 1) / 8, y: a[i - 1].y + (q.y - a[i - 1].y) * (k + 1) / 8 })) : [q]);
     c.hp = 30; G.p.slots = G.p.slots.map(() => null);
@@ -180,11 +180,11 @@ const E = (page, fn, arg) => page.evaluate(fn, arg);
     while (!G.log.some(e => e.type === 'beamend') && t < K.charge + K.beam + 6) { LF.step(1 / 30); t += 1 / 30; }
     LF.step(0.2);
     const r = { cells: G.cells.length, coach: coach(), hint: LF.T.hint && LF.T.hint.kind, part: LF.T.part };
-    LF.release(seg([{ x: 170, y: y + 38 }, { x: 230, y: y + 38 }, { x: 170, y: y + 83 }, { x: 230, y: y + 83 }])); LF.step(0.4);
+    LF.release(seg([{ x: 216, y: y + 32 }, { x: 192, y: y + 62 }, { x: 208, y: y + 58 }, { x: 184, y: y + 88 }])); LF.step(0.4);
     return Object.assign(r, { after: { cells: G.cells.length, part: LF.T.part, hint: LF.T.hint && LF.T.hint.kind, coach: coach() } });
   });
-  check('the lesson: a battery used up asks for a new Z', dry.cells === 0 && /Battery empty/.test(dry.coach) && dry.hint === 'z' && dry.part === 'fire', dry);
-  check('...and the Z makes one, then the L guide again', dry.after.cells === 1 && dry.after.part === 'fire' && dry.after.hint === 'l' && /Charged up/.test(dry.after.coach), dry.after);
+  check('the lesson: a battery used up asks for a new bolt', dry.cells === 0 && /Battery empty/.test(dry.coach) && dry.hint === 'bolt' && dry.part === 'fire', dry);
+  check('...and the bolt makes one, then the L guide again', dry.after.cells === 1 && dry.after.part === 'fire' && dry.after.hint === 'l' && /Charged up/.test(dry.after.coach), dry.after);
   check('no page errors while the guides are drawn', t.errors.length === 0, t.errors.slice(0, 3).join(' | '));
   await t.context.close();
 }

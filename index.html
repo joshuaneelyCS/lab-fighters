@@ -1508,7 +1508,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/friends.js?v=2"></script>
 <script src="js/core/gifts.js?v=2"></script>
 <script src="js/net/account.js?v=1"></script>
-<script src="js/plays.js?v=5"></script>
+<script src="js/plays.js?v=6"></script>
 <script src="js/core/ranked.js?v=7"></script>
 <script src="js/progress.js?v=18"></script>
 <script src="js/anim.js?v=3"></script>
@@ -1585,7 +1585,7 @@ const C = {
   mDip: 0.35,                                          // M (Mirror): how deep the dip between its two peaks must be, against their height
   ringTurn: 290, ringGap: 0.45, ringAspect: 0.45,      // O (Bouncy Bomb): how far round it must turn (degrees), how near its ends must meet and how round it must be (fractions of its size)
   xMin: 0.07, xBend: 0.2, xWait: 0.8,                  // X (Acid Crawler): each stroke's length (fraction of width), how far it may curve, how long (s) the first stroke waits for the second
-  zLegs: 0.3, zTilt: 32, zStraight: 0.16,              // Z (Lithium Battery): its top and bottom strokes against its slant (across), how far they may lean from level (degrees), how straight each stroke must be
+  boltLeg: 38, boltJog: 40, boltLegs: 0.35, boltStraight: 0.16,   // lightning bolt (Lithium Battery): how steep its two long strokes must be and how flat the jog between them (degrees from level), its shorter long stroke against its longer, how straight each stroke must be
   dissolve: 0.8, pudMax: 1500,                         // seconds a Salt Ninja Star must fly in water to dissolve and ionize it; the most puddles kept (water stays all game)
   clock: 120,                                         // a match lasts two minutes from "Go!": then both health bars drain together until one is empty (clockStep)
   gate: 5, gateT: 14, gateH: 21,                       // the striped wall across the middle as a match starts: seconds it stands while both sides set up (the last three beep), its thickness and height
@@ -1616,7 +1616,7 @@ const CARDS = {
   // lv: a puddle's radius; pud: seconds a puddle lasts (it dries up over its last one and a half); speed: arena heights a second; size: its hit radius; life: seconds it walks before it soaks into the floor; climb: its speed on top of a wall, as a share;
   // drip: arena units it walks between puddles; wet: a level 1 puddle's radius (for its path preview); look: how big it is drawn (arena units per sheet pixel)
   battery: {name: 'Lithium Battery', short: 'Battery', formula: 'LiC₆', need: {Li: 1, C: 6}, stat: 'Charge', lv: [150, 165, 180, 200], rarity: 'Standard', cd: 12, radius: 70, reach: 24, chain: 52},
-  // lithium tucked into graphite: the Z sets it down and it stays there until its charge (lv, its health) is gone, its charge radius drawn round it. Each laser shot by it
+  // lithium tucked into graphite: the lightning bolt sets it down and it stays there until its charge (lv, its health) is gone, its charge radius drawn round it. Each laser shot by it
   // drains CARDS.laser.drain, and a star or bomb that hits it drains its damage. When ionized water (a Salt Ninja Star dissolved in a Water
   // Bearer's water) is inside that radius it discharges: everything within reach of that water, on both sides, is destroyed, and the shock jumps on from each thing it destroys
   // to anything within chain of it. Silica Walls (and batteries) are never shocked and never carry it. A player whose end it reaches takes the charge it had left, whoever placed the battery: a discharge spends all of it.
@@ -1870,20 +1870,21 @@ function gesture(raw, s) {
       const p = out(P1); return {card: 'laser', x: p.x, y: p.y};
     }
   }
-  {                               // Z : across, back the other way on a slant, across again (a Lithium Battery), set at its middle. Either way round: it's a lightning bolt
-    const zp = resample(raw, 40), A = zp[0], B = zp[zp.length - 1], AB = Math.max(dist(A, B), 1e-6), vx = (B.x - A.x) / AB, vy = (B.y - A.y) / AB;
-    let i1 = 0, i2 = 0, s1 = 0, s2 = 0;
-    zp.forEach((p, i) => { const sd = (p.x - A.x) * vy - (p.y - A.y) * vx; if (sd > s1) { s1 = sd; i1 = i; } if (sd < s2) { s2 = sd; i2 = i; } });   // its two corners, one each side of the line from end to end
-    const j1 = Math.min(i1, i2), j2 = Math.max(i1, i2);
-    if (j1 > 2 && j2 < zp.length - 3 && j2 - j1 > 3 && Math.min(s1, -s2) >= 0.18 * AB) {
-      const P1 = zp[j1], P2 = zp[j2], tl = (U, V) => Math.atan2(Math.abs(V.y - U.y), Math.abs(V.x - U.x)) / DEG;
-      const straight = (U, V, a0, a1) => { const L = Math.max(dist(U, V), 1e-6); let m2 = 0; for (let i = a0; i <= a1; i++) m2 = Math.max(m2, Math.abs((zp[i].x - U.x) * (V.y - U.y) - (zp[i].y - U.y) * (V.x - U.x)) / L); return m2 <= C.zStraight * L; };
-      const dx0 = P1.x - A.x, dx1 = P2.x - P1.x, dx2 = B.x - P2.x;
-      if (straight(A, P1, 0, j1) && straight(P1, P2, j1, j2) && straight(P2, B, j2, zp.length - 1) && tl(A, P1) <= C.zTilt && tl(P2, B) <= C.zTilt && tl(P1, P2) >= 22 && tl(P1, P2) <= 78 &&
-          Math.sign(dx0) === Math.sign(dx2) && Math.sign(dx1) === -Math.sign(dx0) && Math.min(Math.abs(dx0), Math.abs(dx2)) >= C.zLegs * Math.abs(dx1)) {
-        const bb = bbox(zp), sz = Math.max(bb.w, bb.h);
-        if (sz >= C.spearMin * C.W) { if (sz > C.spearMax * C.W) return {bad: 'Too big'}; return {card: 'battery', x: bb.x0 + bb.w / 2, y: bb.y0 + bb.h / 2}; }
-      }
+  {                               // lightning bolt: down on a slant, a short jog back the other way, down on a slant again (a Lithium Battery), set at its middle. Leaning either way, or drawn from the bottom up, it's still a bolt
+    const zp = resample(raw, 40), n = zp.length, A = zp[0], B = zp[n - 1], AB = Math.max(dist(A, B), 1e-6);
+    const off = (U, V, a0, a1) => { const L = Math.max(dist(U, V), 1e-6); let m2 = 0, e = 0; for (let i = a0; i <= a1; i++) { const d = Math.abs((zp[i].x - U.x) * (V.y - U.y) - (zp[i].y - U.y) * (V.x - U.x)) / L; m2 = Math.max(m2, d); e += d * d; } return {m: m2, e, L}; };
+    let j1 = 0, j2 = 0, best = Infinity;
+    for (let i = 3; i < n - 5; i++) for (let k = i + 2; k < n - 3; k++) { const e = off(A, zp[i], 0, i).e + off(zp[i], zp[k], i, k).e + off(zp[k], B, k, n - 1).e; if (e < best) { best = e; j1 = i; j2 = k; } }   // its two corners: where three straight strokes fit it best
+    const P1 = zp[j1], P2 = zp[j2], tl = (U, V) => Math.atan2(Math.abs(V.y - U.y), Math.abs(V.x - U.x)) / DEG;
+    const straight = o => o.m <= C.boltStraight * Math.max(o.L, 0.3 * AB);   // (the short jog is judged against a third of the bolt)
+    const d0 = {x: P1.x - A.x, y: P1.y - A.y}, d1 = {x: P2.x - P1.x, y: P2.y - P1.y}, d2 = {x: B.x - P2.x, y: B.y - P2.y}, l0 = Math.hypot(d0.x, d0.y), l2 = Math.hypot(d2.x, d2.y), dn = Math.sign(d0.y), sj = Math.sign(d1.x);
+    if (j2 && straight(off(A, P1, 0, j1)) && straight(off(P1, P2, j1, j2)) && straight(off(P2, B, j2, n - 1)) &&
+        tl(A, P1) >= C.boltLeg && tl(P2, B) >= C.boltLeg && tl(P1, P2) <= C.boltJog &&   // two steep strokes with a flat jog between them
+        dn && Math.sign(d2.y) === dn && -d1.y * dn <= 0.35 * Math.min(Math.abs(d0.y), Math.abs(d2.y)) &&   // both strokes head the same way, and the jog doesn't climb back up them (an N does)
+        sj && d0.x * sj <= 0.1 * l0 && d2.x * sj <= 0.1 * l2 && Math.abs(d1.x) >= 0.12 * Math.abs(B.y - A.y) &&   // the jog goes back across, against the strokes' lean
+        Math.min(l0, l2) >= C.boltLegs * Math.max(l0, l2)) {
+      const bb = bbox(zp), sz = Math.max(bb.w, bb.h);
+      if (sz >= C.spearMin * C.W) { if (sz > C.spearMax * C.W) return {bad: 'Too big'}; return {card: 'battery', x: bb.x0 + bb.w / 2, y: bb.y0 + bb.h / 2}; }
     }
   }
   if (top >= C.peak * c && tilt <= C.spearTilt && -low <= C.peakLow * top) {   // M : up, down, up, down, both peaks toward the enemy (a Mirror)
@@ -2391,7 +2392,7 @@ function bearRoute(x, y, ux, uy) {   // where a bear sent this way would walk (o
 // ---------- Lithium Battery: a Salt Ninja Star that flies far enough through water dissolves in it and ionizes it; ionized water inside a battery's charge radius
 // discharges the battery. The shock runs through all the ionized water joined up with what is in reach and destroys everything near that water, jumping on from each
 // thing it destroys. Silica Walls (and batteries) never take it and never carry it. A player whose end it reaches is hurt, whoever placed the battery ----------
-function battery(f, x, y) {      // the Z sets a battery down where it was drawn: it stays there until its charge is used up
+function battery(f, x, y) {      // the lightning bolt sets a battery down where it was drawn: it stays there until its charge is used up
   const [lo, hi] = half(f);
   x = clamp(x, 16, C.W - 16); y = clamp(y, lo + 14, hi - 6);
   ({x, y} = room(PRINT.cell(), x, y, [16, C.W - 16, lo + 14, hi - 6]));
@@ -4122,9 +4123,10 @@ function botL(s) {                // an L for it (on screen its corner is at the
   const h = s * rr(0.85, 1.05), w = s * rr(0.6, 0.8) * (rnd() < 0.5 ? 1 : -1);
   return [{pts: path([{x: rr(-1, 1), y: h}, {x: 0, y: 0}, {x: w, y: rr(-1, 1)}], 8), dur: rr(0.24, 0.32)}];
 }
-function botZ(s) {                // a Z for it, centred on (0, 0) (a Z turned round is still a Z)
-  const w = s * rr(0.85, 1), h = s * rr(0.65, 0.8);
-  return [{pts: path([{x: -w / 2, y: -h / 2}, {x: w / 2, y: -h / 2 + rr(-1, 1)}, {x: -w / 2, y: h / 2}, {x: w / 2, y: h / 2 + rr(-1, 1)}], 8), dur: rr(0.3, 0.38)}];
+function botBolt(s) {             // a lightning bolt for it, centred on (0, 0) (a bolt turned round is still a bolt), leaning either way, drawn from either end
+  const h = s * rr(0.95, 1.1), r = h * rr(0.3, 0.4), q = h * rr(0.22, 0.3), g = h * rr(0, 0.08), m = rnd() < 0.5 ? 1 : -1;   // its height, each stroke's lean, the jog's width and rise
+  const c = [{x: m * (r - q / 2), y: -h / 2}, {x: -m * q / 2, y: g / 2 + rr(-1, 1)}, {x: m * q / 2, y: -g / 2 + rr(-1, 1)}, {x: m * (q / 2 - r), y: h / 2}];
+  return [{pts: path(rnd() < 0.5 ? c : c.reverse(), 8), dur: rr(0.3, 0.38)}];
 }
 function botM(s) {                // an M aimed at you (a W on screen), centred on (0, 0)
   const w = s * rr(0.9, 1.1), h = s * rr(0.55, 0.7), v = rr(0.15, 0.3);
@@ -4306,13 +4308,13 @@ function bot(dt) {
   let cell = null; for (const c of G.cells) if (c.own === 'b' && c.hp >= CARDS.laser.drain * 0.5 && (!cell || c.hp > cell.hp)) cell = c;   // its fullest battery, if one has a shot's worth left
   const dry = G.lasers.find(c => c.own === 'b' && c.dry);
   if (K.laser > 0 && dry && B.deck.battery && !cooling(b, 'battery') && rnd() < K.laser) {   // its cannon has nothing to draw on: a battery beside it
-    const s = rr(0.1, 0.12) * C.W, x = clamp(dry.x + rr(-30, 30), 60, C.W - 60), y = clamp(dry.y + (dry.y < H * 0.2 ? 1 : -1) * rr(22, 34), H * 0.1, H * 0.32), strokes = place(botZ(s), x, y);
+    const s = rr(0.1, 0.12) * C.W, x = clamp(dry.x + rr(-30, 30), 60, C.W - 60), y = clamp(dry.y + (dry.y < H * 0.2 ? 1 : -1) * rr(22, 34), H * 0.1, H * 0.32), strokes = place(botBolt(s), x, y);
     botPen(strokes); B.next = G.t + penTime(strokes) + rr(0.3, 0.6);
     log('botcast', {kind: 'battery', x: +x.toFixed(1), dry: dry.id});
     return;
   }
   if (K.laser > 0 && B.deck.laser && !cell && B.deck.battery && free >= 2 && !cooling(b, 'battery') && !cooling(b, 'laser') && rnd() < K.laser) {   // a cannon needs a battery: one goes down first, where its cannons will go
-    const s = rr(0.1, 0.12) * C.W, x = rr(60, C.W - 60), y = rr(H * 0.15, H * 0.24), strokes = place(botZ(s), x, y);
+    const s = rr(0.1, 0.12) * C.W, x = rr(60, C.W - 60), y = rr(H * 0.15, H * 0.24), strokes = place(botBolt(s), x, y);
     botPen(strokes); B.next = G.t + penTime(strokes) + rr(0.3, 0.6);
     log('botcast', {kind: 'battery', x: +x.toFixed(1)});
     return;
@@ -10230,7 +10232,7 @@ function tutGo(step, fresh, again) {      // fresh: a retried match starts over 
   } else if (step === 'hand') {     // lesson 3: catch their star and throw it back
     coach('Draw a U', '', true); LFUI.guide.say([{say: 'A Rubber Hand catches their stars and throws them back!', pose: 'cheer'}]); hint('u', C.W / 2, 0.72, 0.16 * C.W);
   } else if (step === 'laser') {    // game 4's lesson: a battery, a laser by it to fire, then bounce theirs back with a mirror
-    T.part = 'cell'; coach('Draw a Z', '', true); LFUI.guide.say([{say: 'Lasers need power. Start with a Lithium Battery!', pose: 'cheer'}]); hint('z', C.W / 2, 0.8, 0.14 * C.W);
+    T.part = 'cell'; coach('Draw a lightning bolt', '', true); LFUI.guide.say([{say: 'Lasers need power. Start with a Lithium Battery!', pose: 'cheer'}]); hint('bolt', C.W / 2, 0.8, 0.14 * C.W);
   }
   else { coach(again ? 'Get ready…' : 'Here it comes…', '', true); if (!again) LFUI.guide.say([{say: 'Their turn to throw! A wall stops a star.', pose: 'shock'}]); hint(null); T.fire = 1; T.botNext = T.clock + 0.9; }
 }
@@ -10255,9 +10257,9 @@ function tutLHint() {               // the laser lesson: an L whose corner (wher
   hint('l', clamp(c.x + 0.4 * s, 0.2 * C.W, 0.8 * C.W), clamp((c.y - 0.45 * c.r - 0.45 * s) / H, 0.52, 0.9), s);
 }
 const tutDry = () => !G.cells.some(c => c.own === 'p');   // the laser lesson: your battery's charge is used up
-function tutRecharge() { coach('Battery empty! Draw a Z for a new one', 'warn'); hint('z', C.W / 2, 0.8, 0.14 * C.W); }
+function tutRecharge() { coach('Battery empty! Draw a lightning bolt', 'warn'); hint('bolt', C.W / 2, 0.8, 0.14 * C.W); }
 function tutNoPower(some) {          // an L too far from a battery (or with none)
-  if (tMatch()) { coach(some ? 'Closer: a cannon goes inside your battery\'s ring' : 'A cannon needs a battery: draw a Z first', 'warn'); if (!some) hint('z', C.W / 2, 0.8, 0.14 * C.W); T.clr = T.clock + 4; return; }
+  if (tMatch()) { coach(some ? 'Closer: a cannon goes inside your battery\'s ring' : 'A cannon needs a battery: draw a lightning bolt first', 'warn'); if (!some) hint('bolt', C.W / 2, 0.8, 0.14 * C.W); T.clr = T.clock + 4; return; }
   if (T.step === 'laser' && (T.part === 'fire' || T.part === 'counter')) { if (!some) { tutRecharge(); return; } coach('Draw the L inside your battery\'s ring', 'warn'); tutLHint(); }
 }
 function tutFoeLaser() {            // lesson 5: their cannon by their battery, aimed straight at you, charging a little longer than usual so there's time to answer it
@@ -10328,7 +10330,7 @@ function tutAllow() {               // a lesson: the one move it is teaching rig
   if (s === 'laser') return T.part === 'cell' ? ['battery'] : T.part === 'fire' ? ['laser'] : T.part === 'block' ? ['mirror'] : T.part === 'counter' ? (G.lasers.some(c => c.own === 'p' && (c.st === 'charge' || c.st === 'fire')) ? ['mirror'] : ['laser']) : [];   // the counter: an L at their mirror, then (charging) an M on its way back
   return [];
 }
-const TUT_DO = {spear: 'Draw ^ for a star', wall: 'Swipe sideways for a wall', crawler: 'Draw an X for a crawler', hand: 'Draw a U for a hand', laser: 'Draw an L for a laser', mirror: 'Draw an M for a mirror', battery: 'Draw a Z for a battery'};
+const TUT_DO = {spear: 'Draw ^ for a star', wall: 'Swipe sideways for a wall', crawler: 'Draw an X for a crawler', hand: 'Draw a U for a hand', laser: 'Draw an L for a laser', mirror: 'Draw an M for a mirror', battery: 'Draw a lightning bolt for a battery'};
 function tutWrong(x, y) {           // a lesson: a move it isn't teaching makes nothing, and the guide says what to do instead
   const k = (tutAllow() || [])[0];
   say(x, y - 20, k ? 'Not this one' : 'Wait for it', '#d92f45'); sfx('bad'); buzz(25); log('reject', {msg: 'lesson', want: k || null});
@@ -10378,7 +10380,7 @@ function tutCast(card, o) {
   T.idle = T.clock;
   if (tMatch()) {                   // a training game: note which cards you've tried, and clear a hint you've just followed
     T.used[card] = 1;
-    if (T.hint && T.hint.kind === {crawler: 'x', hand: 'u', laser: 'l', mirror: 'm', battery: 'z'}[card]) { hint(null); coach(card === 'mirror' ? 'Mirror up! Wait for it…' : null, 'ok'); T.clr = card === 'mirror' ? T.clock + 2.5 : 0; }
+    if (T.hint && T.hint.kind === {crawler: 'x', hand: 'u', laser: 'l', mirror: 'm', battery: 'bolt'}[card]) { hint(null); coach(card === 'mirror' ? 'Mirror up! Wait for it…' : null, 'ok'); T.clr = card === 'mirror' ? T.clock + 2.5 : 0; }
     return;
   }
   if (T.step === 'spear') {
@@ -10506,7 +10508,7 @@ function hintPaths(h) {             // the strokes the guide draws (an X has two
   if (h.kind === 'o') return [P(Array.from({length: 19}, (_, i) => [Math.sin(6.2832 * i / 17) * 0.5, -Math.cos(6.2832 * i / 17) * 0.5]))];
   if (h.kind === 'l') return [P([[-0.4, -0.55], [-0.4, 0.45], [0.55, 0.45]])];
   if (h.kind === 'm') return [P([[-0.5, 0.4], [-0.42, -0.4], [0, 0.2], [0.42, -0.4], [0.5, 0.4]])];
-  if (h.kind === 'z') return [P([[-0.45, -0.38], [0.45, -0.38], [-0.45, 0.38], [0.45, 0.38]])];
+  if (h.kind === 'bolt') return [P([[0.26, -0.55], [-0.14, 0.03], [0.14, -0.03], [-0.26, 0.55]])];
   return [P([[-0.5, 0], [0.5, 0]])];
 }
 function partial(P, k) {            // the first k (0..1) of a path, by length
@@ -10541,9 +10543,9 @@ function drawMove() {               // the move being taught, drawn over and ove
   }
   const h = T.hint;
   if (!h || drawing || T.clock < T.quiet) return null;
-  const PS = hintPaths(h), dur = {spear: 1.1, flick: 0.45, curve: 0.6, x: 1.3, u: 1, o: 1.1, l: 0.9, m: 1.2, bank: 0.45}[h.kind] || 0.7, cyc = dur + 1, t = T.hintT % cyc, k = clamp(t / dur, 0, 1), e = k < 0.5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2, a = t < cyc - 0.45 ? 1 : (cyc - t) / 0.45;
+  const PS = hintPaths(h), dur = {spear: 1.1, flick: 0.45, curve: 0.6, x: 1.3, u: 1, o: 1.1, l: 0.9, m: 1.2, bolt: 0.8, bank: 0.45}[h.kind] || 0.7, cyc = dur + 1, t = T.hintT % cyc, k = clamp(t / dur, 0, 1), e = k < 0.5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2, a = t < cyc - 0.45 ? 1 : (cyc - t) / 0.45;
   ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  ctx.setLineDash([2, 9]); ctx.lineDashOffset = -T.clock * 12; ctx.strokeStyle = EL[{flick: 'spear', curve: 'spear', x: 'crawler', u: 'hand', o: 'ball', bank: 'ball', l: 'laser', m: 'mirror', z: 'battery'}[h.kind] || h.kind].dark; ctx.globalAlpha = 0.6; ctx.lineWidth = 3.5;
+  ctx.setLineDash([2, 9]); ctx.lineDashOffset = -T.clock * 12; ctx.strokeStyle = EL[{flick: 'spear', curve: 'spear', x: 'crawler', u: 'hand', o: 'ball', bank: 'ball', l: 'laser', m: 'mirror', bolt: 'battery'}[h.kind] || h.kind].dark; ctx.globalAlpha = 0.6; ctx.lineWidth = 3.5;
   for (const P of PS) { ctx.beginPath(); P.forEach((p, i) => i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)); ctx.stroke(); }
   ctx.restore();
   const Ls = PS.map(pathLen); let left = e * Ls.reduce((q, v) => q + v, 0), tip = PS[0][0];
@@ -10568,7 +10570,7 @@ function goHome() {
 }
 const DECKMANY = CRAFT.length > 5;   // two to a row once they no longer fit one to a row
 function deckHTML() {               // your cards, each with its level, its stat and how to make it (on Home during training)
-  const how = {spear: 'draw ^, flick', wall: 'swipe', crawler: 'draw an X', hand: 'draw a U', ball: 'draw an O, flick', laser: 'draw an L, aim', mirror: 'draw an M', bear: 'draw a W, aim', battery: 'draw a Z'}, many = DECKMANY;
+  const how = {spear: 'draw ^, flick', wall: 'swipe', crawler: 'draw an X', hand: 'draw a U', ball: 'draw an O, flick', laser: 'draw an L, aim', mirror: 'draw an M', bear: 'draw a W, aim', battery: 'draw a lightning bolt'}, many = DECKMANY;
   return CRAFT.map(k => `<div class="dcard${ob.own[k] ? '' : ' off'}">${cardIcon(k)}<div><b>${many ? CARDS[k].name.replace('Salt Ninja Star', 'Ninja Star') : CARDS[k].name}</b><small>${ob.own[k] ? `Lv ${ob.lvl[k]} · ${CARDS[k].stat} ${stat(k, ob.lvl[k])}${many ? '<br>' : ' · '}${how[k]}` : ob.bp[k] ? 'Blueprint found · create it in the Lab' : 'Locked'}</small></div></div>`).join('');
 }
 function renderHome() {             // Home: the same all through training, with the training's six sections over FIGHT (js/ui/guide.js); a training chest you have won stands at your robot's feet till you tap it
@@ -11580,7 +11582,7 @@ const INFO = {
   bear: {desc: `A cub of living water. Draw a W and it waits where you drew it; start a swipe on it to send it walking that way, any way you like. It climbs over any wall in its path, turns back off the arena\u2019s sides and leaves a trail of puddles that last ${CARDS.bear.pud} seconds (wider at higher levels). Water and acid do nothing to each other: it and an Acid Crawler walk round each other. Stars and bombs hurt it by their damage: it stands a Salt Ninja Star of its own level and walks on, hurt, and the next one breaks it. A star\u2019s salt ionizes it and all its water. It walks for ${CARDS.bear.life} seconds, or until it reaches an end.`, cast: 'Draw a W, then swipe to send it'},
   laser: {desc: `A cannon that charges for ${CARDS.laser.charge} seconds, then fires a beam across the arena that burns for ${CARDS.laser.beam} seconds, harder the longer it burns. Draw an L to set it down, then swipe from it to aim, any way you like: the aim locks, it starts charging, and only you see the line it will fire along. Set it down anywhere, but it charges only inside the ring of one of your batteries: with none round it, it waits. Each shot draws ${CARDS.laser.drain} charge from that battery, as it burns: if the battery runs dry the beam goes out early. Whatever is in its path soaks up its damage in turn: each wall, star, bomb, crawler or hand burns until it breaks, then the beam goes on to the next, and whatever is left hits whoever is at the end. Every Mirror in its path turns it, mirror after mirror, until it meets a side or an end, so aim it behind you into a turned mirror of yours to bank it at them from where they don\u2019t expect.`, cast: 'Draw an L, then swipe to aim'},
   mirror: {desc: 'A silvered mirror. Stand one across a charging laser\u2019s line and the beam bounces off it with all its damage: straight back at whoever fired it, or, if you drag an end to turn the mirror, off at its angle. Anything behind the mirror is safe. It turns every beam that meets it, and a beam goes on mirror to mirror until it meets a side or an end. Each beam wears it by half: the second shatters it. A Salt Ninja Star shatters it, and a Bouncy Bomb knocks it flat for a moment.', cast: 'Draw an M, drag to turn'},
-  battery: {desc: `A cell of lithium tucked into graphite. Draw a Z and it stays where you drew it, its charge radius drawn round it, until its charge runs out: ${CARDS.battery.lv[0]} at first (more at higher levels), shown as its health. Each Laser Cannon shot fired by it drains ${CARDS.laser.drain}, and a Salt Ninja Star or a Bouncy Bomb that hits it drains its damage. On its own it does nothing: it needs ionized water. Send a Water Bearer walking, then throw a Salt Ninja Star along its trail: a star that flies ${C.dissolve} seconds through its own side\u2019s water dissolves, and all the water joined to it, and the bear that made it, turns ionized (it sparkles). The other side\u2019s water ionizes the moment a star touches it, and so do a bear and all its water when a star hits it. The moment ionized water is inside a battery’s radius, the battery discharges: everything within reach of that water, on both sides, is destroyed, and the shock jumps on from each thing it destroys to anything close to it. Silica Walls never take it and never carry it, and a wall across the water cuts it: salt ionizes only up to the wall, and the shock stops there. If it reaches a player’s end they take all the charge the battery had left, and that player can be you. A discharge empties it, so it’s gone. An Acid Crawler that walks into a battery, yours or theirs, eats it and carries what charge it had left on: a walking battery, until it discharges.`, cast: 'Draw a Z'},
+  battery: {desc: `A cell of lithium tucked into graphite. Draw a lightning bolt and it stays where you drew it, its charge radius drawn round it, until its charge runs out: ${CARDS.battery.lv[0]} at first (more at higher levels), shown as its health. Each Laser Cannon shot fired by it drains ${CARDS.laser.drain}, and a Salt Ninja Star or a Bouncy Bomb that hits it drains its damage. On its own it does nothing: it needs ionized water. Send a Water Bearer walking, then throw a Salt Ninja Star along its trail: a star that flies ${C.dissolve} seconds through its own side\u2019s water dissolves, and all the water joined to it, and the bear that made it, turns ionized (it sparkles). The other side\u2019s water ionizes the moment a star touches it, and so do a bear and all its water when a star hits it. The moment ionized water is inside a battery’s radius, the battery discharges: everything within reach of that water, on both sides, is destroyed, and the shock jumps on from each thing it destroys to anything close to it. Silica Walls never take it and never carry it, and a wall across the water cuts it: salt ionizes only up to the wall, and the shock stops there. If it reaches a player’s end they take all the charge the battery had left, and that player can be you. A discharge empties it, so it’s gone. An Acid Crawler that walks into a battery, yours or theirs, eats it and carries what charge it had left on: a walking battery, until it discharges.`, cast: 'Draw a Z'},
   hand: {desc: 'A giant rubber hand on a bouncy, stretchy arm. Any star, bomb, Acid Crawler or Water Bear that comes within its reach, yours or theirs, it catches, swings round a loop and throws on along its own path, 50% faster and 20% harder (and every hand it has already passed through stacks: thrown hand to hand, a star or bomb gets 20% harder again each time): straight on if it came straight, at the same angle and with the same curve if it didn\u2019t. One of theirs goes back the way it came. A crawler or bear it throws up over everything to land on the far side, and it is yours from then on. A catch is never a hit or a bounce. Every throw takes a third of its health, and it snaps with none left. An Acid Crawler can eat it while it\u2019s busy.', cast: 'Draw a U'}
 };
 // Cards are hexagons: a bevelled silver frame around a scene for each card (ice under an aurora; earth at dusk)
@@ -11790,7 +11792,7 @@ const GEST = {                      // each card's gesture in a unit box round w
   bear: [[[-0.5, -0.35], [-0.25, 0.35], [0, -0.1], [0.25, 0.35], [0.5, -0.35]]],
   laser: [[[-0.3, -0.45], [-0.3, 0.38], [0.4, 0.38]]],
   mirror: [[[-0.45, 0.35], [-0.36, -0.35], [0, 0.18], [0.36, -0.35], [0.45, 0.35]]],
-  battery: [[[-0.4, -0.34], [0.4, -0.34], [-0.4, 0.34], [0.4, 0.34]]],
+  battery: [[[0.24, -0.5], [-0.13, 0.03], [0.13, -0.03], [-0.24, 0.5]]],
   hand: [Array.from({length: 13}, (_, i) => [-Math.cos(Math.PI * i / 12) * 0.42, -0.4 + Math.sin(Math.PI * i / 12) * 0.75])]
 };
 const SPRH = {spear: 0.3, wall: 0.2, ball: 0.3, hand: 0.42, crawler: 0.4, bear: 0.44, laser: 0.5, mirror: 0.42, battery: 0.44};   // its height on the floor patch
@@ -12074,7 +12076,7 @@ function boot() {
 
 // Test hooks (used by the automated checks; harmless in play)
 window.LF = {
-  C, CARDS, UPGRADE, EL, gesture, parts: {resample, botSpear, botSwipe, botZ, place}, get taps() { return SMP.tap.n; }, get clicks() { return SMP.click.n; }, get smpN() { return Object.fromEntries(Object.entries(SMP).map(([k, S]) => [k, S.n])); }, get fights() { return SMP.fight.n; }, get labs() { return SMP.lab.n; }, get shops() { return SMP.shop.n; }, get sands() { return SMP.sand.n; }, get sandOn() { return !!SMP.sand.last; }, get gos() { return SMP.go.n; }, get salts() { return {summon: SMP.summon.n, throw: SMP.throw.n, hit: SMP.hit.n}; }, get handSnds() { return {up: SMP.handup.n, catch: SMP.catch.n, swing: SMP.swing.n, upAt: SMP.handup.at0, swingAt: SMP.swing.at0}; }, HANDPOP, HANDTHROW,
+  C, CARDS, UPGRADE, EL, gesture, parts: {resample, botSpear, botSwipe, botBolt, place}, get taps() { return SMP.tap.n; }, get clicks() { return SMP.click.n; }, get smpN() { return Object.fromEntries(Object.entries(SMP).map(([k, S]) => [k, S.n])); }, get fights() { return SMP.fight.n; }, get labs() { return SMP.lab.n; }, get shops() { return SMP.shop.n; }, get sands() { return SMP.sand.n; }, get sandOn() { return !!SMP.sand.last; }, get gos() { return SMP.go.n; }, get salts() { return {summon: SMP.summon.n, throw: SMP.throw.n, hit: SMP.hit.n}; }, get handSnds() { return {up: SMP.handup.n, catch: SMP.catch.n, swing: SMP.swing.n, upAt: SMP.handup.at0, swingAt: SMP.swing.at0}; }, HANDPOP, HANDTHROW,
   get laserSnds() { const k = w => [...LASERSND.keys()].filter(id => id.endsWith(w)).length; return {n: SMP.charge.n, at: SMP.charge.at0, playing: k('c'), cut: SMP.charge.cut, len: SMP.charge.buf ? SMP.charge.buf.duration : 0, shots: SMP.shot.n, shotAt: SMP.shot.at0, firing: k('f'), shotCut: SMP.shot.cut, shotLen: SMP.shot.buf ? SMP.shot.buf.duration : 0, downs: SMP.down.n, downLen: SMP.down.buf ? SMP.down.buf.duration : 0}; },
   get wallSnds() { return {up: SMP.wallup.n, smash: SMP.smash.n, upAt: SMP.wallup.at0, playing: WALLSND.length}; }, WALL: {CRACK: WALLCRACK, SET: WALLSET, THUMP: WALLTHUMP, LURCH: WALLLURCH, LAND: WALLLAND}, wallLook: w => wallLook(w), handLook: h => handLook(h), cannonLook: c => { const b = cannonAge(c); return {b, build: cannonBuild(b), yaw: cannonYaw(c), pop: cannonPop(b)}; }, cannonBuild: b => cannonBuild(b),
   CANNON: {SET: CANNONSET, LOCK: CANNONLOCK, POWER: CANNONPOWER, STEP: CANNONSTEP, LIT: CANNONLIT, RUSH: CANNONRUSH, UP: CANNONUP, PARTS: CANNONPARTS, HATCH: CANNONHATCH},
