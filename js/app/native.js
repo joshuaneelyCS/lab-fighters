@@ -29,6 +29,11 @@
   // time (audioQuiet, index.html). The page itself only hears of it (visibilitychange) once the app is off the screen.
   if (App) App.addListener('appStateChange', s => window.dispatchEvent(new CustomEvent('lf-active', {detail: !!s.isActive})));
 
+  // ---------- links that open the app (a friend's add-me link: server/src/index.js, "Add-me links") ----------
+  // handed to the game (js/ui/social.js) as they come; one that opened the app waits in LF_LINKS until the game is up to take it
+  window.LF_LINKS = window.LF_LINKS || [];
+  if (App) App.addListener('appUrlOpen', e => { const u = e && e.url; if (!u) return; window.LF_LINKS.push(String(u)); window.dispatchEvent(new CustomEvent('lf-link')); });
+
   // ---------- haptics ----------
   if (Haptics) {
     let last = 0;

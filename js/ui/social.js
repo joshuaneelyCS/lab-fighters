@@ -29,6 +29,7 @@ LFUI.add('social', (() => {
     s.onDuel((room, foe) => { clearOut(); hideInv(); return U.H.friendly(room, foe); });
     setInterval(sync, 1000);
     takeLink(0);
+    addEventListener('lf-link', () => takeLink(0));   // the app was opened by one (js/app/native.js)
   }
   const busy = () => U.H.busy();
   function sync() {                    // the server hears who you are, who your friends are and whether you're in a battle
@@ -37,15 +38,27 @@ LFUI.add('social', (() => {
     s.setMe({card: {name: U.H.name || 'Researcher', icon: p.icon, lab: LFLabs.of(p.rp).n, cele: p.cele, skin: p.skin}, friends: F().codes(), busy: busy()});
     if (inv && busy()) hideInv();
   }
-  function takeLink(n) {               // an add-me link: ?friend=CODE (once your own code is known, so it's never yourself)
-    let c = null;
+  // an add-me link: the website with ?friend=CODE, or in the app the server's /add/CODE that opened it (window.LF_LINKS). Taken once your
+  // own code is known, so it's never yourself
+  const ofLink = u => { const m = /\/add\/([0-9a-z]{4}-?[0-9a-z]{4})(?:[/?#]|$)/i.exec(String(u || '')); return m ? F().norm(m[1]) : null; };
+  let linkT = 0;
+  function takeLink(n) {
+    clearTimeout(linkT); linkT = 0;
+    const L = window.LF_LINKS || (window.LF_LINKS = []);
+    let c = null, app = false;
     try { c = F().norm(new URLSearchParams(location.search).get('friend')); } catch (err) {}
+    if (!F().isCode(c)) { while (L.length && !F().isCode(c)) c = ofLink(L.shift()); app = true; }
     if (!F().isCode(c)) return;
-    if (!S() || !S().code) { if (n < 20) setTimeout(() => takeLink(n + 1), 250); return; }
-    try { const u = new URL(location.href); u.searchParams.delete('friend'); history.replaceState(null, '', u); } catch (err) {}
-    if (c !== S().code && F().add({code: c})) { U.H.toast('Friend added'); sync(); }
+    if (!S() || !S().code) { if (app) L.unshift('/add/' + c); if (n < 40) linkT = setTimeout(() => takeLink(n + 1), 250); return; }
+    if (!app) try { const u = new URL(location.href); u.searchParams.delete('friend'); history.replaceState(null, '', u); } catch (err) {}
+    if (c === S().code) U.H.toast('That\u2019s your code');
+    else if (F().add({code: c})) { U.H.toast('Friend added'); sync(); }
+    else if (F().get(c)) U.H.toast('Already friends');
     refresh();
+    if (L.length) linkT = setTimeout(() => takeLink(0), 0);
   }
+  // your add-me link: the server's /add/CODE, which opens the app on an iPhone that has it (the website's ?friend=CODE without a server)
+  const linkOf = code => { const u = S() && window.LFOnline.url; return u ? u.replace(/^ws/, 'http').replace(/\/ws(\?.*)?$/, '') + '/add/' + code : U.H.site() + '?friend=' + code; };
 
   // ---------- challenges ----------
   const nameOf = code => { const l = S() && S().lists, c = l && l.near.concat(l.friends).find(x => x.code === code), f = F().get(code); return (c && c.name) || (f && f.name) || F().show(code); };
@@ -178,7 +191,7 @@ LFUI.add('social', (() => {
   }
   function shareCode() {
     const code = S() && S().code; if (!code) return;
-    const url = U.H.site() + '?friend=' + code, text = `Add me in Bad Chemistry: ${F().show(code)}`;
+    const url = linkOf(code), text = `Add me in Bad Chemistry: ${F().show(code)}`;
     if (navigator.share) { navigator.share({title: 'Bad Chemistry', text, url}).catch(() => {}); return; }
     try { navigator.clipboard.writeText(text + ' ' + url).then(() => U.H.toast('Copied'), () => U.H.toast(F().show(code))); } catch (err) { U.H.toast(F().show(code)); }
   }
