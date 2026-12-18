@@ -87,7 +87,7 @@ body:is(.mcov,.scov) :is(#cv,#cv0,#cv3,.hpw){visibility:hidden}body.scov :is(#cv
 @media (prefers-reduced-motion:reduce){#clock.low{animation:none}}
 #banner{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none;opacity:0;text-shadow:0 0 3px #fff,0 2px 16px #fff}
 #banner.go{animation:ban 1.8s ease-out forwards}
-#netWait{position:absolute;z-index:6;left:50%;top:50%;transform:translate(-50%,-50%);padding:9px 16px;border-radius:14px;background:#120b22e0;box-shadow:inset 0 0 0 1.5px #d9b8ff55,0 8px 22px #0008;color:#fff;font:600 15px/1.2 var(--text);white-space:nowrap;pointer-events:none}   /* a live duel waiting for the other phone (waitUI) */
+#netWait{position:absolute;z-index:7;left:50%;top:50%;transform:translate(-50%,-50%);padding:9px 16px;border-radius:14px;background:#120b22e0;box-shadow:inset 0 0 0 1.5px #d9b8ff55,0 8px 22px #0008;color:#fff;font:600 15px/1.2 var(--text);white-space:nowrap;pointer-events:none}   /* a live duel waiting for the other phone (waitUI) */
 #count{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;overflow:hidden;z-index:6}   /* the countdown: 3, 2, 1, FIGHT! slamming onto the screen (countFx) */
 #count canvas{grid-area:1/1;justify-self:start;max-width:none;height:auto;opacity:0;will-change:transform,opacity;margin:var(--cy,0) 0 0 var(--cx,0)}   /* (centred by --cx: a word wider than the arena, its splatter round it, would be pinned to the left otherwise) */
 #banner small{font:700 17px/1 var(--text);color:var(--dim)}
