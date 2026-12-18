@@ -1,6 +1,6 @@
 # The 3D arena's models: each card's own Meshy model, made small enough to draw live (js/arena-models.js, by tools/arena3d/embed.mjs).
 #
-#   Blender -b --factory-startup --python tools/blender/arena_models.py -- <source_assets dir> <out dir> [bomb star ridge crawler egg cannon battery mirror hand bear]
+#   Blender -b --factory-startup --python tools/blender/arena_models.py -- <source_assets dir> <out dir> [bomb star ridge crawler egg cannon battery mirror hand bear frog]
 #
 # Runs in the background (no window). Writes <out dir>/<name>.glb for each model asked for (all of them when none is named).
 # Every model follows the same rules, so the arena can stand any of them on its floor the same way (glTF axes, as three.js reads them):
@@ -37,7 +37,7 @@ from mathutils import Vector, Matrix
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 SRC, OUT = argv[0], argv[1]
-WANT = argv[2:] or ['bomb', 'star', 'ridge', 'crawler', 'egg', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'dummy']
+WANT = argv[2:] or ['bomb', 'star', 'ridge', 'crawler', 'egg', 'cannon', 'battery', 'mirror', 'hand', 'bear', 'frog', 'dummy']
 os.makedirs(OUT, exist_ok=True)
 
 
@@ -649,6 +649,52 @@ def bear():
     json.dump({"height": round(HT * UNIT, 3), "unit": round(UNIT, 4)}, open(os.path.join(OUT, 'bear.json'), 'w'))
     print("BEAR verts", len(loc), "unit", round(UNIT, 4), "height", round(HT * UNIT, 2))
     export(os.path.join(OUT, 'bear.glb'), ob)
+
+
+# ---------------------------------------------------------------- the Croaker: the owner's Meshy "Amethyst Hopper", its jaw dropping for its tongue
+def frog():
+    """The Croaker (the 'frog' card): the owner's Meshy frog in its own paint, made light. Two morph targets the game poses: gape,
+    its lower jaw dropping about a hinge at the corners of its mouth (its tongue comes out between its lips), and gulp, its throat
+    swelling as it swallows. _lip: how much of each vertex is the band between its lips that stretches open as it gapes (the arena
+    darkens it into the inside of its mouth). json: mouth (where its tongue leaves its lips, glTF axes), its height, the lip's height."""
+    UNIT = 18.0                                          # board units a model unit: about 21 tall and 34 across its splayed feet
+    LIP = 0.15                                           # the lip line's height in the file (its feet at -0.575); its face toward -Y there
+    def place(co):
+        lo_, hi_ = co.min(0), co.max(0)
+        foot = Vector(((lo_[0] + hi_[0]) / 2, (lo_[1] + hi_[1]) / 2, lo_[2]))
+        M = Matrix.Scale(UNIT, 4) @ Matrix.Rotation(math.pi, 4, 'Z') @ Matrix.Translation(-foot)   # its face from -Y to +Y (glTF -Z)
+        fy = float(co[(np.abs(co[:, 0]) < 0.03) & (np.abs(co[:, 2] - LIP) < 0.02)][:, 1].min())
+        return M, {"mouth": list(M @ Vector((0, fy, LIP))), "height": round(float(hi_[2] - lo_[2]) * UNIT, 3), "lip": round(float(LIP - lo_[2]) * UNIT, 3)}
+    ob, info = meshy(os.path.join(SRC, 'croaker', 'Meshy_AI_Amethyst_Hopper_20261218_texture.blend'), place, 7000, 512)
+    me = ob.data
+    co = coords(ob).astype(np.float64); n = len(co)
+    nrm = np.empty(n * 3, np.float32); me.vertices.foreach_get("normal", nrm); nrm = nrm.reshape(-1, 3)
+    x, y, z = co[:, 0], co[:, 1], co[:, 2]
+    lz, my = info["lip"], info["mouth"][1]               # the lip line's height, the mouth's front (+Y, board units)
+    hy, hz = my - 5.4, lz                                # the jaw's hinge: back at the corners of its mouth
+    wl = 1 - ramp(z, lz - 0.7, lz + 0.1)                 # below the lip line (its upper lip stays put)...
+    wx = 1 - ramp(np.abs(x), 6.5, 8.6)                   # ...across the head, not its arms...
+    wy = ramp(y, hy, hy + 3.0)                           # ...in front of the hinge...
+    wj = wl * wx * wy * ramp(z, 7.0, 9.2)                # ...and above the throat, where it joins the belly
+    th = math.radians(30)                                # how far the jaw drops, open wide
+    dy, dz = y - hy, z - hz
+    gape = co.copy()
+    gape[:, 1] = hy + dy * math.cos(th) + dz * math.sin(th)
+    gape[:, 2] = hz - dy * math.sin(th) + dz * math.cos(th)
+    gape = co + (gape - co) * wj[:, None]
+    lip = np.clip(4 * wl * (1 - wl), 0, 1) * wx * wy * (z > 9.5)   # the band that stretches between the lips
+    wg = np.exp(-((z - 7.6) / 2.4) ** 2) * ramp(y, 1.0, 5.0) * (1 - ramp(np.abs(x), 4.0, 7.5))   # its throat, under its chin
+    gulp = co + nrm * (2.0 * wg)[:, None]
+    a = me.attributes.new("_lip", 'FLOAT', 'POINT'); a.data.foreach_set("value", lip.astype(np.float32))
+    only(ob)
+    ob.shape_key_add(name='Basis')
+    for k, c in {'gape': gape, 'gulp': gulp}.items():
+        sk = ob.shape_key_add(name=k)
+        sk.data.foreach_set("co", np.ascontiguousarray(c, np.float32).ravel())
+    m = info["mouth"]
+    json.dump({"mouth": [round(m[0], 3), round(m[2], 3), round(-m[1], 3)], "height": info["height"], "lip": lz, "unit": UNIT}, open(os.path.join(OUT, 'frog.json'), 'w'))
+    print("FROG verts", n, "jaw", int((wj > 0.5).sum()), "lip band", int((lip > 0.5).sum()), "throat", int((wg > 0.5).sum()), "info", info)
+    export(os.path.join(OUT, 'frog.glb'), ob, morph=True)
 
 
 def dummy():

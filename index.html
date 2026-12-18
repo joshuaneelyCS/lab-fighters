@@ -1586,6 +1586,8 @@ const C = {
   ringTurn: 290, ringGap: 0.45, ringAspect: 0.45,      // O (Bouncy Bomb): how far round it must turn (degrees), how near its ends must meet and how round it must be (fractions of its size)
   xMin: 0.07, xBend: 0.2, xWait: 0.8,                  // X (Acid Crawler): each stroke's length (fraction of width), how far it may curve, how long (s) the first stroke waits for the second
   boltLeg: 38, boltJog: 40, boltLegs: 0.35, boltStraight: 0.16,   // lightning bolt (Lithium Battery): how steep its two long strokes must be and how flat the jog between them (degrees from level), its shorter long stroke against its longer, how straight each stroke must be
+  cTilt: 40, cGap: 0.45, cBow: 0.3, cLong: 4,          // C (Croaker): how far from upright the line between its ends may lean (degrees), how far apart its ends must be (fraction of its size: nearer is an O),
+                                                      // how far it must bow out to one side (fraction of the line between its ends), and how long it may be (the same)
   dissolve: 0.8, pudMax: 1500,                         // seconds a Salt Ninja Star must fly in water to dissolve and ionize it; the most puddles kept (water stays all game)
   clock: 120,                                         // a match lasts two minutes from "Go!": then both health bars drain together until one is empty (clockStep)
   gate: 5, gateT: 14, gateH: 21,                       // the striped wall across the middle as a match starts: seconds it stands while both sides set up (the last three beep), its thickness and height
@@ -1621,6 +1623,13 @@ const CARDS = {
   // Bearer's water) is inside that radius it discharges: everything within reach of that water, on both sides, is destroyed, and the shock jumps on from each thing it destroys
   // to anything within chain of it. Silica Walls (and batteries) are never shocked and never carry it. A player whose end it reaches takes the charge it had left, whoever placed the battery: a discharge spends all of it.
   // radius: its charge radius; reach: how far the shock reaches out of the water; chain: how far it jumps from one thing it destroyed to the next
+  frog: {name: 'Croaker', short: 'Croaker', formula: 'C₂H₄O', need: {C: 2, H: 4, O: 1}, stat: 'Smash', lv: [70, 77, 84, 92], rarity: 'Standard', cd: 9, reach: 0.4, lick: 2.2, reel: 0.38, gulp: 0.5, meals: 3, size: 13, tug: 0.6, leap: 0.24, acid: 16, zone: 5},
+  // a purple poison frog (2026-12-18): the C sets it down and a swipe from it shoots its tongue out that way, any way at all. The first thing of the other side's the tongue
+  // touches decides: a star, bomb, crawler, water bear or croaker it pulls in and eats (gone from the board); a wall, mirror, cannon, battery or hand it sticks to, tugs at,
+  // can't pull in, and is sprung into by its own tongue: it hits it for its smash (lv), leaves a small pool of acid there and is gone. Nothing touched: the tongue snaps back
+  // and it can be sent again. reach: how far its tongue goes (arena heights); lick: how fast it goes out (heights a second); reel, gulp: seconds to pull a catch in and swallow it;
+  // meals: what it eats before it hops off full; size: its hit radius; tug: seconds it pulls on what it is stuck to; leap: seconds its spring into it takes;
+  // acid: that pool's radius; zone: seconds it lies there (no wall comes up in it; it doesn't melt the wall it hit) (PVA, what slime is made of)
   crawler: {name: 'Acid Crawler', short: 'Crawler', formula: 'HF', need: {H: 1, F: 1}, stat: 'Blast', lv: [60, 66, 72, 80], cd: 10, speed: 0.085, aim: 60, size: 11, climb: 0.45, feed: 2.4, radius: 62, zone: 7, spill: 0.25, poison: 3, sting: 0.5, bite: 10, boom: 60, stride: 12, look: 1.15, chew: 1.2, meal: 0.5, sip: 1},
   // speed: arena heights a second; size: its hit radius; climb: seconds to get on top of a wall; feed: seconds to eat a whole wall (a wall's worth fills it up);
   // radius: the acid a full one bursts into (a wall is 80 wide); zone: seconds no wall can stand in that acid; bite: damage when it bursts at the far end empty; boom: when it gets there full
@@ -1644,11 +1653,12 @@ CARDS.hand.hp = CARDS.spear.lv.map(v => Math.round(v * 1.2));      // the others
 CARDS.ball.hp = CARDS.spear.lv.slice();
 CARDS.laser.hp = CARDS.spear.lv.slice();
 CARDS.bear.hp = CARDS.spear.lv.map(v => Math.round(v * 1.3));   // a water bear's: as a mirror's, more than a star of its level does, so it stands one, ionized, and walks on hurt; the next one breaks it (the owner, 2026-12-17: it shouldn't just block whatever hits it; bearTake)
+CARDS.frog.hp = CARDS.spear.lv.map(v => Math.round(v * 1.3));   // a croaker's: as a water bear's, it stands one star of its level (frogTake)
 CARDS.crawler.hp = CARDS.spear.lv.slice();   // a crawler's: as much as a star of its level does (the owner, 2026-12-15), so the two take each other out; a lower star only hurts it, a higher one breaks it and flies on with what it has left (crawlTake)
 const hpAt = (k, lv) => CARDS[k].hp[clamp((lv || 1) | 0, 1, MAXLV) - 1];
 const share = o => o.max ? Math.round(clamp(o.hp / o.max, 0, 1) * 100) : 100;   // the share of its health something has left, in hundredths (what a duel sends)
-const KINDS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery'];   // every playable card; the order is part of the duel protocol
-const CRAFT = ['spear', 'wall', 'ball', 'crawler', 'hand', 'laser', 'mirror', 'bear', 'battery'];   // the cards with a recipe and upgrades (the crawler and the hand need their blueprint first)
+const KINDS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog'];   // every playable card; the order is part of the duel protocol
+const CRAFT = ['spear', 'wall', 'ball', 'crawler', 'hand', 'laser', 'mirror', 'bear', 'battery', 'frog'];   // the cards with a recipe and upgrades (the crawler and the hand need their blueprint first)
 const UPGRADE = [2, 4, 10];                             // copies it takes to go from level 1→2, 2→3, 3→4...
 const upNeed = lv => UPGRADE[lv - 1] || 10 * (lv - 2);   // ...and from level lv to the next: past those, ten more each time (20, 30, 40...)
 const MATS = {Na: 'Sodium', Cl: 'Chlorine', Si: 'Silicon', O: 'Oxygen', H: 'Hydrogen', F: 'Fluorine', C: 'Carbon', Ag: 'Silver', Li: 'Lithium'};
@@ -1673,6 +1683,7 @@ const EL = {                                             // how each construct l
   mirror: {main: '#b9c8d8', dark: '#4f6275', rgb: '185,200,216', name: 'Mirror'},
   bear: {main: '#1f8ef0', dark: '#0b4f9a', rgb: '31,142,240', name: 'Water Bearer'},   // a cub of living water, and its puddles
   battery: {main: '#f2b705', dark: '#8a6200', rgb: '242,183,5', name: 'Lithium Battery'},   // its charge, and the lightning
+  frog: {main: '#9b3df5', dark: '#5b1aa6', rgb: '155,61,245', name: 'Croaker'},   // a purple poison frog
   ion: {main: '#22d3ee', dark: '#0e7490', rgb: '34,211,238', name: 'Ionized water'}         // water with salt dissolved in it: it conducts
 };
 // The Acid Crawler in play when 3D is off: its model walking (three strides, 8 frames each), eating (jaws shut, open), all without its abdomen, then the abdomen alone (dim, glowing),
@@ -1700,7 +1711,7 @@ let H = 640, S = 1, dpr = 1, floor = null, G = null, manual = false, botOn = tru
 let SB = null;                                          // the Sandbox's settings ({bot, cd, sk}: sandbox()) while its board is kept, in it or away on another tab; null once another battle takes the arena
 let rec = {w: 0, l: 0}, muted = false, myName = '';
 // your profile: where you are in the first run, the chest, materials (a card's copies are its atoms), levels and cards (saved in localStorage)
-const ob0 = () => ({v: 9, step: 'spear', got: false, won: 0, opened: 0, chest: 0, mats: {Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0, Li: 0}, lvl: {spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1}, own: {spear: 1, wall: 1, crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0, battery: 0}, bp: {crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0, battery: 0}, cards: Object.fromEntries(CRAFT.map(k => [k, 0])), old: false, cp: 0, clr: 1, les: {}});   // cards: your spare cards of each construct, toward its next level (from cases and deals; still v 9, so an older app can read the save); cp: the training chests whose coins are paid; clr: saved since clearances open the cards; les: the later cards' lessons you've finished
+const ob0 = () => ({v: 9, step: 'spear', got: false, won: 0, opened: 0, chest: 0, mats: {Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0, Li: 0}, lvl: {spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1, frog: 1}, own: {spear: 1, wall: 1, crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0, battery: 0, frog: 0}, bp: {crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0, battery: 0, frog: 0}, cards: Object.fromEntries(CRAFT.map(k => [k, 0])), old: false, cp: 0, clr: 1, les: {}});   // cards: your spare cards of each construct, toward its next level (from cases and deals; still v 9, so an older app can read the save); cp: the training chests whose coins are paid; clr: saved since clearances open the cards; les: the later cards' lessons you've finished
 let ob = ob0(), scr = 'arena';
 const T = {mode: null, step: null, clock: 0, hint: null, hintT: 0, after: null, lane: null, botNext: 0, fire: 0, slow: 1, idle: 0, quiet: 0, hold: 0, endAct: null, thrown: false, replay: false};
 const STEPS = ['spear', 'curve', 'wall', 'match', 'chest', 'upgrade', 'create', 'crawl', 'match2', 'done'];
@@ -1730,7 +1741,7 @@ function loadOb(o) {             // only known steps and sane counts, so a damag
     if (n.opened) { n.mats.H += 1; n.mats.F += 1; }
   } else {
     n.won = clamp(cnt(o.won), 0, o.v === 3 ? 3 : WASLAST); n.opened = clamp(cnt(o.opened), 0, n.won);
-    for (const k of ['crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery']) n.own[k] = o.own && o.own[k] ? 1 : 0;
+    for (const k of ['crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog']) n.own[k] = o.own && o.own[k] ? 1 : 0;
     if (o.v === 3 && n.opened >= 3) { n.won = n.opened = WASLAST; n.step = 'done'; for (const k of ['ball', 'laser', 'mirror']) n.own[k] = 1; }   // finished the old three-lesson training, when these were starter cards: still finished, still yours
     if (o.v === 4) {             // v34's training had a Rubber Ball game before the laser's. The chests match up to the hand's; the laser is game 4 now, then the final test
       const op = n.opened; ball = op >= 3;
@@ -1911,6 +1922,21 @@ function gesture(raw, s) {
       const bb = bbox(pts), p = out({x: bb.x0 + bb.w / 2, y: bb.y0 + bb.h / 2}); return {card: 'bear', x: p.x, y: p.y};
     }
   }
+  {                               // C : a curve bowed out to one side, its ends one above the other (a Croaker), either way round or drawn from the bottom up, set at its middle
+    const bb = bbox(pts), A = pts[0], B = pts[pts.length - 1], ch = Math.max(dist(A, B), 1e-6), cx = (B.x - A.x) / ch, cy = (B.y - A.y) / ch, sz = Math.max(bb.w, bb.h);
+    const off = pts.map(p => (p.x - A.x) * cy - (p.y - A.y) * cx);   // each point's distance off the line between its ends, to one side or the other
+    let kf = 0; for (let i = 1; i < off.length; i++) if (Math.abs(off[i]) > Math.abs(off[kf])) kf = i;
+    const far = off[kf], sg = Math.sign(far) || 1, wrong = Math.max(0, ...off.map(v => -v * sg));
+    if (Math.atan2(Math.abs(cy), Math.abs(cx)) / DEG >= 90 - C.cTilt && ch >= C.cGap * sz && Math.abs(far) >= C.cBow * ch && wrong <= 0.15 * Math.abs(far) && L <= C.cLong * ch && sz >= C.spearMin * C.W && kf > 2 && kf < pts.length - 3) {
+      let ok = true;
+      m = -Infinity; for (let i = 0; i <= kf && ok; i++) { m = Math.max(m, off[i] * sg); if (m - off[i] * sg > 0.25 * Math.abs(far)) ok = false; }   // out once...
+      m = -Infinity; for (let i = off.length - 1; i >= kf && ok; i--) { m = Math.max(m, off[i] * sg); if (m - off[i] * sg > 0.25 * Math.abs(far)) ok = false; }   // ...and back once (not an S)
+      if (ok) {
+        if (sz > C.spearMax * C.W) return {bad: 'Too big'};
+        const p = out({x: bb.x0 + bb.w / 2, y: bb.y0 + bb.h / 2}); return {card: 'frog', x: p.x, y: p.y};
+      }
+    }
+  }
   // U : one dip away from the enemy, a cup that opens toward them
   let j = 0; for (let i = 1; i < hs.length; i++) if (hs[i] < hs[j]) j = i;
   const dip = -hs[j], usz = Math.max(dip, c);
@@ -1955,7 +1981,7 @@ function readMark(s, pts, noX) {  // a finished stroke, read together with the o
 
 // ---------- game state ----------
 const slots0 = () => Array(C.slots).fill(null);
-function side(s) { return {side: s, hp: C.hp, max: C.hp, slots: slots0(), lv: {spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1}, walls: [], hurt: 0, impacts: [], full: 0}; }
+function side(s) { return {side: s, hp: C.hp, max: C.hp, slots: slots0(), lv: {spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1, frog: 1}, walls: [], hurt: 0, impacts: [], full: 0}; }
 // health comes from levels (js/core/level.js): yours from your RP; the other side's from theirs
 const myHp = () => LFSave.pro ? LFProgress.maxHp() : C.hp;
 const myLevel = () => LFSave.pro ? LFProgress.level().level : 1;
@@ -1980,11 +2006,11 @@ function fitHp(f, mx) {           // a side's maximum learned mid-match: the dam
 // is made by js/core/matchmaking.js and gets its deck there (RK); a friend's phone plays its own
 function botDeck() {
   const mine = k => !!ob.own[k] && (!T.mode || canUse(k));
-  return {crawler: mine('crawler'), hand: mine('hand'), ball: mine('ball'), laser: mine('laser'), mirror: mine('mirror'), bear: mine('bear'), battery: mine('battery')};
+  return {crawler: mine('crawler'), hand: mine('hand'), ball: mine('ball'), laser: mine('laser'), mirror: mine('mirror'), bear: mine('bear'), battery: mine('battery'), frog: mine('frog')};
 }
 function reset(seed) {
   rs = seed == null ? (Math.random() * 2 ** 31) | 0 : seed | 0;
-  G = {t: 0, phase: 'play', winner: null, ko: 0, p: side('p'), b: side('b'), shots: [], eggs: [], acids: [], melts: [], crawlers: [], hands: [], lasers: [], mirrors: [], beams: [], downs: [], bears: [], puds: [], cells: [], bolts: [], xp: {p: null, b: null}, fx: [], rings: [], texts: [], inks: [],
+  G = {t: 0, phase: 'play', winner: null, ko: 0, p: side('p'), b: side('b'), shots: [], eggs: [], acids: [], melts: [], crawlers: [], hands: [], lasers: [], mirrors: [], beams: [], downs: [], bears: [], puds: [], cells: [], frogs: [], bolts: [], xp: {p: null, b: null}, fx: [], rings: [], texts: [], inks: [],
     shake: 0, stop: 0, nid: 1, bot: {next: 1.4 + rr(0, 0.5), pen: null, lastX: null, easy: false, deck: botDeck()}, log: []};   // the bot uses the battery only to power its cannons
   if (PR) G.bot.sk = PR;                       // practice keeps its bot through rematches
   G.gate = SB || T.mode && !tMatch() ? 0 : C.gate; G.gup = 0; G.gdown = null;   // every match starts behind the striped wall (the lessons don't): seconds left, since it rose, since it dropped
@@ -2012,6 +2038,7 @@ const PRINT = {                   // each thing's footprint round its spot as it
   laser: (ux, uy) => [ux * 19, uy * 19, -ux * 5, -uy * 5, 14],   // its plinth and its barrel, the way it faces
   hand: f => [0, 0, 0, f * 38, 15],                              // its socket, then its palm and fingers out over it (f: -1 yours, up the board)
   bear: (ux, uy) => [ux * 8, uy * 8, -ux * 8, -uy * 8, 12],      // nose to tail, the way it faces
+  frog: () => [0, -4, 0, 4, 13],                                 // squat, round
   mirror: (a, w) => { const ux = Math.cos(a) * w / 2, uy = Math.sin(a) * w / 2; return [-ux, -uy, ux, uy, Math.max(8, 0.2 * w)]; },   // its face, and its feet before and behind it
 };
 const PASS = {bear: 15, crawler: 20};   // how wide a Water Bearer (round its nose-to-tail line) and an Acid Crawler (legs and all) are to each other as they pass (walkers): each meets the other as far off as it is met
@@ -2024,6 +2051,7 @@ function footprints() {           // [x1, y1, x2, y2, r] for each thing standing
   for (const m of G.mirrors) add(m.x, m.y, PRINT.mirror(m.a || 0, m.w));
   for (const h of G.hands) add(h.x, h.y, PRINT.hand(h.own === 'p' ? -1 : 1));
   for (const b of G.bears) if (b.st !== 'gone') add(b.x, b.y, PRINT.bear(...bearFace(b)));
+  for (const q of G.frogs) if (q.st !== 'gone' && q.st !== 'leap') add(q.x, q.y, PRINT.frog());
   for (const c of G.crawlers) if (c.st === 'idle') dot(c.x, c.y, 12);
   for (const d of G.shots) if (d.staged) dot(d.x, d.y, C.starR - 1);
   for (const w of G.p.walls.concat(G.b.walls)) o.push([w.x1, w.y, w.x2, w.y, C.wallT + 1]);
@@ -2091,7 +2119,7 @@ function cast(f, card, x, y, by = f) {   // by: whose slots pay for it (in the S
   if (card === 'laser' && G.phase === 'play' && T.mode && !powerOf(f, x, y)) { noPower(f, x, y, by); return false; }   // a Laser Cannon goes down anywhere and charges only by a battery (laserStep); training still turns an L away from one, as its lesson teaches
   if (net.role === 'guest') return f === G.p && netCast(card, f, x, y);   // in a duel the host's phone decides
   if (G.phase !== 'play' || !CARDS[card] || !take(by, card)) return false;
-  return card === 'spear' || card === 'ball' ? spear(f, x, y, card) : card === 'laser' ? cannon(f, x, y) : card === 'mirror' ? mirror(f, x, y) : card === 'wall' ? wall(f, x, y) : card === 'hand' ? hand(f, x, y) : card === 'bear' ? waterBear(f, x, y) : card === 'battery' ? battery(f, x, y) : crawler(f, x, y);
+  return card === 'spear' || card === 'ball' ? spear(f, x, y, card) : card === 'laser' ? cannon(f, x, y) : card === 'mirror' ? mirror(f, x, y) : card === 'wall' ? wall(f, x, y) : card === 'hand' ? hand(f, x, y) : card === 'bear' ? waterBear(f, x, y) : card === 'battery' ? battery(f, x, y) : card === 'frog' ? croaker(f, x, y) : crawler(f, x, y);
 }
 const FORM = 0.68;                 // seconds a Salt Ninja Star takes to form out of the air: its summon sound (SALTSUMMON) swells to its peak as the crystals snap together
 const forming = d => d.form != null && !d.formed && G.t - d.form < FORM;   // still forming: no star yet, no rings (it can still be thrown: it forms at once)
@@ -2133,6 +2161,7 @@ function nearAim(f, p, reach = C.grab) {   // the waiting star, ball, idle canno
   for (const c of G.crawlers) if (c.own === f.side && c.st === 'idle') { const k = Math.hypot(c.x - p.x, c.y - 8 - p.y); if (k <= bd) { bd = k; best = c; } }
   for (const c of G.lasers) if (c.own === f.side && c.st === 'idle') { const k = Math.hypot(c.x - p.x, c.y - p.y); if (k <= bd) { bd = k; best = c; } }
   for (const b of G.bears) if (b.own === f.side && b.st === 'idle') { const k = Math.hypot(b.x - p.x, b.y - 10 - p.y); if (k <= bd) { bd = k; best = b; } }
+  for (const o of G.frogs) if (o.own === f.side && o.st === 'idle') { const k = Math.hypot(o.x - p.x, o.y - 8 - p.y); if (k <= bd) { bd = k; best = o; } }
   return best;
 }
 const newestCannon = f => G.lasers.reduce((m, c) => c.own === f.side && c.st === 'idle' && (!m || c.born >= m.born) ? c : m, null);
@@ -2389,6 +2418,208 @@ function bearRoute(x, y, ux, uy) {   // where a bear sent this way would walk (o
   }
   return out;
 }
+// ---------- Croaker: a poison frog of purple slime (the owner's, 2026-12-18). The C sets it down where it was drawn and it waits there; a swipe from it shoots its sticky
+// tongue that way, any way at all, out to its reach. The first thing of the other side's the tongue touches, it takes. A star, a bomb, an Acid Crawler, a Water Bearer or
+// another Croaker it reels in and eats (CARDS.frog.meals in all, then it hops off, full). A wall, a mirror, a cannon, a battery or a rubber hand it can't pull in: it tugs,
+// finds it can't, and its tongue springs it into that instead: it hits it for its smash (lv) and is gone, leaving a small pool of acid where it hit (no wall comes up in
+// it for a while; the wall it hit is only hurt by the smash). Nothing in reach: its tongue snaps back and it waits to be sent again. Its own side's things it passes
+// over. A star or bomb that hits it hurts it as it would a water bear (frogTake); a beam or a shock takes it as it would one ----------
+const FST = ['idle', 'lick', 'reel', 'gulp', 'back', 'tug', 'leap'];   // a frog's states, in the order a duel sends them (gone ones aren't sent)
+const FROG = {mouth: 9, mz: 13, tz: 7, r: 2.6, grab: 6, back: 0.16, pop: 0.32};   // its tongue leaves its mouth this far ahead of its middle and this high (board units), its tip runs this high, it is this thick, and catches what comes
+                                  // this near (past the thing's own size); seconds a tongue that caught nothing takes to snap back; seconds it takes to land, set down
+const PREY = ['shot', 'crawler', 'bear', 'frog'];       // what a tongue eats, as a duel sends it
+const STUCK = ['wall', 'mirror', 'laser', 'cell', 'hand'];   // what it sticks to and can't pull in
+function croaker(f, x, y) {       // the C sets a frog down where it was drawn: it waits there until a swipe from it sends its tongue out
+  const [lo, hi] = half(f);
+  x = clamp(x, 18, C.W - 18); y = clamp(y, lo + 12, hi - 8);
+  ({x, y} = room(PRINT.frog(), x, y, [18, C.W - 18, lo + 12, hi - 8]));
+  const hp = hpAt('frog', f.lv.frog), o = {id: G.nid++, own: f.side, kind: 'frog', x, y, st: 'idle', staged: true, t: 0, ux: 0, uy: f.side === 'p' ? -1 : 1, len: 0, born: G.t, hp, max: hp, dmg: stat('frog', f.lv.frog || 1), meals: 0, prey: null, at: null, seed: fr(0, 9)};
+  G.frogs.push(o);
+  fxFrog(x, y, f.side);
+  log('frog', {own: f.side, id: o.id, x: +x.toFixed(1), y: +y.toFixed(1), dmg: o.dmg}); netEv('P', f.side, r1(x), r1(y));
+  return true;
+}
+const newestFrog = f => G.frogs.reduce((m, o) => o.own === f.side && o.st === 'idle' && (!m || o.born >= m.born) ? o : m, null);
+const frogReach = () => CARDS.frog.reach * H;
+const mouthOf = o => ({x: o.x + o.ux * FROG.mouth, y: o.y + o.uy * FROG.mouth});
+const tipOfTongue = o => { const m = mouthOf(o); return {x: m.x + o.ux * o.len, y: m.y + o.uy * o.len}; };
+function sendFrog(f, ux, uy, o = newestFrog(f)) {   // a swipe from it: its tongue shoots out that way, any way at all
+  const L = Math.hypot(ux, uy);
+  if (!o || o.st !== 'idle' || !L || G.phase !== 'play') return false;
+  o.ux = ux / L; o.uy = uy / L; o.st = 'lick'; o.staged = false; o.t = 0; o.len = 0; o.at = null; o.prey = null;
+  log('lick', {own: f.side, id: o.id, ux: r3(o.ux), uy: r3(o.uy)}); netEv('T', f.side, r1(o.x), r1(o.y), Math.round(o.ux * 1000), Math.round(o.uy * 1000));
+  fxLick(o); throwAct(f.side, 'send', o.ux, o.uy, 'frog');
+  return true;
+}
+function tongueHit(o) {           // the first thing of the other side's its tongue touches, mouth to tip as it is now: {t: how far along, kind, o, stuck}, or null
+  const m = mouthOf(o), ux = o.ux, uy = o.uy, len = o.len, R = FROG.r, own = o.own;
+  let best = null;
+  const put = (t, kind, q, stuck) => { t = clamp(t, 0, len); if (!best || t < best.t) best = {t, kind, o: q, stuck}; };
+  const disc = (q, kind, cx, cy, r, stuck) => {   // round, r across its middle
+    const Rr = r + R + (stuck ? 0 : FROG.grab), px = cx - m.x, py = cy - m.y, along = px * ux + py * uy, off = Math.abs(px * uy - py * ux);
+    if (off > Rr || along < -Rr) return;
+    const t = along - Math.sqrt(Math.max(0, Rr * Rr - off * off));
+    if (t <= len) put(t, kind, q, stuck);
+  };
+  const box = (q, kind, x0, y0, x1, y1) => { const s = sweepBox(m.x, m.y, ux * len, uy * len, x0 - R, y0 - R, x1 + R, y1 + R); if (s) put(s.t * len, kind, q, true); };
+  for (const d of G.shots) if (!d.dead && d.own !== own && d.held == null) disc(d, 'shot', d.x, d.staged ? d.y - 13 : d.y, d.el === 'ball' ? CARDS.ball.r : C.shotR + 2, false);
+  for (const c of G.crawlers) if (c.own !== own && c.st !== 'gone' && c.st !== 'held') { const p = crawlPos(c); disc(c, 'crawler', p.x, p.y, CARDS.crawler.size, false); }
+  for (const b of G.bears) if (b.own !== own && b.st !== 'gone' && b.st !== 'held') disc(b, 'bear', b.x, b.y - 6 - b.lift, CARDS.bear.size, false);
+  for (const q of G.frogs) if (q.own !== own && q.st !== 'gone' && q.st !== 'leap') disc(q, 'frog', q.x, q.y - 6, CARDS.frog.size, false);
+  for (const w of (own === 'p' ? G.b : G.p).walls) box(w, 'wall', w.x1, w.y - C.wallT / 2, w.x2, w.y + C.wallT / 2);
+  for (const q of G.mirrors) if (q.own !== own && !mirrorDown(q)) { const t = mirrorT(q, m.x, m.y, ux, uy, R); if (t != null && t <= len) put(t, 'mirror', q, true); }
+  for (const c of G.lasers) if (c.own !== own && c.st !== 'gone') disc(c, 'laser', c.x, c.y, 13, true);
+  for (const c of G.cells) if (c.own !== own) disc(c, 'cell', c.x, c.y, 12, true);
+  for (const h of G.hands) if (h.own !== own && !h.gone) disc(h, 'hand', h.x, h.y, 16, true);
+  return best;
+}
+function frogStep(o, dt, live) {  // the tongue goes out, takes what it touches, and comes back; the host decides what it touches (a guest's phone only moves it on)
+  if (o.st === 'gone') return;
+  const K = CARDS.frog, host = net.role !== 'guest' && live;
+  o.t += dt;
+  if (o.st === 'lick') {          // going out, fast
+    o.len = Math.min(frogReach(), o.len + K.lick * H * dt);
+    if (!host) return;
+    const e = tongueHit(o), tip = tipOfTongue(o);
+    if (e) return e.stuck ? stick(o, e) : eat(o, e);
+    const gate = G.gate > 0 && Math.sign(tip.y - H / 2) !== Math.sign(o.y - H / 2);   // the striped wall, while it stands: nothing past it
+    if (o.len >= frogReach() - 1e-6 || tip.x < 2 || tip.x > C.W - 2 || tip.y < C.base || tip.y > H - C.base || gate) {   // out as far as it goes, or off the arena: nothing
+      o.st = 'back'; o.t = 0; o.len0 = o.len;
+      log('miss', {own: o.own, id: o.id, len: Math.round(o.len)}); netEv('O', o.own, r1(tip.x), r1(tip.y), 0);
+    }
+    return;
+  }
+  if (o.st === 'back') {          // snapping back empty
+    o.len = o.len0 * Math.max(0, 1 - o.t / FROG.back);
+    if (o.t >= FROG.back) { o.st = 'idle'; o.staged = true; o.t = 0; o.len = 0; o.busy = 0; }
+    return;
+  }
+  if (o.st === 'reel') {          // reeling in what it caught, on the tip of its tongue
+    const k = clamp(o.t / K.reel, 0, 1); o.len = o.len0 * (1 - k * k * (3 - 2 * k));
+    if (k >= 1) { o.st = 'gulp'; o.t = 0; o.len = 0; o.meals++; fxSwallow(o); }
+    return;
+  }
+  if (o.st === 'gulp') {          // swallowing; full, it hops off
+    if (o.t < K.gulp) return;
+    o.prey = null;
+    if (o.meals >= K.meals) { if (host) frogGone(o, 1); return; }
+    o.st = 'idle'; o.staged = true; o.t = 0; o.ux = 0; o.uy = o.own === 'p' ? -1 : 1; o.busy = 0;
+    return;
+  }
+  if (o.st === 'tug') {           // stuck to it: it pulls, and pulls again, and it won't come
+    if (o.t >= K.tug) { o.st = 'leap'; o.t = 0; o.x0 = o.x; o.y0 = o.y; o.len0 = o.len; fxSpring(o); }
+    return;
+  }
+  if (o.st === 'leap') {          // its tongue springs it in, along itself, faster and faster
+    if (!o.at) return;
+    const k = clamp(o.t / K.leap, 0, 1), e = k * k, a = o.at, ex = a.x - o.ux * (FROG.mouth + 4), ey = a.y - o.uy * (FROG.mouth + 4);   // (its mouth lands on the spot: its middle a little short of it)
+    o.x = lerp(o.x0, ex, e); o.y = lerp(o.y0, ey, e); o.len = o.len0 * (1 - e);
+    if (k >= 1 && host) smash(o);
+  }
+}
+function eat(o, e) {              // the tongue touches something it can pull in: it sticks to it and it's the frog's, gone from the board at once (reeled in, it is only drawn)
+  const q = e.o, K = CARDS.frog, tip = tipOfTongue(o);
+  o.len = e.t + FROG.r; o.len0 = o.len; o.st = 'reel'; o.t = 0;
+  o.prey = {kind: e.kind, el: e.kind === 'shot' ? q.el : e.kind, id: q.id, a: q.a || 0};
+  if (e.kind === 'shot') { q.dead = true; G.shots = G.shots.filter(d => d !== q); }
+  else q.st = 'gone';
+  log('eat', {own: o.own, id: o.id, what: e.kind, el: q.el, prey: q.id, from: q.own, x: +tip.x.toFixed(1), y: +tip.y.toFixed(1)}); netEv('Q', o.own, r1(tip.x), r1(tip.y), PREY.indexOf(e.kind), q.el === 'ball' ? 1 : 0);
+  fxSnatch(tip.x, tip.y, o.own);
+}
+function stick(o, e) {            // the tongue touches something it can't pull in: it sticks there, and the frog tugs
+  const m = mouthOf(o);
+  o.len = e.t; o.st = 'tug'; o.t = 0;
+  o.at = {kind: e.kind, id: e.o.id, x: m.x + o.ux * e.t, y: m.y + o.uy * e.t};
+  log('stick', {own: o.own, id: o.id, on: e.kind, what: e.o.id, x: +o.at.x.toFixed(1), y: +o.at.y.toFixed(1)}); netEv('S', o.own, r1(o.at.x), r1(o.at.y), STUCK.indexOf(e.kind), 0);
+  fxStick(o.at.x, o.at.y);
+}
+function smash(o) {               // sprung into what its tongue stuck to: it hits it for its smash, and is gone; a small pool of acid where it hit
+  const K = CARDS.frog, a = o.at, dmg = o.dmg, by = {el: 'frog', own: o.own, id: o.id, x: a.x, y: a.y};
+  let hit = null;
+  if (a.kind === 'wall') { const f = o.own === 'p' ? G.b : G.p, w = f.walls.find(q => q.id === a.id); if (w) { hit = w; wallSmash(f, w, dmg, a.x, o.own); } }
+  else if (a.kind === 'mirror') { const m = G.mirrors.find(q => q.id === a.id); if (m) { hit = m; mirrorHurt(m, dmg, by); fxMirrorHit(a.x, m.y, !G.mirrors.includes(m)); } }
+  else if (a.kind === 'cell') { const b = G.cells.find(q => q.id === a.id); if (b) { hit = b; cellHit(b, dmg, by); } }
+  else if (a.kind === 'laser') { const c = G.lasers.find(q => q.id === a.id && q.st !== 'gone'); if (c) { hit = c; hitNote('frog', o.own, 'cannon', c.id, Math.min(dmg, c.hp != null ? c.hp : dmg), c.x, c.y); c.hp = Math.max(0, (c.hp != null ? c.hp : hpAt('laser', 1)) - dmg); if (c.hp <= 0) zap({kind: 'laser', o: c}, o); } }
+  else if (a.kind === 'hand') { const h = G.hands.find(q => q.id === a.id && !q.gone); if (h) { hit = h; hitNote('frog', o.own, 'hand', h.id, Math.min(dmg, h.hp), h.x, h.y); h.hp = Math.max(0, h.hp - dmg); if (h.hp <= 0 && !handBusy(h)) snap(h); } }
+  const r = K.acid, ac = {id: G.nid++, own: o.own, x: a.x, y: a.y, sx: a.x, sy: a.y, t: 0, fly: 0, zone: K.zone, r, landed: true, frog: true};   // (it doesn't melt what it hit: only keeps walls from coming up in it)
+  G.acids.push(ac);
+  o.st = 'gone';
+  log('smash', {own: o.own, id: o.id, on: a.kind, what: a.id, hit: !!hit, dmg: hit ? dmg : 0, x: +a.x.toFixed(1), y: +a.y.toFixed(1), zone: ac.id}); netEv('S', o.own, r1(a.x), r1(a.y), STUCK.indexOf(a.kind), 1, r);
+  fxSmash(a.x, a.y, o, r);
+}
+function wallSmash(f, w, dmg, x, by) {   // a frog flies into one of f's walls: it takes the smash; with none left it breaks
+  w.hp = Math.max(0, w.hp - dmg); hitNote('frog', by, 'wall', w.id, dmg, x, w.y);
+  const broke = w.hp <= 0;
+  if (broke) f.walls = f.walls.filter(o => o !== w);
+  log('block', {own: f.side, id: 'frog', wall: w.id, x: +x.toFixed(1), dmg, wallHp: Math.ceil(w.hp), broke, through: false});
+  netEv('b', f.side, r1(x), r1(w.y), broke ? 1 : 0, w.id, dmg);
+  fxBlock(f.side, x, w.y, broke, w, dmg, false);
+}
+function frogTake(o, d, k = 1) {  // a star or bomb meets a frog: it hurts it as it would a water bear (bearTake), k of its damage. If that breaks it, the star loses the health the frog had left and flies on with any it has still (true); a bomb goes off on it (boom, the caller's)
+  const ball = d.el === 'ball', dmg = starHit(d) * k, had = o.hp, x = o.x, y = o.y - 6;
+  if (d.hp == null) d.hp = d.dmg;
+  o.hp = Math.max(0, had - dmg); if (o.hp < 0.01) o.hp = 0;
+  hitNote(d.el, d.own, 'frog', o.id, dmg, x, y);
+  const broke = o.hp <= 0, through = !ball && broke && d.hp - had >= 1;
+  d.hp = through ? d.hp - had : 0;
+  log('froghit', {own: o.own, id: o.id, shot: d.id, el: d.el, dmg, hp: Math.ceil(o.hp), broke, through, x: +x.toFixed(1), y: +y.toFixed(1)});
+  if (broke) frogGone(o, 0);
+  else { o.hitT = G.t; netEv('U', o.own, r1(x), r1(y), Math.round(dmg), ball ? 1 : 0); fxFrogHit(x, y, dmg, o, ball); }
+  return through;
+}
+function frogGone(o, how) {       // how: 0 a star, bomb, beam or shock broke it; 1 it ate its fill and hops off
+  o.st = 'gone';
+  log('froggone', {own: o.own, id: o.id, how, x: +o.x.toFixed(1), y: +o.y.toFixed(1)}); netEv('O', o.own, r1(o.x), r1(o.y), how ? 2 : 1);
+  fxFrogGone(o.x, o.y, how, o);
+}
+function frogRoute(o, ux, uy) {   // aiming it: where its tongue would go (to the first thing of theirs in reach, or as far as it reaches) and what it would do there
+  const L = Math.hypot(ux, uy) || 1, q = Object.assign({}, o, {ux: ux / L, uy: uy / L, len: frogReach()}), m = mouthOf(q), e = tongueHit(q);
+  const t = e ? e.t : frogReach();
+  return {x0: m.x, y0: m.y, x1: m.x + q.ux * t, y1: m.y + q.uy * t, hit: e ? (e.stuck ? 'stick' : 'eat') : null};
+}
+function drawFrogAim(o, ux, uy) {   // aiming it: its tongue's path, to the first thing of theirs in reach (a bigger target: it will eat it or stick to it) or as far as it reaches
+  const r = frogRoute(o, ux, uy), e = EL.frog, P = [{x: r.x0, y: r.y0}, {x: r.x1, y: r.y1}];
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  guideLine(P, e.rgb, G.t); guideEnd(r.x1, r.y1, r.hit ? 9 : 6, r.hit === 'stick' ? EL.acid.rgb : e.rgb);
+  ctx.restore(); ctx.globalAlpha = 1;
+}
+function fxFrog(x, y, s) {        // a purple splash, and a croaker squats where the C was drawn
+  castAct(s, 'frog', x, y);
+  ring(x, y, SIDE[s].main, 4, 24, 0.3, 2.5); ring(x, y, EL.frog.main, 6, 32, 0.4, 3);
+  for (let i = 0; i < 10; i++) { const a = fr(0, 6.28), v = fr(40, 110); spawn({kind: 'drop', col: i % 3 ? EL.frog.main : '#e9d2ff', x, y: y - 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, drag: 3.5, life: fr(0.3, 0.55), size: fr(1.4, 2.6)}); }
+  sfx('croak');
+}
+function fxLick() { sfx('lick'); }   // its tongue shoots out
+function fxSnatch(x, y) {         // its tongue slaps onto something it can eat: it's the frog's
+  ring(x, y, '#ff7eb6', 3, 22, 0.22, 2.5); spawn({kind: 'flash', x, y, size: 46, life: 0.12, el: 'frog'});
+  for (let i = 0; i < 6; i++) { const a = fr(0, 6.28), v = fr(40, 110); spawn({kind: 'drop', col: '#ff7eb6', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 4, life: fr(0.2, 0.4), size: fr(1.2, 2.2)}); }
+  say(x, y + (y < H / 2 ? 26 : -26), 'Snatched!', EL.frog.dark, 15); sfx('chomp');
+}
+function fxSwallow(o) { ring(o.x, o.y - 6, EL.frog.main, 4, 20, 0.25, 2); sfx('gulp'); }   // down it goes
+function fxStick(x, y) { ring(x, y, '#ff7eb6', 3, 18, 0.25, 2.5); sfx('boing'); }   // stuck fast: it pulls, and it won't come
+function fxSpring() { sfx('lick'); }   // its tongue springs back, and takes it along
+function fxSmash(x, y, o, r) {    // it flies into what its tongue stuck to: a thwack, and a splat of acid where it hit
+  ring(x, y, EL.frog.main, 6, 46, 0.38, 4); ring(x, y, EL.acid.main, 4, r * 1.6, 0.45, 3);
+  spawn({kind: 'flash', x, y, size: 90, life: 0.18, el: 'frog'});
+  for (let i = 0; i < 14; i++) { const a = fr(0, 6.28), v = fr(60, 180); spawn({kind: 'drop', col: i % 2 ? EL.acid.main : EL.frog.main, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 3.5, life: fr(0.3, 0.55), size: fr(1.5, 3)}); }
+  say(x, y + (y < H / 2 ? 30 : -30), 'Splat!', EL.frog.dark, 17);
+  G.shake = Math.max(G.shake, 4); sfx('hit'); sfx('hiss');
+}
+function fxFrogHit(x, y, dmg, o, ball) {   // a star shatters (or a bomb goes off) on a croaker that stands it: it jolts (its health bar shows what it lost). o: which one (unknown on the other phone: the nearest)
+  if (!o) o = G.frogs.filter(q => q.st !== 'gone').map(q => [q, Math.hypot(q.x - x, q.y - 6 - y)]).filter(q => q[1] < 40).sort((p, q) => p[1] - q[1]).map(q => q[0])[0];
+  if (o) o.hitT = G.t;
+  ring(x, y, EL.frog.main, 4, 30, 0.32, 3);
+  if (!ball) { spawn({kind: 'flash', x, y, size: 60, life: 0.16, el: 'spear'}); burst('spear', x, y, 10, 160); }
+  for (let i = 0; i < 10; i++) { const a = fr(0, 6.28), v = fr(60, 170); spawn({kind: 'drop', col: i % 3 ? EL.frog.main : '#e9d2ff', x, y: y - 4, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 4, life: fr(0.25, 0.5), size: fr(1.3, 2.6)}); }
+  say(x, y + (ball && y > H / 2 ? 34 : -42), '−' + Math.round(dmg), EL.frog.dark, 17);
+  G.shake = Math.max(G.shake, 2.5); if (!ball) salt('hit');
+}
+function fxFrogGone(x, y, how, o) {   // 0: a star, bomb, beam or shock broke it; 1: full, it hops off
+  ring(x, y, EL.frog.main, 4, how ? 26 : 36, 0.35, 3);
+  for (let i = 0; i < (how ? 6 : 14); i++) { const a = fr(0, 6.28), v = fr(50, how ? 80 : 170); spawn({kind: how ? 'dust' : 'drop', col: EL.frog.main, x, y: y - 6, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 3.5, life: fr(0.3, 0.55), size: how ? fr(5, 9) : fr(1.4, 3)}); }
+  if (!how) { burst('spear', x, y - 6, 8, 120); say(x, y - 26, 'Squashed!', EL.frog.dark, 16); sfx('splash'); }
+  else { say(x, y + (y < H / 2 ? 24 : -24), 'Full!', EL.frog.dark, 15); sfx('croak'); }
+}
 // ---------- Lithium Battery: a Salt Ninja Star that flies far enough through water dissolves in it and ionizes it; ionized water inside a battery's charge radius
 // discharges the battery. The shock runs through all the ionized water joined up with what is in reach and destroys everything near that water, jumping on from each
 // thing it destroys. Silica Walls (and batteries) never take it and never carry it. A player whose end it reaches is hurt, whoever placed the battery ----------
@@ -2471,6 +2702,7 @@ function shockables() {             // everything a shock can destroy, where it 
   const o = [];
   for (const c of G.crawlers) if (c.st !== 'gone' && !c.volt) { const p = crawlPos(c); o.push({kind: 'crawler', o: c, x: p.x, y: p.y, r: CARDS.crawler.size}); }
   for (const b of G.bears) if (b.st !== 'gone') o.push({kind: 'bear', o: b, x: b.x, y: b.y - 6 - b.lift, r: CARDS.bear.size});
+  for (const q of G.frogs) if (q.st !== 'gone') o.push({kind: 'frog', o: q, x: q.x, y: q.y - 6, r: CARDS.frog.size});
   for (const d of G.shots) if (!d.dead) o.push({kind: 'shot', o: d, x: d.x, y: d.staged ? d.y - 13 : d.y, r: d.el === 'ball' ? CARDS.ball.r : C.shotR});
   for (const h of G.hands) if (!h.gone) o.push({kind: 'hand', o: h, x: h.x, y: h.y, r: 16});
   for (const c of G.lasers) if (c.st !== 'gone') o.push({kind: 'laser', o: c, x: c.x, y: c.y, r: 13});
@@ -2480,7 +2712,7 @@ function shockables() {             // everything a shock can destroy, where it 
 }
 function shockOne(n, c) {           // a shock destroys it where it is
   const o = n.o;
-  if (n.kind === 'crawler' || n.kind === 'bear') o.st = 'gone';
+  if (n.kind === 'crawler' || n.kind === 'bear' || n.kind === 'frog') o.st = 'gone';
   else if (n.kind === 'shot') { o.dead = true; G.shots = G.shots.filter(d => d !== o); }
   else if (n.kind === 'hand') { if (!o.gone) snap(o); }
   else if (n.kind === 'laser') { o.st = 'gone'; G.lasers = G.lasers.filter(q => q !== o); }
@@ -2509,7 +2741,7 @@ function discharge(c) {             // ionized water in reach: one shock, resolv
   log('discharge', {own: c.own, id: c.id, walk: !!c.walk, x: +c.x.toFixed(1), y: +c.y.toFixed(1), dmg: left, water: W.list.length, hits: hits.map(h => h.n.kind), ends: ends.map(e => e.f.side)});
   for (const q of W.list) { q.ion = false; q.zt = G.t; }   // spent: plain water again
   for (const h of hits) shockOne(h.n, c);
-  G.crawlers = G.crawlers.filter(o => o.st !== 'gone'); G.bears = G.bears.filter(o => o.st !== 'gone'); G.hands = G.hands.filter(h => !h.gone);
+  G.crawlers = G.crawlers.filter(o => o.st !== 'gone'); G.bears = G.bears.filter(o => o.st !== 'gone'); G.frogs = G.frogs.filter(o => o.st !== 'gone'); G.hands = G.hands.filter(h => !h.gone);
   c.zt = G.t;
   const pts = hits.map(h => ({x: h.n.x, y: h.n.y, kind: h.n.kind, from: h.from, dep: h.dep, hop: h.hop}));
   fxDischarge(c, W, pts, ends);
@@ -2592,13 +2824,14 @@ function beamHits(x0, y0, ux, uy, len, hw, skip, self) {   // everything a beam 
   for (const h of G.hands) if (!h.gone) disc(h, 'hand', h.x, h.y, 16);
   for (const c of G.lasers) if (c.st !== 'gone' && c !== self) disc(c, 'laser', c.x, c.y, 13);
   for (const b of G.bears) if (b.st !== 'gone' && !aloft(b)) disc(b, 'bear', b.x, b.y - 6 - b.lift, CARDS.bear.size);
+  for (const q of G.frogs) if (q.st !== 'gone' && q.st !== 'leap') disc(q, 'frog', q.x, q.y - 6, CARDS.frog.size);
   let tEnd = len, end = null;
   const at = (t, k) => { if (t >= 0 && t < tEnd) { tEnd = t; end = k; } };
   if (ux > 1e-9) at((C.W - x0) / ux, 'edge'); if (ux < -1e-9) at(-x0 / ux, 'edge');   // out the side
   if (uy < -1e-9) at((C.base - y0) / uy, 'b'); if (uy > 1e-9) at((H - C.base - y0) / uy, 'p');   // an end: that player
   return {hits: out.filter(e => e.t <= tEnd).sort((a, b) => a.t - b.t), tEnd, end};
 }
-const ZK = ['wall', 'shot', 'crawler', 'hand', 'laser', 'bear'];
+const ZK = ['wall', 'shot', 'crawler', 'hand', 'laser', 'bear', 'frog'];
 function zap(e, c) {              // the beam touches it: gone. A crawler is vaporized, never exploding; a hand snaps; a water bear boils away
   const o = e.o; let x = o.x, y = o.y;
   if (e.kind === 'wall') { const f = G.p.walls.includes(o) ? G.p : G.b; f.walls = f.walls.filter(w => w !== o); x = (o.x1 + o.x2) / 2; }
@@ -2607,6 +2840,7 @@ function zap(e, c) {              // the beam touches it: gone. A crawler is vap
   else if (e.kind === 'hand') { if (!o.gone) snap(o); }
   else if (e.kind === 'laser') { o.st = 'gone'; G.lasers = G.lasers.filter(q => q !== o); }
   else if (e.kind === 'bear') { o.st = 'gone'; y = o.y - 8 - o.lift; }
+  else if (e.kind === 'frog') { o.st = 'gone'; y = o.y - 6; }
   log('zap', {what: e.kind, el: o.el, id: o.id, own: o.own, x: +x.toFixed(1), y: +y.toFixed(1), by: c.id});
   netEv('v', o.own || 'p', r1(x), r1(y), ZK.indexOf(e.kind));
   fxVapor(x, y, e.kind, o);
@@ -3633,7 +3867,7 @@ function fxVapor(x, y, kind, o) { // burnt away by the beam
   ring(x, y, EL.laser.main, 3, kind === 'wall' ? 40 : 22, 0.3, 3); spawn({kind: 'flash', x, y, size: kind === 'wall' ? 90 : 50, life: 0.18, el: 'spear'});
   if (kind === 'wall') { wallSndEnd(x, o && o.y != null ? o.y : y); burst('wall', x, y, 14, 160); for (let i = 0; i < 6; i++) spawn({kind: 'dust', x: x + fr(-30, 30), y: y + fr(-4, 4), vx: fr(-20, 20), vy: fr(-40, -10), drag: 2, life: fr(0.5, 0.9), size: fr(7, 13)}); say(x, y - 22, 'Vaporized', EL.laser.dark, 15); }
   else if (kind === 'bear') { for (let i = 0; i < 10; i++) spawn({kind: 'steam', x: x + fr(-8, 8), y: y + fr(-8, 6), vx: fr(-20, 20), vy: fr(-50, -15), drag: 1.4, life: fr(0.5, 0.9), size: fr(5, 10)}); say(x, y - 22, 'Boiled away', EL.laser.dark, 15); }
-  else if (kind === 'crawler') { for (let i = 0; i < 10; i++) spawn({kind: 'dust', x: x + fr(-8, 8), y: y + fr(-8, 8), vx: fr(-40, 40), vy: fr(-50, 10), drag: 2, life: fr(0.4, 0.8), size: fr(6, 12)}); say(x, y - 22, 'Vaporized', EL.laser.dark, 15); }
+  else if (kind === 'crawler' || kind === 'frog') { for (let i = 0; i < 10; i++) spawn({kind: 'dust', x: x + fr(-8, 8), y: y + fr(-8, 8), vx: fr(-40, 40), vy: fr(-50, 10), drag: 2, life: fr(0.4, 0.8), size: fr(6, 12)}); say(x, y - 22, 'Vaporized', EL.laser.dark, 15); }
   else for (let i = 0; i < 6; i++) { const a = fr(0, 6.28), v = fr(40, 110); spawn({kind: 'drop', col: kind === 'laser' ? EL.laser.main : '#ffffff', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, drag: 4, life: fr(0.2, 0.35), size: fr(1.4, 2.4)}); }
   if (kind === 'crawler') crawlDie(x, y);
   sfx('fizz');
@@ -3916,6 +4150,7 @@ function mineAt(p, sides, kind = null, slack = 0) {   // the construct of sides'
   for (const d of G.shots) if (own.has(d.own) && d.staged && !d.dead && d.held == null) at('shot', d, d.x, d.y - 13, 16);
   for (const c of G.crawlers) if (own.has(c.own) && c.st === 'idle') { const q = crawlPos(c); at('crawler', c, q.x, q.y, 16); }
   for (const b of G.bears) if (own.has(b.own) && b.st === 'idle') at('bear', b, b.x, b.y - 6, 16);
+  for (const q of G.frogs) if (own.has(q.own) && q.st === 'idle') at('frog', q, q.x, q.y - 6, 16);
   return out.sort((a, b) => a.d - b.d)[0] || null;
 }
 function scrapMine(e) {             // your double tap: on the guest's phone the host is asked (and it shows at once); otherwise it's gone now
@@ -3933,7 +4168,7 @@ function scrap(e) {                 // a construct taken away (double-tapped): g
   else if (k === 'laser') { o.st = 'gone'; G.lasers = G.lasers.filter(q => q !== o); }
   else if (k === 'hand') o.gone = true;
   else if (k === 'shot') { o.dead = true; G.shots = G.shots.filter(d => d !== o); }
-  else if (k === 'crawler' || k === 'bear') o.st = 'gone';
+  else if (k === 'crawler' || k === 'bear' || k === 'frog') o.st = 'gone';
   log('scrap', {own, kind: k, id: o.id, x: r1(e.x), y: r1(e.y)}); netEv('X', own, r1(e.x), r1(e.y));
   fxScrap(e.x, e.y);
 }
@@ -3978,13 +4213,17 @@ function release(pts) {          // the stroke is gone the moment the finger lif
 }
 function flickStar(pts, held) {   // a touch that began on one of your waiting stars: a long enough swipe throws it that way; a tap leaves it be (in the Sandbox, theirs too)
   if (G.phase !== 'play') return;
-  const st = held && (held.kind === 'laser' ? held.st === 'idle' && G.lasers.includes(held) : held.kind === 'bear' ? held.st === 'idle' && G.bears.includes(held) : held.kind === 'crawler' ? held.st === 'idle' && G.crawlers.includes(held) : held.staged && G.shots.includes(held)) ? held : nearAim(held && held.own ? G[held.own] : SB && pts[0].y < H / 2 ? G.b : G.p, pts[0], C.grab * 1.5); if (!st) return;
+  const st = held && (held.kind === 'laser' ? held.st === 'idle' && G.lasers.includes(held) : held.kind === 'bear' ? held.st === 'idle' && G.bears.includes(held) : held.kind === 'frog' ? held.st === 'idle' && G.frogs.includes(held) : held.kind === 'crawler' ? held.st === 'idle' && G.crawlers.includes(held) : held.staged && G.shots.includes(held)) ? held : nearAim(held && held.own ? G[held.own] : SB && pts[0].y < H / 2 ? G.b : G.p, pts[0], C.grab * 1.5); if (!st) return;
   const f = G[st.own] || G.p, fw = f.side === 'p' ? -1 : 1;   // whose it is, and which way is forward for it
   const a = pts[0], b = pts[pts.length - 1], dx = b.x - a.x, dy = b.y - a.y, c = Math.hypot(dx, dy);
   if (T.mode) { T.quiet = T.clock + 0.4; T.idle = T.clock; }
   if (c < C.throwMin * C.W) { ring(st.x, st.y, SIDE[f.side].main, 8, 24, 0.25, 2); log('tap', {len: +c.toFixed(1)}); if (T.mode) tutMiss(); return; }
   if (st.kind === 'bear') {        // a water bear: the swipe sends it walking that way, any way at all
     if (net.role === 'guest') netSend(dx / c, dy / c, st); else sendBear(f, dx / c, dy / c, st);
+    return;
+  }
+  if (st.kind === 'frog') {        // a croaker: the swipe shoots its tongue out that way, any way at all
+    if (net.role === 'guest') netLick(dx / c, dy / c, st); else sendFrog(f, dx / c, dy / c, st);
     return;
   }
   if (st.kind === 'crawler') {     // a crawler: the swipe sends it walking that way, at them
@@ -4016,7 +4255,7 @@ function say(x, y, s, color, size = 16) {
 // colour of the side that dealt it, and the last few hits are listed down the side (#sbHits): what hit what, for how much. A steady
 // burn (a laser's beam, a crawler eating a wall) adds up into one number while it lasts. Only there: in a match the numbers stay off
 // the screen (drawTexts). by, what: card keys (or 'p' / 'b' for a side's own health); own: whose by is; dmg: the hit's damage.
-const HITN = {spear: 'Star', ball: 'Bomb', wall: 'Wall', crawler: 'Crawler', acid: 'Acid', hand: 'Hand', laser: 'Laser', mirror: 'Mirror', bear: 'Bear', battery: 'Battery', cell: 'Battery', cannon: 'Cannon', p: 'You', b: 'Bot'};
+const HITN = {spear: 'Star', ball: 'Bomb', wall: 'Wall', crawler: 'Crawler', acid: 'Acid', hand: 'Hand', laser: 'Laser', mirror: 'Mirror', bear: 'Bear', frog: 'Croaker', battery: 'Battery', cell: 'Battery', cannon: 'Cannon', p: 'You', b: 'Bot'};
 const HITS = {list: [], keep: 5, glue: 0.5};
 const hitAmt = v => v >= 9.95 ? String(Math.round(v)) : String(Math.round(v * 10) / 10);
 function hitNote(by, own, what, id, dmg, x, y, x2) {   // x2: a hit on a robot (double damage)
@@ -4169,6 +4408,43 @@ function laserAim(c) {            // where to aim its cannon: at your end, round
   const o = opts.sort((p, q) => q.sc - p.sc)[0] || {a: rr(-10, 10)};
   return {x: c.x + Math.sin(o.a * DEG) * 100, y: c.y + Math.cos(o.a * DEG) * 100};
 }
+function botC(s) {                // a C around (0, 0), open to either side: an arc of an oval with a gap on that side
+  const h = s * rr(0.9, 1.1), w = h * rr(0.5, 0.65), sg = rnd() < 0.5 ? 1 : -1, a0 = rr(0.55, 0.75), n = 14, pts = [];
+  for (let i = 0; i <= n; i++) { const a = a0 + (2 * Math.PI - 2 * a0) * i / n; pts.push({x: sg * Math.cos(a) * w / 2 + rr(-0.6, 0.6), y: -Math.sin(a) * h / 2 + rr(-0.6, 0.6)}); }
+  return [{pts: rnd() < 0.5 ? pts : pts.reverse(), dur: rr(0.28, 0.36)}];
+}
+function frogTarget(o) {          // what the bot's croaker at o would go for, as a point to aim at: a flying star or bomb of yours, a crawler, bear or croaker of yours, a waiting star or bomb, else something of yours to spring into. null: nothing in reach
+  const lick = CARDS.frog.lick * H, opts = [];
+  const add = (x, y, sc, kind) => opts.push({x, y, sc, kind});
+  for (const d of G.shots) if (d.own === 'p' && !d.dead && d.held == null) {
+    if (d.staged) { add(d.x, d.y - 13, 2, 'shot'); continue; }
+    const t = 0.12 + Math.hypot(d.x - o.x, d.y - o.y) / lick; add(d.x + (d.vx || 0) * t, d.y + (d.vy || 0) * t, d.vy < 0 ? 4 : 1.5, 'shot');   // where it will be when the tongue gets there
+  }
+  for (const c of G.crawlers) if (c.own === 'p' && c.st !== 'gone' && c.st !== 'held' && !aloft(c)) { const p = crawlPos(c); add(p.x, p.y, 3, 'crawler'); }
+  for (const b of G.bears) if (b.own === 'p' && b.st !== 'gone' && b.st !== 'held' && !aloft(b)) add(b.x, b.y - 6, 2.5, 'bear');
+  for (const q of G.frogs) if (q.own === 'p' && q.st !== 'gone' && q.st !== 'leap') add(q.x, q.y - 6, 2.5, 'frog');
+  for (const w of G.p.walls) add(clamp(o.x, w.x1 + 8, w.x2 - 8), w.y, 1.2 + (w.hp <= stat('frog', G.b.lv.frog) ? 1.5 : 0), 'wall');   // a wall its smash would break, the more
+  for (const c of G.lasers) if (c.own === 'p' && c.st !== 'gone') add(c.x, c.y, 1.4, 'laser');
+  for (const c of G.cells) if (c.own === 'p') add(c.x, c.y, 1, 'cell');
+  for (const h of G.hands) if (h.own === 'p' && !h.gone) add(h.x, h.y, 1.3, 'hand');
+  let best = null;
+  for (const q of opts) {
+    const dx = q.x - o.x, dy = q.y - o.y, L = Math.hypot(dx, dy); if (!L || L > frogReach() + FROG.mouth + 20) continue;
+    const r = frogRoute(o, dx / L, dy / L);
+    if (!r.hit || Math.hypot(r.x1 - q.x, r.y1 - q.y) > 28) continue;   // something else of yours is in the way: that is what it would get
+    const sc = q.sc - L / H + rnd() * 0.3;
+    if (!best || sc > best.sc) best = Object.assign(q, {sc});
+  }
+  return best;
+}
+function frogSpot() {             // somewhere for a croaker of its own: in reach of a wall or a waiting thing of yours near the middle
+  const tg = [];
+  for (const w of G.p.walls) tg.push({x: (w.x1 + w.x2) / 2 + rr(-20, 20), y: w.y});
+  for (const d of G.shots) if (d.own === 'p' && d.staged) tg.push({x: d.x, y: d.y - 13});
+  for (const c of G.lasers) if (c.own === 'p') tg.push({x: c.x, y: c.y});
+  const ok = tg.filter(q => q.y - (H / 2 - 24) <= frogReach() * 0.85);
+  return ok.length ? ok[Math.floor(rnd() * ok.length)] : null;
+}
 function botX(s) {                // an X around (0, 0): two slanted strokes, each drawn top to bottom
   const w = s * rr(0.75, 1), h = s * rr(0.8, 1.05), j = () => rr(-0.06, 0.06) * s;
   return [{pts: jline({x: -w / 2 + j(), y: -h / 2}, {x: w / 2, y: h / 2 + j()}, 10), dur: rr(0.15, 0.22)}, {pts: jline({x: w / 2 + j(), y: -h / 2}, {x: -w / 2, y: h / 2 + j()}, 10), dur: rr(0.15, 0.22)}];
@@ -4195,15 +4471,15 @@ function penStep(dt) {            // the bot's pen: one stroke at a time, read b
   if (P.pause > 0) { P.pause -= dt; return true; }
   const s = P.strokes[P.i];
   if (s.flick && !s.pts) {        // a flick starts on the star the ^ just made (or the cannon the L set down)
-    const st = s.cannon ? newestCannon(G.b) : s.bear ? newestBear(G.b) : s.crawler ? newestCrawler(G.b) : newestStar(G.b);
+    const st = s.cannon ? newestCannon(G.b) : s.frog ? (s.frog.kind === 'frog' && s.frog.st === 'idle' && G.frogs.includes(s.frog) ? s.frog : newestFrog(G.b)) : s.bear ? newestBear(G.b) : s.crawler ? newestCrawler(G.b) : newestStar(G.b);
     if (!st) { P.i++; P.k = 0; if (P.i >= P.strokes.length) B.pen = null; return true; }
     P.star = st;
     if (s.arc) s.pts = s.arc(st);  // a bent flick: a curve shot
-    else { const tg = typeof s.flick === 'function' ? s.flick(st) : s.flick, dx = tg.x - st.x, dy = tg.y - st.y, dl = Math.hypot(dx, dy), u = !s.bear ? aimFrom(st, tg, 'b') : dl ? {x: dx / dl, y: dy / dl} : {x: 0, y: 1}, L = rr(42, 58); s.pts = jline({x: st.x, y: st.y}, {x: st.x + u.x * L, y: st.y + u.y * L}, 8); }
+    else { const tg = typeof s.flick === 'function' ? s.flick(st) : s.flick, dx = tg.x - st.x, dy = tg.y - st.y, dl = Math.hypot(dx, dy), u = !s.bear && !s.frog ? aimFrom(st, tg, 'b') : dl ? {x: dx / dl, y: dy / dl} : {x: 0, y: 1}, L = rr(42, 58); s.pts = jline({x: st.x, y: st.y}, {x: st.x + u.x * L, y: st.y + u.y * L}, 8); }
   }
   P.k = Math.min(1, P.k + dt / (s.dur * bk().pen));
   if (P.k >= 1) {
-    if (s.flick) { const a = s.pts[0], z = s.pts[s.pts.length - 1], k = s.arc && curveOf(s.pts, P.star, G.b); if (!(s.cannon ? aimCannon(G.b, z.x - a.x, z.y - a.y, P.star) : s.bear ? sendBear(G.b, z.x - a.x, z.y - a.y, P.star) : s.crawler ? sendCrawler(G.b, z.x - a.x, z.y - a.y, P.star) : k ? launch(G.b, k.ux, k.uy, P.star, k.cv) : launch(G.b, z.x - a.x, z.y - a.y, P.star))) log('botmiss', {bad: 'flick'}); }
+    if (s.flick) { const a = s.pts[0], z = s.pts[s.pts.length - 1], k = s.arc && curveOf(s.pts, P.star, G.b); if (!(s.cannon ? aimCannon(G.b, z.x - a.x, z.y - a.y, P.star) : s.frog ? sendFrog(G.b, z.x - a.x, z.y - a.y, P.star) : s.bear ? sendBear(G.b, z.x - a.x, z.y - a.y, P.star) : s.crawler ? sendCrawler(G.b, z.x - a.x, z.y - a.y, P.star) : k ? launch(G.b, k.ux, k.uy, P.star, k.cv) : launch(G.b, z.x - a.x, z.y - a.y, P.star))) log('botmiss', {bad: 'flick'}); }
     else if (P.fumble) log('botmiss', {bad: 'fumble'});   // drawn wrong: nothing comes of it
     else { const g = readMark('b', s.pts); if (g.card) cast(G.b, g.card, g.x, g.y); else if (!g.pend) log('botmiss', {bad: g.bad}); }
     P.i++; P.k = 0; P.pause = (P.strokes[P.i] && P.strokes[P.i].wait) || rr(0.05, 0.1); if (P.i >= P.strokes.length) B.pen = null;
@@ -4225,6 +4501,8 @@ function bot(dt) {
     const before = b.walls.filter(w => { const x = xAt(d, w.y); return w.y < d.y && x >= w.x1 - C.shotR && x <= w.x2 + C.shotR; });   // its walls in that lane
     if (before.some(w => w.hp > starHit(d))) continue;   // one that will hold already covers it
     if (bearGuards(d)) continue;
+    const fo = G.frogs.find(o => o.own === 'b' && o.st === 'idle' && !(G.t - (o.busy || -9) < 2) && (q => q && q.kind === 'shot')(frogTarget(o)));
+    if (fo && rnd() < K.block) { fo.busy = G.t; botPen([{flick: q => frogTarget(q) || {x: d.x, y: d.y}, frog: fo, dur: rr(0.1, 0.16), wait: 0.03}], 0.03); log('botcast', {kind: 'snatch', for: d.id}); return; }   // a croaker of its own waiting in reach snatches it out of the air
     const wallOk = B.deck.wall !== false && !cooling(b, 'wall'), bearOk = bearReady(b) && bearHolds(hpAt('bear', b.lv.bear), d) && !before.some(w => (d.hp == null ? d.dmg : d.hp) - w.hp < 1);   // (a worn wall that breaks stopping the star still stops it: a bear would be wasted there)
     if (!free || (!wallOk && !bearOk) || rnd() > K.block) continue;   // one chance to answer it, whatever with
     if (bearOk && (!wallOk || rnd() < C.botBear) && botBear(d)) return;   // a Water Bearer in its way: while its wall is cooling, and now and then instead of one
@@ -4265,6 +4543,11 @@ function bot(dt) {
     log('botcast', {kind: 'hunt', id: c.id});
     return;
   }
+  const fw = set ? null : G.frogs.find(o => o.own === 'b' && o.st === 'idle' && !(G.t - (o.busy || -9) < 2) && G.t - o.born > 0.5);
+  if (fw) {                        // a croaker of its own waiting: at whatever of yours is in reach (it keeps it while there is nothing)
+    const tg = frogTarget(fw);
+    if (tg) { fw.busy = G.t; botPen([{flick: q => frogTarget(q) || tg, frog: fw, dur: rr(0.12, 0.18), wait: 0.05}], rr(0.1, 0.3)); log('botcast', {kind: 'lick', on: tg.kind}); return; }
+  }
   const lane = B.lane && G.t < B.lane.until;   // its crawler just opened a lane: throw into it
   if (st && !feeding && !set && (lane || G.t >= B.next)) {   // a star already waiting: throw it
     const tx = lane ? B.lane.x : botAim();
@@ -4295,6 +4578,14 @@ function bot(dt) {
     const s = rr(0.12, 0.15) * C.W, x = clamp((B.lastX == null ? C.W / 2 : B.lastX) + gauss() * 30, 40, C.W - 40), strokes = place(botU(s), x, rr(H * 0.24, H * 0.36));
     botPen(strokes); B.next = G.t + penTime(strokes) + rr(0.4, 0.8);
     log('botcast', {kind: 'hand', x: +x.toFixed(1)});
+    return;
+  }
+  const fs = !set && K.hand > 0 && B.deck.frog && free >= 2 && !cooling(b, 'frog') && !G.frogs.some(o => o.own === 'b') && rnd() < K.hand ? frogSpot() : null;
+  if (fs) {                        // a croaker set down in reach of something of yours, then its tongue at it
+    const s = rr(0.12, 0.15) * C.W, x = clamp(fs.x + rr(-25, 25), 40, C.W - 40), y = clamp(fs.y - rr(0.22, 0.3) * H, H * 0.22, H / 2 - 26);
+    const strokes = place(botC(s), x, y).concat([{flick: q => frogTarget(q) || fs, frog: true, dur: rr(0.14, 0.2), wait: rr(0.2, 0.4)}]);
+    botPen(strokes); B.next = G.t + penTime(strokes) + rr(0.4, 0.9);
+    log('botcast', {kind: 'frog', x: +x.toFixed(1)});
     return;
   }
   if (b.walls.length < K.walls && free >= 3 && B.deck.wall !== false && !cooling(b, 'wall') && rnd() < K.guard) {   // sometimes builds a wall ahead of time
@@ -4498,6 +4789,7 @@ function update(dt, rdt) {
   G.melts = G.melts.filter(m => m.t < m.life);
   for (const c of G.crawlers) crawlStep(c, dt, live);
   for (const b of G.bears) bearStep(b, dt, live);
+  for (const o of G.frogs) frogStep(o, dt, live);
   wetStep(dt);
   if (net.role !== 'guest') knockStep(dt);   // what a bomb knocked slides to a stop
   for (const c of G.lasers.slice()) laserStep(c, dt, live);   // before the stars move: a beam takes them where they are
@@ -4507,6 +4799,7 @@ function update(dt, rdt) {
   G.lasers = G.lasers.filter(c => c.st !== 'gone');
   G.crawlers = G.crawlers.filter(c => c.st !== 'gone');
   G.bears = G.bears.filter(b => b.st !== 'gone');
+  G.frogs = G.frogs.filter(o => o.st !== 'gone');
   for (const b of G.beams) b.t += dt;
   G.beams = G.beams.filter(b => b.t < b.life);
   for (const f of [G.p, G.b]) {
@@ -4601,7 +4894,7 @@ function fly(d, dt, live, on) {  // move one star or ball: the first thing in it
   if (d.cv && !on) curveStep(d, Math.hypot(d.vx, d.vy) * dt);
   const ball = d.el === 'ball', R = ball ? CARDS.ball.r : C.shotR, ex = d.vx * dt, ey = d.vy * dt, L2 = ex * ex + ey * ey, foe = d.own === 'p' ? G.b : G.p;
   const s = firstSurface(d.x, d.y, ex, ey, d.own, R, d.last, live, d.el), RC = R + CARDS.crawler.size;
-  let tt = s.t, what = s.k, hc = null, hh = null, hb = null;
+  let tt = s.t, what = s.k, hc = null, hh = null, hb = null, hf = null;
   for (const c of G.crawlers) {   // a crawler, walking or eating (not one in the air)
     if (c.own === d.own || c.st === 'gone' || aloft(c)) continue;
     const p = crawlPos(c), t = L2 ? clamp(((p.x - d.x) * ex + (p.y - d.y) * ey) / L2, 0, 1) : 0;
@@ -4611,6 +4904,11 @@ function fly(d, dt, live, on) {  // move one star or ball: the first thing in it
     if (b.own === d.own || b.st === 'gone' || aloft(b)) continue;
     const bx = b.x, by = b.y - 6 - b.lift, t = L2 ? clamp(((bx - d.x) * ex + (by - d.y) * ey) / L2, 0, 1) : 0;
     if (t < tt && Math.hypot(d.x + ex * t - bx, d.y + ey * t - by) <= R + CARDS.bear.size) { tt = t; what = 'bear'; hb = b; }
+  }
+  for (const q of G.frogs) {      // the other side's croaker, on the floor (not one springing through the air)
+    if (q.own === d.own || q.st === 'gone' || q.st === 'leap') continue;
+    const qx = q.x, qy = q.y - 6, t = L2 ? clamp(((qx - d.x) * ex + (qy - d.y) * ey) / L2, 0, 1) : 0;
+    if (t < tt && Math.hypot(d.x + ex * t - qx, d.y + ey * t - qy) <= R + CARDS.frog.size) { tt = t; what = 'frog'; hf = q; }
   }
   for (const h of G.hands) {      // a rubber hand's reach, either side's: it catches anything but what it just threw, and a catch is never a hit or a bounce
     if (h.id === d.from || !handFree(h)) continue;   // one being eaten catches nothing
@@ -4638,6 +4936,7 @@ function fly(d, dt, live, on) {  // move one star or ball: the first thing in it
   if (what === 'meet') return meet(d, hq) ? (tt < 1 ? fly(d, dt * (1 - tt), live, true) : null) : what;   // two flying: the one with health left flies on
   if (what === 'crawler') { const on = crawlTake(hc, d); if (ball) { boom(d, what); return what; } return on ? (tt < 1 ? fly(d, dt * (1 - tt), live, true) : null) : what; }   // a star hurts it, and flies on only if that breaks it with health to spare; a bomb goes off on it, for its damage
   if (what === 'bear') { const on = bearTake(hb, d); if (ball) { boom(d, what); return what; } return on ? (tt < 1 ? fly(d, dt * (1 - tt), live, true) : null) : what; }   // a water bear: the same, and the star's salt ionizes it
+  if (what === 'frog') { const on = frogTake(hf, d); if (ball) { boom(d, what); return what; } return on ? (tt < 1 ? fly(d, dt * (1 - tt), live, true) : null) : what; }   // a croaker: the same
   if (what === 'end') { strike(d, foe); if (ball) boom(d, what); return what; }
   if (what === 'cell' || what === 'cannon') {   // a star drains a battery and shatters on it (or empties it and flies on); a bomb drains it too, knocks it (or a cannon) back and tips it over, and comes off it
     if (!ball) { if (what === 'cell' && cellTake(s.w, d)) return null; crack(d, what); return what; }
@@ -4667,6 +4966,14 @@ function stagedTouch(d) {          // a waiting star or ball meets the other sid
     log('touch', {id: d.id, bear: b.id});
     const on = bearTake(b, d, 0.5);    // as with a crawler: half its damage, and a star's salt ionizes it
     if (ball) boom(d, 'bear');
+    if (!on) { d.dead = true; return; }
+  }
+  for (const q of G.frogs) {
+    if (q.own === d.own || q.st === 'gone' || q.st === 'leap') continue;
+    if (Math.hypot(q.x - d.x, q.y - 6 - y) > R + CARDS.frog.size) continue;
+    log('touch', {id: d.id, frog: q.id});
+    const on = frogTake(q, d, 0.5);
+    if (ball) boom(d, 'frog');
     if (!on) { d.dead = true; return; }
   }
 }
@@ -4995,6 +5302,7 @@ function netCast(card, f, x, y) {  // the guest's cast: shown at once, sent unti
   else if (card === 'mirror') { const mw = stat('mirror', ob.lvl.mirror || 1); x = clamp(x, mw / 2, C.W - mw / 2); y = clamp(y, lo + 8, hi - 8); fxMirrorUp(x, y, 'p'); }
   else if (card === 'bear') { x = clamp(x, 18, C.W - 18); y = clamp(y, lo + 12, hi - 8); fxBear(x, y, 'p'); }
   else if (card === 'battery') { x = clamp(x, 16, C.W - 16); y = clamp(y, lo + 14, hi - 6); fxCell(x, y, 'p'); }
+  else if (card === 'frog') { x = clamp(x, 18, C.W - 18); y = clamp(y, lo + 12, hi - 8); fxFrog(x, y, 'p'); }
   net.out.push([++net.cseq, KINDS.indexOf(card), 0, r1(x), r1(y)]);
   if (net.out.length > 10) net.out.shift();
   net.dirty = true;
@@ -5035,6 +5343,16 @@ function netSend(ux, uy, b) {     // the guest's swipe from its water bear: it s
   if (net.out.length > 10) net.out.shift();
   net.dirty = true;
   log('send', {own: 'p', net: net.cseq, ux: r3(ux), uy: r3(uy)});
+  return true;
+}
+function netLick(ux, uy, o) {     // the guest's swipe from its croaker: its tongue goes out here at once; the host sends the same one for real
+  const L = Math.hypot(ux, uy);
+  if (!o || o.st !== 'idle' || !L || G.phase !== 'play') return false;
+  o.st = 'lick'; o.staged = false; o.ux = ux / L; o.uy = uy / L; o.t = 0; o.len = 0; o.lt = G.t; o.cn = net.cseq + 1; fxLick(o); throwAct('p', 'send', o.ux, o.uy, 'frog');
+  net.out.push([++net.cseq, KINDS.indexOf('frog'), 1, Math.round(o.ux * 1000), Math.round(o.uy * 1000), r1(o.x), r1(o.y)]);
+  if (net.out.length > 10) net.out.shift();
+  net.dirty = true;
+  log('lick', {own: 'p', net: net.cseq, ux: r3(o.ux), uy: r3(o.uy)});
   return true;
 }
 function netCrawl(ux, uy, c) {    // the guest's swipe from its crawler: it sets off here at once; the host sends the same one for real
@@ -5082,6 +5400,7 @@ function sendSnap() {             // host: the whole duel, as it is now
     lz: G.lasers.map(c => [c.id, c.own === 'p' ? 0 : 1, r1(c.x), r1(c.y), c.st === 'charge' || c.st === 'fire' ? 1 : 0, Math.round(c.ux * 1000), Math.round(c.uy * 1000), Math.round(c.t * 100) / 100, c.st === 'fire' ? Math.round(c.bt * 100) / 100 : -1, share(c), ...knockOut(c)]),
     mr: G.mirrors.map(m => [m.id, m.own === 'p' ? 0 : 1, r1(m.x), r1(m.y), m.w, 1, Math.round((m.a || 0) * 1000), Math.ceil(m.hp), m.max, ...knockOut(m)]),   // (1: the beams it turns, for an older phone)
     br: G.bears.filter(b => b.st !== 'gone').map(b => [b.id, b.own === 'p' ? 0 : 1, r1(b.x), r1(b.y), BST.indexOf(b.st), Math.round(b.ux * 1000), Math.round(b.uy * 1000), Math.round(b.t * 100) / 100, b.wet, b.ion ? 1 : 0, Math.round(b.z || 0), share(b), swingOut(b)]),
+    fg: G.frogs.filter(o => o.st !== 'gone').map(o => [o.id, o.own === 'p' ? 0 : 1, r1(o.x), r1(o.y), FST.indexOf(o.st), Math.round(o.ux * 1000), Math.round(o.uy * 1000), Math.round(o.t * 100) / 100, r1(o.len), share(o), o.meals, o.prey ? PREY.indexOf(o.prey.kind) : -1, o.prey && o.prey.el === 'ball' ? 1 : 0, o.at ? r1(o.at.x) : 0, o.at ? r1(o.at.y) : 0, o.at ? STUCK.indexOf(o.at.kind) : -1]),
     bt: G.cells.map(c => [c.id, c.own === 'p' ? 0 : 1, r1(c.x), r1(c.y), c.r, ...knockOut(c), Math.ceil(c.hp || 0), c.max || 0]),   // its charge after its knock (an older phone stops before it)
     sh: G.shots.map(d => [d.id, d.own === 'p' ? 0 : 1, r1(d.x), r1(d.y), d.staged ? 1 : 0, r1(d.vx || 0), r1(d.vy || 0), (d.touch ? 1 : 0) | (d.fast ? 2 : 0) | (d.el === 'ball' ? 4 : 0), d.held == null ? -1 : d.held, d.bnc || 0, hpOf(d), Math.round((d.sol || 0) * 100) / 100, d.sw && d.held != null ? [Math.round(d.ht * 100) / 100, Math.round(d.sw.a0 * 1000), Math.round(d.sw.da * 1000), Math.round(d.sw.T * 1000), r1(d.sw.r0)] : 0]), ev: net.evs.filter(o => G.t - o.t < 2).map(o => o.e), ack: net.ack, ink: inkOf(), lv: myLv(), wt: holding()})});
 }
@@ -5114,7 +5433,7 @@ function hostIn(g) {              // host: your friend's stroke, card levels and
     net.ack = n;
     if (c[1] === 'x') {             // the guest double-tapped one of its constructs away: the one of that kind nearest where it stands on their screen
       const at = {x: clamp(num(c[3], C.W / 2), 0, C.W), y: mapY(clamp(num(c[4], Hs * 0.75), 0, Hs), Hs, H)}, k = String(c[2]);
-      const hit = G.phase === 'play' && ['wall', 'mirror', 'cell', 'laser', 'hand', 'shot', 'crawler', 'bear'].includes(k) ? mineAt(at, [G.b], k, 30) : null;
+      const hit = G.phase === 'play' && ['wall', 'mirror', 'cell', 'laser', 'hand', 'shot', 'crawler', 'bear', 'frog'].includes(k) ? mineAt(at, [G.b], k, 30) : null;
       if (hit) scrap(hit);
       continue;
     }
@@ -5134,6 +5453,11 @@ function hostIn(g) {              // host: your friend's stroke, card levels and
       const at = {x: clamp(num(c[5], C.W / 2), 0, C.W), y: mapY(clamp(num(c[6], Hs * 0.75), 0, Hs), Hs, H)};
       const cr = G.crawlers.filter(o => o.own === 'b' && o.st === 'idle').sort((p, q) => Math.hypot(p.x - at.x, p.y - at.y) - Math.hypot(q.x - at.x, q.y - at.y))[0];
       sendCrawler(G.b, num(c[3], 0) / 1000, -num(c[4], -1000) / 1000, cr); continue;
+    }
+    if (num(c[2], 0) === 1 && card === 'frog') {   // the guest shot one of its croakers' tongues out: the waiting one nearest where they touched it
+      const at = {x: clamp(num(c[5], C.W / 2), 0, C.W), y: mapY(clamp(num(c[6], Hs * 0.75), 0, Hs), Hs, H)};
+      const fg = G.frogs.filter(o => o.own === 'b' && o.st === 'idle').sort((p, q) => Math.hypot(p.x - at.x, p.y - at.y) - Math.hypot(q.x - at.x, q.y - at.y))[0];
+      if (fg) sendFrog(G.b, num(c[3], 0) / 1000, -num(c[4], -1000) / 1000, fg); continue;
     }
     if (num(c[2], 0) === 1 && card === 'bear') {   // the guest sent one of its water bears walking: the waiting one nearest where they touched it
       const at = {x: clamp(num(c[5], C.W / 2), 0, C.W), y: mapY(clamp(num(c[6], Hs * 0.75), 0, Hs), Hs, H)};
@@ -5197,6 +5521,12 @@ function playEv(e, Hs) {          // guest: the host's hits and casts, as effect
     for (const q of W.list) { q.ion = false; q.zt = G.t; }
     fxDischarge(c, W, pts, []);
   }
+  else if (e[1] === 'P' && s === 'b') fxFrog(X(3), Y(4), 'b');   // a croaker set down (yours showed when you drew it)
+  else if (e[1] === 'T' && s === 'b') { fxLick(); throwAct('b', 'send', num(e[5], 0) / 1000, -num(e[6], 1000) / 1000, 'frog'); }
+  else if (e[1] === 'Q') fxSnatch(X(3), Y(4));   // a tongue caught something
+  else if (e[1] === 'S') { if (e[6]) { const x = X(3), y = Y(4), lf = G.frogs.filter(o => o.own === s).sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y))[0]; if (lf) lf.st = 'gone'; fxSmash(x, y, lf, clamp(num(e[7], CARDS.frog.acid), 4, 60)); } else fxStick(X(3), Y(4)); }   // stuck to something, or sprung into it
+  else if (e[1] === 'O') { const how = num(e[5], 0) | 0; if (how) { const x = X(3), y = Y(4), lf = G.frogs.filter(o => o.own === s && Math.hypot(o.x - x, o.y - y) < 40).sort((p, q) => Math.hypot(p.x - x, p.y - y) - Math.hypot(q.x - x, q.y - y))[0]; if (lf) lf.st = 'gone'; fxFrogGone(x, y, how === 2 ? 1 : 0, lf); } }   // a croaker gone: broken, or full
+  else if (e[1] === 'U') fxFrogHit(X(3), Y(4), clamp(num(e[5], 20), 0, 999), null, !!e[6]);
   else if (e[1] === 'v') fxVapor(X(3), Y(4), ZK[num(e[5], 1)] || 'shot');
   else if (e[1] === 'X' && s === 'b') fxScrap(X(3), Y(4));   // they took one of theirs away (one of yours shows when you tap it)
   else if (e[1] === 'A') fxLand(X(3), Y(4));
@@ -5390,6 +5720,29 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     nextB.push(b);
   }
   G.bears = nextB;
+  const oldF = new Map(G.frogs.map(o => [o.id, o])), nextF = [];
+  for (const q of arr(g.fg).slice(0, 12)) {   // croakers: their tongues kept going here between updates
+    if (!Array.isArray(q)) continue;
+    const id = num(q[0], 0), own = q[1] ? 'p' : 'b', x = clamp(num(q[2], C.W / 2), 0, C.W), y = mapY(num(q[3], Hs / 2), Hs, H), st = FST[num(q[4], 0) | 0] || 'idle';
+    let o = oldF.get(id);
+    if (!o) o = {id, own, kind: 'frog', st, staged: st === 'idle', t: 0, ux: 0, uy: own === 'p' ? -1 : 1, len: 0, born: G.t, meals: 0, prey: null, at: null, x, y, seed: fr(0, 9)};
+    o.max = 100; o.hp = clamp(num(q[9], 100), 0, 100); o.meals = clamp(num(q[10], 0) | 0, 0, 9);
+    if (st === 'idle' && o.st === 'lick' && unheard(o, g)) { nextF.push(o); continue; }   // sent here a moment ago: the host hasn't heard yet
+    const t = clamp(num(q[7], 0), 0, 60), len = clamp(num(q[8], 0), 0, H);
+    if (o.st !== st || Math.abs(o.t - t) > 0.15) o.t = t;
+    if (!(st === 'leap' && o.st === 'leap')) { o.x = x; o.y = y; }   // (springing, it flies on here by itself)
+    if (st !== 'idle') { o.ux = clamp(num(q[5], 0) / 1000, -1, 1); o.uy = -clamp(num(q[6], 0) / 1000, -1, 1); }   // its tongue's way (their up is your down)
+    if (st === 'reel' || st === 'tug' || st === 'back' || st === 'lick' && Math.abs(o.len - len) > 12) o.len = len;
+    if (st === 'reel' && o.st !== 'reel') o.len0 = len;
+    if (st === 'back' && o.st !== 'back') o.len0 = len;
+    const pk = PREY[num(q[11], -1) | 0];
+    o.prey = pk && (st === 'reel' || st === 'gulp') ? {kind: pk, el: pk === 'shot' ? (q[12] ? 'ball' : 'spear') : pk, id: 0} : null;
+    o.at = STUCK[num(q[15], -1) | 0] ? {kind: STUCK[num(q[15], -1) | 0], id: null, x: clamp(num(q[13], 0), 0, C.W), y: mapY(num(q[14], Hs / 2), Hs, H)} : null;
+    if (st === 'leap' && o.st !== 'leap') { o.x0 = o.x; o.y0 = o.y; o.len0 = o.len; }
+    o.st = st; o.staged = st === 'idle'; o.own = own;
+    nextF.push(o);
+  }
+  G.frogs = nextF;
   if (Array.isArray(g.lv)) G.b.lv = Object.fromEntries(KINDS.map((k, i) => [k, clamp(num(g.lv[i], 1) | 0, 1, MAXLV)]));   // the host's card levels, for their chips
   const mx = arr(g.mx), mP = clamp(num(mx[1], C.hp) | 0, C.hp, LFLevel.maxHp()), mB = clamp(num(mx[0], C.hp) | 0, C.hp, LFLevel.maxHp());   // each side's health as the host plays it (an older host: the standard)
   const hp = arr(g.hp), hP = clamp(num(hp[1], mP), 0, mP), hB = clamp(num(hp[0], mB), 0, mB);
@@ -6631,6 +6984,9 @@ function sfx(n, v = 0) {
     else if (n === 'mirror') { tone('sine', 2600, 3200, 0.12, 0.05); tone('sine', 3900, 4200, 0.1, 0.03, 0.05); }
     else if (n === 'glass') { hiss(0.35, 0.35, 7000, 3000, 'highpass', 0.7); tone('triangle', 3400, 2200, 0.2, 0.06); }
     else if (n === 'boom') { hiss(0.75, 0.6, 2600, 140, 'lowpass', 0.7); tone('sine', 150, 36, 0.5, 0.6); tone('square', 95, 48, 0.16, 0.06); tone('triangle', 900, 260, 0.09, 0.07); }   // the bomb going off
+    else if (n === 'croak') { tone('square', 150, 118, 0.11, 0.05); tone('square', 128, 96, 0.15, 0.05, 0.15); hiss(0.25, 0.06, 500, 250, 'lowpass', 1.5); }   // the Croaker: a two-note croak (a placeholder)
+    else if (n === 'lick') { tone('sine', 320, 1500, 0.08, 0.12); hiss(0.09, 0.12, 2200, 6000, 'bandpass', 0.7); }   // its tongue: a wet flick (a placeholder)
+    else if (n === 'gulp') { tone('sine', 260, 90, 0.16, 0.28); tone('sine', 160, 70, 0.12, 0.18, 0.12); }   // a swallow (a placeholder)
     else if (n === 'boing') { tone('sine', 240, 560, 0.12, 0.16); tone('triangle', 480, 900, 0.07, 0.05, 0.02); }   // rubber
     else if (n === 'flat') { tone('sine', 300, 110, 0.16, 0.12); hiss(0.1, 0.08, 900, 300, 'lowpass', 0.8); }
     else if (n === 'snap') { tone('sawtooth', 520, 90, 0.12, 0.12); hiss(0.14, 0.3, 3000, 800, 'bandpass', 1); }
@@ -6690,7 +7046,7 @@ function rumble(ms) {                // a real buzz lasting ms, not buzz()'s sin
 
 // ---------- drawing ----------
 const glow = {};
-for (const [k, rgb] of [['battery', EL.battery.rgb], ['ion', EL.ion.rgb], ['spear', EL.spear.rgb], ['wall', EL.wall.rgb], ['acid', EL.acid.rgb], ['crawler', EL.crawler.rgb], ['hand', EL.hand.rgb], ['ball', EL.ball.rgb], ['fuse', '255,166,64'], ['laser', EL.laser.rgb], ['bear', EL.bear.rgb], ['p', SIDE.p.rgb], ['b', SIDE.b.rgb]]) {
+for (const [k, rgb] of [['battery', EL.battery.rgb], ['ion', EL.ion.rgb], ['spear', EL.spear.rgb], ['wall', EL.wall.rgb], ['acid', EL.acid.rgb], ['crawler', EL.crawler.rgb], ['hand', EL.hand.rgb], ['ball', EL.ball.rgb], ['fuse', '255,166,64'], ['laser', EL.laser.rgb], ['bear', EL.bear.rgb], ['frog', EL.frog.rgb], ['p', SIDE.p.rgb], ['b', SIDE.b.rgb]]) {
   const c = document.createElement('canvas'); c.width = c.height = 64;
   const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
   gr.addColorStop(0, `rgba(${rgb},.9)`); gr.addColorStop(0.4, `rgba(${rgb},.32)`); gr.addColorStop(1, `rgba(${rgb},0)`);
@@ -7599,6 +7955,7 @@ function drawFlick(pts, st) {     // throwing: which way the star will go if you
   const a = pts[0], b = pts[pts.length - 1], dx = b.x - a.x, dy = b.y - a.y, c = Math.hypot(dx, dy);
   if (c < C.throwMin * C.W) return;   // not far enough yet: a tap leaves it be
   if (st.kind === 'bear') return drawBearPath(st, dx / c, dy / c);
+  if (st.kind === 'frog') return drawFrogAim(st, dx / c, dy / c);
   if (st.kind === 'crawler') { const u = crawlAim(G[st.own] || G.p, dx / c, dy / c); return u && drawCrawlPath(st, u.x, u.y); }
   const k = st.kind !== 'laser' && st.el !== 'ball' ? curveOf(pts, st, G[st.own] || G.p) : null;
   if (k && k.cv) {                // a bent swipe: the whole curve it will fly
@@ -10222,7 +10579,7 @@ function tutGo(step, fresh, again) {      // fresh: a retried match starts over 
     if (msg) later(1.9, () => { coach(msg); later(3.2, () => coach(null)); });
     return;
   }
-  G.p.slots = slots0(); G.b.slots = slots0(); G.p.walls = []; G.b.walls = []; G.shots = []; G.crawlers = []; G.hands = []; G.acids = []; G.melts = []; G.lasers = []; G.mirrors = []; G.beams = []; G.downs = []; G.bears = []; G.puds = []; G.cells = []; G.bolts = []; G.xp = {p: null, b: null}; G.bot.pen = null; G.gate = 0; G.gdown = null;
+  G.p.slots = slots0(); G.b.slots = slots0(); G.p.walls = []; G.b.walls = []; G.shots = []; G.crawlers = []; G.hands = []; G.acids = []; G.melts = []; G.lasers = []; G.mirrors = []; G.beams = []; G.downs = []; G.bears = []; G.puds = []; G.cells = []; G.frogs = []; G.bolts = []; G.xp = {p: null, b: null}; G.bot.pen = null; G.gate = 0; G.gdown = null;
   hud();                            // health as the last lesson left it
   if (step === 'spear') { coach('Draw ^', '', true); if (!again) LFUI.guide.say([{say: 'This is the arena. Draw on your half and it comes to life! First, a Salt Ninja Star.', pose: 'talk'}]); hint('spear', C.W / 2, 0.75, 0.3 * C.W); }
   else if (step === 'curve') {      // game 1's second lesson: a wall in the way, and a star bent round it
