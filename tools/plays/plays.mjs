@@ -140,7 +140,7 @@ export const PLAYS = [
     focus: G => { const f = since(G, 'fire'); return f == null ? 480 : f < 0.25 ? 440 : 175; }, ease: 0.22,
     expect: G => saw(G, 'reflect', e => e.own === 'p') && saw(G, 'hit', e => e.target === 'b')
   },
-  // ---------- Water Bearer ----------
+  // ---------- Water Bear ----------
   {
     card: 'bear', id: 'walk', title: 'Draw a W, swipe it: it climbs walls, leaving water',
     setup: (G, LF) => { LF.castWall('b', 'wall', 200, 300); LF.step(2.5); },

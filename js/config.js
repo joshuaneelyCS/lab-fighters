@@ -248,7 +248,7 @@ window.LF_CONFIG = (() => {
   // ---------- bot difficulty ----------
   // Bots obey the same rules as you: same cards, cooldowns, damage and health. Only how well they play changes:
   // react: seconds before they notice something you did; pen: how slowly they draw (1 = the standard bot); block: chance to stop
-  // a star they see coming (a wall, or a Water Bearer in its way if they have one and know mirrors);
+  // a star they see coming (a wall, or a Water Bear in its way if they have one and know mirrors);
   // wallErr / aimErr: how far off their walls, bears and throws land (arena units, the arena is 400 wide);
   // lanePick: how often they aim for the gaps between your walls; guard: chance to put up a wall ahead of time (walls: at most);
   // gap: seconds between attacks; think: seconds between decisions; fumble: chance a gesture comes out wrong and makes nothing;

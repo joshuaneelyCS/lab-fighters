@@ -148,7 +148,7 @@
       st('ability', 'beam', 'Beam lasts', 3, 0.2, 15, 0.1, 's'),
       st('ability', 'drain', 'Energy a shot takes', 75, 0, 2000, 1, '', 'from the battery whose ring it stands in'),
       st('react', 'kObject', 'Damage to objects', 3, 0, 20, 0.1, '×', 'the 8 Ball (a mirror has its own; a beam passes over batteries)'),
-      st('react', 'kSpecimen', 'Damage to specimens', 3, 0, 20, 0.1, '×', 'crawlers, water bearers, croakers'),
+      st('react', 'kSpecimen', 'Damage to specimens', 3, 0, 20, 0.1, '×', 'crawlers, water bears, croakers'),
       st('react', 'kStructure', 'Damage to structures', 2, 0, 20, 0.1, '×', 'walls, cannons, rubber hands (a wall resists on top)'),
       st('react', 'kProjectile', 'Damage to projectiles', 4, 0, 20, 0.1, '×', 'not in the almanac: as before'),
       st('feel', 'width', 'Beam width', 14, 2, 80, 1, 'units'),
@@ -162,7 +162,7 @@
       st('ability', 'turn', 'Turns either way', 90, 0, 90, 1, '°'),
       st('react', 'laserK', 'Light damage taken', 0.3, 0, 5, 0.05, '×', 'of what the beam does to a player, for a whole beam')]},
 
-    {id: 'bear', name: 'Water Bearer', short: 'Bearer', also: 'Water Bear', formula: 'H₂O', need: {H: 2, O: 1}, stat: 'Trail', rarity: 'Standard', type: 'Specimen', stats: [
+    {id: 'bear', name: 'Water Bear', short: 'Bear', formula: 'H₂O', need: {H: 2, O: 1}, stat: 'Trail', rarity: 'Standard', type: 'Specimen', stats: [
       ...health(65),
       ...grows('basics', 'dmg', 'Damage', 50, 0, 5000, 1, '', 'when it walks into the other player\u2019s end', STEADY),
       cool(18), ...lives(12, 14, 'how long it walks (blank in the almanac: as before)'),

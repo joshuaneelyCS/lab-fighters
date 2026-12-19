@@ -22,7 +22,7 @@
 #              toward +Z (json: the glass's corners, top left first, clockwise)
 #     hand     the Rubber Hand lying palm up, its palm's middle at the origin, fingers toward -Z; morph targets fist, spread,
 #              wig_s and wig_c (the idle wriggle: sin and cos of its phase) (json: wrist, where the game's stretchy arm joins it)
-#     bear     the Water Bearer, the floor point under it at the origin, facing -Z; its colour per vertex (body, muzzle, eyes) and
+#     bear     the Water Bear, the floor point under it at the origin, facing -Z; its colour per vertex (body, muzzle, eyes) and
 #              _em, how much each vertex glows (the jelly; not its eyes)
 #   and in robot units (js/avatar.js's robot is 50 tall; the game scales both alike):
 #     dummy    the Sandbox's test dummy, the owner's Meshy "Josh the Lab Bot" (source_assets/dummy): the floor point under its feet
@@ -612,7 +612,7 @@ def hand():
     export(os.path.join(OUT, 'hand.glb'), ob, morph=True)
 
 
-# ---------------------------------------------------------------- the Water Bearer: light blue water jelly, its face painted in
+# ---------------------------------------------------------------- the Water Bear: light blue water jelly, its face painted in
 def bear():
     sc = reset()
     bpy.ops.wm.stl_import(filepath=os.path.join(SRC, 'water_bearer', 'water_bearer_meshy.stl'))

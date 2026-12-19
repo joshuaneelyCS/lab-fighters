@@ -1,4 +1,4 @@
-// Headless checks that walking things step round what stands in their way instead of walking through it: a Water Bearer walks
+// Headless checks that walking things step round what stands in their way instead of walking through it: a Water Bear walks
 // round batteries and laser cannons as it walks round mirrors, then on its way (a rubber hand catches and throws it); an Acid Crawler walks
 // round its own side's cannons and hands (and batteries once it is charged) but still walks into what it eats; and the bot's
 // guess at a bear's walk (bearRoute) goes round them the same way.
@@ -52,7 +52,7 @@ await E(() => {
 });
 const W = (setup, unit) => E(([s, u]) => window.__walk(eval(s), eval(u)), [setup.toString(), unit.toString()]);
 
-// ---------- 1. a Water Bearer walks round batteries and laser cannons, then on its way (a rubber hand catches it) ----------
+// ---------- 1. a Water Bear walks round batteries and laser cannons, then on its way (a rubber hand catches it) ----------
 const bat = await W((G, H) => { LF.battery('p', 200, H * 0.62); return G.cells[0]; }, H => [{ kind: 'bear', side: 'p' }, 200, H * 0.8, 0, -1]);
 check('a bear sent straight at a battery walks round it, never into it', bat.near >= -0.5, bat);
 check('...and on its way past it, up the board', bat.end[1] < bat.H * 0.5, bat);

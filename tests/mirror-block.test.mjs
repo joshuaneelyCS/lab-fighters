@@ -1,9 +1,10 @@
 // Headless checks for the Mirror as a barrier: the other side's Salt Ninja Stars shatter on it and its Bouncy Bombs come off it (knocking it flat
-// for a moment), your own shots fly past your own mirror, Acid Crawlers and Water Bearers walk round it (the crawler never eats it), the bear's aim line shows that way round,
+// for a moment), your own shots fly past your own mirror, Acid Crawlers and Water Bears walk round it (the crawler never eats it), the bear's aim line shows that way round,
 // and the Lab's level badges carry only the level and its bar. Chrome headless shell, no windows.
 // Usage: node tests/mirror-block.test.mjs [path/to/index.html] [screenshotDir]   (PLAYWRIGHT_CORE=… points at playwright-core)
 import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
+import { levelOne } from './level-one.mjs';
 import path from 'path';
 import os from 'os';
 import { noClocks } from './no-clocks.mjs';
@@ -27,6 +28,7 @@ const OWNED = () => ({ v: 7, step: 'done', got: true, won: 5, opened: 5, chest: 
 
 async function open(ob) {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await context.addInitScript(levelOne);
   await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());   // offline: no web fonts, no PeerJS
   const page = await context.newPage();
   const errors = [];
@@ -119,7 +121,7 @@ const cr2 = await E(t.page, () => {
 });
 check('your own crawler walks round your own mirror as well', cr2.inside === 0 && cr2.past && cr2.mirrors === 1, cr2);
 
-// ---------- 5. a Water Bearer walks round a mirror, and its aim line shows it ----------
+// ---------- 5. a Water Bear walks round a mirror, and its aim line shows it ----------
 await fresh();
 const be = await E(t.page, () => {
   const G = LF.G, H = LF.H, K = LF.CARDS.bear; LF.mirror('p', 200, H * 0.62); const m = G.mirrors[0];
@@ -133,7 +135,7 @@ const be = await E(t.page, () => {
   const rIn = route.filter(p => Math.abs(p.x - m.x) < m.w / 2 + K.size * 0.5 && Math.abs(p.y - m.y) < 5 + K.size * 0.5).length;
   return { half: m.w / 2, inside, maxOff: Math.round(maxOff), gone: G.log.filter(e => e.type === 'beargone').map(e => e.how), mirrors: G.mirrors.length, rIn, rPast: route.some(p => p.y > m.y + 30), rOff: Math.round(Math.max(...route.map(p => Math.abs(p.x - m.x)))) };
 });
-check('their Water Bearer walks round your mirror instead of through it', be.inside === 0 && be.maxOff > be.half && be.mirrors === 1, be);
+check('their Water Bear walks round your mirror instead of through it', be.inside === 0 && be.maxOff > be.half && be.mirrors === 1, be);
 check('...and on to your end', be.gone.join() === '1', be.gone);
 check('the line you aim a bear with goes round mirrors the same way', be.rIn === 0 && be.rPast && be.rOff > be.half, be);
 

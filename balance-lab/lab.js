@@ -110,7 +110,7 @@
   const ART = {};
   const pic = c => `<span class="pic">${ART[c.id] ? `<img src="${ART[c.id]}" alt="">` : esc(c.formula || '')}</span>`;
   function list() {
-    const q = S.q.trim().toLowerCase(), hit = c => !q || [c.name, c.short, c.also, c.formula, c.rarity, c.type].join(' ').toLowerCase().includes(q);
+    const q = S.q.trim().toLowerCase(), hit = c => !q || [c.name, c.short, c.formula, c.rarity, c.type].join(' ').toLowerCase().includes(q);
     const it = (id, name, sub, p, off) => { const n = changed(id); return `<button type="button" class="it${off ? ' off' : ''}" data-sel="${id}" aria-current="${S.sel === id}">${p}<span><b>${esc(name)}</b><small>${esc(sub)}</small></span>${n ? `<span class="n" title="Changed">${n}</span>` : ''}</button>`; };
     $('list').innerHTML = (!q || 'match cooldown clock'.includes(q) ? it('match', 'Match', 'Clock and cooldowns', '<span class="pic clk"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="8"/><path d="M12 13.5V9M9.5 2.5h5M12 2.5v3"/></svg></span>') : '')
       + B.CONSTRUCTS.filter(hit).map(c => it(c.id, c.name, S.cfg.cards[c.id].on ? `${c.rarity} · ${c.type}` : 'Switched off', pic(c), !S.cfg.cards[c.id].on)).join('') || '<p class="say">Nothing found.</p>';
