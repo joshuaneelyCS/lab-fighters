@@ -173,7 +173,7 @@ window.LFOnline = (() => {
   const skinOf = f => (LF_CONFIG.skins || []).some(s => s.id === f.skin) ? f.skin : 'classic';
   function opponentOf(m, prof) {
     const f = m.foe || {}, lv = {};
-    for (const k of ['spear', 'wall'].concat(DECK)) lv[k] = Math.max(1, (f.levels && f.levels[k]) | 0 || 1);
+    for (const k of ['spear', 'wall'].concat(DECK)) lv[k] = LFRarity.fit(k, f.levels && f.levels[k]);
     room = matchRoom(m, prof);
     return {id: 'h' + m.mid, name: f.name || 'Researcher', icon: f.icon || 'Na', rp: f.rp | 0, lab: f.lab || 1, personality: null, tier: null, skill: null,
       deck: Object.assign({}, f.deck), levels: lv, ai: false, live: {room, mid: m.mid, me: m.me, peer: m.peer}, cele: celeOf(f), skin: skinOf(f),

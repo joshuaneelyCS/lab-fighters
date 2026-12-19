@@ -32,7 +32,7 @@ LFUI.add('badpass', (() => {
   function ready() { return warm || (warm = Promise.all(PICS.map(s => { const i = new Image(); i.src = s; return (i.decode ? i.decode() : Promise.resolve()).catch(() => {}).then(() => i); }))); }
 
   // ---------- the page ----------
-  const qty = r => r.coins ? U.fmt(r.coins) : r.bucks ? U.fmt(r.bucks) : r.bundle ? '×' + (LF_CONFIG.bundles[r.bundle] || LF_CONFIG.bundles.elements) : r.skin ? U.esc(skin(r.skin).short || skin(r.skin).name) : '';
+  const qty = r => U.rwQty(r) || (r.skin ? U.esc(skin(r.skin).short || skin(r.skin).name) : '');
   const icon = r => r.skin ? `<span class="bp-bot"><img src="${pic('bot-' + r.skin)}" alt=""></span>` : r.bucks ? `<span class="rwic bk">${U.ic('bucks')}</span>` : U.rwIcon(r);
   const title = r => r.skin ? `${skin(r.skin).name} robot` : r.bucks ? `${r.bucks} ${LF_CONFIG.premium}` : LFMilestones.describe(r).title;
   const SAY = {claimed: 'claimed', ready: 'ready to claim', shut: 'unlock the Bad Pass to claim', locked: 'not reached yet'};
@@ -108,7 +108,7 @@ LFUI.add('badpass', (() => {
     const b = rowOf(lane, n), ic = b && b.firstElementChild, r = ic ? ic.getBoundingClientRect() : {left: innerWidth / 2, top: innerHeight / 2, width: 0, height: 0};
     const pt = {x: r.left + r.width / 2, y: r.top + r.height / 2}, rw = out.reward;
     if (rw.coins || rw.bucks) {
-      const bk = !!rw.bucks, v = rw.coins || rw.bucks;
+      const bk = !!rw.bucks, v = bk ? rw.bucks : out.got.coins;
       U.burst(pt.x, pt.y, {n: 30, colors: bk ? U.BUCKS : U.CREDIT});
       U.hold(bk ? 0 : v, bk ? v : 0); render(true);   // the chip shows the old balance until it lands
       U.flyCoins(pt, el.querySelector(bk ? '[data-bucks]' : '[data-coin]'), v, {n: bk ? 6 : 10, bucks: bk, base: (bk ? LFProgress.bucks() : LFProgress.coins()) - v, done: () => { U.hold(0); U.chips(); }});
@@ -151,7 +151,7 @@ LFUI.add('badpass', (() => {
     if (P().at(LFProgress.pro).own) return;
     const L = C().tiers.map(t => t[1]), sum = f => L.reduce((n, r) => n + (f(r) || 0), 0), B = LF_CONFIG.bundles, bots = L.filter(r => r.skin).map(r => r.skin);
     const tile = (ic, n, name) => `<span role="img" aria-label="${n} ${name}">${ic}<b class="q">${n}</b></span>`;
-    const all = `<div class="bp-all">${tile(U.rwIcon({case: 'advanced'}), '×' + sum(r => r.case ? 1 : 0), 'specimen cases')}${tile(U.rwIcon({coins: 1}), U.fmt(sum(r => r.coins)), 'credits')}${tile(`<span class="rwic bk">${U.ic('bucks')}</span>`, U.fmt(sum(r => r.bucks)), 'platinum')}${tile(U.rwIcon({bundle: 'big'}), '×' + sum(r => r.bundle ? B[r.bundle] || B.elements : 0), 'atoms')}</div>`;
+    const all = `<div class="bp-all">${tile(U.rwIcon({case: 'advanced'}), '×' + sum(r => r.case ? 1 : 0), 'specimen cases')}${tile(U.rwIcon({coins: 1}), U.fmt(sum(r => r.coins && LFProgress.pays(r.coins))), 'credits')}${tile(`<span class="rwic bk">${U.ic('bucks')}</span>`, U.fmt(sum(r => r.bucks)), 'platinum')}${tile(U.rwIcon({bundle: 'big'}), '×' + sum(r => r.bundle ? B[r.bundle] || B.elements : 0), 'atoms')}</div>`;
     const line = [bots[1], bots[0], ...bots.slice(2)].filter(Boolean);            // (the one that is yours at once stands near the middle, in front)
     if (!await offer('all', `<div class="bp-trio${line.length > 3 ? ' four' : ''}" aria-hidden="true"><i class="rays"></i>${line.map(b => `<img src="${pic('bot-' + b)}" alt="">`).join('')}</div><h2>Unlock the Bad Pass</h2>${all}`, C().price, 'Unlock the Bad Pass', L)) return;
     if (!LFProgress.buyPass()) { U.H.sfx('tick'); return render(true); }

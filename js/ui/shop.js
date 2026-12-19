@@ -32,6 +32,7 @@ LFUI.add('shop', (() => {
   // ---------- what's on sale ----------
   const tierOf = it => Object.keys(it.cases || {})[0] || 'small', caseCount = it => Object.values(it.cases || {}).reduce((a, b) => a + b, 0);
   const img = (n, cls = 'pic') => `<img class="${cls}" src="${pic(n)}" alt="" draggable="false" decoding="async">`;   // a thing with its own shade and reflection: it stands on whatever floor is behind it
+  const gets = it => U.fmt(LFProgress.pays(it.coins));    // the credits an exchange comes to at your level
   const casePic = (tier, n = 1) => n > 2 && tier === 'small' ? 'c-trio' : n > 1 && tier === 'large' ? 'c-duo' : 'c-' + tier;
   const counts = mats => `<span class="qs n${Object.keys(mats).length}">${Object.values(mats).map(n => `<b>${n}</b>`).join('')}</span>`;   // how many of each atom, under it
   const glint = '<i class="gl"></i>', name = k => U.H.CARDS[k].name, fit = t => t.length > 12 ? ' sm' : '';
@@ -55,10 +56,10 @@ LFUI.add('shop', (() => {
     deals() {
       const c = P().coins;
       return head('Daily Deals', `<p class="tm"><span>Resets in</span> <b data-left>${ago()}</b></p>`) + shelf('r3', LFProgress.deals().map(({deal: d, gone}, i) => {
-        const k = d.cards && Object.keys(d.cards)[0], n = k ? d.cards[k] : d.bundle ? C.bundles[d.bundle] : d.coins || 1, free = !d.price, off = d.was ? Math.round((1 - d.price / d.was) * 100) : 0;
+        const k = d.cards && Object.keys(d.cards)[0], n = k ? d.cards[k] : d.bundle ? C.bundles[d.bundle] : d.coins ? LFProgress.pays(d.coins) : 1, free = !d.price, off = d.was ? Math.round((1 - d.price / d.was) * 100) : 0;
         const nm = k ? name(k) : d.bundle ? 'Atoms' : 'Credits', what = k ? `${n} ${name(k)} card${n > 1 ? 's' : ''}` : `${n} ${d.bundle ? 'atoms' : 'credits'}`;
         return `<button class="dl tl${free ? ' free' : ''}${gone ? ' gone' : c < d.price ? ' poor' : ''}" type="button" data-deal="${i}"${gone ? ' disabled' : ''} aria-label="${what}: ${gone ? 'claimed' : free ? 'free' : d.price + ' credits'}">
-          ${img(k ? 'k-' + k : d.bundle ? 'a-mix' : 'cr-s')}<b class="n">${d.coins ? '' : '×'}${n}</b>${off && !gone ? `<em class="sale">-${off}%</em>` : ''}<b class="nm${fit(nm)}">${nm}</b>
+          ${img(k ? 'k-' + k : d.bundle ? 'a-mix' : 'cr-s')}<b class="n">${d.coins ? U.fmt(n) : '×' + n}</b>${off && !gone ? `<em class="sale">-${off}%</em>` : ''}<b class="nm${fit(nm)}"${k ? ` style="color:${LFRarity.of(k).col}"` : ''}>${nm}</b>
           ${gone ? U.key('d', `${U.ic('check')}<b>Claimed</b>`, 'got') : U.key(free ? 'g' : 'v', free ? glint + '<b>Free</b>' : U.price('coins', d.price), 'price')}</button>`; }));
     },
     cases() {
@@ -75,8 +76,8 @@ LFUI.add('shop', (() => {
     },
     credits() {
       const b = P().bucks;
-      return head('Credits') + shelf('r3', C.exchange.map(it => `<button class="cx tl${b < it.bucks ? ' poor' : ''}" type="button" data-cx="${it.id}" aria-label="${U.fmt(it.coins)} credits: ${U.fmt(it.bucks)} ${C.premium}">
-          ${img(it.pic)}<b class="nm amt">${U.fmt(it.coins)}</b>${U.key('p', U.price('bucks', it.bucks), 'price')}</button>`));
+      return head('Credits') + shelf('r3', C.exchange.map(it => `<button class="cx tl${b < it.bucks ? ' poor' : ''}" type="button" data-cx="${it.id}" aria-label="${gets(it)} credits: ${U.fmt(it.bucks)} ${C.premium}">
+          ${img(it.pic)}<b class="nm amt">${gets(it)}</b>${U.key('p', U.price('bucks', it.bucks), 'price')}</button>`));
     },
     bucks() {
       const list = C.packs.filter(i => i.bucks && !i.cases), long = Math.max(...list.map(it => LFStore.state(it.id) === 'ok' ? LFStore.price(it.id).length : 0));   // how long the longest price is, in the player's own currency
@@ -157,7 +158,7 @@ LFUI.add('shop', (() => {
     const at = cardPoint(sel), out = LFProgress.takeDeal(i); if (!out) { H.sfx('tick'); return render(); }
     if (d.price) paid(); else H.sfx('tick');
     H.buzz(15);
-    if (d.coins) { U.hold(d.coins); render(); H.navUI(); return flyTo('coin', at, d.coins); }
+    if (d.coins) { U.hold(out.got.coins); render(); H.navUI(); return flyTo('coin', at, out.got.coins); }
     render(); H.navUI(); gold(at);
     if (k) U.gain([{ic: U.cdi(k, 'own'), n: d.cards[k]}], at);
     else U.gain(Object.entries(out.got.mats).map(([m, n]) => ({ic: H.atile(m), n})), at);
@@ -183,7 +184,7 @@ LFUI.add('shop', (() => {
   async function askOffer(id) {
     const H = U.H, it = C.exchange.find(s => s.id === id), p = P(); if (!it) return;
     if (p.bucks < it.bucks) return poorB(it.bucks - p.bucks);
-    if (!await sheet({art: it.pic, n: U.fmt(it.coins), title: `${U.fmt(it.coins)} Credits`, yes: U.price('bucks', it.bucks), tone: 'p'})) return;
+    if (!await sheet({art: it.pic, n: gets(it), title: `${gets(it)} Credits`, yes: U.price('bucks', it.bucks), tone: 'p'})) return;
     const at = cardPoint(`[data-cx="${id}"]`), out = LFProgress.exchange(id);
     if (!out) { H.sfx('tick'); return; }
     paid(); H.buzz(15);

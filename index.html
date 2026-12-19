@@ -393,6 +393,8 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 .hx{position:absolute;inset:0;display:block;overflow:hidden;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%)}
 .hx-face{position:absolute;inset:0;display:block}
 .hx-svg,.hx-pic{position:absolute;inset:0;width:100%;height:100%}
+/* a card's rarity is the colour of its frame (--rc: LFBalance.RARITIES; the owner's: white, green, yellow, pink): the tint lies on the frame alone, never on the picture */
+.hx.rar::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(155deg,color-mix(in srgb,var(--rc) 55%,#fff),var(--rc) 38%,color-mix(in srgb,var(--rc) 70%,#000) 62%,var(--rc) 84%);mix-blend-mode:hard-light;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 115.47' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23000'%3E%3Cpath d='M46.0 5.1Q50.0 2.8 54.0 5.1L93.6 27.9Q97.6 30.3 97.6 34.9L97.6 80.6Q97.6 85.2 93.6 87.5L54.0 110.4Q50.0 112.7 46.0 110.4L6.4 87.5Q2.4 85.2 2.4 80.6L2.4 34.9Q2.4 30.3 6.4 27.9Z' stroke-width='4.8'/%3E%3Cpath d='M47.2 8.5Q50.0 6.9 52.8 8.5L91.2 30.7Q94.0 32.3 94.0 35.5L94.0 80.0Q94.0 83.1 91.2 84.7L52.8 107.0Q50.0 108.5 47.3 107.0L8.8 84.7Q6.0 83.1 6.0 80.0L6.0 35.5Q6.0 32.3 8.7 30.7Z' stroke-width='2.6' stroke-opacity='.75'/%3E%3C/g%3E%3C/svg%3E") 0 0/100% 100% no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 115.47' preserveAspectRatio='none'%3E%3Cg fill='none' stroke='%23000'%3E%3Cpath d='M46.0 5.1Q50.0 2.8 54.0 5.1L93.6 27.9Q97.6 30.3 97.6 34.9L97.6 80.6Q97.6 85.2 93.6 87.5L54.0 110.4Q50.0 112.7 46.0 110.4L6.4 87.5Q2.4 85.2 2.4 80.6L2.4 34.9Q2.4 30.3 6.4 27.9Z' stroke-width='4.8'/%3E%3Cpath d='M47.2 8.5Q50.0 6.9 52.8 8.5L91.2 30.7Q94.0 32.3 94.0 35.5L94.0 80.0Q94.0 83.1 91.2 84.7L52.8 107.0Q50.0 108.5 47.3 107.0L8.8 84.7Q6.0 83.1 6.0 80.0L6.0 35.5Q6.0 32.3 8.7 30.7Z' stroke-width='2.6' stroke-opacity='.75'/%3E%3C/g%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
 .hx-art{position:absolute;left:21%;top:24%;width:58%;height:52%;display:grid;place-items:center}
 .hx-art img{width:100%;filter:drop-shadow(0 0 7px #8fd3ff);animation:spin 7s linear infinite}
 .hx-art svg{width:104%}
@@ -475,8 +477,8 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 .dp-x:active{transform:translateY(2px)}
 .dp-head{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);gap:14px;align-items:start}
 .dp-por{position:relative;display:grid;justify-items:center;gap:7px;width:clamp(92px,27vw,116px)}
-.dp-art{position:relative;width:100%;aspect-ratio:100/115.47;filter:drop-shadow(0 0 8px #ffd76a8c) drop-shadow(0 6px 10px #0009)}
-.dp-art::before{content:"";position:absolute;inset:-5%;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(160deg,#fff6c4,#f7c948 30%,#b97a12 55%,#ffe58a 75%,#a8680c)}   /* the gold frame */
+.dp-art{--rc:#f3f6ff;position:relative;width:100%;aspect-ratio:100/115.47;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--rc) 55%,#0000)) drop-shadow(0 6px 10px #0009)}
+.dp-art::before{content:"";position:absolute;inset:-5%;clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(160deg,color-mix(in srgb,var(--rc) 30%,#fff),var(--rc) 30%,color-mix(in srgb,var(--rc) 58%,#000) 55%,color-mix(in srgb,var(--rc) 60%,#fff) 75%,color-mix(in srgb,var(--rc) 50%,#000))}   /* the frame round it, in its rarity's colour */
 .dp-art.hide .hx{visibility:hidden}
 .dp-art .hx{z-index:1}
 /* under the card: its level, and its copies (the recipes your atoms make) toward the next level, green with an arrow once it is enough */
@@ -668,7 +670,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 </style>
 <link rel="stylesheet" href="css/progression.css?v=21">
 <link rel="stylesheet" href="css/steel.css?v=10">
-<link rel="stylesheet" href="css/shop.css?v=15">
+<link rel="stylesheet" href="css/shop.css?v=16">
 <link rel="stylesheet" href="css/level.css?v=6">
 <link rel="stylesheet" href="css/playtest.css?v=3">
 <link rel="stylesheet" href="css/social.css?v=8">
@@ -676,7 +678,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/sandbox.css?v=2">
 <link rel="stylesheet" href="css/customize.css?v=8">
 <link rel="stylesheet" href="css/look.css?v=11">
-<link rel="stylesheet" href="css/panels.css?v=3">
+<link rel="stylesheet" href="css/panels.css?v=4">
 <link rel="stylesheet" href="css/avatar.css?v=9">
 <link rel="stylesheet" href="css/aux.css?v=3">
 <link rel="stylesheet" href="css/launch.css?v=9">
@@ -1508,32 +1510,33 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=38"></script>
-<script src="js/balance.js?v=1"></script>
+<script src="js/config.js?v=39"></script>
+<script src="js/balance.js?v=2"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=2"></script>
-<script src="js/core/level.js?v=5"></script>
+<script src="js/core/level.js?v=6"></script>
+<script src="js/core/rarity.js?v=1"></script>
 <script src="js/core/rating.js?v=3"></script>
 <script src="js/core/cosmetics.js?v=5"></script>
-<script src="js/core/pass.js?v=4"></script>
-<script src="js/core/daily.js?v=1"></script>
+<script src="js/core/pass.js?v=5"></script>
+<script src="js/core/daily.js?v=2"></script>
 <script src="js/core/heap.js?v=1"></script>
 <script src="js/core/save.js?v=16"></script>
-<script src="js/core/inventory.js?v=4"></script>
-<script src="js/core/milestones.js?v=5"></script>
-<script src="js/core/rewards.js?v=4"></script>
-<script src="js/core/deals.js?v=3"></script>
+<script src="js/core/inventory.js?v=5"></script>
+<script src="js/core/milestones.js?v=6"></script>
+<script src="js/core/rewards.js?v=5"></script>
+<script src="js/core/deals.js?v=4"></script>
 <script src="js/core/botskill.js?v=3"></script>
 <script src="js/core/matchmaking.js?v=11"></script>
 <script src="js/core/store.js?v=3"></script>
-<script src="js/net/online.js?v=14"></script>
+<script src="js/net/online.js?v=15"></script>
 <script src="js/core/friends.js?v=2"></script>
 <script src="js/core/gifts.js?v=2"></script>
 <script src="js/net/account.js?v=1"></script>
 <script src="js/net/balance.js?v=1"></script>
 <script src="js/plays.js?v=7"></script>
-<script src="js/core/ranked.js?v=7"></script>
-<script src="js/progress.js?v=18"></script>
+<script src="js/core/ranked.js?v=8"></script>
+<script src="js/progress.js?v=19"></script>
 <script src="js/anim.js?v=3"></script>
 <script src="js/dances.js?v=3"></script>
 <script src="js/moves.js?v=5"></script>
@@ -1544,25 +1547,25 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/cine-room.js?v=1"></script>
 <script src="js/cine.js?v=10"></script>
 <script src="js/cine-wins.js?v=5"></script>
-<script src="js/ui/common.js?v=19"></script>
+<script src="js/ui/common.js?v=20"></script>
 <script src="js/ui/credits-gl.js?v=2"></script>
 <script src="js/ui/credits.js?v=5"></script>
 <script src="js/ui/level.js?v=4"></script>
 <script src="js/ui/hub.js?v=25"></script>
 <script src="js/ui/assistant.js?v=7"></script>
-<script src="js/ui/badpass.js?v=12"></script>
+<script src="js/ui/badpass.js?v=13"></script>
 <script src="js/ui/pass.js?v=15"></script>
 <script src="js/ui/ranktube.js?v=10"></script>
 <script src="js/ui/pour.js?v=6"></script>
 <script src="js/ui/passfill.js?v=1"></script>
-<script src="js/ui/exhibits.js?v=7"></script>
+<script src="js/ui/exhibits.js?v=8"></script>
 <script src="js/ui/gift.js?v=5"></script>
 <script src="js/ui/tube.js?v=6"></script>
 <script src="js/ui/launch.js?v=7"></script>
 <script src="js/ui/match.js?v=14"></script>
-<script src="js/ui/results.js?v=21"></script>
-<script src="js/ui/daily.js?v=7"></script>
-<script src="js/ui/shop.js?v=14"></script>
+<script src="js/ui/results.js?v=22"></script>
+<script src="js/ui/daily.js?v=8"></script>
+<script src="js/ui/shop.js?v=15"></script>
 <script src="js/ui/sandbox.js?v=5"></script>
 <script src="js/ui/social.js?v=8"></script>
 <script src="js/ui/send.js?v=1"></script>
@@ -1656,8 +1659,6 @@ const hpAt = (k, lv) => CARDS[k].hp[clamp((lv || 1) | 0, 1, MAXLV) - 1];
 const share = o => o.max ? Math.round(clamp(o.hp / o.max, 0, 1) * 100) : 100;   // the share of its health something has left, in hundredths (what a duel sends)
 const KINDS = ['spear', 'wall', 'crawler', 'hand', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well'];   // every playable card; the order is part of the duel protocol
 const CRAFT = ['spear', 'wall', 'ball', 'crawler', 'hand', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well'];   // the cards with a recipe and upgrades (the crawler and the hand need their blueprint first)
-const UPGRADE = [2, 4, 10];                             // copies it takes to go from level 1→2, 2→3, 3→4...
-const upNeed = lv => UPGRADE[lv - 1] || 10 * (lv - 2);   // ...and from level lv to the next: past those, ten more each time (20, 30, 40...)
 const MATS = {Na: 'Sodium', Cl: 'Chlorine', Si: 'Silicon', O: 'Oxygen', H: 'Hydrogen', F: 'Fluorine', C: 'Carbon', Ag: 'Silver', Li: 'Lithium'};
 const CHESTS = [null,             // one for each training game: elements, coins to upgrade with, and a blueprint for the next card
   {mats: {Na: 2, Cl: 2, Si: 2, O: 4, H: 1, F: 1}, bp: 'crawler', coins: 100},   // game 1: two star and two wall copies, and the coins for both upgrades (50 each); just enough to create the Acid Crawler
@@ -1709,7 +1710,7 @@ let H = 640, S = 1, dpr = 1, floor = null, G = null, manual = false, botOn = tru
 let SB = null;                                          // the Sandbox's settings ({bot, cd, sk}: sandbox()) while its board is kept, in it or away on another tab; null once another battle takes the arena
 let rec = {w: 0, l: 0}, muted = false, myName = '';
 // your profile: where you are in the first run, the chest, materials (a card's copies are its atoms), levels and cards (saved in localStorage)
-const ob0 = () => ({v: 9, step: 'spear', got: false, won: 0, opened: 0, chest: 0, mats: {Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0, Li: 0}, lvl: {spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1, frog: 1, well: 1}, own: {spear: 1, wall: 1, crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0, battery: 0, frog: 0, well: 0}, bp: {crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0, battery: 0, frog: 0, well: 0}, cards: Object.fromEntries(CRAFT.map(k => [k, 0])), old: false, cp: 0, clr: 1, les: {}});   // cards: your spare cards of each construct, toward its next level (from cases and deals; still v 9, so an older app can read the save); cp: the training chests whose coins are paid; clr: saved since clearances open the cards; les: the later cards' lessons you've finished
+const ob0 = () => ({v: 9, step: 'spear', got: false, won: 0, opened: 0, chest: 0, mats: {Na: 0, Cl: 0, Si: 0, O: 0, H: 0, F: 0, C: 0, Ag: 0, Li: 0}, lvl: LFRarity.starts(CRAFT), own: {spear: 1, wall: 1, crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0, battery: 0, frog: 0, well: 0}, bp: {crawler: 0, hand: 0, ball: 0, laser: 0, mirror: 0, bear: 0, battery: 0, frog: 0, well: 0}, cards: Object.fromEntries(CRAFT.map(k => [k, 0])), old: false, cp: 0, clr: 1, les: {}});   // cards: your spare cards of each construct, toward its next level (from cases and deals; still v 9, so an older app can read the save); cp: the training chests whose coins are paid; clr: saved since clearances open the cards; les: the later cards' lessons you've finished
 let ob = ob0(), scr = 'arena';
 const T = {mode: null, step: null, clock: 0, hint: null, hintT: 0, after: null, lane: null, botNext: 0, fire: 0, slow: 1, idle: 0, quiet: 0, hold: 0, endAct: null, thrown: false, replay: false};
 const STEPS = ['spear', 'curve', 'wall', 'match', 'chest', 'upgrade', 'create', 'crawl', 'match2', 'done'];
@@ -1733,7 +1734,7 @@ function loadOb(o) {             // only known steps and sane counts, so a damag
   n.old = !!o.old;
   for (const k in n.mats) n.mats[k] = cnt(o.mats && o.mats[k]);
   const copies = {};
-  for (const k in n.lvl) { copies[k] = cnt(o.copies && o.copies[k]); n.lvl[k] = clamp(Math.floor(+(o.lvl && o.lvl[k]) || 1), 1, MAXLV); }
+  for (const k in n.lvl) { copies[k] = cnt(o.copies && o.copies[k]); n.lvl[k] = LFRarity.fit(k, o.lvl && o.lvl[k]); }   // (a level from before the rarities (2026-12-18) goes up to the next one its rarity has, never down)
   if (o.v === 2) {               // before blueprints: the first chest now also holds Hydrogen, Fluorine and the Acid Crawler's blueprint
     n.won = o.got ? 1 : 0; n.opened = o.got && !o.chest ? 1 : 0;
     if (n.opened) { n.mats.H += 1; n.mats.F += 1; }
@@ -1764,7 +1765,7 @@ function loadOb(o) {             // only known steps and sane counts, so a damag
     if (ball) n.bp.ball = 1;   // a ball made in v34's training stays yours
   }
   if (o.cards && typeof o.cards === 'object') for (const k in n.cards) { n.cards[k] = cnt(o.cards[k]); }
-  for (const k in n.bp) if (!n.bp[k]) { n.own[k] = 0; copies[k] = 0; n.lvl[k] = 1; n.cards[k] = 0; }
+  for (const k in n.bp) if (!n.bp[k]) { n.own[k] = 0; copies[k] = 0; n.lvl[k] = LFRarity.of(k).start; n.cards[k] = 0; }
   if (o.v < 8) for (const k in copies) for (const m in CARDS[k].need) n.mats[m] = cnt(n.mats[m] + copies[k] * CARDS[k].need[m]);   // a card's copies are its atoms now: each crafted copy turns back into its recipe
   n.got = n.won > 0; n.chest = n.won - n.opened;
   n.cp = o.cp != null ? clamp(cnt(o.cp), 0, n.opened) : n.step === 'done' ? n.opened : 0;   // before chests held coins: the ones already opened pay out now, unless training is over
@@ -1772,7 +1773,7 @@ function loadOb(o) {             // only known steps and sane counts, so a damag
   else if (n.opened >= LAST) n.step = 'done';
   else if (PART[n.step] !== n.opened) n.step = AFTER[n.opened] || 'match';   // ...or handed out twice
   if (o.v === 2 && n.opened && !n.chest) n.step = 'create';
-  if (n.step === 'upgrade' && !['spear', 'wall'].some(k => n.lvl[k] < MAXLV && Object.keys(CARDS[k].need).every(m => n.mats[m] >= CARDS[k].need[m] * upNeed(n.lvl[k]))))
+  if (n.step === 'upgrade' && !['spear', 'wall'].some(k => !LFRarity.top(k, n.lvl[k]) && Object.keys(CARDS[k].need).every(m => n.mats[m] >= CARDS[k].need[m] * LFRarity.need(k, n.lvl[k]))))
     n.step = 'create';             // nothing left to upgrade: on to the blueprint
   for (const [mk, ks, les, mt] of MAKES) {   // a card's lesson once the card is made, and not before
     const all = ks.every(k => n.own[k]);
@@ -2001,7 +2002,7 @@ function readMark(s, pts, noX) {  // a finished stroke, read together with the o
 
 // ---------- game state ----------
 const slots0 = () => Array(C.slots).fill(null);
-function side(s) { return {side: s, hp: C.hp, max: C.hp, slots: slots0(), lv: {spear: 1, wall: 1, crawler: 1, hand: 1, ball: 1, laser: 1, mirror: 1, bear: 1, battery: 1, frog: 1, well: 1}, walls: [], hurt: 0, impacts: [], full: 0}; }
+function side(s) { return {side: s, hp: C.hp, max: C.hp, slots: slots0(), lv: LFRarity.starts(KINDS), walls: [], hurt: 0, impacts: [], full: 0}; }
 // health comes from levels (js/core/level.js): yours from your RP; the other side's from theirs
 const myHp = () => LFSave.pro ? LFProgress.maxHp() : C.hp;
 const myLevel = () => LFSave.pro ? LFProgress.level().level : 1;
@@ -2719,7 +2720,7 @@ function fxFrogGone(x, y, how, o) {   // 0: a star, bomb, beam or shock broke it
 // going, or stays where it was dragged. The other side's stars and bombs meet the ball itself, a beam burns it and a battery's shock breaks it ----------
 const WST = ['idle', 'roll', 'open'];   // an 8 Ball's states, in the order the duel sends them (gone ones aren't sent)
 const WGONE = ['out', 'fizzle', 'broke', 'beam', 'shock', 'scrap'];   // how one goes: its life over (it implodes), never flicked, a star or bomb broke it, a beam, a battery's shock, double-tapped away
-const wellStrength = (lv, gap = 0) => LFBalance.RULES.pull(CARDS.well, lv, gap);   // its strength against a thing gap levels above it: each level takes some off
+const wellStrength = (lv, gap = 0) => LFBalance.RULES.pull(CARDS.well, lv, gap, CARDS.well.start);   // its strength against a thing gap levels above it: each level takes some off
 const wellPeak = lv => H * CARDS.well.force * wellStrength(clamp(lv | 0, 1, MAXLV));   // how hard a level's 8 Ball pulls things of its own level, at the edge of its core (arena units a second²)
 function wellGrip(w, o, what) {   // how much of that it has on o (of card what): by the level between them
   if (!o) return 1;
@@ -6060,7 +6061,7 @@ function hostIn(g) {              // host: your friend's stroke, card levels and
   net.foeWait = !!g.wt;
   const Hs = clamp(num(g.H, H), 200, 2400), lv = arr(g.lv);
   net.foeInk = unpackInk(g.ink, Hs);
-  net.foeLv = Object.fromEntries(KINDS.map((k, i) => [k, clamp(num(lv[i], 1) | 0, 1, MAXLV)]));
+  net.foeLv = Object.fromEntries(KINDS.map((k, i) => [k, LFRarity.fit(k, num(lv[i], 1) | 0)]));   // (a phone with an older game may still say a level its rarity doesn't have)
   G.b.lv = Object.assign({}, net.foeLv);
   const mh = clamp(num(g.mh, C.hp) | 0, C.hp, LFLevel.maxHp());   // their health, from their level (an older app doesn't say: the standard)
   if (mh !== net.foeHp) { net.foeHp = mh; fitHp(G.b, mh); }
@@ -6423,7 +6424,7 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     nextW.push(w);
   }
   G.wells = nextW;
-  if (Array.isArray(g.lv)) G.b.lv = Object.fromEntries(KINDS.map((k, i) => [k, clamp(num(g.lv[i], 1) | 0, 1, MAXLV)]));   // the host's card levels, for their chips
+  if (Array.isArray(g.lv)) G.b.lv = Object.fromEntries(KINDS.map((k, i) => [k, LFRarity.fit(k, num(g.lv[i], 1) | 0)]));   // the host's card levels, for their chips
   const mx = arr(g.mx), mP = clamp(num(mx[1], C.hp) | 0, C.hp, LFLevel.maxHp()), mB = clamp(num(mx[0], C.hp) | 0, C.hp, LFLevel.maxHp());   // each side's health as the host plays it (an older host: the standard)
   const hp = arr(g.hp), hP = clamp(num(hp[1], mP), 0, mP), hB = clamp(num(hp[0], mB), 0, mB);
   if (hP !== G.p.hp || hB !== G.b.hp || mP !== G.p.max || mB !== G.b.max) { G.p.max = mP; G.b.max = net.foeHp = mB; G.p.hp = hP; G.b.hp = hB; hud(); }
@@ -11943,7 +11944,7 @@ function kitTint(rgb) {            // the light in a reward's own colour (a halo
 function kitGeo() {                // the stage: over the open case, sized to the room there
   const L = KIT.L, top = Math.max(L.H * 0.075, 46), foot = L.H * (KIT.st ? 0.555 : 0.56), band = Math.max(190, foot - top);
   const P = clamp(band * 0.45, 92, Math.min(190, L.W * 0.46)), qz = clamp(P * 0.33, 32, 58), nz = clamp(P * 0.13, 16, 23);
-  const qy = P * 0.6 + qz * 0.5, ny = qy + qz * 0.58 + nz * 0.95, by = ny + nz * 1.75, gh = P * 0.58 + by + nz * 0.7;   // under the picture: its amount, its name, and a card's way to its next level
+  const qy = P * 0.6 + qz * 0.5, ny = qy + qz * 0.58 + nz * 1.2, by = ny + nz * 2.65, gh = P * 0.58 + by + nz * 0.7;   // under the picture: its amount, its name and rarity, and a card's way to its next level
   return {x: L.W / 2, y: top + Math.max(0, (band - gh) * 0.5) + P * 0.58, P, qy, qz, ny, nz, by, W: L.W, band, top};
 }
 function kitSpots(n, g) {          // where n atoms stand, together, round the stage's middle: rows of up to four
@@ -11960,7 +11961,7 @@ function kitStageEl(it) {          // a beat's picture on the stage, its amount,
   }
   const pic = it.kind === 'coin' ? '<span class="crspin"></span>' : it.kind === 'bucks' ? '<span class="crspin pt"></span>' : hexCard(it.k, it.kind === 'bp' ? 'bp' : 'own');
   const name = it.kind === 'coin' ? 'Credits' : it.kind === 'bucks' ? LF_CONFIG.premium : CARDS[it.k].name, bar = it.way ? `<span class="kst-bar${it.way.ok ? ' ok' : ''}"><i></i><b>${it.way.top ? 'MAX' : `${it.way.have}/${it.way.need}`}</b></span>` : '';
-  root.innerHTML = `<span class="kst-pic kp-${it.kind}">${pic}${it.fresh ? KNEW : ''}</span><b class="kst-q"><span class="gfx"></span></b><span class="kst-nm"><span>${name}</span>${it.kind === 'bp' ? '<small>Blueprint</small>' : ''}</span>${bar}`;
+  root.innerHTML = `<span class="kst-pic kp-${it.kind}">${pic}${it.fresh ? KNEW : ''}</span><b class="kst-q"><span class="gfx"></span></b><span class="kst-nm"><span>${name}</span>${it.kind === 'bp' ? '<small>Blueprint</small>' : it.kind === 'card' ? `<small style="color:${rarOf(it.k).col}">${rarOf(it.k).name}</small>` : ''}</span>${bar}`;
   box.appendChild(root);
   return {root, p: root.children[0], q: root.children[1], qt: root.children[1].firstElementChild, nm: root.children[2], bar: root.children[3] || null, fill: root.querySelector('.kst-bar i')};
 }
@@ -11979,7 +11980,7 @@ function kitNext() {               // the next beat, up out of the case
   const many = it.kind === 'atoms' ? it.list.length : 1;
   Object.assign(it, {shown: -1, punched: false, landed: false, home: false, P: 0, lit: 0, s: 1, t0: t, ta: t + (reduce ? 0.2 : KQ.rise + (many - 1) * KQ.gap), cd: it.kind !== 'atoms' && it.n > 1 && !reduce ? Math.min(KQ.count, 0.2 + it.n * 0.03) : 0, sway: fr(-1, 1)});
   it.hEnd = it.ta + it.cd + (it.big ? KQ.holdBig : it.kind === 'atoms' ? KQ.holdAtoms : it.kind === 'card' ? KQ.holdCard : KQ.hold);
-  it.rgb = KLIGHT[it.big && it.kind === 'card' ? 'fresh' : it.kind]; it.tint = kitTint(it.rgb);
+  it.rgb = it.kind === 'card' ? rarOf(it.k).rgb : KLIGHT[it.kind]; it.tint = kitTint(it.rgb);
   const m = kitMouth(); it.lx = m.x; it.ly = m.y; Object.assign(it, kitStageEl(it));
   S.cur = it; S.fly.push(it); KIT.kicks.push(t); if (KIT.kicks.length > 4) KIT.kicks.shift();
   smpNamed('kfly'); buzz(6); it.snd = kitCue(it.kind === 'atoms' ? 'katoms' : 'kland', it.ta, it.big ? {vol: 1.2} : {rate: 2 ** (KSND.step * Math.min(it.i, KSND.top) / 12)});
@@ -12057,7 +12058,7 @@ function kitItemStep(it, t, g, mo) {   // one beat on its way: up out of the cas
     it.lx = x; it.ly = y; it.s = s;
     if (it.landed && it.n > 1 && !it.punched) {   // counting up, ticking higher as it goes: at most eight steps, so it never stutters
       const f = KE.out3(clamp((e - 0.03) / it.cd, 0, 1)), v = f >= 1 ? it.n : Math.max(1, Math.round(it.n * Math.floor(f * 8) / 8)), S = KIT.seq;
-      if (v !== it.shown) { it.shown = v; setText(it.qt, it.sign + v); if (v < it.n && t - (S.tick || 0) > 0.045) { S.tick = t; kitTone(f); } }
+      if (v !== it.shown) { it.shown = v; setText(it.qt, it.sign + LFUI.fmt(v)); if (v < it.n && t - (S.tick || 0) > 0.045) { S.tick = t; kitTone(f); } }
       if (f >= 1) kitPunch(it);
     }
     it.q.style.opacity = words; kPut(it.q, g.x, g.y + g.qy + wy, 1); it.nm.style.opacity = words; kPut(it.nm, g.x, g.y + g.ny + wy * 0.7, 1);
@@ -12232,13 +12233,13 @@ function kitStep(sec, fps = 60) {  // tests: run the reveal forward by sec, fram
 // What came out, in the order it is shown (beats), each with its tiles in the summary (L). ch: {mats: {O: 4}, cards: {spear: 3}, fresh: ['laser']
 // (cards of constructs you didn't have), bp: 'hand' or [...] (training's blueprints), coins, bucks}
 function kitBeats(ch, L) {
-  const B = [], bps = [].concat(ch.bp || []), fresh = ch.fresh || [], cards = Object.entries(ch.cards || {}).filter(c => c[1] > 0 && CARDS[c[0]]).sort((a, b) => a[1] - b[1]), atoms = Object.keys(MATS).filter(k => ch.mats && ch.mats[k]).map(k => [k, ch.mats[k]]);
-  const says = k => k === 'coin' ? 'Credits' : k === 'bucks' ? LF_CONFIG.premium : MATS[k] || CARDS[k].name, tile = (cls, k, html) => `<div class="loot ${cls}" data-k="${k}" title="${says(k)}">${html}</div>`, way = (k, n) => { const top = ob.lvl[k] >= MAXLV, have = top ? 1 : upHave(k), need = top ? 1 : upCost(k); return {top, have, need, was: top ? 1 : Math.max(0, have - n), ok: !top && have >= need}; };
+  const B = [], bps = [].concat(ch.bp || []), fresh = ch.fresh || [], cards = Object.entries(ch.cards || {}).filter(c => c[1] > 0 && CARDS[c[0]]).sort((a, b) => LFRarity.by(a[0], b[0]) || a[1] - b[1]), atoms = Object.keys(MATS).filter(k => ch.mats && ch.mats[k]).map(k => [k, ch.mats[k]]);
+  const says = k => k === 'coin' ? 'Credits' : k === 'bucks' ? LF_CONFIG.premium : MATS[k] || CARDS[k].name, tile = (cls, k, html) => `<div class="loot ${cls}" data-k="${k}" title="${says(k)}">${html}</div>`, way = (k, n) => { const top = atTop(k), have = top ? 1 : upHave(k), need = top ? 1 : upCost(k); return {top, have, need, was: top ? 1 : Math.max(0, have - n), ok: !top && have >= need}; };
   const cardTile = (k, n, isNew) => tile('cd' + (isNew ? ' new' : ''), k, `<span class="kcd">${hexCard(k, 'own')}${isNew ? KNEW : ''}</span><span class="q gfx">×${n}</span>`);
   const old = cards.filter(c => !fresh.includes(c[0])), neu = cards.filter(c => fresh.includes(c[0])), top = [], low = [];
-  if (ch.coins) { B.push({kind: 'coin', k: 'coin', n: ch.coins, sign: '+'}); low.push(tile('coin', 'coin', `<span class="coin-ic"><span class="crspin rest"></span></span><span class="q gfx">+${ch.coins}</span>`)); }
+  if (ch.coins) { B.push({kind: 'coin', k: 'coin', n: ch.coins, sign: '+'}); low.push(tile('coin', 'coin', `<span class="coin-ic"><span class="crspin rest"></span></span><span class="q gfx">+${LFUI.fmt(ch.coins)}</span>`)); }
   if (atoms.length) B.push({kind: 'atoms', k: 'atoms', list: atoms, n: atoms.reduce((s, a) => s + a[1], 0), sign: '×'});
-  for (const [k, n] of old) { B.push({kind: 'card', k, n, sign: '×', way: way(k, n)}); top.push(cardTile(k, n)); }
+  for (const [k, n] of old) { B.push({kind: 'card', k, n, sign: '×', way: way(k, n), big: rarOf(k).rank > 1}); top.push(cardTile(k, n)); }
   for (const k of bps) { B.push({kind: 'bp', k, n: 1, sign: '', big: true}); top.push(tile('bp', k, `<span class="kcd">${hexCard(k, 'bp')}</span><span class="q">Blueprint</span>`)); }
   for (const [k, n] of neu) { B.push({kind: 'card', k, n, sign: '×', fresh: true, big: true}); top.push(cardTile(k, n, true)); }
   if (ch.bucks) { B.push({kind: 'bucks', k: 'bucks', n: ch.bucks, sign: '+', big: true}); low.push(tile('bucks rare', 'bucks', `<span class="coin-ic"><span class="crspin pt rest"></span></span><span class="q gfx">+${ch.bucks}</span>`)); }
@@ -12750,7 +12751,7 @@ function atomTurn(ab, m, deg) {     // shows the atom turned deg clockwise: the 
 }
 const stOf = k => ob.own[k] ? 'own' : ob.bp[k] ? 'bp' : 'lock';
 const BPLINES = `<svg viewBox="0 0 100 115.47" preserveAspectRatio="none" aria-hidden="true"><g fill="none" stroke="#e6fbff"><path d="${hexD(0.72)}" stroke-width=".8" stroke-dasharray="2.6 2"/><path d="M50 18V98M14 57.7H86" stroke-width=".5" stroke-dasharray="1.2 1.8" opacity=".8"/><circle cx="50" cy="57.7" r="16" stroke-width=".6" opacity=".75"/><path d="M24 92H44M24 89.5V94.5M44 89.5V94.5M80 30V50M77.5 30H82.5M77.5 50H82.5" stroke-width=".6" opacity=".85"/></g></svg>`;
-const hexCard = (k, st) => `<span class="hx st-${st}"><span class="hx-face">${hexFace(k)}</span>` +
+const rarOf = k => LFRarity.of(k), hexCard = (k, st) => `<span class="hx st-${st}${st === 'own' ? ` rar" style="--rc:${rarOf(k).col}` : ''}"><span class="hx-face">${hexFace(k)}</span>` +
   (st === 'bp' ? `<span class="hx-bp"></span><span class="hx-grid">${BPLINES}</span>` : st === 'lock' ? '<span class="hx-lk"><svg><use href="#i-lock"/></svg></span>' : '') + '</span>';
 const SOON = `<span class="hx hx-soon"><svg viewBox="0 0 100 115.47" preserveAspectRatio="none" aria-hidden="true"><path d="${hexD(0.95)}" fill="#ffffff8c" stroke="#a9c1c9" stroke-width="1.1" stroke-dasharray="3.2 3"/><text x="50" y="61" text-anchor="middle" font-family="Exo,'Barlow Condensed',sans-serif" font-weight="800" font-size="8.5" letter-spacing="1.2" fill="#8ea6ae">MORE SOON</text></svg></span>`;
 const cellOf = k => $('cardsL').querySelector(`.hcell[data-k="${k}"]`);
@@ -12771,14 +12772,17 @@ const secs = v => (Math.round(v * 10) / 10) + ' s';
 const saving = () => { const r = {}; for (const k of CRAFT) if (ob.bp[k] && !ob.own[k]) for (const m in CARDS[k].need) r[m] = (r[m] || 0) + CARDS[k].need[m]; return r; };   // elements a blueprint is waiting on
 const hasMats = (k, keep = {}) => Object.keys(CARDS[k].need).every(m => ob.mats[m] >= CARDS[k].need[m] + (keep[m] || 0));
 const canCraft = k => !ob.own[k] && !!ob.bp[k] && hasMats(k);   // manufacturing a card: its blueprint and one recipe of atoms
-const upCost = k => ob.lvl[k] < MAXLV ? upNeed(ob.lvl[k]) : 0;
-const upCoins = k => ob.lvl[k] < MAXLV ? LFProgress.upgradeCoins(ob.lvl[k]) : 0;   // coins for the next level (none while training)
-const upHave = k => ob.own[k] && ob.lvl[k] < MAXLV ? ob.cards[k] + maxCopies(k) : 0;   // toward the next level: its own cards, and the ones your atoms stand in for (a recipe each)
+// An upgrade takes a card as many levels on as its rarity gives (js/core/rarity.js): a Standard 1, a Variant 3, a Prime 5, a Hyper 10
+const atTop = k => LFRarity.top(k, ob.lvl[k]), upTo = k => LFRarity.next(k, ob.lvl[k]);
+const upCost = k => atTop(k) ? 0 : LFRarity.need(k, ob.lvl[k]);
+const upCoins = k => atTop(k) ? 0 : LFProgress.upgradeCoins(k, ob.lvl[k]);   // credits for the next upgrade (none while training)
+const atomNeed = k => { const n = LFRarity.atoms(k), o = {}; for (const m in CARDS[k].need) o[m] = CARDS[k].need[m] * n; return o; };   // the atoms that stand in for one missing card: its recipe, as many times as one of its rarity is worth
+const upHave = k => ob.own[k] && !atTop(k) ? ob.cards[k] + maxCopies(k) : 0;   // toward the next upgrade: its own cards, and the ones your atoms stand in for
 const upFromAtoms = (k, n = upCost(k)) => Math.max(0, n - ob.cards[k]);   // how many of those n the atoms pay for: the cards go first
-const canUp = k => !!ob.own[k] && ob.lvl[k] < MAXLV && upHave(k) >= upCost(k) && LFProgress.coins() >= upCoins(k);
-const prog = k => ob.lvl[k] >= MAXLV ? 1 : Math.min(1, upHave(k) / upCost(k));   // toward the next level, 0..1
+const canUp = k => !!ob.own[k] && !atTop(k) && upHave(k) >= upCost(k) && LFProgress.coins() >= upCoins(k);
+const prog = k => atTop(k) ? 1 : Math.min(1, upHave(k) / upCost(k));   // toward the next level, 0..1
 function maxCopies(k) {             // the copies your atoms make: whole recipes, leaving what a blueprint still needs
-  const need = CARDS[k].need, keep = saving();
+  const need = atomNeed(k), keep = saving();
   return Math.max(0, Math.min(...Object.keys(need).map(m => Math.floor((ob.mats[m] - (keep[m] || 0)) / need[m]))));
 }
 function nextMove() {               // what the guide points at: a card to create, else an upgrade you can afford
@@ -12794,12 +12798,12 @@ function guide() {                  // during training: the construct to tap in 
 const clrOf = k => { const L = LFLabs.withCard(k); return L && L.n > 1 ? L.n : 0; };   // the clearance that opens a card (0: training does)
 const lockOf = k => clrOf(k) ? `Clearance ${clrOf(k)}` : 'Locked';
 function cellHTML(k) {              // one hexagon: the art, its state, and a badge along the bottom: its level and its cards toward the next (green once
-  const st = stOf(k), cd = CARDS[k], lv = ob.lvl[k], max = lv >= MAXLV, up = canUp(k), mk = st === 'bp' && canCraft(k), off = st === 'own' && !cardOn(k);   // there are enough, with an arrow once it can be upgraded), Blueprint, or Off: switched off in the balance for now
+  const st = stOf(k), cd = CARDS[k], lv = ob.lvl[k], max = atTop(k), up = canUp(k), mk = st === 'bp' && canCraft(k), off = st === 'own' && !cardOn(k);   // there are enough, with an arrow once it can be upgraded), Blueprint, or Off: switched off in the balance for now
   const have = upHave(k), cost = upCost(k);
   const tag = max ? '<i class="hbar max"><em>Max</em></i>' : `<i class="hbar${have >= cost ? ' ok' : ''}${up ? ' go' : ''}" style="--p:${prog(k).toFixed(3)}">${up ? '<svg aria-hidden="true"><use href="#i-up"/></svg>' : ''}<em>${have}/${cost}</em></i>`;
   const badge = off ? '<span class="hb lk"><b>Off</b></span>' : st === 'own' ? `<span class="hb own${up ? ' ready' : ''}${max ? ' max' : ''}"><span class="hr"><b>Lv ${lv}</b>${tag}</span></span>`
     : st === 'bp' ? `<span class="hb bp${mk ? ' ready' : ''}"><b><svg><use href="#i-bp"/></svg>Blueprint</b></span>` : `<span class="hb lk"><b>${lockOf(k)}</b></span>`;
-  const say = off ? `level ${lv}, switched off for now` : st === 'own' ? `level ${lv}${max ? ', max level' : `, ${have} of ${cost} cards to level ${lv + 1}`}${up ? ', upgrade available' : ''}` : st === 'bp' ? `blueprint${mk ? ', ready to manufacture' : ''}` : clrOf(k) ? `opens at Clearance ${clrOf(k)}` : 'locked';
+  const say = off ? `level ${lv}, switched off for now` : st === 'own' ? `level ${lv}${max ? ', max level' : `, ${have} of ${cost} cards to level ${upTo(k)}`}${up ? ', upgrade available' : ''}` : st === 'bp' ? `blueprint${mk ? ', ready to manufacture' : ''}` : clrOf(k) ? `opens at Clearance ${clrOf(k)}` : 'locked';
   return `<div class="hcell s-${st}${off ? ' off' : ''}" data-k="${k}"><button class="hex" type="button" data-k="${k}" aria-label="${cd.name}: ${say}"><span class="hs">${hexCard(k, st)}</span>${badge}</button></div>`;
 }
 function cardsUI() {
@@ -12825,9 +12829,9 @@ const P = {k: null, busy: false, timer: 0, pg: 0};
 let dpT = 0, dpDone = null;
 const DPG = ['In action', 'Statistics'];
 function statList(k) {              // [label, value now, what the next level adds (green)]
-  const cd = CARDS[k], lv = ob.lvl[k], v = stat(k, lv), nx = ob.own[k] && lv < MAXLV ? stat(k, lv + 1) : null, d = nx == null || nx === v ? '' : '+' + (nx - v);
-  const cool = ['Cooldown', secs(cdOf(k)), ''], cross = sp => ['Crosses in', secs(1 / sp), ''], hpRow = () => { const h = cd.hp[lv - 1]; return ['Health', h, nx == null || cd.hp[lv] === h ? '' : '+' + (cd.hp[lv] - h)]; };
-  const up = list => { const a = list[lv - 1], b = nx == null ? a : list[lv]; return [a, b === a ? '' : '+' + Math.round((b - a) * 10) / 10]; };
+  const cd = CARDS[k], lv = ob.lvl[k], v = stat(k, lv), lx = upTo(k), nx = ob.own[k] && !atTop(k) ? stat(k, lx) : null, d = nx == null || nx === v ? '' : '+' + (nx - v);
+  const cool = ['Cooldown', secs(cdOf(k)), ''], cross = sp => ['Crosses in', secs(1 / sp), ''], hpRow = () => { const h = cd.hp[lv - 1]; return ['Health', h, nx == null || cd.hp[lx - 1] === h ? '' : '+' + (cd.hp[lx - 1] - h)]; };
+  const up = list => { const a = list[lv - 1], b = nx == null ? a : list[lx - 1]; return [a, b === a ? '' : '+' + Math.round((b - a) * 10) / 10]; };
   const waits = cd.pOn ? [['Waits', secs(cd.pLife), '']] : [], lasts = cd.lifeOn ? [['Lasts', secs(cd.life), '']] : [];   // (six rows fit the smallest phone)
   if (k === 'spear') return [['Damage', v, d], hpRow(), cool, ...waits, cross(C.shotSpeed)];
   if (k === 'wall') return [hpRow(), cool, ...lasts, ['Laser damage', times(cd.laserK), ''], ['Width', Math.round(C.wallW * C.W), '']];
@@ -12838,7 +12842,7 @@ function statList(k) {              // [label, value now, what the next level ad
   if (k === 'mirror') return [hpRow(), ['Width', v, d], cool, ...lasts, ['Laser damage', times(cd.laserK), '']];
   if (k === 'bear') return [['Damage', ...up(cd.dmg)], hpRow(), ['Puddle size', v, d], cool, ...waits, ['Puddles last', secs(cd.pud), '']];
   if (k === 'frog') return [['Stomach', v, d], hpRow(), cool, ...waits, ['Tongue reach', pct(cd.reach), ''], ...(cd.spring ? [['Smash', ...up(cd.smash)]] : [])];
-  if (k === 'well') return [['Field', v, d], hpRow(), ['Pull strength', ...up(Array.from({length: Math.min(MAXLV, lv + 1)}, (_, i) => wellStrength(i + 1)))], cool, ...waits, ['Pulls for', secs(cd.lifeOn ? cd.life : cd.energy[lv - 1] / cd.use), '']];
+  if (k === 'well') return [['Field', v, d], hpRow(), ['Pull strength', ...up(Array.from({length: Math.min(MAXLV, lx)}, (_, i) => wellStrength(i + 1)))], cool, ...waits, ['Pulls for', secs(cd.lifeOn ? cd.life : cd.energy[lv - 1] / cd.use), '']];
   if (k === 'battery') return [['Charge', v, d], hpRow(), cool, ...lasts, ['Laser shots', Math.floor(v / CARDS.laser.drain), ''], ['Charge radius', cd.radius, '']];
   return [[cd.stat, v, d], cool];
 }
@@ -12848,12 +12852,12 @@ function needHTML(k) {             // beside Craft Construct: each atom the card
 }
 const shortOf = k => Object.entries(CARDS[k].need).filter(([m, q]) => ob.mats[m] < q).map(([m, q]) => `${q - ob.mats[m]} more ${MATS[m]}`).join(' and ');
 function upShort(k) {               // the atoms still missing for the cards it's short of (leaving what a blueprint is waiting on): [[m, n]]
-  const cost = upFromAtoms(k), keep = saving(), need = CARDS[k].need;
+  const cost = upFromAtoms(k), keep = saving(), need = atomNeed(k);
   return Object.keys(need).map(m => [m, need[m] * cost - (ob.mats[m] - (keep[m] || 0))]).filter(([, n]) => n > 0);
 }
 function upWhy(k) {                 // why it can't be upgraded yet: the cards short, or the atoms that would stand in for them; else the coins
   const short = upShort(k), n = upCost(k) - upHave(k);
-  return short.length ? `Needs ${n} more card${n > 1 ? 's' : ''}, or ${short.map(([m, n]) => `${n} ${m}`).join(' and ')}` : `${upCoins(k) - LFProgress.coins()} more credits needed`;
+  return short.length ? `Needs ${n} more card${n > 1 ? 's' : ''}, or ${short.map(([m, n]) => `${n} ${m}`).join(' and ')}` : `${LFUI.fmt(upCoins(k) - LFProgress.coins())} more credits needed`;
 }
 function sprite(k, away) {          // the construct as it looks in battle: a frame of its sheet, the star's picture, or its drawing
   const bg = (src, w, h, x, y) => `background-image:url(${src});background-size:${w * 100}% ${h * 100}%;background-position:${w > 1 ? x / (w - 1) * 100 : 0}% ${h > 1 ? y / (h - 1) * 100 : 0}%`;
@@ -12968,10 +12972,10 @@ function footHTML(k) {              // the bottom of the panel: what you can do 
   if (st === 'lock') { const n = CHESTS.findIndex(c => c && [].concat(c.bp || []).includes(k)); return `<p class="dp-why dp-clr">${n > 0 ? `Win training game ${n} for its blueprint.` : clrOf(k) ? `Opens at Clearance ${clrOf(k)}<span><svg aria-hidden="true"><use href="#i-chemx"/></svg>${LFUI.fmt(LFLabs.byN(clrOf(k)).min)}</span>` : 'Its blueprint isn’t out yet.'}</p>`; }
   if (st === 'bp') return `${needHTML(k)}<button id="dpMake" class="dp-go make" type="button">Craft Construct</button>`;
   const learn = toLearn(k) ? '<button id="dpLearn" class="dp-go make pulse" type="button">Learn</button>' : '';   // its lesson, until you've finished it
-  if (lv >= MAXLV) return learn || '<p class="dp-max">Card is at Max Level</p>';
+  if (atTop(k)) return learn || '<p class="dp-max">Card is at Max Level</p>';
   const uc = upCoins(k), ok = canUp(k), short = upShort(k), miss = upCost(k) - upHave(k), fill = ok ? upFromAtoms(k) : 0, ats = (a, cls) => `<span class="dp-ats ${cls}">${a.map(([m, n]) => `<i>${atile(m)}<b>${n}</b></i>`).join('')}</span>`;   // the atoms that stand in for cards: what an upgrade would use, or what is still missing
-  const why = ok ? `Level ${lv + 1} is ready!${fill ? ats(Object.entries(CARDS[k].need).map(([m, q]) => [m, q * fill]), 'use') : ''}` : short.length ? `${miss} more card${miss > 1 ? 's' : ''} or${ats(short, 'lack')}` : upWhy(k);
-  return `${learn || `<p class="dp-why${ok ? ' go' : ''}">${why} <span class="dp-xp">+${LFProgress.upgradeXp(lv + 1)} RP</span></p>`}<button id="dpUp" class="dp-go up${ok ? ' ready' : ' off'}" type="button" aria-disabled="${!ok}">Upgrade<small>${uc ? `<svg aria-hidden="true"><use href="#i-coin"/></svg>${uc}` : 'Free'}</small></button>`;
+  const why = ok ? `Level ${upTo(k)} is ready!${fill ? ats(Object.entries(atomNeed(k)).map(([m, q]) => [m, q * fill]), 'use') : ''}` : short.length ? `${miss} more card${miss > 1 ? 's' : ''}${short.some(a => a[1] > 99) ? ' needed' : ` or${ats(short, 'lack')}`}` : upWhy(k);   // (hundreds of atoms, for a rare card, aren't worth saying)
+  return `${learn || `<p class="dp-why${ok ? ' go' : ''}">${why} <span class="dp-xp">+${LFUI.fmt(LFProgress.upgradeXp(k, lv))} RP</span></p>`}<button id="dpUp" class="dp-go up${ok ? ' ready' : ' off'}" type="button" aria-disabled="${!ok}">Upgrade<small>${uc ? `<svg aria-hidden="true"><use href="#i-coin"/></svg>${LFUI.fmt(uc)}` : 'Free'}</small></button>`;
 }
 function barHTML(k) {               // under the card: progress to the next level, its own cards and the ones your atoms stand in for, in one colour; green with an arrow once it is enough
   const have = upHave(k), cost = upCost(k), ok = have >= cost;
@@ -12979,15 +12983,16 @@ function barHTML(k) {               // under the card: progress to the next leve
 }
 function renderPanel(o = {}) {
   const k = P.k; if (!k) return;
-  const cd = CARDS[k], st = stOf(k), lv = ob.lvl[k], max = lv >= MAXLV, own = st === 'own';
+  const cd = CARDS[k], st = stOf(k), lv = ob.lvl[k], max = atTop(k), own = st === 'own';
   if (!o.keepArt) $('dpArt').innerHTML = hexCard(k, st);
+  $('dpArt').style.setProperty('--rc', rarOf(k).col);
   $('dpHero').className = 'dp-hero st-' + st; $('dpHero').innerHTML = sprite(k);
   $('dpName').textContent = cd.name;
   const L = $('dpLv'); L.className = 'dp-lv' + (own ? max ? ' max' : '' : st === 'bp' ? ' bp' : ' lk');
   L.textContent = own ? `Level ${lv}` : st === 'bp' ? 'Blueprint' : 'Locked';
-  $('dpChips').innerHTML = `<div class="dpc"><b>Rarity</b><span>${cd.rarity || 'Standard'}</span></div><div class="dpc"><b>Type</b><span>${cd.type || 'Construct'}</span></div>`;
+  $('dpChips').innerHTML = `<div class="dpc"><b>Rarity</b><span style="color:${rarOf(k).col}">${rarOf(k).name}</span></div><div class="dpc"><b>Type</b><span>${cd.type || 'Construct'}</span></div>`;
   const bar = $('dpBar'); bar.hidden = !own || max;
-  if (!bar.hidden) { const [h, ok] = barHTML(k); bar.innerHTML = h; bar.classList.toggle('ready', ok); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', `Toward level ${lv + 1}`); bar.setAttribute('aria-valuemin', 0); bar.setAttribute('aria-valuemax', upCost(k)); bar.setAttribute('aria-valuenow', Math.min(upHave(k), upCost(k))); }
+  if (!bar.hidden) { const [h, ok] = barHTML(k); bar.innerHTML = h; bar.classList.toggle('ready', ok); bar.setAttribute('role', 'progressbar'); bar.setAttribute('aria-label', `Toward level ${upTo(k)}`); bar.setAttribute('aria-valuemin', 0); bar.setAttribute('aria-valuemax', upCost(k)); bar.setAttribute('aria-valuenow', Math.min(upHave(k), upCost(k))); }
   $('dpSc').innerHTML = pagesHTML(k);
   $('dpDots').innerHTML = DPG.map((t, i) => `<button type="button" role="tab" data-pg="${i}" aria-label="${t}"></button>`).join('');
   $('dpFoot').innerHTML = footHTML(k);
@@ -13089,13 +13094,13 @@ function barFrom(was) {             // the progress bar grows (or drains) from w
   const to = i.style.width; i.style.transition = 'none'; i.style.width = (was * 100).toFixed(1) + '%'; void i.offsetWidth; i.style.transition = ''; i.style.width = to;
 }
 function doUpgrade() {
-  const k = P.k; if (!k || P.busy || ob.lvl[k] >= MAXLV) return;
+  const k = P.k; if (!k || P.busy || atTop(k)) return;
   if (!canUp(k)) { toast(upWhy(k)); buzz(8); return; }   // the button stays where it is: tapping it says what's missing
-  const n = upFromAtoms(k), toks = n ? tokens() : [], mats = Object.assign({}, ob.mats), lv0 = LFProgress.level().level; if (!upgrade(k)) return;
+  const n = upFromAtoms(k), toks = n ? tokens() : [], mats = Object.assign({}, ob.mats), lv0 = LFProgress.level().level, rp = LFProgress.upgradeXp(k, ob.lvl[k]); if (!upgrade(k)) return;
   if (n) flyAtoms(toks, n); else setTimeout(() => { if (P.k) fxArt('absorb', ''); }, 120); sfx('up'); buzz([20, 40, 30]);   // the atoms it took stream into the card (none, when its own cards were enough)
   renderPanel({keepArt: true}); barFrom(1);
   fxArt('lvup', 'gold', `Level ${ob.lvl[k]}!`);
-  LFUI.level.gained(LFProgress.upgradeXp(ob.lvl[k]), lv0);   // the RP it earned toward your level (and a new level's health)
+  LFUI.level.gained(rp, lv0);   // the RP it earned toward your level (and a new level's health)
   const lv = $('dpLv'); if (lv) lv.classList.add('bump');
   const st = $('dpSc').querySelector('.sg div'); if (st) st.classList.add('flash');   // the stat the level raised
   buildUI(mats);
@@ -13144,13 +13149,13 @@ function craft(k) {                 // manufactures a card from its blueprint: s
   const mk = MAKE[ob.step]; if (mk && mk[1].every(q => ob.own[q])) ob.step = mk[2];   // all of this step's new cards made: on to their lesson
   save(); return true;
 }
-function upgrade(k) {               // spends the next level's cards (its own first, then a recipe of atoms for each one missing) and its coins, and raises the level, in one save
+function upgrade(k) {               // spends the next upgrade's cards (its own first, then atoms for each one missing) and its credits, and raises the card by its rarity's levels, in one save
   if (!CARDS[k] || !canUp(k)) return false;
-  const uc = upCoins(k); if (uc && !LFProgress.spend(uc)) return false;
+  const uc = upCoins(k), rp = LFProgress.upgradeXp(k, ob.lvl[k]), need = atomNeed(k); if (uc && !LFProgress.spend(uc)) return false;
   const n = upFromAtoms(k); ob.cards[k] -= upCost(k) - n;
-  for (const m in CARDS[k].need) ob.mats[m] -= CARDS[k].need[m] * n;
-  ob.lvl[k]++;
-  LFProgress.gainXp(LFProgress.upgradeXp(ob.lvl[k]));   // RP toward your level (js/core/level.js), saved with the rest
+  for (const m in need) ob.mats[m] -= need[m] * n;
+  ob.lvl[k] = upTo(k);
+  LFProgress.gainXp(rp);   // RP toward your level (js/core/level.js), saved with the rest
   if (ob.step === 'upgrade') ob.step = !ob.bp.crawler ? 'done' : ob.own.crawler ? MAKE.create[2] : 'create';   // next: the blueprint, or its lesson if the card is already made
   save(); if (uc) LFUI.chips(); return true;
 }
@@ -13197,7 +13202,7 @@ function labBoot() {
 
 // Test hooks (used by the automated checks; harmless in play)
 window.LF = {
-  C, CARDS, BAL, BALS, balanceSet, useBalance, cardOn, cdOf, late, levelOf, levelGap, shareCost, wellStrength, wellLeft, lifeFull, timeK, things, heavies, eatSecs, zoneOf, statList, UPGRADE, EL, gesture, parts: {resample, botSpear, botSwipe, botBolt, botC, place}, get taps() { return SMP.tap.n; }, get clicks() { return SMP.click.n; }, get smpN() { return Object.fromEntries(Object.entries(SMP).map(([k, S]) => [k, S.n])); }, get fights() { return SMP.fight.n; }, get labs() { return SMP.lab.n; }, get shops() { return SMP.shop.n; }, get sands() { return SMP.sand.n; }, get sandOn() { return !!SMP.sand.last; }, get gos() { return SMP.go.n; }, get salts() { return {summon: SMP.summon.n, throw: SMP.throw.n, hit: SMP.hit.n}; }, get handSnds() { return {up: SMP.handup.n, catch: SMP.catch.n, swing: SMP.swing.n, upAt: SMP.handup.at0, swingAt: SMP.swing.at0}; }, HANDPOP, HANDTHROW,
+  C, CARDS, BAL, BALS, balanceSet, useBalance, cardOn, cdOf, late, levelOf, levelGap, shareCost, wellStrength, wellLeft, lifeFull, timeK, things, heavies, eatSecs, zoneOf, statList, EL, gesture, parts: {resample, botSpear, botSwipe, botBolt, botC, place}, get taps() { return SMP.tap.n; }, get clicks() { return SMP.click.n; }, get smpN() { return Object.fromEntries(Object.entries(SMP).map(([k, S]) => [k, S.n])); }, get fights() { return SMP.fight.n; }, get labs() { return SMP.lab.n; }, get shops() { return SMP.shop.n; }, get sands() { return SMP.sand.n; }, get sandOn() { return !!SMP.sand.last; }, get gos() { return SMP.go.n; }, get salts() { return {summon: SMP.summon.n, throw: SMP.throw.n, hit: SMP.hit.n}; }, get handSnds() { return {up: SMP.handup.n, catch: SMP.catch.n, swing: SMP.swing.n, upAt: SMP.handup.at0, swingAt: SMP.swing.at0}; }, HANDPOP, HANDTHROW,
   get laserSnds() { const k = w => [...LASERSND.keys()].filter(id => id.endsWith(w)).length; return {n: SMP.charge.n, at: SMP.charge.at0, playing: k('c'), cut: SMP.charge.cut, len: SMP.charge.buf ? SMP.charge.buf.duration : 0, shots: SMP.shot.n, shotAt: SMP.shot.at0, firing: k('f'), shotCut: SMP.shot.cut, shotLen: SMP.shot.buf ? SMP.shot.buf.duration : 0, downs: SMP.down.n, downLen: SMP.down.buf ? SMP.down.buf.duration : 0}; },
   get wallSnds() { return {up: SMP.wallup.n, smash: SMP.smash.n, upAt: SMP.wallup.at0, playing: WALLSND.length}; }, WALL: {CRACK: WALLCRACK, SET: WALLSET, THUMP: WALLTHUMP, LURCH: WALLLURCH, LAND: WALLLAND}, wallLook: w => wallLook(w), handLook: h => handLook(h), cannonLook: c => { const b = cannonAge(c); return {b, build: cannonBuild(b), yaw: cannonYaw(c), pop: cannonPop(b)}; }, cannonBuild: b => cannonBuild(b),
   CANNON: {SET: CANNONSET, LOCK: CANNONLOCK, POWER: CANNONPOWER, STEP: CANNONSTEP, LIT: CANNONLIT, RUSH: CANNONRUSH, UP: CANNONUP, PARTS: CANNONPARTS, HATCH: CANNONHATCH},
