@@ -12,6 +12,8 @@ Export each one as a WAV with the name shown, into `~/Desktop/Lab Fighters Sound
 
 **Already yours:** Salt Ninja Star (summon, throw, impact), Silica Wall (deploy, break), Rubber Hand (deploy, swing/throw), Laser Cannon (deploy, charge, shooting), Acid Crawler (deploy, walk, eating, dying, its sac blowing up at three sizes), the Laboratory, Shop and Sandbox tabs, the FIGHT button with "Fight!", the countdown (3, 2, 1, FIGHT! with your beeps, horn and announcer), the knockout's three announcer lines, the hit on a robot (Opponent Player Hit), the menu music and the two match songs. Since 15 December: every plain button's click, the Lab's cards, the Bad Pass, the flying robot, all of Customize, the FIGHT tube, the search and the versus screen. Since 17 December: buying something, and opening a case.
 
+**Being reviewed:** since 18 December 2026 there is an ElevenLabs sound, two takes each, for 113 of the moments below that had a beep (`tools/sfx/`). None is in the game until you pick it, so they still say silent or beep here.
+
 When a chat adds one of these, it ticks it off here.
 
 ---

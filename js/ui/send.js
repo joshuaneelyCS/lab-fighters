@@ -41,7 +41,7 @@ LFUI.add('send', (() => {
     A.sync().then(() => { if (A.info.state === 'saved' && s) s.took(id); });
   }
   const img = (src, cls = '') => `<img class="${cls}" src="${src}" alt="" draggable="false" decoding="async">`;
-  const PIC = {coins: 'media/shop/cr-m.webp?v=1', bucks: 'media/shop/pc-stack.webp?v=1', skin: id => `media/social/bot-${id}.webp?v=2`, kase: t => `media/shop/c-${t}.webp?v=1`, song: 'media/vinyl/record.webp?v=1'};
+  const PIC = {coins: 'media/shop/cr-m.webp?v=2', bucks: 'media/shop/pc-stack.webp?v=2', skin: id => `media/social/bot-${id}.webp?v=2`, kase: t => `media/shop/c-${t}.webp?v=2`, song: 'media/vinyl/record.webp?v=1'};
   const nameOf = {
     skin: id => (LF_CONFIG.skins.find(s => s.id === id) || {}).name || id,
     song: id => ((LF_CONFIG.songs || []).find(s => s.id === id) || {}).name || id,

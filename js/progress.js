@@ -109,7 +109,7 @@ window.LFProgress = (() => {
   function exchange(id) {
     const it = (CF().exchange || []).find(s => s.id === id), p = pro();
     if (!it || !p.tutorial || p.bucks < it.bucks) return null;
-    const coins = pays(it.coins); p.bucks -= it.bucks; p.coins += coins;
+    const coins = it.coins; p.bucks -= it.bucks; p.coins += coins;
     save();
     return {item: it, coins, bucks: it.bucks};
   }
