@@ -445,8 +445,8 @@ Every player's game is kept on the phone first, as always, and in an account on 
 
 1. **Link your phone, once:** press **Play on your phone** and scan the picture with the iPhone's camera; it opens Bad Chemistry. (Or type the code beside it into the developer tools, under Balance: in the app five quick taps in the top-left corner turn those on, on the website `?dev=1`.)
 2. **Change** a number. There is nothing to save: it is kept on the server as you go, and a few seconds later it is in the practice match or the Sandbox open on that phone, with a word of what changed. What stands on the board keeps its share of health, time and cooldown; only how long a match lasts waits for the next one. **Undo** takes back one change, **Discard** all of them.
-3. **Play** on the right runs the real game on the computer with those numbers: the Sandbox or a whole match, at any levels. **Place mine / theirs** puts the construct you have open on the board.
-4. **Publish** makes them everyone's, from each player's next match on. Until then ranked matches, duels and every other phone have what they had. It asks whether you played them, there or on your phone, and once more. **History** lists every version with what changed in it and puts an older one back out.
+3. **Play** on the right runs the real game on the computer with those numbers: the Sandbox or a whole match, at any levels. It follows what you change while it is being played, as the phone does, only at once. **Place mine / theirs** puts the construct you have open on the board.
+4. **Publish** makes them everyone's, from each player's next match on. Until then ranked matches, duels and every other phone have what they had. It asks whether you played them (five seconds on the computer since the last change, or on your phone), and once more. **History** lists every version with what changed in it and puts an older one back out.
 
 **Presets** keeps configurations by name and reads and writes them as JSON files. **Compare** lists what is different between any two.
 
