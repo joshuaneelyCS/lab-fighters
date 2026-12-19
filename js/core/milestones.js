@@ -22,15 +22,15 @@ window.LFMilestones = (() => {
   const ready = pro => all().filter(m => stateOf(m, pro) === 'ready');
   const next = pro => all().find(m => m.rp > pro.rp && stateOf(m, pro) === 'locked') || null;   // the next reward above you
   function describe(reward) {          // a title and what it holds, for the road and its previews
-    const C = CF();
+    const C = CF(), pays = n => LFLevel.credits(n, window.LFSave && LFSave.pro ? LFSave.pro.xp : 0);   // (credits grow with your level)
     if (reward.lab) {
       const L = LFLabs.byN(reward.lab);
-      return {title: `Clearance ${reward.lab}: ${L.name}`, kind: 'lab', lines: reward.coins ? [`${reward.coins} credits`] : []};
+      return {title: `Clearance ${reward.lab}: ${L.name}`, kind: 'lab', lines: reward.coins ? [`${pays(reward.coins)} credits`] : []};
     }
-    if (reward.coins) return {title: `${reward.coins} credits`, kind: 'coins', lines: [`${reward.coins} credits for upgrades and the shop`]};
+    if (reward.coins) return {title: `${pays(reward.coins)} credits`, kind: 'coins', lines: [`${pays(reward.coins)} credits for upgrades and the shop`]};
     if (reward.bundle) { const n = C.bundles[reward.bundle] || C.bundles.elements; return {title: `${n} atoms`, kind: 'bundle', lines: [`${n} atoms, mostly for the constructs you have`]}; }
     if (reward.case) {
-      const K = C.cases[reward.case], lines = [`${K.cards[0]}–${K.cards[1]} construct cards`, `${K.elements[0]}–${K.elements[1]} atoms`, `${K.coins[0]}–${K.coins[1]} credits`];
+      const K = C.cases[reward.case], lines = [...Object.entries(K.cards).map(([rar, c]) => `${c.p < 1 ? `A ${Math.round(c.p * 100)}% chance of ` : ''}${c.n[0]}–${c.n[1]} ${LFBalance.RARITIES[rar].name} cards`), `${K.elements[0]}–${K.elements[1]} atoms`, `${pays(K.coins[0])}–${pays(K.coins[1])} credits`];
       if (K.bucks) lines.push(`A ${Math.round(K.bucks.p * 100)}% chance of ${K.bucks.n[0]}–${K.bucks.n[1]} ${LF_CONFIG.premium}`);
       return {title: K.name, kind: 'case', tier: reward.case, lines};
     }

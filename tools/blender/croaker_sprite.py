@@ -3,7 +3,7 @@
 #
 #   Blender -b --factory-startup --python tools/blender/croaker_sprite.py -- <frog.glb> <out dir> [preview]
 #
-# Runs in the background (no window). The camera looks down at ELEV degrees above the floor, as the Water Bearer's does.
+# Runs in the background (no window). The camera looks down at ELEV degrees above the floor, as the Water Bear's does.
 # Two frames in one row on a transparent background, FR x FR each: 0 facing you (one of theirs), 1 facing away (one of yours).
 # Writes croaker.webp and meta.json (frame size, the floor point under its middle in pixels, pixels per board unit).
 import bpy, sys, math, json, os

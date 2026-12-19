@@ -6,7 +6,7 @@ window.LFProgress = (() => {
   const subs = new Set();
   const CF = () => LF_CONFIG;
   const pro = () => LFSave.pro;
-  const inv = () => ({mats: H.ob.mats, spare: H.ob.cards, lvl: H.ob.lvl, max: H.MAXLV, bp: H.ob.bp, own: H.ob.own, cards: H.CARDS, craft: H.CRAFT});
+  const inv = () => ({mats: H.ob.mats, spare: H.ob.cards, lvl: H.ob.lvl, bp: H.ob.bp, own: H.ob.own, cards: H.CARDS, craft: H.CRAFT});
   function save() { pro().deck = H.CRAFT.filter(k => H.ob.own[k]); H.save(); emit(); }
   const emit = () => { for (const f of subs) try { f(); } catch (err) { console.error(err); } };
 
@@ -49,17 +49,16 @@ window.LFProgress = (() => {
   function startMatch(opp) { const id = LFRanked.begin(pro(), opp); save(); return id; }
   function endMatch(id, result, o = {}) { const rec = LFRanked.settle(pro(), id, result, o), opened = openCards(); if (rec && opened.length) rec.cards = opened; save(); return rec; }   // cards: what a clearance it reached opened
   // ---------- coins ----------
-  function upgradeCoins(lv) {           // coins to take a card from level lv to lv + 1 (free while training only if upgradeCoinsInTraining is off)
-    if (!pro().tutorial && !CF().upgradeCoinsInTraining) return 0;
-    return LFLevel.onward(CF().upgradeCoins, CF().upgradeCoinsStep, lv - 1);
-  }
+  const upgradeCoins = (k, lv) => !pro().tutorial && !CF().upgradeCoinsInTraining ? 0 : LFRarity.coins(k, lv);   // credits for card k's next upgrade from level lv (free while training only if upgradeCoinsInTraining is off)
+  const pays = n => LFLevel.credits(n, pro().xp);   // what a reward of n credits comes to for you: they grow with your level
+  const price = it => it.pay === 'bucks' ? it.price : LFLevel.price(it.price, pro().xp);   // and what an item of the shop costs you: a kit's credits grow with your level too, or atoms would be next to free; Platinum prices stay
   const coins = () => pro().coins;
   const bucks = () => pro().bucks;      // Platinum Credits, the premium currency
   function spend(n) { if (n < 0 || pro().coins < n) return false; pro().coins -= n; return true; }   // the caller saves
   // ---------- your level (js/core/level.js): card upgrades earn RP (pro.xp), and each level adds health ----------
   const level = () => LFLevel.of(pro().xp);
   const maxHp = () => LFLevel.hp(level().level);
-  function upgradeXp(lv) { return LFLevel.forUpgrade(lv); }   // RP for taking a card to level lv
+  const upgradeXp = (k, lv) => LFRarity.rp(k, lv);   // RP for card k's next upgrade from level lv
   function gainXp(n) {                  // the caller saves. {xp: gained, from, to: levels before and after, hp: health now}
     const p = pro(), was = level().level;
     n = Math.max(0, Math.floor(+n || 0));
@@ -76,8 +75,8 @@ window.LFProgress = (() => {
   function buy(itemId) {                // the shop's kits for credits and its cases for Platinum Credits (bundles for real money: grantPack)
     const it = CF().shop.find(s => s.id === itemId);
     const purse = it && it.pay === 'bucks' ? 'bucks' : 'coins';
-    if (!it || !pro().tutorial || pro()[purse] < it.price || !kitOpen(it)) return null;
-    pro()[purse] -= it.price; pro().bought++;
+    if (!it || !pro().tutorial || pro()[purse] < price(it) || !kitOpen(it)) return null;
+    pro()[purse] -= price(it); pro().bought++;
     let out = {item: it};
     if (it.mats) { LFRewards.grant(pro(), inv(), {coins: 0, mats: it.mats, bp: []}); out.mats = it.mats; }
     if (it.case) out.case = LFRewards.addCase(pro(), it.case, 'shop');
@@ -109,9 +108,9 @@ window.LFProgress = (() => {
   function exchange(id) {
     const it = (CF().exchange || []).find(s => s.id === id), p = pro();
     if (!it || !p.tutorial || p.bucks < it.bucks) return null;
-    p.bucks -= it.bucks; p.coins += it.coins;
+    const coins = pays(it.coins); p.bucks -= it.bucks; p.coins += coins;
     save();
-    return {item: it, coins: it.coins, bucks: it.bucks};
+    return {item: it, coins, bucks: it.bucks};
   }
   // the Bad Pass (js/core/pass.js): a tier's reward, lane 'f' (free) or 'b' (Bad), and for Platinum Credits its Bad lane or the rest of the tier you are on
   function claimPass(lane, n) { const out = LFPass.claim(pro(), inv(), lane, n, labMaxN()); if (out) save(); return out; }
@@ -167,7 +166,7 @@ window.LFProgress = (() => {
   return {
     init, save, on: f => { subs.add(f); return () => subs.delete(f); }, emit,
     get pro() { return pro(); }, get host() { return H; },
-    tutorialDone, finishTutorial, openCards, kitOpen, findRequest, startMatch, endMatch, upgradeCoins, coins, bucks, spend, level, maxHp, upgradeXp, gainXp,
+    tutorialDone, finishTutorial, openCards, kitOpen, findRequest, startMatch, endMatch, upgradeCoins, pays, price, coins, bucks, spend, level, maxHp, upgradeXp, gainXp,
     labN, labMaxN, claim, openCase, grantCase, buy, deals, dealFree, takeDeal, grantPack, exchange, claimPass, buyPass, fillPass, dailyReady, claimDaily, popPromo, takeWelcome, setIcon, setCele, setLook, hasSkin, setSkin, unlockSkin, maker, skinsAt, songs, setSong, unlockSong, inv, dev
   };
 })();

@@ -14,7 +14,7 @@ window.LFRanked = (() => {
     if (pro.settled.includes(id)) return pro.last && pro.last.id === id ? pro.last : null;   // never paid out twice
     const live = pro.live && pro.live.id === id ? pro.live : null, opp = live ? live.opp : o.opp ? slim(o.opp) : null;
     const S = pro.stats, r = LFRating.change(result, {rp: pro.rp, labMax: pro.labMax});
-    const coins = LFRating.coins(result), coins0 = pro.coins, best0 = pro.best, lab0 = LFLabs.of(pro.rp).n, labMax0 = pro.labMax;
+    const coins = LFLevel.credits(LFRating.coins(result), pro.xp), coins0 = pro.coins, best0 = pro.best, lab0 = LFLabs.of(pro.rp).n, labMax0 = pro.labMax;
     pro.rp = r.after; pro.best = Math.max(pro.best, pro.rp); pro.coins += coins;
     S.matches++;
     if (result === 'win') { S.wins++; S.streak++; S.bestStreak = Math.max(S.bestStreak, S.streak); }
@@ -37,7 +37,7 @@ window.LFRanked = (() => {
     let promoCoins = 0;
     for (let n = pro.labMax + 1; n <= LFLabs.of(pro.rp).n; n++) {
       pro.labMax = n; promoted.push(n);
-      if (!pro.promoted[n]) { pro.promoted[n] = Date.now(); pro.coins += LF_CONFIG.coins.promotion; promoCoins += LF_CONFIG.coins.promotion; pro.claimed['lab' + n] = {t: Date.now(), coins: LF_CONFIG.coins.promotion}; }
+      if (!pro.promoted[n]) { const c = LFLevel.credits(LF_CONFIG.coins.promotion, pro.xp); pro.promoted[n] = Date.now(); pro.coins += c; promoCoins += c; pro.claimed['lab' + n] = {t: Date.now(), coins: c}; }
       if (!pro.promo.includes(n)) pro.promo.push(n);
     }
     return {promoted, promoCoins};

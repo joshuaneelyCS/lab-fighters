@@ -27,7 +27,7 @@ LFUI.add('exhibits', (() => {
   const icon = r => r.lab && U.secret(LFLabs.byN(r.lab)) ? U.secretCard : U.rwIcon(r.lab ? {coins: r.coins} : r);       // (a clearance pays credits too, the moment you reach it; its cards are in its case)
   const gives = L => (U.secret(L) ? U.secretCard : L.cards.map(k => U.H.cardIcon(k)).join('')) + LFProgress.skinsAt(L.n).map(k => `<i class="bot"><img src="media/social/bot-${k.id}.webp?v=2" alt="" decoding="async"></i>`).join('');   // what a clearance opens: its cards, and a colour for your robot
   function pod(m) {                     // a reward: just the item, and Claim on it once you have reached its mark
-    const p = LFProgress.pro, st = LFMilestones.stateOf(m, p), nx = LFMilestones.next(p), x = m.kind === 'lab' && U.secret(LFLabs.byN(m.lab)), q = x ? '' : U.rwQty(m.reward), name = x ? 'A secret construct' : m.kind === 'lab' ? `${m.reward.coins} credits` : LFMilestones.describe(m.reward).title;
+    const p = LFProgress.pro, st = LFMilestones.stateOf(m, p), nx = LFMilestones.next(p), x = m.kind === 'lab' && U.secret(LFLabs.byN(m.lab)), q = x ? '' : U.rwQty(m.reward), name = x ? 'A secret construct' : m.kind === 'lab' ? `${U.rwQty(m.reward)} credits` : LFMilestones.describe(m.reward).title;
     const cls = `xb-rw ${st}${nx && nx.id === m.id ? ' next' : ''}${m.kind === 'lab' ? ' door' : ''}${m.reward.case ? ' case' : ''}`, say = `${U.esc(name)} at ${m.rp} Chemical X`, in_ = `<span class="it">${icon(m.reward)}${q ? `<b>${q}</b>` : ''}</span>`;
     return st === 'ready' ? `<button class="${cls}" type="button" data-claim="${m.id}" data-m="${m.id}" data-v="${m.rp}" aria-label="Claim ${say}">${in_}<em>Claim</em></button>`
       : `<span class="${cls}" role="img" data-m="${m.id}" data-v="${m.rp}" aria-label="${say}${st === 'claimed' ? ', claimed' : ''}">${in_}${st === 'claimed' ? `<i>${U.ic('check')}</i>` : ''}</span>`;
@@ -106,11 +106,11 @@ LFUI.add('exhibits', (() => {
   function claim(id, b) {               // paid at once: credits fall into your balance, atoms and cases open in the reveal
     const H = U.H, out = LFProgress.claim(id); H.sfx('tick'); if (!out) return redraw();
     const me = S, rw = out.reward, r = b.querySelector('.it').getBoundingClientRect(), pt = {x: r.left + r.width / 2, y: r.top + r.height / 2};
-    H.buzz([15, 30, 15]); U.burst(pt.x, pt.y, {n: 34, colors: rw.coins ? U.CREDIT : null}); if (rw.coins) U.hold(rw.coins); redraw(); H.navUI();
+    H.buzz([15, 30, 15]); U.burst(pt.x, pt.y, {n: 34, colors: rw.coins ? U.CREDIT : null}); if (rw.coins) U.hold(out.got.coins); redraw(); H.navUI();
     const p = S.page.querySelector(`[data-m="${id}"]`); if (p && !U.reduce()) p.animate([{transform: 'translateY(-50%) scale(1.12)'}, {transform: 'translateY(-50%) scale(.96)', offset: 0.5}, {transform: 'translateY(-50%)'}], {duration: 320, easing: 'ease-out'});
     if (rw.coins) {                     // your balance looks in while they land on it
       const bal = me.el.querySelector('.xb-bal'); bal.hidden = false; clearTimeout(me.bye); U.chips();
-      U.flyCoins(pt, bal.querySelector('[data-coin]'), rw.coins, {n: 10, base: LFProgress.coins() - rw.coins, done: () => { U.hold(0); U.chips(); clearTimeout(me.bye); me.bye = setTimeout(() => { bal.hidden = true; }, 1300); }});
+      U.flyCoins(pt, bal.querySelector('[data-coin]'), out.got.coins, {n: 10, base: LFProgress.coins() - out.got.coins, done: () => { U.hold(0); U.chips(); clearTimeout(me.bye); me.bye = setTimeout(() => { bal.hidden = true; }, 1300); }});
     } else if (rw.bundle) H.reveal({mats: out.got.mats, bp: [], coins: 0}, {title: LFMilestones.describe(rw).title}, () => { U.refresh(); H.navUI(); });
     else if (rw.case) U.openCase(out.case.id, () => H.navUI());     // (and U.refresh draws this page again)
   }

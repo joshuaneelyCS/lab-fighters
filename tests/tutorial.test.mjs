@@ -331,8 +331,9 @@ for (const [what, o, cards, les] of [
   ['finished', { step: 'done', won: 5, opened: 5, own: { spear: 1, wall: 1, crawler: 1, hand: 1, laser: 1, mirror: 1, battery: 1, ball: 1, bear: 1 } }, 'ball,battery,bear,crawler,hand,laser,mirror,spear,wall', 'hand,laser']]) {
   const OLD = Object.assign({ v: 9, got: true, chest: 0, cp: o.opened, old: false, mats: { Na: 1, Cl: 1, Si: 1, O: 1, H: 1, F: 1, C: 1, Ag: 1, Li: 1 }, lvl: { spear: 2, wall: 1, hand: 2 }, bp: Object.fromEntries(Object.keys(o.own).map(k => [k, 1])) }, o);
   const { page, context, errors } = await open(OLD);
+  // (its Rubber Hand was at level 2, from before the rarities: a Variant is at 3 at the least, so it has gone up, never down)
   const a = await E(page, () => ({ step: LF.ob.step, done: LFProgress.tutorialDone(), own: Object.keys(LF.ob.own).filter(k => LF.ob.own[k]).sort().join(), les: Object.keys(LF.ob.les).sort().join(), lvl: LF.ob.lvl.hand, lab: LFProgress.pro.labMax }));
-  check(`an old save, ${what}: training done, every card kept, lessons it had finished aren't asked again`, a.step === 'done' && a.done && a.own === cards && a.les === les && a.lvl === 2 && a.lab === 1, a);
+  check(`an old save, ${what}: training done, every card kept, lessons it had finished aren't asked again`, a.step === 'done' && a.done && a.own === cards && a.les === les && a.lvl === 3 && a.lab === 1, a);
   check(`an old save, ${what}: no page errors`, errors.length === 0, errors.join(' | '));
   await context.close();
 }
