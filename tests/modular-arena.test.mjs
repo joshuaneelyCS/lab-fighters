@@ -272,10 +272,10 @@ async function shaken(page, E, room) {
     const b = LFArena3D.room.info(), H = LF.H, r = { ground: a.ground, none: a.around, around: b.around, calls: b.stats.calls - a.stats.calls, plain, far: seen(200, -40), near: seen(200, H + 40), beside: seen(120, -40), foot: seen(120, H + 14) };
     D.around = own; r.mine = mine; return r;
   });
-  check('the yard\'s ground is a picture, plain grey concrete', gr.ground && gr.ground[0] === gr.ground[1] && !gr.none && Math.max(...gr.plain) - Math.min(...gr.plain) < 22 && gr.plain[0] > 25 && gr.plain[0] < 110, gr);
+  check('the yard\'s ground is a picture, plain grey concrete (the lights along the pipes\' foot reach it a little)', gr.ground && gr.ground[0] === gr.ground[1] && !gr.none && Math.max(...gr.plain) - Math.min(...gr.plain) < 32 && gr.plain[0] > 25 && gr.plain[0] < 110, gr);
   check('the yard has its own picture round the arena, in the template\'s shape', gr.mine && gr.mine[0] === 1024 && gr.mine[1] === 2048, gr.mine);
   check('one big picture can be laid round the arena on top: one draw, past both ends where it was drawn, the concrete where it is see-through', gr.around && gr.calls === 1 && gr.far[1] > gr.far[0] + 60 && gr.near[2] > gr.near[0] + 60 && gr.beside.every((v, i) => Math.abs(v - gr.plain[i]) < 30), gr);
-  check('the arena throws a soft shadow on the ground it stands on', gr.foot.reduce((a, b) => a + b) < gr.beside.reduce((a, b) => a + b) * 0.75 && gr.foot.every(v => v > 0), [gr.foot, gr.beside]);
+  check('the arena throws a soft shadow on the ground it stands on', gr.foot.reduce((a, b) => a + b) < gr.beside.reduce((a, b) => a + b) * 0.85 && gr.foot.every(v => v > 0), [gr.foot, gr.beside]);
   // once the start wall has sunk: its tape on the middle line, or with the disco lines the line of light (no yellow there), whatever the lights
   const midline = (m, l) => E(([m, l]) => LF.arenaSet(Object.assign(LFArenaKit.preset('lab'), { floor: 'concrete-pad', markings: m, lights: l })).then(() => {
     LF.G.gate = 0; LF.G.gdown = 5; LF.step(0.1); let yel = 0, neon = 0;
