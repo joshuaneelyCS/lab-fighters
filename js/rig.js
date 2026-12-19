@@ -155,7 +155,7 @@
   }
   for (const k of ['F', 'G']) for (const n of 'ofuypkh') DEF[k + n] = 0;
   const KEYS = Object.keys(DEF);
-  const full = p => Object.assign({}, DEF, p);
+  const full = p => Object.assign({}, DEF, p), isFull = p => { if (!p) return false; for (let i = 0; i < KEYS.length; i++) if (p[KEYS[i]] === undefined) return false; return true; };   // (each number looked for: a pose can have any few of them)
   const bodyPt = (s, o, f, u) => [MID[0] + s * o, MID[1] - f, u], bodyDir = (s, o, f, u) => [s * o, -f, u];
 
   // how far a forearm turns for a palm a round from where it lies: as near as it goes. A palm that faces almost the other way is as near
@@ -230,7 +230,7 @@
     return v;
   }
   function solve(p0, o = {}) {
-    const p = p0 && p0.lpw !== undefined && p0.Gh !== undefined && p0.glow !== undefined ? p0 : full(p0), why = o.why ? [] : null;
+    const p = isFull(p0) ? p0 : full(p0), why = o.why ? [] : null;
     const q = new Array(NB), x = new Array(NB), S = {q, x, p, hand: {}, foot: {}, issues: why};
     const note = (kind, part, by, says) => { if (why) why.push({kind, part, by: +by.toFixed(3), says}); };
     const lim = (v, [lo, hi], part, what) => { if (why && (v > hi + 0.02 || v < lo - 0.02)) note('limit', part, v > hi ? v - hi : lo - v, `${part} ${what} ${Math.round(v / D2R)}° (${Math.round(lo / D2R)} to ${Math.round(hi / D2R)})`); return soft(v, lo, hi); };
@@ -290,9 +290,10 @@
     for (const F of feet) {
       const {sd, s, A, L} = F, iH = IX['hip' + sd], iT = iH + 1, iS = iH + 2, iF = iH + 3, iO = iH + 4;
       const At = place(S, 0, A.hip);
+      const part = (a, b, k) => { const n = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] < 0 ? -k : k; return qn(a.map((v, i) => v * (1 - k) + b[i] * n)); };   // that much of the way from one turn to the other
       const solveLeg = () => {
         let C = root(F.goal.at), fq = qm(rq, F.goal.fq), tq = qm(rq, F.goal.tq);
-        if (F.air) { const g = place(S, 0, add(A.ankle, F.off)), aq = qm(hq, F.goal.fq); C = lerp3(C, g, F.air); fq = qn(F.air > 0.5 ? aq : fq); if (F.air > 0.5) tq = qm(hq, F.goal.tq); }
+        if (F.air) { const g = place(S, 0, add(A.ankle, F.off)), aq = qm(hq, F.goal.fq); C = lerp3(C, g, F.air); fq = part(fq, aq, F.air); tq = part(tq, qm(hq, F.goal.tq), F.air); }
         let v = sub(C, At), D0 = len(v), short = 0;
         if (D0 < L.least && Math.abs(v[2]) < L.least) { const r = Math.hypot(v[0], v[1]) || 1e-6, m = Math.sqrt(L.least ** 2 - v[2] ** 2); short = L.least - D0; v = [v[0] * m / r, v[1] * m / r, v[2]]; D0 = L.least; }   // nearer than the knee folds (the other leg holds the hips down): out along the floor, not through it
         const D = cl(D0, L.least, L.D * 0.9999), dir = nrm(v), b = hinge(L.a, L.e, L.h, D, LIMITS.knee.bend[0], LIMITS.knee.bend[1]);
@@ -313,7 +314,7 @@
       if (why && (tw > lt[1] || tw < lt[0])) note('limit', 'hip' + sd, Math.abs(tw) - lt[1], `the ${sd === 'L' ? 'left' : 'right'} thigh is twisted ${Math.round(tw / D2R)}°`);
       q[iH] = qm(R.uq, qa(L.t, -tw)); x[iH] = At; q[iT] = R.uq; x[iT] = At;
       q[iS] = R.sq; x[iS] = add(At, qr(R.uq, L.a)); q[iF] = R.fq; x[iF] = R.C;
-      const room = Math.asin(cl((Math.max(0, F.off[2]) + Math.max(0, p.z)) / 4.3, 0, 1)), tb = F.air > 0.5 ? 0 : Math.max(0, F.pitchUsed - room) * (1 - sstep(1.65, 2.3, F.pitchUsed));   // a raised heel bends at the ball: the toes never go through the floor (a boot rolled right over, kneeling, lies on its instep, its toes straight)
+      const room = Math.asin(cl((Math.max(0, F.off[2]) + Math.max(0, p.z)) / 4.3, 0, 1)), tb = (1 - F.air) * Math.max(0, F.pitchUsed - room) * (1 - sstep(1.65, 2.3, F.pitchUsed));   // a raised heel bends at the ball: the toes never go through the floor (a boot rolled right over, kneeling, lies on its instep, its toes straight)
       q[iO] = tb ? qm(R.fq, qa(L.pitch, -tb)) : R.fq; x[iO] = add(x[iF], qr(R.fq, sub(REST[iO], A.ankle)));
       S.foot[sd] = {at: R.C, bend: R.b, pitch: F.pitchUsed, over: R.over, planted: F.pl * (1 - F.air) * (p.z < 0.05 ? 1 : 0)};
     }

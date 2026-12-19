@@ -95,7 +95,7 @@ async function done(page) {
 }
 // the robots' boxes on each screen (fractions of the screen), clear of the names
 const VS_BOX = { top: [0.56, 0.13, 0.94, 0.43], bot: [0.06, 0.61, 0.46, 0.89] };
-const CELES = ['flex', 'wiggle', 'dance', 'gangnam', 'fistpump', 'leap', 'cheerup', 'wave', 'crossed'];   // LF_CONFIG.celebrations, in order
+const CELES = ['flex', 'wiggle', 'dance', 'gangnam', 'yuh', 'fistpump', 'leap', 'cheerup', 'wave', 'crossed'];   // LF_CONFIG.celebrations, in order
 const RES_BOX = { top: [0.55, 0.13, 0.97, 0.43], bot: [0.06, 0.53, 0.44, 0.81] };
 
 // ---- 1. the robot itself: its skeleton and every move ----
@@ -157,7 +157,7 @@ const RES_BOX = { top: [0.55, 0.13, 0.97, 0.43], bot: [0.06, 0.53, 0.44, 0.81] }
   check('the standard skeleton (js/rig.js): pelvis, spine, chest, neck, head; collar bones, shoulders, arms, cuffs and gloves with fingers; hips, legs, feet and toes',
     m.bones.length === 37 && ['pelvis', 'spine', 'chest', 'neck', 'head', ...['clav', 'shoulder', 'upper', 'fore', 'cuff', 'hand', 'fing', 'ftip', 'index', 'itip', 'thumb', 'hip', 'thigh', 'shin', 'foot', 'toe'].flatMap(b => [b + 'L', b + 'R'])].every(b => m.bones.includes(b)), m.bones.join());
   check('the fingers move: opened out to clap, a finger straight out to point on the versus screen, tight fists in a guard (the model\'s own hands are half closed)', m.glove.clap > 70 && m.glove.point > 130 && m.glove.fists < 60, m.glove);
-  check('nine celebrations to choose from', m.cele.join() === CELES.join(), m.cele.join());
+  check('ten celebrations to choose from', m.cele.join() === CELES.join(), m.cele.join());
   const cel = await page.evaluate(() => LFAvatar.CELEBRATIONS.map(c => { const d = LFAnim.get(c.id), v = LFPresent.VICTORIES[c.id]; return { id: c.id, loop: !!d.loop, tag: d.tags.includes('celebrate'), freeze: v ? v.freeze : -1, len: d.len }; }));
   check('...each one a clip that goes on for as long as the results stay up, with its own shot and a moment of it to freeze on', cel.every(c => c.loop && c.tag && c.freeze > 0.5 && c.freeze < c.len), cel);
   check('the moves: the celebrations, the versus intro moves and the applause', ['flex', 'wiggle', 'dance', 'gangnam', 'clap', 'fists', 'point', 'idle'].every(k => m.moves[k]), Object.keys(m.moves).join());
@@ -267,7 +267,7 @@ const RES_BOX = { top: [0.55, 0.13, 0.97, 0.43], bot: [0.06, 0.53, 0.44, 0.81] }
   await page.evaluate(() => { LFLooks.all(LFProgress.pro); LFUI.profile.open(); });
   await page.waitForSelector('.pf-cele'); await page.evaluate(() => document.querySelector('.pf-cele').scrollIntoView({ block: 'center' })); await sleep(900);
   const pk = await page.evaluate(() => ({ btns: [...document.querySelectorAll('.pf-cele [data-cele]')].map(b => b.textContent.trim() + ':' + b.getAttribute('aria-checked')), role: document.querySelector('.pf-cele .pf-cl').getAttribute('role'), box: (r => [r.left / innerWidth, r.top / innerHeight, r.right / innerWidth, r.bottom / innerHeight])(document.querySelector('.pf-cele .pf-av').getBoundingClientRect()) }));
-  check('the profile lists all nine, Flex chosen', pk.btns.join() === 'Flex:true,Wiggle:false,Dance:false,Gangnam:false,Fist pump:false,Jump:false,Hooray:false,Wave:false,Crossed:false' && pk.role === 'radiogroup', pk.btns.join());
+  check('the profile lists all ten, Flex chosen', pk.btns.join() === 'Flex:true,Wiggle:false,Dance:false,Gangnam:false,YUH:false,Fist pump:false,Jump:false,Hooray:false,Wave:false,Crossed:false' && pk.role === 'radiogroup', pk.btns.join());
   const fit = await page.evaluate(() => [...document.querySelectorAll('.pf-cele [data-cele]')].map(b => { const s = b.querySelector('span'), r = document.createRange(); r.selectNodeContents(s); return { id: b.dataset.cele, icon: !!b.querySelector('svg'), lines: r.getClientRects().length, over: Math.round(r.getBoundingClientRect().width - b.clientWidth) }; }));
   check('...each with an icon and its name on one line inside its button', fit.every(f => f.icon && f.lines === 1 && f.over <= 0), fit);
   const b = pk.box, mid = [b[0] + (b[2] - b[0]) * 0.3, b[1] + (b[3] - b[1]) * 0.15, b[0] + (b[2] - b[0]) * 0.7, b[1] + (b[3] - b[1]) * 0.9];

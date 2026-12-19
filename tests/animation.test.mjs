@@ -66,7 +66,7 @@ const PARTS = S => ({ head: R.place(S, 'head', R.HEAD.c), hips: S.x[0], handL: S
 {
   const said = [], p = A.player(); p.on('sound', e => said.push(e.id)).on('*', () => {}); p.play('t-keys'); for (let i = 0; i < 60; i++) p.update(1 / 60);
   check('a player tells its listeners of each event as it passes', said.join() === 'thud');
-  const ids = ['idle', 'ready', 'crossed', 'walk', 'fists', 'point', 'flex', 'fistpump', 'jump', 'leap', 'cheerup', 'wave', 'wiggle', 'dance', 'gangnam', 'clap', 'slump', 'shrug', 'hit'], bad = []; let n = 0, fastest = 0, deep = 0, where = '';
+  const ids = ['idle', 'ready', 'crossed', 'walk', 'fists', 'point', 'flex', 'fistpump', 'jump', 'leap', 'cheerup', 'wave', 'wiggle', 'dance', 'gangnam', 'yuh', 'clap', 'slump', 'shrug', 'hit'], bad = []; let n = 0, fastest = 0, deep = 0, where = '';
   ids.forEach((a, i) => ids.forEach((b, j) => {
     if (a === b) return; n++; const q = A.player(), at = 0.7 + ((i * 7 + j * 13) % 10) / 10 * Math.max(0.3, A.len(a) - 1); q.play(a, { at }); q.update(1 / 60); q.play(b); let was = null; const V = [];
     for (let k = 0; k < 26; k++) { const S = R.solve(q.update(1 / 60)), x = PARTS(S); for (const s of ['L', 'R']) { const c = R.place(S, 'head', R.HEAD.c), by = R.HEAD.r + 1.6 - len(sub(S.hand[s].at, c)); if (by > deep) { deep = by; where = a + ' > ' + b; } } if (was) { const v = {}; for (const m in x) { v[m] = len(sub(x[m], was[m])); if (v[m] > fastest) fastest = v[m]; } V.push(v); } was = x; }
@@ -78,13 +78,13 @@ const PARTS = S => ({ head: R.place(S, 'head', R.HEAD.c), hips: S.x[0], handL: S
 
 // ---------- 4b. the celebrations: round and round, through their turns, and on to the next, without a cut ----------
 {
-  const NINE = ['flex', 'wiggle', 'dance', 'gangnam', 'fistpump', 'leap', 'cheerup', 'wave', 'crossed'], NAMES = R.JOINTS.map(j => j.name), WHOLE = Math.PI * 2, turnOf = p => p.yaw || 0;
+  const TEN = ['flex', 'wiggle', 'dance', 'gangnam', 'yuh', 'fistpump', 'leap', 'cheerup', 'wave', 'crossed'], NAMES = R.JOINTS.map(j => j.name), WHOLE = Math.PI * 2, turnOf = p => p.yaw || 0;
   // what is seen to move: each joint, and a point 3 units off it each way, so that a hand flipping over shows as well
   const seen = p => { const S = R.solve(p), o = []; for (const j of R.JOINTS) for (const d of [[0, 0, 0], [3, 0, 0], [0, 3, 0], [0, 0, 3]]) o.push(R.place(S, j.name, j.at.map((v, i) => v + d[i]))); return o; };
   const most = (a, b) => { let m = 0, w = 0; for (let i = 0; i < a.length; i++) { const d = len(sub(a[i], b[i])); if (d > m) { m = d; w = i; } } return [m, NAMES[w >> 2]]; };
   // a cut: a step that is still there however near together the two moments are
   const cuts = (f, a, b) => { const out = []; let t0 = a, p0 = f(a); for (let t = a + 1 / 120; t <= b; t += 1 / 120) { const p1 = f(t); if (most(p0, p1)[0] > 0.3) { let lo = t0, hi = t, pl = p0, ph = p1; while (hi - lo > 1e-6) { const m = (lo + hi) / 2, pm = f(m); if (most(pl, pm)[0] > most(pm, ph)[0]) { hi = m; ph = pm; } else { lo = m; pl = pm; } } const [d, n] = most(pl, ph); if (d > 0.3) out.push([r2(hi), n, r2(d)]); } t0 = t; p0 = p1; } return out; };
-  const all = {}, seams = {}; for (const id of NINE) {
+  const all = {}, seams = {}; for (const id of TEN) {
     const d = A.get(id), span = d.len - d.from, c = cuts(t => seen(A.sample(id, t)), 0, d.len + Math.min(span, 1.5)); if (c.length) all[id] = c.slice(0, 4);
     let m = 0; for (let k = -2; k <= 2; k++) { const [a, b, e] = [-1, 0, 1].map(i => seen(A.sample(id, d.len + (k + i) / 60))); m = Math.max(m, most(a.map((v, i) => v.map((x, j) => 2 * b[i][j] - x)), e)[0]); } seams[id] = r2(m);   // how far from carrying straight on: where it comes round again, its speed is the same too
   }
@@ -100,7 +100,7 @@ const PARTS = S => ({ head: R.place(S, 'head', R.HEAD.c), hips: S.x[0], handL: S
   check('...at no more than a throw\'s pace', !fast.length, fast.slice(0, 6));
   // picks one on top of another, quicker than he can get to them; and a dance pulled along and held back to a song
   const M = A.mover(() => A.sample('idle', 1)); let now = 0, was = null, v = null; const jumps = []; let next = 0, i = 0;
-  while (now < 12) { if (now >= next) { M.go([...NINE, null][(i * 7) % 10], now); next = now + [0.1, 0.5, 0.22, 0.9, 0.3, 0.15][i++ % 6]; } const a = seen(M.pose(now)); if (was) { const g = most(was, a); if (v != null && g[0] > 4 + 2.4 * v) jumps.push([r2(now), M.id, g[1], r2(g[0])]); v = g[0]; } was = a; now += 1 / 60; }
+  while (now < 12) { if (now >= next) { M.go([...TEN, null][(i * 7) % 11], now); next = now + [0.1, 0.5, 0.22, 0.9, 0.3, 0.15][i++ % 6]; } const a = seen(M.pose(now)); if (was) { const g = most(was, a); if (v != null && g[0] > 4 + 2.4 * v) jumps.push([r2(now), M.id, g[1], r2(g[0])]); v = g[0]; } was = a; now += 1 / 60; }
   check('picked one on top of another, he still goes smoothly from each to the next', !jumps.length, jumps.slice(0, 6));
   const D = A.mover(null); D.go('dance', 0, { at: 8 }); let top = 0; was = null; for (let k = 0; k < 600; k++) { D.nudge(0.4 * Math.sin(k / 40) / 60); const a = seen(D.pose(k / 60)); if (was) top = Math.max(top, most(was, a)[0]); was = a; }
   check('a dance hurried and held back to keep to a song has no jump in it', top < 11, r2(top));
@@ -108,7 +108,7 @@ const PARTS = S => ({ head: R.place(S, 'head', R.HEAD.c), hips: S.x[0], handL: S
 
 // ---------- 5. the library ----------
 {
-  const want = { idle: 'stand', walk: 'move', jump: 'move', flex: 'celebrate', dance: 'celebrate', wiggle: 'celebrate', gangnam: 'celebrate', fistpump: 'celebrate', leap: 'celebrate', cheerup: 'celebrate', wave: 'celebrate', crossed: 'stand', point: 'versus', kneel: 'lose', slump: 'lose', shrug: 'lose', clap: 'lose', hit: 'match', down: 'match' };
+  const want = { idle: 'stand', walk: 'move', jump: 'move', flex: 'celebrate', dance: 'celebrate', wiggle: 'celebrate', gangnam: 'celebrate', yuh: 'celebrate', fistpump: 'celebrate', leap: 'celebrate', cheerup: 'celebrate', wave: 'celebrate', crossed: 'stand', point: 'versus', kneel: 'lose', slump: 'lose', shrug: 'lose', clap: 'lose', hit: 'match', down: 'match' };
   check('the moves asked for are all there: idle, walk, jump, flex, dances, fist pump, defeat, crossed arms, pointing, celebrations', Object.entries(want).every(([id, tag]) => A.has(id) && A.get(id).tags.includes(tag)));
   // what each clip may have wrong with it: nothing, but for these, each looked at by eye (captured dancing; a fall; the first twentieth of a film's shot)
   const KNOWN = { gangnam: { reach: 3.5, clip: 3.2, limit: 0.7 }, punkLand: { clip: 3.1 } }, list = A.list().filter(c => !c.id.startsWith('t-')), wrong = []; let slid = 0, who = '';
@@ -123,6 +123,16 @@ const PARTS = S => ({ head: R.place(S, 'head', R.HEAD.c), hips: S.x[0], handL: S
   check('the flex is the whole body: chest swells, back and hips turn and lean, knees give, the head looks from arm to arm, fists turn and clench, biceps bulge', moves.puff > 0.6 && moves.cb > 0.3 && moves.cs > 0.2 && moves.ht > 0.2 && moves.sx > 1.5 && moves.drop > 1.5 && moves.nt > 0.5 && moves.lwt > 0.8 && moves.rmu > 0.5 && moves.Fo > 1, moves);
   const S = R.solve(A.sample('flex', 1.3)), T = R.solve(A.sample('flex', 2.2)), fist = [S, T].flatMap(X => ['L', 'R'].map(s => X.hand[s].at[2] - X.hand[s].elbow[2]));
   check('...its fists stand above their elbows, elbows bent, both arms', fist.filter(v => v > 3).length >= 3, fist.map(r2));
+  // YUH (after the owner's video of it): a hit a second, the fists from above the shoulders down to the ribs as a knee comes up to the
+  // chest, the right one in front of it, the left one out to the side with the body thrown the other way
+  const Y = [0.66, 1.05, 1.68, 2.1].map(t => R.solve(R.full(A.sample('yuh', t)))), up = X => Math.min(X.hand.L.at[2], X.hand.R.at[2]), kneeUp = (X, s) => X.x[R.IX['shin' + s]][2], headX = X => R.place(X, 'head', R.HEAD.c)[0] - X.x[0][0];
+  check('the YUH: fists up, down with the right knee, up again, down with the left, leaning away from it', up(Y[0]) > 32 && up(Y[2]) > 32 && up(Y[1]) < 24 && up(Y[3]) < 24 && kneeUp(Y[1], 'R') > 18 && kneeUp(Y[3], 'L') > 17 && kneeUp(Y[1], 'L') < 12 && kneeUp(Y[3], 'R') < 12 && headX(Y[3]) < -4, { fists: Y.map(X => r2(up(X))), knees: [r2(kneeUp(Y[1], 'R')), r2(kneeUp(Y[3], 'L'))], lean: r2(headX(Y[3])) });
+  const side = Math.max(...Array.from({ length: 130 }, (_, i) => Math.abs(R.place(R.solve(R.full(A.sample('yuh', i * 0.02))), 'head', R.HEAD.c)[0] - R.MID[0])));
+  check('...and its head stays over its spot, near enough: the results show all of it on either side', side < 12.5, r2(side));
+  // a pose as it is (some of its numbers, the rest left at rest) is the same body as the pose with every number filled in: the rig takes
+  // one for whole only if it is (a lifted foot and an aimed elbow together were once enough, and the YUH came out as nothing at all)
+  const odd = []; for (const c of list) for (const k of [0.1, 0.45, 0.8]) { const p = A.sample(c.id, c.len * k), q = R.solve(p), f = R.solve(R.full(p)); if (q.x.some((v, i) => !(len(sub(v, f.x[i])) < 1e-6))) odd.push(c.id); }
+  check('every clip\'s own poses, left as they are, come out as a whole body', !odd.length, [...new Set(odd)].slice(0, 6));
   // on its knees (the results' kneel, a match's knockout): the skin of both knees on the floor from the landing on, the boots rolled over
   // behind them, the hips over the shins and not out in front of the knees. A crouch leaning forward isn't a kneel (the owner, 2026-12-17)
   const mesh = read(), NM = R.JOINTS.map(j => j.name), PARTOF = { shin: 'knee', thigh: 'knee', foot: 'boot', toe: 'boot' }, SKINS = {}; for (let i = 0; i < mesh.n; i++) { let k = 0; for (let j = 1; j < 4; j++) if (mesh.w[i * 4 + j] > mesh.w[i * 4 + k]) k = j; const n = NM[mesh.bone[i * 4 + k]], part = PARTOF[n.slice(0, -1)]; if (part) (SKINS[part + n.slice(-1)] = SKINS[part + n.slice(-1)] || []).push(i); }
