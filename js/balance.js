@@ -51,7 +51,7 @@
   // Hyper has no card yet, and Secret is Construct X's: its start and step are the Hyper's until the owner decides.
   const RARITIES = {
     Standard: {name: 'Standard', rank: 0, start: 1, step: 1, worth: 1, need: [2, 4, 10, 20], col: '#f3f6ff', rgb: '226,236,255'},
-    Variant: {name: 'Variant', rank: 1, start: 3, step: 3, worth: 6, need: [10, 25, 40], col: '#2fe06a', rgb: '60,232,120'},
+    Variant: {name: 'Variant', rank: 1, start: 3, step: 3, worth: 6, need: [10, 25, 40], col: '#1fa8ff', rgb: '48,172,255'},
     Prime: {name: 'Prime', rank: 2, start: 7, step: 5, worth: 25, need: [14, 24, 34], col: '#ffd21f', rgb: '255,212,48'},
     Hyper: {name: 'Hyper', rank: 3, start: 10, step: 10, worth: 100, need: [12, 22, 32], col: '#ff4fb5', rgb: '255,84,186'},
     Secret: {name: '???', rank: 4, start: 10, step: 10, worth: 100, need: [12, 22, 32], col: '#b06bff', rgb: '176,107,255', secret: true}

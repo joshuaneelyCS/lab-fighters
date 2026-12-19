@@ -3,6 +3,7 @@
 // for Apple's), the older copies, signing out, deleting, and what it must turn away. Needs npm run server:dev, then
 // node tests/account-server.test.mjs [ws://127.0.0.1:8799/ws]
 import http from 'http';
+import { readFileSync } from 'fs';
 import { webcrypto as C } from 'crypto';
 import { needServer } from './need-server.mjs';
 
@@ -91,17 +92,21 @@ try {
   const again = await apple(who); ok(again.ok && again.id !== A.id && again.rev === 0, 'gone for good: the same Apple id starts a new one', again);
   for (const k of [again.key, nw.key]) await call('delete', { key: k });
 
-  // 8. the leaderboard: the most Chemical X first, then the most wins; yours marked; your place; nobody's account told
-  const P = [], at = 4e8 + Math.floor(Math.random() * 1e8);          // (far over anything another run left behind)
-  for (const [name, rp, wins, matches, skin] of [['Second', at + 5, 3, 9, 'gold'], ['First', at + 9, 1, 2, 'frost'], ['Third', at + 5, 2, 9, 'x"><b>'], ['Idle', at + 99, 0, 0, 'gold']]) {
+  // 8. the leaderboard: the most Chemical X first, then the most wins; yours marked; your place; nobody's account told; no score that can't be
+  const WIN = +/const rating = \{\s*win: (\d+)/.exec(readFileSync(new URL('../js/config.js', import.meta.url), 'utf8'))[1];       // what a win gives
+  const P = [], W = 14e6 + Math.floor(Math.random() * 2e6), at = W * WIN;          // (far over anything another run left behind)
+  for (const [name, rp, wins, matches, skin] of [['Second', at + 5, W + 3, W + 9, 'gold'], ['First', at + 9, W + 1, W + 2, 'frost'], ['Third', at + 5, W + 2, W + 9, 'x"><b>'], ['Idle', at + 99, 0, 0, 'gold'],
+    ['Unbeaten', at, W, W, ''], ['Faked', at + 2 * WIN + 1, W + 2, W + 9, 'gold'], ['Dev tools', at + 6000, 1, 1, '']]) {
     const a = await call('new'), d = save(name, 1, { skin }); d.save.pro.rp = rp; d.save.pro.stats = { matches, wins }; P.push(a); await call('save', { key: a.key, base: 0, sum: name, doc: d });
   }
   const T = await call('top', { key: P[2].key }), mine = T.top.filter(p => p.rp >= at);
-  ok(T.ok && T.top.length <= 10 && mine.map(p => p.name).join() === 'First,Second,Third', 'the best first; the same Chemical X: the most wins first; nobody who has not played', mine);
+  ok(T.ok && T.top.length <= 10 && mine.map(p => p.name).join() === 'First,Second,Third,Unbeaten', 'the best first; the same Chemical X: the most wins first; nobody who has not played', mine);
   ok(mine.every((p, i) => !!p.me === (i === 2)) && T.me.rp === at + 5 && T.me.n === T.top.findIndex(p => p.me) + 1, 'yours is marked, with your place', T.me);
   ok(mine[0].skin === 'frost' && mine[1].skin === 'gold' && mine[2].skin === '' && T.top.every(p => Object.keys(p).every(k => ['name', 'rp', 'skin', 'me'].includes(k))), 'a name, its Chemical X and its robot\'s colour, and nothing else', mine);
   const N = await call('top', {}); ok(N.ok && N.me === null && N.top.length === T.top.length && !N.top.some(p => p.me), 'a phone without an account sees it too', N.me);
   ok((await call('top', { key: P[3].key })).me === null, 'no matches yet: no place');
+  ok(!T.top.some(p => /Faked|Dev tools/.test(p.name)) && mine.some(p => p.name === 'Unbeaten'), 'more Chemical X than the wins can have given: not on it; exactly that much: on it', mine);
+  ok((await call('top', { key: P[5].key })).me === null && (await call('load', { key: P[5].key })).doc.save.pro.rp === at + 2 * WIN + 1, 'nor has that player a place, but their account is as it was');
   for (const p of P) await call('delete', { key: p.key });
   ok(!(await call('top', {})).top.some(p => p.rp >= at), 'a deleted account is off it');
 

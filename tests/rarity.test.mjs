@@ -22,7 +22,7 @@ const of = r => B.ids().find(k => B.of(k).rarity === r);
 check('four rarities and a secret one, from the commonest to the rarest', Object.keys(RR).join() === 'Standard,Variant,Prime,Hyper,Secret' && list.every((r, i) => r.rank === i) && list.filter(r => r.secret).length === 1);
 check('they start at levels 1, 3, 7 and 10, and an upgrade gives 1, 3, 5 and 10 levels', JSON.stringify(['Standard', 'Variant', 'Prime', 'Hyper'].map(r => [RR[r].start, RR[r].step])) === '[[1,1],[3,3],[7,5],[10,10]]');
 check('every construct has one of them; the Water Bear is a Standard', B.ids().every(k => RR[B.of(k).rarity]) && B.of('bear').rarity === 'Standard', B.ids().map(k => [k, B.of(k).rarity]));
-check('white, green, yellow and pink', new Set(list.map(r => r.col)).size === 5 && list.every(r => /^#[0-9a-f]{6}$/.test(r.col) && /^\d+,\d+,\d+$/.test(r.rgb)));
+check('white, blue, yellow and pink', new Set(list.map(r => r.col)).size === 5 && list.every(r => /^#[0-9a-f]{6}$/.test(r.col) && /^\d+,\d+,\d+$/.test(r.rgb)));
 const V = of('Variant'), P = of('Prime'), S = of('Standard');
 check('their levels: 1 2 3, 3 6 9, 7 12 17', JSON.stringify([S, V, P].map(k => { const a = [RR[B.of(k).rarity].start]; while (a.length < 3) a.push(R.next(k, a.at(-1))); return a; })) === '[[1,2,3],[3,6,9],[7,12,17]]');
 check('a level from before goes up to the next one its rarity has, never down', JSON.stringify([[V, 1], [V, 4], [V, 6], [P, 2], [P, 8], [P, 12], [S, 5], [P, 'x'], [V, null]].map(([k, l]) => R.fit(k, l))) === '[3,6,6,7,12,12,5,7,3]');

@@ -252,7 +252,7 @@ Every construct has a rarity (the owner, 2026-12-18), and it decides the level t
 | Rarity | Starts at level | An upgrade gives | Frame | Worth | Constructs today |
 |---|---|---|---|---|---|
 | Standard | 1 | 1 level | white | 1 | Salt Ninja Star, Silica Wall, Acid Crawler, Bouncy Bomb, Mirror, Water Bear, Lithium Battery |
-| Variant | 3 | 3 levels | green | 6 | Rubber Hand, Croaker |
+| Variant | 3 | 3 levels | blue | 6 | Rubber Hand, Croaker |
 | Prime | 7 | 5 levels | yellow | 25 | Laser Cannon, Gravity 8 Ball |
 | Hyper | 10 | 10 levels | pink | 100 | none yet |
 | Secret | 10 | 10 levels | purple | 100 | Construct X, not out yet: its numbers are Hyper's until the owner decides |
@@ -443,7 +443,7 @@ Every player's game is kept on the phone first, as always, and in an account on 
 - **What is stored:** the save, and a hash of Apple's id for the player if they used it. Never an e-mail address, a real name or a location. **Delete account** removes all of it. An account no phone and no Apple ID can reach any more is deleted by itself.
 - **Not checked:** the server keeps what the phone says. Rank and balances are only as honest as the phone they come from.
 - **Where it is:** `js/net/account.js` (keeping the two in step), `js/ui/account.js` and `css/account.css` (the screens), `ios/App/App/AccountPlugin.swift` (Keychain and Sign in with Apple; the app needs the capability in `App.entitlements`), `server/src/accounts.js` (the requests, listed at its top). A copy of the app from before the plugin has everything but the Keychain and Apple.
-- **The leaderboard** on Home is `/account/top`: the ten players with the most Chemical X (then the most wins), looked up at most once a minute, and the asking player's own place. It tells a name, its Chemical X and its robot's colour, nothing else.
+- **The leaderboard** on Home is `/account/top`: the ten players with the most Chemical X (then the most wins), looked up at most once a minute, and the asking player's own place. It tells a name, its Chemical X and its robot's colour, nothing else. A score that can't be real (more than 30 for each win, `WIN` in `server/src/accounts.js`: a developer's or a changed save) is left off; the account itself isn't touched. If a win ever gives more than 30, raise `WIN` and deploy first.
 - **The database** is Cloudflare D1, `bad-chemistry`. Its tables are in `server/migrations/`; a change to them is a new numbered file there. `npm run server:deploy` applies new ones before it deploys. `npm run server:players` lists the latest 50 players. The table `history` holds up to 12 older copies of each save (one a day, and any a player chose against), for putting one back by hand.
 - **Before the App Store:** deleting an account should also tell Apple to forget the sign-in (its token revocation, which needs a Sign in with Apple key), and the app needs a privacy policy and its privacy answers in App Store Connect.
 - **Tests:** `node tests/account-server.test.mjs` (the server) and `node tests/account.test.mjs` (headless phones), against `npm run server:dev`. They play Apple's part with a key of their own, which only the local server accepts.
