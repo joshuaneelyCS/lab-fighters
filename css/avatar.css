@@ -14,7 +14,7 @@
 .pf-cele .pf-cl button[aria-checked="true"]{background:linear-gradient(#ffb03a,#f2640f);box-shadow:0 0 0 2px #04141b,inset 0 2px 0 #ffffff66,0 3px 0 #04141b;color:#fff;text-shadow:0 2px 0 #9a3b05}
 /* your versus look: the robot stands on your Title Card (painted once, js/ui/profile.js), VS in its corner plays the screen;
    the cards are small painted tiles with their name, the chosen one ringed in white */
-.pf-cele .pf-stage{position:relative}
+.pf-cele .pf-stage{position:sticky;top:0;z-index:2}   /* (your robot stays in sight however far down the moves you are) */
 .pf-cele .pf-av[data-card]{background-size:cover;background-position:center;box-shadow:0 0 0 2px #04141b}
 .pf-cele .pf-try{position:absolute;top:8px;right:8px;display:grid;place-items:center;min-width:54px;height:42px;padding:0 10px 3px;border:0;border-radius:13px;background:linear-gradient(#ffe36a,#ffb01a);
   box-shadow:0 0 0 2px #04141b,inset 0 2px 0 #fff8,0 4px 0 #04141b;color:#fff;font:400 24px/1 var(--spray);letter-spacing:.02em;-webkit-text-stroke:.16em #04141b;paint-order:stroke fill;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}

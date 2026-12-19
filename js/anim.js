@@ -246,8 +246,8 @@
   // legs tucking up and reaching down again, and a landing the knees take in from that speed: so nothing stops or starts dead
   function jumpInto(o, t, [t0, dur, h, j = {}]) {
     const cr = j.crouch == null ? Math.min(3.4, 1.0 + h * 0.4) : j.crouch, ld = j.land == null ? Math.min(3.6, 0.9 + h * 0.4) : j.land, v0 = 4 * h / dur, push = Math.min(0.16, 2 * cr / v0), pre = Math.max(j.pre || 0.2, push + 0.03), x = t - t0, u = x / dur, st = j.stretch == null ? 0.045 : j.stretch;
-    const tau = ld * Math.E / v0;
-    if (x < -pre || x > dur + 7 * tau) { if (j.spin && x > dur) o.yaw = at0(o, 'yaw') + PI * 2 * j.spin; return false; }
+    const tau = ld * Math.E / v0, whole = () => { if (j.spin) o.yaw = at0(o, 'yaw') + PI * 2 * j.spin; if (j.flip) o.pitch = at0(o, 'pitch') + PI * 2 * j.flip; };   // (its turns, done)
+    if (x < -pre || x > dur + 7 * tau) { if (x > dur) whole(); return false; }
     const addTo = (n, v) => { o[n] = at0(o, n) + v; };
     if (x < 0) {
       const c = x < -push ? EASE.soft((x + pre) / Math.max(0.01, pre - push)) : (x / push) ** 2 * (cr ? 1 : 0), d = cr * c, rise = Math.max(0.1, push * 0.6), hl = cr && x > -rise ? (1 + x / rise) ** 2 : 0;   // down, then up faster and faster, the heels coming up over the last tenth of a second
@@ -261,7 +261,7 @@
       return true;
     }
     const y = x - dur, d = v0 * y * Math.exp(-y / tau) * (1 - sstep(4 * tau, 7 * tau, y));    // down from the landing's speed to its lowest, then up (and all the way, not a hair short)
-    addTo('drop', d); addTo('cb', 0.045 * d); addTo('nb', 0.03 * d); addTo('squash', -0.014 * d); if (j.spin) addTo('yaw', PI * 2 * j.spin);
+    addTo('drop', d); addTo('cb', 0.045 * d); addTo('nb', 0.03 * d); addTo('squash', -0.014 * d); whole();
     return false;
   }
   const airAt = (d, t) => (d.jumps || []).some(([a, l]) => t > a && t < a + l);
@@ -282,9 +282,10 @@
   function leapInto(p, d, u, t, j) {
     const span = d.len - d.from, end = j[0] + j[1];
     if (!d.loop) return jumpInto(p, u, j);
-    if (t >= d.len && end <= d.from) { if (j[3] && j[3].spin) p.yaw = at0(p, 'yaw') + PI * 2 * j[3].spin; return; }
+    const J = j[3] || {}, still = J.spin || J.flip ? [j[0], j[1], j[2], Object.assign({}, J, {spin: 0, flip: 0})] : j;   // (its landing without its turns)
+    if (t >= d.len && end <= d.from) { if (J.spin) p.yaw = at0(p, 'yaw') + PI * 2 * J.spin; if (J.flip) p.pitch = at0(p, 'pitch') + PI * 2 * J.flip; return; }
     jumpInto(p, u, j);
-    if (j[0] >= d.from) { if (u - span < j[0]) { if (u - span > j[0] - 0.8) jumpInto(p, u - span, j); } if (t >= d.len && u + span - end < 1.2) jumpInto(p, u + span, j[3] && j[3].spin ? [j[0], j[1], j[2], Object.assign({}, j[3], {spin: 0})] : j); }
+    if (j[0] >= d.from) { if (u - span < j[0]) { if (u - span > j[0] - 0.8) jumpInto(p, u - span, j); } if (t >= d.len && u + span - end < 1.2) jumpInto(p, u + span, still); }
   }
   function core(d, t, o, names) {                        // its keys, tracks and jumps, then its own procedure
     const u = localT(d, t);
@@ -366,9 +367,9 @@
   }
   // whole turns a clip that loops has made by t by coming round again (a dance with a spin in it ends facing front, one turn on)
   const WINDS = {}; function windOf(id, t) {
-    const d = CLIPS[id]; if (!d || !d.loop || t < d.len) return 0;
-    if (!WINDS[id] || WINDS[id][0] !== d) WINDS[id] = [d, Math.round((at0(sample(id, d.len - 1e-4), 'yaw') - at0(sample(id, d.len + 1e-4), 'yaw')) / WHOLE)];
-    return WINDS[id][1] * Math.floor((t - d.from) / (d.len - d.from));
+    const d = CLIPS[id]; if (!d || !d.loop || t < d.len) return null;
+    if (!WINDS[id] || WINDS[id][0] !== d) { const a = sample(id, d.len - 1e-4), b = sample(id, d.len + 1e-4); WINDS[id] = [d, ...SPINS.map(k => Math.round((at0(a, k) - at0(b, k)) / WHOLE))]; }
+    const n = Math.floor((t - d.from) / (d.len - d.from)), w = WINDS[id].slice(1).map(v => v * n); return w.some(v => v) ? w : null;
   }
   const steady = (id, t) => { const J = jumpsAt(id, t); return !J.air && J.next > 0.24 && J.past > 0.3; };   // is it on its feet there, no jump about to start or still being landed?
   // where a foot's ankle is on the floor and which way it points; and a foot put there, whatever the root is doing (f: F the left, G the right)
@@ -404,12 +405,12 @@
     }
     function own(n, now) {
       if (n.still) return n.still; if (!n.id) return rest(now);
-      const t = Math.max(0, clock(n, now)), w = windOf(n.id, t), p = turned(sample(n.id, t, n.o)); return w ? Object.assign({}, p, {yaw: at0(p, 'yaw') + w * WHOLE}) : p;
+      const t = Math.max(0, clock(n, now)), w = windOf(n.id, t), p = turned(sample(n.id, t, n.o)); return w ? Object.assign({}, p, ...SPINS.map((k, i) => w[i] ? {[k]: at0(p, k) + w[i] * WHOLE} : null)) : p;
     }
     function at(n, now) {
       const p = own(n, now), x = now - n.s; if (!n.from || x >= n.len + n.plan.knees) return p;
       const o = x < n.len ? cross(at(n.from, now), p, cl(x / n.len, 0, 1), n.plan) : Object.assign({}, p);
-      if (n.plan.j) { const j = n.plan.j, y = x - n.plan.air; if (y > 0) { const q = {}; jumpInto(q, j[0] + j[1] + y, [j[0], j[1], j[2], Object.assign({}, j[3], {spin: 0})]); put(o, q, EASE.soft(cl(x / n.len, 0, 1))); } }   // the landing it was on its way to, all of it
+      if (n.plan.j) { const j = n.plan.j, y = x - n.plan.air; if (y > 0) { const q = {}; jumpInto(q, j[0] + j[1] + y, [j[0], j[1], j[2], Object.assign({}, j[3], {spin: 0, flip: 0})]); put(o, q, EASE.soft(cl(x / n.len, 0, 1))); } }   // the landing it was on its way to, all of it
       return o;
     }
     const M = {
