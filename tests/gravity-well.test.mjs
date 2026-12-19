@@ -215,24 +215,28 @@ if (want(4)) {
     // stars past it, near and far: every one of the other side's ends up going round close to the ball, harming nothing, until it implodes; then each flies on the way it was going
     const held = [];
     for (const s of ['p', 'b']) for (const off of [-85, -50, -25, 30, 60, 90]) {
-      G.shots = []; G.wells = []; const n0 = G.log.length, w = T8.open(s === 'p' ? 'b' : 'p', 200, H * 0.5), dir = s === 'p' ? -1 : 1, d = T8.star(s, 200 + off, H * (0.5 - dir * 0.2), 0, dir), v0 = Math.hypot(d.vx, d.vy);
+      G.shots = []; G.wells = []; G.p.hp = G.p.max; G.b.hp = G.b.max; const n0 = G.log.length, w = T8.open(s === 'p' ? 'b' : 'p', 200, H * 0.5), dir = s === 'p' ? -1 : 1, d = T8.star(s, 200 + off, H * (0.5 - dir * 0.2), 0, dir), v0 = Math.hypot(d.vx, d.vy);
       let lo = 9, hi = 0; const step = t => { for (let i = 0; i < t * 60; i++) { LF.step(1 / 60, 60); const v = Math.hypot(d.vx, d.vy) / v0; lo = Math.min(lo, v); hi = Math.max(hi, v); } };
       step(3.5); let far = 0; for (let i = 0; i < 90; i++) { LF.step(1 / 60, 60); far = Math.max(far, Math.hypot(d.x - w.x, d.y - w.y)); }
-      const on = G.shots.includes(d), hurt = T8.logs('wellhit', n0).length; w.t = K.life - 1e-4; LF.step(1 / 60, 60); LF.step(1 / 60, 60);
-      const gone = !G.wells.includes(w), free = [d.vx / v0, d.vy / v0 * dir]; held.push({ s, off, far: Math.round(far), on, hurt, lo: +lo.toFixed(2), hi: +hi.toFixed(2), gone, free: free.map(v => +v.toFixed(2)) });
+      const on = G.shots.includes(d), hurt = T8.logs('wellhit', n0).length, way = [d.ux, d.uy], a = Math.atan2(d.y - w.y, d.x - w.x); w.t = K.life - 1e-4; LF.step(1 / 60, 60); LF.step(1 / 60, 60);
+      const gone = !G.wells.includes(w), free = [Math.hypot(d.vx, d.vy) / v0, d.ux * way[0] + d.uy * way[1], Math.abs(d.ux * Math.cos(a) + d.uy * Math.sin(a)), d.uy * dir]; held.push({ s, off, far: Math.round(far), on, hurt, lo: +lo.toFixed(2), hi: +hi.toFixed(2), gone, free: free.map(v => +v.toFixed(2)) });
     }
+    // its own side's star, the same way past: it flies on as if there were no ball
+    const own = []; for (const off of [-85, -30, 0, 25, 60]) { G.shots = []; G.wells = []; G.p.hp = G.p.max; G.b.hp = G.b.max; T8.open('p', 200, H * 0.5); const d = T8.star('p', 200 + off, H * 0.7, 0, -1), v0 = d.vy, x0 = d.x; LF.step(0.8); own.push([+(d.x - x0).toFixed(3), +(d.vy - v0).toFixed(3), !!d.caught]); }
     // the other side's star into it: it takes the star's hit and stands; the next one breaks it
     G.shots = []; G.wells = []; const n4 = G.log.length, w4 = T8.open('p', 200, H * 0.5), hp0 = w4.hp;
     const e1 = T8.star('b', 200, H * 0.2, 0, 1); fly(e1, () => T8.logs('wellhit').length > 0);
     const h1 = T8.logs('wellhit')[0], stood = G.wells.includes(w4) && w4.st !== 'gone';
     const e2 = T8.star('b', 200, H * 0.2, 0, 1); fly(e2, () => T8.logs('wellhit').length > 1);
     const h2 = T8.logs('wellhit')[1], how = T8.logs('wellgone', n4).map(e => e.how);
-    return { held,
+    return { held, own,
       hp0, h1: h1 && { dmg: h1.dmg, hp: h1.hp, broke: h1.broke }, stood, h2: h2 && { broke: h2.broke }, how, slack: K.slack, fast: K.fast };
   });
   check('a star of the other side\'s passing anywhere near is caught: it ends up close round the ball and stays there', r.held.every(q => q.on && q.far <= 26), r.held);
   check('...doing the ball no harm, its speed between the slowest and the fastest a pull allows', r.held.every(q => !q.hurt && q.lo >= r.slack - 0.01 && q.hi <= r.fast + 0.01), r.held);
-  check('when the 8 Ball implodes, each flies on the way it was going as it was caught, at its own speed', r.held.every(q => q.gone && Math.abs(q.free[0]) < 0.01 && Math.abs(q.free[1] - 1) < 0.01), r.held);
+  check('when the 8 Ball implodes, each flies off the way it was circling just then, at its own speed', r.held.every(q => q.gone && Math.abs(q.free[0] - 1) < 0.01 && q.free[1] > 0.95 && q.free[2] < 0.35), r.held);
+  check('...which is any way at all, not back on its old one', r.held.some(q => q.free[3] < 0.5) && new Set(r.held.map(q => Math.round(q.free[3] * 4))).size > 2, r.held.map(q => q.free[3]));
+  check('its own side\'s stars it leaves alone: they fly straight through', r.own.every(q => q[0] === 0 && q[1] === 0 && !q[2]), r.own);
   check('the other side\'s star hits it for its damage, and it stands one of its own level', r.h1 && r.h1.dmg === 50 && !r.h1.broke && r.stood, r);
   check('...the next one breaks it, and it collapses', r.h2 && r.h2.broke && r.how.join() === 'broke', r);
   check('no page errors (stars)', t.errors.length === 0, t.errors.join(' | '));
@@ -288,6 +292,19 @@ if (want(5)) {
   }, side);
   const still = await standing('b');
   check('walls, mirrors, batteries, cannons, hands, and crawlers and bears still waiting to be sent are all dragged toward it (but the mirror, which touches it already, and the wall, right at the edge of its reach)', still.closer.length === 7 && still.closer.slice(0, 2).every(v => v >= 0) && still.closer.slice(2).every(v => v > 3), still);
+  const still2 = {};
+  for (const own of ['b', 'p']) {
+    await setup(t);
+    still2[own === 'b' ? 'theirs' : 'own'] = await E(t.page, own => {   // all of it yours; the ball theirs, then your own
+      const H = LF.H, G = LF.G, K = LF.CARDS.well, put = (k, x, fy) => { T8.free(); LF.cast('p', k, x, H * fy); };
+      put('wall', 200, 0.62); put('tree', 90, 0.7); put('battery', 130, 0.79); put('laser', 270, 0.79); put('mirror', 300, 0.7); put('crawler', 200, 0.82); put('bear', 250, 0.66); put('spear', 150, 0.66); if (own === 'p') put('hand', 330, 0.78);
+      LF.step(0.6); const all = () => Object.fromEntries([['wall', G.p.walls.find(w => w.el === 'wall')], ['tree', LF.treeOf('p')], ['battery', G.cells[0]], ['laser', G.lasers[0]], ['mirror', G.mirrors[0]], ['crawler', G.crawlers[0]], ['bear', G.bears[0]], ['star', G.shots[0]], ['hand', G.hands[0]]].filter(q => q[1]).map(([k, o]) => [k, [o.x1 == null ? o.x : (o.x1 + o.x2) / 2, o.y]]));
+      const a = all(), w = T8.open(own, 200, H * 0.72); for (let i = 0; i < 120; i++) { LF.step(1 / 60, 60); w.t = Math.min(w.t, K.life - 0.5); }
+      const b = all(); return Object.fromEntries(Object.keys(a).map(k => [k, b[k] ? +Math.hypot(b[k][0] - a[k][0], b[k][1] - a[k][1]).toFixed(1) : 'gone']));
+    }, own);
+  }
+  check('what stands on the floor, and what waits to be sent, is dragged toward the other side\'s 8 Ball: walls, trees, batteries, cannons, mirrors, crawlers, bears, stars', ['wall', 'tree', 'battery', 'laser', 'mirror', 'crawler', 'bear', 'star'].every(k => still2.theirs[k] > 3), still2);
+  check('...and its own side\'s stays exactly where it is, hands and all', Object.keys(still2.own).length === 9 && Object.values(still2.own).every(v => v === 0), still2);
   await setup(t);
   const mine = await standing('p');
   check('...and your own 8 Ball moves none of your own things: not a wall, mirror, battery, cannon, hand, crawler or bear', mine.same && mine.closer.length === 7 && mine.closer.every(v => v === 0), mine);
@@ -328,6 +345,10 @@ if (want(6)) {
     // two 8 Balls rolled at each other: they knock apart, never one inside the other
     G.shots = []; G.wells = []; T8.well('p', 120, H * 0.7); LF.roll('p', 1, 0, K.roll1 * H); T8.well('p', 280, H * 0.7); LF.roll('p', -1, 0, K.roll1 * H);
     let closest = 1e9; for (let i = 0; i < 120; i++) { LF.step(1 / 60, 60); const [a, b] = G.wells; if (a && b) closest = Math.min(closest, Math.hypot(a.x - b.x, a.y - b.y)); }
+    // they meet as pool balls do: head on, the one that rolled stops and the one that stood goes off at nearly its speed, and can still be flicked; a glancing hit sends them apart
+    const meet = (dx, own = 'p') => { G.wells = []; const n0 = G.log.length, q = T8.well(own, 200, H * 0.62); T8.well('p', 200 - dx, H * 0.85); const p = G.wells[1]; LF.roll('p', 0, -1, K.roll1 * H); let v = null; for (let i = 0; i < 90 && !v; i++) { LF.step(1 / 60, 60); const e = T8.logs('wellmeet', n0)[0]; if (e) v = e; } const st = [q.st, p.st], y0 = q.y; LF.step(1.4); return { v: v && v.v, a: v && v.a, b: v && v.b, st, went: +(y0 - q.y).toFixed(0), can: q.st, hp: [q.hp, p.hp] }; };
+    const full = meet(0), glance = meet(12);
+    G.wells = []; T8.well('p', 200, H * 0.7); const q = G.wells[0]; T8.well('p', 200, H * 0.88); LF.roll('p', 0, -1, K.roll1 * 0.7 * H); LF.step(1.8); const waits = [q.st, !!q.kn, q.y < H * 0.7 - 2, LF.roll('p', 1, 0, 0.1 * H) && q.st];
     // rolled into a wall: it comes off it, never through
     G.wells = []; T8.free(); LF.castWall('p', 'wall', 200, H * 0.6); LF.step(1.2); const wl = G.p.walls[0];
     T8.well('p', 200, H * 0.8); LF.roll('p', 0, -1, K.roll1 * H); let through = false; for (let i = 0; i < 120; i++) { LF.step(1 / 60, 60); const q = G.wells[0]; if (q && q.y < wl.y - 6) through = true; }
@@ -337,10 +358,13 @@ if (want(6)) {
     for (let i = 0; i < 150; i++) { LF.step(1 / 60, 60); const q = G.wells[0]; if (q && (q.x < K.r - 0.01 || q.x > LF.C.W - K.r + 0.01 || q.y > H - LF.C.base)) outside = true; if (q && !ok(q)) bad.push('roll'); }
     // the bot can't throw a 3rd well while its two slots are spent: a slot each, like any card
     G.wells = []; T8.free(); let n = 0; for (let i = 0; i < 8; i++) if (LF.well('p', 60 + i * 40, H * 0.7)) n++;
-    return { bad, closest: +closest.toFixed(1), need: 2 * K.r, through, bump, outside, n, slots: G.p.slots.length };
+    return { full, glance, waits, bad, closest: +closest.toFixed(1), need: 2 * K.r, through, bump, outside, n, slots: G.p.slots.length };
   });
   check('a star dead on its middle: no runaway numbers', r.bad.length === 0, r.bad);
   check('two 8 Balls rolled into each other knock apart, never overlap', r.closest >= r.need - 1, r);
+  check('head on, the one that rolled stops dead and the other goes off with its speed, as pool balls do', r.full.v > 100 && Math.abs(r.full.a[1]) < 0.06 * r.full.v && -r.full.b[1] > 0.9 * r.full.v && r.full.went > 20 && r.full.hp.every(h => h > 0), r.full);
+  check('...hit off its middle they go apart at an angle, nothing lost across the line between them', r.glance.a[0] * r.glance.b[0] < 0 && Math.abs(r.glance.a[0] + r.glance.b[0]) < 2 && r.glance.b[1] < -20, r.glance);
+  check('...and one that was still waiting for its flick still has it', r.waits[2] && r.waits[1] === false && r.waits[3] === 'roll', r.waits);
   check('one rolled into a wall comes off it, never through it', !r.through && r.bump.includes('thing'), r);
   check('rolled hard into a corner, it stays in the arena', !r.outside, r);
   check('each 8 Ball takes a slot like any card: no more than the slots there are', r.n <= r.slots, r);
@@ -422,6 +446,17 @@ if (want(9)) {
     const hl = await E(host.page, () => LF.G.wells.length), gl = await E(guest.page, () => LF.G.wells.length);
     check('...and it implodes on both phones', hl === 0 && gl === 0, { hl, gl });
     await shot(guest, 'duel-guest-well');
+    // the guest rolls one into the host's: they knock, and end up in the same places on both phones, without a jump on the guest's
+    await E(host.page, () => { T8.well('p', 200, LF.H * 0.6); });
+    await sleep(300);
+    await E(guest.page, () => { T8.well('p', 196, LF.H * 0.66); window.__js = []; let last = {}; window.__iv = setInterval(() => { for (const w of LF.G.wells) { const q = last[w.id], t = performance.now(); if (q) window.__js.push(Math.hypot(w.x - q[0], w.y - q[1]) - 450 * (t - q[2]) / 1000); last[w.id] = [w.x, w.y, t]; } }, 16); });
+    await sleep(400);
+    await E(guest.page, () => LF.roll('p', 0, -1, LF.CARDS.well.roll1 * LF.H));
+    await sleep(2600);
+    const see = flip => E(flip ? host.page : guest.page, flip => ({ met: LF.G.log.filter(e => e.type === 'wellmeet').length, at: LF.G.wells.map(w => [w.id, +(w.x).toFixed(1), +(flip ? LF.H - w.y : w.y).toFixed(1), w.st, !!w.kn]).sort((a, b) => a[0] - b[0]) }), flip);
+    const a1 = await see(true), b1 = await see(false), jump = await E(guest.page, () => { clearInterval(window.__iv); return +Math.max(...window.__js).toFixed(1); });
+    check('the guest\'s 8 Ball knocks the host\'s: both phones show the same knock, and the same places after it', a1.met >= 1 && b1.met >= 1 && a1.at.length === 2 && b1.at.length === 2 && a1.at.every((q, i) => Math.hypot(q[1] - b1.at[i][1], q[2] - b1.at[i][2]) < 4 && q[3] === b1.at[i][3]), { host: a1, guest: b1 });
+    check('...and neither ball jumps about on the guest\'s phone', jump < 14, jump);
   }
   check('no errors on the host', host.errors.length === 0, host.errors.join(' | '));
   check('no errors on the guest', guest.errors.length === 0, guest.errors.join(' | '));

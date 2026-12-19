@@ -63,8 +63,10 @@
   const shutDisc = (g, x, y, r) => each(g, x - r, y - r, x + r, y + r, (i, cx, cy) => { if ((cx - x) ** 2 + (cy - y) ** 2 <= r * r) g.shut[i] = 1; });
   const wetDisc = (g, x, y, r) => each(g, x - r, y - r, x + r, y + r, (i, cx, cy) => { if ((cx - x) ** 2 + (cy - y) ** 2 <= r * r) g.wet[i] = 1; });
   const scar = (g, x0, y0, x1, y1, secs) => each(g, x0, y0, x1, y1, (i, cx, cy) => { if (cx >= x0 && cx <= x1 && cy >= y0 && cy <= y1 && secs > g.bare[i]) g.bare[i] = secs; });   // ground left bare, whatever was on it
-  function wilt(g, mind, far) { let n = 0; for (let i = 0; i < N; i++) if (g.mind[i] === mind && g.own[i] && g.d[i] >= far) n += free(g, i); if (n) g.rev++; return n; }   // a patch dying back: everything further from its mushroom than that
-  function span(g, mind) { let m = 0; for (let i = 0; i < N; i++) if (g.mind[i] === mind && g.own[i] && g.d[i] > m) m = g.d[i]; return m; }   // how far from its mushroom a patch has got
+  const off = (g, i, x, y) => Math.hypot((i % NX + 0.5) * g.cw - x, (Math.floor(i / NX) + 0.5) * g.ch - y) + 14 * hash(i, 5, 9);   // how far a cell is from (x, y), give or take: so what dies doesn't die in a perfect ring
+  function wilt(g, mind, x, y, r) { let n = 0; for (let i = 0; i < N; i++) if (g.mind[i] === mind && g.own[i] && off(g, i, x, y) <= r) n += free(g, i); if (n) g.rev++; return n; }   // a patch dying outward from (x, y), where its mushroom stood: all of it within r
+  function span(g, mind, x, y) { let m = 0; for (let i = 0; i < N; i++) if (g.mind[i] === mind && g.own[i]) m = Math.max(m, off(g, i, x, y)); return m; }   // how far from there it reaches
+  function root(g, cells) { let b = cells[0]; for (const i of cells) if (g.d[i] < g.d[b]) b = i; return {x: (b % NX + 0.5) * g.cw, y: (Math.floor(b / NX) + 0.5) * g.ch}; }   // where a piece was nearest the mushroom it grew from
   const fresh = [];
   const SLOWBACK = 0.06;                                 // how fast it creeps back over bare ground, against its usual
   function step(g, dt, M) {                              // it creeps out into the cells beside it. Returns how many it took
@@ -163,5 +165,5 @@
     for (const [t, to] of [[a[4], g.salt], [a[5], g.bare]]) for (const p of String(t || '').split(',')) { const [j, v] = p.split(':').map(Number); if (j >= 0 && j < N && v > 0) to[j] = v; }
     return g;
   }
-  return {NX, NY, N, RL, SLOWBACK, make, size, idx, at, mindAt, X, Y, disc, line, box, kill, open, shutBox, shutDisc, wetDisc, scar, wilt, span, step, seed, parts, heart, adopt, cover, minds, count, holds, row, unrow, save, load, noise, hash};
+  return {NX, NY, N, RL, SLOWBACK, make, size, idx, at, mindAt, X, Y, disc, line, box, kill, open, shutBox, shutDisc, wetDisc, scar, wilt, span, root, step, seed, parts, heart, adopt, cover, minds, count, holds, row, unrow, save, load, noise, hash};
 })();

@@ -48,7 +48,8 @@ const edge = (g, a) => { let r = 0; for (let q = 4; q < 500; q += 2) if (M.at(g,
   const c = M.count(g); check('...and both go on growing, apart', c.get(1) > a0 && c.get(2) > b0, { first: [a0, c.get(1)], second: [b0, c.get(2)] });
   check('...nothing on the salted line yet', M.at(g, 200, 350) === 0);
   const g2 = M.make(W, H, 9); grow(g2, 14, [mid]); check('a line of the other side\'s own does not cut it', M.line(g2, 0, 350, 400, 350, 8, 2, 9) === 0 && M.at(g2, 200, 350) === 1);
-  const far = M.span(g2, 1); M.wilt(g2, 1, far / 2); check('it dies back from its tips', M.at(g2, 200, 400) === 1 && M.span(g2, 1) <= far / 2);
+  const far = M.span(g2, 1, 200, 400), n2 = g2.n[1]; M.wilt(g2, 1, 200, 400, far / 2); check('it dies from its mushroom outward: gone round where that stood, its tips still there', far > 80 && M.at(g2, 200, 400) === 0 && M.span(g2, 1, 200, 400) === far && g2.n[1] > 0 && g2.n[1] < n2, { far, n: [n2, g2.n[1]] });
+  let near = 1e9; for (let i = 0; i < M.N; i++) if (g2.own[i]) near = Math.min(near, Math.hypot(M.X(g2, i) - 200, M.Y(g2, i) - 400)); M.wilt(g2, 1, 200, 400, far); check('...and all of it in the end', near > far / 2 - 15 && g2.n[1] === 0, { near, left: g2.n[1] });
 }
 { // letters
   const g = M.make(W, H, 10); grow(g, 18, [{ id: 1, own: 1, x: 200, y: 560 }, { id: 2, own: 2, x: 90, y: 220 }]); M.line(g, 0, 500, 400, 520, 8, 1, 6);

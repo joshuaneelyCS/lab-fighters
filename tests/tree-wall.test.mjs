@@ -116,6 +116,8 @@ if (want(2)) {
     const wallHp = LF.CARDS.wall.hp[0]; return { K: { hp: K.hp[0], young: K.young, grow: K.grow, w0: K.w0, w1: K.w1 }, out, end: T.sum(LF.treeOf('p')), wallHp, ev: T.ev('tree', 'grown').map(e => e.type) }; });
   const s = r.out[0], e = r.end;
   check('a sapling is a thin barrier with less health than a Silica Wall', s.hp < r.wallHp && near(s.hp, r.K.hp * r.K.young, 3) && near(s.w, 400 * r.K.w0, 2), { sapling: s, wall: r.wallHp });
+  const bar = await E(t.page, () => { T.fresh(); const w = T.plant(), o = [LF.treeLook(w).bar]; for (let i = 0; i < 4; i++) { LF.step(T.K.grow / 4); o.push(LF.treeLook(w).bar); } LF.step(0.3); o.push(LF.treeLook(w).bar); return o.map(v => +v.toFixed(2)); });
+  check('its one health bar starts low and fills as it grows: against what it has when mature, not what it has now', bar[0] < 0.3 && bar.every((v, i) => !i || i > 4 || v > bar[i - 1] + 0.1) && bar[5] === 1, bar);
   check('it grows wider and its health goes up, all the way', r.out.every((q, i) => !i || (q.w > r.out[i - 1].w && q.max > r.out[i - 1].max)), r.out.map(q => [q.w, q.max]));
   check('mature after its time: full health, more than a Silica Wall, and its full width', e.grow === 1 && near(e.hp, r.K.hp, 0.5) && e.hp > r.wallHp && near(e.w, 400 * r.K.w1, 2) && r.ev.join() === 'tree,grown', { end: e, ev: r.ev });
   r = await E(t.page, () => { T.fresh(); const a = T.plant('p', 200, 0.72); LF.cast('p', 'wall', 96, a.y); T.free(); LF.step(12); const n = LF.G.p.walls.map(w => ({ el: w.el || 'wall', x1: +w.x1.toFixed(1), x2: +w.x2.toFixed(1) })); return n; });
@@ -176,8 +178,9 @@ if (want(5)) {
   check('it stops a star; a star breaks it when little is left', r.hit[0] < 240 && r.hit[1] === r.hit[2] && r.gone && r.hit[0] > 100, r);
   r = await E(t.page, () => { T.fresh(); const w = T.plant('b', 200, 0.72, true); LF.battery('p', 160, LF.H * 0.82); T.free(); LF.laser('p', 200, LF.H * 0.82); T.free(); const c = LF.G.lasers[0]; LF.step(1); LF.aim('p', 0, -1); for (let i = 0; i < 400 && c.st !== 'fire'; i++) LF.step(1 / 30); LF.step(1); const q = LF.treeOf('b'); return { st: c && c.st, fire: q ? q.fire : 'gone', ev: T.ev('ignite').map(e => e.by), hp: q && q.hp }; });
   check('a laser\'s beam sets it alight', r.ev.includes('laser'), r);
-  r = await E(t.page, () => { T.fresh(); const w = T.plant('p', 200, 0.72, true), x = [w.x1, w.y]; T.free(); LF.well('b', 200, w.y - 60); LF.step(6); const q = LF.treeOf('p'); return { x, then: q && [q.x1, q.y] }; });
-  check('a Gravity 8 Ball can\'t pull it out of the floor', r.then && near(r.x[0], r.then[0], 0.01) && r.x[1] === r.then[1], r);
+  r = await E(t.page, () => { const go = own => { T.fresh(); const w = T.plant('p', 180, 0.68); LF.step(4); const x = [(w.x1 + w.x2) / 2, w.y], g = w.grow; T.free(); LF.well(own, 260, LF.H * 0.6); const q = LF.G.wells[0]; q.y = LF.H * 0.6; q.st = 'open'; LF.step(4); const d = Math.hypot((w.x1 + w.x2) / 2 - x[0], w.y - x[1]); return { d: +d.toFixed(1), gap: +(w.y - q.y).toFixed(1), there: LF.treeOf('p') === w, grew: w.grow > g }; }; return { theirs: go('b'), yours: go('p') }; });
+  check('the other side\'s Gravity 8 Ball drags it in, roots and all, and it goes on growing', r.theirs.d > 15 && r.theirs.there && r.theirs.grew, r);
+  check('...your own leaves it where it is', r.yours.d === 0 && r.yours.there, r);
   r = await E(t.page, () => { T.fresh(); const w = T.plant('p', 200, 0.72, true), K = T.K, life = LF.cardLife ? LF.cardLife('tree') : K.life; LF.step(life - 2); const there = !!LF.treeOf('p'); LF.step(4); return { life, there, gone: !LF.treeOf('p'), how: T.ev('treegone').map(e => e.how) }; });
   check('when its time is up it withers', r.there && r.gone && r.how.join() === 'withered', r);
 }

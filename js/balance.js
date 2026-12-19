@@ -114,6 +114,7 @@
       st('react', 'sting', 'Poison every', 0.5, 0.1, 5, 0.1, 's'),
       st('react', 'voltK', 'Charged blast', 1, 0, 5, 0.05, '×', 'damage of the charge it ate in a battery, when it lets go'),
       st('feel', 'size', 'Hit radius', 11, 4, 40, 0.5, 'units'),
+      st('react', 'hunt', 'Turns for a mushroom at', 4, 0, 20, 0.1, 'rad/s', 'once it walks in the other side\u2019s mycelium'),
       st('feel', 'aim', 'Widest aim', 60, 5, 90, 1, '°')]},
 
     {id: 'hand', name: 'Rubber Hand', short: 'Hand', also: 'Rubber Hand, Slingshot', formula: 'C₅H₈', need: {C: 5, H: 8}, stat: 'Reach', rarity: 'Variant', type: 'Structure', stats: [
@@ -227,6 +228,7 @@
       st('move', 'slow', 'The floor slows it by', 0.5, 0.05, 5, 0.05, 'arena/s²'),
       st('feel', 'bounce', 'Speed kept off things', 0.45, 0, 1, 0.05, '×'),
       st('feel', 'side', 'Speed kept off the sides', 0.75, 0, 1, 0.05, '×'),
+      st('feel', 'knock', 'Speed kept off another 8 Ball', 0.95, 0, 1, 0.05, '×', 'they meet as pool balls do'),
       st('feel', 'arm', 'Pulls after', 0, 0, 5, 0.05, 's'),
       st('feel', 'ramp', 'Comes on over', 0.25, 0.02, 5, 0.05, 's'),
       st('feel', 'max', 'Most all pulls add up to', 1.3, 0.05, 5, 0.05, 'arena/s²'),

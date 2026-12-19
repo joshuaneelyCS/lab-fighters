@@ -288,10 +288,11 @@ Hold a construct in the Lab and it comes up under your finger. Carried over anot
 
 A Hyper Structure (2026-12-19, the owner's design and painting), opened at Clearance 7. A zigzag, like treetops, plants a sapling, and it is an investment: worth little at first, and the best wall there is if it is kept alive. Its numbers are in `js/balance.js`, like every construct's.
 
-- **Growing:** a sapling is narrower and weaker than a Silica Wall. Over 18 seconds its health goes up and it spreads to both sides until it is wider than one, and from then on it heals all the time. Something in its way, or the arena's side, and it spreads the other way. One tree a side, and its roots hold it: nothing moves it.
+- **Growing:** a sapling is narrower and weaker than a Silica Wall. Over 18 seconds its health goes up and it spreads to both sides until it is wider than one, and from then on it heals all the time. Something in its way, or the arena's side, and it spreads the other way. It has one health bar, against what it has when mature: a sapling's is low, and fills as it grows. One tree a side.
 - **Water** touching it (a puddle, or a Water Bear on it or right beside it, anyone's) makes it grow and heal faster, and puts it out sooner.
 - **Fire** (their bomb hitting it, any bomb going off on it or close by, a laser's beam) burns it, and while it burns it neither grows nor heals. A card with fire of its own only has to call `treeFire(w, own, by)` in `index.html` for a wall `w` where `isTree(w)`.
 - **Acid** on it takes its health faster than it can heal.
+- **The other side's 8 Ball** drags it in like a wall, roots and all. Nothing else moves it.
 - **An Acid Crawler** eats it from end to end, which takes longer the more of it there is. Killed before it is done, what it ate grows back.
 - **Code:** it is a wall in `walls` whose `el` is `'tree'`, so everything that meets a wall meets it. Its rules are by `treeStep` in `index.html`; the 3D tree is `tools/arena3d/tree.mjs`.
 - **Its look** is the owner's Meshy model, six ages of one braided row of trees (`source_assets/tree_wall/braided_forest.blend`, not in git). As it grows it turns into the next age from its roots up. The model came flat behind, so the game gives every trunk a round back of its own, and the crowns their leaves. To build it again from the model:
@@ -515,12 +516,22 @@ Every player's game is kept on the phone first, as always, and in an account on 
 - **Try it on your own Mac:** `npm run server:dev`, then serve this folder (`npx http-server -p 8080`) and open `http://localhost:8080/balance-lab/?server=ws://127.0.0.1:8799/ws`. The local key is `local-balance-lab-key`.
 - **Tests:** `node tests/balance.test.mjs` (the numbers and the rules), and against `npm run server:dev`: `tests/balance-server.test.mjs` (who may do what), `tests/balance-duel.test.mjs` (two phones, one balance), `tests/balance-lab.test.mjs` (the whole page, to a player's phone), `tests/balance-live.test.mjs` (a number changed in the Lab while a match is open on a phone). `tests/no-clocks.mjs` switches the lifetimes off for tests about something else. `tests/strokes.mjs` draws every gesture as a hurried hand does (slanted, lopsided, ends apart): after any change to how drawings are read, all of them must still be told apart (`gravity-well` and `croaker` tests).
 
+
+## The Gravity 8 Ball
+
+A Hyper Object, opened at Clearance 5. An 8 sets it down, a swipe rolls it, and it implodes after 7 seconds. Its numbers are in `js/balance.js`.
+
+- **It pulls the other side's things only** (2026-12-19, the owner; `wellHas`): shots, walkers, what stands on the floor, trees too, and their beams bend. Its own side's things it leaves alone.
+- **Caught shots** circle it. When it goes, each flies off the way it was circling just then, as out of a sling, whichever way that is (`letGo`).
+- **Two 8 Balls** meet as pool balls do, whoever's they are (`wellMeet`): the speed one has straight at the other goes over to it. One that was knocked before its flick still has it, unless it was knocked over onto the other half.
+- **Tests:** `node tests/gravity-well.test.mjs`.
+
 ## The Foxfire Fungus
 
 A Variant Specimen (2026-12-18, the owner's design), opened at Clearance 6. A spiral sets a small mushroom down, and left alone its mycelium creeps out over the floor. Its numbers are in `js/balance.js`, like every construct's.
 
 - **In it:** the other side's constructs lose a little health a second, their walkers and shots go slower, and once it is round their platform their cooldowns do too. Anything destroyed in it feeds it for a while.
-- **Against it:** a salt star cuts a line through it, and a piece cut off grows a mushroom of its own and goes on by itself. Acid, a bomb's blast and fire clear it, Acid Crawlers eat it, and a Silica Wall holds it up and leaves a bare spot where it stood. Water, anyone's, speeds it up.
+- **Against it:** a salt star cuts a line through it, and a piece cut off grows a mushroom of its own and goes on by itself. Acid, a bomb's blast and fire clear it. An Acid Crawler of the other side's eats a trail through it, turns for the mushroom it grows from, eats that too and walks on (`crawlHunt`). Once the mushroom is gone, its mycelium dies from where it stood outward. A Silica Wall holds it up and leaves a bare spot where it stood. Water, anyone's, speeds it up.
 - **A fire card** only has to call `mycBurn(x, y, r, dmg, own)` in `index.html` wherever its flames are.
 - **Code:** the ground is a 50 by 100 grid, `js/mycelium.js` (`LFMyc`: growing, cutting, patches, saving). Its rules are by `fungusStep` in `index.html`. The 3D is `tools/arena3d/mycelium.mjs`, the mushroom `tools/blender/foxfire_fungus.py`.
 - **In a duel** the host grows it and sends only the rows that changed (`mycOut`, `mycFrom`).
