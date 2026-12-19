@@ -43,7 +43,7 @@ const src = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), js = ['js/pr
 const rec = eval('(' + src.match(/const SFXREC = (\{[\s\S]*?\});/)[1] + ')'), asked = n => new RegExp(`sfx\\([^;\\n]{0,40}'${n}'`).test(src.replace(/const SFXREC = [\s\S]*?\};/, '') + js);
 const orphan = ids.filter(id => !asked(id) && !Object.entries(rec).some(([n, v]) => v === id && asked(n)));
 check('every one of them is asked for somewhere in the game', !orphan.length, orphan);
-const lost = Object.entries(rec).filter(([n, v]) => v !== 'roll' && !ids.includes(v)).map(([n]) => n);
+const lost = Object.entries(rec).filter(([, v]) => !ids.includes(v)).map(([n]) => n);
 check('...and no name leads to a sound that isn\'t there', !lost.length, lost);
 
 // ---------- ready when wanted, not before ----------

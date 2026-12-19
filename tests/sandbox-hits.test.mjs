@@ -47,7 +47,7 @@ await page.click('#sbOpt'); await sleep(300);
 const m1 = await E(() => { const M = document.getElementById('sbMenu'), r = M.getBoundingClientRect(), hb = document.getElementById('hpwBot').getBoundingClientRect();
   return { open: !M.hidden, rows: [...M.querySelectorAll('.sbrow>b')].map(b => b.textContent), clear: !!M.querySelector('#sbClear'), within: r.left >= 0 && r.right <= innerWidth, belowBar: r.top >= hb.bottom, expanded: document.getElementById('sbOpt').getAttribute('aria-expanded'),
     fits: [...M.querySelectorAll('.sbrow')].every(w => { const [n, c] = w.children, a = n.getBoundingClientRect(), b = c.getBoundingClientRect(); return a.right <= b.left || a.bottom <= b.top; }) }; });
-check('the gear opens it: Bot, Cooldown, Level, Damage, Hit list and Clear, on the screen, under the bot\'s health bar', m1.open && m1.rows.join() === 'Bot,Cooldown,Level,Damage,Hit list' && m1.clear && m1.within && m1.belowBar && m1.expanded === 'true', m1);
+check('the gear opens it: Bot, Cooldown, Lifetime, Level, Damage, Hit list and Clear, on the screen, under the bot\'s health bar', m1.open && m1.rows.join() === 'Bot,Cooldown,Lifetime,Level,Damage,Hit list' && m1.clear && m1.within && m1.belowBar && m1.expanded === 'true', m1);
 check('each row\'s name clear of its control (even in the fallback font)', m1.fits, m1);
 const ink0 = await E(() => LF.G.log.length);
 await page.touchscreen.tap(200, 560); await sleep(200);
@@ -145,7 +145,7 @@ check('Hit list off: the list down the side goes', sw1.aria === 'false' && sw1.k
 await page.reload(); await page.waitForFunction(() => window.LF && LF.G && LF.scr === 'home', null, { timeout: 15000 });
 await sandbox();
 const sw2 = await E(() => ({ nums: LF.prog.SB.nums, list: LF.prog.SB.list, shown: getComputedStyle(document.getElementById('sbHits')).display, aria: [...document.querySelectorAll('[data-sbtog]')].map(b => b.getAttribute('aria-checked')).join() }));
-check('both stay off next time', sw2.nums === false && sw2.list === false && sw2.shown === 'none' && sw2.aria === 'false,false', sw2);
+check('both stay off next time (and lifetimes on)', sw2.nums === false && sw2.list === false && sw2.shown === 'none' && sw2.aria === 'true,false,false', sw2);
 await openMenu(); await page.click('#sbMenu [data-sbtog="nums"]', { force: true }); await page.click('#sbMenu [data-sbtog="list"]', { force: true }); await page.click('#sbOpt', { force: true }); await sleep(150);
 await E(new Function(`${free} const G = LF.G, H = LF.H; free('p'); LF.shoot('p', 60, H * 0.75); fly();`));
 const back = await drawn(), sw3 = await E(() => ({ shown: getComputedStyle(document.getElementById('sbHits')).display, rows: document.querySelectorAll('#sbHits .hr').length }));

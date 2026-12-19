@@ -130,7 +130,7 @@ the library, so a clip with a fault can't go in unnoticed.
 | `move(u, o, t)` | Numbers set outright, for what keys can't say (u: seconds round the loop, t: seconds since it began, o: the player's options). |
 | `add(u, o, t)` | Numbers added on top: a tremble, a beat. `LFAnim.KIT` has `bump`, `pulse`, `beat`, `ring`, `quake`, `gait`. |
 | `fade`, `part` | For a gesture over another pose: `[seconds in, seconds out]`, and the parts it takes (`'right'`, `'upper'`...). |
-| `events` | `[[seconds, 'sound' \| 'particles' \| 'camera' \| ..., id, data], ...]` |
+| `events` | `[[seconds, 'sound' \| 'particles' \| 'camera' \| ..., id, data], ...]`. A celebration's `sound` is heard if `LFPresent.SOUNDS` has its id (the YUH's `yuh1`, `yuh2`): the first time round only, wherever the dance is shown (`LFPresent.hear`). |
 | `hits` | Seconds at which something is meant to stop dead, so the audit doesn't call it a jerk. |
 | `travel` | Units a second it walks. The feet are keyed on the spot and whoever plays it moves the root that fast. |
 

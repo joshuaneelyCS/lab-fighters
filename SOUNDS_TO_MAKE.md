@@ -226,7 +226,7 @@ Yours since 17 December (`Batch 12:17`), timed to the opening (index.html: KSND)
 | Celebration Wiggle | the winner wiggles | silent |
 | Celebration Dance | the winner dances | silent |
 | Celebration Gangnam | the winner does the Gangnam dance (your own music, not the song) | silent |
-| Celebration YUH | the winner does the YUH: a "yuh!" on each knee, at 1.0 s and 2.0 s, once a second from then on | silent |
+| ~~Celebration YUH~~ ✓ | the winner does the YUH: a "yuh!" on each knee, at 0.97 s and 1.97 s (the two shouts out of your video of it, `IMG_1368.MOV`, 2026-12-18), then it dances on without a word. Also when you pick it in Customize, and as it comes out of a case | yours |
 | Celebration Fist Pump | the winner pumps its fist three times | silent |
 | Celebration Jump | the winner leaps, lands and stands proud | silent |
 | Celebration Hooray | the winner bounces with both fists up | silent |
