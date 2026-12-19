@@ -677,7 +677,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/playtest.css?v=3">
 <link rel="stylesheet" href="css/social.css?v=8">
 <link rel="stylesheet" href="css/send.css?v=2">
-<link rel="stylesheet" href="css/sandbox.css?v=2">
+<link rel="stylesheet" href="css/sandbox.css?v=3">
 <link rel="stylesheet" href="css/customize.css?v=9">
 <link rel="stylesheet" href="css/look.css?v=11">
 <link rel="stylesheet" href="css/panels.css?v=5">
@@ -1068,6 +1068,7 @@ window.LOAD = (() => {
     <div id="sbMenu" role="dialog" aria-label="Sandbox options" hidden>
       <div class="sbrow"><b>Bot</b><div class="sbseg" role="group" aria-label="Bot"><button type="button" data-sbbot="off" aria-pressed="false">Off</button><button type="button" data-sbbot="easy" aria-pressed="true">Easy</button><button type="button" data-sbbot="hard" aria-pressed="false">Hard</button></div></div>
       <div class="sbrow"><b>Cooldown</b><div class="sbseg" role="group" aria-label="Cooldowns"><button type="button" data-sbcd="normal" aria-pressed="false">Normal</button><button type="button" data-sbcd="fast" aria-pressed="true">Fast</button><button type="button" data-sbcd="none" aria-pressed="false">None</button></div></div>
+      <div class="sbrow"><b>Lifetime</b><button type="button" class="sbsw" data-sbtog="life" role="switch" aria-checked="true" aria-label="Lifetime"></button></div>
       <div class="sbrow"><b>Level</b><span class="sblv" id="sbLvl" role="group" aria-label="Bot level"><button type="button" data-lv="-1" aria-label="Lower level">−</button><b>Lv 1</b><button type="button" data-lv="1" aria-label="Higher level">+</button></span></div>
       <div class="sbrow"><b>Damage</b><button type="button" class="sbsw" data-sbtog="nums" role="switch" aria-checked="true" aria-label="Damage numbers"></button></div>
       <div class="sbrow"><b>Hit list</b><button type="button" class="sbsw" data-sbtog="list" role="switch" aria-checked="true" aria-label="Hit list"></button></div>
@@ -1571,7 +1572,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/results.js?v=22"></script>
 <script src="js/ui/daily.js?v=8"></script>
 <script src="js/ui/shop.js?v=16"></script>
-<script src="js/ui/sandbox.js?v=5"></script>
+<script src="js/ui/sandbox.js?v=6"></script>
 <script src="js/ui/social.js?v=9"></script>
 <script src="js/ui/send.js?v=2"></script>
 <script src="js/ui/talk.js?v=1"></script>
@@ -2503,7 +2504,7 @@ function bearStep(b, dt, live) {  // it walks on (up and over walls, off the sid
     if (dmg > 0 && (foe.side === 'b') === (b.y < H / 2)) hurt(foe, dmg, b.x, {own: b.own, id: b.id, by: 'bear'});
     return;
   }
-  if (K.lifeOn && b.t >= K.life) bearGone(b, 2);   // it has walked as far as it can: it soaks into the floor
+  if (runsOut(K) && b.t >= K.life) bearGone(b, 2);   // it has walked as far as it can: it soaks into the floor
 }
 function wetStep(dt) {            // the puddles dry up after a while (on each phone: a guest's are its own)
   for (const q of G.puds) q.t += dt;
@@ -2530,7 +2531,7 @@ function bearGone(b, how, d) {    // how: 0 a star (or bomb) broke it; 1 it walk
 }
 function bearRoute(x, y, ux, uy) {   // where a bear sent this way would walk (off the sides; walls only slow it), until an end or as far as it can go
   const K = CARDS.bear, out = [{x, y}], step = 6, o = {};
-  for (let left = K.lifeOn ? K.speed * H * K.life : Infinity; left > 0 && out.length < 500; left -= step) {
+  for (let left = runsOut(K) ? K.speed * H * K.life : Infinity; left > 0 && out.length < 500; left -= step) {
     const q = goRound(x, y, ux, uy, K.size * 0.8, step, o, posts(o)); x = q.x; y = q.y;   // round mirrors, batteries, cannons and hands, as it will walk
     if (x < K.size && ux < 0 || x > C.W - K.size && ux > 0) { ux = -ux; x = clamp(x, K.size, C.W - K.size); }
     out.push({x, y});
@@ -2769,7 +2770,7 @@ function wellGrip(w, o, what) {   // how much of that it has on o (of card what)
   const lv = levelOf(w, 'well');
   return wellStrength(lv, levelOf(o, what) - lv) / wellStrength(lv);
 }
-const wellLeft = w => { const K = CARDS.well; return Math.min(K.lifeOn ? K.life - w.t : Infinity, w.pow != null && K.use > 0 ? w.pow / K.use : Infinity); };   // seconds until a sent one implodes: its time, or its charge, whichever ends first
+const wellLeft = w => { const K = CARDS.well; return lifeOff() ? Infinity : Math.min(K.lifeOn ? K.life - w.t : Infinity, w.pow != null && K.use > 0 ? w.pow / K.use : Infinity); };   // seconds until a sent one implodes: its time, or its charge, whichever ends first
 function wellShape(u) {           // its pull at u (how far from its middle, against its field's radius), against its strongest: nothing at its very middle, rising to all of it at its core's edge, then falling away outward to nothing at the field's edge
   const K = CARDS.well, c = K.core;
   if (!(u < 1)) return 0;
@@ -2909,7 +2910,7 @@ function wellStep(w, dt, live) {  // waiting, rolling, pulling: what it does eac
   w.t += dt;
   if (w.st === 'idle') { if (live && net.role !== 'guest' && K.pOn && !lifeOff() && w.t >= K.pLife - 1e-6) wellGone(w, 'fizzle'); return; }   // never flicked: it fizzles out, having pulled nothing
   if (w.st === 'roll') wellRoll(w, net.role === 'guest' ? dt * netPace(w, w.vx, w.vy, dt) : dt);   // (on a guest's phone: what it is off by, worked off as it rolls)
-  if (live && w.t > K.arm && w.pow != null) w.pow = Math.max(0, w.pow - K.use * dt);   // its pull runs on its charge
+  if (live && w.t > K.arm && w.pow != null && !lifeOff()) w.pow = Math.max(0, w.pow - K.use * dt);   // its pull runs on its charge
   if (net.role === 'guest' || !live) return;
   if (K.crush) for (const h of G.hands) if (h.own !== w.own && handFree(h) && !handBusy(h) && (Math.hypot(h.x - w.x, h.y - w.y) <= (h.r || CARDS.hand.reach) || segGap(printAt(PRINT.hand(h.own === 'p' ? -1 : 1), h.x, h.y), [w.x, w.y, w.x, w.y, K.r]).gap < 4)) crush(h, w);   // (in its reach, or dragged up against its palm)
   if (wellLeft(w) <= 1e-6) wellGone(w, 'out');   // its singularity is spent: it implodes, and its pull is gone at once
@@ -4142,8 +4143,10 @@ function fxKnock(x, y, glass) {   // a thump, dust off the floor (a mirror rings
 // ---------- how long things last (the owner's almanac, 2026-12-18). Two clocks, never both at once: what waits on the board to be sent has its placement time (pLife), which
 // stops for good the moment it is sent; from then on, or from the start for what works where it stands, it has its lifetime (life). Each can be switched off for a card
 // (pOn, lifeOn). Out of time it is simply gone, with a puff: nothing goes off, spills, shocks or hurts. A thing in a hand's grip or in the air waits, and so does a hand
-// while it holds something; a cannon finishes its beam, and so does the battery it burns on. The host keeps the time; a guest's phone runs each clock on between its words. Never in the lessons ----------
-const lifeOff = () => !!T.mode && !tMatch();
+// while it holds something; a cannon finishes its beam, and so does the battery it burns on. The host keeps the time; a guest's phone runs each clock on between its words. Never in the lessons,
+// nor in the Sandbox with Lifetime switched off in its options (the owner, 2026-12-18: so you can set things up): there a water bear walks on to an end, and an 8 Ball you sent pulls on, its charge unspent ----------
+const lifeOff = () => !!T.mode && !tMatch() || !!SB && SB.life === false;
+const runsOut = K => K.lifeOn && !lifeOff();   // card K's lifetime runs
 const waiting = (k, o) => k === 'spear' || k === 'ball' ? !!o.staged : o.st === 'idle' && !(k === 'frog' && o.sent);   // (a Croaker that has been sent once, and is back where it was, isn't waiting to be deployed any more)
 function things() {               // every construct on the board: [its card, it]
   const out = [], add = (a, k, gone) => { for (const o of a) if (!gone || !gone(o)) out.push([k || o.el, o]); }, st = o => o.st === 'gone';
@@ -4271,7 +4274,7 @@ const WELLPOP = 0.28;              // seconds it takes to swell into being where
 function wellLook(w) {             // how it looks now: s its size (it swells into being), on how much pull it has, the field's reach drawn, its window's light, how far it has turned
   const t = G.t - (w.born || 0), on = wellOn(w), K = CARDS.well, hurt = w.hitT != null && G.t - w.hitT < 0.3 ? 1 - (G.t - w.hitT) / 0.3 : 0;
   const s = clamp(t / WELLPOP, 0, 1), pop = s < 1 ? 1 - (1 - s) ** 3 + 0.12 * Math.sin(s * Math.PI) : 1;
-  const wait = w.st === 'idle' && K.pOn ? clamp((K.pLife - w.t) / K.pLife, 0, 1) : 1;   // waiting: its light running down until it fizzles
+  const wait = w.st === 'idle' && K.pOn && !lifeOff() ? clamp((K.pLife - w.t) / K.pLife, 0, 1) : 1;   // waiting: its light running down until it fizzles
   return {s: pop, t, on, R: w.R || CARDS.well.lv[0], light: (0.55 + 0.35 * wait + 1.4 * on + 0.25 * Math.sin(G.t * 6 + (w.seed || 0)) * on + 1.5 * hurt) * pop, hurt, wait};
 }
 function fxWell(x, y, s) {         // the figure 8 drawn: the ball swells out of a point of darkness, the air round it shimmering in
@@ -8416,7 +8419,7 @@ function drawCrawlPath(c, ux, uy) {   // sending it: the way it will walk, off t
 function drawBear(b) {             // a cub of living water, turned the way it walks and waddling, up and over walls; waiting, it bobs and looks at you
   if (b.st === 'gone') return;
   const K = CARDS.bear, M = BEARM, t = G.t - b.born, walking = b.st === 'walk', grab = drawing && drawing.star === b;
-  const pop = t < 0.25 ? 0.45 + 0.55 * t / 0.25 + Math.sin(t / 0.25 * Math.PI) * 0.2 : 1, end = walking && K.lifeOn ? clamp((K.life - b.t) / 0.6, 0, 1) : 1;   // it springs up out of its splash, and sinks into its last puddle
+  const pop = t < 0.25 ? 0.45 + 0.55 * t / 0.25 + Math.sin(t / 0.25 * Math.PI) * 0.2 : 1, end = walking && runsOut(K) ? clamp((K.life - b.t) / 0.6, 0, 1) : 1;   // it springs up out of its splash, and sinks into its last puddle
   const y = b.y - b.lift, s = pop * (0.6 + 0.4 * end);
   ctx.save();
   ctx.globalAlpha = 0.2 * end; ctx.fillStyle = '#0b3a6a'; ellPath(b.x, y + 1, 13 * s, 4.8 * s); ctx.fill();   // its shadow
@@ -9766,7 +9769,7 @@ function laserLook(c) {           // a laser cannon: how far it has built itself
 function mirrorLook(m) { const t = G.t - m.born, pop = t < 0.18 ? t / 0.18 : 1; return {t, pop, rise: 1 - (1 - pop) ** 3}; }   // a mirror rising out of the floor
 function bearLook(b) {            // a water bear: springing up, waddling as it walks (or bobbing as it waits, facing you), sinking into its last puddle
   const K = CARDS.bear, t = G.t - b.born, walking = b.st === 'walk', [ux, uy] = walking && b.go ? b.go : bearFace(b);
-  const pop = t < 0.25 ? 0.45 + 0.55 * t / 0.25 + Math.sin(t / 0.25 * Math.PI) * 0.2 : 1, end = walking && K.lifeOn ? clamp((K.life - b.t) / 0.6, 0, 1) : 1, s = pop * (0.6 + 0.4 * end);
+  const pop = t < 0.25 ? 0.45 + 0.55 * t / 0.25 + Math.sin(t / 0.25 * Math.PI) * 0.2 : 1, end = walking && runsOut(K) ? clamp((K.life - b.t) / 0.6, 0, 1) : 1, s = pop * (0.6 + 0.4 * end);
   const ph = walking ? b.walk / 6.5 : t * 2.6, wob = Math.sin(ph) * (walking ? 1 : 0.35), hop = walking ? Math.abs(Math.cos(ph)) * 2.4 : (1 + Math.sin(t * 3)) * 0.8;
   const held = b.st === 'held';   // in a rubber hand: up, facing out of its grip, kicking; thrown: up and spinning
   return {t, pop, end, s, wob: held ? Math.sin(t * 24 + b.id) * 1.3 : wob + 2.6 * bearJolt(b), z: b.lift + hop + (aloft(b) ? b.z || 0 : 0), yaw: held ? gripYaw(b, t) : Math.atan2(ux, -uy) + (b.st === 'fly' ? t * 12 : 0)};
@@ -11243,7 +11246,7 @@ function practice() {               // a friendly battle: no rank, no coins
 const labTag = () => BAL.src === 'test' && !window.LF_LAB ? ' · test' : '';   // playing with the Balance Lab's testing numbers: said by their name
 // The Sandbox: a ready arena with every card, drawn on either half: what you draw on their half is made for them, and your
 // cooldown slots count it. Its top bar sets the bot (off: a target that stands still, easy or hard) and the cooldowns (normal,
-// fast: a second at most, or none: nothing waits). No knockouts: health refills at zero. No rank, no coins. Leave
+// fast: a second at most, or none: nothing waits), and whether things run out of time (lifetimes). No knockouts: health refills at zero. No rank, no coins. Leave
 // goes back to the page you came from. o: {bot, cd} for this visit (the tests); otherwise the choices kept from last time.
 function sandboxSkill(level) {      // slow or sharp, but it always tries every card it knows
   const s = LFBotSkill.forPlayer(level === 'hard' ? 1200 : 150), k = level === 'hard' ? 0.6 : 0.4;
@@ -11256,7 +11259,7 @@ function sandbox(o = {}) {          // into the Sandbox: the board you left in i
   dummy3d();                        // their robot is a test dummy here (once the 3D arena is on)
   if (SB && !o.bot && !o.cd) { showScr('arena', o); sbUI(); tuneNow(); return; }
   const c = LFUI.sandbox.cfg, bot = o.bot || c.bot, cd = o.cd || c.cd, lv = o.lv || c.lv || 0;
-  arenaMode(null, {bot, cd, lv, nums: c.nums !== false, list: c.list !== false, sk: sandboxSkill(bot)}, o);
+  arenaMode(null, {bot, cd, lv, nums: c.nums !== false, list: c.list !== false, life: c.life !== false, sk: sandboxSkill(bot)}, o);
   G.bot.next = Math.max(G.bot.next, 1.2 + SB.sk.gap0 * 0.4);
   foeName('Bot' + labTag()); sbUI();
 }
@@ -11279,7 +11282,11 @@ function sbMenu(open) {             // the options menu opened or closed (only o
   M.style.top = Math.round(Math.max(h.height + 12, b.bottom - h.top + 10)) + 'px';   // under the bot's health bar, so you see its health as you set its level
   sbUI();
 }
-function sbTog(k, v) {              // the damage numbers (nums) or the list of hits (list) on or off. Kept for next time
+function sbTog(k, v) {              // the damage numbers (nums), the list of hits (list) or lifetimes (life) on or off. Kept for next time
+  if (k === 'life' && v && lifeOff()) {   // lifetimes run again: what stands there has all of its time from now (lifeStep), and so do the two that count their own
+    for (const b of G.bears) b.t = Math.min(b.t, 0.3);   // (its splash is over)
+    for (const w of G.wells) { w.t = w.st === 'idle' ? 0 : Math.min(w.t, CARDS.well.arm + CARDS.well.ramp); if (w.cap) w.pow = w.cap; }   // (its pull doesn't start again)
+  }
   SB[k] = !!v; LFUI.sandbox.set(k, !!v); sbUI();
 }
 function sbBot(v) {                 // the bot switched off, on, or between easy and hard, mid-play
