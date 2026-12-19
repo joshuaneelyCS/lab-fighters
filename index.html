@@ -1520,23 +1520,23 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 </script>
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
-<script src="js/config.js?v=46"></script>
+<script src="js/config.js?v=47"></script>
 <script src="js/balance.js?v=4"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=2"></script>
-<script src="js/core/level.js?v=6"></script>
+<script src="js/core/level.js?v=7"></script>
 <script src="js/core/rarity.js?v=1"></script>
 <script src="js/core/rating.js?v=4"></script>
 <script src="js/core/cosmetics.js?v=7"></script>
 <script src="js/core/looks.js?v=1"></script>
-<script src="js/core/pass.js?v=6"></script>
-<script src="js/core/daily.js?v=2"></script>
+<script src="js/core/pass.js?v=7"></script>
+<script src="js/core/daily.js?v=3"></script>
 <script src="js/core/heap.js?v=1"></script>
 <script src="js/core/save.js?v=17"></script>
 <script src="js/core/inventory.js?v=5"></script>
-<script src="js/core/milestones.js?v=6"></script>
-<script src="js/core/rewards.js?v=6"></script>
-<script src="js/core/deals.js?v=4"></script>
+<script src="js/core/milestones.js?v=7"></script>
+<script src="js/core/rewards.js?v=7"></script>
+<script src="js/core/deals.js?v=5"></script>
 <script src="js/core/botskill.js?v=3"></script>
 <script src="js/core/matchmaking.js?v=11"></script>
 <script src="js/core/store.js?v=3"></script>
@@ -1549,7 +1549,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/highlights.js?v=1"></script>
 <script src="js/sounds.js?v=1"></script>
 <script src="js/core/ranked.js?v=9"></script>
-<script src="js/progress.js?v=21"></script>
+<script src="js/progress.js?v=22"></script>
 <script src="js/anim.js?v=4"></script>
 <script src="js/dances.js?v=3"></script>
 <script src="js/moves.js?v=8"></script>
@@ -1560,14 +1560,14 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/cine-room.js?v=1"></script>
 <script src="js/cine.js?v=11"></script>
 <script src="js/cine-wins.js?v=7"></script>
-<script src="js/ui/common.js?v=22"></script>
+<script src="js/ui/common.js?v=23"></script>
 <script src="js/ui/credits-gl.js?v=2"></script>
 <script src="js/ui/credits.js?v=5"></script>
 <script src="js/ui/level.js?v=4"></script>
 <script src="js/ui/hub.js?v=26"></script>
 <script src="js/ui/news.js?v=1"></script>
 <script src="js/ui/assistant.js?v=8"></script>
-<script src="js/ui/badpass.js?v=15"></script>
+<script src="js/ui/badpass.js?v=16"></script>
 <script src="js/ui/pass.js?v=15"></script>
 <script src="js/ui/ranktube.js?v=13"></script>
 <script src="js/ui/pour.js?v=9"></script>
@@ -1579,7 +1579,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/match.js?v=14"></script>
 <script src="js/ui/results.js?v=22"></script>
 <script src="js/ui/daily.js?v=9"></script>
-<script src="js/ui/shop.js?v=17"></script>
+<script src="js/ui/shop.js?v=18"></script>
 <script src="js/ui/sandbox.js?v=7"></script>
 <script src="js/ui/social.js?v=9"></script>
 <script src="js/ui/send.js?v=3"></script>
@@ -7759,7 +7759,7 @@ function sfx(n, v = 0) {
   if (o.k) me.g.gain.value = S.d.vol * o.k;
   if (o.T && o.T < S.buf.duration) { const t = AC.currentTime + o.T; me.g.gain.setValueAtTime(S.d.vol, Math.max(AC.currentTime, t - 0.25)); me.g.gain.linearRampToValueAtTime(0, t); try { me.s.stop(t + 0.02); } catch (err) {} }
 }
-function buzz(ms) { try { if (navigator.vibrate) navigator.vibrate(ms); } catch (err) {} }
+function buzz(ms) { try { if (navigator.vibrate && (!navigator.userActivation || navigator.userActivation.hasBeenActive)) navigator.vibrate(ms); } catch (err) {} }   // (a browser refuses it, loudly, before the first tap)
 function rumble(ms) {                // a real buzz lasting ms, not buzz()'s single tap: in the iPhone app the Taptic Engine hums (js/app/native.js)
   try { if (window.LF_RUMBLE) window.LF_RUMBLE(ms); else if (navigator.vibrate) navigator.vibrate(ms); } catch (err) {}
 }

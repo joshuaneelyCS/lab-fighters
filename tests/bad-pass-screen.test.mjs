@@ -110,12 +110,12 @@ const saved = page => page.evaluate(() => JSON.parse(localStorage.getItem('labfi
   if (SHOTS) await page.screenshot({ path: path.join(SHOTS, 'pass.png') });
 
   // ---- claiming ----
-  const p0 = await pro(page); await page.evaluate(() => { document.querySelector('#bpB').scrollTop = 0; }); await sleep(100);
+  const FREE1 = await page.evaluate(() => LFProgress.pays(LF_CONFIG.pass.tiers[0][0].coins)), p0 = await pro(page); await page.evaluate(() => { document.querySelector('#bpB').scrollTop = 0; }); await sleep(100);
   await tap(page, '.bpc.f[data-n="1"]'); const s1 = await saved(page);
-  check('a tap pays a reward at once, saved before it is shown', s1.pass.got.f1 === 1 && s1.coins === p0.coins + 30, s1.pass);
+  check('a tap pays a reward at once, saved before it is shown', s1.pass.got.f1 === 1 && s1.coins === p0.coins + FREE1, s1.pass);
   check('the cell is marked as claimed', await page.evaluate(() => document.querySelector('.bpc.f[data-n="1"]').classList.contains('claimed')));
-  await page.waitForFunction(() => !LFUI.credits.cur, null, { timeout: 15000 }); await sleep(300); check('the credits land in your balance', await page.evaluate(() => +document.querySelector('.bp-cash [data-coin] b').textContent) === p0.coins + 30);
-  await tap(page, '.bpc.f[data-n="1"]'); await sleep(60); check('tapped again, it gives nothing more', (await pro(page)).coins === p0.coins + 30);
+  await page.waitForFunction(() => !LFUI.credits.cur, null, { timeout: 15000 }); await sleep(300); check('the credits land in your balance', await page.evaluate(() => +document.querySelector('.bp-cash [data-coin] b').textContent) === p0.coins + FREE1);
+  await tap(page, '.bpc.f[data-n="1"]'); await sleep(60); check('tapped again, it gives nothing more', (await pro(page)).coins === p0.coins + FREE1);
   await page.evaluate(() => LFUI.badpass.go(4)); await sleep(120); await tap(page, '.bpc.f[data-n="4"]'); await sleep(500);
   const cs = await page.evaluate(() => ({ kit: LF.kit.K.on, cases: LFProgress.pro.cases.length, opened: LFProgress.pro.opened.length }));
   check('a case opens straight away', cs.kit && cs.cases === 0 && cs.opened === 1, cs);

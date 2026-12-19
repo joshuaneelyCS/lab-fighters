@@ -6,6 +6,7 @@ import { pathToFileURL } from 'url';
 import path from 'path';
 import os from 'os';
 import { rules, play } from '../tools/progress-sim.mjs';
+import { worth } from '../tools/case-worth.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require(process.env.PLAYWRIGHT_CORE || path.join(os.homedir(), 'Desktop/umigo-2.0/node_modules/playwright-core'));
@@ -57,8 +58,25 @@ for (const t of ['small', 'large', 'advanced']) {
 check('each case is a good deal better than the one before, in everything', ['Standard', 'Variant', 'Prime', 'elements', 'coins', 'bucks'].every(x => got.large[x] > 1.9 * got.small[x] && got.advanced[x] > 1.9 * got.large[x]), got);
 check('a rarity you have nothing of is left out, and its odds aren\'t shown', JSON.stringify(W.caseOdds('advanced', own(['spear', 'wall'])).map(o => o.id)) === '["Standard","elements","coins","bucks"]' && Array.from({ length: 300 }, (_, i) => W.rollCase('advanced', own(['spear', 'wall']), 1, 'x' + i)).every(g => Object.keys(g.cards).every(k => k === 'spear' || k === 'wall')));
 
+// ---------- 3b. cards and atoms grow with your level, and what is shown is what is given ----------
+const many = (n, lv) => L.cards(n, xpAt(lv));
+check('cards and atoms grow with your level: as written at level 1, about two and a half times as many at level 30, and never none', many(100, 1) === 100 && many(100, 11) === 150 && many(100, 30) === 245 && many(0, 30) === 0 && many(0.2, 1) === 1 && many(1, 30) === 2, [1, 11, 30].map(l => many(100, l)));
+for (const lv of [1, 15, 30]) { const xp = xpAt(lv), bad = [], n = (g, r) => sum(Object.entries(g.cards).filter(([k]) => B.of(k).rarity === r).map(c => c[1]));
+  for (const t of ['small', 'large', 'advanced']) { const O = Object.fromEntries(W.caseOdds(t, all, xp).map(o => [o.id, o.n])); for (let i = 0; i < 400; i++) { const g = W.rollCase(t, all, 9, t + lv + i, xp); for (const [id, v] of [...Object.keys(RR).filter(r => O[r]).map(r => [r, n(g, r)]), ['elements', sum(Object.values(g.mats))], ['coins', g.coins]]) if (v && (v < O[id][0] || v > O[id][1])) bad.push([t, id, v, O[id]]); if (!n(g, 'Standard') || !n(g, 'Variant') || (t !== 'small' && !n(g, 'Prime'))) bad.push([t, 'its promise', g.cards]); } }
+  check(`level ${lv}: every case holds what its odds say at your level; a briefcase always a Variant, a toolbox and a crate always a Prime too`, !bad.length, bad.slice(0, 3)); }
+{ const d = lv => { const p = { id: 'deals', tutorial: true, coins: 1e9, xp: xpAt(lv), cases: [], deals: null, stats: {} }; w.LFDeals.today(p, all, 9, new Date(2027, 1, 3)); return p.deals.list.slice(1); }, a = d(1), b = d(21), n = d => Object.values(d.cards)[0];
+  check('the daily deals hold more cards at a higher level, each card at the price it says for your level', a.every((x, i) => n(b[i]) > n(x) && n(b[i]) <= Math.ceil(n(x) * 2.5)) && b[0].price >= n(b[0]) * RR[B.of(Object.keys(b[0].cards)[0]).rarity].worth * L.price(C.deals.card, xpAt(21)) * 0.97, [a, b]);
+  const kept = w.LFDeals.clean({ day: 1, list: [{ price: 5, cards: { spear: 140 } }], got: [] }); check('...and a big one is still whole after a save', kept.list[0].cards.spear === 140); }
+check('a kit holds one set of its atoms at first, then one more every ten levels', [1, 9, 10, 19, 20, 30].map(l => L.sets(xpAt(l))).join() === '1,1,2,2,3,4');
+check('no atom kit sells a card for less than the daily deals do: those are the bargain, the kits the top-up', C.shop.find(i => i.id === 'kit-salt').price / 4 > C.deals.card);
+
+// ---------- 3c. a case is worth opening, and worth its Platinum Credits (tools/case-worth.mjs) ----------
+{ const V = worth(w, { players: 16 }), mean = k => sum(V.map(r => r[k])) / V.length, low = V.filter(r => r.share.small[0] < 0.1 || r.share.small[1] < 0.15 || r.share.large[1] < 0.45 || r.share.advanced[1] < 1.3).map(r => [r.lab, r.share]);
+  check('at every clearance a bad briefcase is a tenth of an upgrade or more, a usual toolbox about half of one, a usual crate well over one', !low.length, low);
+  check('Platinum Credits go about as far in briefcases as in credits, further in toolboxes, and not absurdly far', mean('small') > 0.9 && mean('large') > mean('small') * 1.08 && V.every(r => r.small > 0.7 && r.large < 2.8), V.map(r => [r.lab, +r.small.toFixed(2), +r.large.toFixed(2)])); }
+
 // ---------- 4. the whole climb: the rarities rise together, and the bots are about where the players are ----------
-const runs = Array.from({ length: 24 }, () => play(w)), avg = (lab, f) => { const a = runs.map(r => r.find(s => s.lab === lab)).filter(Boolean).map(f).filter(x => x != null); return sum(a) / a.length; };
+const runs = Array.from({ length: 48 }, () => play(w)), avg = (lab, f) => { const a = runs.map(r => r.find(s => s.lab === lab)).filter(Boolean).map(f).filter(x => x != null); return sum(a) / a.length; };
 const far = []; for (let lab = 6; lab <= 10; lab++) { const a = ['Standard', 'Variant', 'Prime'].map(r => avg(lab, s => s.lv[r])); if (Math.max(...a) - Math.min(...a) > 4) far.push([lab, a.map(x => +x.toFixed(1))]); }
 check('played through, the rarities stay within four levels of each other from Clearance 6 to 10 (at 5 two new ones have just joined, at the level they start at)', !far.length, far);
 const good = Array.from({ length: 24 }, () => play(w, { win: 0.62 })), lvAt = (rs, lab) => { const a = rs.map(r => r.find(s => s.lab === lab)).filter(Boolean).map(s => s.level); return sum(a) / a.length; };

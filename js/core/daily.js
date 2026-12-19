@@ -21,7 +21,7 @@ window.LFDaily = (() => {
     if (!ready(pro, now)) return null;
     const r = rec(pro), i = at(pro), rw = C().gifts[i], I = LFInventory, out = {reward: rw, i};
     if (rw.coins || rw.bucks) out.got = {coins: LFLevel.credits(rw.coins, pro.xp), bucks: rw.bucks || 0, mats: {}, bp: []};
-    else if (rw.bundle) out.got = {coins: 0, mats: I.rollElements(LF_CONFIG.bundles[rw.bundle] || LF_CONFIG.bundles.elements, inv, labN, I.rng(pro.id + ':day' + r.n)), bp: []};
+    else if (rw.bundle) out.got = {coins: 0, mats: I.rollElements(LFRewards.atomsIn(rw.bundle, pro.xp), inv, labN, I.rng(pro.id + ':day' + r.n)), bp: []};
     else if (rw.case) out.case = LFRewards.addCase(pro, rw.case, 'daily');
     if (out.got) I.grant(pro, inv, out.got);
     r.n++; r.last = day(now);

@@ -10,14 +10,14 @@ import { fileURLToPath, pathToFileURL } from 'url';
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 export function rules() {              // the game's rules alone, in a world of their own
   const w = {console, Math, Date, JSON, Object, Array, Number, String, Set, Map, Infinity, isFinite}; w.window = w; vm.createContext(w);
-  for (const f of ['config', 'balance', 'core/labs', 'core/level', 'core/rarity', 'core/rating', 'core/pass', 'core/daily', 'core/inventory', 'core/milestones', 'core/rewards', 'core/deals', 'core/ranked', 'core/botskill', 'core/matchmaking'])
+  for (const f of ['config', 'balance', 'core/labs', 'core/level', 'core/rarity', 'core/rating', 'core/pass', 'core/daily', 'core/inventory', 'core/milestones', 'core/looks', 'core/rewards', 'core/deals', 'core/ranked', 'core/botskill', 'core/matchmaking'])
     vm.runInContext(fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8'), w, {filename: f});
   return w;
 }
-export function play(w, {win = 0.55, perDay = 8, rnd = Math.random, maxMatches = 6000} = {}) {
+export function play(w, {win = 0.55, perDay = 8, rnd = Math.random, maxMatches = 6000, at = null} = {}) {   // at(clearance, pro, inv): as each one opens (tools/case-worth.mjs)
   const {LF_CONFIG: C, LFBalance: B, LFLabs, LFLevel, LFRarity: R, LFInventory: I, LFMilestones: M, LFRewards, LFDeals, LFDaily, LFPass, LFRanked} = w;
   const cards = {}; B.build(B.defaults(), cards, {});
-  const craft = B.ids(), pro = {id: 'p' + rnd(), rp: 0, best: 0, labMax: 1, xp: 0, coins: C.coins.tutorial + 300, bucks: 0, cases: [], nextCase: 1, opened: [], claimed: {}, promoted: {}, promo: [], settled: [], history: [], recent: [], live: null, last: null, skins: [],
+  const craft = B.ids(), pro = {id: 'p' + rnd(), rp: 0, best: 0, labMax: 1, xp: 0, coins: C.coins.tutorial + 300, bucks: 0, cases: [], nextCase: 1, opened: [], claimed: {}, promoted: {}, promo: [], settled: [], history: [], recent: [], live: null, last: null, skins: [], songs: [], looks: {v: 1, own: [], fresh: [], first: 0, tip: ''},
     stats: {matches: 0, wins: 0, losses: 0, draws: 0, streak: 0, bestStreak: 0}, daily: null, pass: null, deals: null};
   const inv = {mats: Object.fromEntries(['Na', 'Cl', 'Si', 'O', 'H', 'F', 'C', 'Ag', 'Li'].map(m => [m, 0])), spare: Object.fromEntries(craft.map(k => [k, 0])), lvl: R.starts(craft), bp: {}, own: {spear: 1, wall: 1, crawler: 1}, cards, craft};
   const log = [], got = {small: 0, large: 0, advanced: 0}, cardsOf = {Standard: 0, Variant: 0, Prime: 0, Hyper: 0}; let spent = 0, earned0 = 0;
@@ -45,7 +45,7 @@ export function play(w, {win = 0.55, perDay = 8, rnd = Math.random, maxMatches =
       make(); for (const m of M.ready(pro)) LFRewards.claim(pro, inv, m.id, pro.labMax);
       for (let t = 1; t <= C.pass.tiers.length; t++) LFPass.claim(pro, inv, 'f', t, pro.labMax);
       open(); if (buys()) waitCoins++; else waitCards++;   // what holds them back now: credits (the cards are there), or cards
-      if (pro.labMax > was) snap();
+      if (pro.labMax > was) { snap(); if (at) at(pro.labMax, pro, inv); }
     }
     const D = pro.deals; if (D) D.list.forEach((d, i) => { if (i && d.price <= pro.coins * 0.4) LFDeals.take(pro, inv, i, pro.labMax, day); }); buys();   // and a deal, with credits to spare
   }

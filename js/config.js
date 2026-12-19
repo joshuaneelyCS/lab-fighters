@@ -70,29 +70,36 @@ window.LF_CONFIG = (() => {
     maxLevel: 30,
     payPerLevel: 1,                                          // every reward's credits grow by this much of themselves a level: at 1, they are as many times the number
                                                              // written here as your level is, so that they keep up with the upgrades (tools/progress-sim.mjs shows how long they hold you back)
+    kitLevels: 10,                                           // an atom kit in the shop holds one more set of its atoms every so many levels (at that many times its price)
+    cardsPerLevel: 0.05,                                     // and how many cards and atoms a case, a deal, a gift or a bundle holds grows by this much: an upgrade takes more of them by then
     costPerLevel: 0.3,                                       // and what the shop asks in credits for atoms and cards grows by this much: slower than you earn, so they get
                                                              // easier to afford, but never next to free
     hp: 250, hpPerLevel: 15,                                 // health at level 1, and how much each level adds (the owner, 2026-12-16: a little more than 10, matches were over too quickly)
   };
 
   // ---------- specimen cases ----------
-  // A case holds credits, construct cards and some atoms. coins and elements (its atoms) are ranges [min, max]; coins grow with your level
-  // (player.payPerLevel). cards: by rarity (LFBalance.RARITIES in js/balance.js): n how many [min, max], kinds for how many different constructs
+  // A case holds credits, construct cards and some atoms. coins and elements (its atoms) are ranges [min, max], for level 1: coins grow with
+  // your level (player.payPerLevel), and so do the cards and the atoms (player.cardsPerLevel), so a case opened late still counts. What each
+  // always holds is its promise: the briefcase a Variant, the toolbox a Prime, the crate several of both, about three times as much
+  // as the one before. Nearly half of all briefcases hold something rare (a Prime, a Hyper, Platinum Credits or a look) besides. cards: by rarity (LFBalance.RARITIES in js/balance.js): n how many [min, max], kinds for how many different constructs
   // (1, if left out), p how likely there are any at all (always, if left out). All of constructs you have already: your lab clearance is
   // what opens new ones, so no case holds or promises one, and a rarity you have nothing of yet is left out, in the odds too.
   // bucks: the rare chance (p) of some Platinum Credits, and how many [min, max].
   // The rarities rise together when, over all the cases, each construct gets 1 / worth of a Standard one's cards (its worth in RARITIES).
-  // Today that is 7 Standards to 2 Variants (worth 6) and 2 Primes (worth 25): 100 Standard cards to about 5 Variants and 1.2 Primes.
+  // Today that is 7 Standards to 2 Variants (worth 6) and 2 Primes (worth 25): 100 Standard cards to about 5 Variants and 1.2 Primes. They hold
+  // more than that of the rarer ones (10 and 4): those are what makes a case worth opening, and a construct that joins late catches up sooner.
+  // How this was set (2026-12-18, after Clash Royale: research in reports/): Platinum Credits spent on a case take you at least as far as the
+  // same spent on credits and cards in the Market, at every stage; the toolbox about a quarter further. node tools/case-worth.mjs measures it.
   // Look at them again when a construct joins: node tools/progress-sim.mjs plays the whole climb and prints every card's level.
   // Cards and atoms both upgrade a construct: its own cards are spent first, and atoms stand in for the missing ones, worth recipes each.
   // Each tier is its own case: small the briefcase, large the toolbox, advanced the crate (the biggest, with the most in it).
   const cases = {
-    small: {name: 'Small Specimen Case', short: 'Small Case', coins: [40, 60], elements: [6, 10], bucks: {p: 0.04, n: [3, 8]}, tint: '#9fe8ff',
-      cards: {Standard: {n: [8, 12], kinds: 2}, Variant: {p: 0.5, n: [1, 1]}, Prime: {p: 0.1, n: [1, 1]}, Hyper: {p: 0.01, n: [1, 1]}}},
-    large: {name: 'Large Specimen Case', short: 'Large Case', coins: [120, 180], elements: [18, 26], bucks: {p: 0.1, n: [8, 20]}, tint: '#ffd88a',
-      cards: {Standard: {n: [28, 36], kinds: 3}, Variant: {n: [1, 3]}, Prime: {p: 0.4, n: [1, 1]}, Hyper: {p: 0.04, n: [1, 1]}}},
-    advanced: {name: 'Advanced Specimen Case', short: 'Advanced Case', coins: [350, 500], elements: [50, 70], bucks: {p: 0.25, n: [15, 40]}, tint: '#d6b8ff',
-      cards: {Standard: {n: [90, 110], kinds: 4}, Variant: {n: [4, 6], kinds: 2}, Prime: {n: [1, 2]}, Hyper: {p: 0.15, n: [1, 1]}}}
+    small: {name: 'Small Specimen Case', short: 'Small Case', coins: [60, 90], elements: [8, 12], bucks: {p: 0.08, n: [5, 10]}, tint: '#9fe8ff',
+      cards: {Standard: {n: [10, 14], kinds: 2}, Variant: {n: [1, 2]}, Prime: {p: 0.25, n: [1, 1]}, Hyper: {p: 0.03, n: [1, 1]}}},
+    large: {name: 'Large Specimen Case', short: 'Large Case', coins: [180, 270], elements: [20, 30], bucks: {p: 0.15, n: [10, 25]}, tint: '#ffd88a',
+      cards: {Standard: {n: [30, 40], kinds: 3}, Variant: {n: [2, 4]}, Prime: {n: [1, 2]}, Hyper: {p: 0.1, n: [1, 1]}}},
+    advanced: {name: 'Advanced Specimen Case', short: 'Advanced Case', coins: [500, 700], elements: [60, 80], bucks: {p: 0.35, n: [20, 50]}, tint: '#d6b8ff',
+      cards: {Standard: {n: [90, 110], kinds: 4}, Variant: {n: [8, 11], kinds: 2}, Prime: {n: [4, 5]}, Hyper: {p: 0.35, n: [1, 1]}}}
   };
   const bundles = {elements: 20, big: 32, small: 10};         // element bundles: how many elements each holds (small: the daily gift's)
 
@@ -115,21 +122,21 @@ window.LF_CONFIG = (() => {
   // price: in credits (at level 1: it grows with your level, player.costPerLevel), or with pay: 'bucks' in Platinum Credits. pic: a kit's picture (media/shop/a-*). for: the constructs it is for: it
   // goes on sale with the first of them your clearance opens
   const shop = [
-    {id: 'kit-salt', name: 'Salt Kit', price: 40, mats: {Na: 4, Cl: 4}, pic: 'a-salt', for: ['spear']},
-    {id: 'kit-silica', name: 'Silica Kit', price: 45, mats: {Si: 3, O: 6}, pic: 'a-silica', for: ['wall']},
-    {id: 'kit-acid', name: 'Acid Kit', price: 45, mats: {H: 4, F: 4}, pic: 'a-acid', for: ['crawler']},
-    {id: 'kit-polymer', name: 'Polymer Kit', price: 80, mats: {C: 9, H: 14}, pic: 'a-polymer', for: ['hand', 'ball', 'well']},
-    {id: 'kit-optics', name: 'Optics Kit', price: 60, mats: {C: 3, O: 6, Ag: 3}, pic: 'a-optics', for: ['laser', 'mirror']},
-    {id: 'kit-lithium', name: 'Lithium Kit', price: 85, mats: {Li: 3, C: 18}, pic: 'a-lithium', for: ['battery']},
-    {id: 'case-small', name: 'Small Specimen Case', price: 90, pay: 'bucks', case: 'small'},
-    {id: 'case-large', name: 'Large Specimen Case', price: 180, pay: 'bucks', case: 'large'}
+    {id: 'kit-salt', name: 'Salt Kit', price: 80, mats: {Na: 4, Cl: 4}, pic: 'a-salt', for: ['spear']},
+    {id: 'kit-silica', name: 'Silica Kit', price: 90, mats: {Si: 3, O: 6}, pic: 'a-silica', for: ['wall']},
+    {id: 'kit-acid', name: 'Acid Kit', price: 90, mats: {H: 4, F: 4}, pic: 'a-acid', for: ['crawler']},
+    {id: 'kit-polymer', name: 'Polymer Kit', price: 160, mats: {C: 9, H: 14}, pic: 'a-polymer', for: ['hand', 'ball', 'well']},
+    {id: 'kit-optics', name: 'Optics Kit', price: 120, mats: {C: 3, O: 6, Ag: 3}, pic: 'a-optics', for: ['laser', 'mirror']},
+    {id: 'kit-lithium', name: 'Lithium Kit', price: 170, mats: {Li: 3, C: 18}, pic: 'a-lithium', for: ['battery']},
+    {id: 'case-small', name: 'Small Specimen Case', price: 50, pay: 'bucks', case: 'small'},
+    {id: 'case-large', name: 'Large Specimen Case', price: 125, pay: 'bucks', case: 'large'}
   ];
   // ---------- daily deals: js/core/deals.js, at the top of the Market ----------
   // Six a day, new at midnight, each sold once. The first is free. Then construct cards for credits (cards: how many
   // Standard cards each deal comes to: of a rarer construct, as many as they are worth, at least one; card: what a Standard one costs
   // at level 1, growing with your level by player.costPerLevel, less off), for constructs you have. Never a case: those take Platinum Credits.
   const deals = {
-    free: [{coins: 15}, {bundle: 'small'}, {coins: 25}, {bundle: 'small'}],   // one of these, at random
+    free: [{coins: 30}, {bundle: 'small'}, {coins: 50}, {bundle: 'small'}],   // one of these, at random
     cards: [5, 10, 15, 25, 40], card: 12, off: [0, 0, 0, 0.1, 0.2]
   };
   // ---------- looks: what you wear, do and play, won out of specimen cases. js/core/looks.js ----------
@@ -198,19 +205,19 @@ window.LF_CONFIG = (() => {
   const pass = {
     id: 1, price: 300, need: 50, fill: 30, big: 10,
     tiers: [
-      [{coins: 30}, {skin: 'graffiti', arena: 'quantum-graffiti'}], [{bundle: 'elements'}, {coins: 75}], [{coins: 30}, {case: 'small'}], [{case: 'small'}, {bundle: 'big'}], [{coins: 50}, {bucks: 20}],
-      [{bundle: 'elements'}, {coins: 100}], [{coins: 40}, {case: 'large'}], [{bucks: 5}, {bundle: 'big'}], [{bundle: 'elements'}, {coins: 100}], [{case: 'large'}, {skin: 'splat'}],
-      [{coins: 40}, {case: 'small'}], [{bundle: 'elements'}, {coins: 100}], [{coins: 40}, {bundle: 'big'}], [{case: 'small'}, {bucks: 25}], [{bucks: 5}, {case: 'large'}],
-      [{coins: 50}, {coins: 125}], [{bundle: 'elements'}, {bundle: 'big'}], [{coins: 50}, {case: 'small'}], [{case: 'small'}, {coins: 125}], [{case: 'large'}, {skin: 'rubber'}],
-      [{coins: 50}, {bucks: 25}], [{bundle: 'big'}, {case: 'large'}], [{coins: 60}, {coins: 150}], [{case: 'small'}, {bundle: 'big'}], [{bucks: 10}, {case: 'advanced'}],
-      [{coins: 60}, {coins: 150}], [{bundle: 'big'}, {case: 'large'}], [{coins: 75}, {bucks: 30}], [{case: 'large'}, {case: 'advanced'}], [{case: 'advanced'}, {skin: 'chrome'}]
+      [{coins: 60}, {skin: 'graffiti', arena: 'quantum-graffiti'}], [{bundle: 'elements'}, {coins: 150}], [{coins: 60}, {case: 'small'}], [{case: 'small'}, {bundle: 'big'}], [{coins: 100}, {bucks: 20}],
+      [{bundle: 'elements'}, {coins: 200}], [{coins: 80}, {case: 'large'}], [{bucks: 5}, {bundle: 'big'}], [{bundle: 'elements'}, {coins: 200}], [{case: 'large'}, {skin: 'splat'}],
+      [{coins: 80}, {case: 'small'}], [{bundle: 'elements'}, {coins: 200}], [{coins: 80}, {bundle: 'big'}], [{case: 'small'}, {bucks: 25}], [{bucks: 5}, {case: 'large'}],
+      [{coins: 100}, {coins: 250}], [{bundle: 'elements'}, {bundle: 'big'}], [{coins: 100}, {case: 'small'}], [{case: 'small'}, {coins: 250}], [{case: 'large'}, {skin: 'rubber'}],
+      [{coins: 100}, {bucks: 25}], [{bundle: 'big'}, {case: 'large'}], [{coins: 120}, {coins: 300}], [{case: 'small'}, {bundle: 'big'}], [{bucks: 10}, {case: 'advanced'}],
+      [{coins: 120}, {coins: 300}], [{bundle: 'big'}, {case: 'large'}], [{coins: 150}, {bucks: 30}], [{case: 'large'}, {case: 'advanced'}], [{case: 'advanced'}, {skin: 'chrome'}]
     ]
   };
 
   // ---------- the daily gift: the present on Home. js/core/daily.js, shown by js/ui/daily.js ----------
   // One gift a day, in this order, then from the start again: small ones first, the big one last. A missed day costs nothing: the next one
   // waits. Nine, as the box has nine pockets (tools/gift/box.py). Gifts: {coins}, {bucks}, {bundle} and {case: tier}, as on the Bad Pass.
-  const daily = {gifts: [{coins: 20}, {bundle: 'small'}, {coins: 30}, {bundle: 'small'}, {coins: 40}, {bundle: 'elements'}, {coins: 60}, {case: 'small'}, {case: 'advanced'}]};
+  const daily = {gifts: [{coins: 40}, {bundle: 'small'}, {coins: 60}, {bundle: 'elements'}, {coins: 80}, {bundle: 'big'}, {coins: 120}, {case: 'small'}, {case: 'advanced'}]};
 
   // ---------- the clearances screen: js/ui/exhibits.js ----------
   // Your Chemical X in one long pipette, every reward of the research road (milestones) beside it at the mark it takes, past a glass case
@@ -244,7 +251,7 @@ window.LF_CONFIG = (() => {
     // two. In the last clearance it gets to the second number at botLevelTop of Chemical X. They are between what players who win 55% and 62% of the
     // time, claim every reward and spend every credit have by then (tools/progress-sim.mjs): run it again when the rewards or the prices
     // change. A bot's cards have the upgrades that level takes (LFLevel.botCards).
-    botLevels: {1: [1, 7], 2: [7, 11], 3: [11, 14], 4: [14, 17], 5: [17, 19], 6: [19, 21], 7: [21, 23], 8: [23, 25], 9: [25, 27], 10: [27, 29]}, botLevelTop: 7200, botLevelVary: [-1, 0, 0, 1],
+    botLevels: {1: [1, 7], 2: [7, 12], 3: [12, 16], 4: [16, 19], 5: [19, 22], 6: [22, 25], 7: [25, 27], 8: [27, 28], 9: [28, 29], 10: [29, 30]}, botLevelTop: 7200, botLevelVary: [-1, 0, 0, 1],
     // the chance an opponent brings each card beyond the Salt Ninja Star and the Silica Wall, by clearance (of those your clearance has opened, or you have)
     extras: {1: 0.45, 2: 0.6, 3: 0.75, 4: 0.85, 5: 0.95}   // (past the last one here: the same)
   };
