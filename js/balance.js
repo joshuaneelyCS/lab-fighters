@@ -162,7 +162,7 @@
       st('ability', 'turn', 'Turns either way', 90, 0, 90, 1, '°'),
       st('react', 'laserK', 'Light damage taken', 0.3, 0, 5, 0.05, '×', 'of what the beam does to a player, for a whole beam')]},
 
-    {id: 'bear', name: 'Water Bear', short: 'Bear', formula: 'H₂O', need: {H: 2, O: 1}, stat: 'Trail', rarity: 'Standard', type: 'Specimen', stats: [
+    {id: 'bear', name: 'Water Bear', short: 'Bear', also: 'Water Bear', formula: 'H₂O', need: {H: 2, O: 1}, stat: 'Trail', rarity: 'Standard', type: 'Specimen', stats: [
       ...health(65),
       ...grows('basics', 'dmg', 'Damage', 50, 0, 5000, 1, '', 'when it walks into the other player\u2019s end', STEADY),
       cool(18), ...lives(12, 14, 'how long it walks (blank in the almanac: as before)'),
