@@ -11,6 +11,7 @@
 // hatch, the doors shutting over it. Chrome's headless shell, no windows.
 import { createRequire } from 'module';
 import { fileURLToPath, pathToFileURL } from 'url';
+import { levelOne } from './level-one.mjs';
 import path from 'path';
 import os from 'os';
 
@@ -30,6 +31,7 @@ const SEED = { rec: { w: 3, l: 1 }, muted: false, name: '', sv: 2, pro: { tutori
 const browser = await chromium.launch({ executablePath: EXE, headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
 async function open(query = '') {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await context.addInitScript(levelOne);
   await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
   const page = await context.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message));
@@ -293,6 +295,7 @@ const FAKE_PEER = () => {
 const PEERS = {}, LINKED = new Map();
 async function phone(query = '') {
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await context.addInitScript(levelOne);
   await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
   await context.exposeBinding('__bridge', async ({ page }, type, a, b) => {
     if (type === 'reg') { PEERS[a] = page; return; }

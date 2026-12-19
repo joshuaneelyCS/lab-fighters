@@ -51,6 +51,7 @@ window.LFProgress = (() => {
   // ---------- coins ----------
   const upgradeCoins = (k, lv) => !pro().tutorial && !CF().upgradeCoinsInTraining ? 0 : LFRarity.coins(k, lv);   // credits for card k's next upgrade from level lv (free while training only if upgradeCoinsInTraining is off)
   const pays = n => LFLevel.credits(n, pro().xp);   // what a reward of n credits comes to for you: they grow with your level
+  const price = it => it.pay === 'bucks' ? it.price : LFLevel.price(it.price, pro().xp);   // and what an item of the shop costs you: a kit's credits grow with your level too, or atoms would be next to free; Platinum prices stay
   const coins = () => pro().coins;
   const bucks = () => pro().bucks;      // Platinum Credits, the premium currency
   function spend(n) { if (n < 0 || pro().coins < n) return false; pro().coins -= n; return true; }   // the caller saves
@@ -74,8 +75,8 @@ window.LFProgress = (() => {
   function buy(itemId) {                // the shop's kits for credits and its cases for Platinum Credits (bundles for real money: grantPack)
     const it = CF().shop.find(s => s.id === itemId);
     const purse = it && it.pay === 'bucks' ? 'bucks' : 'coins';
-    if (!it || !pro().tutorial || pro()[purse] < it.price || !kitOpen(it)) return null;
-    pro()[purse] -= it.price; pro().bought++;
+    if (!it || !pro().tutorial || pro()[purse] < price(it) || !kitOpen(it)) return null;
+    pro()[purse] -= price(it); pro().bought++;
     let out = {item: it};
     if (it.mats) { LFRewards.grant(pro(), inv(), {coins: 0, mats: it.mats, bp: []}); out.mats = it.mats; }
     if (it.case) out.case = LFRewards.addCase(pro(), it.case, 'shop');
@@ -165,7 +166,7 @@ window.LFProgress = (() => {
   return {
     init, save, on: f => { subs.add(f); return () => subs.delete(f); }, emit,
     get pro() { return pro(); }, get host() { return H; },
-    tutorialDone, finishTutorial, openCards, kitOpen, findRequest, startMatch, endMatch, upgradeCoins, pays, coins, bucks, spend, level, maxHp, upgradeXp, gainXp,
+    tutorialDone, finishTutorial, openCards, kitOpen, findRequest, startMatch, endMatch, upgradeCoins, pays, price, coins, bucks, spend, level, maxHp, upgradeXp, gainXp,
     labN, labMaxN, claim, openCase, grantCase, buy, deals, dealFree, takeDeal, grantPack, exchange, claimPass, buyPass, fillPass, dailyReady, claimDaily, popPromo, takeWelcome, setIcon, setCele, setLook, hasSkin, setSkin, unlockSkin, maker, skinsAt, songs, setSong, unlockSong, inv, dev
   };
 })();

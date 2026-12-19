@@ -63,7 +63,7 @@
 .cols>.od-r:not(.od-h){padding:4px 0;border-top:1.5px solid #ffffff21}
 .cols .od-i em{font-size:14px}.cols b{font-size:16px}.cols small{font-size:12px}
 .od-h img{display:block;width:100%;max-width:46px;height:34px;object-fit:contain}
-@media (max-width:350px){.od{padding-inline:0}.od-r b{font-size:18px}.od-r small,.cols small{font-size:11.5px}.od-i em{font-size:14px}}
+@media (max-width:350px){.od{padding-inline:0}.od-r b{font-size:18px}.od-r small,.cols small{font-size:11.5px}.od-i em{font-size:14px}.cols .od-i em{font-size:12px}}
 @media (max-height:620px){.od-r{row-gap:5px}.od-i{height:21px}.od .od-i .atile{width:21px}.od-r b{font-size:17px}.od-r small{font-size:12px}.od-i em{font-size:14px}.cols>.od-r:not(.od-h){padding:2px 0}.od-h img{height:26px}}
 @media (prefers-reduced-motion:reduce){.od,.sh .oi b{transition:none}}
 .dev :is(select,input){background:#07030f;color:#fff}

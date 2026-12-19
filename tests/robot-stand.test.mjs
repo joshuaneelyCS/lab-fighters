@@ -9,6 +9,7 @@
 // Headless Chrome draws WebGL in software, so only section 4 asks for the 3D arena and the robots (?a3&av).
 import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
+import { levelOne } from './level-one.mjs';
 import path from 'path';
 import os from 'os';
 
@@ -25,6 +26,7 @@ const seed = ([own, tutorial]) => localStorage.setItem('labfighters', JSON.strin
   pro: tutorial ? undefined : { tutorial: true, tutorialPaid: true, labMax: 1, coins: 5000 } }));
 async function open(query = '', tutorial = false) {
   const context = await browser.newContext({ viewport: { width: 440, height: 956 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+  await context.addInitScript(levelOne);
   await context.route(/fonts\.(googleapis|gstatic)\.com|unpkg\.com/, r => r.abort());
   const page = await context.newPage(), errors = [];
   page.on('pageerror', e => errors.push(e.message));

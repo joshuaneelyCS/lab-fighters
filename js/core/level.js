@@ -39,10 +39,9 @@ window.LFLevel = (() => {
   // what the credits in a reward come to for a player with this much RP: every amount in js/config.js is for level 1, and each level adds
   // payPerLevel of it, as upgrades cost more by then (the owner, 2026-12-18). n: credits as configured
   const payK = xp => 1 + P().payPerLevel * (of(xp).level - 1);
-  function credits(n, xp) {
-    const x = (+n || 0) * payK(xp), q = x < 100 ? 1 : x < 1000 ? 5 : 10;
-    return Math.round(x / q) * q;
-  }
+  const grown = (n, xp, k) => { const x = (+n || 0) * (1 + k * (of(xp).level - 1)), q = x < 100 ? 1 : x < 1000 ? 5 : 10; return Math.round(x / q) * q; };
+  const credits = (n, xp) => grown(n, xp, P().payPerLevel);
+  const price = (n, xp) => grown(n, xp, P().costPerLevel);   // and what the shop asks in credits, which climbs more slowly than they do
   // a ranked bot's level: what a player with this much Chemical X usually has (LF_CONFIG.matchmaking.botLevels), whatever yours is
   function botLevel(rp) {
     const M = LF_CONFIG.matchmaking, lab = LFLabs.of(rp), nx = LFLabs.next(lab), [lo, hi] = M.botLevels[lab.n] || [1, 1], d = M.botLevelVary || [0];
@@ -60,5 +59,5 @@ window.LFLevel = (() => {
     }
     return out;
   }
-  return {of, need, hp, at, maxHp, onward, forUpgrade, fromCards, credits, payK, botLevel, botCards, get top() { return top(); }};
+  return {of, need, hp, at, maxHp, onward, forUpgrade, fromCards, credits, price, payK, botLevel, botCards, get top() { return top(); }};
 })();

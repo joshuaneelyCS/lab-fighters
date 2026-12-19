@@ -305,7 +305,8 @@ async function resultsHome(page) {
   q = await pro(page);
   const s1 = await owned();
   const m1 = await page.evaluate(() => Object.values(LF.ob.mats).reduce((a, b) => a + b, 0));
-  check('claiming a Large Specimen Case opens it: 75–125 credits, 6–9 cards and 12–18 atoms, saved before the reveal plays', q.claimed['l1:250'] && q.cases.length === 0 && q.coins - c0 >= 75 && q.coins - c0 <= 125 && m1 - m0 >= 12 && m1 - m0 <= 18 && s1 - s0 >= 6 && s1 - s0 <= 9, `+${q.coins - c0} credits, +${s1 - s0} cards, +${m1 - m0} atoms`);
+  const K = await page.evaluate(() => { const K = LF_CONFIG.cases.large; return { coins: K.coins.map(LFProgress.pays), atoms: K.elements, cards: [K.cards.Standard.n[0], Object.values(K.cards).reduce((a, c) => a + c.n[1], 0)] }; }), is = (n, [a, b]) => n >= a && n <= b;
+  check('claiming a Large Specimen Case opens it: its credits (at your level), cards and atoms, saved before the reveal plays', q.claimed['l1:250'] && q.cases.length === 0 && is(q.coins - c0, K.coins) && is(m1 - m0, K.atoms) && is(s1 - s0, K.cards), `+${q.coins - c0} credits, +${s1 - s0} cards, +${m1 - m0} atoms`);
   await page.evaluate(() => { LF.kit.K.hold = true; LF.kit.step(3.4); });
   await shot(page, 'p11-case-open');
   const cl = await page.evaluate(() => { const c = document.querySelector('#kitLoot .loot.coin'); return c && { spin: !!c.querySelector('.crspin'), q: c.querySelector('.q').textContent }; });

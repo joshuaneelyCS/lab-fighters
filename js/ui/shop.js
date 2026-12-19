@@ -58,7 +58,7 @@ LFUI.add('shop', (() => {
       return head('Daily Deals', `<p class="tm"><span>Resets in</span> <b data-left>${ago()}</b></p>`) + shelf('r3', LFProgress.deals().map(({deal: d, gone}, i) => {
         const k = d.cards && Object.keys(d.cards)[0], n = k ? d.cards[k] : d.bundle ? C.bundles[d.bundle] : d.coins ? LFProgress.pays(d.coins) : 1, free = !d.price, off = d.was ? Math.round((1 - d.price / d.was) * 100) : 0;
         const nm = k ? name(k) : d.bundle ? 'Atoms' : 'Credits', what = k ? `${n} ${name(k)} card${n > 1 ? 's' : ''}` : `${n} ${d.bundle ? 'atoms' : 'credits'}`;
-        return `<button class="dl tl${free ? ' free' : ''}${gone ? ' gone' : c < d.price ? ' poor' : ''}" type="button" data-deal="${i}"${gone ? ' disabled' : ''} aria-label="${what}: ${gone ? 'claimed' : free ? 'free' : d.price + ' credits'}">
+        return `<button class="dl tl${free ? ' free' : ''}${gone ? ' gone' : c < d.price ? ' poor' : ''}" type="button" data-deal="${i}"${gone ? ' disabled' : ''} aria-label="${what}: ${gone ? 'claimed' : free ? 'free' : U.fmt(d.price) + ' credits'}">
           ${img(k ? 'k-' + k : d.bundle ? 'a-mix' : 'cr-s')}<b class="n">${d.coins ? U.fmt(n) : '×' + n}</b>${off && !gone ? `<em class="sale">-${off}%</em>` : ''}<b class="nm${fit(nm)}"${k ? ` style="color:${LFRarity.of(k).col}"` : ''}>${nm}</b>
           ${gone ? U.key('d', `${U.ic('check')}<b>Claimed</b>`, 'got') : U.key(free ? 'g' : 'v', free ? glint + '<b>Free</b>' : U.price('coins', d.price), 'price')}</button>`; }));
     },
@@ -71,8 +71,8 @@ LFUI.add('shop', (() => {
     atoms() {
       const c = P().coins;
       return head('Atoms') + shelf('r3', C.shop.filter(i => i.mats).map(it => { const n = opensAt(it), shut = !LFProgress.kitOpen(it);   // shut: no construct it is for is open yet
-        return `<button class="kt tl${shut ? ' shut' : c < it.price ? ' poor' : ''}" type="button" data-item="${it.id}" aria-label="${U.esc(it.name)}: ${U.esc(U.matsLine(it.mats))}, ${shut ? 'opens at Clearance ' + n : it.price + ' credits'}">
-          ${img(it.pic)}${counts(it.mats)}<b class="nm">${U.esc(it.name)}</b>${shut ? U.key('d', `${U.ic('lock')}<b>Clr ${n}</b>`, 'price') : U.key('v', U.price('coins', it.price), 'price')}</button>`; }));
+        return `<button class="kt tl${shut ? ' shut' : c < LFProgress.price(it) ? ' poor' : ''}" type="button" data-item="${it.id}" aria-label="${U.esc(it.name)}: ${U.esc(U.matsLine(it.mats))}, ${shut ? 'opens at Clearance ' + n : U.fmt(LFProgress.price(it)) + ' credits'}">
+          ${img(it.pic)}${counts(it.mats)}<b class="nm">${U.esc(it.name)}</b>${shut ? U.key('d', `${U.ic('lock')}<b>Clr ${n}</b>`, 'price') : U.key('v', U.price('coins', LFProgress.price(it)), 'price')}</button>`; }));
     },
     credits() {
       const b = P().bucks;
@@ -167,10 +167,10 @@ LFUI.add('shop', (() => {
   async function ask(id) {
     const H = U.H, it = C.shop.find(s => s.id === id); if (!it) return;
     if (!LFProgress.kitOpen(it)) return refuse(`${it.name} opens at Clearance ${opensAt(it)}`);
-    const plat = it.pay === 'bucks', has = plat ? P().bucks : P().coins;
-    if (has < it.price) return (plat ? poorB : poor)(it.price - has);
+    const plat = it.pay === 'bucks', has = plat ? P().bucks : P().coins, cost = LFProgress.price(it);
+    if (has < cost) return (plat ? poorB : poor)(cost - has);
     if (it.case) H.warmCase();
-    const yes = await sheet({art: it.case ? casePic(it.case) : it.pic, title: it.mats ? `${it.name}: ${U.matsLine(it.mats)}` : it.name, yes: U.price(plat ? 'bucks' : 'coins', it.price), tone: plat ? 'p' : 'v', cases: it.case && {[it.case]: 1}});
+    const yes = await sheet({art: it.case ? casePic(it.case) : it.pic, title: it.mats ? `${it.name}: ${U.matsLine(it.mats)}` : it.name, yes: U.price(plat ? 'bucks' : 'coins', cost), tone: plat ? 'p' : 'v', cases: it.case && {[it.case]: 1}});
     if (!yes) return;
     const at = cardPoint(`[data-item="${id}"]`), out = LFProgress.buy(id);
     if (!out) { H.sfx('tick'); return; }

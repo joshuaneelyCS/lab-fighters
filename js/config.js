@@ -71,6 +71,8 @@ window.LF_CONFIG = (() => {
     maxLevel: 30,
     payPerLevel: 0.75,                                       // every reward's credits grow by this much of themselves a level (level 11: 8.5 times, level 30: 22.75
                                                              // times), so that they keep up with the upgrades: tools/progress-sim.mjs shows how long they hold you back
+    costPerLevel: 0.3,                                       // and what the shop asks in credits for atoms and cards grows by this much: slower than you earn, so they get
+                                                             // easier to afford, but never next to free
     hp: 250, hpPerLevel: 15,                                 // health at level 1, and how much each level adds (the owner, 2026-12-16: a little more than 10, matches were over too quickly)
   };
 
@@ -111,7 +113,7 @@ window.LF_CONFIG = (() => {
   };
 
   // ---------- the shop: atom kits for credits, specimen cases for Platinum Credits only (the owner, 2026-12-17) ----------
-  // price: in credits, or with pay: 'bucks' in Platinum Credits. pic: a kit's picture (media/shop/a-*). for: the constructs it is for: it
+  // price: in credits (at level 1: it grows with your level, player.costPerLevel), or with pay: 'bucks' in Platinum Credits. pic: a kit's picture (media/shop/a-*). for: the constructs it is for: it
   // goes on sale with the first of them your clearance opens
   const shop = [
     {id: 'kit-salt', name: 'Salt Kit', price: 40, mats: {Na: 4, Cl: 4}, pic: 'a-salt', for: ['spear']},
@@ -125,8 +127,8 @@ window.LF_CONFIG = (() => {
   ];
   // ---------- daily deals: js/core/deals.js, at the top of the Market ----------
   // Six a day, new at midnight, each sold once. The first is free. Then construct cards for credits (cards: how many
-  // Standard cards each deal comes to: of a rarer construct, as many as they are worth, at least one; card: what a Standard one costs,
-  // less off), for constructs you have. Never a case: those take Platinum Credits.
+  // Standard cards each deal comes to: of a rarer construct, as many as they are worth, at least one; card: what a Standard one costs
+  // at level 1, growing with your level by player.costPerLevel, less off), for constructs you have. Never a case: those take Platinum Credits.
   const deals = {
     free: [{coins: 15}, {bundle: 'small'}, {coins: 25}, {bundle: 'small'}],   // one of these, at random
     cards: [5, 10, 15, 25, 40], card: 12, off: [0, 0, 0, 0.1, 0.2]
@@ -220,7 +222,7 @@ window.LF_CONFIG = (() => {
     // two. In the last clearance it gets to the second number at botLevelTop of Chemical X. They are a little under what a player who wins about half the
     // time, claims every reward and spends every credit has by then (tools/progress-sim.mjs): run it again when the rewards or the prices
     // change. A bot's cards have the upgrades that level takes (LFLevel.botCards).
-    botLevels: {1: [1, 5], 2: [5, 9], 3: [9, 12], 4: [12, 14], 5: [14, 17], 6: [17, 19], 7: [19, 21], 8: [21, 23], 9: [23, 25], 10: [25, 27]}, botLevelTop: 7200, botLevelVary: [-1, 0, 0, 1],
+    botLevels: {1: [1, 5], 2: [5, 9], 3: [9, 12], 4: [12, 14], 5: [14, 16], 6: [16, 17], 7: [17, 19], 8: [19, 20], 9: [20, 22], 10: [22, 24]}, botLevelTop: 7200, botLevelVary: [-1, 0, 0, 1],
     // the chance an opponent brings each card beyond the Salt Ninja Star and the Silica Wall, by clearance (of those your clearance has opened, or you have)
     extras: {1: 0.45, 2: 0.6, 3: 0.75, 4: 0.85, 5: 0.95}   // (past the last one here: the same)
   };

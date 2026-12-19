@@ -6,7 +6,7 @@ import path from 'path';
 const require = createRequire(import.meta.url), root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const mem = {}; globalThis.window = globalThis;
 globalThis.localStorage = {getItem: k => mem[k] ?? null, setItem: (k, v) => { mem[k] = String(v); }, removeItem: k => { delete mem[k]; }};
-for (const f of ['config', 'core/labs', 'core/level', 'core/rating', 'core/daily', 'core/save', 'core/inventory', 'core/milestones', 'core/rewards', 'core/deals', 'core/botskill', 'core/matchmaking', 'core/ranked']) require(path.join(root, 'js', f + '.js'));
+for (const f of ['config', 'balance', 'core/labs', 'core/level', 'core/rarity', 'core/rating', 'core/daily', 'core/save', 'core/inventory', 'core/milestones', 'core/rewards', 'core/deals', 'core/botskill', 'core/matchmaking', 'core/ranked']) require(path.join(root, 'js', f + '.js'));
 let pass = 0, fail = 0;
 const ok = (c, m) => { if (c) pass++; else { fail++; console.log('FAIL', m); } };
 const eq = (a, b, m) => ok(JSON.stringify(a) === JSON.stringify(b), `${m}: got ${JSON.stringify(a)}, want ${JSON.stringify(b)}`);
@@ -72,16 +72,18 @@ eq(LFMilestones.stateOf(LFMilestones.byId('l1:250'), P2), 'ready', 'reached mile
 
 // cases: construct cards first, atoms to go with them, credits; ranges, opened once
 const coinsB = P.coins, opened = LFRewards.openCase(P, inv, r3.case.id, 2);
-ok(opened.coins >= 25 && opened.coins <= 50, 'small case coins in range');
-ok(LFRewards.count(opened) >= 4 && LFRewards.count(opened) <= 8, 'small case atoms in range');
-ok(LFRewards.cardCount(opened) >= 2 && LFRewards.cardCount(opened) <= 4 && Object.keys(opened.cards).length <= 2, 'small case: 2–4 cards, of at most two constructs');
+const within = (n, [a, b]) => n >= a && n <= b, ofRar = (g, rar) => Object.entries(g.cards).filter(([k]) => LFBalance.of(k).rarity === rar), sumOf = l => l.reduce((s, c) => s + c[1], 0);
+ok(within(opened.coins, LF_CONFIG.cases.small.coins), 'small case credits in range at level 1');
+ok(within(LFRewards.count(opened), LF_CONFIG.cases.small.elements), 'small case atoms in range');
+ok(within(sumOf(ofRar(opened, 'Standard')), LF_CONFIG.cases.small.cards.Standard.n) && ofRar(opened, 'Standard').length <= 2, 'small case: its Standard cards, of at most two constructs');
 eq([P.coins - coinsB, P.cases.length], [opened.coins, 0], 'case paid out and removed');
 eq(LFRewards.openCase(P, inv, r3.case.id, 2), null, 'a case opens only once');
 {
-  const K = LF_CONFIG.cases, inR = (n, [a, b]) => n >= a && n <= b, bad = [];
+  const K = LF_CONFIG.cases, inR = within, bad = [], I0 = inv.craft.filter(k => inv.own[k]);
   for (const tier of ['small', 'large', 'advanced']) for (let i = 0; i < 300; i++) {
     const g = LFRewards.rollCase(tier, inv, 1, 'seed' + i), c = K[tier];
-    if (!(inR(g.coins, c.coins) && inR(LFRewards.cardCount(g), c.cards) && inR(LFRewards.count(g), c.elements) && Object.keys(g.cards).length <= c.kinds && !g.bp.length)) bad.push(tier + JSON.stringify(g));
+    const byRar = Object.entries(c.cards).every(([rar, d]) => { const L = ofRar(g, rar), n = sumOf(L); return L.length <= (d.kinds || 1) && (inR(n, d.n) || n === 0 && (d.p < 1 || !I0.some(k => LFBalance.of(k).rarity === rar))); });
+    if (!(inR(g.coins, c.coins) && byRar && inR(LFRewards.count(g), c.elements) && !g.bp.length)) bad.push(tier + JSON.stringify(g));
   }
   ok(!bad.length, 'every case holds cards, atoms and credits within what it says ' + (bad[0] || ''));
   // clearances open new constructs, so no case holds one, whatever its tier and however far you are
@@ -117,14 +119,15 @@ for (const [tier, lo, hi] of [['small', 0.025, 0.055], ['large', 0.08, 0.12], ['
   ok(LFDeals.today(D, I, 1, at(3, 9)) && !LFDeals.today(D, I, 1, at(3, 23)), 'today\'s deals are made once, and stay all day');
   const list = JSON.parse(JSON.stringify(D.deals.list)), cards = list.filter(d => d.cards);
   eq([list.filter(d => !d.price).length, list[0].price, cards.length, list.length, list.some(d => d.case)], [1, 0, C.cards.length, C.cards.length + 1, false], 'one free, then cards; never a case');
-  eq(cards.map(d => Object.values(d.cards)[0]), C.cards, 'as many of each card as the settings say');
+  eq(cards.map(d => Object.entries(d.cards)[0]).map(([k, n]) => n), cards.map((d, i) => Math.max(1, Math.round(C.cards[i] / LFRarity.of(Object.keys(d.cards)[0]).worth))), 'as many Standard cards as the settings say, or as many of a rarer one as they are worth');
+  ok(cards.every(d => { const [k, n] = Object.entries(d.cards)[0]; return (d.was || d.price) === n * LFRarity.of(k).worth * C.card; }), 'a card costs what it is worth');
   ok(new Set(cards.map(d => Object.keys(d.cards)[0])).size === cards.length && cards.every(d => I.own[Object.keys(d.cards)[0]]), 'a different construct in each, all of them yours');
   ok(list.filter(d => d.was).every(d => d.price < d.was), 'a discount is a discount');
   ok(LFDeals.free(D), 'the free one waits');
   const f = LFDeals.take(D, I, 0, 1, at(3, 10)); ok(f && D.coins >= 1000 && !LFDeals.free(D), 'the free one costs nothing');
   eq(LFDeals.take(D, I, 0, 1, at(3, 11)), null, 'and can be had once');
   const c0 = D.coins, k = Object.keys(list[1].cards)[0], b = LFDeals.take(D, I, 1, 1, at(3, 12));
-  eq([c0 - D.coins, I.spare[k], !!b], [list[1].price, C.cards[0], true], 'a card costs its price and goes to its construct');
+  eq([c0 - D.coins, I.spare[k], !!b], [list[1].price, list[1].cards[k], true], 'a card costs its price and goes to its construct');
   D.coins = 3; eq([LFDeals.take(D, I, 2, 1, at(3, 12)), D.coins], [null, 3], 'without the credits, nothing happens');
   ok(LF_CONFIG.shop.filter(i => i.case).length === 2 && LF_CONFIG.shop.every(i => !i.case || i.pay === 'bucks'), 'cases are sold for Platinum Credits only');
   eq(LFDeals.clean({day: 1, list: [{price: 0, coins: 15}, {price: 90, case: 'small', was: 120}], got: [0]}).list.length, 0, 'a day\'s deals from when one was a case for credits are made again');
@@ -171,7 +174,7 @@ ok(true, 'matchmaking loop');
     ok(a.every(o => LFLevel.of(upg(o)).level <= o.level && Object.values(o.levels).every(l => l >= 1)), `card upgrades never worth more than its level at ${rp}`);
   }
   const strong = {level: 20, levels: {spear: 12, wall: 12, crawler: 12}, maxLv: 999}, a = bots(400), b = bots(400, strong);
-  ok(b.every(o => o.level <= 7 && o.levels.spear <= 6) && Math.abs(avg(a.map(o => o.level)) - avg(b.map(o => o.level))) < 0.4, 'your own level changes nothing');
+  ok(b.every(o => o.level <= R[2][1] && o.levels.spear <= R[2][1]) && Math.abs(avg(a.map(o => o.level)) - avg(b.map(o => o.level))) < 0.4, 'your own level changes nothing');
   if (process.argv.includes('--levels')) for (const l of LF_CONFIG.labs) for (const rp of [l.min, l.min + 150]) { const s = bots(rp), c = s.flatMap(o => Object.values(o.levels)); console.log(`clearance ${l.n}, ${rp} X: bot levels ${Math.min(...s.map(o => o.level))}-${Math.max(...s.map(o => o.level))} (avg ${avg(s.map(o => o.level)).toFixed(1)}), health avg ${avg(s.map(o => LFLevel.hp(o.level))).toFixed(0)}, cards ${Math.min(...c)}-${Math.max(...c)} (avg ${avg(c).toFixed(1)})`); }
 }
 // cancelling finds nothing
