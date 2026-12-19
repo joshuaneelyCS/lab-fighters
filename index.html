@@ -6231,6 +6231,7 @@ function bot(dt) {
     const s = rr(0.26, 0.34) * C.W, x = clamp((B.lastX == null || rnd() < 0.5 ? C.W / 2 : B.lastX) + gauss() * 30, 70, C.W - 70), y = rr(H * 0.17, H * 0.27), strokes = place(botTrees(s), x, y);
     botPen(strokes); B.next = G.t + penTime(strokes) + rr(0.4, 0.8);
     log('botcast', {kind: 'tree', x: +x.toFixed(1)});
+    return;
   }
   if (B.deck.puffs && free >= 2 && !set && !cooling(b, 'puffs') && !G.bags.some(o => o.own === 'b') && rnd() < K.guard * C.botPuffs) {   // a bag of Hazard Puffs near the middle, where your robot is in its reach
     const s = rr(0.13, 0.16) * C.W, x = clamp(C.W / 2 + gauss() * 45, 50, C.W - 50), strokes = place(botP(s), x, H / 2 - rr(34, 62));
