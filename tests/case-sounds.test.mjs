@@ -81,7 +81,7 @@ const cut = await page.evaluate(() => { const t = performance.now(); LF.kit.skip
 // the rare one's build-up, tapped away, and closed in the middle of one
 await page.evaluate(() => { for (let k = 0; k < 40 && !LF.kit.K.seq.build; k++) LF.kit.skip(); }); await page.waitForTimeout(200);
 const out = await page.evaluate(() => { const K = LF.kit.K, was = K.seq.q.length, b = !K.seq.cur && !!K.seq.build; LF.kit.skip(); return { b, was, now: K.seq.q.length, cur: K.seq.cur && K.seq.cur.kind }; });
-check('a tap lets a rare one out without the wait', out.b && out.now === out.was - 1 && out.cur === 'card', out);
+check('a tap lets a rare one out without the wait', out.b && out.now === out.was - 1 && out.cur === 'bucks', out);
 await page.evaluate(() => { const K = LF.kit.K, was = K.seq.build; for (let k = 0; k < 6 && K.seq.build === was; k++) LF.kit.skip(); }); await page.waitForTimeout(150); await shut(); await page.waitForTimeout(100);
 { const R = await heard(), b = R.snd.filter(s => s.k === 'kbuild'); check('closed halfway, the build-up stops with it', b.length === 2 && b.every(s => s.cut), b.map(s => !!s.cut)); }
 

@@ -12076,13 +12076,14 @@ function kitPop() {                // the burst of light out of the opening case
   for (const img of KIT.spr.bokeh) kitBurst(6, m.x, m.y, {spread: Math.PI, v0: 60, v1: 260, g: -30, dr: 1.6, l0: 1.2, l1: 2.2, s0: 24, s1: 70, img, alpha: 0.55});   // and a puff of soft light
 }
 // What was in it comes up out of the open case in beats (kitBeats), one at a time: the credits; every atom together, so you see them all at
-// once; each construct's cards, with how far they take it toward its next level; then what is new or rare, last. Each flies up through the
+// once; something to wear, do or play; Platinum Credits; then each construct's cards, with how far they take it toward its next level, the rarest last. Each flies up through the
 // beam to the middle of the screen, big, and lands in a pop of light in its own colour, its amount under it; it holds a beat and goes as
 // the next comes up. A tap brings the one coming in at once; a tap once it is in sends it on. When all are out they come back together as
 // the summary, under the title. KQ: seconds. All of it follows from KIT.t (kitSeqStep).
-// Last of all, something to wear, do or play (a 'look', js/core/looks.js): your robot itself, live, in it or doing it (js/ui/looks.js).
-// Before a rare one (a look, a new card, a blueprint, Platinum Credits) the case strains again, brighter and brighter, under the owner's Rare Reward
-// Build Up, which stops as it lands: KQ.build s, and KQ.again for any after the first. A tap lets it out at once.
+// Something to wear, do or play (a 'look', js/core/looks.js) is your robot itself, live, in it or doing it (js/ui/looks.js).
+// Before a rare one (a Prime or Hyper card, a new card, a blueprint, Platinum Credits; never a look, which would promise too much) the case strains
+// again, brighter and brighter, under the owner's Rare Reward Build Up, which stops as it lands: KQ.build s before the last of them, KQ.again before
+// any sooner. A tap lets it out at once.
 const KQ = {build: 1.9, again: 1.1, rise: 0.56, count: 0.5, hold: 0.55, holdCard: 0.85, holdAtoms: 1.05, holdBig: 1.5, holdLook: 2.8, exit: 0.3, gap: 0.04};
 const KLIGHT = {Na: '255,226,170', Cl: '120,236,96', Si: '80,232,255', O: '90,168,255', H: '255,242,176', F: '210,244,70', C: '190,212,240', Ag: '226,234,246', Li: '255,92,124', coin: '255,172,140', bucks: '255,214,243', bp: '111,220,255', atoms: '120,214,255', card: '150,176,255', fresh: '255,206,96'};
 function kitTint(rgb) {            // the light in a reward's own colour (a halo, rays, a ring, sparks), made once per colour
@@ -12110,7 +12111,7 @@ function kitStageEl(it) {          // a beat's picture on the stage, its amount,
     root.innerHTML = it.list.map(([k, n]) => `<span class="kat"><span class="kat-in">${atomBall(k)}</span><b><span class="gfx">×${n}</span></b></span>`).join('') + `<span class="kst-nm"><span>${it.n} Atoms</span></span>`;
     box.appendChild(root); return {root, ats: [...root.querySelectorAll('.kat')].map(e => ({e, p: e.firstElementChild, q: e.lastElementChild, sp: (Math.random() < 0.5 ? -1 : 1) * fr(200, 420), on: false})), nm: root.lastElementChild};
   }
-  if (it.kind === 'look') {          // (its picture was begun as the case strained, or as its film began: kitLive)
+  if (it.kind === 'look') {          // (its picture was begun as its film began, or as the look before it landed: kitLive)
     const o = LFLooks.item(it.look); kitLive(it);
     root.innerHTML = `<span class="kst-pic kp-look"></span><b class="kst-q"><span class="gfx"></span></b><span class="kst-nm"><span>${o.name}</span><small>${o.type}</small></span>`;
     root.firstElementChild.appendChild(it.live.el); box.appendChild(root);
@@ -12123,7 +12124,7 @@ function kitStageEl(it) {          // a beat's picture on the stage, its amount,
   return {root, p: root.children[0], q: root.children[1], qt: root.children[1].firstElementChild, nm: root.children[2], bar: root.children[3] || null, fill: root.querySelector('.kst-bar i')};
 }
 function kitLive(it) { if (it.live) return; it.live = LFUI.looks.live(it.look, kitGeo().P); KIT.lives.push(it.live); }   // a look's own picture, live, until the case closes
-function kitLooks() { const it = KIT.seen; if (it && it.live) it.live.draw(KIT.t - it.t0); }   // the one on the stage, or the last one in the summary: drawn once for each picture of the film
+function kitLooks() { const it = KIT.seen; if (it && it.live && (!it.home || KIT.shown)) it.live.draw(KIT.t - it.t0); }   // the one on the stage, or the last one in the summary: drawn once for each picture of the film, and not between the two, while the cards come out
 function kitSeqStart() {           // the first beat: called at the burst's end (or sooner, on a tap)
   const S = KIT.seq;
   if (S.started) return;
@@ -12133,8 +12134,8 @@ function kitSeqStart() {           // the first beat: called at the burst's end 
 function kitNext() {               // the next beat, up out of the case
   const S = KIT.seq, it = S.q[0], t = KIT.t;
   if (!it) return;
-  if (it.big && (!S.build || S.build.it !== it)) return kitBuild(it);
-  S.q.shift(); if (it.big) S.build.t1 = Math.min(S.build.t1, t);
+  if (it.rare && (!S.build || S.build.it !== it)) return kitBuild(it);
+  S.q.shift(); if (it.rare) S.build.t1 = Math.min(S.build.t1, t);
   if (it.kind === 'coin' && LFUI.credits.can()) return kitRain(it);
   const many = it.kind === 'atoms' ? it.list.length : 1;
   Object.assign(it, {shown: -1, punched: false, landed: false, home: false, P: 0, lit: 0, s: 1, t0: t, ta: t + (reduce ? 0.2 : KQ.rise + (many - 1) * KQ.gap), cd: it.kind !== 'atoms' && it.n > 1 && !reduce ? Math.min(KQ.count, 0.2 + it.n * 0.03) : 0, sway: fr(-1, 1)});
@@ -12147,8 +12148,7 @@ function kitNext() {               // the next beat, up out of the case
   kitBurst(reduce ? 4 : it.big ? 34 : 20, m.x, m.y, {spread: 0.7, v0: 260, v1: 760, g: 560, l0: 0.35, l1: 0.85, s0: 8, s1: 22, img: it.tint.spark});
 }
 function kitBuild(it) {            // something rare is next: the case strains again before it comes
-  if (it.kind === 'look') kitLive(it);
-  const S = KIT.seq, t = KIT.t, d = S.build ? KQ.again : KQ.build; S.build = {it, t0: t, t1: t + d, me: smpNamed('kbuild', {at: -Math.max(0, KSND.rare - d - KQ.rise), rise: d * 0.85})}; S.nextAt = t + d; buzz(10);
+  const S = KIT.seq, t = KIT.t, d = S.q.some(o => o.rare && o !== it) ? KQ.again : KQ.build; S.build = {it, t0: t, t1: t + d, me: smpNamed('kbuild', {at: -Math.max(0, KSND.rare - d - KQ.rise), rise: d * 0.85})}; S.nextAt = t + d; buzz(10);
 }
 function kitRain(it) {             // credits: they burst up out of the case, and fall, one by one, in a heap in front of it (js/ui/credits.js). The case waits, as it is, until they are yours
   const S = KIT.seq, t = KIT.t, m = kitMouth(); it.tint = kitTint(it.rgb = KLIGHT.coin); it.t0 = t; it.ta = t; it.hEnd = Infinity; it.rain = true; S.cur = it; KIT.kicks.push(t); if (KIT.kicks.length > 4) KIT.kicks.shift();
@@ -12162,9 +12162,9 @@ function kitArrive(it) {           // a beat lands on the stage: a pop of light 
   kitBurst(it.big ? 46 : 26, x, y, {spread: Math.PI, v0: 160, v1: it.big ? 680 : 480, g: 140, dr: 1.6, l0: 0.4, l1: 1, s0: 9, s1: it.big ? 26 : 20, img: it.tint.spark, rx: r, ry: g.P * 0.2});
   kitBurst(it.big ? 20 : 10, x, y, {spread: Math.PI, v0: 520, v1: 1150, g: 120, dr: 2.6, l0: 0.25, l1: 0.6, s0: 6, s1: 12, streak: true, img: it.tint.spark});
   KIT.flashes.push({t: KIT.t, a: it.big ? 0.3 : 0.09, k: 8});
-  if (it.big) { const B = KIT.seq.build; if (B && B.me) { smpFade(B.me, 0.04); B.me = null; } buzz([20, 40, 30]); KIT.shakes.push({t: KIT.t, a: 5, k: 9}); } else buzz(12);
+  if (it.big) { const B = it.rare && KIT.seq.build; if (B && B.me) { smpFade(B.me, 0.04); B.me = null; } buzz([20, 40, 30]); KIT.shakes.push({t: KIT.t, a: 5, k: 9}); } else buzz(12);
   if (it.kind === 'coin') kitCoins(g);
-  if (it.live) { it.live.start(); if (!reduce) for (const s of [-1, 1]) kitBurst(26, x + s * g.P * 0.5, y, {a: -Math.PI / 2 + s * 0.5, spread: 0.5, v0: 360, v1: 900, g: 520, l0: 0.5, l1: 1.2, s0: 9, s1: 24, img: it.tint.spark}); }   // (a song begins to play, its record to turn)
+  if (it.live) { it.live.start(); const nx = KIT.seq.q.find(o => o.kind === 'look'); if (nx) kitLive(nx); if (!reduce) for (const s of [-1, 1]) kitBurst(26, x + s * g.P * 0.5, y, {a: -Math.PI / 2 + s * 0.5, spread: 0.5, v0: 360, v1: 900, g: 520, l0: 0.5, l1: 1.2, s0: 9, s1: 24, img: it.tint.spark}); }   // (a song begins to play, its record to turn)
   if (it.kind === 'atoms' || it.n <= 1) kitPunch(it);
 }
 function kitCoins(g) {             // credits: a shower of small credits off the big one, turning as they fall away
@@ -12398,21 +12398,24 @@ function kitStep(sec, fps = 60) {  // tests: run the reveal forward by sec, fram
   for (let i = 0, n = Math.round(sec * fps); i < n; i++) kitTick(1 / fps);
   kitDraw();
 }
-// What came out, in the order it is shown (beats), each with its tiles in the summary (L). ch: {mats: {O: 4}, cards: {spear: 3}, fresh: ['laser']
+// What came out, in the order it is shown (beats), each with its tiles in the summary (L): credits, atoms, what there is to wear or do,
+// Platinum Credits, then the cards, the rarest last (the owner, 2026-12-19: ending on a dance let people down). rare: the case strains before it. ch: {mats: {O: 4}, cards: {spear: 3}, fresh: ['laser']
 // (cards of constructs you didn't have), bp: 'hand' or [...] (training's blueprints), coins, bucks, look: {kind, id} or looks: [...]}
 function kitBeats(ch, L) {
-  const B = [], bps = [].concat(ch.bp || []), fresh = ch.fresh || [], cards = Object.entries(ch.cards || {}).filter(c => c[1] > 0 && CARDS[c[0]]).sort((a, b) => LFRarity.by(a[0], b[0]) || a[1] - b[1]), atoms = Object.keys(MATS).filter(k => ch.mats && ch.mats[k]).map(k => [k, ch.mats[k]]);
+  const B = [], bps = [].concat(ch.bp || []), fresh = ch.fresh || [], cards = Object.entries(ch.cards || {}).filter(c => c[1] > 0 && CARDS[c[0]]), atoms = Object.keys(MATS).filter(k => ch.mats && ch.mats[k]).map(k => [k, ch.mats[k]]);
   const says = k => k === 'coin' ? 'Credits' : k === 'bucks' ? LF_CONFIG.premium : MATS[k] || CARDS[k].name, tile = (cls, k, html) => `<div class="loot ${cls}" data-k="${k}" title="${says(k)}">${html}</div>`, way = (k, n) => { const top = atTop(k), have = top ? 1 : upHave(k), need = top ? 1 : upCost(k); return {top, have, need, was: top ? 1 : Math.max(0, have - n), ok: !top && have >= need}; };
   const cardTile = (k, n, isNew) => tile('cd' + (isNew ? ' new' : ''), k, `<span class="kcd">${hexCard(k, 'own')}${isNew ? KNEW : ''}</span><span class="q gfx">×${n}</span>`);
-  const old = cards.filter(c => !fresh.includes(c[0])), neu = cards.filter(c => fresh.includes(c[0])), top = [], low = [];
+  const top = [], low = [], wear = [], best = [...cards.map(([k, n]) => ({kind: 'card', k, n, fresh: fresh.includes(k)})), ...bps.map(k => ({kind: 'bp', k, n: 1, fresh: true}))].sort((a, b) => rarOf(a.k).rank - rarOf(b.k).rank || a.fresh - b.fresh || a.n - b.n);
   if (ch.coins) { B.push({kind: 'coin', k: 'coin', n: ch.coins, sign: '+'}); low.push(tile('coin', 'coin', `<span class="coin-ic"><span class="crspin rest"></span></span><span class="q gfx">+${LFUI.fmt(ch.coins)}</span>`)); }
   if (atoms.length) B.push({kind: 'atoms', k: 'atoms', list: atoms, n: atoms.reduce((s, a) => s + a[1], 0), sign: '×'});
-  for (const [k, n] of old) { B.push({kind: 'card', k, n, sign: '×', way: way(k, n), big: rarOf(k).rank > 1}); top.push(cardTile(k, n)); }
-  for (const k of bps) { B.push({kind: 'bp', k, n: 1, sign: '', big: true}); top.push(tile('bp', k, `<span class="kcd">${hexCard(k, 'bp')}</span><span class="q">Blueprint</span>`)); }
-  for (const [k, n] of neu) { B.push({kind: 'card', k, n, sign: '×', fresh: true, big: true}); top.push(cardTile(k, n, true)); }
-  if (ch.bucks) { B.push({kind: 'bucks', k: 'bucks', n: ch.bucks, sign: '+', big: true}); low.push(tile('bucks rare', 'bucks', `<span class="coin-ic"><span class="crspin pt rest"></span></span><span class="q gfx">+${ch.bucks}</span>`)); }
-  for (const l of ch.looks || (ch.look ? [ch.look] : [])) { const o = LFLooks.item(l); B.push({kind: 'look', k: 'look', look: l, n: 1, sign: '', big: true}); top.push(`<div class="loot look" data-k="look" title="${o.name}: ${o.type}"><span class="lkxh">${KNEW}</span><span class="q">${o.name}</span></div>`); }   // (the last thing out)
+  for (const l of ch.looks || (ch.look ? [ch.look] : [])) { const o = LFLooks.item(l); B.push({kind: 'look', k: 'look', look: l, n: 1, sign: '', big: true}); wear.push(`<div class="loot look" data-k="look" title="${o.name}: ${o.type}"><span class="lkxh">${KNEW}</span><span class="q">${o.name}</span></div>`); }
+  if (ch.bucks) { B.push({kind: 'bucks', k: 'bucks', n: ch.bucks, sign: '+', big: true, rare: true}); low.push(tile('bucks rare', 'bucks', `<span class="coin-ic"><span class="crspin pt rest"></span></span><span class="q gfx">+${ch.bucks}</span>`)); }
+  for (const {kind, k, n, fresh: neu} of best) {   // (the last thing out is the best card in it)
+    if (kind === 'bp') { B.push({kind, k, n, sign: '', big: true, rare: true}); top.push(tile('bp', k, `<span class="kcd">${hexCard(k, 'bp')}</span><span class="q">Blueprint</span>`)); continue; }
+    const big = neu || rarOf(k).rank > 1; B.push(Object.assign({kind, k, n, sign: '×', big, rare: big}, neu ? {fresh: true} : {way: way(k, n)})); top.push(cardTile(k, n, neu));
+  }
   const br = '<i class="kbr" aria-hidden="true"></i>', at = atoms.map(([k, n]) => tile('drop at-' + k, k, `<span class="spot">${atomBall(k)}</span><span class="q gfx">×${n}</span>`));
+  top.push(...wear);
   L.innerHTML = [top, at, low].filter(a => a.length).map(a => a.join('')).join(br);
   L.classList.toggle('many', L.querySelectorAll('.loot').length > 9); L.style.setProperty('--nc', top.length <= 5 ? top.length || 1 : 4);
   const find = k => [...L.querySelectorAll('.loot')].find(c => c.dataset.k === k && !c.taken && (c.taken = true));

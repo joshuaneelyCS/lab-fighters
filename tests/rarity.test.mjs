@@ -110,6 +110,18 @@ for (const [k, up] of [['wall', 1], ['hand', 3], ['laser', 5]]) {
 // what a case shows: the commonest first, the rarest last, each with its rarity under its name
 r = await E(() => { LFUI.credits.can = () => false; LF.kit.play({ cards: { laser: 1, spear: 9, hand: 2, wall: 4 }, mats: {}, coins: 50 }, '', () => {}, { tier: 'small' }); return LF.kit.K.seq.q.map(b => [b.k, !!b.big]); });
 check('a case shows its Standard cards first and its Prime last, as something rare', JSON.stringify(r) === '[["coin",false],["wall",false],["spear",false],["hand",false],["laser",true]]', r);
+// something to wear or do never ends a case, nor gets the build-up of a rare card; the last rare thing gets the longest
+r = await E(() => {
+  const K = LF.kit.K; K.hold = true;
+  LF.kit.play({ cards: { laser: 1, spear: 9, hand: 2 }, mats: { O: 3 }, coins: 50, bucks: 5, look: { kind: 'dance', id: LFLooks.pool('dance')[0] } }, '', () => {}, { tier: 'small' }); K.hold = true; K.ready = true;
+  const order = K.seq.q.map(b => b.k), builds = []; let was = null;
+  for (let f = 0; f < 3000 && !K.shown; f++) { LF.kit.step(1 / 60); const b = K.seq.build; if (b && b !== was) { was = b; builds.push([b.it.k, +(b.t1 - b.t0).toFixed(2)]); } }
+  const tiles = [...document.querySelectorAll('#kitLoot .loot')].map(e => e.dataset.k);
+  return { order, builds, shown: K.shown, tiles, live: !!K.seen && K.seen.k === 'look' };
+});
+check('a look comes after the atoms, then Platinum Credits, then the cards, the rarest last', r.order.join() === 'coin,atoms,look,bucks,spear,hand,laser' && r.shown, r.order);
+check('...the case strains for what is rare, longest for the last of it, and never for a look', JSON.stringify(r.builds) === '[["bucks",1.1],["laser",1.9]]', r.builds);
+check('...and at the end the cards stand first, the look beside them', r.tiles.slice(0, 4).join() === 'spear,hand,laser,look' && r.live, r.tiles);
 check('no page errors', !errors.length, errors);
 await browser.close();
 console.log(`\n${pass} passed, ${fail} failed`); process.exit(fail ? 1 : 0);
