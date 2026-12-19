@@ -9,7 +9,7 @@
 // The pictures are rendered in Blender, into media/badpass: tools/bad_pass/screen.py.
 LFUI.add('badpass', (() => {
   const U = LFUI, P = () => LFPass, C = () => LF_CONFIG.pass, X = () => LF_CONFIG.chemical.name;
-  const ART = 'media/badpass/', PICS = ['hero', 'row', 'bar', 'flask', 'empty', 'tube', 'upgrade', 'claim', 'lock', 'bot-rubber', 'bot-splat', 'bot-graffiti', 'bot-chrome', 'arena-quantum-graffiti'].map(n => ART + n + '.webp?v=' + (n === 'hero' ? 4 : 1));
+  const ART = 'media/badpass/', PICS = ['hero', 'row', 'bar', 'flask', 'empty', 'tube', 'upgrade', 'claim', 'lock', 'bot-rubber', 'bot-splat', 'bot-graffiti', 'bot-chrome', 'arena-quantum-graffiti'].map(n => ART + n + '.webp?v=' + (n === 'hero' ? 4 : n === 'arena-quantum-graffiti' ? 2 : 1));
   let el = null, body = null, keepTop = null, asking = false, warm = null, rows = [], big = 0;
   const skin = id => (LF_CONFIG.skins || []).find(s => s.id === id) || {id, name: id};
   const pic = n => PICS.find(p => p.includes('/' + n + '.'));

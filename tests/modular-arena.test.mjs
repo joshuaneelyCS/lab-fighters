@@ -264,14 +264,16 @@ async function shaken(page, E, room) {
   // the ground round the arena as pictures: the yard's concrete, laid over and over, and one big picture on top, lined up with the arena
   const gr = await E(async () => {
     const D = LFArenaKit.CATALOG.decks['yard-concrete'], A = LFArenaKit.AROUND, cfg = LFArenaKit.preset('graffiti'), seen = (x, y) => { const q = LF.cam.project(x, y), f = document.getElementById('cv0'), k = f.width / f.clientWidth; return [...LF.pixels(Math.round(q.x * k) - 1, Math.round(q.y * k) - 1, 3, 3)].slice(0, 3); };
-    await LF.arenaSet(cfg); LF.step(0.1); const a = LFArena3D.room.info(), plain = seen(200, -40);
+    const own = D.around; await LF.arenaSet(cfg); LF.step(0.1); const mine = LFArena3D.room.info().around;   // the yard's own picture round the arena, then without it
+    delete D.around; await LF.arenaSet(Object.assign({}, cfg, { name: 'bare' })); LF.step(0.1); const a = LFArena3D.room.info(), plain = seen(200, -40);
     const c = document.createElement('canvas'); c.width = A.w / 2; c.height = A.h / 2; const g = c.getContext('2d'), u = c.width / (400 + 2 * A.side);   // see-through, but for a green box in the middle past the far end and a blue one past yours
     g.fillStyle = '#00d040'; g.fillRect((A.side + 150) * u, (A.far - 60) * u, 100 * u, 40 * u); g.fillStyle = '#1040ff'; g.fillRect((A.side + 150) * u, (A.far + A.board + 20) * u, 100 * u, 40 * u);
-    D.around = { id: 'test-around', img: c.toDataURL() }; await LF.arenaSet(Object.assign({}, cfg, { name: 'again' })); LF.step(0.1);
+    D.around = { id: 'test-around', img: c.toDataURL() }; await LF.arenaSet(Object.assign({}, cfg, { name: 'test' })); LF.step(0.1);
     const b = LFArena3D.room.info(), H = LF.H, r = { ground: a.ground, none: a.around, around: b.around, calls: b.stats.calls - a.stats.calls, plain, far: seen(200, -40), near: seen(200, H + 40), beside: seen(120, -40), foot: seen(120, H + 14) };
-    delete D.around; return r;
+    D.around = own; r.mine = mine; return r;
   });
   check('the yard\'s ground is a picture, plain grey concrete', gr.ground && gr.ground[0] === gr.ground[1] && !gr.none && Math.max(...gr.plain) - Math.min(...gr.plain) < 22 && gr.plain[0] > 25 && gr.plain[0] < 110, gr);
+  check('the yard has its own picture round the arena, in the template\'s shape', gr.mine && gr.mine[0] === 1024 && gr.mine[1] === 2048, gr.mine);
   check('one big picture can be laid round the arena on top: one draw, past both ends where it was drawn, the concrete where it is see-through', gr.around && gr.calls === 1 && gr.far[1] > gr.far[0] + 60 && gr.near[2] > gr.near[0] + 60 && gr.beside.every((v, i) => Math.abs(v - gr.plain[i]) < 30), gr);
   check('the arena throws a soft shadow on the ground it stands on', gr.foot.reduce((a, b) => a + b) < gr.beside.reduce((a, b) => a + b) * 0.75 && gr.foot.every(v => v > 0), [gr.foot, gr.beside]);
   // once the start wall has sunk: its tape on the middle line, or with the disco's lights the line of light (no yellow there)
