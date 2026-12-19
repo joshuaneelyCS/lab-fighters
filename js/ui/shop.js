@@ -7,7 +7,7 @@
 // Its sounds are the owner's (2026-12-17): their purchase sound for anything bought, and the plain button click for everything else
 // (what you tap, the free deal, too little to pay with, a lock).
 LFUI.add('shop', (() => {
-  const U = LFUI, PV = 5, pic = n => `media/shop/${n}.webp?v=${PV}`, P = () => LFProgress.pro, C = LF_CONFIG;
+  const U = LFUI, PV = 6, pic = n => `media/shop/${n}.webp?v=${PV}`, P = () => LFProgress.pro, C = LF_CONFIG;
   let el = null;
 
   function init() {
@@ -32,8 +32,8 @@ LFUI.add('shop', (() => {
   // ---------- what's on sale ----------
   const tierOf = it => Object.keys(it.cases || {})[0] || 'small', caseCount = it => Object.values(it.cases || {}).reduce((a, b) => a + b, 0);
   const img = (n, cls = 'pic') => `<img class="${cls}" src="${pic(n)}" alt="" draggable="false" decoding="async">`;   // a thing with its own shade and reflection: it stands on whatever floor is behind it
-  const card = k => `<span class="pic crd">${U.cdi(k, 'own')}</span>`;   // a construct's card, the one the Lab has
-  const gets = it => U.fmt(LFProgress.pays(it.coins));    // the credits an exchange comes to at your level
+  const card = k => `<span class="pic crd" style="--rc:${LFRarity.of(k).col}">${U.cdi(k, 'own')}<span class="rf">${U.cdi(k, 'own')}</span></span>`;   // a construct's card, the one the Lab has, standing on the floor like everything else: its light and its reflection there (.rf) are css/shop.css's
+  const gets = it => U.fmt(it.coins);    // the credits an exchange gives: the same at every level
   const casePic = (tier, n = 1) => n > 2 && tier === 'small' ? 'c-trio' : n > 1 && tier === 'large' ? 'c-duo' : 'c-' + tier;
   const counts = mats => `<span class="qs n${Object.keys(mats).length}">${Object.values(mats).map(n => `<b>${n}</b>`).join('')}</span>`;   // how many of each atom, under it
   const glint = '<i class="gl"></i>', name = k => U.H.CARDS[k].name, fit = t => t.length > 12 ? ' sm' : '';

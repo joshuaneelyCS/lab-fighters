@@ -4,7 +4,7 @@
 // Angles in the specs are degrees, places [out, forward, up] in model units (the robot is 50 tall), times seconds.
 //   standing   idle, ready (on its platform in a match), crossed, walk
 //   versus     fists, point, beckon (js/present.js)
-//   winning    flex, wiggle, dance (and gangnam: js/dances.js), fistpump, leap (jump, as a celebration), cheerup, wave
+//   winning    flex, wiggle, dance (and gangnam: js/dances.js), yuh, fistpump, leap (jump, as a celebration), cheerup, wave
 //   losing     clap (the other one's applause), kneel, slump, shrug; hit and down in a match
 //   FIGHT      tube-alarm, tube-float, tube-shoot: the tube comes down, and takes it away (js/ui/launch.js)
 //   LFMoves    act(base, kind, t, o): a card's casting gesture over a pose; dj(since, e), cheer(since, e, i): the club's
@@ -184,6 +184,27 @@
     move: (u, o, t, names) => { const k = t < 0.36 ? t / 0.36 : 1, p = dancePose(u / BEAT, k < 1 ? null : names); return k < 1 ? A.blend(pose('stand'), p, EASE.back(k), 0.36) : p; },
     jumps: [[BEAT * 14.35, 0.62, 5.6, {spin: 1, crouch: 1.2, land: 1.4, tuck: 0.2}]],
     events: [0, 2, 4, 6, 12].map(b => [b * BEAT + 0.05, 'sound', 'snap']).concat([[BEAT * 14.35, 'sound', 'jump'], [BEAT * 14.35 + 0.62, 'sound', 'land']])});
+
+  // YUH: after the owner's video of it (2026-12-18), in its time: a hit a second. Both fists go up over its head, then are
+  // hauled down to its ribs as a knee drives up, "yuh!"; up again as that foot comes down, and the other knee. The first comes straight up
+  // in front of its chest; the second swings up and out to its left, the body thrown the other way and its head turned to look at it. The
+  // knee sets off a little before the arms, as in the video, the heel peeling off the floor first. (Its feet stand close, so that neither kick
+  // takes its head further to the side than the screens it is seen on have room for)
+  const YFEET = {at: [-3.2, 0], turn: 0, air: 0, heel: 0, knee: 0}, YUP = {torso: {bend: -9, puff: 0.6}, left: {at: [13.2, 2.0, 35.6], elbow: [1, 0, -0.4], turn: -10, hand: 'tight'}, right: {at: [13.2, 2.0, 36.8], elbow: [1, 0, -0.4], turn: -10, hand: 'tight'}, visor: 0.4};
+  const YUPR = plusP(YUP, {hips: {drop: 0.3, bend: -2, shift: 1.6, lean: 5, turn: -4}, torso: {bend: -9, lean: -7, turn: -5, puff: 0.6}, head: {nod: -10, tilt: 4, turn: 4}, leftFoot: YFEET, rightFoot: plusP(YFEET, {heel: 26})});
+  const YUPL = plusP(YUP, {hips: {drop: 0.3, bend: -2, shift: -1.4, lean: -4, turn: 4}, torso: {bend: -9, lean: 5, turn: 5, puff: 0.6}, head: {nod: -10, tilt: -2, turn: -4}, right: {at: [14.2, 2.4, 35.8], elbow: [1, 0, -0.4], turn: -10, hand: 'tight'}, rightFoot: YFEET, leftFoot: plusP(YFEET, {heel: 26})});
+  const YRIBS = {right: {at: [10.8, 3.0, 20.4], elbow: [0.7, -1, -0.1], palm: 'up', knuckles: [0.1, 1, 0.2], hand: 'tight'}, left: {at: [13.6, 3.2, 20.8], elbow: [0.6, -1, -0.2], palm: 'up', knuckles: [0.4, 1, 0.1], hand: 'tight'}};
+  const YHITR = plusP(YRIBS, {hips: {drop: 1.5, bend: -14, shift: 3.4, lean: 7, turn: 8}, torso: {bend: 7, lean: -8, turn: -6, puff: 0.4}, head: {nod: -8, tilt: -4, turn: 0}, leftFoot: YFEET, rightFoot: {at: [-0.8, 8.2, 7.0], air: 1, turn: 0, heel: 8, knee: 10}, visor: 0.9});
+  const YHITL = plusP(YRIBS, {hips: {drop: 0.7, bend: -8, shift: -1.4, lean: -13, turn: 8}, torso: {bend: 3, lean: -6, turn: 6, puff: 0.4}, head: {nod: 0, tilt: 7, turn: 20}, right: {at: [9.2, 6.2, 20.0], elbow: [0.8, -1, -0.1], palm: 'up', knuckles: [-0.2, 1, 0.2], hand: 'tight'}, left: {at: [13.2, 0.8, 22], elbow: [0.6, -1, -0.1], palm: 'up', knuckles: [0.5, 1, 0.2], hand: 'tight'},
+    rightFoot: YFEET, leftFoot: {at: [5.0, 6.8, 6.9], air: 1, turn: 16, heel: -8, knee: 16}, visor: 0.9});
+  const YLAND = s => ({hips: {drop: 1.8, bend: 4, shift: 0.6 * s, lean: s, turn: 0}, torso: {bend: 2, lean: 0, turn: 0, puff: 0.4}, head: {nod: 0, tilt: 0, turn: 0}, feet: YFEET, visor: 0.4});   // both feet down, the knees taking it, the weight on its way across
+  const YT = 0.62, YARM = [[0.74, YUPR], [1.02, YHITR, 'throw'], [1.16, YHITR], [1.54, YUPL, 'io'], [1.76, YUPL], [2.07, YHITL, 'throw'], [2.18, YHITL], [2.56, YUPR, 'io'], [2.62, YUPR]];
+  clip('yuh', {name: 'YUH', tags: ['celebrate'], loop: {from: YT}, len: YT + 2, base: 'stand', follow: {head: 0.06}, hits: [1.0, 2.0],
+    keys: [[0, {}], [0.22, {hips: {drop: 2.0, bend: 8}, torso: {bend: 12}, head: {nod: 6}, feet: YFEET, visor: 0.25}, 'out'], [YT, YUPR, 'io'],
+      [0.97, YHITR, 'throw'], [1.14, YHITR], [1.42, YLAND(1), 'io'], [1.6, YUPL, 'io'], [1.66, YUPL], [2.0, YHITL, 'throw'], [2.17, YHITL], [2.44, YLAND(-1), 'io'], [YT + 2, YUPR, 'io']],
+    tracks: {arms: [[0, {}], [0.22, {both: {at: [10.4, 3.4, 18.6], elbow: [0.8, -1, 0], hand: 'fist'}}, 'out'], [0.56, YUPR, 'io'], ...YARM]},
+    add: t => { const h = bump(t, 0.93, 0.4, 0.08) + bump(t, 1.96, 0.4, 0.08), l = bump(t, 1.35, 0.26, 0.08) + bump(t, 2.37, 0.25, 0.08); return {squash: -0.018 * h - 0.02 * l, nb: -0.08 * h, drop: 0.5 * h + 0.4 * l, rmu: 0.5 * h, lmu: 0.5 * h, glow: 0.3 * h}; },
+    events: [[1.0, 'sound', 'yuh'], [2.0, 'sound', 'yuh']]});
 
   // dances from motion capture
   for (const id in G.LF_DANCES || {}) A.capture(id, G.LF_DANCES[id], {name: {gangnam: 'Gangnam'}[id] || id});

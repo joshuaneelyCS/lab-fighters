@@ -93,7 +93,7 @@ window.LFPresent = (() => {
   // turned as the top stage's camera sees it. The bottom stage's camera is the mirror of it, so there it is turned round by as much again
   // and is seen the same: the wiggle shows its back on both (the opponent's was nearly side on, owner 2026-12-17)
   const VICTORIES = {
-    flex: {freeze: 0.92}, wiggle: {freeze: 2.38, cam: 'back', yaw: -0.25}, dance: {freeze: 0.6}, gangnam: {freeze: 1.55}, fistpump: {freeze: 1.06},
+    flex: {freeze: 0.92}, wiggle: {freeze: 2.38, cam: 'back', yaw: -0.25}, dance: {freeze: 0.6}, gangnam: {freeze: 1.55}, yuh: {freeze: 1.04}, fistpump: {freeze: 1.06},
     leap: {freeze: 0.8}, cheerup: {freeze: 1.12}, wave: {freeze: 0.88}, crossed: {freeze: 1.0}, _: {freeze: 0.9}
   };
   // a defeat: its move (its beats, the kneel's fist on the floor, a thud and a shake, are the clip's own events), how far out toward its

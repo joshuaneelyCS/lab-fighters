@@ -21,7 +21,7 @@ LFUI.add('daily', (() => {
   function pocket(r, i, all) {
     const st = i < snap.at ? 'done' : i > snap.at ? '' : snap.ready ? 'now' : 'wait', q = U.rwQty(r), [c, l] = spot(i), big = i === all.length - 1, art = pic(r), t = st === 'wait' && left();
     const cls = `gb-t ${st}${big ? ' end' : ''}`, at = `style="--c:${c};--r:${l}"`, say = `Day ${i + 1}: ${U.esc(name(r))}`;
-    const in_ = `<small>${i + 1}</small><span class="it"><img class="${art}" src="media/shop/${art}.webp?v=1" alt="" draggable="false">${q ? `<b>${q}</b>` : ''}</span>`;
+    const in_ = `<small>${i + 1}</small><span class="it"><img class="${art}" src="media/shop/${art}.webp?v=2" alt="" draggable="false">${q ? `<b>${q}</b>` : ''}</span>`;
     return st === 'now' ? `<button class="${cls}" ${at} type="button" data-daily aria-label="Claim today's gift. ${say}">${in_}<span class="key g"><b>Claim</b></span></button>`
       : `<span class="${cls}" ${at} role="img" aria-label="${say}${st === 'done' ? ', claimed' : t ? `, in ${t.say}` : ''}">${in_}${st === 'done' ? `<i>${U.ic('check')}</i>` : t ? `<span class="key d">${U.ic('clock')}<b>${t.s}</b></span>` : ''}</span>`;
   }
@@ -31,7 +31,7 @@ LFUI.add('daily', (() => {
     return all.slice(1).map((r, i) => { const [a, b] = spot(i), [c, d] = spot(i + 1); return `<i class="gb-a${i < snap.at ? ' on' : ''}" style="--c:${(a + c) / 2};--r:${(b + d) / 2};--i:${i}" aria-hidden="true"></i>`; }).join('') + all.map(pocket).join('');
   }
   function draw() { if (S) S.in.innerHTML = inside(); }
-  const warm = () => warmed || (warmed = Promise.all([...ART, ...new Set([...LF_CONFIG.daily.gifts.map(pic), 'cap-g', 'cap-g-m', 'cap-d', 'cap-d-m'].map(n => `media/shop/${n}.webp?v=1`))].map(src => new Promise(ok => { const i = new Image(); i.onload = i.onerror = ok; i.src = src; }))));      // its pictures, fetched before you ask for it (js/ui/gift.js)
+  const warm = () => warmed || (warmed = Promise.all([...ART, ...new Set([...LF_CONFIG.daily.gifts.map(r => pic(r) + '.webp?v=2'), ...['cap-g', 'cap-g-m', 'cap-d', 'cap-d-m'].map(n => n + '.webp?v=1')].map(n => `media/shop/${n}`))].map(src => new Promise(ok => { const i = new Image(); i.onload = i.onerror = ok; i.src = src; }))));      // its pictures, fetched before you ask for it (js/ui/gift.js)
 
   function open(from) {                                           // from: where the present stands, {x, y} on the screen: it opens out of it
     if (S || !LFProgress.tutorialDone()) return;

@@ -65,7 +65,7 @@ button.who{cursor:pointer;touch-action:manipulation}button.who:active{transform:
 .dusk .soc-fr .sech{margin-bottom:8px}
 .dusk .soc-fr .fadd{--kh:48px;position:absolute;z-index:2;right:12px;top:-9px;display:flex;min-width:114px;touch-action:manipulation}   /* (over the heading, which is drawn above the rest: all of it takes a tap) */
 .soc-fr .crowd{display:none}
-.soc-fr.none .crowd{position:relative;display:flex;justify-content:center;align-items:flex-start;height:calc(var(--w)*230/390);margin-top:-26px;background:url(../media/shop/row1.webp?v=1) 50% 0/100% auto no-repeat}
+.soc-fr.none .crowd{position:relative;display:flex;justify-content:center;align-items:flex-start;height:calc(var(--w)*230/390);margin-top:-26px;background:url(../media/shop/row1.webp?v=2) 50% 0/100% auto no-repeat}
 .soc-fr .crowd .rbt{width:25%;margin:calc(var(--w)*.03) -1.5% 0;filter:brightness(.16) saturate(1.5)}.soc-fr .crowd .rbt:nth-child(2){z-index:1;width:29%;margin-top:calc(var(--w)*.004);filter:brightness(.24) saturate(1.5)}
 .dusk .soc-fr.none .fadd{--kh:clamp(52px,14.6vw,62px);position:relative;right:auto;top:auto;width:46%;margin:calc(var(--w)*-.13) auto 12px}
 
@@ -106,7 +106,7 @@ button.who{cursor:pointer;touch-action:manipulation}button.who:active{transform:
 #pgDuel #duelS{padding-left:0;padding-right:0}
 #pgDuel #duelS .duel-box{width:min(100vw,520px);margin:0 auto;padding:0;overflow:visible}
 #pgDuel #duelS .sheet{width:100%;max-width:none;padding:0 0 20px;border-radius:0;color:#fff;background:none;box-shadow:none;overflow:visible}
-#pgDuel #duelS .sheet::before{content:"";display:block;justify-self:stretch;width:100%;aspect-ratio:390/326;margin:0 0 calc(min(100vw,520px)*-.2);background:url(../media/social/duel.webp?v=1) 50% 0/66% auto no-repeat,url(../media/shop/row1.webp?v=1) 50% 0/142% auto no-repeat}
+#pgDuel #duelS .sheet::before{content:"";display:block;justify-self:stretch;width:100%;aspect-ratio:390/326;margin:0 0 calc(min(100vw,520px)*-.2);background:url(../media/social/duel.webp?v=1) 50% 0/66% auto no-repeat,url(../media/shop/row1.webp?v=2) 50% 0/142% auto no-repeat}
 #pgDuel #duelS #lobby.sheet::before{aspect-ratio:390/248;margin-bottom:calc(min(100vw,520px)*-.15);background-size:50% auto,108% auto}
 #pgDuel #duelS .sheet>div{justify-self:stretch;width:100%;max-width:none;box-sizing:border-box;padding:0 18px}
 #pgDuel #duelS .sheet .ttl{margin:0;color:#fff;font:800 33px/1.04 var(--text);text-shadow:var(--one)}
