@@ -523,6 +523,7 @@
   //   ball     bounces it twice with one hand, like a basketball, and cups it
   //   crawler  beckons it up, three times, palm up
   //   bear     scoops it up out of its splash with both hands, up onto its toes, and waves it on
+  //   puffs    pinches a bag at its chest, strains, and rips it open as the bag's top tears off (BAG.rip: from 0.3 s)
   //   throw    whips a star away, sidearm (a flick); lob: bowls a bomb, underarm; send: points a crawler, a bear or a cannon's
   //            aim the way it goes (its arm on that side)
   const seq = (t, ks) => { if (t <= ks[0][0]) return ks[0][1]; for (let i = 1; i < ks.length; i++) if (t <= ks[i][0]) return mix(ks[i - 1][1], ks[i][1], A.ease(ks[i][2] || 'io', (t - ks[i - 1][0]) / (ks[i][0] - ks[i - 1][0]))); return ks[ks.length - 1][1]; };
@@ -602,6 +603,12 @@
     const up = C({hips: {drop: 0.4, bend: -4, fwd: 0.6}, torso: {bend: -13, puff: 0.8}, head: {nod: -18}, both: {at: [13.0, 3.6, 34.0], elbow: [1, -0.1, -0.6], palm: 'up', hand: 'open'}, visor: 0.7}), wav = C({hips: {drop: 1.6, bend: 2}, torso: {bend: 4}, head: {nod: -10}, both: {at: [11.2, 9.4, 27.4], elbow: [0.9, -0.2, -1], palm: 'up', hand: 'open'}, visor: 0.45});
     cast('bear', {len: 1.55, fade: [0.12, 0.38], follow: {head: 0.06, wrists: 0.05}, jumps: [[0.32, 0.32, 1.6, {crouch: 0, land: 0.8, tuck: 0.1}]], keys: [[0, low], [0.15, low], [0.42, up, 'out'], [0.62, wav], [0.8, up], [0.98, wav], [1.15, up], [1.55, up]], fx: t => Math.max(pulse(t, [0.38], 0.3), 0.4 * pulse(t, [0.62, 0.98], 0.15))});
   }
+  {
+    const F = 0.32, pinch = C({hips: {drop: 1.8, bend: 4}, torso: {bend: 10}, head: {nod: 6}, both: {at: [2.2, 9.8, 23.6], elbow: [1, -0.1, -0.5], palm: 'in', knuckles: [0, 0.8, 0.5], hand: 'grip'}, visor: 0.3});
+    const rip = C({hips: {drop: 1.0, bend: -2, fwd: 0.4}, torso: {bend: -9, puff: 0.7}, head: {nod: -12}, both: {at: [16.2, 4.6, 26.2], elbow: [0.5, -0.5, -1], palm: 'fwd', hand: 'grip'}, visor: 0.8});
+    cast('puffs', {hits: [F + 0.02], len: 1.1, fade: [0.1, 0.35], follow: {head: 0.05},
+      move: t => { const g = cl((t - 0.1) / (F - 0.1), 0, 1); return t < F ? plus(pinch, {lu: quake(t, 0.4 * g), ru: quake(t + 0.03, 0.4 * g), drop: 0.8 * g}) : mix(plus(pinch, {drop: 0.8}), rip, EASE.back(cl((t - F) / 0.12, 0, 1))); }, fx: [[F + 0.04, 1, 0.35]]});
+  }
   {                                                      // the right arm whips across from its own side, the whole body turning into it
     const back = C({hips: {drop: 2.0, turn: -14, shift: -0.9}, torso: {bend: 2, turn: -38}, head: {turn: 42, nod: -6}, right: {at: [16.4, -0.6, 26.4], elbow: [0.5, -0.8, -0.5], palm: 'fwd', hand: 'grip'}, left: {at: [8.0, 9.4, 23.4], elbow: [0.9, -0.2, -1], hand: 'open'}, visor: 0.3});
     const fwd = C({hips: {drop: 2.8, turn: 12, shift: 0.9, bend: 5}, torso: {bend: 10, turn: 28}, head: {turn: -30, nod: -12}, right: {at: [4.4, 11.4, 23.8], elbow: [0.9, 0, -0.9], palm: 'down', hand: 'flat'}, left: {at: [13.2, -1.4, 20], elbow: [0.6, -1, -0.2], hand: 'open'}, visor: 0.5});
@@ -620,7 +627,7 @@
     return seq(t, [[0, wind], [0.04, wind], [0.13, plus(aim, {cb: 0.05, ct: 0.08}), 'in'], [0.3, aim, 'settle']]);
   }, fx: [[0.13, 0.6, 0.15]]});
 
-  const ACTS = ['wall', 'mirror', 'battery', 'laser', 'hand', 'spear', 'ball', 'crawler', 'bear', 'throw', 'lob', 'send'];
+  const ACTS = ['wall', 'mirror', 'battery', 'laser', 'hand', 'spear', 'ball', 'crawler', 'bear', 'puffs', 'throw', 'lob', 'send'];
   const actLen = k => A.len('cast-' + k);
   function act(base, kind, t, o = {}) {
     const id = 'cast-' + kind, d = A.get(id); if (!d || !(t >= 0) || t >= d.len) return base;

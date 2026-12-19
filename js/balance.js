@@ -48,7 +48,7 @@
   //   second, the third...: past the end each takes as many more as the last one did. They are what the same levels take of a Standard card, divided by worth
   //   (levels 7 to 12: 50 + 60 + 70 + 80 + 90 Standard cards, or 14 Primes). Change a worth and change its need with it: tests/rarity.test.mjs checks they agree.
   // col, rgb: its colour on cards, words and light. secret: never said in words, only as ???.
-  // Hyper has no card yet, and Secret is Construct X's: its start and step are the Hyper's until the owner decides.
+  // Secret is Construct X's: its start and step are the Hyper's until the owner decides.
   const RARITIES = {
     Standard: {name: 'Standard', rank: 0, start: 1, step: 1, worth: 1, need: [2, 4, 10, 20], col: '#f3f6ff', rgb: '226,236,255'},
     Variant: {name: 'Variant', rank: 1, start: 3, step: 3, worth: 6, need: [10, 25, 40], col: '#2fe06a', rgb: '60,232,120'},
@@ -240,7 +240,28 @@
       st('feel', 'cling', 'Soaks up a shot\u2019s speed', 4, 0, 20, 0.1, '/s', 'so shots stay in the clump'),
       st('feel', 'fade', 'Over', 0.7, 0.05, 10, 0.05, 's'),
       st('feel', 'fast', 'Fastest a shot gets', 1.5, 1, 5, 0.05, '×'),
-      st('feel', 'slack', 'Slowest a shot gets', 0.55, 0.1, 1, 0.05, '×')]}
+      st('feel', 'slack', 'Slowest a shot gets', 0.55, 0.1, 1, 0.05, '×')]},
+
+    // The bag of puffs: lobbed over walls, so the player's damage is kept below a star's, and it has to stand near the middle to reach them
+    {id: 'puffs', name: 'Hazard Puffs', short: 'Puffs', also: 'Volcanic Crunch', formula: 'C₆H₁₀O₅', need: {C: 6, H: 10, O: 5}, stat: 'Damage', rarity: 'Hyper', type: 'Object', stats: [
+      ...health(60, 'the bag\u2019s'),
+      ...grows('basics', 'dmg', 'Damage to the player', 15, 0, 5000, 1, '', 'a puff that lands at their end; double by their robot', STEADY, {to: 'lv'}),
+      ...grows('basics', 'burst', 'Damage to constructs', 30, 0, 5000, 1, '', 'to everything of theirs in the blast', STEADY),
+      st('basics', 'ammo', 'Puffs in a bag', 3, 1, 20, 1, '', '', {type: 'int'}),
+      cool(28), ...lives(8, 14, 'the bag, from its first puff'),
+      st('move', 'reach', 'Range', 0.55, 0.1, 1.2, 0.01, 'arena', 'from the bag to where it lands'),
+      st('move', 'near', 'Shortest shot', 0.12, 0.02, 1, 0.01, 'arena'),
+      st('move', 'fly0', 'In the air, shortest shot', 1.1, 0.1, 6, 0.05, 's'),
+      st('move', 'fly1', 'In the air, longest shot', 1.7, 0.1, 6, 0.05, 's'),
+      st('ability', 'radius', 'Blast radius', 40, 5, 200, 1, 'units'),
+      st('ability', 'load', 'Between puffs', 1.2, 0, 10, 0.05, 's'),
+      ...grows('ability', 'burn', 'Fire damage a second', 6, 0, 1000, 0.5, '', 'to constructs, never the player', STEADY),
+      st('ability', 'fire', 'Fire lasts', 4, 0, 30, 0.1, 's'),
+      st('ability', 'spread', 'Fire jumps', 26, 0, 200, 1, 'units', 'edge to edge'),
+      st('ability', 'catch', 'Fire jumps after', 0.9, 0.05, 10, 0.05, 's'),
+      onoff('react', 'both', 'Fire spreads to either side', true, 'off: only the other side\u2019s things catch it'),
+      onoff('react', 'bat', 'A rubber hand throws puffs back', true),
+      st('react', 'pull', '8 Balls bend its flight', 0.5, 0, 5, 0.05, '×', '0: not at all')]}
   ];
   // What the fight needs of a construct that is no balance: drawing, set sizes, the timing of its moves
   const FIXED = {

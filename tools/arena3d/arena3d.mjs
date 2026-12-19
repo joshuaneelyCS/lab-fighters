@@ -44,7 +44,8 @@
 //   Quantum Graffiti suit's wave of spray is doing (LFAvatar.burst), once LFArena3D.wear has its things.
 //   A tongue is a croaker's (the frog card's) tongue: pts, its curve's four control points in board units [x, y, z] (its mouth first,
 //   its tip last), r its thickness, tip the size of the sticky blob at its end. The frog itself is the owner's model (frog: pose
-//   {gape 0-1 its jaw dropped open, gulp 0-1 its throat swollen}).
+//   {gape 0-1 its jaw dropped open, gulp 0-1 its throat swollen}). The Hazard Puffs bag is the owner's too (puffs: pose {open 0-1 its mouth torn open}), with the
+//   strip torn off its top (pufftop) and its puffs (puff).
 //   The DJ in the top right corner (index.html places him): a djdesk (his booth: x, y, yaw, s as the bot's, sec, b, k, e, sc, col, wing, fin: see MADE.djdesk), a speaker
 //   (x, y, yaw, s, k, col, fin) and phones (the headphones on a bot: its x, y, z, yaw, s, at: its head joint's 4x4 (LFRig.matrixOf), col, k).
 import {
@@ -577,7 +578,12 @@ function frogPose(inst, p) {
   w[d.gape] = p.gape || 0; w[d.gulp] = p.gulp || 0;
 }
 
-const POSE = { crawler: crawlerPose, bomb: bombPose, hand: handPose, cannon: cannonPose, egg: eggPose, frog: frogPose };
+// The Hazard Puffs bag: pose {open: 0 sealed, as it came - 1 its mouth torn open and rounded out}
+function bagPose(inst, p) {
+  const m = inst.morph; if (m) m.morphTargetInfluences[m.morphTargetDictionary.open] = p.open || 0;
+}
+
+const POSE = { crawler: crawlerPose, bomb: bombPose, hand: handPose, cannon: cannonPose, egg: eggPose, frog: frogPose, puffs: bagPose };
 
 // ---------------------------------------------------------------- things made here: the rubber hand's arm, socket and floor cap
 const HANDTEX = {};
@@ -1488,6 +1494,21 @@ if (lfL > 1e-5) gl_Position.xy += lfD / lfL * uEdge * 2.0 / uRes.xy * gl_Positio
   const o = new Mesh(geo, m); o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false; o.name = 'edge';
   return o;
 }
+function foil(m) {                    // a snack bag: thin printed foil, a soft shine on its outside; its inside, the foil's bare silver, dulled with crumbs
+  const p = physical(m, { roughness: 0.38, metalness: 0.12, clearcoat: 0.55, clearcoatRoughness: 0.3, envMapIntensity: 1.15, side: DoubleSide });
+  p.onBeforeCompile = sh => {
+    sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nif (!gl_FrontFacing) diffuseColor.rgb = vec3(0.52, 0.53, 0.56);')
+      .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nif (!gl_FrontFacing) { roughnessFactor = 0.34; metalnessFactor = 0.85; }');
+  };
+  p.customProgramCacheKey = () => 'foil';
+  return p;
+}
+function puffed(m) {                  // a puff: dry puffed corn, dusted red hot, so a little of its colour glows on its own
+  const p = physical(m, { roughness: 0.62, metalness: 0, clearcoat: 0.15, clearcoatRoughness: 0.5, envMapIntensity: 0.9 });
+  p.onBeforeCompile = sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.28;'); };
+  p.customProgramCacheKey = () => 'puffed';
+  return p;
+}
 const LOOK = {
   hand: rubber,
   star: crystal,
@@ -1496,6 +1517,9 @@ const LOOK = {
   egg: m => m.name === 'goo' ? slime(m) : eggshell(m),
   ridge: stone,
   frog: wetSkin,
+  puffs: foil,
+  pufftop: foil,
+  puff: puffed,
 };   // the colour each model's glowing parts glow
 
 // ---------------------------------------------------------------- the camera: js/camera.js's own

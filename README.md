@@ -181,7 +181,7 @@ What you win from other players is **Chemical X** (a win is 30, `LF_CONFIG.ratin
 | 3 Ricochet | 700 | Lithium Battery, Laser Cannon, Mirror |
 | 4 High Voltage | 1200 | Water Bear |
 | 5 Quantum | 1800 | Croaker |
-| 6 Volatile | 2500 | none yet |
+| 6 Volatile | 2500 | Hazard Puffs |
 | 7 Critical Mass | 3200 | none yet |
 | 8 Meltdown | 4000 | none yet |
 | 9 Singularity | 5000 | none yet |
@@ -245,6 +245,15 @@ One gift a day. The present opens into a box over Home (not a page): nine gifts 
 - **Code**: `js/ui/daily.js`, `css/daily.css`. DEV > Bad Pass > "Next daily gift" skips the wait.
 - **Test**: `node tests/daily-gift.test.mjs [folder for pictures]`, and the rules in `node tests/core.test.mjs`.
 
+## Hazard Puffs and fire
+
+A **P** sets the owner's bag down. Pull from it and hold: a mark shows where the puff will land, further for a longer pull, up to 55% of the arena (`reach`; the owner: a little more than half). Let go and it flies over everything, then blows up and sets what it hit on fire. Three puffs a bag, one at a time. Both players see the mark close in while a puff is in the air.
+
+- **Fire** (`ignite`, `fireStep`, `scorch`, `targets` in `index.html`): a burning thing has `o.flame`. It is hurt twice a second and its fire jumps to whatever stands within `spread`, on either side (`both`). One fire takes hold of a thing only once, so it always dies out. Water Bears and whatever stands in a puddle don't burn; players don't either. Anything else that should set things alight calls `ignite(target, {id, own, lv, dps})`.
+- **What stops it:** a free Rubber Hand where a puff lands throws it back, a Gravity 8 Ball drags it off its mark, and the bag can be broken like any construct.
+- **The models** are made from the owner's Meshy bag: `tools/blender/hazard_puffs.py` (how to run it is at its top), packed by `tools/arena3d/embed.mjs`. The puffs that fly out are made there too. Flames are the `flame` light in `tools/arena3d/fx.mjs`.
+- **Test:** `node tests/hazard-puffs.test.mjs`
+
 ## Card levels and rarities
 
 Every construct has a rarity (the owner, 2026-12-18), and it decides the level the card starts at, how many levels an upgrade gives, and the colour of its frame:
@@ -254,7 +263,7 @@ Every construct has a rarity (the owner, 2026-12-18), and it decides the level t
 | Standard | 1 | 1 level | white | 1 | Salt Ninja Star, Silica Wall, Acid Crawler, Bouncy Bomb, Mirror, Water Bear, Lithium Battery |
 | Variant | 3 | 3 levels | green | 6 | Rubber Hand, Croaker |
 | Prime | 7 | 5 levels | yellow | 25 | Laser Cannon, Gravity 8 Ball |
-| Hyper | 10 | 10 levels | pink | 100 | none yet |
+| Hyper | 10 | 10 levels | pink | 100 | Hazard Puffs |
 | Secret | 10 | 10 levels | purple | 100 | Construct X, not out yet: its numbers are Hyper's until the owner decides |
 
 **The card in that frame is the card, wherever it shows** (the owner, 2026-12-18): in the Lab and its preview, out of a case, crafted, in the Shop and its deals, in gifts, at your clearances and cooling down in a match. Never draw a construct's card any other way: `hexCard` in `index.html`, `cardIcon` (small) or `U.cdi` (`js/ui/common.js`). A blueprint or a locked card has no rarity colour yet; a crafted one takes it on as it is made. `node tests/card-everywhere.test.mjs` checks it.
