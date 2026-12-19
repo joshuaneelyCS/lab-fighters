@@ -6,6 +6,11 @@
 // tune (it is meant to be musical), real (asked for as a real recording, not a game's sound), takes (how many are kept for the list: 2, or more where the game needs several)
 const END = ' Close, dry, punchy, polished mobile game sound effect. No music, no voice.';
 const REAL = ' Realistic foley recording, close and dry. No music, no voice.';
+// Round 2, after the owner's first listen (2026-12-18): horns, jingles, chimes and comic sounds are cheesy; the new card's burst (forge-burst: a boom, then
+// a glitter of sparks) is their favourite. ways: different ideas of the sound, the best take of each kept; ban: what must not be heard in it.
+// (=: said the way forge-burst was)
+const BIG = ' Modern cinematic sound design, punchy and clean.';
+const HORNS = ['brass_instrument', 'trumpet', 'trombone', 'tuba', 'french_horn', 'saxophone', 'air_horn', 'car_horn', 'orchestra', 'singing', 'harmonica', 'accordion', 'organ', 'guitar', 'piano', 'violin_fiddle'], CHIMES = [...HORNS, 'chime', 'bell', 'glockenspiel', 'marimba_xylophone', 'wind_chime'];
 const TUNE = ' Short, dry, polished mobile game jingle. No vocals.';
 export const SECTIONS = [
   ['Bouncy Bomb', [
@@ -76,12 +81,30 @@ export const SECTIONS = [
     ['time-up', 'Time!', 'The clock runs out', 'gate', 1.6, 'The end of a round in a fight: one loud boxing arena buzzer horn, short and powerful, stopping dead.', {keep: 1.5, level: -14, shape: 'hit', hear: ['air_horn', 'buzzer', 'foghorn', 'vehicle_horn']}]
   ]],
   ['Results screen', [
-    ['victory', 'You win', 'You win without a knockout (they left)', 'win', 2, 'A short triumphant win jingle: bright synth brass rising to a held major chord.', {keep: 2, tune: true, hear: ['music', 'brass_instrument', 'trumpet']}],
-    ['defeat', 'You lose', 'You lose without a knockout', 'lose', 2, 'A short good-natured losing jingle: a muted trombone and plucky synth step down four notes.', {keep: 2, tune: true, hear: ['music', 'trombone', 'brass_instrument']}],
-    ['victory-reveal', 'VICTORY slams in', 'The word lands and your lights strike', 'pxVictory', 2.5, 'A massive cinematic impact, stadium lights switching on with an electric thunk, then a triumphant bright brass and synth chord that rings out.', {keep: 2.4, level: -13, shape: 'hit', tune: true, hear: ['music', 'boom', 'brass_instrument']}],
-    ['defeat-reveal', 'DEFEAT comes down', 'Funny-sad, not crushing', 'pxDefeat', 2.2, 'A heavy dull thud, then a comic sad tuba slides down, like a machine powering off and sighing.', {keep: 2.1, shape: 'hit', tune: true, hear: ['tuba', 'trombone', 'brass_instrument', 'music']}],
-    ['draw-reveal', 'DRAW lands', 'Nobody won', 'pxDraw', 1.5, 'A heavy thud, then two undecided comic synth notes, one up and one back down, ending like a question.', {keep: 1.5, shape: 'hit', tune: true, hear: ['music', 'thump_thud', 'synthesizer']}],
-    ['name-slam', 'A name slams down', 'Their win, and the name in every victory film', 'pxSlam', 0.9, 'A huge heavy sign slams onto concrete: a deep wooden and metal thud with a small paper slap on top.', {keep: 0.8, level: -14, shape: 'hit', hear: ['thump_thud', 'door_slam', 'boom']}],
+    ['victory', 'You win', 'You win without a knockout (they left)', 'win', 2, '', {round: 2, takes: 3, keep: 2, hear: ['boom', 'fireworks', 'whoosh_swoosh_swish', 'thump_thud', 'glass_clink'], ban: HORNS, ways: [
+      '=A magical burst of light: a warm explosive boom, then a long glittering cascade of sparkles floating down and a soft shimmering glow.',
+      'A fast rush of electricity hits with a deep bass impact, then hot sparks crackle, scatter and die away.',
+      'One huge deep drum hit in a big hall, then a bright shimmer of light blooms out of it and slowly fades.']}],
+    ['defeat', 'You lose', 'You lose without a knockout', 'lose', 2, '', {round: 2, takes: 3, keep: 2, hear: ['boom', 'thump_thud', 'electricity', 'machinery'], ban: HORNS, ways: [
+      'A big lab machine is switched off: a heavy switch clunks, and its motor and fan slow down and stop.',
+      'A deep soft bass impact, then the air is sucked out of the room and everything goes quiet. Dark, serious.',
+      'Heavy lab lights clunk off, one after another, each lower than the last, leaving a low fading hum.']}],
+    ['victory-reveal', 'VICTORY slams in', 'The word lands and your lights strike', 'pxVictory', 2.5, '', {round: 2, takes: 3, keep: 2.4, level: -13, shape: 'hit', hear: ['boom', 'explosion', 'fireworks', 'thump_thud'], ban: HORNS, ways: [
+      '=A massive burst of light: a huge deep explosive boom, then a glittering cascade of sparkles pouring down and a wide shimmering glow.',
+      'A giant steel slab slams down with an enormous sub bass boom, stadium floodlights clank on, and hot electric sparks shower over concrete.',
+      'A fast whoosh into a colossal explosion, then big fireworks crackle and echo across a stadium.']}],
+    ['defeat-reveal', 'DEFEAT comes down', 'The word lands and your lights go', 'pxDefeat', 2.2, '', {round: 2, takes: 3, keep: 2.1, shape: 'hit', hear: ['boom', 'thump_thud', 'explosion'], ban: HORNS, ways: [
+      'A heavy dull impact on concrete, then a big motor slows down, shudders and stops.',
+      'A dark cinematic low hit, muffled and huge, with loose rubble settling and a long cold rumble fading out.',
+      'A massive metal door slams shut in an empty concrete hall, and the deep echo dies away.']}],
+    ['draw-reveal', 'DRAW lands', 'Nobody won', 'pxDraw', 1.5, '', {round: 2, takes: 3, keep: 1.4, shape: 'hit', hear: ['boom', 'thump_thud', 'hammer', 'door_slam'], ban: HORNS, ways: [
+      'Two massive steel blocks slam into each other at full speed and lock together, with a deep boom and a short metal ring.',
+      'Two heavy impacts almost at once, left then right, deep and powerful, with a short dark echo in a concrete hall.',
+      'One giant hammer blow on thick steel plate: a hard deep boom, and a short dull ring that dies away.']}],
+    ['name-slam', 'A name slams down', 'Their win, and the name in every victory film', 'pxSlam', 0.9, '', {round: 2, takes: 3, keep: 0.85, level: -14, shape: 'hit', hear: ['boom', 'thump_thud', 'explosion'], ban: HORNS, ways: [
+      'A huge hard punch impact with a tight sub bass thump and concrete cracking under it. Cinematic, powerful, very short.',
+      'A heavy steel stamp hits concrete at full force: a sharp crack on top, a deep boom underneath, small debris scattering.',
+      'A deep trailer impact, one massive tight low boom with a whip-crack attack, cut off short.']}],
     ['defeat-thud', 'Fist on the floor', 'The losing robot hits the floor', 'pxThud', 0.5, 'A heavy fist pounds a concrete floor once, dull deep thud.', {real: true, keep: 0.45, shape: 'hit', hear: ['thump_thud', 'bass_drum', 'knock', 'door_slam']}],
     ['panel-whoosh', 'Panels race in', 'Each results panel', 'pxWhoosh', 0.6, 'A big heavy panel races in: one fast deep whoosh with a clean end.', {keep: 0.55, hear: ['whoosh_swoosh_swish', 'wind']}],
     ['reward-pop', 'Reward pops in', 'Each reward, a step higher every time', 'pxReward', 0.5, 'A small reward pops onto the screen: one bright bubbly pop with a tiny glassy sparkle.', {keep: 0.45, shape: 'hit', hear: ['burst_pop', 'chime', 'click']}],
@@ -99,7 +122,10 @@ export const SECTIONS = [
     ['flask-cap', 'Flask cap opens', 'The flask flips open', 'cxCap', 0.5, 'A small metal flask cap flips open: one crisp springy metal click.', {keep: 0.35, level: -19, shape: 'hit', hear: ['click', 'tap', 'glass_clink']}],
     ['barrel-pop', 'Barrel lid pops', 'Its lid flies off and vapour puffs out', 'cxPop', 1, 'Champagne cork pop, deep and loud, followed by a fizzy hiss of gas.', {real: true, keep: 0.95, shape: 'hit', hear: ['click', 'liquid_spraying', 'thump_thud', 'boom']}],
     ['chemx-pour', 'Chemical X pours', 'Cut to how much you won (up to 3.2 s)', 'cxPour', 6, 'Liquid pouring continuously into a glass flask, steady deep glugging that rises in pitch as the flask fills up, without stopping.', {shape: 'even', pitch: 1, real: true, keep: 3.6, hear: ['liquid_pouring', 'liquid_filling_container', 'water', 'liquid_bubbling']}],
-    ['barrel-shut', 'Barrel lid shuts', 'The lid claps back on', 'cxShut', 0.5, 'A plastic lid snaps shut on a container, one short hollow clap.', {real: true, keep: 0.4, shape: 'hit', hear: ['thump_thud', 'door_slam', 'click', 'door', 'knock']}],
+    ['barrel-shut', 'Barrel lid shuts', 'The lid claps back on', 'cxShut', 0.6, '', {round: 2, takes: 3, real: true, keep: 0.5, shape: 'hit', hear: ['thump_thud', 'door_slam', 'door', 'drum'], ways: [
+      'A fist thumps the lid of a big hollow plastic drum shut: one deep hollow knock and a snap.',
+      'A heavy screw-top jerrycan cap is pressed down and clicks tight: a hollow thunk and then a firm plastic click.',
+      'A big plastic storage barrel closed with a steel locking ring: a solid thud and a metal latch snapping over.']}],
     ['pass-drops', 'Last drops', 'They jump into the Bad Pass bar', 'cxDrops', 0.5, 'Four quick water drops dripping into a glass of water.', {real: true, keep: 0.45, level: -19, hear: ['liquid_dripping', 'water']}],
     ['pass-fill', 'Bad Pass fills', 'Cut to how much you won (up to 1.9 s)', 'cxFill', 4, 'Liquid filling a glass bottle to the top, smooth and bubbling, rising steadily in pitch.', {shape: 'even', pitch: 1, real: true, keep: 2.1, level: -19, hear: ['liquid_filling_container', 'liquid_bubbling', 'liquid_pouring']}],
     ['pass-tier', 'Bad Pass tier up', 'The next tier is reached', 'cxTier', 1.2, 'A bright golden ding-ding with a glossy sparkle: a small win in a game.', {keep: 1.2, tune: true, shape: 'hit', hear: ['bell', 'chime', 'glockenspiel', 'music']}]
@@ -109,10 +135,19 @@ export const SECTIONS = [
     ['card-create', 'Create pressed', 'The blueprint lifts out of the panel', 'craft', 0.8, 'A glowing blueprint card lifts off a table: a soft electronic activation and an airy upward swish.', {keep: 0.8, hear: ['whoosh_swoosh_swish', 'chime']}],
     ['forge-rise', 'Forge light comes up', 'The room goes dark and light rises', 'kitRise', 1.3, 'A magical shimmer slowly swells upward, airy and sparkling, like light rising.', {shape: 'swell', keep: 1.3, level: -19, hear: ['chime', 'music', 'whoosh_swoosh_swish']}],
     ['card-whoosh', 'Card flies', 'A card flies out, or back to its place', 'kitOut', 0.5, 'Short whoosh, light and fast, something thin swishing past.', {keep: 0.4, level: -19, hear: ['whoosh_swoosh_swish']}],
-    ['forge-atom', 'Atom goes in', 'Each one, a step higher', 'forgeHit', 0.6, 'A glowing atom is absorbed into a card: one bright glassy chime hit with a soft energy pulse.', {keep: 0.6, shape: 'hit', tune: true, hear: ['chime', 'bell', 'glass_clink']}],
-    ['forge-strain', 'Card strains', 'Half a second before it bursts', 'kitCharge', 0.8, 'Short rising synth riser, pitch sweeping up fast, electric energy building.', {pitch: 1, keep: 0.55, shape: 'build', hear: ['electricity', 'whoosh_swoosh_swish']}],
+    ['forge-atom', 'Atom goes in', 'Each one, a step higher', 'forgeHit', 0.6, '', {round: 2, takes: 3, keep: 0.55, shape: 'hit', hear: ['electricity', 'whoosh_swoosh_swish', 'thump_thud', 'fire_crackle'], ban: CHIMES, ways: [
+      'A ball of plasma is swallowed into a force field: a short deep electric thump with a soft crackle. Sci-fi, powerful.',
+      'A quick rush of hot energy hits and soaks into metal: a tight punchy pulse with a little sizzle.',
+      'A heavy steel ball slams onto a powerful magnet: a hard solid clack, and a short deep electric buzz after it.']}],
+    ['forge-strain', 'Card strains', 'Half a second before it bursts', 'kitCharge', 0.9, '', {round: 2, takes: 3, keep: 0.6, shape: 'build', hear: ['electricity', 'whoosh_swoosh_swish', 'thunder', 'machinery', 'engine'], ban: CHIMES, ways: [
+      'A powerful electric generator overloads: its whine and rumble climb fast, shaking, right up to breaking point.',
+      'A deep rumble shakes harder and harder with crackling electricity, swelling fast to its breaking point.',
+      'Air rushes inward in a fast powerful suction that swells louder and stops dead.']}],
     ['forge-burst', 'New card bursts open', 'The blueprint becomes the card', 'kitPop', 2, 'A magical burst of light: a warm explosive boom, then a glittering cascade of sparkles and a joyful shimmering chord.', {keep: 2, level: -14, shape: 'hit', tune: true, hear: ['fireworks', 'boom', 'chime', 'music']}],
-    ['new-card-slam', 'NEW CARD! lands', 'The words slam down over it', 'forgeSlam', 0.9, 'Big metal letters slam down: a punchy deep thud with a bright metallic ring.', {keep: 0.9, level: -15, shape: 'hit', hear: ['thump_thud', 'hammer', 'door_slam', 'bell']}]
+    ['new-card-slam', 'NEW CARD! lands', 'The words slam down over it', 'forgeSlam', 1.5, '', {round: 2, takes: 3, keep: 1.4, level: -13, shape: 'hit', hear: ['boom', 'fireworks', 'explosion', 'thump_thud'], ban: HORNS, ways: [
+      '=A huge burst of light: a hard punch and a massive explosive boom, then a bright glittering explosion of sparkles flying outward.',
+      'A giant hits the ground with both fists, a massive powerful slam, then a shockwave of glittering light rushes past.',
+      'Electric energy slams into steel with a thunderous crack, and a shower of hot bright sparks explodes out of it.']}]
   ]],
   ['Menus', [
     ['locked', 'Locked', 'A locked tab or colour, a wrong friend code', 'deny', 0.5, 'A locked metal latch rattles twice and does not open: two quick dull metallic clacks.', {keep: 0.45, level: -19, shape: 'hit', hear: ['door_lock', 'click', 'knock']}],
@@ -161,4 +196,4 @@ export const SECTIONS = [
   ]]
 ];
 export const SOUNDS = SECTIONS.flatMap(([section, list]) => list.map(([id, name, when, hook, dur, what, o = {}]) =>
-  Object.assign({id, section, name, when, hook, dur, prompt: what + (o.tune ? TUNE : o.real ? REAL : END), keep: dur, level: -17, shape: '', hear: [], tune: false, takes: 2}, o)));
+  Object.assign({id, section, name, when, hook, dur, prompts: (o.ways || [what]).map(w => w.startsWith('=') ? w.slice(1) + TUNE : w + (o.tune ? TUNE : o.real ? REAL : o.ways ? BIG : END)), round: 1, ban: [], keep: dur, level: -17, shape: '', hear: [], tune: false, takes: 2}, o)));

@@ -19,7 +19,7 @@ function soundOf(film, n, o, seen) {
     case 'whoosh': return {...R('cine-whoosh'), hit: (o.len || 0.35) * 0.6};
     case 'impact': return R('cine-impact');
     case 'bass': return R('cine-bass');
-    case 'slam': return {...R('name-slam'), v: 0.8};
+    case 'slam': return {...R('name-slam', 1), v: 0.8};
     case 'stinger': return R('stinger-' + (o.style || st));
     case 'pose': return R('pose-' + (o.style || st));
     case 'glint': return R('cine-glint');

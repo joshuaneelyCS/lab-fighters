@@ -217,7 +217,7 @@ Back on Home after a match, or after three or four with FIGHT AGAIN, a barrel of
 - **Code**: `js/ui/pour.js`, `css/pour.css`. Its timing is `T` at the top. `LFUI.pour.add(rec)` takes a settled match (`js/ui/results.js`), and the flask calls `LFUI.pour.go()` once it hangs there. The flask's side of it (the cap, the stream in the glass, the wait) is in `js/ui/ranktube.js`.
 - **The barrel** is the owner's Meshy model (`source_assets/chemx/x_barrel.blend`, not in git), drawn live on one WebGL canvas that is there only while it pours. `tools/chemx/barrel.py` (Blender, headless) renders its pictures, cuts the lid off and makes the light model; `tools/chemx/pack.py` puts them in the game: the icon (`#i-chemx` in `index.html`), the results' picture (`media/present/chem-x.webp`), and the model (`js/chemx-model.js`, `media/chemx`).
 - **Less motion**, no WebGL, or its pictures missing: the flask just fills.
-- **Sounds**: `cxIn`, `cxFly`, `cxCap`, `cxPop`, `cxPour` and `cxShut` in `sfx()` are stand-ins made in code (SOUNDS_TO_MAKE.md).
+- **Sounds**: `cxIn`, `cxFly`, `cxCap`, `cxPop`, `cxPour` in `sfx()` are ElevenLabs sounds the owner said yes to (`js/sounds.js`, `tools/sfx/README.md`); `cxShut` is silent until they pick one.
 - **Test**: `node tests/pour.test.mjs [folder for pictures]`.
 
 ## The present on Home
