@@ -114,13 +114,15 @@ The lab is a room built in 3D from parts, for everyone. The painted lab shows on
 
 - **Screen:** `js/ui/customize.js` and `css/customize.css`.
   - Drag to orbit, two fingers to pan and pinch. The eye button shows the lab through the battle's own camera.
-  - The drawer has five tabs, each for something you see in a match:
-    - **Floor:** the floor and its lines.
-    - **Walls:** the wall round the board (Glass or Bars) and, apart from it, its lights (Yellow or Disco). The lights shine in the floor, as strongly as its `gloss` says; nothing is painted into a floor's picture.
-    - **Top:** the DJ booth's and the speakers' finishes.
-    - **Mood:** the light over the whole lab.
-    - **Setting:** where the arena is: Underground Lab, Night Shift, Toxic Lab, Rooftop, Crystal Cave, Mansion, Lava Lake.
-  - A tap puts an item on. A setting puts on the room round the arena (its ground and walls), its light and its platforms together.
+  - The drawer has six tabs. Each changes one thing you see in a match and leaves the rest as it is, so any mix works:
+    - **Floor:** the floor and its lines. Every floor has lines.
+    - **Walls:** the wall round the board: Glass or Bars (and Spray Pipes, with the Quantum Graffiti suit). Every wall has the same lights along its foot.
+    - **Lights:** the colour of those lights and of the lamps overhead: Yellow or Blue & Pink (and Spray Neon, with the suit). They never make the room brighter or darker. They shine in the floor, as strongly as its `gloss` says; nothing is painted into a floor's picture.
+    - **Top:** the DJ booth's and the speakers' finishes. The camera goes to the DJ, or to the speakers as you put a finish on them.
+    - **Mood:** Day or Night. Only this says how bright it is (`LIGHTING` in `js/arena-kit.js`). At night the floor is darker than what stands on it, so the lights shine and the cards still read.
+    - **Setting:** where the arena is: Underground Lab, Disco, Toxic Lab, Rooftop, Crystal Cave, Mansion, Lava Lake. It puts on the room round the arena (its ground, walls and sky) and the platforms.
+  - A tap puts an item on. The Quantum Graffiti floor is the one exception to one thing at a time: it brings its whole arena.
+  - A lab saved before 2026-12-18 (`"v": 1`), when the Disco lights also darkened the room and drew the middle line, comes back as it looked: Night, with the Disco Lines (`upgrade` in `js/arena-kit.js`).
   - Undo and redo. Nothing is kept until DONE. The X goes back to the Sandbox without the changes, and asks first if there are any.
   - Props, decals and signs aren't on this screen (a match hardly shows them). The theme's stay as they are.
 - **The 3D view:** `tools/arena3d/showroom.mjs` (`LFArena3D.lab`) has the orbit camera and the floor and wall pictures.
@@ -457,8 +459,8 @@ Every player's game is kept on the phone first, as always, and in an account on 
 
 1. **Link your phone, once:** press **Play on your phone** and scan the picture with the iPhone's camera; it opens Bad Chemistry. (Or type the code beside it into the developer tools, under Balance: in the app five quick taps in the top-left corner turn those on, on the website `?dev=1`.)
 2. **Change** a number. There is nothing to save: it is kept on the server as you go, and a few seconds later it is in the practice match or the Sandbox open on that phone, with a word of what changed. What stands on the board keeps its share of health, time and cooldown; only how long a match lasts waits for the next one. **Undo** takes back one change, **Discard** all of them.
-3. **Play** on the right runs the real game on the computer with those numbers: the Sandbox or a whole match, at any levels. **Place mine / theirs** puts the construct you have open on the board.
-4. **Publish** makes them everyone's, from each player's next match on. Until then ranked matches, duels and every other phone have what they had. It asks whether you played them, there or on your phone, and once more. **History** lists every version with what changed in it and puts an older one back out.
+3. **Play** on the right runs the real game on the computer with those numbers: the Sandbox or a whole match, at any levels. It follows what you change while it is being played, as the phone does, only at once. **Place mine / theirs** puts the construct you have open on the board.
+4. **Publish** makes them everyone's, from each player's next match on. Until then ranked matches, duels and every other phone have what they had. It asks whether you played them (five seconds on the computer since the last change, or on your phone), and once more. **History** lists every version with what changed in it and puts an older one back out.
 
 **Presets** keeps configurations by name and reads and writes them as JSON files. **Compare** lists what is different between any two.
 

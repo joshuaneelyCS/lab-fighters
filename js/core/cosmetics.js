@@ -1,6 +1,6 @@
 // The lab's cosmetic inventory: every customization item a player can put in their laboratory, what it is, and whether they
 // own it. Only what a match shows: the floor and its lines, the walls round it and the lights on them, the DJ booth and speakers at the top,
-// the room's light, and the setting (where the arena is: underground, on a rooftop, in a cave...). An item is a part from the modular
+// the mood (day or night), and the setting (where the arena is: underground, on a rooftop, in a cave...). An item is a part from the modular
 // arena's catalogue (js/arena-kit.js), dressed for players: a name, a description, a category, a rarity, a picture and how it is
 // unlocked. Nothing here draws or builds (js/core/mylab.js and js/arena-kit.js do); it runs in Node too, for the tests and later a server.
 //
@@ -28,10 +28,12 @@
   // how an item can come to you: starter (everyone's), or later the shop, a specimen case, an achievement, a season, a level, a gift.
   // dev: handed out to try it (LF_CONFIG.lab.devUnlockAll)
   const SOURCES = ['starter', 'dev', 'shop', 'case', 'achievement', 'season', 'level', 'gift'];
-  // the inventory's tabs, in order: only what a match shows. parts: what kind of thing each holds (its rows)
+  // the inventory's tabs, in order: only what a match shows, and each changes one thing (the owner, 2026-12-18: lights are not the walls, and
+  // not the mood either). parts: what kind of thing each holds (its rows)
   const CATS = [
     {id: 'floors', name: 'Floor', short: 'Floor', parts: ['floor', 'markings']},
-    {id: 'walls', name: 'Walls', short: 'Walls', parts: ['railing', 'lights']},
+    {id: 'walls', name: 'Walls', short: 'Walls', parts: ['railing']},
+    {id: 'lights', name: 'Lights', short: 'Lights', parts: ['lights']},
     {id: 'top', name: 'Top', short: 'Top', parts: ['dj', 'speakers']},
     {id: 'mood', name: 'Mood', short: 'Mood', parts: ['lighting']},
     {id: 'setting', name: 'Setting', short: 'Setting', parts: ['setting']}
@@ -45,8 +47,8 @@
     'floor:concrete-pad': ['Poured concrete.', 'common'],
     'floor:quantum-graffiti': ['Sprayed concrete.', 'legendary'],
     'markings:lab-hazard': ['Hazard stripes, dashed middle.', 'common'],
-    'markings:none': ['Just the floor.', 'common'],
     'markings:clean': ['Plain lines.', 'common'],
+    'markings:disco-lines': ['Pink stripes, neon middle.', 'epic'],
     'markings:neon-lines': ['Cyan glow stripes.', 'rare'],
     'markings:toxic-lines': ['Acid-green stripes.', 'epic'],
     'markings:spray-tape': ['Brush-painted tape.', 'legendary'],
@@ -62,15 +64,10 @@
     'dj:walnut': ['Old walnut wood.', 'epic'], 'speakers:walnut': ['Old walnut wood.', 'epic'],
     'dj:obsidian': ['Black glass, lava trim.', 'epic'], 'speakers:obsidian': ['Black glass, lava trim.', 'epic'],
     'dj:gold': ['Solid gold.', 'legendary'], 'speakers:gold': ['Solid gold.', 'legendary'],
-    'lighting:lab-day': ['Bright lab light.', 'common'],
-    'lighting:daylight': ['Open sky, full sun.', 'rare'],
-    'lighting:night-shift': ['Blue night, glowing lamps.', 'rare'],
-    'lighting:chandelier': ['Warm golden light.', 'epic'],
-    'lighting:crystal': ['Cold crystal glow.', 'epic'],
-    'lighting:toxic-alert': ['Green alert glow.', 'epic'],
-    'lighting:ember': ['Red-hot lava light.', 'legendary'],
+    'lighting:lab-day': ['Bright daytime.', 'common'],
+    'lighting:night-shift': ['Dark, lights glowing.', 'common'],
     'setting:underground': ['A lab deep underground.', 'common'],
-    'setting:night-lab': ['The lab after dark.', 'rare'],
+    'setting:night-lab': ['A dark dance club.', 'rare'],
     'setting:toxic-lab': ['The containment wing.', 'epic'],
     'setting:yard': ['A concrete paint yard.', 'legendary'],
     'setting:rooftop': ['A sunny rooftop.', 'rare'],
@@ -81,7 +78,7 @@
   // what comes with a robot suit (its id in LF_CONFIG.skins) and no other way: the Bad Pass's Quantum Graffiti brings its own arena. The
   // game's maker (the phone with the 'dev' suit: LFProgress.maker) has them too, to look at them
   const WITH = {'floor:quantum-graffiti': 'graffiti', 'markings:spray-tape': 'graffiti', 'railing:pipe-rail': 'graffiti', 'lights:spray': 'graffiti', 'setting:yard': 'graffiti'};
-  const THEMEOF = {graffiti: 'Quantum Graffiti', lab: 'Classic Lab', 'night-shift': 'Night Shift', toxic: 'Toxic Lab'};
+  const THEMEOF = {graffiti: 'Quantum Graffiti', lab: 'Classic Lab', 'night-shift': 'Disco', toxic: 'Toxic Lab'};
 
   // ---------------------------------------------------------------- the registry, made from the catalogue
   let ALL = null, BY = null;
@@ -90,8 +87,8 @@
     if (ALL) return;
     ALL = []; BY = new Map();
     const kit = K(), C = kit.CATALOG, starter = kit.validate(kit.preset('lab')).config;
-    const isStarter = (part, ref) => part === 'railing' ? ref === starter.railing.style : part === 'markings' ? ref === 'none' || ref === 'lab-hazard'
-      : part === 'lighting' ? ref === starter.lighting.preset : part === 'dj' || part === 'speakers' ? ref === starter.top[part]
+    const isStarter = (part, ref) => part === 'railing' ? ref === starter.railing.style : part === 'lighting' ? true   // (day and night: everyone's)
+      : part === 'dj' || part === 'speakers' ? ref === starter.top[part]
       : part === 'setting' ? ref === 'underground' : starter[part] === ref;
     const add = (part, ref, o) => {
       const id = part + ':' + ref, d = DRESS[id] || [], st = isStarter(part, ref);
@@ -107,10 +104,10 @@
     };
     for (const part of ['floor', 'markings', 'railing', 'lights', 'dj', 'speakers', 'lighting', 'setting']) {
       for (const [ref, e] of Object.entries(C[TABLE[part]])) add(part, ref, {name: e.name, theme: e.theme, desc: e.desc, rarity: e.rarity,   // (a painted floor brings its own description and rarity)
-        extra: part === 'lighting' ? {col: e.accent || null} : part === 'setting' ? {parts: {deck: e.deck, walls: e.walls, lighting: e.lighting, platform: e.platform}} : {}});
+        extra: part === 'setting' ? {parts: {deck: e.deck, walls: e.walls, platform: e.platform}} : {}});
     }
     // the order within a tab: by row, then the starter first, then by rarity, then by name
-    const PORD = {floor: 0, markings: 1, railing: 0, lights: 1, dj: 0, speakers: 1, lighting: 0};
+    const PORD = {floor: 0, markings: 1, dj: 0, speakers: 1};
     ALL.sort((a, b) => (PORD[a.part] || 0) - (PORD[b.part] || 0) || (b.unlock.starter ? 1 : 0) - (a.unlock.starter ? 1 : 0) || RARITY[a.rarity].rank - RARITY[b.rarity].rank || a.name.localeCompare(b.name));
   }
   const items = () => { build(); return ALL.slice(); };

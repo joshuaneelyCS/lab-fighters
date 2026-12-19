@@ -115,7 +115,7 @@ const K = globalThis.LFArenaKit, A = globalThis.LFArenaAssets.assets;
   check('the painted floors in the game are the ones in arena-assets/floors, each with its picture, and the page asks for this list', !P.errors.length && ids.join() === Object.keys(P.floors).join() && ids.every(id => fs.existsSync(path.join(BASE, 'js/arena-floors', id + '.js')))
     && page.includes(`js/arena-floors.js?v=${crypto.createHash('sha256').update(list).digest('hex').slice(0, 10)}"`), ids);
   vm.runInThisContext(list, { filename: 'js/arena-floors.js' });
-  check('every floor there is is a picture, each theme\'s among them: Lab Tile to start with', Object.values(K.CATALOG.floors).every(f => f.layout && f.thumb) && Object.values(K.THEMES).every(t => ids.includes(t.floor)) && K.THEMES.lab.floor === 'lab-tile' && K.THEMES.lab.markings === 'none', Object.keys(K.CATALOG.floors));
+  check('every floor there is is a picture, each theme\'s among them: Lab Tile to start with', Object.values(K.CATALOG.floors).every(f => f.layout && f.thumb) && Object.values(K.THEMES).every(t => ids.includes(t.floor)) && K.THEMES.lab.floor === 'lab-tile' && K.THEMES.lab.markings === 'lab-hazard', Object.keys(K.CATALOG.floors));
   check('a lab saved with a floor that has been taken away is on its theme\'s floor', K.validate({ theme: 'lab', floor: 'marble', markings: 'neon-lines' }).config.floor === 'lab-tile');
   fs.rmSync(tmp, { recursive: true, force: true });
 }
@@ -272,27 +272,27 @@ async function shaken(page, E, room) {
     const b = LFArena3D.room.info(), H = LF.H, r = { ground: a.ground, none: a.around, around: b.around, calls: b.stats.calls - a.stats.calls, plain, far: seen(200, -40), near: seen(200, H + 40), beside: seen(120, -40), foot: seen(120, H + 14) };
     D.around = own; r.mine = mine; return r;
   });
-  check('the yard\'s ground is a picture, plain grey concrete', gr.ground && gr.ground[0] === gr.ground[1] && !gr.none && Math.max(...gr.plain) - Math.min(...gr.plain) < 22 && gr.plain[0] > 25 && gr.plain[0] < 110, gr);
+  check('the yard\'s ground is a picture, plain grey concrete (the lights along the pipes\' foot reach it a little)', gr.ground && gr.ground[0] === gr.ground[1] && !gr.none && Math.max(...gr.plain) - Math.min(...gr.plain) < 32 && gr.plain[0] > 25 && gr.plain[0] < 110, gr);
   check('the yard has its own picture round the arena, in the template\'s shape', gr.mine && gr.mine[0] === 1024 && gr.mine[1] === 2048, gr.mine);
   check('one big picture can be laid round the arena on top: one draw, past both ends where it was drawn, the concrete where it is see-through', gr.around && gr.calls === 1 && gr.far[1] > gr.far[0] + 60 && gr.near[2] > gr.near[0] + 60 && gr.beside.every((v, i) => Math.abs(v - gr.plain[i]) < 30), gr);
-  check('the arena throws a soft shadow on the ground it stands on', gr.foot.reduce((a, b) => a + b) < gr.beside.reduce((a, b) => a + b) * 0.75 && gr.foot.every(v => v > 0), [gr.foot, gr.beside]);
-  // once the start wall has sunk: its tape on the middle line, or with the disco's lights the line of light (no yellow there)
-  const midline = l => E(l => LF.arenaSet(Object.assign(LFArenaKit.preset('lab'), { floor: 'concrete-pad', lights: l })).then(() => {
+  check('the arena throws a soft shadow on the ground it stands on', gr.foot.reduce((a, b) => a + b) < gr.beside.reduce((a, b) => a + b) * 0.85 && gr.foot.every(v => v > 0), [gr.foot, gr.beside]);
+  // once the start wall has sunk: its tape on the middle line, or with the disco lines the line of light (no yellow there), whatever the lights
+  const midline = (m, l) => E(([m, l]) => LF.arenaSet(Object.assign(LFArenaKit.preset('lab'), { floor: 'concrete-pad', markings: m, lights: l })).then(() => {
     LF.G.gate = 0; LF.G.gdown = 5; LF.step(0.1); let yel = 0, neon = 0;
     const f = document.getElementById('cv0'), k = f.width / f.clientWidth, n = 60;
     for (let i = 0; i < n; i++) { const q = LF.cam.project(60 + i * 2, LF.H / 2), d = LF.pixels(Math.round(q.x * k) - 1, Math.round(q.y * k) - 1, 2, 2); if (d[0] > 170 && d[1] > 130 && d[2] < 110) yel++; if (d[2] > 170 && d[2] > d[1] + 25) neon++; }
     return { built: LF.arenaKit().built, yel, neon };
-  }), l);
-  const my = await midline('yellow'), md = await midline('disco');
-  check('the start wall\'s tape stays on the middle line; with the disco lights the line of light is there instead', my.built && md.built && my.yel > 10 && my.neon === 0 && md.yel === 0 && md.neon > 25, [my, md]);
+  }), [m, l]);
+  const my = await midline('lab-hazard', 'disco'), md = await midline('disco-lines', 'yellow');
+  check('the start wall\'s tape stays on the middle line; with the disco lines the line of light is there instead (the lights have no say in it)', my.built && md.built && my.yel > 10 && my.neon === 0 && md.yel === 0 && md.neon > 25, [my, md]);
   const bad = await E(() => LF.arenaSet({ theme: 'lab', props: [{ asset: 'chem-drum', at: [200, 300], from: 'far' }, { asset: 'gas-cylinders', slot: 'side-l1' }] }).then(k => ({ built: k.built, err: k.err, props: LFArena3D.room.info().stats.props })));
   check('a config with a prop on the playfield builds without it, saying why', bad.built && /stands on the playfield/.test(bad.err) && bad.props === 1, bad);
   // the same arena, saved as this device's home: back after a reload
-  await E(() => { LFArenaKit.setHome(Object.assign(LFArenaKit.preset('night-shift'), { name: 'Josh lab', id: 'josh-lab', lighting: { preset: 'toxic-alert' } })); });
+  await E(() => { LFArenaKit.setHome(Object.assign(LFArenaKit.preset('night-shift'), { name: 'Josh lab', id: 'josh-lab', lighting: { preset: 'lab-day' } })); });
   await page.reload(); await page.waitForFunction(() => window.LF && window.LF.G);
   await practice(page, E, true);
   const h = await E(() => ({ id: LF.arenaKit().id, preset: LF.arenaKit().cfg.lighting.preset, built: LF.arenaKit().built }));
-  check('a saved home arena comes back after a reload', h.built && h.id === 'josh-lab' && h.preset === 'toxic-alert', h);
+  check('a saved home arena comes back after a reload', h.built && h.id === 'josh-lab' && h.preset === 'lab-day', h);
   // a ranked bot that outranks you: the painted club (one you outrank is fought in your own arena: tests/arena-online.test.mjs)
   await E(() => LF.goHome()); await page.waitForTimeout(300);
   await E(() => LF.prog.startRanked(Object.assign(LFMatchmaking.makeOpponent(LFProgress.findRequest()), { rp: LFProgress.pro.rp + 50 })));
