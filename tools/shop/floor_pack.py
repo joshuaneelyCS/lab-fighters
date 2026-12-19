@@ -62,7 +62,6 @@ def thing(n, key, to=None, size=None, refl=1.0, shade=1.0, pad=0, hz0=.36, q=88,
     if top: A = A * smooth(0, top, y)                                                                                                        # (what comes down from above the picture, from out of the dark)
     out = np.dstack([C, A]); save(to or 'shop/' + n, out, size, q)
 J = {}
-for k in ('spear', 'wall', 'ball', 'laser', 'mirror', 'bear', 'battery', 'crawler', 'hand'): J['k-' + k] = lambda k=k: thing('k-' + k, 'k', size=(360, 420))
 for k in ('small', 'large', 'advanced'): J['c-' + k] = lambda k=k: thing('c-' + k, 'c', size=(540, 504), hz0=.42)
 J['c-trio'] = lambda: thing('c-trio', 'c3', size=(1110, 504), hz0=.42)
 J['c-duo'] = lambda: thing('c-duo', 'c2', size=(1110, 504), hz0=.42)

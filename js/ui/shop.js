@@ -32,6 +32,7 @@ LFUI.add('shop', (() => {
   // ---------- what's on sale ----------
   const tierOf = it => Object.keys(it.cases || {})[0] || 'small', caseCount = it => Object.values(it.cases || {}).reduce((a, b) => a + b, 0);
   const img = (n, cls = 'pic') => `<img class="${cls}" src="${pic(n)}" alt="" draggable="false" decoding="async">`;   // a thing with its own shade and reflection: it stands on whatever floor is behind it
+  const card = k => `<span class="pic crd">${U.cdi(k, 'own')}</span>`;   // a construct's card, the one the Lab has
   const gets = it => U.fmt(LFProgress.pays(it.coins));    // the credits an exchange comes to at your level
   const casePic = (tier, n = 1) => n > 2 && tier === 'small' ? 'c-trio' : n > 1 && tier === 'large' ? 'c-duo' : 'c-' + tier;
   const counts = mats => `<span class="qs n${Object.keys(mats).length}">${Object.values(mats).map(n => `<b>${n}</b>`).join('')}</span>`;   // how many of each atom, under it
@@ -59,7 +60,7 @@ LFUI.add('shop', (() => {
         const k = d.cards && Object.keys(d.cards)[0], n = k ? d.cards[k] : d.bundle ? C.bundles[d.bundle] : d.coins ? LFProgress.pays(d.coins) : 1, free = !d.price, off = d.was ? Math.round((1 - d.price / d.was) * 100) : 0;
         const nm = k ? name(k) : d.bundle ? 'Atoms' : 'Credits', what = k ? `${n} ${name(k)} card${n > 1 ? 's' : ''}` : `${n} ${d.bundle ? 'atoms' : 'credits'}`;
         return `<button class="dl tl${free ? ' free' : ''}${gone ? ' gone' : c < d.price ? ' poor' : ''}" type="button" data-deal="${i}"${gone ? ' disabled' : ''} aria-label="${what}: ${gone ? 'claimed' : free ? 'free' : U.fmt(d.price) + ' credits'}">
-          ${img(k ? 'k-' + k : d.bundle ? 'a-mix' : 'cr-s')}<b class="n">${d.coins ? U.fmt(n) : '×' + n}</b>${off && !gone ? `<em class="sale">-${off}%</em>` : ''}<b class="nm${fit(nm)}"${k ? ` style="color:${LFRarity.of(k).col}"` : ''}>${nm}</b>
+          ${k ? card(k) : img(d.bundle ? 'a-mix' : 'cr-s')}<b class="n">${d.coins ? U.fmt(n) : '×' + n}</b>${off && !gone ? `<em class="sale">-${off}%</em>` : ''}<b class="nm${fit(nm)}"${k ? ` style="color:${LFRarity.of(k).col}"` : ''}>${nm}</b>
           ${gone ? U.key('d', `${U.ic('check')}<b>Claimed</b>`, 'got') : U.key(free ? 'g' : 'v', free ? glint + '<b>Free</b>' : U.price('coins', d.price), 'price')}</button>`; }));
     },
     cases() {
@@ -129,11 +130,11 @@ LFUI.add('shop', (() => {
   }
 
   // ---------- sheets: the thing on its floor, how much of it, and its price. The X or a tap outside puts it away ----------
-  // o: {art: its picture, n: how many, title: what it is (said, not written: the picture shows it), tone: its key's colour, yes, cases: {tier: n} if it
+  // o: {art: its picture, or card: a construct, n: how many, title: what it is (said, not written: the picture shows it), tone: its key's colour, yes, cases: {tier: n} if it
   // sells cases (their odds are behind the small i)}; resolves true when its key is pressed
   function sheet(o) {
     return new Promise(res => {
-      const s = U.sheet(`<div class="stg">${img(o.art, 'pic' + (/^c-(trio|duo)/.test(o.art) ? ' wide' : ''))}${o.n ? `<b class="n">${o.n}</b>` : ''}</div>
+      const s = U.sheet(`<div class="stg">${o.card ? card(o.card) : img(o.art, 'pic' + (/^c-(trio|duo)/.test(o.art) ? ' wide' : ''))}${o.n ? `<b class="n">${o.n}</b>` : ''}</div>
         <div class="ka2 one"><button class="key ${o.tone || 'v'}" type="button" data-v="1" data-buy>${glint}${o.yes}</button></div>`, {mid: true, cls: 'shsh dusk buy', onClose: v => res(!!v)});
       if (o.cases) U.odds(s, s.el.querySelector('.stg'), o.cases);
       s.el.setAttribute('aria-label', o.title); s.el.querySelector('[data-v]').addEventListener('click', () => s.close(true));
@@ -152,7 +153,7 @@ LFUI.add('shop', (() => {
     const d = x.deal, k = d.cards && Object.keys(d.cards)[0], sel = `[data-deal="${i}"]`;
     if (P().coins < d.price) return poor(d.price - P().coins);
     if (d.price) {
-      const n = d.cards[k], yes = await sheet({art: 'k-' + k, n: '×' + n, title: `${n} ${name(k)} card${n > 1 ? 's' : ''}`, yes: U.price('coins', d.price)});
+      const n = d.cards[k], yes = await sheet({card: k, n: '×' + n, title: `${n} ${name(k)} card${n > 1 ? 's' : ''}`, yes: U.price('coins', d.price)});
       if (!yes) return;
     }
     const at = cardPoint(sel), out = LFProgress.takeDeal(i); if (!out) { H.sfx('tick'); return render(); }
