@@ -225,6 +225,12 @@ window.LFAccount = (() => {
     const k = st.key; st = null; write(); await Promise.race([Promise.all([call('out', {key: k}).catch(() => {}), chain.drop()]), new Promise(r => setTimeout(r, 2500))]);
   }
 
+  // the leaderboard (the Lab Assistant's hologram on Home): {top: [{name, rp, skin, me?}], me: {n, rp} or null}; null: no answer
+  async function top() {
+    if (!base()) return null; read();
+    try { const r = await call('top', st ? {key: st.key} : {}); return r.ok && Array.isArray(r.top) ? {top: r.top, me: r.me || null} : null; } catch (err) { return null; }
+  }
+
   function start(o = {}) {            // once the game is up
     choose = o.choose || null; started = true; read();
     let owed = []; try { owed = JSON.parse(get(OWED) || '[]'); } catch (err) {}
@@ -238,7 +244,7 @@ window.LFAccount = (() => {
     addEventListener('online', () => { if (state === 'offline') sync(); });
     sync({look: true});
   }
-  return {start, sync, code, join, apple, out, remove, leave, pack, print, on: f => { subs.add(f); return () => subs.delete(f); },
+  return {start, sync, code, join, apple, out, remove, leave, top, pack, print, on: f => { subs.add(f); return () => subs.delete(f); },
     get can() { return !!base(); }, get hasApple() { return !!P; }, get blank() { return blank(); },
     get info() { return {on: !!st, id: st && st.id, apple: !!(st && st.apple), rev: st ? st.rev : 0, state, t: st && st.t || 0}; },
     get said() { let s = null; try { s = sessionStorage.getItem(SAID); sessionStorage.removeItem(SAID); } catch (err) {} return s; }};

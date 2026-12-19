@@ -81,7 +81,7 @@ body.sky-on #coach,body.sky-on #coachS{visibility:hidden}
 .trb li.new{animation:gdCell .5s cubic-bezier(.2,1.7,.4,1)}
 .trb li.new::after{content:"";position:absolute;inset:-5px;border-radius:13px;border:3px solid #e9ff9a;opacity:0;animation:gdBurst .6s ease-out}
 .train .hub-bot{top:min(calc(var(--feet,62%) - 6px),calc(100% - var(--navsp) - 172px));gap:12px}
-.train #homeName{display:none}
+.train :is(#homeName,#homeKeys){display:none}
 #gdFlash{position:fixed;z-index:59;left:0;right:0;top:calc(max(12px,env(safe-area-inset-top)) + 44px);display:grid;justify-items:center;pointer-events:none;animation:gdDrop .36s cubic-bezier(.2,1.4,.4,1)}
 #gdFlash.ar{top:19%}
 #gdFlash.out{animation:fadeOut .26s ease-in forwards}

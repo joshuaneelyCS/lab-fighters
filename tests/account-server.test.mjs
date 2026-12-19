@@ -91,13 +91,27 @@ try {
   const again = await apple(who); ok(again.ok && again.id !== A.id && again.rev === 0, 'gone for good: the same Apple id starts a new one', again);
   for (const k of [again.key, nw.key]) await call('delete', { key: k });
 
-  // 8. knocking too often (each network has its own count)
+  // 8. the leaderboard: the most Chemical X first, then the most wins; yours marked; your place; nobody's account told
+  const P = [], at = 4e8 + Math.floor(Math.random() * 1e8);          // (far over anything another run left behind)
+  for (const [name, rp, wins, matches, skin] of [['Second', at + 5, 3, 9, 'gold'], ['First', at + 9, 1, 2, 'frost'], ['Third', at + 5, 2, 9, 'x"><b>'], ['Idle', at + 99, 0, 0, 'gold']]) {
+    const a = await call('new'), d = save(name, 1, { skin }); d.save.pro.rp = rp; d.save.pro.stats = { matches, wins }; P.push(a); await call('save', { key: a.key, base: 0, sum: name, doc: d });
+  }
+  const T = await call('top', { key: P[2].key }), mine = T.top.filter(p => p.rp >= at);
+  ok(T.ok && T.top.length <= 10 && mine.map(p => p.name).join() === 'First,Second,Third', 'the best first; the same Chemical X: the most wins first; nobody who has not played', mine);
+  ok(mine.every((p, i) => !!p.me === (i === 2)) && T.me.rp === at + 5 && T.me.n === T.top.findIndex(p => p.me) + 1, 'yours is marked, with your place', T.me);
+  ok(mine[0].skin === 'frost' && mine[1].skin === 'gold' && mine[2].skin === '' && T.top.every(p => Object.keys(p).every(k => ['name', 'rp', 'skin', 'me'].includes(k))), 'a name, its Chemical X and its robot\'s colour, and nothing else', mine);
+  const N = await call('top', {}); ok(N.ok && N.me === null && N.top.length === T.top.length && !N.top.some(p => p.me), 'a phone without an account sees it too', N.me);
+  ok((await call('top', { key: P[3].key })).me === null, 'no matches yet: no place');
+  for (const p of P) await call('delete', { key: p.key });
+  ok(!(await call('top', {})).top.some(p => p.rp >= at), 'a deleted account is off it');
+
+  // 9. knocking too often (each network has its own count)
   const net = '?net=10.9.' + Math.floor(Math.random() * 250) + '.' + Math.floor(Math.random() * 250); let no = 0;
   for (let i = 0; i < 30; i++) if ((await call('join', { code: 'ZZZZZZZZ' }, net)).status === 429) no++;
   ok(no >= 5, 'guessing codes is slowed down', no);
   ok((await call('join', { code: 'ZZZZZZZZ' }, net + '1')).status === 404, 'for that network only');
 
-  // 9. the matchmaking beside it is as it was
+  // 10. the matchmaking beside it is as it was
   ok(typeof (await (await fetch(BASE + '/stat')).json()).online === 'number', 'the lobby still answers');
 } catch (err) { fail++; console.log('FAIL', err.stack || err); }
 srv.close();

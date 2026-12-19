@@ -5,7 +5,7 @@
 .st-arm,#stArm{position:absolute;margin:0;padding:0;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #stArm{z-index:2}#stArm[hidden]{display:none}
 #stArm:focus-visible{outline:3px solid #fff;outline-offset:-6px;border-radius:22px}
-body.st-on #nav,body.st-on #resbar,body.st-on #hub,body.st-on #homeName button,body.st-on #botTap,body.st-on #labAst,body.st-on #stArm{pointer-events:none}
+body.st-on #nav,body.st-on #resbar,body.st-on #hub,body.st-on #homeName button,body.st-on #homeKeys button,body.st-on #botTap,body.st-on #labAst,body.st-on #stArm{pointer-events:none}
 
 /* (.stn, not .st: that one is the badge on the Rewards road, on the Bad Pass and on the DEV sheet) */
 .stn{--ol:#04141b;--cy:#5fe7ff;--sat:env(safe-area-inset-top,0px);--txo:0 1.5px 0 var(--ol),1px 0 0 var(--ol),-1px 0 0 var(--ol),0 -1px 0 var(--ol);

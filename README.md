@@ -325,13 +325,24 @@ Wherever credits are won (a case, the daily gift, your Chemical X, the Bad Pass,
 
 ## The Lab Assistant
 
-The owner's Meshy robot hovers beside the player's robot on Home and throws a hologram: LAB ASSISTANT, NEW FEATURES COMING SOON, and Events, News, Promotions and Updates. These are only names for now; nothing is behind them. It appears once training is done.
+The owner's Meshy robot hovers beside the player's robot on Home and throws a hologram that runs like a sports broadcast: the **leaderboard** for nine seconds, then two **top plays**, then the leaderboard again. It appears once training is done.
 
-- **Tap the robot** to fold the hologram away or open it again (kept in `lf_assistant`). Tap the panel and COMING SOON lights up.
+- **The leaderboard** is the players with the most Chemical X, from the accounts server (`/account/top`, see "Accounts"). Your line is lit; if you aren't among the best four, the fifth line is yours with your place. The last one seen is kept (`lf_top`), so it is there at once. With no leaderboard to show (no connection, or nobody on it yet) only the plays run.
+- **The top plays** are real plays from the game, filmed as holograms with low cameras, slow motion and a replay: `media/highlights`, listed in `js/highlights.js`. `node tools/highlights/film.mjs [id ...]` films them again (headless; needs ffmpeg); each is scripted in `tools/highlights/plays.mjs`. Film a card's play again when the card changes. A phone that won't start a video by itself (Low Power Mode, less motion) gets its still picture. The video is let go for a match.
+- **How long each is up**: `LF_CONFIG.assistant`.
+- **Tap the panel** to go over to the other one. **Tap the robot** to fold the hologram away or open it again (kept in `lf_assistant`).
 - **FIGHT**: the hologram folds and the robot darts off to the right before anything comes down over the player's robot. It flies back in when Home is free again. It watches for the search's layer (`#mm`) by itself, so nothing else has to call it.
-- **Code**: `js/ui/assistant.js`, `css/assistant.css`. Its face and the hologram's words are live; the words use the phone's own heavy type, as on the approved picture, not the game's, so they stay readable at that size.
-- **Art**: `media/assistant`, rendered in Blender by `tools/lab_assistant` (each script says how to run it) from `source_assets/lab_assistant`. It is in the home painting's perspective: a new painting means setting its camera in `scene.py` and `assistant.js`, and rendering again.
+- **Code**: `js/ui/assistant.js`, `css/assistant.css`. Its face and everything on the hologram are live.
+- **Art**: `media/assistant`, rendered in Blender by `tools/lab_assistant` (each script says how to run it) from `source_assets/lab_assistant`; `glass.py` then clears the lines the first design had on the glass. It is in the home painting's perspective: a new painting means setting its camera in `scene.py` and `assistant.js`, and rendering again.
 - **Test**: `node tests/lab-assistant.test.mjs`.
+
+## News and Settings
+
+Two keys at the top right of Home, under the bar and level with the researcher badge (`#homeKeys`, `js/ui/news.js`, `css/homekeys.css`, `css/news.css`).
+
+- **News** lists what is new, the events and the offers. A light stays on the key until the player has looked (`lf_news`). **To add news**, put an entry first in `LF_CONFIG.news` (`js/config.js`): an `id` of its own, a `tag` (`new`, `event` or `offer`), a `name`, and either `card` (a construct: its card is shown and opened) or `pic` and `to` (a picture, and the page it opens). Take it out once it is over.
+- **Settings** has the sound and the account. Both are still on the profile too.
+- **Test**: `node tests/home-keys.test.mjs [folder for pictures]`.
 
 ## The Bad Pass
 
@@ -423,6 +434,7 @@ Every player's game is kept on the phone first, as always, and in an account on 
 - **What is stored:** the save, and a hash of Apple's id for the player if they used it. Never an e-mail address, a real name or a location. **Delete account** removes all of it. An account no phone and no Apple ID can reach any more is deleted by itself.
 - **Not checked:** the server keeps what the phone says. Rank and balances are only as honest as the phone they come from.
 - **Where it is:** `js/net/account.js` (keeping the two in step), `js/ui/account.js` and `css/account.css` (the screens), `ios/App/App/AccountPlugin.swift` (Keychain and Sign in with Apple; the app needs the capability in `App.entitlements`), `server/src/accounts.js` (the requests, listed at its top). A copy of the app from before the plugin has everything but the Keychain and Apple.
+- **The leaderboard** on Home is `/account/top`: the ten players with the most Chemical X (then the most wins), looked up at most once a minute, and the asking player's own place. It tells a name, its Chemical X and its robot's colour, nothing else.
 - **The database** is Cloudflare D1, `bad-chemistry`. Its tables are in `server/migrations/`; a change to them is a new numbered file there. `npm run server:deploy` applies new ones before it deploys. `npm run server:players` lists the latest 50 players. The table `history` holds up to 12 older copies of each save (one a day, and any a player chose against), for putting one back by hand.
 - **Before the App Store:** deleting an account should also tell Apple to forget the sign-in (its token revocation, which needs a Sign in with Apple key), and the app needs a privacy policy and its privacy answers in App Store Connect.
 - **Tests:** `node tests/account-server.test.mjs` (the server) and `node tests/account.test.mjs` (headless phones), against `npm run server:dev`. They play Apple's part with a key of their own, which only the local server accepts.

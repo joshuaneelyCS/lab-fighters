@@ -396,6 +396,18 @@ window.LF_CONFIG = (() => {
         {id: 'gg', text: 'Good game!', back: ['gg']}
       ],
       bot: {hello: 0.35, hi: [1.5, 4], back: 0.6, wait: [1.1, 2.6]}},
+    // the Lab Assistant's hologram on Home (js/ui/assistant.js): the leaderboard is up for board seconds (its best rows players, you among
+    // them or last), then so many plays (the filmed highlights: js/highlights.js), then the leaderboard again. It is asked for afresh
+    // every fresh seconds.
+    assistant: {board: 9, plays: 2, rows: 5, fresh: 120},
+    // the News key at the top of Home (js/ui/news.js), the newest first. id: its own for good (it is how a phone remembers what you have
+    // seen). tag: new, event or offer. card: the construct it shows, whose page it opens; or pic, its picture, and to, the page it opens
+    // ('pass', 'shop', 'social'). Take an entry out once it is over.
+    news: [
+      {id: 'graffiti-arena', tag: 'offer', name: 'Quantum Graffiti suit and arena', pic: 'media/badpass/bot-graffiti.webp', to: 'pass'},
+      {id: 'croaker', tag: 'new', name: 'Croaker', card: 'frog'},
+      {id: 'eight-ball', tag: 'new', name: 'Gravity 8 Ball', card: 'well'}
+    ],
     // your own lab (the Customize Lab screen: js/ui/customize.js, js/core/mylab.js, js/core/cosmetics.js). devUnlockAll: every
     // item is yours to try (nothing is sold or won yet; turn it off once items are handed out). inBattle: saving your lab makes it
     // the room your matches are fought in, your duels too (everyone who hasn't is in the classic lab, and duels in the club)

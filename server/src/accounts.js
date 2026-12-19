@@ -18,6 +18,9 @@
 //                                                 already, {id, key, ...as load}: that one. Without a key: theirs, or a new one
 //   /account/out    {key}                         this phone is signed out. An account nothing can reach any more is deleted
 //   /account/delete {key}                         the account and everything kept for it, gone
+//   /account/top    {key?}                        the leaderboard: {top: [{name, rp, skin, me?}], me}: the players with the most Chemical
+//                                                 X, best first. With a key: me marks yours, and me: {n, rp} is your place (null: none yet).
+//                                                 Nothing about anybody but what a match against them shows
 const CORS = {'Access-Control-Allow-Origin': '*', 'Cache-Control': 'no-store'};
 const MAX_DOC = 300000;      // characters; a save is around 10,000
 const CODE_MS = 10 * 60000;  // how long a code for another phone is good
@@ -38,6 +41,23 @@ const yes = o => reply(Object.assign({ok: true}, o));
 function glance(doc) {
   const s = doc.save && typeof doc.save === 'object' ? doc.save : {}, p = s.pro && typeof s.pro === 'object' ? s.pro : {}, n = p.stats && typeof p.stats === 'object' ? p.stats : {};
   return [String(s.name || '').replace(/[\u0000-\u001f\u007f-\u009f]/g, '').slice(0, 16), int(doc.level, 9999) || 1, int(p.rp), int(p.xp), int(p.coins), int(p.bucks), int(n.matches), int(n.wins)];
+}
+
+// the leaderboard: the most Chemical X, then the most wins, then who was here first. Only players who have played. The list is the same for
+// everybody, so it is looked up at most once a minute
+const TOPS = 10, TOP_MS = 60000, RANKED = 'matches > 0 AND rp > 0';
+let best = null, bestT = 0;
+async function leaders(DB, now, fresh) {
+  if (!best || fresh || now - bestT > TOP_MS) {
+    const r = await DB.prepare(`SELECT id, name, rp, json_extract(doc, '$.save.pro.skin') AS skin FROM accounts WHERE ${RANKED} ORDER BY rp DESC, wins DESC, created LIMIT ${TOPS}`).all();
+    best = r.results.map(p => ({id: p.id, name: String(p.name || '').replace(/\s+/g, ' ').trim(), rp: p.rp, skin: /^[a-z]{1,16}$/.test(p.skin || '') ? p.skin : ''})); bestT = now;
+  }
+  return best;
+}
+async function place(DB, id) {        // where one player stands
+  const p = await DB.prepare(`SELECT rp, wins, created FROM accounts WHERE id = ? AND ${RANKED}`).bind(id).first(); if (!p) return null;
+  const n = await DB.prepare(`SELECT COUNT(*) AS n FROM accounts WHERE ${RANKED} AND (rp > ?1 OR rp = ?1 AND (wins > ?2 OR wins = ?2 AND created < ?3))`).bind(p.rp, p.wins, p.created).first();
+  return {n: n.n + 1, rp: p.rp};
 }
 
 // Sign in with Apple: the token the phone got from Apple, checked against Apple's own keys. Gives Apple's id for the player, or null
@@ -121,6 +141,12 @@ export async function accounts(req, env, url, net) {
     }
     if (own) return me && own.id === me.id ? yes({linked: true}) : enter(own.id);
     const c = await create(a); return yes(Object.assign(await load(c.id), {key: c.key}));
+  }
+
+  if (what === 'top') {                // (anyone may look: a phone without an account too)
+    if (await slow(me ? env.DESK : env.DOOR, me ? me.id : 'top:' + net)) return no('slow', 429);
+    const top = (await leaders(DB, now, env.LF_TEST === '1')).map(({id, ...p}) => me && id === me.id ? {...p, me: true} : p);
+    return yes({top, me: me ? await place(DB, me.id) : null});
   }
 
   if (!me) return no('key', 401);

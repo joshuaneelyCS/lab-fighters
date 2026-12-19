@@ -1,0 +1,15 @@
+/* The two keys at the top right of Home, under the bar and level with your researcher badge (js/ui/news.js): News, with a light on it while
+   there is something you haven't seen, and Settings. The bar's own glass (--hn-pill). Each is as tall as a thumb needs, its glass 5 px in from that, its top level with the
+   top of the badge's card (10.5 of its units under its clip: css/progression.css) */
+#homeKeys{--ol:#04141b;--txo:0 2px 0 var(--ol),1px 0 0 var(--ol),-1px 0 0 var(--ol),0 1px 0 var(--ol),0 -1px 0 var(--ol),1px 1px 0 var(--ol),-1px 1px 0 var(--ol),1px -1px 0 var(--ol),-1px -1px 0 var(--ol);position:absolute;z-index:3;left:0;right:0;top:calc(max(12px,env(safe-area-inset-top)) + 32px + 10.5*min(.254vw,1.06px));max-width:560px;margin:0 auto;padding:0 max(14px,env(safe-area-inset-right)) 0 0;display:flex;justify-content:flex-end;gap:6px;color:#fff;pointer-events:none}
+#hub[hidden]~#homeKeys{display:none}
+#homeKeys button{position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:4px;min-width:40px;height:42px;margin:0;padding:0 9px;border:0;background:none;color:#fff;font:800 16px/1 var(--text);text-shadow:var(--txo);white-space:nowrap;cursor:pointer;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .12s}
+#homeKeys button::before{content:"";position:absolute;z-index:-1;inset:-11px -16px;border:0 solid transparent;border-width:0 30px;border-image:var(--hn-pill) 0 22.73% fill/0 30px stretch;pointer-events:none}
+#homeKeys button:active{transform:scale(.96)}
+#homeKeys .hk-s{padding:0}
+#homeKeys .ico{width:18px;height:18px;color:#bff3ff;filter:drop-shadow(0 1.5px 0 #04141b)}
+#homeKeys .hk-s .ico{width:22px;height:22px}
+#homeKeys i{position:absolute;top:2px;right:0;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9a8a,#f2321e 60%);box-shadow:0 0 0 2px var(--ol),0 0 8px #ff4a2e99}   /* (the bottom bar's) */
+@media (max-width:379px){#homeKeys .hk-n .ico{display:none}}
+@media (max-width:339px){#homeKeys{gap:4px}#homeKeys button{min-width:38px;padding:0 8px;font-size:15px}}
+@media (min-width:430px){#homeKeys{gap:8px}#homeKeys button{min-width:44px;padding:0 12px;font-size:18px}#homeKeys .ico{width:20px;height:20px}}

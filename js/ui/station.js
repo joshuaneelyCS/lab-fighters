@@ -138,7 +138,7 @@ LFUI.add('station', (() => {
 
   function slide(on) {                                        // Home's bars and buttons out of the way, and back
     const L = [], put = (sel, kf, ms, d = 0) => { const e = document.querySelector(sel); if (e && !e.hidden) L.push(e.animate(calm() ? [{opacity: 1}, {opacity: 0}] : kf, {duration: ms, delay: d, fill: 'both', easing: 'cubic-bezier(.5,0,.7,.35)'})); };
-    put('#hub', [{opacity: 1, transform: 'none'}, {opacity: 0, transform: 'translateY(24px)'}], 260); put('#homeName', [{opacity: 1}, {opacity: 0}], 160); put('#botTap', [{opacity: 1}, {opacity: 0}], 120);
+    put('#hub', [{opacity: 1, transform: 'none'}, {opacity: 0, transform: 'translateY(24px)'}], 260); put('#homeName', [{opacity: 1}, {opacity: 0}], 160); put('#homeKeys', [{opacity: 1}, {opacity: 0}], 160); put('#botTap', [{opacity: 1}, {opacity: 0}], 120);
     put('#nav', [{transform: 'none', opacity: 1}, {transform: 'translateY(150%)', opacity: 1, offset: .98}, {transform: 'translateY(150%)', opacity: 0}], 320, 40);
     put('#resbar', [{transform: 'none', opacity: 1}, {transform: 'translateY(-150%)', opacity: 1, offset: .98}, {transform: 'translateY(-150%)', opacity: 0}], 300, 40); return L;
   }

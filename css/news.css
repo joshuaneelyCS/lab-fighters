@@ -1,0 +1,14 @@
+/* News and Settings, opened from the keys beside your name on Home (js/ui/news.js): small panels in the Shop's look (css/panels.css) */
+.nw{display:grid;gap:10px;width:100%}
+.nw-r{--tg:#8dff3a;position:relative;display:flex;align-items:center;gap:14px;width:100%;min-height:92px;padding:8px 12px 8px 10px;border:0;border-radius:16px;background:var(--tile);box-shadow:var(--tilesh);color:#fff;text-align:left;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .1s}
+.nw-r:active{transform:translateY(2px)}
+.nw-r:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.nw-r.event{--tg:#ffc04a}.nw-r.offer{--tg:#ff7ad9}
+.nw-p{flex:none;display:grid;place-items:center;width:68px;height:76px}
+.nw-p .cdi{width:64px}
+.nw-p img{display:block;width:100%;height:100%;object-fit:contain}
+.nw-t{flex:1;min-width:0;display:grid;gap:5px}
+.nw-t em{font:800 14px/1 var(--text);font-style:normal;color:var(--tg)}
+.nw-t b{font:800 21px/1.08 var(--text);text-shadow:0 2px 0 var(--ol)}
+.nw-r>.ico{flex:none;width:20px;height:20px;color:#c5b4e2}
+.nw-d{position:absolute;top:9px;right:9px;width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff9a8a,#f2321e 60%);box-shadow:0 0 0 2px #120822,0 0 8px #ff4a2e99}

@@ -164,7 +164,7 @@ LFUI.add('profile', (() => {
         <div><b>${S.draws}</b><span>Draws</span></div><div><b>${S.streak}</b><span>Win streak</span></div><div><b>${S.bestStreak}</b><span>Best streak</span></div><div><b>${own}/${H.CRAFT.length}</b><span>Cards</span></div>
       </div>
       ${robotHtml()}
-      <button type="button" class="pf-snd" data-act="snd" aria-pressed="${!H.muted}"><span>Sound</span><i aria-hidden="true"></i></button>
+      ${LFUI.settings.sound()}
       ${LFUI.account ? LFUI.account.row() : ''}
       <h3 class="pf-h">Recent battles</h3>
       <div class="hist">${hist || '<div class="none">No battles yet</div>'}</div>`, {cls: 'pfsh', onClose: commit});
@@ -177,11 +177,7 @@ LFUI.add('profile', (() => {
     }
     inp.addEventListener('change', commit);
     inp.addEventListener('keydown', e => { if (e.key === 'Enter') { commit(); inp.blur(); } });
-    s.el.querySelector('[data-act="snd"]').addEventListener('click', e => {
-      const b = e.currentTarget, on = H.muted;   // it was off: turning it on
-      H.setMuted(!on); b.setAttribute('aria-pressed', String(on));
-      if (on) H.sfx('tick');
-    });
+    LFUI.settings.wire(s.el);
     if (LFUI.account) LFUI.account.wire(s.el);
     const grid = s.el.querySelector('.icons');
     s.el.querySelector('[data-act="icon"]').addEventListener('click', () => { grid.hidden = !grid.hidden; H.sfx('tick'); });
