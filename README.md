@@ -291,7 +291,11 @@ A Hyper Structure (2026-12-19, the owner's design and painting), opened at Clear
 - **Fire** (their bomb hitting it, any bomb going off on it or close by, a laser's beam) burns it, and while it burns it neither grows nor heals. A card with fire of its own only has to call `treeFire(w, own, by)` in `index.html` for a wall `w` where `isTree(w)`.
 - **Acid** on it takes its health faster than it can heal.
 - **An Acid Crawler** eats it from end to end, which takes longer the more of it there is. Killed before it is done, what it ate grows back.
-- **Code:** it is a wall in `walls` whose `el` is `'tree'`, so everything that meets a wall meets it. Its rules are by `treeStep` in `index.html`; the 3D tree is grown in code, `tools/arena3d/tree.mjs` (its bark is woven from the painting: `tools/tree/bark.py`), and `node tools/tree/sprite.mjs` takes its picture for the Lab.
+- **Code:** it is a wall in `walls` whose `el` is `'tree'`, so everything that meets a wall meets it. Its rules are by `treeStep` in `index.html`; the 3D tree is `tools/arena3d/tree.mjs`.
+- **Its look** is the owner's Meshy model, six ages of one braided row of trees (`source_assets/tree_wall/braided_forest.blend`, not in git). As it grows it turns into the next age from its roots up. The model came flat behind, so the game gives every trunk a round back of its own, and the crowns their leaves. To build it again from the model:
+  1. `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup --python tools/tree/stages.py -- source_assets/tree_wall/braided_forest.blend <a folder>` takes the six apart, opens their flat backs and makes them light (two minutes).
+  2. `python3 tools/tree/pack.py <that folder>` (Pillow and numpy) paints them after the card's painting and packs them.
+  3. `node tools/arena3d/embed.mjs`, then `node tools/arena3d/build.mjs` if `tree.mjs` changed, then `node tools/tree/sprite.mjs` for its picture in the Lab.
 - **In a duel** the host grows it and sends its width, growth and fire (`tw` in the snapshot).
 - **Tests:** `node tests/tree-wall.test.mjs`.
 

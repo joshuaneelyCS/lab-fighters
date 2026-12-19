@@ -203,6 +203,9 @@ if (want(8)) {
   const clip = async (w = 'p') => { const b = await E(a.page, s => { const q = LF.treeOf(s); const r = document.querySelector('canvas').getBoundingClientRect(); return q ? [r.left, r.top, r.width] : null; }, w); return b; };
   let r = await E(a.page, async () => { T.fresh(); const w = T.plant(); LF.step(1); const things = () => LFArena3D.info().things.filter(n => n === 'tree').length; await new Promise(q => setTimeout(q, 300)); const a = things(); LF.step(T.K.grow); await new Promise(q => setTimeout(q, 300)); return { a, b: things(), tris: LFArena3D.treeInfo && LFArena3D.treeInfo() }; });
   check('the arena grows it in 3D', r.a === 1 && r.b === 1 && r.tris.tris > 5000 && r.tris.tris < 30000, r);
+  const ages = r.tris.ages;
+  check('it has six ages, each with more to it than the last', ages.length === 6 && ages.every((x, i) => !i || x.tris > ages[i - 1].tris), ages);
+  check('every age is round: its back stands out nearly as far as its front, and no point of it faces nowhere (those are drawn black)', ages.every(x => x.back > x.front * 0.5 && x.front > 0.05 && x.lost === 0), ages);
   await shot(a, 'grown');
   await E(a.page, () => { LF.treeFire('p', 'b'); LF.step(1.2); }); await sleep(300); await shot(a, 'fire');
   r = await E(a.page, async () => { const w = LF.treeOf('p'); w.hp = 0.5; const n = LF.felled(); LF.step(1); await new Promise(q => setTimeout(q, 200)); const m = LF.felled(), how = T.ev('treegone').map(e => e.how); LF.step(3); await new Promise(q => setTimeout(q, 300)); return { n, m, how, after: LF.felled(), things: LFArena3D.info().things.filter(n => n === 'tree').length }; });

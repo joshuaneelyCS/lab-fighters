@@ -64,7 +64,7 @@ import { makeFx } from './fx.mjs';
 import { makeMycelium } from './mycelium.mjs';
 import { makeCrawler, aboutM } from './crawler.mjs';
 import { makeGround, stone, stoneShadow, stoneShape, stoneTop, freshEat, setEat } from './stone.mjs';
-import { TREE, treeInfo } from './tree.mjs';
+import { TREE, treeInfo, loadTree } from './tree.mjs';
 import { LIT, SUNLIT, WORLD_VERT, lit, litAll, aimCamera, RIG } from './look.mjs';
 import { makeRoom, applyLighting, EYE } from './room.mjs';
 import { makeShowroom } from './showroom.mjs';
@@ -146,7 +146,7 @@ async function start(canvas, models) {
     rigs = { crawler: models.crawlerRig };
     const loader = new GLTFLoader();
     await Promise.all(Object.entries(models).filter(([k, v]) => typeof v === 'string').map(([name, data]) =>
-      loader.parseAsync(b64(data), '').then(g => { tpl[name] = prepare(name, g.scene); })));
+      loader.parseAsync(b64(data), '').then(g => { tpl[name] = prepare(name, g.scene); })).concat(models.tree ? loadTree(models.tree) : []));
     ready = true;
     if (!navigator.webdriver || /[?&]a3\b/.test(location.search)) setTimeout(warm, 200);   // (headless test runs build shaders in software, slowly: only those that ask for the 3D arena warm it up)
   } catch (e) { err = e; ready = false; throw e; }
@@ -2038,6 +2038,7 @@ function portrait(o) {
   if (I.hold.parent !== pScene) pScene.add(I.hold);
   I.cs = null;
   if (POSE[o.m]) POSE[o.m](I, Object.assign({ snap: true, time: 0 }, o.pose || {}), null);
+  else if (I.made && I.made.pose && o.pose) I.made.pose(I, o.pose);   // (one made here: the Tree Wall)
   if (o.m === 'crawler' && o.part && o.part !== 'all') {   // the abdomen alone, or all but the abdomen (the 2D arena swells it itself)
     const abd = n => n === 'sac' || /^P\d$/.test(n);
     const ped = rigs.crawler.ped;      // (shrunk to nothing where it joins the body, so what it shares with the body goes there)

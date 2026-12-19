@@ -27,6 +27,6 @@ const facts = ['cannon', 'battery', 'mirror', 'hand', 'bear', 'frog', 'fungus', 
 const parts = names.map(n => `  ${n}: '${fs.readFileSync(path.join(dir, n + '.glb')).toString('base64')}'`);
 const rig = JSON.parse(fs.readFileSync(path.join(dir, 'crawler.json'), 'utf8'));
 const out = path.join(root, 'js/arena-models.js');
-fs.writeFileSync(out, `// The 3D arena's models (tools/blender/arena_models.py, packed by tools/arena3d/embed.mjs): GLBs, base64. Don't edit: rebuild.\n` +
-  `window.LFArenaModels = {\n${parts.join(',\n')},\n  crawlerRig: ${JSON.stringify(rig)},\n  facts: ${JSON.stringify(Object.fromEntries(facts.map(n => [n, JSON.parse(fs.readFileSync(path.join(dir, n + '.json'), 'utf8'))])))}\n};\n`);
+fs.writeFileSync(out, `// The 3D arena's models (tools/blender/arena_models.py, packed by tools/arena3d/embed.mjs): GLBs, base64, and the Tree Wall's six ages (tools/tree/). Don't edit: rebuild.\n` +
+  `window.LFArenaModels = {\n${parts.join(',\n')},\n  tree: ${fs.readFileSync(path.join(dir, 'tree.json'), 'utf8')},\n  crawlerRig: ${JSON.stringify(rig)},\n  facts: ${JSON.stringify(Object.fromEntries(facts.map(n => [n, JSON.parse(fs.readFileSync(path.join(dir, n + '.json'), 'utf8'))])))}\n};\n`);
 console.log('wrote', path.relative(root, out), fs.statSync(out).size, 'bytes:', names.map(n => n + ' ' + fs.statSync(path.join(dir, n + '.glb')).size).join(', '));
