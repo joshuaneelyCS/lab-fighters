@@ -13,7 +13,7 @@ const three = JSON.parse(fs.readFileSync(path.join(NM, 'three/package.json'), 'u
 const out = path.join(root, 'js/arena3d.js');
 await esbuild.build({
   entryPoints: [path.join(root, 'tools/arena3d/arena3d.mjs')], bundle: true, format: 'iife', minify: true, target: ['es2020', 'safari15'],
-  outfile: out, nodePaths: [NM], legalComments: 'eof', logLevel: 'warning',
+  outfile: out, nodePaths: [NM], loader: { '.webp': 'dataurl' }, legalComments: 'eof', logLevel: 'warning',
   banner: { js: `/* Bad Chemistry's 3D arena, built by tools/arena3d/build.mjs from tools/arena3d/arena3d.mjs with three.js ${three} (MIT, notice at the end). Don't edit: rebuild. */` }
 });
 console.log('wrote', path.relative(root, out), fs.statSync(out).size, 'bytes (three ' + three + ')');
@@ -21,7 +21,7 @@ console.log('wrote', path.relative(root, out), fs.statSync(out).size, 'bytes (th
 const ed = path.join(root, 'arena-editor/editor.js');
 await esbuild.build({
   entryPoints: [path.join(root, 'tools/arena3d/editor.mjs')], bundle: true, format: 'iife', minify: true, target: ['es2020', 'safari15'],
-  outfile: ed, nodePaths: [NM], legalComments: 'eof', logLevel: 'warning',
+  outfile: ed, nodePaths: [NM], loader: { '.webp': 'dataurl' }, legalComments: 'eof', logLevel: 'warning',
   banner: { js: `/* Bad Chemistry's arena editor, built by tools/arena3d/build.mjs from tools/arena3d/editor.mjs with three.js ${three} (MIT, notice at the end). Don't edit: rebuild. */` }
 });
 console.log('wrote', path.relative(root, ed), fs.statSync(ed).size, 'bytes');

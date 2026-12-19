@@ -61,6 +61,7 @@ import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js
 import { makeFx } from './fx.mjs';
 import { makeCrawler, aboutM } from './crawler.mjs';
 import { makeGround, stone, stoneShadow, stoneShape, stoneTop, freshEat, setEat } from './stone.mjs';
+import { TREE, treeInfo } from './tree.mjs';
 import { LIT, SUNLIT, WORLD_VERT, lit, litAll, aimCamera, RIG } from './look.mjs';
 import { makeRoom, applyLighting, EYE } from './room.mjs';
 import { makeShowroom } from './showroom.mjs';
@@ -691,6 +692,7 @@ function wetPink() {                    // a frog's tongue: wet, glossy pink, a 
   return p;
 }
 const MADE = {
+  tree: TREE,                         // the Tree Wall: tree.mjs
   tongue: {
     make() {                        // a tube from its mouth to the tip, and the sticky blob on the end
       const grp = new Group(), m = wetPink();
@@ -2028,7 +2030,7 @@ function info() {
 const CASES = casesStage({ b64, rubber: () => rubber(new MeshStandardMaterial({ vertexColors: true, roughness: 0.34 })) });
 
 window.LFArena3D = { cases: CASES, kit: kitStage({ b64 }),   // (kit: a case opening, kit.mjs)
-  labPicture: backdrop, start, add, draw, nap, project, info, size, tip, has, lightMask, parts, legs, seen, ground: (x, y) => GROUND.at(x, y), bits, portrait, rig: k => rigs[k] || null, cannonParts: CANNON_PARTS, figure, wear, fx: true, lab: LAB,
+  labPicture: backdrop, start, add, draw, nap, project, info, size, tip, has, lightMask, parts, legs, seen, ground: (x, y) => GROUND.at(x, y), bits, portrait, treeInfo, rig: k => rigs[k] || null, cannonParts: CANNON_PARTS, figure, wear, fx: true, lab: LAB,
   room: { set: roomSet, show: roomShow, clear: roomClear, bake: roomBake, info: roomInfo, get on() { return roomOn; }, get built() { return !!(ROOM && ROOM.spec); }, get dbg() { return { ROOM, scene, hemi, sun, R, LIT }; } }, get ready() { return ready; }, get error() { return err; },
   get sunK() { return LIT.k.value; }, set sunK(k) { LIT.k.value = k; },   // how much the sunny patches brighten what's in them (0: not at all; the tests turn it off)
   set lite(on) { liteOn = !!on; }, get lite() { return !!(FIG && FIG.lite) && liteOn; },   // the matches' lighter robot (js/bot-lod.js): off only to test it

@@ -9,6 +9,7 @@
 // right through to the floor. The same sum is done twice, here for the feet and in the rock's shader for the eye (stone), so what
 // stands on it and what is seen always agree. The fresh face of a bite is pale broken stone, wet with glowing acid until it dries.
 // melt: 0-1, all that is left of it going.
+import { treeHeight } from './tree.mjs';
 import { MeshDepthMaterial, RGBADepthPacking, Vector4 } from 'three';
 
 export const BITES = 24;              // the most bites a wall can carry
@@ -131,7 +132,8 @@ export function makeGround() {
   const each = (x, y, soft) => {
     let z = 0;
     for (let i = 0; i < n; i++) {
-      const w = W[i], lx = (x - w.x) / w.sx, lz = (y - w.y) / w.sz; if (Math.abs(lx) > 0.6 || Math.abs(lz) > 0.42) continue;
+      const w = W[i]; if (w.tree) { z = Math.max(z, treeHeight(w.tree, x - w.tree.x, y - w.tree.y, soft)); continue; }   // a Tree Wall
+      const lx = (x - w.x) / w.sx, lz = (y - w.y) / w.sz; if (Math.abs(lx) > 0.6 || Math.abs(lz) > 0.42) continue;
       let q = read(soft ? SHAPE.b : SHAPE.h, lx, lz); if (q <= 0) continue;
       if (w.n || w.melt) { const c = cutAt(w.B, w.n, w.melt, lx, lz); q = c > THRU ? 0 : Math.min(q, SHAPE.top * (1 - c)); }
       z = Math.max(z, q * w.sy + w.z);
@@ -140,9 +142,9 @@ export function makeGround() {
   };
   return {
     set(things) {                     // the walls standing this frame
-      n = 0; if (!SHAPE) return;
-      for (const t of things) if (t.m === 'ridge') {
-        const w = W[n] || (W[n] = { B: Array.from({ length: BITES }, () => new Vector4()) }); n++;
+      n = 0;
+      for (const t of things) if (t.m === 'tree') { if (t.how == null || t.how < 0) { const w = W[n] || (W[n] = { B: Array.from({ length: BITES }, () => new Vector4()) }); n++; w.tree = t; } } else if (t.m === 'ridge') {
+        const w = W[n] || (W[n] = { B: Array.from({ length: BITES }, () => new Vector4()) }); n++; w.tree = null;
         w.x = t.x; w.y = t.y; w.z = t.z || 0; w.sx = t.sc[0]; w.sy = t.sc[1]; w.sz = t.sc[2]; w.melt = t.melt || 0; w.n = t.bites ? Math.min(BITES, t.bites.length) : 0;
         for (let i = 0; i < w.n; i++) { const b = t.bites[i]; w.B[i].set(b[0] / w.sx, b[1] / w.sz, b[2] / Math.abs(w.sx), b[3]); }
       }

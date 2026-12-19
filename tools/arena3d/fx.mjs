@@ -26,7 +26,7 @@ import {
 } from 'three';
 
 export const QN = 16, LN = 8;
-export const Q = { ember: 1, crystal: 2, droplet: 3, acid: 4, steam: 5, bubble: 6, flare: 7, orb: 8, frost: 9, fire: 10, smoke: 11, dust: 12, pebble: 13, mist: 14, flake: 15,
+export const Q = { ember: 1, crystal: 2, droplet: 3, acid: 4, steam: 5, bubble: 6, flare: 7, orb: 8, frost: 9, fire: 10, smoke: 11, dust: 12, pebble: 13, mist: 14, flake: 15, leaf: 16,
   ring: 20, field: 21, pool: 22, arc: 23, caustic: 24, ripple: 25, scorch: 26, rift: 27, vortex: 28, implode: 29 };
 export const RIB = { beam: 0, bolt: 1, spill: 2, trail: 3 };
 
@@ -189,6 +189,13 @@ void main() {
     float lit = 0.75 + 0.35 * p.y / R + 0.25 * abs(flip), gl = exp(-dot(p - vec2(-0.2, 0.25), p - vec2(-0.2, 0.25)) * 18.0);
     vec3 b = flip > 0.0 ? col * lit : mix(col, vec3(0.8, 1.0, 0.5), 0.7) * (lit + 0.25);
     o = vec4((b + vec3(1.0) * gl * 0.55) * inside * a, inside * a);
+  } else if (k < 16.5) {              // a leaf falling, turning over and over: pointed at both ends, a fold down its middle, its back paler (turn: which way it lies, p0: its turn, p1: how fast)
+    float flip = cos(vPar.x + uTime * vPar.y); vec2 p = c; p.y /= max(0.2, abs(flip));
+    float w = 0.46 * (1.0 - pow(abs(p.x), 1.7)) * (1.0 - 0.18 * p.x), inside = (1.0 - smoothstep(w - 0.09, w, abs(p.y))) * step(abs(p.x), 1.0);
+    if (inside <= 0.001) discard;
+    float vein = exp(-abs(p.y) * 22.0), lit = 0.86 + 0.3 * (p.y > 0.0 ? 1.0 : -0.4) * flip + 0.14 * abs(flip);
+    vec3 b = (flip > 0.0 ? col : mix(col, vec3(0.9, 0.95, 0.6), 0.28)) * lit; b = mix(b, b * 1.35, vein * 0.6);
+    o = vec4(b * inside * a, inside * a);
   } else if (k < 20.5) {              // a shockwave on the floor: a ring of light swelling out
     float w = max(vPar.y, 0.004), e = d - vPar.x;
     float band = e > 0.0 ? exp(-e / (w * 0.6)) : exp(e / (w * 2.4)), core = exp(-pow(e / (w * 0.35), 2.0));

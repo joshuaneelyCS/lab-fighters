@@ -523,6 +523,7 @@
   //   ball     bounces it twice with one hand, like a basketball, and cups it
   //   crawler  beckons it up, three times, palm up
   //   bear     scoops it up out of its splash with both hands, up onto its toes, and waves it on
+  //   tree     plants a seed, pressing it into the floor, then grows up out of its knees with its arms for boughs, swaying in the wind
   //   throw    whips a star away, sidearm (a flick); lob: bowls a bomb, underarm; send: points a crawler, a bear or a cannon's
   //            aim the way it goes (its arm on that side)
   const seq = (t, ks) => { if (t <= ks[0][0]) return ks[0][1]; for (let i = 1; i < ks.length; i++) if (t <= ks[i][0]) return mix(ks[i - 1][1], ks[i][1], A.ease(ks[i][2] || 'io', (t - ks[i - 1][0]) / (ks[i][0] - ks[i - 1][0]))); return ks[ks.length - 1][1]; };
@@ -602,6 +603,15 @@
     const up = C({hips: {drop: 0.4, bend: -4, fwd: 0.6}, torso: {bend: -13, puff: 0.8}, head: {nod: -18}, both: {at: [13.0, 3.6, 34.0], elbow: [1, -0.1, -0.6], palm: 'up', hand: 'open'}, visor: 0.7}), wav = C({hips: {drop: 1.6, bend: 2}, torso: {bend: 4}, head: {nod: -10}, both: {at: [11.2, 9.4, 27.4], elbow: [0.9, -0.2, -1], palm: 'up', hand: 'open'}, visor: 0.45});
     cast('bear', {len: 1.55, fade: [0.12, 0.38], follow: {head: 0.06, wrists: 0.05}, jumps: [[0.32, 0.32, 1.6, {crouch: 0, land: 0.8, tuck: 0.1}]], keys: [[0, low], [0.15, low], [0.42, up, 'out'], [0.62, wav], [0.8, up], [0.98, wav], [1.15, up], [1.55, up]], fx: t => Math.max(pulse(t, [0.38], 0.3), 0.4 * pulse(t, [0.62, 0.98], 0.15))});
   }
+  {
+    const hold = C({hips: {drop: 2.6, bend: 8}, torso: {bend: 10, turn: -10}, head: {nod: -14}, right: {at: [12.2, 8.0, 24.0], elbow: [0.9, -0.5, -0.4], palm: 'down', hand: 'grip'}, left: REST, visor: 0.25});
+    const sow = C({hips: {drop: 5.6, bend: 24}, torso: {bend: 25, lean: -4, turn: 4}, head: {nod: -28}, right: {at: [10.6, 10.0, 11.2], with: 'floor', elbow: [1, -0.4, 0.2], palm: 'down', knuckles: [0, 1, 0.2], hand: 'flat'}, left: {at: [8.8, 8.6, 16.0], elbow: [1, -0.4, -0.2], palm: 'down', hand: 'open'}, visor: 0.3});
+    const sprout = C({hips: {drop: 3.4, bend: 6}, torso: {bend: 6}, head: {nod: -10}, both: {at: [9.0, 8.8, 22.6], elbow: [1, -0.2, -0.6], palm: 'up', hand: 'cup'}, visor: 0.45});
+    const boughs = C({hips: {drop: 0.5, bend: -3, fwd: 0.5}, torso: {bend: -10, puff: 0.8}, head: {nod: -17}, both: {at: [16.2, 2.8, 31.6], elbow: [1, -0.3, -0.4], palm: 'up', hand: 'spread', shrug: 4}, visor: 0.8});
+    cast('tree', {hits: [0.22], len: 2.3, fade: [0.12, 0.42], follow: {head: 0.06, wrists: 0.06}, keys: [[0, hold], [0.06, hold], [0.22, sow, 'in'], [0.5, sow], [0.95, sprout], [1.5, boughs, 'out'], [2.3, boughs]],
+      add: t => { const w = cl((t - 1.25) / 0.35, 0, 1) * cl((2.3 - t) / 0.3, 0, 1), a = Math.sin((t - 1.25) * 4.6); return {drop: 0.9 * pulse(t, [0.22], 0.12), cs: 0.06 * w * a, lo: 1.1 * w * a, ro: -1.1 * w * a, lu: 0.8 * w * Math.sin((t - 1.25) * 4.6 + 0.9), ru: -0.8 * w * Math.sin((t - 1.25) * 4.6 + 0.9)}; },
+      fx: t => Math.max(0.6 * pulse(t, [0.22], 0.25), 0.95 * pulse(t, [1.45], 0.4))});
+  }
   {                                                      // the right arm whips across from its own side, the whole body turning into it
     const back = C({hips: {drop: 2.0, turn: -14, shift: -0.9}, torso: {bend: 2, turn: -38}, head: {turn: 42, nod: -6}, right: {at: [16.4, -0.6, 26.4], elbow: [0.5, -0.8, -0.5], palm: 'fwd', hand: 'grip'}, left: {at: [8.0, 9.4, 23.4], elbow: [0.9, -0.2, -1], hand: 'open'}, visor: 0.3});
     const fwd = C({hips: {drop: 2.8, turn: 12, shift: 0.9, bend: 5}, torso: {bend: 10, turn: 28}, head: {turn: -30, nod: -12}, right: {at: [4.4, 11.4, 23.8], elbow: [0.9, 0, -0.9], palm: 'down', hand: 'flat'}, left: {at: [13.2, -1.4, 20], elbow: [0.6, -1, -0.2], hand: 'open'}, visor: 0.5});
@@ -620,7 +630,7 @@
     return seq(t, [[0, wind], [0.04, wind], [0.13, plus(aim, {cb: 0.05, ct: 0.08}), 'in'], [0.3, aim, 'settle']]);
   }, fx: [[0.13, 0.6, 0.15]]});
 
-  const ACTS = ['wall', 'mirror', 'battery', 'laser', 'hand', 'spear', 'ball', 'crawler', 'bear', 'throw', 'lob', 'send'];
+  const ACTS = ['wall', 'mirror', 'battery', 'laser', 'hand', 'spear', 'ball', 'crawler', 'bear', 'tree', 'throw', 'lob', 'send'];
   const actLen = k => A.len('cast-' + k);
   function act(base, kind, t, o = {}) {
     const id = 'cast-' + kind, d = A.get(id); if (!d || !(t >= 0) || t >= d.len) return base;

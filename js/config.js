@@ -29,7 +29,8 @@ window.LF_CONFIG = (() => {
     {n: 5, name: 'Quantum', min: 1800, tint: '#a66bff', glow: '#d6b8ff', liquid: '#ff2f6d', art: 'home', arena: null,
       cards: ['frog', 'well'], elements: []},   // (the Croaker, 2026-12-18: its PVA is carbon, hydrogen and oxygen, all opened already; the Gravity 8 Ball: a singularity in a ball of polystyrene, C8H8)
     {n: 6, name: 'Volatile', min: 2500, tint: '#9fc21a', glow: '#dcff7a', liquid: '#c4f51a', art: 'home', arena: null, cards: [], elements: []},
-    {n: 7, name: 'Critical Mass', min: 3200, tint: '#12b8a6', glow: '#84fff0', liquid: '#17f2d2', art: 'home', arena: null, cards: [], elements: []},
+    {n: 7, name: 'Critical Mass', min: 3200, tint: '#12b8a6', glow: '#84fff0', liquid: '#17f2d2', art: 'home', arena: null,
+      cards: ['tree'], elements: []},   // (the Tree Wall, 2026-12-19, a Hyper: wood is cellulose, C6H10O5, its atoms all opened already)
     {n: 8, name: 'Meltdown', min: 4000, tint: '#e2452a', glow: '#ffb09c', liquid: '#ff3d1a', art: 'home', arena: null, cards: [], elements: []},
     {n: 9, name: 'Singularity', min: 5000, tint: '#5560ff', glow: '#b9c0ff', liquid: '#4a52ff', art: 'home', arena: null, cards: [], elements: []},
     {n: 10, name: 'Construct X', min: 6000, tint: '#8f96b8', glow: '#ffffff', liquid: '#eef1ff', art: 'home', arena: null, cards: [], elements: [], mystery: true}
@@ -86,10 +87,11 @@ window.LF_CONFIG = (() => {
   // what opens new ones, so no case holds or promises one, and a rarity you have nothing of yet is left out, in the odds too.
   // bucks: the rare chance (p) of some Platinum Credits, and how many [min, max].
   // The rarities rise together when, over all the cases, each construct gets 1 / worth of a Standard one's cards (its worth in RARITIES).
-  // Today that is 7 Standards to 2 Variants (worth 6), a Prime (worth 25) and a Hyper (worth 100): 100 Standard cards to about 5 Variants, 0.6 Primes
-  // and 0.15 Hypers. They hold more than that of the rarer ones (10, 4 and 0.6): those are what makes a case worth opening, and a construct that joins
+  // Today that is 7 Standards to 2 Variants (worth 6), a Prime (worth 25) and two Hypers (worth 100): 100 Standard cards to about 5 Variants, 0.6 Primes
+  // and 0.3 Hypers. They hold more than that of the rarer ones (10, 4 and 0.75): those are what makes a case worth opening, and a construct that joins
   // late catches up sooner. (The Hyper's chances went up from 3, 10 and 35% as it got its first card, the Gravity 8 Ball, 2026-12-18: at those it
-  // stayed at the level it starts at until Clearance 9. Now its first upgrade comes around Clearance 8, when the rest are at 20 too.)
+  // stayed at the level it starts at until Clearance 9. Now its first upgrade comes around Clearance 8, when the rest are at 20 too.
+  // Up a little more, from 5, 20 and 60%, as the Tree Wall came to share them, 2026-12-19.)
   // How this was set (2026-12-18, after Clash Royale: research in reports/): Platinum Credits spent on a case take you at least as far as the
   // same spent on credits and cards in the Market, at every stage; the toolbox about a quarter further. node tools/case-worth.mjs measures it.
   // Look at them again when a construct joins: node tools/progress-sim.mjs plays the whole climb and prints every card's level.
@@ -97,11 +99,11 @@ window.LF_CONFIG = (() => {
   // Each tier is its own case: small the briefcase, large the toolbox, advanced the crate (the biggest, with the most in it).
   const cases = {
     small: {name: 'Small Specimen Case', short: 'Small Case', coins: [60, 90], elements: [8, 12], bucks: {p: 0.08, n: [5, 10]}, tint: '#9fe8ff',
-      cards: {Standard: {n: [10, 14], kinds: 2}, Variant: {n: [1, 2]}, Prime: {p: 0.25, n: [1, 1]}, Hyper: {p: 0.05, n: [1, 1]}}},
+      cards: {Standard: {n: [10, 14], kinds: 2}, Variant: {n: [1, 2]}, Prime: {p: 0.25, n: [1, 1]}, Hyper: {p: 0.06, n: [1, 1]}}},
     large: {name: 'Large Specimen Case', short: 'Large Case', coins: [180, 270], elements: [20, 30], bucks: {p: 0.15, n: [10, 25]}, tint: '#ffd88a',
-      cards: {Standard: {n: [30, 40], kinds: 3}, Variant: {n: [2, 4]}, Prime: {n: [1, 2]}, Hyper: {p: 0.2, n: [1, 1]}}},
+      cards: {Standard: {n: [30, 40], kinds: 3}, Variant: {n: [2, 4]}, Prime: {n: [1, 2]}, Hyper: {p: 0.25, n: [1, 1]}}},
     advanced: {name: 'Advanced Specimen Case', short: 'Advanced Case', coins: [500, 700], elements: [60, 80], bucks: {p: 0.35, n: [20, 50]}, tint: '#d6b8ff',
-      cards: {Standard: {n: [90, 110], kinds: 4}, Variant: {n: [8, 11], kinds: 2}, Prime: {n: [4, 5]}, Hyper: {p: 0.6, n: [1, 1]}}}
+      cards: {Standard: {n: [90, 110], kinds: 4}, Variant: {n: [8, 11], kinds: 2}, Prime: {n: [4, 5]}, Hyper: {p: 0.75, n: [1, 1]}}}
   };
   const bundles = {elements: 20, big: 32, small: 10};         // element bundles: how many elements each holds (small: the daily gift's)
 
@@ -127,7 +129,7 @@ window.LF_CONFIG = (() => {
     {id: 'kit-salt', name: 'Salt Kit', price: 80, mats: {Na: 4, Cl: 4}, pic: 'a-salt', for: ['spear']},
     {id: 'kit-silica', name: 'Silica Kit', price: 90, mats: {Si: 3, O: 6}, pic: 'a-silica', for: ['wall']},
     {id: 'kit-acid', name: 'Acid Kit', price: 90, mats: {H: 4, F: 4}, pic: 'a-acid', for: ['crawler']},
-    {id: 'kit-polymer', name: 'Polymer Kit', price: 160, mats: {C: 9, H: 14}, pic: 'a-polymer', for: ['hand', 'ball', 'well']},
+    {id: 'kit-polymer', name: 'Polymer Kit', price: 160, mats: {C: 9, H: 14}, pic: 'a-polymer', for: ['hand', 'ball', 'well', 'tree']},
     {id: 'kit-optics', name: 'Optics Kit', price: 120, mats: {C: 3, O: 6, Ag: 3}, pic: 'a-optics', for: ['laser', 'mirror']},
     {id: 'kit-lithium', name: 'Lithium Kit', price: 170, mats: {Li: 3, C: 18}, pic: 'a-lithium', for: ['battery']},
     {id: 'case-small', name: 'Small Specimen Case', price: 50, pay: 'bucks', case: 'small'},
@@ -312,7 +314,7 @@ window.LF_CONFIG = (() => {
     aggressive: {label: 'Aggressive', blurb: 'Attacks constantly', mul: {gap0: 0.7, gap1: 0.7, block: 0.75, guard: 0.5, crawl: 1.35, laser: 1.35, ball: 1.2, curve: 1.2}, add: {keepFree: -0.5},
       deck: {crawler: 1.3, laser: 1.3, ball: 1.3, hand: 0.6, mirror: 0.6}},
     defensive: {label: 'Defensive', blurb: 'Blocks and waits for openings', mul: {block: 1.35, guard: 2, gap0: 1.25, gap1: 1.3, mirror: 1.25, hunt: 1.25, crawl: 0.7}, add: {keepFree: 0.5, walls: 1},
-      deck: {mirror: 1.5, hand: 1.4, bear: 1.5, well: 1.4, crawler: 0.7, laser: 0.7}},
+      deck: {mirror: 1.5, hand: 1.4, bear: 1.5, well: 1.4, tree: 1.7, crawler: 0.7, laser: 0.7}},
     balanced: {label: 'Balanced', blurb: 'A bit of everything', mul: {}, add: {}, deck: {}},
     combo: {label: 'Combo', blurb: 'Sets up card combinations', mul: {crawl: 1.5, hand: 1.5, laser: 1.2, gap0: 1.05}, add: {combo: 0.3},
       deck: {crawler: 1.6, hand: 1.5, laser: 1.3, mirror: 1.2, well: 1.5}},
@@ -421,6 +423,7 @@ window.LF_CONFIG = (() => {
     // seen). tag: new, event or offer. card: the construct it shows, whose page it opens; or pic, its picture, and to, the page it opens
     // ('pass', 'shop', 'social'). Take an entry out once it is over.
     news: [
+      {id: 'tree-wall', tag: 'new', name: 'Tree Wall', card: 'tree'},
       {id: 'graffiti-arena', tag: 'offer', name: 'Quantum Graffiti suit and arena', pic: 'media/badpass/bot-graffiti.webp', to: 'pass'},
       {id: 'croaker', tag: 'new', name: 'Croaker', card: 'frog'},
       {id: 'eight-ball', tag: 'new', name: 'Gravity 8 Ball', card: 'well'}
