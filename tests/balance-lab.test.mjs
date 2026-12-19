@@ -135,7 +135,7 @@ try {
   await p.click('[data-tab=presets]'); await p.click('[data-do=keep]'); await p.fill('#nm', 'Mine ' + n); await p.click('#dlgYes'); await p.waitForFunction(n => document.getElementById('page').textContent.includes('Mine ' + n), n);
   await p.click('[data-do=use][data-k=s3]'); await nap(100); check('a starting point is loaded', await p.inputValue('#tName') === 'Reduced Cooldowns'); await p.click('#undo'); check('...and Undo brings back what was there', await p.inputValue('#tName') === 'Test run ' + n); await p.click('[data-do=use][data-k=s3]');
   const [dl] = await Promise.all([p.waitForEvent('download'), p.click('[data-do=export]')]), file = path.join(os.tmpdir(), `lf-balance-${process.pid}.json`); await dl.saveAs(file);
-  const out = JSON.parse(fs.readFileSync(file, 'utf8')); check('a file holds the whole configuration', out.balance.match.cdEarly === 0.5 && Object.keys(out.balance.cards).length === ids.length);
+  const out = JSON.parse(fs.readFileSync(file, 'utf8')); check('a file holds the whole configuration', out.balance.match.cdAll === 0.5 && Object.keys(out.balance.cards).length === ids.length);
   out.balance.cards.spear.hp = 123; out.balance.cards.spear.dmg = 'lots'; out.balance.cards.ghost = { hp: 1 }; out.balance.name = '<img src=x onerror=window.__x=1>'; fs.writeFileSync(file, JSON.stringify(out));
   await p.setInputFiles('#file', file); await p.waitForSelector('#dlgYes'); check('a file is checked as it comes in, and what is wrong with it said', /spear\.dmg/.test(await txt('#dlg')) && /ghost/.test(await txt('#dlg'))); await p.click('#dlgYes'); await nap(200);
   check('...and shown beside what players have', /Salt Ninja Star/.test(await txt('#page')) && /123/.test(await txt('#page')) && !await E(() => window.__x));

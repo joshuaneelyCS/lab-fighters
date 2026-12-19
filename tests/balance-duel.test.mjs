@@ -95,7 +95,7 @@ try {
   await host.E(() => { LF.G.clock = 61; free(); }); await nap(300);
   await Promise.all([host, guest].map(P => P.E(() => { free(); LF.cast('p', 'wall', 100, LF.H * 0.8); }))); await nap(2200);
   const late = await Promise.all([host, guest].map(P => P.E(() => [LF.late(), LF.G.p.slots.find(Boolean).dur, LF.G.b.slots.find(Boolean).dur, LF.G.log.filter(l => l.type === 'fast').length])));
-  check('the last minute\'s half cooldowns reach both phones, for what is cooling already too', late.every(x => x[0] && x[1] === 7 && Math.abs(x[2] - 7) < 0.2 && x[3] === 1), late);
+  check('the last minute\'s half cooldowns reach both phones, for what is cooling already too', late.every(x => x[0] && x[1] === 5.25 && Math.abs(x[2] - 5.25) < 0.2 && x[3] === 1), late);
 
   // a newer balance, published meanwhile, and the end of the duel
   const newer = await make(guest, { 'spear.hp': 91 }), still = await guest.E(() => LF.CARDS.spear.hp[0]);

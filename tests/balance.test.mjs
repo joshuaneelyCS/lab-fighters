@@ -1,5 +1,5 @@
 // Headless checks of the balance (js/balance.js) and of the fight that is built from it: every construct's numbers against the owner's almanac
-// (2026-12-18, its cooldowns doubled), both lifetimes, the fast second half, what the level between two things does, the reactions that were
+// (2026-12-18, its cooldowns doubled, and a quarter off them all since 2026-12-19), both lifetimes, the fast second half, what the level between two things does, the reactions that were
 // reworked with it (the Croaker's stomach, the 8 Ball's pull, the battery's charge, the laser), and cards switched off.
 // Usage: node tests/balance.test.mjs [index.html]   (PLAYWRIGHT_CORE / CHROME_SHELL as in the other tests)
 import { createRequire } from 'module';
@@ -17,7 +17,8 @@ let pass = 0, fail = 0;
 const check = (name, ok, detail = '') => { ok ? pass++ : fail++; console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${!ok && detail !== '' ? '  — ' + JSON.stringify(detail) : ''}`); };
 const near = (a, b, d = 0.011) => Math.abs(a - b) <= d;
 
-// The almanac. cd: in the first half of a match. p: how long it waits to be sent, life: how long it lasts once out (null: no clock). Changed by the owner since: the 8 Ball pulls from being set down, and the Croaker has a lifetime
+const ALL = 0.75;   // what every card's cooldown is multiplied by (match.cdAll)
+// The almanac. cd: in the first half of a match, before that. p: how long it waits to be sent, life: how long it lasts once out (null: no clock). Changed by the owner since: the 8 Ball pulls from being set down, and the Croaker has a lifetime
 const ALMANAC = {
   spear: { hp: 50, dmg: 50, cd: 12, p: 10, life: null }, wall: { hp: 100, cd: 14, p: null, life: 14 }, crawler: { hp: 50, bite: 10, boom: 60, cd: 20, p: 5, life: null },
   hand: { hp: 60, cd: 24, p: null, life: 12, power: 1.2, speed: 1.5, cost: 33, costLd: 3.5 }, ball: { hp: 50, dmg: 20, cd: 8, p: 10, life: null, cost: 33, costLd: 3.5 }, bear: { hp: 65, dmg: 50, cd: 18, p: 12 },
@@ -37,7 +38,7 @@ for (const [id, a] of Object.entries(ALMANAC)) {
   check(`${B.of(id).name}: the almanac's numbers`, !bad.length, bad);
 }
 check('a wall takes half of a laser\'s damage, a crawler eats in 3 s and 0.2 a level, its acid lasts 2 to 7 s', D.cards.wall.laserK === 0.5 && D.cards.crawler.feed === 3 && D.cards.crawler.eatLd === 0.2 && D.cards.crawler.zoneMin === 2 && D.cards.crawler.zone === 7);
-check('the second half of a match has half the cooldowns', D.match.clock === 120 && D.match.late === 60 && D.match.cdEarly === 1 && D.match.cdLate === 0.5 && D.match.lateOn === true);
+check('the second half of a match has half the cooldowns', D.match.clock === 120 && D.match.late === 60 && D.match.cdAll === ALL && D.match.cdEarly === 1 && D.match.cdLate === 0.5 && D.match.lateOn === true);
 const odd = B.paths().filter(p => { const s = B.statOf(p), v = B.get(D, p); return s.type === 'bool' ? typeof v !== 'boolean' : !(Number.isFinite(v) && v >= s.min && v <= s.max && s.min < s.max && s.step > 0 && s.label && s.group in B.GROUPS); });
 check(`every number (${B.paths().length}) has a name, a place and sensible limits`, B.paths().length > 250 && !odd.length && new Set(B.paths()).size === B.paths().length, odd);
 // what comes from elsewhere is never trusted
@@ -79,7 +80,7 @@ for (const k of KS) {
     fresh(); const G = LF.G; LF.cast('p', k, 195, LF.H * 0.72); const o = one(k), hp = o && [o.hp, o.max, o.pow, o.cap], cd = G.p.slots.find(Boolean).dur, me = G.p.hp; LF.step(T - 0.15); const there = !!one(k), tl = there && one(k).tl; LF.step(0.35);
     return { hp, cd, there, tl, gone: !one(k), hurt: me - G.p.hp, foe: G.b.max - G.b.hp, left: [G.acids.length, G.shots.length, G.crawlers.length], ev: logs('expire', 'wellgone', 'boom', 'burst', 'snap').map(l => l.type) };
   }, [k, first]);
-  check(`${B.of(k).name}: health ${hp}, cooldown ${a.cd} s`, r.hp && r.hp[0] === hp * (a.sprout || 100) / 100 && r.hp[1] === hp * (a.sprout || 100) / 100 && r.cd === a.cd && (a.charge == null || k === 'laser' || r.hp[2] === a.charge), r);
+  check(`${B.of(k).name}: health ${hp}, cooldown ${a.cd * ALL} s`, r.hp && r.hp[0] === hp * (a.sprout || 100) / 100 && r.hp[1] === hp * (a.sprout || 100) / 100 && r.cd === a.cd * ALL && (a.charge == null || k === 'laser' || r.hp[2] === a.charge), r);
   check(`...left alone it is there for ${first} s, then gone, without a bang or a scratch`, r.there && near(r.tl, 0.15, 0.06) && r.gone && !r.hurt && !r.foe && !r.left.some(Boolean) && !r.ev.some(x => ['boom', 'burst', 'snap'].includes(x)), r);
 }
 let r = await E(() => { const G = fresh(); LF.cast('p', 'well', 195, LF.H * 0.6); LF.step(2); const a = one('well').tl, p = one('well').tp; LF.roll('p', 0, -1, LF.H * 0.2); LF.step(1); const b = one('well').tl; LF.step(3.8); const c = !!one('well'); LF.step(0.4); return { a, p, b, c, z: !!one('well') }; });
@@ -93,12 +94,14 @@ check('each clock can be switched on and off by itself', r.a[0] && r.a[1] && !r.
 
 // the fast half
 r = await E(() => { const G = fresh(); G.gdown = 0; G.clock0 = 120; G.clock = 60.6; LF.cast('p', 'wall', 195, LF.H * 0.7); const a = G.p.slots.find(Boolean).dur; LF.step(0.3); const b = G.p.slots.find(Boolean), b0 = [b.t, b.dur]; LF.step(0.5); const c = [b.t, b.dur]; free('p'); LF.cast('p', 'spear', 60, LF.H * 0.7); return { a, b0, c, star: G.p.slots.find(Boolean).dur, said: logs('fast').length, late: LF.late() }; });
-check('with a minute left cooldowns are halved: the ones running too, and it is said once', r.a === 14 && r.b0[1] === 14 && r.c[1] === 7 && r.star === 6 && r.said === 1 && r.late, r);
+check('with a minute left cooldowns are halved: the ones running too, and it is said once', r.a === 10.5 && r.b0[1] === 10.5 && r.c[1] === 5.25 && r.star === 4.5 && r.said === 1 && r.late, r);
 
 r = await E(() => { const cfg = LFBalance.defaults(); LFBalance.set(cfg, 'match.lateOn', false); const G = fresh(); LF.useBalance(cfg); G.gdown = 0; G.clock0 = 120; G.clock = 60.3; LF.cast('p', 'wall', 195, LF.H * 0.7); LF.step(0.8); const b = G.p.slots.find(Boolean), out = [b.dur, LF.late(), logs('fast').length, G.clock < 60]; LF.useBalance(LFBalance.defaults()); return out; });
-check('...and with the late cooldowns switched off, nothing changes at the minute', r[0] === 14 && !r[1] && r[2] === 0 && r[3], r);
+check('...and with the late cooldowns switched off, nothing changes at the minute', r[0] === 10.5 && !r[1] && r[2] === 0 && r[3], r);
+r = await E(KS => { const go = all => { use({ 'match.cdAll': all }); return KS.map(k => { const G = fresh(); LF.cast('p', k, 195, LF.H * 0.72); const a = G.p.slots.find(Boolean).dur; G.b.lv[k] = 1; LF.cast('b', k, 195, LF.H * 0.28); return [a, G.b.slots.find(Boolean).dur, LF.statList(k).find(x => x[0] === 'Cooldown')[1]]; }); }, a = go(1), b = go(0.5); use(); return { a, b }; }, KS);
+check('one number turns every card\'s cooldown, for both sides and on the card\'s page', r.a.every((x, i) => x[0] === ALMANAC[KS[i]].cd && x[1] === x[0] && x[2] === x[0] + ' s' && r.b[i][0] === x[0] / 2 && r.b[i][1] === x[0] / 2 && r.b[i][2] === x[0] / 2 + ' s'), r);
 r = await E(() => { const G = fresh(); G.gdown = 0; G.clock0 = 120; G.clock = 40; LF.step(0.1); const row = LF.statList('wall', 1).find(x => x[0] === 'Cooldown'); return [LF.late(), String(row && row[1])]; });
-check('a card\'s page gives its own cooldown, whatever the last match had come to', r[0] && r[1] === '14 s', r);
+check('a card\'s page gives its own cooldown, whatever the last match had come to', r[0] && r[1] === '10.5 s', r);
 
 // levels apart, in the fight
 r = await E(() => [1, 3].map(lv => { const G = fresh(); G.b.lv.wall = lv; LF.cast('b', 'wall', 195, LF.H * 0.3); LF.ball('p', 195, LF.H * 0.6); const d = G.shots[0]; for (let i = 0; i < 200 && d.hp === 50; i++) LF.step(1 / 60); return d.hp; }));
