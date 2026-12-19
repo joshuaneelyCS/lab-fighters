@@ -154,16 +154,18 @@ window.LF_CONFIG = (() => {
   // pass too. Losing takes some out of the flask, never out of the pass. need: how much of it fills a tier (you start on tier 1).
   // price: Platinum Credits to unlock the Bad lane. fill: what it costs to fill a whole tier yourself; one partly full costs that much less.
   // tiers: [the free reward, the Bad one] from tier 1. Rewards: {coins}, {bucks}, {bundle}, {case: tier} as on the road, and
-  // {skin: id}, a robot colour. big: every so many tiers is a big one, which the foot of the screen looks ahead to. id: change it
+  // {skin: id}, a robot colour, with {arena: id} if an arena of its own comes with it (its floor: js/arena-kit.js FLOORS set, and
+  // js/core/cosmetics.js WITH: whoever has the suit has it). Tier 1's Bad reward is the gift you get for buying the pass: the screen
+  // hands it over at once. big: every so many tiers is a big one, which the foot of the screen looks ahead to. id: change it
   // for a new pass, and everyone starts again at tier 1.
   const chemical = {name: 'Chemical X'};
   const pass = {
     id: 1, price: 300, need: 50, fill: 30, big: 10,
     tiers: [
-      [{coins: 30}, {skin: 'rubber'}], [{bundle: 'elements'}, {coins: 75}], [{coins: 30}, {case: 'small'}], [{case: 'small'}, {bundle: 'big'}], [{coins: 50}, {bucks: 20}],
+      [{coins: 30}, {skin: 'graffiti', arena: 'quantum-graffiti'}], [{bundle: 'elements'}, {coins: 75}], [{coins: 30}, {case: 'small'}], [{case: 'small'}, {bundle: 'big'}], [{coins: 50}, {bucks: 20}],
       [{bundle: 'elements'}, {coins: 100}], [{coins: 40}, {case: 'large'}], [{bucks: 5}, {bundle: 'big'}], [{bundle: 'elements'}, {coins: 100}], [{case: 'large'}, {skin: 'splat'}],
       [{coins: 40}, {case: 'small'}], [{bundle: 'elements'}, {coins: 100}], [{coins: 40}, {bundle: 'big'}], [{case: 'small'}, {bucks: 25}], [{bucks: 5}, {case: 'large'}],
-      [{coins: 50}, {coins: 125}], [{bundle: 'elements'}, {bundle: 'big'}], [{coins: 50}, {case: 'small'}], [{case: 'small'}, {coins: 125}], [{case: 'large'}, {skin: 'graffiti'}],
+      [{coins: 50}, {coins: 125}], [{bundle: 'elements'}, {bundle: 'big'}], [{coins: 50}, {case: 'small'}], [{case: 'small'}, {coins: 125}], [{case: 'large'}, {skin: 'rubber'}],
       [{coins: 50}, {bucks: 25}], [{bundle: 'big'}, {case: 'large'}], [{coins: 60}, {coins: 150}], [{case: 'small'}, {bundle: 'big'}], [{bucks: 10}, {case: 'advanced'}],
       [{coins: 60}, {coins: 150}], [{bundle: 'big'}, {case: 'large'}], [{coins: 75}, {bucks: 30}], [{case: 'large'}, {case: 'advanced'}], [{case: 'advanced'}, {skin: 'chrome'}]
     ]

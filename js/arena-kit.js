@@ -25,6 +25,7 @@
 //   LFArenaKit.forMatch({...})           which arena a battle is fought in: the host's
 //   LFArenaKit.wire(cfg) / wireKey(w)    a home arena as it travels to the other phone (short), and a key for it
 //   LFArenaKit.addFloors(list)           the painted floors (js/arena-floors.js): each one picture of the whole playfield
+//   LFArenaKit.addGrounds(list)          the grounds round it that are pictures (the same file): each one seamless square, and one big picture laid round the arena on top (AROUND: its size)
 //   LFArenaKit.layoutFit(H)              which part of such a picture a board H long shows
 (function () {
   const G = typeof globalThis !== 'undefined' ? globalThis : window;
@@ -102,6 +103,21 @@
         layout: m.img ? {id: m.id, img: m.img} : {id: m.id, src: HERE + 'arena-floors/' + m.id + '.js?v=' + (m.v || 1)}};
     }
     if (G.LFCosmetics && G.LFCosmetics.stale) G.LFCosmetics.stale();   // (the inventory reads the catalogue again)
+  }
+  // the grounds round the arena that are pictures (arena-assets/grounds/<a deck's id>.webp): one seamless square, GROUND board units wide,
+  // laid over and over. Its deck's pattern shows only if the picture can't be had. And on top of any of them, one big picture laid
+  // round the arena once (arena-assets/grounds/<deck>-around.webp), for designs; where it is see-through the ground shows.
+  // list: [{id, v (a key for the square's contents; none: it has none), around (the same for the big picture)}]
+  const GROUND = 400;
+  // the big picture: 1:2, as a painted floor is. How far it goes past the arena (board units) at the sides, the far end and yours; the arena
+  // stands on the middle of it, board: how long it is drawn there (a longer or shorter board only stretches what is beside it)
+  const AROUND = {side: 70, far: 165, near: 115, board: 800, w: 1024, h: 2048};
+  function addGrounds(list) {
+    const src = (id, v) => ({id: 'ground-' + id, src: HERE + 'arena-floors/ground-' + id + '.js?v=' + v});
+    for (const m of Array.isArray(list) ? list : []) if (m && DECKS[m.id]) {
+      if (m.v) DECKS[m.id].pic = Object.assign(src(m.id, m.v), {rep: GROUND});
+      if (m.around) DECKS[m.id].around = src(m.id + '-around', m.around);
+    }
   }
   // the floor outside the playfield (the deck the railings, the bench and the props stand on)
   const DECKS = {
@@ -258,7 +274,7 @@
     underground: {name: 'Underground Lab', deck: 'lab-deck', walls: 'lab-panels', lighting: 'lab-day', platform: 'lab-steel'},
     'night-lab': {name: 'Night Shift', deck: 'dark-deck', walls: 'dark-panels', lighting: 'night-shift', platform: 'night-chrome'},
     'toxic-lab': {name: 'Toxic Lab', deck: 'toxic-deck', walls: 'toxic-panels', lighting: 'toxic-alert', platform: 'toxic-dais'},
-    yard: {name: 'Paint Yard', deck: 'yard-concrete', walls: 'dark-panels', lighting: 'lab-day', platform: 'night-chrome'},   // (the Quantum Graffiti arena's: what stands round it is still to come)
+    yard: {name: 'Paint Yard', deck: 'yard-concrete', walls: 'dark-panels', lighting: 'lab-day', platform: 'night-chrome'},   // (the Quantum Graffiti arena's: plain concrete, nothing on it)
     rooftop: {name: 'Rooftop', deck: 'roof-concrete', walls: 'parapet', lighting: 'daylight', platform: 'concrete-dais'},
     cave: {name: 'Crystal Cave', deck: 'cave-rock', walls: 'cave-wall', lighting: 'crystal', platform: 'stone-dais'},
     mansion: {name: 'Mansion', deck: 'parquet', walls: 'mansion-wall', lighting: 'chandelier', platform: 'brass-dais'},
@@ -308,7 +324,7 @@
       props: [{asset: 'chem-drum', slot: 'corner-fl'}, {asset: 'chem-drum', slot: 'corner-fr'}, {asset: 'bottle-rack', slot: 'bench-c'}, {asset: 'gas-cylinders', slot: 'side-l1'}, {asset: 'beacon-pole', slot: 'side-r2'}],
       decals: [{decal: 'radiation', on: 'floor', at: [42, 52], from: 'far', size: 58, rot: 0}, {decal: 'splat-green', on: 'floor', at: [360, -58], from: 'near', size: 72, rot: 60}],
       banners: [{banner: 'neon-toxic', slot: 'wall-c'}, {banner: 'high-voltage', slot: 'rail-fc'}]},
-    // the Bad Pass's arena, won with the Quantum Graffiti suit (js/core/cosmetics.js: WITH). What stands in the yard round it is still to come: bare concrete for now
+    // the Bad Pass's arena, won with the Quantum Graffiti suit (js/core/cosmetics.js: WITH). Round it there is plain concrete and nothing else (the owner, 2026-12-18)
     graffiti: {name: 'Quantum Graffiti', floor: 'quantum-graffiti', markings: 'spray-tape', deck: 'yard-concrete', curb: 'black-steel', railing: {style: 'pipe-rail'}, lights: 'spray',
       walls: 'dark-panels', lighting: {preset: 'lab-day'}, platform: 'night-chrome', top: {dj: 'black', speakers: 'black'}, audio: {music: null, ambience: 'night-vent'}, props: [], decals: [], banners: []}
   };
@@ -646,7 +662,7 @@
   }
 
   const API = {FORMAT, VERSION, ASSET_FORMAT, WORLD, BUDGET, QUALITY, CATALOG, THEMES, SLOTS, KINDS,
-    addFloors, layoutFit, cover, LAYOUT, validate, resolve, validateAsset, at, fromBoard, occludes, propBox, sizeOf, camFor, slug, preset,
+    addFloors, addGrounds, AROUND, layoutFit, cover, LAYOUT, validate, resolve, validateAsset, at, fromBoard, occludes, propBox, sizeOf, camFor, slug, preset,
     home, setHome, library, save, remove, duplicate, enabled, chosen, setEnabled, quality, setQuality, forMatch, wire, wireKey, WIRE_MAX, KEYS};
   G.LFArenaKit = API;
 })();

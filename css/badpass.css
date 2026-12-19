@@ -93,6 +93,9 @@
 .bpc.f.star::before{width:124px;height:116px;margin:-58px 0 0 -62px}
 .bp-bot{display:block;flex:none;width:92px;height:124px}
 .bp-bot img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 4px 0 #04141b73)}
+.bp-bot.ar{position:relative}
+.bp-bot.ar>img{position:relative}
+.bp-bot.ar>.bp-ar{position:absolute;left:50%;top:-6%;width:auto;height:104%;max-width:none;transform:translateX(-8%) rotate(9deg)}   /* the arena that comes with it, leaning behind it */
 .bpc.sk .q{position:absolute;left:0;right:0;bottom:7px;margin:0;font-size:27px;text-align:center}
 /* ready: lit up, and its Claim button */
 .bpc .cl{position:relative;display:grid;place-items:center;width:100px;height:50px;margin:-8px 0 -8px;padding:0 0 13px;background:url(../media/badpass/claim.webp?v=1) center/100% 100%;font:800 20px/1 var(--spray);color:#fff;text-shadow:0 2px 0 #143c05}
@@ -145,6 +148,10 @@
 .bp-trio img{position:relative;height:88%;width:auto;margin:0 -3%;filter:drop-shadow(0 4px 0 #04141b80)}
 .bp-trio img:nth-of-type(2){z-index:1;height:104%}
 .bp-trio.four img{height:78%;margin:0 -4.5%}.bp-trio.four img:nth-of-type(2){height:92%}.bp-trio.four img:nth-of-type(3){z-index:1;height:92%}
+.bp-trio:has(.bp-ar){margin-bottom:20px}   /* the arena that comes with the pass, lying under its robots: they stand on it */
+.bp-trio .bp-ar{position:absolute;left:50%;bottom:11px;width:0;height:0;transform:perspective(620px) rotateX(66deg);pointer-events:none}
+.bp-trio .bp-ar img{position:absolute;left:-92px;top:-164px;width:184px;height:328px;margin:0;transform:rotate(90deg);filter:none}
+.bp-trio.four:has(.bp-ar) img:nth-of-type(2){height:104%;z-index:2}
 .bp-all{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .bp-all>span{display:grid;justify-items:center;gap:0;padding:6px 2px 8px;border-radius:14px;background:linear-gradient(#ffffff2b,#ffffff0d);box-shadow:0 0 0 2px var(--ol),inset 0 1.5px 0 #ffffff59}
 .bp-all .rwic{width:52px;height:46px}
@@ -178,10 +185,14 @@
 .bp-new .rays{left:50%;top:50%;width:560px;height:460px;margin:-230px 0 0 -280px;opacity:.6}
 .bp-new canvas{position:absolute;inset:0;width:100%;height:100%;display:none}
 .bp-new .bp-bot{position:relative;width:74%;height:94%;align-self:end}
+.bp-new.land img{position:absolute;inset:4% 0;width:100%;height:92%;object-fit:contain;filter:drop-shadow(0 8px 10px #0009);animation:bpLand .55s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes bpLand{0%{transform:translateY(-40%) rotate(-7deg);opacity:0}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion:reduce){.bp-new.land img{animation:none}}
 .bp-new.live canvas{display:block}.bp-new.live .bp-bot{display:none}
 /* ---------- other sizes ---------- */
 @media (max-width:374px){#bpS{--rh:124px}.bp-buy{font-size:23px;width:168px}.bp-buy .cr{width:30px;height:24px}.bp-x em{font-size:14.5px}.bpc.f .rwic{width:64px;height:62px}.bpc .cl{width:88px;height:46px;font-size:18px}.bp-all .q{font-size:18px}}
+@media (max-width:374px){.bp-trio .bp-ar{transform:perspective(620px) rotateX(66deg) scale(.84)}}
 @media (max-width:350px){.bp-buy{font-size:19px;width:142px;height:80px;margin-bottom:-6px}.bp-buy .cr{width:25px;height:20px}.bp-cash .cchip{min-width:50px;font-size:15px}.bp-cash{gap:6px}.bp-head{gap:8px}.bpof .card{padding:13px 12px 14px}.bpof h2{font-size:26px}.bp-no{font-size:18px}.bp-go{font-size:24px}}
 @media (max-height:700px){#bpS{--rh:120px;--bar:70px;--ft:78px}.bp-buy{height:80px}.bp-next .bp-bot{height:72px}.bp-next .rwic{width:62px;height:58px}.bp-next>.or{transform:translate(-50%,-50%) scale(.84)}.bpof .card{gap:10px}}
-@media (max-height:600px){.bp-trio{height:84px}.bpof .card{gap:8px;padding:10px 12px 12px}.bp-all .rwic{width:42px;height:36px}.bp-go,.bp-no{height:48px}}
+@media (max-height:600px){.bp-trio{height:84px}.bp-trio:has(.bp-ar){margin-bottom:10px}.bp-trio .bp-ar{bottom:8px;transform:perspective(620px) rotateX(70deg) scale(.8)}.bpof .card{gap:8px;padding:10px 12px 12px}.bp-all .rwic{width:42px;height:36px}.bp-go,.bp-no{height:48px}}
 @media (prefers-reduced-motion:reduce){.bp-buy,.bp-buy .gl::before,.bp-top .tw,.bpc.no,.bp-road.just .bpc.b,.bpr>.or.pop{animation:none}.bp-road .ln i,#nav,#shell.passm #nav{transition:none}}

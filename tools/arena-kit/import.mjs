@@ -12,6 +12,12 @@
 //        a painted floor: one picture of the whole playfield, seen from straight above, its far end at the top, twice as long as it
 //        is wide. It is fitted to that shape (stretched a little, the rest cut off evenly), shrunk to what a battle shows and
 //        written as WebP. Needs sharp, from the node_modules folder the 3D arena is built with (tools/arena3d/build.mjs).
+//   node tools/arena-kit/import.mjs <picture.png> --kind ground --id yard-concrete
+//        the ground round an arena: one seamless square (shrunk to 1024), laid over and over. --id: the deck it is for (DECKS in
+//        js/arena-kit.js). Says so if its edges don't meet.
+//   node tools/arena-kit/import.mjs <picture.png> --kind around --id yard-concrete
+//        one big picture laid round the arena once, over its ground: 1:2 like a painted floor (1024x2048), the arena standing on the
+//        middle of it (AROUND in js/arena-kit.js; the template is arena-assets/guides/around-template.png). See-through parts stay so.
 //   node tools/arena-kit/import.mjs --meta arena-assets/props/chem-drum.json [<new file>]   re-measure with the same metadata
 //   node tools/arena-kit/import.mjs --all                                                    re-measure everything in arena-assets/
 //
@@ -106,6 +112,28 @@ export async function floorPicture(file, o = {}) {
   return { bytes, col: hex, thumb, notes, warnings };
 }
 
+// A ground from a picture: {bytes: the WebP the game gets, seam: how much more its edges differ where they meet than neighbours do inside}
+export async function groundPicture(file) {
+  const NM = process.env.LF_NODE_MODULES || path.join(os.homedir(), 'Desktop/umigo-2.0/node_modules');
+  let sharp; try { sharp = createRequire(path.join(NM, 'x.js'))('sharp'); } catch (e) { throw new Error(`a ground needs sharp to prepare its picture (not found in ${NM}; set LF_NODE_MODULES)`); }
+  const raw = await sharp(file).rotate().flatten({ background: '#808080' }).removeAlpha().toColourspace('srgb').png({ compressionLevel: 1 }).toBuffer({ resolveWithObject: true });
+  const { width: w, height: h } = raw.info; if (Math.abs(w / h - 1) > 0.02) throw new Error(`${w}x${h}: a ground is a square that repeats`);
+  const n = Math.min(1024, w), pic = await sharp(raw.data).resize(n, n, { fit: 'fill', kernel: 'lanczos3' }).png({ compressionLevel: 1 }).toBuffer(), d = await sharp(pic).greyscale().raw().toBuffer();
+  const gap = (a, b) => { let s = 0; for (let i = 0; i < n; i++) s += Math.abs(d[i * n + a] - d[i * n + b]) + Math.abs(d[a * n + i] - d[b * n + i]); return s / n / 2; };
+  let mid = 0; for (let k = 1; k < 32; k++) mid += gap(Math.round(n * k / 32) - 1, Math.round(n * k / 32)) / 31;
+  return { bytes: await sharp(pic).webp({ quality: 80, effort: 6, smartSubsample: true }).toBuffer(), seam: gap(n - 1, 0) / Math.max(0.5, mid), size: n };
+}
+
+// One big picture round the arena: {bytes, w, h, notes}. Keeps what is see-through
+export async function aroundPicture(file) {
+  const A = kit().AROUND, NM = process.env.LF_NODE_MODULES || path.join(os.homedir(), 'Desktop/umigo-2.0/node_modules');
+  let sharp; try { sharp = createRequire(path.join(NM, 'x.js'))('sharp'); } catch (e) { throw new Error(`it needs sharp to prepare its picture (not found in ${NM}; set LF_NODE_MODULES)`); }
+  const raw = await sharp(file).rotate().toColourspace('srgb').png({ compressionLevel: 1 }).toBuffer({ resolveWithObject: true }), { width: w, height: h } = raw.info;
+  if (Math.abs(h / w / (A.h / A.w) - 1) > 0.04) throw new Error(`${w}x${h}: the picture round an arena is ${A.w}x${A.h}, the template's shape`);
+  const W = Math.min(A.w, w), H = Math.round(W * A.h / A.w);
+  return { bytes: await sharp(raw.data).resize(W, H, { fit: 'fill', kernel: 'lanczos3' }).webp({ quality: 84, alphaQuality: 90, effort: 6, smartSubsample: true }).toBuffer(), w: W, h: H };
+}
+
 const order = ['format', 'id', 'kind', 'name', 'desc', 'rarity', 'file', 'source', 'tags', 'slots', 'fit', 'rotate', 'pivot', 'ground', 'offset', 'anim', 'w', 'h', 'rough', 'metal', 'gloss', 'notes', 'stats', 'col', 'thumb'];
 const tidy = m => Object.fromEntries(Object.keys(m).sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99)).map(k => [k, m[k]]));
 const dirOf = kind => path.join(ASSETS, kind + 's');
@@ -165,6 +193,21 @@ async function main() {
   if (o.id) meta.id = String(o.id);
   if (!meta.id) meta.id = kit().slug(path.basename(file).replace(/\.[^.]+$/, ''));
   if (o.kind) meta.kind = o.kind;
+  if (meta.kind === 'around') {
+    if (!kit().CATALOG.decks[meta.id]) { console.error(`${meta.id}: no deck has this id (DECKS in js/arena-kit.js)`); process.exit(1); }
+    const p = await aroundPicture(file), to = path.join(ASSETS, 'grounds', meta.id + '-around.webp');
+    console.log(`${meta.id} (around): ${p.w}x${p.h}, ${(p.bytes.length / 1024).toFixed(0)} KB${o.dry ? '' : '\n  -> ' + path.relative(ROOT, to)}`);
+    if (!o.dry) { fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, p.bytes); console.log('now run: node tools/arena-kit/pack.mjs'); }
+    return;
+  }
+  if (meta.kind === 'ground') {
+    if (!kit().CATALOG.decks[meta.id]) { console.error(`${meta.id}: no deck has this id (DECKS in js/arena-kit.js)`); process.exit(1); }
+    const p = await groundPicture(file), to = path.join(ASSETS, 'grounds', meta.id + '.webp');
+    console.log(`${meta.id} (ground): ${p.size}x${p.size}, ${(p.bytes.length / 1024).toFixed(0)} KB${o.dry ? '' : '\n  -> ' + path.relative(ROOT, to)}`);
+    if (p.seam > 1.8) console.log(`  ! its edges don't meet (${p.seam.toFixed(1)} times the difference inside it): lines will show where it repeats`);
+    if (!o.dry) { fs.mkdirSync(path.dirname(to), { recursive: true }); fs.writeFileSync(to, p.bytes); console.log('now run: node tools/arena-kit/pack.mjs'); }
+    return;
+  }
   if (o.name) meta.name = o.name;
   if (o.source) meta.source = o.source;
   if (o.tags) meta.tags = String(o.tags).split(',').filter(Boolean);

@@ -9,7 +9,7 @@
 // The pictures are rendered in Blender, into media/badpass: tools/bad_pass/screen.py.
 LFUI.add('badpass', (() => {
   const U = LFUI, P = () => LFPass, C = () => LF_CONFIG.pass, X = () => LF_CONFIG.chemical.name;
-  const ART = 'media/badpass/', PICS = ['hero', 'row', 'bar', 'flask', 'empty', 'tube', 'upgrade', 'claim', 'lock', 'bot-rubber', 'bot-splat', 'bot-graffiti', 'bot-chrome'].map(n => ART + n + '.webp?v=' + (n === 'hero' ? 4 : 1));
+  const ART = 'media/badpass/', PICS = ['hero', 'row', 'bar', 'flask', 'empty', 'tube', 'upgrade', 'claim', 'lock', 'bot-rubber', 'bot-splat', 'bot-graffiti', 'bot-chrome', 'arena-quantum-graffiti'].map(n => ART + n + '.webp?v=' + (n === 'hero' ? 4 : 1));
   let el = null, body = null, keepTop = null, asking = false, warm = null, rows = [], big = 0;
   const skin = id => (LF_CONFIG.skins || []).find(s => s.id === id) || {id, name: id};
   const pic = n => PICS.find(p => p.includes('/' + n + '.'));
@@ -33,8 +33,8 @@ LFUI.add('badpass', (() => {
 
   // ---------- the page ----------
   const qty = r => r.coins ? U.fmt(r.coins) : r.bucks ? U.fmt(r.bucks) : r.bundle ? '×' + (LF_CONFIG.bundles[r.bundle] || LF_CONFIG.bundles.elements) : r.skin ? U.esc(skin(r.skin).short || skin(r.skin).name) : '';
-  const icon = r => r.skin ? `<span class="bp-bot"><img src="${pic('bot-' + r.skin)}" alt=""></span>` : r.bucks ? `<span class="rwic bk">${U.ic('bucks')}</span>` : U.rwIcon(r);
-  const title = r => r.skin ? `${skin(r.skin).name} robot` : r.bucks ? `${r.bucks} ${LF_CONFIG.premium}` : LFMilestones.describe(r).title;
+  const icon = r => r.skin ? `<span class="bp-bot${r.arena ? ' ar' : ''}">${r.arena ? `<img class="bp-ar" src="${pic('arena-' + r.arena)}" alt="">` : ''}<img src="${pic('bot-' + r.skin)}" alt=""></span>` : r.bucks ? `<span class="rwic bk">${U.ic('bucks')}</span>` : U.rwIcon(r);
+  const title = r => r.skin ? `${skin(r.skin).name} robot${r.arena ? ' and arena' : ''}` : r.bucks ? `${r.bucks} ${LF_CONFIG.premium}` : LFMilestones.describe(r).title;
   const SAY = {claimed: 'claimed', ready: 'ready to claim', shut: 'unlock the Bad Pass to claim', locked: 'not reached yet'};
   const star = r => !!(r && (r.skin || r.case === 'advanced'));                  // worth a burst of gold behind it
   const isBig = n => n % C().big === 0;
@@ -117,14 +117,14 @@ LFUI.add('badpass', (() => {
       render(true);
       if (rw.bundle) H.reveal({mats: out.got.mats, bp: [], coins: 0}, {title: LFMilestones.describe(rw).title}, () => { U.refresh(); H.navUI(); });
       else if (rw.case) U.openCase(out.case.id, () => { render(true); H.navUI(); });
-      else if (rw.skin) fresh(out.skin);
+      else if (rw.skin) fresh(out.skin, rw.arena);
     }
     H.navUI();
   }
-  function fresh(s) {                   // a robot colour of your own: your robot in it, showing off, and a button to wear it
+  function fresh(s, arena) {            // a robot colour of your own: your robot in it, showing off, and a button to wear it. arena: the one that comes with it, shown after it
     if (!s) return;
     const sh = U.sheet(`<div class="bp-new" style="--sk:${s.col}"><span class="rays"></span><canvas aria-hidden="true"></canvas>${icon({skin: s.id})}</div><h2>${U.esc(s.name)}</h2>
-      <div class="bp-acts"><button class="bp-no" type="button" data-v="0">Later</button><button class="bp-go" type="button" data-v="1">Wear it</button></div>`, {mid: true, x: false, cls: 'bpsh bpof', onClose: () => setTimeout(() => { if (run) run.stop(); U.drop(sh.el); }, 220)});
+      <div class="bp-acts"><button class="bp-no" type="button" data-v="0">Later</button><button class="bp-go" type="button" data-v="1">Wear it</button></div>`, {mid: true, x: false, cls: 'bpsh bpof', onClose: () => setTimeout(() => { if (run) run.stop(); U.drop(sh.el); if (arena) ground(s, arena); }, 220)});
     const box = sh.el.querySelector('.bp-new'), A = window.LFAvatar, st = A && A.ok ? A.stage(box.querySelector('canvas')) : null; let run = null;
     if (st) {
       run = A.play(st, t => ({views: [{cam: A.orbit([0, 2, 24], 60, -0.28, 0.13, 28), floor: [{at: [0, 0], r: 23, col: [1, 0.8, 0.38, 0.3], ring: 0.45}], figs: [{pose: A.pose(LFProgress.pro.cele, t), suit: A.suit(s.id), rim: [0.45, 0.36, 0.17]}]}]}), {still: 1.4});
@@ -133,6 +133,15 @@ LFUI.add('badpass', (() => {
     U.H.sfx('promo'); U.confetti();
     for (const b of sh.el.querySelectorAll('[data-v]')) b.addEventListener('click', () => {
       if (b.dataset.v === '1' && LFProgress.setSkin(s.id)) { U.H.sfx('tick'); U.H.buzz(10); if (typeof HOMEBOT !== 'undefined') HOMEBOT.draw(); }
+      sh.close();
+    });
+  }
+  function ground(s, id) {              // the arena that comes with it, and a button to fight in it from now on (its floor puts the whole of it on: js/core/mylab.js)
+    const sh = U.sheet(`<div class="bp-new land" style="--sk:${s.col}"><span class="rays"></span><img src="${pic('arena-' + id)}" alt=""></div><h2>${U.esc(s.name)} Arena</h2>
+      <div class="bp-acts"><button class="bp-no" type="button" data-v="0">Later</button><button class="bp-go" type="button" data-v="1">Use it</button></div>`, {mid: true, x: false, cls: 'bpsh bpof', onClose: () => setTimeout(() => U.drop(sh.el), 220)});
+    U.H.sfx('promo'); U.confetti();
+    for (const b of sh.el.querySelectorAll('[data-v]')) b.addEventListener('click', () => {
+      if (b.dataset.v === '1') { const E = LFMyLab.session(LFArenaKit.home()); if (E.equip('floor:' + id).ok) { LFMyLab.commit(E.out()); U.H.lab.battle(); U.H.lab.done(); U.H.sfx('tick'); U.H.buzz(10); } }
       sh.close();
     });
   }
@@ -153,11 +162,12 @@ LFUI.add('badpass', (() => {
     const tile = (ic, n, name) => `<span role="img" aria-label="${n} ${name}">${ic}<b class="q">${n}</b></span>`;
     const all = `<div class="bp-all">${tile(U.rwIcon({case: 'advanced'}), '×' + sum(r => r.case ? 1 : 0), 'specimen cases')}${tile(U.rwIcon({coins: 1}), U.fmt(sum(r => r.coins)), 'credits')}${tile(`<span class="rwic bk">${U.ic('bucks')}</span>`, U.fmt(sum(r => r.bucks)), 'platinum')}${tile(U.rwIcon({bundle: 'big'}), '×' + sum(r => r.bundle ? B[r.bundle] || B.elements : 0), 'atoms')}</div>`;
     const line = [bots[1], bots[0], ...bots.slice(2)].filter(Boolean);            // (the one that is yours at once stands near the middle, in front)
-    if (!await offer('all', `<div class="bp-trio${line.length > 3 ? ' four' : ''}" aria-hidden="true"><i class="rays"></i>${line.map(b => `<img src="${pic('bot-' + b)}" alt="">`).join('')}</div><h2>Unlock the Bad Pass</h2>${all}`, C().price, 'Unlock the Bad Pass', L)) return;
+    if (!await offer('all', `<div class="bp-trio${line.length > 3 ? ' four' : ''}" aria-hidden="true"><i class="rays"></i>${L[0].arena ? `<span class="bp-ar"><img src="${pic('arena-' + L[0].arena)}" alt=""></span>` : ''}${line.map(b => `<img src="${pic('bot-' + b)}" alt="">`).join('')}</div><h2>Unlock the Bad Pass</h2>${all}`, C().price, 'Unlock the Bad Pass', L)) return;
     if (!LFProgress.buyPass()) { U.H.sfx('tick'); return render(true); }
     U.H.play('buy', {own: true}); U.H.buzz([30, 60, 30, 60, 50]);
     render(true); U.H.navUI(); U.confetti(); U.pass.unlocked();
     const road = body.querySelector('.bp-road'); road.classList.add('just'); setTimeout(() => road.classList.remove('just'), 1500);   // the lane lights up from where you are
+    go(1, true); setTimeout(() => { if (U.H.scr === 'pass' && !document.querySelector('.sh') && P().stateOf(LFProgress.pro, 'b', 1) === 'ready') claim('b', 1); }, U.reduce() ? 0 : 1300);   // and the gift for buying it: tier 1's, handed over at once
   }
   // the rest of the tier you are on: the next one, and its two rewards
   async function fill() {

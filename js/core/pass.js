@@ -28,7 +28,8 @@ window.LFPass = (() => {
     const r = rec(pro), rw = reward(lane, n);
     if (r.got[lane + n] && !(rw && rw.skin && !pro.skins.includes(rw.skin))) return 'claimed';   // (a tier claimed when it held something else still owes you the robot colour it holds now)
     if (at(pro).tier < n) return 'locked';
-    return lane === 'b' && !r.own ? 'shut' : 'ready';
+    if (lane === 'b' && !r.own) return 'shut';
+    return rw && rw.skin && pro.skins.includes(rw.skin) ? 'claimed' : 'ready';   // (a colour you have already, from a tier that held it before or a gift: nothing left to hand over)
   }
   function ready(pro) {               // how many rewards wait to be claimed
     let k = 0; const t = at(pro).tier;

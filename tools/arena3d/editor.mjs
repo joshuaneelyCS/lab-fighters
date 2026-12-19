@@ -60,7 +60,7 @@ function build3d() {
   sun.shadow.camera.near = 100; sun.shadow.camera.far = 3000; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.6; sun.shadow.radius = 2.5;
   scene.add(sun, sun.target);
   LIT.mask.value = new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); LIT.mask.value.needsUpdate = true;
-  room = makeRoom({ lit, env: () => scene.environment, fit: h => K.layoutFit(h), cam: h => K.camFor(h), world: () => Object.assign({ animated: K.BUDGET.animated }, K.WORLD) });
+  room = makeRoom({ lit, env: () => scene.environment, fit: h => K.layoutFit(h), around: K.AROUND, cam: h => K.camFor(h), world: () => Object.assign({ animated: K.BUDGET.animated }, K.WORLD) });
   scene.add(room.group);
   orbitCam = new PerspectiveCamera(38, 1, 5, 8000);
   battleCam = new PerspectiveCamera(30, 1, 5, 8000); battleCam.matrixAutoUpdate = false; battleCam.matrixWorldAutoUpdate = false;
