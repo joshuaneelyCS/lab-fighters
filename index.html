@@ -676,7 +676,7 @@ body.club:not(.pt) #duel{position:absolute;top:calc(100% + 6px);left:max(12px,en
 <link rel="stylesheet" href="css/social.css?v=8">
 <link rel="stylesheet" href="css/send.css?v=1">
 <link rel="stylesheet" href="css/sandbox.css?v=2">
-<link rel="stylesheet" href="css/customize.css?v=8">
+<link rel="stylesheet" href="css/customize.css?v=9">
 <link rel="stylesheet" href="css/look.css?v=11">
 <link rel="stylesheet" href="css/panels.css?v=3">
 <link rel="stylesheet" href="css/avatar.css?v=9">
@@ -1517,7 +1517,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/core/labs.js?v=2"></script>
 <script src="js/core/level.js?v=5"></script>
 <script src="js/core/rating.js?v=3"></script>
-<script src="js/core/cosmetics.js?v=5"></script>
+<script src="js/core/cosmetics.js?v=6"></script>
 <script src="js/core/pass.js?v=4"></script>
 <script src="js/core/daily.js?v=1"></script>
 <script src="js/core/heap.js?v=1"></script>
@@ -1576,10 +1576,10 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script src="js/ui/dev.js?v=13"></script>
 <script src="js/music.js?v=1" async onload="window.dispatchEvent(new Event('lf-music'))"></script>
 <script src="js/camera.js?v=1"></script>
-<script src="js/arena-kit.js?v=8"></script>
-<script src="js/arena-floors.js?v=1127e8e5cb"></script>
-<script src="js/core/mylab.js?v=4"></script>
-<script src="js/ui/customize.js?v=6"></script>
+<script src="js/arena-kit.js?v=9"></script>
+<script src="js/arena-floors.js?v=1732336072"></script>
+<script src="js/core/mylab.js?v=5"></script>
+<script src="js/ui/customize.js?v=7"></script>
 <script src="js/ui/station-rig.js?v=2"></script>
 <script src="js/ui/station-gl.js?v=6"></script>
 <script src="js/ui/station.js?v=21"></script>
@@ -9393,7 +9393,7 @@ function modFloor() {              // the playfield's floor as the modular arena
 const A3DRAWN = new Set(['crawl', 'idle', 'cell', 'climb', 'feed', 'chew', 'gnaw', 'held', 'fly']);   // the crawler states it is seen in (a model in each)
 let engine = null;
 function engine3d() {              // the 3D engine and its models (window.LFArena3D, LFArenaModels): fetched once, for whoever asks first (the arena, the progression cases); asked again if it couldn't be
-  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=45'), loadJs('js/arena-models.js?v=9')]).catch(e => { engine = null; throw e; }));
+  return engine || (engine = Promise.all([loadJs('js/arena3d.js?v=46'), loadJs('js/arena-models.js?v=9')]).catch(e => { engine = null; throw e; }));
 }
 function arena3d() {              // fetch the 3D arena, once: the engine, then the models; it takes over as soon as they're ready
   if (A3.want) return; A3.want = true;
@@ -9936,7 +9936,7 @@ function gateLook() {             // the striped wall: how far up, its siren lig
 }
 function drawTape() {             // the hazard tape left on the floor where the striped wall stood: under it while it stands, and there the rest of the match once it drops (you throw over it)
   if (!G || !(G.gate > 0 || G.gdown != null)) return;
-  if (modOn() && MOD.spec.lights.mid) return;   // (with the disco's lights the line of light across the middle is there instead)
+  if (modOn() && (MOD.spec.lights.mid || MOD.spec.markings.center === 'spray')) return;   // (with the disco's lights the line of light across the middle is there instead; with the spray tape, the painted one)
   if (!gateTape) gatePaint();
   const tw = C.gateT * GATE_TAPE;
   ctx.save(); ctx.globalAlpha = 0.96; ctx.drawImage(gateTape, 0, H / 2 - tw / 2, C.W, tw); ctx.restore();
@@ -13386,7 +13386,7 @@ const HOST = {
 function start(data) {
   if (data && data.rec) rec = data.rec;
   if (data && typeof data.muted === 'boolean') muted = data.muted;
-  LFCosmetics.bind({get: () => LFSave.pro ? (LFSave.pro.cosmetics = LFSave.pro.cosmetics || {v: 1, own: {}}) : null, save: () => LFSave.persist()});   // lab items you own live in the save (js/core/cosmetics.js)
+  LFCosmetics.bind({get: () => LFSave.pro ? (LFSave.pro.cosmetics = LFSave.pro.cosmetics || {v: 1, own: {}}) : null, save: () => LFSave.persist(), skins: () => LFSave.pro ? LFSave.pro.skins : []});   // lab items you own live in the save (js/core/cosmetics.js)
   LFProgress.init(HOST); LFUI.init(HOST);
   if (!window.LF_LAB) LFBalanceNet.start(balanceSet);   // the balance that is out: the one this phone heard of last, and a newer one when the server says (js/net/balance.js)
   fit(); reset();

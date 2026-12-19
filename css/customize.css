@@ -79,7 +79,7 @@
 /* an item: its picture in a frame of its rarity's colour, its name; what's on, locked, new */
 .ml-card{position:relative;flex:none;display:grid;grid-template-rows:70px 1fr;width:86px;padding:0;border-radius:15px;background:#160d27;box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--rc) 45%,#d9b8ff33);overflow:hidden;transition:transform .12s,box-shadow .15s}
 .ml-card:active{transform:translateY(2px) scale(.98)}
-.ml-th{display:grid;place-items:center;background:radial-gradient(90% 80% at 50% 30%,color-mix(in srgb,var(--rc) 26%,#3d2763),#160d27 80%)}
+.ml-th{display:grid;height:70px;overflow:hidden;place-items:center;background:radial-gradient(90% 80% at 50% 30%,color-mix(in srgb,var(--rc) 26%,#3d2763),#160d27 80%)}
 .ml-th img{width:100%;height:100%;object-fit:cover;display:block}
 .r-common .ml-th img,.r-rare .ml-th img,.r-epic .ml-th img,.r-legendary .ml-th img{image-rendering:auto}
 .ml-ph{width:34px;height:34px;border-radius:50%;border:3px solid #ffffff1f;border-top-color:#ffffff66;animation:mlSpin 1s linear infinite}
@@ -88,8 +88,8 @@
 .ml-card.on{box-shadow:0 0 0 2.5px #e9c9ff,0 0 20px #b14bffcc}
 .ml-on{position:absolute;top:4px;right:4px;display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:linear-gradient(#b9f53f,#2fb512);box-shadow:0 0 0 2px #130b22}
 .ml-on .mi{width:14px;height:14px;stroke-width:3.4}
-.ml-lk{position:absolute;inset:0 0 auto 0;height:70px;display:grid;place-items:center;background:#0f091ba6}
-.ml-lk .mi{width:26px;height:26px}
-.ml-card.locked .ml-th img{filter:grayscale(1) brightness(.6)}
+.ml-lk{position:absolute;inset:0 0 auto 0;height:70px;display:grid;place-items:center;background:#0f091b4d}
+.ml-lk .mi{width:26px;height:26px;filter:drop-shadow(0 1px 3px #000c)}
+.ml-card.locked .ml-th img{filter:grayscale(.3) brightness(.75)}
 .ml-new{position:absolute;top:5px;left:5px;padding:2px 5px;border-radius:6px;background:#ff3b52;font:800 10px/1 var(--text);font-style:normal;letter-spacing:.08em;box-shadow:0 0 0 1.5px #04141b}
 

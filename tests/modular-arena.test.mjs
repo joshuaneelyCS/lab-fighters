@@ -41,6 +41,7 @@ const K = globalThis.LFArenaKit, A = globalThis.LFArenaAssets.assets;
   const tall = K.occludes(H => ({ x0: 150, x1: 250, y0: H + 4, y1: H + 12, z0: 0, z1: 1200 })), low = K.occludes(H => ({ x0: 150, x1: 250, y0: H + 4, y1: H + 12, z0: 0, z1: 40 }));
   const side = K.occludes(H => ({ x0: -120, x1: -20, y0: 100, y1: 300, z0: 0, z1: 400 }));
   check('the camera check sees what would hide part of the board (tall, just past your end), and passes what wouldn\'t', !!tall && !low && !side, { tall, low, side });
+  check('the Paint Yard is bare: a lab that puts it on keeps its props, but they don\'t stand there', (() => { const c = K.validate(Object.assign(K.preset('lab'), { deck: 'yard-concrete' })).config; return c.props.length === 5 && K.resolve(c).props.length === 0 && K.resolve(K.preset('lab')).props.length === 5; })());
   const ok = K.validate({ theme: 'lab', props: [{ asset: 'beacon-pole', at: [-60, 300], from: 'far' }, { asset: 'chem-drum', slot: 'corner-fr' }] });
   check('props beside the playfield and on slots are fine', ok.ok, ok.errors);
   check('a prop where the DJ booth goes is allowed with a warning', K.validate({ theme: 'lab', props: [{ asset: 'chem-drum', at: [300, -60], from: 'far' }] }).warnings.some(w => /dj-booth/.test(w)));

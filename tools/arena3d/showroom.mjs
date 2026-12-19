@@ -15,10 +15,11 @@
 //   lab.view(mode, cam)  'orbit' (the free camera) or 'battle' (cam: js/camera.js's camera for a battle on this screen)
 //   lab.home(ms)         the free camera back to its first view; lab.fly(to, ms); lab.inset(top, bottom): the edges the menus cover
 //   lab.floorAt(x, y)    the board point under a point of the screen; lab.project(x, y, z): the other way
-//   lab.thumb(kind, id)  a picture for the inventory: a floor, an outer floor or a wall, as its own picture paints it
+//   lab.thumb(kind, id)  a picture for the inventory: a floor, an outer floor, a wall or spray-painted lines or pipes, as its own picture paints it
 import { PerspectiveCamera, Vector3 } from 'three';
 import { paintFloor, hash } from './room.mjs';
 import { aimCamera } from './look.mjs';
+import { sprayTape, sprayLine, sprayPipe } from './spray.mjs';
 
 const D2R = Math.PI / 180;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -175,9 +176,30 @@ export function makeShowroom(X) {
 
   // ---------------------------------------------------------------- pictures: what the inventory shows
   const THUMB = new Map();
+  function sprayed(kind, C, id, px) {   // spray-painted lines or pipes, from the paint that goes on them (undefined: something else's picture; null: the screen draws it)
+    if (kind !== 'markings' && kind !== 'railing') return undefined;
+    const p = (kind === 'markings' ? C.markings : C.railings)[id]; if (!p || p.ends !== 'spray' && p.style !== 'pipes') return null;
+    const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d');
+    g.fillStyle = '#4b4c56'; g.fillRect(0, 0, px, px);
+    if (kind === 'markings') {          // the tape across both ends, the line across the middle
+      const w = 110, k = px / w, t = 24 * k;
+      g.drawImage(sprayTape(w, 16, k * 1.5, p.sprays, 11, false), 0, px * 0.05, px, t); g.drawImage(sprayTape(w, 16, k * 1.5, p.sprays, 29, true), 0, px * 0.95 - t, px, t);
+      const l = sprayLine(400, 16, 3, p.centerCol, p.dots, 7), q = l.width * 0.2; g.drawImage(l, q * 0.95, 0, q, l.height, 0, px / 2 - px * 0.1, px, px * 0.2);
+    } else {                            // a pipe across the picture, a clamp round it with its light
+      const pipe = sprayPipe(34, 90, 180, 360, p.sprays, 'col', 5), y = px * 0.24, h = px * 0.5;
+      g.fillStyle = '#1b1c23'; g.fillRect(0, px * 0.66, px, px * 0.2);
+      g.save(); g.translate(0, y + h); g.rotate(-Math.PI / 2); g.drawImage(pipe, 45, 0, 90, 360, 0, 0, h, px); g.restore();
+      const round = (x, w, y0, hh, col) => { g.fillStyle = col; g.fillRect(x, y0, w, hh); const s = g.createLinearGradient(0, y0, 0, y0 + hh); s.addColorStop(0, 'rgba(0,0,0,.45)'); s.addColorStop(0.28, 'rgba(255,255,255,.34)'); s.addColorStop(0.5, 'rgba(0,0,0,.05)'); s.addColorStop(1, 'rgba(0,0,0,.72)'); g.fillStyle = s; g.fillRect(x, y0, w, hh); };
+      round(0, px, y, h, 'rgba(0,0,0,0)');
+      round(px * 0.3, px * 0.4, y - px * 0.03, h + px * 0.06, '#33353e'); for (const x of [0.27, 0.65]) round(px * x, px * 0.08, y - px * 0.06, h + px * 0.12, p.post);
+      g.save(); g.shadowColor = C.lights.spray.tubes[0]; g.shadowBlur = px * 0.09; g.fillStyle = '#c9f8ff'; for (let i = 0; i < 2; i++) g.fillRect(px * 0.385, y + h * 0.34, px * 0.23, px * 0.085); g.restore();
+    }
+    return c.toDataURL('image/png');
+  }
   function thumb(kind, id, px = 160) {  // a floor, outer floor or wall as its own picture paints it
     const k = kind + '|' + id + '|' + px; if (THUMB.has(k)) return THUMB.get(k);
     const K = window.LFArenaKit; if (!K) return null;
+    const paint = sprayed(kind, K.CATALOG, id, px); if (paint !== undefined) { if (paint) THUMB.set(k, paint); return paint; }
     const part = kind === 'floor' ? K.CATALOG.floors[id] : kind === 'deck' ? K.CATALOG.decks[id] : kind === 'walls' ? K.CATALOG.walls[id] : null;
     if (!part || kind === 'walls' && !part.col) return null;
     if (part.thumb) { THUMB.set(k, part.thumb); return part.thumb; }   // (a painted floor brings a small picture of itself)

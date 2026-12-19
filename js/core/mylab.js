@@ -44,6 +44,7 @@
       case 'floor': {                  // a painted floor is the whole design: it goes on without lines (they can be put on after it)
         const F = K().CATALOG.floors[ref]; cfg.floor = ref;
         if (F && F.layout) cfg.markings = 'none';
+        if (F && F.set) for (const [k, v] of Object.entries(F.set)) setPart(cfg, k, v);   // (a floor with an arena of its own brings its lines, walls and lights)
         break;
       }
       default: cfg[part] = ref;

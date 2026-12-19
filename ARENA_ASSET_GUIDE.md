@@ -80,10 +80,12 @@ What the camera shows outside the playfield, on the reference phone:
 
 | Region | Visible? |
 |---|---|
-| Far end: deck from y = 0 back to about y = −79 | Yes, though the foe's bar covers its top 38 points. |
-| Sides | About 35 units past each side at the far end, narrowing to nothing at your end. Side and far-corner props are half in view. |
-| Your end | The near curb, then your cards. |
+| Far end: deck from y = 0 back to about y = −145 | Yes (measured 2026-12-18 with the phone's safe areas). The foe's name, cards and the clock cover its corners; the middle is free. |
+| Sides | About 32 units past each side at the far end, 18 at the middle, 4 at your end. The railing takes 12 of them. Side and far-corner props are half in view. |
+| Your end | The near curb, then 80 to 105 units of deck. Your cards cover the middle. |
 | Bench, back wall, wall banners | **Not visible** on this phone. They show on wider screens (iPad-shaped: H = 533 shows the bench and wall), in the editor, and later in home-arena views. |
+
+How far back the far end shows on other phones: y = −157 (Air), −154 (16 and 17 Pro), −153 (15, 16), −145 (13 mini), −137 (14), −133 (11), −103 (SE).
 
 Because the camera looks almost straight down from high up, height leans away from the board on screen. A prop beside the board, or past the far end, can never cover the board. Only something very tall just behind your end could, which is why the 40-unit cap applies there.
 The editor draws the visible floor as a dashed outline and shades the HUD bands in its **Battle camera** view.
@@ -457,3 +459,19 @@ Large, clear shapes, calm enough that small game pieces stand out on it. Avoid o
 Polished, colourful mobile-game style, even lighting. No shadows, glare, vignette, walls, railings, objects, characters,
 text, logos, rounded corners, or margin around the floor.
 ```
+
+## 21. The ground round the arena (the Quantum Graffiti yard)
+
+The Bad Pass's Quantum Graffiti suit (tier 20) brings an arena of its own: theme `graffiti`. Its parts are the floor `quantum-graffiti`, the tape and middle line `spray-tape`, the railing `pipe-rail`, the lights `spray` and the setting `yard`. The floor's `set` in `js/arena-kit.js` puts all of them on in one tap. `WITH` in `js/core/cosmetics.js` ties them to the suit, so the test unlock doesn't open them. The tape, the line and the pipes' paint are drawn by `tools/arena3d/spray.mjs`.
+
+The yard is plain concrete until its art is made. It takes three flat pictures, drawn the way the battle camera sees them:
+
+| Picture | Size | Where it goes | What a phone shows of it |
+|---|---|---|---|
+| Top | 1536×512 (3:1) | Its bottom edge meets the back of the far railing; as wide as the screen | The bottom three quarters |
+| Bottom | 1536×512 (3:1) | Its top edge meets the front of the near railing | The top 60% |
+| Ground | 1024×1024, seamless | Everywhere else: 4×4 slabs, 400×400 units a tile | A thin strip down each side |
+
+`arena-assets/guides/` has the two size guides (what is covered, what is free) and `PASTE-THIS.md`, the message for the chat that makes the pictures.
+
+For a small picture from another part of the floor in Edit Lab, `import.mjs` takes `--thumbAt` (0 = the far end, 1 = your end; the middle if left out).

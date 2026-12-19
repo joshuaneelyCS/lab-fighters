@@ -35,7 +35,7 @@ const SETS = Object.keys(K.CATALOG.settings);
 {
   const all = CO.items(), cats = CO.CATS.map(c => [c.id, CO.inCat(c.id).length]);
   check('five tabs (floor, walls, top, mood, setting), each with items to pick', JSON.stringify(CO.CATS.map(c => c.id)) === '["floors","walls","top","mood","setting"]' && cats.every(([, n]) => n >= 4), cats);
-  check('the walls tab: two walls (glass, bars), and apart from them two lights (yellow, disco); no edges or lamp colours', JSON.stringify(CO.inCat('walls').map(i => i.id)) === '["railing:glass-rail","railing:bar-rail","lights:yellow","lights:disco"]' && !all.some(i => i.part === 'curb' || i.part === 'accent'), CO.inCat('walls').map(i => i.id));
+  check('the walls tab: two walls (glass, bars), and apart from them two lights (yellow, disco), each with one more that comes with the Quantum Graffiti suit; no edges or lamp colours', JSON.stringify(CO.inCat('walls').map(i => i.id)) === '["railing:glass-rail","railing:bar-rail","railing:pipe-rail","lights:yellow","lights:disco","lights:spray"]' && !all.some(i => i.part === 'curb' || i.part === 'accent'), CO.inCat('walls').map(i => i.id));
   check('every item has an id, name, few-word description, rarity, picture, asset, unlock rule and (no) price', all.every(i => i.id && i.name && i.desc && i.desc.split(' ').length <= 6 && CO.RARITY[i.rarity] && i.thumb && i.asset && i.unlock && i.price === null),
     all.filter(i => !(i.id && i.name && i.desc && i.desc.split(' ').length <= 6)).map(i => i.id));
   check('ids are unique; nothing placed (props, decals, signs) is in it', new Set(all.map(i => i.id)).size === all.length && !all.some(i => ['prop', 'decal', 'banner', 'ambience', 'deck', 'walls', 'platform'].includes(i.part)), all.length);
@@ -76,7 +76,24 @@ const SETS = Object.keys(K.CATALOG.settings);
   check('...but what you do own stays', ML.session(cave).out().deck === 'cave-rock');
   check('...and a locked item can\'t be put on', ML.session(K.home()).equip('setting:lava').why === 'Locked');
   globalThis.LF_CONFIG = { lab: { devUnlockAll: true } };
-  check('with the test unlock (for now) every item can be tried', CO.items().every(i => CO.owned(i.id)) && CO.source('setting:lava') === 'dev');
+  check('with the test unlock (for now) every item can be tried, except what comes with a robot suit', CO.items().every(i => CO.owned(i.id) === !i.unlock.skin) && CO.source('setting:lava') === 'dev');
+}
+{
+  // the Quantum Graffiti suit's own arena (the Bad Pass): five items that are yours with the suit, and no other way
+  const FIVE = ['floor:quantum-graffiti', 'markings:spray-tape', 'railing:pipe-rail', 'lights:spray', 'setting:yard'];
+  let skins = []; const own = { v: 1, own: {} }; CO.bind({ get: () => own, save: () => {}, skins: () => skins });
+  check('exactly those five come with the suit, and the suit is a real one', JSON.stringify(CO.items().filter(i => i.unlock.skin).map(i => i.id).sort()) === JSON.stringify([...FIVE].sort()) && CO.items().filter(i => i.unlock.skin).every(i => i.unlock.skin === 'graffiti'));
+  check('without the suit they are locked, test unlock or not', FIVE.every(i => !CO.owned(i) && CO.source(i) === null) && ML.session(K.home()).equip(FIVE[0]).why === 'Locked');
+  const g = K.validate(K.preset('graffiti')).config;
+  const bare = ML.session(g).out();
+  check('...and never reach the lab you fight in', bare.floor !== 'quantum-graffiti' && bare.markings !== 'spray-tape' && bare.railing.style !== 'pipe-rail' && bare.lights !== 'spray' && bare.deck !== 'yard-concrete', bare);
+  skins = ['dev']; check('the game\'s maker can look at them', FIVE.every(i => CO.owned(i)));
+  skins = ['graffiti']; check('with the suit all five are yours', FIVE.every(i => CO.owned(i) && CO.source(i) === 'skin'));
+  const was = K.home(), E = ML.session(was), on = c => [c.floor, c.markings, c.railing.style, c.lights, c.deck].join();
+  E.equip(FIVE[0]);
+  check('its floor puts the whole arena on in one tap', on(E.out()) === 'quantum-graffiti,spray-tape,pipe-rail,spray,yard-concrete', on(E.out()));
+  E.undo(); check('...and one undo takes it all off again', on(E.out()) === on(ML.session(was).out()), on(E.out()));
+  const v = K.validate(g); check('the arena is a theme too, and the other player is sent all of it', v.ok && on(K.validate(K.wire(v.config)).config) === on(g), K.validate(K.wire(v.config)).errors);
 }
 {
   const E = ML.session(K.home());

@@ -207,7 +207,7 @@ LFUI.add('customize', (() => {
       while (S.thumbQ.length && S.open) {
         const it = S.thumbQ.shift(); if (THUMBS.has(it.id)) continue;
         let v = null;
-        try { v = it.part === 'floor' ? lab.thumb('floor', it.ref, 160) : it.part === 'setting' ? await settingPic(it) : null; if (!v) v = swatch(it); } catch (e) { v = swatch(it); }
+        try { v = ['floor', 'markings', 'railing'].includes(it.part) ? lab.thumb(it.part, it.ref, 160) : it.part === 'setting' ? await settingPic(it) : null; if (!v) v = swatch(it); } catch (e) { v = swatch(it); }
         if (v) { THUMBS.set(it.id, v); for (const b of el.querySelectorAll(`.ml-card[data-id="${CSS.escape(it.id)}"] .ml-th`)) b.innerHTML = `<img src="${v}" alt="">`; }
         await new Promise(r => setTimeout(r, 0));
       }
@@ -298,9 +298,10 @@ LFUI.add('customize', (() => {
     info(it);
   }
   function pop(id) { const b = el.querySelector(`.ml-card[data-id="${CSS.escape(id)}"]`); if (b) { b.classList.remove('ml-pop'); void b.offsetWidth; b.classList.add('ml-pop'); } }
+  const suitName = id => ((LF_CONFIG.skins || []).find(s => s.id === id) || {name: id}).name;
   function info(it) {
     const R = CO().RARITY[it.rarity] || CO().RARITY.common, src = CO().source(it.id);
-    tip(`<b>${U.esc(it.name)}</b><i class="ml-rar" style="--rc:${R.col}">${R.name}</i>${it.desc ? `<span>${U.esc(it.desc)}</span>` : ''}${src === 'dev' ? '<em>Test unlock</em>' : ''}`, 2400);
+    tip(`<b>${U.esc(it.name)}</b><i class="ml-rar" style="--rc:${R.col}">${R.name}</i>${it.desc ? `<span>${U.esc(it.desc)}</span>` : ''}${src === 'dev' ? '<em>Test unlock</em>' : !src && it.unlock.skin ? `<em>${U.esc(suitName(it.unlock.skin))} suit</em>` : ''}`, 2400);   // (locked: the suit it comes with)
   }
   function tip(html, ms = 0) {
     const t = $('.ml-tip'); clearTimeout(S.tipT);

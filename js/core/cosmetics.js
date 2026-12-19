@@ -6,13 +6,14 @@
 //
 // Ownership lives in the save (pro.cosmetics, js/core/save.js), written with the rest in one go, so a reward that hands out an item
 // (a case, the shop, an achievement, a season, a level) is never half-saved. Items in the Classic Lab are everyone's from the start.
-// While LF_CONFIG.lab.devUnlockAll is on (for now: nothing is sold or won yet), every item is available to try.
+// While LF_CONFIG.lab.devUnlockAll is on (for now: nothing is sold or won yet), every item is available to try, except what comes
+// with a robot suit (WITH): those are yours while the suit is, and nobody else's.
 //
 //   LFCosmetics.items()           every item: {id, part, ref, name, desc, cat, group, rarity, theme, thumb, asset, unlock, price}
 //   LFCosmetics.item(id)          one item; byPart(part, ref): the item for a catalogue part
 //   LFCosmetics.inCat(cat)        a category's items, in the order the inventory shows them
 //   LFCosmetics.owned(id)         whether the player has it; grant(id, source): give it (saved); seen(id): no longer new
-//   LFCosmetics.bind({get, save}) where ownership is kept (index.html binds the save; the tests their own)
+//   LFCosmetics.bind({get, save, skins}) where ownership is kept (index.html binds the save; the tests their own); skins(): the robot suits you own
 //   LFCosmetics.register(item)    a cosmetic from elsewhere in the game ('victory:<id>', js/cine.js); extras(part): those
 (function () {
   const G = typeof globalThis !== 'undefined' ? globalThis : window;
@@ -42,11 +43,15 @@
   const DRESS = {
     'floor:lab-tile': ['Classic lab tiles.', 'common'],
     'floor:concrete-pad': ['Poured concrete.', 'common'],
+    'floor:quantum-graffiti': ['Sprayed concrete.', 'legendary'],
     'markings:lab-hazard': ['Hazard stripes, dashed middle.', 'common'],
     'markings:none': ['Just the floor.', 'common'],
     'markings:clean': ['Plain lines.', 'common'],
     'markings:neon-lines': ['Cyan glow stripes.', 'rare'],
     'markings:toxic-lines': ['Acid-green stripes.', 'epic'],
+    'markings:spray-tape': ['Brush-painted tape.', 'legendary'],
+    'railing:pipe-rail': ['Painted pipes, neon clamps.', 'legendary'],
+    'lights:spray': ['Cyan and pink neon.', 'legendary'],
     'railing:glass-rail': ['Safety glass on steel posts.', 'common'],
     'railing:bar-rail': ['Dark steel bars.', 'common'],
     'lights:yellow': ['Warm yellow lights.', 'common'],
@@ -67,12 +72,16 @@
     'setting:underground': ['A lab deep underground.', 'common'],
     'setting:night-lab': ['The lab after dark.', 'rare'],
     'setting:toxic-lab': ['The containment wing.', 'epic'],
+    'setting:yard': ['A concrete paint yard.', 'legendary'],
     'setting:rooftop': ['A sunny rooftop.', 'rare'],
     'setting:cave': ['A cave lit by crystals.', 'epic'],
     'setting:mansion': ['A mansion\'s ballroom.', 'epic'],
     'setting:lava': ['An island in a lava lake.', 'legendary']
   };
-  const THEMEOF = {lab: 'Classic Lab', 'night-shift': 'Night Shift', toxic: 'Toxic Lab'};
+  // what comes with a robot suit (its id in LF_CONFIG.skins) and no other way: the Bad Pass's Quantum Graffiti brings its own arena. The
+  // game's maker (the phone with the 'dev' suit: LFProgress.maker) has them too, to look at them
+  const WITH = {'floor:quantum-graffiti': 'graffiti', 'markings:spray-tape': 'graffiti', 'railing:pipe-rail': 'graffiti', 'lights:spray': 'graffiti', 'setting:yard': 'graffiti'};
+  const THEMEOF = {graffiti: 'Quantum Graffiti', lab: 'Classic Lab', 'night-shift': 'Night Shift', toxic: 'Toxic Lab'};
 
   // ---------------------------------------------------------------- the registry, made from the catalogue
   let ALL = null, BY = null;
@@ -91,7 +100,7 @@
         cat: CATS.find(c => c.parts.includes(part)).id, group: GROUPS[part] || '', theme: o.theme || null, themeName: THEMEOF[o.theme] || null,
         thumb: {kind: part, ref},                           // how the inventory draws its picture
         asset: {kind: part, ref},                           // what it puts in the arena config
-        unlock: st ? {starter: true} : {via: ['case', 'shop', 'season']},   // how it is won (none of these hand anything out yet)
+        unlock: st ? {starter: true} : WITH[id] ? {skin: WITH[id]} : {via: ['case', 'shop', 'season']},   // how it is won (none of these hand anything out yet; skin: it comes with that suit)
         price: null                                         // what it costs in the shop, once it is sold: {coins} or {bucks}
       }, o.extra || {}));
       BY.set(id, ALL[ALL.length - 1]);
@@ -131,11 +140,12 @@
   const doc = () => { const d = bound ? bound.get() : mem; if (d && !d.own) d.own = {}; return d || mem; };
   const persist = () => { if (bound && bound.save) bound.save(); };
   const devAll = () => { const L = G.LF_CONFIG && G.LF_CONFIG.lab; return !L || L.devUnlockAll !== false; };
+  const suit = id => { const s = bound && bound.skins ? bound.skins() || [] : []; return s.includes(id) || s.includes('dev'); };
   function owned(id) {
     const it = item(id); if (!it) return false;
-    return !!it.unlock.starter || !!doc().own[id] || devAll();
+    return !!it.unlock.starter || !!doc().own[id] || (it.unlock.skin ? suit(it.unlock.skin) : devAll());
   }
-  function source(id) { const it = item(id); if (!it) return null; if (it.unlock.starter) return 'starter'; const o = doc().own[id]; return o ? o.s : devAll() ? 'dev' : null; }
+  function source(id) { const it = item(id); if (!it) return null; if (it.unlock.starter) return 'starter'; const o = doc().own[id]; return o ? o.s : it.unlock.skin ? (suit(it.unlock.skin) ? 'skin' : null) : devAll() ? 'dev' : null; }
   function grant(id, src = 'gift') {   // an item won some way: yours from now on (and new until you've seen it)
     const it = item(id); if (!it || !SOURCES.includes(src)) return false;
     const d = doc(); if (d.own[id] || it.unlock.starter) return false;
