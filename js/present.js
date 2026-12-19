@@ -102,6 +102,11 @@ window.LFPresent = (() => {
   const DEFEATS = {kneel: {name: 'Kneel', move: 'kneel', out: 0.03, from: 0.55}, slump: {name: 'Slump', move: 'slump'}, shrug: {name: 'Why?!', move: 'shrug'}};
   // a clip's events as this screen's beats: a sound that is one of its cues, and how hard the picture shakes at that moment
   const beatsOf = move => { const ev = window.LFAnim ? LFAnim.events(move, -1, 4) : []; return ev.filter(e => e.kind === 'sound' && SOUNDS[e.id]).map(e => { const c = ev.find(x => x.kind === 'camera' && x.id === 'shake' && Math.abs(x.t - e.t) < 0.02); return {at: e.t, cue: e.id, shake: c ? c.data.k || 3 : 0}; }); };
+  // what a winner's move says (the YUH's shouts): its own sounds, the first time round. It says it once, then dances on without a word
+  const saysOf = move => { const d = window.LFAnim && LFAnim.get(move); return d ? beatsOf(move).filter(b => b.at <= d.len) : []; };
+  // the same for a robot doing a move anywhere else (Customize, out of a case): hear(move) gives f(t), called with the move's clock as it
+  // goes: each is said as it is passed (one passed long ago, while nothing was drawn, is not)
+  function hear(move) { const l = saysOf(move); let i = 0; return t => { while (i < l.length && l[i].at <= t) { const b = l[i++]; if (t - b.at < 0.2) cue(b.cue); } }; }
   const TITLES = ['Researcher', 'Lab Rat', 'Mad Scientist', 'Acid Ace', 'Reactor Chief', 'Bond Breaker', 'Glass Cannon', 'Chain Reactor'];
   const hash = s => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
   const pickBy = (list, seed) => list[hash(seed) % list.length];
@@ -134,7 +139,8 @@ window.LFPresent = (() => {
     thud: h => { h.sfx('pxThud'); h.buzz(12); },
     reward: (h, o) => h.sfx('pxReward', o.i || 0),
     count: (h, o) => h.sfx('kitCount', o.k || 0),
-    toBattle: h => h.sfx('pxToBattle')
+    toBattle: h => h.sfx('pxToBattle'),
+    yuh1: h => h.play('yuh1'), yuh2: h => h.play('yuh2')   // (a shout on each knee, the owner's: YUHSND1 and 2 in index.html)
   };
   const ears = [];
   function cue(name, info = {}) {
@@ -486,6 +492,7 @@ window.LFPresent = (() => {
     ];
     if (!draw) cues.push({at: peak, f: () => el.classList.add('px-peak')});
     for (const b of beats) cues.push({at: b.at + lost.from, f: q => cue(b.cue, {quiet: q})});
+    if (!draw) for (const b of saysOf(F[wins].move)) cues.push({at: b.at + F[wins].from, f: q => cue(b.cue, {quiet: q})});
     for (const c of o.cues || []) cues.push(c);
     const S = {el, len: Math.max(...cues.map(c => c.at)) + 0.2, still: Math.max(peak + 0.6, 2.4, draw || !window.LFAnim ? 0 : lost.from + (LFAnim.get(lost.move).from || 0)), cues, frame, scene, stage: null};
     let R = null;
@@ -552,6 +559,6 @@ window.LFPresent = (() => {
     return el;
   }
 
-  return {versus, result, swoosh, viewer, loadout, word, ink, inked, fighter, plan, cue, sound(name, f) { SOUNDS[name] = f; }, on(f) { ears.push(f); return () => { const i = ears.indexOf(f); if (i >= 0) ears.splice(i, 1); }; },
+  return {versus, result, swoosh, hear, viewer, loadout, word, ink, inked, fighter, plan, cue, sound(name, f) { SOUNDS[name] = f; }, on(f) { ears.push(f); return () => { const i = ears.indexOf(f); if (i >= 0) ears.splice(i, 1); }; },
     CAMS, LIGHT, ENTRANCES, VICTORIES, DEFEATS, TITLES, SOUNDS, SEAM, get speed() { return P.speed; }, set speed(v) { P.speed = Math.max(0.05, Math.min(2, +v || 1)); }};
 })();

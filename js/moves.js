@@ -204,7 +204,7 @@
       [0.97, YHITR, 'throw'], [1.14, YHITR], [1.42, YLAND(1), 'io'], [1.6, YUPL, 'io'], [1.66, YUPL], [2.0, YHITL, 'throw'], [2.17, YHITL], [2.44, YLAND(-1), 'io'], [YT + 2, YUPR, 'io']],
     tracks: {arms: [[0, {}], [0.22, {both: {at: [10.4, 3.4, 18.6], elbow: [0.8, -1, 0], hand: 'fist'}}, 'out'], [0.56, YUPR, 'io'], ...YARM]},
     add: t => { const h = bump(t, 0.93, 0.4, 0.08) + bump(t, 1.96, 0.4, 0.08), l = bump(t, 1.35, 0.26, 0.08) + bump(t, 2.37, 0.25, 0.08); return {squash: -0.018 * h - 0.02 * l, nb: -0.08 * h, drop: 0.5 * h + 0.4 * l, rmu: 0.5 * h, lmu: 0.5 * h, glow: 0.3 * h}; },
-    events: [[1.0, 'sound', 'yuh'], [2.0, 'sound', 'yuh']]});
+    events: [[0.97, 'sound', 'yuh1'], [1.97, 'sound', 'yuh2']]});   // (the owner's own two shouts, where they are in the video: each begins as the knee gets there and is loudest as the fists do)
 
   // dances from motion capture
   for (const id in G.LF_DANCES || {}) A.capture(id, G.LF_DANCES[id], {name: {gangnam: 'Gangnam'}[id] || id});
