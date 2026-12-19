@@ -221,6 +221,7 @@
       st('ability', 'heavyTop', 'Standing things move at most', 0.2, 0, 1, 0.005, 'arena/s'),
       st('react', 'bend', 'Bends laser beams', 1, 0, 5, 0.05, '×', '0: not at all'),
       onoff('react', 'crush', 'Crushes a hand that grabs it', true),
+      onoff('react', 'mine', 'Pulls its own side\u2019s things too', false, 'off: only the other side\u2019s'),
       st('move', 'roll0', 'Shortest roll', 0.12, 0.02, 1, 0.01, 'arena'),
       st('move', 'roll1', 'Longest roll', 0.45, 0.02, 1.5, 0.01, 'arena'),
       st('move', 'slow', 'The floor slows it by', 0.5, 0.05, 5, 0.05, 'arena/s²'),
@@ -300,14 +301,16 @@
       st('move', 'fly0', 'In the air, shortest shot', 1.1, 0.1, 6, 0.05, 's'),
       st('move', 'fly1', 'In the air, longest shot', 1.7, 0.1, 6, 0.05, 's'),
       st('ability', 'radius', 'Blast radius', 40, 5, 200, 1, 'units'),
-      st('ability', 'load', 'Between puffs', 1.2, 0, 10, 0.05, 's'),
+      st('ability', 'charge', 'Charges for each puff', 2, 0, 10, 0.05, 's', 'let go, the bag charges this long, then the puff flies'),
       ...grows('ability', 'burn', 'Fire damage a second', 6, 0, 1000, 0.5, '', 'to constructs, never the player', STEADY),
-      st('ability', 'fire', 'Fire lasts', 4, 0, 30, 0.1, 's'),
+      st('ability', 'fire', 'Fire lasts', 4, 0, 30, 0.1, 's', 'on a thing that burns'),
+      st('ability', 'floor', 'The floor burns for', 3, 0, 30, 0.1, 's', 'where each puff lands: what stands or walks in it catches fire'),
+      st('ability', 'floorR', 'Burning floor\u2019s radius', 26, 1, 100, 1, 'units'),
       st('ability', 'spread', 'Fire jumps', 26, 0, 200, 1, 'units', 'edge to edge'),
       st('ability', 'catch', 'Fire jumps after', 0.9, 0.05, 10, 0.05, 's'),
       onoff('react', 'both', 'Fire spreads to either side', true, 'off: only the other side\u2019s things catch it'),
       onoff('react', 'bat', 'A rubber hand throws puffs back', true),
-      st('react', 'pull', '8 Balls bend its flight', 0.5, 0, 5, 0.05, '×', '0: not at all')]}
+      st('react', 'pull', 'Their 8 Ball drags a puff down', 1, 0, 5, 0.05, '×', 'out of the air, onto the ball. 0: not at all')]}
   ];
   // What the fight needs of a construct that is no balance: drawing, set sizes, the timing of its moves
   const FIXED = {

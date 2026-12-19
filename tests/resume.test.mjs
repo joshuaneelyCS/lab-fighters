@@ -42,7 +42,8 @@ const BOARD = () => { const G = LF.G, r = v => Math.round(v * 1000) / 1000, xy =
   return JSON.stringify({ t: r(G.t), ph: G.phase, hp: [r(G.p.hp), r(G.b.hp)], clock: r(G.clock), gate: r(G.gate), nid: G.nid, bot: r(G.bot.next),
     slots: [G.p, G.b].map(f => f.slots.map(o => o && [o.card, r(o.t)])), shots: G.shots.map(d => xy(d).concat(r(d.vx || 0), r(d.vy || 0), d.staged ? 1 : 0)),
     walls: [G.p, G.b].map(f => f.walls.map(w => [w.id, r(w.x1), r(w.y), r(w.hp)])), cr: G.crawlers.map(c => xy(c).concat(c.st, r(c.hp))),
-    things: ['hands', 'lasers', 'mirrors', 'bears', 'cells', 'acids', 'puds', 'wells', 'bags', 'puffs'].map(k => G[k].map(o => xy(o).concat(o.st || '', r(o.hp || 0), r(o.t || 0), o.flame ? r(o.flame.t) : 0))), fire: [G.p, G.b].map(f => f.walls.map(w => w.flame ? r(w.flame.t) : 0)) }); };
+    things: ['hands', 'lasers', 'mirrors', 'bears', 'cells', 'acids', 'puds', 'wells', 'bags', 'puffs'].map(k => G[k].map(o => xy(o).concat(o.st || '', r(o.hp || 0), r(o.t || 0), o.flame ? r(o.flame.t) : 0))), fire: [G.p, G.b].map(f => f.walls.map(w => w.flame ? r(w.flame.t) : 0)),
+    floor: G.blazes.map(b => xy(b).concat(r(b.t))), charge: G.bags.map(o => [o.ammo, r(o.chg || 0), o.next ? 1 : 0]) }); };
 const hist = P => P.page.evaluate(() => { const p = LFProgress.pro, h = p.history[0]; return { n: p.history.length, matches: p.stats.matches, live: p.live && p.live.id, last: h && { id: h.id, res: h.res, ab: !!h.ab } }; });
 async function ready(P) { await P.page.evaluate(() => LF.prog.HOST.dev.skipTutorial()); await P.page.waitForFunction(() => LF.scr === 'home'); await P.page.evaluate(() => LF.prog.HOST.dev.unlockCards()); }
 const ranked = P => P.page.evaluate(() => { LF.prog.startRanked(LFMatchmaking.makeOpponent(LFProgress.findRequest())); return LF.prog.RK.id; });
@@ -50,9 +51,11 @@ const play = (P, BOARD) => P.page.evaluate(BOARD => {   // into the thick of it:
   const fp = eval(BOARD), H = LF.H, W = LF.C.W;
   LF.manual(true); LF.step(4.6);
   LF.shoot('p', W * 0.4, H * 0.75, 0.15, -1); LF.crawl('p', W * 0.7, H * 0.8); LF.castWall('p', 'wall', W * 0.3, H * 0.62);
+  LF.G.b.slots = LF.G.b.slots.map(() => null);   // (the bot may have drawn something of its own by now)
   LF.castWall('b', 'wall', W * 0.6, H * 0.36); LF.shoot('b', W * 0.5, H * 0.2, -0.1, 1);
   LF.well('b', W * 0.3, H * 0.2); LF.step(0.4); LF.roll('b', 0.2, 1, H * 0.15);   // an 8 Ball rolling, pulling
-  LF.G.b.slots = LF.G.b.slots.map(() => null); LF.puffs('b', W * 0.75, H * 0.3); LF.step(0.6); LF.puffAt('b', W * 0.7, H * 0.7); LF.ignite(LF.targets().find(q => q.o === LF.G.p.walls[0]), { id: 9901, own: 'b', lv: 1, dps: 6 });   // Hazard Puffs: a puff in the air, a wall on fire
+  LF.G.b.slots = LF.G.b.slots.map(() => null); LF.puffs('b', W * 0.75, H * 0.3); LF.step(0.6); { const K = LF.CARDS.puffs, was = K.charge; K.charge = 0; LF.puffAt('b', W * 0.7, H * 0.7); K.charge = was; LF.puffAt('b', W * 0.9, H * 0.6); } LF.blaze(W * 0.12, H * 0.45, { id: 9902, own: 'b', lv: 1, dps: 6 }); LF.ignite(LF.targets().find(q => q.o === LF.G.p.walls[0]), { id: 9901, own: 'b', lv: 1, dps: 6 });   // Hazard Puffs: a puff in the air, the next one charging, a wall and a patch of floor on fire
+  LF.G.bot.pen = null; LF.G.bot.next = LF.G.t + 0.9;   // (the bot's next mark comes after it is lost. One lost halfway through a flick: 1b)
   LF.step(0.7);
   LF.resume.keep();
   return fp();
@@ -76,7 +79,7 @@ try {
   const h0 = await hist(A), id = await ranked(A);
   const atCrash = await play(A, BOARD), lost = await storage(A), k1 = await kept(A);
   { const w = JSON.parse(atCrash).things[7]; check('(an 8 Ball is on the board, pulling, as the game is lost)', w.length === 1 && w[0][4] !== 'idle', w); }
-  { const b = JSON.parse(atCrash), fire = b.fire.flat().filter(Boolean).length; check('(and a bag of Hazard Puffs, a puff in the air, a wall on fire)', b.things[8].length === 1 && b.things[9].length === 1 && fire >= 1, [b.things[8], b.things[9], b.fire]); }
+  { const b = JSON.parse(atCrash), fire = b.fire.flat().filter(Boolean).length; check('(and a bag of Hazard Puffs, a puff in the air, the next one charging, a wall and the floor on fire)', b.things[8].length === 1 && b.things[9].length === 1 && fire >= 1 && b.floor.length === 1 && b.charge[0][1] > 0.5 && b.charge[0][2] === 1, [b.things[8], b.things[9], b.fire, b.floor, b.charge]); }
   check('a ranked match against a bot is kept as it goes', k1 && k1.kind === 'bot' && k1.rk === id && k1.tries === 0, k1);
   const later = await A.page.evaluate(BOARD => { LF.step(3); return eval(BOARD)(); }, BOARD.toString());   // how it would have gone on
 
@@ -97,6 +100,14 @@ try {
   const hb2 = await hist(B);
   check('won after all: settled once, a win, and nothing kept any more', hb2.n === h0.n + 1 && hb2.last.id === id && hb2.last.res === 'win' && !hb2.last.ab && !hb2.live && !(await kept(B)), hb2);
   await B.context.close();
+
+  // ---- 1b. lost as the bot was about to flick (the function that aims it can't be kept), or halfway through it: it puts its pen down and plays on ----
+  for (const [what, pts] of [['about to flick', 0], ['halfway through a flick', 1]]) {
+    const pen = await A.page.evaluate(pts => { const st = LF.shoot('b', LF.C.W / 2, LF.H * 0.3) || LF.G.shots[0], s = { flick: q => ({ x: q.x, y: LF.H }), dur: 0.2, wait: 0.1 }; if (pts) s.pts = [{ x: 200, y: 100 }, { x: 200, y: 150 }]; LF.G.bot.pen = { strokes: [s], i: 0, k: pts ? 0.5 : 0, pause: 0 }; if (pts) LF.G.bot.pen.star = { id: 1 }; LF.resume.keep(); return !!LF.G.bot.pen; }, pts);
+    const F = await phone(await storage(A)), f = await F.page.evaluate(() => { const was = { scr: LF.scr, pen: LF.G.bot.pen }, t = LF.G.t; LF.manual(true); LF.step(2); return { ...was, on: LF.G.t - t }; });
+    check(`lost as the bot was ${what}: back in, and it plays on`, pen && f.scr === 'arena' && !f.pen && f.on > 1.9, f);
+    await F.context.close();
+  }
 
   // ---- 2. it waits, then plays on by itself; the intro is skipped ----
   const C = await phone(lost, '?intro');

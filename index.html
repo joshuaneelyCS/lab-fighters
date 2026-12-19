@@ -1532,7 +1532,7 @@ advanced: 'data:image/webp;base64,UklGRkhjAABXRUJQVlA4WAoAAAAQAAAA3wEA3wEAQUxQSO
 <script>LOAD.mark(0.626);</script>
 <!-- Progression: labs, rank, Research Points, credits, rewards, matchmaking and bot difficulty (js/), and their screens (js/ui/). -->
 <script src="js/config.js?v=52"></script>
-<script src="js/balance.js?v=10"></script>
+<script src="js/balance.js?v=11"></script>
 <script src="js/mycelium.js?v=1"></script>
 <script src="js/spray.js?v=5"></script>
 <script src="js/core/labs.js?v=2"></script>
@@ -1683,9 +1683,9 @@ const C = {
 //            once it has grown round their platform (tangle). What is destroyed in it feeds it. A star's salt cuts it in two; acid, fire and their crawlers clear it; walls hold it up
 //   tree     a living wall (cellulose, what wood is made of): planted as a thin sapling with less health than a Silica Wall, it grows up, thicker and wider, its health with it, and
 //            mature it heals all the time. Water hurries it, fire and crawlers stop it, acid outruns it (treeStep). It stands in its side's walls, so whatever meets a wall meets it
-//   well     a ball of black glass (polystyrene) with a singularity inside: never damage (wellStep). Rolled, it pulls everything near it toward its middle, and bends light
-//   puffs    a bag of three volcanic chips (starch): the P sets it down, and pulling up from it aims one. It flies over everything, up to its reach, and goes off where it lands:
-//            on the other side's constructs, which catch fire (fire spreads to whatever stands close), and on their player if that is at their end (puffLand, fireStep)
+//   well     a ball of black glass (polystyrene) with a singularity inside: never damage (wellStep). It pulls everything of the other side's near it toward its middle, and bends light
+//   puffs    a bag of three volcanic chips (starch): the P sets it down, and pulling up from it aims one. The bag charges, then it flies over everything, up to its reach, and goes off where it lands:
+//            on the other side's constructs, which catch fire (fire spreads to whatever stands close), and on their player if that is at their end (puffLand, fireStep). The floor there burns on a while (blazeStep)
 const CARDS = {}, MAXLV = LFBalance.MAXLV;                // cards have no top level (the owner, 2026-12-16): MAXLV is only how far the tables are worked out, and the most a damaged save or another phone can claim
 // The balance in play: one Config of js/balance.js's, the same from a match's first moment to its last (reset takes up a newer one; js/net/balance.js finds it)
 const BAL = {cfg: null, id: '', src: ''};
@@ -2232,7 +2232,7 @@ function baTake(foe) {            // the guest
 function reset(seed) {
   takeBalance();
   rs = seed == null ? (Math.random() * 2 ** 31) | 0 : seed | 0;
-  G = {t: 0, phase: 'play', winner: null, ko: 0, p: side('p'), b: side('b'), shots: [], eggs: [], acids: [], melts: [], crawlers: [], hands: [], lasers: [], mirrors: [], beams: [], downs: [], bears: [], puds: [], cells: [], frogs: [], bolts: [], wells: [], fungi: [], myc: null, wilts: [], husks: [], bags: [], puffs: [], xp: {p: null, b: null}, fx: [], rings: [], texts: [], inks: [],
+  G = {t: 0, phase: 'play', winner: null, ko: 0, p: side('p'), b: side('b'), shots: [], eggs: [], acids: [], melts: [], crawlers: [], hands: [], lasers: [], mirrors: [], beams: [], downs: [], bears: [], puds: [], cells: [], frogs: [], bolts: [], wells: [], fungi: [], myc: null, wilts: [], husks: [], bags: [], puffs: [], blazes: [], xp: {p: null, b: null}, fx: [], rings: [], texts: [], inks: [],
     shake: 0, stop: 0, nid: 1, bot: {next: 1.4 + rr(0, 0.5), pen: null, lastX: null, easy: false, deck: botDeck()}, log: []};   // the bot uses the battery only to power its cannons
   if (PR) G.bot.sk = PR;                       // practice keeps its bot through rematches
   G.gate = SB || T.mode && !tMatch() ? 0 : C.gate; G.gup = 0; G.gdown = null;   // every match starts behind the striped wall (the lessons don't): seconds left, since it rose, since it dropped
@@ -2483,7 +2483,7 @@ const beamReach = () => 2 * H + 2 * C.W;   // further than any one leg of a beam
 function beamPath(x, y, ux, uy, skip = null, self = null) {   // where a beam fired from (x, y) along (ux, uy) would go, as legs: off every mirror it meets until it leaves the arena, through anything else (that only holds it up until it breaks). For its aim line and the lesson; skip: the mirror it starts on; self: its own cannon
   const K = CARDS.laser, hw = K.width / 2, legs = [];
   for (let leg = 0, n = 0, gone = 0; leg < K.legs && n < 400; n++) {
-    const far = bending() ? beamLeap(x, y, ux, uy) : beamReach(), tr = beamHits(x, y, ux, uy, far, hw, skip, self), m = tr.hits.find(e => e.kind === 'mirror'), tS = m ? m.t : tr.tEnd, x1 = x + ux * tS, y1 = y + uy * tS;
+    const far = bending(self) ? beamLeap(x, y, ux, uy, self) : beamReach(), tr = beamHits(x, y, ux, uy, far, hw, skip, self), m = tr.hits.find(e => e.kind === 'mirror'), tS = m ? m.t : tr.tEnd, x1 = x + ux * tS, y1 = y + uy * tS;
     const on = !m && !tr.end && far < beamReach();   // a step through an 8 Ball's field: it bends on
     legs.push({x0: x, y0: y, x1, y1, ux, uy, m: m ? m.o : null, end: m ? null : tr.end, stop: !!m && leg === K.legs - 1, bend: on});
     if (!m && !on) break;
@@ -2892,11 +2892,11 @@ function fxFrogGone(x, y, how, o) {   // 0: a star, bomb, beam or shock broke it
   say(x, y + (how && y < H / 2 ? 24 : -26), how ? 'Too full!' : 'Squashed!', EL.frog.dark, 16); sfx(how ? 'frog-burst' : 'frog-squashed');
 }
 // ---------- Gravity 8 Ball: a ball of black glass holding an artificial singularity. It pulls from the moment the figure 8 sets it down (the owner, 2026-12-18) until it implodes
-// (life, or its charge used up), and everything near it, either side's, ends up in one clump round it. Any time before then you can flick it, once: it rolls the way you flick it, as
+// (life, or its charge used up), and everything of the other side's near it ends up in one clump round it; its own side's things it leaves alone (wellHas). Any time before then you can flick it, once: it rolls the way you flick it, as
 // far as the flick was long (its path shows as you drag), coming off the arena's sides and off whatever stands in its way, and what it has gathered comes after it. Stars and bombs in
 // flight are caught: the field takes their speed, and they go round close in, harmless to the ball (gravShot); only one thrown straight at the ball flies into it. Walking crawlers and
 // water bears are drawn in and held at its edge, and what stands on the floor slides to it: walls, cannons, mirrors, batteries, hands and whatever is waiting to be thrown (heavyStep).
-// Beams bend. Only the robots, puddles and acid stay put. How hard it pulls goes by its level, less for each level a thing is above it. It hurts nothing itself, but what it brings
+// A Hazard Puff lobbed over it is dragged down out of the air onto it (puffFall). Beams bend. Only the robots, puddles and acid stay put. How hard it pulls goes by its level, less for each level a thing is above it. It hurts nothing itself, but what it brings
 // together meets as it always would, and a rubber hand of the other side's that tries to catch it is crushed. When it implodes or is broken its pull is gone at once: the stars and bombs
 // it held fly on the way they were going as it caught them, walkers walk on, the rest stays where it was dragged. The other side's stars and bombs meet the ball itself, a beam burns it
 // and a battery's shock breaks it ----------
@@ -2909,6 +2909,7 @@ function wellGrip(w, o, what) {   // how much of that it has on o (of card what)
   const lv = levelOf(w, 'well');
   return wellStrength(lv, levelOf(o, what) - lv) / wellStrength(lv);
 }
+const wellHas = (w, o) => !(o && o.own === w.own) || CARDS.well.mine;   // does w pull o at all? Never what is its own side's (the owner, 2026-12-19): nothing standing, walking, waiting or flying, nor a beam. (o: none, a spot on the floor)
 const wellLeft = w => { const K = CARDS.well; return lifeOff() ? Infinity : Math.min(K.lifeOn ? K.life - w.t : Infinity, w.pow != null && K.use > 0 ? w.pow / K.use : Infinity); };   // seconds until a sent one implodes: its time, or its charge, whichever ends first
 function wellShape(u) {           // its pull at u (how far from its middle, against its field's radius), against its strongest: nothing at its very middle, rising to all of it at its core's edge, then falling away outward to nothing at the field's edge
   const K = CARDS.well, c = K.core;
@@ -2922,10 +2923,10 @@ function wellOn(w) {              // how much of its pull it has now (0..1): it 
   const K = CARDS.well, a = w.t - K.arm;
   return a <= 0 ? 0 : clamp(Math.min(K.ramp > 0 ? a / K.ramp : 1, wellLeft(w) / 0.05 + 1), 0, 1);   // (on a guest's phone, a moment past its life: none, as on the host's)
 }
-function wellPull(x, y, o, what, skip) {   // every 8 Ball's pull at (x, y) on o (of card what; none: on a thing of their own level) added up, at most CARDS.well.max however many overlap: [ax, ay, how deep in the strongest (0..1)]
+function wellPull(x, y, o, what, skip) {   // every 8 Ball's pull at (x, y) on o (of card what; none: on a thing of their own level, anyone's) added up, at most CARDS.well.max however many overlap: [ax, ay, how deep in the strongest (0..1)]
   let ax = 0, ay = 0, deep = 0;
   for (const w of G.wells) {
-    if (w === skip || w.st === 'gone') continue;
+    if (w === skip || w.st === 'gone' || !wellHas(w, o)) continue;
     const k = wellOn(w); if (!k) continue;
     const dx = w.x - x, dy = w.y - y, d = Math.hypot(dx, dy);
     if (d >= w.R || d < 1e-6) continue;
@@ -2950,7 +2951,7 @@ function gravShot(d, dt) {        // a star or bomb in flight through fields. On
   if (d.staged || d.held != null || d.dead || !G.wells.length && !d.caught && !(d.gk < 1)) return;
   const K = CARDS.well, R = d.el === 'ball' ? CARDS.ball.r : C.shotR, [ax, ay, deep] = wellPull(d.x, d.y, d, d.el), hk = wellHold(d, deep, dt);
   let w = null, wd = Infinity;     // the field it is deepest in
-  for (const q of G.wells) if (wellOn(q) > 0) { const u = Math.hypot(q.x - d.x, q.y - d.y) / q.R; if (u < 1 && u < wd) { wd = u; w = q; } }
+  for (const q of G.wells) if (wellOn(q) > 0 && wellHas(q, d)) { const u = Math.hypot(q.x - d.x, q.y - d.y) / q.R; if (u < 1 && u < wd) { wd = u; w = q; } }
   if (d.caught && !(w && w.id === d.caught)) { const q = G.wells.find(o => o.id === d.caught); if (!w || !q) letGo(d, !q || !(wellOn(q) > 0)); }
   if (!w || !hk) {
     d.gw = 0; if (d.gk !== 1 && d.gk != null) { d.gk += (1 - d.gk) * Math.min(1, dt * 4); if (Math.abs(d.gk - 1) < 0.01) d.gk = 1; setVel(d); }   // clear of them all: up to its own speed again
@@ -3115,9 +3116,9 @@ function shift(e, dx, dy) {       // a standing thing is moved, and with it what
   } else if (e.k === 'laser') { for (const c of G.crawlers) if (c.st === 'gnaw' && c.lid === o.id) on(c); }
   else if (e.k === 'battery') { for (const c of G.crawlers) if (c.st === 'cell' && c.cid === o.id) on(c); }
 }
-function nearWell(e) {            // where on a standing thing the pull takes hold: the part of it nearest a pulling 8 Ball (a wall is long: its near end is pulled, not only its middle), how far that is, and that ball
+function nearWell(e) {            // where on a standing thing the pull takes hold: the part of it nearest an 8 Ball pulling it (a wall is long: its near end is pulled, not only its middle), how far that is, and that ball
   let best = null;
-  for (const w of G.wells) if (wellOn(w) > 0) {
+  for (const w of G.wells) if (wellOn(w) > 0 && wellHas(w, e.o)) {
     const [x1, y1, x2, y2] = printAt(e.shape, e.x, e.y), dx = x2 - x1, dy = y2 - y1, L = dx * dx + dy * dy, t = L ? clamp(((w.x - x1) * dx + (w.y - y1) * dy) / L, 0, 1) : 0, x = x1 + dx * t, y = y1 + dy * t, d = Math.hypot(w.x - x, w.y - y);
     if (!best || d < best[2]) best = [x, y, d, w];
   }
@@ -3195,11 +3196,13 @@ function wellRoute(x, y, ux, uy, D) {   // where an 8 Ball flicked this way, D, 
   return out;
 }
 // ---------- Hazard Puffs: a bag of three volcanic chips (the owner's, 2026-12-18). The P sets the bag down where it was drawn. Pull up from it and hold: a mark shows where a puff would
-// land, further off the longer the pull, up to its reach (a little over half the arena: the bag has to stand near the middle to reach their robot). Let go and a puff flies there in a
-// high arc, over everything that stands in the way. It goes off where it lands: every construct of the other side's within its blast is hurt and catches fire, and if that is at their
-// end so is their player, twice over right on their robot. Fire burns a while and jumps to whatever stands close by, either side's, once each, so a tight cluster all goes up. A Water
-// Bear and anything standing in water don't burn. The mark of one in the air shows on both phones, so it can be answered: a free rubber hand where it comes down throws it back where it
-// came from, an 8 Ball pulls it off its mark, and the bag itself is there to be hit. Three shots, a moment between them, and the bag is empty ----------
+// land, further off the longer the pull, up to its reach (a little over half the arena: the bag has to stand near the middle to reach their robot). Let go and the bag charges up, for
+// every shot anew (charge s: the owner, 2026-12-19), its mouth turned the way it will fire, so it can be seen coming; its landing mark shows on its owner's phone only, as a cannon's line
+// does. Then a puff flies there in a high arc, over everything that stands in the way. It goes off where it lands: every construct of the other side's within its blast is hurt and catches
+// fire, and if that is at their end so is their player, twice over right on their robot. And the floor there burns on for floor s: what stands or walks in it catches fire too (blazeStep).
+// Fire burns a while and jumps to whatever stands close by, either side's, once each, so a tight cluster all goes up. A Water Bear and anything standing in water don't burn, and water puts
+// the floor out. The mark of one in the air shows on both phones, so it can be answered: a free rubber hand where it comes down throws it back where it came from, an 8 Ball of the other
+// side's drags it down out of the air (puffFall), and the bag itself is there to be hit. Three shots, and the bag is empty ----------
 const BAG = {size: 15, mouth: 17, mz: 7, pull: 168, side: 78, low: 40, high: 96, rip: 0.5, puff: 7, empty: 0.5};   // how big the bag is to what hits it; how far ahead of its middle its mouth is and how high a puff leaves it; the pull (arena units) that aims it as
                                   // far as it goes; how far off straight ahead it can be aimed (degrees); how high a short and a long shot fly; seconds its top takes to be torn off; a puff's half length; seconds an empty bag stays
 const BGONE = ['empty', 'broke', 'beam', 'shock'];   // how a bag goes: its last puff fired, hurt till it burst, a beam, a battery's shock
@@ -3208,13 +3211,13 @@ function puffBag(f, x, y) {        // the P sets a bag down where it was drawn: 
   const [lo, hi] = half(f), K = CARDS.puffs, lv = f.lv.puffs || 1, fw = f.side === 'p' ? -1 : 1, hp = hpAt('puffs', lv);
   x = clamp(x, 18, C.W - 18); y = clamp(y, lo + 18, hi - 12);
   ({x, y} = room(PRINT.puffs(0, fw), x, y, [18, C.W - 18, lo + 18, hi - 12]));
-  const o = {id: G.nid++, own: f.side, kind: 'puffs', x, y, st: 'idle', staged: true, t: 0, born: G.t, hp, max: hp, lv, ammo: K.ammo, cap: K.ammo, load: 0, next: null, ux: 0, uy: fw, seed: fr(0, 9)};
+  const o = {id: G.nid++, own: f.side, kind: 'puffs', x, y, st: 'idle', staged: true, t: 0, born: G.t, hp, max: hp, lv, ammo: K.ammo, cap: K.ammo, next: null, then: null, chg: 0, ux: 0, uy: fw, seed: fr(0, 9)};
   G.bags.push(o);
   fxBag(x, y, f.side);
   log('puffs', {own: f.side, id: o.id, x: +x.toFixed(1), y: +y.toFixed(1)}); netEv('Ps', f.side, r1(x), r1(y));
   return true;
 }
-const newestBag = f => G.bags.reduce((m, o) => o.own === f.side && o.st === 'idle' && o.ammo > 0 && (!m || o.born >= m.born) ? o : m, null);
+const newestBag = f => G.bags.reduce((m, o) => o.own === f.side && bagReady(o) && (!m || o.born >= m.born) ? o : m, null);
 function puffTo(o, ux, uy, D) {    // where a puff fired from o this way, D far, comes down: no further than its reach, and inside the arena (a long shot at their end comes down on it)
   const K = CARDS.puffs, lim = (p, u, lo, hi) => u > 1e-9 ? (hi - p) / u : u < -1e-9 ? (lo - p) / u : Infinity;
   D = Math.max(0, Math.min(clamp(D, K.near * H, K.reach * H), lim(o.x, ux, 8, C.W - 8), lim(o.y, uy, C.base, H - C.base)));
@@ -3227,38 +3230,68 @@ function puffAim(o, dx, dy) {      // a finger's pull (dx, dy) from a bag: where
 }
 function puffArc(x0, y0, x1, y1) { // a flight from there to there: how long it takes and how high it goes
   const K = CARDS.puffs, k = clamp(Math.hypot(x1 - x0, y1 - y0) / Math.max(1, K.reach * H), 0, 1);
-  return {x0, y0, x1, y1, x: x0, y: y0, z: BAG.mz, t: 0, dur: Math.max(0.1, lerp(K.fly0, K.fly1, k)), top: lerp(BAG.low, BAG.high, k)};
+  return {x0, y0, z0: BAG.mz, x1, y1, x: x0, y: y0, z: BAG.mz, t: 0, dur: Math.max(0.1, lerp(K.fly0, K.fly1, k)), top: lerp(BAG.low, BAG.high, k)};
 }
-const puffAt = (p, k) => ({x: lerp(p.x0, p.x1, k), y: lerp(p.y0, p.y1, k), z: BAG.mz * (1 - k) + 4 * p.top * k * (1 - k)});   // where it is, k of the way
-function firePuff(f, m, o = newestBag(f)) {   // a puff flies from bag o to m (puffTo). One still loading fires it the moment it can
-  if (!o || o.st !== 'idle' || !(o.ammo > 0) || !m || !puffOk(o, m.ux, m.uy) || G.phase !== 'play' || G.gate > 0) return false;
-  if (o.load > 0) { o.next = m; return true; }
-  const K = CARDS.puffs, i = clamp((o.lv || 1) | 0, 1, MAXLV) - 1;
-  o.ammo--; o.sent = true; o.load = K.load; o.next = null; o.ux = m.ux; o.uy = m.uy; o.shotT = G.t;
+const puffAt = (p, k) => ({x: lerp(p.x0, p.x1, k), y: lerp(p.y0, p.y1, k), z: (p.z0 == null ? BAG.mz : p.z0) * (1 - k) + 4 * p.top * k * (1 - k)});   // where it is, k of the way
+const bagReady = o => o.st === 'idle' && o.ammo > (o.next ? 1 : 0);   // it has a puff that isn't spoken for yet
+function firePuff(f, m, o = newestBag(f)) {   // a pull from bag o, let go: it charges up, then a puff flies to m (puffTo). One more pulled while it charges is next
+  if (!o || !bagReady(o) || !m || !puffOk(o, m.ux, m.uy) || G.phase !== 'play' || G.gate > 0) return false;
+  if (o.next) { o.then = m; return true; }
+  puffCharge(o, m);
+  if (!(CARDS.puffs.charge > 0)) puffShot(o);
+  return true;
+}
+function puffCharge(o, m) {        // it starts charging for a puff to m
+  o.next = m; o.then = null; o.chg = 0; o.sent = true; o.ux = m.ux; o.uy = m.uy;
+  log('puffcharge', {own: o.own, bag: o.id, x: +m.x.toFixed(1), y: +m.y.toFixed(1)}); netEv('Pc', o.own, r1(o.x), r1(o.y), Math.round(m.ux * 1000), Math.round(m.uy * 1000));
+  fxPuffCharge(o, m.ux, m.uy);
+}
+function puffShot(o) {             // charged: the puff leaves the bag, from where that stands now (an 8 Ball may have dragged it meanwhile)
+  const K = CARDS.puffs, i = clamp((o.lv || 1) | 0, 1, MAXLV) - 1, m = puffTo(o, o.next.ux, o.next.uy, o.next.D), more = o.then;
+  o.ammo--; o.next = o.then = null; o.chg = 0; o.ux = m.ux; o.uy = m.uy; o.shotT = G.t;
   const p = Object.assign({id: G.nid++, own: o.own, bag: o.id, from: null, lv: o.lv, dmg: K.lv[i], burst: K.burst[i], burn: K.burn[i], r: K.radius, passes: 0, seed: fr(0, 9)}, puffArc(o.x + m.ux * BAG.mouth, o.y + m.uy * BAG.mouth, m.x, m.y));
   G.puffs.push(p);
   log('puff', {own: o.own, bag: o.id, id: p.id, left: o.ammo, x: +m.x.toFixed(1), y: +m.y.toFixed(1), dist: +m.D.toFixed(1), dur: +p.dur.toFixed(2)});
   netEv('Pf', o.own, r1(o.x), r1(o.y), Math.round(m.ux * 1000), Math.round(m.uy * 1000));
   fxPuff(o, m.ux, m.uy);
-  return true;
+  if (more && o.ammo > 0) puffCharge(o, more);
 }
-function bagStep(o, dt, live) {    // it loads its next puff, and goes once the last has left it
+function bagStep(o, dt, live) {    // it charges up for its next puff, and goes once the last has left it. (On a guest's phone it waits, charged, for the host's word that it has fired)
   if (o.st === 'gone') return;
-  const host = net.role !== 'guest';
-  o.t += dt; o.load = Math.max(0, (o.load || 0) - dt);
+  const K = CARDS.puffs, host = net.role !== 'guest';
+  o.t += dt;
   if (!live || o.st !== 'idle') return;
-  if (o.next && !o.load) { const m = puffTo(o, o.next.ux, o.next.uy, o.next.D); o.next = null; if (host) firePuff(G[o.own], m, o); else netPuff(m, o); }
+  if (o.next) {
+    o.chg = Math.min(K.charge, (o.chg || 0) + dt); const k = K.charge > 0 ? o.chg / K.charge : 1;
+    if (Math.random() < dt * (10 + 34 * k)) { const a = Math.atan2(o.uy, o.ux) + fr(-1.1, 1.1), d = fr(20, 34), x = o.x + o.ux * BAG.mouth, y = o.y + o.uy * BAG.mouth; spawn({kind: 'drop', col: CRUMBS[(Math.random() * 4) | 0], x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, h: fr(3, 14), vx: -Math.cos(a) * d * 3.2, vy: -Math.sin(a) * d * 3.2, drag: 1, life: 0.28, size: fr(1.1, 2.2)}); }   // embers drawn into its mouth, more and more of them
+    if (host && o.chg >= K.charge - 1e-6) puffShot(o);
+  }
   if (host && !o.ammo && G.t - o.shotT >= BAG.empty) bagGone(o, 'empty');
 }
-function puffStep(p, dt, live) {   // in the air. An 8 Ball pulls it off its mark; down, it goes off (the host says so: on a guest's phone it waits there for its word)
+function puffFall(p, dt) {         // an 8 Ball of the other side's drags a puff in the air down onto it: pulled toward the ball itself, down as much as across, its way over the floor soaked up as a
+  // star's is (gravShot). A flight is always one arc (puffAt), so a pull only bends what is left of it: the same place and time, a new way on and a new landing
+  const K = CARDS.puffs, W = CARDS.well; if (!(K.pull > 0) || !G.wells.length) return;
+  const q = puffAt(p, Math.min(1, p.t / p.dur)); let ax = 0, ay = 0, az = 0, deep = 0;
+  for (const w of G.wells) {
+    const on = wellHas(w, p) ? wellOn(w) : 0; if (!on) continue;
+    const dx = w.x - q.x, dy = w.y - q.y, dz = W.r - q.z, u = Math.hypot(dx, dy) / w.R; if (!(u < 1)) continue;
+    const s = (u <= W.core ? 1 : wellShape(u)) * on, a = w.pk * s * wellGrip(w, p, 'puffs') / (Math.hypot(dx, dy, dz) || 1);   // (right over the ball it pulls with all it has, straight down)
+    ax += dx * a; ay += dy * a; az += dz * a; deep = Math.max(deep, s);
+  }
+  if (!deep) return;
+  const k = K.pull * Math.min(1, W.max * H / (Math.hypot(ax, ay, az) || 1)) * dt, keep = Math.exp(-W.cling * clamp(deep * 2, 0, 1) * K.pull * dt), g = 8 * p.top / p.dur ** 2, z0 = p.z0 == null ? BAG.mz : p.z0;
+  let vx = (p.x1 - p.x0) / p.dur * keep + ax * k, vy = (p.y1 - p.y0) / p.dur * keep + ay * k; const vz = (4 * p.top * (1 - 2 * p.t / p.dur) - z0) / p.dur + az * k, z = Math.max(0, q.z);
+  const left = Math.max(1e-3, (vz + Math.sqrt(vz * vz + 2 * g * z)) / g);   // how long it has until it is down
+  p.x1 = clamp(q.x + vx * left, 8, C.W - 8); p.y1 = clamp(q.y + vy * left, C.base, H - C.base); vx = (p.x1 - q.x) / left; vy = (p.y1 - q.y) / left;
+  p.x0 = q.x - vx * p.t; p.y0 = q.y - vy * p.t; p.z0 = z - vz * p.t - g * p.t * p.t / 2; p.dur = p.t + left; p.top = g * p.dur ** 2 / 8; p.bent = true;
+}
+function puffStep(p, dt, live) {   // in the air; down, it goes off (the host says so: on a guest's phone it waits there for its word)
   const host = net.role !== 'guest';
   if (!host && p.ht != null) { p.ht += dt; dt *= 1 + clamp((p.ht - p.t) * 3, -0.45, 0.6); }   // (a little behind or ahead of the host's: worked off as it flies)
+  puffFall(p, dt);
   p.t += dt;
-  if (CARDS.puffs.pull > 0 && G.wells.length) {
-    const [ax, ay] = wellPull(p.x, p.y, p, 'puffs'); p.gx = (p.gx || 0) + ax * CARDS.puffs.pull * dt; p.gy = (p.gy || 0) + ay * CARDS.puffs.pull * dt;
-  }
-  if (p.gx || p.gy) { p.x1 = clamp(p.x1 + p.gx * dt, 8, C.W - 8); p.y1 = clamp(p.y1 + p.gy * dt, C.base, H - C.base); }
   const q = puffAt(p, Math.min(1, p.t / p.dur)); p.x = q.x; p.y = q.y; p.z = q.z;
+  if (p.ox || p.oy || p.oz) { const e = Math.exp(-9 * dt); p.ox *= e; p.oy *= e; p.oz *= e; p.x += p.ox; p.y += p.oy; p.z = Math.max(0, p.z + p.oz); }   // (what the host's word was off by, worked off too: puffsFrom)
   if (p.t < p.dur) return;
   if (!host) { if (p.t > p.dur + 1.5) p.done = true; return; }
   const h = live && CARDS.puffs.bat ? G.hands.find(o => o.id !== p.from && handFree(o) && !handBusy(o) && Math.hypot(o.x - p.x1, o.y - p.y1) <= (o.r || CARDS.hand.reach)) : null;
@@ -3267,7 +3300,7 @@ function puffStep(p, dt, live) {   // in the air. An 8 Ball pulls it off its mar
 function puffBat(p, h) {           // it comes down in a rubber hand's reach, and the hand throws it on, harder: one of theirs back where it came from, its own side's further the same way
   const K = CARDS.hand, mine = p.own === h.own, s = mine ? 1 : -1, L = Math.hypot(p.x1 - p.x0, p.y1 - p.y0) || 1, ux = (p.x1 - p.x0) / L * s, uy = (p.y1 - p.y0) / L * s;
   handCost(h, p, 'puffs');
-  p.own = h.own; p.from = h.id; p.passes++; p.dmg = Math.round(p.dmg * K.power); p.burst = Math.round(p.burst * K.power); p.gx = p.gy = 0;
+  p.own = h.own; p.from = h.id; p.passes++; p.dmg = Math.round(p.dmg * K.power); p.burst = Math.round(p.burst * K.power); p.bent = false;
   const m = puffTo(h, ux, uy, L); Object.assign(p, puffArc(h.x, h.y, m.x, m.y));
   log('puffbat', {hand: h.id, own: h.own, id: p.id, mine, dmg: p.dmg, passes: p.passes, x: +m.x.toFixed(1), y: +m.y.toFixed(1)}); netEv('t', h.own, r1(h.x), r1(h.y), mine ? 1 : 0, p.passes);
   fxFling(h.x, h.y, h.own, mine, p.passes);
@@ -3293,7 +3326,26 @@ function puffLand(p, live = true) {   // it goes off where it came down
   fxPuffBoom(x, y, K.radius);
   if (live) mycBurn(x, y, K.radius);   // a Foxfire Fungus's mycelium burns, anyone's
   for (const t of hits) if (!scorch(t.k, t.o, p.burst, src)) ignite(t, {id: p.id, own: p.own, lv: p.lv, dps: p.burn});
+  if (live) blaze(x, y, {id: p.id, own: p.own, lv: p.lv, dps: p.burn});
   if (end && live) hurt(foe, p.dmg, x, {own: p.own, id: p.id, by: 'puffs'});
+}
+function blaze(x, y, f) {          // the floor at (x, y) burns on with fire f (as ignite's): not in a puddle
+  const K = CARDS.puffs; if (!(K.floor > 0) || pudHit(x, y)) return;
+  G.blazes.push({id: G.nid++, fire: f.id, own: f.own, lv: f.lv, dps: f.dps, x, y, r: K.floorR, t: K.floor, max: K.floor, age: 0, tick: 0, look: 0, seed: fr(0, 9)});
+  log('blaze', {own: f.own, by: f.id, x: +x.toFixed(1), y: +y.toFixed(1)});
+}
+function blazeStep(dt, live) {     // floors that burn: whatever stands or walks in one catches its fire, once (the blast that lit it has lit what was there already). It goes out by itself, or under water. The host decides
+  if (!G.blazes.length) return;
+  const K = CARDS.puffs, host = net.role !== 'guest' && live, all = host ? targets() : null;
+  for (const b of G.blazes) {
+    const s = Math.min(dt, b.t); b.age += s; b.t -= s;
+    if (!glfx() && Math.random() < dt * 40) { const a = fr(0, 6.28), d = b.r * 0.8 * Math.sqrt(Math.random()); spawn({kind: 'drop', col: CRUMBS[(Math.random() * 4) | 0], x: b.x + Math.cos(a) * d, y: b.y + Math.sin(a) * d, vx: fr(-8, 8), vy: fr(-46, -18), drag: 1, life: fr(0.3, 0.6), size: fr(2, 4.5)}); }   // (in 3D it is light: blaze3d)
+    if (!host) continue;
+    if (pudHit(b.x, b.y)) { b.t = 0; fxDouse(b.x, b.y); continue; }
+    if ((b.look -= dt) <= 0) { b.look = 0.1; for (const q of all) if (!q.o.flame && q.o.hp !== 0 && (K.both || q.o.own !== b.own) && segGap(q.p, [b.x, b.y, b.x, b.y, 0]).gap <= b.r) ignite(q, {id: b.fire, own: b.own, lv: b.lv, dps: b.dps}); }
+    if ((b.tick += s) >= PFIRE) { b.tick = 0; mycBurn(b.x, b.y, b.r); }
+  }
+  G.blazes = G.blazes.filter(b => b.t > 1e-6);
 }
 function scorch(k, o, dmg, s) {    // a blast or a fire (s: {id, own, el: 'puffs' or 'fire', x, y}) takes dmg off a construct of card k. With none of its health left it goes the way it would for a bomb (true)
   const wall = k === 'wall', cr = k === 'crawler' ? crawlPos(o) : null, x = wall ? clamp(s.x, o.x1, o.x2) : cr ? cr.x : o.x, y = cr ? cr.y : o.y, had = o.hp != null ? o.hp : hpAt(k, o.lv);
@@ -3586,11 +3638,11 @@ function beamHits(x0, y0, ux, uy, len, hw, skip, self) {   // everything a beam 
 // An 8 Ball bends light (the owner, 2026-12-18): through its field a beam goes in short steps, turned toward the ball a little at each, as a
 // very fast star would be. Outside every field it goes straight, all in one step
 const BEND = {step: 9, k: 1.7e-5, most: 0.16};   // how long a step is (arena units); how far a pull turns it (radians for each unit it goes, per unit of pull), and the most it turns in one step
-const bending = () => CARDS.well.bend > 0 && G.wells.some(w => wellOn(w) > 0);
-function beamLeap(x, y, ux, uy) {   // how far a beam from here may go straight: to the edge of the next field in its way (a step inside one; as far as it likes with none)
+const bending = c => CARDS.well.bend > 0 && G.wells.some(w => wellOn(w) > 0 && wellHas(w, c));   // c: the cannon it comes from
+function beamLeap(x, y, ux, uy, c) {   // how far a beam from here may go straight: to the edge of the next field in its way (a step inside one; as far as it likes with none)
   let far = beamReach();
   for (const w of G.wells) {
-    if (!(wellOn(w) > 0)) continue;
+    if (!(wellOn(w) > 0) || !wellHas(w, c)) continue;
     const dx = w.x - x, dy = w.y - y, along = dx * ux + dy * uy, off2 = dx * dx + dy * dy - along * along, r2 = w.R * w.R;
     if (dx * dx + dy * dy < r2) return BEND.step;
     if (along > 0 && off2 < r2) far = Math.min(far, along - Math.sqrt(r2 - off2) + 0.5);
@@ -3631,7 +3683,7 @@ function beamTrace(c) {           // a firing cannon's beam as it is now: off it
   const K = CARDS.laser, hw = K.width / 2, segs = [], ms = [];
   let x = c.x, y = c.y, ux = c.ux, uy = c.uy, skip = null, gone = 0;
   for (let leg = 0, n = 0; leg < K.legs && n < 400; n++) {
-    const far = bending() ? beamLeap(x, y, ux, uy) : beamReach(), tr = beamHits(x, y, ux, uy, far, hw, skip, c), e = tr.hits[0], t = e ? e.t : tr.tEnd, x1 = x + ux * t, y1 = y + uy * t;
+    const far = bending(c) ? beamLeap(x, y, ux, uy, c) : beamReach(), tr = beamHits(x, y, ux, uy, far, hw, skip, c), e = tr.hits[0], t = e ? e.t : tr.tEnd, x1 = x + ux * t, y1 = y + uy * t;
     segs.push([x, y, x1, y1, leg]);
     if (!e) {
       if (tr.end || far >= beamReach()) return {segs, ms, end: tr.end, leg};   // nothing in its way: on to an end (that player) or out the side
@@ -4979,11 +5031,11 @@ function fxKnock(x, y, glass) {   // a thump, dust off the floor (a mirror rings
 // ---------- how long things last (the owner's almanac, 2026-12-18). Two clocks, never both at once: what waits on the board to be sent has its placement time (pLife), which
 // stops for good the moment it is sent; from then on, or from the start for what works where it stands, it has its lifetime (life). Each can be switched off for a card
 // (pOn, lifeOn). Out of time it is simply gone, with a puff: nothing goes off, spills, shocks or hurts. A thing in a hand's grip or in the air waits, and so does a hand
-// while it holds something; a Croaker's tongue comes home first; a cannon finishes its beam, and so does the battery it burns on. The host keeps the time; a guest's phone runs each clock on between its words. Never in the lessons,
+// while it holds something; a Croaker's tongue comes home first; a bag of puffs fires the one it is charging; a cannon finishes its beam, and so does the battery it burns on. The host keeps the time; a guest's phone runs each clock on between its words. Never in the lessons,
 // nor in the Sandbox with Lifetime switched off in its options (the owner, 2026-12-18: so you can set things up): there a water bear walks on to an end, and an 8 Ball pulls on, its charge unspent ----------
 const lifeOff = () => !!T.mode && !tMatch() || !!SB && SB.life === false;
 const runsOut = K => K.lifeOn && !lifeOff();   // card K's lifetime runs
-const waiting = (k, o) => k === 'spear' || k === 'ball' ? !!o.staged : o.st === 'idle' && !((k === 'frog' || k === 'puffs') && o.sent);   // (a Croaker that has been sent once, and is back where it was, isn't waiting to be deployed any more; nor is a bag of puffs once it has fired one)
+const waiting = (k, o) => k === 'spear' || k === 'ball' ? !!o.staged : o.st === 'idle' && !((k === 'frog' || k === 'puffs') && o.sent);   // (a Croaker that has been sent once, and is back where it was, isn't waiting to be deployed any more; nor is a bag of puffs once it has charged for one)
 function things() {               // every construct on the board: [its card, it]
   const out = [], add = (a, k, gone) => { for (const o of a) if (!gone || !gone(o)) out.push([k || o.el, o]); }, st = o => o.st === 'gone';
   add(G.p.walls); add(G.b.walls); add(G.mirrors, 'mirror'); add(G.cells, 'battery'); add(G.lasers, 'laser', st); add(G.hands, 'hand', o => o.gone);
@@ -5005,7 +5057,7 @@ function lifeStep(dt, live) {     // o.tl: the seconds it has left on the clock 
     if (o.tl == null || o.tp !== p) { o.tl = full; o.tp = p; }   // set down, or just sent
     if (aloft(o) || o.held != null || !live || k === 'puffs' && p && G.gate > 0) continue;   // (a bag can't fire over the striped wall: its wait starts as that drops)
     o.tl = Math.max(0, o.tl - dt);
-    if (o.tl > 1e-6 || guest || k === 'hand' && handBusy(o) || k === 'laser' && o.st === 'fire' || k === 'frog' && o.st !== 'idle' || k === 'battery' && G.lasers.some(c => c.st === 'fire' && c.cell === o.id)) continue;
+    if (o.tl > 1e-6 || guest || k === 'hand' && handBusy(o) || k === 'laser' && o.st === 'fire' || k === 'frog' && o.st !== 'idle' || k === 'puffs' && o.next || k === 'battery' && G.lasers.some(c => c.st === 'fire' && c.cell === o.id)) continue;
     expire(k, o);
   }
 }
@@ -5219,18 +5271,24 @@ function bagLook(o) {              // how a bag looks now: yaw where its mouth p
   const t = G.t - (o.born || 0), pop = clamp(t / 0.28, 0, 1), s = pop < 1 ? 1 - (1 - pop) ** 3 + 0.14 * Math.sin(pop * Math.PI) : 1, r = clamp((t - 0.3) / BAG.rip, 0, 1);
   const u = o.shotT == null ? 9 : G.t - o.shotT, kick = u < 0.5 ? Math.exp(-u * 8) * Math.cos(u * 22) : 0, hurt = o.hitT != null && G.t - o.hitT < 0.3 ? Math.sin((G.t - o.hitT) * 60) * (1 - (G.t - o.hitT) / 0.3) : 0;
   const me = drawing && drawing.star === o ? drawing.pts : null, dx = me ? me[me.length - 1].x - me[0].x : 0, dy = me ? me[me.length - 1].y - me[0].y : 0, far = Math.hypot(dx, dy), m = me && far > C.throwMin * C.W ? puffAim(o, dx, dy) : null;
-  const ux = m ? m.ux : u < 0.6 || o.next ? o.ux : 0, uy = m ? m.uy : u < 0.6 || o.next ? o.uy : o.own === 'p' ? -1 : 1, want = Math.atan2(ux, -uy), dt = Math.min(0.1, Math.max(0, G.t - (o.lookT ?? G.t)));
+  const c = o.next ? clamp((o.chg || 0) / Math.max(0.01, CARDS.puffs.charge), 0, 1) : 0, shake = o.next ? Math.sin(G.t * 52) * (0.15 + 0.85 * c * c) : 0;   // charging: how far along it is. It faces where it will fire, swells, and trembles harder and harder
+  const ux = m && !o.next ? m.ux : u < 0.6 || o.next ? o.ux : 0, uy = m && !o.next ? m.uy : u < 0.6 || o.next ? o.uy : o.own === 'p' ? -1 : 1, want = Math.atan2(ux, -uy), dt = Math.min(0.1, Math.max(0, G.t - (o.lookT ?? G.t)));
   let d = want - (o.yaw ?? want); while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
   o.yaw = (o.yaw ?? want) + d * (1 - Math.exp(-dt * 14)); o.lookT = G.t;
   const squeeze = m ? 0.1 * clamp(far / BAG.pull, 0, 1) : 0, gone = !o.ammo ? clamp((u - 0.12) / (BAG.empty - 0.12), 0, 1) : 0, br = 0.012 * Math.sin(G.t * 3 + (o.seed || 0));   // squeezed as you pull; empty, it goes flat
-  const w = s * (1 - squeeze * 0.5 + 0.16 * kick + br), h = s * (1 + squeeze * 0.9 - 0.3 * kick - br) * (1 - 0.75 * gone), l = s * (1 + squeeze * 0.4 - 0.14 * kick);
-  return {t, s, yaw: o.yaw + hurt * 0.12, open: r * r * (3 - 2 * r), rip: r < 1 ? r : null, sc: [w, h, l], a: 1 - gone ** 3, aim: m, kick: Math.max(0, kick), heat: 0.25 + 0.1 * Math.sin(G.t * 5 + (o.seed || 0)) + 0.9 * Math.max(0, kick) + 0.4 * (m ? clamp(far / BAG.pull, 0, 1) : 0)};
+  const w = s * (1 - squeeze * 0.5 + 0.16 * kick + br + 0.16 * c + 0.02 * shake), h = s * (1 + squeeze * 0.9 - 0.3 * kick - br + 0.2 * c - 0.02 * shake) * (1 - 0.75 * gone), l = s * (1 + squeeze * 0.4 - 0.14 * kick - 0.12 * c);
+  return {t, s, c, yaw: o.yaw + hurt * 0.12 + shake * 0.05, open: r * r * (3 - 2 * r), rip: r < 1 ? r : null, sc: [w, h, l], a: 1 - gone ** 3, aim: m, kick: Math.max(0, kick), heat: 0.25 + 0.1 * Math.sin(G.t * 5 + (o.seed || 0)) + 0.9 * Math.max(0, kick) + 0.4 * (m ? clamp(far / BAG.pull, 0, 1) : 0) + 1.1 * c * c};
 }
 function fxBag(x, y, s) {          // the bag lands on the floor where the P was drawn; a moment later its top is torn off (bagLook)
   castAct(s, 'puffs', x, y);
   ring(x, y, SIDE[s].main, 4, 26, 0.3, 2.5); ring(x, y, EL.puffs.main, 6, 34, 0.4, 3);
   for (let i = 0; i < 6; i++) spawn({kind: 'dust', x: x + fr(-12, 12), y: y + fr(-14, 14), vx: fr(-50, 50), vy: fr(-30, 30), drag: 2.5, life: fr(0.35, 0.6), size: fr(6, 11)});
   sfx('puffs-deploy');
+}
+function fxPuffCharge(o, ux, uy) { // a pull let go: the bag starts to charge (bagLook, bagStep), its robot pointing the shot
+  o.cfx = G.t; throwAct(o.own, 'send', ux, uy, 'puffs');
+  ring(o.x, o.y, EL.puffs.main, 26, 12, 0.3, 2.5);
+  sfx('puffs-charge');
 }
 function fxPuff(o, ux, uy) {       // one leaves the bag: a lob, a flash at its mouth and crumbs after it
   throwAct(o.own, 'lob', ux, uy, 'puffs');
@@ -5295,7 +5353,19 @@ function drawBag(o) {              // a bag drawn flat (2D): its picture, whose 
   ctx.save(); ctx.globalAlpha = 0.9 * L.a; ctx.strokeStyle = SIDE[o.own].main; ctx.lineWidth = 2.2; ellPath(o.x, o.y, 21 * L.s, 21 * L.s * lean(o.y)); ctx.stroke();
   if (puffSpr.complete && puffSpr.naturalWidth) { ctx.globalAlpha = L.a; ctx.translate(o.x, o.y); ctx.rotate(clamp(f < 0 ? L.yaw : 0, -1.2, 1.2) * 0.6); ctx.drawImage(puffSpr, -w / 2, -h * 0.62, w, h); }
   ctx.restore(); tag(o, o.x, o.y - 36, 'puffs', hpK(o), L.s);
+  if (L.c > 0) { ctx.save(); ctx.strokeStyle = EL.puffs.main; ctx.lineWidth = 3.4; ctx.beginPath(); ctx.arc(o.x, o.y, 26, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * L.c); ctx.stroke(); ctx.restore(); }   // how far it has charged
 }
+function bagAims(o) {              // what a bag is charging for: [{m: where the puff will land (from where the bag stands now), k: how far along it is (null: the one after)}]. For its owner's eyes, as a cannon's line is (aimSeen)
+  return o.next && o.st !== 'gone' && aimSeen(o) ? [[o.next, clamp((o.chg || 0) / Math.max(0.01, CARDS.puffs.charge), 0, 1)], [o.then, null]].filter(q => q[0]).map(([n, k]) => ({m: puffTo(o, n.ux, n.uy, n.D), k})) : [];
+}
+function puffMarks(a) {            // (2D) where puffs will land: the ones in the air, and yours being charged
+  for (const p of G.puffs) if (!p.done) puffMark(p.x1, p.y1, CARDS.puffs.radius, G.t, a);
+  for (const o of G.bags) for (const q of bagAims(o)) puffMark(q.m.x, q.m.y, CARDS.puffs.radius, G.t, a * (q.k == null ? 0.3 : 0.45 + 0.4 * q.k));
+}
+function drawBlaze(b) {            // a floor that burns (2D): its glow (its flames are drops: blazeStep)
+  const a = blazeK(b) * (0.85 + 0.15 * Math.sin(G.t * 19 + b.seed)); ctx.save(); ctx.globalCompositeOperation = 'lighter'; spr('puffs', b.x, b.y, b.r * 2.6, 0.8 * a); ctx.restore();
+}
+const blazeK = b => clamp(b.age / 0.25, 0, 1) * clamp(b.t / 0.55, 0, 1);   // how high a floor burns: it catches at once, and dies down over its last moment
 function drawPuff(p) {             // one in the air, drawn flat (2D)
   ctx.save(); spr('puffs', p.x, p.y, 34, 0.7); ctx.translate(p.x, p.y); ctx.rotate(p.t * 7); ctx.fillStyle = '#ff7a1c'; ell(0, 0, 8, 5); ctx.fillStyle = '#ffd08a'; ell(-1.5, -1.2, 4.2, 2); ctx.restore();
 }
@@ -5783,6 +5853,7 @@ function flickStar(pts, held) {   // a touch that began on one of your waiting s
     const m = puffAim(st, dx, dy);
     if (!m) { say(st.x, st.y - 30, 'Aim it at them', '#d92f45'); sfx('bad'); log('reject', {msg: 'puff back'}); return; }
     if (G.gate > 0) { say(st.x, st.y - 30, 'Wait for the wall', '#d92f45'); sfx('bad'); log('reject', {msg: 'puff gate'}); return; }
+    if (!bagReady(st)) { say(st.x, st.y - 30, 'Charging', '#d92f45'); sfx('bad'); log('reject', {msg: 'puff last'}); return; }   // (it is charging already)
     if (net.role === 'guest') netPuff(m, st); else firePuff(f, m, st);
     return;
   }
@@ -6084,7 +6155,7 @@ function penStep(dt) {            // the bot's pen: one stroke at a time, read b
   if (P.pause > 0) { P.pause -= dt; return true; }
   const s = P.strokes[P.i];
   if (s.flick && !s.pts) {        // a flick starts on the star the ^ just made (or the cannon the L set down)
-    const st = s.cannon ? newestCannon(G.b) : s.frog ? (s.frog.kind === 'frog' && s.frog.st === 'idle' && G.frogs.includes(s.frog) ? s.frog : newestFrog(G.b)) : s.bag ? (s.bag.st === 'idle' && s.bag.ammo > 0 && G.bags.includes(s.bag) ? s.bag : null) : s.bear ? newestBear(G.b) : s.crawler ? newestCrawler(G.b) : s.well ? newestWell(G.b) : newestStar(G.b);
+    const st = s.cannon ? newestCannon(G.b) : s.frog ? (s.frog.kind === 'frog' && s.frog.st === 'idle' && G.frogs.includes(s.frog) ? s.frog : newestFrog(G.b)) : s.bag ? (bagReady(s.bag) && G.bags.includes(s.bag) ? s.bag : null) : s.bear ? newestBear(G.b) : s.crawler ? newestCrawler(G.b) : s.well ? newestWell(G.b) : newestStar(G.b);
     if (!st) { P.i++; P.k = 0; if (P.i >= P.strokes.length) B.pen = null; return true; }
     P.star = st;
     if (s.arc) s.pts = s.arc(st);  // a bent flick: a curve shot
@@ -6165,7 +6236,7 @@ function bot(dt) {
     const tg = frogTarget(fw);
     if (tg) { fw.busy = G.t; botPen([{flick: q => frogTarget(q) || tg, frog: fw, dur: rr(0.12, 0.18), wait: 0.05}], rr(0.1, 0.3)); log('botcast', {kind: 'lick', on: tg.kind}); return; }
   }
-  const bg = set ? null : G.bags.find(o => o.own === 'b' && o.st === 'idle' && o.ammo > 0 && !(o.load > 0.25) && G.t - o.born > 0.8);
+  const bg = set ? null : G.bags.find(o => o.own === 'b' && bagReady(o) && !o.next && G.t - o.born > 0.8);
   if (bg) {                        // a bag of its own with a puff ready: at your robot, or what you have standing close together
     const tg = puffTarget(bg);
     if (tg) { botPen([{flick: q => puffTarget(q) || tg, bag: bg, dur: rr(0.35, 0.6), wait: 0.05}], rr(0.1, 0.35)); log('botcast', {kind: 'puff', x: +tg.x.toFixed(1), y: +tg.y.toFixed(1)}); return; }
@@ -6451,7 +6522,7 @@ function update(dt, rdt) {
   for (const o of G.bags) bagStep(o, dt, live);   // Hazard Puffs: the bag loading its next one, the ones in the air, and what they set alight
   for (const p of G.puffs) puffStep(p, dt, live);
   G.puffs = G.puffs.filter(p => !p.done);
-  fireStep(dt, live);
+  blazeStep(dt, live); fireStep(dt, live);
   G.bags = G.bags.filter(o => o.st !== 'gone');
   if (net.role === 'guest') glideStep(dt); else { knockStep(dt); if (live) heavyStep(dt); }   // what a bomb knocked slides to a stop; what an 8 Ball drags
   lifeStep(dt, live);              // and what has stood, or waited, its time is gone
@@ -7076,16 +7147,14 @@ function netRoll(ux, uy, D, w) {  // the guest's flick of its 8 Ball: it rolls h
   log('roll', {own: 'p', net: net.cseq, ux: r3(ux), uy: r3(uy), dist: r1(D)});
   return true;
 }
-function netPuff(m, o) {          // the guest's shot from its bag: a puff flies here at once; the host fires the same one for real
-  if (!o || o.st !== 'idle' || !(o.ammo > 0) || !m || G.phase !== 'play') return false;
-  if (o.load > 0) { o.next = m; return true; }
-  o.ammo--; o.sent = true; o.load = CARDS.puffs.load; o.next = null; o.ux = m.ux; o.uy = m.uy; o.shotT = G.t; o.lt = G.t; o.cn = net.cseq + 1;
-  G.puffs.push(Object.assign({id: 'g' + (net.cseq + 1), ghost: G.t, own: 'p', bag: o.id, lv: o.lv, r: CARDS.puffs.radius, passes: 0, seed: fr(0, 9)}, puffArc(o.x + m.ux * BAG.mouth, o.y + m.uy * BAG.mouth, m.x, m.y)));
-  fxPuff(o, m.ux, m.uy);
+function netPuff(m, o) {          // the guest's shot from its bag: it charges here at once; the host charges and fires the real one
+  if (!o || !bagReady(o) || !m || G.phase !== 'play') return false;
+  if (o.next) o.then = m; else { o.next = m; o.then = null; o.chg = 0; o.sent = true; o.ux = m.ux; o.uy = m.uy; fxPuffCharge(o, m.ux, m.uy); }
+  o.cn = net.cseq + 1;
   net.out.push([++net.cseq, KINDS.indexOf('puffs'), 1, Math.round(m.ux * 1000), Math.round(m.uy * 1000), r1(o.x), r1(o.y), Math.round(m.D / H * 1000)]);
   if (net.out.length > 10) net.out.shift();
   net.dirty = true;
-  log('puff', {own: 'p', net: net.cseq, x: r1(m.x), y: r1(m.y)});
+  log('puffcharge', {own: 'p', net: net.cseq, x: r1(m.x), y: r1(m.y)});
   return true;
 }
 function netCrawl(ux, uy, c) {    // the guest's swipe from its crawler: it sets off here at once; the host sends the same one for real
@@ -7149,10 +7218,37 @@ function sendSnap() {             // host: the whole duel, as it is now
     fu: G.myc ? G.fungi.filter(m => m.st !== 'gone').map(m => [m.id, m.own === 'p' ? 0 : 1, r1(m.x), r1(m.y), share(m), Math.round(m.size * 100), levelOf(m, 'fungus'), tlOut(m), (m.fed > 0 ? 1 : 0) | (m.wet ? 2 : 0) | (m.hive ? 4 : 0)]) : undefined,   // Foxfire Fungi (an older phone passes them by), and their mycelium
     my: mycOut(),
     tw: G.p.walls.concat(G.b.walls).filter(isTree).map(w => [w.id, w.own === 'p' ? 0 : 1, r1(w.x1), r1(w.x2), r1(w.y), Math.ceil(w.hp), Math.round(w.max), Math.round(w.grow * 1000), Math.round(w.fire * 10) / 10, Math.round(w.eaten), tlOut(w), w.lv]),   // Tree Walls: where each reaches now, its health, how far it has grown, how long it burns on, how much of it a crawler has eaten
-    pb: G.bags.filter(o => o.st !== 'gone').map(o => [o.id, o.own === 'p' ? 0 : 1, r1(o.x), r1(o.y), o.ammo, Math.round((o.load || 0) * 100) / 100, Math.round(o.ux * 1000), Math.round(o.uy * 1000), share(o), levelOf(o, 'puffs'), o.sent ? 1 : 0, o.cap, tlOut(o)]),   // bags of Hazard Puffs, the puffs in the air, and what is on fire
-    pf: G.puffs.filter(p => !p.done).map(p => [p.id, p.own === 'p' ? 0 : 1, r1(p.x0), r1(p.y0), r1(p.x1), r1(p.y1), Math.round(p.t * 100) / 100, Math.round(p.dur * 100) / 100, levelOf(p, 'puffs'), p.passes]),
+    pb: G.bags.filter(o => o.st !== 'gone').map(o => [o.id, o.own === 'p' ? 0 : 1, r1(o.x), r1(o.y), o.ammo, o.next ? Math.round(Math.max(0, CARDS.puffs.charge - o.chg) * 100) / 100 : 0, Math.round(o.ux * 1000), Math.round(o.uy * 1000), share(o), levelOf(o, 'puffs'), o.sent ? 1 : 0, o.cap, tlOut(o), shotOut(o)]),   // bags of Hazard Puffs (and how long until each could fire, for an older phone), the puffs in the air, the floors that burn, and what is on fire
+    pf: G.puffs.filter(p => !p.done).map(p => [p.id, p.own === 'p' ? 0 : 1, r1(p.x0), r1(p.y0), r1(p.x1), r1(p.y1), Math.round(p.t * 1000) / 1000, Math.round(p.dur * 1000) / 1000, levelOf(p, 'puffs'), p.passes, ...(p.bent ? [r1(p.z0), r1(p.top)] : [])]),   // (the last two: an 8 Ball has bent its way)
+    bz: G.blazes.length ? G.blazes.map(b => [b.id, b.own === 'p' ? 0 : 1, r1(b.x), r1(b.y), Math.round(b.t * 10) / 10, b.max, b.r]) : undefined,
     fr: things().filter(q => q[1].flame).map(([, o]) => [o.id, Math.round(o.flame.t * 10) / 10]),
     sh: G.shots.map(d => [d.id, d.own === 'p' ? 0 : 1, r1(d.x), r1(d.y), d.staged ? 1 : 0, r1(d.vx || 0), r1(d.vy || 0), (d.touch ? 1 : 0) | (d.fast ? 2 : 0) | (d.el === 'ball' ? 4 : 0), d.held == null ? -1 : d.held, d.bnc || 0, hpOf(d), Math.round((d.sol || 0) * 100) / 100, d.sw && d.held != null ? [Math.round(d.ht * 100) / 100, Math.round(d.sw.a0 * 1000), Math.round(d.sw.da * 1000), Math.round(d.sw.T * 1000), r1(d.sw.r0)] : 0, tlOut(d), levelOf(d, d.el)]), ev: net.evs.filter(o => G.t - o.t < 2).map(o => o.e), ack: net.ack, ink: inkOf(), lv: myLv(), wt: holding()})});
+}
+const shotOut = o => o.next ? [Math.round(o.chg * 100) / 100, ...[o.next, o.then].filter(Boolean).flatMap(m => [Math.round(m.ux * 1000), Math.round(m.uy * 1000), Math.round(m.D / H * 1000)])] : 0;   // what a bag of puffs is charging for: how far along it is, where it will fire, and the one after it
+function puffsFrom(g, Hs) {       // the guest: the puffs in the air, which fly on here between updates (and are pulled here too), and the floors that burn
+  const oldP = new Map(G.puffs.map(p => [p.id, p])), nextP = [];
+  for (const q of arr(g.pf).slice(0, 24)) {
+    if (!Array.isArray(q)) continue;
+    const id = num(q[0], 0), own = q[1] ? 'p' : 'b', X0 = clamp(num(q[2], 0), -5000, 5000), Y0 = mapY(clamp(num(q[3], 0), -5000, 5000), Hs, H), X1 = clamp(num(q[4], 0), 0, C.W), Y1 = mapY(num(q[5], 0), Hs, H), t = clamp(num(q[6], 0), 0, 30), passes = num(q[9], 0) | 0, bent = q.length > 11;
+    let p = oldP.get(id); const was = p && p.passes === passes ? [p.x, p.y, p.z] : null;
+    if (!was) p = Object.assign(p || {id, seed: fr(0, 9), r: CARDS.puffs.radius}, puffArc(X0, Y0, X1, Y1), {t, ox: 0, oy: 0, oz: 0});   // new here, or a rubber hand threw it on
+    p.own = own; p.passes = passes; lvIn(p, q[8]); p.dur = clamp(num(q[7], p.dur), 0.05, 30); p.ht = t; p.x0 = X0; p.y0 = Y0;
+    if (bent) {                    // an 8 Ball has hold of it: the host's way on, and what that is off by from here worked off as it flies (puffStep)
+      p.z0 = clamp(num(q[10], BAG.mz), -2000, 2000); p.top = clamp(num(q[11], BAG.low), 0, 2000); p.x1 = X1; p.y1 = Y1; if (Math.abs(p.t - t) > 0.25) p.t = t;
+      const n = puffAt(p, Math.min(1, p.t / p.dur)); if (was) { p.ox = clamp(was[0] - n.x, -40, 40); p.oy = clamp(was[1] - n.y, -40, 40); p.oz = clamp(was[2] - n.z, -40, 40); } else { p.x = n.x; p.y = n.y; p.z = n.z; }
+    } else if (Math.hypot(p.x1 - X1, p.y1 - Y1) > 1.5) { p.x1 += (X1 - p.x1) * 0.35; p.y1 += (Y1 - p.y1) * 0.35; }
+    nextP.push(p);
+  }
+  G.puffs = nextP;
+  const oldB = new Map(G.blazes.map(b => [b.id, b])), nextB = [];
+  for (const q of arr(g.bz).slice(0, 24)) {
+    if (!Array.isArray(q)) continue;
+    const id = num(q[0], 0), t = clamp(num(q[4], 0), 0, 30), b = oldB.get(id) || {id, own: q[1] ? 'p' : 'b', x: clamp(num(q[2], 0), 0, C.W), y: mapY(num(q[3], 0), Hs, H), t, age: Math.max(0, num(q[5], t) - t), seed: fr(0, 9)};
+    b.max = clamp(num(q[5], 3), 0, 30); b.r = clamp(num(q[6], 26), 1, 100); if (Math.abs(b.t - t) > 0.3) b.t = t;
+    oldB.delete(id); nextB.push(b);
+  }
+  for (const b of oldB.values()) if (b.t > 0.4) fxDouse(b.x, b.y);   // put out: there was more in it
+  G.blazes = nextB;
 }
 const MYCROWS = 10, MYCSAY = 3;    // how many of its rows a duel sends at a time, and how often each is said again (a word between phones may be lost)
 function mycOut() {                // host: the rows of the mycelium that have changed since they were last sent, the newest first; and, over and over, every other one in turn (so a phone that missed any, or came back, has it whole within seconds)
@@ -7244,7 +7340,7 @@ function hostIn(g) {              // host: your friend's stroke, card levels and
     if (num(c[2], 0) === 1 && card === 'puffs') {   // the guest fired a puff: from its bag nearest where they touched it, as far as they aimed it (in their arena heights)
       const at = {x: clamp(num(c[5], C.W / 2), 0, C.W), y: mapY(clamp(num(c[6], Hs * 0.75), 0, Hs), Hs, H)};
       const bg = G.bags.filter(o => o.own === 'b' && o.st === 'idle' && o.ammo > 0).sort((p, q) => Math.hypot(p.x - at.x, p.y - at.y) - Math.hypot(q.x - at.x, q.y - at.y))[0], ux = num(c[3], 0), uy = -num(c[4], -1000), L = Math.hypot(ux, uy);
-      if (bg && L) { if (bg.load <= 0.4) bg.load = 0; firePuff(G.b, puffTo(bg, ux / L, uy / L, clamp(num(c[7], 300), 0, 2000) / 1000 * H), bg); } continue;   // (a little slack for the trip between phones)
+      if (bg && L) firePuff(G.b, puffTo(bg, ux / L, uy / L, clamp(num(c[7], 300), 0, 2000) / 1000 * H), bg); continue;
     }
     if (num(c[2], 0) === 1 && card === 'bear') {   // the guest sent one of its water bears walking: the waiting one nearest where they touched it
       const at = {x: clamp(num(c[5], C.W / 2), 0, C.W), y: mapY(clamp(num(c[6], Hs * 0.75), 0, Hs), Hs, H)};
@@ -7293,7 +7389,8 @@ function playEv(e, Hs) {          // guest: the host's hits and casts, as effect
   }
   else if (e[1] === 'Y' && s === 'b') fxCell(X(3), Y(4), 'b');
   else if (e[1] === 'Ps' && s === 'b') fxBag(X(3), Y(4), 'b');   // their Hazard Puffs: set down, fired, landed, hurt, gone; a wall blown up
-  else if (e[1] === 'Pf' && s === 'b') fxPuff({own: 'b', x: X(3), y: Y(4)}, num(e[5], 0) / 1000, -num(e[6], 1000) / 1000);
+  else if (e[1] === 'Pc') { const x = X(3), y = Y(4), o = nearBag(x, y, s); if (s === 'b' || !o || !(G.t - o.cfx < 1)) fxPuffCharge(o || {own: s, x, y}, num(e[5], 0) / 1000, -num(e[6], 1000) / 1000); }   // (yours showed as you let go: netPuff)
+  else if (e[1] === 'Pf') fxPuff({own: s, x: X(3), y: Y(4)}, num(e[5], 0) / 1000, -num(e[6], 1000) / 1000);
   else if (e[1] === 'Pb') fxPuffBoom(X(3), Y(4), CARDS.puffs.radius);
   else if (e[1] === 'Ph') fxBagHit(X(3), Y(4), clamp(num(e[5], 20), 0, 999), null, !!e[6]);
   else if (e[1] === 'Px') { const o = G.bags.find(q => q.id === num(e[6], -1)); if (o) o.st = 'gone'; fxBagGone(X(3), Y(4), BGONE[num(e[5], 1) | 0] || 'broke', o); }
@@ -7599,27 +7696,18 @@ function guestIn(g) {             // guest: the host's duel, flipped so you are 
     let o = oldG.get(id);
     if (!o) o = {id, own, kind: 'puffs', x, y, st: 'idle', staged: true, t: 0, born: G.t, ux: 0, uy: own === 'p' ? -1 : 1, next: null, seed: fr(0, 9)};
     o.max = 100; o.hp = clamp(num(q[8], 100), 0, 100); lvIn(o, q[9]); o.cap = clamp(num(q[11], 3) | 0, 1, 99); settle(o, x, y); tlIn(o, q[12]);
-    if (!unheard(o, g)) {            // (fired here a moment ago: the host hasn't heard yet)
-      const left = clamp(num(q[4], 0) | 0, 0, o.cap); if (o.ammo != null && left < o.ammo && own === 'b') o.shotT = G.t;
-      o.ammo = left; o.load = clamp(num(q[5], 0), 0, 20); o.sent = !!q[10];
+    const left = clamp(num(q[4], 0) | 0, 0, o.cap), sh = Array.isArray(q[13]) ? q[13] : null; if (o.ammo != null && left < o.ammo) o.shotT = G.t;
+    o.ammo = left;
+    if (!(o.cn > num(g.ack, 0))) {   // (pulled here a moment ago: the host hasn't heard yet)
+      const aim = i => sh && sh.length > i + 2 ? puffTo(o, clamp(num(sh[i], 0) / 1000, -1, 1), -clamp(num(sh[i + 1], 0) / 1000, -1, 1), clamp(num(sh[i + 2], 300), 0, 2000) / 1000 * H) : null, c = sh ? clamp(num(sh[0], 0), 0, 20) : 0;
+      o.sent = !!q[10]; o.next = aim(1); o.then = aim(4);
+      if (!o.next) o.chg = 0; else if (!(o.chg >= c && o.chg - c < 0.6)) o.chg = c;   // (yours started a moment before the host's did: it stays ahead of it)
       if (o.sent) { o.ux = clamp(num(q[6], 0) / 1000, -1, 1); o.uy = -clamp(num(q[7], 0) / 1000, -1, 1); }
     }
     nextG.push(o);
   }
   G.bags = nextG;
-  const oldP = new Map(G.puffs.map(p => [p.id, p])), nextP = [], ghostP = G.puffs.filter(p => p.ghost != null);
-  for (const q of arr(g.pf).slice(0, 24)) {   // puffs in the air: they fly on here between updates
-    if (!Array.isArray(q)) continue;
-    const id = num(q[0], 0), own = q[1] ? 'p' : 'b', X0 = clamp(num(q[2], 0), 0, C.W), Y0 = mapY(num(q[3], 0), Hs, H), X1 = clamp(num(q[4], 0), 0, C.W), Y1 = mapY(num(q[5], 0), Hs, H), t = clamp(num(q[6], 0), 0, 30), passes = num(q[9], 0) | 0;
-    let p = oldP.get(id);
-    if (!p && own === 'p' && ghostP.length && !passes) { p = ghostP.shift(); p.id = id; p.ghost = null; }   // one this phone showed early: now it is the host's
-    if (!p) p = Object.assign({id, seed: fr(0, 9), r: CARDS.puffs.radius}, puffArc(X0, Y0, X1, Y1), {t});
-    if (p.passes != null && passes !== p.passes) { Object.assign(p, puffArc(X0, Y0, X1, Y1), {t}); p.gx = p.gy = 0; }   // a rubber hand threw it on
-    p.own = own; p.passes = passes; lvIn(p, q[8]); p.dur = clamp(num(q[7], p.dur), 0.1, 30); p.ht = t; p.x0 = X0; p.y0 = Y0;
-    if (Math.hypot(p.x1 - X1, p.y1 - Y1) > 1.5) { p.x1 += (X1 - p.x1) * 0.35; p.y1 += (Y1 - p.y1) * 0.35; }
-    nextP.push(p);
-  }
-  G.puffs = nextP.concat(ghostP.filter(p => G.t - p.ghost < 1.5));
+  puffsFrom(g, Hs);
   const lit = new Map(arr(g.fr).slice(0, 80).filter(Array.isArray).map(q => [num(q[0], -1), clamp(num(q[1], 0), 0, 60)]));
   for (const [k, o] of things()) {   // what is on fire
     const t = lit.get(k === 'wall' ? +String(o.id).slice(1) : o.id);
@@ -10267,7 +10355,8 @@ function scene(board) {           // the whole arena in board units, onto ctx as
   drawPuddles();                                 // water a bear left on the floor
   for (const o of G.frogs) drawTongue(o);        // croakers' tongues, out along the floor
   for (const w of G.wells) drawWellField(w);     // a Gravity 8 Ball's field
-  for (const p of G.puffs) if (!p.done) puffMark(p.x1, p.y1, CARDS.puffs.radius, G.t, 0.6);   // where a Hazard Puff will land
+  for (const b of G.blazes) drawBlaze(b);        // floors that burn
+  puffMarks(0.6);                                // where Hazard Puffs will land
   for (const o of G.bags) if (o.st !== 'gone') drawBag(o);
   for (const c of G.cells) drawCell(c);          // batteries, on the floor
   for (const c of G.crawlers) { const v = voltOf(c); if (v) chargeZone(v.x, v.y, v.r, clamp(1 - (G.t - (c.zt == null ? -9 : c.zt)) / 0.6, 0, 1), SIDE[c.own] || SIDE.b, c.age, clamp((G.t - (c.vt == null ? -9 : c.vt)) / 0.3, 0, 1)); }   // a charged crawler's charge radius, walking with it
@@ -10511,7 +10600,8 @@ function tiltFloor(base = true) {   // tilted: the floor (base: the 3D arena has
     for (const a of G.acids) drawZone(a, false);
     drawPuddles();
     for (const w of G.wells) drawWellField(w);
-    for (const p of G.puffs) if (!p.done) puffMark(p.x1, p.y1, CARDS.puffs.radius, G.t, 0.6);
+    for (const b of G.blazes) drawBlaze(b);
+    puffMarks(0.6);
     for (const c of G.crawlers) { const v = voltOf(c); if (v) chargeZone(v.x, v.y, v.r, clamp(1 - (G.t - (c.zt == null ? -9 : c.zt)) / 0.6, 0, 1), SIDE[c.own] || SIDE.b, c.age, clamp((G.t - (c.vt == null ? -9 : c.vt)) / 0.3, 0, 1)); }
   }
   for (const a of G.acids) drawZone(a, true);    // its edge too: flat on the floor (overhead it is drawn over the walls); in 3D, only the seconds it has left
@@ -11539,9 +11629,9 @@ function floor3d() {              // what of the models lies on the floor: whose
     if (o.st === 'gone') continue;
     const L = bagLook(o);
     ring(o.x, o.y, 21 * L.s, SIDE[o.own], 0.9 * L.a, 0.85);
-    if (o.own === 'p' && o.ammo > 0) grabRing(o.x, o.y, drawing && drawing.star === o, L.t, 23 * L.s);
+    if (o.own === 'p' && bagReady(o)) grabRing(o.x, o.y, drawing && drawing.star === o, L.t, 23 * L.s);
   }
-  if (!gl) for (const p of G.puffs) puffMark(p.x1, p.y1, CARDS.puffs.radius, G.t, 0.5);
+  if (!gl) { for (const b of G.blazes) drawBlaze(b); puffMarks(0.5); }
   for (const h of G.hands) {      // the hole it comes up through, its reach and whose it is (its health is over it)
     const K = CARDS.hand, f = h.own === 'p' ? -1 : 1;
     handHole(h);
@@ -11776,8 +11866,16 @@ function puffs3d(t) {              // as light (fx3d): the mark a puff would lan
       for (let i = 0; i < n; i++) { const k = ((i + (t * 1.6) % 1) / n), q = puffAt(A, k); fq(FXK.orb, q.x, q.y, q.z, 3.6 + 1.2 * Math.sin(k * 3.14), F, 0.85 * Math.min(1, k * 8) * (1 - 0.35 * k)); }
     }
   }
-  for (const o of G.bags) if (o.st !== 'gone') {   // hot inside: its mouth glows
+  for (const o of G.bags) for (const {m, k} of bagAims(o)) {   // yours, charging: where it will land, firmer as it charges (the one after it, faint), and the way there
+    const a = k == null ? 0.28 : 0.4 + 0.45 * k; mark(m.x, m.y, a, null); if (k == null) continue;
+    const A = puffArc(o.x + m.ux * BAG.mouth, o.y + m.uy * BAG.mouth, m.x, m.y); for (let i = 0; i < 14; i++) { const u = (i + (t * 1.1) % 1) / 14, q = puffAt(A, u); fq(FXK.orb, q.x, q.y, q.z, 2.6, F, 0.5 * a * Math.min(1, u * 8)); }
+  }
+  for (const o of G.bags) if (o.st !== 'gone') {   // hot inside: its mouth glows, hotter as it charges, and a band closes round it: full, it fires
     const L = bagLook(o); if (L.open <= 0.2) continue;
+    if (L.c > 0) {
+      fq(FXK.arc, o.x, o.y, 0, 34, F, 0.95, 0, L.c, 27 / 34, 0, 0, 0, 1.7 / 34); fq(FXK.pool, o.x, o.y, 0, 34 + 22 * L.c, M, (0.35 + 0.7 * L.c) * (0.85 + 0.15 * Math.sin(t * 37)));
+      fq(FXK.orb, o.x + Math.sin(L.yaw) * 19, o.y - Math.cos(L.yaw) * 19, 9, 10 + 20 * L.c * L.c, FXC.blast, 0.8 * L.c * L.c * (0.8 + 0.2 * Math.sin(t * 61)));
+    }
     fq(FXK.orb, o.x + Math.sin(L.yaw) * 17, o.y - Math.cos(L.yaw) * 17, 7, 14 + 16 * L.kick, F, 0.5 * L.heat * L.open * L.a);
     if (L.kick > 0.3) fq(FXK.flare, o.x + Math.sin(L.yaw) * 22, o.y - Math.cos(L.yaw) * 22, 9, 22 * L.kick, FXC.blast, L.kick);
   }
@@ -11786,10 +11884,23 @@ function puffs3d(t) {              // as light (fx3d): the mark a puff would lan
     const k = Math.min(1, p.t / p.dur), fl = 0.85 + 0.15 * Math.sin(t * 41 + p.seed);
     mark(p.x1, p.y1, clamp(p.t / 0.15, 0, 1), k);
     fq(FXK.orb, p.x, p.y, p.z, BAG.puff * 3 * fl, F, 0.75); fq(FXK.pool, p.x, p.y, 0, 16, F, 0.35 * clamp(1 - p.z / 90, 0.1, 1));
-    for (let i = 1; i <= 14; i++) { const b = p.t - i * 0.013; if (b < 0) break; const q = puffAt(p, Math.min(1, b / p.dur)), u = i / 14, w = (p.seed * 0.37 + i * 0.21) % 1; fq(FXK.fire, q.x + (w - 0.5) * 5 * u, q.y, q.z, BAG.puff * (1.35 - 0.85 * u), F, 0.62 * (1 - u * u), p.seed + i * 2.4 + t * 9, 0.15 + 0.7 * u, w); }   // burning behind it
+    for (let i = 1; i <= 14; i++) { const b = p.t - i * 0.013; if (b < 0) break; const q = puffAt(p, Math.min(1, b / p.dur)), u = i / 14, w = (p.seed * 0.37 + i * 0.21) % 1; fq(FXK.fire, q.x + (p.ox || 0) + (w - 0.5) * 5 * u, q.y + (p.oy || 0), Math.max(0, q.z + (p.oz || 0)), BAG.puff * (1.35 - 0.85 * u), F, 0.62 * (1 - u * u), p.seed + i * 2.4 + t * 9, 0.15 + 0.7 * u, w); }   // burning behind it
     if (Math.random() < 0.5) spawn({kind: 'drop', col: CRUMBS[(Math.random() * 4) | 0], x: p.x, y: p.y, h: p.z, vx: fr(-18, 18), vy: fr(-18, 18), drag: 2, life: fr(0.2, 0.4), size: fr(1, 1.8)});
   }
+  for (const b of G.blazes) blaze3d(b, t);
   if (things().some(q => q[1].flame)) for (const T of targets()) if (T.o.flame && T.k !== 'tree') flames3d(T, t);   // (a Tree Wall's own fire: tree3d)
+}
+function blaze3d(b, t) {           // a floor that burns: flames standing all over it, tallest in the middle, the floor charred and lit under them, embers and a curl of smoke going up. Dying down, it draws in
+  const a = blazeK(b), R = b.r * (0.55 + 0.45 * clamp(b.age / 0.3, 0, 1)) * (0.7 + 0.3 * clamp(b.t / 0.55, 0, 1)), n = clamp(Math.round(b.r * 0.62), 7, 20), fl = 0.85 + 0.15 * Math.sin(t * 23 + b.seed * 9) * Math.sin(t * 13 + b.seed);
+  fq(FXK.scorch, b.x, b.y, 0, b.r * 1.7, FXC.white, 0.85 * clamp(b.age / 0.2, 0, 1) * clamp(b.t / 0.3, 0, 1), b.seed * 6.28, (b.seed * 7.3) % 1, 0.55 + 0.35 * a);
+  fq(FXK.pool, b.x, b.y, 0, b.r * 2.5, FXC.puffs, 1.05 * a * fl);
+  for (let i = 0; i < n; i++) {
+    const u = Math.sqrt((i + 0.5) / n), th = i * 2.39996 + b.seed, w = (i * 0.618 + b.seed * 0.37) % 1, big = 1.15 - 0.5 * u, s = (14 + 8 * w) * big * (0.88 + 0.12 * Math.sin(t * (9 + 5 * w) + i * 2)) * (0.45 + 0.55 * a);
+    fq(FXK.flame, b.x + Math.cos(th) * R * u, b.y + Math.sin(th) * R * u - s * 0.75, 4, s, FXC.fire, a, 0, 0.72 + 0.28 * Math.sin(t * (6 + 4 * w) + i * 1.7) ** 2, w);
+  }
+  fq(FXK.orb, b.x, b.y, 14, b.r * 1.1, FXC.fire, 0.28 * a * fl);
+  if (Math.random() < 0.3 * a) { const th = fr(0, 6.28), d = R * Math.sqrt(Math.random()); spawn({kind: 'drop', col: CRUMBS[(Math.random() * 3) | 0], x: b.x + Math.cos(th) * d, y: b.y + Math.sin(th) * d - 8, h: 12, vx: fr(-14, 14), vy: fr(-44, -14), drag: 1.2, life: fr(0.35, 0.7), size: fr(0.8, 1.5)}); }
+  if (Math.random() < 0.05 * a) spawn({kind: 'smoke', x: b.x + fr(-R, R) * 0.5, y: b.y - 14, h: 26, vh: fr(14, 24), vx: fr(-8, 8), vy: fr(-22, -10), drag: 1, life: fr(0.7, 1.1), size: fr(5, 8)});
 }
 const FLAMEZ = {wall: 42, mirror: 34, battery: 28, laser: 26, hand: 14, spear: 12, ball: 14, crawler: 12, bear: 18, frog: 12, well: 18, puffs: 9, fungus: 24};   // how tall each construct stands: what the flames come up over
 function flames3d(T, t) {          // fire on a thing: tongues of flame standing round its edges and along its top, its light on the floor, and now and then an ember and a curl of smoke
@@ -12049,6 +12160,7 @@ function fit() {
     for (const w of G.wells) { w.y *= k; w.vy *= k; w.pk *= k; }   // (its pull is in arena heights)
     for (const o of G.bags) o.y *= k;
     for (const p of G.puffs) { p.y *= k; p.y0 *= k; p.y1 *= k; }
+    for (const b of G.blazes) b.y *= k;
     for (const o of G.bolts) { o.y0 *= k; o.y1 *= k; }
     for (const b of G.beams) for (const q of b.segs) { q[1] *= k; q[3] *= k; }
     for (const f of [G.p, G.b]) for (const w of f.walls) w.y *= k;
@@ -12056,7 +12168,7 @@ function fit() {
     for (const a of G.acids) { a.y *= k; a.sy *= k; }
     for (const m of G.melts) m.y *= k;
     for (const s of ['p', 'b']) if (G.xp[s]) G.xp[s].pts.forEach(sy);
-    const P = G.bot.pen; if (P) for (const s of P.strokes) s.pts.forEach(sy);
+    const P = G.bot.pen; if (P) for (const s of P.strokes) if (s.pts) s.pts.forEach(sy); else if (s.flick && typeof s.flick !== 'function') sy(s.flick);   // (a flick has no points till it starts)
     for (const q of G.fx) q.y *= k;
     for (const o of G.inks) { o.pts.forEach(sy); o.my *= k; }
     G.texts.length = 0; G.rings.length = 0; drawing = null;
@@ -12261,7 +12373,8 @@ function resumeLive(r, s) {        // a live match: its room asked for again, th
 }
 function resumeBoard(r, s) {       // the board as it was kept, fitted to this screen; it waits till you can see it
   const g = s.g; for (const k of KEPT) g[k] = [];
-  for (const k of ['fungi', 'wilts']) if (!Array.isArray(g[k])) g[k] = [];
+  for (const k of ['fungi', 'wilts', 'blazes']) if (!Array.isArray(g[k])) g[k] = [];
+  const pen = g.bot && g.bot.pen; if (pen && (pen.star || pen.strokes.some(s => !s.pts)) && !pen.strokes.some(s => s.flick)) g.bot.pen = null;   // where its flick was going is worked out by a function, which can't be kept: the bot draws something else
   g.myc = g.mycS ? LFMyc.load(C.W, num(r.H, H), g.mycS) : null; delete g.mycS;
   countClear();
   if (s.bal && s.bal.p) { const cfg = LFBalance.unpack(s.bal.p); useBalance(cfg, s.bal.src); if (net.role === 'guest') BALS.duel = {cfg, src: 'duel'}; }   // the balance it was being played with
@@ -12701,7 +12814,7 @@ function tutGo(step, fresh, again) {      // fresh: a retried match starts over 
     if (msg) later(1.9, () => { coach(msg); later(3.2, () => coach(null)); });
     return;
   }
-  G.p.slots = slots0(); G.b.slots = slots0(); G.p.walls = []; G.b.walls = []; G.shots = []; G.crawlers = []; G.hands = []; G.acids = []; G.melts = []; G.lasers = []; G.mirrors = []; G.beams = []; G.downs = []; G.bears = []; G.puds = []; G.cells = []; G.frogs = []; G.bolts = []; G.wells = []; G.fungi = []; G.wilts = []; G.husks = []; G.bags = []; G.puffs = []; G.myc = null; G.mycIn = G.mycWalls = null; G.xp = {p: null, b: null}; G.bot.pen = null; G.gate = 0; G.gdown = null;
+  G.p.slots = slots0(); G.b.slots = slots0(); G.p.walls = []; G.b.walls = []; G.shots = []; G.crawlers = []; G.hands = []; G.acids = []; G.melts = []; G.lasers = []; G.mirrors = []; G.beams = []; G.downs = []; G.bears = []; G.puds = []; G.cells = []; G.frogs = []; G.bolts = []; G.wells = []; G.fungi = []; G.wilts = []; G.husks = []; G.bags = []; G.puffs = []; G.blazes = []; G.myc = null; G.mycIn = G.mycWalls = null; G.xp = {p: null, b: null}; G.bot.pen = null; G.gate = 0; G.gdown = null;
   hud();                            // health as the last lesson left it
   if (step === 'spear') { coach('Draw ^', '', true); if (!again) LFUI.guide.say([{say: 'This is the arena. Draw on your half and it comes to life! First, a Salt Ninja Star.', pose: 'talk'}]); hint('spear', C.W / 2, 0.75, 0.3 * C.W); }
   else if (step === 'curve') {      // game 1's second lesson: a wall in the way, and a star bent round it
@@ -14204,8 +14317,8 @@ const BLURB = {                                          // a line or two each, 
   battery: () => `Powers your cannons from its charge. When ionized water touches its radius it lets all of it go through that water, chaining on. Walls never conduct.`,
   fungus: () => `Left alone, its glowing mycelium spreads over the floor: their constructs slowly wear down in it, they move and cool down slower, and what dies there feeds it. Water speeds it up. Fire, acid and crawlers destroy it, and a star cuts it in two.`,
   tree: () => `Planted thin, it grows for ${secs(CARDS.tree.grow)}: taller, wider and stronger. Grown up, it heals by itself. Water speeds it up. Fire stops it, acid eats into it, and what a crawler leaves of it grows back.`,
-  well: () => `It pulls everything near it into one clump the moment you draw it: shots, creatures, walls, cannons. Swipe to roll it. Higher level things are harder to pull.`,
-  puffs: () => `${CARDS.puffs.ammo} explosive puffs that fly over walls. They set what they hit on fire, and the fire jumps to whatever stands close. Set the bag near the middle to reach their robot.`
+  well: () => `It pulls everything of theirs near it into one clump the moment you draw it: shots, creatures, walls, cannons. Swipe to roll it. Higher level things are harder to pull.`,
+  puffs: () => `${CARDS.puffs.ammo} explosive puffs that fly over walls. The bag charges for each one. Where it lands the floor burns, and the fire jumps to whatever stands close. Set the bag near the middle to reach their robot.`
 };
 // An element with a model (ATOMS) is drawn as the model wherever it shows: its picture in place of the tile (with its symbol on a
 // little chip), and out of a chest as a ball that falls and rolls. The picture is sized so the ball fills its box (bumps and flakes
@@ -14393,7 +14506,7 @@ function statList(k) {              // [label, value now, what the next level ad
   if (k === 'fungus') return [['Spread', v + '%', d && d + '%'], hpRow(), ['Wears down', ...up(cd.rot)].map((q, i) => i === 1 ? q + '/s' : q), cool, ...lasts, ['Slows to', pct(cd.slow), '']];
   if (k === 'tree') return [['Full health', v, d], ['Planted with', ...up(cd.hp.map(q => Math.round(q * cd.young)))], ['Grown in', secs(cd.grow), ''], ['Heals, grown', ...up(cd.regen)].map((q, i) => i === 1 ? q + '/s' : q), cool, ...lasts, ['In water', `grows ${times(cd.wetK)}`, '']];
   if (k === 'well') return [['Field', v, d], hpRow(), ['Pull strength', ...up(Array.from({length: Math.min(MAXLV, lx)}, (_, i) => wellStrength(i + 1)))], cool, ...waits, ['Pulls for', secs(cd.lifeOn ? cd.life : cd.energy[lv - 1] / cd.use), '']];
-  if (k === 'puffs') return [['Damage', v, d], hpRow(), ['Puffs', cd.ammo, ''], ['Range', pct(cd.reach), ''], cool, ['Fire a second', ...up(cd.burn)]];
+  if (k === 'puffs') return [['Damage', v, d], hpRow(), ['Puffs', cd.ammo, ''], ['Range', pct(cd.reach), ''], cool, ['Charges for', secs(cd.charge), ''], ['Fire a second', ...up(cd.burn)]];
   if (k === 'battery') return [['Charge', v, d], hpRow(), cool, ...lasts, ['Laser shots', Math.floor(v / CARDS.laser.drain), ''], ['Charge radius', cd.radius, '']];
   return [[cd.stat, v, d], cool];
 }
@@ -14781,9 +14894,9 @@ window.LF = {
   bear: (s, x, y) => cast(G[s], 'bear', x, y), send: (s, ux, uy) => net.role === 'guest' && s === 'p' ? netSend(ux, uy, newestBear(G.p)) : sendBear(G[s], ux, uy), botW, bearRoute,
   fungus: (s, x, y) => cast(G[s], 'fungus', x, y), get myc() { return G.myc; }, mycBurn, botSpiral, spiral, mycSlow, fungusReach, FGONE,   // the Foxfire Fungus
   tree: (s, x, y) => cast(G[s], 'tree', x, y), treeOf: s => treeOf(G[s]) || null, treeFire: (s, own, by) => treeFire(treeOf(G[s]), own, by || 'ball'), treeGone: (s, how) => treeGone(G[s], treeOf(G[s]), how), treeLook: w => treeLook(w), treeMax: w => treeMax(w), treeWide: g => treeWide(g), treetops: p => treetops(p), botTrees: w => botTrees(w), treeBites: w => treeBites(w), felled: () => felled().length,   // the Tree Wall
-  well: (s, x, y) => cast(G[s], 'well', x, y), roll: (s, ux, uy, D) => net.role === 'guest' && s === 'p' ? netRoll(ux, uy, D == null ? rollDist(CARDS.well.reach) : D, newestWell(G.p)) : rollWell(G[s], ux, uy, D == null ? rollDist(CARDS.well.reach) : D), botEight, figure8, wellPull: (x, y) => wellPull(x, y), wellLook: w => wellLook(w), wellOn: w => wellOn(w), rollDist, wellRoute, wellShape,
+  well: (s, x, y) => cast(G[s], 'well', x, y), roll: (s, ux, uy, D) => net.role === 'guest' && s === 'p' ? netRoll(ux, uy, D == null ? rollDist(CARDS.well.reach) : D, newestWell(G.p)) : rollWell(G[s], ux, uy, D == null ? rollDist(CARDS.well.reach) : D), botEight, figure8, wellPull: (x, y, o, what) => wellPull(x, y, o, what), wellLook: w => wellLook(w), wellOn: w => wellOn(w), rollDist, wellRoute, wellShape,
   puffs: (s, x, y) => cast(G[s], 'puffs', x, y), puff: (s, dx, dy, o) => { o = o || newestBag(G[s]); const m = o && puffAim(o, dx, dy); return !!m && (net.role === 'guest' && s === 'p' ? netPuff(m, o) : firePuff(G[s], m, o)); },   // Hazard Puffs: set down; (dx, dy) the pull that aims one
-  puffAt: (s, x, y, o) => { o = o || newestBag(G[s]); const dx = x - o.x, dy = y - o.y, D = Math.hypot(dx, dy), m = puffTo(o, dx / D, dy / D, D); return net.role === 'guest' && s === 'p' ? netPuff(m, o) : firePuff(G[s], m, o); }, puffAim, puffTo, botP, figureP, puffTarget, targets, ignite, scorch, BAG, bagLook,
+  puffAt: (s, x, y, o) => { o = o || newestBag(G[s]); const dx = x - o.x, dy = y - o.y, D = Math.hypot(dx, dy), m = puffTo(o, dx / D, dy / D, D); return net.role === 'guest' && s === 'p' ? netPuff(m, o) : firePuff(G[s], m, o); }, puffAim, puffTo, botP, figureP, puffTarget, targets, ignite, blaze, scorch, BAG, bagLook, bagAims,
   reset: (seed, gate) => { reset(seed); if (!gate) G.gate = 0; }, manual: on => { manual = on; }, bot: on => { botOn = on; },   // the checks start without the striped wall unless they ask for it
   gateCut,
   STAND, standY, onStand, inAcid: s => inAcid(s) || null, sickOf, burstAt: t => { BURSTAT = t; if (G) render(); }, robot: s => Object.assign({}, ROBOT[s], {on: robotOn(), y: standY(s), act: actInfo(s)}),   // each player's robot on its platform: double damage there

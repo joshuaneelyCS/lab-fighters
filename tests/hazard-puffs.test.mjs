@@ -1,7 +1,8 @@
 // Headless checks for Hazard Puffs: its P (however sloppy, and nothing else read as one), the bag (three puffs, one after another, its two
 // lifetimes), aiming (pull and hold: further for a longer pull, no further than a little over half the arena), the flight (over walls, down where
 // the mark is), the blast, the fire and how it spreads, what stops it (a rubber hand, an 8 Ball, water, anything that hits the bag), the bot
-// playing it, the Lab's card, a live duel, a real finger, and its light in the 3D arena. Chrome headless shell, no windows.
+// playing it, the Lab's card, a live duel, a real finger, its light in the 3D arena, and (the owner, 2026-12-19) the charge before every puff, the floor that
+// burns where one lands, and an 8 Ball dragging one down out of the air. The sections about something else than the charge play without it (quick). Chrome headless shell, no windows.
 // Usage: node tests/hazard-puffs.test.mjs [path/to/index.html] [screenshotDir]   (ONLY=1,3 runs just those sections)
 import { createRequire } from 'module';
 import { pathToFileURL } from 'url';
@@ -91,7 +92,7 @@ const HELP = () => { window.TP = {
   logs(type, n0 = 0) { return LF.G.log.slice(n0).filter(e => e.type === type); },
   has(k, own) { return LF.targets().filter(t => t.k === k && (!own || t.o.own === own)).map(t => t.o); },
 }; };
-const setup = async t => { await fresh(t); await E(t.page, HELP); };
+const setup = async (t, quick = true) => { await fresh(t); await E(t.page, HELP); await E(t.page, q => { const K = LF.CARDS.puffs; window.CH ??= K.charge; window.FL ??= K.floor; K.charge = q ? 0 : CH; K.floor = FL; }, quick); };   // quick: no charge before a puff
 
 // ---------- 1. the P, and nothing else read as one ----------
 if (want(1)) {
@@ -123,20 +124,33 @@ if (want(1)) {
 // ---------- 2. the bag: three puffs, one after another, its lifetimes ----------
 if (want(2)) {
   const t = await open(OWNED());
-  await setup(t);
+  await setup(t, false);
   const a = await E(t.page, () => {
-    const G = LF.G, K = LF.CARDS.puffs, H = LF.H, o = TP.bag('p', 200, H * 0.6);
+    const G = LF.G, K = LF.CARDS.puffs, H = LF.H, o = TP.bag('p', 200, H * 0.6), n = () => TP.logs('puff').length;
     const set = { st: o.st, ammo: o.ammo, hp: o.hp, x: o.x, y: +(o.y / H).toFixed(3) }; LF.step(0.6);
-    const one = LF.puffAt('p', 200, H * 0.3), left1 = o.ammo, air1 = G.puffs.length;
-    const two = LF.puffAt('p', 180, H * 0.3), held = { air: G.puffs.length, ammo: o.ammo, next: !!o.next };   // still loading: it waits
-    LF.step(K.load - 0.1); const before = TP.logs('puff').length; LF.step(0.2); const after = TP.logs('puff').length;
-    LF.step(K.load + 0.1); const three = LF.puffAt('p', 220, H * 0.3); LF.step(0.1); const left3 = o.ammo, there = G.bags.length; const four = LF.puffAt('p', 220, H * 0.3, o);
-    LF.step(0.7); return { set, one, left1, air1, two, held, before, after, three, left3, there, four, gone: TP.logs('baggone').map(e => e.how), bags: G.bags.length, K: { ammo: K.ammo, load: K.load } };
+    const one = LF.puffAt('p', 200, H * 0.3), at0 = { air: G.puffs.length, ammo: o.ammo, next: !!o.next, sent: o.sent };
+    LF.step(K.charge - 0.1); const before = n(), k = +(o.chg / K.charge).toFixed(2), look = LF.bagLook(o); LF.step(0.2); const after = n(), left1 = o.ammo;
+    const two = LF.puffAt('p', 180, H * 0.3); LF.step(0.5); const three = LF.puffAt('p', 220, H * 0.3), q = { next: Math.round(o.next.x), then: Math.round(o.then.x), chg: +o.chg.toFixed(1), ammo: o.ammo };   // one more while it charges: it is next
+    LF.step(K.charge - 0.6); const b2 = n(); LF.step(0.2); const a2 = n(), then = { next: o.next && Math.round(o.next.x), then: o.then, chg: o.chg < 0.3 }; const four = LF.puffAt('p', 250, H * 0.3, o);
+    LF.step(K.charge - 0.3); const b3 = n(); LF.step(0.3); const a3 = n(), left3 = o.ammo, there = G.bags.length;
+    LF.step(0.7); return { set, one, at0, before, k, c: +look.c.toFixed(2), after, left1, two, three, q, b2, a2, then, four, b3, a3, left3, there, gone: TP.logs('baggone').map(e => e.how), bags: G.bags.length, xs: TP.logs('puff').map(e => e.x), K: { ammo: K.ammo, charge: K.charge } };
   });
   check('a P sets a bag down where it was drawn, with three puffs in it', a.set.st === 'idle' && a.set.ammo === 3 && a.set.hp === 60 && a.set.x === 200 && Math.abs(a.set.y - 0.6) < 0.01, a.set);
-  check('a puff leaves it at once; the next waits until the bag has loaded, then goes by itself', a.one && a.left1 === 2 && a.air1 === 1 && a.two && a.held.air === 1 && a.held.next && a.before === 1 && a.after === 2, a);
-  check('after the third the bag is empty, and gone a moment later', a.three && a.left3 === 0 && a.there === 1 && !a.four && a.gone.join() === 'empty' && a.bags === 0, a);
-  await setup(t);
+  check('let go and nothing flies yet: the bag charges for two seconds, then the puff leaves', a.one && a.at0.air === 0 && a.at0.ammo === 3 && a.at0.next && a.K.charge === 2 && a.before === 0 && a.k > 0.9 && a.c > 0.9 && a.after === 1 && a.left1 === 2, a);
+  check('...every time: the second charges just as long, and one pulled meanwhile waits its turn and charges after it', a.two && a.three && a.q.next === 180 && a.q.then === 220 && a.q.ammo === 2 && a.b2 === 1 && a.a2 === 2 && a.then.next === 220 && !a.then.then && a.then.chg && a.b3 === 2 && a.a3 === 3 && a.xs.map(Math.round).join() === '200,180,220', a);
+  check('after the third the bag is empty, and gone a moment later; a fourth is never taken', !a.four && a.left3 === 0 && a.there === 1 && a.gone.join() === 'empty' && a.bags === 0, a);
+  await setup(t, false);
+  const d = await E(t.page, () => {   // broken while it charges: that puff never flies. Dragged meanwhile: it fires the same way from where it stands. Out of time: it still fires the one it has charged for
+    const G = LF.G, K = LF.CARDS.puffs, H = LF.H, out = {}, again = () => { LF.reset(3); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; return LF.G; };
+    let o = TP.bag('p', 200, H * 0.6); LF.step(0.6); LF.puffAt('p', 200, H * 0.3); LF.step(1); LF.scorch('puffs', o, 999, { id: 1, own: 'b', el: 'puffs', x: 200, y: H * 0.6 }); LF.step(2); out.broken = TP.logs('puff').length;
+    let g = again(); o = TP.bag('p', 200, H * 0.6); LF.step(0.6); LF.puffAt('p', 200, H * 0.3); LF.step(1); o.x -= 60; LF.step(1.2); out.moved = TP.logs('puff').map(e => [e.x, +(e.y / H).toFixed(2)])[0];
+    g = again(); o = TP.bag('p', 200, H * 0.6); LF.step(0.6); LF.puffAt('p', 200, H * 0.3); LF.step(2.2); o.tl = 0.5; LF.puffAt('p', 200, H * 0.3); LF.step(1.5); out.held = g.bags.includes(o); LF.step(0.7); out.fired = TP.logs('puff').length; out.gone = !g.bags.includes(o); out.how = TP.logs('expire').length;
+    return out;
+  });
+  check('a bag broken while it charges fires nothing', d.broken === 0, d);
+  check('one dragged while it charges fires the same way, as far, from where it stands then', d.moved && d.moved[0] === 140 && d.moved[1] === 0.3, d);
+  check('its time up while it charges, it fires that puff first, then goes', d.held && d.fired === 2 && d.gone && d.how === 1, d);
+  await setup(t, false);
   const b = await E(t.page, () => {
     const G = LF.G, K = LF.CARDS.puffs, H = LF.H, o = TP.bag('p', 200, H * 0.6); LF.step(K.pLife - 0.2); const still = G.bags.includes(o); LF.step(0.5); const gone = !G.bags.includes(o);
     const q = TP.bag('p', 200, H * 0.6); LF.step(1); LF.puffAt('p', 200, H * 0.3); LF.step(K.pLife + 1); const on = G.bags.includes(q); LF.step(K.life - K.pLife); const off = !G.bags.includes(q);
@@ -203,8 +217,8 @@ if (want(4)) {
     for (const k of ['wall', 'battery', 'laser', 'mirror', 'hand', 'frog', 'crawler', 'bear', 'well', 'puffs', 'spear', 'ball']) {
       LF.reset(3); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; TP.bag('p', 200, H * 0.56); TP.put('b', k, 200, H * 0.3); LF.step(1.4);
       const q = TP.has(k, 'b')[0]; if (!q) { out[k] = 'not set'; continue; } if (k === 'hand') LF.CARDS.puffs.bat = false;
-      q.hp = 5; const tg = LF.targets().find(x => x.o === q), m = [(tg.p[0] + tg.p[2]) / 2, (tg.p[1] + tg.p[3]) / 2]; if (k === 'well') LF.CARDS.puffs.pull = 0;
-      LF.puffAt('p', m[0], m[1]); TP.land(); LF.step(0.1); LF.CARDS.puffs.bat = true; LF.CARDS.puffs.pull = 0.5; out[k] = TP.has(k, 'b').includes(q) ? 'left ' + q.hp : 'gone';
+      q.hp = 5; const tg = LF.targets().find(x => x.o === q), m = [(tg.p[0] + tg.p[2]) / 2, (tg.p[1] + tg.p[3]) / 2];
+      LF.puffAt('p', m[0], m[1]); TP.land(); LF.step(0.1); LF.CARDS.puffs.bat = true; out[k] = TP.has(k, 'b').includes(q) ? 'left ' + q.hp : 'gone';
     }
     return out;
   });
@@ -247,6 +261,27 @@ if (want(5)) {
   const z = await E(t.page, () => { const cost = LF.G.b.hp; return cost; });
   check('fire never hurts a player', z === 250, z);
   await setup(t);
+  const fl = await E(t.page, () => {
+    const H = LF.H, out = {}, K = LF.CARDS.puffs, again = () => { LF.reset(3); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; return LF.G; }, shot = (x, y) => { TP.bag('p', 200, H * 0.56); LF.step(0.6); LF.puffAt('p', x, y); TP.land(); };
+    let G = again(); shot(200, H * 0.3); const b = G.blazes[0]; out.at = b && [Math.round(b.x), +(b.y / H).toFixed(2), +b.t.toFixed(1), b.own]; LF.step(2.8); out.on = G.blazes.length; LF.step(0.3); out.off = G.blazes.length; out.secs = K.floor;
+    LF.puffAt('p', 150, H * 0.3); LF.puffAt('p', 250, H * 0.3); TP.land(); out.each = G.blazes.length;
+    // set down in it after the blast: it catches fire. Their crawler walks in: so does that. Yours in it too. Outside it: nothing
+    G = again(); shot(200, H * 0.3); LF.step(0.5); TP.put('b', 'battery', 200, H * 0.3); TP.put('b', 'battery', 290, H * 0.3); LF.step(0.6); const [c, far] = G.cells, hp0 = c.max; out.late = !!c.flame; out.far = !!far.flame; LF.step(1.2); out.cost = Math.round(hp0 - c.hp); LF.step(5); out.once = TP.logs('ignite').filter(e => e.id === c.id).length; out.out = !c.flame;
+    G = again(); shot(200, H * 0.3); TP.free(); LF.crawl('b', 200, H * 0.22, [0, 1]); const w = G.crawlers[0]; let lit = false; for (let i = 0; i < 150; i++) { LF.step(1 / 60, 60); lit = lit || !!w.flame; } out.crawler = lit;
+    G = again(); shot(200, H * 0.3); TP.put('b', 'battery', 200, H * 0.3); G.cells[0].own = 'p'; LF.step(0.3); out.yours = !!G.cells[0].flame;
+    // at their end: the floor burns at their robot's feet, and costs them only the blast
+    G = again(); shot(200, LF.C.base); const hp1 = G.b.hp; LF.step(3.5); out.robot = [250 - hp1, 250 - G.b.hp];
+    // water: none in a puddle, and one put out by a bear's
+    G = again(); G.puds.push({ id: 900, own: 'b', x: 200, y: H * 0.3, r: 24, t: 0, seed: 1 }); shot(200, H * 0.3); out.wet = G.blazes.length;
+    G = again(); shot(200, H * 0.3); G.puds.push({ id: 901, own: 'b', x: 200, y: H * 0.3, r: 24, t: 0, seed: 1 }); LF.step(0.1); out.doused = G.blazes.length;
+    return out;
+  });
+  check('where a puff lands the floor burns on for three seconds', fl.at && fl.at.join() === '200,0.3,3,p' && fl.secs === 3 && fl.on === 1 && fl.off === 0, fl);
+  check('...each time one lands', fl.each === 2, fl);
+  check('whatever is set down in it, or walks into it, catches fire, either side\'s, once; what stands clear of it doesn\'t', fl.late && fl.crawler && fl.yours && !fl.far && fl.cost >= 6 && fl.cost <= 12 && fl.once === 1 && fl.out, fl);
+  check('it costs a player nothing beyond the blast, even at their robot\'s feet', fl.robot[0] === 30 && fl.robot[1] === 30, fl);
+  check('no floor burns in a puddle, and water puts one out', fl.wet === 0 && fl.doused === 0, fl);
+  await setup(t);
   const fu = await E(t.page, () => {
     const H = LF.H, G = LF.G, near = (x, y, r) => { const g = LF.myc; let n = 0; for (let i = 0; i < LFMyc.N; i++) if (g.own[i] && Math.hypot((i % LFMyc.NX + 0.5) * g.cw - x, (Math.floor(i / LFMyc.NX) + 0.5) * g.ch - y) < r) n++; return n; };
     TP.free(); LF.fungus('b', 200, H * 0.3); LF.step(12); const m = LF.G.fungi[0], hp0 = m.hp, y = m.y + 34, n0 = near(200, y, 24);
@@ -285,14 +320,22 @@ if (want(6)) {
   const m = await E(t.page, () => { const H = LF.H, G = LF.G; TP.bag('p', 200, H * 0.85); TP.put('p', 'hand', 200, H * 0.6); LF.step(1.6); const h = G.hands[0]; LF.puffAt('p', h.x, h.y); TP.land(6); const q = TP.logs('puffboom')[0]; return { bat: TP.logs('puffbat')[0], y: +(q.y / H).toFixed(2), own: q.own }; });
   check('your own hand throws it on, further than the bag alone could', m.bat && m.bat.mine && m.own === 'p' && m.y < 0.45, m);
   await setup(t);
-  const g = await E(t.page, () => { const H = LF.H, G = LF.G, run = w => { LF.reset(3); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; TP.bag('p', 200, H * 0.56); if (w) TP.put('b', 'well', 270, H * 0.28); LF.step(0.5); LF.puffAt('p', 200, H * 0.28); TP.land(); return TP.logs('puffboom')[0].x; }; return { off: run(false), on: run(true) }; });
-  check('a Gravity 8 Ball drags it off its mark', g.off === 200 && g.on > 206, g);
+  const g = await E(t.page, () => {   // lobbed over an 8 Ball, at a spot well past it
+    const H = LF.H, run = (own, dx) => { LF.reset(3); const G = LF.G; LF.manual(true); LF.bot(false); G.wait = 0; G.phase = 'play'; TP.bag('p', 200, H * 0.75); LF.step(0.6); if (own) { TP.free(); LF.well(own, 200 + dx, H * 0.5); const w = G.wells[0]; w.x = 200 + dx; w.y = H * 0.5; LF.step(0.4); }
+      LF.puffAt('p', 200, H * 0.22); let mark = null, s = 0; while (G.puffs.length && s < 4) { LF.step(1 / 60, 60); s += 1 / 60; const p = G.puffs[0]; if (p && !isFinite(p.x + p.y + p.z)) return 'NaN'; if (p && p.bent && mark == null) mark = +((H * 0.5 - p.y1) / H).toFixed(2); }
+      const b = TP.logs('puffboom')[0], w = G.wells[0]; return { far: Math.round(Math.hypot(b.x - 200 - dx, b.y - H * 0.5)), s: +s.toFixed(2), hits: b.hits, hp: w ? w.hp : null }; };
+    return { none: run(null, 0), theirs: [0, 20, -40, 60].map(d => run('b', d)), yours: [0, 40].map(d => run('p', d)), edge: run('b', 95), gone: (LF.CARDS.puffs.pull = 0, run('b', 0)), back: LF.CARDS.puffs.pull = 1 };
+  });
+  check('lobbed over their Gravity 8 Ball, a puff is dragged down out of the air and goes off on it, long before its mark', g.none.far > 200 && g.theirs.every(q => q.far <= 40 && q.s < g.none.s - 0.3 && q.hits.includes('well') && q.hp < 100), g);
+  check('...only near the edge of its field does one get past, bent off its mark', g.edge.far > 40 && g.edge.far < 230, g);
+  check('...and your own 8 Ball leaves your puffs alone', g.yours.every(q => q.far >= 225 && q.hp === 100), g);
+  check('the pull can be switched off in the balance', g.gone.far > 200, g.gone);
   const b = await E(t.page, () => {
     const H = LF.H, out = {}, K = LF.CARDS; const on = f => { LF.reset(3); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; const o = TP.bag('b', 200, H * 0.4); LF.step(0.6); f(o); const q = TP.logs('baggone')[0]; return { how: q && q.how, hp: +o.hp.toFixed(1), n: LF.G.bags.length }; };
     out.star = on(o => { TP.free(); LF.shoot('p', 200, H * 0.8, 0, -1); LF.step(2.6); });
     out.two = on(o => { for (let i = 0; i < 2; i++) { TP.free(); LF.shoot('p', 200, H * 0.8, 0, -1); LF.step(2.6); } });
     out.bomb = on(o => { o.hp = 15; TP.free(); LF.ball('p', 200, H * 0.8, 0, -1); LF.step(3); });
-    out.puff = on(o => { TP.bag('p', 200, H * 0.6); LF.step(0.6); LF.puffAt('p', 200, H * 0.4); LF.step(6); });
+    out.puff = on(o => { const p = TP.bag('p', 200, H * 0.6); LF.step(0.6); LF.puffAt('p', 200, H * 0.4, p); LF.step(6); });
     return out;
   });
   check('the bag can be broken: a star hurts it, a second breaks it, and so do bombs and another bag\'s puffs', b.star.hp === 10 && !b.star.how && b.two.how === 'broke' && b.bomb.how === 'broke' && b.puff.hp < 10, b);
@@ -303,7 +346,7 @@ if (want(6)) {
 // ---------- 7. the bot plays it ----------
 if (want(7)) {
   const t = await open(OWNED());
-  await setup(t);
+  await setup(t, false);
   const r = await E(t.page, () => {
     LF.reset(21); LF.G.bot.sk = null; LF.manual(true); LF.bot(true); LF.G.wait = 0; LF.G.phase = 'play';
     for (const k of Object.keys(LF.G.bot.deck)) LF.G.bot.deck[k] = k === 'puffs'; LF.G.bot.deck.wall = false; LF.G.bot.deck.spear = false;
@@ -325,7 +368,7 @@ if (want(8)) {
   if (cell) {
     await tap(t, '.hcell[data-k="puffs"] .hex'); await sleep(700); await shot(t, 'puffs-panel');
     const p = await E(t.page, () => ({ stats: [...document.querySelectorAll('.sg div')].map(d => d.innerText.replace(/\s+/g, ' ')), text: document.getElementById('dpWrap').innerText, desc: document.querySelector('.dp-desc').textContent }));
-    check('its panel: Hyper, how to play it, its numbers', /Hyper/.test(p.text) && /Draw a P/.test(p.text) && ['Damage', 'Puffs 3', 'Range 55%', 'Fire a second'].every(s => p.stats.join('|').includes(s)) && /fly over walls/.test(p.desc), { stats: p.stats, text: p.text.slice(0, 200) });
+    check('its panel: Hyper, how to play it, its numbers', /Hyper/.test(p.text) && /Draw a P/.test(p.text) && ['Damage', 'Puffs 3', 'Range 55%', 'Charges for 2 s', 'Fire a second'].every(s => p.stats.join('|').includes(s)) && /fly over walls/.test(p.desc), { stats: p.stats, text: p.text.slice(0, 200) });
   }
   const c = await E(t.page, () => ({ lab: LFLabs.withCard ? LFLabs.withCard('puffs') : null, rar: LFRarity.of('puffs').name, news: LF_CONFIG.home && LF_CONFIG.home.news ? LF_CONFIG.home.news[0].card : null }));
   check('Clearance 6 opens it, and it is a Hyper', c.lab && c.lab.n === 6 && c.rar === 'Hyper', { n: c.lab && c.lab.n, rar: c.rar });
@@ -361,7 +404,11 @@ if (want(9)) {
     const h0 = await look(host), g0 = await look(guest);
     check('the guest\'s bag stands in the same place on both phones', h0.bags.length === 1 && h0.bags[0].own === 'b' && g0.bags.length === 1 && g0.bags[0].own === 'p' && Math.abs(h0.bags[0].y - (1 - g0.bags[0].y)) < 0.02 && h0.bags[0].ammo === 3, { h0, g0 });
     await E(guest.page, () => { window.__n = 0; window.__max = 0; window.__iv = setInterval(() => { window.__max = Math.max(window.__max, LF.G.puffs.length); }, 16); return LF.puffAt('p', 200, LF.C.base + 4); });
-    await sleep(550);
+    await sleep(1000);
+    const chg = p => E(p.page, () => { const o = LF.G.bags[0]; return { chg: +(o.chg || 0).toFixed(2), next: o.next && [Math.round(o.next.x), +(o.next.y / LF.H).toFixed(2)], air: LF.G.puffs.length, ammo: o.ammo, aims: LF.bagAims(o).length }; });
+    const hc = await chg(host), gc = await chg(guest);
+    check('let go on the guest\'s phone, its bag charges on both, and only the guest sees where it will land', hc.chg > 0.5 && gc.chg >= hc.chg - 0.15 && gc.chg < hc.chg + 0.5 && hc.next && gc.next && Math.abs(hc.next[1] - (1 - gc.next[1])) < 0.02 && !hc.air && !gc.air && gc.aims === 1 && hc.aims === 0, { hc, gc });
+    await host.page.waitForFunction(() => LF.G.puffs.length, null, { timeout: 5000, polling: 20 }); await sleep(500);
     const h1 = await look(host), g1 = await look(guest);
     check('its puff is in the air on both, coming down on the same mark', h1.puffs.length === 1 && g1.puffs.length === 1 && h1.puffs[0].own === 'b' && g1.puffs[0].own === 'p' && Math.abs(h1.puffs[0].y1 - (1 - g1.puffs[0].y1)) < 0.02 && Math.abs(h1.puffs[0].k - g1.puffs[0].k) < 0.25, { h1, g1 });
     await sleep(1700);
@@ -371,14 +418,26 @@ if (want(9)) {
     await E(host.page, () => { TP.bag('p', 200, LF.H * 0.6); }); await E(guest.page, () => { TP.put('p', 'wall', 215, LF.H * 0.62); });
     await sleep(1500);
     await E(host.page, () => { const w = LF.G.b.walls[0], o = w ? { x: (w.x1 + w.x2) / 2, y: w.y } : { x: 200, y: LF.H * 0.4 }; LF.puffAt('p', o.x, o.y); });
-    await sleep(2100);
+    await sleep(4100);
     const f = p => E(p.page, () => LF.targets().filter(t => t.o.flame).map(t => t.k + ':' + t.o.own).sort());
     const hf = await f(host), gf = await f(guest);
+    const bz = p => E(p.page, () => LF.G.blazes.map(b => [b.own, Math.round(b.x), +(b.y / LF.H).toFixed(2), +b.t.toFixed(1)]));
+    const hz = await bz(host), gz = await bz(guest);
+    check('...and the floor on both', hz.length === 1 && gz.length === 1 && hz[0][0] === 'p' && gz[0][0] === 'b' && Math.abs(hz[0][1] - gz[0][1]) < 2 && Math.abs(hz[0][2] - (1 - gz[0][2])) < 0.02 && Math.abs(hz[0][3] - gz[0][3]) < 0.5, { hz, gz });
     check('the fire burns the same things on both phones', hf.includes('wall:b') && gf.includes('wall:p') && hf.length === gf.length, { hf, gf });
     await shot(guest, 'duel-guest-fire');
     await sleep(4600);
     const hb = await f(host), gb = await f(guest);
-    check('...and goes out on both', hb.length === 0 && gb.length === 0, { hb, gb });
+    check('...and goes out on both', hb.length === 0 && gb.length === 0 && !(await bz(host)).length && !(await bz(guest)).length, { hb, gb });
+    // the guest's 8 Ball drags the host's puff down: the same on both phones, without a jump
+    await E(host.page, () => { LF.G.bags = []; LF.G.wells = []; LF.CARDS.puffs.charge = 0.3; TP.bag('p', 200, LF.H * 0.7); });
+    await E(guest.page, () => { TP.free(); LF.well('p', 215, LF.H * 0.55); window.__p = []; const f = () => { const p = LF.G.puffs[0]; if (p) window.__p.push([p.x, p.y, p.z, performance.now()]); window.__raf = requestAnimationFrame(f); }; f(); });
+    await sleep(900);
+    const ball = await E(host.page, () => { const w = LF.G.wells[0], o = LF.G.bags[0]; w.x = 215; w.y = LF.H * 0.45; return LF.puffAt('p', 200, LF.H * 0.2, o); });
+    await sleep(2600);
+    const hf2 = await E(host.page, () => { const b = LF.G.log.filter(e => e.type === 'puffboom').pop(); return b && { x: b.x, y: +(b.y / LF.H).toFixed(2) }; });
+    const gp = await E(guest.page, () => { cancelAnimationFrame(window.__raf); let jump = 0; const P = window.__p; for (let i = 1; i < P.length; i++) { const dt = Math.max(16, P[i][3] - P[i - 1][3]); jump = Math.max(jump, Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1], P[i][2] - P[i - 1][2]) / dt * 16); } const z = P[P.length - 1]; return { n: P.length, jump: +jump.toFixed(1), end: z && [Math.round(z[0]), +(1 - z[1] / LF.H).toFixed(2)] }; });
+    check('the guest\'s 8 Ball drags the host\'s puff down on both phones, and it never jumps on the guest\'s', ball && hf2 && Math.abs(hf2.y - 0.45) < 0.05 && gp.n > 10 && gp.end && Math.abs(gp.end[1] - hf2.y) < 0.04 && gp.jump < 22, { ball, hf2, gp });
   }
   check('no errors on the host', host.errors.length === 0, host.errors.join(' | '));
   check('no errors on the guest', guest.errors.length === 0, guest.errors.join(' | '));
@@ -406,12 +465,21 @@ if (want(10)) {
   const held = await E(t.page, () => ({ puffs: LF.G.puffs.length, fx: LF.arena3d().info.fx })); await shot(t, 'puffs-aim');
   check('pull from it and hold: nothing flies yet, and the mark and the arc are light in the arena', held.puffs === 0 && held.fx.flats >= f0.flats + 2 && held.fx.quads > f0.quads + 8, { f0, held: held.fx });
   await send('touchEnd'); await sleep(40);
+  await E(t.page, () => LF.step(1.2)); await frames(3);
+  const ch = await E(t.page, () => ({ puffs: LF.G.puffs.length, chg: +LF.G.bags[0].chg.toFixed(1), fx: LF.arena3d().info.fx })); await shot(t, 'puffs-charge');
+  check('let go: it charges, with the band round it and its mark as light', ch.puffs === 0 && ch.chg >= 1.1 && ch.fx.flats >= f0.flats + 2 && ch.fx.quads > f0.quads + 8, { f0, ch });
+  await E(t.page, () => LF.step(0.85)); await sleep(20);
   const let1 = await E(t.page, () => ({ n: LF.G.puffs.length, ammo: LF.G.bags[0].ammo, y1: LF.G.puffs[0] && +(LF.G.puffs[0].y1 / LF.H).toFixed(2) }));
-  check('let go: a puff flies to the mark', let1.n === 1 && let1.ammo === 2 && let1.y1 < 0.35 && let1.y1 > 0.1, let1);
+  check('...then a puff flies to the mark', let1.n === 1 && let1.ammo === 2 && let1.y1 < 0.35 && let1.y1 > 0.1, let1);
   await E(t.page, () => LF.step(0.6)); await frames(3);
   const air = await E(t.page, () => ({ fx: LF.arena3d().info.fx, things: LF.arena3d().info.things })); await shot(t, 'puffs-air');
   await E(t.page, () => { TP.land(); TP.put('b', 'wall', 200, LF.H * 0.3); LF.step(1.3); for (const q of LF.targets()) if (q.o.own === 'b') LF.ignite(q, { id: 999, own: 'p', lv: 1, dps: 1 }); LF.step(0.6); }); await frames(3);
   const fire = await E(t.page, () => LF.arena3d().info.fx); await shot(t, 'puffs-fire');
+  await E(t.page, () => { LF.reset(5); LF.manual(true); LF.bot(false); LF.G.wait = 0; LF.G.phase = 'play'; LF.G.gate = 0; }); await frames(3);
+  const q0 = await E(t.page, () => LF.arena3d().info.fx);
+  await E(t.page, () => { LF.CARDS.puffs.charge = 0; TP.bag('p', 200, LF.H * 0.58); LF.step(0.6); LF.puffAt('p', 200, LF.H * 0.32); TP.land(); LF.step(1.8); }); await frames(3);
+  const floor = await E(t.page, () => ({ n: LF.G.blazes.length, t: LF.G.blazes[0] && +LF.G.blazes[0].t.toFixed(1), fx: LF.arena3d().info.fx })); await shot(t, 'puffs-floor');
+  check('the floor that burns is flames and light', floor.n === 1 && floor.fx.quads >= q0.quads + 12, { q0, floor });
   check('in the air and on fire it is light too', air.fx.quads > f0.quads + 5 && air.fx.flats >= f0.flats + 2 && fire.quads >= f0.quads + 6, { air: air.fx, fire });
   check('no page errors (3D: its shaders compile)', t.errors.length === 0, t.errors.join(' | '));
   await t.context.close();

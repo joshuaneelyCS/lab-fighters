@@ -135,8 +135,8 @@ r = await E(() => { const G = fresh(), H = LF.H; LF.cast('p', 'wall', 195, H * 0
 check('...but nothing is pulled off its own half', r.y >= 0.5, r);
 r = await E(() => { const G = fresh(), H = LF.H; LF.hand('b', 195, H * 0.25); LF.step(0.8); LF.well('p', 195, H * 0.6); LF.step(0.1); LF.roll('p', 0, -1, H * 0.26); LF.step(3); return { hands: G.hands.length, wells: G.wells.length, ev: logs('crush').length }; });
 check('a rubber hand that takes hold of it is crushed, and it rolls on', r.hands === 0 && r.wells === 1 && r.ev === 1, r);
-r = await E(() => { const G = fresh(), H = LF.H, end = () => { const g = LF.beamPath(195, H * 0.8, 0, -1, null, { x: 195, y: H * 0.8, own: 'p', lv: 1 }), e = g[g.length - 1]; return e.x1; }, a = end(); LF.well('p', 240, H * 0.55); LF.step(0.1); LF.roll('p', 0, -1, 5); LF.step(1); return [a, end()]; });
-check('it bends a laser beam toward it', near(r[0], 195, 0.5) && r[1] > 200, r);
+r = await E(() => { const G = fresh(), H = LF.H, end = () => { const g = LF.beamPath(195, H * 0.8, 0, -1, null, { x: 195, y: H * 0.8, own: 'p', lv: 1 }), e = g[g.length - 1]; return e.x1; }, a = end(), out = [a]; for (const s of ['b', 'p']) { fresh(); LF.well(s, 240, H * 0.55); LF.step(0.1); LF.roll(s, 0, -1, 5); LF.step(1); out.push(end()); } return out; });
+check('it bends their laser beam toward it, and leaves its own side\'s straight', near(r[0], 195, 0.5) && r[1] > 200 && near(r[2], 195, 0.5), r);
 r = await E(() => { const G = fresh(); LF.well('p', 195, LF.H * 0.6); LF.step(0.1); LF.roll('p', 0, -1, 40); LF.step(2); const w = G.wells[0]; return { pow: w.pow, cap: w.cap }; });
 check('its charge of 100 runs down as it pulls', r.cap === 100 && r.pow < 90 && r.pow > 60, r);
 

@@ -87,6 +87,7 @@ When a chat adds one of these, it ticks it off here.
 | Export as | Plays when | Now |
 |---|---|---|
 | Puffs Deploy | the P sets the bag down: foil crinkles, and 0.3 s in its top is torn off | silent |
+| Puffs Charge | the bag charges for 2 s before every shot: a rumble that builds | silent |
 | Puffs Launch | a puff shoots out of the bag: a pop and a whoosh | silent |
 | Puffs Boom | a puff lands and blows up, crunchy | your Bouncy Bomb Explode, a little higher |
 | Puffs Burn (loop) | things burn after the blast | silent |

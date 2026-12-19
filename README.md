@@ -247,10 +247,12 @@ One gift a day. The present opens into a box over Home (not a page): nine gifts 
 
 ## Hazard Puffs and fire
 
-A **P** sets the owner's bag down. Pull from it and hold: a mark shows where the puff will land, further for a longer pull, up to 55% of the arena (`reach`; the owner: a little more than half). Let go and it flies over everything, then blows up and sets what it hit on fire. Three puffs a bag, one at a time. Both players see the mark close in while a puff is in the air.
+A **P** sets the owner's bag down. Pull from it and hold: a mark shows where the puff will land, further for a longer pull, up to 55% of the arena (`reach`; the owner: a little more than half). Let go and it flies over everything, then blows up and sets what it hit on fire. Every puff charges for 2 seconds first (`charge`; the owner, 2026-12-19): the bag swells and glows, then it shoots from wherever it stands. Pull again while it charges and the next one waits its turn. Three puffs a bag, one at a time. Both players see the mark close in while a puff is in the air; only its owner sees where a charging one is aimed.
+
+- **The floor burns** where a puff blew up, for 3 seconds (`floor`, `floorR`; `G.blazes`, `blaze`, `blazeStep`). Whatever stands in it or walks into it, on either side, catches that fire once. Water puts it out. It never hurts a player.
 
 - **Fire** (`ignite`, `fireStep`, `scorch`, `targets` in `index.html`): a burning thing has `o.flame`. It is hurt twice a second and its fire jumps to whatever stands within `spread`, on either side (`both`). One fire takes hold of a thing only once, so it always dies out. Water Bears and whatever stands in a puddle don't burn; players don't either. Anything else that should set things alight calls `ignite(target, {id, own, lv, dps})`.
-- **What stops it:** a free Rubber Hand where a puff lands throws it back, a Gravity 8 Ball drags it off its mark, and the bag can be broken like any construct.
+- **What stops it:** a free Rubber Hand where a puff lands throws it back, the other side's Gravity 8 Ball drags it down out of the air (`pull`, `puffFall`), and the bag can be broken like any construct.
 - **The models** are made from the owner's Meshy bag: `tools/blender/hazard_puffs.py` (how to run it is at its top), packed by `tools/arena3d/embed.mjs`. The puffs that fly out are made there too. Flames are the `flame` light in `tools/arena3d/fx.mjs`.
 - **Test:** `node tests/hazard-puffs.test.mjs`
 
