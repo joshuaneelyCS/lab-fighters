@@ -142,11 +142,12 @@ window.LF_CONFIG = (() => {
   const looks = {
     kinds: {
       skin: {name: 'Colour', base: 'classic', pool: ['red', 'blue', 'green', 'yellow', 'black']},
-      dance: {name: 'Dance', base: 'flex', pool: ['wiggle', 'dance', 'gangnam', 'yuh', 'fistpump', 'leap', 'cheerup', 'wave', 'crossed']},
+      dance: {name: 'Dance', base: 'flex', pool: ['wiggle', 'dance', 'gangnam', 'yuh', 'floss', 'goggles', 'sixseven', 'shuffle', 'moonwalk', 'robot', 'aura', 'tubeman', 'kicks',
+        'fistpump', 'leap', 'cheerup', 'wave', 'crossed', 'dab', 'shh', 'nap', 'cold', 'airspin', 'backflip', 'bow']},
       song: {name: 'Record', base: 'bass-house', pool: ['bass-battle', 'concrete-veil']},
       card: {name: 'Title Card', base: 'concrete', pool: ['comic', 'manga']},
-      entrance: {name: 'Entrance', base: 'guard', pool: ['point', 'beckon', 'flex']},
-      victory: {name: 'Victory', base: 'showoff', pool: ['chill', 'eureka', 'punk']}
+      entrance: {name: 'Entrance', base: 'guard', pool: ['point', 'beckon', 'flex', 'dab', 'shh', 'salute', 'tpose', 'hero', 'warmup', 'powerup']},
+      victory: {name: 'Victory', base: 'showoff', pool: ['chill', 'eureka', 'punk', 'superhero', 'smooth', 'highlight', 'overload']}
     },
     first: ['skin', 'dance', 'song'],
     chance: {small: 0.2, large: 0.35, advanced: 0.6}
@@ -343,9 +344,13 @@ window.LF_CONFIG = (() => {
     // black concrete floor, for everyone (2026-12-17)
     present: {defaults: {you: {card: 'concrete', entrance: 'guard'}, foe: {card: 'concrete', entrance: 'point'}},
       botCards: ['concrete', 'concrete', 'concrete', 'concrete', 'concrete', 'concrete', 'comic', 'manga'],   // what bots wear: mostly that too
-      botEntrances: ['point', 'beckon', 'guard', 'flex']},
+      botEntrances: ['point', 'beckon', 'guard', 'flex', 'dab', 'shh', 'salute', 'tpose', 'hero', 'warmup', 'powerup']},
     celebrations: [{id: 'flex', name: 'Flex'}, {id: 'wiggle', name: 'Wiggle'}, {id: 'dance', name: 'Dance'}, {id: 'gangnam', name: 'Gangnam'}, {id: 'yuh', name: 'YUH'},
-      {id: 'fistpump', name: 'Fist pump'}, {id: 'leap', name: 'Jump'}, {id: 'cheerup', name: 'Hooray'}, {id: 'wave', name: 'Wave'}, {id: 'crossed', name: 'Crossed'}],
+      {id: 'floss', name: 'Floss'}, {id: 'goggles', name: 'Goggles'}, {id: 'sixseven', name: '6 7'}, {id: 'shuffle', name: 'Shuffle'}, {id: 'moonwalk', name: 'Moonwalk'},
+      {id: 'robot', name: 'Robot'}, {id: 'aura', name: 'Aura'}, {id: 'tubeman', name: 'Tube Man'}, {id: 'kicks', name: 'Kicks'},
+      {id: 'fistpump', name: 'Fist pump'}, {id: 'leap', name: 'Jump'}, {id: 'cheerup', name: 'Hooray'}, {id: 'wave', name: 'Wave'}, {id: 'crossed', name: 'Crossed'},
+      {id: 'dab', name: 'Dab'}, {id: 'shh', name: 'Shh'}, {id: 'nap', name: 'Nap Time'}, {id: 'cold', name: 'Ice Cold'},
+      {id: 'airspin', name: 'Air Spin'}, {id: 'backflip', name: 'Backflip'}, {id: 'bow', name: 'Bow'}],
     // the victory cinematics (js/cine.js, js/cine-wins.js): the winner's short film between a ranked knockout and the results.
     // on: whether they play at all; onLoss: whether you see the winner's when you lose (theirs, as their phone picked it)
     cine: {on: true, onLoss: true},

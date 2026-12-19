@@ -86,8 +86,8 @@ The audit that led to this rig, in case something like it shows up again:
 Add a clip to `js/moves.js`. This is a whole one:
 
 ```js
-// try it: a salute
-clip('salute', {
+// try it: a salute of your own
+clip('my-salute', {
   name: 'Salute', tags: ['celebrate'], len: 2.6, loop: {from: 0.6}, base: 'stand',
   keys: [
     [0, {}],
@@ -105,7 +105,7 @@ clip('salute', {
 Then:
 
 ```bash
-node tools/rig/audit.mjs salute
+node tools/rig/audit.mjs my-salute
 ```
 
 ```bash
@@ -124,7 +124,7 @@ the library, so a clip with a fault can't go in unnoticed.
 | `base` | The pose every key is laid on: a name from `LFAnim.POSES` (`rest`, `stand`, `ready`, `proud`) or a pose. |
 | `keys` | `[[seconds, pose, how to ease into it], ...]` |
 | `tracks` | The same for some parts only, on their own timing: `{head: [...], right: [...]}`. |
-| `jumps` | `[[leaves the floor at, seconds in the air, height, {crouch, land, tuck, spin, flip, pre}], ...]`. The crouch, push-off, arc and landing are worked out. `spin` and `flip` are whole turns. |
+| `jumps` | `[[leaves the floor at, seconds in the air, height, {crouch, land, tuck, spin, flip, pre}], ...]`. The crouch, push-off, arc and landing are worked out. `spin` and `flip` are whole turns (the robot keeps the turn after it lands, so nothing unwinds). |
 | `layers` | Small motions on top: `breathe`, `sway`, `look`, `shiver`, `bob`, or `['sway', {k: 0.5}]`. |
 | `follow` | Secondary motion: `{head: 0.08, wrists: 0.1}`, how many seconds each part trails by. It swings past and settles. |
 | `move(u, o, t)` | Numbers set outright, for what keys can't say (u: seconds round the loop, t: seconds since it began, o: the player's options). |
@@ -161,6 +161,8 @@ LFAnim.define('everything', {
   `elbow: [out, forward, up]` (which way it points), `palm` and `knuckles` (`'in'`, `'out'`, `'fwd'`, `'back'`, `'up'`, `'down'` or a
   direction), or the angles themselves: `turn` (the forearm), `bend` and `side` (the wrist). `shrug`, `reach`, `muscle`, `hand`.
 - **Hand shapes** (`LFAnim.HANDS`): `relaxed`, `loose`, `fist`, `tight`, `open`, `flat`, `spread`, `cup`, `point`, `thumb`, `grip`.
+  `point` is the glove's one shape of its own: past 60% of `index` the finger is drawn as a straight, round-tipped one (`POINTS` in js/rig.js), since the
+  model's own fingers are half closed and looked crooked opened out.
 - **Places** (`LFAnim.SPOTS`): `side`, `hip`, `belt`, `knee`, `heart`, `guard`, `chin`, `cheek`, `flex`, `up`, `vee`, `wide`, `out`, `crossed`, `behind`.
 - `like: 'proud'` starts from a named pose; `keep: true` starts from the key before; `both` sets two hands alike.
 - `LFAnim.mirror(pose)` swaps sides, and `sample(id, t, {mirror: true})` plays any clip the other way round.
@@ -220,7 +222,7 @@ p.layer('wave', {part: 'right'});            // one over another
 const pose = p.update(dt);                   // then LFRig.bones(pose), or a figure for LFAvatar's stage
 ```
 
-- **A celebration players can pick:** add `{id, name}` to `celebrations` in `js/config.js`, and its strongest moment (`freeze`) to
+- **A celebration players can pick:** add `{id, name}` to `celebrations` in `js/config.js`, and its strongest moment (`freeze`; `tile` if Customize's picture is better at another) to
   `VICTORIES` in `js/present.js`, and its icon to `CELE_IC` in `js/ui/profile.js`. The clip must loop: the winner goes on until the player taps a button.
 - **A defeat:** one entry in `DEFEATS` in `js/present.js`. Its thuds and shakes come from the clip's own events.
 - **A casting gesture:** `cast('kind', {...})` in `js/moves.js`.

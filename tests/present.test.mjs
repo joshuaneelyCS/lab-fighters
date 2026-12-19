@@ -179,7 +179,7 @@ const chips = page => page.evaluate(() => ({ on: [...document.querySelectorAll('
     painted: [...document.querySelectorAll('.pf-tc canvas')].every(c => c.width > 50 && c.height > 30) }));
   check('the profile offers the three Title Cards, the concrete (the default) chosen', P.cards.length === 3 && P.cards.filter(c => c.endsWith(':true')).join() === 'concrete:true' && P.roles === 'radiogroup,radiogroup', P.cards.join());
   check('...each painted as a small tile, the chosen one behind your robot', P.painted && P.bg === 'concrete', P);
-  check('...and the four entrances, Guard (your default) chosen', P.ents.join() === 'Point:false,Guard:true,Come on:false,Flex:false', P.ents.join());
+  check('...and the entrances, Guard (your default) chosen', P.ents.join() === 'Point:false,Guard:true,Come on:false,Flex:false,Dab:false,Shh:false,Salute:false,T-Pose:false,Hero Drop:false,Warm Up:false,Power Up:false', P.ents.join());
   await page.evaluate(() => document.querySelector('.pf-tc').scrollIntoView({ block: 'center' }));
   await page.click('.pf-tc [data-card="comic"]');
   await page.click('.pf-en [data-entrance="flex"]');
