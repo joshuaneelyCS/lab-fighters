@@ -253,16 +253,16 @@ Anything that would get in the way of the game is refused: a prop on the playfie
 
 ```json
 {
-  "format": "lf-arena", "v": 1,
+  "format": "lf-arena", "v": 2,
   "id": "josh-lab", "name": "Josh's Lab", "theme": "lab",
   "floor": "concrete-pad",              // lab-tile | concrete-pad, or any painted floor (section 20)
-  "markings": "lab-hazard",             // lab-hazard | clean | neon-lines
+  "markings": "lab-hazard",             // lab-hazard | clean | neon-lines | disco-lines | toxic-lines (a floor always has lines)
   "deck": "lab-deck",                   // lab-deck | dark-deck
   "curb": "black-steel",                // steel-curb | black-steel
   "railing": {"style": "glass-rail"},   // glass-rail | bar-rail
-  "lights": "yellow",                   // yellow | disco: the lights on the railing's foot and over the board
+  "lights": "yellow",                   // yellow | disco (blue and pink): the colour of the lights on the railing's foot and over the board
   "walls": "lab-panels",                // lab-panels | dark-panels | none
-  "lighting": {"preset": "lab-day", "k": 1.05, "tint": "#ffe0c0"},   // lab-day | night-shift | toxic-alert; k 0.85-1.15
+  "lighting": {"preset": "lab-day", "k": 1.05, "tint": "#ffe0c0"},   // the mood: lab-day (Day) | night-shift (Night); k 0.85-1.15
   "audio": {"music": null, "ambience": "lab-hum"},          // lab-hum | night-vent | none (stored; not played yet)
   "props": [
     {"asset": "bottle-rack", "slot": "bench-l"},
@@ -361,7 +361,7 @@ node tools/arena-kit/pack.mjs
 ## 18. Making a whole arena
 
 1. In the editor:
-   - Pick a theme, then swap any part: floor, markings, deck, curb, railing, its lights (yellow or disco), walls, lighting mood, brightness and tint.
+   - Pick a theme, then swap any part: floor, markings, deck, curb, railing, its lights (yellow or blue and pink), walls, mood (day or night), brightness and tint.
    - Add props, decals and banners.
    - Drag them: they snap to slots and to a 5-unit grid. **W** move, **E** turn, **D** duplicate, **Delete** remove.
    - Watch the problems list and the budget line, and check **Battle camera**. Props the checks refuse turn red, where you can drag them back out.
@@ -422,8 +422,8 @@ A painted floor is a complete design for the playfield: one tall picture, not a 
 | Format | PNG, JPEG or WebP; the tool writes the WebP the game uses |
 
 - Every iPhone from the 13 mini to the 17 Pro Max shows the whole picture (the board is 805 to 827 long for 400 wide). A shorter phone (SE) loses about 7% at each end. It is never stretched more than 8% (`LFArenaKit.layoutFit`).
-- It is shown as it was drawn in the Lab Day light. Other lighting moods tint it with the rest of the room.
-- It goes on without the game's lines, splats and tags. Players can put lines back from the same tab.
+- It is shown as it was drawn by day. At night it is darker, with the lights shining in it.
+- The game's lines are drawn over it: a stripe 12 units deep across each end and the middle line. Its splats and tags stay off it.
 
 **What the game draws over it**
 
