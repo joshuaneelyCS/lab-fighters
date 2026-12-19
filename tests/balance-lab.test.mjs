@@ -73,6 +73,25 @@ try {
   await p.fill('#lvFoe', '7'); await p.press('#lvFoe', 'Tab'); await p.click('[data-sel="wall"]'); await p.click('[data-put="b"]'); r = await game('LF => [LF.G.b.lv.wall, LF.G.p.lv.wall, LF.G.b.walls[0].max]'); check('at any level', r[0] === 7 && r[1] === 1 && r[2] === 210, r);
   await p.fill('#lvFoe', '1'); await p.press('#lvFoe', 'Tab'); await p.click('[data-set=mode] [data-v=practice]'); await nap(300); r = await game('LF => ({ hp: LF.CARDS.spear.hp[0], pr: !!LF.prog.SB, clock: LF.G.clock })'); check('...and in a whole match against the bot', r.hp === n + 0.25 && !r.pr && r.clock > 100, r);
   await p.click('[data-set=mode] [data-v=sandbox]');
+
+  // 4b. it follows what is changed while it plays (the owner, 2026-12-18: the Silica Wall's lifetime "says it's off ... but it still has a lifetime bar going under it")
+  const barOf = id => game(`LF => { const q = LF.things().find(t => t[0] === "${id}" && t[1].own === "p"); return q ? { bar: LF.timeK(q[1], "${id}"), max: q[1].max } : null; }`);
+  await nap(300); await p.click('[data-sel="wall"]'); await p.click('[data-put="p"]'); await nap(1200);
+  const w0 = await barOf('wall'); await p.click('.row[data-p="wall.lifeOn"] .sw'); await nap(500);
+  const w1 = await barOf('wall'); await p.fill(box('wall.hp'), '140'); await nap(500); const w2 = await barOf('wall');
+  check('a lifetime switched off while a wall stands there: its time bar goes at once, without pressing Play; its health follows too', w0.bar > 0 && w0.bar < 1 && w1 && w1.bar === null && w2.max === 140 && /numbers you see/.test(await txt('#playing')), [w0, w1, w2]);
+  await p.click('.row[data-p="wall.lifeOn"] .sw'); await p.click('.row[data-p="wall.hp"] .rs'); await nap(500);
+  r = await barOf('wall'); check('...and back on, it counts again', r && r.bar > 0 && r.max === w0.max, r);
+  r = [];
+  for (const id of ['spear', 'crawler', 'ball', 'laser', 'mirror', 'bear', 'battery', 'frog', 'well']) {
+    await p.click('#go'); await nap(250); await p.click(`[data-sel="${id}"]`); await p.click('[data-put="p"]'); await nap(250);
+    const before = await barOf(id), on = [];
+    for (const k of ['pOn', 'lifeOn']) { const s = `.row[data-p="${id}.${k}"] .sw`; if (await p.$(s) && await p.getAttribute(s, 'aria-checked') === 'true') { await p.click(s); on.push(s); } }
+    await nap(400); const after = await barOf(id); for (const s of on) await p.click(s);
+    r.push([id, before && before.bar, after && after.bar]);
+  }
+  check('the same for every other construct', r.every(q => q[1] > 0 && q[2] === null), r);
+
   check('the player\'s own game on this site isn\'t touched', await E(() => localStorage.getItem('labfighters') === '{"mine":"as it was"}' && localStorage.getItem('lf.sandbox') === '"mine"' && !localStorage.getItem('lf.online.id')));
 
   // 5. saved, but never live by itself

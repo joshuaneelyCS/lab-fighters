@@ -2075,7 +2075,7 @@ function tuneNow() {
   if (cool) G.fast = late();       // (the slots are at what they are now, so it doesn't start a second time; switched off and on again, it does)
   if (d.some(x => /\.on$/.test(x.path))) G.bot.deck = botDeck();
   hud(); slotUI(true); log('tune', {n: d.length});
-  if (scr === 'arena') { const e = $('tuned'); e.textContent = tuneSay(d); e.classList.add('on'); clearTimeout(tunedT); tunedT = setTimeout(() => e.classList.remove('on'), 3000); }   // (the pages' toast isn't there in a match)
+  if (scr === 'arena' && !window.LF_LAB) { const e = $('tuned'); e.textContent = tuneSay(d); e.classList.add('on'); clearTimeout(tunedT); tunedT = setTimeout(() => e.classList.remove('on'), 3000); }   // (the pages' toast isn't there in a match; in the Balance Lab the number is right beside it)
 }
 let tunedT = 0;
 function tuneSay(d) {              // "Salt Ninja Star: damage 70", or how many numbers changed
@@ -13313,6 +13313,7 @@ function labBoot() {
       if (o.mode === 'practice') practice(); else { LFUI.sandbox.set('lv', o.foe || 1); sandbox({bot: o.bot || 'off', cd: o.cd || 'normal', lv: o.foe || 1}); }
       return api.now;
     },
+    tune(cfg) { balanceSet('test', {cfg, src: 'test'}); return api.now; },   // a number changed there: in the game being played at once, as on a linked phone (tuneNow)
     get now() { return {id: BAL.id, name: BAL.cfg && BAL.cfg.name, src: BAL.src, scr, phase: G.phase, t: G.t, clock: G.clock, fast: !!G.fast, me: [G.p.hp, G.p.max], them: [G.b.hp, G.b.max], things: things().map(([k, o]) => ({k, own: o.own, hp: o.hp, max: o.max, tl: o.tl, waiting: !!o.tp, x: o.x, y: o.y}))}; },
     put(s, k) {                    // one of it on a side, where there is room, whatever its cooldown (false: no room, or it is switched off)
       const f = G[s]; if (!f || G.phase !== 'play' || !cardOn(k)) return false;

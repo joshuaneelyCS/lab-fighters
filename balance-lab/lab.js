@@ -284,7 +284,7 @@
   });
 
   // ---------- the test game: the real one, in a frame, with a save of its own that is thrown away ----------
-  let game = null, at = '';
+  let game = null, at = '', from = 0, tuning = 0;   // at: the numbers it plays with (their hash); from: its clock when it got them
   window.BALANCE_LAB = {ready(api) {
     game = api; $('wait').hidden = true;
     for (const c of B.CONSTRUCTS) { const a = api.art(c.id); if (a) ART[c.id] = a; }
@@ -294,12 +294,19 @@
   function start() {
     if (!game) return;
     const lv = n => Object.fromEntries(B.ids().map(id => [id, n])), cfg = copy(S.cfg);
-    try { const r = game.start({cfg, mode: set.mode, bot: set.bot, cd: set.cd, mine: lv(set.me), theirs: lv(set.foe), foe: set.foe}); at = r.id; } catch (err) { console.error(err); toast('The test game had a problem.', true); }
+    try { const r = game.start({cfg, mode: set.mode, bot: set.bot, cd: set.cd, mine: lv(set.me), theirs: lv(set.foe), foe: set.foe}); at = r.id; from = 0; clearTimeout(tuning); tuning = 0; } catch (err) { console.error(err); toast('The test game had a problem.', true); }
+    playing();
+  }
+  // It follows what you change, while it is being played, just as a linked phone does: what stands on its board gets the new numbers too
+  function tune() {
+    tuning = 0; if (!game || !at || at === B.hash(S.cfg)) return;
+    const want = B.hash(S.cfg);
+    try { from = game.tune(copy(S.cfg)).t; at = want; } catch (err) { console.error(err); at = ''; toast('The test game had a problem. Press Play again.', true); }
     playing();
   }
   function playing() {
-    const p = $('playing'), old = !!at && at !== B.hash(S.cfg);
-    p.classList.toggle('old', old); p.textContent = !at ? '' : old ? 'Playing older numbers. Press Play for these.' : 'Playing the numbers you see.'; $('go').textContent = old ? 'Play these' : 'Play again';
+    if (at && at !== B.hash(S.cfg) && !tuning) tuning = setTimeout(tune, 120);   // (a slider being pulled: a few times a second is plenty)
+    $('playing').textContent = at ? 'Playing the numbers you see.' : ''; $('go').textContent = at ? 'Play again' : 'Play';
     $('link').hidden = !(S.test && S.test.code);
   }
   // A phone on the testing numbers: scanned once, it stays on them, and every change here is in its practice and Sandbox games a few seconds later
@@ -310,10 +317,10 @@
     b.addEventListener('click', () => { dlg.close(); act(async () => { heard(await call('code')); heads(); toast('New code. Phones linked before are off it.'); }); });
     dlg.querySelector('.acts').replaceChildren(b, $('dlgYes'));
   });
-  setInterval(() => {                  // a configuration counts as played after five seconds of it
+  setInterval(() => {                  // a configuration counts as played after five seconds of it, from when the game got it
     if (!game || !at || document.body.classList.contains('out')) return;
     let n; try { n = game.now; } catch (err) { return; }
-    if (n.id === at && n.phase === 'play' && n.t > 5 && !played.has(at)) { played.add(at); mem(localStorage, PLAYED, [...played].slice(-200)); }
+    if (n.id === at && n.phase === 'play' && n.t - (from = Math.min(from, n.t)) > 5 && !played.has(at)) { played.add(at); mem(localStorage, PLAYED, [...played].slice(-200)); }
   }, 1000);
   function sets() {
     document.querySelectorAll('.seg').forEach(g => g.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === set[g.dataset.set])));
