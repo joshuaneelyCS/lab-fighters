@@ -17,7 +17,7 @@ const LEAN = 48 * Math.PI / 180, CL = Math.cos(LEAN), SL = Math.sin(LEAN), FOOT 
 const AT = [0, 0.1, 0.28, 0.47, 0.67, 0.875], TURN = 0.075;   // when each age sets in (of its growing up), and how long it takes to come
 const BACK = 0.72, DEEP = 0.74;       // how deep its back is against its front (tools/tree/stages.py has the same), and all of it against how wide it is
 const LEAVES = [0, 130, 270, 420, 600, 800], LONG = [0, 2.5, 2.9, 3.3, 3.6, 3.9];   // how many leaves each age has, and how long they are (board units)
-const WIDE = [56, 66, 82, 100, 119, 140], TALL = [13, 19, 28, 36, 43, 49];           // about how big each is when it comes (so that its leaves sit right)
+const WIDE = [56, 66, 82, 100, 119, 140], TALL = [17, 22, 30, 38, 44, 49];           // about how big each is when it comes (so that its leaves sit right)
 const rng = seed => () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const norm = v => { const l = Math.hypot(...v) || 1; return v.map(x => x / l); }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const lean = v => [v[0], v[1] * CL + v[2] * SL, v[2] * CL - v[1] * SL];   // (x across, s up the tree, d toward you) as it stands on the floor, leaning
@@ -212,7 +212,7 @@ export const TREE = {
     const D = I.root.userData, U = D.U, B = t.bites, n = B ? Math.min(BITES, B.length) : 0; if (!D.now) return;
     if (D.more) { for (const q of D.more) I.root.remove(q); D.more = null; }
     const a = ageOf(t.grow), k = a ? Math.min(1, (t.grow - AT[a]) / TURN) : 1, next = a < 5 ? AT[a + 1] : 1.08, f = Math.min(1, (t.grow - AT[a]) / (next - AT[a]));
-    const set = (o, i, x, out, thick) => { const A = AGES[i]; o.geometry = A.g; o.userData.U.uE.value.set(x, out, t.tall / A.high, t.w * DEEP); o.userData.U.uF.value.set(thick, (t.w / WIDE[i]) ** 0.5); };
+    const set = (o, i, x, out, thick) => { const A = AGES[i]; o.geometry = A.g; o.userData.U.uE.value.set(x, out, t.tall / A.high, t.w * DEEP); o.userData.U.uF.value.set(i ? thick : thick * 1.7, i ? (t.w / WIDE[i]) ** 0.5 : 1.45); };   // (sprouts are stouter than the model's: at their size on a phone they'd hardly be seen)
     set(D.now, a, k, 0, 0.9 + 0.16 * f); D.was.visible = a > 0 && k < 1; if (D.was.visible) set(D.was, a - 1, k, 1, 1.06);
     I.hold.position.set(t.x, 0, t.y + FOOT * t.tall);
     U.uA.value.set(t.grow, t.w, t.tall, Math.max(0.001, t.up)); U.uB.value.set(t.char || 0, t.dry || 0, t.wet || 0, t.sour || 0);

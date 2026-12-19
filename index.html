@@ -3873,7 +3873,7 @@ const TREEY = -7;                  // how far behind its line the middle of what
 const treeOf = f => f.walls.find(isTree);
 const treeMax = w => Math.max(1, hpAt('tree', w.lv) * lerp(CARDS.tree.young, 1, w.grow));
 const treeWide = g => C.W * lerp(CARDS.tree.w0, Math.max(CARDS.tree.w0, CARDS.tree.w1), g);
-const treeTall = w => lerp(13, 50, 1 - (1 - w.grow) ** 1.35) * clamp(w.age / 0.5, 0, 1);   // how high it stands (arena units)
+const treeTall = w => lerp(17, 50, 1 - (1 - w.grow) ** 1.35) * clamp(w.age / 0.5, 0, 1);   // how high it stands (arena units)
 const onTree = (w, x, y, r) => x > w.x1 - r && x < w.x2 + r && Math.abs(y - w.y) < C.wallT / 2 + 2 + r;
 const treeWet = w => G.puds.some(q => onTree(w, q.x, q.y, q.r * 0.8)) || G.bears.some(b => b.st !== 'gone' && !aloft(b) && onTree(w, b.x, b.y, CARDS.bear.size * 2.4));   // (a bear standing right beside it waters it too)
 const treeAcid = w => G.acids.find(a => acidLive(a) && a.spare !== w.id && touches(a, w));
