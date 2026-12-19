@@ -48,7 +48,7 @@
   //   second, the third...: past the end each takes as many more as the last one did. They are what the same levels take of a Standard card, divided by worth
   //   (levels 7 to 12: 50 + 60 + 70 + 80 + 90 Standard cards, or 14 Primes). Change a worth and change its need with it: tests/rarity.test.mjs checks they agree.
   // col, rgb: its colour on cards, words and light. secret: never said in words, only as ???.
-  // Hyper has no card yet, and Secret is Construct X's: its start and step are the Hyper's until the owner decides.
+  // The first Hyper is the Gravity 8 Ball (the owner, 2026-12-18; it was a Prime until then). Secret is Construct X's: its start and step are the Hyper's until the owner decides.
   const RARITIES = {
     Standard: {name: 'Standard', rank: 0, start: 1, step: 1, worth: 1, need: [2, 4, 10, 20], col: '#f3f6ff', rgb: '226,236,255'},
     Variant: {name: 'Variant', rank: 1, start: 3, step: 3, worth: 6, need: [10, 25, 40], col: '#1fa8ff', rgb: '48,172,255'},
@@ -203,7 +203,7 @@
       st('feel', 'leap', 'Springs for', 0.24, 0.05, 2, 0.02, 's'),
       st('feel', 'size', 'Hit radius', 13, 4, 40, 0.5, 'units')]},
 
-    {id: 'well', name: 'Gravity 8 Ball', short: '8 Ball', also: 'Magic 8 Ball', formula: 'C₈H₈', need: {C: 8, H: 8}, stat: 'Field', rarity: 'Prime', type: 'Object', stats: [
+    {id: 'well', name: 'Gravity 8 Ball', short: '8 Ball', also: 'Magic 8 Ball', formula: 'C₈H₈', need: {C: 8, H: 8}, stat: 'Field', rarity: 'Hyper', type: 'Object', stats: [
       ...health(100),
       ...grows('basics', 'charge', 'Charge', 100, 1, 9000, 1, '', 'its gravity runs on it', STEADY, {to: 'energy'}),
       st('basics', 'use', 'Charge used a second', 14, 0, 2000, 0.5, '', 'out of charge, it implodes'),
